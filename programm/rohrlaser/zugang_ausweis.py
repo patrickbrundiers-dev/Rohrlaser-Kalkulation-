@@ -232,9 +232,10 @@ def _jetzt():
     return datetime.datetime.now(datetime.timezone.utc)
 
 
-def anfrage_signieren(seed, inhalt, installation, jetzt=None, nonce=None):
-    """Signierte Anmeldeanfrage: beweist den Besitz des Anmeldeschlüssels, ohne das Passwort weiterzugeben."""
-    a = dict(art=ART_ANFRAGE, ausweis_id=inhalt["ausweis_id"], installation=str(installation),
+def anfrage_signieren(seed, inhalt, installation, jetzt=None, nonce=None, zusatz=None):
+    """Signierte Anmeldeanfrage: beweist den Besitz des Anmeldeschlüssels, ohne das Passwort weiterzugeben.
+    zusatz: weitere Felder, die mitsigniert werden (z. B. Antwortschlüssel für den Anmeldedienst am Server)."""
+    a = dict(zusatz or {}, art=ART_ANFRAGE, ausweis_id=inhalt["ausweis_id"], installation=str(installation),
              nonce=nonce or secrets.token_hex(16), zeit=(jetzt or _jetzt()).isoformat(timespec="seconds"))
     return dict(a, signatur=_b64(_privat(seed).sign(L.kanonisch(a))))
 

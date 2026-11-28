@@ -7,8 +7,11 @@ mit --ordner oder der Umgebungsvariable ROHRLASER_LIZENZ_ORDNER), nie im Reposit
 
 Aufrufe (python werkzeuge/lizenz_werkzeug.py …):
   schluessel-erzeugen [--id K1]          Schlüsselpaar erzeugen, öffentlichen Schlüssel für lizenz_schluessel.py ausgeben
-  erstellen --inhaber … --firma … [--art benutzer|test|auslastung] [--bis JJJJ-MM-TT] [--rechner RL-…]… [--beliebig]
-                                         Benutzer- (Vorgabe 3 Monate) oder Testlizenz (30 Tage, Aufdruck TESTVERSION)
+  erstellen --art auslastung --inhaber … [--bis JJJJ-MM-TT] [--rechner RL-…]… [--beliebig]
+                                         Lizenz „Nur Auslastung“ (Vorgabe 3 Monate). Benutzer- und Testlizenzen für die
+                                         Kalkulation gibt es seit 0.9.560 nur noch als Lizenz 2.0 (zertifikat, mit
+                                         --test für eine Testlizenz); vorhandene Lizenzdateien gelten weiter und lassen
+                                         sich mit verlaengern verlängern
   admin --rechner RL-… [--rechner RL-…]  unbefristete Admin-Lizenz (bis 3 Rechner) mit Admin-Passwort (wird abgefragt,
                                          mindestens 10 Zeichen; in der Lizenz steht nur der Hash)
   hauptadmin [--inhaber Patrick] [--ersetzt HA-…]
@@ -42,7 +45,11 @@ Aufrufe (python werkzeuge/lizenz_werkzeug.py …):
   Lizenz 2.0 (lizenz2_werkzeug.py, Register lizenzen2.json):
   zertifikat --lizenznehmer … --typ einzelplatz|mehrplatz|server [--plaetze N] [--benutzer N] [--reserve 1]
              [--firma …] [--kundennr …] [--bis JJJJ-MM-TT | --unbefristet] [--module a,b] [--admin Name]…
-                                         Lizenzzertifikat + Lizenzschlüssel LZ-… für den Kunden (Vorgabe 12 Monate)
+             [--test] [--kulanz-tage N] [--umgebung produktiv|test]
+                                         Lizenzzertifikat + Lizenzschlüssel LZ-… für den Kunden (Vorgabe 12 Monate).
+                                         --benutzer: gleichzeitig angemeldete Benutzer (0 = ohne Grenze); --test:
+                                         Testlizenz (Aufdruck TESTVERSION); --kulanz-tage: Kulanz nach Ablauf (Vorgabe
+                                         14, höchstens 90); --umgebung: gilt nur an produktiven bzw. Testinstallationen
   aktivieren DATEI|CODE                  Aktivierungsanfrage eines Rechners beantworten (Antwortdatei + Code)
   freigeben DATEI|CODE                   Freigabebeleg eines Rechners verbuchen (Platz wieder frei)
   deaktivieren AK-JJJJ-NNNNN             Platz ohne Beleg deaktivieren (Register + Sperrliste)
@@ -623,7 +630,7 @@ def lizenz2_befehl(ordner, a):
             ordner, a.lizenznehmer, a.typ, a.plaetze, firma=a.firma, kundennr=a.kundennr, benutzer=a.benutzer,
             reserve=a.reserve, module=[m.strip() for m in a.module.split(",") if m.strip()], bis=bis,
             updates_bis=datetime.date.fromisoformat(a.updates_bis) if a.updates_bis else None, admins=a.admin,
-            hinweis=a.hinweis, ziel=a.ziel)
+            hinweis=a.hinweis, ziel=a.ziel, kulanz_tage=a.kulanz_tage, test=a.test, umgebung=a.umgebung)
         print(f"Zertifikat {datei.stem.split('_')[0]} für {a.lizenznehmer} ({a.typ}, gültig bis "
               f"{bis or 'unbefristet'}):\n  {datei}\n\nLizenzschlüssel für den Kunden:\n\n    {schl}\n")
     elif a.befehl == "aktivieren":
@@ -644,6 +651,13 @@ def lizenz2_befehl(ordner, a):
             print(f"{z['lizenz_nr']}  {z['typ']:11}  {z['belegt']}/{z['max']} belegt  bis {z['gueltig_bis']:11}  "
                   f"{z['lizenznehmer']} / {z['firma']}" + (f"  GESPERRT {z['gesperrt']}" if z['gesperrt'] else ""))
     return 0
+
+
+# E6a (Zugangssystem Paket E): neue Benutzer- und Testlizenzen nur noch als Lizenz 2.0; vorhandene Lizenzdateien
+# liest das Programm weiter, verlaengern bleibt für bestehende Kunden bis zur Umstellung
+LIZENZ1_NUR_LESEN = ("benutzer", "test")
+NUR_LIZENZ2 = ("Neue Benutzer- und Testlizenzen gibt es nur noch als Lizenz 2.0: Befehl zertifikat (Testlizenz mit "
+               "--test). Vorhandene Lizenzdateien gelten weiter und lassen sich mit verlaengern verlängern.")
 
 
 def main(argv=None):
@@ -697,7 +711,11 @@ def main(argv=None):
     z2.add_argument("--lizenznehmer", required=True)
     z2.add_argument("--typ", choices=("einzelplatz", "mehrplatz", "server"), default="einzelplatz")
     z2.add_argument("--plaetze", type=int, default=1)
-    z2.add_argument("--benutzer", type=int, default=0)
+    z2.add_argument("--benutzer", type=int, default=0, help="gleichzeitig angemeldete Benutzer (0 = ohne Grenze)")
+    z2.add_argument("--kulanz-tage", type=int, help="Kulanz nach Ablauf in Tagen (Vorgabe 14, höchstens 90)")
+    z2.add_argument("--test", action="store_true", help="Testlizenz (Aufdruck TESTVERSION)")
+    z2.add_argument("--umgebung", choices=("produktiv", "test"), default="",
+                    help="nur an einer produktiven bzw. Testinstallation gültig (ohne: überall)")
     z2.add_argument("--reserve", type=int, default=1, help="zusätzliche Aktivierungen für Hardwaretausch")
     z2.add_argument("--firma", default="")
     z2.add_argument("--kundennr", default="")
@@ -728,6 +746,8 @@ def main(argv=None):
     if a.befehl == "schluessel-erzeugen":
         schluessel_erzeugen(ordner, a.id)
     elif a.befehl == "erstellen":
+        if a.art in LIZENZ1_NUR_LESEN:
+            raise SystemExit(NUR_LIZENZ2)
         if not a.rechner and not a.beliebig:
             raise SystemExit("Bitte --rechner RL-… angeben (oder --beliebig für portable Nutzung an mehreren PCs).")
         heute = datetime.date.today()

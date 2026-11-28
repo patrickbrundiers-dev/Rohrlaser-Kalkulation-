@@ -415,12 +415,20 @@ pruefe("ENCRYPTED PRIVATE " + "KEY" in pem, "privater Schlüssel mit Passwort ge
 code, _ = wz("schluessel-erzeugen")
 pruefe(code != 0 and (tmp / "werkzeug" / "privat_K1.pem").read_text() == pem, "vorhandener Schlüssel nie überschrieben")
 k1 = aus.split('"K1": "')[1].split('"')[0]
-code, aus = wz("erstellen", "--inhaber", "Max Mustermann", "--firma", "Musterbau GmbH", "--rechner", RECHNER)
-pruefe(code == 0 and "L-" in aus, "Werkzeug: Benutzerlizenz erstellt")
+# E6a (Zugangssystem Paket E): neue Benutzer- und Testlizenzen nur noch als Lizenz 2.0; vorhandene Dateien gelten
+# weiter. Die Prüfungen unten brauchen trotzdem solche Dateien: sie entstehen direkt über ausstellen().
+sys.path.insert(0, str(WURZEL / "werkzeuge"))
+import lizenz_werkzeug  # noqa: E402
+code0, aus0 = wz("erstellen", "--inhaber", "Max Mustermann", "--rechner", RECHNER)
+code0t, _ = wz("erstellen", "--art", "test", "--inhaber", "Interessent", "--beliebig")
+pruefe(code0 != 0 and code0t != 0 and "Lizenz 2.0" in aus0, "Werkzeug: neue Benutzer-/Testlizenz nur als Lizenz 2.0")
+_pw = umg["ROHRLASER_LIZENZ_PASSWORT"].encode()
+lizenz_werkzeug.ausstellen(tmp / "werkzeug", "benutzer", "Max Mustermann", "Musterbau GmbH",
+                           lizenz_werkzeug.monate_spaeter(datetime.date.today(), 3), [RECHNER], pw=_pw)
 code, aus2 = wz("admin", "--rechner", RECHNER, "--rechner", "RL-AAAA-BBBB-CCCC-DDDD")
-code3, aus3 = wz("erstellen", "--art", "test", "--inhaber", "Interessent", "--beliebig")
-code4, _ = wz("erstellen", "--inhaber", "Ohne Rechner")
-pruefe(code == 0 and code3 == 0 and code4 != 0, "Werkzeug: Admin, Test (beliebig); ohne --rechner abgelehnt")
+lizenz_werkzeug.ausstellen(tmp / "werkzeug", "test", "Interessent", "",
+                           datetime.date.today() + datetime.timedelta(days=lizenz.TEST_TAGE - 1), [], pw=_pw)
+pruefe(code == 0, "Werkzeug: Admin-Lizenz erstellt")
 dateien = sorted((tmp / "werkzeug" / "Lizenzen").glob("*.lizenz"))
 pruefe(len(dateien) == 3, f"drei Lizenzdateien ({', '.join(d.name for d in dateien)})")
 s = {"K1": k1}
@@ -460,7 +468,7 @@ pruefe(lizenz.sperrliste_pruefen(sp, s)["stand"] == 2 and len(sp["gesperrt"]) ==
 code, aus = wz("liste")
 pruefe(code == 0 and sum(z.startswith("L-") for z in aus.splitlines()) == 3 and "GESPERRT" in aus, "Werkzeug: liste mit Register")
 umg["ROHRLASER_LIZENZ_PASSWORT"] = "falsch-falsch"
-code, aus = wz("erstellen", "--inhaber", "X", "--beliebig")
+code, aus = wz("admin", "--rechner", RECHNER)
 pruefe(code != 0 and "Passwort falsch" in aus, "falsches Passwort abgelehnt")
 
 # Fenster des Werkzeugs (Doppelklick auf Lizenz-Werkzeug.exe)
@@ -471,12 +479,14 @@ fw = lizenz_werkzeug_fenster.QApplication.instance() or lizenz_werkzeug_fenster.
 w = lizenz_werkzeug_fenster.Fenster(tmp / "werkzeug")
 pruefe(w.tabelle.rowCount() == 3 and not w.schluessel_knopf.isEnabled() and "K1" in w.ordner_text.text(),
        "Werkzeug-Fenster: Register mit 3 Lizenzen, Schlüssel K1 vorhanden")
-w.art.setCurrentIndex(2)
-pruefe(not w.bis.isEnabled() and w.inhaber.text() == "Patrick", "Werkzeug-Fenster: Admin ohne Datum")
 w.art.setCurrentIndex(0)
+pruefe(not w.bis.isEnabled() and w.inhaber.text() == "Patrick", "Werkzeug-Fenster: Admin ohne Datum")
+w.art.setCurrentIndex(2)
 q = w.bis.date()
 pruefe(datetime.date(q.year(), q.month(), q.day()) == lizenz_werkzeug.monate_spaeter(heute, 3),
-       "Werkzeug-Fenster: Benutzer 3 Monate vorgeschlagen")
+       "Werkzeug-Fenster: Nur Auslastung 3 Monate vorgeschlagen")
+pruefe(w.art.findData("benutzer") < 0 and w.art.findData("test") < 0,
+       "Werkzeug-Fenster: Benutzer- und Testlizenz nur noch über Lizenzen 2.0")
 w2 = lizenz_werkzeug_fenster.Fenster(tmp / "werkzeug_leer")
 pruefe(w2.schluessel_knopf.isEnabled() and w2.tabelle.rowCount() == 0, "Werkzeug-Fenster ohne Schlüssel")
 

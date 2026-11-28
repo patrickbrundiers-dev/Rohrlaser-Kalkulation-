@@ -33,7 +33,7 @@ import zipfile
 from pathlib import Path
 
 from . import aenderungsverlauf, auftraege, automatik, erp_preise, etiketten, fertigung, kennwerte, lager, nummern, passwort, rahmenauftrag, reklamation, step_pruefung
-from . import austausch_dateien, kunden_daten, zugang_daten
+from . import austausch_dateien, kunden_daten, zugang_daten, zugang_rechte
 from . import datenspeicher, db_trigger, db_verbindung, diagnose, lernen, bg_zeitlernen, ki_protokoll, material_import, lst_lernen, lst_vergleich, onlinepreise, pg_lokal, produktion_lst, teilen, vollmaterial, zukauf
 from .fracht_daten import FRACHT_TABELLEN, FRACHT_TABELLE, FRACHT_VERWEISE, KURZ, listen_aus
 from .fracht_daten import beispieldaten as fracht_beispieldaten
@@ -352,6 +352,11 @@ class Lesemodus(PermissionError):
     """Ändern im Lesemodus (Lizenz fehlt, abgelaufen, gesperrt …). Text: Grund für den Benutzer."""
 
 
+class KeinRecht(Lesemodus):
+    """Fehlendes Einzelrecht des angemeldeten Benutzers (Zugangssystem Paket D, zugang_rechte). Wie Lesemodus
+    behandelt: die Oberfläche zeigt den Grund, nichts wird geändert."""
+
+
 class Loeschschutz(PermissionError):
     """Angebot löschen verweigert: einmal optimiert und Einstellung 'loeschschutz' an. Text: Grund für den Benutzer."""
 
@@ -373,6 +378,7 @@ def schreibt(methode):
         if self.nur_lesen:
             raise Lesemodus(f"Lesemodus – {self.nur_lesen}. Ändern ist erst mit gültiger Lizenz möglich "
                             "(Hilfe → Lizenz …).")
+        zugang_rechte.pruefen(self, methode.__name__, args, kwargs, fehler=KeinRecht)   # Einzelrechte (Paket D)
         return methode(self, *args, **kwargs)
     pruefen.zugriff = "schreibt"
     return pruefen
