@@ -35,6 +35,8 @@ from rohrlaser import NAME, VERSION  # noqa: E402
 from rohrlaser import server_betrieb as sb  # noqa: E402
 from rohrlaser import server_mehrplatz as sm  # noqa: E402
 from rohrlaser import server_rechnen as sr  # noqa: E402
+from rohrlaser import server_rechte as srt  # noqa: E402
+from rohrlaser import zugang_server as zs  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
 from rohrlaser import server_assistent as sa  # noqa: E402
 
@@ -547,6 +549,20 @@ def kapitel_netzwerk(i):
            f"<i>{sb.ROLLE_LESEN}</i> (nur lesen) und <i>{sb.ROLLE_VERWALTER}</i>. Jeder Mitarbeiter hat einen eigenen "
            f"Login <i>{sb.LOGIN_PRAEFIX}&lt;kürzel&gt;</i> mit Passwort (mindestens 8 Zeichen). An- und Abmeldungen, "
            "Übernahmen, Übergaben und Benutzeränderungen stehen im Serverprotokoll.")
+    i.text(f"<b>Einzelrechte am Server</b>: Zusätzlich gibt es je änderndes Einzelrecht eine Gruppe "
+           f"<i>{srt.PRAEFIX}&lt;recht&gt;</i> (z. B. Materialstammdaten, Preise, Angebote löschen, Benutzer "
+           "verwalten). Trigger <i>rl_recht</i> an den geschützten Tabellen prüfen bei jedem Login "
+           f"<i>{sb.LOGIN_PRAEFIX}…</i>, ob er die Gruppe hat (session_user, gilt auch nach SET ROLE); fehlt sie, "
+           "bricht der Server mit „Keine Berechtigung am Server“ ab. Die Gruppen pflegt das Programm beim Speichern "
+           f"eines Benutzers über die Funktion <i>{srt.FUNKTION_PFLEGEN}</i> (SECURITY DEFINER, nur "
+           f"{sb.ROLLE_VERWALTER}): keine eigenen Gruppen, nur Gruppen, die der Aufrufer selbst hat. Bestehende und "
+           "neue Logins bekommen zunächst alle Gruppen; die Gruppen nicht von Hand vergeben.")
+    i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Rechner-Dienst prüft "
+           f"signierte Anmeldeanfragen im Ordner <i>{zs.ORDNER}</i> der Ablage (Entwickler-Ausweis mit dem "
+           f"Lizenzschlüssel geprüft, nur für diesen Server, 2 Minuten gültig) und vergibt dem Login "
+           f"<i>{sb.login_name(zs.KUERZEL)}</i> ein zufälliges Passwort mit VALID UNTIL +{zs.GUELTIG_H} h. Die "
+           "Antwort ist nur für den anfragenden Arbeitsplatz lesbar (X25519, AES-GCM). Voraussetzung: Rechner-"
+           "Dienst läuft, Ablage ist vom Arbeitsplatz erreichbar. Jede Freigabe steht im Protokoll des Dienstes.")
 
 
 def kapitel_einrichtung(i):
