@@ -286,9 +286,10 @@ class Arbeitsbereich(QObject):
         self.reiter = QTabWidget()
         self.reiter.setDocumentMode(True)
         stelle = r.waagerecht.indexOf(links)
-        titel = links.findChild(QLabel)
-        if titel is not None and titel.text() == "<b>Merkmale</b>":
-            titel.hide()                    # steht jetzt auf dem Reiter
+        for titel in links.findChildren(QLabel):     # Blech: die Überschrift liegt eine Ebene tiefer (28.11.2026)
+            if titel.text() == "<b>Merkmale</b>":
+                titel.hide()                # steht jetzt auf dem Reiter
+                break
         if r.art == "rohr":
             r.waagerecht.insertWidget(stelle, self.reiter)
             self.reiter.addTab(links, "Merkmale")

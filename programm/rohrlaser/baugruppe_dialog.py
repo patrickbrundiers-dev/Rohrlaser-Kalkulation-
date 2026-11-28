@@ -2024,8 +2024,8 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
              "Arbeitsgänge und Vorrichtungen werden am Satz gemerkt"),
             ("In Einzelteile auflösen", "auf", "Speichern, in einen Satz umwandeln und den Satz auflösen "
              "(Stückzahlen bleiben)")), aktiv=not nur_lesen and bool(p.get("id")))
-        for b in self.umwandeln_knoepfe.values():
-            b.setVisible(bool(p.get("id")))     # neue Baugruppe: nichts umzuwandeln
+        if self.umwandeln_weitere is not None:
+            self.umwandeln_weitere.setVisible(bool(p.get("id")))     # neue Baugruppe: nichts umzuwandeln
         unten = QHBoxLayout()
         rechnen_k = QPushButton("Vorkalkulation rechnen")
         rechnen_k.setToolTip("Rüsten, Positionieren, Wenden, Heftpunkte und Verputzen aus Struktur, Teilen und den Regeln "

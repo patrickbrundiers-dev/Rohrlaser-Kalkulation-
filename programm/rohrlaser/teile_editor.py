@@ -19,7 +19,7 @@ import time
 
 from PySide6.QtCore import QItemSelectionModel, QObject, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QShortcut, QUndoCommand, QUndoStack
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QHeaderView, QLabel, QListWidget, QListWidgetItem, QMenu,
+from PySide6.QtWidgets import (QComboBox, QDialogButtonBox, QDoubleSpinBox, QHeaderView, QLabel, QListWidget, QListWidgetItem, QMenu,
                                QScrollArea, QSplitter, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
                                QWidget)
 
@@ -283,6 +283,7 @@ class EditorRahmen(QObject):
         self.zeitgeber.setInterval(VERZOEGERUNG)
         self.zeitgeber.timeout.connect(self.aktualisieren)
         self._bauen()
+        self._fuss_ordnen()
         self.enter_sperre = tastatur.enter_sperren(dialog)
         self.start = self.d.eingaben() if art == "blech" and getattr(dialog, "neu", False) else None
         self._letzter = self.zustand()
@@ -292,9 +293,40 @@ class EditorRahmen(QObject):
         self.eigenschaften.zeigen("teil")
         from .editor_arbeitsbereich import Arbeitsbereich
         self.arbeitsbereich = Arbeitsbereich(self)      # Werkzeugleiste, Reiter links, Statuszeile (A4–A9)
+        # Editoren 28.11.2026: Seitenleisten wachsen beim Vergrößern mit (je 1/6 des Zuwachses), damit Merkmalsnamen
+        # und Eigenschaften auf großen Bildschirmen nicht abgeschnitten werden; die Mitte behält den Großteil. Erst
+        # hier, weil der Arbeitsbereich links die Reiter einsetzt (neues Teil der Leiste).
+        for i, faktor in enumerate((1, 4, 1)):
+            self.waagerecht.setStretchFactor(i, faktor)
+        if self._einstellung(f"editor_seiten_{art}", None) is None:     # nichts von Hand gezogen: Startbreiten
+            self.waagerecht.setSizes(self._seiten_start)
         self._wh_einrichten()
 
     # -------------------------------------------------------------- Oberfläche
+    def _fuss_ordnen(self):
+        """Fußleiste wie in den Dialogen (Patrick 28.11.2026, Editoren): die Hauptaktion (In Position übernehmen,
+        Als Zukaufteil anlegen …) blau; beim Blech stehen DXF und Zeichnung als PDF unter „Weitere Aktionen“ (beide
+        auch im Menüband unter Ausgabe)."""
+        d = self.d
+        ok = getattr(d, "ok_knopf", None)
+        if ok is not None:
+            ok.setObjectName("primaer")
+            ok.setDefault(True)
+            ok.style().unpolish(ok)         # der Knopf ist schon gestaltet (sizeHint beim Aufbau): neu anwenden
+            ok.style().polish(ok)
+        box = getattr(d, "knoepfe", None)
+        selten = [k for k in (getattr(d, "dxf_knopf", None), getattr(d, "zeichnung_knopf", None))
+                  if k is not None and box is not None and k in box.buttons()]
+        if not selten:
+            return
+        from . import dialog_rahmen
+        for k in selten:
+            box.removeButton(k)
+            k.setParent(d)
+        weitere = dialog_rahmen.weitere_knopf(selten, d)
+        box.addButton(weitere, QDialogButtonBox.ActionRole)
+        self.weitere_knopf = weitere
+
     def _bauen(self):
         """Menüband oben, links Merkmale, in der Mitte die Ansichten (3D und Skizze bzw. Abwicklung), rechts das
         Ergebnis, unten Kennzahlen und Prüfmeldungen (Plan 3D-Editor 3E-1). Die Eingaben der Fenster bleiben: beim
@@ -401,7 +433,10 @@ class EditorRahmen(QObject):
         self.waagerecht.setStretchFactor(2, 0)
         breite = max(900, d.width())
         links_b, rechts_b = (300, 340) if rohr else (470, 380)     # Rohr: Merkmal lesbar neben Zeit, € und Sicherheit
-        self.waagerecht.setSizes([links_b, breite - links_b - rechts_b, rechts_b])
+        if breite > 1366:       # Editoren 28.11.2026: großer Bildschirm, Merkmalsnamen und Eigenschaften ganz lesbar
+            links_b, rechts_b = links_b + (breite - 1366) // 3, rechts_b + (breite - 1366) // 4
+        self._seiten_start = [links_b, breite - links_b - rechts_b, rechts_b]
+        self.waagerecht.setSizes(self._seiten_start)
         if rohr:
             hoehe = max(500, d.height() - 260)
             self.mitte.setSizes([int(hoehe * 0.55), hoehe - int(hoehe * 0.55)])
