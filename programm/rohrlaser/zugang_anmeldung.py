@@ -182,6 +182,22 @@ class Anmeldung:
             self.lizenz.hauptadmin_ok = self.lizenz.admin_ok = False
             self.lizenz.hauptadmin_seed = None
 
+    def auffrischen(self):
+        """Rechte der laufenden Sitzung neu aus dem Konto (der Admin hat Rollen oder Rechte geändert: gilt sofort).
+        Ist das Konto inzwischen gesperrt oder entfernt, endet die Sitzung. Ergebnis: Sitzung gilt weiter."""
+        from . import zugang_berechtigung as B
+        s = self.ps.sitzung
+        if not s or s.beendet or s.entwickler:
+            return bool(s and not s.beendet)
+        konto = self.konten().get(s.kuerzel)
+        if not konto or konto["status"] != "aktiv":
+            self.ps.protokoll.schreiben(P.ABMELDUNG, s.kuerzel, "Konto gesperrt oder entfernt")
+            self.abmelden()
+            return False
+        s.rollen = tuple(konto["rollen"])
+        s.rechte = B.wirksame_rechte(konto["rollen"], konto["plus"], konto["minus"], self.ps.eigene_rollen)
+        return True
+
     # -------------------------------------------------------------- Sitzung
     @property
     def sitzung(self):

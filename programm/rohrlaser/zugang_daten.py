@@ -133,6 +133,16 @@ def arbeitsplaetze(db):
 
 
 # ------------------------------------------------------------------ Konten (Umrechnung alt -> neu)
+# Bereich der alten Rechtetabelle (rollen.BEREICHE) -> (Recht zum Sehen, Recht zum Bearbeiten)
+BEREICH_RECHTE = {"angebote": ("angebot.sehen", "angebot.bearbeiten"),
+                  "auftraege": ("auftrag.sehen", "auftrag.bearbeiten"),
+                  "av": ("av.sehen", "av.bearbeiten"),
+                  "produktion": ("produktion.sehen", "produktion.bearbeiten"),
+                  "qs": ("qs.sehen", "qs.bearbeiten"),
+                  "versand": ("versand.sehen", "versand.bearbeiten"),
+                  "auswertung": ("auswertung.sehen", "auswertung.sehen")}
+
+
 def alte_rechte(stufen):
     """Einzelrechte aus der alten Rechtetabelle {Bereich: '', 'sehen', 'bearbeiten'} (rollen.py). Gleiches oder
     mehr wie vorher: 'bearbeiten' bei Angeboten umfasste alles rund ums Angebot (auch Preise, Technik, Daten)."""
@@ -144,13 +154,13 @@ def alte_rechte(stufen):
     if s[R.B_ANGEBOTE] == R.BEARBEITEN:
         r |= {"angebot.erstellen", "angebot.bearbeiten", "angebot.freigeben", "angebot.loeschen",
               "preise.vk_bearbeiten", "daten.import", "daten.export"} | set(B._TECHNIK)
-    for bereich, recht in ((R.B_AUFTRAEGE, "auftrag.bearbeiten"), (R.B_AV, "av.bearbeiten"),
-                           (R.B_PRODUKTION, "produktion.bearbeiten"), (R.B_QS, "qs.bearbeiten"),
-                           (R.B_VERSAND, "versand.bearbeiten")):
+    for bereich, (sehen, bearbeiten) in BEREICH_RECHTE.items():
+        if bereich in (R.B_ANGEBOTE, R.B_AUSWERTUNG):
+            continue
         if s[bereich] in (R.SEHEN, R.BEARBEITEN):
-            r.add("auftrag.sehen")
+            r.add(sehen)
         if s[bereich] == R.BEARBEITEN:
-            r.add(recht)
+            r.add(bearbeiten)
     if s[R.B_AUSWERTUNG] in (R.SEHEN, R.BEARBEITEN):
         r.add("auswertung.sehen")
     return r

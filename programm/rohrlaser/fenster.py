@@ -4950,6 +4950,8 @@ class Hauptfenster(QMainWindow):
         from . import rollen
         if not hasattr(self, "versand"):
             return
+        if self._anmeldung is not None:
+            self._anmeldung.auffrischen()       # geänderte Rollen/Rechte gelten sofort (Zugangssystem Paket D)
         from . import anfragen_akten
         for name, bereich, an in (
                 ("angebote", rollen.B_ANGEBOTE, True),

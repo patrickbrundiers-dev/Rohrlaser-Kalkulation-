@@ -252,10 +252,37 @@ def _admin_frei(db):
     return admin_schutz.aktiv(db) and admin_schutz.ist_admin(db)
 
 
+def _neue_stufe(db, bereich):
+    """Stufe aus den Einzelrechten der Sitzung des Zugangssystems, None ohne solche Sitzung. Ein inzwischen
+    gesperrtes Konto darf nur noch sehen (wie bisher), bis die Sitzung endet."""
+    from . import zugang_pruefstelle as PS
+    from .zugang_daten import BEREICH_RECHTE
+    ps = PS.AKTUELL
+    if ps is None:
+        return None
+    s = ps.sitzung
+    if s is None or s.beendet:          # abgemeldet (Wechsel, Konto gesperrt): bis zur Anmeldung nur sehen
+        return SEHEN
+    if s.entwickler:
+        return BEARBEITEN
+    if not (benutzer(db).get(s.kuerzel) or {}).get("aktiv", True):
+        return SEHEN
+    sehen, bearbeiten = BEREICH_RECHTE[bereich]
+    if bearbeiten in s.rechte and ps.darf(bearbeiten):
+        return BEARBEITEN
+    if sehen in s.rechte or bearbeiten in s.rechte:
+        return SEHEN if not s.gesperrt else KEIN
+    return KEIN
+
+
 def stufe(db, bereich, kuerzel=None, sitzung=None):
     """Recht des Benutzers im Bereich: KEIN, SEHEN oder BEARBEITEN."""
     if not aktiv(db) or _admin_frei(db):
         return BEARBEITEN
+    if kuerzel is None and sitzung is None:     # angemeldet über das Zugangssystem: Einzelrechte gelten (Paket D)
+        neu = _neue_stufe(db, bereich)
+        if neu is not None:
+            return neu
     k = kuerzel or angemeldet(db, sitzung)
     e = benutzer(db).get(k)
     if not e or not e.get("aktiv", True) or not e.get("rollen"):
