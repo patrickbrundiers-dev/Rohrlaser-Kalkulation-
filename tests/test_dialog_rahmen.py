@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QFrame, 
 
 app = QApplication.instance() or QApplication([])
 from rohrlaser import dialog_rahmen, stil  # noqa: E402
-from rohrlaser.fenster_merken import FensterMerker  # noqa: E402
 from rohrlaser.tabelle_dialog import TabellenDialog  # noqa: E402
 
 stil.anwenden(app, "Hell")
@@ -44,8 +43,7 @@ class FakeDB:
         self.d[k] = v
 
 
-merker = FensterMerker(FakeDB(), benutzer="T")
-app.installEventFilter(merker)
+dialog_rahmen.einrichten(app)
 gerufen = []
 
 
@@ -53,13 +51,15 @@ def knopf(name):
     return lambda m, n=name: gerufen.append(n)
 
 
-def tabellendialog(vormerken=True):
+def tabellendialog(vormerken=True):   # vormerken: True erzwingt, False verhindert, None = automatisch
     d = TabellenDialog(None, "Lernzentrale", "Was das Programm gelernt hat. Eine Zeile markieren und eine Aktion "
                        "wählen.", ("A", "B"), [["1", "2"], ["3", "4"]],
                        [(n, knopf(n)) for n in ("Vergessen", "Übernehmen", "Nicht mehr lernen", "Kennwerte prüfen …",
                                                 "LST-Ordner einlesen", "Produktionsdaten-Intelligenz …")])
     if vormerken:
         dialog_rahmen.vormerken(d)
+    elif vormerken is False:
+        d.setProperty(dialog_rahmen.EIGENSCHAFT, False)
     return d
 
 
@@ -90,12 +90,12 @@ weitere = next(b for b in d.findChildren(QPushButton) if b.objectName() == "weit
 menue = [a.text() for a in weitere.menu().actions()]
 pruefe(menue == ["Produktionsdaten-Intelligenz …", "", "Vergessen", "Nicht mehr lernen"],
        f"R1 Menü: Rest, Trennstrich, dann Gefährliches: {menue}")
-pruefe(not d.findChild(QDialogButtonBox).isVisible(), "R1 alte Knopfleiste ausgeblendet")
+pruefe(d.findChild(QDialogButtonBox).parentWidget() is fuss, "R1 Knopfleiste (Schließen) steht in der Fußleiste")
 d2 = tabellendialog(vormerken=False)
 d2.show()
 app.processEvents()
 pruefe(d2.findChild(QFrame, "dialogkopf") is None and len(sichtbare_knoepfe(d2)) == 7,
-       "R1 Dialog ohne Vormerkung bleibt wie er ist")
+       "R1 Dialog mit dialog_rahmen = False bleibt wie er ist")
 d2.close()
 
 # R2
@@ -151,6 +151,45 @@ for q in quelle.glob("*.py"):
 pruefe(sorted(t for t in stellen.values() if t) == sorted(dialog_rahmen.FREIGEGEBEN),
        f"R5 alle freigegebenen Ansichten vorgemerkt: {sorted(stellen.values(), key=str)}")
 pruefe(all(stellen.values()), f"R5 keine andere Ansicht vorgemerkt: {[k for k, v in stellen.items() if not v]}")
+
+# R6 automatisch: Dialoge mit Inhalt ja, kurze Rückfragen und Meldungen nein, Box mit clicked bleibt ganz
+d6 = tabellendialog(vormerken=None)
+d6.show()
+app.processEvents()
+pruefe(d6.findChild(QFrame, "dialogkopf") is not None, "R6 Tabellendialog ohne Vormerkung bekommt den Rahmen")
+d6.close()
+kurz = QDialog()
+kurz.setWindowTitle("Name")
+kl = QVBoxLayout(kurz)
+kl.addWidget(QLineEdit())
+kl.addWidget(QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel))
+kurz.show()
+app.processEvents()
+pruefe(kurz.findChild(QFrame, "dialogkopf") is None, "R6 kurze Rückfrage bleibt ohne Rahmen")
+kurz.close()
+from PySide6.QtWidgets import QMessageBox, QTableWidget  # noqa: E402
+
+mb = QMessageBox(QMessageBox.Information, "Hinweis", "Text " * 80)
+mb.show()
+app.processEvents()
+pruefe(mb.findChild(QFrame, "dialogkopf") is None, "R6 Meldung bleibt ohne Rahmen")
+mb.close()
+v = QDialog()
+v.setWindowTitle("Mit Signal")
+v.resize(800, 500)
+vl = QVBoxLayout(v)
+vl.addWidget(QTableWidget(3, 3))
+vb = QDialogButtonBox(QDialogButtonBox.Close)
+k = vb.addButton("Aktion", QDialogButtonBox.ActionRole)
+vb.clicked.connect(lambda b: gerufen.append("box"))
+vl.addWidget(vb)
+v.show()
+app.processEvents()
+pruefe(v.findChild(QFrame, "dialogkopf") is not None and k in vb.buttons(),
+       "R6 Box mit clicked-Verbindung: Rahmen ja, Aktion bleibt in der Box")
+k.click()
+pruefe(gerufen[-1] == "box", "R6 clicked der Box kommt weiter an")
+v.close()
 
 print(f"\n{len(fehler)} Fehler." if fehler else "\nAlles in Ordnung.")
 sys.exit(1 if fehler else 0)
