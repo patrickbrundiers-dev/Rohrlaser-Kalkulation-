@@ -38,6 +38,16 @@ NEUERUNGEN = [
                 "Entwickler meldet sich dort mit seinem Ausweis an (Einmal-Passwort für 12 Stunden über den Rechner "
                 "am Server, [[mehrere_arbeitsplaetze]]).",
      "Rechte im Programmkern und am Server, Arbeitsplatz sperren, Lizenz 2.0 mit Benutzerzahl und Testlizenz."],
+    ["0.9.562", "<b>Hauptbereiche und Editoren aufgeräumt</b> ([[dialog_rahmen]]): In <i>Versand</i> stehen nur noch "
+                "Palettenschein, Verladebereit und Versendet als Knöpfe, in <i>Fertigung</i> Etiketten, Scannen und "
+                "Auslastung; alles andere (Verladeliste, Lieferdatum, Archivieren, Stangen melden, Restplan, Teil "
+                "suchen, Fertigungslos, Materialbedarf …) unter <i>Weitere Aktionen</i>. In allen Editoren ist die "
+                "Hauptaktion unten blau (<i>In Position übernehmen</i>, <i>OK</i> …); Umwandeln und Auflösen (Satz in "
+                "3D, Satz, Schweißbaugruppe) sowie DXF und Zeichnung im Blech-Editor stehen unter <i>Weitere "
+                "Aktionen</i> (DXF und Zeichnung auch im Menüband unter Ausgabe). Im Rohr- und Blech-Editor wachsen "
+                "die Seitenleisten auf großen Bildschirmen mit: Merkmalsnamen und Eigenschaften sind ganz lesbar. Es "
+                "fällt keine Aktion weg.",
+     "Hauptbereiche und Editoren: Hauptaktion blau, Seltenes unter Weitere Aktionen."],
     ["0.9.561", "<b>Alle Dialoge mit Inhalt im neuen Rahmen</b> ([[dialog_rahmen]]): Der Aufbau aus 0.9.558 (oben Titel "
                 "und Erklärung, Aktionen über der Tabelle, Seltenes und Folgenreiches unter <i>Weitere Aktionen</i>, "
                 "unten rechts Hauptaktion und Schließen) gilt jetzt für alle Dialoge mit Tabelle, Liste, Text oder "

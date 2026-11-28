@@ -70,7 +70,8 @@ class SatzBildenDialog(QDialog):
 def knoepfe_einbauen(d, knoepfe, eintraege, aktiv=True):
     """Knöpfe zum Umwandeln in einem Editor (Satz in 3D, Satz bearbeiten, Schweißbaugruppe; Regel „Schritte in alle
     Editoren“): eintraege [(Text, Ziel, Tooltip)]. Ein Klick speichert wie OK und merkt d.umwandeln = Ziel; das
-    Angebot wandelt danach um (AngebotSeite._nach_editor_umwandeln). Ergebnis: {Ziel: Knopf}."""
+    Angebot wandelt danach um (AngebotSeite._nach_editor_umwandeln). Ergebnis: {Ziel: Knopf}; die Knöpfe selbst
+    sind ausgeblendet und stehen als Einträge im Menü d.umwandeln_weitere („Weitere Aktionen“)."""
     from PySide6.QtWidgets import QPushButton
     d.umwandeln = None
     out = {}
@@ -81,10 +82,21 @@ def knoepfe_einbauen(d, knoepfe, eintraege, aktiv=True):
         if d.result() != QDialog.Accepted:      # Eingaben unvollständig: Editor bleibt offen, nichts umwandeln
             d.umwandeln = None
     for text, ziel, tipp in eintraege:
-        b = QPushButton(text)
+        b = QPushButton(text, d)
         b.setToolTip(tipp)
         b.setEnabled(aktiv)
         b.clicked.connect(lambda _=False, z=ziel: klick(z))
-        knoepfe.addButton(b, QDialogButtonBox.ActionRole)
         out[ziel] = b
+    # Editoren 28.11.2026 (Patrick: alle Empfehlungen): Umwandeln und Auflösen sind selten und ändern die Art der
+    # Positionen; sie stehen unter „Weitere Aktionen“, OK ist die blaue Hauptaktion (wie im Dialog-Rahmen)
+    from . import dialog_rahmen
+    weitere = dialog_rahmen.weitere_knopf(list(out.values()), d)
+    if weitere is not None:
+        knoepfe.addButton(weitere, QDialogButtonBox.ActionRole)
+    d.umwandeln_weitere = weitere
+    ok = knoepfe.button(QDialogButtonBox.Ok)
+    if ok is not None:
+        ok.setObjectName("primaer")
+        ok.style().unpolish(ok)
+        ok.style().polish(ok)
     return out

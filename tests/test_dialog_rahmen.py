@@ -5,7 +5,9 @@ R1 vorgemerkter Dialog: Kopf mit Titel und Erklärung, Aktionen über der Tabell
 R2 Einträge im Menü lösen den Knopf aus und übernehmen seine Aktivierung;
 R3 ohne Tabelle: Aktionen links in der Fußleiste, Hauptaktion (OK) rechts und Standard;
 R4 Farben im Theme: Dunkel setzt Kopf und Fuß um;
-R5 jede freigegebene Ansicht ist im Programm vorgemerkt (und keine andere).
+R5 jede freigegebene Ansicht ist im Programm vorgemerkt (und keine andere);
+R6 automatische Auswahl der Dialoge;
+R7 Editoren (0.9.562): Umwandeln/Auflösen unter „Weitere Aktionen“, OK blau, Klick im Menü wandelt um.
 Aufruf: python tests/test_dialog_rahmen.py
 """
 import os
@@ -193,6 +195,28 @@ pruefe(v.findChild(QFrame, "dialogkopf") is not None and k in vb.buttons(),
 k.click()
 pruefe(gerufen[-1] == "box", "R6 clicked der Box kommt weiter an")
 v.close()
+
+# R7 Editoren: Umwandeln unter „Weitere Aktionen“, OK Hauptaktion
+from rohrlaser.umwandeln_dialog import knoepfe_einbauen  # noqa: E402
+
+ed = QDialog()
+ed.setWindowTitle("Satz in 3D")
+el = QVBoxLayout(ed)
+eb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+eb.accepted.connect(ed.accept)
+el.addWidget(eb)
+uk = knoepfe_einbauen(ed, eb, (("In Schweißbaugruppe umwandeln …", "bg", ""), ("Satz auflösen", "auf", "")))
+ed.show()
+app.processEvents()
+sichtbar = [b.text().replace("&", "") for b in eb.buttons() if b.isVisible()]
+pruefe(set(sichtbar) == {"OK", "Weitere Aktionen", "Abbrechen"} or set(sichtbar) == {"OK", "Weitere Aktionen", "Cancel"},
+       f"R7 Fußleiste: OK, Weitere Aktionen, Abbrechen: {sichtbar}")
+pruefe(eb.button(QDialogButtonBox.Ok).objectName() == "primaer", "R7 OK ist die blaue Hauptaktion")
+eintraege = {a.text(): a for a in ed.umwandeln_weitere.menu().actions()}
+pruefe(set(eintraege) == {"In Schweißbaugruppe umwandeln …", "Satz auflösen"} and not uk["bg"].isVisible(),
+       f"R7 Umwandeln im Menü: {sorted(eintraege)}")
+eintraege["Satz auflösen"].trigger()
+pruefe(ed.umwandeln == "auf" and ed.result() == QDialog.Accepted, "R7 Menüeintrag speichert und merkt das Ziel")
 
 print(f"\n{len(fehler)} Fehler." if fehler else "\nAlles in Ordnung.")
 sys.exit(1 if fehler else 0)

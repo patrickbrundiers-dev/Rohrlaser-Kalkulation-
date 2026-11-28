@@ -44,6 +44,7 @@ class VersandSeite(QWidget):
         oben.addWidget(self.filter)
         oben.addWidget(self.suche, 1)
         knoepfe = QHBoxLayout()
+        alle = {}
         for text, ziel, tip in (
                 ("Palettenschein …", self.schein_oeffnen, "Palettenbegleitschein des markierten Auftrags bearbeiten"),
                 ("Palettenscheine drucken", self.drucken, "Scheine aller markierten Aufträge in ein PDF"),
@@ -64,6 +65,13 @@ class VersandSeite(QWidget):
             if text == "Palettenschein …":
                 b.setObjectName("primaer")
             knoepfe.addWidget(b)
+            alle[text] = b
+        # Alle Empfehlungen (28.11.2026): sichtbar die drei Schritte der Verladung, der Rest unter „Weitere Aktionen“
+        from . import dialog_rahmen
+        knoepfe.addWidget(dialog_rahmen.weitere_knopf(
+            [alle[t] for t in ("Palettenscheine drucken", "Für den Kunden", "Verladeliste", "Lieferdatum …",
+                               "Angebot öffnen", "Archivieren")], self))
+        self.knoepfe = alle
         knoepfe.addStretch(1)
         self.tabelle = QTableWidget(0, len(SPALTEN))
         self.tabelle.setHorizontalHeaderLabels(SPALTEN)
