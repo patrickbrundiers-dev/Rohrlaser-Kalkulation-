@@ -13083,6 +13083,15 @@ def kapitel_einstellungen(i):
     i.text("<b>Mit Entwickler-Ausweis …</b> im Anmeldefenster ist nur für den Entwickler: mit dem signierten Ausweis "
            "vom USB-Stick (Datei entwickler.ausweis) und seinem Passwort hat er an jeder Installation vollen Zugriff, "
            "ohne Platzlizenz und ohne Bindung an einen Rechner. Im Programm ist dafür kein Passwort eingebaut.")
+    i.text("<b>Rechte im Programmkern</b> (seit 0.9.558): Ist jemand angemeldet, prüft das Programm das passende "
+           "Einzelrecht bei jeder Änderung an den Daten, egal ob über Knopf, Menü, Tastenkürzel, Import oder "
+           "Hintergrundauftrag. Beispiele: Angebote löschen braucht <i>Angebote löschen</i>, Maschinen und "
+           "Schneiddaten <i>Maschinenparameter</i>, Werkstoffe und Profile <i>Materialstammdaten</i>, Benutzer und "
+           "Rollen nur <i>Benutzer verwalten</i> bzw. <i>Rollen verwalten</i>. Fehlt das Recht, kommt die Meldung "
+           "mit dem Namen des Rechts, nichts wird geändert, und der Versuch steht im Sicherheitsprotokoll. Wer sich "
+           "selbst mehr Rechte geben will (z. B. über die Benutzerliste), wird abgelehnt. Geänderte Rechte gelten "
+           "sofort; ein gesperrtes Konto beendet die Sitzung. Nach dem Abmelden darf der Platz bis zur nächsten "
+           "Anmeldung nur sehen. Ansichtseinstellungen wie Spalten und Fenstergrößen sind immer frei.")
     i.text("<b>Benutzer anmelden …</b> im Menü <i>Datei</i> meldet einen anderen Benutzer an, z. B. an einem "
            "gemeinsamen Werkstatt-Rechner. Unten in der Statuszeile "
            "steht, wer angemeldet ist. Seiten ohne Recht <i>sehen</i> sind ausgeblendet (z. B. Angebote für die "
