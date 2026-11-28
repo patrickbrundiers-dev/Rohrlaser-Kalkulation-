@@ -674,7 +674,8 @@ def kapitel_ueberblick(i):
            "darunter die Aktionen, die für markierte Zeilen gelten, dann der Inhalt, unten rechts <b>Schließen</b> "
            "oder die Hauptaktion (dunkelblau, z. B. <i>Zurückholen</i>). Es stehen höchstens drei Aktionen sichtbar "
            "da. Seltene und folgenreiche Aktionen (Löschen, Vergessen, Neu aufbauen) stehen unter <b>Weitere "
-           "Aktionen</b>, die folgenreichen abgesetzt am Ende. Es fällt keine Aktion weg, Tastenkürzel gelten weiter.")
+           "Aktionen</b>, die folgenreichen abgesetzt am Ende. Es fällt keine Aktion weg, Tastenkürzel gelten weiter. Seit 0.9.561 gilt das für alle Dialoge mit "
+           "Inhalt; kurze Rückfragen, Meldungen und die Editoren bleiben, wie sie sind.")
     i.abschnitt("Farben in den Tabellen")
     i.tabelle(["Farbe", "Bedeutung"], [
         ["hellgelb", "<b>Eingabefeld</b>: lostippen, F2 oder Doppelklick ([[doppelklick]])."],
