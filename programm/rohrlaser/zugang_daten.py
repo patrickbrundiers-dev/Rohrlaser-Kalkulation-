@@ -132,6 +132,98 @@ def arbeitsplaetze(db):
     return [dict(zip(sp, z)) for z in db.con.execute(f"SELECT {', '.join(sp)} FROM {ARBEITSPLAETZE} ORDER BY platz")]
 
 
+# ------------------------------------------------------------------ Arbeitsplätze und Sitzungen (Paket E)
+PLAETZE_GESPERRT = "arbeitsplaetze_gesperrt"     # {Platz: {grund, von, am}}; signierte Admin-Vorgabe (alle PCs)
+UMGEBUNG_TEXT = {"produktiv": "Produktiv", "test": "Test"}
+
+
+def plaetze_gesperrt(db):
+    w = db.einstellung(PLAETZE_GESPERRT) if db is not None else None
+    return {str(k).upper(): dict(v or {}) for k, v in (w or {}).items()} if isinstance(w, dict) else {}
+
+
+def platz_gesperrt(db, platz):
+    """Grund (Text), wenn dieser Arbeitsplatz gesperrt ist, sonst ''."""
+    e = plaetze_gesperrt(db).get(str(platz or "").strip().upper())
+    if e is None:
+        return ""
+    g = (e.get("grund") or "").strip()
+    return ("Dieser Arbeitsplatz ist gesperrt" + (f" ({g})" if g else "") +
+            ". Bitte an den Administrator wenden.")
+
+
+def platz_sperren(db, platz, grund="", von=""):
+    """Arbeitsplatz sperren: dort meldet sich niemand mehr an (außer dem Entwickler). Braucht das Recht
+    arbeitsplaetze.verwalten (zugang_rechte); mit Admin-Schutz gilt es über die Admin-Vorgaben an allen PCs."""
+    p = str(platz or "").strip().upper()[:60]
+    if not p:
+        raise ValueError("Kein Arbeitsplatz angegeben.")
+    alle = plaetze_gesperrt(db)
+    alle[p] = dict(grund=str(grund or "")[:200], von=str(von or ""), am=_jetzt())
+    db.einstellung_setzen(PLAETZE_GESPERRT, alle)
+    _ausfuehren(db, f"UPDATE {ARBEITSPLAETZE} SET status='gesperrt' WHERE platz=?", (p,))
+    return alle[p]
+
+
+def platz_freigeben(db, platz):
+    p = str(platz or "").strip().upper()
+    alle = plaetze_gesperrt(db)
+    if alle.pop(p, None) is None:
+        return False
+    db.einstellung_setzen(PLAETZE_GESPERRT, alle)
+    _ausfuehren(db, f"UPDATE {ARBEITSPLAETZE} SET status='aktiv' WHERE platz=?", (p,))
+    return True
+
+
+def andere_online(db):
+    """{Kürzel: Rechner} der Kollegen, die gerade angemeldet sind (Lebenszeichen im gemeinsamen Ordner bzw.
+    Anwesenheit am Server), ohne diesen Platz."""
+    from . import teilen
+    try:
+        if not teilen.mehrplatz(db):
+            return {}
+        ich = teilen.kuerzel(db)
+        return {k: str(d.get("rechner") or "") for k, d in teilen.lebenszeichen(db).items()
+                if d.get("online") and k != ich}
+    except Exception as e:      # noqa: BLE001 – ohne Ordner/Server: niemand bekannt
+        _protokoll.warnung(f"Zugang: Anwesenheit nicht lesbar ({e})")
+        return {}
+
+
+def sitzung_frei(db, kuerzel, hoechstens):
+    """'' wenn die Lizenz noch eine gleichzeitige Sitzung zulässt (hoechstens 0 = ohne Grenze), sonst der Grund.
+    Gezählt werden die Kollegen, die laut letztem Lebenszeichen angemeldet sind; derselbe Benutzer an einem zweiten
+    Platz zählt nicht doppelt."""
+    if not hoechstens:
+        return ""
+    andere = {k: r for k, r in andere_online(db).items() if k != kuerzel}
+    if len(andere) < hoechstens:
+        return ""
+    wer = ", ".join(sorted(andere))
+    return (f"Die Lizenz erlaubt {hoechstens} gleichzeitig angemeldete Benutzer, angemeldet sind schon: {wer}. "
+            "Bitte warten, bis sich jemand abmeldet.")
+
+
+def platz_von_rechner(rechner):
+    """Kennung eines Arbeitsplatzes aus dem Rechnernamen (wie server_betrieb.platz)."""
+    return str(rechner or "").strip().upper()[:60]
+
+
+def umgebung_setzen(db, umgebung, name=None):
+    """Kennzeichen Produktiv/Test (und Name) dieser Installation. Recht system.einstellungen (Prüfung in der
+    Oberfläche über verlangen, hier für die Fachlogik)."""
+    from . import zugang_pruefstelle as PS
+    if umgebung not in UMGEBUNG_TEXT:
+        raise ValueError(f"Umgebung {umgebung!r} unbekannt")
+    PS.verlangen("system.einstellungen", "installation")
+    i = installation(db, umgebung)
+    if name is not None:
+        _ausfuehren(db, f"UPDATE {INSTALLATION} SET name=?, geaendert=? WHERE kennung=?",
+                    (str(name)[:80], _jetzt(), i["kennung"]))
+        i["name"] = str(name)[:80]
+    return i
+
+
 # ------------------------------------------------------------------ Konten (Umrechnung alt -> neu)
 # Bereich der alten Rechtetabelle (rollen.BEREICHE) -> (Recht zum Sehen, Recht zum Bearbeiten)
 BEREICH_RECHTE = {"angebote": ("angebot.sehen", "angebot.bearbeiten"),

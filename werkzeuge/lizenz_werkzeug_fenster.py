@@ -19,7 +19,8 @@ import lizenz_werkzeug as wz
 from rohrlaser import lizenz
 from rl_auslastung import lizenzen
 
-ARTEN = (("Benutzer", "benutzer"), ("Testlizenz (Aufdruck TESTVERSION)", "test"), ("Admin (unbefristet)", "admin"),
+# Benutzer- und Testlizenzen nur noch als Lizenz 2.0 (Knopf „Lizenzen 2.0 …“), E6a Zugangssystem Paket E
+ARTEN = (("Admin (unbefristet)", "admin"),
          ("Hauptadmin (ohne Rechner-ID, alle eigenen Rechner, Passwort beim Start)", "hauptadmin"),
          ("Nur Auslastung (Platz ohne Kalkulation)", lizenzen.ART))
 # Spalten der Tabelle: Registerfelder plus der berechnete Status

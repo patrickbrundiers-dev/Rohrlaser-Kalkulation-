@@ -13034,6 +13034,13 @@ def kapitel_einstellungen(i):
            "(mindestens 6 Zeichen); später ändert er es mit <b>Mein Passwort ändern …</b>. Er ändert alle Seiten mit "
            "🔒; <i>Admin-Schutz</i> und <i>Arbeitsplätze und Rechte</i> bleiben dem Hauptadmin. Die Rechte kommen wie "
            "die Admin-Vorgaben über den gemeinsamen Ordner an alle Plätze.")
+    i.text("<b>Arbeitsplatz sperren / freigeben …</b> (seit 0.9.558, Recht <i>Arbeitsplätze verwalten</i>, z. B. "
+           "Systemadministrator): Am Rechner der gewählten Zeile meldet sich niemand mehr an, das Anmeldefenster "
+           "zeigt den eingetragenen Grund. Der eigene Platz lässt sich nicht sperren. Die Spalte <i>Arbeitsplatz</i> "
+           "zeigt frei oder gesperrt; die Sperre geht mit den Admin-Vorgaben an alle Plätze. Oben trägt man Name und "
+           "Kennzeichen <b>Produktiv</b> oder <b>Test</b> dieser Installation ein (Recht Systemeinstellungen): Eine "
+           "Testinstallation zeigt im Anmeldefenster einen orangen Rahmen, und eine Lizenz nur für Testinstallationen "
+           "gilt nur dort. Das Anmeldefenster nennt immer Installation, Arbeitsplatz und, wenn nötig, den Lizenzstand.")
     i.text("<b>Admin gesperrt</b>: Der Admin kann sich nicht mehr freischalten; ist er gerade freigeschaltet, sperrt "
            "ihn der nächste Abgleich. <b>Mitarbeiter</b> nimmt das Recht ganz weg. <b>Passwort vergessen</b>: Admin "
            "wählen, <b>Neues Startpasswort …</b>. Vergisst der Hauptadmin sein Passwort, hilft der Notfallcode aus "
@@ -17601,6 +17608,12 @@ def kapitel_lizenz(i):
            "Rechnernamen.")
     i.liste("<b>Neue Lizenz …</b>: Lizenznehmer, Art, Plätze, Reserve, Laufzeit (oder unbefristet), Module (Haken je "
             "Modul oder <i>Alle Module</i>; ohne Haken nur die Basis) und Kunden-Admins. Der Lizenzschlüssel landet in der Zwischenablage.",
+            "Seit 0.9.558 außerdem: <b>Gleichzeitige Benutzer</b> (Mehrplatz und Server; sind so viele Kollegen "
+            "angemeldet, lehnt das Anmeldefenster den nächsten mit Namen der Angemeldeten ab, derselbe Benutzer an "
+            "einem zweiten Platz zählt nicht doppelt), <b>Kulanz nach Ablauf</b> (Vorgabe 14 Tage, 0 bis 90), "
+            "<b>Testlizenz</b> (Aufdruck TESTVERSION) und <b>Gilt an</b> (überall, nur produktive oder nur "
+            "Testinstallation). Neue Benutzer- und Testlizenzen gibt es nur noch hier; die alten Lizenzdateien "
+            "gelten weiter und lassen sich im Hauptfenster des Werkzeugs verlängern.",
             "<b>Anfrage beantworten …</b>: Code einfügen oder Datei wählen. Die Antwort (Code und Datei) geht an den "
             "Kunden.",
             "<b>Freigabe verbuchen …</b>: Freigabebeleg eines Rechners, der Platz wird frei.",
@@ -17657,7 +17670,8 @@ def kapitel_lizenz(i):
     i.tabelle(["Zustand", "Wann", "Programm"], [
         ["Gültig", "mehr als 30 Tage Restlaufzeit", "alles frei"],
         ["Läuft bald ab", "30 Tage oder weniger", "alles frei, gelber Hinweis unten rechts; ab 7 Tagen auch beim Start"],
-        ["Kulanz", "bis 14 Tage nach Ablauf", "alles frei, roter Hinweis mit dem Datum des Lesemodus"],
+        ["Kulanz", "bis 14 Tage nach Ablauf (Lizenz 2.0: wie im Zertifikat eingetragen)",
+         "alles frei, roter Hinweis mit dem Datum des Lesemodus"],
         ["Lesemodus", "länger abgelaufen, keine oder falsche Lizenz, gesperrt, Uhr zurückgestellt, Programmdateien verändert (ab 20.11.2026)",
          "nur ansehen, mit Begründung unten rechts"]], [28, 55, 95])
     i.text("Im <b>Lesemodus</b> lassen sich alle Angebote, Positionen, Kalkulationen und Stammdaten ansehen. Daten "

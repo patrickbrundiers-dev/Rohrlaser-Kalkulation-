@@ -40,6 +40,8 @@ MERKMALE_MIN = 2                 # so viele der drei Gerätemerkmale müssen sti
 PRAEFIX = "LZ"                   # Lizenzschlüssel LZ-XXXXX-XXXXX-XXXXX-XXXXX
 CODE_PRAEFIX = {ART_ANFRAGE: "ANFRAGE", ART_ANTWORT: "AKTIVIERUNG", ART_FREIGABE: "FREIGABE"}
 _B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"   # Crockford: ohne I, L, O, U
+KULANZ_MAX = 90                  # Kulanz nach Ablauf höchstens so viele Tage (Feld kulanz_tage, Paket E)
+UMGEBUNGEN = ("", "produktiv", "test")   # Zertifikat nur für Test- bzw. produktive Installationen ('' = überall)
 _DPAPI_ENTROPIE = b"rohrlaser-geraet-1"
 _CRYPTPROTECT_LOCAL_MACHINE = 0x4
 _CRYPTPROTECT_UI_FORBIDDEN = 0x1
@@ -310,6 +312,12 @@ def zertifikat_pruefen(daten, schluessel=None):
     for feld in ("plaetze", "aktivierungen_max"):
         if not isinstance(i.get(feld), int) or i[feld] < 1:
             raise _fehler(f"Lizenzzertifikat: Feld {feld} ungültig.")
+    if "kulanz_tage" in i and (not isinstance(i["kulanz_tage"], int) or not 0 <= i["kulanz_tage"] <= KULANZ_MAX):
+        raise _fehler("Lizenzzertifikat: Feld kulanz_tage ungültig.")
+    if i.get("umgebung", "") not in UMGEBUNGEN:
+        raise _fehler("Lizenzzertifikat: Feld umgebung ungültig.")
+    if not isinstance(i.get("benutzer", 0), int) or i.get("benutzer", 0) < 0:
+        raise _fehler("Lizenzzertifikat: Feld benutzer ungültig.")
     for feld in ("gueltig_ab", "gueltig_bis", "updates_bis"):
         if i.get(feld):
             try:
@@ -331,8 +339,12 @@ def _module(liste):
 
 def zertifikat_inhalt(lizenz_nr, schluessel, lizenznehmer, typ, plaetze, *, firma="", kundennr="", benutzer=0,
                       reserve=1, module=None, gueltig_ab=None, gueltig_bis=None, updates_bis=None, admins=(),
-                      heute=None, schluessel_id="K1", hinweis="", ersetzt=""):
-    """Inhalt eines Lizenzzertifikats (zum Signieren im Lizenz-Werkzeug). gueltig_bis None = unbefristet (Kauf)."""
+                      heute=None, schluessel_id="K1", hinweis="", ersetzt="", kulanz_tage=None, test=False,
+                      umgebung=""):
+    """Inhalt eines Lizenzzertifikats (zum Signieren im Lizenz-Werkzeug). gueltig_bis None = unbefristet (Kauf).
+    benutzer: gleichzeitig angemeldete Benutzer (0 = ohne Grenze). kulanz_tage: Kulanz nach Ablauf (None = Vorgabe
+    lizenz.KULANZ_TAGE). test: Testlizenz (Aufdruck TESTVERSION). umgebung: '' überall, 'test' nur an einer
+    Testinstallation, 'produktiv' nur an einer produktiven."""
     if typ not in TYPEN:
         raise ValueError(f"Typ {typ!r} unbekannt")
     heute = heute or datetime.date.today()
@@ -346,6 +358,17 @@ def zertifikat_inhalt(lizenz_nr, schluessel, lizenznehmer, typ, plaetze, *, firm
              schluessel_id=schluessel_id, hinweis=hinweis or "")
     if ersetzt:
         d["ersetzt"] = ersetzt
+    if kulanz_tage is not None:         # nur wenn gesetzt: ältere Programme lesen das Zertifikat unverändert
+        k = int(kulanz_tage)
+        if not 0 <= k <= KULANZ_MAX:
+            raise ValueError(f"Kulanz {k} Tage: erlaubt 0 bis {KULANZ_MAX}")
+        d["kulanz_tage"] = k
+    if test:
+        d["test"] = True
+    if umgebung:
+        if umgebung not in UMGEBUNGEN:
+            raise ValueError(f"Umgebung {umgebung!r} unbekannt")
+        d["umgebung"] = umgebung
     return d
 
 
@@ -460,10 +483,12 @@ def inhalt_fuer_zustand(antwort, zert):
     return dict(lizenz_id=zert["lizenz_nr"], art="benutzer", inhaber=zert.get("lizenznehmer", ""),
                 firma=zert.get("firma", ""), ausgestellt=zert.get("ausgestellt"), gueltig_ab=zert.get("gueltig_ab"),
                 gueltig_bis=zert.get("gueltig_bis"), updates_bis=zert.get("updates_bis"), rechner=[],
-                funktionen=list(zert.get("module") or ["alle"]), test=False, schluessel_id=zert.get("schluessel_id"),
+                funktionen=list(zert.get("module") or ["alle"]), test=bool(zert.get("test")),
+                schluessel_id=zert.get("schluessel_id"), umgebung=zert.get("umgebung", ""),
                 hinweis=zert.get("hinweis", ""), typ=zert["typ"], plaetze=zert["plaetze"],
                 benutzer=zert.get("benutzer", 0), aktivierung_id=antwort["aktivierung_id"],
-                aktiviert_am=antwort.get("ausgestellt"), admins=list(zert.get("admins") or []), version=2)
+                aktiviert_am=antwort.get("ausgestellt"), admins=list(zert.get("admins") or []), version=2,
+                **({"kulanz_tage": zert["kulanz_tage"]} if "kulanz_tage" in zert else {}))
 
 
 def vorhanden(ordner):

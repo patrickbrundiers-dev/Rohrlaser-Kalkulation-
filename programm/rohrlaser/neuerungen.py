@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.559", "<b>Lizenz und Arbeitsplätze</b> ([[admin_rechte]], [[lizenzen2_werkzeug]]): Lizenzen 2.0 "
+                "können die Zahl gleichzeitig angemeldeter Benutzer begrenzen, die Kulanz nach Ablauf festlegen, als "
+                "Testlizenz gelten und nur an produktiven oder nur an Testinstallationen gelten. Neue Benutzer- und "
+                "Testlizenzen gibt es nur noch als Lizenz 2.0, alte Lizenzdateien gelten weiter. Auf der Seite "
+                "<i>Arbeitsplätze und Rechte</i> lässt sich ein Rechner sperren (dort meldet sich niemand mehr an) "
+                "und die Installation als Produktiv oder Test kennzeichnen; das Anmeldefenster zeigt Installation, "
+                "Arbeitsplatz und Lizenzstand, Testinstallationen mit orangem Rahmen."],
     ["0.9.558", "<b>Rechte im Programmkern</b> ([[benutzer_rollen]]): Jede Änderung an den Daten prüft das "
                 "Einzelrecht des angemeldeten Benutzers, nicht nur die Oberfläche (Knopf, Menü, Kürzel, Import). "
                 "Ohne Recht kommt eine Meldung mit dem Namen des Rechts und ein Eintrag im Sicherheitsprotokoll. "

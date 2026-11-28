@@ -130,7 +130,7 @@ def einstellungen_geschuetzt(db, seiten=None):
     from .teilen import LOKAL
     schutz = geschuetzt_liste(db, seiten)
     namen = {"passwort", ADMIN_SEITEN, ADMINS, "benutzer_rollen", "rollen_rechte", "anmeldung_pflicht",
-             "austausch_rechte"}   # rollen.py, austausch_dateien.RECHTE
+             "austausch_rechte", "arbeitsplaetze_gesperrt"}   # rollen.py, austausch_dateien.RECHTE, zugang_daten
     for s in ordnung.SEITEN:
         if s.schluessel in schutz:
             for a in s.abschnitte:

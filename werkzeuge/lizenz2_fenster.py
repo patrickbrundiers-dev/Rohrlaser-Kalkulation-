@@ -88,11 +88,25 @@ class LizenzDialog2(QDialog):
         self.admins = QLineEdit(", ".join(w.get("admins") or []))
         self.admins.setPlaceholderText("Namen der Kunden-Admins, durch Komma getrennt")
         self.hinweis = QLineEdit(w.get("hinweis", ""))
+        self.kulanz = QSpinBox()            # Paket E: Kulanz nach Ablauf, Testlizenz, Umgebung
+        self.kulanz.setRange(-1, A.KULANZ_MAX)
+        self.kulanz.setSpecialValueText("Vorgabe (14 Tage)")
+        self.kulanz.setSuffix(" Tage")
+        self.kulanz.setValue(-1 if w.get("kulanz_tage") is None else int(w["kulanz_tage"]))
+        self.test = QCheckBox("Testlizenz (Aufdruck TESTVERSION)")
+        self.test.setChecked(bool(w.get("test")))
+        self.umgebung = QComboBox()
+        for text, wert in (("überall", ""), ("nur produktive Installation", "produktiv"),
+                           ("nur Testinstallation", "test")):
+            self.umgebung.addItem(text, wert)
+        self.umgebung.setCurrentIndex(max(0, self.umgebung.findData(w.get("umgebung", ""))))
         self.typ.currentIndexChanged.connect(self._typ)
         for titel_, feld in (("Lizenznehmer:", self.lizenznehmer), ("Firma:", self.firma),
                              ("Kundennummer:", self.kundennr), ("Art:", self.typ), ("Plätze:", self.plaetze),
-                             ("Benutzer (Server):", self.benutzer), ("Reserve für Hardwaretausch:", self.reserve),
-                             ("Gültig bis:", self.bis), ("", self.unbefristet), ("Module:", self.module),
+                             ("Gleichzeitige Benutzer:", self.benutzer),
+                             ("Reserve für Hardwaretausch:", self.reserve),
+                             ("Gültig bis:", self.bis), ("", self.unbefristet), ("Kulanz nach Ablauf:", self.kulanz),
+                             ("", self.test), ("Gilt an:", self.umgebung), ("Module:", self.module),
                              ("Kunden-Admins:", self.admins), ("Hinweis:", self.hinweis)):
             form.addRow(titel_, feld)
         k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -106,7 +120,7 @@ class LizenzDialog2(QDialog):
         if einzel:
             self.plaetze.setValue(1)
         self.plaetze.setEnabled(not einzel)
-        self.benutzer.setEnabled(self.typ.currentData() == "server")
+        self.benutzer.setEnabled(not einzel)       # gleichzeitig angemeldete Benutzer (Mehrplatz und Server)
 
     def _alle_module(self, an):
         for h in self.modul_haken.values():
@@ -126,7 +140,9 @@ class LizenzDialog2(QDialog):
                     bis=None if self.unbefristet.isChecked() else _datum(self.bis.date()),
                     module=self.module_liste(),
                     admins=[a.strip() for a in self.admins.text().split(",") if a.strip()],
-                    hinweis=self.hinweis.text().strip())
+                    hinweis=self.hinweis.text().strip(),
+                    kulanz_tage=None if self.kulanz.value() < 0 else self.kulanz.value(), test=self.test.isChecked(),
+                    umgebung=self.umgebung.currentData())
 
 
 class Lizenzen2(QDialog):
@@ -396,7 +412,8 @@ class Lizenzen2(QDialog):
         return dict(lizenznehmer=z["lizenznehmer"], firma=z.get("firma", ""), kundennr=z.get("kundennr", ""),
                     typ=z["typ"], plaetze=z["plaetze"], benutzer=z.get("benutzer", 0),
                     reserve=z["aktivierungen_max"] - z["plaetze"], module=z.get("module"), admins=z.get("admins"),
-                    hinweis=z.get("hinweis", ""),
+                    hinweis=z.get("hinweis", ""), kulanz_tage=z.get("kulanz_tage"), test=bool(z.get("test")),
+                    umgebung=z.get("umgebung", ""),
                     bis=datetime.date.fromisoformat(z["gueltig_bis"]) if z.get("gueltig_bis") else None)
 
     def _ersetzen(self, nr, werte, titel):

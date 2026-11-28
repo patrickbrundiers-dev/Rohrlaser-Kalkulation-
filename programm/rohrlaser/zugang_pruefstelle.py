@@ -62,7 +62,7 @@ class Ergebnis:
 
 class Pruefstelle:
     def __init__(self, protokoll=None, sitzungen=None, installation="", umgebung="produktiv", arbeitsplatz="",
-                 modul_erlaubt=None, nur_lesen=None, eigene_rollen=None):
+                 modul_erlaubt=None, nur_lesen=None, eigene_rollen=None, zulassen=None):
         self.sitzungen = sitzungen or Sitzungen()
         self.protokoll = protokoll or P.Protokoll(None, installation, arbeitsplatz)
         self.installation = str(installation)
@@ -71,6 +71,9 @@ class Pruefstelle:
         self.modul_erlaubt = modul_erlaubt or _module.lizenziert
         self.nur_lesen = nur_lesen or (lambda: False)
         self.eigene_rollen = eigene_rollen
+        # Paket E: zulassen(kuerzel) -> '' oder Grund (Arbeitsplatz gesperrt, Lizenz ohne freie Sitzung); nie für
+        # den Entwickler, erst nach richtigem Passwort (verrät sonst nichts über das Konto)
+        self.zulassen = zulassen or (lambda kuerzel: "")
         self.gesehen = set()            # benutzte Nonces der Entwickler-Anmeldung
 
     # -------------------------------------------------------------- Entscheidung
@@ -140,6 +143,10 @@ class Pruefstelle:
                                 zweiter_faktor_fehlt=True)
         if sperre is not None:
             sperre.erfolg()
+        nein = self.zulassen(kuerzel)
+        if nein:
+            self.protokoll.schreiben(P.ANMELDUNG_FEHLER, kuerzel, ergebnis="nicht_zugelassen", grund=nein)
+            return Ergebnis(False, nein)
         rechte = B.wirksame_rechte(konto.get("rollen"), konto.get("plus"), konto.get("minus"), self.eigene_rollen)
         s = self.sitzungen.anlegen(konto.get("id") or kuerzel, kuerzel, konto.get("name", ""),
                                    konto.get("rollen") or (), rechte, False, self.installation, self.arbeitsplatz,

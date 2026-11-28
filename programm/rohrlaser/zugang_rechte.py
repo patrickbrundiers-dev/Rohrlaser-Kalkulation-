@@ -59,7 +59,8 @@ def _tabellen_stand(db, args, kwargs):
 # Einstellungen, die Rechte tragen: immer nur mit dem passenden Verwaltungsrecht (auch ohne Admin-Schutz)
 RECHTE_EINSTELLUNGEN = {"benutzer_rollen": "benutzer.verwalten", "rollen_rechte": "rollen.verwalten",
                         "anmeldung_pflicht": "benutzer.verwalten", "admin_liste": "benutzer.verwalten",
-                        "admin_seiten": "rollen.verwalten", "austausch_rechte": "rollen.verwalten"}
+                        "admin_seiten": "rollen.verwalten", "austausch_rechte": "rollen.verwalten",
+                        "arbeitsplaetze_gesperrt": "arbeitsplaetze.verwalten"}
 
 
 def _einstellung(db, args, kwargs):
