@@ -17314,6 +17314,19 @@ def kapitel_admin_datenbank(i):
             "startet den Rechner für große STEP-Importe und die Vormessung neuer Anfragen. Am besten wie den Server "
             "selbst per Aufgabenplanung beim Hochfahren starten. Er braucht dieselbe Programmversion wie die "
             "Arbeitsplätze; <i>--prozesse N</i> begrenzt die Rechenkerne.",
+            "<b>Rechte am Server</b> (seit 0.9.560): Die Einzelrechte aus <i>Einstellungen → Benutzer und Rollen</i> "
+            "prüft auch der Server selbst. Jedes Recht, das Daten ändert (z. B. Materialstammdaten, Preise, "
+            "Angebote löschen, Benutzer verwalten), ist am Server eine eigene Rechtegruppe; beim Speichern eines "
+            "Benutzers gleicht das Programm seine Gruppen an. Fehlt eine Gruppe, lehnt der Server die Änderung ab "
+            "(„Keine Berechtigung am Server“), auch wenn jemand mit seinem Login an der Oberfläche vorbei "
+            "schreibt. Niemand kann sich selbst Gruppen geben, und ein Verwalter vergibt nur Gruppen, die er "
+            "selbst hat. Bestehende Mitarbeiter behalten beim Umstellen alle ihre bisherigen Rechte.",
+            "<b>Entwickler am Server</b>: Am Server liegt kein Entwicklerpasswort. Im Anmeldefenster des Servers "
+            "<i>Mit Entwickler-Ausweis …</i> wählen: Der Ausweis wird vom USB-Stick gelesen, der Arbeitsplatz "
+            "legt eine signierte Anfrage in die Ablage (Ordner <i>_Zugang</i>), und der <b>Rechner am Server</b> "
+            "(<i>--server rechnen</i>) gibt dem Login <i>rl_entwickler</i> ein Einmal-Passwort für 12 Stunden. "
+            "Lesen kann es nur dieser Arbeitsplatz. Dafür muss der Rechner am Server laufen und die Ablage vom "
+            "Arbeitsplatz aus erreichbar sein.",
             "<b>Bisherige Daten übernehmen</b> (einmal beim Umstieg): Am Haupt-PC abgleichen und unter <i>Datei → "
             "Daten exportieren …</i> eine Export-Datei schreiben (oder eine Sicherung .db nehmen), dann am Server "
             "<i>… --server uebernehmen --ordner D:\\RohrlaserServer --datei D:\\Export.zip</i>. Alles kommt in einer "

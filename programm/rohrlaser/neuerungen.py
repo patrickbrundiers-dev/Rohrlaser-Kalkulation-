@@ -27,7 +27,10 @@ NEUERUNGEN = [
                 "Testlizenzen gibt es nur noch als Lizenz 2.0, alte Lizenzdateien gelten weiter. Auf der Seite "
                 "<i>Arbeitsplätze und Rechte</i> lässt sich ein Rechner sperren (dort meldet sich niemand mehr an) "
                 "und die Installation als Produktiv oder Test kennzeichnen; das Anmeldefenster zeigt Installation, "
-                "Arbeitsplatz und Lizenzstand, Testinstallationen mit orangem Rahmen."],
+                "Arbeitsplatz und Lizenzstand, Testinstallationen mit orangem Rahmen. Mit Server prüft der Server die "
+                "Einzelrechte selbst (eigene Rechtegruppen je Recht, auch an der Oberfläche vorbei), und der "
+                "Entwickler meldet sich dort mit seinem Ausweis an (Einmal-Passwort für 12 Stunden über den Rechner "
+                "am Server, [[mehrere_arbeitsplaetze]])."],
     ["0.9.558", "<b>Rechte im Programmkern</b> ([[benutzer_rollen]]): Jede Änderung an den Daten prüft das "
                 "Einzelrecht des angemeldeten Benutzers, nicht nur die Oberfläche (Knopf, Menü, Kürzel, Import). "
                 "Ohne Recht kommt eine Meldung mit dem Namen des Rechts und ein Eintrag im Sicherheitsprotokoll. "
