@@ -153,6 +153,7 @@ def anwenden(d):
     box, aktionen, haupt = _knoepfe(d)
     for b in aktionen:
         box.removeButton(b)
+        b.setParent(d)          # removeButton nimmt den Eltern weg: ohne Eltern bliebe der Knopf nach dem Schließen übrig
     for b in haupt[:1]:
         b.setObjectName("primaer")
     normal = [b for b in aktionen if not gefaehrlich(b.text())]

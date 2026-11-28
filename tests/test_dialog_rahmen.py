@@ -91,6 +91,9 @@ menue = [a.text() for a in weitere.menu().actions()]
 pruefe(menue == ["Produktionsdaten-Intelligenz …", "", "Vergessen", "Nicht mehr lernen"],
        f"R1 Menü: Rest, Trennstrich, dann Gefährliches: {menue}")
 pruefe(d.findChild(QDialogButtonBox).parentWidget() is fuss, "R1 Knopfleiste (Schließen) steht in der Fußleiste")
+ohne = [b.text() for b in QApplication.allWidgets() if isinstance(b, QPushButton) and b.text() in d.knoepfe
+        and not d.isAncestorOf(b)]
+pruefe(not ohne, f"R1 alle Aktionsknöpfe bleiben Kinder des Dialogs (sonst bleiben sie nach dem Schließen übrig): {ohne}")
 d2 = tabellendialog(vormerken=False)
 d2.show()
 app.processEvents()
