@@ -675,7 +675,10 @@ def kapitel_ueberblick(i):
            "oder die Hauptaktion (dunkelblau, z. B. <i>Zurückholen</i>). Es stehen höchstens drei Aktionen sichtbar "
            "da. Seltene und folgenreiche Aktionen (Löschen, Vergessen, Neu aufbauen) stehen unter <b>Weitere "
            "Aktionen</b>, die folgenreichen abgesetzt am Ende. Es fällt keine Aktion weg, Tastenkürzel gelten weiter. Seit 0.9.561 gilt das für alle Dialoge mit "
-           "Inhalt; kurze Rückfragen, Meldungen und die Editoren bleiben, wie sie sind.")
+           "Inhalt; kurze Rückfragen und Meldungen bleiben, wie sie sind.")
+    i.text("Seit 0.9.562 gilt dasselbe in den Hauptbereichen <i>Versand</i> und <i>Fertigung</i> und in den "
+           "Editoren (Rohr, Blech, Satz in 3D, Satz bearbeiten, Schweißbaugruppe): die Hauptaktion ist blau, "
+           "seltene Aktionen wie Umwandeln, Auflösen, DXF oder Verladeliste stehen unter <b>Weitere Aktionen</b>.")
     i.abschnitt("Farben in den Tabellen")
     i.tabelle(["Farbe", "Bedeutung"], [
         ["hellgelb", "<b>Eingabefeld</b>: lostippen, F2 oder Doppelklick ([[doppelklick]])."],

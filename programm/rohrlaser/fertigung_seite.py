@@ -80,9 +80,12 @@ class FertigungSeite(QWidget):
                                      "Aufträge ohne bereites Material; Reste nur gemeldet")
         self.bedarf_knopf.clicked.connect(lambda: self.materialbedarf())
         zeile2 = QHBoxLayout()
-        for w in (self.etiketten_knopf, self.scan_knopf, auslastung, self.stangen_knopf, self.rest_knopf, suche,
-                  self.los_knopf, self.bedarf_knopf):
+        # Alle Empfehlungen (28.11.2026): Etiketten, Scannen und Auslastung sichtbar, der Rest unter „Weitere Aktionen“
+        from . import dialog_rahmen
+        for w in (self.etiketten_knopf, self.scan_knopf, auslastung):
             zeile2.addWidget(w)
+        zeile2.addWidget(dialog_rahmen.weitere_knopf(
+            [self.stangen_knopf, self.rest_knopf, suche, self.los_knopf, self.bedarf_knopf], self))
         zeile2.addStretch(1)
         self.meldung = QLabel()
         self.meldung.setWordWrap(True)

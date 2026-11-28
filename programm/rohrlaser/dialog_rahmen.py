@@ -85,8 +85,9 @@ def _knoepfe(d):
     return box, aktionen, haupt
 
 
-def _weitere(liste, eltern):
-    """Knopf „Weitere Aktionen“ mit Menü; die Einträge übernehmen Text, Tooltip und Aktivierung beim Öffnen."""
+def weitere_knopf(liste, eltern):
+    """Knopf „Weitere Aktionen“ mit Menü; die Einträge übernehmen Text, Tooltip und Aktivierung beim Öffnen. Die
+    Knöpfe selbst werden ausgeblendet und bleiben Objekte des Aufrufers (auch für die Hauptbereiche)."""
     if not liste:
         return None
     k = QPushButton("Weitere Aktionen", eltern)
@@ -173,7 +174,7 @@ def anwenden(d):
         lz.setSpacing(8)
         for b in sichtbar:
             lz.addWidget(b)
-        w = _weitere(mehr, leiste)
+        w = weitere_knopf(mehr, leiste)
         if w is not None:
             lz.addWidget(w)
         lz.addStretch(1)
@@ -184,7 +185,7 @@ def anwenden(d):
     else:
         for b in sichtbar:
             fz.addWidget(b)
-        w = _weitere(mehr, fuss)
+        w = weitere_knopf(mehr, fuss)
         if w is not None:
             fz.addWidget(w)
     fz.addStretch(1)
