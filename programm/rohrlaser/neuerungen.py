@@ -33,6 +33,12 @@ NEUERUNGEN = [
                 "Arbeitsplätze und Sicherheitsprotokoll; beim ersten Start sichert das Programm die Datenbank und "
                 "übernimmt jeden Benutzer mit genau seinen bisherigen Rechten ins neue Rollenmodell.",
      "Neues Anmeldefenster, Benutzer wechseln, Sperre nach 30 Minuten ohne Eingabe."],
+    ["0.9.558", "<b>Dialoge einheitlich aufgebaut</b> ([[dialog_rahmen]]): Lernzentrale, Angebots-Cache, "
+                "Automatik-Protokoll, Preis-Simulator, Diagnose, Sicherung wiederherstellen, Archiv, Referenzangebote "
+                "und Kostentreiber haben oben Titel und Erklärung, darüber die Aktionen für markierte Zeilen "
+                "(höchstens drei, der Rest unter <i>Weitere Aktionen</i>, Folgenreiches abgesetzt am Ende) und unten "
+                "rechts Schließen bzw. die Hauptaktion. Keine Aktion fällt weg.",
+     "Dialoge mit Titelkopf, Aktionen über der Tabelle, Schließen unten rechts."],
     ["0.9.557", "<b>Einfacher Modus 2.0</b>: Der Einfache Modus ist ruhiger und führt jetzt in fünf Schritten in der "
                 "Reihenfolge der Arbeit: <i>Anfrage und Kunde</i> (Kundensuche mit Vervollständigung, neuer Kunde "
                 "direkt im Schritt, Projekt, Ansprechpartner, Zeichen, Lieferzeit), <i>Bauteile</i>, <i>Material und "
