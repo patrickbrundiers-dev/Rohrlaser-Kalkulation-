@@ -9,7 +9,7 @@ Aufrufe (python werkzeuge/lizenz_werkzeug.py …):
   schluessel-erzeugen [--id K1]          Schlüsselpaar erzeugen, öffentlichen Schlüssel für lizenz_schluessel.py ausgeben
   erstellen --art auslastung --inhaber … [--bis JJJJ-MM-TT] [--rechner RL-…]… [--beliebig]
                                          Lizenz „Nur Auslastung“ (Vorgabe 3 Monate). Benutzer- und Testlizenzen für die
-                                         Kalkulation gibt es seit 0.9.558 nur noch als Lizenz 2.0 (zertifikat, mit
+                                         Kalkulation gibt es seit 0.9.560 nur noch als Lizenz 2.0 (zertifikat, mit
                                          --test für eine Testlizenz); vorhandene Lizenzdateien gelten weiter und lassen
                                          sich mit verlaengern verlängern
   admin --rechner RL-… [--rechner RL-…]  unbefristete Admin-Lizenz (bis 3 Rechner) mit Admin-Passwort (wird abgefragt,
