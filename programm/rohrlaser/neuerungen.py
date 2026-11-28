@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.560", "<b>Rechte im Programmkern</b> ([[benutzer_rollen]]): Jede Änderung an den Daten prüft das "
+    ["0.9.563", "<b>Rechte im Programmkern</b> ([[benutzer_rollen]]): Jede Änderung an den Daten prüft das "
                 "Einzelrecht des angemeldeten Benutzers, nicht nur die Oberfläche (Knopf, Menü, Kürzel, Import). "
                 "Ohne Recht kommt eine Meldung mit dem Namen des Rechts und ein Eintrag im Sicherheitsprotokoll. "
                 "Niemand gibt sich selbst mehr Rechte; geänderte Rechte gelten sofort; nach dem Abmelden nur sehen. "
@@ -38,6 +38,12 @@ NEUERUNGEN = [
                 "Entwickler meldet sich dort mit seinem Ausweis an (Einmal-Passwort für 12 Stunden über den Rechner "
                 "am Server, [[mehrere_arbeitsplaetze]]).",
      "Rechte im Programmkern und am Server, Arbeitsplatz sperren, Lizenz 2.0 mit Benutzerzahl und Testlizenz."],
+    ["0.9.561", "<b>Alle Dialoge mit Inhalt im neuen Rahmen</b> ([[dialog_rahmen]]): Der Aufbau aus 0.9.558 (oben Titel "
+                "und Erklärung, Aktionen über der Tabelle, Seltenes und Folgenreiches unter <i>Weitere Aktionen</i>, "
+                "unten rechts Hauptaktion und Schließen) gilt jetzt für alle Dialoge mit Tabelle, Liste, Text oder "
+                "Reitern, z. B. Prüfregeln, KI-Zentrale und Produktionsdaten-Intelligenz. Kurze Rückfragen, Meldungen "
+                "und die Editoren bleiben wie sie sind.",
+     "Neuer Dialog-Rahmen in allen Dialogen mit Inhalt."],
     ["0.9.559", "<b>Neues Anmeldefenster und Benutzer wechseln</b> ([[benutzer_rollen]]): Sobald ein Benutzer ein "
                 "Passwort oder eine PIN hat, meldet sich beim Start jeder an. Der zuletzt angemeldete Benutzer ist "
                 "vorgewählt (gemerkt wird nur sein Kürzel), niemand wird automatisch angemeldet. Auf Wunsch fragt das "

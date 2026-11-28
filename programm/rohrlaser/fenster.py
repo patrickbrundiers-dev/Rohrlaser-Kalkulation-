@@ -3619,6 +3619,8 @@ class Hauptfenster(QMainWindow):
         self.lizenz_anwenden()
         from . import fenster_wache         # geschlossene Dialoge freigeben (Speicherleck, Auftrag 27.11.2026)
         fenster_wache.einrichten()
+        from . import dialog_rahmen         # einheitlicher Dialog-Rahmen (Variante B, 28.11.2026)
+        dialog_rahmen.einrichten()
         self.fenster_merker = None
         if not stumm:
             self.updater.beim_start()

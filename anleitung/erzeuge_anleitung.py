@@ -674,7 +674,8 @@ def kapitel_ueberblick(i):
            "darunter die Aktionen, die für markierte Zeilen gelten, dann der Inhalt, unten rechts <b>Schließen</b> "
            "oder die Hauptaktion (dunkelblau, z. B. <i>Zurückholen</i>). Es stehen höchstens drei Aktionen sichtbar "
            "da. Seltene und folgenreiche Aktionen (Löschen, Vergessen, Neu aufbauen) stehen unter <b>Weitere "
-           "Aktionen</b>, die folgenreichen abgesetzt am Ende. Es fällt keine Aktion weg, Tastenkürzel gelten weiter.")
+           "Aktionen</b>, die folgenreichen abgesetzt am Ende. Es fällt keine Aktion weg, Tastenkürzel gelten weiter. Seit 0.9.561 gilt das für alle Dialoge mit "
+           "Inhalt; kurze Rückfragen, Meldungen und die Editoren bleiben, wie sie sind.")
     i.abschnitt("Farben in den Tabellen")
     i.tabelle(["Farbe", "Bedeutung"], [
         ["hellgelb", "<b>Eingabefeld</b>: lostippen, F2 oder Doppelklick ([[doppelklick]])."],
@@ -13045,7 +13046,7 @@ def kapitel_einstellungen(i):
            "(mindestens 6 Zeichen); später ändert er es mit <b>Mein Passwort ändern …</b>. Er ändert alle Seiten mit "
            "🔒; <i>Admin-Schutz</i> und <i>Arbeitsplätze und Rechte</i> bleiben dem Hauptadmin. Die Rechte kommen wie "
            "die Admin-Vorgaben über den gemeinsamen Ordner an alle Plätze.")
-    i.text("<b>Arbeitsplatz sperren / freigeben …</b> (seit 0.9.560, Recht <i>Arbeitsplätze verwalten</i>, z. B. "
+    i.text("<b>Arbeitsplatz sperren / freigeben …</b> (seit 0.9.563, Recht <i>Arbeitsplätze verwalten</i>, z. B. "
            "Systemadministrator): Am Rechner der gewählten Zeile meldet sich niemand mehr an, das Anmeldefenster "
            "zeigt den eingetragenen Grund. Der eigene Platz lässt sich nicht sperren. Die Spalte <i>Arbeitsplatz</i> "
            "zeigt frei oder gesperrt; die Sperre geht mit den Admin-Vorgaben an alle Plätze. Oben trägt man Name und "
@@ -13102,7 +13103,7 @@ def kapitel_einstellungen(i):
     i.text("<b>Mit Entwickler-Ausweis …</b> im Anmeldefenster ist nur für den Entwickler: mit dem signierten Ausweis "
            "vom USB-Stick (Datei entwickler.ausweis) und seinem Passwort hat er an jeder Installation vollen Zugriff, "
            "ohne Platzlizenz und ohne Bindung an einen Rechner. Im Programm ist dafür kein Passwort eingebaut.")
-    i.text("<b>Rechte im Programmkern</b> (seit 0.9.560): Ist jemand angemeldet, prüft das Programm das passende "
+    i.text("<b>Rechte im Programmkern</b> (seit 0.9.563): Ist jemand angemeldet, prüft das Programm das passende "
            "Einzelrecht bei jeder Änderung an den Daten, egal ob über Knopf, Menü, Tastenkürzel, Import oder "
            "Hintergrundauftrag. Beispiele: Angebote löschen braucht <i>Angebote löschen</i>, Maschinen und "
            "Schneiddaten <i>Maschinenparameter</i>, Werkstoffe und Profile <i>Materialstammdaten</i>, Benutzer und "
@@ -17326,7 +17327,7 @@ def kapitel_admin_datenbank(i):
             "startet den Rechner für große STEP-Importe und die Vormessung neuer Anfragen. Am besten wie den Server "
             "selbst per Aufgabenplanung beim Hochfahren starten. Er braucht dieselbe Programmversion wie die "
             "Arbeitsplätze; <i>--prozesse N</i> begrenzt die Rechenkerne.",
-            "<b>Rechte am Server</b> (seit 0.9.560): Die Einzelrechte aus <i>Einstellungen → Benutzer und Rollen</i> "
+            "<b>Rechte am Server</b> (seit 0.9.563): Die Einzelrechte aus <i>Einstellungen → Benutzer und Rollen</i> "
             "prüft auch der Server selbst. Jedes Recht, das Daten ändert (z. B. Materialstammdaten, Preise, "
             "Angebote löschen, Benutzer verwalten), ist am Server eine eigene Rechtegruppe; beim Speichern eines "
             "Benutzers gleicht das Programm seine Gruppen an. Fehlt eine Gruppe, lehnt der Server die Änderung ab "
@@ -17633,7 +17634,7 @@ def kapitel_lizenz(i):
            "Rechnernamen.")
     i.liste("<b>Neue Lizenz …</b>: Lizenznehmer, Art, Plätze, Reserve, Laufzeit (oder unbefristet), Module (Haken je "
             "Modul oder <i>Alle Module</i>; ohne Haken nur die Basis) und Kunden-Admins. Der Lizenzschlüssel landet in der Zwischenablage.",
-            "Seit 0.9.560 außerdem: <b>Gleichzeitige Benutzer</b> (Mehrplatz und Server; sind so viele Kollegen "
+            "Seit 0.9.563 außerdem: <b>Gleichzeitige Benutzer</b> (Mehrplatz und Server; sind so viele Kollegen "
             "angemeldet, lehnt das Anmeldefenster den nächsten mit Namen der Angemeldeten ab, derselbe Benutzer an "
             "einem zweiten Platz zählt nicht doppelt), <b>Kulanz nach Ablauf</b> (Vorgabe 14 Tage, 0 bis 90), "
             "<b>Testlizenz</b> (Aufdruck TESTVERSION) und <b>Gilt an</b> (überall, nur produktive oder nur "

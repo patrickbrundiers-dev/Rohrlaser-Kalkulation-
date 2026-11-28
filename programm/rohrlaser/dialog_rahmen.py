@@ -7,21 +7,49 @@ Aufbau eines freigegebenen Dialogs:
 - Fußleiste: rechts Hauptaktion (OK, Übernehmen) und Schließen/Abbrechen.
 Ohne Tabelle bleiben die Aktionen links in der Fußleiste.
 
-Nur Dialoge mit der Eigenschaft dialog_rahmen bekommen den Rahmen (je Ansicht freigegeben, siehe FREIGEGEBEN);
-die zentrale Fensterverwaltung (fenster_merken) setzt ihn beim ersten Zeigen. Knöpfe bleiben dieselben Objekte:
+Seit 0.9.561 („Alle Empfehlungen umsetzen“, Patrick 28.11.2026) bekommen ihn alle Dialoge mit Inhalt (passt()):
+Tabelle, Liste, Text oder Reiter und eine Knopfleiste (QDialogButtonBox) unten im Dialog. Nicht: Meldungen, Datei-
+und Eingabedialoge, kurze Rückfragen, Fenster mit eigenem Kopf (Seitentitel) und die Editoren (eigene Freigabe).
+Eigenschaft dialog_rahmen = True erzwingt, = False verhindert den Rahmen. Die zentrale Fensterverwaltung
+(einrichten(), Filter an der Anwendung) setzt ihn beim ersten Zeigen. Knöpfe bleiben dieselben Objekte:
 Signale, Tastenkürzel und Aktivierung (setEnabled) gelten weiter, versteckte Knöpfe stehen im Menü mit ihrem Zustand.
 Farben stehen im Stylesheet des Themes (stil.STIL), Dunkel und Hoher Kontrast setzen sie um.
 """
-from PySide6.QtWidgets import (QAbstractItemView, QDialogButtonBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QMenu,
-                               QPushButton, QVBoxLayout, QWidget)
+from PySide6.QtCore import SIGNAL, QEvent, QObject
+from PySide6.QtWidgets import (QAbstractItemView, QColorDialog, QDialog, QDialogButtonBox, QFileDialog, QFontDialog,
+                               QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QMenu, QMessageBox,
+                               QProgressDialog, QPushButton, QVBoxLayout, QWidget)
 
 EIGENSCHAFT = "dialog_rahmen"
-# Freigegebene Ansichten (Freigabeseite 1, Variante B); neue Dialoge nur nach Freigabe ergänzen
+# Erste Freigabe (Freigabeseite 1, Variante B, 28.11.2026): diese Ansichten sind ausdrücklich vorgemerkt
 FREIGEGEBEN = ("Lernzentrale", "Angebots-Cache", "Automatik-Protokoll", "Preis-Simulator", "Diagnose: Rechenzähler",
                "Sicherung wiederherstellen", "Archiv durchsuchen", "Referenzangebote prüfen", "Kostentreiber")
 GEFAHR = ("löschen", "vergessen", "zurücksetzen", "aufräumen", "neu aufbauen", "nicht mehr lernen", "entfernen")
 MAX_SICHTBAR = 3
 HINWEIS = "Zeilen markieren, dann Aktion wählen"
+
+
+NIE = (QMessageBox, QFileDialog, QInputDialog, QProgressDialog, QColorDialog, QFontDialog)
+EIGENER_KOPF = ("seitentitel", "seitenkopf", "kopfband", "bandtitel", "titel", "e_kopf", "dialogkopf")
+
+
+def passt(d):
+    """Bekommt dieser Dialog den Rahmen? (Eigenschaft dialog_rahmen entscheidet vorab.)"""
+    wahl = d.property(EIGENSCHAFT)
+    if wahl is not None:
+        return bool(wahl)
+    if not isinstance(d, QDialog) or isinstance(d, NIE) or "Editor" in type(d).__name__:
+        return False
+    lay = d.layout()
+    if not isinstance(lay, QVBoxLayout):
+        return False
+    box = next((b for b in d.findChildren(QDialogButtonBox) if b.window() is d), None)
+    if box is None or lay.indexOf(box) < 0 or not box.buttons():
+        return False
+    if any(w.window() is d for n in EIGENER_KOPF for w in d.findChildren(QWidget, n)):
+        return False
+    from .fenster_merken import mit_inhalt
+    return mit_inhalt(d)
 
 
 def vormerken(d):
@@ -36,21 +64,25 @@ def gefaehrlich(text):
 
 
 def _knoepfe(d):
-    """Knopfleiste des Dialogs zerlegen: (Box, Aktionen, Hauptaktionen, Schließen)."""
+    """Knopfleiste des Dialogs: (Box, Aktionen, Hauptaktionen). Aktionen sind eigene Knöpfe ohne Standardrolle
+    (Aktion, Zurücksetzen, Hilfe, Folgenreich); sie verlassen die Box. OK/Übernehmen/Abbrechen/Schließen bleiben in
+    der Box (Programmcode greift über box.button(…) darauf zu). Hängt etwas am Signal clicked der Box, bleibt alles
+    dort."""
     box = next((b for b in d.findChildren(QDialogButtonBox) if b.window() is d), None)
-    aktionen, haupt, schliessen = [], [], []
     if box is None:
-        return None, aktionen, haupt, schliessen
-    for b in box.buttons():
-        rolle = box.buttonRole(b)
-        std = box.standardButton(b)
-        if rolle == QDialogButtonBox.RejectRole or std in (QDialogButtonBox.Close, QDialogButtonBox.Cancel):
-            schliessen.append(b)
-        elif rolle in (QDialogButtonBox.AcceptRole, QDialogButtonBox.YesRole, QDialogButtonBox.ApplyRole):
-            haupt.append(b)
-        else:
-            aktionen.append(b)
-    return box, aktionen, haupt, schliessen
+        return None, [], []
+    haupt = [b for b in box.buttons() if box.buttonRole(b) in (QDialogButtonBox.AcceptRole, QDialogButtonBox.YesRole)]
+    try:
+        verbunden = box.receivers(SIGNAL("clicked(QAbstractButton*)")) > 0
+    except Exception:               # noqa: BLE001 – im Zweifel nichts herauslösen
+        verbunden = True
+    if verbunden:
+        return box, [], haupt
+    rollen = (QDialogButtonBox.ActionRole, QDialogButtonBox.ResetRole, QDialogButtonBox.HelpRole,
+              QDialogButtonBox.DestructiveRole)
+    aktionen = [b for b in box.buttons()
+                if box.standardButton(b) == QDialogButtonBox.NoButton and box.buttonRole(b) in rollen]
+    return box, aktionen, haupt
 
 
 def _weitere(liste, eltern):
@@ -81,8 +113,14 @@ def _weitere(liste, eltern):
 
 
 def _tabelle(d):
-    return next((v for v in d.findChildren(QAbstractItemView)
-                 if v.window() is d and not isinstance(v, QHeaderView) and v.isVisibleTo(d)), None)
+    """Tabelle/Liste, auf deren markierte Zeilen die Aktionen wirken: direkt im Dialog (nicht in einem Reiter) und
+    mit Zeilenauswahl. Sonst bleiben die Aktionen links in der Fußleiste."""
+    lay = d.layout()
+    for v in d.findChildren(QAbstractItemView):
+        if (v.window() is d and not isinstance(v, QHeaderView) and v.isVisibleTo(d) and lay.indexOf(v) >= 0
+                and v.selectionMode() != QAbstractItemView.NoSelection):
+            return v
+    return None
 
 
 def anwenden(d):
@@ -112,12 +150,11 @@ def anwenden(d):
         erkl.setWordWrap(True)
         kz.addWidget(erkl)
     # 2 Knöpfe
-    box, aktionen, haupt, schliessen = _knoepfe(d)
-    if box is not None:
-        for b in box.buttons():
-            box.removeButton(b)
-        box.hide()
-    for b in haupt:
+    box, aktionen, haupt = _knoepfe(d)
+    for b in aktionen:
+        box.removeButton(b)
+        b.setParent(d)          # removeButton nimmt den Eltern weg: ohne Eltern bliebe der Knopf nach dem Schließen übrig
+    for b in haupt[:1]:
         b.setObjectName("primaer")
     normal = [b for b in aktionen if not gefaehrlich(b.text())]
     sichtbar = normal[:MAX_SICHTBAR]
@@ -143,12 +180,7 @@ def anwenden(d):
         h = QLabel(HINWEIS, leiste)
         h.setObjectName("nebentext")
         lz.addWidget(h)
-        idx = lay.indexOf(tabelle)
-        p = tabelle
-        while idx < 0 and p is not None:
-            p = p.parentWidget()
-            idx = lay.indexOf(p) if p is not None else -1
-        lay.insertWidget(max(0, idx), leiste)
+        lay.insertWidget(lay.indexOf(tabelle), leiste)
     else:
         for b in sichtbar:
             fz.addWidget(b)
@@ -156,9 +188,9 @@ def anwenden(d):
         if w is not None:
             fz.addWidget(w)
     fz.addStretch(1)
-    for b in haupt + schliessen:
-        fz.addWidget(b)
-        b.show()
+    if box is not None:
+        fz.addWidget(box)
+        box.setVisible(bool(box.buttons()))
     if haupt:
         haupt[0].setDefault(True)
     # 3 Inhalt mit 20 px Rand, Kopf und Fuß über die volle Breite; Platz für Tabelle/Text
@@ -187,3 +219,33 @@ def anwenden(d):
     lay.addWidget(inhalt, 1)
     lay.addWidget(fuss)
     return True
+
+
+class _Waechter(QObject):
+    """Setzt den Rahmen beim ersten Zeigen eines passenden Dialogs (ein Filter für die ganze Anwendung)."""
+
+    def eventFilter(self, w, e):     # noqa: N802 – Qt-Name
+        if e.type() == QEvent.Show and isinstance(w, QDialog) and not w.property("_dialog_rahmen_geprueft"):
+            w.setProperty("_dialog_rahmen_geprueft", True)
+            try:
+                if passt(w):
+                    anwenden(w)
+            except Exception as ex:   # noqa: BLE001 – der Rahmen darf keinen Dialog verhindern
+                from . import protokoll
+                protokoll.warnung(f"Dialog-Rahmen für {type(w).__name__} nicht gesetzt: {ex}")
+        return False
+
+
+_waechter = None
+
+
+def einrichten(app=None):
+    """Einmal je Programm (Hauptfenster): Rahmen für alle passenden Dialoge."""
+    global _waechter
+    if _waechter is None:
+        from PySide6.QtWidgets import QApplication
+        from . import ereignis_verteiler
+        app = app or QApplication.instance()
+        _waechter = _Waechter(app)
+        ereignis_verteiler.anmelden(_waechter, (QEvent.Show,), app)
+    return _waechter
