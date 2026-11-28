@@ -130,7 +130,7 @@ def einstellungen_geschuetzt(db, seiten=None):
     from .teilen import LOKAL
     schutz = geschuetzt_liste(db, seiten)
     namen = {"passwort", ADMIN_SEITEN, ADMINS, "benutzer_rollen", "rollen_rechte", "anmeldung_pflicht",
-             "austausch_rechte"}   # rollen.py, austausch_dateien.RECHTE
+             "austausch_rechte", "arbeitsplaetze_gesperrt"}   # rollen.py, austausch_dateien.RECHTE, zugang_daten
     for s in ordnung.SEITEN:
         if s.schluessel in schutz:
             for a in s.abschnitte:
@@ -606,7 +606,9 @@ def nach_lesen(db, p, sitzung=None):
         return False                    # eigene Admin-Änderungen: nicht überschreiben
     if p.get("stand") == st.get("stand") and p.get("hash") == st.get("paket", p.get("hash")) and lokal == st.get("hash"):
         return False                    # schon übernommen, hier unverändert
-    paket_anwenden(db, p)
+    from .zugang_rechte import systemvorgang
+    with systemvorgang():               # Vorgaben des Admins übernehmen: kein Recht des gerade Angemeldeten nötig
+        paket_anwenden(db, p)
     return True
 
 

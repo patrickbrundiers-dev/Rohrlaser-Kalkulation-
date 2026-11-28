@@ -13049,6 +13049,13 @@ def kapitel_einstellungen(i):
            "(mindestens 6 Zeichen); später ändert er es mit <b>Mein Passwort ändern …</b>. Er ändert alle Seiten mit "
            "🔒; <i>Admin-Schutz</i> und <i>Arbeitsplätze und Rechte</i> bleiben dem Hauptadmin. Die Rechte kommen wie "
            "die Admin-Vorgaben über den gemeinsamen Ordner an alle Plätze.")
+    i.text("<b>Arbeitsplatz sperren / freigeben …</b> (seit 0.9.563, Recht <i>Arbeitsplätze verwalten</i>, z. B. "
+           "Systemadministrator): Am Rechner der gewählten Zeile meldet sich niemand mehr an, das Anmeldefenster "
+           "zeigt den eingetragenen Grund. Der eigene Platz lässt sich nicht sperren. Die Spalte <i>Arbeitsplatz</i> "
+           "zeigt frei oder gesperrt; die Sperre geht mit den Admin-Vorgaben an alle Plätze. Oben trägt man Name und "
+           "Kennzeichen <b>Produktiv</b> oder <b>Test</b> dieser Installation ein (Recht Systemeinstellungen): Eine "
+           "Testinstallation zeigt im Anmeldefenster einen orangen Rahmen, und eine Lizenz nur für Testinstallationen "
+           "gilt nur dort. Das Anmeldefenster nennt immer Installation, Arbeitsplatz und, wenn nötig, den Lizenzstand.")
     i.text("<b>Admin gesperrt</b>: Der Admin kann sich nicht mehr freischalten; ist er gerade freigeschaltet, sperrt "
            "ihn der nächste Abgleich. <b>Mitarbeiter</b> nimmt das Recht ganz weg. <b>Passwort vergessen</b>: Admin "
            "wählen, <b>Neues Startpasswort …</b>. Vergisst der Hauptadmin sein Passwort, hilft der Notfallcode aus "
@@ -13099,6 +13106,15 @@ def kapitel_einstellungen(i):
     i.text("<b>Mit Entwickler-Ausweis …</b> im Anmeldefenster ist nur für den Entwickler: mit dem signierten Ausweis "
            "vom USB-Stick (Datei entwickler.ausweis) und seinem Passwort hat er an jeder Installation vollen Zugriff, "
            "ohne Platzlizenz und ohne Bindung an einen Rechner. Im Programm ist dafür kein Passwort eingebaut.")
+    i.text("<b>Rechte im Programmkern</b> (seit 0.9.563): Ist jemand angemeldet, prüft das Programm das passende "
+           "Einzelrecht bei jeder Änderung an den Daten, egal ob über Knopf, Menü, Tastenkürzel, Import oder "
+           "Hintergrundauftrag. Beispiele: Angebote löschen braucht <i>Angebote löschen</i>, Maschinen und "
+           "Schneiddaten <i>Maschinenparameter</i>, Werkstoffe und Profile <i>Materialstammdaten</i>, Benutzer und "
+           "Rollen nur <i>Benutzer verwalten</i> bzw. <i>Rollen verwalten</i>. Fehlt das Recht, kommt die Meldung "
+           "mit dem Namen des Rechts, nichts wird geändert, und der Versuch steht im Sicherheitsprotokoll. Wer sich "
+           "selbst mehr Rechte geben will (z. B. über die Benutzerliste), wird abgelehnt. Geänderte Rechte gelten "
+           "sofort; ein gesperrtes Konto beendet die Sitzung. Nach dem Abmelden darf der Platz bis zur nächsten "
+           "Anmeldung nur sehen. Ansichtseinstellungen wie Spalten und Fenstergrößen sind immer frei.")
     i.text("<b>Benutzer anmelden …</b> im Menü <i>Datei</i> meldet einen anderen Benutzer an, z. B. an einem "
            "gemeinsamen Werkstatt-Rechner. Unten in der Statuszeile "
            "steht, wer angemeldet ist. Seiten ohne Recht <i>sehen</i> sind ausgeblendet (z. B. Angebote für die "
@@ -17314,6 +17330,19 @@ def kapitel_admin_datenbank(i):
             "startet den Rechner für große STEP-Importe und die Vormessung neuer Anfragen. Am besten wie den Server "
             "selbst per Aufgabenplanung beim Hochfahren starten. Er braucht dieselbe Programmversion wie die "
             "Arbeitsplätze; <i>--prozesse N</i> begrenzt die Rechenkerne.",
+            "<b>Rechte am Server</b> (seit 0.9.563): Die Einzelrechte aus <i>Einstellungen → Benutzer und Rollen</i> "
+            "prüft auch der Server selbst. Jedes Recht, das Daten ändert (z. B. Materialstammdaten, Preise, "
+            "Angebote löschen, Benutzer verwalten), ist am Server eine eigene Rechtegruppe; beim Speichern eines "
+            "Benutzers gleicht das Programm seine Gruppen an. Fehlt eine Gruppe, lehnt der Server die Änderung ab "
+            "(„Keine Berechtigung am Server“), auch wenn jemand mit seinem Login an der Oberfläche vorbei "
+            "schreibt. Niemand kann sich selbst Gruppen geben, und ein Verwalter vergibt nur Gruppen, die er "
+            "selbst hat. Bestehende Mitarbeiter behalten beim Umstellen alle ihre bisherigen Rechte.",
+            "<b>Entwickler am Server</b>: Am Server liegt kein Entwicklerpasswort. Im Anmeldefenster des Servers "
+            "<i>Mit Entwickler-Ausweis …</i> wählen: Der Ausweis wird vom USB-Stick gelesen, der Arbeitsplatz "
+            "legt eine signierte Anfrage in die Ablage (Ordner <i>_Zugang</i>), und der <b>Rechner am Server</b> "
+            "(<i>--server rechnen</i>) gibt dem Login <i>rl_entwickler</i> ein Einmal-Passwort für 12 Stunden. "
+            "Lesen kann es nur dieser Arbeitsplatz. Dafür muss der Rechner am Server laufen und die Ablage vom "
+            "Arbeitsplatz aus erreichbar sein.",
             "<b>Bisherige Daten übernehmen</b> (einmal beim Umstieg): Am Haupt-PC abgleichen und unter <i>Datei → "
             "Daten exportieren …</i> eine Export-Datei schreiben (oder eine Sicherung .db nehmen), dann am Server "
             "<i>… --server uebernehmen --ordner D:\\RohrlaserServer --datei D:\\Export.zip</i>. Alles kommt in einer "
@@ -17608,6 +17637,12 @@ def kapitel_lizenz(i):
            "Rechnernamen.")
     i.liste("<b>Neue Lizenz …</b>: Lizenznehmer, Art, Plätze, Reserve, Laufzeit (oder unbefristet), Module (Haken je "
             "Modul oder <i>Alle Module</i>; ohne Haken nur die Basis) und Kunden-Admins. Der Lizenzschlüssel landet in der Zwischenablage.",
+            "Seit 0.9.563 außerdem: <b>Gleichzeitige Benutzer</b> (Mehrplatz und Server; sind so viele Kollegen "
+            "angemeldet, lehnt das Anmeldefenster den nächsten mit Namen der Angemeldeten ab, derselbe Benutzer an "
+            "einem zweiten Platz zählt nicht doppelt), <b>Kulanz nach Ablauf</b> (Vorgabe 14 Tage, 0 bis 90), "
+            "<b>Testlizenz</b> (Aufdruck TESTVERSION) und <b>Gilt an</b> (überall, nur produktive oder nur "
+            "Testinstallation). Neue Benutzer- und Testlizenzen gibt es nur noch hier; die alten Lizenzdateien "
+            "gelten weiter und lassen sich im Hauptfenster des Werkzeugs verlängern.",
             "<b>Anfrage beantworten …</b>: Code einfügen oder Datei wählen. Die Antwort (Code und Datei) geht an den "
             "Kunden.",
             "<b>Freigabe verbuchen …</b>: Freigabebeleg eines Rechners, der Platz wird frei.",
@@ -17664,7 +17699,8 @@ def kapitel_lizenz(i):
     i.tabelle(["Zustand", "Wann", "Programm"], [
         ["Gültig", "mehr als 30 Tage Restlaufzeit", "alles frei"],
         ["Läuft bald ab", "30 Tage oder weniger", "alles frei, gelber Hinweis unten rechts; ab 7 Tagen auch beim Start"],
-        ["Kulanz", "bis 14 Tage nach Ablauf", "alles frei, roter Hinweis mit dem Datum des Lesemodus"],
+        ["Kulanz", "bis 14 Tage nach Ablauf (Lizenz 2.0: wie im Zertifikat eingetragen)",
+         "alles frei, roter Hinweis mit dem Datum des Lesemodus"],
         ["Lesemodus", "länger abgelaufen, keine oder falsche Lizenz, gesperrt, Uhr zurückgestellt, Programmdateien verändert (ab 20.11.2026)",
          "nur ansehen, mit Begründung unten rechts"]], [28, 55, 95])
     i.text("Im <b>Lesemodus</b> lassen sich alle Angebote, Positionen, Kalkulationen und Stammdaten ansehen. Daten "

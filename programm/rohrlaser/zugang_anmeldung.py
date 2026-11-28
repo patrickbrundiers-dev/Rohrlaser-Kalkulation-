@@ -39,8 +39,45 @@ class Anmeldung:
         basis = Path(ordner) if ordner else (Path(db.pfad).parent if getattr(db, "pfad", None) else None)
         self.ordner = basis
         self.ps = D.pruefstelle(db, basis / ORDNER_PROTOKOLL if basis else None)
+        self.ps.zulassen = self._zulassen
+        self._platz_melden()
         self.ausweis_quelle = None                   # Pfad/daten des zuletzt benutzten Ausweises
         self._daten = None                           # Ausweis der Entwickler-Sitzung (für entsperren)
+
+    # -------------------------------------------------------------- Arbeitsplatz und Lizenz (Paket E)
+    def _platz_melden(self):
+        """Diesen Arbeitsplatz in zg_arbeitsplaetze eintragen bzw. 'zuletzt gesehen' setzen."""
+        if self.db is None or getattr(self.db, "con", None) is None:
+            return
+        try:
+            from . import VERSION
+            D.arbeitsplatz_melden(self.db, self.ps.arbeitsplatz, version=VERSION)
+        except Exception as e:      # noqa: BLE001 – Merken ist kein Grund, die Anmeldung zu verhindern
+            _protokoll.warnung(f"Anmeldung: Arbeitsplatz nicht eingetragen ({e})")
+
+    def kopfzeile(self):
+        """(Text, Test-Installation?, Lizenz-Hinweis, Farbe) für das Anmeldefenster: Installation, Arbeitsplatz und
+        Lizenzstand in einer verständlichen Zeile."""
+        try:
+            i = D.installation(self.db)
+        except Exception as e:      # noqa: BLE001
+            _protokoll.warnung(f"Anmeldung: Installation nicht lesbar ({e})")
+            i = dict(name="", umgebung="produktiv", kennung="")
+        test = i.get("umgebung") == "test"
+        teile = [i.get("name") or "", "Testinstallation" if test else "", f"Arbeitsplatz {self.ps.arbeitsplatz}"]
+        hinweis, farbe = "", ""
+        z = getattr(self.lizenz, "zustand", None)
+        if z is not None and (z.hinweis or z.nur_lesen):
+            hinweis, farbe = z.hinweis or f"Lesemodus: {z.nur_lesen}", z.farbe or "rot"
+        return " · ".join(t for t in teile if t), test, hinweis, farbe
+
+    def _zulassen(self, kuerzel):
+        """Vor dem Anlegen der Sitzung (nach richtigem Passwort): Arbeitsplatz gesperrt? Lizenz voll?"""
+        g = D.platz_gesperrt(self.db, self.ps.arbeitsplatz)
+        if g:
+            return g
+        n = getattr(self.lizenz, "sitzungen_max", lambda: 0)()
+        return D.sitzung_frei(self.db, kuerzel, n)
 
     # -------------------------------------------------------------- Auswahl
     def konten(self):
@@ -181,6 +218,22 @@ class Anmeldung:
         if abmelden and self.lizenz is not None:
             self.lizenz.hauptadmin_ok = self.lizenz.admin_ok = False
             self.lizenz.hauptadmin_seed = None
+
+    def auffrischen(self):
+        """Rechte der laufenden Sitzung neu aus dem Konto (der Admin hat Rollen oder Rechte geändert: gilt sofort).
+        Ist das Konto inzwischen gesperrt oder entfernt, endet die Sitzung. Ergebnis: Sitzung gilt weiter."""
+        from . import zugang_berechtigung as B
+        s = self.ps.sitzung
+        if not s or s.beendet or s.entwickler:
+            return bool(s and not s.beendet)
+        konto = self.konten().get(s.kuerzel)
+        if not konto or konto["status"] != "aktiv":
+            self.ps.protokoll.schreiben(P.ABMELDUNG, s.kuerzel, "Konto gesperrt oder entfernt")
+            self.abmelden()
+            return False
+        s.rollen = tuple(konto["rollen"])
+        s.rechte = B.wirksame_rechte(konto["rollen"], konto["plus"], konto["minus"], self.ps.eigene_rollen)
+        return True
 
     # -------------------------------------------------------------- Sitzung
     @property

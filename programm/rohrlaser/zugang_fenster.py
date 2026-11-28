@@ -29,6 +29,19 @@ class AnmeldeDialog(QDialog):
         self.ergebnis = None
         self.setWindowTitle(titel)
         form = self.form = QFormLayout(self)
+        kopf, test, lizenz_hinweis, farbe = anmeldung.kopfzeile()
+        self.kopf = QLabel(kopf)                    # Paket E: Installation, Arbeitsplatz, Lizenzstand
+        self.kopf.setStyleSheet("color: #5F6B7A;")
+        form.addRow(self.kopf)
+        self.test = test
+        if test:                                    # Testinstallation: oranger Rahmen, nicht zu verwechseln
+            self.setObjectName("anmeldung_test")
+            self.setStyleSheet("QDialog#anmeldung_test { border: 4px solid #F79009; }")
+        self.lizenz_hinweis = QLabel(lizenz_hinweis)
+        self.lizenz_hinweis.setWordWrap(True)
+        self.lizenz_hinweis.setStyleSheet(FEHLER_FARBE if farbe == "rot" else "color: #B54708;")
+        form.addRow(self.lizenz_hinweis)
+        self.lizenz_hinweis.setVisible(bool(lizenz_hinweis))     # erst einsetzen, dann zeigen (sonst eigenes Fenster)
         self.hinweis = QLabel("Benutzer wählen und Passwort oder PIN eingeben.")
         self.hinweis.setWordWrap(True)
         form.addRow(self.hinweis)

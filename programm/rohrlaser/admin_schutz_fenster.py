@@ -195,7 +195,7 @@ class PlaetzeSeite(QScrollArea):
     oder Admin gesperrt. Darunter der Verlauf: welcher Admin wann was geändert hat."""
     titel = "Arbeitsplätze und Rechte"
     schluessel = admin_schutz.SEITE_PLAETZE
-    SPALTEN = ("Name", "Kürzel", "Rechner", "Lizenz", "Version", "Zuletzt da", "Recht")
+    SPALTEN = ("Name", "Kürzel", "Rechner", "Lizenz", "Version", "Zuletzt da", "Recht", "Arbeitsplatz")
 
     def __init__(self, db, meldung, geaendert=None):
         super().__init__()
@@ -213,6 +213,21 @@ class PlaetzeSeite(QScrollArea):
         text.setWordWrap(True)
         text.setStyleSheet("color: #5F6B7A;")
         lay.addWidget(text)
+        inst = QHBoxLayout()                # Paket E: Installation mit Kennzeichen Produktiv/Test
+        inst.addWidget(QLabel("<b>Diese Installation</b>:"))
+        self.inst_name = QLineEdit()
+        self.inst_name.setPlaceholderText("Name, z. B. Rohrlaser Hauptwerk")
+        inst.addWidget(self.inst_name, 1)
+        self.inst_umgebung = QComboBox()
+        for wert, titel in (("produktiv", "Produktiv"), ("test", "Test (oranger Rahmen im Anmeldefenster)")):
+            self.inst_umgebung.addItem(titel, wert)
+        inst.addWidget(self.inst_umgebung)
+        self.inst_knopf = QPushButton("Übernehmen")
+        self.inst_knopf.setToolTip("Name und Kennzeichen dieser Installation speichern. Eine Lizenz nur für "
+                                   "Testinstallationen gilt nur hier, wenn Test gewählt ist.")
+        self.inst_knopf.clicked.connect(lambda: self.installation_setzen())
+        inst.addWidget(self.inst_knopf)
+        lay.addLayout(inst)
         self.tabelle = QTableWidget(0, len(self.SPALTEN))
         self.tabelle.setHorizontalHeaderLabels(self.SPALTEN)
         self.tabelle.verticalHeader().setVisible(False)
@@ -228,6 +243,11 @@ class PlaetzeSeite(QScrollArea):
         self.start_knopf.setToolTip("Für den gewählten Admin ein neues Startpasswort vergeben (Passwort vergessen).")
         self.start_knopf.clicked.connect(lambda: self.startpasswort())
         zeile.addWidget(self.start_knopf)
+        self.platz_knopf = QPushButton("Arbeitsplatz sperren / freigeben …")
+        self.platz_knopf.setToolTip("Am gewählten Rechner meldet sich niemand mehr an (außer dem Entwickler), bis er "
+                                    "wieder freigegeben ist. Gilt an allen Plätzen nach dem nächsten Abgleich.")
+        self.platz_knopf.clicked.connect(lambda: self.platz_umschalten())
+        zeile.addWidget(self.platz_knopf)
         self.leer = QLabel()
         self.leer.setStyleSheet("color: #5F6B7A;")
         zeile.addWidget(self.leer, 1)
@@ -247,7 +267,16 @@ class PlaetzeSeite(QScrollArea):
         self.neu_laden()
 
     def neu_laden(self):
+        from . import zugang_daten
+        try:
+            i = zugang_daten.installation(self.db)
+            self.inst_name.setText(i["name"])
+            self.inst_umgebung.setCurrentIndex(max(0, self.inst_umgebung.findData(i["umgebung"])))
+        except Exception as e:      # noqa: BLE001 – alte Datenbank ohne Tabelle: Feld bleibt leer
+            from . import protokoll
+            protokoll.warnung(f"Arbeitsplätze: Installation nicht lesbar ({e})")
         self.liste = admin_schutz.plaetze(self.db)
+        gesperrt = zugang_daten.plaetze_gesperrt(self.db)
         self.wahl = {}
         t = self.tabelle
         t.setRowCount(len(self.liste))
@@ -255,6 +284,10 @@ class PlaetzeSeite(QScrollArea):
             lt, ampel = admin_schutz.lizenz_text(p["lizenz"])
             haupt = p["lizenz"].get("stufe") == "admin"
             zuletzt = "dieser Platz" if p["ich"] else zeit_text(p["stand"])
+            sp = gesperrt.get(zugang_daten.platz_von_rechner(p["rechner"])) if p["rechner"] else None
+            platz = "–" if not p["rechner"] else ("gesperrt" + (f": {sp.get('grund')}" if sp.get("grund") else "")
+                                                   if sp is not None else "frei")
+            t.setItem(r, 7, QTableWidgetItem(platz))
             for c, w in enumerate((p["name"] or "–", p["kuerzel"], p["rechner"], lt, p["version"], zuletzt)):
                 it = QTableWidgetItem(w)
                 if c == 3 and ampel:
@@ -286,6 +319,55 @@ class PlaetzeSeite(QScrollArea):
         self.start_knopf.setEnabled(not self.admin_gesperrt)
         if hasattr(self, "rollen"):
             self.rollen.neu_laden()
+
+    def installation_setzen(self, name=None, umgebung=None):
+        from . import zugang_daten
+        from .zugang_pruefstelle import ZugangVerweigert
+        try:
+            i = zugang_daten.umgebung_setzen(self.db, umgebung or self.inst_umgebung.currentData(),
+                                             self.inst_name.text().strip() if name is None else name)
+        except ZugangVerweigert as e:
+            self.meldung(e.grund, fehler=True)
+            return None
+        self.meldung(f"Installation {i['name'] or i['kennung'][:8]}: {zugang_daten.UMGEBUNG_TEXT[i['umgebung']]}.")
+        self.neu_laden()
+        return i
+
+    def platz_umschalten(self, zeile=None, grund=None):
+        """Rechner der gewählten Zeile sperren bzw. wieder freigeben (Paket E, Recht Arbeitsplätze verwalten)."""
+        from . import rollen
+        from . import zugang_daten
+        from .datenbank import Lesemodus
+        r = self.tabelle.currentRow() if zeile is None else zeile
+        p = self.liste[r] if 0 <= r < len(self.liste) else None
+        if not p or not p["rechner"]:
+            self.meldung("Bitte zuerst einen Arbeitsplatz mit Rechner in der Liste wählen.", fehler=True)
+            return False
+        platz = zugang_daten.platz_von_rechner(p["rechner"])
+        try:
+            if platz in zugang_daten.plaetze_gesperrt(self.db):
+                zugang_daten.platz_freigeben(self.db, platz)
+                self.meldung(f"Arbeitsplatz {p['rechner']} ist wieder frei.")
+            else:
+                if p["ich"]:
+                    self.meldung("Den eigenen Arbeitsplatz kann man nicht sperren.", fehler=True)
+                    return False
+                if grund is None and not self.stumm:
+                    grund, ok = QInputDialog.getText(self, "Arbeitsplatz sperren", f"Grund für {p['rechner']} "
+                                                     "(erscheint im Anmeldefenster dieses Rechners):")
+                    if not ok:
+                        return False
+                k = rollen.SITZUNG.kuerzel if rollen.SITZUNG is not None else ""
+                zugang_daten.platz_sperren(self.db, platz, grund or "", k)
+                self.meldung(f"Arbeitsplatz {p['rechner']} gesperrt. Gilt an allen Plätzen nach dem nächsten "
+                             "Abgleich.")
+        except Lesemodus as e:
+            self.meldung(str(e), fehler=True)
+            return False
+        self.neu_laden()
+        if self.geaendert:
+            self.geaendert()
+        return True
 
     def _name(self, kuerzel):
         return next((p["name"] for p in self.liste if p["kuerzel"] == kuerzel), "")

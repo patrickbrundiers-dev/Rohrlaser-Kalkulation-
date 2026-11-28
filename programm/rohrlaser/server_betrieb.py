@@ -256,12 +256,17 @@ class ZentralerServer(pg_lokal.LokalerServer):
 
     def zugang_schreiben(self, adressen=None, ziel=None):
         """Zugangsdatei für die Arbeitsplätze (Adressen, Port, Zertifikat der Zertifizierungsstelle; kein Passwort)."""
+        from . import zugang_server
         with self.verwalter_verbinden(DATENBANK) as con:
-            name = info_lesen(con).get("name") or "Rohrlaser-Server"
+            info = info_lesen(con)
+            name = info.get("name") or "Rohrlaser-Server"
+            con.execute(f'SET ROLE "{ROLLE_APP}"')
+            kennung = zugang_server.server_kennung(con)
         adressen = list(adressen or self.namen or [socket.gethostname()])
+        # installation und ablage: braucht der Entwickler-Ausweis vor der Anmeldung (zugang_server)
         inhalt = dict(format=1, art="rohrlaser-server", name=name, adressen=adressen, port=self.port,
                       datenbank=DATENBANK, ca=self.ca_pem(), fingerabdruck=fingerabdruck(self.ca_pem()),
-                      erstellt=_jetzt())
+                      erstellt=_jetzt(), installation=kennung, ablage=str(info.get("ablage") or ""))
         ziel = Path(ziel) if ziel else self.daten / ZUGANG_DATEI
         tmp = ziel.with_suffix(".neu")
         tmp.write_text(json.dumps(inhalt, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -284,6 +289,8 @@ def rollen_einrichten(con):
                 f'TO "{ROLLE_LESEN}"')
     from . import server_mehrplatz          # Benutzer pflegen nur über die Serverfunktion (S2)
     server_mehrplatz.verwalter_einrichten(con)
+    from . import server_rechte             # Rechtegruppen je Einzelrecht (Zugangssystem Paket E)
+    server_rechte.verwalter_einrichten(con)
 
 
 def info_einrichten(con):
@@ -363,6 +370,9 @@ def benutzer_anlegen(con, kuerzel, passwort, recht=RECHT_BEARBEITEN, name=""):
         sql.Identifier(login), _pw_literal(passwort))
     con.execute(befehl)
     rechte_setzen(con, kuerzel, recht)
+    if not da and recht != RECHT_LESEN:     # neuer Login: alle Rechtegruppen, das Programm grenzt sie danach ein
+        from . import server_rechte
+        server_rechte.alle_vergeben(con, login)
     if name:
         con.execute(sql.SQL("COMMENT ON ROLE {} IS {}").format(sql.Identifier(login), sql.Literal(str(name))))
     return login
@@ -437,7 +447,8 @@ def merk_werte(zugang, adresse=None, kuerzel="", vorher=None):
     return dict(art=ART, name=zugang.get("name", ""), host=adresse or zugang["adressen"][0],
                 adressen=json.dumps(zugang["adressen"]), port=str(zugang.get("port", PORT)),
                 datenbank=zugang.get("datenbank", DATENBANK), ca=CA_DATEI, fingerabdruck=zugang["fingerabdruck"],
-                kuerzel=kuerzel or "", seit=_jetzt(), vorher=json.dumps(vorher or {}, ensure_ascii=False))
+                kuerzel=kuerzel or "", seit=_jetzt(), vorher=json.dumps(vorher or {}, ensure_ascii=False),
+                installation=str(zugang.get("installation") or ""), ablage=str(zugang.get("ablage") or ""))
 
 
 def ca_pfad(merk_pfad, merk):
@@ -667,7 +678,8 @@ def anmeldung_pruefen(merk_pfad, kuerzel, passwort, merk=None, zugang_=None):
     if not (app or lesen):
         raise AnmeldeFehler(f"Der Benutzer {kuerzel} hat am Server keine Rechte.")
     recht = RECHT_VERWALTER if verw and app else RECHT_BEARBEITEN if app else RECHT_LESEN
-    return dict(recht=recht, name=info.get("name", ""), programm=info.get("programm", ""))
+    return dict(recht=recht, name=info.get("name", ""), programm=info.get("programm", ""),
+                ablage=str(info.get("ablage") or ""), installation=str(info.get("installation") or ""))
 
 
 heben_fragen = None     # Oberfläche: Funktion(meldung) -> True/False, bevor ein Verwalter den Server anhebt
@@ -999,14 +1011,23 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
         c = s.verwalter_verbinden(DATENBANK)
         c.execute(f'SET ROLE "{ROLLE_APP}"')
         return c
+    from . import zugang_server
     with verbinden() as c:
-        eingetragen = str(info_lesen(c).get("ablage") or "").strip()
+        info = info_lesen(c)
+        eingetragen = str(info.get("ablage") or "").strip()
+        kennung = zugang_server.server_kennung(c)
     ablage_ = Path(eingetragen) if eingetragen and Path(eingetragen).is_dir() else s.ablage_ordner()
     ablage_.mkdir(parents=True, exist_ok=True)
     befehl = step.messprogramm(programmordner or Path(sys.executable).parent)
     if befehl is None:
         raise ServerFehler("Messprogramm STEP-Import fehlt auf diesem Rechner (Ordner STEP-Import im Programmordner).")
-    return server_rechnen.Rechner(verbinden, ablage_, befehl, VERSION, prozesse=prozesse, ausgabe=ausgabe)
+    gesehen = set()
+
+    def entwickler():               # Anmeldedienst für den Entwickler-Ausweis (Zugangssystem Paket E)
+        zugang_server.bearbeiten(ablage_, lambda: s.verwalter_verbinden(DATENBANK), kennung,
+                                 info.get("umgebung") or "produktiv", gesehen=gesehen, protokoll=ausgabe)
+    return server_rechnen.Rechner(verbinden, ablage_, befehl, VERSION, prozesse=prozesse, ausgabe=ausgabe,
+                                  nebenbei=entwickler)
 
 
 def konsole_main(argv):

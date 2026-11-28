@@ -369,14 +369,21 @@ def durchsetzung_aktiv(heute=None, spaetestes=None):
     return bool(DURCHSETZUNG) and max(tage) >= DURCHSETZUNG_AB
 
 
+def kulanz_tage(inhalt):
+    """Kulanz nach Ablauf: aus dem Zertifikat (kulanz_tage, Lizenz 2.0), sonst KULANZ_TAGE."""
+    k = (inhalt or {}).get("kulanz_tage")
+    return k if isinstance(k, int) and k >= 0 else KULANZ_TAGE
+
+
 def ermitteln(quelle, heute=None, rechner=None, schluessel=None, sperrliste=None, spaetestes=None,
-              durchsetzung=None, veraendert="", geprueft=None, fehler2=""):
+              durchsetzung=None, veraendert="", geprueft=None, fehler2="", umgebung=None):
     """Lizenzzustand. quelle: Lizenzdatei (Pfad/Text/dict) oder None (keine Lizenz). heute: datetime.date.
     rechner: Rechner-ID dieses Rechners. sperrliste: geprüfte Sperrliste (dict) oder None. spaetestes: spätestes
     gesehenes Datum (Uhr-Prüfung). durchsetzung: Vorgabe durchsetzung_aktiv() (Stufe 2). veraendert: Befund der
     Prüfung der eigenen Programmdateien (echtheit.pruefen), dann Lesemodus wie ohne Lizenz, auch für Admin.
     geprueft: Inhalt einer schon vollständig geprüften Aktivierung (Lizenz 2.0, aktivierung.pruefen), statt quelle.
-    fehler2: Grund, warum eine vorhandene Aktivierung nicht gilt (wenn auch keine alte Lizenzdatei gilt)."""
+    fehler2: Grund, warum eine vorhandene Aktivierung nicht gilt (wenn auch keine alte Lizenzdatei gilt).
+    umgebung: 'produktiv'/'test' dieser Installation (zg_installation) oder None (nicht prüfen)."""
     heute = heute or datetime.date.today()
     rechner = rechner_id() if rechner is None else rechner
     durch = durchsetzung_aktiv(heute, spaetestes) if durchsetzung is None else durchsetzung
@@ -415,6 +422,10 @@ def ermitteln(quelle, heute=None, rechner=None, schluessel=None, sperrliste=None
         return lesemodus(f"Lizenz gilt für eine andere Rechner-ID (dieser Rechner: {rechner or 'unbekannt'})", inhalt)
     if inhalt["art"] == "admin":
         return Zustand("admin", rechner, inhalt, durchsetzung=durch)
+    soll = inhalt.get("umgebung") or ""
+    if soll and umgebung and soll != umgebung:
+        return lesemodus("Lizenz gilt nur an einer Testinstallation" if soll == "test" else
+                         "Lizenz gilt nur an einer produktiven Installation, diese ist als Test eingerichtet", inhalt)
     if uhr_zurueck(heute, spaetestes):
         return lesemodus(f"Systemzeit prüfen – das Datum {_datum_text(heute)} liegt vor dem zuletzt gesehenen "
                          f"{_datum_text(spaetestes)}", inhalt)
@@ -432,8 +443,9 @@ def ermitteln(quelle, heute=None, rechner=None, schluessel=None, sperrliste=None
         return Zustand("bald", rechner, inhalt, hinweis=f"{art} läuft am {_datum_text(bis)} ab (noch {rest} "
                                                           f"Tag{'' if rest == 1 else 'e'}) – bitte verlängern.",
                        farbe="gelb", tage_rest=rest, start_hinweis=rest <= WARNUNG_START_TAGE, durchsetzung=durch)
-    lese_ab = bis + datetime.timedelta(days=KULANZ_TAGE + 1)
-    if -rest <= KULANZ_TAGE:
+    kulanz = kulanz_tage(inhalt)
+    lese_ab = bis + datetime.timedelta(days=kulanz + 1)
+    if -rest <= kulanz:
         return Zustand("kulanz", rechner, inhalt, hinweis=f"{art} abgelaufen am {_datum_text(bis)}, Lesemodus ab "
                                                             f"{_datum_text(lese_ab)} – bitte verlängern.",
                        farbe="rot", tage_rest=rest, start_hinweis=True, durchsetzung=durch)
@@ -528,7 +540,8 @@ def lizenz_laden(ordner_, quelle, heute=None, rechner=None, schluessel=None):
     return inhalt
 
 
-def _zustand_mit_aktivierung(o, aktiv, heute, rechner, schluessel, sperr, spaet, durchsetzung, veraendert):
+def _zustand_mit_aktivierung(o, aktiv, heute, rechner, schluessel, sperr, spaet, durchsetzung, veraendert,
+                             umgebung=None):
     """Lizenz 2.0 (aktivierung.py) zuerst: gilt die Aktivierung dieses Rechners, zählt sie. Sonst die bisherige
     Lizenzdatei (alte Lizenzen gelten weiter); gilt auch die nicht, nennt der Lesemodus den Grund der Aktivierung."""
     from . import aktivierung
@@ -543,7 +556,8 @@ def _zustand_mit_aktivierung(o, aktiv, heute, rechner, schluessel, sperr, spaet,
             z.grund = f"Aktivierung ungültig: {str(e).rstrip('.')}; {z.grund}"
             z.hinweis = (f"Lesemodus: {z.grund}" if z.durchsetzung else z.hinweis)
         return z
-    z = ermitteln(None, heute, rechner, schluessel, sperr, spaet, durchsetzung, veraendert, geprueft=inhalt)
+    z = ermitteln(None, heute, rechner, schluessel, sperr, spaet, durchsetzung, veraendert, geprueft=inhalt,
+                  umgebung=umgebung)
     if z.stufe == "lesemodus" and aktiv is not None:
         alt = ermitteln(aktiv, heute, rechner, schluessel, sperr, spaet, durchsetzung, veraendert)
         if alt.stufe != "lesemodus":
@@ -552,7 +566,7 @@ def _zustand_mit_aktivierung(o, aktiv, heute, rechner, schluessel, sperr, spaet,
 
 
 def zustand_im_ordner(ordner_, heute=None, rechner=None, schluessel=None, db_zuletzt=None, durchsetzung=None,
-                      merken=True, veraendert=""):
+                      merken=True, veraendert="", umgebung=None):
     """Zustand für einen Datenordner: aktive Lizenz, gespeicherte Sperrliste, Uhr-Prüfung. merken: spätestes Datum
     fortschreiben (nur befristete Lizenzen werten es aus). Ergebnis: (Zustand, neues spätestes Datum als Text)."""
     heute = heute or datetime.date.today()
@@ -563,7 +577,8 @@ def zustand_im_ordner(ordner_, heute=None, rechner=None, schluessel=None, db_zul
     ers = ersetzte(o)
     if ers:                         # ersetzte Lizenzen (neues Admin-Passwort) gelten wie gesperrt
         sperr = dict(sperr or {}, gesperrt=sorted(set((sperr or {}).get("gesperrt") or []) | ers))
-    z = _zustand_mit_aktivierung(o, aktiv, heute, rechner, schluessel, sperr, spaet, durchsetzung, veraendert)
+    z = _zustand_mit_aktivierung(o, aktiv, heute, rechner, schluessel, sperr, spaet, durchsetzung, veraendert,
+                                 umgebung)
     neu = None
     if merken and not uhr_zurueck(heute, spaet):
         neu = zeit_merken(o, heute, spaet)
@@ -590,12 +605,32 @@ class LizenzStelle:
         #                                 Speicher und nur nach Anmeldung mit Passwort (nicht mit Notfallcode)
         self.sperre_orte = None         # Orte des Fehlversuch-Zählers (None: Lizenzordner + Benutzerprofil)
 
+    def umgebung(self):
+        """'produktiv'/'test' der Installation dieser Datenbank (zg_installation), None ohne Datenbank."""
+        if self.db is None or getattr(self.db, "con", None) is None:
+            return None
+        try:
+            from . import zugang_daten
+            return zugang_daten.installation(self.db)["umgebung"]
+        except Exception as e:      # noqa: BLE001 – ohne Tabelle (alte Datenbank): nicht prüfen
+            from . import fehlerprotokoll
+            fehlerprotokoll.warnung(f"Lizenz: Umgebung der Installation nicht lesbar ({e})")
+            return None
+
+    def sitzungen_max(self):
+        """Gleichzeitige Benutzer laut Lizenz (Feld benutzer des Zertifikats), 0 = ohne Grenze."""
+        z = self.zustand
+        if z is None or z.hauptadmin or z.stufe in ("admin", "lesemodus"):
+            return 0
+        n = (z.inhalt or {}).get("benutzer") or 0
+        return n if isinstance(n, int) and n > 0 else 0
+
     ADMIN_HINWEIS = "Ohne Admin-Rechte gestartet (Admin-Passwort nicht eingegeben) – Hilfe → Lizenz …"
 
     def pruefen(self, heute=None):
         db_wert = self.db.einstellung(EINSTELLUNG_ZULETZT) if self.db is not None else None
         z, neu = zustand_im_ordner(self.ordner, heute, self.rechner, self.schluessel, db_wert, self.durchsetzung,
-                                   veraendert=self.veraendert)
+                                   veraendert=self.veraendert, umgebung=self.umgebung())
         z = self._hauptadmin_zustand(z)
         if self.db is not None:
             if self.db.nur_lesen:

@@ -61,8 +61,10 @@ def _dateiname(text):
 
 def zertifikat_ausstellen(ordner, lizenznehmer, typ, plaetze=1, *, firma="", kundennr="", benutzer=0, reserve=1,
                           module=None, bis=None, updates_bis=None, admins=(), hinweis="", heute=None, pw=None,
-                          ziel=None, ersetzt=""):
-    """Neues Lizenzzertifikat mit Lizenzschlüssel. Ergebnis: (Lizenzschlüssel, Zertifikat-Datei)."""
+                          ziel=None, ersetzt="", kulanz_tage=None, test=False, umgebung=""):
+    """Neues Lizenzzertifikat mit Lizenzschlüssel. benutzer: gleichzeitig angemeldete Benutzer (0 = ohne Grenze),
+    kulanz_tage (None = Vorgabe 14), test (Aufdruck TESTVERSION), umgebung ('' / produktiv / test). Ergebnis:
+    (Lizenzschlüssel, Zertifikat-Datei)."""
     ordner = Path(ordner)
     heute = heute or datetime.date.today()
     sid = W.aktueller_schluessel(ordner)
@@ -73,7 +75,8 @@ def zertifikat_ausstellen(ordner, lizenznehmer, typ, plaetze=1, *, firma="", kun
     inhalt = A.zertifikat_inhalt(nr, schluessel, lizenznehmer, typ, plaetze, firma=firma, kundennr=kundennr,
                                  benutzer=benutzer, reserve=reserve, module=module, gueltig_bis=bis,
                                  updates_bis=updates_bis, admins=admins, heute=heute, schluessel_id=sid,
-                                 hinweis=hinweis, ersetzt=ersetzt)
+                                 hinweis=hinweis, ersetzt=ersetzt, kulanz_tage=kulanz_tage, test=test,
+                                 umgebung=umgebung)
     zert = dict(format=A.FORMAT, inhalt=inhalt, signatur=lizenz.signieren(inhalt, privat))
     A.zertifikat_pruefen(zert, {sid: lizenz.oeffentlich_text(privat)})    # nur gültige verlassen das Werkzeug
     d["zertifikate"][nr] = dict(zertifikat=zert, lizenzschluessel=schluessel, gesperrt="")
@@ -228,7 +231,8 @@ def aendern(ordner, nr, heute=None, pw=None, ziel=None, **neu):
                  reserve=alt["aktivierungen_max"] - alt["plaetze"], module=alt.get("module"),
                  bis=datetime.date.fromisoformat(alt["gueltig_bis"]) if alt.get("gueltig_bis") else None,
                  updates_bis=datetime.date.fromisoformat(alt["updates_bis"]) if alt.get("updates_bis") else None,
-                 admins=alt.get("admins") or [], hinweis=alt.get("hinweis", ""))
+                 admins=alt.get("admins") or [], hinweis=alt.get("hinweis", ""),
+                 kulanz_tage=alt.get("kulanz_tage"), test=bool(alt.get("test")), umgebung=alt.get("umgebung", ""))
     unbekannt = set(neu) - set(werte)
     if unbekannt:
         raise SystemExit(f"Unbekannte Felder: {', '.join(sorted(unbekannt))}")
@@ -246,7 +250,8 @@ def aendern(ordner, nr, heute=None, pw=None, ziel=None, **neu):
                                  firma=werte["firma"], kundennr=werte["kundennr"], benutzer=werte["benutzer"],
                                  reserve=werte["reserve"], module=werte["module"], gueltig_bis=werte["bis"],
                                  updates_bis=werte["updates_bis"], admins=werte["admins"], heute=heute,
-                                 schluessel_id=sid, hinweis=werte["hinweis"], ersetzt=nr)
+                                 schluessel_id=sid, hinweis=werte["hinweis"], ersetzt=nr,
+                                 kulanz_tage=werte["kulanz_tage"], test=werte["test"], umgebung=werte["umgebung"])
     zert = dict(format=A.FORMAT, inhalt=inhalt, signatur=lizenz.signieren(inhalt, privat))
     A.zertifikat_pruefen(zert, {sid: lizenz.oeffentlich_text(privat)})
     e["ersetzt_durch"] = neu_nr
