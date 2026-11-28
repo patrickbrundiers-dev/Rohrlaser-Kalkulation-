@@ -321,8 +321,9 @@ class Rechner:
     """Rechnet Aufträge am Server-Rechner. verbinden() -> psycopg-Verbindung (autocommit, Rolle rohrlaser_app);
     ablage: Ablage-Ordner auf diesem Rechner; befehl: Messprogramm (step.messprogramm)."""
 
-    def __init__(self, verbinden, ablage, befehl, version, name=None, prozesse=0, ausgabe=print):
+    def __init__(self, verbinden, ablage, befehl, version, name=None, prozesse=0, ausgabe=print, nebenbei=None):
         self.verbinden = verbinden
+        self.nebenbei = nebenbei        # weitere Aufgabe des Dienstes je Runde (Entwickler-Anmeldung, zugang_server)
         self.ablage = Path(ablage)
         self.befehl = list(befehl)
         self.version = version
@@ -444,6 +445,11 @@ class Rechner:
         """Alle wartenden Aufträge rechnen. Ergebnis: Anzahl."""
         n = 0
         self.lebenszeichen(sofort=True)
+        if self.nebenbei is not None:
+            try:
+                self.nebenbei()
+            except Exception as e:      # noqa: BLE001 – Rechnen geht trotzdem weiter
+                self.ausgabe(f"Dienst: {e}")
         while True:
             a = self.holen()
             if a is None:

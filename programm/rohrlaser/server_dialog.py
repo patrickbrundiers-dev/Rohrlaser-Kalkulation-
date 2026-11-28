@@ -39,6 +39,12 @@ class AnmeldeDialog(QDialog):
         self.fehler.setWordWrap(True)
         self.fehler.setStyleSheet(ROT)
         form.addRow(self.fehler)
+        self.entwickler_knopf = QPushButton("Mit Entwickler-Ausweis …")
+        self.entwickler_knopf.setFlat(True)
+        self.entwickler_knopf.setToolTip("Nur für den Entwickler: Ausweis vom USB-Stick, der Server gibt einen "
+                                         "Zugang für 12 Stunden frei (ohne Entwicklerpasswort am Server).")
+        self.entwickler_knopf.clicked.connect(lambda: self.entwickler())
+        form.addRow(self.entwickler_knopf)
         k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         k.button(QDialogButtonBox.Ok).setText("Anmelden")
         k.button(QDialogButtonBox.Cancel).setText("Beenden")
@@ -60,15 +66,62 @@ class AnmeldeDialog(QDialog):
             self.passwort.clear()
             return
         sb.anmelden(k, pw)
-        self._kuerzel_merken(k)
+        self._kuerzel_merken(k, ablage=self.ergebnis.get("ablage"), installation=self.ergebnis.get("installation"))
         self.accept()
 
-    def _kuerzel_merken(self, k):
-        """Kürzel für das nächste Mal in der Merkdatei (kein Passwort)."""
-        if self.merk.get("kuerzel") == k:
+    def entwickler(self, passwort=None, stick_wurzeln=None, warten_s=None, schluessel=None):
+        """Anmeldung mit dem Entwickler-Ausweis (zugang_server): Ausweis vom Stick prüfen, Tresor öffnen, Anfrage
+        über die Ablage an den Server-Dienst, mit dem Einmal-Passwort anmelden. Ergebnis: angemeldet ja/nein."""
+        from PySide6.QtWidgets import QApplication, QInputDialog
+        from PySide6.QtCore import Qt
+
+        from . import zugang_ausweis as aw
+        from . import zugang_server as zs
+        p = aw.auf_stick_suchen(stick_wurzeln)
+        if p is None:
+            self.fehler.setText("Kein Entwickler-Ausweis auf einem USB-Stick gefunden (am Server nur mit Stick).")
+            return False
+        kennung = self.merk.get("installation") or ""
+        try:
+            daten, inhalt = aw.pruefen(p, schluessel, installation=kennung or None)
+        except (aw.AusweisFehler, OSError, ValueError) as e:
+            self.fehler.setText(str(e))
+            return False
+        if passwort is None:
+            passwort, ok = QInputDialog.getText(self, "Entwickler-Ausweis", "Passwort des Ausweises:",
+                                                QLineEdit.Password)
+            if not ok:
+                return False
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            seed = aw.tresor_oeffnen(daten, passwort)
+            if seed is None:
+                self.fehler.setText("Benutzername oder Passwort falsch.")
+                return False
+            if not kennung:
+                self.fehler.setText("Dieser Arbeitsplatz kennt den Server noch nicht genau genug (Kennung fehlt). "
+                                    "Bitte einmal mit einem Mitarbeiter anmelden oder die Zugangsdatei neu einlesen.")
+                return False
+            pw = zs.am_server_anmelden(self.merk.get("ablage") or "", daten, seed, inhalt, kennung,
+                                       **({} if warten_s is None else dict(warten_s=warten_s)))
+            self.ergebnis = sb.anmeldung_pruefen(self.merk_pfad, zs.KUERZEL, pw, self.merk)
+        except (zs.DienstFehler, sb.ServerFehler, db_verbindung.DbFehler, OSError) as e:
+            self.fehler.setText(fehler_text(e))
+            return False
+        finally:
+            QApplication.restoreOverrideCursor()
+        sb.anmelden(zs.KUERZEL, pw)
+        self.accept()
+        return True
+
+    def _kuerzel_merken(self, k, ablage=None, installation=None):
+        """Kürzel für das nächste Mal in der Merkdatei (kein Passwort), dazu Ablage und Kennung des Servers (für die
+        Anmeldung mit dem Entwickler-Ausweis vor der ersten Verbindung)."""
+        neu = {n: w for n, w in (("ablage", ablage), ("installation", installation)) if w}
+        if self.merk.get("kuerzel") == k and all(self.merk.get(n) == w for n, w in neu.items()):
             return
         import os
-        werte = dict(self.merk, kuerzel=k)
+        werte = dict(self.merk, kuerzel=k, **neu)
         try:
             tmp = datenspeicher._merkdatei_schreiben(self.merk_pfad, werte)
             os.replace(tmp, self.merk_pfad)

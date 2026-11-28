@@ -72,6 +72,7 @@ DECLARE
   login text := '{sb.LOGIN_PRAEFIX}' || lower(p_kuerzel);
   verwalter_rest integer;
   d record;
+  neu boolean := false;
 BEGIN
   IF NOT pg_has_role(session_user, '{sb.ROLLE_VERWALTER}', 'MEMBER') THEN
     RAISE EXCEPTION 'Nur ein Verwalter darf Benutzer am Server anlegen oder ändern.' USING ERRCODE = '42501';
@@ -115,6 +116,7 @@ BEGIN
       RAISE EXCEPTION 'Für einen neuen Benutzer am Server bitte ein Passwort vergeben.' USING ERRCODE = '22023';
     END IF;
     EXECUTE format('CREATE ROLE %I NOLOGIN NOINHERIT', login);
+    neu := true;
   END IF;
   IF p_passwort IS NOT NULL THEN
     IF length(p_passwort) < 8 THEN
@@ -130,6 +132,13 @@ BEGIN
   END IF;
   IF p_recht = '{sb.RECHT_VERWALTER}' THEN
     EXECUTE format('GRANT %I TO %I', '{sb.ROLLE_VERWALTER}', login);
+  END IF;
+  -- neuer Login mit Bearbeiten: alle Rechtegruppen (server_rechte); das Programm grenzt sie gleich danach über
+  -- rl_rechte_pflegen auf seine Einzelrechte ein
+  IF neu AND p_recht <> '{sb.RECHT_LESEN}' THEN
+    FOR d IN SELECT rolname FROM pg_roles WHERE left(rolname, {len("rohrlaser_r_")}) = 'rohrlaser_r_' LOOP
+      EXECUTE format('GRANT %I TO %I', d.rolname, login);
+    END LOOP;
   END IF;
   -- Nicht mehr passende Rollen entziehen, gleich von wem vergeben; ohne Verwalterrecht auch kein Weitergeben
   -- (ADMIN OPTION) und kein CREATEROLE mehr (Stufe 1 hatte Verwaltern beides gegeben).
@@ -192,6 +201,8 @@ def einrichten(con):
     con.execute(f'GRANT SELECT, INSERT, UPDATE, DELETE ON {ANWESEND} TO "{sb.ROLLE_LESEN}"')
     con.execute(f'GRANT INSERT ON {PROTOKOLL} TO "{sb.ROLLE_LESEN}"')
     con.execute(f'GRANT USAGE ON SEQUENCE {PROTOKOLL}_id_seq TO "{sb.ROLLE_LESEN}"')
+    from . import server_rechte             # Trigger: Einzelrechte am Server prüfen (Zugangssystem Paket E)
+    server_rechte.tabellen_einrichten(con)
 
 
 # ------------------------------------------------------------------------------------------------ Protokoll
@@ -531,6 +542,11 @@ def benutzer_server(db, kuerzel, name=None, rollen_=None, aktiv_=True, passwort=
         _pflegen(db, kuerzel, passwort, recht, name, aktiv_)
     except sb.ServerFehler as e:
         return str(e)
+    if str(kuerzel).upper() != str(_s(db).kuerzel).upper():     # eigene Gruppen ändert ein anderer Verwalter
+        from . import server_rechte
+        f = server_rechte.gruppen_setzen(db, kuerzel)
+        if f:
+            return f"Rechtegruppen am Server: {f}"
     teile = [f"{kuerzel}: {recht}"]
     if not aktiv_:
         teile.append("gesperrt")
