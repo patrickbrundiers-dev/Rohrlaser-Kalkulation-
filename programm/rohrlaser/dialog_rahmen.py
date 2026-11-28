@@ -7,7 +7,7 @@ Aufbau eines freigegebenen Dialogs:
 - Fußleiste: rechts Hauptaktion (OK, Übernehmen) und Schließen/Abbrechen.
 Ohne Tabelle bleiben die Aktionen links in der Fußleiste.
 
-Seit 0.9.560 („Alle Empfehlungen umsetzen“, Patrick 28.11.2026) bekommen ihn alle Dialoge mit Inhalt (passt()):
+Seit 0.9.561 („Alle Empfehlungen umsetzen“, Patrick 28.11.2026) bekommen ihn alle Dialoge mit Inhalt (passt()):
 Tabelle, Liste, Text oder Reiter und eine Knopfleiste (QDialogButtonBox) unten im Dialog. Nicht: Meldungen, Datei-
 und Eingabedialoge, kurze Rückfragen, Fenster mit eigenem Kopf (Seitentitel) und die Editoren (eigene Freigabe).
 Eigenschaft dialog_rahmen = True erzwingt, = False verhindert den Rahmen. Die zentrale Fensterverwaltung

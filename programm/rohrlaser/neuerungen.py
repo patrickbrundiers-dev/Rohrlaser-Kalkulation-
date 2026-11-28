@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.560", "<b>Alle Dialoge mit Inhalt im neuen Rahmen</b> ([[dialog_rahmen]]): Der Aufbau aus 0.9.558 (oben Titel "
+    ["0.9.561", "<b>Alle Dialoge mit Inhalt im neuen Rahmen</b> ([[dialog_rahmen]]): Der Aufbau aus 0.9.558 (oben Titel "
                 "und Erklärung, Aktionen über der Tabelle, Seltenes und Folgenreiches unter <i>Weitere Aktionen</i>, "
                 "unten rechts Hauptaktion und Schließen) gilt jetzt für alle Dialoge mit Tabelle, Liste, Text oder "
                 "Reitern, z. B. Prüfregeln, KI-Zentrale und Produktionsdaten-Intelligenz. Kurze Rückfragen, Meldungen "
