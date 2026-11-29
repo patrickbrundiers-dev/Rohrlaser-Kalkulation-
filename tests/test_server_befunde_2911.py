@@ -105,6 +105,48 @@ except RuntimeError as e:
     assert "kaputt" in str(e), "der erste Fehler zählt"
 ok("Dienst-Runde: Aufträge (Sicherung vor dem Update) laufen auch, wenn ein anderer Teil scheitert")
 
+# ---------------------------------------------------------------- B5-02: Server weg ist kein „Unerwarteter Fehler“
+import threading  # noqa: E402
+
+from rohrlaser import db_verbindung, protokoll  # noqa: E402
+
+generisch, gefuehrt = [], []
+alt_zeigen, alt_verb = protokoll._zeigen, protokoll.VERBINDUNG
+protokoll._zeigen = lambda t, d: generisch.append(t)
+protokoll.VERBINDUNG = gefuehrt.append
+try:
+    anzahl = protokoll.fehler_anzahl
+
+    def werfen(e):
+        try:
+            raise e
+        except BaseException as x:          # noqa: BLE001
+            return type(x), x, x.__traceback__
+    protokoll._verbindung_zuletzt = 0.0
+    protokoll._haken(*werfen(db_verbindung.VerbindungWeg("Verbindung zur Datenbank unterbrochen")))
+    assert len(gefuehrt) == 1 and not generisch and protokoll.fehler_anzahl == anzahl
+    protokoll._haken(*werfen(db_verbindung.VerbindungWeg("gleich nochmal")))
+    assert len(gefuehrt) == 1, "höchstens alle 30 s"
+    protokoll._verbindung_zuletzt = 0.0
+    try:
+        try:
+            raise db_verbindung.VerbindungWeg("weg")
+        except db_verbindung.VerbindungWeg as e:
+            raise RuntimeError("Folgefehler") from e
+    except RuntimeError as e:
+        protokoll._haken(type(e), e, e.__traceback__)
+    assert len(gefuehrt) == 2 and not generisch, "auch als Ursache"
+    protokoll._verbindung_zuletzt = 0.0
+    t = threading.Thread(target=lambda: protokoll._haken(*werfen(db_verbindung.VerbindungWeg("Cache"))))
+    t.start()
+    t.join()
+    assert len(gefuehrt) == 2 and not generisch, "Hintergrund-Faden: nur Protokoll"
+    protokoll._haken(*werfen(ZeroDivisionError("echt")))
+    assert len(generisch) == 1 and protokoll.fehler_anzahl == anzahl + 1
+finally:
+    protokoll._zeigen, protokoll.VERBINDUNG = alt_zeigen, alt_verb
+ok("B5-02: Verbindung weg -> geführte Meldung (auch als Ursache, höchstens alle 30 s), Hintergrund nur Protokoll")
+
 # ---------------------------------------------------------------- S-01: Rechte des Server-Ordners
 a = sa.Angaben(ordner=r"C:\RohrlaserServer", konto=r"FIRMA\pb")
 dateien = sa.geheime_dateien(a)

@@ -1031,6 +1031,10 @@ def kapitel_stoerungen(i):
          "Rechner-Dienst nahm den Auftrag nicht an (vor 0.9.578 half nur ein Neustart der Aufgabe)",
          "ab 0.9.578 sichert der Arbeitsplatz nach 2 Minuten selbst (Daten\\Sicherung, geprüft) und hebt dann; "
          "die Aufgabe „Rohrlaser-Server Rechner“ trotzdem prüfen bzw. neu starten"],
+        ["Arbeitsplatz: „Unerwarteter Fehler … VerbindungWeg“ (vor 0.9.578)",
+         "Datenbank-Dienst gestoppt oder Netz weg während einer Aktion",
+         "ab 0.9.578 Meldung „Verbindung zum Server unterbrochen“ (Noch einmal / Weiter / Beenden); Dienst "
+         "„Rohrlaser-Datenbank“ prüfen; das Programm verbindet sich von selbst neu"],
         ["Funktionstest: „Server-Ordner nicht abgesichert … für alle lesbar“",
          "Rechte des Server-Ordners von C:\\ geerbt (Einrichtung vor 0.9.578)",
          "Assistent mit Variante Update ausführen (Schritt Server-Ordner absichern) oder Rechte von Hand wie unter Laufwerke und Ordner"],

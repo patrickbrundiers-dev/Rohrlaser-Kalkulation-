@@ -28,8 +28,11 @@ NEUERUNGEN = [
                 "nicht an, sichert der Arbeitsplatz nach 2 Minuten selbst (geprüft) statt 10 Minuten zu warten und "
                 "in den Lesemodus zu fallen; der Dienst macht seine Aufträge auch, wenn ein anderer Teil der Runde "
                 "scheitert. Der Server-Assistent schützt Schlüssel und Zugangsdaten im Server-Ordner (nur SYSTEM, "
-                "Administratoren, Dienst und Aufgaben-Konto) und prüft das im Funktionstest.",
-     "Serverbetrieb: Ausgaben immer in die Server-Ablage, Notsicherung vor Update, Server-Ordner abgesichert."],
+                "Administratoren, Dienst und Aufgaben-Konto) und prüft das im Funktionstest. Bricht die Verbindung zum Server während einer Aktion ab, kommt statt "
+                "„Unerwarteter Fehler“ die Meldung <i>Verbindung zum Server unterbrochen</i> mit <i>Noch einmal</i>, "
+                "<i>Weiter</i> und <i>Beenden</i>; Hintergrundarbeiten schreiben es nur ins Protokoll.",
+     "Serverbetrieb: Ausgaben immer in die Server-Ablage, Notsicherung vor Update, Server-Ordner abgesichert, "
+     "Meldung bei Verbindungsabbruch."],
     ["0.9.577", "<b>Update-Datei rund 40 % kleiner</b>: Die Pakete sind jetzt mit LZMA statt Deflate gepackt, gleiche "
                 "Dateien von Hauptprogramm und STEP-Import liegen nur noch einmal darin, die Bilder der "
                 "Bedienungsanleitung und Kurzanleitung sind mit Farbtabelle gespeichert (gleich gut lesbar, zusammen "
