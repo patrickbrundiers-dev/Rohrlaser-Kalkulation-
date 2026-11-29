@@ -1,8 +1,10 @@
 # Baut das Programm Rohrlaser-Angebotskalkulation.exe mit STEP-Import.exe (Windows, ohne Installation
 # lauffähig), prüft STEP-Import.exe gegen die Python-Messung und die fertige .exe mit dem Selbsttest und
-# packt alles zu Rohrlaser-Angebotskalkulation.zip. Auf main wird das Paket als Release "aktuell" veröffentlicht,
-# dazu für das Online-Update die Dateiliste Update.json und die Pakete im Release "update-dateien" des öffentlichen
-# Repositorys Rohrlaser-Updates (nur neue Pakete werden hochgeladen, das Programm lädt nur Pakete mit geänderten Dateien).
+# packt alles zu Rohrlaser-Angebotskalkulation.zip. Auf main geht der Stand zuerst in den Testkanal update-test des
+# öffentlichen Repositorys Rohrlaser-Updates (Staging, Entscheidung E-04). Nach Patricks Freigabe im Environment
+# „produktiv“ veröffentlicht der Job produktiv dieselben Dateien: Release "aktuell", fester Release v0.9.x, Dateiliste
+# Update.json und Pakete im Release "update-dateien" (nur neue Pakete werden hochgeladen, das Programm lädt nur Pakete
+# mit geänderten Dateien) und den Download.
 # Aus demselben Programmordner entsteht Rohrlaser-Angebotskalkulation-Setup.exe (Inno Setup, Installation nur für den
 # Benutzer); das ZIP unterscheidet sich nur durch Portabel.ini (Daten neben dem Programm statt im Benutzerprofil).
 #
@@ -13,7 +15,7 @@
 # Zweig main) – einmal nach mehreren zusammen gemergten Pull Requests (Sammel-Release).
 # Von einem anderen Zweig gestartet, baut und prüft er das Paket nur, ohne zu veröffentlichen.
 #
-# Lieferkette (Absicherungsplan 24.10.2026, Phase 6): Rechte nur lesen, Schreiben nur im Job windows; alle Actions auf
+# Lieferkette (Absicherungsplan 24.10.2026, Phase 6): Rechte nur lesen, Releases schreibt nur der Job produktiv; alle Actions auf
 # Commit-SHAs gepinnt (Kommentar = Version, Update per Hand prüfen); vor dem Veröffentlichen prüft
 # programm/release_pruefen.py den Programmordner (keine Schlüssel, Lizenzen, Datenbanken, Tests, eigener Quelltext,
 # Secret-Werte) und schreibt die Release-Zusammenfassung (Version, Commit, Dateien, Prüfsummen).
@@ -44,7 +46,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
-  contents: read      # Vorgabe für alle Jobs; nur der Job windows darf Releases schreiben
+  contents: read      # Vorgabe für alle Jobs; nur der Job produktiv darf Releases schreiben
 
 jobs:
   # Schneller Testlauf (Optimierungsplan 04.11.2026, E2; vorher 25-30 min in einem Job): die Tests laufen in drei gleich
@@ -182,7 +184,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'   # Windows-Minuten zählen doppelt: nur von Hand (Sammel-Release)
     timeout-minutes: 90             # das Übersetzen des eigenen Codes (Cython) braucht zusätzlich Zeit
     permissions:
-      contents: write         # Release „aktuell“ im eigenen Repository
+      contents: read          # Releases schreibt erst der Job produktiv nach der Freigabe (E-04)
       id-token: write         # Herkunftsnachweis (Build-Provenance)
       attestations: write
     env:
@@ -190,9 +192,10 @@ jobs:
       # Online-Update aus einem öffentlichen Repository (dieses ist privat, Release-Dateien ohne Anmeldung 404);
       # muss zu UPDATE_REPO in programm/rohrlaser/update.py passen. Schreibzugriff über das Secret UPDATES_TOKEN.
       UPDATE_REPO: patrickbrundiers-dev/Rohrlaser-Updates
-      # Release im Update-Repository: update-dateien (alle Installationen) oder update-test (Vorabkanal)
+      # Adresse in der Dateiliste: update-dateien (alle Installationen) oder update-test (Vorabkanal); auf main
+      # bekommt der Testkanal zusätzlich eine eigene Dateiliste update_test mit denselben Paketen (Staging, E-04)
       UPDATE_TAG: ${{ inputs.kanal == 'test' && 'update-test' || 'update-dateien' }}
-      # veröffentlichen: produktiv nur von main, test von jedem Zweig
+      # Testkanal bestücken: produktiv nur von main, test von jedem Zweig
       VEROEFFENTLICHEN: ${{ (github.ref == 'refs/heads/main' || inputs.kanal == 'test') && '1' || '' }}
       # Kennwort des PFX aus dem Secret SIGNATUR_PFX_PASSWORT; ohne Secret das Kennwort des bisherigen Zertifikats
       # (es schützt nur den Secret-Inhalt selbst, siehe Audit B11; bei einem neuen Zertifikat eigenes Secret setzen)
@@ -493,6 +496,13 @@ jobs:
           python programm/update_paket.py --programm dist/Rohrlaser-Angebotskalkulation --ziel update_dateien
           --stand ${{ github.run_number }} --in-programm --offline Rohrlaser-Update.rlupdate
           --adresse "https://github.com/${{ env.UPDATE_REPO }}/releases/download/${{ env.UPDATE_TAG }}/"
+      - name: Dateiliste für den Testkanal (Staging E-04, dieselben Pakete bytegleich, Adresse update-test)
+        if: github.ref == 'refs/heads/main' && inputs.kanal != 'test'
+        env:
+          UPDATE_SIGNATUR: ${{ secrets.UPDATE_SIGNATUR }}
+        run: >
+          python programm/update_paket.py kanal --quelle update_dateien --ziel update_test
+          --adresse "https://github.com/${{ env.UPDATE_REPO }}/releases/download/update-test/"
       - name: Online-Update testen (laufendes Programm tauscht alle eigenen Dateien aus, startet danach)
         shell: pwsh
         run: |
@@ -675,9 +685,94 @@ jobs:
           name: Lizenz-Werkzeug
           path: dist_werkzeug/Lizenz-Werkzeug.exe
           retention-days: 30
-      - name: Alte Pakete aus dem Release "aktuell" entfernen (Excel-Mappe, altes Programm-ZIP, Lizenz-Werkzeug)
-        if: github.ref == 'refs/heads/main' && inputs.kanal != 'test'
+      - name: Testkanal update-test bestücken (Repository Rohrlaser-Updates; alle Installationen erst nach der Freigabe)
+        if: env.VEROEFFENTLICHEN
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+          # Kanal test: update_dateien hat schon die Adresse update-test; produktiv: eigene Liste update_test
+          ORDNER: ${{ inputs.kanal == 'test' && 'update_dateien' || 'update_test' }}
+        run: ./werkzeuge/update_hochladen.ps1 -Ordner $env:ORDNER -Tag update-test -Stand $env:RL_STAND -Repo $env:UPDATE_REPO
+      - name: Freigabe-Paket für den Job produktiv (genau diese Dateien gehen nach der Freigabe online)
+        if: github.ref == 'refs/heads/main' && inputs.kanal != 'test'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Freigabe-Paket
+          path: |
+            Rohrlaser-Angebotskalkulation-Setup.exe
+            Rohrlaser-Angebotskalkulation-Setup.exe.sha256
+            NexTube-Server-Setup.exe
+            NexTube-Server-Setup.exe.sha256
+            Rohrlaser-Angebotskalkulation.zip
+            Rohrlaser-Angebotskalkulation.zip.sha256
+            Rohrlaser-Update.rlupdate
+            Rohrlaser-Update.rlupdate.sha256
+            Bedienungsanleitung.pdf
+            Kurzanleitung.pdf
+            IT-Handbuch_Server.pdf
+            Windows-Vertrauen-einrichten.cmd
+            Release-Zusammenfassung.md
+            Release-Zusammenfassung.json
+            update_dateien/
+          if-no-files-found: error
+          compression-level: 0        # ZIP, Setup und Pakete sind schon gepackt
+          retention-days: 14          # so lange kann Patrick freigeben, danach neuer Lauf
+
+  # Produktiv veröffentlichen (Entscheidung E-04, 29.11.2026). Der Job windows hat den Stand in den Testkanal update-test
+  # gelegt; Patrick prüft ihn am Staging-PC und gibt im Lauf frei (Actions → Lauf → Review deployments → produktiv →
+  # Approve and deploy). Erst dann laufen diese Schritte, mit genau den Dateien aus dem Job windows (Artefakt
+  # Freigabe-Paket, Prüfsummen werden nachgeprüft), nichts wird neu gebaut. Ohne eingerichtetes Environment „produktiv“
+  # läuft der Job ohne Halt (wie bis 0.9.567). Abgelehnt oder nach 14 Tagen nicht freigegeben: nichts geht online.
+  # Solange ein Lauf auf die Freigabe wartet, wartet ein neu gestarteter Lauf dahinter (concurrency).
+  produktiv:
+    runs-on: ubuntu-24.04
+    needs: [windows]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.kanal != 'test'
+    environment: produktiv
+    timeout-minutes: 60
+    permissions:
+      contents: write         # Releases „aktuell“ und v0.9.x im eigenen Repository
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RL_STAND: ${{ github.run_number }}
+      UPDATE_REPO: patrickbrundiers-dev/Rohrlaser-Updates
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Freigabe-Paket
+      - name: Freigabe-Paket prüfen (Stand, Prüfsummen) und Version für den festen Release-Tag
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $liste = Get-Content -Raw -Encoding utf8 update_dateien/Update.json | ConvertFrom-Json
+          if ("$($liste.stand)" -ne "$env:RL_STAND") { throw "Update.json hat Stand $($liste.stand), erwartet $env:RL_STAND" }
+          foreach ($pruef in Get-ChildItem -Filter *.sha256) {
+            $soll = ((Get-Content $pruef.FullName -TotalCount 1) -split "\s+")[0]
+            $datei = $pruef.Name -replace "\.sha256$", ""
+            $ist = (Get-FileHash -Algorithm SHA256 $datei).Hash
+            if ($ist -ne $soll) { throw "Prüfsumme von $datei stimmt nicht (Artefakt beschädigt?)" }
+            "Prüfsumme in Ordnung: $datei"
+          }
+          foreach ($paket in $liste.pakete.PSObject.Properties) {
+            $ist = (Get-FileHash -Algorithm SHA256 "update_dateien/$($paket.Name)").Hash
+            if ($ist -ne $paket.Value.sha256.ToUpper()) { throw "Paket $($paket.Name) passt nicht zur Dateiliste" }
+          }
+          $version = $liste.version
+          "version=$version" >> $env:GITHUB_OUTPUT
+          # ein fester Tag wird nie überschrieben: gibt es v$version schon (Version nicht hochgezählt), nur Hinweis
+          gh release view "v$version" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            "::warning::Release v$version gibt es schon, er bleibt unverändert (Version vor dem Release hochzählen)"
+          } else {
+            "neu=1" >> $env:GITHUB_OUTPUT
+          }
+          $global:LASTEXITCODE = 0
+          "Version $version, Stand $env:RL_STAND, $(@($liste.pakete.PSObject.Properties).Count) Pakete geprüft"
+      - name: Alte Pakete aus dem Release "aktuell" entfernen (Excel-Mappe, altes Programm-ZIP, Lizenz-Werkzeug)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -687,7 +782,6 @@ jobs:
           }
           $global:LASTEXITCODE = 0
       - name: Release "aktuell" aktualisieren
-        if: github.ref == 'refs/heads/main' && inputs.kanal != 'test'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: aktuell
@@ -731,96 +825,43 @@ jobs:
             Release-Zusammenfassung.md
             Release-Zusammenfassung.json
           make_latest: true
-      - name: Update-Pakete hochladen (Repository Rohrlaser-Updates, Release update-dateien bzw. update-test, nur neue Pakete)
-        if: env.VEROEFFENTLICHEN
-        shell: pwsh
+      - name: Fester Release v0.9.x (nie überschrieben, zum Nachvollziehen und Zurückgehen)
+        if: steps.version.outputs.neu
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Rohrlaser Angebotskalkulation ${{ steps.version.outputs.version }}
+          body: |
+            Version ${{ steps.version.outputs.version }}, Stand ${{ github.run_number }} (${{ github.sha }}).
+            Fester Stand dieses Sammel-Releases: dieselben Dateien wie damals im Release „aktuell“. Wird nie
+            überschrieben; der Release „aktuell“ zeigt immer den neuesten Stand.
+            Vorher im Testkanal update-test geprüft und von Patrick freigegeben (Entscheidung E-04).
+            Release-Zusammenfassung.md: Dateien, Prüfsummen, Commit.
+          files: |
+            Rohrlaser-Angebotskalkulation-Setup.exe
+            Rohrlaser-Angebotskalkulation-Setup.exe.sha256
+            NexTube-Server-Setup.exe
+            NexTube-Server-Setup.exe.sha256
+            Rohrlaser-Angebotskalkulation.zip
+            Rohrlaser-Angebotskalkulation.zip.sha256
+            update_dateien/Update.json
+            Bedienungsanleitung.pdf
+            Kurzanleitung.pdf
+            IT-Handbuch_Server.pdf
+            Windows-Vertrauen-einrichten.cmd
+            Release-Zusammenfassung.md
+            Release-Zusammenfassung.json
+          make_latest: false
+      - name: Online-Update für alle Installationen (Repository Rohrlaser-Updates, Release update-dateien, nur neue Pakete)
         env:
           GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
-        run: |
-          if (-not $env:GH_TOKEN) {
-            throw ("Secret UPDATES_TOKEN fehlt: Fine-grained Token mit Contents Read and write für $env:UPDATE_REPO " +
-                   "anlegen und unter Settings → Secrets and variables → Actions als UPDATES_TOKEN eintragen.")
-          }
-          $repo = $env:UPDATE_REPO
-          $tag = $env:UPDATE_TAG
-          # Ein leeres Repository hat keinen Commit, daran lässt sich kein Release hängen: README anlegen
-          gh api "repos/$repo/contents/README.md" *> $null
-          if ($LASTEXITCODE -ne 0) {
-            $text = "# Rohrlaser-Updates`n`nDateien für das Online-Update der Rohrlaser Angebotskalkulation " +
-                    "(Hilfe → Nach Updates suchen). Nicht von Hand herunterladen.`n"
-            $inhalt = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text))
-            gh api -X PUT "repos/$repo/contents/README.md" -f message="README für die Update-Releases" -f content=$inhalt
-            if ($LASTEXITCODE -ne 0) { throw "README in $repo lässt sich nicht anlegen (Token-Rechte prüfen)" }
-          }
-          gh release view $tag --repo $repo *> $null
-          if ($LASTEXITCODE -ne 0) {
-            if ($tag -eq "update-dateien") {
-              gh release create $tag --repo $repo --latest `
-                --title "Update-Dateien (für Hilfe → Nach Updates suchen)" `
-                --notes "Dateiliste Update.json und Pakete für das Online-Update der Rohrlaser Angebotskalkulation. Nicht von Hand herunterladen."
-            } else {
-              gh release create $tag --repo $repo --prerelease --latest=false `
-                --title "Update-Dateien Vorabkanal (nur Testinstallationen)" `
-                --notes "Vorabkanal für Testinstallationen (RL_UPDATE_QUELLE). Nicht von Hand herunterladen."
-            }
-            if ($LASTEXITCODE -ne 0) { throw "Release $tag lässt sich nicht anlegen" }
-          }
-          $id = gh api "repos/$repo/releases/tags/$tag" --jq ".id"
-          $vorhanden = @(gh api --paginate "repos/$repo/releases/$id/assets?per_page=100" --jq ".[].name")
-          $neu = @(Get-ChildItem update_dateien -Filter *.zip | Where-Object { $vorhanden -notcontains $_.Name })
-          "{0} Pakete schon vorhanden, {1} neu ({2:N1} MB)" -f $vorhanden.Count, $neu.Count, (($neu | Measure-Object Length -Sum).Sum / 1MB)
-          foreach ($datei in $neu) {
-            gh release upload $tag $datei.FullName --repo $repo --clobber
-            if ($LASTEXITCODE -ne 0) { throw "Hochladen von $($datei.Name) fehlgeschlagen" }
-          }
-          # bisherige Dateiliste merken: ihre Pakete bleiben einen Stand länger liegen (siehe nächster Schritt)
-          gh release download $tag -p Update.json -O update_vorher.json --repo $repo --clobber
-          if ($LASTEXITCODE -ne 0) { "{}" | Set-Content update_vorher.json; $global:LASTEXITCODE = 0 }
-          # Dateiliste erst, wenn alle ihre Pakete da sind; Signatur direkt danach (das Programm lädt bei einer nicht
-          # passenden Signatur einmal neu)
-          gh release upload $tag update_dateien/Update.json --repo $repo --clobber
-          if ($LASTEXITCODE -ne 0) { throw "Hochladen von Update.json fehlgeschlagen" }
-          if (Test-Path update_dateien/Update.json.sig) {
-            gh release upload $tag update_dateien/Update.json.sig --repo $repo --clobber
-            if ($LASTEXITCODE -ne 0) { throw "Hochladen von Update.json.sig fehlgeschlagen" }
-          }
-          # anonym (wie das Programm) prüfen, dass die Dateiliste ankommt
-          $url = "https://github.com/$repo/releases/download/$tag/Update.json"
-          for ($i = 1; $i -le 6; $i++) {
-            try { $stand = ([Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray()) | ConvertFrom-Json).stand }
-            catch { $stand = "Fehler: $_" }
-            if ("$stand" -eq "$env:RL_STAND") { break }
-            "Versuch ${i}: Stand online $stand"
-            Start-Sleep -Seconds 10
-          }
-          if ("$stand" -ne "$env:RL_STAND") { throw "$url liefert nicht Stand $env:RL_STAND" }
-          "Update.json Stand $env:RL_STAND ohne Anmeldung abrufbar"
-      - name: Nicht mehr gebrauchte Update-Pakete löschen
-        if: env.VEROEFFENTLICHEN
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
-        run: |
-          $repo = $env:UPDATE_REPO
-          $tag = $env:UPDATE_TAG
-          # Pakete des neuen und des vorigen Stands bleiben: ein Programm, das die vorige Dateiliste schon geholt hat,
-          # findet seine Pakete noch (und holt sonst die neue Liste, update.neuere_liste)
-          $gebraucht = @("Update.json", "Update.json.sig", "Sperrliste.json")   # Sperrliste lädt Patrick von Hand hoch
-          foreach ($liste in @("update_dateien/Update.json", "update_vorher.json")) {
-            $pakete = (Get-Content -Raw -Encoding utf8 $liste | ConvertFrom-Json).pakete
-            if ($pakete) { $gebraucht += @($pakete.PSObject.Properties.Name) }
-          }
-          $id = gh api "repos/$repo/releases/tags/$tag" --jq ".id"
-          foreach ($name in @(gh api --paginate "repos/$repo/releases/$id/assets?per_page=100" --jq ".[].name")) {
-            if ($gebraucht -notcontains $name) { gh release delete-asset $tag $name --yes --repo $repo }
-          }
-          $global:LASTEXITCODE = 0
+        run: ./werkzeuge/update_hochladen.ps1 -Ordner update_dateien -Tag update-dateien -Stand $env:RL_STAND -Repo $env:UPDATE_REPO
       - name: Download für Kunden (Repository Rohrlaser-Updates, Release "download"; ohne Zugriff auf den Quellcode)
         # Plan „Quellcode schützen“ Q2: Setup, ZIP und Anleitungen auch im öffentlichen Update-Repository, damit
         # Kunden und Kollegen nichts aus diesem Repository brauchen (auch wenn es privat ist). Nur fertige, signierte
         # Programmdateien; Release-Zusammenfassung (Commit) bleibt im Release „aktuell“, das Lizenz-Werkzeug ist ein Build-Artefakt.
         if: github.ref == 'refs/heads/main' && inputs.kanal != 'test'
-        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
         run: |

@@ -94,8 +94,12 @@ Codex arbeitet zuerst an Prüfungen und kleinen Aufgaben.
 ## 7. Release
 
 - Windows-Build nur als Sammel-Release von Hand (Actions → Paket → Run workflow, Zweig `main`).
-- Ablauf (Ziel laut Entscheidung E-04, wird im Workflow `paket.yml` eingeführt): Bau und Prüfung → Testkanal `update-test` → Patrick prüft am Staging-PC → Freigabe im Environment
-  `produktiv` → dieselben Dateien gehen online, dazu ein fester Release-Tag `v0.9.x`, der nie überschrieben wird.
+- Ablauf (Entscheidung E-04, `paket.yml`): Job `windows` baut, prüft und legt den Stand in den Testkanal
+  `update-test` (eigene signierte Dateiliste, Pakete bytegleich) → Patrick prüft am Staging-PC → Freigabe im
+  Environment `produktiv` (Actions → Lauf → Review deployments) → Job `produktiv` veröffentlicht genau diese Dateien:
+  Release `aktuell`, fester Release-Tag `v0.9.x` (nie überschrieben), Online-Update `update-dateien`, Download.
+- KI-Sitzungen starten kein Sammel-Release und geben `produktiv` nie frei; das macht nur Patrick.
+- Ein bereits vorhandener Tag `v0.9.x` bleibt unverändert (Warnung im Lauf): vor dem Release die Version hochzählen.
 - Veröffentlichte Tags und Dateien nie stillschweigend ersetzen.
 
 ## 8. Pull Request

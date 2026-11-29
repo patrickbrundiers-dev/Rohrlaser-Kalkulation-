@@ -49,22 +49,34 @@ Zeitordner und löscht ihn danach.
 | Workflow | Wann | Was |
 |---|---|---|
 | `paket.yml` Jobs `teil` (3×), `pruefen`, `tests` | jeder PR, sobald nicht mehr Entwurf | Tests gegen PostgreSQL 16, STEP-Referenz, ruff, Abnahme, Anleitung/IT-Handbuch erzeugen, „Anleitung geändert?“. `tests` ist der Pflicht-Check |
-| `paket.yml` Job `windows` | nur von Hand (Sammel-Release) | Windows-Bau, Selbsttests, Signatur, Update-Test, Setup, Veröffentlichen |
+| `paket.yml` Job `windows` | nur von Hand (Sammel-Release) | Windows-Bau, Selbsttests, Signatur, Update-Test, Setup, Testkanal `update-test` |
+| `paket.yml` Job `produktiv` | nach Patricks Freigabe (Environment `produktiv`) | Release `aktuell`, fester Tag `v0.9.x`, Online-Update, Download |
 | `pruefung.yml` | wöchentlich, von Hand, PRs an der Datenschicht | Tests aus `tests/pg_liste.txt`, Testabdeckung, `pip-audit` |
 | `fenster-windows.yml` | PRs an der Fensterverwaltung | Fensterprobe unter echtem Windows |
 | `auslastung.yml` | nur von Hand | Release NexTube Auslastung |
 
 ## Veröffentlichen
 
-1. Fertige PRs sind auf `main` gemergt (jeweils mit grünem `tests`).
-2. Actions → Paket → Run workflow, Zweig `main`, Kanal `produktiv` (oder `test` für den Vorabkanal).
-3. Der Job `windows` baut, prüft und veröffentlicht: Release `aktuell` in diesem Repository, Update-Dateien und
-   Download im öffentlichen Repository `Rohrlaser-Updates`.
-4. Testinstallationen holen den Vorabkanal mit der Umgebungsvariable
-   `RL_UPDATE_QUELLE=https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/update-test/Update.json`.
+Ablauf nach Entscheidung E-04 (Staging vor jedem produktiven Release):
 
-Geplant (Entscheidung E-04): erst Testkanal, dann Freigabe durch Patrick im Environment `produktiv`, dazu ein fester
-Tag `v0.9.x` je Release.
+1. Fertige PRs sind auf `main` gemergt (jeweils mit grünem `tests`), die Version ist hochgezählt.
+2. Patrick: Actions → Paket → Run workflow, Zweig `main`, Kanal `produktiv`.
+3. Job `windows` baut und prüft, legt den Stand in den Testkanal `update-test` (Dateiliste mit Adresse
+   `update-test`, dieselben Pakete) und speichert alle Dateien als Artefakt `Freigabe-Paket` (14 Tage).
+4. Patrick prüft am Staging-PC. Dieser holt den Testkanal mit der Umgebungsvariable
+   `RL_UPDATE_QUELLE=https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/update-test/Update.json`
+   (Hilfe → Nach Updates suchen). Für eine Neuinstallation liegen Setup und ZIP im Artefakt am Lauf.
+5. In Ordnung: im Lauf **Review deployments → produktiv → Approve and deploy**. Nicht in Ordnung: **Reject**, nichts
+   geht online; Fehler beheben, neuer Lauf.
+6. Job `produktiv` prüft die Prüfsummen und veröffentlicht genau diese Dateien: Release `aktuell`, fester Release
+   `v0.9.x` (nie überschrieben, nicht „Latest“), Update-Dateien `update-dateien` und Download `download` im
+   öffentlichen Repository `Rohrlaser-Updates`.
+
+Kanal `test` (auch von anderen Zweigen) bestückt nur `update-test`, ohne Freigabe-Schritt. Solange ein Lauf auf die
+Freigabe wartet, wartet ein neu gestarteter Lauf dahinter.
+
+Zurück auf eine ältere Version: Setup bzw. ZIP aus dem Release `v0.9.x` installieren (Daten bleiben erhalten).
+Das Online-Update geht nie rückwärts.
 
 ## Geheimnisse
 

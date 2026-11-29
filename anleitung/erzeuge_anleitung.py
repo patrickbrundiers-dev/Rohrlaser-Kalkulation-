@@ -16687,7 +16687,9 @@ def kapitel_pflege(i):
             "Angebote, Lizenzen, Schlüssel oder Testdateien. Der eigene Programmcode ist zu Maschinencode übersetzt, "
             "lesbarer Quelltext wird nicht ausgeliefert. <b>Vorabkanal</b> für einen Test-PC: Umgebungsvariable "
             "<i>RL_UPDATE_QUELLE</i> auf die Dateiliste im Release <i>update-test</i> setzen; dieser PC bekommt dann "
-            "die Testversionen (ebenfalls signiert), alle anderen nicht.",
+            "die Testversionen (ebenfalls signiert), alle anderen nicht. Jede neue Version geht zuerst in diesen "
+            "Testkanal; erst wenn sie dort geprüft und freigegeben ist, bekommen alle anderen PCs genau dieselben "
+            "Dateien. Jede veröffentlichte Version bleibt zusätzlich als fester Stand <i>v0.9.…</i> abrufbar.",
             "Bricht der Austausch hart ab (Stromausfall, Absturz), stellt das Programm beim nächsten Start die "
             "bisherigen Dateien aus <i>_update</i> wieder her und meldet <i>Ein unterbrochenes Update wurde "
             "zurückgenommen</i>. Danach einfach noch einmal nach Updates suchen.",
