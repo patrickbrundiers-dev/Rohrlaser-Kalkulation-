@@ -11,7 +11,7 @@ from pathlib import Path
 from PySide6.QtCore import QDate, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QFileDialog,
-                               QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
+                               QFormLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                                QMessageBox, QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 
@@ -30,36 +30,78 @@ ANZEIGE = (("lizenz_id", "Lizenz-ID"), ("art", "Art"), ("inhaber", "Inhaber"), (
 FARBE = dict(abgelaufen="#FDE2E1", laeuft_ab="#FEF3C7", gesperrt="#E5E7EB")
 
 
+FARBE_DUNKEL = dict(abgelaufen="#4A1F1D", laeuft_ab="#47380F", gesperrt="#353A42", ersetzt="#2C3138")
+STATUS_ZEICHEN = dict(abgelaufen="✕", laeuft_ab="!", gesperrt="⊘")
+ZEILEN_KNOEPFE = 3          # Aktionen auf markierte Zeilen: so viele sichtbar, der Rest unter „Weitere Aktionen“
+
+
+def dunkel():
+    """Ist das wirksame Farbschema dunkel (Theme Dunkel/Hoher Kontrast oder Windows dunkel ohne Stylesheet)?"""
+    app = QApplication.instance()
+    return bool(app) and app.palette().base().color().lightness() < 128
+
+
+def zeilenfarbe(status, farben=None):
+    """(Fläche, Schrift) für eine markierte Registerzeile oder None. Hell: die bisherigen Flächen (FARBE); dunkel:
+    gedeckte Flächen mit heller Schrift. Die Schrift wird immer gesetzt, sonst stand im Windows-Dunkelmodus weiße
+    Schrift auf Hellrot/Hellgelb (Foto Patrick 29.11.2026)."""
+    farben = farben or FARBE
+    if status not in farben:
+        return None
+    flaeche = QColor((FARBE_DUNKEL if dunkel() else farben)[status])
+    from rohrlaser import stil
+    return flaeche, stil.schrift_auf(flaeche)
+
+
+def aussehen(app, thema="Wie Windows"):
+    """Design des Programms (Designsystem „Klar“) auch im Lizenz-Werkzeug: Theme wie Windows (hell/dunkel), Karten,
+    Hauptknopf blau, Hinweisband, Dialog-Rahmen B. Ergebnis: wirksames Theme."""
+    from rohrlaser import dialog_rahmen, stil
+    app.setStyle("Fusion")
+    wirksam = stil.anwenden(app, thema)
+    app.setStyleSheet(stil.stylesheet(wirksam))
+    dialog_rahmen.einrichten(app)
+    return wirksam
+
+
 class Fenster(QWidget):
     def __init__(self, ordner):
         super().__init__()
+        from rohrlaser import bausteine
+        from rohrlaser.dialog_rahmen import weitere_knopf
         self.ordner = Path(ordner)
         self.setWindowTitle("Lizenz-Werkzeug – Rohrlaser Angebotskalkulation")
-        self.resize(980, 720)
+        self.resize(1120, 780)
         lay = QVBoxLayout(self)
-        # Erinnerung: Lizenzen, die bald ablaufen oder abgelaufen sind (ohne Nachfolger)
-        self.erinnerung = QLabel()
-        self.erinnerung.setWordWrap(True)
-        self.erinnerung.setStyleSheet("background:#FEF3C7; border:1px solid #F59E0B; padding:6px;")
-        lay.addWidget(self.erinnerung)
-        # Schlüssel
-        kopf = QHBoxLayout()
-        self.ordner_text = QLabel()
-        self.ordner_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        kopf.addWidget(self.ordner_text, 1)
+        lay.setContentsMargins(16, 12, 16, 12)
+        lay.setSpacing(10)
+        # Kopf: Titel, Lizenzordner und Schlüssel; rechts die Werkzeuge
+        knoepfe = []
         for text, ziel in (("Ordner öffnen", self.ordner_oeffnen), ("Schlüssel erzeugen …", self.schluessel),
                            ("Update-Schlüssel …", self.update_schluessel),
-                           ("Lizenzen 2.0 (Lizenzschlüssel) …", self.lizenzen2),
-                           ("Entwickler-Ausweis …", self.entwickler_ausweis)):
-            b = QPushButton(text)
-            b.clicked.connect(ziel)
-            kopf.addWidget(b)
+                           ("Entwickler-Ausweis …", self.entwickler_ausweis),
+                           ("Lizenzen 2.0 (Lizenzschlüssel) …", self.lizenzen2)):
+            b = bausteine.knopf(text, klick=ziel)
+            knoepfe.append(b)
             if text.startswith("Schlüssel"):
                 self.schluessel_knopf = b
-        lay.addLayout(kopf)
+        kopf = bausteine.seitenkopf("Lizenz-Werkzeug", "", knoepfe)
+        self.ordner_text = kopf.untertitel
+        self.ordner_text.show()
+        self.ordner_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay.addWidget(kopf)
+        # Erinnerung: Lizenzen, die bald ablaufen oder abgelaufen sind (ohne Nachfolger). Hinweisband wie im Programm
+        # statt fester Farben (heller Text auf Orange war im Windows-Dunkelmodus unlesbar)
+        self.erinnerung_band = bausteine.hinweisband("", "warnung")
+        self.erinnerung = self.erinnerung_band.text
+        lay.addWidget(self.erinnerung_band)
         # Ausstellen
-        box = QGroupBox("Lizenz ausstellen")
-        form = QFormLayout(box)
+        box = bausteine.karte("Lizenz ausstellen")
+        form = QFormLayout()
+        form.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setHorizontalSpacing(12)
+        form.setVerticalSpacing(8)
         self.art = QComboBox()
         for text, wert in ARTEN:
             self.art.addItem(text, wert)
@@ -69,50 +111,81 @@ class Fenster(QWidget):
         self.bis = QDateEdit()
         self.bis.setCalendarPopup(True)
         self.bis.setDisplayFormat("dd.MM.yyyy")
+        self.bis.setMinimumWidth(140)
         self.rechner = QPlainTextEdit()
         self.rechner.setPlaceholderText("Rechner-IDs, eine je Zeile (RL-XXXX-XXXX-XXXX-XXXX, aus Hilfe → Lizenz …)")
-        self.rechner.setMaximumHeight(80)
+        self.rechner.setFixedHeight(64)
         self.beliebig = QCheckBox("beliebiger Rechner (portabel an mehreren PCs)")
         self.beliebig.toggled.connect(lambda an: self.rechner.setEnabled(not an))
         self.hinweis = QLineEdit()
-        erstellen = QPushButton("Lizenz erstellen …")
-        erstellen.clicked.connect(self.erstellen)
+        self.hinweis.setPlaceholderText("optional, steht in der Lizenz")
+        self.bis_text = QLabel()
+        self.bis_text.setObjectName("nebentext")
+        namen = QHBoxLayout()               # Inhaber und Firma nebeneinander, Gültig bis kompakt mit Erklärung
+        namen.addWidget(self.inhaber, 1)
+        firma_text = QLabel("Firma:")
+        namen.addSpacing(12)
+        namen.addWidget(firma_text)
+        namen.addSpacing(4)
+        namen.addWidget(self.firma, 1)
+        bis_zeile = QHBoxLayout()
+        bis_zeile.addWidget(self.bis)
+        bis_zeile.addWidget(self.bis_text, 1)
+        erstellen = bausteine.knopf("Lizenz erstellen …", haupt=True, klick=self.erstellen)
+        self.erstellen_knopf = erstellen
+        fuss = QHBoxLayout()
+        fuss.addWidget(self.beliebig)
+        fuss.addStretch(1)
+        fuss.addWidget(erstellen)
         form.addRow("Art:", self.art)
-        form.addRow("Inhaber:", self.inhaber)
-        form.addRow("Firma:", self.firma)
-        form.addRow("Gültig bis:", self.bis)
+        form.addRow("Inhaber:", namen)
+        form.addRow("Gültig bis:", bis_zeile)
         form.addRow("Rechner:", self.rechner)
-        form.addRow("", self.beliebig)
         form.addRow("Hinweis:", self.hinweis)
-        form.addRow("", erstellen)
+        form.addRow("", fuss)
+        box.inhalt.addLayout(form)
         lay.addWidget(box)
-        # Register
-        box = QGroupBox("Ausgestellte Lizenzen (lizenzen.csv)")
-        bl = QVBoxLayout(box)
+        # Register: Suche und Aktionen über der Tabelle (wie Dialog-Rahmen B), höchstens drei sichtbar
         self.filter = QLineEdit()
         self.filter.setPlaceholderText("Suchen: Firma, Inhaber, Lizenz-ID oder Rechner-ID")
         self.filter.setClearButtonEnabled(True)
+        self.filter.setMinimumWidth(320)
         self.filter.textChanged.connect(self.filtern)
-        bl.addWidget(self.filter)
+        box = bausteine.karte("Ausgestellte Lizenzen", rechts=[self.filter])
+        self.register_titel = box.titel
+        zeile = QHBoxLayout()
+        zeile.setSpacing(6)
+        aktionen = []
+        for text, ziel in (("Verlängern …", self.verlaengern), ("Notfallcode …", self.notfall),
+                           ("Kunden …", self.kunden_zeigen), ("Lizenzdatei prüfen …", self.pruefen),
+                           ("Sperrliste hochladen …", self.hochladen), ("Markierte sperren …", self.sperren)):
+            b = bausteine.knopf(text, klick=ziel)
+            zeile.addWidget(b)
+            aktionen.append(b)
+        self.weitere = weitere_knopf(aktionen[ZEILEN_KNOEPFE:], self)
+        zeile.addWidget(self.weitere)
+        zeile.addStretch(1)
+        hinweis = QLabel("Zeilen markieren, dann Aktion wählen")
+        hinweis.setObjectName("nebentext")
+        zeile.addWidget(hinweis)
+        zeile.addWidget(bausteine.knopf("Aktualisieren", klick=self.neu_laden))
+        box.inhalt.addLayout(zeile)
         self.tabelle = QTableWidget(0, len(ANZEIGE))
         self.tabelle.setHorizontalHeaderLabels([t for _, t in ANZEIGE])
         self.tabelle.setEditTriggers(QTableWidget.NoEditTriggers)
         self.tabelle.setSelectionBehavior(QTableWidget.SelectRows)
-        self.tabelle.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-        bl.addWidget(self.tabelle, 1)
-        zeile = QHBoxLayout()
-        for text, ziel in (("Verlängern …", self.verlaengern), ("Notfallcode …", self.notfall),
-                           ("Kunden …", self.kunden_zeigen),
-                           ("Markierte sperren …", self.sperren), ("Sperrliste hochladen …", self.hochladen),
-                           ("Lizenzdatei prüfen …", self.pruefen), ("Aktualisieren", self.neu_laden)):
-            b = QPushButton(text)
-            b.clicked.connect(ziel)
-            zeile.addWidget(b)
-        zeile.addStretch(1)
-        bl.addLayout(zeile)
+        self.tabelle.setAlternatingRowColors(True)
+        self.tabelle.setWordWrap(False)
+        self.tabelle.setTextElideMode(Qt.ElideMiddle)
+        self.tabelle.verticalHeader().hide()
+        kopf_t = self.tabelle.horizontalHeader()
+        kopf_t.setSectionResizeMode(QHeaderView.Interactive)
+        kopf_t.setStretchLastSection(True)
+        box.inhalt.addWidget(self.tabelle, 1)
         lay.addWidget(box, 1)
         self.art_gewechselt()
         self.neu_laden()
+        self.inhaber.setFocus()
 
     # ---------------------------------------------------------------- Hilfen
     def passwort(self, titel="Passwort des privaten Schlüssels"):
@@ -150,24 +223,33 @@ class Fenster(QWidget):
 
     def neu_laden(self):
         sid = self.schluessel_da()
-        self.ordner_text.setText(f"Lizenzordner: {self.ordner}<br>Schlüssel: "
-                                 + (f"<b>{sid}</b> vorhanden" if sid else "<b style='color:#B42318'>noch keiner – "
-                                                                          "zuerst „Schlüssel erzeugen …“</b>"))
+        self.ordner_text.setText(f"Lizenzordner: {self.ordner} · Schlüssel: "
+                                 + (f"<b>{sid}</b> vorhanden" if sid else "<b>noch keiner – zuerst „Schlüssel "
+                                                                          "erzeugen …“</b>"))
         self.schluessel_knopf.setEnabled(not sid)
+        self.schluessel_knopf.setVisible(not sid)     # nur nötig, solange es keinen Schlüssel gibt
         alle = wz.register_lesen(self.ordner)
         zeilen = sorted(alle, key=lambda z: z["gueltig_bis"])
         self.tabelle.setRowCount(len(zeilen))
         for i, z in enumerate(zeilen):
             st, _ = wz.status(z)
-            farbe = FARBE.get(st)
+            farbe = zeilenfarbe(st)
             if st in ("abgelaufen", "laeuft_ab") and wz.hat_nachfolger(z, alle):
                 farbe = None            # schon verlängert
             for j, (s, _) in enumerate(ANZEIGE):
                 item = QTableWidgetItem(wz.status_text(z) if s == "status" else z.get(s) or "")
+                if s == "status" and farbe and STATUS_ZEICHEN.get(st):
+                    item.setText(f"{STATUS_ZEICHEN[st]} {item.text()}")   # Status nie nur an der Farbe
+                if s in ("rechner", "datei") and item.text():
+                    item.setToolTip(item.text().replace(" ", "\n"))
                 if farbe:
-                    item.setBackground(QColor(farbe))
+                    item.setBackground(farbe[0])
+                    item.setForeground(farbe[1])
                 self.tabelle.setItem(i, j, item)
+        self.register_titel.setText(f"Ausgestellte Lizenzen ({len(zeilen)}, lizenzen.csv)")
+        self.spalten_anpassen()
         faellig = wz.faellig(alle)
+        self.erinnerung_band.setVisible(bool(faellig))
         self.erinnerung.setVisible(bool(faellig))
         if faellig:
             self.erinnerung.setText(
@@ -177,6 +259,15 @@ class Fenster(QWidget):
                 + ", ".join(f"{z['lizenz_id']} {wz._kunde(z)} ({wz.status_text(z)})" for z, _, _ in faellig)
                 + ". Markieren und <i>Verlängern …</i>.")
         self.filtern()
+
+    def spalten_anpassen(self):
+        """Spalten nach Inhalt, lange Spalten (Rechner, Datei) begrenzt und in der Mitte gekürzt (Tooltip zeigt
+        alles): die ganze Tabelle passt ohne Querscrollen ins Fenster. Breiten bleiben von Hand änderbar."""
+        self.tabelle.resizeColumnsToContents()
+        grenzen = dict(firma=220, rechner=200, status=210, datei=240)
+        for j, (s, _) in enumerate(ANZEIGE):
+            if s in grenzen and self.tabelle.columnWidth(j) > grenzen[s]:
+                self.tabelle.setColumnWidth(j, grenzen[s])
 
     def filtern(self, *_):
         text = self.filter.text().strip().casefold()
@@ -196,6 +287,8 @@ class Fenster(QWidget):
         self.bis.setEnabled(art not in ("admin", "hauptadmin"))
         self.beliebig.setEnabled(art not in ("admin", "hauptadmin"))
         self.rechner.setEnabled(art != "hauptadmin")
+        self.bis_text.setText("unbefristet (Admin)" if art in ("admin", "hauptadmin") else
+                              "Vorschlag nach Art, änderbar")
         if art in ("admin", "hauptadmin"):
             self.beliebig.setChecked(False)
             self.inhaber.setText(self.inhaber.text() or "Patrick")
@@ -626,7 +719,7 @@ class AusweisDialog(QDialog):
 
 def starten(ordner):
     app = QApplication.instance() or QApplication(sys.argv[:1])
-    app.setStyle("Fusion")
+    aussehen(app)
     f = Fenster(ordner)
     f.show()
     return app.exec()

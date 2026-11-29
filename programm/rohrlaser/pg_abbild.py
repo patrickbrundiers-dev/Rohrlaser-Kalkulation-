@@ -61,19 +61,37 @@ def tabellen_mit_daten(abbild):
     return {m.group(1) for m in re.finditer(r"TABLE DATA \S+ (\S+) ", r.stdout)}
 
 
+def _rolle_und_unlesbar(con, v):
+    """Rolle der Sitzung (Serverbetrieb: rohrlaser_app bzw. lesen) und Tabellen, die sie nicht lesen darf. Echttest
+    29.11.2026: Sicherung vor „Daten importieren“ am Arbeitsplatz brach mit „permission denied for table
+    server_zustand“ ab; diese Tabellen (Lebenszeichen, Anmeldeschutz) sichert der Server selbst."""
+    rolle = str((getattr(v, "zugang", None) or {}).get("rolle") or "")
+    try:
+        tun = getattr(v, "con", None) or con
+        sql = ("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = "
+               "'public' AND c.relkind IN ('r', 'p') AND NOT has_table_privilege("
+               + ("%s::name" if rolle else "CURRENT_USER") + ", c.oid, 'SELECT')")
+        zeilen = tun.execute(sql, (rolle,) if rolle else ()).fetchall() if hasattr(tun, "execute") else []
+        return rolle, sorted(z[0] for z in zeilen)
+    except Exception:       # noqa: BLE001 - im Zweifel alles sichern wie bisher
+        return rolle, []
+
+
 def erstellen(con, sicherung):
     """Abbild der Datenbank hinter con neben die Sicherung schreiben und prüfen. Ergebnis: Pfad des Abbilds."""
     v = _v(con)
     ziel = pfad(sicherung)
     neu = ziel.with_name(ziel.name + ".neu")
+    rolle, ohne = _rolle_und_unlesbar(con, v)
     r = pg_lokal._lauf([_programm("pg_dump"), *_ziel(v), "-Fc", "-Z", "6", "--no-owner", "--no-privileges",
+                        *([f"--role={rolle}"] if rolle else []), *[f"--exclude-table=public.{t}" for t in ohne],
                         "-f", str(neu)], env=_umgebung(v), timeout=1800)
     if r.returncode != 0:
         neu.unlink(missing_ok=True)
         raise AbbildFehler(f"pg_dump: {r.stderr.strip()[:300]}")
     try:
         enthalten = tabellen_mit_daten(neu)
-        fehlen = {t for t in v.tabellen() if t not in ("schema_stand",)} - enthalten
+        fehlen = {t for t in v.tabellen() if t not in ("schema_stand",) and t not in ohne} - enthalten
         if fehlen:
             raise AbbildFehler(f"PostgreSQL-Abbild unvollständig, es fehlen: {', '.join(sorted(fehlen)[:5])}")
     except BaseException:

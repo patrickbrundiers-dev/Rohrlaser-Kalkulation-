@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.573", "<b>Server-Setup, Befunde aus dem Echttest</b>: Lehnt Windows im Schritt <i>Aufgabenplanung</i> das "
+    ["0.9.574", "<b>Server-Setup, Befunde aus dem Echttest</b>: Lehnt Windows im Schritt <i>Aufgabenplanung</i> das "
                 "Passwort ab, fragt <i>Wiederholen</i> Dienstkonto und Windows-Passwort neu ab (vorher lief die "
                 "Wiederholung mit dem alten Passwort). Bei einem Microsoft-Konto weist der Assistent darauf hin, das "
                 "Passwort des Microsoft-Kontos statt der PIN zu nehmen und <i>nur Windows Hello-Anmeldung</i> "
@@ -34,8 +34,15 @@ NEUERUNGEN = [
                 "verbinden …</i> unter <i>Datenbank</i> ist jetzt immer zu sehen und erklärt, dass vorher <i>Als "
                 "Admin freischalten …</i> nötig ist. Bei einem Fehler führt <i>Angaben ändern …</i> zurück zu den Angaben "
                 "und danach weiter ab dem misslungenen Schritt; der Assistent startet ohne neues Setup über Startmenü, "
-                "Desktop oder <i>Server-Assistent.cmd</i>.",
+                "Desktop oder <i>Server-Assistent.cmd</i>. Befehle <i>Server …</i> zeigen ihre Ausgabe jetzt immer (auch in "
+                "<i>%TEMP%\\Rohrlaser-Server-Befehl.txt</i>), und die Sicherung vor <i>Daten importieren</i> im "
+                "Serverbetrieb bricht nicht mehr an Server-Tabellen ohne Leserecht ab.",
      "Server-Setup: Passwort beim Wiederholen neu, Microsoft-Konto, Programmdaten, Lebenszeichen, Dienst beim Update"],
+    ["0.9.573", "<b>Lizenz-Werkzeug im Design des Programms</b> (nur Patrick): folgt Windows hell oder dunkel, "
+                "Erinnerung als lesbares Hinweisband statt hellem Text auf Orange, markierte Zeilen (abgelaufen, "
+                "läuft ab, gesperrt) mit passender Schrift und Zeichen, Tabelle ohne Querscrollen, blauer Hauptknopf "
+                "<i>Lizenz erstellen …</i>, seltene Aktionen unter <i>Weitere Aktionen</i> [[lizenz_werkzeug_fenster]].",
+                "Lizenz-Werkzeug im Programm-Design, gut lesbar im Dunkelmodus"],
     ["0.9.572", "<b>Befunde aus Nesting- und Funktionstest</b>: Eine Stangenlänge über der max. Stangenlänge der "
                 "Maschine meldet das Programm beim Eingeben. Haben Positionen einen FEHLER, zeigt das Kopfband rot "
                 "<i>N Positionen mit FEHLER</i> statt <i>Optimiert</i>, die Marge rot mit <i>(unvollständig)</i> und "

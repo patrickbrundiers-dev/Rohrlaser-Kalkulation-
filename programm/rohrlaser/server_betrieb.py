@@ -1243,18 +1243,66 @@ def konsole_main(argv):
     """Einstieg aus dem Fensterprogramm (Rohrlaser-Kalkulation.exe --server …): unter Windows an die Konsole der
     Eingabeaufforderung anhängen (sonst gäbe es weder Ausgabe noch Passwortabfrage). Ergebnis: Rückgabewert."""
     import sys
+    konsole = None
     if os.name == "nt":
         import ctypes
         k = ctypes.windll.kernel32
         if not k.AttachConsole(-1):
             k.AllocConsole()
-        sys.stdout = sys.stderr = open("CONOUT$", "w", encoding="utf-8", errors="replace")
-        sys.stdin = open("CONIN$", encoding="utf-8", errors="replace")
+        with contextlib.suppress(OSError):
+            konsole = open("CONOUT$", "w", encoding="utf-8", errors="replace", buffering=1)
+        with contextlib.suppress(OSError):
+            sys.stdin = open("CONIN$", encoding="utf-8", errors="replace")
+    elif sys.stdout is not None:
+        konsole = sys.stdout
+    # Echttest 29.11.2026: in der Eingabeaufforderung kam keine Ausgabe an. Jetzt zeilenweise an die Konsole UND in
+    # BEFEHL_PROTOKOLL (Server.cmd zeigt es bei einem Fehler an), damit nie ein Befehl stumm endet.
+    datei = None
+    with contextlib.suppress(OSError):
+        datei = open(befehl_protokoll(), "w", encoding="utf-8", errors="replace", buffering=1)
+    sys.stdout = sys.stderr = _Beide(konsole, datei)
     try:
-        return main(argv)
+        code = main(argv)
+    except SystemExit as e:     # argparse: falscher Befehl oder fehlende Angabe (Text steht schon in der Ausgabe)
+        code = e.code if isinstance(e.code, int) else 2
     except (ServerFehler, db_verbindung.DbFehler, OSError, RuntimeError) as e:
         print(f"Fehler: {e}")
-        return 2
+        code = 2
+    except Exception as e:      # noqa: BLE001 - nie stumm enden
+        import traceback
+        print(f"Fehler: {type(e).__name__}: {e}")
+        traceback.print_exc()
+        code = 2
+    with contextlib.suppress(Exception):
+        sys.stdout.flush()
+    return code
+
+
+def befehl_protokoll():
+    """Ausgabe des letzten Befehls „--server …“ (für Server.cmd und die Fehlersuche)."""
+    import tempfile
+    return Path(os.environ.get("RL_BEFEHL_PROTOKOLL") or Path(tempfile.gettempdir()) / "Rohrlaser-Server-Befehl.txt")
+
+
+class _Beide:
+    """Schreibt an zwei Ziele (Konsole, Datei); fehlt eins, nur an das andere."""
+
+    def __init__(self, *ziele):
+        self.ziele = [z for z in ziele if z is not None]
+
+    def write(self, text):
+        for z in self.ziele:
+            with contextlib.suppress(Exception):
+                z.write(text)
+        return len(text)
+
+    def flush(self):
+        for z in self.ziele:
+            with contextlib.suppress(Exception):
+                z.flush()
+
+    def isatty(self):
+        return False
 
 
 if __name__ == "__main__":

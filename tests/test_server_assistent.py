@@ -201,6 +201,28 @@ try:
     assert len(ss.sicherungen(srv)) == 2, [(x["datei"].name, x["gut"]) for x in ss.sicherungen(srv)]
     ok("zweiter Durchlauf auf demselben Ordner: Server und Zertifikat bleiben")
 
+    # Befund 8 (Echttest 29.11.2026): Sicherung am Arbeitsplatz (Verwalter) trotz Tabellen ohne Leserecht
+    from rohrlaser import pg_abbild, server_dienst  # noqa: E402
+    with srv.verwalter_verbinden(sb.DATENBANK) as con:
+        con.execute(f"INSERT INTO {server_dienst.ZUSTAND} (rechner, zeit, werte) VALUES ('t', now(), '{{}}') "
+                    "ON CONFLICT DO NOTHING")
+        con.execute(f'ALTER TABLE {server_dienst.ZUSTAND} OWNER TO "{srv._verwalter()[0]}"')
+        con.execute(f'REVOKE ALL ON {server_dienst.ZUSTAND} FROM "{sb.ROLLE_APP}", "{sb.ROLLE_LESEN}", PUBLIC')
+    try:
+        pg_abbild._programm("pg_dump")
+        mit_dump = True
+    except Exception:       # noqa: BLE001
+        mit_dump = False
+    if mit_dump:
+        with sa.admin_verbindung(a) as (_m, v):
+            rolle, ohne = pg_abbild._rolle_und_unlesbar(v, v)
+            assert server_dienst.ZUSTAND in ohne, (rolle, ohne)
+            abb = pg_abbild.erstellen(v, tmp / "Arbeitsplatz-Sicherung.db")
+            assert Path(abb).is_file() and server_dienst.ZUSTAND not in pg_abbild.tabellen_mit_daten(abb)
+        ok("Sicherung am Arbeitsplatz: Tabellen ohne Leserecht (server_zustand) ausgelassen statt Abbruch")
+    else:
+        print("pg_dump fehlt: Sicherung am Arbeitsplatz nicht geprüft")
+
     b = angaben(ordner=str(tmp / "Kaputt"), port=a.port, freigabe=True)       # Port belegt
     zust = []
     erg3 = sa.ausfuehren(b, melden=lambda t: None, fortschritt=lambda *x: zust.append(x), windows=lambda c: "")

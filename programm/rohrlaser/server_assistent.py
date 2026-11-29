@@ -325,14 +325,35 @@ RECHNER_AUFGABE = "Rohrlaser-Server Rechner"
 LEBENSZEICHEN_WARTEN_S = 120
 
 
+@contextlib.contextmanager
+def admin_verbindung(a):
+    """Verbindung wie ein Arbeitsplatz, angemeldet als Administrator a.admin (TLS mit Zertifikat): (merk_pfad, v)."""
+    import shutil as _sh
+    import tempfile
+    s = sb.ZentralerServer(a.ordner, port=a.port)
+    alt = dict(sb._anmeldung)
+    with tempfile.TemporaryDirectory() as tmp:
+        merk_pfad = Path(tmp) / "rohrlaser.db"
+        _sh.copyfile(s.daten / "ca.crt", Path(tmp) / sb.CA_DATEI)
+        merk = dict(art=sb.ART, host="127.0.0.1", port=int(a.port), datenbank=sb.DATENBANK, name=a.firma)
+        sb.anmelden(a.admin, a.admin_passwort)
+        v = None
+        try:
+            v = sb.oeffnen(merk_pfad, merk)
+            yield merk_pfad, v
+        finally:
+            sb._anmeldung.clear()
+            sb._anmeldung.update(alt)
+            if v is not None:
+                with contextlib.suppress(Exception):
+                    v.schliessen()
+
+
 def programmdaten_anlegen(a, melden=print):
     """Tabellen und Grunddaten des Programms auf dem neuen Server anlegen, genau wie beim ersten Start des Programms
     durch einen Administrator (Datenpflege; dabei entstehen auch die Server-Tabellen server_rechner,
     server_anwesenheit …). Echttest 29.11.2026: vorher fehlten sie bis zur ersten Anmeldung im Programm, und der
     Rechner-Dienst lief in einer Fehlerschleife. Schon vorhandene Programmdaten bleiben unverändert."""
-    import shutil as _sh
-    import tempfile
-
     from .datenbank import Datenbank
     s = sb.ZentralerServer(a.ordner, port=a.port)
     with s.verwalter_verbinden(sb.DATENBANK) as con:
@@ -342,18 +363,8 @@ def programmdaten_anlegen(a, melden=print):
         return False
     if not (a.admin and a.admin_passwort):
         raise AssistentFehler("Für die Programmdaten braucht der Assistent Kürzel und Passwort des Administrators.")
-    alt = dict(sb._anmeldung)
-    with tempfile.TemporaryDirectory() as tmp:
-        merk_pfad = Path(tmp) / "rohrlaser.db"
-        _sh.copyfile(s.daten / "ca.crt", Path(tmp) / sb.CA_DATEI)
-        merk = dict(art=sb.ART, host="127.0.0.1", port=int(a.port), datenbank=sb.DATENBANK, name=a.firma)
-        sb.anmelden(a.admin, a.admin_passwort)
-        try:
-            v = sb.oeffnen(merk_pfad, merk)
-            Datenbank(merk_pfad, verbindung=v).schliessen()
-        finally:
-            sb._anmeldung.clear()
-            sb._anmeldung.update(alt)
+    with admin_verbindung(a) as (merk_pfad, v):
+        Datenbank(merk_pfad, verbindung=v).schliessen()
     with s.verwalter_verbinden(sb.DATENBANK) as con:
         neu = sb.info_lesen(con).get("programm")
         fehlt = sb.tabellen_fehlen(con)

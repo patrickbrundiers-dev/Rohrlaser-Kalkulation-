@@ -231,6 +231,24 @@ teil = fen.split("def datenspeicher_anzeigen")[1].split("\n    def ")[0]
 assert teil.count('"Mit dem Server verbinden …"') == 2 and "GESCHUETZT_VERBINDEN" in teil
 ok("Datenbank-Dialog: „Mit dem Server verbinden …“ immer sichtbar, ohne Freischaltung mit Erklärung")
 
+# Befund 7: „--server …“ endet nie stumm (Ausgabe zusätzlich in einer Datei, die Server.cmd bei Fehler zeigt)
+prot = tmp / "befehl.txt"
+os.environ["RL_BEFEHL_PROTOKOLL"] = str(prot)
+alt_out, alt_err = sys.stdout, sys.stderr
+try:
+    code_falsch = sb.konsole_main(["gibt-es-nicht", "--ordner", str(tmp)])
+    text_falsch = prot.read_text(encoding="utf-8")
+    code_aus = sb.konsole_main(["status", "--ordner", str(tmp / "kein-server")])
+    text_aus = prot.read_text(encoding="utf-8")
+finally:
+    sys.stdout, sys.stderr = alt_out, alt_err
+    os.environ.pop("RL_BEFEHL_PROTOKOLL")
+assert code_falsch == 2 and ("invalid choice" in text_falsch or "ungültige" in text_falsch), text_falsch
+assert code_aus != 0 and text_aus.strip(), text_aus
+cmd = (HIER.parent / "programm" / "installer" / "Server.cmd").read_text(encoding="utf-8")
+assert "RL_BEFEHL_PROTOKOLL" in cmd and "type " in cmd and "setlocal" in cmd
+ok("Befehle --server: falscher Befehl und Fehler stehen in der Ausgabe-Datei (Server.cmd zeigt sie), nie stumm")
+
 # ------------------------------------------------------------------ Fenster: Wiederholen fragt neu
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
 

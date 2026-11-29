@@ -965,15 +965,21 @@ def kapitel_stoerungen(i):
          "Microsoft-Konto mit PIN statt Passwort, „nur Windows Hello“ eingeschaltet, falsches Konto",
          "Passwort des Microsoft-Kontos (nicht PIN); Windows Hello-only aus und einmal mit Passwort anmelden; "
          "Konto MicrosoftAccount\\<E-Mail>; „Wiederholen“ fragt neu ab; Test-PC: „Aufgaben nur bei Anmeldung“"],
+        ["Befehl „Server …“ zeigt nichts an", "Fensterprogramm ohne Konsole (vor 0.9.574)",
+         "ab 0.9.574 steht jede Ausgabe zusätzlich in %TEMP%\\Rohrlaser-Server-Befehl.txt; Server.cmd zeigt sie bei "
+         "einem Fehler an"],
+        ["Sicherung vor „Daten importieren“: „permission denied for table server_zustand“",
+         "Tabellen des Servers, die der Arbeitsplatz nicht lesen darf (vor 0.9.574)",
+         "ab 0.9.574 lässt die Sicherung am Arbeitsplatz sie aus; der Server sichert sie selbst"],
         ["Rechner-Dienst: „relation server_rechner does not exist“, Aufgabe Rechner Ergebnis 267011",
-         "Server ohne Programmdaten (Einrichtung vor 0.9.573, noch kein Administrator im Programm); Aufgabe noch "
+         "Server ohne Programmdaten (Einrichtung vor 0.9.574, noch kein Administrator im Programm); Aufgabe noch "
          "nie gelaufen (startet sonst erst beim Hochfahren)",
-         "Assistent ab 0.9.573 erneut ausführen (legt die Programmdaten an, startet den Rechner) oder Programm "
+         "Assistent ab 0.9.574 erneut ausführen (legt die Programmdaten an, startet den Rechner) oder Programm "
          "einmal als Administrator starten; der Rechner-Dienst wartet bis dahin"],
         ["Server-Setup: „DeleteFile … Code 5, Zugriff verweigert“ (pgsql\\bin)",
-         "Datenbank-Dienst hielt die Dateien offen (Setup vor 0.9.573)",
+         "Datenbank-Dienst hielt die Dateien offen (Setup vor 0.9.574)",
          "net stop \"Rohrlaser-Datenbank\", Setup wiederholen, danach net start \"Rohrlaser-Datenbank\"; ab "
-         "0.9.573 macht das Setup das selbst"],
+         "0.9.574 macht das Setup das selbst"],
         [f"Sicherung älter als {ss.WARNEN_H} Stunden", "Aufgabe fehlgeschlagen, Passwort des Dienstkontos geändert",
          "Aufgabenplanung prüfen; bei neuem Passwort %RL% aufgaben erneut; %RL% sichern von Hand"],
         ["Zweites Ziel fehlgeschlagen (ID 201)", "NAS aus, voll, Freigabe oder Rechte des Dienstkontos",
