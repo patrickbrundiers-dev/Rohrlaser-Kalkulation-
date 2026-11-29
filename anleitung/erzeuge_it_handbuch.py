@@ -560,6 +560,22 @@ def kapitel_netzwerk(i):
             "AB --grund …</i> trennt sie. Das Programm des Mitarbeiters meldet die Abmeldung beim nächsten Puls "
             f"(höchstens {sm.PULS_S} s) und schließt sich; gespeicherte Eingaben bleiben. Zum dauerhaften Aussperren "
             "zusätzlich den Zugang sperren.")
+    i.abschnitt("Serververwaltung im Programm")
+    i.text("Verwalter sehen im Programm unter <i>Datei → Serververwaltung …</i> dieselben Werte wie <i>%RL% status</i>, "
+           "<i>sitzungen</i> und <i>schutz</i>, ohne Anmeldung am Server-Rechner. Grundlage sind die Tabellen, die der "
+           f"Rechner-Dienst alle {sd.LEBENSZEICHEN_S} s schreibt ({sd.ZUSTAND}: Systemwerte, {sd.SCHUTZ}: Sperren, "
+           f"Serverinfo {sd.SICHERUNGEN_INFO}: Liste der Sicherungen), die Anwesenheit der Arbeitsplätze und das "
+           "Serverprotokoll. Reiter: Status, Benutzer, Sitzungen, Anmeldungen, Arbeitsplätze, Protokolle, Sicherungen.")
+    i.liste(f"<b>Jetzt sichern</b> legt einen Auftrag in <i>{sd.AUFTRAEGE}</i> an (nur Verwalter; ein offener Auftrag "
+            "wird nicht verdoppelt). Der Rechner-Dienst führt ihn in seiner nächsten Runde mit <i>sichern</i> samt "
+            "Rücksicherungsprobe aus und trägt das Ergebnis ein; misslingt die Probe, steht der Auftrag auf "
+            "<i>fehler</i>. Läuft der Rechner-Dienst nicht, bleibt der Auftrag offen: dann warnt der Status oben.",
+            "Warnungen im Kopf: Server-Dienst meldet sich nicht (länger als drei Runden), unter 10 % freier Platz, "
+            "über 90 % Arbeitsspeicher, Sicherung zu alt oder Probe misslungen, Ablage nicht erreichbar.",
+            "Arbeitsplätze: Deaktivieren nutzt die Arbeitsplatzsperre des Zugangssystems (gilt für alle PCs), "
+            "Umbenennen ändert nur den Anzeigenamen, die Kennung bleibt.",
+            "Protokoll <i>Datenbank</i> zeigt zusätzlich die Kennzahlen aus pg_stat_database (Transaktionen, Deadlocks, "
+            "Konflikte, Temporärdateien) und wartende Sperren bzw. Abfragen über 5 s im Augenblick des Öffnens.")
     i.abschnitt("Rollen und Rechte")
     i.tabelle(["Ebene", "Wer", "Was"], [
         ["Windows", "Dienstkonto", "führt Server, Rechner-Dienst und Sicherung aus; Eigentümer des Server-Ordners"],

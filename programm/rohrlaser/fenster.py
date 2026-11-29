@@ -3871,6 +3871,7 @@ class Hauptfenster(QMainWindow):
                                   ("Datensicherung erstellen", self.sicherung_erstellen, None),
                                   ("Sicherung wiederherstellen …", self.wiederherstellen_dialog, None),
                                   ("Datenbank (PostgreSQL) …", lambda: self.datenspeicher_anzeigen(), None),
+                                  ("Serververwaltung …", lambda: self.serververwaltung(), None),
                                   (None, None, None),
                                   ("Alte Angebote archivieren …", self.archivieren, None),
                                   ("Archiv durchsuchen …", self.archiv_dialog, None),
@@ -5782,23 +5783,31 @@ class Hauptfenster(QMainWindow):
         self.meldung(text)
         if not self.stumm:
             m = QMessageBox(QMessageBox.Information, "Datenbank", text, parent=self)
-            verbinden = zurueck = ablage = None
+            verbinden = zurueck = ablage = verwaltung = None
             if self.ist_hauptadmin_oder_frei():     # Umstellen der Betriebsart (Serverversion S1)
                 if self.db.server is None:
                     verbinden = m.addButton("Mit dem Server verbinden …", QMessageBox.ActionRole)
                 else:
+                    verwaltung = m.addButton("Serververwaltung …", QMessageBox.ActionRole)    # Paket B 29.11.
                     ablage = m.addButton("Ablage am Server …", QMessageBox.ActionRole)       # S3
                     zurueck = m.addButton("Zurück zur lokalen Datenbank …", QMessageBox.ActionRole)
             m.addButton(QMessageBox.Close)
             m.exec()
             from . import server_dialog
-            if ablage is not None and m.clickedButton() is ablage:
+            if verwaltung is not None and m.clickedButton() is verwaltung:
+                self.serververwaltung()
+            elif ablage is not None and m.clickedButton() is ablage:
                 server_dialog.ablage_einstellen(self)
             elif verbinden is not None and m.clickedButton() is verbinden:
                 server_dialog.verbinden(self, self.db.pfad)
             elif zurueck is not None and m.clickedButton() is zurueck:
                 server_dialog.zurueck(self, self.db.pfad)
         return text
+
+    def serververwaltung(self):
+        """Datei → Serververwaltung (nur Verwalter am Server, Paket B 29.11.2026). Ergebnis: Dialog oder None."""
+        from . import server_verwaltung_fenster
+        return server_verwaltung_fenster.oeffnen(self)
 
     def ist_hauptadmin_oder_frei(self):
         """Darf die Betriebsart umstellen: Hauptadmin-Lizenz, freigeschalteter Admin oder Verwalter am Server."""

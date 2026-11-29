@@ -211,11 +211,32 @@ def protokoll_tabelle(con):
                 "kuerzel TEXT, platz TEXT, art TEXT, objekt TEXT, text TEXT)")
 
 
+def _leser_schreiben(db, befehle):
+    """Nur-Lesen-Platz (Recht lesen): Anwesenheit und Protokoll trotzdem schreiben. Die Verbindung steht auf
+    default_transaction_read_only; diese eine Transaktion wird ausdrücklich schreibend geöffnet. Was sie darf, legt
+    der Server fest (Rolle rohrlaser_lesen: nur Anwesenheit und Protokoll). befehle: [(sql mit ?, werte)]."""
+    roh = db.con.v.con
+    try:
+        with roh.transaction():
+            roh.execute("SET TRANSACTION READ WRITE")
+            out = None
+            for sql, werte in befehle:
+                out = roh.execute(sql.replace("?", "%s"), werte)
+            return out.fetchall() if out is not None and out.description else []
+    except Exception as e:      # noqa: BLE001 – wie DbFehler des Programms
+        raise db_verbindung.DbFehler(str(e)) from e
+
+
 def protokollieren(db, art, text="", objekt=""):
     s = _s(db)
+    sql = f"INSERT INTO {PROTOKOLL} (kuerzel, platz, art, objekt, text) VALUES (?, ?, ?, ?, ?)"
+    werte = (s.kuerzel, s.platz, art, objekt or "", text or "")
+    if s.nur_lesen:
+        with contextlib.suppress(db_verbindung.DbFehler, AttributeError):
+            _leser_schreiben(db, [(sql, werte)])
+        return
     with contextlib.suppress(db_verbindung.DbFehler), db.con:
-        db.con.execute(f"INSERT INTO {PROTOKOLL} (kuerzel, platz, art, objekt, text) VALUES (?, ?, ?, ?, ?)",
-                       (s.kuerzel, s.platz, art, objekt or "", text or ""))
+        db.con.execute(sql, werte)
 
 
 def protokoll(db, grenze=500):
@@ -236,18 +257,19 @@ def puls(db, offen=None, zeilen=None, ende=False):
     s = _s(db)
     if db.con.in_transaction:           # nie mitten in eine laufende Änderung schreiben
         return None
-    with db.con:
-        db.con.execute(
-            f"INSERT INTO {ANWESEND} (kuerzel, platz, name, version, seit, zeit, offen, zeilen, ende) "
-            "VALUES (?, ?, ?, ?, now(), now(), ?, ?, ?) ON CONFLICT (kuerzel, platz) DO UPDATE SET "
-            f"name = excluded.name, version = excluded.version, zeit = now(), offen = excluded.offen, "
-            f"zeilen = excluded.zeilen, ende = excluded.ende, "
-            f"seit = CASE WHEN {ANWESEND}.ende THEN now() ELSE {ANWESEND}.seit END",
-            (s.kuerzel, s.platz, db.einstellung("benutzer_name") or "", VERSION,
+    sql = (f"INSERT INTO {ANWESEND} (kuerzel, platz, name, version, seit, zeit, offen, zeilen, ende) "
+           "VALUES (?, ?, ?, ?, now(), now(), ?, ?, ?) ON CONFLICT (kuerzel, platz) DO UPDATE SET "
+           f"name = excluded.name, version = excluded.version, zeit = now(), offen = excluded.offen, "
+           f"zeilen = excluded.zeilen, ende = excluded.ende, "
+           f"seit = CASE WHEN {ANWESEND}.ende THEN now() ELSE {ANWESEND}.seit END")
+    werte = (s.kuerzel, s.platz, db.einstellung("benutzer_name") or "", VERSION,
              json.dumps(dict(offen or {}), ensure_ascii=False), json.dumps(dict(zeilen or {}), ensure_ascii=False),
-             bool(ende)))
-        if s.nur_lesen:
-            return set()
+             bool(ende))
+    if s.nur_lesen:                     # Leser: nur Anwesenheit, keine Reservierungen (Paket B 29.11.)
+        _leser_schreiben(db, [(sql, werte)])
+        return set()
+    with db.con:
+        db.con.execute(sql, werte)
         if ende:
             db.con.execute(f"DELETE FROM {SPERREN} WHERE kuerzel=? AND platz=?", (s.kuerzel, s.platz))
             return set()
