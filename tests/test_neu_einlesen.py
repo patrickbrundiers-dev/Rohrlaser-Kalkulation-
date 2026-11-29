@@ -262,4 +262,19 @@ assert not vp.profil_knopf.isHidden() and pid_alt in vp.profil_text.text()
 vp.profil_knopf.setChecked(True)
 assert vp.profil_knopf.text().startswith("✓") and NeuEinlesenVorschau(d_rohr, [], []).profil_knopf.isHidden()
 ok(f"Profil aus Datei übernehmen: Position wechselt von {anderes} auf {pid_alt}, Knopf nur bei anderem Profil")
+# Ende A/B getauscht (Regel „aufwändigeres Ende ist Ende A“, Patrick 29.11.2026): Handwerte bleiben erhalten
+alt_g = dict(a={}, b=dict(winkel=45, achse="X"), konturen=[
+    dict(art=sw.BOHRUNG, x=100, d=8.5, seite="rechts", anzahl=1, gewinde="M10"),
+    dict(art=sw.SENKUNG, x=300, d=6.6, D=12, seite="90°", anzahl=1)])
+neu_g = dict(a=dict(winkel=45, achse="X"), b={}, konturen=[
+    dict(art=sw.BOHRUNG, x=700, d=6.6, seite="270°", anzahl=1),
+    dict(art=sw.BOHRUNG, x=900, d=8.5, seite="links", anzahl=1)])
+assert ne.enden_getauscht(alt_g, neu_g, 1000) and not ne.enden_getauscht(alt_g, alt_g, 1000)
+mit, texte = ne.handwerte(alt_g, neu_g, 1000)
+assert mit["konturen"][1]["gewinde"] == "M10" and mit["konturen"][0]["art"] == sw.SENKUNG, mit
+zeilen = ne.vergleich(alt_g, neu_g, 1000, 1000)
+assert any(a_ == "hinweis" and "getauscht" in t_ for a_, t_ in zeilen), zeilen
+assert not any(a_ in ("neu", "weg") for a_, _ in zeilen) and not any("Ende A:" in t_ for _, t_ in zeilen), zeilen
+assert ne.gespiegelt(dict(x=100, anzahl=3, abstand=50, seite="0°"), 1000)["x"] == 800
+ok("Ende A/B getauscht: Konturen gespiegelt gepaart, Gewinde und Senkung behalten, Hinweis in der Vorschau")
 print("OK: Neu einlesen")

@@ -5766,6 +5766,53 @@ def kapitel_step(i):
            "tests/daten/abwicklungskern_soll.json</i> misst es nur den Abwicklungskern und vergleicht mit der "
            "Prüfbasis, also den abgenommenen Werten jedes Prüfteils. Der Bericht nennt Kernquote, Rückfall-Gründe "
            "und Vertrauenswerte. Bericht: docs/system-audit/ABWICKLUNGSKERN_2411.md.")
+    i.abschnitt("Ende A und Ende B (unabhängig von der Lage in der Datei)", marke="step_enden")
+    i.text("Welches Ende eines Rohrs <b>Ende A</b> ist, bestimmt die STEP-Messung aus der Geometrie: das "
+           "<b>aufwändigere Ende ist Ende A</b>, das einfachere Ende B. Ende B ist der Abschnittsschnitt, mit dem die "
+           "Maschine das Teil von der Stange trennt; ein gerader Abschnittsschnitt klemmt nicht und lässt sich am "
+           "Stangenende oft mit dem nächsten Teil teilen. Einstellung unter <i>Einstellungen → STEP-Import: Messung "
+           "und Toleranzen → Toleranzen (Experte) → Messung: Ende A/B</i>: <b>geometrie</b> (Vorgabe) oder "
+           "<b>datei</b> (wie bis Version 0.9.580: Ende A ist das Ende mit der kleineren Koordinate in der Datei).",
+           kurz=True)
+    i.genauer()
+    i.liste("<b>Warum:</b> Bisher hing Ende A davon ab, wie der Konstrukteur das Teil in die Datei gelegt hat. Im "
+            "Rotationstest mit 54 Prüf-STEPs in je 4 zufälligen Lagen waren bei Teilen mit verschiedenen Enden 23 "
+            "von 52 Lagen vertauscht. Maße und Schneidweg waren schon vorher überall gleich.",
+            "<b>Reihenfolge der Wertung je Ende:</b> 1. Art: gerade vor einer schrägen Ebene (Gehrung, Schrägschnitt) "
+            "vor allem anderen (Sattel, Ausklinkung, mehrere Flächen, gekrümmt). 2. Bei gleicher Art die größere "
+            "Schnittfläche. 3. Bei gleichen Enden die Seite mit mehr Merkmalen (Bohrungen, Ausschnitte) als Ende A, "
+            "erkannt am Schwerpunkt. Nur ein völlig symmetrisches Teil behält die Lage aus der Datei.",
+            "<b>Bohrungen zählen nicht zum Ende:</b> Zum Ende gehören die Flächen, die vom Ende aus zusammenhängen. "
+            "Eine Bohrung nahe am Ende ändert die Art des Endes nicht.",
+            "<b>Nichts wird verschoben:</b> Nur die Richtung der Rohrachse dreht sich. Konturen, Schnittlängen und "
+            "die 3D-Lage in der Baugruppe bleiben genau wie in der STEP; z der Konturen zählt ab dem neuen Ende A.",
+            "<b>Rundrohr:</b> Eine ebene Schräge am Rundrohr ist immer eine <i>Gehrung</i> mit Richtung. Bisher "
+            "wurde sie je nach Lage in der Datei als <i>Schrägschnitt zweiachsig</i> geführt.",
+            "<b>Schon angelegte Positionen</b> ändern sich nicht. Erst ein neuer Import oder <i>STEP neu "
+            "einlesen</i> misst mit der neuen Regel. Tauscht das Neu-Einlesen dabei Ende A und Ende B, sagt die "
+            "Vorschau das; von Hand gesetzte Werte (Gewinde, Senkung, Flowdrill, Gravurtext) gehen auf die "
+            "gespiegelten Konturen über.")
+    i.text("Prüfen: <i>python tests/test_step_enden_lage.py</i> dreht jede Prüf-STEP in 3 zufällige Lagen und "
+           "vergleicht Profil, Länge, Schneidweg, Enden und Konturen mit dem Original.")
+    i.abschnitt("Prüfwerte je Ende", marke="step_enden_pruefung")
+    i.text("Für Ende A und Ende B prüft die Messung zusätzlich, ob die Endkontur sicher erkannt ist: <b>Klasse</b> "
+           "(gerade, eben schräg, komplex), <b>einfach</b> (Abschnittsschnitt ohne Sonderkontur), <b>Tiefe</b> längs "
+           "der Achse und die Abweichung der Schnittkanten von ihrer Ebene. Daraus folgt das <b>Vertrauen</b>: "
+           "sicher, wahrscheinlich (komplexe Enden) oder unsicher.", kurz=True)
+    i.genauer()
+    i.liste("<b>Unsicher</b> heißt: zwei unabhängige Wege widersprechen sich (die Flächen am Ende sind aufwändiger als "
+            "die erkannte Form, eine ebene Form gegen die Lage der Schnittkanten) oder die Endkontur ist offen bzw. hat doppelte "
+            "Segmente.",
+            "Ein unsicheres Ende steht als Hinweis beim Teil (<i>Ende A: Endkontur unsicher …</i> mit Grund), der "
+            "Prüfstatus wird <b>prüfen</b> und in der Importanalyse steht <i>Endkontur unsicher</i> bei den "
+            "Unsicherheiten (Konfidenz −25). Das Teil wird trotzdem übernommen, denn Konturen und Enden kommen genau aus der "
+            "STEP; die Prüfung ist eine Gegenprobe. Komplexe Enden (wahrscheinlich) kosten keine Konfidenz.",
+            "Bei einer Fase gilt der Schnitt als gerade (Regel 22.10.); die schrägen Fasenflächen sind kein "
+            "Widerspruch.",
+            "Die Werte stehen in der Messung je Ende unter <i>pruefung</i> und in der Erkennungssicherheit unter "
+            "<i>enden</i>.")
+    i.text("Prüfen: <i>python tests/test_step_enden_pruefung.py</i> (alle Enden der Prüf-STEPs ohne Fehlalarm, "
+           "gestellte Widersprüche werden gemeldet).")
     i.abschnitt("STEP-Viewer", marke="step_viewer")
     i.text("<i>Datei → STEP-Viewer (Datei ansehen und prüfen) …</i> (Strg+Umschalt+O, auch in <i>Meine "
            "Werkzeugleiste</i>) öffnet eine STEP-, IGES-, TUBX- oder BLM-Datei <b>ohne Angebot</b>. Im Angebot: "

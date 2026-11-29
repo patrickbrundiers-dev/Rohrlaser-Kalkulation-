@@ -194,7 +194,7 @@ SEITEN = (
     Seite("e_step_messung", "STEP-Import: Messung und Toleranzen", ALLE_PLAETZE,
           (_a("Schnitt auf 0", "step_null_aufmass"),
            _a("Toleranzen", "step_tol_profil step_tol_gleich step_tol_kernloch step_flach_laenge "
-                            "step_gekantet_anteil step_zeitlimit step_abwicklungskern", True))),
+                            "step_gekantet_anteil step_zeitlimit step_abwicklungskern step_enden", True))),
     # Schnellimport (24.11.2026): eigene Seite („STEP-Import“ hat schon 25 Einträge), nur mit Funktion Schnellimport
     Seite("e_step_ablauf", "STEP-Import: Schnellimport", ALLE_PLAETZE,
           (_a("Importmodus", "step_importmodus step_importmodus_fragen"),)),

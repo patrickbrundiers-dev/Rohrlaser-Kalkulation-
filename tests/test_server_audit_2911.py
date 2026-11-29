@@ -212,10 +212,10 @@ try:
 
     def sa03_angaben():
         ok_ = sr.sichere_argumente(["--prozesse", "1", "--zeitlimit", "600", "--cache", "x", "--cache-mb", "2000",
-                                    "--kennung", "0.9.577", "--lesecache", "--abwicklungskern", "an"])
+                                    "--kennung", "0.9.577", "--lesecache", "--abwicklungskern", "an", "--enden", "geometrie"])
         assert ok_[0] == "--prozesse" and "--lesecache" in ok_
         for boese in (["--json", "C:/Windows/x.json"], ["--ausgabe", "/etc/x"], ["--netze", "/tmp/x"],
-                      ["--zeitlimit", "1; del"], ["C:/geheim.step"], ["--abwicklungskern", "x"], ["--virtuell", "/x"],
+                      ["--zeitlimit", "1; del"], ["C:/geheim.step"], ["--abwicklungskern", "x"], ["--virtuell", "/x"], ["--enden", "x"],
                       ["--prozesse"], "kein-text"):
             try:
                 sr.sichere_argumente(boese)

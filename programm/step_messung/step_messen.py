@@ -23,6 +23,9 @@ Aufruf:
 --abwicklungskern aus|vergleich|an: Rohrmessung mit dem Abwicklungskern (step_abwicklungskern.py): Profil-Lage aus den
   Flächen statt vieler Schnitte, Endlinien offener Rohre bereinigt; vergleich = beide rechnen, Ergebnis wie bisher,
   Unterschiede in <ausgabe>.abwicklungskern.json; an = neu, wo sicher möglich, sonst automatisch die bisherige Rechnung.
+--enden datei|geometrie: welches Ende Ende A ist. datei (Vorgabe ohne Angabe) = das Ende mit der kleineren Koordinate in
+  der Datei wie bisher; geometrie = das aufwändigere Ende (Ende B ist der Abschnittsschnitt), unabhängig von der Lage
+  in der Datei, und beim Rundrohr ist jede ebene Schräge eine Gehrung (Auftrag STEP-Enden 29.11.2026).
 --abwicklungskern-stichprobe N: im Modus an jedes N-te Teil zusätzlich bisher rechnen (Dauer-Vergleich, Vorgabe 20,
   0 = aus); bei Abweichung gilt die bisherige Rechnung, die Abweichung steht im Tempo-Protokoll.
 
@@ -837,6 +840,9 @@ def main(argv=None):
     ap.add_argument("--abwicklungskern", choices=("aus", "vergleich", "an"),
                     help="Abwicklungskern (step_abwicklungskern): aus = bisher, vergleich = beide rechnen und "
                          "protokollieren, an = neu mit automatischem Rückfall")
+    ap.add_argument("--enden", choices=step_geometrie.ENDE_A_MODI,
+                    help="Ende A/B: datei = Ende mit der kleineren Koordinate in der Datei (bisher), geometrie = das "
+                         "aufwändigere Ende ist Ende A, unabhängig von der Lage in der Datei")
     ap.add_argument("--abwicklungskern-stichprobe", type=int,
                     help="Modus an: jedes N-te Teil zusätzlich bisher rechnen (Vorgabe 20, 0 = aus)")
     ap.add_argument("--netze-fein", action="store_true",
@@ -884,6 +890,7 @@ def main(argv=None):
                                ("netz_fein", a.netze_fein or None),
                                ("abwicklungskern", a.abwicklungskern),
                                ("abwicklungskern_stichprobe", a.abwicklungskern_stichprobe),
+                               ("ende_a", a.enden),
                                ("netz_linien", a.netze_linien or None)) if v is not None}
     ergebnis = [None] * len(dateien)
     with open(a.ausgabe, "w", encoding="utf-8", newline="\n") as f:      # Teilergebnis wächst je Datei
