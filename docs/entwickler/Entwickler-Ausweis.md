@@ -6,6 +6,14 @@ und kein Prüfwert, nur der öffentliche Lizenzschlüssel (`programm/rohrlaser/l
 
 ## Ausweis ausstellen (nur Patrick, Lizenz-Werkzeug)
 
+**Im Fenster (ab 0.9.564):** Lizenz-Werkzeug starten, oben „Entwickler-Ausweis …“. Name, Laufzeit (12/24/36 Monate),
+Umgebungen (Produktiv, Test, Entwicklung) und Zielordner wählen (Knopf „USB-Stick wählen …“, sonst
+`Rohrlaser-Lizenz\Entwickler`), zweimal das Entwickler-Passwort eingeben, „Ausweis erstellen …“, danach das
+Lizenz-Passwort. Der Einmalcode (Authenticator-App) wird nicht hier eingerichtet, sondern im Programm beim Hinterlegen
+an einer Installation.
+
+**Per Befehl:**
+
 ```
 python werkzeuge/lizenz_werkzeug.py entwickler-ausweis [--name Patrick] [--monate 24]
        [--umgebung produktiv --umgebung test --umgebung entwicklung] [--installation ID]… [--ersetzt EW-…]

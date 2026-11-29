@@ -1,4 +1,4 @@
-"""Fenster des Lizenz-Werkzeugs (nur bei Patrick): Schlüssel erzeugen, Lizenz ausstellen, Register mit Status und
+"""Fenster des Lizenz-Werkzeugs (nur bei Patrick): Schlüssel erzeugen, Lizenz ausstellen, Entwickler-Ausweis, Register mit Status und
 Erinnerung, verlängern, Kundenübersicht, sperren und Sperrliste hochladen.
 
 Start: Doppelklick auf Lizenz-Werkzeug.exe bzw. python werkzeuge/lizenz_werkzeug.py ohne Befehl. Die Logik steht
@@ -49,7 +49,8 @@ class Fenster(QWidget):
         kopf.addWidget(self.ordner_text, 1)
         for text, ziel in (("Ordner öffnen", self.ordner_oeffnen), ("Schlüssel erzeugen …", self.schluessel),
                            ("Update-Schlüssel …", self.update_schluessel),
-                           ("Lizenzen 2.0 (Lizenzschlüssel) …", self.lizenzen2)):
+                           ("Lizenzen 2.0 (Lizenzschlüssel) …", self.lizenzen2),
+                           ("Entwickler-Ausweis …", self.entwickler_ausweis)):
             b = QPushButton(text)
             b.clicked.connect(ziel)
             kopf.addWidget(b)
@@ -397,6 +398,40 @@ class Fenster(QWidget):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(datei.parent)))
         return datei
 
+    def entwickler_ausweis(self, werte=None, pw=None):
+        """Entwickler-Ausweis ausstellen (Zugangssystem Paket F): Name, Laufzeit, Umgebungen, Ziel (z. B. der USB-Stick)
+        und ein eigenes Passwort zweimal. Das Passwort öffnet später den Tresor im Ausweis; es steht nirgends in der
+        Datei und nicht im Register. werte/pw: ohne Fenster (Test). Ergebnis: Pfad der Datei oder None."""
+        if werte is None:
+            d = AusweisDialog(self, self.ordner / "Entwickler")
+            if d.exec() != QDialog.Accepted:
+                return None
+            werte = d.werte()
+        fehler = wz.entwickler_ausweis.passwort_regeln(werte["passwort"])
+        if fehler:
+            return self.fehler(fehler)
+        if werte["passwort"] != werte["wiederholung"]:
+            return self.fehler("Die Passwörter des Ausweises stimmen nicht überein.")
+        if not werte["umgebungen"]:
+            return self.fehler("Mindestens eine Umgebung wählen.")
+        pw = pw or self.passwort()
+        if not pw:
+            return None
+        try:
+            datei = wz.ausweis_ausstellen(self.ordner, werte["name"] or "Patrick", werte["passwort"], werte["monate"],
+                                          werte["umgebungen"], ziel=werte["ziel"], pw=pw, kdf=werte.get("kdf"))
+        except (SystemExit, lizenz.LizenzFehler, ValueError, OSError) as e:
+            return self.fehler(e)
+        self.neu_laden()
+        if werte.get("still"):
+            return datei
+        if QMessageBox.question(self, "Entwickler-Ausweis", f"Entwickler-Ausweis gespeichert:\n{datei}\n\nLiegt er "
+                                "noch nicht auf dem USB-Stick, die Datei dorthin kopieren (Wurzel oder Ordner "
+                                "NexTube). Im Programm: Anmeldefenster → Mit Entwickler-Ausweis …\n\nOrdner öffnen?"
+                                ) == QMessageBox.Yes:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(datei.parent)))
+        return datei
+
     def admin_ersetzen(self, z):
         """Admin-Lizenz neu ausstellen (gleiche Rechner, neues Admin-Passwort). Die alte bleibt gültig, bis die neue
         geladen ist; danach gilt nur noch das neue Passwort."""
@@ -508,6 +543,69 @@ class Fenster(QWidget):
                                 f"({inhalt['art']}) für {inhalt['inhaber']}, bis {inhalt['gueltig_bis'] or 'unbefristet'}"
                                 f"\nZustand heute: {z.stufe}" + (f" – {z.hinweis or z.grund}" if z.hinweis or z.grund
                                                                   else ""))
+
+
+class AusweisDialog(QDialog):
+    """Eingaben für den Entwickler-Ausweis."""
+    def __init__(self, eltern, ziel):
+        super().__init__(eltern)
+        self.setWindowTitle("Entwickler-Ausweis ausstellen")
+        form = QFormLayout(self)
+        erkl = QLabel("Persönlicher Ausweis für den Entwickler: voller Zugriff an jeder Installation, ohne Rechner-ID "
+                      "und ohne Platzlizenz. Er wird mit dem privaten Lizenzschlüssel signiert und mit deinem "
+                      "Passwort verschlüsselt. Das Passwort steht nirgends in der Datei – merken oder im "
+                      "Passwortmanager sichern.")
+        erkl.setWordWrap(True)
+        form.addRow(erkl)
+        self.name = QLineEdit("Patrick")
+        form.addRow("Name:", self.name)
+        self.monate = QComboBox()
+        for m in (12, 24, 36):
+            self.monate.addItem(f"{m} Monate", m)
+        self.monate.setCurrentIndex(1)
+        form.addRow("Gültig:", self.monate)
+        self.umgebungen = {}
+        zeile = QHBoxLayout()
+        for u in wz.entwickler_ausweis.UMGEBUNGEN:
+            c = QCheckBox(u.capitalize())
+            c.setChecked(True)
+            zeile.addWidget(c)
+            self.umgebungen[u] = c
+        form.addRow("Umgebungen:", zeile)
+        zz = QHBoxLayout()
+        self.ziel = QLineEdit(str(ziel))
+        waehlen = QPushButton("USB-Stick wählen …")
+        waehlen.clicked.connect(self._waehlen)
+        zz.addWidget(self.ziel, 1)
+        zz.addWidget(waehlen)
+        form.addRow("Speichern in:", zz)
+        self.passwort = QLineEdit()
+        self.passwort.setEchoMode(QLineEdit.Password)
+        self.passwort.setPlaceholderText(f"mindestens {wz.entwickler_ausweis.PASSWORT_MIN} Zeichen, mindestens 6 verschiedene")
+        self.wiederholung = QLineEdit()
+        self.wiederholung.setEchoMode(QLineEdit.Password)
+        form.addRow("Passwort des Ausweises:", self.passwort)
+        form.addRow("Wiederholen:", self.wiederholung)
+        hin = QLabel("Einmalcode (Authenticator-App): richtest du im Programm ein, wenn du den Ausweis an einer "
+                     "Installation hinterlegst. Danach fragt das Programm dort Passwort und Code.")
+        hin.setWordWrap(True)
+        form.addRow(hin)
+        k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        k.button(QDialogButtonBox.Ok).setText("Ausweis erstellen …")
+        k.accepted.connect(self.accept)
+        k.rejected.connect(self.reject)
+        form.addRow(k)
+
+    def _waehlen(self):
+        o = QFileDialog.getExistingDirectory(self, "Ordner auf dem USB-Stick wählen", self.ziel.text())
+        if o:
+            self.ziel.setText(o)
+
+    def werte(self):
+        return dict(name=self.name.text().strip(), monate=self.monate.currentData(),
+                    umgebungen=[u for u, c in self.umgebungen.items() if c.isChecked()],
+                    ziel=self.ziel.text().strip() or None, passwort=self.passwort.text(),
+                    wiederholung=self.wiederholung.text())
 
 
 def starten(ordner):
