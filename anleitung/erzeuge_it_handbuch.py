@@ -902,7 +902,27 @@ def kapitel_betrieb(i):
     i.text("<b>Alle Arbeitsplätze arbeiten mit derselben Programmversion wie der Server.</b> Ein Arbeitsplatz mit "
            "anderer Version öffnet nur zum Ansehen, bei geändertem Datenbankaufbau gar nicht. Updates laufen deshalb "
            "immer in dieser Reihenfolge:")
-    i.abschnitt("Programm-Update")
+    i.abschnitt("Server vom Arbeitsplatz aus aktualisieren (ab 0.9.576, empfohlen)")
+    i.text("Ein Verwalter (oder der Entwickler mit Ausweis) aktualisiert den Server ohne Fernzugriff auf den "
+           "Server-Rechner: <i>Datei → Serververwaltung … → Status → Server aktualisieren …</i>. Der Rechner-Dienst "
+           "am Server holt das <b>Online-Update</b> selbst (dieselbe signierte Dateiliste wie das Update-Center), "
+           "prüft Signatur und Prüfsummen, lehnt ältere Stände ab und nimmt den Auftrag nur von einem Login mit "
+           "Verwalterrecht an (die Datenbank trägt den Login selbst ein). Dann:")
+    i.liste("Pflichtsicherung mit Rücksicherungsprobe (Anlass <i>vor-update</i>).",
+            "Jede Programmdatei, die von der neuen Version abweicht, wird getauscht, egal wie viele Versionen "
+            "dazwischen liegen; die alten Dateien bleiben bis zum nächsten Update in <i>_update\\alt</i>, bei einem "
+            "Fehler kommt alles zurück.",
+            "<i>_update\\Neustart.cmd</i> startet nach 5 Sekunden die Aufgabe <i>Rohrlaser-Server Rechner</i> neu, "
+            "bei geänderten PostgreSQL-Dateien vorher den Dienst <i>Rohrlaser-Datenbank</i>. Verbundene "
+            "Arbeitsplätze verlieren dabei kurz die Verbindung.",
+            "Der Arbeitsplatz wartet, bis sich der Server mit der neuen Version meldet. Die Datenbank hebt danach "
+            "wie unten ein Verwalter beim Start der neuen Version.", nummeriert=True)
+    i.text("<b>Entwicklermodus</b> (nur mit Entwickler-Ausweis): zusätzlich <i>Update-Datei bei GitHub holen</i> "
+           "(öffnet den Download der <i>Rohrlaser-Update.rlupdate</i> im Browser) und <i>Update-Datei wählen …</i>. Der "
+           "Arbeitsplatz legt die Datei mit Prüfsumme in die Ablage am Server (<i>_Update</i>); der Server prüft sie "
+           "genauso. Grenze: Änderungen am Setup selbst (Aufgaben, Verknüpfungen, Dienst) brauchen weiter das "
+           "Server-Setup. Voraussetzung: Server mindestens 0.9.576 (das erste Mal mit dem Setup).")
+    i.abschnitt("Programm-Update am Server-Rechner (von Hand)")
     i.liste(f"<i>%RL% sichern --ordner {SERVER_ORDNER} --anlass vor_Update</i> (oder der Assistent mit der Art "
             "<i>Update</i>, er sichert selbst).",
             "Rechner-Dienst beenden (Aufgabenplanung), Programm am Server-Rechner aktualisieren.",
