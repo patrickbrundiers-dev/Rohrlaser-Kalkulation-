@@ -240,6 +240,7 @@ def teil(liste, k, n, dauer=None):
 
 def ausfuehren(name, umgebung, coverage):
     env = dict(os.environ, **umgebung)
+    env.setdefault("PYTHONFAULTHANDLER", "1")     # Absturz (Rückgabe -11): Stapel der Threads in der Ausgabe
     befehl = [sys.executable]
     if coverage:
         befehl += ["-m", "coverage", "run", "--parallel-mode", "--source", str(HIER.parent / "programm")]
