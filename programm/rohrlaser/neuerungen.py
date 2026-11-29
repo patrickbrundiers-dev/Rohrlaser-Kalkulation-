@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.578", "<b>Befunde aus dem Test des Serverbetriebs</b>: Im Serverbetrieb geht jede Ausgabe in die Ablage am "
+                "Server, auch bei Angeboten aus der lokalen Zeit; ihr bisheriger Ordner kommt einmal mit (nichts "
+                "überschrieben, lokal bleibt er), und <i>Lokale Daten auf den Server übertragen</i> kopiert die "
+                "Angebotsordner gleich mit [[admin_server]]. Nimmt der Rechner-Dienst die Sicherung vor dem Update "
+                "nicht an, sichert der Arbeitsplatz nach 2 Minuten selbst (geprüft) statt 10 Minuten zu warten und "
+                "in den Lesemodus zu fallen; der Dienst macht seine Aufträge auch, wenn ein anderer Teil der Runde "
+                "scheitert. Der Server-Assistent schützt Schlüssel und Zugangsdaten im Server-Ordner (nur SYSTEM, "
+                "Administratoren, Dienst und Aufgaben-Konto) und prüft das im Funktionstest.",
+     "Serverbetrieb: Ausgaben immer in die Server-Ablage, Notsicherung vor Update, Server-Ordner abgesichert."],
     ["0.9.577", "<b>Update-Datei rund 40 % kleiner</b>: Die Pakete sind jetzt mit LZMA statt Deflate gepackt, gleiche "
                 "Dateien von Hauptprogramm und STEP-Import liegen nur noch einmal darin, die Bilder der "
                 "Bedienungsanleitung und Kurzanleitung sind mit Farbtabelle gespeichert (gleich gut lesbar, zusammen "

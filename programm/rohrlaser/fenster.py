@@ -5946,6 +5946,11 @@ class Hauptfenster(QMainWindow):
         """Ordner für PDF und CSV-Export: mit gemeinsamem Ordner dessen Unterordner „Angebote“ (Einstellung
         teilen_ablage, Patrick 28.10.2026), sonst die eigene Ablage (ablage_lokal)."""
         gemeinsam = teilen.unterordner(self.db, teilen.ANGEBOTE, "teilen_ablage", anlegen=True)
+        if gemeinsam is None and teilen.server(self.db):
+            p, ok, text = teilen.ablage_zustand(self.db)
+            if p is not None and not ok:    # Echttest 29.11.2026: nicht still in den lokalen Ordner ausweichen
+                from . import protokoll
+                protokoll.warnung(f"Ablage am Server nicht erreichbar, Ausgabe vorerst lokal: {text}")
         return gemeinsam if gemeinsam is not None else self.ablage_lokal()
 
     def ablage_lokal(self):
@@ -5967,7 +5972,14 @@ class Hauptfenster(QMainWindow):
         lokal = self.ablage_lokal()
         grund = angebotsordner.teile(kopf)[0]
         if ablage != lokal and not angebotsordner.finden(ablage, grund) and angebotsordner.finden(lokal, grund):
-            ablage = lokal          # Ordner aus der Zeit vor dem gemeinsamen Ordner bleibt, wo er ist
+            if teilen.server(self.db):
+                # Serverbetrieb (Echttest 29.11.2026, Angebot aus der lokalen Datenbank übernommen): jede Ausgabe in
+                # die Ablage am Server; der bisherige Ordner kommt einmal mit (nichts überschrieben, lokal bleibt er)
+                n = angebotsordner.mitnehmen(angebotsordner.finden(lokal, grund), ablage)
+                from . import protokoll
+                protokoll.info(f"Angebotsordner {grund}: {n} Dateien aus {lokal} in die Ablage am Server kopiert")
+            else:
+                ablage = lokal      # Ordner aus der Zeit vor dem gemeinsamen Ordner bleibt, wo er ist
         angebotsordner.umnummerieren_offen(self.db, ablage)
         return angebotsordner.ordner(ablage, kopf)
 
