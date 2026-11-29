@@ -6618,15 +6618,16 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
 
     ANDERE = "andere"
 
-    def step_neu_lesen(self, p, wahl=None):
+    def step_neu_lesen(self, p, wahl=None, enden=None):
         """„STEP neu einlesen“ im Rohr-Editor: Datei wie step_datei_neu wählen und messen (statt immer den
-        Dateidialog zu öffnen). Ergebnis: Messwerte oder None."""
+        Dateidialog zu öffnen). enden: Ende A/B dieses Teils (step_einstellungen.mit_enden; None = wie eingestellt).
+        Ergebnis: Messwerte oder None."""
         datei = self.step_datei_neu(p, wahl)
         if datei is None:
             return None
         if datei == self.ANDERE:
-            return self.step_messen(titel="STEP-Datei dieses Teils wählen")
-        return self.step_messen(dateien=[str(datei)])
+            return self.step_messen(titel="STEP-Datei dieses Teils wählen", enden=enden)
+        return self.step_messen(dateien=[str(datei)], enden=enden)
 
     def step_der_position(self, p):
         """STEP-Datei einer Position (Art ändern): gemerkte Herkunft, sonst im Ordner STEP des Angebotsordners bzw.
@@ -6714,7 +6715,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             je_datei.setdefault(str(pfad), []).append(p)
         n, bericht = 0, []
         for pfad, liste in je_datei.items():
-            messwerte = self.step_messen(dateien=[pfad], modus=schnellimport.MODUS_VOLL)
+            # Ende A/B, im Rohr-Editor für dieses Teil gewählt, gilt auch hier (Regel: alle Editoren, 29.11.2026)
+            messwerte = self.step_messen(dateien=[pfad], modus=schnellimport.MODUS_VOLL,
+                                         enden=(schneidweg.lesen(p.get("technik")) or {}).get("ende_a"))
             if not messwerte:
                 continue
             for m in messwerte:
@@ -9004,7 +9007,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return False
         if eingaben is None:
             d = SchneidwegDialog(self, p, profil, self.kopf, self.k, self.tabellen, self.db, self.positionen,
-                                 step_lesen=lambda: self.step_neu_lesen(p))
+                                 step_lesen=lambda enden=None: self.step_neu_lesen(p, enden=enden))
             self._blaettern_einbauen(d, zeile, lambda: (d.eingaben(), d.naht_geaendert(), d.muster_geaendert()))
             self._art_knopf_einbauen(d, [zeile], step_knopf=False)     # Rohr-Editor: eigener Knopf mit Vorschau
             try:
@@ -10820,7 +10823,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return step_einstellungen.flach_bis(self.db, kundennr)
 
     def step_messen(self, dateien=None, mit_ablage=False, titel="STEP-Dateien wählen", zwischen=False, modus=None,
-                    modus_waehlen=False):
+                    modus_waehlen=False, enden=None):
         """STEP-Dateien wählen (ohne dateien) und mit STEP-Import.exe messen. Ergebnis: Messwerte (mit_ablage:
         (Messwerte, Pfad des abgelegten JSON-Ergebnisses)) oder None (abgebrochen, Fehler gemeldet).
         zwischen (N4): messen nur noch langsame Körper, kommt der Zwischenstand zurück (sie als „Messung läuft noch“)
@@ -10873,7 +10876,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             liste.write_text("\n".join(str(d) for d in dateien), encoding="utf-8")
             netze, ergebnis = Path(tmp) / "netze", Path(tmp) / "messung.json"
             nach = {} if zwischen and not self.f.stumm else None
-            rechnung = (["--flachstahl-bis", str(self.flach_bis())] + step_einstellungen.mess_argumente(self.db)
+            rechnung = (["--flachstahl-bis", str(self.flach_bis())]
+                        + step_einstellungen.mit_enden(step_einstellungen.mess_argumente(self.db), enden)
                         + schnellimport.mess_argumente(modus))
             if getattr(self.db, "server", None) is not None:      # S4: lange Messung am Server vorrechnen lassen
                 from . import server_dialog

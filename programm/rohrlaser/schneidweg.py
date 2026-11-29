@@ -1313,7 +1313,8 @@ def v_ergaenzen(eingaben, profil):
 # Messwerte des STEP-Imports ohne eigenes Feld im Schneidweg-Rechner: bleiben beim Speichern erhalten
 DURCHREICHEN = ("l_step", "schenkel_mess", "stege_virtuell", "offen_virtuell", "volumen_teil", "volumen_gezeichnet",
                 "volumen_step", "step_datei", "step_koerper", "c_lippe", "c_lippe_profil", "ursprung",
-                "teil_schneiden")       # Schneiden je Teil (schneidfolge.TEIL, Eigenschaften des Teils)
+                "teil_schneiden",       # Schneiden je Teil (schneidfolge.TEIL, Eigenschaften des Teils)
+                "ende_a")               # Ende A/B im Editor gewählt (step_einstellungen.ENDE_A_WAHL, 29.11.2026)
 URSPRUNG = "ursprung"       # Eingaben wie aus STEP/DXF importiert (Editor: Zurücksetzen auf den Ursprung, 03.11.2026)
 
 
