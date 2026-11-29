@@ -13670,8 +13670,8 @@ def kapitel_einstellungen(i):
                          "Frachtlaufzeit Inland bis frei Haus [Arbeitstage], Frachtlaufzeit Ausland bis frei Haus "
                          "[Arbeitstage], "
                          "Ladungsträger im Packvorschlag, Ladungsträger für lange Teile (Langgut), Paketversand: "
-                         "höchstens so viele Pakete (Vorgabe 10, darüber Europalette, auch wenn Pakete rechnerisch "
-                         "billiger wären)", "stehen unter Einstellungen → Fracht → <i>Historie und "
+                         "höchstens so viele Pakete je Sendung, darüber Palette (0 = keine Grenze) (Vorgabe 10, "
+                         "darüber Europalette, auch wenn Pakete rechnerisch billiger wären)", "stehen unter Einstellungen → Fracht → <i>Historie und "
                          "Einstellungen</i> ([[fracht_einstellungen]])"],
         ["Materialanfrage", "Materialanfrage: Betreff, Materialanfrage: Text der E-Mail",
          "Vorlagen der Materialanfrage mit Platzhaltern {angebot}, {kunde}, {positionen}, {datum}, {absender}; "
