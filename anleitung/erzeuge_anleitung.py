@@ -5805,7 +5805,8 @@ def kapitel_step(i):
             "Segmente.",
             "Ein unsicheres Ende steht als Hinweis beim Teil (<i>Ende A: Endkontur unsicher …</i> mit Grund), der "
             "Prüfstatus wird <b>prüfen</b> und in der Importanalyse steht <i>Endkontur unsicher</i> bei den "
-            "Unsicherheiten (Konfidenz −25). Komplexe Enden (wahrscheinlich) kosten keine Konfidenz.",
+            "Unsicherheiten (Konfidenz −25). Das Teil wird trotzdem übernommen, denn Konturen und Enden kommen genau aus der "
+            "STEP; die Prüfung ist eine Gegenprobe. Komplexe Enden (wahrscheinlich) kosten keine Konfidenz.",
             "Bei einer Fase gilt der Schnitt als gerade (Regel 22.10.); die schrägen Fasenflächen sind kein "
             "Widerspruch.",
             "Die Werte stehen in der Messung je Ende unter <i>pruefung</i> und in der Erkennungssicherheit unter "
