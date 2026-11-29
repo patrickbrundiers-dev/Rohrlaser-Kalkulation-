@@ -5800,8 +5800,8 @@ def kapitel_step(i):
            "der Achse und die Abweichung der Schnittkanten von ihrer Ebene. Daraus folgt das <b>Vertrauen</b>: "
            "sicher, wahrscheinlich (komplexe Enden) oder unsicher.", kurz=True)
     i.genauer()
-    i.liste("<b>Unsicher</b> heißt: zwei unabhängige Wege widersprechen sich (die erkannte Form gegen die Flächen am "
-            "Ende, eine ebene Form gegen die Lage der Schnittkanten) oder die Endkontur ist offen bzw. hat doppelte "
+    i.liste("<b>Unsicher</b> heißt: zwei unabhängige Wege widersprechen sich (die Flächen am Ende sind aufwändiger als "
+            "die erkannte Form, eine ebene Form gegen die Lage der Schnittkanten) oder die Endkontur ist offen bzw. hat doppelte "
             "Segmente.",
             "Ein unsicheres Ende steht als Hinweis beim Teil (<i>Ende A: Endkontur unsicher …</i> mit Grund), der "
             "Prüfstatus wird <b>prüfen</b> und in der Importanalyse steht <i>Endkontur unsicher</i> bei den "

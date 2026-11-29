@@ -1872,7 +1872,9 @@ def ende_pruefen(e, kanten, klasse_topologie):
     if doppelt:
         gruende.append(f"{doppelt} doppelte Schnittsegmente")
     if not e.get("fase") and klasse is not None:
-        if klasse_topologie is not None and klasse_topologie != klasse:
+        # nur die gefährliche Richtung: Flächen am Ende aufwändiger als die Messung (Kontur könnte fehlen). Misst die
+        # Messung mehr (z. B. Anbauteil, Stufe am Ende), schneidet sie trotzdem genau nach der STEP (29.11.2026).
+        if klasse_topologie is not None and klasse_topologie > klasse:
             gruende.append(f"Flächen am Ende: {KLASSE_TEXT[klasse_topologie]}, Messung: {KLASSE_TEXT[klasse]}")
         if klasse < 2 and abw is not None and abw > ENDE_EBEN_TOL:
             gruende.append(f"Schnittkante {abw:.2f} mm neben der Schnittebene")
