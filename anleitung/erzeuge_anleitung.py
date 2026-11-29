@@ -2262,7 +2262,11 @@ def kapitel_angebot(i):
            "Deckungsbeitrag, daneben <b>Angebot (PDF)</b> und der Knopf <b>Übersicht</b>. Das Band rechnet nichts "
            "selbst: es zeigt dieselben Zahlen wie die Übersicht. Die rechte Übersicht ist ab Werk aus, damit die "
            "Positionsliste fast die ganze Breite hat; der Knopf <b>Übersicht</b> holt sie zurück, die Wahl gilt für "
-           "alle Angebote.")
+           "alle Angebote. Haben Positionen einen FEHLER (z. B. Stangenlänge länger als die Maschine zulässt: kein "
+           "Material, kein Schnittplan), steht statt <i>Optimiert</i> rot <i>3 Positionen mit FEHLER</i>, die Marge "
+           "ist rot mit <i>(unvollständig)</i> und der Knopf heißt rot <b>⚠ Angebot (PDF)</b>; vor dem PDF nennt der "
+           "Angebots-Check den FEHLER und verlangt eine Begründung. Eine Stangenlänge über der max. Stangenlänge der "
+           "Maschine meldet das Programm schon beim Eingeben.")
     i.text("Im Reiter <b>Kalkulation</b> stehen über der Tabelle sechs Kennzahlen: <i>Material</i>, <i>Laser und "
            "Rüsten</i>, <i>Herstellkosten</i>, <i>Selbstkosten</i>, <i>Gewinn</i> und <i>Verkaufspreis netto</i> (mit "
            "Anteil am Verkaufspreis bzw. der Marge). Darunter zeigt der Balken <b>Woraus sich der Preis "
@@ -4167,7 +4171,11 @@ def abschnitte_profirst_angebot(i):
             "aller Abmessungen.",
             "<b>Machbarkeit</b>: Jeder Plan wird mit der Maschine geprüft (max. Stangenlänge, Hüllkreis, Gewicht, "
             "Greiferrest, Überbelegung); unzulässige Pläne stehen rot und werden nie empfohlen. Hinweise "
-            "(Lademinimum, kürzestes Teil, 3D-Teil nicht am Stangenende) stehen im Protokoll.",
+            "(Lademinimum, kürzestes Teil, 3D-Teil nicht am Stangenende) stehen im Protokoll; sind mehrere Stangen "
+            "kürzer als das Lademinimum, nennt der Hinweis alle (z. B. <i>13 Stangen (1–13)</i>).",
+            "<b>Status bewiesen optimal</b>: Die Stangenzahl des Plans ist nachweislich die kleinste. Die "
+            "<i>Längensumme</i> (alle Teile hintereinander ÷ nutzbare Stangenlänge) kann kleiner sein; sie ist dann mit "
+            "den Teilelängen nicht erreichbar und steht nur zur Einordnung darunter.",
             "<b>Zeile „aktuell (gespeichert)“</b>: genau der Schnittplan von Optimieren (F9). Passt er nicht mehr zu "
             "den Eingaben, steht oben ein roter Hinweis.",
             "<b>Während der Rechnung</b> zeigt der Fortschritt Abmessung x von y, geprüfte Pläne, die beste Lösung "
@@ -17824,8 +17832,9 @@ def kapitel_fragen(i):
         ["Übersicht zeigt <b>Veraltet</b>", "Nach der letzten Optimierung wurde etwas geändert. Neu optimieren."],
         ["Kurze Meldung unten rechts, die von selbst verschwindet",
          "Hinweise und Erfolgsmeldungen (z. B. <i>CSV gespeichert</i>) erscheinen als Einblendung unten rechts und "
-         "verschwinden nach einigen Sekunden; ein Klick schließt sie sofort. Verpasst? <b>Meldungen (N)</b> rechts "
-         "in der Statusleiste zeigt die letzten 20 mit Uhrzeit (am Anfang: <i>Noch keine Meldungen</i>). Rückfragen vor dem Löschen und Fehler bleiben "
+         "verschwinden nach einigen Sekunden; ein Klick schließt sie sofort. Verpasst? <b>Meldungen</b> rechts "
+         "in der Statusleiste zeigt die letzten 20 mit Uhrzeit (am Anfang: <i>Noch keine Meldungen</i>); "
+         "<i>(N neu)</i> zählt nur die Meldungen seit dem letzten Öffnen, es sind keine offenen Fehler. Rückfragen vor dem Löschen und Fehler bleiben "
          "Fenster, die bestätigt werden müssen."],
         ["Meldung <b>Unerwarteter Fehler</b>", "Ein Programmfehler bei dieser Aktion. Gespeicherte Daten bleiben "
          "erhalten, das Programm läuft weiter. Die Details stehen in <i>Daten/Protokoll/fehler.log</i> im Datenordner "

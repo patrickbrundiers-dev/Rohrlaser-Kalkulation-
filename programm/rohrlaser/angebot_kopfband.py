@@ -29,6 +29,11 @@ def stand_chip(stand):
     return STAND_CHIP.get(stand, ("Veraltet", "fehler"))
 
 
+def fehler_text(fehler):
+    """Kurztext für Positionen mit FEHLER (Nesting-Test 29.11.2026): „3 Positionen mit FEHLER“."""
+    return f"{fehler} Position{'en' if fehler != 1 else ''} mit FEHLER"
+
+
 def marge_chip(bewertung):
     """(Text, Stufe) für die Marge aus preisleiter.bewertung; ohne Bewertung neutral."""
     if not bewertung or bewertung.get("marge") is None:
@@ -115,19 +120,32 @@ class Kopfband(QFrame):
         zeile.addLayout(self.aktionen)
 
     def setzen(self, kopf, vk=None, stand="noch nicht optimiert", bewertung=None, deckung=None, gueltig=None,
-               vorgang="Entwurf"):
-        """Werte zeigen. vk: Betrag oder Text („wird berechnet …“); deckung: Deckungsbeitrag in €."""
+               vorgang="Entwurf", fehler=0):
+        """Werte zeigen. vk: Betrag oder Text („wird berechnet …“); deckung: Deckungsbeitrag in €. fehler = Zahl der
+        Positionen mit FEHLER: dann steht statt „✓ Optimiert“ der Fehler rot da und die Marge ist nicht grün, denn
+        Preis und Marge sind unvollständig (Nesting-Test 29.11.2026: Stange länger als die Maschine, Material 0 €,
+        trotzdem „✓ Optimiert“ und „✓ Marge 18,6 %“)."""
         self.nummer.setText(kopf.get("nummer") or "Neues Angebot")
         bausteine.chip_setzen(self.vorgang, vorgang, VORGANG_CHIP.get(vorgang, "neutral"), zeichen=False)
-        bausteine.chip_setzen(self.stand, *stand_chip(stand))
-        self.stand.setToolTip("" if stand in STAND_CHIP else str(stand))
+        if fehler:
+            bausteine.chip_setzen(self.stand, fehler_text(fehler), "fehler")
+            self.stand.setToolTip("Diese Positionen werden nicht richtig gerechnet (z. B. Stange länger als die "
+                                  "Maschine zulässt): Material und Preis fehlen teilweise. Siehe Meldungen.")
+        else:
+            bausteine.chip_setzen(self.stand, *stand_chip(stand))
+            self.stand.setToolTip("" if stand in STAND_CHIP else str(stand))
         self.unter.setText(unterzeile(kopf, gueltig))
         if isinstance(vk, (int, float)):
             self.vk.setText(f"{_z(vk)} €")
         else:
             self.vk.setText(str(vk) if vk else "–")
-        bausteine.chip_setzen(self.marge, *marge_chip(bewertung))
-        self.marge.setToolTip("Marge vom Warenwert (Gewinn ÷ Verkaufspreis ohne durchgereichte Beträge wie Fracht "
+        text, stufe = marge_chip(bewertung)
+        if fehler:                          # Preis unvollständig: Marge nie grün
+            text, stufe = (text + " (unvollständig)" if bewertung and bewertung.get("marge") is not None
+                           else text), "fehler"
+        bausteine.chip_setzen(self.marge, text, stufe)
+        self.marge.setToolTip(("Preis unvollständig: " + fehler_text(fehler) + ". " if fehler else "")
+                              + "Marge vom Warenwert (Gewinn ÷ Verkaufspreis ohne durchgereichte Beträge wie Fracht "
                               "und Zukauf), wie in der Kachel Gewinn. " + ((bewertung or {}).get("text") or ""))
         self.db_text.setText(f"DB {_z(deckung)} €" if isinstance(deckung, (int, float)) else "")
         self.db_text.setVisible(isinstance(deckung, (int, float)))

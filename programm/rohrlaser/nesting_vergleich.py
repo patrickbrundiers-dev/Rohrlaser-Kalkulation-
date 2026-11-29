@@ -319,10 +319,26 @@ def vergleich(kopf, positionen, k, tabellen, einst, abbruch=None, fortschritt=No
                         zeilen=zeilen, empfehlung=emp, gewaehlt=gew, befunde=befunde, zeiten=zeiten,
                         maschine=mg or m, untergrenze=opt.untergrenze(g) if g.teile else 0,
                         schranke=g.schranke, bewiesen=bool(g.bewiesen and bisher_f is not None),
+                        mindest=len(bisher_f) if g.bewiesen and bisher_f is not None else None,
                         veraltet=vt, aktuell_nummern=nummern, profil_werte=profil_werte(g, k)))
     if fortschritt:
         fortschritt(schritte, schritte, "fertig")
     return out
+
+
+def mindest_text(v):
+    """Text zur Mindestzahl Stangen der Abmessung v (Eintrag aus vergleichen). Nesting-Test 29.11.2026: „Bewiesen
+    optimal, Untergrenze 9“ bei 10 Stangen las sich wie ein Widerspruch. Die Untergrenze ist nur die Längensumme
+    (Teile + Mindestbedarf ÷ nutzbare Stangenlänge); ist der Plan bewiesen optimal, ist seine Stangenzahl das
+    Minimum, und die kleinere Längensumme ist mit den Teilelängen nicht erreichbar."""
+    ug, schranke, mindest = v.get("untergrenze") or 0, v.get("schranke") or 0, v.get("mindest")
+    auf = f"{rechnen.m_text(v['gruppe'].stange)} m"
+    if v.get("bewiesen") and mindest:
+        return (f"bewiesen optimal: {mindest} Stangen auf {auf} sind das Minimum"
+                + (f"\nLängensumme allein ergäbe {ug}, mit diesen Teilelängen nicht erreichbar" if ug < mindest else ""))
+    unten = max(ug, schranke)
+    return (f"nicht bewiesen optimal: mindestens {unten} Stangen auf {auf}"
+            + (f"\nLängensumme {ug}, Schnittmuster {schranke}" if schranke and schranke != ug else ""))
 
 
 def ohne_konturen(g):
@@ -504,8 +520,8 @@ def protokoll(v):
                  if d.get("zuschnitt") else ""),
               f"Reststücke im Nesting: {len(d['reste'])}" + (" (Lager und Reststücke eingeschaltet)" if d["reste"]
                                                               else " (aus oder keine passenden)"),
-              f"Untergrenze Stangenzahl auf {z(g.stange, 0)} mm: {v.get('untergrenze', 0)}; bisheriger Plan "
-              + ("nachweislich minimal" if v.get("bewiesen") else f"Schranke {v.get('schranke', 0)}")]
+              f"Untergrenze Stangenzahl (Längensumme) auf {z(g.stange, 0)} mm: {v.get('untergrenze', 0)}; "
+              + mindest_text(v).replace("\n", "; ")]
     if v.get("veraltet"):
         zeilen.append("Achtung: gespeicherter Schnittplan veraltet (Eingaben geändert), Optimieren (F9) rechnet neu.")
     for s, p in v["plaene"].items():
