@@ -57,6 +57,43 @@ def ordner(ablage, kopf, anlegen=True):
     return o
 
 
+def mitnehmen(quelle, ablage, ziel=None):
+    """Angebotsordner quelle (mit Fassungen, STEP …) in die Ablage kopieren (Serverbetrieb: lokaler Ordner in die
+    Ablage am Server); ziel: vorhandener Ordner dort (Kunde im Namen geändert). Vorhandene Dateien im Ziel werden nie
+    überschrieben. Ergebnis: Anzahl kopierter Dateien."""
+    quelle = Path(quelle)
+    ziel = Path(ziel) if ziel is not None else Path(ablage) / quelle.name
+    n = 0
+    for p in sorted(quelle.rglob("*")):
+        z = ziel / p.relative_to(quelle)
+        if not p.is_file() or z.exists():
+            continue
+        z.parent.mkdir(parents=True, exist_ok=True)
+        neu = z.with_name(z.name + ".neu")
+        shutil.copy2(p, neu)
+        neu.replace(z)
+        n += 1
+    return n
+
+
+def alle_mitnehmen(lokal, ablage, nummern=None):
+    """Alle Angebotsordner aus der Ablage lokal (oder nur die der Nummern, Fassungen eingeschlossen) in die Ablage.
+    Ergebnis: (Ordner, Dateien)."""
+    lokal, ablage = Path(lokal), Path(ablage)
+    if not lokal.is_dir() or lokal.resolve() == ablage.resolve():
+        return 0, 0
+    nummern = None if nummern is None else {sauber(x) for x in nummern}
+    ordner_n = dateien_n = 0
+    for o in sorted(p for p in lokal.iterdir() if p.is_dir()):
+        nr = o.name.split(" ")[0]
+        if nummern is not None and not any(x == nr or x.startswith(nr + "-") for x in nummern):
+            continue
+        k = mitnehmen(o, ablage, finden(ablage, nr))
+        ordner_n += 1 if k else 0
+        dateien_n += k
+    return ordner_n, dateien_n
+
+
 def umnummerieren(ablage, paare):
     """Ordner und darin liegende Dateien von der alten auf die neue Nummer umbenennen ('V-PB-1 Kunde' ->
     '2026-00042 Kunde', 'V-PB-1 Kalkulation.pdf' -> '2026-00042 Kalkulation.pdf'). Ergebnis: Anzahl Ordner."""

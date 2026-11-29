@@ -18,6 +18,7 @@ import logging.handlers
 import re
 import sys
 import threading
+import time
 import traceback
 from pathlib import Path
 
@@ -27,6 +28,7 @@ _absturz_datei = None   # offen halten, solange das Programm läuft (faulthandle
 _log = logging.getLogger("rohrlaser")
 _zeigen = None          # Funktion(text, details) für die Meldung, None = keine Meldung (Tests, ohne Oberfläche)
 _in_meldung = False
+VERBINDUNG = None       # Funktion(fehler): Verbindung zur Datenbank weg (Hauptfenster), None = einfache Meldung
 SUPPORT = None          # Funktion() für den Knopf „Support-Paket“ in der Meldung (Hauptfenster.support_paket), None = ohne
 FORMAT = "%(asctime)s %(levelname)s %(module)s.%(funcName)s | %(message)s"
 WARNUNG_JE_STELLE = 3
@@ -130,6 +132,49 @@ def ist_lesemodus(wert):
 
 
 _lesemodus_zuletzt = 0.0
+_verbindung_zuletzt = 0.0
+VERBINDUNG_ABSTAND_S = 30
+
+
+def ist_verbindung_weg(wert):
+    """Verbindung zur Datenbank weg (db_verbindung.VerbindungWeg, auch als Ursache eines anderen Fehlers)."""
+    gesehen = 0
+    while wert is not None and gesehen < 10:
+        if any(k.__name__ == "VerbindungWeg" for k in type(wert).__mro__):
+            return True
+        wert = wert.__cause__ or wert.__context__
+        gesehen += 1
+    return False
+
+
+def _verbindung_melden(art, wert, tb):
+    """Laptop-Test 29.11.2026 (B5-02): Server weg ist kein „Unerwarteter Fehler“. Ins Protokoll als Warnung; im
+    Hauptfaden die geführte Meldung (VERBINDUNG), höchstens alle VERBINDUNG_ABSTAND_S; Hintergrund-Fäden (Cache,
+    Vorschau) nur Protokoll – der Verbindungswächter baut die Verbindung wieder auf."""
+    global _in_meldung, _verbindung_zuletzt
+    _log.warning("Verbindung zur Datenbank weg: %s\n%s", wert, "".join(traceback.format_exception(art, wert, tb)))
+    if (_zeigen is None or _in_meldung or threading.current_thread() is not threading.main_thread()
+            or time.monotonic() - _verbindung_zuletzt < VERBINDUNG_ABSTAND_S):
+        return
+    _verbindung_zuletzt = time.monotonic()
+    _in_meldung = True
+    try:
+        if VERBINDUNG is not None:
+            VERBINDUNG(wert)
+        elif _zeigen is meldung_dialog:
+            from PySide6.QtWidgets import QApplication, QMessageBox
+            if QApplication.instance() is not None:
+                QMessageBox.warning(None, "Verbindung zum Server unterbrochen", verbindung_text(wert))
+    except Exception:                   # noqa: BLE001 – die Meldung selbst darf nie einen zweiten Fehler auslösen
+        _log.warning("Meldung „Verbindung weg“ misslungen", exc_info=True)
+    finally:
+        _in_meldung = False
+
+
+def verbindung_text(wert):
+    return ("Die Verbindung zur Datenbank ist unterbrochen. Die Aktion wurde nicht ausgeführt; bereits gespeicherte "
+            "Daten bleiben erhalten, Eingaben werden nachgetragen, sobald der Server wieder da ist. Das Programm "
+            f"verbindet sich von selbst neu.\n\n{wert}")
 
 
 def _lesemodus_melden(wert):
@@ -159,6 +204,9 @@ def _haken(art, wert, tb):
         return
     if ist_lesemodus(wert):
         _lesemodus_melden(wert)
+        return
+    if ist_verbindung_weg(wert):
+        _verbindung_melden(art, wert, tb)
         return
     fehler_anzahl += 1
     details = "".join(traceback.format_exception(art, wert, tb))

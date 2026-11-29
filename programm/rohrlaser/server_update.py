@@ -24,6 +24,7 @@ from . import server_dienst as sd
 ANLASS = "vor-update"
 FRISCH_MIN = 15
 WARTEN_S = 600
+START_S = 120           # nimmt der Server-Dienst die Sicherung so lange nicht an: Notsicherung am Arbeitsplatz
 
 
 class UpdateFehler(sb.ServerFehler):
@@ -70,8 +71,13 @@ def vor_heben_sichern(db, version, warten_s=None, melden=None, schlafen=time.sle
     melden(f"Sicherung vor dem Update beim Server-Dienst angefordert (Auftrag {nr}) …")
     _protokoll(db, f"Update {info.get('programm')} → {version}: Sicherung angefordert (Auftrag {nr})", str(nr))
     ende = time.monotonic() + warten_s
+    start_bis = time.monotonic() + START_S if START_S < warten_s else None
     while True:
         a = next((x for x in sd.auftraege(db, 50) if int(x["id"]) == nr), None)
+        if a and a["zustand"] == "neu" and start_bis is not None and time.monotonic() >= start_bis:
+            # Echttest 29.11.2026 (0.9.570 → 0.9.571): der Dienst nahm den Auftrag nicht an, erst ein Neustart half.
+            # Jetzt nach START_S die Sicherung selbst machen statt 10 min zu warten und in den Lesemodus zu fallen.
+            return notsicherung(db, info, version, nr, melden)
         if a and a["zustand"] == "fertig":
             _protokoll(db, f"Update {info.get('programm')} → {version}: {a['ergebnis']}", str(nr))
             return a["ergebnis"]
@@ -85,6 +91,30 @@ def vor_heben_sichern(db, version, warten_s=None, melden=None, schlafen=time.sle
                 f"Server sichern: Server sichern --ordner <Server-Ordner> --anlass {ANLASS}, dann innerhalb von "
                 f"{FRISCH_MIN} min erneut starten. Der Server bleibt bis dahin auf Version {info.get('programm')}.")
         schlafen(2.0)
+
+
+def notsicherung(db, info, version, nr, melden):
+    """Sicherung vor dem Update am Arbeitsplatz (PostgreSQL-Abbild mit pg_dump über die Verwalter-Verbindung, geprüft
+    auf Vollständigkeit), wenn der Server-Dienst den Auftrag nicht annimmt. Ergebnis: Text; UpdateFehler sonst."""
+    from . import pg_abbild
+    with db.con:                        # Auftrag zurücknehmen, damit der Dienst ihn später nicht doch noch macht
+        db.con.execute(f"UPDATE {sd.AUFTRAEGE} SET zustand = 'fehler', ergebnis = ?, fertig = now() WHERE id = ? "
+                       "AND zustand = 'neu'", ("nicht angenommen – Sicherung am Arbeitsplatz", nr))
+    ordner = Path(db.pfad).resolve().parent / "Sicherung"
+    ordner.mkdir(parents=True, exist_ok=True)
+    ziel = ordner / f"server_{datetime.datetime.now():%Y-%m-%d_%H%M%S}_{ANLASS}.db"
+    melden(f"Server-Dienst nimmt die Sicherung nicht an: Sicherung an diesem Arbeitsplatz ({ziel.parent}) …")
+    try:
+        abbild = pg_abbild.erstellen(db.con, ziel)
+    except OSError as e:                # pg_abbild.AbbildFehler gehört dazu
+        raise UpdateFehler(
+            f"Der Server-Dienst hat die Sicherung vor dem Update nicht angenommen, und die Sicherung an diesem "
+            f"Arbeitsplatz ist misslungen ({e}). Bitte am Server die Aufgabe „Rohrlaser-Server Rechner“ neu starten. "
+            f"Der Server bleibt bis dahin auf Version {info.get('programm')}.") from e
+    text = (f"Server-Dienst nahm die Sicherung nicht an; Sicherung am Arbeitsplatz {abbild} (geprüft vollständig). "
+            "Bitte am Server die Aufgabe „Rohrlaser-Server Rechner“ prüfen.")
+    _protokoll(db, f"Update {info.get('programm')} → {version}: {text}", str(nr))
+    return text
 
 
 def heben_beginnen(db, version, schema):
@@ -130,15 +160,14 @@ def rollback(server, datei=None, melden=print, mit_ablage=True):
     if x is None:
         raise UpdateFehler("Keine gute Sicherung „vor-update“ gefunden (Liste: Server sicherungen).")
     server.starten()
-    with server.verwalter_verbinden(sb.DATENBANK) as c:
+    with server.programm_verbinden(sb.DATENBANK) as c:      # Daten nie als Superuser lesen (Systemaudit SA-02)
         vorher = sb.info_lesen(c)
     melden(f"Jetziger Stand (Version {vorher.get('programm')}, Schema {vorher.get('schema')}) wird noch gesichert …")
     ss.sichern(server, anlass="vor-rollback", melden=lambda t: melden("  " + str(t)))
     melden(f"Rückweg auf {Path(x['datei']).name} …")
     ss.zurueckholen(server, x["datei"], melden=melden, mit_ablage=mit_ablage)
-    with server.verwalter_verbinden(sb.DATENBANK) as c:
+    with server.programm_verbinden(sb.DATENBANK) as c:
         nachher = sb.info_lesen(c)
-        c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
         from . import server_mehrplatz as sm
         sm.protokoll_tabelle(c)
         c.execute(f"INSERT INTO {sm.PROTOKOLL} (kuerzel, platz, art, objekt, text) VALUES (%s, %s, %s, %s, %s)",

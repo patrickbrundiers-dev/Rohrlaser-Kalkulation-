@@ -3471,6 +3471,7 @@ class Hauptfenster(QMainWindow):
         self.offen = {}             # Angebots-ID -> AngebotSeite
         from . import protokoll
         protokoll.SUPPORT = lambda: self.support_paket()     # Knopf „Support-Paket …“ in der Fehlermeldung (S2a)
+        protokoll.VERBINDUNG = lambda fehler: self.verbindung_weg_melden(fehler)    # B5-02 (29.11.2026)
         try:                        # frühere Zeichnungsablage einmalig aufräumen (seit 0.6.28 entfernt)
             db.zeichnungen_entfernen(self.ablage_lokal())
         except OSError:
@@ -5942,10 +5943,39 @@ class Hauptfenster(QMainWindow):
     def datenordner_oeffnen(self):
         self.datei_oeffnen(self.db.pfad.parent)
 
+    def verbindung_weg_melden(self, fehler):
+        """Verbindung zur Datenbank brach während einer Aktion ab (Laptop-Test 29.11.2026, B5-02: vorher „Unerwarteter
+        Fehler“). Geführte Meldung: Noch einmal (gleich neu verbinden), Weiter (der Wächter verbindet von selbst neu),
+        Beenden. Ergebnis: 'nochmal', 'weiter' oder 'beenden'."""
+        from . import protokoll
+        if self.stumm:
+            return "weiter"
+        while True:
+            box = QMessageBox(QMessageBox.Warning, "Verbindung zum Server unterbrochen", protokoll.verbindung_text(
+                fehler_text(fehler)) + "\n\nLokal arbeiten (eigene Daten dieses PCs) geht nach einem Neustart des "
+                "Programms im Startfenster.")
+            nochmal = box.addButton("Noch einmal", QMessageBox.AcceptRole)
+            box.addButton("Weiter", QMessageBox.RejectRole)
+            beenden = box.addButton("Beenden", QMessageBox.DestructiveRole)
+            box.exec()
+            if box.clickedButton() is beenden:
+                self.close()
+                return "beenden"
+            if box.clickedButton() is not nochmal:
+                return "weiter"
+            if verbindung_waechter.erreichbar(self.db):
+                self.meldung("Verbindung zum Server wieder da.")
+                return "nochmal"
+
     def ablage(self):
         """Ordner für PDF und CSV-Export: mit gemeinsamem Ordner dessen Unterordner „Angebote“ (Einstellung
         teilen_ablage, Patrick 28.10.2026), sonst die eigene Ablage (ablage_lokal)."""
         gemeinsam = teilen.unterordner(self.db, teilen.ANGEBOTE, "teilen_ablage", anlegen=True)
+        if gemeinsam is None and teilen.server(self.db):
+            p, ok, text = teilen.ablage_zustand(self.db)
+            if p is not None and not ok:    # Echttest 29.11.2026: nicht still in den lokalen Ordner ausweichen
+                from . import protokoll
+                protokoll.warnung(f"Ablage am Server nicht erreichbar, Ausgabe vorerst lokal: {text}")
         return gemeinsam if gemeinsam is not None else self.ablage_lokal()
 
     def ablage_lokal(self):
@@ -5967,7 +5997,14 @@ class Hauptfenster(QMainWindow):
         lokal = self.ablage_lokal()
         grund = angebotsordner.teile(kopf)[0]
         if ablage != lokal and not angebotsordner.finden(ablage, grund) and angebotsordner.finden(lokal, grund):
-            ablage = lokal          # Ordner aus der Zeit vor dem gemeinsamen Ordner bleibt, wo er ist
+            if teilen.server(self.db):
+                # Serverbetrieb (Echttest 29.11.2026, Angebot aus der lokalen Datenbank übernommen): jede Ausgabe in
+                # die Ablage am Server; der bisherige Ordner kommt einmal mit (nichts überschrieben, lokal bleibt er)
+                n = angebotsordner.mitnehmen(angebotsordner.finden(lokal, grund), ablage)
+                from . import protokoll
+                protokoll.info(f"Angebotsordner {grund}: {n} Dateien aus {lokal} in die Ablage am Server kopiert")
+            else:
+                ablage = lokal      # Ordner aus der Zeit vor dem gemeinsamen Ordner bleibt, wo er ist
         angebotsordner.umnummerieren_offen(self.db, ablage)
         return angebotsordner.ordner(ablage, kopf)
 

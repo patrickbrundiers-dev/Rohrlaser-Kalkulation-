@@ -483,6 +483,13 @@ def kapitel_vorbereitung(i):
     ], [32, 40, 28])
     i.text("Den Server-Ordner und seine Unterordner legt das Programm beim Einrichten selbst an und setzt die Rechte. "
            "Die IT legt nur das Laufwerk an und gibt dem Dienstkonto dort Vollzugriff.")
+    i.text("Ab 0.9.578 setzt der Assistent (auch Variante <i>Update</i>) im Schritt <i>Server-Ordner absichern</i> "
+           "die Rechte des Server-Ordners ohne Vererbung: nur SYSTEM, Administratoren, der Datenbank-Dienst "
+           "(NetworkService, Ändern) und das Konto der Aufgaben. <i>ca.key</i>, <i>server.key</i> (auch in "
+           "<i>pg</i>), <i>pg_zugang.json</i> und die Zugangsdatei bekommen eigene Rechte (Dienst nur lesen). Der "
+           "Funktionstest prüft danach, dass weder <i>Jeder</i> noch <i>Benutzer</i>, <i>Authentifizierte "
+           "Benutzer</i> oder <i>Gäste</i> dort lesen dürfen, und meldet sonst eine Warnung. Die Ablage behält ihr "
+           "eigenes Recht für die Mitarbeiter-Gruppe.")
     i.abschnitt("Netzwerkfreigabe für die Ablage")
     i.liste(f"Nach der Einrichtung (Schritt 5.4; der Assistent aus 5.1 macht das selbst) den Ordner <i>{SERVER_ORDNER}\\Ablage</i> freigeben, z. B. als "
             f"<i>{FREIGABE}</i>.",
@@ -628,7 +635,9 @@ def kapitel_netzwerk(i):
            f"von Logins <i>{sb.LOGIN_PRAEFIX}…</i> ab, die nicht {sb.ROLLE_VERWALTER} sind; die Datenpflege macht "
            "ohnehin ein Verwalter. Der Superuser liest und schreibt nie in den Programmdaten: Rechner-Dienst, "
            f"Sicherung, Übernahme und Befehle wie <i>status</i> oder <i>ablage</i> arbeiten als <i>{sb.ROLLE_APP}</i>, "
-           "der Superuser nur für Rollen, Rechte und Datenbanken. Rechenaufträge führt der Dienst nur mit erlaubten "
+           "der Superuser nur für Rollen, Rechte und Datenbanken. Das Abmelden von Mitarbeitern (Funktion "
+           "<i>rl_sitzung_beenden</i>) gehört der Rolle <i>rohrlaser_dienst</i> (ohne Anmeldung, kein Superuser, "
+           "darf nur Verbindungen trennen und Abmeldungen eintragen). Rechenaufträge führt der Dienst nur mit erlaubten "
            "Angaben und Dateien aus der Ablage aus; Übernahmen nur, wenn der Auftrag vom Login eines Verwalters stammt "
            "(Spalte <i>login</i>, setzt die Datenbank).")
     i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Rechner-Dienst prüft "
@@ -1038,6 +1047,17 @@ def kapitel_stoerungen(i):
          "Datenbank-Dienst hielt die Dateien offen (Setup vor 0.9.574)",
          "net stop \"Rohrlaser-Datenbank\", Setup wiederholen, danach net start \"Rohrlaser-Datenbank\"; ab "
          "0.9.574 macht das Setup das selbst"],
+        ["Update: „Sicherung vor dem Update nicht gemacht“, danach Lesemodus",
+         "Rechner-Dienst nahm den Auftrag nicht an (vor 0.9.578 half nur ein Neustart der Aufgabe)",
+         "ab 0.9.578 sichert der Arbeitsplatz nach 2 Minuten selbst (Daten\\Sicherung, geprüft) und hebt dann; "
+         "die Aufgabe „Rohrlaser-Server Rechner“ trotzdem prüfen bzw. neu starten"],
+        ["Arbeitsplatz: „Unerwarteter Fehler … VerbindungWeg“ (vor 0.9.578)",
+         "Datenbank-Dienst gestoppt oder Netz weg während einer Aktion",
+         "ab 0.9.578 Meldung „Verbindung zum Server unterbrochen“ (Noch einmal / Weiter / Beenden); Dienst "
+         "„Rohrlaser-Datenbank“ prüfen; das Programm verbindet sich von selbst neu"],
+        ["Funktionstest: „Server-Ordner nicht abgesichert … für alle lesbar“",
+         "Rechte des Server-Ordners von C:\\ geerbt (Einrichtung vor 0.9.578)",
+         "Assistent mit Variante Update ausführen (Schritt Server-Ordner absichern) oder Rechte von Hand wie unter Laufwerke und Ordner"],
         [f"Sicherung älter als {ss.WARNEN_H} Stunden", "Aufgabe fehlgeschlagen, Passwort des Dienstkontos geändert",
          "Aufgabenplanung prüfen; bei neuem Passwort %RL% aufgaben erneut; %RL% sichern von Hand"],
         ["Zweites Ziel fehlgeschlagen (ID 201)", "NAS aus, voll, Freigabe oder Rechte des Dienstkontos",

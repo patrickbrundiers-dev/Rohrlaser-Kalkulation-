@@ -7,7 +7,8 @@ Mit echtem zentralem Server (ZentralerServer, eigener Ordner, freier Port) und e
 - SA-02: Ein Verwalter (darf die Struktur ändern) legt auf allen Tabellen Fallen-Trigger an, die RESET ROLE ausführen
   und sich zum Superuser machen wollen. Danach laufen die Server-Abläufe, die vorher als Superuser in den
   Programmdaten lasen und schrieben (einrichten, Zugangsdatei, Ablage, status, Sperren, Sicherung mit zweitem Ziel,
-  Rechner-Verbindung): kein Login wird Superuser, die Fallen liefen höchstens als rohrlaser_app.
+  Rechner-Verbindung, Abmelden, Assistent, Rückweg nach Update): kein Login wird Superuser, die Fallen liefen
+  höchstens als rohrlaser_app bzw. rohrlaser_dienst (Abmelden).
 - SA-03: Rechenaufträge schreibt jeder Mitarbeiter, auch mit Leserecht, selbst in die Tabelle. Der Rechner-Dienst
   gibt nur erlaubte Angaben mit geprüftem Wert an das Messprogramm (kein --json/--ausgabe an fremde Orte) und nur
   Dateien in der Ablage (kein ../, kein absoluter Pfad).
@@ -22,6 +23,7 @@ import os
 import socket
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -31,6 +33,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 
 from rohrlaser import datenspeicher, pg_lokal, server_betrieb as sb, server_rechte as SR  # noqa: E402
 from rohrlaser import server_rechnen as sr, server_sicherung as ss, server_uebertragen as su  # noqa: E402
+from rohrlaser import server_assistent as sa, server_dienst as sd, server_update as su_  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 if hasattr(os, "getuid") and os.getuid() == 0:
@@ -158,6 +161,7 @@ try:
         with roh("PB", PW_PB) as c:
             c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
             c.execute("CREATE TABLE IF NOT EXISTS public.audit_spur (wer text)")
+            c.execute("GRANT INSERT, SELECT ON public.audit_spur TO PUBLIC")     # auch rohrlaser_dienst
             c.execute(FALLE)
             tabellen = [r[0] for r in c.execute(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = "
@@ -183,10 +187,23 @@ try:
         with server.programm_verbinden() as c:
             assert c.execute("SELECT session_user, current_user").fetchone() == (sb.ROLLE_APP, sb.ROLLE_APP)
             sb.info_setzen(c, audit="1")
+        # Abmelden als Superuser (Befehl abmelden): rl_sitzung_beenden gehört rohrlaser_dienst, kein Superuser
+        assert sb.main(["abmelden", "--kuerzel", "AB", "--ordner", str(server.daten), "--port", str(server.port)],
+                       ausgabe=lambda *_: None) in (0, None)
+        with server.verwalter_verbinden(sb.DATENBANK) as v:
+            eig = v.execute("SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE proname = 'rl_sitzung_beenden'")
+            assert eig.fetchone()[0] == sd.ROLLE_DIENST
+        # Assistent: Funktionstest, Lebenszeichen, Programmdaten; Rückweg nach einem Update (Protokolleintrag)
+        a_ = types.SimpleNamespace(ordner=server.daten, port=server.port, admin="", admin_passwort="")
+        assert sa.programmdaten_anlegen(a_, melden=lambda *_: None) is False
+        sa.lebenszeichen(a_)
+        ss.sichern(server, anlass=su_.ANLASS, melden=lambda *_: None)
+        su_.rollback(server, melden=lambda *_: None, mit_ablage=False)
         with server.verwalter_verbinden(sb.DATENBANK) as v:
             v.execute(f'SET ROLE "{sb.ROLLE_APP}"')
             spur = {r[0] for r in v.execute("SELECT wer FROM public.audit_spur")}
-        assert spur and spur <= {sb.ROLLE_APP, "rl_pb"}, f"Fallen liefen als {spur}"
+        assert spur and spur <= {sb.ROLLE_APP, "rl_pb", sd.ROLLE_DIENST}, f"Fallen liefen als {spur}"
+        assert sd.ROLLE_DIENST in spur, "Falle auf der Abmeldetabelle lief"
         assert superuser() == SUPER_VORHER, f"Superuser jetzt: {superuser()}"
         with roh("PB", PW_PB) as c:     # Fallen wieder weg
             c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
