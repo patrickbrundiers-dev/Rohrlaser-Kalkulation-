@@ -117,7 +117,8 @@ def _runde(p, i, gemeinsam, kollege, nummern, start, lauf):
         p.gehalten += 1
         p.mess("freigeben", sm.freigeben, db, sm.objekt_angebot(gemeinsam))
     p.mess("einstellung", db.einstellung, "stundensatz_laser")
-    p.mess("notiz", teilen.notiz_senden, db, kollege, f"Lastprobe {i}")
+    if kollege:                         # mit einem Platz gibt es keinen Kollegen (Performance-Audit P-04)
+        p.mess("notiz", teilen.notiz_senden, db, kollege, f"Lastprobe {i}")
     p.mess("vorgaenge", sz.abholen, db)
 
 
@@ -157,12 +158,15 @@ def lauf(server, plaetze=25, runden=10, nummern=False, melden=print, adresse="12
         gemeinsam = dbs[0].angebot_neu(dict(kunde="Lastprobe gemeinsam", nummer=f"{NUMMER_PRAEFIX}{lauf}-GEMEINSAM"),
                                        zaehler=False)
         ps = [_Platz(i, d) for i, d in enumerate(dbs)]
+
+        def kollege(nr):                # mit einem Platz gibt es keinen Kollegen für die Notiz (P-04)
+            return kuerzel[(nr + 1) % plaetze] if plaetze > 1 else None
         verbindungen = []
         t0 = time.perf_counter()
         for i in range(runden):
             start = threading.Barrier(plaetze)
-            fs = [threading.Thread(target=_runde, args=(p, i, gemeinsam, kuerzel[(p.nr + 1) % plaetze], nummern,
-                                                         start, lauf), daemon=True) for p in ps]
+            fs = [threading.Thread(target=_runde, args=(p, i, gemeinsam, kollege(p.nr), nummern, start, lauf),
+                                   daemon=True) for p in ps]
             for f in fs:
                 f.start()
             for f in fs:

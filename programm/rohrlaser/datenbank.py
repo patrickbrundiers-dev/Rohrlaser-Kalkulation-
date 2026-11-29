@@ -889,7 +889,7 @@ class Datenbank:
     # Tabellen eines Angebots; alle anderen sind Stammdaten (auch Einstellungen, Kunden, Fracht) und zählen für den
     # Zwischenspeicher von kontext() und tabellen() (Plan C2)
     ANGEBOTS_TABELLEN = ("angebote", "positionen", "step_protokoll", "netze", "fracht_kalkulationen", "staffeln",
-                         "staffel_stufen", "teilen_basis", teilen.PROTOKOLL, teilen.HERKUNFT,
+                         "staffel_stufen", "teilen_basis", teilen.PROTOKOLL, teilen.HERKUNFT, teilen.GEAENDERT,
                          aenderungsverlauf.TABELLE, aenderungsverlauf.STAND) + lager.TABELLEN \
         + fertigung.TABELLEN + etiketten.TABELLEN + reklamation.TABELLEN + auftraege.TABELLEN \
         + rahmenauftrag.TABELLEN
@@ -924,6 +924,13 @@ class Datenbank:
             for art in ("INSERT", "UPDATE", "DELETE"):
                 db_trigger.trigger(self.con, f"stand_{t}_{art.lower()}", t, art,
                                    ["UPDATE stammdaten_stand SET n = n + 1"], temp=True, funktion="stand_zaehlen")
+        if not sqlite and self._darf_struktur_aendern():
+            # Performance-Audit 29.11.2026 (P-03): teilen_geaendert merkt je Angebot, was neu gepackt wird, und ist
+            # keine Stammdatenänderung. Zählte es mit, verwarf jedes neue Angebot an einem Platz die Zwischenspeicher
+            # aller Plätze (Kalkulationsbasis neu laden) und alle stritten um die eine Zeile stammdaten_stand.
+            for t in self.ANGEBOTS_TABELLEN:
+                for art in ("insert", "update", "delete"):
+                    db_trigger.loeschen(self.con, f"stand_{t}_{art}", t)
         self.con.execute(f"UPDATE {tmp}stammdaten_stand SET n = n + 1")
         # Änderungszähler je Angebot (Prüfung „Programm langsam“ 04.11.2026): Angebote und Positionen, damit die
         # Wiederholteil-Suche nur neu rechnet, wenn sich ANDERE Angebote geändert haben (angebote_stand)
@@ -949,6 +956,14 @@ class Datenbank:
         self.con.execute(f"INSERT INTO {tmp}angebot_aenderungen VALUES (-1, 0) ON CONFLICT DO NOTHING")
         self.con.execute(f"UPDATE {tmp}angebot_aenderungen SET n = n + 1 WHERE angebot_id = -1")
         self.con.commit()
+
+    def _darf_struktur_aendern(self):
+        """PostgreSQL: darf diese Verbindung Trigger löschen? Am zentralen Server nur Verwalter (Ereignis-Trigger
+        rl_ddl_schutz, Systemaudit SA-01); am eigenen PC das Programmkonto immer."""
+        r = self.con.execute(
+            "SELECT session_user NOT LIKE 'rl\\_%' OR EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = "
+            "'rohrlaser_verwalter' AND pg_has_role(session_user, r.oid, 'MEMBER'))").fetchone()
+        return bool(r and r[0])
 
     @liest
     def version(self, tabelle, zeilen_id):
