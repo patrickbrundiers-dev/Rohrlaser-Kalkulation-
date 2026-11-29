@@ -16777,6 +16777,11 @@ def kapitel_pflege(i):
            "Signatur und jede Prüfsumme und spielt nie eine ältere Version ein. Wer Dateien in einen Update-Ordner "
            "legt, kann deshalb kein verändertes Programm einschleusen. Gesichert, geschlossen, ausgetauscht und bei "
            "einem Fehler zurückgestellt wird wie beim Online-Update ([[updates]]).")
+    i.text("<b>Größe.</b> Die Update-Datei <i>Rohrlaser-Update.rlupdate</i> enthält immer den vollständigen Stand "
+           "(rund 300 MB; ab 0.9.577 etwa 40 % kleiner als vorher). Die Pakete darin sind mit LZMA gepackt, gleiche "
+           "Dateien von Hauptprogramm und STEP-Import liegen nur einmal darin, und die Bilder dieser Anleitung sind "
+           "mit Farbtabelle gespeichert. Das Online-Update lädt nur die Pakete, die sich geändert haben; nur das "
+           "erste Update nach der Umstellung auf LZMA lädt einmal alle Pakete neu.")
     i.tabelle(["Weg", "Braucht", "Gut für"], [
         ["Internet", "Zugriff auf github.com und *.githubusercontent.com (HTTPS, Port 443)",
          "Einzelplatz, freies Netz"],
@@ -18369,6 +18374,7 @@ def main():
     ap.add_argument("--ziel", default=str(HIER / "Bedienungsanleitung.pdf"))
     ap.add_argument("--kurz", help="Kurzanleitung.pdf (Vorgabe: neben --ziel)")
     ap.add_argument("--bilder", help="vorhandene Bilder verwenden (Ordner mit bilder.json)")
+    ap.add_argument("--gross", action="store_true", help="Bilder nicht verkleinern (Fehlersuche)")
     a = ap.parse_args()
     kurz = a.kurz or str(Path(a.ziel).with_name("Kurzanleitung.pdf"))
     if a.bilder:
@@ -18377,8 +18383,11 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             bilder_erzeugen(tmp)
             ziel = pdf_bauen(tmp, a.ziel, kurz)
+    import pdf_klein        # Bilder mit Farbtabelle: Update-Datei rund 55 MB kleiner (29.11.2026)
     for datei in (ziel, kurz):
-        print(f"{datei}: {Path(datei).stat().st_size // 1024} KB")
+        groessen = None if a.gross else pdf_klein.verkleinern(datei)
+        print(f"{datei}: {Path(datei).stat().st_size // 1024} KB"
+              + (f" (vor dem Verkleinern der Bilder {groessen[0] // 1024} KB)" if groessen else ""))
 
 
 if __name__ == "__main__":

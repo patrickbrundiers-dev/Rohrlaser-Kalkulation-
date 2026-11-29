@@ -355,6 +355,15 @@ jobs:
           # ganzes lib mit Unterordnern (Erweiterungen), ohne .lib/.a/.pdb
           Copy-Item -Recurse "$quelle\lib\*" "$ziel/lib" -Exclude *.lib, *.a, *.pdb
           Copy-Item -Recurse "$quelle\share" "$ziel"
+          # Update-Datei verkleinern (29.11.2026): StackBuilder (Installationshelfer von EnterpriseDB mit
+          # wxWidgets-Oberfläche), Regressionstest-Programme und Meldungstexte außer Deutsch werden nie gebraucht
+          # (rund 10 MB gepackt). Die Proben unten (lokaler Datenspeicher, zentraler Server mit TLS) laufen danach.
+          Remove-Item -Force -ErrorAction SilentlyContinue "$ziel/bin/stackbuilder.exe", "$ziel/bin/wx*.dll", `
+            "$ziel/bin/pg_regress*.exe", "$ziel/bin/pg_isolation_regress.exe", "$ziel/bin/isolationtester.exe", `
+            "$ziel/bin/libpq_pipeline.exe", "$ziel/bin/libpq_testclient.exe", "$ziel/bin/libpq_uri_regress.exe", `
+            "$ziel/bin/*.lib"
+          Get-ChildItem "$ziel/share/locale" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "de" } | Remove-Item -Recurse -Force
+          if (Get-ChildItem "$ziel/bin" -Filter "wx*.dll") { throw "wxWidgets-Bibliotheken noch in pgsql/bin" }
           foreach ($dll in "libssl-3-x64.dll", "libcrypto-3-x64.dll") {
             if (-not (Test-Path "$ziel/bin/$dll")) { throw "$dll fehlt (PostgreSQL ohne OpenSSL?)" }
           }
