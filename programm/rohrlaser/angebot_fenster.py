@@ -6717,7 +6717,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         for pfad, liste in je_datei.items():
             # Ende A/B, im Rohr-Editor für dieses Teil gewählt, gilt auch hier (Regel: alle Editoren, 29.11.2026)
             messwerte = self.step_messen(dateien=[pfad], modus=schnellimport.MODUS_VOLL,
-                                         enden=(schneidweg.lesen(p.get("technik")) or {}).get("ende_a"))
+                                         enden=(schneidweg.lesen(liste[0].get("technik")) or {}).get("ende_a"))
             if not messwerte:
                 continue
             for m in messwerte:
@@ -11025,7 +11025,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if ersetzen is not None:
             modus = schnellimport.MODUS_VOLL
         uhr = __import__("time").perf_counter()
-        gemessen = self.step_messen(dateien, mit_ablage=True, zwischen=True, modus=modus, modus_waehlen=modus is None)
+        # Ende A/B, im Rohr-Editor für die ersetzte Position gewählt, gilt auch beim Neu-Messen aus Art ändern bzw. dem
+        # Knopf „STEP neu einlesen“ der anderen Editoren (Patrick 29.11.2026, Regel: alle Editoren)
+        enden = (schneidweg.lesen(ersetzen.get("technik")) or {}).get("ende_a") if ersetzen is not None else None
+        gemessen = self.step_messen(dateien, mit_ablage=True, zwischen=True, modus=modus, modus_waehlen=modus is None,
+                                    enden=enden)
         if gemessen is None:
             return None
         messwerte, json_ablage = gemessen
@@ -11338,6 +11342,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if ersetzen is not None:    # Art ändern: Pos.-Nummer, Zusatzarbeiten und Arbeitsgänge der alten Position
                 p.update({f: ersetzen.get(f) for f in ("pos", "zusatz", "arbeitsgaenge", "satz", "muster")
                           if ersetzen.get(f) not in (None, "")})
+                wahl = (schneidweg.lesen(ersetzen.get("technik")) or {}).get("ende_a")
+                if wahl is not None and p.get("technik"):       # Wahl Ende A/B bleibt an der Position
+                    p["technik"] = json.dumps(dict(schneidweg.lesen(p["technik"]), ende_a=wahl))
             with tempo.abschnitt("STEP: Positionen speichern"):
                 pid = self.db.position_neu(self.id, p)
                 if netz:

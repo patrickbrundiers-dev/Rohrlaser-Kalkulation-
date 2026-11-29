@@ -136,6 +136,7 @@ TESTS = [
     ("test_werkstatt_artube.py", {}),
     ("test_wenden_artube.py", {}),
     ("test_nesting_wenden.py", {}),
+    ("test_step_enden_editor.py", {}),
     ("test_ovalprofile.py", {}),
     ("test_fehler_0111.py", QT),
     ("test_fehler_0511.py", QT),
