@@ -6,6 +6,14 @@ und kein Prüfwert, nur der öffentliche Lizenzschlüssel (`programm/rohrlaser/l
 
 ## Ausweis ausstellen (nur Patrick, Lizenz-Werkzeug)
 
+**Im Fenster (ab 0.9.564):** Lizenz-Werkzeug starten, oben „Entwickler-Ausweis …“. Name, Laufzeit (12/24/36 Monate),
+Umgebungen (Produktiv, Test, Entwicklung) und Zielordner wählen (Knopf „USB-Stick wählen …“, sonst
+`Rohrlaser-Lizenz\Entwickler`), zweimal das Entwickler-Passwort eingeben, „Ausweis erstellen …“, danach das
+Lizenz-Passwort. Der Einmalcode (Authenticator-App) wird nicht hier eingerichtet, sondern im Programm beim Hinterlegen
+an einer Installation.
+
+**Per Befehl:**
+
 ```
 python werkzeuge/lizenz_werkzeug.py entwickler-ausweis [--name Patrick] [--monate 24]
        [--umgebung produktiv --umgebung test --umgebung entwicklung] [--installation ID]… [--ersetzt EW-…]
@@ -18,12 +26,31 @@ python werkzeuge/lizenz_werkzeug.py entwickler-ausweis [--name Patrick] [--monat
 - Ohne `--installation` gilt der Ausweis an allen Installationen; ohne `--umgebung` in Produktiv, Test und
   Entwicklung. Höchstlaufzeit 3 Jahre.
 
+## Im Programm eingebaut (ohne Stick, ab 0.9.564)
+
+Patrick 29.11.2026: „Ohne USB-Stick direkt im Programm hinterlegen“. Im Lizenz-Werkzeug beim Ausstellen den Haken
+**Für das Programm** setzen (Befehl: `entwickler-ausweis --fuer-programm`). Das Passwort braucht dann mindestens
+16 Zeichen, der Tresor ist absichtlich langsam (scrypt n=2^18, 256 MB, etwa 1 s je Versuch). Die Datei kommt als
+`AUSWEIS = {…}` in `programm/rohrlaser/entwickler_eingebaut.py` und mit dem nächsten Update auf jede Installation.
+
+- Anmeldefenster → Mit Entwickler-Ausweis … → nur das Passwort, an jeder Installation, auch nach Neuinstallation.
+- Reihenfolge der Suche: USB-Stick, dann hinterlegt, dann eingebaut.
+- Kein Passwort und kein Prüfwert im Programm, nur der verschlüsselte Schlüssel. Risiko: Jeder mit dem Programm kann
+  offline Passwörter gegen die Datei probieren; dagegen helfen nur Länge und langsame Prüfung. Ein Einmalcode lässt
+  sich ohne Server nicht sicher prüfen und entfällt bei diesem Weg.
+- Das Programm nimmt einen eingebauten Ausweis mit schnellem Tresor nicht an und lehnt Passwörter unter 16 Zeichen ab.
+- Neues Passwort oder Verdacht: Ausweis sperren (Sperrliste), neuen Ausweis „Für das Programm“ ausstellen, Update.
+- Hinterlegen an einer Installation geht weiter nur nach Anmeldung vom Stick.
+
 ## Anmelden (ab Paket C im Loginfenster)
 
 - Stick einstecken, im Loginfenster „Entwickler“ wählen, Entwickler-Passwort eingeben. Der Stick ist der zweite Faktor.
 - Optional einmal je Installation **hinterlegen** (nur mit dem Stick): danach reicht Passwort plus, wenn eingerichtet,
-  Einmalcode aus der Authenticator-App.
-- Vollzugriff auf alles, auch ohne Platzlizenz und im Lesemodus; Abmeldung nach 15 Minuten ohne Eingabe; jede
+  Einmalcode aus der Authenticator-App. Ab 0.9.564 ist die Hinterlegung gegen Ändern gesichert (TOTP-Geheimnis mit
+  einem Schlüssel aus dem geöffneten Ausweis verschlüsselt, Angabe „mit Einmalcode“ mitgesichert); Hinterlegungen
+  aus 0.9.559–0.9.563 gelten nicht mehr und werden einmal neu hinterlegt.
+- Vollzugriff auf alles, auch ohne Platzlizenz und im Lesemodus (ab 0.9.564 hebt die Entwickler-Sitzung den Lesemodus
+  der Lizenzstelle wirklich auf und schaltet alle Module frei; nach dem Abmelden gilt wieder die Lizenz); Abmeldung nach 15 Minuten ohne Eingabe; jede
   Anmeldung und jeder Zugriff steht im Sicherheitsprotokoll (ohne Passwort).
 
 ## Verlust oder Verdacht

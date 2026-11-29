@@ -13105,7 +13105,26 @@ def kapitel_einstellungen(i):
            "(Datenordner, Unterordner Sicherheit).", kurz=True)
     i.text("<b>Mit Entwickler-Ausweis …</b> im Anmeldefenster ist nur für den Entwickler: mit dem signierten Ausweis "
            "vom USB-Stick (Datei entwickler.ausweis) und seinem Passwort hat er an jeder Installation vollen Zugriff, "
-           "ohne Platzlizenz und ohne Bindung an einen Rechner. Im Programm ist dafür kein Passwort eingebaut.")
+           "ohne Platzlizenz und ohne Bindung an einen Rechner. Im Programm ist dafür kein Passwort eingebaut. "
+           "Seit 0.9.564 blockiert auch eine abgelaufene, fehlende oder gesperrte Lizenz der Installation den "
+           "Entwickler nicht (kein Lesemodus, alle Module). Ist der Ausweis im Programm eingebaut, reicht im "
+           "Anmeldefenster das Passwort, ganz ohne Stick. Warum die Lizenz nicht gilt, steht als Hinweis in der "
+           "Statuszeile, und nach "
+           "dem Abmelden gilt wieder die Lizenz. Ein an der Installation hinterlegter Ausweis ist gegen Ändern "
+           "gesichert: Wer die Datei bearbeitet, um z. B. den Einmalcode abzuschalten, macht sie ungültig; dann "
+           "einmal mit dem Stick anmelden und neu hinterlegen. Hinterlegungen von 0.9.559 bis 0.9.563 gelten "
+           "deshalb nicht mehr und müssen einmal neu hinterlegt werden.")
+    i.text("<b>Menü Entwickler</b> (nur nach Anmeldung mit dem Ausweis sichtbar): <b>Entwickler-Übersicht …</b> "
+           "(Strg+Alt+E) zeigt in Reitern den Stand dieser Installation: System (Programmversion, Datenbank und "
+           "Schema, Server und Verbindung, Lesemodus, Installation, Arbeitsplatz, Lizenz), Sitzungen, Arbeitsplätze, "
+           "Lizenzen (aktiv, abgelaufen, ersetzt, gesperrt, mit Modulen und Benutzerzahl), Konten, Rechte je Rolle, "
+           "Sicherheitsprotokoll, Anmeldeversuche, Lizenzprotokoll und Übernahme der Benutzer. Passwörter, PINs, "
+           "Einmalcode-Geheimnisse und Tokens stehen nie darin. <b>Aktualisieren</b> liest neu, <b>Als Text "
+           "kopieren</b> legt alles für den Support in die Zwischenablage. Geändert wird über die vorhandenen Seiten: "
+           "<b>Arbeitsplätze, Benutzer und Rechte …</b>, <b>Admin-Schutz der Einstellungen</b> und <b>Lizenz …</b>.")
+    i.text("Auch im Lesemodus der Lizenz (Ansehen ja, Ändern nein) zählen Fehlversuche bei der Anmeldung und "
+           "benutzte Einmalcodes weiter: Die Datenbank nimmt dann nichts an, deshalb merkt sich das Programm sie im "
+           "Datenordner (Unterordner Sicherheit), bis die Datenbank wieder schreibt.")
     i.text("<b>Rechte im Programmkern</b> (seit 0.9.563): Ist jemand angemeldet, prüft das Programm das passende "
            "Einzelrecht bei jeder Änderung an den Daten, egal ob über Knopf, Menü, Tastenkürzel, Import oder "
            "Hintergrundauftrag. Beispiele: Angebote löschen braucht <i>Angebote löschen</i>, Maschinen und "
@@ -17652,6 +17671,18 @@ def kapitel_lizenz(i):
             "Plätze ziehen mit. Weniger Plätze als belegt lehnt das Werkzeug ab. Ersetzte Lizenzen zeigt der Haken "
             "<i>ersetzte Lizenzen zeigen</i>.",
             "<b>Sperren …</b>: ganze Lizenz mit allen Plätzen auf die Sperrliste.")
+    i.text("<b>Entwickler-Ausweis …</b> (oben im Hauptfenster des Lizenz-Werkzeugs, seit 0.9.564) stellt Patricks "
+           "persönlichen Ausweis aus: Name, Laufzeit (12, 24 oder 36 Monate), Umgebungen (Produktiv, Test, "
+           "Entwicklung) und Zielordner wählen; <b>USB-Stick wählen …</b> legt die Datei entwickler.ausweis direkt "
+           "auf den Stick. Dann zweimal das Entwickler-Passwort (mindestens 12 Zeichen, mindestens 6 verschiedene) "
+           "und mit <b>Ausweis erstellen …</b> das Lizenz-Passwort. Der Ausweis kommt mit Nummer EW-… ins Register; "
+           "gesperrt wird er wie eine Lizenz über die Sperrliste. Den Einmalcode der Authenticator-App richtet man "
+           "nicht hier ein, sondern im Programm beim Hinterlegen an einer Installation. Mit dem Haken <b>Für das "
+           "Programm (ohne USB-Stick, Passwort ab 16 Zeichen)</b> entsteht der Ausweis zum Einbauen ins Programm: "
+           "Die Datei an den Entwickler geben, sie kommt ins nächste Update. Danach reicht an jeder Installation, "
+           "auch nach einer Neuinstallation, das Passwort. Weil jede Installation diese verschlüsselte Datei hat, "
+           "verlangt das Programm dafür mindestens 16 Zeichen und prüft absichtlich langsam (etwa 1 Sekunde). Ein "
+           "neues Passwort braucht einen neuen Ausweis und ein Update.")
     i.abschnitt("Hauptadmin-Lizenz (ohne Rechner-ID)", marke="hauptadmin")
     i.text("Die <b>Hauptadmin-Lizenz</b> ist Patricks persönliche Lizenz. Sie ist an keinen Rechner gebunden, gilt "
            "auf beliebig vielen eigenen Rechnern und ist unbefristet, bis sie im Lizenz-Werkzeug gesperrt wird. "

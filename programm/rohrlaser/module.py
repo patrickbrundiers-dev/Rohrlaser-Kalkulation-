@@ -56,8 +56,8 @@ def setzen(module):
 
 
 def aus_zustand(z):
-    """Module aus einem Lizenzzustand: Hauptadmin, Lesemodus-Stufe-1 und alte Lizenzen = alle."""
-    if z is None or getattr(z, "hauptadmin", False) or not getattr(z, "inhalt", None):
+    """Module aus einem Lizenzzustand: Hauptadmin, Entwickler, Lesemodus-Stufe-1 und alte Lizenzen = alle."""
+    if z is None or getattr(z, "hauptadmin", False) or getattr(z, "entwickler", False) or not getattr(z, "inhalt", None):
         return None
     return z.inhalt.get("funktionen") or [ALLE]
 

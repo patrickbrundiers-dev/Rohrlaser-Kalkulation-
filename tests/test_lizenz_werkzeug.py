@@ -234,4 +234,34 @@ assert w.tabelle.item(zeile, 0).background().color().name().upper() == fw.FARBE[
 leer = fw.Fenster(tmp / "leer")
 assert leer.erinnerung.isHidden() and leer.tabelle.rowCount() == 0
 ok("Fenster: Status-Spalte, Farbe, Erinnerung, Suche")
+
+# Fenster: Entwickler-Ausweis (Zugangssystem Paket F)
+from rohrlaser import zugang_ausweis as AW  # noqa: E402
+stick = tmp / "stick"
+werte = dict(name="Patrick", monate=24, umgebungen=["produktiv", "test"], ziel=str(stick), passwort="kurz",
+             wiederholung="kurz", kdf=dict(n=2 ** 14), still=True)
+fw.QMessageBox.warning = staticmethod(lambda *a, **k: None)
+assert w.entwickler_ausweis(dict(werte), pw=PW) is None, "zu kurzes Passwort abgelehnt"
+assert w.entwickler_ausweis(dict(werte, passwort="Entwickler-2026-lang", wiederholung="anders-2026-lang"),
+                            pw=PW) is None, "Wiederholung muss passen"
+assert w.entwickler_ausweis(dict(werte, passwort="Entwickler-2026-lang", wiederholung="Entwickler-2026-lang",
+                                 umgebungen=[]), pw=PW) is None, "ohne Umgebung abgelehnt"
+datei = w.entwickler_ausweis(dict(werte, passwort="Entwickler-2026-lang", wiederholung="Entwickler-2026-lang"), pw=PW)
+assert datei == stick / AW.DATEI and datei.is_file()
+_, inhalt = AW.pruefen(datei, SCHLUESSEL)
+assert inhalt["umgebungen"] == ["produktiv", "test"] and inhalt["name"] == "Patrick"
+assert AW.tresor_oeffnen(__import__("json").loads(datei.read_text(encoding="utf-8")), "Entwickler-2026-lang")
+assert "Entwickler-2026-lang" not in datei.read_text(encoding="utf-8")
+assert any(z["lizenz_id"] == inhalt["ausweis_id"] for z in wz.register_lesen(ordner)), "im Register"
+d = fw.AusweisDialog(w, tmp)
+assert len(d.umgebungen) == len(AW.UMGEBUNGEN) and d.monate.currentData() == 24
+lang = "Entwickler-2026-sehr-lang"
+assert w.entwickler_ausweis(dict(werte, passwort="Entwickler-2026", wiederholung="Entwickler-2026", programm=True),
+                            pw=PW) is None, "für das Programm: unter 16 Zeichen abgelehnt"
+datei = w.entwickler_ausweis(dict(werte, passwort=lang, wiederholung=lang, programm=True), pw=PW)
+eingebaut = __import__("json").loads(datei.read_text(encoding="utf-8"))
+assert eingebaut["tresor"]["n"] >= AW.EINGEBAUT_KDF_N and not AW.eingebaut_tauglich(eingebaut), "langsamer Tresor"
+assert d.programm.text().startswith("Für das Programm") and d.werte()["programm"] is False
+ok("Fenster: Entwickler-Ausweis für das Programm (ab 16 Zeichen, langsamer Tresor)")
+ok("Fenster: Entwickler-Ausweis auf den Stick (Passwortregeln, Wiederholung, Umgebungen, Register, ohne Klartext)")
 print("Alle Lizenz-Werkzeug-Prüfungen bestanden.")
