@@ -396,6 +396,8 @@ def puls(fenster):
     if jetzt_ - merk.get("zeit", -1e9) < sm.PULS_S - 1:
         return None
     merk["zeit"] = jetzt_
+    if abmeldung_pruefen(fenster, merk):
+        return None
     offen = _offen_eigene(fenster)
     try:
         halte = sm.puls(db, offen, teilen._zeilen_frisch(db, teilen._utc(teilen.uhr_versatz(db))))
@@ -422,6 +424,34 @@ def puls(fenster):
         fenster.meldung(f"Vorgänge der Kollegen nicht lesbar: {fehler_text(e)}", fehler=True)
     sicherung_warnen(fenster)
     return halte
+
+
+def abmeldung_pruefen(fenster, merk):
+    """Paket A 29.11.: hat ein Verwalter diesen Mitarbeiter am Server abgemeldet (Serververwaltung oder Befehl
+    „abmelden“), schließt sich das Programm mit Hinweis. Ergebnis: True, wenn abgemeldet."""
+    from . import server_dienst
+    db = fenster.db
+    try:
+        if "abmelden_ab" not in merk:       # nur Abmeldungen nach dem Start dieses Programms zählen
+            merk["abmelden_ab"] = db.con.execute("SELECT now()::text").fetchone()[0]
+            return False
+        a = server_dienst.abmeldung_pruefen(db, merk["abmelden_ab"])
+    except db_verbindung.DbFehler:
+        return False
+    if not a:
+        return False
+    merk["abmelden_ab"] = "infinity"
+    text = (f"Der Administrator {a['von']} hat Sie am Server abgemeldet ({a['zeit']})."
+            + (f"\nGrund: {a['grund']}" if a["grund"] else "") + "\nIhre Eingaben sind gespeichert. Das Programm "
+            "wird geschlossen; danach können Sie es neu starten und sich wieder anmelden.")
+    from PySide6.QtCore import QTimer
+    fenster.meldung("Vom Administrator abgemeldet.", fehler=True)
+
+    def schliessen():
+        fenster.close()
+        QMessageBox.information(None, f"{NAME} – abgemeldet", text)
+    QTimer.singleShot(0, schliessen)
+    return True
 
 
 def sicherung_warnen(fenster):

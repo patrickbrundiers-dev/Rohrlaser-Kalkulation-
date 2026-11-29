@@ -35,7 +35,7 @@ import secrets
 import socket
 from pathlib import Path
 
-from . import db_verbindung, pg_lokal
+from . import db_verbindung, pg_lokal, server_dienst
 from .zahlen import jetzt_text as _jetzt
 
 ART = "server"                      # Merkdatei art=server
@@ -194,7 +194,8 @@ class ZentralerServer(pg_lokal.LokalerServer):
                 "ssl = on\nssl_cert_file = 'server.crt'\nssl_key_file = 'server.key'\n"
                 "ssl_min_protocol_version = 'TLSv1.2'\npassword_encryption = 'scram-sha-256'\n"
                 "idle_in_transaction_session_timeout = '10min'\ntcp_keepalives_idle = 60\n"
-                + "".join(f"{k} = {v}\n" for k, v in pg_lokal.PROTOKOLL.items()))
+                + "".join(f"{k} = {v}\n" for k, v in pg_lokal.PROTOKOLL.items())
+                + server_dienst.konfiguration(server_dienst.auth_delay_da(self)))
 
     def _nach_initdb(self):
         info = zertifikate_erzeugen(self.daten, self.namen)
@@ -203,12 +204,25 @@ class ZentralerServer(pg_lokal.LokalerServer):
             ziel.write_bytes((self.daten / n).read_bytes())
             with contextlib.suppress(OSError):
                 os.chmod(ziel, 0o600)
-        # Zugang aus dem Netz nur verschlüsselt und mit Passwort; ohne TLS passt keine Zeile (abgewiesen).
-        # Auf dem Server-Rechner selbst (127.0.0.1) gelten die Zeilen von initdb (scram-sha-256).
-        with open(self.pg / "pg_hba.conf", "a", encoding="utf-8") as f:
-            f.write("\n# Rohrlaser-Kalkulation: Arbeitsplätze im Netz nur mit TLS und Passwort\n"
-                    "hostssl all all 0.0.0.0/0 scram-sha-256\nhostssl all all ::/0 scram-sha-256\n")
+        # Zugang aus dem Netz nur verschlüsselt, mit Passwort und nur aus den freigegebenen Netzen (Paket A 29.11.);
+        # ohne TLS passt keine Zeile (abgewiesen). Am Server-Rechner selbst gelten die Zeilen von initdb.
+        server_dienst.hba_schreiben(self)
         self.zertifikat = info
+
+    def _starten(self, warten_s):
+        """Start: pg_hba.conf auf Stand (Netze, Verwalter nur lokal), dann über den Windows-Dienst, wenn er
+        eingetragen ist, sonst wie am Einzelplatz mit pg_ctl."""
+        server_dienst.hba_schreiben(self)
+        if server_dienst.dienst_da():
+            server_dienst.dienst_starten(self, max(int(warten_s), 60))
+            return
+        super()._starten(warten_s)
+
+    def stoppen(self, art="fast"):
+        if server_dienst.dienst_da():
+            server_dienst.dienst_stoppen(self)
+            return
+        super().stoppen(art)
 
     def _port_waehlen(self):
         with socket.socket() as s:
@@ -291,6 +305,7 @@ def rollen_einrichten(con):
     server_mehrplatz.verwalter_einrichten(con)
     from . import server_rechte             # Rechtegruppen je Einzelrecht (Zugangssystem Paket E)
     server_rechte.verwalter_einrichten(con)
+    server_dienst.verwalter_einrichten(con)  # Lebenszeichen, Anmeldeschutz, Sitzungen (Paket A 29.11.)
 
 
 def info_einrichten(con):
@@ -578,6 +593,14 @@ def _probe(z, passwort):
             raise AnmeldeFehler("Kürzel oder Passwort stimmt nicht.") from e
         if "not permitted to log in" in text or "darf sich nicht anmelden" in text:
             raise AnmeldeFehler("Dieser Benutzer ist am Server gesperrt.") from e
+        if "rejects connection" in text or "weist Verbindung" in text:
+            raise AnmeldeFehler("Der Server lässt diese Anmeldung gerade nicht zu: nach zu vielen Fehlversuchen ist "
+                                "das Kürzel oder dieser Arbeitsplatz kurz gesperrt (1 bis 60 Minuten), oder der "
+                                "Zugang ist nur am Server-Rechner erlaubt. Bitte später erneut versuchen oder den "
+                                "Administrator fragen.") from e
+        if "no pg_hba.conf entry" in text or "kein pg_hba.conf-Eintrag" in text:
+            raise AnmeldeFehler("Dieser Arbeitsplatz liegt nicht im freigegebenen Netz des Servers. Der Administrator "
+                                "kann das Netz freigeben (Server-Befehl „netz“).") from e
         if "certificate" in text.lower() or "zertifikat" in text.lower() or "SSL" in text:
             raise ZertifikatFehler("Der Server weist sich nicht mit dem erwarteten Zertifikat aus. Bitte die "
                                    "Zugangsdatei vom Administrator neu einlesen. (" + text.splitlines()[0] + ")") from e
@@ -694,6 +717,7 @@ def pflege_fertig(con, programm, schema):
     server_rechnen.einrichten(con)          # Rechenaufträge (S4)
     from . import server_zusammenarbeit
     server_zusammenarbeit.einrichten(con)   # Übergaben, Anfragen, Notizen (S4b)
+    server_dienst.einrichten(con)           # Lebenszeichen, Anmeldeschutz, Abmeldungen (Paket A 29.11.)
     info_setzen(con, programm=programm, schema=schema, pflege=programm, gehoben=_jetzt(),
                 gehoben_von=angemeldet())
 
@@ -829,6 +853,16 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       eingespielt und geprüft, dann getauscht), die Ablage ebenso; auch zum Umzug auf einen neuen Server-Rechner
       (--mit-zertifikat: Zertifikate und Zugangsdatei aus der Sicherung, die Arbeitsplätze verbinden sich ohne
       neue Zugangsdatei)
+  dienst --ordner ORDNER [--entfernen] [--konto KONTO]
+      Datenbank als Windows-Dienst „Rohrlaser-Datenbank“ eintragen (startet automatisch, nach einem Absturz neu;
+      Vorgabe Konto NetworkService) bzw. austragen (Daten bleiben)
+  netz --ordner ORDNER [--netz samenet|192.168.1.0/24|alle ...]
+      Netze, aus denen sich Arbeitsplätze anmelden dürfen (Vorgabe samenet = Netze dieses Rechners)
+  sitzungen --ordner ORDNER    Verbindungen der Mitarbeiter am Server anzeigen
+  abmelden --ordner ORDNER --kuerzel KÜRZEL [--grund TEXT]
+      Mitarbeiter abmelden: Verbindungen trennen, sein Programm schließt sich beim nächsten Puls
+  schutz --ordner ORDNER [--entsperren KÜRZEL_ODER_ADRESSE]
+      Sperren des Anmeldeschutzes anzeigen bzw. aufheben (nach 5 Fehlversuchen je Kürzel, 20 je Adresse)
   aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME]
       Windows-Aufgabenplanung: Server und Rechner beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
@@ -845,7 +879,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("befehl", choices=("einrichten", "starten", "stoppen", "status", "benutzer", "zugang", "ablage",
                                          "rechnen", "uebernehmen", "dazunehmen", "vergleichen",
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
-                                         "sicherungsziel"))
+                                         "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz"))
     p.add_argument("--ordner", required=True)
     p.add_argument("--admin")
     p.add_argument("--name", default="")
@@ -868,6 +902,10 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--ohne-ablage", action="store_true")
     p.add_argument("--anlass", default="taeglich")
     p.add_argument("--konto")
+    p.add_argument("--entfernen", action="store_true")
+    p.add_argument("--netz", nargs="*")
+    p.add_argument("--grund", default="")
+    p.add_argument("--entsperren")
     a = p.parse_args(argv)
     lies = eingabe or (lambda frage: getpass.getpass(frage))
 
@@ -890,7 +928,43 @@ def main(argv=None, eingabe=None, ausgabe=print):
         s.starten()
         with s.verwalter_verbinden(DATENBANK) as con:      # Rollen und Serverfunktionen auf diesen Stand
             rollen_einrichten(con)
+            neu = server_dienst.konfiguration_nachziehen(con, s)
         ausgabe(f"Server läuft (Port {s.port}).")
+        if neu:
+            ausgabe("Neue Einstellungen (" + ", ".join(neu) + ") wirken nach dem nächsten Neustart des Servers.")
+    elif a.befehl == "dienst":
+        if a.entfernen:
+            ausgabe("Dienst ausgetragen." if server_dienst.dienst_entfernen(s) else "Kein Dienst eingetragen.")
+        else:
+            for z in server_dienst.dienst_einrichten(s, a.konto or server_dienst.DIENST_KONTO):
+                ausgabe(z)
+            ausgabe(f"Datenbank läuft als Windows-Dienst {server_dienst.DIENST_NAME} (Neustart nach Absturz).")
+    elif a.befehl == "netz":
+        if a.netz:
+            server_dienst.netze_setzen(s, a.netz)
+            if s.laeuft() and server_dienst.hba_schreiben(s):
+                with s.verwalter_verbinden() as con:
+                    con.execute("SELECT pg_reload_conf()")
+        ausgabe("Freigegebene Netze: " + ", ".join(server_dienst.netze_lesen(s)))
+    elif a.befehl in ("sitzungen", "abmelden", "schutz"):
+        with s.verwalter_verbinden(DATENBANK) as con:
+            if a.befehl == "sitzungen":
+                for z in server_dienst.sitzungen(con):
+                    ausgabe(f"  {z['kuerzel']:<8} {z['adresse']:<16} seit {z['seit']}  {z['zustand']:<8} "
+                            f"{z['programm']}")
+            elif a.befehl == "abmelden":
+                if not a.kuerzel:
+                    raise ServerFehler("Bitte --kuerzel angeben.")
+                n = server_dienst.abmelden_lassen(con, a.kuerzel, a.grund)
+                ausgabe(f"{a.kuerzel.upper()} abgemeldet ({n} Verbindungen getrennt).")
+            else:
+                con.execute(f'SET ROLE "{ROLLE_APP}"')
+                if a.entsperren:
+                    n = server_dienst.entsperren(con, a.entsperren)
+                    ausgabe(f"{n} Sperre(n) aufgehoben.")
+                liste = server_dienst.gesperrt(con)
+                ausgabe("Keine Sperren." if not liste else "\n".join(f"  {w} ({art}) gesperrt bis {bis}"
+                                                                     for art, w, bis in liste))
     elif a.befehl == "stoppen":
         s.stoppen()
         ausgabe("Server beendet.")
@@ -905,6 +979,13 @@ def main(argv=None, eingabe=None, ausgabe=print):
                     f"Schema {i.get('schema', '–')}, {n} Verbindungen")
             from . import server_sicherung
             ausgabe(server_sicherung.zustand(i)[0])
+            with contextlib.suppress(Exception):
+                con.execute(f'SET ROLE "{ROLLE_APP}"')
+                ausgabe(server_dienst.zustand_text(server_dienst.zustand(con)))
+                con.execute("RESET ROLE")
+            ausgabe(f"Windows-Dienst {server_dienst.DIENST_NAME}: "
+                    + ("eingetragen" if server_dienst.dienst_da() else "nicht eingetragen (Start über Aufgabenplanung)")
+                    + "; freigegebene Netze: " + ", ".join(server_dienst.netze_lesen(s)))
             for b in benutzer_liste(con):
                 ausgabe(f"  {b['kuerzel']:<8} {b['recht']:<11} {'gesperrt' if b['gesperrt'] else ''} {b['name']}")
     elif a.befehl == "benutzer":
@@ -1023,11 +1104,18 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
         raise ServerFehler("Messprogramm STEP-Import fehlt auf diesem Rechner (Ordner STEP-Import im Programmordner).")
     gesehen = set()
 
-    def entwickler():               # Anmeldedienst für den Entwickler-Ausweis (Zugangssystem Paket E)
+    waechter = server_dienst.Waechter(s, verbinden, lambda: s.verwalter_verbinden(DATENBANK), VERSION, ausgabe)
+
+    def nebenbei():
+        try:                        # Lebenszeichen, Anmeldeschutz, Netz (Paket A 29.11.)
+            waechter.runde()
+        except Exception as e:      # noqa: BLE001 – Entwickler-Anmeldung und Rechnen gehen trotzdem weiter
+            ausgabe(f"Dienst: {e}")
+        # Anmeldedienst für den Entwickler-Ausweis (Zugangssystem Paket E)
         zugang_server.bearbeiten(ablage_, lambda: s.verwalter_verbinden(DATENBANK), kennung,
                                  info.get("umgebung") or "produktiv", gesehen=gesehen, protokoll=ausgabe)
     return server_rechnen.Rechner(verbinden, ablage_, befehl, VERSION, prozesse=prozesse, ausgabe=ausgabe,
-                                  nebenbei=entwickler)
+                                  nebenbei=nebenbei)
 
 
 def konsole_main(argv):

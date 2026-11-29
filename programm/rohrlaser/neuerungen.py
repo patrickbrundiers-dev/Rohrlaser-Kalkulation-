@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.565", "<b>Server-Kern im Dauerbetrieb</b> ([[admin_server]]): Die zentrale Datenbank nimmt Anmeldungen "
+                "nur noch aus dem Firmennetz an, der Verwalter-Login nur am Server-Rechner selbst. Nach 5 falschen "
+                "Passwörtern sperrt der Server das Kürzel (nach 20 die Adresse) für 1 bis 60 Minuten, ohne zu "
+                "verraten, ob ein Passwort stimmt. Verwalter sehen alle Sitzungen und können einen Mitarbeiter "
+                "abmelden; sein Programm schließt sich mit Hinweis. Der Server-Dienst meldet CPU, Arbeitsspeicher, "
+                "Plattenplatz und Laufzeit, die Datenbank läuft auf Wunsch als Windows-Dienst mit Neustart nach "
+                "Absturz; der Einrichtungs-Assistent richtet beides mit ein.",
+     "Server: nur Firmennetz, Sperre nach Fehlversuchen, Sitzungen abmelden, Systemwerte, Windows-Dienst."],
     ["0.9.564", "<b>Entwickler-Übersicht</b> ([[benutzer_rollen]]): Nach der Anmeldung mit dem Entwickler-Ausweis "
                 "gibt es das Menü <i>Entwickler</i> mit der Übersicht (Strg+Alt+E): Programmversion, Datenbank, "
                 "Server, Sitzungen, Arbeitsplätze, Lizenzen mit Modulen, Konten, Rechte je Rolle, Protokolle und "

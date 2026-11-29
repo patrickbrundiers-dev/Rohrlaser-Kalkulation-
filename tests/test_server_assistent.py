@@ -69,7 +69,11 @@ s = sa.schritte(a)
 titel = [x.titel for x in s]
 assert titel[0] == "Voraussetzungen prüfen" and titel[1].startswith("Server anlegen") and titel[-1] == "Zustand prüfen"
 arten = [x.befehl[0] for x in s if x.art == "server"]
-assert arten == ["einrichten", "ablage", "sicherungsziel", "aufgaben", "sichern", "status"], arten
+assert arten == ["einrichten", "netz", "ablage", "sicherungsziel", "aufgaben", "sichern", "status"], arten
+netz = next(x.befehl for x in s if x.befehl and x.befehl[0] == "netz")
+assert netz[netz.index("--netz") + 1:] == ["LocalSubnet"], "Datenbank-Netz wie die Firewall-Regel"
+dienst = [x for x in s if x.art == "dienst"]
+assert len(dienst) == 1 and dienst[0].befehl[0] == "dienst" and not dienst[0].pflicht
 win = [x for x in s if x.art == "windows"]
 assert len(win) == 2 and not win[0].pflicht and win[1].pflicht
 assert "New-NetFirewallRule" in win[0].befehl[0] and f"-LocalPort {a.port}" in win[0].befehl[0]
@@ -82,7 +86,7 @@ auf = next(x.befehl for x in s if x.befehl and x.befehl[0] == "aufgaben")
 assert auf[auf.index("--uhrzeit") + 1] == ss.UHRZEITEN and auf[auf.index("--konto") + 1] == "FIRMA\\pb"
 s2 = sa.schritte(angaben(firewall=False, freigabe=False, erste_sicherung=False, ablage_pfad=r"\\X\Y"))
 assert [x.art for x in s2].count("windows") == 0 and [x.befehl[0] for x in s2 if x.art == "server"] == \
-    ["einrichten", "ablage", "aufgaben", "status"]
+    ["einrichten", "netz", "ablage", "aufgaben", "status"]
 assert all(PW not in " ".join(x.befehl) for x in s), "Passwort nie in der Befehlszeile"
 ok("Schritte in Handbuch-Reihenfolge; Firewall/Freigabe/NAS/erste Sicherung je nach Angabe; kein Passwort im Befehl")
 
