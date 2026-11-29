@@ -34,6 +34,7 @@ import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from . import pg_lokal
 from . import server_betrieb as sb
 from . import server_finden as sf
 from . import server_sicherung as ss
@@ -241,6 +242,7 @@ def schritte(a):
         s.append(Schritt("Zweites Sicherungsziel eintragen", "server", ["sicherungsziel", *o, "--pfad", a.nas]))
     s.append(Schritt("Aufgabenplanung: Start, Rechner-Dienst, Sicherung"
                      + (" (nur bei Anmeldung)" if a.nur_angemeldet else ""), "server", aufgaben_befehl(a)))
+    s.append(rechte_schritt(a))
     if a.erste_sicherung:
         s.append(Schritt("Erste Sicherung mit Rücksicherungsprobe", "server", ["sichern", *o, "--anlass",
                                                                                "Einrichtung"]))
@@ -265,6 +267,58 @@ def braucht_konto_passwort(a, nr):
     benutzt und der Schritt brach sofort mit demselben Fehler ab)."""
     liste = schritte(a)
     return 1 <= nr <= len(liste) and (liste[nr - 1].befehl or [""])[0] == "aufgaben"
+
+
+# Sicherheitsbefund S-01 (Laptop-Test 29.11.2026): Schlüssel der Zertifizierungsstelle, Serverschlüssel und
+# Zugangsdaten im Server-Ordner waren für alle Windows-Benutzer lesbar und änderbar (Rechte von C:\ geerbt).
+# Der Server-Ordner bekommt eigene Rechte ohne Vererbung: SYSTEM, Administratoren, der Datenbank-Dienst
+# (NetworkService) und das Konto der Aufgaben. Die Ablage behält ihr eigenes Recht für die Mitarbeiter-Gruppe.
+SID_SYSTEM, SID_ADMINS, SID_DIENST = "S-1-5-18", "S-1-5-32-544", "S-1-5-20"
+SID_OFFEN = {"S-1-1-0": "Jeder", "S-1-5-11": "Authentifizierte Benutzer", "S-1-5-32-545": "Benutzer",
+             "S-1-5-32-546": "Gäste"}
+GEHEIME_DATEIEN = ("ca.key", "server.key", pg_lokal.ZUGANG, "pg/server.key")
+
+
+def geheime_dateien(a):
+    """Pfade (Text) der Dateien mit Schlüsseln und Zugangsdaten im Server-Ordner, dazu die Zugangsdatei."""
+    o = a.ordner.rstrip("\\/")
+    t = "\\" if "\\" in o or os.name == "nt" else "/"
+    return [o + t + n.replace("/", t) for n in (*GEHEIME_DATEIEN, sb.ZUGANG_DATEI)]
+
+
+def rechte_befehl(a, konto=None):
+    """PowerShell: Rechte des Server-Ordners ohne Vererbung (S-01), die geheimen Dateien zusätzlich nur lesbar für
+    Dienst und Aufgaben-Konto; danach die Prüfung (rechte_pruefen_befehl)."""
+    konto = konto or a.konto or ss.konto_vorgabe()
+    befehl = (f"$p = {ps_text(a.ordner.rstrip(chr(92) + '/'))}; $k = {ps_text(konto)}; "
+              f"icacls $p /inheritance:r /grant:r '*{SID_SYSTEM}:(OI)(CI)F' '*{SID_ADMINS}:(OI)(CI)F' "
+              f"'*{SID_DIENST}:(OI)(CI)M' ($k + ':(OI)(CI)F') /q | Out-Null; "
+              "if ($LASTEXITCODE -ne 0) { throw 'icacls Server-Ordner fehlgeschlagen' }; ")
+    for f in geheime_dateien(a):
+        befehl += (f"$f = {ps_text(f)}; if (Test-Path -LiteralPath $f) {{ icacls $f /inheritance:r /grant:r "
+                   f"'*{SID_SYSTEM}:F' '*{SID_ADMINS}:F' '*{SID_DIENST}:R' ($k + ':F') /q | Out-Null; "
+                   "if ($LASTEXITCODE -ne 0) { throw ('icacls fehlgeschlagen: ' + $f) } }; ")
+    return befehl + rechte_pruefen_befehl(a)
+
+
+def rechte_pruefen_befehl(a):
+    """PowerShell: Fehler (throw), wenn Server-Ordner oder eine geheime Datei für Jeder/Benutzer/Authentifizierte
+    Benutzer/Gäste lesbar ist oder ihre Rechte noch erbt; sonst Ausgabe 'Rechte gut: n Dateien'."""
+    sids = ", ".join(ps_text(x) for x in SID_OFFEN)
+    ziele = ", ".join(ps_text(x) for x in [a.ordner.rstrip("\\/"), *geheime_dateien(a)])
+    return (f"$offen = @({sids}); $n = 0; $fehler = @(); foreach ($f in @({ziele})) {{ "
+            "if (-not (Test-Path -LiteralPath $f)) { continue }; $n++; $acl = Get-Acl -LiteralPath $f; "
+            "if (-not $acl.AreAccessRulesProtected) { $fehler += ($f + ': erbt Rechte') }; "
+            "foreach ($r in $acl.Access) { try { $sid = $r.IdentityReference.Translate("
+            "[System.Security.Principal.SecurityIdentifier]).Value } catch { $sid = '' }; "
+            "if ($offen -contains $sid) { $fehler += ($f + ': ' + $r.IdentityReference.Value) } } }; "
+            "if ($fehler.Count -gt 0) { throw ('Für alle lesbar: ' + ($fehler -join '; ')) }; "
+            "'Rechte gut: ' + $n + ' Ordner/Dateien nur für SYSTEM, Administratoren, Dienst und Aufgaben-Konto'")
+
+
+def rechte_schritt(a):
+    return Schritt("Server-Ordner absichern (Schlüssel und Zugangsdaten nur für Dienst und Administratoren)",
+                   "windows", [rechte_befehl(a)], pflicht=False)
 
 
 GRUPPE_ERSATZ_SID = "S-1-5-11"      # Authentifizierte Benutzer (jede Windows-Sprache)
@@ -316,6 +370,7 @@ def update_schritte(a):
         s.append(firewall_schritt(a))
     s.append(Schritt("Aufgabenplanung erneuern" + (" (nur bei Anmeldung)" if a.nur_angemeldet else ""), "server",
                      aufgaben_befehl(a)))
+    s.append(rechte_schritt(a))       # S-01: bestehende Server bekommen die Rechte beim Update
     s.append(Schritt("Funktionstest (Schreiben/Lesen, Serversuche)", "test", []))
     s.append(Schritt("Zustand prüfen (Server-Dienst mit Lebenszeichen)", "zustand", ["status", *o]))
     return s
@@ -409,7 +464,7 @@ def lebenszeichen_pruefen(a, windows, melden=print, warten_s=None, pause_s=5):
     melden(f"  Server-Dienst läuft (Lebenszeichen vor {alter:.0f} s)")
 
 
-def funktionstest(a, melden=print):
+def funktionstest(a, melden=print, windows=None):
     """Den Server so prüfen, wie ihn ein Arbeitsplatz sieht. Ergebnis: Liste Texte (Warnungen); AssistentFehler, wenn
     Schreiben/Lesen nicht geht."""
     import time
@@ -471,6 +526,12 @@ def funktionstest(a, melden=print):
         else:
             warn.append(f"Serversuche: keine Antwort auf UDP {sf.SUCH_PORT}; Arbeitsplätze verbinden sich dann über "
                         "Adresse oder Zugangsdatei.")
+            melden("  Warnung: " + warn[-1])
+    if windows is not None:     # S-01: Schlüssel und Zugangsdaten nicht für alle Benutzer lesbar
+        try:
+            melden("  " + (windows(rechte_pruefen_befehl(a)) or "Rechte geprüft"))
+        except AssistentFehler as e:
+            warn.append(f"Server-Ordner nicht abgesichert ({e}); Assistent mit Variante Update wiederholen.")
             melden("  Warnung: " + warn[-1])
     return warn
 
@@ -593,7 +654,7 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None, ab=1):
                 else:
                     lebenszeichen_pruefen(a, windows, m)
             elif sch.art == "test":
-                w = funktionstest(a, m)
+                w = funktionstest(a, m, windows)
                 warnungen += w
                 if w:
                     stand(nr, sch.titel, "Warnung", "; ".join(w))
