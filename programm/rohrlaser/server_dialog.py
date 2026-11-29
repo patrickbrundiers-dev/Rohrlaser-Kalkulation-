@@ -335,7 +335,10 @@ def verbinden(fenster, merk_pfad):
     if d.exec() != QDialog.Accepted:
         return False
     QMessageBox.information(fenster, NAME, f"Dieser Arbeitsplatz ist jetzt mit „{d.zugang.get('name')}“ verbunden "
-                                           f"(Recht: {d.ergebnis['recht']}).\n\nBitte das Programm neu starten.")
+                                           f"(Recht: {d.ergebnis['recht']}).\n\nBitte das Programm neu starten.\n\nDie lokalen "
+                                           "Daten dieses PCs bleiben unverändert. Als Verwalter bringt sie danach "
+                                           "Datei → Datenbank → „Lokale Daten auf den Server übertragen …“ in einem "
+                                           "Schritt auf den Server.")
     return True
 
 
@@ -761,3 +764,83 @@ def mehrplatz_beenden(fenster):
     except db_verbindung.DbFehler:
         pass
     sm.protokollieren(db, sm.P_ABMELDEN, "")
+
+
+def lokal_uebertragen(fenster):
+    """Datei → Datenbank → „Lokale Daten auf den Server übertragen …“ (Patrick 29.11.2026: über 200 Angebote per
+    Knopf). Läuft in einem eigenen Thread mit Fortschritt; Abbrechen, solange der Server noch nicht übernimmt.
+    Ergebnis: Bericht (dict) oder None."""
+    import threading
+    import time
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication, QProgressDialog
+
+    from . import server_uebertragen as su
+    try:
+        z = su.vorbereiten(fenster.db)
+    except sb.ServerFehler as e:
+        if not fenster.stumm:
+            QMessageBox.warning(fenster, "Lokale Daten auf den Server übertragen", fehler_text(e))
+        fenster.meldung(f"Übertragen nicht möglich: {fehler_text(e)}")
+        return None
+    frage = ("Alle lokalen Daten dieses PCs (aus der Zeit vor dem Serverbetrieb) werden auf den Server übertragen.\n\n"
+             "• Ist der Server noch leer, kommt ALLES hinüber (Angebote, Kunden, Stammdaten, Einstellungen), danach "
+             "Tabelle für Tabelle verglichen.\n"
+             "• Stehen am Server schon Angebote, kommen die eigenen Angebote dieses PCs dazu (vorhandene ersetzt, neue "
+             "angelegt; eine am Server schon vergebene Nummer wird nie überschrieben, sondern gemeldet).\n"
+             "• Einstellungen dieses Arbeitsplatzes (Ordner, Ansicht …) bleiben die dieses Arbeitsplatzes.\n\n"
+             "Der Server sichert vorher seinen Stand (Rückweg). Die lokalen Daten bleiben unverändert. Jetzt "
+             "übertragen?")
+    if not fenster.stumm and QMessageBox.question(fenster, "Lokale Daten auf den Server übertragen", frage) \
+            != QMessageBox.Yes:
+        return None
+    stand = dict(text="Vorbereiten …", fertig=0, gesamt=0, ende=False, bericht=None, fehler=None, abbruch=False)
+
+    def melden(text):
+        stand["text"] = str(text)
+
+    def fortschritt(fertig, gesamt, text):
+        stand.update(fertig=fertig, gesamt=gesamt)
+        if text:
+            stand["text"] = text
+
+    def lauf():
+        try:
+            stand["bericht"] = su.uebertragen(z, melden, fortschritt, lambda: stand["abbruch"])
+        except Exception as e:      # noqa: BLE001 - Fehler im Dialog zeigen
+            stand["fehler"] = fehler_text(e) if isinstance(e, sb.ServerFehler) else f"{type(e).__name__}: {e}"
+        finally:
+            stand["ende"] = True
+    dlg = None
+    if not fenster.stumm:
+        dlg = QProgressDialog("Vorbereiten …", "Abbrechen", 0, 0, fenster)
+        dlg.setWindowTitle("Lokale Daten auf den Server übertragen")
+        dlg.setWindowModality(Qt.WindowModal)
+        dlg.setMinimumDuration(0)
+        dlg.setMinimumWidth(520)
+    t = threading.Thread(target=lauf, daemon=True)
+    t.start()
+    while not stand["ende"]:
+        if dlg is not None:
+            dlg.setMaximum(stand["gesamt"] or 0)
+            if stand["gesamt"]:
+                dlg.setValue(min(stand["fertig"], stand["gesamt"] - 1))
+            dlg.setLabelText(stand["text"])
+            if dlg.wasCanceled():
+                stand["abbruch"] = True
+        QApplication.processEvents()
+        time.sleep(0.1)
+    t.join()
+    if dlg is not None:
+        dlg.close()
+    if stand["fehler"]:
+        fenster.meldung(f"Übertragen: {stand['fehler']}")
+        if not fenster.stumm:
+            QMessageBox.warning(fenster, "Lokale Daten auf den Server übertragen", stand["fehler"])
+        return None
+    text = su.bericht_text(stand["bericht"])
+    fenster.meldung("Lokale Daten auf den Server übertragen: " + text.split("\n")[0])
+    if not fenster.stumm:
+        QMessageBox.information(fenster, "Lokale Daten auf den Server übertragen", text)
+    return stand["bericht"]

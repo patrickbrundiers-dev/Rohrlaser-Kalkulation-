@@ -17461,6 +17461,12 @@ def kapitel_admin_datenbank(i):
             "von Kollegen werden deren Angebote (Bearbeiter = Kürzel). Stehen schon Angebote am Server, geht es nur "
             "mit <i>--ersetzen</i>; vorher sichert der Server seinen Stand in <i>D:\\RohrlaserServer\\Sicherung</i>. "
             "Die Datei muss von derselben Programmversion sein wie der Server.",
+            "<b>Lokale Daten per Knopf auf den Server</b> (ab 0.9.575, empfohlen): nach dem Verbinden als Verwalter "
+            "<i>Datei → Datenbank … → Lokale Daten auf den Server übertragen …</i>. Alle Angebote dieses PCs (auch "
+            "200 und mehr) kommen ohne Export und ohne Befehl auf den Server: ist er leer, alles samt Kunden und "
+            "Stammdaten, sonst die eigenen Angebote dazu. Der Server sichert vorher seinen Stand, zeigt den "
+            "Fortschritt je Angebot und vergleicht danach; eine schon vergebene Nummer wird nie überschrieben, "
+            "sondern gemeldet. Einstellungen dieses Arbeitsplatzes (Ordner, Thema) bleiben die dieses Platzes.",
             "<b>Weitere PCs dazunehmen</b> (nur wenn dort seit dem letzten Abgleich noch gearbeitet wurde): dort "
             "exportieren, am Server <i>… --server dazunehmen --ordner … --datei Export_AB.zip --kuerzel AB</i>. Die "
             "eigenen Angebote dieses Mitarbeiters ersetzen den Stand am Server, neue kommen dazu, jedes wird danach "

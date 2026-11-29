@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.575", "<b>Lokale Daten per Knopf auf den Server</b>: Nach dem Verbinden mit dem Server bringt <i>Datei → "
+                "Datenbank … → Lokale Daten auf den Server übertragen …</i> (nur Verwalter) alle bisherigen Daten "
+                "dieses PCs ohne Export und ohne Befehl auf den Server, auch 200 und mehr Angebote. Ist der Server "
+                "leer, kommt alles (Angebote, Kunden, Stammdaten, Einstellungen) in einer Transaktion hinüber und wird "
+                "Tabelle für Tabelle verglichen; stehen dort schon Angebote, kommen die eigenen Angebote dieses PCs "
+                "dazu, und eine schon vergebene Nummer wird nie überschrieben, sondern gemeldet. Der Server sichert "
+                "vorher seinen Stand (Rückweg), das Fenster zeigt den Fortschritt je Angebot und am Ende einen "
+                "Bericht. Einstellungen dieses Arbeitsplatzes und Benutzers (Ordner, Thema) bleiben die dieses "
+                "Platzes und überschreiben nie die anderer.",
+     "Neu: Lokale Daten per Knopf auf den Server übertragen (200+ Angebote, Fortschritt, Vergleich, Rückweg)."],
     ["0.9.574", "<b>Server-Setup, Befunde aus dem Echttest</b>: Lehnt Windows im Schritt <i>Aufgabenplanung</i> das "
                 "Passwort ab, fragt <i>Wiederholen</i> Dienstkonto und Windows-Passwort neu ab (vorher lief die "
                 "Wiederholung mit dem alten Passwort). Bei einem Microsoft-Konto weist der Assistent darauf hin, das "
