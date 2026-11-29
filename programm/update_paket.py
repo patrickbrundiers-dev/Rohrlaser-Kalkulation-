@@ -10,6 +10,11 @@ Aufruf:
 --aenderung    Text "Was ist neu"; ohne Angabe die Kurzfassung der aktuellen Version aus neuerungen.py (öffentlich:
                keine PR-Titel, kein Commit, Audit H4)
 
+Zweiter Kanal mit denselben Paketen (Staging, Entscheidung E-04):
+  python programm/update_paket.py kanal --quelle update_dateien --ziel update_test --adresse URL
+kopiert die Pakete unverändert und schreibt eine Dateiliste, die sich nur in "adresse" unterscheidet, neu signiert.
+So prüft der Staging-PC über update-test genau die Pakete, die nach der Freigabe in update-dateien gehen.
+
 Signatur (Audit H3): Mit dem privaten Update-Schlüssel aus der Umgebungsvariable UPDATE_SIGNATUR (Base64 der 32 Byte,
 GitHub-Secret; Schlüssel-ID aus UPDATE_SIGNATUR_ID, Vorgabe U1) entsteht Update.json.sig neben Update.json.
 Steht in rohrlaser/update_schluessel.py ein öffentlicher Schlüssel, verlangt das Programm die Signatur: dann bricht
@@ -75,6 +80,21 @@ def signieren(ziel, umgebung=None):
     return sid
 
 
+def kanal_kopie(quelle, ziel, adresse, umgebung=None):
+    """Pakete aus quelle bytegleich nach ziel kopieren, Dateiliste mit anderer Adresse schreiben und signieren
+    (Testkanal update-test vor der Freigabe, E-04). Ergebnis: (Dateiliste, Schlüssel-ID oder None)."""
+    quelle, ziel = Path(quelle), Path(ziel)
+    if quelle.resolve() == ziel.resolve():
+        raise SystemExit("kanal: Quelle und Ziel sind derselbe Ordner")
+    ziel.mkdir(parents=True, exist_ok=True)
+    liste = json.loads((quelle / update.DATEILISTE).read_text(encoding="utf-8"))
+    for paket in liste["pakete"]:
+        shutil.copyfile(quelle / paket, ziel / paket)
+    liste["adresse"] = adresse
+    (ziel / update.DATEILISTE).write_text(json.dumps(liste, indent=1, ensure_ascii=False), encoding="utf-8")
+    return liste, signieren(ziel, umgebung)
+
+
 def konsole_sicher():
     """Ausgaben nie am Zeichensatz der Konsole scheitern lassen (Sammel-Update 0.9.465, Lauf 2397: Windows-Konsole
     cp1252, „→“ im Änderungstext brach update_paket.py nach dem fertigen Paket ab). Nicht darstellbare Zeichen
@@ -88,6 +108,17 @@ def konsole_sicher():
 
 def main(argv=None):
     konsole_sicher()
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["kanal"]:
+        ak = argparse.ArgumentParser(prog="update_paket.py kanal")
+        ak.add_argument("--quelle", required=True)
+        ak.add_argument("--ziel", required=True)
+        ak.add_argument("--adresse", required=True)
+        k = ak.parse_args(argv[1:])
+        liste, sid = kanal_kopie(k.quelle, k.ziel, k.adresse)
+        print(f"Kanal {k.adresse}: Stand {liste['stand']}, {len(liste['pakete'])} Pakete kopiert, "
+              + (f"signiert mit {sid}" if sid else "unsigniert"))
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("--programm", required=True)
     ap.add_argument("--ziel", required=True)
