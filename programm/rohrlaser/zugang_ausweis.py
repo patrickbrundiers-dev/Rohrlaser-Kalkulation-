@@ -42,6 +42,7 @@ ART = "entwickler_ausweis"
 ART_ANFRAGE = "entwickler_anmeldung"
 ART_HINTERLEGT = "entwickler_hinterlegt"
 FORMAT = 1
+FORMAT_HINTERLEGT = 2             # ab 0.9.564: TOTP verschlüsselt, Datei gegen Ändern gesichert
 DATEI = "entwickler.ausweis"
 DATEI_HINTERLEGT = "entwickler_hinterlegt.json"
 PRAEFIX = "EW"
@@ -52,6 +53,9 @@ ANFRAGE_MAX_ALTER_S = 120
 KDF = dict(n=2 ** 17, r=8, p=1)       # 128 MB je Versuch: Durchprobieren einer gestohlenen Datei teuer machen
 KDF_MIN_N, KDF_MAX_N = 2 ** 14, 2 ** 20
 PASSWORT_MIN = 12
+EINGEBAUT_PASSWORT_MIN = 16          # eingebauter Ausweis (ohne Stick): jede Installation hat die Datei
+EINGEBAUT_KDF_N = 2 ** 18            # 256 MB je Versuch, etwa 1 s: Durchprobieren praktisch aussichtslos
+EINGEBAUT = "im Programm eingebaut"
 
 
 class AusweisFehler(L.LizenzFehler):
@@ -80,8 +84,11 @@ def _privat(seed):
     return Ed25519PrivateKey.from_private_bytes(bytes(seed))
 
 
-def passwort_regeln(neu, alt=None):
+def passwort_regeln(neu, alt=None, eingebaut=False):
     neu = neu or ""
+    if eingebaut and len(neu) < EINGEBAUT_PASSWORT_MIN:
+        return (f"Für den im Programm eingebauten Ausweis braucht das Entwickler-Passwort mindestens "
+                f"{EINGEBAUT_PASSWORT_MIN} Zeichen.")
     if len(neu) < PASSWORT_MIN:
         return f"Das Entwickler-Passwort braucht mindestens {PASSWORT_MIN} Zeichen."
     if len(set(neu)) < 6:
@@ -269,15 +276,80 @@ def anfrage_pruefen(anfrage, inhalt, installation, jetzt=None, gesehen=None, max
 
 
 # ------------------------------------------------------------------ hinterlegen und finden
-def hinterlegen(ordner, daten, installation, totp_geheimnis="", heute=None, schluessel=None):
+def eingebaut_tauglich(daten):
+    """'' wenn der Ausweis als eingebauter Ausweis taugt (langsamer Tresor), sonst der Grund."""
+    t = (daten or {}).get("tresor") or {}
+    try:
+        n = int(t.get("n") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return "" if n >= EINGEBAUT_KDF_N else ("Der eingebaute Entwickler-Ausweis ist nicht mit „Für das Programm“ "
+                                           "ausgestellt (Tresor zu schnell).")
+
+
+def eingebaut():
+    """Der im Programm eingebaute Ausweis (entwickler_eingebaut.AUSWEIS) oder None."""
+    try:
+        from . import entwickler_eingebaut
+    except ImportError:
+        return None
+    d = getattr(entwickler_eingebaut, "AUSWEIS", None)
+    return d if isinstance(d, dict) and not eingebaut_tauglich(d) else None
+
+
+def hinterlege_schluessel(seed, ausweis_id, installation):
+    """Schlüssel der Hinterlegung, abgeleitet aus dem geöffneten Ausweis (nur im Speicher, nie in einer Datei)."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    info = f"nextube-entwickler-hinterlegt|{ausweis_id}|{installation}".encode("utf-8")
+    return HKDF(hashes.SHA256(), 32, salt=None, info=info).derive(bytes(seed))
+
+
+def _aad_hinterlegt(h):
+    a = h.get("ausweis") or {}
+    return L.kanonisch(dict(art=ART_HINTERLEGT, format=FORMAT_HINTERLEGT, installation=str(h.get("installation")),
+                            ausweis_id=str((a.get("inhalt") or {}).get("ausweis_id") or ""), stand=stand(a),
+                            einmalcode=bool(h.get("einmalcode")), hinterlegt=str(h.get("hinterlegt") or "")))
+
+
+def hinterlegen(ordner, daten, installation, totp_geheimnis="", heute=None, schluessel=None, hk=None):
     """Ausweis für diese Installation hinterlegen (ordner = Zugangsordner der Installation). Danach zeigt das
-    Loginfenster „Entwickler“ auch ohne Stick. Gespeichert wird der Ausweis mit Tresor (das Passwort nicht)."""
+    Loginfenster „Entwickler“ auch ohne Stick. Gespeichert wird der Ausweis mit Tresor (das Passwort nicht). Das
+    TOTP-Geheimnis und die Angabe „mit Einmalcode“ sind mit hk (hinterlege_schluessel, nur nach Anmeldung vom Stick
+    bekannt) verschlüsselt und gesichert: Wer die Datei ändert (Einmalcode entfernen, anderen Ausweis einsetzen),
+    macht die Hinterlegung ungültig."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     pruefen(daten, schluessel, heute, installation=installation)
-    h = dict(art=ART_HINTERLEGT, installation=str(installation), ausweis=daten,
-             hinterlegt=(heute or datetime.date.today()).isoformat(), totp=str(totp_geheimnis or ""))
+    if not hk or len(hk) != 32:
+        raise AusweisFehler("Hinterlegen geht nur nach Anmeldung mit dem Ausweis vom USB-Stick.")
+    h = dict(art=ART_HINTERLEGT, format=FORMAT_HINTERLEGT, installation=str(installation), ausweis=daten,
+             hinterlegt=(heute or datetime.date.today()).isoformat(), einmalcode=bool(totp_geheimnis))
+    nonce = os.urandom(12)
+    h["nonce"] = _b64(nonce)
+    h["totp"] = _b64(AESGCM(bytes(hk)).encrypt(nonce, str(totp_geheimnis or "").encode("utf-8"), _aad_hinterlegt(h)))
     p = Path(ordner) / DATEI_HINTERLEGT
     L._schreiben(p, json.dumps(h, indent=1, ensure_ascii=False))
     return p
+
+
+def hinterlegt_oeffnen(h, hk):
+    """TOTP-Geheimnis der Hinterlegung ('' = ohne Einmalcode). AusweisFehler, wenn die Datei verändert wurde, im
+    alten Format (bis 0.9.563, ungesichert) vorliegt oder hk nicht passt."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    if not isinstance(h, dict) or h.get("format") != FORMAT_HINTERLEGT:
+        raise AusweisFehler("Die Hinterlegung an dieser Installation ist im alten Format. Bitte einmal mit dem "
+                            "USB-Stick anmelden und neu hinterlegen.")
+    try:
+        roh = AESGCM(bytes(hk)).decrypt(base64.b64decode(str(h.get("nonce")), validate=True),
+                                        base64.b64decode(str(h.get("totp")), validate=True), _aad_hinterlegt(h))
+    except (InvalidTag, ValueError, TypeError):
+        raise AusweisFehler("Die Hinterlegung an dieser Installation wurde verändert. Bitte mit dem USB-Stick "
+                            "anmelden und neu hinterlegen.") from None
+    g = roh.decode("utf-8")
+    if bool(g) != bool(h.get("einmalcode")):
+        raise AusweisFehler("Die Hinterlegung an dieser Installation ist beschädigt.")
+    return g
 
 
 def hinterlegt(ordner):

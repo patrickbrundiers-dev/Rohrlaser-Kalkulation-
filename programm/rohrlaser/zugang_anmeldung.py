@@ -43,6 +43,7 @@ class Anmeldung:
         self._platz_melden()
         self.ausweis_quelle = None                   # Pfad/daten des zuletzt benutzten Ausweises
         self._daten = None                           # Ausweis der Entwickler-Sitzung (für entsperren)
+        self._hk = b""                               # Schlüssel zum Hinterlegen (nur nach Anmeldung vom Stick)
 
     # -------------------------------------------------------------- Arbeitsplatz und Lizenz (Paket E)
     def _platz_melden(self):
@@ -144,20 +145,29 @@ class Anmeldung:
 
     # -------------------------------------------------------------- Entwickler
     def ausweis_finden(self):
-        """(daten, von_stick, totp_geheimnis, Pfad/Text) des Ausweises: zuerst USB-Stick, sonst hier hinterlegt;
-        (None, False, '', Grund) ohne Ausweis."""
+        """(daten, von_stick, mit_einmalcode, Pfad/Text) des Ausweises: zuerst USB-Stick, sonst hier hinterlegt;
+        (None, False, False, Grund) ohne Ausweis. Das TOTP-Geheimnis bleibt verschlüsselt (erst die Prüfstelle
+        öffnet es mit dem Ausweis)."""
         p = aw.auf_stick_suchen(self.stick_wurzeln)
         if p is not None:
             try:
-                return aw.lesen(p), True, "", str(p)
+                return aw.lesen(p), True, False, str(p)
             except (OSError, ValueError, aw.L.LizenzFehler) as e:
-                return None, False, "", f"Ausweis auf dem Stick nicht lesbar: {e}"
-        if self.lizenz is not None:
-            h = aw.hinterlegt(self.lizenz.ordner)
-            if h and h.get("installation") == self.ps.installation:
-                return h["ausweis"], False, h.get("totp") or "", "an dieser Installation hinterlegt"
-        return None, False, "", ("Kein Entwickler-Ausweis gefunden. Bitte den USB-Stick mit der Datei "
+                return None, False, False, f"Ausweis auf dem Stick nicht lesbar: {e}"
+        h = self._hinterlegt()
+        if h is not None:
+            return h["ausweis"], False, bool(h.get("einmalcode")), "an dieser Installation hinterlegt"
+        e = aw.eingebaut()
+        if e is not None:
+            return e, False, False, aw.EINGEBAUT
+        return None, False, False, ("Kein Entwickler-Ausweis gefunden. Bitte den USB-Stick mit der Datei "
                                  f"{aw.DATEI} einstecken.")
+
+    def _hinterlegt(self):
+        if self.lizenz is None:
+            return None
+        h = aw.hinterlegt(self.lizenz.ordner)
+        return h if h and h.get("installation") == self.ps.installation else None
 
     def _entwickler_sperre(self):
         from . import hauptadmin as H
@@ -167,23 +177,41 @@ class Anmeldung:
         return H.Sperre(orte, uhr=self.uhr)
 
     def entwickler_anmelden(self, passwort, totp_code=None, heute=None):
-        daten, von_stick, totp, wo = self.ausweis_finden()
+        daten, von_stick, _einmalcode, wo = self.ausweis_finden()
         if daten is None:
             return PS.Ergebnis(False, wo)
         gesperrt, schluessel, spaetestes = self._lizenzdaten()
         sperre = self._entwickler_sperre()
         st_key = "entwickler_totp"
-        e = self.ps.entwickler_anmelden(daten, passwort, von_stick, totp_code, totp,
+        ist_eingebaut = wo == aw.EINGEBAUT
+        hinterlegt = None if (von_stick or ist_eingebaut) else self._hinterlegt()
+        e = self.ps.entwickler_anmelden(daten, passwort, von_stick, totp_code, hinterlegt,
                                         int(self.db.einstellung(st_key) or -1) if self.db is not None else -1,
                                         sperre=sperre, gesperrt=gesperrt, schluessel=schluessel, heute=heute,
-                                        spaetestes=spaetestes, jetzt=self.uhr())
+                                        spaetestes=spaetestes, jetzt=self.uhr(), eingebaut=ist_eingebaut)
         if e.ok:
             self.ausweis_quelle, self._daten = wo, daten
+            self._hk = e.hinterlege_schluessel if von_stick else b""   # hinterlegen nur nach Anmeldung vom Stick
             if e.totp_schritt is not None and e.totp_schritt >= 0 and not getattr(self.db, "nur_lesen", ""):
                 self.db.einstellung_setzen(st_key, int(e.totp_schritt))
             self._alt_setzen("", entwickler=True)
             PS.AKTUELL = self.ps
+            self._lizenz_entwickler(True)
         return e
+
+    def _lizenz_entwickler(self, an):
+        """Lizenzstelle umschalten: in der Entwickler-Sitzung blockiert die Lizenz der Installation nichts (kein
+        Lesemodus, alle Module); nach dem Abmelden gilt sie wieder. Test-Stellen ohne pruefen() bleiben unberührt."""
+        st = self.lizenz
+        if st is None or not hasattr(st, "entwickler_ok") or not hasattr(st, "pruefen"):
+            return
+        if bool(st.entwickler_ok) == bool(an):
+            return
+        st.entwickler_ok = bool(an)
+        try:
+            st.pruefen()
+        except Exception as e:      # noqa: BLE001 – Anmeldung/Abmeldung nicht an der Lizenzprüfung scheitern lassen
+            _protokoll.warnung(f"Anmeldung: Lizenz nach Entwickler-Sitzung nicht neu geprüft ({e})")
 
     def _lizenzdaten(self):
         from . import lizenz as L
@@ -199,8 +227,10 @@ class Anmeldung:
             return "Hinterlegen geht nur nach Anmeldung mit dem Ausweis vom USB-Stick."
         if "hinterlegt" in str(self.ausweis_quelle):
             return "Der Ausweis ist hier schon hinterlegt."
+        if not self._hk:
+            return "Hinterlegen geht nur nach Anmeldung mit dem Ausweis vom USB-Stick."
         aw.hinterlegen(self.lizenz.ordner, self._daten, self.ps.installation, totp_geheimnis,
-                       schluessel=self.lizenz.schluessel)
+                       schluessel=self.lizenz.schluessel, hk=self._hk)
         self.ps.protokoll.schreiben(P.KONFIGURATION_GEAENDERT, "ENTWICKLER", "Ausweis hinterlegt",
                                     einmalcode=bool(totp_geheimnis))
         return ""
@@ -298,8 +328,9 @@ class Anmeldung:
 
     def abmelden(self, wechsel=False):
         s = self.ps.abmelden(wechsel)
-        self._daten = None
+        self._daten, self._hk = None, b""
         self._alt_setzen("", abmelden=True)
+        self._lizenz_entwickler(False)
         return s
 
     def text(self):

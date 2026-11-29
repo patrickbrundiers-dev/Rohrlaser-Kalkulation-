@@ -332,6 +332,7 @@ class Zustand:
     durchsetzung: bool = False
     admin_aus: bool = False  # Admin-Lizenz, aber Passwort beim Start nicht eingegeben: wie eine Benutzerlizenz
     hauptadmin: bool = False  # angemeldet mit der Hauptadmin-Lizenz (hauptadmin.py): ohne Rechner-ID, alle Rechte
+    entwickler: bool = False  # Sitzung mit Entwickler-Ausweis (zugang_anmeldung): Lizenz der Installation gilt nicht
 
     @property
     def admin(self):
@@ -349,7 +350,7 @@ class Zustand:
     def darf(self, funktion="alle"):
         """True, wenn die Funktion freigeschaltet ist (Lesemodus: nichts Schreibendes). Feld funktionen ist für
         spätere Zusatzmodule vorbereitet; heute gilt immer ['alle']."""
-        if self.hauptadmin:               # Hauptadmin: alle Funktionen, auch künftige Zusatz-/Premium-Funktionen
+        if self.hauptadmin or self.entwickler:  # Hauptadmin/Entwickler: alle Funktionen, auch künftige Module
             return True
         if self.nur_lesen:
             return False
@@ -604,6 +605,7 @@ class LizenzStelle:
         self.hauptadmin_seed = None     # privater Admin-Schlüssel aus dem Tresor (signiert die Admin-Vorgaben), nur im
         #                                 Speicher und nur nach Anmeldung mit Passwort (nicht mit Notfallcode)
         self.sperre_orte = None         # Orte des Fehlversuch-Zählers (None: Lizenzordner + Benutzerprofil)
+        self.entwickler_ok = False      # Sitzung mit Entwickler-Ausweis: Lizenz der Installation blockiert nichts
 
     def umgebung(self):
         """'produktiv'/'test' der Installation dieser Datenbank (zg_installation), None ohne Datenbank."""
@@ -613,14 +615,14 @@ class LizenzStelle:
             from . import zugang_daten
             return zugang_daten.installation(self.db)["umgebung"]
         except Exception as e:      # noqa: BLE001 – ohne Tabelle (alte Datenbank): nicht prüfen
-            from . import fehlerprotokoll
+            from . import protokoll as fehlerprotokoll
             fehlerprotokoll.warnung(f"Lizenz: Umgebung der Installation nicht lesbar ({e})")
             return None
 
     def sitzungen_max(self):
         """Gleichzeitige Benutzer laut Lizenz (Feld benutzer des Zertifikats), 0 = ohne Grenze."""
         z = self.zustand
-        if z is None or z.hauptadmin or z.stufe in ("admin", "lesemodus"):
+        if z is None or z.hauptadmin or z.entwickler or z.stufe in ("admin", "lesemodus"):
             return 0
         n = (z.inhalt or {}).get("benutzer") or 0
         return n if isinstance(n, int) and n > 0 else 0
@@ -631,7 +633,7 @@ class LizenzStelle:
         db_wert = self.db.einstellung(EINSTELLUNG_ZULETZT) if self.db is not None else None
         z, neu = zustand_im_ordner(self.ordner, heute, self.rechner, self.schluessel, db_wert, self.durchsetzung,
                                    veraendert=self.veraendert, umgebung=self.umgebung())
-        z = self._hauptadmin_zustand(z)
+        z = self._entwickler_zustand(self._hauptadmin_zustand(z))
         if self.db is not None:
             if self.db.nur_lesen:
                 self.db.lesemodus("")
@@ -690,6 +692,17 @@ class LizenzStelle:
             return False
         daten, _, _ = self.hauptadmin_lesen()
         return daten is not None
+
+    def _entwickler_zustand(self, z):
+        """Sitzung mit Entwickler-Ausweis (Auftrag 2.1/Test 4): weder Lesemodus noch fehlende Module der Kunden-
+        lizenz blockieren. Der Grund bleibt als Hinweis sichtbar; nach dem Abmelden gilt wieder die Lizenz."""
+        if not self.entwickler_ok or z.hauptadmin:
+            return z
+        hinweis = "Entwickler-Sitzung: voller Zugriff" + (f" (Lizenz dieser Installation: {z.grund})"
+                                                          if z.stufe == "lesemodus" and z.grund else "")
+        return Zustand("gueltig" if z.stufe == "lesemodus" else z.stufe, z.rechner_id, dict(z.inhalt),
+                       grund=z.grund, hinweis=hinweis, farbe="gelb" if z.stufe == "lesemodus" else z.farbe,
+                       tage_rest=z.tage_rest, durchsetzung=z.durchsetzung, entwickler=True)
 
     def _hauptadmin_zustand(self, z):
         """Zustand nach der Anmeldung als Hauptadmin: unabhängig von der Kundenlizenz voller Zugriff."""

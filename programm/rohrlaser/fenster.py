@@ -4055,6 +4055,8 @@ class Hauptfenster(QMainWindow):
         hilfe.addAction(a)
         from . import hauptadmin_menue      # Menü Hauptadmin (nur nach der Hauptadmin-Anmeldung sichtbar)
         hauptadmin_menue.einrichten(self)
+        from . import zugang_uebersicht_fenster   # Menü Entwickler (nur mit Entwickler-Ausweis, Paket F)
+        zugang_uebersicht_fenster.einrichten(self)
         from . import kopfleiste            # Knopf „Menü“ statt aller Menüs nebeneinander (UI Next Level Phase 2)
         from . import fenster_merken                  # Ansicht: Fenster mit Inhalt maximiert, Größen zurücksetzen
         fenster_merken.menue_eintraege(self, ansicht)
@@ -4958,6 +4960,8 @@ class Hauptfenster(QMainWindow):
             return
         if self._anmeldung is not None:
             self._anmeldung.auffrischen()       # geänderte Rollen/Rechte gelten sofort (Zugangssystem Paket D)
+        from . import zugang_uebersicht_fenster
+        zugang_uebersicht_fenster.anwenden(self)
         from . import anfragen_akten
         for name, bereich, an in (
                 ("angebote", rollen.B_ANGEBOTE, True),

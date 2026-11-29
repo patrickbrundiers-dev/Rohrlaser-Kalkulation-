@@ -150,10 +150,16 @@ pruefe("nicht echt" in wirft(AW.anfrage_pruefen, b, inhalt, "INST-1", jetzt), "Z
 
 # Hinterlegen und Stick
 inst = tmp / "inst"
-AW.hinterlegen(inst, d, "INST-1", G, HEUTE, SCH)
+HK = AW.hinterlege_schluessel(AW.tresor_oeffnen(d, EPW), "EW-2026-0001", "INST-1")
+pruefe("USB-Stick" in wirft(AW.hinterlegen, inst, d, "INST-1", G, HEUTE, SCH), "Z30a Hinterlegen nur mit geöffnetem Ausweis")
+AW.hinterlegen(inst, d, "INST-1", G, HEUTE, SCH, hk=HK)
 h_ = AW.hinterlegt(inst)
-pruefe(h_["ausweis"]["inhalt"]["ausweis_id"] == "EW-2026-0001" and h_["totp"] == G and EPW not in json.dumps(h_),
-       "Z30 Ausweis für eine Installation hinterlegt (ohne Passwort)")
+pruefe(h_["ausweis"]["inhalt"]["ausweis_id"] == "EW-2026-0001" and G not in json.dumps(h_) and EPW not in json.dumps(h_)
+       and AW.hinterlegt_oeffnen(h_, HK) == G and h_["einmalcode"] is True,
+       "Z30 Ausweis für eine Installation hinterlegt (ohne Passwort, TOTP-Geheimnis verschlüsselt)")
+for feld, wert in (("einmalcode", False), ("totp", ""), ("installation", "INST-2"), ("format", 1)):
+    pruefe("Hinterlegung" in wirft(AW.hinterlegt_oeffnen, dict(h_, **{feld: wert}), HK),
+           f"Z30c veränderte Hinterlegung ({feld}) gilt nicht")
 pruefe("Installation" in wirft(AW.hinterlegen, inst, nur_test, "INST-1", "", HEUTE, SCH),
        "Z30b Ausweis lässt sich nur an einer erlaubten Installation hinterlegen")
 stick = tmp / "stick"
@@ -252,10 +258,14 @@ sp2 = A.Sperre([tmp / "sp3.json"], uhr)
 pe.entwickler_anmelden(neu, "Neues-Entwickler-PW-27", True, sperre=sp2, schluessel=SCH, heute=HEUTE)
 pruefe("altes Passwort" in pe.entwickler_anmelden(d, EPW, True, sperre=sp2, schluessel=SCH, heute=HEUTE).text,
        "Z52 nach Passwortwechsel: alte Kopie mit altem Passwort abgelehnt")
-pruefe(pe.entwickler_anmelden(d, EPW, False, totp_geheimnis=G, schluessel=SCH, heute=HEUTE).zweiter_faktor_fehlt
-       and pe.entwickler_anmelden(d, EPW, False, totp_code=A.totp_code(G, 7000), totp_geheimnis=G, schluessel=SCH,
+pruefe(pe.entwickler_anmelden(d, EPW, False, hinterlegt=h_, schluessel=SCH, heute=HEUTE).zweiter_faktor_fehlt
+       and pe.entwickler_anmelden(d, EPW, False, totp_code=A.totp_code(G, 7000), hinterlegt=h_, schluessel=SCH,
                                   heute=HEUTE, jetzt=7000).ok,
        "Z53 hinterlegter Ausweis: Einmalcode wird verlangt")
+r_ = pe.entwickler_anmelden(d, EPW, False, hinterlegt=dict(h_, einmalcode=False), schluessel=SCH, heute=HEUTE)
+pruefe(not r_.ok and "verändert" in r_.text and not pe.entwickler_anmelden(d, EPW, False, schluessel=SCH,
+                                                                            heute=HEUTE).ok,
+       "Z53b Einmalcode aus der Hinterlegung entfernt: keine Anmeldung; ohne Hinterlegung und ohne Stick: keine")
 pruefe(any(e["aktion"] == P.ENTWICKLER_ZUGRIFF for e in pe.protokoll.lesen())
        and EPW not in (tmp / "x" / P.DATEI).read_text("utf-8"), "Z54 Entwicklerzugriff protokolliert, ohne Passwort")
 pruefe(not pe.entwickler_anmelden(nur_test, EPW, True, schluessel=SCH, heute=HEUTE).ok,
