@@ -134,6 +134,7 @@ for i in range(6):
     app.processEvents()
 assert s.stand_optimierung() == "aktuell", "Ergebnis-Schritte rechnen den Schnittplan selbst"
 zeilen, summen = s._rechnung()
+summen = s.mit_cent_rundung(zeilen, summen)       # Stückpreise auf Cent wie Kopf und PDF (29.11.2026)
 erg = e.daten["ergebnis"]
 assert abs(sum(erg["gruppen"].values()) - summen["verkauf"]) < 0.005, (erg["gruppen"], summen["verkauf"])
 assert abs(erg["verkauf"] - summen["verkauf"]) < 1e-9 and erg["verkauf"] > 0
@@ -177,7 +178,7 @@ assert e.fr_modus.currentText() == fa.modus(s.kopf) and e.fr_betrag.isEnabled()
 _, vor_fracht = s._rechnung()
 assert e.fracht_setzen(150)
 assert (db.angebot(aid) or {}).get("fracht") == 150 and s.kopf.get("fracht") == 150
-_, mit_fracht = s._rechnung()
+mit_fracht = s.mit_cent_rundung(*s._rechnung())
 assert abs(mit_fracht["fracht"] - 150) < 0.005, mit_fracht["fracht"]
 assert mit_fracht["verkauf"] > vor_fracht["verkauf"] + 140
 assert e.daten["summen"]["verkauf"] == mit_fracht["verkauf"] and "150,00" in e.fr_text.text(), e.fr_text.text()
@@ -195,7 +196,8 @@ g = e.marge_setzen(20)
 assert g is not None and abs(s.kopf.get("gewinn") - round(100 * g, 2)) < 1e-9
 m = marge.werte(s._rechnung()[1])["marge"]
 assert 0.2 - 1e-6 <= m < 0.202, m
-assert abs(e.daten["ergebnis"]["marge"] - m) < 1e-9 and "Marge 20" in e.mg_text.text(), e.mg_text.text()
+m_cent = marge.werte(s.mit_cent_rundung(*s._rechnung()))["marge"]     # Anzeige mit Cent-Rundung wie im PDF
+assert abs(e.daten["ergebnis"]["marge"] - m_cent) < 1e-9 and abs(m_cent - m) < 1e-3 and "Marge 20" in e.mg_text.text(), e.mg_text.text()
 assert s.auf_marge_setzen(0.2, rueckgaengig=False) == g, "gleiche Rechnung wie die Preisleiter"
 assert e.marge_setzen(0) is None
 _optimieren = s.optimieren
