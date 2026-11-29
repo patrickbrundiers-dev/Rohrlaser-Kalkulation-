@@ -31,6 +31,7 @@ import datetime
 import hashlib
 import json
 import time
+from pathlib import Path
 
 from . import protokoll as _protokoll
 from . import zugang_berechtigung as B
@@ -358,12 +359,59 @@ def konto_speichern(db, kuerzel, *, rollen=None, plus=None, minus=None, status=N
 
 
 # ------------------------------------------------------------------ Stand je Konto (nur dieser Platz)
+STAND_LOKAL = "konto_stand_lokal.json"      # Fehlversuche/Einmalcode, solange die Datenbank nichts annimmt
+_STAND_SPEICHER = {}
+
+
+def _lokal_pfad(db):
+    p = getattr(db, "pfad", None)
+    return Path(p).parent / "Sicherheit" / STAND_LOKAL if p else None
+
+
+def _lokal_lesen(db):
+    """Stände, die die Datenbank nicht annahm (Lesemodus der Lizenz, Server nur Lesen): Datei im Datenordner
+    (übersteht Neustart) und Speicher dieses Programms. Sonst ließe sich im Lesemodus beliebig oft raten."""
+    d = dict(_STAND_SPEICHER.get(str(getattr(db, "pfad", "") or id(db))) or {})
+    pf = _lokal_pfad(db)
+    if pf is not None:
+        try:
+            for k, w in json.loads(pf.read_text(encoding="utf-8")).items():
+                if isinstance(w, dict):
+                    d.setdefault(k, w)
+                    if float(w.get("t", 0)) > float(d[k].get("t", 0)):
+                        d[k] = w
+        except (OSError, ValueError, AttributeError):
+            pass
+    return d
+
+
+def _lokal_schreiben(db, d):
+    _STAND_SPEICHER[str(getattr(db, "pfad", "") or id(db))] = d
+    pf = _lokal_pfad(db)
+    if pf is None:
+        return
+    try:
+        if d:
+            pf.parent.mkdir(parents=True, exist_ok=True)
+            pf.write_text(json.dumps(d), encoding="utf-8")
+        elif pf.exists():
+            pf.unlink()
+    except OSError as e:
+        _protokoll.warnung(f"Zugangsdaten: lokaler Anmeldestand nicht gespeichert ({e})")
+
+
 def _staende(db):
     aus = {}
     for k, fehl, bis, totp, letzte, platz in db.con.execute(
             f"SELECT kuerzel, fehl, sperre_bis, totp_zuletzt, letzte_anmeldung, letzter_platz FROM {KONTO_STAND}"):
         aus[k] = dict(fehl=int(fehl or 0), bis=float(bis or 0), totp_zuletzt=-1 if totp is None else int(totp),
                       letzte=letzte or "", platz=platz or "")
+    for k, w in _lokal_lesen(db).items():          # neuer als die Datenbank: gilt, Einmalcode nie rückwärts
+        a = aus.get(k) or dict(fehl=0, bis=0.0, totp_zuletzt=-1, letzte="", platz="")
+        a.update(fehl=int(w.get("fehl", a["fehl"])), bis=float(w.get("bis", a["bis"])),
+                 totp_zuletzt=max(a["totp_zuletzt"], int(w.get("totp_zuletzt", -1))),
+                 letzte=w.get("letzte", a["letzte"]), platz=w.get("platz", a["platz"]))
+        aus[k] = a
     return aus
 
 
@@ -374,12 +422,20 @@ def stand(db, kuerzel):
 def _stand_setzen(db, kuerzel, **werte):
     alt = stand(db, kuerzel)
     alt.update(werte)
-    return _ausfuehren(
+    ok = _ausfuehren(
         db, f"INSERT INTO {KONTO_STAND} (kuerzel, fehl, sperre_bis, totp_zuletzt, letzte_anmeldung, letzter_platz) "
         "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (kuerzel) DO UPDATE SET fehl=excluded.fehl, "
         "sperre_bis=excluded.sperre_bis, totp_zuletzt=excluded.totp_zuletzt, "
         "letzte_anmeldung=excluded.letzte_anmeldung, letzter_platz=excluded.letzter_platz",
         (kuerzel, alt["fehl"], alt["bis"], alt["totp_zuletzt"], alt["letzte"], alt["platz"]))
+    lokal = _lokal_lesen(db)
+    if ok and kuerzel in lokal:
+        lokal.pop(kuerzel)
+        _lokal_schreiben(db, lokal)
+    elif not ok:
+        lokal[kuerzel] = dict(alt, t=time.time())
+        _lokal_schreiben(db, lokal)
+    return ok
 
 
 def anmeldung_merken(db, kuerzel, platz="", totp_schritt=-1):
