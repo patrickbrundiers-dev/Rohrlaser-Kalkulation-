@@ -13,10 +13,11 @@ from .angebot import aktiv as position_aktiv
 class EtikettenDialog(QDialog):
     """Format, Anzahl je Position (oder je Stück), erstes freies Feld auf dem Bogen, Rahmen."""
 
-    def __init__(self, parent, db, kopf, positionen):
+    def __init__(self, parent, db, kopf, positionen, schritt=""):
         super().__init__(parent)
         self.db, self.kopf, self.positionen = db, kopf, positionen
-        self.setWindowTitle(f"Etiketten mit QR-Code – {kopf.get('nummer') or ''}".strip(" –"))
+        self.setWindowTitle((f"{schritt}: " if schritt else "")
+                            + f"Etiketten mit QR-Code – {kopf.get('nummer') or ''}".strip(" –"))
         self.setMinimumWidth(460)
         form = QFormLayout(self)
         n = sum(1 for p in positionen if position_aktiv(p))
@@ -24,6 +25,9 @@ class EtikettenDialog(QDialog):
                 "Scannen …).")
         if kopf.get("vorgang") != "Beauftragt":
             text += " Hinweis: Scannen geht erst, wenn das Angebot beauftragt ist."
+        if schritt:         # nach „Beauftragt“: Abbrechen überspringt nur diesen Schritt (Funktionstest 29.11.2026)
+            text = (f"<b>{schritt}</b> nach „Beauftragt“. „Überspringen“ erstellt keine Etiketten, die übrigen "
+                    "Schritte laufen weiter.<br>" + text)
         info = QLabel(text)
         info.setWordWrap(True)
         form.addRow(info)
@@ -47,7 +51,7 @@ class EtikettenDialog(QDialog):
         form.addRow("", self.rahmen)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.button(QDialogButtonBox.Ok).setText("PDF erstellen")
-        knoepfe.button(QDialogButtonBox.Cancel).setText("Abbrechen")
+        knoepfe.button(QDialogButtonBox.Cancel).setText("Überspringen" if schritt else "Abbrechen")
         knoepfe.accepted.connect(self.accept)
         knoepfe.rejected.connect(self.reject)
         form.addRow(knoepfe)
@@ -65,7 +69,7 @@ class EtikettenDialog(QDialog):
                                        self.start.value() - 1)
 
 
-def drucken(fenster, angebot_id, parent=None, dialog=None):
+def drucken(fenster, angebot_id, parent=None, dialog=None, schritt=""):
     """Etiketten eines Angebots: Dialog, dann PDF im Ordner des Angebots. dialog: fertiger Dialog (Selbsttest).
     Ergebnis: Pfad oder None."""
     db = fenster.db
@@ -74,7 +78,7 @@ def drucken(fenster, angebot_id, parent=None, dialog=None):
     if not any(position_aktiv(p) for p in positionen):
         fenster.meldung("Das Angebot hat keine Positionen.", fehler=True)
         return None
-    d = dialog or EtikettenDialog(parent or fenster, db, kopf, positionen)
+    d = dialog or EtikettenDialog(parent or fenster, db, kopf, positionen, schritt)
     if dialog is None and not d.exec():
         return None
     try:

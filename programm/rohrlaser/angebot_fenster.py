@@ -124,6 +124,12 @@ def _lst_messbar(pfad):
     return len(teile) == 1 and teile[0].get("teile_im_programm") == 1 and bool(teile[0].get("schnittlaenge_material"))
 
 
+
+# Funktionstest 29.11.2026: nach „Beauftragt“ öffneten Etiketten und Übernahme nacheinander ohne Hinweis
+UEBERNAHME_HINWEIS = ("Das Angebot ist beauftragt, die gewählten Unterlagen sind erstellt. Letzter Schritt: Auftragsdaten "
+                      "prüfen und den Auftrag anlegen. „Abbrechen“ legt keinen Auftrag an; das geht später über "
+                      "Vorgang → In Auftrag übernehmen.")
+
 class Liste(QAbstractTableModel):
     """Nur-Lese-Tabelle aus dicts. spalten: [(Titel, Schlüssel oder Funktion(zeile), Nachkommastellen, Breite)]."""
 
@@ -873,7 +879,7 @@ class AngeboteSeite(QWidget):
                 and self.db.einstellung("auftrag_nach_beauftragt") != "nein"):
             from . import auftraege
             if not auftraege.von_angebot(self.db, i):
-                self.f.in_auftrag_uebernehmen([i])      # Zusammenfassung; Abbrechen geht, später über das Menü
+                self.f.in_auftrag_uebernehmen([i], hinweis=UEBERNAHME_HINWEIS)     # Abbrechen: später über das Menü
         return True
 
     def in_auftrag(self, angebot_ids=None, dialog=None):
@@ -5329,6 +5335,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         erg = self.ergebnis
         with tempo.abschnitt("Angebot: Kalkulation", FEIN):
             zeilen, summen = self._rechnung()
+            summen = self.mit_cent_rundung(zeilen, summen)
         preis_abw = rechnen.preisbasis_abweichung(self.kopf, self.k_aktuell, self.tabellen_aktuell)
         self.uebersicht_bereich.preisstand_setzen(
             self.kopf.get("preisbasis"), preis_abw,
@@ -10349,6 +10356,23 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                            deckung, gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(
                                dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")), self.positionen,
                                self.k)), vorgang(self.kopf), fehler=self.fehler_positionen())
+
+    def mit_cent_rundung(self, zeilen, summen):
+        """Summen mit der Rundung der Angebotszeilen auf Cent (ausgabe.angebot rundung_cent): Verkaufspreis im Kopf,
+        Preisaufbau und Angebotsliste = Summe im Angebots-PDF und in der AB (Funktionstest 29.11.2026: Kopf 784,74 €,
+        PDF 784,86 €). Die Differenz steht im Preisaufbau unter „Rundung“; die Kalkulation selbst bleibt unverändert."""
+        try:
+            diff = ausgabe.angebot(self.kopf, self.positionen, zeilen, self.k, self.einst).get("rundung_cent") or 0
+        except Exception as fehler:          # noqa: BLE001  Anzeige darf an der Ausgabe nie scheitern
+            from . import protokoll
+            protokoll.warnung(f"Angebot: Cent-Rundung nicht gerechnet ({type(fehler).__name__}: {fehler})")
+            return summen
+        if not diff or summen.get("verkauf") is None:
+            return summen
+        art = summen.get("rundung_art")
+        return dict(summen, verkauf=summen["verkauf"] + diff, rundung=(summen.get("rundung") or 0) + diff,
+                    rundung_cent=diff, rundung_art=(f"{art}; " if art and summen.get("rundung") else "")
+                    + "Stückpreise auf Cent wie im Angebot")
 
     def fehler_positionen(self):
         """Zahl der aktiven Positionen mit FEHLER (Status der Positionsliste); 0 ohne Liste."""

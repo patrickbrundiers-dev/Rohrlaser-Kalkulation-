@@ -47,7 +47,7 @@ def ausfuehren(f, angebot_id, schritte):
         except Exception:
             pass
     out = []
-    for s in schritte:
+    for nr, s in enumerate(schritte, 1):
         try:
             if s == "ab":
                 erg = seite.auftragsbestaetigung_pdf()
@@ -61,7 +61,7 @@ def ausfuehren(f, angebot_id, schritte):
             elif s == "bilder":             # Plan PROfirst G4
                 erg = seite.teilebilder()
             else:
-                erg = seite.etiketten_pdf()
+                erg = seite.etiketten_pdf(schritt=f"Auftrag starten, Schritt {nr} von {len(schritte)}")
         except Exception as e:          # ein Schritt hält die anderen nicht auf
             erg, fehler = None, str(e)
         else:

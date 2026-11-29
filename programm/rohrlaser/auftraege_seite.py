@@ -103,13 +103,13 @@ def positionen_fuellen(t, positionen):
 class UebernahmeDialog(QDialog):
     """Auftragszusammenfassung vor der Übernahme; „Auftrag anlegen“ geht nur einmal (kein Doppelauftrag)."""
 
-    def __init__(self, eltern, db, angebot_ids, ordner_von=None):
+    def __init__(self, eltern, db, angebot_ids, ordner_von=None, hinweis=""):
         super().__init__(eltern)
         self.db, self.ids, self.ordner_von = db, list(angebot_ids), ordner_von
         self.ergebnis = None
         self.z = au.zusammenfassung(db, self.ids, ordner_von)
         nummern = ", ".join(s["angebot"]["nummer"] or "?" for s in self.z["angebote"])
-        self.setWindowTitle(f"Angebot in Auftrag übernehmen – {nummern}")
+        self.setWindowTitle(("Nächster Schritt: " if hinweis else "") + f"Angebot in Auftrag übernehmen – {nummern}")
         k = self.z["kopf"]
         kopf = QGridLayout()            # zwei Spalten: wenig Höhe, die Positionen bekommen den Platz
         self.felder = {}
@@ -160,6 +160,11 @@ class UebernahmeDialog(QDialog):
         self.knoepfe.accepted.connect(self.anlegen)
         self.knoepfe.rejected.connect(self.reject)
         lay = QVBoxLayout(self)
+        if hinweis:         # Funktionstest 29.11.2026: nach Beauftragen ohne Hinweis direkt nach den Etiketten
+            h = QLabel(hinweis)
+            h.setWordWrap(True)
+            h.setObjectName("hinweis")
+            lay.addWidget(h)
         lay.addLayout(kopf)
         lay.addWidget(self.tabelle, 1)
         lay.addWidget(self.summe)
@@ -798,7 +803,7 @@ class AuftraegeSeite(QWidget):
         return None
 
 
-def uebernehmen_mit_dialog(fenster, angebot_ids, dialog=None, eltern=None):
+def uebernehmen_mit_dialog(fenster, angebot_ids, dialog=None, eltern=None, hinweis=""):
     """Zusammenfassung zeigen und übernehmen. dialog(d) -> bool ersetzt exec (Tests). Ergebnis: uid oder None."""
     db = fenster.db
     vorh = next((au.von_angebot(db, i) for i in angebot_ids if au.von_angebot(db, i)), None)
@@ -813,7 +818,7 @@ def uebernehmen_mit_dialog(fenster, angebot_ids, dialog=None, eltern=None):
         except (OSError, TypeError, KeyError, AttributeError):
             return None
     try:
-        d = UebernahmeDialog(eltern or fenster, db, angebot_ids, ordner_von)
+        d = UebernahmeDialog(eltern or fenster, db, angebot_ids, ordner_von, hinweis)
     except au.AuftragFehler as e:
         fenster.meldung(str(e), fehler=True)
         return None
