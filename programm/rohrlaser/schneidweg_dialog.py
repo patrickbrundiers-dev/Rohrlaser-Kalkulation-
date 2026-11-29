@@ -930,7 +930,7 @@ class SchneidwegDialog(QDialog):
             pid_datei = self._mess_profil_text(m)
             zeilen = neu_einlesen.vergleich(alt, neu_u, self.p.get("laenge"), laenge, self.p.get("profil_id"),
                                             pid_datei)
-            mit_hand, behalten = neu_einlesen.handwerte(alt, neu_u)
+            mit_hand, behalten = neu_einlesen.handwerte(alt, neu_u, laenge)
             # „Profil aus Datei übernehmen“ (A6) nur, wenn das gemessene Profil in den Stammdaten steht
             wechsel = pid_datei if pid_datei in self.k.profile and pid_datei != self.p.get("profil_id") and \
                 not self.neu else None
@@ -950,7 +950,7 @@ class SchneidwegDialog(QDialog):
                 self.profil_aus_datei = wechsel
                 e = step_eingaben(m, self.profil)
                 neu_u = sw.konturen_umstellen(sw.lesen(json.dumps(e)), dict(self.profil, profil_id=wechsel))[0]
-                mit_hand, behalten = neu_einlesen.handwerte(alt, neu_u)
+                mit_hand, behalten = neu_einlesen.handwerte(alt, neu_u, laenge)
             if antwort and behalten and len(mit_hand["konturen"]) == len(e.get("konturen") or ()):
                 for z_e, z_u, z_h in zip(e["konturen"], neu_u["konturen"], mit_hand["konturen"]):
                     z_e.update({k_: z_h[k_] for k_ in ("art", "D", "gewinde", "text") if z_h.get(k_) != z_u.get(k_)})

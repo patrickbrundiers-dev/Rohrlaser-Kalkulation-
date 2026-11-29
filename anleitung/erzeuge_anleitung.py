@@ -5789,7 +5789,9 @@ def kapitel_step(i):
             "<b>Rundrohr:</b> Eine ebene Schräge am Rundrohr ist immer eine <i>Gehrung</i> mit Richtung. Bisher "
             "wurde sie je nach Lage in der Datei als <i>Schrägschnitt zweiachsig</i> geführt.",
             "<b>Schon angelegte Positionen</b> ändern sich nicht. Erst ein neuer Import oder <i>STEP neu "
-            "einlesen</i> misst mit der neuen Regel.")
+            "einlesen</i> misst mit der neuen Regel. Tauscht das Neu-Einlesen dabei Ende A und Ende B, sagt die "
+            "Vorschau das; von Hand gesetzte Werte (Gewinde, Senkung, Flowdrill, Gravurtext) gehen auf die "
+            "gespiegelten Konturen über.")
     i.text("Prüfen: <i>python tests/test_step_enden_lage.py</i> dreht jede Prüf-STEP in 3 zufällige Lagen und "
            "vergleicht Profil, Länge, Schneidweg, Enden und Konturen mit dem Original.")
     i.abschnitt("Prüfwerte je Ende", marke="step_enden_pruefung")
