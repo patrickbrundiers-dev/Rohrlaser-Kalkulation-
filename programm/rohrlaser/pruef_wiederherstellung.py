@@ -16,6 +16,8 @@ Das Ergebnis steht in Sicherung/pruef_wiederherstellung.json (Datum, Sicherung, 
 """
 import datetime
 import json
+import os
+import secrets
 import shutil
 import sqlite3
 import tempfile
@@ -95,7 +97,7 @@ def _pg_probe(pg, sicherung):
     from . import datenspeicher, db_kopie, db_verbindung
     from .datenbank import Datenbank
     v = pg.v if hasattr(pg, "v") else pg
-    name = f"pruef_{int(time.time())}"
+    name = f"pruef_{int(time.time())}_{os.getpid()}_{secrets.token_hex(3)}"   # nie zwei Proben mit gleichem Namen (gleiche Sekunde, mehrere Prozesse)
     v._roh(f'CREATE DATABASE "{name}"')
     try:
         probe = db_verbindung.PostgresVerbindung(dict(v.zugang, datenbank=name), v._passwort)

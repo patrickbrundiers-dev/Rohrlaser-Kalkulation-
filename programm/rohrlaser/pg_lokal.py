@@ -36,6 +36,7 @@ EINZELRECHTE = ('GRANT SET ON PARAMETER session_replication_role TO "{neu}"',)
 # Verbindungsprotokoll im Server-Log (Daten/pg_server.log): wer, von wo, mit welchem Programm
 # Kennzeichen der befristeten trust-Zeile in pg_hba.conf (zugang_erneuern); jeder Start entfernt solche Reste
 HBA_MARKE = "# Rohrlaser: Zugang erneuern"
+ANLEGEN_OFFEN = ".anlegen_offen"     # im Datenordner, bis Programmkonto und Datenbank nach initdb angelegt sind
 PROTOKOLL = dict(log_connections="on", log_disconnections="on", log_line_prefix="'%m [%p] %u@%d %a %h '")
 
 
@@ -186,6 +187,9 @@ class LokalerServer:
             return
         self.daten.mkdir(parents=True, exist_ok=True)
         _windows_zugriff(self.daten)
+        # Merker: bricht der erste Start ab (z. B. 29.11.2026 PostgreSQL ohne OpenSSL), holt der nächste Start das
+        # Anlegen von Programmkonto und Datenbank nach, statt einen halb angelegten Datenordner zu hinterlassen
+        (self.daten / ANLEGEN_OFFEN).write_text("initdb", encoding="utf-8")
         verwalter = secrets.token_urlsafe(24)
         passwort = secrets.token_urlsafe(24)
         with tempfile.NamedTemporaryFile("w", delete=False, suffix=".pw", encoding="utf-8") as f:
@@ -203,14 +207,30 @@ class LokalerServer:
         self._nach_initdb()
         self._zugang_schreiben(dict(benutzer=BENUTZER, passwort=passwort, admin_benutzer=VERWALTER,
                                     admin_passwort=verwalter, port=None))
-        self.starten()
+        self.starten()              # holt über den Merker anlegen_abschliessen() nach
+
+    def anlegen_abschliessen(self):
+        """Programmkonto und Datenbank nach initdb anlegen; wiederholbar (fehlt nur ein Teil, kommt nur der dazu).
+        Ergebnis: True, wenn etwas nachgeholt wurde."""
+        d = self._zugang_lesen() or {}
+        verwalter, passwort = d.get("admin_passwort"), d.get("passwort")
+        if not verwalter or not passwort:
+            return False
+        neu = False
         with self._verbinden(VERWALTER, verwalter) as con:
-            con.execute(_mit_passwort(f'CREATE ROLE "{BENUTZER}" {PROGRAMM_RECHTE} PASSWORD {{}}', passwort))
-            con.execute(f'CREATE DATABASE "{DATENBANK}" OWNER "{BENUTZER}" ENCODING \'UTF8\' TEMPLATE template0')
-            for g in EINZELRECHTE:
-                con.execute(g.replace("{neu}", BENUTZER))
-        with self._verbinden(VERWALTER, verwalter, DATENBANK) as con:
-            con.execute(f'ALTER SCHEMA public OWNER TO "{BENUTZER}"')
+            if not con.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (BENUTZER,)).fetchone():
+                con.execute(_mit_passwort(f'CREATE ROLE "{BENUTZER}" {PROGRAMM_RECHTE} PASSWORD {{}}', passwort))
+                for g in EINZELRECHTE:
+                    con.execute(g.replace("{neu}", BENUTZER))
+                neu = True
+            if not con.execute("SELECT 1 FROM pg_database WHERE datname = %s", (DATENBANK,)).fetchone():
+                con.execute(f'CREATE DATABASE "{DATENBANK}" OWNER "{BENUTZER}" ENCODING \'UTF8\' '
+                            "TEMPLATE template0")
+                neu = True
+        if neu:
+            with self._verbinden(VERWALTER, verwalter, DATENBANK) as con:
+                con.execute(f'ALTER SCHEMA public OWNER TO "{BENUTZER}"')
+        return neu
 
     def _konfiguration(self):
         """Zeilen für postgresql.conf beim Anlegen. Einzelplatz: nur 127.0.0.1, wenige Verbindungen. Der zentrale
@@ -309,6 +329,12 @@ class LokalerServer:
             self._zugang_lesen()
         if self.zugang_unlesbar is not None:
             self.zugang_erneuern()
+        merker = self.daten / ANLEGEN_OFFEN
+        if merker.exists():
+            if self.anlegen_abschliessen():
+                self.reparaturen.append("Anlegen von Programmkonto und Datenbank nachgeholt (erster Start war "
+                                        "abgebrochen)")
+            merker.unlink()
 
     def _starten(self, warten_s):
         log = self.daten / "pg_server.log"
