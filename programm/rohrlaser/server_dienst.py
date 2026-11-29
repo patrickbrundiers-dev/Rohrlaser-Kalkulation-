@@ -37,6 +37,10 @@ from pathlib import Path
 ZUSTAND = "server_zustand"          # rechner, zeit, werte (JSON): Lebenszeichen mit Systemwerten
 SCHUTZ = "server_anmeldeschutz"     # art (kuerzel/adresse), wert, fehl, erster, gesperrt_bis, sperren, zuletzt
 ABMELDEN = "server_abmelden"        # kuerzel, zeit, von, grund: vom Verwalter abgemeldet
+AUFTRAEGE = "server_dienst_auftraege"   # Aufträge der Serververwaltung an den Dienst (z. B. jetzt sichern)
+SICHERUNGEN_INFO = "sicherungen_liste"  # Schlüssel in server_info: Liste der Sicherungen (JSON) für die Verwaltung
+A_SICHERN = "sichern"
+AUFTRAG_ARTEN = (A_SICHERN,)
 NETZ_DATEI = "server_netz.json"     # im Server-Ordner: {"netze": ["samenet"]}
 NETZ_VORGABE = ("samenet",)
 NETZ_WORTE = {"samenet", "samehost", "all"}
@@ -84,6 +88,9 @@ def einrichten(con):
                 "zuletzt TIMESTAMPTZ, PRIMARY KEY (art, wert))")
     con.execute(f"CREATE TABLE IF NOT EXISTS {ABMELDEN} (id BIGSERIAL PRIMARY KEY, kuerzel TEXT NOT NULL, "
                 "zeit TIMESTAMPTZ DEFAULT now(), von TEXT, grund TEXT)")
+    con.execute(f"CREATE TABLE IF NOT EXISTS {AUFTRAEGE} (id BIGSERIAL PRIMARY KEY, art TEXT NOT NULL, "
+                "args TEXT, zustand TEXT NOT NULL DEFAULT 'neu', ergebnis TEXT, wer TEXT, erstellt TIMESTAMPTZ "
+                "DEFAULT now(), begonnen TIMESTAMPTZ, fertig TIMESTAMPTZ)")
     con.execute(f'GRANT SELECT ON {ZUSTAND}, {ABMELDEN} TO "{sb.ROLLE_LESEN}"')
     from . import server_mehrplatz
     server_mehrplatz.protokoll_tabelle(con)
@@ -266,7 +273,7 @@ def systemwerte(ordner, vorher=None):
 def lebenszeichen(con, werte, dienst_seit=None, version=""):
     """Systemwerte in ZUSTAND schreiben (psycopg als rohrlaser_app)."""
     w = {k: v for k, v in werte.items() if k != "cpu_ticks"}
-    w.update(dienst_seit=dienst_seit, version=version)
+    w.update(dienst_seit=dienst_seit, version=version, netze=werte.get("netze"))
     con.execute(f"INSERT INTO {ZUSTAND} (rechner, zeit, werte) VALUES (%s, now(), %s) ON CONFLICT (rechner) "
                 "DO UPDATE SET zeit = now(), werte = excluded.werte", (w["rechner"], json.dumps(w)))
 
@@ -610,6 +617,44 @@ def _protokoll(con, art, text, objekt=""):
                     ("", socket.gethostname(), art, objekt, text))
 
 
+def auftrag_anlegen(db, art, args=None):
+    """Auftrag der Serververwaltung an den Server-Dienst (nur Verwalter; die Oberfläche prüft das Recht). Ein gleicher
+    offener Auftrag wird nicht doppelt angelegt. Ergebnis: Nummer."""
+    if art not in AUFTRAG_ARTEN:
+        raise ValueError(f"unbekannter Auftrag {art}")
+    s = getattr(db, "server", None)
+    if s is not None and not s.verwalter:
+        raise PermissionError("Nur Verwalter dürfen dem Server Aufträge geben.")
+    r = db.con.execute(f"SELECT id FROM {AUFTRAEGE} WHERE art = ? AND zustand IN ('neu', 'laeuft') ORDER BY id LIMIT 1",
+                       (art,)).fetchone()
+    if r is not None:
+        return int(r[0])
+    with db.con:
+        r = db.con.execute(f"INSERT INTO {AUFTRAEGE} (art, args, wer) VALUES (?, ?, ?) RETURNING id",
+                           (art, json.dumps(args or {}), getattr(s, "kuerzel", ""))).fetchone()
+    return int(r[0])
+
+
+def auftraege(db_oder_con, grenze=20):
+    """Neueste Aufträge zuerst: [dict(id, art, zustand, ergebnis, wer, erstellt, fertig)]."""
+    tun, _ = _sql(db_oder_con)
+    zeilen = tun(f"SELECT id, art, zustand, ergebnis, wer, to_char(erstellt AT TIME ZONE current_setting('TimeZone'), "
+                 "'YYYY-MM-DD HH24:MI'), to_char(fertig AT TIME ZONE current_setting('TimeZone'), 'YYYY-MM-DD HH24:MI') "
+                 f"FROM {AUFTRAEGE} ORDER BY id DESC LIMIT {int(grenze)}").fetchall()
+    return [dict(zip(("id", "art", "zustand", "ergebnis", "wer", "erstellt", "fertig"), z)) for z in zeilen]
+
+
+def sicherungen_lesen(db_oder_con):
+    """Sicherungen am Server, wie der Dienst sie zuletzt gemeldet hat: [dict(datei, zeit, anlass, gut, mb)]."""
+    from . import server_betrieb as sb
+    tun, p = _sql(db_oder_con)
+    r = tun(f"SELECT wert FROM {sb.INFO} WHERE schluessel = {p}", (SICHERUNGEN_INFO,)).fetchone()
+    try:
+        return json.loads(r[0]) if r and r[0] else []
+    except ValueError:
+        return []
+
+
 class Waechter:
     """Eine Runde des Server-Dienstes: Lebenszeichen mit Systemwerten, Anmeldeschutz, pg_hba.conf auf Stand.
     verbinden_app() -> psycopg als rohrlaser_app; verbinden_verwalter() -> psycopg als Superuser."""
@@ -626,14 +671,65 @@ class Waechter:
         self._zuletzt = -1e9
         self._hba = None
 
+    def sicherungen_melden(self, con):
+        """Liste der Sicherungen in die Serverinfo (nur wenn sie sich geändert hat)."""
+        from . import server_betrieb as sb
+        from . import server_sicherung as ss
+        try:
+            liste = [dict(datei=Path(x["datei"]).name, zeit=x["zeit"], anlass=x["anlass"], gut=x["gut"],
+                          mb=round(x["mb"], 1)) for x in ss.sicherungen(self.server)]
+        except OSError:
+            return
+        text = json.dumps(liste)
+        r = con.execute(f"SELECT wert FROM {sb.INFO} WHERE schluessel = %s", (SICHERUNGEN_INFO,)).fetchone()
+        if r is None or r[0] != text:
+            con.execute(f"INSERT INTO {sb.INFO} (schluessel, wert) VALUES (%s, %s) ON CONFLICT (schluessel) DO "
+                        "UPDATE SET wert = excluded.wert", (SICHERUNGEN_INFO, text))
+
+    def auftraege_bearbeiten(self):
+        """Offene Aufträge der Serververwaltung ausführen (einer je Runde)."""
+        from . import server_sicherung as ss
+        with self.verbinden_app() as con:
+            with con.transaction():
+                r = con.execute(f"UPDATE {AUFTRAEGE} SET zustand = 'laeuft', begonnen = now() WHERE id = (SELECT id "
+                                f"FROM {AUFTRAEGE} WHERE zustand = 'neu' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) "
+                                "RETURNING id, art, args, wer").fetchone()
+            if r is None:
+                return None
+            nr, art, args, wer = r
+            try:
+                args = json.loads(args or "{}")
+            except ValueError:
+                args = {}
+            zustand, ergebnis = "fertig", ""
+            try:
+                if art == A_SICHERN:
+                    anlass = re.sub(r"[^A-Za-z0-9_-]", "", str(args.get("anlass") or "Verwaltung"))[:30]
+                    e = ss.sichern(self.server, anlass=anlass or "Verwaltung", melden=lambda t: None)
+                    ergebnis = (f"Sicherung {Path(e['datei']).name}, {e.get('mb', 0):.1f} MB, Rücksicherungsprobe "
+                                f"{'gut' if e.get('gut') else 'MISSLUNGEN'}")
+                    if not e.get("gut"):
+                        zustand = "fehler"
+                    self.sicherungen_melden(con)
+                else:
+                    zustand, ergebnis = "fehler", f"unbekannter Auftrag {art}"
+            except Exception as e:      # noqa: BLE001 – Ergebnis gehört zum Auftrag
+                zustand, ergebnis = "fehler", f"{type(e).__name__}: {e}"
+            con.execute(f"UPDATE {AUFTRAEGE} SET zustand = %s, ergebnis = %s, fertig = now() WHERE id = %s",
+                        (zustand, ergebnis[:1000], nr))
+            _protokoll(con, "dienst", f"Auftrag {art} von {wer or '?'}: {zustand} – {ergebnis[:200]}", str(nr))
+            self.ausgabe(f"Dienst-Auftrag {nr} {art}: {zustand} – {ergebnis}")
+            return zustand
+
     def runde(self, con=None):
         eigene = con is None
         con = con or self.verbinden_app()
         try:
             if time.monotonic() - self._zuletzt >= LEBENSZEICHEN_S:
                 self.vorher = systemwerte(self.server.daten, self.vorher)
-                lebenszeichen(con, self.vorher, self.seit, self.version)
+                lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server)), self.seit, self.version)
                 self._zuletzt = time.monotonic()
+                self.sicherungen_melden(con)
             for login, adresse in fehlversuche(self.leser.neue_zeilen()):
                 if login.startswith("rl_"):
                     d = fehlversuch_zaehlen(con, "kuerzel", login, FEHL_GRENZE, _protokoll)
@@ -647,6 +743,7 @@ class Waechter:
         finally:
             if eigene:
                 con.close()
+        self.auftraege_bearbeiten()
         stand = repr(sperren) + repr(netze_lesen(self.server))
         if stand != self._hba:
             if hba_schreiben(self.server, sperren):

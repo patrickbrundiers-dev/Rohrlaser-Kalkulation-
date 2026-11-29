@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.566", "<b>Serververwaltung</b> ([[admin_server]]): Verwalter sehen unter <i>Datei → Serververwaltung …</i> "
+                "den Zustand des Servers (CPU, Arbeitsspeicher, Platte, Laufzeit, Datenbank, Sicherung), alle Benutzer "
+                "mit letzter Anmeldung und Sperren, die Sitzungen mit Abmelden, die Anmelde-Historie, alle "
+                "Arbeitsplätze mit Version und Problemen (umbenennen, deaktivieren), Protokolle nach Bereich und die "
+                "Sicherungen mit <i>Jetzt sichern</i>, das der Server-Dienst sofort ausführt.",
+     "Neues Fenster Serververwaltung für Verwalter: Status, Benutzer, Sitzungen, Arbeitsplätze, Protokolle, Sicherungen."],
     ["0.9.565", "<b>Server-Kern im Dauerbetrieb</b> ([[admin_server]]): Die zentrale Datenbank nimmt Anmeldungen "
                 "nur noch aus dem Firmennetz an, der Verwalter-Login nur am Server-Rechner selbst. Nach 5 falschen "
                 "Passwörtern sperrt der Server das Kürzel (nach 20 die Adresse) für 1 bis 60 Minuten, ohne zu "
