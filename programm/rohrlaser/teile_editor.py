@@ -811,6 +811,24 @@ class EditorRahmen(QObject):
             g.knopf("Zeichnung als PDF", "pdf", lambda: d.zeichnung_pdf(), tipp=d.zeichnung_knopf.toolTip())
             k = g.knopf("STEP neu einlesen", "step", lambda: d.step_einlesen(), tipp=d.step_knopf.toolTip())
             k.setEnabled(d.step_knopf.isEnabled())
+            # Ende A/B dieses Teils (Patrick 29.11.2026): Menü mit den Einträgen der Auswahl im Rechner
+            if hasattr(d, "ende_a_wahl"):
+                menue = QMenu(self.band)
+
+                def waehlen(i):
+                    d.ende_a_wahl.setCurrentIndex(i)
+                    d._ende_a_gewaehlt()
+
+                def haken():
+                    for j, akt in enumerate(menue.actions()):
+                        akt.setChecked(j == d.ende_a_wahl.currentIndex())
+                for i in range(d.ende_a_wahl.count()):
+                    akt = menue.addAction(d.ende_a_wahl.itemText(i))
+                    akt.setCheckable(True)
+                    akt.triggered.connect(lambda _an=False, i=i: waehlen(i))
+                menue.aboutToShow.connect(haken)
+                self.ende_a_knopf = g.knopf("Ende A/B", "step", None, tipp=d.ende_a_wahl.toolTip(), menue=menue)
+                self.ende_a_knopf.setEnabled(d.ende_a_wahl.isEnabled())
         else:
             g.knopf("Zeichnung als PDF", "pdf", lambda: d.zeichnung_pdf(), tipp=d.zeichnung_knopf.toolTip())
             g.knopf("DXF speichern", "dxf", lambda: d.dxf_speichern(), tipp=d.dxf_knopf.toolTip())

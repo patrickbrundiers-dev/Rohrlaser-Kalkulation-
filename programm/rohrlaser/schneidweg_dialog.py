@@ -439,12 +439,16 @@ class SchneidwegDialog(QDialog):
         for wert, text in ENDE_A_WAHL:
             self.ende_a_wahl.addItem(text, wert)
         self.ende_a_wahl.setToolTip("Welches Ende Ende A ist (Anschnitt) und welches Ende B (Abschnittsschnitt von der "
-                                    "Stange). Wechsel misst die STEP-Datei neu; die Vorschau zeigt vorher, was sich "
+                                    "Stange): automatisch = das aufwändigere Ende ist Ende A, Enden getauscht, oder wie "
+                                    "in der STEP-Datei (Lage der Konstruktion). "
+                                    "Wechsel misst die STEP-Datei neu; die Vorschau zeigt vorher, was sich "
                                     "ändert. Konturen und Lage bleiben wie in der STEP, nur die Zählung ab Ende A "
                                     "dreht sich. Die Wahl bleibt bei jedem „STEP neu einlesen“ erhalten.")
         self._ende_a_anzeigen()
         self.ende_a_wahl.activated.connect(lambda _i: self._ende_a_gewaehlt())
         self.ende_a_wahl.setEnabled(self.step_lesen is not None)
+        self.ende_a_wahl.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        kopfzeile.addWidget(QLabel("Ende A:"))
         kopfzeile.addWidget(self.ende_a_wahl)
         zeichnung = QPushButton("Zeichnung als PDF …")
         zeichnung.setToolTip("Maßstäbliche Zeichnung des Teils mit Ansichten, Abwicklung, Bemaßung, Konturliste und "

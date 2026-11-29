@@ -52,8 +52,7 @@ def flach_bis(db, kundennr=None):
 
 # Ende A/B je Teil im Rohr-Editor (Auftrag STEP-Import und Abwicklung 7.4/8.3, Patrick 29.11.2026): gespeichert in der
 # Technik der Position (Schlüssel ende_a), gilt bei jedem „STEP neu einlesen“ dieses Teils wieder
-ENDE_A_WAHL = (("", "Automatisch (aufwändigeres Ende = Ende A)"), ("umgekehrt", "Enden getauscht (Ende B ↔ Ende A)"),
-               ("datei", "Wie in der STEP-Datei (Lage der Konstruktion)"))
+ENDE_A_WAHL = (("", "automatisch"), ("umgekehrt", "Enden getauscht"), ("datei", "wie in der STEP-Datei"))
 
 
 def mit_enden(args, modus):

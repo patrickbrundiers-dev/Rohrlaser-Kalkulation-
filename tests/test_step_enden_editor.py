@@ -103,7 +103,10 @@ assert winkel(d.eingaben(), "a") < 0.05 and d.eingaben()["ende_a"] == "datei"   
 d.ende_a_wahl.setCurrentIndex(d.ende_a_wahl.findData(""))
 assert d._ende_a_gewaehlt(vorschau=lambda zeilen, behalten: True) and aufrufe[-1] == ""
 assert winkel(d.eingaben(), "a") > 1 and d.eingaben()["ende_a"] == ""
-ok("D4 wie in der STEP-Datei (Lage der Konstruktion) und zurück auf automatisch")
+knopf = d.editor.band.knopf("Ende A/B")
+assert knopf is not None and knopf.isEnabled() and [x.text() for x in knopf.menu().actions()] == \
+    [t for _, t in step_einstellungen.ENDE_A_WAHL]
+ok("D4 wie in der STEP-Datei (Lage der Konstruktion) und zurück auf automatisch; Menü Ende A/B im Menüband")
 
 import json  # noqa: E402
 

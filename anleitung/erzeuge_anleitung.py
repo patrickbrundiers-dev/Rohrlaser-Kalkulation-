@@ -5814,15 +5814,15 @@ def kapitel_step(i):
     i.text("Prüfen: <i>python tests/test_step_enden_lage.py</i> dreht jede Prüf-STEP in 3 zufällige Lagen und "
            "vergleicht Profil, Länge, Schneidweg, Enden und Konturen mit dem Original.")
     i.abschnitt("Ende A/B im Editor wählen", marke="step_enden_editor")
-    i.text("Im Rohr-Editor steht neben <b>STEP neu einlesen …</b> die Auswahl <b>Ende A</b>: <i>Automatisch "
-           "(aufwändigeres Ende = Ende A)</i>, <i>Enden getauscht</i> oder <i>Wie in der STEP-Datei</i> (Lage der "
+    i.text("Im Rohr-Editor steht neben <b>STEP neu einlesen …</b> die Auswahl <b>Ende A</b>: <i>automatisch</i> "
+           "(aufwändigeres Ende = Ende A), <i>Enden getauscht</i> oder <i>wie in der STEP-Datei</i> (Lage der "
            "Konstruktion). Ein Wechsel misst die STEP-Datei neu; die Vorschau zeigt vorher, was sich ändert "
            "(Vergleich der Enden, Hinweis „Ende A und Ende B sind getauscht“), <i>Übernehmen</i> oder "
            "<i>Abbrechen</i> entscheidet.", kurz=True)
     i.genauer()
     i.liste("Die Wahl steht an der Position und gilt bei jedem <i>STEP neu einlesen</i> dieses Teils wieder, auch "
             "über <i>Art ändern</i> und den Knopf <i>STEP neu einlesen</i> im Blech-, Baugruppen- und Satz-Editor. "
-            "Zurück zur Regel: <i>Automatisch</i> wählen.",
+            "Zurück zur Regel: <i>automatisch</i> wählen.",
             "Konturen und Lage bleiben genau wie in der STEP; nur die Zählung ab Ende A dreht sich. Von Hand gesetzte "
             "Werte (Gewinde, Senkung, Flowdrill, Gravurtext) gehen auf die gespiegelten Konturen über.",
             "Ob das Teil auf der Stange mit Ende A oder Ende B vorn läuft, entscheidet davon unabhängig das Nesting "
