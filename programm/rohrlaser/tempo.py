@@ -439,7 +439,7 @@ class Warten:
             if self._aktiv is not None and self._aktiv():
                 self.sekunden += d
         except Exception:                               # noqa: BLE001 – die Messung darf nie stören
-            pass
+            self._aktiv = None                          # nicht weiter fragen, bisherige Zeit bleibt
         return self.sekunden
 
     def stoppen(self):
