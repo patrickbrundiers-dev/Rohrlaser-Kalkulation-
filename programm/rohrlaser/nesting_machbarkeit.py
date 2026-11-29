@@ -29,6 +29,7 @@ class Befund:
     stufe: str
     text: str
     stange: int = None      # Nummer der Stange im Plan (1 …) oder None = ganzer Plan
+    art: str = ""           # gleichartige Befunde fasst text() zusammen ("lademinimum")
 
 
 def pruefen(g, stangen, m=None, profil=None, kgm=None, uebrig=(), reste=()):
@@ -54,7 +55,7 @@ def pruefen(g, stangen, m=None, profil=None, kgm=None, uebrig=(), reste=()):
                 out.append(Befund(FEHLER, f"{laenge:g} mm: {grund}", i))
         if lade and laenge + EPS < lade:
             out.append(Befund(HINWEIS, f"Stange {i}{' (Reststück ' + rest + ')' if rest else ''}: {laenge:g} mm "
-                                       f"kürzer als das Lademinimum {lade:g} mm, von Hand laden", i))
+                                       f"kürzer als das Lademinimum {lade:g} mm, von Hand laden", i, "lademinimum"))
         for t, _ in folge:
             if min_teil and t.laenge + EPS < min_teil:
                 out.append(Befund(HINWEIS, f"Stange {i}: Teil Pos. {t.pos} {t.laenge:g} mm kürzer als das kürzeste "
@@ -73,11 +74,29 @@ def zulaessig(befunde):
     return not any(b.stufe == FEHLER for b in befunde)
 
 
+def stangen_text(nummern):
+    """Stangennummern kurz: [1, 2, 3, 5] -> „1–3, 5“."""
+    teile, nummern = [], sorted(set(n for n in nummern if n is not None))
+    for n in nummern:
+        if teile and n == teile[-1][1] + 1:
+            teile[-1][1] = n
+        else:
+            teile.append([n, n])
+    return ", ".join(f"{a}–{b}" if b > a else f"{a}" for a, b in teile)
+
+
 def text(befunde, max_n=4):
     """Kurztext der Befunde für Tabelle und Protokoll."""
     if not befunde:
         return "zulässig"
     f = [b.text for b in befunde if b.stufe == FEHLER]
-    h = [b.text for b in befunde if b.stufe == HINWEIS]
+    h = [b.text for b in befunde if b.stufe == HINWEIS and b.art != "lademinimum"]
+    lade = [b for b in befunde if b.stufe == HINWEIS and b.art == "lademinimum"]
+    if len(lade) > 1:       # Nesting-Test 29.11.2026: alle 13 Stangen zu kurz, genannt waren nur Stange 1 und 2
+        wert = lade[0].text.split("Lademinimum", 1)[1].split(",")[0].strip()
+        h.insert(0, f"{len(lade)} Stangen ({stangen_text([b.stange for b in lade])}) kürzer als das Lademinimum "
+                    f"{wert}, von Hand laden")
+    elif lade:
+        h.insert(0, lade[0].text)
     teile = (["unzulässig: " + "; ".join(f[:max_n])] if f else []) + (["; ".join(h[:max_n])] if h else [])
     return " · ".join(teile)

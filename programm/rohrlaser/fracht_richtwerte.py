@@ -70,6 +70,10 @@ MENGEN = ((1, 1.0), (3, 0.85), (6, 0.70))
 TARIF = "RW-PALETTE"
 VERSANDART = "Palettenversand"
 TARIF_EIGEN = "RW-EIGEN"
+# Richtpreis je Packmittel (Kauf, netto, Recherche 11/2026, eher zu teuer): Europalette gebraucht 12–15 €, neu
+# 16–20 €; Einwegpalette 6–9 €; Industriepalette 15–20 €; Faltkartons je Größe 1–4 €. Gitterbox und
+# Sonderpalette bleiben ohne Preis (meist Tausch bzw. je Sendung). Gilt, solange kein eigener Preis eingetragen ist (Einstellungen › Fracht › Packmittel und Ladungsträger).
+PACKMITTEL_PREIS = {"EUR": 15.0, "EW": 9.0, "IND": 18.0, "K-S": 1.5, "K-M": 3.0, "K-L": 3.5}
 EIGEN = "Eigene Anlieferung"
 EIGEN_ZONEN = ("RW0A", "RW0B", "RW1")      # eigene Anlieferung bis 200 km
 EIGEN_SENDUNG = 20.0                       # € je Sendung: Laden und Abladen
@@ -170,7 +174,11 @@ def richtwerte(absender_plz):
             TARIF, None, None, "nur wenn gewählt", None, "ja", r + "; Schätzwert, keine Marktdaten gefunden"),
            ("RW-WARTE", "Wartezeit", "Wartezeit", "€ je Stunde", None, None, 60.0, None, None, None, None, None, None,
             TARIF, None, None, "nur wenn gewählt", None, "ja", r + "; Schätzwert, keine Marktdaten gefunden")]
+    lht_z = zeilen(LHT, lht)
+    for z in lht_z:                  # Fracht-Test 29.11.2026 (J): Packmittel mit Richtpreis statt „Preis fehlt“
+        if z["lht_id"] in PACKMITTEL_PREIS:
+            z.update(preis=PACKMITTEL_PREIS[z["lht_id"]], abrechnung="Kauf")
     return {"fracht_laender": zeilen(LAENDER, laender), "fracht_zonen": zeilen(ZONEN, zonen),
             "fracht_plz": zeilen(PLZ, plz), "fracht_dienstleister": zeilen(DIENSTLEISTER, dl),
             "fracht_tarife": zeilen(TARIFE, tarife), "fracht_preise": zeilen(PREISE, preise),
-            "fracht_lht": zeilen(LHT, lht), "fracht_zuschlaege": zeilen(ZUSCHLAEGE, zus)}
+            "fracht_lht": lht_z, "fracht_zuschlaege": zeilen(ZUSCHLAEGE, zus)}

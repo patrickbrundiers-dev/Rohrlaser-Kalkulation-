@@ -35,6 +35,8 @@ STANDARD_BESTELLUNG = "Standard Bestellung"
 BLECH_GRUPPE, DREH_GRUPPE, ZUKAUF_GRUPPE = "Blechteile", "Dreh-/Frästeile", "Zukaufteile"
 TRENNER = "; "
 KENNUNG = re.compile(r"\bMA\s+([A-Za-z0-9][\w.-]*)/(\d{1,3})\b")
+GRUSS_ENDE = re.compile(r"(grü(ß|ss)|gruß|gruss|regards)", re.I)        # Grußformel am Ende des Texts
+GRUSS_VORGABE = "Mit freundlichen Grüßen"
 GRUSS_ZEILE = re.compile(r"^(sehr geehrte|guten tag|hallo|liebe|lieber|moin|servus|grüß gott)\b.*,$", re.I)
 SENDEN_TAGE = 30        # Gesendete Elemente so weit zurück durchsuchen
 
@@ -147,10 +149,20 @@ def text_aus(vorlage, werte, lieferant=None):
             t = "{anrede}" + ("\n" + erste[1] if len(erste) > 1 else "")
         else:
             t = "{anrede}\n\n" + t
-    if g and "{gruss}" not in t:
-        t = t.rstrip() + "\n\n{gruss}"
+    zeilen = [z for z in t.rstrip().split("\n") if z.strip()]
+    hat_gruss = "{gruss}" in t or any(GRUSS_ENDE.search(z) for z in zeilen[-2:])
     if "{materialdaten}" not in t and "{positionen}" not in t:
-        t = t.rstrip() + "\n\n{materialdaten}"
+        if hat_gruss and "{gruss}" not in t:       # Materialdaten vor die Grußformel, nicht dahinter
+            rest = t.rstrip().split("\n")
+            i = max(j for j, z in enumerate(rest) if GRUSS_ENDE.search(z))
+            t = "\n".join(rest[:i]).rstrip() + "\n\n{materialdaten}\n\n" + "\n".join(rest[i:])
+        else:
+            t = t.rstrip() + "\n\n{materialdaten}"
+    if not hat_gruss:
+        # Sonderfunktionen-Test 29.11.2026: Vorlage mit leerer Grußformel und Text ohne Gruß endete ohne Gruß;
+        # laut Hinweis kommt der Gruß hinten dazu, ohne eigene Grußformel der übliche
+        werte["gruss"] = g or GRUSS_VORGABE
+        t = t.rstrip() + "\n\n{gruss}"
     t = _vorlage(t, dict(werte, materialdaten=werte.get("positionen", "")))
     return t
 

@@ -433,6 +433,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
                                bezeichnung=masstext.text(p.get("bezeichnung") or ""),
                                menge=p.get("stueck"), preis=pr, gesamt=gesamt_pos,
                                muster=(kalk_zeilen[i] or {}).get("muster") == "ja", preiseinheit=pe,
+                               roh=_wert((kalk_zeilen[i] or {}).get("preis_teil")) * menge,
                                **({"zusatz_aufstellung": auf} if auf else {})))
         elif satz not in erledigt:
             erledigt.add(satz)
@@ -443,6 +444,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
             einmal = 0.0        # Einmalkosten der Baugruppe als eigene Zeile: nicht im Preis je Baugruppe
             if bg is not None and (kalk_zeilen[bg[0]] or {}).get("bg_einmal_preis_teil"):
                 einmal = kaufm_runden(kalk_zeilen[bg[0]]["bg_einmal_preis_teil"] * _wert(bg[1].get("stueck")), 2)
+            roh = sum(_wert((kalk_zeilen[j] or {}).get("preis_teil")) * je(q) for j, q in teile) - einmal / saetze
             if rechnen.neue_preisregeln(einst):    # aus ungerundeten Stückpreisen wie die Staffel (Patrick 26.10.2026)
                 roh = sum(_wert((kalk_zeilen[j] or {}).get("preis_teil")) * je(q) for j, q in teile) - einmal / saetze
                 mindest_satz = any(_wert((kalk_zeilen[j] or {}).get("mindestpreis_teil")) > 0 for j, _ in teile)
@@ -454,7 +456,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
             if bg is None:
                 zeilen.append(dict(art="satz", pos=None, artikel=None, satz=satz, text=f"Satz {satz}" + vermerk,
                                    menge=saetze, preis=satzpreis, gesamt=kaufm_runden(satzpreis * saetze, 2),
-                                   muster=satz_muster))
+                                   muster=satz_muster, roh=roh * saetze + einmal))
             else:               # Schweißbaugruppe: eine Zeile, Einzelteile nur mit Häkchen 'Stückliste'
                 from . import baugruppe
                 lose = lose_satzpreis(teile, bg, kalk_zeilen, kopf, k) if (kopf or {}).get("bg_lose") == "ja" else None
@@ -463,12 +465,13 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
                 zeilen.append(dict(art="satz", pos=bg[1].get("pos"), artikel=bg[1].get("artikel"), satz=satz,
                                    text=baugruppe.zeile_angebot(bg[1]) + lose_text + vermerk, menge=saetze,
                                    einheit="Stk.", baugruppe=True, preis=satzpreis,
-                                   gesamt=kaufm_runden(satzpreis * saetze, 2), muster=satz_muster, preis_lose=lose))
+                                   gesamt=kaufm_runden(satzpreis * saetze, 2), muster=satz_muster, preis_lose=lose,
+                                   roh=roh * saetze))
                 if einmal:
                     zeilen.append(dict(art="einmal", pos=None, artikel=None, satz=satz, einheit="pausch.",
                                        text=f"Einmalkosten Schweißbaugruppe {satz} (Rüsten, Vorrichtungen), "
                                             "einmalig je Auftrag",
-                                       menge=1, preis=einmal, gesamt=einmal))
+                                       menge=1, preis=einmal, gesamt=einmal, roh=einmal))
                 if not baugruppe.stamm_wahl(bg[1], "stueckliste"):
                     continue
                 teile = haupt_zuerst([(j, q) for j, q in teile if j != bg[0]])
@@ -481,19 +484,19 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
     if muster_zeile:        # Musterkosten als eigene Zeile (Patrick 28.10.2026, F1)
         betrag = kaufm_runden(muster_ein, 2)
         zeilen.append(dict(art="einmal", pos=None, artikel=None, einheit="pausch.", menge=1, preis=betrag,
-                           gesamt=betrag, text=f"Musterkosten einmalig (Pos. {_pos_text(muster_pos)}): Material, "
+                           gesamt=betrag, roh=muster_ein, text=f"Musterkosten einmalig (Pos. {_pos_text(muster_pos)}): Material, "
                                                "Programmierung und Rüsten der Muster"))
     if einmal_summe > 0:
         betrag = kaufm_runden(einmal_summe, 2)
         zeilen.append(dict(art="einmal", pos=None, artikel=None, einheit="pausch.", menge=1, preis=betrag,
-                           gesamt=betrag, ruesten=True,
+                           gesamt=betrag, ruesten=True, roh=einmal_summe,
                            text="Rüsten und Programmierung, einmalig je Auftrag"
                                 + ("; die Staffelpreise enthalten Rüsten und Programmierung" if staffelpreise else "")))
     if mindermenge > 0:
         mindest_wert = _wert(einst.get("mindestpreis"))
         betrag = aufrunden(mindermenge)
         zeilen.append(dict(art="einmal", pos=None, artikel=None, einheit="pausch.", menge=1, preis=betrag,
-                           gesamt=betrag, mindermenge=True,
+                           gesamt=betrag, mindermenge=True, roh=mindermenge,
                            text="Mindermengenzuschlag" + (f" (Mindestauftragswert {euro_text(mindest_wert)} € netto"
                                                           + (", Warenwert ohne Fracht)" if rechnen.neue_preisregeln(einst)
                                                              else ")") if mindest_wert > 0 else "")))
@@ -539,7 +542,14 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
     mindest = _wert(einst.get("mindestpreis"))
     gilt = any(z and _wert(z.get("mindestpreis_teil")) > 0 for z in kalk_zeilen) or any(
         _wert((z.get("preis") or {}).get("mindest_anhebung")) > 0 for z in staffelpreise or ())
-    return dict(zeilen=zeilen, netto=netto, mwst=mwst, brutto=kaufm_runden(netto + mwst, 2), mwst_satz=satz_mwst, staffeln=staffeln,
+    # Rundung auf Cent je Zeile (Funktionstest 29.11.2026: Kopf 784,74 €, PDF 784,86 €): Zeilen mit Preis gegen
+    # ihren ungerundeten Wert; das Angebotsfenster rechnet sie in den Verkaufspreis, damit Kopf, PDF, AB und Auftrag
+    # dieselbe Summe zeigen
+    rundung_cent = kaufm_runden(sum(z["gesamt"] - z["roh"] for z in zeilen if z.get("roh") is not None
+                                    and z["gesamt"] is not None), 2)
+    for z in zeilen:
+        z.pop("roh", None)
+    return dict(zeilen=zeilen, netto=netto, mwst=mwst, rundung_cent=rundung_cent, brutto=kaufm_runden(netto + mwst, 2), mwst_satz=satz_mwst, staffeln=staffeln,
                 hinweise=hinweise, zahlung=zahlungstext(kopf), fracht=fracht_angebot.angebotstext(kopf), anschrift=[],
                 lieferzeit=lieferzeit_text(kopf), bedingungen=bedingungen_text(kopf, einst.get("bedingungen"), teilbestellung.text(einst)),
                 mindestpreis=(f"Mindestauftragswert {euro_text(mindest)} € netto"

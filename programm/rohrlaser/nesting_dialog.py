@@ -1414,10 +1414,7 @@ class NestingDialog(QDialog):
             kt = (f"\nKonturverschachtelung: {ke['stellen']} Stellen, spart {ke['stangen']} Stangen / "
                   f"{z(ke['mm'] / 1000)} m" + (f" / {z(ke['eur'])} €" if ke["eur"] is not None else "")
                   + f" ({z(100 * ke['prozent'], 1)} %)")
-        ug = v.get("untergrenze")
-        k["status"].setText(("bewiesen optimal (bisheriger Plan)" if v.get("bewiesen") else
-                             f"Schranke {v.get('schranke', 0)} Stangen") + f"\nUntergrenze {ug} auf "
-                            f"{rechnen.m_text(v['gruppe'].stange)} m" + kt)
+        k["status"].setText(nv.mindest_text(v) + kt)
         if stangen is not None:
             from . import nesting_machbarkeit as nm
             g = v["gruppe"]

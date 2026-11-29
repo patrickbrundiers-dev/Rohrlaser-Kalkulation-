@@ -222,7 +222,7 @@ SEITEN = (
     Seite("e_versand", "Versand und Paletten", ALLE_PLAETZE,
           (_a("Versand", "versand_aktiv palettenschein_werkstatt versand_schritte"),
            _a("Paletten", "palette_hoehe_gesamt palette_max_brutto palette_mischen palette_fuellgrad "
-                          "palette_zwischenlage"),
+                          "palette_zwischenlage fracht_paket_max"),
            _a("Packkern 3.0", "palette_packkern palette_ueberstand palette_max_teillaenge palette_rand palette_abstand palette_sortenrein "
                               "palette_max_artikel palette_verschachteln palette_drehen palette_modus"),
            _a("Liefertermine zur Wahl (im Angebot)", "express_tage flexibel_tage flexibel_abschlag"))),

@@ -235,7 +235,8 @@ class AnfrageDialog(QDialog):
         self.outlook_knopf.setToolTip("Outlook zeigt die fertige E-Mail; gesendet wird erst mit 'Senden' in Outlook")
         self.outlook_knopf.clicked.connect(lambda: self.in_outlook())
         self.eml_knopf = QPushButton("Als E-Mail-Datei speichern")
-        self.eml_knopf.clicked.connect(lambda: self.als_datei())
+        # nur speichern (Sonderfunktionen-Test 29.11.2026: speicherte und öffnete Outlook sofort)
+        self.eml_knopf.clicked.connect(lambda: self.als_datei(oeffnen=False))
         zu = QPushButton("Schließen")
         zu.clicked.connect(self.reject)
         knoepfe.addWidget(QLabel("Gesendet wird nur in Outlook, nie vom Programm."))
@@ -717,8 +718,9 @@ class AnfrageDialog(QDialog):
             return None
         self.ergebnis = "eml"
         n = len(self.angelegt) or 1
-        self.meldung = (f"E-Mail-Datei gespeichert: {erster} – im Mailprogramm prüfen und senden." if n == 1 else
-                        f"{n} E-Mail-Dateien gespeichert – im Mailprogramm prüfen und senden.")
+        weiter = "im Mailprogramm prüfen und senden" if oeffnen else "zum Senden die Datei öffnen (Doppelklick)"
+        self.meldung = (f"E-Mail-Datei gespeichert: {erster} – {weiter}." if n == 1 else
+                        f"{n} E-Mail-Dateien gespeichert – {weiter}.")
         return erster
 
     def _blech_hinweis(self, erg):

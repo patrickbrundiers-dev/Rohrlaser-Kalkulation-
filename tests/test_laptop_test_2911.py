@@ -150,11 +150,11 @@ ok("L5 Frachtkosten und Zukaufartikel: linker Rand wie die übrigen Bereiche")
 
 html = fracht_seite.ergebnis_html(dict(status="fehler", zeilen=[], zone_empfang=dict(text="PLZ fehlt", zone=None),
                                        zone_versand=dict(text="Zone 1 (Absender)", zone=dict(zone_id="Z1"))))
-assert "Versandzone" not in html, html
+assert "Abgangszone" not in html, html
 html = fracht_seite.ergebnis_html(dict(status="ok", zeilen=[], zone_empfang=dict(text="Zone 3", zone=dict(zone_id="Z3")),
                                        zone_versand=dict(text="Zone 1 (Absender)", zone=dict(zone_id="Z1"))))
-assert "Versandzone" in html
-ok("L5 Frachtkosten: Versandzone erst mit Empfänger-PLZ")
+assert "Abgangszone (Absender)" in html
+ok("L5 Frachtkosten: Abgangszone (Absender) erst mit Empfänger-PLZ")
 
 # ---------------------------------------------------------------- L7 Einstellungen (vollständiger Seitendurchlauf)
 f.reiter.setCurrentWidget(f.bereich)

@@ -430,6 +430,28 @@ def _kalkulation(db, a, pos):
         return None, {}
 
 
+def _angebot_preise(db, a, pos, zeilen):
+    """{Index der Position: (Stückpreis, Positionspreis)} wie im Angebots-PDF (ausgabe.angebot, Stückpreis auf Cent
+    gerundet): Funktionstest 29.11.2026, Auftrag 207,76 € statt 207,90 € im Angebot. Nur Einzelpositionen (Sätze und
+    Baugruppen stehen im Angebot als eine Zeile); {} ohne Kalkulation oder bei Fehler."""
+    if not zeilen:
+        return {}
+    try:
+        from . import ausgabe, preis_simulator
+        from .angebot import aktiv as position_aktiv
+        k, _, e = preis_simulator.grundlage(db, a, None)
+        teil = iter(z for z in ausgabe.angebot(a, pos, zeilen, k, e)["zeilen"] if z["art"] == "teil")
+        out = {}
+        for i, p in enumerate(pos):
+            if position_aktiv(p) and not ausgabe._satz(p.get("satz")):
+                z = next(teil)
+                pe = _n(z.get("preiseinheit")) or 1
+                out[i] = (round(_n(z["preis"]) / pe, 4), round(_n(z["gesamt"]), 2))
+        return out
+    except Exception:           # die Übernahme darf an der Ausgabe nie scheitern; dann gilt die Kalkulation
+        return {}
+
+
 def _zeit_min(z, stueck):
     """Kalkulierte Zeiten einer Position in Minuten (Laser netto, Gewinde, Zusatzarbeiten, Schweißen)."""
     laser = _n(z.get("laser_netto")) * stueck / 60
@@ -470,6 +492,7 @@ def stand(db, angebot_id_, ordner=None, dateien=None):
         raise AuftragFehler("Das Angebot gibt es nicht mehr.")
     pos = db.positionen(angebot_id_)
     zeilen, summen = _kalkulation(db, a, pos)
+    preise = _angebot_preise(db, a, pos, zeilen)
     kunde = db.kunde(a.get("kundennr")) or {}
     dateien = _dateien(ordner) if ordner is not None or dateien is None else list(dateien)
     uids = {r[0]: r[1] for r in db.con.execute("SELECT id, uid FROM positionen WHERE angebot_id=?", (angebot_id_,))}
@@ -489,8 +512,10 @@ def stand(db, angebot_id_, ordner=None, dateien=None):
             zusatz=[str(x.get("name")) for x in _zusatzliste(p)], gewinde=p.get("gewinde"),
             material=round(_n(z.get("material_position")), 2),
             fertigung=round(_n(z.get("herstell_position")) - _n(z.get("material_position")), 2) if z else 0.0,
-            selbstkosten=round(_n(z.get("selbst_position")), 2), preis_teil=round(_n(z.get("preis_teil")), 4),
-            preis=round(_n(z.get("preis_position")), 2), zeichnungen=zeichnungen, **_zeit_min(z, stueck)))
+            selbstkosten=round(_n(z.get("selbst_position")), 2),
+            preis_teil=preise[i][0] if i in preise else round(_n(z.get("preis_teil")), 4),
+            preis=preise[i][1] if i in preise else round(_n(z.get("preis_position")), 2), zeichnungen=zeichnungen,
+            **_zeit_min(z, stueck)))
     kopf = dict(kunde=a.get("kunde"), kundennr=a.get("kundennr"),
                 ansprechpartner=a.get("kunde_ansprech") or kunde.get("ansprechpartner") or "",
                 ansprech_uid=a.get("kunde_ansprech_uid") or "",

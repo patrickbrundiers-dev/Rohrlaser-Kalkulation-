@@ -26,6 +26,21 @@ NEUERUNGEN = [
                 "läuft ab, gesperrt) mit passender Schrift und Zeichen, Tabelle ohne Querscrollen, blauer Hauptknopf "
                 "<i>Lizenz erstellen …</i>, seltene Aktionen unter <i>Weitere Aktionen</i> [[lizenz_werkzeug_fenster]].",
                 "Lizenz-Werkzeug im Programm-Design, gut lesbar im Dunkelmodus"],
+    ["0.9.572", "<b>Befunde aus Nesting- und Funktionstest</b>: Eine Stangenlänge über der max. Stangenlänge der "
+                "Maschine meldet das Programm beim Eingeben. Haben Positionen einen FEHLER, zeigt das Kopfband rot "
+                "<i>N Positionen mit FEHLER</i> statt <i>Optimiert</i>, die Marge rot mit <i>(unvollständig)</i> und "
+                "<i>⚠ Angebot (PDF)</i>. Der Verkaufspreis im Kopf ist jetzt genau die Summe im Angebots-PDF "
+                "(Stückpreise auf Cent, Differenz unter <i>Rundung</i>); Auftragsbestätigung und Auftrag übernehmen "
+                "dieselben Positionspreise. Ist ein PDF noch geöffnet, speichert das Programm unter <i>… (2).pdf</i>. "
+                "Nach <i>Beauftragt</i> nennen die Fenster ihren Schritt. Im Nesting-Arbeitsplatz heißt es "
+                "<i>bewiesen optimal: 10 Stangen sind das Minimum</i>, der Lademinimum-Hinweis nennt alle Stangen; "
+                "<i>Meldungen (N neu)</i> zählt nur neue Meldungen. Preisleiter: Untergrenzen vor Skonto; Zielpreis "
+                "genau getroffen. Fracht: mehr als 10 Pakete (Einstellung) gehen auf Europalette; die Zone des "
+                "Absenders heißt <i>Abgangszone</i>; Versandart <i>Paket</i> stellt im Frachtrechner auf Kartons um; der "
+                "Preisvergleich sagt, welcher Tarif übernommen wird und was günstiger wäre; Packmittel haben "
+                "Richtpreise (Europalette 15 €). Materialanfrage: E-Mail-Datei nur speichern, Gruß am Ende.",
+     "Warnung Stange zu lang, Kopfband rot bei FEHLER, eine Summe in Kopf/PDF/Auftrag, gesperrtes PDF, klare "
+     "Schritte nach Beauftragt, Nesting-Texte, Preisleiter mit Skonto, Palette statt vieler Pakete"],
     ["0.9.571", "<b>Befunde aus dem Oberflächentest</b>: Aufträge im Status <i>Ausgeliefert</i> oder "
                 "<i>Abgeschlossen</i> zählen nicht mehr in Auslastung und Terminrisiko (auch auf der Startseite). "
                 "Die Kachel <i>Gewinn</i> in der Kalkulation zeigt dieselbe Marge vom Warenwert wie Kopf und "

@@ -280,6 +280,7 @@ DREHFRAES_STAND = "2026-11-03b"    # Zukauf-Kategorien Drehteile/Frästeile, Dre
 ANGEBOTSREGELN_STAND = "2026-11-11"  # Beispiel-Angebotsregeln (aus) einmalig (_angebotsregeln_ergaenzen)
 STRAHLEN_STAND = "2026-10-28"      # Zusatzarbeit Strahlen €/kg und Beispielregeln (_strahlen_ergaenzen)
 FRACHT_NAH_STAND = "2026-10-29b"   # Fracht-Richtwerte mit Nahbereich, eigener Anlieferung, Paket neu (_fracht_nahbereich)
+PACKPREIS_STAND = "2026-11-29"     # Richtpreise der Packmittel in leere Preisfelder der Richtwert-Zeilen (_packpreis_ergaenzen)
 STEGE_STAND = "2026-10-26b"        # Zusatzarbeit Stege abtrennen, Prüfregel virtuelles Bauteil (_stege_ergaenzen)
 ERKENNUNG_STAND = "2026-11-03b"    # Erkennungswörter der Beispiel-Zusatzarbeiten, Einnietmuttern (_erkennung_ergaenzen)
 ROHRLASER_ZUSATZ_STAND = "2026-11-14"  # 14.11. Beispielpreise Montage/Bolzen 1 €; weitere Zusatzarbeiten rund um den Rohrlaser, 12.11. Reiben, 13.11. Schweißfase je m, Montage/Bolzen (_rohrlaser_zusatz_ergaenzen)
@@ -475,6 +476,7 @@ class Datenbank:
                 self.einstellung_setzen("strahlen_stand", STRAHLEN_STAND)
                 self.einstellung_setzen("angebotsregeln_stand", ANGEBOTSREGELN_STAND)
                 self.einstellung_setzen("fracht_nah_stand", FRACHT_NAH_STAND)
+                self.einstellung_setzen("packpreis_stand", PACKPREIS_STAND)
                 self.einstellung_setzen("erkennung_stand", ERKENNUNG_STAND)
                 self.einstellung_setzen("rohrlaser_zusatz_stand", ROHRLASER_ZUSATZ_STAND)
             self._rp_anpassen()
@@ -807,6 +809,8 @@ class Datenbank:
                 self._angebotsregeln_ergaenzen()
             if version > 0 and self.einstellung("fracht_nah_stand") != FRACHT_NAH_STAND:
                 self._fracht_nahbereich()
+            if version > 0 and self.einstellung("packpreis_stand") != PACKPREIS_STAND:
+                self._packpreis_ergaenzen()
             if version > 0 and self.einstellung("erkennung_stand") != ERKENNUNG_STAND:
                 self._erkennung_ergaenzen()
             if version > 0 and self.einstellung("rohrlaser_zusatz_stand") != ROHRLASER_ZUSATZ_STAND:
@@ -1190,6 +1194,15 @@ class Datenbank:
             except ValueError:
                 pass
         self._einstellung_schreiben("fracht_nah_stand", FRACHT_NAH_STAND)
+
+    def _packpreis_ergaenzen(self):
+        """Einmalig (Fracht-Test 29.11.2026, J): Richtpreise der Packmittel (fracht_richtwerte.PACKMITTEL_PREIS) in die
+        Richtwert-Ladungsträger übernehmen, deren Preis leer ist; eingetragene Preise und eigene Zeilen bleiben."""
+        from .fracht_richtwerte import PACKMITTEL_PREIS
+        for lht_id, preis in PACKMITTEL_PREIS.items():
+            self.con.execute("UPDATE fracht_lht SET preis=?, abrechnung=COALESCE(NULLIF(abrechnung, ''), 'Kauf') "
+                             "WHERE lht_id=? AND preis IS NULL AND bemerkung LIKE 'RICHTWERT%'", (preis, lht_id))
+        self._einstellung_schreiben("packpreis_stand", PACKPREIS_STAND)
 
     def _richtwerte_schreiben(self, daten):
         """Zeilen mit BEISPIEL oder RICHTWERT in der Bemerkung und die Preise der Richtwert-Tarife durch daten

@@ -5177,12 +5177,12 @@ class Hauptfenster(QMainWindow):
         self.reiter.setCurrentWidget(self.rahmen)
         return self.rahmen.aus_angebot(angebot_id=angebot_id)
 
-    def in_auftrag_uebernehmen(self, angebot_ids, dialog=None):
+    def in_auftrag_uebernehmen(self, angebot_ids, dialog=None, hinweis=""):
         """„Angebot in Auftrag übernehmen“ (Angebotsliste, nach „Beauftragt“): Zusammenfassung, dann Auftrag."""
         from . import auftraege_seite
         if not self.auftraege_an() or not angebot_ids:
             return None
-        uid = auftraege_seite.uebernehmen_mit_dialog(self, angebot_ids, dialog)
+        uid = auftraege_seite.uebernehmen_mit_dialog(self, angebot_ids, dialog, hinweis=hinweis)
         if uid:
             self.auftraege.neu_laden()
         return uid

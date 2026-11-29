@@ -46,6 +46,8 @@ QPushButton:disabled { color: #9AA3AF; }
 QPushButton#primaer { background: #1F4E78; color: #FFFFFF; border-color: #183E60; font-weight: bold; }
 QPushButton#primaer:hover { background: #183E60; }
 QPushButton#primaer:disabled { background: #EEF1F5; color: #9AA3AF; border-color: #D5DBE3; font-weight: normal; }
+QPushButton#gefahr { background: #B42318; color: #FFFFFF; border-color: #8C1D18; font-weight: bold; }
+QPushButton#gefahr:hover { background: #8C1D18; }
 QPushButton::menu-indicator { subcontrol-position: right center; right: 4px; }
 QPushButton[menu="true"] { padding-right: 18px; }
 QToolBar QToolButton[popupMode="2"], QStatusBar QToolButton[popupMode="2"] { padding-right: 13px; }
@@ -304,6 +306,7 @@ ZUSATZ = {      # nur in diesen Themes: deutlicher Tastaturfokus (B9)
               "QPushButton#primaer { background: #2F6CA8; color: #FFFFFF; border-color: #5B93CB; }\n"
               "QPushButton#primaer:hover { background: #3A7BBD; }\n"
               "QPushButton#primaer:disabled { background: #2A3646; color: #7A8494; border-color: #3A4555; }\n"
+              "QPushButton#gefahr { background: #C0392B; color: #FFFFFF; border-color: #E06B5E; }\n"
               "QToolTip { color: #E6EAF0; background: #2A3240; border: 1px solid #56657A; }\n"
               "QMenu { border: 1px solid #3A4555; }\n"
               "QLineEdit:focus, QComboBox:focus, QAbstractSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus "
