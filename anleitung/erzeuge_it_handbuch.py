@@ -39,6 +39,7 @@ from rohrlaser import server_rechte as srt  # noqa: E402
 from rohrlaser import zugang_server as zs  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
 from rohrlaser import server_assistent as sa  # noqa: E402
+from rohrlaser import server_dienst as sd  # noqa: E402
 
 SEITE = A4
 RAND = 18 * mm
@@ -513,8 +514,15 @@ def kapitel_netzwerk(i):
     i.text("Beispiel für die Windows-Firewall (PowerShell als Administrator, Subnetz anpassen):")
     i.code(f"""New-NetFirewallRule -DisplayName "Rohrlaser PostgreSQL" -Direction Inbound -Protocol TCP `
   -LocalPort {sb.PORT} -RemoteAddress {SUBNETZ} -Action Allow -Profile Domain,Private""")
-    i.text("Die Datenbank hört auf alle Netzwerkkarten (listen_addresses = *). Die Firewall-Regel ist deshalb die "
-           "eigentliche Einschränkung auf das Firmennetz. Prüfen vom Arbeitsplatz aus:")
+    i.text("Die Datenbank hört auf alle Netzwerkkarten (listen_addresses = *). Eingeschränkt wird doppelt: durch die "
+           "Firewall-Regel und durch die Datenbank selbst (pg_hba.conf). Sie nimmt Anmeldungen nur aus den "
+           f"<b>freigegebenen Netzen</b> an, Vorgabe <i>{', '.join(sd.NETZ_VORGABE)}</i> (die Netze der Netzwerkkarten "
+           "des Server-Rechners, wie <i>LocalSubnet</i> der Firewall). Der Assistent übernimmt die Quelle der "
+           "Firewall-Regel. Liegen Arbeitsplätze in einem anderen VLAN oder kommen sie über VPN, das Netz "
+           "freigeben (wirkt sofort, ohne Neustart):")
+    i.code(f"%RL% netz --ordner {SERVER_ORDNER} --netz samenet 10.8.0.0/24")
+    i.text("Der Verwalter-Login der Datenbank (Superuser) ist aus dem Netz immer gesperrt und nur am Server-Rechner "
+           "selbst nutzbar. Prüfen vom Arbeitsplatz aus:")
     i.code(f"Test-NetConnection {SERVERNAME} -Port {sb.PORT}")
     i.abschnitt("Adresse und Namen")
     i.liste(f"<b>Feste IP-Adresse</b> (statisch oder DHCP-Reservierung) und ein <b>DNS-Eintrag</b>, z. B. "
@@ -535,7 +543,23 @@ def kapitel_netzwerk(i):
             "Rechner, der sich als Server ausgibt, wird danach abgewiesen.",
             f"Verbindungen nur mit <b>TLS {pg_einstellungen().get('ssl_min_protocol_version', 'TLSv1.2')[4:]} oder "
             "neuer</b>; unverschlüsselte Verbindungen lehnt der Server ab (pg_hba: hostssl, scram-sha-256).",
-            "Passwörter liegen am Server nur als Prüfwert (scram-sha-256).")
+            "Passwörter liegen am Server nur als Prüfwert (scram-sha-256). Das Passwort des Verwalter-Logins "
+            "steht verschlüsselt (Windows-DPAPI) in pg_zugang.json im Server-Ordner.")
+    i.abschnitt("Anmeldeschutz und Sitzungen")
+    i.liste(f"Nach <b>{sd.FEHL_GRENZE} falschen Passwörtern</b> in {sd.FENSTER_S // 60} Minuten sperrt der "
+            f"Rechner-Dienst das Kürzel, nach {sd.ADRESSE_GRENZE} Fehlversuchen die Absenderadresse: zuerst "
+            f"{sd.SPERRE_S} Sekunden, bei Wiederholung doppelt so lange, höchstens {sd.SPERRE_MAX_S // 60} Minuten. "
+            "Die Sperre steht vor der Passwortprüfung in pg_hba.conf; auch ein richtiges Passwort wird dann ohne "
+            "Hinweis abgewiesen. Die Anmeldung am Server-Rechner selbst wird nie gesperrt.",
+            "Grundlage ist das Protokoll von PostgreSQL in Tagesdateien (<i>pg\\log\\postgresql-Mon.log</i> … "
+            "<i>-Sun.log</i>, eine Woche, dann überschrieben). Liegt die Bibliothek auth_delay im Paket, verzögert "
+            f"der Server zusätzlich jede fehlgeschlagene Anmeldung um {sd.AUTH_DELAY_MS} ms.",
+            f"Sperren ansehen und aufheben: <i>%RL% schutz --ordner {SERVER_ORDNER} [--entsperren KÜRZEL]</i>. "
+            "Jede Sperre steht im Serverprotokoll.",
+            f"Sitzungen: <i>%RL% sitzungen</i> zeigt alle Verbindungen der Mitarbeiter, <i>%RL% abmelden --kuerzel "
+            "AB --grund …</i> trennt sie. Das Programm des Mitarbeiters meldet die Abmeldung beim nächsten Puls "
+            f"(höchstens {sm.PULS_S} s) und schließt sich; gespeicherte Eingaben bleiben. Zum dauerhaften Aussperren "
+            "zusätzlich den Zugang sperren.")
     i.abschnitt("Rollen und Rechte")
     i.tabelle(["Ebene", "Wer", "Was"], [
         ["Windows", "Dienstkonto", "führt Server, Rechner-Dienst und Sicherung aus; Eigentümer des Server-Ordners"],
@@ -786,7 +810,10 @@ def kapitel_betrieb(i):
     i.abschnitt("Windows-Updates und Neustarts")
     i.liste(f"Im Wartungsfenster einspielen, nicht während der Sicherungen ({_zeiten()} Uhr).",
             "Beim Herunterfahren beendet sich PostgreSQL sauber. Nach dem Neustart starten Server und Rechner-Dienst "
-            "automatisch.",
+            f"automatisch. Empfohlen: Datenbank als Windows-Dienst <i>{sd.DIENST_NAME}</i> (Assistent oder "
+            f"<i>%RL% dienst --ordner {SERVER_ORDNER}</i>): Starttyp automatisch, Konto NetworkService, Windows "
+            "startet ihn nach einem Absturz nach 5, 30 und 60 Sekunden neu. Starten und Stoppen mit den Befehlen "
+            "<i>starten</i>/<i>stoppen</i> gehen dann über den Dienst.",
             "Arbeitsplätze verbinden sich selbst neu; Eingaben, die gerade nicht gespeichert werden konnten, werden "
             "gemerkt und nachgespeichert.")
     i.abschnitt("Überwachung")
@@ -801,6 +828,9 @@ def kapitel_betrieb(i):
          "ID 201 = Fehler: Alarm; keine ID 200 seit 24 h: Alarm"],
         ["Rechner-Dienst", "Programm: Datei → Datenbank … („Rechner bereit“)",
          f"meldet sich alle {sr.LEBENSZEICHEN_S} s; fehlt er, rechnen die Plätze selbst"],
+        ["Systemwerte, Anmeldungen", "%RL% status (CPU, RAM, Platte, Laufzeit, angemeldete Benutzer)",
+         f"Lebenszeichen alle {sd.LEBENSZEICHEN_S} s; älter als {3 * sd.LEBENSZEICHEN_S} s: Dienst prüfen"],
+        ["Anmeldeschutz", "%RL% schutz, Serverprotokoll", "viele Sperren einer Adresse: Herkunft klären"],
     ], [24, 40, 36])
     i.text("Im Programm zeigt <i>Datei → Datenbank …</i> außerdem die PostgreSQL-Version, die Größe der Datenbank, "
            "die Verbindungen, wartende Sperren, Abfragen über 5 Sekunden und die letzten langsamen Abfragen. Das "
@@ -838,6 +868,12 @@ def kapitel_stoerungen(i):
          f"nach {sm.FRISCH_S} Sekunden frei; sonst Übernehmen … im Programm"],
         ["Anmeldung abgelehnt", "falsches Passwort oder Zugang gesperrt",
          "Verwalter setzt das Passwort neu oder entsperrt unter Benutzer und Rollen"],
+        ["„Server lässt diese Anmeldung gerade nicht zu“", "Anmeldeschutz nach Fehlversuchen (Kürzel oder Adresse)",
+         "warten (1 bis 60 min) oder %RL% schutz --entsperren KÜRZEL; Passwort prüfen"],
+        ["„nicht im freigegebenen Netz des Servers“", "Arbeitsplatz in anderem VLAN/VPN",
+         "%RL% netz --netz samenet <Netz des Platzes>; Firewall-Regel ebenso"],
+        ["Programm schließt sich: vom Administrator abgemeldet", "Verwalter hat abgemeldet (Wartung)",
+         "Programm neu starten und anmelden; bei Sperre Verwalter fragen"],
     ], [27, 33, 40])
     i.text("Für alles andere im Programm <i>Hilfe → Support</i> einen Support-Bericht erzeugen und an Patrick senden.")
 

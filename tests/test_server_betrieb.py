@@ -69,7 +69,8 @@ try:
     assert "PASSWORT" not in datei.read_text(encoding="utf-8").upper(), "kein Passwort in der Zugangsdatei"
     assert len(z["fingerabdruck"].split()) == 8
     hba = (server.pg / "pg_hba.conf").read_text(encoding="utf-8")
-    assert "hostssl all all 0.0.0.0/0 scram-sha-256" in hba and "\nhost all all 0.0.0.0" not in hba
+    assert "hostssl all all samenet scram-sha-256" in hba and "\nhost all all 0.0.0.0" not in hba
+    assert "0.0.0.0/0" not in hba and '"rohrlaser_admin" all reject' in hba, "Netz begrenzt, Verwalter nur lokal"
     conf = (server.pg / "postgresql.conf").read_text(encoding="utf-8")
     assert "ssl = on" in conf and "listen_addresses = '*'" in conf and f"port = {server.port}" in conf
     with server.verwalter_verbinden(sb.DATENBANK) as con:

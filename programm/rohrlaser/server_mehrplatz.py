@@ -185,8 +185,7 @@ def einrichten(con):
                 "PRIMARY KEY (kuerzel, platz))")
     con.execute(f"CREATE TABLE IF NOT EXISTS {SPERREN} (objekt TEXT PRIMARY KEY, kuerzel TEXT NOT NULL, "
                 "platz TEXT NOT NULL, titel TEXT, seit TIMESTAMPTZ, zeit TIMESTAMPTZ)")
-    con.execute(f"CREATE TABLE IF NOT EXISTS {PROTOKOLL} (id BIGSERIAL PRIMARY KEY, zeit TIMESTAMPTZ DEFAULT now(), "
-                "kuerzel TEXT, platz TEXT, art TEXT, objekt TEXT, text TEXT)")
+    protokoll_tabelle(con)
     con.execute(_LIVE_SQL)
     for name, tabelle, art in (("rl_live_angebot", "angebot_aenderungen", "INSERT OR UPDATE"),
                                ("rl_live_sperre", SPERREN, "INSERT OR DELETE")):
@@ -206,6 +205,12 @@ def einrichten(con):
 
 
 # ------------------------------------------------------------------------------------------------ Protokoll
+def protokoll_tabelle(con):
+    """Tabelle des Serverprotokolls (als rohrlaser_app; auch der Server-Dienst legt sie an, Paket A 29.11.)."""
+    con.execute(f"CREATE TABLE IF NOT EXISTS {PROTOKOLL} (id BIGSERIAL PRIMARY KEY, zeit TIMESTAMPTZ DEFAULT now(), "
+                "kuerzel TEXT, platz TEXT, art TEXT, objekt TEXT, text TEXT)")
+
+
 def protokollieren(db, art, text="", objekt=""):
     s = _s(db)
     with contextlib.suppress(db_verbindung.DbFehler), db.con:

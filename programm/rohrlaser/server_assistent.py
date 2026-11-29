@@ -155,6 +155,12 @@ def schritte(a):
     s = [Schritt("Voraussetzungen prüfen", "pruefen", [])]
     s.append(Schritt("Server anlegen (Datenbank, Zertifikate, Administrator, Zugangsdatei)", "server",
                      ["einrichten", *o, "--admin", a.admin, "--name", a.firma, "--adresse", *a.adressen]))
+    # Paket A 29.11.: die Datenbank nimmt Anmeldungen nur aus denselben Netzen an wie die Firewall-Regel
+    netze = [n.strip() for n in str(a.firewall_quelle or "LocalSubnet").split(",") if n.strip()]
+    s.append(Schritt("Anmeldung nur aus dem Firmennetz: " + ", ".join(netze), "server",
+                     ["netz", *o, "--netz", *netze]))
+    s.append(Schritt("Datenbank als Windows-Dienst (Neustart nach Absturz)", "dienst", ["dienst", *o],
+                     pflicht=False))
     if a.firewall:
         s.append(Schritt(f"Firewall: TCP {a.port} eingehend aus {a.firewall_quelle}", "windows", [
             f"Get-NetFirewallRule -DisplayName {ps_text(FIREWALL_REGEL)} -ErrorAction SilentlyContinue | "
@@ -254,14 +260,19 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None):
                 warnungen += warn
                 if fehler:
                     raise AssistentFehler("\n".join(fehler))
-            elif sch.art == "windows":
+            elif sch.art in ("windows", "dienst"):
                 if windows is None:
                     m("  übersprungen (nur unter Windows)")
                     stand(nr, sch.titel, "übersprungen")
                     continue
-                aus = windows(sch.befehl[0])
-                if aus:
-                    m("  " + aus)
+                if sch.art == "dienst":
+                    code = sb.main(sch.befehl, ausgabe=lambda t: m("  " + str(t)))
+                    if code:
+                        raise AssistentFehler(f"Befehl {sch.befehl[0]} meldet Rückgabewert {code}")
+                else:
+                    aus = windows(sch.befehl[0])
+                    if aus:
+                        m("  " + aus)
             else:
                 code = sb.main(sch.befehl, eingabe=eingabe, ausgabe=lambda t: m("  " + str(t)))
                 if code:

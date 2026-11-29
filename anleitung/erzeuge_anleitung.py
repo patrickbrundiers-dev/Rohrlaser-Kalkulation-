@@ -17343,6 +17343,17 @@ def kapitel_admin_datenbank(i):
             "(<i>--server rechnen</i>) gibt dem Login <i>rl_entwickler</i> ein Einmal-Passwort für 12 Stunden. "
             "Lesen kann es nur dieser Arbeitsplatz. Dafür muss der Rechner am Server laufen und die Ablage vom "
             "Arbeitsplatz aus erreichbar sein.",
+            "<b>Schutz am Server</b> (seit 0.9.564): Die Datenbank nimmt Anmeldungen nur aus dem Firmennetz an "
+            "(Vorgabe: die Netze des Server-Rechners; andere VLANs oder VPN mit <i>… --server netz --netz samenet "
+            "10.8.0.0/24</i> freigeben). Nach 5 falschen Passwörtern in 15 Minuten ist ein Kürzel gesperrt, nach 20 "
+            "die Adresse eines Arbeitsplatzes: erst 1 Minute, bei Wiederholung doppelt so lange, höchstens 60 "
+            "Minuten. Das Programm meldet dann „Der Server lässt diese Anmeldung gerade nicht zu“. Ein Verwalter "
+            "hebt die Sperre mit <i>… --server schutz --entsperren AB</i> auf. <i>… --server sitzungen</i> zeigt, wer "
+            "verbunden ist; <i>… --server abmelden --kuerzel AB --grund Wartung</i> meldet einen Mitarbeiter ab: "
+            "sein Programm sagt es ihm innerhalb von 15 Sekunden und schließt sich, gespeicherte Eingaben bleiben. "
+            "<i>… --server status</i> zeigt zusätzlich CPU, Arbeitsspeicher, freien Plattenplatz und Laufzeit des "
+            "Server-Rechners. Mit <i>… --server dienst</i> läuft die Datenbank als Windows-Dienst, der nach einem "
+            "Absturz von selbst neu startet (macht der Einrichtungs-Assistent mit).",
             "<b>Bisherige Daten übernehmen</b> (einmal beim Umstieg): Am Haupt-PC abgleichen und unter <i>Datei → "
             "Daten exportieren …</i> eine Export-Datei schreiben (oder eine Sicherung .db nehmen), dann am Server "
             "<i>… --server uebernehmen --ordner D:\\RohrlaserServer --datei D:\\Export.zip</i>. Alles kommt in einer "
