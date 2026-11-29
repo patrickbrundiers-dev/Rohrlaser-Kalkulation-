@@ -140,9 +140,16 @@ class Waechter:
 
     def pruefen(self):
         db = self.f.db
-        if db_verbindung.ist_sqlite(db.con):
+        if db is None or db_verbindung.ist_sqlite(db.con):
             return
-        da = erreichbar(db)
+        if getattr(db.con, "_zu", False) or getattr(_v(db), "_zu", False):     # schon geschlossen (Beenden, Update): nichts mehr prüfen
+            self.uhr.stop()
+            return
+        try:
+            da = erreichbar(db)
+        except db_verbindung.Bedienfehler:      # zwischen Prüfung und Abfrage geschlossen (29.11.2026, fehler.log)
+            self.uhr.stop()
+            return
         if not da:
             if not self.weg:
                 self.weg = True

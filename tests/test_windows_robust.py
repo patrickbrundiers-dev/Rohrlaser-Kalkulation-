@@ -378,9 +378,12 @@ for datei in (WURZEL / "programm/requirements.txt", WURZEL / "requirements.txt")
 ok("Bibliotheken: jede Abhängigkeit fest auf eine Version (==)")
 
 paket = (WURZEL / ".github/workflows/paket.yml").read_text(encoding="utf-8")
-for muss in ("pgserver-0.1.4-cp312-cp312-win_amd64.whl", "vcruntime140.dll", "msvcp140.dll", 'python-version: "3.12"'):
+# 29.11.2026: PostgreSQL aus den EDB-Binaries (mit OpenSSL) statt aus dem Wheel pgserver (ohne SSL)
+for muss in ("get.enterprisedb.com", "Get-AuthenticodeSignature", "libssl-3-x64.dll", "libcrypto-3-x64.dll",
+             "werkzeuge/pg_ssl_probe.py", "vcruntime140.dll", "msvcp140.dll", 'python-version: "3.12"'):
     assert muss in paket, muss
-ok("Paket: PostgreSQL mit Prüfsumme und eigener VC++-Laufzeit, Python fest 3.12")
+assert "pgserver-0.1.4" not in paket.split("PostgreSQL mitliefern")[-1].split("- name:")[0], "pgserver-Wheel ohne SSL"
+ok("Paket: PostgreSQL mit SSL (EDB, Signatur, OpenSSL-DLLs, TLS-Probe) und eigener VC++-Laufzeit, Python fest 3.12")
 
 FEST = re.compile(r"""["'][A-Za-z]:[\\/]""")
 ERLAUBT = {"pg_lokal.py"}             # Rückfall C:/Program Files nur für Entwicklung, mit ProgramFiles-Variable

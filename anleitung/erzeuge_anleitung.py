@@ -17319,7 +17319,9 @@ def kapitel_admin_datenbank(i):
             "Rechte setzen</b> und <b>gleich die erste Sicherung mit Probe machen</b>. Am Ende kann er "
             "<i>Server-Ordner öffnen</i> und <i>IT-Handbuch öffnen</i>. Er darf erneut laufen"
             "(Startmenü: <i>NexTube Server einrichten</i>). Ein neues Server-Setup über das alte ausgeführt stoppt "
-            "den Server, tauscht das Programm und startet ihn wieder.",
+            "den Server, tauscht das Programm und startet ihn wieder. Brach die Einrichtung mit 0.9.567 bei Schritt 2 "
+            "ab (PostgreSQL ohne Verschlüsselung), einfach das Server-Setup ab 0.9.568 darüber installieren und den "
+            "Assistenten erneut starten; er macht im selben Server-Ordner weiter.",
             "<b>Server einrichten von Hand</b> (einmal, auf dem Server-Rechner, in der Eingabeaufforderung): "
             "<i>Rohrlaser-Angebotskalkulation.exe --server einrichten --ordner D:\\RohrlaserServer --admin PB "
             "--name \"Firma\" --adresse SERVERNAME 192.168.1.10</i>. Das Passwort des ersten Administrators wird "
