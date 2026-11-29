@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.581", "<b>3D-Ansicht und Nesting-Arbeitsplatz nur einmal offen</b>: Ein zweiter Klick, während das Fenster "
+                "lädt oder rechnet, holt das offene nach vorn statt ein weiteres zu öffnen. Geschlossene Fenster geben "
+                "ihren Speicher sofort frei; vorher blieben sie samt 3D-Szene bis zum Schließen des Angebots im "
+                "Speicher (im Test rund 390 MB nach sechs Fenstern).",
+     "3D-Ansicht und Nesting nur einmal offen, Speicher nach dem Schließen frei"],
     ["0.9.580", "<b>Serverbetrieb schneller beim Anlegen von Angeboten</b>: Ein neues Angebot an einem Platz verwirft "
                 "nicht mehr die geladenen Stammdaten aller anderen Plätze (der Merker fürs Teilen zählte als "
                 "Stammdatenänderung). Im Lasttest mit 10 Plätzen dauert <i>Angebot anlegen</i> 37 statt 269 ms. Der "
