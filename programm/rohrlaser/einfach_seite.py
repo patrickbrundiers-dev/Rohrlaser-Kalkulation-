@@ -667,6 +667,7 @@ class EinfachBereich(QWidget):
         bauteile = [bm.bauteil(p, s.position_art(p), s.k, w, st)
                     for p, w, st in zip(s.positionen, s.pos_modell.werte, s.pos_modell.status)]
         zeilen, summen = s._rechnung()
+        summen = s.mit_cent_rundung(zeilen, summen)     # wie Kopf, PDF und Angebotsliste (Funktionstest 29.11.2026)
         from . import rechnen
         zs = rechnen.zeit_summen(summen["zeiten"], summen.get("teile")) if summen.get("zeiten") is not None else {}
         try:

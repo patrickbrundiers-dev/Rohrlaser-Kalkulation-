@@ -69,7 +69,7 @@ class AngebotMailDialog(QDialog):
                                       "„Senden“ in Outlook")
         self.outlook_knopf.clicked.connect(lambda: self.in_outlook())
         self.eml_knopf = QPushButton("Als E-Mail-Datei speichern")
-        self.eml_knopf.clicked.connect(lambda: self.als_datei())
+        self.eml_knopf.clicked.connect(lambda: self.als_datei(oeffnen=False))     # nur speichern
         zu = QPushButton("Schließen")
         zu.clicked.connect(self.reject)
         knoepfe.addWidget(QLabel("Gesendet wird nur in Outlook, nie vom Programm."))
@@ -101,7 +101,8 @@ class AngebotMailDialog(QDialog):
             self.oeffnen(pfad)
         self.ergebnis = "eml"
         self.eintrag = am.eintrag(self.an.text().strip(), datei=Path(pfad).name)
-        self.meldung = f"E-Mail-Datei gespeichert: {pfad} – im Mailprogramm prüfen und senden."
+        self.meldung = f"E-Mail-Datei gespeichert: {pfad} – " + ("im Mailprogramm prüfen und senden." if oeffnen else
+                                                                 "zum Senden die Datei öffnen (Doppelklick).")
         return pfad
 
     def in_outlook(self):

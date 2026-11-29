@@ -386,7 +386,8 @@ r.lht_tabelle.setRowCount(0)
 r.lht_neu("K-M", 1)
 r.rechnen()
 r.rechts_reiter.setCurrentIndex(1)
-assert r.vergleich_tabelle.rowCount() >= 10 and r.empfehlung.text().startswith("<b>Empfehlung")
+assert r.vergleich_tabelle.rowCount() >= 10 and "<b>Empfehlung" in r.empfehlung.text()
+assert r.empfehlung.text().startswith("<b>Gerechnet")       # Fracht-Test 29.11.2026 (I): übernommener Tarif zuerst
 assert not r.live_knopf.isEnabled()
 assert r.anbieter_uebernehmen("HERMES-PAKET-2026") and r.ergebnis["tarif"]["tarif_id"] == "HERMES-PAKET-2026"
 assert not r.anbieter_uebernehmen("UPS-STANDARD")              # Tariflücke lässt sich nicht wählen

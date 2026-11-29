@@ -40,7 +40,7 @@ f = Hauptfenster(db, stumm=True)
 s = f.angebot_oeffnen(beispiel_angebot.anlegen(db))
 assert s.optimieren()
 ob = s.uebersicht_bereich
-_, summen = s._rechnung()
+summen = s.mit_cent_rundung(*s._rechnung())      # wie Kopf und PDF: Stückpreise auf Cent (29.11.2026)
 stufen = ob.wasserfall.stufen
 assert stufen[-1][0] == "Verkaufspreis" and round(stufen[-1][2], 2) == round(summen["verkauf"], 2)
 assert abs(stufen[-2][2] - summen["verkauf"]) < 0.005, (stufen[-2], summen["verkauf"])

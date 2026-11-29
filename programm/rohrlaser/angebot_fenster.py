@@ -124,6 +124,12 @@ def _lst_messbar(pfad):
     return len(teile) == 1 and teile[0].get("teile_im_programm") == 1 and bool(teile[0].get("schnittlaenge_material"))
 
 
+
+# Funktionstest 29.11.2026: nach „Beauftragt“ öffneten Etiketten und Übernahme nacheinander ohne Hinweis
+UEBERNAHME_HINWEIS = ("Das Angebot ist beauftragt, die gewählten Unterlagen sind erstellt. Letzter Schritt: Auftragsdaten "
+                      "prüfen und den Auftrag anlegen. „Abbrechen“ legt keinen Auftrag an; das geht später über "
+                      "Vorgang → In Auftrag übernehmen.")
+
 class Liste(QAbstractTableModel):
     """Nur-Lese-Tabelle aus dicts. spalten: [(Titel, Schlüssel oder Funktion(zeile), Nachkommastellen, Breite)]."""
 
@@ -873,7 +879,7 @@ class AngeboteSeite(QWidget):
                 and self.db.einstellung("auftrag_nach_beauftragt") != "nein"):
             from . import auftraege
             if not auftraege.von_angebot(self.db, i):
-                self.f.in_auftrag_uebernehmen([i])      # Zusammenfassung; Abbrechen geht, später über das Menü
+                self.f.in_auftrag_uebernehmen([i], hinweis=UEBERNAHME_HINWEIS)     # Abbrechen: später über das Menü
         return True
 
     def in_auftrag(self, angebot_ids=None, dialog=None):
@@ -4081,7 +4087,25 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.neu_laden()
         if vorher is not None:          # Kalkulationswert: was sich am Preis ändert, in der Statuszeile
             meldung += f" {preis_aenderung(vorher, self._verkauf())}"
+        zu_lang = self.stange_zu_lang() if fd.name in ("stange", "maschine") else None
+        if zu_lang:                     # Nesting-Test 29.11.2026: 12000 mm bei T03 (max. 6500) ohne Warnung
+            self.f.meldung(meldung + " " + zu_lang, fehler=True)
+            if not self.f.stumm and QApplication.platformName() != "offscreen":
+                QMessageBox.warning(self, fd.titel, zu_lang)
+            return
         self.f.meldung(meldung)
+
+    def stange_zu_lang(self):
+        """Warntext, wenn die Stangenlänge des Angebots länger ist als die max. Stangenlänge der Maschine, sonst
+        None. Die Positionen bekommen dann FEHLER (kein Material, kein Schnittplan)."""
+        m = rechnen.maschine(self.kopf, self.k) or {}
+        maxw, stange = rechnen._n(m.get("max_stange")), rechnen._n(self.kopf.get("stange"))
+        if not maxw or not stange or stange <= maxw + 1e-6:
+            return None
+        return (f"Achtung: Stangenlänge {_z(stange, 0)} mm ist länger als die max. Stangenlänge der Maschine "
+                f"{self.kopf.get('maschine') or ''} ({_z(maxw, 0)} mm). Diese Stange lässt sich nicht laden: "
+                "Material und Schnittplan fehlen, der Preis ist unvollständig. Bitte höchstens "
+                f"{_z(maxw, 0)} mm eingeben (längere Lieferlängen schneidet der Lieferant zu).")
 
     def lieferzeit_speichern(self, text):
         """Lieferzeit aus dem einen Feld im Angebotskopf (Verbesserungsplan 06.11.2026, E3): Art, Wert und Zusatz
@@ -5311,6 +5335,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         erg = self.ergebnis
         with tempo.abschnitt("Angebot: Kalkulation", FEIN):
             zeilen, summen = self._rechnung()
+            summen = self.mit_cent_rundung(zeilen, summen)
         preis_abw = rechnen.preisbasis_abweichung(self.kopf, self.k_aktuell, self.tabellen_aktuell)
         self.uebersicht_bereich.preisstand_setzen(
             self.kopf.get("preisbasis"), preis_abw,
@@ -5369,6 +5394,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                             if e["netto_anteil"] is not None else "")))
         self._wirtschaft_setzen(summen)
         self._kopfband_setzen(vk, stand, e.get("netto"))
+        self._pdf_knopf_setzen()
         self.kalk_kopf.setzen(kosten, self._wirtschaft if hasattr(self, "_wirtschaft") else None,
                               {"maschine": f"{rechnen.zeit_text(zs['maschine_min'])} Maschinenzeit"})
         self.uebersicht_bereich.zeitbild_setzen(summen)
@@ -10329,7 +10355,44 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return band.setzen(self.kopf, vk, stand or self.stand_optimierung(), getattr(self, "_wirtschaft", None),
                            deckung, gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(
                                dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")), self.positionen,
-                               self.k)), vorgang(self.kopf))
+                               self.k)), vorgang(self.kopf), fehler=self.fehler_positionen())
+
+    def mit_cent_rundung(self, zeilen, summen):
+        """Summen mit der Rundung der Angebotszeilen auf Cent (ausgabe.angebot rundung_cent): Verkaufspreis im Kopf,
+        Preisaufbau und Angebotsliste = Summe im Angebots-PDF und in der AB (Funktionstest 29.11.2026: Kopf 784,74 €,
+        PDF 784,86 €). Die Differenz steht im Preisaufbau unter „Rundung“; die Kalkulation selbst bleibt unverändert."""
+        try:
+            diff = ausgabe.angebot(self.kopf, self.positionen, zeilen, self.k, self.einst).get("rundung_cent") or 0
+        except Exception as fehler:          # noqa: BLE001  Anzeige darf an der Ausgabe nie scheitern
+            from . import protokoll
+            protokoll.warnung(f"Angebot: Cent-Rundung nicht gerechnet ({type(fehler).__name__}: {fehler})")
+            return summen
+        if not diff or summen.get("verkauf") is None:
+            return summen
+        art = summen.get("rundung_art")
+        return dict(summen, verkauf=summen["verkauf"] + diff, rundung=(summen.get("rundung") or 0) + diff,
+                    rundung_cent=diff, rundung_art=(f"{art}; " if art and summen.get("rundung") else "")
+                    + "Stückpreise auf Cent wie im Angebot")
+
+    def fehler_positionen(self):
+        """Zahl der aktiven Positionen mit FEHLER (Status der Positionsliste); 0 ohne Liste."""
+        stat = getattr(getattr(self, "pos_modell", None), "status", None) or ()
+        return sum(1 for p, st in zip(self.positionen, stat) if position_aktiv(p) and str(st).startswith("FEHLER"))
+
+    def _pdf_knopf_setzen(self):
+        """Angebot (PDF) deutlich warnen, solange Positionen FEHLER haben (Preis unvollständig); der Klick führt
+        weiter über den Angebots-Check, der den FEHLER nennt und eine Begründung verlangt."""
+        knopf = getattr(self, "pdf_knopf", None)
+        if knopf is None:
+            return
+        from .angebot_kopfband import fehler_text
+        n = self.fehler_positionen()
+        knopf.setText("⚠ Angebot (PDF)" if n else "Angebot (PDF)")
+        knopf.setObjectName("gefahr" if n else "primaer")
+        knopf.setToolTip(f"Achtung: {fehler_text(n)}, Preis unvollständig. Vor dem PDF fragt der "
+                         "Angebots-Check nach." if n else "")
+        knopf.style().unpolish(knopf)
+        knopf.style().polish(knopf)
 
     def _wirtschaft_setzen(self, summen):
         """Kacheln „Gewinn und Marge“ und „Wirtschaftlichkeit“ (Master-Prompt 21.11.2026, preisleiter.py)."""

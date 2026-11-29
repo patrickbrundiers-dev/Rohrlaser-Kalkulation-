@@ -101,15 +101,28 @@ class Verlauf(QToolButton):
         self.setPopupMode(QToolButton.InstantPopup)
         self.menue = QMenu(self)
         self.setMenu(self.menue)
+        # Nesting-Test 29.11.2026: „Meldungen (16)“ zählte den ganzen Verlauf und las sich wie 16 offene Fehler,
+        # obwohl das Angebot wieder fehlerfrei war. Die Zahl nennt jetzt nur Meldungen seit dem letzten Öffnen.
+        self.neu = 0
+        self.menue.aboutToShow.connect(self.gelesen)
         self.aktualisieren()
 
     def merken(self, text, fehler=False, bericht=None):
         self.eintraege.insert(0, (datetime.datetime.now(), str(text), bool(fehler), bericht))
         del self.eintraege[VERLAUF:]
+        self.neu = min(self.neu + 1, VERLAUF)
         self.aktualisieren()
 
+    def gelesen(self):
+        """Liste geöffnet: keine neuen Meldungen mehr."""
+        if self.neu:
+            self.neu = 0
+            self.setText("Meldungen")
+
     def aktualisieren(self):
-        self.setText(f"Meldungen ({len(self.eintraege)})")
+        self.setText(f"Meldungen ({self.neu} neu)" if self.neu else "Meldungen")
+        self.setToolTip(f"Verlauf der letzten {len(self.eintraege)} Meldungen (nicht offene Fehler); "
+                        "die Zahl nennt die Meldungen seit dem letzten Öffnen" if self.eintraege else "Letzte Meldungen")
         self.menue.clear()
         if not self.eintraege:
             self.menue.addAction("Noch keine Meldungen").setEnabled(False)

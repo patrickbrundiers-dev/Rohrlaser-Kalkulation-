@@ -26,7 +26,24 @@ PALETTEN_EINST = ("palette_hoehe_gesamt", "palette_max_brutto", "palette_mischen
                   # Packkern 3.0 (25.11.2026): ältere gespeicherte Frachtberechnungen haben die Schlüssel nicht und
                   # packen bitgleich wie bisher (paletten._kern3)
                   "palette_packkern", "palette_ueberstand", "palette_max_teillaenge", "palette_rand", "palette_abstand", "palette_sortenrein",
-                  "palette_max_artikel", "palette_verschachteln", "palette_drehen", "palette_modus")
+                  "palette_max_artikel", "palette_verschachteln", "palette_drehen", "palette_modus",
+                  # Patrick 29.11.2026: 20 Pakete statt Europalette; ältere Berechnungen ohne Schlüssel: keine Grenze
+                  "fracht_paket_max")
+
+
+def paket_max(paletten_werte):
+    """Höchstzahl Pakete je Sendung (Einstellung fracht_paket_max, 0/leer = keine Grenze)."""
+    try:
+        n = int(float((paletten_werte or {}).get("fracht_paket_max") or 0))
+    except (TypeError, ValueError):
+        return 0
+    return max(n, 0)
+
+
+def zu_viele_pakete(lht, paletten_werte):
+    """True, wenn die Kartons lht [dict(lht_id, anzahl)] über der Höchstzahl Pakete liegen."""
+    n = paket_max(paletten_werte)
+    return bool(n) and sum(int(t.get("anzahl") or 0) for t in lht or ()) > n
 
 MANUELL, BERECHNET, KEINE, ENTHALTEN = "manuell", "berechnet", "keine Fracht", "im Artikelpreis enthalten"
 MODI = (MANUELL, BERECHNET, KEINE, ENTHALTEN)
@@ -116,10 +133,17 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
         d["fehler"] = f"Gewicht fehlt bei Pos. {', '.join(fehlt)}"
         return d
     d["paletten"] = paletten_einst(einst)
+    zurueck = None
     if ist_paket(s):              # Paketversand: günstigster Karton, nie Palette (ein Paket-Tarif kennt keine)
         k = paletten.guenstigster_karton(positionen, werte, fdaten.get("lht", []), d["paletten"],
                                          lambda lht: fracht.rechnen(fdaten, dict(s, lht=lht)).get("gesamt"))
-        if k is not None:
+        if k is not None and zu_viele_pakete(k["lht"], d["paletten"]):
+            anzahl = sum(t["anzahl"] for t in k["lht"])
+            zurueck = (s["versandart"], k["lht"])      # ohne Paletten-Tarif doch als Pakete
+            s["versandart"] = None
+            d["hinweis_paket"] = (f"{anzahl} Pakete, mehr als {paket_max(d['paletten'])} (Einstellung „Paketversand: "
+                                  "höchstens … Pakete“): Fracht als Palette gerechnet")
+        elif k is not None:
             s["lht"] = k["lht"]
         else:                     # passt in keinen Karton: als Palette (F1), Versandart ohne Paket
             s["versandart"] = None
@@ -128,6 +152,10 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
         s["lht"], _ = paletten.ladung(positionen, werte, fdaten.get("lht", []), d["lht_standard"],
                                       d["lht_langgut"], d["paletten"])
     e = fracht.rechnen(fdaten, s)
+    if e.get("gesamt") is None and zurueck is not None:
+        s["versandart"], s["lht"] = zurueck
+        d["hinweis_paket"] = "Kein Tarif für Paletten: Fracht trotz vieler Pakete als Paketversand gerechnet"
+        e = fracht.rechnen(fdaten, s)
     if e.get("snapshot"):
         d["alternative"] = alternative(fdaten, s, d["lht_standard"])
     d.update(snapshot=e.get("snapshot"), gesamt=e.get("gesamt"), text=fracht.zusammenfassung(e),
@@ -322,8 +350,11 @@ def _varianten(d, s, positionen, werte):
         for x in liste:
             if x["gesamt"] is not None:
                 out.append(dict(gesamt=x["gesamt"], snapshot=snap, sendung=dict(s2, lht=x["lht"]), paket=paket,
-                                haupt=ist_haupt, std_id=x["std_id"], lht=x["lht"]))
-    out.sort(key=lambda x: (round(x["gesamt"], 2), not x["haupt"], x["std_id"] != d.get("lht_standard"),
+                                haupt=ist_haupt, std_id=x["std_id"], lht=x["lht"],
+                                # mehr Pakete als erlaubt: hinten, die Palette geht vor, auch wenn rechnerisch billiger
+                                zu_viele=paket and zu_viele_pakete(x["lht"], d.get("paletten"))))
+    erlaubt = any(not x["zu_viele"] for x in out)
+    out.sort(key=lambda x: (erlaubt and x["zu_viele"], round(x["gesamt"], 2), not x["haupt"], x["std_id"] != d.get("lht_standard"),
                             sum(t["anzahl"] for t in x["lht"]), x["std_id"]))
     return out
 
@@ -345,7 +376,11 @@ def sendung_der_menge(d, netto, max_laenge, positionen=None, werte=None):
             beste = v[0]
             vergleich = ""
             andere = next((x for x in v if x["paket"] != beste["paket"]), None)
-            if andere:
+            if andere and andere.get("zu_viele") and andere["gesamt"] < beste["gesamt"]:
+                n = sum(t["anzahl"] for t in andere["lht"])
+                vergleich = (f"Palette statt {n} Paketen (mehr als {paket_max(d.get('paletten'))}), Pakete wären "
+                             f"{fracht.euro(andere['gesamt'])}")
+            elif andere:
                 vergleich = (f"{'Paket' if beste['paket'] else 'Palette'} günstiger als "
                              f"{'Paket' if andere['paket'] else 'Palette'} {fracht.euro(andere['gesamt'])}")
             return beste["sendung"], [], beste["snapshot"], vergleich

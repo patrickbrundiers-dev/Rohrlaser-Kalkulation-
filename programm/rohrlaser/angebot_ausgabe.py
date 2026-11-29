@@ -23,6 +23,16 @@ def preis_aenderung(vorher, nachher):
     return p(vorher, nachher)
 
 
+
+def ausweich_pfad(pfad, bis=20):
+    """Nächster freier Name neben pfad: „X (2).pdf“, „X (3).pdf“ … (None, wenn bis dahin alle belegt sind)."""
+    p = Path(pfad)
+    for n in range(2, bis + 1):
+        neu = p.with_name(f"{p.stem} ({n}){p.suffix}")
+        if not neu.exists():
+            return neu
+    return None
+
 class AusgabeMixin:
     # -------------------------------------------------------------- Ausgabe (PDF, CSV)
     def _vor_ausgabe(self, pruefen=False, weiter="Weiter"):
@@ -65,15 +75,26 @@ class AusgabeMixin:
                 and QApplication.platformName() != "offscreen"):
             return self._mit_vorschau(art, pfad, schreiben)
         QApplication.setOverrideCursor(Qt.WaitCursor)
+        gesperrt = None
         try:
-            schreiben(pfad)
+            try:
+                schreiben(pfad)
+            except PermissionError:
+                # Funktionstest 29.11.2026: Werkstattpapiere noch im PDF-Betrachter offen -> Beauftragen brach ab.
+                # Jetzt unter dem nächsten freien Namen „… (2).pdf“ speichern und das sagen.
+                gesperrt, pfad = pfad, ausweich_pfad(pfad)
+                if pfad is None:
+                    raise
+                schreiben(pfad)
         except PermissionError:
             QApplication.restoreOverrideCursor()
-            QMessageBox.warning(self, art, f"Die Datei konnte nicht gespeichert werden:\n{pfad}\n\n"
+            QMessageBox.warning(self, art, f"Die Datei konnte nicht gespeichert werden:\n{gesperrt}\n\n"
                                 "Ist sie noch in einem anderen Programm geöffnet?")
             return None
         QApplication.restoreOverrideCursor()
-        self.f.meldung(f"{art} gespeichert: {pfad}")
+        self.f.meldung(f"{art} gespeichert: {pfad}" + (
+            f" (die bisherige Datei {Path(gesperrt).name} ist noch in einem anderen Programm geöffnet)"
+            if gesperrt else ""))
         if oeffnen:
             self.f.datei_oeffnen(pfad)
         return pfad
@@ -98,13 +119,22 @@ class AusgabeMixin:
             if d.ergebnis == pdf_vorschau.ABBRECHEN:
                 self.f.meldung(f"{art}: Vorschau abgebrochen, nichts gespeichert.")
                 return None
+            gesperrt = None
             try:
-                shutil.copyfile(zwischen, pfad)
+                try:
+                    shutil.copyfile(zwischen, pfad)
+                except PermissionError:         # noch geöffnet: unter dem nächsten freien Namen speichern
+                    gesperrt, pfad = pfad, ausweich_pfad(pfad)
+                    if pfad is None:
+                        raise
+                    shutil.copyfile(zwischen, pfad)
             except PermissionError:
-                QMessageBox.warning(self, art, f"Die Datei konnte nicht gespeichert werden:\n{pfad}\n\n"
+                QMessageBox.warning(self, art, f"Die Datei konnte nicht gespeichert werden:\n{gesperrt}\n\n"
                                     "Ist sie noch in einem anderen Programm geöffnet?")
                 return None
-            self.f.meldung(f"{art} gespeichert: {pfad}")
+            self.f.meldung(f"{art} gespeichert: {pfad}" + (
+                f" (die bisherige Datei {Path(gesperrt).name} ist noch in einem anderen Programm geöffnet)"
+                if gesperrt else ""))
             if d.ergebnis == pdf_vorschau.DRUCKEN:
                 pdf_vorschau.drucken(self, pfad, Path(pfad).stem)
             return pfad
@@ -306,12 +336,12 @@ class AusgabeMixin:
                 self._nachkalk._speichern()
         return i
 
-    def etiketten_pdf(self, dialog=None):
+    def etiketten_pdf(self, dialog=None, schritt=""):
         """Etiketten mit QR-Code je Position (etiketten_dialog.drucken). Ergebnis: Pfad oder None."""
         if not self.nummer_endgueltig("Etiketten"):
             return None
         from . import etiketten_dialog
-        return etiketten_dialog.drucken(self.f, self.id, self, dialog)
+        return etiketten_dialog.drucken(self.f, self.id, self, dialog, schritt=schritt)
 
     def preise_festschreiben(self):
         """Materialpreise und Schneiddaten, mit denen das Angebot gerade rechnet, im Angebot speichern (nach dem

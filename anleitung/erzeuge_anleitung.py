@@ -2262,7 +2262,11 @@ def kapitel_angebot(i):
            "Deckungsbeitrag, daneben <b>Angebot (PDF)</b> und der Knopf <b>Übersicht</b>. Das Band rechnet nichts "
            "selbst: es zeigt dieselben Zahlen wie die Übersicht. Die rechte Übersicht ist ab Werk aus, damit die "
            "Positionsliste fast die ganze Breite hat; der Knopf <b>Übersicht</b> holt sie zurück, die Wahl gilt für "
-           "alle Angebote.")
+           "alle Angebote. Haben Positionen einen FEHLER (z. B. Stangenlänge länger als die Maschine zulässt: kein "
+           "Material, kein Schnittplan), steht statt <i>Optimiert</i> rot <i>3 Positionen mit FEHLER</i>, die Marge "
+           "ist rot mit <i>(unvollständig)</i> und der Knopf heißt rot <b>⚠ Angebot (PDF)</b>; vor dem PDF nennt der "
+           "Angebots-Check den FEHLER und verlangt eine Begründung. Eine Stangenlänge über der max. Stangenlänge der "
+           "Maschine meldet das Programm schon beim Eingeben.")
     i.text("Im Reiter <b>Kalkulation</b> stehen über der Tabelle sechs Kennzahlen: <i>Material</i>, <i>Laser und "
            "Rüsten</i>, <i>Herstellkosten</i>, <i>Selbstkosten</i>, <i>Gewinn</i> und <i>Verkaufspreis netto</i> (mit "
            "Anteil am Verkaufspreis bzw. der Marge). Darunter zeigt der Balken <b>Woraus sich der Preis "
@@ -2708,7 +2712,10 @@ def kapitel_angebot(i):
             "je Abmessung, Stangenwechsel), + Zusätzliche Bearbeitung (Gewinde, Zusatzarbeiten), + Zuschläge, "
             "= <b>Herstellkosten</b>, + Programmierkosten, + Pauschalen und Aufschläge (Pauschale je Abmessung, "
             "Angebotsaufschlag), + Zukaufteile, = <b>Selbstkosten</b>, + Gewinn (auf die Selbstkosten), + Fracht "
-            "(ohne Gewinn), + Skonto, = <b>Verkaufspreis</b> ([[gewinn_basis]]). Ein Klick auf "
+            "(ohne Gewinn), + Skonto, = <b>Verkaufspreis</b> ([[gewinn_basis]]). Seit 0.9.572 ist der "
+            "Verkaufspreis genau die Summe im Angebots-PDF: Die Stückpreise stehen dort auf Cent gerundet, die "
+            "Differenz zur ungerundeten Rechnung (meist wenige Cent) steht unter <i>Rundung</i>. Kopf, PDF, "
+            "Auftragsbestätigung und Auftrag zeigen dieselben Positionspreise. Ein Klick auf "
             "eine Gruppe mit ▸ klappt ihre Kostenarten auf. <b>Kostenarten einzeln</b> zeigt alle Kostenarten mit "
             "ihrer Mengenangabe, der <b>Kostenwasserfall</b> dieselben Gruppen als Balken: jeder beginnt dort, wo der "
             "vorige endet, die Summen (Herstellkosten, Selbstkosten, Verkaufspreis) reichen von 0 bis zum Betrag. So ist auf einen Blick zu "
@@ -4167,7 +4174,11 @@ def abschnitte_profirst_angebot(i):
             "aller Abmessungen.",
             "<b>Machbarkeit</b>: Jeder Plan wird mit der Maschine geprüft (max. Stangenlänge, Hüllkreis, Gewicht, "
             "Greiferrest, Überbelegung); unzulässige Pläne stehen rot und werden nie empfohlen. Hinweise "
-            "(Lademinimum, kürzestes Teil, 3D-Teil nicht am Stangenende) stehen im Protokoll.",
+            "(Lademinimum, kürzestes Teil, 3D-Teil nicht am Stangenende) stehen im Protokoll; sind mehrere Stangen "
+            "kürzer als das Lademinimum, nennt der Hinweis alle (z. B. <i>13 Stangen (1–13)</i>).",
+            "<b>Status bewiesen optimal</b>: Die Stangenzahl des Plans ist nachweislich die kleinste. Die "
+            "<i>Längensumme</i> (alle Teile hintereinander ÷ nutzbare Stangenlänge) kann kleiner sein; sie ist dann mit "
+            "den Teilelängen nicht erreichbar und steht nur zur Einordnung darunter.",
             "<b>Zeile „aktuell (gespeichert)“</b>: genau der Schnittplan von Optimieren (F9). Passt er nicht mehr zu "
             "den Eingaben, steht oben ein roter Hinweis.",
             "<b>Während der Rechnung</b> zeigt der Fortschritt Abmessung x von y, geprüfte Pläne, die beste Lösung "
@@ -10671,7 +10682,9 @@ def kapitel_ausgabe(i, seiten, ablage):
             "<b>Preisleiter</b>: Preisuntergrenze kurzfristig (nur variable Kosten) und langfristig (alle Kosten, "
             "Fracht, Verpackung), Mindestpreis (Mindestmarge), Zielpreis (Zielmarge), Zielpreis des Kunden (aus "
             "<i>Zielpreis …</i>) und Angebotspreis; je Stufe Netto, Gewinn, Aufschlag auf Kosten, Marge vom Warenwert "
-            "und Unterschied zum Angebot.",
+            "und Unterschied zum Angebot. Die Preisuntergrenzen stehen als Angebotspreis vor Skonto (z. B. 478,51 € "
+            "Selbstkosten bei 3 % Skonto: 493,31 €, Gewinn 0). <i>Zielpreis …</i> trifft den Zielpreis genau "
+            "(der Gewinnsatz wird dafür nicht auf 0,01 % gerundet).",
             "<i>Auf Mindestmarge setzen</i> und <i>Auf Zielmarge setzen</i> stellen den Gewinn des Angebots so ein, "
             "dass die volle Kalkulation genau diese Marge erreicht (mit Rückgängig). Die <i>Zielmarge</i> steht unter "
             "Einstellungen → Kalkulation → Gewinn gestaffelt → Zielmarge (Preisleiter) (<i>Angebots-Check: Zielmarge "
@@ -11380,7 +11393,9 @@ def kapitel_ausgabe(i, seiten, ablage):
             "Ohne klassisches Outlook (z. B. das <i>neue</i> Outlook, das keine Programmsteuerung erlaubt) speichert "
             "das Programm eine E-Mail-Datei (<i>&lt;Angebot&gt; Materialanfrage.eml</i>, bei mehreren Lieferanten mit "
             "dem Namen des Lieferanten) im Ordner des Angebots und öffnet sie im Standard-Mailprogramm. Sie ist als "
-            "Entwurf markiert; dort prüfen und senden. <b>Als E-Mail-Datei speichern</b> geht diesen Weg direkt.",
+            "Entwurf markiert; dort prüfen und senden. <b>Als E-Mail-Datei speichern</b> speichert die Datei nur (Doppelklick öffnet "
+            "sie). Fehlt im Text der Vorlage ein Gruß, kommt ihre Grußformel ans Ende, ohne Grußformel "
+            "<i>Mit freundlichen Grüßen</i>; die Materialdaten stehen vor dem Gruß.",
             "Mehrere Lieferanten: oben den ersten wählen, unter <i>Auch anfragen bei</i> weitere ankreuzen. Jeder "
             "bekommt eine eigene E-Mail mit eigener Kennung, eigener Anrede und, wenn hinterlegt, seiner "
             "Standardvorlage; keiner sieht den anderen. Ein von Hand geänderter Text gilt für alle.",
@@ -11534,7 +11549,11 @@ def kapitel_automatik(i):
     i.liste("<b>Auftrag starten</b>: Das Fenster <i>Beauftragt</i> hat Häkchen für die Schritte danach: "
             "Auftragsbestätigung, Materialbestellung, Werkstattpapiere, Übergabe an CAM, Etiketten. Das Programm "
             "merkt die Auswahl je Arbeitsplatz und erledigt sie nach OK nacheinander; die Einblendung zeigt, was "
-            "entstanden ist.",
+            "entstanden ist. Fragt ein Schritt nach (z. B. Etiketten), nennt der Fenstertitel ihn (<i>Auftrag "
+            "starten, Schritt 3 von 4</i>), <b>Überspringen</b> lässt nur diesen Schritt aus. Danach folgt als "
+            "letzter Schritt <i>Nächster Schritt: Angebot in Auftrag übernehmen</i>. Ist eine Datei wie "
+            "<i>Werkstattpapiere.pdf</i> noch in einem anderen Programm geöffnet, speichert das Programm unter "
+            "<i>… (2).pdf</i> und sagt es.",
             "<b>Lieferantenantwort einlesen</b>: In den Lieferantenangeboten ([[lieferantenangebote]]) liest "
             "<b>Mail/PDF einlesen …</b> Preise je Abmessung (€/kg, je 100 kg, €/t, €/m, €/Stange), Lieferzeit und "
             "Bindefrist aus der Antwort. Die Zeilen sind gelb, bis Sie sie mit <b>Übernehmen</b> bestätigen.",
@@ -13650,7 +13669,9 @@ def kapitel_einstellungen(i):
                          "Umwegfaktor Straße zu Luftlinie (Entfernung nach PLZ), "
                          "Frachtlaufzeit Inland bis frei Haus [Arbeitstage], Frachtlaufzeit Ausland bis frei Haus "
                          "[Arbeitstage], "
-                         "Ladungsträger im Packvorschlag, Ladungsträger für lange Teile (Langgut)", "stehen unter Einstellungen → Fracht → <i>Historie und "
+                         "Ladungsträger im Packvorschlag, Ladungsträger für lange Teile (Langgut), Paketversand: "
+                         "höchstens so viele Pakete je Sendung, darüber Palette (0 = keine Grenze) (Vorgabe 10, "
+                         "darüber Europalette, auch wenn Pakete rechnerisch billiger wären)", "stehen unter Einstellungen → Fracht → <i>Historie und "
                          "Einstellungen</i> ([[fracht_einstellungen]])"],
         ["Materialanfrage", "Materialanfrage: Betreff, Materialanfrage: Text der E-Mail",
          "Vorlagen der Materialanfrage mit Platzhaltern {angebot}, {kunde}, {positionen}, {datum}, {absender}; "
@@ -16607,11 +16628,18 @@ def kapitel_frachtkosten(i):
            "Anbieterpreis“. Paket und Palette werden beide verglichen, wenn der Packvorschlag beide kennt. "
            "Empfehlung: günstigster, schnellster (kleinste Laufzeit), Preis-Leistung (günstigster, der höchstens 1 "
            "Arbeitstag langsamer ist als der schnellste), Palette und Langgut; Richtwerte nur, wenn kein "
-           "Anbieterpreis da ist. <b>Anbieter übernehmen</b> (oder Doppelklick) wählt den Tarif fest.")
+           "Anbieterpreis da ist. <b>Anbieter übernehmen</b> (oder Doppelklick) wählt den Tarif fest. Über der "
+           "Empfehlung steht <i>Gerechnet und übernommen wird: …</i> – das ist der Tarif, der ins Angebot geht "
+           "(fett in der Tabelle; ohne Wahl nach Rang und Priorität der Tarife). Ist die Empfehlung günstiger, "
+           "steht sie darunter als <i>Günstiger: …</i>, z. B. die eigene Anlieferung (Schätzwert eigene Kosten).")
     i.text("<b>Versandarten</b>: Paket (auch Mehrpaket und Sperrgut), Palettenversand (Europalette, Palette mit "
            "Aufsetzrahmen, Gitterbox, Langgut), Stückgut, Teilladung, Komplettladung, Express und Eigene "
            "Anlieferung. Beim Paket rechnet das Programm jedes Paket einzeln: Gewicht bzw. Volumengewicht "
-           "(Frachtpfl. Gewicht je m³, z. B. 200 kg = Divisor 5.000), Größenklasse, Gurtmaß und Grenzen.")
+           "(Frachtpfl. Gewicht je m³, z. B. 200 kg = Divisor 5.000), Größenklasse, Gurtmaß und Grenzen. Wer im "
+           "Frachtrechner auf <i>Paket</i> umstellt, bekommt die Kartons aus dem Packvorschlag als Ladungsträger "
+           "(zurück auf Palette ebenso die Paletten); passt die Ware in keinen Karton, sagt das Programm das. "
+           "Packmittel haben Richtpreise (Europalette 15 €, Einwegpalette 9 €, Industriepalette 18 €, Kartons "
+           "1,50–3,50 €), solange kein eigener Preis eingetragen ist.")
     i.text("<b>Schnittstellen</b> (Einstellung <i>Live-Frachtpreise über Schnittstellen abfragen</i>, Vorgabe nein): "
            "UPS, FedEx, DHL Express und Cargoboard liefern mit eigenem Geschäftskundenzugang Live-Preise, nur auf "
            "Knopfdruck <b>Live-Preise abfragen</b>. Der Zugang liegt in der Windows-Anmeldeinformationsverwaltung "
@@ -17824,8 +17852,9 @@ def kapitel_fragen(i):
         ["Übersicht zeigt <b>Veraltet</b>", "Nach der letzten Optimierung wurde etwas geändert. Neu optimieren."],
         ["Kurze Meldung unten rechts, die von selbst verschwindet",
          "Hinweise und Erfolgsmeldungen (z. B. <i>CSV gespeichert</i>) erscheinen als Einblendung unten rechts und "
-         "verschwinden nach einigen Sekunden; ein Klick schließt sie sofort. Verpasst? <b>Meldungen (N)</b> rechts "
-         "in der Statusleiste zeigt die letzten 20 mit Uhrzeit (am Anfang: <i>Noch keine Meldungen</i>). Rückfragen vor dem Löschen und Fehler bleiben "
+         "verschwinden nach einigen Sekunden; ein Klick schließt sie sofort. Verpasst? <b>Meldungen</b> rechts "
+         "in der Statusleiste zeigt die letzten 20 mit Uhrzeit (am Anfang: <i>Noch keine Meldungen</i>); "
+         "<i>(N neu)</i> zählt nur die Meldungen seit dem letzten Öffnen, es sind keine offenen Fehler. Rückfragen vor dem Löschen und Fehler bleiben "
          "Fenster, die bestätigt werden müssen."],
         ["Meldung <b>Unerwarteter Fehler</b>", "Ein Programmfehler bei dieser Aktion. Gespeicherte Daten bleiben "
          "erhalten, das Programm läuft weiter. Die Details stehen in <i>Daten/Protokoll/fehler.log</i> im Datenordner "

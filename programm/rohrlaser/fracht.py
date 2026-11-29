@@ -552,7 +552,9 @@ def grundfracht(tarif, preise, zone, lw, kg, s):
         abgedeckt = {a for _, a in lht_gruppen}
         for x in lw["je"]:
             if preis_art(x) not in abgedeckt:
-                fehler.append(f"Tarif {tarif['tarif_id']} ohne Preis für {x['art']} ({x['anzahl']} Stück)")
+                fehler.append(f"Tarif {tarif['tarif_id']} ohne Preis für {x['art']} ({x['anzahl']} Stück)" + (
+                    " – beim Paketversand Kartons als Ladungsträger wählen" if tarif.get("versandart") == PAKET
+                    and x["art"] != "Karton" else ""))
     for (bezug, art), zeilen_g in sorted(gruppen.items(), key=lambda kv: (BEZUG_FOLGE.get(kv[0][0], 9), kv[0][1])):
         if bezug in PAKET_BEZUG:
             z_, f_ = _je_paket(tarif, bezug, art, zeilen_g, lw)
