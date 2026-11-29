@@ -303,10 +303,16 @@ def pruefsumme(pfad):
     return h.hexdigest()
 
 
+# Kompression der Pakete (Update-Datei verkleinern, 29.11.2026): LZMA statt Deflate, im Bau 0.9.571 rund 22 % kleiner.
+# Alle verteilten Stände lesen LZMA (zipfile mit lzma/_lzma in der .exe, geprüft); geprüft wird wie bisher die
+# Prüfsumme jeder entpackten Datei.
+KOMPRESSION = zipfile.ZIP_LZMA
+
+
 def _zip_eintrag(name):
     """Eintrag mit festem Datum: gleicher Inhalt ergibt Byte für Byte dasselbe Paket."""
     z = zipfile.ZipInfo(name, date_time=(2000, 1, 1, 0, 0, 0))
-    z.compress_type = zipfile.ZIP_DEFLATED
+    z.compress_type = KOMPRESSION
     z.external_attr = 0o644 << 16
     return z
 
@@ -324,12 +330,18 @@ def programmdateien(ordner):
 
 
 def pakete_bilden(dateien):
-    """dateien: {rel: (sha256, groesse)} -> {rel: Paketname}. Nur vom Inhalt abhängig, stabil von Build zu Build."""
-    zuordnung, gruppen = {}, {}
-    for rel, (sha, groesse) in dateien.items():
+    """dateien: {rel: (sha256, groesse)} -> {rel: Paketname}. Nur vom Inhalt abhängig, stabil von Build zu Build.
+    Gleiche kleine Dateien an mehreren Stellen (Hauptprogramm und STEP-Import) liegen nur einmal in einem Paket; die
+    anderen Pfade verweisen auf dieses Paket (laden() holt Einträge über die Prüfsumme, 29.11.2026)."""
+    zuordnung, gruppen, erster, doppelt = {}, {}, {}, {}
+    for rel in sorted(dateien):
+        sha, groesse = dateien[rel]
         if groesse >= GROSS:
             zuordnung[rel] = f"d-{sha[:40]}.zip"
+        elif sha in erster:
+            doppelt[rel] = erster[sha]
         else:
+            erster[sha] = rel
             gruppen.setdefault("/".join(rel.split("/")[:-1][:3]), []).append(rel)   # höchstens 3 Ordnerebenen
     for ordner, namen in gruppen.items():
         k = max(1, -(-sum(dateien[r][1] for r in namen) // PAKET_MAX))
@@ -340,7 +352,17 @@ def pakete_bilden(dateien):
             kennung = hashlib.sha256("\n".join(sorted({dateien[r][0] for r in teil})).encode()).hexdigest()
             for rel in teil:
                 zuordnung[rel] = f"p-{kennung[:40]}.zip"
+    for rel, vorbild in doppelt.items():
+        zuordnung[rel] = zuordnung[vorbild]
     return zuordnung
+
+
+def _paket_schreiben(datei, eintraege):
+    """Ein Paket schreiben: eintraege {sha256: Pfad}. Ergebnis: dict(groesse, sha256)."""
+    with zipfile.ZipFile(datei, "w") as z:
+        for sha in sorted(eintraege):
+            z.writestr(_zip_eintrag(sha), eintraege[sha].read_bytes())
+    return dict(groesse=datei.stat().st_size, sha256=pruefsumme(datei))
 
 
 def erstellen(programm, ziel, stand, commit="", aenderung="", adresse="", datum=None, schema=None):
@@ -354,13 +376,14 @@ def erstellen(programm, ziel, stand, commit="", aenderung="", adresse="", datum=
     inhalt = {}
     for rel, paket in zuordnung.items():
         inhalt.setdefault(paket, {})[info[rel][0]] = pfade[rel]
-    pakete = {}
-    for paket, eintraege in sorted(inhalt.items()):
-        datei = ziel / paket
-        with zipfile.ZipFile(datei, "w") as z:
-            for sha in sorted(eintraege):
-                z.writestr(_zip_eintrag(sha), eintraege[sha].read_bytes(), compresslevel=6)
-        pakete[paket] = dict(groesse=datei.stat().st_size, sha256=pruefsumme(datei))
+    # LZMA ist langsam (etwa 3 MB/s je Kern) und gibt beim Packen die GIL frei: Pakete parallel, größte zuerst.
+    # Jedes Paket hängt nur von seinem Inhalt ab, das Ergebnis ist unabhängig von der Reihenfolge Byte für Byte gleich.
+    from concurrent.futures import ThreadPoolExecutor
+    groesse = {p: sum(pfad.stat().st_size for pfad in eintraege.values()) for p, eintraege in inhalt.items()}
+    reihe = sorted(inhalt, key=lambda p: (-groesse[p], p))
+    with ThreadPoolExecutor(max_workers=max(1, min(8, os.cpu_count() or 1))) as pool:
+        fertig = dict(zip(reihe, pool.map(lambda p: _paket_schreiben(ziel / p, inhalt[p]), reihe)))
+    pakete = {p: fertig[p] for p in sorted(fertig)}
     liste = dict(format=1, programm=PROGRAMM_ID, version=VERSION, stand=int(stand), commit=commit,
                  datum=datum or datetime.date.today().isoformat(), aenderung=aenderung, adresse=adresse,
                  dateien={rel: dict(sha256=info[rel][0], groesse=info[rel][1], paket=zuordnung[rel])

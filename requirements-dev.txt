@@ -4,3 +4,5 @@ ruff==0.17.2
 coverage==7.17.0
 # Schwachstellen in den mitgelieferten Paketen (Systemprüfung TEST-02, Workflow pruefung.yml, wöchentlich)
 pip-audit==2.9.0
+# Bilder der Bedienungsanleitung mit Farbtabelle speichern (anleitung/pdf_klein.py, Update-Datei kleiner, 29.11.2026)
+pypdf==6.17.0

@@ -18359,6 +18359,7 @@ def main():
     ap.add_argument("--ziel", default=str(HIER / "Bedienungsanleitung.pdf"))
     ap.add_argument("--kurz", help="Kurzanleitung.pdf (Vorgabe: neben --ziel)")
     ap.add_argument("--bilder", help="vorhandene Bilder verwenden (Ordner mit bilder.json)")
+    ap.add_argument("--gross", action="store_true", help="Bilder nicht verkleinern (Fehlersuche)")
     a = ap.parse_args()
     kurz = a.kurz or str(Path(a.ziel).with_name("Kurzanleitung.pdf"))
     if a.bilder:
@@ -18367,8 +18368,11 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             bilder_erzeugen(tmp)
             ziel = pdf_bauen(tmp, a.ziel, kurz)
+    import pdf_klein        # Bilder mit Farbtabelle: Update-Datei rund 55 MB kleiner (29.11.2026)
     for datei in (ziel, kurz):
-        print(f"{datei}: {Path(datei).stat().st_size // 1024} KB")
+        groessen = None if a.gross else pdf_klein.verkleinern(datei)
+        print(f"{datei}: {Path(datei).stat().st_size // 1024} KB"
+              + (f" (vor dem Verkleinern der Bilder {groessen[0] // 1024} KB)" if groessen else ""))
 
 
 if __name__ == "__main__":
