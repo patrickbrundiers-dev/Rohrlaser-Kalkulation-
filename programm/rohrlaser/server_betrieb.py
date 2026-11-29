@@ -291,6 +291,9 @@ class ZentralerServer(pg_lokal.LokalerServer):
         (Freigabe, z. B. \\\\SERVER\\Rohrlaser-Ablage). Ergebnis: Pfad der Zugangsdatei."""
         neu = not self.angelegt
         self.starten()
+        # Server-Ordner aus einem abgebrochenen ersten Start von 0.9.567 (ohne Merker): Datenbank nachholen
+        if self.anlegen_abschliessen():
+            neu = True
         self.ablage_ordner().mkdir(parents=True, exist_ok=True)
         with self.verwalter_verbinden(DATENBANK) as con:
             rollen_einrichten(con)

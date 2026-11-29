@@ -486,7 +486,11 @@ def kapitel_vorbereitung(i):
     i.abschnitt("Netzwerkfreigabe für die Ablage")
     i.liste(f"Nach der Einrichtung (Schritt 5.4; der Assistent aus 5.1 macht das selbst) den Ordner <i>{SERVER_ORDNER}\\Ablage</i> freigeben, z. B. als "
             f"<i>{FREIGABE}</i>.",
-            f"Freigabe- und NTFS-Rechte: eine Gruppe, z. B. <i>{GRUPPE}</i>, mit Ändern; Dienstkonto Vollzugriff.",
+            f"Freigabe- und NTFS-Rechte: eine Gruppe, z. B. <i>{GRUPPE}</i>, mit Ändern; Dienstkonto Vollzugriff. "
+            "Gibt es die Gruppe nicht (Rechner ohne Domäne, Test auf einem Laptop), gibt der Assistent die Ablage für "
+            "<i>Authentifizierte Benutzer</i> frei und sagt es im Protokoll; später auf die eigene Gruppe umstellen.",
+            "Die Firewall-Regeln gelten für die Netzprofile Domäne und Privat. Ist das Netz als <i>Öffentlich</i> "
+            "eingestuft (typisch für Laptops), warnt der Assistent: Netz auf <i>Privat</i> stellen.",
             "SMB 3 verwenden, SMB 1 deaktiviert lassen. Keine Offline-Dateien für diese Freigabe.",
             "Lange Pfade (über 260 Zeichen) kommen vor, z. B. Mails mit langem Betreff. <i>LongPathsEnabled</i> per "
             "Gruppenrichtlinie aktivieren wird empfohlen.")
