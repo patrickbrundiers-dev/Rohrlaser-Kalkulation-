@@ -17,7 +17,7 @@ WEITERE = {"schweiss_spalt_max": (baugruppe, "SPALT_MAX", 2.0), "schweiss_a_min"
 EINSTELLUNGEN = set(TOLERANZEN) | {"step_prozesse", "step_zeitlimit", "step_cache", "step_cache_mb",
                                    "step_flach_laenge", "step_gekantet_anteil", "step_naht_spalt",
                                    "step_null_aufmass",
-                                   "step_zukauf_begriffe", "step_abwicklungskern"}
+                                   "step_zukauf_begriffe", "step_abwicklungskern", "step_enden"}
 
 
 def _zahl(db, name, vorgabe):
@@ -65,6 +65,9 @@ def mess_argumente(db):
     modus = db.einstellung("step_abwicklungskern") or "an"   # Vorgabe an (Patrick 24.11.2026)
     if modus in ("vergleich", "an"):
         args += ["--abwicklungskern", modus]
+    # Ende A/B (Patrick 29.11.2026): nur mitgeben, wenn nicht wie bisher (datei = Aufruf und Zwischenspeicher wie bisher)
+    if (db.einstellung("step_enden") or "geometrie") == "geometrie":
+        args += ["--enden", "geometrie"]
     from . import server_rechnen
     from .stammdaten import STEP_CACHE_WAHL
     cache = db.einstellung("step_cache") or STEP_CACHE_WAHL[1]

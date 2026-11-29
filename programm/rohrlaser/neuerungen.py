@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.578", "<b>Ende A und Ende B unabhängig von der Lage in der Datei</b>: Die STEP-Messung macht das "
+                "aufwändigere Ende zu Ende A (Gehrung, Schrägschnitt, Sattel oder Ausklinkung vor gerade); Ende B ist "
+                "der Abschnittsschnitt. Bisher hing das davon ab, wie das Teil in der Datei lag (im Rotationstest 23 "
+                "von 52 Lagen vertauscht). Beim Rundrohr ist eine ebene Schräge jetzt immer eine Gehrung. Konturen und "
+                "Lage bleiben genau wie in der STEP; schon angelegte Positionen ändern sich nicht. Einstellung "
+                "<i>Messung: Ende A/B</i> (geometrie oder datei wie bisher) [[step_enden]].",
+     "Ende A/B aus der Geometrie: aufwändigeres Ende ist Ende A, unabhängig von der Lage in der Datei"],
     ["0.9.577", "<b>Update-Datei rund 40 % kleiner</b>: Die Pakete sind jetzt mit LZMA statt Deflate gepackt, gleiche "
                 "Dateien von Hauptprogramm und STEP-Import liegen nur noch einmal darin, die Bilder der "
                 "Bedienungsanleitung und Kurzanleitung sind mit Farbtabelle gespeichert (gleich gut lesbar, zusammen "
