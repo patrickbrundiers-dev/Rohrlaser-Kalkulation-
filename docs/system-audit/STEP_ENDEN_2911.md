@@ -25,7 +25,7 @@ Rohre mit Gravur bleiben Rohre.
 
 ## 2. Lösung
 
-### PR A und B (#729, 0.9.579)
+### PR A und B (#729, 0.9.580)
 
 - `step_geometrie.ende_a_wertung` bewertet beide Enden aus der Topologie (Flächen am Ende, Wandträger, Gehrung,
   Sattel, Ausklinkung). Das aufwändigere Ende wird Ende A, bei Gleichstand bleibt die Lage aus der Datei.
@@ -33,6 +33,12 @@ Rohre mit Gravur bleiben Rohre.
   abdecken (`ENDE_WAND`). Das behebt Fehlalarme bei Stufe, I09 und RP04.
 - `ende_pruefen`: Prüfwerte je Ende (sicher, wahrscheinlich, unsicher). Nur „unsicher“ kostet Vertrauen in der
   Bauteilanalyse.
+  - Als Widerspruch gilt nur die gefährliche Richtung: Die Flächen am Ende sind aufwändiger als die gemessene Form.
+    Misst die Messung mehr, zum Beispiel ein Anbauteil oder eine Stufe am Ende, schneidet sie trotzdem genau nach
+    der STEP.
+  - Ein unsicheres Ende hält das Teil nicht von der Übernahme zurück. Es gibt einen Hinweis und eine gelbe Ampel.
+    Gefunden im CI: Sonst blieben D03 (2D-Gehrung) und vier Teile aus test_rohr_aufgeschnitten liegen.
+- Rechenauftrag am Server: `--enden` ist eine erlaubte Angabe (datei, geometrie, umgekehrt).
 - `neu_einlesen`: erkennt getauschte Enden und ordnet Handwerte über gespiegelte Konturen zu
   (x' = L − x − Ausdehnung, links ↔ rechts, w → 360° − w).
 - 10 neue Prüf-STEPs mit spezielleren Enden in `tests/step_sonderkonturen` (Erzeuger `tests/erzeuge_spezialenden.py`):
@@ -40,7 +46,7 @@ Rohre mit Gravur bleiben Rohre.
   - Abzweig 45°, zweiachsig schräg mit Bohrung am Ende, Fischmaul mit Langloch, Halbkreis
   - ein Teil mit zwei komplexen Enden
 
-### PR C (0.9.580)
+### PR C (0.9.581)
 
 - `optimierung`: Teile mit `wendbar` bekommen einen gewendeten Zwilling (`gewendet_teil`, zweimal gewendet = Original).
   - `_wenden_suchen` prüft vier Varianten (wie aus der STEP, komplexe Enden B nach vorn, ausgeglichene Paare, beides)
