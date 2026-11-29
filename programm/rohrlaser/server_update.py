@@ -160,15 +160,14 @@ def rollback(server, datei=None, melden=print, mit_ablage=True):
     if x is None:
         raise UpdateFehler("Keine gute Sicherung „vor-update“ gefunden (Liste: Server sicherungen).")
     server.starten()
-    with server.verwalter_verbinden(sb.DATENBANK) as c:
+    with server.programm_verbinden(sb.DATENBANK) as c:      # Daten nie als Superuser lesen (Systemaudit SA-02)
         vorher = sb.info_lesen(c)
     melden(f"Jetziger Stand (Version {vorher.get('programm')}, Schema {vorher.get('schema')}) wird noch gesichert …")
     ss.sichern(server, anlass="vor-rollback", melden=lambda t: melden("  " + str(t)))
     melden(f"Rückweg auf {Path(x['datei']).name} …")
     ss.zurueckholen(server, x["datei"], melden=melden, mit_ablage=mit_ablage)
-    with server.verwalter_verbinden(sb.DATENBANK) as c:
+    with server.programm_verbinden(sb.DATENBANK) as c:
         nachher = sb.info_lesen(c)
-        c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
         from . import server_mehrplatz as sm
         sm.protokoll_tabelle(c)
         c.execute(f"INSERT INTO {sm.PROTOKOLL} (kuerzel, platz, art, objekt, text) VALUES (%s, %s, %s, %s, %s)",

@@ -279,17 +279,25 @@ def ausfuehren(rechner, a, server):
     try:
         if server is None:
             raise UebertragenFehler("Rechner-Dienst ohne Server-Ordner (nur mit „--server rechnen“ am Server).")
-        datei = rechner.ablage / a["dateien"][0]
+        from . import server_rechnen
+        try:                            # nur eine Datei in der Ablage (Systemaudit 29.11., SA-03)
+            datei = server_rechnen.sichere_dateien(rechner.ablage, list(a.get("dateien") or [])[:1])[0]
+        except server_rechnen.AuftragUngueltig as e:
+            raise UebertragenFehler(f"Auftrag abgelehnt: {e}") from None
         if not datei.is_file():
             raise UebertragenFehler(f"Übertragungsdatei fehlt am Server: {datei}")
         if args.get("sha256") and _sha256(datei) != args["sha256"]:
             raise UebertragenFehler("Übertragungsdatei unterwegs verändert (Prüfsumme), bitte erneut übertragen.")
+        # Wer den Auftrag gestellt hat, setzt die Datenbank selbst (Spalte login = session_user per Trigger), nicht
+        # das Kürzel in den Angaben: das schreibt der Auftraggeber selbst hinein, auch jemand mit Leserecht im Namen
+        # eines Verwalters (Systemaudit 29.11.2026, SA-04)
+        from . import server_fernupdate
+        login = server_fernupdate.login_verwalter(rechner._verbindung(), a["id"])
         kuerzel = str(args.get("kuerzel") or "").upper()
-        with server.verwalter_verbinden(sb.DATENBANK) as c:
-            rechte = {b["kuerzel"]: b for b in sb.benutzer_liste(c)}
-        b = rechte.get(kuerzel)
-        if b is None or b.get("recht") != sb.RECHT_VERWALTER or b.get("gesperrt"):
-            raise UebertragenFehler(f"{kuerzel or '?'} ist am Server kein Verwalter.")
+        if login is None or (kuerzel and sb.login_name(kuerzel) != login):
+            raise UebertragenFehler(f"{kuerzel or '?'} ist am Server kein Verwalter (Auftrag von "
+                                    f"{login or 'einem anderen Zugang'}).")
+        kuerzel = sb.kuerzel_aus_login(login)
 
         def melden(text):
             rechner._setzen(a["id"], text=str(text)[:300])

@@ -38,8 +38,10 @@ class UebernahmeFehler(sb.ServerFehler):
 # ------------------------------------------------------------------------------------------------ Verbindung
 @contextlib.contextmanager
 def verbinden(server):
-    """Hülle (wie db.con) als Verwalter des Servers: darf Trigger beim Kopieren ruhen lassen."""
-    benutzer, pw = server._verwalter()
+    """Hülle (wie db.con) als Programmkonto rohrlaser_app (Eigentümer der Daten, darf Trigger beim Kopieren mit
+    session_replication_role ruhen lassen). Nie als Superuser: Trigger in den Programmdaten liefen sonst mit
+    Superuser-Rechten (Systemaudit 29.11.2026, SA-02)."""
+    benutzer, pw = sb.ROLLE_APP, server.passwort()
     v = db_verbindung.PostgresVerbindung(dict(host="127.0.0.1", port=server.port, datenbank=sb.DATENBANK,
                                               benutzer=benutzer, anwendung="Rohrlaser-Kalkulation (Übernahme)"),
                                          pw, zeitlimit_ms=0)

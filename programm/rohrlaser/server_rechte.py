@@ -23,6 +23,7 @@ PRAEFIX = "rohrlaser_r_"            # nicht rl_: das sind die Logins der Mitarbe
 FUNKTION_PRUEFEN = "rl_recht_pruefen"
 FUNKTION_EINSTELLUNG = "rl_recht_einstellung"
 FUNKTION_PFLEGEN = "rl_rechte_pflegen"
+FUNKTION_DDL = "rl_ddl_schutz"         # Ereignis-Trigger: Struktur ändern nur Verwalter (Systemaudit 29.11., SA-01)
 ANGEBOT_LOESCHEN = "angebot.loeschen"
 
 
@@ -156,7 +157,34 @@ def verwalter_einrichten(con):
     con.execute(_pflegen_sql())
     con.execute(f"REVOKE ALL ON FUNCTION public.{FUNKTION_PFLEGEN}(text, text[]) FROM PUBLIC")
     con.execute(f'GRANT EXECUTE ON FUNCTION public.{FUNKTION_PFLEGEN}(text, text[]) TO "{sb.ROLLE_VERWALTER}"')
+    ddl_schutz_einrichten(con)
     return neu
+
+
+def _ddl_sql():
+    return f"""
+CREATE OR REPLACE FUNCTION public.{FUNKTION_DDL}() RETURNS event_trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp AS $f$
+BEGIN
+  IF left(session_user, {len(sb.LOGIN_PRAEFIX)}) = '{sb.LOGIN_PRAEFIX}'
+     AND NOT pg_has_role(session_user, '{sb.ROLLE_VERWALTER}', 'MEMBER') THEN
+    RAISE EXCEPTION 'Keine Berechtigung am Server: Datenbankstruktur ändern (%) dürfen nur Verwalter.', tg_tag
+      USING ERRCODE = '42501';
+  END IF;
+END $f$"""
+
+
+def ddl_schutz_einrichten(con):
+    """Systemaudit 29.11.2026 (SA-01): Mitarbeiter arbeiten als rohrlaser_app, dem Eigentümer der Tabellen. Als
+    Eigentümer könnten sie mit eigener Verbindung die Rechte-Trigger abschalten oder löschen (ALTER TABLE … DISABLE
+    TRIGGER), Tabellen löschen oder eigene Trigger und Funktionen anlegen. Ein Ereignis-Trigger (nur der Superuser
+    kann ihn anlegen oder abschalten) lehnt deshalb jede Strukturänderung von Logins rl_… ab, die nicht Verwalter
+    sind. Das Programm ändert die Struktur nur bei der Datenpflege, und die macht ein Verwalter. Als Superuser."""
+    con.execute(_ddl_sql())
+    con.execute(f"REVOKE ALL ON FUNCTION public.{FUNKTION_DDL}() FROM PUBLIC")
+    if not con.execute("SELECT 1 FROM pg_event_trigger WHERE evtname = %s", (FUNKTION_DDL,)).fetchone():
+        con.execute(f"CREATE EVENT TRIGGER {FUNKTION_DDL} ON ddl_command_start EXECUTE FUNCTION public.{FUNKTION_DDL}()")
+    con.execute(f"ALTER EVENT TRIGGER {FUNKTION_DDL} ENABLE ALWAYS")
 
 
 def alle_vergeben(con, login):
@@ -184,11 +212,15 @@ def tabellen_einrichten(con):
         con.execute(f'DROP TRIGGER IF EXISTS rl_recht ON "{t}"')
         con.execute(f'CREATE TRIGGER rl_recht BEFORE {art} ON "{t}" FOR EACH STATEMENT EXECUTE FUNCTION '
                     f"public.{FUNKTION_PRUEFEN}('{gruppe(r)}', '{titel}')")
+        # ALWAYS: greift auch bei session_replication_role = replica (das darf rohrlaser_app für die Datenübernahme
+        # setzen; sonst schaltete ein Mitarbeiter damit die Prüfung ab, Systemaudit 29.11. SA-01)
+        con.execute(f'ALTER TABLE "{t}" ENABLE ALWAYS TRIGGER rl_recht')
         n += 1
     if "einstellungen" in da:
         con.execute('DROP TRIGGER IF EXISTS rl_recht ON "einstellungen"')
         con.execute('CREATE TRIGGER rl_recht BEFORE INSERT OR UPDATE OR DELETE ON "einstellungen" FOR EACH ROW '
                     f"EXECUTE FUNCTION public.{FUNKTION_EINSTELLUNG}()")
+        con.execute('ALTER TABLE "einstellungen" ENABLE ALWAYS TRIGGER rl_recht')
         n += 1
     return n
 

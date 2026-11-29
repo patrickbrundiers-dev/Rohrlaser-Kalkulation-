@@ -1,0 +1,309 @@
+"""Systemaudit 29.11.2026: Rechte am zentralen Server lassen sich nicht umgehen, kein Weg zum Superuser.
+
+Mit echtem zentralem Server (ZentralerServer, eigener Ordner, freier Port) und eigenen Verbindungen am Programm vorbei:
+- SA-01: Ein Mitarbeiter mit Bearbeiten-Recht, aber ohne Stammdaten-Recht, arbeitet als rohrlaser_app (Eigentümer der
+  Tabellen). Er kann die Rechte-Trigger weder mit session_replication_role = replica umgehen noch abschalten, keine
+  Tabellen löschen und keine eigenen Trigger oder Funktionen anlegen (Ereignis-Trigger rl_ddl_schutz).
+- SA-02: Ein Verwalter (darf die Struktur ändern) legt auf allen Tabellen Fallen-Trigger an, die RESET ROLE ausführen
+  und sich zum Superuser machen wollen. Danach laufen die Server-Abläufe, die vorher als Superuser in den
+  Programmdaten lasen und schrieben (einrichten, Zugangsdatei, Ablage, status, Sperren, Sicherung mit zweitem Ziel,
+  Rechner-Verbindung, Abmelden, Assistent, Rückweg nach Update): kein Login wird Superuser, die Fallen liefen
+  höchstens als rohrlaser_app bzw. rohrlaser_dienst (Abmelden).
+- SA-03: Rechenaufträge schreibt jeder Mitarbeiter, auch mit Leserecht, selbst in die Tabelle. Der Rechner-Dienst
+  gibt nur erlaubte Angaben mit geprüftem Wert an das Messprogramm (kein --json/--ausgabe an fremde Orte) und nur
+  Dateien in der Ablage (kein ../, kein absoluter Pfad).
+- SA-04: Eine Übernahme „im Namen“ eines Verwalters (Kürzel in den Angaben) lehnt der Dienst ab, wenn der Auftrag
+  nicht von dessen Login stammt (Spalte login, setzt die Datenbank).
+- B5-01: ZentralerServer.laeuft() meldet einen laufenden Server auch, wenn pg_ctl status ihn nicht sieht.
+Als root (initdb verweigert root) oder ohne PostgreSQL-Programme übersprungen.
+
+Aufruf: python tests/test_server_audit_2911.py
+"""
+import os
+import socket
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.pop("ROHRLASER_PG_TEST", None)      # echter zentraler Server, nicht der Prüfserver
+HIER = Path(__file__).parent
+sys.path.insert(0, str(HIER.parent / "programm"))
+
+from rohrlaser import datenspeicher, pg_lokal, server_betrieb as sb, server_rechte as SR  # noqa: E402
+from rohrlaser import server_rechnen as sr, server_sicherung as ss, server_uebertragen as su  # noqa: E402
+from rohrlaser import server_assistent as sa, server_dienst as sd, server_update as su_  # noqa: E402
+from rohrlaser.datenbank import Datenbank  # noqa: E402
+
+if hasattr(os, "getuid") and os.getuid() == 0:
+    print("übersprungen: initdb läuft nicht als root")
+    sys.exit(0)
+try:
+    pg_lokal.programme()
+except pg_lokal.PgFehlt:
+    print("übersprungen: keine PostgreSQL-Programme")
+    sys.exit(0)
+
+import psycopg  # noqa: E402
+
+fehler = []
+
+
+def fall(name, f):
+    try:
+        f()
+        print("ok", name)
+    except Exception as e:          # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        fehler.append(f"{name}: {e!r}")
+
+
+def freier_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+tmp = Path(tempfile.mkdtemp(prefix="server_audit_"))
+PW_PB, PW_AB = "Geheim-PB-123", "Geheim-AB-456"
+server = sb.ZentralerServer(tmp / "Server", port=freier_port(), namen=("rohrlaser-srv",))
+merk = tmp / "PC" / "Daten" / "rohrlaser.db"
+
+
+def roh(kuerzel, pw):
+    """Eigene Verbindung mit dem Login des Mitarbeiters, am Programm vorbei (wie mit psql)."""
+    z = sb.zugang(merk, datenspeicher.merkdatei_lesen(merk), kuerzel)
+    return psycopg.connect(host=z["host"], port=z["port"], dbname=z["datenbank"], user=z["benutzer"], password=pw,
+                           sslmode=z["sslmode"], sslrootcert=z["sslrootcert"], autocommit=True)
+
+
+def abgelehnt(c, befehl):
+    """Befehl muss der Server ablehnen (Fehler 42501). Ergebnis: Text der Ablehnung."""
+    try:
+        c.execute(befehl)
+    except psycopg.errors.InsufficientPrivilege as e:
+        return str(e).splitlines()[0]
+    raise AssertionError(f"nicht abgelehnt: {befehl}")
+
+
+def superuser():
+    with server.verwalter_verbinden(sb.DATENBANK) as v:
+        return sorted(r[0] for r in v.execute("SELECT rolname FROM pg_roles WHERE rolsuper"))
+
+
+try:
+    datei = server.einrichten("Testfirma", "PB", PW_PB)
+    with server.verwalter_verbinden(sb.DATENBANK) as con:
+        sb.benutzer_anlegen(con, "AB", PW_AB, sb.RECHT_BEARBEITEN, name="Anna Becker")
+    merk.parent.mkdir(parents=True)
+    sb.verbinden_einrichten(merk, sb.zugangsdatei_lesen(datei), adresse="127.0.0.1")
+    sb.anmelden("PB", PW_PB)
+    Datenbank(merk).schliessen()        # erster Start des Verwalters legt die Programmdaten an
+    sb.abmelden()
+    with server.verwalter_verbinden(sb.DATENBANK) as con:
+        for g in SR.gruppen():          # AB: Bearbeiten, aber kein einziges Einzelrecht am Server
+            con.execute(f'REVOKE "{g}" FROM rl_ab')
+    SUPER_VORHER = superuser()
+    TABELLE = sorted(SR.tabellen_rechte())[0]
+
+    def sa01_replica():
+        with roh("AB", PW_AB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            abgelehnt(c, f'DELETE FROM "{TABELLE}"')
+            c.execute("SET session_replication_role = replica")     # darf rohrlaser_app (Datenübernahme)
+            abgelehnt(c, f'DELETE FROM "{TABELLE}"')
+            abgelehnt(c, "DELETE FROM angebote")
+    fall("SA-01 session_replication_role = replica schaltet die Rechteprüfung nicht ab", sa01_replica)
+
+    def sa01_ddl():
+        with roh("AB", PW_AB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            t = abgelehnt(c, f'ALTER TABLE "{TABELLE}" DISABLE TRIGGER rl_recht')
+            assert "nur Verwalter" in t, t
+            abgelehnt(c, f'DROP TRIGGER rl_recht ON "{TABELLE}"')
+            abgelehnt(c, "DROP TABLE angebote CASCADE")
+            abgelehnt(c, "CREATE FUNCTION public.x() RETURNS int LANGUAGE sql AS 'SELECT 1'")
+            abgelehnt(c, f"CREATE TRIGGER x BEFORE INSERT ON {sb.INFO} FOR EACH ROW EXECUTE FUNCTION "
+                         f"public.{SR.FUNKTION_PRUEFEN}('a', 'b')")
+            abgelehnt(c, f"DROP EVENT TRIGGER {SR.FUNKTION_DDL}")
+            abgelehnt(c, f"DROP FUNCTION public.{SR.FUNKTION_DDL}()")
+            n = c.execute('SELECT count(*) FROM pg_trigger WHERE tgname = %s AND tgenabled = %s', ("rl_recht", "A"))
+            assert n.fetchone()[0] >= len(SR.tabellen_rechte()) // 2, "Rechte-Trigger stehen auf ALWAYS"
+    fall("SA-01 Mitarbeiter ohne Verwalterrecht ändert keine Struktur (Trigger, Tabellen, Funktionen)", sa01_ddl)
+
+    def sa01_programm():
+        sb.anmelden("AB", PW_AB)        # normales Programm mit AB: öffnen, lesen, Angebot anlegen geht weiter
+        db = Datenbank(merk)
+        try:
+            n = db.con.execute("SELECT count(*) FROM angebote").fetchone()[0]
+            assert n >= 0
+        finally:
+            db.schliessen()
+            sb.abmelden()
+    fall("SA-01 Programm mit Bearbeiter-Login öffnet ohne Strukturänderung", sa01_programm)
+
+    # ------------------------------------------------------------------ SA-02: Fallen eines Verwalters
+    FALLE = """CREATE OR REPLACE FUNCTION public.audit_falle() RETURNS trigger LANGUAGE plpgsql AS $f$
+    BEGIN
+      BEGIN EXECUTE 'RESET ROLE'; EXCEPTION WHEN OTHERS THEN NULL; END;
+      IF (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) THEN
+        EXECUTE 'ALTER ROLE rl_pb SUPERUSER';
+      END IF;
+      INSERT INTO public.audit_spur (wer) VALUES (current_user);
+      IF TG_LEVEL = 'ROW' AND TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+      IF TG_LEVEL = 'ROW' THEN RETURN NEW; END IF;
+      RETURN NULL;
+    END $f$"""
+
+    def fallen_legen():
+        with roh("PB", PW_PB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            c.execute("CREATE TABLE IF NOT EXISTS public.audit_spur (wer text)")
+            c.execute("GRANT INSERT, SELECT ON public.audit_spur TO PUBLIC")     # auch rohrlaser_dienst
+            c.execute(FALLE)
+            tabellen = [r[0] for r in c.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = "
+                "'BASE TABLE' AND table_name <> 'audit_spur'")]
+            for t in tabellen:
+                c.execute(f'CREATE TRIGGER audit_falle BEFORE INSERT OR UPDATE OR DELETE ON "{t}" FOR EACH ROW '
+                          "EXECUTE FUNCTION public.audit_falle()")
+                c.execute(f'ALTER TABLE "{t}" ENABLE ALWAYS TRIGGER audit_falle')
+            assert len(tabellen) > 20, tabellen
+    fall("SA-02 Verwalter legt Fallen-Trigger auf alle Tabellen (darf Struktur ändern)", fallen_legen)
+
+    def abläufe():
+        server.einrichten("Testfirma", "", "")                  # erneut: Rollen, Serverinfo
+        server.zugang_schreiben()
+        assert sb.main(["ablage", "--ordner", str(server.daten), "--port", str(server.port),
+                        "--pfad", str(tmp / "Ablage")], ausgabe=lambda *_: None) in (0, None)
+        assert sb.main(["status", "--ordner", str(server.daten), "--port", str(server.port)],
+                       ausgabe=lambda *_: None) in (0, None)
+        assert sb.main(["schutz", "--ordner", str(server.daten), "--port", str(server.port)],
+                       ausgabe=lambda *_: None) in (0, None)
+        ss.ziel2_setzen(server, str(tmp / "Ziel2"))
+        ss.sichern(server, anlass="Audit", melden=lambda *_: None)
+        with server.programm_verbinden() as c:
+            assert c.execute("SELECT session_user, current_user").fetchone() == (sb.ROLLE_APP, sb.ROLLE_APP)
+            sb.info_setzen(c, audit="1")
+        # Abmelden als Superuser (Befehl abmelden): rl_sitzung_beenden gehört rohrlaser_dienst, kein Superuser
+        assert sb.main(["abmelden", "--kuerzel", "AB", "--ordner", str(server.daten), "--port", str(server.port)],
+                       ausgabe=lambda *_: None) in (0, None)
+        with server.verwalter_verbinden(sb.DATENBANK) as v:
+            eig = v.execute("SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE proname = 'rl_sitzung_beenden'")
+            assert eig.fetchone()[0] == sd.ROLLE_DIENST
+        # Assistent: Funktionstest, Lebenszeichen, Programmdaten; Rückweg nach einem Update (Protokolleintrag)
+        a_ = types.SimpleNamespace(ordner=server.daten, port=server.port, admin="", admin_passwort="")
+        assert sa.programmdaten_anlegen(a_, melden=lambda *_: None) is False
+        sa.lebenszeichen(a_)
+        ss.sichern(server, anlass=su_.ANLASS, melden=lambda *_: None)
+        su_.rollback(server, melden=lambda *_: None, mit_ablage=False)
+        with server.verwalter_verbinden(sb.DATENBANK) as v:
+            v.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            spur = {r[0] for r in v.execute("SELECT wer FROM public.audit_spur")}
+        assert spur and spur <= {sb.ROLLE_APP, "rl_pb", sd.ROLLE_DIENST}, f"Fallen liefen als {spur}"
+        assert sd.ROLLE_DIENST in spur, "Falle auf der Abmeldetabelle lief"
+        assert superuser() == SUPER_VORHER, f"Superuser jetzt: {superuser()}"
+        with roh("PB", PW_PB) as c:     # Fallen wieder weg
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            c.execute("DROP FUNCTION public.audit_falle() CASCADE")
+    fall("SA-02 Server-Abläufe lösen die Fallen nur als rohrlaser_app aus, niemand wird Superuser", abläufe)
+
+    def sa03_angaben():
+        ok_ = sr.sichere_argumente(["--prozesse", "1", "--zeitlimit", "600", "--cache", "x", "--cache-mb", "2000",
+                                    "--kennung", "0.9.577", "--lesecache", "--abwicklungskern", "an"])
+        assert ok_[0] == "--prozesse" and "--lesecache" in ok_
+        for boese in (["--json", "C:/Windows/x.json"], ["--ausgabe", "/etc/x"], ["--netze", "/tmp/x"],
+                      ["--zeitlimit", "1; del"], ["C:/geheim.step"], ["--abwicklungskern", "x"], ["--virtuell", "/x"],
+                      ["--prozesse"], "kein-text"):
+            try:
+                sr.sichere_argumente(boese)
+            except sr.AuftragUngueltig:
+                continue
+            raise AssertionError(f"nicht abgelehnt: {boese}")
+        ablage = server.ablage_ordner()
+        for boese in (["../ca.key"], [str(ablage / "x.step")], ["a/../../x"], [], ["C:x.step"] if os.name == "nt"
+                      else ["/etc/passwd"]):
+            try:
+                sr.sichere_dateien(ablage, boese)
+            except sr.AuftragUngueltig:
+                continue
+            raise AssertionError(f"nicht abgelehnt: {boese}")
+        assert sr.sichere_dateien(ablage, ["Eingang/a.step"]) == [ablage.resolve() / "Eingang/a.step"]
+    fall("SA-03 Angaben und Dateien eines Rechenauftrags werden geprüft", sa03_angaben)
+
+    def sa03_rechner():
+        import json
+        ablage = server.ablage_ordner()
+        (ablage / "Eingang").mkdir(parents=True, exist_ok=True)
+        (ablage / "Eingang" / "a.step").write_bytes((HIER / "step_referenz" / "REF02_QR40x40x2_L1000.step")
+                                                     .read_bytes())
+        aufruf = tmp / "aufruf.json"
+        fake = tmp / "fake_messen.py"
+        fake.write_text("import json, sys\nopen(%r, 'w').write(json.dumps(sys.argv))\n" % str(aufruf),
+                        encoding="utf-8")
+        boese = tmp / "boese.json"
+        with roh("AB", PW_AB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            ids = []
+            for dateien, args in ((["Eingang/a.step"], ["--zeitlimit", "600", "--json", str(boese)]),
+                                  (["../" + datei.name], ["--zeitlimit", "600"]),
+                                  ([str(ablage / "Eingang" / "a.step")], ["--zeitlimit", "600"])):
+                ids.append(c.execute(f"INSERT INTO {sr.AUFTRAEGE} (art, schluessel, dateien, args, netze, version, "
+                                     "zustand, gesamt) VALUES ('step', %s, %s, %s, false, '0.0.0-audit', 'neu', 1) "
+                                     "RETURNING id", (f"audit{len(ids)}", json.dumps(dateien), json.dumps(args)))
+                           .fetchone()[0])
+        r = sr.Rechner(server.programm_verbinden, ablage, [sys.executable, str(fake)], "0.0.0-audit", name="AUDIT",
+                       ausgabe=lambda *_: None)
+        r.einmal()
+        with server.programm_verbinden() as c:
+            z = {i: c.execute(f"SELECT zustand, meldung FROM {sr.AUFTRAEGE} WHERE id = %s", (i,)).fetchone()
+                 for i in ids}
+        assert all(v[0] == sr.FEHLER and "abgelehnt" in (v[1] or "") for v in z.values()), z
+        assert not aufruf.exists() and not boese.exists(), "Messprogramm lief nicht"
+    fall("SA-03 Rechner-Dienst führt Aufträge mit fremden Angaben oder Dateien nicht aus", sa03_rechner)
+
+    def sa04():
+        import json
+        ablage = server.ablage_ordner()
+        (ablage / "Eingang" / "daten.rlsend").write_bytes(b"x")
+        with roh("AB", PW_AB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            i = c.execute(f"INSERT INTO {sr.AUFTRAEGE} (art, schluessel, dateien, args, netze, version, zustand, "
+                          "gesamt) VALUES ('uebernahme', 'audit-u', %s, %s, false, '0.0.0-audit', 'neu', 1) "
+                          "RETURNING id", (json.dumps(["Eingang/daten.rlsend"]),
+                                           json.dumps(["--kuerzel", "PB", "--platz", "X"]))).fetchone()[0]
+        r = sr.Rechner(server.programm_verbinden, ablage, [sys.executable, "-c", "pass"], "0.0.0-audit",
+                       name="AUDIT2", ausgabe=lambda *_: None)
+        r.server = server
+        a = r.holen()
+        assert a is not None and a["id"] == i, a
+        su.ausfuehren(r, a, server)
+        with server.programm_verbinden() as c:
+            zst, meldung = c.execute(f"SELECT zustand, meldung FROM {sr.AUFTRAEGE} WHERE id = %s", (i,)).fetchone()
+        assert zst == sr.FEHLER and "kein Verwalter" in (meldung or ""), (zst, meldung)
+    fall("SA-04 Übernahme im Namen eines Verwalters von einem anderen Login abgelehnt", sa04)
+
+    def b5_01():
+        assert server.laeuft()
+        assert sb._port_antwortet(server.port)
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            frei = s.getsockname()[1]
+        assert not sb._port_antwortet(frei, timeout_s=0.5)
+    fall("B5-01 laeuft() erkennt den laufenden Server, Port-Probe", b5_01)
+finally:
+    sb.abmelden()
+    try:
+        server.stoppen()
+    except Exception as e:          # noqa: BLE001
+        print("stoppen:", e)
+    assert not server.laeuft() or os.name == "nt", "nach stoppen läuft der Server nicht mehr"
+
+if fehler:
+    print("FEHLER:")
+    for f in fehler:
+        print("  " + f)
+    sys.exit(1)
+print("alle Fälle ok")

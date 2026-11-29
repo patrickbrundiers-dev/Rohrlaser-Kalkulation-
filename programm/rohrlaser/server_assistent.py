@@ -411,7 +411,7 @@ def programmdaten_anlegen(a, melden=print):
     Rechner-Dienst lief in einer Fehlerschleife. Schon vorhandene Programmdaten bleiben unverändert."""
     from .datenbank import Datenbank
     s = sb.ZentralerServer(a.ordner, port=a.port)
-    with s.verwalter_verbinden(sb.DATENBANK) as con:
+    with s.programm_verbinden(sb.DATENBANK) as con:     # Daten nie als Superuser lesen (Systemaudit SA-02)
         da = sb.info_lesen(con).get("programm")
     if da:
         melden(f"  Programmdaten schon vorhanden (Version {da}), unverändert")
@@ -420,7 +420,7 @@ def programmdaten_anlegen(a, melden=print):
         raise AssistentFehler("Für die Programmdaten braucht der Assistent Kürzel und Passwort des Administrators.")
     with admin_verbindung(a) as (merk_pfad, v):
         Datenbank(merk_pfad, verbindung=v).schliessen()
-    with s.verwalter_verbinden(sb.DATENBANK) as con:
+    with s.programm_verbinden(sb.DATENBANK) as con:
         neu = sb.info_lesen(con).get("programm")
         fehlt = sb.tabellen_fehlen(con)
     if not neu or fehlt:
@@ -432,8 +432,7 @@ def programmdaten_anlegen(a, melden=print):
 def lebenszeichen(a):
     """Alter des neuesten Lebenszeichens des Server-Dienstes in Sekunden, None = keins."""
     from . import server_dienst
-    with sb.ZentralerServer(a.ordner, port=a.port).verwalter_verbinden(sb.DATENBANK) as con:
-        con.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+    with sb.ZentralerServer(a.ordner, port=a.port).programm_verbinden(sb.DATENBANK) as con:
         d = server_dienst.zustand(con).get("dienst")
     return None if d is None else float(d.get("alter_s") or 0)
 
@@ -498,8 +497,7 @@ def funktionstest(a, melden=print, windows=None):
     if gut_:
         melden(f"  Adressen auflösbar: {', '.join(gut_)}")
     try:
-        with s.verwalter_verbinden(sb.DATENBANK) as c:
-            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+        with s.programm_verbinden(sb.DATENBANK) as c:       # als Programmkonto, nie Superuser (SA-02)
             c.execute("CREATE TEMP TABLE rl_funktionstest (n INTEGER, t TEXT)")
             c.execute("INSERT INTO rl_funktionstest VALUES (1, 'Prüfung äöüß Ø')")
             r = c.execute("SELECT t FROM rl_funktionstest WHERE n = 1").fetchone()

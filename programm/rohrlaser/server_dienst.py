@@ -37,6 +37,9 @@ from pathlib import Path
 ZUSTAND = "server_zustand"          # rechner, zeit, werte (JSON): Lebenszeichen mit Systemwerten
 SCHUTZ = "server_anmeldeschutz"     # art (kuerzel/adresse), wert, fehl, erster, gesperrt_bis, sperren, zuletzt
 ABMELDEN = "server_abmelden"        # kuerzel, zeit, von, grund: vom Verwalter abgemeldet
+# Eigentümer von rl_sitzung_beenden (Systemaudit 29.11., SA-02): darf Verbindungen trennen und in ABMELDEN schreiben,
+# ist aber kein Superuser. So läuft ein Trigger auf ABMELDEN nie mit Superuser-Rechten.
+ROLLE_DIENST = "rohrlaser_dienst"
 AUFTRAEGE = "server_dienst_auftraege"   # Aufträge der Serververwaltung an den Dienst (z. B. jetzt sichern)
 SICHERUNGEN_INFO = "sicherungen_liste"  # Schlüssel in server_info: Liste der Sicherungen (JSON) für die Verwaltung
 A_SICHERN = "sichern"
@@ -96,7 +99,7 @@ def einrichten(con):
     server_mehrplatz.protokoll_tabelle(con)
 
 
-# Sitzungen (Superuser legt an, damit pg_terminate_backend und volle Sicht auf pg_stat_activity gehen); nur
+# Sitzungen (Superuser legt an; rl_sitzungen liest nur den Katalog, rl_sitzung_beenden gehört rohrlaser_dienst); nur
 # Verwalter (Mitglied rohrlaser_verwalter) dürfen sie benutzen. search_path fest: SECURITY DEFINER.
 _SITZUNGEN_SQL = """
 CREATE OR REPLACE FUNCTION public.rl_sitzungen()
@@ -134,6 +137,7 @@ BEGIN
   END LOOP;
   RETURN n;
 END $f$;
+ALTER FUNCTION public.rl_sitzung_beenden(text, text) OWNER TO "{dienst}";
 REVOKE ALL ON FUNCTION public.rl_sitzung_beenden(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.rl_sitzung_beenden(text, text) TO "{app}", "{lesen}";
 """
@@ -145,8 +149,26 @@ def verwalter_einrichten(con):
     con.execute(f'SET ROLE "{sb.ROLLE_APP}"')
     einrichten(con)
     con.execute("RESET ROLE")
+    dienst_rolle_einrichten(con)
     con.execute(_SITZUNGEN_SQL.replace("{verwalter}", sb.ROLLE_VERWALTER).replace("{app}", sb.ROLLE_APP)
-                .replace("{lesen}", sb.ROLLE_LESEN).replace("{abmelden}", ABMELDEN))
+                .replace("{lesen}", sb.ROLLE_LESEN).replace("{abmelden}", ABMELDEN)
+                .replace("{dienst}", ROLLE_DIENST))
+
+
+def dienst_rolle_einrichten(con):
+    """Rolle rohrlaser_dienst (NOLOGIN, kein Superuser) mit genau den Rechten für rl_sitzung_beenden: Verbindungen
+    trennen (pg_signal_backend, nie die eines Superusers) und Abmeldungen eintragen. Als Superuser, mehrfach
+    aufrufbar."""
+    con.execute(f"""DO $d$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{ROLLE_DIENST}') THEN
+    CREATE ROLE "{ROLLE_DIENST}" NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT;
+  END IF;
+END $d$""")
+    con.execute(f'ALTER ROLE "{ROLLE_DIENST}" NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOBYPASSRLS')
+    con.execute(f'GRANT pg_signal_backend TO "{ROLLE_DIENST}"')
+    con.execute(f'GRANT USAGE ON SCHEMA public TO "{ROLLE_DIENST}"')
+    con.execute(f'GRANT INSERT ON public.{ABMELDEN} TO "{ROLLE_DIENST}"')
+    con.execute(f'GRANT USAGE ON SEQUENCE public.{ABMELDEN}_id_seq TO "{ROLLE_DIENST}"')
 
 
 def _sql(db_oder_con):

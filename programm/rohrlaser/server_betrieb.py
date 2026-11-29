@@ -231,6 +231,22 @@ class ZentralerServer(pg_lokal.LokalerServer):
         ssl_pruefen(self.bin)
         super().starten(warten_s)
 
+    def laeuft(self):
+        """Läuft der Server? Systemaudit 29.11.2026 (B5-01): pg_ctl status liest <Server-Ordner>/pg; läuft PostgreSQL
+        als Windows-Dienst und ist der Ordner für den Aufrufer nicht lesbar (Rechte nur Dienst/Administratoren),
+        meldete es „läuft nicht“: status endete mit 1, sichern/lasttest/uebernehmen versuchten zu starten und
+        scheiterten (Exit 2). Mit Dienst zählt der Dienststatus, sonst wie bisher pg_ctl; im Zweifel antwortet der
+        Port am Rechner selbst."""
+        if server_dienst.dienst_da():
+            return server_dienst.dienst_laeuft() or _port_antwortet(self.port)
+        try:
+            if super().laeuft():
+                return True
+        except OSError:
+            pass
+        # Ordner nicht lesbar (Aufgaben-Konto, Rechte nach S-01): dann zählt, ob der Port antwortet
+        return self.pg.exists() and not os.access(self.pg, os.R_OK | os.X_OK) and _port_antwortet(self.port)
+
     def _nach_initdb(self):
         info = zertifikate_erzeugen(self.daten, self.namen)
         for n in ("server.crt", "server.key"):              # PostgreSQL liest sie aus dem Datenordner
@@ -278,7 +294,17 @@ class ZentralerServer(pg_lokal.LokalerServer):
         return (self.daten / "ca.crt").read_text(encoding="ascii")
 
     def verwalter_verbinden(self, datenbank="postgres"):
+        """Superuser – nur für Rollen, Rechte, Serverfunktionen und Datenbanken (Katalog), nie für Programmdaten:
+        Tabellen, Trigger und Sichten in der Datenbank rohrlaser gehören rohrlaser_app, und damit jeder Mitarbeiter
+        mit Bearbeiten-Recht. Liest oder schreibt eine Superuser-Sitzung dort (auch nach SET ROLE, ein Trigger kann
+        RESET ROLE ausführen), liefe fremder Code mit Superuser-Rechten (Systemaudit 29.11.2026, SA-02). Für
+        Programmdaten: programm_verbinden()."""
         return self._verbinden(*self._verwalter(), datenbank)
+
+    def programm_verbinden(self, datenbank=DATENBANK):
+        """Programmkonto rohrlaser_app (kein Superuser, Eigentümer der Programmdaten) am Server-Rechner selbst: für
+        Serverinfo, Servertabellen, Rechenaufträge und Lebenszeichen (Systemaudit 29.11.2026, SA-02)."""
+        return self._verbinden(ROLLE_APP, self.passwort(), datenbank)
 
     def _verwalter(self):
         d = self._zugang_lesen() or {}
@@ -297,14 +323,14 @@ class ZentralerServer(pg_lokal.LokalerServer):
         self.ablage_ordner().mkdir(parents=True, exist_ok=True)
         with self.verwalter_verbinden(DATENBANK) as con:
             rollen_einrichten(con)
-            con.execute(f'SET ROLE "{ROLLE_APP}"')
+        with self.programm_verbinden() as con:       # Programmdaten nie als Superuser (SA-02)
             info_einrichten(con)
-            con.execute("RESET ROLE")
             if neu or not info_lesen(con).get("name"):
                 info_setzen(con, name=str(name or "Rohrlaser-Server"), eingerichtet=_jetzt(), port=str(self.port))
             if ablage_:
                 ablage_setzen(con, ablage_)
-            if admin_kuerzel:
+        if admin_kuerzel:
+            with self.verwalter_verbinden(DATENBANK) as con:
                 benutzer_anlegen(con, admin_kuerzel, admin_passwort, RECHT_VERWALTER, name=admin_kuerzel)
         return self.zugang_schreiben()
 
@@ -315,10 +341,9 @@ class ZentralerServer(pg_lokal.LokalerServer):
     def zugang_schreiben(self, adressen=None, ziel=None):
         """Zugangsdatei für die Arbeitsplätze (Adressen, Port, Zertifikat der Zertifizierungsstelle; kein Passwort)."""
         from . import zugang_server
-        with self.verwalter_verbinden(DATENBANK) as con:
+        with self.programm_verbinden() as con:
             info = info_lesen(con)
             name = info.get("name") or "Rohrlaser-Server"
-            con.execute(f'SET ROLE "{ROLLE_APP}"')
             kennung = zugang_server.server_kennung(con)
         adressen = list(adressen or self.namen or [socket.gethostname()])
         # installation und ablage: braucht der Entwickler-Ausweis vor der Anmeldung (zugang_server)
@@ -330,6 +355,15 @@ class ZentralerServer(pg_lokal.LokalerServer):
         tmp.write_text(json.dumps(inhalt, indent=1, ensure_ascii=False), encoding="utf-8")
         os.replace(tmp, ziel)
         return ziel
+
+
+def _port_antwortet(port, adresse="127.0.0.1", timeout_s=2.0):
+    """Nimmt am Rechner selbst etwas Verbindungen auf dem Port an?"""
+    try:
+        with socket.create_connection((adresse, int(port)), timeout=timeout_s):
+            return True
+    except OSError:
+        return False
 
 
 def rollen_einrichten(con):
@@ -1016,7 +1050,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
                     con.execute("SELECT pg_reload_conf()")
         ausgabe("Freigegebene Netze: " + ", ".join(server_dienst.netze_lesen(s)))
     elif a.befehl in ("sitzungen", "abmelden", "schutz"):
-        with s.verwalter_verbinden(DATENBANK) as con:
+        # Sperren stehen in einer Programmtabelle: Programmkonto, nie Superuser (SA-02)
+        with (s.programm_verbinden() if a.befehl == "schutz" else s.verwalter_verbinden(DATENBANK)) as con:
             if a.befehl == "sitzungen":
                 for z in server_dienst.sitzungen(con):
                     ausgabe(f"  {z['kuerzel']:<8} {z['adresse']:<16} seit {z['seit']}  {z['zustand']:<8} "
@@ -1027,7 +1062,6 @@ def main(argv=None, eingabe=None, ausgabe=print):
                 n = server_dienst.abmelden_lassen(con, a.kuerzel, a.grund)
                 ausgabe(f"{a.kuerzel.upper()} abgemeldet ({n} Verbindungen getrennt).")
             else:
-                con.execute(f'SET ROLE "{ROLLE_APP}"')
                 if a.entsperren:
                     n = server_dienst.entsperren(con, a.entsperren)
                     ausgabe(f"{n} Sperre(n) aufgehoben.")
@@ -1041,17 +1075,19 @@ def main(argv=None, eingabe=None, ausgabe=print):
         if not s.laeuft():
             ausgabe("Server läuft nicht.")
             return 1
+        with s.programm_verbinden() as p_:
+            i = info_lesen(p_)
+            dienst_text = ""
+            with contextlib.suppress(Exception):
+                dienst_text = server_dienst.zustand_text(server_dienst.zustand(p_))
         with s.verwalter_verbinden(DATENBANK) as con:
-            i = info_lesen(con)
             n = con.execute("SELECT count(*) FROM pg_stat_activity WHERE datname = %s", (DATENBANK,)).fetchone()[0]
             ausgabe(f"Server {i.get('name', '')} läuft (Port {s.port}), Programmversion {i.get('programm', '–')}, "
                     f"Schema {i.get('schema', '–')}, {n} Verbindungen")
             from . import server_sicherung
             ausgabe(server_sicherung.zustand(i)[0])
-            with contextlib.suppress(Exception):
-                con.execute(f'SET ROLE "{ROLLE_APP}"')
-                ausgabe(server_dienst.zustand_text(server_dienst.zustand(con)))
-                con.execute("RESET ROLE")
+            if dienst_text:
+                ausgabe(dienst_text)
             ausgabe(f"Windows-Dienst {server_dienst.DIENST_NAME}: "
                     + ("eingetragen" if server_dienst.dienst_da() else "nicht eingetragen (Start über Aufgabenplanung)")
                     + "; freigegebene Netze: " + ", ".join(server_dienst.netze_lesen(s)))
@@ -1071,12 +1107,10 @@ def main(argv=None, eingabe=None, ausgabe=print):
         ausgabe(f"Zugangsdatei: {s.zugang_schreiben(a.adresse or None)}")
     elif a.befehl == "ablage":
         s.ablage_ordner().mkdir(parents=True, exist_ok=True)
-        with s.verwalter_verbinden(DATENBANK) as con:
-            con.execute(f'SET ROLE "{ROLLE_APP}"')
+        with s.programm_verbinden() as con:
             if a.pfad is not None:
                 ablage_setzen(con, a.pfad)
             p_ = info_lesen(con).get("ablage") or ""
-            con.execute("RESET ROLE")
         ausgabe(f"Ablage am Server: {p_ or '(keine eingetragen)'}\nOrdner auf diesem Rechner: {s.ablage_ordner()}")
     elif a.befehl == "rechnen":
         r = rechner(s, prozesse=a.prozesse, ausgabe=ausgabe)
@@ -1186,10 +1220,8 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
 
     from . import VERSION, server_rechnen, step
 
-    def verbinden():
-        c = s.verwalter_verbinden(DATENBANK)
-        c.execute(f'SET ROLE "{ROLLE_APP}"')
-        return c
+    def verbinden():                # Programmkonto, nie Superuser (Systemaudit 29.11., SA-02)
+        return s.programm_verbinden()
     from . import zugang_server
     tabellen_abwarten(verbinden, ausgabe)
     with verbinden() as c:
@@ -1232,7 +1264,7 @@ def suche_starten(s, ausgabe=print, port=None):
             pfad = s.daten / ZUGANG_DATEI
             z = zugangsdatei_lesen(pfad) if pfad.exists() else None
             schema = ""
-            with contextlib.suppress(Exception), s.verwalter_verbinden(DATENBANK) as c:
+            with contextlib.suppress(Exception), s.programm_verbinden() as c:
                 schema = str(info_lesen(c).get("schema") or "")
             stand.update(zeit=time.monotonic(), antwort=server_finden.antwort_inhalt(z, VERSION, schema) if z else None)
         return stand["antwort"]
