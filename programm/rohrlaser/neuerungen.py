@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.576", "<b>Update-Datei rund 40 % kleiner</b>: Die Pakete sind jetzt mit LZMA statt Deflate gepackt, gleiche "
+    ["0.9.577", "<b>Update-Datei rund 40 % kleiner</b>: Die Pakete sind jetzt mit LZMA statt Deflate gepackt, gleiche "
                 "Dateien von Hauptprogramm und STEP-Import liegen nur noch einmal darin, die Bilder der "
                 "Bedienungsanleitung und Kurzanleitung sind mit Farbtabelle gespeichert (gleich gut lesbar, zusammen "
                 "rund 75 MB kleiner), und PostgreSQL kommt ohne StackBuilder, Testprogramme und fremdsprachige "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Signatur und Prüfsummen werden wie bisher geprüft. Das erste Online-Update danach lädt einmal alle "
                 "Pakete neu, danach wieder nur die geänderten [[update_center]].",
      "Update-Datei rund 40 % kleiner (LZMA, doppelte Dateien einmal, Anleitungsbilder mit Farbtabelle)"],
+    ["0.9.576", "<b>Server vom Arbeitsplatz aus aktualisieren</b>: <i>Datei → Serververwaltung … → Status → Server "
+                "aktualisieren …</i> (Verwalter). Der Server holt das signierte Online-Update selbst, sichert vorher "
+                "seine Daten mit Rücksicherungsprobe, tauscht jede geänderte Programmdatei (auch über mehrere "
+                "Versionen, nie auf eine ältere) und startet seinen Dienst neu; der Arbeitsplatz zeigt den "
+                "Fortschritt und wartet auf die neue Version. Mit Entwickler-Ausweis zusätzlich <i>Update-Datei bei "
+                "GitHub holen</i> (Download im Browser) und <i>Update-Datei wählen …</i> (.rlupdate, am Server ebenso "
+                "geprüft). Aufträge an den Server nimmt er nur von einem Login mit Verwalterrecht an.",
+     "Neu: Server vom Arbeitsplatz aus aktualisieren (online; Update-Datei im Entwicklermodus)."],
     ["0.9.575", "<b>Lokale Daten per Knopf auf den Server</b>: Nach dem Verbinden mit dem Server bringt <i>Datei → "
                 "Datenbank … → Lokale Daten auf den Server übertragen …</i> (nur Verwalter) alle bisherigen Daten "
                 "dieses PCs ohne Export und ohne Befehl auf den Server, auch 200 und mehr Angebote. Ist der Server "

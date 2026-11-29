@@ -70,6 +70,14 @@ def einrichten(con):
     con.execute(f"DROP TRIGGER IF EXISTS rl_rechnen_neu ON {AUFTRAEGE}")
     con.execute(f"CREATE TRIGGER rl_rechnen_neu AFTER INSERT OR UPDATE OF zustand ON {AUFTRAEGE} FOR EACH ROW "
                 "EXECUTE FUNCTION rl_rechnen_melden()")
+    # wer den Auftrag wirklich eingereicht hat (Server-Update, Übernahme: nur Verwalter), vom Platz nicht änderbar
+    con.execute(f"ALTER TABLE {AUFTRAEGE} ADD COLUMN IF NOT EXISTS login TEXT")
+    con.execute("CREATE OR REPLACE FUNCTION rl_auftrag_login() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN "
+                "IF TG_OP = 'INSERT' THEN NEW.login := session_user; ELSE NEW.login := OLD.login; END IF; "
+                "RETURN NEW; END $f$")
+    con.execute(f"DROP TRIGGER IF EXISTS rl_auftrag_login ON {AUFTRAEGE}")
+    con.execute(f"CREATE TRIGGER rl_auftrag_login BEFORE INSERT OR UPDATE ON {AUFTRAEGE} FOR EACH ROW "
+                "EXECUTE FUNCTION rl_auftrag_login()")
     # auch wer nur ansehen darf, misst für die 3D-Vorschau und Vormessung (schreibt nur Aufträge, keine Daten)
     con.execute(f'GRANT SELECT, INSERT, UPDATE ON {AUFTRAEGE} TO "{sb.ROLLE_LESEN}"')
     con.execute(f'GRANT USAGE ON SEQUENCE {AUFTRAEGE}_id_seq TO "{sb.ROLLE_LESEN}"')
@@ -333,6 +341,7 @@ class Rechner:
         self.con = None
         self._zuletzt = 0.0
         self.server = None              # ZentralerServer (sb.rechner): für Übernahmen vom Arbeitsplatz
+        self.beenden = False            # nach einem Server-Update: alter Dienst hört auf, Neustart.cmd startet neu
 
     def _verbindung(self):
         if self.con is None or self.con.closed:
@@ -458,6 +467,11 @@ class Rechner:
             if a["art"] == "uebernahme":     # lokale Daten eines Arbeitsplatzes (server_uebertragen, 29.11.2026)
                 from . import server_uebertragen
                 server_uebertragen.ausfuehren(self, a, self.server)
+            elif a["art"] == "server_update":       # Server vom Arbeitsplatz aus aktualisieren (29.11.2026)
+                from . import server_fernupdate
+                server_fernupdate.ausfuehren(self, a, self.server)
+                if self.beenden:
+                    return n + 1
             else:
                 self.rechnen(a)
             n += 1
@@ -467,9 +481,11 @@ class Rechner:
         nachsehen); nach einem Verbindungsabbruch neu verbinden."""
         stop = stop or threading.Event()
         pause = 1.0
-        while not stop.is_set():
+        while not stop.is_set() and not self.beenden:
             try:
                 self.einmal()
+                if self.beenden:
+                    break
                 for _ in self._verbindung().notifies(timeout=5.0, stop_after=1):
                     pass
                 pause = 1.0
