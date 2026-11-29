@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.576", "<b>Update-Datei rund 40 % kleiner</b>: Die Pakete sind jetzt mit LZMA statt Deflate gepackt, gleiche "
+                "Dateien von Hauptprogramm und STEP-Import liegen nur noch einmal darin, die Bilder der "
+                "Bedienungsanleitung und Kurzanleitung sind mit Farbtabelle gespeichert (gleich gut lesbar, zusammen "
+                "rund 75 MB kleiner), und PostgreSQL kommt ohne StackBuilder, Testprogramme und fremdsprachige "
+                "Meldungstexte. <i>Rohrlaser-Update.rlupdate</i> schrumpft dadurch von etwa 465 MB auf rund 300 MB. "
+                "Signatur und Prüfsummen werden wie bisher geprüft. Das erste Online-Update danach lädt einmal alle "
+                "Pakete neu, danach wieder nur die geänderten [[update_center]].",
+     "Update-Datei rund 40 % kleiner (LZMA, doppelte Dateien einmal, Anleitungsbilder mit Farbtabelle)"],
     ["0.9.575", "<b>Lokale Daten per Knopf auf den Server</b>: Nach dem Verbinden mit dem Server bringt <i>Datei → "
                 "Datenbank … → Lokale Daten auf den Server übertragen …</i> (nur Verwalter) alle bisherigen Daten "
                 "dieses PCs ohne Export und ohne Befehl auf den Server, auch 200 und mehr Angebote. Ist der Server "

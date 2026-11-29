@@ -16777,6 +16777,11 @@ def kapitel_pflege(i):
            "Signatur und jede Prüfsumme und spielt nie eine ältere Version ein. Wer Dateien in einen Update-Ordner "
            "legt, kann deshalb kein verändertes Programm einschleusen. Gesichert, geschlossen, ausgetauscht und bei "
            "einem Fehler zurückgestellt wird wie beim Online-Update ([[updates]]).")
+    i.text("<b>Größe.</b> Die Update-Datei <i>Rohrlaser-Update.rlupdate</i> enthält immer den vollständigen Stand "
+           "(rund 300 MB; ab 0.9.576 etwa 40 % kleiner als vorher). Die Pakete darin sind mit LZMA gepackt, gleiche "
+           "Dateien von Hauptprogramm und STEP-Import liegen nur einmal darin, und die Bilder dieser Anleitung sind "
+           "mit Farbtabelle gespeichert. Das Online-Update lädt nur die Pakete, die sich geändert haben; nur das "
+           "erste Update nach der Umstellung auf LZMA lädt einmal alle Pakete neu.")
     i.tabelle(["Weg", "Braucht", "Gut für"], [
         ["Internet", "Zugriff auf github.com und *.githubusercontent.com (HTTPS, Port 443)",
          "Einzelplatz, freies Netz"],
