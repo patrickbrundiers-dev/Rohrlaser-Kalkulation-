@@ -26,6 +26,11 @@ from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 from rohrlaser import admin_schutz, lizenz, rollen as R  # noqa: E402
 from rohrlaser import zugang_authentifizierung as A  # noqa: E402
 from rohrlaser import zugang_ausweis as AW  # noqa: E402
+from rohrlaser import entwickler_eingebaut  # noqa: E402
+
+# Diese Tests prüfen Stick und Hinterlegung; der echte eingebaute Ausweis (test_zugang_gesamt G4, test_zugang_kern Z61)
+# würde sonst ohne Stick gefunden.
+entwickler_eingebaut.AUSWEIS = None
 from rohrlaser import zugang_daten as D  # noqa: E402
 from rohrlaser import zugang_pruefstelle as PS  # noqa: E402
 from rohrlaser import zugang_fenster as ZF  # noqa: E402

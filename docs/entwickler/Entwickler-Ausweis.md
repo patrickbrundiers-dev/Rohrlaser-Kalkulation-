@@ -39,6 +39,8 @@ Patrick 29.11.2026: „Ohne USB-Stick direkt im Programm hinterlegen“. Im Lize
   offline Passwörter gegen die Datei probieren; dagegen helfen nur Länge und langsame Prüfung. Ein Einmalcode lässt
   sich ohne Server nicht sicher prüfen und entfällt bei diesem Weg.
 - Das Programm nimmt einen eingebauten Ausweis mit schnellem Tresor nicht an und lehnt Passwörter unter 16 Zeichen ab.
+- Eingebaut seit 0.9.570: EW-2026-0001 (Patrick, ausgestellt 29.11.2026, gültig bis 28.11.2029, alle Umgebungen).
+  Ersatz: neuen Ausweis „Für das Programm“ ausstellen, Datei ersetzen, alte Nummer mit `sperren EW-2026-0001` sperren.
 - Neues Passwort oder Verdacht: Ausweis sperren (Sperrliste), neuen Ausweis „Für das Programm“ ausstellen, Update.
 - Hinterlegen an einer Installation geht weiter nur nach Anmeldung vom Stick.
 
