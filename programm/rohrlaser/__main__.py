@@ -531,6 +531,8 @@ def main(argv=None):
     from PySide6.QtWidgets import QApplication, QMessageBox
     QLocale.setDefault(QLocale(QLocale.German, QLocale.Germany))   # Komma als Dezimalzeichen
     app = QApplication(sys.argv[:1])
+    from . import tempo
+    tempo.start_warten = tempo.Warten(app)     # P-05: Wartezeit auf Dialoge zählt nicht zum Programmstart
     app.setApplicationName(NAME)
     from . import marke
     app.setWindowIcon(marke.icon())     # Marke NexTube: Fenster und Taskleiste

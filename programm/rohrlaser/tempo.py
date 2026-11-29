@@ -244,6 +244,10 @@ class Waechter:
             return None
         self.speicher_hoch = mb
         text = f"Speicher {mb:.0f} MB" + (f" | Ort: {self._ort()}" if self._ort() else "")
+        if self.letzte_bedienung:       # P-06 (29.11.2026): Spitze einer Aktion zuordnen
+            text += f" | zuletzt: {self.letzte_bedienung}"
+        if _offen:
+            text += " | läuft: " + " › ".join(_offen)
         self.eintraege = (self.eintraege + [text])[-50:]
         if self._schreiben is not None:
             self._schreiben(text)
@@ -390,7 +394,7 @@ def _eigene_funktionen(rahmen, tiefe=3):
 
 # ------------------------------------------------------------------------------------------- Auswertung
 _ZEILE = re.compile(r"^(\S+ \S+) (\d+(?:\.\d+)?) s(?: \| (.*))?$")
-_SPEICHER = re.compile(r"^(\S+ \S+) Speicher (\d+) MB(?: \| Ort: (.*))?$")
+_SPEICHER = re.compile(r"^(\S+ \S+) Speicher (\d+) MB(?: \| (?:Ort: )?(.*))?$")
 _MESSUNG = re.compile(r"^(\S+ \S+) Messung (.+?) (\d+(?:\.\d+)?) s(?: \| (.*))?$")
 _HAENGER = re.compile(r"^(\S+ \S+) Hänger seit (\d+) s(?: \| (.*))?$")
 
@@ -407,6 +411,45 @@ def messung(art, sekunden, details=""):
     except Exception:                               # noqa: BLE001 – der Wächter darf nie stören
         pass
     return text
+
+
+class Warten:
+    """Wartezeit auf Eingaben beim Start (Performance-Audit 29.11.2026, P-05): solange ein modales Fenster offen ist
+    (Anmeldung, Admin-Passwort, Rückfragen), zählt die Zeit nicht zum Programmstart. Ein Takt alle TAKT_S läuft auch
+    in den eigenen Ereignisschleifen der Dialoge."""
+    TAKT_S = 0.1
+
+    def __init__(self, app=None, aktiv=None):
+        self.sekunden = 0.0
+        self._aktiv = aktiv             # Funktion() -> True, solange gewartet wird (Vorgabe: modales Fenster offen)
+        self._zuletzt = time.perf_counter()
+        self._uhr = None
+        if app is not None:
+            from PySide6.QtCore import QTimer
+            from PySide6.QtWidgets import QApplication
+            self._aktiv = aktiv or (lambda: QApplication.activeModalWidget() is not None)
+            self._uhr = QTimer()
+            self._uhr.timeout.connect(self.takt)
+            self._uhr.start(int(self.TAKT_S * 1000))
+
+    def takt(self, jetzt=None):
+        jetzt = time.perf_counter() if jetzt is None else jetzt
+        d, self._zuletzt = jetzt - self._zuletzt, jetzt
+        try:
+            if self._aktiv is not None and self._aktiv():
+                self.sekunden += d
+        except Exception:                               # noqa: BLE001 – die Messung darf nie stören
+            self._aktiv = None                          # nicht weiter fragen, bisherige Zeit bleibt
+        return self.sekunden
+
+    def stoppen(self):
+        if self._uhr is not None:
+            self._uhr.stop()
+            self._uhr = None
+        return self.sekunden
+
+
+start_warten = None     # Warten seit dem Start (__main__), Hauptfenster._start_messen zieht es ab
 
 
 def prozess_alter():

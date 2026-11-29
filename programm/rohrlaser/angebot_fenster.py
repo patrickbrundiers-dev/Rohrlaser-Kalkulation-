@@ -658,13 +658,15 @@ class AngeboteSeite(QWidget):
         such = self.suche.text().strip()
         seit = self._zeitraum_seit()
         offen = sorted(i for i in (getattr(self.f, "offen", None) or ()) if isinstance(i, int))
-        alle = self.db.angebote(such, seit=seit, dazu=offen)
+        with tempo.abschnitt("Angebotsliste: Angebote lesen", FEIN):     # P-01 (29.11.2026): Schritte messen
+            alle = self.db.angebote(such, seit=seit, dazu=offen)
         wer = self._wer_fuellen(alle)
         from . import cockpit
         wv_an = funktionen.an(funktionen.WIEDERVORLAGE)
-        faellig = {id(w.z): w for w in cockpit.wiedervorlagen(alle, tage,
-                                                             nachfassen=self.db.einstellung("nachfassen_tage"))
-                   } if wv_an else {}
+        with tempo.abschnitt("Angebotsliste: Wiedervorlagen", FEIN):
+            faellig = {id(w.z): w for w in cockpit.wiedervorlagen(alle, tage,
+                                                                 nachfassen=self.db.einstellung("nachfassen_tage"))
+                       } if wv_an else {}
         if not such:                # Zähler „Wiedervorlage fällig“ in der Seitenleiste (UI Next Level Phase 2)
             from .navigation import zahl_melden
             spaet = sum(1 for w in faellig.values() if w[2] < 0)
@@ -676,7 +678,8 @@ class AngeboteSeite(QWidget):
             self.vorgang_filter.setCurrentIndex(0)
         from . import lernen
         try:                        # B3: Chance je verschicktem Angebot (aus allen Angeboten, nicht nur den gezeigten)
-            chancen = lernen.chancen_db(self.db, zeilen=None if such or seit else alle)
+            with tempo.abschnitt("Angebotsliste: Auftragschance", FEIN):
+                chancen = lernen.chancen_db(self.db, zeilen=None if such or seit else alle)
         except Exception:           # nur Anzeige: nie die Liste blockieren
             chancen = {}
         for z in alle:
@@ -695,7 +698,8 @@ class AngeboteSeite(QWidget):
         if teilen.server(self.db):     # Serverbetrieb (S2): Angebote, die Kollegen gerade bearbeiten
             from . import server_mehrplatz
             try:
-                in_arbeit = server_mehrplatz.angebote_in_bearbeitung(self.db)
+                with tempo.abschnitt("Angebotsliste: Reservierungen am Server", FEIN):
+                    in_arbeit = server_mehrplatz.angebote_in_bearbeitung(self.db)
             except Exception:       # noqa: BLE001 - nur Anzeige
                 in_arbeit = {}
         for z in alle:
@@ -710,8 +714,9 @@ class AngeboteSeite(QWidget):
                     or wer not in (MEINE, ALLE) and bearbeiter(z) != wer:
                 continue
             zeilen.append(z)
-        self.modell.setzen(zeilen)
-        self._leere_spalten()
+        with tempo.abschnitt("Angebotsliste: Tabelle füllen", FEIN):
+            self.modell.setzen(zeilen)
+            self._leere_spalten()
         merken = getattr(self.f, "anzeige_merken", None)    # Reiterwechsel ohne Änderung: nicht neu laden (19.11.)
         if merken is not None:
             merken(self)
