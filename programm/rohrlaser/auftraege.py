@@ -400,6 +400,17 @@ def angebot_id(db, uid):
     return r[0] if r else None
 
 
+def erledigte_angebote(db):
+    """IDs der Angebote, deren Auftrag ausgeliefert oder abgeschlossen ist (zählen in Auslastung und Terminrisiko
+    nicht mehr mit). Leere Menge, wenn es die Auftragstabellen (noch) nicht gibt."""
+    try:
+        return {r[0] for r in db.con.execute(
+            "SELECT a.id FROM angebote a JOIN auftrag_angebote x ON x.angebot = a.uid "
+            "JOIN auftrag_kopf k ON k.uid = x.auftrag WHERE k.status IN (?, ?)", (AUSGELIEFERT, ABGESCHLOSSEN))}
+    except Exception:
+        return set()
+
+
 def von_angebot(db, angebot_id_):
     """uid des Auftrags, zu dem das Angebot gehört, oder None."""
     u = angebot_uid(db, angebot_id_)

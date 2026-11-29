@@ -2,6 +2,7 @@
 
 Regeln (für alle Tabellen gleich, damit das Layout ruhig und übersichtlich bleibt):
 - Spalte so breit wie Inhalt bzw. Kopf (Kopf höchstens zweizeilig, kein Wort abgeschnitten), höchstens MAX_BREITE.
+  Bricht ein Titel bei der Spaltenbreite in drei oder vier Zeilen um, wird der Kopf so hoch (kopf_hoehe).
 - Beim ersten Füllen werden alle Spalten eingepasst, danach wachsen sie nur noch (nie schmaler), damit die Tabelle
   beim Tippen nicht springt.
 - Eine Spalte, die der Benutzer mit der Maus breiter oder schmaler zieht, bleibt so – auch nach einem Neustart
@@ -122,6 +123,48 @@ def kopfbreite(ansicht, c):
     return max(max(woerter), fm.horizontalAdvance(titel) / 2) + _kopf_rand(ansicht)
 
 
+def kopf_zeilen(ansicht, c, breite=None):
+    """Textzeilen, die der Spaltenkopf bei seiner Breite umgebrochen braucht (fett, wie im STIL)."""
+    titel = _titel(ansicht, c)
+    if not titel:
+        return 1
+    schrift = QFont(ansicht.horizontalHeader().font())
+    schrift.setBold(True)
+    fm = QFontMetrics(schrift)
+    frei = max(10, int((ansicht.columnWidth(c) if breite is None else breite) - _kopf_rand(ansicht)))
+    r = fm.boundingRect(0, 0, frei, 100000, int(Qt.AlignCenter | Qt.TextWordWrap), titel)
+    return max(1, round(r.height() / max(1, fm.lineSpacing())))
+
+
+def kopf_hoehe(ansicht):
+    """Höhe des Spaltenkopfs, damit auch drei- und vierzeilige Titel ganz zu sehen sind (Laptop-Test 29.11.2026:
+    „Laserzeit berechnet je Teil [s]“ unten abgeschnitten); mindestens zweizeilig wie bisher, höchstens vier Zeilen."""
+    kopf = ansicht.horizontalHeader()
+    schrift = QFont(kopf.font())
+    schrift.setBold(True)
+    zeile = QFontMetrics(schrift).lineSpacing()
+    m = ansicht.model()
+    zeilen = 2
+    if m is not None:
+        for c in range(m.columnCount()):
+            if not ansicht.isColumnHidden(c):
+                zeilen = max(zeilen, min(4, kopf_zeilen(ansicht, c)))
+                if zeilen >= 4:
+                    break
+    return zeilen * zeile + 12
+
+
+def kopf_hoehe_setzen(ansicht):
+    """Kopf auf kopf_hoehe bringen; nur wachsen lassen, was ein anderer (setMinimumHeight in der Tabelle) vorgibt."""
+    kopf = ansicht.horizontalHeader()
+    vorgabe = getattr(ansicht, "_kopf_vorgabe", None)
+    if vorgabe is None:
+        vorgabe = ansicht._kopf_vorgabe = kopf.minimumHeight()
+    h = max(vorgabe, kopf_hoehe(ansicht))
+    if kopf.minimumHeight() != h:
+        kopf.setMinimumHeight(h)
+
+
 def passende_breite(ansicht, c, max_breite=MAX_BREITE):
     inhalt = ansicht.sizeHintForColumn(c) + 8
     return int(min(max(kopfbreite(ansicht, c), inhalt, MIN_BREITE), max_breite))
@@ -194,6 +237,7 @@ class AutoGroesse(QObject):
             return
         self.von_hand.add(c)
         self._merk_timer.start()
+        kopf_hoehe_setzen(self.ansicht)      # schmaler gezogen: Titel braucht ggf. eine Zeile mehr
 
     def merken(self):
         """Breiten der von Hand gezogenen Spalten unter dem Spaltentitel speichern."""
@@ -393,6 +437,7 @@ class AutoGroesse(QObject):
                     a.setColumnWidth(c, b)
         finally:
             self._selbst = False
+        kopf_hoehe_setzen(a)
 
     def _koepfe(self):
         a = self.ansicht
@@ -408,6 +453,7 @@ class AutoGroesse(QObject):
                     a.setColumnWidth(c, b)
         finally:
             self._selbst = False
+        kopf_hoehe_setzen(a)
 
     def _zeilen(self):
         a, m = self.ansicht, self.ansicht.model()

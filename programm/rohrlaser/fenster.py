@@ -1686,14 +1686,27 @@ class EinstellungenSeite(QScrollArea):
         # Feld mit fester Höchstbreite (Zahl, Auswahl) bleibt links, Stern und ↺ direkt daneben; nur Felder ohne
         # Grenze (lange Texte) wachsen. Bis 0.9.408 stand das Feld mitten im freien Platz und der Stern weit rechts.
         breit = w.maximumWidth() >= 4000 and type(w) is not QWidget     # QWidget: Schalter + Wert (_mit_schalter)
+        text_feld = False       # Text bis zur Grenze breit, Stern und ↺ direkt daneben (Laptop-Test 29.11.2026)
         if not breit and w.maximumWidth() <= 400:
             # so breit wie der Inhalt verlangt (Wert ganz lesbar), höchstens die Grenze des Felds; nicht fest die
             # Grenze, sonst braucht die Seite bei 1024 px eine Bildlaufleiste (Fracht → Historie und Einstellungen)
             w.setMinimumWidth(min(w.maximumWidth(), max(w.minimumWidth(), w.sizeHint().width())))
-        if not breit:       # nie schmaler als der Inhalt (Auswahl ganz lesbar, auch wenn die Schrift später wechselt)
+        if e is not None and e.art in ("text", "mehrzeilig") and isinstance(w, (QLineEdit, QPlainTextEdit)):
+            # Texte (Briefkopf, Betreff, AGB-Hinweis …) nutzen den freien Platz bis zur Grenze des Felds; vorher
+            # blieben sie bei ~130 px und schnitten lange Werte ab (Laptop-Test 29.11.2026)
+            w.setMinimumWidth(min(w.maximumWidth(), max(w.minimumWidth(), 260)))
+            w.setSizePolicy(QSizePolicy.Expanding, w.sizePolicy().verticalPolicy())
+            text_feld = True
+        elif e is not None and e.art == "ordner" and getattr(w, "pfad", None) is not None \
+                and e.name != "auslastung_ordner":         # Ordnerpfade ganz lesbar (Mein Arbeitsplatz)
+            w.pfad.setMinimumWidth(max(w.pfad.minimumWidth(), 130))   # Rest per Expanding (zweispaltig bleibt möglich)
+            w.pfad.setSizePolicy(QSizePolicy.Expanding, w.pfad.sizePolicy().verticalPolicy())
+            w.setSizePolicy(QSizePolicy.Expanding, w.sizePolicy().verticalPolicy())
+            text_feld = True
+        if not breit and not text_feld:     # nie schmaler als der Inhalt (Auswahl ganz lesbar)
             for x in [w] + w.findChildren(QComboBox):
                 x.setSizePolicy(QSizePolicy.Minimum, x.sizePolicy().verticalPolicy())
-        lay.addWidget(w, 1 if breit else 0)
+        lay.addWidget(w, 1 if breit or text_feld else 0)
         for le in ([w] if isinstance(w, QLineEdit) else []) + w.findChildren(QLineEdit):
             if le.placeholderText():    # Platzhalter ganz lesbar, auch mit breiterer Schrift (Layout-Rundgang)
                 breite = max(le.minimumWidth(), le.fontMetrics().horizontalAdvance(le.placeholderText()) + 24)
@@ -2402,6 +2415,11 @@ class EinstellungenSeite(QScrollArea):
                 w.setValue(int(v or 0))
             elif e.art == "mehrzeilig":
                 w.setPlainText(v or "")
+                # so hoch wie der Inhalt (Laptop-Test 29.11.2026: letzte Zeile der Listen halb abgeschnitten),
+                # mindestens 80 px, höchstens 12 Zeilen; mehr scrollt
+                zeilen = max(1, str(v or "").count("\n") + 1)
+                w.setFixedHeight(min(max(80, (zeilen + 1) * w.fontMetrics().lineSpacing() + 14),
+                                     12 * w.fontMetrics().lineSpacing() + 14))
             elif e.art == "auswahl":
                 werte = k.auswahl(e.auswahl)
                 if isinstance(w, QComboBox):
@@ -2795,6 +2813,11 @@ class StartSeite(QWidget):
         self.wv_titel.setWordWrap(True)
         hl.addWidget(self.wv_titel)
         self.wiedervorlage = QListWidget()
+        # lange Zeilen umbrechen statt waagerecht zu blättern (Laptop-Test 29.11.2026)
+        self.wiedervorlage.setWordWrap(True)
+        self.wiedervorlage.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.wiedervorlage.setResizeMode(QListWidget.Adjust)
+        self.wiedervorlage.setTextElideMode(Qt.ElideNone)
         self.wiedervorlage.setToolTip("Angebote zum Nachfassen: verschickt und seit einigen Tagen ohne Antwort, "
                                       "Gültigkeit endet bald, oder Wiedervorlage erreicht (Doppelklick öffnet)")
         self.wiedervorlage.itemActivated.connect(
@@ -3157,6 +3180,7 @@ class StartSeite(QWidget):
             it = QListWidgetItem(f"{z.get('nummer') or ''}  {z.get('kunde') or ''}{chance}  –  "
                                  f"{', '.join(w.gruende)} ({wann})")
             it.setData(Qt.ItemDataRole.UserRole, z["id"])
+            it.setToolTip(it.text())
             if rest < 0:
                 it.setForeground(QBrush(stil.farbe("#B42318")))
             self.wiedervorlage.addItem(it)

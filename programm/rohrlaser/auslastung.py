@@ -4,7 +4,8 @@ Bedarf: je beauftragtes Angebot die Laserzeit aus der Kalkulation (Arbeitsschrit
 Rüsten je Abmessung, Stangenwechsel; gerechnet wie im Angebotsfenster mit dem gespeicherten Schnittplan) auf der
 Maschine des Angebots (Maschine je Position, MACH-006: je eingesetzter Maschine ihr Anteil, maschinenzeit_je).
 Schon gemeldete Teile (Rückmeldung per Scan, erster Arbeitsschritt, etiketten.py) ziehen ihren
-Anteil an der Schneidzeit ab; Aufträge mit dem letzten Fertigungsstatus (Fertig gemeldet) zählen nicht mehr.
+Anteil an der Schneidzeit ab; Aufträge mit dem letzten Fertigungsstatus (Fertig gemeldet) oder einem Auftrag im
+Status „Ausgeliefert“/„Abgeschlossen“ (auftraege.py) zählen nicht mehr.
 Die Zeit fällt in die Woche des Liefertermins minus Vorlauf (Einstellung 'auslastung_vorlauf', Arbeitstage für
 Entgraten, Verpacken, Versand). Vor dieser Woche: Spalte „überfällig“; ohne Liefertermin: „ohne Termin“.
 Auf Wunsch zählen verschickte Angebote gewichtet mit der Trefferquote (absage.py) mit; Termin dann aus der
@@ -153,9 +154,11 @@ def berechnen(db, heute=None, wochen=8, offene=False, fortschritt=None, merker=N
         for mo in montage:
             kap[(m, mo)] = kapazitaet(mo, st, sa, anteil, land, ruhe | sperre[m])
     from . import fertigung
+    from . import auftraege as _auftraege
     letzter = fertigung.status_liste(db)[-1]
+    erledigt = _auftraege.erledigte_angebote(db)        # Auftrag ausgeliefert/abgeschlossen: keine Last mehr
     liste = [(a, "Auftrag", 1.0) for a in db.angebote() if a.get("vorgang") == "Beauftragt" and not a.get("fremd")
-             and (fertigung.aktuell(db, a["id"]) or {}).get("status") != letzter]
+             and a.get("id") not in erledigt and (fertigung.aktuell(db, a["id"]) or {}).get("status") != letzter]
     gewicht = None
     if offene:
         kat = {w: z.get("kategorie") for w, z in k.werkstoffe.items()}

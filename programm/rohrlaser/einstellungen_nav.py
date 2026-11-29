@@ -7,9 +7,9 @@ Vorgaben blendet es zusätzlich die nicht passenden Einstellungen aus.
 Nach außen verhält sich die Navigation wie ein QTabWidget (count, tabText, widget, indexOf, currentWidget,
 setCurrentWidget, setCurrentIndex, currentChanged), damit Aufrufer und Tests unverändert bleiben.
 """
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
-from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QObject, QRect, Qt, Signal
+from PySide6.QtGui import QFont, QFontMetrics
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 # Thema -> Seiten (Name der Stammdatentabelle bzw. Schlüssel der eigenen Seiten); Unbekanntes landet unter WEITERE
 # Seiten der Einstellungen (einstellungen_ordnung.SEITEN, Schlüssel e_…) stehen beim Thema (Plan „Einstellungen
@@ -19,7 +19,7 @@ GRUPPEN = (
     ("Kalkulation", ("e_zuschlaege", "e_gewinn_gestaffelt", "e_kosten", "vorgaben", "zeitvorgaben", "zusatzarbeiten", "arbeitsgang_regeln")),
     ("Angebot", ("e_neue_angebote", "e_pdf_texte", "e_automatik", "e_angebot_mail", "e_materialanfrage", "e_mail_vorlagen")),
     ("Material", ("profile", "werkstoffe", "oberflaechen", "preise", "material_lieferanten", "materialstamm", "e_erp_preise", "lieferlaengen", "material_index", "e_lieferlaengen", "e_verschachtelung", "e_listen")),
-    ("Maschinen", ("maschinen", "schneiddaten", "gewinde", "pruefregeln")),
+    ("Maschinen und Schneiden", ("maschinen", "schneiddaten", "gewinde", "pruefregeln")),
     ("Blech", ("e_blech", "blech_werkstoffe", "blechlaser", "blech_kfaktoren")),
     ("Dreh- und Frästeile", ("e_drehfraes", "e_drehfraes_grenzen", "drehfraes_werkstoffe")),
     ("Schweißen und Konstruktion", ("e_schweissen", "e_knick_steck", "schweissverfahren", "schweiss_kennwerte",
@@ -128,6 +128,28 @@ class NurSichtbareSeite(QObject):
         return False
 
 
+class _UmbruchDelegate(QStyledItemDelegate):
+    """Zeilenhöhe für umbrochene Titel: QTreeView mit Stylesheet rechnet sonst immer eine Zeile."""
+
+    RAND = 14           # Polster links/rechts aus dem Stylesheet (::item padding) plus Luft
+
+    def sizeHint(self, option, index):
+        h = super().sizeHint(option, index)
+        baum = self.parent()
+        tiefe = 1 if index.parent().isValid() else 0
+        breite = baum.viewport().width() - tiefe * baum.indentation() - self.RAND
+        text = index.data(Qt.DisplayRole) or ""
+        fm = QFontMetrics(index.data(Qt.FontRole) or option.font)
+        noetig = fm.boundingRect(QRect(0, 0, max(20, breite), 10000), Qt.TextWordWrap, text).height()
+        if noetig > fm.height():
+            h.setHeight(h.height() + noetig - fm.height())
+        return h
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        option.features |= QStyleOptionViewItem.WrapText
+
+
 class NavigationsReiter(QWidget):
     """Ebenen (Patrick 26.11.2026): oben die Wahl Grundeinstellungen / Erweitert / Expertenbereich; die Navigation
     zeigt nur Seiten bis zu dieser Ebene, die Seiten nur ihre Abschnitte bis zu dieser Ebene. Die Suche findet immer
@@ -175,6 +197,13 @@ class NavigationsReiter(QWidget):
         self.baum.setIndentation(14)
         self.baum.setMinimumWidth(100)
         self.baum.setMaximumWidth(220)
+        # lange Titel brechen um statt „Darstellung und Bedienoberflä…“ (Laptop-Test 29.11.2026); die Breite bleibt,
+        # sonst werden die Seiten schmaler und zweispaltige Karten fallen auf eine Spalte zurück
+        self.baum.setWordWrap(True)
+        self.baum.setTextElideMode(Qt.ElideNone)
+        self.baum.setUniformRowHeights(False)
+        self.baum.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.baum.setItemDelegate(_UmbruchDelegate(self.baum))
         self.baum.currentItemChanged.connect(self._gewaehlt)
         self.stapel = SeitenStapel()
         links = self.links = QVBoxLayout()
@@ -229,6 +258,7 @@ class NavigationsReiter(QWidget):
                      if self._reihe(g.child(j), reihe) <= pos)
         g.insertChild(stelle, item)
         g.setHidden(False)
+        item.setToolTip(0, titel)
         self.seiten.append(seite)
         self.titel.append(titel)
         self.items.append(item)

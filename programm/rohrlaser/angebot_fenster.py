@@ -321,6 +321,18 @@ CHANCE_FARBE = {"grün": "#E3F4E8", "gelb": "#FFF6DB", "rot": "#FDECEA"}
 
 class AngeboteListe(Liste):
     EIGENE_ROLLEN = frozenset((Qt.ItemDataRole.ForegroundRole, Qt.ItemDataRole.FontRole, Qt.ItemDataRole.BackgroundRole, Qt.ItemDataRole.ToolTipRole))
+    # Spalte „Status“ ist der Stand der Kalkulation, nicht der Vorgang (Laptop-Test 29.11.2026: „Optimiert“ in der
+    # Liste, „Verschickt“ im Kopf); angezeigt als „Kalkulation“, intern bleibt der Name (gespeicherte Spalten)
+    KOPF_ANZEIGE = {"Status": ("Kalkulation", "Stand der Kalkulation: Optimiert, Veraltet, Nicht optimiert oder "
+                                              "Nachkalkuliert. Verschickt/Beauftragt steht in der Spalte Vorgang.")}
+
+    def headerData(self, abschnitt, richtung, rolle=Qt.ItemDataRole.DisplayRole):
+        if richtung == Qt.Horizontal and 0 <= abschnitt < len(self.spalten) and \
+                rolle in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
+            anz = self.KOPF_ANZEIGE.get(self.spalten[abschnitt][0])
+            if anz:
+                return anz[0] if rolle == Qt.ItemDataRole.DisplayRole else anz[1]
+        return super().headerData(abschnitt, richtung, rolle)
 
     def data(self, index, rolle=Qt.ItemDataRole.DisplayRole):
         if rolle not in self.EIGENE_ROLLEN:        # schneller Weg für die übrigen Rollen (Liste.data)

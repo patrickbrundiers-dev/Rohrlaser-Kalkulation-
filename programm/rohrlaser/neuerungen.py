@@ -21,6 +21,17 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.571", "<b>Befunde aus dem Oberflächentest</b>: Aufträge im Status <i>Ausgeliefert</i> oder "
+                "<i>Abgeschlossen</i> zählen nicht mehr in Auslastung und Terminrisiko (auch auf der Startseite). "
+                "Die Kachel <i>Gewinn</i> in der Kalkulation zeigt dieselbe Marge vom Warenwert wie Kopf und "
+                "Seitenleiste. In der Angebotsliste heißt die Spalte <i>Status</i> jetzt <i>Kalkulation</i> (Stand "
+                "der Kalkulation), der Vorgang steht wie bisher in <i>Vorgang</i>. Drei- und vierzeilige Spaltenköpfe "
+                "werden ganz gezeigt; Einstellungen, Austausch und Wiedervorlage schneiden keine Texte mehr ab, Textfelder in den Einstellungen nutzen den freien Platz und Listen sind so hoch wie ihr Inhalt; "
+                "Frachtkosten und Zukaufartikel haben denselben Rand wie die übrigen Bereiche, und ohne Empfänger-PLZ "
+                "steht keine Versandzone mehr da. Für die IT: <i>--step DATEI … --ergebnis DATEI</i> prüft den "
+                "STEP-Import ohne Fenster und schreibt das Ergebnis als JSON.",
+     "Auslastung ohne abgeschlossene Aufträge, eine Marge überall, Spalte Kalkulation, Köpfe und Texte ganz lesbar, "
+     "STEP-Prüfung ohne Fenster"],
     ["0.9.570", "<b>Entwickler-Anmeldung ohne USB-Stick</b>: Der Entwickler-Ausweis ist jetzt im Programm "
                 "eingebaut. Der Entwickler meldet sich an jeder Installation, auch nach einer Neuinstallation, nur mit "
                 "seinem Passwort an. Im Programm steht dafür kein Passwort, nur der verschlüsselte und signierte "

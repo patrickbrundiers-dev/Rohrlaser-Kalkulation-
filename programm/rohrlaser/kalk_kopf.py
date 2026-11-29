@@ -104,6 +104,9 @@ class KalkKopf(QWidget):
         if bewertung and bewertung.get("marge") is not None:
             unter.setdefault("verkauf", f"Marge {_z(100 * bewertung['marge'], 1)} %"
                              + (f" · {bewertung['stufe']}" if bewertung.get("stufe") else ""))
+            # gleiche Zahl wie Kopfband und Seitenleiste (Laptop-Test 29.11.2026): Marge vom Warenwert, nicht der
+            # Anteil am Verkaufspreis (der enthält durchgereichte Beträge wie Fracht und Zukauf)
+            unter.setdefault("gewinn", f"Marge {_z(100 * bewertung['marge'], 1)} % vom Warenwert")
         vk = g.get("Verkaufspreis") or 0
         for name, _, teile in KACHELN:
             wert = sum(g.get(t, 0) for t in teile)

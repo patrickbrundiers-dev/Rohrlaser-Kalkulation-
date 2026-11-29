@@ -9,6 +9,8 @@ installiert im Benutzerprofil (%LOCALAPPDATA%\\Rohrlaser Angebotskalkulation\\Da
                    Staffelpreise, PDFs und CSV-Export erzeugen, beenden (Rückgabewert 0 = in Ordnung);
                    mit --step DATEI … zusätzlich STEP-Dateien messen und übernehmen, mit --ergebnis DATEI
                    das Protokoll in eine Textdatei schreiben (die .exe hat keine Konsole).
+--step DATEI …     (ohne --selbsttest) nur STEP-Dateien ohne Fenster in einer temporären Datendatei messen und
+                   übernehmen; Ergebnis als JSON in --ergebnis DATEI (Positionen, Protokoll, Fehler); 0 = in Ordnung.
 --update-test QUELLE  Online-Update aus QUELLE (Dateiliste Update.json, Adresse oder Pfad) bei offenem
                    Hauptfenster einspielen und beenden; --alle tauscht jede Programmdatei aus (prüft im Build,
                    dass sich die laufende .exe und alle geladenen Bibliotheken austauschen lassen).
@@ -206,6 +208,53 @@ def selbsttest(app, ergebnis, step_dateien=()):
         protokoll.append("SELBSTTEST FEHLER")
         code = 1
     text = "\n".join(protokoll)
+    if ergebnis:
+        Path(ergebnis).write_text(text, encoding="utf-8")
+    else:
+        print(text)
+    return code
+
+
+def step_test(app, ergebnis, step_dateien):
+    """--step DATEI … ohne --selbsttest (Laptop-Test 29.11.2026): STEP-Dateien ohne Fenster in einer temporären
+    Datendatei messen und übernehmen; Ergebnis als JSON (--ergebnis DATEI, sonst Konsole). Echte Daten, Lizenz und
+    gemeinsamer Ordner bleiben unberührt. Rückgabewert 0 = jede Datei ergab mindestens eine Position."""
+    from .datenbank import Datenbank
+    from .fenster import Hauptfenster
+    aus = dict(version=VERSION, dateien=[str(d) for d in step_dateien], positionen=[], protokoll=[], ok=False)
+    code = 1
+    try:
+        fehlt = [d for d in step_dateien if not Path(d).is_file()]
+        if fehlt:
+            raise FileNotFoundError(f"Datei nicht gefunden: {', '.join(fehlt)}")
+        with probe_ordner() as tmp:
+            db = Datenbank(Path(tmp) / "rohrlaser.db")
+            db.einstellung_setzen("ablageordner", str(Path(tmp) / "Ablage"))
+            f = Hauptfenster(db, programmordner(), stumm=True)      # nie gezeigt: kein Fenster beim Benutzer
+            try:
+                aid = db.angebot_neu(dict(kunde="STEP-Test"))
+                seite = f.angebot_oeffnen(aid)
+                t0 = time.perf_counter()
+                erg = seite.step_importieren(list(step_dateien), werkstoff=None, stueck=1)
+                aus["sekunden"] = round(time.perf_counter() - t0, 2)
+                app.processEvents()
+                for p in seite.positionen:
+                    aus["positionen"].append({k: p.get(k) for k in ("pos", "artikel", "bezeichnung", "profil_id",
+                                                                    "werkstoff_id", "laenge", "stueck", "art")})
+                aus["protokoll"] = [str(z) for z in getattr(getattr(seite, "prot", None), "zeilen", [])][:500]
+                if not erg or not erg.get("positionen"):
+                    raise RuntimeError("STEP-Import ohne Ergebnis")
+                aus["ok"] = True
+                code = 0
+            finally:
+                with contextlib.suppress(Exception):
+                    f.close()
+                with contextlib.suppress(Exception):
+                    db.schliessen()
+    except Exception as e:
+        aus["fehler"] = fehler_text(e)
+        aus["verlauf"] = traceback.format_exc()
+    text = json.dumps(aus, ensure_ascii=False, indent=1, default=str)
     if ergebnis:
         Path(ergebnis).write_text(text, encoding="utf-8")
     else:
@@ -497,6 +546,8 @@ def main(argv=None):
         return selbsttest(app, a.ergebnis, a.step)
     if a.update_test:
         return update_test(app, a.update_test, a.ergebnis, a.alle)
+    if a.step:              # ohne --selbsttest: nur STEP-Import prüfen, ohne Fenster (Laptop-Test 29.11.2026)
+        return step_test(app, a.ergebnis, a.step)
 
     dokumente = QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation) or None
     o = orte.ermitteln(programmordner(), a.daten, dokumente=dokumente)

@@ -56,7 +56,7 @@ def ergebnis_html(erg):
     if ze.get("text"):
         info.append(("Frachtzone", ze["text"]))
     zv = erg.get("zone_versand") or {}
-    if zv.get("text"):
+    if zv.get("text") and ze.get("zone"):      # ohne Empfänger-PLZ keine Versandzone (Laptop-Test 29.11.2026)
         info.append(("Versandzone", zv["text"]))
     g = erg.get("gewicht") or {}
     if g:
