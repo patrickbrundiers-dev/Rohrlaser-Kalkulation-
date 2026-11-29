@@ -65,6 +65,10 @@ def _probe_aufraeumen(con, kuerzel, lauf):
                     (list(kuerzel), list(kuerzel)))
         muster = [f"{sb.BENUTZER_PRAEFIX}{k}:%" for k in kuerzel] + [f"{sb.PLATZ_PRAEFIX}{PLATZ_PRAEFIX}{lauf}-%"]
         con.execute("DELETE FROM einstellungen WHERE name LIKE ANY(%s)", (muster,))
+
+
+def _probe_logins_loeschen(con, kuerzel):
+    """Probe-Zugänge entfernen (als Verwalter; die Daten löscht vorher _probe_aufraeumen als Programmkonto)."""
     for k in kuerzel:
         with contextlib.suppress(Exception):
             con.execute(f'DROP ROLE IF EXISTS "{sb.login_name(k)}"')
@@ -204,7 +208,9 @@ def lauf(server, plaetze=25, runden=10, nummern=False, melden=print, adresse="12
             os.environ.pop("ROHRLASER_ARBEITSPLATZ", None)
         else:
             os.environ["ROHRLASER_ARBEITSPLATZ"] = merk_platz
-        with server.verwalter_verbinden(sb.DATENBANK) as con:
+        with server.programm_verbinden() as con:     # Programmdaten nie als Superuser (Systemaudit SA-02)
             _probe_aufraeumen(con, kuerzel, lauf)
+        with server.verwalter_verbinden(sb.DATENBANK) as con:
+            _probe_logins_loeschen(con, kuerzel)
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)
