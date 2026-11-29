@@ -149,6 +149,42 @@ html = fracht_seite.ergebnis_html(dict(status="ok", zeilen=[], zone_empfang=dict
 assert "Versandzone" in html
 ok("L5 Frachtkosten: Versandzone erst mit Empfänger-PLZ")
 
+# ---------------------------------------------------------------- L7 Einstellungen (vollständiger Seitendurchlauf)
+f.reiter.setCurrentWidget(f.bereich)
+nav = f.bereich.unter
+nav.ebene_setzen("experte", merken=False)
+QApplication.processEvents()
+fm = nav.baum.fontMetrics()
+zu_lang = [t for it, t in zip(nav.items, nav.titel) if not it.isHidden()
+           and fm.horizontalAdvance(t) > nav.baum.viewport().width() - nav.baum.visualItemRect(it).x() - 4
+           and fm.horizontalAdvance(t) < 240]
+assert not zu_lang, zu_lang
+assert "Maschinen" not in [nav.baum.topLevelItem(i).text(0) for i in range(nav.baum.topLevelItemCount())]
+ok("L7 Navigation: alle Seitentitel ganz lesbar, Gruppe „Maschinen und Schneiden“ statt zweimal „Maschinen“")
+
+
+def seite(schluessel):
+    return next(x for x in nav.seiten if getattr(x, "schluessel", None) == schluessel)
+
+
+s_mail = seite("e_angebot_mail")
+f.bereich.zeigen(s_mail)
+QApplication.processEvents()
+betreff = s_mail.felder["angebot_mail_betreff"]
+assert betreff.width() >= 260, betreff.width()
+assert betreff.width() >= min(betreff.maximumWidth(), betreff.fontMetrics().horizontalAdvance(betreff.text()) + 12), \
+    (betreff.width(), betreff.text())
+ok(f"L7 Textfelder nutzen den Platz (Betreff {betreff.width()} px)")
+s_fert = seite("e_fertigung")
+f.bereich.zeigen(s_fert)
+QApplication.processEvents()
+for name in ("produktionsschritte", "fertigung_status"):
+    w = s_fert.felder[name]
+    zeilen = w.toPlainText().count("\n") + 1
+    if zeilen <= 11:
+        assert w.height() >= (zeilen + 1) * w.fontMetrics().lineSpacing(), (name, zeilen, w.height())
+ok("L7 Fertigung: Listen so hoch wie ihr Inhalt")
+
 f.close()
 db.schliessen()
 

@@ -12996,13 +12996,16 @@ def kapitel_einstellungen(i):
     i.kapitel("Einstellungen", marke="einstellungen")
     i.text("Der Reiter <i>Einstellungen</i> enthält alle Voreinstellungen und die Stammdaten außer den Kunden "
            "([[stammdaten]]). Links steht die Navigation nach Themen: <i>Allgemein</i> (Funktionen, Firma, Mein "
-           "Arbeitsplatz, Ablage und Teilen), <i>Kalkulation</i>, <i>Angebot</i>, <i>Material</i>, <i>Maschinen</i>, "
-           "<i>Blech</i>, <i>Schweißen und Konstruktion</i>, <i>Kunden</i>, <i>Import</i> und <i>Fertigung und "
+           "Arbeitsplatz, Ablage und Teilen), <i>Kalkulation</i>, <i>Angebot</i>, <i>Material</i>, <i>Maschinen und "
+           "Schneiden</i>, <i>Blech</i>, <i>Schweißen und Konstruktion</i>, <i>Kunden</i>, <i>Import</i> und <i>Fertigung und "
            "Versand</i>; jede Einstellung steht auf der Seite ihres Themas neben den passenden Stammdaten. Darüber das "
            "<b>Suchfeld</b>: es zeigt nur die Seiten, deren Titel, Spalten oder Einstellungen zum Suchwort passen, und "
            "auf diesen Seiten nur die passenden Einstellungen (z. B. „gewinn“). Enter öffnet den ersten Treffer, "
            "das × im Feld zeigt wieder alles. Seiten mit 🔒 ändert nur der Admin ([[passwort]]). Die Seiten mit "
-           "Einstellungen entstehen erst, wenn Sie sie zum ersten Mal öffnen; so startet das Programm schneller.",
+           "Einstellungen entstehen erst, wenn Sie sie zum ersten Mal öffnen; so startet das Programm schneller. "
+           "Die Navigation ist so breit, dass jeder Seitentitel ganz lesbar ist; Textfelder (Briefkopf, Betreff, "
+           "Ordner) nutzen den freien Platz, und Listen mit einer Zeile je Eintrag (z. B. Produktionsschritte) sind "
+           "so hoch wie ihr Inhalt, bis 12 Zeilen.",
            kurz=True)
     i.bild("einstellungen_suche", "Einstellungen: Suche nach „gewinn“", hoehe=60 * mm, legende=[
         (1, "<b>Suchfeld</b>"), (2, "Navigation: nur Seiten mit Treffern"),

@@ -19,7 +19,7 @@ GRUPPEN = (
     ("Kalkulation", ("e_zuschlaege", "e_gewinn_gestaffelt", "e_kosten", "vorgaben", "zeitvorgaben", "zusatzarbeiten", "arbeitsgang_regeln")),
     ("Angebot", ("e_neue_angebote", "e_pdf_texte", "e_automatik", "e_angebot_mail", "e_materialanfrage", "e_mail_vorlagen")),
     ("Material", ("profile", "werkstoffe", "oberflaechen", "preise", "material_lieferanten", "materialstamm", "e_erp_preise", "lieferlaengen", "material_index", "e_lieferlaengen", "e_verschachtelung", "e_listen")),
-    ("Maschinen", ("maschinen", "schneiddaten", "gewinde", "pruefregeln")),
+    ("Maschinen und Schneiden", ("maschinen", "schneiddaten", "gewinde", "pruefregeln")),
     ("Blech", ("e_blech", "blech_werkstoffe", "blechlaser", "blech_kfaktoren")),
     ("Dreh- und Frästeile", ("e_drehfraes", "e_drehfraes_grenzen", "drehfraes_werkstoffe")),
     ("Schweißen und Konstruktion", ("e_schweissen", "e_knick_steck", "schweissverfahren", "schweiss_kennwerte",
@@ -215,16 +215,17 @@ class NavigationsReiter(QWidget):
             g.setHidden(True)
             self.gruppen[name] = g
 
-    BREITE_MAX = 290
+    BREITE_MAX = 300
 
     def _breite_anpassen(self, titel):
         """Navigation so breit, dass der Seitentitel ganz passt (Laptop-Test 29.11.2026: „Darstellung und
         Bedienoberflä…“), mindestens 220, höchstens BREITE_MAX px; länger: „…“ und Tooltip."""
         brauche = (self.baum.fontMetrics().horizontalAdvance(titel) + 2 * self.baum.indentation()
-                   + self.baum.style().pixelMetric(QStyle.PM_ScrollBarExtent) + 28)
+                   + self.baum.style().pixelMetric(QStyle.PM_ScrollBarExtent) + 44)
         breite = min(self.BREITE_MAX, max(self.baum.maximumWidth(), brauche))
         if breite != self.baum.maximumWidth():
             self.baum.setMaximumWidth(breite)
+            self.baum.setMinimumWidth(breite)       # sonst bleibt der Baum bei seiner Vorzugsbreite (~256 px)
             for w in (self.suche, self.ebene_info):
                 w.setMaximumWidth(breite)
 

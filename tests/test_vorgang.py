@@ -42,7 +42,7 @@ for n, tage in enumerate((0, 40, 5)):
     ids.append(a)
 au.neu_laden()
 spalte = {au.modell.headerData(c, Qt.Horizontal): c for c in range(au.modell.columnCount())}
-assert {"Vorgang", "Gültig bis", "Status"} <= set(spalte)
+assert {"Vorgang", "Gültig bis", "Kalkulation"} <= set(spalte)     # Spalte Status heißt seit 0.9.569 Kalkulation
 assert all(z.get("vorgang") is None for z in au.modell.zeilen)
 assert {au.modell.wert(r, spalte["Vorgang"]) for r in range(au.modell.rowCount())} == {"Entwurf"}
 ok("Neue Angebote: Vorgang Entwurf, Gültig bis = Datum + 30 Tage")
