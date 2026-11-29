@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.580", "<b>Befunde aus dem Performance-Test</b>: Der Server-Dienst hält eine Verbindung zur Datenbank, statt "
+                "bei jeder Runde zwei neue aufzubauen (vorher rund 1.400 Anmeldungen je Stunde und 15 MB "
+                "Server-Protokoll am Tag). Die Messung <i>Programmstart</i> zählt die Zeit nicht mehr mit, in der ein "
+                "Anmelde- oder Rückfragefenster auf eine Eingabe wartet. Angebotsliste, Reiterwechsel und der Abgleich "
+                "mit dem Server melden ihre Schritte im Zeitwächter einzeln, und ein neuer Höchststand des "
+                "Arbeitsspeichers nennt die Aktion dazu, damit langsame Stellen am eigenen PC sichtbar werden "
+                "[[zeitwaechter]].",
+     "Server-Dienst mit einer Verbindung; Startmessung ohne Wartezeit; genauere Zeit- und Speichermessung."],
     ["0.9.579", "<b>Systemaudit: Rechte am Server nicht umgehbar</b>: Am zentralen Server greifen die Einzelrechte "
                 "jetzt immer, auch bei Datenübernahme-Einstellungen; Tabellen, Trigger und Funktionen ändern nur "
                 "noch Verwalter. Der Server selbst liest und schreibt die Programmdaten nie mehr als Superuser, so "
