@@ -1,0 +1,104 @@
+# NexTube / Rohrlaser Angebotskalkulation – Regeln für KI-Entwicklung
+
+Gilt für jede KI, die in diesem Repository arbeitet (Claude, Codex und andere), und für Menschen genauso.
+Inhaber und einzige Freigabestelle: Patrick (`patrickbrundiers-dev`). Sprache in Code, Commits, PRs und Doku: Deutsch.
+
+Diese Datei fasst die Arbeitsregeln zusammen, die bisher nur im Projektgedächtnis standen. Was Patrick in einer
+Aufgabe ausdrücklich anders sagt, gilt vor dieser Datei. Hintergrund der Grundentscheidungen:
+[docs/entscheidungen/README.md](docs/entscheidungen/README.md). Einrichten, Tests, Release:
+[docs/entwicklung/README.md](docs/entwicklung/README.md).
+
+## 1. Ablauf einer Änderung
+
+1. Eigener Zweig je Aufgabe, nie direkt auf `main` schreiben. Präfix: `claude/…` für Claude, `codex/…` für Codex.
+2. Vor dem Ändern die betroffenen Module lesen; vorhandene Funktionen nutzen statt neu bauen.
+3. Große oder riskante Vorhaben (Rechenkern, STEP/Geometrie, Nesting, Datenbankschema, Server, Lizenz, Update,
+   Installer, großer UI-Umbau) zuerst als Plan vorlegen und auf Patricks Freigabe warten.
+4. Änderung klein halten, Tests ergänzen, Bedienungsanleitung anpassen (Abschnitt 4).
+5. Pull Request als Entwurf öffnen, Vorlage `.github/PULL_REQUEST_TEMPLATE.md` ausfüllen.
+6. Wenn fertig: „Ready for review“. Erst dann laufen die Prüfungen (Entwürfe werden nicht geprüft).
+7. Gemergt wird nur mit grünem Check `tests` (auf `main` per Ruleset erzwungen). Merge-Freigabe siehe Abschnitt 6.
+8. Online geht eine Version erst über das Sammel-Release mit Testkanal und Patricks Freigabe (Abschnitt 7).
+
+Parallele Arbeit: Mehrere KI-Sitzungen arbeiten gleichzeitig. Keine fremde, noch offene Arbeit überschreiben.
+Droht ein Konflikt mit einem offenen PR (gleiche Dateien), erst dessen Merge abwarten. Merge-Konflikte mit `main`
+selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pushen.
+
+## 2. Versionen und Schema
+
+- Programmversion: `programm/rohrlaser/__init__.py` `VERSION = "0.9.x"`. Jede PR, die das Programm ändert,
+  zählt hoch: **direkt vor dem Merge `main` holen, dann main + 1** (nie ein Rückschritt, nie dieselbe Nummer
+  zweimal). Neue Version oben in `programm/rohrlaser/neuerungen.py` eintragen (`tests/test_anleitung.py` prüft das).
+- Reine Doku- oder Workflow-Änderungen brauchen keine neue Version.
+- Datenbankschema: `SCHEMA_VERSION` in `programm/rohrlaser/datenbank.py` (und `SCHEMA` in `zugang_daten.py`)
+  genauso eindeutig hochzählen; Hebung in `datenbank.py`, vorhandene Daten bleiben erhalten.
+- 1.0.0 wird ein bewusster Meilenstein, nicht automatisch erreicht (Entscheidung E-03).
+
+## 3. Tests und Prüfungen
+
+- Alle Tests: `python werkzeuge/mit_pg.py -- python tests/alle.py` (nicht als root, `initdb` verweigert root;
+  im Cloud-Container `runuser -u nobody -- env HOME=/tmp QT_QPA_PLATFORM=offscreen python3 …`).
+- Einzelne Tests: `tests/alle.py --nur MUSTER` oder die Datei direkt starten.
+- Jede neue Testdatei `tests/test_*.py` muss in `tests/alle.py` stehen (`TESTS`, `LANGSAM` oder `EIGEN`),
+  sonst wird der Lauf rot.
+- Lint: `ruff check programm tests werkzeuge anleitung` (Version fest in `requirements-dev.txt`).
+- Nach einem roten Lauf nur die roten Tests wiederholen, bis sie grün sind.
+- Nie behaupten, ein Test sei grün, der nicht gelaufen ist. Übersprungene und nicht ausgeführte Tests nennen.
+- Referenzwerte (Kalkulation, STEP-Messung, Abnahme) nur mit fachlicher Begründung ändern, nie damit ein Fehler grün wird.
+- Laufzeit zählt: Optimierungen müssen bitgleiche Ergebnisse liefern, sonst Patrick fragen.
+
+## 4. Doku-Pflichten
+
+- Jede Programmänderung passt die Bedienungsanleitung an (`anleitung/erzeuge_anleitung.py`), sonst eine
+  Commit-Zeile `Anleitung: unverändert, weil …` (`tests/pruefe_anleitung_geaendert.py`). Die PDF nie einchecken.
+- Änderungen an Server-Teilen passen das IT-Handbuch an (`anleitung/erzeuge_it_handbuch.py`) oder begründen
+  mit `IT-Handbuch: unverändert, weil …`.
+- Sichtbare Änderungen bekommen Vorher-Nachher-Bilder (Vergleichsseite), bevor sie als fertig gelten.
+
+## 5. Fachliche Grundregeln (nie ohne Patrick ändern)
+
+- Konturen müssen **immer zu 100 % mit der STEP** übereinstimmen (Lage und Form). Bauteile im Export nie verschieben.
+- Rohre mit Gravuren immer als Rohr erkennen, nie automatisch als Frästeil.
+- STEP mit mehreren Teilen nie automatisch als Satz.
+- Stecknasen nie in die Außenwand; Rohre mit Konturen, Gehrung oder Nahtvorgabe nie drehen.
+- Schnitt: zwei benachbarte gerade Enden teilen einen Schnitt; Gehrungen mit Teileabstand.
+- Kein Restelager: Verschnitt nur melden.
+- Packen: nie Rohr in Rohr (nur U in U, Winkel ineinander).
+- Gewinde, Senken, Flowdrill, Bohren nur in €/Stück. Kein Gewinn auf Zukauf und Bleche, nur Aufschlag.
+- Staffeln nur anlegen, wenn sie in Anfrage oder Formular sicher erkannt sind; unsichere nur als Hinweis.
+- Kundennummer bei Neukunden immer von Hand.
+- Materialanfrage Rohr nie mit Dateien, ohne Staffel-Stückzahlen, ohne 6.000-mm-Angabe, ohne Gewicht.
+- Schritte aus einem Editor gelten in allen Editoren (Rohr, Blech, Baugruppe, Satz in 3D).
+- Suchen ohne Groß-/Kleinschreibung (`suchtext()`).
+- PostgreSQL ist die einzige Datenbank für Hauptdaten (je PC eingebettet oder zentraler Server);
+  SQLite nur als Austausch- und Sicherungsformat.
+- KI-Funktionen im Programm: **nie ins Internet**, alles lokal (keine Cloud-APIs, Modelle nur per Datei/Netzwerkordner).
+
+## 6. Rechte der KI
+
+Erlaubt: Repository lesen, planen, auf eigenen Zweigen ändern, Tests schreiben und laufen lassen, Doku
+aktualisieren, PRs öffnen, Fehler ehrlich melden.
+
+Nicht erlaubt:
+
+- direkt auf `main` schreiben, Rulesets oder Schutzregeln ändern oder umgehen, force-push auf `main`;
+- Releases oder die Freigabe im Environment `produktiv` auslösen (das macht nur Patrick);
+- Produktivdaten oder Produktivdatenbanken für Tests nutzen;
+- Schlüssel, Passwörter, Tokens, Lizenzen, `.pem`/`.lizenz`-Dateien einchecken oder in Prompts geben;
+- bestehende Funktionen ohne nachvollziehbaren Grund entfernen.
+
+Merge: Patrick hat eine Dauerfreigabe erteilt. Claude-Sitzungen mergen ihre eigenen fertigen PRs, sobald `tests`
+grün ist und kein Konflikt besteht. **Codex mergt nicht**, solange Patrick das nicht ausdrücklich freigibt;
+Codex arbeitet zuerst an Prüfungen und kleinen Aufgaben.
+
+## 7. Release
+
+- Windows-Build nur als Sammel-Release von Hand (Actions → Paket → Run workflow, Zweig `main`).
+- Ablauf (Ziel laut Entscheidung E-04, wird im Workflow `paket.yml` eingeführt): Bau und Prüfung → Testkanal `update-test` → Patrick prüft am Staging-PC → Freigabe im Environment
+  `produktiv` → dieselben Dateien gehen online, dazu ein fester Release-Tag `v0.9.x`, der nie überschrieben wird.
+- Veröffentlichte Tags und Dateien nie stillschweigend ersetzen.
+
+## 8. Pull Request
+
+Jeder PR nennt: Ziel, Ausgangslage, Umsetzung, betroffene Module, Tests mit echtem Ergebnis, Laufzeit,
+Risiko, Rückweg. Die Vorlage liegt in `.github/PULL_REQUEST_TEMPLATE.md`.

@@ -1,0 +1,90 @@
+# Grundentscheidungen (ADR)
+
+Wichtige Entscheidungen mit Kontext und Folgen, damit spätere Änderungen sie nicht unbeabsichtigt umkehren.
+Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung wird nicht gelöscht, sondern als
+„ersetzt durch E-xx“ markiert. Entschieden hat jeweils Patrick.
+
+| Nr. | Entscheidung | Datum | Stand |
+|---|---|---|---|
+| E-01 | Merge automatisch nach grünem `tests`, Freigabe beim Release | 29.11.2026 | gilt |
+| E-02 | Kein Zweig `develop`, `main` ist die Integrationsstufe | 29.11.2026 | gilt |
+| E-03 | Versionsreihe 0.9.x bleibt, 1.0.0 als Meilenstein | 29.11.2026 | gilt |
+| E-04 | Staging über Testkanal vor jedem produktiven Release | 29.11.2026 | wird eingeführt |
+| E-05 | Codex nur nach `AGENTS.md`, eigene Zweige, anfangs ohne Merge | 29.11.2026 | gilt |
+| E-06 | Keine Umstrukturierung nach `src/…` | 29.11.2026 | gilt |
+| E-07 | PostgreSQL einzige Datenbank für Hauptdaten | 19.11.2026 | gilt |
+| E-08 | Zentraler Server zusätzlich zum Einzelplatz | 29.11.2026 | gilt |
+| E-09 | Konturen immer 100 % wie die STEP | 25.10.2026 | gilt |
+| E-10 | KI-Funktionen nur lokal, nie ins Internet | 20.11.2026 | gilt |
+| E-11 | Online-Update signiert aus öffentlichem Repository `Rohrlaser-Updates` | 10/2026 | gilt |
+
+## E-01 Merge automatisch nach grünem `tests`, Freigabe beim Release
+
+- **Kontext:** Viele KI-Sitzungen arbeiten parallel; Patrick hat eine Dauerfreigabe für fertige PRs erteilt.
+  Alle PRs laufen über Patricks GitHub-Konto, GitHub verbietet die Freigabe des eigenen PRs. Eine Pflicht-Freigabe
+  je PR (Review, CODEOWNERS) würde jeden Merge blockieren. `main` war bis 29.11.2026 ohne Schutz.
+- **Entscheidung:** Ruleset auf `main`: nur per PR, Pflicht-Check `tests`, kein Force-Push, kein Löschen; ohne
+  Pflicht-Review. Patricks Freigabe sitzt beim produktiven Release (E-04).
+- **Folgen:** Ein roter oder ungeprüfter Stand kann nicht mehr auf `main`. Entwurfs-PRs lassen sich erst nach
+  „Ready for review“ und grünem Lauf mergen.
+
+## E-02 Kein Zweig `develop`
+
+- **Kontext:** Plan NexTube Entwicklungsarchitektur 1.0 schlug `develop` vor. Produktiv ist bei uns nicht `main`,
+  sondern erst das Sammel-Release.
+- **Entscheidung:** Kein `develop`. Feature-Zweige → PR → `main` → Sammel-Release.
+- **Folgen:** Ein Merge pro Änderung statt zwei, weniger Konflikte zwischen parallelen Sitzungen.
+
+## E-03 Versionsreihe 0.9.x bleibt
+
+- **Kontext:** Programm, Online-Update, Lizenz und Sicherungen vergleichen die Versionsnummer; jede PR zählt die
+  letzte Stelle hoch.
+- **Entscheidung:** 0.9.x bleibt. 1.0.0 setzt Patrick bewusst, z. B. nach Einführung von Staging und Abnahme.
+- **Folgen:** Kein Umbau der Versionsprüfungen. Jedes Release bekommt zusätzlich einen festen Tag `v0.9.x` (E-04).
+
+## E-04 Staging über Testkanal
+
+- **Kontext:** Das Sammel-Release ging bisher direkt an alle Installationen. Der Kanal `update-test` existiert.
+  Die Release-Tags `aktuell` und `update-dateien` werden bei jedem Release überschrieben.
+- **Entscheidung:** Bau einmal → Testkanal `update-test` → Patrick prüft am Staging-PC → Freigabe im Environment
+  `produktiv` → dieselben Dateien gehen online, dazu ein fester Release-Tag `v0.9.x`.
+- **Folgen:** Release dauert länger, ist aber nachvollziehbar und vorher geprüft. Staging-PC und Testdaten legt Patrick fest.
+
+## E-05 Codex
+
+- **Kontext:** Codex soll neben Claude mitarbeiten; die Arbeitsregeln standen nur im Claude-Projektgedächtnis.
+- **Entscheidung:** Regeln in `AGENTS.md` (beide lesen sie). Codex auf Zweigen `codex/…`, anfangs Prüfungen und
+  kleine Aufgaben, kein eigener Merge ohne Patricks Freigabe; nie dieselben Dateien wie ein laufender Claude-PR.
+
+## E-06 Keine Umstrukturierung nach `src/…`
+
+- **Kontext:** Das Zielbild des Plans (`src/domain`, `src/infrastructure` …) würde rund 700 Module verschieben.
+- **Entscheidung:** Struktur bleibt flach. Neue Module folgen den bestehenden Namensgruppen.
+- **Folgen:** Keine Import-Brüche für Cython-Bau, Update-Paketliste, Tests und parallele PRs.
+
+## E-07 PostgreSQL einzige Datenbank
+
+- **Entscheidung (19.11.2026):** PostgreSQL für alle Hauptdaten, je PC eingebettet; SQLite nur als Datei für
+  Austausch, Sicherung und Cache. Kein SQLite-Rückfall.
+
+## E-08 Zentraler Server
+
+- **Entscheidung (29.11.2026, Serverausbau A–E):** Zusätzlich zum Einzelplatz ein zentraler PostgreSQL-Server im
+  Firmennetz (NexTube-Server-Setup, Einrichtungs-Assistent, Update mit Pflichtsicherung und Rückweg). Beide
+  Betriebsarten bleiben.
+
+## E-09 Konturen 100 % wie die STEP
+
+- **Entscheidung (25.10.2026):** Konturen stimmen immer zu 100 % mit der STEP überein (Lage und Form); Bauteile
+  im Export werden nie verschoben. Optimierungen müssen bitgleiche Ergebnisse liefern.
+
+## E-10 KI nur lokal
+
+- **Entscheidung (20.11.2026):** KI-Funktionen im Programm arbeiten nur auf dem PC bzw. im Firmennetz; keine
+  Cloud-APIs, keine Downloads, Modelle nur per Datei oder Netzwerkordner.
+
+## E-11 Online-Update
+
+- **Entscheidung (10/2026):** Update-Dateiliste Ed25519-signiert (eigener Schlüssel), Pakete im öffentlichen
+  Repository `Rohrlaser-Updates`, nur geänderte Dateien, Prüfsumme je Datei, atomares Ersetzen; zusätzlich
+  Offline-Update-Datei `.rlupdate`.
