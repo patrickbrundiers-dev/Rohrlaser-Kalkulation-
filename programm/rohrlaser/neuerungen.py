@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.568", "<b>Entwickler-Anmeldung ohne USB-Stick</b>: Der Entwickler-Ausweis ist jetzt im Programm "
+    ["0.9.570", "<b>Entwickler-Anmeldung ohne USB-Stick</b>: Der Entwickler-Ausweis ist jetzt im Programm "
                 "eingebaut. Der Entwickler meldet sich an jeder Installation, auch nach einer Neuinstallation, nur mit "
                 "seinem Passwort an. Im Programm steht dafür kein Passwort, nur der verschlüsselte und signierte "
                 "Ausweis.", "Entwickler-Anmeldung an jeder Installation ohne USB-Stick"],
