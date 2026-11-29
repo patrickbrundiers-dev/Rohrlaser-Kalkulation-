@@ -2712,7 +2712,10 @@ def kapitel_angebot(i):
             "je Abmessung, Stangenwechsel), + Zusätzliche Bearbeitung (Gewinde, Zusatzarbeiten), + Zuschläge, "
             "= <b>Herstellkosten</b>, + Programmierkosten, + Pauschalen und Aufschläge (Pauschale je Abmessung, "
             "Angebotsaufschlag), + Zukaufteile, = <b>Selbstkosten</b>, + Gewinn (auf die Selbstkosten), + Fracht "
-            "(ohne Gewinn), + Skonto, = <b>Verkaufspreis</b> ([[gewinn_basis]]). Ein Klick auf "
+            "(ohne Gewinn), + Skonto, = <b>Verkaufspreis</b> ([[gewinn_basis]]). Seit 0.9.572 ist der "
+            "Verkaufspreis genau die Summe im Angebots-PDF: Die Stückpreise stehen dort auf Cent gerundet, die "
+            "Differenz zur ungerundeten Rechnung (meist wenige Cent) steht unter <i>Rundung</i>. Kopf, PDF, "
+            "Auftragsbestätigung und Auftrag zeigen dieselben Positionspreise. Ein Klick auf "
             "eine Gruppe mit ▸ klappt ihre Kostenarten auf. <b>Kostenarten einzeln</b> zeigt alle Kostenarten mit "
             "ihrer Mengenangabe, der <b>Kostenwasserfall</b> dieselben Gruppen als Balken: jeder beginnt dort, wo der "
             "vorige endet, die Summen (Herstellkosten, Selbstkosten, Verkaufspreis) reichen von 0 bis zum Betrag. So ist auf einen Blick zu "
@@ -11542,7 +11545,11 @@ def kapitel_automatik(i):
     i.liste("<b>Auftrag starten</b>: Das Fenster <i>Beauftragt</i> hat Häkchen für die Schritte danach: "
             "Auftragsbestätigung, Materialbestellung, Werkstattpapiere, Übergabe an CAM, Etiketten. Das Programm "
             "merkt die Auswahl je Arbeitsplatz und erledigt sie nach OK nacheinander; die Einblendung zeigt, was "
-            "entstanden ist.",
+            "entstanden ist. Fragt ein Schritt nach (z. B. Etiketten), nennt der Fenstertitel ihn (<i>Auftrag "
+            "starten, Schritt 3 von 4</i>), <b>Überspringen</b> lässt nur diesen Schritt aus. Danach folgt als "
+            "letzter Schritt <i>Nächster Schritt: Angebot in Auftrag übernehmen</i>. Ist eine Datei wie "
+            "<i>Werkstattpapiere.pdf</i> noch in einem anderen Programm geöffnet, speichert das Programm unter "
+            "<i>… (2).pdf</i> und sagt es.",
             "<b>Lieferantenantwort einlesen</b>: In den Lieferantenangeboten ([[lieferantenangebote]]) liest "
             "<b>Mail/PDF einlesen …</b> Preise je Abmessung (€/kg, je 100 kg, €/t, €/m, €/Stange), Lieferzeit und "
             "Bindefrist aus der Antwort. Die Zeilen sind gelb, bis Sie sie mit <b>Übernehmen</b> bestätigen.",
