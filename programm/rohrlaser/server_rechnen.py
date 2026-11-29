@@ -51,6 +51,63 @@ AUTO_DATEIEN = 10           # … oder ab so vielen Dateien
 _FORTSCHRITT = re.compile(r"^\[(\d+)/(\d+)\]")
 # Ein-/Ausgabe der Messung: setzt jeder Rechner selbst (eigene Pfade); alles andere ist die Rechnung
 _EA = {"--liste": 1, "--ausgabe": 1, "--netze": 1, "--json": 1, "--zwischenstand": 1, "--virtuell": 1}
+# Systemaudit 29.11.2026 (SA-03): Aufträge schreibt jeder Mitarbeiter (auch mit Leserecht) in die Tabelle, der
+# Rechner-Dienst führt das Messprogramm mit seinen Rechten aus. Nur diese Angaben der Rechnung gehen deshalb an das
+# Messprogramm, jede mit geprüftem Wert; Ein-/Ausgabepfade (--json, --ausgabe …) und Dateien außerhalb der Ablage nie.
+_ZAHL = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
+_ERLAUBT = {"--prozesse": _ZAHL, "--zeitlimit": _ZAHL, "--flach-laenge": _ZAHL, "--gekantet-anteil": _ZAHL,
+            "--naht-spalt": _ZAHL, "--null-aufmass": _ZAHL, "--flachstahl-bis": _ZAHL, "--cache-mb": _ZAHL,
+            "--abwicklungskern-stichprobe": _ZAHL, "--abwicklungskern": re.compile(r"^(aus|vergleich|an)$"),
+            "--kennung": re.compile(r"^[0-9A-Za-z._+-]{0,40}$"), "--cache": None,
+            "--normteile-voll": False, "--lesecache": False, "--netze-linien": False, "--netze-fein": False}
+
+
+class AuftragUngueltig(ValueError):
+    """Rechenauftrag mit Angaben, die der Rechner-Dienst nicht ausführt."""
+
+
+def sichere_argumente(args):
+    """Angaben eines Rechenauftrags auf die erlaubte Rechnung prüfen (SA-03). Ergebnis: Liste; AuftragUngueltig bei
+    einer unbekannten Angabe oder einem unpassenden Wert (der Auftrag endet dann mit Fehler, nichts wird gerechnet).
+    --cache bekommt immer den Zwischenspeicher des Servers (_cache_tauschen)."""
+    if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+        raise AuftragUngueltig("Angaben sind keine Liste von Texten")
+    out, i = [], 0
+    while i < len(args):
+        a = args[i]
+        if a not in _ERLAUBT:
+            raise AuftragUngueltig(f"Angabe {a[:40]!r} ist im Rechenauftrag nicht erlaubt")
+        pruefung = _ERLAUBT[a]
+        if pruefung is False:               # Schalter ohne Wert
+            out.append(a)
+            i += 1
+            continue
+        if i + 1 >= len(args):
+            raise AuftragUngueltig(f"Angabe {a} ohne Wert")
+        wert = args[i + 1]
+        if pruefung is not None and not pruefung.match(wert):
+            raise AuftragUngueltig(f"Wert {wert[:40]!r} für {a} ist nicht erlaubt")
+        out += [a, wert]
+        i += 2
+    return out
+
+
+def sichere_dateien(ablage, dateien):
+    """Dateien eines Auftrags: nur relative Pfade, die in der Ablage liegen (SA-03). Ergebnis: [Path]."""
+    if not isinstance(dateien, list) or not dateien:
+        raise AuftragUngueltig("keine Dateien im Auftrag")
+    basis = Path(ablage).resolve()
+    out = []
+    for r in dateien:
+        if not isinstance(r, str) or not r or Path(r).is_absolute() or Path(r).drive or ".." in Path(r).parts:
+            raise AuftragUngueltig(f"Datei {str(r)[:60]!r} liegt nicht in der Ablage")
+        d = basis / r
+        try:
+            d.resolve().relative_to(basis)
+        except ValueError:
+            raise AuftragUngueltig(f"Datei {r[:60]!r} liegt nicht in der Ablage") from None
+        out.append(d)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ Einrichten
@@ -386,7 +443,12 @@ class Rechner:
     def rechnen(self, a):
         """Einen Auftrag rechnen (Messprogramm als eigener Prozess). Ergebnis: Endzustand."""
         self.lebenszeichen(a["id"], sofort=True)
-        dateien = [self.ablage / r for r in a["dateien"]]
+        try:                                # nur geprüfte Angaben und Dateien der Ablage (SA-03)
+            dateien = sichere_dateien(self.ablage, a["dateien"])
+            a = dict(a, args=sichere_argumente(a["args"]))
+        except AuftragUngueltig as e:
+            self._setzen(a["id"], zustand=FEHLER, fertig=_jetzt_sql(), meldung=f"Auftrag abgelehnt: {e}")
+            return FEHLER
         fehlt = [str(d) for d in dateien if not d.is_file()]
         if fehlt:
             self._setzen(a["id"], zustand=FEHLER, fertig=_jetzt_sql(), meldung="Datei fehlt am Server: " + fehlt[0])

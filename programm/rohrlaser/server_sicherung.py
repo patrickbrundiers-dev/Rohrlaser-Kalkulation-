@@ -172,7 +172,7 @@ def _sha256(p):
 
 
 def ziel2_lesen(server):
-    with server.verwalter_verbinden(sb.DATENBANK) as con:
+    with server.programm_verbinden() as con:        # Programmdaten nie als Superuser (SA-02)
         return str(sb.info_lesen(con).get(ZIEL2) or "").strip()
 
 
@@ -188,7 +188,7 @@ def ziel2_setzen(server, pfad):
             probe_.unlink()
         except OSError as e:
             raise SicherungFehler(f"Zweites Ziel {pfad} ist nicht beschreibbar: {e}") from e
-    with server.verwalter_verbinden(sb.DATENBANK) as con:
+    with server.programm_verbinden() as con:
         sb.info_setzen(con, **{ZIEL2: pfad})
     return pfad
 
@@ -324,7 +324,7 @@ def sichern(server, anlass=TAEGLICH, behalten=BEHALTEN, melden=print):
     konfiguration_sichern(server, neben(datei, KONFIG))
     abweichung = probe(server, datei, soll)
     gut = not abweichung
-    with server.verwalter_verbinden(sb.DATENBANK) as con:
+    with server.programm_verbinden() as con:
         info = sb.info_lesen(con)
     ablage = ablage_lokal(server, info)
     dok = None
@@ -355,7 +355,7 @@ def sichern(server, anlass=TAEGLICH, behalten=BEHALTEN, melden=print):
         except (OSError, SicherungFehler) as e:
             z2_text = f"FEHLER: {e}"[:300]
             melden(f"Zweites Ziel {z2}: {e}")
-    with server.verwalter_verbinden(sb.DATENBANK) as con:
+    with server.programm_verbinden() as con:
         werte = dict(sicherung_zeit=datetime.datetime.now().isoformat(timespec="seconds"), sicherung_datei=str(datei),
                      sicherung_probe="ok" if gut else "FEHLER: " + "; ".join(abweichung[:5]),
                      sicherung_mb=f"{mb:.1f}", sicherung_zeilen=str(zeilen))
@@ -534,6 +534,7 @@ def zurueckholen(server, datei, melden=print, mit_ablage=True, mit_zertifikat=Fa
             _probe_loeschen(con, d)
     with server.verwalter_verbinden(sb.DATENBANK) as con:
         sb.rollen_einrichten(con)       # Verbindungsrecht auf die neue Datenbank, Serverfunktionen
+    with server.programm_verbinden() as con:
         info = sb.info_lesen(con)
     melden(f"Server auf den Stand von {datei.name} gesetzt (geprüft: {len(soll)} Tabellen gleich). Die "
            "Arbeitsplätze verbinden sich neu."

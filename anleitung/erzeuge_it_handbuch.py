@@ -629,6 +629,17 @@ def kapitel_netzwerk(i):
            f"eines Benutzers über die Funktion <i>{srt.FUNKTION_PFLEGEN}</i> (SECURITY DEFINER, nur "
            f"{sb.ROLLE_VERWALTER}): keine eigenen Gruppen, nur Gruppen, die der Aufrufer selbst hat. Bestehende und "
            "neue Logins bekommen zunächst alle Gruppen; die Gruppen nicht von Hand vergeben.")
+    i.text(f"<b>Schutz gegen Umgehen</b> (Systemaudit 29.11.2026): Die Trigger <i>rl_recht</i> stehen auf ALWAYS, "
+           "greifen also auch bei <i>session_replication_role = replica</i>. Der Ereignis-Trigger "
+           f"<i>{srt.FUNKTION_DDL}</i> lehnt jede Strukturänderung (Tabellen, Trigger, Funktionen ändern oder löschen) "
+           f"von Logins <i>{sb.LOGIN_PRAEFIX}…</i> ab, die nicht {sb.ROLLE_VERWALTER} sind; die Datenpflege macht "
+           "ohnehin ein Verwalter. Der Superuser liest und schreibt nie in den Programmdaten: Rechner-Dienst, "
+           f"Sicherung, Übernahme und Befehle wie <i>status</i> oder <i>ablage</i> arbeiten als <i>{sb.ROLLE_APP}</i>, "
+           "der Superuser nur für Rollen, Rechte und Datenbanken. Das Abmelden von Mitarbeitern (Funktion "
+           "<i>rl_sitzung_beenden</i>) gehört der Rolle <i>rohrlaser_dienst</i> (ohne Anmeldung, kein Superuser, "
+           "darf nur Verbindungen trennen und Abmeldungen eintragen). Rechenaufträge führt der Dienst nur mit erlaubten "
+           "Angaben und Dateien aus der Ablage aus; Übernahmen nur, wenn der Auftrag vom Login eines Verwalters stammt "
+           "(Spalte <i>login</i>, setzt die Datenbank).")
     i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Rechner-Dienst prüft "
            f"signierte Anmeldeanfragen im Ordner <i>{zs.ORDNER}</i> der Ablage (Entwickler-Ausweis mit dem "
            f"Lizenzschlüssel geprüft, nur für diesen Server, 2 Minuten gültig) und vergibt dem Login "
@@ -1015,6 +1026,15 @@ def kapitel_stoerungen(i):
         ["Befehl „Server …“ zeigt nichts an", "Fensterprogramm ohne Konsole (vor 0.9.574)",
          "ab 0.9.574 steht jede Ausgabe zusätzlich in %TEMP%\\Rohrlaser-Server-Befehl.txt; Server.cmd zeigt sie bei "
          "einem Fehler an"],
+        ["„Server läuft nicht“ bei status, sichern oder lasttest endet mit Fehler, obwohl der Dienst läuft",
+         "vor 0.9.579: pg_ctl status konnte den Ordner pg ohne erhöhte Rechte nicht lesen (Rechte nach S-01)",
+         "ab 0.9.579 zählt der Dienststatus bzw. der Port; vorher Eingabeaufforderung als Administrator"],
+        ["„Keine Berechtigung am Server: Datenbankstruktur ändern … dürfen nur Verwalter“",
+         "eigene Verbindung oder Werkzeug eines Mitarbeiters ohne Verwalterrecht ändert Tabellen oder Trigger",
+         "gewollt (Schutz der Rechte); Strukturänderungen nur als Verwalter"],
+        ["Rechenauftrag „Auftrag abgelehnt: … nicht erlaubt“",
+         "Auftrag mit Angaben oder Dateien außerhalb der Ablage (nicht vom Programm gestellt)",
+         "Auftrag im Programm neu stellen; im Serverprotokoll nachsehen, wer ihn gestellt hat"],
         ["Sicherung vor „Daten importieren“: „permission denied for table server_zustand“",
          "Tabellen des Servers, die der Arbeitsplatz nicht lesen darf (vor 0.9.574)",
          "ab 0.9.574 lässt die Sicherung am Arbeitsplatz sie aus; der Server sichert sie selbst"],
