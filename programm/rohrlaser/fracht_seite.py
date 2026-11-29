@@ -57,7 +57,10 @@ def ergebnis_html(erg):
         info.append(("Frachtzone", ze["text"]))
     zv = erg.get("zone_versand") or {}
     if zv.get("text") and ze.get("zone"):      # ohne Empfänger-PLZ keine Versandzone (Laptop-Test 29.11.2026)
-        info.append(("Versandzone", zv["text"]))
+        # Sonderfunktionen-Test 29.11.2026: „Versandzone RW0A bis 50 km (33*)“ neben „Frachtzone RW2“ las sich wie ein
+        # Fehler; es ist die Zone des Absenders (Abgangsort), nicht die des Empfängers
+        plz = (erg.get("eingaben") or {}).get("absender_plz")
+        info.append(("Abgangszone (Absender)", zv["text"] + (f" – Absender-PLZ {plz}" if plz else "")))
     g = erg.get("gewicht") or {}
     if g:
         info.append(("Gewicht", f"Netto {zahl_als_text(g['netto'], 1)} kg + Verpackung "

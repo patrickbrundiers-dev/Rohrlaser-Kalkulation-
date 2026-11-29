@@ -39,6 +39,16 @@ def bei_preis(summen, netto):
     return dict(netto=netto, gewinn=g, aufschlag=g / k if k > 0 else None, marge=g / w if w > 0 else None)
 
 
+def untergrenzen(summen):
+    """(kurzfristig, langfristig) als Netto-Angebotspreis vor Skonto: preisschicht J1 rechnet die Untergrenzen
+    netto nach Skonto (= Kosten); der Kunde zieht den Skonto aber vom Angebotspreis ab. Sonderfunktionen-Test
+    29.11.2026: langfristig 478,51 € = Selbstkosten zeigte Gewinn −14,36 € (3 % Skonto), richtig 478,51 ÷ 0,97."""
+    s = summen or {}
+    sk = _n(s.get("skonto_satz")) / 100
+    teiler = (1 - sk) if 0 <= sk < 1 else 1.0
+    return _n(s.get("untergrenze_kurz")) / teiler, _n(s.get("untergrenze_lang")) / teiler
+
+
 def zeilen(summen, einst, ziel_kunde=None):
     """Preisstufen aufsteigend: [dict(art, titel, netto, gewinn, aufschlag, marge, unterschied, satz)]; satz = Marge
     der Stufe (Mindest-/Zielmarge) für „Auf … setzen“, sonst None."""
@@ -46,7 +56,7 @@ def zeilen(summen, einst, ziel_kunde=None):
     jetzt = mg.werte(s)
     verkauf = jetzt["verkauf"]
     stufen = []
-    kurz, lang = _n(s.get("untergrenze_kurz")), _n(s.get("untergrenze_lang"))
+    kurz, lang = untergrenzen(s)
     if kurz > 0:
         stufen.append((ART_KURZ, "Preisuntergrenze kurzfristig (nur variable Kosten)", kurz, None))
     if lang > 0:
@@ -81,7 +91,7 @@ def bewertung(summen, einst, unsicher=None):
     m, g = w["marge"], w["gewinn"]
     m_min, m_ziel = _anteil(einst, "mindestmarge"), _anteil(einst, "zielmarge")
     kritisch, knapp = [], []
-    kurz = _n(s.get("untergrenze_kurz"))
+    kurz = untergrenzen(s)[0]
     if kurz > 0 and w["verkauf"] < kurz - 0.005:
         kritisch.append(f"Preis unter der kurzfristigen Preisuntergrenze ({_eur(kurz)} €): deckt nicht einmal die "
                         "variablen Kosten")

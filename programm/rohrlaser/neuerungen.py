@@ -29,9 +29,11 @@ NEUERUNGEN = [
                 "dieselben Positionspreise. Ist ein PDF noch geöffnet, speichert das Programm unter <i>… (2).pdf</i>. "
                 "Nach <i>Beauftragt</i> nennen die Fenster ihren Schritt. Im Nesting-Arbeitsplatz heißt es "
                 "<i>bewiesen optimal: 10 Stangen sind das Minimum</i>, der Lademinimum-Hinweis nennt alle Stangen; "
-                "<i>Meldungen (N neu)</i> zählt nur neue Meldungen.",
+                "<i>Meldungen (N neu)</i> zählt nur neue Meldungen. Preisleiter: Untergrenzen vor Skonto; Zielpreis "
+                "genau getroffen. Fracht: mehr als 10 Pakete (Einstellung) gehen auf Europalette; die Zone des "
+                "Absenders heißt <i>Abgangszone</i>. Materialanfrage: E-Mail-Datei nur speichern, Gruß am Ende.",
      "Warnung Stange zu lang, Kopfband rot bei FEHLER, eine Summe in Kopf/PDF/Auftrag, gesperrtes PDF, klare "
-     "Schritte nach Beauftragt, Nesting-Texte"],
+     "Schritte nach Beauftragt, Nesting-Texte, Preisleiter mit Skonto, Palette statt vieler Pakete"],
     ["0.9.571", "<b>Befunde aus dem Oberflächentest</b>: Aufträge im Status <i>Ausgeliefert</i> oder "
                 "<i>Abgeschlossen</i> zählen nicht mehr in Auslastung und Terminrisiko (auch auf der Startseite). "
                 "Die Kachel <i>Gewinn</i> in der Kalkulation zeigt dieselbe Marge vom Warenwert wie Kopf und "

@@ -10682,7 +10682,9 @@ def kapitel_ausgabe(i, seiten, ablage):
             "<b>Preisleiter</b>: Preisuntergrenze kurzfristig (nur variable Kosten) und langfristig (alle Kosten, "
             "Fracht, Verpackung), Mindestpreis (Mindestmarge), Zielpreis (Zielmarge), Zielpreis des Kunden (aus "
             "<i>Zielpreis …</i>) und Angebotspreis; je Stufe Netto, Gewinn, Aufschlag auf Kosten, Marge vom Warenwert "
-            "und Unterschied zum Angebot.",
+            "und Unterschied zum Angebot. Die Preisuntergrenzen stehen als Angebotspreis vor Skonto (z. B. 478,51 € "
+            "Selbstkosten bei 3 % Skonto: 493,31 €, Gewinn 0). <i>Zielpreis …</i> trifft den Zielpreis genau "
+            "(der Gewinnsatz wird dafür nicht auf 0,01 % gerundet).",
             "<i>Auf Mindestmarge setzen</i> und <i>Auf Zielmarge setzen</i> stellen den Gewinn des Angebots so ein, "
             "dass die volle Kalkulation genau diese Marge erreicht (mit Rückgängig). Die <i>Zielmarge</i> steht unter "
             "Einstellungen → Kalkulation → Gewinn gestaffelt → Zielmarge (Preisleiter) (<i>Angebots-Check: Zielmarge "
@@ -11391,7 +11393,9 @@ def kapitel_ausgabe(i, seiten, ablage):
             "Ohne klassisches Outlook (z. B. das <i>neue</i> Outlook, das keine Programmsteuerung erlaubt) speichert "
             "das Programm eine E-Mail-Datei (<i>&lt;Angebot&gt; Materialanfrage.eml</i>, bei mehreren Lieferanten mit "
             "dem Namen des Lieferanten) im Ordner des Angebots und öffnet sie im Standard-Mailprogramm. Sie ist als "
-            "Entwurf markiert; dort prüfen und senden. <b>Als E-Mail-Datei speichern</b> geht diesen Weg direkt.",
+            "Entwurf markiert; dort prüfen und senden. <b>Als E-Mail-Datei speichern</b> speichert die Datei nur (Doppelklick öffnet "
+            "sie). Fehlt im Text der Vorlage ein Gruß, kommt ihre Grußformel ans Ende, ohne Grußformel "
+            "<i>Mit freundlichen Grüßen</i>; die Materialdaten stehen vor dem Gruß.",
             "Mehrere Lieferanten: oben den ersten wählen, unter <i>Auch anfragen bei</i> weitere ankreuzen. Jeder "
             "bekommt eine eigene E-Mail mit eigener Kennung, eigener Anrede und, wenn hinterlegt, seiner "
             "Standardvorlage; keiner sieht den anderen. Ein von Hand geänderter Text gilt für alle.",
@@ -13665,7 +13669,9 @@ def kapitel_einstellungen(i):
                          "Umwegfaktor Straße zu Luftlinie (Entfernung nach PLZ), "
                          "Frachtlaufzeit Inland bis frei Haus [Arbeitstage], Frachtlaufzeit Ausland bis frei Haus "
                          "[Arbeitstage], "
-                         "Ladungsträger im Packvorschlag, Ladungsträger für lange Teile (Langgut)", "stehen unter Einstellungen → Fracht → <i>Historie und "
+                         "Ladungsträger im Packvorschlag, Ladungsträger für lange Teile (Langgut), Paketversand: "
+                         "höchstens so viele Pakete (Vorgabe 10, darüber Europalette, auch wenn Pakete rechnerisch "
+                         "billiger wären)", "stehen unter Einstellungen → Fracht → <i>Historie und "
                          "Einstellungen</i> ([[fracht_einstellungen]])"],
         ["Materialanfrage", "Materialanfrage: Betreff, Materialanfrage: Text der E-Mail",
          "Vorlagen der Materialanfrage mit Platzhaltern {angebot}, {kunde}, {positionen}, {datum}, {absender}; "

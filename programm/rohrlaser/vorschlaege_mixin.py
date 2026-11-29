@@ -104,7 +104,8 @@ class VorschlaegeMixin:
         elif setzen is None:
             self.f.meldung(text)
         if setzen and g is not None:
-            self._kopf_speichern(_kopf_feld("gewinn"), round(100 * g, 2))
+            # nicht auf 0,01 % runden: 17,57 % ergab 579,98 € statt 580,00 € (Sonderfunktionen-Test 29.11.2026)
+            self._kopf_speichern(_kopf_feld("gewinn"), round(100 * g, 6))
             self.rueckgaengig_anbieten(f"Auf Zielpreis gesetzt: Gewinn {zahl(100 * g, 2)} %. {text}",
                                        bericht=("Zielpreis", text))
         return dict(ziel=ziel, gewinn=g, marge=marge, text=text)

@@ -2205,6 +2205,8 @@ EINSTELLUNGEN = (
                 "höchstens 3 Tage alt)", "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
     Einstellung("palette_hoehe_gesamt", "Paletten: max. Höhe beladen inkl. Ladungsträger [mm]", "Versand", "ganz",
                 1200, 200, 3000),
+    Einstellung("fracht_paket_max", "Paketversand: höchstens so viele Pakete je Sendung, darüber Palette "
+                "(0 = keine Grenze)", "Versand", "ganz", 10, 0, 999),
     Einstellung("palette_max_brutto", "Paletten: max. Bruttogewicht je Palette [kg] (leer = Nutzlast)", "Versand",
                 "zahl_leer", 1500.0, 0, 100000),
     Einstellung("palette_mischen", "Paletten: verschiedene Positionen gemeinsam auf eine Palette", "Versand",

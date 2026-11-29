@@ -156,6 +156,7 @@ TESTS = [
     ("test_laptop_test_2911.py", QT),
     ("test_nesting_befunde_2911.py", QT),
     ("test_funktionstest_2911.py", QT),
+    ("test_sonderfunktionen_2911.py", QT),
     ("test_rahmenauftrag.py", QT),
     ("test_nachkalk_rueckmeldung.py", QT),
     ("test_zeit_vorschlaege.py", QT),
