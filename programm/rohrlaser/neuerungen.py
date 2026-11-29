@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.579", "<b>Systemaudit: Rechte am Server nicht umgehbar</b>: Am zentralen Server greifen die Einzelrechte "
+                "jetzt immer, auch bei Datenübernahme-Einstellungen; Tabellen, Trigger und Funktionen ändern nur "
+                "noch Verwalter. Der Server selbst liest und schreibt die Programmdaten nie mehr als Superuser, so "
+                "führt kein Weg über eigene Trigger zu vollen Rechten. Rechenaufträge laufen nur mit erlaubten "
+                "Angaben und Dateien aus der Ablage, Übertragungen nur vom Login eines Verwalters. <i>status</i> "
+                "meldet einen laufenden Server richtig, auch wenn der Datenordner nur für den Dienst lesbar ist "
+                "[[admin_server]].",
+     "Systemaudit: Serverrechte nicht umgehbar, kein Weg zum Superuser, Rechenaufträge geprüft"],
     ["0.9.578", "<b>Befunde aus dem Test des Serverbetriebs</b>: Im Serverbetrieb geht jede Ausgabe in die Ablage am "
                 "Server, auch bei Angeboten aus der lokalen Zeit; ihr bisheriger Ordner kommt einmal mit (nichts "
                 "überschrieben, lokal bleibt er), und <i>Lokale Daten auf den Server übertragen</i> kopiert die "
