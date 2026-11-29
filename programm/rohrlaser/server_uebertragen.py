@@ -254,8 +254,9 @@ def _herzschlag(rechner, auftrag):
             while not stop.wait(sr.LEBENSZEICHEN_S):
                 c.execute(f"UPDATE {sr.RECHNER} SET zeit = now(), auftrag = %s WHERE name = %s",
                           (auftrag, rechner.name))
-        except Exception:       # noqa: BLE001 - ohne Herzschlag läuft die Übernahme trotzdem
-            pass
+        except Exception as e:      # noqa: BLE001 - ohne Herzschlag läuft die Übernahme trotzdem
+            from . import protokoll
+            protokoll.warnung(f"Übernahme: Lebenszeichen nebenher ausgefallen ({e})")
         finally:
             if c is not None:
                 with contextlib.suppress(Exception):
