@@ -901,12 +901,12 @@ def kapitel_start(i):
             "entstehen mit dem schnelleren Baustein von ReportLab. Preise, Schnittpläne und PDF-Inhalte bleiben gleich; "
             "die automatischen Prüfungen messen die Zeiten bei jeder Änderung am Programm.",
             "<b>Messungen</b> (seit 0.9.284): Abläufe, die die Oberfläche nicht anhalten, stehen trotzdem mit ihrer "
-            "Dauer im Protokoll: der <b>Programmstart</b> (bis das Fenster bereit ist; ab 0.9.580 ohne die Zeit, in der "
+            "Dauer im Protokoll: der <b>Programmstart</b> (bis das Fenster bereit ist; ab 0.9.581 ohne die Zeit, in der "
             "ein Anmelde- oder Rückfragefenster auf eine Eingabe wartet, die Gesamtzeit steht dahinter) und jede "
             "<b>STEP-Messung</b> mit "
             "Dateien, MB, Körpern, Zeit fürs Lesen, für die Auswertungen über die Baugruppe (Nähte, Erreichbarkeit) und "
             "den drei langsamsten Körpern. tempo.txt im Support-Paket fasst sie im Abschnitt <i>Messungen</i> "
-            "zusammen (Anzahl, Mittel, längste, die letzten zehn). Ab 0.9.580 nennt ein neuer Höchststand des "
+            "zusammen (Anzahl, Mittel, längste, die letzten zehn). Ab 0.9.581 nennt ein neuer Höchststand des "
             "Arbeitsspeichers auch die letzte Bedienung und den gerade laufenden Schritt, und Angebotsliste, "
             "Reiterwechsel und der Abgleich mit dem Server melden ihre Schritte einzeln.",
             "<b>Schneller starten</b> (seit 0.9.284): die Startseite (Cockpit, Wiedervorlage, Automatik) füllt sich "

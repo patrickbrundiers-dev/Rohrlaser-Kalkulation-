@@ -1065,8 +1065,8 @@ def kapitel_stoerungen(i):
         ["Rücksicherungsprobe misslungen", "Sicherungslaufwerk voll oder defekt",
          "Platz prüfen, %RL% sichern wiederholen; bleibt es, Support-Bericht senden"],
         ["Server-Protokoll wächst schnell, viele Anmeldungen „Rohrlaser-Kalkulation (Wartung)“",
-         "Server-Dienst baute vor 0.9.580 je Runde zwei neue Verbindungen auf (rund 1.400 je Stunde, 15 MB Protokoll "
-         "am Tag)", "ab 0.9.580 hält er eine Verbindung und verbindet nur nach einem Abbruch neu; Server aktualisieren"],
+         "Server-Dienst baute vor 0.9.581 je Runde zwei neue Verbindungen auf (rund 1.400 je Stunde, 15 MB Protokoll "
+         "am Tag)", "ab 0.9.581 hält er eine Verbindung und verbindet nur nach einem Abbruch neu; Server aktualisieren"],
         ["Große STEP-Importe langsam", "Rechner-Dienst läuft nicht oder VM zu klein",
          "Rechner-Aufgabe starten; CPU-Last prüfen, ggf. mehr vCPU"],
         ["Angebot bleibt „bearbeitet von …“", "Arbeitsplatz abgestürzt",
