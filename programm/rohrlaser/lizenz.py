@@ -613,7 +613,7 @@ class LizenzStelle:
             from . import zugang_daten
             return zugang_daten.installation(self.db)["umgebung"]
         except Exception as e:      # noqa: BLE001 – ohne Tabelle (alte Datenbank): nicht prüfen
-            from . import fehlerprotokoll
+            from . import protokoll as fehlerprotokoll
             fehlerprotokoll.warnung(f"Lizenz: Umgebung der Installation nicht lesbar ({e})")
             return None
 
