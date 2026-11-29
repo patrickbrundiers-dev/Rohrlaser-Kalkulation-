@@ -60,5 +60,12 @@ def anwenden(f):
             titel = f.reiter.tabText(i).replace("&&", "&") if i >= 0 else getattr(w, "titel", "")
             w.seitenkopf = kopf(titel if isinstance(titel, str) else "", erklaerung)
             lay.insertWidget(0, w.seitenkopf)
+            m = lay.contentsMargins()
+            if m.left() == 0 and m.right() == 0:
+                # Seiten ohne eigenen Rand (Frachtkosten, Zukaufartikel) bekommen den Standardrand der übrigen
+                # Bereiche, sonst klebt der Kopf links am Rand (Laptop-Test 29.11.2026: 48 statt 57 px)
+                from PySide6.QtWidgets import QStyle
+                rand = w.style().pixelMetric(QStyle.PM_LayoutLeftMargin)
+                lay.setContentsMargins(rand, max(m.top(), rand), rand, m.bottom())
         gesetzt[attr] = w.seitenkopf
     return gesetzt

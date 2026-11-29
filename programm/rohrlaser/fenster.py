@@ -2795,6 +2795,11 @@ class StartSeite(QWidget):
         self.wv_titel.setWordWrap(True)
         hl.addWidget(self.wv_titel)
         self.wiedervorlage = QListWidget()
+        # lange Zeilen umbrechen statt waagerecht zu blättern (Laptop-Test 29.11.2026)
+        self.wiedervorlage.setWordWrap(True)
+        self.wiedervorlage.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.wiedervorlage.setResizeMode(QListWidget.Adjust)
+        self.wiedervorlage.setTextElideMode(Qt.ElideNone)
         self.wiedervorlage.setToolTip("Angebote zum Nachfassen: verschickt und seit einigen Tagen ohne Antwort, "
                                       "Gültigkeit endet bald, oder Wiedervorlage erreicht (Doppelklick öffnet)")
         self.wiedervorlage.itemActivated.connect(
@@ -3157,6 +3162,7 @@ class StartSeite(QWidget):
             it = QListWidgetItem(f"{z.get('nummer') or ''}  {z.get('kunde') or ''}{chance}  –  "
                                  f"{', '.join(w.gruende)} ({wann})")
             it.setData(Qt.ItemDataRole.UserRole, z["id"])
+            it.setToolTip(it.text())
             if rest < 0:
                 it.setForeground(QBrush(stil.farbe("#B42318")))
             self.wiedervorlage.addItem(it)

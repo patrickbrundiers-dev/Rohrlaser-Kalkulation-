@@ -127,7 +127,8 @@ class Kopfband(QFrame):
         else:
             self.vk.setText(str(vk) if vk else "–")
         bausteine.chip_setzen(self.marge, *marge_chip(bewertung))
-        self.marge.setToolTip((bewertung or {}).get("text") or "")
+        self.marge.setToolTip("Marge vom Warenwert (Gewinn ÷ Verkaufspreis ohne durchgereichte Beträge wie Fracht "
+                              "und Zukauf), wie in der Kachel Gewinn. " + ((bewertung or {}).get("text") or ""))
         self.db_text.setText(f"DB {_z(deckung)} €" if isinstance(deckung, (int, float)) else "")
         self.db_text.setVisible(isinstance(deckung, (int, float)))
         return self

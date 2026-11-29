@@ -21,6 +21,17 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.569", "<b>Befunde aus dem Oberflächentest</b>: Aufträge im Status <i>Ausgeliefert</i> oder "
+                "<i>Abgeschlossen</i> zählen nicht mehr in Auslastung und Terminrisiko (auch auf der Startseite). "
+                "Die Kachel <i>Gewinn</i> in der Kalkulation zeigt dieselbe Marge vom Warenwert wie Kopf und "
+                "Seitenleiste. In der Angebotsliste heißt die Spalte <i>Status</i> jetzt <i>Kalkulation</i> (Stand "
+                "der Kalkulation), der Vorgang steht wie bisher in <i>Vorgang</i>. Drei- und vierzeilige Spaltenköpfe "
+                "werden ganz gezeigt; Einstellungen, Austausch und Wiedervorlage schneiden keine Texte mehr ab; "
+                "Frachtkosten und Zukaufartikel haben denselben Rand wie die übrigen Bereiche, und ohne Empfänger-PLZ "
+                "steht keine Versandzone mehr da. Für die IT: <i>--step DATEI … --ergebnis DATEI</i> prüft den "
+                "STEP-Import ohne Fenster und schreibt das Ergebnis als JSON.",
+     "Auslastung ohne abgeschlossene Aufträge, eine Marge überall, Spalte Kalkulation, Köpfe und Texte ganz lesbar, "
+     "STEP-Prüfung ohne Fenster"],
     ["0.9.567", "<b>Installation des Servers</b> ([[admin_server]]): Arbeitsplätze finden den Server im Netz "
                 "(<i>Im Netz suchen</i> bzw. Adresse prüfen), sehen Fingerabdruck und Version, bekommen einen Namen und "
                 "testen die Verbindung vor der Anmeldung. Der Einrichtungs-Assistent am Server kennt die Arten Standard, "

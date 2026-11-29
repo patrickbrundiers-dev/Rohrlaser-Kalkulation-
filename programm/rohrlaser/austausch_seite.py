@@ -645,6 +645,9 @@ class AustauschSeite(QWidget):
             self.typ.addItem(t, a)
         self.typ.addItem("Ordner", "ordner")
         self.mitarbeiter = QComboBox()
+        # Breite wächst mit dem Inhalt (wird erst nach dem Aufbau gefüllt; Laptop-Test 29.11.2026: „Alle Mitarbeite“)
+        self.mitarbeiter.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.mitarbeiter.setMinimumContentsLength(len("Alle Mitarbeiter"))
         self.status = QComboBox()
         self.status.addItem("Jeder Status", "")
         for s in ad.STATUS:

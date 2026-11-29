@@ -1222,8 +1222,9 @@ def kapitel_angebote(i):
         (4, "<b>Suchen</b> nach Nummer, Kunde, Kundennummer, Anfrage-Nr., Bemerkung, Auftragsnummer, Artikelnummer "
             "oder Bezeichnung.")])
     i.tabelle(["Spalte", "Farben und Werte"], [
-        ["Status", "<i>Nicht optimiert</i> gelb · <i>Optimiert</i> grün · <i>Veraltet</i> rot (neu optimieren) · "
-                   "<i>Nachkalkuliert</i> blau"],
+        ["Kalkulation", "Stand der Kalkulation (nicht der Vorgang): <i>Nicht optimiert</i> gelb · <i>Optimiert</i> "
+                        "grün · <i>Veraltet</i> rot (neu optimieren) · <i>Nachkalkuliert</i> blau. Bis 0.9.568 hieß die "
+                        "Spalte <i>Status</i>; ob ein Angebot verschickt ist, steht in der Spalte <i>Vorgang</i>"],
         ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (setzt das Angebots-PDF) · <i>Beauftragt</i> grün "
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
                     "„Verschickt (abgelaufen)“ rot"],
@@ -10659,6 +10660,10 @@ def kapitel_ausgabe(i, seiten, ablage):
             "25 % Aufschlag. Das Programm rechnet die Marge an einer Stelle; Rabatt, Rundung, Mindestpreis und Preis "
             "von Hand zählen mit (ein Rabatt senkt also auch die Marge im Angebots-Check).",
             "Kachel <b>Gewinn und Marge</b>: Gewinn in € nach Rabatt und Rundung, darunter Marge und Aufschlag.",
+            "Überall dieselbe Marge vom Warenwert: im Kopf des Angebots, in der Seitenleiste, in den Kacheln "
+            "<i>Gewinn und Marge</i> (Übersicht) und <i>Gewinn</i> (Kalkulation, Zeile <i>Marge … % vom Warenwert</i>). "
+            "Der Anteil am Verkaufspreis wäre kleiner, weil der Verkaufspreis auch Fracht und Zukauf enthält; deshalb "
+            "zeigt die Kachel Gewinn ihn seit 0.9.569 nicht mehr.",
             "Kachel <b>Wirtschaftlichkeit</b> (Ampel): <i>kritisch</i> unter der kurzfristigen Preisuntergrenze, "
             "unter den Kosten oder unter der Mindestmarge; <i>knapp</i> unter der Zielmarge (ohne Ziel- und "
             "Mindestmarge unter 8 %) oder wenn ein Viertel des Preises auf unsicheren Werten steht; sonst <i>gut</i>. "
@@ -12529,7 +12534,9 @@ def kapitel_fertigung(i):
             "<b>Terminrisiko</b>: Aus der Einlastung kommt je Auftrag der Tag <i>Laser fertig</i>; lieferbar ist er "
             "nach dem Vorlauf (<i>Auslastung: Laserzeit so viele Arbeitstage vor dem Liefertermin</i>). Der Puffer "
             "sind die Arbeitstage von dort bis zum Liefertermin: unter 2 = <i>knapp</i>, lieferbar erst nach dem "
-            "Termin = <i>überschritten</i>. <b>Terminrisiko zeigen</b> listet alle betroffenen Aufträge.",
+            "Termin = <i>überschritten</i>. <b>Terminrisiko zeigen</b> listet alle betroffenen Aufträge. Aufträge im "
+            "Status <i>Ausgeliefert</i> oder <i>Abgeschlossen</i> ([[auftraege]]) zählen weder in der Auslastung noch "
+            "im Terminrisiko mit (auch nicht auf der Startseite), ebenso fertig gemeldete.",
             "<b>Gemessen</b>: links vom Strich stehen grau die letzten vier Wochen mit den gemessenen Laserstunden "
             "aus den Scans <i>Laser Start</i> und <i>Laser Ende</i> ([[etiketten]]); sie erscheinen, sobald es "
             "solche Scans gibt. So sieht man, wie weit Plan und Wirklichkeit auseinanderliegen.",

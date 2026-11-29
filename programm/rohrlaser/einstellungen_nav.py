@@ -9,7 +9,7 @@ setCurrentWidget, setCurrentIndex, currentChanged), damit Aufrufer und Tests unv
 """
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QStackedWidget, QStyle, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 # Thema -> Seiten (Name der Stammdatentabelle bzw. Schlüssel der eigenen Seiten); Unbekanntes landet unter WEITERE
 # Seiten der Einstellungen (einstellungen_ordnung.SEITEN, Schlüssel e_…) stehen beim Thema (Plan „Einstellungen
@@ -215,6 +215,19 @@ class NavigationsReiter(QWidget):
             g.setHidden(True)
             self.gruppen[name] = g
 
+    BREITE_MAX = 290
+
+    def _breite_anpassen(self, titel):
+        """Navigation so breit, dass der Seitentitel ganz passt (Laptop-Test 29.11.2026: „Darstellung und
+        Bedienoberflä…“), mindestens 220, höchstens BREITE_MAX px; länger: „…“ und Tooltip."""
+        brauche = (self.baum.fontMetrics().horizontalAdvance(titel) + 2 * self.baum.indentation()
+                   + self.baum.style().pixelMetric(QStyle.PM_ScrollBarExtent) + 28)
+        breite = min(self.BREITE_MAX, max(self.baum.maximumWidth(), brauche))
+        if breite != self.baum.maximumWidth():
+            self.baum.setMaximumWidth(breite)
+            for w in (self.suche, self.ebene_info):
+                w.setMaximumWidth(breite)
+
     # -------------------------------------------------- wie QTabWidget
     def addTab(self, seite, titel):
         k = schluessel(seite)
@@ -229,10 +242,12 @@ class NavigationsReiter(QWidget):
                      if self._reihe(g.child(j), reihe) <= pos)
         g.insertChild(stelle, item)
         g.setHidden(False)
+        item.setToolTip(0, titel)
         self.seiten.append(seite)
         self.titel.append(titel)
         self.items.append(item)
         self.stapel.addWidget(seite)
+        self._breite_anpassen(titel)
         if len(self.seiten) == 1:
             self.baum.setCurrentItem(item)
         return len(self.seiten) - 1
