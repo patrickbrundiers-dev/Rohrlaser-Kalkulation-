@@ -846,11 +846,30 @@ def lokal_uebertragen(fenster):
         if not fenster.stumm:
             QMessageBox.warning(fenster, titel, fehler)
         return None
-    text = su.bericht_text(bericht)
+    text = su.bericht_text(bericht) + ordner_mitnehmen(fenster, bericht)
     fenster.meldung(f"{titel}: " + text.split("\n")[0])
     if not fenster.stumm:
         QMessageBox.information(fenster, titel, text)
     return bericht
+
+
+def ordner_mitnehmen(fenster, bericht):
+    """Nach dem Übertragen (Echttest 29.11.2026, Befund 10): die Angebotsordner der übertragenen Angebote aus der
+    lokalen Ablage in die Ablage am Server kopieren (nichts überschrieben, lokal bleibt alles). Ergebnis: Zeile für
+    den Bericht oder ""."""
+    from . import angebotsordner, protokoll, teilen
+    try:
+        ziel = teilen.unterordner(fenster.db, teilen.ANGEBOTE, "teilen_ablage", anlegen=True)
+        if ziel is None:
+            return "\nAngebotsordner: Ablage am Server nicht erreichbar – sie kommen beim ersten Öffnen mit."
+        nummern = None if bericht.get("art") == "alles" else [
+            *bericht.get("neu", []), *bericht.get("ersetzt", []), *bericht.get("gleich", [])]
+        o, d = angebotsordner.alle_mitnehmen(fenster.ablage_lokal(), ziel, nummern)
+        bericht["ordner"] = dict(ordner=o, dateien=d, ziel=str(ziel))
+        return f"\nAngebotsordner: {o} Ordner mit {d} Dateien in die Ablage am Server kopiert ({ziel})." if o else ""
+    except OSError as e:
+        protokoll.warnung(f"Angebotsordner nicht in die Ablage am Server kopiert: {e}")
+        return f"\nAngebotsordner nicht kopiert ({e}); sie kommen beim ersten Öffnen eines Angebots mit."
 
 
 def ist_entwickler(fenster):

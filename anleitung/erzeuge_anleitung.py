@@ -5772,7 +5772,7 @@ def kapitel_step(i):
            "Maschine das Teil von der Stange trennt; ein gerader Abschnittsschnitt klemmt nicht und lässt sich am "
            "Stangenende oft mit dem nächsten Teil teilen. Einstellung unter <i>Einstellungen → STEP-Import: Messung "
            "und Toleranzen → Toleranzen (Experte) → Messung: Ende A/B</i>: <b>geometrie</b> (Vorgabe) oder "
-           "<b>datei</b> (wie bis Version 0.9.577: Ende A ist das Ende mit der kleineren Koordinate in der Datei).",
+           "<b>datei</b> (wie bis Version 0.9.578: Ende A ist das Ende mit der kleineren Koordinate in der Datei).",
            kurz=True)
     i.genauer()
     i.liste("<b>Warum:</b> Bisher hing Ende A davon ab, wie der Konstrukteur das Teil in die Datei gelegt hat. Im "
@@ -17519,7 +17519,11 @@ def kapitel_admin_datenbank(i):
             "200 und mehr) kommen ohne Export und ohne Befehl auf den Server: ist er leer, alles samt Kunden und "
             "Stammdaten, sonst die eigenen Angebote dazu. Der Server sichert vorher seinen Stand, zeigt den "
             "Fortschritt je Angebot und vergleicht danach; eine schon vergebene Nummer wird nie überschrieben, "
-            "sondern gemeldet. Einstellungen dieses Arbeitsplatzes (Ordner, Thema) bleiben die dieses Platzes.",
+            "sondern gemeldet. Einstellungen dieses Arbeitsplatzes (Ordner, Thema) bleiben die dieses Platzes. "
+            "Die Angebotsordner der übertragenen Angebote (PDFs, STEP, Fassungen) kopiert das Programm danach in "
+            "die Ablage am Server; vorhandene Dateien dort werden nie überschrieben, lokal bleibt alles (ab "
+            "0.9.578). Ein Angebot aus der lokalen Zeit, dessen Ordner noch fehlt, nimmt ihn beim ersten Öffnen "
+            "oder Drucken mit: im Serverbetrieb geht jede Ausgabe in die Ablage am Server.",
             "<b>Weitere PCs dazunehmen</b> (nur wenn dort seit dem letzten Abgleich noch gearbeitet wurde): dort "
             "exportieren, am Server <i>… --server dazunehmen --ordner … --datei Export_AB.zip --kuerzel AB</i>. Die "
             "eigenen Angebote dieses Mitarbeiters ersetzen den Stand am Server, neue kommen dazu, jedes wird danach "

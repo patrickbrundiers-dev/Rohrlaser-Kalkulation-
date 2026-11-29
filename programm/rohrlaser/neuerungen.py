@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.578", "<b>Ende A und Ende B unabhängig von der Lage in der Datei</b>: Die STEP-Messung macht das "
+    ["0.9.579", "<b>Ende A und Ende B unabhängig von der Lage in der Datei</b>: Die STEP-Messung macht das "
                 "aufwändigere Ende zu Ende A (Gehrung, Schrägschnitt, Sattel oder Ausklinkung vor gerade); Ende B ist "
                 "der Abschnittsschnitt. Bisher hing das davon ab, wie das Teil in der Datei lag (im Rotationstest 23 "
                 "von 52 Lagen vertauscht). Beim Rundrohr ist eine ebene Schräge jetzt immer eine Gehrung. Konturen und "
@@ -30,6 +30,18 @@ NEUERUNGEN = [
                 "(Klasse, Tiefe, Vertrauen mit Grund): widerspricht sich die Erkennung, steht beim Teil ein Hinweis "
                 "und der Prüfstatus ist „prüfen“ [[step_enden_pruefung]].",
      "Ende A/B aus der Geometrie: aufwändigeres Ende ist Ende A, unabhängig von der Lage in der Datei"],
+    ["0.9.578", "<b>Befunde aus dem Test des Serverbetriebs</b>: Im Serverbetrieb geht jede Ausgabe in die Ablage am "
+                "Server, auch bei Angeboten aus der lokalen Zeit; ihr bisheriger Ordner kommt einmal mit (nichts "
+                "überschrieben, lokal bleibt er), und <i>Lokale Daten auf den Server übertragen</i> kopiert die "
+                "Angebotsordner gleich mit [[admin_server]]. Nimmt der Rechner-Dienst die Sicherung vor dem Update "
+                "nicht an, sichert der Arbeitsplatz nach 2 Minuten selbst (geprüft) statt 10 Minuten zu warten und "
+                "in den Lesemodus zu fallen; der Dienst macht seine Aufträge auch, wenn ein anderer Teil der Runde "
+                "scheitert. Der Server-Assistent schützt Schlüssel und Zugangsdaten im Server-Ordner (nur SYSTEM, "
+                "Administratoren, Dienst und Aufgaben-Konto) und prüft das im Funktionstest. Bricht die Verbindung zum Server während einer Aktion ab, kommt statt "
+                "„Unerwarteter Fehler“ die Meldung <i>Verbindung zum Server unterbrochen</i> mit <i>Noch einmal</i>, "
+                "<i>Weiter</i> und <i>Beenden</i>; Hintergrundarbeiten schreiben es nur ins Protokoll.",
+     "Serverbetrieb: Ausgaben immer in die Server-Ablage, Notsicherung vor Update, Server-Ordner abgesichert, "
+     "Meldung bei Verbindungsabbruch."],
     ["0.9.577", "<b>Update-Datei rund 40 % kleiner</b>: Die Pakete sind jetzt mit LZMA statt Deflate gepackt, gleiche "
                 "Dateien von Hauptprogramm und STEP-Import liegen nur noch einmal darin, die Bilder der "
                 "Bedienungsanleitung und Kurzanleitung sind mit Farbtabelle gespeichert (gleich gut lesbar, zusammen "

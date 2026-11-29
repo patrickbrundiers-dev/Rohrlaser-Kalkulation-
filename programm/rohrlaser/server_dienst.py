@@ -723,6 +723,22 @@ class Waechter:
             return zustand
 
     def runde(self, con=None):
+        """Eine Runde. Aufträge der Verwaltung (Sicherung vor dem Update) laufen auch, wenn ein anderer Teil der
+        Runde scheitert (Echttest 29.11.2026: Sicherung erst nach Neustart des Dienstes); der Fehler kommt danach."""
+        fehler = None
+        try:
+            self._runde_teil(con)
+        except Exception as e:      # noqa: BLE001 - erst die Aufträge, dann den Fehler melden
+            fehler = e
+        try:
+            self.auftraege_bearbeiten()
+        except Exception:           # noqa: BLE001 - bei zwei Fehlern zählt der erste (der kommt unten)
+            if fehler is None:
+                raise
+        if fehler is not None:
+            raise fehler
+
+    def _runde_teil(self, con=None):
         eigene = con is None
         con = con or self.verbinden_app()
         try:
@@ -748,7 +764,6 @@ class Waechter:
         finally:
             if eigene:
                 con.close()
-        self.auftraege_bearbeiten()
         stand = repr(sperren) + repr(netze_lesen(self.server))
         if stand != self._hba:
             if hba_schreiben(self.server, sperren):

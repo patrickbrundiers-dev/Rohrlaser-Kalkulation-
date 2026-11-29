@@ -76,7 +76,8 @@ assert netz[netz.index("--netz") + 1:] == ["LocalSubnet"], "Datenbank-Netz wie d
 dienst = [x for x in s if x.art == "dienst"]
 assert len(dienst) == 1 and dienst[0].befehl[0] == "dienst" and not dienst[0].pflicht
 win = [x for x in s if x.art == "windows"]
-assert len(win) == 2 and not win[0].pflicht and win[1].pflicht
+assert len(win) == 3 and not win[0].pflicht and win[1].pflicht and not win[2].pflicht     # 3: S-01 Rechte
+assert "/inheritance:r" in win[2].befehl[0] and "AreAccessRulesProtected" in win[2].befehl[0]
 assert "New-NetFirewallRule" in win[0].befehl[0] and f"-LocalPort {a.port}" in win[0].befehl[0]
 assert "New-SmbShare" in win[1].befehl[0] and "'GG-Rohrlaser-Benutzer'" in win[1].befehl[0]
 # Rechner ohne Domäne (Echttest 29.11.2026): fehlt die Gruppe, Authentifizierte Benutzer statt Abbruch; keine
@@ -89,7 +90,7 @@ assert sa.ablage_unc(a) == "\\\\rohrlaser-srv\\Rohrlaser-Ablage"
 auf = next(x.befehl for x in s if x.befehl and x.befehl[0] == "aufgaben")
 assert auf[auf.index("--uhrzeit") + 1] == ss.UHRZEITEN and auf[auf.index("--konto") + 1] == "FIRMA\\pb"
 s2 = sa.schritte(angaben(firewall=False, freigabe=False, erste_sicherung=False, ablage_pfad=r"\\X\Y"))
-assert [x.art for x in s2].count("windows") == 0 and [x.befehl[0] for x in s2 if x.art == "server"] == \
+assert [x.art for x in s2].count("windows") == 1 and [x.befehl[0] for x in s2 if x.art == "server"] == \
     ["einrichten", "netz", "ablage", "aufgaben"]
 assert all(PW not in " ".join(x.befehl) for x in s), "Passwort nie in der Befehlszeile"
 ok("Schritte in Handbuch-Reihenfolge; Firewall/Freigabe/NAS/erste Sicherung je nach Angabe; kein Passwort im Befehl")
@@ -173,7 +174,7 @@ zeilen = []
 try:
     erg = sa.ausfuehren(a, melden=zeilen.append, fortschritt=lambda *x: zustaende.append(x), windows=windows)
     assert erg["gut"], "\n".join(zeilen)
-    assert len(ps) == 2 and any(z[3] == "Warnung" and "Firewall" in z[2] for z in zustaende), zustaende
+    assert len(ps) == 4 and "AreAccessRulesProtected" in ps[-1] and any(z[3] == "Warnung" and "Firewall" in z[2] for z in zustaende), zustaende
     assert any("Zugriff verweigert" in w and "Firewall" in w for w in erg["warnungen"]), erg["warnungen"]
     assert Path(erg["zugang"]).exists() and erg["fingerabdruck"]
     zug = json.loads(Path(erg["zugang"]).read_text(encoding="utf-8"))

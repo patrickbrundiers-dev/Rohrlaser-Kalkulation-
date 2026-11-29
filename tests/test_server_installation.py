@@ -111,7 +111,7 @@ try:
 except sa.AssistentFehler:
     pass
 s = sa.schritte(angaben())
-assert [y.art for y in s][-2:] == ["test", "zustand"] and len(s) == 12, [y.titel for y in s]
+assert [y.art for y in s][-2:] == ["test", "zustand"] and len(s) == 13, [y.titel for y in s]
 fw = next(y for y in s if y.titel.startswith("Firewall"))
 assert sa.SUCHE_REGEL in fw.befehl[0] and f"-LocalPort {sf.SUCH_PORT}" in fw.befehl[0] and "UDP" in fw.titel
 assert sa.SUCHE_REGEL not in sa.firewall_schritt(angaben(suche=False)).befehl[0]
