@@ -13003,7 +13003,7 @@ def kapitel_einstellungen(i):
            "auf diesen Seiten nur die passenden Einstellungen (z. B. „gewinn“). Enter öffnet den ersten Treffer, "
            "das × im Feld zeigt wieder alles. Seiten mit 🔒 ändert nur der Admin ([[passwort]]). Die Seiten mit "
            "Einstellungen entstehen erst, wenn Sie sie zum ersten Mal öffnen; so startet das Programm schneller. "
-           "Die Navigation ist so breit, dass jeder Seitentitel ganz lesbar ist; Textfelder (Briefkopf, Betreff, "
+           "Lange Seitentitel brechen in der Navigation um und sind ganz lesbar; Textfelder (Briefkopf, Betreff, "
            "Ordner) nutzen den freien Platz, und Listen mit einer Zeile je Eintrag (z. B. Produktionsschritte) sind "
            "so hoch wie ihr Inhalt, bis 12 Zeilen.",
            kurz=True)

@@ -24,7 +24,7 @@ from pathlib import Path
 HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtCore import QRect, Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication, QListWidget, QTableView  # noqa: E402
 from rohrlaser import auftraege as au, auslastung, einlastung, fracht_seite, spaltenbreite  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
@@ -119,9 +119,16 @@ f.bereich.zeigen(f.bedienmodus_seite)
 QApplication.processEvents()
 nav = f.bereich.unter
 item = nav.items[nav.seiten.index(f.bedienmodus_seite)]
-rect = nav.baum.visualItemRect(item)
-text = nav.baum.fontMetrics().horizontalAdvance("Darstellung und Bedienoberfläche")
-assert rect.width() >= text + nav.baum.indentation(), (rect.width(), text)
+
+
+def ganz_lesbar(nav, it, t):
+    """Titel passt umgebrochen in die Zeile des Baums (kein „…“)."""
+    r = nav.baum.visualItemRect(it)
+    noetig = nav.baum.fontMetrics().boundingRect(QRect(0, 0, max(1, r.width() - 12), 10000), Qt.TextWordWrap, t)
+    return nav.baum.wordWrap() and noetig.height() <= r.height() + 1
+
+
+assert ganz_lesbar(nav, item, "Darstellung und Bedienoberfläche"), nav.baum.visualItemRect(item)
 assert item.toolTip(0) == "Darstellung und Bedienoberfläche"
 ok("L5 Einstellungen: Navigation zeigt den ganzen Seitentitel")
 
@@ -154,10 +161,7 @@ f.reiter.setCurrentWidget(f.bereich)
 nav = f.bereich.unter
 nav.ebene_setzen("experte", merken=False)
 QApplication.processEvents()
-fm = nav.baum.fontMetrics()
-zu_lang = [t for it, t in zip(nav.items, nav.titel) if not it.isHidden()
-           and fm.horizontalAdvance(t) > nav.baum.viewport().width() - nav.baum.visualItemRect(it).x() - 4
-           and fm.horizontalAdvance(t) < 240]
+zu_lang = [t for it, t in zip(nav.items, nav.titel) if not it.isHidden() and not ganz_lesbar(nav, it, t)]
 assert not zu_lang, zu_lang
 assert "Maschinen" not in [nav.baum.topLevelItem(i).text(0) for i in range(nav.baum.topLevelItemCount())]
 ok("L7 Navigation: alle Seitentitel ganz lesbar, Gruppe „Maschinen und Schneiden“ statt zweimal „Maschinen“")
