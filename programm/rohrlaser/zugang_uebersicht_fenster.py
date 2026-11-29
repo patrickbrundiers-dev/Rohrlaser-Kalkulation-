@@ -26,6 +26,7 @@ class UebersichtDialog(QDialog):
         self.reiter = QTabWidget()
         lay.addWidget(self.reiter, 1)
         self.knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
+        self.knoepfe.button(QDialogButtonBox.Close).setText("Schließen")
         self.knoepfe.rejected.connect(self.reject)
         for text, ziel in (("Aktualisieren", self.laden),
                            ("Als Text kopieren", self.kopieren),

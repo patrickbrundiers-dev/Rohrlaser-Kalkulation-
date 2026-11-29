@@ -157,6 +157,9 @@ class Anmeldung:
         h = self._hinterlegt()
         if h is not None:
             return h["ausweis"], False, bool(h.get("einmalcode")), "an dieser Installation hinterlegt"
+        e = aw.eingebaut()
+        if e is not None:
+            return e, False, False, aw.EINGEBAUT
         return None, False, False, ("Kein Entwickler-Ausweis gefunden. Bitte den USB-Stick mit der Datei "
                                  f"{aw.DATEI} einstecken.")
 
@@ -180,11 +183,12 @@ class Anmeldung:
         gesperrt, schluessel, spaetestes = self._lizenzdaten()
         sperre = self._entwickler_sperre()
         st_key = "entwickler_totp"
-        hinterlegt = None if von_stick else self._hinterlegt()
+        ist_eingebaut = wo == aw.EINGEBAUT
+        hinterlegt = None if (von_stick or ist_eingebaut) else self._hinterlegt()
         e = self.ps.entwickler_anmelden(daten, passwort, von_stick, totp_code, hinterlegt,
                                         int(self.db.einstellung(st_key) or -1) if self.db is not None else -1,
                                         sperre=sperre, gesperrt=gesperrt, schluessel=schluessel, heute=heute,
-                                        spaetestes=spaetestes, jetzt=self.uhr())
+                                        spaetestes=spaetestes, jetzt=self.uhr(), eingebaut=ist_eingebaut)
         if e.ok:
             self.ausweis_quelle, self._daten = wo, daten
             self._hk = e.hinterlege_schluessel if von_stick else b""   # hinterlegen nur nach Anmeldung vom Stick

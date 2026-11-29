@@ -159,11 +159,13 @@ class Pruefstelle:
 
     # -------------------------------------------------------------- Entwickler
     def entwickler_anmelden(self, daten, passwort, von_stick, totp_code=None, hinterlegt=None, totp_zuletzt=-1,
-                            sperre=None, gesperrt=(), schluessel=None, heute=None, spaetestes=None, jetzt=None):
+                            sperre=None, gesperrt=(), schluessel=None, heute=None, spaetestes=None, jetzt=None,
+                            eingebaut=False):
         """Anmeldung mit Entwickler-Ausweis. von_stick: Ausweis kommt vom Wechseldatenträger (Besitz); sonst ist es
         die hier hinterlegte Kopie (hinterlegt = Eintrag aus zugang_ausweis.hinterlegt): deren Einmalcode-Angabe
         wird erst mit dem geöffneten Ausweis entschlüsselt und geprüft, eine veränderte Datei gilt nicht.
-        sperre.stand() schützt vor alten Kopien mit altem Passwort."""
+        sperre.stand() schützt vor alten Kopien mit altem Passwort. eingebaut: der im Programm eingebaute Ausweis
+        (nur Passwort, ab 16 Zeichen, langsamer Tresor)."""
         if sperre is not None:
             w = sperre.wartezeit()
             if w:
@@ -175,6 +177,13 @@ class Pruefstelle:
             self.protokoll.schreiben(P.ANMELDUNG_FEHLER, "Entwickler", ergebnis="ausweis", grund=str(e))
             return Ergebnis(False, str(e))
         aid = inhalt["ausweis_id"]
+        if eingebaut and aw.eingebaut_tauglich(daten):
+            return Ergebnis(False, aw.eingebaut_tauglich(daten))
+        if eingebaut and len(passwort or "") < aw.EINGEBAUT_PASSWORT_MIN:
+            warten = sperre.fehlschlag() if sperre is not None else 0
+            self.protokoll.schreiben(P.ANMELDUNG_FEHLER, "Entwickler", aid, "falsch")
+            return Ergebnis(False, FALSCH + (f" Nächster Versuch in {auth.warte_text(warten)}." if warten else ""),
+                            warten=warten)
         if sperre is not None and aw.stand(daten) < sperre.stand(aid):
             self.protokoll.schreiben(P.ANMELDUNG_FEHLER, "Entwickler", aid, "alter_stand")
             return Ergebnis(False, "Diese Kopie des Ausweises hat ein altes Passwort. Bitte den aktuellen Ausweis "
@@ -187,7 +196,7 @@ class Pruefstelle:
                             warten=warten)
         schritt = -1
         hk = aw.hinterlege_schluessel(seed, aid, self.installation)
-        if not von_stick:
+        if not von_stick and not eingebaut:
             try:
                 if hinterlegt is None or hinterlegt.get("installation") != self.installation:
                     raise aw.AusweisFehler("Kein Entwickler-Ausweis an dieser Installation hinterlegt.")
@@ -222,7 +231,8 @@ class Pruefstelle:
                                    frozenset(B.NAMEN) | frozenset(B.NUR_ENTWICKLER), True, self.installation,
                                    self.arbeitsplatz, ausweis=aid, anfrage=anfrage)
         self.protokoll.schreiben(P.ENTWICKLER_ZUGRIFF, "ENTWICKLER", aid, "ok",
-                                 weg="stick" if von_stick else "hinterlegt", umgebung=self.umgebung)
+                                 weg="stick" if von_stick else ("eingebaut" if eingebaut else "hinterlegt"),
+                                 umgebung=self.umgebung)
         return Ergebnis(True, sitzung=s, totp_schritt=schritt, hinterlege_schluessel=hk)
 
     # -------------------------------------------------------------- Abmelden, wechseln, entsperren

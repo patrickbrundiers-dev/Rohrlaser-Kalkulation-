@@ -303,6 +303,28 @@ def g4():
             D.umgebung_setzen(p.db, "produktiv", name=f"Firma {p.name}")
             assert not D.konto_speichern(p.db, "NE", status="gesperrt")
             an.abmelden()
+        # im Programm eingebauter Ausweis (Patrick 29.11.): neue Installation ohne Stick, nur Passwort ab 16 Zeichen
+        from rohrlaser import entwickler_eingebaut as EE
+        lang = "Entwickler-Passwort-ohne-Stick-2026"
+        alt_e = EE.AUSWEIS
+        try:
+            EE.AUSWEIS = AW.erstellen("Patrick", lang, PRIVAT, SID, "EW-2026-0009", HEUTE + datetime.timedelta(days=700),
+                                      heute=HEUTE, kdf=dict(n=AW.EINGEBAUT_KDF_N))
+            neu_pc = Platz("PC-NEU")
+            an = neu_pc.start()                                   # kein Stick, nichts hinterlegt, keine Lizenz
+            daten, von_stick, _c, wo = an.ausweis_finden()
+            assert daten is not None and not von_stick and wo == AW.EINGEBAUT
+            assert not an.entwickler_anmelden("falsch-falsch-falsch-falsch", heute=HEUTE).ok
+            e = an.entwickler_anmelden(lang, heute=HEUTE)
+            assert e.ok and an.sitzung.entwickler and not neu_pc.db.nur_lesen, e.text
+            assert "Hinterlegen geht nur" in an.ausweis_hinterlegen(), "Hinterlegen bleibt dem Stick vorbehalten"
+            an.abmelden()
+            EE.AUSWEIS = AW.erstellen("Patrick", EPW, PRIVAT, SID, "EW-2026-0010", HEUTE + datetime.timedelta(days=700),
+                                      heute=HEUTE, kdf=dict(n=2 ** 14))
+            assert neu_pc.start().ausweis_finden()[0] is None, "schneller Tresor wird nicht eingebaut angenommen"
+            neu_pc.db.schliessen()
+        finally:
+            EE.AUSWEIS = alt_e
         i1, i2 = D.installation(pc1.db)["kennung"], D.installation(pc2.db)["kennung"]
         assert i1 != i2, "zwei verschiedene Installationen"
         prot = D.protokoll_lesen(pc2.db)
@@ -313,7 +335,7 @@ def g4():
 
 
 fall("G4 Entwickler: ohne Lizenz, an PC-1, PC-2 und zwei Installationen voller Zugriff, alle Admin-Funktionen, "
-     "volle Benutzergrenze blockiert ihn nicht", g4)
+     "volle Benutzergrenze blockiert ihn nicht; eingebauter Ausweis an neuer Installation nur mit Passwort", g4)
 
 
 def g5():

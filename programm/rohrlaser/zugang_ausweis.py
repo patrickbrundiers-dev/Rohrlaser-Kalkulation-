@@ -53,6 +53,9 @@ ANFRAGE_MAX_ALTER_S = 120
 KDF = dict(n=2 ** 17, r=8, p=1)       # 128 MB je Versuch: Durchprobieren einer gestohlenen Datei teuer machen
 KDF_MIN_N, KDF_MAX_N = 2 ** 14, 2 ** 20
 PASSWORT_MIN = 12
+EINGEBAUT_PASSWORT_MIN = 16          # eingebauter Ausweis (ohne Stick): jede Installation hat die Datei
+EINGEBAUT_KDF_N = 2 ** 18            # 256 MB je Versuch, etwa 1 s: Durchprobieren praktisch aussichtslos
+EINGEBAUT = "im Programm eingebaut"
 
 
 class AusweisFehler(L.LizenzFehler):
@@ -81,8 +84,11 @@ def _privat(seed):
     return Ed25519PrivateKey.from_private_bytes(bytes(seed))
 
 
-def passwort_regeln(neu, alt=None):
+def passwort_regeln(neu, alt=None, eingebaut=False):
     neu = neu or ""
+    if eingebaut and len(neu) < EINGEBAUT_PASSWORT_MIN:
+        return (f"Für den im Programm eingebauten Ausweis braucht das Entwickler-Passwort mindestens "
+                f"{EINGEBAUT_PASSWORT_MIN} Zeichen.")
     if len(neu) < PASSWORT_MIN:
         return f"Das Entwickler-Passwort braucht mindestens {PASSWORT_MIN} Zeichen."
     if len(set(neu)) < 6:
@@ -270,6 +276,27 @@ def anfrage_pruefen(anfrage, inhalt, installation, jetzt=None, gesehen=None, max
 
 
 # ------------------------------------------------------------------ hinterlegen und finden
+def eingebaut_tauglich(daten):
+    """'' wenn der Ausweis als eingebauter Ausweis taugt (langsamer Tresor), sonst der Grund."""
+    t = (daten or {}).get("tresor") or {}
+    try:
+        n = int(t.get("n") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return "" if n >= EINGEBAUT_KDF_N else ("Der eingebaute Entwickler-Ausweis ist nicht mit „Für das Programm“ "
+                                           "ausgestellt (Tresor zu schnell).")
+
+
+def eingebaut():
+    """Der im Programm eingebaute Ausweis (entwickler_eingebaut.AUSWEIS) oder None."""
+    try:
+        from . import entwickler_eingebaut
+    except ImportError:
+        return None
+    d = getattr(entwickler_eingebaut, "AUSWEIS", None)
+    return d if isinstance(d, dict) and not eingebaut_tauglich(d) else None
+
+
 def hinterlege_schluessel(seed, ausweis_id, installation):
     """Schlüssel der Hinterlegung, abgeleitet aus dem geöffneten Ausweis (nur im Speicher, nie in einer Datei)."""
     from cryptography.hazmat.primitives import hashes

@@ -47,17 +47,22 @@ def _ja(w):
 
 
 # ------------------------------------------------------------------ einzelne Teile
+def _installation(db):
+    from . import zugang_daten
+    i = zugang_daten.installation(db)
+    u = zugang_daten.UMGEBUNG_TEXT.get(i["umgebung"], "–")
+    return f"{i.get('name') or 'ohne Namen'} ({u}, Kennung {i['kennung']})"
+
+
 def system(db, lizenz_stelle=None):
-    from . import VERSION, datenspeicher, zugang_daten
+    from . import VERSION, datenspeicher
     zeilen = [("Programmversion", VERSION)]
     with_ = [("Datenbank", lambda: datenspeicher.status(db).split("\n")[0]),
              ("Schema", lambda: str(_schema(db))),
              ("Server", lambda: db.server.text() if getattr(db, "server", None) is not None else "kein (Datenbank je PC)"),
              ("Verbindung", lambda: datenspeicher.status_werte(db).get("verbindung") or "–"),
              ("Lesemodus", lambda: str(getattr(db, "nur_lesen", "") or "nein")),
-             ("Installation", lambda: "{name} ({kennung}, {u})".format(
-                 u=zugang_daten.UMGEBUNG_TEXT.get(zugang_daten.installation(db)["umgebung"], "–"),
-                 **zugang_daten.installation(db))),
+             ("Installation", lambda: _installation(db)),
              ("Arbeitsplatz", lambda: _platz())]
     if lizenz_stelle is not None:
         with_.append(("Lizenz", lambda: lizenz_stelle.text()))

@@ -20,7 +20,7 @@ Aufrufe (python werkzeuge/lizenz_werkzeug.py …):
                                          Passwort noch ein Hash, nur ein damit verschlüsselter Admin-Schlüssel).
                                          --ersetzt: neue Datei für eine vergessene/bekannt gewordene (danach die alte
                                          sperren)
-  entwickler-ausweis [--name Patrick] [--monate 24] [--umgebung produktiv|test|entwicklung]… [--installation ID]…
+  entwickler-ausweis [--fuer-programm] [--name Patrick] [--monate 24] [--umgebung produktiv|test|entwicklung]… [--installation ID]…
                      [--ersetzt EW-…] [--ziel PFAD]
                                          Entwickler-Ausweis (Datei entwickler.ausweis, z. B. auf den USB-Stick) ohne
                                          Rechner-ID für alle (oder die genannten) Installationen. Das Passwort wird
@@ -304,9 +304,10 @@ def entwickler_passwort_abfragen():
 
 
 def ausweis_ausstellen(ordner, name, passwort, monate=24, umgebungen=None, installationen=None, ersetzt="",
-                       heute=None, ziel=None, pw=None, kdf=None):
-    """Entwickler-Ausweis signieren und speichern; Register-Nummer EW-JJJJ-NNNN."""
-    fehler = entwickler_ausweis.passwort_regeln(passwort)
+                       heute=None, ziel=None, pw=None, kdf=None, fuer_programm=False):
+    """Entwickler-Ausweis signieren und speichern; Register-Nummer EW-JJJJ-NNNN. fuer_programm: zum Einbauen ins
+    Programm (entwickler_eingebaut.py, Anmeldung ohne Stick): Passwort ab 16 Zeichen, langsamer Tresor."""
+    fehler = entwickler_ausweis.passwort_regeln(passwort, eingebaut=fuer_programm)
     if fehler:
         raise SystemExit(fehler)
     ordner = Path(ordner)
@@ -318,6 +319,8 @@ def ausweis_ausstellen(ordner, name, passwort, monate=24, umgebungen=None, insta
     n = max([int(z["lizenz_id"][len(praefix):]) for z in zeilen if z["lizenz_id"].startswith(praefix)] or [0])
     aid = f"{praefix}{n + 1:04d}"
     bis = monate_spaeter(heute, int(monate))
+    if fuer_programm:
+        kdf = dict(kdf or {}, n=max(int((kdf or {}).get("n") or 0), entwickler_ausweis.EINGEBAUT_KDF_N))
     try:
         daten = entwickler_ausweis.erstellen(name or "Patrick", passwort, privat, sid, aid, bis,
                                              umgebungen or entwickler_ausweis.UMGEBUNGEN,
@@ -339,7 +342,8 @@ def ausweis_ausstellen(ordner, name, passwort, monate=24, umgebungen=None, insta
     register_schreiben(ordner, zeilen)
     print(f"Entwickler-Ausweis {aid} für {daten['inhalt']['name']}, gültig bis {bis:%d.%m.%Y}, Umgebungen "
           f"{', '.join(daten['inhalt']['umgebungen'])}, Installationen {', '.join(daten['inhalt']['installationen'])}:"
-          f"\n  {datei}\nDie Datei auf den USB-Stick kopieren (Wurzel oder Ordner NexTube). Ersatz-Ausweis "
+          f"\n  {datei}\n" + ("Für das Programm: die Datei an den Entwickler geben, sie kommt ins nächste Update "
+                               "(entwickler_eingebaut.py). " if fuer_programm else "") + "Die Datei auf den USB-Stick kopieren (Wurzel oder Ordner NexTube). Ersatz-Ausweis "
           "danach mit „sperren <alte EW-Nummer>“ die alte sperren.")
     return datei
 
@@ -691,6 +695,8 @@ def main(argv=None):
     ea.add_argument("--installation", action="append", help="nur diese Installation(en); ohne = alle")
     ea.add_argument("--ersetzt", default="")
     ea.add_argument("--ziel")
+    ea.add_argument("--fuer-programm", action="store_true",
+                    help="zum Einbauen ins Programm (Anmeldung ohne Stick, Passwort ab 16 Zeichen)")
     n_ = sub.add_parser("notfallcode")
     n_.add_argument("--rechner", required=True)
     p = sub.add_parser("pruefen")
@@ -761,7 +767,7 @@ def main(argv=None):
         ausstellen(ordner, "admin", a.inhaber, "", None, a.rechner, ziel=a.ziel, admin_passwort=admin_passwort_abfragen())
     elif a.befehl == "entwickler-ausweis":
         ausweis_ausstellen(ordner, a.name, entwickler_passwort_abfragen(), a.monate, a.umgebung, a.installation,
-                           a.ersetzt, ziel=a.ziel)
+                           a.ersetzt, ziel=a.ziel, fuer_programm=a.fuer_programm)
     elif a.befehl == "hauptadmin":
         hauptadmin_ausstellen(ordner, a.inhaber, admin_passwort_abfragen(), ziel=a.ziel, ersetzt=a.ersetzt)
     elif a.befehl == "notfallcode":

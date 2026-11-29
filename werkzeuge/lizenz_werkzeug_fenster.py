@@ -407,7 +407,7 @@ class Fenster(QWidget):
             if d.exec() != QDialog.Accepted:
                 return None
             werte = d.werte()
-        fehler = wz.entwickler_ausweis.passwort_regeln(werte["passwort"])
+        fehler = wz.entwickler_ausweis.passwort_regeln(werte["passwort"], eingebaut=bool(werte.get("programm")))
         if fehler:
             return self.fehler(fehler)
         if werte["passwort"] != werte["wiederholung"]:
@@ -419,11 +419,17 @@ class Fenster(QWidget):
             return None
         try:
             datei = wz.ausweis_ausstellen(self.ordner, werte["name"] or "Patrick", werte["passwort"], werte["monate"],
-                                          werte["umgebungen"], ziel=werte["ziel"], pw=pw, kdf=werte.get("kdf"))
+                                          werte["umgebungen"], ziel=werte["ziel"], pw=pw, kdf=werte.get("kdf"),
+                                          fuer_programm=bool(werte.get("programm")))
         except (SystemExit, lizenz.LizenzFehler, ValueError, OSError) as e:
             return self.fehler(e)
         self.neu_laden()
         if werte.get("still"):
+            return datei
+        if werte.get("programm"):
+            QMessageBox.information(self, "Entwickler-Ausweis", f"Entwickler-Ausweis für das Programm gespeichert:\n"
+                                    f"{datei}\n\nDiese Datei an den Entwickler geben (z. B. im Chat hochladen). Sie "
+                                    "kommt ins nächste Update; danach reicht an jeder Installation dein Passwort.")
             return datei
         if QMessageBox.question(self, "Entwickler-Ausweis", f"Entwickler-Ausweis gespeichert:\n{datei}\n\nLiegt er "
                                 "noch nicht auf dem USB-Stick, die Datei dorthin kopieren (Wurzel oder Ordner "
@@ -579,6 +585,11 @@ class AusweisDialog(QDialog):
         zz.addWidget(self.ziel, 1)
         zz.addWidget(waehlen)
         form.addRow("Speichern in:", zz)
+        self.programm = QCheckBox("Für das Programm (ohne USB-Stick, Passwort ab 16 Zeichen)")
+        self.programm.setToolTip("Der Ausweis kommt verschlüsselt ins Programm: Anmeldung an jeder Installation nur mit "
+                                 "dem Passwort. Dafür mindestens 16 Zeichen und eine absichtlich langsame Prüfung.")
+        form.addRow("", self.programm)
+        self.programm.toggled.connect(self._mindestlaenge)
         self.passwort = QLineEdit()
         self.passwort.setEchoMode(QLineEdit.Password)
         self.passwort.setPlaceholderText(f"mindestens {wz.entwickler_ausweis.PASSWORT_MIN} Zeichen, mindestens 6 verschiedene")
@@ -592,9 +603,14 @@ class AusweisDialog(QDialog):
         form.addRow(hin)
         k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         k.button(QDialogButtonBox.Ok).setText("Ausweis erstellen …")
+        k.button(QDialogButtonBox.Cancel).setText("Abbrechen")
         k.accepted.connect(self.accept)
         k.rejected.connect(self.reject)
         form.addRow(k)
+
+    def _mindestlaenge(self, programm):
+        n = wz.entwickler_ausweis.EINGEBAUT_PASSWORT_MIN if programm else wz.entwickler_ausweis.PASSWORT_MIN
+        self.passwort.setPlaceholderText(f"mindestens {n} Zeichen, mindestens 6 verschiedene")
 
     def _waehlen(self):
         o = QFileDialog.getExistingDirectory(self, "Ordner auf dem USB-Stick wählen", self.ziel.text())
@@ -605,7 +621,7 @@ class AusweisDialog(QDialog):
         return dict(name=self.name.text().strip(), monate=self.monate.currentData(),
                     umgebungen=[u for u, c in self.umgebungen.items() if c.isChecked()],
                     ziel=self.ziel.text().strip() or None, passwort=self.passwort.text(),
-                    wiederholung=self.wiederholung.text())
+                    wiederholung=self.wiederholung.text(), programm=self.programm.isChecked())
 
 
 def starten(ordner):

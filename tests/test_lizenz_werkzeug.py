@@ -255,5 +255,13 @@ assert "Entwickler-2026-lang" not in datei.read_text(encoding="utf-8")
 assert any(z["lizenz_id"] == inhalt["ausweis_id"] for z in wz.register_lesen(ordner)), "im Register"
 d = fw.AusweisDialog(w, tmp)
 assert len(d.umgebungen) == len(AW.UMGEBUNGEN) and d.monate.currentData() == 24
+lang = "Entwickler-2026-sehr-lang"
+assert w.entwickler_ausweis(dict(werte, passwort="Entwickler-2026", wiederholung="Entwickler-2026", programm=True),
+                            pw=PW) is None, "für das Programm: unter 16 Zeichen abgelehnt"
+datei = w.entwickler_ausweis(dict(werte, passwort=lang, wiederholung=lang, programm=True), pw=PW)
+eingebaut = __import__("json").loads(datei.read_text(encoding="utf-8"))
+assert eingebaut["tresor"]["n"] >= AW.EINGEBAUT_KDF_N and not AW.eingebaut_tauglich(eingebaut), "langsamer Tresor"
+assert d.programm.text().startswith("Für das Programm") and d.werte()["programm"] is False
+ok("Fenster: Entwickler-Ausweis für das Programm (ab 16 Zeichen, langsamer Tresor)")
 ok("Fenster: Entwickler-Ausweis auf den Stick (Passwortregeln, Wiederholung, Umgebungen, Register, ohne Klartext)")
 print("Alle Lizenz-Werkzeug-Prüfungen bestanden.")
