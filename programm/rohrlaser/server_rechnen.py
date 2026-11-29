@@ -332,6 +332,7 @@ class Rechner:
         self.ausgabe = ausgabe
         self.con = None
         self._zuletzt = 0.0
+        self.server = None              # ZentralerServer (sb.rechner): für Übernahmen vom Arbeitsplatz
 
     def _verbindung(self):
         if self.con is None or self.con.closed:
@@ -358,11 +359,11 @@ class Rechner:
         with c.transaction():
             r = c.execute(f"UPDATE {AUFTRAEGE} SET zustand = '{LAEUFT}', begonnen = now(), zeit = now(), rechner = %s "
                           f"WHERE id = (SELECT id FROM {AUFTRAEGE} WHERE zustand = '{NEU}' AND version = %s "
-                          "ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id, dateien, args, netze",
+                          "ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id, dateien, args, netze, art",
                           (self.name, self.version)).fetchone()
         if r is None:
             return None
-        return dict(id=int(r[0]), dateien=json.loads(r[1]), args=json.loads(r[2]), netze=bool(r[3]))
+        return dict(id=int(r[0]), dateien=json.loads(r[1]), args=json.loads(r[2]), netze=bool(r[3]), art=r[4] or "step")
 
     def _setzen(self, auftrag, **werte):
         teile = ", ".join(f"{k} = %s" for k in werte)
@@ -454,7 +455,11 @@ class Rechner:
             a = self.holen()
             if a is None:
                 return n
-            self.rechnen(a)
+            if a["art"] == "uebernahme":     # lokale Daten eines Arbeitsplatzes (server_uebertragen, 29.11.2026)
+                from . import server_uebertragen
+                server_uebertragen.ausfuehren(self, a, self.server)
+            else:
+                self.rechnen(a)
             n += 1
 
     def laufen(self, stop=None):

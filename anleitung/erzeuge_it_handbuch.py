@@ -754,6 +754,7 @@ def kapitel_einrichtung(i):
 
 
 def kapitel_arbeitsplaetze(i):
+    su_eingang = "&lt;Ablage&gt;\\_Uebernahme"
     i.kapitel("Arbeitsplätze anbinden und Daten übernehmen")
     i.text("Jeder Arbeitsplatz wird <b>einmal mit der Zugangsdatei verbunden</b>; danach meldet sich jeder "
            "Mitarbeiter mit Kürzel und Passwort an und kann an jedem Arbeitsplatz arbeiten.")
@@ -764,7 +765,26 @@ def kapitel_arbeitsplaetze(i):
             "<i>Als Admin freischalten …</i> (Admin-Passwort der Kalkulation); sonst erklärt der Knopf <i>Mit dem "
             "Server verbinden …</i> genau das. Die bisherige lokale Datenbank des Arbeitsplatzes bleibt als Rückweg "
             "erhalten.")
-    i.abschnitt("Daten übernehmen (einmal beim Umstieg)")
+    i.abschnitt("Lokale Daten per Knopf übertragen (empfohlen, ab 0.9.575)")
+    i.text("Am Arbeitsplatz nach dem Verbinden, als <b>Verwalter</b> angemeldet: <i>Datei → Datenbank … → Lokale Daten "
+           "auf den Server übertragen …</i>. Kein Export, kein Kopieren, keine Eingabeaufforderung. Das Programm "
+           "startet die bisherige lokale Datenbank dieses PCs (Ordner <i>Daten\\pg</i>, unverändert seit dem "
+           "Verbinden), schreibt eine Übertragungsdatei mit Prüfsumme in die Ablage am Server "
+           f"(<i>{su_eingang}</i>) und gibt sie dem Rechner-Dienst. Der Server sichert zuerst seinen Stand "
+           "(<i>Sicherung</i> im Server-Ordner, Rückweg) und übernimmt dann:")
+    i.liste("<b>Server noch ohne Angebote</b>: alles (Angebote, Positionen, Kunden, Stammdaten, Einstellungen, "
+            "Aufträge) in einer Transaktion, danach Tabelle für Tabelle verglichen; bei einer Abweichung kommt der "
+            "vorherige Stand zurück.",
+            "<b>Am Server stehen schon Angebote</b>: die eigenen Angebote dieses PCs (wie <i>dazunehmen</i>): "
+            "vorhandene ersetzt, neue angelegt, jedes danach geprüft. Trägt am Server ein anderes Angebot dieselbe "
+            "Nummer, wird nichts überschrieben; die Nummer steht im Bericht. Kunden, Stammdaten und Firmenwerte am "
+            "Server bleiben.",
+            "Einstellungen je Arbeitsplatz und je Benutzer (Ordner, Thema, Signatur …) kommen unter ihrem Namen im "
+            "Serverbetrieb an und ändern nie die anderer Plätze.",
+            "Fortschritt je Angebot im Fenster; Abbrechen geht, solange der Server noch nicht angefangen hat. Am "
+            "Ende ein Bericht (neu, ersetzt, gleich, nicht übernommen, Sicherung). Voraussetzung: Ablage am Server "
+            "erreichbar und Aufgabe <i>Rohrlaser-Server Rechner</i> läuft.")
+    i.abschnitt("Daten übernehmen von Hand (einmal beim Umstieg)")
     i.liste("Am Haupt-PC ein letztes Mal abgleichen und unter <i>Datei → Daten exportieren …</i> eine Export-Datei "
             "schreiben (oder eine Sicherung .db nehmen).",
             "Die Datei auf den Server kopieren und einspielen (Befehl unten). Alles kommt in einer Transaktion in den "

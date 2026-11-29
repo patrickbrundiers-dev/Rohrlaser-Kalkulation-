@@ -1215,6 +1215,7 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
                                  info.get("umgebung") or "produktiv", gesehen=gesehen, protokoll=ausgabe)
     r = server_rechnen.Rechner(verbinden, ablage_, befehl, VERSION, prozesse=prozesse, ausgabe=ausgabe,
                                nebenbei=nebenbei)
+    r.server = s                                # Übernahmen „Lokale Daten auf den Server“ (29.11.)
     r.suche = suche_starten(s, ausgabe)         # Arbeitsplatz-Assistent findet den Server im Netz (Paket C 29.11.)
     return r
 
