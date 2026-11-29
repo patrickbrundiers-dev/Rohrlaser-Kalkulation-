@@ -2,6 +2,7 @@
 Server verbinden (Zugangsdatei einlesen), zurück zur lokalen Datenbank, Hinweise beim Start. Regeln in
 server_betrieb.py."""
 import json
+from pathlib import Path
 
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                                QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout)
@@ -766,36 +767,15 @@ def mehrplatz_beenden(fenster):
     sm.protokollieren(db, sm.P_ABMELDEN, "")
 
 
-def lokal_uebertragen(fenster):
-    """Datei → Datenbank → „Lokale Daten auf den Server übertragen …“ (Patrick 29.11.2026: über 200 Angebote per
-    Knopf). Läuft in einem eigenen Thread mit Fortschritt; Abbrechen, solange der Server noch nicht übernimmt.
-    Ergebnis: Bericht (dict) oder None."""
+def im_hintergrund(fenster, titel, arbeit):
+    """arbeit(melden, fortschritt, abbruch) in einem eigenen Thread mit Fortschrittsfenster. Ergebnis: (Ergebnis,
+    Fehlertext oder None)."""
     import threading
     import time
 
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QProgressDialog
-
-    from . import server_uebertragen as su
-    try:
-        z = su.vorbereiten(fenster.db)
-    except sb.ServerFehler as e:
-        if not fenster.stumm:
-            QMessageBox.warning(fenster, "Lokale Daten auf den Server übertragen", fehler_text(e))
-        fenster.meldung(f"Übertragen nicht möglich: {fehler_text(e)}")
-        return None
-    frage = ("Alle lokalen Daten dieses PCs (aus der Zeit vor dem Serverbetrieb) werden auf den Server übertragen.\n\n"
-             "• Ist der Server noch leer, kommt ALLES hinüber (Angebote, Kunden, Stammdaten, Einstellungen), danach "
-             "Tabelle für Tabelle verglichen.\n"
-             "• Stehen am Server schon Angebote, kommen die eigenen Angebote dieses PCs dazu (vorhandene ersetzt, neue "
-             "angelegt; eine am Server schon vergebene Nummer wird nie überschrieben, sondern gemeldet).\n"
-             "• Einstellungen dieses Arbeitsplatzes (Ordner, Ansicht …) bleiben die dieses Arbeitsplatzes.\n\n"
-             "Der Server sichert vorher seinen Stand (Rückweg). Die lokalen Daten bleiben unverändert. Jetzt "
-             "übertragen?")
-    if not fenster.stumm and QMessageBox.question(fenster, "Lokale Daten auf den Server übertragen", frage) \
-            != QMessageBox.Yes:
-        return None
-    stand = dict(text="Vorbereiten …", fertig=0, gesamt=0, ende=False, bericht=None, fehler=None, abbruch=False)
+    stand = dict(text="Vorbereiten …", fertig=0, gesamt=0, ende=False, ergebnis=None, fehler=None, abbruch=False)
 
     def melden(text):
         stand["text"] = str(text)
@@ -807,15 +787,15 @@ def lokal_uebertragen(fenster):
 
     def lauf():
         try:
-            stand["bericht"] = su.uebertragen(z, melden, fortschritt, lambda: stand["abbruch"])
-        except Exception as e:      # noqa: BLE001 - Fehler im Dialog zeigen
+            stand["ergebnis"] = arbeit(melden, fortschritt, lambda: stand["abbruch"])
+        except Exception as e:      # noqa: BLE001 - Fehler im Fenster zeigen
             stand["fehler"] = fehler_text(e) if isinstance(e, sb.ServerFehler) else f"{type(e).__name__}: {e}"
         finally:
             stand["ende"] = True
     dlg = None
     if not fenster.stumm:
         dlg = QProgressDialog("Vorbereiten …", "Abbrechen", 0, 0, fenster)
-        dlg.setWindowTitle("Lokale Daten auf den Server übertragen")
+        dlg.setWindowTitle(titel)
         dlg.setWindowModality(Qt.WindowModal)
         dlg.setMinimumDuration(0)
         dlg.setMinimumWidth(520)
@@ -834,13 +814,112 @@ def lokal_uebertragen(fenster):
     t.join()
     if dlg is not None:
         dlg.close()
-    if stand["fehler"]:
-        fenster.meldung(f"Übertragen: {stand['fehler']}")
+    return stand["ergebnis"], stand["fehler"]
+
+
+def lokal_uebertragen(fenster):
+    """Datei → Datenbank → „Lokale Daten auf den Server übertragen …“ (Patrick 29.11.2026: über 200 Angebote per
+    Knopf). Läuft in einem eigenen Thread mit Fortschritt; Abbrechen, solange der Server noch nicht übernimmt.
+    Ergebnis: Bericht (dict) oder None."""
+    from . import server_uebertragen as su
+    titel = "Lokale Daten auf den Server übertragen"
+    try:
+        z = su.vorbereiten(fenster.db)
+    except sb.ServerFehler as e:
         if not fenster.stumm:
-            QMessageBox.warning(fenster, "Lokale Daten auf den Server übertragen", stand["fehler"])
+            QMessageBox.warning(fenster, titel, fehler_text(e))
+        fenster.meldung(f"Übertragen nicht möglich: {fehler_text(e)}")
         return None
-    text = su.bericht_text(stand["bericht"])
-    fenster.meldung("Lokale Daten auf den Server übertragen: " + text.split("\n")[0])
+    frage = ("Alle lokalen Daten dieses PCs (aus der Zeit vor dem Serverbetrieb) werden auf den Server übertragen.\n\n"
+             "• Ist der Server noch leer, kommt ALLES hinüber (Angebote, Kunden, Stammdaten, Einstellungen), danach "
+             "Tabelle für Tabelle verglichen.\n"
+             "• Stehen am Server schon Angebote, kommen die eigenen Angebote dieses PCs dazu (vorhandene ersetzt, neue "
+             "angelegt; eine am Server schon vergebene Nummer wird nie überschrieben, sondern gemeldet).\n"
+             "• Einstellungen dieses Arbeitsplatzes (Ordner, Ansicht …) bleiben die dieses Arbeitsplatzes.\n\n"
+             "Der Server sichert vorher seinen Stand (Rückweg). Die lokalen Daten bleiben unverändert. Jetzt "
+             "übertragen?")
+    if not fenster.stumm and QMessageBox.question(fenster, titel, frage) != QMessageBox.Yes:
+        return None
+    bericht, fehler = im_hintergrund(fenster, titel, lambda m, f, a: su.uebertragen(z, m, f, a))
+    if fehler:
+        fenster.meldung(f"Übertragen: {fehler}")
+        if not fenster.stumm:
+            QMessageBox.warning(fenster, titel, fehler)
+        return None
+    text = su.bericht_text(bericht)
+    fenster.meldung(f"{titel}: " + text.split("\n")[0])
     if not fenster.stumm:
-        QMessageBox.information(fenster, "Lokale Daten auf den Server übertragen", text)
-    return stand["bericht"]
+        QMessageBox.information(fenster, titel, text)
+    return bericht
+
+
+def ist_entwickler(fenster):
+    """Angemeldet mit dem Entwickler-Ausweis (Entwicklermodus)?"""
+    a = getattr(fenster, "_anmeldung", None)
+    s = getattr(a, "sitzung", None)
+    return bool(s is not None and not getattr(s, "beendet", False) and getattr(s, "entwickler", False))
+
+
+def server_aktualisieren(fenster, datei=None, eltern=None):
+    """Serververwaltung → „Server aktualisieren …“ (Patrick 29.11.2026): normal das Online-Update, im
+    Entwicklermodus auch eine Update-Datei (.rlupdate). Ergebnis: Bericht (dict) oder None."""
+    from . import server_fernupdate as fu
+    eltern = eltern or fenster
+    titel = "Server aktualisieren"
+    if datei is not None and not ist_entwickler(fenster):
+        datei = None            # Update-Datei nur im Entwicklermodus
+    try:
+        z = fu.vorbereiten(fenster.db)
+        quelle = f"Update-Datei {Path(datei).name}" if datei else "Online-Update"
+        if datei:
+            ziel = fu.datei_pruefen(datei)
+        else:
+            ziel = fu.online_stand()
+    except sb.ServerFehler as e:
+        if not fenster.stumm:
+            QMessageBox.warning(eltern, titel, fehler_text(e))
+        fenster.meldung(f"Server aktualisieren nicht möglich: {fehler_text(e)}")
+        return None
+    frage = (f"Server jetzt von Version {z['server_version']} auf {ziel.get('version')} aktualisieren ({quelle})?\n\n"
+             "Der Server sichert vorher seine Daten (mit Rücksicherungsprobe), tauscht die Programmdateien und startet "
+             "den Server-Dienst neu. Verbundene Arbeitsplätze verlieren dabei kurz die Verbindung. Die Datenbank hebt "
+             "danach wie gewohnt ein Verwalter beim Start der neuen Version.")
+    if not fenster.stumm and QMessageBox.question(eltern, titel, frage) != QMessageBox.Yes:
+        return None
+    bericht, fehler = im_hintergrund(fenster, titel, lambda m, f, a: fu.starten(z, datei, m, f, a))
+    if fehler:
+        fenster.meldung(f"{titel}: {fehler}")
+        if not fenster.stumm:
+            QMessageBox.warning(eltern, titel, fehler)
+        return None
+    text = fu.bericht_text(bericht)
+    fenster.meldung(f"{titel}: " + text.split("\n")[0])
+    if not fenster.stumm:
+        QMessageBox.information(eltern, titel, text)
+    return bericht
+
+
+def update_datei_holen(fenster):
+    """Entwicklermodus: Download der Update-Datei des neuesten Releases im Browser öffnen."""
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QDesktopServices
+
+    from . import server_fernupdate as fu
+    if not ist_entwickler(fenster):
+        return False
+    if not fenster.stumm:
+        QDesktopServices.openUrl(QUrl(fu.DOWNLOAD))
+    return True
+
+
+def update_datei_waehlen(fenster, eltern=None):
+    """Entwicklermodus: Update-Datei wählen (Vorgabe Download-Ordner) und den Server damit aktualisieren."""
+    if not ist_entwickler(fenster):
+        return None
+    start = Path.home() / "Downloads"
+    datei, _ = QFileDialog.getOpenFileName(eltern or fenster, "Update-Datei wählen",
+                                           str(start if start.is_dir() else Path.home()),
+                                           "Update-Datei (*.rlupdate)")
+    if not datei:
+        return None
+    return server_aktualisieren(fenster, datei, eltern)

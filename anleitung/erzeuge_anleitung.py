@@ -17403,7 +17403,11 @@ def kapitel_admin_datenbank(i):
             "Version, fragt es <i>Server umstellen</i> oder <i>Nur ansehen</i>. Seit 0.9.567 stellt es den Server nur "
             "um, wenn vorher eine gute Sicherung gemacht wurde (höchstens 15 Minuten alt, sonst macht der Server-Dienst "
             "sie gleich); jedes Update steht im Serverprotokoll. Zurück auf den Stand vor dem Update geht es am "
-            "Server mit <i>rollback</i> (IT-Handbuch). Für die IT gibt es zusätzlich die Handbücher A bis E "
+            "Server mit <i>rollback</i> (IT-Handbuch). Seit 0.9.576 aktualisiert ein Verwalter den Server vom Arbeitsplatz "
+            "aus: <i>Datei → Serververwaltung … → Status → Server aktualisieren …</i> (Online-Update; der Server "
+            "sichert vorher, tauscht die Programmdateien, startet seinen Dienst neu, der Arbeitsplatz wartet auf die "
+            "neue Version). Mit Entwickler-Ausweis zusätzlich <i>Update-Datei bei GitHub holen</i> und <i>Update-Datei "
+            "wählen …</i> (.rlupdate aus dem Release, am Server ebenso geprüft). Für die IT gibt es zusätzlich die Handbücher A bis E "
             "(Server-Installation, Arbeitsplatz, Administration, Fehlersuche, Notfall).",
             "<b>Ablage am Server</b> (gemeinsame Dateien): Beim Einrichten entsteht im Server-Ordner der Ordner "
             "<i>Ablage</i>. Ihn im Netz freigeben (Lesen und Schreiben für alle Mitarbeiter) und den Pfad der "
