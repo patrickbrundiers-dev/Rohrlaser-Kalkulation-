@@ -218,7 +218,7 @@ app = fw.QApplication.instance() or fw.QApplication([])
 w = fw.Fenster(ordner)
 spalte = [t for _, t in fw.ANZEIGE].index("Status")
 texte = [w.tabelle.item(i, spalte).text() for i in range(w.tabelle.rowCount())]
-assert any("gesperrt" == t for t in texte) and any(t == "unbefristet" for t in texte)
+assert any(t == "⊘ gesperrt" for t in texte) and any(t == "unbefristet" for t in texte)
 w.filter.setText("probe ag")
 sichtbar = [i for i in range(w.tabelle.rowCount()) if not w.tabelle.isRowHidden(i)]
 assert sichtbar and all(w.tabelle.item(i, 3).text() == "Probe AG" for i in sichtbar)
@@ -234,6 +234,27 @@ assert w.tabelle.item(zeile, 0).background().color().name().upper() == fw.FARBE[
 leer = fw.Fenster(tmp / "leer")
 assert leer.erinnerung.isHidden() and leer.tabelle.rowCount() == 0
 ok("Fenster: Status-Spalte, Farbe, Erinnerung, Suche")
+
+# Oberfläche 0.9.572: lesbar hell und dunkel (Foto Patrick 29.11.2026: weiße Schrift auf Hellgelb/Rosa)
+from rohrlaser import stil  # noqa: E402
+
+assert w.tabelle.item(zeile, 0).foreground().color().name().upper() == stil.schrift_auf(fw.FARBE["laeuft_ab"]).name().upper()
+assert w.tabelle.item(zeile, spalte).text().startswith("! "), "Status nie nur an der Farbe"
+assert w.erstellen_knopf.objectName() == "primaer" and w.weitere.text() == "Weitere Aktionen"
+sichtbar_k = {b.text() for b in w.findChildren(fw.QPushButton) if b.isVisibleTo(w)}
+assert {"Verlängern …", "Notfallcode …", "Kunden …"} <= sichtbar_k and "Markierte sperren …" not in sichtbar_k
+assert w.tabelle.verticalHeader().isHidden()
+for farben in (fw.FARBE, fw.FARBE_DUNKEL):
+    for st in ("abgelaufen", "laeuft_ab", "gesperrt"):
+        assert stil.kontrast(stil.schrift_auf(farben[st]).name(), farben[st]) >= 4.5, (st, farben[st])
+pal = app.palette()
+app.setPalette(stil.palette("Dunkel"))
+assert fw.dunkel() and fw.zeilenfarbe("abgelaufen")[0].name().upper() == fw.FARBE_DUNKEL["abgelaufen"]
+w.neu_laden()
+assert w.tabelle.item(zeile, 0).foreground().color().name().upper() == "#FFFFFF"
+app.setPalette(pal)
+assert not fw.dunkel() and fw.zeilenfarbe("gueltig") is None
+ok("Fenster: lesbar hell und dunkel, Hauptknopf blau, seltene Aktionen unter Weitere Aktionen")
 
 # Fenster: Entwickler-Ausweis (Zugangssystem Paket F)
 from rohrlaser import zugang_ausweis as AW  # noqa: E402

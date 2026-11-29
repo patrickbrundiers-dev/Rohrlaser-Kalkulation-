@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDateEdit, QDialog, QDialog
                                QPushButton, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 import lizenz2_werkzeug as L2
+import lizenz_werkzeug_fenster as WF
 import lizenz_werkzeug as wz
 from rohrlaser import aktivierung as A
 from rohrlaser import lizenz
@@ -217,17 +218,18 @@ class Lizenzen2(QDialog):
         belegt = sum(z["belegt"] for z in aktiv)
         faellig = [z for z in aktiv if z["status"] in ("laeuft_ab", "abgelaufen")]
         self.kopf.setText(f"<b>{len(aktiv)}</b> Lizenzen, <b>{belegt}</b> Plätze belegt"
-                          + (f" · <span style='color:#B45309'><b>{len(faellig)}</b> laufen bald ab oder sind "
+                          + (f" · <span style='color:{"#F0B45A" if WF.dunkel() else "#B45309"}'><b>{len(faellig)}</b> laufen bald ab oder sind "
                              "abgelaufen</span>" if faellig else ""))
         self.tabelle.setRowCount(len(self.zeilen))
         for i, z in enumerate(self.zeilen):
             z = dict(z, typ=A.TYP_TEXT.get(z["typ"], z["typ"]), plaetze_text=f"{z['belegt']} / {z['max']}",
                      benutzer=z["benutzer"] or "")
-            farbe = FARBE.get(z["status"])
+            farbe = WF.zeilenfarbe(z["status"], FARBE)     # Fläche und Schrift passend zu hell/dunkel
             for j, (s, _) in enumerate(SPALTEN):
                 item = QTableWidgetItem(str(z.get(s, "")))
                 if farbe:
-                    item.setBackground(QColor(farbe))
+                    item.setBackground(farbe[0])
+                    item.setForeground(farbe[1])
                 self.tabelle.setItem(i, j, item)
         self.filtern()
         if markieren:
@@ -264,7 +266,7 @@ class Lizenzen2(QDialog):
             for j, (s, _) in enumerate(PLATZ_SPALTEN):
                 item = QTableWidgetItem(str(a.get(s, "")))
                 if a["status"] != "aktiv":
-                    item.setForeground(QColor("#6B7280"))
+                    item.setForeground(QColor("#9AA3AF" if WF.dunkel() else "#6B7280"))
                 self.plaetze_tabelle.setItem(i, j, item)
 
     def markierter_platz(self):
