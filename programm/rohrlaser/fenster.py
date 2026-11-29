@@ -5812,7 +5812,11 @@ class Hauptfenster(QMainWindow):
         self.meldung(text)
         if not self.stumm:
             m = QMessageBox(QMessageBox.Information, "Datenbank", text, parent=self)
-            verbinden = zurueck = ablage = verwaltung = None
+            verbinden = zurueck = ablage = verwaltung = uebertragen = None
+            if self.db.server is not None and self.db.server.verwalter:     # Patrick 29.11.: 200+ Angebote per Knopf
+                from . import server_uebertragen
+                if server_uebertragen.lokal_vorhanden(self.db.pfad) is not None:
+                    uebertragen = m.addButton("Lokale Daten auf den Server übertragen …", QMessageBox.ActionRole)
             if self.ist_hauptadmin_oder_frei():     # Umstellen der Betriebsart (Serverversion S1)
                 if self.db.server is None:
                     verbinden = m.addButton("Mit dem Server verbinden …", QMessageBox.ActionRole)
@@ -5826,7 +5830,9 @@ class Hauptfenster(QMainWindow):
             m.addButton(QMessageBox.Close)
             m.exec()
             from . import server_dialog
-            if verwaltung is not None and m.clickedButton() is verwaltung:
+            if uebertragen is not None and m.clickedButton() is uebertragen:
+                server_dialog.lokal_uebertragen(self)
+            elif verwaltung is not None and m.clickedButton() is verwaltung:
                 self.serververwaltung()
             elif ablage is not None and m.clickedButton() is ablage:
                 server_dialog.ablage_einstellen(self)

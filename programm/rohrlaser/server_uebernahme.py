@@ -243,11 +243,12 @@ def _andere_verbindungen(con):
         return 0
 
 
-def dazunehmen(server, datei, kuerzel, melden=print):
+def dazunehmen(server, datei, kuerzel, melden=print, fortschritt=None):
     """Eigene Angebote eines weiteren PCs (fremd leer; Bearbeiter kuerzel oder leer) in den Server: vorhandene
     (dasselbe Angebot = gleiche Kennung uid) ersetzt, neue angelegt, jedes danach mit der Quelle verglichen. Trägt
     am Server ein ANDERES Angebot dieselbe Nummer (z. B. vorläufige Nummer ohne erreichbaren Ordner an zwei PCs),
-    wird nichts überschrieben: es steht unter konflikt und muss von Hand geklärt werden. Ergebnis: Bericht."""
+    wird nichts überschrieben: es steht unter konflikt und muss von Hand geklärt werden. fortschritt(i, n, nummer) je
+    Angebot (Knopf „Lokale Daten auf den Server übertragen“). Ergebnis: Bericht."""
     from . import teilen
     melden = melden or (lambda _t: None)
     kuerzel = teilen.kuerzel_sauber(kuerzel)
@@ -264,7 +265,9 @@ def dazunehmen(server, datei, kuerzel, melden=print):
         quell_karte = teilen._uid_karte(quelle, "zukauf_artikel")
         ziel_karte = {u: i for i, u in teilen._uid_karte(con, "zukauf_artikel").items()}
         neu, ersetzt, gleich, fehler, konflikt = [], [], [], [], []
-        for qid, nummer, uid in eigene:
+        for i, (qid, nummer, uid) in enumerate(eigene, 1):
+            if fortschritt is not None:
+                fortschritt(i, len(eigene), nummer)
             inhalt, netze = teilen.angebot_inhalt(quelle, qid, quell_karte)
             geaendert = quelle.execute("SELECT geaendert FROM angebote WHERE id=?", (qid,)).fetchone()[0]
             r = con.execute("SELECT id FROM angebote WHERE uid=?", (uid,)).fetchone() if uid is not None else None
