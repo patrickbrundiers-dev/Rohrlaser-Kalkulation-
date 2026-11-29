@@ -1567,6 +1567,14 @@ EINSTELLUNGEN = (
                 "Lieferlängen", "auswahl", "ja", auswahl="janein"),
     Einstellung("kontur_sicherheit", "Verschachtelung Endkonturen: Sicherheitsabstand zusätzlich zu 2 × Schnittverlust "
                 "+ Abstand (Toleranzen) [mm]", "Lieferlängen", "zahl", 0.5, 0, 20),
+    # Wenden im Nesting (Auftrag STEP-Import und Abwicklung, Patrick 29.11.2026 „Freigeben wie empfohlen“): Ausnahme
+    # zur Regel 21.10. „nie wenden“ für Teile ohne Sperre (Position „Wenden nein“); Drehen um die Achse unverändert
+    Einstellung("nesting_wenden", "Verschachtelung: Teile selbst wenden (Ende B vorn), wo es besser ist",
+                "Lieferlängen", "auswahl", "ja", auswahl="janein"),
+    Einstellung("nesting_wenden_strafe", "Wenden im Nesting: Mindestersparnis je gewendetes Teil [mm]",
+                "Lieferlängen", "zahl", 1.0, 0, 10000),
+    Einstellung("nesting_wenden_komplex", "Wenden im Nesting: Gewicht komplexer Abschnittsschnitt (Sattel, 3D, "
+                "Ausklinkung als Ende B) [mm]", "Lieferlängen", "zahl", 500.0, 0, 100000),
     Einstellung("nesting_eur_belegung", "Verschachtelung ausgewogen: € je verschiedene Stangenbelegung (Programm)",
                 "Lieferlängen", "zahl", 5.0, 0, 10000),
     # Nesting-Kern (Patrick 25.11.2026): Mehrzielbewertung der Strategie X „Automatisch“ und Variantenzahl im Vergleich
