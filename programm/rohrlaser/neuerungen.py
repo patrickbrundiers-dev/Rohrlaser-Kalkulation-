@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.573", "<b>Lizenz-Werkzeug im Design des Programms</b> (nur Patrick): folgt Windows hell oder dunkel, "
+                "Erinnerung als lesbares Hinweisband statt hellem Text auf Orange, markierte Zeilen (abgelaufen, "
+                "läuft ab, gesperrt) mit passender Schrift und Zeichen, Tabelle ohne Querscrollen, blauer Hauptknopf "
+                "<i>Lizenz erstellen …</i>, seltene Aktionen unter <i>Weitere Aktionen</i> [[lizenz_werkzeug_fenster]].",
+                "Lizenz-Werkzeug im Programm-Design, gut lesbar im Dunkelmodus"],
     ["0.9.572", "<b>Befunde aus Nesting- und Funktionstest</b>: Eine Stangenlänge über der max. Stangenlänge der "
                 "Maschine meldet das Programm beim Eingeben. Haben Positionen einen FEHLER, zeigt das Kopfband rot "
                 "<i>N Positionen mit FEHLER</i> statt <i>Optimiert</i>, die Marge rot mit <i>(unvollständig)</i> und "

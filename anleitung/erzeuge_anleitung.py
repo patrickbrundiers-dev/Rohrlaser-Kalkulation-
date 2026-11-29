@@ -17728,6 +17728,21 @@ def kapitel_lizenz(i):
     i.text("<b>Verlängerung oder mehr Plätze:</b> Patrick stellt ein neues Zertifikat mit <b>demselben "
            "Lizenzschlüssel</b> aus. Jeder Rechner holt es sich mit <b>Mit Lizenzschlüssel aktivieren …</b> (gleicher "
            "Schlüssel, Anfrage an Patrick); es wird dabei kein zusätzlicher Platz belegt.")
+    i.abschnitt("Lizenz-Werkzeug: Hauptfenster (nur Patrick)", marke="lizenz_werkzeug_fenster")
+    i.text("Das Lizenz-Werkzeug sieht seit 0.9.573 aus wie das Programm und folgt Windows hell oder dunkel. Oben "
+           "stehen Lizenzordner und Schlüssel, rechts <b>Ordner öffnen</b>, <b>Update-Schlüssel …</b>, "
+           "<b>Entwickler-Ausweis …</b> und <b>Lizenzen 2.0 (Lizenzschlüssel) …</b>; <b>Schlüssel erzeugen …</b> "
+           "erscheint nur, solange es noch keinen Schlüssel gibt. Darunter meldet ein gelbes Hinweisband Lizenzen, "
+           "die in den nächsten 30 Tagen ablaufen oder abgelaufen sind.")
+    i.liste("<b>Lizenz ausstellen</b>: Art, Inhaber und Firma nebeneinander, Gültig bis (Vorschlag nach Art), "
+            "Rechner-IDs, Hinweis und Haken <i>beliebiger Rechner</i>. Der blaue Knopf <b>Lizenz erstellen …</b> "
+            "ist die Hauptaktion.",
+            "<b>Ausgestellte Lizenzen</b>: Suche rechts im Kopf. Über der Tabelle <b>Verlängern …</b>, "
+            "<b>Notfallcode …</b> und <b>Kunden …</b>; <b>Lizenzdatei prüfen …</b>, <b>Sperrliste hochladen …</b> und "
+            "<b>Markierte sperren …</b> stehen unter <b>Weitere Aktionen</b>. Die Tabelle passt ohne Querscrollen "
+            "ins Fenster: lange Rechner-IDs und Dateinamen sind in der Mitte gekürzt, der Tooltip zeigt sie ganz.",
+            "<b>Farben</b>: rot = abgelaufen (✕), gelb = läuft bald ab (!), grau = gesperrt (⊘). Die Schrift passt "
+            "sich der Fläche an und bleibt auch im dunklen Design lesbar.", kurz=True)
     i.abschnitt("Lizenz-Werkzeug: Lizenzen 2.0 verwalten (nur Patrick)", marke="lizenzen2_werkzeug")
     i.text("Im Lizenz-Werkzeug öffnet <b>Lizenzen 2.0 (Lizenzschlüssel) …</b> die Übersicht aller Lizenzen: oben "
            "Lizenznehmer, Firma, Art, belegte Plätze, Ablauf und Status (gelb: läuft bald ab, rot: abgelaufen, grau: "
