@@ -153,6 +153,7 @@ def c4():
 fall("C4 Einmalcode: wird verlangt, gilt, kein zweites Mal", c4)
 
 
+GEHEIM_EW = {}
 AUSWEIS = AW.erstellen("Patrick", EPW, privat, "K9", "EW-2026-0001", HEUTE + datetime.timedelta(days=700),
                        heute=HEUTE, kdf=SCHNELL)
 
@@ -182,12 +183,21 @@ def c6():
     assert not an.entwickler_anmelden(EPW, heute=HEUTE).ok
     lizenz._schreiben(stick / AW.DATEI, __import__("json").dumps(AUSWEIS))
     assert an.entwickler_anmelden(EPW, heute=HEUTE).ok
-    g = A.totp_geheimnis_neu()
+    g = GEHEIM_EW["g"] = A.totp_geheimnis_neu()
     assert not an.ausweis_hinterlegen(g)
     an.abmelden()
     (stick / AW.DATEI).unlink()
     daten, von_stick, totp, wo = an.ausweis_finden()
-    assert daten is not None and not von_stick and totp == g and "hinterlegt" in wo
+    assert daten is not None and not von_stick and totp is True and "hinterlegt" in wo
+    datei = stelle.ordner / AW.DATEI_HINTERLEGT
+    assert g not in datei.read_text("utf-8"), "TOTP-Geheimnis steht nicht im Klartext in der Hinterlegung"
+    echt = datei.read_text("utf-8")
+    roh = __import__("json").loads(echt)
+    roh["einmalcode"] = False
+    datei.write_text(__import__("json").dumps(roh), "utf-8")
+    e = an.entwickler_anmelden(EPW, heute=HEUTE)
+    assert not e.ok and "verändert" in e.text, "Einmalcode aus der Datei entfernt: abgelehnt"
+    datei.write_text(echt, "utf-8")
     e = an.entwickler_anmelden(EPW, heute=HEUTE)
     assert not e.ok and e.zweiter_faktor_fehlt
     e = an.entwickler_anmelden(EPW, A.totp_code(g, uhr.t), heute=HEUTE)
@@ -317,7 +327,7 @@ def c12():
         assert f.benutzer_anmelden("WS", PIN) and R.angemeldet(db) == "WS"
         an.abmelden()
         uhr.t += 90                                 # neuer Einmalcode-Schritt
-        e = an.entwickler_anmelden(EPW, A.totp_code(an.ausweis_finden()[2], uhr.t), heute=HEUTE)
+        e = an.entwickler_anmelden(EPW, A.totp_code(GEHEIM_EW["g"], uhr.t), heute=HEUTE)
         assert e.ok, e.text
         f.rechte_anwenden()
         assert "Entwickler" in f.benutzer_info.text() and admin_schutz.ist_admin(db)

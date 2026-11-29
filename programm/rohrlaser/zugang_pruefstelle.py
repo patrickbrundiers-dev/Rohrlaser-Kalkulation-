@@ -58,6 +58,7 @@ class Ergebnis:
     passwort_aendern: bool = False  # Konto verlangt ein neues Passwort, bevor gearbeitet wird
     totp_schritt: int = -1          # benutzter Einmalcode-Schritt (im Konto merken, gegen Wiederverwendung)
     zweiter_faktor_fehlt: bool = False
+    hinterlege_schluessel: bytes = b""  # Entwickler: Schlüssel zum Hinterlegen (nur im Speicher der Anmeldung)
 
 
 class Pruefstelle:
@@ -157,11 +158,12 @@ class Pruefstelle:
                         totp_schritt=schritt)
 
     # -------------------------------------------------------------- Entwickler
-    def entwickler_anmelden(self, daten, passwort, von_stick, totp_code=None, totp_geheimnis="", totp_zuletzt=-1,
+    def entwickler_anmelden(self, daten, passwort, von_stick, totp_code=None, hinterlegt=None, totp_zuletzt=-1,
                             sperre=None, gesperrt=(), schluessel=None, heute=None, spaetestes=None, jetzt=None):
         """Anmeldung mit Entwickler-Ausweis. von_stick: Ausweis kommt vom Wechseldatenträger (Besitz); sonst ist es
-        die hier hinterlegte Kopie (dann gilt ihr Einmalcode, wenn eingerichtet). sperre.stand() schützt vor alten
-        Kopien mit altem Passwort."""
+        die hier hinterlegte Kopie (hinterlegt = Eintrag aus zugang_ausweis.hinterlegt): deren Einmalcode-Angabe
+        wird erst mit dem geöffneten Ausweis entschlüsselt und geprüft, eine veränderte Datei gilt nicht.
+        sperre.stand() schützt vor alten Kopien mit altem Passwort."""
         if sperre is not None:
             w = sperre.wartezeit()
             if w:
@@ -184,7 +186,15 @@ class Pruefstelle:
             return Ergebnis(False, FALSCH + (f" Nächster Versuch in {auth.warte_text(warten)}." if warten else ""),
                             warten=warten)
         schritt = -1
+        hk = aw.hinterlege_schluessel(seed, aid, self.installation)
         if not von_stick:
+            try:
+                if hinterlegt is None or hinterlegt.get("installation") != self.installation:
+                    raise aw.AusweisFehler("Kein Entwickler-Ausweis an dieser Installation hinterlegt.")
+                totp_geheimnis = aw.hinterlegt_oeffnen(hinterlegt, hk)
+            except aw.AusweisFehler as e:
+                self.protokoll.schreiben(P.ANMELDUNG_FEHLER, "Entwickler", aid, "hinterlegung", grund=str(e))
+                return Ergebnis(False, str(e))
             if not totp_geheimnis:
                 pass        # hinterlegt ohne Einmalcode (E2a: Einmalcode optional)
             elif not totp_code:
@@ -213,7 +223,7 @@ class Pruefstelle:
                                    self.arbeitsplatz, ausweis=aid, anfrage=anfrage)
         self.protokoll.schreiben(P.ENTWICKLER_ZUGRIFF, "ENTWICKLER", aid, "ok",
                                  weg="stick" if von_stick else "hinterlegt", umgebung=self.umgebung)
-        return Ergebnis(True, sitzung=s, totp_schritt=schritt)
+        return Ergebnis(True, sitzung=s, totp_schritt=schritt, hinterlege_schluessel=hk)
 
     # -------------------------------------------------------------- Abmelden, wechseln, entsperren
     def abmelden(self, wechsel=False):
