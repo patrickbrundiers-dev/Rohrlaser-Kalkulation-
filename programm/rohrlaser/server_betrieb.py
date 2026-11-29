@@ -1151,6 +1151,34 @@ def main(argv=None, eingabe=None, ausgabe=print):
     return 0
 
 
+SERVER_TABELLEN = ("server_rechner", "server_anwesenheit")
+
+
+def tabellen_fehlen(con):
+    """Server-Tabellen, die noch fehlen (entstehen bei der Datenpflege: Assistent oder erster Administrator-Start)."""
+    return [t for t in SERVER_TABELLEN if con.execute("SELECT to_regclass(%s)", (f"public.{t}",)).fetchone()[0] is None]
+
+
+def tabellen_abwarten(verbinden, ausgabe=print, pause_s=60, runden=None):
+    """Rechner-Dienst vor der Datenpflege (Echttest 29.11.2026): statt einer Fehlerschleife mit „relation
+    server_rechner does not exist“ einmal melden und warten, bis die Tabellen da sind. runden: für Tests."""
+    import time
+    gemeldet, n = False, 0
+    while True:
+        with verbinden() as c:
+            fehlt = tabellen_fehlen(c)
+        if not fehlt:
+            return True
+        if not gemeldet:
+            ausgabe(f"Server-Tabellen fehlen noch ({', '.join(fehlt)}): Einrichtungs-Assistent zu Ende laufen lassen "
+                    "oder das Programm einmal als Administrator starten. Der Rechner-Dienst wartet.")
+            gemeldet = True
+        n += 1
+        if runden is not None and n >= runden:
+            return False
+        time.sleep(pause_s)
+
+
 def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
     """Rechner für Rechenaufträge auf dem Server-Rechner (server_rechnen.Rechner) zum ZentralerServer s: Ablage wie
     eingetragen, wenn sie hier erreichbar ist, sonst <Server-Ordner>/Ablage."""
@@ -1163,6 +1191,7 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
         c.execute(f'SET ROLE "{ROLLE_APP}"')
         return c
     from . import zugang_server
+    tabellen_abwarten(verbinden, ausgabe)
     with verbinden() as c:
         info = info_lesen(c)
         eingetragen = str(info.get("ablage") or "").strip()

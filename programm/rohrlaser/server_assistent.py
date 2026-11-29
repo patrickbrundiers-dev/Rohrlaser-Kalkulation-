@@ -93,10 +93,33 @@ class Angaben:
         return d
 
 
+def rechnername():
+    """Name dieses Rechners, wie ihn die Arbeitsplätze im Netz finden. Unter Windows COMPUTERNAME (Echttest
+    29.11.2026: socket.gethostname() lieferte „Brundiers“, der Rechner heißt FAM_BRUNDIERS, „Brundiers“ war im
+    Netz nicht auflösbar)."""
+    if os.name == "nt" and os.environ.get("COMPUTERNAME", "").strip():
+        return os.environ["COMPUTERNAME"].strip()
+    return socket.gethostname()
+
+
+def adressen_pruefen(adressen, port, aufloesen=None):
+    """(auflösbar, nicht auflösbar): jede Adresse der Zugangsdatei muss sich auflösen lassen, sonst finden die
+    Arbeitsplätze den Server darüber nicht."""
+    aufloesen = aufloesen or (lambda x: socket.getaddrinfo(x, int(port), type=socket.SOCK_STREAM))
+    gut, schlecht = [], []
+    for x in adressen or []:
+        try:
+            aufloesen(x)
+            gut.append(x)
+        except (OSError, UnicodeError):
+            schlecht.append(x)
+    return gut, schlecht
+
+
 def vorschlag():
     """Angaben mit Vorgaben aus diesem Rechner: Rechnername und IP, Laufwerk D: wenn vorhanden, angemeldetes Konto."""
     a = Angaben()
-    name = socket.gethostname()
+    name = rechnername()
     adressen = [name]
     try:
         ip = socket.gethostbyname(name)
@@ -148,8 +171,8 @@ def pruefen(a):
     if not a.adressen:
         f.append("Mindestens eine Adresse des Servers angeben (DNS-Name, feste IP).")
     for x in a.adressen:
-        if not re.match(r"^[A-Za-z0-9.\-:]+$", x):
-            f.append(f"Adresse „{x}“: nur Buchstaben, Ziffern, Punkt, Minus, Doppelpunkt.")
+        if not re.match(r"^[A-Za-z0-9.\-:_]+$", x):
+            f.append(f"Adresse „{x}“: nur Buchstaben, Ziffern, Punkt, Minus, Unterstrich, Doppelpunkt.")
     if not 1 <= int(a.port) <= 65535:
         f.append("Port zwischen 1 und 65535.")
     if a.freigabe and not re.match(r"^[A-Za-z0-9_\-$]{1,80}$", a.freigabe_name or ""):
@@ -197,6 +220,7 @@ def schritte(a):
     s = [Schritt("Voraussetzungen prüfen", "pruefen", [])]
     s.append(Schritt("Server anlegen (Datenbank, Zertifikate, Administrator, Zugangsdatei)", "server",
                      ["einrichten", *o, "--admin", a.admin, "--name", a.firma, "--adresse", *a.adressen]))
+    s.append(Schritt("Programmdaten anlegen (wie beim ersten Start als Administrator)", "daten", []))
     # Paket A 29.11.: die Datenbank nimmt Anmeldungen nur aus denselben Netzen an wie die Firewall-Regel
     netze = [n.strip() for n in str(a.firewall_quelle or "LocalSubnet").split(",") if n.strip()]
     s.append(Schritt("Anmeldung nur aus dem Firmennetz: " + ", ".join(netze), "server",
@@ -221,7 +245,7 @@ def schritte(a):
         s.append(Schritt("Erste Sicherung mit Rücksicherungsprobe", "server", ["sichern", *o, "--anlass",
                                                                                "Einrichtung"]))
     s.append(Schritt("Funktionstest wie ein Arbeitsplatz (TLS-Anmeldung, Schreiben/Lesen, Serversuche)", "test", []))
-    s.append(Schritt("Zustand prüfen", "server", ["status", *o]))
+    s.append(Schritt("Zustand prüfen (Server-Dienst mit Lebenszeichen)", "zustand", ["status", *o]))
     return s
 
 
@@ -293,8 +317,85 @@ def update_schritte(a):
     s.append(Schritt("Aufgabenplanung erneuern" + (" (nur bei Anmeldung)" if a.nur_angemeldet else ""), "server",
                      aufgaben_befehl(a)))
     s.append(Schritt("Funktionstest (Schreiben/Lesen, Serversuche)", "test", []))
-    s.append(Schritt("Zustand prüfen", "server", ["status", *o]))
+    s.append(Schritt("Zustand prüfen (Server-Dienst mit Lebenszeichen)", "zustand", ["status", *o]))
     return s
+
+
+RECHNER_AUFGABE = "Rohrlaser-Server Rechner"
+LEBENSZEICHEN_WARTEN_S = 120
+
+
+def programmdaten_anlegen(a, melden=print):
+    """Tabellen und Grunddaten des Programms auf dem neuen Server anlegen, genau wie beim ersten Start des Programms
+    durch einen Administrator (Datenpflege; dabei entstehen auch die Server-Tabellen server_rechner,
+    server_anwesenheit …). Echttest 29.11.2026: vorher fehlten sie bis zur ersten Anmeldung im Programm, und der
+    Rechner-Dienst lief in einer Fehlerschleife. Schon vorhandene Programmdaten bleiben unverändert."""
+    import shutil as _sh
+    import tempfile
+
+    from .datenbank import Datenbank
+    s = sb.ZentralerServer(a.ordner, port=a.port)
+    with s.verwalter_verbinden(sb.DATENBANK) as con:
+        da = sb.info_lesen(con).get("programm")
+    if da:
+        melden(f"  Programmdaten schon vorhanden (Version {da}), unverändert")
+        return False
+    if not (a.admin and a.admin_passwort):
+        raise AssistentFehler("Für die Programmdaten braucht der Assistent Kürzel und Passwort des Administrators.")
+    alt = dict(sb._anmeldung)
+    with tempfile.TemporaryDirectory() as tmp:
+        merk_pfad = Path(tmp) / "rohrlaser.db"
+        _sh.copyfile(s.daten / "ca.crt", Path(tmp) / sb.CA_DATEI)
+        merk = dict(art=sb.ART, host="127.0.0.1", port=int(a.port), datenbank=sb.DATENBANK, name=a.firma)
+        sb.anmelden(a.admin, a.admin_passwort)
+        try:
+            v = sb.oeffnen(merk_pfad, merk)
+            Datenbank(merk_pfad, verbindung=v).schliessen()
+        finally:
+            sb._anmeldung.clear()
+            sb._anmeldung.update(alt)
+    with s.verwalter_verbinden(sb.DATENBANK) as con:
+        neu = sb.info_lesen(con).get("programm")
+        fehlt = sb.tabellen_fehlen(con)
+    if not neu or fehlt:
+        raise AssistentFehler("Programmdaten unvollständig" + (f" (fehlt: {', '.join(fehlt)})" if fehlt else ""))
+    melden(f"  Programmdaten angelegt (Version {neu}), Server-Tabellen vorhanden")
+    return True
+
+
+def lebenszeichen(a):
+    """Alter des neuesten Lebenszeichens des Server-Dienstes in Sekunden, None = keins."""
+    from . import server_dienst
+    with sb.ZentralerServer(a.ordner, port=a.port).verwalter_verbinden(sb.DATENBANK) as con:
+        con.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+        d = server_dienst.zustand(con).get("dienst")
+    return None if d is None else float(d.get("alter_s") or 0)
+
+
+def lebenszeichen_pruefen(a, windows, melden=print, warten_s=None, pause_s=5):
+    """Der Server-Dienst (Aufgabe „Rohrlaser-Server Rechner“) muss ein frisches Lebenszeichen geben; die Aufgabe
+    startet sonst erst beim nächsten Hochfahren. Fehlt es, startet der Assistent die Aufgabe und wartet; kommt
+    keins, ist das ein Fehler (Echttest 29.11.2026: „Zustand prüfen“ war trotz fehlendem Lebenszeichen gut)."""
+    import time
+
+    from . import server_dienst
+    warten_s = LEBENSZEICHEN_WARTEN_S if warten_s is None else warten_s
+    frisch = 3 * server_dienst.LEBENSZEICHEN_S
+    alter = lebenszeichen(a)
+    if alter is None or alter >= frisch:
+        melden(f"  Server-Dienst ohne frisches Lebenszeichen: Aufgabe {RECHNER_AUFGABE} wird gestartet")
+        windows(f"Start-ScheduledTask -TaskName {ps_text(RECHNER_AUFGABE)}")
+        ende = time.monotonic() + warten_s
+        while time.monotonic() < ende:
+            time.sleep(pause_s)
+            alter = lebenszeichen(a)
+            if alter is not None and alter < frisch:
+                break
+    if alter is None or alter >= frisch:
+        raise AssistentFehler(f"Server-Dienst: kein Lebenszeichen nach {warten_s} s. Aufgabe {RECHNER_AUFGABE} in "
+                              "der Aufgabenplanung prüfen (Ergebnis der letzten Ausführung, Konto) und Protokoll "
+                              "fehler.log im Programmordner ansehen.")
+    melden(f"  Server-Dienst läuft (Lebenszeichen vor {alter:.0f} s)")
 
 
 def funktionstest(a, melden=print):
@@ -320,6 +421,16 @@ def funktionstest(a, melden=print):
             raise AssistentFehler(f"Anmeldung wie ein Arbeitsplatz misslungen: {e}") from e
     else:
         melden("  Anmeldung mit Passwort übersprungen (kein Administrator-Passwort angegeben)")
+    gut_, schlecht = adressen_pruefen(a.adressen, a.port)
+    if schlecht and not gut_:
+        raise AssistentFehler(f"Keine Adresse des Servers ist auflösbar ({', '.join(schlecht)}): in der Zugangsdatei "
+                              "den Rechnernamen oder die feste IP eintragen und den Assistenten wiederholen.")
+    for x in schlecht:
+        warn.append(f"Adresse {x} ist im Netz nicht auflösbar: aus der Zugangsdatei entfernen (Assistent erneut "
+                    "mit korrigierten Adressen) oder im DNS eintragen.")
+        melden("  Warnung: " + warn[-1])
+    if gut_:
+        melden(f"  Adressen auflösbar: {', '.join(gut_)}")
     try:
         with s.verwalter_verbinden(sb.DATENBANK) as c:
             c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
@@ -460,6 +571,16 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None, ab=1):
                 warnungen += warn
                 if fehler:
                     raise AssistentFehler("\n".join(fehler))
+            elif sch.art == "daten":
+                programmdaten_anlegen(a, m)
+            elif sch.art == "zustand":
+                code = sb.main(sch.befehl, eingabe=eingabe, ausgabe=lambda t: m("  " + str(t)))
+                if code:
+                    raise AssistentFehler(f"Befehl {sch.befehl[0]} meldet Rückgabewert {code}")
+                if windows is None or os.name != "nt":
+                    m("  Lebenszeichen des Server-Dienstes nur unter Windows geprüft")
+                else:
+                    lebenszeichen_pruefen(a, windows, m)
             elif sch.art == "test":
                 w = funktionstest(a, m)
                 warnungen += w

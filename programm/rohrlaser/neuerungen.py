@@ -27,8 +27,15 @@ NEUERUNGEN = [
                 "Passwort des Microsoft-Kontos statt der PIN zu nehmen und <i>nur Windows Hello-Anmeldung</i> "
                 "auszuschalten. Neu für Test- oder Einzelplatz: <i>Aufgaben nur bei Anmeldung</i>, ohne gespeichertes "
                 "Passwort. Ein neues Server-Setup hält den Windows-Dienst <i>Rohrlaser-Datenbank</i> vor dem Kopieren "
-                "an und startet ihn danach wieder (vorher <i>DeleteFile Code 5, Zugriff verweigert</i>).",
-     "Server-Setup: Passwort beim Wiederholen neu, Hinweis Microsoft-Konto, Aufgaben nur bei Anmeldung, Dienst beim Update"],
+                "an und startet ihn danach wieder (vorher <i>DeleteFile Code 5, Zugriff verweigert</i>). Der Assistent legt "
+                "gleich die Programmdaten an (vorher fehlten die Server-Tabellen bis zur ersten Anmeldung im "
+                "Programm), und <i>Zustand prüfen</i> verlangt ein Lebenszeichen des Server-Dienstes. Als Adresse schlägt er den "
+                "Windows-Rechnernamen vor und prüft, ob sich jede Adresse auflösen lässt. <i>Mit dem Server "
+                "verbinden …</i> unter <i>Datenbank</i> ist jetzt immer zu sehen und erklärt, dass vorher <i>Als "
+                "Admin freischalten …</i> nötig ist. Bei einem Fehler führt <i>Angaben ändern …</i> zurück zu den Angaben "
+                "und danach weiter ab dem misslungenen Schritt; der Assistent startet ohne neues Setup über Startmenü, "
+                "Desktop oder <i>Server-Assistent.cmd</i>.",
+     "Server-Setup: Passwort beim Wiederholen neu, Microsoft-Konto, Programmdaten, Lebenszeichen, Dienst beim Update"],
     ["0.9.572", "<b>Befunde aus Nesting- und Funktionstest</b>: Eine Stangenlänge über der max. Stangenlänge der "
                 "Maschine meldet das Programm beim Eingeben. Haben Positionen einen FEHLER, zeigt das Kopfband rot "
                 "<i>N Positionen mit FEHLER</i> statt <i>Optimiert</i>, die Marge rot mit <i>(unvollständig)</i> und "

@@ -62,9 +62,16 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Source: "{#Quelle}\*"; DestDir: "{app}"; Excludes: "\Portabel.ini,\Daten,\Angebote,\_update"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Kurzbefehl „Server …“ für die Befehle aus dem IT-Handbuch (statt %RL%)
 Source: "Server.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Server-Assistent.cmd"; DestDir: "{app}"; Flags: ignoreversion
+
+[Tasks]
+Name: "desktop"; Description: "Verknüpfung „{#Name} einrichten“ auf dem Desktop"
 
 [Icons]
 Name: "{autoprograms}\{#Name} einrichten"; Filename: "{app}\{#Exe}"; Parameters: "--server-assistent"
+; Patrick 29.11.2026: Assistent jederzeit starten, ohne das Setup neu zu installieren (eigene Verknüpfung auf dem
+; Desktop und Server-Assistent.cmd im Programmordner)
+Name: "{autodesktop}\{#Name} einrichten"; Filename: "{app}\{#Exe}"; Parameters: "--server-assistent"; Tasks: desktop
 Name: "{autoprograms}\{#Name} – Befehle"; Filename: "{cmd}"; Parameters: "/k ""title {#Name} && echo Befehle: Server --help   Beispiel: Server status --ordner D:\RohrlaserServer"""; WorkingDir: "{app}"
 Name: "{autoprograms}\{#Name} – IT-Handbuch"; Filename: "{app}\IT-Handbuch_Server.pdf"
 Name: "{autoprograms}\{#Name} – Programm (Lizenz)"; Filename: "{app}\{#Exe}"

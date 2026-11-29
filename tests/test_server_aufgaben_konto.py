@@ -143,6 +143,94 @@ finally:
     sa.merken, sa.schritte = echt_merken, echt_schritte
 ok("Abgebrochene Einrichtung mit angelegtem Server: Server-Ordner.txt wird trotzdem geschrieben")
 
+# Lebenszeichen: fehlt es, Aufgabe starten und warten; kommt keins, Fehler (vorher „Zustand prüfen: gut“)
+from rohrlaser import server_betrieb as sb  # noqa: E402
+
+echt_lz = sa.lebenszeichen
+befehle.clear()
+werte = iter([None, None, 4.0])
+sa.lebenszeichen = lambda a_: next(werte)
+try:
+    zeilen = []
+    sa.lebenszeichen_pruefen(angaben(), befehle.append, zeilen.append, warten_s=5, pause_s=0.01)
+    assert befehle == ["Start-ScheduledTask -TaskName 'Rohrlaser-Server Rechner'"] and "läuft" in zeilen[-1], zeilen
+    befehle.clear()
+    sa.lebenszeichen = lambda a_: 2.0
+    sa.lebenszeichen_pruefen(angaben(), befehle.append, lambda t: None)
+    assert befehle == [], "frisches Lebenszeichen: nichts starten"
+    sa.lebenszeichen = lambda a_: None
+    try:
+        sa.lebenszeichen_pruefen(angaben(), befehle.append, lambda t: None, warten_s=0.05, pause_s=0.01)
+        raise AssertionError("fehlendes Lebenszeichen nicht als Fehler gemeldet")
+    except sa.AssistentFehler as e:
+        assert "kein Lebenszeichen" in str(e) and "Rohrlaser-Server Rechner" in str(e)
+    sa.lebenszeichen = lambda a_: 500.0
+    try:
+        sa.lebenszeichen_pruefen(angaben(), lambda b: None, lambda t: None, warten_s=0.05, pause_s=0.01)
+        raise AssertionError("altes Lebenszeichen nicht als Fehler gemeldet")
+    except sa.AssistentFehler:
+        pass
+finally:
+    sa.lebenszeichen = echt_lz
+liste = sa.schritte(angaben())
+assert liste[-1].art == "zustand" and liste[2].art == "daten" and sa.schritte(angaben(variante="update"))[-1].art == \
+    "zustand"
+
+
+class Con:
+    def __init__(self, fehlt):
+        self.fehlt = fehlt
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *x):
+        return False
+
+    def execute(self, sql, werte):
+        name = werte[0].split(".")[-1]
+
+        class R:
+            def fetchone(_):
+                return [None if name in self.fehlt else name]
+        return R()
+
+
+meldungen = []
+assert not sb.tabellen_abwarten(lambda: Con({"server_rechner"}), meldungen.append, pause_s=0, runden=3)
+assert len(meldungen) == 1 and "server_rechner" in meldungen[0] and "wartet" in meldungen[0], meldungen
+assert sb.tabellen_abwarten(lambda: Con(set()), meldungen.append, pause_s=0, runden=1) and len(meldungen) == 1
+ok("Zustand prüfen: ohne frisches Lebenszeichen Aufgabe Rechner starten, sonst Fehler; Programmdaten-Schritt; "
+   "Rechner-Dienst wartet auf fehlende Server-Tabellen statt Fehlerschleife")
+
+# Adressen (Befund 4): Rechnername aus COMPUTERNAME, Auflösung im Funktionstest
+def aufl(x):
+    if x == "Brundiers":
+        raise OSError("nicht gefunden")
+
+
+assert sa.adressen_pruefen(["FAM_BRUNDIERS", "Brundiers", "192.168.1.5"], 5432, aufl) == \
+    (["FAM_BRUNDIERS", "192.168.1.5"], ["Brundiers"])
+assert sa.adressen_pruefen(["localhost"], 5432) == (["localhost"], [])
+assert not [f for f in sa.pruefen(angaben(adressen=["FAM_BRUNDIERS"])) if f.startswith("Adresse")], "Unterstrich"
+alt_env = os.environ.get("COMPUTERNAME")
+os.environ["COMPUTERNAME"] = "FAM_BRUNDIERS"
+try:
+    assert sa.rechnername() == (sa.socket.gethostname() if os.name != "nt" else "FAM_BRUNDIERS")
+finally:
+    if alt_env is None:
+        os.environ.pop("COMPUTERNAME")
+    else:
+        os.environ["COMPUTERNAME"] = alt_env
+src = (HIER.parent / "programm" / "rohrlaser" / "server_assistent.py").read_text(encoding="utf-8")
+assert 'os.environ.get("COMPUTERNAME"' in src and "name = rechnername()" in src
+ok("Adressen: Rechnername aus COMPUTERNAME (mit Unterstrich erlaubt), nicht auflösbare Adressen erkannt")
+
+fen = (HIER.parent / "programm" / "rohrlaser" / "fenster.py").read_text(encoding="utf-8")
+teil = fen.split("def datenspeicher_anzeigen")[1].split("\n    def ")[0]
+assert teil.count('"Mit dem Server verbinden …"') == 2 and "GESCHUETZT_VERBINDEN" in teil
+ok("Datenbank-Dialog: „Mit dem Server verbinden …“ immer sichtbar, ohne Freischaltung mit Erklärung")
+
 # ------------------------------------------------------------------ Fenster: Wiederholen fragt neu
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
 
@@ -199,6 +287,35 @@ saf.KontoAbfrage.exec = exec_ok
 w.f_nurang.setChecked(False)
 seite.wiederholen(faden=False)
 assert not abfragen and gestartet[-1][0] == 1, "andere Schritte ohne Abfrage"
+# Angaben ändern (Patrick 29.11.2026): zurück zur Seite des Schritts, danach weiter ab genau diesem Schritt
+w2 = saf.Assistent(angaben())
+w2.show()
+w2.varianten.button(list(sa.VARIANTEN).index("benutzerdefiniert")).setChecked(True)
+w2.s_lauf.los = lambda a_, ab=1, faden=True: gestartet.append(("los", ab))
+for _ in range(10):
+    if w2.currentPage() is w2.s_lauf:
+        break
+    w2.f_kpw.setText("x")
+    w2.f_pw1.setText("Geheim-123")
+    w2.f_pw2.setText("Geheim-123")
+    w2.next()
+assert w2.currentPage() is w2.s_lauf and gestartet[-1] == ("los", 1), (w2.currentId(), gestartet[-1])
+liste2 = sa.schritte(w2.angaben())
+nr2 = next(i for i, x in enumerate(liste2, 1) if x.befehl and x.befehl[0] == "aufgaben")
+w2.ergebnis = dict(fehler_nr=nr2, schritte=[])
+w2.angaben_aendern(nr2)
+assert w2.currentId() == 5, w2.currentId()
+w2.next()
+w2.next()
+assert w2.currentPage() is w2.s_lauf and gestartet[-1] == ("los", nr2), gestartet[-1]
+assert saf.seite_fuer_schritt(liste2, 2) == 2 and saf.seite_fuer_schritt(liste2, 3) == 3
+nr_fg = next(i for i, x in enumerate(liste2, 1) if x.titel.startswith("Freigabe"))
+assert saf.seite_fuer_schritt(liste2, nr_fg) == 4
+iss_ = (HIER.parent / "programm" / "installer" / "server.iss").read_text(encoding="utf-8")
+assert "{autodesktop}" in iss_ and "Server-Assistent.cmd" in iss_
+assert "--server-assistent" in (HIER.parent / "programm" / "installer" / "Server-Assistent.cmd").read_text()
+ok("Fenster: „Angaben ändern …“ führt zur Seite des misslungenen Schritts, danach weiter ab diesem Schritt; "
+   "Assistent ohne neues Setup (Desktop, Server-Assistent.cmd)")
 ok("Fenster: Wiederholen ab Aufgabenplanung fragt Konto/Passwort neu (mit Windows-Meldung), Abbrechen startet "
    "nichts, „nur bei Anmeldung“ wählbar; andere Schritte ohne Abfrage")
 

@@ -17365,8 +17365,15 @@ def kapitel_admin_datenbank(i):
             "auch den Windows-Dienst <i>Rohrlaser-Datenbank</i> an und startet ihn danach wieder. Auf der Seite "
             "<i>Sicherung und Dienstkonto</i>: bei einem Microsoft-Konto das Passwort des Microsoft-Kontos eingeben, "
             "nicht die PIN; für einen Test- oder Einzelplatz-Rechner gibt es <b>Aufgaben nur bei Anmeldung (ohne "
-            "Passwort, für Test- oder Einzelplatz)</b>. Lehnt Windows das Passwort ab, fragt <i>Wiederholen</i> Konto "
-            "und Passwort neu ab.",
+            "Passwort, für Test- oder Einzelplatz)</b>. Lehnt Windows das Passwort ab, fragt <i>Wiederholen</i> im Fenster "
+            "<i>Dienstkonto für die Aufgabenplanung</i> Konto und Passwort neu ab. Der Assistent legt außerdem gleich die Programmdaten an (wie der erste Start als "
+            "Administrator) und prüft am Ende, ob der Server-Dienst ein Lebenszeichen gibt und ob sich die Adressen "
+            "auflösen lassen. Am Arbeitsplatz ist <i>Mit dem Server verbinden …</i> immer zu sehen; ist der "
+            "Admin-Schutz an, vorher <i>Als Admin freischalten …</i>. Misslingt ein Schritt, führt <i>Angaben ändern "
+            "…</i> zurück zur Seite mit den Angaben dieses Schritts; mit <i>Weiter</i> bis <i>Einrichten</i> geht es "
+            "danach ab genau diesem Schritt weiter. Den Assistenten startet man jederzeit ohne neues Setup über "
+            "das Startmenü, die Desktop-Verknüpfung <i>NexTube Server einrichten</i> oder <i>Server-Assistent.cmd</i> "
+            "im Programmordner.",
             "<b>Server einrichten von Hand</b> (einmal, auf dem Server-Rechner, in der Eingabeaufforderung): "
             "<i>Rohrlaser-Angebotskalkulation.exe --server einrichten --ordner D:\\RohrlaserServer --admin PB "
             "--name \"Firma\" --adresse SERVERNAME 192.168.1.10</i>. Das Passwort des ersten Administrators wird "

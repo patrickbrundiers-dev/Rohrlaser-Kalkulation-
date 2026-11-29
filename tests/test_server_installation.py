@@ -111,13 +111,13 @@ try:
 except sa.AssistentFehler:
     pass
 s = sa.schritte(angaben())
-assert [y.art for y in s][-2:] == ["test", "server"] and len(s) == 11, [y.titel for y in s]
+assert [y.art for y in s][-2:] == ["test", "zustand"] and len(s) == 12, [y.titel for y in s]
 fw = next(y for y in s if y.titel.startswith("Firewall"))
 assert sa.SUCHE_REGEL in fw.befehl[0] and f"-LocalPort {sf.SUCH_PORT}" in fw.befehl[0] and "UDP" in fw.titel
 assert sa.SUCHE_REGEL not in sa.firewall_schritt(angaben(suche=False)).befehl[0]
 assert not any(y.art == "dienst" for y in sa.schritte(angaben(dienst=False)))
 u = sa.schritte(angaben(variante="update"))
-assert [y.befehl[0] for y in u if y.art == "server"] == ["sichern", "starten", "aufgaben", "status"]
+assert [y.befehl[0] for y in u if y.art == "server"] == ["sichern", "starten", "aufgaben"]
 assert any(y.art == "test" for y in u) and "Update" in u[1].befehl
 assert any("kein Server eingerichtet" in f for f in sa.pruefen(angaben(variante="update")))
 assert not [f for f in sa.pruefen(angaben(variante="update", admin="", admin_passwort="")) if "Administrator" in f]
@@ -155,7 +155,9 @@ try:
     erg = sa.ausfuehren(a, melden=zeilen.append, fortschritt=lambda *z: zust.append(z), windows=lambda b: ps.append(b))
     assert erg["gut"], "\n".join(zeilen)
     test = next(x for x in erg["schritte"] if x["titel"].startswith("Funktionstest"))
-    assert test["zustand"] == "gut", (test, "\n".join(zeilen))
+    # „rohrlaser-srv“ gibt es im Testnetz nicht: einzige erlaubte Warnung ist die nicht auflösbare Adresse
+    assert test["zustand"] == "gut" or (test["zustand"] == "Warnung" and "rohrlaser-srv ist im Netz nicht auflösbar"
+                                         in test["meldung"]), (test, "\n".join(zeilen))
     text = "\n".join(zeilen)
     assert "mit Zertifikatsprüfung: gut (TLSv1." in text and "Schreiben und Lesen: gut" in text, text
     assert "Serversuche: antwortet als „Muster GmbH“" in text, text

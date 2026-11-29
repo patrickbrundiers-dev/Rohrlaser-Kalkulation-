@@ -57,6 +57,22 @@ MS_KONTO_HINWEIS = ("Microsoft-Konto (Anmeldung mit E-Mail-Adresse): das Passwor
                     "Als Konto geht auch MicrosoftAccount\\&lt;E-Mail-Adresse&gt;.")
 
 
+def seite_fuer_schritt(liste, nr):
+    """Seite (Nummer) mit den Angaben, die Schritt nr (ab 1) braucht."""
+    if not 1 <= int(nr or 0) <= len(liste):
+        return 2
+    sch = liste[nr - 1]
+    b = (sch.befehl or [""])[0] if sch.befehl else ""
+    if sch.art == "windows" and "SmbShare" in b or sch.art == "windows" and "Firewall" in b or b == "netz" \
+            or sch.titel.startswith(("Freigabe", "Firewall", "Ablage")):
+        return 4
+    if b in ("aufgaben", "sicherungsziel", "sichern"):
+        return 5
+    if sch.art == "daten":
+        return 3
+    return 2
+
+
 class KontoAbfrage(QDialog):
     """Vor „Wiederholen“ der Aufgabenplanung: Dienstkonto und Windows-Passwort neu eingeben (Echttest 29.11.2026:
     sonst lief die Wiederholung mit dem abgelehnten Passwort und brach sofort wieder ab)."""
@@ -116,6 +132,7 @@ class Assistent(QWizard):
         super().__init__()
         self.a = angaben or sa.vorschlag()
         self.ergebnis = None
+        self.wieder_ab = 1          # nach „Angaben ändern“: ab diesem Schritt weitermachen
         self.setWindowTitle("NexTube Server einrichten")
         self.setWizardStyle(QWizard.ModernStyle)
         self.setOption(QWizard.NoBackButtonOnLastPage, True)
@@ -312,7 +329,21 @@ class Assistent(QWizard):
                 f"Ablage für die Arbeitsplätze: {sa.ablage_unc(a) if a.freigabe or a.ablage_pfad else '–'}<br>"
                 f"Sicherung um {a.uhrzeiten}, zweites Ziel: {a.nas or '–'}<br><br>Schritte:<ol>{zeilen}</ol>")
         elif self.page(idx) is self.s_lauf:
-            self.s_lauf.los(self.angaben())
+            ab, self.wieder_ab = self.wieder_ab, 1
+            if ab > 1:
+                self.s_lauf.log.appendPlainText(f"\n--- Mit geänderten Angaben weiter ab Schritt {ab} ---")
+            self.s_lauf.los(self.angaben(), ab=ab)
+
+    def angaben_aendern(self, nr):
+        """Nach einem Fehler (Patrick 29.11.2026): zurück auf die Seite mit den Angaben zu Schritt nr; mit „Weiter“
+        bis „Einrichten“ geht es danach ab genau diesem Schritt weiter, die fertigen davor bleiben."""
+        ziel = seite_fuer_schritt(sa.schritte(self.angaben()), nr)
+        self.wieder_ab = max(1, int(nr or 1))
+        while self.currentId() > ziel and self.currentId() > 0:
+            vorher = self.currentId()
+            self.back()
+            if self.currentId() == vorher:
+                break
 
 
 class LaufSeite(QWizardPage):
@@ -339,6 +370,11 @@ class LaufSeite(QWizardPage):
         self.b_wieder.setVisible(False)
         self.b_wieder.clicked.connect(lambda: self.wiederholen())
         h.addWidget(self.b_wieder)
+        self.b_aendern = QPushButton("Angaben ändern …")
+        self.b_aendern.setToolTip("Zurück zu den Angaben dieses Schritts; danach geht es ab genau diesem Schritt weiter")
+        self.b_aendern.setVisible(False)
+        self.b_aendern.clicked.connect(lambda: self.wiz.angaben_aendern((self.wiz.ergebnis or {}).get("fehler_nr")))
+        h.addWidget(self.b_aendern)
         self.b_ordner = QPushButton("Server-Ordner öffnen")
         self.b_handbuch = QPushButton("IT-Handbuch öffnen")
         for b in (self.b_ordner, self.b_handbuch):
@@ -359,6 +395,7 @@ class LaufSeite(QWizardPage):
     def los(self, a, ab=1, faden=True):
         self.fertig_ = False
         self.b_wieder.setVisible(False)
+        self.b_aendern.setVisible(False)
         self.completeChanged.emit()
         if ab == 1:
             self.liste.clear()
@@ -428,12 +465,14 @@ class LaufSeite(QWizardPage):
         else:
             nr = erg.get("fehler_nr")
             self.setTitle(f"Abgebrochen bei Schritt {nr}" if nr else "Einrichtung abgebrochen")
-            self.setSubTitle("Fertige Schritte bleiben erhalten. Fehler beheben, dann „Wiederholen“.")
+            self.setSubTitle("Fertige Schritte bleiben erhalten. Fehler beheben, dann „Wiederholen“, oder „Angaben "
+                             "ändern …“ und mit „Weiter“ ab diesem Schritt fortsetzen.")
             fehler = next((x for x in erg.get("schritte") or [] if x["zustand"] == "Fehler"), None)
             self.ergebnis.setText(f"<span style='color:{stil.ROT}'><b>{fehler['titel'] if fehler else ''}</b>: "
                                   f"{fehler['meldung'] if fehler else ''}<br>Details stehen oben und im Protokoll "
                                   f"{erg.get('protokoll') or ''}.</span>")
             self.b_wieder.setVisible(bool(nr))
+            self.b_aendern.setVisible(bool(nr))
             self.b_wieder.setText(f"Wiederholen ab Schritt {nr}" if nr else "Wiederholen")
         self.completeChanged.emit()
 
