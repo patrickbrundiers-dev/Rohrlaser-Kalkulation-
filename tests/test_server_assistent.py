@@ -78,6 +78,9 @@ win = [x for x in s if x.art == "windows"]
 assert len(win) == 2 and not win[0].pflicht and win[1].pflicht
 assert "New-NetFirewallRule" in win[0].befehl[0] and f"-LocalPort {a.port}" in win[0].befehl[0]
 assert "New-SmbShare" in win[1].befehl[0] and "'GG-Rohrlaser-Benutzer'" in win[1].befehl[0]
+# Rechner ohne Domäne (Echttest 29.11.2026): fehlt die Gruppe, Authentifizierte Benutzer statt Abbruch; keine
+# doppelten Anführungszeichen (überstehen die Befehlszeile von powershell.exe nicht sicher)
+assert "S-1-5-11" in win[1].befehl[0] and "-ChangeAccess $g" in win[1].befehl[0] and '"' not in win[1].befehl[0]
 assert "'FIRMA\\pb'" in win[1].befehl[0] and "-CachingMode None" in win[1].befehl[0]
 ein = s[1].befehl
 assert ein[ein.index("--adresse") + 1:] == ["rohrlaser-srv", "127.0.0.1"] and "--admin" in ein

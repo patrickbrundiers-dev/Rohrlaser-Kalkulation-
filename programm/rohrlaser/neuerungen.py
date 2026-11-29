@@ -21,17 +21,26 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.569", "<b>Befunde aus dem Oberflächentest</b>: Aufträge im Status <i>Ausgeliefert</i> oder "
+    ["0.9.571", "<b>Befunde aus dem Oberflächentest</b>: Aufträge im Status <i>Ausgeliefert</i> oder "
                 "<i>Abgeschlossen</i> zählen nicht mehr in Auslastung und Terminrisiko (auch auf der Startseite). "
                 "Die Kachel <i>Gewinn</i> in der Kalkulation zeigt dieselbe Marge vom Warenwert wie Kopf und "
                 "Seitenleiste. In der Angebotsliste heißt die Spalte <i>Status</i> jetzt <i>Kalkulation</i> (Stand "
                 "der Kalkulation), der Vorgang steht wie bisher in <i>Vorgang</i>. Drei- und vierzeilige Spaltenköpfe "
-                "werden ganz gezeigt; Einstellungen, Austausch und Wiedervorlage schneiden keine Texte mehr ab; "
+                "werden ganz gezeigt; Einstellungen, Austausch und Wiedervorlage schneiden keine Texte mehr ab, Textfelder in den Einstellungen nutzen den freien Platz und Listen sind so hoch wie ihr Inhalt; "
                 "Frachtkosten und Zukaufartikel haben denselben Rand wie die übrigen Bereiche, und ohne Empfänger-PLZ "
                 "steht keine Versandzone mehr da. Für die IT: <i>--step DATEI … --ergebnis DATEI</i> prüft den "
                 "STEP-Import ohne Fenster und schreibt das Ergebnis als JSON.",
      "Auslastung ohne abgeschlossene Aufträge, eine Marge überall, Spalte Kalkulation, Köpfe und Texte ganz lesbar, "
      "STEP-Prüfung ohne Fenster"],
+    ["0.9.568", "<b>Server-Setup</b> ([[admin_server]]): Das Programmpaket bringt jetzt ein PostgreSQL mit "
+                "Verschlüsselung (OpenSSL) mit. Das bisherige konnte keine Verschlüsselung, dadurch brach die "
+                "Einrichtung des zentralen Servers bei Schritt 2 ab. Fehlt sie trotzdem einmal, sagt das Programm "
+                "das klar, bevor es etwas anlegt. Ein abgebrochener erster Start wird beim nächsten Lauf im selben "
+                "Server-Ordner fertig angelegt. Gibt es die Gruppe für die Freigabe nicht (Rechner ohne Domäne), "
+                "gibt der Assistent die Ablage für angemeldete Benutzer frei statt abzubrechen, und er warnt, wenn "
+                "das Netz als „Öffentlich“ eingestuft ist. Außerdem: kein Fehlereintrag mehr beim Beenden für ein "
+                "Update.",
+     "Server-Setup: PostgreSQL mit Verschlüsselung, Einrichtung bricht nicht mehr ab."],
     ["0.9.567", "<b>Installation des Servers</b> ([[admin_server]]): Arbeitsplätze finden den Server im Netz "
                 "(<i>Im Netz suchen</i> bzw. Adresse prüfen), sehen Fingerabdruck und Version, bekommen einen Namen und "
                 "testen die Verbindung vor der Anmeldung. Der Einrichtungs-Assistent am Server kennt die Arten Standard, "

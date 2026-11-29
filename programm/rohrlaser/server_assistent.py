@@ -23,6 +23,7 @@ Aufruf: Rohrlaser-Angebotskalkulation.exe --server-assistent            (Fenster
         Rohrlaser-Angebotskalkulation.exe --server-assistent ANTWORTEN.json   (ohne Fenster, für Skripte)
 Das Protokoll steht danach in <Server-Ordner>/Einrichtung.txt.
 """
+import contextlib
 import datetime
 import json
 import os
@@ -206,14 +207,8 @@ def schritte(a):
         s.append(firewall_schritt(a))
     if a.freigabe:
         konto = a.konto or ss.konto_vorgabe()
-        s.append(Schritt(f"Freigabe {a.freigabe_name} für {a.gruppe or 'die Mitarbeiter'}", "windows", [
-            f"$p = {ps_text(ablage)}; New-Item -ItemType Directory -Force -Path $p | Out-Null; "
-            f"if (-not (Get-SmbShare -Name {ps_text(a.freigabe_name)} -ErrorAction SilentlyContinue)) {{ "
-            f"New-SmbShare -Name {ps_text(a.freigabe_name)} -Path $p -FullAccess {ps_text(konto)}"
-            + (f" -ChangeAccess {ps_text(a.gruppe)}" if a.gruppe else "") + " -CachingMode None | Out-Null }; "
-            + (f"icacls $p /grant {ps_text(a.gruppe + ':(OI)(CI)M')} | Out-Null; " if a.gruppe else "")
-            + f"icacls $p /grant {ps_text(konto + ':(OI)(CI)F')} | Out-Null; "
-            "if ($LASTEXITCODE -ne 0) { throw 'icacls fehlgeschlagen' }"]))
+        s.append(Schritt(f"Freigabe {a.freigabe_name} für {a.gruppe or 'die Mitarbeiter'}", "windows",
+                         [freigabe_befehl(ablage, a.freigabe_name, konto, a.gruppe)]))
         s.append(Schritt("Ablage für die Arbeitsplätze eintragen", "server", ["ablage", *o, "--pfad", ablage_unc(a)]))
     elif a.ablage_pfad:
         s.append(Schritt("Ablage für die Arbeitsplätze eintragen", "server", ["ablage", *o, "--pfad", a.ablage_pfad]))
@@ -229,6 +224,31 @@ def schritte(a):
     s.append(Schritt("Funktionstest wie ein Arbeitsplatz (TLS-Anmeldung, Schreiben/Lesen, Serversuche)", "test", []))
     s.append(Schritt("Zustand prüfen", "server", ["status", *o]))
     return s
+
+
+GRUPPE_ERSATZ_SID = "S-1-5-11"      # Authentifizierte Benutzer (jede Windows-Sprache)
+
+
+def freigabe_befehl(ablage, name, konto, gruppe):
+    """PowerShell für Ordner, SMB-Freigabe und NTFS-Rechte. Gibt es die Gruppe nicht (Rechner ohne Domäne, z. B. ein
+    Laptop; Echttest 29.11.2026), bekommen „Authentifizierte Benutzer“ Ändern-Rechte und das Protokoll sagt es,
+    statt dass New-SmbShare mit „Zuordnungen von Kontennamen …“ abbricht."""
+    befehl = f"$p = {ps_text(ablage)}; New-Item -ItemType Directory -Force -Path $p | Out-Null; "
+    if gruppe:
+        befehl += (f"$g = {ps_text(gruppe)}; try {{ (New-Object System.Security.Principal.NTAccount($g))."
+                   "Translate([System.Security.Principal.SecurityIdentifier]) | Out-Null } catch { "
+                   f"$g = (New-Object System.Security.Principal.SecurityIdentifier({ps_text(GRUPPE_ERSATZ_SID)}))."
+                   "Translate([System.Security.Principal.NTAccount]).Value; "
+                   f"Write-Output ('Gruppe ' + {ps_text(gruppe)} + ' gibt es nicht, Freigabe für ' + $g + "
+                   "' (später in der Freigabe auf die eigene Gruppe umstellen)') }; ")
+    befehl += (f"if (-not (Get-SmbShare -Name {ps_text(name)} -ErrorAction SilentlyContinue)) {{ "
+               f"New-SmbShare -Name {ps_text(name)} -Path $p -FullAccess {ps_text(konto)}"
+               + (" -ChangeAccess $g" if gruppe else "") + " -CachingMode None | Out-Null }; ")
+    if gruppe:
+        befehl += "icacls $p /grant ($g + ':(OI)(CI)M') | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'icacls Gruppe' }; "
+    befehl += (f"icacls $p /grant {ps_text(konto + ':(OI)(CI)F')} | Out-Null; "
+               "if ($LASTEXITCODE -ne 0) { throw 'icacls fehlgeschlagen' }")
+    return befehl
 
 
 def firewall_schritt(a):
@@ -330,6 +350,14 @@ def voraussetzungen(a):
             warn.append(f"Nur {frei:.0f} GB frei auf dem Laufwerk des Server-Ordners (empfohlen ab 250 GB).")
     except OSError as e:
         fehler.append(f"Laufwerk des Server-Ordners nicht erreichbar: {e}")
+    if os.name == "nt" and a.firewall:      # Laptop zu Hause/unterwegs: Netz „Öffentlich“, die Regel gilt dort nicht
+        with contextlib.suppress(Exception):
+            oeffentlich = _powershell("(Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public' | "
+                                      "ForEach-Object Name) -join ', '")
+            if oeffentlich:
+                warn.append(f"Netzwerk {oeffentlich} ist als „Öffentlich“ eingestuft: dort lässt die Firewall die "
+                            "Arbeitsplätze nicht herein. Für das Firmennetz unter Einstellungen → Netzwerk auf "
+                            "„Privat“ stellen (in einer Domäne geschieht das von selbst).")
     if not (Path(a.ordner) / "pg").exists():
         with socket.socket() as s:
             try:
@@ -340,8 +368,10 @@ def voraussetzungen(a):
 
 
 def _powershell(befehl):
+    # Ausgabe als UTF-8 (sonst kommen Umlaute in der OEM-Codepage und stehen verstümmelt im Protokoll)
     r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
-                        "$ErrorActionPreference = 'Stop'; " + befehl], capture_output=True, text=True,
+                        "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $ErrorActionPreference = 'Stop'; "
+                        + befehl], capture_output=True, text=True, encoding="utf-8", errors="replace",
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode != 0:
         raise AssistentFehler((r.stderr or r.stdout).strip()[:500] or f"Rückgabewert {r.returncode}")

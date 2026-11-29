@@ -10663,7 +10663,7 @@ def kapitel_ausgabe(i, seiten, ablage):
             "Überall dieselbe Marge vom Warenwert: im Kopf des Angebots, in der Seitenleiste, in den Kacheln "
             "<i>Gewinn und Marge</i> (Übersicht) und <i>Gewinn</i> (Kalkulation, Zeile <i>Marge … % vom Warenwert</i>). "
             "Der Anteil am Verkaufspreis wäre kleiner, weil der Verkaufspreis auch Fracht und Zukauf enthält; deshalb "
-            "zeigt die Kachel Gewinn ihn seit 0.9.569 nicht mehr.",
+            "zeigt die Kachel Gewinn ihn seit 0.9.571 nicht mehr.",
             "Kachel <b>Wirtschaftlichkeit</b> (Ampel): <i>kritisch</i> unter der kurzfristigen Preisuntergrenze, "
             "unter den Kosten oder unter der Mindestmarge; <i>knapp</i> unter der Zielmarge (ohne Ziel- und "
             "Mindestmarge unter 8 %) oder wenn ein Viertel des Preises auf unsicheren Werten steht; sonst <i>gut</i>. "
@@ -17329,7 +17329,9 @@ def kapitel_admin_datenbank(i):
             "Rechte setzen</b> und <b>gleich die erste Sicherung mit Probe machen</b>. Am Ende kann er "
             "<i>Server-Ordner öffnen</i> und <i>IT-Handbuch öffnen</i>. Er darf erneut laufen"
             "(Startmenü: <i>NexTube Server einrichten</i>). Ein neues Server-Setup über das alte ausgeführt stoppt "
-            "den Server, tauscht das Programm und startet ihn wieder.",
+            "den Server, tauscht das Programm und startet ihn wieder. Brach die Einrichtung mit 0.9.567 bei Schritt 2 "
+            "ab (PostgreSQL ohne Verschlüsselung), einfach das Server-Setup ab 0.9.568 darüber installieren und den "
+            "Assistenten erneut starten; er macht im selben Server-Ordner weiter.",
             "<b>Server einrichten von Hand</b> (einmal, auf dem Server-Rechner, in der Eingabeaufforderung): "
             "<i>Rohrlaser-Angebotskalkulation.exe --server einrichten --ordner D:\\RohrlaserServer --admin PB "
             "--name \"Firma\" --adresse SERVERNAME 192.168.1.10</i>. Das Passwort des ersten Administrators wird "

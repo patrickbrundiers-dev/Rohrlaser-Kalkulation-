@@ -89,7 +89,9 @@ def pg_version():
     """PostgreSQL-Version des Programmpakets, aus dem Bau-Workflow (Kommentar „Windows-Programme von PostgreSQL X“)."""
     paket = WURZEL / ".github" / "workflows" / "paket.yml"
     try:
-        m = re.search(r"Windows-Programme von PostgreSQL ([\d.]+)", paket.read_text(encoding="utf-8"))
+        text = paket.read_text(encoding="utf-8")
+        m = (re.search(r'foreach \(\$v in @\("(\d+\.\d+)-\d+"', text)      # EnterpriseDB-Programme (seit 0.9.568)
+             or re.search(r"Windows-Programme von PostgreSQL (\d+\.\d+)", text))
         return m.group(1) if m else "16"
     except OSError:
         return "16"
@@ -445,7 +447,10 @@ def kapitel_voraussetzungen(i):
             "anwendungskonsistent (VSS) und nicht während der Programmsicherung.")
     i.abschnitt("Software und Lizenz")
     i.liste(f"<b>PostgreSQL {pg_version()} ist im Programmpaket enthalten</b> (Ordner <i>pgsql</i> neben der .exe). "
-            "Keine separate Installation, kein eigener PostgreSQL-Dienst, keine Installation mit Adminrechten.",
+            "Keine separate Installation, kein eigener PostgreSQL-Dienst, keine Installation mit Adminrechten. "
+            "Seit 0.9.568 sind es die Windows-Programme von EnterpriseDB mit OpenSSL (TLS für den zentralen "
+            "Server); jeder Bau prüft einen Serverstart mit Verschlüsselung. Ein PostgreSQL ohne OpenSSL meldet "
+            "das Programm vor dem Anlegen des Servers.",
             "Die Visual-C++-Laufzeitdateien für PostgreSQL liegen ebenfalls im Paket.",
             f"<b>Programm</b>: portable {NAME} in genau der Version der Arbeitsplätze (Stand dieses Handbuchs: "
             f"{VERSION}).",
@@ -481,7 +486,11 @@ def kapitel_vorbereitung(i):
     i.abschnitt("Netzwerkfreigabe für die Ablage")
     i.liste(f"Nach der Einrichtung (Schritt 5.4; der Assistent aus 5.1 macht das selbst) den Ordner <i>{SERVER_ORDNER}\\Ablage</i> freigeben, z. B. als "
             f"<i>{FREIGABE}</i>.",
-            f"Freigabe- und NTFS-Rechte: eine Gruppe, z. B. <i>{GRUPPE}</i>, mit Ändern; Dienstkonto Vollzugriff.",
+            f"Freigabe- und NTFS-Rechte: eine Gruppe, z. B. <i>{GRUPPE}</i>, mit Ändern; Dienstkonto Vollzugriff. "
+            "Gibt es die Gruppe nicht (Rechner ohne Domäne, Test auf einem Laptop), gibt der Assistent die Ablage für "
+            "<i>Authentifizierte Benutzer</i> frei und sagt es im Protokoll; später auf die eigene Gruppe umstellen.",
+            "Die Firewall-Regeln gelten für die Netzprofile Domäne und Privat. Ist das Netz als <i>Öffentlich</i> "
+            "eingestuft (typisch für Laptops), warnt der Assistent: Netz auf <i>Privat</i> stellen.",
             "SMB 3 verwenden, SMB 1 deaktiviert lassen. Keine Offline-Dateien für diese Freigabe.",
             "Lange Pfade (über 260 Zeichen) kommen vor, z. B. Mails mit langem Betreff. <i>LongPathsEnabled</i> per "
             "Gruppenrichtlinie aktivieren wird empfohlen.")

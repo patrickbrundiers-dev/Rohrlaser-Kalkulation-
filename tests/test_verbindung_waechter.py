@@ -141,6 +141,19 @@ try:
         assert teil in text, (teil, text)
     ok("Statusanzeige: Verbindung, Version, Größe, Verbindungen, Sperren, langsame Abfragen, letzte Sicherung")
     db.schliessen()
+
+    # Beenden fürs Update (29.11.2026, fehler.log „Die Datenbankverbindung ist geschlossen“): der Wächter läuft nach
+    # dem Schließen nicht mehr gegen die Datenbank, sondern hält seine Uhr an
+    class Uhr:
+        gestoppt = False
+
+        def stop(self):
+            self.gestoppt = True
+    w.uhr = Uhr()
+    n = len(f.texte)
+    w.pruefen()
+    assert w.uhr.gestoppt and len(f.texte) == n, f.texte[n:]
+    ok("geschlossene Datenbank: Wächter hält an, keine Fehlermeldung beim Beenden")
 finally:
     datenspeicher.alle_stoppen()
 print("OK: Verbindung überwacht, Eingaben bleiben erhalten")
