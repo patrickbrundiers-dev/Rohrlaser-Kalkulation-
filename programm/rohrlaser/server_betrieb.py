@@ -33,6 +33,7 @@ import os
 import re
 import secrets
 import socket
+import subprocess
 import time
 from pathlib import Path
 
@@ -64,6 +65,34 @@ RECHTE = (RECHT_BEARBEITEN, RECHT_LESEN, RECHT_VERWALTER)
 
 class ServerFehler(RuntimeError):
     """Serverbetrieb nicht möglich; der Text steht für den Benutzer."""
+
+
+OHNE_SSL = ("Die mitgelieferte PostgreSQL-Version kann keine Verschlüsselung (gebaut ohne OpenSSL). Der zentrale "
+            "Server braucht sie für die Verbindungen der Arbeitsplätze. Bitte das Server-Setup ab Version 0.9.568 "
+            "verwenden; der Server-Ordner bleibt unverändert und der Assistent macht danach dort weiter.")
+
+
+def ssl_im_build(bin_ordner):
+    """True/False: kann dieses PostgreSQL TLS (pg_config --configure)? None, wenn es sich nicht feststellen lässt."""
+    from . import pg_lokal
+    pc = Path(bin_ordner) / pg_lokal._exe("pg_config")
+    if not pc.exists():
+        return None
+    try:
+        r = pg_lokal._lauf([str(pc), "--configure"], timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return None
+    text = (r.stdout or b"").decode("utf-8", "replace") if isinstance(r.stdout, bytes) else str(r.stdout or "")
+    return "--with-openssl" in text or "--with-ssl=openssl" in text
+
+
+def ssl_pruefen(bin_ordner):
+    """Vor jedem Start des zentralen Servers (29.11.2026, Echttest: PostgreSQL 16.2 aus pgserver ohne OpenSSL brach
+    mit „SSL is not supported by this build“ ab): klare Meldung statt Abbruch im Server-Log."""
+    if ssl_im_build(bin_ordner) is False:
+        raise ServerFehler(OHNE_SSL)
 
 
 class AnmeldungFehlt(ServerFehler):
@@ -198,6 +227,10 @@ class ZentralerServer(pg_lokal.LokalerServer):
                 + "".join(f"{k} = {v}\n" for k, v in pg_lokal.PROTOKOLL.items())
                 + server_dienst.konfiguration(server_dienst.auth_delay_da(self)))
 
+    def starten(self, warten_s=30):
+        ssl_pruefen(self.bin)
+        super().starten(warten_s)
+
     def _nach_initdb(self):
         info = zertifikate_erzeugen(self.daten, self.namen)
         for n in ("server.crt", "server.key"):              # PostgreSQL liest sie aus dem Datenordner
@@ -217,7 +250,12 @@ class ZentralerServer(pg_lokal.LokalerServer):
         if server_dienst.dienst_da():
             server_dienst.dienst_starten(self, max(int(warten_s), 60))
             return
-        super()._starten(warten_s)
+        try:
+            super()._starten(warten_s)
+        except RuntimeError as e:
+            if "SSL is not supported" in str(e):
+                raise ServerFehler(OHNE_SSL) from None
+            raise
 
     def stoppen(self, art="fast"):
         if server_dienst.dienst_da():

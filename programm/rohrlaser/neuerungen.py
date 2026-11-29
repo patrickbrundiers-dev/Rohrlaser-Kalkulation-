@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.568", "<b>Server-Setup</b> ([[admin_server]]): Das Programmpaket bringt jetzt ein PostgreSQL mit "
+                "Verschlüsselung (OpenSSL) mit. Das bisherige konnte keine Verschlüsselung, dadurch brach die "
+                "Einrichtung des zentralen Servers bei Schritt 2 ab. Fehlt sie trotzdem einmal, sagt das Programm "
+                "das klar, bevor es etwas anlegt. Außerdem: kein Fehlereintrag mehr beim Beenden für ein Update.",
+     "Server-Setup: PostgreSQL mit Verschlüsselung, Einrichtung bricht nicht mehr ab."],
     ["0.9.567", "<b>Installation des Servers</b> ([[admin_server]]): Arbeitsplätze finden den Server im Netz "
                 "(<i>Im Netz suchen</i> bzw. Adresse prüfen), sehen Fingerabdruck und Version, bekommen einen Namen und "
                 "testen die Verbindung vor der Anmeldung. Der Einrichtungs-Assistent am Server kennt die Arten Standard, "

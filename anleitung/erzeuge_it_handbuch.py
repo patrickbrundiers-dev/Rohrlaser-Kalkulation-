@@ -89,7 +89,9 @@ def pg_version():
     """PostgreSQL-Version des Programmpakets, aus dem Bau-Workflow (Kommentar „Windows-Programme von PostgreSQL X“)."""
     paket = WURZEL / ".github" / "workflows" / "paket.yml"
     try:
-        m = re.search(r"Windows-Programme von PostgreSQL ([\d.]+)", paket.read_text(encoding="utf-8"))
+        text = paket.read_text(encoding="utf-8")
+        m = (re.search(r'foreach \(\$v in @\("(\d+\.\d+)-\d+"', text)      # EnterpriseDB-Programme (seit 0.9.568)
+             or re.search(r"Windows-Programme von PostgreSQL (\d+\.\d+)", text))
         return m.group(1) if m else "16"
     except OSError:
         return "16"
@@ -445,7 +447,10 @@ def kapitel_voraussetzungen(i):
             "anwendungskonsistent (VSS) und nicht während der Programmsicherung.")
     i.abschnitt("Software und Lizenz")
     i.liste(f"<b>PostgreSQL {pg_version()} ist im Programmpaket enthalten</b> (Ordner <i>pgsql</i> neben der .exe). "
-            "Keine separate Installation, kein eigener PostgreSQL-Dienst, keine Installation mit Adminrechten.",
+            "Keine separate Installation, kein eigener PostgreSQL-Dienst, keine Installation mit Adminrechten. "
+            "Seit 0.9.568 sind es die Windows-Programme von EnterpriseDB mit OpenSSL (TLS für den zentralen "
+            "Server); jeder Bau prüft einen Serverstart mit Verschlüsselung. Ein PostgreSQL ohne OpenSSL meldet "
+            "das Programm vor dem Anlegen des Servers.",
             "Die Visual-C++-Laufzeitdateien für PostgreSQL liegen ebenfalls im Paket.",
             f"<b>Programm</b>: portable {NAME} in genau der Version der Arbeitsplätze (Stand dieses Handbuchs: "
             f"{VERSION}).",

@@ -308,40 +308,54 @@ jobs:
           python -c "import sys; sys.path.insert(0, 'programm'); from PIL import Image, ImageDraw, ImageFont; from rohrlaser import ocr; b = Image.new('L', (1600, 300), 255); ImageDraw.Draw(b).text((40, 100), 'Anfrage-Nr. AN-4711  MG-01  20 Stk', fill=0, font=ImageFont.load_default(48)); b.save('ocr_probe.png'); e = ocr.lesen('ocr_probe.png', 'dist/Rohrlaser-Angebotskalkulation'); print(e); assert e and 'AN-4711' in e['text'], e"
           "{0:N0} MB Tesseract" -f ((Get-ChildItem -Recurse $ziel | Measure-Object Length -Sum).Sum / 1MB)
       - name: PostgreSQL mitliefern (Datenspeicher je PC, Phase 3c; Patrick 14.11.2026 „im Programmpaket mitliefern“)
-        # Feste Version mit Prüfsumme wie bei Tesseract: Windows-Programme von PostgreSQL 16.2 aus dem Wheel
-        # pgserver 0.1.4 (PyPI, cp312 win_amd64). Nur bin, lib/*.dll und share kommen nach pgsql/ neben die .exe
-        # (rund 25 MB); pg_lokal.programme() findet sie dort. Zuerst aus Rohrlaser-Updates (Release „werkzeuge“).
+        # 29.11.2026 (Echttest Server-Setup): die Programme aus dem Wheel pgserver 0.1.4 (PostgreSQL 16.2) waren ohne
+        # OpenSSL gebaut; der zentrale Server braucht TLS („SSL is not supported by this build“). Deshalb jetzt die
+        # offiziellen Windows-Programme von PostgreSQL 16 von EnterpriseDB (mit OpenSSL 3, libssl/libcrypto liegen in
+        # bin). Gleiche Hauptversion 16: vorhandene Datenordner der PCs öffnen unverändert. Zuerst aus Rohrlaser-Updates
+        # (Release „werkzeuge“), sonst von EnterpriseDB (HTTPS), danach dort abgelegt. Geprüft wird: Authenticode-Signatur
+        # (wenn signiert, muss sie gültig sein), pg_config mit OpenSSL und eine echte Probe des zentralen Servers mit
+        # ssl = on und TLS-Anmeldung (werkzeuge/pg_ssl_probe.py).
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
         run: |
-          $name = "pgserver-0.1.4-cp312-cp312-win_amd64.whl"
-          $sha = "406e9355334e40754160a33d93f18a848720a38cd0b68da50be2ea272c89ed2d"
-          $url = "https://files.pythonhosted.org/packages/85/80/f6304274c1740c283bc7317ababceb3c23c8275ce4995f7379e17b49bc6d/$name"
-          $whl = "$env:RUNNER_TEMP\$name"
           $eigen = "https://github.com/$env:UPDATE_REPO/releases/download/werkzeuge"
-          try { Invoke-WebRequest "$eigen/$name" -OutFile $whl -MaximumRetryCount 3 -RetryIntervalSec 10 } catch { }
-          if ((Test-Path $whl) -and (Get-FileHash $whl -Algorithm SHA256).Hash -eq $sha) { "${name}: aus Rohrlaser-Updates" }
-          else {
-            Invoke-WebRequest $url -OutFile $whl -MaximumRetryCount 6 -RetryIntervalSec 30
-            if ((Get-FileHash $whl -Algorithm SHA256).Hash -ne $sha) { throw "${name}: Prüfsumme stimmt nicht" }
-            "${name}: von PyPI"
-            if ($env:GH_TOKEN) {
-              gh release upload werkzeuge $whl --repo $env:UPDATE_REPO --clobber
-              if ($LASTEXITCODE -ne 0) { "${name} nicht abgelegt (Token-Rechte?), der Bau geht weiter" }
-              $global:LASTEXITCODE = 0
-            }
+          $zip = $null
+          foreach ($v in @("16.11-1", "16.10-1", "16.9-1", "16.8-1")) {
+            $name = "postgresql-$v-windows-x64-binaries.zip"
+            $datei = "$env:RUNNER_TEMP\$name"
+            try { Invoke-WebRequest "$eigen/$name" -OutFile $datei -MaximumRetryCount 2 -RetryIntervalSec 5; "${name}: aus Rohrlaser-Updates"; $zip = $datei; break } catch { }
+            try {
+              Invoke-WebRequest "https://get.enterprisedb.com/postgresql/$name" -OutFile $datei -MaximumRetryCount 4 -RetryIntervalSec 20
+              "${name}: von EnterpriseDB"
+              $zip = $datei
+              if ($env:GH_TOKEN) {
+                gh release upload werkzeuge $datei --repo $env:UPDATE_REPO --clobber
+                if ($LASTEXITCODE -ne 0) { "${name} nicht abgelegt (Token-Rechte?), der Bau geht weiter" }
+                $global:LASTEXITCODE = 0
+              }
+              break
+            } catch { "${name}: nicht verfügbar" }
           }
-          $aus = "$env:RUNNER_TEMP\pgserver"
-          & 7z x -y "-o$aus" $whl | Out-Null
-          $quelle = "$aus\pgserver\pginstall"
+          if (-not $zip) { throw "PostgreSQL-Windows-Programme nicht gefunden" }
+          "SHA256 $((Get-FileHash $zip -Algorithm SHA256).Hash)  $(Split-Path $zip -Leaf)"
+          $aus = "$env:RUNNER_TEMP\pgedb"
+          & 7z x -y "-o$aus" $zip | Out-Null
+          $quelle = "$aus\pgsql"
+          if (-not (Test-Path "$quelle\bin\postgres.exe")) { throw "postgres.exe fehlt im Archiv" }
+          $sig = Get-AuthenticodeSignature "$quelle\bin\postgres.exe"
+          "Signatur postgres.exe: $($sig.Status) $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne "NotSigned" -and $sig.Status -ne "Valid") { throw "Signatur von postgres.exe ungültig: $($sig.Status)" }
           $ziel = "dist/Rohrlaser-Angebotskalkulation/pgsql"
           New-Item -ItemType Directory -Force "$ziel/bin", "$ziel/lib" | Out-Null
-          Copy-Item "$quelle\bin\*" "$ziel/bin"
-          # ganzes lib mit Unterordnern (Erweiterungen wie dict_snowball liegen je nach Bau in lib\postgresql), ohne .lib/.a
+          Copy-Item "$quelle\bin\*" "$ziel/bin" -Exclude *.pdb
+          # ganzes lib mit Unterordnern (Erweiterungen), ohne .lib/.a/.pdb
           Copy-Item -Recurse "$quelle\lib\*" "$ziel/lib" -Exclude *.lib, *.a, *.pdb
           Copy-Item -Recurse "$quelle\share" "$ziel"
-          Copy-Item "$aus\pgserver-0.1.4.dist-info\LICENSE" "$ziel/LICENSE-pgserver.txt"
+          foreach ($dll in "libssl-3-x64.dll", "libcrypto-3-x64.dll") {
+            if (-not (Test-Path "$ziel/bin/$dll")) { throw "$dll fehlt (PostgreSQL ohne OpenSSL?)" }
+          }
+          & "$ziel/bin/pg_config.exe" --configure
           Set-Content -Encoding utf8 "$ziel/COPYRIGHT.txt" @"
           PostgreSQL Database Management System (PostgreSQL License)
           Portions Copyright (c) 1996-2024, The PostgreSQL Global Development Group
@@ -365,6 +379,9 @@ jobs:
           # mit eingeschränktem Konto und kann ihn nicht lesen ('could not create directory ...: File exists').
           $env:ROHRLASER_PG_BIN = (Resolve-Path "$ziel/bin").Path
           python -c "import sys, pathlib; sys.path.insert(0, 'programm'); from rohrlaser import pg_lokal, db_verbindung as dv; s = pg_lokal.LokalerServer(pathlib.Path('pg_probe') / 'Daten'); s.starten(); v = dv.PostgresVerbindung(s.zugang(), s.passwort()); print(v.execute('SELECT version()').fetchone()[0]); v.execute('CREATE TABLE t (id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, x TEXT)'); assert v.execute('INSERT INTO t (x) VALUES (?) RETURNING id', ('a',)).fetchone()[0] == 1; v.schliessen(); s.stoppen(); assert not s.laeuft()"
+          # Zentraler Server (29.11.2026): ssl = on, Administrator, TLS-Anmeldung mit verify-ca wie ein Arbeitsplatz
+          python werkzeuge/pg_ssl_probe.py (Resolve-Path "$ziel/bin").Path pg_ssl_probe
+          if ($LASTEXITCODE -ne 0) { throw "PostgreSQL trägt den zentralen Server nicht (ssl = on)" }
           Remove-Item Env:ROHRLASER_PG_BIN
           Remove-Item -Recurse -Force pg_probe
           "{0:N0} MB PostgreSQL" -f ((Get-ChildItem -Recurse $ziel | Measure-Object Length -Sum).Sum / 1MB)
