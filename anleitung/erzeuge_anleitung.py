@@ -5792,6 +5792,24 @@ def kapitel_step(i):
             "einlesen</i> misst mit der neuen Regel.")
     i.text("Prüfen: <i>python tests/test_step_enden_lage.py</i> dreht jede Prüf-STEP in 3 zufällige Lagen und "
            "vergleicht Profil, Länge, Schneidweg, Enden und Konturen mit dem Original.")
+    i.abschnitt("Prüfwerte je Ende", marke="step_enden_pruefung")
+    i.text("Für Ende A und Ende B prüft die Messung zusätzlich, ob die Endkontur sicher erkannt ist: <b>Klasse</b> "
+           "(gerade, eben schräg, komplex), <b>einfach</b> (Abschnittsschnitt ohne Sonderkontur), <b>Tiefe</b> längs "
+           "der Achse und die Abweichung der Schnittkanten von ihrer Ebene. Daraus folgt das <b>Vertrauen</b>: "
+           "sicher, wahrscheinlich (komplexe Enden) oder unsicher.", kurz=True)
+    i.genauer()
+    i.liste("<b>Unsicher</b> heißt: zwei unabhängige Wege widersprechen sich (die erkannte Form gegen die Flächen am "
+            "Ende, eine ebene Form gegen die Lage der Schnittkanten) oder die Endkontur ist offen bzw. hat doppelte "
+            "Segmente.",
+            "Ein unsicheres Ende steht als Hinweis beim Teil (<i>Ende A: Endkontur unsicher …</i> mit Grund), der "
+            "Prüfstatus wird <b>prüfen</b> und in der Importanalyse steht <i>Endkontur unsicher</i> bei den "
+            "Unsicherheiten (Konfidenz −25). Komplexe Enden (wahrscheinlich) kosten keine Konfidenz.",
+            "Bei einer Fase gilt der Schnitt als gerade (Regel 22.10.); die schrägen Fasenflächen sind kein "
+            "Widerspruch.",
+            "Die Werte stehen in der Messung je Ende unter <i>pruefung</i> und in der Erkennungssicherheit unter "
+            "<i>enden</i>.")
+    i.text("Prüfen: <i>python tests/test_step_enden_pruefung.py</i> (alle Enden der Prüf-STEPs ohne Fehlalarm, "
+           "gestellte Widersprüche werden gemeldet).")
     i.abschnitt("STEP-Viewer", marke="step_viewer")
     i.text("<i>Datei → STEP-Viewer (Datei ansehen und prüfen) …</i> (Strg+Umschalt+O, auch in <i>Meine "
            "Werkzeugleiste</i>) öffnet eine STEP-, IGES-, TUBX- oder BLM-Datei <b>ohne Angebot</b>. Im Angebot: "

@@ -26,7 +26,9 @@ NEUERUNGEN = [
                 "der Abschnittsschnitt. Bisher hing das davon ab, wie das Teil in der Datei lag (im Rotationstest 23 "
                 "von 52 Lagen vertauscht). Beim Rundrohr ist eine ebene Schräge jetzt immer eine Gehrung. Konturen und "
                 "Lage bleiben genau wie in der STEP; schon angelegte Positionen ändern sich nicht. Einstellung "
-                "<i>Messung: Ende A/B</i> (geometrie oder datei wie bisher) [[step_enden]].",
+                "<i>Messung: Ende A/B</i> (geometrie oder datei wie bisher) [[step_enden]]. Neu sind Prüfwerte je Ende "
+                "(Klasse, Tiefe, Vertrauen mit Grund): widerspricht sich die Erkennung, steht beim Teil ein Hinweis "
+                "und der Prüfstatus ist „prüfen“ [[step_enden_pruefung]].",
      "Ende A/B aus der Geometrie: aufwändigeres Ende ist Ende A, unabhängig von der Lage in der Datei"],
     ["0.9.577", "<b>Update-Datei rund 40 % kleiner</b>: Die Pakete sind jetzt mit LZMA statt Deflate gepackt, gleiche "
                 "Dateien von Hauptprogramm und STEP-Import liegen nur noch einmal darin, die Bilder der "

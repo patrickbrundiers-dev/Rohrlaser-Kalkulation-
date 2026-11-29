@@ -111,6 +111,7 @@ TESTS = [
     ("test_neu_einlesen.py", {}),
     ("test_step_gedreht.py", {}),
     ("test_step_enden_lage.py", {}),
+    ("test_step_enden_pruefung.py", {}),
     ("test_step_schritte.py", QT),
     ("test_step_senden.py", {}),
     ("test_step_kritisch.py", QT),
