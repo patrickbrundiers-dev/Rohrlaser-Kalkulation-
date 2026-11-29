@@ -362,7 +362,7 @@ def kennzahlen(m, liste=None):
 # ---------------------------------------------------------------------------------------------------- Konfidenz
 _ABZUG = {"wahrscheinlich": 8, "unsicher": 25}
 _SICHERHEIT_NAME = {"achse": "Rohrachse", "laenge": "Länge", "profil": "Profil", "wandstaerke": "Wandstärke",
-                    "konturen": "Konturen", "schneidweg": "Schneidweg-Bilanz"}
+                    "konturen": "Konturen", "schneidweg": "Schneidweg-Bilanz", "enden": "Endkontur"}
 
 
 def konfidenz(m, liste=None, farbe=None, gruende=None):
@@ -377,6 +377,8 @@ def konfidenz(m, liste=None, farbe=None, gruende=None):
     if m.get("fehler"):
         return 0, "unsicher", [str(m.get("fehler"))]
     for k, v in _sicherheit(m).items():
+        if k == "enden" and v != "unsicher":
+            continue        # komplexe Enden sind „wahrscheinlich“ – nur ein Widerspruch kostet Konfidenz (29.11.2026)
         if v in _ABZUG:
             wert -= _ABZUG[v]
             uns.append(f"{_SICHERHEIT_NAME.get(k, k)} {v}")

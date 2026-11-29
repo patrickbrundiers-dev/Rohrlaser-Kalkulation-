@@ -59,6 +59,7 @@ _ERLAUBT = {"--prozesse": _ZAHL, "--zeitlimit": _ZAHL, "--flach-laenge": _ZAHL, 
             "--naht-spalt": _ZAHL, "--null-aufmass": _ZAHL, "--flachstahl-bis": _ZAHL, "--cache-mb": _ZAHL,
             "--abwicklungskern-stichprobe": _ZAHL, "--abwicklungskern": re.compile(r"^(aus|vergleich|an)$"),
             "--kennung": re.compile(r"^[0-9A-Za-z._+-]{0,40}$"), "--cache": None,
+            "--enden": re.compile(r"^(datei|geometrie|umgekehrt)$"),        # Ende A/B (STEP-Enden 29.11.2026)
             "--normteile-voll": False, "--lesecache": False, "--netze-linien": False, "--netze-fein": False}
 
 

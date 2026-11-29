@@ -894,7 +894,8 @@
 "gravur": 352.0,
 "gravur_konturen": 2,
 "hinweise": [
-"Wandstärke nicht einheitlich: 3.00 bis 8.00 mm an 64 Messstellen, Profil prüfen"
+"Wandstärke nicht einheitlich: 3.00 bis 8.00 mm an 64 Messstellen, Profil prüfen",
+"Ende B: Endkontur unsicher (Endform nicht erkannt), bitte prüfen"
 ],
 "innen": 0.0,
 "innen_a": 74.0,

@@ -21,11 +21,20 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.581", "<b>3D-Ansicht und Nesting-Arbeitsplatz nur einmal offen</b>: Ein zweiter Klick, während das Fenster "
+    ["0.9.582", "<b>3D-Ansicht und Nesting-Arbeitsplatz nur einmal offen</b>: Ein zweiter Klick, während das Fenster "
                 "lädt oder rechnet, holt das offene nach vorn statt ein weiteres zu öffnen. Geschlossene Fenster geben "
                 "ihren Speicher sofort frei; vorher blieben sie samt 3D-Szene bis zum Schließen des Angebots im "
                 "Speicher (im Test rund 390 MB nach sechs Fenstern).",
      "3D-Ansicht und Nesting nur einmal offen, Speicher nach dem Schließen frei"],
+    ["0.9.581", "<b>Ende A und Ende B unabhängig von der Lage in der Datei</b>: Die STEP-Messung macht das "
+                "aufwändigere Ende zu Ende A (Gehrung, Schrägschnitt, Sattel oder Ausklinkung vor gerade); Ende B ist "
+                "der Abschnittsschnitt. Bisher hing das davon ab, wie das Teil in der Datei lag (im Rotationstest 23 "
+                "von 52 Lagen vertauscht). Beim Rundrohr ist eine ebene Schräge jetzt immer eine Gehrung. Konturen und "
+                "Lage bleiben genau wie in der STEP; schon angelegte Positionen ändern sich nicht. Einstellung "
+                "<i>Messung: Ende A/B</i> (geometrie oder datei wie bisher) [[step_enden]]. Neu sind Prüfwerte je Ende "
+                "(Klasse, Tiefe, Vertrauen mit Grund): widerspricht sich die Erkennung, steht beim Teil ein Hinweis "
+                "und der Prüfstatus ist „prüfen“ [[step_enden_pruefung]].",
+     "Ende A/B aus der Geometrie: aufwändigeres Ende ist Ende A, unabhängig von der Lage in der Datei"],
     ["0.9.580", "<b>Serverbetrieb schneller beim Anlegen von Angeboten</b>: Ein neues Angebot an einem Platz verwirft "
                 "nicht mehr die geladenen Stammdaten aller anderen Plätze (der Merker fürs Teilen zählte als "
                 "Stammdatenänderung). Im Lasttest mit 10 Plätzen dauert <i>Angebot anlegen</i> 37 statt 269 ms. Der "

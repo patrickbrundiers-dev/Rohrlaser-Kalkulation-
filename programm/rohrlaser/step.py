@@ -2962,6 +2962,9 @@ def sperrt(m):
         u = u + ["wandstaerke"] if "wandstaerke" not in u else u
     if m.get("_fase_bekannt") and "profil" in u:
         u = [x for x in u if x != "profil"]
+    # Prüfwerte je Ende (29.11.2026) sind eine Gegenprobe: Konturen und Enden kommen trotzdem genau aus der STEP. Ein
+    # Widerspruch macht die Ampel gelb und steht als Hinweis in der Position, hält das Teil aber nicht zurück.
+    u = [x for x in u if x != "enden"]
     if "anbauteile" in u:
         from . import anbau
         if all(str(a.get("quelle") or "").startswith("Körper") for a in anbau.lesen(m.get("anbauteile"))

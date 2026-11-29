@@ -1809,6 +1809,91 @@ def _ende_huellmass(punkte):
     return round(max(ds * math.sqrt(1 + a * a), dt * math.sqrt(1 + b * b)), 2)
 
 
+ENDE_EBEN_TOL = 0.05     # mm: Kantenpunkte eines ebenen Endes liegen höchstens so weit neben der Ausgleichsebene
+KLASSE_FORM = {"gerade": 0, "Gehrung": 1, "Schrägschnitt zweiachsig": 1, "komplex": 2}
+KLASSE_TEXT = ("gerade", "eben schräg", "komplex")
+
+
+def _ende_lage(punkte):
+    """(Tiefe, Abweichung) eines Endes aus den Punkten seiner Schnittkanten (Rohrsystem, Z = Achse) [mm]: Tiefe =
+    Ausdehnung längs der Achse (0 = gerader Schnitt), Abweichung = größter Abstand längs der Achse von der
+    Ausgleichsebene z = a·x + b·y + c (0 = eben)."""
+    if len(punkte) < 3:
+        return None, None
+    q = [(p.X(), p.Y(), p.Z()) for p in punkte]
+    n = len(q)
+    mx, my, mz = (sum(x[i] for x in q) / n for i in range(3))
+    sxx = sum((x[0] - mx) ** 2 for x in q)
+    syy = sum((x[1] - my) ** 2 for x in q)
+    sxy = sum((x[0] - mx) * (x[1] - my) for x in q)
+    szx = sum((x[2] - mz) * (x[0] - mx) for x in q)
+    szy = sum((x[2] - mz) * (x[1] - my) for x in q)
+    det = sxx * syy - sxy * sxy
+    a, b = ((szx * syy - szy * sxy) / det, (szy * sxx - szx * sxy) / det) if abs(det) > 1e-9 else (0.0, 0.0)
+    abw = max(abs(x[2] - mz - a * (x[0] - mx) - b * (x[1] - my)) for x in q)
+    zs = [x[2] for x in q]
+    return round(max(zs) - min(zs), 3), round(abw, 3)
+
+
+def _ende_kanten_offen(kanten):
+    """(offene Punkte, doppelte Kanten) der Schnittkanten eines Endes: an jedem Punkt einer geschlossenen Endkontur
+    treffen sich zwei (oder eine gerade Zahl) Kanten; dieselbe Kante zweimal = doppeltes Segment."""
+    km = TopTools_IndexedMapOfShape()
+    doppelt = 0
+    grad = {}
+    vmap = TopTools_IndexedMapOfShape()
+    for e in kanten:
+        if km.Contains(e):
+            doppelt += 1
+            continue
+        km.Add(e)
+        kante = TopoDS.Edge(e)
+        if BRep_Tool.Degenerated_s(kante):
+            continue
+        for v in (TopExp.FirstVertex_s(kante), TopExp.LastVertex_s(kante)):
+            i = vmap.Add(v)
+            grad[i] = grad.get(i, 0) + 1
+    return sum(1 for g_ in grad.values() if g_ % 2), doppelt
+
+
+def ende_pruefen(e, kanten, klasse_topologie):
+    """Prüfwerte eines Endes (Auftrag STEP-Enden, PR B): dict(klasse, einfach, tiefe, abweichung_ebene, vertrauen,
+    gruende). Unabhängige Kriterien: Form der Messung (Schnittflächen), Klasse aus der Topologie (ende_a_wertung),
+    Lage der Schnittkanten (Ausgleichsebene) und geschlossene Kontur ohne doppelte Segmente."""
+    form = e.get("form")
+    klasse = KLASSE_FORM.get(form)
+    tiefe, abw = _ende_lage(_punkte_kanten(kanten)) if kanten else (None, None)
+    offen, doppelt = _ende_kanten_offen(kanten) if kanten else (0, 0)
+    gruende = []
+    if klasse is None:
+        gruende.append("Endform nicht erkannt")
+    if offen:
+        gruende.append(f"Endkontur offen ({offen} offene Punkte)")
+    if doppelt:
+        gruende.append(f"{doppelt} doppelte Schnittsegmente")
+    if not e.get("fase") and klasse is not None:
+        # nur die gefährliche Richtung: Flächen am Ende aufwändiger als die Messung (Kontur könnte fehlen). Misst die
+        # Messung mehr (z. B. Anbauteil, Stufe am Ende), schneidet sie trotzdem genau nach der STEP (29.11.2026).
+        if klasse_topologie is not None and klasse_topologie > klasse:
+            gruende.append(f"Flächen am Ende: {KLASSE_TEXT[klasse_topologie]}, Messung: {KLASSE_TEXT[klasse]}")
+        if klasse < 2 and abw is not None and abw > ENDE_EBEN_TOL:
+            gruende.append(f"Schnittkante {abw:.2f} mm neben der Schnittebene")
+    vertrauen = "unsicher" if gruende else "wahrscheinlich" if klasse == 2 else "sicher"
+    return dict(klasse=KLASSE_TEXT[klasse] if klasse is not None else None, einfach=klasse is not None and klasse < 2,
+                tiefe=tiefe, abweichung_ebene=abw, vertrauen=vertrauen, gruende=gruende)
+
+
+def _enden_sicherheit(t, kopf):
+    """Erkennungssicherheit „enden“ (schlechteste beider Enden) und ein Hinweis je unsicherem Ende (Prüfstatus prüfen:
+    Warnung statt stiller Annahme)."""
+    stufen = [e_["pruefung"].get("vertrauen") for e_ in kopf if e_.get("pruefung")]
+    if stufen:
+        t.sicherheit["enden"] = next((s_ for s_ in ("unsicher", "wahrscheinlich") if s_ in stufen), "sicher")
+    for e_ in kopf:
+        if (e_.get("pruefung") or {}).get("vertrauen") == "unsicher":
+            t.hinweise.append(f"{e_['art']}: Endkontur unsicher ({'; '.join(e_['pruefung']['gruende'])}), bitte prüfen")
+
+
 def _form_2d(uv, tol=0.05):
     """Form einer abgewickelten Kontur: ('Kreis', Ø) / ('Langloch', L, B) / ('Rechteck', L, B) / ('Ausschnitt', L, B),
     dazu Mittelpunkt (u, v) und Drehwinkel der Längsrichtung gegen die Rohrachse [Grad]."""
@@ -2236,7 +2321,7 @@ def _stutzen(ax, d, abw, ref, zmin):
                 versatz=round(versatz, 3) + 0.0, x=round(x, 3))
 
 
-def _endform(flaechen, laenge, ref=0.0, ende="B"):
+def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False):
     """Form eines Endes aus seinen Schnittflächen: gerade, Gehrung (Neigung um eine Querachse), Schrägschnitt zwei-
     achsig oder komplex (mehrere Ebenen, gekrümmt: Ausklinkung, Sattel …). Winkel in Grad gegen den geraden Schnitt:
     gehrung = Gesamtneigung, um_x = Neigung zur 0°-Richtung hin (Drehung um die Querachse 270°–90°), um_y = Neigung
@@ -2262,6 +2347,9 @@ def _endform(flaechen, laenge, ref=0.0, ende="B"):
     ges = math.degrees(math.acos(min(1.0, nz)))
     um_x, um_y = math.degrees(math.atan2(abs(ny), nz)), math.degrees(math.atan2(abs(nx), nz))
     form = "gerade" if ges < 0.05 else "Gehrung" if min(um_x, um_y) < 0.05 else "Schrägschnitt zweiachsig"
+    if rund and ENDE_A == "geometrie" and form == "Schrägschnitt zweiachsig":
+        # Rundrohr: die Zerlegung in um_x/um_y hängt nur von der Bezugsrichtung ab; eben schräg = Gehrung mit Richtung
+        form, um_x, um_y = "Gehrung", 0.0, ges
     # Ebene z = c − (nx·x + ny·y) / nz: Ende B ist in Richtung −(nx, ny) am längsten, Ende A in Richtung +(nx, ny)
     richtung = None
     if form != "gerade":
@@ -2612,9 +2700,14 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
         setattr(t, "ende_a_huelle" if art_ == "EA" else "ende_b_huelle", e["huellmass"] or 0.0)
         if e.get("form") == "komplex" and kt:      # z. B. Ausklinkung am Ende: echte Kanten für die Skizze
             e["zuege"] = _zuege_xyz(kt, qcx, qcy, zmin)
+        try:
+            e["pruefung"] = ende_pruefen(e, kt, None)       # offenes Profil: ohne Klassenvergleich der Topologie
+        except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören
+            e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))
     kopf[0]["querschnitt"] = querschnitt        # Umriss von Ende A aus (x, y um die Mitte), zu "querlage" der Konturen
     t.konturen_liste = kopf + sorted(liste, key=lambda d: d["z"])
+    _enden_sicherheit(t, kopf)
     t.bohrungen = dict(sorted(bohrungen.items()))
     t.schneidweg = t.ende_a + t.ende_b + t.innen
     t.sicherheit["konturen"] = "wahrscheinlich" if any(
@@ -2661,6 +2754,137 @@ def _abwicklungskern_an():
     """Abwicklungskern eingeschaltet (Modus an oder vergleich, step_abwicklungskern.MODUS)."""
     import step_abwicklungskern as ak
     return ak.neu_aktiv()
+
+
+# Ende A aus der Geometrie (Auftrag STEP-Enden, Patrick 29.11.2026 „Freigeben wie empfohlen“): bisher lag Ende A am
+# Ende mit der kleineren Koordinate in der Datei (_achse_grob/step_abwicklungskern.achse: größter Achsanteil positiv);
+# im Rotationstest (54 Prüf-STEPs × 4 Lagen) waren bei Teilen mit verschiedenen Enden 23 von 52 Lagen vertauscht.
+# Modus geometrie: das aufwändigere Ende ist Ende A, das einfachere Ende B (der Abschnittsschnitt, mit dem die Maschine
+# das Teil von der Stange trennt, wenden.klemmt). Vergleich je Ende: 1. Klasse (0 gerade, 1 eine schräge Ebene,
+# 2 sonst), 2. Fläche der Endflächen, 3. Schwerpunkt (Merkmale nehmen Werkstoff weg: Seite mit mehr Merkmalen = A);
+# erst bei völligem Gleichstand bleibt die Dateilage. Nur die Richtung der Achse dreht sich, Teil und Konturen bleiben
+# genau wie in der STEP. Im selben Modus ist beim Rundrohr jede ebene Schräge eine Gehrung mit Richtung (bisher je nach
+# Lage in der Datei „Schrägschnitt zweiachsig“, weil die Neigung an der obersten Stelle der Datei zerlegt wurde).
+ENDE_A_MODI = ("datei", "geometrie")
+ENDE_A_START = os.environ.get("RL_ENDE_A") if os.environ.get("RL_ENDE_A") in ENDE_A_MODI else "datei"
+ENDE_A = ENDE_A_START
+ENDE_A_TOL = 0.05       # mm: Fläche berührt das Ende
+ENDE_A_GLEICH = 1e-4    # relativ: Flächen der Enden gelten als gleich
+ENDE_A_SCHWERPUNKT = 1e-6   # Anteil der Länge: Schwerpunkt gilt als mittig (eine Bohrung Ø9 in QR40x3 × 2150 mm, 75 mm
+#                             neben der Mitte, verschiebt ihn um 0,015 mm = 7e-6 der Länge; Rechengenauigkeit ~1e-9)
+ENDE_WAND = 0.5         # Längsfläche über mehr als diesen Anteil der Länge: ihre Trägerfläche ist eine Wand
+
+
+def ende_a_wertung(lok, zmin, zmax):
+    """Wertung der beiden Enden im Rohrsystem lok (Z = Achse, Ende A bei zmin): ((Klasse, Fläche) A, (…) B).
+    Endmerkmal = zusammenhängende Flächen ab dem Ende, ohne Wände (Längsflächen über mehr als KURZ der Länge); eine
+    Bohrung nahe dem Ende hängt nicht daran und zählt nicht."""
+    import step_abwicklungskern as ak
+    laenge = max(zmax - zmin, 1e-9)
+    z_ = gp_Dir(0, 0, 1)
+    fmap = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(lok, TopAbs_FACE, fmap)
+    def flaeche_kennung(typ, geo):
+        """Trägerfläche ohne Begrenzung: Ebene (Richtung, Abstand) bzw. Zylinder (Achse, Radius, Achslage)."""
+        if typ == "E":
+            n = geo.Axis().Direction()
+            k = ak._richtung_key(n)
+            q = geo.Location()
+            return ("E", k, round((q.X() * k[0] + q.Y() * k[1] + q.Z() * k[2]), 3))
+        if typ == "Z":
+            a, q = geo.Axis().Direction(), geo.Location()
+            t_ = q.X() * a.X() + q.Y() * a.Y() + q.Z() * a.Z()
+            return ("Z", ak._richtung_key(a), round(geo.Radius(), 3),
+                    tuple(round(c, 2) + 0.0 for c in (q.X() - t_ * a.X(), q.Y() - t_ * a.Y(), q.Z() - t_ * a.Z())))
+        return None
+    roh, waende = {}, {}
+    for i in range(1, fmap.Extent() + 1):
+        f = fmap.FindKey(i)
+        b = Bnd_Box()
+        BRepBndLib.Add_s(f, b, False)
+        if b.IsVoid():
+            continue
+        typ, geo = ak.analytisch(f)
+        d = geo if typ == "X" else geo.Axis().Direction() if geo is not None else None
+        z0, z1 = b.CornerMin().Z(), b.CornerMax().Z()
+        laengs = d is not None and ak._laengs(typ, d, z_)
+        kenn = flaeche_kennung(typ, geo) if laengs else None
+        if laengs and kenn:
+            waende[kenn] = waende.get(kenn, 0.0) + z1 - z0
+        if laengs and z1 - z0 > ak.KURZ * laenge and not kenn:
+            continue
+        roh[i] = (z0, z1, typ, d, _flaeche(f), laengs, kenn, geo)
+    # Wände = Trägerflächen, deren Längsflächen zusammen mehr als die halbe Länge überdecken; jede Längsfläche darauf gehört zur Wand
+    # (auch das Mantelstück zwischen Ende und Fenster). Eine längere Längsfläche, die auf keiner Wand liegt (Stufe am
+    # Ende, Flanke einer tiefen Ausklinkung), gehört zum Endmerkmal (Sonderkonturen-Test 29.11.2026)
+    waende = {k for k, z in waende.items() if z > ENDE_WAND * laenge}
+    info = {i: v[:6] + (v[7],) for i, v in roh.items() if not (v[5] and v[6] in waende)}
+    kf = TopTools_IndexedDataMapOfShapeListOfShape()
+    TopExp.MapShapesAndAncestors_s(lok, TopAbs_EDGE, TopAbs_FACE, kf)
+    nachbarn = {i: set() for i in info}
+    for k in range(1, kf.Extent() + 1):
+        fi = [fmap.FindIndex(f) for f in kf.FindFromIndex(k)]
+        fi = [i for i in fi if i in info]
+        for i in fi:
+            nachbarn[i].update(j for j in fi if j != i)
+
+    def merkmal(start):
+        gesehen, offen = set(start), list(start)
+        while offen:
+            for j in nachbarn[offen.pop()]:
+                if j not in gesehen:
+                    gesehen.add(j)
+                    offen.append(j)
+        return gesehen
+
+    def wertung(ids):
+        """Klasse: 0 = alle Querflächen in einer Ebene senkrecht zur Achse, 1 = alle in einer schrägen Ebene,
+        2 = sonst (mehrere Ebenen, gekrümmt, Ausklinkung mit Wänden); Fläche = Summe aller Flächen des Endes."""
+        if not ids:
+            return (0, 0.0)
+        ebenen = set()
+        klasse = None
+        for i in ids:
+            _, _, typ, d, _, laengs, geo = info[i]
+            if laengs or typ != "E" or d is None:
+                klasse = 2
+                break
+            k = ak._richtung_key(d)
+            q = geo.Location()
+            ebenen.add((k, round(q.X() * k[0] + q.Y() * k[1] + q.Z() * k[2], 2)))
+        if klasse is None:
+            if len(ebenen) > 1:
+                klasse = 2
+            else:
+                (k, _), = ebenen
+                klasse = 0 if abs(abs(k[2]) - 1) < 1e-6 else 1
+        return (klasse, sum(info[i][4] for i in ids))
+    a = merkmal([i for i, v in info.items() if v[0] <= zmin + ENDE_A_TOL])
+    b = merkmal([i for i, v in info.items() if v[1] >= zmax - ENDE_A_TOL])
+    return wertung(a), wertung(b)
+
+
+def ende_a_umdrehen(lok, zmin, zmax):
+    """True, wenn im Modus geometrie Ende B (zmax) das aufwändigere Ende ist und die Achse umgedreht werden muss."""
+    if ENDE_A != "geometrie" or zmax - zmin <= 0:
+        return False
+    (ka, fa), (kb, fb) = ende_a_wertung(lok, zmin, zmax)
+    if ka != kb:
+        return kb > ka
+    if abs(fa - fb) > ENDE_A_GLEICH * max(fa, fb, 1e-9):
+        return fb > fa
+    p = GProp_GProps()
+    BRepGProp.VolumeProperties_s(lok, p)
+    zc = p.CentreOfMass().Z()
+    mitte = (zmin + zmax) / 2
+    if abs(zc - mitte) > ENDE_A_SCHWERPUNKT * (zmax - zmin):
+        return zc < mitte       # Schwerpunkt Richtung Ende B = mehr Merkmale an Ende A
+    return False
+
+
+def _umgedreht(ax3):
+    """Dasselbe Rohrsystem mit umgekehrter Achse (Ursprung und X bleiben, Y kehrt sich um: Drehung 180° um X)."""
+    return gp_Ax3(ax3.Location(), ax3.Direction().Reversed(), ax3.XDirection())
 
 
 def _profil_messen(solid, datei="", koerper=1, netz=False, quer=None):
@@ -2728,10 +2952,18 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         ax3, regel = _lage(quer if quer is not None else solid)
     else:
         ax3, regel = vorgabe[0], vorgabe[1]["zs"]
+    zs_vorgabe = list(vorgabe[1]["zs"]) if vorgabe is not None else []
     lok = _transformiere(solid, ax3)
     lok_q = _transformiere(quer, ax3) if quer is not None else lok
 
     zmin, zmax = _z_bereich(lok)
+    if ende_a_umdrehen(lok, zmin, zmax):
+        # Ende A = aufwändigeres Ende (ENDE_A geometrie): Achse umdrehen, Querschnittslagen spiegeln
+        ax3 = _umgedreht(ax3)
+        zs_vorgabe = [-z for z in zs_vorgabe]
+        lok = _transformiere(solid, ax3)
+        lok_q = _transformiere(quer, ax3) if quer is not None else lok
+        zmin, zmax = _z_bereich(lok)
     t.laenge = zmax - zmin
     d, p = ax3.Direction(), _global(ax3, 0, 0, zmin)
     t.achse_global = (d.X(), d.Y(), d.Z())
@@ -2787,7 +3019,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
     def vorgegeben():
         """Querschnitte an den Lagen der Merkmalskarte (Abwicklungskern): alle frei von Merkmalen und gleich."""
         lagen = []
-        for z in vorgabe[1]["zs"]:
+        for z in zs_vorgabe:
             ws = _schnitt(lok_q, z)
             if not ws or len(ws) > 6:
                 return None, [], False
@@ -3302,9 +3534,13 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         t.bilanz = dict(ok=None, fehler=f"{type(e_).__name__}: {e_}")
     _bilanz_melden(t)
     kopf = []
+    try:
+        topologie = ende_a_wertung(lok, zmin, zmax)
+    except Exception:  # noqa: BLE001 – Prüfung darf die Messung nie stören
+        topologie = None
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
-        e = _endform(fl, lg, ref, art_[1]) if fl else dict(form="nicht erkannt", gehrung=None, um_x=None,
+        e = _endform(fl, lg, ref, art_[1], t.profilform == "Rundrohr") if fl else dict(form="nicht erkannt", gehrung=None, um_x=None,
                                                           um_y=None, richtung=None, schnittlaenge=0.0)
         if art_[1] in fasen:
             gerade = fasen[art_[1]] and abs(lg - enden[art_][1]) < 1e-9
@@ -3328,8 +3564,13 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             e["schwenk"] = schwenk(fl, kt, abw)
         e["huellmass"] = _ende_huellmass(_punkte_kanten(kt)) if kt else None
         setattr(t, "ende_a_huelle" if art_ == "EA" else "ende_b_huelle", e["huellmass"] or 0.0)
+        try:
+            e["pruefung"] = ende_pruefen(e, kt, topologie[0 if art_ == "EA" else 1][0] if topologie else None)
+        except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören
+            e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))
     t.konturen_liste = kopf + sorted(liste, key=lambda d: (d["z"] is None, d["z"] or 0, d["winkel"] or 0))
+    _enden_sicherheit(t, kopf)
     # für die Anbauteile (_anbau_beschreiben): Abwicklung und Außenkontur im System ab Ende A (XY wie lok, z − zmin)
     tr = gp_Trsf()
     tr.SetTranslation(gp_Vec(0, 0, -z0))
@@ -6150,8 +6391,9 @@ def einstellen(werte):
     """Grenzwerte der Erkennung aus den Einstellungen setzen ({Name aus EINSTELLBAR: Wert}, None = Vorgabe), das
     größere Profil für Winkel/U mit Stegen (Schlüssel stege, step_schenkel) und den Ordner für die virtuellen Bauteile
     als STEP (Schlüssel virtuell, virtuell_ablegen)."""
-    global STEGE, VIRTUELL, NORMTEILE_VOLL, NETZ_FEIN, NUR_LINIEN
+    global STEGE, VIRTUELL, NORMTEILE_VOLL, NETZ_FEIN, NUR_LINIEN, ENDE_A
     STEGE = (werte or {}).get("stege") or None
+    ENDE_A = (werte or {}).get("ende_a") if (werte or {}).get("ende_a") in ENDE_A_MODI else ENDE_A_START
     NETZ_FEIN = bool((werte or {}).get("netz_fein"))
     NUR_LINIEN = bool((werte or {}).get("netz_linien"))
     NORMTEILE_VOLL = bool((werte or {}).get("normteile_voll"))
