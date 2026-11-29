@@ -25,7 +25,7 @@ Rohre mit Gravur bleiben Rohre.
 
 ## 2. Lösung
 
-### PR A und B (#729, 0.9.580)
+### PR A und B (#729, 0.9.581)
 
 - `step_geometrie.ende_a_wertung` bewertet beide Enden aus der Topologie (Flächen am Ende, Wandträger, Gehrung,
   Sattel, Ausklinkung). Das aufwändigere Ende wird Ende A, bei Gleichstand bleibt die Lage aus der Datei.
@@ -46,7 +46,7 @@ Rohre mit Gravur bleiben Rohre.
   - Abzweig 45°, zweiachsig schräg mit Bohrung am Ende, Fischmaul mit Langloch, Halbkreis
   - ein Teil mit zwei komplexen Enden
 
-### PR C (0.9.581)
+### PR C (0.9.582)
 
 - `optimierung`: Teile mit `wendbar` bekommen einen gewendeten Zwilling (`gewendet_teil`, zweimal gewendet = Original).
   - `_wenden_suchen` prüft vier Varianten (wie aus der STEP, komplexe Enden B nach vorn, ausgeglichene Paare, beides)
