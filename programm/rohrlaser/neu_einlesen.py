@@ -47,18 +47,66 @@ def _gleiche_kontur(a, n):
     return True
 
 
-def zuordnen(alt, neu):
+def zuordnen(alt, neu, gleich=None):
     """Konturen alt/neu paaren: [(Index alt, Index neu)], dazu die Indizes ohne Partner (entfällt, neu)."""
+    gleich = gleich or _gleiche_kontur
     frei = list(range(len(alt)))
     paare, neue = [], []
     for j, n in enumerate(neu):
-        i = next((i for i in frei if _gleiche_kontur(alt[i], n)), None)
+        i = next((i for i in frei if gleich(alt[i], n)), None)
         if i is None:
             neue.append(j)
         else:
             frei.remove(i)
             paare.append((i, j))
     return paare, frei, neue
+
+
+_SEITE_SPIEGEL = {"links": "rechts", "rechts": "links"}
+
+
+def _seite_gespiegelt(seite):
+    """Seite nach dem Tausch von Ende A und B (Drehung um die senkrechte Achse wie wenden.spiegeln): links und rechts
+    tauschen, oben und unten bleiben; Winkel w → 360° − w."""
+    t = str(seite or "")
+    if t in _SEITE_SPIEGEL:
+        return _SEITE_SPIEGEL[t]
+    m = re.fullmatch(r"\s*(-?[0-9]+(?:[.,][0-9]+)?)\s*°\s*", t)
+    if m:
+        w = (360.0 - float(m.group(1).replace(",", "."))) % 360.0
+        return f"{w:g}°"
+    return seite
+
+
+def gespiegelt(z, laenge):
+    """Kontur in der Lage mit getauschten Enden: x ab dem anderen Ende (bei einem Muster das letzte Element),
+    Seite gespiegelt. Die Lage quer (q) wird nicht verglichen (gleiche_gespiegelt)."""
+    x = _z(z.get("x"))
+    if x is None or not laenge:
+        return dict(z)
+    n = int(_z(z.get("anzahl")) or 1)
+    letzte = x + (n - 1) * (_z(z.get("abstand")) or 0.0)
+    return dict(z, x=round(laenge - letzte, 3), seite=_seite_gespiegelt(z.get("seite")))
+
+
+def _gleich_gespiegelt(a, n):
+    return _gleiche_kontur(dict(a, q=None), dict(n, q=None))
+
+
+def enden_getauscht(alt, neu, laenge):
+    """True, wenn die neue Messung Ende A und B gegenüber der Position getauscht hat (Regel „aufwändigeres Ende ist
+    Ende A“, Patrick 29.11.2026): mehr Konturen passen gespiegelt als direkt, bei gleich vielen entscheiden die
+    Enden (alte Ende A = neue Ende B und umgekehrt, aber nicht direkt gleich)."""
+    if not laenge:
+        return False
+    ak, nk = list((alt or {}).get("konturen") or ()), list((neu or {}).get("konturen") or ())
+    direkt = len(zuordnen(ak, nk)[0])
+    spiegel = len(zuordnen([gespiegelt(z, laenge) for z in ak], nk, _gleich_gespiegelt)[0])
+    if spiegel != direkt:
+        return spiegel > direkt
+    ea, eb = _ende_text((alt or {}).get("a")), _ende_text((alt or {}).get("b"))
+    na, nb = _ende_text((neu or {}).get("a")), _ende_text((neu or {}).get("b"))
+    return ea != eb and (ea, eb) != (na, nb) and (ea, eb) == (nb, na)
 
 
 def _kontur_text(z):
@@ -81,11 +129,15 @@ def _ende_text(e):
     return ", ".join(teile)
 
 
-def handwerte(alt, neu):
+def handwerte(alt, neu, laenge=None):
     """Von Hand gesetzte Werte der alten Konturen auf die neuen übertragen. alt, neu: Eingaben des Rechners (neu wird
-    nicht verändert). Ergebnis: (neue Eingaben, [Texte, was behalten wurde])."""
+    nicht verändert); laenge: Länge der neuen Messung (Ende A/B getauscht: Konturen gespiegelt gepaart).
+    Ergebnis: (neue Eingaben, [Texte, was behalten wurde])."""
     ak, nk = list((alt or {}).get("konturen") or ()), [dict(z) for z in (neu or {}).get("konturen") or ()]
-    paare, _, _ = zuordnen(ak, nk)
+    if enden_getauscht(alt, neu, laenge):
+        paare, _, _ = zuordnen([gespiegelt(z, laenge) for z in ak], nk, _gleich_gespiegelt)
+    else:
+        paare, _, _ = zuordnen(ak, nk)
     zaehler = {}
     for i, j in paare:
         a, n = ak[i], nk[j]
@@ -124,12 +176,21 @@ def vergleich(alt, neu, laenge_alt=None, laenge_neu=None, profil_alt=None, profi
     if la is not None and ln is not None and abs(ln - la) > LAGE_TOL:
         out.append(("hinweis", f"Länge: die Datei misst {zahl(ln, 1)} mm, die Position hat {zahl(la, 1)} mm "
                                f"({zahl(abs(ln - la), 1)} mm {'länger' if ln > la else 'kürzer'})"))
+    getauscht = enden_getauscht(alt, neu, ln)
+    if getauscht:
+        out.append(("hinweis", "Ende A und Ende B sind getauscht: das aufwändigere Ende ist jetzt Ende A "
+                               "(Einstellung Messung: Ende A/B). Konturen und Lage bleiben wie in der STEP; Lagen x "
+                               "zählen ab dem neuen Ende A, von Hand gesetzte Werte werden übertragen"))
     for s, name in (("a", "Ende A"), ("b", "Ende B")):
-        ta, tn = _ende_text((alt or {}).get(s)), _ende_text((neu or {}).get(s))
+        ta = _ende_text((alt or {}).get({"a": "b", "b": "a"}[s] if getauscht else s))
+        tn = _ende_text((neu or {}).get(s))
         if ta != tn:
             out.append(("geaendert", f"{name}: {ta} → {tn}"))
     ak, nk = list((alt or {}).get("konturen") or ()), list((neu or {}).get("konturen") or ())
-    paare, weg, neue = zuordnen(ak, nk)
+    if getauscht:
+        paare, weg, neue = zuordnen([gespiegelt(z, ln) for z in ak], nk, _gleich_gespiegelt)
+    else:
+        paare, weg, neue = zuordnen(ak, nk)
     if paare:
         out.append(("gleich", f"{len(paare)} Kontur{'en' if len(paare) > 1 else ''} unverändert"))
     for art, idx, liste, wort in (("neu", neue, nk, "neu"), ("weg", weg, ak, "entfällt")):

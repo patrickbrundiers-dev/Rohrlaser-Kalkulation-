@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.581", "<b>Befunde aus dem Performance-Test</b>: Der Server-Dienst hält eine Verbindung zur Datenbank, statt "
+    ["0.9.582", "<b>Befunde aus dem Performance-Test</b>: Der Server-Dienst hält eine Verbindung zur Datenbank, statt "
                 "bei jeder Runde zwei neue aufzubauen (vorher rund 1.400 Anmeldungen je Stunde und 15 MB "
                 "Server-Protokoll am Tag). Die Messung <i>Programmstart</i> zählt die Zeit nicht mehr mit, in der ein "
                 "Anmelde- oder Rückfragefenster auf eine Eingabe wartet. Angebotsliste, Reiterwechsel und der Abgleich "
@@ -29,6 +29,15 @@ NEUERUNGEN = [
                 "Arbeitsspeichers nennt die Aktion dazu, damit langsame Stellen am eigenen PC sichtbar werden "
                 "[[zeitwaechter]].",
      "Server-Dienst mit einer Verbindung; Startmessung ohne Wartezeit; genauere Zeit- und Speichermessung."],
+    ["0.9.581", "<b>Ende A und Ende B unabhängig von der Lage in der Datei</b>: Die STEP-Messung macht das "
+                "aufwändigere Ende zu Ende A (Gehrung, Schrägschnitt, Sattel oder Ausklinkung vor gerade); Ende B ist "
+                "der Abschnittsschnitt. Bisher hing das davon ab, wie das Teil in der Datei lag (im Rotationstest 23 "
+                "von 52 Lagen vertauscht). Beim Rundrohr ist eine ebene Schräge jetzt immer eine Gehrung. Konturen und "
+                "Lage bleiben genau wie in der STEP; schon angelegte Positionen ändern sich nicht. Einstellung "
+                "<i>Messung: Ende A/B</i> (geometrie oder datei wie bisher) [[step_enden]]. Neu sind Prüfwerte je Ende "
+                "(Klasse, Tiefe, Vertrauen mit Grund): widerspricht sich die Erkennung, steht beim Teil ein Hinweis "
+                "und der Prüfstatus ist „prüfen“ [[step_enden_pruefung]].",
+     "Ende A/B aus der Geometrie: aufwändigeres Ende ist Ende A, unabhängig von der Lage in der Datei"],
     ["0.9.580", "<b>Serverbetrieb schneller beim Anlegen von Angeboten</b>: Ein neues Angebot an einem Platz verwirft "
                 "nicht mehr die geladenen Stammdaten aller anderen Plätze (der Merker fürs Teilen zählte als "
                 "Stammdatenänderung). Im Lasttest mit 10 Plätzen dauert <i>Angebot anlegen</i> 37 statt 269 ms. Der "
