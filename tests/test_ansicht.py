@@ -120,7 +120,9 @@ text = s.uebersicht.text()
 for titel in ("Material", "Laser schneiden", "Rüsten", "Herstellkosten", "Programmierkosten", "Verkaufspreis"):
     assert titel in text, titel
 assert "Zusätzliche Bearbeitung" not in text and "Gewinde" not in s.uebersicht_bereich.einzeln.text()   # beide 0
-assert f"{summen['verkauf']:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".") in text
+angezeigt = s.mit_cent_rundung(*s._rechnung())      # Kopf/Preisaufbau = Summe im Angebots-PDF (29.11.2026)
+assert abs(angezeigt["verkauf"] - summen["verkauf"]) < 0.05
+assert f"{angezeigt['verkauf']:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".") in text
 assert "Optimierung abgeschlossen" == s.stand.text()
 assert "Preisaufbau" in text and "= Herstellkosten" in text and "+ Laser schneiden" in text
 ub = s.uebersicht_bereich

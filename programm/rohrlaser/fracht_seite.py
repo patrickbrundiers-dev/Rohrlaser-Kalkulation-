@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
     QTextBrowser, QVBoxLayout, QWidget)
 
-from . import fracht, hilfe, stil
+from . import fracht, fracht_richtwerte, hilfe, stil
 from .angebot import aktiv as position_aktiv
 from .angebot_oben import Aufklapper
 from .fenster import EinstellungenSeite, StammdatenSeite
@@ -318,6 +318,7 @@ class RechnerSeite(QWidget):
         for cb in (self.versandart, self.dienstleister, self.tarif, self.lieferbedingung):
             cb.currentTextChanged.connect(self.geaendert)
         self.kunde.currentTextChanged.connect(self.kunde_gewaehlt)
+        self.versandart.currentTextChanged.connect(self.versandart_gewechselt)
         self.netto.valueChanged.connect(self.geaendert)
         self.datum.dateChanged.connect(self.geaendert)
         self.neu_laden()
@@ -466,6 +467,53 @@ class RechnerSeite(QWidget):
         self.packliste_box.show()
         if self.rechts_reiter.currentIndex() == 3:
             self.pack_ansicht.setzen(self.packliste, self.pack_hand)
+
+    def _lht_setzen(self, lht):
+        self.lht_tabelle.setRowCount(0)
+        for e in lht:
+            self.lht_neu(e["lht_id"], e["anzahl"], extra={k: e[k] for k in ("rahmen", "brutto_je", "masse", "ladung",
+                                                                              "kg_max") if e.get(k)})
+
+    def nur_kartons(self, lht=None):
+        """Sind alle Ladungsträger (Tabelle bzw. lht) Kartons? Leer = nein."""
+        from . import paletten
+        arten = {z.get("lht_id"): z.get("art") for z in self.daten.get("lht", [])}
+        ids = [e.get("lht_id") for e in (self.lht_eintraege() if lht is None else lht)]
+        return bool(ids) and all(arten.get(i) == paletten.KARTON for i in ids)
+
+    def versandart_gewechselt(self, text):
+        """Fracht-Test 29.11.2026 (H): Versandart Paket gewählt, die Packliste blieb aber 1 × Europalette (Ergebnis
+        „Tarif RW-PAKET ohne Preis für Europalette“). Jetzt: Paket → die Kartons aus dem Packvorschlag, passt die
+        Ware in keinen Karton, ein klarer Hinweis; zurück auf Palette → die Paletten aus dem Packvorschlag."""
+        from .fracht_angebot import KEIN_KARTON
+        from .fracht_richtwerte import PAKET
+        if self._laden:
+            return None
+        if text == PAKET and not self.nur_kartons():
+            pk = next((x for x in self.vergleich_liste or () if x.get("paket") and x.get("lht")), None)
+            if pk:
+                self._laden = True
+                self._lht_setzen(pk["lht"])
+                self._laden = False
+                self.f.meldung("Versandart Paket: Ladungsträger auf Kartons umgestellt ("
+                               + ", ".join(f"{e['anzahl']} × {e['lht_id']}" for e in pk["lht"]) + ").")
+                self.geaendert()
+                return "kartons"
+            self.f.meldung(KEIN_KARTON if self.ware is not None else
+                           "Versandart Paket: bitte Kartons als Ladungsträger eintragen – Paletten haben im "
+                           "Paket-Tarif keinen Preis.", fehler=True)
+            return "kein_karton"
+        if text != PAKET and self.nur_kartons():
+            pal = next((x for x in self.vergleich_liste or () if not x.get("paket") and x.get("lht")), None)
+            if pal:
+                self._laden = True
+                self._lht_setzen(pal["lht"])
+                self._laden = False
+                self.f.meldung("Palettenversand: Ladungsträger auf Paletten umgestellt ("
+                               + ", ".join(f"{e['anzahl']} × {e['lht_id']}" for e in pal["lht"]) + ").")
+                self.geaendert()
+                return "paletten"
+        return None
 
     def lht_eintraege(self):
         out = []
@@ -738,7 +786,11 @@ class RechnerSeite(QWidget):
                                            preisart="Anbieterpreis")
                                       for p in (self.live or {}).get("preise") or ()]
         t.setRowCount(len(zeilen))
-        auto = (v["empfehlung"].get("automatisch") or {}).get("tarif_id")
+        # Fracht-Test 29.11.2026 (I): fett ist der Tarif, mit dem gerechnet und übernommen wird (Rang/Priorität oder
+        # von Hand gewählt), nicht mehr die Empfehlung – die steht darunter als günstigere Möglichkeit
+        gerechnet = self.ergebnis if (self.ergebnis or {}).get("gesamt") is not None else None
+        auto = ((gerechnet or {}).get("tarif") or {}).get("tarif_id") or (
+            v["empfehlung"].get("automatisch") or {}).get("tarif_id")
         for r, z in enumerate(zeilen):
             preis = fracht.euro(z["gesamt"]) if z["gesamt"] is not None else "–"
             if z.get("gesamt_logistik") is not None and z.get("packmittel"):     # Packmitteltausch des Anbieters
@@ -777,12 +829,31 @@ class RechnerSeite(QWidget):
                               ("preis_leistung", "Preis-Leistung"), ("paletten", "Palette"), ("langgut", "Langgut")):
                 if e.get(art):
                     teile.append(f"{text}: {_e(e[art]['bezeichnung'])} {fracht.euro(e[art]['gesamt'])}")
-            self.empfehlung.setText("<br>".join([teile[0], " · ".join(teile[1:])]))
+            self.empfehlung.setText("<br>".join([self.empfehlung_kopf(e)] + teile[:1] + [" · ".join(teile[1:])]))
         else:
             self.empfehlung.setText("<span style='color:#B42318'>" + _e("; ".join(v["hinweise"]) or
                                                                       fracht_vergleich.FEHLT) + "</span>")
         from . import fracht_api
         self.live_knopf.setEnabled(self.db.einstellung(fracht_api.EINSTELLUNG) == "ja")
+
+    def empfehlung_kopf(self, e):
+        """Erste Zeile über der Empfehlung: womit gerechnet (und ins Angebot übernommen) wird; ist die Empfehlung
+        günstiger, steht dabei, wie man sie wählt (Fracht-Test 29.11.2026, I: Vergleich empfahl „Eigene Anlieferung
+        56,00 € (günstigster)“, übernommen wurde ohne Hinweis der Palettenversand 105,00 €)."""
+        g = self.ergebnis or {}
+        t = g.get("tarif") or {}
+        if g.get("gesamt") is None or not t.get("tarif_id"):
+            return "<b>Gerechnet:</b> noch kein Tarif – Empfehlung markieren und „Tarif übernehmen“"
+        name = t.get("bezeichnung") or t["tarif_id"]
+        kopf = (f"<b>Gerechnet und übernommen wird:</b> {_e(name)} {fracht.euro(g['gesamt'])} "
+                f"({_e(g.get('tarif_grund') or 'automatisch nach Rang und Priorität der Tarife')})")
+        w = e.get("automatisch") or {}
+        if w.get("tarif_id") and w["tarif_id"] != t["tarif_id"] and w.get("gesamt") is not None \
+                and round(w["gesamt"], 2) < round(g["gesamt"], 2):
+            kopf += (f"<br><span style='color:#7A5A00'><b>Günstiger:</b> {_e(w['bezeichnung'])} "
+                     f"{fracht.euro(w['gesamt'])} – Zeile markieren und „Tarif übernehmen“, wenn das passt"
+                     + (" (Schätzwert eigene Kosten)" if w.get("versandart") == fracht_richtwerte.EIGEN else "") + "</span>")
+        return kopf
 
     def anbieter_uebernehmen(self, tarif_id=None):
         """Markierten (bzw. genannten) Tarif fest wählen; Tariflücken und Live-Preise lassen sich nicht wählen."""

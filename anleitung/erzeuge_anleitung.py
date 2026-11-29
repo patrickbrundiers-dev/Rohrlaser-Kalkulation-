@@ -16628,11 +16628,18 @@ def kapitel_frachtkosten(i):
            "Anbieterpreis“. Paket und Palette werden beide verglichen, wenn der Packvorschlag beide kennt. "
            "Empfehlung: günstigster, schnellster (kleinste Laufzeit), Preis-Leistung (günstigster, der höchstens 1 "
            "Arbeitstag langsamer ist als der schnellste), Palette und Langgut; Richtwerte nur, wenn kein "
-           "Anbieterpreis da ist. <b>Anbieter übernehmen</b> (oder Doppelklick) wählt den Tarif fest.")
+           "Anbieterpreis da ist. <b>Anbieter übernehmen</b> (oder Doppelklick) wählt den Tarif fest. Über der "
+           "Empfehlung steht <i>Gerechnet und übernommen wird: …</i> – das ist der Tarif, der ins Angebot geht "
+           "(fett in der Tabelle; ohne Wahl nach Rang und Priorität der Tarife). Ist die Empfehlung günstiger, "
+           "steht sie darunter als <i>Günstiger: …</i>, z. B. die eigene Anlieferung (Schätzwert eigene Kosten).")
     i.text("<b>Versandarten</b>: Paket (auch Mehrpaket und Sperrgut), Palettenversand (Europalette, Palette mit "
            "Aufsetzrahmen, Gitterbox, Langgut), Stückgut, Teilladung, Komplettladung, Express und Eigene "
            "Anlieferung. Beim Paket rechnet das Programm jedes Paket einzeln: Gewicht bzw. Volumengewicht "
-           "(Frachtpfl. Gewicht je m³, z. B. 200 kg = Divisor 5.000), Größenklasse, Gurtmaß und Grenzen.")
+           "(Frachtpfl. Gewicht je m³, z. B. 200 kg = Divisor 5.000), Größenklasse, Gurtmaß und Grenzen. Wer im "
+           "Frachtrechner auf <i>Paket</i> umstellt, bekommt die Kartons aus dem Packvorschlag als Ladungsträger "
+           "(zurück auf Palette ebenso die Paletten); passt die Ware in keinen Karton, sagt das Programm das. "
+           "Packmittel haben Richtpreise (Europalette 15 €, Einwegpalette 9 €, Industriepalette 18 €, Kartons "
+           "1,50–3,50 €), solange kein eigener Preis eingetragen ist.")
     i.text("<b>Schnittstellen</b> (Einstellung <i>Live-Frachtpreise über Schnittstellen abfragen</i>, Vorgabe nein): "
            "UPS, FedEx, DHL Express und Cargoboard liefern mit eigenem Geschäftskundenzugang Live-Preise, nur auf "
            "Knopfdruck <b>Live-Preise abfragen</b>. Der Zugang liegt in der Windows-Anmeldeinformationsverwaltung "
