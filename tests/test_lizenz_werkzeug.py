@@ -262,6 +262,13 @@ datei = w.entwickler_ausweis(dict(werte, passwort=lang, wiederholung=lang, progr
 eingebaut = __import__("json").loads(datei.read_text(encoding="utf-8"))
 assert eingebaut["tresor"]["n"] >= AW.EINGEBAUT_KDF_N and not AW.eingebaut_tauglich(eingebaut), "langsamer Tresor"
 assert d.programm.text().startswith("Für das Programm") and d.werte()["programm"] is False
+# Klick auf den Knopf öffnet den Dialog (clicked liefert False als ersten Wert; 0.9.564 tat deshalb nichts)
+geoeffnet = []
+fw.AusweisDialog.exec = lambda self: geoeffnet.append(self) or fw.QDialog.Rejected
+knopf = next(b for b in w.findChildren(fw.QPushButton) if b.text() == "Entwickler-Ausweis …")
+knopf.click()
+assert len(geoeffnet) == 1, "Knopf Entwickler-Ausweis öffnet den Dialog"
+ok("Fenster: Knopf Entwickler-Ausweis öffnet den Dialog")
 ok("Fenster: Entwickler-Ausweis für das Programm (ab 16 Zeichen, langsamer Tresor)")
 ok("Fenster: Entwickler-Ausweis auf den Stick (Passwortregeln, Wiederholung, Umgebungen, Register, ohne Klartext)")
 print("Alle Lizenz-Werkzeug-Prüfungen bestanden.")

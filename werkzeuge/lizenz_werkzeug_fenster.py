@@ -402,7 +402,7 @@ class Fenster(QWidget):
         """Entwickler-Ausweis ausstellen (Zugangssystem Paket F): Name, Laufzeit, Umgebungen, Ziel (z. B. der USB-Stick)
         und ein eigenes Passwort zweimal. Das Passwort öffnet später den Tresor im Ausweis; es steht nirgends in der
         Datei und nicht im Register. werte/pw: ohne Fenster (Test). Ergebnis: Pfad der Datei oder None."""
-        if werte is None:
+        if not isinstance(werte, dict):  # der Knopf übergibt den Klick-Wert False, nur ein dict ist eine Eingabe
             d = AusweisDialog(self, self.ordner / "Entwickler")
             if d.exec() != QDialog.Accepted:
                 return None
