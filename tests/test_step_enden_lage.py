@@ -9,7 +9,7 @@ L1 Rotationstest (--enden geometrie): jede Prüf-STEP in 3 zufälligen Lagen (fe
    Ende A), Prüfstatus.
 L2 Regel: das aufwändigere Ende ist Ende A (Gehrung, Schrägschnitt, Sattel, Ausklinkung vor gerade), Ende B ist der
    Abschnittsschnitt; bei gleichen Enden liegt die Seite mit mehr Merkmalen (Schwerpunkt) an Ende A.
-   Sonderkonturen (tests/step_sonderkonturen, erzeuge_sonderkonturen.py): Schlitz, Stufe, Sattel + Gehrung, V-Kerbe,
+   Sonderkonturen (tests/step_sonderkonturen, erzeuge_spezialenden.py): Schlitz, Stufe, Sattel + Gehrung, V-Kerbe,
    Zapfen, schräger Abzweig, zweiachsige Schräge mit Bohrung, Fischmaul, Halbkreis, zwei komplexe Enden.
 L3 Rundrohr: eine ebene Schräge ist immer eine Gehrung mit Richtung.
 L4 Modus datei (Vorgabe ohne Angabe): unverändert wie bisher.
