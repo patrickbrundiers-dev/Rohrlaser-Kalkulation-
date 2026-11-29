@@ -228,6 +228,14 @@ class ZentralerServer(pg_lokal.LokalerServer):
                 + server_dienst.konfiguration(server_dienst.auth_delay_da(self)))
 
     def starten(self, warten_s=30):
+        # Performance-Audit P-07: ohne Adminrechte ist der Datenordner nicht lesbar (Rechte nach S-01). Dann nie
+        # „anlegen“ oder pg_ctl versuchen: läuft der Server, ist nichts zu tun, sonst eine klare Meldung.
+        if self.pg.exists() and not os.access(self.pg, os.R_OK | os.X_OK):
+            if self.laeuft():
+                return
+            raise ServerFehler(f"Der Server-Ordner {self.pg} ist für dieses Windows-Konto nicht lesbar und der Server "
+                               f"läuft nicht: den Dienst {server_dienst.DIENST_NAME} starten oder den Befehl als "
+                               "Administrator ausführen.")
         ssl_pruefen(self.bin)
         super().starten(warten_s)
 

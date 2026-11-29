@@ -5772,7 +5772,7 @@ def kapitel_step(i):
            "Maschine das Teil von der Stange trennt; ein gerader Abschnittsschnitt klemmt nicht und lässt sich am "
            "Stangenende oft mit dem nächsten Teil teilen. Einstellung unter <i>Einstellungen → STEP-Import: Messung "
            "und Toleranzen → Toleranzen (Experte) → Messung: Ende A/B</i>: <b>geometrie</b> (Vorgabe) oder "
-           "<b>datei</b> (wie bis Version 0.9.579: Ende A ist das Ende mit der kleineren Koordinate in der Datei).",
+           "<b>datei</b> (wie bis Version 0.9.580: Ende A ist das Ende mit der kleineren Koordinate in der Datei).",
            kurz=True)
     i.genauer()
     i.liste("<b>Warum:</b> Bisher hing Ende A davon ab, wie der Konstrukteur das Teil in die Datei gelegt hat. Im "

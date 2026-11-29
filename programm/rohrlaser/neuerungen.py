@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.580", "<b>Ende A und Ende B unabhängig von der Lage in der Datei</b>: Die STEP-Messung macht das "
+    ["0.9.581", "<b>Ende A und Ende B unabhängig von der Lage in der Datei</b>: Die STEP-Messung macht das "
                 "aufwändigere Ende zu Ende A (Gehrung, Schrägschnitt, Sattel oder Ausklinkung vor gerade); Ende B ist "
                 "der Abschnittsschnitt. Bisher hing das davon ab, wie das Teil in der Datei lag (im Rotationstest 23 "
                 "von 52 Lagen vertauscht). Beim Rundrohr ist eine ebene Schräge jetzt immer eine Gehrung. Konturen und "
@@ -30,6 +30,12 @@ NEUERUNGEN = [
                 "(Klasse, Tiefe, Vertrauen mit Grund): widerspricht sich die Erkennung, steht beim Teil ein Hinweis "
                 "und der Prüfstatus ist „prüfen“ [[step_enden_pruefung]].",
      "Ende A/B aus der Geometrie: aufwändigeres Ende ist Ende A, unabhängig von der Lage in der Datei"],
+    ["0.9.580", "<b>Serverbetrieb schneller beim Anlegen von Angeboten</b>: Ein neues Angebot an einem Platz verwirft "
+                "nicht mehr die geladenen Stammdaten aller anderen Plätze (der Merker fürs Teilen zählte als "
+                "Stammdatenänderung). Im Lasttest mit 10 Plätzen dauert <i>Angebot anlegen</i> 37 statt 269 ms. Der "
+                "Lasttest mit einem einzigen Platz besteht jetzt (keine Notiz an sich selbst), und Server-Befehle ohne "
+                "Adminrechte melden klar, wenn der Server-Ordner nicht lesbar ist [[admin_server]].",
+     "Serverbetrieb: Angebot anlegen bei vielen Plätzen deutlich schneller, Lasttest mit 1 Platz"],
     ["0.9.579", "<b>Systemaudit: Rechte am Server nicht umgehbar</b>: Am zentralen Server greifen die Einzelrechte "
                 "jetzt immer, auch bei Datenübernahme-Einstellungen; Tabellen, Trigger und Funktionen ändern nur "
                 "noch Verwalter. Der Server selbst liest und schreibt die Programmdaten nie mehr als Superuser, so "
