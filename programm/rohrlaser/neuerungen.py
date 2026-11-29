@@ -21,6 +21,23 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.574", "<b>Server-Setup, Befunde aus dem Echttest</b>: Lehnt Windows im Schritt <i>Aufgabenplanung</i> das "
+                "Passwort ab, fragt <i>Wiederholen</i> Dienstkonto und Windows-Passwort neu ab (vorher lief die "
+                "Wiederholung mit dem alten Passwort). Bei einem Microsoft-Konto weist der Assistent darauf hin, das "
+                "Passwort des Microsoft-Kontos statt der PIN zu nehmen und <i>nur Windows Hello-Anmeldung</i> "
+                "auszuschalten. Neu für Test- oder Einzelplatz: <i>Aufgaben nur bei Anmeldung</i>, ohne gespeichertes "
+                "Passwort. Ein neues Server-Setup hält den Windows-Dienst <i>Rohrlaser-Datenbank</i> vor dem Kopieren "
+                "an und startet ihn danach wieder (vorher <i>DeleteFile Code 5, Zugriff verweigert</i>). Der Assistent legt "
+                "gleich die Programmdaten an (vorher fehlten die Server-Tabellen bis zur ersten Anmeldung im "
+                "Programm), und <i>Zustand prüfen</i> verlangt ein Lebenszeichen des Server-Dienstes. Als Adresse schlägt er den "
+                "Windows-Rechnernamen vor und prüft, ob sich jede Adresse auflösen lässt. <i>Mit dem Server "
+                "verbinden …</i> unter <i>Datenbank</i> ist jetzt immer zu sehen und erklärt, dass vorher <i>Als "
+                "Admin freischalten …</i> nötig ist. Bei einem Fehler führt <i>Angaben ändern …</i> zurück zu den Angaben "
+                "und danach weiter ab dem misslungenen Schritt; der Assistent startet ohne neues Setup über Startmenü, "
+                "Desktop oder <i>Server-Assistent.cmd</i>. Befehle <i>Server …</i> zeigen ihre Ausgabe jetzt immer (auch in "
+                "<i>%TEMP%\\Rohrlaser-Server-Befehl.txt</i>), und die Sicherung vor <i>Daten importieren</i> im "
+                "Serverbetrieb bricht nicht mehr an Server-Tabellen ohne Leserecht ab.",
+     "Server-Setup: Passwort beim Wiederholen neu, Microsoft-Konto, Programmdaten, Lebenszeichen, Dienst beim Update"],
     ["0.9.573", "<b>Lizenz-Werkzeug im Design des Programms</b> (nur Patrick): folgt Windows hell oder dunkel, "
                 "Erinnerung als lesbares Hinweisband statt hellem Text auf Orange, markierte Zeilen (abgelaufen, "
                 "läuft ab, gesperrt) mit passender Schrift und Zeichen, Tabelle ohne Querscrollen, blauer Hauptknopf "

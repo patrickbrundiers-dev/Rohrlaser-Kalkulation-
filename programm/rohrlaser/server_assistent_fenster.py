@@ -9,12 +9,13 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                                QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
                                QRadioButton, QSizePolicy, QSpinBox, QTextBrowser,
                                QVBoxLayout, QWidget, QWizard, QWizardPage)
 
 from . import server_assistent as sa
+from . import server_sicherung as ss
 from . import stil
 
 ZEICHEN = {"läuft": "◐", "gut": "✓", "Warnung": "!", "übersprungen": "–", "Fehler": "✗", "offen": "○", "erledigt": "✓"}
@@ -50,6 +51,67 @@ def _ordner_zeile(feld, titel):
     return w
 
 
+MS_KONTO_HINWEIS = ("Microsoft-Konto (Anmeldung mit E-Mail-Adresse): das Passwort des Microsoft-Kontos eingeben, "
+                    "nicht die PIN. Ist „nur Windows Hello-Anmeldung zulassen“ eingeschaltet, dies unter "
+                    "Einstellungen → Konten → Anmeldeoptionen ausschalten und sich einmal mit dem Passwort anmelden. "
+                    "Als Konto geht auch MicrosoftAccount\\&lt;E-Mail-Adresse&gt;.")
+
+
+def seite_fuer_schritt(liste, nr):
+    """Seite (Nummer) mit den Angaben, die Schritt nr (ab 1) braucht."""
+    if not 1 <= int(nr or 0) <= len(liste):
+        return 2
+    sch = liste[nr - 1]
+    b = (sch.befehl or [""])[0] if sch.befehl else ""
+    if sch.art == "windows" and "SmbShare" in b or sch.art == "windows" and "Firewall" in b or b == "netz" \
+            or sch.titel.startswith(("Freigabe", "Firewall", "Ablage")):
+        return 4
+    if b in ("aufgaben", "sicherungsziel", "sichern"):
+        return 5
+    if sch.art == "daten":
+        return 3
+    return 2
+
+
+class KontoAbfrage(QDialog):
+    """Vor „Wiederholen“ der Aufgabenplanung: Dienstkonto und Windows-Passwort neu eingeben (Echttest 29.11.2026:
+    sonst lief die Wiederholung mit dem abgelehnten Passwort und brach sofort wieder ab)."""
+
+    def __init__(self, konto, nur_angemeldet=False, fehler="", parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Dienstkonto für die Aufgabenplanung")
+        form = QFormLayout(self)
+        if fehler:
+            lb = _hinweis(f"<b>Windows meldet:</b> {fehler}")
+            form.addRow(lb)
+        self.f_konto = QLineEdit(konto)
+        form.addRow("Dienstkonto", self.f_konto)
+        self.f_pw = QLineEdit()
+        self.f_pw.setEchoMode(QLineEdit.Password)
+        form.addRow("Windows-Passwort", self.f_pw)
+        form.addRow("", _hinweis(MS_KONTO_HINWEIS))
+        self.f_nurang = QCheckBox("Aufgaben nur bei Anmeldung (ohne Passwort, für Test- oder Einzelplatz)")
+        self.f_nurang.setChecked(nur_angemeldet)
+        self.f_nurang.toggled.connect(lambda an: self.f_pw.setEnabled(not an))
+        self.f_pw.setEnabled(not nur_angemeldet)
+        form.addRow(self.f_nurang)
+        knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        knoepfe.button(QDialogButtonBox.Ok).setText("Wiederholen")
+        knoepfe.accepted.connect(self._ok)
+        knoepfe.rejected.connect(self.reject)
+        form.addRow(knoepfe)
+        self.f_pw.setFocus()
+
+    def _ok(self):
+        if not self.f_konto.text().strip():
+            QMessageBox.warning(self, "Bitte prüfen", "Dienstkonto fehlt.")
+            return
+        if os.name == "nt" and not self.f_nurang.isChecked() and not self.f_pw.text():
+            QMessageBox.warning(self, "Bitte prüfen", "Bitte das Windows-Passwort eingeben (nicht die PIN).")
+            return
+        self.accept()
+
+
 class Seite(QWizardPage):
     def __init__(self, titel, unter):
         super().__init__()
@@ -70,6 +132,7 @@ class Assistent(QWizard):
         super().__init__()
         self.a = angaben or sa.vorschlag()
         self.ergebnis = None
+        self.wieder_ab = 1          # nach „Angaben ändern“: ab diesem Schritt weitermachen
         self.setWindowTitle("NexTube Server einrichten")
         self.setWizardStyle(QWizard.ModernStyle)
         self.setOption(QWizard.NoBackButtonOnLastPage, True)
@@ -176,6 +239,11 @@ class Assistent(QWizard):
         p.form.addRow("Windows-Passwort", self.f_kpw)
         p.form.addRow("", _hinweis("Die Aufgaben laufen damit auch ohne Anmeldung. Das Passwort wird nur an die "
                                    "Windows-Aufgabenplanung übergeben, nirgends gespeichert."))
+        p.form.addRow("", _hinweis(MS_KONTO_HINWEIS))
+        self.f_nurang = QCheckBox("Aufgaben nur bei Anmeldung (ohne Passwort, für Test- oder Einzelplatz)")
+        self.f_nurang.setChecked(a.nur_angemeldet)
+        self.f_nurang.toggled.connect(lambda an: self.f_kpw.setEnabled(not an))
+        p.form.addRow(self.f_nurang)
         self.f_erste = QCheckBox("Gleich die erste Sicherung mit Probe machen")
         self.f_erste.setChecked(a.erste_sicherung)
         p.form.addRow(self.f_erste)
@@ -225,6 +293,7 @@ class Assistent(QWizard):
         a.nas = self.f_nas.text().strip()
         a.konto = self.f_konto.text().strip()
         a.konto_passwort = self.f_kpw.text()
+        a.nur_angemeldet = self.f_nurang.isChecked()
         a.erste_sicherung = self.f_erste.isChecked()
         a.dienst, a.suche = self.f_dienst.isChecked(), self.f_suche.isChecked()
         if a.variante == "standard":
@@ -260,7 +329,21 @@ class Assistent(QWizard):
                 f"Ablage für die Arbeitsplätze: {sa.ablage_unc(a) if a.freigabe or a.ablage_pfad else '–'}<br>"
                 f"Sicherung um {a.uhrzeiten}, zweites Ziel: {a.nas or '–'}<br><br>Schritte:<ol>{zeilen}</ol>")
         elif self.page(idx) is self.s_lauf:
-            self.s_lauf.los(self.angaben())
+            ab, self.wieder_ab = self.wieder_ab, 1
+            if ab > 1:
+                self.s_lauf.log.appendPlainText(f"\n--- Mit geänderten Angaben weiter ab Schritt {ab} ---")
+            self.s_lauf.los(self.angaben(), ab=ab)
+
+    def angaben_aendern(self, nr):
+        """Nach einem Fehler (Patrick 29.11.2026): zurück auf die Seite mit den Angaben zu Schritt nr; mit „Weiter“
+        bis „Einrichten“ geht es danach ab genau diesem Schritt weiter, die fertigen davor bleiben."""
+        ziel = seite_fuer_schritt(sa.schritte(self.angaben()), nr)
+        self.wieder_ab = max(1, int(nr or 1))
+        while self.currentId() > ziel and self.currentId() > 0:
+            vorher = self.currentId()
+            self.back()
+            if self.currentId() == vorher:
+                break
 
 
 class LaufSeite(QWizardPage):
@@ -287,6 +370,11 @@ class LaufSeite(QWizardPage):
         self.b_wieder.setVisible(False)
         self.b_wieder.clicked.connect(lambda: self.wiederholen())
         h.addWidget(self.b_wieder)
+        self.b_aendern = QPushButton("Angaben ändern …")
+        self.b_aendern.setToolTip("Zurück zu den Angaben dieses Schritts; danach geht es ab genau diesem Schritt weiter")
+        self.b_aendern.setVisible(False)
+        self.b_aendern.clicked.connect(lambda: self.wiz.angaben_aendern((self.wiz.ergebnis or {}).get("fehler_nr")))
+        h.addWidget(self.b_aendern)
         self.b_ordner = QPushButton("Server-Ordner öffnen")
         self.b_handbuch = QPushButton("IT-Handbuch öffnen")
         for b in (self.b_ordner, self.b_handbuch):
@@ -307,6 +395,7 @@ class LaufSeite(QWizardPage):
     def los(self, a, ab=1, faden=True):
         self.fertig_ = False
         self.b_wieder.setVisible(False)
+        self.b_aendern.setVisible(False)
         self.completeChanged.emit()
         if ab == 1:
             self.liste.clear()
@@ -320,9 +409,24 @@ class LaufSeite(QWizardPage):
     def wiederholen(self, faden=True):
         """Nach einem Fehler: ab dem misslungenen Schritt weitermachen (die Angaben bleiben)."""
         nr = (self.wiz.ergebnis or {}).get("fehler_nr") or 1
+        a = self.wiz.angaben()
+        if sa.braucht_konto_passwort(a, nr) and not self.konto_neu(a):
+            return
         self.setTitle(f"Wiederholen ab Schritt {nr}")
         self.log.appendPlainText(f"\n--- Wiederholen ab Schritt {nr} ---")
         self.los(self.wiz.angaben(), ab=nr, faden=faden)
+
+    def konto_neu(self, a):
+        """Konto und Passwort neu abfragen und in die Seite „Dienstkonto“ übernehmen. False = abgebrochen."""
+        fehler = next((x["meldung"] for x in (self.wiz.ergebnis or {}).get("schritte") or []
+                       if x["zustand"] == "Fehler"), "")
+        d = KontoAbfrage(a.konto or ss.konto_vorgabe(), a.nur_angemeldet, fehler, self)
+        if d.exec() != QDialog.Accepted:
+            return False
+        self.wiz.f_konto.setText(d.f_konto.text().strip())
+        self.wiz.f_kpw.setText(d.f_pw.text())
+        self.wiz.f_nurang.setChecked(d.f_nurang.isChecked())
+        return True
 
     def _arbeiten(self, a, ab=1):
         try:
@@ -361,12 +465,14 @@ class LaufSeite(QWizardPage):
         else:
             nr = erg.get("fehler_nr")
             self.setTitle(f"Abgebrochen bei Schritt {nr}" if nr else "Einrichtung abgebrochen")
-            self.setSubTitle("Fertige Schritte bleiben erhalten. Fehler beheben, dann „Wiederholen“.")
+            self.setSubTitle("Fertige Schritte bleiben erhalten. Fehler beheben, dann „Wiederholen“, oder „Angaben "
+                             "ändern …“ und mit „Weiter“ ab diesem Schritt fortsetzen.")
             fehler = next((x for x in erg.get("schritte") or [] if x["zustand"] == "Fehler"), None)
             self.ergebnis.setText(f"<span style='color:{stil.ROT}'><b>{fehler['titel'] if fehler else ''}</b>: "
                                   f"{fehler['meldung'] if fehler else ''}<br>Details stehen oben und im Protokoll "
                                   f"{erg.get('protokoll') or ''}.</span>")
             self.b_wieder.setVisible(bool(nr))
+            self.b_aendern.setVisible(bool(nr))
             self.b_wieder.setText(f"Wiederholen ab Schritt {nr}" if nr else "Wiederholen")
         self.completeChanged.emit()
 

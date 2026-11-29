@@ -645,7 +645,8 @@ def kapitel_einrichtung(i):
         ["Netzwerk (nicht bei Standard)", "Firewall-Regel (erlaubte Quelle), Freigabe der Ablage, Windows-Gruppe der "
          "Mitarbeiter; bei Erweitert auch Windows-Dienst und Serversuche",
          f"LocalSubnet, {sa.FREIGABE_NAME}, {sa.GRUPPE_VORGABE}, Dienst und Suche an"],
-        ["Sicherung", "Uhrzeiten, zweites Ziel (NAS), Dienstkonto und sein Windows-Passwort",
+        ["Sicherung", "Uhrzeiten, zweites Ziel (NAS), Dienstkonto und sein Windows-Passwort; für Test- oder "
+         "Einzelplatz wahlweise „Aufgaben nur bei Anmeldung“ (ohne Passwort)",
          f"{_zeiten()} Uhr, angemeldetes Konto"],
         ["Zusammenfassung", "alle Schritte zum Nachlesen, dann „Einrichten“", "–"],
     ], [20, 50, 30])
@@ -654,7 +655,30 @@ def kapitel_einrichtung(i):
             "Der Assistent zeigt jeden Schritt mit Haken. Misslingt die Firewall-Regel oder der Windows-Dienst, ist "
             "das nur eine Warnung (von Hand nachholen, Abschnitt 4.1); bei jedem anderen Fehler hält er an und nennt "
             "Schritt und Grund. Nach dem Beheben <b>Wiederholen ab Schritt N</b>: die fertigen Schritte davor bleiben. "
-            "Der Assistent darf auch später erneut laufen (Startmenü: <i>NexTube Server einrichten</i>).",
+            "Oder <b>Angaben ändern …</b>: zurück zur Seite mit den Angaben dieses Schritts, dann mit <i>Weiter</i> bis "
+            "<i>Einrichten</i>; es geht ab genau diesem Schritt weiter. Der Assistent darf auch später erneut laufen, "
+            "ohne neues Setup (Startmenü oder Desktop: <i>NexTube Server einrichten</i>, oder <i>Server-Assistent.cmd</i> "
+            "im Programmordner als Administrator).",
+            "<b>Dienstkonto und Windows-Passwort</b>: Die Aufgaben laufen auch ohne Anmeldung, dafür braucht die "
+            "Aufgabenplanung das Windows-Passwort des Kontos. Bei einem <b>Microsoft-Konto</b> (Anmeldung mit "
+            "E-Mail-Adresse, typisch Windows 11 Home) gilt das Passwort des Microsoft-Kontos, <b>nicht die PIN</b>. "
+            "Ist <i>Für mehr Sicherheit nur die Windows Hello-Anmeldung zulassen</i> eingeschaltet "
+            "(Registrierung DevicePasswordLessBuildVersion = 2), lehnt Windows jedes Passwort ab: unter "
+            "Einstellungen → Konten → Anmeldeoptionen ausschalten und sich einmal mit dem Passwort anmelden. Als "
+            "Konto geht auch <i>MicrosoftAccount\\&lt;E-Mail-Adresse&gt;</i>. Der Assistent warnt bei beidem schon "
+            "bei den Voraussetzungen. Lehnt Windows das Passwort ab, fragt <b>Wiederholen</b> Konto und Passwort neu "
+            "ab. Für einen Test- oder Einzelplatz-Rechner gibt es <b>Aufgaben nur bei Anmeldung</b>: kein Passwort "
+            "gespeichert, Server und Sicherung laufen aber nur, solange das Konto angemeldet ist (Start bei der "
+            "Anmeldung statt beim Hochfahren). Für einen echten Server nicht verwenden.",
+            "Gleich nach dem Anlegen legt der Assistent die <b>Programmdaten</b> an, genau wie der erste Start des "
+            "Programms als Administrator (Tabellen, Grunddaten, Server-Tabellen für Rechner-Dienst und Anwesenheit). "
+            "Schon vorhandene Programmdaten bleiben unverändert.",
+            "Als Adressen schlägt der Assistent den Windows-Rechnernamen (COMPUTERNAME) und die IP vor. Der "
+            "Funktionstest prüft, ob sich jede eingetragene Adresse auflösen lässt: eine nicht auflösbare ist eine "
+            "Warnung (aus der Zugangsdatei nehmen oder im DNS eintragen), keine einzige ein Fehler.",
+            "Der letzte Schritt <b>Zustand prüfen</b> verlangt ein frisches Lebenszeichen des Server-Dienstes. Fehlt "
+            "es, startet der Assistent die Aufgabe <i>Rohrlaser-Server Rechner</i> und wartet bis zu zwei Minuten; "
+            "kommt keins, ist der Schritt ein Fehler (Aufgabe und fehler.log prüfen, dann Wiederholen).",
             "Vorletzter Schritt ist ein <b>Funktionstest</b> wie von einem Arbeitsplatz: Anmeldung des Administrators "
             "mit TLS und Prüfung des Zertifikats, Schreiben und Lesen (mit Umlauten), Antwort auf die Serversuche. "
             "Die <b>Zusammenfassung</b> nennt jeden Schritt mit Ergebnis.",
@@ -662,8 +686,10 @@ def kapitel_einrichtung(i):
             f"<i>{SERVER_ORDNER}\\{sa.PROTOKOLL}</i> (ohne Passwörter).",
             "Danach bleibt nur: Server-Lizenz im Programm aktivieren (Startmenü: <i>NexTube Server – Programm "
             "(Lizenz)</i>), Mitarbeiter anlegen (5.8), Daten übernehmen (6.2), Lasttest (5.11).",
-            "<b>Update des Servers</b>: neues NexTube-Server-Setup.exe einfach ausführen. Es stoppt den Server, "
-            "tauscht die Programmdateien und startet ihn über die Aufgabenplanung wieder; Daten und Einstellungen "
+            "<b>Update des Servers</b>: neues NexTube-Server-Setup.exe einfach ausführen. Es hält den Windows-Dienst "
+            "<i>Rohrlaser-Datenbank</i> und die geplanten Aufgaben an, stoppt den Server (auch nach einer "
+            "abgebrochenen Einrichtung), tauscht die Programmdateien und startet Dienst und Server wieder; Daten "
+            "und Einstellungen "
             "bleiben. Danach den Assistenten mit der Art <i>Update</i> starten: Sicherung mit Probe, Dienst und "
             "Aufgaben erneuern, Funktionstest.",
             "<b>Deinstallation</b> (Windows: Apps → NexTube Server → Deinstallieren) sichert zuerst, trägt dann "
@@ -734,7 +760,10 @@ def kapitel_arbeitsplaetze(i):
     i.abschnitt("Voraussetzungen am Arbeitsplatz")
     i.liste("Windows 10/11, 64 Bit. Programm in <b>derselben Version wie der Server</b>.",
             f"Netzwerkzugriff auf {SERVERNAME} Port {sb.PORT} und auf die Freigabe der Ablage.",
-            "Keine Adminrechte nötig. Die bisherige lokale Datenbank des Arbeitsplatzes bleibt als Rückweg erhalten.")
+            "Keine Windows-Adminrechte nötig. Ist in der Kalkulation der Admin-Schutz an, vorher unter Einstellungen "
+            "<i>Als Admin freischalten …</i> (Admin-Passwort der Kalkulation); sonst erklärt der Knopf <i>Mit dem "
+            "Server verbinden …</i> genau das. Die bisherige lokale Datenbank des Arbeitsplatzes bleibt als Rückweg "
+            "erhalten.")
     i.abschnitt("Daten übernehmen (einmal beim Umstieg)")
     i.liste("Am Haupt-PC ein letztes Mal abgleichen und unter <i>Datei → Daten exportieren …</i> eine Export-Datei "
             "schreiben (oder eine Sicherung .db nehmen).",
@@ -932,6 +961,25 @@ def kapitel_stoerungen(i):
          "Freigabe im Explorer öffnen; Gruppe prüfen; Pfad unter Mein Arbeitsplatz am Server"],
         ["PostgreSQL startet nicht", "Virenscanner sperrt Dateien, Platte voll, Rechte am Ordner pg",
          "Ausnahmen (3.4) prüfen, Platz schaffen, Dienstkonto Vollzugriff auf den Server-Ordner"],
+        ["Assistent Schritt Aufgabenplanung: „Der Benutzername oder das Kennwort ist falsch“",
+         "Microsoft-Konto mit PIN statt Passwort, „nur Windows Hello“ eingeschaltet, falsches Konto",
+         "Passwort des Microsoft-Kontos (nicht PIN); Windows Hello-only aus und einmal mit Passwort anmelden; "
+         "Konto MicrosoftAccount\\<E-Mail>; „Wiederholen“ fragt neu ab; Test-PC: „Aufgaben nur bei Anmeldung“"],
+        ["Befehl „Server …“ zeigt nichts an", "Fensterprogramm ohne Konsole (vor 0.9.574)",
+         "ab 0.9.574 steht jede Ausgabe zusätzlich in %TEMP%\\Rohrlaser-Server-Befehl.txt; Server.cmd zeigt sie bei "
+         "einem Fehler an"],
+        ["Sicherung vor „Daten importieren“: „permission denied for table server_zustand“",
+         "Tabellen des Servers, die der Arbeitsplatz nicht lesen darf (vor 0.9.574)",
+         "ab 0.9.574 lässt die Sicherung am Arbeitsplatz sie aus; der Server sichert sie selbst"],
+        ["Rechner-Dienst: „relation server_rechner does not exist“, Aufgabe Rechner Ergebnis 267011",
+         "Server ohne Programmdaten (Einrichtung vor 0.9.574, noch kein Administrator im Programm); Aufgabe noch "
+         "nie gelaufen (startet sonst erst beim Hochfahren)",
+         "Assistent ab 0.9.574 erneut ausführen (legt die Programmdaten an, startet den Rechner) oder Programm "
+         "einmal als Administrator starten; der Rechner-Dienst wartet bis dahin"],
+        ["Server-Setup: „DeleteFile … Code 5, Zugriff verweigert“ (pgsql\\bin)",
+         "Datenbank-Dienst hielt die Dateien offen (Setup vor 0.9.574)",
+         "net stop \"Rohrlaser-Datenbank\", Setup wiederholen, danach net start \"Rohrlaser-Datenbank\"; ab "
+         "0.9.574 macht das Setup das selbst"],
         [f"Sicherung älter als {ss.WARNEN_H} Stunden", "Aufgabe fehlgeschlagen, Passwort des Dienstkontos geändert",
          "Aufgabenplanung prüfen; bei neuem Passwort %RL% aufgaben erneut; %RL% sichern von Hand"],
         ["Zweites Ziel fehlgeschlagen (ID 201)", "NAS aus, voll, Freigabe oder Rechte des Dienstkontos",
@@ -985,7 +1033,8 @@ def kapitel_abnahme(i):
 def kapitel_client(i):
     i.kapitel("Arbeitsplatz in fünf Minuten")
     i.text("Dieser Teil richtet sich an die Person, die einen PC an den Server anbindet (IT oder Verwalter). Der "
-           "Server läuft bereits (Handbuch A). Ein Arbeitsplatz braucht keine Adminrechte und keine Datenbank.")
+           "Server läuft bereits (Handbuch A). Ein Arbeitsplatz braucht keine Windows-Adminrechte und keine "
+           "Datenbank; bei eingeschaltetem Admin-Schutz der Kalkulation vorher <i>Als Admin freischalten …</i>.")
     i.abschnitt("Vorher klären")
     i.haken("Programm in <b>derselben Version</b> wie der Server (Server-Version steht im Fenster beim Verbinden)",
             f"PC im Firmennetz; TCP {sb.PORT} zum Server frei (Test: <i>Test-NetConnection {SERVERNAME} -Port "

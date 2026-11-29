@@ -67,9 +67,10 @@ ok("Angaben prüfen; PowerShell-Text sicher; Vorschlag aus diesem Rechner")
 a = angaben(nas=str(tmp / "NAS"))
 s = sa.schritte(a)
 titel = [x.titel for x in s]
-assert titel[0] == "Voraussetzungen prüfen" and titel[1].startswith("Server anlegen") and titel[-1] == "Zustand prüfen"
+assert titel[0] == "Voraussetzungen prüfen" and titel[1].startswith("Server anlegen") and titel[-1].startswith("Zustand prüfen")
+assert s[2].art == "daten" and s[-1].art == "zustand" and s[-1].befehl[0] == "status"
 arten = [x.befehl[0] for x in s if x.art == "server"]
-assert arten == ["einrichten", "netz", "ablage", "sicherungsziel", "aufgaben", "sichern", "status"], arten
+assert arten == ["einrichten", "netz", "ablage", "sicherungsziel", "aufgaben", "sichern"], arten
 netz = next(x.befehl for x in s if x.befehl and x.befehl[0] == "netz")
 assert netz[netz.index("--netz") + 1:] == ["LocalSubnet"], "Datenbank-Netz wie die Firewall-Regel"
 dienst = [x for x in s if x.art == "dienst"]
@@ -89,7 +90,7 @@ auf = next(x.befehl for x in s if x.befehl and x.befehl[0] == "aufgaben")
 assert auf[auf.index("--uhrzeit") + 1] == ss.UHRZEITEN and auf[auf.index("--konto") + 1] == "FIRMA\\pb"
 s2 = sa.schritte(angaben(firewall=False, freigabe=False, erste_sicherung=False, ablage_pfad=r"\\X\Y"))
 assert [x.art for x in s2].count("windows") == 0 and [x.befehl[0] for x in s2 if x.art == "server"] == \
-    ["einrichten", "netz", "ablage", "aufgaben", "status"]
+    ["einrichten", "netz", "ablage", "aufgaben"]
 assert all(PW not in " ".join(x.befehl) for x in s), "Passwort nie in der Befehlszeile"
 ok("Schritte in Handbuch-Reihenfolge; Firewall/Freigabe/NAS/erste Sicherung je nach Angabe; kein Passwort im Befehl")
 
@@ -173,7 +174,7 @@ try:
     erg = sa.ausfuehren(a, melden=zeilen.append, fortschritt=lambda *x: zustaende.append(x), windows=windows)
     assert erg["gut"], "\n".join(zeilen)
     assert len(ps) == 2 and any(z[3] == "Warnung" and "Firewall" in z[2] for z in zustaende), zustaende
-    assert erg["warnungen"] and "Zugriff verweigert" in erg["warnungen"][-1]
+    assert any("Zugriff verweigert" in w and "Firewall" in w for w in erg["warnungen"]), erg["warnungen"]
     assert Path(erg["zugang"]).exists() and erg["fingerabdruck"]
     zug = json.loads(Path(erg["zugang"]).read_text(encoding="utf-8"))
     assert zug["fingerabdruck"] == erg["fingerabdruck"] and zug["name"] == "Muster GmbH"
@@ -182,6 +183,7 @@ try:
     with srv.verwalter_verbinden(sb.DATENBANK) as con:
         info = sb.info_lesen(con)
         kuerzel = [b["kuerzel"] for b in sb.benutzer_liste(con)]
+        assert sb.tabellen_fehlen(con) == [] and sb.info_lesen(con).get("programm"), "Programmdaten angelegt"
     assert info["ablage"] == "\\\\rohrlaser-srv\\Rohrlaser-Ablage" and "PB" in kuerzel, (info, kuerzel)
     assert ss.ziel2_lesen(srv) == str(tmp / "NAS")
     liste = ss.sicherungen(srv)
@@ -198,6 +200,28 @@ try:
     assert erg2["gut"] and erg2["fingerabdruck"] == erg["fingerabdruck"], "zweiter Lauf: Server bleibt"
     assert len(ss.sicherungen(srv)) == 2, [(x["datei"].name, x["gut"]) for x in ss.sicherungen(srv)]
     ok("zweiter Durchlauf auf demselben Ordner: Server und Zertifikat bleiben")
+
+    # Befund 8 (Echttest 29.11.2026): Sicherung am Arbeitsplatz (Verwalter) trotz Tabellen ohne Leserecht
+    from rohrlaser import pg_abbild, server_dienst  # noqa: E402
+    with srv.verwalter_verbinden(sb.DATENBANK) as con:
+        con.execute(f"INSERT INTO {server_dienst.ZUSTAND} (rechner, zeit, werte) VALUES ('t', now(), '{{}}') "
+                    "ON CONFLICT DO NOTHING")
+        con.execute(f'ALTER TABLE {server_dienst.ZUSTAND} OWNER TO "{srv._verwalter()[0]}"')
+        con.execute(f'REVOKE ALL ON {server_dienst.ZUSTAND} FROM "{sb.ROLLE_APP}", "{sb.ROLLE_LESEN}", PUBLIC')
+    try:
+        pg_abbild._programm("pg_dump")
+        mit_dump = True
+    except Exception:       # noqa: BLE001
+        mit_dump = False
+    if mit_dump:
+        with sa.admin_verbindung(a) as (_m, v):
+            rolle, ohne = pg_abbild._rolle_und_unlesbar(v, v)
+            assert server_dienst.ZUSTAND in ohne, (rolle, ohne)
+            abb = pg_abbild.erstellen(v, tmp / "Arbeitsplatz-Sicherung.db")
+            assert Path(abb).is_file() and server_dienst.ZUSTAND not in pg_abbild.tabellen_mit_daten(abb)
+        ok("Sicherung am Arbeitsplatz: Tabellen ohne Leserecht (server_zustand) ausgelassen statt Abbruch")
+    else:
+        print("pg_dump fehlt: Sicherung am Arbeitsplatz nicht geprüft")
 
     b = angaben(ordner=str(tmp / "Kaputt"), port=a.port, freigabe=True)       # Port belegt
     zust = []

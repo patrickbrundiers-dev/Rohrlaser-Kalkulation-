@@ -918,7 +918,7 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       Einrichtung entfernen: erst sichern, dann Dienst, Aufgaben, Firewall-Regeln und Freigabe austragen; die Daten
       bleiben im Server-Ordner. Löschen der Daten nur mit --daten-loeschen --bestaetigung "DATEN LÖSCHEN" und einer
       Kopie der Sicherung außerhalb des Server-Ordners (--pfad)
-  aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME]
+  aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME] [--nur-angemeldet]
       Windows-Aufgabenplanung: Server und Rechner beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
       abgefragt)
@@ -958,6 +958,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--ohne-ablage", action="store_true")
     p.add_argument("--anlass", default="taeglich")
     p.add_argument("--konto")
+    p.add_argument("--nur-angemeldet", action="store_true")
     p.add_argument("--entfernen", action="store_true")
     p.add_argument("--netz", nargs="*")
     p.add_argument("--grund", default="")
@@ -1143,10 +1144,39 @@ def main(argv=None, eingabe=None, ausgabe=print):
             programm = sys.executable if getattr(sys, "frozen", False) else "Rohrlaser-Angebotskalkulation.exe"
             konto = a.konto or ss.konto_vorgabe()
             pw = lies(f"Windows-Passwort von {konto} (die Aufgaben laufen auch ohne Anmeldung): ") \
-                if os.name == "nt" else None
-            for name, zeile in ss.aufgaben(s, programm, a.ordner, a.uhrzeit, konto=konto, passwort=pw):
+                if os.name == "nt" and not a.nur_angemeldet else None
+            for name, zeile in ss.aufgaben(s, programm, a.ordner, a.uhrzeit, konto=konto, passwort=pw,
+                                           nur_angemeldet=a.nur_angemeldet):
                 ausgabe(f"{name}: {zeile}")
     return 0
+
+
+SERVER_TABELLEN = ("server_rechner", "server_anwesenheit")
+
+
+def tabellen_fehlen(con):
+    """Server-Tabellen, die noch fehlen (entstehen bei der Datenpflege: Assistent oder erster Administrator-Start)."""
+    return [t for t in SERVER_TABELLEN if con.execute("SELECT to_regclass(%s)", (f"public.{t}",)).fetchone()[0] is None]
+
+
+def tabellen_abwarten(verbinden, ausgabe=print, pause_s=60, runden=None):
+    """Rechner-Dienst vor der Datenpflege (Echttest 29.11.2026): statt einer Fehlerschleife mit „relation
+    server_rechner does not exist“ einmal melden und warten, bis die Tabellen da sind. runden: für Tests."""
+    import time
+    gemeldet, n = False, 0
+    while True:
+        with verbinden() as c:
+            fehlt = tabellen_fehlen(c)
+        if not fehlt:
+            return True
+        if not gemeldet:
+            ausgabe(f"Server-Tabellen fehlen noch ({', '.join(fehlt)}): Einrichtungs-Assistent zu Ende laufen lassen "
+                    "oder das Programm einmal als Administrator starten. Der Rechner-Dienst wartet.")
+            gemeldet = True
+        n += 1
+        if runden is not None and n >= runden:
+            return False
+        time.sleep(pause_s)
 
 
 def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
@@ -1161,6 +1191,7 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
         c.execute(f'SET ROLE "{ROLLE_APP}"')
         return c
     from . import zugang_server
+    tabellen_abwarten(verbinden, ausgabe)
     with verbinden() as c:
         info = info_lesen(c)
         eingetragen = str(info.get("ablage") or "").strip()
@@ -1212,18 +1243,66 @@ def konsole_main(argv):
     """Einstieg aus dem Fensterprogramm (Rohrlaser-Kalkulation.exe --server …): unter Windows an die Konsole der
     Eingabeaufforderung anhängen (sonst gäbe es weder Ausgabe noch Passwortabfrage). Ergebnis: Rückgabewert."""
     import sys
+    konsole = None
     if os.name == "nt":
         import ctypes
         k = ctypes.windll.kernel32
         if not k.AttachConsole(-1):
             k.AllocConsole()
-        sys.stdout = sys.stderr = open("CONOUT$", "w", encoding="utf-8", errors="replace")
-        sys.stdin = open("CONIN$", encoding="utf-8", errors="replace")
+        with contextlib.suppress(OSError):
+            konsole = open("CONOUT$", "w", encoding="utf-8", errors="replace", buffering=1)
+        with contextlib.suppress(OSError):
+            sys.stdin = open("CONIN$", encoding="utf-8", errors="replace")
+    elif sys.stdout is not None:
+        konsole = sys.stdout
+    # Echttest 29.11.2026: in der Eingabeaufforderung kam keine Ausgabe an. Jetzt zeilenweise an die Konsole UND in
+    # BEFEHL_PROTOKOLL (Server.cmd zeigt es bei einem Fehler an), damit nie ein Befehl stumm endet.
+    datei = None
+    with contextlib.suppress(OSError):
+        datei = open(befehl_protokoll(), "w", encoding="utf-8", errors="replace", buffering=1)
+    sys.stdout = sys.stderr = _Beide(konsole, datei)
     try:
-        return main(argv)
+        code = main(argv)
+    except SystemExit as e:     # argparse: falscher Befehl oder fehlende Angabe (Text steht schon in der Ausgabe)
+        code = e.code if isinstance(e.code, int) else 2
     except (ServerFehler, db_verbindung.DbFehler, OSError, RuntimeError) as e:
         print(f"Fehler: {e}")
-        return 2
+        code = 2
+    except Exception as e:      # noqa: BLE001 - nie stumm enden
+        import traceback
+        print(f"Fehler: {type(e).__name__}: {e}")
+        traceback.print_exc()
+        code = 2
+    with contextlib.suppress(Exception):
+        sys.stdout.flush()
+    return code
+
+
+def befehl_protokoll():
+    """Ausgabe des letzten Befehls „--server …“ (für Server.cmd und die Fehlersuche)."""
+    import tempfile
+    return Path(os.environ.get("RL_BEFEHL_PROTOKOLL") or Path(tempfile.gettempdir()) / "Rohrlaser-Server-Befehl.txt")
+
+
+class _Beide:
+    """Schreibt an zwei Ziele (Konsole, Datei); fehlt eins, nur an das andere."""
+
+    def __init__(self, *ziele):
+        self.ziele = [z for z in ziele if z is not None]
+
+    def write(self, text):
+        for z in self.ziele:
+            with contextlib.suppress(Exception):
+                z.write(text)
+        return len(text)
+
+    def flush(self):
+        for z in self.ziele:
+            with contextlib.suppress(Exception):
+                z.flush()
+
+    def isatty(self):
+        return False
 
 
 if __name__ == "__main__":

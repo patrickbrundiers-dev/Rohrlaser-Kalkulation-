@@ -2559,6 +2559,11 @@ class ZeitvorgabenSeite(QWidget):
         self.schritte.neu_laden()
 
 
+GESCHUETZT_VERBINDEN = ("Das Umstellen dieses Arbeitsplatzes auf den Server ist geschützt: zuerst unter "
+                        "Einstellungen „Als Admin freischalten …“ (Admin-Passwort der Kalkulation). Windows-"
+                        "Administratorrechte sind dafür nicht nötig.")
+
+
 class EinstellungenBereich(QWidget):
     """Reiter Einstellungen: Unterreiter Vorgaben und Stammdaten (ohne Kunden), frei zugänglich. Seiten mit Admin-
     Schutz (admin_schutz.py, Plan 30.10.2026) ändert nur der Admin: oben die Schlossleiste mit Admin-Passwort und
@@ -5815,6 +5820,9 @@ class Hauptfenster(QMainWindow):
                     verwaltung = m.addButton("Serververwaltung …", QMessageBox.ActionRole)    # Paket B 29.11.
                     ablage = m.addButton("Ablage am Server …", QMessageBox.ActionRole)       # S3
                     zurueck = m.addButton("Zurück zur lokalen Datenbank …", QMessageBox.ActionRole)
+            elif self.db.server is None:    # Echttest 29.11.2026: Knopf immer zeigen, Freischalten erklären
+                verbinden = m.addButton("Mit dem Server verbinden …", QMessageBox.ActionRole)
+                m.setInformativeText(GESCHUETZT_VERBINDEN)
             m.addButton(QMessageBox.Close)
             m.exec()
             from . import server_dialog
@@ -5823,6 +5831,9 @@ class Hauptfenster(QMainWindow):
             elif ablage is not None and m.clickedButton() is ablage:
                 server_dialog.ablage_einstellen(self)
             elif verbinden is not None and m.clickedButton() is verbinden:
+                if not self.ist_hauptadmin_oder_frei():
+                    QMessageBox.information(self, "Mit dem Server verbinden", GESCHUETZT_VERBINDEN)
+                    return text
                 server_dialog.verbinden(self, self.db.pfad)
             elif zurueck is not None and m.clickedButton() is zurueck:
                 server_dialog.zurueck(self, self.db.pfad)
