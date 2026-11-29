@@ -124,6 +124,34 @@ finally:
 
 fehler_erwartet(update.online_liste, str(quelle / update.DATEILISTE), text="nicht gültig signiert")
 ok("eingebauter Schlüssel: mit Testschlüssel signierte Liste abgelehnt")
+
+# --- 4b. zweiter Kanal mit denselben Paketen (Staging update-test, E-04) -------------------------------------------
+kq, kz = tmp / "kanal_quelle", tmp / "kanal_ziel"
+kq.mkdir()
+(kq / "p-abc.zip").write_bytes(b"PK paket 1")
+(kq / "d-def.zip").write_bytes(b"PK paket 2")
+kl = {"format": 1, "version": "9.9.9", "stand": 11, "adresse": "https://x/update-dateien/",
+      "dateien": {"a.exe": {"sha256": "1", "groesse": 1, "paket": "p-abc.zip"}},
+      "pakete": {"p-abc.zip": {"groesse": 10}, "d-def.zip": {"groesse": 10}}}
+(kq / update.DATEILISTE).write_text(json.dumps(kl, indent=1, ensure_ascii=False), encoding="utf-8")
+try:
+    update.update_schluessel = lambda: SCHL
+    liste_k, sid = update_paket.kanal_kopie(kq, kz, "https://x/update-test/", {"UPDATE_SIGNATUR": roh(PRIVAT)})
+finally:
+    update.update_schluessel = eingebaut
+assert sid == "U1" and liste_k["adresse"] == "https://x/update-test/"
+assert all((kz / n).read_bytes() == (kq / n).read_bytes() for n in kl["pakete"]), "Pakete bytegleich"
+neu_k = json.loads((kz / update.DATEILISTE).read_text(encoding="utf-8"))
+assert neu_k == dict(kl, adresse="https://x/update-test/") and list(neu_k) == list(kl), "nur die Adresse anders"
+assert json.loads((kq / update.DATEILISTE).read_text(encoding="utf-8"))["adresse"] == "https://x/update-dateien/"
+update.signatur_pruefen((kz / update.DATEILISTE).read_bytes(), (kz / update.SIGNATUR).read_bytes(), SCHL)
+try:
+    update_paket.kanal_kopie(kq, kq, "https://x/")
+except SystemExit as e:
+    assert "derselbe Ordner" in str(e)
+else:
+    raise AssertionError("Quelle = Ziel muss abbrechen")
+ok("Testkanal: Pakete bytegleich, Dateiliste nur mit anderer Adresse, neu signiert, Quelle unverändert")
 # --- 5. Änderungstext statt Commit ----------------------------------------------------------------------------------
 n = [("9.9.9", "Kurz [[updates]] mit <b>Fett</b>", "Lang (Kapitel [[updates]]), mit <i>mehr</i>"), ("9.9.8", "Alt")]
 assert update_paket.letzte_aenderung("9.9.9", n) == "Lang, mit mehr", update_paket.letzte_aenderung("9.9.9", n)

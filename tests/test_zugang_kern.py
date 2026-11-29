@@ -288,6 +288,15 @@ pruefe(AW.pruefen(Path(datei2), wz_sch, HEUTE)[1]["ausweis_id"] == "EW-2026-0002
        and list(Path(datei2).parent.glob("*_vor_EW-2026-0002*")), "Z59 Ersatz-Ausweis, alte Datei bleibt erhalten")
 pruefe(W.main(["--ordner", str(WZ), "pruefen", str(datei2)]) == 0, "Z60 pruefen erkennt den Ausweis")
 
+# Der echte eingebaute Ausweis (entwickler_eingebaut.AUSWEIS): mit dem Programmschlüssel signiert, langsamer Tresor,
+# kein Passwort im Klartext (Patrick 29.11.2026: Anmeldung an jeder Installation ohne USB-Stick)
+from rohrlaser import entwickler_eingebaut as EE  # noqa: E402
+if EE.AUSWEIS is not None:
+    _ed, _ei = AW.pruefen(EE.AUSWEIS, None, datetime.date(2026, 12, 1), umgebung="produktiv")
+    pruefe(AW.eingebaut() is EE.AUSWEIS and _ei["art"] == AW.ART and "*" in _ei["installationen"]
+           and not AW.eingebaut_tauglich(EE.AUSWEIS) and "passwort" not in json.dumps(EE.AUSWEIS).lower(),
+           "Z61 eingebauter Ausweis echt signiert, langsamer Tresor, ohne Passwort")
+
 shutil.rmtree(tmp, ignore_errors=True)
 print()
 if fehler:

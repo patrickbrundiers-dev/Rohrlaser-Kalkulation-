@@ -9,7 +9,7 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 | E-01 | Merge automatisch nach grünem `tests`, Freigabe beim Release | 29.11.2026 | gilt |
 | E-02 | Kein Zweig `develop`, `main` ist die Integrationsstufe | 29.11.2026 | gilt |
 | E-03 | Versionsreihe 0.9.x bleibt, 1.0.0 als Meilenstein | 29.11.2026 | gilt |
-| E-04 | Staging über Testkanal vor jedem produktiven Release | 29.11.2026 | wird eingeführt |
+| E-04 | Staging über Testkanal vor jedem produktiven Release | 29.11.2026 | gilt |
 | E-05 | Codex nur nach `AGENTS.md`, eigene Zweige, anfangs ohne Merge | 29.11.2026 | gilt |
 | E-06 | Keine Umstrukturierung nach `src/…` | 29.11.2026 | gilt |
 | E-07 | PostgreSQL einzige Datenbank für Hauptdaten | 19.11.2026 | gilt |
@@ -49,6 +49,12 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 - **Entscheidung:** Bau einmal → Testkanal `update-test` → Patrick prüft am Staging-PC → Freigabe im Environment
   `produktiv` → dieselben Dateien gehen online, dazu ein fester Release-Tag `v0.9.x`.
 - **Folgen:** Release dauert länger, ist aber nachvollziehbar und vorher geprüft. Staging-PC und Testdaten legt Patrick fest.
+- **Umsetzung (29.11.2026):** `paket.yml` Job `windows` legt den Stand in `update-test` (zweite Dateiliste über
+  `update_paket.py kanal`, nur die Adresse anders, neu signiert) und als Artefakt `Freigabe-Paket` ab (14 Tage).
+  Job `produktiv` (Environment `produktiv`) prüft die Prüfsummen und veröffentlicht `aktuell`, `v0.9.x`,
+  `update-dateien` und `download`. Hochladen der Update-Dateien gemeinsam in `werkzeuge/update_hochladen.ps1`.
+  Schreibrechte im eigenen Repository hat nur noch der Job `produktiv`. Ohne eingerichtetes Environment läuft er
+  ohne Halt; Pflicht-Freigaben gibt es bei GitHub Free nur für öffentliche Repositorys.
 
 ## E-05 Codex
 
