@@ -280,7 +280,8 @@ def main(argv=None):
         for n, _ in liste:                   # Ausgabe in fester Reihenfolge
             name, code, dauer, ausgabe = laeufe[n].result()
             ergebnisse.append((name, code, dauer))
-            print(f"{'OK    ' if code == 0 else 'FEHLER'}  {dauer:7.1f} s  {name}", flush=True)
+            print(f"{'OK    ' if code == 0 else 'FEHLER'}  {dauer:7.1f} s  {name}"
+                  + (f"  (Rückgabe {code})" if code else ""), flush=True)
             if code != 0:
                 print("\n".join("        | " + z for z in ausgabe.rstrip().splitlines()[-60:]), flush=True)
     # rote Tests einmal allein wiederholen (ohne Last der anderen): grün = instabil, nicht rot
@@ -290,7 +291,8 @@ def main(argv=None):
         if code == 0:
             continue
         _, code2, dauer2, ausgabe2 = ausfuehren(name, umgebung[name], args.coverage)
-        print(f"{'OK    ' if code2 == 0 else 'FEHLER'}  {dauer2:7.1f} s  {name} (Wiederholung allein)", flush=True)
+        print(f"{'OK    ' if code2 == 0 else 'FEHLER'}  {dauer2:7.1f} s  {name} (Wiederholung allein)"
+              + (f"  (Rückgabe {code2})" if code2 else ""), flush=True)
         if code2 == 0:
             instabil.append(name)
             ergebnisse[i] = (name, 0, dauer)
