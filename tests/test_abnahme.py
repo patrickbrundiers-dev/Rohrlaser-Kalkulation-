@@ -126,6 +126,8 @@ def pruefen(angebot, kopf, positionen, erg, sw, zeilen, summen, stamm):
             a_ger, b_ger = p.get("a_gerade") != "nein", p.get("b_gerade") != "nein"
             if t["lage"] == "gedreht":
                 a_ger, b_ger = b_ger, a_ger
+            if str(t.get("lage") or "").startswith("gewendet"):   # Nesting wendet selbst (29.11.2026): Ende B vorn
+                a_ger, b_ger = b_ger, a_ger
             if vorher is None:
                 luecke, art = 0.0, "Stangenanfang"
             elif vorher and a_ger:
