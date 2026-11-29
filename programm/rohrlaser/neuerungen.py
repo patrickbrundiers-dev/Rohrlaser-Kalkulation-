@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.580", "<b>Serverbetrieb schneller beim Anlegen von Angeboten</b>: Ein neues Angebot an einem Platz verwirft "
+                "nicht mehr die geladenen Stammdaten aller anderen Plätze (der Merker fürs Teilen zählte als "
+                "Stammdatenänderung). Im Lasttest mit 10 Plätzen dauert <i>Angebot anlegen</i> 37 statt 269 ms. Der "
+                "Lasttest mit einem einzigen Platz besteht jetzt (keine Notiz an sich selbst), und Server-Befehle ohne "
+                "Adminrechte melden klar, wenn der Server-Ordner nicht lesbar ist [[admin_server]].",
+     "Serverbetrieb: Angebot anlegen bei vielen Plätzen deutlich schneller, Lasttest mit 1 Platz"],
     ["0.9.579", "<b>Systemaudit: Rechte am Server nicht umgehbar</b>: Am zentralen Server greifen die Einzelrechte "
                 "jetzt immer, auch bei Datenübernahme-Einstellungen; Tabellen, Trigger und Funktionen ändern nur "
                 "noch Verwalter. Der Server selbst liest und schreibt die Programmdaten nie mehr als Superuser, so "

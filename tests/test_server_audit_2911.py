@@ -293,6 +293,27 @@ try:
             frei = s.getsockname()[1]
         assert not sb._port_antwortet(frei, timeout_s=0.5)
     fall("B5-01 laeuft() erkennt den laufenden Server, Port-Probe", b5_01)
+
+    def p_07():
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            frei = s.getsockname()[1]
+        fremd = sb.ZentralerServer(tmp / "Fremd", port=frei)
+        fremd.pg.mkdir(parents=True)
+        (fremd.pg / "PG_VERSION").write_text("16")
+        os.chmod(fremd.pg, 0)
+        try:
+            assert not fremd.laeuft()
+            try:
+                fremd.starten()
+            except sb.ServerFehler as e:
+                assert "nicht lesbar" in str(e), e
+            else:
+                raise AssertionError("starten ohne Leserecht hätte abbrechen müssen")
+        finally:
+            os.chmod(fremd.pg, 0o700)
+        assert not (fremd.daten / "pg_zugang.json").exists(), "kein Anlegen versucht"
+    fall("P-07 ohne Leserecht am Server-Ordner: klare Meldung statt Anlegen oder Startversuch", p_07)
 finally:
     sb.abmelden()
     try:

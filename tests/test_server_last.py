@@ -60,6 +60,13 @@ try:
     db.schliessen()
     db = None
 
+    # Performance-Audit P-03: Merker teilen_geaendert zählt nicht als Stammdatenänderung (sonst verwirft jedes neue
+    # Angebot die Zwischenspeicher aller Plätze, und alle warten auf die eine Zeile stammdaten_stand)
+    with server.verwalter_verbinden(sb.DATENBANK) as con:
+        rest = con.execute("SELECT tgname FROM pg_trigger WHERE tgname LIKE 'stand\\_teilen\\_geaendert%'").fetchall()
+        assert not rest, rest
+    ok("teilen_geaendert ohne Stammdaten-Zähler")
+
     zeilen = []
     b = server_last.lauf(server, plaetze=25, runden=4, nummern=True, melden=zeilen.append, grenze_s=3.0)  # geteilte Prüfrechner
     print("\n".join("       " + z for z in zeilen))
@@ -71,6 +78,11 @@ try:
     assert b["bestanden"]
     ok(f"25 Plätze × 4 Runden gleichzeitig: {b['aktionen']} Aktionen, 95 % unter {b['p95_s'] * 1000:.0f} ms, "
        "keine Fehler, keine doppelte Nummer")
+
+    # Performance-Audit P-04: mit einem einzigen Platz gibt es keinen Kollegen, die Notiz entfällt (kein Testfehler)
+    b1 = server_last.lauf(server, plaetze=1, runden=2, nummern=True, melden=lambda *_: None, grenze_s=3.0)
+    assert not b1["fehler"] and b1["bestanden"], b1["fehler"][:3]
+    ok("1 Platz: bestanden ohne Fehler (keine Notiz an sich selbst)")
 
     with server.verwalter_verbinden(sb.DATENBANK) as con:
         assert not [r for r in sb.benutzer_liste(con) if r["kuerzel"].startswith(server_last.PRAEFIX)]
