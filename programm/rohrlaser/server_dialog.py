@@ -4,7 +4,7 @@ server_betrieb.py."""
 import json
 
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QMessageBox, QPushButton, QVBoxLayout)
+                               QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout)
 
 from . import NAME, datenspeicher, db_verbindung
 from . import server_betrieb as sb
@@ -161,8 +161,10 @@ def fehler_beim_start(merk_pfad, fehler):
 
 
 class VerbindenDialog(QDialog):
-    """Arbeitsplatz mit dem Server verbinden: Zugangsdatei (vom Administrator) wählen, Fingerabdruck vergleichen,
-    Adresse wählen, Anmeldung prüfen. Die lokalen Daten bleiben unverändert (zurück jederzeit möglich)."""
+    """Arbeitsplatz mit dem Server verbinden (Arbeitsplatz-Assistent, Paket C 29.11.2026): Server im Netz suchen, eine
+    Adresse eingeben oder die Zugangsdatei (vom Administrator) wählen; Fingerabdruck vergleichen, Version prüfen,
+    Name des Arbeitsplatzes, Verbindungstest und Anmeldung. Die lokalen Daten bleiben unverändert (zurück jederzeit
+    möglich)."""
 
     def __init__(self, eltern, merk_pfad):
         super().__init__(eltern)
@@ -171,10 +173,27 @@ class VerbindenDialog(QDialog):
         self.setWindowTitle("Mit dem Server verbinden")
         self.setMinimumWidth(520)
         lay = QVBoxLayout(self)
-        einleitung = QLabel("Die Zugangsdatei (*.rlserver) bekommen Sie vom Administrator; sie liegt auf dem "
-                            "Server-Rechner im Server-Ordner. Die Daten dieses PCs bleiben unverändert erhalten.")
+        einleitung = QLabel("Den Server im Netz suchen oder seine Adresse eingeben. Ohne Antwort geht es mit der "
+                            "Zugangsdatei (*.rlserver) vom Administrator. Die Daten dieses PCs bleiben unverändert.")
         einleitung.setWordWrap(True)
         lay.addWidget(einleitung)
+        such = QHBoxLayout()
+        self.suchen_knopf = QPushButton("Im Netz suchen")
+        self.suchen_knopf.clicked.connect(lambda: self.suchen())
+        such.addWidget(self.suchen_knopf)
+        self.such_adresse = QLineEdit()
+        self.such_adresse.setPlaceholderText("oder Adresse/Name des Servers, z. B. rohrlaser-srv")
+        self.such_adresse.returnPressed.connect(lambda: self.adresse_fragen())
+        such.addWidget(self.such_adresse, 1)
+        fragen = QPushButton("Prüfen")
+        fragen.clicked.connect(lambda: self.adresse_fragen())
+        such.addWidget(fragen)
+        lay.addLayout(such)
+        self.gefunden = QListWidget()
+        self.gefunden.setMaximumHeight(90)
+        self.gefunden.currentRowChanged.connect(self._gewaehlt)
+        lay.addWidget(self.gefunden)
+        self.treffer = []
         zeile = QHBoxLayout()
         self.datei = QLineEdit()
         self.datei.setReadOnly(True)
@@ -192,11 +211,18 @@ class VerbindenDialog(QDialog):
         self.kuerzel = QLineEdit()
         self.passwort = QLineEdit()
         self.passwort.setEchoMode(QLineEdit.Password)
+        self.version = QLabel("–")
+        self.version.setWordWrap(True)
+        import socket
+        self.platz_name = QLineEdit(socket.gethostname())
+        self.platz_name.setMaxLength(60)
         form.addRow("Server", self.name)
+        form.addRow("Version", self.version)
         form.addRow("Fingerabdruck", self.finger)
         form.addRow("Adresse", self.adresse)
         form.addRow("Kürzel", self.kuerzel)
         form.addRow("Passwort", self.passwort)
+        form.addRow("Name dieses PCs", self.platz_name)
         lay.addLayout(form)
         self.hinweis = QLabel("Fingerabdruck mit der Anzeige auf dem Server vergleichen.")
         self.hinweis.setWordWrap(True)
@@ -221,6 +247,13 @@ class VerbindenDialog(QDialog):
             self.hinweis.setStyleSheet(ROT)
             return
         self.datei.setText(str(pfad))
+        self._zeigen(self.zugang)
+
+    def _zeigen(self, zugang):
+        from . import server_finden
+        self.zugang = zugang
+        self.version.setText(zugang.get("version") and (server_finden.version_vergleich(zugang["version"]) or
+                                                        f"{zugang['version']} (passt)") or "–")
         self.name.setText(self.zugang.get("name") or "Rohrlaser-Server")
         self.finger.setText(self.zugang["fingerabdruck"])
         self.adresse.clear()
@@ -229,10 +262,61 @@ class VerbindenDialog(QDialog):
         self.hinweis.setStyleSheet("")
         self.hinweis.setText("Fingerabdruck mit der Anzeige auf dem Server vergleichen, dann anmelden.")
 
+    def suchen(self, warten_s=1.5):
+        """Server per Broadcast suchen und in der Liste zeigen. Ergebnis: Anzahl."""
+        from . import server_finden
+        self.hinweis.setText("Suche im Netz …")
+        self.treffer = server_finden.suchen(warten_s)
+        self._liste()
+        if not self.treffer:
+            self.hinweis.setStyleSheet(ROT)
+            self.hinweis.setText("Kein Server geantwortet. Adresse eingeben und „Prüfen“, oder die Zugangsdatei "
+                                 "wählen (anderes Netz, VPN oder Firewall am Server).")
+        return len(self.treffer)
+
+    def adresse_fragen(self, adresse=None, warten_s=1.5):
+        """Eine Adresse gezielt fragen; ohne Antwort sagt der Hinweis, ob wenigstens der Datenbank-Port erreichbar
+        ist. Ergebnis: True, wenn der Server geantwortet hat."""
+        from . import server_finden
+        adresse = (adresse or self.such_adresse.text()).strip()
+        if not adresse:
+            return False
+        z = server_finden.fragen(adresse, warten_s)
+        if z is None:
+            weg = server_finden.erreichbar(adresse, sb.PORT, 3.0)
+            self.hinweis.setStyleSheet(ROT)
+            self.hinweis.setText(f"{adresse} antwortet nicht auf die Serversuche. "
+                                 + (weg or "Der Datenbank-Port ist erreichbar: bitte die Zugangsdatei wählen."))
+            return False
+        self.treffer = [z] + [t for t in self.treffer if t["fingerabdruck"] != z["fingerabdruck"]]
+        self._liste()
+        return True
+
+    def _liste(self):
+        self.gefunden.clear()
+        for t in self.treffer:
+            self.gefunden.addItem(QListWidgetItem(f"{t['name']}  ({', '.join(t['adressen'][:3])}, Version "
+                                                  f"{t.get('version') or '?'})"))
+        if self.treffer:
+            self.gefunden.setCurrentRow(0)
+
+    def _gewaehlt(self, zeile):
+        if not 0 <= zeile < len(self.treffer):
+            return
+        z = self.treffer[zeile]
+        self.datei.setText("")
+        self._zeigen(z)
+
     def verbinden(self):
         if self.zugang is None:
             return
         k, pw, adresse = self.kuerzel.text().strip().upper(), self.passwort.text(), self.adresse.currentText().strip()
+        from . import server_finden
+        weg = server_finden.erreichbar(adresse, self.zugang.get("port", sb.PORT), 5.0)
+        if weg:
+            self.hinweis.setText("Verbindungstest: " + weg)
+            self.hinweis.setStyleSheet(ROT)
+            return
         merk = sb.merk_werte(self.zugang, adresse, k)
         try:
             r = sb.anmeldung_pruefen(self.merk_pfad, k, pw, merk, self.zugang)
@@ -240,7 +324,7 @@ class VerbindenDialog(QDialog):
             self.hinweis.setText(fehler_text(e))
             self.hinweis.setStyleSheet(ROT)
             return
-        sb.verbinden_einrichten(self.merk_pfad, self.zugang, adresse, k)
+        sb.verbinden_einrichten(self.merk_pfad, self.zugang, adresse, k, platz_name=self.platz_name.text().strip())
         self.ergebnis = r
         self.accept()
 
@@ -294,6 +378,7 @@ def mehrplatz_starten(fenster):
     db = fenster.db
     fenster.__dict__.setdefault("_server_belegt", {})
     sm.protokollieren(db, sm.P_ANMELDEN, db.server.text())
+    sm.platz_name_eintragen(db)         # Name aus dem Arbeitsplatz-Assistenten (Paket C 29.11.)
     try:
         sm.puls(db, {})
     except db_verbindung.DbFehler:

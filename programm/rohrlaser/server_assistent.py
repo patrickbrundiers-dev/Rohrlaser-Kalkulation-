@@ -12,6 +12,13 @@ der Assistent ist also nur eine Oberfläche dafür. Ein schon eingerichteter Ser
 startet ihn nur), der Assistent darf also erneut laufen, z. B. für ein neues Dienstkonto-Passwort.
 Windows-Schritte (Firewall, Freigabe) laufen per PowerShell und nur unter Windows; anderswo werden sie übersprungen.
 
+Assistent 2.0 (Paket C, 29.11.2026): Varianten Standard (Vorgaben, wenige Fragen), Benutzerdefiniert (Netz,
+Freigabe, Sicherung wählbar), Erweitert (zusätzlich Port, Dienst, Serversuche) und Update (bestehender Server: Sicherung
+vor dem Update, Dienst und Aufgaben erneuern, Funktionstest). Ein misslungener Schritt lässt sich nach dem Beheben
+wiederholen (ausfuehren(..., ab=Nr)): die fertigen Schritte davor bleiben. Am Ende prüft ein Funktionstest den Server
+so, wie ihn ein Arbeitsplatz sieht (TLS-Anmeldung mit Zertifikat, Schreiben/Lesen, Antwort auf die Serversuche), und
+die Zusammenfassung nennt jeden Schritt mit Ergebnis.
+
 Aufruf: Rohrlaser-Angebotskalkulation.exe --server-assistent            (Fenster)
         Rohrlaser-Angebotskalkulation.exe --server-assistent ANTWORTEN.json   (ohne Fenster, für Skripte)
 Das Protokoll steht danach in <Server-Ordner>/Einrichtung.txt.
@@ -27,6 +34,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from . import server_betrieb as sb
+from . import server_finden as sf
 from . import server_sicherung as ss
 
 PROTOKOLL = "Einrichtung.txt"
@@ -36,6 +44,16 @@ GRUPPE_VORGABE = "GG-Rohrlaser-Benutzer"
 FIREWALL_REGEL = "Rohrlaser PostgreSQL"
 FREI_GB_MIN = 20            # weniger freier Platz auf dem Laufwerk des Server-Ordners: Warnung
 KUERZEL = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,7}$")
+SUCHE_REGEL = "Rohrlaser Serversuche"
+VARIANTEN = {
+    "standard": ("Standard", "Empfohlen: Vorgaben für ein Firmennetz, nur Ordner, Firma, Administrator und "
+                             "Dienstkonto angeben."),
+    "benutzerdefiniert": ("Benutzerdefiniert", "Netz, Freigabe der Ablage, Sicherungszeiten und zweites Ziel "
+                                               "selbst festlegen."),
+    "erweitert": ("Erweitert", "Zusätzlich Port, Windows-Dienst und Serversuche; für IT mit eigenen Vorgaben."),
+    "update": ("Update", "Bestehenden Server nach einem Programm-Update prüfen: Sicherung, Dienst und Aufgaben "
+                         "erneuern, Funktionstest."),
+}
 
 
 class AssistentFehler(Exception):
@@ -62,6 +80,9 @@ class Angaben:
     konto: str = ""                                      # leer: angemeldetes Konto
     konto_passwort: str = field(default="", repr=False)
     erste_sicherung: bool = True
+    variante: str = "standard"
+    dienst: bool = True                                  # Datenbank als Windows-Dienst
+    suche: bool = True                                   # Arbeitsplätze finden den Server im Netz (UDP)
 
     def ohne_geheimnisse(self):
         d = asdict(self)
@@ -90,6 +111,17 @@ def vorschlag():
     return a
 
 
+def variante_anwenden(a):
+    """Vorgaben der Variante setzen (Standard: alles wie empfohlen; die anderen lassen die Angaben stehen)."""
+    if a.variante not in VARIANTEN:
+        raise AssistentFehler(f"Unbekannte Variante {a.variante}")
+    if a.variante == "standard":
+        a.port, a.firewall, a.firewall_quelle, a.freigabe = sb.PORT, True, "LocalSubnet", True
+        a.freigabe_name, a.uhrzeiten, a.erste_sicherung = FREIGABE_NAME, ss.UHRZEITEN, True
+        a.dienst = a.suche = True
+    return a
+
+
 def ablage_unc(a):
     return a.ablage_pfad.strip() or f"\\\\{(a.adressen or [socket.gethostname()])[0]}\\{a.freigabe_name}"
 
@@ -97,6 +129,12 @@ def ablage_unc(a):
 def pruefen(a):
     """Fehler in den Angaben als Liste von Texten (leer = alles gut)."""
     f = []
+    if a.variante == "update":
+        if not (Path(a.ordner) / "pg").exists():
+            f.append(f"Server-Ordner: unter {a.ordner} ist kein Server eingerichtet (Variante Update braucht einen).")
+        if os.name == "nt" and not a.konto_passwort:
+            f.append("Windows-Passwort des Dienstkontos fehlt (die Aufgaben werden neu eingetragen).")
+        return f
     if not a.ordner.strip() or not (Path(a.ordner).is_absolute() or re.match(r"^[A-Za-z]:\\", a.ordner)):
         f.append("Server-Ordner: bitte einen vollständigen Pfad angeben, z. B. D:\\RohrlaserServer.")
     if not KUERZEL.match(a.admin or ""):
@@ -143,13 +181,15 @@ def ist_admin():
 @dataclass
 class Schritt:
     titel: str
-    art: str                    # "server" (server_betrieb.main), "windows" (PowerShell), "pruefen"
+    art: str                    # "server" (server_betrieb.main), "windows" (PowerShell), "pruefen", "dienst", "test"
     befehl: list
     pflicht: bool = True        # misslingt ein Pflichtschritt, hört der Assistent auf
 
 
 def schritte(a):
     """Die Schritte für die Angaben a, in der Reihenfolge des IT-Handbuchs (Kapitel 3 bis 5)."""
+    if a.variante == "update":
+        return update_schritte(a)
     o = ["--ordner", a.ordner, "--port", str(a.port)]
     ablage = a.ordner.rstrip("\\/") + ("\\" if "\\" in a.ordner else "/") + sb.ABLAGE_ORDNER
     s = [Schritt("Voraussetzungen prüfen", "pruefen", [])]
@@ -159,15 +199,11 @@ def schritte(a):
     netze = [n.strip() for n in str(a.firewall_quelle or "LocalSubnet").split(",") if n.strip()]
     s.append(Schritt("Anmeldung nur aus dem Firmennetz: " + ", ".join(netze), "server",
                      ["netz", *o, "--netz", *netze]))
-    s.append(Schritt("Datenbank als Windows-Dienst (Neustart nach Absturz)", "dienst", ["dienst", *o],
-                     pflicht=False))
+    if a.dienst:
+        s.append(Schritt("Datenbank als Windows-Dienst (Neustart nach Absturz)", "dienst", ["dienst", *o],
+                         pflicht=False))
     if a.firewall:
-        s.append(Schritt(f"Firewall: TCP {a.port} eingehend aus {a.firewall_quelle}", "windows", [
-            f"Get-NetFirewallRule -DisplayName {ps_text(FIREWALL_REGEL)} -ErrorAction SilentlyContinue | "
-            "Remove-NetFirewallRule; "
-            f"New-NetFirewallRule -DisplayName {ps_text(FIREWALL_REGEL)} -Direction Inbound -Protocol TCP "
-            f"-LocalPort {int(a.port)} -RemoteAddress {ps_text(a.firewall_quelle)} -Action Allow "
-            "-Profile Domain,Private | Out-Null"], pflicht=False))
+        s.append(firewall_schritt(a))
     if a.freigabe:
         konto = a.konto or ss.konto_vorgabe()
         s.append(Schritt(f"Freigabe {a.freigabe_name} für {a.gruppe or 'die Mitarbeiter'}", "windows", [
@@ -190,8 +226,94 @@ def schritte(a):
     if a.erste_sicherung:
         s.append(Schritt("Erste Sicherung mit Rücksicherungsprobe", "server", ["sichern", *o, "--anlass",
                                                                                "Einrichtung"]))
+    s.append(Schritt("Funktionstest wie ein Arbeitsplatz (TLS-Anmeldung, Schreiben/Lesen, Serversuche)", "test", []))
     s.append(Schritt("Zustand prüfen", "server", ["status", *o]))
     return s
+
+
+def firewall_schritt(a):
+    regeln = [(FIREWALL_REGEL, "TCP", int(a.port))] + ([(SUCHE_REGEL, "UDP", sf.SUCH_PORT)] if a.suche else [])
+    befehl = "; ".join(
+        f"Get-NetFirewallRule -DisplayName {ps_text(name)} -ErrorAction SilentlyContinue | Remove-NetFirewallRule; "
+        f"New-NetFirewallRule -DisplayName {ps_text(name)} -Direction Inbound -Protocol {proto} -LocalPort {port} "
+        f"-RemoteAddress {ps_text(a.firewall_quelle)} -Action Allow -Profile Domain,Private | Out-Null"
+        for name, proto, port in regeln)
+    text = ", ".join(f"{proto} {port}" for _, proto, port in regeln)
+    return Schritt(f"Firewall: {text} eingehend aus {a.firewall_quelle}", "windows", [befehl], pflicht=False)
+
+
+def update_schritte(a):
+    """Variante Update: bestehender Server nach einem Programm-Update (die Datenbank selbst hebt der Verwalter im
+    Programm, mit Pflichtsicherung)."""
+    o = ["--ordner", a.ordner, "--port", str(a.port)]
+    s = [Schritt("Voraussetzungen prüfen (Server vorhanden)", "pruefen", []),
+         Schritt("Sicherung vor dem Update mit Rücksicherungsprobe", "server", ["sichern", *o, "--anlass", "Update"]),
+         Schritt("Server starten", "server", ["starten", *o])]
+    if a.dienst:
+        s.append(Schritt("Windows-Dienst erneuern", "dienst", ["dienst", *o], pflicht=False))
+    if a.firewall:
+        s.append(firewall_schritt(a))
+    auf = ["aufgaben", *o, "--uhrzeit", a.uhrzeiten] + (["--konto", a.konto] if a.konto else [])
+    s.append(Schritt("Aufgabenplanung erneuern", "server", auf))
+    s.append(Schritt("Funktionstest (Schreiben/Lesen, Serversuche)", "test", []))
+    s.append(Schritt("Zustand prüfen", "server", ["status", *o]))
+    return s
+
+
+def funktionstest(a, melden=print):
+    """Den Server so prüfen, wie ihn ein Arbeitsplatz sieht. Ergebnis: Liste Texte (Warnungen); AssistentFehler, wenn
+    Schreiben/Lesen nicht geht."""
+    import time
+    warn = []
+    s = sb.ZentralerServer(a.ordner, port=a.port)
+    ca = s.daten / "ca.crt"
+    if a.admin and a.admin_passwort:
+        import psycopg
+        t0 = time.monotonic()
+        try:
+            with psycopg.connect(host="127.0.0.1", port=int(a.port), dbname=sb.DATENBANK, user=sb.login_name(a.admin),
+                                 password=a.admin_passwort, sslmode="verify-ca", sslrootcert=str(ca),
+                                 connect_timeout=10) as c:
+                tls = c.execute("SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()").fetchone()
+                if not tls or not tls[0]:
+                    raise AssistentFehler("Die Verbindung ist nicht verschlüsselt.")
+                melden(f"  Anmeldung {a.admin} mit Zertifikatsprüfung: gut ({tls[1]}, "
+                       f"{(time.monotonic() - t0) * 1000:.0f} ms)")
+        except psycopg.Error as e:
+            raise AssistentFehler(f"Anmeldung wie ein Arbeitsplatz misslungen: {e}") from e
+    else:
+        melden("  Anmeldung mit Passwort übersprungen (kein Administrator-Passwort angegeben)")
+    try:
+        with s.verwalter_verbinden(sb.DATENBANK) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            c.execute("CREATE TEMP TABLE rl_funktionstest (n INTEGER, t TEXT)")
+            c.execute("INSERT INTO rl_funktionstest VALUES (1, 'Prüfung äöüß Ø')")
+            r = c.execute("SELECT t FROM rl_funktionstest WHERE n = 1").fetchone()
+            c.execute("DROP TABLE rl_funktionstest")
+            if not r or r[0] != "Prüfung äöüß Ø":
+                raise AssistentFehler("Gelesener Wert weicht vom geschriebenen ab (Zeichensatz?).")
+            info = sb.info_lesen(c)
+        melden(f"  Schreiben und Lesen: gut (Programmversion {info.get('programm') or '?'}, Schema "
+               f"{info.get('schema') or '?'})")
+    except AssistentFehler:
+        raise
+    except Exception as e:      # noqa: BLE001
+        raise AssistentFehler(f"Schreiben/Lesen misslungen: {e}") from e
+    if a.suche:
+        antwort = sf.fragen("127.0.0.1", 1.0)
+        antworter = None
+        if antwort is None:                     # Rechner-Dienst läuft noch nicht: Antwort kurz selbst geben
+            antworter = sb.suche_starten(s, ausgabe=lambda t: melden("  " + t))
+            antwort = sf.fragen("127.0.0.1", 1.5) if antworter else None
+            if antworter:
+                antworter.stoppen()
+        if antwort and antwort["fingerabdruck"] == sb.fingerabdruck(s.ca_pem()):
+            melden(f"  Serversuche: antwortet als „{antwort['name']}“ (UDP {sf.SUCH_PORT})")
+        else:
+            warn.append(f"Serversuche: keine Antwort auf UDP {sf.SUCH_PORT}; Arbeitsplätze verbinden sich dann über "
+                        "Adresse oder Zugangsdatei.")
+            melden("  Warnung: " + warn[-1])
+    return warn
 
 
 def voraussetzungen(a):
@@ -226,30 +348,38 @@ def _powershell(befehl):
     return r.stdout.strip()
 
 
-def ausfuehren(a, melden=print, fortschritt=None, windows=None):
+def ausfuehren(a, melden=print, fortschritt=None, windows=None, ab=1):
     """Alle Schritte ausführen. melden(text): Zeilen fürs Protokoll; fortschritt(nr, anzahl, titel, zustand) mit
-    zustand "läuft", "gut", "Warnung", "übersprungen", "Fehler". windows(befehl): PowerShell (Vorgabe: echt unter
-    Windows, sonst übersprungen). Ergebnis: dict(gut, zugang, fingerabdruck, ablage, warnungen, protokoll)."""
+    zustand "läuft", "gut", "Warnung", "übersprungen", "Fehler", "erledigt". windows(befehl): PowerShell (Vorgabe:
+    echt unter Windows, sonst übersprungen). ab: erst ab diesem Schritt (Wiederholen nach einem Fehler; die
+    Schritte davor gelten als erledigt). Ergebnis: dict(gut, zugang, fingerabdruck, ablage, warnungen, protokoll,
+    schritte=[dict(nr, titel, zustand, meldung)], fehler_nr)."""
     liste = schritte(a)
     zeilen, warnungen = [], []
+    stand_ = [dict(nr=i, titel=x.titel, zustand="offen", meldung="") for i, x in enumerate(liste, 1)]
 
     def m(t):
         zeilen.append(t)
         melden(t)
 
-    def stand(nr, titel, zustand):
+    def stand(nr, titel, zustand, meldung=""):
+        stand_[nr - 1].update(zustand=zustand, meldung=str(meldung)[:300])
         if fortschritt:
             fortschritt(nr, len(liste), titel, zustand)
 
     if windows is None and os.name == "nt":
         windows = _powershell
-    m(f"Einrichtung des Rohrlaser-Servers, {datetime.datetime.now():%d.%m.%Y %H:%M}")
+    m(f"Einrichtung des Rohrlaser-Servers ({VARIANTEN.get(a.variante, ('?',))[0]}), "
+      f"{datetime.datetime.now():%d.%m.%Y %H:%M}" + (f", Wiederholung ab Schritt {ab}" if ab > 1 else ""))
     m("Angaben: " + json.dumps(a.ohne_geheimnisse(), ensure_ascii=False))
 
     def eingabe(frage):
         return a.konto_passwort if frage.startswith("Windows-Passwort") else a.admin_passwort
-    gut = True
+    gut, fehler_nr = True, None
     for nr, sch in enumerate(liste, 1):
+        if nr < ab:
+            stand(nr, sch.titel, "erledigt")
+            continue
         stand(nr, sch.titel, "läuft")
         m(f"\n[{nr}/{len(liste)}] {sch.titel}")
         try:
@@ -260,6 +390,12 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None):
                 warnungen += warn
                 if fehler:
                     raise AssistentFehler("\n".join(fehler))
+            elif sch.art == "test":
+                w = funktionstest(a, m)
+                warnungen += w
+                if w:
+                    stand(nr, sch.titel, "Warnung", "; ".join(w))
+                    continue
             elif sch.art in ("windows", "dienst"):
                 if windows is None:
                     m("  übersprungen (nur unter Windows)")
@@ -281,12 +417,13 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None):
         except Exception as e:      # noqa: BLE001 - jeder Fehler gehört ins Protokoll
             m(f"  FEHLER: {e}")
             if sch.pflicht:
-                stand(nr, sch.titel, "Fehler")
-                gut = False
+                stand(nr, sch.titel, "Fehler", e)
+                gut, fehler_nr = False, nr
                 break
             warnungen.append(f"{sch.titel}: {e}")
-            stand(nr, sch.titel, "Warnung")
-    erg = dict(gut=gut, warnungen=warnungen, zugang=None, fingerabdruck=None, ablage=ablage_unc(a))
+            stand(nr, sch.titel, "Warnung", e)
+    erg = dict(gut=gut, warnungen=warnungen, zugang=None, fingerabdruck=None, ablage=ablage_unc(a),
+               schritte=stand_, fehler_nr=fehler_nr, variante=a.variante)
     s = sb.ZentralerServer(a.ordner, port=a.port)
     if gut:
         erg["zugang"] = str(s.daten / sb.ZUGANG_DATEI)
@@ -295,7 +432,9 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None):
         m(f"\nFERTIG. Zugangsdatei für die Arbeitsplätze: {erg['zugang']}\n"
           f"Fingerabdruck des Zertifikats (in der IT-Dokumentation notieren): {erg['fingerabdruck']}")
     else:
-        m("\nABGEBROCHEN. Fehler beheben und den Assistenten erneut starten; fertige Schritte bleiben erhalten.")
+        m(f"\nABGEBROCHEN bei Schritt {fehler_nr}. Fehler beheben und „Wiederholen“ wählen; die fertigen Schritte "
+          "davor bleiben erhalten.")
+    m("\nZusammenfassung:\n" + zusammenfassung(erg))
     try:
         Path(a.ordner).mkdir(parents=True, exist_ok=True)
         p = Path(a.ordner) / PROTOKOLL
@@ -305,6 +444,13 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None):
     except OSError:
         erg["protokoll"] = None
     return erg
+
+
+def zusammenfassung(erg):
+    """Je Schritt eine Zeile: Nummer, Ergebnis, Titel (und Meldung bei Warnung/Fehler)."""
+    return "\n".join(f"  {x['nr']:>2}. {x['zustand']:<12} {x['titel']}" + (f": {x['meldung']}" if x["meldung"] and
+                                                                          x["zustand"] in ("Warnung", "Fehler") else "")
+                     for x in erg.get("schritte") or [])
 
 
 def merken(a, programmordner=None):

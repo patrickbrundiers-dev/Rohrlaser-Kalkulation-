@@ -111,6 +111,22 @@ begin
     Exec(ExpandConstant('{app}\{#Exe}'), '--server stoppen --ordner "' + Ordner + '" --port ' + Port, '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
+// Deinstallation (Paket C 29.11.2026): erst sichern, dann Dienst, Aufgaben, Firewall-Regeln und Freigabe austragen.
+// Die Daten (Datenbank, Ablage, Sicherungen) bleiben im Server-Ordner; löschen nur von Hand mit Bestätigung
+// (Server deinstallieren --daten-loeschen, IT-Handbuch).
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Code: Integer;
+begin
+  if (CurUninstallStep = usUninstall) and Merker() and FileExists(ExpandConstant('{app}\{#Exe}')) then
+  begin
+    Exec(ExpandConstant('{app}\{#Exe}'), '--server deinstallieren --ordner "' + Ordner + '" --port ' + Port, '', SW_HIDE, ewWaitUntilTerminated, Code);
+    if not UninstallSilent() then
+      MsgBox('Die Einrichtung des Servers wurde entfernt (Dienst, Aufgaben, Firewall, Freigabe). Die Daten bleiben ' +
+             'mit einer frischen Sicherung im Server-Ordner ' + Ordner + '.', mbInformation, MB_OK);
+  end;
+end;
+
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\STEP-Import"

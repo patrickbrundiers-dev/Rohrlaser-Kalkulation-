@@ -119,6 +119,9 @@ QMessageBox.warning = lambda *x: gemeldet.append(x[2])
 w = saf.Assistent(angaben())
 w.show()
 w.next()
+assert w.currentId() == 1, "Seite Art der Einrichtung"
+w.varianten.button(list(sa.VARIANTEN).index("benutzerdefiniert")).setChecked(True)
+w.next()
 w.f_firma.setText("")
 assert not w.validateCurrentPage() and "Firmenname" in gemeldet[-1]
 w.f_firma.setText("Muster GmbH")

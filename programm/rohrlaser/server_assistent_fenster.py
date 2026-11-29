@@ -1,6 +1,7 @@
-"""Fenster des Server-Einrichtungs-Assistenten (server_assistent): fünf Seiten Angaben, eine Seite Ausführen mit
-Fortschritt je Schritt, Ergebnis mit Zugangsdatei und Fingerabdruck. Die Arbeit macht server_assistent.ausfuehren
-in einem eigenen Faden, das Fenster bleibt dabei bedienbar."""
+"""Fenster des Server-Einrichtungs-Assistenten (server_assistent): Variante wählen (Standard, Benutzerdefiniert,
+Erweitert, Update), Seiten mit Angaben je nach Variante, eine Seite Ausführen mit Fortschritt je Schritt,
+„Wiederholen“ ab dem misslungenen Schritt, Ergebnis mit Zusammenfassung, Zugangsdatei und Fingerabdruck. Die Arbeit
+macht server_assistent.ausfuehren in einem eigenen Faden, das Fenster bleibt dabei bedienbar."""
 import logging
 import os
 import threading
@@ -8,15 +9,18 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSpinBox,
-                               QTextBrowser,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+                               QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
+                               QRadioButton, QSizePolicy, QSpinBox, QTextBrowser,
                                QVBoxLayout, QWidget, QWizard, QWizardPage)
 
 from . import server_assistent as sa
 from . import stil
 
-ZEICHEN = {"läuft": "◐", "gut": "✓", "Warnung": "!", "übersprungen": "–", "Fehler": "✗", "offen": "○"}
+ZEICHEN = {"läuft": "◐", "gut": "✓", "Warnung": "!", "übersprungen": "–", "Fehler": "✗", "offen": "○", "erledigt": "✓"}
+# Seiten: 0 Willkommen, 1 Variante, 2 Server, 3 Administrator, 4 Netzwerk, 5 Sicherung/Konto, 6 Zusammenfassung, 7 Lauf
+SEITEN = {"standard": (0, 1, 2, 3, 5, 6, 7), "benutzerdefiniert": (0, 1, 2, 3, 4, 5, 6, 7),
+          "erweitert": (0, 1, 2, 3, 4, 5, 6, 7), "update": (0, 1, 2, 5, 6, 7)}
 
 
 def _hinweis(text):
@@ -91,6 +95,16 @@ class Assistent(QWizard):
                                    "</span>"))
         self.addPage(p)
 
+        p = Seite("Art der Einrichtung", "Wie viel soll der Assistent fragen?")
+        self.varianten = QButtonGroup(self)
+        for i, (k, (titel, text)) in enumerate(sa.VARIANTEN.items()):
+            r = QRadioButton(titel)
+            r.setChecked(k == a.variante)
+            self.varianten.addButton(r, i)
+            p.form.addRow(r)
+            p.form.addRow("", _hinweis(text))
+        self.addPage(p)
+
         p = Seite("Server", "Wo die Daten liegen und wie der Server heißt.")
         self.f_ordner = QLineEdit(a.ordner)
         p.form.addRow("Server-Ordner", _ordner_zeile(self.f_ordner, "Server-Ordner wählen"))
@@ -105,6 +119,7 @@ class Assistent(QWizard):
         self.f_port.setRange(1, 65535)
         self.f_port.setValue(int(a.port))
         p.form.addRow("Port", self.f_port)
+        self.s_server = p
         self.addPage(p)
 
         p = Seite("Erster Administrator", "Mit diesem Zugang legt der Verwalter später die Mitarbeiter an.")
@@ -138,6 +153,12 @@ class Assistent(QWizard):
         p.form.addRow("Gruppe (Ändern)", self.f_gruppe)
         p.form.addRow("", _hinweis("Windows-Gruppe der Mitarbeiter, z. B. FIRMA\\GG-Rohrlaser-Benutzer. Das "
                                    "Dienstkonto bekommt Vollzugriff."))
+        self.f_dienst = QCheckBox("Datenbank als Windows-Dienst (Neustart nach Absturz)")
+        self.f_dienst.setChecked(a.dienst)
+        p.form.addRow(self.f_dienst)
+        self.f_suche = QCheckBox("Arbeitsplätze finden den Server im Netz (UDP-Antwort)")
+        self.f_suche.setChecked(a.suche)
+        p.form.addRow(self.f_suche)
         self.addPage(p)
 
         p = Seite("Sicherung und Dienstkonto", "Zeiten, zweites Ziel und das Konto der geplanten Aufgaben.")
@@ -172,8 +193,23 @@ class Assistent(QWizard):
         self.addPage(self.s_lauf)
         self.currentIdChanged.connect(self._seite)
 
+    def variante(self):
+        return list(sa.VARIANTEN)[max(0, self.varianten.checkedId())]
+
+    def nextId(self):
+        folge = SEITEN[self.variante()]
+        i = self.currentId()
+        if i in folge and folge.index(i) + 1 < len(folge):
+            return folge[folge.index(i) + 1]
+        return -1 if i == 7 else super().nextId()
+
     def angaben(self):
         a = self.a
+        a.variante = self.variante()
+        erweitert = a.variante == "erweitert"
+        self.f_port.setEnabled(erweitert or a.variante == "update")
+        self.f_dienst.setVisible(erweitert)
+        self.f_suche.setVisible(erweitert)
         a.ordner = self.f_ordner.text().strip()
         a.firma = self.f_firma.text().strip()
         a.adressen = self.f_adressen.text().replace(",", " ").split()
@@ -190,6 +226,9 @@ class Assistent(QWizard):
         a.konto = self.f_konto.text().strip()
         a.konto_passwort = self.f_kpw.text()
         a.erste_sicherung = self.f_erste.isChecked()
+        a.dienst, a.suche = self.f_dienst.isChecked(), self.f_suche.isChecked()
+        if a.variante == "standard":
+            sa.variante_anwenden(a)
         return a
 
     def validateCurrentPage(self):
@@ -198,12 +237,12 @@ class Assistent(QWizard):
         a = self.angaben()
         idx = self.currentId()
         fehler = []
-        if idx == 2 and self.f_pw1.text() != self.f_pw2.text():
+        if idx == 3 and self.f_pw1.text() != self.f_pw2.text():
             fehler.append("Die beiden Passwörter sind verschieden.")
         alle = sa.pruefen(a)
-        felder = {1: ("Server-Ordner", "Firmenname", "Adresse", "Mindestens eine", "Port"),
-                  2: ("Administrator",), 3: ("Name der Freigabe",),
-                  4: ("Zweites Sicherungsziel", "Sicherungszeiten", "Windows-Passwort")}.get(idx, ())
+        felder = {2: ("Server-Ordner", "Firmenname", "Adresse", "Mindestens eine", "Port"),
+                  3: ("Administrator",), 4: ("Name der Freigabe",),
+                  5: ("Zweites Sicherungsziel", "Sicherungszeiten", "Windows-Passwort")}.get(idx, ())
         fehler += [f for f in alle if f.startswith(felder)] if felder else []
         if fehler:
             QMessageBox.warning(self, "Bitte prüfen", "\n".join(fehler))
@@ -215,6 +254,7 @@ class Assistent(QWizard):
             a = self.angaben()
             zeilen = "".join(f"<li>{s.titel}</li>" for s in sa.schritte(a))
             self.zus.setText(
+                f"Variante <b>{sa.VARIANTEN[a.variante][0]}</b><br>"
                 f"<b>{a.firma}</b>, Server-Ordner <b>{a.ordner}</b>, Port {a.port}, Adressen "
                 f"{', '.join(a.adressen)}<br>Administrator <b>{a.admin}</b>, Dienstkonto {a.konto}<br>"
                 f"Ablage für die Arbeitsplätze: {sa.ablage_unc(a) if a.freigabe or a.ablage_pfad else '–'}<br>"
@@ -243,6 +283,10 @@ class LaufSeite(QWizardPage):
         self.ergebnis.setTextInteractionFlags(Qt.TextSelectableByMouse)
         v.addWidget(self.ergebnis)
         h = QHBoxLayout()
+        self.b_wieder = QPushButton("Wiederholen")
+        self.b_wieder.setVisible(False)
+        self.b_wieder.clicked.connect(lambda: self.wiederholen())
+        h.addWidget(self.b_wieder)
         self.b_ordner = QPushButton("Server-Ordner öffnen")
         self.b_handbuch = QPushButton("IT-Handbuch öffnen")
         for b in (self.b_ordner, self.b_handbuch):
@@ -260,15 +304,29 @@ class LaufSeite(QWizardPage):
     def isComplete(self):
         return self.fertig_
 
-    def los(self, a):
-        self.liste.clear()
-        for s in sa.schritte(a):
-            self.liste.addItem(QListWidgetItem(f"{ZEICHEN['offen']}  {s.titel}"))
-        threading.Thread(target=self._arbeiten, args=(a,), daemon=True).start()
+    def los(self, a, ab=1, faden=True):
+        self.fertig_ = False
+        self.b_wieder.setVisible(False)
+        self.completeChanged.emit()
+        if ab == 1:
+            self.liste.clear()
+            for s in sa.schritte(a):
+                self.liste.addItem(QListWidgetItem(f"{ZEICHEN['offen']}  {s.titel}"))
+        if faden:
+            threading.Thread(target=self._arbeiten, args=(a, ab), daemon=True).start()
+        else:
+            self._arbeiten(a, ab)
 
-    def _arbeiten(self, a):
+    def wiederholen(self, faden=True):
+        """Nach einem Fehler: ab dem misslungenen Schritt weitermachen (die Angaben bleiben)."""
+        nr = (self.wiz.ergebnis or {}).get("fehler_nr") or 1
+        self.setTitle(f"Wiederholen ab Schritt {nr}")
+        self.log.appendPlainText(f"\n--- Wiederholen ab Schritt {nr} ---")
+        self.los(self.wiz.angaben(), ab=nr, faden=faden)
+
+    def _arbeiten(self, a, ab=1):
         try:
-            erg = sa.ausfuehren(a, melden=self.bote.zeile.emit, fortschritt=self.bote.stand.emit)
+            erg = sa.ausfuehren(a, melden=self.bote.zeile.emit, fortschritt=self.bote.stand.emit, ab=ab)
         except Exception as e:      # noqa: BLE001
             erg = dict(gut=False, warnungen=[str(e)], protokoll=None)
         self.bote.fertig.emit(erg)
@@ -289,7 +347,10 @@ class LaufSeite(QWizardPage):
             self.setTitle("Server eingerichtet")
             self.setSubTitle("Der Server läuft und startet nach jedem Neustart von selbst.")
             warn = "".join(f"<li>{w}</li>" for w in erg.get("warnungen") or [])
+            gut_ = sum(1 for x in erg.get("schritte") or [] if x["zustand"] in ("gut", "erledigt"))
             self.ergebnis.setText(
+                f"<b>Zusammenfassung:</b> {gut_} von {len(erg.get('schritte') or [])} Schritten gut"
+                + (f", {len(erg.get('warnungen') or [])} mit Hinweis" if warn else "") + "<br>"
                 f"<b>Zugangsdatei für die Arbeitsplätze:</b> {erg['zugang']}<br>"
                 f"<b>Fingerabdruck</b> (in der IT-Dokumentation notieren): <tt>{erg['fingerabdruck']}</tt><br>"
                 f"Ablage: {erg['ablage']}<br>Protokoll: {erg.get('protokoll') or '–'}"
@@ -298,10 +359,15 @@ class LaufSeite(QWizardPage):
                 + "<br>Nächste Schritte: Server-Lizenz im Programm aktivieren, Mitarbeiter anlegen, Arbeitsplätze "
                   "verbinden (IT-Handbuch Kapitel 6).")
         else:
-            self.setTitle("Einrichtung abgebrochen")
-            self.setSubTitle("Fertige Schritte bleiben erhalten. Fehler beheben und den Assistenten erneut starten.")
-            self.ergebnis.setText(f"<span style='color:{stil.ROT}'>Details stehen oben und im Protokoll "
+            nr = erg.get("fehler_nr")
+            self.setTitle(f"Abgebrochen bei Schritt {nr}" if nr else "Einrichtung abgebrochen")
+            self.setSubTitle("Fertige Schritte bleiben erhalten. Fehler beheben, dann „Wiederholen“.")
+            fehler = next((x for x in erg.get("schritte") or [] if x["zustand"] == "Fehler"), None)
+            self.ergebnis.setText(f"<span style='color:{stil.ROT}'><b>{fehler['titel'] if fehler else ''}</b>: "
+                                  f"{fehler['meldung'] if fehler else ''}<br>Details stehen oben und im Protokoll "
                                   f"{erg.get('protokoll') or ''}.</span>")
+            self.b_wieder.setVisible(bool(nr))
+            self.b_wieder.setText(f"Wiederholen ab Schritt {nr}" if nr else "Wiederholen")
         self.completeChanged.emit()
 
 

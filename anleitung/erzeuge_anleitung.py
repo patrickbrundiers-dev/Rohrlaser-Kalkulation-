@@ -17329,15 +17329,28 @@ def kapitel_admin_datenbank(i):
             "bearbeiten --name \"Anna Becker\"</i> (Recht <i>bearbeiten</i>, <i>lesen</i> für die Werkstatt oder "
             "<i>verwalter</i>). <i>--sperren</i> sperrt einen Zugang, <i>status</i> zeigt Version, Verbindungen und "
             "Benutzer. Firewall: Port 5432 im Firmennetz freigeben.",
-            "<b>Arbeitsplatz verbinden</b>: <i>Datei → Datenbank … → Mit dem Server verbinden …</i>, Zugangsdatei "
-            "wählen, Fingerabdruck mit der Anzeige am Server vergleichen, mit Kürzel und Passwort anmelden, "
-            "Programm neu starten. Die bisherigen Daten des PCs bleiben unverändert; <i>Zurück zur lokalen "
-            "Datenbank …</i> stellt sie wieder her.",
+            "<b>Arbeitsplatz verbinden</b>: <i>Datei → Datenbank … → Mit dem Server verbinden …</i>. Seit 0.9.567 "
+            "<i>Im Netz suchen</i> (findet den Server, wenn dort der Rechner-Dienst läuft) oder Adresse eingeben und "
+            "<i>Prüfen</i>; sonst die Zugangsdatei wählen. Fingerabdruck mit der Anzeige am Server vergleichen, die "
+            "angezeigte Version beachten (weicht sie ab, erst das Programm aktualisieren), einen <i>Namen dieses "
+            "PCs</i> vergeben, mit Kürzel und Passwort anmelden (vorher prüft das Programm die Verbindung), Programm "
+            "neu starten. Die bisherigen Daten des PCs bleiben unverändert; <i>Zurück zur lokalen Datenbank …</i> "
+            "stellt sie wieder her.",
+            "<b>Einrichtungs-Assistent am Server</b> (seit 0.9.567): Art der Einrichtung wählen: <i>Standard</i> "
+            "(Vorgaben, wenige Fragen), <i>Benutzerdefiniert</i>, <i>Erweitert</i> (Port, Windows-Dienst, "
+            "Serversuche: <i>Arbeitsplätze finden den Server im Netz</i>) oder <i>Update</i> (nach einem Programm-Update: Sicherung, Dienst und Aufgaben erneuern). "
+            "Am Ende ein Funktionstest wie von einem Arbeitsplatz und eine Zusammenfassung je Schritt. Misslingt ein "
+            "Schritt, nach dem Beheben <i>Wiederholen ab Schritt N</i>. Beim Deinstallieren des Server-Setups wird "
+            "zuerst gesichert; die Daten bleiben im Server-Ordner.",
             "<b>Anmelden</b>: Beim Start fragt das Programm Kürzel und Passwort. Die Prüfung macht der Server selbst; "
             "jeder Mitarbeiter hat einen eigenen Zugang und kann an jedem Arbeitsplatz arbeiten. Ist der Server "
             "nicht erreichbar, bietet das Programm <i>Noch einmal</i>, <i>Lokal arbeiten (eigene Daten dieses "
             "PCs)</i> (die Daten von vor dem Umstellen) oder <i>Beenden</i>. Startet ein Verwalter eine neuere "
-            "Version, fragt es <i>Server umstellen</i> oder <i>Nur ansehen</i>.",
+            "Version, fragt es <i>Server umstellen</i> oder <i>Nur ansehen</i>. Seit 0.9.567 stellt es den Server nur "
+            "um, wenn vorher eine gute Sicherung gemacht wurde (höchstens 15 Minuten alt, sonst macht der Server-Dienst "
+            "sie gleich); jedes Update steht im Serverprotokoll. Zurück auf den Stand vor dem Update geht es am "
+            "Server mit <i>rollback</i> (IT-Handbuch). Für die IT gibt es zusätzlich die Handbücher A bis E "
+            "(Server-Installation, Arbeitsplatz, Administration, Fehlersuche, Notfall).",
             "<b>Ablage am Server</b> (gemeinsame Dateien): Beim Einrichten entsteht im Server-Ordner der Ordner "
             "<i>Ablage</i>. Ihn im Netz freigeben (Lesen und Schreiben für alle Mitarbeiter) und den Pfad der "
             "Freigabe eintragen: am Server <i>… --server ablage --ordner D:\\RohrlaserServer --pfad "

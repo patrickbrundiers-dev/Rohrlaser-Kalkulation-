@@ -9,6 +9,8 @@ Server trägt man unten in den Kapiteln ein; tests/pruefe_anleitung_geaendert.py
 den Server-Dateien (oder eine Zeile „IT-Handbuch: unverändert, weil …“ in einer Commit-Nachricht).
 
     python anleitung/erzeuge_it_handbuch.py [--ziel IT-Handbuch_Server.pdf]
+    python anleitung/erzeuge_it_handbuch.py --alle ORDNER     (dazu Handbücher A–E: Server-Installation,
+                                                               Arbeitsplatz, Administration, Fehlersuche, Notfall)
 
 Braucht nur reportlab (keine Qt, keine Datenbank). DejaVu Sans wird genutzt, wenn vorhanden (Pfeile, Sonderzeichen).
 """
@@ -40,6 +42,9 @@ from rohrlaser import zugang_server as zs  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
 from rohrlaser import server_assistent as sa  # noqa: E402
 from rohrlaser import server_dienst as sd  # noqa: E402
+from rohrlaser import server_entfernen as se  # noqa: E402
+from rohrlaser import server_update as su  # noqa: E402
+from rohrlaser import server_finden as sf  # noqa: E402
 
 SEITE = A4
 RAND = 18 * mm
@@ -164,11 +169,15 @@ def _t(text):
 
 
 # --------------------------------------------------------------------------------------------- Dokument
+TITEL = "IT-Handbuch Rohrlaser-Server"
+UNTERTITEL = "Voraussetzungen, Einrichtung und Betrieb der Serverversion"
+
+
 class Handbuch(BaseDocTemplate):
-    def __init__(self, ziel):
+    def __init__(self, ziel, titel=TITEL, untertitel=UNTERTITEL):
+        self.titel, self.untertitel = titel, untertitel
         super().__init__(str(ziel), pagesize=SEITE, leftMargin=RAND, rightMargin=RAND, topMargin=22 * mm,
-                         bottomMargin=18 * mm, title="IT-Handbuch Rohrlaser-Server", author=NAME,
-                         subject="Voraussetzungen, Einrichtung und Betrieb des zentralen Servers")
+                         bottomMargin=18 * mm, title=titel, author=NAME, subject=untertitel)
         rahmen = Frame(RAND, 18 * mm, BREITE, SEITE[1] - 40 * mm, id="text")
         self.addPageTemplates([PageTemplate("titel", [rahmen], onPage=self._titelseite),
                                PageTemplate("normal", [rahmen], onPageEnd=self._seite)])
@@ -196,9 +205,9 @@ class Handbuch(BaseDocTemplate):
         c.rect(0, SEITE[1] - 95 * mm, SEITE[0], 95 * mm, fill=1, stroke=0)
         c.setFillColor(colors.white)
         c.setFont(FETT, 26)
-        c.drawString(RAND, SEITE[1] - 45 * mm, "IT-Handbuch Rohrlaser-Server")
+        c.drawString(RAND, SEITE[1] - 45 * mm, self.titel)
         c.setFont(NORMAL, 13)
-        c.drawString(RAND, SEITE[1] - 56 * mm, "Voraussetzungen, Einrichtung und Betrieb der Serverversion")
+        c.drawString(RAND, SEITE[1] - 56 * mm, self.untertitel)
         c.setFont(NORMAL, 10.5)
         c.drawString(RAND, SEITE[1] - 70 * mm, f"{NAME} · Programmversion {VERSION} · "
                                                 f"Stand {datetime.date.today():%d.%m.%Y}")
@@ -208,7 +217,7 @@ class Handbuch(BaseDocTemplate):
         c.saveState()
         c.setFont(NORMAL, 8)
         c.setFillColor(GRAU)
-        c.drawString(RAND, SEITE[1] - 13 * mm, "IT-Handbuch Rohrlaser-Server")
+        c.drawString(RAND, SEITE[1] - 13 * mm, self.titel)
         c.drawRightString(SEITE[0] - RAND, SEITE[1] - 13 * mm, self.kapitel_name)
         c.setStrokeColor(LINIE)
         c.line(RAND, SEITE[1] - 15 * mm, SEITE[0] - RAND, SEITE[1] - 15 * mm)
@@ -507,6 +516,8 @@ def kapitel_netzwerk(i):
         ["PostgreSQL (Datenbank)", f"TCP {sb.PORT} (beim Einrichten mit --port änderbar)", "eingehend",
          "nur Subnetz/VLAN der Arbeitsplätze"],
         ["Ablage (Windows-Freigabe)", "TCP 445", "eingehend", "nur Subnetz/VLAN der Arbeitsplätze"],
+        ["Serversuche (optional)", f"UDP {sf.SUCH_PORT}", "eingehend", "nur Subnetz/VLAN der Arbeitsplätze; "
+         "antwortet mit Name, Adressen, Port und öffentlichem CA-Zertifikat"],
         ["Programm-Update online (optional)", "TCP 443", "ausgehend", "github.com, objects.githubusercontent.com, "
          "release-assets.githubusercontent.com; nur wenn Online-Update gewünscht"],
         ["Alles andere", "–", "–", "gesperrt"],
@@ -514,6 +525,11 @@ def kapitel_netzwerk(i):
     i.text("Beispiel für die Windows-Firewall (PowerShell als Administrator, Subnetz anpassen):")
     i.code(f"""New-NetFirewallRule -DisplayName "Rohrlaser PostgreSQL" -Direction Inbound -Protocol TCP `
   -LocalPort {sb.PORT} -RemoteAddress {SUBNETZ} -Action Allow -Profile Domain,Private""")
+    i.text(f"Die <b>Serversuche</b> (UDP {sf.SUCH_PORT}, Regel „{sa.SUCHE_REGEL}“) beantwortet der Rechner-Dienst. "
+           "Sie verrät nichts Geheimes: Name, Adressen, Port, Programmversion und das öffentliche Zertifikat der "
+           "eigenen Zertifizierungsstelle. Vertraut wird erst nach dem Vergleich des Fingerabdrucks; verbunden wird "
+           "immer mit TLS gegen genau dieses Zertifikat. Wer sie nicht will, lässt die Regel weg: dann geht es über "
+           "Adresse oder Zugangsdatei.")
     i.text("Die Datenbank hört auf alle Netzwerkkarten (listen_addresses = *). Eingeschränkt wird doppelt: durch die "
            "Firewall-Regel und durch die Datenbank selbst (pg_hba.conf). Sie nimmt Anmeldungen nur aus den "
            f"<b>freigegebenen Netzen</b> an, Vorgabe <i>{', '.join(sd.NETZ_VORGABE)}</i> (die Netze der Netzwerkkarten "
@@ -610,29 +626,42 @@ def kapitel_einrichtung(i):
     i.abschnitt("Empfohlen: Server-Setup mit Assistent")
     i.text("<b>NexTube-Server-Setup.exe</b> (im Download neben dem normalen Setup) installiert das Programm für alle "
            f"Benutzer nach <i>{SETUP_ORDNER}</i> und startet danach den <b>Einrichtungs-Assistenten</b>. Er fragt "
-           "auf fünf Seiten alles ab und erledigt die Schritte 5.4 bis 5.12 in einem Durchgang (außer Mitarbeiter, Daten und Lasttest):")
+           "zuerst die <b>Art der Einrichtung</b> und erledigt dann die Schritte 5.4 bis 5.12 in einem Durchgang "
+           "(außer Mitarbeiter, Daten und Lasttest):")
+    i.tabelle(["Art", "Wofür"], [[t, x] for t, x in sa.VARIANTEN.values()], [22, 78])
     i.tabelle(["Seite", "Angaben", "Vorgabe"], [
         ["Server", "Server-Ordner, Firmenname, DNS-Name und feste IP, Port",
          f"D:\\RohrlaserServer, Rechnername und IP, {sb.PORT}"],
         ["Erster Administrator", "Kürzel und Passwort (mindestens 8 Zeichen)", "–"],
-        ["Netzwerk", "Firewall-Regel (erlaubte Quelle), Freigabe der Ablage, Windows-Gruppe der Mitarbeiter",
-         f"LocalSubnet, {sa.FREIGABE_NAME}, {sa.GRUPPE_VORGABE}"],
+        ["Netzwerk (nicht bei Standard)", "Firewall-Regel (erlaubte Quelle), Freigabe der Ablage, Windows-Gruppe der "
+         "Mitarbeiter; bei Erweitert auch Windows-Dienst und Serversuche",
+         f"LocalSubnet, {sa.FREIGABE_NAME}, {sa.GRUPPE_VORGABE}, Dienst und Suche an"],
         ["Sicherung", "Uhrzeiten, zweites Ziel (NAS), Dienstkonto und sein Windows-Passwort",
          f"{_zeiten()} Uhr, angemeldetes Konto"],
         ["Zusammenfassung", "alle Schritte zum Nachlesen, dann „Einrichten“", "–"],
     ], [20, 50, 30])
     i.liste("Setup <b>als Dienstkonto angemeldet</b> starten (Administratorrechte werden abgefragt). Dem Konto, das "
             "einrichtet, gehört danach der Server-Ordner.",
-            "Der Assistent zeigt jeden Schritt mit Haken. Misslingt die Firewall-Regel, ist das nur eine Warnung "
-            "(von Hand nachholen, Abschnitt 4.1); bei jedem anderen Fehler hält er an. Fertige Schritte bleiben, "
-            "der Assistent darf einfach erneut laufen (Startmenü: <i>NexTube Server einrichten</i>).",
+            "Der Assistent zeigt jeden Schritt mit Haken. Misslingt die Firewall-Regel oder der Windows-Dienst, ist "
+            "das nur eine Warnung (von Hand nachholen, Abschnitt 4.1); bei jedem anderen Fehler hält er an und nennt "
+            "Schritt und Grund. Nach dem Beheben <b>Wiederholen ab Schritt N</b>: die fertigen Schritte davor bleiben. "
+            "Der Assistent darf auch später erneut laufen (Startmenü: <i>NexTube Server einrichten</i>).",
+            "Vorletzter Schritt ist ein <b>Funktionstest</b> wie von einem Arbeitsplatz: Anmeldung des Administrators "
+            "mit TLS und Prüfung des Zertifikats, Schreiben und Lesen (mit Umlauten), Antwort auf die Serversuche. "
+            "Die <b>Zusammenfassung</b> nennt jeden Schritt mit Ergebnis.",
             "Am Ende stehen Zugangsdatei und <b>Fingerabdruck</b> auf dem Bildschirm; das Protokoll steht in "
             f"<i>{SERVER_ORDNER}\\{sa.PROTOKOLL}</i> (ohne Passwörter).",
             "Danach bleibt nur: Server-Lizenz im Programm aktivieren (Startmenü: <i>NexTube Server – Programm "
             "(Lizenz)</i>), Mitarbeiter anlegen (5.8), Daten übernehmen (6.2), Lasttest (5.11).",
             "<b>Update des Servers</b>: neues NexTube-Server-Setup.exe einfach ausführen. Es stoppt den Server, "
             "tauscht die Programmdateien und startet ihn über die Aufgabenplanung wieder; Daten und Einstellungen "
-            "bleiben.")
+            "bleiben. Danach den Assistenten mit der Art <i>Update</i> starten: Sicherung mit Probe, Dienst und "
+            "Aufgaben erneuern, Funktionstest.",
+            "<b>Deinstallation</b> (Windows: Apps → NexTube Server → Deinstallieren) sichert zuerst, trägt dann "
+            f"{se.befehle_text()} aus. <b>Die Daten bleiben</b> im Server-Ordner; ein neuer Assistent auf denselben "
+            "Ordner macht dort weiter. Löschen nur von Hand, mit Bestätigung und einer Kopie der Sicherung außerhalb "
+            f"des Server-Ordners: <i>%RL% deinstallieren --ordner {SERVER_ORDNER} --pfad \\\\NAS\\Archiv "
+            f"--daten-loeschen --bestaetigung \"{se.BESTAETIGUNG}\"</i>. Die Sicherungen bleiben auch dann.")
     i.text("Für Skripte gibt es denselben Ablauf ohne Fenster mit einer Antwortdatei (JSON mit den Feldern "
            "ordner, firma, admin, adressen, port, firewall, freigabe, freigabe_name, gruppe, nas, uhrzeiten, konto; "
            "fehlende Passwörter werden abgefragt):")
@@ -686,7 +715,7 @@ def kapitel_einrichtung(i):
            "werden danach entfernt, Angebotsnummern nicht verbraucht. Im Labor lagen 95 % unter 641 ms.")
     i.abschnitt("Erste Sicherung mit Probe")
     i.code(f"%RL% sichern --ordner {SERVER_ORDNER}")
-    i.hinweis("Danach ist der Server betriebsbereit. Die Abnahme-Checkliste steht in Abschnitt 10.")
+    i.hinweis("Danach ist der Server betriebsbereit. Die Abnahme-Checkliste steht im letzten Kapitel.")
 
 
 def kapitel_arbeitsplaetze(i):
@@ -713,11 +742,15 @@ def kapitel_arbeitsplaetze(i):
            "geht <i>uebernehmen</i> nur mit <i>--ersetzen</i>; vorher sichert der Server seinen Stand. Kopien der "
            "Angebote von Kollegen werden deren Angebote (Bearbeiter = Kürzel).")
     i.abschnitt("Arbeitsplatz verbinden")
-    i.liste(f"Die Datei <i>{sb.ZUGANG_DATEI}</i> an den Arbeitsplatz geben (z. B. über die Ablage). Sie enthält "
-            "Adresse, Port und CA-Zertifikat, aber kein Passwort.",
-            "Im Programm <i>Datei → Datenbank … → Mit dem Server verbinden …</i>, Zugangsdatei wählen.",
+    i.liste("Im Programm <i>Datei → Datenbank … → Mit dem Server verbinden …</i>: <b>Im Netz suchen</b> (der "
+            "Rechner-Dienst antwortet) oder die Adresse eingeben und <b>Prüfen</b>. Antwortet nichts, sagt der "
+            "Assistent, ob wenigstens der Datenbank-Port erreichbar ist; dann die Zugangsdatei nehmen: "
+            f"<i>{sb.ZUGANG_DATEI}</i> (Adresse, Port und CA-Zertifikat, kein Passwort) an den Arbeitsplatz geben "
+            "und <i>Zugangsdatei wählen …</i>.",
+            "Der Assistent zeigt die Programmversion des Servers: weicht sie ab, erst das Programm aktualisieren.",
+            "<b>Name dieses PCs</b> vergeben (Vorgabe Rechnername); er erscheint in der Serververwaltung.",
             "<b>Fingerabdruck mit dem notierten Wert vergleichen.</b> Stimmt er nicht, abbrechen.",
-            "Mit Kürzel und Passwort anmelden, Programm neu starten.",
+            "Mit Kürzel und Passwort anmelden (vorher ein Verbindungstest zum Datenbank-Port), Programm neu starten.",
             "Erreicht der Arbeitsplatz die Ablage unter einem anderen Pfad (Laufwerksbuchstabe), unter "
             "<i>Einstellungen → Mein Arbeitsplatz am Server</i> eintragen.", nummeriert=True)
     i.text("Ist der Server nicht erreichbar, bietet das Programm <i>Noch einmal</i>, <i>Lokal arbeiten (eigene Daten "
@@ -812,12 +845,30 @@ def kapitel_betrieb(i):
            "anderer Version öffnet nur zum Ansehen, bei geändertem Datenbankaufbau gar nicht. Updates laufen deshalb "
            "immer in dieser Reihenfolge:")
     i.abschnitt("Programm-Update")
-    i.liste(f"<i>%RL% sichern --ordner {SERVER_ORDNER} --anlass vor_Update</i>",
+    i.liste(f"<i>%RL% sichern --ordner {SERVER_ORDNER} --anlass vor_Update</i> (oder der Assistent mit der Art "
+            "<i>Update</i>, er sichert selbst).",
             "Rechner-Dienst beenden (Aufgabenplanung), Programm am Server-Rechner aktualisieren.",
             "An einem <b>Verwalter-Arbeitsplatz</b> die neue Version starten: das Programm fragt <i>Server "
             "umstellen</i> und hebt die Pflichtversion.",
             "Rechner-Dienst am Server neu starten.",
             "Alle Arbeitsplätze aktualisieren.", nummeriert=True)
+    i.abschnitt("Pflichtsicherung, Protokoll und Rückweg")
+    i.liste(f"<b>Nie ohne Sicherung</b>: bevor das Programm die Datenbank hebt, muss eine gute Sicherung mit "
+            f"Rücksicherungsprobe da sein, die höchstens {su.FRISCH_MIN} Minuten alt ist. Sonst beauftragt es den "
+            f"Rechner-Dienst (Anlass <i>{su.ANLASS}</i>) und wartet bis zu {su.WARTEN_S // 60} Minuten. Ohne gute "
+            "Sicherung wird nicht gehoben: der Server bleibt auf der alten Version, die Meldung nennt den Befehl für "
+            "die Sicherung von Hand.",
+            "Nur Verwalter heben. Mitarbeiter mit neuerer Version arbeiten bis dahin nur zum Ansehen.",
+            "<b>Protokoll</b>: Sicherung, Beginn und Ende (Version und Schema vorher/nachher, Dauer) oder Abbruch "
+            "stehen im Serverprotokoll (Serververwaltung → Protokolle → Server, Art <i>update</i>). Bricht die "
+            "Datenpflege ab, bleibt der Server als alte Version eingetragen; der nächste Start eines Verwalters "
+            "macht sie fertig, oder der Rückweg unten holt den Stand davor.",
+            f"<b>Rückweg</b>: <i>%RL% rollback --ordner {SERVER_ORDNER}</i> am Server-Rechner. Der jetzige Stand wird "
+            "noch gesichert (Anlass <i>vor-rollback</i>, damit auch der Rückweg umkehrbar ist), dann kommt die letzte "
+            "gute Sicherung vor dem Update zurück (Datenbank und Ablage). Eine bestimmte Sicherung: <i>--datei "
+            "PFAD</i>. Danach die Arbeitsplätze im Update-Center auf die vorige Version zurückstellen.",
+            "Arbeit, die nach dem Update gespeichert wurde, ist nach dem Rückweg nur noch in der Sicherung "
+            "<i>vor-rollback</i>. Deshalb den Rückweg gleich entscheiden, nicht erst nach Tagen.")
     i.text("<b>Woher kommt das Update?</b> Ohne Internet über eine Update-Datei (<i>.rlupdate</i>, z. B. per USB) oder "
            "einen Netzwerkordner im Firmennetz (Update-Center). Jede Datei ist signiert und wird vor dem Einspielen "
            "geprüft (Signatur und SHA-256); ein Rückschritt auf eine ältere Version ist nicht möglich. Online-Update "
@@ -891,7 +942,7 @@ def kapitel_stoerungen(i):
         ["Programm schließt sich: vom Administrator abgemeldet", "Verwalter hat abgemeldet (Wartung)",
          "Programm neu starten und anmelden; bei Sperre Verwalter fragen"],
     ], [27, 33, 40])
-    i.text("Für alles andere im Programm <i>Hilfe → Support</i> einen Support-Bericht erzeugen und an Patrick senden.")
+    i.text("Für alles andere im Programm <i>Hilfe → Support-Paket erstellen …</i> und das Paket an Patrick senden.")
 
 
 def kapitel_abnahme(i):
@@ -922,27 +973,191 @@ def kapitel_abnahme(i):
            "(Serverversion)“.")
 
 
+def kapitel_client(i):
+    i.kapitel("Arbeitsplatz in fünf Minuten")
+    i.text("Dieser Teil richtet sich an die Person, die einen PC an den Server anbindet (IT oder Verwalter). Der "
+           "Server läuft bereits (Handbuch A). Ein Arbeitsplatz braucht keine Adminrechte und keine Datenbank.")
+    i.abschnitt("Vorher klären")
+    i.haken("Programm in <b>derselben Version</b> wie der Server (Server-Version steht im Fenster beim Verbinden)",
+            f"PC im Firmennetz; TCP {sb.PORT} zum Server frei (Test: <i>Test-NetConnection {SERVERNAME} -Port "
+            f"{sb.PORT}</i>)",
+            "Kürzel und Passwort des Mitarbeiters (legt der Verwalter an)",
+            "Fingerabdruck des Servers (steht am Server und in der IT-Dokumentation)")
+    i.abschnitt("Verbinden")
+    i.liste("Programm starten, <i>Datei → Datenbank … → Mit dem Server verbinden …</i>.",
+            f"<b>Im Netz suchen</b>: der Server antwortet über UDP {sf.SUCH_PORT}. Antwortet nichts (anderes Netz, "
+            f"VPN), Adresse eingeben (z. B. {SERVERNAME}) und <b>Prüfen</b>, oder die Zugangsdatei "
+            "<i>Arbeitsplatz-Zugang.rlserver</i> wählen.",
+            "<b>Fingerabdruck vergleichen</b> mit der Anzeige am Server. Weicht er ab: nicht verbinden.",
+            "Die Zeile <i>Version</i> sagt, ob die Programmversion passt.",
+            "<b>Name dieses PCs</b> vergeben (z. B. BUERO-1). Er erscheint in der Serververwaltung.",
+            "Kürzel und Passwort eingeben, <b>Verbinden</b>. Vorher prüft das Programm, ob der Server erreichbar ist.",
+            "Programm neu starten. Die bisherigen Daten des PCs bleiben unverändert erhalten.",
+            nummeriert=True)
+    i.abschnitt("Update und Rückweg am Arbeitsplatz")
+    i.liste("Nach einem Server-Update: <i>Hilfe → Update-Center …</i> auf die Version des Servers bringen. Bis dahin "
+            "öffnet das Programm nur zum Ansehen.",
+            "Rückweg nach einem Server-Rollback: im Update-Center <i>Vorige Version</i>.",
+            "Zurück auf die lokalen Daten dieses PCs: <i>Datei → Datenbank … → Zurück zur lokalen Datenbank …</i>.")
+    i.abschnitt("Typische Probleme am Arbeitsplatz")
+    i.tabelle(["Beobachtung", "Was tun"], [
+        ["Im Netz suchen findet nichts", f"anderes Netz/VPN oder UDP {sf.SUCH_PORT} gesperrt: Adresse eingeben und "
+         "Prüfen, oder Zugangsdatei"],
+        ["Prüfen: antwortet nicht", f"Server aus, Firewall am Server (TCP {sb.PORT}), falscher Name; IT fragen"],
+        ["Fingerabdruck anders als am Server", "nicht verbinden, IT informieren (falscher Rechner antwortet)"],
+        ["Nur ansehen wegen Programmversion", "Update-Center: auf die Version des Servers"],
+        ["Anmeldung abgelehnt / gesperrt", "Passwort prüfen; Verwalter hebt die Sperre in der Serververwaltung auf"],
+        ["Programm schließt sich: abgemeldet", "Verwalter hat abgemeldet (Wartung): neu starten und anmelden"],
+    ], [40, 60])
+
+
+def kapitel_verwaltung_alltag(i):
+    i.kapitel("Administration im Alltag")
+    i.text("Alles hier geht im Programm unter <i>Datei → Serververwaltung …</i> (nur Verwalter) oder am "
+           f"Server-Rechner mit <i>%RL% &lt;befehl&gt; --ordner {SERVER_ORDNER}</i>. Die Reiter: Status, Benutzer, "
+           "Sitzungen, Anmeldungen, Arbeitsplätze, Protokolle, Sicherungen; Stand alle 30 Sekunden.")
+    i.tabelle(["Aufgabe", "Im Programm", "Am Server-Rechner"], [
+        ["Neuer Mitarbeiter", "Zugangssystem: Benutzer und Rollen", "benutzer --kuerzel KÜRZEL --recht bearbeiten"],
+        ["Mitarbeiter scheidet aus", "Benutzer sperren (Daten bleiben)", "benutzer --kuerzel KÜRZEL --sperren"],
+        ["Passwort vergessen", "Verwalter setzt ein neues Passwort", "benutzer --kuerzel KÜRZEL (fragt Passwort)"],
+        ["Mitarbeiter gesperrt (Fehlversuche)", "Serververwaltung → Benutzer → Sperre aufheben",
+         "schutz --entsperren KÜRZEL"],
+        ["Jemand muss raus (Wartung)", "Sitzungen → Abmelden mit Grund", "abmelden --kuerzel KÜRZEL --grund TEXT"],
+        ["PC ersetzt oder umbenannt", "Arbeitsplätze → Umbenennen; alten PC Deaktivieren", "–"],
+        ["Sofort sichern", "Sicherungen → Jetzt sichern (macht der Server-Dienst)", "sichern --anlass Hand"],
+        ["Ist alles gesund?", "Status: Warnungen stehen rot oben", "status"],
+        ["Wer war wann angemeldet?", "Anmeldungen (Filter je Kürzel)", "–"],
+        ["Update einspielen", "Kapitel Updates; Verwalter startet die neue Version zuerst",
+         "Assistent mit Art Update"],
+    ], [26, 40, 34])
+    i.hinweis("Mitarbeiter nie löschen, nur sperren: ihre Angebote, Verläufe und Protokolle bleiben so zuordenbar.")
+
+
+def kapitel_diagnose(i):
+    i.kapitel("Fehlersuche Schritt für Schritt")
+    i.liste("<b>Status ansehen</b>: Serververwaltung → Status, oder am Server <i>%RL% status</i>. Läuft der "
+            "Server-Dienst, ist die Sicherung frisch, ist Platz frei?",
+            "<b>Protokolle</b>: Serververwaltung → Protokolle, Bereich <i>Fehler</i>, dann <i>Server</i> "
+            "(Updates, Sicherungen, Abmeldungen) und <i>Datenbank</i> (Sperren, lange Abfragen).",
+            f"<b>Windows-Ereignisprotokoll</b> am Server: Anwendung, Quelle <i>{ss.EREIGNIS_QUELLE}</i> (ID 200 gut, "
+            "201 Fehler).",
+            f"<b>Netz</b>: vom Arbeitsplatz <i>Test-NetConnection {SERVERNAME} -Port {sb.PORT}</i>; Serversuche "
+            f"braucht UDP {sf.SUCH_PORT} im selben Netz.",
+            f"<b>Dateien</b> im Server-Ordner: <i>pg_server.log</i> und <i>pg\\log</i> (PostgreSQL), "
+            f"<i>{sa.PROTOKOLL}</i> (Assistent), <i>Sicherung</i> (Sicherungen mit Probe-Ergebnis).",
+            "<b>Support-Paket</b>: im Programm <i>Hilfe → Support-Paket erstellen …</i> und an Patrick senden. Es "
+            "enthält keine Passwörter.", nummeriert=True)
+    i.abschnitt("Wo steht was")
+    i.tabelle(["Was", "Wo"], [
+        ["Programmfehler eines Arbeitsplatzes", "Daten\\Protokoll\\fehler.log am Arbeitsplatz, im Support-Paket"],
+        ["Anmeldungen, Abmeldungen, Sperren", "Serververwaltung → Anmeldungen / Protokolle → Benutzer"],
+        ["Updates und Rückwege", "Serververwaltung → Protokolle → Server (Art update, rollback)"],
+        ["Sicherungen", "Serververwaltung → Sicherungen; %RL% sicherungen"],
+        ["Einrichtung und Deinstallation", f"{SERVER_ORDNER}\\{sa.PROTOKOLL}; Protokolle → Installation"],
+    ], [40, 60])
+
+
+def kapitel_notfall(i):
+    i.kapitel("Notfallhandbuch")
+    i.hinweis("Ruhe bewahren: Jede Sicherung ist geprüft (Rücksicherungsprobe). Vor jedem Zurückholen sichert das "
+              "Programm den jetzigen Stand noch einmal. Nichts geht verloren, was gesichert war.", warnung=True)
+    i.abschnitt("Notfallblatt (ausfüllen und ausdrucken)")
+    i.tabelle(["Angabe", "Eintrag"], [
+        ["Server-Rechner (Name / IP)", ""], ["Fingerabdruck des Servers", ""],
+        ["Server-Ordner", ""], ["Zweites Sicherungsziel (NAS)", ""], ["Dienstkonto", ""],
+        ["Verwalter (Kürzel, Passwort im Tresor)", ""], ["Ansprechpartner IT / Telefon", ""],
+        ["Ansprechpartner Programm", "Patrick"],
+    ], [45, 55])
+    i.abschnitt("Was tun, wenn …")
+    i.tabelle(["Lage", "Sofort", "Dann"], [
+        ["Server-Rechner defekt", "Mitarbeiter: Lokal arbeiten (alte lokale Daten)",
+         "neue VM mit gleichem Namen/IP, Programm in gleicher Version, zurueckholen --mit-zertifikat vom NAS "
+         "(Kapitel Sicherung)"],
+        ["Daten versehentlich gelöscht oder falsch", "nichts weiter ändern; Uhrzeit notieren",
+         "passende Sicherung wählen (sicherungen), zurueckholen --datei …; der jetzige Stand wird vorher gesichert"],
+        ["Update misslungen", "Programm an den Arbeitsplätzen nicht weiter nutzen",
+         f"rollback --ordner {SERVER_ORDNER}, dann Arbeitsplätze im Update-Center auf die vorige Version"],
+        ["Verschlüsselungstrojaner / Einbruch", "Server und NAS vom Netz trennen",
+         "neue VM, vom NAS (nur gesicherte, saubere Stände) zurueckholen --mit-zertifikat, danach alle Passwörter "
+         "neu (benutzer --kuerzel …)"],
+        ["Platte voll", "Status zeigt Warnung; alte Dateien außerhalb des Server-Ordners löschen",
+         "Platte vergrößern; Sicherungen nie von Hand löschen, sondern --behalten nutzen"],
+        ["Verwalter-Passwort vergessen", "am Server-Rechner anmelden",
+         "benutzer --kuerzel KÜRZEL (neues Passwort) oder einen zweiten Verwalter nutzen"],
+        ["Server nicht erreichbar, Ursache unklar", "Status am Server, Aufgabenplanung, Firewall",
+         "Kapitel Fehlersuche; im Zweifel Server neu starten (Aufgabe startet ihn von selbst)"],
+    ], [24, 30, 46])
+    i.abschnitt("Üben")
+    i.text("Einmal im Quartal auf einer Test-VM vom NAS zurückholen und ein Angebot öffnen. Erst ein geübter "
+           "Rückweg ist ein sicherer Rückweg.")
+
+
+def kapitel_deinstallation(i):
+    i.kapitel("Deinstallation")
+    i.liste("Windows: <i>Apps → NexTube Server → Deinstallieren</i>. Das Setup sichert zuerst und trägt dann "
+            f"{se.befehle_text()} aus.",
+            "<b>Die Daten bleiben</b> im Server-Ordner. Ein neuer Assistent auf denselben Ordner macht dort weiter.",
+            "Löschen nur am Server-Rechner, mit Bestätigung und einer Kopie der Sicherung außerhalb des "
+            f"Server-Ordners: <i>%RL% deinstallieren --ordner {SERVER_ORDNER} --pfad \\\\NAS\\Archiv --daten-loeschen "
+            f"--bestaetigung \"{se.BESTAETIGUNG}\"</i>. Die Sicherungen bleiben auch dann.")
+
+
 KAPITEL = [kapitel_ueberblick, kapitel_voraussetzungen, kapitel_vorbereitung, kapitel_netzwerk, kapitel_einrichtung,
-           kapitel_arbeitsplaetze, kapitel_sicherung, kapitel_betrieb, kapitel_stoerungen, kapitel_abnahme]
+           kapitel_arbeitsplaetze, kapitel_sicherung, kapitel_betrieb, kapitel_verwaltung_alltag, kapitel_stoerungen,
+           kapitel_diagnose, kapitel_notfall, kapitel_abnahme]
+
+# Serverversion professionell ausbauen, Paket E (29.11.2026): fünf Handbücher für je eine Zielgruppe
+HANDBUECHER = [
+    ("A_Server-Installation", "Handbuch A: Server-Installation", "Server vorbereiten, einrichten, abnehmen",
+     "Dieses Handbuch führt die IT durch Vorbereitung, Einrichtung und Abnahme des zentralen Servers.",
+     [kapitel_ueberblick, kapitel_voraussetzungen, kapitel_vorbereitung, kapitel_netzwerk, kapitel_einrichtung,
+      kapitel_deinstallation, kapitel_abnahme]),
+    ("B_Client-Installation", "Handbuch B: Arbeitsplatz anbinden", "Arbeitsplätze mit dem Server verbinden",
+     "Dieses Handbuch beschreibt, wie ein Arbeitsplatz an den zentralen Server kommt und Daten übernimmt.",
+     [kapitel_client, kapitel_arbeitsplaetze]),
+    ("C_Administration", "Handbuch C: Administration", "Benutzer, Arbeitsplätze, Updates und Sicherungen",
+     "Dieses Handbuch richtet sich an die Verwalter im Programm und die IT im laufenden Betrieb.",
+     [kapitel_verwaltung_alltag, kapitel_betrieb, kapitel_sicherung, kapitel_netzwerk]),
+    ("D_Fehlersuche", "Handbuch D: Fehlersuche", "Störungen erkennen und beheben",
+     "Dieses Handbuch hilft, Störungen am Server und an den Arbeitsplätzen schnell einzugrenzen.",
+     [kapitel_diagnose, kapitel_stoerungen, kapitel_client]),
+    ("E_Notfallhandbuch", "Handbuch E: Notfall", "Ausfall, Datenverlust, misslungenes Update",
+     "Dieses Handbuch gehört ausgedruckt neben den Server: was im Notfall in welcher Reihenfolge zu tun ist.",
+     [kapitel_notfall, kapitel_sicherung]),
+]
 
 
-def erzeugen(ziel):
+def alle_erzeugen(ordner):
+    """IT-Handbuch (alles) und die Handbücher A–E. Ergebnis: Liste der Pfade."""
+    ordner = Path(ordner)
+    ordner.mkdir(parents=True, exist_ok=True)
+    pfade = [erzeugen(ordner / "IT-Handbuch_Server.pdf")]
+    for datei, titel, unter, vorwort, kapitel in HANDBUECHER:
+        pfade.append(erzeugen(ordner / f"Server-Handbuch_{datei}.pdf", kapitel, titel, unter, vorwort + " Verweise "
+                              "wie „Abschnitt 4.1“ meinen das vollständige IT-Handbuch."))
+    return pfade
+
+
+
+VORWORT = ("Dieses Handbuch beschreibt alle Voraussetzungen und Schritte, um den zentralen Server der "
+           f"{NAME} im Firmennetz einzurichten und zu betreiben. Es richtet sich an die IT im Unternehmen.")
+
+
+def erzeugen(ziel, kapitel=None, titel=TITEL, untertitel=UNTERTITEL, vorwort=VORWORT):
     i = Inhalt()
     inhalt = TableOfContents()
     inhalt.levelStyles = [INHALT1, INHALT2]
     vorne = [Spacer(1, 80 * mm), Paragraph(
-        "Dieses Handbuch beschreibt alle Voraussetzungen und Schritte, um den zentralen Server der "
-        f"{NAME} im Firmennetz einzurichten und zu betreiben. Es richtet sich an die IT im Unternehmen. "
-        "Namen, Adressen und Pfade (z. B. " + SERVERNAME + ", " + SERVER_IP + ", " + SERVER_ORDNER
+        vorwort + " Namen, Adressen und Pfade (z. B. " + SERVERNAME + ", " + SERVER_IP + ", " + SERVER_ORDNER
         + ") sind Beispiele und werden durch die eigenen ersetzt.", TEXT),
         Spacer(1, 4), Paragraph("Alle technischen Werte in diesem Handbuch stammen direkt aus der Programmversion "
                                 f"{VERSION}. Mit jeder neuen Version entsteht das Handbuch neu.", KLEIN),
         PageBreak(), Paragraph("Inhalt", H1), inhalt]
     from reportlab.platypus.doctemplate import NextPageTemplate
     vorne.insert(0, NextPageTemplate("normal"))
-    for k in KAPITEL:
+    for k in (kapitel or KAPITEL):
         k(i)
-    doc = Handbuch(ziel)
+    doc = Handbuch(ziel, titel, untertitel)
     doc.multiBuild(vorne + [PageBreak()] + i.teile)
     return Path(ziel)
 
@@ -950,9 +1165,10 @@ def erzeugen(ziel):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--ziel", default=str(HIER / "IT-Handbuch_Server.pdf"))
+    p.add_argument("--alle", metavar="ORDNER", help="IT-Handbuch und die Handbücher A–E in diesen Ordner")
     a = p.parse_args(argv)
-    ziel = erzeugen(a.ziel)
-    print(f"{ziel} geschrieben ({ziel.stat().st_size // 1024} KB)")
+    for ziel in (alle_erzeugen(a.alle) if a.alle else [erzeugen(a.ziel)]):
+        print(f"{ziel} geschrieben ({ziel.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":
