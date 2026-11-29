@@ -3710,7 +3710,12 @@ class Hauptfenster(QMainWindow):
                 n = self.db.anzahl("angebote")
             except Exception:       # noqa: BLE001
                 n = None
-            return tempo.messung("Programmstart", alter, f"{n} Angebote" if n is not None else "")
+            warten = tempo.start_warten.stoppen() if tempo.start_warten is not None else 0.0
+            tempo.start_warten = None
+            teile = [f"{n} Angebote"] if n is not None else []
+            if warten >= 0.5:           # P-05 (29.11.2026): Wartezeit auf Anmeldung und Rückfragen nicht mitzählen
+                teile.append(f"ohne {warten:.0f} s Warten auf Eingaben (gesamt {alter:.0f} s)")
+            return tempo.messung("Programmstart", max(alter - warten, 0.0), ", ".join(teile))
         return None
 
     def tempo_starten(self):
@@ -4963,7 +4968,9 @@ class Hauptfenster(QMainWindow):
         import time
         from . import diagnose
         merk = getattr(w, "_anzeige_merk", None)
-        stand = self.anzeige_stand(w)
+        from . import tempo
+        with tempo.abschnitt("Reiterwechsel: Stand prüfen", 0.05):
+            stand = self.anzeige_stand(w)
         if stand is not None and merk is not None and merk[0] == stand \
                 and time.monotonic() - merk[1] < self.ANZEIGE_HOECHSTENS_S:
             diagnose.merker_zaehlen("Reiterwechsel ohne Neuladen", True)

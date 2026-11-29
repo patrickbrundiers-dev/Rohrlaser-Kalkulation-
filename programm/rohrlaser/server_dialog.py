@@ -472,7 +472,14 @@ def _offen_eigene(fenster):
 
 
 def puls(fenster):
-    """Alle 15 s: Anwesenheit melden, eigene Reservierungen verlängern; verlorene (übernommen) → nur Ansehen;
+    """Alle 15 s (Zeitwächter-Abschnitt „Server: Puls“, Performance-Audit 29.11.2026 P-01)."""
+    from . import tempo
+    with tempo.abschnitt("Server: Puls", 0.05):
+        return _puls(fenster)
+
+
+def _puls(fenster):
+    """Anwesenheit melden, eigene Reservierungen verlängern; verlorene (übernommen) → nur Ansehen;
     Angebote, die ein Kollege freigegeben hat → hier bearbeiten; Liste neu, wenn sich Bearbeiter geändert haben."""
     if not aktiv(fenster):
         return None
@@ -689,6 +696,13 @@ def sm_eigene(db):
 
 
 def live(fenster):
+    """Live-Meldungen (Zeitwächter-Abschnitt „Server: Live-Meldungen“, P-01)."""
+    from . import tempo
+    with tempo.abschnitt("Server: Live-Meldungen", 0.05):
+        return _live(fenster)
+
+
+def _live(fenster):
     """Live-Meldungen anderer Arbeitsplätze verarbeiten: geänderte Angebote in der Liste und in hier nur angesehenen
     Angeboten neu laden, Reservierungswechsel sofort prüfen (statt erst beim nächsten Puls)."""
     z = getattr(fenster, "_server_zuhoerer", None)
