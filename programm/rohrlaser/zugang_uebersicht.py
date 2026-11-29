@@ -187,7 +187,7 @@ def konten(db):
                        _ja(ko["hash"] or ko["pin"]), _ja(ko["totp"]), _zeit(st.get("letzte")), st.get("platz") or ""))
     return Teil("konten", TITEL["konten"], ("Kürzel", "Name", "Rollen", "Zusätzlich", "Entzogen", "Status",
                                             "Passwort/PIN", "Einmalcode", "Letzte Anmeldung", "Platz"), zeilen,
-                f"{len(zeilen)} Konten. Der Entwickler hat kein Konto: er meldet sich nur mit seinem Ausweis an.")
+                f"{len(zeilen)} {'Konto' if len(zeilen) == 1 else 'Konten'}. Der Entwickler hat kein Konto: er meldet sich nur mit seinem Ausweis an.")
 
 
 def rechte():
