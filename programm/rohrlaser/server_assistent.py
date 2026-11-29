@@ -80,6 +80,7 @@ class Angaben:
     uhrzeiten: str = ss.UHRZEITEN
     konto: str = ""                                      # leer: angemeldetes Konto
     konto_passwort: str = field(default="", repr=False)
+    nur_angemeldet: bool = False                         # Aufgaben ohne Passwort, nur bei Anmeldung (Test/Einzelplatz)
     erste_sicherung: bool = True
     variante: str = "standard"
     dienst: bool = True                                  # Datenbank als Windows-Dienst
@@ -133,7 +134,7 @@ def pruefen(a):
     if a.variante == "update":
         if not (Path(a.ordner) / "pg").exists():
             f.append(f"Server-Ordner: unter {a.ordner} ist kein Server eingerichtet (Variante Update braucht einen).")
-        if os.name == "nt" and not a.konto_passwort:
+        if os.name == "nt" and not a.konto_passwort and not a.nur_angemeldet:
             f.append("Windows-Passwort des Dienstkontos fehlt (die Aufgaben werden neu eingetragen).")
         return f
     if not a.ordner.strip() or not (Path(a.ordner).is_absolute() or re.match(r"^[A-Za-z]:\\", a.ordner)):
@@ -159,7 +160,7 @@ def pruefen(a):
         ss._uhrzeiten(a.uhrzeiten)
     except ss.SicherungFehler as e:
         f.append(f"Sicherungszeiten: {e}")
-    if os.name == "nt" and not a.konto_passwort:
+    if os.name == "nt" and not a.konto_passwort and not a.nur_angemeldet:
         f.append("Windows-Passwort des Dienstkontos fehlt (die Aufgaben laufen auch ohne Anmeldung).")
     return f
 
@@ -214,16 +215,32 @@ def schritte(a):
         s.append(Schritt("Ablage für die Arbeitsplätze eintragen", "server", ["ablage", *o, "--pfad", a.ablage_pfad]))
     if a.nas:
         s.append(Schritt("Zweites Sicherungsziel eintragen", "server", ["sicherungsziel", *o, "--pfad", a.nas]))
-    auf = ["aufgaben", *o, "--uhrzeit", a.uhrzeiten]
-    if a.konto:
-        auf += ["--konto", a.konto]
-    s.append(Schritt("Aufgabenplanung: Start, Rechner-Dienst, Sicherung", "server", auf))
+    s.append(Schritt("Aufgabenplanung: Start, Rechner-Dienst, Sicherung"
+                     + (" (nur bei Anmeldung)" if a.nur_angemeldet else ""), "server", aufgaben_befehl(a)))
     if a.erste_sicherung:
         s.append(Schritt("Erste Sicherung mit Rücksicherungsprobe", "server", ["sichern", *o, "--anlass",
                                                                                "Einrichtung"]))
     s.append(Schritt("Funktionstest wie ein Arbeitsplatz (TLS-Anmeldung, Schreiben/Lesen, Serversuche)", "test", []))
     s.append(Schritt("Zustand prüfen", "server", ["status", *o]))
     return s
+
+
+def aufgaben_befehl(a):
+    """Befehl für den Schritt Aufgabenplanung (Konto, Uhrzeiten, ggf. nur bei Anmeldung)."""
+    auf = ["aufgaben", "--ordner", a.ordner, "--port", str(a.port), "--uhrzeit", a.uhrzeiten]
+    if a.konto:
+        auf += ["--konto", a.konto]
+    if a.nur_angemeldet:
+        auf.append("--nur-angemeldet")
+    return auf
+
+
+def braucht_konto_passwort(a, nr):
+    """True, wenn Schritt nr (ab 1) die Aufgaben mit Windows-Passwort einträgt: vor „Wiederholen“ fragt der
+    Assistent dann Konto und Passwort neu ab (Echttest 29.11.2026: der alte, abgelehnte Wert wurde sonst wieder
+    benutzt und der Schritt brach sofort mit demselben Fehler ab)."""
+    liste = schritte(a)
+    return 1 <= nr <= len(liste) and (liste[nr - 1].befehl or [""])[0] == "aufgaben"
 
 
 GRUPPE_ERSATZ_SID = "S-1-5-11"      # Authentifizierte Benutzer (jede Windows-Sprache)
@@ -273,8 +290,8 @@ def update_schritte(a):
         s.append(Schritt("Windows-Dienst erneuern", "dienst", ["dienst", *o], pflicht=False))
     if a.firewall:
         s.append(firewall_schritt(a))
-    auf = ["aufgaben", *o, "--uhrzeit", a.uhrzeiten] + (["--konto", a.konto] if a.konto else [])
-    s.append(Schritt("Aufgabenplanung erneuern", "server", auf))
+    s.append(Schritt("Aufgabenplanung erneuern" + (" (nur bei Anmeldung)" if a.nur_angemeldet else ""), "server",
+                     aufgaben_befehl(a)))
     s.append(Schritt("Funktionstest (Schreiben/Lesen, Serversuche)", "test", []))
     s.append(Schritt("Zustand prüfen", "server", ["status", *o]))
     return s
@@ -336,6 +353,26 @@ def funktionstest(a, melden=print):
     return warn
 
 
+def konto_hinweise(konto, powershell):
+    """Hinweise zum Dienstkonto der Aufgaben (Echttest 29.11.2026, Windows 11 Home mit Microsoft-Konto): bei einem
+    Microsoft-Konto gilt dessen Passwort, nicht die PIN; ist „nur Windows Hello“ eingeschaltet
+    (DevicePasswordLessBuildVersion = 2), lehnt Windows das Passwort für die Aufgabenplanung ab."""
+    hinweise = []
+    name = str(konto).split("\\")[-1]
+    quelle = powershell(f"(Get-LocalUser -Name {ps_text(name)} -ErrorAction SilentlyContinue).PrincipalSource")
+    if "microsoft" in str(quelle).lower():
+        hinweise.append(f"{konto} ist ein Microsoft-Konto: als Windows-Passwort das Passwort des Microsoft-Kontos "
+                        "eingeben, nicht die PIN. Wird es abgelehnt, als Konto MicrosoftAccount\\<E-Mail-Adresse> "
+                        "versuchen oder „Aufgaben nur bei Anmeldung“ wählen (Test- oder Einzelplatz).")
+    wert = powershell("(Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\"
+                      "PasswordLess\\Device' -ErrorAction SilentlyContinue).DevicePasswordLessBuildVersion")
+    if str(wert).strip() == "2":
+        hinweise.append("„Für mehr Sicherheit nur die Windows Hello-Anmeldung zulassen“ ist eingeschaltet: dann "
+                        "lehnt Windows das Passwort für die Aufgabenplanung ab. Unter Einstellungen → Konten → "
+                        "Anmeldeoptionen ausschalten und sich einmal mit dem Passwort anmelden.")
+    return hinweise
+
+
 def voraussetzungen(a):
     """(Fehler, Warnungen) vor dem Einrichten."""
     fehler, warn = list(pruefen(a)), []
@@ -358,6 +395,9 @@ def voraussetzungen(a):
                 warn.append(f"Netzwerk {oeffentlich} ist als „Öffentlich“ eingestuft: dort lässt die Firewall die "
                             "Arbeitsplätze nicht herein. Für das Firmennetz unter Einstellungen → Netzwerk auf "
                             "„Privat“ stellen (in einer Domäne geschieht das von selbst).")
+    if os.name == "nt" and not a.nur_angemeldet:
+        with contextlib.suppress(Exception):
+            warn += konto_hinweise(a.konto or ss.konto_vorgabe(), _powershell)
     if not (Path(a.ordner) / "pg").exists():
         with socket.socket() as s:
             try:
@@ -455,10 +495,11 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None, ab=1):
     erg = dict(gut=gut, warnungen=warnungen, zugang=None, fingerabdruck=None, ablage=ablage_unc(a),
                schritte=stand_, fehler_nr=fehler_nr, variante=a.variante)
     s = sb.ZentralerServer(a.ordner, port=a.port)
+    if gut or (Path(a.ordner) / "pg").exists():
+        merken(a)       # auch nach Abbruch: das Server-Setup soll den Server vor einem Update anhalten können
     if gut:
         erg["zugang"] = str(s.daten / sb.ZUGANG_DATEI)
         erg["fingerabdruck"] = sb.fingerabdruck(s.ca_pem())
-        merken(a)
         m(f"\nFERTIG. Zugangsdatei für die Arbeitsplätze: {erg['zugang']}\n"
           f"Fingerabdruck des Zertifikats (in der IT-Dokumentation notieren): {erg['fingerabdruck']}")
     else:

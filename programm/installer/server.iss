@@ -18,6 +18,8 @@
 #endif
 #define Name "NexTube Server"
 #define Exe "Rohrlaser-Angebotskalkulation.exe"
+; Name wie server_dienst.DIENST_NAME (Datenbank als Windows-Dienst, Assistent Schritt „Windows-Dienst“)
+#define Dienst "Rohrlaser-Datenbank"
 
 [Setup]
 ; eigene Kennung: Server und Arbeitsplatz-Installation sind getrennte Einträge unter „Apps“
@@ -70,6 +72,8 @@ Name: "{autoprograms}\{#Name} – Programm (Lizenz)"; Filename: "{app}\{#Exe}"
 [Run]
 ; Update über eine bestehende Einrichtung: Server wieder starten (gestoppt in PrepareToInstall)
 ; über die Aufgabenplanung, damit sie wie nach einem Neustart unter dem Dienstkonto laufen
+; Windows-Dienst der Datenbank wieder starten, wenn er vor dem Update lief (gestoppt in PrepareToInstall)
+Filename: "{sys}\net.exe"; Parameters: "start ""{#Dienst}"""; Check: DienstWarAn; Flags: runhidden waituntilterminated
 Filename: "{sys}\schtasks.exe"; Parameters: "/Run /TN ""Rohrlaser-Server starten"""; Check: HatServer; Flags: runhidden waituntilterminated
 Filename: "{sys}\schtasks.exe"; Parameters: "/Run /TN ""Rohrlaser-Server Rechner"""; Check: HatServer; Flags: runhidden waituntilterminated
 Filename: "{app}\{#Exe}"; Parameters: "--server-assistent"; Description: "Server jetzt einrichten (Assistent)"; Flags: nowait postinstall skipifsilent; Check: not HatServer
@@ -81,6 +85,34 @@ Filename: "{app}\{#Exe}"; Parameters: "--server-assistent"; Description: "Einric
 // ihn [Run] über die Aufgabenplanung wieder. Die geplanten Aufgaben (Rechner-Dienst, Sicherung) werden ebenfalls angehalten.
 var
   Ordner, Port: String;
+  DienstLief: Boolean;
+
+function DienstWarAn(): Boolean;
+begin
+  Result := DienstLief;
+end;
+
+// Echttest 29.11.2026: Der Dienst „Rohrlaser-Datenbank“ hielt pgsql\bin\*.dll offen, das Setup brach mit
+// „DeleteFile Code 5, Zugriff verweigert“ ab (ohne Server-Ordner.txt, weil die Einrichtung vorher abgebrochen war).
+// Deshalb immer: Dienst anhalten (net stop wartet, bis er steht), dann noch laufende postgres.exe aus DIESEM
+// Programmordner beenden (nie ein anderes PostgreSQL auf dem Rechner).
+procedure DienstAnhalten();
+var
+  Code: Integer;
+begin
+  DienstLief := Exec(ExpandConstant('{sys}\net.exe'), 'stop "{#Dienst}"', '', SW_HIDE, ewWaitUntilTerminated, Code)
+                and (Code = 0);
+end;
+
+procedure ResteBeenden();
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+       '-NoProfile -NonInteractive -Command "Start-Sleep -Seconds 2; Get-Process postgres,pg_ctl -ErrorAction ' +
+       'SilentlyContinue | Where-Object { $_.Path -like ''' + ExpandConstant('{app}') + '\*'' } | ' +
+       'Stop-Process -Force -ErrorAction SilentlyContinue"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
 
 function Merker(): Boolean;
 var
@@ -107,8 +139,10 @@ begin
   Result := '';
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "Rohrlaser-Server Rechner"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "Rohrlaser-Server Sicherung"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  DienstAnhalten();
   if Merker() and FileExists(ExpandConstant('{app}\{#Exe}')) then
     Exec(ExpandConstant('{app}\{#Exe}'), '--server stoppen --ordner "' + Ordner + '" --port ' + Port, '', SW_HIDE, ewWaitUntilTerminated, Code);
+  ResteBeenden();
 end;
 
 // Deinstallation (Paket C 29.11.2026): erst sichern, dann Dienst, Aufgaben, Firewall-Regeln und Freigabe austragen.
@@ -118,6 +152,14 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Code: Integer;
 begin
+  if (CurUninstallStep = usUninstall) and not Merker() then
+  begin
+    // Einrichtung nie fertig geworden (kein Server-Ordner.txt): Dienst anhalten und austragen, sonst bleiben die
+    // DLLs gesperrt und ein Dienst zeigt ins Leere. Die Daten im Server-Ordner bleiben.
+    DienstAnhalten();
+    ResteBeenden();
+    Exec(ExpandConstant('{sys}\sc.exe'), 'delete "{#Dienst}"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  end;
   if (CurUninstallStep = usUninstall) and Merker() and FileExists(ExpandConstant('{app}\{#Exe}')) then
   begin
     Exec(ExpandConstant('{app}\{#Exe}'), '--server deinstallieren --ordner "' + Ordner + '" --port ' + Port, '', SW_HIDE, ewWaitUntilTerminated, Code);

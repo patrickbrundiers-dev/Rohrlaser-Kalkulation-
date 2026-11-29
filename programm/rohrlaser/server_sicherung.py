@@ -625,12 +625,36 @@ def _xml(text):
     return (str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
 
 
-def aufgabe_xml(programm, argumente, beim_start=False, uhrzeiten=(), verzoegerung=None, zeitlimit="PT0S"):
+KENNWORT_FALSCH = ("benutzername oder das kennwort", "user name or password", "username or password", "0x8007052e",
+                   "1326", "anmeldung fehlgeschlagen", "logon failure")
+
+KENNWORT_HINWEIS = (
+    "Windows hat Konto oder Passwort abgelehnt. Bei einem Microsoft-Konto (Anmeldung mit E-Mail-Adresse): das "
+    "Passwort des Microsoft-Kontos eingeben, nicht die PIN von Windows Hello. Ist „Für mehr Sicherheit nur die "
+    "Windows Hello-Anmeldung zulassen“ eingeschaltet (Einstellungen → Konten → Anmeldeoptionen), ausschalten und "
+    "sich einmal mit dem Passwort anmelden. Als Konto hilft sonst auch MicrosoftAccount\\<E-Mail-Adresse>. "
+    "Für einen Test- oder Einzelplatz-Rechner geht auch „Aufgaben nur bei Anmeldung“ (ohne Passwort).")
+
+
+def kennwort_falsch(text):
+    """True, wenn schtasks Konto/Passwort abgelehnt hat (deutsch, englisch oder als Fehlercode)."""
+    t = str(text or "").lower()
+    return any(k in t for k in KENNWORT_FALSCH)
+
+
+def aufgabe_xml(programm, argumente, beim_start=False, uhrzeiten=(), verzoegerung=None, zeitlimit="PT0S",
+                nur_angemeldet=False, konto=None):
     """Aufgabe für die Windows-Aufgabenplanung als XML (schtasks /XML): mit „Verpasste Ausführung so bald wie möglich
     nachholen“ (StartWhenAvailable), Neustart bei Fehlschlag (3× alle 15 min), auch im Akkubetrieb, keine zweite
-    Instanz; läuft mit höchsten Rechten auch ohne Anmeldung (Konto und Passwort gibt schtasks dazu)."""
+    Instanz; läuft mit höchsten Rechten auch ohne Anmeldung (Konto und Passwort gibt schtasks dazu).
+    nur_angemeldet (Test- oder Einzelplatz, Echttest 29.11.2026): ohne gespeichertes Passwort, läuft nur, solange
+    konto angemeldet ist; „beim Hochfahren“ wird dann „bei der Anmeldung von konto“."""
     ausloeser = []
-    if beim_start:
+    if beim_start and nur_angemeldet:
+        ausloeser.append("<LogonTrigger><Enabled>true</Enabled>"
+                         + (f"<UserId>{_xml(konto)}</UserId>" if konto else "")
+                         + (f"<Delay>{verzoegerung}</Delay>" if verzoegerung else "") + "</LogonTrigger>")
+    elif beim_start:
         ausloeser.append("<BootTrigger><Enabled>true</Enabled>"
                          + (f"<Delay>{verzoegerung}</Delay>" if verzoegerung else "") + "</BootTrigger>")
     for t in uhrzeiten:
@@ -640,7 +664,9 @@ def aufgabe_xml(programm, argumente, beim_start=False, uhrzeiten=(), verzoegerun
             '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">'
             f"<RegistrationInfo><Author>{_xml(sb.ANWENDUNG)}</Author></RegistrationInfo>"
             f"<Triggers>{''.join(ausloeser)}</Triggers>"
-            '<Principals><Principal id="Author"><LogonType>Password</LogonType>'
+            '<Principals><Principal id="Author">'
+            + (f"<UserId>{_xml(konto)}</UserId>" if konto and nur_angemeldet else "")
+            + f"<LogonType>{'InteractiveToken' if nur_angemeldet else 'Password'}</LogonType>"
             "<RunLevel>HighestAvailable</RunLevel></Principal></Principals>"
             "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>"
             "<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"
@@ -656,36 +682,43 @@ def aufgabe_xml(programm, argumente, beim_start=False, uhrzeiten=(), verzoegerun
             f"<Arguments>{_xml(argumente)}</Arguments></Exec></Actions></Task>")
 
 
-def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=None, passwort=None):
+def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=None, passwort=None,
+             nur_angemeldet=False):
     """Aufgaben für die Windows-Aufgabenplanung: Server beim Hochfahren starten, Rechner starten, sichern zu den
     Uhrzeiten (Vorgabe mittags und abends; eine verpasste Sicherung wird nachgeholt); sie laufen unter konto
     (Vorgabe: dieses Konto, dem der Datenordner gehört), auch ohne Anmeldung (dafür das Windows-Passwort des
     Kontos). Ergebnis: Liste (Name, Beschreibung mit Befehlszeile ohne Passwort). anlegen (Vorgabe: unter Windows)
-    trägt sie mit schtasks /XML ein."""
+    trägt sie mit schtasks /XML ein. nur_angemeldet: ohne Passwort, laufen nur bei angemeldetem Konto (/IT)."""
     import subprocess
     import tempfile
     konto = konto or konto_vorgabe()
     zeiten = _uhrzeiten(uhrzeit)
     basis = f'--server {{}} --ordner "{ordner_}" --port {server.port}'
-    liste = [("Rohrlaser-Server starten", "beim Hochfahren", basis.format("starten"),
-              aufgabe_xml(programm, basis.format("starten"), beim_start=True)),
-             ("Rohrlaser-Server Rechner", "beim Hochfahren (1 min später)", basis.format("rechnen"),
-              aufgabe_xml(programm, basis.format("rechnen"), beim_start=True, verzoegerung="PT1M")),
-             ("Rohrlaser-Server Sicherung", "täglich " + ", ".join(zeiten) + ", verpasste nachholen",
+    na = dict(nur_angemeldet=nur_angemeldet, konto=konto)
+    start = "bei der Anmeldung" if nur_angemeldet else "beim Hochfahren"
+    liste = [("Rohrlaser-Server starten", start, basis.format("starten"),
+              aufgabe_xml(programm, basis.format("starten"), beim_start=True, **na)),
+             ("Rohrlaser-Server Rechner", f"{start} (1 min später)", basis.format("rechnen"),
+              aufgabe_xml(programm, basis.format("rechnen"), beim_start=True, verzoegerung="PT1M", **na)),
+             ("Rohrlaser-Server Sicherung", "täglich " + ", ".join(zeiten) + ", verpasste nachholen"
+              + (", nur bei Anmeldung" if nur_angemeldet else ""),
               basis.format("sichern"), aufgabe_xml(programm, basis.format("sichern"), uhrzeiten=zeiten,
-                                                   zeitlimit="PT6H"))]
+                                                   zeitlimit="PT6H", **na))]
     if anlegen is None:
         anlegen = os.name == "nt"
     out = []
     for name, wann, argumente, xml in liste:
-        args = ["schtasks", "/Create", "/F", "/TN", name, "/XML", "<XML>", "/RU", konto]
+        args = ["schtasks", "/Create", "/F", "/TN", name, "/XML", "<XML>", "/RU", konto] \
+            + (["/IT"] if nur_angemeldet else [])
         if anlegen:
             with tempfile.TemporaryDirectory() as tmp:
                 datei = Path(tmp) / "aufgabe.xml"
                 datei.write_text(xml, encoding="utf-16")
-                befehl = [str(datei) if a == "<XML>" else a for a in args] + (["/RP", passwort] if passwort else [])
+                befehl = [str(datei) if a == "<XML>" else a for a in args] + (["/RP", passwort] if passwort and not nur_angemeldet else [])
                 r = subprocess.run(befehl, capture_output=True, text=True)
             if r.returncode != 0:
-                raise SicherungFehler(f"Aufgabe {name}: {(r.stderr or r.stdout).strip()[:300]}")
+                text = (r.stderr or r.stdout).strip()[:300]
+                raise SicherungFehler(f"Aufgabe {name}: {text}" + (f" {KENNWORT_HINWEIS}" if kennwort_falsch(text)
+                                                                   else ""))
         out.append((name, f"{wann}: \"{programm}\" {argumente} (Konto {konto})"))
     return out

@@ -9,12 +9,13 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                                QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
                                QRadioButton, QSizePolicy, QSpinBox, QTextBrowser,
                                QVBoxLayout, QWidget, QWizard, QWizardPage)
 
 from . import server_assistent as sa
+from . import server_sicherung as ss
 from . import stil
 
 ZEICHEN = {"läuft": "◐", "gut": "✓", "Warnung": "!", "übersprungen": "–", "Fehler": "✗", "offen": "○", "erledigt": "✓"}
@@ -48,6 +49,51 @@ def _ordner_zeile(feld, titel):
     b.clicked.connect(waehlen)
     h.addWidget(b)
     return w
+
+
+MS_KONTO_HINWEIS = ("Microsoft-Konto (Anmeldung mit E-Mail-Adresse): das Passwort des Microsoft-Kontos eingeben, "
+                    "nicht die PIN. Ist „nur Windows Hello-Anmeldung zulassen“ eingeschaltet, dies unter "
+                    "Einstellungen → Konten → Anmeldeoptionen ausschalten und sich einmal mit dem Passwort anmelden. "
+                    "Als Konto geht auch MicrosoftAccount\\&lt;E-Mail-Adresse&gt;.")
+
+
+class KontoAbfrage(QDialog):
+    """Vor „Wiederholen“ der Aufgabenplanung: Dienstkonto und Windows-Passwort neu eingeben (Echttest 29.11.2026:
+    sonst lief die Wiederholung mit dem abgelehnten Passwort und brach sofort wieder ab)."""
+
+    def __init__(self, konto, nur_angemeldet=False, fehler="", parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Dienstkonto für die Aufgabenplanung")
+        form = QFormLayout(self)
+        if fehler:
+            lb = _hinweis(f"<b>Windows meldet:</b> {fehler}")
+            form.addRow(lb)
+        self.f_konto = QLineEdit(konto)
+        form.addRow("Dienstkonto", self.f_konto)
+        self.f_pw = QLineEdit()
+        self.f_pw.setEchoMode(QLineEdit.Password)
+        form.addRow("Windows-Passwort", self.f_pw)
+        form.addRow("", _hinweis(MS_KONTO_HINWEIS))
+        self.f_nurang = QCheckBox("Aufgaben nur bei Anmeldung (ohne Passwort, für Test- oder Einzelplatz)")
+        self.f_nurang.setChecked(nur_angemeldet)
+        self.f_nurang.toggled.connect(lambda an: self.f_pw.setEnabled(not an))
+        self.f_pw.setEnabled(not nur_angemeldet)
+        form.addRow(self.f_nurang)
+        knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        knoepfe.button(QDialogButtonBox.Ok).setText("Wiederholen")
+        knoepfe.accepted.connect(self._ok)
+        knoepfe.rejected.connect(self.reject)
+        form.addRow(knoepfe)
+        self.f_pw.setFocus()
+
+    def _ok(self):
+        if not self.f_konto.text().strip():
+            QMessageBox.warning(self, "Bitte prüfen", "Dienstkonto fehlt.")
+            return
+        if os.name == "nt" and not self.f_nurang.isChecked() and not self.f_pw.text():
+            QMessageBox.warning(self, "Bitte prüfen", "Bitte das Windows-Passwort eingeben (nicht die PIN).")
+            return
+        self.accept()
 
 
 class Seite(QWizardPage):
@@ -176,6 +222,11 @@ class Assistent(QWizard):
         p.form.addRow("Windows-Passwort", self.f_kpw)
         p.form.addRow("", _hinweis("Die Aufgaben laufen damit auch ohne Anmeldung. Das Passwort wird nur an die "
                                    "Windows-Aufgabenplanung übergeben, nirgends gespeichert."))
+        p.form.addRow("", _hinweis(MS_KONTO_HINWEIS))
+        self.f_nurang = QCheckBox("Aufgaben nur bei Anmeldung (ohne Passwort, für Test- oder Einzelplatz)")
+        self.f_nurang.setChecked(a.nur_angemeldet)
+        self.f_nurang.toggled.connect(lambda an: self.f_kpw.setEnabled(not an))
+        p.form.addRow(self.f_nurang)
         self.f_erste = QCheckBox("Gleich die erste Sicherung mit Probe machen")
         self.f_erste.setChecked(a.erste_sicherung)
         p.form.addRow(self.f_erste)
@@ -225,6 +276,7 @@ class Assistent(QWizard):
         a.nas = self.f_nas.text().strip()
         a.konto = self.f_konto.text().strip()
         a.konto_passwort = self.f_kpw.text()
+        a.nur_angemeldet = self.f_nurang.isChecked()
         a.erste_sicherung = self.f_erste.isChecked()
         a.dienst, a.suche = self.f_dienst.isChecked(), self.f_suche.isChecked()
         if a.variante == "standard":
@@ -320,9 +372,24 @@ class LaufSeite(QWizardPage):
     def wiederholen(self, faden=True):
         """Nach einem Fehler: ab dem misslungenen Schritt weitermachen (die Angaben bleiben)."""
         nr = (self.wiz.ergebnis or {}).get("fehler_nr") or 1
+        a = self.wiz.angaben()
+        if sa.braucht_konto_passwort(a, nr) and not self.konto_neu(a):
+            return
         self.setTitle(f"Wiederholen ab Schritt {nr}")
         self.log.appendPlainText(f"\n--- Wiederholen ab Schritt {nr} ---")
         self.los(self.wiz.angaben(), ab=nr, faden=faden)
+
+    def konto_neu(self, a):
+        """Konto und Passwort neu abfragen und in die Seite „Dienstkonto“ übernehmen. False = abgebrochen."""
+        fehler = next((x["meldung"] for x in (self.wiz.ergebnis or {}).get("schritte") or []
+                       if x["zustand"] == "Fehler"), "")
+        d = KontoAbfrage(a.konto or ss.konto_vorgabe(), a.nur_angemeldet, fehler, self)
+        if d.exec() != QDialog.Accepted:
+            return False
+        self.wiz.f_konto.setText(d.f_konto.text().strip())
+        self.wiz.f_kpw.setText(d.f_pw.text())
+        self.wiz.f_nurang.setChecked(d.f_nurang.isChecked())
+        return True
 
     def _arbeiten(self, a, ab=1):
         try:

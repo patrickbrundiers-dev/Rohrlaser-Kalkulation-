@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.573", "<b>Server-Setup, Befunde aus dem Echttest</b>: Lehnt Windows im Schritt <i>Aufgabenplanung</i> das "
+                "Passwort ab, fragt <i>Wiederholen</i> Dienstkonto und Windows-Passwort neu ab (vorher lief die "
+                "Wiederholung mit dem alten Passwort). Bei einem Microsoft-Konto weist der Assistent darauf hin, das "
+                "Passwort des Microsoft-Kontos statt der PIN zu nehmen und <i>nur Windows Hello-Anmeldung</i> "
+                "auszuschalten. Neu für Test- oder Einzelplatz: <i>Aufgaben nur bei Anmeldung</i>, ohne gespeichertes "
+                "Passwort. Ein neues Server-Setup hält den Windows-Dienst <i>Rohrlaser-Datenbank</i> vor dem Kopieren "
+                "an und startet ihn danach wieder (vorher <i>DeleteFile Code 5, Zugriff verweigert</i>).",
+     "Server-Setup: Passwort beim Wiederholen neu, Hinweis Microsoft-Konto, Aufgaben nur bei Anmeldung, Dienst beim Update"],
     ["0.9.572", "<b>Befunde aus Nesting- und Funktionstest</b>: Eine Stangenlänge über der max. Stangenlänge der "
                 "Maschine meldet das Programm beim Eingeben. Haben Positionen einen FEHLER, zeigt das Kopfband rot "
                 "<i>N Positionen mit FEHLER</i> statt <i>Optimiert</i>, die Marge rot mit <i>(unvollständig)</i> und "

@@ -17361,7 +17361,12 @@ def kapitel_admin_datenbank(i):
             "(Startmenü: <i>NexTube Server einrichten</i>). Ein neues Server-Setup über das alte ausgeführt stoppt "
             "den Server, tauscht das Programm und startet ihn wieder. Brach die Einrichtung mit 0.9.567 bei Schritt 2 "
             "ab (PostgreSQL ohne Verschlüsselung), einfach das Server-Setup ab 0.9.568 darüber installieren und den "
-            "Assistenten erneut starten; er macht im selben Server-Ordner weiter.",
+            "Assistenten erneut starten; er macht im selben Server-Ordner weiter. Seit 0.9.573 hält das Setup dabei "
+            "auch den Windows-Dienst <i>Rohrlaser-Datenbank</i> an und startet ihn danach wieder. Auf der Seite "
+            "<i>Sicherung und Dienstkonto</i>: bei einem Microsoft-Konto das Passwort des Microsoft-Kontos eingeben, "
+            "nicht die PIN; für einen Test- oder Einzelplatz-Rechner gibt es <b>Aufgaben nur bei Anmeldung (ohne "
+            "Passwort, für Test- oder Einzelplatz)</b>. Lehnt Windows das Passwort ab, fragt <i>Wiederholen</i> Konto "
+            "und Passwort neu ab.",
             "<b>Server einrichten von Hand</b> (einmal, auf dem Server-Rechner, in der Eingabeaufforderung): "
             "<i>Rohrlaser-Angebotskalkulation.exe --server einrichten --ordner D:\\RohrlaserServer --admin PB "
             "--name \"Firma\" --adresse SERVERNAME 192.168.1.10</i>. Das Passwort des ersten Administrators wird "

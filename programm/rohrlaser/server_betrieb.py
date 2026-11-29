@@ -918,7 +918,7 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       Einrichtung entfernen: erst sichern, dann Dienst, Aufgaben, Firewall-Regeln und Freigabe austragen; die Daten
       bleiben im Server-Ordner. Löschen der Daten nur mit --daten-loeschen --bestaetigung "DATEN LÖSCHEN" und einer
       Kopie der Sicherung außerhalb des Server-Ordners (--pfad)
-  aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME]
+  aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME] [--nur-angemeldet]
       Windows-Aufgabenplanung: Server und Rechner beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
       abgefragt)
@@ -958,6 +958,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--ohne-ablage", action="store_true")
     p.add_argument("--anlass", default="taeglich")
     p.add_argument("--konto")
+    p.add_argument("--nur-angemeldet", action="store_true")
     p.add_argument("--entfernen", action="store_true")
     p.add_argument("--netz", nargs="*")
     p.add_argument("--grund", default="")
@@ -1143,8 +1144,9 @@ def main(argv=None, eingabe=None, ausgabe=print):
             programm = sys.executable if getattr(sys, "frozen", False) else "Rohrlaser-Angebotskalkulation.exe"
             konto = a.konto or ss.konto_vorgabe()
             pw = lies(f"Windows-Passwort von {konto} (die Aufgaben laufen auch ohne Anmeldung): ") \
-                if os.name == "nt" else None
-            for name, zeile in ss.aufgaben(s, programm, a.ordner, a.uhrzeit, konto=konto, passwort=pw):
+                if os.name == "nt" and not a.nur_angemeldet else None
+            for name, zeile in ss.aufgaben(s, programm, a.ordner, a.uhrzeit, konto=konto, passwort=pw,
+                                           nur_angemeldet=a.nur_angemeldet):
                 ausgabe(f"{name}: {zeile}")
     return 0
 

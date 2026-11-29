@@ -645,7 +645,8 @@ def kapitel_einrichtung(i):
         ["Netzwerk (nicht bei Standard)", "Firewall-Regel (erlaubte Quelle), Freigabe der Ablage, Windows-Gruppe der "
          "Mitarbeiter; bei Erweitert auch Windows-Dienst und Serversuche",
          f"LocalSubnet, {sa.FREIGABE_NAME}, {sa.GRUPPE_VORGABE}, Dienst und Suche an"],
-        ["Sicherung", "Uhrzeiten, zweites Ziel (NAS), Dienstkonto und sein Windows-Passwort",
+        ["Sicherung", "Uhrzeiten, zweites Ziel (NAS), Dienstkonto und sein Windows-Passwort; für Test- oder "
+         "Einzelplatz wahlweise „Aufgaben nur bei Anmeldung“ (ohne Passwort)",
          f"{_zeiten()} Uhr, angemeldetes Konto"],
         ["Zusammenfassung", "alle Schritte zum Nachlesen, dann „Einrichten“", "–"],
     ], [20, 50, 30])
@@ -655,6 +656,17 @@ def kapitel_einrichtung(i):
             "das nur eine Warnung (von Hand nachholen, Abschnitt 4.1); bei jedem anderen Fehler hält er an und nennt "
             "Schritt und Grund. Nach dem Beheben <b>Wiederholen ab Schritt N</b>: die fertigen Schritte davor bleiben. "
             "Der Assistent darf auch später erneut laufen (Startmenü: <i>NexTube Server einrichten</i>).",
+            "<b>Dienstkonto und Windows-Passwort</b>: Die Aufgaben laufen auch ohne Anmeldung, dafür braucht die "
+            "Aufgabenplanung das Windows-Passwort des Kontos. Bei einem <b>Microsoft-Konto</b> (Anmeldung mit "
+            "E-Mail-Adresse, typisch Windows 11 Home) gilt das Passwort des Microsoft-Kontos, <b>nicht die PIN</b>. "
+            "Ist <i>Für mehr Sicherheit nur die Windows Hello-Anmeldung zulassen</i> eingeschaltet "
+            "(Registrierung DevicePasswordLessBuildVersion = 2), lehnt Windows jedes Passwort ab: unter "
+            "Einstellungen → Konten → Anmeldeoptionen ausschalten und sich einmal mit dem Passwort anmelden. Als "
+            "Konto geht auch <i>MicrosoftAccount\\&lt;E-Mail-Adresse&gt;</i>. Der Assistent warnt bei beidem schon "
+            "bei den Voraussetzungen. Lehnt Windows das Passwort ab, fragt <b>Wiederholen</b> Konto und Passwort neu "
+            "ab. Für einen Test- oder Einzelplatz-Rechner gibt es <b>Aufgaben nur bei Anmeldung</b>: kein Passwort "
+            "gespeichert, Server und Sicherung laufen aber nur, solange das Konto angemeldet ist (Start bei der "
+            "Anmeldung statt beim Hochfahren). Für einen echten Server nicht verwenden.",
             "Vorletzter Schritt ist ein <b>Funktionstest</b> wie von einem Arbeitsplatz: Anmeldung des Administrators "
             "mit TLS und Prüfung des Zertifikats, Schreiben und Lesen (mit Umlauten), Antwort auf die Serversuche. "
             "Die <b>Zusammenfassung</b> nennt jeden Schritt mit Ergebnis.",
@@ -662,8 +674,10 @@ def kapitel_einrichtung(i):
             f"<i>{SERVER_ORDNER}\\{sa.PROTOKOLL}</i> (ohne Passwörter).",
             "Danach bleibt nur: Server-Lizenz im Programm aktivieren (Startmenü: <i>NexTube Server – Programm "
             "(Lizenz)</i>), Mitarbeiter anlegen (5.8), Daten übernehmen (6.2), Lasttest (5.11).",
-            "<b>Update des Servers</b>: neues NexTube-Server-Setup.exe einfach ausführen. Es stoppt den Server, "
-            "tauscht die Programmdateien und startet ihn über die Aufgabenplanung wieder; Daten und Einstellungen "
+            "<b>Update des Servers</b>: neues NexTube-Server-Setup.exe einfach ausführen. Es hält den Windows-Dienst "
+            "<i>Rohrlaser-Datenbank</i> und die geplanten Aufgaben an, stoppt den Server (auch nach einer "
+            "abgebrochenen Einrichtung), tauscht die Programmdateien und startet Dienst und Server wieder; Daten "
+            "und Einstellungen "
             "bleiben. Danach den Assistenten mit der Art <i>Update</i> starten: Sicherung mit Probe, Dienst und "
             "Aufgaben erneuern, Funktionstest.",
             "<b>Deinstallation</b> (Windows: Apps → NexTube Server → Deinstallieren) sichert zuerst, trägt dann "
@@ -932,6 +946,14 @@ def kapitel_stoerungen(i):
          "Freigabe im Explorer öffnen; Gruppe prüfen; Pfad unter Mein Arbeitsplatz am Server"],
         ["PostgreSQL startet nicht", "Virenscanner sperrt Dateien, Platte voll, Rechte am Ordner pg",
          "Ausnahmen (3.4) prüfen, Platz schaffen, Dienstkonto Vollzugriff auf den Server-Ordner"],
+        ["Assistent Schritt Aufgabenplanung: „Der Benutzername oder das Kennwort ist falsch“",
+         "Microsoft-Konto mit PIN statt Passwort, „nur Windows Hello“ eingeschaltet, falsches Konto",
+         "Passwort des Microsoft-Kontos (nicht PIN); Windows Hello-only aus und einmal mit Passwort anmelden; "
+         "Konto MicrosoftAccount\\<E-Mail>; „Wiederholen“ fragt neu ab; Test-PC: „Aufgaben nur bei Anmeldung“"],
+        ["Server-Setup: „DeleteFile … Code 5, Zugriff verweigert“ (pgsql\\bin)",
+         "Datenbank-Dienst hielt die Dateien offen (Setup vor 0.9.573)",
+         "net stop \"Rohrlaser-Datenbank\", Setup wiederholen, danach net start \"Rohrlaser-Datenbank\"; ab "
+         "0.9.573 macht das Setup das selbst"],
         [f"Sicherung älter als {ss.WARNEN_H} Stunden", "Aufgabe fehlgeschlagen, Passwort des Dienstkontos geändert",
          "Aufgabenplanung prüfen; bei neuem Passwort %RL% aufgaben erneut; %RL% sichern von Hand"],
         ["Zweites Ziel fehlgeschlagen (ID 201)", "NAS aus, voll, Freigabe oder Rechte des Dienstkontos",
