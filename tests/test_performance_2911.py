@@ -156,14 +156,17 @@ try:
     assert {"Angebotsliste: Angebote lesen", "Angebotsliste: Reservierungen am Server",
             "Angebotsliste: Tabelle füllen"} <= namen, namen
     assert f.angebote.modell.rowCount() == 3
+    f.stumm = True
     f.close()
     ok("P-01: Angebotsliste meldet ihre Schritte (Lesen, Reservierungen, Tabelle) an den Zeitwächter")
 finally:
+    from rohrlaser import datenspeicher
     for d_ in offen:
         try:
-            d_.con.close()
+            d_.schliessen()
         except Exception:       # noqa: BLE001
             pass
+    datenspeicher.alle_stoppen()
     try:
         server.stoppen()
     except Exception as e:      # noqa: BLE001
