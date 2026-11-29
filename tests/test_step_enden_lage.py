@@ -9,6 +9,8 @@ L1 Rotationstest (--enden geometrie): jede Prüf-STEP in 3 zufälligen Lagen (fe
    Ende A), Prüfstatus.
 L2 Regel: das aufwändigere Ende ist Ende A (Gehrung, Schrägschnitt, Sattel, Ausklinkung vor gerade), Ende B ist der
    Abschnittsschnitt; bei gleichen Enden liegt die Seite mit mehr Merkmalen (Schwerpunkt) an Ende A.
+   Sonderkonturen (tests/step_sonderkonturen, erzeuge_sonderkonturen.py): Schlitz, Stufe, Sattel + Gehrung, V-Kerbe,
+   Zapfen, schräger Abzweig, zweiachsige Schräge mit Bohrung, Fischmaul, Halbkreis, zwei komplexe Enden.
 L3 Rundrohr: eine ebene Schräge ist immer eine Gehrung mit Richtung.
 L4 Modus datei (Vorgabe ohne Angabe): unverändert wie bisher.
 L5 Einstellung step_enden: Vorgabe geometrie → --enden geometrie, datei → ohne Angabe (Aufruf wie bisher).
@@ -38,6 +40,7 @@ DATEIEN = sorted(
     [p for p in (HIER / "step_referenz_konturen").glob("R0*.step")]
     + list((HIER / "step").glob("*.step")) + list((HIER / "step_konturen").glob("*.step"))
     + [p for p in (HIER / "step_regression").glob("R0[1-6]*.step")]
+    + list((HIER / "step_sonderkonturen").glob("S*.step"))
     + [HIER / "step_referenz" / n for n in ("REF01_RE60x40x2_L1000.step", "REF02_QR40x40x2_L1000.step",
                                             "REF03_RR42-4x2_L1000.step", "REF08_QR40x2_Fasen_L800.step",
                                             "REF09_RE60x40x2_Gehrung45.step", "REF15_U50x30x3_Konturen.step")])
@@ -126,9 +129,16 @@ with tempfile.TemporaryDirectory() as tmp:
     # L2: das aufwändigere Ende ist Ende A
     for name, form_a in (("T04_RE60x40x3_Gehrung", "Gehrung"), ("REF09_RE60x40x2_Gehrung45", "Gehrung"),
                          ("R03_QR50x3_schraeg_20_10", "Schrägschnitt zweiachsig"),
-                         ("R07_RR42-4x2_Sattel60-3", "komplex"), ("R09_RE60x40x3_Ende_mehrfach", "komplex")):
+                         ("R07_RR42-4x2_Sattel60-3", "komplex"), ("R09_RE60x40x3_Ende_mehrfach", "komplex"),
+                         ("S01_QR40x3_Schlitz_Ende", "komplex"), ("S02_RE60x40x3_Stufe", "komplex"),
+                         ("S04_QR50x3_V_Kerbe", "komplex"), ("S05_RE80x40x3_Zapfen", "komplex"),
+                         ("S06_RR60-3x3_Abzweig45", "komplex"), ("S07_QR40x3_schraeg_Bohrung", "Schrägschnitt zweiachsig"),
+                         ("S08_RR42-4x2_Fischmaul_Langloch", "komplex"), ("S09_RE60x40x3_Halbkreis", "komplex")):
         e = enden(orig[name])
         assert e["Ende A"]["form"] == form_a and e["Ende B"]["form"] == "gerade", (name, e)
+    # Sattel an Ende A der Konstruktion, Gehrung an Ende B: Sattel bleibt Ende A, die Gehrung ist der Abschnittsschnitt
+    e = enden(orig["S03_RR48-3x3_Sattel_Gehrung30"])
+    assert e["Ende A"]["form"] == "komplex" and e["Ende B"]["form"] == "Gehrung", e
     # gleiche (gerade) Enden: die Bohrung 75 mm neben der Mitte liegt näher an Ende A
     k = orig["T03_QR40x3_L2150_Bohrung"]["koerper"][0]
     assert all(c["z"] < k["laenge"] / 2 for c in k["konturen"] if c.get("art") == "Bohrung"), k["konturen"]

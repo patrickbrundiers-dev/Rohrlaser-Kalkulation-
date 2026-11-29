@@ -1,146 +1,106 @@
-"""Prüfsatz Sonderkonturen aus der STEP (Patrick 25.11.2026 „Sonderkonturen müssen auch erkannt werden“): Ausschnitte in
-der Wand, die keine Bohrung, kein gerades Langloch und kein gerades Rechteck sind – schräges Langloch, gedrehtes
-Rechteck mit Eckradius, Dreieck, Sechseck, gedrehtes Quadrat, Kreuz, Schlüsselloch – an Quadrat-, Rechteck- und
-Rundrohr. SOLL je Datei: Form, wie sie form_erkennung liefern soll (Typ und Text bis zur Lage, die je nach Blickrichtung
-als w oder 180° − w erscheint), Freiform = keine Grundform.
+"""Prüf-STEPs mit spezielleren Endkonturen (Patrick 29.11.2026 „Auch speziellere Konturen in die Test mit aufnehmen“).
 
-Der Ausschnitt geht senkrecht durch die obere Wand (Strahl senkrecht zur Fläche wie beim 2D-Schneiden); am Rundrohr
-nur schmale Formen in Achsrichtung, damit die Abwicklung die Form behält.
+Ergänzt tests/step_referenz_konturen um Enden, wie sie in der Fertigung vorkommen und die Zuordnung Ende A/B sowie die
+Prüfwerte je Ende fordern: Ausklinkung, Stufe, Sattel mit Gehrung am anderen Ende, V-Kerbe, Zapfen, schräger Abzweig,
+zweiachsige Schräge mit Bohrung nahe am Ende, Fischmaul mit Langloch, Halbkreis-Ausklinkung und ein Teil mit zwei
+komplexen Enden. Ende A der Konstruktion liegt bei z = 0, Ende B bei z = L (die Tests drehen die Teile ohnehin).
 
-Aufruf: python tests/erzeuge_sonderkonturen.py [ZIEL]   (Vorgabe tests/step_sonderkontur)
+S01 QR 40×3 Ende B Schlitz 10 × 25 quer durch beide Seitenwände (Ausklinkung)
+S02 RE 60×40×3 Ende B Stufe: obere Hälfte über 50 mm weg
+S03 RR 48,3×3 Ende A Sattel gegen Ø 60,3, Ende B Gehrung 30°
+S04 QR 50×3 Ende B V-Kerbe 90°, 20 tief, quer durch zwei Wände
+S05 RE 80×40×3 Ende B Zapfen: Seiten außerhalb ±15 über 30 mm weg
+S06 RR 60,3×3 Ende B Abzweig 45° auf Ø 88,9
+S07 QR 40×3 Ende B schräg um X 15°, um Y 25°, Bohrung Ø 8 25 mm vor dem Ende
+S08 RR 42,4×2 Ende B Fischmaul (Sattel Ø 42,4 durchgehend), Langloch 30 × 8 in der Mitte
+S09 RE 60×40×3 Ende B Halbkreis-Ausklinkung Ø 30 durch die Breitseiten
+S10 QR 60×3 Ende A Ausklinkung 20 × 20 oben, Ende B Sattel gegen Ø 76,1
+
+Aufruf: python tests/erzeuge_sonderkonturen.py – schreibt nach tests/step_sonderkonturen.
 """
 import math
 import sys
 from pathlib import Path
 
 HIER = Path(__file__).parent
+sys.argv[1:] = []                       # erzeuge_testteile liest sonst den Zielordner aus den Argumenten
 sys.path.insert(0, str(HIER))
-
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeWire  # noqa: E402
-from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism  # noqa: E402
-from OCP.GC import GC_MakeArcOfCircle, GC_MakeSegment  # noqa: E402
+import erzeuge_testteile as et  # noqa: E402
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon  # noqa: E402
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakePrism  # noqa: E402
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse  # noqa: E402
 from OCP.gp import gp_Pnt, gp_Vec  # noqa: E402
 
-import erzeuge_testteile as et  # noqa: E402
-
-ZIEL = Path(sys.argv[1]) if len(sys.argv) > 1 else HIER / "step_sonderkontur"
-L = 400.0
-Z0 = 200.0
+ZIEL = HIER / "step_sonderkonturen"
 
 
-def _p(z, x):
-    return gp_Pnt(x, 0, Z0 + z)
+def _box(x0, y0, z0, dx, dy, dz):
+    return BRepPrimAPI_MakeBox(gp_Pnt(x0, y0, z0), dx, dy, dz).Shape()
 
 
-def ausschnitt(shape, stuecke):
-    """Wand oben (y > 0) mit dem Umriss aus stuecke schneiden: [('G', (z, x), (z, x)) | ('B', p0, pm, p1)], (z längs
-    ab Z0, x quer)."""
-    w = BRepBuilderAPI_MakeWire()
-    for st in stuecke:
-        if st[0] == "G":
-            kurve = GC_MakeSegment(_p(*st[1]), _p(*st[2])).Value()
-        else:
-            kurve = GC_MakeArcOfCircle(_p(*st[1]), _p(*st[2]), _p(*st[3])).Value()
-        w.Add(BRepBuilderAPI_MakeEdge(kurve).Edge())
-    face = BRepBuilderAPI_MakeFace(w.Wire()).Face()
-    werkzeug = BRepPrimAPI_MakePrism(face, gp_Vec(0, 100, 0)).Shape()
-    return et.cut(shape, werkzeug)
+def _prisma_x(punkte_yz, breite=300):
+    """Prisma quer (Richtung X) aus einem Vieleck in der Ebene y-z."""
+    m = BRepBuilderAPI_MakePolygon()
+    for y, z in punkte_yz:
+        m.Add(gp_Pnt(-breite / 2, y, z))
+    m.Close()
+    return BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(m.Wire()).Face(), gp_Vec(breite, 0, 0)).Shape()
 
 
-def _dreh(p, w):
-    c, s = math.cos(math.radians(w)), math.sin(math.radians(w))
-    return p[0] * c - p[1] * s, p[0] * s + p[1] * c
-
-
-def vieleck(ecken):
-    return [("G", ecken[i], ecken[(i + 1) % len(ecken)]) for i in range(len(ecken))]
-
-
-def langloch(lg, br, w):
-    r, h = br / 2, lg / 2 - br / 2
-    d = lambda x, y: _dreh((x, y), w)       # noqa: E731
-    return [("G", d(-h, -r), d(h, -r)), ("B", d(h, -r), d(h + r, 0), d(h, r)), ("G", d(h, r), d(-h, r)),
-            ("B", d(-h, r), d(-h - r, 0), d(-h, -r))]
-
-
-def rechteck_r(lg, br, r, w):
-    hx, hy = lg / 2 - r, br / 2 - r
-    d = lambda x, y: _dreh((x, y), w)       # noqa: E731
-    q = r / math.sqrt(2)
-    return [("G", d(-hx, -hy - r), d(hx, -hy - r)), ("B", d(hx, -hy - r), d(hx + q, -hy - q), d(hx + r, -hy)),
-            ("G", d(hx + r, -hy), d(hx + r, hy)), ("B", d(hx + r, hy), d(hx + q, hy + q), d(hx, hy + r)),
-            ("G", d(hx, hy + r), d(-hx, hy + r)), ("B", d(-hx, hy + r), d(-hx - q, hy + q), d(-hx - r, hy)),
-            ("G", d(-hx - r, hy), d(-hx - r, -hy)), ("B", d(-hx - r, -hy), d(-hx - q, -hy - q), d(-hx, -hy - r))]
-
-
-def regelmaessig(n, umkreis, w=0.0):
-    return vieleck([_dreh((umkreis * math.cos(2 * math.pi * i / n), umkreis * math.sin(2 * math.pi * i / n)), w)
-                    for i in range(n)])
-
-
-def kreuz(a, b):
-    """Kreuz: Arme a lang (von der Mitte), b breit."""
-    h = b / 2
-    return vieleck([(h, -h), (a, -h), (a, h), (h, h), (h, a), (-h, a), (-h, h), (-a, h), (-a, -h), (-h, -h),
-                    (-h, -a), (h, -a)])
-
-
-def schluesselloch(r, b, lg):
-    """Kreis r mit Schlitz b breit, lg lang (in +z)."""
-    h = b / 2
-    x0 = math.sqrt(r * r - h * h)
-    return [("G", (x0, -h), (lg, -h)), ("G", (lg, -h), (lg, h)), ("G", (lg, h), (x0, h)),
-            ("B", (x0, h), (-r, 0), (x0, -h))]
-
-
-def kreis(mz, mx, r):
-    return [("B", (mz + r, mx), (mz, mx + r), (mz - r, mx)), ("B", (mz - r, mx), (mz, mx - r), (mz + r, mx))]
-
-
-def mit_freimachung(rohr, z1, z2, x1, x2, r, mitten):
-    """Rechteck-Ausschnitt (z1..z2 längs, x1..x2 quer) und Kreise r um die Mitten (Freimachungen)."""
-    s = ausschnitt(rohr, vieleck([(z1, x1), (z2, x1), (z2, x2), (z1, x2)]))
-    for mz, mx in mitten:
-        s = ausschnitt(s, kreis(mz, mx, r))
-    return s
+def _richtung(winkel):
+    w = math.radians(winkel)
+    return math.cos(w), 0.0, math.sin(w)
 
 
 def teile():
-    """{Name: (Form, Soll (typ, Textanfang))}"""
-    out = {}
-    arten = [("Langloch30", langloch(40, 12, 30), ("Langloch", "Langloch 40 × 12")),
-             ("RechteckR3_45", rechteck_r(30, 16, 3, 45), ("Rechteck", "Rechteck 30 × 16 R3")),
-             ("Dreieck", regelmaessig(3, 12, 90), ("Dreieck", "Dreieck 20,8 × 20,8 × 20,8")),
-             ("Sechseck", regelmaessig(6, 10), ("Vieleck", "Sechseck SW 17,3")),
-             ("Quadrat20", regelmaessig(4, 10, 20), ("Rechteck", "Quadrat 14,1")),
-             ("Kreuz", kreuz(12, 6), ("Freiform", "Freiform: 12 Geraden")),
-             ("Schluesselloch", schluesselloch(7, 5, 16), ("Freiform", "Freiform: 3 Geraden, 1 Bogen (R7)"))]
-    for name, rohr in (("QR60", et.kastenrohr(60, 60, 3, L, 6)), ("RE80x40", et.kastenrohr(80, 40, 3, L, 6))):
-        for art, st, soll in arten:
-            out[f"SK_{name}_{art}"] = (ausschnitt(rohr, st), soll)
-    # Freimachungen (Patrick 25.11.: Ø10 mittig auf den Ecken bzw. um r längs versetzt; Ausklinkung am Ende)
-    re = et.kastenrohr(80, 40, 3, L, 6)
-    ecken = [(-30, -10), (30, -10), (30, 10), (-30, 10)]
-    out["SK_RE80x40_FreiMittig"] = (mit_freimachung(re, -30, 30, -10, 10, 5, ecken),
-                                    ("Rechteck mit Freimachung", "Rechteck 60 × 20, Freimachung 4 × Ø10 mittig"))
-    out["SK_RE80x40_FreiVersetzt"] = (mit_freimachung(re, -30, 30, -10, 10, 5,
-                                                      [(z + (5 if z < 0 else -5), x) for z, x in ecken]),
-                                      ("Rechteck mit Freimachung", "Rechteck 60 × 20, Freimachung 4 × Ø10 versetzt"))
-    # Ausklinkung 20 breit, 30 tief am Ende B (obere Wand), Ø10 mittig auf den inneren Ecken
-    out["EK_RE80x40_AusklinkungFrei"] = (mit_freimachung(re, L / 2 - 30, L / 2 + 5, -10, 10, 5,
-                                                         [(L / 2 - 30, -10), (L / 2 - 30, 10)]),
-                                         dict(text="Ausklinkung 20 × 30, Freimachung 2 × Ø10 mittig"))
-    rr = et.rundrohr(60.3, 3, L)
-    out["SK_RR60_Langloch0"] = (ausschnitt(rr, langloch(40, 8, 0)), ("Langloch", "Langloch 40 × 8"))
+    out = []
+    # S01 Schlitz quer durch beide Seitenwände (Achse X), 10 breit, 25 tief ab Ende B
+    s = et.kastenrohr(40, 40, 3, 400, 4)
+    out.append(("S01_QR40x3_Schlitz_Ende", et.cut(s, _box(-100, -5, 375, 200, 10, 50))))
+    # S02 Stufe: obere Hälfte (y > 0) über 50 mm am Ende B weg
+    s = et.kastenrohr(60, 40, 3, 450, 6)
+    out.append(("S02_RE60x40x3_Stufe", et.cut(s, _box(-100, 0, 400, 200, 100, 100))))
+    # S03 Ende A Sattel gegen Ø 60,3 (Achse X durch z = 0), Ende B Gehrung 30°
+    s = et.gehrung(et.rundrohr(48.3, 3, 500), 420, 30)
+    s = et.cut(s, et.zylinder((-150, 0, 0), (1, 0, 0), 60.3, 300))
+    out.append(("S03_RR48-3x3_Sattel_Gehrung30", s))
+    # S04 V-Kerbe 90°, 20 tief, Spitze auf der Achse, quer durch die Seitenwände (Prisma in X)
+    s = et.kastenrohr(50, 50, 3, 400, 0)
+    out.append(("S04_QR50x3_V_Kerbe", et.cut(s, _prisma_x([(-20, 410), (0, 380), (20, 410)]))))
+    # S05 Zapfen: außerhalb |x| > 15 über 30 mm weg
+    s = et.kastenrohr(80, 40, 3, 400, 0)
+    s = et.cut(et.cut(s, _box(15, -50, 370, 50, 100, 50)), _box(-65, -50, 370, 50, 100, 50))
+    out.append(("S05_RE80x40x3_Zapfen", s))
+    # S06 schräger Abzweig 45° auf Ø 88,9: Achse des Gegenrohrs in XZ, 45° aus X, durch (0, 0, 380);
+    # was jenseits der Achse liegt, ist weg (sonst bliebe ein zweiter Körper)
+    d = _richtung(45)
+    p0 = (-200 * d[0], 0.0, 380 - 200 * d[2])
+    s = et.cut(et.cut(et.rundrohr(60.3, 3, 520), et.zylinder(p0, d, 88.9, 400)), _box(-100, -100, 380, 200, 200, 200))
+    out.append(("S06_RR60-3x3_Abzweig45", s))
+    # S07 zweiachsig schräg + Bohrung Ø 8 quer 25 mm vor dem Ende (Achse X)
+    s = et.schraeg_ende(et.kastenrohr(40, 40, 3, 500, 4), 400, 15, 25)
+    out.append(("S07_QR40x3_schraeg_Bohrung", et.bohrung_quer(s, 8, 375)))
+    # S08 Fischmaul: Zylinder Ø 42,4 quer (Achse X) mit Mitte auf z = 400 schneidet das Ende rund aus; Langloch
+    s = et.cut(et.rundrohr(42.4, 2, 400 + 21.2), et.zylinder((-100, 0, 400 + 21.2), (1, 0, 0), 42.4, 200))
+    loch = BRepAlgoAPI_Fuse(BRepAlgoAPI_Fuse(et.zylinder((0, 0, 189), (0, 1, 0), 8, 50),
+                                             et.zylinder((0, 0, 211), (0, 1, 0), 8, 50)).Shape(),
+                            _box(-4, 0, 189, 8, 50, 22)).Shape()
+    out.append(("S08_RR42-4x2_Fischmaul_Langloch", et.cut(s, loch)))
+    # S09 Halbkreis-Ausklinkung Ø 30 durch die Breitseiten (Achse Y), Mitte auf dem Ende B
+    s = et.kastenrohr(60, 40, 3, 400, 0)
+    out.append(("S09_RE60x40x3_Halbkreis", et.cut(s, et.zylinder((0, -100, 400), (0, 1, 0), 30, 200))))
+    # S10 zwei komplexe Enden: Ende A Ausklinkung 20 × 20 oben, Ende B Sattel gegen Ø 76,1
+    s = et.cut(et.kastenrohr(60, 60, 3, 520, 0), et.zylinder((-150, 0, 480), (1, 0, 0), 76.1, 300))
+    s = et.cut(s, _box(-100, -100, 480, 200, 200, 100))         # Rest jenseits der Gegenrohr-Achse weg
+    out.append(("S10_QR60x3_Ausklinkung_Sattel", et.cut(s, _box(-10, 15, -10, 20, 30, 30))))
     return out
 
 
 def main():
-    ZIEL.mkdir(parents=True, exist_ok=True)
-    t = teile()
-    for n, (s, _) in t.items():
-        et.schreibe(s, n, ZIEL)
-    print(len(t), "Dateien in", ZIEL)
+    liste = teile()
+    for name, shape in liste:
+        et.schreibe(shape, name, ZIEL)
+    print(f"{len(liste)} Sonderkonturen in {ZIEL}")
 
 
 if __name__ == "__main__":

@@ -2770,6 +2770,7 @@ ENDE_A_TOL = 0.05       # mm: Fläche berührt das Ende
 ENDE_A_GLEICH = 1e-4    # relativ: Flächen der Enden gelten als gleich
 ENDE_A_SCHWERPUNKT = 1e-6   # Anteil der Länge: Schwerpunkt gilt als mittig (eine Bohrung Ø9 in QR40x3 × 2150 mm, 75 mm
 #                             neben der Mitte, verschiebt ihn um 0,015 mm = 7e-6 der Länge; Rechengenauigkeit ~1e-9)
+ENDE_WAND = 0.5         # Längsfläche über mehr als diesen Anteil der Länge: ihre Trägerfläche ist eine Wand
 
 
 def ende_a_wertung(lok, zmin, zmax):
@@ -2794,7 +2795,7 @@ def ende_a_wertung(lok, zmin, zmax):
             return ("Z", ak._richtung_key(a), round(geo.Radius(), 3),
                     tuple(round(c, 2) + 0.0 for c in (q.X() - t_ * a.X(), q.Y() - t_ * a.Y(), q.Z() - t_ * a.Z())))
         return None
-    roh, waende = {}, set()
+    roh, waende = {}, {}
     for i in range(1, fmap.Extent() + 1):
         f = fmap.FindKey(i)
         b = Bnd_Box()
@@ -2806,12 +2807,15 @@ def ende_a_wertung(lok, zmin, zmax):
         z0, z1 = b.CornerMin().Z(), b.CornerMax().Z()
         laengs = d is not None and ak._laengs(typ, d, z_)
         kenn = flaeche_kennung(typ, geo) if laengs else None
-        if laengs and z1 - z0 > ak.KURZ * laenge:
-            if kenn:
-                waende.add(kenn)
+        if laengs and kenn:
+            waende[kenn] = waende.get(kenn, 0.0) + z1 - z0
+        if laengs and z1 - z0 > ak.KURZ * laenge and not kenn:
             continue
         roh[i] = (z0, z1, typ, d, _flaeche(f), laengs, kenn, geo)
-    # kurze Längsflächen auf der Trägerfläche einer Wand (Mantelstück zwischen Ende und Fenster) gehören zur Wand
+    # Wände = Trägerflächen, deren Längsflächen zusammen mehr als die halbe Länge überdecken; jede Längsfläche darauf gehört zur Wand
+    # (auch das Mantelstück zwischen Ende und Fenster). Eine längere Längsfläche, die auf keiner Wand liegt (Stufe am
+    # Ende, Flanke einer tiefen Ausklinkung), gehört zum Endmerkmal (Sonderkonturen-Test 29.11.2026)
+    waende = {k for k, z in waende.items() if z > ENDE_WAND * laenge}
     info = {i: v[:6] + (v[7],) for i, v in roh.items() if not (v[5] and v[6] in waende)}
     kf = TopTools_IndexedDataMapOfShapeListOfShape()
     TopExp.MapShapesAndAncestors_s(lok, TopAbs_EDGE, TopAbs_FACE, kf)

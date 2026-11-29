@@ -8,6 +8,7 @@ offen bzw. hat doppelte Segmente. Dann steht ein Hinweis beim Teil und der Prüf
 
 E1 Prüf-STEPs: jedes Ende hat Prüfwerte, kein Fehlalarm, gerade Enden Tiefe 0, ebene Enden in ihrer Ebene,
    Gehrung 45° über 60 mm Tiefe 60 mm, komplexe Enden „wahrscheinlich“.
+   Dazu die Sonderkonturen (Schlitz, Stufe, Sattel, V-Kerbe, Zapfen, Abzweig, Fischmaul, Halbkreis): kein Fehlalarm.
 E2 Widersprüche werden gemeldet: Klasse der Flächen anders als die Form, Kanten neben der Ebene, offene Kontur,
    doppelte Segmente, Form nicht erkannt.
 E3 Unsicheres Ende: Hinweis beim Teil, Erkennungssicherheit „enden“ unsicher, Prüfstatus prüfen.
@@ -42,7 +43,7 @@ def zug(*punkte):
 
 g.einstellen({"abwicklungskern": "an", "ende_a": "geometrie"})
 dateien = sorted(list((HIER / "step").glob("*.step")) + list((HIER / "step_referenz_konturen").glob("R0*.step"))
-                 + list((HIER / "step_konturen").glob("*.step")))
+                 + list((HIER / "step_konturen").glob("*.step")) + list((HIER / "step_sonderkonturen").glob("S*.step")))
 n = 0
 for p in dateien:
     for t in g.analysiere_datei(p):
