@@ -17701,7 +17701,7 @@ def kapitel_lizenz(i):
            "Lizenzschlüssel</b> aus. Jeder Rechner holt es sich mit <b>Mit Lizenzschlüssel aktivieren …</b> (gleicher "
            "Schlüssel, Anfrage an Patrick); es wird dabei kein zusätzlicher Platz belegt.")
     i.abschnitt("Lizenz-Werkzeug: Hauptfenster (nur Patrick)", marke="lizenz_werkzeug_fenster")
-    i.text("Das Lizenz-Werkzeug sieht seit 0.9.572 aus wie das Programm und folgt Windows hell oder dunkel. Oben "
+    i.text("Das Lizenz-Werkzeug sieht seit 0.9.573 aus wie das Programm und folgt Windows hell oder dunkel. Oben "
            "stehen Lizenzordner und Schlüssel, rechts <b>Ordner öffnen</b>, <b>Update-Schlüssel …</b>, "
            "<b>Entwickler-Ausweis …</b> und <b>Lizenzen 2.0 (Lizenzschlüssel) …</b>; <b>Schlüssel erzeugen …</b> "
            "erscheint nur, solange es noch keinen Schlüssel gibt. Darunter meldet ein gelbes Hinweisband Lizenzen, "

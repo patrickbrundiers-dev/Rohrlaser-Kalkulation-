@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.572", "<b>Lizenz-Werkzeug im Design des Programms</b> (nur Patrick): folgt Windows hell oder dunkel, "
+    ["0.9.573", "<b>Lizenz-Werkzeug im Design des Programms</b> (nur Patrick): folgt Windows hell oder dunkel, "
                 "Erinnerung als lesbares Hinweisband statt hellem Text auf Orange, markierte Zeilen (abgelaufen, "
                 "läuft ab, gesperrt) mit passender Schrift und Zeichen, Tabelle ohne Querscrollen, blauer Hauptknopf "
                 "<i>Lizenz erstellen …</i>, seltene Aktionen unter <i>Weitere Aktionen</i> [[lizenz_werkzeug_fenster]].",
