@@ -247,6 +247,23 @@ def protokoll(db, grenze=500):
     return [dict(zip(("zeit", "kuerzel", "platz", "art", "objekt", "text"), z)) for z in zeilen]
 
 
+def platz_name_eintragen(db):
+    """Anzeigenamen aus dem Arbeitsplatz-Assistenten (Paket C) beim ersten Start eintragen, solange der Platz noch
+    seine Kennung als Namen trägt (ein Name des Verwalters bleibt). Ergebnis: True, wenn eingetragen."""
+    from . import zugang_daten
+    s = _s(db)
+    name = getattr(s, "platz_name", "")
+    if not name or s.nur_lesen:
+        return False
+    try:
+        with db.con:
+            n = db.con.execute(f"UPDATE {zugang_daten.ARBEITSPLAETZE} SET name=? WHERE upper(platz)=upper(?) AND "
+                               "(name IS NULL OR name = '' OR upper(name) = upper(platz))", (name, s.platz)).rowcount
+    except db_verbindung.DbFehler:
+        return False
+    return bool(n)
+
+
 # ------------------------------------------------------------------------------------------------ Anwesenheit
 def puls(db, offen=None, zeilen=None, ende=False):
     """Eigene Anwesenheit melden und die eigenen Reservierungen verlängern. offen: {Nummer: seit} der hier

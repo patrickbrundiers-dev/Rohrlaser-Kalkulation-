@@ -21,6 +21,18 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.567", "<b>Installation des Servers</b> ([[admin_server]]): Arbeitsplätze finden den Server im Netz "
+                "(<i>Im Netz suchen</i> bzw. Adresse prüfen), sehen Fingerabdruck und Version, bekommen einen Namen und "
+                "testen die Verbindung vor der Anmeldung. Der Einrichtungs-Assistent am Server kennt die Arten Standard, "
+                "Benutzerdefiniert, Erweitert und Update, prüft am Ende alles wie ein Arbeitsplatz, fasst jeden Schritt "
+                "zusammen und wiederholt nach einem Fehler ab genau diesem Schritt. Deinstallieren sichert zuerst und "
+                "lässt die Daten stehen. <b>Update des Servers</b>: umgestellt wird nur nach einer guten, frischen "
+                "Sicherung (sonst macht der Server-Dienst sie zuerst), jedes Update steht im Serverprotokoll, und "
+                "<i>rollback</i> am Server holt den Stand vor dem Update zurück. Für die IT gibt es neben dem "
+                "IT-Handbuch fünf Handbücher: Server-Installation, Arbeitsplatz, Administration, Fehlersuche und "
+                "Notfall.",
+     "Server im Netz finden, Assistent mit Varianten, Funktionstest und Wiederholen, sichere Deinstallation; "
+     "Update nur mit Pflichtsicherung, Protokoll und Rückweg."],
     ["0.9.566", "<b>Serververwaltung</b> ([[admin_server]]): Verwalter sehen unter <i>Datei → Serververwaltung …</i> "
                 "den Zustand des Servers (CPU, Arbeitsspeicher, Platte, Laufzeit, Datenbank, Sicherung), alle Benutzer "
                 "mit letzter Anmeldung und Sperren, die Sitzungen mit Abmelden, die Anmelde-Historie, alle "

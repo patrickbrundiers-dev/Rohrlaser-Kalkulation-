@@ -670,6 +670,7 @@ class Waechter:
         self.seit = time.strftime("%Y-%m-%d %H:%M:%S")
         self._zuletzt = -1e9
         self._hba = None
+        self._tabellen = False          # einmal je Start: eigene Tabellen anlegen (Server älterer Version, Paket D)
 
     def sicherungen_melden(self, con):
         """Liste der Sicherungen in die Serverinfo (nur wenn sie sich geändert hat)."""
@@ -725,6 +726,10 @@ class Waechter:
         eigene = con is None
         con = con or self.verbinden_app()
         try:
+            if not self._tabellen:
+                with con.transaction():
+                    einrichten(con)
+                self._tabellen = True
             if time.monotonic() - self._zuletzt >= LEBENSZEICHEN_S:
                 self.vorher = systemwerte(self.server.daten, self.vorher)
                 lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server)), self.seit, self.version)

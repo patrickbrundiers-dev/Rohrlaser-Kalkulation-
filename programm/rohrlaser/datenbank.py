@@ -438,6 +438,11 @@ class Datenbank:
         # PostgreSQL: öffnen zwei Programme gleichzeitig (Kalkulation und Auslastung, zwei Fenster), richtet nur eines
         # die Tabellen und Trigger ein, das andere wartet (Lasttest Phase 8: sonst „deadlock detected“)
         sperre = not db_verbindung.ist_sqlite(self.con)
+        heben = None
+        if self.server is not None and self.server.zustand == "heben":    # Paket D 29.11.: Pflichtsicherung
+            from . import VERSION, server_update
+            server_update.vor_heben_sichern(self, VERSION)
+            heben = server_update.heben_beginnen(self, VERSION, SCHEMA_VERSION)
         if sperre:
             self.con.commit()
             self.con.execute("SELECT pg_advisory_lock(73100)")
@@ -493,6 +498,16 @@ class Datenbank:
                     server_betrieb.pflege_fertig(self.con, VERSION, SCHEMA_VERSION)
                 self.server.zustand = server_betrieb.OK
                 self.server.pflicht = VERSION
+                if heben is not None:
+                    from . import server_update
+                    server_update.heben_ende(self, heben, VERSION, SCHEMA_VERSION)
+        except BaseException as e:
+            if heben is not None:
+                from . import VERSION, server_update
+                with contextlib.suppress(Exception):
+                    self.con.rollback()
+                    server_update.heben_ende(self, heben, VERSION, SCHEMA_VERSION, fehler=e)
+            raise
         finally:
             if sperre:
                 self.con.commit()

@@ -33,6 +33,7 @@ import os
 import re
 import secrets
 import socket
+import time
 from pathlib import Path
 
 from . import db_verbindung, pg_lokal, server_dienst
@@ -226,6 +227,8 @@ class ZentralerServer(pg_lokal.LokalerServer):
 
     def _port_waehlen(self):
         with socket.socket() as s:
+            if os.name != "nt":     # Neustart: alte Verbindungen in TIME_WAIT sind kein „belegt“ (ein laufender
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)    # Server meldet weiter belegt)
             try:
                 s.bind(("0.0.0.0", self.port))
             except OSError:
@@ -470,7 +473,7 @@ def ca_pfad(merk_pfad, merk):
     return Path(merk_pfad).resolve().parent / (merk.get("ca") or CA_DATEI)
 
 
-def verbinden_einrichten(merk_pfad, zugang, adresse=None, kuerzel=""):
+def verbinden_einrichten(merk_pfad, zugang, adresse=None, kuerzel="", platz_name=""):
     """Arbeitsplatz auf den Server umstellen: Zertifikat ablegen, Merkdatei mit art=server schreiben. Die bisherige
     Merkdatei (lokales PostgreSQL) bleibt als 'vorher' darin, ihre Daten bleiben unverändert im Ordner Daten/pg
     (zurück_lokal stellt sie wieder her). Die alte Merkdatei kommt zusätzlich als Kopie *.lokal daneben."""
@@ -483,7 +486,10 @@ def verbinden_einrichten(merk_pfad, zugang, adresse=None, kuerzel=""):
     if merk_pfad.exists() and (datenspeicher.merkdatei_lesen(merk_pfad) or {}).get("art") != ART:
         kopie = merk_pfad.with_name(merk_pfad.name + ".lokal")
         kopie.write_bytes(merk_pfad.read_bytes())
-    tmp = datenspeicher._merkdatei_schreiben(merk_pfad, merk_werte(zugang, adresse, kuerzel, vorher))
+    werte = merk_werte(zugang, adresse, kuerzel, vorher)
+    if platz_name:
+        werte["platz_name"] = " ".join(str(platz_name).split())[:60]
+    tmp = datenspeicher._merkdatei_schreiben(merk_pfad, werte)
     os.replace(tmp, merk_pfad)
 
 
@@ -535,6 +541,7 @@ class Sitzung:
         self.port = w.get("port", PORT)
         self.pflicht = w.get("pflicht", "")
         self.platz = w.get("platz") or platz()
+        self.platz_name = w.get("platz_name", "")       # Anzeigename aus dem Arbeitsplatz-Assistenten (Paket C)
 
     @property
     def nur_lesen(self):
@@ -671,7 +678,7 @@ def oeffnen(merk_pfad, merk=None, programm=None, schema=None):
                                     f"({programm}) öffnet nur zum Ansehen.")
     s = Sitzung(kuerzel=k, login=z["benutzer"], rolle=ROLLE_APP if app else ROLLE_LESEN, verwalter=verw and app,
                 zustand=zustand, meldung=meldung, name=info.get("name") or merk.get("name", ""), host=z["host"],
-                port=z["port"], pflicht=info.get("programm", ""))
+                port=z["port"], pflicht=info.get("programm", ""), platz_name=merk.get("platz_name", ""))
     z["rolle"] = s.rolle
     v = db_verbindung.PostgresVerbindung(z, passwort=pw, nur_lesen=s.nur_lesen)
     v.server = s
@@ -863,6 +870,13 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       Mitarbeiter abmelden: Verbindungen trennen, sein Programm schließt sich beim nächsten Puls
   schutz --ordner ORDNER [--entsperren KÜRZEL_ODER_ADRESSE]
       Sperren des Anmeldeschutzes anzeigen bzw. aufheben (nach 5 Fehlversuchen je Kürzel, 20 je Adresse)
+  rollback --ordner ORDNER [--datei SICHERUNG.pgdump] [--ohne-ablage]
+      Server auf den Stand vor dem letzten Update zurück (letzte gute Sicherung „vor-update“; der jetzige Stand wird
+      vorher noch gesichert); danach die Arbeitsplätze im Update-Center auf die vorige Version zurückstellen
+  deinstallieren --ordner ORDNER [--pfad KOPIE_DER_SICHERUNG] [--ohne-sicherung]
+      Einrichtung entfernen: erst sichern, dann Dienst, Aufgaben, Firewall-Regeln und Freigabe austragen; die Daten
+      bleiben im Server-Ordner. Löschen der Daten nur mit --daten-loeschen --bestaetigung "DATEN LÖSCHEN" und einer
+      Kopie der Sicherung außerhalb des Server-Ordners (--pfad)
   aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME]
       Windows-Aufgabenplanung: Server und Rechner beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
@@ -879,7 +893,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("befehl", choices=("einrichten", "starten", "stoppen", "status", "benutzer", "zugang", "ablage",
                                          "rechnen", "uebernehmen", "dazunehmen", "vergleichen",
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
-                                         "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz"))
+                                         "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
+                                         "deinstallieren", "rollback"))
     p.add_argument("--ordner", required=True)
     p.add_argument("--admin")
     p.add_argument("--name", default="")
@@ -906,6 +921,9 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--netz", nargs="*")
     p.add_argument("--grund", default="")
     p.add_argument("--entsperren")
+    p.add_argument("--ohne-sicherung", action="store_true")
+    p.add_argument("--daten-loeschen", action="store_true")
+    p.add_argument("--bestaetigung", default="")
     a = p.parse_args(argv)
     lies = eingabe or (lambda frage: getpass.getpass(frage))
 
@@ -932,6 +950,15 @@ def main(argv=None, eingabe=None, ausgabe=print):
         ausgabe(f"Server läuft (Port {s.port}).")
         if neu:
             ausgabe("Neue Einstellungen (" + ", ".join(neu) + ") wirken nach dem nächsten Neustart des Servers.")
+    elif a.befehl == "rollback":             # Paket D 29.11.: zurück auf den Stand vor dem letzten Update
+        from . import server_update
+        server_update.rollback(s, a.datei, melden=ausgabe, mit_ablage=not a.ohne_ablage)
+    elif a.befehl == "deinstallieren":       # Paket C 29.11.: Daten bleiben, außer ausdrücklich bestätigt
+        from . import server_entfernen
+        erg = server_entfernen.entfernen(s, ausgabe=ausgabe, sichern=not a.ohne_sicherung, kopie_nach=a.pfad,
+                                         daten_loeschen=a.daten_loeschen, bestaetigung=a.bestaetigung)
+        ausgabe(f"Fertig: {len(erg['entfernt'])} Teile entfernt, Daten {erg['daten']}"
+                + (f", {len(erg['warnungen'])} Warnungen" if erg["warnungen"] else "") + ".")
     elif a.befehl == "dienst":
         if a.entfernen:
             ausgabe("Dienst ausgetragen." if server_dienst.dienst_entfernen(s) else "Kein Dienst eingetragen.")
@@ -1114,8 +1141,30 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
         # Anmeldedienst für den Entwickler-Ausweis (Zugangssystem Paket E)
         zugang_server.bearbeiten(ablage_, lambda: s.verwalter_verbinden(DATENBANK), kennung,
                                  info.get("umgebung") or "produktiv", gesehen=gesehen, protokoll=ausgabe)
-    return server_rechnen.Rechner(verbinden, ablage_, befehl, VERSION, prozesse=prozesse, ausgabe=ausgabe,
-                                  nebenbei=nebenbei)
+    r = server_rechnen.Rechner(verbinden, ablage_, befehl, VERSION, prozesse=prozesse, ausgabe=ausgabe,
+                               nebenbei=nebenbei)
+    r.suche = suche_starten(s, ausgabe)         # Arbeitsplatz-Assistent findet den Server im Netz (Paket C 29.11.)
+    return r
+
+
+def suche_starten(s, ausgabe=print, port=None):
+    """Antwort auf die Serversuche der Arbeitsplätze (server_finden) starten. Ergebnis: Antworter oder None."""
+    from . import VERSION, server_finden
+    if not server_finden.aus_umgebung():
+        return None
+    stand = {}
+
+    def inhalt():
+        if not stand or time.monotonic() - stand["zeit"] > 300:     # Name/Adressen/Ablage alle 5 min neu lesen
+            pfad = s.daten / ZUGANG_DATEI
+            z = zugangsdatei_lesen(pfad) if pfad.exists() else None
+            schema = ""
+            with contextlib.suppress(Exception), s.verwalter_verbinden(DATENBANK) as c:
+                schema = str(info_lesen(c).get("schema") or "")
+            stand.update(zeit=time.monotonic(), antwort=server_finden.antwort_inhalt(z, VERSION, schema) if z else None)
+        return stand["antwort"]
+    a = server_finden.Antworter(inhalt, port=port or server_finden.SUCH_PORT, ausgabe=ausgabe)
+    return a if a.starten() else None
 
 
 def konsole_main(argv):

@@ -67,4 +67,27 @@ with tempfile.TemporaryDirectory() as tmp:
                         "Störungen und Lösungen", "Abnahme-Checkliste"):
             assert kapitel in text, kapitel
         ok("Text im PDF: Version, Port, Verbindungen, Zertifikat, Sicherung, alle Befehle, alle Kapitel")
+with tempfile.TemporaryDirectory() as tmp:     # Paket E (29.11.2026): Handbücher A–E je Zielgruppe
+    pfade = it.alle_erzeugen(tmp)
+    assert len(pfade) == 1 + len(it.HANDBUECHER) == 6, pfade
+    for p in pfade:
+        assert p.read_bytes().startswith(b"%PDF") and p.stat().st_size > 20_000, p
+    try:
+        import pypdfium2 as pdfium
+    except ImportError:
+        pdfium = None
+    if pdfium:
+        erwartet = {"A_": ["Handbuch A", "Abnahme", "Deinstallation"], "B_": ["Handbuch B", "Fingerabdruck",
+                    "Im Netz suchen"], "C_": ["Handbuch C", "Administration im Alltag", "rollback"],
+                    "D_": ["Handbuch D", "Fehlersuche Schritt für Schritt", "Support-Paket"],
+                    "E_": ["Handbuch E", "Notfallblatt", "zurueckholen"]}
+        for p in pfade[1:]:
+            pdf = pdfium.PdfDocument(str(p))
+            text = re.sub(r"\s+", " ", "\n".join(pdf[i].get_textpage().get_text_range() for i in range(len(pdf))))
+            pdf.close()
+            for k, worte in erwartet.items():
+                if k in p.name:
+                    for w in worte:
+                        assert w in text, (p.name, w)
+    ok("Handbücher A–E: Server-Installation, Arbeitsplatz, Administration, Fehlersuche, Notfall")
 print("alle Prüfungen bestanden")
