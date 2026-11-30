@@ -24,9 +24,11 @@ NEUERUNGEN = [
     ["0.9.586", "<b>Zusatzarbeiten-Vorschläge wieder lesbar</b>: In der Spalte <i>Gewinde · Zusatzarbeiten</i> standen "
                 "bei einem Vorschlag nur noch ✓ und ✗ und davor <i>＋ …</i>, weil die Spalte nur für den Text "
                 "eingepasst wurde und die Knöpfe ihm den Platz nahmen. Jetzt wird die Spalte samt ✓/✗ eingepasst und "
-                "der Text nicht mehr umgebrochen, z. B. <i>＋ Feuerverzinken ?</i> ✓ ✗. Im einfachen Modus steht "
+                "der Text nicht mehr umgebrochen, z. B. <i>＋ Feuerverzinken ?</i> ✓ ✗. Im Menü des gelben Knopfs "
+                "<i>N Vorschläge</i> steht über <i>✓ für alle übernehmen</i> / <i>✗ für alle ablehnen</i> wieder fett "
+                "der Name der Zusatzarbeit mit Teilen und Positionen (die Überschriften waren unsichtbar). Im einfachen Modus steht "
                 "neben <i>Vorgeschlagene Arbeiten übernehmen</i>, was vorgeschlagen ist [[zusatz_erkennen]].",
-     "Zusatzarbeiten-Vorschläge: Name wieder neben ✓/✗ sichtbar, im einfachen Modus aufgelistet"],
+     "Zusatzarbeiten-Vorschläge: Name wieder neben ✓/✗ und im Menü „für alle“ sichtbar, im einfachen Modus aufgelistet"],
     ["0.9.585", "<b>Ovalrohre aus der STEP vollständig</b> (Supportpaket): Ein als Flachoval, Halbflachoval oder "
                 "Elliptisch erkanntes Rohr bekommt jetzt seine Abmessung (<i>FO 40x20x1,5</i>, <i>HFO …</i>, "
                 "<i>EL …</i>), die der Import in den Stammdaten anlegt; vorher blieb das Profil leer. Beim Flachoval "

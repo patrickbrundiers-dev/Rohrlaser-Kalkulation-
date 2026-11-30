@@ -98,6 +98,11 @@ texte = [e[0] for e in s.vorschlag_menue_aktionen() if e]
 assert any(t.startswith("Feuerverzinken · 2 Teile") for t in texte) and "    ✓ für alle übernehmen" in texte, texte
 s._vorschlag_menue_fuellen()
 assert any(a.text() == "Alle Vorschläge übernehmen" for a in s.vorschlag_menue.actions())
+# Name der Zusatzarbeit sichtbar über ✓/✗ (addSection zeigte im Stil Fusion keinen Text, Patrick 30.11.2026)
+from PySide6.QtWidgets import QLabel, QWidgetAction  # noqa: E402
+titel = [a.defaultWidget().text() for a in s.vorschlag_menue.actions()
+         if isinstance(a, QWidgetAction) and isinstance(a.defaultWidget(), QLabel)]
+assert any(x.startswith("Feuerverzinken · 2 Teile") for x in titel), titel
 zeilen_fvz = list(je_name["Feuerverzinken"])
 assert s.vorschlaege_uebernehmen(namen={"Feuerverzinken"}) == 2
 for r in zeilen_fvz:

@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QFormLayout, QInputDialog, QMenu, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QProgressDialog, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStyle, QTableView,
     QStyleOptionViewItem, QTabWidget, QTextBrowser, QToolButton, QToolTip,
-    QVBoxLayout, QWidget)
+    QVBoxLayout, QWidget, QWidgetAction)
 
 from . import abmessung, anbau, profil_neu, blech, drehfraes_preis, dreid, fracht_angebot, ausgabe, naht, rechnen, schneidweg, step, tastatur, \
     teilen, virtuell, vorschau, zukauf, zukauf_ek, baugruppe, bg_mengen, blech_preis, hintergrund
@@ -7261,7 +7261,17 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if e is None:
                 m.addSeparator()
             elif e[1] is None:
-                m.addSection(e[0])
+                # Überschrift je Zusatzarbeit als eigene fette Zeile: addSection zeigt im Stil Fusion (und mit dem
+                # Stylesheet) keinen Text, dann standen nur „✓ für alle übernehmen“/„✗ …“ ohne Namen da (Patrick
+                # 30.11.2026: „nicht was es ist“)
+                if m.actions() and not m.actions()[-1].isSeparator():
+                    m.addSeparator()
+                titel = QLabel(e[0])
+                titel.setStyleSheet("font-weight: 600; padding: 6px 12px 2px 12px;")
+                w = QWidgetAction(m)
+                w.setDefaultWidget(titel)
+                w.setText(e[0])
+                m.addAction(w)
             else:
                 m.addAction(e[0], e[1])
 
