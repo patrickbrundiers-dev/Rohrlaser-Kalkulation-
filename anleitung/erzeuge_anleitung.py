@@ -6514,7 +6514,7 @@ def kapitel_optimieren(i):
             "wählt das Programm die schnellste Folge. Das gilt auch für die Leerwege der Laserzeit. <b>Lange "
             "Ausschnitte</b> (länger als 100 mm) kommen nach den Konturen in ihrem Bereich; dort fährt der Kopf über sie, "
             "die Zeile unten zeigt einen Hinweis, das Teil wird trotzdem bearbeitet.",
-            "<b>So wenig Drehungen wie nötig</b> (seit 0.9.598): Innerhalb dieser Regeln schneidet das Programm erst "
+            "<b>So wenig Drehungen wie nötig</b> (seit 0.9.599): Innerhalb dieser Regeln schneidet das Programm erst "
             "alle Konturen einer Seite und dreht dann zur nächsten; unter den Folgen mit den wenigsten Drehungen gilt "
             "die schnellste. Der Anfangsschnitt sticht auf der Seite der ersten Kontur ein, der Endschnitt auf der "
             "Seite der letzten, davor und danach dreht das Rohr also nicht. Muss wegen der 100 mm doch öfter gedreht "
@@ -10247,6 +10247,9 @@ def kapitel_baugruppen(i):
            "weggeschnitten ist; ein Schnitt mit Abstand zur Innenwand, RP-Profile am Anschlag und offene Profile "
            "aus einem Rohr bleiben unverändert. Ein Fenster genau so breit wie die Innenweite ist ebenso ein "
            "Schnitt auf 0.")
+    i.text("Seit 0.9.598 läuft diese Prüfung auch bei Rohren schnell, deren Eckradien in der STEP aus sehr vielen "
+           "kurzen Stücken bestehen (vorher über eine halbe Stunde je Teil, jetzt Sekunden bis wenige Minuten). "
+           "Die Messwerte sind dieselben.")
     i.abschnitt("Spalt zwischen zwei Teilen", marke="naht_spalt")
     i.text("Liegt zwischen zwei Teilen ein kleiner Spalt (z. B. Blech 1,5 mm neben dem Rohr), erkennt der STEP-Import "
            "dort trotzdem eine Naht und graviert den Umriss bzw. die Positionsmarke genau unter das Blech auf die "

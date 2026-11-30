@@ -1988,6 +1988,35 @@ def _merkmale_je_ende_trennen(merkmale, konturzuege, faces, zmin, zmax, tol):
             if zuege:
                 merkmale[(schl, g)] = dict(m, faces=flaechen[g], kanten=[e for zug in zuege for e in zug])
 
+def _profil_mit_loch(ws, tr, hoehe):
+    """Volles Hohlprofil für _null_schnitte in einem Zug: Außenkontur als Fläche, Innenkonturen als Löcher, einmal
+    über die Länge gezogen. Ersetzt Außenkörper minus Innenkörper: diese Differenz brauchte bei Ecken aus
+    Linienzügen mit 1000 Punkten (Schnitt durch nicht analytische Eckflächen) über eine halbe Stunde je Teil
+    (ZNG_10186133, 30.11.2026). Geprüft wird das Volumen (außen minus innen); passt es nicht, None (dann der alte
+    Weg)."""
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
+    try:
+        draehte = [TopoDS.Wire(BRepBuilderAPI_Transform(w[1], tr, True).Shape()) for w in ws]
+        einzeln = []
+        for d in draehte:
+            mf = BRepBuilderAPI_MakeFace(d, True)
+            if not mf.IsDone():
+                return None
+            einzeln.append(_flaeche(mf.Face()))
+        soll = einzeln[0] - sum(einzeln[1:])
+        for umgekehrt in (True, False):
+            mf = BRepBuilderAPI_MakeFace(draehte[0], True)
+            for d in draehte[1:]:
+                mf.Add(TopoDS.Wire(d.Reversed()) if umgekehrt else d)
+            if not mf.IsDone():
+                continue
+            if soll > 0 and abs(_flaeche(mf.Face()) - soll) <= 1e-4 * einzeln[0]:
+                return BRepPrimAPI_MakePrism(mf.Face(), gp_Vec(0, 0, hoehe)).Shape()
+    except Exception:  # noqa: BLE001 – dann der alte Weg über die Differenz
+        return None
+    return None
+
+
 NULL_AUFMASS = 0.1      # mm: Schnitt genau in der Ebene einer Innenwand („auf 0“) so weit vor der Wand messen (0 = aus,
 #                         nur Hinweis); Einstellung step_null_aufmass (Patrick 25.11.2026, Transportschiene)
 NULL_HINWEIS = "Schnitt auf 0"
@@ -2041,12 +2070,14 @@ def _null_schnitte(lok, ws, zmin, zmax, aufmass):
         mf = BRepBuilderAPI_MakeFace(TopoDS.Wire(BRepBuilderAPI_Transform(draht, tr, True).Shape()), True)
         return BRepPrimAPI_MakePrism(mf.Face(), gp_Vec(0, 0, zmax - zmin)).Shape() if mf.IsDone() else None
 
-    profil = huelle(ws[0][1])
-    for w in ws[1:]:
-        h = huelle(w[1])
-        if profil is None or h is None:
-            return lok, 0
-        profil = _boolesch("cut", profil, h)
+    profil = _profil_mit_loch(ws, tr, zmax - zmin)      # ohne Boolesche Rechnung (Tempo, 30.11.2026)
+    if profil is None:
+        profil = huelle(ws[0][1])
+        for w in ws[1:]:
+            h = huelle(w[1])
+            if profil is None or h is None:
+                return lok, 0
+            profil = _boolesch("cut", profil, h)
     if profil is None:
         return lok, 0
     schichten = []
