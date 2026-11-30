@@ -1464,7 +1464,9 @@ class EinfachBereich(QWidget):
         self.vorschlag_knopf = _knopf("Vorgeschlagene Arbeiten übernehmen", self.vorschlaege,
                                       "Vom Programm erkannte Zusatzarbeiten (z. B. Gewinde aus Bohrungen) übernehmen")
         zeile.addWidget(self.vorschlag_knopf)
-        zeile.addStretch(1)
+        self.vorschlag_info = QLabel()
+        self.vorschlag_info.setWordWrap(True)
+        zeile.addWidget(self.vorschlag_info, 1)
         zeile.addWidget(_knopf("Neu berechnen", lambda: self.loesen("optimieren"),
                                "Stangen optimieren und alle Preise neu rechnen"))
         fert.inhalt.addLayout(zeile)
@@ -1568,6 +1570,15 @@ class EinfachBereich(QWidget):
         self.vorschlag_knopf.setText(f"Vorgeschlagene Arbeiten übernehmen ({vorschl})" if vorschl else
                                      "Keine offenen Vorschläge")
         self.vorschlag_knopf.setEnabled(bool(vorschl) and self._darf_aendern())
+        # Was vorgeschlagen ist, steht daneben (Patrick 30.11.2026: „nicht was es ist“): je Zusatzarbeit die Teile
+        je = {}
+        for v in (x for vs in getattr(s.pos_modell, "vorschlaege", ()) or () for x in vs or ()):
+            je[v["name"]] = je.get(v["name"], 0) + 1
+        text = ", ".join(f"{n} ({k} Teil{'e' if k != 1 else ''})" for n, k in je.items())
+        self.vorschlag_info.setText(f"Vorschläge: {text}" if text else "")
+        self.vorschlag_knopf.setToolTip("Vom Programm erkannte Zusatzarbeiten übernehmen" +
+                                        (f": {text}. Einzeln annehmen oder ablehnen: Positionen → ✓/✗ in der Spalte "
+                                         "„Gewinde · Zusatzarbeiten“" if text else ""))
         zus = g["zusatz"] + g["bearbeitung"]
         self.zusatz_text.setText(f"Zusatzarbeiten und Bearbeitung in der Kalkulation: {bm.euro(zus)}" if aktuell and zus
                                  else "Noch keine Zusatzarbeiten." if aktuell else "")
