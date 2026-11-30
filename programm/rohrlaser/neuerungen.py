@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.593", "<b>Stangen und Nesting in einer Gestaltung</b>: Stangenbild-Übersicht, Detail, Abmessungs-Fenster "
+                "und Nesting-Arbeitsplatz nutzen jetzt dieselbe <b>Stangentabelle</b> (Nr., Abmessung, Länge, "
+                "Belegungsbalken, Teile, Belegt bis, Rest inkl. Greiferrest, Ausnutzung, Status; sortierbar, Suche, "
+                "Abmessung, <i>Nur auffällige</i>) und dasselbe <b>Stangen-Detail</b> mit Kennzahlleiste und "
+                "Teiletabelle [[stangenbild]]. Das Detail steht neben der Tabelle; das Fenster beim Überfahren mit der "
+                "Maus und seine Einstellung entfallen. Der Nesting-Arbeitsplatz hat oben eine Kennzahlleiste mit "
+                "Status-Marken, die Empfehlung als Hinweisband und seltene Aktionen unter <i>Weitere Aktionen</i> "
+                "[[nesting]]. Ausnutzung grün ab 85 %, gelb ab 60 %. Rechnung und Nesting-Ergebnisse sind unverändert; "
+                "die Übersicht ist bei 2.000 Stangen gut doppelt so schnell.",
+     "Stangenbild, Abmessungs-Fenster und Nesting-Arbeitsplatz einheitlich: gleiche Stangentabelle und Detail"],
     ["0.9.591", "<b>Mess-Tafel nennt Zeit und Kosten der Kontur</b>: Ein Klick im 3D auf eine Kontur oder ein Rohrende "
                 "zeigt im Editor jetzt neben der Schnittlänge auch die <b>Bearbeitung</b> – Sekunden und € je Teil "
                 "mit dem Anteil an der ganzen Bearbeitung, dieselben Zahlen wie im Strukturbaum "
