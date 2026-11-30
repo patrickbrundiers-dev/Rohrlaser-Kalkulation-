@@ -21,13 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.597", "<b>Alle Seiten im Angebot im selben Stil</b> wie Stangenbild und Nesting-Arbeitsplatz: "
+    ["0.9.598", "<b>Alle Seiten im Angebot im selben Stil</b> wie Stangenbild und Nesting-Arbeitsplatz: "
                 "<i>Zeiten &amp; Arbeitskosten</i>, <i>Zusatzarbeiten</i>, <i>Auswertung</i> und <i>Nachkalkulation</i> haben "
                 "oben eine Kennzahlleiste (dieselben Zahlen wie bisher in den Summenzeilen), Erklärungen stehen als blaues "
                 "Hinweisband, Tabellen ohne Zeilennummern mit linksbündigem Kopf und ohne Gitter; Positionen und "
                 "Kalkulation behalten den Zeilenkopf zum Auf- und Zuklappen [[zeiten]] [[nachkalkulation]]. Die Rechnung "
                 "ist unverändert.",
      "Seiten im Angebot einheitlich: Kennzahlleisten, Hinweisbänder, gleiche Tabellen"],
+    ["0.9.597", "<b>Server aktualisieren zeigt den Fortschritt</b>: Beim Laden der Update-Pakete steht im Fenster "
+                "<i>Server aktualisieren</i>, wie viele MB schon geladen sind, statt die ganze Zeit 0 %. Der "
+                "Server-Dienst meldet sich auch während eines langen Auftrags weiter (Update, große Messung); vorher "
+                "zeigte die Serververwaltung in dieser Zeit fälschlich „Der Server-Dienst antwortet seit … min "
+                "nicht“ [[admin_server]].",
+     "Server-Update mit Fortschritt in MB, kein Fehlalarm „antwortet nicht“ während langer Aufträge"],
     ["0.9.596", "<b>Stangen und Nesting in einer Gestaltung</b>: Stangenbild-Übersicht, Detail, Abmessungs-Fenster "
                 "und Nesting-Arbeitsplatz nutzen jetzt dieselbe <b>Stangentabelle</b> (Nr., Abmessung, Länge, "
                 "Belegungsbalken, Teile, Belegt bis, Rest inkl. Greiferrest, Ausnutzung, Status; sortierbar, Suche, "

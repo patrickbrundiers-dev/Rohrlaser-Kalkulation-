@@ -927,6 +927,8 @@ def kapitel_betrieb(i):
            "prüft Signatur und Prüfsummen, lehnt ältere Stände ab und nimmt den Auftrag nur von einem Login mit "
            "Verwalterrecht an (die Datenbank trägt den Login selbst ein). Dann:")
     i.liste("Pflichtsicherung mit Rücksicherungsprobe (Anlass <i>vor-update</i>).",
+            "Pakete laden: der Arbeitsplatz zeigt geladene und gesamte MB (ab 0.9.597); Lebenszeichen und "
+            "Anmeldeschutz des Dienstes laufen dabei weiter.",
             "Jede Programmdatei, die von der neuen Version abweicht, wird getauscht, egal wie viele Versionen "
             "dazwischen liegen; die alten Dateien bleiben bis zum nächsten Update in <i>_update\\alt</i>, bei einem "
             "Fehler kommt alles zurück.",
@@ -1067,6 +1069,10 @@ def kapitel_stoerungen(i):
         ["Server-Protokoll wächst schnell, viele Anmeldungen „Rohrlaser-Kalkulation (Wartung)“",
          "Server-Dienst baute vor 0.9.582 je Runde zwei neue Verbindungen auf (rund 1.400 je Stunde, 15 MB Protokoll "
          "am Tag)", "ab 0.9.582 hält er eine Verbindung und verbindet nur nach einem Abbruch neu; Server aktualisieren"],
+        ["„Der Server-Dienst antwortet seit N min nicht“ während „Server aktualisieren“ (0 %)",
+         "Server-Dienst vor 0.9.597 meldet sich während eines Auftrags (Pakete laden, lange Messung) nicht und zeigt "
+         "beim Laden keinen Fortschritt", "warten, im Programmordner des Servers wächst <i>_update\\pakete</i>; ab "
+         "0.9.597 meldet sich der Dienst weiter und zeigt MB und Prozent"],
         ["Große STEP-Importe langsam", "Rechner-Dienst läuft nicht oder VM zu klein",
          "Rechner-Aufgabe starten; CPU-Last prüfen, ggf. mehr vCPU"],
         ["Angebot bleibt „bearbeitet von …“", "Arbeitsplatz abgestürzt",
