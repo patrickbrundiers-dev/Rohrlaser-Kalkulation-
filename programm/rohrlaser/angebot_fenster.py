@@ -6712,7 +6712,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         selben Ordner (neu_einlesen.neuere_revision) oder eine andere. wahl (Tests): 'gemerkt', 'neuer', 'andere'
         oder None = Abfrage (stumm: gemerkte Datei). Ergebnis: Pfad, ANDERE (Dateidialog gewünscht bzw. nichts
         gemerkt) oder None (abgebrochen)."""
-        from . import neu_einlesen
+        from . import neu_einlesen, step_pruefung
         datei = self.step_der_position(p)
         if datei is None:
             return self.ANDERE
@@ -6722,6 +6722,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         elif wahl is None:
             box = QMessageBox(QMessageBox.Question, "STEP neu einlesen",
                               f"Zu dieser Position ist die Datei\n{datei}\ngemerkt."
+                              + (f"\n\n{stand}" if (stand := step_pruefung.datei_stand(p, datei)[1]) else "")
                               + (f"\n\nIm selben Ordner liegt eine neuere Datei: {neuer.name}" if neuer else ""),
                               parent=eltern or self)
             k_neu = box.addButton(f"Neuere Datei ({neuer.name})", QMessageBox.AcceptRole) if neuer else None

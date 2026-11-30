@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.590", "<b>Mess-Tafel nennt Zeit und Kosten der Kontur</b>: Ein Klick im 3D auf eine Kontur oder ein Rohrende "
+                "zeigt im Editor jetzt neben der Schnittlänge auch die <b>Bearbeitung</b> – Sekunden und € je Teil "
+                "mit dem Anteil an der ganzen Bearbeitung, dieselben Zahlen wie im Strukturbaum "
+                "[[ansicht_3d_bedienung]]. <b>STEP-Datei geändert?</b> Beim Einlesen merkt sich das Programm eine "
+                "Prüfsumme der Datei; <i>STEP neu einlesen</i> sagt damit, ob die gemerkte Datei seitdem "
+                "unverändert ist oder geändert wurde. Preise und Zeiten ändern sich dadurch nicht.",
+     "Mess-Tafel zeigt Zeit und Kosten der angeklickten Kontur; STEP neu einlesen meldet geänderte Datei"],
     ["0.9.589", "<b>STEP in falscher Einheit wird sofort gemeldet</b>: Eine Datei, in der ein Rohr 60 × 40 mm als "
                 "60 × 40 <i>Meter</i> steht, wurde bisher minutenlang gemessen und als plausibles Rohr "
                 "60.000 × 40.000 mm gezeigt. Jetzt prüft der STEP-Import vor der Messung die Größe jedes Körpers: Ist "

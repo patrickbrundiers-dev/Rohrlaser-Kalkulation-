@@ -44,8 +44,9 @@ Genauigkeit = richtig ÷ alles, was als diese Art gemeldet wurde. Es wird nur ge
 - Neu ist das Prüfteil R11 (Quadratrohr 100 × 100 × 3, Länge 484, 13 Schlitze, 2 Ausschnitte, 1 Langloch,
   2 Bohrungen Ø4, 2 gerade Enden): alle 20 Konturen richtig und eindeutig (Schneidbarkeit 1).
 - Dünn besetzt sind Gehrung (2), Sattel (2), Ausklinkung am Ende (1), Langloch (2); Sonderkonturen kommen nur im
-  erzeugten Prüfsatz vor (17). Die Konturen-Matrix für alle Profilarten (eigener Thread, PR #736) füllt das auf;
-  sobald sie in main ist, wird sie hier als weiterer Prüfsatz gezählt, nicht nachgebaut.
+  erzeugten Prüfsatz vor (17). Die Konturen-Matrix für alle Profilarten (74 Teile, `tests/test_konturen_matrix.py`,
+  seit 0.9.588) prüft Lage und Form gegen die STEP mit eigenem Test; sie hat keine Sollwerte je Merkmalsart und wird
+  hier deshalb nicht mitgezählt.
 
 ## Echte Dateien
 

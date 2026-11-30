@@ -159,6 +159,49 @@ def html(liste):
                                     + (f" ({x['grund']})" if x["grund"] else "") for x in offen)
 
 
+_SUMMEN = {}        # (Pfad, Größe, Änderungszeit) -> Prüfsumme: eine Baugruppe fragt je Körper dieselbe Datei
+
+
+def dateisumme(pfad):
+    """(SHA-256 der Datei als Hex, Größe in Byte) oder None (kein Pfad, Datei fehlt, nicht lesbar). Damit lässt sich
+    später sagen, ob die Datei seit dem Einlesen geändert wurde (goCAD-Abgleich 30.11.2026, Paket 3)."""
+    if not pfad:
+        return None
+    import hashlib
+    import os
+    try:
+        st = os.stat(pfad)
+        schluessel = (str(pfad), st.st_size, st.st_mtime_ns)
+        if schluessel not in _SUMMEN:
+            h = hashlib.sha256()
+            with open(pfad, "rb") as f:
+                for block in iter(lambda: f.read(1 << 20), b""):
+                    h.update(block)
+            if len(_SUMMEN) > 200:
+                _SUMMEN.clear()
+            _SUMMEN[schluessel] = h.hexdigest()
+        return _SUMMEN[schluessel], st.st_size
+    except OSError:
+        return None
+
+
+GLEICH, GEAENDERT, UNBEKANNT = "unverändert", "geändert", "unbekannt"
+
+
+def datei_stand(p, pfad):
+    """Ist die Datei pfad noch die, aus der die Position eingelesen wurde? (Stand, Text): GLEICH, GEAENDERT oder
+    UNBEKANNT (Position vor 0.9.590 eingelesen, Datei fehlt). Der Text ist für die Anzeige, "" bei UNBEKANNT."""
+    d = lesen((p or {}).get("step_merkmale")) or {}
+    alt, neu = d.get("pruefsumme"), dateisumme(pfad)
+    if not alt or neu is None:
+        return UNBEKANNT, ""
+    am = str(d.get("am") or "")[:16]
+    if neu[0] == alt:
+        return GLEICH, f"Die Datei ist seit dem Einlesen{' am ' + am if am else ''} unverändert."
+    return GEAENDERT, (f"Achtung: Die Datei wurde seit dem Einlesen{' am ' + am if am else ''} geändert "
+                       "(andere Prüfsumme). Die Position zeigt noch den alten Stand.")
+
+
 def speicherwert(m, gewinde_vorschlag=None, jetzt=None):
     """JSON für positionen.step_merkmale."""
     from .step import ampel
@@ -167,6 +210,9 @@ def speicherwert(m, gewinde_vorschlag=None, jetzt=None):
     d = dict(merkmale=merkmale(m, gewinde_vorschlag), datei=m.get("datei") or "", koerper=m.get("koerper") or "",
              am=str(jetzt), roh={k: m.get(k) for k in ROH if m.get(k) not in (None, "")}, korrekturen=[],
              ampel=farbe, ampel_gruende=list(gruende)[:3])
+    summe = dateisumme(m.get("_pfad"))
+    if summe:       # Stand der Datei beim Einlesen (datei_stand)
+        d["pruefsumme"], d["groesse"] = summe
     try:        # Importengine (20.11.2026): Kategorie, Konfidenz, Merkmale, Kennzahlen – einmal ermittelt, hier gespeichert
         from . import bauteil_analyse
         d["analyse"] = bauteil_analyse.speicherform(m)
