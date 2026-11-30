@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.595", "<b>Update-Center: Update-Datei herunterladen</b>. Bisher gab es im Programm keinen Weg zur Update-Datei "
+                "<i>Rohrlaser-Update.rlupdate</i>. Der neue Knopf <b>Update-Datei herunterladen …</b> lädt den neuesten "
+                "freigegebenen Stand von GitHub, prüft Prüfsumme und Signatur und speichert die Datei im gewählten "
+                "Ordner (USB-Stick, Netzlaufwerk); danach lässt sie sich gleich einspielen. Ein abgebrochener Download "
+                "wird fortgesetzt. Darunter steht derselbe Download als Link für den Browser [[update_center]].",
+     "Update-Center: Knopf „Update-Datei herunterladen …“ (geprüft, mit Ordnerwahl) und Download-Link"],
     ["0.9.594", "<b>STEP-Import: Geometrieart, nicht prüfbare Konturen, alle Kanten im Viewer</b>. Die Importanalyse "
                 "zeigt je Datei, ob sie echte Flächen (B-Rep), nur Facetten oder nur ein Dreiecksnetz enthält. "
                 "Facettierte Dateien heißen <i>Maße netzbegrenzt</i> und sind nie mehr still <i>korrekt</i>; eine "

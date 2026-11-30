@@ -191,6 +191,52 @@ def datei_auspacken(datei, ziel, namen=None):
     return ziel / update.DATEILISTE
 
 
+def datei_herunterladen(ziel, fortschritt=None, melden=None, quelle=None, arbeit=None):
+    """Update-Datei (.rlupdate) des letzten freigegebenen Release laden und als ziel speichern (Update-Center
+    „Update-Datei herunterladen …“, Patrick 30.11.2026). Erst als ziel.teil (Fortsetzen nach Abbruch wie beim
+    Online-Update), dann geprüft: Prüfsumme aus der .sha256 daneben, Aufbau (datei_pruefen) und Signatur der
+    Dateiliste – nur eine echte, unveränderte Datei landet unter ziel. Ergebnis: (Pfad, Dateiliste)."""
+    import hashlib
+    import shutil
+    import tempfile
+    quelle = quelle or update.DOWNLOAD_DATEI
+    ziel = Path(ziel)
+    if ziel.suffix != ENDUNG:
+        ziel = ziel.with_name(ziel.name + ENDUNG)
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    teil = ziel.with_name(ziel.name + ".teil")
+    erwartet = None
+    try:
+        text = update.holen(str(quelle) + ".sha256", timeout=15, grenze=4096).decode("ascii", "replace")
+        erwartet = (text.split() or [""])[0].lower() or None
+    except update.UpdateFehler:
+        erwartet = None             # ohne Prüfsumme zählen Aufbau und Signatur allein
+    update.holen(quelle, teil, fortschritt, timeout=update.DOWNLOAD_TIMEOUT_S, grenze=DATEI_MAX,
+                 warten=update.WIEDERHOLEN_S if update._ist_url(quelle) else (), melden=melden)
+    if erwartet:
+        h = hashlib.sha256()
+        with open(teil, "rb") as f:
+            for stueck in iter(lambda: f.read(1 << 20), b""):
+                h.update(stueck)
+        if h.hexdigest() != erwartet:
+            teil.unlink(missing_ok=True)
+            raise VerteilFehler("Die geladene Update-Datei ist unvollständig oder verändert (Prüfsumme passt nicht). "
+                                "Bitte noch einmal herunterladen; direkt nach einer Veröffentlichung kann der Upload "
+                                "noch ein paar Minuten laufen.")
+    tmp = Path(arbeit) if arbeit else Path(tempfile.mkdtemp(prefix="rlupdate_"))
+    try:
+        shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            liste = update.online_liste(str(datei_auspacken(teil, tmp, namen=())))
+        except update.UpdateFehler:
+            teil.unlink(missing_ok=True)
+            raise
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    os.replace(teil, ziel)
+    return ziel, liste
+
+
 # ------------------------------------------------------------------ Freigabe durch den Admin
 def freigabe_lesen(ordner):
     """Vorgaben im Update-Ordner (dict) oder {}. Felder: stand, pflicht, pflicht_ab (JJJJ-MM-TT), hinweis, wartung,

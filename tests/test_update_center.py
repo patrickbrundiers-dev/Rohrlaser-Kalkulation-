@@ -153,6 +153,33 @@ boese.write_bytes(b"kein zip")
 assert not u.datei_einspielen(str(boese)) and meldungen[-1].startswith("WARNUNG")
 ok("Update-Datei: eingespielt; ältere Version abgelehnt (Downgrade), kaputte Datei gemeldet")
 
+# Update-Datei herunterladen (Patrick 30.11.2026): „Release“ = Ordner mit .rlupdate und .sha256 daneben
+import hashlib  # noqa: E402
+rel = tmp / "release"
+rel.mkdir()
+shutil.copyfile(datei, rel / "Rohrlaser-Update.rlupdate")
+(rel / "Rohrlaser-Update.rlupdate.sha256").write_text(
+    hashlib.sha256(datei.read_bytes()).hexdigest() + "  Rohrlaser-Update.rlupdate\n", encoding="ascii")
+assert update.DOWNLOAD_DATEI.endswith("/releases/download/download/Rohrlaser-Update.rlupdate")
+assert update.DOWNLOAD_DATEI in c.l_download.text() and c.k_laden.isEnabled()
+n = len(meldungen)
+erg = c.herunterladen(str(tmp / "laden" / "Rohrlaser-Update-neu"), quelle=str(rel / "Rohrlaser-Update.rlupdate"))
+assert erg and erg.suffix == ".rlupdate" and erg.read_bytes() == datei.read_bytes()
+assert not erg.with_name(erg.name + ".teil").exists()
+assert "Stand 2" in meldungen[-1] and "schon auf" in meldungen[-1], meldungen[n:]
+(rel / "Rohrlaser-Update.rlupdate.sha256").write_text("0" * 64 + "  Rohrlaser-Update.rlupdate", encoding="ascii")
+assert c.herunterladen(str(tmp / "laden" / "kaputt.rlupdate"), quelle=str(rel / "Rohrlaser-Update.rlupdate")) is None
+assert "Prüfsumme" in meldungen[-1] and not (tmp / "laden" / "kaputt.rlupdate").exists()
+assert not (tmp / "laden" / "kaputt.rlupdate.teil").exists()
+(rel / "Rohrlaser-Update.rlupdate.sha256").unlink()
+fremd = Ed25519PrivateKey.generate()
+sig = update.signatur_erstellen((tmp / "b2" / update.DATEILISTE).read_bytes(), fremd, "U1")
+(tmp / "b2" / update.SIGNATUR).write_text(json.dumps(sig), encoding="ascii")
+update_verteilen.datei_erstellen(tmp / "b2", rel / "Rohrlaser-Update.rlupdate")
+assert c.herunterladen(str(tmp / "laden" / "fremd.rlupdate"), quelle=str(rel / "Rohrlaser-Update.rlupdate")) is None
+assert meldungen[-1].startswith("WARNUNG") and not (tmp / "laden" / "fremd.rlupdate").exists()
+ok("Update-Datei herunterladen: geprüft gespeichert; falsche Prüfsumme und fremde Signatur abgelehnt")
+
 # Einstellungen: ungültiger Proxy wird abgelehnt, gültige gespeichert
 c.e_proxy.setText("max:geheim@proxy:8080")
 assert not c.einstellungen_speichern() and "nie gespeichert" in meldungen[-1]

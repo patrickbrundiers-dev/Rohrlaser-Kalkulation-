@@ -1,7 +1,7 @@
 """Update-Center (Hilfe → Update-Center …, Auftrag Patrick 19.11.2026): alles rund ums Update an einer Stelle.
 
 Oben der Stand (installiert, verfügbar, Quelle, letzte erfolgreiche Aktualisierung, vorige Version) und die
-Aktionen: suchen, aktualisieren, Update-Datei oder Ordner (USB-Stick) einspielen, vorige Version wiederherstellen.
+Aktionen: suchen, aktualisieren, Update-Datei herunterladen (30.11.2026), Update-Datei oder Ordner (USB-Stick) einspielen, vorige Version wiederherstellen.
 Reiter: Quellen (Ergebnis der letzten Suche je Quelle), Verlauf, Einstellungen (Quelle, Update-Ordner, Proxy,
 Firmenzertifikat), Diagnose (Bericht für die IT) und – nur für Admins – Verteilen (Update im Netzwerkordner
 bereitstellen, Update-Datei erstellen, Freigabe, Stand aller Arbeitsplätze).
@@ -12,7 +12,7 @@ import datetime
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QDate, QObject, Qt, Signal
+from PySide6.QtCore import QDate, QObject, QStandardPaths, Qt, Signal
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox,
                                QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QMessageBox, QProgressDialog, QPushButton, QTableWidget,
@@ -101,18 +101,28 @@ class UpdateCenter(QDialog):
         knoepfe = QHBoxLayout()
         self.k_suchen = QPushButton("Nach Updates suchen")
         self.k_jetzt = QPushButton("Jetzt aktualisieren")
+        self.k_laden = QPushButton("Update-Datei herunterladen …")
+        self.k_laden.setToolTip("Die Update-Datei (.rlupdate) mit dem neuesten freigegebenen Stand von GitHub laden und "
+                                "in einem Ordner speichern (z. B. für USB-Stick, Netzlaufwerk oder einen Rechner ohne "
+                                "Internet). Prüfsumme und Signatur werden geprüft.")
         self.k_datei = QPushButton("Update-Datei einspielen …")
         self.k_ordner = QPushButton("Aus Ordner einspielen …")
         self.k_zurueck = QPushButton("Vorige Version …")
         self.k_datei.setToolTip("Update-Datei (.rlupdate) von USB-Stick, Netzlaufwerk oder aus dem Browser-Download. "
                                 "Keine Internetverbindung nötig.")
         self.k_ordner.setToolTip("Update-Ordner wählen, z. B. auf einem USB-Stick (enthält Update.json).")
-        for k, f in ((self.k_suchen, self.suchen), (self.k_jetzt, self.jetzt), (self.k_datei, self.datei),
+        for k, f in ((self.k_suchen, self.suchen), (self.k_jetzt, self.jetzt), (self.k_laden, self.herunterladen),
+                     (self.k_datei, self.datei),
                      (self.k_ordner, self.ordner), (self.k_zurueck, self.zurueck)):
             k.clicked.connect(f)
             knoepfe.addWidget(k)
         knoepfe.addStretch(1)
         lay.addLayout(knoepfe)
+        self.l_download = QLabel(f'Download im Browser: <a href="{update.DOWNLOAD_DATEI}">Rohrlaser-Update.rlupdate</a> '
+                                 "(neuester freigegebener Stand, danach „Update-Datei einspielen …“)")
+        self.l_download.setOpenExternalLinks(True)
+        self.l_download.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        lay.addWidget(self.l_download)
 
         self.reiter = QTabWidget()
         lay.addWidget(self.reiter, 1)
@@ -202,6 +212,60 @@ class UpdateCenter(QDialog):
         if pfad and self.u.datei_einspielen(pfad):
             self.accept()
         self.aktualisieren()
+
+    def herunterladen(self, pfad=None, quelle=None):
+        """Update-Datei (.rlupdate) von GitHub laden, prüfen und im gewählten Ordner speichern (Patrick 30.11.2026:
+        bisher gab es im Programm keinen Weg dorthin). Danach auf Wunsch gleich einspielen. Ergebnis: Pfad oder None."""
+        if not pfad:
+            beste = (self.u.letzte_suche or {}).get("beste")
+            version = beste[1].get("version") if beste else None
+            name = f"Rohrlaser-Update-{version}{update_verteilen.ENDUNG}" if version else \
+                f"Rohrlaser-Update{update_verteilen.ENDUNG}"
+            ordner = QStandardPaths.writableLocation(QStandardPaths.DownloadLocation) or str(Path.home())
+            pfad, _ = QFileDialog.getSaveFileName(self, "Update-Datei herunterladen", str(Path(ordner) / name),
+                                                  f"Update-Datei (*{update_verteilen.ENDUNG})")
+        if not pfad:
+            return None
+        fortschritt = QProgressDialog("Update-Datei wird geladen …", "Abbrechen", 0, 0, self)
+        fortschritt.setWindowTitle("Update-Datei herunterladen")
+        fortschritt.setMinimumDuration(0)
+        geladen = [0]
+
+        def weiter(n):
+            geladen[0] += n
+            fortschritt.setLabelText(f"Update-Datei wird geladen … {geladen[0] / 1e6:.0f} MB".replace(".", ","))
+            QApplication.processEvents()
+            if fortschritt.wasCanceled():
+                raise update.Abbruch()
+
+        def melden(text):
+            fortschritt.setLabelText(text)
+            QApplication.processEvents()
+        try:
+            erg, liste = update_verteilen.datei_herunterladen(
+                pfad, fortschritt=weiter, melden=melden, quelle=quelle,
+                arbeit=self.u.ordner / update.ARBEITSORDNER / "download_pruefen" if self.u.ordner else None)
+        except update.Abbruch:
+            fortschritt.close()
+            self.f.meldung("Download der Update-Datei abgebrochen; „Update-Datei herunterladen …“ setzt fort.")
+            return None
+        except (update.UpdateFehler, OSError) as e:
+            fortschritt.close()
+            protokoll.info(f"Update-Datei herunterladen fehlgeschlagen: {e}")
+            QMessageBox.warning(self, "Update-Datei herunterladen", str(e))
+            return None
+        fortschritt.close()
+        protokoll.info(f"Update-Datei heruntergeladen: {update.stand_text(liste)} nach {erg}")
+        text = f"Update-Datei mit {update.stand_text(liste)} gespeichert:\n{erg}\n\nPrüfsumme und Signatur sind gültig."
+        if update.neuer(liste, self.u.lokal):
+            if QMessageBox.question(self, "Update-Datei herunterladen", text + "\n\nJetzt auf diesem Rechner "
+                                    "einspielen?") == QMessageBox.Yes and self.u.datei_einspielen(str(erg)):
+                self.accept()
+        else:
+            QMessageBox.information(self, "Update-Datei herunterladen", text + "\n\nDieser Rechner ist schon auf "
+                                    "diesem Stand; die Datei ist für andere Rechner (USB-Stick, Netzlaufwerk).")
+        self.aktualisieren()
+        return erg
 
     def ordner(self):
         pfad = QFileDialog.getExistingDirectory(self, "Update-Ordner wählen (z. B. USB-Stick)")
