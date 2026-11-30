@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.590", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
+    ["0.9.591", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
                 "Kundenartikels, sondern – falls vorhanden – <i>Unsere Artikel-Nr.</i> des Einkaufsartikels der "
                 "Rohrabmessung aus dem ERP-Import (auch in der Materialliste als PDF). Mit dem internen Einkauf "
                 "kommt keine zweite Begrüßung mehr: die Anrede des Empfängers ersetzt die der Vorlage, auch ohne "
@@ -29,6 +29,12 @@ NEUERUNGEN = [
                 "Gruß schon). Bei Blechteilen wiederholt <i>für Artikel …</i> die Art.-Nr. nicht mehr "
                 "[[materialanfrage]].",
      "Materialanfrage-Mail: EK-Artikelnummer statt Kundenartikel bei Rohr, eine Begrüßung, kein doppelter Gruß"],
+    ["0.9.590", "<b>Konturen-Matrix erweitert</b> um Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am "
+                "Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen "
+                "Bohrungen und Langlöchern, Zahnende – für alle sieben Profilarten gegen die STEP geprüft (116 "
+                "Testteile). Gefunden und behoben: ein <b>L-Profil mit Nase oder Schlitz am Ende</b> wurde <i>Blech "
+                "gekantet, 5 Kantungen</i> statt L-Profil [[profile]].",
+     "Konturen-Matrix: Steckverbindungen, Bajonett, Lochbild für alle Profilarten; L-Profil mit Nase erkannt"],
     ["0.9.589", "<b>STEP in falscher Einheit wird sofort gemeldet</b>: Eine Datei, in der ein Rohr 60 × 40 mm als "
                 "60 × 40 <i>Meter</i> steht, wurde bisher minutenlang gemessen und als plausibles Rohr "
                 "60.000 × 40.000 mm gezeigt. Jetzt prüft der STEP-Import vor der Messung die Größe jedes Körpers: Ist "
