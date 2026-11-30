@@ -3041,6 +3041,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         _breiten(self.stangen_ansicht, STANGEN_SPALTEN)
         self.stangen_ansicht.selectionModel().currentRowChanged.connect(self._stange_gewaehlt)
         teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False)
+        from .stangen_ui import tabelle_einheitlich       # Einheitliches UI (Vorschlag 30.11.2026)
+        for _t in (self.stangen_ansicht, teile_ansicht):
+            tabelle_einheitlich(_t)
         _breiten(teile_ansicht, TEIL_SPALTEN)
         plan = QSplitter(Qt.Vertical)
         plan_oben = QWidget()
@@ -3060,8 +3063,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         plan.addWidget(plan_unten)
         # Stangenbild: Umschalter Stangenmuster / Übersicht / Detail (Lantek-Ideen L1, L2, L4)
         self.stangen_seite = StangenSeite(self.db.einstellung(STANGENBILD_EINSTELLUNG) or STANGEN_UEBERSICHT,
-                                          lambda a: self.db.einstellung_setzen(STANGENBILD_EINSTELLUNG, a),
-                                          lambda: self.db.einstellung("stangenbild_popup"))
+                                          lambda a: self.db.einstellung_setzen(STANGENBILD_EINSTELLUNG, a))
         self.stangen_seite.doppelklick.connect(self.zur_position)
         self.bild = self.stangen_seite.bild
         from .stangen_ansicht import rest_regel

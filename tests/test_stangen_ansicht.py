@@ -14,8 +14,7 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
-from PySide6.QtGui import QCursor, QMouseEvent  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -24,6 +23,7 @@ from rohrlaser import abmessung, ausgabe, optimierung as opt, pdf, rechnen, schn
 from rohrlaser import stangen_abwicklung as sa  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
+from rohrlaser import stangen_ui as su  # noqa: E402
 from rohrlaser.stangen_ansicht import DETAIL, MUSTER, UEBERSICHT, gruppen, kennwerte, teil_farben  # noqa: E402
 
 
@@ -98,7 +98,8 @@ ok("vor dem Optimieren: Teilebaum je Abmessung, Status noch nicht optimiert, Sta
 assert s.optimieren()
 st = s.stangen_seite
 paare = rechnen.anzeige_stangen(s.ergebnis, rechnen.stangen_werte(s.ergebnis, s.kopf, s.positionen, s.k, s.tabellen))
-assert len(st.stangen) == len(paare) == 28 and st.uebersicht.nummern() == [x["nr"] for x, _ in paare]
+assert len(st.stangen) == len(paare) == 28 and st.tabelle.modell.rowCount() == 28
+assert [st.tabelle.modell.stangen[r]["nr"] for r in range(28)] == [x["nr"] for x, _ in paare]
 assert len(st.bild.muster) < len(st.stangen)                    # Stangenmuster fasst zusammen, Übersicht nicht (F3a)
 kopf = gruppen(st.stangen)
 assert len(kopf) == 4 and sum(len(x) for _, x in kopf) == 28 and "12 Stangen" in kopf[0][0] and "Ausnutzung" in kopf[0][0]
@@ -107,7 +108,10 @@ assert len(farben) == 5 and st.bild.farben[st.stangen[0]["teile"][0]["ref"]].nam
     st.stangen[0]["teile"][0]["ref"]].upper()
 k = kennwerte(*paare[0])
 assert k["teile"] == len(paare[0][0]["teile"]) and abs(k["rest"] - paare[0][1]["rest"]) < 1e-9 and k["kosten"] > 0
-ok("Stangen-Übersicht: jede Stange eine Zeile (28), gruppiert nach Abmessung mit Kopfzeile, Farben wie Stangenbild")
+w0 = su.werte(paare[0][0])                                          # Tabelle: dieselben Werte wie der Schnittplan
+assert abs(w0["rest"] - k["rest"]) < 1e-9 and abs(w0["nutzung"] - k["nutzung"]) < 1e-12 and w0["teile"] == k["teile"]
+assert abs(w0["belegt"] + w0["rest"] - w0["laenge"]) < 1e-9
+ok("Stangen-Übersicht: jede Stange eine Tabellenzeile (28), Werte wie im Schnittplan, Farben wie Stangenbild")
 
 # Umschalten und merken; Standard ist die Übersicht (Patrick 26.10.2026)
 assert st.ansicht == UEBERSICHT and st.stapel.currentWidget() is st.rollen[UEBERSICHT]
@@ -115,91 +119,70 @@ st.ansicht_setzen(MUSTER)
 assert db.einstellung("ansicht_stangenbild_2") == MUSTER
 st.ansicht_setzen(UEBERSICHT)
 assert db.einstellung("ansicht_stangenbild_2") == UEBERSICHT and st.stapel.currentWidget() is st.rollen[UEBERSICHT]
-st.uebersicht.resize(1200, st.uebersicht.minimumHeight())
-st.uebersicht.grab()
-# Maus 1 Sekunde auf einer Stange: Fenster mit den Stangendetails, Esc schließt
-u = st.uebersicht
-assert u.wartezeit() == 1000 and not u.popup.isVisible()           # Vorgabe 1 s, einstellbar (0 = aus)
-db.einstellung_setzen("stangenbild_popup", 2.5)
-assert u.wartezeit() == 2500
-db.einstellung_setzen("stangenbild_popup", 0)
-assert u.wartezeit() == 0
-db.einstellung_setzen("stangenbild_popup", 1.0)
-_wo = QPointF(u.LINKS + 20, u.stangen_y[3] + 8)
-QApplication.sendEvent(u, QMouseEvent(QEvent.MouseMove, _wo, u.mapToGlobal(_wo), Qt.NoButton, Qt.NoButton,
-                                      Qt.NoModifier))
-assert u._ueber == 3 and u.uhr.isActive()
-QTest.qWait(1200)
-assert u.popup.isVisible() and u.popup.nr == 3, (u.popup.isVisible(), u.popup.nr)
-pd = u.popup.detail                                                 # Detail-Ansicht im kleinen Fenster
-assert pd.s["nr"] == 3 and "Stange 3" in pd.titel.text() and "Nutzung" in pd.werte.text(), pd.titel.text()
-assert len(pd.kacheln.teile) == len(st.stange(3)["teile"]) and pd.abwicklung.daten
-pd.k_vor.click()                                                    # Blättern im Fenster
-assert u.popup.nr == 4 and pd.s["nr"] == 4
-QTest.keyClick(u, Qt.Key_Escape)
-assert not u.popup.isVisible()
-u.popup_zeigen(5)
-assert u.popup.isVisible() and u.popup.nr == 5
-# Patrick 28.10.2026: Popup offen, Maus auf eine andere Stange -> gleich diese; Maus weg von den Stangen -> zu
-
-
-def _maus(x, y):
-    p = QPointF(x, y)
-    QCursor.setPos(u.mapToGlobal(p.toPoint()))
-    QApplication.sendEvent(u, QMouseEvent(QEvent.MouseMove, p, u.mapToGlobal(p), Qt.NoButton, Qt.NoButton,
-                                          Qt.NoModifier))
-
-
-_maus(u.LINKS + 20, u.stangen_y[6] + 8)
-assert u.popup.isVisible() and u.popup.nr == 6 and not u.uhr.isActive(), u.popup.nr
-_maus(u.LINKS + 20, u.stangen_y[7] + 8)
-assert u.popup.nr == 7
-_maus(5, u.height() - 3)                                            # unter den Stangen (0.9.301: Popup kann den Kopf überdecken)
-assert u.zu_uhr.isActive() and u.popup.isVisible()
-_maus(u.LINKS + 20, u.stangen_y[7] + 8)                             # zurück vor Ablauf: bleibt offen
-assert not u.zu_uhr.isActive()
-_maus(5, u.height() - 3)
-QTest.qWait(u.ZU_MS + 200)
-assert not u.popup.isVisible()
-ok("Popup wechselt mit der Maus auf eine andere Stange und schließt von selbst, wenn die Maus die Stangen verlässt")
-u.popup_zeigen(5)
-st.ansicht_setzen(DETAIL)                                           # andere Ansicht: Fenster zu
-assert not u.popup.isVisible()
-st.ansicht_setzen(UEBERSICHT)
-ok("Übersicht ist Standard; Maus 1 s auf einer Stange zeigt die Detail-Ansicht im kleinen Fenster, Esc schließt")
-y = st.uebersicht.stangen_y[13]
-QTest.mouseClick(st.uebersicht, Qt.LeftButton, Qt.NoModifier, QPoint(5, y + 8))
-assert st.ansicht == DETAIL and st.nr == 13 and st.detail.s["nr"] == 13 and "Stange 13" in st.detail.titel.text()
-assert "Nutzung" in st.detail.werte.text() and "Rest (Verschnitt)" in st.detail.werte.text()
-assert len(st.detail.kacheln.teile) == len(st.stange(13)["teile"]) and st.detail.abwicklung.daten
-st.detail.k_vor.click()
+assert not hasattr(st, "uebersicht") and not hasattr(st.tabelle, "popup")     # Maus-Popup entfällt (F1)
+# Zeile wählen: Detail rechts zeigt die Stange; Doppelklick: Ansicht Detail
+t = st.tabelle
+t.waehlen(13)
+assert st.nr == 13 and st.seiten_detail.s["nr"] == 13 and "Stange 13" in st.seiten_detail.titel.text()
+assert st.ansicht == UEBERSICHT and "von 28" in st.seiten_detail.von.text()
+assert st.seiten_detail.teile.rowCount() == len(st.stange(13)["teile"])
+t.doppelklick.emit(13)
+assert st.ansicht == DETAIL and st.detail.s["nr"] == 13 and st.abwicklung.daten
+st.detail.vor.click()
 assert st.nr == 14
-st.detail.k_zurueck.click()
-st.detail.k_zurueck.click()
+st.detail.zurueck.click()
+st.detail.zurueck.click()
 assert st.nr == 12
 st.ansicht_setzen(UEBERSICHT)
-st.uebersicht.setFocus()
-QTest.keyClick(st.uebersicht, Qt.Key_Down)
+t.setFocus()
+QTest.keyClick(t, Qt.Key_Down)
 assert st.nr == 13 and st.ansicht == UEBERSICHT                  # Pfeiltasten wählen nur, Detail bleibt zu
-st.ansicht_setzen(DETAIL)
-st.detail.resize(1200, 900)
-st.detail.kacheln.resize(1200, st.detail.kacheln.minimumHeight())
-st.detail.kacheln.grab()
-r, t0 = st.detail.kacheln.flaechen[0]
-QTest.mouseClick(st.detail.kacheln, Qt.LeftButton, Qt.NoModifier, r.center().toPoint())
-assert st.markiert == t0["ref"] and st.bild.markiert == t0["ref"] and st.detail.abwicklung.markiert == t0["ref"]
+# Sortieren, Filter, Suche, nur auffällige
+t.sortByColumn(list(t.modell.spalten).index(su.NUTZUNG), Qt.AscendingOrder)
+nutz = [t.proxy.data(t.proxy.index(r, 0), su.ROLLE_STANGE) for r in range(t.proxy.rowCount())]
+nutz = [su.werte(x)["nutzung"] for x in nutz]
+assert nutz == sorted(nutz)
+t.sortByColumn(0, Qt.AscendingOrder)
+fl = st.filter
+artikel = st.stange(5)["teile"][0].get("artikel") or str(st.stange(5)["teile"][0]["pos"])
+fl.suche.setText(artikel)
+assert 0 < t.proxy.rowCount() <= 28 and "von 28" in fl.zaehler.text()
+fl.suche.clear()
+assert t.proxy.rowCount() == 28 and fl.zaehler.text() == "28 Stangen"
+fl.abm.setCurrentIndex(1)
+assert all(su.abm_text(t.proxy.data(t.proxy.index(r, 0), su.ROLLE_STANGE)) == fl.abm.currentText()
+           for r in range(t.proxy.rowCount()))
+fl.abm.setCurrentIndex(0)
+fl.auff.setChecked(True)
+stufen = [t.modell.w[t.proxy.mapToSource(t.proxy.index(r, 0)).row()]["status"][0] for r in range(t.proxy.rowCount())]
+assert all(x in ("warnung", "info") for x in stufen)
+assert len(stufen) == sum(1 for w in t.modell.w if w["status"][0] in ("warnung", "info"))
+fl.auff.setChecked(False)
+assert t.proxy.rowCount() == 28
+# Kontextmenü: gleiche Einträge überall
+m = t.menue(3)
+assert [a.text() for a in m.actions()][:2] == ["Stange 3 im Detail zeigen", "Stange 3 im Nesting-Arbeitsplatz bearbeiten …"]
+m.actions()[0].trigger()
+assert st.ansicht == DETAIL and st.nr == 3
+# Teil in der Teile-Tabelle des Details: hervorheben, Doppelklick zur Position
+st.stange_zeigen(13)
+t0 = st.stange(13)["teile"][0]
+st.detail.teile.selectRow(0)
+assert st.markiert == t0["ref"] and st.bild.markiert == t0["ref"] and st.abwicklung.markiert == t0["ref"]
+assert st.detail.bild.markiert == 0
 zeile = next(z for z, q in enumerate(s.positionen) if rechnen.schluessel(q, z) == t0["ref"])
-QTest.mouseDClick(st.detail.kacheln, Qt.LeftButton, Qt.NoModifier, r.center().toPoint())
+st.detail.teile.cellDoubleClicked.emit(0, 0)
 assert s.reiter.currentWidget() is s.pos_seite and s.pos_ansicht.currentIndex().row() == zeile
-st.detail.abwicklung.resize(1200, 200)
-assert not st.detail.abwicklung.grab().isNull() and st.detail.abwicklung.flaechen
+st.abwicklung.resize(1200, 200)
+assert not st.abwicklung.grab().isNull() and st.abwicklung.flaechen
 st.markieren(st.stangen[-1]["teile"][0]["ref"])                   # Teil auf einer anderen Stange: Detail springt
 assert st.nr == st.stangen[-1]["nr"] or any(t["ref"] == st.markiert for t in st.stange(st.nr)["teile"])
 for a in (MUSTER, UEBERSICHT, DETAIL):
     st.ansicht_setzen(a)
     assert not st.grab().isNull()
-ok("Umschalter Stangenmuster/Übersicht/Detail (gemerkt), Klick auf eine Zeile öffnet das Detail, Blättern, "
-   "Pfeiltasten, Kacheln heben hervor, Doppelklick springt zur Position, Abwicklung im Detail")
+ok("Umschalter Stangenmuster/Übersicht/Detail (gemerkt), Zeile wählt Stange (Detail rechts), Doppelklick öffnet das "
+   "Detail, Blättern, Pfeiltasten, Sortieren, Suche, Abmessung, nur auffällige, Kontextmenü, Teile-Tabelle hebt "
+   "hervor, Doppelklick springt zur Position, Abwicklung im Detail")
 
 # ------------------------------------------------------------------ Teilebaum
 baum = abmessung.teilebaum(s.kopf, s.positionen, s.ergebnis)
@@ -264,6 +247,6 @@ assert len(f.stangen_seite.stangen) == g["stangen"] and f.bild is f.stangen_seit
 f.muster_waehlen(len(f.muster) - 1)
 assert f.stangen_seite.nr == f.muster[-1]["nummern"][0]
 f.teil_waehlen(f.teile[0]["ref"])
-assert f.stangen_seite.markiert == f.teile[0]["ref"] and f.stangen_seite.detail.abwicklung.daten
+assert f.stangen_seite.markiert == f.teile[0]["ref"] and f.stangen_seite.abwicklung.daten
 ok("Abmessungs-Fenster: Umschalter wie im Reiter (gemerkte Ansicht), Schnittmuster und Teileliste wählen Stange/Teil")
 print("Alle Prüfungen bestanden.")

@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDial
 from . import nesting as ne, nesting_abwicklung as na, nesting_vergleich as nv, optimierung as opt, rechnen, stil
 from . import stangen_abwicklung as sa
 from . import nesting_ansicht_ui as ui
+from . import stangen_ui as su
 from .nesting_abwicklung_bild import EBENEN, AbwicklungAnsicht
 from .stangen_ansicht import MASS_HOEHE, LINEAL_HOEHE, stange_zeichnen, teil_farben
 
@@ -350,27 +351,6 @@ class NestingBild(QWidget):
         super().wheelEvent(e)
 
 
-def _karte(titel):
-    rahmen = QFrame()
-    rahmen.setObjectName("karte")
-    rahmen.setFrameShape(QFrame.StyledPanel)
-    lay = QVBoxLayout(rahmen)
-    lay.setContentsMargins(8, 6, 8, 6)
-    kopf = QLabel(titel)
-    kopf.setStyleSheet(f"color: {stil.TEXT_GRAU}; font-size: 8pt;")
-    wert = QLabel("—")
-    f = wert.font()
-    f.setPointSizeF(f.pointSizeF() + 1.5)
-    f.setBold(True)
-    wert.setFont(f)
-    wert.setWordWrap(True)
-    wert.setMinimumWidth(40)
-    wert.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)     # bricht um statt die Spalte zu verbreitern
-    lay.addWidget(kopf)
-    lay.addWidget(wert)
-    return rahmen, wert
-
-
 class NestingDialog(QDialog):
     """vergleich: Ergebnis von nesting_vergleich.vergleich; positionen: Positionen des Angebots (Bezug je Teil).
     start = (Abmessungsschlüssel, Stangennummer im Schnittplan oder None): beim Öffnen diese Abmessung und den
@@ -419,18 +399,26 @@ class NestingDialog(QDialog):
             kopf.addWidget(b)
         kopf.addSpacing(10)
         self.bereich_knoepfe = {}
+        bseg = []
         for name in ("Links", "Rechts", "Unten"):
-            b = ui.knopf(name)
-            b.setCheckable(True)
+            b = ui.knopf(name, None, f"Bereich {name.lower()} ein- oder ausblenden", umschalten=True)
             b.setChecked(True)
-            b.setToolTip(f"Bereich {name.lower()} ein- oder ausblenden")
             b.toggled.connect(lambda an, n=name: self.bereich_zeigen(n, an))
             self.bereich_knoepfe[name] = b
-            kopf.addWidget(b)
-        self.empf = QLabel("")
-        self.empf.setWordWrap(True)
+            bseg.append(b)
+        kopf.addWidget(ui.segment(bseg))
+        from . import bausteine
+        self.empf_band = bausteine.hinweisband("", "info")
+        self.empf = self.empf_band.text
         self.ki = QLabel("")
         self.ki.setWordWrap(True)
+        self.ki.setTextFormat(Qt.RichText)
+        self.empf_band.layout().itemAt(1).widget().setParent(None)
+        spalte = QVBoxLayout()
+        spalte.setSpacing(2)
+        spalte.addWidget(self.empf)
+        spalte.addWidget(self.ki)
+        self.empf_band.layout().insertLayout(1, spalte, 1)
         self.veraltet = QLabel("")
         self.veraltet.setWordWrap(True)
         self.veraltet.setStyleSheet(stil.ROTER_RAHMEN)
@@ -446,13 +434,13 @@ class NestingDialog(QDialog):
         self.reste_liste = QListWidget()
         self.uebrig_liste = QListWidget()
         self.uebrig_liste.itemSelectionChanged.connect(self._einsetzen_waehlen)
-        self.stangen_liste = QListWidget()
-        self.stangen_liste.setItemDelegate(ui.StangenDelegate(self.stangen_liste))
-        self.stangen_liste.setMouseTracking(True)
-        self.stangen_liste.setToolTip("Stange wählen (Pfeiltasten): alle Ansichten zeigen diese Stange")
-        self.stangen_liste.currentRowChanged.connect(lambda r: self.stange_gewaehlt(r) if r >= 0 else None)
+        from . import stangen_ui as su
+        self.stangen_tabelle = su.StangenTabelle((su.NR, su.BELEGUNG, su.TEILE, su.NUTZUNG))
+        self.stangen_tabelle.setToolTip("Stange wählen (Pfeiltasten): alle Ansichten zeigen diese Stange")
+        self.stangen_tabelle.setSortingEnabled(False)       # Reihenfolge = Stangennummer wie im Bild
+        self.stangen_tabelle.gewaehlt.connect(lambda nr: self.stange_gewaehlt(nr - 1))
         self.links = QTabWidget()
-        self.links.addTab(self.stangen_liste, "Stangen")
+        self.links.addTab(self.stangen_tabelle, "Stangen")
         self.links.addTab(self.teile_tabelle, "Bauteile")
         mat = QScrollArea()
         mat.setWidgetResizable(True)
@@ -469,7 +457,7 @@ class NestingDialog(QDialog):
         ul.addWidget(hinweis_ue)
         ul.addWidget(self.uebrig_liste, 1)
         self.links.addTab(ue, "Nicht eingeplant")
-        self.links.setMinimumWidth(240)
+        self.links.setMinimumWidth(300)
 
         # ---------------- Mitte
         self.bild = NestingBild()
@@ -544,6 +532,7 @@ class NestingDialog(QDialog):
         self.hinweis = QLabel("")
         self.hinweis.setWordWrap(True)
         self.kennzahlen = QLabel("")
+        self.kennzahlen.setObjectName("nebentext")
         self.kennzahlen.setWordWrap(True)
         mitte_w = QWidget()
         mw = QVBoxLayout(mitte_w)
@@ -556,15 +545,16 @@ class NestingDialog(QDialog):
         rechts_innen = QWidget()
         rg = QGridLayout(rechts_innen)
         rg.setContentsMargins(4, 0, 4, 0)
-        self.karten = {}
-        for n, (schl, titel) in enumerate((("ausnutzung", "Materialausnutzung"), ("verschnitt", "Verschnitt"),
-                                           ("stangen", "Benötigte Stangen"), ("laenge", "Eingekaufte Länge"),
-                                           ("reste", "Verwertbare Reststücke"), ("kosten", "Materialkosten"),
-                                           ("ersparnis", "Einsparung"), ("status", "Berechnungsstatus"),
-                                           ("machbar", "Machbarkeit"))):
-            k, w = _karte(titel)
-            self.karten[schl] = w
-            rg.addWidget(k, n // 2, n % 2)
+        self.chip_status = bausteine.chip("", "info")
+        self.chip_machbar = bausteine.chip("", "ok")
+        self.kennzahl_leiste = bausteine.kennzahlleiste(
+            [("stangen", "Stangen", "—"), ("laenge", "Materiallänge", "—"), ("ausnutzung", "Ausnutzung", "—"),
+             ("verschnitt", "Verschnitt", "—"), ("reste", "Verwertbare Reste", "—"), ("kosten", "Material", "—"),
+             ("ersparnis", "Einsparung", "—")], rechts=(self.chip_status, self.chip_machbar))
+        self.karten = dict(self.kennzahl_leiste.werte, status=self.chip_status, machbar=self.chip_machbar)
+        self.stange_detail = su.StangenDetailBereich(kompakt=True)
+        self.stange_detail.blaettern.connect(lambda nr: self.stange_gewaehlt(nr - 1))
+        rg.addWidget(self.stange_detail, 0, 0, 1, 2)
         self.karte_stange = ui.InfoKarte("Stange")
         self.karte_teil = ui.InfoKarte("Teil")
         from .ansicht3d import Ansicht3D
@@ -647,9 +637,12 @@ class NestingDialog(QDialog):
             k.setEnabled(not nur_lesen)
         self.k_ok.setEnabled(False)
         unten_k = QHBoxLayout()
-        for k in (self.k_strategie, self.k_hand, self.k_zurueck, self.k_wieder, self.k_aufloesen, self.k_abm_zurueck,
-                  self.k_alles_zurueck, self.k_bisher):
+        from . import dialog_rahmen
+        for k in (self.k_strategie, self.k_hand, self.k_zurueck, self.k_wieder):
             unten_k.addWidget(k)
+        self.k_weitere = dialog_rahmen.weitere_knopf([self.k_aufloesen, self.k_bisher, self.k_abm_zurueck,
+                                                      self.k_alles_zurueck], self)
+        unten_k.addWidget(self.k_weitere)
         unten_k.addStretch(1)
         unten_k.addWidget(self.k_ok)
         unten_k.addWidget(k_zu)
@@ -660,16 +653,16 @@ class NestingDialog(QDialog):
         self.waagerecht.addWidget(mitte_w)
         self.waagerecht.addWidget(self.rechts)
         self.waagerecht.setStretchFactor(1, 1)
-        self.waagerecht.setSizes([280, 860, 320])
+        self.waagerecht.setSizes([340, 860, 360])
         self.senkrecht = QSplitter(Qt.Vertical)
         self.senkrecht.addWidget(self.waagerecht)
         self.senkrecht.addWidget(self.unten)
         self.senkrecht.setSizes([600, 260])
         lay = QVBoxLayout(self)
         lay.addLayout(kopf)
-        lay.addWidget(self.empf)
-        lay.addWidget(self.ki)
+        lay.addWidget(self.empf_band)
         lay.addWidget(self.veraltet)
+        lay.addWidget(self.kennzahl_leiste)
         lay.addWidget(self.senkrecht, 1)
         lay.addLayout(unten_k)
         self.ansicht_setzen(self._ansicht_gemerkt(), merken=False)
@@ -689,10 +682,9 @@ class NestingDialog(QDialog):
 
     @staticmethod
     def _tabelle_stil(t):
-        t.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        t.verticalHeader().setVisible(False)
+        from .stangen_ui import tabelle_einheitlich
+        tabelle_einheitlich(t)
         t.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-        t.setAlternatingRowColors(True)
 
     # -------------------------------------------------------------- Bereiche und Ansicht
     def bereich_zeigen(self, name, an):
@@ -908,14 +900,12 @@ class NestingDialog(QDialog):
             self.abw.auswahl = self.tech.auswahl = None
         self.bild.stange_nr = i
         self.bild.update()
-        for liste, aktuell, setzen in ((self.stangen_liste, self.stangen_liste.currentRow,
-                                        self.stangen_liste.setCurrentRow),
-                                       (self.stange_wahl, self.stange_wahl.currentIndex,
-                                        self.stange_wahl.setCurrentIndex)):
-            if aktuell() != i:
-                liste.blockSignals(True)
-                setzen(i)
-                liste.blockSignals(False)
+        if self.stange_wahl.currentIndex() != i:
+            self.stange_wahl.blockSignals(True)
+            self.stange_wahl.setCurrentIndex(i)
+            self.stange_wahl.blockSignals(False)
+        if self.stangen_tabelle.aktuelle() != i + 1:
+            self.stangen_tabelle.waehlen(i + 1, melden=False)
         self._nebenansichten()
         self._knoepfe()
 
@@ -931,34 +921,42 @@ class NestingDialog(QDialog):
         super().keyPressEvent(e)
 
     def _stangen_liste_fuellen(self):
-        """Stangenliste (mit Belegungsbalken) und Stangenwahl der Abwicklung aus den gezeigten Stangen."""
-        sl, sw_ = self.stangen_liste, self.stange_wahl
-        for x in (sl, sw_):
-            x.blockSignals(True)
-            x.clear()
-        farben = {r: f.name() for r, f in self.bild.farben.items()}
+        """Stangentabelle links und Stangenwahl der Abwicklung aus den gezeigten Stangen."""
+        sw_ = self.stange_wahl
+        sw_.blockSignals(True)
+        sw_.clear()
         n_ges = len(self.bild.stangen)
-        for n, (laenge, folge, rest) in enumerate(self.bild.stangen):
-            teile = sum(t.laenge for t, _ in folge)
-            name = f"Reststück {rest} – {rechnen.zahl(laenge, 0)} mm" if rest else \
-                f"Stange {n + 1} – {rechnen.zahl(laenge, 0)} mm"
-            item = QListWidgetItem(f"{name} · {len(folge)} Teile · "
-                                   f"{rechnen.zahl(100 * teile / laenge, 1) if laenge else '0'} %")
-            s = self.bild._anzeige_von(n)
-            if s is not None:
-                item.setData(ui.ROLLE_BALKEN, ui.balken_daten(n, s, farben, self._rest_ok(s)))
-            sl.addItem(item)
+        for n, (laenge, _folge, rest) in enumerate(self.bild.stangen):
             sw_.addItem(f"Stange {n + 1} von {n_ges} · {rechnen.zahl(laenge, 0)} mm" if not rest else
                         f"Reststück {rest} · {rechnen.zahl(laenge, 0)} mm")
         i = self._stange_nr()
         if i is not None:
-            sl.setCurrentRow(i)
             sw_.setCurrentIndex(i)
-        for x in (sl, sw_):
-            x.blockSignals(False)
+        sw_.blockSignals(False)
+        self._einheitlich_fuellen()
+
+    def _einheitlich_fuellen(self):
+        """Stangentabelle links (einheitliche Stangenliste, stangen_ui) aus denselben angezeigten Stangen."""
+        farben = {r: f.name() for r, f in self.bild.farben.items()}
+        self._einh_stangen = []
+        for n in range(len(self.bild.stangen)):
+            s = self.bild._anzeige_von(n)
+            if s is not None:
+                self._einh_stangen.append(dict(s, nr=n + 1, profil=s.get("profil") or "", werkstoff=s.get("werkstoff") or ""))
+        self._einh_farben = farben
+        self.stangen_tabelle.setzen(self._einh_stangen, farben, self._rest_ok)
+        i = self._stange_nr()
+        if i is not None:
+            self.stangen_tabelle.waehlen(i + 1, melden=False)
 
     def _stange_info(self, i):
         """Infokarten rechts: Stange (Material, Längen, Kennzahlen, Ausnutzung als Balken) und das gewählte Teil."""
+        st = getattr(self, "_einh_stangen", [])
+        s_e = next((x for x in st if i is not None and x["nr"] == i + 1), None)
+        self.stange_detail.setzen(s_e, getattr(self, "_einh_farben", {}), [x["nr"] for x in st],
+                                  self._rest_ok(s_e) if s_e else None)
+        if s_e is not None:
+            self.stangen_tabelle.waehlen(i + 1, melden=False)
         v = self.aktuell()
         s = self.bild._anzeige_von(i) if i is not None and self.bild.stangen else None
         if v is None or s is None:
@@ -989,7 +987,8 @@ class NestingDialog(QDialog):
                   ("Kosten", f"{z(preis)} € (Lieferstange)" if preis is not None else "Preis fehlt")]
         titel = f"Stange {i + 1}" + (f" · Reststück {s.get('rest')}" if s.get("rest") else "")
         self.karte_stange.setzen(titel, zeilen, k["ausnutzung"], f"Ausnutzung {z(100 * k['ausnutzung'], 1)} %")
-        self.karte_stange.titel.setText(f"{titel} · Ausnutzung {z(100 * k['ausnutzung'], 1)} %")
+        self.karte_stange.titel.setText("Technische Werte")
+        self.karte_stange.balken.setVisible(False)
         self._teil_info()
 
     def _teil_info(self):
@@ -1165,7 +1164,6 @@ class NestingDialog(QDialog):
         if i is not None and i < len(self.bild.stangen):
             self.stange_gewaehlt(i)
             self.rahmen.ensureVisible(0, self.bild.OBEN + i * self.bild.ZEILE, 0, self.bild.ZEILE)
-            self.stangen_liste.scrollToItem(self.stangen_liste.item(i))
 
     # -------------------------------------------------------------- Anzeige
     def aktuell(self):
@@ -1206,6 +1204,8 @@ class NestingDialog(QDialog):
                     it.setToolTip(f"In allen Kennzahlen höchstens so gut wie Strategie {z['uebertroffen']}.")
                 elif z.get("auch"):
                     it.setToolTip("Gleicher Plan wie Strategie " + ", ".join(z["auch"]) + " (einmal gezeigt).")
+                if c:
+                    su.zahlen_rechts(it)
                 t.setItem(r, c, it)
         t.blockSignals(False)
         self._links_fuellen(v)
@@ -1326,6 +1326,7 @@ class NestingDialog(QDialog):
                              "Übernehmen plant genau so.")
         self.pos_tabelle.setRowCount(0)
         self._karten(None, zs)
+        self._kennzahlen_kuerzen()
         self._abw_cache.clear()
         self._stangen_liste_fuellen()
         self._nebenansichten()
@@ -1349,6 +1350,7 @@ class NestingDialog(QDialog):
             self.kennzahlen.setText("")
             self.pos_tabelle.setRowCount(0)
             self._karten(None)
+            self._kennzahlen_kuerzen()
             return
         w = self._werte(stangen)
         z = rechnen.zahl
@@ -1370,6 +1372,7 @@ class NestingDialog(QDialog):
             for c, txt in enumerate((f"Pos. {p.get('pos')}", z(mm / 1000), z(eur) if eur is not None else "—")):
                 pt.setItem(r, c, QTableWidgetItem(txt))
         self._karten(w, stangen=stangen)
+        self._kennzahlen_kuerzen()
 
     def _karten(self, w, zs=None, stangen=None):
         """Kennzahlen rechts; Einsparung gegen den gespeicherten Plan (sonst den bisherigen)."""
@@ -1421,7 +1424,25 @@ class NestingDialog(QDialog):
             prof, kgm = v.get("profil_werte") or (None, None)
             b = nm.pruefen(g, stangen, v.get("maschine"), prof, kgm, self.uebrig, v["daten"]["reste"])
             k["machbar"].setText(nm.text(b, 2))
-            k["machbar"].setStyleSheet(f"color: {stil.ROT};" if not nm.zulaessig(b) else "")
+            k["machbar"].setProperty("zulaessig", nm.zulaessig(b))
+        self._kennzahlen_kuerzen()
+
+    def _kennzahlen_kuerzen(self):
+        """Kennzahlleiste: je Wert eine Zeile (Rest im Tooltip); Status und Machbarkeit als Chips mit Zeichen."""
+        from . import bausteine
+        for schl, lab in self.karten.items():
+            voll = lab.text()
+            kurz = voll.split("\n")[0]
+            if schl == "status":
+                kurz = kurz.split(":")[0]
+            if schl in ("status", "machbar"):
+                kurz = kurz.split(".")[0][:40]
+                stufe = ("fehler" if lab.property("zulaessig") is False else "ok") if schl == "machbar" else "info"
+                bausteine.chip_setzen(lab, kurz if kurz != "—" else "", stufe)
+                lab.setVisible(kurz not in ("", "—"))
+            else:
+                lab.setText(kurz)
+            lab.setToolTip(voll)
 
     # -------------------------------------------------------------- Belegung von Hand
     def _knoepfe(self):

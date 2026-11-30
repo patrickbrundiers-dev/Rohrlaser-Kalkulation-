@@ -91,7 +91,7 @@ LOKAL = {"benutzer_name", "material_favoriten", "benutzer_kuerzel", "benutzer_em
          "letzte_angebotsnummer", "auftrag_letzte_nummer", "step_ordner", "ablageordner", "sicherung_ordner2", "ansicht_hilfe",
          "anfrage_signatur", "anfrage_outlook_signatur", "step_prozesse", "step_cache", "step_cache_mb", "ansicht_3d",
          "ansicht_thema", "ansicht_schrift", "ansicht_dichte", "eingabe_richtung", "csv_ordner",
-         "anfrage_ordner", "stangenbild_popup", "teilen_takt", "nummern_vorrat", "angebote_zeitraum", "teilen_meldung",
+         "anfrage_ordner", "teilen_takt", "nummern_vorrat", "angebote_zeitraum", "teilen_meldung",
          "auftrag_schritte", "nav_drehart", "nav_dreh_tempo", "nav_umkehren_h", "nav_umkehren_v", "nav_zoom_tempo",
          "nav_schiebe_tempo", "nav_drehzentrum", "nav_traegheit", "fang_kreismitte", "fang_konturmitte",
          "fang_kantenmitte", "fang_ecke", "fang_punkt", "fang_flaeche", "ansicht3d_material", "ansicht3d_licht",

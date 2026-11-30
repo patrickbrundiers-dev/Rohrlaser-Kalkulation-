@@ -218,9 +218,9 @@ assert sum(1 for e in el if e[0] == "LINE" and e[1] == dxf.AUSSEN) >= 11 * 4
 assert any(e[0] == "TEXT" and "Stange 6000" in e[4] for e in el)
 txt = dxf.schreiben(el, dxf.layer_namen(aw.ROHR_LAYER))
 assert "AUSSENKONTUR" in txt and "INNENKONTUR" in txt
-b = ui.balken_daten(0, viele, {}, True)
-assert b["titel"].startswith("Stange 1 – ") and abs(b["abschnitte"][-1][2] - 6000) < 1e-9
-assert [a for a, *_ in b["abschnitte"]].count("teil") == 11
+from rohrlaser import stangen_ui as su  # noqa: E402
+b = su.werte(viele, True)                                  # Zeile der einheitlichen Stangentabelle
+assert b["teile"] == 11 and abs(b["belegt"] + b["rest"] - 6000) < 1e-9 and b["status"][0] in ("ok", "info", "warnung")
 k = ui.InfoKarte("Stange")
 k.setzen("Stange 1", [("Profil", "QR 40×40×3"), ("Länge", "6000 mm")], 0.9, "")
 k.setzen("Stange 2", [("Profil", "QR 40×40×3")])
