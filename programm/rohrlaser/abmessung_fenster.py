@@ -97,10 +97,23 @@ class AbmessungFenster(QDialog):
         bild = QLabel()
         bild.setPixmap(querschnitt_pixmap(s.k.profile.get(g["profil"]), 64))
         oben.addWidget(bild)
-        kopf = QLabel(self.kennzahlen())
-        kopf.setTextFormat(Qt.RichText)
-        kopf.setWordWrap(True)
-        oben.addWidget(kopf, 1)
+        # Einheitliches UI (Vorschlag 30.11.2026): Titel + Kennzahlleiste wie im Nesting-Arbeitsplatz statt Fließtext
+        from . import bausteine
+        bt, teile = self.bilanz, (self.bilanz["posten"][0]["m"] if self.bilanz["posten"] else 0)
+        spalte = QVBoxLayout()
+        spalte.setSpacing(4)
+        k = bausteine.seitenkopf(titel(g).split(" · Eigen")[0].split(" · Kunden")[0],
+                                 "Kundenmaterial" if g["kunde"] else "Eigenmaterial")
+        spalte.addWidget(k)
+        self.leiste = bausteine.kennzahlleiste([
+            ("stangen", "Stangen", _z(g["stangen"], 0)), ("meter", "Materiallänge", f"{_z(g['meter'], 1)} m"),
+            ("ausnutzung", "Ausnutzung", f"{_z(100 * g['ausnutzung'], 1)} %" if g["ausnutzung"] else "–"),
+            ("verschnitt", "Verschnitt", f"{_z(max(bt['gesamt_m'] - teile, 0), 2)} m"),
+            ("kg", "Gewicht", f"{_z(g['kg'], 1)} kg"), ("kosten", "Material", f"{_z(g['kosten'])} €"),
+            ("meterpreis", "Meterpreis", "Kundenmaterial" if g["kunde"] else f"{_z(g['wirksam'])} €/m"
+             if g["wirksam"] is not None else "fehlt")])
+        spalte.addWidget(self.leiste)
+        oben.addLayout(spalte, 1)
         lay.addLayout(oben)
         self.warnung = QLabel()
         self.warnung.setStyleSheet(f"color: {stil.ROT};")

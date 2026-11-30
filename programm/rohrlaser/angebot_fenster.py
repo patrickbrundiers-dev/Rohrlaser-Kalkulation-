@@ -3041,6 +3041,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         _breiten(self.stangen_ansicht, STANGEN_SPALTEN)
         self.stangen_ansicht.selectionModel().currentRowChanged.connect(self._stange_gewaehlt)
         teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False)
+        from .stangen_ui import tabelle_einheitlich       # Einheitliches UI (Vorschlag 30.11.2026)
+        for _t in (self.stangen_ansicht, teile_ansicht):
+            tabelle_einheitlich(_t)
         _breiten(teile_ansicht, TEIL_SPALTEN)
         plan = QSplitter(Qt.Vertical)
         plan_oben = QWidget()

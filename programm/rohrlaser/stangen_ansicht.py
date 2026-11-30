@@ -918,13 +918,16 @@ class StangenSeite(QWidget):
         leiste.setSpacing(0)
         self.knoepfe = QButtonGroup(self)
         self.knoepfe.setExclusive(True)
+        from . import nesting_ansicht_ui as ui
+        seg = []
         for name in ANSICHTEN:
-            b = QPushButton(name)
-            b.setCheckable(True)
-            b.setToolTip(TIPPS[name])
+            b = ui.knopf(name, {MUSTER: "muster", UEBERSICHT: "liste", DETAIL: "blick"}.get(name),
+                         TIPPS[name], umschalten=True)
             b.clicked.connect(lambda _=False, n=name: self.ansicht_setzen(n))
             self.knoepfe.addButton(b)
-            leiste.addWidget(b)
+            seg.append(b)
+        leiste.addWidget(ui.segment(seg))
+        self.setStyleSheet(ui.leisten_stil())
         leiste.addSpacing(12)
         self.info = QLabel()
         self.info.setStyleSheet(f"color: {stil.TEXT_GRAU};")
@@ -952,10 +955,82 @@ class StangenSeite(QWidget):
             r.setWidget(w)
             self.rollen[name] = r
             self.stapel.addWidget(r)
+        self._einheitlich_bauen()
         self.rolle = self.rollen[MUSTER]
         lay.addWidget(self.stapel, 1)
         self.ansicht = None
         self.ansicht_setzen(ansicht if ansicht in ANSICHTEN else UEBERSICHT, melden=False)
+
+    # ------------------------------------------------------------------ Einheitliches UI (Vorschlag 30.11.2026)
+    def _einheitlich_bauen(self):
+        """Übersicht = Stangentabelle mit Filter links, Detailbereich rechts; Detail = derselbe Detailbereich groß mit
+        Teile-Tabelle und der Abwicklung der Stange (stangen_ui, Auftrag „Einheitliches UI Nesting“)."""
+        from PySide6.QtWidgets import QSplitter
+        from . import stangen_ui as su
+        self.rest_regel = None
+        self.tabelle = su.StangenTabelle()
+        self.filter = su.StangenFilter(self.tabelle)
+        self.tabelle.gewaehlt.connect(self.stange_zeigen)
+        self.tabelle.doppelklick.connect(lambda nr: self.stange_zeigen(nr, ansicht=DETAIL))
+        self.tabelle.aktion.connect(self._tabellen_aktion)
+        self.seiten_detail = su.StangenDetailBereich()
+        self.seiten_detail.blaettern.connect(self.stange_zeigen)
+        self.seiten_detail.teil.connect(self._teil)
+        links = QWidget()
+        ll = QVBoxLayout(links)
+        ll.setContentsMargins(0, 0, 0, 0)
+        ll.setSpacing(6)
+        ll.addWidget(self.filter)
+        ll.addWidget(self.tabelle, 1)
+        neu_ue = QSplitter(Qt.Horizontal)
+        neu_ue.addWidget(links)
+        neu_ue.addWidget(self.seiten_detail)
+        neu_ue.setStretchFactor(0, 3)
+        neu_ue.setStretchFactor(1, 2)
+        neu_ue.setSizes([900, 600])
+        self.gross_detail = su.StangenDetailBereich()
+        self.gross_detail.blaettern.connect(self.stange_zeigen)
+        self.gross_detail.teil.connect(self._teil)
+        t = QLabel("Abwicklung der Stange")
+        t.setObjectName("abschnitt")
+        lay = self.gross_detail.layout()
+        lay.addWidget(t)
+        lay.addWidget(self.detail.abwicklung)       # dieselbe Abwicklung wie bisher, nur im neuen Rahmen
+        self.gross_detail.teile.setMinimumHeight(180)
+        rolle = QScrollArea()
+        rolle.setWidgetResizable(True)
+        rolle.setFrameShape(QFrame.NoFrame)
+        rolle.setWidget(self.gross_detail)
+        self.neue = {UEBERSICHT: neu_ue, DETAIL: rolle}
+        for w in self.neue.values():
+            self.stapel.addWidget(w)
+
+    def _tabellen_aktion(self, name, nr):
+        if name == "detail":
+            self.stange_zeigen(nr, ansicht=DETAIL)
+        elif name == "nesting" and getattr(self.bild, "nesting_an", False):
+            self.bild.nesting.emit(nr)
+        elif name == "position":
+            s = self.stange(nr)
+            if s and s["teile"]:
+                self.doppelklick.emit(s["teile"][0]["ref"])
+
+    def _einheitlich_setzen(self, nr):
+        s = self.stange(nr)
+        ok = None
+        if s is not None and self.rest_regel is not None:
+            try:
+                ok = self.rest_regel(s)
+            except (KeyError, TypeError, ValueError):
+                ok = None
+        w = self.werte.get(nr) or {}
+        zusatz = [(a, b) for a, b in (("Gewicht", f"{_z(w.get('gewicht'), 1)} kg" if w.get("gewicht") else ""),
+                                      ("Material", f"{_z(w.get('kosten'))} €" if w.get("kosten") else "")) if b]
+        nummern = [x["nr"] for x in self.stangen]
+        for d in (self.seiten_detail, self.gross_detail):
+            d.setzen(s, self.farben, nummern, ok, zusatz)
+        if nr is not None:
+            self.tabelle.waehlen(nr, melden=False)
 
     # ------------------------------------------------------------------ Daten
     def setzen(self, paare, abwicklung=None):
@@ -967,6 +1042,9 @@ class StangenSeite(QWidget):
         self.abw, self.abw_cache = abwicklung, {}
         self.bild.setzen(dict(stangen=self.stangen) if self.stangen else None, self.farben)
         self.uebersicht.setzen(self.stangen, self.farben, self.werte)
+        self.rest_regel = getattr(self.bild, "rest_regel", None)
+        self.tabelle.setzen(self.stangen, self.farben, self.rest_regel)
+        self.filter.setzen()
         self.info.setText(f"{len(self.stangen)} {'Stange' if len(self.stangen) == 1 else 'Stangen'}"
                           if self.stangen else "")
         nummern = [s["nr"] for s in self.stangen]
@@ -1007,7 +1085,7 @@ class StangenSeite(QWidget):
             self.uebersicht.popup_schliessen()
         for b in self.knoepfe.buttons():
             b.setChecked(b.text() == name)
-        self.stapel.setCurrentWidget(self.rollen[name])
+        self.stapel.setCurrentWidget(getattr(self, "neue", {}).get(name) or self.rollen[name])
         if name == DETAIL and getattr(self, "_abw_offen", False):
             self.stange_zeigen(self.nr)
         if name == UEBERSICHT and self.nr is not None:
@@ -1026,10 +1104,13 @@ class StangenSeite(QWidget):
         self.detail.setzen(s, self.werte.get(nr), self.farben, [x["nr"] for x in self.stangen],
                            self.gleiche(s) if s else (), None if self._abw_offen else self.abwicklung(s))
         self.detail.markieren(self.markiert)
+        self._einheitlich_setzen(nr)
         if ansicht:
             self.ansicht_setzen(ansicht)
 
     def _hinscrollen(self):
+        if self.nr is not None:
+            self.tabelle.waehlen(self.nr, melden=False)
         y = self.uebersicht.stangen_y.get(self.nr)
         if y is not None:
             self.rollen[UEBERSICHT].ensureVisible(0, y, 0, self.uebersicht.ZEILE * 3)
