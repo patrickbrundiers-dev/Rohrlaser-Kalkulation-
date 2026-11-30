@@ -32,14 +32,13 @@ import time
 from pathlib import Path
 
 from . import server_betrieb as sb
-from . import update
 from . import server_rechnen as sr
 
 ART = "server_update"
 EINGANG = "_Update"
 DIENST = "Rohrlaser-Datenbank"
 RECHNER_AUFGABE = "Rohrlaser-Server Rechner"
-DOWNLOAD = update.DOWNLOAD_DATEI
+DOWNLOAD = "https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/download/Rohrlaser-Update.rlupdate"
 WARTEN_NEU_S = 600              # so lange wartet der Arbeitsplatz auf den Server mit der neuen Version
 
 
