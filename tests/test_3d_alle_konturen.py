@@ -13,12 +13,14 @@ Jetzt:
   (begrenzt auf die Maschine), Text im Schneidweg-Rechner
 - E2 jede geschnittene Konturart mit Häkchen 3D und Neigung: „Kontur 3D“ (Gravur, Flowdrill, Senkung nie; 0° = 2D)
 - E3 Sonderkontur mit schräger Schnittfläche: Häkchen 3D stellt zwischen Rand außen (3D) und innen (2D) um
-- Z1 Ende in Stücken: ein Linienzug, Abfallschnitt quer durch den Schlitz; Konturen „Teil von Ende“ im Schritt des Endes
+- Z1 Ende in Stücken: ein Linienzug, Abfallschnitt quer durch den Schlitz und (langer Schlitz) direkt an seiner
+  Mündung, jeder mit eigenem Einstich; Konturen „Teil von Ende“ im Schritt des Endes
 - D1 Dialog mit dem Flachoval wie aus dem Supportpaket (hier erzeugt): Häkchen frei, Bearbeitung gerechnet, 1 Abfallschnitt
 
 Aufruf: python tests/test_3d_alle_konturen.py   (Oberfläche ohne Bildschirm: QT_QPA_PLATFORM=offscreen)
 """
 import json
+import math
 import os
 import sys
 import tempfile
@@ -124,9 +126,17 @@ def zerschneiden():
     rg = sf.regel(dict(abfall_ab=80.0))
     assert sf.ende_abfall(links, sf.ENDE_B, rg) is None, "vorher: nur das erste Stück, Tiefe 0"
     ea = sf.ende_abfall(zug, sf.ENDE_B, rg)
-    assert ea and len(ea["schnitte"]) == 1 and abs(ea["tiefe"] - 60) < 1e-9, ea
-    assert all(abs(q[2] - 70.0) < 1e-9 for q in ea["schnitte"][0]) and 10 < ea["mm"] < 14, ea
-    assert len(sf.ende_abfall(zug, sf.ENDE_B, sf.regel(dict(abfall_ab=25.0)))["schnitte"]) == 2
+    # einer in der Mitte, einer direkt an der Mündung des Schlitzes (Patrick 30.11.2026 20:54 UTC)
+    assert ea and len(ea["schnitte"]) == 2 and abs(ea["tiefe"] - 60) < 1e-9, (len(ea["schnitte"]), ea["tiefe"])
+    mitte, muendung = ea["schnitte"]
+    assert all(abs(q[2] - 70.0) < 1e-9 for q in mitte) and all(abs(q[2] - 100.0) < 0.2 for q in muendung)
+    assert all(abs(_x) <= 6 + 1e-9 for _x, _, _ in muendung) and abs(sf._laenge(muendung) - 12) < 0.01
+    assert 23.9 < ea["mm"] < 24.1, ea["mm"]
+    assert len(sf.ende_abfall(zug, sf.ENDE_B, sf.regel(dict(abfall_ab=25.0)))["schnitte"]) == 3
+    # kein Schlitz (Sattel: keine Flanken längs): keine Mündung, wie vorher nur die Querschnitte
+    sattel = [(20 * math.cos(w), 20 * math.sin(w), 100 - 15 * (1 + math.cos(2 * w)))
+              for w in (2 * math.pi * k_ / 180 for k_ in range(181))]
+    assert len(sf.ende_abfall(sattel, sf.ENDE_B, rg)["schnitte"]) == 2, "zwei Mulden, je ein Querschnitt"
     # Konturen „Teil von Ende B“ gehören zum Schritt des Endes
     netz = dict(l=dict(EA=[[c for q in [(20.0, 10.0, 0.0), (-20.0, 10.0, 0.0), (-20.0, -10.0, 0.0), (20.0, -10.0, 0.0),
                                         (20.0, 10.0, 0.0)] for c in q]],
@@ -143,12 +153,13 @@ def zerschneiden():
     liste = sf.schritte(e, netz, "rohr", {"ende:b": 2.0, "kontur:0": 0.25, "kontur:1": 0.25}, rg, 1.5)
     assert [x["mid"] for x in liste] == ["ende:a", "kontur:2", "ende:b"], [x["mid"] for x in liste]
     letzter = liste[-1]
-    assert letzter["ende_n"] == 1 and len(letzter["schnitte"]) == 1 and abs(letzter["s"] - 2.5) < 1e-9, letzter
+    assert letzter["ende_n"] == 2 and len(letzter["schnitte"]) == 2 and abs(letzter["s"] - 2.5) < 1e-9
+    assert "je ein eigener Einstich" in sf.text_schritt(liste, len(liste) - 1)
     assert len(letzter["punkte"]) == 1 and len(letzter["punkte"][0]) == 14, "ein Zug mit beiden Freistichen"
     tab = sf.tabelle(e, "rohr", netz, rg, 1.5)
     assert [t["merkmal"] for t in tab][:3] == ["ende:a", "kontur:2", "ende:b"] and \
-        "mit Ende B geschnitten" in tab[3]["text"] and tab[2]["abfall"] == "1 Abfallschnitt", tab
-    ok("Z1 Ende in drei Stücken: ein Zug, 1 Abfallschnitt quer durch den Schlitz, Freistiche im Schritt des Endes")
+        "mit Ende B geschnitten" in tab[3]["text"] and tab[2]["abfall"] == "2 Abfallschnitte", [t["abfall"] for t in tab]
+    ok("Z1 Ende in drei Stücken: ein Zug, Trennschnitt in der Mitte und an der Mündung, Freistiche im Schritt des Endes")
 
 
 def dialog():
@@ -195,11 +206,11 @@ def dialog():
         r = d.editor
         r._folge_umschalten(True)
         ende = next(x for x in r.folge_liste if x["mid"] == f"ende:{s}")
-        assert ende["ende_n"] >= 1 and ende["schnitte"], ende["ende_n"]
+        assert ende["ende_n"] == 2 and ende["schnitte"], ende["ende_n"]
         n, mm, _ = zeit_zusatz.ende_abfall(pp, m, k, 1.5, db.einstellungen())
         assert n == ende["ende_n"] and mm > 5, (n, mm)
         print(f"OK     D1 Flachoval mit Schlitz bis Ende {s.upper()}: Ende in 3D wählbar (Kopf "
-              f"{b[0]['winkel']:.1f}°), {n} Abfallschnitt {mm:.1f} mm in Vorschau und Laserzeit")
+              f"{b[0]['winkel']:.1f}°), {n} Abfallschnitte {mm:.1f} mm in Vorschau und Laserzeit")
 
 
 if __name__ == "__main__":

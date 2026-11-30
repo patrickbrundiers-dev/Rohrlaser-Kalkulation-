@@ -509,9 +509,70 @@ def ende_abfall(pk, mid, rg, wand=0.0, n_proben=360):
             mm += lz
             if rg.get("ende_sichern") and lz > b:
                 stege.append(_stueck(zg, lz / 2 - b / 2, lz / 2 + b / 2, 2))
+    for zg in _schlitz_muendung(proben, ebene, tiefe, grenze, tiefe / (n + 1), mid):
+        # langer Schlitz bis zum Ende (Patrick 30.11.2026): zusätzlich ein Trennschnitt direkt an seiner Mündung,
+        # sonst hängt das letzte Stück Abfall am Rest der Stange
+        lz = _laenge(zg)
+        schnitte.append(zg)
+        mm += lz
+        if rg.get("ende_sichern") and lz > b:
+            stege.append(_stueck(zg, lz / 2 - b / 2, lz / 2 + b / 2, 2))
     if not schnitte:
         return None
     return dict(schnitte=schnitte, mm=mm, stege=stege, tiefe=tiefe)
+
+
+FLANKE_STEIL = 3.0          # Flanke eines Schlitzes: mindestens 3 mm längs je mm quer (rund 72°); Sattel bleibt darunter
+MUENDUNG_ABSTAND = 5.0      # mm: so weit muss die Mündung eines Schlitzes vor dem ersten Querschnitt liegen
+
+
+def _schlitz_muendung(proben, ebene, tiefe, grenze, h1, mid):
+    """Trennschnitte an der Mündung von Schlitzen eines Rohrendes: [[Punkte]]. Ein Schlitz ist ein Stück des
+    Endschnitts, das tiefer als der erste Querschnitt (h1 ab der Ebene) ins Teil läuft, nicht rund um das Rohr geht
+    und an beiden Seiten eine Flanke längs zum Rohr hat. Die Mündung liegt am oberen Ende der Flanken (der tieferen
+    von beiden); der Schnitt läuft dort von Flanke zu Flanke über den Schlitz, genau auf seiner Außenkante. Kein
+    Schnitt, wenn der Schlitz ab der Mündung flacher ist als die Grenze 'ende_abfall_ab' oder die Mündung näher als
+    5 mm am ersten Querschnitt liegt (z. B. Sattel: keine Flanken längs) oder der Schlitz breiter als tief ist
+    (breite Ausklinkung)."""
+    n = len(proben)
+    t = [abs(p[2] - ebene) for p in proben]
+    drin = [x > h1 + 1e-6 for x in t]
+    if n < 8 or all(drin) or not any(drin):
+        return []
+    richtung = 1.0 if mid == ENDE_A else -1.0
+
+    def flanke(k, schritt):         # vom Rand des Schlitzes die Flanke hinauf, solange sie längs zum Rohr läuft
+        for _ in range(n):
+            j = (k + schritt) % n
+            dz = t[k] - t[j]
+            quer = math.hypot(proben[k][0] - proben[j][0], proben[k][1] - proben[j][1])
+            if drin[j] or dz <= 0 or dz < FLANKE_STEIL * quer:
+                break
+            k = j
+        return k
+    out = []
+    k0 = drin.index(False)
+    k = 0
+    while k < n:
+        i = (k0 + k) % n
+        if not drin[i]:
+            k += 1
+            continue
+        lauf = 0
+        while lauf < n and drin[(i + lauf) % n]:
+            lauf += 1
+        a, e = flanke((i - 1) % n, -1), flanke((i + lauf) % n, 1)
+        hm = max(t[a], t[e])
+        if h1 - hm >= MUENDUNG_ABSTAND and tiefe - hm >= grenze - 1e-9:
+            zc = ebene + richtung * hm
+            zug = [(proben[(a + j) % n][0], proben[(a + j) % n][1], zc) for j in range((e - a) % n + 1)
+                   if t[(a + j) % n] >= hm - 1e-6]
+            zug = [q for j, q in enumerate(zug) if not j or math.dist(q, zug[j - 1]) > 1e-6]
+            # nur der lange Schlitz (tiefer als breit); eine breite Ausklinkung bleibt bei den Querschnitten
+            if len(zug) >= 2 and max(t[(i + j) % n] for j in range(lauf)) - hm >= _laenge(zug):
+                out.append(zug)
+        k += lauf
+    return out
 
 
 def reihenfolge(e, art="rohr"):
@@ -916,9 +977,11 @@ def text_schritt(liste, i):
     t = f" · {zahl(x['s'], 1)} s" if x.get("s") is not None else ""
     st = f" · {x['stege_n']} Mikrosteg{'e' if x['stege_n'] != 1 else ''}" if x.get("stege_n") else ""
     if x.get("ende_n"):
-        st += f" · {x['ende_n']} Abfallschnitt{'e' if x['ende_n'] != 1 else ''} am Ende"
+        st += (f" · {x['ende_n']} Abfallschnitt{'e' if x['ende_n'] != 1 else ''} am Ende (je ein eigener Einstich, "
+               "zusätzlich zum Einstich der Kontur)")
     elif x.get("schnitte"):
-        st += f" · Abfall in {len(x['schnitte']) + 1} Stücke geschnitten"
+        st += (f" · Abfall in {len(x['schnitte']) + 1} Stücke geschnitten (je Schnitt ein eigener Einstich, "
+               "zusätzlich zum Einstich der Kontur)")
     if x.get("lang"):
         st += " · Hinweis: langer Ausschnitt, nach den Konturen daneben geschnitten, der Kopf fährt darüber"
     if x.get("anfahr_mm"):

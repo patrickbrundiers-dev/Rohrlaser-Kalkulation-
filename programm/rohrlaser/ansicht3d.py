@@ -2346,6 +2346,11 @@ class Ansicht3D(QWidget):
                 q = [bild(v) for v in zug]
                 p.setPen(QPen(FOLGE_ZERTEILT, 3.0, Qt.DashLine))
                 p.drawPolyline([QPointF(v[0], v[1]) for v in q])
+                if q:               # jeder Trennschnitt sticht selbst ein (Patrick 30.11.2026): eigener Punkt
+                    p.setPen(QPen(stil.farbe("#FFFFFF"), 1.2))
+                    p.setBrush(QBrush(FOLGE_ZERTEILT))
+                    p.drawEllipse(QPointF(q[0][0], q[0][1]), 4.0, 4.0)
+                    p.setBrush(Qt.NoBrush)
             s0 = bild(x["start"])
             if x.get("anfahrt"):        # Anfahrweg: Einstich auf dem Abfall (Ring), Linie zur Kontur
                 pa = bild(x["anfahrt"][0])

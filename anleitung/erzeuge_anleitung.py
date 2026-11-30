@@ -6535,7 +6535,11 @@ def kapitel_optimieren(i):
             "(Gehrungen liegen im Schnittplan ineinander). Ein Ende mit Nasen, Freistichen oder einem Schlitz bis zum "
             "Ende zählt als ein Schnitt rundum: der Abfall im Schlitz wird quer zerschnitten, die kleinen Konturen "
             "<i>Teil von Ende A/B</i> laufen im Schritt des Endes mit (kein eigener Einstich, kein Kopfheben). "
-            "Jeder Abfallschnitt rechnet Einstich, Anfahrweg und Länge, "
+            "Ein <b>Schlitz</b> mit Flanken längs zum Rohr, der tiefer als breit ist, bekommt zusätzlich einen Trennschnitt direkt an seiner "
+            "Mündung (Außenkante der Kontur, mindestens 5 mm vor dem ersten Querschnitt), ein langer Schlitz also "
+            "zwei: einen in der Mitte und einen an der Außenkante. "
+            "Jeder Abfallschnitt hat einen <b>eigenen Einstich</b> (roter Punkt an seinem Anfang), zusätzlich zum "
+            "Einstich der zerschnittenen Kontur, und rechnet Einstich, Anfahrweg und Länge, "
             "jeder Mikrosteg einen Einstich in die Laserzeit.",
             "<b>Schneiden je Teil</b>: In den Eigenschaften des Teils (Klick auf das Profil bzw. das Blech) stehen "
             "<b>Abfall großer Ausschnitte</b> (wie Einstellung, Mikrostege, klein schneiden, frei fallen lassen; gilt "

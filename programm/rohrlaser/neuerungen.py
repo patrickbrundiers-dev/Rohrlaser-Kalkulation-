@@ -31,7 +31,10 @@ NEUERUNGEN = [
                 "[[schneidweg_rechner]]. Ein Ende mit Nasen, Freistichen oder Schlitz bis zum Ende zählt in der "
                 "Schneidvorschau und der Laserzeit als ein Schnitt: der Abfall im Schlitz wird zerschnitten (vorher "
                 "wurde nur das erste Teilstück angesehen, es geschah nichts), die Konturen <i>Teil von Ende</i> "
-                "laufen ohne eigenen Schritt und ohne Kopfheben mit.",
+                "laufen ohne eigenen Schritt und ohne Kopfheben mit. Ein langer Schlitz bis zum Ende bekommt zwei "
+                "Trennschnitte: einen in der Mitte und einen direkt an seiner Mündung (Außenkante der Kontur). Jeder "
+                "Trennschnitt hat einen eigenen Einstich (roter Punkt in der Vorschau), zusätzlich zum Einstich der "
+                "Kontur selbst.",
      "3D für alle Konturen und Enden mit schräger Schnittfläche; Abfall im Schlitz am Ende wird zerschnitten"],
     ["0.9.594", "<b>STEP-Import: Geometrieart, nicht prüfbare Konturen, alle Kanten im Viewer</b>. Die Importanalyse "
                 "zeigt je Datei, ob sie echte Flächen (B-Rep), nur Facetten oder nur ein Dreiecksnetz enthält. "
