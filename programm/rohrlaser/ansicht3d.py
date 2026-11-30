@@ -77,6 +77,10 @@ ARTEN = (  # (Art, Bezeichnung, Farbe Fläche, Farbe Linie)
     ("QR", "Geometrie reparierbar", "#2B6CB0", None),
     ("QF", "Geometrie fehlerhaft", "#C62828", None),
     ("SC", "Schnittkante (nur Anzeige)", "#D81B60", "#D81B60"),     # V6: Kante an der Schnittebene
+    # Kantenebenen im STEP-Viewer (Kantenkatalog, K4, 30.11.2026)
+    ("KA", "alle Kanten der STEP", "#5B6B7C", "#5B6B7C"),
+    ("KU", "Kante ungeprüft", "#E67E22", "#E67E22"),
+    ("KW", "Kante mit Warnung", "#C62828", "#C62828"),
 )
 FARBE = {a: QColor(f) for a, _, f, _ in ARTEN}
 REIHE = [a for a, *_ in ARTEN]          # Reihenfolge der Legende

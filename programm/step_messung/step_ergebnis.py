@@ -175,6 +175,15 @@ Versionen von SCHEMA_VERSION:
   [mm]), vertrauen sicher/wahrscheinlich/unsicher, gruende [Text]} und in "erkennungssicherheit" "enden" (schlechteres
   der beiden Enden). Mit --enden geometrie ist Ende A das aufwändigere Ende (sonst wie bisher nach der Lage in der
   Datei).
+  Ergänzung 30.11.2026 (zusätzliche Felder, Version bleibt; NexTube-Recherche STEP-Import, Paket K1): je Rohr in
+  "geometriepruefung" "kantenkatalog" (step_kantenkatalog.zusammenfassung: kanten, mit_datensatz, abdeckung, ausnahmen,
+  kurven {Kurvenart: Anzahl}, rollen {Rolle: Anzahl}, freiform, naehte, entartet, schnitt_ohne_kontur,
+  ohne_flaechenkurve, max_tol_mm, max_abw_2d3d_mm, max_abw_linie_mm/-kante/-kurve, pruefung_2d3d); je Datei in
+  "genauigkeit" "kantenzahl" {datei (EDGE_CURVE im STEP-Text), gelesen (Kanten je Geometrie einmal), hinweis}. Mit
+  --netze-kanten zusätzlich im Netz "ka" = je Kante der Datensatz mit Linienzug "z" (STEP-Viewer).
+  Paket K3: je Datei in "genauigkeit" "geometrie" (step_qualitaet.geometrie_art: art B-Rep/facettiert/Netz/
+  Flächenmodell/Draht/gemischt/keine Geometrie, arten, kurven, flaechen, verweise, netzbegrenzt, hinweis); ein Körper
+  nur aus Dreiecken (tesselliert) ist nicht messbar (Hinweis „nur Netz …“, Prüfstatus fehlerhaft).
 """
 from datetime import datetime
 
