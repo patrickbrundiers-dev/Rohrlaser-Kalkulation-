@@ -28,6 +28,11 @@ aus öffentlichen Infos, Grenzwerte eigene je Maschine):
   schneidtechnik     Standard der Maschine (2,5D oder XY), je Position abweichend; bei XY Loch im Rundrohr höchstens
   fb_xy_faktor       Faktor × Rohr-Ø (Vorgabe 0,5)
 
+Nicht prüfbar (NexTube-Recherche STEP-Import, Patrick 30.11.2026, Paket K5): eine Schnittkontur ohne Umriss in der
+Abwicklung (bisher bei offenen Profilen) oder mit Schneidbarkeit 4 (konturrolle) konnte für Steg, Innenecke und
+Gravurabstand nicht geprüft werden. Sie gilt nicht mehr still als fertigbar: ein Befund „nicht prüfbar“ je Teil (gelb
+mit Grund, nichts geändert).
+
 Ergebnis je Teil in m["_fertigbarkeit"]: [{regel, text, x, seite, wert, grenze}]; step.ampel nimmt die Texte als
 Gründe, bauteil_analyse als Merkmale „Fertigbarkeit“.
 """
@@ -58,6 +63,7 @@ LOCH, SCHLITZ, STEG, STEG_ENDE, ECKE, GRAVUR, LAENGE, KURZ, HUELLE = (
     "Loch", "Schlitz", "Steg", "Steg zum Ende", "Innenecke", "Gravur", "Länge", "Kürzestes Teil", "Hüllkreis")
 GRAVUR_RAND, UMFANG, XY_LOCH, NIETMUTTER = ("Gravur zur Schnittlinie", "Umfang offen", "Loch im Rundrohr (XY)",
                                             "Einnietmutter")
+NICHT_PRUEFBAR = "nicht prüfbar"
 
 FELDER = ("fb_loch_faktor", "fb_steg_faktor", "fb_eckradius", "fb_gravur_tiefe", "fb_gravur_abstand",
           "fb_umfang_offen", "fb_nm_profil", "fb_nm_wand", "schneidtechnik", "fb_xy_faktor")
@@ -279,6 +285,7 @@ def pruefen(m, maschine=None, technik=None):
                                    f"{_z(g['gravur'])} mm, tiefer nur gefräst – prüfen", d, _f(d.get("tiefe")),
                                    g["gravur"]))
     out += _gravur_abstand(innen, durch, konturen, laenge, g)
+    out += _nicht_pruefbar(innen, wand)
     out += _umfang(m, durch, laenge, g)
     out += _xy_loecher(m, durch, g)
     out += _nietmuttern(m, durch, konturen, laenge, wand, g)
@@ -300,6 +307,31 @@ def pruefen(m, maschine=None, technik=None):
         rest = len(out) - MAX_BEFUNDE
         out = out[:MAX_BEFUNDE] + [dict(regel="mehr", text=f"… und {rest} weitere Befunde")]
     return out
+
+
+def _nicht_pruefbar(innen, wand):
+    """Ein Befund „nicht prüfbar“, wenn Schnittkonturen keinen Umriss haben oder ihre Schneidbarkeit 4 ist (K5)."""
+    from . import konturrolle as kr
+    ohne, unsicher = {}, 0
+    for d in innen:
+        r = kr.rolle(d, wand)
+        if not r["schnitt"]:
+            continue
+        if r["stufe"] == kr.NICHT_SICHER:
+            unsicher += 1
+        elif not _punkte(d):
+            art = str(d.get("art") or "Kontur")
+            ohne[art] = ohne.get(art, 0) + 1
+    if not ohne and not unsicher:
+        return []
+    teile = []
+    if ohne:
+        teile.append(", ".join(f"{n}× {a}" for a, n in ohne.items()) + " ohne Umriss in der Abwicklung (Steg und "
+                     "Innenecke nicht geprüft)")
+    if unsicher:
+        teile.append(f"{unsicher} Kontur(en) mit Schneidbarkeit 4 „nicht sicher“")
+    return [dict(regel=NICHT_PRUEFBAR, text="nicht vollständig prüfbar: " + "; ".join(teile),
+                 wert=float(sum(ohne.values()) + unsicher))]
 
 
 def _gerade_enden(konturen):

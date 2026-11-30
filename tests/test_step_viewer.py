@@ -99,6 +99,26 @@ assert v.mes and not v.mes.fehler and v.zeilen, "Viewer ohne Konturen"
 assert v.konturen.rowCount() >= len(v.zeilen)
 v.kontur_waehlen(v.zeilen[0]["nr"])
 assert v.konturen.currentRow() >= 0
+# Kantenebenen und Inspektor (Kantenkatalog K4, 30.11.2026): Viewer misst mit --netze-kanten
+roh = v.mes.netz(0)
+assert roh.get("ka") and len(roh["ka"]) == json.loads(v.mes.messwerte[0]["pruefung"])["kantenkatalog"]["kanten"]
+v.zeigen(0)
+v.kanten_ebene.setCurrentText(sv.KANTEN_ALLE)
+gezeigt = v.ansicht.ansicht.modell
+assert any(l[2] == "KA" for l in gezeigt.linien), "Ebene Alle Kanten fehlt im 3D"
+nr = roh["ka"][0]["nr"]
+assert v._geklickt({"id": f"{sv.KANTE}{nr}"}) == nr
+info = {v.kontur_feld.topLevelItem(r).text(0): v.kontur_feld.topLevelItem(r).text(1)
+        for r in range(v.kontur_feld.topLevelItemCount())}
+assert info.get("Kurvenart") and info.get("Rolle") and "Toleranz" in info, info
+for e in (sv.KANTEN_UNGEPRUEFT, sv.KANTEN_WARNUNG):
+    v.kanten_ebene.setCurrentText(e)        # K01 ist sauber: keine Kante ungeprüft oder mit Warnung
+    assert sv.kanten_zahl(roh, e) == 0 and not any(l[2] in ("KU", "KW") for l in v.ansicht.ansicht.modell.linien)
+d = dict(roh["ka"][0], tol=0.2, rolle="Schnittkante ohne Kontur")
+assert sv.kante_warnungen(d) and sv.kante_ungeprueft(d) == "Schnittkante ohne Kontur"
+v.kanten_ebene.setCurrentText(sv.KANTEN_AUS)
+assert not any(l[2] == "KA" for l in v.ansicht.ansicht.modell.linien)
+print(f"OK: Kantenebenen und Inspektor ({len(roh['ka'])} Kanten)")
 ziel = [a for a in sv.arten_moeglich(v.mes.messwerte[0]) if a != sv.gruppe(v.mes.messwerte[0])]
 assert ziel, sv.arten_moeglich(v.mes.messwerte[0])
 v.art_aendern(0, ziel[0])

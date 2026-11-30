@@ -100,7 +100,7 @@ def _():
     klein = dict(I07, profilform="Rundrohr", abm_a=10.0, abm_b=0.0, konturen_liste="[]")
     assert "kleiner als die Maschine spannt" in fb.pruefen(klein, MASCHINE)[0]["text"]
     mark = dict(I07, konturen_liste=json.dumps([dict(art="Bohrung", z=50, durchmesser=0.5, seite="0°",
-                                                     umriss=[[0, 49.75], [0.5, 50], [0, 50.25]])]))
+                                                     schnittlaenge=1.57, umriss=[[0, 49.75], [0.5, 50], [0, 50.25]])]))
     assert fb.pruefen(mark, MASCHINE) == []
     assert fb.pruefen(dict(I07, profilform="Blech", bauteiltyp="Blech"), MASCHINE) == []
     assert fb.pruefen(dict(I07, fehler="kaputt"), MASCHINE) == []
@@ -178,6 +178,22 @@ def _():
     funde = {m["datei"]: [x["text"] for x in fb.pruefen(m, MASCHINE)] for m in BESTAND}
     funde = {k: v for k, v in funde.items() if v}
     assert not funde, funde
+
+
+@fall("F8 Nicht prüfbar (K5): Schnittkontur ohne Umriss oder Schneidbarkeit 4 still fertigbar? nie")
+def _():
+    ohne = dict(I07, konturen_liste=json.dumps([dict(art="Bohrung", z=50, durchmesser=8.0, schnittlaenge=25.13),
+                                                dict(art="Gravur", z=90, schnittlaenge=30.0, durchgehend=False)]))
+    b = fb.pruefen(ohne, MASCHINE)
+    assert [x["regel"] for x in b] == [fb.NICHT_PRUEFBAR], b
+    assert "1× Bohrung ohne Umriss" in b[0]["text"] and "Gravur" not in b[0]["text"], b
+    assert fb.gruende(dict(ohne, _fertigbarkeit=b))[0].startswith("Fertigbarkeit: nicht vollständig prüfbar"), b
+    unsicher = dict(I07, konturen_liste=json.dumps([dict(art="Ausschnitt", z=50, schnittlaenge=0,
+                                                         umriss=[[0, 40], [10, 40], [10, 60], [0, 60]])]))
+    b = fb.pruefen(unsicher, MASCHINE)
+    assert [x["regel"] for x in b] == [fb.NICHT_PRUEFBAR] and "Schneidbarkeit 4" in b[0]["text"], b
+    # Teil mit Umriss für alle Schnittkonturen: kein Befund (I07 selbst nur mit seinen echten Regeln)
+    assert fb.NICHT_PRUEFBAR not in [x["regel"] for x in fb.pruefen(I07, MASCHINE)]
 
 
 print("ALLE OK" if not fehler else f"{fehler} FEHLER")

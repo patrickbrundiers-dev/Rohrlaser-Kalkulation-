@@ -5565,6 +5565,10 @@ def kapitel_step(i):
             "<b>Innenecken ohne Radius</b>: nur, wenn ein kleinster Eckradius eingetragen ist (Vorgabe aus).",
             "<b>Länge</b> über max. Stangenlänge − Endbeschnitt − Greiferrest oder unter <i>Kürzestes Teil</i>, "
             "<b>Hüllkreis</b> außerhalb max./min. Hüllkreis-Ø der Maschine.",
+            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung (bisher "
+            "Bohrungen und Ausschnitte in offenen Profilen wie U, L, T, Flachstahl, Träger) oder mit Schneidbarkeit 4 "
+            "„nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht mehr still als "
+            "fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der Konturen.",
             "Die Grenzwerte stehen je Maschine unter Stammdaten → Maschinen, Gruppe <b>Fertigbarkeit beim Import</b>: "
             "leer = Vorgabe, 0 = Prüfung aus.",
             "In der <b>Importanalyse</b> zeigt die Spalte <b>Fertigbar</b> „ja“ oder „prüfen (Anzahl)“, die Merkmale "
@@ -5648,6 +5652,13 @@ def kapitel_step(i):
            "die gelesenen Kanten; weicht sie ab, hat die Heilung beim Einlesen Kanten geteilt oder zusammengelegt. "
            "Nahtkanten geschlossener Flächen werden nie als Schnitt gezählt. Der Katalog ändert keinen Messwert und "
            "keinen Preis.")
+    i.text("<b>Geometrieart der Datei</b> (ab 0.9.594): Oben je Datei steht, was in der STEP steckt: <i>B-Rep</i> "
+           "(exakte Flächen und Kurven, der Normalfall), <i>Flächenmodell</i>, <i>facettiert</i> (nur ebene "
+           "Facetten), <i>Netz</i> (nur Dreiecke, AP242) oder <i>gemischt</i>, dazu externe Verweise. Facettierte "
+           "Dateien heißen <b>Maße netzbegrenzt</b>: ein Rundrohr ist dort ein Vieleck, alle Maße sind nur so genau "
+           "wie die Facetten; der Körper ist deshalb höchstens <i>unsicher</i> und das Teil <i>prüfen</i>. Eine reine "
+           "Netzdatei ist nicht messbar (Hinweis: STEP mit Volumenkörper anfordern); vorher brach die Messung an "
+           "solchen Dateien ab.")
     i.abschnitt("Plausibilität der Messung", marke="plausibilitaet")
     i.text("Seit 0.9.443 prüft der STEP-Import die <b>Messwerte</b> jedes Profils auf Ungewöhnliches, bevor "
            "kalkuliert wird. Ein Befund macht das Teil im Prüfdialog <b>gelb</b> mit dem Grund „Plausibilität: …“ "
@@ -5937,6 +5948,13 @@ def kapitel_step(i):
             "4 nicht sicher rot (siehe [[importanalyse]]). <b>Konturen ein/aus</b> blendet Konturen je Rolle im 3D "
             "und in der Abwicklung aus. Die Konturliste hat die Spalten <i>Rolle</i> und <i>Schneidbarkeit</i> "
             "(Grund im Tooltip).",
+            "<b>Kantenebenen</b> (ab 0.9.594, Auswahlfeld neben <i>Konturen ein/aus</i>, Einzelteil): <i>Alle "
+            "Kanten</i> zeigt jede Kante der STEP grau, auch Rundungen, Nähte und Modellkanten; <i>Ungeprüfte "
+            "Kanten</i> nur Kanten ohne sichere Zuordnung (Schnittkante ohne Kontur, ohne Flächenkurve, unbekannte "
+            "Kurvenart) orange; <i>Kanten mit Warnung</i> Kanten mit grober Toleranz (über 0,01 mm) oder deren "
+            "3D-Linie mehr als 0,05 mm neben der Kurve liegt, rot. Ein Klick auf eine Kante zeigt im Reiter "
+            "<i>Konturen</i> unten ihren Datensatz: Kurvenart, Länge, Rolle, Kontur, Flächen, Toleranz, Abweichungen "
+            "und Status (siehe [[geometriepruefung]]).",
             "<b>Abwicklung unter dem 3D</b> (Einzelteil): der Mantel aufgerollt, Ende A links, Umfang senkrecht, "
             "jede Kontur in derselben Farbe wie im 3D. Ein Klick auf eine Linie wählt die Kontur in der Liste und "
             "im 3D; eine Kontur, die in der Liste oder im 3D gewählt ist, wird in der Abwicklung dick gezeichnet. "

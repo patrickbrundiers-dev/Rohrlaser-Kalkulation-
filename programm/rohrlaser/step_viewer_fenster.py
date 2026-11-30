@@ -209,6 +209,14 @@ class StepViewer(QMainWindow):
             self.rollen_aktionen[rolle] = a
         self.rollen_knopf.setMenu(menue)
         leiste.addWidget(self.rollen_knopf)
+        self.kanten_ebene = QComboBox()       # Kantenebenen aus dem Kantenkatalog (K4, 30.11.2026)
+        self.kanten_ebene.addItems(sv.KANTEN_EBENEN)
+        self.kanten_ebene.setToolTip("Einzelteil: jede Kante der STEP zeigen (Alle Kanten), nur Kanten ohne sichere "
+                                     "Zuordnung (Ungeprüfte Kanten) oder Kanten mit grober Toleranz bzw. Abweichung "
+                                     "(Kanten mit Warnung). Ein Klick auf eine Kante zeigt ihren Datensatz.")
+        self.kanten_ebene.currentTextChanged.connect(
+            lambda _: self.zeigen(self.gezeigt) if self.ansicht_art == EINZEL and self.gezeigt is not None else None)
+        leiste.addWidget(self.kanten_ebene)
         aktion("relevant", "Nur Rohrlaser-Teile", lambda: self.zeigen(self.gezeigt), None, "Gesamtansicht: Normteile, "
                "Bleche und Dreh-/Frästeile ausblenden; Einzelteil: Anbauteile und Innenwand ausblenden", check=True)
         aktion("pruefung", "Farben nach Prüfung", lambda: self.zeigen(None), None, "Gesamtansicht nach der "
@@ -545,7 +553,13 @@ class StepViewer(QMainWindow):
         self.zeilen = sv.konturen(m, roh)
         if netz and self.rollen_aus:
             netz = sv.ohne_konturen(netz, sv.ausgeblendet(self.zeilen, self.rollen_aus))
+        ebene = self.kanten_ebene.currentText()
+        if netz and ebene != sv.KANTEN_AUS:
+            netz = sv.kanten_ebene(netz, roh, ebene)
         info = "" if netz else "Für diesen Körper gibt es kein 3D-Netz (nicht messbar oder ältere Messung)."
+        if netz and ebene != sv.KANTEN_AUS:
+            info = (f"{ebene}: {sv.kanten_zahl(roh, ebene)} Kanten, anklicken zeigt den Datensatz." if
+                    (roh or {}).get("ka") else f"{ebene}: diese Messung hat keinen Kantenkatalog (ältere Version).")
         self._anzeigen(netz, "", info, erstes)
         self.titel.setText(f"{mes.pfad.name} – {sv.name(m)}")
         self._erkennung_zeigen(i)
@@ -697,6 +711,14 @@ class StepViewer(QMainWindow):
 
     def _geklickt(self, treffer):
         kennung = (treffer or {}).get("id")
+        kante = sv.kante_nr(kennung)
+        if kante is not None and self.ansicht_art == EINZEL and self.gezeigt is not None:
+            self.reiter.setCurrentIndex(1)
+            self.konturen.clearSelection()
+            self.ansicht.ansicht.markieren([kennung])
+            _tabelle_zeilen(self.kontur_feld, sv.kante_info(self.mes.netz(self.gezeigt), kante,
+                                                            self.mes.messwerte[self.gezeigt]))
+            return kante
         nr = sv.kontur_nr(kennung)
         if nr is not None and self.ansicht_art == EINZEL:
             for r, z in enumerate(self.zeilen):

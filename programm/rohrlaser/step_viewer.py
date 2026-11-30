@@ -16,6 +16,12 @@ Reihenfolge (Abschnitt 8 des Auftrags, Viewer und Kalkulation getrennt):
 Die Kontur je Linienzug kommt aus der Messung (netz['lk'] = Nummer in konturen_liste, ab 0.9.468); damit zeigt ein
 Klick auf eine Linie die Werte genau dieser Kontur. Ältere Netze ohne 'lk' zeigen Konturen ohne Zuordnung.
 
+Kantenebenen (NexTube-Recherche STEP-Import, Patrick 30.11.2026, Paket K4): die Messung liefert für den Viewer je
+Kante der STEP einen Datensatz mit Linienzug (netz['ka'], step_kantenkatalog, Aufruf mit --netze-kanten). Die Ebene
+„Alle Kanten“ zeigt jede Kante (auch Rundungen, Nähte, Modellkanten), „Ungeprüft“ nur Kanten ohne sichere Zuordnung
+(Schnittkante ohne Kontur, ohne Flächenkurve, unbekannte Kurvenart), „Warnungen“ Kanten mit grober Toleranz oder
+Abweichung zwischen 3D- und Flächenkurve bzw. 3D-Linie und Kurve. Ein Klick auf eine Kante zeigt ihren Datensatz.
+
 Alle Zahlen hier kommen aus der Messung (CAD-Geometrie). Das 3D-Netz ist nur Anzeige; die Gegenprobe „Linie im 3D“
 misst die Länge der Linienzüge des Netzes und vergleicht sie mit der Schnittlänge der Messung (unabhängige
 Kontrolle, Abschnitt 13: „Schneidwege unabhängig gegenprüfen, Viewer und Kalkulation vergleichen“).
@@ -75,6 +81,14 @@ ROLLE_FARBE = {k: f for k, _, f in ROLLENFARBEN}
 STUFENFARBEN = ((1, "1 eindeutig", "#2E7D32"), (2, "2 wahrscheinlich", "#1F6FD1"), (3, "3 problematisch", "#E67E22"),
                 (4, "4 nicht sicher", "#C62828"))
 FARBEN_NACH = ("Art", "Rolle", "Schneidbarkeit")
+# Kantenebenen (K4): Ebene -> Linienart im Netz (ansicht3d.ARTEN KA/KU/KW)
+KANTEN_AUS, KANTEN_ALLE, KANTEN_UNGEPRUEFT, KANTEN_WARNUNG = "Kanten aus", "Alle Kanten", "Ungeprüfte Kanten", \
+    "Kanten mit Warnung"
+KANTEN_EBENEN = (KANTEN_AUS, KANTEN_ALLE, KANTEN_UNGEPRUEFT, KANTEN_WARNUNG)
+KANTE = "kante:"             # Kennung einer Kante im Netz (Ebenen K4): kante:<Nummer im Kantenkatalog>
+WARN_TOL = 0.01              # mm: Kantentoleranz darüber = gröber als die Messgenauigkeit
+WARN_2D3D = 0.01             # mm: 3D-Kurve und Flächenkurve weiter auseinander
+WARN_LINIE = 0.05            # mm: 3D-Linie weiter neben der Kurve (wie Test K1)
 
 _SCHEMA = (("AP242", "AP242 (ISO 10303-242)"), ("MANAGED_MODEL_BASED_3D_ENGINEERING", "AP242 (ISO 10303-242)"),
            ("AP203_CONFIGURATION_CONTROLLED_3D_DESIGN", "AP203 2. Ausgabe (ISO 10303-203)"),
@@ -174,7 +188,8 @@ class Messung:
 
 def mess_aufruf(befehl, pfad, ordner, args=None, stufe=STANDARD):
     """Aufruf der STEP-Messung für den Viewer (Liste für subprocess): Messwerte, JSON und Netze in ordner; args wie
-    beim Import (anfrage_vorab.vorschau_argumente: Zwischenspeicher, Grenzwerte, Flachstahl); Experte: feines Netz."""
+    beim Import (anfrage_vorab.vorschau_argumente: Zwischenspeicher, Grenzwerte, Flachstahl); Experte: feines Netz;
+    immer mit dem Kantenkatalog je Kante (--netze-kanten, Ebenen K4; nur im temporären Ordner des Viewers)."""
     ordner = Path(ordner)
     (ordner / "liste.txt").write_text(str(pfad), encoding="utf-8")
     args = list(args or ["--prozesse", "0"])
@@ -182,7 +197,7 @@ def mess_aufruf(befehl, pfad, ordner, args=None, stufe=STANDARD):
         args += ["--zeitlimit", str(KOERPER_ZEITLIMIT_S)]       # Fortschritt je Körper, hängende Körper melden
     return (list(befehl) + ["--liste", str(ordner / "liste.txt"), "--ausgabe", str(ordner / "messwerte.txt"),
                             "--json", str(ordner / "ergebnis.json"), "--netze", str(ordner / "netze")] + args
-            + (["--netze-fein"] if stufe == EXPERTE else []))
+            + (["--netze-fein"] if stufe == EXPERTE else []) + ["--netze-kanten"])
 
 
 def fortschritt(zeile):
@@ -609,6 +624,100 @@ def mit_konturkennung(netz):
     out = dict(netz)
     out["li"] = {art: [f"{KONTUR}{n}" if isinstance(n, int) and n >= 0 else None for n in nummern]
                  for art, nummern in netz["lk"].items()}
+    return out
+
+
+def kante_ungeprueft(d):
+    """Grund, warum eine Kante (Datensatz aus netz['ka']) als ungeprüft gilt, oder ''."""
+    if d.get("rolle") == "Schnittkante ohne Kontur":
+        return "Schnittkante ohne Kontur"
+    if d.get("ohne_flaechenkurve"):
+        return f"{d['ohne_flaechenkurve']} Fläche(n) ohne Flächenkurve"
+    if d.get("kurve") == "andere":
+        return "Kurvenart unbekannt"
+    return ""
+
+
+def kante_warnungen(d):
+    """Warnungen einer Kante (Liste Texte, leer = keine)."""
+    out = []
+    if (d.get("tol") or 0) > WARN_TOL:
+        out.append(f"Toleranz {_dez(d['tol'], 4)} mm (gröber als {_dez(WARN_TOL, 2)} mm)")
+    if (d.get("abw_2d3d") or 0) > WARN_2D3D:
+        out.append(f"3D-Kurve {_dez(d['abw_2d3d'], 4)} mm neben der Flächenkurve")
+    if (d.get("abw_linie") or 0) > WARN_LINIE:
+        out.append(f"3D-Linie {_dez(d['abw_linie'], 3)} mm neben der Kontur")
+    return out
+
+
+def kanten_ebene(netz, roh, ebene):
+    """Netz für die Anzeige mit der Kantenebene ebene (KANTEN_EBENEN) als eigene Linienart (KA alle, KU ungeprüft,
+    KW Warnung), jede Linie mit Kennung kante:<Nr>. roh: gemessenes Netz mit 'ka'. Ohne 'ka' oder bei „aus“
+    unverändert."""
+    ka = (roh or {}).get("ka")
+    if not netz or not ka or ebene not in KANTEN_EBENEN[1:]:
+        return netz
+    art = {KANTEN_ALLE: "KA", KANTEN_UNGEPRUEFT: "KU", KANTEN_WARNUNG: "KW"}[ebene]
+    zuege, kennung = [], []
+    for d in ka:
+        if len(d.get("z") or ()) < 6:
+            continue
+        if ebene == KANTEN_UNGEPRUEFT and not kante_ungeprueft(d):
+            continue
+        if ebene == KANTEN_WARNUNG and not kante_warnungen(d):
+            continue
+        zuege.append(d["z"])
+        kennung.append(f"{KANTE}{d['nr']}")
+    out = dict(netz)
+    out["l"] = dict(netz.get("l") or {}, **{art: zuege})
+    out["li"] = dict(netz.get("li") or {}, **{art: kennung})
+    out.pop("ln", None)
+    return out
+
+
+def kanten_zahl(roh, ebene):
+    """Zahl der Kanten in der Ebene (für die Statuszeile)."""
+    ka = (roh or {}).get("ka") or ()
+    if ebene == KANTEN_ALLE:
+        return len(ka)
+    if ebene == KANTEN_UNGEPRUEFT:
+        return sum(1 for d in ka if kante_ungeprueft(d))
+    if ebene == KANTEN_WARNUNG:
+        return sum(1 for d in ka if kante_warnungen(d))
+    return 0
+
+
+def kante_nr(kennung):
+    if isinstance(kennung, str) and kennung.startswith(KANTE):
+        try:
+            return int(kennung[len(KANTE):])
+        except ValueError:
+            return None
+    return None
+
+
+def kante_info(roh, nr, m=None):
+    """Inspektor einer Kante: [(Merkmal, Wert)] aus dem Kantenkatalog (netz['ka'])."""
+    d = next((x for x in (roh or {}).get("ka") or () if x.get("nr") == nr), None)
+    if d is None:
+        return [("Kante", "kein Datensatz")]
+    flaechen = {"A": "Außenmantel", "I": "Innenmantel", "S": "Schnittfläche", "?": "unbekannt"}
+    out = [("Kante", f"Nr. {nr}"), ("Kurvenart", d.get("kurve") or ""), ("Länge", f"{_dez(d.get('laenge'), 3)} mm"),
+           ("Rolle", d.get("rolle") or "")]
+    if d.get("kontur") is not None:
+        kl = konturen_liste(m) if m else []
+        k = kl[d["kontur"]] if 0 <= d["kontur"] < len(kl) else {}
+        out.append(("Kontur", f"Nr. {d['kontur']}" + (f" ({k.get('art')})" if k.get("art") else "")))
+    out.append(("Flächen", ", ".join(flaechen.get(c, c) for c in d.get("flaechen") or "") or "keine"))
+    out.append(("Toleranz", f"{_dez(d.get('tol'), 6)} mm"))
+    if d.get("abw_2d3d") is not None:
+        out.append(("3D zu Flächenkurve", f"{_dez(d['abw_2d3d'], 6)} mm"))
+    if d.get("abw_linie") is not None:
+        out.append(("3D-Linie zur Kurve", f"{_dez(d['abw_linie'], 4)} mm"))
+    grund = kante_ungeprueft(d)
+    warn = kante_warnungen(d)
+    out.append(("Status", "; ".join([grund] * bool(grund) + warn) or "geprüft, ohne Befund"))
+    out.append(("Kennung", d.get("sig") or ""))
     return out
 
 
