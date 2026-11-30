@@ -709,7 +709,7 @@ def kapitel_ueberblick(i):
     i.text("Material- und Profilabmessungen stehen im ganzen Programm in einer einheitlichen, kompakten "
            "Schreibweise ohne Leerzeichen: <b>50x50x3</b>, <b>100x50x4</b>, <b>Ø60x3</b>, <b>40x20x2,5</b>. Das "
            "gilt für Anzeigen und Tabellen, Angebots- und Werkstatt-PDFs, Angebotsakte, E-Mails und "
-           "Materialanfragen, CSV- und Excel-Exporte (auch für PPEASE) und die Bezeichnungen neuer Zukauf-, Blech- "
+           "Materialanfragen, CSV- und Excel-Exporte (auch für ERP) und die Bezeichnungen neuer Zukauf-, Blech- "
            "und Vollmaterialartikel (seit 0.9.490).", kurz=True)
     i.tabelle(["Bisher", "Jetzt"], [["50 x 50 x 3", "50x50x3"], ["50X50X3", "50x50x3"], ["50 x50x 3", "50x50x3"],
                                     ["Ø 60 x 3", "Ø60x3"], ["40 x 20 x 2,5", "40x20x2,5"],
@@ -1223,7 +1223,7 @@ def kapitel_angebote(i):
         (3, "<b>Kopieren</b>: Kopie mit neuer Nummer, z. B. für eine Nachbestellung oder einen anderen Kunden. "
             "Daneben <b>Öffnen</b>, <b>Löschen</b> und <b>Ordner öffnen</b> (Ordner des markierten Angebots mit "
             "allen PDFs, [[angebotsordner]])."),
-        (4, "<b>Suchen</b> nach Nummer, Kunde, Kundennummer, Anfrage-Nr., Bemerkung, Auftragsnummer, Artikelnummer "
+        (4, "<b>Suchen</b> nach Nummer, Kunde, Kundennummer, Anfrage-Nr., ERP-Nr., Bemerkung, Auftragsnummer, Artikelnummer "
             "oder Bezeichnung.")])
     i.tabelle(["Spalte", "Farben und Werte"], [
         ["Kalkulation", "Stand der Kalkulation (nicht der Vorgang): <i>Nicht optimiert</i> gelb · <i>Optimiert</i> "
@@ -1233,6 +1233,9 @@ def kapitel_angebote(i):
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
                     "„Verschickt (abgelaufen)“ rot"],
         ["Anfrage-Nr.", "Anfrage des Kunden aus dem Angebotskopf (<i>Ihre Anfrage / Zeichen</i>), seit 0.9.273"],
+        ["ERP-Nr.", "Angebotsnummer in ERP (seit 0.9.587): <b>rechte Maustaste</b> auf das Angebot → "
+                       "<i>ERP-Nummer eingeben …</i>; dieselbe Nummer nutzt die Dokumentenablage "
+                       "([[ppease_ablage]]). Die Suche findet sie auch"],
         ["Gewinn [%]", "was auf die Selbstkosten aufgeschlagen ist (seit 0.9.273): der feste Gewinn des Angebots oder "
                        "der wirksame Satz des gestaffelten Gewinns ([[gewinn_gestaffelt]])"],
         ["Chance [%]", "geschätzte Auftragschance verschickter Angebote als Ampel (seit 0.9.287): grün ab 50 %, gelb "
@@ -1327,6 +1330,19 @@ def kapitel_angebote(i):
            "nach einer Rückfrage wird keine Wiedervorlage gesetzt, und fällige Notizen der Kollegen erinnern nicht mehr. "
            "<i>Nachfassen vermerken …</i> bleibt. Schon gesetzte Daten bleiben gespeichert und gelten wieder nach dem "
            "Einschalten. Vorgabe: ja (wie bisher).")
+    i.abschnitt("Rechte Maustaste auf ein Angebot", marke="angebot_rechtsklick")
+    i.text("Ein Rechtsklick auf ein Angebot in der Angebotsübersicht (im einfachen Modus in der Liste <i>Zuletzt "
+           "bearbeitet</i>) bietet neben Öffnen, Vergleichen, Angebotsakte und Dokumentenablage:", kurz=True)
+    i.liste("<b>ERP-Nummer eingeben …</b> (bzw. <i>ändern</i>): Angebotsnummer aus ERP speichern, z. B. "
+            "2026-44327. Sie steht in der Spalte <i>ERP-Nr.</i>, die Suche findet sie, und die Dokumentenablage "
+            "übernimmt sie ([[ppease_ablage]]). Leer lassen entfernt die Nummer. Eine andere Nummer löst die "
+            "Verknüpfung mit dem bisherigen ERP-Ordner.",
+            "<b>In Auftrag umwandeln (beauftragt) …</b>: setzt den Vorgang <i>Beauftragt</i> mit Auftragsnummer und "
+            "Liefertermin, danach wie gewohnt die Übernahme in einen Auftrag. Ist das Angebot schon beauftragt, aber "
+            "noch in keinem Auftrag, steht hier <i>In Auftrag übernehmen …</i>.",
+            "<b>Absage mit Grund …</b>: setzt den Vorgang <i>Abgelehnt</i> und fragt den Absagegrund ([[absage]]). "
+            "Bei abgelehnten Angeboten steht stattdessen der Grund grau im Menü.",
+            "Bei Angeboten von Kollegen, im Nur-Lesen-Betrieb und bei ersetzten Fassungen sind die Einträge gesperrt.")
     i.abschnitt("Absagegrund und Angebots-Auswertung", marke="absage")
     i.text("Wer ein Angebot auf <i>Abgelehnt</i> setzt, trägt den <b>Grund</b> ein (Preis zu hoch, Lieferzeit zu lang, "
            "Kunde fertigt selbst …), wenn bekannt auch den Preis des Wettbewerbs. <i>Datei → Angebots-Auswertung …</i> "
@@ -4966,7 +4982,7 @@ def kapitel_step(i):
             "<b>Nur nach den Maßen verdächtig</b> (kurzes dickwandiges Rohr wie eine Buchse Ø40/Ø25, dickes Profil "
             "ohne Normmaß): Prüfstatus <i>prüfen</i>, erst nach Anhaken übernommen. Steht das Rohr bzw. Profil in den "
             "Stammdaten, bleibt es ein Rohr/Profil (Hinweis <i>Profil steht in den Stammdaten</i>). Die "
-            "Ring-Stirnfläche eines dickwandigen Rohrs gilt nicht mehr als Boden einer Sackbohrung (seit 0.9.587: "
+            "Ring-Stirnfläche eines dickwandigen Rohrs gilt nicht mehr als Boden einer Sackbohrung (seit 0.9.589: "
             "Rohr Ø60,3 × 8,8 war <i>Drehteil, Sackbohrung</i>).",
             "<b>Modelliertes Gewinde</b> (seit 0.9.271): Gewindestangen, Schrauben und Gewindegänge, deren Flanken im "
             "CAD als echte Wendel gezeichnet sind, erkennt der Import vorab und misst sie gleich als Drehteil mit "
@@ -6709,7 +6725,7 @@ def kapitel_optimieren(i):
             "Modell wird zuerst an Ende A auf die STEP gelegt; weil die Skizze Walz- und Biegeradien nicht zeichnet, "
             "zählt an den Enden erst eine Abweichung über die Wandstärke, an den Konturen ab 0,25 mm. Eine Kante, die "
             "in der STEP zum Ende und im Editor zu einer Kontur gehört (Nasen mit Freistich am Ende sind im Editor "
-            "Sonderkonturen <i>Teil von Ende B</i>), gilt wie bei Rohren als gefunden (seit 0.9.587; vorher stand an "
+            "Sonderkonturen <i>Teil von Ende B</i>), gilt wie bei Rohren als gefunden (seit 0.9.589; vorher stand an "
             "L-, U-Profil und Flachstahl mit Nasen <i>weicht über 3 mm ab</i>). Geprüft wird das für jede Profilart "
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
             "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung).",
@@ -9633,7 +9649,7 @@ def kapitel_zukauf_angebot(i):
            "(leer = aus)</i> setzen; am besten einen gemeinsamen "
            "Ordner, in den die Maschine die LST nach dem Lauf speichert. Gelesen werden alle LST-Dateien auch in "
            "Unterordnern, jede nur einmal (auch als Kopie oder umbenannt); unveränderte Dateien öffnet das Programm "
-           "beim nächsten Mal gar nicht. Je Teil merkt es sich Auftrag, PPEASE-Nummer (aus Jobname, "
+           "beim nächsten Mal gar nicht. Je Teil merkt es sich Auftrag, ERP-Nummer (aus Jobname, "
            "Fertigungsauftrag oder Dateiname wie 2026-44094_1.lst), Maschine, Werkstoff, Profil, Länge, Schneidweg, "
            "Einstiche und die Zeiten für Anschnitt, Konturen und Abschnitt: berechnet von TruTops und gemessen, "
            "wenn die Maschine die LST nach dem Lauf gespeichert hat (diese Fassung ersetzt die alte). Vergleich, "
@@ -9684,8 +9700,8 @@ def kapitel_zukauf_angebot(i):
         "Materialverbrauch und Teile je Stange; aus der BPF Profil, Konturen je Art, Schnittlänge, Anfahrwege, "
         "Eilgänge und Gehrungen. Fehlt ein Wert in der Datei, wird er nicht ergänzt. Steht eine reine Laserzeit in "
         "der Datei, gilt sie als Laserzeit; Einstich, Positionieren und Zuschläge kommen wie gewohnt dazu.",
-        "<b>Vergleich</b>: je Teil Angebot und Position. Zugeordnet wird über die PPEASE-Nummer (Angebotsnummer "
-        "oder die PPEASE-Nummer der Dokumentenablage), sonst über die Artikelnummer, sonst über gleiche Merkmale "
+        "<b>Vergleich</b>: je Teil Angebot und Position. Zugeordnet wird über die ERP-Nummer (Angebotsnummer "
+        "oder die ERP-Nummer der Dokumentenablage), sonst über die Artikelnummer, sonst über gleiche Merkmale "
         "(Profil, Werkstoff, Länge ± 0,5 mm, Schneidweg ± 2 %) in Angeboten der letzten 6 Monate. Unsichere "
         "Zuordnungen sind gelb: <b>Zuordnung bestätigen</b>, <b>Zuordnung ändern …</b> (z. B. 2026-00122/10), "
         "<b>Nie zuordnen</b> oder <b>Zuordnung vergessen</b>; von Hand Gemerktes gilt auch bei den Kollegen im "
@@ -10801,13 +10817,18 @@ def kapitel_ausgabe(i, seiten, ablage):
             "Kopf nennt Ø Auftragswert, Ø Gewinn mit Marge, verlorenes Volumen und das <i>Umsatzpotenzial</i> der "
             "offenen Angebote (offener Wert × Trefferquote). Die Kennzahlen der Startseite zeigen dazu verloren, "
             "Ø Gewinn und Umsatzpotenzial.")
-    i.abschnitt("Dokumentenablage nach PPEASE-Angebotsnummer", marke="ppease_ablage")
-    i.text("<i>Ausgaben → Dokumentenablage / PPEASE-Verknüpfung …</i> (auch im Menü <i>Datei</i> und im Kontextmenü "
-           "der Angebotsübersicht) legt ausgewählte Dokumente der Kalkulation im Ordner des <b>PPEASE-Angebots</b> "
-           "ab: Hauptordner einmal festlegen, PPEASE-Angebotsnummer eingeben, Dokumente anhaken, <b>Dokumente "
+    i.abschnitt("Dokumentenablage nach ERP-Angebotsnummer", marke="ppease_ablage")
+    i.text("<b>Name des ERP-Systems</b> (seit 0.9.587): Das Programm nennt Ihr ERP-System allgemein <i>ERP</i> (Spalte "
+           "<i>ERP-Nr.</i>, <i>ERP-Nummer eingeben …</i>, <i>ERP-Ablage</i>). In <i>Einstellungen → Ablage und Teilen → "
+           "ERP-Ablage → ERP-System: Name im Programm</i> lässt sich der eigene Name eintragen, z. B. <i>PPEASE</i>; "
+           "dann heißen Spalte, Rechtsklick, Dokumentenablage, Meldungen und Austausch so. Die Einstellung gilt für "
+           "alle Plätze; gespeicherte Nummern und Ordner bleiben unverändert.")
+    i.text("<i>Ausgaben → Dokumentenablage / ERP-Verknüpfung …</i> (auch im Menü <i>Datei</i> und im Kontextmenü "
+           "der Angebotsübersicht) legt ausgewählte Dokumente der Kalkulation im Ordner des <b>ERP-Angebots</b> "
+           "ab: Hauptordner einmal festlegen, ERP-Angebotsnummer eingeben, Dokumente anhaken, <b>Dokumente "
            "speichern</b>. Seit 0.9.519 ist <b>Verschieben (keine doppelten Daten)</b> angehakt: die Mail mit allen "
            "Anhängen, die Kundendateien (STEP, DXF, PDF …) und die Dokumente der Angebotsakte ([[angebotsakte]]) "
-           "liegen danach nur noch im PPEASE-Ordner; das Programm findet sie über die PPEASE-Nummer wieder. Ohne Haken "
+           "liegen danach nur noch im ERP-Ordner; das Programm findet sie über die ERP-Nummer wieder. Ohne Haken "
            "wird wie bisher nur kopiert.", kurz=True)
     i.genauer()
     i.liste("Das Fenster hat vier Bereiche: <b>1 Angebotszuordnung</b> (Nummer, Kunde, Bezeichnung, Speicherpfad, "
@@ -10819,12 +10840,12 @@ def kapitel_ausgabe(i, seiten, ablage):
             "oder eine Windows-Freigabe (\\\\SERVER\\Angebote\\Rohrlaser). Das Programm prüft Erreichbarkeit und "
             "Schreibrechte (eine kleine Prüfdatei wird geschrieben und gelöscht) und meldet einen getrennten Server "
             "oder ein hängendes Netzlaufwerk nach wenigen Sekunden. Der Pfad gilt für alle Arbeitsplätze "
-            "(Einstellungen → Ablage und Teilen → PPEASE-Ablage).",
-            "<b>Ordner je Angebot</b>: der Ordner heißt wie die PPEASE-Nummer, also <i>Hauptordner\\2026-44327</i> "
+            "(Einstellungen → Ablage und Teilen → ERP-Ablage).",
+            "<b>Ordner je Angebot</b>: der Ordner heißt wie die ERP-Nummer, also <i>Hauptordner\\2026-44327</i> "
             "(wahlweise mit Kunde und Bezeichnung, z. B. <i>2026-44327 Müller – Gestell</i>, mit Vorsatz wie "
             "<i>Angebot_</i> oder in Jahresordnern). Ein vorhandener Ordner der Nummer wird weiterverwendet, auch in "
             "Jahresordnern und mit Zusatz im Namen; "
-            "das Programm legt <b>nie</b> einen Angebotsordner an (das macht PPEASE). Fehlt er, meldet der "
+            "das Programm legt <b>nie</b> einen Angebotsordner an (das macht ERP). Fehlt er, meldet der "
             "<i>Ordnerstatus</i> „Kein Ordner … gefunden“ und es wird nichts gespeichert; nur die Unterordner "
             "(01_Angebot …) entstehen im vorhandenen Ordner bei Bedarf.",
             "<b>Angebotsnummer</b>: Leerzeichen werden entfernt, für Ordnernamen verbotene Zeichen abgelehnt. Passt "
@@ -10839,7 +10860,7 @@ def kapitel_ausgabe(i, seiten, ablage):
             "<b>Zielordner</b>: das Programm schlägt <i>01_Angebot</i>, <i>02_Kalkulation</i>, <i>03_Schnittschema</i>, "
             "<i>04_Zeichnungen</i>, <i>05_3D_Modelle</i>, <i>06_Materiallisten</i>, <i>07_Kundenunterlagen</i> oder "
             "<i>08_Sonstige_Dokumente</i> vor; jeder Zielordner ist in der Liste änderbar. Angelegt werden nur die "
-            "benötigten. Namen und eigene Kategorien (weitere Zeilen) stehen in der Einstellung <i>PPEASE-Ablage: "
+            "benötigten. Namen und eigene Kategorien (weitere Zeilen) stehen in der Einstellung <i>ERP-Ablage: "
             "Unterordner</i>.",
             "<b>Nachspeichern</b>: Status <i>Neu</i>, <i>Schon abgelegt</i> (gleicher Inhalt, wird übersprungen, nie "
             "doppelt) oder <i>Geändert</i>. Bei geänderten Dateien wählt die Spalte <i>Bei vorhandener Datei</i>: "
@@ -10860,8 +10881,8 @@ def kapitel_ausgabe(i, seiten, ablage):
             "(„Programmdatei, bleibt“) und bleiben, wo das Programm sie braucht.",
             "<b>Nach dem Verschieben</b> merkt sich <i>ablage.json</i>, woher jede Datei kam. Angebotsakte öffnen "
             "(Angebotsübersicht), <i>Art ändern</i> mit der STEP der Position und die Dateien der Anfrage "
-            "([[anfragen]], Vorschau, Kalkulieren) finden die Dateien im PPEASE-Ordner; die Anfrage zeigt im Verlauf "
-            "„In den PPEASE-Angebotsordner verschoben“. Beim nächsten Öffnen bietet das Fenster nichts doppelt an.",
+            "([[anfragen]], Vorschau, Kalkulieren) finden die Dateien im ERP-Ordner; die Anfrage zeigt im Verlauf "
+            "„In den ERP-Angebotsordner verschoben“. Beim nächsten Öffnen bietet das Fenster nichts doppelt an.",
             "<b>Sicherheit beim Verschieben</b>: ist eine Datei gerade geöffnet (gesperrt), bleibt das Original "
             "liegen und wird beim nächsten Mal entfernt (die Kopie ist schon geprüft). Bricht das Netzwerk ab, "
             "bleibt das Original der betroffenen Datei. Liegt im Zielordner schon eine andere Datei mit demselben "
@@ -10871,14 +10892,14 @@ def kapitel_ausgabe(i, seiten, ablage):
             "<b>Protokoll</b>: im Angebotsordner <i>_Protokoll</i> steht <i>ablage.json</i> (jede Datei mit Version, "
             "Prüfsumme, Speicherzeit, Änderungsdatum, Mitarbeiter und Quelle) und je Mitarbeiter eine Protokolldatei "
             "mit jeder Speicheraktion. Die Datenbank merkt sich nur die Nummer am Angebot.",
-            "<b>Später</b>: eine direkte PPEASE-Anbindung (Nummer, Kunde und Angebotsdaten übernehmen), die "
+            "<b>Später</b>: eine direkte ERP-Anbindung (Nummer, Kunde und Angebotsdaten übernehmen), die "
             "automatische Ablage bei Freigabe, die Zuordnung aus Outlook und eine zentrale Suche sind im Programm "
-            "vorbereitet, sobald ein Zugang zu PPEASE vorliegt.",
-            "<b>Einstellungen</b> (Ablage und Teilen → PPEASE-Ablage, für alle Plätze): <i>PPEASE-Ablage: "
-            "Hauptordner</i>, <i>PPEASE-Ablage: Jahresordner anlegen</i>, <i>PPEASE-Ablage: Name des "
-            "Angebotsordners</i> (nur Nummer, mit Kunde, mit Kunde und Bezeichnung), <i>PPEASE-Ablage: Vorsatz vor "
-            "der Nummer</i> (Vorgabe leer: Ordner heißt wie die Nummer), <i>PPEASE-Ablage: Muster der "
-            "Angebotsnummer</i> (regulärer Ausdruck; eine Abweichung ist nur ein Hinweis) und <i>PPEASE-Ablage: "
+            "vorbereitet, sobald ein Zugang zu ERP vorliegt.",
+            "<b>Einstellungen</b> (Ablage und Teilen → ERP-Ablage, für alle Plätze): <i>ERP-Ablage: "
+            "Hauptordner</i>, <i>ERP-Ablage: Jahresordner anlegen</i>, <i>ERP-Ablage: Name des "
+            "Angebotsordners</i> (nur Nummer, mit Kunde, mit Kunde und Bezeichnung), <i>ERP-Ablage: Vorsatz vor "
+            "der Nummer</i> (Vorgabe leer: Ordner heißt wie die Nummer), <i>ERP-Ablage: Muster der "
+            "Angebotsnummer</i> (regulärer Ausdruck; eine Abweichung ist nur ein Hinweis) und <i>ERP-Ablage: "
             "Unterordner</i>.")
     i.abschnitt("Angebot per E-Mail", marke="angebot_mail")
     i.text("<i>Ausgaben → Angebot per E-Mail …</i> erstellt das Angebots-PDF und zeigt die E-Mail an den Kunden mit dem "
@@ -10970,18 +10991,18 @@ def kapitel_ausgabe(i, seiten, ablage):
            "weil der PROfirst-Import sonst mit <i>double</i> abbricht. Das bisherige Format (<i>&lt;Nr&gt; "
            "Angebotskopf.csv</i>, UTF-8 mit BOM) gibt es weiter über die Einstellung <i>CSV-Export: Format</i> "
            "(<i>bisher</i>).")
-    i.text("<b>Sätze und Texte für PPEASE</b> (seit 0.9.453): Wie bei PROfirst steht jeder <b>Satz als eine Zeile</b> "
+    i.text("<b>Sätze und Texte für ERP</b> (seit 0.9.453): Wie bei PROfirst steht jeder <b>Satz als eine Zeile</b> "
            "in <i>&lt;Nr&gt;.CSV</i>: <i>ArtikelNr.</i> = Name des Satzes, <i>Menge</i> = Anzahl Sätze, "
            "<i>Stückpr.</i> = Satzpreis wie im Angebots-PDF, Gewicht, Einsatzgewicht und <i>HK()</i> je Satz, Zeiten, "
            "Herstellkosten und Einkauf als Summe der Teile, <i>L.</i> und <i>Artikeltext</i> leer, in der Liste der "
            "Arbeitsgänge alle Arbeitsgänge der Teile einmal. Sätze mit Schweißbaugruppe bleiben wie bisher. Satzteile "
            "einzeln wie früher: Einstellung <i>CSV-Export: jeden Satz als eine Zeile</i> = <i>nein</i>.",
-           "PPEASE setzt den Positionstext selbst aus den Spalten zusammen: Profil aus <i>Liste der Arbeitsgänge</i> "
+           "ERP setzt den Positionstext selbst aus den Spalten zusammen: Profil aus <i>Liste der Arbeitsgänge</i> "
            "und <i>Werkstofftyp</i>, darunter <i>Länge: &lt;L.&gt;mm</i>, darunter <i>inkl.</i> und die übrigen "
-           "Arbeitsgänge; den Artikeltext übernimmt es nicht. Weil PPEASE Sonderzeichen falsch liest (aus "
+           "Arbeitsgänge; den Artikeltext übernimmt es nicht. Weil ERP Sonderzeichen falsch liest (aus "
            "<i>Oberfläche</i> wurde <i>Oberfl che</i>, aus Ø ein <i>?</i>), schreibt das Programm Werkstofftyp, "
            "Artikeltext, Kommentar und Arbeitsgänge wie PROfirst nur mit einfachen Zeichen: <i>Rundrohr 54x2</i> "
-           "ohne Ø, Umlaute als ae/oe/ue, ß als ss, ° als <i>Grad</i>. PPEASE beachtet außerdem keine "
+           "ohne Ø, Umlaute als ae/oe/ue, ß als ss, ° als <i>Grad</i>. ERP beachtet außerdem keine "
            "Anführungszeichen: Ein Semikolon im Text würde dort eine neue Spalte beginnen, alle folgenden Spalten "
            "rutschen, und im Positionstext stünden Zahlen wie <i>181.4301 EN10217-7</i> statt des Profils. Deshalb "
            "enthält in der PROfirst-Datei kein Feld ein Semikolon, ein Anführungszeichen oder einen Zeilenumbruch: "
@@ -13296,7 +13317,7 @@ def kapitel_einstellungen(i):
             "Wer eine höher eingeordnete Seite oder Einstellung aufruft (Strg+K, Hinweis, Knopf wie "
             "<i>Schneiddaten …</i>), bekommt die Ebene dafür umgestellt.",
             "Grundeinstellungen: Favoriten, Bedienoberfläche, Firma, Mein Arbeitsplatz (Benutzer, Ansicht, Ordner), "
-            "Ablage (PPEASE), Zuschläge und Preise, Neue Angebote, Texte im PDF, Angebot per E-Mail, Materialanfrage, "
+            "Ablage (ERP), Zuschläge und Preise, Neue Angebote, Texte im PDF, Angebot per E-Mail, Materialanfrage, "
             "Stundensätze, Zusatzarbeiten, Profile, Werkstoffe, Oberflächen, Preise, Maschinen, Kundenvorgaben. "
             "Expertenbereich u. a.: Schneiddaten, Gewinde, Prüfregeln, K-Faktoren, Schweiß-Kennwerte, Knickrahmen, "
             "STEP-Messung und Toleranzen, Verschachtelung, 3D-Kanten, Dreh-/Frästeil-Grenzen, Fracht-Feinheiten.")
@@ -13873,11 +13894,11 @@ def kapitel_austausch(i):
            "Plätze. Ohne gemeinsamen Ordner zeigt die Seite nur die eigenen Bereiche. Angebots- und PPEASE-Ablage "
            "liegen oft auf großen Firmenordnern: sie werden höchstens 30 Sekunden lang eingelesen, die neuesten "
            "Ordner (höchste Nummer) zuerst; reicht das nicht, steht unten <i>nur teilweise eingelesen (sehr großer "
-           "Ordner, neueste zuerst)</i> (seit 0.9.587, vorher konnte das Einlesen Stunden dauern).", kurz=True)
+           "Ordner, neueste zuerst)</i> (seit 0.9.589, vorher konnte das Einlesen Stunden dauern).", kurz=True)
     i.liste("<b>Links</b>: Übersicht, <i>Neu für mich</i> (seit dem letzten Ansehen neu oder geändert), "
             "<i>Meine Aufgaben</i> (mir zugewiesen, nicht fertig), Favoriten, Zuletzt verwendet, <i>Wer arbeitet "
             "woran</i>; darunter die Bereiche <b>Gemeinsame Dateien</b>, <b>Mein Ordner</b> (persönlich), "
-            "<b>Anfragen</b> (nur lesen), <b>Angebotsablage</b> und <b>PPEASE-Ablage</b>, dazu Archiv, Papierkorb "
+            "<b>Anfragen</b> (nur lesen), <b>Angebotsablage</b> und <b>ERP-Ablage</b>, dazu Archiv, Papierkorb "
             "und gespeicherte Suchen.",
             "<b>Oben</b>: Pfad zum Anklicken, Suche über <b>alle</b> Bereiche (Name, Kunde, Nummern, Mitarbeiter, "
             "Kommentare und Text in TXT/CSV/LST/PDF, Groß-/Kleinschreibung und Umlaute egal), Filter Typ, "
@@ -13896,7 +13917,7 @@ def kapitel_austausch(i):
     i.genauer()
     i.abschnitt("Zuordnung zu Kunde, Angebot und Auftrag")
     i.text("Beim Hochladen sucht das Programm im Namen, im Ordner und in der Angebotsablage nach Angebots-, "
-           "Auftrags-, PPEASE-, Anfrage- und Kundennummern. Sichere Treffer (z. B. <i>2026-00042</i> im Namen und "
+           "Auftrags-, ERP-, Anfrage- und Kundennummern. Sichere Treffer (z. B. <i>2026-00042</i> im Namen und "
            "das Angebot gibt es) werden gleich eingetragen; unsichere stehen gelb als <b>Vorschlag</b> im "
            "Infobereich: <i>Vorschlag bestätigen</i> oder <i>Verwerfen</i>. Die Kachel <i>Zuordnung bestätigen</i> "
            "in der Übersicht zeigt alle offenen Vorschläge. Rechtsklick → <i>Zuordnung erkennen</i> prüft die "
@@ -13939,7 +13960,7 @@ def kapitel_austausch(i):
             "<b>Dateien im Austausch</b>: Knopf im Kundenprofil (Reiter Dokumente), im Reiter Aufträge und im Angebot "
             "unter <i>Weitere</i> (auch in <i>Meine Werkzeugleiste</i>). Er öffnet den Reiter Austausch mit allen "
             "Dateien, die dem Kunden, Angebot oder Auftrag zugeordnet sind; bei Angebot und Auftrag auch Dateien, in "
-            "deren Pfad die Angebots-, PPEASE- oder Auftragsnummer steht. Eine Suche oben verlässt diese Ansicht und "
+            "deren Pfad die Angebots-, ERP- oder Auftragsnummer steht. Eine Suche oben verlässt diese Ansicht und "
             "sucht wieder in allen Bereichen.",
             "<b>Outlook</b>: eine aus Outlook gezogene Mail (MSG oder EML) lässt sich mit Rechtsklick → <i>Anhänge "
             "auspacken</i> zerlegen: die Anhänge landen im selben Ordner, bekommen die Zuordnung der Mail (Kunde, "
@@ -13953,8 +13974,8 @@ def kapitel_austausch(i):
            "Administrator darf immer alles; ohne Lesen gibt es kein anderes Recht, wer hochlädt oder bearbeitet, darf "
            "auch lesen. <i>Vorgabe Austausch</i> setzt die Tabelle zurück. Die Tabelle geht wie die Rollen mit den "
            "Admin-Vorgaben an alle Plätze und lässt sich nur dort ändern, wo der Admin angemeldet ist. "
-           "Der Bereich Anfragen ist nur zum Lesen; PPEASE-Angebotsordner legt das Programm nie an (das macht "
-           "PPEASE). Weil es keinen Server gibt, prüft das Programm die Rechte; wer zusätzlich verhindern will, dass "
+           "Der Bereich Anfragen ist nur zum Lesen; ERP-Angebotsordner legt das Programm nie an (das macht "
+           "ERP). Weil es keinen Server gibt, prüft das Programm die Rechte; wer zusätzlich verhindern will, dass "
            "jemand im Explorer löscht, stellt die Windows-Freigabe des gemeinsamen Ordners entsprechend ein. Jede "
            "Aktion steht im Verlauf der Datei (wer, wann, was). Abschalten: Einstellungen → <i>Ablage und Teilen</i> → "
            "<i>Seite Austausch verwenden</i>.")
@@ -14436,7 +14457,7 @@ def kapitel_stammdaten(i):
            "<b>Angebote</b> und <b>Aufträge des Kunden</b>, <b>Dokumente und Anhänge</b>, <b>Archivierte Kunden</b> "
            "und die <b>Tabellenansicht</b> mit allen Feldern. Im Angebotskopf den Kunden wählen (oder mit <b>…</b> "
            "suchen bzw. neu anlegen; die Suche zeigt auch bei einigen tausend Kunden jeden Buchstaben sofort, seit "
-           "0.9.587 – vorher bis 50 Sekunden je Taste), dann kommen Anschrift, Ansprechpartner, Lieferadresse, Fracht-PLZ, "
+           "0.9.589 – vorher bis 50 Sekunden je Taste), dann kommen Anschrift, Ansprechpartner, Lieferadresse, Fracht-PLZ, "
            "Zahlungsbedingungen und Konditionen mit – nichts muss neu eingetippt werden.", kurz=True)
     i.genauer("Kundenübersicht")
     i.liste("Spalten: Kundennummer, Firma, Hauptansprechpartner, Ort, Telefon, E-Mail, Anzahl Angebote und Aufträge, "
@@ -14707,7 +14728,7 @@ def kapitel_stammdaten(i):
            "Biegeradien als Blech gekantet ([[bleche]]); ein Winkel mit Biegeradius ist immer ein Kantteil, "
            "<i>Kant-L</i> nur von Hand wählbar. UPN 50 bis 160 erkennt er auch mit den dünneren Steg- und "
            "Flanschdicken mancher Händlertabellen. Gewalzte UPN mit geneigten Flanschen (8 %) und Radius an der "
-           "Flanschkante, wie sie Hersteller-CADs zeichnen, sind U-Profile mit Normprofil (seit 0.9.587, vorher "
+           "Flanschkante, wie sie Hersteller-CADs zeichnen, sind U-Profile mit Normprofil (seit 0.9.589, vorher "
            "<i>offenes Sonderprofil</i>).", kurz=True)
     i.genauer("Felder")
     i.tabelle(["Profile", "Bedeutung"], [

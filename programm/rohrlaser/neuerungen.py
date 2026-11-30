@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.587", "<b>Supportpaket komplett durchgesehen</b>: Die <b>Kundensuche</b> (<i>Kunde für das Angebot "
+    ["0.9.589", "<b>Supportpaket komplett durchgesehen</b>: Die <b>Kundensuche</b> (<i>Kunde für das Angebot "
                 "wählen</i>) hing bei rund 3.000 Kunden bis 50 Sekunden je Taste; jetzt sofort. Ursache war das "
                 "Neu-Füllen von Tabellen mit Spaltenbreite nach Inhalt, das ist im ganzen Programm behoben "
                 "[[kunden]]. Der <b>einfache Modus</b> direkt nach dem Öffnen eines Angebots meldet keinen Fehler "
@@ -34,6 +34,14 @@ NEUERUNGEN = [
                 "liegen jetzt auch an L-, U-Profil und Flachstahl im Editor wie in der STEP (vorher 8–11 mm "
                 "<i>Abweichung</i>, Freistiche der Flachstahl-Unterseite an der falschen Kante).",
      "Supportpaket: Kundensuche sofort, Austausch schneller, UPN erkannt, Konturen-Matrix für alle Profilarten"],
+    ["0.9.587", "<b>Rechte Maustaste auf ein Angebot</b>: <i>ERP-Nummer eingeben …</i> speichert die "
+                "Angebotsnummer aus dem ERP-System am Angebot; sie steht in der neuen Spalte <i>ERP-Nr.</i> der "
+                "Angebotsübersicht, die Suche findet sie, und die Dokumentenablage nutzt dieselbe Nummer. Dazu "
+                "<i>In Auftrag umwandeln (beauftragt) …</i> und <i>Absage mit Grund …</i> direkt im Menü, im "
+                "Experten- und im einfachen Modus [[angebot_rechtsklick]]. Das Programm sagt jetzt überall "
+                "<b>ERP</b> statt PPEASE; den eigenen Namen (z. B. PPEASE) tragen Sie unter <i>Einstellungen → "
+                "ERP-Ablage → ERP-System: Name im Programm</i> ein [[ppease_ablage]].",
+     "Rechtsklick: ERP-Nummer (eigene Spalte), In Auftrag umwandeln, Absage mit Grund; ERP-Name einstellbar"],
     ["0.9.586", "<b>Zusatzarbeiten-Vorschläge wieder lesbar</b>: In der Spalte <i>Gewinde · Zusatzarbeiten</i> standen "
                 "bei einem Vorschlag nur noch ✓ und ✗ und davor <i>＋ …</i>, weil die Spalte nur für den Text "
                 "eingepasst wurde und die Knöpfe ihm den Platz nahmen. Jetzt wird die Spalte samt ✓/✗ eingepasst und "
