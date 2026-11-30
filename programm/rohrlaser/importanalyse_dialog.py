@@ -597,6 +597,11 @@ def pruefung_kopf_html(dateien):
             teile.append("Reparatur-Proben: " + ", ".join(f"{n}× Klasse {k}" for k, n in sorted(d["reparaturen"].items())))
         if d.get("doppelte_koerper"):
             teile.append(f"<span style='color:{stil.ROT}'>{d['doppelte_koerper']} doppelte Körper</span>")
+        geo = d.get("geometrie") or {}
+        if geo.get("art"):      # Geometrieart der Datei (K3): reine Netze/Facetten orange mit Hinweis
+            text = f"Geometrie {geo['art']}" + (f", {geo['verweise']} externe Verweise" if geo.get("verweise") else "")
+            teile.append(f"<span style='color:{stil.ORANGE}'>{text} ({html.escape(geo.get('hinweis') or '')})"
+                         "</span>" if geo.get("netzbegrenzt") or geo["art"] == "gemischt" else text)
         kz = d.get("kantenzahl") or {}
         if kz.get("datei") is not None:
             gleich = kz["datei"] == kz.get("gelesen")

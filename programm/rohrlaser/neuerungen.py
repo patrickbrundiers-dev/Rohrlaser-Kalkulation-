@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.594", "<b>STEP-Import: Geometrieart, nicht prüfbare Konturen, alle Kanten im Viewer</b>. Die Importanalyse "
+                "zeigt je Datei, ob sie echte Flächen (B-Rep), nur Facetten oder nur ein Dreiecksnetz enthält. "
+                "Facettierte Dateien heißen <i>Maße netzbegrenzt</i> und sind nie mehr still <i>korrekt</i>; eine "
+                "reine Netzdatei brachte die Messung zum Absturz und ist jetzt <i>nicht messbar</i> mit Hinweis "
+                "[[geometriepruefung]]. Schnittkonturen, die die Fertigbarkeit nicht prüfen kann (offene Profile ohne "
+                "Umriss, Schneidbarkeit 4), machen das Teil gelb mit „nicht vollständig prüfbar“ [[fertigbarkeit]]. "
+                "Der STEP-Viewer hat ein Auswahlfeld für <i>Alle Kanten</i>, <i>Ungeprüfte Kanten</i> und <i>Kanten "
+                "mit Warnung</i>; ein Klick auf eine Kante zeigt Kurvenart, Länge, Rolle und Toleranz.",
+     "STEP: Geometrieart der Datei, Fertigbarkeit „nicht prüfbar“, Kantenebenen und Kanten-Inspektor im Viewer"],
     ["0.9.593", "<b>STEP-Import: jede Kante nachweisbar</b>. Für jedes Rohr legt die Messung zu jeder Kante der STEP "
                 "einen Datensatz an (Kurvenart wie Kreis, Ellipse oder B-Spline, Länge, Flächen, Toleranz, Rolle). "
                 "Die Importanalyse zeigt im Prüfprotokoll, ob alle Kanten erfasst sind, welche Kurvenarten vorkommen "

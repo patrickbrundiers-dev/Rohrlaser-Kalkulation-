@@ -17,6 +17,10 @@ Konturen immer zu 100 % wie die STEP). Dieses Modul prüft nur, protokolliert un
    2 = reparierbar mit möglicher Genauigkeitsabweichung, 3 = nicht zuverlässig reparierbar.
    Nur wenn die Messung des Originals scheitert und die Reparatur Klasse 1 ist, misst step_geometrie den reparierten
    Körper (mit Hinweis und Protokoll); sonst bleibt alles wie gelesen.
+1a. Geometrieart der Datei (geometrie_art, NexTube-Recherche STEP-Import, Patrick 30.11.2026, Paket K3): echtes
+   B-Rep, facettiert (FACETED_BREP), nur Netz (tesselliert, AP242), Flächenmodell, Drahtgeometrie oder gemischt; dazu
+   Kurven- und Flächenarten laut Datei und externe Verweise. Eine Datei ohne exakte Kurven (nur Netz oder facettiert)
+   heißt „Maße netzbegrenzt“: Messwerte sind so genau wie die Facetten, Prüfstatus höchstens „unsicher“.
 4. Datei-Abgleich (datei_pruefen): Volumen/Oberfläche/Schwerpunkt gegen die Prüfwerte des Original-CAD und doppelte
    (deckungsgleiche) Körper.
 
@@ -59,6 +63,67 @@ FEHLER_TEXT = {
 
 
 # ---------------------------------------------------------------------------------------------- Datei
+# Geometrieart (K3): Einträge der STEP-Datei je Art. Komplexe Einträge „#5=(… B_SPLINE_CURVE(…) …)“ zählen mit.
+GEO_BREP = ("MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS")
+GEO_FACETTEN = ("FACETED_BREP", "FACETED_BREP_SHAPE_REPRESENTATION", "POLY_LOOP")
+GEO_NETZ = ("TESSELLATED_SHAPE_REPRESENTATION", "TRIANGULATED_FACE", "COMPLEX_TRIANGULATED_FACE", "TESSELLATED_SOLID",
+            "TESSELLATED_SHELL", "TRIANGULATED_SURFACE_SET", "COMPLEX_TRIANGULATED_SURFACE_SET")
+GEO_FLAECHEN = ("SHELL_BASED_SURFACE_MODEL", "OPEN_SHELL", "FACE_BASED_SURFACE_MODEL")
+GEO_DRAHT = ("GEOMETRIC_CURVE_SET", "GEOMETRICALLY_BOUNDED_WIREFRAME_SHAPE_REPRESENTATION", "EDGE_BASED_WIREFRAME_MODEL",
+             "SHELL_BASED_WIREFRAME_MODEL")
+GEO_VERWEISE = ("DOCUMENT_FILE", "EXTERNALLY_DEFINED_ITEM", "EXTERNAL_SOURCE", "DOCUMENT_PRODUCT_EQUIVALENCE")
+KURVEN_DATEI = {"LINE": "Gerade", "CIRCLE": "Kreis", "ELLIPSE": "Ellipse", "HYPERBOLA": "Hyperbel",
+                "PARABOLA": "Parabel", "B_SPLINE_CURVE_WITH_KNOTS": "B-Spline", "B_SPLINE_CURVE": "B-Spline",
+                "BEZIER_CURVE": "Bezier", "RATIONAL_B_SPLINE_CURVE": "B-Spline rational",
+                "OFFSET_CURVE_3D": "Offset", "TRIMMED_CURVE": "beschnitten", "POLYLINE": "Polylinie",
+                "SURFACE_CURVE": "Flächenkurve", "SEAM_CURVE": "Naht", "INTERSECTION_CURVE": "Schnittkurve"}
+FLAECHEN_DATEI = {"PLANE": "Ebene", "CYLINDRICAL_SURFACE": "Zylinder", "CONICAL_SURFACE": "Kegel",
+                  "SPHERICAL_SURFACE": "Kugel", "TOROIDAL_SURFACE": "Torus",
+                  "B_SPLINE_SURFACE_WITH_KNOTS": "B-Spline", "B_SPLINE_SURFACE": "B-Spline",
+                  "BEZIER_SURFACE": "Bezier", "SURFACE_OF_REVOLUTION": "Rotation",
+                  "SURFACE_OF_LINEAR_EXTRUSION": "Extrusion", "OFFSET_SURFACE": "Offset"}
+NETZBEGRENZT = "Maße netzbegrenzt"
+
+
+def geometrie_art(daten):
+    """Geometrieart der STEP-Datei aus dem Text (K3): dict(art, arten {Art: Zahl der Einträge}, kurven, flaechen
+    {Name: Zahl}, verweise, netzbegrenzt, hinweis). art: „B-Rep“, „facettiert“, „Netz“, „Flächenmodell“, „Draht“,
+    „gemischt“ oder „keine Geometrie“. Nie eine Ausnahme."""
+    zahl = {}
+    for m in re.finditer(rb"(?:=|[(\s,])\s*([A-Z][A-Z0-9_]*)\s*\(", daten):
+        n = m.group(1).decode("ascii", "replace")
+        zahl[n] = zahl.get(n, 0) + 1
+
+    def summe(namen):
+        return sum(zahl.get(n, 0) for n in namen)
+
+    arten = {a: summe(n) for a, n in (("B-Rep", GEO_BREP), ("facettiert", GEO_FACETTEN), ("Netz", GEO_NETZ),
+                                       ("Flächenmodell", GEO_FLAECHEN), ("Draht", GEO_DRAHT))}
+    arten = {a: n for a, n in arten.items() if n}
+    if "facettiert" in arten and "FACETED_BREP" not in zahl and "FACETED_BREP_SHAPE_REPRESENTATION" not in zahl:
+        arten.pop("facettiert")         # POLY_LOOP allein (z. B. in Zeichnungsdaten) macht keinen facettierten Körper
+    haupt = [a for a in ("B-Rep", "facettiert", "Netz", "Flächenmodell") if a in arten]
+    if not arten:
+        art = "keine Geometrie"
+    elif len(haupt) > 1:
+        art = "gemischt"
+    else:
+        art = (haupt or list(arten))[0]
+    kurven, flaechen = {}, {}
+    for n, t in KURVEN_DATEI.items():
+        if zahl.get(n):
+            kurven[t] = kurven.get(t, 0) + zahl[n]
+    for n, t in FLAECHEN_DATEI.items():
+        if zahl.get(n):
+            flaechen[t] = flaechen.get(t, 0) + zahl[n]
+    exakt = bool(arten.get("B-Rep") or arten.get("Flächenmodell"))
+    netzbegrenzt = bool(arten.get("Netz") or arten.get("facettiert")) and not exakt
+    hinweis = (f"{NETZBEGRENZT}: die Datei enthält nur Facetten/Netz ohne exakte Kurven, Maße so genau wie die "
+               "Facetten" if netzbegrenzt else "")
+    return dict(art=art, arten=arten, kurven=kurven, flaechen=flaechen, verweise=summe(GEO_VERWEISE),
+                netzbegrenzt=netzbegrenzt, hinweis=hinweis)
+
+
 def datei_kopf(pfad, einheit=""):
     """Angaben der STEP-Datei: schema, system (erzeugendes CAD), einheit, faktor_mm, unsicherheit_mm (Genauigkeit
     der Datei, None = keine Angabe), gvp {Bauteilname: {volumen, flaeche, schwerpunkt}} (Prüfwerte des Original-CAD,
@@ -87,6 +152,10 @@ def datei_kopf(pfad, einheit=""):
     f = out["faktor_mm"] or 1.0
     if werte:
         out["unsicherheit_mm"] = max(werte) * f      # die gröbste Angabe der Datei zählt
+    try:        # Geometrieart der Datei (K3)
+        out["geometrie"] = geometrie_art(daten)
+    except Exception:  # noqa: BLE001 – Zusatz
+        out["geometrie"] = None
     try:        # Kanten laut Datei (EDGE_CURVE) für den Abgleich mit den gelesenen Kanten (step_kantenkatalog, K1)
         import step_kantenkatalog
         out["kanten_datei"] = step_kantenkatalog.datei_zaehlen(daten)
@@ -560,4 +629,4 @@ def datei_zusammenfassung(kopf, pruefungen):
                 faktor_mm=k.get("faktor_mm"), unsicherheit_mm=k.get("unsicherheit_mm"),
                 cad_pruefwerte=len(gvp), cad_pruefwerte_hinweis=k.get("gvp_hinweis") or None, status=st,
                 toleranz_max=tol_max, toleranz_stufe=toleranz_stufe(tol_max) or None, reparaturen=klassen,
-                cad_abgleich=cad, doppelte_koerper=doppelt)
+                cad_abgleich=cad, doppelte_koerper=doppelt, geometrie=k.get("geometrie"))

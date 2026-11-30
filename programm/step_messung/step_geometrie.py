@@ -6823,6 +6823,19 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
     elif gross:
         t = Teil(datei=gel.name, koerper=i)
         t.hinweise.append(gross)
+    elif nur_netz(k):
+        # Netz ohne exakte Flächen (tesselliertes STEP, AP242): nichts zu messen; die Prüfungen mit OpenCascade
+        # stürzten an solchen Flächen ab (Speicherzugriff), daher hier Schluss (K3, 30.11.2026)
+        t = Teil(datei=gel.name, koerper=i)
+        t.hinweise.append(NUR_NETZ_HINWEIS)
+        t.koerperart = NUR_NETZ
+        t.einheit, t.meldungen = info["einheit"], info["meldungen"]
+        t.bauteil, t.pfad, t.knoten = info["bauteile"].get(i, ("", "", ""))
+        t.struktur = info["struktur"]
+        t.qualitaet = dict(status="fehlerhaft", toleranz=None, offene_kanten=0, falsch_orientiert=0,
+                           freiform_flaechen=0, flaechen=0, fehler={}, hinweise=[NUR_NETZ_HINWEIS], reparatur=None,
+                           eingelesen=NUR_NETZ)
+        return t
     else:
         try:
             t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, info["bauteile"].get(i, ("",))[0])
@@ -6967,6 +6980,28 @@ def _instanz_gedreht(vorbild, nr, info, rel, koerper):
 REPARATUR_MESSEN = True     # Messung gescheitert und Reparatur Klasse 1: reparierten Körper messen (step_qualitaet)
 
 
+NUR_NETZ = "nur Netz"
+NUR_NETZ_HINWEIS = ("nur Netz ohne exakte Flächen (Maße netzbegrenzt): nicht messbar, bitte STEP mit Volumenkörper "
+                    "(B-Rep) anfordern")
+
+
+def nur_netz(k):
+    """True, wenn der Körper Flächen ohne Geometrie hat (nur Dreiecke aus einem tessellierten STEP)."""
+    try:
+        if not hasattr(k, "ShapeType"):
+            return False
+        ex = TopExp_Explorer(k, TopAbs_FACE)
+        n = 0
+        while ex.More():
+            if BRep_Tool.Surface_s(TopoDS.Face(ex.Current())) is None:
+                return True
+            n += 1
+            ex.Next()
+        return False
+    except Exception:  # noqa: BLE001 – im Zweifel normal messen
+        return False
+
+
 def _nicht_gemessen(t):
     return not t.bauteiltyp and not t.profilform and not t.drehfraes
 
@@ -7011,7 +7046,8 @@ def _datei_pruefung(gel, out):
     """Datei-Abgleich (CAD-Prüfwerte, doppelte Körper) und Kennzahlen je Datei in t.qualitaet / t.pruefung_datei."""
     import step_qualitaet
     uhr = time.monotonic()
-    vol = {t.koerper: (t.volumen, t.oberflaeche) for t in out if t.koerper and t.koerperart != "Flächenmodell offen"}
+    vol = {t.koerper: (t.volumen, t.oberflaeche) for t in out if t.koerper and t.volumen is not None
+           and t.koerperart not in ("Flächenmodell offen", NUR_NETZ)}
     erg = step_qualitaet.datei_pruefen(gel.koerper, gel.gleich, gel.info.get("bauteile") or {},
                                        gel.info.get("kopf"), vol)
     for t in out:
@@ -7035,6 +7071,18 @@ def _datei_pruefung(gel, out):
                 t.hinweise.append("Volumen/Oberfläche weichen von den Prüfwerten des Original-CAD ab, Messwerte prüfen")
             elif c["status"] == "prüfen" and q.get("status") == "korrekt":
                 q["status"] = "unsicher"
+    geo = (gel.info.get("kopf") or {}).get("geometrie") or {}
+    if geo.get("netzbegrenzt"):     # facettiert/Netz ohne exakte Kurven (K3): nie still „korrekt“
+        for t in out:
+            q = t.qualitaet
+            if q is None or t.koerperart == NUR_NETZ:
+                continue
+            q = t.qualitaet = dict(q)
+            q["hinweise"] = list(q.get("hinweise") or []) + [geo["hinweis"]]
+            if q.get("status") == "korrekt":
+                q["status"] = "unsicher"
+            if geo["hinweis"] not in t.hinweise:
+                t.hinweise.append(geo["hinweis"])
     zus = step_qualitaet.datei_zusammenfassung(gel.info.get("kopf"), [t.qualitaet for t in out])
     try:        # Kanten laut Datei gegen gelesene Kanten (step_kantenkatalog, K1): nur gemeldet
         import step_kantenkatalog

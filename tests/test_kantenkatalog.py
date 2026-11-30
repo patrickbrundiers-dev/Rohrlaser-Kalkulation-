@@ -9,6 +9,7 @@ Prüft:
 - Naht (C11): die Nahtkante des Mantels läuft durch die Bohrung, zählt als Naht und nie als Kontur.
 - Fehlerfälle: offene Schale (C08) nicht messbar mit Grund; veränderlicher Querschnitt (T13) nie „plausibel“;
   Fase am Ende (T09) ohne fehlende Kante.
+- Geometrieart (K3): facettiert = „Maße netzbegrenzt“ und nie „korrekt“, reines Netz nicht messbar ohne Absturz.
 - Netz: Linienzüge der Konturen unverändert (gleiche Punkte wie vor dem Umbau), Ebene „Alle Kanten“ nur mit
   netz_kanten.
 
@@ -173,6 +174,28 @@ def _():
     z = kk.zusammenfassung([], 0)
     assert z["abdeckung"] == 1.0 and z["kanten"] == 0
     assert math.isclose(kk._abstand_strecke((0, 1, 0), (-1, 0, 0), (1, 0, 0)), 1.0)
+
+
+@fall("K3 Geometrieart: B-Rep, facettiert (netzbegrenzt, nie korrekt), Netz (nicht messbar, kein Absturz)")
+def _():
+    import step_qualitaet as sq
+    t = messen("C01_QR50x3_Gerade")[0]
+    geo = t.pruefung_datei["geometrie"]
+    assert geo["art"] == "B-Rep" and not geo["netzbegrenzt"] and geo["kurven"].get("Gerade"), geo
+    t = messen("G01_RR60x3_facettiert")[0]
+    geo = t.pruefung_datei["geometrie"]
+    assert geo["art"] == "facettiert" and geo["netzbegrenzt"], geo
+    assert t.qualitaet["status"] == "unsicher" and t.pruefstatus == "prüfen", (t.qualitaet["status"], t.hinweise)
+    assert any(h.startswith(sq.NETZBEGRENZT) for h in t.hinweise), t.hinweise
+    t = messen("G02_RR60x3_Netz")[0]
+    geo = t.pruefung_datei["geometrie"]
+    assert geo["art"] == "Netz" and geo["netzbegrenzt"], geo
+    assert t.pruefstatus == "nicht messbar" and t.koerperart == g.NUR_NETZ and t.qualitaet["status"] == "fehlerhaft"
+    # Text ohne Geometrie, gemischt, Verweise
+    assert sq.geometrie_art(b"ISO-10303-21;\nDATA;\nENDSEC;")["art"] == "keine Geometrie"
+    gem = sq.geometrie_art(b"#1=MANIFOLD_SOLID_BREP('',#2);\n#3=TESSELLATED_SOLID('',(#4),$);\n"
+                           b"#5=DOCUMENT_FILE('a.stp','',$,#6,'',$);")
+    assert gem["art"] == "gemischt" and not gem["netzbegrenzt"] and gem["verweise"] == 1, gem
 
 
 if __name__ == "__main__":
