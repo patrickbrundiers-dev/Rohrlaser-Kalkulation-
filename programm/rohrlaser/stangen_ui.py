@@ -430,6 +430,7 @@ class StangenDetailBereich(QFrame):
     Stangenbild, Teile-Tabelle, Hinweise. kompakt=True: Kennzahlen als Wertzeilen, ohne Teile-Tabelle."""
     blaettern = Signal(object)
     teil = Signal(str)
+    doppelklick = Signal(str)
 
     def __init__(self, kompakt=False):
         super().__init__()
@@ -465,6 +466,7 @@ class StangenDetailBereich(QFrame):
         v.addWidget(self.unter)
         eintraege = [("laenge", "Ausgangslänge", ""), ("belegt", "Belegt bis", ""), ("rest", "Rest inkl. Greiferrest", ""),
                      ("nutzung", "Ausnutzung", ""), ("teile", "Teile", ""), ("gemeinsam", "gem. Schnitte", "")]
+        self.kz_titel = {k: titel for k, titel, _ in eintraege}
         if kompakt:
             self.kz = bausteine.wertzeilen([(t, "") for _, t, _ in eintraege])
             self.kz.werte = {k: self.kz.werte[t] for k, t, _ in eintraege}
@@ -497,6 +499,8 @@ class StangenDetailBereich(QFrame):
             for c, b in enumerate((56, 56, 160, 96, 96, 96)):
                 self.teile.setColumnWidth(c, b)
             self.teile.itemSelectionChanged.connect(self._teil_zeile)
+            self.teile.cellDoubleClicked.connect(self._teil_doppel)
+            self.teile.setToolTip("Zeile wählen: Teil im Bild hervorheben · Doppelklick: zur Position")
             v.addWidget(self.teile, 1)
         else:
             v.addStretch(1)
@@ -514,10 +518,24 @@ class StangenDetailBereich(QFrame):
             if self.teile is not None:
                 self.teile.selectRow(platz)
 
+    def _teil_doppel(self, r, _c=None):
+        if self.s and 0 <= r < len(self.s["teile"]):
+            self.doppelklick.emit(self.s["teile"][r]["ref"])
+
+    def markieren(self, ref):
+        """Teil ref hervorheben (Bild und Zeile), None = keins."""
+        platz = next((i for i, t in enumerate(self.s["teile"]) if t["ref"] == ref), None) if self.s and ref else None
+        self.bild.setzen(self.s, self.bild.farben, self.bild.rest_ok, platz)
+        if self.teile is not None and platz is not None and self.teile.currentRow() != platz:
+            self.teile.blockSignals(True)
+            self.teile.selectRow(platz)
+            self.teile.blockSignals(False)
+
     def _teil_zeile(self):
         r = self.teile.currentRow()
         if self.s and 0 <= r < len(self.s["teile"]):
             self.bild.setzen(self.s, self.bild.farben, self.bild.rest_ok, r)
+            self.teil.emit(self.s["teile"][r]["ref"])
 
     def setzen(self, s, farben, nummern, rest_ok=None, zusatz=None):
         """s = Stange des Schnittplans, nummern = alle Nummern zum Blättern, zusatz = [(Titel, Wert)] weitere
@@ -568,4 +586,4 @@ class StangenDetailBereich(QFrame):
 
     def text(self):
         return " ".join([self.titel.text(), self.von.text(), self.status.text(), self.unter.text()]
-                        + [f"{k} {w.text()}" for k, w in self.kz.werte.items()])
+                        + [f"{self.kz_titel[k]} {w.text()}" for k, w in self.kz.werte.items()])

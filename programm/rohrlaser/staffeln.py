@@ -140,7 +140,7 @@ EINST_NICHT_RECHNEN = ("ansicht", "nav_", "fang_", "letzte_", "_letzte_", "benut
                        "_text", "text_", "_betreff", "ordner", "logo", "passwort", "mail", "etikett", "pdf_", "ppease",
                        "sicherung", "step_", "auslastung", "csv_", "lst_", "nummern_vorrat", "akte_", "archiv",
                        "datenschutz", "reklamation", "nachfassen", "wiedervorlage", "signatur", "bedingungen", "agb_",
-                       "eigene_domains", "englisch", "_hinweis", "stangenbild_popup", "online_", "erp_",
+                       "eigene_domains", "englisch", "_hinweis", "online_", "erp_",
                        "preiswaechter", "preisalter", "loeschschutz", "fenster", "spalten", "merker", "dxf_", "blech_dxf",
                        "staffeln_standard", "angebote_zeitraum", "anfragen_", "rueckfrage_", "auftraege_aktiv",
                        "lager_aktiv", "fertigung_status", "nachkalk_schwelle", "preisluecke", "rueckmeldung_")

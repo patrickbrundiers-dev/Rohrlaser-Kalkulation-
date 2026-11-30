@@ -351,27 +351,6 @@ class NestingBild(QWidget):
         super().wheelEvent(e)
 
 
-def _karte(titel):
-    rahmen = QFrame()
-    rahmen.setObjectName("karte")
-    rahmen.setFrameShape(QFrame.StyledPanel)
-    lay = QVBoxLayout(rahmen)
-    lay.setContentsMargins(8, 6, 8, 6)
-    kopf = QLabel(titel)
-    kopf.setStyleSheet(f"color: {stil.TEXT_GRAU}; font-size: 8pt;")
-    wert = QLabel("—")
-    f = wert.font()
-    f.setPointSizeF(f.pointSizeF() + 1.5)
-    f.setBold(True)
-    wert.setFont(f)
-    wert.setWordWrap(True)
-    wert.setMinimumWidth(40)
-    wert.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)     # bricht um statt die Spalte zu verbreitern
-    lay.addWidget(kopf)
-    lay.addWidget(wert)
-    return rahmen, wert
-
-
 class NestingDialog(QDialog):
     """vergleich: Ergebnis von nesting_vergleich.vergleich; positionen: Positionen des Angebots (Bezug je Teil).
     start = (Abmessungsschlüssel, Stangennummer im Schnittplan oder None): beim Öffnen diese Abmessung und den
@@ -455,13 +434,10 @@ class NestingDialog(QDialog):
         self.reste_liste = QListWidget()
         self.uebrig_liste = QListWidget()
         self.uebrig_liste.itemSelectionChanged.connect(self._einsetzen_waehlen)
-        self.stangen_liste = QListWidget()
-        self.stangen_liste.setItemDelegate(ui.StangenDelegate(self.stangen_liste))
-        self.stangen_liste.setMouseTracking(True)
-        self.stangen_liste.setToolTip("Stange wählen (Pfeiltasten): alle Ansichten zeigen diese Stange")
-        self.stangen_liste.currentRowChanged.connect(lambda r: self.stange_gewaehlt(r) if r >= 0 else None)
         from . import stangen_ui as su
         self.stangen_tabelle = su.StangenTabelle((su.NR, su.BELEGUNG, su.TEILE, su.NUTZUNG))
+        self.stangen_tabelle.setToolTip("Stange wählen (Pfeiltasten): alle Ansichten zeigen diese Stange")
+        self.stangen_tabelle.setSortingEnabled(False)       # Reihenfolge = Stangennummer wie im Bild
         self.stangen_tabelle.gewaehlt.connect(lambda nr: self.stange_gewaehlt(nr - 1))
         self.links = QTabWidget()
         self.links.addTab(self.stangen_tabelle, "Stangen")
@@ -924,14 +900,12 @@ class NestingDialog(QDialog):
             self.abw.auswahl = self.tech.auswahl = None
         self.bild.stange_nr = i
         self.bild.update()
-        for liste, aktuell, setzen in ((self.stangen_liste, self.stangen_liste.currentRow,
-                                        self.stangen_liste.setCurrentRow),
-                                       (self.stange_wahl, self.stange_wahl.currentIndex,
-                                        self.stange_wahl.setCurrentIndex)):
-            if aktuell() != i:
-                liste.blockSignals(True)
-                setzen(i)
-                liste.blockSignals(False)
+        if self.stange_wahl.currentIndex() != i:
+            self.stange_wahl.blockSignals(True)
+            self.stange_wahl.setCurrentIndex(i)
+            self.stange_wahl.blockSignals(False)
+        if self.stangen_tabelle.aktuelle() != i + 1:
+            self.stangen_tabelle.waehlen(i + 1, melden=False)
         self._nebenansichten()
         self._knoepfe()
 
@@ -947,31 +921,18 @@ class NestingDialog(QDialog):
         super().keyPressEvent(e)
 
     def _stangen_liste_fuellen(self):
-        """Stangenliste (mit Belegungsbalken) und Stangenwahl der Abwicklung aus den gezeigten Stangen."""
-        sl, sw_ = self.stangen_liste, self.stange_wahl
-        for x in (sl, sw_):
-            x.blockSignals(True)
-            x.clear()
-        farben = {r: f.name() for r, f in self.bild.farben.items()}
+        """Stangentabelle links und Stangenwahl der Abwicklung aus den gezeigten Stangen."""
+        sw_ = self.stange_wahl
+        sw_.blockSignals(True)
+        sw_.clear()
         n_ges = len(self.bild.stangen)
-        for n, (laenge, folge, rest) in enumerate(self.bild.stangen):
-            teile = sum(t.laenge for t, _ in folge)
-            name = f"Reststück {rest} – {rechnen.zahl(laenge, 0)} mm" if rest else \
-                f"Stange {n + 1} – {rechnen.zahl(laenge, 0)} mm"
-            item = QListWidgetItem(f"{name} · {len(folge)} Teile · "
-                                   f"{rechnen.zahl(100 * teile / laenge, 1) if laenge else '0'} %")
-            s = self.bild._anzeige_von(n)
-            if s is not None:
-                item.setData(ui.ROLLE_BALKEN, ui.balken_daten(n, s, farben, self._rest_ok(s)))
-            sl.addItem(item)
+        for n, (laenge, _folge, rest) in enumerate(self.bild.stangen):
             sw_.addItem(f"Stange {n + 1} von {n_ges} · {rechnen.zahl(laenge, 0)} mm" if not rest else
                         f"Reststück {rest} · {rechnen.zahl(laenge, 0)} mm")
         i = self._stange_nr()
         if i is not None:
-            sl.setCurrentRow(i)
             sw_.setCurrentIndex(i)
-        for x in (sl, sw_):
-            x.blockSignals(False)
+        sw_.blockSignals(False)
         self._einheitlich_fuellen()
 
     def _einheitlich_fuellen(self):
@@ -1203,7 +1164,6 @@ class NestingDialog(QDialog):
         if i is not None and i < len(self.bild.stangen):
             self.stange_gewaehlt(i)
             self.rahmen.ensureVisible(0, self.bild.OBEN + i * self.bild.ZEILE, 0, self.bild.ZEILE)
-            self.stangen_liste.scrollToItem(self.stangen_liste.item(i))
 
     # -------------------------------------------------------------- Anzeige
     def aktuell(self):

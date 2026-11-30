@@ -2324,10 +2324,7 @@ EINSTELLUNGEN = (
     # Tabellen-Eingabe wie Excel (Plan Arbeitsabläufe W5, tabellen_eingabe.py): wohin Eingabe in der Positionsliste springt
     Einstellung("eingabe_richtung", "Positionsliste: Eingabe springt (nach unten oder nach rechts)", "Ansicht",
                 "auswahl", EINGABE_RICHTUNGEN[0], auswahl="eingaberichtung"),
-    # Stangenbild, Ansicht Übersicht: Maus so lange auf einer Stange, dann ihre Detail-Ansicht im kleinen Fenster
-    # (Patrick 26.10.2026: „Zeit einstellbar machen“)
-    Einstellung("stangenbild_popup", "Stangenbild: Detail-Fenster nach so vielen Sekunden auf einer Stange (0 = aus)",
-                "Ansicht", "zahl", 1.0, 0, 10),
+    # (stangenbild_popup entfällt 30.11.2026: das Detail steht in der Übersicht neben der Stangentabelle, Freigabe F1)
     Einstellung("passwort", "Admin-Passwort (gilt an allen Arbeitsplätzen; leer = kein Admin-Schutz)", "Zugang",
                 "passwort", "av"),
     # Benutzer dieses Arbeitsplatzes (teilen.py, Patrick 22.10.2026): das Kürzel zeigt den Bearbeiter (die Nummer ist

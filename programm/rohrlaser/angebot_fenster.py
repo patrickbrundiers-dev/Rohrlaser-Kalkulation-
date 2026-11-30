@@ -3063,8 +3063,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         plan.addWidget(plan_unten)
         # Stangenbild: Umschalter Stangenmuster / Übersicht / Detail (Lantek-Ideen L1, L2, L4)
         self.stangen_seite = StangenSeite(self.db.einstellung(STANGENBILD_EINSTELLUNG) or STANGEN_UEBERSICHT,
-                                          lambda a: self.db.einstellung_setzen(STANGENBILD_EINSTELLUNG, a),
-                                          lambda: self.db.einstellung("stangenbild_popup"))
+                                          lambda a: self.db.einstellung_setzen(STANGENBILD_EINSTELLUNG, a))
         self.stangen_seite.doppelklick.connect(self.zur_position)
         self.bild = self.stangen_seite.bild
         from .stangen_ansicht import rest_regel
