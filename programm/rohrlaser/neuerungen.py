@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.598", "<b>STEP-Import bei Rohren mit runden Ecken aus Punktlinien viel schneller</b>: Die Prüfung "
+                "<i>Schnitt auf 0</i> baute das volle Profil bisher über eine Differenzrechnung. Bestehen die Ecken "
+                "des Querschnitts aus sehr vielen kurzen Stücken (manche CAD-Systeme schreiben Eckradien so), dauerte "
+                "das je Teil über eine halbe Stunde. Das Profil entsteht jetzt in einem Zug; eine Baugruppe aus dem "
+                "Supportfall brauchte 37 Minuten und ist jetzt in unter 3 Minuten gemessen. Die Messwerte bleiben "
+                "gleich [[null_schnitt]].",
+     "STEP-Import: Rohre mit Ecken aus Punktlinien in Minuten statt über einer halben Stunde"],
     ["0.9.597", "<b>Server aktualisieren zeigt den Fortschritt</b>: Beim Laden der Update-Pakete steht im Fenster "
                 "<i>Server aktualisieren</i>, wie viele MB schon geladen sind, statt die ganze Zeit 0 %. Der "
                 "Server-Dienst meldet sich auch während eines langen Auftrags weiter (Update, große Messung); vorher "

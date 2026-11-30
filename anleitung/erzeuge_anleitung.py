@@ -10220,6 +10220,9 @@ def kapitel_baugruppen(i):
            "weggeschnitten ist; ein Schnitt mit Abstand zur Innenwand, RP-Profile am Anschlag und offene Profile "
            "aus einem Rohr bleiben unverändert. Ein Fenster genau so breit wie die Innenweite ist ebenso ein "
            "Schnitt auf 0.")
+    i.text("Seit 0.9.598 läuft diese Prüfung auch bei Rohren schnell, deren Eckradien in der STEP aus sehr vielen "
+           "kurzen Stücken bestehen (vorher über eine halbe Stunde je Teil, jetzt Sekunden bis wenige Minuten). "
+           "Die Messwerte sind dieselben.")
     i.abschnitt("Spalt zwischen zwei Teilen", marke="naht_spalt")
     i.text("Liegt zwischen zwei Teilen ein kleiner Spalt (z. B. Blech 1,5 mm neben dem Rohr), erkennt der STEP-Import "
            "dort trotzdem eine Naht und graviert den Umriss bzw. die Positionsmarke genau unter das Blech auf die "
