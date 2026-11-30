@@ -3000,13 +3000,26 @@ MERKMAL_TEXT = {"wandstaerke": "Wandstärke", "profil": "Profil", "laenge": "Lä
                 "schneidweg": "Schneidweg", "art": "Art", "radius": "Radius", "abm_a": "Maß A", "abm_b": "Maß B"}
 
 
+UNPLAUSIBEL_HINWEIS = "Maße unplausibel"      # wie step_messung/step_geometrie.UNPLAUSIBEL_HINWEIS
+
+
+def unplausible_masse(m):
+    """Hinweis der STEP-Messung „Maße unplausibel: Hülle … mm, Einheit laut Datei: m – nicht gemessen …“ oder ''
+    (Körper größer als alles, was gefertigt wird: Datei in falscher Einheit; Systemaudit 29.11.2026, ST-01)."""
+    for h in str(m.get("hinweise") or "").split(";"):
+        if h.strip().startswith(UNPLAUSIBEL_HINWEIS):
+            return h.strip()
+    return ""
+
+
 def ampel(m, profil_fehlt=False):
     """Wie sicher Art, Profil und Konturen nach dem STEP-Import erkannt sind (Optimierungsplan C1): ('gruen' | 'gelb'
     | 'rot', [Gründe]). Rot = nicht übernehmbar (Fehler, nicht messbar), gelb = von Hand prüfen (unsichere Messung,
     Prüfstatus prüfen, Normteil, Art von Hand geändert, Profil fehlt in den Stammdaten, Knickrahmen nicht
     verbindbar), sonst grün. profil_fehlt: gemessenes Profil steht nicht in den Stammdaten."""
     if m.get("fehler") or m.get("pruefstatus") == "nicht messbar":
-        return "rot", [m.get("fehler") or "nicht messbar"]
+        gross = unplausible_masse(m)        # falsche Einheit in der Datei (ST-01): der Grund statt „nicht messbar“
+        return "rot", [m.get("fehler") or gross or "nicht messbar"]
     gruende = []
     # Rohr mit bestandener 3D-Gegenprobe (rohre_gegenprobe): nur noch, was auch das Übernehmen sperrt
     u = sperrt(m) if m.get("_rohr_bestaetigt") else unsicher(m)

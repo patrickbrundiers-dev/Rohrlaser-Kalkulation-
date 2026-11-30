@@ -6705,13 +6705,55 @@ def normteil_laut_name(solid, datei, koerper, name):
     return t
 
 
+# Maße, die es in der Fertigung nicht gibt (Systemaudit 29.11.2026, ST-01; Plan goCAD-Abgleich 30.11.2026, Paket 1):
+# eine Datei in falscher Einheit (60 × 40 mm in Metern gezeichnet = 60 m breit) wurde minutenlang gemessen und galt
+# als „plausibel“. Beide Grenzen hängen nicht von der Lage im Raum ab und liegen weit über jedem echten Teil
+# (12-m-Träger HEB 300: 1,8 · 10⁸ mm³, Blechtafel 3000 × 1500 × 20: 9 · 10⁷ mm³, längste Stange 15 m).
+UNPLAUSIBEL_VOLUMEN = 1e10      # mm³ = 10 m³ Material (Stahl: 78 t)
+UNPLAUSIBEL_DIAGONALE = 100000.0    # mm = 100 m Raumdiagonale der Hülle
+UNPLAUSIBEL_HINWEIS = "Maße unplausibel"
+
+
+def _mm(x):
+    """Maß in mm mit Tausenderpunkt, ohne Nachkommastellen (1.825.500)."""
+    return f"{x:,.0f}".replace(",", ".")
+
+
+def masse_unplausibel(shape, art="Volumenkörper", einheit=""):
+    """Text, wenn der Körper größer ist als alles, was gefertigt wird (falsche Einheit in der Datei), sonst "".
+    Geprüft vor der Messung: Raumdiagonale der Hülle und Volumen (beides unabhängig von der Lage im Raum)."""
+    box = Bnd_Box()
+    BRepBndLib.Add_s(shape, box, False)
+    if box.IsVoid():
+        return ""
+    a, b = box.CornerMin(), box.CornerMax()
+    h = (b.X() - a.X(), b.Y() - a.Y(), b.Z() - a.Z())
+    diagonale = math.sqrt(sum(x * x for x in h))
+    volumen = 0.0
+    if diagonale <= UNPLAUSIBEL_DIAGONALE and art != "Flächenmodell offen":
+        if h[0] * h[1] * h[2] <= UNPLAUSIBEL_VOLUMEN:       # die Hülle fasst das Volumen: Rechnung gespart
+            return ""
+        p = GProp_GProps()
+        BRepGProp.VolumeProperties_s(shape, p)
+        volumen = abs(p.Mass())
+    if diagonale <= UNPLAUSIBEL_DIAGONALE and volumen <= UNPLAUSIBEL_VOLUMEN:
+        return ""
+    laut = f", Einheit laut Datei: {einheit}" if einheit else ""
+    return (f"{UNPLAUSIBEL_HINWEIS}: Hülle {' × '.join(_mm(x) for x in sorted(h))} mm{laut} – nicht gemessen, "
+            "Einheit der Datei prüfen und neu exportieren")
+
+
 def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None):
     """Körper i (ab 1) einer gelesenen Datei messen: Teil mit Importdaten, Bauteilname und Rohnetz, wenn nicht
     messbar. Das Teil lässt sich zwischen Prozessen übergeben (ohne _rahmen, siehe teil_uebergeben)."""
     art, k = gel.koerper[i - 1]
     info = gel.info
     auslassen = auslassen or {}
-    if i in auslassen:
+    try:
+        gross = masse_unplausibel(k, art, info.get("einheit") or "") if hasattr(k, "ShapeType") else ""
+    except Exception:  # noqa: BLE001 – Vorprüfung darf die Messung nie verhindern
+        gross = ""
+    if i in auslassen and not gross:
         t = None
         if str(auslassen[i]).startswith("Zeitlimit"):
             fraes = _zeitlimit_vereinfacht(k, gel.name, i, auslassen[i])
@@ -6723,6 +6765,9 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
     elif art == "Flächenmodell offen":
         t = Teil(datei=gel.name, koerper=i)
         t.hinweise.append("Flächenmodell nicht geschlossen, nicht messbar")
+    elif gross:
+        t = Teil(datei=gel.name, koerper=i)
+        t.hinweise.append(gross)
     else:
         try:
             t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, info["bauteile"].get(i, ("",))[0])
@@ -6886,7 +6931,8 @@ def _geometrie_pruefen(t, k, art, gel, i, netz, flach_bis):
             "unsicherheit_mm"))
     except Exception:  # noqa: BLE001 – Prüfung ist Zusatz
         return t
-    if repariert is not None and REPARATUR_MESSEN and _nicht_gemessen(t) and art != "Flächenmodell offen":
+    if repariert is not None and REPARATUR_MESSEN and _nicht_gemessen(t) and art != "Flächenmodell offen" and \
+            not any(h.startswith(UNPLAUSIBEL_HINWEIS) for h in t.hinweise):
         try:
             t2 = analysiere(repariert, gel.name, i, netz, flach_bis, gel.info.get("aus_programm", False))
         except Exception:  # noqa: BLE001 – dann bleibt es beim Ergebnis des gelesenen Körpers
