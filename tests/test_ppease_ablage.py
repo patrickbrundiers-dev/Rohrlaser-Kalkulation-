@@ -161,7 +161,7 @@ ok("P4 Dokumente aus Angebotsordner/Akte/Anfrage (ohne Versionen, Hilfsdateien),
 # ------------------------------------------------------------------ P5 Speichern, mehrfach
 ziel = haupt / str(JAHR) / "Angebot_700001"
 b = pa.ablegen(v, ziel, dok, "PB", angebot="2026-00042", nummer="700001")
-assert not b.ok and not ziel.exists() and "PPEASE" in b.fehler[0][1]     # Angebotsordner nie anlegen (Patrick)
+assert not b.ok and not ziel.exists() and "ERP" in b.fehler[0][1]     # Angebotsordner nie anlegen (Patrick)
 ziel.mkdir(parents=True)                                            # legt PPEASE an
 b = pa.ablegen(v, ziel, dok, "PB", angebot="2026-00042", nummer="700001")
 assert b.ok and not b.angelegt and len(b.gespeichert) == 11, b       # ohne kalkulation_V1.json (Programmdatei)
@@ -264,7 +264,7 @@ db = Datenbank(tmp / "rohrlaser.db")
 fenster = Hauptfenster(db, tmp, stumm=True)
 db.einstellung_setzen("ablageordner", str(tmp / "Ablage"))
 a = db.angebot_neu(dict(nummer="2026-00042", kunde="Müller", maschine="T11", kundenreferenz="Gestell Linie 3"))
-assert fenster.datei_aktionen.get("Dokumentenablage / PPEASE-Verknüpfung …")
+assert fenster.datei_aktionen.get("Dokumentenablage / ERP-Verknüpfung …")
 seite = fenster.angebot_oeffnen(a)
 assert seite is not None
 meldungen = []
@@ -282,7 +282,7 @@ assert not d.speichern() and "Angebotsnummer" in meldungen[-1]
 d.nummer.setText("2026-88011")
 assert d.speichern() is None and "nicht" in meldungen[-1]       # ohne Speicherpfad nichts gespeichert
 d.pfad_aendern(str(haupt))
-assert db.einstellung("ppease_ordner") == str(haupt) and "2026-88011" in d.ordner_info.text() and "in PPEASE anlegen" in d.ordner_info.text()
+assert db.einstellung("ppease_ordner") == str(haupt) and "2026-88011" in d.ordner_info.text() and "in ERP anlegen" in d.ordner_info.text()
 n = len(meldungen)
 assert d.speichern() is None and "nichts gespeichert" in meldungen[-1] and len(meldungen) > n
 assert not (haupt / "2026-88011").exists()                         # nie angelegt

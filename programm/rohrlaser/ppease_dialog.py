@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFil
 from . import ppease_ablage as pa
 from . import protokoll, stil
 from .klartext import fehler_text
+from .erp import t as erp_t
 
 SP_DOK, SP_TYP, SP_GROESSE, SP_QUELLE, SP_ZIEL, SP_STATUS, SP_AKTION = range(7)
 VERSCHIEBEN = "leiste_ppease_verschieben"     # je Arbeitsplatz, nie abgeglichen (leiste_*); Vorgabe an
@@ -44,7 +45,7 @@ class PpeaseDialog(QDialog):
         self.fragen = self._fragen
         self.melden = self._melden
         nr = self.kopf.get("nummer") or ""
-        self.setWindowTitle("Dokumentenablage / PPEASE-Verknüpfung" + (f" – Angebot {nr}" if nr else ""))
+        self.setWindowTitle(erp_t("Dokumentenablage / PPEASE-Verknüpfung") + (f" – Angebot {nr}" if nr else ""))
         self.setAcceptDrops(True)
         self._bauen()
         g = pa.gemerkt(db, self.kopf.get("id"))
@@ -66,13 +67,13 @@ class PpeaseDialog(QDialog):
         zeile = QHBoxLayout()
         self.nummer = QLineEdit()
         self.nummer.setPlaceholderText("z. B. 2026-44327")
-        self.nummer.setToolTip("Angebotsnummer aus PPEASE. Der Ordner wird danach benannt bzw. wiedergefunden.")
+        self.nummer.setToolTip(erp_t("Angebotsnummer aus PPEASE. Der Ordner wird danach benannt bzw. wiedergefunden."))
         self.nummer.setMaximumWidth(220)
         self.nummer_info = QLabel()
         self.nummer_info.setWordWrap(True)
         zeile.addWidget(self.nummer)
         zeile.addWidget(self.nummer_info, 1)
-        f.addRow("Angebotsnummer PPEASE", zeile)
+        f.addRow(erp_t("Angebotsnummer PPEASE"), zeile)
         self.kunde = QLineEdit()
         self.kunde.setPlaceholderText("optional, für den Ordnernamen (Einstellungen → Ablage und Teilen)")
         f.addRow("Kundenname", self.kunde)
@@ -194,9 +195,9 @@ class PpeaseDialog(QDialog):
         # Verschieben statt kopieren (Patrick 26.11.2026 „keine doppelten Daten“), gemerkt je Arbeitsplatz
         self.verschieben = QCheckBox("Verschieben (keine doppelten Daten)")
         self.verschieben.setToolTip(
-            "An: Mail mit Anhängen, Kundendateien und Dokumente der Angebotsakte kommen in den PPEASE-Angebotsordner; "
+            erp_t("An: Mail mit Anhängen, Kundendateien und Dokumente der Angebotsakte kommen in den PPEASE-Angebotsordner; "
             "das Original wird erst nach geprüfter Kopie entfernt. Programmdateien (JSON, Zwischenspeicher) bleiben "
-            "immer, wo sie sind. Das Programm findet die Dateien über die PPEASE-Nummer wieder.\nAus: nur kopieren.")
+            "immer, wo sie sind. Das Programm findet die Dateien über die PPEASE-Nummer wieder.\nAus: nur kopieren."))
         try:
             self.verschieben.setChecked(self.db.einstellung(VERSCHIEBEN) is not False)
         except Exception:       # noqa: BLE001
@@ -229,7 +230,7 @@ class PpeaseDialog(QDialog):
             if not getattr(self.db, "nur_lesen", False):
                 self.db.einstellung_setzen(VERSCHIEBEN, bool(an))
         except Exception as e:  # noqa: BLE001 – nur Merker
-            protokoll.warnung(f"PPEASE-Ablage: Merker Verschieben nicht gespeichert ({type(e).__name__}: {e})")
+            protokoll.warnung(erp_t(f"PPEASE-Ablage: Merker Verschieben nicht gespeichert ({type(e).__name__}: {e})"))
 
     # ------------------------------------------------------------------ Liste
     def _ziel_auswahl(self, d):
@@ -398,8 +399,8 @@ class PpeaseDialog(QDialog):
                 self.ordner_info.setText(f"Vorhandener Ordner wird verwendet: {self.ordner}")
                 self.ordner_info.setStyleSheet(f"color: {stil.GRUEN};")
             else:
-                self.ordner_info.setText(f"Kein Ordner „{nr}“ im Hauptordner gefunden. Bitte den Angebotsordner "
-                                         "zuerst in PPEASE anlegen; das Programm legt keine Angebotsordner an.")
+                self.ordner_info.setText(erp_t(f"Kein Ordner „{nr}“ im Hauptordner gefunden. Bitte den Angebotsordner "
+                                         "zuerst in PPEASE anlegen; das Programm legt keine Angebotsordner an."))
                 self.ordner_info.setStyleSheet(f"color: {stil.ROT};")
         self.status = pa.vergleichen(self.v, self.ordner if self.vorhanden else None, self.dokumente)
         for e, d in self._zeilen():
@@ -447,7 +448,7 @@ class PpeaseDialog(QDialog):
         if pfad is None:
             if self.stumm:
                 return None
-            pfad = QFileDialog.getExistingDirectory(self, "Hauptordner der PPEASE-Ablage wählen",
+            pfad = QFileDialog.getExistingDirectory(self, erp_t("Hauptordner der PPEASE-Ablage wählen"),
                                                     self.v.ordner or str(Path.home()))
             if not pfad:
                 return None
@@ -547,19 +548,19 @@ class PpeaseDialog(QDialog):
                 pa.merken(self.db, self.kopf.get("id"), nr, self.kunde.text().strip(),
                           self.bezeichnung.text().strip(), self.ordner)
             except Exception as e:      # noqa: BLE001 – dann lieber nichts verschieben
-                protokoll.warnung(f"PPEASE-Ablage: Nummer nicht gemerkt, Verschieben abgelehnt ({type(e).__name__}: {e})")
+                protokoll.warnung(erp_t(f"PPEASE-Ablage: Nummer nicht gemerkt, Verschieben abgelehnt ({type(e).__name__}: {e})"))
                 self.melden("Dokumente verschieben",
-                            "Die PPEASE-Nummer lässt sich am Angebot nicht speichern, deshalb fände das Programm "
+                            erp_t("Die PPEASE-Nummer lässt sich am Angebot nicht speichern, deshalb fände das Programm "
                             "verschobene Dateien nicht wieder.\n\nEs wurde nichts verschoben. Mit „Verschieben“ aus "
-                            f"lässt sich kopieren.\n\n{fehler_text(e) if isinstance(e, OSError) else e}")
+                            f"lässt sich kopieren.\n\n{fehler_text(e) if isinstance(e, OSError) else e}"))
                 return None
         bewegt = [d for d in gewaehlt if not d.intern]
         if verschieben and bewegt and not self.fragen(
                 "Dokumente verschieben",
-                f"{len(bewegt)} Datei(en) werden in den PPEASE-Angebotsordner verschoben:\n{self.ordner}\n\n"
+                erp_t(f"{len(bewegt)} Datei(en) werden in den PPEASE-Angebotsordner verschoben:\n{self.ordner}\n\n"
                 "Jede Datei wird erst kopiert und geprüft, erst danach wird das Original entfernt. Programmdateien "
                 "(JSON, Zwischenspeicher, Messungen) bleiben, wo sie sind; die Kalkulation findet die Dateien über "
-                "die PPEASE-Nummer wieder.\n\nVerschieben?"):
+                "die PPEASE-Nummer wieder.\n\nVerschieben?")):
             return None
         self.fortschritt.setRange(0, len(gewaehlt))
         self.fortschritt.setValue(0)
@@ -588,14 +589,14 @@ class PpeaseDialog(QDialog):
             pa.merken(self.db, self.kopf.get("id"), nr, self.kunde.text().strip(), self.bezeichnung.text().strip(),
                       self.ordner)
         except Exception:       # noqa: BLE001 – Lesemodus: Ablage ist trotzdem geschehen
-            protokoll.warnung("PPEASE-Ablage: Nummer am Angebot nicht gemerkt")
-        protokoll.info(f"PPEASE-Ablage {nr}: {b.text()} ({self.ordner})")
+            protokoll.warnung(erp_t("PPEASE-Ablage: Nummer am Angebot nicht gemerkt"))
+        protokoll.info(erp_t(f"PPEASE-Ablage {nr}: {b.text()} ({self.ordner})"))
         if b.verschoben:
             if self.nach_verschieben:
                 try:
                     self.nach_verschieben(b.verschoben)
                 except Exception as e:      # noqa: BLE001 – die Dateien liegen sicher im Ordner
-                    protokoll.warnung(f"PPEASE-Ablage: neuer Ort nicht vermerkt ({type(e).__name__}: {e})")
+                    protokoll.warnung(erp_t(f"PPEASE-Ablage: neuer Ort nicht vermerkt ({type(e).__name__}: {e})"))
             weg = {a for a, _ in b.verschoben}
             self.dokumente = [d for d in self.dokumente if str(d.pfad) not in weg]
             self._liste_fuellen()

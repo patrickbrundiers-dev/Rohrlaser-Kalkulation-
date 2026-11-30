@@ -403,6 +403,19 @@ def erlaubt(methode):
     return frei
 
 
+
+def _ppease_nummer(zusatz):
+    """PPEASE-Angebotsnummer aus den Zusatzdaten eines Angebots (JSON-Text, ppease_ablage.ZUSATZ), sonst "".
+    Liest das JSON nur, wenn überhaupt eine PPEASE-Nummer darin steht (Angebotsliste bleibt schnell)."""
+    if not zusatz or '"ppease"' not in zusatz:
+        return ""
+    try:
+        w = json.loads(zusatz).get("ppease")
+    except (ValueError, AttributeError):
+        return ""
+    return str(w.get("nummer") or "") if isinstance(w, dict) else ""
+
+
 class Datenbank:
     nur_lesen = ""        # Grund des Lesemodus (Lizenz), leer = Ändern erlaubt; setzen mit lesemodus()
 
@@ -2835,7 +2848,7 @@ class Datenbank:
         AngeboteSeite. Mit Suche: immer alle."""
         zeitraum = bool(seit) and not suche
         sql = ("SELECT a.id, a.nummer, a.kundennr, a.kunde, a.datum, a.maschine, a.geaendert, a.optimiert_am, "
-               "a.nachkalkulation IS NOT NULL AS nachkalkuliert, a.nachkalkulation AS _nk, a.vk_netto, a.vk_gewinn, a.gewinn, a.kundenreferenz, a.stand, a.vorgang, a.vk_am, a.bearbeiter, a.fremd, a.ersetzt_durch, a.auftragsnr, a.liefertermin, a.liefertermin_frei_haus, a.versand AS _versand, "
+               "a.nachkalkulation IS NOT NULL AS nachkalkuliert, a.nachkalkulation AS _nk, a.vk_netto, a.vk_gewinn, a.gewinn, a.kundenreferenz, a.stand, a.vorgang, a.vk_am, a.bearbeiter, a.fremd, a.ersetzt_durch, a.auftragsnr, a.liefertermin, a.liefertermin_frei_haus, a.versand AS _versand, a.zusatz AS _zusatz, "
                + ("(a.datum >= ? OR a.geaendert >= ?) AS _im_zeitraum, a.palettenschein AS _schein, " if zeitraum else "")
                + "COUNT(p.id) AS positionen, COALESCE(SUM(p.stueck), 0) AS teile FROM angebote a "
                "LEFT JOIN positionen p ON p.angebot_id = a.id")
@@ -2847,6 +2860,10 @@ class Datenbank:
                     + " OR a.id IN (SELECT angebot_id FROM positionen WHERE suchtext(artikel) LIKE suchtext(?) "
                     "OR suchtext(bezeichnung) LIKE suchtext(?))")
             werte = [f"%{suche}%"] * 8
+            pp = self._ppease_treffer(suche)        # PPEASE-Nummer (Zusatzdaten, Patrick 30.11.2026)
+            if pp:
+                sql += f" OR a.id IN ({','.join('?' * len(pp))})"
+                werte += pp
         elif zeitraum:
             sql += (" WHERE a.datum >= ? OR a.geaendert >= ? OR (COALESCE(a.ersetzt_durch, '') = '' AND "
                     "COALESCE(NULLIF(a.vorgang, ''), 'Entwurf') IN ('Entwurf', 'Verschickt', 'Beauftragt'))"
@@ -2862,12 +2879,22 @@ class Datenbank:
                 z["versand"] = json.loads(v) if v else []
             except ValueError:
                 z["versand"] = []
+            z["ppease"] = _ppease_nummer(z.pop("_zusatz"))     # Spalte PPEASE-Nr. (Patrick 30.11.2026)
             nk = z.pop("_nk")      # ist_erfasst: echte Ist-Werte (nicht nur eine Bemerkung), Filter Nachkalkulation offen
             z["ist_erfasst"] = bool(nk) and erfasst(json.loads(nk))
             if zeitraum:
                 z["_im_zeitraum"] = bool(z["_im_zeitraum"])
             zeilen.append(z)
         return zeilen
+
+    def _ppease_treffer(self, suche):
+        """IDs der Angebote, deren PPEASE-Nummer (Zusatzdaten 'ppease') den Suchtext enthält, ohne Groß-/Kleinschreibung.
+        Nur die Nummer zählt, nicht der übrige Inhalt der Zusatzdaten."""
+        s = str(suche or "").strip().casefold()
+        if not s:
+            return []
+        return [r[0] for r in self.con.execute("SELECT id, zusatz FROM angebote WHERE zusatz LIKE ?", ('%"ppease"%',))
+                if s in _ppease_nummer(r[1]).casefold()]
 
     @liest
     def angebote_anzahl(self):

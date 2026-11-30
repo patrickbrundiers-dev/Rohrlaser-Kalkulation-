@@ -38,6 +38,7 @@ from .hauptreiter import HauptReiter
 from .stil import AKZENT, STIL  # noqa: F401 – Stilwerte zentral in stil.py
 from .stammdaten import TABELLEN, EINSTELLUNG, EINSTELLUNGEN, Feld, Kontext, pruefen, wert_aus_text, wert_als_text, werkstoff_info, zahl_als_text
 from .eingabe import RechenSpin, RechenSpinGanz, Schalter, Segment, segment_passt
+from .erp import t as erp_t
 
 ANLEITUNG = "Bedienungsanleitung.pdf"
 ANLEITUNG_KOPIE = "Anleitung"     # Unterordner im Datenordner (anleitung_kopie)
@@ -2123,7 +2124,7 @@ class EinstellungenSeite(QScrollArea):
         elif e.art == "ordner":
             w = OrdnerEingabe({"teilen_ordner": "Gemeinsamen Ordner wählen",
                                "ablageordner": "Ablageordner wählen",
-                               "ppease_ordner": "Hauptordner der PPEASE-Ablage wählen",
+                               "ppease_ordner": erp_t("Hauptordner der PPEASE-Ablage wählen"),
                                "csv_ordner": "Ordner für den CSV-Export wählen",
                                "anfrage_ordner": "Anfrage-Ordner wählen",
                                "auslastung_ordner": "Ordner der Rohrlaser Auslastung wählen",
@@ -3454,6 +3455,8 @@ class Hauptfenster(QMainWindow):
         from .angebot_fenster import AngeboteSeite
         super().__init__()
         self.db = db
+        from . import erp
+        erp.db_setzen(db)           # Anzeigename des ERP-Systems (Patrick 30.11.2026)
         from . import rollen        # Benutzer und Rollen (Plan Auftragsworkflow, Paket 6)
         self.rollen_sitzung = rollen.Sitzung()
         rollen.SITZUNG = self.rollen_sitzung
@@ -3934,7 +3937,7 @@ class Hauptfenster(QMainWindow):
                                   (None, None, None),
                                   ("Datenordner öffnen", self.datenordner_oeffnen, None),
                                   ("Ablageordner öffnen (PDF, CSV)", self.ablage_oeffnen, None),
-                                  ("Dokumentenablage / PPEASE-Verknüpfung …", lambda: self.ppease_ablage(), None),
+                                  (erp_t("Dokumentenablage / PPEASE-Verknüpfung …"), lambda: self.ppease_ablage(), None),
                                   (None, None, None),
                                   ("Beenden", self.close, QKeySequence.Quit)):
             if text is None:

@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 
 from . import austausch_dateien as ad
+from .erp import t as erp_t
 
 ANGEBOT = re.compile(r"(?<![0-9A-Za-z-])(\d{4}-\d{5})(?!\d)")
 AUFTRAG = re.compile(r"(?<![0-9A-Za-z-])(AU-\d{4}-\d{5})(?!\d)", re.I)
@@ -124,9 +125,9 @@ def erkennen(datei, ktx, akte=None):
             dazu("angebot", m.group(1), True, f"Angebotsordner {teile[0]}")
     if bereich == ad.PPEASE and len(teile) > 1:
         pp = teile[0].split(" ")[0]
-        dazu("ppease", pp, True, f"PPEASE-Angebotsordner {teile[0]}")
+        dazu("ppease", pp, True, erp_t(f"PPEASE-Angebotsordner {teile[0]}"))
         if pp in ktx.ppease:
-            dazu("angebot", ktx.ppease[pp], True, f"Angebot mit PPEASE-Nr. {pp}")
+            dazu("angebot", ktx.ppease[pp], True, erp_t(f"Angebot mit PPEASE-Nr. {pp}"))
 
     text = " ".join(teile)
     for m in AUFTRAG.finditer(text):
@@ -146,12 +147,12 @@ def erkennen(datei, ktx, akte=None):
         if vor.endswith(("AU-", "AB-", "A-")):
             continue
         if nr in ktx.angebote and nr in ktx.ppease:
-            dazu("angebot", nr, False, "Nummer passt zu einem Angebot und zu einer PPEASE-Nummer")
+            dazu("angebot", nr, False, erp_t("Nummer passt zu einem Angebot und zu einer PPEASE-Nummer"))
         elif nr in ktx.angebote:
             dazu("angebot", nr, True, "Angebotsnummer im Namen")
         elif nr in ktx.ppease:
-            dazu("ppease", nr, True, "PPEASE-Nummer eines Angebots im Namen")
-            dazu("angebot", ktx.ppease[nr], True, f"Angebot mit PPEASE-Nr. {nr}")
+            dazu("ppease", nr, True, erp_t("PPEASE-Nummer eines Angebots im Namen"))
+            dazu("angebot", ktx.ppease[nr], True, erp_t(f"Angebot mit PPEASE-Nr. {nr}"))
         elif bereich != ad.PPEASE:
             dazu("angebot", nr, False, "Nummer im Namen (kein Angebot damit in der Datenbank)")
     for m in KUNDENNR.finditer(text):
@@ -179,7 +180,7 @@ def erkennen(datei, ktx, akte=None):
             if a["bearbeiter"]:
                 dazu("bearbeiter", a["bearbeiter"], False, f"Bearbeiter des Angebots {x['wert']}")
             if a["ppease"]:
-                dazu("ppease", a["ppease"], True, f"PPEASE-Nr. des Angebots {x['wert']}")
+                dazu("ppease", a["ppease"], True, erp_t(f"PPEASE-Nr. des Angebots {x['wert']}"))
         if x["feld"] == "auftrag" and x["sicher"] and x["wert"] in ktx.auftraege:
             a = ktx.auftraege[x["wert"]]
             if a["kundennr"]:

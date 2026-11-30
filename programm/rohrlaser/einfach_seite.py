@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QCheckBox, QComboB
 from . import bausteine as bs
 from . import bedienmodus as bm
 from . import design, stil
+from .erp import t as erp_t
 
 PRUEF_TAKT_MS = 1200        # so oft schaut die sichtbare Seite nach, ob sich das Angebot geändert hat (billig)
 TASTE = "Ctrl+Alt+M"        # Moduswechsel (Strg+Umschalt+M ist die Materialanfrage)
@@ -796,8 +797,12 @@ class EinfachBereich(QWidget):
         self.suche.textChanged.connect(lambda _: self._liste_fuellen())
         self.suche.returnPressed.connect(self._liste_oeffnen)
         liste = bs.karte("Zuletzt bearbeitet", rechts=[self.suche])
-        self.liste = _tabelle(["Angebot", "Kunde", "Ihre Anfrage", "Stand", "Summe netto", "Geändert"], dehnen=1,
-                              rechts=(4,))
+        self.liste = _tabelle(["Angebot", "Kunde", "Ihre Anfrage", erp_t("PPEASE-Nr."), "Stand", "Summe netto", "Geändert"],
+                              dehnen=1, rechts=(5,))
+        # Rechte Maustaste wie in der Angebotsliste des Pro-Modus (Patrick 30.11.2026): PPEASE-Nummer, in Auftrag
+        # umwandeln, Absage mit Grund – dieselben Wege (AngeboteSeite._vorgang_menue)
+        self.liste.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.liste.customContextMenuRequested.connect(lambda p: self.liste_kontextmenue(p))
         self.liste.setToolTip("Doppelklick oder Enter öffnet die Kalkulation")
         self.liste.doubleClicked.connect(lambda i: self._liste_oeffnen())
         self.liste.setMinimumHeight(260)
@@ -845,20 +850,41 @@ class EinfachBereich(QWidget):
             zeilen = []
         zeilen = sorted(zeilen, key=lambda z: str(z.get("geaendert") or ""), reverse=True)[:40]
         self.liste.setRowCount(len(zeilen))
+        self.liste.horizontalHeaderItem(3).setText(erp_t("PPEASE-Nr."))       # Name des ERP-Systems (erp.py)
         for r, z in enumerate(zeilen):
             nr = _zelle(z.get("nummer") or f"Angebot {z['id']}")
             nr.setData(Qt.UserRole, z["id"])
             self.liste.setItem(r, 0, nr)
             self.liste.setItem(r, 1, _zelle(z.get("kunde") or "ohne Kunde"))
             self.liste.setItem(r, 2, _zelle(z.get("kundenreferenz") or ""))
-            self.liste.setItem(r, 3, _zelle(z.get("vorgang") or "Entwurf"))
+            self.liste.setItem(r, 3, _zelle(z.get("ppease") or ""))
+            self.liste.setItem(r, 4, _zelle(z.get("vorgang") or "Entwurf"))
             vk = z.get("vk_netto")
-            self.liste.setItem(r, 4, _zelle(bm.euro(vk) if isinstance(vk, (int, float)) else "–", True))
-            self.liste.setItem(r, 5, _zelle(_datum(z.get("geaendert"))))
+            self.liste.setItem(r, 5, _zelle(bm.euro(vk) if isinstance(vk, (int, float)) else "–", True))
+            self.liste.setItem(r, 6, _zelle(_datum(z.get("geaendert"))))
         self.liste.setToolTip("Doppelklick oder Enter öffnet die Kalkulation" if zeilen else
                               ("Keine Kalkulation gefunden." if text else "Noch keine Kalkulationen."))
         if len(zeilen) == 1:
             self.liste.selectRow(0)
+
+    def liste_kontextmenue(self, punkt=None, zeigen=True):
+        """Rechte Maustaste in „Zuletzt bearbeitet“: Öffnen, PPEASE-Nummer, In Auftrag umwandeln, Absage mit Grund.
+        Ergebnis: das Menü (zeigen=False für Tests) oder None ohne gewählte Kalkulation."""
+        from PySide6.QtWidgets import QMenu
+        r = self.liste.rowAt(punkt.y()) if punkt is not None else self.liste.currentRow()
+        it = self.liste.item(r, 0) if r >= 0 else None
+        i = it.data(Qt.UserRole) if it is not None else None
+        kopf = self.db.angebot(i) if i is not None else None
+        if not kopf:
+            return None
+        self.liste.selectRow(r)
+        menue = QMenu(self.liste)
+        menue.addAction("Öffnen", lambda: self.oeffnen(i))
+        self.f.angebote._vorgang_menue(menue, kopf)
+        menue.triggered.connect(lambda _: self._liste_fuellen())     # nach der Aktion (Fenster) neu füllen
+        if zeigen and punkt is not None:
+            menue.exec(self.liste.viewport().mapToGlobal(punkt))
+        return menue
 
     def _liste_oeffnen(self):
         r = self.liste.currentRow()

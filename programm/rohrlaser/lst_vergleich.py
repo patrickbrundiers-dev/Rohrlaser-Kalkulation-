@@ -29,7 +29,7 @@ WEG_TOL = 0.02                  # Schneidweg ± 2 %
 MASS_TOL = 0.3                  # mm Profilmaße
 GEOMETRIE_WEG = 0.05            # STEP-Messung prüfen: Schneidweg weicht mehr als 5 % ab
 GEOMETRIE_STICHE = 1            # … oder mehr als 1 Einstich
-HAND, PPEASE, ARTIKEL, MERKMALE, KEINE = "von Hand", "PPEASE-Nummer", "Artikelnummer", "Merkmale", "keine"
+HAND, PPEASE, ARTIKEL, MERKMALE, KEINE = "von Hand", "ERP-Nummer", "Artikelnummer", "Merkmale", "keine"
 
 ZUORDNUNG = Tabelle(
     "lst_zuordnung", "LST-Zuordnung",
