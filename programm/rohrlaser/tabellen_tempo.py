@@ -50,7 +50,8 @@ def _set_row_count(self, n):
         try:
             pausieren(self)
         except Exception:       # noqa: BLE001  nie wegen der Beschleunigung scheitern
-            pass
+            from . import protokoll
+            protokoll.warnung("Tabelle: Spaltenbreite nicht ausgesetzt")
     _ORIGINAL(self, n)
 
 
