@@ -25,7 +25,7 @@ from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.GeomAbs import (GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_SurfaceOfRevolution,
                          GeomAbs_Torus)
 from OCP.BRep import BRep_Tool
-from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED, TopAbs_VERTEX
+from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED, TopAbs_VERTEX, TopAbs_WIRE
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS
 
@@ -275,6 +275,20 @@ def _gravurringe(dreh, aussen, innen):
     return out
 
 
+def _ein_rand(e):
+    """Ebene ohne Loch (ein Rand): Boden einer Sackbohrung. Die Ring-Stirnfläche eines dickwandigen Rohrs hat zwei
+    Ränder und ist bei Da ≈ 1,41 × Di genauso groß wie eine Scheibe mit dem Innendurchmesser (Prüfsammlung Patrick
+    20.11.2026: Rohr Ø60,3 × 8,8 als Drehteil „Sackbohrung“)."""
+    f = e.get("face")
+    if f is None:
+        return True
+    n, ex = 0, TopExp_Explorer(f, TopAbs_WIRE)
+    while ex.More():
+        n += 1
+        ex.Next()
+    return n <= 1
+
+
 def drehteil(fl, t=None, streng=False):
     """Merkmale eines Drehteils (dict) oder None. fl = flaechen(solid), t = bisherige Messung (für das Glatt-Rohr).
     streng: gemessen als Blech, Flachstahl oder Profil (Drehteil nur mit Absatz oder Radius)."""
@@ -352,7 +366,7 @@ def drehteil(fl, t=None, streng=False):
         return None
     sack = [e for e in dreh if e["typ"] == "zylinder" and not e["konvex"] and abs(e["z"][1] - e["z"][0]) < SACK * laenge]
     if innen and not sack and any(abs(e["flaeche"] - math.pi * innen[0] ** 2) <= BODEN_TOL * math.pi * innen[0] ** 2
-                                  for e in stirn):
+                                  and _ein_rand(e) for e in stirn):
         # Bohrung mit ebenem Boden (Kreisscheibe so groß wie die Bohrung): einseitig geschlossene Hülse, kein Rohr
         # (Dach roof.stp Ø19 × 97, A4 Prüfsammlung 07.11.2026)
         sack = [e for e in dreh if e["typ"] == "zylinder" and not e["konvex"]]

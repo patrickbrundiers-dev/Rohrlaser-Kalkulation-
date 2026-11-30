@@ -139,6 +139,8 @@ TESTS = [
     ("test_step_enden_editor.py", {}),
     ("test_ovalprofile.py", {}),
     ("test_ovalrohr_editor.py", QT),
+    ("test_konturen_matrix.py", QT),
+    ("test_supportpaket_3011.py", QT),
     ("test_fehler_0111.py", QT),
     ("test_fehler_0511.py", QT),
     ("test_bedienung_0611.py", QT),
@@ -209,7 +211,7 @@ TESTS = [
     "test_server_update.py", "test_server_stabilitaet.py", "test_server_ssl_build.py", "test_server_aufgaben_konto.py", "test_server_uebertragen.py", "test_server_fernupdate.py", "test_server_befunde_2911.py", "test_performance_2911.py", "test_update_eigene_griffe.py", "test_update_reste.py", "test_windows_robust.py", "test_zeilen_version.py", "test_sicherung_abbild.py", "test_verbindung_waechter.py", "test_auslastung_datenspeicher.py", "test_pruef_wiederherstellung.py", "test_db_neutral.py", "test_pruefung_optik.py", "test_archiv.py", "test_teilen_monate.py", "test_abgleich_feldweise.py", "test_austausch.py", "test_ordner_pruefung.py", "test_kollegen_puls.py", "test_merker_namen.py", "test_ausgeschieden.py", "test_aenderungsverlauf.py", "test_sperre_meldung.py", "test_ordner_ausfall_umzug.py", "test_einstellungen_ordnung.py", "test_admin_schutz.py", "test_admin_signatur.py",
 )]
 # langsam: nur mit --langsam (im Workflow nicht bei jedem Pull Request)
-LANGSAM = [("test_gehrung.py", QT), ("test_belastung.py", QT)]
+LANGSAM = [("test_gehrung.py", QT), ("test_belastung.py", QT), ("test_konturen_matrix_alle.py", QT)]
 # laufen mit eigenen Argumenten als eigener Schritt im Workflow (Testbericht) bzw. von Hand
 EIGEN = {"test_step_referenz.py", "test_abnahme.py"}
 
