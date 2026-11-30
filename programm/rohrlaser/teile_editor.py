@@ -38,6 +38,15 @@ from .eingabe import RechenSpin
 
 # Herkunft eines Merkmals: in teile_status.py ohne Qt (Audit 26.11.2026, A-01), hier unverändert weitergeführt
 from .teile_status import GEAENDERT, MANUELL, STEP, VORGABE  # noqa: E402,F401
+
+
+def modell_nur_step(d):
+    """Halbflachoval, Elliptisch (Supportpaket 30.11.2026): das Editor-Modell kennt nur das Hüllrechteck, die
+    3D-Ansicht zeigt daher den Körper der STEP mit allen Konturen (wie beim Biegerohr)."""
+    from . import ovalprofile
+    return (getattr(d, "profil", None) or {}).get("form") in ovalprofile.NUR_STEP_MODELL
+
+
 OEFFNEN, IMPORT = "oeffnen", "import"       # Zurücksetzen auf den Ursprung (Patrick 03.11.2026)
 GRUPPEN = ("Teil", "Enden", "Innenkonturen", "Knicke", "Biegungen", "Anbauteile", "Schweißnaht", "Gravur")
 FARBE_HERKUNFT = {STEP: stil.GRUEN, GEAENDERT: stil.ORANGE, MANUELL: stil.TEXT, VORGABE: stil.TEXT_GRAU}
@@ -478,7 +487,7 @@ class EditorRahmen(QObject):
         if rohr:
             self.pruefen_setzen()           # P3.1: unsichere Merkmale aus dem STEP-Import gelb
         self.step_netz = a3.netz if rohr and a3 is not None else None      # Rohr: Netz des STEP-Imports
-        self.modell_step = bool(self.step_netz) and bool(getattr(d, "biegerohr", None))
+        self.modell_step = bool(self.step_netz) and (bool(getattr(d, "biegerohr", None)) or modell_nur_step(d))
         if rohr:
             d.tabelle.itemSelectionChanged.connect(self._tabelle_gewaehlt)
             d.tabelle.itemSelectionChanged.connect(self._abwicklung_auffrischen)

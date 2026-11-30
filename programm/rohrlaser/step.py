@@ -378,6 +378,9 @@ def _umfang_versatz(form, breit, schmal, a_):
     return breit / 2, 2 * (breit + schmal)
 
 
+KASTEN_MESS = ("Quadratrohr", "Rechteckrohr", ovalprofile.FLACHOVAL)   # Lage am Umfang wie ein Kastenprofil
+
+
 def kasten_radius(m, breit, schmal):
     """Außenradius der Ecken eines Quadrat-/Rechteckrohrs aus dem gemessenen Umfang der Außenkontur
     (kontur_umfang = 2 (B + H) − (8 − 2π) r), oder None ohne Messung."""
@@ -849,7 +852,7 @@ def gehrung_aus_umriss(qs, umriss):
     GEHRUNG_2D_TOL trifft (dann bleibt das Ende komplex, genau wie gemessen)."""
     from . import skizze as sk
     um = sk._ende_umriss(qs, umriss)
-    if um is None or not (qs.r or qs.form in ("Quadratrohr", "Rechteckrohr")):
+    if um is None or not (qs.r or qs.form in sk.KASTEN_RUND):
         return None
     n = max(200, int(qs.umfang))
     pkt = []
@@ -1078,9 +1081,10 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
     mform = m.get("profilform") or form
     ma = _z(m, "abm_a") or a_
     mb = _z(m, "abm_b") or ma
-    mbreit, mschmal, mkasten = max(ma, mb), min(ma, mb), mform in ("Quadratrohr", "Rechteckrohr")
-    # Umfangsposition der Messung (Außenkontur mit gemessenem Eckradius) -> Stelle der Skizze
-    r_mess = kasten_radius(m, mbreit, mschmal) if mkasten else None
+    mbreit, mschmal, mkasten = max(ma, mb), min(ma, mb), mform in KASTEN_MESS
+    # Umfangsposition der Messung (Außenkontur mit gemessenem Eckradius) -> Stelle der Skizze; Flachoval: Halbkreise
+    # = Ecken mit Radius H/2 (Supportpaket 30.11.2026), Umfangsposition der Messung ab der Mitte der Breitseite oben
+    r_mess = (mschmal / 2 if mform == ovalprofile.FLACHOVAL else kasten_radius(m, mbreit, mschmal)) if mkasten else None
     s_von, s_umfang = umfang_skizze(mform, mbreit, mschmal, ma, r_mess or 0.0)
     offen = None
     if form in OFFEN:
@@ -1117,7 +1121,7 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
         eing["c_lippe"] = float(lippe.group(1))
         if mp:
             eing["c_lippe_profil"] = mp
-    if r_mess is not None and kasten and mp:    # Eckradius der STEP-Datei: Skizze und 3D wie die STEP
+    if r_mess is not None and kasten and mkasten and mform != ovalprofile.FLACHOVAL and mp:    # Eckradius der STEP-Datei: Skizze und 3D wie die STEP
         eing.update(r_step=r_mess, r_step_profil=mp)
     qs_step = fasen_umriss(m, offen, liste) if form == "Flachstahl" and mp else None
     if qs_step:                 # Flachstahl mit Längsfasen (Schneidkante): Querschnitt in Skizze und 3D wie die STEP
@@ -3859,6 +3863,9 @@ def uebernehmen(messwerte, positionen, k, gewinde_zeilen, maschine, werkstoff=No
             if wie_step:        # Wahl im Prüfdialog (Paket 2): wie gemessen, ohne neu aufgebautes Editor-Modell
                 rechner = None
                 hinweise.append(WIE_STEP_HINWEIS)
+            if rechner and m.get("profilform") in ovalprofile.NUR_STEP_MODELL:
+                hinweise.append(f"{m['profilform']}: der Editor kennt nur das Hüllrechteck, 3D-Ansicht im Editor aus der "
+                                "STEP; Schneidweg und Konturen wie gemessen")
             if rechner:
                 p["technik"] = json.dumps(rechner, ensure_ascii=False)     # Konturen für Skizze und Rechner
             if _z(m, "ende_a"):

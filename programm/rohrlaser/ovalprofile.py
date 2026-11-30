@@ -12,6 +12,9 @@ from .zahlen import float_oder_0 as _n  # Audit 26.11.2026 R-01: gemeinsame Hilf
 
 FLACHOVAL, HALBFLACHOVAL, ELLIPTISCH = "Flachoval", "Halbflachoval", "Elliptisch"
 FORMEN = (FLACHOVAL, HALBFLACHOVAL, ELLIPTISCH)
+# Formen, die das Editor-Modell (skizze.Querschnitt) nur als Hüllrechteck kennt: 3D-Ansicht im Editor aus der STEP
+# (Supportpaket 30.11.2026). Das Flachoval rechnet der Editor genau (Rechteckrohr mit Eckradius H/2).
+NUR_STEP_MODELL = (HALBFLACHOVAL, ELLIPTISCH)
 PUNKTE = 48
 
 

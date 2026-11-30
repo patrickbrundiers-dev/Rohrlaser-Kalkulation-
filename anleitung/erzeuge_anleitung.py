@@ -3532,6 +3532,14 @@ def kapitel_angebot(i):
            "(Querschnitt), Umfang für den Trennschnitt und den Umriss in den Bildern; die Konturen liegen auf den "
            "Seiten oben, vorne, unten, hinten. Ältere Datendateien bekommen die Formen beim ersten Start in die "
            "Auswahl Profilformen.", kurz=True)
+    i.text("<b>Ovalrohre aus der STEP</b>: Der STEP-Import legt die Abmessung mit dieser Profil-ID an, wenn sie in "
+           "den Stammdaten fehlt (wie bei Rechteckrohren, Bemerkung „aus STEP-Import angelegt, bitte prüfen“). "
+           "Beim <b>Flachoval</b> liegen Bohrungen, Ausschnitte und komplexe Enden im Rohr-Editor und im 3D genau "
+           "wie in der STEP: Der Editor rechnet es wie ein Rechteckrohr A × B mit Außenradius B/2, die Halbkreise "
+           "sind die Seiten vorne und hinten. Eine Bohrung auf der Rundung ist abgewickelt kein Kreis und kommt als "
+           "Sonderkontur mit dem Umriss der STEP. <b>Halbflachoval</b> und <b>Elliptisch</b> kennt das Editor-Modell "
+           "nur als Hüllrechteck: Schneidweg und Konturen gelten wie gemessen, die 3D-Ansicht im Editor zeigt den "
+           "Körper der STEP mit allen Konturen (Hinweis im Importbericht).", kurz=True)
     i.abschnitt("Schrift ausschneiden", marke="schrift_ausschneiden")
     i.text("Eine Text-Gravur im Rohr-Editor kann statt graviert auch durchgeschnitten werden: Häkchen "
            "<b>ausschneiden (Schablonenschrift mit Stegen)</b> in den Eigenschaften der Kontur. Jeder Strich wird "

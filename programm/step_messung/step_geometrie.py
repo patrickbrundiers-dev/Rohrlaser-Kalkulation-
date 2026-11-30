@@ -191,6 +191,9 @@ class Teil:
             return f"QR {f(self.abm_a)}x{f(self.abm_a)}x{f(self.wandstaerke)}"
         if self.profilform == "Rechteckrohr":
             return f"RE {f(self.abm_a)}x{f(self.abm_b)}x{f(self.wandstaerke)}"
+        oval = {"Flachoval": "FO", "Halbflachoval": "HFO", "Elliptisch": "EL"}.get(self.profilform)
+        if oval:        # Ovalrohre (Importengine 20.11.2026): Kürzel wie profil_neu/optimierung.PROFILFORM
+            return f"{oval} {f(self.abm_a)}x{f(self.abm_b)}x{f(self.wandstaerke)}"
         if self.normprofil and (self.profilform in ("U-Profil", rp_profile.FORM) + TRAEGER
                                 or self.normprofil.startswith(("Kant-", "U-Stahl"))):
             return self.normprofil
