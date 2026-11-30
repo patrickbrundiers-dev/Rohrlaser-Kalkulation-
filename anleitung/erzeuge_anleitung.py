@@ -4160,16 +4160,19 @@ def abschnitte_profirst_angebot(i):
            "Greiferrest bleibt frei, keine Stange ist überbelegt.")
     i.liste("<b>Aufbau</b>: links <i>Bauteile</i> (Stück, davon auf Stangen), <i>Material</i> (Profil, Werkstoff, "
             "Lieferlängen mit Preis, Endbeschnitt, Greiferrest, Schnittverlust, Maschine), <i>Reststücke</i> und "
-            "<i>Nicht eingeplant</i>; in der Mitte das Bild; rechts die Kennzahlen (Ausnutzung, Verschnitt, Stangen, "
-            "eingekaufte Länge, Reste, Kosten, Einsparung gegen den gespeicherten Plan, Berechnungsstatus, "
-            "Machbarkeit); unten <i>Optimierungsvergleich</i>, <i>Kosten je Position</i>, "
+            "<i>Nicht eingeplant</i>; oben eine <b>Kennzahlleiste</b> (Stangen, Materiallänge, Ausnutzung, "
+            "Verschnitt, Reste, Material, Einsparung gegen den gespeicherten Plan) mit Berechnungsstatus und "
+            "Machbarkeit als farbige Marken; darunter die Empfehlung als Hinweisband; in der Mitte das Bild; rechts "
+            "die gewählte Stange und die technischen Werte; unten <i>Optimierungsvergleich</i>, <i>Kosten je Position</i>, "
             "<i>Berechnungsprotokoll</i> und <i>Export</i>. Die Knöpfe <b>Links</b>, <b>Rechts</b>, <b>Unten</b> "
-            "blenden Bereiche aus, die Teiler ändern die Größe. Hell und dunkel wie das Programm.",
+            "blenden Bereiche aus, die Teiler ändern die Größe. Hell und dunkel wie das Programm. Unten links stehen "
+            "<i>Strategie übernehmen</i>, <i>Von Hand</i>, Rückgängig und Wiederholen; seltene Aktionen "
+            "(Auflösen, Bisheriger Plan, Abmessung bzw. alles zurücksetzen) liegen unter <b>Weitere Aktionen</b>.",
             "<b>Ansichten</b> aus denselben Nesting-Daten, oben als Umschalter mit Symbolen (Strg+1 bis Strg+5; "
             "die zuletzt benutzte bleibt gemerkt): <i>Abwicklung</i>, <i>3D</i>, <i>Technisch</i>, <i>Alle "
             "Stangen</i> (Bearbeiten, Teile ziehen) und <i>Stangenbild</i> wie in der Optimierung. Links im Reiter "
-            "<i>Stangen</i> jede Stange mit Länge, Teilen, Ausnutzung und einem kleinen Belegungsbalken (Teile in "
-            "Farbe, Rest grün bzw. rot); über der Abwicklung das Feld „Stange 1 von 3“; Pfeiltasten, <b>Bild "
+            "<i>Stangen</i> dieselbe <b>Stangentabelle</b> wie im Stangenbild (Nr., Belegungsbalken, Teile, "
+            "Ausnutzung); über der Abwicklung das Feld „Stange 1 von 3“; Pfeiltasten, <b>Bild "
             "auf/ab</b> oder ◀ ▶ blättern.",
             "<b>Abwicklung</b> der gewählten Stange maßstäblich: Länge waagerecht (Knopf <i>Senkrecht</i> dreht), "
             "quer der echte Umfang der Außenhaut mit Eckradien (Seiten oben, vorne, unten, hinten bzw. Grad beim "
@@ -4203,7 +4206,8 @@ def abschnitte_profirst_angebot(i):
             "auf eine Zeile markiert die Stelle im Bild (Fadenkreuz), Klick auf ein Teil wählt seine Zeilen. "
             "<b>PDF</b> speichert die Abwicklung der Stange maßstäblich auf A4 quer, <b>DXF</b> als Zeichnung (x "
             "längs, y Umfang in mm, Layer wie die Rohrabwicklung).",
-            "<b>Infopanel</b> rechts als Karten unter den Kennzahlen: Stange mit Ausnutzungsbalken (Profil, Wand, "
+            "<b>Infopanel</b> rechts: die gewählte Stange im selben Aufbau wie im Stangenbild (Titel, Status, "
+            "Kennzahlen, ◀ ▶) und die Karte <i>Technische Werte</i> (Profil, Wand, "
             "Werkstoff, Länge, Gewicht, Teile, Verbrauch, Schnittfugen, Endbeschnitt, Rest, Greiferrest, "
             "Materialkosten) und das gewählte Teil mit kleiner 3D-Vorschau (Position, Bezeichnung, STEP oder "
             "Eingaben, Länge, Lage auf der Stange, Umfangslage, Drehwinkel, gewendet, Anzahl Konturen).",
@@ -8507,21 +8511,24 @@ def kapitel_optimieren(i):
     i.bild("erg_stangen_uebersicht", "Ansicht Übersicht: jede Stange eine Zeile, nach Abmessung gruppiert",
            hoehe=85 * mm, legende=[
                (1, "<b>Übersicht</b> wählen."),
-               (2, "Je Abmessung eine Kopfzeile (Profil, Werkstoff, Lieferlänge, Anzahl Stangen, Ausnutzung), darunter "
-                   "<b>jede Stange als dünne Zeile</b> mit Nummer und Nutzung in %, auch gleich belegte Stangen "
-                   "einzeln. Klick auf eine Zeile öffnet die Stange im Detail, die Pfeiltasten blättern. Bleibt die "
-                   "Maus 1 Sekunde auf einer Stange, zeigt ein kleines Fenster ihre Detail-Ansicht (Kennzahlen, "
-                   "Balken, Teile als Kacheln, Abwicklung; ◀ ▶ blättern). Ist es offen, zeigt es beim Überfahren "
-                   "einer anderen Stange sofort diese; verlässt die Maus die Stangen (und das Fenster), schließt es "
-                   "von selbst, <b>Esc</b> geht auch. Die Wartezeit "
-                   "steht unter Einstellungen › Ansicht (<i>Stangenbild: Detail-Fenster nach … Sekunden</i>, 0 = aus).")])
-    i.bild("erg_stangen_detail", "Ansicht Detail: eine Stange mit Kennzahlen, Teilen als Kacheln und Abwicklung",
+               (2, "<b>Stangentabelle</b> (seit 0.9.596 überall gleich, auch im Nesting-Arbeitsplatz): je Stange "
+                   "eine Zeile mit Nr., Abmessung, Ausgangslänge, Belegungsbalken, Teilen, <i>Belegt bis</i>, "
+                   "<i>Rest</i> (Stangenlänge minus belegt, inklusive Greiferrest), Ausnutzung und Status "
+                   "(<i>OK</i>, <i>Rest verwertbar</i> nur mit Lager und Reststücken, <i>geringe Ausnutzung</i> unter "
+                   "60 %; Ausnutzung grün ab 85 %, gelb ab 60 %). Klick auf die Kopfzeile sortiert, darüber Suche "
+                   "(Position, Artikel), Abmessung und <i>Nur auffällige</i>. Pfeiltasten blättern."),
+               (3, "<b>Detail neben der Tabelle</b>: die gewählte Stange mit Status, Kennzahlen, Balken und Teilen; "
+                   "◀ ▶ blättern, Doppelklick auf ein Teil springt zur Position. Rechtsklick auf eine Zeile: "
+                   "<i>Im Detail zeigen</i>, <i>Im Nesting-Arbeitsplatz bearbeiten</i>, <i>Zur ersten Position</i>. "
+                   "Das frühere Detail-Fenster beim Überfahren mit der Maus gibt es nicht mehr.")])
+    i.bild("erg_stangen_detail", "Ansicht Detail: eine Stange mit Kennzahlen, Teiletabelle und Abwicklung",
            hoehe=95 * mm, legende=[
-               (1, "<b>Kennzahlen</b> der Stange: Lieferlänge, Teile, Nutzung, Rest (Verschnitt, es gibt keine "
-                   "Reststücke), Endbeschnitt, Greiferrest, Gewicht, Material und gemeinsame Schnitte."),
-               (2, "<b>Teile als Kacheln</b> in Schnittreihenfolge und Positionsfarbe: Pos., Länge, Artikel, Naht/"
-                   "Drehung bzw. Trennung zum Vorgänger. Klick hebt das Teil hervor, Doppelklick springt zur "
-                   "Position."),
+               (1, "<b>Kennzahlleiste</b> der Stange: Ausgangslänge, Belegt bis, Rest inkl. Greiferrest, "
+                   "Ausnutzung, Teile, gemeinsame Schnitte; darunter Gewicht und Material. Ein Rest wird nur "
+                   "gemeldet, es gibt kein Restelager."),
+               (2, "<b>Teiletabelle</b> in Schnittreihenfolge mit Positionsfarbe: Pos., Artikel, Länge, Lage, "
+                   "Naht/Drehung bzw. Trennung zum Vorgänger. Klick hebt das Teil im Balken hervor, Doppelklick "
+                   "springt zur Position."),
                (3, "<b>Abwicklung der ganzen Stange</b>: der Mantel abgewickelt (oben, vorne, unten, hinten, von Ende "
                    "A gesehen; quer gestreckt), jedes Teil mit seinen Schnittkanten, Konturen rot, Gravur grün, die "
                    "Schweißnaht der Stange rot strichpunktiert (SN). Gedrehte Teile erscheinen gedreht. Nasen einer "
@@ -13632,9 +13639,6 @@ def kapitel_einstellungen(i):
         ["Ansicht", "Dichte (kompakt, normal, komfortabel)",
          "Zeilenhöhe der Tabellen und Abstand in Knöpfen und Feldern: <i>kompakt</i> zeigt mehr Zeilen, "
          "<i>komfortabel</i> mehr Luft (Vorgabe normal). Gilt sofort, nur an diesem Arbeitsplatz."],
-        ["Ansicht", "Stangenbild: Detail-Fenster nach so vielen Sekunden auf einer Stange (0 = aus)",
-         "Wie lange die Maus in der Übersicht des Stangenbilds auf einer Stange bleiben muss, bis ein kleines Fenster "
-         "ihre Detail-Ansicht zeigt ([[stangenbild]]); Vorgabe 1 Sekunde, 0 = nie. Nur an diesem Arbeitsplatz."],
         ["Lieferlängen", "Lieferlängen: beim Optimieren andere Lieferlängen vergleichen (z. B. 12 m)",
          "ja = beim Optimieren auch andere Lieferlängen planen und vergleichen ([[lieferlaengen]]); Vorgabe nein "
          "(schneller). Ist die Stangenlänge des Angebots nicht lieferbar, wird trotzdem mit einer lieferbaren Länge "

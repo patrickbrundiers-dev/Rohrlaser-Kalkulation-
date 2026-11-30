@@ -42,6 +42,16 @@ NEUERUNGEN = [
                 "Anfangs- und Endschnitt stechen auf der Seite der ersten bzw. letzten Kontur ein. Am Beispielteil 2 "
                 "statt 4 Drehungen.",
      "3D für alle Konturen und Enden mit schräger Schnittfläche; Abfall im Schlitz am Ende wird zerschnitten"],
+    ["0.9.596", "<b>Stangen und Nesting in einer Gestaltung</b>: Stangenbild-Übersicht, Detail, Abmessungs-Fenster "
+                "und Nesting-Arbeitsplatz nutzen jetzt dieselbe <b>Stangentabelle</b> (Nr., Abmessung, Länge, "
+                "Belegungsbalken, Teile, Belegt bis, Rest inkl. Greiferrest, Ausnutzung, Status; sortierbar, Suche, "
+                "Abmessung, <i>Nur auffällige</i>) und dasselbe <b>Stangen-Detail</b> mit Kennzahlleiste und "
+                "Teiletabelle [[stangenbild]]. Das Detail steht neben der Tabelle; das Fenster beim Überfahren mit der "
+                "Maus und seine Einstellung entfallen. Der Nesting-Arbeitsplatz hat oben eine Kennzahlleiste mit "
+                "Status-Marken, die Empfehlung als Hinweisband und seltene Aktionen unter <i>Weitere Aktionen</i> "
+                "[[nesting]]. Ausnutzung grün ab 85 %, gelb ab 60 %. Rechnung und Nesting-Ergebnisse sind unverändert; "
+                "die Übersicht ist bei 2.000 Stangen gut doppelt so schnell.",
+     "Stangenbild, Abmessungs-Fenster und Nesting-Arbeitsplatz einheitlich: gleiche Stangentabelle und Detail"],
     ["0.9.595", "<b>Update-Center: Update-Datei herunterladen</b>. Bisher gab es im Programm keinen Weg zur Update-Datei "
                 "<i>Rohrlaser-Update.rlupdate</i>. Der neue Knopf <b>Update-Datei herunterladen …</b> lädt den neuesten "
                 "freigegebenen Stand von GitHub, prüft Prüfsumme und Signatur und speichert die Datei im gewählten "

@@ -107,12 +107,15 @@ app.processEvents()
 assert d.abw.daten is not None and len(d.abw.daten["teile"]) == len(d.bild._anzeige_von(0)["teile"])
 assert [(t["von"], t["bis"]) for t in d.abw.daten["teile"]] == \
     [(t["von"], t["bis"]) for t in d.bild._anzeige_von(0)["teile"]]
-assert d.stangen_liste.count() == len(st) and d.stangen_liste.item(0).text().startswith("Stange 1 – ")
-assert "Ausnutzung" in d.karte_stange.text() and "Profil" in d.karte_stange.text()
+assert d.stangen_tabelle.modell.rowCount() == len(st) and d.stangen_tabelle.modell.stangen[0]["nr"] == 1
+assert "Ausnutzung" in d.stange_detail.text() and "Stange" in d.stange_detail.text()
+assert "Profil" in d.karte_stange.text() and d.karte_stange.titel.text() == "Technische Werte"
+assert d.karten["ausnutzung"].text().endswith("%") and "\n" not in d.karten["kosten"].text()     # Kennzahlleiste
 d.abwicklung_teil(0)
 assert d.karte_teil.isVisible() and "Drehwinkel" in d.karte_teil.text() and "Länge" in d.karte_teil.text()
-d.stangen_liste.setCurrentRow(1)
+d.stangen_tabelle.waehlen(2)
 app.processEvents()
+assert d.stange_detail.s["nr"] == 2
 assert d.bild.stange_nr == 1 and d.abw.daten["laenge"] == d.bild._anzeige_von(1)["stange"]
 d.ansicht_setzen(nesting_dialog.TECHNISCH)
 app.processEvents()

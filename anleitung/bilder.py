@@ -508,14 +508,14 @@ def main(ziel):
     reiter_waehlen(s, "Stangenbild")
     st.ansicht_setzen("Übersicht", melden=False)
     QApplication.processEvents()
-    foto.foto("erg_stangen_uebersicht", f, [(st.knoepfe.buttons()[1], 1), (st.uebersicht, 2)],
+    foto.foto("erg_stangen_uebersicht", f, [(st.knoepfe.buttons()[1], 1), (st.tabelle, 2), (st.seiten_detail, 3)],
               ausschnitt=reiterflaeche(s))
     st.stange_zeigen(st.stangen[0]["nr"] if st.stangen else None, ansicht="Detail")
     if st.stangen:
         st.markieren(st.stangen[0]["teile"][0]["ref"], springen=False)
     QApplication.processEvents()
-    foto.foto("erg_stangen_detail", f, [(st.detail.werte, 1), (st.detail.kacheln, 2), (st.detail.abwicklung, 3),
-                                        (st.detail.k_vor, 4)], ausschnitt=reiterflaeche(s))
+    foto.foto("erg_stangen_detail", f, [(st.detail.kz, 1), (st.detail.teile, 2), (st.abwicklung, 3),
+                                        (st.detail.vor, 4)], ausschnitt=reiterflaeche(s))
     st.markieren(None)
     st.ansicht_setzen("Stangenmuster", melden=False)
     # Zeiten & Arbeitskosten mit Beispielzeiten, danach wieder die Vorgaben (Preise der übrigen Bilder unverändert)
