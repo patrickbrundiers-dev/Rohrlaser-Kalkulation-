@@ -344,10 +344,10 @@ class StangenFilter(QWidget):
         z.setContentsMargins(0, 0, 0, 0)
         z.setSpacing(design.ABSTAND_KLEIN)
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Pos. oder Artikel suchen")
+        self.suche.setPlaceholderText("Pos. oder Artikel")
         self.suche.setClearButtonEnabled(True)
         self.suche.setMaximumWidth(240)
-        self.suche.setMinimumWidth(150)            # Platzhalter bleibt lesbar, auch im schmalen Staffel-Reiter
+        self.suche.setMinimumWidth(170)            # Platzhalter bleibt lesbar, auch im schmalen Staffel-Reiter
         self.abm = QComboBox()
         self.abm.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.abm.setMinimumContentsLength(12)      # lange Abmessungen kürzen statt die Zeile zu verbreitern
