@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.585", "<b>Ovalrohre aus der STEP vollständig</b> (Supportpaket): Ein als Flachoval, Halbflachoval oder "
+                "Elliptisch erkanntes Rohr bekommt jetzt seine Abmessung (<i>FO 40x20x1,5</i>, <i>HFO …</i>, "
+                "<i>EL …</i>), die der Import in den Stammdaten anlegt; vorher blieb das Profil leer. Beim Flachoval "
+                "liegen Bohrungen, Ausschnitte und komplexe Enden im Rohr-Editor und im 3D genau wie in der STEP "
+                "(vorher auf dem Hüllrechteck, bis 20 mm daneben), die 3D-Gegenprobe prüft es beim Übernehmen. "
+                "Halbflachoval und Elliptisch zeigen im Editor das 3D der STEP [[ovalprofile]].",
+     "Ovalrohre aus der STEP: Abmessung wird angelegt, Flachoval-Konturen im Editor wie in der STEP"],
     ["0.9.584", "<b>Das Nesting wendet Teile selbst</b>: Wo es besser ist, legt die Stangenoptimierung ein Teil mit "
                 "Ende B vorn auf die Stange, z. B. teilen sich dann zwei Teile mit je einem geraden Ende einen Schnitt, "
                 "Gehrungen legen sich ineinander oder ein Sattel wird zum Anschnitt statt zum Abschnittsschnitt "

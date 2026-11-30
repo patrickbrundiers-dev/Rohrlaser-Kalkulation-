@@ -25,6 +25,20 @@ KASTEN = ("Quadratrohr", "Rechteckrohr", "Flachstahl")
 # Quadrat- und Rechteckrohr: Seite nur 0°/90°/180°/270° (Patrick 22.10.2026), Anzeige mit Winkel, gespeichert der
 # Flächenname; vorne = rechts von Ende A gesehen (wie die Schweißnaht)
 KASTEN_SEITEN = {"0° oben": "oben", "90° vorne": "vorne", "180° unten": "unten", "270° hinten": "hinten"}
+# Flachoval (Supportpaket 30.11.2026): wie ein Rechteckrohr B × H mit Außenradius H/2 an allen vier Ecken (gerade Seiten
+# oben/unten, die Halbkreise sind zwei Ecken-Bögen ohne gerades Stück dazwischen). Damit liegen Konturen, Enden und das
+# 3D genau auf dem Oval wie in der STEP (rund_ort, umriss_rund, uv_zu_s), nicht auf dem Hüllrechteck.
+KASTEN_RUND = ("Quadratrohr", "Rechteckrohr", ovalprofile.FLACHOVAL)
+BOGEN_FORMEN = opt.RADIUS_FORMEN + (ovalprofile.FLACHOVAL,)
+
+
+def bogen_radius(form, B, H, t, r_aussen=None):
+    """Außenradius der Ecken des Querschnitts: Quadrat-/Rechteckrohr nach Stammdaten/Norm, Flachoval H/2, sonst 0."""
+    if form in opt.RADIUS_FORMEN:
+        return opt.aussenradius(form, B, H, t, r_aussen)
+    if form == ovalprofile.FLACHOVAL and ovalprofile.gueltig(form, B, H):
+        return min(B, H) / 2
+    return 0.0
 
 
 class Flaeche:
@@ -140,13 +154,13 @@ class Querschnitt:
                              Flaeche("unten", (u1, -v1), (-u1, -v1), (0, -1)),
                              Flaeche("hinten", (-u1, -v1), (-u1, v1), (-1, 0))]
         self.umfang = sum(f.breite for f in self.flaechen)
-        self.radius = opt.aussenradius(form, a, b, t, profil.get("r_aussen")) if form in opt.RADIUS_FORMEN else 0.0
+        self.radius = bogen_radius(form, a, b, t, profil.get("r_aussen")) if form in BOGEN_FORMEN else 0.0
 
     def umriss_rund(self, teile=6):
         """Umriss für Bilder (3D, Ansicht von A): Quadrat-/Rechteckrohr mit Außenradius (innen Radius − Wand), je
         Ecke teile Stücke; außen und innen gleich viele Punkte. Sonst umriss. Die Rechnung (Konturlage, Schnittkanten)
         bleibt beim scharfkantigen umriss."""
-        if not self.radius or self.form not in opt.RADIUS_FORMEN:
+        if not self.radius or self.form not in BOGEN_FORMEN:
             return self.umriss
         u1, v1 = self.B / 2, self.H / 2
 
@@ -178,7 +192,7 @@ class Querschnitt:
             self._aus = {}
         if richtung not in self._aus:
             s, c = math.sin(math.radians(richtung)), math.cos(math.radians(richtung))
-            r = self.radius if self.form in ("Quadratrohr", "Rechteckrohr") else 0.0
+            r = self.radius if self.form in KASTEN_RUND else 0.0
             if r and not self.r and self.flaechen and 0 < r <= min(self.B, self.H) / 2:
                 self._aus[richtung] = (self.B / 2 - r) * abs(s) + (self.H / 2 - r) * abs(c) + r
             else:
@@ -213,7 +227,7 @@ class Querschnitt:
 
 def seite_anzeige(qs, name):
     """Text der Spalte Seite zu einem gespeicherten Flächennamen (Quadrat-/Rechteckrohr mit Winkel)."""
-    if qs.form in ("Quadratrohr", "Rechteckrohr"):
+    if qs.form in KASTEN_RUND:
         return next((t for t, n in KASTEN_SEITEN.items() if n == name), next(iter(KASTEN_SEITEN)))
     return name
 
@@ -354,7 +368,7 @@ def schnitt_x(qs, e, u, v, aussen=False):
     # 'aussen_mass' nur für Gehrungen, die schon in der STEP 2D (90° zur Oberfläche) sind; eine ebene STEP-Gehrung
     # ('schwenk' ab 0,5°, auch ältere Importe) wird in 2D wie gefertigt kürzer (Patrick 28.10.2026, Variante a)
     if not aussen and not e.get("d3") and not (e.get("aussen_mass") and _z(e.get("schwenk")) < 0.5):
-        if (qs.wand or 0) > 0 and (qs.r or qs.form in ("Quadratrohr", "Rechteckrohr")):
+        if (qs.wand or 0) > 0 and (qs.r or qs.form in KASTEN_RUND):
             x = max(x, (ext - innen_lage(qs, u, v, s, c)) * tw, qs.wand * tw)
         elif qs.dicke > 0 and not qs.r and len(qs.umriss) == 1:
             x = max(x, (ext - wand_lage_offen(qs, u, v, s, c)) * tw)
@@ -604,7 +618,7 @@ def uv_zu_s(qs, u, v):
         return (math.degrees(math.atan2(u, v)) + 45) % 360 / 360 * qs.umfang
     if not qs.flaechen:
         return 0.0
-    r = qs.radius if qs.form in opt.RADIUS_FORMEN else 0.0
+    r = qs.radius if qs.form in BOGEN_FORMEN else 0.0
     if r:
         cu, cv = qs.B / 2 - r, qs.H / 2 - r
         if abs(u) > cu + 1e-9 and abs(v) > cv + 1e-9:
@@ -911,7 +925,7 @@ def rund_ort(qs, u, v):
     """Punkt (u, v) der scharfkantigen Skizze auf der Außenkontur mit Eckradius (Quadrat-/Rechteckrohr, wie die
     3D-Ansicht und die STEP-Datei): im Eckbereich der nächste Punkt auf dem Bogen, sonst unverändert. Ergebnis
     (u, v, Normale nach außen oder None = Normale der Fläche)."""
-    r = qs.radius if not qs.r and qs.form in opt.RADIUS_FORMEN else 0.0
+    r = qs.radius if not qs.r and qs.form in BOGEN_FORMEN else 0.0
     if not r:
         return u, v, None
     cu, cv = qs.B / 2 - r, qs.H / 2 - r

@@ -16,7 +16,7 @@ Die Schnittlänge rechnet weiter nur schneidweg.py (keine zweite Rechnung, keine
 import bisect
 import math
 
-from . import optimierung as opt
+from . import skizze as sk
 from .schneidweg import GRAVUREN, TEXT_GRAVUR, _z
 
 
@@ -28,7 +28,7 @@ class Mantel:
         self.U_s = float(qs.umfang or 0.0)
         r = float(getattr(qs, "radius", 0.0) or 0.0)
         flaechen = getattr(qs, "flaechen", None) or []
-        ok = (not qs.r and qs.form in opt.RADIUS_FORMEN and len(flaechen) == 4 and r > 1e-6
+        ok = (not qs.r and qs.form in sk.BOGEN_FORMEN and len(flaechen) == 4 and r > 1e-6
               and all(f.breite >= 2 * r - 1e-9 for f in flaechen))
         self.r = r if ok else 0.0
         self.flaechen = []              # [(Name, s0, Breite b, t0, echte Breite)]

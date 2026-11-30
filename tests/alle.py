@@ -138,6 +138,7 @@ TESTS = [
     ("test_nesting_wenden.py", {}),
     ("test_step_enden_editor.py", {}),
     ("test_ovalprofile.py", {}),
+    ("test_ovalrohr_editor.py", QT),
     ("test_fehler_0111.py", QT),
     ("test_fehler_0511.py", QT),
     ("test_bedienung_0611.py", QT),

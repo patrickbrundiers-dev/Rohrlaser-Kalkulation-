@@ -1108,7 +1108,7 @@ def _erkennen_grund(qs, umriss_gemessen, tol=ERKENNUNG_TOL):
     (kurven_abstand, Grundregel 100 % wie die STEP). Der gemessene Umriss bleibt trotzdem maßgebend; die Kontur
     beschreibt ihn nur (Anzeige, Endkontur-Dialog). Gerade, Gehrung und Gegenrohr erkennt step.py vorher."""
     from . import skizze as sk
-    if not umriss_gemessen or not qs.umfang or not (qs.r or qs.form in ("Quadratrohr", "Rechteckrohr")):
+    if not umriss_gemessen or not qs.umfang or not (qs.r or qs.form in sk.KASTEN_RUND):
         return None
     f = sk._ende_umriss(qs, umriss_gemessen)
     if f is None:

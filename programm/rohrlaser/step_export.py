@@ -25,7 +25,7 @@ import tempfile
 from importlib.util import find_spec
 from pathlib import Path
 
-from . import blech, blech3d, gravur_text, optimierung as opt, rohr3d, schneidweg as sw, skizze as sk
+from . import blech, blech3d, gravur_text, rohr3d, schneidweg as sw, skizze as sk
 from .klartext import fehler_text
 from .blech3d import _flaeche2, _ohrschnitt
 from .schneidweg import BOHRUNG, GRAVUREN, SENKUNG, TEXT_GRAVUR, _z
@@ -146,7 +146,7 @@ def querschnitt(qs):
         innen = {"kreis": [0.0, 0.0, round(qs.r - qs.wand, 6)]} if 0 < qs.wand < qs.r else None
         return {"kreis": [0.0, 0.0, round(qs.r, 6)]}, innen
     hohl = len(qs.umriss) > 1
-    if qs.radius and qs.form in opt.RADIUS_FORMEN:
+    if qs.radius and qs.form in sk.BOGEN_FORMEN:
         t = qs.wand
         innen = {"punkte": rund_rechteck(qs.B - 2 * t, qs.H - 2 * t, max(0.0, qs.radius - t))} if hohl else None
         return {"punkte": rund_rechteck(qs.B, qs.H, qs.radius)}, innen
@@ -336,7 +336,7 @@ def flach_werkzeuge(bau, e):
             if not pk:
                 break
             q = _z(ein.get("q"))
-            rand = f.breite / 2 - (qs.radius if qs.form in opt.RADIUS_FORMEN else 0.0) - 0.01
+            rand = f.breite / 2 - (qs.radius if qs.form in sk.BOGEN_FORMEN else 0.0) - 0.01
             if max(abs(q + dq) for _, dq in pk) > rand:
                 break                   # reicht in die Rundung oder über die Kante: Werkzeug je Fläche
             (u0, v0), (u1, v1) = f.punkt(q), f.punkt(q + 1.0)
