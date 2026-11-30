@@ -32,6 +32,7 @@ import unicodedata
 from pathlib import Path
 
 from .stammdaten import Feld, Tabelle
+from .erp import t as erp_t
 
 ORDNER = "Austausch"                # im gemeinsamen Ordner (ohne gemeinsamen Ordner neben der Datendatei)
 PERSOENLICH_ORDNER = "_Persoenlich"
@@ -48,7 +49,7 @@ VERSIONEN_HINWEIS_MB = 1024
 
 DATEIEN, PERSOENLICH, ANFRAGEN, ANGEBOTE, PPEASE = "dateien", "persoenlich", "anfragen", "angebote", "ppease"
 BEREICHE = ((DATEIEN, "Gemeinsame Dateien"), (PERSOENLICH, "Mein Ordner"), (ANFRAGEN, "Anfragen"),
-            (ANGEBOTE, "Angebotsablage"), (PPEASE, "PPEASE-Ablage"))
+            (ANGEBOTE, "Angebotsablage"), (PPEASE, "ERP-Ablage"))
 BEREICH_TITEL = dict(BEREICHE)
 NUR_LESEN = {ANFRAGEN}              # Akten der Anfragenverwaltung: Dateien kommen über die Anfragen-Seite dazu
 OHNE_ORDNER_OBEN = {PPEASE}         # oberste Ebene: Angebotsordner legt PPEASE an, nie das Programm
@@ -101,7 +102,7 @@ DATEIEN_T = Tabelle(
      Feld("kundennr", "Kunde", breite=80),
      Feld("angebot", "Angebot", breite=90),
      Feld("auftrag", "Auftrag", breite=90),
-     Feld("ppease", "PPEASE-Nr.", breite=90),
+     Feld("ppease", "ERP-Nr.", breite=90),
      Feld("anfrage", "Anfrage", breite=90),
      Feld("bauteil", "Bauteil/Artikel", breite=110),
      Feld("projekt", "Projekt", breite=120),
@@ -134,7 +135,7 @@ EREIGNISSE_T = Tabelle(
     "Kommentare und Verlauf je Datei im Austauschordner; nur angehängt (austausch_dateien.py).")
 TABELLEN = (DATEIEN_T, EREIGNISSE_T)
 
-ZUORDNUNG = (("kundennr", "Kunde"), ("angebot", "Angebot"), ("auftrag", "Auftrag"), ("ppease", "PPEASE-Nr."),
+ZUORDNUNG = (("kundennr", "Kunde"), ("angebot", "Angebot"), ("auftrag", "Auftrag"), ("ppease", "ERP-Nr."),
              ("anfrage", "Anfrage"), ("bauteil", "Bauteil/Artikel"), ("projekt", "Projekt"))
 ARBEIT = (("bearbeiter", "Verantwortlich"), ("status", "Status"), ("prioritaet", "Priorität"),
           ("faellig", "Fällig"), ("aufgabe", "Aufgabe"), ("notiz", "Interne Notiz"))
@@ -500,8 +501,8 @@ def _schreibbar(bereich, ordner_rel=None, neuer_ordner=False):
         raise AustauschFehler("Die Akten der Anfragen werden über die Seite Anfragen geändert. Hier kannst du sie "
                               "ansehen, herunterladen und kopieren.")
     if neuer_ordner and bereich in OHNE_ORDNER_OBEN and not ordner_rel:
-        raise AustauschFehler("In der PPEASE-Ablage legt PPEASE die Angebotsordner an. Wähle zuerst einen "
-                              "Angebotsordner.")
+        raise AustauschFehler(erp_t("In der PPEASE-Ablage legt PPEASE die Angebotsordner an. Wähle zuerst einen "
+                              "Angebotsordner."))
 
 
 # ------------------------------------------------------------------ Metadaten
@@ -890,7 +891,7 @@ def hochladen(db, quellen, bereich, ordner_rel="", konflikt=None, fortschritt=No
         raise AustauschFehler(f"{BEREICH_TITEL.get(bereich, bereich)} ist nicht eingerichtet.")
     basis = Path(w[bereich]) / ordner_rel if ordner_rel else Path(w[bereich])
     if bereich == PPEASE and not ordner_rel:
-        raise AustauschFehler("In der PPEASE-Ablage bitte zuerst einen Angebotsordner wählen.")
+        raise AustauschFehler(erp_t("In der PPEASE-Ablage bitte zuerst einen Angebotsordner wählen."))
     erreichbar(w, bereich)
     liste = _quellen(quellen)
     gesamt = sum(p.stat().st_size for p, _ in liste) or 1
@@ -1079,7 +1080,7 @@ def umbenennen(db, datei, neuer_name, w=None):
     b, rel = zerlegen(datei)
     _schreibbar(b)
     if b == PPEASE and "/" not in rel:
-        raise AustauschFehler("Angebotsordner der PPEASE-Ablage werden in PPEASE benannt.")
+        raise AustauschFehler(erp_t("Angebotsordner der PPEASE-Ablage werden in PPEASE benannt."))
     n = name_pruefen(neuer_name)
     p = pfad(db, datei, w)
     if p is None or not p.exists():
@@ -1102,7 +1103,7 @@ def _ziel_ordner(db, bereich, ordner_rel, w):
         raise AustauschFehler("Zielbereich nicht eingerichtet.")
     _schreibbar(bereich)
     if bereich == PPEASE and not ordner_rel:
-        raise AustauschFehler("In der PPEASE-Ablage bitte einen Angebotsordner als Ziel wählen.")
+        raise AustauschFehler(erp_t("In der PPEASE-Ablage bitte einen Angebotsordner als Ziel wählen."))
     o = Path(w[bereich]) / ordner_rel if ordner_rel else Path(w[bereich])
     o.mkdir(parents=True, exist_ok=True)
     return o
@@ -1145,7 +1146,7 @@ def verschieben(db, dateien, bereich, ordner_rel="", w=None):
         qb, qrel = zerlegen(d)
         _schreibbar(qb)
         if qb == PPEASE and "/" not in qrel:
-            raise AustauschFehler("Angebotsordner der PPEASE-Ablage bleiben, wo PPEASE sie angelegt hat.")
+            raise AustauschFehler(erp_t("Angebotsordner der PPEASE-Ablage bleiben, wo PPEASE sie angelegt hat."))
         p = pfad(db, d, w)
         if p is None or not p.exists():
             continue
@@ -1198,7 +1199,7 @@ def verschieben_intern(db, d, bereich, ordner_rel, w):
     b, rel = zerlegen(d)
     _schreibbar(b)
     if b == PPEASE and "/" not in rel:
-        raise AustauschFehler("Angebotsordner der PPEASE-Ablage bleiben, wo PPEASE sie angelegt hat.")
+        raise AustauschFehler(erp_t("Angebotsordner der PPEASE-Ablage bleiben, wo PPEASE sie angelegt hat."))
     p = pfad(db, d, w)
     if p is None or not p.exists():
         return None
@@ -1235,7 +1236,7 @@ def loeschen(db, dateien, w=None):
         b, rel = zerlegen(d)
         _schreibbar(b)
         if b == PPEASE and "/" not in rel:
-            raise AustauschFehler("Angebotsordner der PPEASE-Ablage werden nicht hier gelöscht.")
+            raise AustauschFehler(erp_t("Angebotsordner der PPEASE-Ablage werden nicht hier gelöscht."))
         p = pfad(db, d, w)
         if p is None or not p.exists():
             continue

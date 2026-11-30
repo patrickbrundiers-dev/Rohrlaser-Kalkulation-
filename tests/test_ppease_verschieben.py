@@ -237,7 +237,7 @@ assert dateien["Gestell.stp"]["abgelegt"] and dateien["Gestell.stp"]["pfad"] == 
 assert dateien["Anfrage Lang.msg"]["pfad"].read_bytes() == b"msg lang"
 assert not (akte.pfad / ak.DATEIEN / "Gestell.stp").exists() and (akte.pfad / ak.KOPF).is_file()   # Kopf bleibt
 assert any(e.get("aktion") == ak.ABGELEGT for e in akte.verlauf)
-assert "PPEASE" in ak.verlauf_text([e for e in akte.verlauf if e.get("aktion") == ak.ABGELEGT][0])
+assert "ERP" in ak.verlauf_text([e for e in akte.verlauf if e.get("aktion") == ak.ABGELEGT][0])
 # Angebotsakte-Menü findet das verschobene PDF, STEP der Position auch
 from PySide6.QtWidgets import QMenu  # noqa: E402
 from rohrlaser import akte_ausgabe  # noqa: E402

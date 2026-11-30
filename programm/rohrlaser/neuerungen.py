@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.587", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
+    ["0.9.590", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
                 "Kundenartikels, sondern – falls vorhanden – <i>Unsere Artikel-Nr.</i> des Einkaufsartikels der "
                 "Rohrabmessung aus dem ERP-Import (auch in der Materialliste als PDF). Mit dem internen Einkauf "
                 "kommt keine zweite Begrüßung mehr: die Anrede des Empfängers ersetzt die der Vorlage, auch ohne "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Gruß schon). Bei Blechteilen wiederholt <i>für Artikel …</i> die Art.-Nr. nicht mehr "
                 "[[materialanfrage]].",
      "Materialanfrage-Mail: EK-Artikelnummer statt Kundenartikel bei Rohr, eine Begrüßung, kein doppelter Gruß"],
+    ["0.9.587", "<b>Rechte Maustaste auf ein Angebot</b>: <i>ERP-Nummer eingeben …</i> speichert die "
+                "Angebotsnummer aus dem ERP-System am Angebot; sie steht in der neuen Spalte <i>ERP-Nr.</i> der "
+                "Angebotsübersicht, die Suche findet sie, und die Dokumentenablage nutzt dieselbe Nummer. Dazu "
+                "<i>In Auftrag umwandeln (beauftragt) …</i> und <i>Absage mit Grund …</i> direkt im Menü, im "
+                "Experten- und im einfachen Modus [[angebot_rechtsklick]]. Das Programm sagt jetzt überall "
+                "<b>ERP</b> statt PPEASE; den eigenen Namen (z. B. PPEASE) tragen Sie unter <i>Einstellungen → "
+                "ERP-Ablage → ERP-System: Name im Programm</i> ein [[ppease_ablage]].",
+     "Rechtsklick: ERP-Nummer (eigene Spalte), In Auftrag umwandeln, Absage mit Grund; ERP-Name einstellbar"],
     ["0.9.586", "<b>Zusatzarbeiten-Vorschläge wieder lesbar</b>: In der Spalte <i>Gewinde · Zusatzarbeiten</i> standen "
                 "bei einem Vorschlag nur noch ✓ und ✗ und davor <i>＋ …</i>, weil die Spalte nur für den Text "
                 "eingepasst wurde und die Knöpfe ihm den Platz nahmen. Jetzt wird die Spalte samt ✓/✗ eingepasst und "

@@ -72,6 +72,8 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
   Grußformel, wenn Outlook seine Signatur setzt.
 - Schritte aus einem Editor gelten in allen Editoren (Rohr, Blech, Baugruppe, Satz in 3D).
 - Suchen ohne Groß-/Kleinschreibung (`suchtext()`).
+- Im Programm heißt das ERP-System allgemein **„ERP“**, nie fest „PPEASE“: Anzeigetexte über `erp.t()`/`erp_t()`
+  (Einstellung `erp_name`, z. B. PPEASE); interne Namen `ppease_*` bleiben (Patrick 30.11.2026).
 - PostgreSQL ist die einzige Datenbank für Hauptdaten (je PC eingebettet oder zentraler Server);
   SQLite nur als Austausch- und Sicherungsformat.
 - KI-Funktionen im Programm: **nie ins Internet**, alles lokal (keine Cloud-APIs, Modelle nur per Datei/Netzwerkordner).
