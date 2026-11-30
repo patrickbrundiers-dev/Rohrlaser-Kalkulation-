@@ -4761,6 +4761,15 @@ def _alternative_form(t):
     return t
 
 
+def _eine_lange_kantung(abw, laenge):
+    """Genau eine Kantung über mindestens die halbe Profillänge, alle anderen kurz (Flanken einer Nase oder eines
+    Schlitzes am Ende, die die Abwicklung bei gleicher Dicke als scharfe Kantung sieht; Konturen-Matrix
+    30.11.2026: L-Profil mit T-Nase am Ende war „Blech gekantet, mehrachsig, 5 Kantungen“)."""
+    lg = [math.dist(*b["punkte"][:2]) for b in abw.get("biegelinien") or () if len(b.get("punkte") or ()) >= 2]
+    return bool(laenge) and len([x for x in lg if x >= 0.5 * laenge]) == 1 and \
+        all(x >= 0.5 * laenge or x <= 0.1 * laenge for x in lg)
+
+
 def _kantteil(t):
     """Kantteil mit Biegeradien (außen = innen + Dicke) ohne Standardmaß: Blech gekantet, das L-/U-/C-Profil als
     Auswahl (Patrick 03.11.2026, KANTRADIEN_BLECH). Ein offen gezeichnetes Rohr (t.geschlossen) bleibt wie gemessen,
@@ -4775,7 +4784,8 @@ def _kantteil(t):
             # Winkel (Patrick 03.11.2026): scharfkantig gezeichnet (oder außen scharf, innen Radius) ist ein L-Profil;
             # mit Biegeradius außen = innen + Dicke immer ein Kantteil (auch in Kant-L-Maßen)
             abw = (t.blech or {}).get("abwicklung") or {}
-            if abw.get("scharf") and abw.get("kantungen") == 1 and not abw.get("mehrachsig"):
+            if abw.get("scharf") and (abw.get("kantungen") == 1 and not abw.get("mehrachsig")
+                                      or _eine_lange_kantung(abw, b.laenge)):
                 t.alternative, b.alternative = None, t
                 return b
             return t

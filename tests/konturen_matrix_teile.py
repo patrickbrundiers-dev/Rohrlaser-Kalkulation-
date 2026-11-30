@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut  # noqa: E402
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse  # noqa: E402
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox  # noqa: E402
 from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt  # noqa: E402
 
@@ -114,6 +114,60 @@ def konturen():
             f = bohrung(f, _p(pr.c, pr.n, pr.q, dq=dq, dz=L - 10), pr.n, 1.0, pr.tiefe)
         return f
 
+    def wq(pr, dq, z, lz, bq, extra=0.0):
+        """Werkzeug-Quader auf der Prüffläche: quer dq, längs Mitte z, Länge lz, Breite bq."""
+        return quader(_p(pr.c, pr.n, pr.q, dq=dq, dz=z), pr.n, pr.q, lz, bq, pr.tiefe + extra)
+
+    def vereint(*teile):
+        w = teile[0]
+        for t in teile[1:]:
+            w = BRepAlgoAPI_Fuse(w, t).Shape()
+        return w
+
+    def k_t_nase(pr):
+        # Bild Steckverbindung (Patrick 30.11.2026): T-Nase mit Hinterschnitt steht am Ende B über, Rest der
+        # Prüfwand 12 mm zurück; Hals 6 breit, Kopf 16 breit 5 lang
+        weg = wq(pr, 0, L - 5, 14, pr.breite)
+        weg = BRepAlgoAPI_Cut(weg, vereint(wq(pr, 0, L - 8.5, 7.2, 6, 10), wq(pr, 0, L - 1.5, 7, 16, 10))).Shape()
+        return et.cut(pr.koerper, weg)
+
+    def k_t_schlitz(pr):
+        # Gegenstück der T-Nase: geschlossener T-Schlitz (Hinterschnitt) in der Wand
+        return et.cut(pr.koerper, vereint(wq(pr, 0, 200, 10, 6.4), wq(pr, 0, 207.5, 5.4, 16.4)))
+
+    def k_haken(pr):
+        # Schlitz vom Ende B längs, dann seitlich (Haken/Lasche einhängen)
+        return et.cut(pr.koerper, vereint(wq(pr, -6, L - 8, 18, 4), wq(pr, -1, L - 15, 4, 14)))
+
+    def k_bajonett(pr):
+        # Bild Bajonett: Stufen-/Zickzack-Schlitz 4 breit vom Ende B schräg ins Rohr
+        return et.cut(pr.koerper, vereint(wq(pr, -9, L - 4, 10, 4), wq(pr, -6, L - 9, 4, 10), wq(pr, -3, L - 14, 10, 4),
+                                          wq(pr, 0, L - 19, 4, 10), wq(pr, 3, L - 24, 10, 4)))
+
+    def k_lochbild(pr):
+        # Bild Blechrahmen: dichtes Lochbild (Ø4/6/8, Stege 2 mm) und Fenster mit Eckradius (Langloch 24 × 10)
+        f, r = pr.koerper, pr.breite / 2 - 6
+        for i, (d, dq) in enumerate(((8, -r + 4), (6, -r + 13), (4, -r + 20), (6, r - 13), (8, r - 4))):
+            if abs(dq) + d / 2 <= pr.breite / 2 - 2:
+                f = bohrung(f, _p(pr.c, pr.n, pr.q, dq=dq, dz=120 + 3 * (i % 2)), pr.n, d, pr.tiefe)
+        for z in (132, 142):
+            f = bohrung(f, _p(pr.c, pr.n, pr.q, dz=z), pr.n, 8, pr.tiefe)
+        return et.cut(f, _langloch_bei(pr, 160, 24, 10))
+
+    def k_zahn(pr):
+        # Gegenstück Bajonett: Ende A mit drei Zähnen (V-Kerben 8 breit, 10 tief) auf der Prüffläche
+        from test_rohr_aufgeschnitten import prisma
+        f = pr.koerper
+        for dq in (-10, 0, 10):
+            tri = [(dq - 4, -1), (dq + 4, -1), (dq, 10)]
+            if abs(pr.n[1]) > 0.5:
+                f = et.cut(f, prisma([(pr.c[0] + u, z) for u, z in tri], "xz", pr.c[1] + 5 * pr.n[1],
+                                     -(pr.tiefe + 5) * pr.n[1]))
+            else:
+                f = et.cut(f, prisma([(pr.c[1] + u, z) for u, z in tri], "yz", pr.c[0] + 5 * pr.n[0],
+                                     -(pr.tiefe + 5) * pr.n[0]))
+        return f
+
     return {
         "Bohrung": lambda pr: bohrung(pr.koerper, _p(pr.c, pr.n, pr.q, dz=100), pr.n, 10, pr.tiefe),
         "Bohrung_versetzt": lambda pr: bohrung(pr.koerper, _p(pr.c, pr.n, pr.q, dq=pr.breite / 4, dz=120), pr.n, 6,
@@ -130,7 +184,19 @@ def konturen():
         "Gehrung30": lambda pr: et.gehrung(pr.koerper, L, 30),
         "Ausklinkung": lambda pr: et.cut(pr.koerper, quader(_p(pr.c, pr.n, pr.q, dq=pr.breite / 4 + 10, dz=L - 15),
                                                             pr.n, pr.q, 31, pr.breite / 2 + 20, pr.tiefe)),
+        # aus Patricks Bildern 30.11.2026 (Steckverbindung, Blechrahmen, Bajonett)
+        "T_Nase_Ende": k_t_nase,
+        "T_Schlitz": k_t_schlitz,
+        "Haken_Schlitz": k_haken,
+        "Bajonett_Stufen": k_bajonett,
+        "Lochbild": k_lochbild,
+        "Zahnende_A": k_zahn,
     }
+
+
+def _langloch_bei(pr, z, lg, br):
+    from test_step_kritisch import langloch
+    return langloch(_p(pr.c, pr.n, pr.q, dz=z), tuple(-v for v in pr.n), lg, br, (0, 0, 1), tiefe=2 * (pr.tiefe + 5))
 
 
 def _langloch(pr, lg, br, laengs):
