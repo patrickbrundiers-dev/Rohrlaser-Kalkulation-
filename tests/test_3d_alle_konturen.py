@@ -15,6 +15,8 @@ Jetzt:
 - E3 Sonderkontur mit schräger Schnittfläche: Häkchen 3D stellt zwischen Rand außen (3D) und innen (2D) um
 - Z1 Ende in Stücken: ein Linienzug, Abfallschnitt quer durch den Schlitz und (langer Schlitz) direkt an seiner
   Mündung, jeder mit eigenem Einstich; Konturen „Teil von Ende“ im Schritt des Endes
+- R1 Schneidfolge mit so wenig Drehungen wie nötig (Vorschau und Laserzeit), Regel „100 mm“ geht vor
+- D2 Einstiche der Abfallschnitte zählen mit (Anzahl und Einstichzeit)
 - D1 Dialog mit dem Flachoval wie aus dem Supportpaket (hier erzeugt): Häkchen frei, Bearbeitung gerechnet, 1 Abfallschnitt
 
 Aufruf: python tests/test_3d_alle_konturen.py   (Oberfläche ohne Bildschirm: QT_QPA_PLATFORM=offscreen)
@@ -209,8 +211,57 @@ def dialog():
         assert ende["ende_n"] == 2 and ende["schnitte"], ende["ende_n"]
         n, mm, _ = zeit_zusatz.ende_abfall(pp, m, k, 1.5, db.einstellungen())
         assert n == ende["ende_n"] and mm > 5, (n, mm)
+        # Patrick 30.11.2026 21:22 UTC: je Abfallschnitt ein eigener Einstich, gezählt und eingerechnet, zusätzlich zu
+        # den Einstichen der Konturen und Enden
+        t = rechnen._schneidzeit_teile(pp, d.kopf, rechnen.wand_schneiden(d.profil), d.tabellen, d.k)
+        n_k, l_ = pp["einstiche"], t["vorschuebe"][4]
+        assert t["einstiche_abfall"] == n and l_ > 0 and abs(t["anteile"]["einstiche"] - (n_k + n) * l_) < 1e-6, \
+            (t["einstiche_abfall"], t["anteile"]["einstiche"], n_k, l_)
+        assert abs(d.schneidzeit() - sum(t["anteile"].values())) < 1e-9
+        assert d.einstiche_text(n_k) == (str(n_k + n), f"{n_k} Konturen und Enden + {n} Abfallschnitte/Mikrostege")
+        from rohrlaser import bearbeitung
+        zl = bearbeitung.liste(d.ergebnis["schritte"], t, rechnen.kontur_regel(m, 1.5))
+        assert sum(x["einstiche"] for x in zl) == n_k + n, [(x["text"], x["einstiche"]) for x in zl]
+        assert any("2 eigene Einstiche" in x["text"] for x in zl)
+        print(f"OK     D2 Einstiche: {n_k} Konturen und Enden + {n} Abfallschnitte = {n_k + n}, Einstichzeit "
+              f"{t['anteile']['einstiche']:.2f} s")
         print(f"OK     D1 Flachoval mit Schlitz bis Ende {s.upper()}: Ende in 3D wählbar (Kopf "
               f"{b[0]['winkel']:.1f}°), {n} Abfallschnitte {mm:.1f} mm in Vorschau und Laserzeit")
+
+
+def drehungen():
+    """Patrick 30.11.2026 21:26 UTC: „Die Schneidreihenfolge auch überarbeiten, so wenig Drehungen wie nötig bei den
+    jetzigen Regeln“."""
+    from rohrlaser import dynamik, rohr3d
+    seiten = (("oben", 40), ("vorne", 60), ("oben", 80), ("vorne", 100), ("unten", 120), ("oben", 140), ("unten", 60))
+    e = dict(laenge=300, a=dict(winkel=0.0), b=dict(winkel=0.0),
+             konturen=[dict(art="Bohrung", anzahl=1, d=8, x=x_, seite=s_) for s_, x_ in seiten])
+    netz = rohr3d.netz(e, PROFIL, 300)
+
+    def zaehlen(liste):
+        w = [sf.lage(x["start"], PROFIL)[1] for x in liste]
+        return sum(1 for a_, b_ in zip(w, w[1:]) if sf.gedreht(a_, b_))
+    for rg in (sf.regel({}), sf.regel({}, dict(eilgang_x=60, beschl_x=10, drehzahl=60, beschl_dreh=720))):
+        liste = sf.schritte(e, netz, "rohr", rg=rg, wand=3, profil=PROFIL)
+        assert [x["mid"] for x in liste][0] == sf.ENDE_A and liste[-1]["mid"] == sf.ENDE_B and len(liste) == 9
+        # drei Seiten mit Konturen: zwei Drehungen sind nötig, mehr nicht; Anfangs- und Endschnitt stechen auf der
+        # Seite der ersten bzw. letzten Kontur ein (keine Drehung davor und danach)
+        assert zaehlen(liste) == 2, (zaehlen(liste), [(x["mid"], sf.lage(x["start"], PROFIL)) for x in liste])
+        # die jetzige Regel bleibt: hinter dem Kopf höchstens 100 mm unbearbeitet
+        z_ = [x["start"][2] for x in liste[1:-1]]
+        assert all(min(z_[i:]) >= z_[i] - 100 - 1e-6 for i in range(len(z_))), z_
+    # mit der Regel im Weg: 30 mm Fenster erzwingt mehr Drehungen, die Regel geht vor
+    eng = sf.schritte(e, netz, "rohr", rg=dict(sf.regel({}), ueberfahren=30.0), wand=3, profil=PROFIL)
+    z_ = [x["start"][2] for x in eng[1:-1]]
+    assert all(min(z_[i:]) >= z_[i] - 30 - 1e-6 for i in range(len(z_))) and zaehlen(eng) > 2, (z_, zaehlen(eng))
+    # Laserzeit rechnet mit derselben Folge: Seiten zusammen, zwei Drehungen
+    m = dict(eilgang_x=60, beschl_x=10, drehzahl=60, beschl_dreh=720)
+    pkt = sorted((float(x_), dynamik.winkel_der_seite(s_)) for s_, x_ in seiten)
+    reihe = dynamik._folge_rechnen(pkt, m, 300, None, 100.0)
+    assert sorted(reihe) == pkt and sum(1 for a_, b_ in zip(reihe, reihe[1:]) if sf.gedreht(a_[1], b_[1])) == 2, reihe
+    assert sf.gedreht(0.0, 90.0) and sf.gedreht(350.0, 10.0) and not sf.gedreht(359.5, 0.2) and not sf.gedreht(None, 90)
+    ok("R1 Schneidfolge: 7 Bohrungen auf drei Seiten mit 2 Drehungen (Vorschau und Laserzeit), Enden stechen auf "
+       "der Seite der Nachbarkontur ein, Regel 100 mm geht vor")
 
 
 if __name__ == "__main__":
@@ -218,5 +269,6 @@ if __name__ == "__main__":
     konturen()
     sonder()
     zerschneiden()
+    drehungen()
     dialog()
     print("Alle Tests 3D für alle Konturen bestanden.")

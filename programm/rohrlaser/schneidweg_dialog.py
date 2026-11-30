@@ -1622,8 +1622,9 @@ class SchneidwegDialog(QDialog):
             t.setUpdatesEnabled(True)
         f = erg["felder"]
         zeit = self.schneidzeit()
-        teile = [f"<b>Schneidweg {rechnen.zahl(f['schneidweg'], 1)} mm</b>, {f['einstiche']} Einstiche "
-                 f"(Enden {rechnen.zahl(f['a_schnitt'], 1)} + {rechnen.zahl(f['b_schnitt'], 1)} mm, Innenkonturen "
+        n_ein, ein_dazu = self.einstiche_text(f["einstiche"])
+        teile = [f"<b>Schneidweg {rechnen.zahl(f['schneidweg'], 1)} mm</b>, {n_ein} Einstiche "
+                 f"({ein_dazu + '; ' if ein_dazu else ''}Enden {rechnen.zahl(f['a_schnitt'], 1)} + {rechnen.zahl(f['b_schnitt'], 1)} mm, Innenkonturen "
                  f"{rechnen.zahl(f['innen'], 1)} mm; Klassen mit Enden: klein {f['klein_n']}, mittel {f['mittel_n']}, "
                  f"groß {f['gross_n']})",
                  f"Schneidzeit je Teil {rechnen.zahl(zeit, 1)} s (Schneiddaten der Maschine)" if zeit is not None
@@ -1908,7 +1909,20 @@ class SchneidwegDialog(QDialog):
     def schneidzeit(self):
         """Schneidzeit je Teil [s] mit den neuen Werten oder None ohne Schneiddaten (mit 3D-Mehrzeit)."""
         p = dict(self.p, **self.ergebnis["felder"], technik=sw.speichern(self.eingaben()))
-        return rechnen.schneidzeit(p, self.kopf, rechnen.wand_schneiden(self.profil), self.tabellen, self.k)[2]
+        t = rechnen._schneidzeit_teile(p, self.kopf, rechnen.wand_schneiden(self.profil), self.tabellen, self.k)
+        self.einstiche_abfall = (t.get("einstiche_abfall") or 0.0) if t["anteile"] else 0.0
+        return sum(t["anteile"].values()) if t["anteile"] else None
+
+    def einstiche_text(self, n):
+        """Einstiche für die Anzeige: Konturen und Enden plus die eigenen Einstiche der Abfallschnitte und
+        Mikrostege (Patrick 30.11.2026), z. B. '9 Einstiche (7 Konturen und Enden + 2 Abfallschnitte/Mikrostege)'.
+        Gilt nach schneidzeit()."""
+        ab = getattr(self, "einstiche_abfall", 0.0) or 0.0
+        if not ab:
+            return str(n or 0), ""
+        z = rechnen.zahl(ab, 0 if abs(ab - round(ab)) < 1e-9 else 1)
+        return (rechnen.zahl((n or 0) + ab, 0 if abs(ab - round(ab)) < 1e-9 else 1),
+                f"{n or 0} Konturen und Enden + {z} Abfallschnitte/Mikrostege")
 
     def live_preis(self):
         """CAD-004 (Roadmap Kalkulation Phase 1): Stückpreis der Position mit den Eingaben im Editor und der Preis

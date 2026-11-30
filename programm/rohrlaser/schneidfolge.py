@@ -256,11 +256,21 @@ def zulaessig(weg, pos, fenster):
     return True
 
 
-def tour(n, kosten, start=None, ende=None, pos=None, fenster=None, bereit=None):
+DREH_VORRANG = 1.0e4        # Kosten je Drehung des Rohrs zwischen zwei Konturen: mehr als jeder Leerweg (s bzw. mm)
+GENAU_BIS = 7               # bis zu so vielen Konturen alle Folgen durchprobieren (5.040), darüber Näherung
+
+
+def gedreht(w0, w1):
+    """True, wenn das Rohr zwischen den Drehwinkeln w0 und w1 [°] dreht (mehr als 1°; None = Lage unbekannt)."""
+    return w0 is not None and w1 is not None and abs((w1 - w0 + 180.0) % 360.0 - 180.0) > 1.0
+
+
+def tour(n, kosten, start=None, ende=None, pos=None, fenster=None, bereit=None, genau=False):
     """Reihenfolge der Knoten 0 … n−1 mit kleinen Gesamtkosten (nächster Nachbar, dann 2-opt): kosten(i, j) zwischen
     Knoten, start(j) vom Anfang zum Knoten, ende(i) vom Knoten zum Ende (None = 0). Mit pos(i) (Lage längs [mm]) und
     fenster [mm]: nie mehr als fenster hinter dem Kopf unbearbeitete Knoten lassen (zulaessig). bereit(j, frei):
-    Knoten j darf erst, wenn das für die noch freien Knoten gilt (z. B. langer Ausschnitt nach den Konturen daneben)."""
+    Knoten j darf erst, wenn das für die noch freien Knoten gilt (z. B. langer Ausschnitt nach den Konturen daneben).
+    genau: bis GENAU_BIS Knoten alle zulässigen Folgen durchprobieren (sicher die beste statt Näherung)."""
     if n <= 1:
         return list(range(n))
     s = start or (lambda j: 0.0)
@@ -291,6 +301,17 @@ def tour(n, kosten, start=None, ende=None, pos=None, fenster=None, bereit=None):
         akt = wahl(lambda j, a=akt: (kosten(a, j), j))
     if n > 300:
         return weg
+    if genau and n <= GENAU_BIS:    # wenige Konturen: die beste Folge sicher finden (Patrick 30.11.2026, Drehungen)
+        import itertools
+        best = None
+        for w in itertools.permutations(range(n)):
+            if (eng or bereit is not None) and not geht(list(w)):
+                continue
+            t = s(w[0]) + sum(kosten(a_, b_) for a_, b_ in zip(w, w[1:])) + e(w[-1])
+            if best is None or t < best[0] - 1e-9:
+                best = (t, list(w))
+        if best is not None:
+            return best[1]
 
     def c(i, j):        # Kante zwischen Position i und j; −1 = Anfang, n = Ende (Kosten symmetrisch)
         if i < 0:
@@ -381,6 +402,26 @@ def _naechste(pk, q):
                 ab, beste = w, (p, s + t * d)
         s += d
     return beste[1]
+
+
+def _naechste_seite(pk, q, profil=None):
+    """Bogenlänge des Punkts auf pk, der q am nächsten liegt, ohne dass das Rohr zwischen q und ihm dreht (Patrick
+    30.11.2026 „so wenig Drehungen wie nötig“): Kasten- und offene Profile auf derselben Fläche wie q, Rundrohr beim
+    selben Winkel. Gibt es keinen solchen Punkt, der mit der kleinsten Drehung, dann der nächste."""
+    wq = lage(q, profil)[1]
+    beste, s = None, 0.0
+    for a, b in zip(pk, pk[1:]):
+        d = math.dist(a, b)
+        if d > 0:
+            n = max(1, int(math.ceil(d / 0.5)))
+            for k in range(n + 1):
+                p = tuple(a[i] + (b[i] - a[i]) * k / n for i in range(3))
+                dw = abs((lage(p, profil)[1] - wq + 180.0) % 360.0 - 180.0)
+                key = (0 if dw <= 1.0 else math.ceil(dw), math.dist(p, q))
+                if beste is None or key < beste[0]:
+                    beste = (key, s + d * k / n)
+        s += d
+    return beste[1] if beste else 0.0
 
 
 def einstich_mitte(pk, laenge):
@@ -756,6 +797,12 @@ def _kosten(art, rg=None, profil=None):
     return lambda p, q: abstand(p, q, art)
 
 
+def _dreht(profil=None):
+    """dreht(p, q) für _optimiert: True, wenn das Rohr zwischen den Netzpunkten p und q dreht (Kasten- und offene
+    Profile: andere Fläche; Rundrohr: anderer Winkel)."""
+    return lambda p, q: gedreht(lage(p, profil)[1], lage(q, profil)[1])
+
+
 def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=True, profil=None):
     """Schritte der Schneidvorschau: [dict(nr, mid, text, punkte (Linienzüge), start (Einstich), anfahrt (Linie vom
     Einstich auf dem Abfall zur Kontur oder None = Punktanfahrt), anfahr_mm, stege [[Punkte]], schnitte [[a, b]]
@@ -796,7 +843,8 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
                                   mitte=_mitte(pks)))
     if optimieren and einheiten:
         einheiten = _optimiert(einheiten, art, _kosten(art, rg, profil),
-                               (rg or {}).get("ueberfahren") if art == "rohr" else None)
+                               (rg or {}).get("ueberfahren") if art == "rohr" else None,
+                               _dreht(profil) if art == "rohr" else None)
     out, vorher = [], None
     for x in einheiten:
         mid, z, pks, gravur = x["mid"], x["z"], x["pks"], x["gravur"]
@@ -808,6 +856,11 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
             s0 = lg * an / 100.0
         elif art == "rohr" and x["j"] is not None and not gravur:
             s0 = einstich_mitte(pk, _z((e or {}).get("laenge")) or max(p[2] for p in pk))
+        elif art == "rohr" and mid == ENDE_A and len(einheiten) > 1 and einheiten[0] is x:
+            # Anfangsschnitt: Einstich auf der Seite der ersten Kontur, danach dreht das Rohr nicht
+            s0 = _naechste_seite(pk, einheiten[1]["mitte"], profil)
+        elif art == "rohr" and vorher is not None and mid == ENDE_B:
+            s0 = _naechste_seite(pk, vorher, profil)     # Endschnitt: auf der Seite der letzten Kontur
         elif vorher is not None and not gravur and mid != ENDE_A:
             s0 = _naechste(pk, vorher)
         else:
@@ -883,11 +936,14 @@ def _lage_laengs(x, fenster):
     return _ausdehnung(x)[1] if lang(x, fenster) else x["mitte"][2]
 
 
-def _optimiert(einheiten, art, kosten=None, fenster=None):
+def _optimiert(einheiten, art, kosten=None, fenster=None, dreht=None):
     """Einheiten in Schneidfolge mit kurzen Leerwegen (tour, kosten(p, q) zwischen Netzpunkten, ohne: abstand): Anfang (Ende A) und Schluss (Ende B, Außenkontur)
     bleiben, Gravuren vor den Konturen, Konturzeilen mit Platz (folge) als Block an ihrem Platz. Mit fenster [mm] (Rohr,
     regel 'ueberfahren'): Gravuren und Konturen in einer Folge, hinter dem Kopf bleibt nichts weiter als fenster
-    unbearbeitet."""
+    unbearbeitet. dreht(p, q) (Rohr, Patrick 30.11.2026 „so wenig Drehungen wie nötig bei den jetzigen Regeln“): jede
+    Drehung des Rohrs zwischen zwei Konturen kostet mehr als jeder Leerweg (DREH_VORRANG); unter den Folgen mit den
+    wenigsten Drehungen gilt die mit den kürzesten Leerwegen. Die Wege vom Anfangs- und zum Endschnitt zählen dabei
+    nicht als Drehung (der Schnitt rundum dreht ohnehin)."""
     kopf = [x for x in einheiten if x["mid"] == ENDE_A]
     schluss = [x for x in einheiten if x["mid"] in (ENDE_B, AUSSEN)]
     mitte = [x for x in einheiten if x["mid"] not in (ENDE_A, ENDE_B, AUSSEN)]
@@ -910,14 +966,16 @@ def _optimiert(einheiten, art, kosten=None, fenster=None):
         n = len(liste)
         best = None
         for kk in ((k, mm) if kosten else (k,)):     # Zeit-Kosten: auch die mm-Folge prüfen, die schnellere gilt
-            d = lambda i, j, kk=kk: kk(liste[i]["mitte"], liste[j]["mitte"])  # noqa: E731
+            d = lambda i, j, kk=kk: kk(liste[i]["mitte"], liste[j]["mitte"]) + (  # noqa: E731
+                DREH_VORRANG if dreht and dreht(liste[i]["mitte"], liste[j]["mitte"]) else 0.0)
             s = (lambda j, kk=kk: kk(von, liste[j]["mitte"])) if von is not None else None
             e = (lambda i, kk=kk: kk(liste[i]["mitte"], nach)) if nach is not None else None
             w = tour(n, d, s, e, (lambda i: _lage_laengs(liste[i], fenster)) if fenster else None, fenster,
-                     bereit if fenster and any(lang(x, fenster) for x in liste) else None)
+                     bereit if fenster and any(lang(x, fenster) for x in liste) else None, genau=bool(dreht))
             pk = ([von] if von is not None else []) + [liste[i]["mitte"] for i in w] + \
                 ([nach] if nach is not None else [])
-            t = sum(k(a, b) for a, b in zip(pk, pk[1:]))
+            t = sum(k(a, b) for a, b in zip(pk, pk[1:])) + (DREH_VORRANG * sum(
+                1 for i, j in zip(w, w[1:]) if dreht(liste[i]["mitte"], liste[j]["mitte"])) if dreht else 0.0)
             if best is None or t < best[0] - 1e-9:
                 best = (t, w)
         return [liste[i] for i in best[1]]

@@ -6510,6 +6510,11 @@ def kapitel_optimieren(i):
             "wählt das Programm die schnellste Folge. Das gilt auch für die Leerwege der Laserzeit. <b>Lange "
             "Ausschnitte</b> (länger als 100 mm) kommen nach den Konturen in ihrem Bereich; dort fährt der Kopf über sie, "
             "die Zeile unten zeigt einen Hinweis, das Teil wird trotzdem bearbeitet.",
+            "<b>So wenig Drehungen wie nötig</b> (seit 0.9.597): Innerhalb dieser Regeln schneidet das Programm erst "
+            "alle Konturen einer Seite und dreht dann zur nächsten; unter den Folgen mit den wenigsten Drehungen gilt "
+            "die schnellste. Der Anfangsschnitt sticht auf der Seite der ersten Kontur ein, der Endschnitt auf der "
+            "Seite der letzten, davor und danach dreht das Rohr also nicht. Muss wegen der 100 mm doch öfter gedreht "
+            "werden, geht die Regel vor. Die Laserzeit rechnet die Leerwege in derselben Folge.",
             "<b>Weg des Kopfs</b> (seit 0.9.368): Der Leerweg ist so gezeichnet, wie der Kopf fährt: senkrecht zur "
             "Fläche hoch (Punkt = Kopf oben), beim Drehen über die Kante im Bogen um das Rohr, längs geradeaus, dann "
             "runter zum nächsten Einstich; Pfeile zeigen die Richtung. Ohne Heben bleibt der Weg gestrichelt auf der "
@@ -6539,7 +6544,10 @@ def kapitel_optimieren(i):
             "Mündung (Außenkante der Kontur, mindestens 5 mm vor dem ersten Querschnitt), ein langer Schlitz also "
             "zwei: einen in der Mitte und einen an der Außenkante. "
             "Jeder Abfallschnitt hat einen <b>eigenen Einstich</b> (roter Punkt an seinem Anfang), zusätzlich zum "
-            "Einstich der zerschnittenen Kontur, und rechnet Einstich, Anfahrweg und Länge, "
+            "Einstich der zerschnittenen Kontur, und rechnet Einstich, Anfahrweg und Länge. Die Anzahl "
+            "<b>Einstiche</b> im Editor, im Schneidweg-Rechner und in der Kalkulation enthält die Einstiche der "
+            "Abfallschnitte und Mikrostege (Anzeige z. B. <i>9 Einstiche: 7 Konturen und Enden + 2 "
+            "Abfallschnitte/Mikrostege</i>), ihre Einstichzeit steht im Posten <i>Einstechen</i>; "
             "jeder Mikrosteg einen Einstich in die Laserzeit.",
             "<b>Schneiden je Teil</b>: In den Eigenschaften des Teils (Klick auf das Profil bzw. das Blech) stehen "
             "<b>Abfall großer Ausschnitte</b> (wie Einstellung, Mikrostege, klein schneiden, frei fallen lassen; gilt "

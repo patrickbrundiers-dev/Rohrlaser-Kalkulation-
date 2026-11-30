@@ -1515,7 +1515,8 @@ class EditorRahmen(QObject):
                 ("Schneidweg", f"{rechnen.zahl(f.get('schneidweg'), 1)} mm",
                  f"Enden {rechnen.zahl(f.get('a_schnitt'), 1)} + {rechnen.zahl(f.get('b_schnitt'), 1)} mm, "
                  f"Innenkonturen {rechnen.zahl(f.get('innen'), 1)} mm"),
-                ("Einstiche", str(f.get("einstiche") or 0), ""),
+                ("Einstiche", *(d.einstiche_text(f.get("einstiche") or 0) if zeit is not None and hasattr(
+                    d, "einstiche_text") else (str(f.get("einstiche") or 0), ""))),
                 ("Schneidzeit", f"{rechnen.zahl(zeit, 1)} s" if zeit is not None else "–",
                  "je Teil mit den Schneiddaten der Maschine" if zeit is not None else "keine Schneiddaten"),
                 ("Konturen klein/mittel/groß", f"{f.get('klein_n', 0)} / {f.get('mittel_n', 0)} / {f.get('gross_n', 0)}",

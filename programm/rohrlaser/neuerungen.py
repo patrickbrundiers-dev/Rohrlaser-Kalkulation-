@@ -34,7 +34,13 @@ NEUERUNGEN = [
                 "laufen ohne eigenen Schritt und ohne Kopfheben mit. Ein langer Schlitz bis zum Ende bekommt zwei "
                 "Trennschnitte: einen in der Mitte und einen direkt an seiner Mündung (Außenkante der Kontur). Jeder "
                 "Trennschnitt hat einen eigenen Einstich (roter Punkt in der Vorschau), zusätzlich zum Einstich der "
-                "Kontur selbst.",
+                "Kontur selbst. Diese Einstiche zählen jetzt auch in der Anzahl mit: Editor, Schneidweg-Rechner und "
+                "Kalkulation zeigen z. B. <i>9 Einstiche (7 Konturen und Enden + 2 Abfallschnitte/Mikrostege)</i>, "
+                "ihre Einstichzeit steht im Posten Einstechen (vorher im Posten Abfall zerteilen, die Summe der "
+                "Laserzeit ist gleich). <b>Schneidfolge mit so wenig Drehungen wie nötig</b>: innerhalb der "
+                "bestehenden Regeln (100 mm, lange Ausschnitte zuletzt) erst alle Konturen einer Seite, dann drehen; "
+                "Anfangs- und Endschnitt stechen auf der Seite der ersten bzw. letzten Kontur ein. Am Beispielteil 2 "
+                "statt 4 Drehungen.",
      "3D für alle Konturen und Enden mit schräger Schnittfläche; Abfall im Schlitz am Ende wird zerschnitten"],
     ["0.9.595", "<b>Update-Center: Update-Datei herunterladen</b>. Bisher gab es im Programm keinen Weg zur Update-Datei "
                 "<i>Rohrlaser-Update.rlupdate</i>. Der neue Knopf <b>Update-Datei herunterladen …</b> lädt den neuesten "
