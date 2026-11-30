@@ -350,15 +350,22 @@ def _abweichung_offen(st_a, st_k, st_b, mod_a, mod_k, mod_b, wand, abstand):
     # Enden: die Skizze zeichnet offene Profile ohne Walz-/Biegeradien (bewusst, 2-3 mm an der Rundung) – an den
     # Enden zählt nur, was weiter als die Wandstärke daneben liegt (falsche Gehrung, fehlende Ausklinkung)
     werte = [(max(dd - abstand - wand, 0.0), None)]
-    for mod, st, ist_k in ((mod_b, st_b, False), (mod_k, st_k, True)):
+    # Eine Kante kann in der STEP zum Ende und im Editor zur Kontur gehören (Nasen mit Freistich am Ende sind im
+    # Editor Sonderkonturen „Teil von Ende B“): wie bei Rohren auch gegen die andere Art (Konturen-Matrix 30.11.2026:
+    # L/U/Flachstahl mit Nasen galten sonst als 3 mm + Wand neben der STEP)
+    mb, mk = _bewegen(mod_b, c, s, sp, sh), _bewegen(mod_k, c, s, sp, sh)
+    for ist_k in (False, True):
+        mod, st = (mk, st_k) if ist_k else (mb, st_b)
         if not st and not mod:
             continue
-        mod = _bewegen(mod, c, s, sp, sh)
-        hin, wo_h = _weitester(mod, st if ist_k else [], [] if ist_k else st, WEITE + wand, abstand)
-        zurueck, wo_z = _weitester(st, mod if ist_k else [], [] if ist_k else mod, WEITE + wand, abstand)
-        zurueck = max(zurueck - wand, 0.0)
-        if not ist_k:
+        if ist_k:
+            hin, wo_h = _weitester(mod, st_k + st_b, [], WEITE + wand, abstand)
+            zurueck, wo_z = _weitester(st, mk, mb, WEITE + wand, abstand)
+        else:
+            hin, wo_h = _weitester(mod, st_k, st_b, WEITE + wand, abstand)
+            zurueck, wo_z = _weitester(st, mk, mb, WEITE + wand, abstand)
             hin = max(hin - wand, 0.0)
+        zurueck = max(zurueck - wand, 0.0)
         werte += [(hin, wo_h), (zurueck, wo_z)]
     d, wo = max(werte, key=lambda x: x[0])
     d = max(d, 0.0)

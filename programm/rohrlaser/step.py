@@ -1178,7 +1178,7 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                     e["umriss"] = um
                     for zug in ausflug:     # Schnitt vom Ende ins Teil und zurück: Sonderkontur am Ende
                         k = _ende_ausflug(zug, art[-1], m, mform, lambda s_: s_, offen.qs.umfang, 0, 0, False,
-                                          lambda s_: sk_s_zu_seite(offen.qs, s_))
+                                          lambda s_: sk_s_zu_seite(offen.qs, s_ % offen.qs.umfang))
                         if k:
                             e["gemessen"] = round(max(e["gemessen"] - k["gemessen"], 0.0), 2)
                             if mp:

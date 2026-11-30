@@ -1571,6 +1571,11 @@ def _offenes_profil(draht, flaeche, x0, y0, x1, y1, je_seite):
             wand = je_seite.get("y" if offen in ("links", "rechts") else "x")
             if wand and all(abs(e - wand) <= max(0.2, 0.1 * wand) for e in enden):
                 return "U-Profil", steg, breite, ""
+            # UPN: geneigte Flansche (8 %) und Radius an der Flanschkante – das Ende berührt die offene Seite nur
+            # kürzer als die Flanschdicke (Prüfsammlung Patrick 24.11.2026: UPN 120 und UPN 220 waren
+            # „offenes Sonderprofil“)
+            if wand and all(0.0 < e < wand for e in enden):
+                return "U-Profil", steg, breite, ""
             if wand and all(e >= 1.5 * wand for e in enden):
                 return "C-Profil", steg, breite, f"Abkantung {min(enden):.1f} mm"
     # I/H: zwei gegenüberliegende Seiten voll (Flansche außen), die beiden anderen an beiden Enden in Flanschdicke

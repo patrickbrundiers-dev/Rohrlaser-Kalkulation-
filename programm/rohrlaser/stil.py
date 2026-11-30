@@ -627,6 +627,8 @@ def anwenden(app, name="Hell", schrift=100, dichte="normal"):
     _farbschema_setzen(_thema)
     app.setPalette(palette(_thema))
     _farben_in_texten()
+    from . import tabellen_tempo
+    tabellen_tempo.einschalten()        # Tabellen ohne Spaltenbreiten-Rechnung je Zelle neu füllen (30.11.2026)
     if _filter is None:
         from PySide6.QtCore import QEvent
 
