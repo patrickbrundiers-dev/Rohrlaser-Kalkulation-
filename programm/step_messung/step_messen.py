@@ -19,6 +19,7 @@ Aufruf:
   "lage" = Einbaulage in der Datei (Ende A, Rohrachse, X-Richtung), damit Baugruppen zusammengesetzt gezeigt werden;
   "lk" = Kontur je Linienzug (Nummer in der Spalte konturen_liste, -1 = keine; STEP-Viewer).
   --netze-fein: Analysestufe Experte, feineres Netz (nur Anzeige, Messwerte gleich).
+  --netze-kanten: STEP-Viewer, jede Kante der Rohre mit Datensatz und Linienzug im Netz (Schlüssel "ka").
 
 --abwicklungskern aus|vergleich|an: Rohrmessung mit dem Abwicklungskern (step_abwicklungskern.py): Profil-Lage aus den
   Flächen statt vieler Schnitte, Endlinien offener Rohre bereinigt; vergleich = beide rechnen, Ergebnis wie bisher,
@@ -848,6 +849,9 @@ def main(argv=None):
                     help="Modus an: jedes N-te Teil zusätzlich bisher rechnen (Vorgabe 20, 0 = aus)")
     ap.add_argument("--netze-fein", action="store_true",
                     help="Analysestufe Experte: feineres Netz für die 3D-Ansicht (Messwerte gleich)")
+    ap.add_argument("--netze-kanten", action="store_true",
+                    help="STEP-Viewer: in den Netzen der Rohre zusätzlich jede Kante mit Datensatz und Linienzug "
+                         "(Ebene „Alle Kanten“, step_kantenkatalog); die Messwerte sind dieselben")
     ap.add_argument("--netze-linien", action="store_true",
                     help="Schnellimport: in den Netzen nur die Linienzüge der Konturen (keine Dreiecke, kein "
                          "Flächenkatalog); die Messwerte sind dieselben")
@@ -889,6 +893,7 @@ def main(argv=None):
                                ("stege", a.stege), ("virtuell", a.virtuell),
                                ("normteile_voll", a.normteile_voll or None),
                                ("netz_fein", a.netze_fein or None),
+                               ("netz_kanten", a.netze_kanten or None),
                                ("abwicklungskern", a.abwicklungskern),
                                ("abwicklungskern_stichprobe", a.abwicklungskern_stichprobe),
                                ("ende_a", a.enden),

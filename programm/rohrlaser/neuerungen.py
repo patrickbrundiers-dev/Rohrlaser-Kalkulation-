@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.593", "<b>STEP-Import: jede Kante nachweisbar</b>. Für jedes Rohr legt die Messung zu jeder Kante der STEP "
+                "einen Datensatz an (Kurvenart wie Kreis, Ellipse oder B-Spline, Länge, Flächen, Toleranz, Rolle). "
+                "Die Importanalyse zeigt im Prüfprotokoll, ob alle Kanten erfasst sind, welche Kurvenarten vorkommen "
+                "und wie genau die 3D-Linien der Konturen liegen; je Datei die Kanten laut STEP gegen die gelesenen "
+                "[[geometriepruefung]]. Messwerte und Preise bleiben gleich.",
+     "STEP: Kantenkatalog je Rohr (jede Kante mit Kurvenart, Rolle, Toleranz), Abdeckung im Prüfprotokoll"],
     ["0.9.592", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
                 "Kundenartikels, sondern – falls vorhanden – <i>Unsere Artikel-Nr.</i> des Einkaufsartikels der "
                 "Rohrabmessung aus dem ERP-Import (auch in der Materialliste als PDF). Mit dem internen Einkauf "

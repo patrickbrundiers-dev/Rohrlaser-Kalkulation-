@@ -87,6 +87,11 @@ def datei_kopf(pfad, einheit=""):
     f = out["faktor_mm"] or 1.0
     if werte:
         out["unsicherheit_mm"] = max(werte) * f      # die gröbste Angabe der Datei zählt
+    try:        # Kanten laut Datei (EDGE_CURVE) für den Abgleich mit den gelesenen Kanten (step_kantenkatalog, K1)
+        import step_kantenkatalog
+        out["kanten_datei"] = step_kantenkatalog.datei_zaehlen(daten)
+    except Exception:  # noqa: BLE001 – Zusatz
+        out["kanten_datei"] = None
     if re.search(rb"(?i)'geometric validation property'", daten):
         if len(daten) > GVP_INDEX_MAX_MB * 1e6:
             out["gvp_hinweis"] = f"Prüfwerte des CAD vorhanden, Datei über {GVP_INDEX_MAX_MB} MB: nicht ausgewertet"
