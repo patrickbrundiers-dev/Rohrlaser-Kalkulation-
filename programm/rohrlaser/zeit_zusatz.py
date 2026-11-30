@@ -313,7 +313,7 @@ def ende_abfall(p, m, k, wand, einst=None):
     n, mm, st = 0, 0.0, 0
     for mid, s in ((sf.ENDE_A, "a"), (sf.ENDE_B, "b")):
         if sf.ende_sonder(e.get(s)) and zz.get(mid):
-            ea = sf.ende_abfall(zz[mid][0], mid, rg, wand)
+            ea = sf.ende_abfall(sf.ende_zug(zz[mid]), mid, rg, wand)
             if ea:
                 n, mm, st = n + len(ea["schnitte"]), mm + ea["mm"], st + len(ea["stege"])
     if type(n) is int and type(st) is int and type(mm) in (int, float):

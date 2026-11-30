@@ -413,6 +413,43 @@ def einstich_mitte(pk, laenge):
     return min(proben)[1]
 
 
+def ende_zug(linien):
+    """Ganzer Schnitt eines Rohrendes als ein Linienzug: das Netz liefert ein Ende mit Nasen, Freistichen oder
+    Schlitz in mehreren Stücken (dazwischen sitzen die Konturen „Teil von Ende“); die Stücke werden an ihren
+    nächsten Enden aneinandergehängt, die Lücken gerade überbrückt (Patrick 30.11.2026: beim Flachoval mit Schlitz
+    bis zum Ende wurde nur das erste Stück von 5 mm angesehen, der Abfall im Schlitz blieb ganz). Ein Stück oder
+    ein schon geschlossenes erstes Stück: wie es ist."""
+    stuecke = [list(pk) for pk in linien or () if pk and len(pk) >= 2]
+    if not stuecke:
+        return []
+    if len(stuecke) == 1 or math.dist(stuecke[0][0], stuecke[0][-1]) < 1e-6:
+        return stuecke[0]           # geschlossener Schnitt rundum (weitere Linien: Nasen der Steckverbindung)
+    zug = stuecke.pop(0)
+    while stuecke:
+        ende = zug[-1]
+        k, rueck = min(((i, r) for i in range(len(stuecke)) for r in (False, True)),
+                       key=lambda x: math.dist(ende, stuecke[x[0]][-1 if x[1] else 0]))
+        pk = stuecke.pop(k)
+        zug += pk[::-1] if rueck else pk
+    return zug
+
+
+def ende_teile(e, zz):
+    """Konturzeilen, die zum Schnitt eines Endes gehören: {ENDE_A/ENDE_B: [Zeile, …]} für Konturen mit 'ende_teil'
+    (STEP-Import: Schnitt vom Ende ins Teil und zurück, z. B. Freistich an einer Nase), wenn das Ende im Netz in
+    Stücken liegt (zz = zuege()). Sie werden mit dem Ende in einem Zug geschnitten: kein eigener Schritt, kein
+    Leerweg, kein Kopfheben (Patrick 30.11.2026)."""
+    out = {}
+    for j, z in enumerate((e or {}).get("konturen") or ()):
+        mid = {"A": ENDE_A, "B": ENDE_B}.get(z.get("ende_teil") if isinstance(z, dict) else None)
+        linien = zz.get(mid) if mid else None
+        if not linien or not zz.get(f"kontur:{j}"):
+            continue
+        if len(linien) > 1 and math.dist(linien[0][0], linien[0][-1]) >= 1e-6:
+            out.setdefault(mid, []).append(j)
+    return out
+
+
 def ende_sonder(es):
     """Ende mit gemessenem Umriss (Sonderanschnitt aus der STEP): kann kritischen Abfall haben. Gerade Enden und
     Gehrungen nicht (Gehrungen liegen im Schnittplan ineinander, dazwischen nur der Teileabstand)."""
@@ -674,12 +711,18 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
     zz = zuege(netz, blech=art != "rohr")
     konturen = list((e or {}).get("konturen") or ())
     einheiten = []
+    mit_ende = ende_teile(e, zz) if art == "rohr" else {}
+    im_ende = {j for js in mit_ende.values() for j in js}
     for mid, j in reihenfolge(e, art):
         linien = zz.get(mid)
-        if not linien:
+        if not linien or j in im_ende:
             continue
+        if mid in mit_ende:         # Konturen „Teil von Ende“ gehören zum Schnitt des Endes (kein eigener Einstich)
+            linien = list(linien) + [pk for k_ in mit_ende[mid] for pk in zz.get(f"kontur:{k_}") or ()]
         z = konturen[j] if j is not None else ((e or {}).get("aussen_schneiden") or {}) if mid == AUSSEN else {}
         gravur = j is not None and z.get("art") in sw.GRAVUREN
+        if mid in (ENDE_A, ENDE_B):     # Ende in Stücken (Nasen, Schlitz bis zum Ende): ein Schnitt rundum
+            linien = [ende_zug(linien)]
         if mid in (ENDE_A, ENDE_B, AUSSEN):
             linien = linien[:1]
             text = {ENDE_A: "Anfangsschnitt (Ende A)", ENDE_B: "Endschnitt (Ende B, trennt ab)",
@@ -740,6 +783,9 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
                 anfahrt = [tuple(start[i] + f * d[i] for i in range(3)), start]
         ka = kopf_art(vorher, start, rg, profil) if vorher is not None and art == "rohr" else None
         t_mid = (zeiten or {}).get(mid)
+        if mid in mit_ende and isinstance(t_mid, (int, float)):
+            t_mid += sum(t for t in ((zeiten or {}).get(f"kontur:{k_}") for k_ in mit_ende[mid])
+                         if isinstance(t, (int, float)))
         tx = x["text"] if x["n"] == 1 else f"{x['text']} ({x['k'] + 1} von {x['n']})"
         out.append(dict(nr=len(out) + 1, mid=mid, text=tx, punkte=pks, start=start, anfahrt=anfahrt,
                         anfahr_mm=weg if anfahrt else 0.0, stege=stege, schnitte=schnitte, abfall=af["art"],
@@ -908,6 +954,8 @@ def tabelle(e, art="rohr", netz=None, rg=None, wand=None):
     for mid, _ in reihenfolge(e, art):
         if mid not in folge:
             folge.append(mid)
+    teil_von = {f"kontur:{j}": m_ for m_, js in (ende_teile(e, zuege(netz)) if netz and art == "rohr" else {}).items()
+                for j in js}
     out = []
     for mid in folge:
         j = int(mid.split(":")[1]) if mid.startswith("kontur:") else None
@@ -922,6 +970,8 @@ def tabelle(e, art="rohr", netz=None, rg=None, wand=None):
             weg = anfahr_basis(rg, wand) if mid == AUSSEN else 0.0
         else:
             kart, text = z.get("art") or "", _text(z)
+            if mid in teil_von:
+                text += f" (mit Ende {teil_von[mid][-1].upper()} geschnitten)"
             anz = int(_z(z.get("anzahl")) or 1)
             af = abfall(z, rg) if art == "rohr" or z.get("abfall") or _z(z.get("mikrostege")) else \
                 dict(art=None, stege=0, schnitte=[])

@@ -27,6 +27,10 @@ from .eingabe import RechenSpin, RechenSpinGanz
 KONTUR_SPALTEN = ("Art", "Anzahl", "Maß 1 [mm]", "Maß 2 [mm]", "Maß 3 [mm]", "Lage ab Ende A [mm]",
                   "Abstand Muster [mm]", "Seite", "Versatz quer [mm]", "3D", "Neigung längs [°]", "Neigung quer [°]",
                   "Bemerkung", "Gewinde")
+ENDE_3D_TIPP = ("Ende in 3D schneiden: der Kopf wird geschwenkt, die Schnittfläche wird wie konstruiert (Gehrung: "
+                "eben durch die Wand; Ende mit Umriss aus der STEP, z. B. Schlitz in einer Rundung: mit dem gemessenen "
+                "Schwenk; Fase durch die ganze Wand). Ohne Häkchen 2D: Strahl senkrecht zur Oberfläche. Nur mit "
+                "„3D-Schnittbearbeitung aktivieren“.")
 SPALTEN_HILFE = (
     "Art der Innenkontur (Bohrung, Senkung, Langloch …)",
     "Anzahl gleicher Konturen je Teil",
@@ -38,11 +42,13 @@ SPALTEN_HILFE = (
     "Fläche, auf der die Kontur sitzt, von Ende A gesehen (Rechteck-/Quadratrohr 0° oben, 90° vorne = rechts, 180° "
     "unten, 270° hinten = links; Rundrohr Winkel am Umfang)",
     "Versatz der Kontur quer zur Flächenmitte in mm (+ zur nächsten Fläche hin)",
-    "Bohrung in 3D: Achse nicht senkrecht zur Rohroberfläche (schräg, Kopf geschwenkt); nur mit Häkchen "
-    "„3D-Schnittbearbeitung aktivieren“",
-    "Neigung der Bohrungsachse gegen die Wandnormale längs zum Rohr: + = Richtung Ende B, − = Richtung Ende A, "
-    "0° = senkrecht zur Wand (nicht der Umfangswinkel, der steht in Seite)",
-    "Neigung der Bohrungsachse quer: + = im Uhrzeigersinn von Ende A gesehen (Richtung 90°), − = dagegen",
+    "Kontur in 3D: Schnitt nicht senkrecht zur Rohroberfläche (schräg, Kopf geschwenkt), für jede geschnittene "
+    "Konturart (Bohrung, Langloch, Rechteck, Polygon, Sonderkontur …) mit der Neigung daneben; Sonderkontur aus der "
+    "STEP mit schräger Schnittfläche: mit dem gemessenen Schwenk. Nur mit Häkchen „3D-Schnittbearbeitung aktivieren“",
+    "Neigung der Schnittrichtung (Bohrungsachse) gegen die Wandnormale längs zum Rohr: + = Richtung Ende B, − = "
+    "Richtung Ende A, 0° = senkrecht zur Wand (nicht der Umfangswinkel, der steht in Seite)",
+    "Neigung der Schnittrichtung (Bohrungsachse) quer: + = im Uhrzeigersinn von Ende A gesehen (Richtung 90°), − = "
+    "dagegen",
     "freier Text (erscheint in der Skizze und der Zeichnung)",
     "Gewinde der Bohrung oder des Flowdrill-Lochs: automatisch nach dem Kernloch-Ø, kein Gewinde oder ein Gewinde "
     "aus den Stammdaten; kommt beim Übernehmen bestätigt in die Position")
@@ -213,10 +219,10 @@ class SchneidwegDialog(QDialog):
                 ("Ausklinkung auf Rundrohr Ø", "nur Rundrohr: Ende rechtwinklig auf ein Rundrohr mit diesem Ø "
                  "(Sattelschnitt)"),
                 ("aus dem STEP-Import", "gemessene Schnittlänge des Endes; gilt, solange das Ende unverändert bleibt"),
-                ("3D", "Gehrung in 3D: Schnittfläche nicht senkrecht zur Rohroberfläche, der Kopf wird auf den "
-                       "Gehrungswinkel geschwenkt (ebene Schnittfläche durch die Wand). Ohne Häkchen ist die Gehrung "
-                       "2D (Strahl senkrecht zur Oberfläche). Nur mit „3D-Schnittbearbeitung aktivieren“ und einer "
-                       "Gehrung"),
+                ("3D", "Ende in 3D: Schnittfläche nicht senkrecht zur Rohroberfläche, der Kopf wird geschwenkt "
+                       "(Gehrung: auf den Gehrungswinkel, ebene Schnittfläche durch die Wand; Ende mit Umriss aus der "
+                       "STEP: auf den gemessenen Schwenk; Fase durch die ganze Wand). Ohne Häkchen 2D (Strahl "
+                       "senkrecht zur Oberfläche). Nur mit „3D-Schnittbearbeitung aktivieren“"),
                 ("Gegenrohr", "Ende auf ein Gegenrohr setzen: rund oder rechteckig, schräg, mit Versatz (Rund-, "
                               "Quadrat- und Rechteckrohr); das Programm rechnet die Schnittkurve"),
                 ("Endkontur", "Freie Anfangs-/Endkontur: schräg, V, U, S, Bogen, Stufen, Freiform oder mehrere "
@@ -283,7 +289,7 @@ class SchneidwegDialog(QDialog):
             enden.addWidget(ri, r, 4)
             enden.addWidget(sa, r, 5)
             enden.addWidget(gm, r, 6)
-            d3 = QCheckBox("Gehrung in 3D")
+            d3 = QCheckBox("Ende in 3D")
             d3.setChecked(bool(e[seite].get("d3")))
             d3.toggled.connect(self.rechnen)
             self.ende_3d[seite] = d3
@@ -1520,6 +1526,8 @@ class SchneidwegDialog(QDialog):
                     # gemessener Umriss einer Bohrung (schräg in 3D, Patrick 31.10.2026): gilt nur, solange Maße und
                     # Neigung wie gemessen bleiben, sonst zeichnet die Skizze wieder die Grundform
                     z.pop("umriss")
+            # Sonderkontur mit schräger Schnittfläche: Häkchen 3D stellt zwischen Rand außen (3D) und innen (2D) um
+            z = sw.sonder_3d(z, self.d3.isChecked())
             konturen.append(z)
         enden = {s: dict(winkel=self.winkel[s].value(), achse=self.achse[s].currentText(),
                          sattel=self.sattel[s].value() or None,
@@ -1833,8 +1841,15 @@ class SchneidwegDialog(QDialog):
         Status der Position (dreid.pruefen). Ergebnis: Texte für die Zusammenfassung."""
         an = self.d3.isChecked()
         for s in ("a", "b"):
-            self.ende_3d[s].setEnabled(an and (self.winkel[s].value() > 0 or self.winkel_b[s].value() > 0)
-                                       and not self.sattel[s].value())
+            # Gehrung oder (Patrick 30.11.2026) Ende mit schräger Schnittfläche aus der STEP (gemessener Schwenk)
+            schwenk = dreid.ende_schwenk((eingaben or {}).get(s))
+            fase = ((eingaben or {}).get(s) or {}).get("fase")
+            fase = isinstance(fase, dict) and bool(fase.get("ganze_wand")) and bool(sw._z(fase.get("winkel")))
+            self.ende_3d[s].setEnabled(an and not self.sattel[s].value() and bool(
+                self.winkel[s].value() > 0 or self.winkel_b[s].value() > 0 or schwenk or fase))
+            self.ende_3d[s].setToolTip(
+                ENDE_3D_TIPP + (f" Dieses Ende: Schnittfläche in der STEP bis {rechnen.zahl(schwenk, 1)}° schräg."
+                                if schwenk else ""))
         m = self.maschine or {}
         lo, hi = dreid.grenzen(m)
         if not dreid.kann_3d(m):

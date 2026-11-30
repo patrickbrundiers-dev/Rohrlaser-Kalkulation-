@@ -21,6 +21,18 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.595", "<b>3D-Schnittbearbeitung für alle Konturen, Zerschneiden an zusammengesetzten Enden</b>. Das "
+                "Häkchen am Ende heißt jetzt <i>Ende in 3D</i> und ist auch ohne Gehrung wählbar, wenn die "
+                "Schnittfläche in der STEP schräg steht (z. B. Schlitz mit parallelen Flanken in der Rundung eines "
+                "Ovalrohrs): der Kopf schwenkt um den gemessenen Winkel, vorher war das Häkchen gesperrt bzw. ergab "
+                "„Gehrung in 3D ohne Gehrungswinkel“. Die Spalte <i>3D</i> der Konturtabelle gilt für jede "
+                "geschnittene Konturart mit Neigung längs/quer, nicht mehr nur für Bohrungen; bei einer Sonderkontur "
+                "mit schräger Schnittfläche stellt sie zwischen Rand außen (3D) und Innenkante 90° (2D) um "
+                "[[schneidweg_rechner]]. Ein Ende mit Nasen, Freistichen oder Schlitz bis zum Ende zählt in der "
+                "Schneidvorschau und der Laserzeit als ein Schnitt: der Abfall im Schlitz wird zerschnitten (vorher "
+                "wurde nur das erste Teilstück angesehen, es geschah nichts), die Konturen <i>Teil von Ende</i> "
+                "laufen ohne eigenen Schritt und ohne Kopfheben mit.",
+     "3D für alle Konturen und Enden mit schräger Schnittfläche; Abfall im Schlitz am Ende wird zerschnitten"],
     ["0.9.594", "<b>STEP-Import: Geometrieart, nicht prüfbare Konturen, alle Kanten im Viewer</b>. Die Importanalyse "
                 "zeigt je Datei, ob sie echte Flächen (B-Rep), nur Facetten oder nur ein Dreiecksnetz enthält. "
                 "Facettierte Dateien heißen <i>Maße netzbegrenzt</i> und sind nie mehr still <i>korrekt</i>; eine "
