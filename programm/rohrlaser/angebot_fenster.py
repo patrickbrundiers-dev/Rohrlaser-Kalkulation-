@@ -12,13 +12,13 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QAbstractTableModel, QSize, QEvent, QEventLoop, QItemSelectionModel, QModelIndex, QPointF, QProcess, QRect, QRectF, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QCursor, QFont, QKeySequence, QPainter, QPen, QShortcut
+from PySide6.QtGui import QBrush, QColor, QCursor, QFont, QFontMetrics, QKeySequence, QPainter, QPen, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame,
     QFormLayout, QInputDialog, QMenu, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QProgressDialog, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStyle, QTableView,
     QStyleOptionViewItem, QTabWidget, QTextBrowser, QToolButton, QToolTip,
-    QVBoxLayout, QWidget)
+    QVBoxLayout, QWidget, QWidgetAction)
 
 from . import abmessung, anbau, profil_neu, blech, drehfraes_preis, dreid, fracht_angebot, ausgabe, naht, rechnen, schneidweg, step, tastatur, \
     teilen, virtuell, vorschau, zukauf, zukauf_ek, baugruppe, bg_mengen, blech_preis, hintergrund
@@ -2435,12 +2435,27 @@ class _AuswahlUnter(UnterzeilenMixin, Auswahl):
         nein = QRect(o.right() - self.KNOPF + 1, y, self.KNOPF - 2, h)
         return QRect(nein.left() - self.KNOPF, y, self.KNOPF - 2, h), nein
 
+    def sizeHint(self, option, index):
+        """Mit offenen Vorschlägen Platz für ✓ und ✗ dazu: sonst passt die Spalte nur den Text ein, die Knöpfe nehmen
+        ihm die Breite und es bleibt nur „＋ …“ stehen (Patrick 30.11.2026: „nur Annehmen und Ablehnen, aber nicht
+        was es ist“)."""
+        s = super().sizeHint(option, index)
+        if self._mit_vorschlag(index):
+            o = QStyleOptionViewItem(option)
+            self.initStyleOption(o, index)
+            text = QFontMetrics(o.font).horizontalAdvance(o.text) + 16      # Innenabstand links/rechts
+            s.setWidth(max(s.width(), text) + 2 * self.KNOPF + 4)
+        return s
+
     def paint(self, painter, option, index):
         k = self.vorschlag_knoepfe(option, index)
         if not k:
             return super().paint(painter, option, index)
         o = QStyleOptionViewItem(option)
         o.rect = option.rect.adjusted(0, 0, -2 * self.KNOPF, 0)
+        # Text einzeilig, rechts gekürzt: umgebrochen blieb in der schmalen Zeile nur „＋ …“ übrig
+        o.features &= ~QStyleOptionViewItem.ViewItemFeature.WrapText
+        o.textElideMode = Qt.ElideRight
         super().paint(painter, o, index)
         painter.save()
         painter.fillRect(QRect(o.rect.right() + 1, k[0].top() - 1, 2 * self.KNOPF, k[0].height() + 2),
@@ -7348,7 +7363,17 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if e is None:
                 m.addSeparator()
             elif e[1] is None:
-                m.addSection(e[0])
+                # Überschrift je Zusatzarbeit als eigene fette Zeile: addSection zeigt im Stil Fusion (und mit dem
+                # Stylesheet) keinen Text, dann standen nur „✓ für alle übernehmen“/„✗ …“ ohne Namen da (Patrick
+                # 30.11.2026: „nicht was es ist“)
+                if m.actions() and not m.actions()[-1].isSeparator():
+                    m.addSeparator()
+                titel = QLabel(e[0])
+                titel.setStyleSheet("font-weight: 600; padding: 6px 12px 2px 12px;")
+                w = QWidgetAction(m)
+                w.setDefaultWidget(titel)
+                w.setText(e[0])
+                m.addAction(w)
             else:
                 m.addAction(e[0], e[1])
 

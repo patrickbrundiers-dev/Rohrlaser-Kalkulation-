@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.586", "<b>Rechte Maustaste auf ein Angebot</b>: <i>ERP-Nummer eingeben …</i> speichert die "
+    ["0.9.587", "<b>Rechte Maustaste auf ein Angebot</b>: <i>ERP-Nummer eingeben …</i> speichert die "
                 "Angebotsnummer aus dem ERP-System am Angebot; sie steht in der neuen Spalte <i>ERP-Nr.</i> der "
                 "Angebotsübersicht, die Suche findet sie, und die Dokumentenablage nutzt dieselbe Nummer. Dazu "
                 "<i>In Auftrag umwandeln (beauftragt) …</i> und <i>Absage mit Grund …</i> direkt im Menü, im "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "<b>ERP</b> statt PPEASE; den eigenen Namen (z. B. PPEASE) tragen Sie unter <i>Einstellungen → "
                 "ERP-Ablage → ERP-System: Name im Programm</i> ein [[ppease_ablage]].",
      "Rechtsklick: ERP-Nummer (eigene Spalte), In Auftrag umwandeln, Absage mit Grund; ERP-Name einstellbar"],
+    ["0.9.586", "<b>Zusatzarbeiten-Vorschläge wieder lesbar</b>: In der Spalte <i>Gewinde · Zusatzarbeiten</i> standen "
+                "bei einem Vorschlag nur noch ✓ und ✗ und davor <i>＋ …</i>, weil die Spalte nur für den Text "
+                "eingepasst wurde und die Knöpfe ihm den Platz nahmen. Jetzt wird die Spalte samt ✓/✗ eingepasst und "
+                "der Text nicht mehr umgebrochen, z. B. <i>＋ Feuerverzinken ?</i> ✓ ✗. Im Menü des gelben Knopfs "
+                "<i>N Vorschläge</i> steht über <i>✓ für alle übernehmen</i> / <i>✗ für alle ablehnen</i> wieder fett "
+                "der Name der Zusatzarbeit mit Teilen und Positionen (die Überschriften waren unsichtbar). Im einfachen Modus steht "
+                "neben <i>Vorgeschlagene Arbeiten übernehmen</i>, was vorgeschlagen ist [[zusatz_erkennen]].",
+     "Zusatzarbeiten-Vorschläge: Name wieder neben ✓/✗ und im Menü „für alle“ sichtbar, im einfachen Modus aufgelistet"],
     ["0.9.585", "<b>Ovalrohre aus der STEP vollständig</b> (Supportpaket): Ein als Flachoval, Halbflachoval oder "
                 "Elliptisch erkanntes Rohr bekommt jetzt seine Abmessung (<i>FO 40x20x1,5</i>, <i>HFO …</i>, "
                 "<i>EL …</i>), die der Import in den Stammdaten anlegt; vorher blieb das Profil leer. Beim Flachoval "

@@ -1233,7 +1233,7 @@ def kapitel_angebote(i):
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
                     "„Verschickt (abgelaufen)“ rot"],
         ["Anfrage-Nr.", "Anfrage des Kunden aus dem Angebotskopf (<i>Ihre Anfrage / Zeichen</i>), seit 0.9.273"],
-        ["ERP-Nr.", "Angebotsnummer in ERP (seit 0.9.586): <b>rechte Maustaste</b> auf das Angebot → "
+        ["ERP-Nr.", "Angebotsnummer in ERP (seit 0.9.587): <b>rechte Maustaste</b> auf das Angebot → "
                        "<i>ERP-Nummer eingeben …</i>; dieselbe Nummer nutzt die Dokumentenablage "
                        "([[ppease_ablage]]). Die Suche findet sie auch"],
         ["Gewinn [%]", "was auf die Selbstkosten aufgeschlagen ist (seit 0.9.273): der feste Gewinn des Angebots oder "
@@ -3053,7 +3053,9 @@ def kapitel_angebot(i):
             "<i>Alle Vorschläge übernehmen</i>, <i>Einzeln prüfen …</i> und <i>Alle Vorschläge ablehnen</i>. "
             "Rechtsklick auf markierte Positionen bietet dasselbe für diese Positionen.",
             "In der Zelle <i>Gewinde · Zusatzarbeiten</i> einer Position mit Vorschlag stehen rechts <b>✓</b> "
-            "(übernehmen) und <b>✗</b> (ablehnen) für die Vorschläge dieser Position.",
+            "(übernehmen) und <b>✗</b> (ablehnen) für die Vorschläge dieser Position. Links daneben steht, was "
+            "vorgeschlagen ist (z. B. <i>＋ Feuerverzinken ?</i>); die Spalte wird dafür breit genug eingepasst, "
+            "sonst zeigt der Tooltip alle Vorschläge mit Herkunft.",
             "<i>Einzeln prüfen …</i> zeigt zuerst nur die offenen Punkte (Vorschläge, automatische, abgelehnte), "
             "gleiche Arbeitsgänge untereinander; <i>Alle Arbeitsgänge zeigen</i> blendet die gerechneten dazu. Mehrere "
             "Zeilen lassen sich markieren, die Knöpfe wirken auf alle markierten. <b>Alle N „Name“ annehmen</b> bzw. "
@@ -10809,7 +10811,7 @@ def kapitel_ausgabe(i, seiten, ablage):
             "offenen Angebote (offener Wert × Trefferquote). Die Kennzahlen der Startseite zeigen dazu verloren, "
             "Ø Gewinn und Umsatzpotenzial.")
     i.abschnitt("Dokumentenablage nach ERP-Angebotsnummer", marke="ppease_ablage")
-    i.text("<b>Name des ERP-Systems</b> (seit 0.9.586): Das Programm nennt Ihr ERP-System allgemein <i>ERP</i> (Spalte "
+    i.text("<b>Name des ERP-Systems</b> (seit 0.9.587): Das Programm nennt Ihr ERP-System allgemein <i>ERP</i> (Spalte "
            "<i>ERP-Nr.</i>, <i>ERP-Nummer eingeben …</i>, <i>ERP-Ablage</i>). In <i>Einstellungen → Ablage und Teilen → "
            "ERP-Ablage → ERP-System: Name im Programm</i> lässt sich der eigene Name eintragen, z. B. <i>PPEASE</i>; "
            "dann heißen Spalte, Rechtsklick, Dokumentenablage, Meldungen und Austausch so. Die Einstellung gilt für "
@@ -18310,7 +18312,8 @@ def kapitel_einfacher_modus(i):
             "entfernen</i> (wie im Pro-Modus mit <i>Rückgängig</i> in der Einblendung).",
             "Schritt 3: <i>Materialpreise und Lieferlängen …</i> öffnet das Materialfenster des Pro-Modus; "
             "<i>Zusatzarbeiten hinzufügen …</i>, <i>Vorgeschlagene Arbeiten übernehmen</i> (übernimmt die erkannten "
-            "Arbeitsschritte wie Gewinde oder Senkungen), <i>Neu berechnen</i> und <i>Fracht berechnen …</i>.",
+            "Arbeitsschritte wie Gewinde oder Senkungen; daneben steht, was vorgeschlagen ist, z. B. "
+            "<i>Vorschläge: Feuerverzinken (2 Teile)</i>), <i>Neu berechnen</i> und <i>Fracht berechnen …</i>.",
             "Schritt 4: <i>Marge übernehmen</i>, <i>Zielmarge …</i> und <i>Mindestmarge …</i>.",
             "Schritt 5: <i>Angebot erstellen (PDF)</i>, <i>Vorschau aktualisieren</i>, <i>PDF öffnen</i>, <i>Per "
             "E-Mail senden …</i> (nur wenn die Funktion Angebot per Mail eingeschaltet ist), <i>Angebot "
