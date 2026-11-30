@@ -5692,6 +5692,14 @@ def kapitel_step(i):
                  "oder von Hand nachgetragen), Normteil, Art von Hand geändert, Profil fehlt in den Stammdaten, "
                  "Knickrahmen nicht verbindbar"],
         ["rot", "kein Rohrteil erkannt oder nicht messbar (Gruppe <i>Nicht übernehmbar</i>)"]], [25, 145])
+    i.text("<b>Maße unplausibel (seit 0.9.589):</b> Ist ein Körper größer als alles, was gefertigt wird (mehr als "
+           "10 m³ Material oder über 100 m Raumdiagonale), misst das Programm ihn nicht und zeigt ihn rot mit dem "
+           "Grund, z. B. <i>Maße unplausibel: Hülle 40.000 × 60.000 × 1.825.500 mm, Einheit laut Datei: m – nicht "
+           "gemessen, Einheit der Datei prüfen und neu exportieren</i>. Das passiert, wenn eine Datei in der "
+           "falschen Einheit gespeichert wurde (ein Rohr 60 × 40 mm steht als 60 × 40 m in der Datei). Vorher wurde "
+           "ein solches Teil minutenlang gemessen und galt als plausibel. Abhilfe: die Datei im CAD mit der "
+           "richtigen Einheit neu exportieren. Echte große Teile (12-m-Träger, Blechtafeln, lange Stangen) sind "
+           "nicht betroffen.", kurz=True)
     i.liste("<b>Nächstes prüfen</b> (Taste <b>F8</b>, seit 0.9.274): springt zum nächsten gelben Teil, auch in der "
             "nächsten Datei; die 3D-Ansicht zeigt es, die Zusammenfassung zählt die gelben herunter.",
             "<b>Passt</b> (Leertaste in der Liste): das gezeigte gelbe Teil ist richtig. Es wird angehakt, grün "
