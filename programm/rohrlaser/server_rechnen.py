@@ -37,6 +37,7 @@ KANAL = "rl_rechnen"
 NEU, LAEUFT, FERTIG, FEHLER, ABBRECHEN, ABGEBROCHEN = "neu", "laeuft", "fertig", "fehler", "abbrechen", "abgebrochen"
 OFFEN = (NEU, LAEUFT, ABBRECHEN)
 LEBENSZEICHEN_S = 15        # so oft meldet sich ein Rechner
+NEBENBEI_TAKT_S = 5         # Takt der Dienst-Aufgaben (Lebenszeichen, Anmeldeschutz) neben dem Rechnen
 DA_S = 45                   # so lange gilt ein Rechner nach seinem letzten Lebenszeichen als da
 WARTEN_START_S = 30         # startet ein Auftrag so lange nicht (Server ausgelastet), rechnet der Platz selbst
 ZEITLIMIT_S = 3600          # ein Auftrag höchstens so lange
@@ -400,6 +401,7 @@ class Rechner:
         self._zuletzt = 0.0
         self.server = None              # ZentralerServer (sb.rechner): für Übernahmen vom Arbeitsplatz
         self.beenden = False            # nach einem Server-Update: alter Dienst hört auf, Neustart.cmd startet neu
+        self._takt = None               # eigener Faden für nebenbei während laufen (30.11.2026)
 
     def _verbindung(self):
         if self.con is None or self.con.closed:
@@ -518,7 +520,7 @@ class Rechner:
         """Alle wartenden Aufträge rechnen. Ergebnis: Anzahl."""
         n = 0
         self.lebenszeichen(sofort=True)
-        if self.nebenbei is not None:
+        if self.nebenbei is not None and not self.takt_laeuft():
             try:
                 self.nebenbei()
             except Exception as e:      # noqa: BLE001 – Rechnen geht trotzdem weiter
@@ -539,10 +541,28 @@ class Rechner:
                 self.rechnen(a)
             n += 1
 
+    def takt_laeuft(self):
+        return self._takt is not None and self._takt.is_alive()
+
+    def _nebenbei_takt(self, stop):
+        """Dienst-Aufgaben (nebenbei) im eigenen Faden alle NEBENBEI_TAKT_S, auch während ein Auftrag rechnet. Vorher
+        liefen sie nur zwischen zwei Aufträgen: beim Server-Update (Pakete laden) oder einer langen Messung meldete
+        der Dienst minutenlang nichts, die Serververwaltung zeigte „antwortet nicht“ (Patrick 30.11.2026)."""
+        while not stop.is_set() and not self.beenden:
+            try:
+                self.nebenbei()
+            except Exception as e:      # noqa: BLE001 – Rechnen geht trotzdem weiter
+                self.ausgabe(f"Dienst: {e}")
+            stop.wait(NEBENBEI_TAKT_S)
+
     def laufen(self, stop=None):
         """Dauerbetrieb bis stop gesetzt ist: rechnen, sonst auf neue Aufträge warten (NOTIFY, spätestens alle 5 s
-        nachsehen); nach einem Verbindungsabbruch neu verbinden."""
+        nachsehen); nach einem Verbindungsabbruch neu verbinden. Die Dienst-Aufgaben (nebenbei) laufen daneben im
+        eigenen Faden."""
         stop = stop or threading.Event()
+        if self.nebenbei is not None and not self.takt_laeuft():
+            self._takt = threading.Thread(target=self._nebenbei_takt, args=(stop,), name="Dienst-Takt", daemon=True)
+            self._takt.start()
         pause = 1.0
         while not stop.is_set() and not self.beenden:
             try:

@@ -293,8 +293,9 @@ def ausfuehren(rechner, a, server, ordner=None, starten=None):
             ergebnis = server_sicherung.sichern(server, anlass="vor-update", melden=lambda t: melden(t))
             bericht["sicherung"] = str(ergebnis.get("datei") if isinstance(ergebnis, dict) else ergebnis)
             quelle.vorbereiten(online, plan)
-            melden(f"{len(plan['pakete'])} Pakete laden …", 0, len(plan["pakete"]))
-            neu_ordner = update.laden(ordner, quelle.adresse(), online, plan)
+            laden_fortschritt = lade_fortschritt(online, plan, melden)
+            neu_ordner = update.laden(ordner, quelle.adresse(), online, plan, fortschritt=laden_fortschritt,
+                                      melden=lambda t: melden(t))
             melden("Programmdateien austauschen …")
             update.einspielen(ordner, online, plan, neu_ordner)
             pg = any("/pgsql/" in "/" + str(r).replace("\\", "/").lower() for r in plan["neu"] + plan["weg"])
@@ -318,6 +319,28 @@ def ausfuehren(rechner, a, server, ordner=None, starten=None):
 
 class _Fertig(Exception):
     pass
+
+
+def lade_fortschritt(online, plan, melden, takt_s=2.0, uhr=time.monotonic):
+    """fortschritt(bytes) für update.laden: meldet „N Pakete laden … x von y MB“ höchstens alle takt_s Sekunden in
+    den Auftrag (Fortschritt in MB). Vorher stand die Anzeige am Arbeitsplatz während des ganzen Downloads auf 0 %
+    (Patrick 30.11.2026)."""
+    pakete = online.get("pakete") or {}
+    gesamt = sum(int((pakete.get(p) or {}).get("groesse") or 0) for p in plan["pakete"])
+    gesamt_mb = max(1, round(gesamt / 1e6))
+    stand = dict(n=0, zuletzt=None)
+    text = f"{len(plan['pakete'])} Pakete laden …"
+
+    def fortschritt(n):
+        stand["n"] += int(n or 0)
+        jetzt = uhr()
+        if stand["zuletzt"] is not None and jetzt - stand["zuletzt"] < takt_s and stand["n"] < gesamt:
+            return
+        stand["zuletzt"] = jetzt
+        mb = min(gesamt_mb, round(stand["n"] / 1e6))
+        melden(f"{text} {mb} von {gesamt_mb} MB", mb, gesamt_mb)
+    melden(f"{text} 0 von {gesamt_mb} MB", 0, gesamt_mb)
+    return fortschritt
 
 
 def _protokoll(rechner, text):
