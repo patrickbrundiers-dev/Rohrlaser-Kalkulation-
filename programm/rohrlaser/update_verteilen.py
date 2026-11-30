@@ -34,6 +34,10 @@ UNTERORDNER = "Kalkulation"
 FREIGABE = "Freigabe.json"
 PLAETZE = "Plaetze"
 ENDUNG = ".rlupdate"
+# Update-Datei mit dem vollständigen Stand des letzten freigegebenen Release (Build: paket.yml), daneben ihre
+# Prüfsumme (.sha256). Update-Center „Update-Datei herunterladen …“ (30.11.2026); gleiche Adresse wie
+# server_fernupdate.DOWNLOAD (tests/test_update_center.py prüft das).
+DOWNLOAD_DATEI = f"https://github.com/{update.UPDATE_REPO}/releases/download/download/Rohrlaser-Update{ENDUNG}"
 DATEI_MAX = 4 << 30                  # ganze Update-Datei
 HINWEIS_MAX = 500
 _ERLAUBT = re.compile(r"(Update\.json|Update\.json\.sig|Sperrliste\.json|[dp]-[0-9a-f]{40}\.zip)")
@@ -189,6 +193,52 @@ def datei_auspacken(datei, ziel, namen=None):
                     f.write(teil)
             os.replace(p.with_name(name + ".teil"), p)
     return ziel / update.DATEILISTE
+
+
+def datei_herunterladen(ziel, fortschritt=None, melden=None, quelle=None, arbeit=None):
+    """Update-Datei (.rlupdate) des letzten freigegebenen Release laden und als ziel speichern (Update-Center
+    „Update-Datei herunterladen …“, Patrick 30.11.2026). Erst als ziel.teil (Fortsetzen nach Abbruch wie beim
+    Online-Update), dann geprüft: Prüfsumme aus der .sha256 daneben, Aufbau (datei_pruefen) und Signatur der
+    Dateiliste – nur eine echte, unveränderte Datei landet unter ziel. Ergebnis: (Pfad, Dateiliste)."""
+    import hashlib
+    import shutil
+    import tempfile
+    quelle = quelle or DOWNLOAD_DATEI
+    ziel = Path(ziel)
+    if ziel.suffix != ENDUNG:
+        ziel = ziel.with_name(ziel.name + ENDUNG)
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    teil = ziel.with_name(ziel.name + ".teil")
+    erwartet = None
+    try:
+        text = update.holen(str(quelle) + ".sha256", timeout=15, grenze=4096).decode("ascii", "replace")
+        erwartet = (text.split() or [""])[0].lower() or None
+    except update.UpdateFehler:
+        erwartet = None             # ohne Prüfsumme zählen Aufbau und Signatur allein
+    update.holen(quelle, teil, fortschritt, timeout=update.DOWNLOAD_TIMEOUT_S, grenze=DATEI_MAX,
+                 warten=update.WIEDERHOLEN_S if update._ist_url(quelle) else (), melden=melden)
+    if erwartet:
+        h = hashlib.sha256()
+        with open(teil, "rb") as f:
+            for stueck in iter(lambda: f.read(1 << 20), b""):
+                h.update(stueck)
+        if h.hexdigest() != erwartet:
+            teil.unlink(missing_ok=True)
+            raise VerteilFehler("Die geladene Update-Datei ist unvollständig oder verändert (Prüfsumme passt nicht). "
+                                "Bitte noch einmal herunterladen; direkt nach einer Veröffentlichung kann der Upload "
+                                "noch ein paar Minuten laufen.")
+    tmp = Path(arbeit) if arbeit else Path(tempfile.mkdtemp(prefix="rlupdate_"))
+    try:
+        shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            liste = update.online_liste(str(datei_auspacken(teil, tmp, namen=())))
+        except update.UpdateFehler:
+            teil.unlink(missing_ok=True)
+            raise
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    os.replace(teil, ziel)
+    return ziel, liste
 
 
 # ------------------------------------------------------------------ Freigabe durch den Admin

@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.595", "<b>3D-Schnittbearbeitung für alle Konturen, Zerschneiden an zusammengesetzten Enden</b>. Das "
+    ["0.9.597", "<b>3D-Schnittbearbeitung für alle Konturen, Zerschneiden an zusammengesetzten Enden</b>. Das "
                 "Häkchen am Ende heißt jetzt <i>Ende in 3D</i> und ist auch ohne Gehrung wählbar, wenn die "
                 "Schnittfläche in der STEP schräg steht (z. B. Schlitz mit parallelen Flanken in der Rundung eines "
                 "Ovalrohrs): der Kopf schwenkt um den gemessenen Winkel, vorher war das Häkchen gesperrt bzw. ergab "
@@ -33,6 +33,12 @@ NEUERUNGEN = [
                 "wurde nur das erste Teilstück angesehen, es geschah nichts), die Konturen <i>Teil von Ende</i> "
                 "laufen ohne eigenen Schritt und ohne Kopfheben mit.",
      "3D für alle Konturen und Enden mit schräger Schnittfläche; Abfall im Schlitz am Ende wird zerschnitten"],
+    ["0.9.595", "<b>Update-Center: Update-Datei herunterladen</b>. Bisher gab es im Programm keinen Weg zur Update-Datei "
+                "<i>Rohrlaser-Update.rlupdate</i>. Der neue Knopf <b>Update-Datei herunterladen …</b> lädt den neuesten "
+                "freigegebenen Stand von GitHub, prüft Prüfsumme und Signatur und speichert die Datei im gewählten "
+                "Ordner (USB-Stick, Netzlaufwerk); danach lässt sie sich gleich einspielen. Ein abgebrochener Download "
+                "wird fortgesetzt. Darunter steht derselbe Download als Link für den Browser [[update_center]].",
+     "Update-Center: Knopf „Update-Datei herunterladen …“ (geprüft, mit Ordnerwahl) und Download-Link"],
     ["0.9.594", "<b>STEP-Import: Geometrieart, nicht prüfbare Konturen, alle Kanten im Viewer</b>. Die Importanalyse "
                 "zeigt je Datei, ob sie echte Flächen (B-Rep), nur Facetten oder nur ein Dreiecksnetz enthält. "
                 "Facettierte Dateien heißen <i>Maße netzbegrenzt</i> und sind nie mehr still <i>korrekt</i>; eine "
