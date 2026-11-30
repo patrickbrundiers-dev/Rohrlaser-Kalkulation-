@@ -1444,6 +1444,7 @@ class Ansicht3D(QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
         self.modell, self.titel, self.netz, self.modus = None, "", None, MODI[0]
         self.pruef_meldung, self._fehler = "", None      # V1: Meldung der Netzprüfung, Fehler beim Zeichnen
+        self.bearbeitung = {}                    # Zeit und Kosten je Merkmal aus der Bearbeitungsliste (Editor)
         self.schnitt_laengen = {}                # V2: Schnittlänge je Merkmal aus der Rechnung (Editor)
         # V3 Vorher-Nachher: Stand beim Öffnen (Editor: vorher_auto) gestrichelt über dem jetzigen Modell
         self.vorher_auto, self.vorher_netz, self.vorher_an, self._vorher_modell = False, None, False, None
@@ -2221,12 +2222,18 @@ class Ansicht3D(QWidget):
             from .messen3d import Geometrie
             self._geo = Geometrie(self.modell, gefiltert(self.netz, self.modus))
         self._geo.schnitt = self.schnitt_laengen
+        self._geo.bearbeitung = self.bearbeitung
         return self._geo
 
     def schnitt_laengen_setzen(self, werte):
         """Schnittlänge je Merkmal {id: (je Stück, gesamt)} [mm] aus der Rechnung des Editors (V2): die Mess-Tafel
         nennt sie zur angeklickten Kontur."""
         self.schnitt_laengen = dict(werte or {})
+
+    def bearbeitung_setzen(self, werte):
+        """Bearbeitungszeit und Kosten je Merkmal {id: (s, €), "": Summe} je Teil aus der Bearbeitungsliste des
+        Editors: die Mess-Tafel nennt sie zur angeklickten Kontur (goCAD-Abgleich 30.11.2026, Paket 3)."""
+        self.bearbeitung = dict(werte or {})
 
     def markieren(self, ids=(), z_bereich=None):
         """Linien der Merkmale ids (netz 'li') bzw. alle Linien mit z im Bereich (z0, z1) hervorheben."""

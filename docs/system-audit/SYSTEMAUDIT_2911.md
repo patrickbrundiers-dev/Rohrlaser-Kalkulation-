@@ -157,7 +157,7 @@ neu geprüft und gehärtet (Abschnitt 13).
 | SA-03 | Hoch | `server_rechnen` | Rechenauftrag (darf jeder mit Leserecht anlegen) gab beliebige Angaben (z. B. `--json` an fremden Ort) und Pfade (`../`, absolut) an das Messprogramm | Test mit Fake-Messprogramm | Liste erlaubter Angaben mit Wertprüfung, Dateien nur in der Ablage | SA-03 | behoben #728 |
 | SA-04 | Hoch | `server_uebertragen` | Verwalter-Prüfung nach Kürzel in den Angaben statt nach Login | Test: AB reicht „--kuerzel PB“ ein | Login aus der Spalte `login` (setzt ein Trigger) | SA-04 | behoben #728 |
 | S-01 | Hoch | Server-Assistent | `ca.key`, `server.key`, `pg_zugang.json` erben Rechte von C:\ (alle Benutzer) | `icacls` am Laptop | Vererbung aus, nur Dienstkonto/Admins/SYSTEM; Prüfung in „Zustand prüfen“ | ACL-Prüfung nach Einrichtung | am Laptop korrigiert; im Code durch Server-Thread |
-| H-02 | Hinweis | `server_sicherung` | `pg_restore` und `pg_dump` als Superuser | Code | als `rohrlaser_app` mit `--no-owner` prüfen | – | offen |
+| H-02 | Hinweis | `server_sicherung` | `pg_restore` und `pg_dump` als Superuser | Code | als `rohrlaser_app` mit `--no-owner` prüfen | – | **geprüft 30.11.2026, bleibt**: die Serversicherung schreibt bewusst Eigentümer, Rechte und Zugänge (`pg_dumpall --roles-only`) mit und legt für die Rücksicherungsprobe eine Datenbank an und löscht sie; das kann nur der Verwalter. Sie läuft nur am Server-Rechner über 127.0.0.1. Ohne Eigentümer und Rechte wäre ein neuer Server nach dem Zurückholen nicht sofort benutzbar |
 
 ## 14. Liste aller Fehler mit Priorität
 
@@ -203,7 +203,7 @@ neu geprüft und gehärtet (Abschnitt 13).
 | 3 | S-01 im Assistenten fest einbauen | klein | Server-Thread |
 | 4 | ST-01 Plausibilitätsgrenze vor der STEP-Messung | klein | erledigt 0.9.589 |
 | 5 | CI-Job: Server-Befehle am Windows-Build | mittel | offen |
-| 6 | Sicherung/Rücksicherung ohne Superuser (H-02) | mittel | offen |
+| 6 | Sicherung/Rücksicherung ohne Superuser (H-02) | mittel | geprüft 30.11.2026: kein Umbau (siehe H-02) |
 | 7 | T-01 Absturz beim Beenden von `test_server_rechnen` klären | klein | offen |
 | 8 | Große Fenstermodule schrittweise teilen (H-01) | groß | offen |
 

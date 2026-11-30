@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.591", "<b>Mess-Tafel nennt Zeit und Kosten der Kontur</b>: Ein Klick im 3D auf eine Kontur oder ein Rohrende "
+                "zeigt im Editor jetzt neben der Schnittlänge auch die <b>Bearbeitung</b> – Sekunden und € je Teil "
+                "mit dem Anteil an der ganzen Bearbeitung, dieselben Zahlen wie im Strukturbaum "
+                "[[ansicht_3d_bedienung]]. <b>STEP-Datei geändert?</b> Beim Einlesen merkt sich das Programm eine "
+                "Prüfsumme der Datei; <i>STEP neu einlesen</i> sagt damit, ob die gemerkte Datei seitdem "
+                "unverändert ist oder geändert wurde. Preise und Zeiten ändern sich dadurch nicht.",
+     "Mess-Tafel zeigt Zeit und Kosten der angeklickten Kontur; STEP neu einlesen meldet geänderte Datei"],
     ["0.9.590", "<b>Konturen-Matrix erweitert</b> um Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am "
                 "Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen "
                 "Bohrungen und Langlöchern, Zahnende – für alle sieben Profilarten gegen die STEP geprüft (116 "

@@ -1921,6 +1921,9 @@ class EditorRahmen(QObject):
         wahl = None
         bearb = self._bearbeitungen()
         werte = bearb[0] if bearb else {}
+        a3 = self.ansicht()
+        if a3 is not None:      # Mess-Tafel: Zeit und Kosten der angeklickten Kontur, dieselben Zahlen wie im Baum
+            a3.bearbeitung_setzen(dict(werte, **{"": (bearb[2], bearb[3])}) if bearb else None)
         from . import herkunft as herkunft_mod
         for m in self.merkmale:
             if m.gruppe not in gruppen:
