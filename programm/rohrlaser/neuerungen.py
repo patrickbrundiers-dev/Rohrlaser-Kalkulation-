@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.589", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
+    ["0.9.590", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
                 "Kundenartikels, sondern – falls vorhanden – <i>Unsere Artikel-Nr.</i> des Einkaufsartikels der "
                 "Rohrabmessung aus dem ERP-Import (auch in der Materialliste als PDF). Mit dem internen Einkauf "
                 "kommt keine zweite Begrüßung mehr: die Anrede des Empfängers ersetzt die der Vorlage, auch ohne "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Gruß schon). Bei Blechteilen wiederholt <i>für Artikel …</i> die Art.-Nr. nicht mehr "
                 "[[materialanfrage]].",
      "Materialanfrage-Mail: EK-Artikelnummer statt Kundenartikel bei Rohr, eine Begrüßung, kein doppelter Gruß"],
+    ["0.9.589", "<b>STEP in falscher Einheit wird sofort gemeldet</b>: Eine Datei, in der ein Rohr 60 × 40 mm als "
+                "60 × 40 <i>Meter</i> steht, wurde bisher minutenlang gemessen und als plausibles Rohr "
+                "60.000 × 40.000 mm gezeigt. Jetzt prüft der STEP-Import vor der Messung die Größe jedes Körpers: Ist "
+                "er größer als alles, was gefertigt wird (über 10 m³ Material oder über 100 m Raumdiagonale), wird "
+                "er nicht gemessen und steht rot im Prüfdialog mit dem Grund <i>Maße unplausibel: Hülle … mm, "
+                "Einheit laut Datei: m – Einheit der Datei prüfen und neu exportieren</i>. Die Prüfdatei braucht "
+                "damit 1 s statt 60 s. Echte große Teile sind nicht betroffen [[erkennung_ampel]].",
+     "STEP in falscher Einheit (Maße in Metern): sofort rot mit Hinweis statt minutenlanger Messung"],
     ["0.9.588", "<b>Supportpaket komplett durchgesehen</b>: Die <b>Kundensuche</b> (<i>Kunde für das Angebot "
                 "wählen</i>) hing bei rund 3.000 Kunden bis 50 Sekunden je Taste; jetzt sofort. Ursache war das "
                 "Neu-Füllen von Tabellen mit Spaltenbreite nach Inhalt, das ist im ganzen Programm behoben "

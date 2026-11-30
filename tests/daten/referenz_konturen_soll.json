@@ -230,6 +230,167 @@
     "y": 100,
     "dicke": 5
    }
+  },
+  "R11_QR100x3_viele_Merkmale": {
+   "profil": "Quadratrohr",
+   "laenge": 484,
+   "konturen": [
+    {
+     "rolle": "Anfangsschnitt",
+     "schnittlaenge": 400.0,
+     "z": 0,
+     "formel": "4·100"
+    },
+    {
+     "rolle": "Endeschnitt",
+     "schnittlaenge": 400.0,
+     "z": 484,
+     "formel": "4·100"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 62,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 92,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 122,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 152,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 182,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 212,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 242,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 272,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 302,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 332,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 362,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 392,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "merkmal": "Schlitz",
+     "z": 422,
+     "schnittlaenge": 48.0,
+     "formel": "2·(20+4)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "z": 150,
+     "schnittlaenge": 130.0,
+     "formel": "2·(40+25)"
+    },
+    {
+     "rolle": "Ausschnitt",
+     "art": "Rechteckausschnitt",
+     "z": 330,
+     "schnittlaenge": 130.0,
+     "formel": "2·(40+25)"
+    },
+    {
+     "rolle": "Innenkontur",
+     "art": "Langloch",
+     "laenge": 30,
+     "breite": 9,
+     "z": 242,
+     "schnittlaenge": 70.2743,
+     "formel": "2·21 + π·9"
+    },
+    {
+     "rolle": "Innenkontur",
+     "art": "Bohrung",
+     "durchmesser": 4,
+     "z": 100,
+     "schnittlaenge": 12.5664,
+     "formel": "π·4"
+    },
+    {
+     "rolle": "Innenkontur",
+     "art": "Bohrung",
+     "durchmesser": 4,
+     "z": 380,
+     "schnittlaenge": 12.5664,
+     "formel": "π·4"
+    }
+   ]
   }
  }
 }
