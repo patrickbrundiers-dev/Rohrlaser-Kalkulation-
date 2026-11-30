@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.586", "<b>Rechte Maustaste auf ein Angebot</b>: <i>ERP-Nummer eingeben …</i> speichert die "
+                "Angebotsnummer aus dem ERP-System am Angebot; sie steht in der neuen Spalte <i>ERP-Nr.</i> der "
+                "Angebotsübersicht, die Suche findet sie, und die Dokumentenablage nutzt dieselbe Nummer. Dazu "
+                "<i>In Auftrag umwandeln (beauftragt) …</i> und <i>Absage mit Grund …</i> direkt im Menü, im "
+                "Experten- und im einfachen Modus [[angebot_rechtsklick]]. Das Programm sagt jetzt überall "
+                "<b>ERP</b> statt PPEASE; den eigenen Namen (z. B. PPEASE) tragen Sie unter <i>Einstellungen → "
+                "ERP-Ablage → ERP-System: Name im Programm</i> ein [[ppease_ablage]].",
+     "Rechtsklick: ERP-Nummer (eigene Spalte), In Auftrag umwandeln, Absage mit Grund; ERP-Name einstellbar"],
     ["0.9.585", "<b>Ovalrohre aus der STEP vollständig</b> (Supportpaket): Ein als Flachoval, Halbflachoval oder "
                 "Elliptisch erkanntes Rohr bekommt jetzt seine Abmessung (<i>FO 40x20x1,5</i>, <i>HFO …</i>, "
                 "<i>EL …</i>), die der Import in den Stammdaten anlegt; vorher blieb das Profil leer. Beim Flachoval "

@@ -92,7 +92,7 @@ AKTION_TEXT = {EINGEGANGEN: "Eingegangen", DATEI_DAZU: "Datei dazu", ZUGEWIESEN:
                GETRENNT: "Wieder eigenständig", ART_GEAENDERT: "Mail-Art geändert",
                NACHTRAG_GESEHEN: "Änderungen aus Nachträgen gesehen", PHASE: "Phase",
                GELOESCHT: "Gelöscht", WIEDERHERGESTELLT: "Wiederhergestellt",
-               ABGELEGT: "In den PPEASE-Angebotsordner verschoben"}
+               ABGELEGT: "In den ERP-Angebotsordner verschoben"}
 AUSSORTIER_GRUENDE = ("Werbung", "Rechnung", "Lieferant / Einkauf", "Bewerbung", "Sonstiges")
 AUSSORTIER_VORSCHLAG = 2    # so oft vom selben Absender aussortiert: beim nächsten Mal „Keine Anfrage?“ vorschlagen
 AUTO = "Automatik"          # Kürzel-Zusatz im Verlauf für automatische Zuweisungen

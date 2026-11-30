@@ -42,6 +42,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .angebotsordner import sauber
+from .erp import t as erp_t
 
 # ------------------------------------------------------------------ Einstellungen
 E_ORDNER = "ppease_ordner"              # Hauptordner (für alle Plätze, über den gemeinsamen Ordner abgeglichen)
@@ -152,7 +153,7 @@ def nummer_pruefen(text, muster=MUSTER):
     Hinweis = passt nicht zum Muster der Einstellungen (verwendbar, aber bitte prüfen)."""
     nr = re.sub(r"\s+", "", str(text or ""))
     if not nr:
-        return "", "Bitte die Angebotsnummer aus PPEASE eingeben.", None
+        return "", erp_t("Bitte die Angebotsnummer aus PPEASE eingeben."), None
     if sauber(nr) != nr or nr in (".", ".."):
         return nr, "Die Nummer enthält Zeichen, die in Ordnernamen nicht erlaubt sind (\\ / : * ? \" < > |).", None
     if len(nr) > 30:
@@ -161,8 +162,8 @@ def nummer_pruefen(text, muster=MUSTER):
         passt = re.fullmatch(muster or MUSTER, nr) is not None
     except re.error:
         passt = re.fullmatch(MUSTER, nr) is not None
-    return nr, None, None if passt else (f"„{nr}“ sieht nicht wie eine PPEASE-Angebotsnummer aus "
-                                         f"(erwartet: {muster_text(muster)}). Bitte prüfen.")
+    return nr, None, None if passt else (erp_t(f"„{nr}“ sieht nicht wie eine PPEASE-Angebotsnummer aus "
+                                         f"(erwartet: {muster_text(muster)}). Bitte prüfen."))
 
 
 def muster_text(muster):
@@ -818,7 +819,7 @@ def ablegen(v, ordner, dokumente, kuerzel="ICH", aktionen=None, angebot="", numm
     gewaehlt = [d for d in dokumente if d.gewaehlt]
     if not o.exists():
         if not anlegen:
-            b.fehler.append(("", f"Der Angebotsordner {o} fehlt (wird in PPEASE angelegt)."))
+            b.fehler.append(("", erp_t(f"Der Angebotsordner {o} fehlt (wird in PPEASE angelegt).")))
             return b
         o.mkdir(parents=True)
         b.angelegt = True
