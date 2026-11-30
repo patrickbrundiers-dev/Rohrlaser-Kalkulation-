@@ -508,8 +508,10 @@ def _ausgleichen(teile):
 
 
 def _anordnen_wenden(teile, g):
-    schluessel = ("W", g.querschnitt, g.kerf, g.abstand, g.greiferrest, g.ende_bonus, g.nutzbar_bis,
-                  tuple(_enden(t) for t in teile)) + ((g.kontur_geo, g.kontur_zugabe) if g.kontur_geo else ()) + \
+    # Anders als bei _anordnen_kern hängt die Bewertung (Belegung, zulässig) auch von den Längen ab: ohne sie im
+    # Schlüssel bestimmte die zuerst gerechnete Folge das Ergebnis (Hilfsprozesse ≠ nacheinander, test_parallel)
+    schluessel = ("W", g.querschnitt, g.kerf, g.abstand, g.greiferrest, g.ende_bonus, g.nutzbar_bis, g.endbeschnitt,
+                  tuple(_enden(t) for t in teile), tuple(round(t.laenge, 6) for t in teile)) + ((g.kontur_geo, g.kontur_zugabe) if g.kontur_geo else ()) + \
         (("P",) if praezision_an() else ()) + _wende_schluessel(g)
     speicher = _ANORDNUNG.get(schluessel)
     if speicher is None:

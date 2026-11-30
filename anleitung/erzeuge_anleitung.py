@@ -3507,12 +3507,12 @@ def kapitel_angebot(i):
            "oder ein komplexer Abschnittsschnitt (Sattel, 3D-Ende) wird zum Anschnitt. Im Schnittplan und auf den "
            "Werkstattpapieren steht dann bei der Lage <i>gewendet (Ende B vorn)</i>, in der Auswertung z. B. "
            "<i>Wenden spart 1 Stange, 8 Teile gewendet</i>. Einstellung <i>Einstellungen → Verschachtelung → "
-           "Verschachtelung: Teile selbst wenden</i> (Vorgabe ja).", kurz=True)
+           "Verschachtelung: Teile selbst wenden, wo es besser ist</i> (Vorgabe ja).", kurz=True)
     i.genauer()
     i.liste("<b>Reihenfolge der Bewertung je Stange</b> (Auftrag 7.3): 1. die Belegung passt auf die Stange, "
             "2. kein komplexer Abschnittsschnitt (Gewicht <i>Wenden im Nesting: Gewicht komplexer "
-            "Abschnittsschnitt</i>, Vorgabe 500 mm), 3. möglichst wenig gewendet (<i>Mindestersparnis je gewendetes "
-            "Teil</i>, Vorgabe 1 mm), 4. Material, 5. bei Gleichstand die Lage aus der STEP.",
+            "Abschnittsschnitt</i>, Vorgabe 500 mm), 3. möglichst wenig gewendet (<i>Wenden im Nesting: Mindestersparnis je "
+            "gewendetes Teil</i>, Vorgabe 1 mm), 4. Material, 5. bei Gleichstand die Lage aus der STEP.",
             "<b>Das Teil bleibt dasselbe</b>: gleiche Konturen, gleiche STEP, nichts verschoben; nur in der Lage "
             "auf der Stange sind die Enden getauscht und Richtungen von Ende A gesehen gespiegelt (wie beim "
             "gewendeten Duplikat). Drehen um die eigene Achse folgt den Regeln wie bisher (Naht, Konturen).",
