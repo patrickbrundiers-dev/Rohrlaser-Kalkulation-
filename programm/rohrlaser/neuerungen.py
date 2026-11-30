@@ -27,6 +27,14 @@ NEUERUNGEN = [
                 "und wie genau die 3D-Linien der Konturen liegen; je Datei die Kanten laut STEP gegen die gelesenen "
                 "[[geometriepruefung]]. Messwerte und Preise bleiben gleich.",
      "STEP: Kantenkatalog je Rohr (jede Kante mit Kurvenart, Rolle, Toleranz), Abdeckung im Prüfprotokoll"],
+    ["0.9.592", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
+                "Kundenartikels, sondern – falls vorhanden – <i>Unsere Artikel-Nr.</i> des Einkaufsartikels der "
+                "Rohrabmessung aus dem ERP-Import (auch in der Materialliste als PDF). Mit dem internen Einkauf "
+                "kommt keine zweite Begrüßung mehr: die Anrede des Empfängers ersetzt die der Vorlage, auch ohne "
+                "Komma. <i>Mit freundlichen Grüßen</i> entfällt, wenn Outlook seine Signatur einsetzt (die hat den "
+                "Gruß schon). Bei Blechteilen wiederholt <i>für Artikel …</i> die Art.-Nr. nicht mehr "
+                "[[materialanfrage]].",
+     "Materialanfrage-Mail: EK-Artikelnummer statt Kundenartikel bei Rohr, eine Begrüßung, kein doppelter Gruß"],
     ["0.9.591", "<b>Mess-Tafel nennt Zeit und Kosten der Kontur</b>: Ein Klick im 3D auf eine Kontur oder ein Rohrende "
                 "zeigt im Editor jetzt neben der Schnittlänge auch die <b>Bearbeitung</b> – Sekunden und € je Teil "
                 "mit dem Anteil an der ganzen Bearbeitung, dieselben Zahlen wie im Strukturbaum "
