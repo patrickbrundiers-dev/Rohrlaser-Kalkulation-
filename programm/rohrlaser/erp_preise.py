@@ -1400,5 +1400,6 @@ def ek_artikelnummern(db, k):
             if nr and z.get("aktiv") != "nein" and z.get("profil_id") and z.get("werkstoff_id"):
                 out.setdefault((z["profil_id"], z["werkstoff_id"], z.get("oberflaeche") or ""), nr)
     except Exception:           # noqa: BLE001  (Datei ohne Materialstamm)
-        pass
+        from . import protokoll
+        protokoll.warnung("Materialanfrage: Materialnummern des Materialstamms nicht lesbar")
     return out
