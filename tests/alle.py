@@ -67,6 +67,7 @@ TESTS = [
     ("test_abwicklungskern.py", {}),
     ("test_abwicklungskern_2.py", {}),
     ("test_referenz_konturen.py", {}),
+    ("test_merkmal_quote.py", {}),
     ("test_offenes_rohr.py", QT),
     ("test_rohr_ausschnitt.py", {}),
     ("test_winkel_virtuell.py", QT),
