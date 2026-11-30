@@ -1371,3 +1371,35 @@ def fehlerbericht(v, kopf=None):
     zeilen += [(x["zeile"], DOPPELT, f"gleicher Kauf wie Zeile {x.get('doppelt_wie')}", x.get("roh"))
                for x in v["kaeufe"] if v["gruppe"].get(x["zeile"]) == DOPPELT]
     return csv_import.fehlerbericht_csv(sorted(zeilen, key=lambda z: z[0]), kopf)
+
+
+# ------------------------------------------------------------------ EK-Artikelnummer je Abmessung (30.11.2026)
+def ek_artikelnummern(db, k):
+    """{(Profil, Werkstoff, Oberfläche): Artikelnummer des Einkaufsartikels} aus dem ERP-Import, für die
+    Materialanfrage (Patrick 30.11.2026: bei Rohranfragen nie die Artikelnummer des Kundenartikels, sondern die des
+    Einkaufsartikels der Rohrabmessung). Zuerst der neueste Kauf eines sicher zugeordneten ERP-Artikels (grün), sonst
+    die Materialnummer im Materialstamm (aktiv). Ohne ERP-Daten leer; ein Lesefehler macht die Anfrage nie kaputt."""
+    out = {}
+    try:
+        liste = gespeicherte(db)
+        if liste:
+            zu = {a["schluessel"]: a for a in artikel(liste, zuordnungen(db), k, nummern_von(db))
+                  if a["ampel"] == GRUEN and not a.get("ignorieren") and a.get("profil_id") and a.get("werkstoff_id")}
+            for kauf in liste:              # älteste zuerst: der neueste Kauf gewinnt
+                a = zu.get(kauf["schluessel"])
+                nr = str(kauf.get("artikelnr") or "").strip()
+                if a is not None and nr:
+                    out[(a["profil_id"], a["werkstoff_id"], a.get("oberflaeche") or "")] = nr
+    except Exception:           # noqa: BLE001  (Datei ohne ERP-Tabellen)
+        from . import protokoll
+        protokoll.warnung("Materialanfrage: EK-Artikelnummern aus dem ERP-Import nicht lesbar")
+    try:
+        from . import material_stamm
+        for z in db.zeilen(material_stamm.STAMM):
+            nr = str(z.get("materialnr") or "").strip()
+            if nr and z.get("aktiv") != "nein" and z.get("profil_id") and z.get("werkstoff_id"):
+                out.setdefault((z["profil_id"], z["werkstoff_id"], z.get("oberflaeche") or ""), nr)
+    except Exception:           # noqa: BLE001  (Datei ohne Materialstamm)
+        from . import protokoll
+        protokoll.warnung("Materialanfrage: Materialnummern des Materialstamms nicht lesbar")
+    return out

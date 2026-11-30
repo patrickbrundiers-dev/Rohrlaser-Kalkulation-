@@ -37,7 +37,13 @@ TRENNER = "; "
 KENNUNG = re.compile(r"\bMA\s+([A-Za-z0-9][\w.-]*)/(\d{1,3})\b")
 GRUSS_ENDE = re.compile(r"(grü(ß|ss)|gruß|gruss|regards)", re.I)        # Grußformel am Ende des Texts
 GRUSS_VORGABE = "Mit freundlichen Grüßen"
-GRUSS_ZEILE = re.compile(r"^(sehr geehrte|guten tag|hallo|liebe|lieber|moin|servus|grüß gott)\b.*,$", re.I)
+# Anrede am Anfang des Texts (Materialanfrage-Mail 30.11.2026: auch ohne Komma, „Guten Morgen“, „Hi“ …; eine kurze
+# Zeile, kein Satz), damit die Anrede des Empfängers sie ersetzt statt eine zweite davorzusetzen
+GRUSS_ZEILE = re.compile(r"^(sehr geehrte[rs]?|guten (tag|morgen|abend)|hallo|hi|liebe[rs]?|moin|servus|"
+                         r"grüß gott|grüezi|dear)(\s[^.?\n]{0,60})?\s*[,!:]?$", re.I)
+# Grußformel als eigene kurze Zeile am Ende („Mit freundlichen Grüßen“, „Viele Grüße“, „Best regards“ …)
+GRUSS_SCHLUSS = re.compile(r"^((mit )?(freundlichen|besten|vielen|viele|beste|liebe|herzliche|sonnige)?\s*"
+                           r"(grü(ß|ss)en?|gruß|gruss)|mfg|(best |kind )?regards)\b[^\n]{0,30}$", re.I)
 SENDEN_TAGE = 30        # Gesendete Elemente so weit zurück durchsuchen
 
 
@@ -135,36 +141,60 @@ def anrede(vorlage, lieferant=None):
     return a + ("," if a and not a.endswith((",", "!", ":")) else "")
 
 
-def text_aus(vorlage, werte, lieferant=None):
-    """E-Mail-Text aus Vorlage und Platzhaltern. Steht {anrede} bzw. {gruss} nicht im Text, kommen Anrede vorn und
-    Grußformel hinten dazu; Signatur der Vorlage zuletzt (leer = Signatur aus Outlook bzw. den Einstellungen)."""
+def anrede_weg(t):
+    """Text ohne Anrede-Zeile(n) am Anfang (auch nach Leerzeilen) und die Leerzeilen danach."""
+    zeilen = t.split("\n")
+    i = 0
+    while i < len(zeilen) and not zeilen[i].strip():
+        i += 1
+    if i < len(zeilen) and GRUSS_ZEILE.match(zeilen[i].strip()):
+        i += 1
+        while i < len(zeilen) and not zeilen[i].strip():
+            i += 1
+        return "\n".join(zeilen[i:])
+    return t
+
+
+def gruss_weg(t):
+    """Text ohne Grußformel-Zeile(n) am Ende („Mit freundlichen Grüßen“, {gruss}) und ohne Leerzeilen danach."""
+    zeilen = t.rstrip().split("\n")
+    while zeilen and (not zeilen[-1].strip() or zeilen[-1].strip() == "{gruss}"
+                      or GRUSS_SCHLUSS.match(zeilen[-1].strip())):
+        zeilen.pop()
+    return "\n".join(zeilen).replace("{gruss}", "")
+
+
+def text_aus(vorlage, werte, lieferant=None, ohne_gruss=False):
+    """E-Mail-Text aus Vorlage und Platzhaltern. Genau eine Anrede: die des Empfängers (Lieferant, interner Einkauf)
+    bzw. der Vorlage steht vorn, eine Anrede am Anfang des Texts wird durch sie ersetzt (Patrick 30.11.2026: beim
+    internen Einkauf kam sonst eine zweite Begrüßung dazu). ohne_gruss = True (Outlook setzt seine Signatur mit
+    Grußformel, Patrick 30.11.2026): keine Grußformel, auch nicht die aus Text oder Vorlage; sonst kommt die der
+    Vorlage bzw. „Mit freundlichen Grüßen“ hinten dazu, wenn der Text keine hat. Signatur der Vorlage zuletzt."""
     from .materialanfrage import _vorlage
     t = vorlage.get("text") or ""
     a, g = anrede(vorlage, lieferant), (vorlage.get("gruss") or "").strip()
     werte = dict(werte, anrede=a, gruss=g, ansprechpartner=(lieferant or {}).get("ansprechpartner") or "",
                  lieferant=(lieferant or {}).get("name") or "")
-    if a and "{anrede}" not in t:
-        erste = t.split("\n", 1)
-        if GRUSS_ZEILE.match(erste[0].strip()):     # Text beginnt schon mit einer Anrede (z. B. Standard): ersetzen
-            t = "{anrede}" + ("\n" + erste[1] if len(erste) > 1 else "")
-        else:
-            t = "{anrede}\n\n" + t
+    if a:
+        t = "{anrede}\n\n" + anrede_weg(t.replace("{anrede}", "")).lstrip(" ,\n")
+    if ohne_gruss:
+        t = gruss_weg(t)
     zeilen = [z for z in t.rstrip().split("\n") if z.strip()]
-    hat_gruss = "{gruss}" in t or any(GRUSS_ENDE.search(z) for z in zeilen[-2:])
+    hat_gruss = "{gruss}" in t or any(GRUSS_SCHLUSS.match(z.strip()) for z in zeilen[-2:])
     if "{materialdaten}" not in t and "{positionen}" not in t:
         if hat_gruss and "{gruss}" not in t:       # Materialdaten vor die Grußformel, nicht dahinter
             rest = t.rstrip().split("\n")
-            i = max(j for j, z in enumerate(rest) if GRUSS_ENDE.search(z))
+            i = max(j for j, z in enumerate(rest) if GRUSS_SCHLUSS.match(z.strip()))
             t = "\n".join(rest[:i]).rstrip() + "\n\n{materialdaten}\n\n" + "\n".join(rest[i:])
         else:
             t = t.rstrip() + "\n\n{materialdaten}"
-    if not hat_gruss:
+    if not hat_gruss and not ohne_gruss:
         # Sonderfunktionen-Test 29.11.2026: Vorlage mit leerer Grußformel und Text ohne Gruß endete ohne Gruß;
         # laut Hinweis kommt der Gruß hinten dazu, ohne eigene Grußformel der übliche
         werte["gruss"] = g or GRUSS_VORGABE
         t = t.rstrip() + "\n\n{gruss}"
     t = _vorlage(t, dict(werte, materialdaten=werte.get("positionen", "")))
-    return t
+    return re.sub(r"\n{3,}", "\n\n", t).strip("\n")
 
 
 def betreff_aus(vorlage, werte, kennung=None):
@@ -265,8 +295,13 @@ def zukauf_text(z, menge=None):
 
 
 def artikel_text(z):
-    """'für Artikel T-100, T-200 (Pos. 10, 20)' zu einer Rohrzeile, '' ohne Artikelnummern."""
-    a = [x for x in z.get("artikel") or () if x]
+    """'für Artikel T-100, T-200' zu einer Blech-/Zukaufzeile, '' ohne Artikelnummern. Rohrzeilen: nie die Artikel des
+    Kunden (Patrick 30.11.2026), dafür materialanfrage.ek_text. Nummern, die schon als Art.-Nr. oder Zeichnung in
+    der Zeile stehen, nicht noch einmal."""
+    if z.get("art", "rohr") == "rohr":
+        return ""
+    schon = {str(z.get(n) or "").strip().lower() for n in ("artikelnr", "zeichnung")} - {""}
+    a = [x for x in dict.fromkeys(str(x).strip() for x in z.get("artikel") or ()) if x and x.lower() not in schon]
     return f"für Artikel {', '.join(a)}" if a else ""
 
 
@@ -652,4 +687,11 @@ def mail_bauen(vorlage, kopf, zeilen, einst, k, mengen=None, zuschnitt=None, pre
     werte = _werte(kopf, einst, liste_ + (f"\n\n{extra}" if extra else ""))
     werte.update(projekt=projekt(kopf), kennung=kennung_ or "", liefertermin=liefertermin or "",
                  gueltigkeit=gueltig or "", info=info or "")
-    return betreff_aus(vorlage, werte, kennung_), text_aus(vorlage, werte, lieferant)
+    return betreff_aus(vorlage, werte, kennung_), text_aus(vorlage, werte, lieferant, ohne_gruss(vorlage, einst))
+
+
+def ohne_gruss(vorlage, einst):
+    """True: Outlook setzt seine Signatur (mit Grußformel) und die Vorlage hat keine eigene Signatur – dann keine
+    Grußformel im Text (Patrick 30.11.2026: „Mit freundlichen Grüßen steht schon in der Outlook-Signatur“)."""
+    from .materialanfrage import outlook_signatur
+    return outlook_signatur(einst) and not (vorlage.get("signatur") or "").strip()

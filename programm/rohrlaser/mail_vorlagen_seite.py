@@ -29,7 +29,8 @@ class MailVorlagenSeite(QWidget):
         self.aktuell = None             # Name der gewählten Vorlage
         lay = QVBoxLayout(self)
         hinweis = QLabel("Vorlagen für Materialanfragen und Materialbestellungen an Lieferanten. Platzhalter: "
-                         + PLATZHALTER + ". Fehlen {anrede} oder {gruss} im Text, stehen Anrede vorn und Gruß hinten; "
+                         + PLATZHALTER + ". Die Anrede steht immer genau einmal vorn (die des Lieferanten geht vor); eine Grußformel nur ohne "
+                         "Outlook-Signatur (die hat sie schon); "
                          "die Kennung der Anfrage kommt immer in den Betreff. Signatur leer = Signatur aus Outlook "
                          "bzw. den Einstellungen. Gilt für alle Arbeitsplätze.")
         hinweis.setWordWrap(True)
@@ -152,7 +153,7 @@ class MailVorlagenSeite(QWidget):
         v = self.werte()
         b = mv.betreff_aus(v, BEISPIEL, BEISPIEL["kennung"])
         werte = dict(BEISPIEL, positionen=BEISPIEL["positionen"] + "\n\n" + mv.zusatz_block("KW 49", "31.12.2026"))
-        t = mv.text_aus(v, werte)
+        t = mv.text_aus(v, werte, ohne_gruss=mv.ohne_gruss(v, self._einst()))
         if v["signatur"]:
             t = t.rstrip() + "\n" + v["signatur"]
         self.vorschau.setPlainText(f"Betreff: {b}\n\n{t}")
@@ -207,7 +208,7 @@ class MailVorlagenSeite(QWidget):
         self.text.setPlainText("bitte erstellen Sie uns ein Angebot für folgendes Material:\n\n{materialdaten}\n\n"
                                "Bitte teilen Sie uns Ihren Preis sowie den frühestmöglichen Liefertermin mit.\n\n"
                                "Vielen Dank im Voraus.")
-        self.gruss.setText("Mit freundlichen Grüßen")
+        self.gruss.setText("")         # Patrick 30.11.2026: Grußformel steht in der Outlook-Signatur
         self.pdf.setChecked(True)
         self.loeschen_knopf.setEnabled(False)
 

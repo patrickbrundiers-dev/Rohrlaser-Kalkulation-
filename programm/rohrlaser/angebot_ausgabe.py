@@ -835,6 +835,9 @@ class AusgabeMixin:
                            "angefragt.")
         zeilen = materialanfrage.bedarf(self.positionen, erg, self.k, self.tabellen, werte, self.kopf) \
             if erg.get("stangen") else []
+        if zeilen:                  # Patrick 30.11.2026: EK-Artikelnummer der Rohrabmessung statt Kundenartikel
+            from . import erp_preise
+            materialanfrage.ek_eintragen(zeilen, erp_preise.ek_artikelnummern(self.db, self.k))
         if zeilen and self.f.lager_an():            # Plan PROfirst H2: fehlende Stangen zum Meldebestand vorschlagen
             try:
                 lager.nachkauf(self.db, zeilen)

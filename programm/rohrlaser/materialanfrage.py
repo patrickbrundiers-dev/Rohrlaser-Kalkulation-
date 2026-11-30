@@ -339,13 +339,14 @@ def naht_text(z):
 def zeile_block(z, k, stangen=None, zuschnitt=True, preis=None, artikel=False, als=None, staffel=True):
     """Zeile der Liste in der E-Mail: Materialzeile, darunter eingerückt Zuschnitt, Schweißnaht und Anforderungen;
     preis = gewählte Lieferantenantwort (Bestellung, Automationen 03.11.2026 8a): Zeile „Preis lt. Ihrem Angebot“.
-    artikel = Zeile „für Artikel …“ mit den Artikelnummern der Positionen (Materialanfragen über Outlook).
+    artikel = Artikelnummern nennen: bei Blech-/Zukaufteilen „für Artikel …“ (Positionen), bei Rohr NIE die Artikel
+    des Kunden, sondern „Unsere Artikel-Nr. …“ des Einkaufsartikels aus dem ERP-Import (Patrick 30.11.2026).
     als = Menge als Stangen und/oder Gewicht (MENGE_ALS), staffel = Zeile „Staffelmengen: …“ (18.11.2026)."""
     if z.get("art") == "zukauf":        # Blech-, Zukauf-, Dreh-/Frästeil (Materialanfragen über Outlook, F1a)
-        from .materialanfragen import zukauf_text
+        from .materialanfragen import artikel_text, zukauf_text
         zeilen = [f"- {zukauf_text(z, stangen)}"]
-        if z.get("artikel"):
-            zeilen.append(f"  für Artikel {', '.join(z['artikel'])}")
+        if artikel and artikel_text(z):
+            zeilen.append(f"  {artikel_text(z)}")
         return "\n".join(zeilen)
     zeilen = [f"- {zeile_text(z, k, stangen, als)}"]
     if staffel and preis is None and staffel_text(z, als):
@@ -359,9 +360,28 @@ def zeile_block(z, k, stangen=None, zuschnitt=True, preis=None, artikel=False, a
         zeilen.append(f"  {naht_text(z)}")
     if z.get("anforderungen"):
         zeilen.append(f"  {z['anforderungen']}")
-    if artikel and z.get("artikel"):
-        zeilen.append(f"  für Artikel {', '.join(z['artikel'])}")
+    if artikel and ek_text(z):
+        zeilen.append(f"  {ek_text(z)}")
     return "\n".join(zeilen)
+
+
+# ---------------------------------------------------------------------- EK-Artikelnummer (Patrick 30.11.2026)
+# Bei Rohranfragen nie die Artikelnummer des Kundenartikels nennen, sondern – falls vorhanden – die Artikelnummer
+# des Einkaufsartikels dieser Rohrabmessung aus dem ERP-Import (erp_preise.ek_artikelnummern).
+def ek_text(z):
+    """'Unsere Artikel-Nr.: 100234' zu einer Rohrzeile, '' ohne EK-Artikelnummer (nie die des Kundenartikels)."""
+    nr = str(z.get("ek_artikelnr") or "").strip() if z.get("art", "rohr") == "rohr" else ""
+    return f"Unsere Artikel-Nr.: {nr}" if nr else ""
+
+
+def ek_eintragen(zeilen, nummern):
+    """EK-Artikelnummer je Rohrzeile aus {(Profil, Werkstoff, Oberfläche): Nummer}; nur bei genau passender
+    Oberfläche (eine andere Oberfläche ist ein anderer Einkaufsartikel, nie raten)."""
+    for z in zeilen:
+        if z.get("art", "rohr") == "rohr":
+            z["ek_artikelnr"] = (nummern or {}).get((z.get("profil"), z.get("werkstoff"), z.get("oberflaeche") or ""),
+                                                    "")
+    return zeilen
 
 
 def lieferanten(db_zeilen):
