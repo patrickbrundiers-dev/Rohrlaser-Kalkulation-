@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.589", "<b>Supportpaket komplett durchgesehen</b>: Die <b>Kundensuche</b> (<i>Kunde für das Angebot "
+    ["0.9.588", "<b>Supportpaket komplett durchgesehen</b>: Die <b>Kundensuche</b> (<i>Kunde für das Angebot "
                 "wählen</i>) hing bei rund 3.000 Kunden bis 50 Sekunden je Taste; jetzt sofort. Ursache war das "
                 "Neu-Füllen von Tabellen mit Spaltenbreite nach Inhalt, das ist im ganzen Programm behoben "
                 "[[kunden]]. Der <b>einfache Modus</b> direkt nach dem Öffnen eines Angebots meldet keinen Fehler "
