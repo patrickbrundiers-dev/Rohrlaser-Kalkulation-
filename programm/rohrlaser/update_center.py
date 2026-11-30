@@ -118,7 +118,7 @@ class UpdateCenter(QDialog):
             knoepfe.addWidget(k)
         knoepfe.addStretch(1)
         lay.addLayout(knoepfe)
-        self.l_download = QLabel(f'Download im Browser: <a href="{update.DOWNLOAD_DATEI}">Rohrlaser-Update.rlupdate</a> '
+        self.l_download = QLabel(f'Download im Browser: <a href="{update_verteilen.DOWNLOAD_DATEI}">Rohrlaser-Update.rlupdate</a> '
                                  "(neuester freigegebener Stand, danach „Update-Datei einspielen …“)")
         self.l_download.setOpenExternalLinks(True)
         self.l_download.setTextInteractionFlags(Qt.TextBrowserInteraction)

@@ -160,10 +160,10 @@ rel.mkdir()
 shutil.copyfile(datei, rel / "Rohrlaser-Update.rlupdate")
 (rel / "Rohrlaser-Update.rlupdate.sha256").write_text(
     hashlib.sha256(datei.read_bytes()).hexdigest() + "  Rohrlaser-Update.rlupdate\n", encoding="ascii")
-assert update.DOWNLOAD_DATEI.endswith("/releases/download/download/Rohrlaser-Update.rlupdate")
+assert update_verteilen.DOWNLOAD_DATEI.endswith("/releases/download/download/Rohrlaser-Update.rlupdate")
 from rohrlaser import server_fernupdate  # noqa: E402
-assert server_fernupdate.DOWNLOAD == update.DOWNLOAD_DATEI
-assert update.DOWNLOAD_DATEI in c.l_download.text() and c.k_laden.isEnabled()
+assert server_fernupdate.DOWNLOAD == update_verteilen.DOWNLOAD_DATEI
+assert update_verteilen.DOWNLOAD_DATEI in c.l_download.text() and c.k_laden.isEnabled()
 n = len(meldungen)
 erg = c.herunterladen(str(tmp / "laden" / "Rohrlaser-Update-neu"), quelle=str(rel / "Rohrlaser-Update.rlupdate"))
 assert erg and erg.suffix == ".rlupdate" and erg.read_bytes() == datei.read_bytes()

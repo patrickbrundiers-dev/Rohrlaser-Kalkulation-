@@ -51,10 +51,6 @@ VORIGE = "_vorige"                  # im Programmordner: Dateien der vorigen Ver
 # Die Pakete liegen unter "adresse" aus der Dateiliste (bei diesem Build derselbe Ordner).
 UPDATE_REPO = "patrickbrundiers-dev/Rohrlaser-Updates"
 ADRESSE = f"https://github.com/{UPDATE_REPO}/releases/download/update-dateien/" + DATEILISTE
-# Update-Datei (.rlupdate) mit dem vollständigen Stand des letzten freigegebenen Release (Build: paket.yml), daneben
-# ihre Prüfsumme (.sha256). Update-Center: „Update-Datei herunterladen …“ (30.11.2026); gleiche Adresse wie
-# server_fernupdate.DOWNLOAD (tests/test_update_center.py prüft das).
-DOWNLOAD_DATEI = f"https://github.com/{UPDATE_REPO}/releases/download/download/Rohrlaser-Update.rlupdate"
 GROSS = 1 << 20                     # ab 1 MB eigenes Paket
 PAKET_MAX = 8 << 20                 # kleine Dateien eines Ordners (3 Ebenen) bis etwa 8 MB je Paket
 # nie in der Dateiliste, nie angefasst; Portabel.ini liegt nur im ZIP (installiert fehlt sie, siehe orte.py)

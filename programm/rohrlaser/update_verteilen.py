@@ -34,6 +34,10 @@ UNTERORDNER = "Kalkulation"
 FREIGABE = "Freigabe.json"
 PLAETZE = "Plaetze"
 ENDUNG = ".rlupdate"
+# Update-Datei mit dem vollständigen Stand des letzten freigegebenen Release (Build: paket.yml), daneben ihre
+# Prüfsumme (.sha256). Update-Center „Update-Datei herunterladen …“ (30.11.2026); gleiche Adresse wie
+# server_fernupdate.DOWNLOAD (tests/test_update_center.py prüft das).
+DOWNLOAD_DATEI = f"https://github.com/{update.UPDATE_REPO}/releases/download/download/Rohrlaser-Update{ENDUNG}"
 DATEI_MAX = 4 << 30                  # ganze Update-Datei
 HINWEIS_MAX = 500
 _ERLAUBT = re.compile(r"(Update\.json|Update\.json\.sig|Sperrliste\.json|[dp]-[0-9a-f]{40}\.zip)")
@@ -199,7 +203,7 @@ def datei_herunterladen(ziel, fortschritt=None, melden=None, quelle=None, arbeit
     import hashlib
     import shutil
     import tempfile
-    quelle = quelle or update.DOWNLOAD_DATEI
+    quelle = quelle or DOWNLOAD_DATEI
     ziel = Path(ziel)
     if ziel.suffix != ENDUNG:
         ziel = ziel.with_name(ziel.name + ENDUNG)
