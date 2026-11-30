@@ -6714,7 +6714,7 @@ UNPLAUSIBEL_DIAGONALE = 100000.0    # mm = 100 m Raumdiagonale der Hülle
 UNPLAUSIBEL_HINWEIS = "Maße unplausibel"
 
 
-def _mm(x):
+def _mm_ganz(x):
     """Maß in mm mit Tausenderpunkt, ohne Nachkommastellen (1.825.500)."""
     return f"{x:,.0f}".replace(",", ".")
 
@@ -6739,7 +6739,7 @@ def masse_unplausibel(shape, art="Volumenkörper", einheit=""):
     if diagonale <= UNPLAUSIBEL_DIAGONALE and volumen <= UNPLAUSIBEL_VOLUMEN:
         return ""
     laut = f", Einheit laut Datei: {einheit}" if einheit else ""
-    return (f"{UNPLAUSIBEL_HINWEIS}: Hülle {' × '.join(_mm(x) for x in sorted(h))} mm{laut} – nicht gemessen, "
+    return (f"{UNPLAUSIBEL_HINWEIS}: Hülle {' × '.join(_mm_ganz(x) for x in sorted(h))} mm{laut} – nicht gemessen, "
             "Einheit der Datei prüfen und neu exportieren")
 
 
