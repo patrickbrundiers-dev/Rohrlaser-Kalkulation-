@@ -7030,8 +7030,8 @@ def _datei_pruefung(gel, out):
         import step_kantenkatalog
         zus = dict(zus, kantenzahl=step_kantenkatalog.datei_vergleich(
             (gel.info.get("kopf") or {}).get("kanten_datei"), step_kantenkatalog.gelesene_kanten(gel.koerper)))
-    except Exception:  # noqa: BLE001 – Zusatz
-        pass
+    except Exception as e_:  # noqa: BLE001 – Zusatz: nur melden, nie die Messung stören
+        zus = dict(zus, kantenzahl=dict(datei=None, gelesen=None, hinweis=f"nicht gezählt: {type(e_).__name__}"))
     for t in out:
         t.pruefung_datei = zus
     ph = gel.info.setdefault("phasen", {})
