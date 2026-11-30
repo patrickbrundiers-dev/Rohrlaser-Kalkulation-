@@ -60,5 +60,26 @@ aus = g.analysiere(rohr(45), "aus")
 pruefe(len(null(aus)) == 1 and "Vorschlag" in null(aus)[0], f"aus: nur Hinweis mit Vorschlag ({null(aus)})")
 g.einstellen({})
 
+# Tempo 30.11.2026 (große Baugruppe ZNG_10186133): das volle Profil entsteht ohne Boolesche Rechnung (Fläche mit Loch);
+# der alte Weg (Außenkörper minus Innenkörper) bleibt als Rückfall und liefert dasselbe.
+_schnell, _zahl = g._profil_mit_loch, []
+
+
+def _gezaehlt(*a):
+    form = _schnell(*a)
+    _zahl.append(form is not None)
+    return form
+
+
+g._profil_mit_loch = _gezaehlt
+neu = g.analysiere(rohr(45), "schnell")
+g._profil_mit_loch = lambda *a: None
+alt = g.analysiere(rohr(45), "rueckfall")
+g._profil_mit_loch = _schnell
+pruefe(_zahl and all(_zahl), f"volles Profil ohne Boolesche Rechnung gebaut ({len(_zahl)} mal)")
+pruefe((neu.ende_a, neu.ende_b, neu.flaeche, neu.schneidweg, null(neu))
+       == (alt.ende_a, alt.ende_b, alt.flaeche, alt.schneidweg, null(alt)),
+       "schneller Weg und Rückfall messen dasselbe (Schnittlängen, Fläche, Schneidweg, Hinweis)")
+
 print("Alle Tests bestanden." if not fehler else f"{len(fehler)} Fehler")
 sys.exit(1 if fehler else 0)
