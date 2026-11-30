@@ -163,6 +163,9 @@ class Teil:
     # Toleranzen, offene Kanten, Fehlerarten, Reparatur-Probe, CAD-Prüfwerte, doppelte Körper; Datei-Kennzahlen
     qualitaet: dict = None
     pruefung_datei: dict = None
+    # Kantenkatalog (step_kantenkatalog, NexTube-Recherche 30.11.2026, K1): Zusammenfassung je Rohr, im Prüfprotokoll
+    # unter "kantenkatalog"; None = nicht gerechnet (kein Rohr)
+    kanten: dict = None
 
     @property
     def pruefstatus(self):
@@ -2716,14 +2719,18 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
     t.sicherheit["konturen"] = "wahrscheinlich" if any(
         d["art"] == "Ausschnitt" or d.get("form") in ("komplex", "nicht erkannt") for d in t.konturen_liste) \
         else "sicher"
+    kennung = linien_kennung(t.konturen_liste, liste, enden)
+    kanten_katalog(t, kanten_info, faces, art, kennung, zmin, netz)
     if netz:
         art_flaeche = dict(art)
         for m in merkmale.values():
             for f in m["faces"]:
                 art_flaeche[f] = m.get("art", "K")
         t.netz = dreiecksnetz(lok, faces, art_flaeche, [(m.get("art", "K"), m["kanten"]) for m in merkmale.values()],
-                              zmin, max(t.abm_a, t.abm_b), kennung=linien_kennung(t.konturen_liste, liste, enden))
+                              zmin, max(t.abm_a, t.abm_b), kennung=kennung)
         t._lk_liste = list(t.konturen_liste)     # Bezug der Nummern in netz['lk'] (step_messen.kontur_kennung)
+        if t._kanten_detail is not None:
+            t.netz["ka"] = t._kanten_detail
     return t
 
 
@@ -3597,14 +3604,18 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
                 setattr(t, ende, getattr(t, ende) + zwischen * getattr(t, ende) / t.kontur_umfang)
         t.hinweise.append(f"Mehrkammerprofil: Zwischenwände {zwischen:.0f} mm je Ende im Schnitt (Näherung)")
     t.schneidweg = t.ende_a + t.ende_b + t.innen
+    kennung = linien_kennung(t.konturen_liste, liste, enden)
+    kanten_katalog(t, kanten_info, faces, art, kennung, zmin, netz)
     if netz:
         art_flaeche = dict(art)
         for m in merkmale.values():
             for f in m["faces"]:
                 art_flaeche[f] = m.get("art", "K")
         t.netz = dreiecksnetz(lok, faces, art_flaeche, [(m.get("art", "K"), m["kanten"]) for m in merkmale.values()],
-                              zmin, max(t.abm_a, t.abm_b), kennung=linien_kennung(t.konturen_liste, liste, enden))
+                              zmin, max(t.abm_a, t.abm_b), kennung=kennung)
         t._lk_liste = list(t.konturen_liste)     # Bezug der Nummern in netz['lk'] (step_messen.kontur_kennung)
+        if t._kanten_detail is not None:
+            t.netz["ka"] = t._kanten_detail
     t.bezug = ref
     return t
 
@@ -3645,6 +3656,8 @@ def nach_bezug_drehen(t):
     for zuege in (t.netz.get("l") or {}).values():
         for zug in zuege:
             drehen(zug)
+    for k in t.netz.get("ka") or ():        # Ebene „Alle Kanten“ (step_kantenkatalog)
+        drehen(k.get("z") or [])
 
 
 # ------------------------------------------------------------------ Bleche
@@ -6216,6 +6229,33 @@ def linien_kennung(konturen_liste, liste, enden):
     return kennung
 
 
+def netz_abweichung(groesse, fein=None):
+    """Sehnenabweichung [mm] und Winkel [rad] des 3D-Netzes und seiner Linienzüge für ein Teil der Größe groesse
+    (Experte: feiner). Der Kantenkatalog (step_kantenkatalog) prüft immer mit fein=False, damit seine Werte nicht von
+    der Analysestufe abhängen (Messwerte gleich); bei Experte ist die Anzeige feiner, also höchstens genauer."""
+    abw = min(0.5, max(0.02, (groesse or 40) / 250))
+    winkel = 0.35
+    if NETZ_FEIN if fein is None else fein:           # Analysestufe Experte: nur die Anzeige wird feiner
+        abw, winkel = abw / NETZ_FEIN_TEILER, NETZ_FEIN_WINKEL
+    return abw, winkel
+
+
+def kanten_katalog(t, kanten_info, faces, art, kennung, zmin, netz):
+    """Kantenkatalog des Rohrs (step_kantenkatalog, NexTube-Recherche 30.11.2026, Paket K1) in t.kanten; mit
+    KANTEN_DETAIL und Netz die Kanten mit Linienzug in t.netz["ka"] (Ebene „Alle Kanten“ im STEP-Viewer). Ändert keinen
+    Messwert; ein Fehler hier stört die Messung nie. Ohne Zeitangabe, damit zwei Messungen gleich bleiben."""
+    try:
+        import step_kantenkatalog
+        abw, winkel = netz_abweichung(max(t.abm_a or 0.0, t.abm_b or 0.0), fein=False)
+        t.kanten, detail = step_kantenkatalog.katalog(kanten_info, faces, art, kennung, abw, winkel,
+                                                      detail=bool(KANTEN_DETAIL and netz), zmin=zmin)
+        t._kanten_detail = detail
+    except Exception as e_:  # noqa: BLE001 – Prüfung darf die Messung nie stören
+        t.kanten = dict(kanten=len(kanten_info), mit_datensatz=0, abdeckung=0.0,
+                        ausnahmen=[f"Katalog nicht gerechnet: {type(e_).__name__}"])
+        t._kanten_detail = None
+
+
 def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None, voll=False):
     """Dreiecksnetz des Teils (lokal, Rohrachse = Z, Z ab 0) mit der Art je Fläche und den Schnittkonturen auf der
     Außenhaut als Linienzüge. Koordinaten auf 0,01 mm gerundet. kennung(Kante) -> Nummer der Kontur in
@@ -6226,10 +6266,8 @@ def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None,
     from OCP.BRepMesh import BRepMesh_IncrementalMesh
     from OCP.TopLoc import TopLoc_Location
     from OCP.TopAbs import TopAbs_REVERSED
-    abw = min(0.5, max(0.02, (groesse or 40) / 250))
-    winkel = 0.35
-    if NETZ_FEIN:           # Analysestufe Experte: nur die Anzeige wird feiner
-        abw, winkel = abw / NETZ_FEIN_TEILER, NETZ_FEIN_WINKEL
+    import step_kantenkatalog
+    abw, winkel = netz_abweichung(groesse)
     if not nur_linien:
         BRepMesh_IncrementalMesh(lok, abw, False, winkel, True)
     punkte, dreiecke, katalog, zu_flaeche = [], {}, [], {}
@@ -6260,12 +6298,10 @@ def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None,
             if kennung is not None:     # Kontur je Linienzug (STEP-Viewer): Nummer in konturen_liste oder -1
                 nr = kennung(e)
                 lk.setdefault(art_, []).append(-1 if nr is None else nr)
-            c = BRepAdaptor_Curve(TopoDS.Edge(e))
-            u0, u1 = c.FirstParameter(), c.LastParameter()
-            n = max(2, min(120, int(_kantenlaenge(e) / max(abw * 4, 0.5)) + 1))
+            c, us = step_kantenkatalog.linien_parameter(e, abw)
             zug = []
-            for k in range(n + 1):
-                q = c.Value(u0 + (u1 - u0) * k / n)
+            for u in us:
+                q = c.Value(u)
                 zug += [round(q.X(), 2), round(q.Y(), 2), round(q.Z() - zmin, 2)]
             linien.setdefault(art_, []).append(zug)
     out = dict(p=punkte, t=dreiecke, l=linien, tf=zu_flaeche, fk=katalog)
@@ -6393,16 +6429,20 @@ VIRTUELL = None     # Ordner für die virtuellen Bauteile als STEP (virtuell_abl
 # Winkel 0,2 statt 0,35 rad). Nur das Netz der 3D-Ansicht; alle Messwerte bleiben gleich.
 NETZ_FEIN = False
 NETZ_FEIN_TEILER, NETZ_FEIN_WINKEL = 4.0, 0.2
+# STEP-Viewer (--netze-kanten, Paket K4 der NexTube-Recherche 30.11.2026): jede Kante des Rohrs mit Datensatz und
+# Linienzug in netz["ka"] (Ebene „Alle Kanten“). Nur der Viewer fragt danach; Messwerte gleich.
+KANTEN_DETAIL = False
 
 
 def einstellen(werte):
     """Grenzwerte der Erkennung aus den Einstellungen setzen ({Name aus EINSTELLBAR: Wert}, None = Vorgabe), das
     größere Profil für Winkel/U mit Stegen (Schlüssel stege, step_schenkel) und den Ordner für die virtuellen Bauteile
     als STEP (Schlüssel virtuell, virtuell_ablegen)."""
-    global STEGE, VIRTUELL, NORMTEILE_VOLL, NETZ_FEIN, NUR_LINIEN, ENDE_A
+    global STEGE, VIRTUELL, NORMTEILE_VOLL, NETZ_FEIN, NUR_LINIEN, ENDE_A, KANTEN_DETAIL
     STEGE = (werte or {}).get("stege") or None
     ENDE_A = (werte or {}).get("ende_a") if (werte or {}).get("ende_a") in ENDE_A_MODI else ENDE_A_START
     NETZ_FEIN = bool((werte or {}).get("netz_fein"))
+    KANTEN_DETAIL = bool((werte or {}).get("netz_kanten"))
     NUR_LINIEN = bool((werte or {}).get("netz_linien"))
     NORMTEILE_VOLL = bool((werte or {}).get("normteile_voll"))
     VIRTUELL = (werte or {}).get("virtuell") or None
@@ -6897,6 +6937,8 @@ def _geometrie_pruefen(t, k, art, gel, i, netz, flach_bis):
                                f"{(r['abweichung'] or {}).get('huelle_mm') or 0:.4f} mm) – prüfen")
             q["gemessen_mit_reparatur"] = True
             t = t2
+    if t.kanten:
+        q["kantenkatalog"] = t.kanten
     t.qualitaet = q
     t._gueltig_vorab = gueltig
     ph = gel.info.setdefault("phasen", {})
@@ -6933,6 +6975,12 @@ def _datei_pruefung(gel, out):
             elif c["status"] == "prüfen" and q.get("status") == "korrekt":
                 q["status"] = "unsicher"
     zus = step_qualitaet.datei_zusammenfassung(gel.info.get("kopf"), [t.qualitaet for t in out])
+    try:        # Kanten laut Datei gegen gelesene Kanten (step_kantenkatalog, K1): nur gemeldet
+        import step_kantenkatalog
+        zus = dict(zus, kantenzahl=step_kantenkatalog.datei_vergleich(
+            (gel.info.get("kopf") or {}).get("kanten_datei"), step_kantenkatalog.gelesene_kanten(gel.koerper)))
+    except Exception:  # noqa: BLE001 – Zusatz
+        pass
     for t in out:
         t.pruefung_datei = zus
     ph = gel.info.setdefault("phasen", {})

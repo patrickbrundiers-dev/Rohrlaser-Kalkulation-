@@ -1,0 +1,118 @@
+{
+ "stand": "30.11.2026",
+ "toleranz": {
+  "laenge_mm": 0.1,
+  "laenge_rel": 0.002
+ },
+ "hinweis": "Sollwerte aus den Konstruktionskurven (GCPnts_AbscissaPoint), nicht aus der Messung",
+ "teile": {
+  "C01_QR50x3_Gerade": {
+   "kurven": [
+    "Gerade"
+   ],
+   "schnittlaenge": 92.0,
+   "art": "Fenster",
+   "hinweis": "Rechteck 30 × 16 aus vier Strecken"
+  },
+  "C02_QR50x3_Kreisbogen": {
+   "kurven": [
+    "Gerade",
+    "Kreis"
+   ],
+   "schnittlaenge": 93.6991,
+   "art": "Langloch",
+   "hinweis": "Langloch 40 × 12: 2 × 28 + π · 12"
+  },
+  "C03_QR50x3_Ellipse": {
+   "kurven": [
+    "Ellipse"
+   ],
+   "schnittlaenge": 74.0131,
+   "art": "Fenster",
+   "hinweis": "Ellipse 30 × 16, Umfang numerisch an der Konstruktionskurve"
+  },
+  "C04_QR50x3_Hyperbel": {
+   "kurven": [
+    "Hyperbel",
+    "Gerade"
+   ],
+   "schnittlaenge": 32.4392,
+   "art": "Fenster",
+   "hinweis": "Hyperbelast a 10 b 6, t −1 … 1, Sehne"
+  },
+  "C05_QR50x3_Parabel": {
+   "kurven": [
+    "Parabel",
+    "Gerade"
+   ],
+   "schnittlaenge": 34.3646,
+   "art": "Fenster",
+   "hinweis": "Parabel f 4, Parameter −8 … 8, Sehne"
+  },
+  "C06_QR50x3_BSpline": {
+   "kurven": [
+    "B-Spline"
+   ],
+   "schnittlaenge": 107.6066,
+   "art": "Freiform",
+   "hinweis": "periodischer B-Spline durch 7 Punkte"
+  },
+  "C07_QR50x3_Bezier": {
+   "kurven": [
+    "Bézier",
+    "Gerade"
+   ],
+   "schnittlaenge": 90.7912,
+   "art": "Freiform",
+   "hinweis": "Bézier mit 5 Polen, Sehne"
+  },
+  "C08_QR50x3_Offset": {
+   "kurven": [
+    "Offset"
+   ],
+   "schnittlaenge": null,
+   "art": "fehlerhaft",
+   "erwartet": "nicht messbar",
+   "hinweis": "Offsetkurve 3 mm um einen B-Spline; der STEP-Schreiber lässt die Wandflächen weg (offene Schale): muss als nicht messbar mit Grund kommen"
+  },
+  "C09_QR50x3_Beschnitten": {
+   "kurven": [
+    "Kreis",
+    "Gerade"
+   ],
+   "schnittlaenge": 61.6991,
+   "art": "Fenster",
+   "hinweis": "Halbkreis R 12 als beschnittene Kurve + 24"
+  },
+  "C10_QR50x3_Gemischt": {
+   "kurven": [
+    "Gerade",
+    "Kreis",
+    "B-Spline"
+   ],
+   "schnittlaenge": 90.4341,
+   "art": "Freiform",
+   "hinweis": "Strecke + Kreisbogen + B-Spline"
+  },
+  "C11_RR60-3x3_Naht": {
+   "kurven": [
+    "B-Spline"
+   ],
+   "schnittlaenge": 67.0129,
+   "art": "Bohrung",
+   "hinweis": "wie R04 (2D-Schnitt radial), die Naht des Mantels läuft durch die Bohrung und darf nicht als Schnitt zählen"
+  },
+  "T09_QR50x3_Fase_Ende": {
+   "kurven": [],
+   "schnittlaenge": null,
+   "art": "Ende",
+   "hinweis": "Fase 2 mm an Ende B: keine Kante darf fehlen, Schneidweg-Bilanz ohne fehlende Kante"
+  },
+  "T13_Kegelrohr_60_40": {
+   "kurven": [],
+   "schnittlaenge": null,
+   "art": "Profil",
+   "hinweis": "Querschnitt nicht konstant: darf nicht als Rundrohr Ø 60 oder Ø 40 ohne Hinweis gelten"
+  }
+ }
+}

@@ -18,6 +18,8 @@ Importanalyse (Knopf im Prüfdialog), alles aus bauteil_analyse/baugruppe_analys
   Genauigkeit. Ein Klick auf eine Zeile zeigt das ganze Prüfprotokoll des Körpers.
 „Bauteilliste als CSV …“ speichert die Bauteilliste.
 """
+import html
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QHeaderView, QLabel, QPushButton, QSplitter,
@@ -525,6 +527,12 @@ def _tol(x):
     return "< 0,0001" if x < 1e-4 else f"{x:.4f}".rstrip("0").replace(".", ",")
 
 
+def _tol_html(x):
+    """_tol für HTML-Text: „< 0,0001“ maskiert, sonst liest Qt das „<“ als Tag und verschluckt den Rest der Zeile
+    (Prüfprotokoll zeigte z. B. nur „größte“ ohne Wert)."""
+    return html.escape(_tol(x), quote=False)
+
+
 def _prozent(x):
     return "" if x is None else f"{float(x) * 100:.3f} %".replace(".", ",")
 
@@ -575,9 +583,9 @@ def pruefung_kopf_html(dateien):
         ampel = " · ".join(f"<span style='color:{STATUS_FARBE[k]}'>{st.get(k, 0)} {STATUS_TEXT[k]}</span>"
                            for k in ("korrekt", "unsicher", "reparierbar", "fehlerhaft") if st.get(k))
         teile = [x for x in (d.get("schema"), d.get("system"), f"Einheit {d.get('einheit')}" if d.get("einheit")
-                             else "", f"Genauigkeit der Datei {_tol(d.get('unsicherheit_mm'))} mm"
+                             else "", f"Genauigkeit der Datei {_tol_html(d.get('unsicherheit_mm'))} mm"
                              if d.get("unsicherheit_mm") else "",
-                             f"größte Toleranz {_tol(d.get('toleranz_max'))} mm ({d.get('toleranz_stufe')})"
+                             f"größte Toleranz {_tol_html(d.get('toleranz_max'))} mm ({d.get('toleranz_stufe')})"
                              if d.get("toleranz_max") is not None else "") if x]
         cad = d.get("cad_abgleich") or {}
         if d.get("cad_pruefwerte"):
@@ -589,6 +597,12 @@ def pruefung_kopf_html(dateien):
             teile.append("Reparatur-Proben: " + ", ".join(f"{n}× Klasse {k}" for k, n in sorted(d["reparaturen"].items())))
         if d.get("doppelte_koerper"):
             teile.append(f"<span style='color:{stil.ROT}'>{d['doppelte_koerper']} doppelte Körper</span>")
+        kz = d.get("kantenzahl") or {}
+        if kz.get("datei") is not None:
+            gleich = kz["datei"] == kz.get("gelesen")
+            teile.append(f"Kanten: Datei {kz['datei']}, gelesen {kz.get('gelesen')}" if gleich else
+                         f"<span style='color:{stil.ORANGE}'>Kanten: Datei {kz['datei']}, gelesen "
+                         f"{kz.get('gelesen')}</span> ({kz.get('hinweis')})")
         zeilen.append(f"<b>{name}</b>: {ampel}<br>" + " · ".join(teile))
     legende = " ".join(f"<span style='color:{STATUS_FARBE[k]}'>■</span> {STATUS_TEXT[k]}"
                        for k in ("korrekt", "unsicher", "reparierbar", "fehlerhaft", "Zukauf"))
@@ -609,7 +623,7 @@ def protokoll_html(z):
     tol = q.get("toleranz") or {}
     if tol:
         out.append("Toleranzen nach dem Einlesen [mm]: " + ", ".join(
-            f"{n} {_tol(tol.get(k))}" for n, k in (("größte", "max"), ("Mittel", "mittel"), ("Punkte", "punkte"),
+            f"{n} {_tol_html(tol.get(k))}" for n, k in (("größte", "max"), ("Mittel", "mittel"), ("Punkte", "punkte"),
                                                    ("Kanten", "kanten"), ("Flächen", "flaechen"))) +
             f" – Stufe {tol.get('stufe')}")
     out.append(f"Offene Kanten: {q.get('offene_kanten', 0)}, falsch orientierte Kanten: {q.get('falsch_orientiert', 0)}")
@@ -639,6 +653,33 @@ def protokoll_html(z):
                       else ""))
     if q.get("doppelt_zu"):
         out.append(f"Liegt deckungsgleich auf Körper {q['doppelt_zu']}.")
+    out += kanten_zeilen(q.get("kantenkatalog"))
     for h in q.get("hinweise") or ():
         out.append("• " + h)
     return "<br>".join(out)
+
+
+def kanten_zeilen(k):
+    """Kantenkatalog des Rohrs (step_kantenkatalog, NexTube-Recherche 30.11.2026) als Zeilen des Prüfprotokolls."""
+    if not k:
+        return []
+    ok = k.get("abdeckung") == 1.0 and not k.get("ausnahmen") and not k.get("schnitt_ohne_kontur")
+    farbe = stil.GRUEN if ok else stil.ORANGE
+    out = [f"Kanten: <b style='color:{farbe}'>{k.get('mit_datensatz', 0)} von {k.get('kanten', 0)} mit Datensatz</b>"
+           + (f", {k['schnitt_ohne_kontur']} Schnittkante(n) ohne Kontur" if k.get("schnitt_ohne_kontur") else "")
+           + (f", {len(k['ausnahmen'])} ohne Datensatz ({'; '.join(k['ausnahmen'][:3])})" if k.get("ausnahmen")
+              else "")]
+    if k.get("kurven"):
+        out.append("Kurvenarten: " + ", ".join(f"{n}× {a}" for a, n in k["kurven"].items()))
+    if k.get("rollen"):
+        out.append("Rollen: " + ", ".join(f"{n}× {r}" for r, n in k["rollen"].items()))
+    teile = [f"größte Kantentoleranz {_tol_html(k.get('max_tol_mm'))} mm"]
+    if k.get("max_abw_2d3d_mm") is not None:
+        teile.append(f"3D-Kurve zu Flächenkurve höchstens {_tol_html(k['max_abw_2d3d_mm'])} mm")
+    if k.get("ohne_flaechenkurve"):
+        teile.append(f"{k['ohne_flaechenkurve']} Kante(n) ohne Flächenkurve")
+    if k.get("max_abw_linie_mm") is not None:
+        teile.append(f"3D-Linie höchstens {_mm(k['max_abw_linie_mm'])} mm neben der Kontur "
+                     f"({k.get('max_abw_linie_kurve')})")
+    out.append(", ".join(teile))
+    return out

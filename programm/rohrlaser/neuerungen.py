@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.591", "<b>STEP-Import: jede Kante nachweisbar</b>. Für jedes Rohr legt die Messung zu jeder Kante der STEP "
+                "einen Datensatz an (Kurvenart wie Kreis, Ellipse oder B-Spline, Länge, Flächen, Toleranz, Rolle). "
+                "Die Importanalyse zeigt im Prüfprotokoll, ob alle Kanten erfasst sind, welche Kurvenarten vorkommen "
+                "und wie genau die 3D-Linien der Konturen liegen; je Datei die Kanten laut STEP gegen die gelesenen "
+                "[[geometriepruefung]]. Messwerte und Preise bleiben gleich.",
+     "STEP: Kantenkatalog je Rohr (jede Kante mit Kurvenart, Rolle, Toleranz), Abdeckung im Prüfprotokoll"],
     ["0.9.587", "<b>Rechte Maustaste auf ein Angebot</b>: <i>ERP-Nummer eingeben …</i> speichert die "
                 "Angebotsnummer aus dem ERP-System am Angebot; sie steht in der neuen Spalte <i>ERP-Nr.</i> der "
                 "Angebotsübersicht, die Suche findet sie, und die Dokumentenablage nutzt dieselbe Nummer. Dazu "

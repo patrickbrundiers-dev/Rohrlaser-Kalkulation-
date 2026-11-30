@@ -5636,6 +5636,15 @@ def kapitel_step(i):
            "Ein Klick auf eine Zeile zeigt das ganze Prüfprotokoll: Toleranzen, offene Kanten, Fehlerarten, Ergebnis "
            "der Reparatur-Probe vorher/nachher und den Vergleich mit dem CAD. Oben je Datei: STEP-Schema (AP203/AP214/"
            "AP242), CAD-System, Einheit und Genauigkeit der Datei.")
+    i.text("<b>Kantenkatalog</b> (ab 0.9.591): Für jedes Rohr legt die Messung zu <b>jeder Kante</b> der STEP einen "
+           "Datensatz an: Kurvenart (Gerade, Kreis, Ellipse, Hyperbel, Parabel, Bézier, B-Spline, Offset), Länge, "
+           "Toleranz, die Flächen links und rechts und die Rolle (Kontur, Schnittkante innen, Schnittflächenkante, "
+           "Naht, Modellkante wie Rundung oder Fase). Das Prüfprotokoll zeigt, wie viele Kanten einen Datensatz haben "
+           "(Ziel: alle), die Kurvenarten und Rollen, wie weit die 3D-Linie höchstens neben der echten Kontur liegt und "
+           "ob 3D-Kurve und Flächenkurve zusammenpassen. Oben je Datei steht die Zahl der Kanten laut STEP-Text gegen "
+           "die gelesenen Kanten; weicht sie ab, hat die Heilung beim Einlesen Kanten geteilt oder zusammengelegt. "
+           "Nahtkanten geschlossener Flächen werden nie als Schnitt gezählt. Der Katalog ändert keinen Messwert und "
+           "keinen Preis.")
     i.abschnitt("Plausibilität der Messung", marke="plausibilitaet")
     i.text("Seit 0.9.443 prüft der STEP-Import die <b>Messwerte</b> jedes Profils auf Ungewöhnliches, bevor "
            "kalkuliert wird. Ein Befund macht das Teil im Prüfdialog <b>gelb</b> mit dem Grund „Plausibilität: …“ "
