@@ -15,6 +15,7 @@ der Unterseite eines Flachstahls lagen im Editor an der Kante der Oberseite.
 Aufruf: python tests/test_konturen_matrix.py           Auswahl (jede Profilart, die kritischsten Konturen)
         python tests/test_konturen_matrix.py --alle    ganze Matrix (tests/test_konturen_matrix_alle.py, LANGSAM)
 """
+import math
 import os
 import sys
 import tempfile
@@ -32,10 +33,25 @@ from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 TOL = 0.1           # mm: Netz gegen Netz (wie test_ovalrohr_editor, step_gegenprobe.GRENZE)
 # Freistich R 0,5: beide Netze nähern den kleinen Bogen mit Sehnen an (FO60 0,106 mm bei Gegenprobe 0,04 mm)
-TOL_FEIN = {"Nasen_Freistich": 0.15}
+TOL_FEIN = {"Nasen_Freistich": 0.15, "Zahnende_A": 0.15}     # Zahnende: Spitze der V-Kerbe am Rundrohr
 GESCHLOSSEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval")
-AUSWAHL = ("Nasen_Freistich", "Schlitz_Ende", "Bohrung_Rundung", "Gehrung30")
+AUSWAHL = ("Nasen_Freistich", "Schlitz_Ende", "Bohrung_Rundung", "Gehrung30", "T_Nase_Ende", "Bajonett_Stufen")
 FORM = {p.name: p.form for p in mt.profile()}
+
+
+def _weitester(a, b_k, b_e):
+    """Größter Abstand eines Punkts der Linien a (je 1 mm) zu den Linien b: je Punkt die nähere von Konturlinie
+    (b_k, um rohr3d.ABSTAND über der Wand) und Linie eines Endes (b_e). Punktweise wie step_gegenprobe: eine Kante
+    kann teils zum Endumriss, teils zu einer Sonderkontur „Teil von Ende“ gehören (T-Nase mit Hinterschnitt)."""
+    sk, se, weit = wie._segs(b_k), wie._segs(b_e), 0.0
+    for p, q in wie._segs(a):
+        n = max(1, int(math.dist(p, q)))
+        for k in range(n + 1):
+            x = [p[i] + (q[i] - p[i]) * k / n for i in range(3)]
+            d = min([max(wie._dseg(x, s0, s1) - rohr3d.ABSTAND, 0.0) for s0, s1 in sk]
+                    + [wie._dseg(x, s0, s1) for s0, s1 in se] + [1e9])
+            weit = max(weit, d)
+    return weit
 
 
 def _editor_abstand(d, m):
@@ -45,10 +61,7 @@ def _editor_abstand(d, m):
     sn = ansicht3d.entpacken(m["_netz"])
     st = [z for a in ("K", "EA", "EB") for z in sn["l"].get(a, [])]
     mod_k, mod_e = n["l"].get("K", []), n["l"].get("EA", []) + n["l"].get("EB", [])
-    hin = max([wie._abstand([z], st) - rohr3d.ABSTAND for z in mod_k] + [wie._abstand([z], st) for z in mod_e] + [0])
-    her = max([min(wie._abstand([z], mod_e) if mod_e else 1e9, wie._abstand([z], mod_k) - rohr3d.ABSTAND
-                   if mod_k else 1e9) for z in st] + [0])
-    return max(hin, her)
+    return max(_weitester(mod_k, st, []), _weitester(mod_e, [], st), _weitester(st, mod_k, mod_e))
 
 
 def pruefen(nur=AUSWAHL):
