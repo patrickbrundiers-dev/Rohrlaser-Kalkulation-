@@ -3037,7 +3037,9 @@ def kapitel_angebot(i):
             "<i>Alle Vorschläge übernehmen</i>, <i>Einzeln prüfen …</i> und <i>Alle Vorschläge ablehnen</i>. "
             "Rechtsklick auf markierte Positionen bietet dasselbe für diese Positionen.",
             "In der Zelle <i>Gewinde · Zusatzarbeiten</i> einer Position mit Vorschlag stehen rechts <b>✓</b> "
-            "(übernehmen) und <b>✗</b> (ablehnen) für die Vorschläge dieser Position.",
+            "(übernehmen) und <b>✗</b> (ablehnen) für die Vorschläge dieser Position. Links daneben steht, was "
+            "vorgeschlagen ist (z. B. <i>＋ Feuerverzinken ?</i>); die Spalte wird dafür breit genug eingepasst, "
+            "sonst zeigt der Tooltip alle Vorschläge mit Herkunft.",
             "<i>Einzeln prüfen …</i> zeigt zuerst nur die offenen Punkte (Vorschläge, automatische, abgelehnte), "
             "gleiche Arbeitsgänge untereinander; <i>Alle Arbeitsgänge zeigen</i> blendet die gerechneten dazu. Mehrere "
             "Zeilen lassen sich markieren, die Knöpfe wirken auf alle markierten. <b>Alle N „Name“ annehmen</b> bzw. "
@@ -4964,7 +4966,7 @@ def kapitel_step(i):
             "<b>Nur nach den Maßen verdächtig</b> (kurzes dickwandiges Rohr wie eine Buchse Ø40/Ø25, dickes Profil "
             "ohne Normmaß): Prüfstatus <i>prüfen</i>, erst nach Anhaken übernommen. Steht das Rohr bzw. Profil in den "
             "Stammdaten, bleibt es ein Rohr/Profil (Hinweis <i>Profil steht in den Stammdaten</i>). Die "
-            "Ring-Stirnfläche eines dickwandigen Rohrs gilt nicht mehr als Boden einer Sackbohrung (seit 0.9.586: "
+            "Ring-Stirnfläche eines dickwandigen Rohrs gilt nicht mehr als Boden einer Sackbohrung (seit 0.9.587: "
             "Rohr Ø60,3 × 8,8 war <i>Drehteil, Sackbohrung</i>).",
             "<b>Modelliertes Gewinde</b> (seit 0.9.271): Gewindestangen, Schrauben und Gewindegänge, deren Flanken im "
             "CAD als echte Wendel gezeichnet sind, erkennt der Import vorab und misst sie gleich als Drehteil mit "
@@ -6707,7 +6709,7 @@ def kapitel_optimieren(i):
             "Modell wird zuerst an Ende A auf die STEP gelegt; weil die Skizze Walz- und Biegeradien nicht zeichnet, "
             "zählt an den Enden erst eine Abweichung über die Wandstärke, an den Konturen ab 0,25 mm. Eine Kante, die "
             "in der STEP zum Ende und im Editor zu einer Kontur gehört (Nasen mit Freistich am Ende sind im Editor "
-            "Sonderkonturen <i>Teil von Ende B</i>), gilt wie bei Rohren als gefunden (seit 0.9.586; vorher stand an "
+            "Sonderkonturen <i>Teil von Ende B</i>), gilt wie bei Rohren als gefunden (seit 0.9.587; vorher stand an "
             "L-, U-Profil und Flachstahl mit Nasen <i>weicht über 3 mm ab</i>). Geprüft wird das für jede Profilart "
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
             "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung).",
@@ -13871,7 +13873,7 @@ def kapitel_austausch(i):
            "Plätze. Ohne gemeinsamen Ordner zeigt die Seite nur die eigenen Bereiche. Angebots- und PPEASE-Ablage "
            "liegen oft auf großen Firmenordnern: sie werden höchstens 30 Sekunden lang eingelesen, die neuesten "
            "Ordner (höchste Nummer) zuerst; reicht das nicht, steht unten <i>nur teilweise eingelesen (sehr großer "
-           "Ordner, neueste zuerst)</i> (seit 0.9.586, vorher konnte das Einlesen Stunden dauern).", kurz=True)
+           "Ordner, neueste zuerst)</i> (seit 0.9.587, vorher konnte das Einlesen Stunden dauern).", kurz=True)
     i.liste("<b>Links</b>: Übersicht, <i>Neu für mich</i> (seit dem letzten Ansehen neu oder geändert), "
             "<i>Meine Aufgaben</i> (mir zugewiesen, nicht fertig), Favoriten, Zuletzt verwendet, <i>Wer arbeitet "
             "woran</i>; darunter die Bereiche <b>Gemeinsame Dateien</b>, <b>Mein Ordner</b> (persönlich), "
@@ -14434,7 +14436,7 @@ def kapitel_stammdaten(i):
            "<b>Angebote</b> und <b>Aufträge des Kunden</b>, <b>Dokumente und Anhänge</b>, <b>Archivierte Kunden</b> "
            "und die <b>Tabellenansicht</b> mit allen Feldern. Im Angebotskopf den Kunden wählen (oder mit <b>…</b> "
            "suchen bzw. neu anlegen; die Suche zeigt auch bei einigen tausend Kunden jeden Buchstaben sofort, seit "
-           "0.9.586 – vorher bis 50 Sekunden je Taste), dann kommen Anschrift, Ansprechpartner, Lieferadresse, Fracht-PLZ, "
+           "0.9.587 – vorher bis 50 Sekunden je Taste), dann kommen Anschrift, Ansprechpartner, Lieferadresse, Fracht-PLZ, "
            "Zahlungsbedingungen und Konditionen mit – nichts muss neu eingetippt werden.", kurz=True)
     i.genauer("Kundenübersicht")
     i.liste("Spalten: Kundennummer, Firma, Hauptansprechpartner, Ort, Telefon, E-Mail, Anzahl Angebote und Aufträge, "
@@ -14705,7 +14707,7 @@ def kapitel_stammdaten(i):
            "Biegeradien als Blech gekantet ([[bleche]]); ein Winkel mit Biegeradius ist immer ein Kantteil, "
            "<i>Kant-L</i> nur von Hand wählbar. UPN 50 bis 160 erkennt er auch mit den dünneren Steg- und "
            "Flanschdicken mancher Händlertabellen. Gewalzte UPN mit geneigten Flanschen (8 %) und Radius an der "
-           "Flanschkante, wie sie Hersteller-CADs zeichnen, sind U-Profile mit Normprofil (seit 0.9.586, vorher "
+           "Flanschkante, wie sie Hersteller-CADs zeichnen, sind U-Profile mit Normprofil (seit 0.9.587, vorher "
            "<i>offenes Sonderprofil</i>).", kurz=True)
     i.genauer("Felder")
     i.tabelle(["Profile", "Bedeutung"], [
@@ -18302,7 +18304,8 @@ def kapitel_einfacher_modus(i):
             "entfernen</i> (wie im Pro-Modus mit <i>Rückgängig</i> in der Einblendung).",
             "Schritt 3: <i>Materialpreise und Lieferlängen …</i> öffnet das Materialfenster des Pro-Modus; "
             "<i>Zusatzarbeiten hinzufügen …</i>, <i>Vorgeschlagene Arbeiten übernehmen</i> (übernimmt die erkannten "
-            "Arbeitsschritte wie Gewinde oder Senkungen), <i>Neu berechnen</i> und <i>Fracht berechnen …</i>.",
+            "Arbeitsschritte wie Gewinde oder Senkungen; daneben steht, was vorgeschlagen ist, z. B. "
+            "<i>Vorschläge: Feuerverzinken (2 Teile)</i>), <i>Neu berechnen</i> und <i>Fracht berechnen …</i>.",
             "Schritt 4: <i>Marge übernehmen</i>, <i>Zielmarge …</i> und <i>Mindestmarge …</i>.",
             "Schritt 5: <i>Angebot erstellen (PDF)</i>, <i>Vorschau aktualisieren</i>, <i>PDF öffnen</i>, <i>Per "
             "E-Mail senden …</i> (nur wenn die Funktion Angebot per Mail eingeschaltet ist), <i>Angebot "
