@@ -428,6 +428,7 @@ class StangenSeite(QWidget):
         self.rolle.setWidget(self.bild)
         # Übersicht: Tabelle + Detail
         self.tabelle = su.StangenTabelle()
+        self.tabelle.setMinimumHeight(40)          # rollt bei wenig Höhe (maximiertes Fenster auf 1280 × 680)
         self.filter = su.StangenFilter(self.tabelle)
         self.tabelle.gewaehlt.connect(self.stange_zeigen)
         self.tabelle.doppelklick.connect(lambda nr: self.stange_zeigen(nr, ansicht=DETAIL))
@@ -441,7 +442,11 @@ class StangenSeite(QWidget):
         ll.addWidget(self.tabelle, 1)
         uebersicht = QSplitter(Qt.Horizontal)
         uebersicht.addWidget(links)
-        uebersicht.addWidget(self.seiten_detail)
+        detail_rechts = QScrollArea()              # rollt bei wenig Höhe, statt dem Fenster eine Mindesthöhe aufzuzwingen
+        detail_rechts.setWidgetResizable(True)
+        detail_rechts.setFrameShape(QFrame.NoFrame)
+        detail_rechts.setWidget(self.seiten_detail)
+        uebersicht.addWidget(detail_rechts)
         uebersicht.setStretchFactor(0, 3)
         uebersicht.setStretchFactor(1, 2)
         uebersicht.setSizes([900, 600])

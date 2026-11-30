@@ -347,8 +347,11 @@ class StangenFilter(QWidget):
         self.suche.setPlaceholderText("Pos. oder Artikel suchen")
         self.suche.setClearButtonEnabled(True)
         self.suche.setMaximumWidth(240)
+        self.suche.setMinimumWidth(150)            # Platzhalter bleibt lesbar, auch im schmalen Staffel-Reiter
         self.abm = QComboBox()
-        self.abm.setMinimumWidth(200)
+        self.abm.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.abm.setMinimumContentsLength(12)      # lange Abmessungen kürzen statt die Zeile zu verbreitern
+        self.abm.setMaximumWidth(260)
         self.auff = QToolButton()
         self.auff.setText("Nur auffällige")
         self.auff.setCheckable(True)

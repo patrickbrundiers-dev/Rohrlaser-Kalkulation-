@@ -141,4 +141,7 @@ t2.grab()
 sortieren = time.perf_counter() - t0
 assert t2.modell.rowCount() == 5000 and dauer < 3.0 and sortieren < 3.0, (dauer, sortieren)
 ok(f"5.000 Stangen: füllen + zeichnen {dauer * 1000:.0f} ms, sortieren {sortieren * 1000:.0f} ms")
-print("Alle Tests OK")
+print("Alle Tests OK", flush=True)
+# Viele Qt-Objekte (5.000 Stangen): ohne Aufräumen beim Interpreter-Ende stürzte Qt unter Last gelegentlich ab
+sys.stdout.flush()
+os._exit(0)
