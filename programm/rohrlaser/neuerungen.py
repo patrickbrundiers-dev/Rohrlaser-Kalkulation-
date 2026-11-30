@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.588", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
+    ["0.9.589", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
                 "Kundenartikels, sondern – falls vorhanden – <i>Unsere Artikel-Nr.</i> des Einkaufsartikels der "
                 "Rohrabmessung aus dem ERP-Import (auch in der Materialliste als PDF). Mit dem internen Einkauf "
                 "kommt keine zweite Begrüßung mehr: die Anrede des Empfängers ersetzt die der Vorlage, auch ohne "
@@ -29,6 +29,19 @@ NEUERUNGEN = [
                 "Gruß schon). Bei Blechteilen wiederholt <i>für Artikel …</i> die Art.-Nr. nicht mehr "
                 "[[materialanfrage]].",
      "Materialanfrage-Mail: EK-Artikelnummer statt Kundenartikel bei Rohr, eine Begrüßung, kein doppelter Gruß"],
+    ["0.9.588", "<b>Supportpaket komplett durchgesehen</b>: Die <b>Kundensuche</b> (<i>Kunde für das Angebot "
+                "wählen</i>) hing bei rund 3.000 Kunden bis 50 Sekunden je Taste; jetzt sofort. Ursache war das "
+                "Neu-Füllen von Tabellen mit Spaltenbreite nach Inhalt, das ist im ganzen Programm behoben "
+                "[[kunden]]. Der <b>einfache Modus</b> direkt nach dem Öffnen eines Angebots meldet keinen Fehler "
+                "mehr, sondern zeigt <i>Angebot wird geladen …</i>. Die Seite <b>Austausch</b> liest Angebots- und "
+                "PPEASE-Ablage höchstens 30 Sekunden, neueste Ordner zuerst (vorher über zwei Stunden) [[austausch]]. "
+                "Aus der Prüfsammlung: gewalzte <b>UPN</b> mit geneigten Flanschen sind U-Profile mit Normprofil, "
+                "dickwandige Rohre werden nicht mehr <i>Drehteil, Sackbohrung</i> [[profile]]. "
+                "<b>Konturen-Matrix</b>: jede Profilart (Rund-, Quadrat-, Rechteck-, Flachovalrohr, L-, U-Profil, "
+                "Flachstahl) mit denselben kritischen Konturen gegen die STEP geprüft; Nasen mit Freistich am Ende "
+                "liegen jetzt auch an L-, U-Profil und Flachstahl im Editor wie in der STEP (vorher 8–11 mm "
+                "<i>Abweichung</i>, Freistiche der Flachstahl-Unterseite an der falschen Kante).",
+     "Supportpaket: Kundensuche sofort, Austausch schneller, UPN erkannt, Konturen-Matrix für alle Profilarten"],
     ["0.9.587", "<b>Rechte Maustaste auf ein Angebot</b>: <i>ERP-Nummer eingeben …</i> speichert die "
                 "Angebotsnummer aus dem ERP-System am Angebot; sie steht in der neuen Spalte <i>ERP-Nr.</i> der "
                 "Angebotsübersicht, die Suche findet sie, und die Dokumentenablage nutzt dieselbe Nummer. Dazu "

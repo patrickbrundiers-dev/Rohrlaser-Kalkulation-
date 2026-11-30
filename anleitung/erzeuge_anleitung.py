@@ -4981,7 +4981,9 @@ def kapitel_step(i):
             "aussieht) ist ein Frästeil (seit 0.9.240).",
             "<b>Nur nach den Maßen verdächtig</b> (kurzes dickwandiges Rohr wie eine Buchse Ø40/Ø25, dickes Profil "
             "ohne Normmaß): Prüfstatus <i>prüfen</i>, erst nach Anhaken übernommen. Steht das Rohr bzw. Profil in den "
-            "Stammdaten, bleibt es ein Rohr/Profil (Hinweis <i>Profil steht in den Stammdaten</i>).",
+            "Stammdaten, bleibt es ein Rohr/Profil (Hinweis <i>Profil steht in den Stammdaten</i>). Die "
+            "Ring-Stirnfläche eines dickwandigen Rohrs gilt nicht mehr als Boden einer Sackbohrung (seit 0.9.588: "
+            "Rohr Ø60,3 × 8,8 war <i>Drehteil, Sackbohrung</i>).",
             "<b>Modelliertes Gewinde</b> (seit 0.9.271): Gewindestangen, Schrauben und Gewindegänge, deren Flanken im "
             "CAD als echte Wendel gezeichnet sind, erkennt der Import vorab und misst sie gleich als Drehteil mit "
             "Merkmal <i>Außen- bzw. Innengewinde Ø… modelliert</i> (Ø = Gewinde-Nenndurchmesser; ist nur der "
@@ -6721,7 +6723,12 @@ def kapitel_optimieren(i):
             "Prüfdialog geändert wurde (dort ist die Abweichung gewollt). Ebene Gehrungen werden wie konstruiert "
             "verglichen. Offene Profile (L, U, C, Flachstahl, seit 0.9.223) liegen im Editor anders im Raum: ihr "
             "Modell wird zuerst an Ende A auf die STEP gelegt; weil die Skizze Walz- und Biegeradien nicht zeichnet, "
-            "zählt an den Enden erst eine Abweichung über die Wandstärke, an den Konturen ab 0,25 mm.",
+            "zählt an den Enden erst eine Abweichung über die Wandstärke, an den Konturen ab 0,25 mm. Eine Kante, die "
+            "in der STEP zum Ende und im Editor zu einer Kontur gehört (Nasen mit Freistich am Ende sind im Editor "
+            "Sonderkonturen <i>Teil von Ende B</i>), gilt wie bei Rohren als gefunden (seit 0.9.588; vorher stand an "
+            "L-, U-Profil und Flachstahl mit Nasen <i>weicht über 3 mm ab</i>). Geprüft wird das für jede Profilart "
+            "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
+            "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung).",
             "<b>Gegenprobe schon vor dem Prüfdialog</b> (seit 0.9.294): Dieselbe Gegenprobe läuft jetzt, bevor das "
             "Fenster <i>STEP-Import prüfen</i> aufgeht. Liegt das Modell des Schneidweg-Rechners auf 0,1 mm wie die "
             "STEP, steht im Hinweis <i>3D-Gegenprobe: Editor liegt wie die STEP</i>. Ein Rohr, das nur gelb war, "
@@ -13899,7 +13906,10 @@ def kapitel_austausch(i):
            "einem Kollegen zuweisen, kommentieren und alte Fassungen zurückholen, ohne den Windows-Explorer. Es gibt "
            "<b>keinen Server</b>: die Dateien liegen im gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]) im "
            "Unterordner <b>Austausch</b>, Zuordnung, Status und Kommentare gehen mit dem normalen Abgleich an alle "
-           "Plätze. Ohne gemeinsamen Ordner zeigt die Seite nur die eigenen Bereiche.", kurz=True)
+           "Plätze. Ohne gemeinsamen Ordner zeigt die Seite nur die eigenen Bereiche. Angebots- und PPEASE-Ablage "
+           "liegen oft auf großen Firmenordnern: sie werden höchstens 30 Sekunden lang eingelesen, die neuesten "
+           "Ordner (höchste Nummer) zuerst; reicht das nicht, steht unten <i>nur teilweise eingelesen (sehr großer "
+           "Ordner, neueste zuerst)</i> (seit 0.9.588, vorher konnte das Einlesen Stunden dauern).", kurz=True)
     i.liste("<b>Links</b>: Übersicht, <i>Neu für mich</i> (seit dem letzten Ansehen neu oder geändert), "
             "<i>Meine Aufgaben</i> (mir zugewiesen, nicht fertig), Favoriten, Zuletzt verwendet, <i>Wer arbeitet "
             "woran</i>; darunter die Bereiche <b>Gemeinsame Dateien</b>, <b>Mein Ordner</b> (persönlich), "
@@ -14461,7 +14471,8 @@ def kapitel_stammdaten(i):
            "<b>Neuen Kunden anlegen</b>, <b>Kunden bearbeiten</b>, <b>Ansprechpartner</b>, <b>Kundenhistorie</b>, "
            "<b>Angebote</b> und <b>Aufträge des Kunden</b>, <b>Dokumente und Anhänge</b>, <b>Archivierte Kunden</b> "
            "und die <b>Tabellenansicht</b> mit allen Feldern. Im Angebotskopf den Kunden wählen (oder mit <b>…</b> "
-           "suchen bzw. neu anlegen), dann kommen Anschrift, Ansprechpartner, Lieferadresse, Fracht-PLZ, "
+           "suchen bzw. neu anlegen; die Suche zeigt auch bei einigen tausend Kunden jeden Buchstaben sofort, seit "
+           "0.9.588 – vorher bis 50 Sekunden je Taste), dann kommen Anschrift, Ansprechpartner, Lieferadresse, Fracht-PLZ, "
            "Zahlungsbedingungen und Konditionen mit – nichts muss neu eingetippt werden.", kurz=True)
     i.genauer("Kundenübersicht")
     i.liste("Spalten: Kundennummer, Firma, Hauptansprechpartner, Ort, Telefon, E-Mail, Anzahl Angebote und Aufträge, "
@@ -14731,7 +14742,9 @@ def kapitel_stammdaten(i):
            "U oder C mit diesen Maßen erkennt der STEP-Import als Profil für den Rohrlaser, andere Kantteile mit "
            "Biegeradien als Blech gekantet ([[bleche]]); ein Winkel mit Biegeradius ist immer ein Kantteil, "
            "<i>Kant-L</i> nur von Hand wählbar. UPN 50 bis 160 erkennt er auch mit den dünneren Steg- und "
-           "Flanschdicken mancher Händlertabellen.", kurz=True)
+           "Flanschdicken mancher Händlertabellen. Gewalzte UPN mit geneigten Flanschen (8 %) und Radius an der "
+           "Flanschkante, wie sie Hersteller-CADs zeichnen, sind U-Profile mit Normprofil (seit 0.9.588, vorher "
+           "<i>offenes Sonderprofil</i>).", kurz=True)
     i.genauer("Felder")
     i.tabelle(["Profile", "Bedeutung"], [
         ["<b>Profil-ID</b>", "Name des Profils, z. B. <i>RR 42,4x2,0</i>, <i>QR 40x40x3</i>, <i>RE 60x40x3</i>, "
