@@ -213,6 +213,42 @@ def entmarken(name, umgebung=None):
         pass
 
 
+def _pid_lebt(pid):
+    """Läuft der Prozess pid noch? Dann ist sein Marker kein Absturz, sondern ein zweites Programm (oder ein
+    gleichzeitiger Testlauf) mitten in derselben Stelle. Im Zweifel False (wie bisher: Marker wird Sperre)."""
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            k = ctypes.WinDLL("kernel32", use_last_error=True)
+            k.OpenProcess.restype = wintypes.HANDLE
+            h = k.OpenProcess(0x1000, False, pid)              # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h:
+                return False
+            try:
+                code = wintypes.DWORD()
+                return bool(k.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259   # STILL_ACTIVE
+            finally:
+                k.CloseHandle(h)
+        except (OSError, AttributeError):
+            return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True                     # gibt es, gehört nur einem anderen Benutzer
+    except OSError:
+        return False
+    return True
+
+
 def blockiert(name, umgebung=None):
     """Ist die Stelle gesperrt? Ergebnis: dict(version, seit, …) der Sperre oder None. Ein Marker eines früheren
     Laufs wird dabei zur Sperre (das Programm ist an dieser Stelle gestorben). Sperren einer anderen
@@ -221,7 +257,7 @@ def blockiert(name, umgebung=None):
         m = _marker(name, umgebung)
         if m.is_file():
             d = _lesen(m)
-            if d.get("pid") != os.getpid():
+            if d.get("pid") != os.getpid() and not _pid_lebt(d.get("pid")):
                 _schreiben(_sperre(name, umgebung), dict(d, gesperrt=zahlen.jetzt_text()))
                 m.unlink(missing_ok=True)
                 try:

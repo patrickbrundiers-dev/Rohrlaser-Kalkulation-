@@ -129,6 +129,22 @@ sp.write_text(json.dumps(d), encoding="utf-8")
 assert laufwaechter.blockiert("probe", UMG) is None and not sp.exists()     # neue Version: neuer Versuch
 ok("Riskante Stelle: Absturz-Marker wird Sperre, gilt nur für dieselbe Version")
 
+import subprocess  # noqa: E402
+laufwaechter._bestaetigt.clear()
+laufwaechter.markieren("probe", UMG)
+anderer = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+try:
+    d = json.loads(m.read_text(encoding="utf-8"))
+    d["pid"] = anderer.pid                                   # zweites Programm/Testlauf gerade an derselben Stelle
+    m.write_text(json.dumps(d), encoding="utf-8")
+    assert laufwaechter.blockiert("probe", UMG) is None and m.is_file() and not laufwaechter._sperre("probe", UMG).exists()
+finally:
+    anderer.kill()
+    anderer.wait()
+assert laufwaechter.blockiert("probe", UMG) is not None      # Prozess weg: jetzt ist es ein Absturz
+laufwaechter.freigeben("probe", UMG)
+ok("Riskante Stelle: Marker eines noch laufenden Prozesses wird keine Sperre (gleichzeitige Läufe)")
+
 laufwaechter._bestaetigt.clear()
 laufwaechter.markieren("nie_fertig", UMG)
 assert laufwaechter._marker("nie_fertig", UMG).is_file()
