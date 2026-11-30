@@ -36,7 +36,7 @@ SEITEN = (
           "Gilt nur für diesen Arbeitsplatz; der Abgleich mit den Kollegen ändert diese Werte nicht.",
           (_a("Benutzer", "benutzer_name benutzer_kuerzel benutzer_email benutzer_telefon"),
            _a("Ansicht", "ansicht_thema ansicht_schrift ansicht_dichte ansicht_hilfe ansicht_3d eingabe_richtung "
-                         "stangenbild_popup angebote_zeitraum"),
+                         "angebote_zeitraum"),
            _a("Ordner", "ablageordner step_ordner anfrage_ordner sicherung_ordner2"),
            _a("Gemeinsamer Ordner", "teilen_ordner teilen_takt teilen_meldung nummern_vorrat"),
            _a("E-Mail-Signatur", "anfrage_outlook_signatur anfrage_signatur"),
@@ -234,7 +234,7 @@ SEITE = {s.schluessel: s for s in SEITEN}
 # Schritt 3): aus = 0 bzw. leer, der letzte Wert bleibt gemerkt (WERT_GEMERKT, nur dieser Arbeitsplatz) und kommt beim
 # Einschalten zurück; ohne gemerkten Wert gilt der Wert hier.
 WERT_SCHALTER = {"nachfassen_tage": 10, "auto_optimieren_bis": 100, "mindestmarge": 0.10, "zielmarge": 0.15, "staffeln_standard": "1; 2; 5",
-                 "teilen_takt": 1.0, "stangenbild_popup": 1.0,
+                 "teilen_takt": 1.0,
                  # Vorschläge vom 02.11.2026 (Vorgabe aus)
                  "finanz_zins": 0.06, "runden_stueck": 0.05, "runden_gesamt": 5.0, "neuteil_zuschlag": 0.05,
                  "freigabe_ab": 25000.0, "freigabe_marge": 0.10,
