@@ -41,6 +41,9 @@ SCHNELLWAHL = (-45, -30, 0, 30, 45)
 GRENZE_ABS = 89.0          # mehr ist geometrisch kein Schwenk mehr
 ENDE_A, ENDE_B, BOHRUNG = "Gehrung 3D Ende A", "Gehrung 3D Ende B", "Bohrung 3D"
 V_INNEN = "Knick 3D Innenwand"
+SONDER_A, SONDER_B = "Ende 3D A", "Ende 3D B"      # Ende mit schräger Schnittfläche ohne Gehrung (30.11.2026)
+SCHWENK_AB = 0.5                        # Grad: ab diesem gemessenen Schwenk ist ein Ende eine 3D-Bearbeitung
+OHNE_3D = ("Gravur", "Text-Gravur", "Flowdrill", "Senkung")    # nicht bzw. nicht schräg geschnitten
 KONTUR_3D = "Kontur 3D"                 # Sonderkontur mit schräger Schnittfläche (STEP gemessen, Patrick 25.11.2026)          # Knickrahmen mit schräger Innenwand (knickrahmen.py, schraeg)
 
 
@@ -141,6 +144,32 @@ def gehrung_begrenzen(winkel, m=None):
     grenze = min(-lo, hi)
     v = min(w, grenze)
     return v, (f"Gehrung in 3D wurde auf {_zahl(v)}° begrenzt (Eingabe {_zahl(w)}°)." if v != w else None)
+
+
+def ende_schwenk(e):
+    """Gemessener Schwenk [°] eines Endes ohne Gehrung, dessen Schnittfläche nicht senkrecht zur Oberfläche steht
+    (komplexes Ende bzw. Endkontur aus der STEP, z. B. Schlitz mit parallelen Flanken in der Rundung; Patrick
+    30.11.2026: 3D-Bearbeitung für alle Konturen). 0 = keiner: Gehrung (dort zählt der Gehrungswinkel), Sattel,
+    Gegenrohr, Schwenk unter 0,5° oder nicht gemessen."""
+    if not isinstance(e, dict) or _z(e.get("winkel")) or _z(e.get("winkel_b")) or _z(e.get("sattel")) \
+            or e.get("gegen"):
+        return 0.0
+    w = e.get("schwenk")
+    if isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(w):
+        return 0.0
+    return abs(float(w)) if abs(w) >= SCHWENK_AB else 0.0
+
+
+def kontur_neigung(e, m=None):
+    """Schräg geschnittene Kontur (jede Art außer Bohrung, Gravur, Flowdrill, Senkung) mit Häkchen 3D und Neigung
+    längs/quer: (längs, quer, Gesamtneigung, Hinweis) begrenzt wie die Bohrung in 3D, None ohne 3D bzw. ohne
+    Neigung (0° = senkrecht zur Wand = 2D). ValueError bei ungültigem Winkel."""
+    if not isinstance(e, dict) or not e.get("d3") or e.get("art") in OHNE_3D + ("Bohrung", "V-Ausschnitt"):
+        return None
+    if e.get("neigung_l") in (None, "", 0, 0.0) and e.get("neigung_q") in (None, "", 0, 0.0):
+        return None
+    l_, q_, g, h = neigung_begrenzen(e.get("neigung_l"), e.get("neigung_q"), m)
+    return (l_, q_, g, h) if g else None
 
 
 def wirksame_dicke(wand, winkel):
@@ -297,6 +326,19 @@ def bearbeitungen(p, m=None, einstiche_ende=1, profil=None):
             z.update(laenge=_z(p.get(schnitt)), fase=True)
             erg.append(z)
             continue
+        schwenk = ende_schwenk(e)
+        if schwenk:
+            # Ende ohne Gehrung mit schräger Schnittfläche wie in der STEP: Kopf um den gemessenen Schwenk
+            z.update(art=SONDER_A if s == "a" else SONDER_B, winkel_eingabe=schwenk, schwenk=True)
+            try:
+                z["winkel"], z["hinweis"] = gehrung_begrenzen(schwenk, m)
+                if z["hinweis"]:
+                    z["hinweis"] = z["hinweis"].replace("Gehrung in 3D", "Ende in 3D")
+            except ValueError as f:
+                z.update(winkel=None, fehler=str(f))
+            z["laenge"] = _z(p.get(schnitt))
+            erg.append(z)
+            continue
         try:
             z["winkel"], z["hinweis"] = gehrung_begrenzen(e.get("winkel"), m)
         except ValueError as f:
@@ -338,6 +380,34 @@ def bearbeitungen(p, m=None, einstiche_ende=1, profil=None):
             x = e.get("x")
             z["abstand_b"] = max(0.0, lg - _z(x)) if lg > 0 and isinstance(x, (int, float)) else 0.0
             erg.append(z)
+            continue
+        if e.get("d3") and e.get("art") != "Bohrung":
+            # jede andere geschnittene Kontur mit Neigung (Patrick 30.11.2026: 3D für alle Konturen): Kopf um die
+            # Gesamtneigung geschwenkt, Länge und Hüllmaß der Kontur außen wie in 2D
+            try:
+                ng = kontur_neigung(e, m)
+            except ValueError as f:
+                erg.append(dict(art=KONTUR_3D, winkel_eingabe=(e.get("neigung_l"), e.get("neigung_q")), laengs=None,
+                                quer=None, winkel=None, anzahl=int(_z(e.get("anzahl")) or 1), einstiche=1,
+                                huelle=None, hinweis=None, fehler=str(f), ende=False, laenge=0.0, abstand_b=0.0))
+                continue
+            if ng:
+                from . import schneidweg
+                try:
+                    lg_k, hk, n_k = schneidweg.kontur(e)
+                except ValueError:
+                    continue            # fehlende Maße meldet schneidweg.rechnen
+                if _z(e.get("gemessen")) > 0:
+                    lg_k = _z(e["gemessen"])
+                n_k *= 1 + len(e.get("kopien") or ())
+                z = dict(art=KONTUR_3D, winkel_eingabe=(e.get("neigung_l"), e.get("neigung_q")), laengs=ng[0],
+                         quer=ng[1], winkel=ng[2], anzahl=max(int(n_k), 0), einstiche=1, huelle=hk,
+                         hinweis=ng[3].replace("Neigung", f"{e.get('art')}: Neigung") if ng[3] else None,
+                         fehler=None, ende=False, laenge=lg_k)
+                x = e.get("x")
+                z["abstand_b"] = max(0.0, lg - _z(x)) if lg > 0 and isinstance(x, (int, float)) \
+                    and not isinstance(x, bool) else 0.0
+                erg.append(z)
             continue
         if not e.get("d3") or e.get("art") != "Bohrung":
             continue

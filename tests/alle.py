@@ -140,6 +140,7 @@ TESTS = [
     ("test_step_enden_editor.py", {}),
     ("test_ovalprofile.py", {}),
     ("test_ovalrohr_editor.py", QT),
+    ("test_3d_alle_konturen.py", QT),
     ("test_konturen_matrix.py", QT),
     ("test_supportpaket_3011.py", QT),
     ("test_fehler_0111.py", QT),

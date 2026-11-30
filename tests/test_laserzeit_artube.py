@@ -115,7 +115,9 @@ NEU = ("drehen", "messen", "anfahrweg", "abfall", "entnahme")
 z0, s0, e0 = angebot(feste_zeiten.setzen(Datenbank(tmp / "alt.db")))
 assert all(not z[f"zeit_{n_}"] for z in z0 for n_ in NEU if n_ != "abfall") and not s0["beladung_extra_s"]
 # Rechteck 150 × 30 > 80 mm: 3 Mikrostege, jeder ein neuer Einstich (Patrick 16.11.2026)
-nah(z0[0]["zeit_abfall"], 3 * z0[0]["einstechzeit"], "Mikrostege = Einstiche")
+# Patrick 30.11.2026: sie zählen bei den Einstichen mit (Anzahl und Einstichzeit), nicht mehr im Posten Abfall
+assert not z0[0]["zeit_abfall"] and z0[0]["einstiche_abfall"] == 3, (z0[0]["zeit_abfall"], z0[0]["einstiche_abfall"])
+nah(z0[0]["zeit_einstiche"], z0[0]["einstiche_teil"] * z0[0]["einstechzeit"], "Mikrostege = Einstiche")
 ok(f"Z2 ohne neue Felder: neue Zeitanteile 0, Laser brutto Q1 {z0[0]['laser_brutto']:.2f} s")
 
 MASCH = dict(zeit_drehen=2.0, zeit_ausrichten=15, active_tilt="ja", abfall_max=100, anfahrweg=3.0,
@@ -131,6 +133,7 @@ nah(a["zeit_entnahme"], 5.0, "Entnahme")      # höchstens 5 s (entnahme_max, 19
 nah(a["zeit_anfahrweg"], 60 * 6 * 3.0 / a["vorschub_klein"], "Anfahrweg 6 Innenkonturen")    # 4 + 1 + 1
 assert a["zeit_abfall"] > 0
 mehr = sum(a[f"zeit_{n_}"] - (b[f"zeit_{n_}"] or 0) for n_ in NEU) + a["zeit_anfahren"] - (b["zeit_anfahren"] or 0)
+mehr += a["zeit_einstiche"] - b["zeit_einstiche"]      # Einstiche der Abfallschnitte bzw. Mikrostege (30.11.2026)
 nah(a["laser_brutto"], b["laser_brutto"] + mehr, "Laser brutto = vorher + neue Anteile")
 nah(a["zeit_anfahren"], 8 * 1.0 - 3 * 0.5, "Anfahren mit Active Tilt (3 weitere Löcher)")
 assert not z1[1]["zeit_entnahme"]
@@ -138,7 +141,8 @@ n_u = sum(1 for s in e1["stangen"] if s["profil"] == "UPN 40")
 nah(s1["beladung_extra_s"], 15 * n_u, "Ausrichten U-Profil je Stange")
 nah(s1["stangenwechsel_s"], s0["stangenwechsel_s"] + 15 * n_u, "Stangenwechsel + Ausrichten")
 if a.get("zeit_gas") is not None and b.get("zeit_gas") is not None:
-    nah(a["zeit_gas"] - b["zeit_gas"], a["zeit_anfahrweg"] - b["zeit_anfahrweg"] + a["zeit_abfall"] - b["zeit_abfall"],
+    nah(a["zeit_gas"] - b["zeit_gas"], a["zeit_anfahrweg"] - b["zeit_anfahrweg"] + a["zeit_abfall"] - b["zeit_abfall"]
+        + a["zeit_einstiche"] - b["zeit_einstiche"],
         "Gas nur für Anfahrweg und Abfall")
 ok(f"Z3 mit Feldern: Drehen {a['zeit_drehen']:.1f} s, Messen {a['zeit_messen']:.1f} s, Anfahrweg "
    f"{a['zeit_anfahrweg']:.2f} s, Abfall {a['zeit_abfall']:.2f} s, Entnahme 5 s, Tilt −1,5 s, Ausrichten {n_u} × 15 s")

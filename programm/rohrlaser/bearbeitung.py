@@ -102,8 +102,12 @@ def liste(schritte, t, grenzen, satz=0.0, gas_eur_h=0.0):
                         gruppe=REST, schritt=None))
     for schl, name in REST_ANTEILE:
         s = _n(anteile.get(schl))
+        n_ab = _n(t.get("einstiche_abfall")) if schl == "abfall" else 0.0
+        if n_ab:        # Einstiche der Abfallschnitte und Mikrostege (Patrick 30.11.2026): in dieser Zeile zeigen
+            s += n_ab * _n(l)
+            name = f"{name} ({rechnen.zahl(n_ab, 0 if abs(n_ab - round(n_ab)) < 1e-9 else 1)} eigene Einstiche)"
         if s:
-            out.append(dict(nr=None, art=REST, text=name, klasse="", laenge=0.0, einstiche=0, s=s,
+            out.append(dict(nr=None, art=REST, text=name, klasse="", laenge=0.0, einstiche=n_ab, s=s,
                             eur=kosten(s, gas=schl not in OHNE_GAS), gruppe=REST, schritt=None))
     rest = sum(_n(x) for x in anteile.values()) - sum(x["s"] for x in out)
     if abs(rest) >= TOL:

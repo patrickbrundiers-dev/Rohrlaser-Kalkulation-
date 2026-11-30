@@ -3850,7 +3850,8 @@ def _schneidzeit_teile_rechnen(p, kopf, wand, tabellen, k):
     anteile = baustein_faktoren_anwenden(zeitanteile(p, v, d3["mehr"] if d3 else 0, ez, ta, neben,
                                                      extra, f_ecke), m,
                                          kategorie(p.get("werkstoff_id"), k) if k else (sd or {}).get("kategorie"))
-    return dict(sd=sd, vorschuebe=v, d3=d3, ez=ez, ta=ta, anteile=anteile, f_ecke=f_ecke, dyn=vz is not None)
+    return dict(sd=sd, vorschuebe=v, d3=d3, ez=ez, ta=ta, anteile=anteile, f_ecke=f_ecke, dyn=vz is not None,
+                einstiche_abfall=_n(extra.get("einstiche_abfall")))
 
 
 ZEITANTEILE = ("gross", "mittel", "klein", "gravur", "gravur_anbau", "einstiche", "anfahren", "d3", "ecken", "doppel",
@@ -3982,7 +3983,8 @@ def zeitanteile(p, vorschuebe, mehr_3d=0, enden=None, anfahr=0.0, neben=0.0, ext
                     klein=60 * _n(p.get("klein_mm")) / j, gravur=60 * (_n(p.get("gravur")) - gravur_anbau(p) + (_n(x["gravur_artikel"]) if "gravur_artikel" in x
                                                                               else gravur_artikel(p))) / kv,
                     gravur_anbau=60 * gravur_anbau(p) / kv,
-                    einstiche=max(0.0, _n(p.get("einstiche")) * _n(l) - _n(x.get("einstich_frei"))),
+                    einstiche=max(0.0, _n(p.get("einstiche")) * _n(l) - _n(x.get("einstich_frei")))
+                    + _n(x.get("einstich_abfall")),
                     anfahren=(_n(x["anfahren_dyn"]) if x.get("anfahren_dyn") is not None else
                               max(0.0, _n(p.get("einstiche")) * _n(anfahr) - _n(x.get("tilt")))),
                     d3=_n(mehr_3d),
@@ -4970,6 +4972,7 @@ def _laserzeit(p, w, kopf, k, tabellen, ein, zus, pruefzeit_anbau, f_laser=1.0):
         gas_s = max(0.0, _n(mz) - nz_gas - sum(_n(anteile.get(n)) for n in OHNE_GAS))
     return dict(sd=sd, wand=w["wand_schneiden"], vorschuebe=(h, i_, j, kv, l), mz=mz, d3=d3, ez=ez, anteile=anteile, ein=ein, nz=nz,
                 manuell=manuell, zeit_extra=zeit_extra, pruef=pruef, oz=oz, gas_s=gas_s, dyn=t.get("dyn", False),
+                einstiche_abfall=_n(t.get("einstiche_abfall")),
                 f_laser=1.0 if manuell else _n(f_laser))
 
 
@@ -5481,7 +5484,8 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
         z.update(zeit_3d_gesamt=d3["zeit"] if d3 else None, mm_3d=d3["laenge"] if d3 else None,
                  bearbeitungen_3d=d3["anzahl"] if d3 else None)
         z.update(mm_gross=gross_rest(p), mm_mittel=_n(p.get("mittel_mm")), mm_klein=_n(p.get("klein_mm")),
-                 mm_gravur=_n(p.get("gravur")) + gravur_artikel(p, kopf), mm_gravur_anbau=gravur_anbau(p), einstiche_teil=_n(p.get("einstiche")))
+                 mm_gravur=_n(p.get("gravur")) + gravur_artikel(p, kopf), mm_gravur_anbau=gravur_anbau(p), einstiche_teil=_n(p.get("einstiche")) + _n(v.get("einstiche_abfall")),
+                 einstiche_abfall=_n(v.get("einstiche_abfall")))
         pz = 0.0        # Gewinde nur mit € je Stück, keine Zeit (Patrick 22.10.2026)
         gp = gewinde_preis(p.get("gewinde"), tabellen["gewinde"], gewinde_preise_position(p))
         # Schneidgas je Stunde Laserzeit nach dem Gas der Schneiddaten (Plan B1)

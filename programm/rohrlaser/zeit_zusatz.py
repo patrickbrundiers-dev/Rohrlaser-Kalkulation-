@@ -313,7 +313,7 @@ def ende_abfall(p, m, k, wand, einst=None):
     n, mm, st = 0, 0.0, 0
     for mid, s in ((sf.ENDE_A, "a"), (sf.ENDE_B, "b")):
         if sf.ende_sonder(e.get(s)) and zz.get(mid):
-            ea = sf.ende_abfall(zz[mid][0], mid, rg, wand)
+            ea = sf.ende_abfall(sf.ende_zug(zz[mid]), mid, rg, wand)
             if ea:
                 n, mm, st = n + len(ea["schnitte"]), mm + ea["mm"], st + len(ea["stege"])
     if type(n) is int and type(st) is int and type(mm) in (int, float):
@@ -457,23 +457,28 @@ def entnahme_s(p, m, k, einst=None):
 
 def anteile(p, m, k, wand, vorschub, anfahr, innen, gas=None, zeit_ecke=0.0, f_ecke=1.0, einst=None):
     """Zusätzliche Zeitanteile je Teil [s]: dict(drehen, messen, anfahrweg, abfall, entnahme, tilt (Ersparnis beim
-    Anfahren), ecken_innen (Eckzeit der Innenkonturen über die Kante, H3)); vorschub = wirksame Vorschübe."""
+    Anfahren), ecken_innen (Eckzeit der Innenkonturen über die Kante, H3), einstiche_abfall (Anzahl der Einstiche
+    der Abfallschnitte und Mikrostege, Mikrosteg mit seinem Anteil), einstich_abfall (deren Einstichzeit; zählt bei
+    den Einstichen, nicht in abfall)); vorschub = wirksame Vorschübe."""
     h, i_, j, _, l = vorschub
     _, form = _form(p, k)
     out = dict(drehen=drehen_s(p, m), messen=messen_s(p, m), anfahrweg=0.0, abfall=0.0, entnahme=entnahme_s(p, m, k, einst),
                tilt=tilt_s(p, m, wand, anfahr), ecken_innen=kanten_ueber(p, m, form) * _n(zeit_ecke) * _n(f_ecke),
                einstich_frei=offen_ohne_einstich(p, form) * _n(l) if (m or {}).get("rand_ohne_einstich") == "ja"
-               else 0.0)
+               else 0.0, einstiche_abfall=0.0, einstich_abfall=0.0)
     if h:
         n = innenkonturen(p, innen)
         weg = anfahrweg_mm(p, m, wand, n)
         out["anfahrweg"] = anfahrweg_s(weg / n if n else 0.0, n, j or h, anschluss_beschleunigung(m, wand, gas))
         n, mm = abfall_zerteilen(p, m, einst)
-        out["abfall"] = 60 * mm / (i_ or h) + n * (_n(l) + _n(anfahr)) if n else 0.0
-        n, anteil = mikrostege(p, m, einst)
+        n_m, anteil = mikrostege(p, m, einst)
         n_e, mm_e, st_e = ende_abfall(p, m, k, wand, einst)
-        out["abfall"] += (n + st_e) * anteil * _n(l) + (60 * mm_e / (i_ or h) + n_e * (_n(l) + _n(anfahr)) if n_e
-                                                         else 0.0)
+        # Patrick 30.11.2026: jeder Abfallschnitt und jeder Mikrosteg ist ein eigener Einstich, zusätzlich zum
+        # Einstich der Kontur; sie zählen bei den Einstichen mit (Anzahl und Einstichzeit), in 'abfall' bleiben
+        # Schnittlänge und Anfahren. Die Summe der Zeit ist dieselbe wie vorher.
+        out["einstiche_abfall"] = n + n_e + (n_m + st_e) * anteil
+        out["einstich_abfall"] = out["einstiche_abfall"] * _n(l)
+        out["abfall"] = 60 * (mm + mm_e) / (i_ or h) + (n + n_e) * _n(anfahr)
     return out
 
 

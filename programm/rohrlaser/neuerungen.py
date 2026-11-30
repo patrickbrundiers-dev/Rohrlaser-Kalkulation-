@@ -21,13 +21,36 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.599", "<b>Alle Seiten im Angebot im selben Stil</b> wie Stangenbild und Nesting-Arbeitsplatz: "
+    ["0.9.600", "<b>Alle Seiten im Angebot im selben Stil</b> wie Stangenbild und Nesting-Arbeitsplatz: "
                 "<i>Zeiten &amp; Arbeitskosten</i>, <i>Zusatzarbeiten</i>, <i>Auswertung</i> und <i>Nachkalkulation</i> haben "
                 "oben eine Kennzahlleiste (dieselben Zahlen wie bisher in den Summenzeilen), Erklärungen stehen als blaues "
                 "Hinweisband, Tabellen ohne Zeilennummern mit linksbündigem Kopf und ohne Gitter; Positionen und "
                 "Kalkulation behalten den Zeilenkopf zum Auf- und Zuklappen [[zeiten]] [[nachkalkulation]]. Die Rechnung "
                 "ist unverändert.",
      "Seiten im Angebot einheitlich: Kennzahlleisten, Hinweisbänder, gleiche Tabellen"],
+    ["0.9.599", "<b>3D-Schnittbearbeitung für alle Konturen, Zerschneiden an zusammengesetzten Enden</b>. Das "
+                "Häkchen am Ende heißt jetzt <i>Ende in 3D</i> und ist auch ohne Gehrung wählbar, wenn die "
+                "Schnittfläche in der STEP schräg steht (z. B. Schlitz mit parallelen Flanken in der Rundung eines "
+                "Ovalrohrs): der Kopf schwenkt um den gemessenen Winkel, vorher war das Häkchen gesperrt bzw. ergab "
+                "„Gehrung in 3D ohne Gehrungswinkel“. Die Spalte <i>3D</i> der Konturtabelle gilt für jede "
+                "geschnittene Konturart mit Neigung längs/quer, nicht mehr nur für Bohrungen; bei einer Sonderkontur "
+                "mit schräger Schnittfläche stellt sie zwischen Rand außen (3D) und Innenkante 90° (2D) um "
+                "[[schneidweg_rechner]]. Ein Ende mit Nasen, Freistichen oder Schlitz bis zum Ende zählt in der "
+                "Schneidvorschau und der Laserzeit als ein Schnitt: der Abfall im Schlitz wird zerschnitten (vorher "
+                "wurde nur das erste Teilstück angesehen, es geschah nichts), die Konturen <i>Teil von Ende</i> "
+                "laufen ohne eigenen Schritt und ohne Kopfheben mit. Ein langer Schlitz bis zum Ende bekommt zwei "
+                "Trennschnitte: einen in der Mitte und einen direkt an seiner Mündung (Außenkante der Kontur). Jeder "
+                "Trennschnitt hat einen eigenen Einstich (roter Punkt in der Vorschau), zusätzlich zum Einstich der "
+                "Kontur selbst. Diese Einstiche zählen jetzt auch in der Anzahl mit: Editor, Schneidweg-Rechner und "
+                "Kalkulation zeigen z. B. <i>9 Einstiche (7 Konturen und Enden + 2 Abfallschnitte/Mikrostege)</i>, "
+                "ihre Einstichzeit steht im Posten Einstechen (vorher im Posten Abfall zerteilen, die Summe der "
+                "Laserzeit ist gleich). In der Schneidvorschau ist jeder Abfallschnitt ein eigener Schritt mit Nummer "
+                "und Leerweg direkt vor seiner Kontur; Mikrostege bleiben bei ihrer Kontur und zählen nur als "
+                "Einstich. <b>Schneidfolge mit so wenig Drehungen wie nötig</b>: innerhalb der "
+                "bestehenden Regeln (100 mm, lange Ausschnitte zuletzt) erst alle Konturen einer Seite, dann drehen; "
+                "Anfangs- und Endschnitt stechen auf der Seite der ersten bzw. letzten Kontur ein. Am Beispielteil 2 "
+                "statt 4 Drehungen.",
+     "3D für alle Konturen und Enden mit schräger Schnittfläche; Abfall im Schlitz am Ende wird zerschnitten"],
     ["0.9.598", "<b>STEP-Import bei Rohren mit runden Ecken aus Punktlinien viel schneller</b>: Die Prüfung "
                 "<i>Schnitt auf 0</i> baute das volle Profil bisher über eine Differenzrechnung. Bestehen die Ecken "
                 "des Querschnitts aus sehr vielen kurzen Stücken (manche CAD-Systeme schreiben Eckradien so), dauerte "

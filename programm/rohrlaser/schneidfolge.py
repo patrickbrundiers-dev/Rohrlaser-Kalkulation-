@@ -256,11 +256,21 @@ def zulaessig(weg, pos, fenster):
     return True
 
 
-def tour(n, kosten, start=None, ende=None, pos=None, fenster=None, bereit=None):
+DREH_VORRANG = 1.0e4        # Kosten je Drehung des Rohrs zwischen zwei Konturen: mehr als jeder Leerweg (s bzw. mm)
+GENAU_BIS = 7               # bis zu so vielen Konturen alle Folgen durchprobieren (5.040), darüber Näherung
+
+
+def gedreht(w0, w1):
+    """True, wenn das Rohr zwischen den Drehwinkeln w0 und w1 [°] dreht (mehr als 1°; None = Lage unbekannt)."""
+    return w0 is not None and w1 is not None and abs((w1 - w0 + 180.0) % 360.0 - 180.0) > 1.0
+
+
+def tour(n, kosten, start=None, ende=None, pos=None, fenster=None, bereit=None, genau=False):
     """Reihenfolge der Knoten 0 … n−1 mit kleinen Gesamtkosten (nächster Nachbar, dann 2-opt): kosten(i, j) zwischen
     Knoten, start(j) vom Anfang zum Knoten, ende(i) vom Knoten zum Ende (None = 0). Mit pos(i) (Lage längs [mm]) und
     fenster [mm]: nie mehr als fenster hinter dem Kopf unbearbeitete Knoten lassen (zulaessig). bereit(j, frei):
-    Knoten j darf erst, wenn das für die noch freien Knoten gilt (z. B. langer Ausschnitt nach den Konturen daneben)."""
+    Knoten j darf erst, wenn das für die noch freien Knoten gilt (z. B. langer Ausschnitt nach den Konturen daneben).
+    genau: bis GENAU_BIS Knoten alle zulässigen Folgen durchprobieren (sicher die beste statt Näherung)."""
     if n <= 1:
         return list(range(n))
     s = start or (lambda j: 0.0)
@@ -291,6 +301,17 @@ def tour(n, kosten, start=None, ende=None, pos=None, fenster=None, bereit=None):
         akt = wahl(lambda j, a=akt: (kosten(a, j), j))
     if n > 300:
         return weg
+    if genau and n <= GENAU_BIS:    # wenige Konturen: die beste Folge sicher finden (Patrick 30.11.2026, Drehungen)
+        import itertools
+        best = None
+        for w in itertools.permutations(range(n)):
+            if (eng or bereit is not None) and not geht(list(w)):
+                continue
+            t = s(w[0]) + sum(kosten(a_, b_) for a_, b_ in zip(w, w[1:])) + e(w[-1])
+            if best is None or t < best[0] - 1e-9:
+                best = (t, list(w))
+        if best is not None:
+            return best[1]
 
     def c(i, j):        # Kante zwischen Position i und j; −1 = Anfang, n = Ende (Kosten symmetrisch)
         if i < 0:
@@ -383,6 +404,26 @@ def _naechste(pk, q):
     return beste[1]
 
 
+def _naechste_seite(pk, q, profil=None):
+    """Bogenlänge des Punkts auf pk, der q am nächsten liegt, ohne dass das Rohr zwischen q und ihm dreht (Patrick
+    30.11.2026 „so wenig Drehungen wie nötig“): Kasten- und offene Profile auf derselben Fläche wie q, Rundrohr beim
+    selben Winkel. Gibt es keinen solchen Punkt, der mit der kleinsten Drehung, dann der nächste."""
+    wq = lage(q, profil)[1]
+    beste, s = None, 0.0
+    for a, b in zip(pk, pk[1:]):
+        d = math.dist(a, b)
+        if d > 0:
+            n = max(1, int(math.ceil(d / 0.5)))
+            for k in range(n + 1):
+                p = tuple(a[i] + (b[i] - a[i]) * k / n for i in range(3))
+                dw = abs((lage(p, profil)[1] - wq + 180.0) % 360.0 - 180.0)
+                key = (0 if dw <= 1.0 else math.ceil(dw), math.dist(p, q))
+                if beste is None or key < beste[0]:
+                    beste = (key, s + d * k / n)
+        s += d
+    return beste[1] if beste else 0.0
+
+
 def einstich_mitte(pk, laenge):
     """Bogenlänge des Einstichs einer Rohrkontur (Patrick 16.11.2026): mittig auf der Kontur (wo der Umriss die Linie
     längs durch ihre Mitte kreuzt) und von diesen Stellen die mit dem kleinsten Abstand zum nächsten Rohrende."""
@@ -411,6 +452,43 @@ def einstich_mitte(pk, laenge):
         return min(kreuz)[1]
     proben = [(abs(quer(punkt_bei(pk, lg * k / 144))), lg * k / 144) for k in range(144)]
     return min(proben)[1]
+
+
+def ende_zug(linien):
+    """Ganzer Schnitt eines Rohrendes als ein Linienzug: das Netz liefert ein Ende mit Nasen, Freistichen oder
+    Schlitz in mehreren Stücken (dazwischen sitzen die Konturen „Teil von Ende“); die Stücke werden an ihren
+    nächsten Enden aneinandergehängt, die Lücken gerade überbrückt (Patrick 30.11.2026: beim Flachoval mit Schlitz
+    bis zum Ende wurde nur das erste Stück von 5 mm angesehen, der Abfall im Schlitz blieb ganz). Ein Stück oder
+    ein schon geschlossenes erstes Stück: wie es ist."""
+    stuecke = [list(pk) for pk in linien or () if pk and len(pk) >= 2]
+    if not stuecke:
+        return []
+    if len(stuecke) == 1 or math.dist(stuecke[0][0], stuecke[0][-1]) < 1e-6:
+        return stuecke[0]           # geschlossener Schnitt rundum (weitere Linien: Nasen der Steckverbindung)
+    zug = stuecke.pop(0)
+    while stuecke:
+        ende = zug[-1]
+        k, rueck = min(((i, r) for i in range(len(stuecke)) for r in (False, True)),
+                       key=lambda x: math.dist(ende, stuecke[x[0]][-1 if x[1] else 0]))
+        pk = stuecke.pop(k)
+        zug += pk[::-1] if rueck else pk
+    return zug
+
+
+def ende_teile(e, zz):
+    """Konturzeilen, die zum Schnitt eines Endes gehören: {ENDE_A/ENDE_B: [Zeile, …]} für Konturen mit 'ende_teil'
+    (STEP-Import: Schnitt vom Ende ins Teil und zurück, z. B. Freistich an einer Nase), wenn das Ende im Netz in
+    Stücken liegt (zz = zuege()). Sie werden mit dem Ende in einem Zug geschnitten: kein eigener Schritt, kein
+    Leerweg, kein Kopfheben (Patrick 30.11.2026)."""
+    out = {}
+    for j, z in enumerate((e or {}).get("konturen") or ()):
+        mid = {"A": ENDE_A, "B": ENDE_B}.get(z.get("ende_teil") if isinstance(z, dict) else None)
+        linien = zz.get(mid) if mid else None
+        if not linien or not zz.get(f"kontur:{j}"):
+            continue
+        if len(linien) > 1 and math.dist(linien[0][0], linien[0][-1]) >= 1e-6:
+            out.setdefault(mid, []).append(j)
+    return out
 
 
 def ende_sonder(es):
@@ -472,9 +550,70 @@ def ende_abfall(pk, mid, rg, wand=0.0, n_proben=360):
             mm += lz
             if rg.get("ende_sichern") and lz > b:
                 stege.append(_stueck(zg, lz / 2 - b / 2, lz / 2 + b / 2, 2))
+    for zg in _schlitz_muendung(proben, ebene, tiefe, grenze, tiefe / (n + 1), mid):
+        # langer Schlitz bis zum Ende (Patrick 30.11.2026): zusätzlich ein Trennschnitt direkt an seiner Mündung,
+        # sonst hängt das letzte Stück Abfall am Rest der Stange
+        lz = _laenge(zg)
+        schnitte.append(zg)
+        mm += lz
+        if rg.get("ende_sichern") and lz > b:
+            stege.append(_stueck(zg, lz / 2 - b / 2, lz / 2 + b / 2, 2))
     if not schnitte:
         return None
     return dict(schnitte=schnitte, mm=mm, stege=stege, tiefe=tiefe)
+
+
+FLANKE_STEIL = 3.0          # Flanke eines Schlitzes: mindestens 3 mm längs je mm quer (rund 72°); Sattel bleibt darunter
+MUENDUNG_ABSTAND = 5.0      # mm: so weit muss die Mündung eines Schlitzes vor dem ersten Querschnitt liegen
+
+
+def _schlitz_muendung(proben, ebene, tiefe, grenze, h1, mid):
+    """Trennschnitte an der Mündung von Schlitzen eines Rohrendes: [[Punkte]]. Ein Schlitz ist ein Stück des
+    Endschnitts, das tiefer als der erste Querschnitt (h1 ab der Ebene) ins Teil läuft, nicht rund um das Rohr geht
+    und an beiden Seiten eine Flanke längs zum Rohr hat. Die Mündung liegt am oberen Ende der Flanken (der tieferen
+    von beiden); der Schnitt läuft dort von Flanke zu Flanke über den Schlitz, genau auf seiner Außenkante. Kein
+    Schnitt, wenn der Schlitz ab der Mündung flacher ist als die Grenze 'ende_abfall_ab' oder die Mündung näher als
+    5 mm am ersten Querschnitt liegt (z. B. Sattel: keine Flanken längs) oder der Schlitz breiter als tief ist
+    (breite Ausklinkung)."""
+    n = len(proben)
+    t = [abs(p[2] - ebene) for p in proben]
+    drin = [x > h1 + 1e-6 for x in t]
+    if n < 8 or all(drin) or not any(drin):
+        return []
+    richtung = 1.0 if mid == ENDE_A else -1.0
+
+    def flanke(k, schritt):         # vom Rand des Schlitzes die Flanke hinauf, solange sie längs zum Rohr läuft
+        for _ in range(n):
+            j = (k + schritt) % n
+            dz = t[k] - t[j]
+            quer = math.hypot(proben[k][0] - proben[j][0], proben[k][1] - proben[j][1])
+            if drin[j] or dz <= 0 or dz < FLANKE_STEIL * quer:
+                break
+            k = j
+        return k
+    out = []
+    k0 = drin.index(False)
+    k = 0
+    while k < n:
+        i = (k0 + k) % n
+        if not drin[i]:
+            k += 1
+            continue
+        lauf = 0
+        while lauf < n and drin[(i + lauf) % n]:
+            lauf += 1
+        a, e = flanke((i - 1) % n, -1), flanke((i + lauf) % n, 1)
+        hm = max(t[a], t[e])
+        if h1 - hm >= MUENDUNG_ABSTAND and tiefe - hm >= grenze - 1e-9:
+            zc = ebene + richtung * hm
+            zug = [(proben[(a + j) % n][0], proben[(a + j) % n][1], zc) for j in range((e - a) % n + 1)
+                   if t[(a + j) % n] >= hm - 1e-6]
+            zug = [q for j, q in enumerate(zug) if not j or math.dist(q, zug[j - 1]) > 1e-6]
+            # nur der lange Schlitz (tiefer als breit); eine breite Ausklinkung bleibt bei den Querschnitten
+            if len(zug) >= 2 and max(t[(i + j) % n] for j in range(lauf)) - hm >= _laenge(zug):
+                out.append(zug)
+        k += lauf
+    return out
 
 
 def reihenfolge(e, art="rohr"):
@@ -658,10 +797,18 @@ def _kosten(art, rg=None, profil=None):
     return lambda p, q: abstand(p, q, art)
 
 
+def _dreht(profil=None):
+    """dreht(p, q) für _optimiert: True, wenn das Rohr zwischen den Netzpunkten p und q dreht (Kasten- und offene
+    Profile: andere Fläche; Rundrohr: anderer Winkel)."""
+    return lambda p, q: gedreht(lage(p, profil)[1], lage(q, profil)[1])
+
+
 def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=True, profil=None):
     """Schritte der Schneidvorschau: [dict(nr, mid, text, punkte (Linienzüge), start (Einstich), anfahrt (Linie vom
     Einstich auf dem Abfall zur Kontur oder None = Punktanfahrt), anfahr_mm, stege [[Punkte]], schnitte [[a, b]]
-    (Abfall zerschneiden), abfall (Art), s (Zeit [s] oder None), leer (Leerweg vom vorigen Einstich [mm]), gravur)].
+    (Abfall zerschneiden), abfall (Art), s (Zeit [s] oder None), leer (Leerweg vom vorigen Einstich [mm]), gravur,
+    trenn)]. trenn True: der Schritt ist ein Abfallschnitt (eigener Einstich, direkt vor seiner Kontur bzw. seinem
+    Ende; punkte = der Schnitt); der Schritt der Kontur nennt die Schnitte weiter in schnitte.
     zeiten = {Merkmal-ID: Sekunden}, rg = regel(), wand = Wand- bzw. Blechdicke [mm]. optimieren: Reihenfolge mit
     kürzesten Leerwegen (Gravuren zuerst, Konturen dazwischen, Endschnitt bzw. Außenkontur zuletzt; Konturen mit Platz
     stehen an ihrem Platz), sonst Ende A nach B wie reihenfolge(). Mit Maschine in rg (Dynamik) und profil
@@ -674,12 +821,18 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
     zz = zuege(netz, blech=art != "rohr")
     konturen = list((e or {}).get("konturen") or ())
     einheiten = []
+    mit_ende = ende_teile(e, zz) if art == "rohr" else {}
+    im_ende = {j for js in mit_ende.values() for j in js}
     for mid, j in reihenfolge(e, art):
         linien = zz.get(mid)
-        if not linien:
+        if not linien or j in im_ende:
             continue
+        if mid in mit_ende:         # Konturen „Teil von Ende“ gehören zum Schnitt des Endes (kein eigener Einstich)
+            linien = list(linien) + [pk for k_ in mit_ende[mid] for pk in zz.get(f"kontur:{k_}") or ()]
         z = konturen[j] if j is not None else ((e or {}).get("aussen_schneiden") or {}) if mid == AUSSEN else {}
         gravur = j is not None and z.get("art") in sw.GRAVUREN
+        if mid in (ENDE_A, ENDE_B):     # Ende in Stücken (Nasen, Schlitz bis zum Ende): ein Schnitt rundum
+            linien = [ende_zug(linien)]
         if mid in (ENDE_A, ENDE_B, AUSSEN):
             linien = linien[:1]
             text = {ENDE_A: "Anfangsschnitt (Ende A)", ENDE_B: "Endschnitt (Ende B, trennt ab)",
@@ -692,7 +845,8 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
                                   mitte=_mitte(pks)))
     if optimieren and einheiten:
         einheiten = _optimiert(einheiten, art, _kosten(art, rg, profil),
-                               (rg or {}).get("ueberfahren") if art == "rohr" else None)
+                               (rg or {}).get("ueberfahren") if art == "rohr" else None,
+                               _dreht(profil) if art == "rohr" else None)
     out, vorher = [], None
     for x in einheiten:
         mid, z, pks, gravur = x["mid"], x["z"], x["pks"], x["gravur"]
@@ -704,6 +858,11 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
             s0 = lg * an / 100.0
         elif art == "rohr" and x["j"] is not None and not gravur:
             s0 = einstich_mitte(pk, _z((e or {}).get("laenge")) or max(p[2] for p in pk))
+        elif art == "rohr" and mid == ENDE_A and len(einheiten) > 1 and einheiten[0] is x:
+            # Anfangsschnitt: Einstich auf der Seite der ersten Kontur, danach dreht das Rohr nicht
+            s0 = _naechste_seite(pk, einheiten[1]["mitte"], profil)
+        elif art == "rohr" and vorher is not None and mid == ENDE_B:
+            s0 = _naechste_seite(pk, vorher, profil)     # Endschnitt: auf der Seite der letzten Kontur
         elif vorher is not None and not gravur and mid != ENDE_A:
             s0 = _naechste(pk, vorher)
         else:
@@ -738,8 +897,27 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
             if ld > 1e-9:
                 f = (min(weg, ld) if innen else -weg) / ld
                 anfahrt = [tuple(start[i] + f * d[i] for i in range(3)), start]
+        # Patrick 30.11.2026 21:49 UTC: jeder Abfallschnitt ist ein eigener Schritt der Schneidfolge (eigener
+        # Einstich, eigener Leerweg), direkt vor seiner Kontur: der Abfall ist zerteilt, bevor die Kontur ihn
+        # freischneidet. Mikrostege nicht: sie werden mit der Kontur geschnitten und zählen nur als Einstich.
+        for k_t, zug in enumerate(schnitte):
+            kt = kopf_art(vorher, zug[0], rg, profil) if vorher is not None and art == "rohr" else None
+            out.append(dict(nr=len(out) + 1, mid=mid, trenn=True, punkte=[zug], start=zug[0], anfahrt=None,
+                            text=f"Abfallschnitt {k_t + 1} von {len(schnitte)} ({x['text']})", anfahr_mm=0.0,
+                            stege=[], schnitte=[], abfall=None, s=None, gravur=False, stege_n=0, steg_breite=b,
+                            ende_n=0, leer=abstand(vorher, zug[0], art) if vorher is not None else 0.0,
+                            hub=kt["hub"] if kt else None, hub_mm=kt["hoehe_mm"] if kt else 0.0,
+                            kopf=kopf_weg(vorher, zug[0], kt, rg, profil) if vorher is not None and art == "rohr"
+                            else None, leer_s=kt["t_s"] if kt else None, lang=False))
+            vorher = zug[-1]        # offener Schnitt: der Kopf steht danach an seinem Ende
+        if schnitte and art == "rohr" and mid == ENDE_B and an is None:
+            s0 = _naechste_seite(pk, vorher, profil)     # Endschnitt: nach dem letzten Abfallschnitt ohne Drehen
+            start = punkt_bei(pk, s0)
         ka = kopf_art(vorher, start, rg, profil) if vorher is not None and art == "rohr" else None
         t_mid = (zeiten or {}).get(mid)
+        if mid in mit_ende and isinstance(t_mid, (int, float)):
+            t_mid += sum(t for t in ((zeiten or {}).get(f"kontur:{k_}") for k_ in mit_ende[mid])
+                         if isinstance(t, (int, float)))
         tx = x["text"] if x["n"] == 1 else f"{x['text']} ({x['k'] + 1} von {x['n']})"
         out.append(dict(nr=len(out) + 1, mid=mid, text=tx, punkte=pks, start=start, anfahrt=anfahrt,
                         anfahr_mm=weg if anfahrt else 0.0, stege=stege, schnitte=schnitte, abfall=af["art"],
@@ -750,7 +928,8 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
                         hub=ka["hub"] if ka else None, hub_mm=ka["hoehe_mm"] if ka else 0.0,
                         kopf=kopf_weg(vorher, start, ka, rg, profil) if vorher is not None and art == "rohr" else None,
                         leer_s=ka["t_s"] if ka else None,
-                        lang=art == "rohr" and x["j"] is not None and lang(x, (rg or {}).get("ueberfahren"))))
+                        lang=art == "rohr" and x["j"] is not None and lang(x, (rg or {}).get("ueberfahren")),
+                        trenn=False))
         vorher = start
     return out
 
@@ -776,11 +955,14 @@ def _lage_laengs(x, fenster):
     return _ausdehnung(x)[1] if lang(x, fenster) else x["mitte"][2]
 
 
-def _optimiert(einheiten, art, kosten=None, fenster=None):
+def _optimiert(einheiten, art, kosten=None, fenster=None, dreht=None):
     """Einheiten in Schneidfolge mit kurzen Leerwegen (tour, kosten(p, q) zwischen Netzpunkten, ohne: abstand): Anfang (Ende A) und Schluss (Ende B, Außenkontur)
     bleiben, Gravuren vor den Konturen, Konturzeilen mit Platz (folge) als Block an ihrem Platz. Mit fenster [mm] (Rohr,
     regel 'ueberfahren'): Gravuren und Konturen in einer Folge, hinter dem Kopf bleibt nichts weiter als fenster
-    unbearbeitet."""
+    unbearbeitet. dreht(p, q) (Rohr, Patrick 30.11.2026 „so wenig Drehungen wie nötig bei den jetzigen Regeln“): jede
+    Drehung des Rohrs zwischen zwei Konturen kostet mehr als jeder Leerweg (DREH_VORRANG); unter den Folgen mit den
+    wenigsten Drehungen gilt die mit den kürzesten Leerwegen. Die Wege vom Anfangs- und zum Endschnitt zählen dabei
+    nicht als Drehung (der Schnitt rundum dreht ohnehin)."""
     kopf = [x for x in einheiten if x["mid"] == ENDE_A]
     schluss = [x for x in einheiten if x["mid"] in (ENDE_B, AUSSEN)]
     mitte = [x for x in einheiten if x["mid"] not in (ENDE_A, ENDE_B, AUSSEN)]
@@ -803,14 +985,16 @@ def _optimiert(einheiten, art, kosten=None, fenster=None):
         n = len(liste)
         best = None
         for kk in ((k, mm) if kosten else (k,)):     # Zeit-Kosten: auch die mm-Folge prüfen, die schnellere gilt
-            d = lambda i, j, kk=kk: kk(liste[i]["mitte"], liste[j]["mitte"])  # noqa: E731
+            d = lambda i, j, kk=kk: kk(liste[i]["mitte"], liste[j]["mitte"]) + (  # noqa: E731
+                DREH_VORRANG if dreht and dreht(liste[i]["mitte"], liste[j]["mitte"]) else 0.0)
             s = (lambda j, kk=kk: kk(von, liste[j]["mitte"])) if von is not None else None
             e = (lambda i, kk=kk: kk(liste[i]["mitte"], nach)) if nach is not None else None
             w = tour(n, d, s, e, (lambda i: _lage_laengs(liste[i], fenster)) if fenster else None, fenster,
-                     bereit if fenster and any(lang(x, fenster) for x in liste) else None)
+                     bereit if fenster and any(lang(x, fenster) for x in liste) else None, genau=bool(dreht))
             pk = ([von] if von is not None else []) + [liste[i]["mitte"] for i in w] + \
                 ([nach] if nach is not None else [])
-            t = sum(k(a, b) for a, b in zip(pk, pk[1:]))
+            t = sum(k(a, b) for a, b in zip(pk, pk[1:])) + (DREH_VORRANG * sum(
+                1 for i, j in zip(w, w[1:]) if dreht(liste[i]["mitte"], liste[j]["mitte"])) if dreht else 0.0)
             if best is None or t < best[0] - 1e-9:
                 best = (t, w)
         return [liste[i] for i in best[1]]
@@ -869,15 +1053,19 @@ def text_schritt(liste, i):
     x = liste[i]
     t = f" · {zahl(x['s'], 1)} s" if x.get("s") is not None else ""
     st = f" · {x['stege_n']} Mikrosteg{'e' if x['stege_n'] != 1 else ''}" if x.get("stege_n") else ""
-    if x.get("ende_n"):
-        st += f" · {x['ende_n']} Abfallschnitt{'e' if x['ende_n'] != 1 else ''} am Ende"
+    if x.get("trenn"):
+        st += " · eigener Einstich, zerteilt den Abfall vor der Kontur"
+    elif x.get("ende_n"):
+        st += (f" · {x['ende_n']} Abfallschnitt{'e' if x['ende_n'] != 1 else ''} am Ende (eigene Schritte davor, je "
+               "ein eigener Einstich)")
     elif x.get("schnitte"):
-        st += f" · Abfall in {len(x['schnitte']) + 1} Stücke geschnitten"
+        st += (f" · Abfall in {len(x['schnitte']) + 1} Stücke geschnitten (eigene Schritte davor, je Schnitt ein "
+               "eigener Einstich)")
     if x.get("lang"):
         st += " · Hinweis: langer Ausschnitt, nach den Konturen daneben geschnitten, der Kopf fährt darüber"
     if x.get("anfahr_mm"):
         st += f" · Anfahrweg {zahl(x['anfahr_mm'], 1)} mm"
-    elif x.get("mid", "").startswith("kontur:") and not x.get("gravur"):
+    elif x.get("mid", "").startswith("kontur:") and not x.get("gravur") and not x.get("trenn"):
         st += " · Punktanfahrt"
     lw = f" · Leerweg {zahl(x['leer'], 0)} mm"
     if x.get("leer_s") is not None and i > 0:
@@ -908,6 +1096,8 @@ def tabelle(e, art="rohr", netz=None, rg=None, wand=None):
     for mid, _ in reihenfolge(e, art):
         if mid not in folge:
             folge.append(mid)
+    teil_von = {f"kontur:{j}": m_ for m_, js in (ende_teile(e, zuege(netz)) if netz and art == "rohr" else {}).items()
+                for j in js}
     out = []
     for mid in folge:
         j = int(mid.split(":")[1]) if mid.startswith("kontur:") else None
@@ -922,6 +1112,8 @@ def tabelle(e, art="rohr", netz=None, rg=None, wand=None):
             weg = anfahr_basis(rg, wand) if mid == AUSSEN else 0.0
         else:
             kart, text = z.get("art") or "", _text(z)
+            if mid in teil_von:
+                text += f" (mit Ende {teil_von[mid][-1].upper()} geschnitten)"
             anz = int(_z(z.get("anzahl")) or 1)
             af = abfall(z, rg) if art == "rohr" or z.get("abfall") or _z(z.get("mikrostege")) else \
                 dict(art=None, stege=0, schnitte=[])
