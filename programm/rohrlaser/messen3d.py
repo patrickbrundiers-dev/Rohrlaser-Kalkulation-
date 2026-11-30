@@ -116,6 +116,17 @@ def stellen_fuer(abw):
 
 
 # ---------------------------------------------------------------- Geometrie eines Modells
+def bearbeitung_text(werte, mid):
+    """Zeile der Mess-Tafel zur angeklickten Kontur: Bearbeitungszeit und Kosten je Teil aus der Bearbeitungsliste des
+    Editors (dieselben Zahlen wie im Strukturbaum), mit Anteil an der Summe. werte = {Merkmal: (s, €), "": Summe}."""
+    w = (werte or {}).get(mid) if mid else None
+    if not w:
+        return ""
+    ges = (werte.get("") or (0.0, 0.0))[1]
+    anteil = f" ({zahl(100 * w[1] / ges, 0)} %)" if ges > 1e-9 else ""
+    return f"Bearbeitung {zahl(w[0], 2)} s, {zahl(w[1], 3)} € je Teil{anteil}"
+
+
 class Geometrie:
     """Fangbare Elemente eines ansicht3d.Modell (einmal je Modell gerechnet, Modell.geometrie())."""
 
@@ -131,6 +142,7 @@ class Geometrie:
         self.mitten = [dict(p=tuple(k["p"]), n=tuple(k.get("n") or (0, 1, 0)), id=k.get("id"))
                        for k in geo.get("mitten") or ()]
         self.schnitt = {}           # Merkmal -> (Schnittlänge je Kontur, alle der Zeile) [mm] aus der Rechnung (Editor)
+        self.bearbeitung = {}       # Merkmal -> (Zeit [s], Kosten [€]) je Teil; "" -> Summe (Editor, Bearbeitungsliste)
         exakt = {k["id"] for k in self.kreise} | {k["id"] for k in self.mitten}
         # Genauigkeit der Netzpunkte: STEP-Netze sind auf 0,01 mm gerundet, dann höchstens zwei Stellen
         p = netz.get("p") or []
@@ -381,6 +393,9 @@ class Geometrie:
             zeilen.append(f"Schnittlänge {zahl(sl[0], 2)} mm" + (f" je Kontur, {zahl(sl[1], 2)} mm für alle dieser Zeile"
                                                                 if sl[1] and abs(sl[1] - sl[0]) > 1e-6 else "")
                           + " (aus der Rechnung)")
+        text = bearbeitung_text(self.bearbeitung, el.get("id"))
+        if text:
+            zeilen.append(text)
         return zeilen
 
     def wandstaerke(self, p, n, d=None):
