@@ -736,7 +736,7 @@ class Eigenschaften(QWidget):
             self._form.addRow("Endkontur", b)
             self.felder["Endkontur"] = b
         if d.d3.isChecked():
-            self._haken("Gehrung in 3D", d.ende_3d[s])
+            self._haken("Ende in 3D", d.ende_3d[s])
         return "Anfangsschnitt (Ende A)" if s == "a" else "Endschnitt (Ende B)"
 
     def _gegen_felder(self, s):

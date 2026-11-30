@@ -1305,7 +1305,8 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                     else:
                         k.update(umriss=ui, umriss_step=umriss, gemessen_step=k["gemessen"], gemessen=round(sum(
                             math.dist(ui[i], ui[(i + 1) % len(ui)]) for i in range(len(ui))), 2),
-                            text=f"schräg {dez(float(d['schwenk']))}° in der STEP: ohne 3D an der Innenkante 90°")
+                            text=f"schräg {dez(float(d['schwenk']))}° in der STEP: ohne 3D an der Innenkante 90°",
+                            schwenk=round(float(d["schwenk"]), 2))
             if d.get("waende"):
                 k["waende"] = list(d["waende"])
         elif art == "Bohrung" and d.get("durchmesser") and (dbr := _stutzen_zeile(d, m, mform, ma, mb, r_mess, s_von)) \

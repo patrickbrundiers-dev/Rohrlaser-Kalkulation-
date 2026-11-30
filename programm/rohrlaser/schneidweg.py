@@ -118,6 +118,45 @@ def lesen(text):
     return enden_2d(d)
 
 
+def sonder_3d(z, mit_3d):
+    """Sonderkontur aus der STEP mit schräger Schnittfläche zwischen 2D und 3D umstellen (Patrick 30.11.2026: 3D für
+    alle Konturen; vorher ging 3D nur, wenn das Häkchen schon beim Import gesetzt war). Die Messung liefert den Rand
+    außen und innen: mit 3D (Häkchen an Teil und Kontur) gilt der Rand außen wie in der STEP, der Kopf schwenkt um den
+    gemessenen Winkel ('umriss' außen, 'umriss_innen'); ohne 3D wird an der Innenkante mit 90° geschnitten ('umriss'
+    = Rand innen, 'umriss_step' = Rand außen, Patrick 25.11.2026). Ergebnis: die Zeile (neu, wenn umgestellt)."""
+    if not isinstance(z, dict) or z.get("art") != SONDERKONTUR:
+        return z
+    an = bool(z.get("d3")) and bool(mit_3d)
+    if an and z.get("umriss_step") and not z.get("umriss_innen"):
+        neu = {k_: v for k_, v in z.items() if k_ not in ("umriss_step", "gemessen_step")}
+        neu.update(umriss=z["umriss_step"], umriss_innen=z["umriss"])
+        if _z(z.get("gemessen_step")) > 0:
+            neu.update(gemessen=z["gemessen_step"], laenge=z["gemessen_step"])
+        if not _z(neu.get("schwenk")):      # ältere Importe: Winkel steht nur im Text
+            import re
+            t = re.search(r"schräg (\d+(?:[.,]\d+)?)°", str(z.get("text") or ""))
+            if t:
+                neu["schwenk"] = float(t.group(1).replace(",", "."))
+        if "ohne 3D an der Innenkante" in str(neu.get("text") or ""):
+            neu.pop("text")
+        return neu
+    if not an and z.get("umriss_innen") and not z.get("umriss_step") and len(z["umriss_innen"]) >= 3:
+        ui = z["umriss_innen"]
+        neu = {k_: v for k_, v in z.items() if k_ not in ("umriss_innen", "d3")}
+        try:
+            lg = round(sum(math.dist(ui[i], ui[(i + 1) % len(ui)]) for i in range(len(ui))), 2)
+        except (TypeError, ValueError):
+            return z
+        neu.update(umriss=ui, umriss_step=z.get("umriss"), gemessen=lg, laenge=lg)
+        if _z(z.get("gemessen")) > 0:
+            neu["gemessen_step"] = z["gemessen"]
+        if _z(z.get("schwenk")) and not neu.get("text"):
+            from .rechnen import zahl
+            neu["text"] = f"schräg {zahl(_z(z['schwenk']), 2)}° in der STEP: ohne 3D an der Innenkante 90°"
+        return neu
+    return z
+
+
 def enden_2d(e):
     """Ohne Häkchen „3D-Schnittbearbeitung“ am Bauteil zählt „Gehrung in 3D“ an den Enden nicht: die Gehrung wird in
     2D gerechnet (Innenkante maßhaltig, lange Seite kürzer, Patrick 28.10.2026: Umstellen auf 2D muss überall
@@ -904,6 +943,14 @@ def rechnen(eingaben, profil, grenzen, gewinde=None, maschine=None, laenge=None)
             text += f", in 3D (Kopf {zahl(v, 1)}°)"
             if h_:
                 hinweise_3d.append(f"{titel}: {h_} Die Gehrungsfläche ist dann nicht maßhaltig.")
+        elif mit_3d and e.get("d3") and not (fase and _z(fase.get("winkel")) and fase.get("ganze_wand")) \
+                and dreid.ende_schwenk(e):
+            # Ende ohne Gehrung mit schräger Schnittfläche (STEP gemessen, Patrick 30.11.2026): Kopf um den Schwenk
+            v, h_ = dreid.gehrung_begrenzen(dreid.ende_schwenk(e), maschine)
+            text += f", in 3D (Kopf bis {zahl(v, 1)}°, Schnittfläche wie STEP)"
+            if h_:
+                hinweise_3d.append(f"{titel}: {h_.replace('Gehrung in 3D', 'Ende in 3D')} Die Schnittfläche ist "
+                                   "dann nicht maßhaltig.")
         schritte.append(dict(text=text, anzahl=1, laenge_stueck=lg, laenge=lg, einstiche=n_ende,
                              huelle=_z(e.get("huelle_gemessen")) or hk_ende, klasse="Ende", schaetzung=sch,
                              gerade=gerade))
@@ -1040,6 +1087,16 @@ def rechnen(eingaben, profil, grenzen, gewinde=None, maschine=None, laenge=None)
             masse += f" 3D längs {zahl(nl, 1)}° quer {zahl(nq, 1)}°".replace("-", "−")
             if h_:
                 hinweise_3d.append(f"Bohrung Ø {zahl(_z(e.get('d')), 2)}: {h_} Die Bohrung ist dann nicht maßhaltig.")
+        elif mit_3d and e.get("d3"):        # jede andere Kontur schräg geschnitten (Patrick 30.11.2026)
+            try:
+                ng = dreid.kontur_neigung(e, maschine)
+            except ValueError as f:
+                fehler.append(f"{e.get('art')} 3D: {f}")
+                continue
+            if ng:
+                masse += f" 3D längs {zahl(ng[0], 1)}° quer {zahl(ng[1], 1)}°".replace("-", "−")
+                if ng[3]:
+                    hinweise_3d.append(f"{e.get('art')}: {ng[3]} Die Kontur ist dann nicht maßhaltig.")
         if e.get("art") == TEXT_GRAVUR and e.get("ausschneiden"):    # D5: Schablonenschrift durchgeschnitten
             from . import gravur_text
             sch = gravur_text.schablone(e.get("text"), _z(e.get("hoehe")))

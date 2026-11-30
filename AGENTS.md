@@ -65,6 +65,9 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Kein Restelager: Verschnitt nur melden.
 - Packen: nie Rohr in Rohr (nur U in U, Winkel ineinander).
 - Gewinde, Senken, Flowdrill, Bohren nur in €/Stück. Kein Gewinn auf Zukauf und Bleche, nur Aufschlag.
+- Abfall zerschneiden: jeder Trennschnitt und jeder Mikrosteg hat einen eigenen Einstich, der gezählt und eingerechnet
+  wird; die Kontur behält ihren eigenen Einstich. Langer Schlitz bis zum Ende: Trennschnitt in der Mitte und an der
+  Außenkante. Schneidfolge: so wenig Drehungen wie nötig, innerhalb der bestehenden Regeln (Patrick 30.11.2026).
 - Staffeln nur anlegen, wenn sie in Anfrage oder Formular sicher erkannt sind; unsichere nur als Hinweis.
 - Kundennummer bei Neukunden immer von Hand.
 - Materialanfrage Rohr nie mit Dateien, ohne Staffel-Stückzahlen, ohne 6.000-mm-Angabe, ohne Gewicht, nie mit

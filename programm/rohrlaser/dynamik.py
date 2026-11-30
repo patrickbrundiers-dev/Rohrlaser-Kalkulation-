@@ -101,7 +101,7 @@ def _folge_dauer(schluessel, pkt, m, laenge, profil, fenster):
     from . import dauermerker
     if schluessel is None:
         return _folge_rechnen(pkt, m, laenge, profil, fenster)
-    s = dauermerker.schluessel("folge", pkt, schluessel[1], laenge, schluessel[3], fenster)
+    s = dauermerker.schluessel("folge2", pkt, schluessel[1], laenge, schluessel[3], fenster)   # 2: Drehvorrang
     idx = dauermerker.holen("dynamik.folge", s)
     if isinstance(idx, list) and all(type(i) is int for i in idx) and sorted(idx) == list(range(len(pkt))):
         return [pkt[i] for i in idx]
@@ -126,7 +126,7 @@ def _indizes(pkt, reihe):
 
 def _folge_rechnen(pkt, m, laenge, profil, fenster):
     """Folge der Anfahrpunkte (Teil von folge, ohne Merker)."""
-    from .schneidfolge import tour
+    from .schneidfolge import DREH_VORRANG, gedreht, tour
     v, a = _n(m["eilgang_x"]) / 60, _n(m["beschl_x"])
     dreh = aktiv_drehen(m)
     vw, aw = _n(m.get("drehzahl")) * 6.0, _n(m.get("beschl_dreh"))
@@ -148,11 +148,15 @@ def _folge_rechnen(pkt, m, laenge, profil, fenster):
     def kosten(i, j):
         w = merk.get((i, j))
         if w is None and (i, j) not in merk:
-            w = merk[(i, j)] = t(pkt[i], pkt[j])
+            # Patrick 30.11.2026 „so wenig Drehungen wie nötig bei den jetzigen Regeln“: jede Drehung des Rohrs
+            # zwischen zwei Konturen kostet mehr als jeder Leerweg, darunter gilt die kürzeste Leerzeit
+            w = merk[(i, j)] = t(pkt[i], pkt[j]) + (DREH_VORRANG if gedreht(pkt[i][1], pkt[j][1]) else 0.0)
         return w
-    reihe = [pkt[i] for i in tour(len(pkt), kosten, s, e, lambda i: pkt[i][0], fenster)]
-    gesamt = lambda r: sum(t(p, q) for p, q in zip([(0.0, None)] + r, r + ([(_n(laenge), None)] if laenge  # noqa: E731
-                                                                         else [r[-1]])))
+    reihe = [pkt[i] for i in tour(len(pkt), kosten, s, e, lambda i: pkt[i][0], fenster, genau=True)]
+
+    def gesamt(r):
+        return sum(t(p, q) for p, q in zip([(0.0, None)] + r, r + ([(_n(laenge), None)] if laenge else [r[-1]]))) \
+            + DREH_VORRANG * sum(1 for p, q in zip(r, r[1:]) if gedreht(p[1], q[1]))
     return reihe if gesamt(reihe) < gesamt(pkt) - 1e-9 else pkt
 
 

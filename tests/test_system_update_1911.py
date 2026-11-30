@@ -203,7 +203,7 @@ try:
     assert ohne == mit == nach and [type(x) for x in nach] == [type(x) for x in ohne]
     # unpassender Wert in der Datei (z. B. fremde Version): wird nicht benutzt
     pkt = sorted((d["x"], dynamik.winkel_der_seite(d["eingabe"]["seite"])) for d in lagen)
-    schl = dauermerker.schluessel("folge", pkt, json.dumps(m, sort_keys=True, default=str), 1000.0, None, None)
+    schl = dauermerker.schluessel("folge2", pkt, json.dumps(m, sort_keys=True, default=str), 1000.0, None, None)
     dauermerker.ablegen("dynamik.folge", schl, [0, 0, 1])
     dynamik._FOLGE_MERK.clear()
     assert dynamik.folge(lagen, m, 1000.0) == ohne and gerechnet[0] == 1
