@@ -1,4 +1,5 @@
 """Angebote: Übersicht, Angebotsbearbeitung (Kopf, Positionen), STEP-Import, Optimierung, Ergebnisse."""
+import contextlib
 import copy
 import datetime
 import functools
@@ -10518,7 +10519,36 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         """Sprung aus dem Stangenbild (Rechtsklick): Nesting-Arbeitsplatz bei dieser Abmessung und Stange öffnen."""
         return self.nesting_arbeitsplatz(dialog=dialog, start=self.nesting_start(nr))
 
+    def _nur_einmal(self, name, f):
+        """Fenster name höchstens einmal je Angebot offen (Performance-Audit P-08: 3D-Ansicht und Nesting-Arbeitsplatz
+        ließen sich während Rechnen/Laden mehrfach öffnen und belegten je Fenster Hunderte MB). Ist es schon offen,
+        kommt das offene nach vorn."""
+        offen = self.__dict__.setdefault("_offen_einmal", set())
+        if name in offen:
+            w = QApplication.activeModalWidget()
+            if w is not None:
+                w.raise_()
+                w.activateWindow()
+            return None
+        offen.add(name)
+        try:
+            return f()
+        finally:
+            offen.discard(name)
+
+    @staticmethod
+    def _fenster_freigeben(d):
+        """Dialog nach dem Schließen wirklich löschen (P-08): mit Elternfenster lebte er sonst samt 3D-Szene bis zum
+        Schließen des Angebots weiter."""
+        with contextlib.suppress(RuntimeError):
+            d.deleteLater()
+
     def nesting_arbeitsplatz(self, dialog=None, start=None):
+        if dialog is not None:
+            return self._nesting_arbeitsplatz(dialog, start)
+        return self._nur_einmal("nesting", lambda: self._nesting_arbeitsplatz(dialog, start))
+
+    def _nesting_arbeitsplatz(self, dialog=None, start=None):
         """Nesting-Arbeitsplatz (Patrick 23.11.2026): Strategien je Abmessung vergleichen, Stangen ansehen, Teile von
         Hand umsetzen; Übernehmen speichert Strategie bzw. Belegung je Abmessung (angebote.nesting) und optimiert
         neu. Die Rechnung läuft im Hintergrund mit Fortschritt und Abbruch. dialog(d) statt exec (Tests).
@@ -10570,28 +10600,32 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 self._nesting_merker = (schluessel, copy.deepcopy(ende["v"]))
         d = nesting_dialog.NestingDialog(ende["v"], self.positionen, self, nur_lesen=bool(self.db.nur_lesen),
                                          start=start)
-        if not (dialog(d) if dialog else d.exec() == QDialog.Accepted):
+        angenommen = dialog(d) if dialog else d.exec() == QDialog.Accepted
+        d_wahl, d_hand = dict(d.wahl), dict(d.hand)
+        if dialog is None:
+            self._fenster_freigeben(d)
+        if not angenommen:
             return False
         wahl = dict(self.kopf.get("nesting") or {})
         hand = dict(self.kopf.get("stangen_hand") or {})
-        for schl, w in d.wahl.items():
+        for schl, w in d_wahl.items():
             global_an = ((self.einst or {}).get("nesting_strategie") or "bisher") != "bisher"
             if w == "bisher" and not global_an:
                 wahl.pop(schl, None)        # wie bisher = keine Wahl speichern
             else:
                 wahl[schl] = w              # „bisher“ schlägt eine Strategie aus den Einstellungen
-        for schl, h in d.hand.items():
+        for schl, h in d_hand.items():
             if h:
                 hand[schl] = h
             else:
                 hand.pop(schl, None)
-        if not d.wahl and not d.hand:
+        if not d_wahl and not d_hand:
             return False
         self.db.nesting_speichern(self.id, wahl, hand)
         self.neu_laden()
         ok = self.optimieren()
         if ok:
-            self.f.meldung(f"Verschachtelung übernommen ({len(d.wahl) + sum(1 for h in d.hand.values() if h)} "
+            self.f.meldung(f"Verschachtelung übernommen ({len(d_wahl) + sum(1 for h in d_hand.values() if h)} "
                            "Abmessung(en)), Schnittplan neu optimiert.")
         return ok
 
@@ -11599,6 +11633,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return self.f.step_viewer(datei)
 
     def ansicht_3d(self, zeile=None):
+        if self.f.stumm:
+            return self._ansicht_3d(zeile)
+        return self._nur_einmal("3d", lambda: self._ansicht_3d(zeile))
+
+    def _ansicht_3d(self, zeile=None):
         """3D-Ansicht der Positionen: Teile aus dem STEP-Import und (Patrick 12.11.2026) selbst angelegte Teile mit
         dem Modell aus den Eingaben ihres Editors; zeigt zuerst die markierte Position."""
         from .step_dialog import Positionen3DDialog
@@ -11614,6 +11653,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                erzeugen=self.eingaben_netz)
         if not self.f.stumm:
             d.exec()
+            self._fenster_freigeben(d)
         return d
 
     def satz_3d(self, zeile=None, satz=None, dialog=None):

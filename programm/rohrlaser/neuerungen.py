@@ -31,6 +31,12 @@ NEUERUNGEN = [
                 "Rohr-Editor lässt sich Ende A je Teil wählen (automatisch, getauscht, wie in der Datei); die Wahl "
                 "bleibt bei jedem Neu-Einlesen [[step_enden_editor]].",
      "Nesting wendet Teile selbst (Ende B vorn), Ende A/B je Teil im Editor wählbar"],
+    ["0.9.583", "<b>3D-Ansicht und Nesting-Arbeitsplatz nur einmal offen</b>: Ein zweiter Klick, während das Fenster "
+                "lädt oder rechnet, holt das offene nach vorn statt ein weiteres zu öffnen. Geschlossene Fenster geben "
+                "ihren Speicher sofort frei; vorher blieben sie samt 3D-Szene bis zum Schließen des Angebots im "
+                "Speicher (im Test rund 390 MB nach sechs Fenstern). Läuft das Programm zweimal und öffnen beide "
+                "gleichzeitig eine 3D-Ansicht, schaltet das nicht mehr fälschlich auf die Software-Darstellung um.",
+     "3D-Ansicht und Nesting nur einmal offen, Speicher nach dem Schließen frei"],
     ["0.9.582", "<b>Befunde aus dem Performance-Test</b>: Der Server-Dienst hält eine Verbindung zur Datenbank, statt "
                 "bei jeder Runde zwei neue aufzubauen (vorher rund 1.400 Anmeldungen je Stunde und 15 MB "
                 "Server-Protokoll am Tag). Die Messung <i>Programmstart</i> zählt die Zeit nicht mehr mit, in der ein "
