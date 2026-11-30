@@ -157,9 +157,14 @@ def t3():
         tw = orig(abs((q[1] - p[1] + 180) % 360 - 180), m["drehzahl"] * 6.0, m["beschl_dreh"]) \
             if p[1] is not None and q[1] is not None else 0.0
         return max(tx, tw)
-    reihe = [pkt[i] for i in tour(len(pkt), lambda i, j: t(pkt[i], pkt[j]), lambda j: t((0.0, None), pkt[j]),
-                                  lambda i: t(pkt[i], (2000.0, None)))]
-    gesamt = lambda rr: sum(t(p, q) for p, q in zip([(0.0, None)] + rr, rr + [(2000.0, None)]))  # noqa: E731
+    # seit 0.9.598 (Patrick 30.11.2026 „so wenig Drehungen wie nötig“): jede Drehung zwischen zwei Konturen kostet
+    # DREH_VORRANG, darunter die kürzeste Leerzeit
+    from rohrlaser.schneidfolge import DREH_VORRANG, gedreht
+    dreh = lambda p, q: DREH_VORRANG if gedreht(p[1], q[1]) else 0.0  # noqa: E731
+    reihe = [pkt[i] for i in tour(len(pkt), lambda i, j: t(pkt[i], pkt[j]) + dreh(pkt[i], pkt[j]),
+                                  lambda j: t((0.0, None), pkt[j]), lambda i: t(pkt[i], (2000.0, None)))]
+    gesamt = lambda rr: (sum(t(p, q) for p, q in zip([(0.0, None)] + rr, rr + [(2000.0, None)]))  # noqa: E731
+                         + sum(dreh(p, q) for p, q in zip(rr, rr[1:])))
     erwartet = reihe if gesamt(reihe) < gesamt(pkt) - 1e-9 else pkt
     assert r == erwartet, "andere Folge"
     assert n["n"] < 2 * 60 * 60 * 2, n["n"]
