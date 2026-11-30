@@ -806,7 +806,9 @@ def _dreht(profil=None):
 def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=True, profil=None):
     """Schritte der Schneidvorschau: [dict(nr, mid, text, punkte (Linienzüge), start (Einstich), anfahrt (Linie vom
     Einstich auf dem Abfall zur Kontur oder None = Punktanfahrt), anfahr_mm, stege [[Punkte]], schnitte [[a, b]]
-    (Abfall zerschneiden), abfall (Art), s (Zeit [s] oder None), leer (Leerweg vom vorigen Einstich [mm]), gravur)].
+    (Abfall zerschneiden), abfall (Art), s (Zeit [s] oder None), leer (Leerweg vom vorigen Einstich [mm]), gravur,
+    trenn)]. trenn True: der Schritt ist ein Abfallschnitt (eigener Einstich, direkt vor seiner Kontur bzw. seinem
+    Ende; punkte = der Schnitt); der Schritt der Kontur nennt die Schnitte weiter in schnitte.
     zeiten = {Merkmal-ID: Sekunden}, rg = regel(), wand = Wand- bzw. Blechdicke [mm]. optimieren: Reihenfolge mit
     kürzesten Leerwegen (Gravuren zuerst, Konturen dazwischen, Endschnitt bzw. Außenkontur zuletzt; Konturen mit Platz
     stehen an ihrem Platz), sonst Ende A nach B wie reihenfolge(). Mit Maschine in rg (Dynamik) und profil
@@ -895,6 +897,22 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
             if ld > 1e-9:
                 f = (min(weg, ld) if innen else -weg) / ld
                 anfahrt = [tuple(start[i] + f * d[i] for i in range(3)), start]
+        # Patrick 30.11.2026 21:49 UTC: jeder Abfallschnitt ist ein eigener Schritt der Schneidfolge (eigener
+        # Einstich, eigener Leerweg), direkt vor seiner Kontur: der Abfall ist zerteilt, bevor die Kontur ihn
+        # freischneidet. Mikrostege nicht: sie werden mit der Kontur geschnitten und zählen nur als Einstich.
+        for k_t, zug in enumerate(schnitte):
+            kt = kopf_art(vorher, zug[0], rg, profil) if vorher is not None and art == "rohr" else None
+            out.append(dict(nr=len(out) + 1, mid=mid, trenn=True, punkte=[zug], start=zug[0], anfahrt=None,
+                            text=f"Abfallschnitt {k_t + 1} von {len(schnitte)} ({x['text']})", anfahr_mm=0.0,
+                            stege=[], schnitte=[], abfall=None, s=None, gravur=False, stege_n=0, steg_breite=b,
+                            ende_n=0, leer=abstand(vorher, zug[0], art) if vorher is not None else 0.0,
+                            hub=kt["hub"] if kt else None, hub_mm=kt["hoehe_mm"] if kt else 0.0,
+                            kopf=kopf_weg(vorher, zug[0], kt, rg, profil) if vorher is not None and art == "rohr"
+                            else None, leer_s=kt["t_s"] if kt else None, lang=False))
+            vorher = zug[-1]        # offener Schnitt: der Kopf steht danach an seinem Ende
+        if schnitte and art == "rohr" and mid == ENDE_B and an is None:
+            s0 = _naechste_seite(pk, vorher, profil)     # Endschnitt: nach dem letzten Abfallschnitt ohne Drehen
+            start = punkt_bei(pk, s0)
         ka = kopf_art(vorher, start, rg, profil) if vorher is not None and art == "rohr" else None
         t_mid = (zeiten or {}).get(mid)
         if mid in mit_ende and isinstance(t_mid, (int, float)):
@@ -910,7 +928,8 @@ def schritte(e, netz, art="rohr", zeiten=None, rg=None, wand=None, optimieren=Tr
                         hub=ka["hub"] if ka else None, hub_mm=ka["hoehe_mm"] if ka else 0.0,
                         kopf=kopf_weg(vorher, start, ka, rg, profil) if vorher is not None and art == "rohr" else None,
                         leer_s=ka["t_s"] if ka else None,
-                        lang=art == "rohr" and x["j"] is not None and lang(x, (rg or {}).get("ueberfahren"))))
+                        lang=art == "rohr" and x["j"] is not None and lang(x, (rg or {}).get("ueberfahren")),
+                        trenn=False))
         vorher = start
     return out
 
@@ -1034,17 +1053,19 @@ def text_schritt(liste, i):
     x = liste[i]
     t = f" · {zahl(x['s'], 1)} s" if x.get("s") is not None else ""
     st = f" · {x['stege_n']} Mikrosteg{'e' if x['stege_n'] != 1 else ''}" if x.get("stege_n") else ""
-    if x.get("ende_n"):
-        st += (f" · {x['ende_n']} Abfallschnitt{'e' if x['ende_n'] != 1 else ''} am Ende (je ein eigener Einstich, "
-               "zusätzlich zum Einstich der Kontur)")
+    if x.get("trenn"):
+        st += " · eigener Einstich, zerteilt den Abfall vor der Kontur"
+    elif x.get("ende_n"):
+        st += (f" · {x['ende_n']} Abfallschnitt{'e' if x['ende_n'] != 1 else ''} am Ende (eigene Schritte davor, je "
+               "ein eigener Einstich)")
     elif x.get("schnitte"):
-        st += (f" · Abfall in {len(x['schnitte']) + 1} Stücke geschnitten (je Schnitt ein eigener Einstich, "
-               "zusätzlich zum Einstich der Kontur)")
+        st += (f" · Abfall in {len(x['schnitte']) + 1} Stücke geschnitten (eigene Schritte davor, je Schnitt ein "
+               "eigener Einstich)")
     if x.get("lang"):
         st += " · Hinweis: langer Ausschnitt, nach den Konturen daneben geschnitten, der Kopf fährt darüber"
     if x.get("anfahr_mm"):
         st += f" · Anfahrweg {zahl(x['anfahr_mm'], 1)} mm"
-    elif x.get("mid", "").startswith("kontur:") and not x.get("gravur"):
+    elif x.get("mid", "").startswith("kontur:") and not x.get("gravur") and not x.get("trenn"):
         st += " · Punktanfahrt"
     lw = f" · Leerweg {zahl(x['leer'], 0)} mm"
     if x.get("leer_s") is not None and i > 0:

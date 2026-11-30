@@ -153,10 +153,14 @@ def zerschneiden():
                        dict(art="Rechteck", anzahl=1, b=4, h=4, x=52, seite="unten")])
     assert sf.ende_teile(e, sf.zuege(netz)) == {sf.ENDE_B: [0, 1]}
     liste = sf.schritte(e, netz, "rohr", {"ende:b": 2.0, "kontur:0": 0.25, "kontur:1": 0.25}, rg, 1.5)
-    assert [x["mid"] for x in liste] == ["ende:a", "kontur:2", "ende:b"], [x["mid"] for x in liste]
+    # Patrick 30.11.2026 21:49 UTC: jeder Abfallschnitt ist ein eigener Schritt der Schneidfolge, vor seinem Ende
+    assert [(x["mid"], x["trenn"]) for x in liste] == [("ende:a", False), ("kontur:2", False), ("ende:b", True),
+                                                       ("ende:b", True), ("ende:b", False)], liste
     letzter = liste[-1]
     assert letzter["ende_n"] == 2 and len(letzter["schnitte"]) == 2 and abs(letzter["s"] - 2.5) < 1e-9
-    assert "je ein eigener Einstich" in sf.text_schritt(liste, len(liste) - 1)
+    assert [x["punkte"][0] for x in liste[2:4]] == letzter["schnitte"] and liste[2]["start"] == liste[2]["punkte"][0][0]
+    assert liste[3]["leer"] > 20 and "Abfallschnitt 2 von 2" in liste[3]["text"]
+    assert "eigener Einstich" in sf.text_schritt(liste, 2) and "eigene Schritte davor" in sf.text_schritt(liste, 4)
     assert len(letzter["punkte"]) == 1 and len(letzter["punkte"][0]) == 14, "ein Zug mit beiden Freistichen"
     tab = sf.tabelle(e, "rohr", netz, rg, 1.5)
     assert [t["merkmal"] for t in tab][:3] == ["ende:a", "kontur:2", "ende:b"] and \
@@ -207,7 +211,9 @@ def dialog():
         # Schneidvorschau: das Ende als ein Schritt mit Abfallschnitt im Schlitz
         r = d.editor
         r._folge_umschalten(True)
-        ende = next(x for x in r.folge_liste if x["mid"] == f"ende:{s}")
+        ende = next(x for x in r.folge_liste if x["mid"] == f"ende:{s}" and not x["trenn"])
+        assert sum(1 for x in r.folge_liste if x["trenn"]) == 2 and len(r.folge_liste) == pp["einstiche"] + 2, \
+            "Schritte der Vorschau = Einstiche: Konturen und Enden + Abfallschnitte"
         assert ende["ende_n"] == 2 and ende["schnitte"], ende["ende_n"]
         n, mm, _ = zeit_zusatz.ende_abfall(pp, m, k, 1.5, db.einstellungen())
         assert n == ende["ende_n"] and mm > 5, (n, mm)

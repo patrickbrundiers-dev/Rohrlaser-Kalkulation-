@@ -37,7 +37,9 @@ NEUERUNGEN = [
                 "Kontur selbst. Diese Einstiche zählen jetzt auch in der Anzahl mit: Editor, Schneidweg-Rechner und "
                 "Kalkulation zeigen z. B. <i>9 Einstiche (7 Konturen und Enden + 2 Abfallschnitte/Mikrostege)</i>, "
                 "ihre Einstichzeit steht im Posten Einstechen (vorher im Posten Abfall zerteilen, die Summe der "
-                "Laserzeit ist gleich). <b>Schneidfolge mit so wenig Drehungen wie nötig</b>: innerhalb der "
+                "Laserzeit ist gleich). In der Schneidvorschau ist jeder Abfallschnitt ein eigener Schritt mit Nummer "
+                "und Leerweg direkt vor seiner Kontur; Mikrostege bleiben bei ihrer Kontur und zählen nur als "
+                "Einstich. <b>Schneidfolge mit so wenig Drehungen wie nötig</b>: innerhalb der "
                 "bestehenden Regeln (100 mm, lange Ausschnitte zuletzt) erst alle Konturen einer Seite, dann drehen; "
                 "Anfangs- und Endschnitt stechen auf der Seite der ersten bzw. letzten Kontur ein. Am Beispielteil 2 "
                 "statt 4 Drehungen.",
