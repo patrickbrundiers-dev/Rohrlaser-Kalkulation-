@@ -11456,10 +11456,23 @@ def kapitel_ausgabe(i, seiten, ablage):
                     (8, "<b>In Outlook öffnen</b> bzw. <b>Als E-Mail-Datei speichern</b>.")])
     i.genauer()
     i.text("Der Knopf steht im Angebot unter Ausgaben. Der Stangenbedarf kommt aus der Optimierung, deshalb zuerst "
-           "<b>Optimieren</b>; ein Angebot nur mit Zukaufteilen lässt sich auch ohne Optimierung anfragen. Unter jeder "
-           "Zeile stehen die Artikelnummern der Positionen (<i>für Artikel …</i>); ohne Häkchen <b>Artikelnummern "
-           "nennen</b> entfallen sie. Zukaufteile erscheinen mit Bezeichnung, Artikelnummer, Zeichnung (Name der "
-           "STEP-Datei), Maßen, Werkstoff und Gewicht.")
+           "<b>Optimieren</b>; ein Angebot nur mit Zukaufteilen lässt sich auch ohne Optimierung anfragen. "
+           "<b>Artikelnummern bei Rohr:</b> Die Artikelnummer des Kundenartikels steht nie in einer Rohranfrage. "
+           "Stattdessen steht unter der Rohrzeile <i>Unsere Artikel-Nr.: …</i>, die Artikelnummer des "
+           "Einkaufsartikels dieser Rohrabmessung aus dem ERP-Import (neuester Kauf; sonst die Materialnummer im "
+           "Materialstamm). Die Oberfläche muss passen, sonst steht keine Nummer da. Unter Blech-, Zukauf- und "
+           "Dreh-/Frästeilen stehen die Artikelnummern der Positionen (<i>für Artikel …</i>), ohne die Nummer zu "
+           "wiederholen, die schon als Art.-Nr. dasteht. Ohne Häkchen <b>Artikelnummern nennen</b> entfallen alle "
+           "Nummern. Zukaufteile erscheinen mit Bezeichnung, Artikelnummer, Zeichnung (Name der STEP-Datei), Maßen, "
+           "Werkstoff und Gewicht.")
+    i.text("<b>Anrede und Gruß.</b> Die E-Mail hat genau eine Anrede: die des Empfängers (Lieferant, interner "
+           "Einkauf) bzw. der Vorlage. Beginnt der Text der Vorlage schon mit einer Anrede (<i>Sehr geehrte Damen und "
+           "Herren</i>, <i>Guten Tag</i>, <i>Hallo</i> …, mit oder ohne Komma), wird sie ersetzt, nicht verdoppelt. "
+           "Eine Grußformel (<i>Mit freundlichen Grüßen</i>) schreibt das Programm nicht, wenn Outlook seine "
+           "Signatur einsetzt (Einstellung <i>Signatur aus Outlook verwenden</i>, Vorgabe ja) – die Signatur hat sie "
+           "schon; auch eine Grußformel am Ende eines älteren Texts oder einer Vorlage entfällt dann. Mit eigener "
+           "Signatur (Outlook-Signatur aus, Signatur in der Vorlage oder E-Mail-Datei ohne Outlook) steht der Gruß "
+           "wie bisher vor der Signatur.")
     i.text("<b>Menge als.</b> Wie die Menge in der E-Mail steht: <i>Stangen</i> (Vorgabe, z. B. <i>3 Stangen "
            "Quadratrohr 40 x 40 x 3, S235</i>), <i>Stangen und Gewicht</i> (<i>… (ca. 63 kg)</i>) oder <i>Gewicht "
            "(kg)</i> (<i>ca. 63 kg Quadratrohr … (3 Stangen)</i>). Die Stangenlänge steht nur in der E-Mail, wenn sie "
@@ -11487,15 +11500,16 @@ def kapitel_ausgabe(i, seiten, ablage):
             "das Programm eine E-Mail-Datei (<i>&lt;Angebot&gt; Materialanfrage.eml</i>, bei mehreren Lieferanten mit "
             "dem Namen des Lieferanten) im Ordner des Angebots und öffnet sie im Standard-Mailprogramm. Sie ist als "
             "Entwurf markiert; dort prüfen und senden. <b>Als E-Mail-Datei speichern</b> speichert die Datei nur (Doppelklick öffnet "
-            "sie). Fehlt im Text der Vorlage ein Gruß, kommt ihre Grußformel ans Ende, ohne Grußformel "
-            "<i>Mit freundlichen Grüßen</i>; die Materialdaten stehen vor dem Gruß.",
+            "sie). Mit eigener Signatur steht vor ihr die Grußformel der Vorlage, sonst <i>Mit freundlichen "
+            "Grüßen</i>; die Materialdaten stehen vor dem Gruß.",
             "Mehrere Lieferanten: oben den ersten wählen, unter <i>Auch anfragen bei</i> weitere ankreuzen. Jeder "
             "bekommt eine eigene E-Mail mit eigener Kennung, eigener Anrede und, wenn hinterlegt, seiner "
             "Standardvorlage; keiner sieht den anderen. Ein von Hand geänderter Text gilt für alle.",
             "<b>Interner Einkauf</b>: Ist unter Einstellungen → <i>Materialanfrage</i> → <i>Interner Einkauf</i> eine "
             "E-Mail-Adresse eingetragen, steht der Einkauf oben in der Lieferantenliste und unter <i>Auch anfragen "
             "bei</i>. Oben gewählt, sind alle Zeilen angehakt; die E-Mail beginnt mit der Anrede aus den "
-            "Einstellungen (Vorgabe <i>Hallo zusammen</i>). Der Einkauf verteilt die Anfrage dann weiter; im Verlauf "
+            "Einstellungen (Vorgabe <i>Hallo zusammen</i>), sie ersetzt die Anrede der Vorlage (keine zweite "
+            "Begrüßung). Der Einkauf verteilt die Anfrage dann weiter; im Verlauf "
             "steht sie unter seinem Namen. Ohne Adresse wird er nicht angeboten. Ist zusätzlich eine <b>Adresse für Blech</b> eingetragen, gehen "
             "Blechteile an diese und Rohr sowie alles andere an die erste Adresse, je als eigene E-Mail mit eigener "
             "Kennung (im Verlauf <i>Interner Einkauf (Rohr)</i> bzw. <i>(Blech)</i>).",
@@ -11553,8 +11567,9 @@ def kapitel_ausgabe(i, seiten, ablage):
            "<i>{projekt}</i> (Auftragsnummer, sonst Angebotsnummer), <i>{angebot}</i>, <i>{kunde}</i>, "
            "<i>{kennung}</i>, <i>{materialdaten}</i> (die Liste; <i>{positionen}</i> geht weiter), "
            "<i>{liefertermin}</i>, <i>{gueltigkeit}</i>, <i>{info}</i>, <i>{datum}</i>, <i>{gruss}</i> und "
-           "<i>{absender}</i>. Fehlen <i>{anrede}</i> oder <i>{gruss}</i> im Text, stehen Anrede vorn und Gruß "
-           "hinten; ohne <i>{liefertermin}</i>, <i>{gueltigkeit}</i>, <i>{info}</i> stehen diese Angaben unter der "
+           "<i>{absender}</i>. Die Anrede steht immer genau einmal vorn (die des Lieferanten geht vor). Eine "
+           "Grußformel kommt nur dazu, wenn Outlook nicht seine Signatur einsetzt oder die Vorlage eine eigene "
+           "Signatur hat; neue Vorlagen haben keine Standard-Grußformel mehr. Ohne <i>{liefertermin}</i>, <i>{gueltigkeit}</i>, <i>{info}</i> stehen diese Angaben unter der "
            "Materialliste. Die Kennung kommt immer in den Betreff. Vorlagen gelten für alle Arbeitsplätze. Wer die "
            "Vorlage <i>Standard</i> speichert, legt eine eigene Vorlage mit diesem Namen an; Löschen kehrt zur "
            "Einstellung zurück.")

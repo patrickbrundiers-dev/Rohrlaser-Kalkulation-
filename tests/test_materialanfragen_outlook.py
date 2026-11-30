@@ -16,6 +16,7 @@ Aufruf: python tests/test_materialanfragen_outlook.py   (Oberfläche ohne Bildsc
 """
 import email
 import json
+import re
 import os
 import subprocess
 import sys
@@ -97,7 +98,7 @@ b, t = mv.mail_bauen(std[0], kopf, [], einst, k, kennung_="MA A-2026-0200/1", li
                      info="Bitte mit Zeugnis")
 assert b == "Materialanfrage zu Angebot A-2026-0200 (MA A-2026-0200/1)", b
 assert "Gewünschter Liefertermin: KW 49\nBitte Angebot gültig bis: 31.12.2026\nBitte mit Zeugnis" in t, t
-assert t == ma.anschreiben(kopf, [], einst, k).replace("\n\nBitte mit Preis", "\n\nGewünschter Liefertermin: KW 49\n"
+assert t == re.sub(r"\n{3,}", "\n\n", ma.anschreiben(kopf, [], einst, k)).replace("\n\nBitte mit Preis", "\n\nGewünschter Liefertermin: KW 49\n"
                                                          "Bitte Angebot gültig bis: 31.12.2026\nBitte mit Zeugnis\n\n"
                                                          "Bitte mit Preis"), t
 lz0 = dict(name="X", anrede="Sehr geehrter Herr Maier")       # Standard beginnt mit Anrede: ersetzen, nicht doppelt
@@ -113,7 +114,7 @@ seite.betreff.setText("Materialanfrage – {projekt}")
 assert seite.speichern()
 v = next(z for z in db.zeilen("mail_vorlagen") if z["name"] == "Stahl Rohr")
 assert v["materialgruppe"] == "Stahl" and v["anrede"] == "Sehr geehrte Damen und Herren" and v["pdf"] == "ja"
-assert "{materialdaten}" in v["text"] and v["gruss"] == "Mit freundlichen Grüßen"
+assert "{materialdaten}" in v["text"] and v["gruss"] == ""          # Gruß steht in der Outlook-Signatur (30.11.)
 assert "Materialanfrage – P-4711 (MA A-2026-0100/1)" in seite.vorschau.toPlainText()
 seite.kopieren()
 assert seite.name.text() == "Stahl Rohr Kopie" and seite.speichern()
@@ -131,7 +132,7 @@ assert vl["name"] == "Stahl Rohr"
 lz = next(z for z in db.zeilen("zukauf_lieferanten") if z["name"] == "Stahlhandel Nord")
 b, t = mv.mail_bauen(vl, kopf, [], einst, k, lieferant=lz, kennung_="MA A-2026-0200/1")
 assert b == "Materialanfrage – AU-77 (MA A-2026-0200/1)" and t.startswith("Sehr geehrter Herr Maier,\n\nbitte erstellen")
-assert t.rstrip().endswith("Mit freundlichen Grüßen") and "{" not in t
+assert t.rstrip().endswith("Vielen Dank im Voraus.") and "Grüßen" not in t and "{" not in t   # Outlook-Signatur
 ok("V Vorlagen: Standard aus Einstellungen, anlegen/kopieren/löschen, Name doppelt abgewiesen, Anrede des Lieferanten, "
    "Gruß, Projektnummer und Kennung im Betreff, Liefertermin/Gültigkeit/Info")
 
@@ -198,7 +199,7 @@ assert gesehen["anhaenge"] == {"Materialliste als PDF": True, "T-100 Zeichnung.p
     gesehen["anhaenge"]
 assert gesehen["betreff"] == "Materialanfrage – AU-300 (MA A-2026-0300/1)", gesehen["betreff"]
 t = gesehen["text"]
-assert t.startswith("Sehr geehrter Herr Maier,") and "Quadratrohr 40x40x3" in t and "für Artikel T-100" in t, t
+assert t.startswith("Sehr geehrter Herr Maier,") and "Quadratrohr 40x40x3" in t and "T-100" not in t, t  # nie Kundenartikel bei Rohr (30.11.)
 assert "- 10 Stück Lasche (Art.-Nr. L-17)" in t and "für Artikel BG-1" in t, t
 assert "Gewünschter Liefertermin: KW 49" in t and "Bitte Angebot gültig bis: 30.11.2026" in t and \
     "Bitte Zeugnis 3.1 beilegen." in t
