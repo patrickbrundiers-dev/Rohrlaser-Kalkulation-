@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Einheit laut Datei: m – Einheit der Datei prüfen und neu exportieren</i>. Die Prüfdatei braucht "
                 "damit 1 s statt 60 s. Echte große Teile sind nicht betroffen [[erkennung_ampel]].",
      "STEP in falscher Einheit (Maße in Metern): sofort rot mit Hinweis statt minutenlanger Messung"],
+    ["0.9.587", "<b>Rechte Maustaste auf ein Angebot</b>: <i>ERP-Nummer eingeben …</i> speichert die "
+                "Angebotsnummer aus dem ERP-System am Angebot; sie steht in der neuen Spalte <i>ERP-Nr.</i> der "
+                "Angebotsübersicht, die Suche findet sie, und die Dokumentenablage nutzt dieselbe Nummer. Dazu "
+                "<i>In Auftrag umwandeln (beauftragt) …</i> und <i>Absage mit Grund …</i> direkt im Menü, im "
+                "Experten- und im einfachen Modus [[angebot_rechtsklick]]. Das Programm sagt jetzt überall "
+                "<b>ERP</b> statt PPEASE; den eigenen Namen (z. B. PPEASE) tragen Sie unter <i>Einstellungen → "
+                "ERP-Ablage → ERP-System: Name im Programm</i> ein [[ppease_ablage]].",
+     "Rechtsklick: ERP-Nummer (eigene Spalte), In Auftrag umwandeln, Absage mit Grund; ERP-Name einstellbar"],
     ["0.9.586", "<b>Zusatzarbeiten-Vorschläge wieder lesbar</b>: In der Spalte <i>Gewinde · Zusatzarbeiten</i> standen "
                 "bei einem Vorschlag nur noch ✓ und ✗ und davor <i>＋ …</i>, weil die Spalte nur für den Text "
                 "eingepasst wurde und die Knöpfe ihm den Platz nahmen. Jetzt wird die Spalte samt ✓/✗ eingepasst und "

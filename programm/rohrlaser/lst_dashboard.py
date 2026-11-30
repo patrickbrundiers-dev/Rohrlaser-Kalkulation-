@@ -37,7 +37,7 @@ KACHELN = (
     ("dateien", "LST-Dateien", "Gelesene LST-Dateien (jede Datei einmal, auch umbenannt)"),
     ("teile", "Teile", "Gelesene Teile, davon vollständig (fürs Lernen geeignet)"),
     ("gemessen", "Mit gemessener Zeit", "Nach dem Lauf an der Maschine gespeicherte LST (Zeit der Maschine)"),
-    ("zugeordnet", "Zugeordnet", "Teile mit Angebot und Position (PPEASE-Nummer, Artikel, Merkmale, von Hand)"),
+    ("zugeordnet", "Zugeordnet", "Teile mit Angebot und Position (ERP-Nummer, Artikel, Merkmale, von Hand)"),
     ("abweichung", "Abweichung (Median)", "Mittlere Abweichung gemessen bzw. TRUMPF gegen unsere Laserzeit"),
     ("step", "STEP-Messung prüfen", "Teile, deren Schneidweg, Einstiche oder Länge nicht zur Position passen"),
     ("vorschlaege", "Vorschläge bereit", "Gelernte Faktoren mit genug Daten (ab 10 Teilen aus 3 Programmen)"),
@@ -50,7 +50,7 @@ KACHELN2 = (
     ("fortschritt", "Lernfortschritt", "Teile mit gemessener Zeit, die fürs Lernen zählen (ab 10 je Gruppe)"),
     ("modelle", "Zeitmodelle", "Gruppen mit Zeitmodell je Konturklasse (ab 3 Programmen)"),
 )
-P_SPALTEN = ("Programm", "PPEASE", "Maschine", "Werkstoff", "Profil", "Länge", "Schneidweg", "Einstiche",
+P_SPALTEN = ("Programm", "ERP", "Maschine", "Werkstoff", "Profil", "Länge", "Schneidweg", "Einstiche",
              "TRUMPF [s]", "Gemessen [s]", "Messungen", "Qualität", "Gründe", "Datei")
 V_SPALTEN = ("Programm", "Angebot", "Pos.", "Zuordnung", "Unsere Zeit [s]", "TRUMPF [s]", "Gemessen [s]",
              "Abweichung [s]", "Abweichung [%]", "Geometrie", "Lernen")

@@ -63,6 +63,7 @@ from . import position_kopie, positionsmenue, satzgruppen, umwandeln, unterzeile
 from .unterzeilen import Unterzeilen, UnterzeilenDelegat, UnterzeilenMixin
 from .verlauf import Verlauf
 from .stammdaten import ZEITRAUM, ZEITRAUM_ALLE, wert_aus_text, wert_als_text, zahl_als_text, zahl_aus_text
+from .erp import t as erp_t
 
 FEIN = 0.05          # Zeitwächter: Abschnitte im Angebot schon ab 50 ms ins Protokoll (Performance-Update 10.11.2026)
 
@@ -336,6 +337,9 @@ class AngeboteListe(Liste):
     def headerData(self, abschnitt, richtung, rolle=Qt.ItemDataRole.DisplayRole):
         if richtung == Qt.Horizontal and 0 <= abschnitt < len(self.spalten) and \
                 rolle in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
+            if self.spalten[abschnitt][1] == "ppease":      # Name des ERP-Systems aus den Einstellungen (erp.py)
+                return erp_t("PPEASE-Nr.") if rolle == Qt.ItemDataRole.DisplayRole else erp_t(
+                    "Angebotsnummer im ERP-System (PPEASE); rechte Maustaste auf das Angebot zum Eingeben")
             anz = self.KOPF_ANZEIGE.get(self.spalten[abschnitt][0])
             if anz:
                 return anz[0] if rolle == Qt.ItemDataRole.DisplayRole else anz[1]
@@ -369,6 +373,9 @@ class AngeboteListe(Liste):
                 "Abgelehnt") else None
             if a:
                 return f"Absagegrund: {a.get('grund')}" + (f" – {a['bemerkung']}" if a.get("bemerkung") else "")
+        if rolle == Qt.ItemDataRole.ToolTipRole and index.isValid() and self.spalten[index.column()][1] == "ppease":
+            return (erp_t("Angebotsnummer in PPEASE. Eingeben oder ändern: rechte Maustaste auf das Angebot → "
+                    "„PPEASE-Nummer eingeben …“"))
         if rolle == Qt.ItemDataRole.ToolTipRole and index.isValid() and self.spalten[index.column()][0] == "Gewinn [%]":
             z = self.zeilen[index.row()]
             if isinstance(z.get("gewinn"), (int, float)):
@@ -500,6 +507,7 @@ class AngeboteSeite(QWidget):
                ("Bearbeiter", lambda z: bearbeiter(z) + _offen_text(z), None, 70),
                ("Kunde", "kunde", None, 200), ("Kundennr.", "kundennr", None, 90),
                ("Anfrage-Nr.", "kundenreferenz", None, 110),       # Anfrage des Kunden (Patrick 08.11.2026)
+               ("ERP-Nr.", "ppease", None, 100),     # Angebotsnummer im ERP (Anzeige erp.name), Rechtsklick (Patrick 30.11.2026)
                ("Datum", lambda z: _datum(z.get("datum")), None, 85),
                ("Vorgang", lambda z: (f"Ersetzt durch {z['ersetzt_durch']}" if z.get("ersetzt_durch") else
                                       vorgang(z) + (" (abgelaufen)" if z.get("_abgelaufen") else "")), None, 140),
@@ -534,7 +542,7 @@ class AngeboteSeite(QWidget):
         self.suche = QLineEdit()
         self.suche.setPlaceholderText("Suchen: Angebot, Kunde, Artikel …")
         self.suche.setMinimumWidth(230)      # Platzhalter ganz lesbar; schmal rückt die Suche in eine 2. Zeile
-        self.suche.setToolTip("Suchen nach Angebotsnummer, Kunde, Anfrage-Nr., Artikel oder Auftragsnummer")
+        self.suche.setToolTip(erp_t("Suchen nach Angebotsnummer, Kunde, Anfrage-Nr., PPEASE-Nr., Artikel oder Auftragsnummer"))
         self.suche.setClearButtonEnabled(True)
         # Suche erst nach einer kurzen Tipp-Pause (Performance-Audit F1): nicht bei jeder Taste die ganze Liste
         self._such_timer = QTimer(self)
@@ -921,7 +929,8 @@ class AngeboteSeite(QWidget):
         return [self._id(self.filter.index(r, 0)) for r in zeilen]
 
     def kontextmenue(self, punkt=None, zeigen=True):
-        """Rechte Maustaste in der Angebotsliste: Öffnen und „Vergleichen …“ (genau zwei markierte Angebote).
+        """Rechte Maustaste in der Angebotsliste: Öffnen, „Vergleichen …“ (genau zwei markierte Angebote) und für ein
+        Angebot PPEASE-Nummer, In Auftrag umwandeln, Absage mit Grund (_vorgang_menue), Angebotsakte, Ablage.
         Ergebnis: das Menü (zeigen=False für Tests)."""
         menue = QMenu(self.ansicht)
         ids = self.markierte_ids()
@@ -935,9 +944,10 @@ class AngeboteSeite(QWidget):
         if len(ids) == 1:          # Angebotsakte (18.11.2026): öffnen, getrennt öffnen, drucken, neu erzeugen
             kopf = self.db.angebot(ids[0])
             if kopf:
+                self._vorgang_menue(menue, kopf)
                 from .akte_ausgabe import menue_fuellen
                 menue_fuellen(menue, self.f, kopf)
-                menue.addAction("Dokumentenablage / PPEASE-Verknüpfung …", lambda: self.f.ppease_ablage(kopf))
+                menue.addAction(erp_t("Dokumentenablage / PPEASE-Verknüpfung …"), lambda: self.f.ppease_ablage(kopf))
         from . import admin_schutz
         if ids and admin_schutz.ist_admin(self.db):     # K4 Prüfangebote (ohne Admin-Passwort: jeder)
             from . import pruefangebote
@@ -950,6 +960,98 @@ class AngeboteSeite(QWidget):
         if zeigen and punkt is not None:
             menue.exec(self.ansicht.viewport().mapToGlobal(punkt))
         return menue
+
+    def _vorgang_menue(self, menue, kopf):
+        """Rechte Maustaste auf ein Angebot (Patrick 30.11.2026): PPEASE-Nummer eingeben, in Auftrag umwandeln
+        (Vorgang Beauftragt mit Auftragsnummer, danach wie bisher die Übernahme in einen Auftrag) und Absage mit
+        Grund. Nutzt dieselben Wege wie der Knopf „Vorgang“, in beiden Modi (einfach und Experte)."""
+        i, v = kopf["id"], kopf.get("vorgang") or "Entwurf"
+        sperre = bool(kopf.get("fremd")) or bool(self.db.nur_lesen) or bool(kopf.get("ersetzt_durch"))
+        menue.addSeparator()
+        from .ppease_ablage import gemerkt
+        nr = gemerkt(self.db, i).get("nummer")
+        a = menue.addAction(erp_t(f"PPEASE-Nummer ändern ({nr}) …") if nr else erp_t("PPEASE-Nummer eingeben …"),
+                            lambda: self.ppease_nummer(i))
+        a.setToolTip(erp_t("Angebotsnummer aus PPEASE an diesem Angebot speichern; sie steht in der Spalte PPEASE-Nr. "
+                     "und gilt auch für die Dokumentenablage."))
+        a.setEnabled(not kopf.get("fremd") and not self.db.nur_lesen)
+        if v == "Beauftragt":
+            from . import auftraege
+            if self.f.auftraege_an() and not auftraege.von_angebot(self.db, i):
+                a = menue.addAction("In Auftrag übernehmen …", lambda: self.in_auftrag([i]))
+                a.setEnabled(not sperre)
+            else:
+                menue.addAction("Beauftragt" + (f" (Auftrag {kopf['auftragsnr']})" if kopf.get("auftragsnr") else
+                                                "")).setEnabled(False)
+        else:
+            a = menue.addAction("In Auftrag umwandeln (beauftragt) …", lambda: self.vorgang_setzen("Beauftragt", i))
+            a.setToolTip("Vorgang Beauftragt mit Auftragsnummer und Liefertermin; danach die Übernahme in einen "
+                         "Auftrag wie über den Knopf „Vorgang“.")
+            a.setEnabled(not sperre)
+        if v == "Abgelehnt":
+            from .absage import letzte
+            ab = letzte(kopf)
+            menue.addAction("Abgesagt" + (f": {ab.get('grund')}" if ab else "")).setEnabled(False)
+        else:
+            a = menue.addAction("Absage mit Grund …", lambda: self.vorgang_setzen("Abgelehnt", i))
+            a.setToolTip("Vorgang Abgelehnt mit Absagegrund, Preis des Wettbewerbs und Bemerkung (für die Auswertung "
+                         "Trefferquote und Absagegründe)")
+            a.setEnabled(not sperre)
+        menue.addSeparator()
+
+    def ppease_nummer(self, angebot_id=None, nummer=None):
+        """PPEASE-Angebotsnummer am Angebot eingeben oder ändern (Patrick 30.11.2026). nummer: ohne Fenster (Tests);
+        leer = Nummer entfernen. Prüft wie die Dokumentenablage (ppease_ablage.nummer_pruefen). Ergebnis: die
+        gespeicherte Nummer, "" (entfernt) oder None (abgebrochen)."""
+        from . import ppease_ablage as pa
+        i = angebot_id or self._gewaehlt()
+        if not i or self._fremd(i, erp_t("die PPEASE-Nummer eintragen")):
+            return None
+        if self.db.nur_lesen:
+            self.f.meldung(erp_t("Nur-Lesen: die PPEASE-Nummer lässt sich nicht speichern."), fehler=True)
+            return None
+        a = self.db.angebot(i) or {}
+        alt = pa.gemerkt(self.db, i)
+        muster = pa.vorgaben(self.db).muster
+        text = nummer
+        while True:
+            if text is None:
+                if self.f.stumm:
+                    return None
+                text, ok = QInputDialog.getText(
+                    self, erp_t("PPEASE-Nummer"), erp_t(f"Angebotsnummer aus PPEASE für Angebot {a.get('nummer', '')}\n"
+                    f"({pa.muster_text(muster)}; leer lassen = Nummer entfernen):"), QLineEdit.Normal,
+                    alt.get("nummer") or "")
+                if not ok:
+                    return None
+            if not str(text).strip():
+                if alt:
+                    self.db.zusatz_setzen(i, pa.ZUSATZ, None)
+                    self.neu_laden()
+                    self.f.meldung(erp_t(f"Angebot {a.get('nummer', '')}: PPEASE-Nummer entfernt."))
+                return ""
+            nr, fehler, hinweis = pa.nummer_pruefen(text, muster)
+            if fehler:
+                if nummer is not None or self.f.stumm:
+                    self.f.meldung(fehler, fehler=True)
+                    return None
+                QMessageBox.warning(self, erp_t("PPEASE-Nummer"), fehler)
+                text = None
+                continue
+            if hinweis and nummer is None and not self.f.stumm and QMessageBox.question(
+                    self, erp_t("PPEASE-Nummer"), hinweis + "\n\nTrotzdem speichern?") != QMessageBox.Yes:
+                text = None
+                continue
+            break
+        if nr == alt.get("nummer"):
+            return nr
+        # andere Nummer: die Verknüpfung mit dem alten PPEASE-Ordner gilt nicht mehr (der Ordner gehört zur Nummer)
+        pa.merken(self.db, i, nr, alt.get("kunde") or a.get("kunde") or "", alt.get("bezeichnung") or "",
+                  alt.get("ordner") if alt.get("nummer") in (None, "", nr) else "")
+        self.neu_laden()
+        self.f.meldung(erp_t(f"Angebot {a.get('nummer', '')}: PPEASE-Nummer {nr}")
+                       + (f" (vorher {alt['nummer']})" if alt.get("nummer") else "") + " gespeichert.")
+        return nr
 
     def pruefangebot_umschalten(self, ids, an=True):
         """K4 (Plan Angebotskalkulation): Angebote als Prüfangebot markieren (Referenz von heute) bzw. aufheben.
@@ -2688,7 +2790,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         menue.addAction("Angebotsvarianten A–E …", lambda: self.angebotsvarianten())
         menue.addAction("Preisleiter …", lambda: self.preisleiter())
         # Dokumentenablage nach PPEASE-Angebotsnummer (19.11.2026): ausgewählte Dokumente in den Ordner des PPEASE-Angebots
-        menue.addAction("Dokumentenablage / PPEASE-Verknüpfung …", lambda: self.f.ppease_ablage(self.kopf))
+        menue.addAction(erp_t("Dokumentenablage / PPEASE-Verknüpfung …"), lambda: self.f.ppease_ablage(self.kopf))
         # Materialanfrage (Patrick 22.10.2026): Stangenbedarf beim Lieferanten anfragen, gesendet wird nur im Mailprogramm
         self.anfrage_aktion = menue.addAction("Materialanfrage (E-Mail)", lambda: self.material_anfragen())
         fa.append((self.anfrage_aktion, "funktion_materialanfrage"))

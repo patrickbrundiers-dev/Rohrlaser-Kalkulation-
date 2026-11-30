@@ -68,7 +68,7 @@ SEITEN = (
     Seite("e_ablage", "Ablage und Teilen", ALLE_PLAETZE,
           (_a("Gemeinsamer Ordner", "teilen_anfragen teilen_ablage teilen_sicherung austausch_aktiv"),
            _a("Anfragen", "anfragen_ohne_step anfragen_nachfassen_tage"),
-           _a("PPEASE-Ablage (Dokumente je PPEASE-Angebotsnummer)", "ppease_ordner ppease_jahresordner ppease_ordnername "
+           _a("ERP-Ablage (Dokumente je ERP-Angebotsnummer)", "erp_name ppease_ordner ppease_jahresordner ppease_ordnername "
                                                                     "ppease_praefix ppease_nummer_muster ppease_kategorien"),
            _a("CSV-Export", "csv_format csv_satz_zeile"),
            _a("Datensicherung", "sicherung_dokumente"),
@@ -335,7 +335,7 @@ ABSCHNITT_EBENE = {
     ("e_arbeitsplatz", "Leistung STEP-Messung"): EXPERTE,
     ("e_ablage", "CSV-Export"): ERWEITERT, ("e_ablage", "Datensicherung"): ERWEITERT, ("e_ablage", "Archiv"): ERWEITERT,
     ("e_ablage", "Datenschutz"): ERWEITERT, ("e_ablage", "Gemeinsamer Ordner"): ERWEITERT,
-    ("e_ablage", "PPEASE-Ablage (Dokumente je PPEASE-Angebotsnummer)"): GRUND,
+    ("e_ablage", "ERP-Ablage (Dokumente je ERP-Angebotsnummer)"): GRUND,
     ("e_zuschlaege", "Rüsten und Programmieren"): ERWEITERT,
     ("e_neue_angebote", "Nummern"): ERWEITERT, ("e_neue_angebote", "Abruf-/Rahmenangebot"): ERWEITERT,
     ("e_neue_angebote", "Eilzuschlag"): ERWEITERT,
