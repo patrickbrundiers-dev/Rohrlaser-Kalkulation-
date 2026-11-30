@@ -8488,7 +8488,7 @@ def kapitel_optimieren(i):
     i.bild("erg_stangen_uebersicht", "Ansicht Übersicht: jede Stange eine Zeile, nach Abmessung gruppiert",
            hoehe=85 * mm, legende=[
                (1, "<b>Übersicht</b> wählen."),
-               (2, "<b>Stangentabelle</b> (seit 0.9.595 überall gleich, auch im Nesting-Arbeitsplatz): je Stange "
+               (2, "<b>Stangentabelle</b> (seit 0.9.596 überall gleich, auch im Nesting-Arbeitsplatz): je Stange "
                    "eine Zeile mit Nr., Abmessung, Ausgangslänge, Belegungsbalken, Teilen, <i>Belegt bis</i>, "
                    "<i>Rest</i> (Stangenlänge minus belegt, inklusive Greiferrest), Ausnutzung und Status "
                    "(<i>OK</i>, <i>Rest verwertbar</i> nur mit Lager und Reststücken, <i>geringe Ausnutzung</i> unter "
@@ -16949,6 +16949,9 @@ def kapitel_pflege(i):
             "Aktualisierung.",
             "Ohne Internet: <b>Update-Datei einspielen …</b> (Datei <i>Rohrlaser-Update.rlupdate</i>) oder <b>Aus "
             "Ordner einspielen …</b> (USB-Stick).",
+            "Die Update-Datei bekommen: <b>Update-Datei herunterladen …</b> lädt sie an einem Rechner mit Internet, "
+            "prüft Prüfsumme und Signatur und speichert sie im gewählten Ordner (z. B. USB-Stick oder Netzlaufwerk); "
+            "danach auf Wunsch gleich einspielen. Darunter steht derselbe Download auch als Link für den Browser.",
             "Im Firmennetz: Der Admin legt das Update einmal in den <b>Update-Ordner</b>, alle Arbeitsplätze holen es "
             "von dort, ohne eigenen Internetzugang.",
             "Klappt es nicht: Reiter <b>Diagnose</b> → <b>Bericht für die IT speichern …</b>.", kurz=True)
@@ -16956,8 +16959,9 @@ def kapitel_pflege(i):
         (1, "Stand: installierte und verfügbare Version, Quelle, Status, letzte erfolgreiche Aktualisierung und die "
             "gespeicherte vorige Version."),
         (2, "<b>Nach Updates suchen</b> fragt alle Quellen; <b>Jetzt aktualisieren</b> spielt die neueste ein."),
-        (3, "<b>Update-Datei einspielen …</b> und <b>Aus Ordner einspielen …</b>: Update ohne Internet, z. B. vom "
-            "USB-Stick."),
+        (3, "<b>Update-Datei herunterladen …</b> speichert die geprüfte <i>Rohrlaser-Update.rlupdate</i> in einem "
+            "Ordner; <b>Update-Datei einspielen …</b> und <b>Aus Ordner einspielen …</b>: Update ohne Internet, z. B. "
+            "vom USB-Stick."),
         (4, "<b>Vorige Version …</b>: zurück auf den Stand vor dem letzten Update, ohne Internet."),
         (5, "Reiter: Quellen (Ergebnis je Quelle), Verlauf, Einstellungen, Diagnose und – nur für Admins – "
             "Verteilen.")])
