@@ -67,7 +67,9 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Gewinde, Senken, Flowdrill, Bohren nur in €/Stück. Kein Gewinn auf Zukauf und Bleche, nur Aufschlag.
 - Staffeln nur anlegen, wenn sie in Anfrage oder Formular sicher erkannt sind; unsichere nur als Hinweis.
 - Kundennummer bei Neukunden immer von Hand.
-- Materialanfrage Rohr nie mit Dateien, ohne Staffel-Stückzahlen, ohne 6.000-mm-Angabe, ohne Gewicht.
+- Materialanfrage Rohr nie mit Dateien, ohne Staffel-Stückzahlen, ohne 6.000-mm-Angabe, ohne Gewicht, nie mit
+  der Artikelnummer des Kundenartikels (nur EK-Artikelnummer aus dem ERP-Import). Genau eine Anrede; keine
+  Grußformel, wenn Outlook seine Signatur setzt.
 - Schritte aus einem Editor gelten in allen Editoren (Rohr, Blech, Baugruppe, Satz in 3D).
 - Suchen ohne Groß-/Kleinschreibung (`suchtext()`).
 - PostgreSQL ist die einzige Datenbank für Hauptdaten (je PC eingebettet oder zentraler Server);
