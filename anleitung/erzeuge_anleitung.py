@@ -4830,7 +4830,8 @@ def kapitel_step(i):
             "<b>Profil</b>, wenn seine Maße ein <b>Standard-Kantprofil</b> sind (U-Stahl nach unserer Liste, Kant-C, "
             "siehe [[profile]]) oder sein U-/C-Profil in den Stammdaten steht (Hinweis <i>Kantprofil steht in den "
             "Stammdaten</i>). <b>Winkel</b>: mit Biegeradius (außen = innen + Dicke) immer ein Kantteil, auch in "
-            "Kant-L-Maßen; scharfkantig oder außen scharf mit Innenradius immer ein <b>L-Profil</b>. Ein gewalztes Profil (scharfe Außenecke) oder Normprofil bleibt Profil. Ein "
+            "Kant-L-Maßen; scharfkantig oder außen scharf mit Innenradius immer ein <b>L-Profil</b>. Das gilt auch mit Nasen, Schlitzen oder Ausklinkungen am Ende, deren kurze Flanken die Abwicklung "
+            "als weitere Kantungen sieht (seit 0.9.589; vorher war ein L-Profil mit T-Nase <i>Blech gekantet, 5 Kantungen</i>). Ein gewalztes Profil (scharfe Außenecke) oder Normprofil bleibt Profil. Ein "
             "Standard-Kantprofil wird auch mit anderem Biegeradius erkannt. <b>Hut-, Z-, Dachwinkel, Wanne, C mit Sicke "
             "oder U mit Saum</b> sind immer Blech gekantet; als Auswahl steht dann <i>offenes Sonderprofil</i>, nie "
             "ein L-Profil oder Träger. Hat ein Teil Laschen in einer zweiten Biegerichtung (Halter, Chassis), ist es "
@@ -6728,7 +6729,8 @@ def kapitel_optimieren(i):
             "Sonderkonturen <i>Teil von Ende B</i>), gilt wie bei Rohren als gefunden (seit 0.9.588; vorher stand an "
             "L-, U-Profil und Flachstahl mit Nasen <i>weicht über 3 mm ab</i>). Geprüft wird das für jede Profilart "
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
-            "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung).",
+            "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.589 "
+            "auch Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen Bohrungen und Langlöchern, Zahnende).",
             "<b>Gegenprobe schon vor dem Prüfdialog</b> (seit 0.9.294): Dieselbe Gegenprobe läuft jetzt, bevor das "
             "Fenster <i>STEP-Import prüfen</i> aufgeht. Liegt das Modell des Schneidweg-Rechners auf 0,1 mm wie die "
             "STEP, steht im Hinweis <i>3D-Gegenprobe: Editor liegt wie die STEP</i>. Ein Rohr, das nur gelb war, "

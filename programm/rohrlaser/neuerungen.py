@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.589", "<b>Konturen-Matrix erweitert</b> um Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am "
+                "Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen "
+                "Bohrungen und Langlöchern, Zahnende – für alle sieben Profilarten gegen die STEP geprüft (116 "
+                "Testteile). Gefunden und behoben: ein <b>L-Profil mit Nase oder Schlitz am Ende</b> wurde <i>Blech "
+                "gekantet, 5 Kantungen</i> statt L-Profil [[profile]].",
+     "Konturen-Matrix: Steckverbindungen, Bajonett, Lochbild für alle Profilarten; L-Profil mit Nase erkannt"],
     ["0.9.588", "<b>Supportpaket komplett durchgesehen</b>: Die <b>Kundensuche</b> (<i>Kunde für das Angebot "
                 "wählen</i>) hing bei rund 3.000 Kunden bis 50 Sekunden je Taste; jetzt sofort. Ursache war das "
                 "Neu-Füllen von Tabellen mit Spaltenbreite nach Inhalt, das ist im ganzen Programm behoben "
