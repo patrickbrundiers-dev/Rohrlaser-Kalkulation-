@@ -693,6 +693,25 @@ class Waechter:
         self._zuletzt = -1e9
         self._hba = None
         self._tabellen = False          # einmal je Start: eigene Tabellen anlegen (Server älterer Version, Paket D)
+        self._con = None                # eine Verbindung für alle Runden (Performance-Audit 29.11.2026, P-02)
+
+    def _app(self):
+        """Gehaltene Verbindung als Programmkonto; neu nur nach Abbruch (vorher je Runde zwei neue TLS-Anmeldungen,
+        rund 1.400 je Stunde im Server-Protokoll)."""
+        c = self._con
+        if c is None or getattr(c, "closed", False) or getattr(c, "broken", False):
+            self._con = c = self.verbinden_app()
+        return c
+
+    def _app_weg(self):
+        """Nach einem Fehler: gehaltene Verbindung schließen, die nächste Runde verbindet neu."""
+        c, self._con = self._con, None
+        if c is not None:
+            with contextlib.suppress(Exception):
+                c.close()
+
+    def schliessen(self):
+        self._app_weg()
 
     def sicherungen_melden(self, con):
         """Liste der Sicherungen in die Serverinfo (nur wenn sie sich geändert hat)."""
@@ -711,38 +730,44 @@ class Waechter:
 
     def auftraege_bearbeiten(self):
         """Offene Aufträge der Serververwaltung ausführen (einer je Runde)."""
+        try:
+            return self._auftrag(self._app())
+        except Exception:
+            self._app_weg()
+            raise
+
+    def _auftrag(self, con):
         from . import server_sicherung as ss
-        with self.verbinden_app() as con:
-            with con.transaction():
-                r = con.execute(f"UPDATE {AUFTRAEGE} SET zustand = 'laeuft', begonnen = now() WHERE id = (SELECT id "
-                                f"FROM {AUFTRAEGE} WHERE zustand = 'neu' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) "
-                                "RETURNING id, art, args, wer").fetchone()
-            if r is None:
-                return None
-            nr, art, args, wer = r
-            try:
-                args = json.loads(args or "{}")
-            except ValueError:
-                args = {}
-            zustand, ergebnis = "fertig", ""
-            try:
-                if art == A_SICHERN:
-                    anlass = re.sub(r"[^A-Za-z0-9_-]", "", str(args.get("anlass") or "Verwaltung"))[:30]
-                    e = ss.sichern(self.server, anlass=anlass or "Verwaltung", melden=lambda t: None)
-                    ergebnis = (f"Sicherung {Path(e['datei']).name}, {e.get('mb', 0):.1f} MB, Rücksicherungsprobe "
-                                f"{'gut' if e.get('gut') else 'MISSLUNGEN'}")
-                    if not e.get("gut"):
-                        zustand = "fehler"
-                    self.sicherungen_melden(con)
-                else:
-                    zustand, ergebnis = "fehler", f"unbekannter Auftrag {art}"
-            except Exception as e:      # noqa: BLE001 – Ergebnis gehört zum Auftrag
-                zustand, ergebnis = "fehler", f"{type(e).__name__}: {e}"
-            con.execute(f"UPDATE {AUFTRAEGE} SET zustand = %s, ergebnis = %s, fertig = now() WHERE id = %s",
-                        (zustand, ergebnis[:1000], nr))
-            _protokoll(con, "dienst", f"Auftrag {art} von {wer or '?'}: {zustand} – {ergebnis[:200]}", str(nr))
-            self.ausgabe(f"Dienst-Auftrag {nr} {art}: {zustand} – {ergebnis}")
-            return zustand
+        with con.transaction():
+            r = con.execute(f"UPDATE {AUFTRAEGE} SET zustand = 'laeuft', begonnen = now() WHERE id = (SELECT id "
+                            f"FROM {AUFTRAEGE} WHERE zustand = 'neu' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) "
+                            "RETURNING id, art, args, wer").fetchone()
+        if r is None:
+            return None
+        nr, art, args, wer = r
+        try:
+            args = json.loads(args or "{}")
+        except ValueError:
+            args = {}
+        zustand, ergebnis = "fertig", ""
+        try:
+            if art == A_SICHERN:
+                anlass = re.sub(r"[^A-Za-z0-9_-]", "", str(args.get("anlass") or "Verwaltung"))[:30]
+                e = ss.sichern(self.server, anlass=anlass or "Verwaltung", melden=lambda t: None)
+                ergebnis = (f"Sicherung {Path(e['datei']).name}, {e.get('mb', 0):.1f} MB, Rücksicherungsprobe "
+                            f"{'gut' if e.get('gut') else 'MISSLUNGEN'}")
+                if not e.get("gut"):
+                    zustand = "fehler"
+                self.sicherungen_melden(con)
+            else:
+                zustand, ergebnis = "fehler", f"unbekannter Auftrag {art}"
+        except Exception as e:      # noqa: BLE001 – Ergebnis gehört zum Auftrag
+            zustand, ergebnis = "fehler", f"{type(e).__name__}: {e}"
+        con.execute(f"UPDATE {AUFTRAEGE} SET zustand = %s, ergebnis = %s, fertig = now() WHERE id = %s",
+                    (zustand, ergebnis[:1000], nr))
+        _protokoll(con, "dienst", f"Auftrag {art} von {wer or '?'}: {zustand} – {ergebnis[:200]}", str(nr))
+        self.ausgabe(f"Dienst-Auftrag {nr} {art}: {zustand} – {ergebnis}")
+        return zustand
 
     def runde(self, con=None):
         """Eine Runde. Aufträge der Verwaltung (Sicherung vor dem Update) laufen auch, wenn ein anderer Teil der
@@ -762,7 +787,7 @@ class Waechter:
 
     def _runde_teil(self, con=None):
         eigene = con is None
-        con = con or self.verbinden_app()
+        con = con or self._app()
         try:
             if not self._tabellen:
                 with con.transaction():
@@ -783,9 +808,10 @@ class Waechter:
                     if d:
                         self.ausgabe(f"Anmeldeschutz: Adresse {adresse} für {d} s gesperrt")
             sperren = gesperrt(con)
-        finally:
+        except Exception:
             if eigene:
-                con.close()
+                self._app_weg()
+            raise
         stand = repr(sperren) + repr(netze_lesen(self.server))
         if stand != self._hba:
             if hba_schreiben(self.server, sperren):

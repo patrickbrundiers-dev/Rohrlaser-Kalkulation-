@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.582", "<b>Das Nesting wendet Teile selbst</b>: Wo es besser ist, legt die Stangenoptimierung ein Teil mit "
+    ["0.9.584", "<b>Das Nesting wendet Teile selbst</b>: Wo es besser ist, legt die Stangenoptimierung ein Teil mit "
                 "Ende B vorn auf die Stange, z. B. teilen sich dann zwei Teile mit je einem geraden Ende einen Schnitt, "
                 "Gehrungen legen sich ineinander oder ein Sattel wird zum Anschnitt statt zum Abschnittsschnitt "
                 "(im Beispiel mit 16 Gehrungsteilen eine Stange weniger). Schnittplan und Werkstattpapiere zeigen "
@@ -31,6 +31,14 @@ NEUERUNGEN = [
                 "Rohr-Editor lässt sich Ende A je Teil wählen (automatisch, getauscht, wie in der Datei); die Wahl "
                 "bleibt bei jedem Neu-Einlesen [[step_enden_editor]].",
      "Nesting wendet Teile selbst (Ende B vorn), Ende A/B je Teil im Editor wählbar"],
+    ["0.9.582", "<b>Befunde aus dem Performance-Test</b>: Der Server-Dienst hält eine Verbindung zur Datenbank, statt "
+                "bei jeder Runde zwei neue aufzubauen (vorher rund 1.400 Anmeldungen je Stunde und 15 MB "
+                "Server-Protokoll am Tag). Die Messung <i>Programmstart</i> zählt die Zeit nicht mehr mit, in der ein "
+                "Anmelde- oder Rückfragefenster auf eine Eingabe wartet. Angebotsliste, Reiterwechsel und der Abgleich "
+                "mit dem Server melden ihre Schritte im Zeitwächter einzeln, und ein neuer Höchststand des "
+                "Arbeitsspeichers nennt die Aktion dazu, damit langsame Stellen am eigenen PC sichtbar werden "
+                "[[zeitwaechter]].",
+     "Server-Dienst mit einer Verbindung; Startmessung ohne Wartezeit; genauere Zeit- und Speichermessung."],
     ["0.9.581", "<b>Ende A und Ende B unabhängig von der Lage in der Datei</b>: Die STEP-Messung macht das "
                 "aufwändigere Ende zu Ende A (Gehrung, Schrägschnitt, Sattel oder Ausklinkung vor gerade); Ende B ist "
                 "der Abschnittsschnitt. Bisher hing das davon ab, wie das Teil in der Datei lag (im Rotationstest 23 "

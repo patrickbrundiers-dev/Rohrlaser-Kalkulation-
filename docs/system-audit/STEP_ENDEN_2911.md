@@ -46,7 +46,7 @@ Rohre mit Gravur bleiben Rohre.
   - Abzweig 45°, zweiachsig schräg mit Bohrung am Ende, Fischmaul mit Langloch, Halbkreis
   - ein Teil mit zwei komplexen Enden
 
-### PR C (0.9.582)
+### PR C (#733, 0.9.584)
 
 - `optimierung`: Teile mit `wendbar` bekommen einen gewendeten Zwilling (`gewendet_teil`, zweimal gewendet = Original).
   - `_wenden_suchen` prüft vier Varianten (wie aus der STEP, komplexe Enden B nach vorn, ausgeglichene Paare, beides)
