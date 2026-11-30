@@ -1,7 +1,7 @@
 """Testsammlung mit Sollmaßen aus der Konstruktion (Master-Auftrag Patrick 25.11.2026 „Abwicklungskern für den STEP-/
 CAD-Import grundlegend erweitern“, Paket P1/P2).
 
-Misst die 10 Referenzteile aus tests/step_referenz_konturen (erzeugt von tests/erzeuge_referenz_konturen.py) mit der
+Misst die 11 Referenzteile aus tests/step_referenz_konturen (erzeugt von tests/erzeuge_referenz_konturen.py) mit der
 STEP-Messung und vergleicht jede Kontur mit dem Sollwert aus tests/daten/referenz_konturen_soll.json:
 - gleiche Anzahl geschnittener Konturen (nichts fehlt, nichts doppelt)
 - je Sollkontur genau eine gemessene mit gleicher Rolle (konturrolle.py) und Schnittlänge in der Toleranz
@@ -73,7 +73,7 @@ def vergleichen(name, t, soll):
 teile = {}
 for f in sorted(ORDNER.glob("R*.step")):
     teile[f.stem] = analysiere_datei(str(f))
-assert len(teile) == 10, f"{len(teile)} Referenzteile, soll 10 (python tests/erzeuge_referenz_konturen.py)"
+assert len(teile) == 11, f"{len(teile)} Referenzteile, soll 11 (python tests/erzeuge_referenz_konturen.py)"
 
 for name, soll in SOLL["teile"].items():
     if "konturen" not in soll:

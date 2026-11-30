@@ -8,7 +8,8 @@ Außenhaut). Die Sollwerte stehen mit Formel in tests/daten/referenz_konturen_so
 
 R01 gerader Schnitt · R02 Gehrung · R03 schräger Schnitt in zwei Richtungen · R04 rundes Seitenloch · R05 Langloch ·
 R06 mehrere Durchbrüche · R07 Sattelschnitt · R08 komplexe Rohrverbindung (schräg, außermittig) · R09 mehrere Konturen
-am Ende · R10 Baugruppe aus R01, R02, R07 und einer Platte.
+am Ende · R10 Baugruppe aus R01, R02, R07 und einer Platte · R11 viele Merkmale an einem Quadratrohr (Schlitze,
+Ausschnitte, Langloch, kleine Bohrungen).
 
 Rollen (konturrolle.py): Anfangsschnitt (Ende A), Endeschnitt (Ende B), Innenkontur, Durchbruch, Ausschnitt,
 Anschlusskontur (Sattel gegen ein Gegenrohr), Freiformkontur, nicht eindeutig.
@@ -202,6 +203,35 @@ def teile():
     platte = _box(400, 0, 0, 200, 100, 5)
     s = et.baugruppe(r01[1], et.verschiebe(r02[1], 150, 0, 0), et.verschiebe(r07[1], 250, 0, 0), platte)
     out.append(("R10_Baugruppe", s, dict(baugruppe=[r01[0], r02[0], r07[0]], platte=dict(x=200, y=100, dicke=5))))
+
+    # R11 viele Merkmale an einem Rohr (goCAD-Abgleich 30.11.2026, Paket 2; eigenes Teil nach der öffentlich
+    # gezeigten Merkmalsliste „13 Schlitze, 2 Ausschnitte, 1 Langloch, 2 Bohrungen Ø 4, 2 Endkonturen“ an einem
+    # Quadratrohr 100 × 100 × 3, L 484): QR 100×3 scharfkantig;
+    # oben (+Y) 13 Schlitze 4 × 20 (4 längs, 20 quer) im Abstand 30 ab z = 62; Seite +X zwei Ausschnitte 40 × 25
+    # (40 längs) bei z = 150 und z = 330; unten (−Y) ein Langloch 30 × 9 längs, Mitte z = 242; Seite −X zwei
+    # Bohrungen Ø 4 bei z = 100 und z = 380
+    s = et.kastenrohr(100, 100, 3, 484, 0)
+    schlitze = [62 + 30 * i for i in range(13)]
+    for zm in schlitze:
+        s = et.cut(s, _box(-10, 40, zm - 2, 20, 20, 4))
+    for zm in (150, 330):
+        s = et.cut(s, _box(40, -12.5, zm - 20, 20, 25, 40))
+    loch = BRepAlgoAPI_Fuse(BRepAlgoAPI_Fuse(_zyl((0, -60, 231.5), (0, 1, 0), 9, 20), _zyl((0, -60, 252.5), (0, 1, 0), 9, 20))
+                            .Shape(), _box(-4.5, -60, 231.5, 9, 20, 21)).Shape()
+    s = et.cut(s, loch)
+    for zm in (100, 380):
+        s = et.cut(s, _zyl((-60, 0, zm), (1, 0, 0), 4, 20))
+    out.append(("R11_QR100x3_viele_Merkmale", s, dict(profil="Quadratrohr", laenge=484, konturen=[
+        dict(rolle="Anfangsschnitt", schnittlaenge=400.0, z=0, formel="4·100"),
+        dict(rolle="Endeschnitt", schnittlaenge=400.0, z=484, formel="4·100")]
+        + [dict(rolle="Ausschnitt", art="Rechteckausschnitt", merkmal="Schlitz", z=zm, schnittlaenge=48.0,
+                formel="2·(20+4)") for zm in schlitze]
+        + [dict(rolle="Ausschnitt", art="Rechteckausschnitt", z=zm, schnittlaenge=130.0, formel="2·(40+25)")
+           for zm in (150, 330)]
+        + [dict(rolle="Innenkontur", art="Langloch", laenge=30, breite=9, z=242, schnittlaenge=2 * 21 + math.pi * 9,
+                formel="2·21 + π·9")]
+        + [dict(rolle="Innenkontur", art="Bohrung", durchmesser=4, z=zm, schnittlaenge=math.pi * 4, formel="π·4")
+           for zm in (100, 380)])))
     return out
 
 

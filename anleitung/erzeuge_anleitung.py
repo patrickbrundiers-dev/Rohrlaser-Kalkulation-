@@ -4831,7 +4831,7 @@ def kapitel_step(i):
             "siehe [[profile]]) oder sein U-/C-Profil in den Stammdaten steht (Hinweis <i>Kantprofil steht in den "
             "Stammdaten</i>). <b>Winkel</b>: mit Biegeradius (außen = innen + Dicke) immer ein Kantteil, auch in "
             "Kant-L-Maßen; scharfkantig oder außen scharf mit Innenradius immer ein <b>L-Profil</b>. Das gilt auch mit Nasen, Schlitzen oder Ausklinkungen am Ende, deren kurze Flanken die Abwicklung "
-            "als weitere Kantungen sieht (seit 0.9.589; vorher war ein L-Profil mit T-Nase <i>Blech gekantet, 5 Kantungen</i>). Ein gewalztes Profil (scharfe Außenecke) oder Normprofil bleibt Profil. Ein "
+            "als weitere Kantungen sieht (seit 0.9.590; vorher war ein L-Profil mit T-Nase <i>Blech gekantet, 5 Kantungen</i>). Ein gewalztes Profil (scharfe Außenecke) oder Normprofil bleibt Profil. Ein "
             "Standard-Kantprofil wird auch mit anderem Biegeradius erkannt. <b>Hut-, Z-, Dachwinkel, Wanne, C mit Sicke "
             "oder U mit Saum</b> sind immer Blech gekantet; als Auswahl steht dann <i>offenes Sonderprofil</i>, nie "
             "ein L-Profil oder Träger. Hat ein Teil Laschen in einer zweiten Biegerichtung (Halter, Chassis), ist es "
@@ -5684,6 +5684,14 @@ def kapitel_step(i):
                  "oder von Hand nachgetragen), Normteil, Art von Hand geändert, Profil fehlt in den Stammdaten, "
                  "Knickrahmen nicht verbindbar"],
         ["rot", "kein Rohrteil erkannt oder nicht messbar (Gruppe <i>Nicht übernehmbar</i>)"]], [25, 145])
+    i.text("<b>Maße unplausibel (seit 0.9.589):</b> Ist ein Körper größer als alles, was gefertigt wird (mehr als "
+           "10 m³ Material oder über 100 m Raumdiagonale), misst das Programm ihn nicht und zeigt ihn rot mit dem "
+           "Grund, z. B. <i>Maße unplausibel: Hülle 40.000 × 60.000 × 1.825.500 mm, Einheit laut Datei: m – nicht "
+           "gemessen, Einheit der Datei prüfen und neu exportieren</i>. Das passiert, wenn eine Datei in der "
+           "falschen Einheit gespeichert wurde (ein Rohr 60 × 40 mm steht als 60 × 40 m in der Datei). Vorher wurde "
+           "ein solches Teil minutenlang gemessen und galt als plausibel. Abhilfe: die Datei im CAD mit der "
+           "richtigen Einheit neu exportieren. Echte große Teile (12-m-Träger, Blechtafeln, lange Stangen) sind "
+           "nicht betroffen.", kurz=True)
     i.liste("<b>Nächstes prüfen</b> (Taste <b>F8</b>, seit 0.9.274): springt zum nächsten gelben Teil, auch in der "
             "nächsten Datei; die 3D-Ansicht zeigt es, die Zusammenfassung zählt die gelben herunter.",
             "<b>Passt</b> (Leertaste in der Liste): das gezeigte gelbe Teil ist richtig. Es wird angehakt, grün "
@@ -6729,7 +6737,7 @@ def kapitel_optimieren(i):
             "Sonderkonturen <i>Teil von Ende B</i>), gilt wie bei Rohren als gefunden (seit 0.9.588; vorher stand an "
             "L-, U-Profil und Flachstahl mit Nasen <i>weicht über 3 mm ab</i>). Geprüft wird das für jede Profilart "
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
-            "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.589 "
+            "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.590 "
             "auch Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen Bohrungen und Langlöchern, Zahnende).",
             "<b>Gegenprobe schon vor dem Prüfdialog</b> (seit 0.9.294): Dieselbe Gegenprobe läuft jetzt, bevor das "
             "Fenster <i>STEP-Import prüfen</i> aufgeht. Liegt das Modell des Schneidweg-Rechners auf 0,1 mm wie die "

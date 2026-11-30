@@ -172,7 +172,7 @@ neu geprüft und gehärtet (Abschnitt 13).
 | B5-02 | Mittel | Unklarer Dialog bei Serverausfall | PR #727 |
 | B5-03 | Mittel | Update bricht ab, wenn Rechner-Dienst fehlt | PR #727 |
 | B5-04 | Mittel | Rechnername in Zugangsdatei nicht auflösbar | #723 |
-| ST-01 | Mittel | STEP in Metern: absurde Maße „plausibel“, 189 s | offen, Vorschlag Abschnitt 6 |
+| ST-01 | Mittel | STEP in Metern: absurde Maße „plausibel“, 189 s | **behoben 0.9.589** (30.11.2026): Größenprüfung vor der Messung (`step_geometrie.masse_unplausibel`, über 10 m³ Material oder 100 m Raumdiagonale), rot mit Hinweis „Maße unplausibel … Einheit der Datei prüfen“; Prüfdatei 60 s → 1 s; `tests/test_step_einheit.py` |
 | T-01 | Niedrig | `test_server_rechnen` stürzt gelegentlich beim Interpreter-Ende ab (nach „alle Prüfungen bestanden“; 5 von 7 Läufen Exit 0, auf main 3 von 3) | offen, Ursache vermutlich Thread beim Beenden |
 
 ## 15. Performance-Engpässe mit Messwerten
@@ -201,7 +201,7 @@ neu geprüft und gehärtet (Abschnitt 13).
 | 1 | PR #727 und #728 mergen, Sammel-Update | klein | läuft |
 | 2 | Laptop: Server-Befehle und Lasttest 1/5/10 mit neuer Version wiederholen | klein | Laptop-Thread |
 | 3 | S-01 im Assistenten fest einbauen | klein | Server-Thread |
-| 4 | ST-01 Plausibilitätsgrenze vor der STEP-Messung | klein | offen |
+| 4 | ST-01 Plausibilitätsgrenze vor der STEP-Messung | klein | erledigt 0.9.589 |
 | 5 | CI-Job: Server-Befehle am Windows-Build | mittel | offen |
 | 6 | Sicherung/Rücksicherung ohne Superuser (H-02) | mittel | offen |
 | 7 | T-01 Absturz beim Beenden von `test_server_rechnen` klären | klein | offen |
