@@ -16,7 +16,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QEvent, QPointF, Qt  # noqa: E402
-from PySide6.QtGui import QMouseEvent  # noqa: E402
+from PySide6.QtGui import QFontMetrics, QMouseEvent  # noqa: E402
 from PySide6.QtWidgets import QApplication, QStyleOptionViewItem  # noqa: E402
 
 import beispiel_angebot  # noqa: E402
@@ -118,11 +118,18 @@ QApplication.processEvents()
 r = next(r for r, vs in enumerate(m.vorschlaege) if vs)
 c_z = next(c for c in range(m.columnCount()) if m.spalten[c][0] == "zusatz")
 s.pos_ansicht.setColumnHidden(c_z, False)
-s.pos_ansicht.setColumnWidth(c_z, 220)
 d = s.pos_ansicht.itemDelegate()
+# Spalte so breit, dass neben ✓/✗ der Vorschlag lesbar bleibt (Patrick 30.11.2026: nur ✓/✗, nicht was es ist)
 o = QStyleOptionViewItem()
-o.rect = s.pos_ansicht.visualRect(m.index(r, c_z))
 o.font = s.pos_ansicht.font()
+text = m.data(m.index(r, c_z))
+assert "Feuerverzinken" in text or "Pulverbeschichten" in text, text
+breit = QFontMetrics(o.font).horizontalAdvance(text) + 2 * d.KNOPF
+assert d.sizeHint(o, m.index(r, c_z)).width() >= breit, (d.sizeHint(o, m.index(r, c_z)), breit)
+s.pos_ansicht.auto_groesse.neu_einpassen()
+assert s.pos_ansicht.columnWidth(c_z) >= min(breit, 260), (s.pos_ansicht.columnWidth(c_z), breit)
+s.pos_ansicht.setColumnWidth(c_z, 220)
+o.rect = s.pos_ansicht.visualRect(m.index(r, c_z))
 k = d.vorschlag_knoepfe(o, m.index(r, c_z))
 assert k and k[0].right() < k[1].left() and o.rect.contains(k[1]), (k, o.rect)
 assert d.vorschlag_knoepfe(o, m.index(r, c_st)) is None
