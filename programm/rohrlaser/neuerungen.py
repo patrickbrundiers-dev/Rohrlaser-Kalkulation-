@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.600", "<b>Alle Seiten im Angebot im selben Stil</b> wie Stangenbild und Nesting-Arbeitsplatz: "
+                "<i>Zeiten &amp; Arbeitskosten</i>, <i>Zusatzarbeiten</i>, <i>Auswertung</i> und <i>Nachkalkulation</i> haben "
+                "oben eine Kennzahlleiste (dieselben Zahlen wie bisher in den Summenzeilen), Erklärungen stehen als blaues "
+                "Hinweisband, Tabellen ohne Zeilennummern mit linksbündigem Kopf und ohne Gitter; Positionen und "
+                "Kalkulation behalten den Zeilenkopf zum Auf- und Zuklappen [[zeiten]] [[nachkalkulation]]. Die Rechnung "
+                "ist unverändert.",
+     "Seiten im Angebot einheitlich: Kennzahlleisten, Hinweisbänder, gleiche Tabellen"],
     ["0.9.599", "<b>3D-Schnittbearbeitung für alle Konturen, Zerschneiden an zusammengesetzten Enden</b>. Das "
                 "Häkchen am Ende heißt jetzt <i>Ende in 3D</i> und ist auch ohne Gehrung wählbar, wenn die "
                 "Schnittfläche in der STEP schräg steht (z. B. Schlitz mit parallelen Flanken in der Rundung eines "

@@ -83,10 +83,14 @@ class ZusatzGlobalSeite(QWidget):
         self._laden = False
         self.eintraege = []
         lay = QVBoxLayout(self)
-        titel = QLabel("<b>Allgemeine Zusatzarbeiten</b> – gelten für das ganze Angebot und stehen im Kundenangebot "
-                       "als eigene Zeilen unter den Positionen. Preis je Einheit = Verkaufspreis netto.")
-        titel.setWordWrap(True)
-        lay.addWidget(titel)
+        from . import angebot_ui           # Einheitliches UI (30.11.2026): Kennzahlleiste oben, Abschnittstitel
+        self.leiste = angebot_ui.leiste((("positionen", "Positionen"), ("je_position", "Zusatzarbeiten je Position"),
+                                         ("allgemein", "Allgemeine Zusatzarbeiten"), ("netto", "Angebot netto"),
+                                         ("mwst", "MwSt"), ("brutto", "Angebot brutto")))
+        lay.addWidget(self.leiste)
+        lay.addWidget(angebot_ui.abschnitt("Allgemeine Zusatzarbeiten", "Gelten für das ganze Angebot und stehen im "
+                                           "Kundenangebot als eigene Zeilen unter den Positionen. Preis je Einheit = "
+                                           "Verkaufspreis netto."))
         leiste = QHBoxLayout()
         self.katalog = QComboBox()
         self.katalog.setMinimumWidth(170)
@@ -128,8 +132,8 @@ class ZusatzGlobalSeite(QWidget):
         self.warnung.setStyleSheet(f"background: {GELB_FLAECHE}; color: {GELB_TEXT}; padding: 4px;")
         self.warnung.hide()
         lay.addWidget(self.warnung)
-        lay.addWidget(QLabel("<b>Zusatzarbeiten je Position</b> – ändern über die Position (Rechtsklick → "
-                             "Zusatzarbeiten …), Haken „Preis = Verkauf“ für feste Einheitspreise."))
+        lay.addWidget(angebot_ui.abschnitt("Zusatzarbeiten je Position", "Ändern über die Position (Rechtsklick → "
+                                           "Zusatzarbeiten …), Haken „Preis = Verkauf“ für feste Einheitspreise."))
         self.pos_tabelle = QTableWidget(0, len(POS_SPALTEN))
         self.pos_tabelle.setHorizontalHeaderLabels(POS_SPALTEN)
         self.pos_tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -148,7 +152,8 @@ class ZusatzGlobalSeite(QWidget):
         unten.addWidget(self.darstellung)
         unten.addStretch(1)
         lay.addLayout(unten)
-        self.summen = QLabel()
+        self.summen = QLabel()             # vollständige Summenzeile; sichtbar nur mit internen Werten (sonst Leiste)
+        self.summen.setObjectName("nebentext")
         self.summen.setWordWrap(True)
         self.summen.setTextInteractionFlags(Qt.TextSelectableByMouse)
         lay.addWidget(self.summen)
@@ -284,6 +289,12 @@ class ZusatzGlobalSeite(QWidget):
             teile.append(f"<span style='color:#5F6B7A'>intern: Kosten {_z(kosten)} €, Zeit "
                          f"{_z(summen.get('zusatz_global_zeit_min'), 0)} min, Deckungsbeitrag {_z(glob - kosten)} €</span>")
         self.summen.setText(" · ".join(teile))
+        self.summen.setVisible(bool(glob))
+        from . import angebot_ui
+        angebot_ui.leiste_setzen(self.leiste, dict(
+            positionen=f"{_z(netto - glob)} €", je_position=f"{_z(pos)} €", allgemein=f"{_z(glob)} €",
+            netto=f"{_z(netto)} €", mwst=f"{_z(netto * mwst_satz)} € ({_z(100 * mwst_satz, 0)} %)",
+            brutto=f"{_z(netto * (1 + mwst_satz))} €"))
 
     # ------------------------------------------------------------------ Ändern
     def speichern(self, eintraege=None, darstellung=None):
