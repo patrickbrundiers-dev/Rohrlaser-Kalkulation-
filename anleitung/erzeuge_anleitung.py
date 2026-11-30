@@ -6514,7 +6514,7 @@ def kapitel_optimieren(i):
             "wählt das Programm die schnellste Folge. Das gilt auch für die Leerwege der Laserzeit. <b>Lange "
             "Ausschnitte</b> (länger als 100 mm) kommen nach den Konturen in ihrem Bereich; dort fährt der Kopf über sie, "
             "die Zeile unten zeigt einen Hinweis, das Teil wird trotzdem bearbeitet.",
-            "<b>So wenig Drehungen wie nötig</b> (seit 0.9.597): Innerhalb dieser Regeln schneidet das Programm erst "
+            "<b>So wenig Drehungen wie nötig</b> (seit 0.9.598): Innerhalb dieser Regeln schneidet das Programm erst "
             "alle Konturen einer Seite und dreht dann zur nächsten; unter den Folgen mit den wenigsten Drehungen gilt "
             "die schnellste. Der Anfangsschnitt sticht auf der Seite der ersten Kontur ein, der Endschnitt auf der "
             "Seite der letzten, davor und danach dreht das Rohr also nicht. Muss wegen der 100 mm doch öfter gedreht "

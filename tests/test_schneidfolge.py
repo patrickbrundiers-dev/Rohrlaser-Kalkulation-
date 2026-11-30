@@ -260,7 +260,7 @@ assert sf.anfahrweg(dict(art=sw.BOHRUNG, d=6), 3) == 0.0                        
 assert sf.anfahrweg(dict(art=sw.SCHLITZ, l=20, b=5), 1) == 0.0
 assert sf.anfahrweg(dict(art=sw.BOHRUNG, d=10), 3, sf.regel(None, dict(anfahrweg=2))) == 2.0
 def _haupt(liste):
-    """Schritte ohne die Abfallschnitte (eigene Schritte seit 0.9.597)."""
+    """Schritte ohne die Abfallschnitte (eigene Schritte seit 0.9.598)."""
     return [x for x in liste if not x.get("trenn")]
 
 
@@ -396,7 +396,7 @@ n_mix = rohr3d.netz(e_mix, pr_rr, 500)
 rg_k = sf.regel(None, m_k)
 t_mm, t_zeit = (sum(sf.kopf_art(a_["start"], b_["start"], rg_k, pr_rr)["t_s"] for a_, b_ in zip(st_, st_[1:]))
                 for st_ in (sf.schritte(e_mix, n_mix, "rohr", rg=r_, wand=2, profil=pr_rr) for r_ in (sf.regel(), rg_k)))
-# oben/vorne im Wechsel: erst alle oben, dann vorne zurück. Seit 0.9.597 (Patrick 30.11.2026 „so wenig Drehungen wie
+# oben/vorne im Wechsel: erst alle oben, dann vorne zurück. Seit 0.9.598 (Patrick 30.11.2026 „so wenig Drehungen wie
 # nötig“) auch ohne Dynamik der Maschine: zwei Drehungen statt sechs (eine geht nicht: die Regel „100 mm“ geht vor)
 assert t_zeit <= t_mm + 1e-9 and t_zeit < 3.2, (t_mm, t_zeit)
 for r_ in (sf.regel(), rg_k):
@@ -411,7 +411,7 @@ dr = next(x for x in mit[1:] if x["hub"] == "drehen" and x["mid"].startswith("ko
 r_eck = dynamik.eck_radius(pr_rr) + m_k["hub_sicherheit"]
 assert len(dr["kopf"]["oben"]) == 2 and all(math.hypot(v[0], v[1]) >= r_eck - 0.5 for v in dr["kopf"]["oben"])
 assert len(dr["kopf"]["punkte"]) > 10                         # Bogen um die Achse
-# Sprung auf der oberen Fläche (seit 0.9.597 sticht der Anfangsschnitt auf der Seite der ersten Kontur ein, der
+# Sprung auf der oberen Fläche (seit 0.9.598 sticht der Anfangsschnitt auf der Seite der ersten Kontur ein, der
 # erste Sprung kann deshalb auf der Fläche vorne liegen)
 sp = next(x for x in mit[1:] if x["hub"] == "sprung" and x["mid"].startswith("kontur:")
           and sf.lage(x["kopf"]["punkte"][0], pr_rr)[1] == 0.0)

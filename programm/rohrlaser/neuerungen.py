@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.597", "<b>3D-Schnittbearbeitung für alle Konturen, Zerschneiden an zusammengesetzten Enden</b>. Das "
+    ["0.9.598", "<b>3D-Schnittbearbeitung für alle Konturen, Zerschneiden an zusammengesetzten Enden</b>. Das "
                 "Häkchen am Ende heißt jetzt <i>Ende in 3D</i> und ist auch ohne Gehrung wählbar, wenn die "
                 "Schnittfläche in der STEP schräg steht (z. B. Schlitz mit parallelen Flanken in der Rundung eines "
                 "Ovalrohrs): der Kopf schwenkt um den gemessenen Winkel, vorher war das Häkchen gesperrt bzw. ergab "
@@ -44,6 +44,12 @@ NEUERUNGEN = [
                 "Anfangs- und Endschnitt stechen auf der Seite der ersten bzw. letzten Kontur ein. Am Beispielteil 2 "
                 "statt 4 Drehungen.",
      "3D für alle Konturen und Enden mit schräger Schnittfläche; Abfall im Schlitz am Ende wird zerschnitten"],
+    ["0.9.597", "<b>Server aktualisieren zeigt den Fortschritt</b>: Beim Laden der Update-Pakete steht im Fenster "
+                "<i>Server aktualisieren</i>, wie viele MB schon geladen sind, statt die ganze Zeit 0 %. Der "
+                "Server-Dienst meldet sich auch während eines langen Auftrags weiter (Update, große Messung); vorher "
+                "zeigte die Serververwaltung in dieser Zeit fälschlich „Der Server-Dienst antwortet seit … min "
+                "nicht“ [[admin_server]].",
+     "Server-Update mit Fortschritt in MB, kein Fehlalarm „antwortet nicht“ während langer Aufträge"],
     ["0.9.596", "<b>Stangen und Nesting in einer Gestaltung</b>: Stangenbild-Übersicht, Detail, Abmessungs-Fenster "
                 "und Nesting-Arbeitsplatz nutzen jetzt dieselbe <b>Stangentabelle</b> (Nr., Abmessung, Länge, "
                 "Belegungsbalken, Teile, Belegt bis, Rest inkl. Greiferrest, Ausnutzung, Status; sortierbar, Suche, "
