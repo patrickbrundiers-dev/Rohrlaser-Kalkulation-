@@ -842,7 +842,8 @@ def main(argv=None):
                          "protokollieren, an = neu mit automatischem Rückfall")
     ap.add_argument("--enden", choices=step_geometrie.ENDE_A_MODI,
                     help="Ende A/B: datei = Ende mit der kleineren Koordinate in der Datei (bisher), geometrie = das "
-                         "aufwändigere Ende ist Ende A, unabhängig von der Lage in der Datei")
+                         "aufwändigere Ende ist Ende A, unabhängig von der Lage in der Datei, umgekehrt = wie geometrie, "
+                         "Ende A und B getauscht (im Editor von Hand gewählt)")
     ap.add_argument("--abwicklungskern-stichprobe", type=int,
                     help="Modus an: jedes N-te Teil zusätzlich bisher rechnen (Vorgabe 20, 0 = aus)")
     ap.add_argument("--netze-fein", action="store_true",

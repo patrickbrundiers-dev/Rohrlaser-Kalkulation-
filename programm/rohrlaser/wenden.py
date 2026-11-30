@@ -91,6 +91,9 @@ def aufteilen(kopf, positionen, i, k, tabellen=None, einst=None):
     dict(gewendet = Stück im Duplikat (0 = Wenden spart nichts), stangen, stangen_ohne, verlust, verlust_ohne).
     Gerechnet werden nur die Positionen derselben Stangengruppe (Profil und Werkstoff)."""
     from . import rechnen
+    # das Duplikat ist die feste Aufteilung von Hand: verglichen wird ohne das Wenden im Nesting (sonst wendet die
+    # Optimierung die Teile schon selbst und das Duplikat spart nie etwas)
+    einst = dict(einst or {}, nesting_wenden="nein")
     p = positionen[i]
     n = int(p["stueck"])
     gruppe = [q for q in positionen if q.get("profil_id") == p.get("profil_id")
@@ -107,6 +110,32 @@ def aufteilen(kopf, positionen, i, k, tabellen=None, einst=None):
             beste = (wert, w)
     (st, verlust, _), w = beste
     return dict(gewendet=w, stangen=st, verlust=verlust, stangen_ohne=ohne[0], verlust_ohne=ohne[1])
+
+
+def komplex(p, seite):
+    """Hat Ende seite ('a'/'b') der Position einen komplexen Anschnitt (3D-Ende aus der STEP, Sattel, Durchdringung)?
+    Gewendetes Duplikat (ansicht): von seiner Lage aus gesehen (Enden getauscht)."""
+    from . import schneidweg as sw
+    if (p or {}).get("_gewendet"):
+        seite = {"a": "b", "b": "a"}[seite]
+    e = (sw.lesen((p or {}).get("technik")) or {}).get(seite) or {}
+    gegen = isinstance(e.get("gegen"), dict) and sw._z(e["gegen"].get("d")) > 0
+    return e.get("form") == sw.FORM_3D or sw._z(e.get("sattel")) > 0 or gegen
+
+
+def automatisch(p):
+    """Darf das Nesting das Teil selbst wenden (Ende B vorn, Einstellung nesting_wenden)? '' = ja, sonst der Grund.
+    Anders als erlaubt() (Duplikat mit eigener Stückzahl) auch für Einzelteile und Teile aus Sätzen und
+    Schweißbaugruppen: die Stückzahl bleibt, nur die Lage auf der Stange ändert sich."""
+    p = p or {}
+    if gewendet(p) or p.get("_gewendet"):
+        return "ist schon das gewendete Duplikat"
+    if p.get("wenden") == "nein":
+        return "Wenden nicht erlaubt (Sichtseite, Folie oder Schliff)"
+    if all((p.get(a) or None) == (p.get(b) or None) for a, b in FELDER_TAUSCH) and \
+            naht.ende_lesen(p.get("a_ende")) is None and komplex(p, "a") == komplex(p, "b"):
+        return "beide Enden gleich, Wenden ändert nichts"
+    return ""
 
 
 def klemmt(p):

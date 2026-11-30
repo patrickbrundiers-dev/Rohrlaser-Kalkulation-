@@ -125,6 +125,16 @@ db.position_aendern(s.positionen[1]["id"], "b_gerade", "nein")
 s.neu_laden()
 assert s.optimieren()
 st = s.ergebnis["stangen"]
+# Nesting wendet selbst (29.11.2026): Gehrungen ineinander, das gerade Ende hinten → eine Stange, Greifmaß eingehalten
+assert len(st) == 1 and sum(str(t.get("lage") or "").startswith("gewendet") for t in st[0]["teile"]) == 1, st
+werte = rechnen.stangen_werte(s.ergebnis, s.kopf, s.positionen, s.k, s.tabellen)
+assert werte[0]["rest"] >= st[0]["greif"] - EPS, (werte, st[0]["greif"])
+ok("G7 beide mit 3D, Nesting wendet: eine Stange, ein Teil gewendet, Greifmaß eingehalten")
+for zeile in s.positionen:
+    db.position_aendern(zeile["id"], "wenden", "nein")
+s.neu_laden()
+assert s.optimieren()
+st = s.ergebnis["stangen"]
 assert len(st) == 2 and all(x["greif"] == 300 and x["greif_3d"] for x in st), [(x["greif"], x["greif_3d"]) for x in st]
 werte = rechnen.stangen_werte(s.ergebnis, s.kopf, s.positionen, s.k, s.tabellen)
 assert all(abs(w["rest"] - (x["stange"] - w["belegt"])) < EPS and w["rest"] >= 300 for w, x in zip(werte, st))

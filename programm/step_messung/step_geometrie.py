@@ -2347,7 +2347,7 @@ def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False):
     ges = math.degrees(math.acos(min(1.0, nz)))
     um_x, um_y = math.degrees(math.atan2(abs(ny), nz)), math.degrees(math.atan2(abs(nx), nz))
     form = "gerade" if ges < 0.05 else "Gehrung" if min(um_x, um_y) < 0.05 else "Schrägschnitt zweiachsig"
-    if rund and ENDE_A == "geometrie" and form == "Schrägschnitt zweiachsig":
+    if rund and ENDE_A != "datei" and form == "Schrägschnitt zweiachsig":
         # Rundrohr: die Zerlegung in um_x/um_y hängt nur von der Bezugsrichtung ab; eben schräg = Gehrung mit Richtung
         form, um_x, um_y = "Gehrung", 0.0, ges
     # Ebene z = c − (nx·x + ny·y) / nz: Ende B ist in Richtung −(nx, ny) am längsten, Ende A in Richtung +(nx, ny)
@@ -2765,7 +2765,7 @@ def _abwicklungskern_an():
 # erst bei völligem Gleichstand bleibt die Dateilage. Nur die Richtung der Achse dreht sich, Teil und Konturen bleiben
 # genau wie in der STEP. Im selben Modus ist beim Rundrohr jede ebene Schräge eine Gehrung mit Richtung (bisher je nach
 # Lage in der Datei „Schrägschnitt zweiachsig“, weil die Neigung an der obersten Stelle der Datei zerlegt wurde).
-ENDE_A_MODI = ("datei", "geometrie")
+ENDE_A_MODI = ("datei", "geometrie", "umgekehrt")   # umgekehrt: Ende A/B von Hand getauscht (Editor)
 ENDE_A_START = os.environ.get("RL_ENDE_A") if os.environ.get("RL_ENDE_A") in ENDE_A_MODI else "datei"
 ENDE_A = ENDE_A_START
 ENDE_A_TOL = 0.05       # mm: Fläche berührt das Ende
@@ -2865,9 +2865,14 @@ def ende_a_wertung(lok, zmin, zmax):
 
 
 def ende_a_umdrehen(lok, zmin, zmax):
-    """True, wenn im Modus geometrie Ende B (zmax) das aufwändigere Ende ist und die Achse umgedreht werden muss."""
-    if ENDE_A != "geometrie" or zmax - zmin <= 0:
+    """True, wenn im Modus geometrie Ende B (zmax) das aufwändigere Ende ist und die Achse umgedreht werden muss;
+    im Modus umgekehrt (Ende A/B im Editor getauscht, Patrick 29.11.2026) genau andersherum."""
+    if ENDE_A not in ("geometrie", "umgekehrt") or zmax - zmin <= 0:
         return False
+    return _ende_b_aufwaendiger(lok, zmin, zmax) != (ENDE_A == "umgekehrt")
+
+
+def _ende_b_aufwaendiger(lok, zmin, zmax):
     (ka, fa), (kb, fb) = ende_a_wertung(lok, zmin, zmax)
     if ka != kb:
         return kb > ka

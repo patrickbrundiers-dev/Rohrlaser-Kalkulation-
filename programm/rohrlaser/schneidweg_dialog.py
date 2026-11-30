@@ -432,6 +432,24 @@ class SchneidwegDialog(QDialog):
         self.step_knopf.setEnabled(self.step_lesen is not None)
         self.setAcceptDrops(self.step_lesen is not None)        # STEP-Datei ins Fenster ziehen = neu einlesen
         kopfzeile.addWidget(self.step_knopf)
+        # Ende A/B dieses Teils (Auftrag 7.4/8.3, Patrick 29.11.2026): automatisch, getauscht oder wie in der Datei;
+        # Wechsel misst die STEP neu (Vorschau zum Vergleichen, Übernehmen oder Ablehnen), gilt bei jedem Neu-Einlesen
+        from .step_einstellungen import ENDE_A_WAHL
+        self.ende_a_wahl = QComboBox()
+        for wert, text in ENDE_A_WAHL:
+            self.ende_a_wahl.addItem(text, wert)
+        self.ende_a_wahl.setToolTip("Welches Ende Ende A ist (Anschnitt) und welches Ende B (Abschnittsschnitt von der "
+                                    "Stange): automatisch = das aufwändigere Ende ist Ende A, Enden getauscht, oder wie "
+                                    "in der STEP-Datei (Lage der Konstruktion). "
+                                    "Wechsel misst die STEP-Datei neu; die Vorschau zeigt vorher, was sich "
+                                    "ändert. Konturen und Lage bleiben wie in der STEP, nur die Zählung ab Ende A "
+                                    "dreht sich. Die Wahl bleibt bei jedem „STEP neu einlesen“ erhalten.")
+        self._ende_a_anzeigen()
+        self.ende_a_wahl.activated.connect(lambda _i: self._ende_a_gewaehlt())
+        self.ende_a_wahl.setEnabled(self.step_lesen is not None)
+        self.ende_a_wahl.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        kopfzeile.addWidget(QLabel("Ende A:"))
+        kopfzeile.addWidget(self.ende_a_wahl)
         zeichnung = QPushButton("Zeichnung als PDF …")
         zeichnung.setToolTip("Maßstäbliche Zeichnung des Teils mit Ansichten, Abwicklung, Bemaßung, Konturliste und "
                              "Schweißnaht als PDF in der Ablage des Angebots")
@@ -883,17 +901,42 @@ class SchneidwegDialog(QDialog):
         self._mess_extra.pop(sw.URSPRUNG, None)
         self._mess_extra[sw.URSPRUNG] = sw.ursprung_merken(self.eingaben(), neu=True)[sw.URSPRUNG]
 
-    def step_einlesen(self, messwerte=None, vorschau=None, teilwahl=None):
+    def ende_a(self):
+        """Ende A/B dieses Teils ('' automatisch, 'umgekehrt', 'datei') oder None (nie gewählt: wie eingestellt)."""
+        return self._mess_extra.get("ende_a")
+
+    def _ende_a_anzeigen(self):
+        i = self.ende_a_wahl.findData(self.ende_a() or "")
+        self.ende_a_wahl.setCurrentIndex(max(i, 0))
+
+    def _ende_a_gewaehlt(self, vorschau=None):
+        wert = self.ende_a_wahl.currentData() or ""
+        if wert == (self.ende_a() or ""):
+            return False
+        ok = self.step_einlesen(vorschau=vorschau, enden=wert)
+        self._ende_a_anzeigen()             # abgebrochen: alte Wahl zurück
+        return ok
+
+    def _step_lesen(self, enden):
+        import inspect
+        try:
+            mit = "enden" in inspect.signature(self.step_lesen).parameters
+        except (TypeError, ValueError):
+            mit = False
+        return self.step_lesen(enden=enden) if mit and enden is not None else self.step_lesen()
+
+    def step_einlesen(self, messwerte=None, vorschau=None, teilwahl=None, enden=None):
         """STEP-Datei messen (oder fertige Messwerte) und die Eingaben daraus setzen. Mehrere Rohrteile: Auswahl,
         das Teil mit der Artikelnummer der Position zuerst. Hat der Editor schon Konturen oder Gehrungen, zeigt eine
         Vorschau vor dem Überschreiben, was sich ändert (neu_einlesen.vergleich, Plan Teil C); von Hand gesetzte Werte
         (Gewinde, Senkung, Flowdrill, Gravurtext) bleiben an gleichen Konturen erhalten. vorschau(zeilen, behalten)
         ersetzt den Dialog: None = abbrechen, True = mit Handwerten, False = ohne. Ergebnis: True = übernommen."""
         from . import neu_einlesen
+        modus = enden if enden is not None else self.ende_a()
         if messwerte is None:
             if self.step_lesen is None:
                 return False
-            messwerte = self.step_lesen()
+            messwerte = self._step_lesen(modus)
         teile = [m for m in messwerte or () if m.get("profilform") and float(m.get("laenge") or 0) > 0
                  and m.get("konturen_liste")]
         formen = set(getattr(self.k, "profilformen", None) or ())
@@ -960,6 +1003,8 @@ class SchneidwegDialog(QDialog):
                 behalten = []
         self.aus_position = False
         self.eingaben_setzen(e, mit_messung=True)
+        if enden is not None:           # Ende A/B dieses Teils gewählt: gespeichert mit der Technik der Position
+            self._mess_extra["ende_a"] = enden
         self._ursprung_neu()
         if behalten:
             einblendung.melden(self, "STEP neu eingelesen, von Hand gesetzte Werte behalten: " + ", ".join(behalten))

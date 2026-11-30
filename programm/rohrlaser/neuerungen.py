@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.584", "<b>Das Nesting wendet Teile selbst</b>: Wo es besser ist, legt die Stangenoptimierung ein Teil mit "
+                "Ende B vorn auf die Stange, z. B. teilen sich dann zwei Teile mit je einem geraden Ende einen Schnitt, "
+                "Gehrungen legen sich ineinander oder ein Sattel wird zum Anschnitt statt zum Abschnittsschnitt "
+                "(im Beispiel mit 16 Gehrungsteilen eine Stange weniger). Schnittplan und Werkstattpapiere zeigen "
+                "<i>gewendet (Ende B vorn)</i>, die Auswertung die Ersparnis. Bewertet wird je Stange: passt, kein "
+                "komplexer Abschnittsschnitt, wenig wenden, Material; Gewichte und Schalter unter Verschachtelung "
+                "[[nesting_wenden]]. Positionen mit <i>Wenden erlaubt = nein</i> bleiben wie in der STEP. Im "
+                "Rohr-Editor lässt sich Ende A je Teil wählen (automatisch, getauscht, wie in der Datei); die Wahl "
+                "bleibt bei jedem Neu-Einlesen [[step_enden_editor]].",
+     "Nesting wendet Teile selbst (Ende B vorn), Ende A/B je Teil im Editor wählbar"],
     ["0.9.583", "<b>3D-Ansicht und Nesting-Arbeitsplatz nur einmal offen</b>: Ein zweiter Klick, während das Fenster "
                 "lädt oder rechnet, holt das offene nach vorn statt ein weiteres zu öffnen. Geschlossene Fenster geben "
                 "ihren Speicher sofort frei; vorher blieben sie samt 3D-Szene bis zum Schließen des Angebots im "

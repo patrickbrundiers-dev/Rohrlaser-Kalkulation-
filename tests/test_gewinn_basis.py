@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
     db.einstellung_setzen("pauschale_abmessung", 22.5)      # Werte unten mit der Pauschale bis 25.10.2026
 
     # 1) Abnahmeangebote mit 25 % Gewinn und 2 % Skonto: neu und alt von Hand nachgerechnet
-    erwartet = {"ABN-01": (475.30, 498.89), "ABN-07": (376.99, 407.60), "ABN-08": (556.45, 591.53)}     # ABN-08 bis 0.9.196 (vor Schneiddaten-Abgleich): 556,00 / 591,08; bis 0.9.61 scharfkantig: 555,60 / 590,68; bis 0.9.195 ohne Zeit je Ecke: 555,61 / 590,69
+    erwartet = {"ABN-01": (474.66, 498.25), "ABN-07": (376.99, 407.60), "ABN-08": (556.38, 591.46)}     # ABN-01/08 bis 0.9.581 (vor Wenden im Nesting, gemeinsame Schnitte): 475,30 / 498,89 und 556,45 / 591,53; ABN-08 bis 0.9.196 (vor Schneiddaten-Abgleich): 556,00 / 591,08; bis 0.9.61 scharfkantig: 555,60 / 590,68; bis 0.9.195 ohne Zeit je Ecke: 555,61 / 590,69
     for a in ANGEBOTE:
         kopf = dict({n: a[n] for n in ("kunde", "maschine", "stange")}, skonto=2, gewinn=25)
         _, s_neu = rechne(db, dict(kopf, nummer=a["nummer"] + "-n"), programm_positionen(a))

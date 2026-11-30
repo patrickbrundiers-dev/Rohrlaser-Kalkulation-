@@ -5,7 +5,9 @@ Regeln:
   frei bleiben muss der Greiferrest.
 - Trennung zwischen zwei Teilen: beide zugewandten Enden gerade = 1 gemeinsamer Schnitt
   (1 × Schnittverlust), sonst 2 Schnitte (2 × Schnittverlust + Abstand getrennte Schnitte).
-- Teile werden nie gewendet (Ende A bleibt vorn), nur um die eigene Achse gedreht (Patrick 21.10.2026):
+- Teile werden um die eigene Achse gedreht (Patrick 21.10.2026), gewendet (Ende B vorn) nur Teile mit Freigabe
+  Teil.wendbar und nur in Gruppen mit Gruppe.wenden (Auftrag STEP-Import und Abwicklung, Patrick 29.11.2026, siehe
+  „Wenden im Nesting“ unten); sonst bleibt Ende A vorn. Drehen um die eigene Achse:
   Rechteckrohr 0°/180°, Quadrat- und Rundrohr 0°/90°/180°/270°. Gedreht wird nur ein Teil ohne Nahtvorgabe; bei
   fester Naht folgt die Drehung aus der Naht der Stange, bei unbekannter Naht bleibt das Teil wie gezeichnet.
 - Gehrungen ineinanderlegen: zwei benachbarte ebene schräge Enden rücken zusammen, bis an der engsten Stelle der
@@ -71,6 +73,16 @@ class Teil:
     # Register von endkontur (V, U, S, Bogen, Stufen, Freiform, STEP-Umriss, Gegenrohr …) oder None
     a_kontur: str = None
     b_kontur: str = None
+    # Wenden im Nesting (Patrick 29.11.2026): darf das Teil mit Ende B vorn auf die Stange (wendbar), liegt es so
+    # (gewendet), Rest und Teil am Stangenende in der anderen Lage (w_rest, w_ende_frei), komplexer Anschnitt je Ende
+    # (Sattel, 3D, Ausklinkung: als Abschnittsschnitt = Ende B in Lage vermeiden). Nicht im repr: der Schlüssel der
+    # Gruppen ohne Wenden bleibt wie bisher (schluessel hängt sie nur bei Gruppe.wenden an)
+    wendbar: bool = field(default=False, repr=False)
+    gewendet: bool = field(default=False, repr=False)
+    w_rest: float = field(default=0.0, repr=False)
+    w_ende_frei: bool = field(default=False, repr=False)
+    a_komplex: bool = field(default=False, repr=False)
+    b_komplex: bool = field(default=False, repr=False)
 
 
 @dataclass
@@ -100,6 +112,11 @@ class Gruppe:
     # Sicherheitsabstand (Material- und Fertigungstoleranz) zusätzlich zu 2 × Schnittverlust + Abstand
     kontur_geo: str = ""
     kontur_zugabe: float = 0.0
+    # Wenden im Nesting (Einstellung nesting_wenden): an/aus und die Gewichte der Bewertung nach Auftrag 7.3 [mm
+    # Material, die ein gewendetes Teil bzw. ein komplexer Abschnittsschnitt mindestens sparen muss]
+    wenden: bool = field(default=False, repr=False)
+    wenden_strafe: float = field(default=1.0, repr=False)
+    komplex_strafe: float = field(default=500.0, repr=False)
 
     @property
     def nutzbar_bis(self):
@@ -291,8 +308,8 @@ def ineinander(g, t1, r1, t2, r2):
 
 
 def lage(teil, drehung=0):
-    """(Anfang gerade, Ende gerade, Schnitt Anfang, Schnitt Ende) in Lage auf der Stange. Teile werden nie gewendet:
-    die Drehung um die eigene Achse ändert die Enden nicht."""
+    """(Anfang gerade, Ende gerade, Schnitt Anfang, Schnitt Ende) in Lage auf der Stange. Die Drehung um die eigene
+    Achse ändert die Enden nicht; ein gewendetes Teil (gewendet_teil) hat die Enden schon getauscht."""
     return teil.a_gerade, teil.b_gerade, teil.a_schnitt, teil.b_schnitt
 
 
@@ -376,6 +393,14 @@ def _kette_gehrung(g, teile, naht_stange):
 
 
 def anordnen(teile, g=None):
+    """Reihenfolge, Drehung um die eigene Achse und – mit Gruppe.wenden – Lage (Ende A oder B vorn) der Teile einer
+    Stange: Ergebnis Liste (Teil, Drehung [°]); ein gewendetes Teil steht als gewendet_teil in der Folge."""
+    if g is not None and g.wenden and any(kann_wenden(t) for t in teile):
+        return _anordnen_wenden(list(teile), g)
+    return _anordnen_kern(teile, g)
+
+
+def _anordnen_kern(teile, g=None):
     """Reihenfolge und Drehung um die eigene Achse so wählen, dass möglichst viele gerade Enden aneinanderliegen
     und Gehrungen ineinander. Ohne Gehrungen zum Ineinanderlegen: _kette_gerade, Drehung 0. Sonst die bessere von
     _kette_gerade und _kette_gehrung, je mit den besten Drehungen, für jede mögliche Lage der Naht der Stange.
@@ -412,11 +437,144 @@ _ANORDNUNG = {}
 ANORDNUNG_MAX = 200000      # Einträge im Zwischenspeicher von anordnen, danach wird er geleert
 
 
+# ------------------------------------------------------------------ Wenden im Nesting
+# Auftrag STEP-Import und Abwicklung (Patrick 29.11.2026 „Freigeben wie empfohlen“): das Nesting darf ein Teil mit
+# Freigabe (Teil.wendbar: Einstellung nesting_wenden, Position nicht „Wenden nein“, keine Endkontur-Verläufe) mit Ende B
+# vorn auf die Stange legen. Das Teil bleibt dasselbe (gleiche Konturen, gleiche STEP, nichts verschoben); in der Lage
+# auf der Stange sind die Enden getauscht und die Richtungen von Ende A gesehen gespiegelt (wie wenden.ansicht).
+# Bewertung je Stange nach Auftrag 7.3 der Reihe nach: 1. zulässig (Belegung passt), 2./3. komplexe Abschnittsschnitte
+# vermeiden (Ende B in Lage komplex kostet Gruppe.komplex_strafe mm), 4. wenig Umlegen (je gewendetes Teil
+# Gruppe.wenden_strafe mm), 5. Material (Belegung), 6. bei Gleichstand die Lage aus der STEP. Gerechnet in Schritten,
+# nie in Zeit: auf jedem Rechner gleich.
+WENDEN_MAX_TEILE = 40       # Einzelvergleich je Teil nur für Stangen bis zu so vielen Teilen
+_ZWILLING = {}              # id(Teil) -> (Teil, gewendetes Teil); hält beide fest, damit die id eindeutig bleibt
+ZWILLING_MAX = 500000
+
+
+def kann_wenden(t):
+    return t.wendbar and not t.ganz and not (t.a_kontur or t.b_kontur)
+
+
+def _gehrung_gespiegelt(geh):
+    return None if geh is None else (geh[0], (360.0 - geh[1]) % 360.0) + tuple(geh[2:])
+
+
+def gewendet_teil(t):
+    """Dasselbe Teil mit Ende B vorn (gewendet umgekehrt: wieder das Original, dasselbe Objekt)."""
+    hit = _ZWILLING.get(id(t))
+    if hit is not None and hit[0] is t:
+        return hit[1]
+    if len(_ZWILLING) > ZWILLING_MAX:
+        _ZWILLING.clear()
+    w = replace(t, a_gerade=t.b_gerade, b_gerade=t.a_gerade, a_schnitt=t.b_schnitt, b_schnitt=t.a_schnitt,
+                a_gehrung=_gehrung_gespiegelt(t.b_gehrung), b_gehrung=_gehrung_gespiegelt(t.a_gehrung),
+                naht=None if t.naht is None else (360.0 - t.naht) % 360.0, rest=t.w_rest, w_rest=t.rest,
+                ende_frei=t.w_ende_frei, w_ende_frei=t.ende_frei, a_komplex=t.b_komplex, b_komplex=t.a_komplex,
+                gewendet=not t.gewendet)
+    _ZWILLING[id(t)] = (t, w)
+    _ZWILLING[id(w)] = (w, t)
+    return w
+
+
+def urbild(t):
+    """Das Teil in der Lage aus der STEP (für Zuordnungen über die Objekte von g.teile)."""
+    return gewendet_teil(t) if t.gewendet else t
+
+
+def wende_kosten(g, folge):
+    """Bewertung einer Stange (Auftrag 7.3): (nicht zulässig, Belegung + Strafen in mm)."""
+    b = belegt(g, folge)
+    strafe = sum(g.wenden_strafe for t, _ in folge if t.gewendet) + \
+        sum(g.komplex_strafe for t, _ in folge if t.b_komplex)
+    return (b > g.nutzbar_bis + EPS, round(b + strafe, 6))
+
+
+def _ausgleichen(teile):
+    """Schräg-gerade und gerade-schräg gleich oft (je ein Paar teilt sich den geraden Schnitt): wendet so viele
+    wendbare Teile der häufigeren Art, wie zum Ausgleich nötig; ein komplexes Ende wird dabei nie Ende B."""
+    ns = [i for i, t in enumerate(teile) if not t.a_gerade and t.b_gerade]
+    sn = [i for i, t in enumerate(teile) if t.a_gerade and not t.b_gerade]
+    viel, wenig = (ns, sn) if len(ns) > len(sn) else (sn, ns)
+    n = (len(viel) - len(wenig)) // 2
+    out = list(teile)
+    for i in viel:
+        if n <= 0:
+            break
+        t = out[i]
+        if kann_wenden(t) and not t.a_komplex:
+            out[i] = gewendet_teil(t)
+            n -= 1
+    return out
+
+
+def _anordnen_wenden(teile, g):
+    # Anders als bei _anordnen_kern hängt die Bewertung (Belegung, zulässig) auch von den Längen ab: ohne sie im
+    # Schlüssel bestimmte die zuerst gerechnete Folge das Ergebnis (Hilfsprozesse ≠ nacheinander, test_parallel)
+    schluessel = ("W", g.querschnitt, g.kerf, g.abstand, g.greiferrest, g.ende_bonus, g.nutzbar_bis, g.endbeschnitt,
+                  tuple(_enden(t) for t in teile), tuple(round(t.laenge, 6) for t in teile)) + ((g.kontur_geo, g.kontur_zugabe) if g.kontur_geo else ()) + \
+        (("P",) if praezision_an() else ()) + _wende_schluessel(g)
+    speicher = _ANORDNUNG.get(schluessel)
+    if speicher is None:
+        if len(_ANORDNUNG) > ANORDNUNG_MAX:
+            _ANORDNUNG.clear()
+        folge = _wenden_suchen(g, teile)
+        nr = {}
+        for i, t in enumerate(teile):
+            nr.setdefault(id(t), []).append((i, False))
+            nr.setdefault(id(gewendet_teil(t)), []).append((i, True))
+        out = []
+        for t, r in folge:
+            i, w = nr[id(t)].pop(0)
+            gegen = id(gewendet_teil(t))
+            nr[gegen] = [x for x in nr[gegen] if x[0] != i]
+            out.append((i, r, w))
+        speicher = _ANORDNUNG[schluessel] = tuple(out)
+    return [(gewendet_teil(teile[i]) if w else teile[i], r) for i, r, w in speicher]
+
+
+def _wenden_suchen(g, teile):
+    """Beste Lage je Teil: die Anordnung ohne Wenden, mit gewendeten komplexen Abschnittsschnitten und mit
+    ausgeglichenen Paaren; danach für jedes wendbare Teil einzeln, ob Wenden die Bewertung verbessert (Reihenfolge
+    fest, Drehungen neu). Bei Gleichstand bleibt die Lage aus der STEP (frühere Variante gewinnt)."""
+    komplex = [gewendet_teil(t) if kann_wenden(t) and t.b_komplex and not t.a_komplex else t for t in teile]
+    varianten = [teile, komplex, _ausgleichen(teile), _ausgleichen(komplex)]
+    beste, gesehen = None, set()
+    for v in varianten:
+        k = tuple(id(t) for t in v)
+        if k in gesehen:
+            continue
+        gesehen.add(k)
+        f = _anordnen_kern(v, g)
+        w = wende_kosten(g, f)
+        if beste is None or w < beste[0]:
+            beste = (w, f)
+    wert, folge = beste
+    if len(folge) <= WENDEN_MAX_TEILE:
+        for i in range(len(folge)):
+            t = folge[i][0]
+            if not kann_wenden(t):
+                continue
+            neu = [x for x, _ in folge]
+            neu[i] = gewendet_teil(t)
+            f = _drehen(g, neu)
+            if _ende_suchen(g, neu):
+                f = _ende_3d(g, f)
+            w = wende_kosten(g, f)
+            if w < wert:
+                wert, folge = w, f
+    return folge
+
+
 def _enden(t):
+    w = (("W", t.gewendet, t.a_komplex, t.b_komplex, t.w_rest, t.w_ende_frei),) if t.wendbar else ()
     if t.a_kontur or t.b_kontur:
-        return t.a_gerade, t.b_gerade, t.a_gehrung, t.b_gehrung, t.drehung, t.naht, t.rest, t.ende_frei, \
-            t.a_kontur, t.b_kontur
-    return t.a_gerade, t.b_gerade, t.a_gehrung, t.b_gehrung, t.drehung, t.naht, t.rest, t.ende_frei
+        return (t.a_gerade, t.b_gerade, t.a_gehrung, t.b_gehrung, t.drehung, t.naht, t.rest, t.ende_frei,
+                t.a_kontur, t.b_kontur) + w
+    return (t.a_gerade, t.b_gerade, t.a_gehrung, t.b_gehrung, t.drehung, t.naht, t.rest, t.ende_frei) + w
+
+
+def _wende_schluessel(g):
+    return ("W", g.wenden_strafe, g.komplex_strafe) if g.wenden else ()
 
 
 def _anordnen_gehrung(g, teile, gerade):
@@ -526,10 +684,11 @@ def passt(g, teile):
         return False
     if not vertraeglich(g, teile):
         return False
-    if not _nestbar(g):
+    if not _nestbar(g) and not g.wenden:
         return belegt(g, anordnen(teile, g)) <= g.nutzbar_bis + EPS
     schluessel = (g.querschnitt, g.kerf, g.abstand, g.greiferrest, g.ende_bonus, tuple(_enden(t) for t in teile)) + \
-        ((g.kontur_geo, g.kontur_zugabe) if g.kontur_geo else ()) + (("P",) if praezision_an() else ())
+        ((g.kontur_geo, g.kontur_zugabe) if g.kontur_geo else ()) + (("P",) if praezision_an() else ()) + \
+        _wende_schluessel(g)
     summe = _TRENNSUMME.get(schluessel)
     if summe is None:
         if len(_TRENNSUMME) > ANORDNUNG_MAX:
@@ -832,7 +991,11 @@ vorgerechnet = threading.local()
 
 def schluessel(g):
     """Eingaben einer Gruppe für optimiere als Text (bewiesen und schranke sind nur Ergebnis)."""
-    return repr(replace(g, bewiesen=False, schranke=0)) + ("|Präzision" if praezision_an() else "")
+    text = repr(replace(g, bewiesen=False, schranke=0)) + ("|Präzision" if praezision_an() else "")
+    if g.wenden:        # Wenden im Nesting: Gewichte und Freigaben je Teil (sonst Schlüssel wie bisher)
+        text += f"|Wenden {g.wenden_strafe!r} {g.komplex_strafe!r} " + repr([_enden(t)[-1] for t in g.teile
+                                                                               if t.wendbar])
+    return text
 
 
 # ------------------------------------------------------------------ Präzisionsoptimierung (Strategie P)
@@ -984,10 +1147,16 @@ def _ablegen(schl, erg):
             _merker.popitem(last=False)
 
 
-def _merken(schl, g, folgen):
+def folgen_nummern(g, folgen):
+    """Folgen als Teilnummern in g.teile: [[(Nummer, Drehung)]] bzw. (Nummer, Drehung, True) für ein gewendetes Teil.
+    KeyError, wenn ein Teil nicht aus g.teile stammt."""
     stelle = {id(t): i for i, t in enumerate(g.teile)}
+    return [[(stelle[id(urbild(t))], d) + ((True,) if t.gewendet else ()) for t, d in f] for f in folgen]
+
+
+def _merken(schl, g, folgen):
     try:
-        erg = ([[(stelle[id(t)], d) for t, d in f] for f in folgen], g.bewiesen, g.schranke)
+        erg = (folgen_nummern(g, folgen), g.bewiesen, g.schranke)
     except KeyError:            # Teil nicht aus g.teile (kommt nicht vor): nicht merken
         return
     _ablegen(schl, erg)
@@ -1011,7 +1180,7 @@ def optimiere(g):
     if erg is not None:         # dieselbe Rechnung lief schon (Hilfsprozess oder früherer Lauf)
         folgen, g.bewiesen, g.schranke = erg
         _offen_melden(g)
-        return [[(g.teile[i], d) for i, d in f] for f in folgen]
+        return [[(gewendet_teil(g.teile[x[0]]) if len(x) > 2 else g.teile[x[0]], x[1]) for x in f] for f in folgen]
     folgen = _optimiere(g)
     _merken(schl, g, folgen)
     _offen_melden(g)
@@ -1114,7 +1283,8 @@ def typ(t):
     """Gleiche Teile (Länge, Enden, Schnittlängen, Gehrungen, Drehfreigabe) sind für die Schnittmuster ein Typ."""
     basis = (t.laenge, t.a_gerade, t.b_gerade, t.a_schnitt, t.b_schnitt, t.a_gehrung or (), t.b_gehrung or (),
              t.drehung, -1 if t.naht is None else t.naht, t.rest, t.ende_frei)
-    return basis + (t.a_kontur or "", t.b_kontur or "") if (t.a_kontur or t.b_kontur) else basis
+    basis = basis + (t.a_kontur or "", t.b_kontur or "") if (t.a_kontur or t.b_kontur) else basis
+    return basis + _enden(t)[-1] if t.wendbar else basis
 
 
 # Anzahl je Endenart als eine Zahl (16 Bit je Art) statt als Liste: spart je Suchknoten zwei Listenkopien
@@ -1706,7 +1876,7 @@ def vorrat_planen(g, vorrat):
         if not h.teile:
             continue
         drauf = {id(t) for t in h.teile}
-        st, ohne, frei = _zuteilen(g, [[t for t, _ in f] for f in optimiere(h)], vorrat)
+        st, ohne, frei = _zuteilen(g, [[urbild(t) for t, _ in f] for f in optimiere(h)], vorrat)
         rest = [t for t in g.teile if id(t) not in drauf] + [t for s in ohne for t in s]
         kandidaten.append((st, _fuellen(g, rest, frei, st)))
     for art in ("quote", "lang", "kurz", "anzahl"):
@@ -1979,7 +2149,7 @@ def pruefe(gruppen, ergebnisse):
 
 
 def pruefe_drehungen(g, folge):
-    """Unabhängige Kontrolle der Lage: jede Drehung zulässig (nie gewendet, Teile ohne Freigabe nur wie die Naht
+    """Unabhängige Kontrolle der Lage: jede Drehung zulässig (gewendet nur mit Freigabe, Teile ohne Freigabe nur wie die Naht
     der Stange es verlangt) und an jeder Stelle mindestens 2 Schnitte bzw. ein gemeinsamer Schnitt, ineinander-
     gelegte Gehrungen nie enger als der Abstand."""
     lagen = [s for s in naht_lagen(g, [t for t, _ in folge])]

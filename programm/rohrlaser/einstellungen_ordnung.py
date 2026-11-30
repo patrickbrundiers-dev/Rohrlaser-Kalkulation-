@@ -145,7 +145,8 @@ SEITEN = (
     # Nesting-Kern (Patrick 25.11.2026): eigene Seite, die Lieferlängen-Regeln wären sonst über 25 Einstellungen
     Seite("e_verschachtelung", "Verschachtelung", ALLE_PLAETZE,
           (_a("Verschachtelung (Nesting-Arbeitsplatz)", "nesting_strategie nesting_eur_belegung kontur_verschachtelung "
-                                                        "kontur_sicherheit"),
+                                                        "kontur_sicherheit nesting_wenden nesting_wenden_strafe "
+                                                        "nesting_wenden_komplex"),
            _a("Automatisch, gleiche Teile und Sätze", "nesting_eur_artikelwechsel nesting_eur_zwischenlager "
                                                       "nesting_zeit_bewerten nesting_saetze nesting_varianten_max"))),
     Seite("e_erp_preise", "ERP-Preisimport",

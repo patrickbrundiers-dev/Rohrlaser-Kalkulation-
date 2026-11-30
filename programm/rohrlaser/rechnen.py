@@ -964,6 +964,11 @@ def gruppen_bilden(kopf, positionen, k, tabellen=None, einst=None):
     # Universelle Konturverschachtelung (Patrick 25.11.2026): beliebige Endkonturen ineinander (Einstellung, Vorgabe ja)
     kontur_an = str((einst or {}).get("kontur_verschachtelung") or "ja").lower() != "nein"
     kontur_zugabe = _n(einstellung_wert(einst, "kontur_sicherheit")) if kontur_an else 0.0
+    # Wenden im Nesting (Patrick 29.11.2026): das Nesting legt wendbare Teile mit Ende B vorn, wo es nach Auftrag 7.3
+    # besser ist (Einstellung, Vorgabe ja); Gewichte = so viel Material muss es mindestens sparen
+    wenden_an = str((einst or {}).get("nesting_wenden") or "ja").lower() != "nein"
+    wenden_gewichte = (_n(einstellung_wert(einst, "nesting_wenden_strafe")),
+                       _n(einstellung_wert(einst, "nesting_wenden_komplex")))
     for i, p in enumerate(positionen):
         r = ZEILE0 + i
         p = wenden.ansicht(p)       # Teil wenden (G8): gewendetes Duplikat mit getauschten Enden
@@ -1076,6 +1081,16 @@ def gruppen_bilden(kopf, positionen, k, tabellen=None, einst=None):
             if gk and (ka or kb):
                 g.kontur_geo, g.kontur_zugabe = gk, kontur_zugabe
                 geh.update(a_kontur=ka, b_kontur=kb)
+        geh.update(a_komplex=wenden.komplex(p, "a"), b_komplex=wenden.komplex(p, "b"))
+        if wenden_an and not wenden.automatisch(p):
+            # die andere Lage: Rest hinter dem Teil (3D-Greifmaß) und Teil am Stangenende wie beim gewendeten Duplikat
+            q = wenden.ansicht(dict(p, gewendet=wenden.JA))
+            w_rest = dreid.rest_letztes(q, m)
+            w_frei = bonus > EPS and not stangenende.frei(q, m, greif, q.get("b_gerade") != "nein", w_rest)
+            if w_frei:
+                g.ende_bonus = max(g.ende_bonus, bonus)
+            geh.update(wendbar=True, w_rest=w_rest, w_ende_frei=w_frei)
+            g.wenden, (g.wenden_strafe, g.komplex_strafe) = True, wenden_gewichte
         for n in range(1, (rohrstuecke(p) if stk_n else 0) + 1):     # Halbschalen: je Umfang aus einem Rohrstück
             g.teile.append(opt.Teil(r, p.get("pos"), name, n, laenge, a_ger, b_ger, a_s, b_s, rest=rest,
                                     ende_frei=ende_frei, **geh))
@@ -1277,6 +1292,27 @@ def eingabe_kennung(kopf, positionen, k, tabellen=None, einst=None):
     return hashlib.sha1(json.dumps(daten, default=str, sort_keys=True).encode()).hexdigest()
 
 
+def wenden_vergleich(g, folgen):
+    """Wenden im Nesting (Patrick 29.11.2026): (Text für die Bewertung, Anzahl gewendeter Teile). Verglichen wird mit
+    derselben Gruppe ohne Wenden (nur wenn ein Teil gewendet ist; das Ergebnis merkt sich optimierung)."""
+    n = sum(1 for f in folgen for t, _ in f if t.gewendet)
+    if not n:
+        return "", 0
+    ohne = opt.optimiere(dataclasses.replace(g, wenden=False, bewiesen=False, schranke=0))
+    d_st = len(ohne) - len(folgen)
+    d_mm = sum(opt.verbrauch(g, f) for f in ohne) - sum(opt.verbrauch(g, f) for f in folgen)
+    teile = f"{n} Teil{'e' if n > 1 else ''} gewendet (Ende B vorn)"
+    if d_st > 0:
+        return f"; Wenden spart {d_st} Stange{'n' if d_st > 1 else ''}, {teile}", n
+    if d_mm > EPS:
+        return f"; Wenden spart {mm_text(d_mm)} mm, {teile}", n
+    k_ohne = sum(1 for f in ohne for t, _ in f if t.b_komplex)
+    k_mit = sum(1 for f in folgen for t, _ in f if t.b_komplex)
+    if k_mit < k_ohne:
+        return f"; {teile}, {k_ohne - k_mit} komplexe Abschnittsschnitte vermieden", n
+    return f"; {teile}", n
+
+
 def drehung_text(ohne, stangen, gespart):
     """Zusatz zur Bewertung einer Gruppe: Ersparnis durch Drehen und Ineinanderlegen der Gehrungen."""
     if ohne is None:
@@ -1392,6 +1428,14 @@ def _greif_3d(g, folge):
     return opt.hinten(g, folge) > g.greiferrest + EPS
 
 
+def lage_text(t, drehung):
+    """Lage eines Teils auf der Stange für Schnittplan und Werkstattpapiere."""
+    gedreht = f"gedreht {drehung:g}°" if drehung else ""
+    if getattr(t, "gewendet", False):
+        return "gewendet (Ende B vorn)" + (f", {gedreht}" if gedreht else "")
+    return gedreht or "normal"
+
+
 def _folge_teile(g, folge, positionen, start=0.0):
     """Teile einer Stange bzw. eines Werkstücks ab Position start: (teile, verlust inkl. letztem Schnitt,
     gemeinsame Schnitte, Belegungstexte)."""
@@ -1421,10 +1465,12 @@ def _folge_teile(g, folge, positionen, start=0.0):
         teile.append(dict(index=t.zeile - ZEILE0, ref=schluessel(positionen[t.zeile - ZEILE0], t.zeile - ZEILE0),
                           pos=t.pos, artikel=t.artikel, laenge=t.laenge,
                           von=round(pos, 2), bis=round(pos + t.laenge, 2),
-                          lage=f"gedreht {drehung:g}°" if drehung else "normal", drehung=drehung,
+                          lage=lage_text(t, drehung), drehung=drehung,
                           drehfreigabe=t.drehung, naht=t.naht, trennung=art,
                           eingespart_mm=round(eingespart_mm, 1), eingespart_e=eingespart_e,
                           material_gespart=round(ueberlappung, 1), naht_text=naht_text(t)))
+        if t.gewendet:                      # Wenden im Nesting: Ende B vorn (Schnittplan, Werkstattpapiere)
+            teile[-1]["gewendet"] = True
         if g.querschnitt:                   # Querschnitt-Symbol mit Nahtlage im Stangenbild
             teile[-1]["querschnitt"] = list(g.querschnitt)
         if t.angenommen:                    # Richtung der Gehrung nicht angegeben (teil_zeichen)
@@ -2062,6 +2108,7 @@ def _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neu
                                     gemeinsam=n_gem, belegung=" | ".join(belegung), teile=teile))
             man = opt.manuell(g)
             ohne = opt.ohne_drehung(g)
+            wende_text, n_gew = wenden_vergleich(g, folgen)
             gespart = sum(gehrung_gespart(s) for s in stangen[s0:])
             auswertung.append(dict(profil=g.profil, werkstoff=g.werkstoff, oberflaeche=g.oberflaeche, stange=g.stange,
                                    teile=len(g.teile),
@@ -2070,8 +2117,9 @@ def _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neu
                                                        if man else 0),
                                    gemeinsam=sum(opt.gemeinsame_schnitte(f) for f in folgen),
                                    bewertung=(opt.bewertung(g, len(folgen)) + drehung_text(ohne, len(folgen), gespart)
-                                              + arm_text),
-                                   ohne_drehung=ohne, gehrung_mm=round(gespart, 1) if gespart else None))
+                                              + arm_text + wende_text),
+                                   ohne_drehung=ohne, gehrung_mm=round(gespart, 1) if gespart else None,
+                                   gewendet=n_gew or None))
             _beistellung_markieren(g, stangen[s0:] + auswertung[a0:])
             continue
         v = plaene[gewaehlt]

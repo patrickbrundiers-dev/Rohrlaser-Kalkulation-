@@ -50,6 +50,25 @@ def flach_bis(db, kundennr=None):
     return db.einstellung("flachstahl_bis") or 150
 
 
+# Ende A/B je Teil im Rohr-Editor (Auftrag STEP-Import und Abwicklung 7.4/8.3, Patrick 29.11.2026): gespeichert in der
+# Technik der Position (Schlüssel ende_a), gilt bei jedem „STEP neu einlesen“ dieses Teils wieder
+ENDE_A_WAHL = (("", "automatisch"), ("umgekehrt", "Enden getauscht"), ("datei", "wie in der STEP-Datei"))
+
+
+def mit_enden(args, modus):
+    """Aufrufargumente mit dem Modus Ende A/B des Teils (None = wie eingestellt; '' = automatisch, datei, umgekehrt)."""
+    if modus is None:
+        return list(args)
+    out, i = [], 0
+    while i < len(args):
+        if args[i] == "--enden":
+            i += 2
+            continue
+        out.append(args[i])
+        i += 1
+    return out + (["--enden", "umgekehrt" if modus == "umgekehrt" else "geometrie"] if modus != "datei" else [])
+
+
 def mess_argumente(db):
     args = ["--prozesse", str(int(_zahl(db, "step_prozesse", 0))),
             "--zeitlimit", f"{_zahl(db, 'step_zeitlimit', 600):g}",

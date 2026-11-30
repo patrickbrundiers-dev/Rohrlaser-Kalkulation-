@@ -214,8 +214,7 @@ def dienst(adresse, schluessel):
                 continue
             try:
                 folgen = opt.optimiere(g)
-                stelle = {id(t): i for i, t in enumerate(g.teile)}
-                erg = ([[(stelle[id(t)], d) for t, d in f] for f in folgen], g.bewiesen, g.schranke)
+                erg = (opt.folgen_nummern(g, folgen), g.bewiesen, g.schranke)
             except Exception:       # noqa: BLE001 – der Hauptprozess rechnet diese Gruppe dann selbst
                 erg = None
             c.send((nr, erg))

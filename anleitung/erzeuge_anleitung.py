@@ -3505,6 +3505,25 @@ def kapitel_angebot(i):
             "läuft.",
             "Prüfregel <b>Teil löst sich nicht</b> (HINWEIS): komplexer Anschnitt an Ende B (3D-Ende aus der STEP, "
             "Sattel, Rohranschluss) bei geradem Ende A; das Teil kann beim Abtrennen klemmen, Vorschlag Teil wenden.")
+    i.abschnitt("Wenden im Nesting (automatisch)", marke="nesting_wenden")
+    i.text("Die Stangenoptimierung legt ein Teil selbst mit <b>Ende B vorn</b> auf die Stange, wo das besser ist: "
+           "z. B. teilen sich zwei Teile mit je einem geraden Ende einen Schnitt, Gehrungen legen sich ineinander "
+           "oder ein komplexer Abschnittsschnitt (Sattel, 3D-Ende) wird zum Anschnitt. Im Schnittplan und auf den "
+           "Werkstattpapieren steht dann bei der Lage <i>gewendet (Ende B vorn)</i>, in der Auswertung z. B. "
+           "<i>Wenden spart 1 Stange, 8 Teile gewendet</i>. Einstellung <i>Einstellungen → Verschachtelung → "
+           "Verschachtelung: Teile selbst wenden, wo es besser ist</i> (Vorgabe ja).", kurz=True)
+    i.genauer()
+    i.liste("<b>Reihenfolge der Bewertung je Stange</b> (Auftrag 7.3): 1. die Belegung passt auf die Stange, "
+            "2. kein komplexer Abschnittsschnitt (Gewicht <i>Wenden im Nesting: Gewicht komplexer "
+            "Abschnittsschnitt</i>, Vorgabe 500 mm), 3. möglichst wenig gewendet (<i>Wenden im Nesting: Mindestersparnis je "
+            "gewendetes Teil</i>, Vorgabe 1 mm), 4. Material, 5. bei Gleichstand die Lage aus der STEP.",
+            "<b>Das Teil bleibt dasselbe</b>: gleiche Konturen, gleiche STEP, nichts verschoben; nur in der Lage "
+            "auf der Stange sind die Enden getauscht und Richtungen von Ende A gesehen gespiegelt (wie beim "
+            "gewendeten Duplikat). Drehen um die eigene Achse folgt den Regeln wie bisher (Naht, Konturen).",
+            "<b>Nicht gewendet</b> werden Positionen mit <i>Wenden erlaubt = nein</i>, das gewendete Duplikat, Teile "
+            "mit gleichen Enden und Teile, deren Endkonturen als Verlauf verschachtelt werden. Die Stückzahl bleibt; "
+            "anders als beim Duplikat geht das auch bei Einzelteilen und Teilen aus Sätzen.",
+            "Mit dem Schalter aus rechnet die Optimierung genau wie bisher.")
     i.abschnitt("Ovale Profile: Flachoval, Halbflachoval, Elliptisch", marke="ovalprofile")
     i.text("Drei weitere Profilformen in den Stammdaten Profile, Maße wie beim Rechteckrohr: A = Breite (lange "
            "Achse, waagrecht), B = Höhe, Wandstärke. Profil-ID <i>FO 60x30x2</i> (Flachoval: gerade Seiten oben und "
@@ -3910,8 +3929,8 @@ def abschnitte_profirst_angebot(i):
             "Die Stückliste der CAM-Übergabe hat die Spalte <i>Geometrie</i>. Der Preis ändert sich nie.")
     i.abschnitt("Wenden sperren (Sichtseite, Folie, Schliff)", marke="wenden_sperren")
     i.text("Spalte <b>Wenden erlaubt</b> = nein bzw. <i>Rechtsklick → Wenden erlaubt / nicht wenden</i> (gilt für "
-           "den ganzen Satz): Diese Position wird nie gewendet und bekommt kein gedrehtes Duplikat, auch wenn die "
-           "Regeln es sonst erlauben. Leer = wie bisher.", kurz=True)
+           "den ganzen Satz): Diese Position wird nie gewendet, weder als gedrehtes Duplikat noch vom Nesting "
+           "([[nesting_wenden]]), auch wenn die Regeln es sonst erlauben. Leer = wie bisher.", kurz=True)
     i.abschnitt("Kundenhinweis", marke="kundenhinweis")
     i.text("Reiter Kunden, Spalte <b>Kundenhinweis</b> (z. B. „nur gebürstet liefern“, „Vorkasse“): Der Text steht "
            "groß und farbig oben im Angebotskopf jedes Angebots dieses Kunden, auch bei zugeklapptem Kopf, und in "
@@ -5798,6 +5817,21 @@ def kapitel_step(i):
             "gespiegelten Konturen über.")
     i.text("Prüfen: <i>python tests/test_step_enden_lage.py</i> dreht jede Prüf-STEP in 3 zufällige Lagen und "
            "vergleicht Profil, Länge, Schneidweg, Enden und Konturen mit dem Original.")
+    i.abschnitt("Ende A/B im Editor wählen", marke="step_enden_editor")
+    i.text("Im Rohr-Editor steht neben <b>STEP neu einlesen …</b> die Auswahl <b>Ende A</b>: <i>automatisch</i> "
+           "(aufwändigeres Ende = Ende A), <i>Enden getauscht</i> oder <i>wie in der STEP-Datei</i> (Lage der "
+           "Konstruktion). Ein Wechsel misst die STEP-Datei neu; die Vorschau zeigt vorher, was sich ändert "
+           "(Vergleich der Enden, Hinweis „Ende A und Ende B sind getauscht“), <i>Übernehmen</i> oder "
+           "<i>Abbrechen</i> entscheidet.", kurz=True)
+    i.genauer()
+    i.liste("Die Wahl steht an der Position und gilt bei jedem <i>STEP neu einlesen</i> dieses Teils wieder, auch "
+            "über <i>Art ändern</i> und den Knopf <i>STEP neu einlesen</i> im Blech-, Baugruppen- und Satz-Editor. "
+            "Zurück zur Regel: <i>automatisch</i> wählen.",
+            "Konturen und Lage bleiben genau wie in der STEP; nur die Zählung ab Ende A dreht sich. Von Hand gesetzte "
+            "Werte (Gewinde, Senkung, Flowdrill, Gravurtext) gehen auf die gespiegelten Konturen über.",
+            "Ob das Teil auf der Stange mit Ende A oder Ende B vorn läuft, entscheidet davon unabhängig das Nesting "
+            "([[nesting_wenden]]); <i>Wenden erlaubt = nein</i> hält es immer mit Ende A vorn.")
+    i.text("Prüfen: <i>python tests/test_step_enden_editor.py</i>.")
     i.abschnitt("Prüfwerte je Ende", marke="step_enden_pruefung")
     i.text("Für Ende A und Ende B prüft die Messung zusätzlich, ob die Endkontur sicher erkannt ist: <b>Klasse</b> "
            "(gerade, eben schräg, komplex), <b>einfach</b> (Abschnittsschnitt ohne Sonderkontur), <b>Tiefe</b> längs "
