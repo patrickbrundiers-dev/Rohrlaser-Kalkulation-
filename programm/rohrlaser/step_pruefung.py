@@ -190,7 +190,7 @@ GLEICH, GEAENDERT, UNBEKANNT = "unverändert", "geändert", "unbekannt"
 
 def datei_stand(p, pfad):
     """Ist die Datei pfad noch die, aus der die Position eingelesen wurde? (Stand, Text): GLEICH, GEAENDERT oder
-    UNBEKANNT (Position vor 0.9.590 eingelesen, Datei fehlt). Der Text ist für die Anzeige, "" bei UNBEKANNT."""
+    UNBEKANNT (Position vor 0.9.591 eingelesen, Datei fehlt). Der Text ist für die Anzeige, "" bei UNBEKANNT."""
     d = lesen((p or {}).get("step_merkmale")) or {}
     alt, neu = d.get("pruefsumme"), dateisumme(pfad)
     if not alt or neu is None:
