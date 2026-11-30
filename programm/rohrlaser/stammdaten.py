@@ -1993,14 +1993,13 @@ EINSTELLUNGEN = (
     Einstellung("anfrage_text", "Materialanfrage: Text der E-Mail", "Materialanfrage", "mehrzeilig",
                 "Sehr geehrte Damen und Herren,\n\nbitte senden Sie uns ein Angebot für folgendes Material "
                 "(unser Angebot {angebot}):\n\n{positionen}\n\nBitte mit Preis, Lieferzeit und Angabe der "
-                "Lieferlänge.\n\nMit freundlichen Grüßen"),
+                "Lieferlänge."),
     # Materialbestellung beim gewählten Lieferanten (Automationen 03.11.2026, Vorschlag 8)
     Einstellung("bestellung_betreff", "Materialbestellung: Betreff", "Materialanfrage", "text",
                 "Bestellung Material zu Auftrag {angebot}"),
     Einstellung("bestellung_text", "Materialbestellung: Text der E-Mail", "Materialanfrage", "mehrzeilig",
                 "Sehr geehrte Damen und Herren,\n\nhiermit bestellen wir zu Ihrem Angebot folgendes Material "
-                "(unser Auftrag {angebot}):\n\n{positionen}\n\nBitte bestätigen Sie uns den Liefertermin.\n\n"
-                "Mit freundlichen Grüßen"),
+                "(unser Auftrag {angebot}):\n\n{positionen}\n\nBitte bestätigen Sie uns den Liefertermin."),
     Einstellung("anfrage_outlook_signatur", "Materialanfrage: Signatur aus Outlook verwenden", "Materialanfrage",
                 "auswahl", "ja", auswahl="janein"),
     Einstellung("anfrage_signatur", "Materialanfrage: eigene Signatur (E-Mail-Datei; leer = Briefkopf)",

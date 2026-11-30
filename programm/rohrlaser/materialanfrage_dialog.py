@@ -166,7 +166,9 @@ class AnfrageDialog(QDialog):
         self.intern.setPlaceholderText("nur im Programm, nicht in der E-Mail")
         self.artikel_nennen = QCheckBox("Artikelnummern nennen")
         self.artikel_nennen.setChecked(True)
-        self.artikel_nennen.setToolTip("Unter jeder Materialzeile: für Artikel … (Artikelnummern der Positionen)")
+        self.artikel_nennen.setToolTip("Rohr: unsere Artikelnummer des Einkaufsartikels aus dem ERP-Import (nie die "
+                                       "Artikelnummer des Kundenartikels). Blech-/Zukaufteile: für Artikel … "
+                                       "(Artikelnummern der Positionen).")
         for w in (self.liefertermin, self.gueltig, self.info):
             w.textChanged.connect(self._neu)
         self.artikel_nennen.toggled.connect(self._neu)
@@ -631,6 +633,12 @@ class AnfrageDialog(QDialog):
 
     def _mit_sig(self, text, eigene):
         sig = self.signatur_der_vorlage() or (ma.signatur(self.einst) if eigene else "")
+        if sig and not self.signatur_der_vorlage() and mv.ohne_gruss({}, self.einst):
+            # Text ohne Grußformel (sie steht in der Outlook-Signatur, Patrick 30.11.2026); geht die E-Mail ohne
+            # Outlook mit der eigenen Signatur hinaus (E-Mail-Datei), gehört der Gruß davor
+            letzte = [z for z in text.rstrip().split("\n") if z.strip()][-1:]
+            if not (letzte and mv.GRUSS_SCHLUSS.match(letzte[0].strip())):
+                text = text.rstrip() + "\n\n" + mv.GRUSS_VORGABE
         return ma.mit_signatur(text, sig) if sig else text
 
     def _doppelt_ok(self, name):

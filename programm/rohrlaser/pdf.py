@@ -2512,7 +2512,7 @@ def materialanfrage_pdf(pfad, kopf, lieferant, zeilen, k, einst=None, extra=None
         else:
             menge = f"{_z(n, 0)} {'Stange' if n == 1 else 'Stangen'}"
             material = ma.zeile_text(z, k, n).split(" ", 2)[-1]
-            angaben = [ma.zuschnitt_text(z), ma.naht_text(z), z.get("anforderungen"), mv.artikel_text(z)]
+            angaben = [ma.zuschnitt_text(z), ma.naht_text(z), z.get("anforderungen"), ma.ek_text(z)]
         daten.append([_p(menge, S_FETT), _p(material), _p("<br/>".join(t for t in angaben if t), S_KLEIN)])
     inhalt.append(_tabelle(daten, [28 * mm, 98 * mm, 60 * mm]))
     if (extra.get("info") or "").strip():
