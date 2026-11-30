@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.586", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
+    ["0.9.587", "<b>Materialanfrage-Mail überarbeitet</b>: In Rohranfragen steht nie mehr die Artikelnummer des "
                 "Kundenartikels, sondern – falls vorhanden – <i>Unsere Artikel-Nr.</i> des Einkaufsartikels der "
                 "Rohrabmessung aus dem ERP-Import (auch in der Materialliste als PDF). Mit dem internen Einkauf "
                 "kommt keine zweite Begrüßung mehr: die Anrede des Empfängers ersetzt die der Vorlage, auch ohne "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Gruß schon). Bei Blechteilen wiederholt <i>für Artikel …</i> die Art.-Nr. nicht mehr "
                 "[[materialanfrage]].",
      "Materialanfrage-Mail: EK-Artikelnummer statt Kundenartikel bei Rohr, eine Begrüßung, kein doppelter Gruß"],
+    ["0.9.586", "<b>Zusatzarbeiten-Vorschläge wieder lesbar</b>: In der Spalte <i>Gewinde · Zusatzarbeiten</i> standen "
+                "bei einem Vorschlag nur noch ✓ und ✗ und davor <i>＋ …</i>, weil die Spalte nur für den Text "
+                "eingepasst wurde und die Knöpfe ihm den Platz nahmen. Jetzt wird die Spalte samt ✓/✗ eingepasst und "
+                "der Text nicht mehr umgebrochen, z. B. <i>＋ Feuerverzinken ?</i> ✓ ✗. Im Menü des gelben Knopfs "
+                "<i>N Vorschläge</i> steht über <i>✓ für alle übernehmen</i> / <i>✗ für alle ablehnen</i> wieder fett "
+                "der Name der Zusatzarbeit mit Teilen und Positionen (die Überschriften waren unsichtbar). Im einfachen Modus steht "
+                "neben <i>Vorgeschlagene Arbeiten übernehmen</i>, was vorgeschlagen ist [[zusatz_erkennen]].",
+     "Zusatzarbeiten-Vorschläge: Name wieder neben ✓/✗ und im Menü „für alle“ sichtbar, im einfachen Modus aufgelistet"],
     ["0.9.585", "<b>Ovalrohre aus der STEP vollständig</b> (Supportpaket): Ein als Flachoval, Halbflachoval oder "
                 "Elliptisch erkanntes Rohr bekommt jetzt seine Abmessung (<i>FO 40x20x1,5</i>, <i>HFO …</i>, "
                 "<i>EL …</i>), die der Import in den Stammdaten anlegt; vorher blieb das Profil leer. Beim Flachoval "
