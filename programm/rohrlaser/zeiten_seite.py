@@ -158,9 +158,15 @@ class ZeitenSeite(QWidget):
         teiler.addWidget(rechts)
         teiler.setStretchFactor(0, 1)
         teiler.setSizes([1400, 420])
+        from . import angebot_ui           # Einheitliches UI (30.11.2026): Kennzahlleiste oben, Hinweis als Band
+        self.leiste = angebot_ui.leiste((("maschine", "Maschinenzeit"), ("personal", "Personalzeit"),
+                                         ("arbeit", "Arbeitszeit gesamt"), ("arbeitskosten", "Arbeitskosten"),
+                                         ("herstell", "Herstellkosten"), ("verkauf", "Verkaufspreis")))
         lay = QVBoxLayout(self)
+        lay.addWidget(self.leiste)
         lay.addLayout(leiste)
         lay.addWidget(teiler, 1)
+        self.hinweis_band = angebot_ui.als_hinweis(self.hinweis)
 
     def setzen(self, summen):
         zeiten = summen["zeiten"]
@@ -193,6 +199,10 @@ class ZeitenSeite(QWidget):
                   ("Selbstkosten (mit Programmierung, Pauschalen, Zukaufteilen)", f"{_z(summen['selbst'])} €", True),
                   ("Gewinn", f"{_z(wert['gewinn'])} €", False),
                   ("Verkaufspreis", f"{_z(summen['verkauf'])} €", True)]
+        from . import angebot_ui
+        titel = {"Maschinenzeit": "maschine", "Personalzeit": "personal", "Arbeitszeit gesamt": "arbeit",
+                 "Arbeitskosten": "arbeitskosten", "Herstellkosten": "herstell", "Verkaufspreis": "verkauf"}
+        angebot_ui.leiste_setzen(self.leiste, {titel[t]: w for t, w, _ in zeilen if t in titel})
         roh = {"Maschinenzeit": k["maschine_min"], "Personalzeit": k["personal_min"],
                "davon Rüsten Maschine": k["ruest_maschine_min"], "davon parallel zur Maschine": k["parallel_min"],
                "Ø Arbeitszeit je Teil": k["je_teil_min"] or 0}

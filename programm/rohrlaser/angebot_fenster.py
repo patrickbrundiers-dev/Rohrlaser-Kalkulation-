@@ -96,7 +96,7 @@ def _tabelle(modell, sortieren=True):
     v.setSortingEnabled(sortieren)
     v.sortByColumn(-1, Qt.AscendingOrder)   # zuerst in der gelieferten Reihenfolge (Pos. aufsteigend)
     kopf = v.horizontalHeader()
-    kopf.setDefaultAlignment(Qt.AlignCenter | Qt.TextWordWrap)
+    kopf.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter | Qt.TextWordWrap)   # wie alle Tabellen (Klar)
     kopf.setMinimumHeight(48)
     v.verticalHeader().setDefaultSectionSize(22)
     AutoGroesse(v)                  # Breite und Höhe passend zum Inhalt (spaltenbreite.py)
@@ -2360,6 +2360,19 @@ def zukauf_zeilen(gruppen):
     return out
 
 
+def ausw_kennzahlen(ausw):
+    """Summen der Auswertung je Abmessung für die Kennzahlleiste (dieselben Werte wie die Tabelle, nur addiert;
+    Ausnutzung = Teilelänge / Materialbedarf wie je Zeile)."""
+    if not ausw:
+        return dict.fromkeys(("stangen", "bedarf", "laenge", "verschnitt", "ausnutzung", "ersparnis", "gemeinsam"), "–")
+    s = {k: sum(z.get(k) or 0 for z in ausw) for k in ("stangen", "manuell", "bedarf", "laenge", "verschnitt",
+                                                       "gemeinsam")}
+    return dict(stangen=_z(s["stangen"], 0), bedarf=f"{_z(s['bedarf'])} m", laenge=f"{_z(s['laenge'])} m",
+                verschnitt=f"{_z(s['verschnitt'])} m",
+                ausnutzung=f"{_z(100 * s['laenge'] / s['bedarf'], 1)} %" if s["bedarf"] else "–",
+                ersparnis=f"{_z(s['manuell'] - s['stangen'], 0)} Stangen", gemeinsam=_z(s["gemeinsam"], 0))
+
+
 def zukauf_info(summen):
     n = len(summen["zukauf"])
     if not n:
@@ -3075,8 +3088,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             lambda i: self.zur_position(self.teile.zeilen[i.row()].get("ref")) if i.row() < len(self.teile.zeilen) else None)
         ausw_seite = QWidget()
         al = QVBoxLayout(ausw_seite)
+        from . import angebot_ui
+        self.ausw_leiste = angebot_ui.leiste((("stangen", "Stangen"), ("bedarf", "Materialbedarf"),
+                                              ("laenge", "Teilelänge"), ("verschnitt", "Verschnitt"),
+                                              ("ausnutzung", "Ausnutzung"), ("ersparnis", "Ersparnis gegen manuell"),
+                                              ("gemeinsam", "Gemeinsame Schnitte")))
+        al.addWidget(self.ausw_leiste)
         ausw_ansicht = _tabelle(self.ausw)
         _breiten(ausw_ansicht, AUSW_SPALTEN)
+        ausw_ansicht.verticalHeader().setSectionResizeMode(ausw_ansicht.verticalHeader().ResizeMode.Fixed)     # alle Zeilen gleich hoch (Klar)
         fehler_ansicht = _tabelle(self.fehler)
         _breiten(fehler_ansicht, FEHLER_SPALTEN)
         al.addWidget(ausw_ansicht, 2)
@@ -3185,6 +3205,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self._nachkalk = NachkalkulationSeite(self)
         self.reiter.addTab(self._nachkalk, "Nachkalkulation")
         self.reiter.addTab(prot_ansicht, "STEP-Protokoll")
+        # Einheitliches UI (30.11.2026): alle Tabellen im Angebot wie Stangenbild und Nesting-Arbeitsplatz; die
+        # Positions- und Kalkulationstabellen behalten ihren Zeilenkopf (▾/▸ Gruppen, Zeilen ziehen)
+        for ansicht in (self.pos_ansicht, self.kompakt_ansicht, kalk_ansicht):
+            ansicht.setProperty(angebot_ui.ZEILENKOPF, True)
+        angebot_ui.tabellen(self.reiter)
+        angebot_ui.als_hinweis(self.zukauf_info)
         self._st_seite = st_seite
         self.reiter.currentChanged.connect(lambda _: self._verdeckte_fuellen(self.reiter.currentWidget()))
         self.reiter.currentChanged.connect(lambda _: self._links_nach_reiter())
@@ -5554,11 +5580,13 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.stangen.setzen([dict(s, **w) for s, w in paare])
             ausw = rechnen.auswertung_zeilen(erg, sw)
             self.ausw.setzen(ausw)
+            self._ausw_leiste_setzen(ausw)
             self.fehler.setzen(erg["fehler"])
         else:
             paare = []
             self.stangen.setzen([])
             self.ausw.setzen([])
+            self._ausw_leiste_setzen([])
             self.fehler.setzen([])
         gleich = gleiche_ausblenden(self.stangen_ansicht, self.stangen, PLAN_GLEICH)
         self.plan_info.setText(f"{len(self.stangen.zeilen)} Stangen" + (" · für alle gleich: " + " · ".join(gleich)
@@ -10353,6 +10381,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return self.st_seite.aktuell()
 
     # -------------------------------------------------------------- Ansicht Kalkulation
+    def _ausw_leiste_setzen(self, ausw):
+        from . import angebot_ui
+        angebot_ui.leiste_setzen(self.ausw_leiste, ausw_kennzahlen(ausw))
+
     def _kalk_info_setzen(self):
         if self.kalk_kompakt.isChecked():
             text = "kompakte Übersicht, alle Spalten ohne Häkchen „Kompakt“"

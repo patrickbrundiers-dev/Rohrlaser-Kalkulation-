@@ -172,9 +172,15 @@ class NachkalkulationSeite(QWidget):
         # auch auf breiten Bildschirmen abgeschnitten
         teil.setStretchFactor(0, 2)
         teil.setStretchFactor(1, 3)
+        from . import angebot_ui           # Einheitliches UI (30.11.2026): Kennzahlleiste oben, Hinweis als Band
+        self.leiste = angebot_ui.leiste((("db_soll", "Deckungsbeitrag Soll"), ("db_ist", "Deckungsbeitrag Ist"),
+                                         ("abweichung", "Abweichung"), ("einzel_soll", "Einzelkosten Soll"),
+                                         ("einzel_ist", "Einzelkosten Ist"), ("herstell", "Herstellkosten (Kalkulation)")))
         lay = QVBoxLayout(self)
+        lay.addWidget(self.leiste)
         lay.addWidget(self.stand)
         lay.addWidget(teil, 1)
+        self.stand_band = angebot_ui.als_hinweis(self.stand)
 
     # -------------------------------------------------------------- Anzeige
     def neu_laden(self):
@@ -262,6 +268,12 @@ class NachkalkulationSeite(QWidget):
             f"{_z(v['summe']['soll'])} €. Herstellkosten laut Kalkulation (mit Zuschlägen) {_z(v['herstell'])} €."
             + (" Soll-Laserzeit je Maschine: " + ", ".join(f"{m} {_z(h, 2)} h" for m, h in v["laser_je_maschine"].items())
                + " (Ist-Stunden mit dem mittleren Satz bewertet)" if len(v.get("laser_je_maschine") or ()) > 1 else ""))
+        self.ergebnis.setVisible(len(v.get("laser_je_maschine") or ()) > 1)     # sonst steht alles in der Leiste
+        from . import angebot_ui
+        angebot_ui.leiste_setzen(self.leiste, dict(
+            db_soll=f"{_z(db['soll'])} €", db_ist=f"{_z(db['ist'])} €", abweichung=f"{_z(db['abweichung'])} €",
+            einzel_soll=f"{_z(v['summe']['soll'])} €", einzel_ist=f"{_z(v['summe']['ist'])} €",
+            herstell=f"{_z(v['herstell'])} €"))
         return v
 
     def _bg_zeigen(self, v):

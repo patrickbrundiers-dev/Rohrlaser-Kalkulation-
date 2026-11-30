@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.597", "<b>Alle Seiten im Angebot im selben Stil</b> wie Stangenbild und Nesting-Arbeitsplatz: "
+                "<i>Zeiten &amp; Arbeitskosten</i>, <i>Zusatzarbeiten</i>, <i>Auswertung</i> und <i>Nachkalkulation</i> haben "
+                "oben eine Kennzahlleiste (dieselben Zahlen wie bisher in den Summenzeilen), Erklärungen stehen als blaues "
+                "Hinweisband, Tabellen ohne Zeilennummern mit linksbündigem Kopf und ohne Gitter; Positionen und "
+                "Kalkulation behalten den Zeilenkopf zum Auf- und Zuklappen [[zeiten]] [[nachkalkulation]]. Die Rechnung "
+                "ist unverändert.",
+     "Seiten im Angebot einheitlich: Kennzahlleisten, Hinweisbänder, gleiche Tabellen"],
     ["0.9.596", "<b>Stangen und Nesting in einer Gestaltung</b>: Stangenbild-Übersicht, Detail, Abmessungs-Fenster "
                 "und Nesting-Arbeitsplatz nutzen jetzt dieselbe <b>Stangentabelle</b> (Nr., Abmessung, Länge, "
                 "Belegungsbalken, Teile, Belegt bis, Rest inkl. Greiferrest, Ausnutzung, Status; sortierbar, Suche, "

@@ -3213,6 +3213,9 @@ def kapitel_angebot(i):
             "<b>Zusatzarbeiten …</b>; Markieren, Löschen und Kopieren gelten wie immer der ganzen Position.",
             "Das Angebots-PDF bleibt unverändert (dort stehen die Arbeiten als „inkl. …“).")
     i.abschnitt("Zusatzarbeiten für das ganze Angebot und feste Einheitspreise", marke="zusatz_global")
+    i.text("Oben steht eine <b>Kennzahlleiste</b> (seit 0.9.597): Positionen, Zusatzarbeiten je Position, allgemeine "
+           "Zusatzarbeiten, Angebot netto, MwSt und brutto. Gibt es allgemeine Zusatzarbeiten, steht unten "
+           "zusätzlich die Zeile mit den internen Werten (Kosten, Zeit, Deckungsbeitrag).")
     i.text("Im Reiter <i>Kalkulation</i> → Unterreiter <b>Zusatzarbeiten</b> des Angebots stehen Leistungen für das <b>ganze Angebot</b> "
            "(Verpackung 45 € pauschal, Sonderbearbeitung 3 h × 65 €/h, Qualitätskontrolle, Zuschlag %). Sie erscheinen "
            "im Kundenangebot als eigene Zeilen unter den Positionen. Je Position gibt es im Fenster "
@@ -6429,6 +6432,9 @@ def kapitel_optimieren(i):
            "Stundensatz sind ein HINWEIS. Den Preis je kg jeder Position merkt sich das Programm beim Angebots-PDF; "
            "der Vergleich wächst also mit jedem verschickten Angebot. Kein Preis wird geändert.")
     i.abschnitt("Zeiten & Arbeitskosten", marke="zeiten")
+    i.text("Oben steht eine <b>Kennzahlleiste</b> (seit 0.9.597): Maschinenzeit, Personalzeit, Arbeitszeit gesamt, "
+           "Arbeitskosten, Herstellkosten und Verkaufspreis, dieselben Werte wie in der Aufstellung rechts. Der "
+           "Hinweis zu den gespeicherten Stundensätzen steht als blaues Band.")
     i.bild("erg_zeiten", "Reiter Zeiten & Arbeitskosten mit Beispielzeiten (Beispielwerte, keine gemessenen Zeiten)",
            hoehe=95 * mm, legende=[
                (1, "<b>Alle Arbeitsschritte zeigen</b>: auch Schritte ohne Zeit und Kosten (sonst ausgeblendet, "
@@ -8478,6 +8484,11 @@ def kapitel_optimieren(i):
            "<b>Eingespartes Material [mm]</b>, wie viel kürzer die Belegung gegenüber zwei Schnitten mit Abstand ist. "
            "Die Werkstattpapiere zeigen Lage und Naht in derselben Spalte.")
     i.text("Ein Doppelklick auf ein Teil in der unteren Liste springt zu seiner Position.")
+    i.text("<b>Auswertung</b> (Unterreiter im Schnittplan, seit 0.9.597): oben eine Kennzahlleiste über alle "
+           "Abmessungen (Stangen, Materialbedarf, Teilelänge, Verschnitt, Ausnutzung = Teilelänge / "
+           "Materialbedarf, Ersparnis gegen manuell, gemeinsame Schnitte), darunter je Abmessung eine Zeile. "
+           "Alle Tabellen im Angebot sind gleich gestaltet: ohne Zeilennummern, Kopf linksbündig, Zahlen "
+           "rechtsbündig; Erklärungen stehen als blaues Hinweisband.")
     i.abschnitt("Stangenbild", marke="stangenbild")
     i.bild("erg_stangenbild", "Reiter Stangenbild, Ansicht Stangenmuster", hoehe=85 * mm, legende=[
         (1, "<b>Umschalter</b>: <i>Stangenmuster</i> (gleich belegte Stangen zusammengefasst, wie "
@@ -12074,6 +12085,9 @@ def kapitel_nachkalkulation(i):
             "<i>Online-Preise: veraltet nach</i> (Vorgabe 7 Tage) ist der Stand orange.",
             "Abschalten: Einstellungen → Funktionen → <i>Online-Preise der Lieferanten</i>.")
     i.kapitel("Nachkalkulation", marke="nachkalkulation")
+    i.text("Oben steht eine <b>Kennzahlleiste</b> (seit 0.9.597): Deckungsbeitrag Soll und Ist, Abweichung, "
+           "Einzelkosten Soll und Ist, Herstellkosten laut Kalkulation; darunter der Hinweis als Band. Mit mehreren "
+           "Maschinen steht die Soll-Laserzeit je Maschine unter dem Vergleich.")
     i.bild("nachkalkulation", "Reiter Nachkalkulation nach dem Auftrag", hoehe=95 * mm, legende=[
         (1, "<b>Stangen Ist</b> je Profil, Werkstoff und Stangenlänge: tatsächlich verbrauchte Stangen. Daneben "
             "<b>EK-Meterpreis Soll</b> (kalkuliert laut Schnittplan) und <b>EK-Meterpreis Ist</b> [€/m] zum "
