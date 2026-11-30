@@ -752,7 +752,8 @@ class AustauschSeite(QWidget):
         self.w = ad.wurzeln(self.db, anlegen=True)
         sofort = self.stumm if sofort is None else sofort
         if sofort:
-            self.index = ad.alle(self.db, w=self.w)
+            self.unvollstaendig = set()
+            self.index = ad.alle(self.db, w=self.w, unvollstaendig=self.unvollstaendig)
             self.index_zeit = time.monotonic()
             self._inhalt_lesen()
             return
@@ -763,7 +764,9 @@ class AustauschSeite(QWidget):
         ergebnis = {}
 
         def arbeit():
-            ergebnis["index"] = ad.alle(self.db, w=w)
+            teil = set()
+            ergebnis["index"] = ad.alle(self.db, w=w, unvollstaendig=teil)
+            ergebnis["teil"] = teil
         self._lauf = threading.Thread(target=arbeit, name="Austausch einlesen", daemon=True)
         from . import hintergrund
         self._lauf.start()
@@ -776,6 +779,7 @@ class AustauschSeite(QWidget):
                 return
             if "index" in ergebnis:
                 self.index = ergebnis["index"]
+                self.unvollstaendig = ergebnis.get("teil") or set()
                 self.index_zeit = time.monotonic()
                 self._inhalt_lesen()
                 self._zeigen()
@@ -1021,6 +1025,11 @@ class AustauschSeite(QWidget):
     def _stand_text(self):
         uploads = ad.laufende_uploads(self.db, self.w) if self.w.get(ad.DATEIEN) else []
         t = f"Ordner: {self.w.get(ad.DATEIEN) or '–'}"
+        teil = getattr(self, "unvollstaendig", None)
+        if teil:
+            namen = dict(ad.BEREICHE)
+            t += (" · nur teilweise eingelesen (sehr großer Ordner, neueste zuerst): "
+                  + ", ".join(namen.get(b, b) for b in sorted(teil)))
         if uploads:
             t += " · gerade hochgeladen: " + ", ".join(f"{u.get('wer')}: {u.get('datei', '').partition(':')[2]}"
                                                          for u in uploads[:3])

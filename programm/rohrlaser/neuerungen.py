@@ -21,6 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.586", "<b>Supportpaket komplett durchgesehen</b>: Die <b>Kundensuche</b> (<i>Kunde für das Angebot "
+                "wählen</i>) hing bei rund 3.000 Kunden bis 50 Sekunden je Taste; jetzt sofort. Ursache war das "
+                "Neu-Füllen von Tabellen mit Spaltenbreite nach Inhalt, das ist im ganzen Programm behoben "
+                "[[kunden]]. Der <b>einfache Modus</b> direkt nach dem Öffnen eines Angebots meldet keinen Fehler "
+                "mehr, sondern zeigt <i>Angebot wird geladen …</i>. Die Seite <b>Austausch</b> liest Angebots- und "
+                "PPEASE-Ablage höchstens 30 Sekunden, neueste Ordner zuerst (vorher über zwei Stunden) [[austausch]]. "
+                "Aus der Prüfsammlung: gewalzte <b>UPN</b> mit geneigten Flanschen sind U-Profile mit Normprofil, "
+                "dickwandige Rohre werden nicht mehr <i>Drehteil, Sackbohrung</i> [[profile]]. "
+                "<b>Konturen-Matrix</b>: jede Profilart (Rund-, Quadrat-, Rechteck-, Flachovalrohr, L-, U-Profil, "
+                "Flachstahl) mit denselben kritischen Konturen gegen die STEP geprüft; Nasen mit Freistich am Ende "
+                "liegen jetzt auch an L-, U-Profil und Flachstahl im Editor wie in der STEP (vorher 8–11 mm "
+                "<i>Abweichung</i>, Freistiche der Flachstahl-Unterseite an der falschen Kante).",
+     "Supportpaket: Kundensuche sofort, Austausch schneller, UPN erkannt, Konturen-Matrix für alle Profilarten"],
     ["0.9.585", "<b>Ovalrohre aus der STEP vollständig</b> (Supportpaket): Ein als Flachoval, Halbflachoval oder "
                 "Elliptisch erkanntes Rohr bekommt jetzt seine Abmessung (<i>FO 40x20x1,5</i>, <i>HFO …</i>, "
                 "<i>EL …</i>), die der Import in den Stammdaten anlegt; vorher blieb das Profil leer. Beim Flachoval "

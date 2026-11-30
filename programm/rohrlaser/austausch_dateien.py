@@ -362,16 +362,29 @@ def _office_ziel(sperr, namen):
     return None
 
 
-def einlesen(wurzel, bereich, abbrechen=None, tiefe=12):
+# Bereiche, die auf große Firmenordner zeigen (PPEASE-Hauptordner, Angebotsablage): höchstens so lange einlesen, die
+# neuesten Ordner zuerst (Supportpaket 30.11.2026: „Austausch einlesen“ lief über zwei Stunden, die Seite zeigte so
+# lange nur „Ordner werden eingelesen …“)
+FRIST_GROSS = 30.0
+
+
+def einlesen(wurzel, bereich, abbrechen=None, tiefe=12, frist=None, info=None):
     """Alle Dateien und Ordner eines Bereichs: [Eintrag]. Interne Ordner/Dateien bleiben weg; _Archiv wird
-    mitgelesen (archiv=True). Bei den Anfragen-Akten nur deren Ordner Dateien."""
+    mitgelesen (archiv=True). Bei den Anfragen-Akten nur deren Ordner Dateien.
+    frist (s): danach aufhören, oberste Ebene dann neueste (größte Nummer) zuerst; info["unvollstaendig"] wird
+    dann True."""
     wurzel = Path(wurzel)
     out = []
     if not wurzel.is_dir():
         return out
+    ende = time.monotonic() + frist if frist else None
 
     def lauf(o, rel, stufe, archiv):
         if stufe > tiefe or (abbrechen and abbrechen()):
+            return
+        if ende is not None and time.monotonic() > ende:
+            if info is not None:
+                info["unvollstaendig"] = True
             return
         try:
             liste = list(os.scandir(o))
@@ -384,7 +397,7 @@ def einlesen(wurzel, bereich, abbrechen=None, tiefe=12):
                 z = _office_ziel(e.name, namen)
                 if z:
                     sperren[z] = office_besitzer(e.path) or "Office"
-        for e in sorted(liste, key=lambda x: x.name.lower()):
+        for e in sorted(liste, key=lambda x: x.name.lower(), reverse=bool(ende) and stufe == 0):
             n = e.name
             r = f"{rel}/{n}" if rel else n
             try:
@@ -409,14 +422,18 @@ def einlesen(wurzel, bereich, abbrechen=None, tiefe=12):
     return out
 
 
-def alle(db, bereiche=None, abbrechen=None, w=None):
-    """{Bereich: [Eintrag]} der eingerichteten Bereiche (ohne „Mein Ordner“ im Bereich Gemeinsame Dateien)."""
+def alle(db, bereiche=None, abbrechen=None, w=None, unvollstaendig=None):
+    """{Bereich: [Eintrag]} der eingerichteten Bereiche (ohne „Mein Ordner“ im Bereich Gemeinsame Dateien).
+    unvollstaendig (Menge): bekommt die Bereiche, die nach FRIST_GROSS nur teilweise gelesen sind."""
     w = w if w is not None else wurzeln(db, anlegen=True)
     out = {}
     for b, _ in BEREICHE:
         if (bereiche and b not in bereiche) or w.get(b) is None:
             continue
-        out[b] = einlesen(w[b], b, abbrechen)
+        info = {}
+        out[b] = einlesen(w[b], b, abbrechen, frist=FRIST_GROSS if b in (ANGEBOTE, PPEASE) else None, info=info)
+        if info.get("unvollstaendig") and unvollstaendig is not None:
+            unvollstaendig.add(b)
     return out
 
 

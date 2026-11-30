@@ -687,6 +687,16 @@ class EinfachBereich(QWidget):
                     zeiten=zs, stand=stand)
 
     def aktualisieren(self, nur_seite=False):
+        s = self.seite
+        if s is not None and not (hasattr(s, "kopf") and hasattr(s, "positionen")):
+            # Angebot wird noch geladen (Supportpaket 30.11.2026: Umschalten in den einfachen Modus direkt nach dem
+            # Öffnen gab „'AngebotSeite' object has no attribute 'positionen'/'kopf'“): erst anzeigen, wenn die
+            # Daten da sind; die Uhr (_pruefen) holt das nach, sobald sich die Kennung ändert
+            self._marke = None
+            self.titel.setText("Kalkulation")
+            self.untertitel.setText("Angebot wird geladen …")
+            self.status_chip.setVisible(False)
+            return
         neu = self._kennung()
         if neu != self._marke or self.daten is None and self.seite is not None:
             self._marke = neu
