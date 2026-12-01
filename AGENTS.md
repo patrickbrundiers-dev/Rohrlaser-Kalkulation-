@@ -63,6 +63,8 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Stecknasen nie in die Außenwand; Rohre mit Konturen, Gehrung oder Nahtvorgabe nie drehen.
 - Schnitt: zwei benachbarte gerade Enden teilen einen Schnitt; Gehrungen mit Teileabstand.
 - Kein Restelager: Verschnitt nur melden.
+- Sicher erkannte Normteile (bekannte Norm oder eindeutige Lagerbezeichnung im Bauteilnamen) werden im STEP-Import nicht
+  gemessen: nur Art, Hüllmaße, Volumen und 3D-Ansicht (Patrick 01.12.2026).
 - Packen: nie Rohr in Rohr (nur U in U, Winkel ineinander).
 - Gewinde, Senken, Flowdrill, Bohren nur in €/Stück. Kein Gewinn auf Zukauf und Bleche, nur Aufschlag.
 - Abfall zerschneiden: jeder Trennschnitt und jeder Mikrosteg hat einen eigenen Einstich, der gezählt und eingerechnet
