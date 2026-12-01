@@ -11431,6 +11431,18 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                     art_korrekturen.merken(art_korrekturen.ordner(self.db.pfad), dlg.art_korrekturen)
                 except OSError:
                     pass
+            if not self.db.nur_lesen:       # STEP-Dateien der Problemteile fürs Support-Paket (Patrick 01.12.2026)
+                from . import art_korrekturen
+                try:
+                    gruende = art_korrekturen.problem_dateien(getattr(dlg, "messwerte", messwerte),
+                                                              getattr(dlg, "art_korrekturen", None))
+                    if gruende:
+                        quellen = {m["datei"]: Path(m["_pfad"]) for m in messwerte      # Pfad je Teil (oben)
+                                   if m.get("datei") and m.get("_pfad")}
+                        art_korrekturen.step_merken(art_korrekturen.ordner(self.db.pfad), quellen, gruende)
+                except Exception as e:      # noqa: BLE001 – das Ablegen darf den Import nie stören
+                    from . import protokoll
+                    protokoll.warnung(f"STEP-Dateien für die Prüfsammlung: {type(e).__name__}: {e}")
             if getattr(dlg, "art_merken", None) and not self.db.nur_lesen:     # Art von Hand: fürs nächste Mal
                 self.db.einstellung_setzen(step.ART_GELERNT, step.arten_gelernt_merken(
                     self.db.einstellung(step.ART_GELERNT) or {}, dlg.art_merken))

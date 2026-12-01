@@ -4319,33 +4319,51 @@ class Hauptfenster(QMainWindow):
         d.open()
         return erg
 
-    def support_paket(self, mit_angebot=None, oeffnen=True):
+    def support_paket(self, mit_angebot=None, oeffnen=True, mit_step=None):
         """Hilfe → Support-Paket erstellen … (Vorschlag S2a): ZIP in Daten/Support, danach den Ordner öffnen.
         mit_angebot: True/False = ohne Rückfrage (Tests); None = fragen (Haken „offenes Angebot beilegen“, Vorgabe
-        aus). Ergebnis: dict wie support.erstellen oder None (abgebrochen)."""
+        aus; Haken „STEP-Dateien der Problemteile mitsenden“, Vorgabe an, Patrick 01.12.2026). mit_step ohne Rückfrage:
+        None = nein. Ergebnis: dict wie support.erstellen oder None (abgebrochen)."""
         from PySide6.QtCore import QUrl
         from PySide6.QtGui import QDesktopServices
-        from PySide6.QtWidgets import QCheckBox
-        from . import support
+        from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QLabel, QVBoxLayout
+        from . import art_korrekturen, support
         w = self.reiter.currentWidget()
         offen = next((aid for aid, s in self.offen.items() if s is w), None)
         if mit_angebot is None:
-            m = QMessageBox(QMessageBox.Question, "Support-Paket erstellen",
-                            "ZIP mit Fehlerprotokoll, Version, Lizenzstand, Systemprüfung und Einstellungen (ohne "
-                            "Kunden, Preise und Passwörter) erstellen? Den Versand an den Support machst du selbst.",
-                            QMessageBox.Ok | QMessageBox.Cancel, self)
+            n_step = len(art_korrekturen.step_eintraege(art_korrekturen.ordner(self.db.pfad)))
+            d = QDialog(self)
+            d.setWindowTitle("Support-Paket erstellen")
+            lay = QVBoxLayout(d)
+            t = QLabel("ZIP mit Fehlerprotokoll, Version, Lizenzstand, Systemprüfung und Einstellungen (ohne Kunden, "
+                       "Preise und Passwörter) erstellen? Den Versand an den Support machst du selbst.")
+            t.setWordWrap(True)
+            lay.addWidget(t)
             haken = QCheckBox("Offenes Angebot beilegen")
             haken.setEnabled(offen is not None)
-            m.setCheckBox(haken)
-            if m.exec() != QMessageBox.Ok:
+            lay.addWidget(haken)
+            step_haken = QCheckBox(f"STEP-Dateien der Problemteile mitsenden ({n_step})" if n_step else
+                                   "STEP-Dateien der Problemteile mitsenden (noch keine abgelegt)")
+            step_haken.setToolTip("STEP-Dateien, bei denen im Prüfdialog die Art von Hand geändert wurde oder ein "
+                                  "Teil nicht messbar war (die neuesten 30). Das sind Kundendaten.")
+            step_haken.setChecked(bool(n_step))
+            step_haken.setEnabled(bool(n_step))
+            lay.addWidget(step_haken)
+            knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+            knoepfe.accepted.connect(d.accept)
+            knoepfe.rejected.connect(d.reject)
+            lay.addWidget(knoepfe)
+            self._support_dialog = d        # Tests
+            if d.exec() != QDialog.Accepted:
                 return None
-            mit_angebot = haken.isChecked()
+            mit_angebot, mit_step = haken.isChecked(), step_haken.isChecked()
         try:
             lt = self.lizenz.text() if self.lizenz is not None else "ohne Lizenzprüfung"
         except Exception as f:
             lt = f"nicht lesbar ({type(f).__name__})"
         try:
-            e = support.erstellen(self.db, lizenz_text=lt, angebot_id=offen if mit_angebot else None)
+            e = support.erstellen(self.db, lizenz_text=lt, angebot_id=offen if mit_angebot else None,
+                                  mit_step=bool(mit_step))
         except OSError as f:
             QMessageBox.warning(self, "Support-Paket", f"Das Support-Paket ließ sich nicht schreiben: {f}")
             return None
