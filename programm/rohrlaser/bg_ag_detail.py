@@ -213,7 +213,7 @@ class ArbeitsgangDetail(QDialog):
             self.auto_knopf.setEnabled(False)
             return a
         hand = bg_auto.von_hand(ag)
-        auto = a["text"] or (f"<span style='color:#B00020'>{a['fehlt']}</span>" if a["fehlt"] else "–")
+        auto = a["text"] or (f"<span style='color:#D0021B'>{a['fehlt']}</span>" if a["fehlt"] else "–")
         stand = baugruppe.preis_stand_text(ag)
         self.auto_text.setText(f"<b>Automatisch:</b> {auto}<br><b>Es gilt:</b> "
                                + (f"von Hand{' (' + stand + ')' if stand else ''}" if hand else "automatisch"))
