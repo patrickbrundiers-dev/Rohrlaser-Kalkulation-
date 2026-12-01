@@ -1,14 +1,19 @@
-"""Server vom Arbeitsplatz aus aktualisieren (Patrick 29.11.2026).
+"""Server aktualisieren – nur aus einer Update-Datei, nie aus dem Internet (Patrick 29.11. und 01.12.2026).
 
-Mit echtem zentralem Server, laufendem Rechner-Dienst und eigenen Testschlüsseln (Signaturpflicht wie im Programm):
-- Verwalter PB aktualisiert per Update-Datei (.rlupdate, Entwicklermodus): Pflichtsicherung vorher, jede
-  abweichende Datei getauscht (auch über mehrere Stände), Neustart.cmd startet Dienst/Aufgabe neu, alter
-  Rechner-Dienst hört auf, Protokoll, Bericht;
+Mit echtem zentralem Server, laufendem Rechner-Dienst und eigenen Testschlüsseln (Signaturpflicht wie im Programm).
+Der ganze Lauf steht unter Netzwerküberwachung (netzschutz aktiv, DNS und TCP mitgezählt): jede Verbindung zu einem
+öffentlichen Ziel und jede DNS-Abfrage eines Namens, der nicht localhost ist, lässt den Test scheitern.
+- Verwalter PB aktualisiert per Update-Datei (.rlupdate): Pflichtsicherung vorher, jede abweichende Datei getauscht
+  (auch über mehrere Stände), Neustart.cmd startet Dienst/Aufgabe neu, alter Rechner-Dienst hört auf, Protokoll mit
+  Update-ID und Signatur, Bericht;
 - zweites Mal: schon aktuell; älterer Stand (Downgrade) wird nicht eingespielt; falsche Prüfsumme abgelehnt;
-- Online-Update (Quelle ersetzt) aktualisiert ebenso;
+- alter Auftrag „--quelle online“ (Internet) abgelehnt; Datei außerhalb von _Update (Path Traversal) abgelehnt;
+- Fehler beim Austausch: alles zurückgestellt (Rollback), Bericht nennt den Rollback;
+- zweites paralleles Update: Sperre am Server und offener Auftrag am Arbeitsplatz weisen es ab;
 - Mitarbeiter ohne Verwalterrecht: Auftrag abgelehnt, auch wenn er das Kürzel eines Verwalters einträgt; die Spalte
   login lässt sich nicht nachträglich ändern;
-- Neustart mit PostgreSQL-Dateien hält den Dienst an; Update-Datei nur im Entwicklermodus.
+- direkt am Server (USB-Stick): --server update --datei mit demselben Kern, mit PostgreSQL-Dateien (Dienst-Neustart);
+- Oberfläche: „Server aktualisieren …“ wählt eine Update-Datei, kein GitHub-Knopf mehr.
 Als root (initdb verweigert root) oder ohne PostgreSQL-Programme übersprungen.
 
 Aufruf: python tests/test_server_fernupdate.py
@@ -32,7 +37,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey 
 from rohrlaser import VERSION, lizenz, pg_lokal, server_betrieb as sb  # noqa: E402
 from rohrlaser import server_fernupdate as fu  # noqa: E402
 from rohrlaser import server_rechnen as sr  # noqa: E402
-from rohrlaser import update, update_quellen, update_verteilen  # noqa: E402
+from rohrlaser import update, update_verteilen  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 
@@ -52,6 +57,35 @@ except pg_lokal.PgFehlt:
 PRIVAT = Ed25519PrivateKey.generate()
 update.update_schluessel = lambda: {"U1": lizenz.oeffentlich_text(PRIVAT)}
 tmp = Path(tempfile.mkdtemp(prefix="fernupdate_"))
+
+# ------------------------------------------------------------------ Netzwerküberwachung für den ganzen Lauf
+from rohrlaser import netzschutz  # noqa: E402
+
+DNS, TCP = [], []
+_gai, _verb = socket.getaddrinfo, socket.socket.connect
+
+
+def _gai_zaehlen(host, *a, **k):
+    DNS.append(str(host))
+    return _gai(host, *a, **k)
+
+
+def _verb_zaehlen(self, adresse):
+    if self.family in (socket.AF_INET, socket.AF_INET6):
+        TCP.append(adresse)
+    return _verb(self, adresse)
+
+
+socket.getaddrinfo = _gai_zaehlen
+socket.socket.connect = _verb_zaehlen
+netzschutz.aktivieren(extra=[])         # wie im Programm (start.py): nur Loopback und private Netze
+
+
+def netz_sauber():
+    fremd_dns = [h for h in DNS if h not in ("localhost", "127.0.0.1", "::1", "", "None")]
+    fremd_tcp = [a for a in TCP if not netzschutz.intern(a[0])]
+    assert not fremd_dns and not fremd_tcp and not netzschutz.versuche(), (fremd_dns, fremd_tcp, netzschutz.versuche())
+    return len(TCP)
 
 
 def freier_port():
@@ -169,7 +203,8 @@ try:
     assert neue, "neuer Rechner-Dienst gestartet"
     with server.verwalter_verbinden(sb.DATENBANK) as con:
         prot = [x[0] for x in con.execute("SELECT text FROM server_protokoll WHERE art='update'")]
-    assert any("Server-Update" in x for x in prot), prot
+    assert any("Server-Update" in x and "Signatur gültig" in x and l12["update_id"] in x for x in prot), prot
+    assert b["update_id"] == l12["update_id"] and b["sha256"] and b["rollback"] == "nicht nötig", b
     text = fu.bericht_text(b)
     assert "3 Dateien" in text and "rollback" in text, text
     ok("Update-Datei 10 → 12: Sicherung vorher, alle Dateien getauscht, Neustart.cmd, alter Dienst beendet, "
@@ -218,42 +253,142 @@ try:
     assert stimmt(inst, l12)
     ok("ohne Verwalterrecht abgelehnt, auch mit fremdem Kürzel; login nicht nachträglich änderbar")
 
-    # ------------------------------------------------------------------ Online-Update (Quelle ersetzt), mit PG
-    l13 = build(programm(tmp / "q13", b"-13", pg=True), tmp / "b13", 13)
-    update_quellen.InternetQuelle = lambda *a, **k: update_quellen.Quelle(str(tmp / "b13" / update.DATEILISTE),
-                                                                         "Testserver")
-    assert fu.online_stand()["stand"] == 13
-    b = fu.starten(z, None, pause_s=0.2, warten_neu_s=20)
-    assert stimmt(inst, l13) and b["pg"] is True and b["dateien"] == 4, b
+    # ------------------------------------------------------------------ kein Internet: alter Auftrag „online“, Pfade
+    sb.abmelden()
+    db1 = platz("PC-EINS", "PB", PW_PB)
+    z = fu.vorbereiten(db1)
+
+    def auftrag(dateien, args):
+        pg = sr._pg(z)
+        try:
+            nr = sr.einreichen(pg, dateien, args + ["--zeit", str(len(TCP))], False, VERSION, "PB", "PC-EINS",
+                               art=fu.ART, ablage=z["ablage"])
+            for _ in range(200):
+                d = sr.zustand(pg, nr)
+                if d["zustand"] in (sr.FERTIG, sr.FEHLER):
+                    return d, json.loads(d["meldung"] or "{}")
+                stop.wait(0.1)
+            raise AssertionError("Auftrag nicht fertig")
+        finally:
+            pg.schliessen()
+    d, b = auftrag([], ["--quelle", "online"])
+    assert d["zustand"] == sr.FEHLER and "nur noch aus einer Update-Datei" in b["abbruch"], b
+    (Path(z["ablage"]) / "boese.rlupdate").write_bytes(d12.read_bytes())
+    for rel in ("../boese.rlupdate", "boese.rlupdate", "_Update/../boese.rlupdate", "_Update/x.exe"):
+        d, b = auftrag([rel], ["--quelle", "datei", "--sha256", fu._sha256(d12)])
+        assert d["zustand"] == sr.FEHLER and "Ungültiger Auftrag" in b["abbruch"], (rel, b)
+    assert "nur noch aus einer Update-Datei" in fehler(fu.starten, z, None)
+    assert stimmt(inst, l12)
+    ok("kein Internet: Auftrag „online“ abgelehnt; Update-Datei nur aus <Ablage>/_Update (Path Traversal abgelehnt)")
+
+    # ------------------------------------------------------------------ Rollback bei Fehler im Austausch
+    l13, d13 = rlupdate(13, b"-13")
+    _einspielen = update.einspielen
+
+    def einspielen_kaputt(ordner, online, plan, neu_ordner):
+        _einspielen(ordner, online, plan, neu_ordner)       # erst ganz tauschen …
+        raise update.UpdateFehler("Test: Fehler nach dem Austausch")
+
+    def einspielen_halb(ordner, online, plan, neu_ordner):
+        # wie update.einspielen, aber mitten im Tausch bricht etwas: das Journal stellt zurück
+        rel = plan["neu"][0]
+        alt = (Path(ordner) / rel).read_bytes()
+        (Path(ordner) / rel).write_bytes(b"halb")
+        (Path(ordner) / rel).write_bytes(alt)
+        raise update.UpdateFehler("Test: Platte voll")
+    update.einspielen = einspielen_halb
+    try:
+        d, b = auftrag([fu.ablegen(d13, z["ablage"])[0]], ["--quelle", "datei", "--sha256", fu._sha256(d13)])
+    finally:
+        update.einspielen = _einspielen
+    assert d["zustand"] == sr.FEHLER and "Platte voll" in b["abbruch"] and b["rollback"] == "alte Dateien zurückgestellt", b
+    assert b.get("sicherung") and stimmt(inst, l12), "nach dem Fehler: Stand 12 unverändert"
+    assert not (inst / "_update" / fu.SPERRE).exists(), "Sperre nach dem Fehler wieder frei"
+    ok("Fehler beim Austausch: Rollback, Stand unverändert, Sicherung vorher, Sperre frei")
+
+    # ------------------------------------------------------------------ parallele Updates
+    with fu.sperre(inst, "Test"):
+        d, b = auftrag([fu.ablegen(d13, z["ablage"])[0]], ["--quelle", "datei", "--sha256", fu._sha256(d13)])
+        assert d["zustand"] == sr.FEHLER and "läuft schon ein Update" in b["abbruch"], b
+        assert "läuft schon ein Update" in fehler(fu.lokal_aktualisieren, server, d13, ordner=inst)
+    assert stimmt(inst, l12)
+    pg = sr._pg(z)
+    try:
+        nr = sr.einreichen(pg, ["_Update/x.rlupdate"], ["--quelle", "datei", "--sha256", "1" * 64, "--zeit", "p"],
+                           False, "0.0.0", "PB", "PC-EINS", art=fu.ART, ablage=z["ablage"])   # wartet (fremde Version)
+        assert fu.laeuft_schon(pg) == nr
+        assert "läuft schon ein Update" in fehler(fu.starten, z, d13)
+        sr.abbrechen(pg, nr)
+        assert fu.laeuft_schon(pg) is None
+    finally:
+        pg.schliessen()
+    ok("parallel: Sperre am Server und offener Auftrag am Arbeitsplatz weisen ein zweites Update ab")
+
+    # ------------------------------------------------------------------ ohne Verwalterrecht (zweiter Platz)
+    sb.abmelden()
+    db2b = platz("PC-DREI", "AB", PW_AB)
+    assert "Verwalter" in fehler(fu.vorbereiten, db2b)
+    sb.abmelden()
+    db1 = platz("PC-EINS", "PB", PW_PB)
+
+    # ------------------------------------------------------------------ direkt am Server (USB-Stick), mit PG-Dateien
+    stop.set()                          # Rechner-Dienste aus: lokal läuft der Kern ohne Auftrag
+    for rr, tt in [(r, t)] + neue:
+        tt.join(15)
+    l14, d14 = rlupdate(14, b"-14", pg=True)
+    usb = tmp / "USB"
+    usb.mkdir()
+    shutil.copyfile(d14, usb / d14.name)
+    zeilen = []
+    b = fu.lokal_aktualisieren(server, usb / d14.name, ordner=inst, melden=zeilen.append,
+                               starten=lambda befehl: None)
+    assert stimmt(inst, l14) and b["pg"] is True and b["dateien"] == 4 and b["update_id"] == l14["update_id"], b
+    assert "lokal am Server" in b["wer"] and Path(b["sicherung"]).is_file()
     neustart = (inst / "_update" / "Neustart.cmd").read_text(encoding="cp1252")
     assert f'net stop "{fu.DIENST}"' in neustart and f'net start "{fu.DIENST}"' in neustart, neustart
     assert "Datenbank-Dienst neu gestartet" in fu.bericht_text(b)
-    ok("Online-Update 12 → 13: mit PostgreSQL-Dateien wird der Datenbank-Dienst neu gestartet")
+    with server.verwalter_verbinden(sb.DATENBANK) as con:
+        prot = [x[0] for x in con.execute("SELECT text FROM server_protokoll WHERE art='update' ORDER BY id")]
+    assert any(l14["update_id"] in x and "lokal am Server" in x for x in prot), prot
+    assert any("abgebrochen" in x and "zurückgestellt" in x for x in prot), "Rollback steht im Serverprotokoll"
+    # Befehlszeile: ohne --datei Fehler, falsche Endung abgelehnt
+    assert "--datei" in fehler(sb.main, ["update", "--ordner", str(tmp / "Server")], ausgabe=lambda _t: None)
+    (usb / "x.zip").write_bytes(b"PK")
+    assert ".rlupdate" in fehler(sb.main, ["update", "--ordner", str(tmp / "Server"), "--datei", str(usb / "x.zip")],
+                                 ausgabe=lambda _t: None)
+    ok("am Server (USB-Stick) 12 → 14: derselbe Kern, PostgreSQL-Dateien → Dienst-Neustart, Protokoll; "
+       "--server update prüft Datei")
 
-    # ------------------------------------------------------------------ Oberfläche: Update-Datei nur Entwickler
+    n_tcp = netz_sauber()
+    ok(f"Netzwerküberwachung: {n_tcp} Verbindungen, alle intern (Loopback); keine DNS-Abfrage eines Updatehosts, "
+       "kein Versuch nach außen")
+
+    # ------------------------------------------------------------------ Oberfläche: nur Update-Datei
     from rohrlaser import server_dialog
 
     class F:
         stumm = True
         _anmeldung = None
         db = db1
-    assert not server_dialog.ist_entwickler(F) and server_dialog.update_datei_waehlen(F) is None
-    assert server_dialog.update_datei_holen(F) is False
+        texte = []
 
-    class S:
-        beendet, entwickler = False, True
-
-    class A:
-        sitzung = S()
-    F._anmeldung = A()
-    assert server_dialog.ist_entwickler(F) and server_dialog.update_datei_holen(F) is True
-    assert fu.DOWNLOAD.endswith("/releases/download/download/Rohrlaser-Update.rlupdate")
+        @staticmethod
+        def meldung(t, fehler=False):
+            F.texte.append(t)
+    assert server_dialog.update_datei_waehlen(F) is None, "stumm: kein Dateidialog"
+    assert not hasattr(server_dialog, "update_datei_holen") and not hasattr(fu, "DOWNLOAD")
+    assert not hasattr(fu, "online_stand")
     quelle = (HIER.parent / "programm" / "rohrlaser" / "server_verwaltung_fenster.py").read_text(encoding="utf-8")
-    assert "Server aktualisieren …" in quelle and "if server_dialog.ist_entwickler(self.f):" in quelle
-    ok("Oberfläche: „Server aktualisieren …“ für Verwalter, Update-Datei holen/wählen nur im Entwicklermodus")
+    assert "Server aktualisieren …" in quelle and "GitHub" not in quelle
+    for datei_ in ("server_fernupdate.py", "server_dialog.py", "server_rechnen.py", "server_update.py"):
+        text = (HIER.parent / "programm" / "rohrlaser" / datei_).read_text(encoding="utf-8")
+        assert "InternetQuelle" not in text and "github.com" not in text and "urlopen" not in text, datei_
+    ok("Oberfläche: „Server aktualisieren …“ wählt eine Update-Datei; kein GitHub, keine InternetQuelle im Serverpfad")
     print("alle Prüfungen bestanden")
 finally:
     stop.set()
+    netzschutz.deaktivieren()
+    socket.getaddrinfo, socket.socket.connect = _gai, _verb
     for d in offen:
         with contextlib.suppress(Exception):
             d.schliessen()

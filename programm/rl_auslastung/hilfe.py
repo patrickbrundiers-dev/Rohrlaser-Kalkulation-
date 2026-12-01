@@ -484,15 +484,15 @@ ABSCHNITTE = (
      "Restlaufzeit, wann er fertig wird und der Liefertermin. <b>◀</b> und <b>▶</b> blättern einen Tag weiter, "
      "<b>Heute</b> springt zurück. Die Uhrzeiten sind gerechnet: Die Aufträge laufen nacheinander ab Schichtbeginn, "
      "Pausen und der Nutzungsgrad sind gleichmäßig verteilt."),
-    ("Online-Update",
-     "Ab Version 1.7 sieht das Programm kurz nach dem Start online nach, ob es eine neuere Version gibt, und meldet "
-     "sich nur dann. <b>Jetzt aktualisieren</b> lädt nur die geänderten Dateien, sichert die Datenbank, schließt "
-     "das Programm, tauscht die Dateien aus und startet neu. <b>Später</b> lässt alles, wie es ist. Von Hand: "
-     "<b>Nach Updates suchen</b> oben in diesem Reiter. Aufträge, Einstellungen und die Datei Auslastung.ini "
-     "bleiben unberührt. Geht etwas schief (keine Verbindung, eine Datei ist noch geöffnet), bleibt die bisherige "
-     "Version und startet wieder. Arbeiten mehrere Plätze mit derselben Datenbank, bitte alle Plätze "
-     "aktualisieren: Eine ältere Version öffnet eine Datenbank nicht mehr, die eine neuere schon umgestellt hat. "
-     "Das Programm braucht dafür Zugriff auf github.com und Schreibrecht im eigenen Ordner."),
+    ("Update aus Update-Datei",
+     "Das Programm verbindet sich nie mit dem Internet und sucht nicht selbst nach Updates. Ein Update kommt als "
+     "signierte Datei <i>Rohrlaser-Auslastung-Update.rlupdate</i> (USB-Stick oder Netzlaufwerk). <b>Update aus "
+     ".rlupdate installieren …</b> oben in diesem Reiter, Datei wählen: Das Programm prüft Signatur, Komponente und "
+     "Prüfsummen, zeigt Version und Update-ID, sichert die Datenbank, schließt das Programm, tauscht nur die "
+     "geänderten Dateien aus und startet neu. Aufträge, Einstellungen und die Datei Auslastung.ini bleiben "
+     "unberührt. Geht etwas schief (eine Datei ist noch geöffnet), bleibt die bisherige Version und startet wieder. "
+     "Arbeiten mehrere Plätze mit derselben Datenbank, bitte alle Plätze aktualisieren: Eine ältere Version öffnet "
+     "eine Datenbank nicht mehr, die eine neuere schon umgestellt hat."),
 )
 
 

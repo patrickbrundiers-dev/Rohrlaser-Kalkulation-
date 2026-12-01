@@ -59,7 +59,7 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Files]
 ; wie das ZIP, ohne Portabel.ini und Daten; IT-Handbuch und Anleitungen liegen schon im Programmordner
-Source: "{#Quelle}\*"; DestDir: "{app}"; Excludes: "\Portabel.ini,\Daten,\Angebote,\_update"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Quelle}\*"; DestDir: "{app}"; Excludes: "\Portabel.ini,\Netz-intern.txt,\Daten,\Angebote,\_update"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Kurzbefehl „Server …“ für die Befehle aus dem IT-Handbuch (statt %RL%)
 Source: "Server.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Server-Assistent.cmd"; DestDir: "{app}"; Flags: ignoreversion

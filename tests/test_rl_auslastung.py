@@ -2129,9 +2129,11 @@ code = ("import sys; sys.path.insert(0, r'%s'); import rl_auslastung.fenster, rl
 geladen = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip()
 assert geladen == ("rohrlaser,rohrlaser.auslastung_grafik,rohrlaser.datenspeicher,rohrlaser.db_verbindung,"
                    "rohrlaser.design,rohrlaser.einlastung,rohrlaser.feiertage,rohrlaser.marke,rohrlaser.stil,"
-                   "rohrlaser.update,rohrlaser.update_netz,rohrlaser.wochen"), geladen
-ok("R6 das Programm lädt aus der Kalkulation nur Rechenkern, Feiertage, Design, Grafik, das Online-Update und die "
-   "Datenbankschicht (SQLite oder PostgreSQL je PC)")
+                   "rohrlaser.update,rohrlaser.wochen"), geladen
+spec = (HIER.parent / "programm" / "auslastung.spec").read_text(encoding="utf-8")
+assert "rohrlaser.netzschutz" in spec and "rohrlaser.update_verteilen" in spec and "update_netz" not in spec
+ok("R6 das Programm lädt aus der Kalkulation nur Rechenkern, Feiertage, Design, Grafik, das Update (nur .rlupdate) "
+   "und die Datenbankschicht; Netzschutz und Update-Datei im Paket")
 
 # ---------------------------------------------------------------- R18 Mausrad ändert keine Werte (1.9)
 from PySide6.QtCore import QPoint, QPointF  # noqa: E402
@@ -2239,6 +2241,31 @@ assert "gehört nicht zu" in abgelehnt(schluessel=schl)              # Liste ein
 assert abgelehnt(schluessel=schl)                                   # Signatur fehlt
 (ziel13 / "Update.json.sig").write_bytes(sig_gut)
 ok("R13 abgelehnt: Signatur der Kalkulation, fremder Schlüssel, geänderte Liste, fremdes Programm, fehlende Signatur")
+# nur aus der Update-Datei (.rlupdate), nie aus dem Internet; Komponente muss „auslastung“ sein (01.12.2026)
+from rohrlaser import update_verteilen as UV13  # noqa: E402
+assert liste13["komponente"] == "auslastung" and liste13["produkt"] == "rohrlaser" and liste13["update_id"]
+datei13 = UV13.datei_erstellen(ziel13, u / AK.DATEINAME)
+l13d, pfad13 = AK.datei_liste(datei13, u / "arbeit13", schluessel=schl)
+assert l13d["stand"] == 2 and Path(pfad13).name == "Update.json" and not list((u / "arbeit13").glob("p-*.zip"))
+for url13 in ("https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/auslastung-dateien/Update.json",
+              "http://intern/Update.json"):
+    try:
+        AK.online_liste(url13, schluessel=schl)
+        raise AssertionError("Adresse angenommen")
+    except AK.UpdateFehler as e13:
+        assert "Internetadressen" in str(e13), e13
+os.environ["RLA_UPDATE_QUELLE"] = "https://example.invalid/Update.json"
+assert AK.quelle() is None
+del os.environ["RLA_UPDATE_QUELLE"]
+assert not hasattr(AK, "ADRESSE") and not hasattr(AK, "TAG")
+kalk13 = json.dumps(dict(liste13, komponente="kalkulation")).encode()
+(ziel13 / "Update.json").write_bytes(kalk13)
+(ziel13 / "Update.json.sig").write_text(json.dumps(AK.signieren(kalk13, privat, "T1")))
+assert "nicht für" in abgelehnt(schluessel=schl)                     # Update der Kalkulation passt nicht
+(ziel13 / "Update.json").write_bytes(roh13)
+(ziel13 / "Update.json.sig").write_bytes(sig_gut)
+ok("R13 nur Update-Datei: .rlupdate gelesen (Pakete erst beim Einspielen), Adressen und RLA_UPDATE_QUELLE mit "
+   "Adresse abgelehnt, Komponente der Kalkulation abgelehnt")
 
 # installierter alter Stand: eine Datei anders, eine veraltet, eigene Dateien (Daten, Auslastung.ini) daneben
 shutil.copytree(neu_prog, inst)

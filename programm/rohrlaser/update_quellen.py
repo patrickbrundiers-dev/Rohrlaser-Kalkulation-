@@ -1,16 +1,19 @@
-"""Woher das Update kommt (Auftrag Patrick 19.11.2026): Internet, Update-Ordner (Netzwerkordner, USB-Stick) oder
-eine Update-Datei. Keine Abhängigkeit von einem einzigen Kanal, aber auch keine zweite Update-Logik: jede Quelle
-liefert nur die Adresse einer Dateiliste, alles Weitere (Signatur, Prüfsummen, Laden, Austauschen, Zurückstellen)
-macht update.py wie beim Online-Update.
+"""Woher das Update kommt: nur noch aus Dateien im eigenen Haus (Patrick 01.12.2026, „Updates nur noch über
+.rlupdate“). Zwei Quellen, beide ohne Internet:
+
+- Update-Datei (.rlupdate): vom Benutzer gewählt (USB-Stick, Netzlaufwerk, Download auf einem anderen PC).
+- Update-Ordner im Firmennetz: dieselbe Update-Datei, vom Admin ausgepackt bereitgestellt (update_verteilen).
+
+Keine zweite Update-Logik: jede Quelle liefert nur den Pfad einer Dateiliste, alles Weitere (Signatur, Produkt,
+Komponente, Prüfsummen, Laden, Austauschen, Zurückstellen) macht update.py. Adressen (http/https) lehnt
+update.quelle_pruefen ab; es gibt keine Internetquelle und keinen Rückfall ins Internet mehr.
 
 Einstellungen (nur dieser Arbeitsplatz, Update-Center → Einstellungen):
-- update_quelle: „automatisch“ (Vorgabe: Update-Ordner, wenn erreichbar, sonst Internet; bei gleichem Stand der
-  Ordner), „ordner“ (nur der Update-Ordner, nie Internet) oder „internet“ (nur Internet, wie bis 0.9.40x).
-  Legt der Admin im Update-Ordner „nur aus dem Ordner“ fest (Freigabe.json), fragt kein Platz das Internet.
 - update_ordner: Update-Ordner; leer = Unterordner „Updates“ im gemeinsamen Ordner (falls eingerichtet).
-- update_proxy: „system“ (Windows-Einstellung), „aus“ oder „Rechner:Port“; update_zertifikat: Datei mit dem
-  Stammzertifikat der Firma (PEM), zusätzlich zum Windows-Zertifikatsspeicher (update_netz.py).
-- update_beim_start: „ja“ (Vorgabe) sucht beim Start still nach einer neuen Version.
+- update_beim_start: „nein“ (Vorgabe seit 01.12.2026). „ja“ sieht beim Start nur im Update-Ordner nach (Dateizugriff
+  im Firmennetz), nie im Internet.
+- update_quelle, update_proxy, update_zertifikat: früher (Internet, Proxy, Firmenzertifikat); werden nicht mehr
+  gelesen, migrieren() setzt sie einmalig zurück.
 
 Verlauf: jede Suche mit Ergebnis, jedes Laden und jedes Einspielen steht in Daten/Protokoll/update_verlauf.json
 (höchstens VERLAUF_MAX Einträge) und – wenn ein Update-Ordner da ist – als Rückmeldung dieses Platzes dort.
@@ -20,64 +23,53 @@ Ohne Qt.
 import datetime
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
-from . import update, update_netz, update_verteilen
+from . import update, update_verteilen
 
-AUTOMATISCH, ORDNER, INTERNET = "automatisch", "ordner", "internet"
-MODI = ((AUTOMATISCH, "Automatisch: Update-Ordner, sonst Internet"), (ORDNER, "Nur Update-Ordner (kein Internet)"),
-        (INTERNET, "Nur Internet"))
+ORDNER = "ordner"
+MODI = ((ORDNER, "Update-Ordner im Firmennetz bzw. Update-Datei (kein Internet)"),)
+MIGRIERT = "update_offline"           # Merker: Einstellungen einmal auf den Offline-Betrieb umgestellt (migrieren)
 UPDATES = "Updates"                 # Unterordner im gemeinsamen Ordner (Vorgabe für den Update-Ordner)
 VERLAUF = "update_verlauf.json"
 VERLAUF_MAX = 200
 
 
 class Quelle:
-    """Eine Quelle: art (internet, ordner, datei), name für die Anzeige, ort (Adresse bzw. Pfad)."""
-    art = "internet"
+    """Eine Quelle: art (ordner, datei), name für die Anzeige, ort (Pfad). Adressen lehnt der Konstruktor ab."""
+    art = "ordner"
 
     def __init__(self, ort, name=None):
-        self.ort = str(ort)
+        self.ort = update.quelle_pruefen(ort)
         self.name = name or self.ort
 
     def adresse(self):
-        """Adresse bzw. Pfad der Dateiliste (für update.online_liste und update.laden)."""
+        """Pfad der Dateiliste (für update.online_liste und update.laden)."""
         return self.ort
 
     def liste(self):
-        """Dateiliste laden und prüfen (Signatur, Aufbau) – update.online_liste."""
+        """Dateiliste lesen und prüfen (Signatur, Aufbau, Produkt, Komponente) – update.online_liste."""
         return update.online_liste(self.adresse())
 
     def vorbereiten(self, online, plan):
-        """Vor update.laden: was die Quelle braucht, damit die Pakete unter adresse() liegen (Update-Datei)."""
+        """Vor update.laden: was die Quelle braucht, damit die Pakete neben adresse() liegen (Update-Datei)."""
 
     def paket_holen(self, online, paket, ziel, weiter=None, melden=None):
         """Ein Paket nach ziel (für update_verteilen.bereitstellen)."""
         info = (online.get("pakete") or {}).get(paket) or {}
-        url = update._ist_url(self.adresse())
         update.holen(update.paket_adresse(self.adresse(), online, paket), ziel, weiter,
-                     timeout=update.DOWNLOAD_TIMEOUT_S, grenze=info.get("groesse", update.PAKET_GROESSE_MAX),
-                     warten=update.WIEDERHOLEN_S if url else (), melden=melden)
+                     grenze=info.get("groesse", update.PAKET_GROESSE_MAX))
 
     def sperrliste(self):
-        try:
-            return update.holen(update.daneben(self.adresse(), update.SPERRLISTE), timeout=15, grenze=1 << 20)
-        except update.UpdateFehler:
-            return None
+        return update.sperrliste_lesen(self.adresse())
 
     def text(self):
-        return {"internet": "Internet", "ordner": "Update-Ordner", "datei": "Update-Datei"}[self.art] + f": {self.name}"
+        return {"ordner": "Update-Ordner", "datei": "Update-Datei"}.get(self.art, "Quelle") + f": {self.name}"
 
     def __repr__(self):
         return f"<Quelle {self.art} {self.ort}>"
-
-
-class InternetQuelle(Quelle):
-    art = "internet"
-
-    def __init__(self, ort=update.ADRESSE):
-        super().__init__(ort, "GitHub (Rohrlaser-Updates)" if ort == update.ADRESSE else ort)
 
 
 class OrdnerQuelle(Quelle):
@@ -123,48 +115,55 @@ class DateiQuelle(Quelle):
 
 # ------------------------------------------------------------------ Einstellungen
 def einstellungen(db):
-    """Update-Einstellungen dieses Arbeitsplatzes (mit Vorgaben)."""
+    """Update-Einstellungen dieses Arbeitsplatzes (mit Vorgaben). quelle ist immer „ordner“."""
     def e(name, vorgabe=""):
         try:
             w = db.einstellung(name) if db is not None else None
         except Exception:       # noqa: BLE001 – Datenbank nicht offen
             w = None
         return vorgabe if w in (None, "") else w
-    modus = e("update_quelle", AUTOMATISCH)
-    return dict(quelle=modus if modus in dict(MODI) else AUTOMATISCH, ordner=str(e("update_ordner")).strip(),
-                proxy=str(e("update_proxy", update_netz.SYSTEM)), zertifikat=str(e("update_zertifikat")).strip(),
-                beim_start=e("update_beim_start", "ja") != "nein")
+    return dict(quelle=ORDNER, ordner=str(e("update_ordner")).strip(), beim_start=e("update_beim_start", "nein") == "ja")
 
 
-def speichern(db, quelle=None, ordner=None, proxy=None, zertifikat=None, beim_start=None):
-    """Einstellungen prüfen und speichern; Proxy/Zertifikat gelten sofort (update_netz). Fehler -> ValueError."""
-    if proxy is not None or zertifikat is not None:
-        jetzt = einstellungen(db)
-        update_netz.setzen(jetzt["proxy"] if proxy is None else proxy,
-                           jetzt["zertifikat"] if zertifikat is None else zertifikat)
-    if quelle is not None:
-        if quelle not in dict(MODI):
-            raise ValueError(f"Unbekannte Update-Quelle {quelle}")
-        db.einstellung_setzen("update_quelle", quelle)
+def speichern(db, ordner=None, beim_start=None, quelle=None):
+    """Einstellungen speichern. quelle: nur noch „ordner“ (andere Werte -> ValueError)."""
+    if quelle is not None and quelle != ORDNER:
+        raise ValueError(f"Unbekannte Update-Quelle {quelle} (nur Update-Ordner bzw. Update-Datei)")
     if ordner is not None:
-        db.einstellung_setzen("update_ordner", str(ordner).strip())
-    if proxy is not None:
-        db.einstellung_setzen("update_proxy", update_netz.proxy_pruefen(proxy))
-    if zertifikat is not None:
-        db.einstellung_setzen("update_zertifikat", str(zertifikat).strip())
+        o = str(ordner).strip()
+        if o:
+            update.quelle_pruefen(o)        # keine Adresse als Update-Ordner
+        db.einstellung_setzen("update_ordner", o)
     if beim_start is not None:
         db.einstellung_setzen("update_beim_start", "ja" if beim_start else "nein")
 
 
-def netz_anwenden(db):
-    """Proxy und Zertifikat aus den Einstellungen setzen (beim Start). Ungültige Werte: Windows-Vorgabe, Hinweis."""
-    e = einstellungen(db)
+def migrieren(db):
+    """Einmalig (Merker update_offline): alte Internet-Einstellungen auf den Offline-Betrieb umstellen –
+    update_beim_start „nein“, update_quelle „ordner“, Proxy/Zertifikat leer, ein als Adresse eingetragener
+    Update-Ordner leer. Danach ändert ein weiterer Start nichts mehr (ein später wieder eingeschaltetes
+    „beim Start“ bleibt). Ergebnis: Liste der geänderten Einstellungen (leer, wenn nichts zu tun war)."""
+    if db is None:
+        return []
     try:
-        update_netz.setzen(e["proxy"], e["zertifikat"])
-        return None
-    except update_netz.NetzFehler as fehler:
-        update_netz.setzen()
-        return str(fehler)
+        if db.einstellung(MIGRIERT) == "1":
+            return []
+        geaendert = []
+        for name, wert in (("update_beim_start", "nein"), ("update_quelle", ORDNER), ("update_proxy", ""),
+                           ("update_zertifikat", "")):
+            alt = db.einstellung(name)
+            if alt not in (None, "", wert):
+                db.einstellung_setzen(name, wert)
+                geaendert.append(name)
+            elif name == "update_beim_start" and alt in (None, ""):
+                db.einstellung_setzen(name, wert)
+        if update.ist_adresse(db.einstellung("update_ordner") or ""):
+            db.einstellung_setzen("update_ordner", "")
+            geaendert.append("update_ordner")
+        db.einstellung_setzen(MIGRIERT, "1")
+        return geaendert
+    except Exception:       # noqa: BLE001 – ohne Datenbank (Lesemodus) beim nächsten Start
+        return []
 
 
 def update_ordner(db):
@@ -181,25 +180,21 @@ def update_ordner(db):
     return Path(o) / UPDATES if o else None
 
 
-def quellen(db, internet=update.ADRESSE):
-    """Quellen in der Reihenfolge der Suche (Einstellung update_quelle, Vorgabe des Admins nur_ordner)."""
-    e = einstellungen(db)
+def quellen(db):
+    """Quellen für „Nach Updates suchen“: nur der Update-Ordner (wenn eingerichtet), sonst keine."""
     o = update_ordner(db)
-    ordner = OrdnerQuelle(o) if o else None
-    nur_ordner = e["quelle"] == ORDNER or bool(ordner and ordner.freigabe().get("nur_ordner"))
-    erg = []
-    if ordner is not None and e["quelle"] != INTERNET:
-        erg.append(ordner)
-    if not nur_ordner:
-        erg.append(InternetQuelle(internet))
-    return erg
+    if not o:
+        return []
+    try:
+        return [OrdnerQuelle(o)]
+    except update.UpdateFehler:
+        return []
 
 
 # ------------------------------------------------------------------ Suche über alle Quellen
 def suchen(quellen_liste):
     """Jede Quelle fragen. Ergebnis: dict(beste=(Quelle, Dateiliste) oder None, ergebnisse=[(Quelle, Liste, Fehler)]).
-    Beste = höchster Stand mit gültiger Signatur; bei gleichem Stand die erste Quelle (der Ordner vor dem
-    Internet)."""
+    Beste = höchster Stand mit gültiger Signatur; bei gleichem Stand die erste Quelle."""
     ergebnisse, beste = [], None
     for q in quellen_liste:
         try:
@@ -234,7 +229,7 @@ def verlauf_schreiben(pfad, **eintrag):
         return None
     e = dict(zeit=datetime.datetime.now().isoformat(timespec="seconds"), **eintrag)
     if e.get("fehler"):
-        e["fehler"] = update_netz.ohne_zugang(str(e["fehler"]))[:1000]
+        e["fehler"] = re.sub(r"//[^/@\s]*@", "//", str(e["fehler"]))[:1000]     # nie Zugangsdaten im Verlauf
     try:
         alt = verlauf_lesen(pfad)
         Path(pfad).parent.mkdir(parents=True, exist_ok=True)

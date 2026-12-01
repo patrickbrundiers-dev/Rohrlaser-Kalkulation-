@@ -2113,8 +2113,9 @@ EINSTELLUNGEN = (
     # Kalkulation kommen; ohne Packmittelpreise gilt weiter die Tabelle Verpackung (nur neu berechnete Fracht).
     Einstellung("fracht_packmittel_kosten", "Verpackungskosten aus den Packmitteln der Packliste rechnen",
                 "Frachtkosten", "auswahl", "ja", auswahl="janein"),
-    Einstellung("fracht_api_aktiv", "Live-Frachtpreise über Schnittstellen abfragen (UPS, FedEx, DHL Express, "
-                "Cargoboard; nur auf Knopfdruck)", "Frachtkosten", "auswahl", "nein", auswahl="janein"),
+    # Seit 01.12.2026 ohne Wirkung: das Programm verbindet sich nicht mit dem Internet (fracht_api.GESPERRT).
+    Einstellung("fracht_api_aktiv", "Live-Frachtpreise über Schnittstellen (abgeschaltet: keine Verbindung ins "
+                "Internet)", "Frachtkosten", "auswahl", "nein", auswahl="janein"),
     # Versand und Palettenschein (Plan Palettenbegleitschein 24.10.2026): Paletten nach Gewicht und Packraum
     # (paletten.py, auch im Packvorschlag der Fracht), Feiertage für Arbeitstage, Arbeitsschritte des Scheins
     # Richtwerte Stückgut/Palettennetz (Recherche 24.10.2026): Europalette 1200 × 800, Eigenhöhe 144 mm, Nutzlast

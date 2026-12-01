@@ -61,6 +61,11 @@ assert any("UPDATE_SIGNATUR (Bytes)" in b for b in rp.pruefen(o, {"UPDATE_SIGNAT
 assert rp.pruefen(gut, {"UPDATE_SIGNATUR": wert, "SIGNATUR_PFX_PASSWORT": "kurz"}) == []
 ok("Secret-Wert als Text und als rohe Bytes (auch über eine Stückgrenze) gefunden")
 
+for inhalt in (b"https://github.com/" + b"patrickbrundiers" + b"-dev/x", b"Release Rohrlaser" + b"-Updates"):
+    o = ordner("herkunft_" + str(len(inhalt)), {**sauber, "_internal/rohrlaser/update.pyd": b"\0" + inhalt + b"\0"})
+    assert any("Quellcode-Ablage" in b for b in rp.pruefen(o, {})), inhalt
+ok("Hinweis auf die Quellcode-Ablage (Konto, Update-Repository) im Programmordner abgelehnt")
+
 if hasattr(os, "symlink"):
     o = ordner("link", sauber)
     try:

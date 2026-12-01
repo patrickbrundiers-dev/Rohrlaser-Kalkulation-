@@ -128,6 +128,8 @@ def update_test(quelle, alle=False):
 
 
 def main(argv=None):
+    from rohrlaser import netzschutz
+    netzschutz.aktivieren()                       # keine Verbindung nach außen (Patrick 01.12.2026)
     from . import aktualisierung
     programm = aktualisierung.programmordner()
     aktualisierung.beim_start(programm)           # unterbrochenes Update zurückstellen, Reste löschen (jeder Start)

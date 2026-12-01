@@ -4083,8 +4083,8 @@ class Hauptfenster(QMainWindow):
         a = QAction("Lizenzbedingungen …", self)
         a.triggered.connect(self.lizenzbedingungen_zeigen)
         hilfe.addAction(a)
-        a = QAction("Nach Updates suchen …", self)
-        a.triggered.connect(lambda: self.updater.suchen())
+        a = QAction("Update aus .rlupdate installieren …", self)     # nur Datei, nie Internet (01.12.2026)
+        a.triggered.connect(lambda: self.update_datei_installieren())
         hilfe.addAction(a)
         a = QAction("Update-Center …", self)        # Offline, Netzwerkordner, Diagnose (19.11.2026)
         a.triggered.connect(self.update_center_zeigen)
@@ -4104,6 +4104,19 @@ class Hauptfenster(QMainWindow):
     def update_center_zeigen(self):
         from . import update_center
         return update_center.zeigen(self)
+
+    def update_datei_installieren(self, pfad=None):
+        """Hilfe → Update aus .rlupdate installieren …: Datei wählen, derselbe Prüf- und Installationsweg wie im
+        Update-Center (Updater.datei_einspielen). Kein Internet."""
+        if not pfad:
+            from PySide6.QtWidgets import QFileDialog
+
+            from . import update_quellen, update_verteilen
+            start = update_quellen.update_ordner(self.db)
+            pfad, _ = QFileDialog.getOpenFileName(self, "Update aus .rlupdate installieren",
+                                                  str(start) if start else "",
+                                                  f"Update-Datei (*{update_verteilen.ENDUNG})")
+        return bool(pfad) and bool(self.updater.datei_einspielen(pfad))
 
     # -------------------------------------------------------------- Tastenkürzel
     def _seite(self):
@@ -4701,7 +4714,8 @@ class Hauptfenster(QMainWindow):
             self.meldung("Admin gesperrt (15 Minuten ohne Eingabe).")
 
     def lizenz_zusatz(self, zusatz):
-        """Vom Update-Check: neue Sperrliste übernehmen und Zeit abgleichen, dann den Zustand neu anzeigen."""
+        """Aus Update-Datei bzw. Update-Ordner: neue Sperrliste übernehmen (kein Zeitabgleich übers Netz mehr,
+        01.12.2026), dann den Zustand neu anzeigen."""
         if self.lizenz is None or not zusatz:
             return
         vorher = self.lizenz.zustand.stufe if self.lizenz.zustand else None

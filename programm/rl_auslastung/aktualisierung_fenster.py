@@ -1,19 +1,18 @@
-"""Online-Update in der Oberfläche: nach dem Start im Hintergrund nachsehen, auf Klick nur Geändertes laden, die
-Datenbank sichern, das Programm beenden und danach die Dateien austauschen (nach_beenden), dann neu starten.
-Die Logik steht in aktualisierung.py (ohne Qt)."""
+"""Update in der Oberfläche – nur aus einer Update-Datei (.rlupdate), nie aus dem Internet (01.12.2026): Datei
+wählen, prüfen, nur Geändertes auspacken, die Datenbank sichern, das Programm beenden und danach die Dateien
+austauschen (nach_beenden), dann neu starten. Beim Start wird nichts gesucht. Die Logik steht in aktualisierung.py
+(ohne Qt)."""
 import html
 import sys
-import threading
+from pathlib import Path
 
-from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QMessageBox,
-                               QProgressDialog, QStyle, QVBoxLayout)
+from PySide6.QtCore import QProcess, Qt
+from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout, QLabel,
+                               QMessageBox, QProgressDialog, QStyle, QVBoxLayout)
 
 from . import NAME
 from . import aktualisierung as A
 
-SUCHEN_NACH_MS = 3000        # nach dem Start etwas warten, das Fenster soll zuerst da sein
-SPAETER_FRAGEN_MS = 30000    # ist gerade ein Dialog offen (Auftrag, Fertigmeldung), später fragen
 NACH_UPDATE_TEXT = dict(ok="Update eingespielt: {stand}.",
                         abgebrochen="Update abgebrochen, das Programm ist unverändert ({stand}).",
                         fehler="Update nicht gelungen, das Programm ist unverändert ({stand}).")
@@ -23,17 +22,9 @@ def mb(n):
     return f"{n / 1e6:.1f} MB".replace(".", ",")
 
 
-class _Suche(QObject):
-    """Dateiliste in einem eigenen Thread holen, damit das Fenster nicht hängt (kein Netz, langsame Leitung)."""
-    fertig = Signal(object, object)       # Dateiliste oder None, Fehlertext oder None
-
-    def starten(self, adresse):
-        def arbeit():
-            try:
-                self.fertig.emit(A.online_liste(adresse), None)
-            except Exception as e:      # noqa: BLE001 – kein Netz, Sperrseite, ungültige Signatur
-                self.fertig.emit(None, str(e))
-        threading.Thread(target=arbeit, daemon=True).start()
+def update_m(online):
+    from rohrlaser import update
+    return update.manifest_text(online)
 
 
 class Frage(QDialog):
@@ -48,8 +39,10 @@ class Frage(QDialog):
         self.hinweis = QLabel(
             f"<b>Eine neue Version von {NAME} ist verfügbar.</b><br><br>"
             f"Installiert: {A.stand_text(lokal)}<br>Neu: {A.stand_text(online)}"
+            + f"<br>Signatur: {html.escape(update_m(online)['signatur'])}"
+            + (f"<br>Update-ID: {html.escape(update_m(online)['update_id'])}" if update_m(online)["update_id"] else "")
             + (f"<br>Neu darin: <i>{aenderung}</i>" if aenderung else "")
-            + "<br><br>Es werden nur die geänderten Programmdateien geladen. Danach sichert das Programm die "
+            + "<br><br>Es werden nur die geänderten Programmdateien ausgepackt. Danach sichert das Programm die "
               "Datenbank, schließt sich, tauscht die Dateien aus und startet neu. Aufträge und Einstellungen "
               "bleiben, wie sie sind.<br><br>Arbeiten mehrere Plätze mit derselben Datenbank, bitte alle Plätze "
               "aktualisieren.")
@@ -78,7 +71,7 @@ class Updater:
         self.lokal = A.lokale_liste(ordner)
         self.fragen = fragen            # Tests: Funktion(online, lokal) -> True = jetzt aktualisieren
         self.ausstehend = None
-        self._suche, self._laeuft = None, False
+        self.datei = None               # gewählte Update-Datei (.rlupdate)
 
     def moeglich(self):
         return self.ordner is not None and self.lokal is not None
@@ -87,36 +80,36 @@ class Updater:
         return A.stand_text(self.lokal)
 
     def beim_start(self):
-        """Still: meldet sich nur bei einem neuen Stand."""
-        if self.moeglich():
-            QTimer.singleShot(SUCHEN_NACH_MS, lambda: self.suchen(still=True))
+        """Beim Start wird nicht gesucht (kein Internet, 01.12.2026)."""
 
-    def suchen(self, still=False):
-        if self._laeuft:
-            return
+    def arbeit(self):
+        return (self.ordner or Path(".")) / "_update" / "import"
+
+    def suchen(self, datei=None):
+        """Knopf „Update aus .rlupdate installieren …“: Update-Datei wählen, prüfen, anbieten."""
         if not self.moeglich():
-            if not still:
-                self.f.hinweis("Updates gibt es nur für das Programm aus dem ZIP (ab Version 1.7).")
-            return
-        self._laeuft = True
-        if not still:
-            self.f.hinweis("Suche nach Updates …")
-        self._suche = _Suche()
-        self._suche.fertig.connect(lambda online, fehler: self.gefunden(online, fehler, still))
-        self._suche.starten(self.adresse)
+            self.f.hinweis("Updates gibt es nur für das Programm aus dem ZIP (ab Version 1.7).")
+            return False
+        if datei is None:
+            datei, _ = QFileDialog.getOpenFileName(self.f, "Update aus .rlupdate installieren", "",
+                                                   "Update-Datei (*.rlupdate)")
+        if not datei:
+            return False
+        try:
+            online, liste = A.datei_liste(datei, self.arbeit())
+        except A.UpdateFehler as e:
+            QMessageBox.warning(self.f, "Update", f"Die Update-Datei lässt sich nicht verwenden:\n\n{e}")
+            return False
+        self.datei, self.adresse = datei, liste
+        return self.gefunden(online, None)
 
     def gefunden(self, online, fehler, still=False):
-        self._laeuft = False
         if fehler:
-            if not still:
-                QMessageBox.warning(self.f, "Nach Updates suchen", f"Keine Verbindung zum Update:\n\n{fehler}")
+            QMessageBox.warning(self.f, "Update", fehler)
             return False
         if not A.neuer(online, self.lokal):
-            if not still:
-                self.f.hinweis(f"Das Programm ist aktuell: {self.stand()}.")
-            return False
-        if still and QApplication.activeModalWidget() is not None:
-            QTimer.singleShot(SPAETER_FRAGEN_MS, lambda: self.gefunden(online, None, still))
+            self.f.hinweis(f"Die Update-Datei enthält {A.stand_text(online)}; installiert ist schon {self.stand()} "
+                           "(ältere Stände werden nie eingespielt).")
             return False
         if self.fragen is not None:
             ja = self.fragen(online, self.lokal)
@@ -147,7 +140,7 @@ class Updater:
             stand[0] += n
             fortschritt.setRange(0, max(1, gesamt[0], stand[0]))
             fortschritt.setValue(stand[0])
-            fortschritt.setLabelText(f"Herunterladen: {mb(stand[0])}" + (f"\n{hinweis[0]}" if hinweis[0] else ""))
+            fortschritt.setLabelText(f"Auspacken: {mb(stand[0])}" + (f"\n{hinweis[0]}" if hinweis[0] else ""))
             QApplication.processEvents()
             if fortschritt.wasCanceled():
                 raise A.Abbruch()
@@ -157,7 +150,9 @@ class Updater:
             geladen(0)
 
         try:
-            aus = A.laden(self.ordner, online, self.lokal, self.adresse, pruefen, geladen, melden)
+            vorbereiten = (lambda plan: A.datei_vorbereiten(self.datei, self.arbeit(), plan)) if self.datei else None
+            aus = A.laden(self.ordner, online, self.lokal, self.adresse, pruefen, geladen, melden,
+                          vorbereiten=vorbereiten)
             fortschritt.setCancelButton(None)        # ab hier nicht mehr abbrechen
             fortschritt.setLabelText("Datenbank sichern …")
             QApplication.processEvents()

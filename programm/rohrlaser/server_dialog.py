@@ -894,32 +894,35 @@ def ist_entwickler(fenster):
 
 
 def server_aktualisieren(fenster, datei=None, eltern=None):
-    """Serververwaltung → „Server aktualisieren …“ (Patrick 29.11.2026): normal das Online-Update, im
-    Entwicklermodus auch eine Update-Datei (.rlupdate). Ergebnis: Bericht (dict) oder None."""
+    """Serververwaltung → „Server aktualisieren …“ (Verwalter): nur aus einer Update-Datei (.rlupdate), die der
+    Arbeitsplatz prüft und über die Ablage an den Server gibt; der Server prüft sie selbst noch einmal (01.12.2026).
+    Ergebnis: Bericht (dict) oder None."""
+    from . import update
     from . import server_fernupdate as fu
     eltern = eltern or fenster
     titel = "Server aktualisieren"
-    if datei is not None and not ist_entwickler(fenster):
-        datei = None            # Update-Datei nur im Entwicklermodus
+    if not datei:
+        return update_datei_waehlen(fenster, eltern)
     try:
         z = fu.vorbereiten(fenster.db)
-        quelle = f"Update-Datei {Path(datei).name}" if datei else "Online-Update"
-        if datei:
-            ziel = fu.datei_pruefen(datei)
-        else:
-            ziel = fu.online_stand()
+        ziel = fu.datei_pruefen(datei)
     except sb.ServerFehler as e:
         if not fenster.stumm:
             QMessageBox.warning(eltern, titel, fehler_text(e))
         fenster.meldung(f"Server aktualisieren nicht möglich: {fehler_text(e)}")
         return None
-    frage = (f"Server jetzt von Version {z['server_version']} auf {ziel.get('version')} aktualisieren ({quelle})?\n\n"
-             "Der Server sichert vorher seine Daten (mit Rücksicherungsprobe), tauscht die Programmdateien und startet "
-             "den Server-Dienst neu. Verbundene Arbeitsplätze verlieren dabei kurz die Verbindung. Die Datenbank hebt "
-             "danach wie gewohnt ein Verwalter beim Start der neuen Version.")
+    m = update.manifest_text(ziel)
+    frage = (f"Server jetzt von Version {z['server_version']} auf {ziel.get('version')} aktualisieren?\n\n"
+             f"Update-Datei: {Path(datei).name}\nSignatur: {m['signatur']}\nHerausgeber: {m['herausgeber'] or '–'}\n"
+             f"Erstellt: {m['erstellt'] or m['datum'] or '–'}\nKomponente: {m['komponente']}\n"
+             f"Update-ID: {m['update_id'] or '–'}\n\n"
+             "Die Datei wird über die Ablage an den Server gegeben und dort noch einmal geprüft. Der Server sichert "
+             "vorher seine Daten (mit Rücksicherungsprobe), tauscht die Programmdateien und startet den Server-Dienst "
+             "neu. Verbundene Arbeitsplätze verlieren dabei kurz die Verbindung. Die Datenbank hebt danach wie gewohnt "
+             "ein Verwalter beim Start der neuen Version. Es wird keine Internetverbindung aufgebaut.")
     if not fenster.stumm and QMessageBox.question(eltern, titel, frage) != QMessageBox.Yes:
         return None
-    bericht, fehler = im_hintergrund(fenster, titel, lambda m, f, a: fu.starten(z, datei, m, f, a))
+    bericht, fehler = im_hintergrund(fenster, titel, lambda m_, f, a: fu.starten(z, datei, m_, f, a))
     if fehler:
         fenster.meldung(f"{titel}: {fehler}")
         if not fenster.stumm:
@@ -932,25 +935,16 @@ def server_aktualisieren(fenster, datei=None, eltern=None):
     return bericht
 
 
-def update_datei_holen(fenster):
-    """Entwicklermodus: Download der Update-Datei des neuesten Releases im Browser öffnen."""
-    from PySide6.QtCore import QUrl
-    from PySide6.QtGui import QDesktopServices
-
-    from . import server_fernupdate as fu
-    if not ist_entwickler(fenster):
-        return False
-    if not fenster.stumm:
-        QDesktopServices.openUrl(QUrl(fu.DOWNLOAD))
-    return True
-
-
 def update_datei_waehlen(fenster, eltern=None):
-    """Entwicklermodus: Update-Datei wählen (Vorgabe Download-Ordner) und den Server damit aktualisieren."""
-    if not ist_entwickler(fenster):
+    """Update-Datei wählen (USB-Stick, interner Update-Ordner, Download-Ordner) und den Server damit aktualisieren."""
+    db = getattr(fenster, "db", None)
+    if getattr(db, "server", None) is not None and not db.server.verwalter:
+        fenster.meldung("Den Server aktualisieren dürfen nur Verwalter.", fehler=True)
+        return None
+    if fenster.stumm:
         return None
     start = Path.home() / "Downloads"
-    datei, _ = QFileDialog.getOpenFileName(eltern or fenster, "Update-Datei wählen",
+    datei, _ = QFileDialog.getOpenFileName(eltern or fenster, "Update-Datei für den Server wählen",
                                            str(start if start.is_dir() else Path.home()),
                                            "Update-Datei (*.rlupdate)")
     if not datei:
