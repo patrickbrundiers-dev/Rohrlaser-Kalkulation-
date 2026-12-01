@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.609", "<b>Abwicklungskern schneller und genauer</b>: Die STEP-Messung rechnet Flächeninhalt, Volumen und die "
+    ["0.9.610", "<b>Abwicklungskern schneller und genauer</b>: Die STEP-Messung rechnet Flächeninhalt, Volumen und die "
                 "Bewertung der Rohrenden nur noch einmal (reine Messzeit der 170 Prüfteile etwa 19 % kürzer, Ergebnisse "
                 "in jeder Stelle gleich). Beim Rundrohr liegt jede Kontur jetzt exakt über den Kreis am Umfang (u = "
                 "Radius × Winkel); eine Bohrung genau auf 0° steht bei 0 statt am Ende des Umfangs. Schnitte durch "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Raum gleich und trifft den Sollwert (vorher bis 0,7 % daneben). Neu: Solltests aus Formeln und eine "
                 "Drehprobe [[abwicklungskern]].",
      "Abwicklungskern schneller, Rundrohr exakt, Freiform-Schnitte genau"],
+    ["0.9.609", "<b>Sofortige 3D-Vorschau beim STEP-Import</b>: Das Bauteil ist jetzt schon während der Messung in "
+                "3D zu sehen, im Fenster <i>STEP-Import</i> und im STEP-Viewer. Ein eigener kleiner Prozess liest die "
+                "Datei und zeigt zuerst ein grobes, dann ein feineres Modell, ohne dass der Blick springt (48 Teile: "
+                "nach 1,5 s statt 6,2 s; 486 Körper: nach 8 s statt 58 s). Die Vorschau ist nur ein Bild: Messen ist "
+                "darin gesperrt, alle Werte kommen weiter allein aus der Messung, und die Messwerte bleiben gleich. "
+                "Wiederholte Importe holen die Vorschau aus dem Zwischenspeicher. Abschaltbar unter "
+                "<i>Einstellungen → STEP-Import</i> [[step]].",
+     "STEP-Import: 3D-Vorschau sofort, während gemessen wird"],
     ["0.9.608", "<b>Server-Zertifikate automatisch und sicher verwaltet</b>: Der Server legt seine Zertifikate im "
                 "Unterordner <i>Zertifikate</i> des Server-Ordners ab (Zertifizierungsstelle 10 Jahre, "
                 "Server-Zertifikat 5 Jahre, eigene Zertifizierungsstelle oder Firmen-PKI). Arbeitsplätze prüfen "

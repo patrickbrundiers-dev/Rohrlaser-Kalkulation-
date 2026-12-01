@@ -159,7 +159,7 @@ ak.modus_setzen("an")
 i10n = g.analysiere_datei(str(TESTS / "step_importengine/I10_RR40x2_L300_Loch25.step"))[0]
 b8a = [k for k in i10a.konturen_liste if k.get("durchmesser") == 8.0][0]
 b8n = [k for k in i10n.konturen_liste if k.get("durchmesser") == 8.0][0]
-# Seit 0.9.609 (Rundrohr exakt, u = R·θ) ist die radiale Bohrung auch im Modus „aus“ gerade; vorher 0,72 schräg
+# Seit 0.9.610 (Rundrohr exakt, u = R·θ) ist die radiale Bohrung auch im Modus „aus“ gerade; vorher 0,72 schräg
 assert b8a["schraeg"] < 0.1 and b8n["schraeg"] < 0.1, (b8a["schraeg"], b8n["schraeg"])
 assert abs(b8n["schnittlaenge"] - 26.64) < 0.01                 # 2D-Rundrohr-Regel wie jede gerade Bohrung
 ok(f"A5 {len(DATEIEN)} Prüf-STEPs bisher = neu (Rohre, Gehrungsrahmen, U offen als Rohr, Freiform-Rückfall); "

@@ -383,11 +383,55 @@ class StepViewer(QMainWindow):
         stand = self._stand
         self._lauf = self._pool.submit(sv.messen, befehl, pfad, self._mess_args(), stufe,
                                        lambda d: stand.update(fortschritt=d), lambda: self._abbruch)
+        self._vorschau_starten(befehl, pfad)
         self.balken.setRange(0, 0)
         self.balken.setVisible(True)
         self._warten.start()
         self._knoepfe()
         return True
+
+    # -------------------------------------------------------------- sofortige 3D-Vorschau (01.12.2026, sofort3d)
+    def _vorschau_starten(self, befehl, pfad):
+        """Grobes Modell sofort zeigen, während die Messung läuft (eigener Prozess, nur Bild, Messen gesperrt)."""
+        from . import sofort3d
+        self._vorschau_beenden()
+        if befehl is None or not sofort3d.vorschau_dateien([pfad]) or (self.db is not None and not sofort3d.an(self.db)):
+            return
+        cache = None
+        args = self._mess_args() or []
+        if "--cache" in args:
+            cache = args[args.index("--cache") + 1]
+        self._vorschau = sofort3d.VorschauLauf(befehl, [pfad], cache, self)
+        self._vorschau.netz_da.connect(self._vorschau_netz)
+        self._vorschau.meldung.connect(self._vorschau_meldung)
+
+    def _vorschau_beenden(self):
+        from . import sofort3d
+        if getattr(self, "_vorschau", None) is not None:
+            self._vorschau.beenden()
+            self._vorschau = None
+        sofort3d.ende(self.ansicht)
+
+    def _vorschau_netz(self, nr, stufe, netz, kopf):
+        from . import sofort3d
+        lauf = getattr(self, "_vorschau", None)
+        if lauf is None or self.sender() is not lauf or self._lauf is None or self.mes is not None:
+            return          # alter Lauf oder Messung schon fertig: die gemessenen Teile gelten
+        behalten = self.ansicht.ansicht.nur_bild()
+        sofort3d.zeigen(self.ansicht, netz, f"Vorschau – {self.pfad.name}",
+                            f"Vorschau ({'fein' if stufe == 'fein' else 'grob'}, {kopf.get('dreiecke', 0)} Dreiecke): "
+                            "nur Darstellung, Messen gesperrt. Maße, Konturen und Schneidweg kommen aus der Messung, die "
+                            "gerade läuft.", kamera_behalten=behalten)
+        if "vorschau_s" not in self.anzeige:
+            self.anzeige["vorschau_s"] = time.perf_counter() - self._start
+        self.titel.setText(f"{self.pfad.name} – Vorschau, wird gemessen …")
+
+    def _vorschau_meldung(self, nr, stufe, text):
+        if getattr(self, "_vorschau", None) is None or self.sender() is not self._vorschau or self.mes is not None:
+            return
+        if stufe != "fein" and not self.ansicht.ansicht.nur_bild():
+            self.ansicht.setzen(None, "", f"Keine Vorschau ({text}). Die Datei wird gemessen; das Modell kommt mit "
+                                          "der Messung.")
 
     def _pruefen(self):
         if self._lauf is None:
@@ -404,6 +448,7 @@ class StepViewer(QMainWindow):
                                         else ""))
             return
         self._warten.stop()
+        self._vorschau_beenden()
         lauf, self._lauf = self._lauf, None
         try:
             mes = lauf.result()
@@ -835,6 +880,7 @@ class StepViewer(QMainWindow):
         self._leer()
 
     def _aufraeumen(self):
+        self._vorschau_beenden()
         if self.mes is not None:
             self.mes.aufraeumen()
         self.mes, self.zeilen, self.gezeigt, self.anzeige = None, [], None, {}

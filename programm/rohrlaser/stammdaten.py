@@ -1761,6 +1761,9 @@ EINSTELLUNGEN = (
     # Übersicht vor dem Messen (CAD-Plan Paket 5): Baugruppen, Bauteile, Zukaufteile, geschätzte Messzeit
     Einstellung("step_vorschau", "STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder 30 s Messzeit)",
                 "STEP-Import", "auswahl", "ja", auswahl="janein"),
+    # Sofortige 3D-Vorschau (Patrick 01.12.2026, sofort3d.py): grobes Modell schon während der Messung, nur Darstellung
+    Einstellung("step_3d_vorschau", "STEP-Import: 3D-Vorschau sofort zeigen, während gemessen wird (nur Darstellung, "
+                "Werte kommen aus der Messung)", "STEP-Import", "auswahl", "ja", auswahl="janein"),
     # Schnellimport (Patrick 24.11.2026 „Schneidweg & Zusatzarbeiten ohne editierbare 3D-Geometrie“, schnellimport.py)
     Einstellung("step_importmodus", "STEP-Import: Importmodus als Vorgabe (vollständig oder Schnellkalkulation)",
                 "STEP-Import", "auswahl", "vollständig", auswahl="importmodus"),

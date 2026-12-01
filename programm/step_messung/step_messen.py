@@ -65,6 +65,10 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+if __name__ == "__main__" and "--vorschau" in sys.argv[1:]:
+    # Sofortige 3D-Vorschau (01.12.2026): ohne die Messmodule laden (schneller da); dasselbe in main() für step_start
+    import step_vorschau3d
+    sys.exit(step_vorschau3d.main(sys.argv[1:]))
 import step_ergebnis  # noqa: E402
 import step_geometrie  # noqa: E402
 import step_lesecache  # noqa: E402
@@ -824,6 +828,9 @@ def main(argv=None):
     if rest[:1] == ["--export"]:            # STEP-Export (3E-8): dieselbe .exe baut und schreibt Volumenkörper
         import step_schreiben
         return step_schreiben.main(rest)
+    if "--vorschau" in rest:                # Sofortige 3D-Vorschau (01.12.2026): eigener Prozess, nur Darstellung
+        import step_vorschau3d
+        return step_vorschau3d.main(rest)
     ap = argparse.ArgumentParser(description="STEP-Dateien messen (für den STEP-Import der Angebotskalkulation)")
     ap.add_argument("--ausgabe", required=True, help="Textdatei für die Messwerte")
     ap.add_argument("--liste", help="Textdatei mit einem STEP-Pfad je Zeile")
