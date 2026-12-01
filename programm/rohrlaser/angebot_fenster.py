@@ -466,6 +466,8 @@ def step_messung_protokollieren(dauer, anzahl, stand, befehl, abgebrochen=False)
                                  f"Baugruppe auswerten {summe('abschluss_s'):.1f} s")
             if z.get("langsamste"):
                 teile.append("langsamste: " + "; ".join(f"{n} K{k} {s:g} s" for n, k, s in z["langsamste"][:3]))
+        if stand.get("erstes_bild_s") is not None:     # sofortige 3D-Vorschau (01.12.2026): Zeit bis zum ersten Modell
+            teile.append(f"3D-Vorschau nach {stand['erstes_bild_s']:.1f} s")
         if abgebrochen:
             teile.append("abgebrochen")
         from . import leistung      # Median/Perzentile je STEP-Schritt (Master-Auftrag 24.11.2026, Punkt 12)
@@ -11087,7 +11089,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if not self._messen(befehl + ["--liste", str(liste), "--ausgabe", str(ausgabe), "--netze", str(netze),
                                           "--json", str(ergebnis)] + rechnung
                                 + (["--zwischenstand", f"{nachmessung.ZWISCHENSTAND_S:g}"] if nach is not None else []),
-                                len(dateien), ausgabe, zwischen=nach, hinweis=gross):
+                                len(dateien), ausgabe, zwischen=nach, hinweis=gross, vorschau=(befehl, dateien)):
                 return None
             if nach and nach.get("proz") is not None:       # langsame Teile laufen weiter (N4)
                 laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis)
@@ -11907,13 +11909,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                        "(dort „Abbrechen“ verwirft sie).")
         return True
 
-    def _messen(self, befehl, anzahl, ausgabe_datei=None, zwischen=None, hinweis=None):
+    def _messen(self, befehl, anzahl, ausgabe_datei=None, zwischen=None, hinweis=None, vorschau=None):
         """Messung als eigener Prozess mit Fortschrittsanzeige (Datei, Körper, Restzeit). True = Messung beendet
         oder nach Abbruch die schon gemessenen Dateien übernehmen (stehen in ausgabe_datei). zwischen = {} (N4): meldet
-        die Messung ZWISCHENSTAND, kehrt es gleich zurück, der Prozess läuft weiter (zwischen["proz"])."""
+        die Messung ZWISCHENSTAND, kehrt es gleich zurück, der Prozess läuft weiter (zwischen["proz"]).
+        vorschau = (Messprogramm, Dateien): sofortige 3D-Vorschau im Fortschrittsfenster (sofort3d, 01.12.2026), ein
+        eigener Prozess neben der Messung; nur Bild, die Messwerte kommen weiter allein aus der Messung."""
+        from . import sofort3d
         proz = QProcess(self)
-        fortschritt = QProgressDialog("STEP-Dateien werden gemessen …" + (f"\n{hinweis}" if hinweis else ""),
-                                      "Abbrechen", 0, anzahl, self)
+        text = "STEP-Dateien werden gemessen …" + (f"\n{hinweis}" if hinweis else "")
+        if vorschau and not self.f.stumm and sofort3d.an(self.db):
+            fortschritt = sofort3d.ImportFenster(text, "Abbrechen", 0, anzahl, self)
+            cache = befehl[befehl.index("--cache") + 1] if "--cache" in befehl else None
+            fortschritt.vorschau_starten(vorschau[0], vorschau[1], cache)
+        else:
+            fortschritt = QProgressDialog(text, "Abbrechen", 0, anzahl, self)
         fortschritt.setWindowModality(Qt.WindowModal)
         fortschritt.setMinimumDuration(0 if getattr(self.f, "step_drop_laeuft", False) else 300)   # nach einem Drop gleich zeigen
         schleife = QEventLoop()
@@ -11978,6 +11988,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             zwischen["proz"] = proz
             return True
         fortschritt.close()     # close() meldet auch 'canceled', darum zählt nur ein Abbruch bei laufender Messung
+        if getattr(fortschritt, "erstes_bild_s", None) is not None:
+            stand["erstes_bild_s"] = fortschritt.erstes_bild_s
         step_messung_protokollieren(time.monotonic() - start, anzahl, stand, befehl, abgebrochen)
         if abgebrochen:
             return self._teilergebnis(ausgabe_datei, anzahl)

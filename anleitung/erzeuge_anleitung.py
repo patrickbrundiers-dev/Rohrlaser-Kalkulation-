@@ -4403,6 +4403,20 @@ def kapitel_step(i):
            "der Datei; genau wird es erst beim Messen. <b>Messen</b> startet die Messung, <b>Abbrechen</b> bricht "
            "den Import ab. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
            "30 s Messzeit)</i> unter <i>Einstellungen → STEP-Import</i> schaltet das Fenster ab.")
+    i.text("<b>Sofortige 3D-Vorschau (seit 0.9.609):</b> Während gemessen wird, zeigt das Fenster <b>STEP-Import</b> "
+           "das Bauteil schon in 3D, meist nach ein bis zwei Sekunden, bei großen Baugruppen nach wenigen Sekunden "
+           "statt erst nach der ganzen Messung. Zuerst kommt ein grobes Bild, kurz danach ein feineres; der Blick "
+           "bleibt dabei, wie er ist. Die Vorschau lässt sich drehen, zoomen und verschieben; bei mehreren Dateien "
+           "wählt die Liste oben, welche gezeigt wird. Oben steht, was gerade läuft (<i>STEP-Geometrie wird "
+           "eingelesen</i>, <i>Modell wird angezeigt (Vorschau), präzise Geometrieanalyse läuft</i>, Körper und "
+           "Schritt der Messung). <b>Die Vorschau ist nur ein Bild</b>: Messen, Winkel und <i>Teil messen</i> sind "
+           "darin gesperrt, und alle Maße, Konturen, Schneidweg und Preise kommen wie bisher allein aus der Messung "
+           "der STEP-Geometrie; die Messwerte sind mit und ohne Vorschau gleich. Große Vorschau-Modelle zeigt das "
+           "Fenster <i>Schattiert</i>, weil das schneller geht. <b>Abbrechen</b> beendet Messung und Vorschau. Dieselbe "
+           "Datei ein zweites Mal: die Vorschau kommt aus dem Zwischenspeicher der Messung (erkannt am Inhalt der "
+           "Datei, nicht am Namen). Für TUBX, LST und BLM gibt es keine Vorschau, das Modell kommt mit der Messung. "
+           "Abschalten unter <i>Einstellungen → STEP-Import</i> mit der Einstellung <i>STEP-Import: 3D-Vorschau sofort "
+           "zeigen, während gemessen wird (nur Darstellung, Werte kommen aus der Messung)</i>.")
     i.text("<b>IGES</b> (.igs/.iges) geht überall genauso wie STEP: Feld, Dateidialog, Drag &amp; Drop, Ordner, "
            "Anfragen, E-Mails und ZIP. IGES enthält meist nur Flächen: das Programm näht sie zu Körpern (Hinweis "
            "<i>Flächenmodell: zu einem Volumen zusammengenäht</i>) und macht aus Dreh- und Freiformflächen, die "
@@ -5948,6 +5962,9 @@ def kapitel_step(i):
            "Rechtsklick auf eine Position → <i>Im STEP-Viewer öffnen …</i> zeigt die STEP-Datei, aus der sie stammt. "
            "Der Viewer misst die Datei mit derselben STEP-Messung und denselben Einstellungen wie der Import; die "
            "Werte sind also genau die, die eine Position übernimmt.", kurz=True)
+    i.text("Seit 0.9.609 zeigt der Viewer schon während der Messung eine <b>3D-Vorschau</b> der Datei (Titel "
+           "<i>Vorschau – Datei</i>, Messen gesperrt); sobald die Messung fertig ist, ersetzen die gemessenen Teile "
+           "das Bild. Der Reiter <i>Leistung</i> nennt beide Zeiten: bis zur Vorschau und bis zum gemessenen Bild.")
     i.genauer()
     i.tabelle(["Bereich", "Inhalt"], [
         ["<b>Datei</b> (sofort)", "Format (AP203, AP214, AP242), Einheit, Baugruppen, Bauteile, Körper, Flächen, "
