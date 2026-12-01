@@ -15,7 +15,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "programm"))
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
-from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton  # noqa: E402
 
 from rohrlaser import lizenz, update, update_fenster, update_quellen, update_verteilen  # noqa: E402
 
@@ -68,13 +68,13 @@ netz = tmp / "netz"
 db.einstellung_setzen("update_ordner", str(netz))
 f = Hauptfenster(db, inst, stumm=True)
 u = f.updater
-assert u.feste_quelle is None and [q.art for q in u.quellen()] == ["ordner", "internet"]
+assert u.feste_quelle is None and [q.art for q in u.quellen()] == ["ordner"], "nur der Update-Ordner, nie Internet"
 meldungen, fragen = [], []
 QMessageBox.information = staticmethod(lambda *a, **k: meldungen.append(a[2]))
 QMessageBox.warning = staticmethod(lambda *a, **k: meldungen.append("WARNUNG " + a[2]))
 QMessageBox.question = staticmethod(lambda *a, **k: fragen.append(a[2]) or QMessageBox.Yes)
 
-# Admin stellt Stand 2 im Update-Ordner bereit (hier aus einem Ordner statt aus dem Internet)
+# Admin stellt Stand 2 im Update-Ordner bereit (aus einer ausgepackten Update-Datei)
 from rohrlaser import update_center  # noqa: E402
 c = update_center.UpdateCenter(f)
 assert not c.reiter.isTabVisible(c.i_verteilen), "Verteilen nur für Admins"
@@ -88,12 +88,12 @@ assert "noch leer" in c.l_ziel.text()
 c.bereitstellen(update_quellen.Quelle(str(tmp / "b2" / update.DATEILISTE), "Testserver"))
 assert "Stand 2" in c.l_ziel.text()
 c.v_hinweis.setText("Bitte heute aktualisieren")
-c.v_nur_ordner.setChecked(True)
-assert c.freigabe_speichern()["nur_ordner"]
-assert [q.art for q in u.quellen()] == ["ordner"], "Freigabe: nur aus dem Ordner"
+assert c.freigabe_speichern()["hinweis"] == "Bitte heute aktualisieren"
+assert [q.art for q in u.quellen()] == ["ordner"]
+assert not hasattr(c, "v_nur_ordner") and not hasattr(c, "k_bereit_netz"), "kein „Aus dem Internet bereitstellen“"
 datei = c.datei_erstellen(str(tmp / "Rohrlaser-Update.rlupdate"))
 assert datei and datei.is_file()
-ok("Verteilen: bereitstellen, Freigabe (nur Ordner, Hinweis), Update-Datei erstellen")
+ok("Verteilen: bereitstellen, Freigabe (Hinweis), Update-Datei erstellen; nichts aus dem Internet")
 
 # Suche aus dem Update-Center (im Hintergrund), Anzeige der Quellen
 c.suchen()
@@ -153,50 +153,57 @@ boese.write_bytes(b"kein zip")
 assert not u.datei_einspielen(str(boese)) and meldungen[-1].startswith("WARNUNG")
 ok("Update-Datei: eingespielt; ältere Version abgelehnt (Downgrade), kaputte Datei gemeldet")
 
-# Update-Datei herunterladen (Patrick 30.11.2026): „Release“ = Ordner mit .rlupdate und .sha256 daneben
-import hashlib  # noqa: E402
-rel = tmp / "release"
-rel.mkdir()
-shutil.copyfile(datei, rel / "Rohrlaser-Update.rlupdate")
-(rel / "Rohrlaser-Update.rlupdate.sha256").write_text(
-    hashlib.sha256(datei.read_bytes()).hexdigest() + "  Rohrlaser-Update.rlupdate\n", encoding="ascii")
-assert update_verteilen.DOWNLOAD_DATEI.endswith("/releases/download/download/Rohrlaser-Update.rlupdate")
+# Kein Download mehr (Patrick 01.12.2026, ersetzt #745): kein Knopf, kein Browser-Link, nur ein Hinweistext.
+# Drag-and-drop einer .rlupdate geht über denselben Prüf- und Installationsweg wie der Knopf.
+for name in ("k_laden", "l_download", "herunterladen"):
+    assert not hasattr(c, name), name
+assert not hasattr(update_verteilen, "DOWNLOAD_DATEI") and not hasattr(update_verteilen, "datei_herunterladen")
 from rohrlaser import server_fernupdate  # noqa: E402
-assert server_fernupdate.DOWNLOAD == update_verteilen.DOWNLOAD_DATEI
-assert update_verteilen.DOWNLOAD_DATEI in c.l_download.text() and c.k_laden.isEnabled()
-n = len(meldungen)
-erg = c.herunterladen(str(tmp / "laden" / "Rohrlaser-Update-neu"), quelle=str(rel / "Rohrlaser-Update.rlupdate"))
-assert erg and erg.suffix == ".rlupdate" and erg.read_bytes() == datei.read_bytes()
-assert not erg.with_name(erg.name + ".teil").exists()
-assert "Stand 2" in meldungen[-1] and "schon auf" in meldungen[-1], meldungen[n:]
-(rel / "Rohrlaser-Update.rlupdate.sha256").write_text("0" * 64 + "  Rohrlaser-Update.rlupdate", encoding="ascii")
-assert c.herunterladen(str(tmp / "laden" / "kaputt.rlupdate"), quelle=str(rel / "Rohrlaser-Update.rlupdate")) is None
-assert "Prüfsumme" in meldungen[-1] and not (tmp / "laden" / "kaputt.rlupdate").exists()
-assert not (tmp / "laden" / "kaputt.rlupdate.teil").exists()
-(rel / "Rohrlaser-Update.rlupdate.sha256").unlink()
-fremd = Ed25519PrivateKey.generate()
-sig = update.signatur_erstellen((tmp / "b2" / update.DATEILISTE).read_bytes(), fremd, "U1")
-(tmp / "b2" / update.SIGNATUR).write_text(json.dumps(sig), encoding="ascii")
-update_verteilen.datei_erstellen(tmp / "b2", rel / "Rohrlaser-Update.rlupdate")
-assert c.herunterladen(str(tmp / "laden" / "fremd.rlupdate"), quelle=str(rel / "Rohrlaser-Update.rlupdate")) is None
-assert meldungen[-1].startswith("WARNUNG") and not (tmp / "laden" / "fremd.rlupdate").exists()
-ok("Update-Datei herunterladen: geprüft gespeichert; falsche Prüfsumme und fremde Signatur abgelehnt")
+assert not hasattr(server_fernupdate, "DOWNLOAD")
+texte = " ".join(w.text() for w in c.findChildren(QLabel)) + " ".join(b.text() for b in c.findChildren(QPushButton))
+assert "github" not in texte.lower() and "herunterladen" not in texte.lower() and "http" not in texte.lower(), texte
+assert update_center.HERKUNFT in texte and c.acceptDrops()
+assert c.k_datei.text() == "Update aus .rlupdate installieren …" and c.k_datei.isDefault()
+from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl  # noqa: E402
+from PySide6.QtGui import QDropEvent  # noqa: E402
 
-# Einstellungen: ungültiger Proxy wird abgelehnt, gültige gespeichert
-c.e_proxy.setText("max:geheim@proxy:8080")
-assert not c.einstellungen_speichern() and "nie gespeichert" in meldungen[-1]
-c.e_proxy.setText("proxy.firma.local:8080")
-c.e_quelle.setCurrentIndex(c.e_quelle.findData(update_quellen.INTERNET))
-assert c.einstellungen_speichern()
-assert db.einstellung("update_proxy") == "proxy.firma.local:8080" and db.einstellung("update_quelle") == "internet"
-c.e_proxy.setText("")
-c.e_quelle.setCurrentIndex(0)
-assert c.einstellungen_speichern() and db.einstellung("update_proxy") == "system"
-ok("Einstellungen: Proxy geprüft (keine Passwörter), Quelle gespeichert")
+
+def ziehen(url):
+    md = QMimeData()
+    md.setUrls([url])
+    return md, QDropEvent(QPointF(5, 5), Qt.CopyAction, md, Qt.LeftButton, Qt.NoModifier)
+
+
+eingespielt = []
+_alt_einspielen = u.datei_einspielen
+u.datei_einspielen = lambda pfad: eingespielt.append(pfad) or False
+for url in (QUrl("https://example.invalid/x.rlupdate"), QUrl.fromLocalFile(str(tmp / "x.zip"))):
+    md, ev = ziehen(url)
+    assert update_center.UpdateCenter._gezogen(ev) is None, url
+    c.dropEvent(ev)
+md, ev = ziehen(QUrl.fromLocalFile(str(datei)))
+assert update_center.UpdateCenter._gezogen(ev) == str(datei)
+c.dropEvent(ev)
+assert eingespielt == [str(datei)], eingespielt
+u.datei_einspielen = _alt_einspielen
+assert not u.datei_einspielen(str(tmp / "x.zip")) and ".rlupdate" in meldungen[-1]
+ok("Kein Download: kein Knopf, kein Link; Drag-and-drop nur lokale .rlupdate, über denselben Weg wie der Knopf")
+
+# Einstellungen: Update-Ordner (keine Adresse), beim Start (Vorgabe aus); kein Proxy, keine Quelle Internet
+assert not hasattr(c, "e_proxy") and not hasattr(c, "e_quelle") and not c.e_start.isChecked()
+c.e_ordner.setText("https://example.invalid/updates")
+assert not c.einstellungen_speichern() and meldungen[-1].startswith("WARNUNG")
+c.e_ordner.setText(str(netz))
+c.e_start.setChecked(True)
+assert c.einstellungen_speichern() and db.einstellung("update_beim_start") == "ja"
+assert db.einstellung("update_ordner") == str(netz)
+c.e_start.setChecked(False)
+assert c.einstellungen_speichern() and db.einstellung("update_beim_start") == "nein"
+ok("Einstellungen: Update-Ordner (Adresse abgelehnt), beim Start nur Ordner")
 
 # Diagnose-Bericht speichern (Befunde wie nach einem Lauf)
-c._diagnose_fertig([dict(gruppe="Netz", name="Verbindung github.com:443", stufe="fehler", text="abgelehnt",
-                         tipp="Port 443 freigeben")])
+c._diagnose_fertig([dict(gruppe="Update-Ordner", name="Update-Ordner lesbar", stufe="fehler",
+                         text="nicht erreichbar", tipp="Freigabe prüfen")])
 assert c.t_diag.rowCount() == 1 and c.k_bericht.isEnabled()
 pfad = c.bericht_speichern(str(tmp / "diag.txt"))
 assert "FEHLER" in Path(pfad).read_text(encoding="utf-8")
@@ -204,7 +211,7 @@ ok("Diagnose: Befunde angezeigt, Bericht für die IT gespeichert")
 
 # Menü
 namen = [a.text() for m in f.menuBar().findChildren(type(f.menuBar().actions()[0].menu())) for a in m.actions()]
-assert "Update-Center …" in namen and "Nach Updates suchen …" in namen
+assert "Update-Center …" in namen and "Update aus .rlupdate installieren …" in namen and "Nach Updates suchen …" not in namen
 c.close()
 f.close()
 db.schliessen()

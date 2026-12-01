@@ -1,4 +1,10 @@
-"""Live-Frachtpreise über Schnittstellen (Fracht 2.0, Patrick 25.11.2026) – optional, ab Werk AUS.
+"""Live-Frachtpreise über Schnittstellen (Fracht 2.0, Patrick 25.11.2026) – seit 01.12.2026 ABGESCHALTET.
+
+Patrick 01.12.2026: „Programm darf nicht mit dem Internet kommunizieren und keine sonstigen Verbindungen nach außen“.
+abfragen() geht deshalb nie mehr ins Netz und meldet GESPERRT; es gibt hier keinen HTTP-Code mehr. Gerechnet wird
+immer mit den gespeicherten Tarifen. Anfrage- und Antwortformate der Anbieter bleiben nur als Beschreibung (Tests).
+
+Frühere Grundsätze (zur Einordnung):
 
 Grundsätze:
 - Einstellung „fracht_api_aktiv“ (Vorgabe nein). Ohne sie und ohne Zugang wird nie ins Internet gegangen; das
@@ -17,14 +23,12 @@ Ohne Qt. Die Tests rufen nur anfrage()/antwort() mit Beispieldaten auf (kein Net
 """
 import base64
 import datetime
-import json
 import urllib.parse
-import urllib.request
 
-from . import zugang
 
-ZEITLIMIT = 15
 EINSTELLUNG = "fracht_api_aktiv"
+GESPERRT = ("Live-Frachtpreise sind abgeschaltet: Das Programm verbindet sich nicht mit dem Internet. Es gilt der "
+            "gespeicherte Tarif.")
 
 
 def zugang_name(anbieter):
@@ -174,22 +178,12 @@ ANBIETER = {a.name: a for a in (UPS(), FedEx(), DHLExpress(), Cargoboard())}
 
 
 def eingerichtet(einst):
-    """Anbieter mit Zugang, wenn die Schnittstellen eingeschaltet sind (sonst leer)."""
-    if (einst or {}).get(EINSTELLUNG) != "ja":
-        return []
-    return [n for n in ANBIETER if zugang.vorhanden(zugang_name(n))]
-
-
-def _http(url, headers, body=None, methode=None, oeffnen=None):
-    daten = json.dumps(body).encode() if isinstance(body, dict) else body
-    req = urllib.request.Request(url, data=daten, headers=dict(headers, **{"User-Agent": "Rohrlaser-Kalkulation"}),
-                                 method=methode or ("POST" if daten is not None else "GET"))
-    with (oeffnen or urllib.request.urlopen)(req, timeout=ZEITLIMIT) as r:
-        return json.loads(r.read().decode("utf-8") or "{}")
+    """Anbieter mit Live-Abfrage: keine mehr (abgeschaltet 01.12.2026)."""
+    return []
 
 
 def _token_anfrage(a, kennung, geheim):
-    """OAuth-Kopf und -Formular: Anbieter mit eigener Form (FedEx), sonst Basic-Kopf (UPS)."""
+    """OAuth-Kopf und -Formular: Anbieter mit eigener Form (FedEx), sonst Basic-Kopf (UPS). Nur noch Beschreibung."""
     if hasattr(a, "token_anfrage"):
         return a.token_anfrage(kennung, geheim)
     return {"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + base64.b64encode(
@@ -197,33 +191,5 @@ def _token_anfrage(a, kennung, geheim):
 
 
 def abfragen(einst, sendung, anbieter=None, oeffnen=None):
-    """Live-Preise der eingerichteten Anbieter (nur auf Knopfdruck). Ergebnis: dict(preise=[…], fehler=[…]) –
-    preise mit anbieter, dienst, preis, waehrung, laufzeit, basis 'Schnittstelle', abruf (Zeit)."""
-    namen = [n for n in (anbieter or eingerichtet(einst)) if n in ANBIETER]
-    out = dict(preise=[], fehler=[])
-    if (einst or {}).get(EINSTELLUNG) != "ja":
-        out["fehler"].append("Schnittstellen sind aus (Einstellungen › Frachtkosten): es gilt der gespeicherte Tarif")
-        return out
-    jetzt = datetime.datetime.now().isoformat(timespec="minutes")
-    for n in namen:
-        a = ANBIETER[n]
-        z = zugang.lesen(zugang_name(n))
-        if not z:
-            out["fehler"].append(f"{n}: kein Zugang eingetragen")
-            continue
-        benutzer, geheim = z
-        konto, _, kennung = benutzer.partition("|")      # „Kontonummer|Client-ID“ bzw. nur Kontonummer
-        try:
-            url, kopf, body = a.anfrage(sendung, konto)
-            if a.token_url:
-                tk, tb = _token_anfrage(a, kennung or konto, geheim)
-                t = _http(a.token_url, tk, tb, oeffnen=oeffnen)
-                kopf = dict(kopf, Authorization="Bearer " + str(t.get("access_token") or ""))
-            else:
-                kopf = dict(kopf, Authorization="Basic " + base64.b64encode(
-                    f"{kennung or konto}:{geheim}".encode()).decode())
-            for p in a.antwort(_http(url, kopf, body, oeffnen=oeffnen)):
-                out["preise"].append(dict(p, anbieter=n, basis="Schnittstelle", abruf=jetzt))
-        except Exception as e:          # Netz, Zugang, Antwort: gespeicherter Tarif gilt weiter
-            out["fehler"].append(f"{n}: Abfrage fehlgeschlagen ({type(e).__name__}) – es gilt der gespeicherte Tarif")
-    return out
+    """Live-Preise: abgeschaltet. Ergebnis immer dict(preise=[], fehler=[GESPERRT]); es wird nichts gesendet."""
+    return dict(preise=[], fehler=[GESPERRT])

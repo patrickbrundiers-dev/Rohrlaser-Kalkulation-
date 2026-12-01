@@ -54,7 +54,9 @@ BAUGRUPPE_SPALTEN = ("Pos", "Artikel", "Bezeichnung", "Anzahl", "Schweisszeit_mi
                      "Herstellkosten_EUR_je_BG", "Preis_EUR_je_BG", "Nahtgruppen", "Arbeitsgaenge", "Richtwerte",
                      # Rüst-/Stückzeit und Zeit von Hand (12.11.2026), hinten angehängt
                      "Stueckzeit_min_je_BG", "Ruestzeit_min_je_Auftrag", "Stueckzeit_auto_min", "Ruestzeit_auto_min",
-                     "Zeit_von_Hand", "Komplexitaet")
+                     "Zeit_von_Hand", "Komplexitaet",
+                     # Fertigungsvariante und Prozessgruppen (Patrick 01.12.2026), hinten angehängt
+                     "Variante", "Mechanik_EUR_je_BG", "Oberflaeche_EUR_je_BG")
 # Stückliste je Satz/Schweißbaugruppe (Roadmap Kalkulation Phase 1, ASM-003): eigene Datei, nur auf Wunsch
 STUECKLISTE_SPALTEN = ("Ebene", "Satz", "Pos", "Artikel", "Bezeichnung", "Menge_je_Satz", "Menge_gesamt", "Profil",
                        "Werkstoff", "Laenge_mm", "Gewicht_kg_je_Stueck", "Zukauf")
@@ -469,8 +471,25 @@ def baugruppen_zeilen(positionen, kalk_zeilen):
                     "ja" if any((x.get("werte") or {}).get("richtwert") for x in bz) else "nein",
                     zahl(zt.get("stueck_min"), 2), zahl(zt.get("ruest_min"), 2), zahl(zt.get("auto_komplex_min"), 2),
                     zahl(zt.get("auto_ruest_min"), 2), "ja" if zt.get("hand") else "nein",
-                    zahl(zt.get("komplex", 1), 2)])
+                    zahl(zt.get("komplex", 1), 2)] + _bg_gruppen_spalten(p, z, bz))
     return out
+
+
+def _bg_gruppen_spalten(p, z, bz):
+    """Variante (leer = alle Arbeitsgänge) und Kosten der Prozessgruppen Mechanik und Oberfläche je Baugruppe
+    (laufend + Einmalbeträge umgelegt; Oberfläche mit Vorbehandlung)."""
+    from . import baugruppe, bg_prozess
+    bg = baugruppe.lesen(p.get("baugruppe")) or {}
+    gr = {a.get("id"): bg_prozess.gruppe(a) for a in bg.get("arbeitsgaenge") or ()}
+    c = z.get("stueck") or p.get("stueck") or 0
+    summe = {bg_prozess.MECHANIK: 0.0, bg_prozess.OBERFLAECHE: 0.0}
+    for x in bz:
+        g = gr.get(x.get("id")) if x["art"] != "Naht" else None
+        g = bg_prozess.OBERFLAECHE if g == bg_prozess.OB_VOR else g
+        if g in summe:
+            summe[g] += x["kosten"] + (x.get("einmal") or 0.0) / c if c else x["kosten"]
+    v = bg_prozess.gewaehlt(bg)
+    return [_text(v["name"]) if v else "", geld(summe[bg_prozess.MECHANIK]), geld(summe[bg_prozess.OBERFLAECHE])]
 
 
 def stueckliste_zeilen(kopf, positionen, k, tabellen):

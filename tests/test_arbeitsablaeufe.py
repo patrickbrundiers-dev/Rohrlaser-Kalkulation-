@@ -127,8 +127,11 @@ v2 = dict(gruppen=[], erloes=dict(soll=100.0), baugruppen=[dict(id="A", name="Ra
           + [_z(f"Rahmen: {t}", m, b_, bg_id=i, bg_feld=n) for i, f in (("A", 1), ("B", 3))
              for n, t, e, _ in nk.BG_FELDER for m, b_ in [((f if e == "h" else None), 10.0 * f)]])
 ist2, _ = nk.rest_wie_geplant(v2, {})
-assert ist2["baugruppen"]["A"] == dict(schweiss_h=1, arbeit_h=1, material=10.0, fremd=10.0), ist2["baugruppen"]
-assert ist2["baugruppen"]["B"] == dict(schweiss_h=3, arbeit_h=3, material=30.0, fremd=30.0), ist2["baugruppen"]
+# Ausschuss/Nacharbeit/Reklamation (Schweißbaugruppen-Kalkulation 01.12.2026) gehört dazu
+assert ist2["baugruppen"]["A"] == dict(schweiss_h=1, arbeit_h=1, material=10.0, fremd=10.0, nacharbeit=10.0), \
+    ist2["baugruppen"]
+assert ist2["baugruppen"]["B"] == dict(schweiss_h=3, arbeit_h=3, material=30.0, fremd=30.0, nacharbeit=30.0), \
+    ist2["baugruppen"]
 ok("W9 Rest wie geplant: gleichnamige Schweißbaugruppen bekommen je eigene Soll-Werte (nach ID)")
 
 # Filter „Nachkalkulation offen“: beauftragt und noch ohne Ist-Werte

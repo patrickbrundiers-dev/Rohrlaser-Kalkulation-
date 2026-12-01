@@ -19,7 +19,7 @@ def version():
 def versionsinfo(dateiname, beschreibung, ordner):
     """Versionsdatei im Textformat von PyInstaller (EXE(version=Pfad)) in ordner schreiben, Pfad zurückgeben."""
     v = version()
-    stand = os.environ.get("RL_STAND", "")     # Build-Nummer (GitHub Actions), auch Stand des Online-Updates
+    stand = os.environ.get("RL_STAND", "")     # Build-Nummer, auch Stand der Update-Datei
     if stand.isdigit():
         v = f"{v}.{stand}"
     zahlen = tuple((list(int(z) for z in re.findall(r"\d+", v)) + [0, 0, 0, 0])[:4])

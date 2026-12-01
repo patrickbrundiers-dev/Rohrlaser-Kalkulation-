@@ -724,6 +724,7 @@ class RechnerSeite(QWidget):
         self.live_knopf.clicked.connect(lambda: self.live_abfragen())
         knoepfe.addWidget(self.uebernehmen_anbieter)
         knoepfe.addWidget(self.live_knopf)
+        self.live_knopf.setVisible(False)       # Live-Preise abgeschaltet (keine Verbindung nach außen, 01.12.2026)
         knoepfe.addStretch(1)
         self.vergleich_hinweis = QLabel("Richtwerte sind keine Anbieterpreise. Tariflücke = noch kein Preis bekannt: "
                                         "Angebot einholen und unter Einstellungen → Fracht → Tarifverwaltung per CSV "
@@ -833,8 +834,7 @@ class RechnerSeite(QWidget):
         else:
             self.empfehlung.setText("<span style='color:#B42318'>" + _e("; ".join(v["hinweise"]) or
                                                                       fracht_vergleich.FEHLT) + "</span>")
-        from . import fracht_api
-        self.live_knopf.setEnabled(self.db.einstellung(fracht_api.EINSTELLUNG) == "ja")
+        self.live_knopf.setEnabled(False)      # Live-Preise abgeschaltet (keine Verbindung nach außen, 01.12.2026)
 
     def empfehlung_kopf(self, e):
         """Erste Zeile über der Empfehlung: womit gerechnet (und ins Angebot übernommen) wird; ist die Empfehlung

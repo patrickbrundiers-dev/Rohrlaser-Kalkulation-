@@ -135,7 +135,7 @@ def pruefen(db, geschwindigkeit=True):
             alle_gut = False
         elif v2 and eigen and v2 < eigen:
             out.append(_befund(HINWEIS, f"Kollege {name}", f"Hat eine ältere Programmversion ({info.get('version')}).",
-                               "Programm dort aktualisieren (Hilfe → Nach Updates suchen …)."))
+                               "Programm dort aktualisieren (Hilfe → Update aus .rlupdate installieren …)."))
             alle_gut = False
         elif v2 and eigen and v2 > eigen:
             out.append(_befund(HINWEIS, f"Kollege {name}", f"Hat eine neuere Programmversion ({info.get('version')}).",

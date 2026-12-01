@@ -1,16 +1,17 @@
-"""Online-Update für Rohrlaser Auslastung (ohne Qt).
+"""Update für Rohrlaser Auslastung (ohne Qt) – nur aus einer Update-Datei (.rlupdate), nie aus dem Internet.
 
-Das Programm holt eine Dateiliste Update.json mit Prüfsumme jeder Programmdatei aus dem öffentlichen Repository
-Rohrlaser-Updates (eigenes Release „auslastung-dateien“, getrennt von der Kalkulation), lädt nur die Pakete mit
-geänderten Dateien und tauscht die Dateien aus, nachdem es sich beendet hat. Das Laden, Prüfen und Austauschen
-(mit Zurückstellen bei einem Fehler) übernimmt rohrlaser.update unverändert; hier steht nur, was für dieses Programm
-anders ist:
+Seit 01.12.2026 (Patrick: „Updates nur noch über .rlupdate“, „Programm darf nicht mit dem Internet kommunizieren“)
+gibt es keine Online-Suche und keinen Download mehr. Die Update-Datei der Auslastung
+(Rohrlaser-Auslastung-Update.rlupdate) hat denselben Container wie die der Kalkulation (update_verteilen: ZIP mit
+Update.json, Update.json.sig, Paketen), gekennzeichnet als Komponente „auslastung“. Laden, Prüfen und Austauschen
+(mit Journal und Zurückstellen bei einem Fehler) übernimmt rohrlaser.update unverändert; hier steht nur, was für
+dieses Programm anders ist:
 
-- eigene Adresse (ADRESSE, zum Testen die Umgebungsvariable RLA_UPDATE_QUELLE: Adresse oder Pfad einer Update.json),
 - die Dateiliste gilt nur mit gültiger Signatur (Update.json.sig, derselbe Update-Schlüssel wie die Kalkulation).
   Vor die signierten Bytes kommt zusätzlich KONTEXT: eine Dateiliste der Kalkulation gilt deshalb hier nie und eine
   Liste dieses Programms nie in der Kalkulation,
-- die Dateiliste muss für dieses Programm ausgestellt sein (Feld „programm“).
+- die Dateiliste muss für dieses Programm ausgestellt sein (Feld „programm“, Komponente „auslastung“).
+- RLA_UPDATE_QUELLE (Tests, Build-Prüfung): Pfad einer Update.json; Adressen werden abgelehnt.
 
 Der Bau (programm/auslastung_update_paket.py, Workflow Auslastung) benutzt erstellen() und signieren().
 """
@@ -25,14 +26,16 @@ from rohrlaser import update
 
 from . import NAME, PROGRAMM_ID, VERSION
 
-TAG = "auslastung-dateien"
-ADRESSE = f"https://github.com/{update.UPDATE_REPO}/releases/download/{TAG}/{update.DATEILISTE}"
+KOMPONENTE = "auslastung"
+DATEINAME = "Rohrlaser-Auslastung-Update.rlupdate"     # Update-Datei, die der Bau neben das ZIP legt
 KONTEXT = b"Rohrlaser-Auslastung/1\n"
 UpdateFehler, Abbruch, DateiGesperrt = update.UpdateFehler, update.Abbruch, update.DateiGesperrt
 
 
 def quelle():
-    return os.environ.get("RLA_UPDATE_QUELLE") or ADRESSE
+    """Feste Quelle aus RLA_UPDATE_QUELLE (Pfad einer Update.json) oder None. Adressen zählen nicht."""
+    q = os.environ.get("RLA_UPDATE_QUELLE") or ""
+    return q if q and not update.ist_adresse(q) else None
 
 
 def programmordner():
@@ -69,9 +72,11 @@ def signatur_pruefen(daten, signatur, schluessel=None):
 
 
 def online_liste(adresse=None, timeout=15, schluessel=None):
-    """Dateiliste laden; sie gilt nur mit gültiger Signatur und nur für dieses Programm. Passen Liste und Signatur
-    nicht zusammen, wird einmal neu geladen (der Bau lädt beide gerade hoch)."""
+    """Dateiliste aus einem Pfad lesen (ausgepackte Update-Datei); sie gilt nur mit gültiger Signatur und nur für
+    dieses Programm. Adressen lehnt update.holen ab."""
     adresse = adresse or quelle()
+    if not adresse:
+        raise UpdateFehler("Keine Update-Datei gewählt.")
     for versuch in range(2):
         daten = update.holen(adresse, timeout=timeout, grenze=update.LISTE_MAX)
         signatur = update.holen(update.daneben(adresse, update.SIGNATUR), timeout=timeout, grenze=update.SIGNATUR_MAX)
@@ -81,7 +86,7 @@ def online_liste(adresse=None, timeout=15, schluessel=None):
         except UpdateFehler:
             if versuch:
                 raise
-            time.sleep(3 if str(adresse).startswith("https://") else 0)
+            time.sleep(0.5)
     try:
         liste = update.Dateiliste(json.loads(daten))
     except (ValueError, TypeError) as e:
@@ -89,8 +94,30 @@ def online_liste(adresse=None, timeout=15, schluessel=None):
     update.liste_pruefen(liste, adresse)
     if liste.get("programm") != PROGRAMM_ID:
         raise UpdateFehler(f"Die Dateiliste {adresse} gehört nicht zu {NAME}.")
+    update.ziel_pruefen(liste, KOMPONENTE, PROGRAMM_ID, adresse)
     liste.roh, liste.signatur = bytes(daten), bytes(signatur)
     return liste
+
+
+def datei_liste(datei, arbeit, schluessel=None):
+    """Update-Datei (.rlupdate) prüfen: Aufbau (update_verteilen.datei_pruefen), dann nur Dateiliste und Signatur
+    nach arbeit auspacken und prüfen – Pakete erst, wenn das Update eingespielt wird (datei_vorbereiten).
+    Ergebnis: (Dateiliste, Pfad der Dateiliste)."""
+    import shutil
+
+    from rohrlaser import update_verteilen
+    shutil.rmtree(arbeit, ignore_errors=True)
+    try:
+        pfad = update_verteilen.datei_auspacken(datei, arbeit, namen=())
+    except update_verteilen.VerteilFehler as e:
+        raise UpdateFehler(str(e)) from e
+    return online_liste(str(pfad), schluessel=schluessel), str(pfad)
+
+
+def datei_vorbereiten(datei, arbeit, plan):
+    """Die Pakete des Plans aus der Update-Datei auspacken (neben die Dateiliste)."""
+    from rohrlaser import update_verteilen
+    update_verteilen.datei_auspacken(datei, arbeit, namen=plan["pakete"])
 
 
 def neuer(online, lokal):
@@ -100,7 +127,7 @@ def neuer(online, lokal):
 def erstellen(programm, ziel, stand, aenderung="", adresse=""):
     """Bau: Dateiliste und Pakete für den Programmordner schreiben (wie die Kalkulation), mit Namen und Version
     dieses Programms. Ergebnis: Dateiliste (dict)."""
-    liste = update.erstellen(programm, ziel, stand, "", aenderung, adresse)
+    liste = update.erstellen(programm, ziel, stand, "", aenderung, adresse, komponente=KOMPONENTE)
     liste.update(programm=PROGRAMM_ID, version=VERSION)
     (Path(ziel) / update.DATEILISTE).write_text(json.dumps(liste, indent=1, ensure_ascii=False), encoding="utf-8")
     return liste
@@ -118,28 +145,23 @@ def beim_start(ordner):
         pass
 
 
-def laden(ordner, online, lokal=None, adresse=None, pruefen=None, geladen=None, melden=None, alle=False):
-    """Prüfen, was sich geändert hat, und nur das laden. Ergebnis: dict(online, plan, neu_ordner) für austauschen().
-    Hat inzwischen ein neuerer Stand die Dateiliste ersetzt (Paket fehlt), einmal mit der neuen Liste."""
+def laden(ordner, online, lokal=None, adresse=None, pruefen=None, geladen=None, melden=None, alle=False,
+          vorbereiten=None):
+    """Prüfen, was sich geändert hat, und nur das auspacken. adresse: Pfad der Dateiliste (ausgepackte Update-Datei).
+    vorbereiten(plan) packt vorher die Pakete aus der Update-Datei aus. Ergebnis: dict(online, plan, neu_ordner) für
+    austauschen()."""
     adresse = adresse or quelle()
-    for versuch in range(2):
-        plan = update.planen(ordner, online, lokal, alle=alle, fortschritt=pruefen)
-        try:
-            neu_ordner = update.laden(ordner, adresse, online, plan, geladen, melden=melden)
-            return dict(online=online, plan=plan, neu_ordner=neu_ordner)
-        except Abbruch:
-            raise
-        except UpdateFehler:
-            update.verwerfen(ordner, download_behalten=True)
-            frisch = None
-            if versuch == 0:
-                try:
-                    frisch = online_liste(adresse)
-                except UpdateFehler:
-                    frisch = None
-            if frisch is None or frisch.get("stand") == online.get("stand"):
-                raise
-            online = frisch
+    plan = update.planen(ordner, online, lokal, alle=alle, fortschritt=pruefen)
+    if vorbereiten is not None:
+        vorbereiten(plan)
+    try:
+        neu_ordner = update.laden(ordner, adresse, online, plan, geladen, melden=melden)
+    except Abbruch:
+        raise
+    except UpdateFehler:
+        update.verwerfen(ordner, download_behalten=True)
+        raise
+    return dict(online=online, plan=plan, neu_ordner=neu_ordner)
 
 
 def austauschen(ordner, ausstehend, melden=None):

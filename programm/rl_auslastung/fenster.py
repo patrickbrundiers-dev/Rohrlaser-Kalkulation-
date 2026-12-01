@@ -7773,9 +7773,10 @@ class Hauptfenster(QMainWindow):
         lay = QVBoxLayout(seite)
         zeile = QHBoxLayout()
         self.update_stand = QLabel(f"Installiert: {self.updater.stand()}")
-        self.k_update = QPushButton("Nach Updates suchen")
-        self.k_update.setToolTip("Sieht online nach einer neueren Version. Geladen werden nur die geänderten Dateien; "
-                                 "eingespielt wird erst nach einem Klick auf „Jetzt aktualisieren“.")
+        self.k_update = QPushButton("Update aus .rlupdate installieren …")
+        self.k_update.setToolTip("Update-Datei (Rohrlaser-Auslastung-Update.rlupdate) von USB-Stick oder Netzwerkordner "
+                                 "wählen. Das Programm prüft Signatur und Inhalt; eingespielt wird erst nach "
+                                 "„Jetzt aktualisieren“. Keine Internetverbindung.")
         self.k_update.clicked.connect(lambda _=False: self.updater.suchen())
         self.k_lizenz = QPushButton("Lizenz …")
         self.k_lizenz.setToolTip("Zustand der Lizenz, Rechner-ID kopieren, Lizenzdatei laden. Die Lizenz der "

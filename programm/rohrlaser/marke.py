@@ -5,7 +5,7 @@ Die EINE Stelle für Name, Icon und Markenfarben. Ein neuer Name ändert nur die
 Bewusst NICHT umbenannt, damit nichts bricht:
 - Programmdateien (Rohrlaser-Angebotskalkulation.exe, Rohrlaser-Auslastung.exe, STEP-Import.exe).
 - Datenordner (%LOCALAPPDATA%\\Rohrlaser Angebotskalkulation\\Daten), Ablage, Lizenzordner.
-- Update-Weg (Repo Rohrlaser-Updates).
+- Name der Update-Datei (Rohrlaser-Update.rlupdate).
 - Kennung in den Update-Listen (PROGRAMM_ID_…): Eine installierte ältere Rohrlaser Auslastung prüft diese Kennung und
   würde ein Update mit neuem Namen ablehnen.
 

@@ -1231,6 +1231,19 @@ def _seite_kalkblatt(a, st):
         kopf.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                   ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
         block += [kopf, Spacer(1, 2 * mm)]
+        var_ = t.get("variante")
+        if var_:
+            daten = [["Fertigungsvariante" + (f" (Vergleich vom {var_['stand']})" if var_.get("stand") else ""),
+                      "Preis je BG", "Status"]]
+            hervor = []
+            for x in var_.get("zeilen") or [dict(id=var_["id"], name=var_["variante"], preis=None, status="")]:
+                daten.append([x["name"] + ("  ✓ im Angebot" if x["id"] == var_["id"] else ""),
+                              geld(x["preis"]) if x.get("preis") is not None else "–", x.get("status") or ""])
+                if x["id"] == var_["id"]:
+                    hervor.append((len(daten) - 1, INTERN_FL))
+            b = [None, 28 * mm, 30 * mm]
+            b[0] = BREITE - sum(x for x in b if x)
+            block += [_tabelle(daten, b, rechts=(1,), stil=st, klein=True, hervor=hervor), Spacer(1, 2 * mm)]
         if t["laser"] and (t["wege"] or t["zeiten"] or t["laser_netto"]):
             daten = [["Zeitanteil je Teil", "Weg", "Vorschub", "Anzahl", "Zeit"]]
             for w in t["wege"]:
