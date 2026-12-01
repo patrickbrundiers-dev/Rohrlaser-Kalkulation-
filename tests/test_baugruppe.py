@@ -468,7 +468,7 @@ assert set(d._katalog()) == {"Richten"}
 vorher = d.erg["eigen"]
 d.arbeitsgang_aus_katalog("Richten")
 nah(d.erg["eigen"] - vorher, 2 / 60 * 75, "Richten aus dem Katalog im Editor")
-assert set(d.stamm_wahl) == {"stueckliste", "einmal_getrennt"} and not d.daten()["stamm"].get("stueckliste")
+assert set(d.stamm_wahl) == {"stueckliste", "einmal_getrennt", "flaeche_innen", "flaeche_stirn"} and not d.daten()["stamm"].get("stueckliste")
 d.stamm_wahl["stueckliste"].setChecked(True)
 assert d.daten()["stamm"]["stueckliste"] is True and "einmal_getrennt" not in d.daten()["stamm"]
 d.reject()
@@ -568,7 +568,7 @@ nk_s.neu_laden()
 assert not nk_s.bg_rahmen.isHidden() and nk_s.bg_tabelle.rowCount() == 1
 nk_s.setzen_baugruppe(bg3["id"], schweiss_h=0.1, grund="Heftpunkte nachgesetzt")
 assert db.angebot(a3)["nachkalkulation"]["baugruppen"][bg3["id"]]["schweiss_h"] == 0.1
-assert nk_s.bg_tabelle.item(0, 2).text() == "0,10" and nk_s.bg_tabelle.item(0, 9).text() == "Heftpunkte nachgesetzt"
+assert nk_s.bg_tabelle.item(0, 2).text() == "0,10" and nk_s.bg_tabelle.item(0, 11).text() == "Heftpunkte nachgesetzt"
 pdf.nachkalkulation_pdf(tmp / "nk.pdf", kopf, v2, ist)
 assert (tmp / "nk.pdf").stat().st_size > 0
 ok("B17 Nachkalkulation: Soll je Baugruppe = Kalkulation, Ist-Stunden mit Satz des Solls, min/m Naht, Reiter und PDF")

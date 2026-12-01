@@ -164,6 +164,15 @@ BG_FELDER = (  # (Name, Titel, Einheit, Nachkommastellen)
     ("arbeit_h", "Arbeitsgänge", "h", 2),
     ("material", "Material und Einmalbeträge", "€", 2),
     ("fremd", "Fremdleistungen", "€", 2),
+    # Schweißbaugruppen-Kalkulation (Patrick 01.12.2026): Kosten ohne Soll, nur als Ist (Soll 0)
+    ("nacharbeit", "Ausschuss / Nacharbeit / Reklamation", "€", 2),
+)
+BG_NUR_IST = ("nacharbeit",)
+# Prozessgruppen als "davon" (wie BG_TEILE): stecken weiter in Arbeitsgänge/Material/Fremdleistungen, damit alte
+# Nachkalkulationen gleich bleiben und nichts doppelt zählt. (Feld in ist['baugruppen'][ID], Titel, Einheit, Stellen)
+BG_GRUPPEN = (
+    ("mechanik_h", "davon Mechanische Bearbeitung", "h", 2),
+    ("oberflaeche", "davon Oberfläche (eigen und fremd)", "€", 2),
 )
 # Teile der Arbeitsgänge aus der Vorkalkulation (Plan 28.10.2026, Schritt 3, V4): nur zum Lernen der Regeln, kein
 # eigener Kostenvergleich (stecken in 'Arbeitsgänge'). (Feld in ist['baugruppen'][ID], Titel, Art der Vorkalkulation,
@@ -177,17 +186,19 @@ BG_TEILE = (
 
 def baugruppen_soll(positionen, kalk_zeilen):
     """Soll je Schweißbaugruppe aus der Kalkulation: [{id, name, anzahl, naht_m, werte {Feld: (Menge, €)}, teile
-    {Feld aus BG_TEILE: h}}]; Menge in h bzw. None bei €-Feldern."""
-    from . import baugruppe
+    {Feld aus BG_TEILE: h}, gruppen {Feld aus BG_GRUPPEN: h bzw. €}}]; Menge in h bzw. None bei €-Feldern."""
+    from . import baugruppe, bg_prozess
     out = []
     for p, z in zip(positionen, kalk_zeilen):
         if not z or not z.get("baugruppe"):
             continue
         bg = baugruppe.lesen(p.get("baugruppe")) or {}
+        gr = {a.get("id"): bg_prozess.gruppe(a) for a in bg.get("arbeitsgaenge") or ()}
         c = z.get("stueck") or 0
         w = {n: [0.0, 0.0] for n, *_ in BG_FELDER}
         vk_art = {a.get("id"): (a.get("vk") or {}).get("art") for a in bg.get("arbeitsgaenge") or ()}
         teile = {n: 0.0 for n, *_ in BG_TEILE}
+        gruppen = {n: 0.0 for n, *_ in BG_GRUPPEN}
         art_feld = {art: n for n, _, art, _ in BG_TEILE}
         for x in z.get("bg_zeilen") or ():
             r = x.get("werte") or {}
@@ -199,6 +210,9 @@ def baugruppen_soll(positionen, kalk_zeilen):
             u = r.get("umlage_faktor") or 0
             zeit_eur = (r.get("laufend_min") or 0) / 60 * satz * x["faktor"] * c + (r.get("einmal_min") or 0) / 60 * satz * u
             gesamt = x["kosten"] * c + x["einmal"]
+            g = gr.get(x.get("id"))
+            if g in (bg_prozess.OB_VOR, bg_prozess.OBERFLAECHE):
+                gruppen["oberflaeche"] += gesamt
             if x["fremd"]:
                 w["fremd"][1] += gesamt
             else:
@@ -206,12 +220,14 @@ def baugruppen_soll(positionen, kalk_zeilen):
                 w["arbeit_h"][0] += h
                 if art_feld.get(vk_art.get(x.get("id"))):
                     teile[art_feld[vk_art[x["id"]]]] += h
+                if g == bg_prozess.MECHANIK:
+                    gruppen["mechanik_h"] += h
                 w["arbeit_h"][1] += zeit_eur
                 w["material"][1] += gesamt - zeit_eur
         out.append(dict(id=bg.get("id"), name=baugruppe.name(p, bg), anzahl=c,
                         naht_m=sum((z.get("bg_naht_m") or {}).values()) * c,
                         werte={n: (w[n][0] if e == "h" else None, w[n][1]) for n, _, e, _ in BG_FELDER},
-                        teile=teile))
+                        teile=teile, gruppen=gruppen))
     return out
 
 
@@ -224,6 +240,8 @@ def _baugruppen_zeilen(soll, ist, zeile):
         for n, titel, einheit, _ in BG_FELDER:
             menge, betrag = b["werte"][n]
             m = _n(e.get(n))
+            if n in BG_NUR_IST and not betrag and m is None:
+                continue        # nur Ist (z. B. Ausschuss/Nacharbeit) und nichts erfasst: keine Leerzeile
             if einheit == "h":
                 satz = betrag / menge if menge else None
                 ist_betrag = betrag if m is None else (m * satz if satz is not None else betrag)
