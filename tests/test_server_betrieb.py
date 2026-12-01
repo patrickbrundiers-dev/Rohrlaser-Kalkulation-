@@ -320,9 +320,19 @@ try:
     d.kuerzel.setText("ab")
     d.passwort.setText("falsch-falsch")
     d.verbinden()
+    assert d.result() != d.DialogCode.Accepted and "Server-Code" in d.hinweis.text(), "ohne Server-Code nie verbinden"
+    from rohrlaser import zertifikate as _Z
+    d.code.setText(_Z.server_code(z["fingerabdruck"]))
+    d.verbinden()
     assert d.result() != d.DialogCode.Accepted and "Passwort" in d.hinweis.text(), d.hinweis.text()
     assert datenspeicher.art(merk4) == datenspeicher.SQLITE, "nichts umgestellt, solange die Anmeldung scheitert"
     d.passwort.setText(PW_AB)
+    d.code.setText("000-000-000-000")              # falscher Server-Code: kein Verbinden (Auftrag 01.12.2026)
+    d.verbinden()
+    assert d.result() != d.DialogCode.Accepted and "Server-Code passt nicht" in d.hinweis.text(), d.hinweis.text()
+    assert datenspeicher.art(merk4) == datenspeicher.SQLITE
+    from rohrlaser import zertifikate
+    d.code.setText(zertifikate.server_code(z["fingerabdruck"]).lower().replace("-", " "))
     d.verbinden()
     assert d.result() == d.DialogCode.Accepted and d.ergebnis["recht"] == sb.RECHT_BEARBEITEN
     assert datenspeicher.art(merk4) == datenspeicher.SERVER

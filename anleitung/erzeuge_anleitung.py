@@ -17663,14 +17663,17 @@ def kapitel_admin_datenbank(i):
             "<i>Rohrlaser-Angebotskalkulation.exe --server einrichten --ordner D:\\RohrlaserServer --admin PB "
             "--name \"Firma\" --adresse SERVERNAME 192.168.1.10</i>. Das Passwort des ersten Administrators wird "
             "abgefragt. Es entstehen der Datenordner, ein eigenes Zertifikat und die Zugangsdatei "
-            "<i>Arbeitsplatz-Zugang.rlserver</i> (ohne Passwort). Der Fingerabdruck des Zertifikats wird angezeigt.",
+            "<i>Arbeitsplatz-Zugang.rlserver</i> (ohne Passwort). Angezeigt werden der Fingerabdruck des Zertifikats "
+            "und der <b>Server-Code</b> (z. B. <i>A1B-2C3-D4E-5F6</i>), den die Arbeitsplätze beim Verbinden eingeben.",
             "<b>Mitarbeiter anlegen</b>: <i>… --server benutzer --ordner D:\\RohrlaserServer --kuerzel AB --recht "
             "bearbeiten --name \"Anna Becker\"</i> (Recht <i>bearbeiten</i>, <i>lesen</i> für die Werkstatt oder "
             "<i>verwalter</i>). <i>--sperren</i> sperrt einen Zugang, <i>status</i> zeigt Version, Verbindungen und "
             "Benutzer. Firewall: Port 5432 im Firmennetz freigeben.",
             "<b>Arbeitsplatz verbinden</b>: <i>Datei → Datenbank … → Mit dem Server verbinden …</i>. Seit 0.9.567 "
             "<i>Im Netz suchen</i> (findet den Server, wenn dort der Rechner-Dienst läuft) oder Adresse eingeben und "
-            "<i>Prüfen</i>; sonst die Zugangsdatei wählen. Fingerabdruck mit der Anzeige am Server vergleichen, die "
+            "<i>Prüfen</i>; sonst die Zugangsdatei wählen. Den <b>Server-Code</b> vom Administrator eingeben (steht "
+            "am Server, im Einrichtungsprotokoll und in der Serververwaltung unter <i>Status</i>): ohne passenden Code "
+            "verbindet das Programm nicht, so kann sich kein anderer Rechner im Netz als Server ausgeben. Die "
             "angezeigte Version beachten (weicht sie ab, erst das Programm aktualisieren), einen <i>Namen dieses "
             "PCs</i> vergeben, mit Kürzel und Passwort anmelden (vorher prüft das Programm die Verbindung), Programm "
             "neu starten. Die bisherigen Daten des PCs bleiben unverändert; <i>Zurück zur lokalen Datenbank …</i> "
@@ -17784,7 +17787,10 @@ def kapitel_admin_datenbank(i):
             "<b>Rücksicherungsprobe</b>: die Sicherung wird in eine Probe-Datenbank eingespielt und Zeile für Zeile "
             "verglichen. Nur dann gilt sie als gut. Mit jeder Sicherung kommen auch die <b>Ablage am Server</b> "
             "(Angebotsordner, PDF, STEP, Anfragen, Austausch; ohne die Zwischenspeicher des Rechners, ältere "
-            "Dateistände 60 Tage) und die <b>Server-Einstellungen</b> (Zertifikate, Zugangsdatei) dazu. Es bleiben "
+            "Dateistände 60 Tage) und die <b>Server-Einstellungen</b> (Zertifikate, Zugangsdatei) dazu. Die privaten "
+            "Schlüssel des Servers kommen nur verschlüsselt hinein, mit dem <b>Sicherungskennwort</b> (einmal "
+            "<i>… --server sicherungskennwort --ordner D:\\RohrlaserServer</i>, mindestens 10 Zeichen, sicher "
+            "notieren); ohne Kennwort fehlen sie und die Sicherung meldet das. Es bleiben "
             "die 14 neuesten täglichen Sicherungen (<i>--behalten N</i>), dazu je Woche (8 Wochen) und je Monat (12 "
             "Monate) die neueste gute; vor einem Update <i>--anlass vor_Update</i> (bleibt dauerhaft). <i>--server "
             "sicherungen</i> listet sie. Ergebnis und Fehler stehen im Windows-Ereignisprotokoll (Anwendung, Quelle "
@@ -17803,7 +17809,8 @@ def kapitel_admin_datenbank(i):
             "Zugänge mit ihren Passwörtern kommen aus der Sicherung (der beim Einrichten angelegte Administrator "
             "behält sein neues Passwort). Die Ablage kommt mit zurück (fehlende Dateien zurück, abweichende ersetzt, "
             "der abweichende Stand in <i>_vor_Wiederherstellung</i>; <i>--ohne-ablage</i> lässt sie unverändert). "
-            "Mit <i>--mit-zertifikat</i> übernimmt ein neuer Server-Rechner auch Zertifikate und Zugangsdatei: Bei "
+            "Mit <i>--mit-zertifikat</i> übernimmt ein neuer Server-Rechner auch Zertifikate und Zugangsdatei (das "
+            "Sicherungskennwort wird abgefragt; ein falsches ändert nichts): Bei "
             "gleichem Namen bzw. gleicher IP verbinden sich die Arbeitsplätze ohne neue Zugangsdatei; sonst die neue "
             "Zugangsdatei an den Arbeitsplätzen einlesen. Die Sicherung kann direkt vom zweiten Ziel kommen.",
             "<b>Update</b>: erst <i>--server sichern --anlass vor_Update</i>, dann das Programm am Server-Rechner "
@@ -17811,8 +17818,16 @@ def kapitel_admin_datenbank(i):
             "Rechner am Server neu starten, danach alle Arbeitsplätze aktualisieren.",
             nummeriert=True)
     i.tabelle(["Thema", "Im Serverbetrieb"], [
-        ["Sicherheit", "Verbindung nur verschlüsselt (TLS) mit dem eigenen Zertifikat des Servers; ein anderer "
-         "Rechner, der sich als Server ausgibt, wird abgewiesen. Passwörter nur als Prüfwert am Server."],
+        ["Sicherheit", "Verbindung nur verschlüsselt (TLS) mit dem eigenen Zertifikat des Servers; geprüft werden "
+         "Zertifizierungsstelle und Name bzw. Adresse des Servers. Ein anderer Rechner, der sich als Server ausgibt, "
+         "wird abgewiesen. Passwörter nur als Prüfwert am Server."],
+        ["Zertifikate", "Entstehen bei der Einrichtung des Servers und liegen im Server-Ordner unter "
+         "<i>Zertifikate</i> (nie im Programmordner, nie in einer Update-Datei); Updates, Reparatur und Neustart "
+         "ändern sie nicht. <i>… --server zertifikate --ordner D:\\RohrlaserServer</i> zeigt Gültigkeit, "
+         "Fingerabdruck, Server-Code und Namen; <i>--adresse NAME</i> ergänzt einen Namen oder eine Adresse, "
+         "<i>--erneuern</i> stellt ein neues Serverzertifikat aus (die Arbeitsplätze brauchen dafür nichts Neues), "
+         "<i>--importieren</i> spielt ein Zertifikat der Firmen-PKI ein. 90 Tage vor Ablauf warnt die "
+         "Serververwaltung."],
         ["Rechte", "<i>lesen</i> setzt der Server selbst durch (nicht nur das Programm). Verwalter dürfen die "
          "Programmversion des Servers heben."],
         ["Programmversion", "Alle Arbeitsplätze rechnen mit derselben Version. Eine abweichende Version öffnet nur "

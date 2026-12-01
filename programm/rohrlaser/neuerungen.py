@@ -21,6 +21,17 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.604", "<b>Server-Zertifikate automatisch und sicher verwaltet</b>: Der Server legt seine Zertifikate im "
+                "Unterordner <i>Zertifikate</i> des Server-Ordners ab (Zertifizierungsstelle 10 Jahre, "
+                "Server-Zertifikat 5 Jahre, eigene Zertifizierungsstelle oder Firmen-PKI). Arbeitsplätze prüfen "
+                "jetzt auch den Namen des Servers; der Server ergänzt beim Start seinen Rechnernamen und seine "
+                "Adressen selbst, weitere mit <i>zertifikate --adresse</i>. Beim Verbinden ist der "
+                "<b>Server-Code</b> Pflicht (Anfang des Fingerabdrucks, steht am Server). Die Serververwaltung "
+                "zeigt den Zertifikatsstatus und warnt 90 Tage vor Ablauf; <i>zertifikate --erneuern</i> erneuert "
+                "ohne Änderung an den Arbeitsplätzen. Die Konfigurationssicherung enthält die privaten Schlüssel "
+                "nur noch verschlüsselt mit dem <i>Sicherungskennwort</i>. Verbindungsfehler nennen die Ursache "
+                "(abgelaufen, Name fehlt, fremde Zertifizierungsstelle, Datei fehlt) ([[admin_server]]).",
+     "Server-Zertifikate: Server-Code, Namensprüfung, Ablaufwarnung, Erneuern, verschlüsselte Schlüsselsicherung"],
     ["0.9.603", "<b>Keine Verbindung ins Internet, Updates nur aus der Update-Datei</b>: Das Programm verbindet sich "
                 "nur noch mit diesem PC und dem Firmennetz. Updates für Arbeitsplatz, Server und Auslastung kommen "
                 "nur aus einer signierten <i>.rlupdate</i>-Datei (USB-Stick, Netzlaufwerk) oder dem Update-Ordner im "

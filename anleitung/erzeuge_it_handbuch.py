@@ -35,6 +35,7 @@ WURZEL = HIER.parent
 sys.path.insert(0, str(WURZEL / "programm"))
 from rohrlaser import NAME, VERSION  # noqa: E402
 from rohrlaser import server_betrieb as sb  # noqa: E402
+from rohrlaser import zertifikate as Z  # noqa: E402
 from rohrlaser import server_mehrplatz as sm  # noqa: E402
 from rohrlaser import server_rechnen as sr  # noqa: E402
 from rohrlaser import server_rechte as srt  # noqa: E402
@@ -571,20 +572,29 @@ def kapitel_netzwerk(i):
     i.abschnitt("Adresse und Namen")
     i.liste(f"<b>Feste IP-Adresse</b> (statisch oder DHCP-Reservierung) und ein <b>DNS-Eintrag</b>, z. B. "
             f"<i>{SERVERNAME}</i>.",
-            "Beide werden beim Einrichten mit <i>--adresse</i> eingetragen und stehen im Zertifikat. Ändern sie sich, "
-            "mit dem Befehl <i>zugang</i> eine neue Zugangsdatei schreiben und an allen Arbeitsplätzen einlesen.",
+            "Beide werden beim Einrichten mit <i>--adresse</i> eingetragen und stehen im Zertifikat. Die Arbeitsplätze "
+            "prüfen den Namen (verify-full): eine neue Adresse mit <i>%RL% zertifikate --ordner … --adresse NAME</i> "
+            "ergänzen (gleicher Schlüssel, die Arbeitsplätze merken nichts). Rechnername und eigene IPv4-Adressen "
+            "ergänzt der Server bei jedem Start selbst. Für eine neue Adresse in der Zugangsdatei den Befehl "
+            "<i>zugang</i> ausführen und sie an den Arbeitsplätzen einlesen.",
             "Netzwerk zum Server: 1 Gbit/s kabelgebunden. WLAN geht; bricht die Verbindung ab, wird ein geöffnetes "
             f"Angebot nach {sm.FRISCH_S} Sekunden für Kollegen frei.")
     i.abschnitt("Zertifikat und Verschlüsselung")
-    i.liste(f"Beim Einrichten erzeugt der Server <b>eine eigene Zertifizierungsstelle und ein Server-Zertifikat, "
-            f"{sb.ZERT_JAHRE} Jahre gültig</b>. Kein Kauf, keine Firmen-PKI, keine Verteilung über den "
-            "Windows-Zertifikatsspeicher nötig.",
+    i.liste(f"Beim Einrichten erzeugt der Server <b>eine eigene Zertifizierungsstelle ({Z.CA_JAHRE} Jahre) und ein "
+            f"Server-Zertifikat ({Z.SERVER_JAHRE} Jahre)</b>, ECDSA P-256, mit dem Zufall des Betriebssystems. Kein "
+            "Kauf, keine Verteilung über den Windows-Zertifikatsspeicher nötig. Gibt es schon Zertifikate (Reparatur, "
+            "Neuinstallation über einen bestehenden Server-Ordner), bleiben sie: Updates, Reparatur und Neustart "
+            "ändern die Serveridentität nie.",
             "Das Zertifikat enthält die Namen und Adressen aus <i>--adresse</i>, dazu immer den eigenen Rechnernamen, "
-            "localhost und 127.0.0.1.",
-            f"Die Arbeitsplätze bekommen nur das CA-Zertifikat, über die Zugangsdatei <i>{sb.ZUGANG_DATEI}</i>. Der "
-            "Schlüssel der Zertifizierungsstelle verlässt den Server-Ordner nie.",
-            "Beim ersten Verbinden vergleicht man den <b>Fingerabdruck</b> mit der Anzeige am Server. Ein fremder "
-            "Rechner, der sich als Server ausgibt, wird danach abgewiesen.",
+            "localhost und 127.0.0.1; beim Start ergänzt der Server seinen Rechnernamen und seine IPv4-Adressen.",
+            f"Die Arbeitsplätze bekommen nur das CA-Zertifikat, über die Zugangsdatei <i>{sb.ZUGANG_DATEI}</i> oder "
+            "die Serversuche. Der Schlüssel der Zertifizierungsstelle verlässt den Server-Ordner nie.",
+            "<b>Vertrauensaufbau</b>: Beim Verbinden gibt der Arbeitsplatz den <b>Server-Code</b> ein (die ersten 12 "
+            "Zeichen des Fingerabdrucks, z. B. A1B-2C3-D4E-5F6; steht am Server, im Einrichtungsprotokoll und in der "
+            "Serververwaltung). Ohne passenden Code wird nicht verbunden, auch nicht über die Serversuche.",
+            "Geprüft wird die Kette <b>und</b> der Name bzw. die Adresse des Servers (sslmode verify-full). Es gibt "
+            "keinen Rückfall auf unverschlüsselt oder ungeprüft.",
+            "Kein mTLS: jeder Mitarbeiter meldet sich mit eigenem Kürzel und Passwort an, einzeln sperrbar.",
             f"Verbindungen nur mit <b>TLS {pg_einstellungen().get('ssl_min_protocol_version', 'TLSv1.2')[4:]} oder "
             "neuer</b>; unverschlüsselte Verbindungen lehnt der Server ab (pg_hba: hostssl, scram-sha-256).",
             "Passwörter liegen am Server nur als Prüfwert (scram-sha-256). Das Passwort des Verwalter-Logins "
@@ -745,8 +755,9 @@ def kapitel_einrichtung(i):
            f"  --adresse {SERVERNAME} {SERVER_IP}")
     i.text("Das Passwort des ersten Administrators wird abgefragt. Es entstehen Datenbank, Zertifikate, Rollen und "
            f"die Zugangsdatei <i>{SERVER_ORDNER}\\{sb.ZUGANG_DATEI}</i>.")
-    i.hinweis("<b>Fingerabdruck notieren</b> (wird angezeigt) und in der IT-Dokumentation ablegen. Die Arbeitsplätze "
-              "vergleichen ihn beim ersten Verbinden.")
+    i.hinweis("<b>Fingerabdruck und Server-Code notieren</b> (werden angezeigt) und in der IT-Dokumentation ablegen. "
+              "Die Arbeitsplätze geben den Server-Code beim Verbinden ein. Gleich danach das Sicherungskennwort "
+              "setzen (Abschnitt Zertifikate, Sicherung).")
     i.abschnitt("Ablage freigeben und eintragen")
     i.text("Freigabe wie in 3.3 anlegen, dann den Pfad eintragen, unter dem die Arbeitsplätze sie erreichen:")
     i.code(f"%RL% ablage --ordner {SERVER_ORDNER} --pfad {FREIGABE}")
@@ -837,7 +848,8 @@ def kapitel_arbeitsplaetze(i):
             "und <i>Zugangsdatei wählen …</i>.",
             "Der Assistent zeigt die Programmversion des Servers: weicht sie ab, erst das Programm aktualisieren.",
             "<b>Name dieses PCs</b> vergeben (Vorgabe Rechnername); er erscheint in der Serververwaltung.",
-            "<b>Fingerabdruck mit dem notierten Wert vergleichen.</b> Stimmt er nicht, abbrechen.",
+            "<b>Server-Code eingeben</b> (notiert beim Einrichten). Passt er nicht, verbindet das Programm nicht: "
+            "dann abbrechen und die IT fragen.",
             "Mit Kürzel und Passwort anmelden (vorher ein Verbindungstest zum Datenbank-Port), Programm neu starten.",
             "Erreicht der Arbeitsplatz die Ablage unter einem anderen Pfad (Laufwerksbuchstabe), unter "
             "<i>Einstellungen → Mein Arbeitsplatz am Server</i> eintragen.", nummeriert=True)
@@ -872,8 +884,8 @@ def kapitel_sicherung(i):
         ["Server zur Sicherungszeit aus", "Aufgabenplanung holt die Sicherung nach; Warnung nach "
                                           f"{ss.WARNEN_H} Stunden"],
         ["Platte/VM defekt, Trojaner am Server", "zweites Ziel mit SHA-256-Prüfung; dort am besten Snapshots"],
-        ["Neuer Server-Rechner", "zurueckholen --mit-zertifikat: Daten, Zugänge, Ablage und Zertifikat; alte "
-                                 "Zugangsdatei gilt weiter"],
+        ["Neuer Server-Rechner", "zurueckholen --mit-zertifikat (fragt das Sicherungskennwort): Daten, Zugänge, "
+                                 "Ablage und Zertifikat; alte Zugangsdatei gilt weiter"],
         ["Fehler bleibt unbemerkt", "Windows-Ereignisprotokoll (Quelle Rohrlaser-Server), Warnung an die Verwalter "
                                     "im Programm"],
         ["Datenverlust zwischen zwei Sicherungen", "zwei Sicherungen am Tag: höchstens ein halber Arbeitstag"],
@@ -881,7 +893,9 @@ def kapitel_sicherung(i):
     i.abschnitt("Was die Programmsicherung macht")
     i.liste(f"Sicherung mit festem Stand nach <i>{SERVER_ORDNER}\\{ss.ORDNER}</i>: Datenbank (<i>{ss.ENDUNG}</i>), "
             f"Zugänge (<i>.rollen.sql</i>), Prüfwerte (<i>.json</i>), Server-Einstellungen (<i>{ss.KONFIG}</i>: "
-            "Zertifikate, Zugangsdatei) und die Liste der Ablage-Dateien.",
+            "öffentliche Zertifikate, Zugangsdatei und die privaten Schlüssel <b>nur verschlüsselt</b> mit dem "
+            f"Sicherungskennwort in <i>{Z.GEHEIM_DATEI}</i>, scrypt + AES-256-GCM) und die Liste der Ablage-Dateien. "
+            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das.",
             "Die Ablage wird nach <i>Sicherung\\Dokumente</i> gespiegelt (nur Geänderte werden kopiert, ältere und "
             "gelöschte Stände bleiben 60 Tage). Die Zwischenspeicher des Rechner-Dienstes bleiben außen vor.",
             "Gleich danach: Einspielen in eine Probe-Datenbank und Zeile-für-Zeile-Vergleich. Nur dann gilt die "
@@ -1053,8 +1067,16 @@ def kapitel_stoerungen(i):
     i.tabelle(["Meldung / Beobachtung", "Ursache", "Was tun"], [
         ["Arbeitsplatz: Server nicht erreichbar", "Server aus, Aufgabe nicht gestartet, Firewall, falsche Adresse",
          f"%RL% status; Aufgabenplanung prüfen; Test-NetConnection {SERVERNAME} -Port {sb.PORT}"],
-        ["Fingerabdruck stimmt nicht", "anderer Rechner antwortet oder Server neu eingerichtet",
+        ["Server-Code passt nicht", "anderer Rechner antwortet oder Server neu eingerichtet",
          "nicht verbinden; Adresse prüfen; bei Neueinrichtung neue Zugangsdatei verteilen"],
+        ["Adresse steht nicht im Zertifikat", "Arbeitsplatz nutzt einen Namen/eine IP, die beim Einrichten fehlte",
+         "%RL% zertifikate --ordner … --adresse NAME (gleicher Schlüssel, nichts an den Arbeitsplätzen)"],
+        ["Zertifikat des Servers abgelaufen", "Serverzertifikat älter als seine Laufzeit (Warnung kam 90 Tage vorher)",
+         "%RL% zertifikate --ordner … --erneuern (gleiche Zertifizierungsstelle, Arbeitsplätze unverändert)"],
+        ["Zertifikat passt nicht (andere Zertifizierungsstelle)", "Server neu eingerichtet oder fremder Rechner",
+         "nicht verbinden; ist der Server neu: neue Zugangsdatei und neuen Server-Code verteilen"],
+        ["Zertifikat des Servers fehlt", "Datei server_ca.pem am Arbeitsplatz gelöscht",
+         "Zugangsdatei neu einlesen (Datei → Datenbank … → Mit dem Server verbinden …)"],
         ["Nur ansehen wegen Programmversion", "Arbeitsplatz hat eine andere Version als der Server",
          "Arbeitsplatz auf die Serverversion aktualisieren (8.1)"],
         ["Ablage nicht erreichbar", "Freigabe, NTFS-Rechte oder Pfad",
@@ -1172,13 +1194,14 @@ def kapitel_client(i):
             f"PC im Firmennetz; TCP {sb.PORT} zum Server frei (Test: <i>Test-NetConnection {SERVERNAME} -Port "
             f"{sb.PORT}</i>)",
             "Kürzel und Passwort des Mitarbeiters (legt der Verwalter an)",
-            "Fingerabdruck des Servers (steht am Server und in der IT-Dokumentation)")
+            "Server-Code des Servers (Anfang des Fingerabdrucks; steht am Server, in der Serververwaltung und in "
+            "der IT-Dokumentation)")
     i.abschnitt("Verbinden")
     i.liste("Programm starten, <i>Datei → Datenbank … → Mit dem Server verbinden …</i>.",
             f"<b>Im Netz suchen</b>: der Server antwortet über UDP {sf.SUCH_PORT}. Antwortet nichts (anderes Netz, "
             f"VPN), Adresse eingeben (z. B. {SERVERNAME}) und <b>Prüfen</b>, oder die Zugangsdatei "
             "<i>Arbeitsplatz-Zugang.rlserver</i> wählen.",
-            "<b>Fingerabdruck vergleichen</b> mit der Anzeige am Server. Weicht er ab: nicht verbinden.",
+            "<b>Server-Code eingeben</b>. Passt er nicht, verbindet das Programm nicht: IT fragen.",
             "Die Zeile <i>Version</i> sagt, ob die Programmversion passt.",
             "<b>Name dieses PCs</b> vergeben (z. B. BUERO-1). Er erscheint in der Serververwaltung.",
             "Kürzel und Passwort eingeben, <b>Verbinden</b>. Vorher prüft das Programm, ob der Server erreichbar ist.",
@@ -1194,7 +1217,8 @@ def kapitel_client(i):
         ["Im Netz suchen findet nichts", f"anderes Netz/VPN oder UDP {sf.SUCH_PORT} gesperrt: Adresse eingeben und "
          "Prüfen, oder Zugangsdatei"],
         ["Prüfen: antwortet nicht", f"Server aus, Firewall am Server (TCP {sb.PORT}), falscher Name; IT fragen"],
-        ["Fingerabdruck anders als am Server", "nicht verbinden, IT informieren (falscher Rechner antwortet)"],
+        ["Server-Code passt nicht", "nicht verbinden, IT informieren (falscher Rechner antwortet)"],
+        ["Adresse steht nicht im Zertifikat", "Verwalter ergänzt sie am Server (zertifikate --adresse)"],
         ["Nur ansehen wegen Programmversion", "Update-Center: auf die Version des Servers"],
         ["Anmeldung abgelehnt / gesperrt", "Passwort prüfen; Verwalter hebt die Sperre in der Serververwaltung auf"],
         ["Programm schließt sich: abgemeldet", "Verwalter hat abgemeldet (Wartung): neu starten und anmelden"],
@@ -1253,7 +1277,8 @@ def kapitel_notfall(i):
               "Programm den jetzigen Stand noch einmal. Nichts geht verloren, was gesichert war.", warnung=True)
     i.abschnitt("Notfallblatt (ausfüllen und ausdrucken)")
     i.tabelle(["Angabe", "Eintrag"], [
-        ["Server-Rechner (Name / IP)", ""], ["Fingerabdruck des Servers", ""],
+        ["Server-Rechner (Name / IP)", ""], ["Fingerabdruck des Servers", ""], ["Server-Code", ""],
+        ["Sicherungskennwort (im Tresor)", ""],
         ["Server-Ordner", ""], ["Zweites Sicherungsziel (NAS)", ""], ["Dienstkonto", ""],
         ["Verwalter (Kürzel, Passwort im Tresor)", ""], ["Ansprechpartner IT / Telefon", ""],
         ["Ansprechpartner Programm", "Patrick"],

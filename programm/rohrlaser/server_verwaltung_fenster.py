@@ -235,7 +235,8 @@ class VerwaltungDialog(QDialog):
         z.append(f"<b>Online</b>: {len(zst.get('benutzer') or [])} Benutzer ({', '.join(zst.get('benutzer') or []) or '–'})"
                  f" an {len(zst.get('plaetze') or [])} Arbeitsplätzen")
         z += [u["sicherung"], u["rechner"], u["ablage"].get("text") or "Ablage am Server: keine eingetragen",
-              "Datenbank-Netz: " + (", ".join(u["netze"]) if u["netze"] else "Vorgabe (Firmennetz)"), u["verbindung"]]
+              "Datenbank-Netz: " + (", ".join(u["netze"]) if u["netze"] else "Vorgabe (Firmennetz)"), u["verbindung"],
+              V.zertifikate_text(d)]
         self.status_text.setText("<br><br>".join(str(x) for x in z if x))
 
     def _benutzer(self):

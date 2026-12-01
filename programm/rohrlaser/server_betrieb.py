@@ -26,12 +26,10 @@ Eine neuere Version hebt nur ein Administrator an (danach müssen alle aktualisi
 (Tabellen, Richtwerte, Ergänzungen) läuft einmal je Version, nicht bei jedem Start jedes Arbeitsplatzes.
 """
 import contextlib
-import datetime
 import hashlib
 import json
 import os
 import re
-import secrets
 import socket
 import subprocess
 import time
@@ -104,7 +102,8 @@ class AnmeldeFehler(ServerFehler):
 
 
 class ZertifikatFehler(ServerFehler):
-    """Der Server weist sich nicht mit dem erwarteten Zertifikat aus."""
+    """Der Server weist sich nicht mit dem erwarteten Zertifikat aus. art: abgelaufen, name, kette, datei, sonst."""
+    art = "sonst"
 
 
 # ------------------------------------------------------------------------------------------------ Hilfen
@@ -144,65 +143,12 @@ def fingerabdruck(pem):
 
 # ------------------------------------------------------------------------------------------------ Zertifikate
 def zertifikate_erzeugen(ordner, namen=()):
-    """Eigene Zertifizierungsstelle (ca.crt/ca.key im Server-Ordner) und Serverzertifikat (server.crt/server.key)
-    für die Rechnernamen und Adressen namen (dazu immer der eigene Rechnername, localhost, 127.0.0.1). Der Schlüssel
-    der Zertifizierungsstelle verlässt den Server-Ordner nie; die Arbeitsplätze bekommen nur ca.crt."""
-    import ipaddress
-    from cryptography import x509
-    from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import ec
-    from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
-    ordner = Path(ordner)
-    ordner.mkdir(parents=True, exist_ok=True)
-    jetzt = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=5)
-    bis = jetzt + datetime.timedelta(days=365 * ZERT_JAHRE)
-    ca_key = ec.generate_private_key(ec.SECP256R1())
-    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Rohrlaser-Kalkulation Server-CA"),
-                         x509.NameAttribute(NameOID.SERIAL_NUMBER, secrets.token_hex(8))])
-    ca = (x509.CertificateBuilder().subject_name(ca_name).issuer_name(ca_name).public_key(ca_key.public_key())
-          .serial_number(x509.random_serial_number()).not_valid_before(jetzt).not_valid_after(bis)
-          .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
-          .add_extension(x509.KeyUsage(digital_signature=False, content_commitment=False, key_encipherment=False,
-                                       data_encipherment=False, key_agreement=False, key_cert_sign=True,
-                                       crl_sign=True, encipher_only=False, decipher_only=False), critical=True)
-          .sign(ca_key, hashes.SHA256()))
-    alle = []
-    for n in [socket.gethostname(), "localhost", "127.0.0.1", *namen]:
-        n = str(n or "").strip()
-        if n and n.lower() not in {a.lower() for a in alle}:
-            alle.append(n)
-    san = []
-    for n in alle:
-        try:
-            san.append(x509.IPAddress(ipaddress.ip_address(n)))
-        except ValueError:
-            san.append(x509.DNSName(n))
-    key = ec.generate_private_key(ec.SECP256R1())
-    cert = (x509.CertificateBuilder()
-            .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, alle[0])]))
-            .issuer_name(ca_name).public_key(key.public_key()).serial_number(x509.random_serial_number())
-            .not_valid_before(jetzt).not_valid_after(bis)
-            .add_extension(x509.SubjectAlternativeName(san), critical=False)
-            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
-            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
-            .sign(ca_key, hashes.SHA256()))
-
-    def schreiben(name, daten, geheim=False):
-        p = ordner / name
-        tmp = p.with_suffix(p.suffix + ".neu")
-        tmp.write_bytes(daten)
-        if geheim:
-            with contextlib.suppress(OSError):
-                os.chmod(tmp, 0o600)
-        os.replace(tmp, p)
-        return p
-    pem = serialization.Encoding.PEM
-    ohne = serialization.NoEncryption()
-    schreiben("ca.crt", ca.public_bytes(pem))
-    schreiben("ca.key", ca_key.private_bytes(pem, serialization.PrivateFormat.PKCS8, ohne), geheim=True)
-    schreiben("server.crt", cert.public_bytes(pem))
-    schreiben("server.key", key.private_bytes(pem, serialization.PrivateFormat.PKCS8, ohne), geheim=True)
-    return dict(ca=ordner / "ca.crt", namen=alle, fingerabdruck=fingerabdruck(ca.public_bytes(pem)))
+    """Eigene Zertifizierungsstelle und Serverzertifikat für die Rechnernamen und Adressen namen (dazu immer der
+    eigene Rechnername, localhost, 127.0.0.1) unter <ordner>/Zertifikate (zertifikate.py). Der Schlüssel der
+    Zertifizierungsstelle verlässt den Server-Ordner nie; die Arbeitsplätze bekommen nur ca.crt. Gibt es schon
+    Zertifikate, wird nichts ersetzt (ZertifikatsFehler). Ergebnis: dict(ca=Pfad, namen, fingerabdruck)."""
+    from . import zertifikate as Z
+    return Z.erzeugen(ordner, namen)
 
 
 # ------------------------------------------------------------------------------------------------ Server-Rechner
@@ -256,12 +202,17 @@ class ZentralerServer(pg_lokal.LokalerServer):
         return self.pg.exists() and not os.access(self.pg, os.R_OK | os.X_OK) and _port_antwortet(self.port)
 
     def _nach_initdb(self):
-        info = zertifikate_erzeugen(self.daten, self.namen)
-        for n in ("server.crt", "server.key"):              # PostgreSQL liest sie aus dem Datenordner
-            ziel = self.pg / n
-            ziel.write_bytes((self.daten / n).read_bytes())
-            with contextlib.suppress(OSError):
-                os.chmod(ziel, 0o600)
+        from . import zertifikate as Z
+        # Vorhandene Zertifikate (Reparatur, Neuinstallation über einen bestehenden Server-Ordner, zurückgeholte
+        # Sicherung) bleiben: nie ein stiller Wechsel der Serveridentität (Auftrag 01.12.2026)
+        if Z.pfade(self.daten)["ca"].is_file() or (self.daten / "ca.crt").is_file():
+            Z.umziehen(self.daten)
+            b = Z.pruefen(self.daten)
+            info = dict(ca=Z.pfade(self.daten)["ca"], namen=(b.get("server") or {}).get("namen") or [],
+                        fingerabdruck=(b.get("ca") or {}).get("fingerabdruck"))
+        else:
+            info = zertifikate_erzeugen(self.daten, self.namen)
+        Z.in_pg_kopieren(self.daten, self.pg)              # PostgreSQL liest sie aus dem Datenordner
         # Zugang aus dem Netz nur verschlüsselt, mit Passwort und nur aus den freigegebenen Netzen (Paket A 29.11.);
         # ohne TLS passt keine Zeile (abgewiesen). Am Server-Rechner selbst gelten die Zeilen von initdb.
         server_dienst.hba_schreiben(self)
@@ -271,6 +222,7 @@ class ZentralerServer(pg_lokal.LokalerServer):
         """Start: pg_hba.conf auf Stand (Netze, Verwalter nur lokal), dann über den Windows-Dienst, wenn er
         eingetragen ist, sonst wie am Einzelplatz mit pg_ctl."""
         server_dienst.hba_schreiben(self)
+        self.zertifikate_vorbereiten()
         if server_dienst.dienst_da():
             server_dienst.dienst_starten(self, max(int(warten_s), 60))
             return
@@ -299,7 +251,41 @@ class ZentralerServer(pg_lokal.LokalerServer):
         return self.port
 
     def ca_pem(self):
-        return (self.daten / "ca.crt").read_text(encoding="ascii")
+        from . import zertifikate as Z
+        return Z.ca_pem(self.daten)
+
+    def zertifikate_vorbereiten(self, ausgabe=None):
+        """Vor jedem Start (Auftrag 01.12.2026): alte Dateien nach Zertifikate\\ umziehen, eigene Namen und Adressen
+        ergänzen (gleicher Schlüssel, gleiche CA), Kopie für PostgreSQL aktualisieren, Ablauf prüfen. Bricht den
+        Start nie ab (abgelaufen oder fehlerhaft: die Arbeitsplätze bekommen eine klare Meldung). Ergebnis: Befund."""
+        from . import zertifikate as Z
+        try:
+            return Z.vorbereiten(self.daten, self.pg if self.pg.is_dir() else None, self.namen, ausgabe)
+        except Exception as e:      # noqa: BLE001 – Start nie an der Prüfung scheitern lassen
+            if ausgabe:
+                ausgabe(f"Zertifikate nicht geprüft: {type(e).__name__}: {e}")
+            return None
+
+    def sicherungskennwort_setzen(self, kennwort):
+        """Kennwort für die verschlüsselten Serverschlüssel in der Sicherung; liegt in der Zugangsdatei des
+        Server-Ordners (unter Windows mit DPAPI verschlüsselt, wie die Datenbank-Passwörter)."""
+        from . import zertifikate as Z
+        if len(str(kennwort or "")) < Z.KENNWORT_MIN:
+            raise ServerFehler(f"Das Sicherungskennwort braucht mindestens {Z.KENNWORT_MIN} Zeichen.")
+        d = self._zugang_lesen() or {}
+        d["sicherung_kennwort"] = str(kennwort)
+        self._zugang_schreiben(d)
+
+    def sicherungskennwort(self):
+        return (self._zugang_lesen() or {}).get("sicherung_kennwort") or None
+
+    def zertifikate_neu_laden(self):
+        """Neues Serverzertifikat in PostgreSQL übernehmen (Kopie in den Datenordner, Konfiguration neu laden);
+        bestehende Verbindungen bleiben, neue nutzen das neue Zertifikat."""
+        from . import zertifikate as Z
+        if Z.in_pg_kopieren(self.daten, self.pg) and self.laeuft():
+            with self.verwalter_verbinden() as con:
+                con.execute("SELECT pg_reload_conf()")
 
     def verwalter_verbinden(self, datenbank="postgres"):
         """Superuser – nur für Rollen, Rechte, Serverfunktionen und Datenbanken (Katalog), nie für Programmdaten:
@@ -691,9 +677,17 @@ def _probe(z, passwort):
         if "no pg_hba.conf entry" in text or "kein pg_hba.conf-Eintrag" in text:
             raise AnmeldeFehler("Dieser Arbeitsplatz liegt nicht im freigegebenen Netz des Servers. Der Administrator "
                                 "kann das Netz freigeben (Server-Befehl „netz“).") from e
-        if "certificate" in text.lower() or "zertifikat" in text.lower() or "SSL" in text:
-            raise ZertifikatFehler("Der Server weist sich nicht mit dem erwarteten Zertifikat aus. Bitte die "
-                                   "Zugangsdatei vom Administrator neu einlesen. (" + text.splitlines()[0] + ")") from e
+        if "certificate" in text.lower() or "zertifikat" in text.lower() or "SSL" in text \
+                or "host name" in text.lower():
+            from . import zertifikate as Z
+            ursache = None
+            if "verify failed" in text.lower():     # libpq nennt den Grund oft nicht: Zertifikat selbst ansehen
+                with contextlib.suppress(Exception):
+                    ursache = Z.ursache_ermitteln(z["host"], z["port"], z.get("sslrootcert") or "")
+            art, klar = Z.verbindungsfehler_text(text, z["host"], ursache)
+            f = ZertifikatFehler(klar + " (" + text.splitlines()[0] + ")")
+            f.art = art
+            raise f from e
         raise db_verbindung.VerbindungWeg(f"Keine Verbindung zum Server {z['host']}:{z['port']} – läuft der "
                                           f"Server-Rechner, ist das Netzwerk da? ({text.splitlines()[0]})") from e
     try:
@@ -725,7 +719,7 @@ class _PsycopgHuelle:
 
 def zugang(merk_pfad, merk, kuerzel):
     return dict(art="postgres", host=merk["host"], port=int(merk.get("port") or PORT),
-                datenbank=merk.get("datenbank") or DATENBANK, benutzer=login_name(kuerzel), sslmode="verify-ca",
+                datenbank=merk.get("datenbank") or DATENBANK, benutzer=login_name(kuerzel), sslmode="verify-full",
                 sslrootcert=str(ca_pfad(merk_pfad, merk)), anwendung=ANWENDUNG)
 
 
@@ -903,6 +897,43 @@ def nummer_vergeben(db, bereich_, hoechster, format_, jahr, vergeben=None, zusat
 
 
 # ------------------------------------------------------------------------------------------------ Befehle
+def _server_code(s):
+    from . import zertifikate as Z
+    return Z.server_code(fingerabdruck(s.ca_pem()))
+
+
+def _zertifikate_befehl(s, a, ausgabe):
+    """Server-Befehl „zertifikate“: ohne Zusatz Status; --adresse ergänzt Namen (gleicher Schlüssel), --erneuern
+    stellt ein neues Serverzertifikat aus (gleiche CA), --importieren spielt eine Firmen-PKI ein."""
+    from . import zertifikate as Z
+    with contextlib.suppress(OSError):
+        Z.umziehen(s.daten)
+    geaendert = False
+    if a.importieren:
+        if not (a.ca and a.zertifikat and a.schluessel):
+            raise ServerFehler("Bitte --ca CA.pem --zertifikat SERVER.pem --schluessel SERVER.key angeben.")
+        Z.importieren(s.daten, Path(a.ca).read_bytes(), Path(a.zertifikat).read_bytes(),
+                      Path(a.schluessel).read_bytes(), ersetzen=a.ersetzen)
+        ausgabe("Zertifikate der Firmen-PKI übernommen." + (" Die Zertifizierungsstelle ist neu: neue Zugangsdatei "
+                                                            "an alle Arbeitsplätze (Befehl zugang)." if a.ersetzen else ""))
+        geaendert = True
+    elif a.erneuern:
+        Z.erneuern(s.daten, a.adresse)
+        ausgabe("Serverzertifikat erneuert (neuer Schlüssel, gleiche Zertifizierungsstelle, 5 Jahre). Die "
+                "Arbeitsplätze brauchen nichts Neues.")
+        geaendert = True
+    elif a.adresse:
+        neu = Z.adressen_ergaenzen(s.daten, a.adresse)
+        ausgabe(("Ergänzt: " + ", ".join(neu)) if neu else "Alle Adressen stehen schon im Serverzertifikat.")
+        geaendert = bool(neu)
+    if geaendert:
+        try:
+            s.zertifikate_neu_laden()
+        except Exception as e:      # noqa: BLE001 – Server aus: übernimmt es beim nächsten Start
+            ausgabe(f"Der Server übernimmt das neue Zertifikat beim nächsten Start ({type(e).__name__}).")
+    ausgabe(Z.bericht(Z.pruefen(s.daten, a.adresse or ())))
+
+
 HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
 
   einrichten --ordner ORDNER --admin KÜRZEL [--name NAME] [--port 5432] [--adresse NAME_ODER_IP ...]
@@ -964,6 +995,16 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       Server direkt am Server-Rechner aus einer Update-Datei aktualisieren (USB-Stick, lokale Platte): prüft
       Signatur und Inhalt, sichert mit Rücksicherungsprobe, tauscht mit Journal und Rückweg, startet Dienst und
       Rechner neu. Kein Internet; derselbe Ablauf wie „Server aktualisieren …“ am Arbeitsplatz
+  zertifikate --ordner ORDNER [--adresse NAME_ODER_IP ...] [--erneuern]
+      Zertifikate des Servers prüfen und anzeigen (gültig bis, Fingerabdruck, Server-Code, Namen, Schlüssel,
+      Rechte); --adresse ergänzt Namen oder Adressen im Serverzertifikat (gleicher Schlüssel, die Arbeitsplätze
+      merken nichts); --erneuern stellt ein neues Serverzertifikat aus (gleiche Zertifizierungsstelle, 5 Jahre)
+  zertifikate --ordner ORDNER --importieren --ca CA.pem --zertifikat SERVER.pem --schluessel SERVER.key [--ersetzen]
+      Zertifikat der Firmen-PKI einspielen (geprüft: Schlüssel, Kette, Gültigkeit); eine andere
+      Zertifizierungsstelle als bisher nur mit --ersetzen (danach neue Zugangsdatei an alle Arbeitsplätze)
+  sicherungskennwort --ordner ORDNER
+      Kennwort, mit dem die privaten Serverschlüssel in jeder Sicherung verschlüsselt werden (ohne Kennwort
+      enthält die Sicherung nur die öffentlichen Zertifikate); wird abgefragt, verschlüsselt im Server-Ordner
   aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME] [--nur-angemeldet]
       Windows-Aufgabenplanung: Server und Rechner beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
@@ -981,7 +1022,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
                                          "rechnen", "uebernehmen", "dazunehmen", "vergleichen",
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
                                          "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
-                                         "deinstallieren", "rollback", "update"))
+                                         "deinstallieren", "rollback", "update", "zertifikate",
+                                         "sicherungskennwort"))
     p.add_argument("--ordner", required=True)
     p.add_argument("--admin")
     p.add_argument("--name", default="")
@@ -1012,6 +1054,11 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--ohne-sicherung", action="store_true")
     p.add_argument("--daten-loeschen", action="store_true")
     p.add_argument("--bestaetigung", default="")
+    p.add_argument("--erneuern", action="store_true")
+    p.add_argument("--importieren", action="store_true")
+    p.add_argument("--ca")
+    p.add_argument("--zertifikat")
+    p.add_argument("--schluessel")
     a = p.parse_args(argv)
     lies = eingabe or (lambda frage: getpass.getpass(frage))
 
@@ -1028,8 +1075,19 @@ def main(argv=None, eingabe=None, ausgabe=print):
         datei = s.einrichten(a.name, a.admin, pw, a.pfad)
         ausgabe(f"Server eingerichtet in {s.daten}, Port {s.port}.\nZugangsdatei für die Arbeitsplätze: {datei}\n"
                 f"Fingerabdruck des Zertifikats: {fingerabdruck(s.ca_pem())}\n"
+                f"Server-Code für die Arbeitsplätze: {_server_code(s)}\n"
                 f"Ablage für die gemeinsamen Dateien: {s.ablage_ordner()}"
                 + ("" if a.pfad else " (im Netz freigeben, dann: ablage --pfad \\\\SERVER\\FREIGABE)"))
+    elif a.befehl == "zertifikate":         # Auftrag 01.12.2026: Status, Adressen, Erneuern, Firmen-PKI
+        _zertifikate_befehl(s, a, ausgabe)
+    elif a.befehl == "sicherungskennwort":
+        kw = lies("Sicherungskennwort für die Serverschlüssel (mindestens 10 Zeichen): ")
+        if eingabe is None and kw != lies("Noch einmal: "):
+            raise ServerFehler("Die beiden Eingaben sind verschieden.")
+        s.sicherungskennwort_setzen(kw)
+        ausgabe("Sicherungskennwort gespeichert (verschlüsselt im Server-Ordner). Ab der nächsten Sicherung stehen "
+                "die privaten Schlüssel nur damit verschlüsselt in der Sicherung. Kennwort sicher notieren: ohne "
+                "es lässt sich der Server nicht mit derselben Identität auf einem neuen Rechner zurückholen.")
     elif a.befehl == "starten":
         s.starten()
         with s.verwalter_verbinden(DATENBANK) as con:      # Rollen und Serverfunktionen auf diesen Stand
@@ -1189,7 +1247,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
             if not a.datei:
                 raise ServerFehler("Bitte --datei SICHERUNG.pgdump angeben (Liste: sicherungen).")
             bericht = ss.zurueckholen(s, a.datei, melden=ausgabe, mit_ablage=not a.ohne_ablage,
-                                      mit_zertifikat=a.mit_zertifikat)
+                                      mit_zertifikat=a.mit_zertifikat,
+                                      kennwort=lambda: lies("Sicherungskennwort der Serverschlüssel: "))
             if bericht["zertifikat"]:
                 s.stoppen()
                 s.starten()
