@@ -5874,6 +5874,12 @@ def kapitel_step(i):
             "je Datei nur einmal, auch wenn mehrere Schritte sie brauchen. Die Bewertung der beiden Enden (welches "
             "ist Ende A) läuft je Rohr nur einmal. Die Ergebnisse bleiben in jeder Stelle gleich, die Messung wird "
             "schneller.",
+            "<b>Rundrohr exakt:</b> Liegt die Außenkontur auf einem Kreis, rechnet die Messung die Lage am Umfang "
+            "exakt als Radius × Winkel (vorher über ein Vieleck, bis 0,01 mm daneben). Eine Bohrung genau auf 0° "
+            "steht bei 0, nicht am Ende des Umfangs.",
+            "<b>Freiform- und Ovalrohre:</b> Schnitte durch Freiformflächen rechnet OpenCascade mit genauer "
+            "Näherung der Schnittkurve. Der Querschnitt ist dadurch in jeder Lage im Raum gleich (vorher bis 0,7 % "
+            "Unterschied). Rohre nur aus Ebenen und Zylindern rechnen genau wie bisher.",
             "<b>Zähler im Tempo-Protokoll:</b> Je Datei stehen dort die Zahl und Dauer der ebenen Schnitte und der "
             "Booleschen Operationen und wie oft ein schon gerechneter Wert wiederverwendet wurde (Support-Paket).")
     i.text("Genauigkeit gegen Formeln: <i>tests/test_abwicklung_analytisch.py</i> prüft die Messung an Teilen mit "

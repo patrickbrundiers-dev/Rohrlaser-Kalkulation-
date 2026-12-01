@@ -1,7 +1,7 @@
 # Abwicklungskern: Geschwindigkeit und Genauigkeit (Audit und Umsetzung)
 
 Entwicklungsauftrag Patrick, 01.12.2026 („NexTube Abwicklungskern Geschwindigkeit Genauigkeit, erweitert“).
-Programmstand: main 0.9.604 (df57cb1) + dieser PR. Grundlage: Abwicklungskern #650 (Plan 2.0 N1–N7), Konturrolle und
+Programmstand: main 0.9.606 + dieser PR (0.9.607). Grundlage: Abwicklungskern #650 (Plan 2.0 N1–N7), Konturrolle und
 Bilanz #663, exakte Rohrabwicklung #600, Kantenkatalog #740/#744 (Bericht `ABWICKLUNGSKERN_2411.md`,
 `STEP_KONTURABDECKUNG_3011.md`).
 
@@ -24,8 +24,9 @@ mit gemessener Wirkung und Patricks Entscheidung; das Programm geht nie ins Inte
   Freiform-/Ovalrohre R02 und I02.
 - **Befunde** (Abschnitt 8): Freiform- und Ovalrohre haben je nach Lage im Raum einen um bis zu 0,7 % anderen
   Querschnitt (Schnittkurve nur grob angenähert); Rundrohr-Umfangsposition über ein Vieleck statt exakt (≤ 0,01 mm,
-  Bohrung auf 0° bei u = Umfang statt 0); Prüfbasis bei 8 von 124 Dateien veraltet. Die beiden Genauigkeitsänderungen
-  sind gemessen und liegen Patrick zur Entscheidung vor (G-A, G-B).
+  Bohrung auf 0° bei u = Umfang statt 0); Prüfbasis bei 8 von 124 Dateien veraltet. Beide Genauigkeitsänderungen
+  (G-A, G-B) hat Patrick am 01.12.2026 nach Messung freigegeben; sie sind gebaut. Gegenüber dem bitgleichen Stand
+  ändern sich genau 9 der 170 Prüf-STEPs, nur Lage am Umfang/Umriss (5) und Querschnitt der Freiformrohre (4).
 
 ## 2. Architektur und Datenfluss (tatsächliche Funktionen)
 
@@ -170,10 +171,14 @@ Anbauteile 8, sonst 8) – Rückfall heißt bisherige, ebenso genaue Rechnung, n
 | B2 | `ende_a_wertung` mit Ende A = Geometrie zweimal je Profil | ≈ 3 % | **gebaut**, bitgleich |
 | B3 | Prüfbasis veraltet: A02, A11, B17 (neuer Hinweis „Endkontur unsicher“, #729), OR1, OR2, P02 (Hinweise offenes Rohr), S01 K9 (Rundstahl → Drehteil), I09 (Schneidweg 802,23 → 799,93 mm) | Abnahme meldet 8 Abweichungen | **erneuert**; I09: heutiger Wert = Summe der STEP-Kanten (Bilanz ok), alter Wert war vor der Lochrand-Regel am Eckradius |
 | B4 | Benchmark ohne Programm-Einstellungen | falsche Messbasis | **gebaut**: `--wie-programm` |
-| B5 | Freiform-/Ovalrohre: Schnittkurve nur als Rohpolygon (OCCT ohne Approximation) | Querschnitt lageabhängig: R02 253,83–255,51 mm² (0,7 %), I02 277,91–280,09 mm² | **G-B** (Entscheidung Patrick) |
-| B6 | Rundrohr-Umfangsposition über Vieleck, Naht-Fangweite 0,005 mm | ≤ 0,01 mm, I10 u = Umfang statt 0 | **G-A** (Entscheidung Patrick) |
+| B5 | Freiform-/Ovalrohre: Schnittkurve nur als Rohpolygon (OCCT ohne Approximation) | Querschnitt lageabhängig: R02 253,83–255,51 mm² (0,7 %), I02 277,91–280,09 mm² | **gebaut** (G-B, freigegeben 01.12.) |
+| B6 | Rundrohr-Umfangsposition über Vieleck, Naht-Fangweite 0,005 mm | ≤ 0,01 mm, I10 u = Umfang statt 0 | **gebaut** (G-A, freigegeben 01.12.) |
 | B7 | Radiale Bohrung im Rundrohr zeigt „schräg 0,01°“ | unter der 3D-Grenze 0,5°, ohne Folgen | nur dokumentiert (mit G-A 0,01°) |
 | B8 | Drehprobe: reine Netz-STEP (G02) stürzt in `analysiere` ab | im Programm abgefangen (`nur_netz` in `koerper_messen`) | nur dokumentiert |
+
+Prüfbasis nach diesem PR: 15 der 124 Einträge erneuert (8 veraltet durch frühere PRs; I02, R01, R02, R05 durch G-B;
+I10 durch G-A; A05 nur Reihenfolge zweier Hinweise; REF15 7e-6 mm im Schneidweg der Variante „aus dem Rohr“), Abnahme
+124/124 gleich.
 
 **G-A exakte Rundrohr-Abbildung** (gemessen, 170 Prüf-STEPs): bei Rundrohr-Außenkontur (alle Punkte auf einem Kreis,
 1e-6) u = R·θ und Umfang 2πR. Ändert in 5 Dateien nur Umrisspunkte um 0,01 mm und die Naht (I10: u 125,66 → 0,01,
@@ -235,4 +240,5 @@ Lage und Darstellung.
 ## 12. Rückweg
 
 Alles in einem PR. Bitgleiche Teile: rückgängig per Revert ohne Datenfolgen (Ablage/Zähler sind nur im Speicher).
-G-A/G-B je ein eigener Commit mit Schalter im Modul (`_Abwicklung` Kreis bzw. `SCHNITT_FREIFORM_GENAU`).
+G-A/G-B in einem eigenen Commit mit Schalter im Modul (`KREIS_EXAKT` bzw. `SCHNITT_FREIFORM_GENAU` auf False = Stand
+0.9.606); dann auch die Prüfbasis-Einträge I02, I10, R01, R02, R05 zurücksetzen.

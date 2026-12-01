@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.607", "<b>Abwicklungskern schneller und genauer</b>: Die STEP-Messung rechnet Flächeninhalt, Volumen und die "
+                "Bewertung der Rohrenden nur noch einmal (reine Messzeit der 170 Prüfteile etwa 19 % kürzer, Ergebnisse "
+                "in jeder Stelle gleich). Beim Rundrohr liegt jede Kontur jetzt exakt über den Kreis am Umfang (u = "
+                "Radius × Winkel); eine Bohrung genau auf 0° steht bei 0 statt am Ende des Umfangs. Schnitte durch "
+                "Freiform- und Ovalrohre rechnet OpenCascade jetzt genau nach: der Querschnitt ist in jeder Lage im "
+                "Raum gleich und trifft den Sollwert (vorher bis 0,7 % daneben). Neu: Solltests aus Formeln und eine "
+                "Drehprobe [[abwicklungskern]].",
+     "Abwicklungskern schneller, Rundrohr exakt, Freiform-Schnitte genau"],
     ["0.9.606", "<b>STEP-Dateien der Problemteile im Supportpaket</b>: Beim Übernehmen aus dem STEP-Prüfdialog legt "
                 "das Programm von jedem Teil, dessen Art von Hand geändert wurde oder das nicht messbar war, eine Kopie "
                 "der STEP-Datei zur Seite (die neuesten 30, höchstens 200 MB). Beim Erstellen des Supportpakets fragt "
