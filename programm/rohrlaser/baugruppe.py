@@ -942,7 +942,7 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
     n = n if _zahl(n) and n > 0 else 0
     out = dict(eigen=0.0, fremd=0.0, einmal=0.0, einmal_fremd=0.0, einmal_gesamt=0.0, zeit_min=0.0, schweiss_min=0.0, naht_m={},
                zeilen=[], fehler=None, warnungen=[], richtwert=False, wiederverwendbar=0, verbrauch=0.0, serie=1.0,
-               lose=1, serie_text="")
+               lose=1, serie_text="", variante="", inaktiv=[], reihenfolge=[])
     if bg is None:
         out["fehler"] = "Baugruppendaten fehlen"
         return out
@@ -950,6 +950,11 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
     if sf:
         out["fehler"] = sf
         return out
+    # Fertigungsvariante (bg_prozess, 01.12.2026): nur die Arbeitsgänge der übernommenen Variante; ohne bitgleich
+    from . import bg_prozess
+    bg, var, out["inaktiv"] = bg_prozess.anwenden(bg)
+    out["variante"] = var["name"] if var else ""
+    out["reihenfolge"] = [x["text"] for x in bg_prozess.reihenfolge_pruefen(bg)]
     km = knoten_map(bg)
     s, out["serie_text"] = serie_faktor(bg, n)
     n_lose = lose(bg, n)
@@ -1004,6 +1009,9 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
                 out["warnungen"].append(f"{ag.get('name') or 'Arbeitsgang'}: Menge aus {grund}")
                 ag = dict(ag, menge=0)
         r = arbeitsgang_rechnen(ag, saetze)
+        if not r["fehlt"] and not (r["laufend"] or r["einmal"]) and (r["fremd"] or bg_prozess.gruppe(ag) in PREIS_PFLICHT) \
+                and not (ag.get("bezug") and mengen is not None and not _n(ag.get("menge"))):
+            r = dict(r, fehlt=f"{ag.get('name') or 'Arbeitsgang'}: Zeit bzw. Preis fehlt (nicht mit 0 € gerechnet)")
         if s != 1.0 and not r["fremd"]:
             r = dict(r, laufend_min=r["laufend_min"] * s,
                      laufend=r["laufend"] - r["laufend_min"] * (1 - s) / 60 * _n(r["satz"]))
@@ -1036,6 +1044,8 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
     return bg_vorgabe.anwenden(out, posten, bg, saetze, n, ohne_hand)
 
 
+# Arbeitsgänge dieser Prozessgruppen brauchen eine Zeit oder einen Preis; ohne beides Warnung statt stiller 0 €
+PREIS_PFLICHT = ("mechanik", "ob_vor", "oberflaeche")
 KOSTENTEILE = ("Schweißen", "Arbeitsgänge", "Einmalkosten (umgelegt)", "Fremdleistung", "Schweißzusatz und Gas")
 
 
