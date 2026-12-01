@@ -22,12 +22,13 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 
 from . import baugruppe, baugruppe_vorschlaege as bv, bg_mengen, blech, einblendung, hilfe, naht, schneidweg, skizze, steckverbindung, stil, \
     tastatur, vorkalk
-from . import bg_stueckliste, bg_vorgabe, funktionen, tempo
+from . import bg_prozess, bg_stueckliste, bg_vorgabe, funktionen, tempo
 from .fluss import FlussLayout
 from .muster_haken import MusterHaken
 from .eingabe import RechenSpinGanz
 from .baugruppe_step import StepBaugruppe
 from .bg_verlauf import BgVerlauf
+from .bg_varianten_seite import VariantenEditor
 from .editor_ursprung import URSPRUNG, UrsprungEditor
 from .kostenbalken import Kostenbalken
 from .angebot import BAUGRUPPE, ist_baugruppe, kein_laserteil
@@ -1896,7 +1897,7 @@ class LaengsnahtEditor:
 
 
 class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, MontageEditor, AuswahlEditor,
-                      StepBaugruppe, UrsprungEditor, BgVerlauf, QDialog):
+                      StepBaugruppe, UrsprungEditor, BgVerlauf, VariantenEditor, QDialog):
     """p: Position der Art Schweißbaugruppe (neu: leeres dict mit pos); positionen: alle Positionen des Angebots;
     tabellen: Stammdaten (Schweißverfahren, -kennwerte, -faktoren); saetze: Stundensätze des Angebots {ID: €/h}.
     vorwahl: IDs von Positionen, die neu in die Baugruppe kommen (markierte Zeilen beim Anlegen); als dict
@@ -1966,7 +1967,9 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         # Funktion Knickrahmen und Steckverbindung aus: Reiter nur, wenn die Baugruppe schon welche hat
         self.reiter.setTabVisible(i, funktionen.an("funktion_knick_steck") or bool(self.bg.get("steckverbindungen")))
         self.reiter.addTab(self._seite_stamm(), "Stammdaten")
+        self._var_reiter = self.reiter.addTab(self._seite_varianten(), "Fertigungsvarianten")
         self.reiter.addTab(self._seite_uebersicht(), "Übersicht")
+        self.reiter.currentChanged.connect(lambda i: self.varianten_rechnen() if i == self._var_reiter else None)
         self._baum_seite = self._seite_baum()      # Strukturbaum links und 3D in der Mitte (Rahmen wie alle Editoren, N1)
         lay.addWidget(self.reiter, 1)
         # Zeit von Hand, Rüst-/Stückzeit, Komplexität (Konzept Schweißbaugruppen-Kalkulation 12.11.2026, Paket 1)
@@ -2794,6 +2797,13 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
                    optionen=[("automatisch", None)] + [(b, b) for b in bg_vorgabe.BEREICHE],
                    tipp="Bereich in der Kalkulation (Vorbereitung, Heften, Schweißen, Nachbearbeitung, Weitere); "
                         "automatisch = aus der Vorkalkulation bzw. dem Namen, Fremdleistung immer eigener Bereich"),
+            Spalte("gruppe", "Prozess-\ngruppe", "auswahl", 130,
+                   optionen=[("automatisch", None)] + [(t, g) for g, t, _ in bg_prozess.GRUPPEN],
+                   tipp="Prozessgruppe für Fertigungsfolge und Varianten (Mechanik und Oberfläche lassen sich je "
+                        "Variante schalten); automatisch = aus dem Namen"),
+            Spalte("nur_oberflaeche", "nur mit\nOberfläche", "haken", 78,
+                   tipp="Nur in Varianten mit Oberfläche (z. B. Nähte bündig schleifen für die Beschichtung); "
+                        "Pflichtarbeiten wie Spritzer entfernen ohne Haken"),
             Spalte("knoten", "Unterbaugruppe", "auswahl", 130, optionen=lambda: self._knoten_optionen()),
             Spalte("satz_id", "Stundensatz", "auswahl", 150, optionen=self._satz_optionen),
             Spalte("menge", "Menge", "zahl", 55, tipp="Einheiten je Stück der Unterbaugruppe (leer = 1)", vk=True),
@@ -2848,6 +2858,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         self._wenden_zeigen()
         leiste.addWidget(self.wenden)
         lay.addLayout(leiste)
+        lay.addLayout(self._folge_leiste())
         lay.addLayout(self._vorrichtung_leiste())
         lay.addWidget(hilfe.Hinweis(
             "Laufende Kosten je Stück: Zeit je Einheit × Menge × Stundensatz + Kosten je Einheit × Menge. Rüstzeit "
@@ -3124,6 +3135,8 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
 
     def _zeile_wert(self, art, z, was):
         r = next((x for x in (self.erg or {}).get("zeilen", ()) if x["art"] == art and x["id"] == z.get("id")), None)
+        if r is None and art == "Arbeitsgang" and z.get("id") in ((self.erg or {}).get("inaktiv") or ()):
+            return f"nicht in {(self.erg or {}).get('variante') or 'der Variante'}" if was == "hinweis" else ""
         if r is None:
             return ("Unterbaugruppe fehlt", WARNUNG) if was == "hinweis" else ""
         if was == "zeit":
@@ -3482,6 +3495,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
                     self.ag_tab.felder_neu(n)
         self.mengen = bg_mengen.je_knoten(bg, positionen, self.k)
         self.erg = baugruppe.rechnen(p, self.tabellen, self.saetze, None, self.mengen)
+        self._folge_zeigen()
         if getattr(self, "zeit_feld", None) is not None:
             self.zeit_feld.ohne_teile = not any(t.get("drin") for t in self.teile)
             self.zeit_feld.setzen(bg, self.erg.get("zeiten"))
@@ -3555,9 +3569,10 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
             f"{_text(x['faktor'])}</td><td align=right>{_min(x['zeit_min'])}</td><td align=right>{_euro(x['kosten'])}"
             f"</td><td align=right>{_euro(x['einmal']) if x['einmal'] else ''}</td><td>"
             f"{'Fremdleistung' if x['fremd'] else ''}</td></tr>" for x in e["zeilen"])
-        warn = "".join(f"<li>{t}</li>" for t in e["warnungen"])
+        warn = "".join(f"<li>{t}</li>" for t in e["warnungen"] + [f"Reihenfolge: {x}" for x in e.get("reihenfolge") or ()])
         self.uebersicht.setText(
-            f"<p><b>Nahtlänge je Baugruppe:</b> {naht}</p>"
+            (f"<p><b>Fertigungsvariante im Angebot:</b> {e['variante']}</p>" if e.get("variante") else "")
+            + f"<p><b>Nahtlänge je Baugruppe:</b> {naht}</p>"
             f"<table cellspacing=0 cellpadding=3 border=1><tr><th>Art</th><th>Name</th><th>Unterbaugruppe</th>"
             f"<th>Stück je BG</th><th>Zeit je BG</th><th>Kosten je BG</th><th>einmalig</th><th></th></tr>{zeilen}"
             f"</table>" + (f"<p><b>Warnungen</b></p><ul>{warn}</ul>" if warn else ""))
@@ -3577,7 +3592,8 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         if m:
             r = next((i for i, n in enumerate(self.bg["naehte"]) if str(n.get("nr") or "") == m.group(1)), None)
             return self._springen(reiter["naht"], self.naht_tab, r)
-        m = re.search(r"Stundensatz fehlt \((.+)\)", t) or re.search(r"(?:WARNUNG|FEHLER): (.+?): Unterbaugruppe fehlt", t)
+        m = re.search(r"Stundensatz fehlt \((.+)\)", t) or re.search(r"(?:WARNUNG|FEHLER): (.+?): Unterbaugruppe fehlt", t) \
+            or re.search(r"(?:WARNUNG|FEHLER): (.+?): Zeit bzw\. Preis fehlt", t)
         if m:
             r = next((i for i, a in enumerate(self.bg["arbeitsgaenge"])
                       if (a.get("name") or "Arbeitsgang") == m.group(1)), None)

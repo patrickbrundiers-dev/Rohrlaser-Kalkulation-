@@ -10506,6 +10506,44 @@ def kapitel_baugruppen(i):
            "<i>von Hand</i> – der Wert von Hand geht vor. <b>Aus Zusatzarbeiten …</b> stellt €/kg auf Gewicht, "
            "€/m² auf Oberfläche und €/m auf Länge. Das <b>Gewicht der Baugruppe</b> für das Wenden "
            "([[vorkalkulation_baugruppe]]) ist das Gewicht im Reiter Stammdaten, leer die Summe der Einzelteile.")
+    i.abschnitt("Fertigungsfolge und Fertigungsvarianten", marke="baugruppe_varianten")
+    i.text("Eine Baugruppe lässt sich in verschiedenen Fertigungszuständen anbieten: nur geschweißt, zusätzlich "
+           "mechanisch bearbeitet, beschichtet oder komplett. Der Reiter <b>Fertigungsvarianten</b> im Editor rechnet "
+           "die Varianten nebeneinander, jede aus denselben Daten auf einer eigenen Kopie.", kurz=True)
+    i.tabelle(["Variante", "enthält"], [
+        ["A – geschweißt roh", "Einzelteile, Schweißen, Nachbearbeitung, Prüfung, Abschluss"],
+        ["B – geschweißt + mechanisch", "wie A und die mechanische Bearbeitung"],
+        ["C – geschweißt + Oberfläche", "wie A und Oberflächenvorbereitung und Beschichtung"],
+        ["D – komplett bearbeitet", "alles"],
+        ["Eigene Varianten", "<b>Eigene Variante …</b>: Mechanik und Oberfläche an/aus und einzelne Arbeitsgänge "
+                             "abweichend wählen (z. B. geschweißt + gebohrt + extern verzinkt). A–D bleiben immer"]],
+            [45, 220])
+    i.text("Welche Arbeitsgänge zu einer Variante gehören, folgt aus der <b>Prozessgruppe</b> des Arbeitsgangs "
+           "(Reiter <i>Arbeitsgänge</i>, Spalte <i>Prozessgruppe</i>; <i>automatisch</i> = aus dem Namen: Bohren, "
+           "Gewinde, Fräsen = Mechanik; Strahlen = Oberflächenvorbereitung; Pulvern, Lackieren, Verzinken = "
+           "Oberfläche; Verputzen, Schleifen, Richten, Beizen = Nachbearbeitung; Prüfen, Montage, Verpacken). "
+           "Nachbearbeitung, Prüfung und Abschluss gehören immer dazu, damit Pflichtarbeiten wie Spritzer entfernen "
+           "nicht verschwinden; nur Arbeitsgänge mit Haken <b>nur mit Oberfläche</b> (z. B. Nähte bündig schleifen "
+           "für die Beschichtung) fallen in Varianten ohne Oberfläche weg. Ohne Oberfläche zählen auch die "
+           "Oberflächen-Zusatzarbeiten der Einzelteile nicht.")
+    i.text("Je Variante zeigt die Tabelle Preis je Baugruppe und für die Anzahl (volle Angebotskalkulation mit "
+           "Einzelteilen, Zuschlägen und Gewinn), den Abstand zu A in € und %, eigene Fertigung, Fremdleistung, "
+           "Einmalkosten je Baugruppe (Tooltip: Kosten je Prozessgruppe) und den <b>Status</b>: <i>geprüft</i>, "
+           "<i>Richtwert</i> (Richtwerte oder offene Vorschläge) oder <i>offen</i> (z. B. Fremdleistung ohne Preis). "
+           "Grün ist die günstigste Variante, aber nur, wenn sie vollständig kalkulierbar ist; eine offene Variante "
+           "ist gelb und nie die günstigste. <b>Mengen 1–100 rechnen</b> zeigt den Preis je Baugruppe bei 1, 5, 10, "
+           "25, 50 und 100 Stück (je Menge ein eigener Lauf wie eine Staffelstufe; es wird keine Staffel angelegt).")
+    i.text("Die Auswahl einer Zeile ändert nichts. Erst <b>Für das Angebot übernehmen</b> legt die Variante für "
+           "Angebot, Staffeln und PDF fest; Arbeitsgänge außerhalb der Variante bleiben gespeichert, werden aber "
+           "nicht gerechnet (Hinweis <i>nicht in …</i>). <b>Alle Arbeitsgänge</b> nimmt die Variante zurück; ohne "
+           "Variante rechnet die Baugruppe genau wie bisher.")
+    i.text("<b>Fertigungsfolge:</b> Die Reihenfolge der Arbeitsgänge im Reiter <i>Arbeitsgänge</i> ist die "
+           "Fertigungsfolge (<b>▲ Nach oben</b>, <b>▼ Nach unten</b>, <b>Reihenfolge vorschlagen</b> ordnet nach "
+           "Prozessgruppen). Widersprüche stehen gelb neben den Knöpfen und in der Übersicht, mit Grund: z. B. Bohren "
+           "oder Fräsen nach der Beschichtung (Nachbeschichtung einplanen), Nahtnacharbeit nach der Beschichtung, "
+           "Schweißen nach der mechanischen Bearbeitung. Richten nach dem Verzinken und Vorrichtungen melden nichts. "
+           "<b>Fehlende Preise:</b> Eine Fremdleistung oder ein Arbeitsgang der Mechanik bzw. Oberfläche ohne Zeit "
+           "und ohne Preis rechnet nicht still mit 0 €, sondern meldet <i>Zeit bzw. Preis fehlt</i>.")
     i.abschnitt("Serieneffekt und Rüsten je Los", marke="baugruppe_serie")
     i.text("Wer viele gleiche Baugruppen schweißt, wird schneller. Im Reiter <i>Stammdaten</i> der Baugruppe trägt "
            "<b>Serieneffekt [% je Verdopplung]</b> diese Lernkurve ein (leer = aus); <b>Losgröße zum Rüsten</b> "

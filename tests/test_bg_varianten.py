@@ -205,4 +205,34 @@ assert mz["A"][1] > mz["A"][10] and mz["D"][1] > mz["D"][10], mz
 nah(mz["D"][2], pr["D"], "Menge 2 (= Angebot) gleich Vergleich", 0.01)
 assert mz["A"][10] < mz["D"][10]
 ok("V8 Mengen 1/2/10 je Variante als Mengenlauf: Preis fällt mit der Menge, Menge 2 = Angebotspreis")
+# ------------------------------------------------------------------ V9 Editor: Reiter Fertigungsvarianten
+from rohrlaser.baugruppe_dialog import BaugruppeDialog  # noqa: E402
+
+s.positionen[bi] = dict(s.positionen[bi], baugruppe=baugruppe.speichern(testgruppe()))
+d = BaugruppeDialog(s, s.positionen[bi], s.positionen, s.tabellen, rechnen.stundensaetze(s.tabellen))
+d.reiter.setCurrentIndex(d._var_reiter)             # Wechsel auf den Reiter rechnet den Vergleich
+assert d.var_tab.rowCount() == 4 and d._var_erg is not None
+assert [x["id"] for x in d._var_erg] == ["A", "B", "C", "D"]
+assert all(x["preis"] is not None for x in d._var_erg)
+assert "alle Arbeitsgänge" in d.var_info.text()
+eid = d.variante_neu(dict(name="geschweißt + gebohrt", mech=True, ob=False))
+assert eid == "E1" and d.var_tab.rowCount() == 5
+assert d.variante_uebernehmen("B")
+assert "B – geschweißt + mechanisch" in d.var_info.text() and "✓ im Angebot" in d.var_tab.item(1, 0).text()
+nah(d.erg["eigen"], 119, "Editor rechnet mit Variante B")
+assert d._zeile_wert("Arbeitsgang", dict(id="a5"), "hinweis").startswith("nicht in B")
+assert baugruppe.lesen(d._position()["baugruppe"])["variante"] == "B"
+assert d.variante_aus() and "variante" not in baugruppe.lesen(d._position()["baugruppe"])
+nah(d.erg["eigen"], 122, "ohne Variante wieder alle Arbeitsgänge")
+mz = d.varianten_mengen(mengen=(1, 10))
+assert set(mz) == {"A", "B", "C", "D", "E1"} and d.var_mengen.rowCount() == 5
+assert d.variante_weg("E1") and d.var_tab.rowCount() == 4
+# Fertigungsfolge: Bohren nach Verzinken gemeldet, Vorschlag ordnet
+assert "Bohren nach dem Schweißen" in d.folge_info.text()
+assert d.ag_reihenfolge() and "keine Widersprüche" in d.folge_info.text()
+ids = [a["id"] for a in d.bg["arbeitsgaenge"]]
+assert d.ag_schieben(1, 0) and [a["id"] for a in d.bg["arbeitsgaenge"]][:2] == [ids[1], ids[0]]
+d.reject()
+ok("V9 Editor: Reiter Fertigungsvarianten A–D + eigene, Übernahme B rechnet 119 €, zurück auf alle 122 €, Mengen, "
+   "Fertigungsfolge vorschlagen/schieben")
 print("Alle Varianten-Tests OK")

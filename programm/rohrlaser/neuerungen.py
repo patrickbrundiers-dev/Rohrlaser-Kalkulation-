@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.602", "<b>Schweißbaugruppen: Fertigungsvarianten und Fertigungsfolge</b>: Der neue Reiter "
+                "<i>Fertigungsvarianten</i> rechnet eine Baugruppe als A geschweißt roh, B mit mechanischer "
+                "Bearbeitung, C mit Oberfläche und D komplett nebeneinander, dazu eigene Varianten: Preis je "
+                "Baugruppe, Abstand zu A, eigene Fertigung, Fremdleistung, Status und auf Knopfdruck der Preis bei "
+                "1 bis 100 Stück. Erst <i>Für das Angebot übernehmen</i> legt eine Variante fest, ohne bleibt alles "
+                "wie bisher. Arbeitsgänge haben eine Prozessgruppe und eine Reihenfolge mit Prüfung (z. B. Bohren "
+                "nach der Beschichtung); eine Fremdleistung ohne Preis meldet sich, statt mit 0 € zu rechnen "
+                "[[baugruppe_varianten]].",
+                "Schweißbaugruppen: Fertigungsvarianten A–D und Fertigungsfolge"],
     ["0.9.601", "<b>Sicher erkannte Normteile werden im STEP-Import nicht mehr gemessen</b>: Jedes Teil bis 150 mm "
                 "mit bekannter Norm im Namen bekommt nur noch Art, Hüllmaße, Volumen und 3D-Ansicht – jetzt auch "
                 "Scheiben (DIN 125, DIN 127) und Sicherungsringe (DIN 471, DIN 472), die vorher voll als Blech "
