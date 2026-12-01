@@ -765,10 +765,52 @@ def _liste(shape, typ):
     return out
 
 
-def _flaeche(shape):
+# Zähler der teuren Geometrie-Operationen je Datei (Auftrag Abwicklungskern 01.12.2026, Profiling 2.2): ebene Schnitte,
+# Boolesche Operationen, Treffer der Eigenschaften-Ablage. analysiere_datei setzt sie zurück und legt sie im
+# Tempo-Protokoll ab (phasen["zaehler"]); an den Messwerten ändern sie nichts.
+ZAEHLER = {}
+
+
+def _zaehlen(name, dauer=None):
+    ZAEHLER[name] = ZAEHLER.get(name, 0) + 1
+    if dauer is not None:
+        ZAEHLER[name + "_s"] = ZAEHLER.get(name + "_s", 0.0) + dauer
+
+
+# Fläche und Volumen je Shape nur einmal rechnen (Auftrag Abwicklungskern 01.12.2026): dieselbe Fläche wurde im Mittel
+# 2,6-mal gemessen (Profilmessung, Endwertung, Arten, Kantenkatalog). Schlüssel ist das Shape selbst (gleiche
+# Topologie, Lage und Orientierung, IsEqual), der Wert ist das Ergebnis genau derselben Rechnung: bitgleich. Je Datei
+# geleert (analysiere_datei) und höchstens EIGENSCHAFTEN_MAX Einträge (dann geleert).
+EIGENSCHAFTEN_MAX = 20000
+_EIGENSCHAFTEN = {}
+
+
+def _gemerkt(art, shape, rechnen):
+    try:
+        k = (art, hash(shape))
+    except TypeError:       # kein Shape (sollte nicht vorkommen): einfach rechnen
+        return rechnen(shape)
+    liste = _EIGENSCHAFTEN.get(k)
+    if liste:
+        for s, w in liste:
+            if s.IsEqual(shape):
+                ZAEHLER["ablage_treffer"] = ZAEHLER.get("ablage_treffer", 0) + 1
+                return w
+    w = rechnen(shape)
+    if len(_EIGENSCHAFTEN) >= EIGENSCHAFTEN_MAX:
+        _EIGENSCHAFTEN.clear()
+    _EIGENSCHAFTEN.setdefault(k, []).append((shape, w))
+    return w
+
+
+def _flaeche_rechnen(shape):
     p = GProp_GProps()
     BRepGProp.SurfaceProperties_s(shape, p)
     return p.Mass()
+
+
+def _flaeche(shape):
+    return _gemerkt("A", shape, _flaeche_rechnen)
 
 
 def _kantenlaenge(kante):
@@ -978,7 +1020,37 @@ SCHNITTE_MERKEN = True      # Querschnitt-Suche: gleiche Lagen nur einmal schnei
 
 def _schnitt(shape, z):
     """Konturen der Schnittebene Z = z, größte zuerst: Liste (Fläche, Draht, Schwerpunkt x, y)."""
+    uhr = time.perf_counter()
+    try:
+        return _schnitt_rechnen(shape, z)
+    finally:
+        _zaehlen("schnitte", time.perf_counter() - uhr)
+
+
+# G-B (Patrick 01.12.2026): an Freiformflächen (B-Spline, Extrusion, …) rechnet OpenCascade die Schnittkurve ohne
+# Approximation nur grob; der Querschnitt hing von der Lage im Raum ab (R02 bis 0,7 %). Mit Approximation ist er lageunabhängig
+# und trifft den Sollwert. Körper nur aus Ebenen/Zylindern/Kegeln/Tori bleiben unverändert (bitgleich).
+SCHNITT_FREIFORM_GENAU = True
+_FREIFORM = {}                  # id(shape) -> (shape, bool)
+_ANALYTISCH_TYPEN = (GeomAbs_Plane, GeomAbs_Cylinder, GeomAbs_Cone, GeomAbs_Torus)
+
+
+def _hat_freiform(shape):
+    e = _FREIFORM.get(id(shape))
+    if e is not None and e[0] is shape:
+        return e[1]
+    frei = any(BRepAdaptor_Surface(TopoDS.Face(f)).GetType() not in _ANALYTISCH_TYPEN
+               for f in _liste(shape, TopAbs_FACE))
+    if len(_FREIFORM) > 40:
+        _FREIFORM.clear()
+    _FREIFORM[id(shape)] = (shape, frei)
+    return frei
+
+
+def _schnitt_rechnen(shape, z):
     sec = BRepAlgoAPI_Section(_schnitt_flaechen(shape, z), gp_Pln(gp_Pnt(0, 0, z), gp_Dir(0, 0, 1)), False)
+    if SCHNITT_FREIFORM_GENAU and _hat_freiform(shape):
+        sec.Approximation(True)
     sec.SetRunParallel(True)   # Freiformflächen schneiden ist langsam
     sec.Build()
     kanten = TopTools_HSequenceOfShape()
@@ -1655,6 +1727,9 @@ def _traeger(st, flaeche, x0, y0, x1, y1, waagerecht, form):
     return form, h, b, bemerkung, zusatz
 
 
+KREIS_EXAKT = True      # G-A: Rundrohr-Abwicklung exakt über den Kreis (False = Vieleck wie bis 0.9.604)
+
+
 class _Abwicklung:
     """Abwicklung der Außenkontur (konvexe Hohlprofile): Umfangswinkel und Umfangsposition eines Punkts.
 
@@ -1678,11 +1753,19 @@ class _Abwicklung:
         self.umfang = lauf + math.hypot(pts[0][1] - pts[-1][1], pts[0][2] - pts[-1][2])
         self.versatz = 0.0
         self.versatz = self._u_th(0.0)      # u = 0 genau bei 0°
+        # Rundrohr (alle Punkte der Außenkontur auf einem Kreis): exakt u = R · θ, Umfang 2πR statt über das Vieleck
+        # (bis 0,01 mm daneben, eine Bohrung genau auf 0° lag bei u = Umfang). Patrick 01.12.2026 (G-A).
+        rs = [math.hypot(x - self.cx, y - self.cy) for x, y in zip(xs, ys)]
+        self.r = sum(rs) / len(rs) if KREIS_EXAKT and rs and max(rs) - min(rs) <= 1e-6 * max(rs) else None
+        if self.r:
+            self.umfang = 2 * math.pi * self.r
 
     def theta(self, x, y):
         return (math.degrees(math.atan2(-(x - self.cx), y - self.cy)) - self.ref) % 360
 
     def u(self, x, y):
+        if self.r:
+            return math.radians(self.theta(x, y)) * self.r % self.umfang
         return self._u_th(self.theta(x, y))
 
     def _u_th(self, th):
@@ -1699,6 +1782,10 @@ class _Abwicklung:
     def punkt(self, u):
         """(Winkel, x, y) des Punkts der Außenkontur an der Umfangsposition u."""
         import bisect
+        if self.r:
+            th = math.degrees((u % self.umfang) / self.r)
+            a = math.radians(th + self.ref)
+            return th, self.cx - self.r * math.sin(a), self.cy + self.r * math.cos(a)
         u = (u + self.versatz) % self.umfang
         i = min(max(bisect.bisect_right(self.s, u), 1), len(self.s) - 1)
         s0, s1 = self.s[i - 1], self.s[i]
@@ -2821,10 +2908,24 @@ ENDE_A_SCHWERPUNKT = 1e-6   # Anteil der Länge: Schwerpunkt gilt als mittig (ei
 ENDE_WAND = 0.5         # Längsfläche über mehr als diesen Anteil der Länge: ihre Trägerfläche ist eine Wand
 
 
+_WERTUNG_ZULETZT = []      # [(lok, zmin, zmax, Ergebnis)]: Wendeprüfung und Endprüfung werten dasselbe lok
+
+
 def ende_a_wertung(lok, zmin, zmax):
     """Wertung der beiden Enden im Rohrsystem lok (Z = Achse, Ende A bei zmin): ((Klasse, Fläche) A, (…) B).
     Endmerkmal = zusammenhängende Flächen ab dem Ende, ohne Wände (Längsflächen über mehr als KURZ der Länge); eine
-    Bohrung nahe dem Ende hängt nicht daran und zählt nicht."""
+    Bohrung nahe dem Ende hängt nicht daran und zählt nicht. Dasselbe lok (gleiches Objekt, gleiche Grenzen) wird nur
+    einmal gewertet: mit Ende A = geometrie rechnete die Messung die Wertung zweimal (Wenden und Endprüfung)."""
+    for l_, a_, b_, erg in _WERTUNG_ZULETZT:
+        if l_ is lok and a_ == zmin and b_ == zmax:
+            ZAEHLER["ablage_treffer"] = ZAEHLER.get("ablage_treffer", 0) + 1
+            return erg
+    erg = _ende_a_wertung(lok, zmin, zmax)
+    _WERTUNG_ZULETZT[:] = [(lok, zmin, zmax, erg)]
+    return erg
+
+
+def _ende_a_wertung(lok, zmin, zmax):
     import step_abwicklungskern as ak
     laenge = max(zmax - zmin, 1e-9)
     z_ = gp_Dir(0, 0, 1)
@@ -5067,7 +5168,9 @@ def boolesch(art, a, b, fuzzy=FUZZY):
         op.SetFuzzyValue(fuzzy)
     if BOOLESCH_PARALLEL:
         op.SetRunParallel(True)
+    uhr = time.perf_counter()
     op.Build()
+    _zaehlen("boolesch", time.perf_counter() - uhr)
     return op
 ANBAU_DICKE_MIN = 0.05       # mm, mittlere Dicke 2·V/A darunter: Rechenrest der Booleschen Operation, kein Teil
 ANBAU_KONTAKT = 0.05         # mm, ein eigener Körper gilt als aufgesetzt, wenn er das Rohr so nah berührt
@@ -5095,10 +5198,14 @@ def virtuell_ablegen(form, koerper):
         pass
 
 
-def _volumen(shape):
+def _volumen_rechnen(shape):
     p = GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, p)
     return abs(p.Mass())
+
+
+def _volumen(shape):
+    return _gemerkt("V", shape, _volumen_rechnen)
 
 
 def _flaechen_punkte(face):
@@ -5125,7 +5232,9 @@ def _boolesch(art, a, b):
     op.SetArguments(la)
     op.SetTools(lb)
     op.SetFuzzyValue(FUZZY)
+    uhr = time.perf_counter()
     op.Build()
+    _zaehlen("boolesch", time.perf_counter() - uhr)
     return op.Shape() if op.IsDone() else None
 
 
@@ -7293,6 +7402,8 @@ def analysiere_datei(pfad, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None,
     uhr = time.monotonic()
     import step_abwicklungskern as ak
     n_prot = len(ak.PROTOKOLL)
+    _EIGENSCHAFTEN.clear()
+    ZAEHLER.clear()
     for i in range(1, n + 1):
         if i in gel.gleich and i not in auslassen:
             continue
@@ -7303,6 +7414,7 @@ def analysiere_datei(pfad, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None,
         teile[i] = koerper_messen(gel, i, netz, flach_bis, auslassen)
     ph = gel.info.setdefault("phasen", {})      # Dauer je Schritt (Benchmark, Master-Auftrag 21.11.2026)
     ph.update(messen_s=time.monotonic() - uhr, gemessen=len(teile))
+    ph["zaehler"] = {k: round(v, 3) if isinstance(v, float) else v for k, v in ZAEHLER.items()}
     if ak.MODUS != "aus":           # Abwicklungskern: Methode je Profilmessung (Tempo-Protokoll, Support-Paket)
         ph["abwicklungskern"] = ak.zusammenfassen(ak.PROTOKOLL[n_prot:])
         del ak.PROTOKOLL[:-ak.PROTOKOLL_MAX]        # langer Lauf: nur die letzten Einträge behalten

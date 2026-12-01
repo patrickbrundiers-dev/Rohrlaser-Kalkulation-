@@ -5888,7 +5888,26 @@ def kapitel_step(i):
             "<b>Dauer-Vergleich:</b> Jedes 20. Teil wird zusätzlich wie bisher gerechnet. Die Auswahl richtet sich "
             "nur nach Dateiname und Körper, gleiche Teile werden also immer gleich behandelt. Weicht das Ergebnis "
             "ab, gilt die bisherige Rechnung. Das Tempo-Protokoll (Support-Paket) zählt die Stichproben, "
-            "Abweichungen stehen dort einzeln.")
+            "Abweichungen stehen dort einzeln.",
+            "<b>Nur einmal rechnen:</b> Flächeninhalt und Volumen eines Körpers oder einer Fläche rechnet die Messung "
+            "je Datei nur einmal, auch wenn mehrere Schritte sie brauchen. Die Bewertung der beiden Enden (welches "
+            "ist Ende A) läuft je Rohr nur einmal. Die Ergebnisse bleiben in jeder Stelle gleich, die Messung wird "
+            "schneller.",
+            "<b>Rundrohr exakt:</b> Liegt die Außenkontur auf einem Kreis, rechnet die Messung die Lage am Umfang "
+            "exakt als Radius × Winkel (vorher über ein Vieleck, bis 0,01 mm daneben). Eine Bohrung genau auf 0° "
+            "steht bei 0, nicht am Ende des Umfangs.",
+            "<b>Freiform- und Ovalrohre:</b> Schnitte durch Freiformflächen rechnet OpenCascade mit genauer "
+            "Näherung der Schnittkurve. Der Querschnitt ist dadurch in jeder Lage im Raum gleich (vorher bis 0,7 % "
+            "Unterschied). Rohre nur aus Ebenen und Zylindern rechnen genau wie bisher.",
+            "<b>Zähler im Tempo-Protokoll:</b> Je Datei stehen dort die Zahl und Dauer der ebenen Schnitte und der "
+            "Booleschen Operationen und wie oft ein schon gerechneter Wert wiederverwendet wurde (Support-Paket).")
+    i.text("Genauigkeit gegen Formeln: <i>tests/test_abwicklung_analytisch.py</i> prüft die Messung an Teilen mit "
+           "mathematisch bekanntem Ergebnis (Rundrohr-Umfang 2πR, Bohrung als Schnitt zweier Zylinder, Gehrung "
+           "45° am Quadratrohr, Lage am Umfang u = R · Winkel) und an gedrehten und verschobenen Kopien. "
+           "<i>python werkzeuge/drehprobe.py tests</i> dreht jedes Prüfteil in drei zufällige Lagen bis 5 m vom "
+           "Ursprung und meldet jede Abweichung. Ein Teil darf durch seine Lage im Raum keine andere Abwicklung "
+           "bekommen. Laufzeiten wie im Programm misst <i>python werkzeuge/step_benchmark.py lauf … "
+           "--wie-programm</i>. Bericht: docs/system-audit/ABWICKLUNGSKERN_TEMPO_0112.md.")
     i.text("Prüfen: <i>python werkzeuge/abwicklungskern_vergleich.py tests --bericht bericht.md</i> misst jede Datei "
            "mit beiden Wegen und vergleicht jedes Teil (Toleranz 0,01 mm). Mit <i>--soll "
            "tests/daten/abwicklungskern_soll.json</i> misst es nur den Abwicklungskern und vergleicht mit der "

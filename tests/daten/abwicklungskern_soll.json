@@ -576,6 +576,7 @@
 "gravur": 0.0,
 "gravur_konturen": 0,
 "hinweise": [
+"Ende B: Endkontur unsicher (Endform nicht erkannt), bitte prüfen",
 "Profil nicht erkannt, Fläche manuell prüfen"
 ],
 "innen": 0.0,
@@ -894,8 +895,8 @@
 "gravur": 352.0,
 "gravur_konturen": 2,
 "hinweise": [
-"Wandstärke nicht einheitlich: 3.00 bis 8.00 mm an 64 Messstellen, Profil prüfen",
-"Ende B: Endkontur unsicher (Endform nicht erkannt), bitte prüfen"
+"Ende B: Endkontur unsicher (Endform nicht erkannt), bitte prüfen",
+"Wandstärke nicht einheitlich: 3.00 bis 8.00 mm an 64 Messstellen, Profil prüfen"
 ],
 "innen": 0.0,
 "innen_a": 74.0,
@@ -1687,7 +1688,9 @@
 "geschlossen": null,
 "gravur": 277.321531,
 "gravur_konturen": 2,
-"hinweise": [],
+"hinweise": [
+"Ende B: Endkontur unsicher (Endform nicht erkannt), bitte prüfen"
+],
 "innen": 26.703538,
 "innen_a": 54.0,
 "innen_b": 34.0,
@@ -3329,7 +3332,9 @@
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
-"hinweise": [],
+"hinweise": [
+"Ende B: Endkontur unsicher (Endform nicht erkannt), bitte prüfen"
+],
 "innen": 0.0,
 "innen_a": 0.0,
 "innen_b": 0.0,
@@ -3840,8 +3845,8 @@
 ],
 "step_importengine/I02_EO60x30x2_L800.step": [
 {
-"abm_a": 59.999772,
-"abm_b": 30.000333,
+"abm_a": 59.999995,
+"abm_b": 30.00001,
 "alternative": null,
 "bauteiltyp": "Profil",
 "bohrungen": {},
@@ -3849,17 +3854,17 @@
 "ende_a_gerade": true,
 "ende_b": 145.517589,
 "ende_b_gerade": true,
-"flaeche": 278.221002,
+"flaeche": 278.126335,
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
 "hinweise": [],
 "innen": 0.0,
-"innen_a": 55.999354,
-"innen_b": 26.000339,
+"innen_a": 55.999573,
+"innen_b": 26.00002,
 "innen_konturen": 0,
 "kammern": 1,
-"kontur_umfang": 145.326484,
+"kontur_umfang": 145.326723,
 "konturen": 2,
 "konturen_liste": [
 {
@@ -3890,7 +3895,7 @@
 "laenge": 800.0,
 "profilform": "Elliptisch",
 "schneidweg": 291.035179,
-"wandstaerke": 1.999637
+"wandstaerke": 1.999716
 }
 ],
 "step_importengine/I03_HFO80x30x2_L600.step": [
@@ -7124,8 +7129,10 @@
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
-"hinweise": [],
-"innen": 502.831853,
+"hinweise": [
+"Schnitt auf 0: 10 Schnittfläche(n) genau in der Ebene der Innenwand, mit 0,1 mm Aufmaß gemessen (bewusst abweichend von der STEP, Einstellung „Schnitt auf 0: Aufmaß“)"
+],
+"innen": 500.535002,
 "innen_a": 34.0,
 "innen_b": 34.0,
 "innen_konturen": 5,
@@ -7161,9 +7168,9 @@
 "art": "Rechteckausschnitt",
 "breite": 16.0,
 "durchgehend": true,
-"huellmass": 34.28,
-"laenge": 34.28,
-"schnittlaenge": 100.57,
+"huellmass": 34.05,
+"laenge": 34.05,
+"schnittlaenge": 100.11,
 "seite": "270°",
 "u": 112.27,
 "winkel": 270.0,
@@ -7173,9 +7180,9 @@
 "art": "Rechteckausschnitt",
 "breite": 16.0,
 "durchgehend": true,
-"huellmass": 34.28,
-"laenge": 34.28,
-"schnittlaenge": 100.57,
+"huellmass": 34.05,
+"laenge": 34.05,
+"schnittlaenge": 100.11,
 "seite": "270°",
 "u": 112.27,
 "winkel": 270.0,
@@ -7185,9 +7192,9 @@
 "art": "Rechteckausschnitt",
 "breite": 16.0,
 "durchgehend": true,
-"huellmass": 34.28,
-"laenge": 34.28,
-"schnittlaenge": 100.57,
+"huellmass": 34.05,
+"laenge": 34.05,
+"schnittlaenge": 100.11,
 "seite": "270°",
 "u": 112.27,
 "winkel": 270.0,
@@ -7197,9 +7204,9 @@
 "art": "Rechteckausschnitt",
 "breite": 16.0,
 "durchgehend": true,
-"huellmass": 34.28,
-"laenge": 34.28,
-"schnittlaenge": 100.57,
+"huellmass": 34.05,
+"laenge": 34.05,
+"schnittlaenge": 100.11,
 "seite": "270°",
 "u": 112.27,
 "winkel": 270.0,
@@ -7209,9 +7216,9 @@
 "art": "Rechteckausschnitt",
 "breite": 16.0,
 "durchgehend": true,
-"huellmass": 34.28,
-"laenge": 34.28,
-"schnittlaenge": 100.57,
+"huellmass": 34.05,
+"laenge": 34.05,
+"schnittlaenge": 100.11,
 "seite": "270°",
 "u": 112.27,
 "winkel": 270.0,
@@ -7220,7 +7227,7 @@
 ],
 "laenge": 400.0,
 "profilform": "Quadratrohr",
-"schneidweg": 802.230077,
+"schneidweg": 799.933226,
 "wandstaerke": 3.0
 }
 ],
@@ -7293,7 +7300,7 @@
 "huellmass": 8.0,
 "schnittlaenge": 26.64,
 "seite": null,
-"u": 125.66,
+"u": 0.01,
 "winkel": 0.0,
 "z": 250.0
 }
@@ -8699,6 +8706,7 @@
 "gravur": 0.0,
 "gravur_konturen": 0,
 "hinweise": [
+"Ende A: Endkontur unsicher (Flächen am Ende: komplex, Messung: gerade), bitte prüfen",
 "Offenes Rohr: Rohr 60 × 50 mm, quer zur offenen Seite 10 mm größer als das Teil, damit nichts wegfällt (der Radius R6 beginnt erst nach den Schenkelenden)",
 "Offenes Rohr: aus dem Rohr gelasert, offene Seite (54.0 mm breit) bis auf je einen Ring 2 mm an Ende A und B ausgeschnitten (vorher U-Profil) – Profil prüfen"
 ],
@@ -8727,7 +8735,7 @@
 "durchgehend": true,
 "form": "komplex",
 "gehrung": null,
-"huellmass": 67.06,
+"huellmass": 67.04,
 "schnittlaenge": 233.65,
 "seite": null,
 "u": null,
@@ -8887,6 +8895,7 @@
 "gravur": 0.0,
 "gravur_konturen": 0,
 "hinweise": [
+"Ende A: Endkontur unsicher (Flächen am Ende: komplex, Messung: gerade), bitte prüfen",
 "Offenes Rohr: Rohr 60 × 50 mm, quer zur offenen Seite 10 mm größer als das Teil, damit nichts wegfällt (der Radius R6 beginnt erst nach den Schenkelenden)",
 "Offenes Rohr: aus dem Rohr gelasert, offene Seite (54.0 mm breit) bis auf je einen Ring 2 mm an Ende A und B ausgeschnitten (vorher U-Profil) – Profil prüfen"
 ],
@@ -8915,7 +8924,7 @@
 "durchgehend": true,
 "form": "komplex",
 "gehrung": null,
-"huellmass": 67.06,
+"huellmass": 67.04,
 "schnittlaenge": 233.65,
 "seite": null,
 "u": null,
@@ -9124,6 +9133,8 @@
 "gravur": 0.0,
 "gravur_konturen": 0,
 "hinweise": [
+"Ende A: Endkontur unsicher (Flächen am Ende: komplex, Messung: gerade), bitte prüfen",
+"Ende B: Endkontur unsicher (Flächen am Ende: komplex, Messung: gerade), bitte prüfen",
 "Offenes Rohr: Rohr 60 × 50 mm, quer zur offenen Seite 10 mm größer als das Teil, damit nichts wegfällt (der Radius R6 beginnt erst nach den Schenkelenden)",
 "Offenes Rohr: aus dem Rohr gelasert, offene Seite (54.0 mm breit) bis auf je einen Ring 2 mm an Ende A und B ausgeschnitten (vorher Blech gekantet) – Profil prüfen"
 ],
@@ -9653,6 +9664,7 @@
 "gravur": 0.0,
 "gravur_konturen": 0,
 "hinweise": [
+"Ende B: Endkontur unsicher (Flächen am Ende: komplex, Messung: gerade), bitte prüfen",
 "Offenes Rohr: Rohr 50 × 35 mm, quer zur offenen Seite 5 mm größer als das Teil, damit nichts wegfällt (der Radius R6 beginnt erst nach den Schenkelenden)",
 "Offenes Rohr: aus dem Rohr gelasert, offene Seite (44.0 mm breit) bis auf je einen Ring 2 mm an Ende A und B ausgeschnitten (vorher U-Profil) – Profil prüfen"
 ],
@@ -9669,7 +9681,7 @@
 "durchgehend": true,
 "form": "komplex",
 "gehrung": null,
-"huellmass": 296.97,
+"huellmass": 297.43,
 "schnittlaenge": 1477.72,
 "seite": null,
 "u": null,
@@ -9757,6 +9769,7 @@
 "gravur": 0.0,
 "gravur_konturen": 0,
 "hinweise": [
+"Ende B: Endkontur unsicher (Flächen am Ende: komplex, Messung: gerade), bitte prüfen",
 "Offenes Rohr: Rohr 50 × 35 mm, quer zur offenen Seite 5 mm größer als das Teil, damit nichts wegfällt (der Radius R6 beginnt erst nach den Schenkelenden)",
 "Offenes Rohr: aus dem Rohr gelasert, offene Seite (44.0 mm breit) bis auf je einen Ring 2 mm an Ende A und B ausgeschnitten (vorher U-Profil) – Profil prüfen"
 ],
@@ -9773,7 +9786,7 @@
 "durchgehend": true,
 "form": "komplex",
 "gehrung": null,
-"huellmass": 296.97,
+"huellmass": 297.43,
 "schnittlaenge": 1477.72,
 "seite": null,
 "u": null,
@@ -11517,7 +11530,7 @@
 "6.0": 1,
 "8.0": 1
 },
-"ende_a": 160.0,
+"ende_a": 159.999993,
 "ende_a_gerade": true,
 "ende_b": 184.782689,
 "ende_b_gerade": false,
@@ -11621,7 +11634,7 @@
 ],
 "laenge": 800.0,
 "profilform": "Rechteckrohr",
-"schneidweg": 2070.153847,
+"schneidweg": 2070.153841,
 "wandstaerke": 3.0
 },
 "gravur": 15.707963,
@@ -11994,7 +12007,7 @@
 "ende_a_gerade": true,
 "ende_b": 193.132745,
 "ende_b_gerade": true,
-"flaeche": 373.717112,
+"flaeche": 373.69919,
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
@@ -12004,7 +12017,7 @@
 "innen_b": 36.0,
 "innen_konturen": 0,
 "kammern": 1,
-"kontur_umfang": 193.132739,
+"kontur_umfang": 193.132741,
 "konturen": 2,
 "konturen_liste": [
 {
@@ -12035,12 +12048,12 @@
 "laenge": 1000.0,
 "profilform": "Rechteckrohr",
 "schneidweg": 386.26549,
-"wandstaerke": 1.999999
+"wandstaerke": 2.0
 }
 ],
 "step_regression/R02_RR42-4x2_L1000_Freiform.step": [
 {
-"abm_a": 42.399917,
+"abm_a": 42.4,
 "abm_b": 0.0,
 "alternative": null,
 "bauteiltyp": "Profil",
@@ -12049,17 +12062,17 @@
 "ende_a_gerade": true,
 "ende_b": 133.203529,
 "ende_b_gerade": true,
-"flaeche": 254.076947,
+"flaeche": 253.837834,
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
 "hinweise": [],
 "innen": 0.0,
-"innen_a": 38.399925,
+"innen_a": 38.4,
 "innen_b": 0.0,
 "innen_konturen": 0,
 "kammern": 1,
-"kontur_umfang": 133.203305,
+"kontur_umfang": 133.203529,
 "konturen": 2,
 "konturen_liste": [
 {
@@ -12090,7 +12103,7 @@
 "laenge": 1000.0,
 "profilform": "Rundrohr",
 "schneidweg": 266.407057,
-"wandstaerke": 1.999988
+"wandstaerke": 2.0
 }
 ],
 "step_regression/R03_RE60x40x2_L1000_gedreht.step": [
@@ -12205,7 +12218,7 @@
 ],
 "step_regression/R05_QR40x3_L1000_Merkmale_Freiform.step": [
 {
-"abm_a": 40.000004,
+"abm_a": 40.000001,
 "abm_b": 0.0,
 "alternative": null,
 "bauteiltyp": "Profil",
@@ -12216,17 +12229,17 @@
 "ende_a_gerade": true,
 "ende_b": 179.699117,
 "ende_b_gerade": false,
-"flaeche": 420.838956,
+"flaeche": 420.823149,
 "geschlossen": null,
 "gravur": 58.0,
 "gravur_konturen": 1,
 "hinweise": [],
 "innen": 122.831853,
-"innen_a": 34.000004,
-"innen_b": 34.000004,
+"innen_a": 34.000001,
+"innen_b": 34.000001,
 "innen_konturen": 5,
 "kammern": 1,
-"kontur_umfang": 149.699108,
+"kontur_umfang": 149.699112,
 "konturen": 7,
 "konturen_liste": [
 {
@@ -12259,9 +12272,9 @@
 "durchmesser": 5.0,
 "huellmass": 5.0,
 "schnittlaenge": 15.71,
-"seite": "180°",
-"u": 74.85,
-"winkel": 180.0,
+"seite": "270°",
+"u": 112.27,
+"winkel": 270.0,
 "z": 100.0
 },
 {
@@ -12270,9 +12283,9 @@
 "durchmesser": 5.0,
 "huellmass": 5.0,
 "schnittlaenge": 15.71,
-"seite": "180°",
-"u": 74.85,
-"winkel": 180.0,
+"seite": "270°",
+"u": 112.27,
+"winkel": 270.0,
 "z": 150.0
 },
 {
@@ -12281,9 +12294,9 @@
 "durchmesser": 5.0,
 "huellmass": 5.0,
 "schnittlaenge": 15.71,
-"seite": "180°",
-"u": 74.85,
-"winkel": 180.0,
+"seite": "270°",
+"u": 112.26,
+"winkel": 270.0,
 "z": 200.0
 },
 {
@@ -12292,9 +12305,9 @@
 "durchmesser": 5.0,
 "huellmass": 5.0,
 "schnittlaenge": 15.71,
-"seite": "180°",
-"u": 74.85,
-"winkel": 180.0,
+"seite": "270°",
+"u": 112.26,
+"winkel": 270.0,
 "z": 250.0
 },
 {
@@ -12303,9 +12316,9 @@
 "durchgehend": false,
 "laenge": 24.0,
 "schnittlaenge": 58.0,
-"seite": "270°",
-"u": 112.27,
-"winkel": 270.0,
+"seite": "0°",
+"u": 0.0,
+"winkel": 0.0,
 "z": 402.5
 },
 {
@@ -12315,16 +12328,16 @@
 "huellmass": 20.0,
 "laenge": 20.0,
 "schnittlaenge": 60.0,
-"seite": "0°",
-"u": 0.0,
-"winkel": 0.0,
+"seite": "90°",
+"u": 37.42,
+"winkel": 90.0,
 "z": 610.0
 }
 ],
 "laenge": 1000.0,
 "profilform": "Quadratrohr",
 "schneidweg": 452.230088,
-"wandstaerke": 2.999999
+"wandstaerke": 3.0
 }
 ],
 "step_regression/R06_RE40x30x3_L920_Langloecher.step": [
@@ -14039,19 +14052,17 @@
 "abm_a": 8.0,
 "abm_b": 0.0,
 "alternative": null,
-"bauteiltyp": "Profil",
+"bauteiltyp": "Drehteil",
 "bohrungen": {},
 "ende_a": 0.0,
 "ende_a_gerade": false,
 "ende_b": 0.0,
 "ende_b_gerade": false,
-"flaeche": 50.265482,
+"flaeche": 0.0,
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
-"hinweise": [
-"Rundstahl: wird noch nicht kalkuliert, Konturen nicht ausgewertet"
-],
+"hinweise": [],
 "innen": 0.0,
 "innen_a": 0.0,
 "innen_b": 0.0,
@@ -14061,7 +14072,7 @@
 "konturen": 0,
 "konturen_liste": [],
 "laenge": 20.0,
-"profilform": "Rundstahl",
+"profilform": "Drehteil",
 "schneidweg": 0.0,
 "wandstaerke": 0.0
 },
@@ -14069,19 +14080,17 @@
 "abm_a": 8.0,
 "abm_b": 0.0,
 "alternative": null,
-"bauteiltyp": "Profil",
+"bauteiltyp": "Drehteil",
 "bohrungen": {},
 "ende_a": 0.0,
 "ende_a_gerade": false,
 "ende_b": 0.0,
 "ende_b_gerade": false,
-"flaeche": 50.265482,
+"flaeche": 0.0,
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
-"hinweise": [
-"Rundstahl: wird noch nicht kalkuliert, Konturen nicht ausgewertet"
-],
+"hinweise": [],
 "innen": 0.0,
 "innen_a": 0.0,
 "innen_b": 0.0,
@@ -14091,7 +14100,7 @@
 "konturen": 0,
 "konturen_liste": [],
 "laenge": 20.0,
-"profilform": "Rundstahl",
+"profilform": "Drehteil",
 "schneidweg": 0.0,
 "wandstaerke": 0.0
 },
@@ -14099,19 +14108,17 @@
 "abm_a": 8.0,
 "abm_b": 0.0,
 "alternative": null,
-"bauteiltyp": "Profil",
+"bauteiltyp": "Drehteil",
 "bohrungen": {},
 "ende_a": 0.0,
 "ende_a_gerade": false,
 "ende_b": 0.0,
 "ende_b_gerade": false,
-"flaeche": 50.265482,
+"flaeche": 0.0,
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
-"hinweise": [
-"Rundstahl: wird noch nicht kalkuliert, Konturen nicht ausgewertet"
-],
+"hinweise": [],
 "innen": 0.0,
 "innen_a": 0.0,
 "innen_b": 0.0,
@@ -14121,7 +14128,7 @@
 "konturen": 0,
 "konturen_liste": [],
 "laenge": 20.0,
-"profilform": "Rundstahl",
+"profilform": "Drehteil",
 "schneidweg": 0.0,
 "wandstaerke": 0.0
 },
@@ -14129,19 +14136,17 @@
 "abm_a": 8.0,
 "abm_b": 0.0,
 "alternative": null,
-"bauteiltyp": "Profil",
+"bauteiltyp": "Drehteil",
 "bohrungen": {},
 "ende_a": 0.0,
 "ende_a_gerade": false,
 "ende_b": 0.0,
 "ende_b_gerade": false,
-"flaeche": 50.265482,
+"flaeche": 0.0,
 "geschlossen": null,
 "gravur": 0.0,
 "gravur_konturen": 0,
-"hinweise": [
-"Rundstahl: wird noch nicht kalkuliert, Konturen nicht ausgewertet"
-],
+"hinweise": [],
 "innen": 0.0,
 "innen_a": 0.0,
 "innen_b": 0.0,
@@ -14151,7 +14156,7 @@
 "konturen": 0,
 "konturen_liste": [],
 "laenge": 20.0,
-"profilform": "Rundstahl",
+"profilform": "Drehteil",
 "schneidweg": 0.0,
 "wandstaerke": 0.0
 }
