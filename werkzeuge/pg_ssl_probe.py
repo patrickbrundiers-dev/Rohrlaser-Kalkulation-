@@ -36,7 +36,8 @@ def probe(bin_ordner, ordner):
         s.einrichten("Probe", "PB", "Probe-PW-123")
         import psycopg
         with psycopg.connect(host="127.0.0.1", port=s.port, dbname=sb.DATENBANK, user=sb.login_name("PB"),
-                             password="Probe-PW-123", sslmode="verify-ca", sslrootcert=str(s.daten / "ca.crt"),
+                             password="Probe-PW-123", sslmode="verify-full",
+                             sslrootcert=str(s.daten / "Zertifikate" / "ca" / "ca.crt"),
                              connect_timeout=20) as c:
             tls = c.execute("SELECT ssl, version, cipher FROM pg_stat_ssl WHERE pid = pg_backend_pid()").fetchone()
             assert tls and tls[0], "Verbindung nicht verschlüsselt"

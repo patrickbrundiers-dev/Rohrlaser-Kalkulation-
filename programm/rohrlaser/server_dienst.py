@@ -769,6 +769,17 @@ class Waechter:
         self.ausgabe(f"Dienst-Auftrag {nr} {art}: {zustand} – {ergebnis}")
         return zustand
 
+    def zertifikate_kurz(self):
+        """Zustand der Zertifikate für die Verwaltung (Ablauf, Fehler, Server-Code), höchstens alle 10 min neu
+        gelesen (Auftrag 01.12.2026). Ohne Geheimnisse."""
+        from . import zertifikate as Z
+        jetzt = time.monotonic()
+        merk = getattr(self, "_zert", None)
+        if merk is None or jetzt - merk[0] > 600:
+            merk = (jetzt, Z.kurz(self.server.daten))
+            self._zert = merk
+        return merk[1]
+
     def runde(self, con=None):
         """Eine Runde. Aufträge der Verwaltung (Sicherung vor dem Update) laufen auch, wenn ein anderer Teil der
         Runde scheitert (Echttest 29.11.2026: Sicherung erst nach Neustart des Dienstes); der Fehler kommt danach."""
@@ -795,7 +806,8 @@ class Waechter:
                 self._tabellen = True
             if time.monotonic() - self._zuletzt >= LEBENSZEICHEN_S:
                 self.vorher = systemwerte(self.server.daten, self.vorher)
-                lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server)), self.seit, self.version)
+                lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server),
+                                        zertifikate=self.zertifikate_kurz()), self.seit, self.version)
                 self._zuletzt = time.monotonic()
                 self.sicherungen_melden(con)
             for login, adresse in fehlversuche(self.leser.neue_zeilen()):
