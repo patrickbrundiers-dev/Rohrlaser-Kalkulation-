@@ -1,3 +1,0 @@
-[('zylinder', 50.8, (0.0, 300.00000002804956)), ('eben', 0, None), ('eben', 0, None), ('zylinder', 397.89, (-50.893990843588455, 50.84048345878918)), ('zylinder', 48.69, (0.0, 35.0)), ('zylinder', 48.69, (35.0, 273.27993445697894))]
--> (['Sackbohrung'], ['Querbohrung'])
-sack: ['Sackbohrung']
