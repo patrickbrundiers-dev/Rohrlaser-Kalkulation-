@@ -1,7 +1,7 @@
 """Update für Rohrlaser Auslastung (ohne Qt) – nur aus einer Update-Datei (.rlupdate), nie aus dem Internet.
 
 Seit 01.12.2026 (Patrick: „Updates nur noch über .rlupdate“, „Programm darf nicht mit dem Internet kommunizieren“)
-gibt es keine Online-Suche und keinen GitHub-Download mehr. Die Update-Datei der Auslastung
+gibt es keine Online-Suche und keinen Download mehr. Die Update-Datei der Auslastung
 (Rohrlaser-Auslastung-Update.rlupdate) hat denselben Container wie die der Kalkulation (update_verteilen: ZIP mit
 Update.json, Update.json.sig, Paketen), gekennzeichnet als Komponente „auslastung“. Laden, Prüfen und Austauschen
 (mit Journal und Zurückstellen bei einem Fehler) übernimmt rohrlaser.update unverändert; hier steht nur, was für

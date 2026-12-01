@@ -121,7 +121,7 @@ jobs:
         run: >
           python programm/auslastung_update_paket.py --programm dist/Rohrlaser-Auslastung --ziel update_dateien
           --stand ${{ env.RLA_STAND }} --in-programm --offline Rohrlaser-Auslastung-Update.rlupdate
-          --adresse "https://github.com/${{ env.UPDATE_REPO }}/releases/download/${{ env.UPDATE_TAG }}/"
+          --adresse ""
       - name: Online-Update testen (Programm mit offenem Fenster tauscht alle eigenen Dateien aus, läuft danach)
         shell: pwsh
         run: |

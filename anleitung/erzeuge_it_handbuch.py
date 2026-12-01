@@ -1005,7 +1005,7 @@ def kapitel_betrieb(i):
             "<i>Update.json.sig</i> mit der Schlüssel-ID. Kalkulation/Server und Auslastung signieren mit "
             "getrennten Kontexten; eine Datei der einen Komponente gilt nie für die andere.",
             "Im Programm steht nur der <b>öffentliche</b> Schlüssel (<i>update_schluessel.py</i>). Der private "
-            "Schlüssel liegt nur als Secret im Build (GitHub Actions), nie im Programm, Repository oder Setup.",
+            "Schlüssel liegt nur beim Herausgeber (geschützte Build-Umgebung), nie im Programm, Repository oder Setup.",
             "<b>Rotation</b>: neuen Schlüssel erzeugen (<i>werkzeuge/lizenz_werkzeug.py update-secret</i>), den "
             "öffentlichen Teil mit neuer ID zusätzlich in <i>update_schluessel.py</i> eintragen und diese Version "
             "noch mit dem alten Schlüssel signiert verteilen. Ab der nächsten Version mit dem neuen Schlüssel "

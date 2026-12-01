@@ -3,7 +3,7 @@
 Aufruf:
   python programm/update_paket.py --programm dist/Rohrlaser-Angebotskalkulation --ziel update_dateien
          --stand 57 [--commit SHA] [--adresse URL] [--in-programm]
---adresse      Adresse der Pakete (Release update-dateien im Repository Rohrlaser-Updates), steht in der Dateiliste
+--adresse      nur noch Information in der Dateiliste (Vorgabe leer: keine Herkunftsadresse in der Update-Datei)
 --in-programm  Dateiliste und Signatur zusätzlich in den Programmordner legen (kommt so ins ZIP: installierter Stand)
 --offline DATEI  zusätzlich die Update-Datei (.rlupdate) für Offline-Updates und Update-Ordner schreiben
                (Dateiliste, Signatur, alle Pakete; Release „download“, Update-Center → Update-Datei einspielen)
@@ -106,7 +106,6 @@ def konsole_sicher():
             pass
 
 
-UPDATE_REPO = "patrickbrundiers-dev/Rohrlaser-Updates"    # nur Build (Release-Werkzeug), nie im Programm
 
 
 def main(argv=None):
@@ -128,7 +127,7 @@ def main(argv=None):
     ap.add_argument("--stand", required=True, type=int)
     ap.add_argument("--commit", default="")       # nicht mehr öffentlich (Audit H4); nur noch angenommen
     # Ordner der Dateiliste im Release (nur zur Information in der Dateiliste; das Programm lädt nichts aus dem Internet)
-    ap.add_argument("--adresse", default=f"https://github.com/{UPDATE_REPO}/releases/download/update-dateien/")
+    ap.add_argument("--adresse", default="")
     ap.add_argument("--aenderung")
     ap.add_argument("--in-programm", action="store_true")
     ap.add_argument("--offline")

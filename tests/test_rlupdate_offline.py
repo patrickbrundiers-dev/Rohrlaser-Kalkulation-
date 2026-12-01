@@ -322,6 +322,25 @@ try:
     dns, tcp = oeffentlich()
     assert dns == [] and tcp == [], (dns, tcp)
     ok("abgeschaltet: Fracht-Live-Tarife, OCI-Hintergrund und Shop-Abruf, Browser und externe Links")
+
+    # Patrick 01.12.2026: nichts im ausgelieferten Programm (Quelltext, Texte, Anleitung, IT-Handbuch, Setup) lässt
+    # auf die Ablage des Quellcodes schließen; der Build prüft dasselbe am fertigen Programmordner (release_pruefen)
+    wurzel = Path(__file__).resolve().parent.parent
+    verboten = ("github", "patrickbrundiers", "rohrlaser-updates", "rohrlaser-kalkulation-/")
+    dateien = [p for ordner in ("programm/rohrlaser", "programm/rl_auslastung", "programm/step_messung",
+                                "programm/installer") for p in (wurzel / ordner).rglob("*") if p.is_file()]
+    dateien += [wurzel / "programm" / n for n in ("start.py", "start_auslastung.py", "rohrlaser.spec", "auslastung.spec")]
+    dateien += [wurzel / "anleitung" / n for n in ("erzeuge_anleitung.py", "erzeuge_it_handbuch.py", "bilder.py")]
+    funde = []
+    for datei in dateien:
+        if datei.suffix.lower() in (".png", ".ico", ".jpg", ".pyc"):
+            continue
+        for nr, zeile in enumerate(datei.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            z = zeile.lower().replace('".github" / "workflows"', "")    # Build liest paket.yml (kein Text)
+            if any(v in z for v in verboten):
+                funde.append(f"{datei.relative_to(wurzel)}:{nr}: {zeile.strip()[:100]}")
+    assert not funde, "Hinweis auf die Quellcode-Ablage:\n" + "\n".join(funde)
+    ok(f"kein Hinweis auf GitHub/Quellcode-Ablage in {len(dateien)} ausgelieferten Quell- und Textdateien")
 finally:
     netzschutz.deaktivieren()
     socket.getaddrinfo, socket.socket.connect, socket.socket.sendto = _gai, _connect, _sendto

@@ -73,13 +73,13 @@ def _netzschutz():
     from . import netzschutz
     v = netzschutz.versuche()
     if not netzschutz.aktiv():
-        return _befund("Netz", "Netzschutz", WARNUNG, "nicht aktiv (nur beim Start aus dem Quelltext)",
+        return _befund("Netzschutz", "Netzschutz", WARNUNG, "nicht aktiv (nur beim Start aus dem Quelltext)",
                        "Das ausgelieferte Programm setzt den Netzschutz beim Start selbst.")
     if v:
         ziele = ", ".join(sorted({f"{x['ziel']} ({x['ip']})" for x in v})[:5])
-        return _befund("Netz", "Netzschutz", WARNUNG, f"aktiv; {len(v)} Verbindung(en) nach außen abgewiesen: {ziele}",
+        return _befund("Netzschutz", "Netzschutz", WARNUNG, f"aktiv; {len(v)} Verbindung(en) nach außen abgewiesen: {ziele}",
                        "Liegt das Ziel im Firmennetz, das Netz in Netz-intern.txt im Programmordner eintragen.")
-    return _befund("Netz", "Netzschutz", OK, "aktiv; keine Verbindung nach außen versucht")
+    return _befund("Netzschutz", "Netzschutz", OK, "aktiv; keine Verbindung nach außen versucht")
 
 
 def _ordner(q):

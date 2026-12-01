@@ -9,7 +9,8 @@ Aufruf:
 pruefen         bricht ab (Rückgabe 1), wenn etwas im Programmordner liegt, das nicht zur Kundenverteilung gehört:
                 Schlüssel und Zertifikate mit privatem Teil, Lizenzen, Datenbanken, Logs, Daten/Angebote/Update-Ordner,
                 Tests, das Lizenz-Werkzeug, eigener Quelltext (.py nur in der Positivliste PY_ERLAUBT) oder der Wert
-                eines Secrets (Umgebungsvariablen in SECRETS, auch als rohe Bytes).
+                eines Secrets (Umgebungsvariablen in SECRETS, auch als rohe Bytes) oder ein Hinweis auf die
+                Quellcode-Ablage (HERKUNFT: Konto- und Repository-Namen).
                 --kompiliert (Plan „Quellcode schützen“ Q3): zusätzlich Abbruch, wenn ein eigenes Modul (rohrlaser.*,
                 step_*) als Bytecode im PYZ-Archiv einer .exe steckt oder eine .exe kein übersetztes eigenes Modul hat.
                 Braucht PyInstaller (liest die Archive der .exe).
@@ -40,6 +41,11 @@ NAME_VERBOTEN = {"portabel.ini", "update.json.sig", "sperrliste.json", "lizenz-w
 PY_ERLAUBT = ("STEP-Import/_internal/OCP/",)
 # Umgebungsvariablen mit geheimen Werten: tauchen sie (oder ihre Base64-Bytes) in einer Datei auf, bricht der Build ab
 SECRETS = ("UPDATE_SIGNATUR", "SIGNATUR_PFX_PASSWORT", "UPDATES_TOKEN", "GH_TOKEN")
+# Patrick 01.12.2026: nichts im ausgelieferten Programm darf auf die Ablage des Quellcodes schließen lassen
+# (Konto- und Repository-Namen); taucht einer davon in einer Datei auf, bricht der Build ab
+HERKUNFT = (("Hinweis auf die Quellcode-Ablage", b"patrickbrundiers-dev"),
+            ("Hinweis auf die Quellcode-Ablage", b"Rohrlaser-Updates"),
+            ("Hinweis auf die Quellcode-Ablage", b"Rohrlaser-Kalkulation-/"))
 # ein echter privater Schlüssel im PEM-Format (nur der Kopf allein steht auch in OpenSSL-Bibliotheken)
 _PEM = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE[ ]KEY-----\s*[A-Za-z0-9+/=]{40}")
 STUECK = 4 << 20
@@ -87,7 +93,7 @@ def pruefen(ordner, umgebung=None):
     umgebung = os.environ if umgebung is None else umgebung
     if not ordner.is_dir():
         return [f"{ordner} ist kein Ordner"]
-    muster = _muster(umgebung)
+    muster = _muster(umgebung) + list(HERKUNFT)
     befunde = []
     for p in sorted(ordner.rglob("*")):
         rel = p.relative_to(ordner).as_posix()

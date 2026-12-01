@@ -4,7 +4,7 @@
 Aufruf:
   python programm/auslastung_update_paket.py --programm dist/Rohrlaser-Auslastung --ziel update_dateien --stand 12
          [--adresse URL] [--in-programm]
---adresse      Adresse der Pakete (Release auslastung-dateien im Repository Rohrlaser-Updates), steht in der Liste
+--adresse      nur noch Information in der Liste (Vorgabe leer: keine Herkunftsadresse in der Update-Datei)
 --in-programm  Dateiliste und Signatur zusätzlich in den Programmordner legen (kommt so ins ZIP: installierter Stand)
 
 Signatur: mit dem privaten Update-Schlüssel aus der Umgebungsvariable UPDATE_SIGNATUR (Base64 der 32 Byte, GitHub-
@@ -49,7 +49,6 @@ def signieren(ziel, umgebung=None):
     return sid
 
 
-UPDATE_REPO = "patrickbrundiers-dev/Rohrlaser-Updates"    # nur Build (Release-Werkzeug), nie im Programm
 
 
 def main(argv=None):
@@ -58,7 +57,7 @@ def main(argv=None):
     ap.add_argument("--ziel", required=True)
     ap.add_argument("--stand", required=True, type=int)
     # nur zur Information in der Dateiliste (das Programm lädt nichts aus dem Internet, 01.12.2026)
-    ap.add_argument("--adresse", default=f"https://github.com/{UPDATE_REPO}/releases/download/auslastung-dateien/")
+    ap.add_argument("--adresse", default="")
     ap.add_argument("--in-programm", action="store_true")
     ap.add_argument("--offline", help=f"zusätzlich die Update-Datei schreiben (z. B. {A.DATEINAME})")
     a = ap.parse_args(argv)

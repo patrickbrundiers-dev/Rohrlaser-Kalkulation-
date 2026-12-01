@@ -930,8 +930,7 @@ def kapitel_start(i):
            "das schlecht. Für eine Kopie auf OneDrive oder ein Netzlaufwerk ist der <b>zweite Sicherungsordner</b> da "
            "([[datensicherung]]).")
     i.abschnitt("Programm installieren")
-    i.liste("Im <b>Download-Bereich</b> (github.com/patrickbrundiers-dev/Rohrlaser-Updates, <i>Releases → "
-            "download</i>) die Datei <b>Rohrlaser-Angebotskalkulation-Setup.exe</b> herunterladen.",
+    i.liste("Die Datei <b>Rohrlaser-Angebotskalkulation-Setup.exe</b> vom Herausgeber besorgen (USB-Stick, Netzlaufwerk oder Link).",
             "Beim ersten Mal: rechte Maustaste auf die Datei → <i>Eigenschaften</i> → unten <i>Zulassen</i> anhaken → "
             "OK ([[windows_warnungen]]). Dann das Setup starten.",
             "Warnt Windows trotzdem, siehe [[windows_warnungen]]. Das Setup fragt nach der Desktop-Verknüpfung "
@@ -1035,7 +1034,7 @@ def kapitel_start(i):
             "<i>Auf Gerät zulassen</i>. Den Fehlalarm bitte an Microsoft melden "
             "(www.microsoft.com/wdsi/filesubmission, Datei hochladen, „Incorrectly detected as malware“); "
             "nach der Prüfung nimmt Microsoft die Erkennung meist innerhalb weniger Tage zurück.",
-            "Ob ZIP oder Setup unverändert von GitHub kommen, zeigt die Prüfsumme: im Release liegen "
+            "Ob ZIP oder Setup unverändert ankommen, zeigt die Prüfsumme: daneben liegen "
             "<i>Rohrlaser-Angebotskalkulation.zip.sha256</i> und <i>Rohrlaser-Angebotskalkulation-Setup.exe.sha256</i>. "
             "In PowerShell <i>Get-FileHash</i> mit dem Dateinamen eingeben; die Zahl muss gleich sein.",
             "Wer Adminrechte hat, kann zusätzlich den Programmordner unter <i>Viren- &amp; Bedrohungsschutz → "
@@ -18445,7 +18444,7 @@ STECKBRIEFE = {
                    "Hauptfenster mit den Reitern Start, Angebote, Versand, Fertigung, Lager, Kunden, Frachtkosten, "
                    "Zukaufartikel, Einstellungen"),
     "start": ("Programm installieren oder portabel entpacken, Windows-Warnungen, erster Start.",
-              "Download-Bereich auf GitHub (Rohrlaser-Updates, <i>download</i>); im Programm der Reiter <i>Start</i>"),
+              "Setup-Datei bzw. ZIP vom Herausgeber; im Programm der Reiter <i>Start</i>"),
     "schnellstart": ("Einmal durch ein ganzes Angebot, vom Anlegen bis zum PDF.",
                      "Reiter <i>Angebote</i> und das geöffnete Angebot"),
     "einfacher_modus": ("Eine Kalkulation geführt in fünf Schritten erstellen, vom Kunden bis zum Angebots-PDF, ohne die "

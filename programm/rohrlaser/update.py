@@ -44,12 +44,10 @@ from pathlib import Path
 from . import NAME, PROGRAMM_ID, VERSION
 
 DATEILISTE = "Update.json"
-SPERRLISTE = "Sperrliste.json"      # Lizenz: signierte Sperrliste, neben Update.json im Release update-dateien
+SPERRLISTE = "Sperrliste.json"      # Lizenz: signierte Sperrliste, neben Update.json in der Update-Datei
 ARBEITSORDNER = "_update"           # im Programmordner: Download, Zwischenstand und alte Dateien
 VORIGE = "_vorige"                  # im Programmordner: Dateien der vorigen Version (vorige_version, 19.11.2026)
-# Dateiliste und Pakete liegen im Release "update-dateien" des öffentlichen Repositorys Rohrlaser-Updates: das
-# Programm-Repository ist privat, seine Release-Dateien lassen sich ohne Anmeldung nicht laden (404).
-# Die Pakete liegen unter "adresse" aus der Dateiliste (bei diesem Build derselbe Ordner).
+# Dateiliste und Pakete liegen zusammen in der Update-Datei (.rlupdate); "adresse" bleibt leer.
 # Manifest (Update.json, signiert): wofür die Update-Datei gilt (ziel_pruefen). Kalkulation = Desktop und Server
 # (dasselbe Programm), Auslastung hat eine eigene Komponente und einen eigenen Signatur-Kontext.
 PRODUKT = "rohrlaser"

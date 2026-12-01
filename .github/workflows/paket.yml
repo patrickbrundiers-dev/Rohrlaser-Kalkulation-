@@ -504,14 +504,14 @@ jobs:
         run: >
           python programm/update_paket.py --programm dist/Rohrlaser-Angebotskalkulation --ziel update_dateien
           --stand ${{ github.run_number }} --in-programm --offline Rohrlaser-Update.rlupdate
-          --adresse "https://github.com/${{ env.UPDATE_REPO }}/releases/download/${{ env.UPDATE_TAG }}/"
+          --adresse ""
       - name: Dateiliste für den Testkanal (Staging E-04, dieselben Pakete bytegleich, Adresse update-test)
         if: github.ref == 'refs/heads/main' && inputs.kanal != 'test'
         env:
           UPDATE_SIGNATUR: ${{ secrets.UPDATE_SIGNATUR }}
         run: >
           python programm/update_paket.py kanal --quelle update_dateien --ziel update_test
-          --adresse "https://github.com/${{ env.UPDATE_REPO }}/releases/download/update-test/"
+          --adresse ""
       - name: Online-Update testen (laufendes Programm tauscht alle eigenen Dateien aus, startet danach)
         shell: pwsh
         run: |
