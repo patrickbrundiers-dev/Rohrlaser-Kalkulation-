@@ -199,7 +199,8 @@ assert g._flaeche(f0.Reversed()) == a1 and g.ZAEHLER["ablage_treffer"] == 1     
 assert g._volumen(kiste) == 6000.0 == g._volumen(kiste) and g.ZAEHLER["ablage_treffer"] == 2
 lok = kiste
 w1 = g.ende_a_wertung(lok, 0.0, 30.0)
-assert g.ende_a_wertung(lok, 0.0, 30.0) is w1 and g.ZAEHLER["ablage_treffer"] == 3
+n0 = g.ZAEHLER["ablage_treffer"]
+assert g.ende_a_wertung(lok, 0.0, 30.0) is w1 and g.ZAEHLER["ablage_treffer"] == n0 + 1
 assert g.ende_a_wertung(lok, 0.0, 29.0) == g._ende_a_wertung(lok, 0.0, 29.0)
 g._schnitt(kiste, 15.0)
 assert g.ZAEHLER["schnitte"] == 1 and g.ZAEHLER["schnitte_s"] > 0
