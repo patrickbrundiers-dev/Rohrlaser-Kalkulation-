@@ -699,18 +699,25 @@ class AusgabeMixin:
         optimieren, 12-m-Vergleich, Materialanfrage), laufen danach (d.nachher, _material_nachher). dialog(d) bedient
         das Fenster statt exec (Tests). Ergebnis: Anzahl geänderter Abmessungen bzw. Werte oder None (nichts zu
         zeigen)."""
+        from . import tempo
         from .meterpreis_dialog import MeterpreisDialog
-        gruppen = rechnen.material_abmessungen(self.kopf, self.positionen, self.ergebnis, self.k, self.tabellen)
+        # Abschnitte für den Zeitwächter (Supportpaket 01.12.2026: einmal 51 s bis das Fenster stand, ohne Hinweis wo)
+        with tempo.abschnitt("Material: Abmessungen rechnen"):
+            gruppen = rechnen.material_abmessungen(self.kopf, self.positionen, self.ergebnis, self.k, self.tabellen)
         if not gruppen:
             self.f.meldung("Material: keine Position mit Profil und Werkstoff im Angebot.", fehler=True)
             return None
         ohne_plan = not self.ergebnis or not self.ergebnis.get("stangen")
-        d = MeterpreisDialog(self, gruppen, self.k, self.kopf,
-                             lambda g: [z["laenge"] for z in rechnen.lieferlaengen(g["profil"], g["werkstoff"], self.k,
-                                                                                   self.tabellen, auto=False)
-                                        if rechnen._n(z.get("laenge")) > 0],
-                             self.einst, veraltet=not ohne_plan and self.stand_optimierung() != "aktuell",
-                             ohne_plan=ohne_plan, seite=self)
+
+        def laengen(g):
+            with tempo.abschnitt("Material: Lieferlängen"):
+                return [z["laenge"] for z in rechnen.lieferlaengen(g["profil"], g["werkstoff"], self.k, self.tabellen,
+                                                                   auto=False) if rechnen._n(z.get("laenge")) > 0]
+        with tempo.abschnitt("Material: Stand der Optimierung"):
+            veraltet = not ohne_plan and self.stand_optimierung() != "aktuell"
+        with tempo.abschnitt("Material: Fenster aufbauen"):
+            d = MeterpreisDialog(self, gruppen, self.k, self.kopf, laengen, self.einst, veraltet=veraltet,
+                                 ohne_plan=ohne_plan, seite=self)
         if not (dialog(d) if dialog else d.exec() == QDialog.Accepted):
             return 0
         n = len(d.aenderungen) + len(d.kopf_aenderungen) + (d.vorgaben is not None)
