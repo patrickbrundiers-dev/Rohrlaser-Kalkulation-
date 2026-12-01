@@ -286,68 +286,41 @@ def oeffnen(req, timeout=None):
     return Antwort(html_antwort.encode())
 
 
-x, m = ad.oci_hintergrund("https://shop.example/oci", "OCI-U", "geheim", "Rechteckrohr 60x40x3", oeffnen)
-assert len(x) == 1 and gesendet[0]["FUNCTION"] == ["BACKGROUND_SEARCH"] and gesendet[0]["USERNAME"] == ["OCI-U"]
-try:
-    ad.oci_hintergrund("http://shop.example/oci", "u", "p", "x", oeffnen)
-    raise AssertionError("OCI ohne https")
-except ValueError:
-    pass
-# Hintergrundsuche mit Cache: dieselbe Suche geht nicht zweimal raus
+# 01.12.2026 (Patrick: keine Verbindung nach außen): OCI-Hintergrundsuche und Punchout im Browser sind abgeschaltet.
+# Auch mit https-Adresse und Zugang geht keine Anfrage raus; vorhandene Preise bleiben unverändert.
+for adresse in ("https://shop.example/oci", "http://shop.example/oci"):
+    try:
+        ad.oci_hintergrund(adresse, "OCI-U", "geheim", "Rechteckrohr 60x40x3", oeffnen)
+        raise AssertionError("OCI abgeschaltet")
+    except ValueError as gesperrt:
+        assert str(gesperrt) == ad.GESPERRT
+assert gesendet == [], "keine Anfrage an den Shop"
 ab.cache_leeren()
-gesendet.clear()
 kl = op.lieferant(db, kl["name"])
 kl_oci = dict(kl, weg="OCI-Punchout", oci_adresse="https://shop.example/oci", oci_hintergrund="ja")
-geholt = ab.holen_oci(kl_oci, ("OCI-U", "geheim"), ["Rechteckrohr 60x40x3", "Rechteckrohr 60x40x3"], oeffnen)
-geholt2 = ab.holen_oci(kl_oci, ("OCI-U", "geheim"), ["Rechteckrohr 60x40x3"], oeffnen)
-assert len(gesendet) == 1 and len(geholt[0]) == 1 and len(geholt2[0]) == 1
-erg = ab.oci_speichern(db, kl_oci, k, geholt, "manuell")
-assert erg["anzahl"] == 1 and erg["ergebnis"] == "ok"
-
-
-def kaputt(req, timeout=None):
-    raise OSError("Verbindung abgelehnt")
-
-
-ab.cache_leeren()
 vorher = len(db.zeilen(op.PREISE.name))
-geholt = ab.holen_oci(kl_oci, ("u", "p"), ["Rundrohr 42,4x2"], kaputt)
-assert geholt[0] == [] and "abgelehnt" in geholt[1][0]
+geholt = ab.holen_oci(kl_oci, ("OCI-U", "geheim"), ["Rechteckrohr 60x40x3"], oeffnen)
+assert geholt[0] == [] and ad.GESPERRT in geholt[1][0] and gesendet == []
 erg = ab.oci_speichern(db, kl_oci, k, geholt, "uhr")
 assert erg["ergebnis"] == "fehler" and len(db.zeilen(op.PREISE.name)) == vorher
 assert ab.holen_oci(kl_oci, None, ["x"])[1] == ["Kein OCI-Zugang hinterlegt."]
-# Interaktiver Punchout: lokale Startseite (einmal, Passwort nur per POST) und Rückgabe an die HOOK_URL
-emp = ad.OciEmpfang("https://shop.example/oci", "OCI-U", "geheim", "Rechteckrohr 60x40x3")
 try:
-    seite_html = urllib.request.urlopen(emp.start_adresse, timeout=5).read().decode()
-    assert "geheim" in seite_html and "method='post'" in seite_html and "BACKGROUND" not in seite_html
-    assert "geheim" not in emp.start_adresse
-    try:
-        urllib.request.urlopen(emp.start_adresse, timeout=5)        # zweites Mal: nicht mehr
-        raise AssertionError("Startseite zweimal")
-    except urllib.error.HTTPError as fehler:
-        assert fehler.code == 404
-    hook = [v for n, v in ad.oci_felder_aus_html(seite_html) if n == "HOOK_URL"][0]
-    assert hook == emp.hook and hook.startswith("http://127.0.0.1:")
-    try:
-        urllib.request.urlopen(urllib.request.Request(hook.split("?")[0] + "?t=falsch",
-                                                      data=urllib.parse.urlencode(felder).encode()), timeout=5)
-        raise AssertionError("fremder Hook")
-    except urllib.error.HTTPError as fehler:
-        assert fehler.code == 404
-    urllib.request.urlopen(urllib.request.Request(hook, data=urllib.parse.urlencode(felder).encode()), timeout=5)
-    assert emp.fertig.wait(5) and len(emp.ergebnis[0]) == 2
-finally:
-    emp.stoppen()
-ok("OCI: Formularfelder, Preiseinheit, Hintergrundsuche mit Cache, Fehler ohne Preisverlust, lokaler Empfang")
+    ad.OciEmpfang("https://shop.example/oci", "OCI-U", "geheim", "Rechteckrohr 60x40x3")
+    raise AssertionError("Punchout abgeschaltet")
+except ValueError as gesperrt:
+    assert str(gesperrt) == ad.GESPERRT
+# Formularfelder einer OCI-Rückgabe lesen geht weiter (z. B. aus einer gespeicherten Datei, ohne Netz)
+assert ad.oci_felder_aus_html("<input type='hidden' name='HOOK_URL' value='x'>") == [("HOOK_URL", "x")]
+ok("OCI: Formularfelder und Preiseinheit lesbar; Hintergrundsuche und Punchout abgeschaltet, keine Anfrage, Preise unverändert")
 
 # ------------------------------------------------------------------ Verbindung testen, Zugangsdaten, fällig
 assert ad.testen(dict(weg="Preisliste", preisliste_ordner=str(ordner)))[0]
 assert not ad.testen(dict(weg="Preisliste", preisliste_ordner=str(tmp / "nein")))[0]
 assert not ad.testen(dict(weg="OCI-Punchout", oci_adresse="https://shop.example/oci"))[0]      # ohne Zugang
 assert ad.testen(dict(weg="OCI-Punchout", oci_adresse="https://shop.example/oci", oci_hintergrund="ja"),
-                 ("u", "p"), oeffnen)[0]
-assert not ad.testen(dict(weg="Shop-Suche", shop_adresse="https://shop.example"), None, kaputt)[0]
+                 ("u", "p"), oeffnen) == (False, ad.GESPERRT)        # abgeschaltet, auch mit Zugang
+assert ad.testen(dict(weg="Shop-Suche", shop_adresse="https://shop.example"), None, oeffnen) == (False, ad.GESPERRT)
+assert gesendet == []
 assert ad.shop_adresse(dict(such_adresse="https://s.example/suche?q={suche}"), "RE 60x40x3") == \
     "https://s.example/suche?q=RE%2060x40x3"
 assert ad.shop_adresse(dict(shop_adresse="https://s.example"), "x") == "https://s.example"
@@ -368,7 +341,7 @@ ok("Verbindung testen, Zugangsdaten außerhalb der Datenbank, Aktualisierung tä
 # ------------------------------------------------------------------ Fenster
 from rohrlaser.onlinepreise_dialog import OnlinePreiseDialog  # noqa: E402
 d = OnlinePreiseDialog(db, f, dict(profil_id=RE, werkstoff_id=S235, menge_m=60))
-assert d.e_abmessung.text() == RE and d.e_form.currentText() == "Rechteckrohr" and d.tabelle.rowCount() == 4  # mit OCI-Artikel KL-77
+assert d.e_abmessung.text() == RE and d.e_form.currentText() == "Rechteckrohr" and d.tabelle.rowCount() == 3  # ohne OCI-Artikel (OCI abgeschaltet)
 assert "Materialstamm" in d.info.text() and "Tiefstpreis" in d.info.text()
 d.reiter.setCurrentIndex(1)
 assert d.v_tabelle.rowCount() >= 3 and d.kurve.punkte
@@ -380,14 +353,15 @@ assert d.tabelle.rowCount() == 0 and "Keine Online-Preise" in d.leer.text()
 d.e_abmessung.setText(RE)
 d._abmessung_zerlegen()
 d.suchen()
+assert d.browser("https://shop.example") is False          # öffnet nie eine Internetseite
 offen = []
 d.browser = offen.append
-assert d.shop_suche(kl["name"]).startswith("https://shop.kloeckner.de/search?query=Rechteckrohr%2060x40x3") and offen
+assert d.shop_suche(kl["name"]) is None and offen == [], "kein Browser mehr (01.12.2026)"
 assert QApplication.clipboard().text().startswith("Rechteckrohr 60x40x3")
 i = d.erfassen(dict(lieferant=am["name"], artikelnr="A-9", bezeichnung="Rechteckrohr 60x40x3",
                     werkstoff="S235JRH EN 10219", basis="€/Stange", preis=36.0, laenge=6000, brutto="nein",
                     quelle="Shop (von Hand)"))
-assert i and d.tabelle.rowCount() == 4
+assert i and d.tabelle.rowCount() == 3, d.tabelle.rowCount()      # wie vorher ohne den OCI-Artikel
 d.tabelle.selectRow(0)
 assert d.markiert()["bester"]
 pid_ = d.uebernehmen(frage=False)
@@ -414,7 +388,7 @@ d.l_tabelle.setCurrentCell(r, 0)
 d.lieferant_weg(frage=False)
 assert op.lieferant(db, "Eigener Händler") is None and zugang.lesen("Eigener Händler") is None
 d.reject()
-ok("Fenster: Vorwahl, Vergleich, Verlauf mit Kurve, Shop-Suche, Preis erfassen, Übernehmen, Lieferanten, Protokoll")
+ok("Fenster: Vorwahl, Vergleich, Verlauf mit Kurve, Shop-Suche nur Zwischenablage, Preis erfassen, Übernehmen, Lieferanten, Protokoll")
 
 # ------------------------------------------------------------------ Einbindung
 assert "Online-Preise …" in f.datei_aktionen

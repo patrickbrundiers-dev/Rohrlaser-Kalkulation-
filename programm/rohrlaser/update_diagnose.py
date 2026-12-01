@@ -62,9 +62,24 @@ def pruefen(programmordner, db=None, quellen=None, platz=None, **_alt):
     for q in quellen:
         if q.art == "ordner":
             b.extend(_ordner(q))
+    b.append(_netzschutz())
     if db is not None:
         b.extend(_datenbank(db))
     return b
+
+
+def _netzschutz():
+    """Netzschutz (keine Verbindung nach außen): aktiv? abgewiesene Versuche dieses Programmlaufs."""
+    from . import netzschutz
+    v = netzschutz.versuche()
+    if not netzschutz.aktiv():
+        return _befund("Netz", "Netzschutz", WARNUNG, "nicht aktiv (nur beim Start aus dem Quelltext)",
+                       "Das ausgelieferte Programm setzt den Netzschutz beim Start selbst.")
+    if v:
+        ziele = ", ".join(sorted({f"{x['ziel']} ({x['ip']})" for x in v})[:5])
+        return _befund("Netz", "Netzschutz", WARNUNG, f"aktiv; {len(v)} Verbindung(en) nach außen abgewiesen: {ziele}",
+                       "Liegt das Ziel im Firmennetz, das Netz in Netz-intern.txt im Programmordner eintragen.")
+    return _befund("Netz", "Netzschutz", OK, "aktiv; keine Verbindung nach außen versucht")
 
 
 def _ordner(q):

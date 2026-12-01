@@ -215,11 +215,11 @@ from rohrlaser import update  # noqa: E402
 rel = tmp / "release"
 rel.mkdir()
 (rel / update.DATEILISTE).write_text("{}", encoding="utf-8")
-z = update.lizenz_zusatz(str(rel / update.DATEILISTE))
-pruefe(z == dict(sperrliste=None, datum=None), "Update-Check ohne Sperrliste: nichts")
+z = dict(sperrliste=update.sperrliste_lesen(str(rel / update.DATEILISTE)))      # nur aus Datei/Ordner, nie online
+pruefe(z == dict(sperrliste=None) and not hasattr(update, "lizenz_zusatz"), "Update-Datei ohne Sperrliste: nichts")
 (rel / update.SPERRLISTE).write_text(json.dumps(lizenz.sperrliste_signieren(5, ["L-2026-0001"], PRIVAT, "T1")),
                                      encoding="utf-8")
-z = update.lizenz_zusatz(str(rel / update.DATEILISTE))
+z = dict(sperrliste=update.sperrliste_lesen(str(rel / update.DATEILISTE)))
 o = tmp / "updateweg"
 o.mkdir()
 (o / lizenz.AKTIV).write_text(json.dumps(lizenzdatei(bis=datetime.date.today() + datetime.timedelta(days=90),
@@ -228,9 +228,9 @@ o.mkdir()
 stelle = lizenz.LizenzStelle(o, None, SCHL, RECHNER, durchsetzung=True)
 pruefe(stelle.pruefen().stufe == "gueltig", "Update-Weg: vorher gültig")
 pruefe(z["sperrliste"] and stelle.sperrliste(z["sperrliste"].decode()) and stelle.zustand.stufe == "lesemodus"
-       and "gesperrt" in stelle.zustand.nur_lesen, "L11 Sperrliste über den Update-Check: gesperrt")
+       and "gesperrt" in stelle.zustand.nur_lesen, "L11 Sperrliste aus der Update-Datei: gesperrt")
 pruefe(not stelle.sperrliste(json.dumps(lizenz.sperrliste_signieren(4, [], PRIVAT, "T1"))),
-       "L12 ältere Sperrliste über den Update-Check nicht übernommen")
+       "L12 ältere Sperrliste aus der Update-Datei nicht übernommen")
 pruefe(stelle.sperrliste(json.dumps(lizenz.sperrliste_signieren(6, [], PRIVAT, "T1")))
        and stelle.zustand.stufe == "gueltig", "neuere Sperrliste hebt die Sperre auf")
 z = stelle.zeit_abgleich(datetime.date.today() + datetime.timedelta(days=5))

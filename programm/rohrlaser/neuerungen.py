@@ -21,6 +21,20 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.602", "<b>Keine Verbindung ins Internet, Updates nur aus der Update-Datei</b>: Das Programm verbindet sich "
+                "nur noch mit diesem PC und dem Firmennetz. Updates für Arbeitsplatz, Server und Auslastung kommen "
+                "nur aus einer signierten <i>.rlupdate</i>-Datei (USB-Stick, Netzlaufwerk) oder dem Update-Ordner im "
+                "Firmennetz: <b>Hilfe → Update aus .rlupdate installieren …</b> oder die Datei auf das Update-Center "
+                "ziehen. Vor dem Einspielen zeigt ein Prüfdialog Version, Signatur, Herausgeber, Erstellungsdatum, "
+                "Komponente, Update-ID und Umfang. Die Suche beim Start, der Download-Knopf, der Browser-Link und "
+                "„Aus dem Internet bereitstellen“ sind entfallen. <b>Server</b>: <i>Server aktualisieren …</i> "
+                "nimmt nur noch eine Update-Datei, der Server prüft sie selbst noch einmal, sichert, tauscht unter "
+                "einer Sperre (nie zwei Updates gleichzeitig) und stellt bei einem Fehler alles zurück; direkt am "
+                "Server geht dasselbe mit <i>update --datei</i>. Ein <b>Netzschutz</b> weist jede Verbindung nach "
+                "außen ab und schreibt sie ins Protokoll; abgeschaltet sind auch Live-Frachttarife, OCI-/Shop-"
+                "Abfragen und Links ins Internet. Beim ersten Start werden alte Internet-Einstellungen einmal "
+                "umgestellt ([[updates]], [[it_freigabe]]).",
+     "Updates nur aus .rlupdate (Desktop, Server, Auslastung), keine Verbindung ins Internet, Netzschutz"],
     ["0.9.601", "<b>Sicher erkannte Normteile werden im STEP-Import nicht mehr gemessen</b>: Jedes Teil bis 150 mm "
                 "mit bekannter Norm im Namen bekommt nur noch Art, Hüllmaße, Volumen und 3D-Ansicht – jetzt auch "
                 "Scheiben (DIN 125, DIN 127) und Sicherungsringe (DIN 471, DIN 472), die vorher voll als Blech "

@@ -48,8 +48,10 @@ A = Auslastung, B = Build) · externe Verbindung möglich? · Entscheidung.
 **Netzschutz (neu, `netzschutz.py`)**: Beim Start von Desktop, Server-Rechnerdienst, Server-Befehlen und Auslastung
 wird im Prozess eine Sperre gesetzt: `socket.connect`/`connect_ex`/`sendto`/`create_connection` nur zu Loopback,
 privaten Netzen (10/8, 172.16/12, 192.168/16, 100.64/10, fe80::/10, fc00::/7), Link-Local, Broadcast/Multicast und
-vom Admin eingetragenen zusätzlichen internen Netzen (Einstellung `netz_intern`, z. B. Firmennetz mit öffentlichen
-Adressen). Jeder andere Versuch wird abgewiesen und protokolliert. Das ist die technische Absicherung zusätzlich zum
+von der IT eingetragenen zusätzlichen internen Netzen (Datei `Netz-intern.txt` im Programmordner oder
+Umgebungsvariable `RL_NETZ_INTERN`, z. B. Firmennetz mit öffentlichen Adressen; bewusst keine Einstellung in der
+Datenbank, damit ein Benutzer im Programm keine Internetadressen freischalten kann). Die Diagnose im Update-Center
+zeigt, ob der Netzschutz aktiv ist und welche Verbindungen abgewiesen wurden. Jeder andere Versuch wird abgewiesen und protokolliert. Das ist die technische Absicherung zusätzlich zum
 Entfernen der Internet-Codepfade, auch gegen Bibliotheken. Prozesse außerhalb des Programms (Outlook, Browser,
 PostgreSQL-Server selbst, Windows) betrifft das nicht.
 

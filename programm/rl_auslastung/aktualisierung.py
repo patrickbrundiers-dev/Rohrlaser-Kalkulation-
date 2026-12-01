@@ -99,7 +99,7 @@ def online_liste(adresse=None, timeout=15, schluessel=None):
     return liste
 
 
-def datei_liste(datei, arbeit):
+def datei_liste(datei, arbeit, schluessel=None):
     """Update-Datei (.rlupdate) prüfen: Aufbau (update_verteilen.datei_pruefen), dann nur Dateiliste und Signatur
     nach arbeit auspacken und prüfen – Pakete erst, wenn das Update eingespielt wird (datei_vorbereiten).
     Ergebnis: (Dateiliste, Pfad der Dateiliste)."""
@@ -111,7 +111,7 @@ def datei_liste(datei, arbeit):
         pfad = update_verteilen.datei_auspacken(datei, arbeit, namen=())
     except update_verteilen.VerteilFehler as e:
         raise UpdateFehler(str(e)) from e
-    return online_liste(str(pfad)), str(pfad)
+    return online_liste(str(pfad), schluessel=schluessel), str(pfad)
 
 
 def datei_vorbereiten(datei, arbeit, plan):

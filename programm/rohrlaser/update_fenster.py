@@ -8,6 +8,7 @@ import html
 import sys
 import threading
 import time
+from pathlib import Path
 
 from PySide6.QtCore import QObject, QProcess, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QMessageBox,
@@ -135,7 +136,17 @@ class Updater:
         self._laeuft = False
         self.ausstehend = None       # geladenes Update, wird nach dem Beenden eingespielt (nach_beenden)
         self.beim_beenden = False    # ausstehend nur beim normalen Beenden einspielen („Beim Beenden“)
-        geaendert = update_quellen.migrieren(self._db())        # einmalig: Internet-Einstellungen abschalten
+        db = self._db()
+        try:
+            erstmals = db is not None and db.einstellung(update_quellen.MIGRIERT) != "1"
+        except Exception:       # noqa: BLE001 – Lesemodus
+            erstmals = False
+        geaendert = update_quellen.migrieren(db)        # einmalig: Internet-Einstellungen abschalten
+        if erstmals:
+            # angefangene Internet-Downloads früherer Versionen verwerfen (alte Dateien unter _update/alt-* bleiben)
+            if self.ordner and (Path(self.ordner) / update.ARBEITSORDNER / "pakete").exists():
+                update.verwerfen(self.ordner)
+                geaendert = list(geaendert) + ["angefangener Download verworfen"]
         if geaendert:
             protokoll.info("Update-Einstellungen auf Offline-Betrieb umgestellt: " + ", ".join(geaendert))
 
@@ -216,7 +227,7 @@ class Updater:
         self._laeuft = False
         if fehler:
             if not still:
-                QMessageBox.warning(self.f, "Nach Updates suchen", f"Der Update-Ordner lässt sich nicht lesen:\n\n"
+                QMessageBox.warning(self.f, "Update-Ordner", f"Der Update-Ordner lässt sich nicht lesen:\n\n"
                                     f"{fehler_text(fehler)}\n\nHilfe → Update-Center → Diagnose zeigt die Ursache.")
             return
         if not update.neuer(online, self.lokal):
@@ -589,7 +600,11 @@ def melden_ergebnis(ausstehend, ergebnis, fehler=None):
     version = online.get("version") if ergebnis == "ok" else None
     update_quellen.verlauf_schreiben(ausstehend.get("verlauf"), art="eingespielt", ergebnis=ergebnis,
                                      von=ausstehend.get("von"), nach=online.get("stand"), quelle=ausstehend.get("quelle"),
-                                     zurueck=ausstehend.get("art") == "zurück", fehler=fehler)
+                                     zurueck=ausstehend.get("art") == "zurück", fehler=fehler,
+                                     update_id=online.get("update_id", ""), komponente=online.get("komponente", ""),
+                                     benutzer=ausstehend.get("kuerzel") or "",
+                                     signatur="gültig" if ausstehend.get("art") != "zurück" else "",
+                                     rollback="" if ergebnis == "ok" else "alte Dateien zurückgestellt")
     if ausstehend.get("rueckmeldung"):
         update_verteilen.rueckmelden(ausstehend["rueckmeldung"], dict(
             kuerzel=ausstehend.get("kuerzel"), version=version, stand=stand, ergebnis=ergebnis,

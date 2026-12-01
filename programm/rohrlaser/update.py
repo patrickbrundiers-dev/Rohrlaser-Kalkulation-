@@ -17,7 +17,7 @@ Nur Dateien aus der Dateiliste werden angefasst, Daten, Angebote und andere eige
 Seit 01.12.2026 (Auftrag Patrick „Updates nur noch über .rlupdate“): Das installierte Programm liest Updates nur
 noch aus Dateipfaden – einer Update-Datei (.rlupdate, update_verteilen) oder einem internen Update-Ordner (lokal,
 USB-Stick, Netzwerkfreigabe im Firmennetz). Jede Adresse mit Schema (http://, https://, ftp://, file://) wird
-abgelehnt (quelle_pruefen); im Updatepfad gibt es keinen Netzwerkcode mehr (kein urllib, kein Proxy, kein DNS).
+abgelehnt (quelle_pruefen); im Updatepfad gibt es keinen Netzwerkcode mehr (keine HTTP-Bibliothek, kein Proxy, kein DNS).
 
 Prüfungen gegen eine gefälschte oder kaputte Dateiliste (Audit 24.10.2026, H1): Pfade nach Windows-Regeln
 (sicherer_pfad: Groß-/Kleinschreibung, Punkt/Leerzeichen am Ende, reservierte Namen), Prüfsummen nur als Hex,
@@ -793,8 +793,11 @@ def laden(ordner, quelle, online, plan, fortschritt=None, melden=None, warten=()
                     break
                 ziel.unlink()   # ganz da, aber falsch: neu laden
             ziel.parent.mkdir(parents=True, exist_ok=True)
-            datei = holen(paket_adresse(quelle, online, paket), ziel, fortschritt,
-                          grenze=info.get("groesse", PAKET_GROESSE_MAX))
+            ort = paket_adresse(quelle, online, paket)
+            if not Path(ort).is_file():
+                raise UpdateFehler(f"Paket {paket} lässt sich nicht laden: Es fehlt in der Update-Datei bzw. im "
+                                   "Update-Ordner. Die Update-Datei ist unvollständig; bitte neu kopieren.")
+            datei = holen(ort, ziel, fortschritt, grenze=info.get("groesse", PAKET_GROESSE_MAX))
             if not info.get("sha256") or pruefsumme(datei) == info["sha256"]:
                 break
             datei.unlink()

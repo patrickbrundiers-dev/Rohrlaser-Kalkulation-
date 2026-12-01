@@ -23,6 +23,7 @@ Ohne Qt.
 import datetime
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -228,7 +229,7 @@ def verlauf_schreiben(pfad, **eintrag):
         return None
     e = dict(zeit=datetime.datetime.now().isoformat(timespec="seconds"), **eintrag)
     if e.get("fehler"):
-        e["fehler"] = str(e["fehler"])[:1000]
+        e["fehler"] = re.sub(r"//[^/@\s]*@", "//", str(e["fehler"]))[:1000]     # nie Zugangsdaten im Verlauf
     try:
         alt = verlauf_lesen(pfad)
         Path(pfad).parent.mkdir(parents=True, exist_ok=True)

@@ -491,7 +491,8 @@ class Profil(QWidget):
             lab.setTextFormat(Qt.RichText)
             lab.setWordWrap(True)
             lab.setTextInteractionFlags(Qt.TextBrowserInteraction)
-            lab.setOpenExternalLinks(True)
+            lab.setOpenExternalLinks(False)     # nur mailto: (Outlook), nie eine Internetseite (01.12.2026)
+            lab.linkActivated.connect(self._link)
             lab.setAlignment(Qt.AlignTop | Qt.AlignLeft)
             kl.addWidget(lab, 1)
             self.info[n] = lab
@@ -824,6 +825,13 @@ class Profil(QWidget):
         kd.person_loeschen(self.db, self.kundennr, pid)
         self.b.geaendert(self.kundennr)
         return True
+
+    def _link(self, ziel):
+        """Link in einer Karte: nur mailto: geht an das lokale Mailprogramm; Webadressen öffnet das Programm nicht."""
+        if str(ziel).lower().startswith("mailto:"):
+            return self._mail_an(str(ziel)[7:])
+        self.b.meldung("Webadressen öffnet das Programm nicht (keine Verbindung ins Internet).")
+        return None
 
     def _mail_an(self, adresse):
         if not adresse:

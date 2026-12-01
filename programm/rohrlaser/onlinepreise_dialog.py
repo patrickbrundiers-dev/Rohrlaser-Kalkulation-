@@ -8,7 +8,6 @@ mit Einstand für die Menge (Fracht, Mindermenge, Verpackung, Bearbeitung), Quel
 die Stammdaten Preise (mit Sicherung vorher); bestehende Angebote und Aufträge ändern sich nicht."""
 import datetime
 import threading
-import webbrowser
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QFont, QGuiApplication
@@ -77,7 +76,7 @@ class OnlinePreiseDialog(QDialog):
         self.vorwahl = dict(vorwahl or {})
         self.zeilen, self.gesichert, self.uebernommen = [], False, []
         self.zeigen = lambda f: f.exec()          # Tests ersetzen das Öffnen weiterer Fenster
-        self.browser = webbrowser.open            # Tests ersetzen den Browser
+        self.browser = lambda _adresse: False     # öffnet nie eine Internetseite (01.12.2026)
         self.empfang = None
         if not db.nur_lesen:
             op.vorbelegen(db)
