@@ -5,6 +5,8 @@
   alle Innenflächen gleichen Radius zusammen abdecken; eine echte Sackbohrung bleibt Sackbohrung.
 - „Material …“ brauchte einmal 51 s, bis das Fenster stand, ohne Abschnitt im Zeitwächter: die Schritte stehen jetzt
   als Abschnitte im Protokoll (Material: Abmessungen rechnen, Fenster aufbauen, ERP-Lieferzeiten, …).
+- STEP-Dateien der Problemteile (Art von Hand geändert, nicht messbar, Fehler) legt das Programm in Prüfsammlung/STEP
+  ab (neueste 30, zusammen höchstens 200 MB, gleicher Inhalt einmal); das Support-Paket nimmt sie nur mit Haken mit.
 - Diagnose „Hintergrundaufgaben (fertig)“ zählte die Dauer bis zur nächsten Abfrage (Sicherung 21.245 s): jetzt bis
   zum echten Ende des Fadens.
 (Die Messung des Rohrs mit Sattelschnitt im ganzen STEP-Ablauf prüft tests/test_drehfraes.py, N06.)
@@ -30,7 +32,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 import beispiel_angebot  # noqa: E402
 import step_drehfraes as dfm  # noqa: E402
-from rohrlaser import hintergrund, tempo  # noqa: E402
+from rohrlaser import art_korrekturen, hintergrund, support, tempo  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
 
@@ -98,4 +100,37 @@ time.sleep(0.6)             # Abfrage erst später (wie das Supportpaket)
 e = hintergrund.beendet()["Test 0112"]
 assert e["anzahl"] == 1 and e["max_s"] < 0.5, e
 ok(f"Hintergrundaufgabe: Dauer bis zum Ende ({e['max_s']:.2f} s), nicht bis zur Abfrage")
+# ---------------------------------------------------------------- 4. STEP-Dateien der Problemteile
+quelle = tmp / "quelle"
+quelle.mkdir()
+for i in range(5):
+    (quelle / f"teil{i}.step").write_text(f"ISO-10303-21; Teil {i}\n" + "x" * (1000 * (i + 1)), encoding="utf-8")
+mw = [dict(datei="teil0.step", pruefstatus="nicht messbar", hinweise="Kein Profilquerschnitt"),
+      dict(datei="teil1.step", fehler="Zeitlimit"), dict(datei="teil2.step", pruefstatus="plausibel"),
+      dict(datei="teil3.step", pruefstatus="plausibel")]
+korr = [dict(gemessen="Dreh-/Frästeil: Drehteil", gewaehlt="Rohr/Profil: Rundrohr", m=mw[3])]
+gr = art_korrekturen.problem_dateien(mw, korr)
+assert set(gr) == {"teil0.step", "teil1.step", "teil3.step"} and gr["teil3.step"].startswith("Art von Hand"), gr
+ps = art_korrekturen.ordner(db.pfad)
+quellen = {f"teil{i}.step": quelle / f"teil{i}.step" for i in range(5)}
+assert art_korrekturen.step_merken(ps, quellen, gr) == 3
+assert art_korrekturen.step_merken(ps, quellen, gr) == 0, "gleicher Inhalt nur einmal"
+e = support.erstellen(db, angebot_id=None, system=[])
+assert not any(d.startswith("pruefsammlung/step/") for d in e["dateien"]), "ohne Haken keine STEP-Dateien"
+e = support.erstellen(db, angebot_id=None, system=[], mit_step=True, jetzt=__import__("datetime").datetime(2030, 1, 1))
+steps = [d for d in e["dateien"] if d.startswith("pruefsammlung/step/") and d.endswith(".step")]
+assert len(steps) == 3 and "pruefsammlung/step/step.jsonl" in e["dateien"], e["dateien"]
+assert "3 STEP-Datei(en) der Problemteile" in support.text(e) and "außer den STEP-Dateien" in support.text(e)
+alt_h = art_korrekturen.STEP_HOECHSTENS
+art_korrekturen.STEP_HOECHSTENS = 2
+try:
+    assert art_korrekturen.step_merken(ps, quellen, {"teil4.step": "nicht messbar"}) == 1
+finally:
+    art_korrekturen.STEP_HOECHSTENS = alt_h
+liste = art_korrekturen.step_eintraege(ps)
+assert [x["original"] for x in liste] == ["teil1.step", "teil4.step"], liste
+assert len(list(art_korrekturen.step_ordner(ps).glob("*.step"))) == 2, "ältere Kopien gelöscht"
+d = fenster.support_paket.__doc__
+assert "STEP-Dateien der Problemteile" in d
+ok("STEP-Dateien der Problemteile: abgelegt (ohne doppelte, neueste behalten), im Paket nur mit Haken")
 db.schliessen()

@@ -21,6 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.606", "<b>STEP-Dateien der Problemteile im Supportpaket</b>: Beim Übernehmen aus dem STEP-Prüfdialog legt "
+                "das Programm von jedem Teil, dessen Art von Hand geändert wurde oder das nicht messbar war, eine Kopie "
+                "der STEP-Datei zur Seite (die neuesten 30, höchstens 200 MB). Beim Erstellen des Supportpakets fragt "
+                "ein Haken <i>STEP-Dateien der Problemteile mitsenden</i> (Vorgabe an, abwählbar, weil es Kundendaten "
+                "sind), damit die Fehler genau nachgestellt werden können [[support_paket]].",
+     "Supportpaket: STEP-Dateien der Problemteile mitsenden"],
+    ["0.9.605", "<b>Schweißbaugruppen: Automatik für jeden Arbeitsgang</b>: Bohren, Gewinde und Senken rechnen mit "
+                "dem Preis je Stück der Zusatzarbeit, Fräsen aus Fläche und Abtrag, Oberflächen mit dem Preis je m² "
+                "bzw. kg aus den Regeln, Montage und Verpacken aus Teilen und Gewicht. Zeit oder Preis von Hand (z. B. "
+                "aus einem Lieferantenangebot) überschreibt die Automatik, der automatische Wert bleibt sichtbar; "
+                "„Auf automatisch zurücksetzen“ im Fenster <i>Details …</i>. Verputzen ändert sich je Variante "
+                "[[baugruppe_prozesskette]].",
+                "Schweißbaugruppen: Automatik und Werte von Hand je Arbeitsgang"],
     ["0.9.604", "<b>Fehler aus dem Supportpaket vom 01.12.2026</b>: Ein Rundrohr mit Sattelschnitt (Ø101,6 × 2,11, "
                 "Anschluss an ein großes Rohr) wurde im STEP-Import als <i>Drehteil, Sackbohrung</i> erkannt, weil die "
                 "Innenbohrung im CAD aus einer langen und einer kurzen Fläche bestand. Jetzt zählt die Bohrung als "

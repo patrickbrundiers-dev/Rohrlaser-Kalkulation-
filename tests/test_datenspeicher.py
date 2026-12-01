@@ -198,4 +198,6 @@ ok("Menü Datei → Datenbank (PostgreSQL) zeigt den Speicherort, kein Wechsel a
 fenster.close()
 db.schliessen()
 datenspeicher.alle_stoppen()
-print("Alles in Ordnung.")
+print("Alles in Ordnung.", flush=True)
+sys.stdout.flush()
+os._exit(0)   # Qt-Aufräumen beim Beenden stürzte in CI ab (Speicherbereinigung, PySide6 6.12), wie test_freigeben
