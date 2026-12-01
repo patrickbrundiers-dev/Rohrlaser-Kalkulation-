@@ -276,7 +276,10 @@ def braucht_konto_passwort(a, nr):
 SID_SYSTEM, SID_ADMINS, SID_DIENST = "S-1-5-18", "S-1-5-32-544", "S-1-5-20"
 SID_OFFEN = {"S-1-1-0": "Jeder", "S-1-5-11": "Authentifizierte Benutzer", "S-1-5-32-545": "Benutzer",
              "S-1-5-32-546": "Gäste"}
-GEHEIME_DATEIEN = ("ca.key", "server.key", pg_lokal.ZUGANG, "pg/server.key")
+# Seit 01.12.2026 liegen die Schlüssel unter Zertifikate\\…\\private (zertifikate.py); die alten Orte bleiben in
+# der Liste, damit ein noch nicht umgezogener Server-Ordner ebenso geschützt wird.
+GEHEIME_DATEIEN = ("Zertifikate/ca/private/ca.key", "Zertifikate/server/private/server.key", "ca.key", "server.key",
+                   pg_lokal.ZUGANG, "pg/server.key")
 
 
 def geheime_dateien(a):
@@ -383,13 +386,12 @@ LEBENSZEICHEN_WARTEN_S = 120
 @contextlib.contextmanager
 def admin_verbindung(a):
     """Verbindung wie ein Arbeitsplatz, angemeldet als Administrator a.admin (TLS mit Zertifikat): (merk_pfad, v)."""
-    import shutil as _sh
     import tempfile
     s = sb.ZentralerServer(a.ordner, port=a.port)
     alt = dict(sb._anmeldung)
     with tempfile.TemporaryDirectory() as tmp:
         merk_pfad = Path(tmp) / "rohrlaser.db"
-        _sh.copyfile(s.daten / "ca.crt", Path(tmp) / sb.CA_DATEI)
+        (Path(tmp) / sb.CA_DATEI).write_text(s.ca_pem(), encoding="ascii")
         merk = dict(art=sb.ART, host="127.0.0.1", port=int(a.port), datenbank=sb.DATENBANK, name=a.firma)
         sb.anmelden(a.admin, a.admin_passwort)
         v = None
@@ -469,13 +471,14 @@ def funktionstest(a, melden=print, windows=None):
     import time
     warn = []
     s = sb.ZentralerServer(a.ordner, port=a.port)
-    ca = s.daten / "ca.crt"
+    from . import zertifikate as Z
+    ca = Z.pfade(s.daten)["ca"] if Z.pfade(s.daten)["ca"].is_file() else s.daten / "ca.crt"
     if a.admin and a.admin_passwort:
         import psycopg
         t0 = time.monotonic()
         try:
             with psycopg.connect(host="127.0.0.1", port=int(a.port), dbname=sb.DATENBANK, user=sb.login_name(a.admin),
-                                 password=a.admin_passwort, sslmode="verify-ca", sslrootcert=str(ca),
+                                 password=a.admin_passwort, sslmode="verify-full", sslrootcert=str(ca),
                                  connect_timeout=10) as c:
                 tls = c.execute("SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()").fetchone()
                 if not tls or not tls[0]:
@@ -691,8 +694,11 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None, ab=1):
     if gut:
         erg["zugang"] = str(s.daten / sb.ZUGANG_DATEI)
         erg["fingerabdruck"] = sb.fingerabdruck(s.ca_pem())
+        from . import zertifikate as Z
+        erg["server_code"] = Z.server_code(erg["fingerabdruck"])
         m(f"\nFERTIG. Zugangsdatei für die Arbeitsplätze: {erg['zugang']}\n"
-          f"Fingerabdruck des Zertifikats (in der IT-Dokumentation notieren): {erg['fingerabdruck']}")
+          f"Fingerabdruck des Zertifikats (in der IT-Dokumentation notieren): {erg['fingerabdruck']}\n"
+          f"Server-Code (geben die Arbeitsplätze beim Verbinden ein): {erg['server_code']}")
     else:
         m(f"\nABGEBROCHEN bei Schritt {fehler_nr}. Fehler beheben und „Wiederholen“ wählen; die fertigen Schritte "
           "davor bleiben erhalten.")

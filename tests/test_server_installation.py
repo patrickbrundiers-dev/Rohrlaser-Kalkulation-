@@ -217,6 +217,8 @@ try:
         d.kuerzel.setText("pb")
         d.passwort.setText("falsch-falsch")
         d.platz_name.setText("  Büro   Anna ")
+        from rohrlaser import zertifikate as _Z
+        d.code.setText(_Z.server_code(d.zugang["fingerabdruck"]))
         d.verbinden()
         assert d.result() != QDialog.Accepted and d.hinweis.text(), "falsches Passwort"
         d.passwort.setText(PW)
@@ -237,6 +239,7 @@ try:
         weg._zeigen(dict(d.zugang, adressen=["127.0.0.1"], port=freier_port()))
         weg.kuerzel.setText("PB")
         weg.passwort.setText(PW)
+        weg.code.setText(_Z.server_code(d.zugang["fingerabdruck"]))
         weg.verbinden()
         assert "Verbindungstest" in weg.hinweis.text() and weg.result() != QDialog.Accepted
     finally:

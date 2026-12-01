@@ -214,18 +214,25 @@ class VerbindenDialog(QDialog):
         self.passwort.setEchoMode(QLineEdit.Password)
         self.version = QLabel("–")
         self.version.setWordWrap(True)
+        # Vertrauensaufbau (Auftrag 01.12.2026): ohne den Server-Code vom Administrator kein Verbinden, auch nicht
+        # über die Netzsuche – eine gefälschte Antwort im Netz bringt so nie eine Verbindung zustande
+        self.code = QLineEdit()
+        self.code.setPlaceholderText("vom Administrator, z. B. A1B-2C3-D4E-5F6")
+        self.code.setMaxLength(24)
         import socket
         self.platz_name = QLineEdit(socket.gethostname())
         self.platz_name.setMaxLength(60)
         form.addRow("Server", self.name)
         form.addRow("Version", self.version)
         form.addRow("Fingerabdruck", self.finger)
+        form.addRow("Server-Code", self.code)
         form.addRow("Adresse", self.adresse)
         form.addRow("Kürzel", self.kuerzel)
         form.addRow("Passwort", self.passwort)
         form.addRow("Name dieses PCs", self.platz_name)
         lay.addLayout(form)
-        self.hinweis = QLabel("Fingerabdruck mit der Anzeige auf dem Server vergleichen.")
+        self.hinweis = QLabel("Den Server-Code vom Administrator eingeben (steht am Server und in der "
+                              "Serververwaltung).")
         self.hinweis.setWordWrap(True)
         lay.addWidget(self.hinweis)
         k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -261,7 +268,7 @@ class VerbindenDialog(QDialog):
         self.adresse.addItems([str(a) for a in self.zugang["adressen"]])
         self.ok.setEnabled(True)
         self.hinweis.setStyleSheet("")
-        self.hinweis.setText("Fingerabdruck mit der Anzeige auf dem Server vergleichen, dann anmelden.")
+        self.hinweis.setText("Server-Code vom Administrator eingeben, dann anmelden.")
 
     def suchen(self, warten_s=1.5):
         """Server per Broadcast suchen und in der Liste zeigen. Ergebnis: Anzahl."""
@@ -312,7 +319,14 @@ class VerbindenDialog(QDialog):
         if self.zugang is None:
             return
         k, pw, adresse = self.kuerzel.text().strip().upper(), self.passwort.text(), self.adresse.currentText().strip()
-        from . import server_finden
+        from . import server_finden, zertifikate
+        if not zertifikate.code_passt(self.code.text(), self.zugang["fingerabdruck"]):
+            self.hinweis.setText("Der Server-Code passt nicht zu diesem Server. Ist er richtig abgeschrieben, bitte "
+                                 "nicht verbinden: dann meldet sich hier ein anderer Rechner als der Server. Den Code "
+                                 "nennt der Administrator (Serververwaltung → Status oder Server-Befehl "
+                                 "„zertifikate“).")
+            self.hinweis.setStyleSheet(ROT)
+            return
         weg = server_finden.erreichbar(adresse, self.zugang.get("port", sb.PORT), 5.0)
         if weg:
             self.hinweis.setText("Verbindungstest: " + weg)
