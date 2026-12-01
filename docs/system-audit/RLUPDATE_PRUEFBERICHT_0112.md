@@ -1,4 +1,4 @@
-# Prüfbericht: Updates nur aus .rlupdate, keine Verbindung nach außen (0.9.602, PR #752)
+# Prüfbericht: Updates nur aus .rlupdate, keine Verbindung nach außen (0.9.603, PR #752)
 
 Stand: 01.12.2026. Geprüft in der Cloud (Linux, PostgreSQL 16, Qt offscreen). Nicht unter Windows.
 
@@ -24,7 +24,7 @@ Stand: 01.12.2026. Geprüft in der Cloud (Linux, PostgreSQL 16, Qt offscreen). N
   - ein echter Paketmitschnitt (Firewall-Log oder Wireshark) am Arbeitsplatz und am Server.
   Empfehlung: einmal am Test-PC mit ausgehend gesperrter Firewall starten, ein Update einspielen und im Firewall-Log prüfen, dass nichts nach außen ging.
 - Der Netzschutz wirkt auf Python-Sockets. PostgreSQL (libpq), Outlook (COM) und Windows selbst sind eigene Programme und werden davon nicht erfasst. Sie verbinden sich nur im Firmennetz.
-- Plätze bis 0.9.601 suchen weiter online, bis sie 0.9.602 haben.
+- Plätze bis 0.9.602 suchen weiter online, bis sie 0.9.603 haben.
 - Schon auf `main` rot, nicht durch diesen PR: `test_ui_update_1911` (Profil-Import).
 - `test_server_rechnen` ist einmal beim Beenden abgestürzt (Segfault nach „alle Prüfungen bestanden“). Zwei weitere Läufe waren grün, auf `main` ebenfalls grün.
 

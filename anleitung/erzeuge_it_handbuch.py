@@ -538,7 +538,7 @@ def kapitel_netzwerk(i):
          "ohne Internet aus (Updates nur als .rlupdate-Datei)"],
         ["Alles andere", "–", "–", "gesperrt"],
     ], [26, 22, 14, 38])
-    i.text("<b>Keine Verbindung nach außen</b> (ab 0.9.602): Jeder Programmprozess (Arbeitsplatz, Server-Befehle, "
+    i.text("<b>Keine Verbindung nach außen</b> (ab 0.9.603): Jeder Programmprozess (Arbeitsplatz, Server-Befehle, "
            "Rechner-Dienst, Auslastung) setzt beim Start einen Netzschutz: Verbindungen sind nur zu diesem Rechner, "
            "zu privaten Netzen (10.x, 172.16–31.x, 192.168.x, fc00::/7), Link-Local, 100.64.0.0/10, Multicast und "
            "Broadcast erlaubt. Jeder andere Versuch wird abgewiesen und mit Ziel und Adresse protokolliert "

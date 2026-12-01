@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.602", "<b>Keine Verbindung ins Internet, Updates nur aus der Update-Datei</b>: Das Programm verbindet sich "
+    ["0.9.603", "<b>Keine Verbindung ins Internet, Updates nur aus der Update-Datei</b>: Das Programm verbindet sich "
                 "nur noch mit diesem PC und dem Firmennetz. Updates für Arbeitsplatz, Server und Auslastung kommen "
                 "nur aus einer signierten <i>.rlupdate</i>-Datei (USB-Stick, Netzlaufwerk) oder dem Update-Ordner im "
                 "Firmennetz: <b>Hilfe → Update aus .rlupdate installieren …</b> oder die Datei auf das Update-Center "
@@ -36,6 +36,20 @@ NEUERUNGEN = [
                 "umgestellt. Programm, Hilfe und Update-Datei enthalten keine Download-Adressen mehr "
                 "([[updates]], [[it_freigabe]]).",
      "Updates nur aus .rlupdate (Desktop, Server, Auslastung), keine Verbindung ins Internet, Netzschutz"],
+    ["0.9.602", "<b>Schweißbaugruppen: Fertigungsvarianten und Fertigungsfolge</b>: Der neue Reiter "
+                "<i>Fertigungsvarianten</i> rechnet eine Baugruppe als A geschweißt roh, B mit mechanischer "
+                "Bearbeitung, C mit Oberfläche und D komplett nebeneinander, dazu eigene Varianten: Preis je "
+                "Baugruppe, Abstand zu A, eigene Fertigung, Fremdleistung, Status und auf Knopfdruck der Preis bei "
+                "1 bis 100 Stück. Erst <i>Für das Angebot übernehmen</i> legt eine Variante fest, ohne bleibt alles "
+                "wie bisher. Arbeitsgänge haben eine Prozessgruppe und eine Reihenfolge mit Prüfung (z. B. Bohren "
+                "nach der Beschichtung); eine Fremdleistung ohne Preis meldet sich, statt mit 0 € zu rechnen "
+                "[[baugruppe_varianten]]. Neu im Fenster <i>Details …</i> je Arbeitsgang: Oberfläche mit €/m², €/kg, "
+                "€/Stück oder Pauschale, Mindestbetrag je Los als Untergrenze, Transport, Maskieren, Preisstand; "
+                "Mechanik mit Aufspannungen, Bedienanteil, Werkzeug und Prüfzeit; Vergleich intern gegen extern. "
+                "Fläche von Hand, maskiert, innen und Stirnflächen in den Stammdaten; Ausführung im Angebotstext, "
+                "Variantentabelle in der Angebotsakte, Nachkalkulation je Prozessgruppe "
+                "[[baugruppe_prozesskette]].",
+                "Schweißbaugruppen: Fertigungsvarianten A–D, Oberfläche, Mechanik, intern/extern"],
     ["0.9.601", "<b>Sicher erkannte Normteile werden im STEP-Import nicht mehr gemessen</b>: Jedes Teil bis 150 mm "
                 "mit bekannter Norm im Namen bekommt nur noch Art, Hüllmaße, Volumen und 3D-Ansicht – jetzt auch "
                 "Scheiben (DIN 125, DIN 127) und Sicherungsringe (DIN 471, DIN 472), die vorher voll als Blech "
