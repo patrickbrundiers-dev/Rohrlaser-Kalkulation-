@@ -21,12 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.604", "<b>IGES aus SolidWorks wird wieder gelesen</b>: Eine IGES-Datei, deren Kopf mit „SolidWorks IGES "
+    ["0.9.605", "<b>IGES aus SolidWorks wird wieder gelesen</b>: Eine IGES-Datei, deren Kopf mit „SolidWorks IGES "
                 "file“ beginnt, galt wegen des Wortes „solid“ als STL-Netz und wurde abgelehnt. Jetzt wird zuerst das "
                 "IGES-Format geprüft. Außerdem werden <b>Doppelflächen ohne Volumen</b> (doppelt geschriebene "
                 "Ringflächen an Rohrenden) nicht mehr gemessen: sie stehen mit Hinweis in der Liste. Bei einer "
                 "Edelstahl-Bühne mit 216 Körpern spart das etwa 4 Minuten [[importprofile]].",
      "SolidWorks-IGES wird gelesen; Doppelflächen ohne Volumen werden nicht gemessen."],
+    ["0.9.604", "<b>Fehler aus dem Supportpaket vom 01.12.2026</b>: Ein Rundrohr mit Sattelschnitt (Ø101,6 × 2,11, "
+                "Anschluss an ein großes Rohr) wurde im STEP-Import als <i>Drehteil, Sackbohrung</i> erkannt, weil die "
+                "Innenbohrung im CAD aus einer langen und einer kurzen Fläche bestand. Jetzt zählt die Bohrung als "
+                "Ganzes, das Teil bleibt Rohr [[drehfraesteile]]. Das Fenster <i>Material …</i> meldet seine Schritte dem "
+                "Zeitwächter (ein Öffnen dauerte einmal 51 s ohne Hinweis wo), und die Diagnose misst die Dauer der "
+                "Hintergrundaufgaben bis zu ihrem echten Ende statt bis zum Öffnen des Berichts [[diagnose]].",
+     "STEP: Rohr mit Sattelschnitt nicht mehr als Drehteil; Diagnose und Zeitwächter genauer"],
     ["0.9.603", "<b>Keine Verbindung ins Internet, Updates nur aus der Update-Datei</b>: Das Programm verbindet sich "
                 "nur noch mit diesem PC und dem Firmennetz. Updates für Arbeitsplatz, Server und Auslastung kommen "
                 "nur aus einer signierten <i>.rlupdate</i>-Datei (USB-Stick, Netzlaufwerk) oder dem Update-Ordner im "
