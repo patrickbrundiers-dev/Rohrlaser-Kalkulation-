@@ -1027,8 +1027,30 @@ def _schnitt(shape, z):
         _zaehlen("schnitte", time.perf_counter() - uhr)
 
 
+# G-B (Patrick 01.12.2026): an Freiformflächen (B-Spline, Extrusion, …) rechnet OpenCascade die Schnittkurve ohne
+# Approximation nur grob; der Querschnitt hing von der Lage im Raum ab (R02 bis 0,7 %). Mit Approximation ist er lageunabhängig
+# und trifft den Sollwert. Körper nur aus Ebenen/Zylindern/Kegeln/Tori bleiben unverändert (bitgleich).
+SCHNITT_FREIFORM_GENAU = True
+_FREIFORM = {}                  # id(shape) -> (shape, bool)
+_ANALYTISCH_TYPEN = (GeomAbs_Plane, GeomAbs_Cylinder, GeomAbs_Cone, GeomAbs_Torus)
+
+
+def _hat_freiform(shape):
+    e = _FREIFORM.get(id(shape))
+    if e is not None and e[0] is shape:
+        return e[1]
+    frei = any(BRepAdaptor_Surface(TopoDS.Face(f)).GetType() not in _ANALYTISCH_TYPEN
+               for f in _liste(shape, TopAbs_FACE))
+    if len(_FREIFORM) > 40:
+        _FREIFORM.clear()
+    _FREIFORM[id(shape)] = (shape, frei)
+    return frei
+
+
 def _schnitt_rechnen(shape, z):
     sec = BRepAlgoAPI_Section(_schnitt_flaechen(shape, z), gp_Pln(gp_Pnt(0, 0, z), gp_Dir(0, 0, 1)), False)
+    if SCHNITT_FREIFORM_GENAU and _hat_freiform(shape):
+        sec.Approximation(True)
     sec.SetRunParallel(True)   # Freiformflächen schneiden ist langsam
     sec.Build()
     kanten = TopTools_HSequenceOfShape()
@@ -1705,6 +1727,9 @@ def _traeger(st, flaeche, x0, y0, x1, y1, waagerecht, form):
     return form, h, b, bemerkung, zusatz
 
 
+KREIS_EXAKT = True      # G-A: Rundrohr-Abwicklung exakt über den Kreis (False = Vieleck wie bis 0.9.604)
+
+
 class _Abwicklung:
     """Abwicklung der Außenkontur (konvexe Hohlprofile): Umfangswinkel und Umfangsposition eines Punkts.
 
@@ -1728,11 +1753,19 @@ class _Abwicklung:
         self.umfang = lauf + math.hypot(pts[0][1] - pts[-1][1], pts[0][2] - pts[-1][2])
         self.versatz = 0.0
         self.versatz = self._u_th(0.0)      # u = 0 genau bei 0°
+        # Rundrohr (alle Punkte der Außenkontur auf einem Kreis): exakt u = R · θ, Umfang 2πR statt über das Vieleck
+        # (bis 0,01 mm daneben, eine Bohrung genau auf 0° lag bei u = Umfang). Patrick 01.12.2026 (G-A).
+        rs = [math.hypot(x - self.cx, y - self.cy) for x, y in zip(xs, ys)]
+        self.r = sum(rs) / len(rs) if KREIS_EXAKT and rs and max(rs) - min(rs) <= 1e-6 * max(rs) else None
+        if self.r:
+            self.umfang = 2 * math.pi * self.r
 
     def theta(self, x, y):
         return (math.degrees(math.atan2(-(x - self.cx), y - self.cy)) - self.ref) % 360
 
     def u(self, x, y):
+        if self.r:
+            return math.radians(self.theta(x, y)) * self.r % self.umfang
         return self._u_th(self.theta(x, y))
 
     def _u_th(self, th):
@@ -1749,6 +1782,10 @@ class _Abwicklung:
     def punkt(self, u):
         """(Winkel, x, y) des Punkts der Außenkontur an der Umfangsposition u."""
         import bisect
+        if self.r:
+            th = math.degrees((u % self.umfang) / self.r)
+            a = math.radians(th + self.ref)
+            return th, self.cx - self.r * math.sin(a), self.cy + self.r * math.cos(a)
         u = (u + self.versatz) % self.umfang
         i = min(max(bisect.bisect_right(self.s, u), 1), len(self.s) - 1)
         s0, s1 = self.s[i - 1], self.s[i]

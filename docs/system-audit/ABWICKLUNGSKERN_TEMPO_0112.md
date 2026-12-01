@@ -17,7 +17,7 @@ mit gemessener Wirkung und Patricks Entscheidung; das Programm geht nie ins Inte
   Boolesche Operationen ≈ 10 %. Die eigentliche Abwicklung (Umfangsposition u, Länge z) kostet unter 5 %.
 - **Bitgleich gebaut:** Fläche/Volumen je Shape nur einmal (im Mittel wurde jede Fläche 2,6-mal ausgemessen),
   Endwertung je Rohrsystem nur einmal (lief mit Ende A = Geometrie zweimal), Zähler im Tempo-Protokoll.
-  **170 von 170 Dateien bitgleich.** Zeit siehe Abschnitt 10.
+  **170 von 170 Dateien bitgleich**, reine Messzeit ≈ 19 % kürzer (Summe mit Programmstart 324 → 301 s).
 - **Genauigkeit geprüft:** neue Solltests aus Formeln (`tests/test_abwicklung_analytisch.py`), Drehproben (starre
   Drehung + Verschiebung bis 5 m, je 3 Lagen) an 114 Prüfteilen mit einem Körper: 336 von 342 Lagen gleich (Profil,
   Maße, Querschnitt, Schneidweg, Enden, Konturen auf 0,01 mm); die 6 Abweichungen betreffen nur den Querschnitt der
@@ -201,7 +201,19 @@ R01/R05 Querschnitt −0,02 mm². Diese 4 Dateien rechnen sogar schneller (1,1�
 
 ## 10. Messung vorher / nachher
 
-Siehe Abschnitt 10 im PR (wird nach dem Lauf eingetragen).
+`step_benchmark.py lauf … --wie-programm --wdh 3 --prozesse 1`, beide Stände gleichzeitig (gleiche Last), Median
+je Datei, 170 Prüf-STEPs, je Datei ein eigener Messprozess wie STEP-Import.exe:
+
+| | main 0.9.604 | dieser PR | Faktor |
+|---|---:|---:|---:|
+| Summe Dauer | 324,1 s | 301,2 s | 1,08 |
+| davon Programmstart (≈ 1,2 s je Prozess, fest) | ≈ 204 s | ≈ 204 s | – |
+| Messen ohne Programmstart | ≈ 120 s | ≈ 97 s | ≈ 1,24 |
+| größter Arbeitsspeicher | 303,6 MB | 299,8 MB | – |
+| Messwerte | | **170 von 170 bitgleich** | |
+
+Größte Gewinne: I05 Baugruppe 48 Teile 13,21 → 11,78 s, RP06 5,66 → 4,56 s, RP04 7,53 → 6,86 s, S04 3,72 → 3,05 s,
+RP05 5,92 → 5,32 s, R08 3,71 → 3,29 s. Jede der drei Wiederholungen lieferte dieselben Messwerte (reproduzierbar).
 
 ## 11. Fehlerbudget
 

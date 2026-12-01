@@ -13,6 +13,8 @@ G4 Rechteckrohr 60×40×3 scharfkantig, Bohrung Mitte breite Seite: Umfangsposit
    halber Umfang 100 mm), Seite 0°/180°.
 G5 Starre Drehung und Verschiebung (drei Lagen, bis 5 m vom Ursprung): Profil, Maße, Querschnitt, Schneidweg, Enden
    und Konturen bleiben gleich (Rundungsrauschen bis 1e-6 mm), Abstände der Bohrungen am Umfang bleiben gleich.
+G7 Naht und Freiform (Entscheidungen Patrick 01.12.2026): Bohrung genau auf 0° liegt bei u = 0 (nicht beim Umfang);
+   Freiform-Rundrohr R02 (RR42,4×2 als B-Spline) hat in jeder Lage den Querschnitt π(21,2² − 19,2²).
 G6 Tempo bitgleich: Fläche/Volumen je Shape nur einmal (Ablage liefert genau den gerechneten Wert, eine andere
    Orientierung zählt als anderes Shape), Endwertung je lok einmal, Zähler für Schnitte und Boolesche Operationen.
 
@@ -101,7 +103,8 @@ for i, k in enumerate(b):
 for i in range(1, 4):
     soll = math.radians((WINKEL[0] - WINKEL[i]) % 360) * R       # gemessen rechtsdrehend zur Achse A→B
     ist = (b[i]["u"] - b[0]["u"]) % (2 * math.pi * R)
-    nah(min(abs(ist - soll), 2 * math.pi * R - abs(ist - soll)), 0.0, 0.015, f"Abstand am Umfang Bohrung 1→{i + 1}")
+    nah(min(abs(ist - soll), 2 * math.pi * R - abs(ist - soll)), 0.0, 0.021, f"Abstand am Umfang Bohrung 1→{i + 1}")      # zwei Rundungen 0,01
+assert b[0]["winkel"] in (0.0, 360.0) and b[0]["u"] < 0.02, (b[0]["winkel"], b[0]["u"])      # G7 Naht
 ok(f"G2 radiale Bohrungen: STEP-Kanten = 4·2πR + 4·{k3d:.5f} (Zylinder∩Zylinder), 2D {soll_2d:.3f}, "
    "z exakt, u = R·θ, Abstände R·Δθ")
 rund_mit_bohrungen = (rohr, t)
@@ -205,4 +208,16 @@ assert g.ende_a_wertung(lok, 0.0, 29.0) == g._ende_a_wertung(lok, 0.0, 29.0)
 g._schnitt(kiste, 15.0)
 assert g.ZAEHLER["schnitte"] == 1 and g.ZAEHLER["schnitte_s"] > 0
 ok("G6 Ablage Fläche/Volumen/Endwertung bitgleich, Zähler Schnitte")
+
+# G7: Freiform-Rundrohr in mehreren Lagen
+r02 = g.lies_step(str(HIER / "step_regression" / "R02_RR42-4x2_L1000_Freiform.step"))[0]
+soll = math.pi * (21.2 ** 2 - 19.2 ** 2)
+for achse, grad, versatz in ((((0, 0, 1), 0.0, (0, 0, 0)),) + LAGEN[:2]):
+    tr = gp_Trsf()
+    tr.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(*achse)), math.radians(grad))
+    tv = gp_Trsf()
+    tv.SetTranslation(gp_Vec(*versatz))
+    t = messen(BRepBuilderAPI_Transform(r02, tv.Multiplied(tr), True).Shape(), "R02")
+    nah(t.flaeche, soll, 0.01, f"Freiform-Querschnitt R02 gedreht {grad}°")
+ok(f"G7 Naht: Bohrung auf 0° bei u = 0; Freiform R02 in 3 Lagen Querschnitt {soll:.2f} mm²")
 print("Alle Prüfungen bestanden.")
