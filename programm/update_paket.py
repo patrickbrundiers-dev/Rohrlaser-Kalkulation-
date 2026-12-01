@@ -106,6 +106,9 @@ def konsole_sicher():
             pass
 
 
+UPDATE_REPO = "patrickbrundiers-dev/Rohrlaser-Updates"    # nur Build (Release-Werkzeug), nie im Programm
+
+
 def main(argv=None):
     konsole_sicher()
     argv = sys.argv[1:] if argv is None else list(argv)
@@ -124,7 +127,8 @@ def main(argv=None):
     ap.add_argument("--ziel", required=True)
     ap.add_argument("--stand", required=True, type=int)
     ap.add_argument("--commit", default="")       # nicht mehr öffentlich (Audit H4); nur noch angenommen
-    ap.add_argument("--adresse", default=update.ADRESSE.rpartition("/")[0] + "/")   # Ordner der Dateiliste
+    # Ordner der Dateiliste im Release (nur zur Information in der Dateiliste; das Programm lädt nichts aus dem Internet)
+    ap.add_argument("--adresse", default=f"https://github.com/{UPDATE_REPO}/releases/download/update-dateien/")
     ap.add_argument("--aenderung")
     ap.add_argument("--in-programm", action="store_true")
     ap.add_argument("--offline")

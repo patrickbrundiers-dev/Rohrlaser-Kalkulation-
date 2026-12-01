@@ -1,5 +1,7 @@
-"""Online-Update in der Oberfläche: beim Start im Hintergrund nachsehen, auf Klick nur Geändertes laden,
-vorher die Datendatei sichern. Dann beendet sich das Programm geordnet (Fenster, STEP-Messung, Abgleich, Sicherung,
+"""Update in der Oberfläche – nur aus einer Update-Datei (.rlupdate) oder dem internen Update-Ordner, nie aus dem
+Internet (Patrick 01.12.2026). Beim Start wird nichts gesucht, außer der Admin hat „beim Start im Update-Ordner
+nachsehen“ eingeschaltet (Dateizugriff im Firmennetz). Auf Klick nur Geändertes auspacken, vorher die Datendatei
+sichern. Dann beendet sich das Programm geordnet (Fenster, STEP-Messung, Abgleich, Sicherung,
 Datendatei, Datensperre) und tauscht erst danach die Dateien aus (nach_beenden): gesperrte Dateien abwarten,
 Wiederholen/Abbrechen, bei Fehler alles zurück, dann neu starten (Logik in update.py)."""
 import html
@@ -21,20 +23,18 @@ HINTERGRUND_WARTEN_S = 15
 
 
 class _Suche(QObject):
-    """Alle Quellen in einem eigenen Thread fragen, damit das Fenster nicht hängt (kein Netz, langsame Leitung)."""
+    """Update-Ordner in einem eigenen Thread lesen, damit das Fenster nicht hängt (langsames Netzlaufwerk)."""
     fertig = Signal(object)               # Ergebnis von update_quellen.suchen
-    lizenz = Signal(object)               # Sperrliste und Datum des Servers (update.lizenz_zusatz)
+    lizenz = Signal(object)               # Sperrliste der Lizenz aus dem Update-Ordner (update.sperrliste_lesen)
 
     def starten(self, quellen):
         def arbeit():
-            internet = next((q for q in quellen if update._ist_url(q.ort)), None)
-            lizenz_ort = internet or next(iter(quellen), None)
-            if lizenz_ort is not None:
-                try:
-                    self.lizenz.emit(update.lizenz_zusatz(lizenz_ort.adresse()))
-                except update.UpdateFehler:
-                    pass
-            self.fertig.emit(update_quellen.suchen(quellen))
+            erg = update_quellen.suchen(quellen)
+            if erg["beste"] is not None:
+                sperr = erg["beste"][0].sperrliste()
+                if sperr:
+                    self.lizenz.emit(dict(sperrliste=sperr))
+            self.fertig.emit(erg)
         threading.Thread(target=arbeit, daemon=True).start()
 
 
@@ -45,9 +45,10 @@ def mb(n):
 class Frage(QDialog):
     """Hinweis auf den neuen Stand mit „Jetzt aktualisieren“ und „Später“."""
 
-    def __init__(self, eltern, online, lokal, quelle_text="", freigabe=None):
+    def __init__(self, eltern, online, lokal, quelle_text="", freigabe=None, plan=None):
         super().__init__(eltern)
         freigabe = freigabe or {}
+        m = update.manifest_text(online)
         pflicht = update_verteilen.pflicht_faellig(freigabe)
         self.setWindowTitle("Pflicht-Update" if pflicht else "Update verfügbar")
         symbol = QLabel()
@@ -58,14 +59,21 @@ class Frage(QDialog):
             f"Installiert: {update.stand_text(lokal)}<br>Neu: {update.stand_text(online)}"
             + (f"<br>Zuletzt geändert: <i>{aenderung}</i>" if aenderung else "")
             + (f"<br>Quelle: {html.escape(quelle_text)}" if quelle_text else "")
+            + f"<br>Signatur: {html.escape(m['signatur'])}"
+            + (f"<br>Herausgeber: {html.escape(m['herausgeber'])}" if m["herausgeber"] else "")
+            + (f"<br>Erstellt: {html.escape(m['erstellt'] or m['datum'])}" if m["erstellt"] or m["datum"] else "")
+            + f"<br>Komponente: {html.escape(m['komponente'])}"
+            + (f"<br>Update-ID: {html.escape(m['update_id'])}" if m["update_id"] else "")
+            + f"<br>Inhalt: {m['dateien']} Programmdateien, {mb(m['groesse'])}"
             + ("<br><b>Vom Administrator als Pflicht-Update freigegeben</b>"
                + (f" (ab {html.escape(freigabe['pflicht_ab'])})" if freigabe.get("pflicht_ab") else "")
                if freigabe.get("pflicht") else "")
             + (f"<br>Hinweis: {html.escape(freigabe['hinweis'])}" if freigabe.get("hinweis") else "")
             + (f"<br>Wartungsfenster: {html.escape(freigabe['wartung'])}" if freigabe.get("wartung") else "")
-            + "<br><br>Es werden nur die geänderten Programmdateien geladen. Danach sichert das Programm die "
-              "Datendatei, schließt alles, tauscht die Dateien aus und startet neu. Daten und Angebote bleiben, "
-              "wie sie sind.")
+            + "<br><br>Es werden nur die geänderten Programmdateien ausgepackt. Danach sichert das Programm die "
+              "Datendatei, schließt alles, tauscht die Dateien aus und startet neu (Neustart nötig). Geht dabei "
+              "etwas schief, kommt der vorige Stand automatisch zurück. Daten und Angebote bleiben, wie sie sind. "
+              "Es wird keine Internetverbindung aufgebaut.")
         self.hinweis.setWordWrap(True)
         self.hinweis.setMinimumWidth(460)
         knoepfe = QDialogButtonBox()
@@ -105,14 +113,19 @@ def frage(eltern, online, lokal, quelle_text="", freigabe=None):
 
 
 class Updater:
-    """Update im Programm. Quellen: fest (Umgebungsvariable RL_UPDATE_QUELLE, Tests und Vorabkanal) oder aus den
-    Einstellungen (update_quellen: Update-Ordner und/oder Internet). Gesucht wird in allen, eingespielt aus der
-    Quelle mit dem höchsten Stand."""
+    """Update im Programm. Quellen: fest (Umgebungsvariable RL_UPDATE_QUELLE: Pfad einer Update.json, Tests und
+    Build-Prüfung; Adressen werden abgelehnt) oder der Update-Ordner aus den Einstellungen; dazu jederzeit eine
+    gewählte Update-Datei (datei_einspielen)."""
 
     def __init__(self, fenster, quelle=None):
         self.f = fenster
-        self.feste_quelle = quelle if quelle and quelle != update.ADRESSE else None
-        self.quelle = quelle or update.ADRESSE      # Adresse der Dateiliste der zuletzt gewählten Quelle
+        self.hinweis = None
+        if quelle and update.ist_adresse(quelle):
+            self.hinweis = ("RL_UPDATE_QUELLE ist eine Internetadresse und wird nicht benutzt (Updates nur aus "
+                            "Update-Datei oder Update-Ordner).")
+            quelle = None
+        self.feste_quelle = quelle or None
+        self.quelle = quelle or None                # Pfad der Dateiliste der zuletzt gewählten Quelle
         self.quelle_obj = None
         self.letzte_suche = None                    # Ergebnis von update_quellen.suchen (Update-Center)
         self.freigabe = {}
@@ -122,7 +135,9 @@ class Updater:
         self._laeuft = False
         self.ausstehend = None       # geladenes Update, wird nach dem Beenden eingespielt (nach_beenden)
         self.beim_beenden = False    # ausstehend nur beim normalen Beenden einspielen („Beim Beenden“)
-        self.hinweis = update_quellen.netz_anwenden(self._db())   # Proxy/Zertifikat; Text bei ungültigem Wert
+        geaendert = update_quellen.migrieren(self._db())        # einmalig: Internet-Einstellungen abschalten
+        if geaendert:
+            protokoll.info("Update-Einstellungen auf Offline-Betrieb umgestellt: " + ", ".join(geaendert))
 
     def _db(self):
         return getattr(self.f, "db", None)
@@ -136,11 +151,12 @@ class Updater:
         return update_quellen.verlauf_pfad(self._db())
 
     def beim_start(self):
-        """Nur im fertigen Programm (Dateiliste aus dem ZIP), still: meldet sich nur bei einem neuen Stand."""
-        if self.lokal is not None and update_quellen.einstellungen(self._db())["beim_start"]:
+        """Nur im fertigen Programm und nur, wenn eingeschaltet (Vorgabe aus): still im Update-Ordner nachsehen
+        (Dateizugriff, kein Internet). Ohne Update-Ordner passiert nichts, auch keine Meldung."""
+        if self.lokal is not None and update_quellen.einstellungen(self._db())["beim_start"] and self.quellen():
             QTimer.singleShot(SUCHEN_NACH_MS, lambda: self.suchen(still=True))
         if self.hinweis:
-            self.f.meldung(f"Update-Einstellung ungültig, es gilt der Windows-Proxy: {self.hinweis}", fehler=True)
+            self.f.meldung(self.hinweis, fehler=True)
         if (self.ordner / update.ARBEITSORDNER).exists():       # alte Dateien nach dem Neustart frei: aufräumen
             QTimer.singleShot(15000, lambda: (update.nachholen(self.ordner), update.aufraeumen(self.ordner)))
 
@@ -156,15 +172,24 @@ class Updater:
                 fertig(None)
             return
         self._laeuft = True
+        quellen = self.quellen()
+        if not quellen:
+            self._laeuft = False
+            if not still:
+                self.f.meldung("Kein Update-Ordner eingerichtet. Update-Datei wählen: Hilfe → Update-Center → "
+                               "„Update aus .rlupdate installieren …“.")
+            if fertig:
+                fertig(dict(beste=None, ergebnisse=[]))
+            return
         if not still:
-            self.f.meldung("Suche nach Updates …")
+            self.f.meldung("Suche im Update-Ordner …")
         self._suche = _Suche()
         self._suche.fertig.connect(lambda erg: self._ergebnis(erg, still, fertig, anbieten))
         self._suche.lizenz.connect(self._lizenz)
-        self._suche.starten(self.quellen())
+        self._suche.starten(quellen)
 
     def _lizenz(self, zusatz):
-        """Sperrliste und Zeitabgleich an die Lizenz des Hauptfensters (nur mit Lizenzprüfung, sonst nichts)."""
+        """Sperrliste aus Update-Datei bzw. Update-Ordner an die Lizenz des Hauptfensters (nur mit Lizenzprüfung)."""
         if hasattr(self.f, "lizenz_zusatz"):
             self.f.lizenz_zusatz(zusatz)
 
@@ -191,9 +216,8 @@ class Updater:
         self._laeuft = False
         if fehler:
             if not still:
-                QMessageBox.warning(self.f, "Nach Updates suchen", f"Keine Verbindung zum Update:\n\n{fehler_text(fehler)}"
-                                    "\n\nHilfe → Update-Center → Diagnose zeigt die Ursache und erstellt einen "
-                                    "Bericht für die IT.")
+                QMessageBox.warning(self.f, "Nach Updates suchen", f"Der Update-Ordner lässt sich nicht lesen:\n\n"
+                                    f"{fehler_text(fehler)}\n\nHilfe → Update-Center → Diagnose zeigt die Ursache.")
             return
         if not update.neuer(online, self.lokal):
             if not still:
@@ -220,7 +244,12 @@ class Updater:
         return False
 
     def datei_einspielen(self, pfad):
-        """Update-Datei (.rlupdate, USB-Stick, Download im Browser) prüfen und anbieten."""
+        """Update-Datei (.rlupdate von USB-Stick, Netzlaufwerk oder internem Update-Ordner) prüfen und anbieten.
+        Derselbe Weg für Dateiauswahl und Drag-and-drop (Update-Center)."""
+        from pathlib import Path
+        if Path(str(pfad)).suffix.lower() != update_verteilen.ENDUNG or update.ist_adresse(pfad):
+            QMessageBox.warning(self.f, "Update", f"Bitte eine Update-Datei ({update_verteilen.ENDUNG}) wählen.")
+            return False
         q = update_quellen.DateiQuelle(pfad, self.ordner / update.ARBEITSORDNER / "import")
         return self._aus_quelle(q)
 
@@ -242,6 +271,9 @@ class Updater:
             return False
         self.quelle_obj, self.quelle = q, q.adresse()
         self.freigabe = q.freigabe() if hasattr(q, "freigabe") else {}
+        sperr = q.sperrliste()
+        if sperr:
+            self._lizenz(dict(sperrliste=sperr))
         return self.anbieten(online)
 
     def _ausstehend(self, online, plan, neu_ordner, art="update"):
@@ -288,7 +320,7 @@ class Updater:
                 hinweis[0] = ""
             stand[0] += n
             fortschritt.setValue(min(stand[0], fortschritt.maximum()))
-            fortschritt.setLabelText(f"Herunterladen: {mb(stand[0])} von {mb(plan['groesse'])}"
+            fortschritt.setLabelText(f"Auspacken: {mb(stand[0])} von {mb(plan['groesse'])}"
                                      + (f"\n{hinweis[0]}" if hinweis[0] else ""))
             QApplication.processEvents()
             if fortschritt.wasCanceled():
@@ -298,7 +330,9 @@ class Updater:
             hinweis[0] = text
             geladen(0)
 
-        protokoll.info(f"Update: lade {update.stand_text(online)} von {quelle.text()} (Proxy: {update.systemproxy()})")
+        m = update.manifest_text(online)
+        protokoll.info(f"Update: {update.stand_text(online)} aus {quelle.text()} (Update-ID {m['update_id'] or '–'}, "
+                       f"Signatur {m['signatur']})")
         verlauf = self.verlauf_pfad()
         try:
             for versuch in range(2):
@@ -348,7 +382,9 @@ class Updater:
         fortschritt.close()
         update_quellen.verlauf_schreiben(verlauf, art="geladen", ergebnis="ok", von=(self.lokal or {}).get("stand"),
                                          nach=online.get("stand"), quelle=quelle.text(),
-                                         dateien=len(plan["neu"]), groesse=plan["groesse"])
+                                         dateien=len(plan["neu"]), groesse=plan["groesse"],
+                                         update_id=m["update_id"], signatur=m["signatur"],
+                                         benutzer=self._kuerzel(), komponente=m["komponente"])
         self.ausstehend = self._ausstehend(online, plan, neu_ordner)
         if beim_beenden:
             self.beim_beenden = True

@@ -14,7 +14,8 @@ verändert (echtheit.py), gilt dasselbe wie ohne Lizenz.
 
 Gegen eine zurückgestellte Uhr merkt sich das Programm das späteste gesehene Datum (Lizenz/zeit.json und die
 Einstellung lizenz_zuletzt in der Datendatei, es zählt der größere Wert). Die Sperrliste (Widerruf) kommt signiert
-mit dem Update-Check und wird in Lizenz/sperrliste.json gespeichert.
+mit der Update-Datei bzw. aus dem Update-Ordner (kein Internet, 01.12.2026) und wird in Lizenz/sperrliste.json
+gespeichert.
 
 Ohne Qt; alle Prüfungen sind reine Funktionen mit den Parametern jetzt/heute und schluessel, damit sie testbar sind.
 """

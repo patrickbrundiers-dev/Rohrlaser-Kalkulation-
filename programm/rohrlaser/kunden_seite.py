@@ -699,9 +699,8 @@ class Profil(QWidget):
         e = lambda t: str(t or "").replace("&", "&amp;").replace("<", "&lt;")    # noqa: E731
         an = "<br>".join(e(x) for x in [k.get("name")] + kd.anschrift(k, "") if x)
         web = k.get("website") or ""
-        if web:
-            url = web if web.startswith("http") else "https://" + web
-            an += f"<br><a href='{e(url)}'>{e(web)}</a>"
+        if web:     # nur als Text: das Programm öffnet keine Internetseiten (Patrick 01.12.2026)
+            an += f"<br>{e(web)}"
         self.info["anschrift"].setText(an or "–")
         ps = kd.ansprechpartner(self.db, self.kundennr, nur_aktiv=True)
         p = next((x for x in ps if x.get("haupt") == "ja"), ps[0] if ps else None)

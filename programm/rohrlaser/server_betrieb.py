@@ -960,6 +960,10 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       Einrichtung entfernen: erst sichern, dann Dienst, Aufgaben, Firewall-Regeln und Freigabe austragen; die Daten
       bleiben im Server-Ordner. Löschen der Daten nur mit --daten-loeschen --bestaetigung "DATEN LÖSCHEN" und einer
       Kopie der Sicherung außerhalb des Server-Ordners (--pfad)
+  update --ordner ORDNER --datei UPDATE.rlupdate
+      Server direkt am Server-Rechner aus einer Update-Datei aktualisieren (USB-Stick, lokale Platte): prüft
+      Signatur und Inhalt, sichert mit Rücksicherungsprobe, tauscht mit Journal und Rückweg, startet Dienst und
+      Rechner neu. Kein Internet; derselbe Ablauf wie „Server aktualisieren …“ am Arbeitsplatz
   aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME] [--nur-angemeldet]
       Windows-Aufgabenplanung: Server und Rechner beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
@@ -977,7 +981,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
                                          "rechnen", "uebernehmen", "dazunehmen", "vergleichen",
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
                                          "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
-                                         "deinstallieren", "rollback"))
+                                         "deinstallieren", "rollback", "update"))
     p.add_argument("--ordner", required=True)
     p.add_argument("--admin")
     p.add_argument("--name", default="")
@@ -1037,6 +1041,14 @@ def main(argv=None, eingabe=None, ausgabe=print):
     elif a.befehl == "rollback":             # Paket D 29.11.: zurück auf den Stand vor dem letzten Update
         from . import server_update
         server_update.rollback(s, a.datei, melden=ausgabe, mit_ablage=not a.ohne_ablage)
+    elif a.befehl == "update":               # 01.12.2026: Update am Server aus einer .rlupdate (USB-Stick, lokal)
+        from . import server_fernupdate
+        if not a.datei:
+            raise ServerFehler("Bitte --datei UPDATE.rlupdate angeben (Update-Datei auf USB-Stick oder Platte).")
+        server_fernupdate.datei_pruefen(a.datei)
+        if not s.laeuft():
+            s.starten()
+        ausgabe(server_fernupdate.bericht_text(server_fernupdate.lokal_aktualisieren(s, a.datei, melden=ausgabe)))
     elif a.befehl == "deinstallieren":       # Paket C 29.11.: Daten bleiben, außer ausdrücklich bestätigt
         from . import server_entfernen
         erg = server_entfernen.entfernen(s, ausgabe=ausgabe, sichern=not a.ohne_sicherung, kopie_nach=a.pfad,

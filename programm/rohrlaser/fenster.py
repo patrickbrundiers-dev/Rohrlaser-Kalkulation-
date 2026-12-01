@@ -4701,7 +4701,8 @@ class Hauptfenster(QMainWindow):
             self.meldung("Admin gesperrt (15 Minuten ohne Eingabe).")
 
     def lizenz_zusatz(self, zusatz):
-        """Vom Update-Check: neue Sperrliste übernehmen und Zeit abgleichen, dann den Zustand neu anzeigen."""
+        """Aus Update-Datei bzw. Update-Ordner: neue Sperrliste übernehmen (kein Zeitabgleich übers Netz mehr,
+        01.12.2026), dann den Zustand neu anzeigen."""
         if self.lizenz is None or not zusatz:
             return
         vorher = self.lizenz.zustand.stufe if self.lizenz.zustand else None
