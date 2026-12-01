@@ -8,7 +8,6 @@ mit Einstand für die Menge (Fracht, Mindermenge, Verpackung, Bearbeitung), Quel
 die Stammdaten Preise (mit Sicherung vorher); bestehende Angebote und Aufträge ändern sich nicht."""
 import datetime
 import threading
-import webbrowser
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QFont, QGuiApplication
@@ -77,7 +76,7 @@ class OnlinePreiseDialog(QDialog):
         self.vorwahl = dict(vorwahl or {})
         self.zeilen, self.gesichert, self.uebernommen = [], False, []
         self.zeigen = lambda f: f.exec()          # Tests ersetzen das Öffnen weiterer Fenster
-        self.browser = webbrowser.open            # Tests ersetzen den Browser
+        self.browser = lambda _adresse: False     # öffnet nie eine Internetseite (01.12.2026)
         self.empfang = None
         if not db.nur_lesen:
             op.vorbelegen(db)
@@ -387,15 +386,11 @@ class OnlinePreiseDialog(QDialog):
                            self.e_abmessung.text().strip())
 
     def shop_suche(self, name):
-        """Shop-Suche im Browser (Mensch nutzt den Shop mit seinem Login); Suchtext in der Zwischenablage."""
-        lief = op.lieferant(self.db, name) or {}
-        text = self.suchtext()
-        adr = ad.shop_adresse(lief, text)
-        if not adr:
-            return self._meldung("Für diesen Lieferanten ist keine Shop-Adresse eingetragen (Reiter Lieferanten).")
-        QGuiApplication.clipboard().setText(text)
-        self.browser(adr)
-        return adr
+        """Shop-Suche im Browser: abgeschaltet (keine Verbindung nach außen, Patrick 01.12.2026). Der Suchtext kommt
+        in die Zwischenablage, damit ihn jemand an einem freigegebenen PC verwenden kann."""
+        QGuiApplication.clipboard().setText(self.suchtext())
+        self._meldung(ad.GESPERRT + " Der Suchtext liegt in der Zwischenablage.")
+        return None
 
     def erfassen(self, werte=None):
         """Preis von Hand (Quelle „Shop (von Hand)“ oder gewählt); werte: für Tests statt Fenster."""
@@ -456,15 +451,18 @@ class OnlinePreiseDialog(QDialog):
         return out
 
     def oci_auswahl(self, name):
-        """OCI-Punchout interaktiv: Shop im Browser mit dem OCI-Zugang öffnen, Warenkorb kommt zurück."""
+        """OCI-Punchout interaktiv: abgeschaltet (öffnet den Shop im Browser = Verbindung nach außen)."""
         lief = op.lieferant(self.db, name) or {}
         z = zugang.lesen(name)
         if not lief.get("oci_adresse") or not z:
-            return self._meldung("Für OCI braucht es die Einstiegsadresse und den OCI-Zugang vom Lieferanten "
-                                 "(Reiter Lieferanten, „Zugangsdaten …“).")
+            return self._meldung(ad.GESPERRT)
         if self.empfang:
             self.empfang.stoppen()
-        self.empfang = ad.OciEmpfang(lief["oci_adresse"], z[0], z[1], self.suchtext())
+        try:
+            self.empfang = ad.OciEmpfang(lief["oci_adresse"], z[0], z[1], self.suchtext())
+        except ValueError as f:         # abgeschaltet: keine Verbindung nach außen (01.12.2026)
+            self.empfang = None
+            return self._meldung(str(f))
         self.browser(self.empfang.start_adresse)
         self._oci_name, self._oci_start = name, datetime.datetime.now()
         self.oci_uhr = QTimer(self)

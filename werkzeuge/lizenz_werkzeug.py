@@ -80,7 +80,7 @@ SPALTEN = ("lizenz_id", "art", "inhaber", "firma", "rechner", "ausgestellt", "gu
 SPERRLISTE = "Sperrliste.json"
 ERINNERUNG_TAGE = 30        # so viele Tage vor Ablauf erinnert das Werkzeug
 NACHLAUF_TAGE = 60          # abgelaufene Lizenzen ohne Nachfolger so lange in der Erinnerung
-UPDATE_REPO = "patrickbrundiers-dev/Rohrlaser-Updates"     # wie rohrlaser.update.UPDATE_REPO
+UPDATE_REPO = "patrickbrundiers-dev/Rohrlaser-Updates"     # Build-/Werkzeug-Adresse (das Programm selbst verbindet sich nicht)
 SPERR_RELEASE = "update-dateien"
 ADMIN_PASSWORT_MIN = 10     # Mindestlänge des Admin-Passworts (der Hash steht lesbar in der Lizenzdatei)
 

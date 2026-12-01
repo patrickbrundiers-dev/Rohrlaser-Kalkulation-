@@ -1,161 +1,96 @@
-"""Online-Update im Firmennetz (Patrick 26.10.2026: Download bricht nach ein paar Prozent ab): Verbindungsabbruch
-und vorzeitig beendete Verbindung werden neu versucht und an der Abbruchstelle fortgesetzt (HTTP Range), Server ohne
-Range beginnt von vorn, Sperrseite eines Proxys (HTML statt ZIP) und HTTP 403 werden klar gemeldet, Geladenes bleibt
-für den nächsten Versuch, fehlende Schreibrechte im Programmordner werden erkannt.
+"""Update-Datei lesen statt Download (Patrick 01.12.2026: „Programm darf nicht mit dem Internet kommunizieren“).
+
+Früher prüfte dieser Test den Online-Download im Firmennetz (Wiederholen, HTTP Range, Sperrseite, 403). Den Download
+gibt es nicht mehr; geprüft wird jetzt, dass derselbe Ladeweg nur noch Dateien liest und dabei genauso robust ist:
+- jede Internetadresse (https, http, ftp, file) wird abgelehnt, ohne dass eine Verbindung oder DNS-Abfrage entsteht;
+- Größengrenzen, abgebrochenes Kopieren (keine halbe Datei bleibt liegen), fehlendes Paket klar gemeldet;
+- laden(): Geladenes bleibt für den nächsten Versuch, Entpacktes wird weiterverwendet, verändertes Paket erkannt;
+- fehlende Schreibrechte im Programmordner verständlich gemeldet.
 
 Aufruf: python tests/test_update_download.py
 """
-import email.message
 import hashlib
 import io
 import shutil
+import socket
 import sys
 import tempfile
-import urllib.error
 import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "programm"))
 from rohrlaser import update  # noqa: E402
 
-URL = "https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/update-dateien/"
-
 
 def ok(text):
     print("OK    ", text)
 
 
-class Antwort:
-    """Gefälschte HTTP-Antwort: liefert daten ab Byte ab; nach abbruch_nach Bytes ConnectionResetError, mit
-    kurz=True endet sie dort still (Content-Length größer als geliefert)."""
-
-    def __init__(self, daten, ab=0, status=200, typ="application/octet-stream", abbruch_nach=None, kurz=False):
-        self.status = status
-        self.headers = email.message.Message()
-        self.headers["Content-Type"] = typ
-        self.headers["Content-Length"] = str(len(daten) - ab)
-        if status == 206:
-            self.headers["Content-Range"] = f"bytes {ab}-{len(daten) - 1}/{len(daten)}"
-        rest = daten[ab:]
-        self._daten = io.BytesIO(rest if abbruch_nach is None else rest[:abbruch_nach])
-        self._abbruch = abbruch_nach is not None and not kurz
-
-    def read(self, n=-1):
-        teil = self._daten.read(n)
-        if not teil and self._abbruch:
-            raise ConnectionResetError(10054, "Eine vorhandene Verbindung wurde vom Remotehost geschlossen")
-        return teil
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
+NETZ = []
 
 
-class Server:
-    """Ersetzt update._oeffnen. ablauf: je Aufruf eine Funktion (daten, ab) -> Antwort oder Ausnahme."""
-
-    def __init__(self, daten, ablauf):
-        self.daten, self.ablauf, self.aufrufe = daten, list(ablauf), []
-
-    def __call__(self, quelle, timeout=30, ab=0):
-        self.aufrufe.append(ab)
-        schritt = self.ablauf.pop(0) if self.ablauf else (lambda d, a: Antwort(d, a, 206 if a else 200))
-        erg = schritt(self.daten, ab)
-        if isinstance(erg, BaseException):
-            raise erg
-        return erg
+def _kein_netz(*a, **k):
+    NETZ.append(a)
+    raise AssertionError(f"Netzaufruf im Updatepfad: {a!r}")
 
 
-original = update._oeffnen
-tmp = Path(tempfile.mkdtemp())
-daten = bytes(range(256)) * 4000            # ~1 MB
-ziel = tmp / "paket.zip"
-geschlafen = []
-schlafen = geschlafen.append
+_orig = dict(gai=socket.getaddrinfo, cc=socket.create_connection, connect=socket.socket.connect)
+socket.getaddrinfo = _kein_netz
+socket.create_connection = _kein_netz
+socket.socket.connect = lambda self, *a: _kein_netz(*a)
+
+tmp = Path(tempfile.mkdtemp(prefix="update_datei_"))
 try:
-    # 1) Abbruch nach 10 %, zweiter Versuch setzt mit Range fort
-    update._oeffnen = s = Server(daten, [lambda d, a: Antwort(d, a, abbruch_nach=len(d) // 10)])
-    gemeldet, meldungen = [], []
-    update.holen(URL + "x.zip", ziel, gemeldet.append, grenze=len(daten), warten=(0, 0), melden=meldungen.append,
-                 schlafen=schlafen)
-    assert ziel.read_bytes() == daten and sum(gemeldet) == len(daten), sum(gemeldet)
-    assert s.aufrufe == [0, len(daten) // 10], s.aufrufe
-    assert meldungen and "neuer Versuch 2 von 3" in meldungen[0], meldungen
-    ok("Verbindungsabbruch nach 10 %: neuer Versuch setzt an der Abbruchstelle fort, Fortschritt nicht doppelt")
+    # 1) Adressen: abgelehnt, bevor irgendetwas geöffnet wird
+    for url in ("https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/update-dateien/x.zip",
+                "http://updates.example.invalid/Update.json", "ftp://h/x.zip", "file:///tmp/x.zip",
+                "HTTPS://GITHUB.COM/x"):
+        for aufruf in (lambda q: update.holen(q), lambda q: update.holen(q, tmp / "ziel.zip"),
+                       lambda q: update.online_liste(q, schluessel={})):
+            try:
+                aufruf(url)
+                raise AssertionError("UpdateFehler erwartet")
+            except update.UpdateFehler as e:
+                assert "Internetadressen werden nicht unterstützt" in str(e), e
+    assert not (tmp / "ziel.zip").exists() and not (tmp / "ziel.zip.teil").exists() and NETZ == []
+    ok("Internetadressen abgelehnt (https, http, ftp, file), keine Verbindung, keine DNS-Abfrage")
 
-    # 2) Verbindung endet still zu früh (urllib meldet das nicht) -> erkannt und fortgesetzt
-    ziel.unlink()
-    update._oeffnen = s = Server(daten, [lambda d, a: Antwort(d, a, abbruch_nach=5000, kurz=True)])
-    update.holen(URL + "x.zip", ziel, grenze=len(daten), warten=(0,), schlafen=schlafen)
-    assert ziel.read_bytes() == daten and s.aufrufe == [0, 5000], s.aufrufe
-    ok("Vorzeitig beendete Verbindung erkannt (Content-Length) und fortgesetzt")
-
-    # 3) Server kann kein Range (200 statt 206): von vorn, Datei richtig, Fortschritt nicht doppelt gezählt
-    ziel.unlink()
-    update._oeffnen = s = Server(daten, [lambda d, a: Antwort(d, a, abbruch_nach=7000),
-                                         lambda d, a: Antwort(d, 0, 200)])
+    # 2) Datei lesen: Grenze, Fortschritt, abgebrochenes Kopieren hinterlässt keine halbe Datei
+    daten = bytes(range(256)) * 4000
+    quelle = tmp / "quelle.zip"
+    quelle.write_bytes(daten)
+    ziel = tmp / "laden" / "x.zip"
+    ziel.parent.mkdir()
     gemeldet = []
-    update.holen(URL + "x.zip", ziel, gemeldet.append, grenze=len(daten), warten=(0,), schlafen=schlafen)
+    assert update.holen(str(quelle), ziel, gemeldet.append, grenze=len(daten)) == ziel
     assert ziel.read_bytes() == daten and sum(gemeldet) == len(daten)
-    ok("Server ohne Range: von vorn geladen, Datei und Fortschritt stimmen")
-
-    # 4) Immer wieder Abbruch: nach allen Versuchen verständliche Meldung, Anfang bleibt für später
+    assert not ziel.with_name(ziel.name + ".teil").exists()
     ziel.unlink()
-    update._oeffnen = Server(daten, [lambda d, a: Antwort(d, a, 206 if a else 200, abbruch_nach=1000)] * 3)
     try:
-        update.holen(URL + "x.zip", ziel, grenze=len(daten), warten=(0, 0), schlafen=schlafen)
-        raise AssertionError("Netzfehler erwartet")
-    except update.Netzfehler as e:
-        assert "3-mal unterbrochen" in str(e) and "Firmennetz" in str(e) and "Proxy:" in str(e), e
-    assert ziel.stat().st_size == 3000, ziel.stat().st_size
-    ok("Dauerhafte Abbrüche: Meldung nennt Firmennetz/Proxy, Geladenes bleibt erhalten")
-
-    # 4b) Supportpaket 25.11.2026: Abbruch kurz vor Ende, Fortsetzen (Range) mit 403 abgelehnt (Firmen-Webfilter
-    #     sperren Teil-Downloads) -> einmal ganz von vorn, Datei und Fortschritt stimmen
-    ziel.unlink()
-    f403 = urllib.error.HTTPError(URL, 403, "Forbidden", None, None)
-    update._oeffnen = s = Server(daten, [lambda d, a: Antwort(d, a, abbruch_nach=len(d) - 5000, kurz=True),
-                                         lambda d, a: f403 if a else Antwort(d, 0, 200),
-                                         lambda d, a: Antwort(d, a, 200)])
-    gemeldet = []
-    update.holen(URL + "x.zip", ziel, gemeldet.append, grenze=len(daten), warten=(0, 0), schlafen=schlafen)
-    assert ziel.read_bytes() == daten and sum(gemeldet) == len(daten), sum(gemeldet)
-    assert s.aufrufe == [0, len(daten) - 5000, 0], s.aufrufe
-    ok("Fortsetzen mit 403 abgelehnt (Webfilter sperrt Teil-Downloads): von vorn geladen, Datei stimmt")
-
-    # 5) Sperrseite statt Datei, HTTP 403, Zertifikat: kein sinnloses Wiederholen, klare Ursache
-    ziel.unlink()
-    update._oeffnen = s = Server(daten, [lambda d, a: Antwort(b"<html>Blocked by policy</html>", typ="text/html")])
-    try:
-        update.holen(URL + "x.zip", ziel, warten=(0, 0), schlafen=schlafen)
+        update.holen(str(quelle), ziel, grenze=len(daten) - 1)
         raise AssertionError("UpdateFehler erwartet")
     except update.UpdateFehler as e:
-        assert "Webseite" in str(e) and "Sperrseite" in str(e), e
-    assert len(s.aufrufe) == 1 and not ziel.exists()
-    fehler403 = urllib.error.HTTPError(URL, 403, "Forbidden", None, None)
-    update._oeffnen = s = Server(daten, [lambda d, a: fehler403])
-    try:
-        update.holen(URL + "x.zip", ziel, warten=(0, 0), schlafen=schlafen)
-        raise AssertionError("UpdateFehler erwartet")
-    except update.UpdateFehler as e:
-        assert "403" in str(e) and "Proxy" in str(e) and not isinstance(e, update.Netzfehler), e
-    assert len(s.aufrufe) == 1
-    import ssl
-    zert = urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate verify failed"))
-    update._oeffnen = s = Server(daten, [lambda d, a: zert])
-    try:
-        update.holen(URL + "Update.json", warten=(0,), schlafen=schlafen)
-        raise AssertionError("UpdateFehler erwartet")
-    except update.UpdateFehler as e:
-        assert "Zertifikat" in str(e), e
-    assert len(s.aufrufe) == 1
-    update._oeffnen = s = Server(daten, [lambda d, a: TimeoutError("timed out")])
-    assert update.holen(URL + "Update.json", warten=(0,), schlafen=schlafen) == daten and len(s.aufrufe) == 2
-    ok("Sperrseite (HTML), HTTP 403 und fremdes Zertifikat klar gemeldet, Zeitüberschreitung neu versucht")
+        assert "größer als erwartet" in str(e), e
+    assert not ziel.exists() and not ziel.with_name(ziel.name + ".teil").exists()
 
-    # 6) laden(): erster Klick scheitert, Download bleibt, zweiter Klick setzt fort; Prüfsummen bleiben Pflicht
+    def abbruch(n, _zaehler=[0]):
+        _zaehler[0] += n
+        if _zaehler[0] > len(daten) // 3:
+            raise update.Abbruch()
+    try:
+        update.holen(str(quelle), ziel, abbruch, grenze=len(daten))
+        raise AssertionError("Abbruch erwartet")
+    except update.Abbruch:
+        pass
+    assert not ziel.exists(), "abgebrochen: keine halbe Datei unter dem endgültigen Namen"
+    try:
+        update.holen(str(tmp / "fehlt.zip"))
+        raise AssertionError("UpdateFehler erwartet")
+    except update.UpdateFehler as e:
+        assert "lässt sich nicht lesen" in str(e), e
+    ok("Datei lesen: Grenze, Fortschritt, Abbruch ohne halbe Datei, fehlende Datei gemeldet")
+
+    # 3) laden(): Pakete aus dem Ordner der Dateiliste; Geladenes bleibt, Entpacktes wird weiterverwendet
     inhalt = b"programmdatei" * 50000
     sha = hashlib.sha256(inhalt).hexdigest()
     puffer = io.BytesIO()
@@ -165,52 +100,59 @@ try:
     paket = "d-" + "a" * 40 + ".zip"
     online = dict(format=1, stand=5, dateien={"a.dll": dict(sha256=sha, groesse=len(inhalt), paket=paket)},
                   pakete={paket: dict(groesse=len(paket_daten), sha256=hashlib.sha256(paket_daten).hexdigest())})
+    ort = tmp / "Update"
+    ort.mkdir()
+    liste = str(ort / update.DATEILISTE)
     prog = tmp / "prog"
     prog.mkdir()
     plan = update.planen(prog, online)
-    update._oeffnen = Server(paket_daten, [lambda d, a: Antwort(d, a, 206 if a else 200, abbruch_nach=len(d) // 4)] * 2)
     try:
-        update.laden(prog, URL + "Update.json", online, plan, warten=(0,), schlafen=schlafen)
-        raise AssertionError("Netzfehler erwartet")
-    except update.Netzfehler:
-        pass
-    update.verwerfen(prog, download_behalten=True)
-    teil = (prog / update.ARBEITSORDNER / "pakete" / paket).stat().st_size
-    assert teil == 2 * (len(paket_daten) // 4), teil
-    update._oeffnen = s = Server(paket_daten, [])
-    gemeldet = []
-    neu = update.laden(prog, URL + "Update.json", online, plan, gemeldet.append, warten=(0,), schlafen=schlafen)
-    assert (neu / sha).read_bytes() == inhalt and s.aufrufe == [teil] and sum(gemeldet) == len(paket_daten)
-    update._oeffnen = s = Server(paket_daten, [])
-    update.laden(prog, URL + "Update.json", online, plan, warten=(0,), schlafen=schlafen)
-    assert s.aufrufe == []                      # schon entpackt und geprüft: nichts mehr zu laden
-    update.verwerfen(prog)
-    assert not (prog / update.ARBEITSORDNER / "neu").exists()
-    # verändertes Paket (Proxy): einmal neu geladen, dann klare Meldung
-    kaputt = paket_daten[:-10] + b"x" * 10
-    update._oeffnen = s = Server(kaputt, [])
-    try:
-        update.laden(prog, URL + "Update.json", online, plan, warten=(0,), schlafen=schlafen)
+        update.laden(prog, liste, online, plan)
         raise AssertionError("UpdateFehler erwartet")
     except update.UpdateFehler as e:
-        assert "Prüfsumme des Pakets" in str(e) and "Proxy" in str(e), e
-    assert s.aufrufe == [0, 0]
-    ok("laden(): abgebrochener Download wird beim nächsten Versuch fortgesetzt, Entpacktes weiterverwendet, "
-       "verändertes Paket erkannt")
+        assert "fehlt in der Update-Datei" in str(e) and paket in str(e), e
+    (ort / paket).write_bytes(paket_daten)
+    gemeldet = []
+    neu = update.laden(prog, liste, online, plan, gemeldet.append)
+    assert (neu / sha).read_bytes() == inhalt and sum(gemeldet) == len(paket_daten)
+    (ort / paket).unlink()                      # schon entpackt und geprüft: Paket wird nicht mehr gebraucht
+    assert update.laden(prog, liste, online, plan) == neu
+    update.verwerfen(prog)
+    assert not (prog / update.ARBEITSORDNER / "neu").exists()
+    # verändertes Paket (z. B. unvollständig kopiert): klare Meldung, nichts eingespielt
+    (ort / paket).write_bytes(paket_daten[:-10] + b"x" * 10)
+    try:
+        update.laden(prog, liste, online, plan)
+        raise AssertionError("UpdateFehler erwartet")
+    except update.UpdateFehler as e:
+        assert "Prüfsumme des Pakets" in str(e) and "beschädigt" in str(e), e
+    assert not (prog / update.ARBEITSORDNER / "neu" / sha).exists()
+    try:
+        update.laden(prog, "https://example.invalid/Update.json", online, plan)
+        raise AssertionError("UpdateFehler erwartet")
+    except update.UpdateFehler as e:
+        assert "Internetadressen" in str(e), e
+    ok("laden(): Pakete nur neben der Dateiliste, fehlendes Paket gemeldet, Entpacktes weiterverwendet, "
+       "verändertes Paket erkannt, Adresse abgelehnt")
 
-    # 7) Kein Schreibrecht im Programmordner (z. B. portable Version in geschütztem Ordner)
+    # 4) Kein Schreibrecht im Programmordner (z. B. portable Version in geschütztem Ordner)
+    (ort / paket).write_bytes(paket_daten)
     gesperrt = tmp / "gesperrt"
     gesperrt.mkdir()
     (gesperrt / update.ARBEITSORDNER).write_text("kein Ordner")     # mkdir scheitert wie ohne Schreibrecht
     try:
-        update.laden(gesperrt, URL + "Update.json", online, update.planen(gesperrt, online))
+        update.laden(gesperrt, liste, online, update.planen(gesperrt, online))
         raise AssertionError("UpdateFehler erwartet")
     except update.UpdateFehler as e:
         assert "Schreibrechte" in str(e) and "portable" in str(e), e
     ok("Fehlendes Schreibrecht im Programmordner verständlich gemeldet")
 
-    assert "//" not in update.systemproxy().replace("://", "") and update.systemproxy()
+    for name in ("Netzfehler", "systemproxy", "ADRESSE", "ERLAUBTE_ADRESSEN", "WIEDERHOLEN_S"):
+        assert not hasattr(update, name), name
+    assert NETZ == [], NETZ
+    ok("kein Netzwerkcode mehr im Updatepfad, kein einziger Netzaufruf in diesem Test")
 finally:
-    update._oeffnen = original
+    socket.getaddrinfo, socket.create_connection = _orig["gai"], _orig["cc"]
+    socket.socket.connect = _orig["connect"]
     shutil.rmtree(tmp, ignore_errors=True)
-print("OK: Online-Update im Firmennetz (Wiederholen, Fortsetzen, Sperrseite, Schreibrecht)")
+print("OK: Update-Datei lesen statt Download (Adressen abgelehnt, Grenzen, Abbruch, Fortsetzen, Schreibrecht)")

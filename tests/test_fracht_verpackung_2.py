@@ -256,7 +256,7 @@ ok("EU (Wien): DHL Paket EU 25,49 €, MBE international Tariflücke; internatio
 # ------------------------------------------------------------------ Schnittstellen
 assert fracht_api.eingerichtet(db.einstellungen()) == [] and db.einstellung("fracht_api_aktiv") == "nein"
 r0 = fracht_api.abfragen(db.einstellungen(), sp, oeffnen=lambda *a, **kw: 1 / 0)
-assert not r0["preise"] and "aus" in r0["fehler"][0]
+assert not r0["preise"] and r0["fehler"] == [fracht_api.GESPERRT] and "Internet" in r0["fehler"][0]   # 01.12.2026: nie online
 ups = fracht_api.UPS().antwort({"RateResponse": {"RatedShipment": [
     {"Service": {"Code": "11"}, "TotalCharges": {"MonetaryValue": "19.80", "CurrencyCode": "EUR"},
      "NegotiatedRateCharges": {"TotalCharge": {"MonetaryValue": "14.10", "CurrencyCode": "EUR"}},
@@ -312,14 +312,15 @@ def oeffnen(req, timeout=None):
         "MonetaryValue": "15.00", "CurrencyCode": "EUR"}}]}})
 
 
+# 01.12.2026 (Patrick: keine Verbindung nach außen): auch eingeschaltet und mit Zugang geht keine Anfrage raus;
+# die gespeicherten Tarife gelten (früher: Live-Preis 15,00 € über die Schnittstelle)
 r1 = fracht_api.abfragen(db.einstellungen(), sp, oeffnen=oeffnen)
-assert r1["preise"][0]["preis"] == 15.0 and r1["preise"][0]["basis"] == "Schnittstelle" and len(aufrufe) == 2
-r2 = fracht_api.abfragen(db.einstellungen(), sp, oeffnen=lambda *a, **kw: (_ for _ in ()).throw(OSError("netz")))
-assert not r2["preise"] and "gespeicherte Tarif" in r2["fehler"][0]
+assert not r1["preise"] and r1["fehler"] == [fracht_api.GESPERRT] and aufrufe == [], (r1, aufrufe)
+assert fracht_api.eingerichtet(db.einstellungen()) == []
 zugang.loeschen(fracht_api.zugang_name("UPS"))
 db.einstellung_setzen("fracht_api_aktiv", "nein")
-ok("Schnittstellen ab Werk aus (kein Aufruf); UPS/FedEx/DHL Express/Cargoboard-Antworten gelesen, nur Sendungsdaten "
-   "in der Anfrage; Netzfehler -> gespeicherter Tarif gilt")
+ok("Schnittstellen abgeschaltet (kein Aufruf, auch eingeschaltet mit Zugang); UPS/FedEx/DHL Express/Cargoboard-"
+   "Antworten lesbar, nur Sendungsdaten in der Anfrage; gespeicherter Tarif gilt")
 
 # ------------------------------------------------------------------ Angebot: Umlage nach Volumen, eigene Position
 db.angebot_aendern(aid, "fracht", 220.0)

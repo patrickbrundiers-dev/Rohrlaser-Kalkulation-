@@ -534,10 +534,22 @@ def kapitel_netzwerk(i):
         ["Ablage (Windows-Freigabe)", "TCP 445", "eingehend", "nur Subnetz/VLAN der Arbeitsplätze"],
         ["Serversuche (optional)", f"UDP {sf.SUCH_PORT}", "eingehend", "nur Subnetz/VLAN der Arbeitsplätze; "
          "antwortet mit Name, Adressen, Port und öffentlichem CA-Zertifikat"],
-        ["Programm-Update online (optional)", "TCP 443", "ausgehend", "github.com, objects.githubusercontent.com, "
-         "release-assets.githubusercontent.com; nur wenn Online-Update gewünscht"],
+        ["Internet (ausgehend)", "–", "ausgehend", "wird nicht gebraucht: Server, Arbeitsplätze und Updates kommen "
+         "ohne Internet aus (Updates nur als .rlupdate-Datei)"],
         ["Alles andere", "–", "–", "gesperrt"],
     ], [26, 22, 14, 38])
+    i.text("<b>Keine Verbindung nach außen</b> (ab 0.9.603): Jeder Programmprozess (Arbeitsplatz, Server-Befehle, "
+           "Rechner-Dienst, Auslastung) setzt beim Start einen Netzschutz: Verbindungen sind nur zu diesem Rechner, "
+           "zu privaten Netzen (10.x, 172.16–31.x, 192.168.x, fc00::/7), Link-Local, 100.64.0.0/10, Multicast und "
+           "Broadcast erlaubt. Jeder andere Versuch wird abgewiesen und mit Ziel und Adresse protokolliert "
+           "(<i>Verbindung nach außen abgewiesen</i>; Update-Center → Diagnose zeigt die Versuche). Nutzt das "
+           "Firmennetz öffentliche Adressen, trägt die IT diese Netze in die Datei <i>Netz-intern.txt</i> im "
+           "Programmordner ein (je Zeile ein Netz in CIDR-Schreibweise, # leitet einen Kommentar ein) oder in die "
+           "Umgebungsvariable <i>RL_NETZ_INTERN</i>. Die Datei bleibt bei Setup und Update erhalten. Abgeschaltet "
+           "sind Online-Update, Live-Frachttarife, OCI-/Shop-Abfragen und Links ins Internet. Outlook (über COM), "
+           "PostgreSQL und Windows selbst sind eigene Programme und davon nicht betroffen. Eine Firewallregel für "
+           "ausgehenden Verkehr ist deshalb nicht nötig; wer zusätzlich absichern will, sperrt für die Programmdateien "
+           "ausgehend alles außer dem Firmennetz.")
     i.text("Beispiel für die Windows-Firewall (PowerShell als Administrator, Subnetz anpassen):")
     i.code(f"""New-NetFirewallRule -DisplayName "Rohrlaser PostgreSQL" -Direction Inbound -Protocol TCP `
   -LocalPort {sb.PORT} -RemoteAddress {SUBNETZ} -Action Allow -Profile Domain,Private""")
@@ -921,14 +933,20 @@ def kapitel_betrieb(i):
            "anderer Version öffnet nur zum Ansehen, bei geändertem Datenbankaufbau gar nicht. Updates laufen deshalb "
            "immer in dieser Reihenfolge:")
     i.abschnitt("Server vom Arbeitsplatz aus aktualisieren (ab 0.9.576, empfohlen)")
-    i.text("Ein Verwalter (oder der Entwickler mit Ausweis) aktualisiert den Server ohne Fernzugriff auf den "
-           "Server-Rechner: <i>Datei → Serververwaltung … → Status → Server aktualisieren …</i>. Der Rechner-Dienst "
-           "am Server holt das <b>Online-Update</b> selbst (dieselbe signierte Dateiliste wie das Update-Center), "
-           "prüft Signatur und Prüfsummen, lehnt ältere Stände ab und nimmt den Auftrag nur von einem Login mit "
-           "Verwalterrecht an (die Datenbank trägt den Login selbst ein). Dann:")
+    i.text("Ein Verwalter aktualisiert den Server ohne Fernzugriff auf den Server-Rechner: <i>Datei → "
+           "Serververwaltung … → Status → Server aktualisieren …</i> und die Update-Datei "
+           "<i>Rohrlaser-Update.rlupdate</i> wählen (USB-Stick, Netzlaufwerk). Der Arbeitsplatz prüft die Datei, "
+           "zeigt Version, Signatur, Herausgeber, Erstellungsdatum, Komponente und Update-ID und legt sie mit "
+           "SHA-256 in die Ablage am Server (<i>_Update</i>). Der Rechner-Dienst prüft alles am Server selbst noch "
+           "einmal: Ablagepfad (nur <i>_Update\\*.rlupdate</i>, keine Verknüpfung, kein ..), SHA-256, Signatur, "
+           "Produkt und Komponente, Pfade und Größen; er lehnt ältere Stände ab und nimmt den Auftrag nur von einem "
+           "Login mit Verwalterrecht an (die Datenbank trägt den Login selbst ein). <b>Der Server lädt nichts aus dem "
+           "Internet</b>; alte Aufträge der Art <i>online</i> lehnt er ab. Zwei Updates gleichzeitig verhindert eine "
+           "Sperre (<i>_update\\server_update.sperre</i>, eine verwaiste Sperre gilt nach 6 Stunden als frei) und der "
+           "offene Auftrag in der Datenbank. Dann:")
     i.liste("Pflichtsicherung mit Rücksicherungsprobe (Anlass <i>vor-update</i>).",
-            "Pakete laden: der Arbeitsplatz zeigt geladene und gesamte MB (ab 0.9.597); Lebenszeichen und "
-            "Anmeldeschutz des Dienstes laufen dabei weiter.",
+            "Pakete aus der Update-Datei auspacken und prüfen; Lebenszeichen und Anmeldeschutz des Dienstes laufen "
+            "dabei weiter.",
             "Jede Programmdatei, die von der neuen Version abweicht, wird getauscht, egal wie viele Versionen "
             "dazwischen liegen; die alten Dateien bleiben bis zum nächsten Update in <i>_update\\alt</i>, bei einem "
             "Fehler kommt alles zurück.",
@@ -937,12 +955,21 @@ def kapitel_betrieb(i):
             "Arbeitsplätze verlieren dabei kurz die Verbindung.",
             "Der Arbeitsplatz wartet, bis sich der Server mit der neuen Version meldet. Die Datenbank hebt danach "
             "wie unten ein Verwalter beim Start der neuen Version.", nummeriert=True)
-    i.text("<b>Entwicklermodus</b> (nur mit Entwickler-Ausweis): zusätzlich <i>Update-Datei bei GitHub holen</i> "
-           "(öffnet den Download der <i>Rohrlaser-Update.rlupdate</i> im Browser) und <i>Update-Datei wählen …</i>. Der "
-           "Arbeitsplatz legt die Datei mit Prüfsumme in die Ablage am Server (<i>_Update</i>); der Server prüft sie "
-           "genauso. Grenze: Änderungen am Setup selbst (Aufgaben, Verknüpfungen, Dienst) brauchen weiter das "
-           "Server-Setup. Voraussetzung: Server mindestens 0.9.576 (das erste Mal mit dem Setup).")
-    i.abschnitt("Programm-Update am Server-Rechner (von Hand)")
+    i.text("Jeder Versuch steht im Serverprotokoll (Art <i>update</i>) mit Update-ID, Version vorher und nachher, "
+           "SHA-256, Signatur, Benutzer und Ergebnis, bei einem Fehler mit <i>alte Dateien zurückgestellt</i>. "
+           "Grenze: Änderungen am Setup selbst (Aufgaben, Verknüpfungen, Dienst) brauchen weiter das Server-Setup. "
+           "Voraussetzung: Server mindestens 0.9.576 (das erste Mal mit dem Setup).")
+    i.abschnitt("Update direkt am Server-Rechner (USB-Stick, ohne Arbeitsplatz)")
+    i.text("Derselbe Prüf- und Installationsweg wie oben, als Befehl am Server-Rechner (Eingabeaufforderung als "
+           "Benutzer mit Schreibrecht im Server-Programmordner):")
+    i.code(f"%RL% update --ordner {SERVER_ORDNER} --datei E:\\Rohrlaser-Update.rlupdate")
+    i.liste("Prüft die Datei (Endung, Aufbau, Signatur, Komponente, Prüfsummen), sichert mit Probe, tauscht unter "
+            "der Sperre, stellt bei einem Fehler alles zurück und startet Dienst bzw. Aufgabe über "
+            "<i>_update\\Neustart.cmd</i> neu.",
+            "Die Ausgabe nennt Version vorher und nachher, Update-ID, Sicherung und Ergebnis; dasselbe steht im "
+            "Serverprotokoll (<i>lokal am Server</i>).",
+            "Läuft schon ein Update, bricht der Befehl mit einer Meldung ab und ändert nichts.")
+    i.abschnitt("Programm-Update am Server-Rechner (Setup)")
     i.liste(f"<i>%RL% sichern --ordner {SERVER_ORDNER} --anlass vor_Update</i> (oder der Assistent mit der Art "
             "<i>Update</i>, er sichert selbst).",
             "Rechner-Dienst beenden (Aufgabenplanung), Programm am Server-Rechner aktualisieren.",
@@ -967,11 +994,24 @@ def kapitel_betrieb(i):
             "PFAD</i>. Danach die Arbeitsplätze im Update-Center auf die vorige Version zurückstellen.",
             "Arbeit, die nach dem Update gespeichert wurde, ist nach dem Rückweg nur noch in der Sicherung "
             "<i>vor-rollback</i>. Deshalb den Rückweg gleich entscheiden, nicht erst nach Tagen.")
-    i.text("<b>Woher kommt das Update?</b> Ohne Internet über eine Update-Datei (<i>.rlupdate</i>, z. B. per USB) oder "
-           "einen Netzwerkordner im Firmennetz (Update-Center). Jede Datei ist signiert und wird vor dem Einspielen "
-           "geprüft (Signatur und SHA-256); ein Rückschritt auf eine ältere Version ist nicht möglich. Online-Update "
-           "nur, wenn Port 443 zu GitHub freigegeben ist (Abschnitt 4.1). Gesperrte Lizenzen erfährt ein Rechner nur "
-           "bei der Update-Suche.")
+    i.text("<b>Woher kommt das Update?</b> Nur über eine Update-Datei (<i>.rlupdate</i>, z. B. per USB) oder einen "
+           "Update-Ordner im Firmennetz (die ausgepackte Datei, Update-Center). Das Programm sucht nie selbst im "
+           "Internet. Jede Datei ist signiert und wird vor dem Einspielen geprüft (Signatur, Produkt, Komponente, "
+           "SHA-256); ein Rückschritt auf eine ältere Version ist nicht möglich, eine Option „Signatur ignorieren“ gibt "
+           "es nicht. Gesperrte Lizenzen erfährt ein Rechner über die Sperrliste in der Update-Datei.")
+    i.abschnitt("Signatur und Schlüsselrotation")
+    i.liste("Die Update-Datei enthält die Dateiliste <i>Update.json</i> (Manifest mit Produkt, Komponente, Version, "
+            "Update-ID, Herausgeber, Erstellungszeit und SHA-256 jeder Datei) und ihre Ed25519-Signatur "
+            "<i>Update.json.sig</i> mit der Schlüssel-ID. Kalkulation/Server und Auslastung signieren mit "
+            "getrennten Kontexten; eine Datei der einen Komponente gilt nie für die andere.",
+            "Im Programm steht nur der <b>öffentliche</b> Schlüssel (<i>update_schluessel.py</i>). Der private "
+            "Schlüssel liegt nur beim Herausgeber (geschützte Build-Umgebung), nie im Programm, Repository oder Setup.",
+            "<b>Rotation</b>: neuen Schlüssel erzeugen (<i>werkzeuge/lizenz_werkzeug.py update-secret</i>), den "
+            "öffentlichen Teil mit neuer ID zusätzlich in <i>update_schluessel.py</i> eintragen und diese Version "
+            "noch mit dem alten Schlüssel signiert verteilen. Ab der nächsten Version mit dem neuen Schlüssel "
+            "signieren; den alten öffentlichen Schlüssel erst entfernen, wenn alle Plätze die Übergangsversion haben.",
+            "Ist ein privater Schlüssel kompromittiert: Übergangsversion ohne den alten öffentlichen Schlüssel mit dem "
+            "neuen signieren und an allen Plätzen und am Server einspielen.")
     i.abschnitt("Windows-Updates und Neustarts")
     i.liste(f"Im Wartungsfenster einspielen, nicht während der Sicherungen ({_zeiten()} Uhr).",
             "Beim Herunterfahren beendet sich PostgreSQL sauber. Nach dem Neustart starten Server und Rechner-Dienst "
@@ -1070,9 +1110,14 @@ def kapitel_stoerungen(i):
          "Server-Dienst baute vor 0.9.582 je Runde zwei neue Verbindungen auf (rund 1.400 je Stunde, 15 MB Protokoll "
          "am Tag)", "ab 0.9.582 hält er eine Verbindung und verbindet nur nach einem Abbruch neu; Server aktualisieren"],
         ["„Der Server-Dienst antwortet seit N min nicht“ während „Server aktualisieren“ (0 %)",
-         "Server-Dienst vor 0.9.597 meldet sich während eines Auftrags (Pakete laden, lange Messung) nicht und zeigt "
-         "beim Laden keinen Fortschritt", "warten, im Programmordner des Servers wächst <i>_update\\pakete</i>; ab "
-         "0.9.597 meldet sich der Dienst weiter und zeigt MB und Prozent"],
+         "Server-Dienst vor 0.9.597 meldet sich während eines Auftrags (lange Messung) nicht", "warten; ab 0.9.597 "
+         "meldet sich der Dienst weiter"],
+        ["Server-Update: „läuft schon ein Update“", "zweites Update gleichzeitig oder verwaiste Sperre nach Absturz",
+         "erstes Update abwarten; eine Sperre älter als 6 Stunden gilt als frei (<i>_update\\server_update.sperre</i>)"],
+        ["Server-Update: „nur noch aus einer Update-Datei“", "Arbeitsplatz mit alter Version schickt einen "
+         "Online-Auftrag", "Arbeitsplatz zuerst aktualisieren, dann die .rlupdate wählen"],
+        ["Protokoll: „Verbindung nach außen abgewiesen“", "Programmteil wollte ins Internet oder Ziel im Firmennetz "
+         "hat eine öffentliche Adresse", "Ziel prüfen; internes Netz in <i>Netz-intern.txt</i> eintragen"],
         ["Große STEP-Importe langsam", "Rechner-Dienst läuft nicht oder VM zu klein",
          "Rechner-Aufgabe starten; CPU-Last prüfen, ggf. mehr vCPU"],
         ["Angebot bleibt „bearbeitet von …“", "Arbeitsplatz abgestürzt",

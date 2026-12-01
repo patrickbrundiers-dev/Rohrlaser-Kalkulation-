@@ -120,8 +120,8 @@ jobs:
           UPDATE_SIGNATUR: ${{ secrets.UPDATE_SIGNATUR }}
         run: >
           python programm/auslastung_update_paket.py --programm dist/Rohrlaser-Auslastung --ziel update_dateien
-          --stand ${{ env.RLA_STAND }} --in-programm
-          --adresse "https://github.com/${{ env.UPDATE_REPO }}/releases/download/${{ env.UPDATE_TAG }}/"
+          --stand ${{ env.RLA_STAND }} --in-programm --offline Rohrlaser-Auslastung-Update.rlupdate
+          --adresse ""
       - name: Online-Update testen (Programm mit offenem Fenster tauscht alle eigenen Dateien aus, läuft danach)
         shell: pwsh
         run: |
@@ -146,6 +146,8 @@ jobs:
           $h = (Get-FileHash -Algorithm SHA256 Rohrlaser-Auslastung.zip).Hash
           "$h  Rohrlaser-Auslastung.zip" | Set-Content -Encoding ascii Rohrlaser-Auslastung.zip.sha256
           Get-Content Rohrlaser-Auslastung.zip.sha256
+          $h = (Get-FileHash -Algorithm SHA256 Rohrlaser-Auslastung-Update.rlupdate).Hash.ToLower()
+          "$h  Rohrlaser-Auslastung-Update.rlupdate" | Set-Content -Encoding ascii Rohrlaser-Auslastung-Update.rlupdate.sha256
           $v = python -c "import sys; sys.path.insert(0, 'programm'); import rl_auslastung; print(rl_auslastung.VERSION)"
           "version=$v" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -165,12 +167,15 @@ jobs:
             Eigenes Programm zur Maschinenauslastung, läuft ohne die Kalkulation.
             Rohrlaser-Auslastung.zip entpacken und Rohrlaser-Auslastung.exe starten. Die Datenbank legt das Programm im
             Ordner Daten daneben an; für mehrere Plätze unter Einstellungen einen gemeinsamen Ordner wählen.
-            Ab Version 1.7 kommen neue Versionen über das Online-Update (Hilfe → Nach Updates suchen). Ältere
-            Versionen einmal von Hand: ZIP in denselben Ordner entpacken, der Ordner Daten bleibt erhalten.
+            Updates: Rohrlaser-Auslastung-Update.rlupdate (USB-Stick oder Netzwerkordner) im Programm unter Hilfe →
+            „Update aus .rlupdate installieren …“ wählen. Das Programm selbst geht nicht ins Internet. Ältere
+            Versionen (vor dieser) einmal von Hand: ZIP in denselben Ordner entpacken, der Ordner Daten bleibt erhalten.
             Hilfe steht im Programm im Reiter Hilfe. SHA256-Prüfsumme: Rohrlaser-Auslastung.zip.sha256
           files: |
             Rohrlaser-Auslastung.zip
             Rohrlaser-Auslastung.zip.sha256
+            Rohrlaser-Auslastung-Update.rlupdate
+            Rohrlaser-Auslastung-Update.rlupdate.sha256
           make_latest: false
       - name: Update-Pakete hochladen (Repository Rohrlaser-Updates, Release auslastung-dateien, nur neue Pakete)
         if: github.ref == 'refs/heads/main'

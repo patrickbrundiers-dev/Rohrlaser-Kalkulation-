@@ -4,7 +4,7 @@
 Aufruf:
   python programm/auslastung_update_paket.py --programm dist/Rohrlaser-Auslastung --ziel update_dateien --stand 12
          [--adresse URL] [--in-programm]
---adresse      Adresse der Pakete (Release auslastung-dateien im Repository Rohrlaser-Updates), steht in der Liste
+--adresse      nur noch Information in der Liste (Vorgabe leer: keine Herkunftsadresse in der Update-Datei)
 --in-programm  Dateiliste und Signatur zusätzlich in den Programmordner legen (kommt so ins ZIP: installierter Stand)
 
 Signatur: mit dem privaten Update-Schlüssel aus der Umgebungsvariable UPDATE_SIGNATUR (Base64 der 32 Byte, GitHub-
@@ -49,16 +49,24 @@ def signieren(ziel, umgebung=None):
     return sid
 
 
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--programm", required=True)
     ap.add_argument("--ziel", required=True)
     ap.add_argument("--stand", required=True, type=int)
-    ap.add_argument("--adresse", default=A.ADRESSE.rpartition("/")[0] + "/")
+    # nur zur Information in der Dateiliste (das Programm lädt nichts aus dem Internet, 01.12.2026)
+    ap.add_argument("--adresse", default="")
     ap.add_argument("--in-programm", action="store_true")
+    ap.add_argument("--offline", help=f"zusätzlich die Update-Datei schreiben (z. B. {A.DATEINAME})")
     a = ap.parse_args(argv)
     liste = A.erstellen(a.programm, a.ziel, a.stand, NEU, a.adresse)
     sid = signieren(a.ziel)
+    if a.offline:
+        from rohrlaser import update_verteilen
+        datei = update_verteilen.datei_erstellen(a.ziel, a.offline)
+        print(f"Update-Datei {datei}: {datei.stat().st_size / 1e6:.1f} MB")
     if a.in_programm:
         for name in (update.DATEILISTE, update.SIGNATUR):
             if (Path(a.ziel) / name).is_file():

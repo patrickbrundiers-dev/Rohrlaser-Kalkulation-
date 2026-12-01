@@ -15,16 +15,19 @@ verfuegbarkeit, lieferzeit, gueltig_bis …) und speichert nichts selbst; gespei
 - Shop-Suche: öffnet die Suche im Browser (Suchadresse mit {suche}, sonst die Startseite; Suchtext in der
   Zwischenablage); den Preis trägt der Anwender mit Quelle „Shop (von Hand)“ ein.
 
-Keine Anmeldung mit dem normalen Shop-Login und kein Auslesen von Shopseiten (Nutzungsbedingungen)."""
+Keine Anmeldung mit dem normalen Shop-Login und kein Auslesen von Shopseiten (Nutzungsbedingungen).
+
+Seit 01.12.2026 (Patrick: „Programm darf nicht mit dem Internet kommunizieren und keine sonstigen Verbindungen nach
+außen“) sind OCI-Punchout, OCI-Hintergrundsuche, „Verbindung testen“ für Shops und die Shop-Suche im Browser
+abgeschaltet (GESPERRT). Es gibt keinen HTTP-Aufruf mehr; nur die Preislisten aus Dateien bleiben. Die Auswertung
+eines OCI-Formulars (oci_felder_aus_html, oci_artikel) bleibt für vorhandene Daten und Tests."""
 import html
 import http.server
 import re
 import secrets
 import socketserver
 import threading
-import urllib.error
 import urllib.parse
-import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -278,16 +281,13 @@ def oci_parameter(benutzer, passwort, hook, suche=None, hintergrund=False):
     return p
 
 
+GESPERRT = ("Abgeschaltet: Das Programm verbindet sich nicht mit dem Internet (keine Shop- oder OCI-Abfrage). Preise "
+            "bitte als Preisliste (CSV/Excel im Preislisten-Ordner) einlesen oder von Hand erfassen.")
+
+
 def oci_hintergrund(adresse, benutzer, passwort, suche, oeffnen=None):
-    """OCI-Hintergrundsuche: POST an die Einstiegsadresse, Antwort = OCI-Formular. Ergebnis (eintraege, meldungen).
-    oeffnen: Ersatz für urllib.request.urlopen (Tests)."""
-    if not str(adresse or "").lower().startswith("https://"):
-        raise ValueError("OCI-Einstiegsadresse muss mit https:// beginnen")
-    daten = urllib.parse.urlencode(oci_parameter(benutzer, passwort, "http://127.0.0.1/", suche, True)).encode()
-    req = urllib.request.Request(adresse, data=daten, headers={"User-Agent": "Rohrlaser-Kalkulation OCI"})
-    with (oeffnen or urllib.request.urlopen)(req, timeout=ZEITLIMIT) as r:
-        text = r.read(5_000_000).decode(r.headers.get_content_charset() or "utf-8", errors="replace")
-    return oci_artikel(oci_felder_aus_html(text))
+    """OCI-Hintergrundsuche: abgeschaltet (keine Verbindung nach außen, 01.12.2026). Immer ValueError(GESPERRT)."""
+    raise ValueError(GESPERRT)
 
 
 class OciEmpfang:
@@ -295,7 +295,9 @@ class OciEmpfang:
     per POST mit dem OCI-Zugang öffnet (das Passwort steht nie in einer Adresse); /hook?t=… nimmt den Warenkorb an.
     fertig (threading.Event) ist gesetzt, sobald der Warenkorb da ist; ergebnis = (eintraege, meldungen)."""
 
-    def __init__(self, adresse, benutzer, passwort, suche=None):
+    def __init__(self, adresse, benutzer, passwort, suche=None, erlaubt=False):
+        if not erlaubt:         # öffnet den Shop im Browser = Verbindung nach außen (abgeschaltet 01.12.2026)
+            raise ValueError(GESPERRT)
         self.token = secrets.token_urlsafe(16)
         self.adresse, self.benutzer, self.passwort, self.suche = adresse, benutzer, passwort, suche
         self.fertig, self.ergebnis, self._start_benutzt = threading.Event(), ([], []), False
@@ -393,8 +395,8 @@ def shop_adresse(lief, text):
 
 # --------------------------------------------------------------------------------------------- Verbindung testen
 def testen(lief, zugang=None, oeffnen=None):
-    """(ok, Text) für „Verbindung testen“. Preisliste: Ordner da und Dateien darin; Shop: Startseite erreichbar;
-    OCI: Zugang hinterlegt und Einstiegsadresse antwortet (mit Hintergrundsuche: Testsuche)."""
+    """(ok, Text) für „Verbindung testen“. Nur Preislisten: Ordner da und Dateien darin. OCI und Shop: abgeschaltet
+    (keine Verbindung nach außen, 01.12.2026)."""
     weg = lief.get("weg")
     if weg == "Preisliste":
         ordner = lief.get("preisliste_ordner")
@@ -404,30 +406,4 @@ def testen(lief, zugang=None, oeffnen=None):
             return False, f"Ordner {ordner} nicht erreichbar."
         n = len(preislisten_im_ordner(ordner))
         return True, f"Ordner erreichbar, {n} Preisliste(n) darin."
-    if weg == "OCI-Punchout":
-        if not lief.get("oci_adresse"):
-            return False, "Keine OCI-Einstiegsadresse (kommt vom Lieferanten mit der Freischaltung)."
-        if not zugang:
-            return False, "Kein OCI-Zugang hinterlegt (Zugangsdaten …)."
-        if op.ja(lief.get("oci_hintergrund")):
-            try:
-                eintraege, _ = oci_hintergrund(lief["oci_adresse"], zugang[0], zugang[1], "Rohr", oeffnen)
-            except (OSError, ValueError, urllib.error.URLError) as f:
-                return False, f"OCI-Hintergrundsuche fehlgeschlagen: {f}"
-            return True, f"OCI-Hintergrundsuche antwortet ({len(eintraege)} Artikel für „Rohr“)."
-        return _erreichbar(lief["oci_adresse"], oeffnen)
-    adr = lief.get("shop_adresse")
-    if not adr:
-        return False, "Keine Shop-Adresse eingetragen."
-    return _erreichbar(adr, oeffnen)
-
-
-def _erreichbar(adresse, oeffnen=None):
-    try:
-        req = urllib.request.Request(adresse, method="GET", headers={"User-Agent": "Rohrlaser-Kalkulation"})
-        with (oeffnen or urllib.request.urlopen)(req, timeout=ZEITLIMIT) as r:
-            return True, f"Erreichbar (HTTP {getattr(r, 'status', 200)})."
-    except urllib.error.HTTPError as f:
-        return f.code < 500, f"Antwort HTTP {f.code}."
-    except (OSError, ValueError) as f:
-        return False, f"Nicht erreichbar: {f}"
+    return False, GESPERRT

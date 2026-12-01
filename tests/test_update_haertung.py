@@ -1,5 +1,5 @@
-"""Online-Update gegen gefälschte oder kaputte Dateilisten und Pakete (Audit 24.10.2026, H1) und Absturz mitten im
-Austausch (H2): Pfade nach Windows-Regeln, Prüfsummen nur als Hex, nur https von der erwarteten Adresse,
+"""Update gegen gefälschte oder kaputte Dateilisten und Pakete (Audit 24.10.2026, H1) und Absturz mitten im
+Austausch (H2): Pfade nach Windows-Regeln, Prüfsummen nur als Hex, keine Adressen (nur Dateien, 01.12.2026),
 Größengrenzen, ZIP-Bombe, Paket-Prüfsumme, Speicherplatz, Journal.
 
 Aufruf: python tests/test_update_haertung.py
@@ -55,7 +55,9 @@ def liste(**aenderung):
 
 
 update.liste_pruefen(liste())
-update.liste_pruefen(liste(adresse=update.ERLAUBTE_ADRESSEN[0] + "update-dateien/"))
+# „adresse“ wird seit 01.12.2026 nie mehr benutzt (Pakete liegen neben der Liste): egal was darin steht
+update.liste_pruefen(liste(adresse="https://example.invalid/"))
+update.liste_pruefen(liste(produkt="rohrlaser", komponente="kalkulation", update_id="x", herausgeber="NexTube Build"))
 falsch = [liste(format=2), liste(dateien={}), liste(stand="5"), liste(stand=True),
           liste(dateien={"x.dll": dict(sha256="../../../x", groesse=10, paket=paket)}),
           liste(dateien={"x.dll": dict(sha256=sha.upper(), groesse=10, paket=paket)}),
@@ -68,20 +70,22 @@ falsch = [liste(format=2), liste(dateien={}), liste(stand="5"), liste(stand=True
           liste(dateien={"daten/rohrlaser.db": dict(sha256=sha, groesse=10, paket=paket)}),
           liste(pakete={paket: dict(groesse="100")}),
           liste(pakete={paket: dict(groesse=100, sha256="kaputt")}),
-          liste(adresse="https://example.invalid/"), liste(adresse="http://github.com/patrickbrundiers-dev/"),
+          liste(produkt=5), liste(komponente=["kalkulation"]), liste(update_id={}), liste(herausgeber=1),
+          liste(mindestversion=0.9),
           "keine Liste"]
 for f in falsch:
     fehler_erwartet(update.liste_pruefen, f)
 ok(f"Dateiliste: {len(falsch)} gefälschte oder kaputte Varianten abgelehnt")
 
-# 3) Laden: nur https, Größengrenzen
-fehler_erwartet(update.holen, "http://example.invalid/Update.json", text="https")
+# 3) Laden: nur Dateien (keine Adresse, auch nicht https), Größengrenzen
+fehler_erwartet(update.holen, "http://example.invalid/Update.json", text="Internetadressen")
+fehler_erwartet(update.holen, "https://github.com/x/Update.json", text="Internetadressen")
 gross = tmp / "gross.json"
 gross.write_bytes(b"x" * 1000)
 assert update.holen(str(gross), grenze=1000) == b"x" * 1000
 fehler_erwartet(update.holen, str(gross), grenze=999, text="größer als erwartet")
 fehler_erwartet(update.holen, str(gross), tmp / "kopie", grenze=999, text="größer als erwartet")
-ok("Download: http abgelehnt, Grenze für Liste und Pakete")
+ok("Laden: Adressen abgelehnt, Grenze für Liste und Pakete")
 
 
 # 4) Pakete: ZIP-Bombe (Eintrag größer als angekündigt), Paket-Prüfsumme, Speicherplatz
@@ -213,4 +217,4 @@ assert update.nach_absturz(alt) == ["Journal unlesbar"] and not (alt / update.AR
 ok("Kaputtes Journal: verworfen, Programmordner unverändert")
 
 shutil.rmtree(tmp, ignore_errors=True)
-print("OK: Online-Update gehärtet (Pfade, Dateiliste, Grenzen, ZIP-Bombe, Speicherplatz, Absturz)")
+print("OK: Update gehärtet (Pfade, Dateiliste, Grenzen, ZIP-Bombe, Speicherplatz, Absturz)")
