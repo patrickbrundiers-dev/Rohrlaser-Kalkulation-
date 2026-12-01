@@ -17008,11 +17008,14 @@ def kapitel_pflege(i):
     i.liste("<b>Einstellungen</b> (je Arbeitsplatz): <b>Update-Ordner</b> – leer gelassen gilt der Unterordner "
             "<i>Updates</i> im gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]); sonst ein eigener Pfad, am besten "
             "als UNC-Pfad (\\\\Server\\Freigabe\\Updates). Eine Internetadresse wird nicht angenommen. Dazu der "
-            "Haken <i>Beim Programmstart im Update-Ordner nachsehen</i> (Vorgabe aus; liest nur diesen Ordner).",
-            "<b>Verteilen</b> (nur Admin): <i>Aus Update-Datei bereitstellen …</i> packt eine Update-Datei geprüft "
+            "Haken <i>Beim Programmstart im Update-Ordner nachsehen</i> (Vorgabe aus; liest nur diesen Ordner); "
+            "übernommen mit <b>Einstellungen speichern</b>.",
+            "<b>Verteilen</b> (nur Admin, Fenster <i>Update bereitstellen</i> zeigt den Fortschritt): <i>Aus "
+            "Update-Datei bereitstellen …</i> packt eine Update-Datei geprüft "
             "in den Update-Ordner. Ein Ordner mit einem neueren Stand wird nie überschrieben. <i>Update-Datei "
             "erstellen …</i> speichert den Inhalt des Ordners wieder als eine Datei für einen USB-Stick.",
-            "<b>Freigabe für alle Arbeitsplätze</b> (nur Admin): <i>Pflicht-Update ab</i> Datum (danach kein "
+            "<b>Freigabe für alle Arbeitsplätze</b> (nur Admin, übernommen mit <b>Freigabe speichern</b>): "
+            "<i>Pflicht-Update ab</i> Datum (danach kein "
             "<i>Später</i> mehr), ein <i>Hinweis</i> und ein <i>Wartungsfenster</i> für die Kollegen.",
             "<b>Arbeitsplätze</b>: Nach jedem Update schreibt jeder Platz Version, Zeit und Ergebnis in den "
             "Update-Ordner. Der Admin sieht unter Verteilen, wer noch eine ältere Version hat (<i>veraltet</i>).",
