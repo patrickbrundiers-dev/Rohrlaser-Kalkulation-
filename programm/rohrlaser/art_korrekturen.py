@@ -2,7 +2,7 @@
 STEP-Teils (z. B. Rundstahl → Drehteil, Blech → Flachstahl) merkt sich das Programm im Ordner Daten/Prüfsammlung:
 eine Zeile in korrekturen.jsonl mit den Kennwerten der Messung (Hüllmaße, Volumen, Flächen, Regel, Merkmale) und ein
 kleines Vorschaubild. Datei-, Artikel- und Bauteilnamen stehen nicht in korrekturen.jsonl. Das Support-Paket nimmt
-den Ordner mit; daraus werden neue Erkennungsregeln und Testfälle. Seit 0.9.605 (Patrick 01.12.2026) liegt von jeder
+den Ordner mit; daraus werden neue Erkennungsregeln und Testfälle. Seit 0.9.606 (Patrick 01.12.2026) liegt von jeder
 STEP-Datei mit Problemteil zusätzlich eine Kopie in Prüfsammlung/STEP (step_merken, unten); ins Support-Paket kommt
 sie nur mit dem Haken „STEP-Dateien der Problemteile mitsenden“.
 """

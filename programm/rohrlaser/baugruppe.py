@@ -1026,6 +1026,11 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
     from . import bg_prozess
     bg, var, out["inaktiv"] = bg_prozess.anwenden(bg)
     out["variante"] = var["name"] if var else ""
+    if var and not var.get("ob", True):          # Verputzen je Variante (01.12.2026)
+        from . import bg_auto
+        bg, t = bg_auto.ohne_oberflaeche(bg, tabellen)
+        if t:
+            out["variante_text"] = t
     out["reihenfolge"] = [x["text"] for x in bg_prozess.reihenfolge_pruefen(bg)]
     km = knoten_map(bg)
     s, out["serie_text"] = serie_faktor(bg, n)
@@ -1072,6 +1077,11 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
         if f is None:
             out["warnungen"].append(f"{ag.get('name') or 'Arbeitsgang'}: Unterbaugruppe fehlt")
             continue
+        # Automatik je Arbeitsgang (01.12.2026): ohne eigene Werte rechnet er mit den automatischen Werten
+        from . import bg_auto
+        ag, auto = bg_auto.anwenden(ag, bg, tabellen, saetze, mengen)
+        if auto and not auto["hand"]:
+            out["richtwert"] |= bool(auto["richtwert"] and auto["werte"])
         bezug_text = ""
         if mengen is not None and ag.get("bezug"):
             from . import bg_mengen
@@ -1083,9 +1093,11 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
                 out["warnungen"].append(f"{ag.get('name') or 'Arbeitsgang'}: Menge aus {grund}")
                 ag = dict(ag, menge=0)
         r = arbeitsgang_rechnen(ag, saetze)
-        if not r["fehlt"] and not (r["laufend"] or r["einmal"]) and (r["fremd"] or bg_prozess.gruppe(ag) in PREIS_PFLICHT) \
+        if not r["fehlt"] and not (r["laufend"] or r["einmal"]) and (r["fremd"] or bg_prozess.gruppe(ag) in PREIS_PFLICHT
+                                                                    or (auto and auto["fehlt"] and not auto["hand"])) \
                 and not (ag.get("bezug") and mengen is not None and not _n(ag.get("menge"))):
-            r = dict(r, fehlt=f"{ag.get('name') or 'Arbeitsgang'}: Zeit bzw. Preis fehlt (nicht mit 0 € gerechnet)")
+            r = dict(r, fehlt=f"{ag.get('name') or 'Arbeitsgang'}: Zeit bzw. Preis fehlt (nicht mit 0 € gerechnet)"
+                     + (f", automatisch: {auto['fehlt']}" if auto and auto["fehlt"] else ""))
         if s != 1.0 and not r["fremd"]:
             r = dict(r, laufend_min=r["laufend_min"] * s,
                      laufend=r["laufend"] - r["laufend_min"] * (1 - s) / 60 * _n(r.get("satz_lauf", r["satz"])))
@@ -1113,6 +1125,13 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
         if st_text and "abgelaufen" in st_text:
             out["warnungen"].append(f"{ag.get('name') or 'Arbeitsgang'}: {st_text}")
         r = dict(r, rechenweg=rechenweg_ag(ag, r, bezug_text), preis_stand=st_text)
+        if auto:
+            r["auto"] = dict(text=auto["text"], fehlt=auto["fehlt"], hand=auto["hand"], richtwert=auto["richtwert"],
+                             herkunft=bg_auto.herkunft(ag, auto))
+            if not auto["hand"] and auto["text"]:
+                r["rechenweg"] = f"automatisch: {auto['text']}; " + r["rechenweg"]
+                if auto["richtwert"]:
+                    r["richtwert"] = True
         out["einmal_gesamt"] += einmal
         je = r["laufend"] * f + (einmal / n if n else 0.0)
         out["zeit_min"] += r["laufend_min"] * f + (r["einmal_min"] * r["umlage_faktor"] / n if n else 0.0)
@@ -1154,7 +1173,7 @@ def preis_stand_text(ag, heute=None):
     dat, bis = str(ag.get("preis_datum") or "").strip(), str(ag.get("preis_gueltig_bis") or "").strip()
     if not (q or lf or dat or bis):
         return ""
-    t = " ".join(x for x in (q or "Preis", lf) if x)
+    t = " ".join(x for x in (q or "Preis", lf, str(ag.get("angebot_nr") or "").strip()) if x)
     if dat:
         t += f" vom {dat}"
     b = _datum(bis)
