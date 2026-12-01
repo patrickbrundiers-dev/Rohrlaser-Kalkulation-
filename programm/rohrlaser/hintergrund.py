@@ -18,35 +18,26 @@ _gemeldet = weakref.WeakKeyDictionary()     # Thread -> (Name, Start monotonic)
 _beendet = {}               # Name -> [Anzahl, Summe s, längste s] (fertige gemeldete Aufgaben)
 
 
-_ENDE = "Hintergrund-Ende"     # Name der Hilfsfäden, die das Ende einer Aufgabe festhalten
-_enden = weakref.WeakKeyDictionary()        # Thread -> Ende monotonic (vom Hilfsfaden gesetzt)
-
-
 def melden(faden, name=None):
-    """Gestarteten Faden zur Überwachung melden (nach start()). Ergebnis: der Faden. Ein kleiner Hilfsfaden wartet
-    auf das Ende und merkt die Zeit: sonst zählte die Dauer bis zur nächsten Abfrage (Supportpaket 01.12.2026:
-    „Sicherung 21.245 s“, weil erst das Supportpaket nach fast sechs Stunden nachsah)."""
+    """Gestarteten Faden zur Überwachung melden (nach start()). Ergebnis: der Faden."""
     with _sperre:
         _gemeldet[faden] = (name or faden.name, time.monotonic())
-    if faden.is_alive():
-        threading.Thread(target=_ende_merken, args=(weakref.ref(faden),), name=_ENDE, daemon=True).start()
     return faden
 
 
-def _ende_merken(ref):
-    faden = ref()
-    if faden is None:
-        return
-    faden.join()
+def nachsehen():
+    """Fertige Aufgaben jetzt abschließen. Der Zeitwächter ruft das jede Sekunde auf, damit die Dauer bis zum Ende
+    zählt und nicht bis zur nächsten Abfrage (Supportpaket 01.12.2026: „Sicherung 21.245 s“, weil erst das
+    Supportpaket nach fast sechs Stunden nachsah). Kostet nur einen Blick auf die wenigen gemeldeten Fäden."""
     with _sperre:
-        _enden[faden] = time.monotonic()
+        _aufraeumen(time.monotonic())
 
 
 def _aufraeumen(jetzt):
     for t, (name, start) in list(_gemeldet.items()):
         if not t.is_alive():
             e = _beendet.setdefault(name, [0, 0.0, 0.0])
-            d = max(0.0, _enden.get(t, jetzt) - start)
+            d = max(0.0, jetzt - start)
             e[0] += 1
             e[1] += d
             e[2] = max(e[2], d)
@@ -62,7 +53,7 @@ def laufend(jetzt=None):
         bekannt = [(name, jetzt - start) for t, (name, start) in _gemeldet.items()]
         ids = {id(t) for t in _gemeldet}
     andere = [(t.name, None) for t in threading.enumerate()
-              if t is not threading.main_thread() and id(t) not in ids and t.is_alive() and t.name != _ENDE]
+              if t is not threading.main_thread() and id(t) not in ids and t.is_alive()]
     return sorted(bekannt, key=lambda x: -x[1]) + sorted(andere)
 
 

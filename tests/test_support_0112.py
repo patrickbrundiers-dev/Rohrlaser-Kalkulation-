@@ -89,16 +89,12 @@ halt = threading.Event()
 f = threading.Thread(target=halt.wait, name="Test 0112", daemon=True)
 f.start()
 hintergrund.melden(f)       # wie die Aufrufer: melden nach start()
-assert not any(n == hintergrund._ENDE for n, _ in hintergrund.laufend()), "Hilfsfaden nicht in der Liste"
 time.sleep(0.05)
 halt.set()
 f.join()
+w = tempo.Waechter(None, schreiben=lambda text: None)
+w.takt()                    # der Zeitwächter sieht jede Sekunde nach
 time.sleep(0.6)             # Abfrage erst später (wie das Supportpaket)
-for _ in range(100):
-    with hintergrund._sperre:
-        if f in hintergrund._enden:
-            break
-    time.sleep(0.01)
 e = hintergrund.beendet()["Test 0112"]
 assert e["anzahl"] == 1 and e["max_s"] < 0.5, e
 ok(f"Hintergrundaufgabe: Dauer bis zum Ende ({e['max_s']:.2f} s), nicht bis zur Abfrage")
