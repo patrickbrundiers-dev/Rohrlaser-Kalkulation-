@@ -23,7 +23,7 @@ from . import dauermerker, diagnose, einstechen, kalk_mehr, rechenmerker, zusatz
 from .angebot import KUNDENMATERIAL, aktiv as position_aktiv, ist_baugruppe, ist_muster, ist_zukaufteil, kein_laserteil
 from .stammdaten import MUSTER_ZEILE
 from . import fracht_angebot
-from . import (abruf, anbau, baugruppe, bg_mengen, dfm, dreid, dynamik, geometrie, naht, parallel, rp_profile,
+from . import (abruf, anbau, baugruppe, bg_mengen, bg_prozess, dfm, dreid, dynamik, geometrie, naht, parallel, rp_profile,
                qualitaet, stangenende, virtuell, zeit_zusatz, zeitbild, zukauf)
 from . import zusatz_formel
 from .zahlen import ist_zahl as _zahl  # Audit 26.11.2026 R-01: gemeinsame Hilfsfunktion
@@ -5091,6 +5091,8 @@ def kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
     if any(not _leer(p.get("maschine")) and not maschine_abweichend(p, kopf) for p in positionen if p):
         positionen = [dict(p, maschine=None) if p and not _leer(p.get("maschine")) and not maschine_abweichend(p, kopf)
                       else p for p in positionen]
+    # Fertigungsvariante ohne Oberfläche (bg_prozess, 01.12.2026): Einzelteile ohne Oberflächen-Zusatzarbeiten
+    positionen = bg_prozess.teile_angleichen(positionen, tabellen)
     try:
         return _kalkulation_gemerkt(kopf, positionen, ergebnis, k, tabellen, einstellungen)
     except Exception as ex:     # noqa: BLE001 – einmal ohne Merker wiederholen, dann weitergeben

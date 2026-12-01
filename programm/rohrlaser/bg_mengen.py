@@ -46,8 +46,9 @@ def _blech_m2(p):
     return 2 * fl / 1e6 if _zahl(fl) and fl > 0 else None
 
 
-def teil_werte(p, k):
-    """Gewicht [kg], Außenfläche [m²] und Länge [m] eines Einzelteils (None = unbekannt)."""
+def teil_werte(p, k, innen=False, stirn=False):
+    """Gewicht [kg], Außenfläche [m²] und Länge [m] eines Einzelteils (None = unbekannt). innen: Rohrinnenfläche dazu
+    (rechnen.flaeche_innen_aussen), stirn: beide Stirnflächen (2 × Querschnitt) dazu (Paket 2, 01.12.2026)."""
     from . import rechnen
     if ist_zukaufteil(p):
         g = p.get("gewicht_teil")
@@ -58,7 +59,11 @@ def teil_werte(p, k):
                     laenge=p["laenge"] / 1000 if _zahl(p.get("laenge")) else None)
     try:
         g = rechnen.zusatz_menge_auto("€/kg", p, k)
-        m2 = rechnen.oberflaeche(p, k)
+        m2 = rechnen.flaeche_innen_aussen(p, k) if innen else rechnen.oberflaeche(p, k)
+        if stirn and _zahl(m2):
+            from .stammdaten import flaeche_wirksam
+            q = flaeche_wirksam(k.profile.get(p.get("profil_id")) or {})
+            m2 += 2 * q / 1e6 if _zahl(q) else 0.0
     except (TypeError, ValueError, KeyError, ZeroDivisionError):
         g = m2 = None
     return dict(gewicht=g if _zahl(g) else None, oberflaeche=m2 if _zahl(m2) else None,
@@ -85,6 +90,8 @@ def mengen(bg, positionen, k, knoten_id=""):
     """Mengen je Stück der (Unter-)Baugruppe knoten_id ('' = Baugruppe): dict(gewicht, oberflaeche, laenge, naht,
     teile, fehlt {Schlüssel: [Pos.]}). Werte gerundet auf 4 Stellen."""
     out = dict(gewicht=0.0, oberflaeche=0.0, laenge=0.0, naht=0.0, teile=0, fehlt={})
+    st = bg.get("stamm") or {}
+    innen, stirn = bool(st.get("flaeche_innen")), bool(st.get("flaeche_stirn"))
     f0 = baugruppe.faktor(bg, knoten_id)
     if not f0:
         return out
@@ -100,7 +107,7 @@ def mengen(bg, positionen, k, knoten_id=""):
         je = p.get("je_knoten") if _zahl(p.get("je_knoten")) and p["je_knoten"] >= 1 else 1
         n = je * f / f0
         out["teile"] += n
-        w = teil_werte(p, k)
+        w = teil_werte(p, k, innen, stirn)
         for s in ("gewicht", "oberflaeche", "laenge"):
             if w[s] is None:
                 out["fehlt"].setdefault(s, []).append(str(p.get("pos") or i + 1))
@@ -114,8 +121,36 @@ def mengen(bg, positionen, k, knoten_id=""):
         if not f:
             continue
         out["naht"] += baugruppe.naht_meter(nt, f / f0)
+    flaeche_regeln(bg, out, knoten_id)
     for s in ("gewicht", "oberflaeche", "laenge", "naht", "teile"):
         out[s] = round(out[s], 4)
+    return out
+
+
+def flaeche_regeln(bg, out, knoten_id=""):
+    """Abrechenbare Beschichtungsfläche der ganzen Baugruppe (Paket 2): Fläche von Hand ersetzt die Summe der Teile,
+    maskierte Fläche wird abgezogen (nie unter 0). out['geom_oberflaeche'] = geometrische Summe der Teile,
+    out['flaeche_text'] = Herkunft. Unterbaugruppen rechnen nur mit der Summe ihrer Teile."""
+    out["geom_oberflaeche"] = out["oberflaeche"]
+    st = bg.get("stamm") or {}
+    teile = []
+    if st.get("flaeche_innen"):
+        teile.append("mit Innenflächen")
+    if st.get("flaeche_stirn"):
+        teile.append("mit Stirnflächen")
+    if knoten_id:
+        out["flaeche_text"] = ", ".join(teile)
+        return out
+    hand = baugruppe.stamm_zahl(bg, "flaeche_hand")
+    if hand is not None and hand >= 0:
+        out["oberflaeche"] = hand
+        out.get("fehlt", {}).pop("oberflaeche", None)
+        teile = [f"von Hand (Teile {baugruppe._text(round(out['geom_oberflaeche'], 3))} m²)"]
+    mask = baugruppe.stamm_zahl(bg, "maskier_m2")
+    if mask:
+        out["oberflaeche"] = max(0.0, out["oberflaeche"] - mask)
+        teile.append(f"− {baugruppe._text(mask)} m² maskiert")
+    out["flaeche_text"] = ", ".join(teile)
     return out
 
 
@@ -142,6 +177,8 @@ def menge(ag, m):
     if fehlt and not wert:
         return None, f"{b} fehlt (Pos. {', '.join(fehlt[:5])})"
     text = f"{b} der Teile {baugruppe._text(round(wert, 3))} {EINHEIT[b]}"
+    if b == OBERFLAECHE and m.get("flaeche_text"):
+        text = f"{b} {baugruppe._text(round(wert, 3))} {EINHEIT[b]} ({m['flaeche_text']})"
     if fehlt:
         text += f", ohne Pos. {', '.join(fehlt[:5])} ({b.lower()} unbekannt)"
     return wert, text
@@ -200,6 +237,20 @@ def text(m):
              f"{t(round(m['naht'], 2))} m Naht", f"{t(m['teile'])} Teile"]
     fehlt = sorted({x for v in m["fehlt"].values() for x in v}, key=lambda x: (len(x), x))
     return " · ".join(teile) + (f" (unvollständig: Pos. {', '.join(fehlt[:5])})" if fehlt else "")
+
+
+def flaeche_text(m):
+    """Geometrische und abrechenbare Fläche je Baugruppe für den Editor."""
+    if not m:
+        return ""
+    t = baugruppe._text
+    geo = m.get("geom_oberflaeche", m.get("oberflaeche")) or 0.0
+    txt = f"geometrisch (Summe der Teile) {t(round(geo, 3))} m² · abrechenbar {t(round(m['oberflaeche'], 3))} m²"
+    if m.get("flaeche_text"):
+        txt += f" ({m['flaeche_text']})"
+    if (m.get("fehlt") or {}).get("oberflaeche"):
+        txt += f" · Fläche unbekannt: Pos. {', '.join(m['fehlt']['oberflaeche'][:8])}"
+    return txt
 
 
 __all__ = ["mengen", "je_knoten", "menge", "gewicht", "anwenden", "text", "BEZUEGE", "BEZUG_ART"]

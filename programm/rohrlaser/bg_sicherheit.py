@@ -28,6 +28,11 @@ def quelle(zeile):
         return RICHTWERT if w.get("richtwert") else GEPRUEFT
     if zeile.get("vorschlag"):
         return VORSCHLAG
+    st = str(w.get("preis_stand") or "")         # Herkunft des Preises (01.12.2026, Paket 2)
+    if st.startswith("Richtwert") or "abgelaufen" in st:
+        return RICHTWERT
+    if st.startswith(("Angebot", "Ist-Wert")):
+        return GEPRUEFT
     return GEPRUEFT if zeile.get("vk_status") == "bestätigt" else HAND      # eigener bzw. geänderter Arbeitsgang
 
 

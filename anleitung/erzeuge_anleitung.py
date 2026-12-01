@@ -787,7 +787,7 @@ def kapitel_start(i):
             "100 ms, 1 s, länger) mit der längsten Anweisung, fehlgeschlagene Berechnungen mit dem letzten Befund "
             "sowie die Hintergrundaufgaben (Optimieren, Staffelpreise, Maschinenvergleich, Wiederholteile, "
             "Sicherung): was gerade läuft und seit wann, und wie oft und wie lange sie seit dem Start liefen. Die "
-            "Dauer zählt bis zum echten Ende der Aufgabe (bis 0.9.601 bis zum Öffnen des Berichts, daher Werte wie "
+            "Dauer zählt bis zum echten Ende der Aufgabe (bis 0.9.602 bis zum Öffnen des Berichts, daher Werte wie "
             "<i>Sicherung 21.245 s</i>).",
             "<b>Leistung je Verarbeitungsschritt (Rechenkern 2.0, 24.11.2026):</b> Ein eigener Abschnitt zeigt für "
             "jeden wichtigen Schritt (STEP-Import gesamt und seine Teilschritte Datei lesen, umwandeln und heilen, "
@@ -4994,8 +4994,9 @@ def kapitel_step(i):
             "Stammdaten, bleibt es ein Rohr/Profil (Hinweis <i>Profil steht in den Stammdaten</i>). Die "
             "Ring-Stirnfläche eines dickwandigen Rohrs gilt nicht mehr als Boden einer Sackbohrung (seit 0.9.588: "
             "Rohr Ø60,3 × 8,8 war <i>Drehteil, Sackbohrung</i>). Eine Bohrung, die im CAD aus mehreren Flächen "
-            "besteht, zählt als Ganzes: reichen ihre Flächen zusammen über die Länge, ist sie durchgehend (seit "
-            "0.9.602: Rundrohr Ø101,6 × 2,11 mit Sattelschnitt war <i>Drehteil, Sackbohrung, Querbohrung</i>).",
+            "besteht, zählt am dünnwandigen Rohr als Ganzes: reichen ihre Flächen zusammen über die Länge, ist sie "
+            "durchgehend (seit 0.9.603: Rundrohr Ø101,6 × 2,11 mit Sattelschnitt war <i>Drehteil, Sackbohrung, "
+            "Querbohrung</i>).",
             "<b>Modelliertes Gewinde</b> (seit 0.9.271): Gewindestangen, Schrauben und Gewindegänge, deren Flanken im "
             "CAD als echte Wendel gezeichnet sind, erkennt der Import vorab und misst sie gleich als Drehteil mit "
             "Merkmal <i>Außen- bzw. Innengewinde Ø… modelliert</i> (Ø = Gewinde-Nenndurchmesser; ist nur der "
@@ -10510,6 +10511,88 @@ def kapitel_baugruppen(i):
            "<i>von Hand</i> – der Wert von Hand geht vor. <b>Aus Zusatzarbeiten …</b> stellt €/kg auf Gewicht, "
            "€/m² auf Oberfläche und €/m auf Länge. Das <b>Gewicht der Baugruppe</b> für das Wenden "
            "([[vorkalkulation_baugruppe]]) ist das Gewicht im Reiter Stammdaten, leer die Summe der Einzelteile.")
+    i.abschnitt("Fertigungsfolge und Fertigungsvarianten", marke="baugruppe_varianten")
+    i.text("Eine Baugruppe lässt sich in verschiedenen Fertigungszuständen anbieten: nur geschweißt, zusätzlich "
+           "mechanisch bearbeitet, beschichtet oder komplett. Der Reiter <b>Fertigungsvarianten</b> im Editor rechnet "
+           "die Varianten nebeneinander, jede aus denselben Daten auf einer eigenen Kopie.", kurz=True)
+    i.tabelle(["Variante", "enthält"], [
+        ["A – geschweißt roh", "Einzelteile, Schweißen, Nachbearbeitung, Prüfung, Abschluss"],
+        ["B – geschweißt + mechanisch", "wie A und die mechanische Bearbeitung"],
+        ["C – geschweißt + Oberfläche", "wie A und Oberflächenvorbereitung und Beschichtung"],
+        ["D – komplett bearbeitet", "alles"],
+        ["Eigene Varianten", "<b>Eigene Variante …</b> öffnet das Fenster <i>Eigene Fertigungsvariante</i>: Name, "
+                             "<i>Mechanische Bearbeitung</i> und <i>Oberfläche (Vorbereitung und Beschichtung)</i> "
+                             "an/aus und einzelne Arbeitsgänge abweichend wählen (z. B. geschweißt + gebohrt + extern "
+                             "verzinkt). A–D bleiben immer"]],
+            [45, 220])
+    i.text("Welche Arbeitsgänge zu einer Variante gehören, folgt aus der <b>Prozessgruppe</b> des Arbeitsgangs "
+           "(Reiter <i>Arbeitsgänge</i>, Spalte <i>Prozessgruppe</i>; <i>automatisch</i> = aus dem Namen: Bohren, "
+           "Gewinde, Fräsen = Mechanik; Strahlen = Oberflächenvorbereitung; Pulvern, Lackieren, Verzinken = "
+           "Oberfläche; Verputzen, Schleifen, Richten, Beizen = Nachbearbeitung; Prüfen, Montage, Verpacken). "
+           "Nachbearbeitung, Prüfung und Abschluss gehören immer dazu, damit Pflichtarbeiten wie Spritzer entfernen "
+           "nicht verschwinden; nur Arbeitsgänge mit Haken <b>nur mit Oberfläche</b> (z. B. Nähte bündig schleifen "
+           "für die Beschichtung) fallen in Varianten ohne Oberfläche weg. Ohne Oberfläche zählen auch die "
+           "Oberflächen-Zusatzarbeiten der Einzelteile nicht.")
+    i.text("Je Variante zeigt die Tabelle Preis je Baugruppe und für die Anzahl (volle Angebotskalkulation mit "
+           "Einzelteilen, Zuschlägen und Gewinn), den Abstand zu A in € und %, eigene Fertigung, Fremdleistung, "
+           "Einmalkosten je Baugruppe (Tooltip: Kosten je Prozessgruppe) und den <b>Status</b>: <i>geprüft</i>, "
+           "<i>Richtwert</i> (Richtwerte oder offene Vorschläge) oder <i>offen</i> (z. B. Fremdleistung ohne Preis). "
+           "Grün ist die günstigste Variante, aber nur, wenn sie vollständig kalkulierbar ist; eine offene Variante "
+           "ist gelb und nie die günstigste. <b>Mengen 1–100 rechnen</b> zeigt den Preis je Baugruppe bei 1, 5, 10, "
+           "25, 50 und 100 Stück (je Menge ein eigener Lauf wie eine Staffelstufe; es wird keine Staffel angelegt).")
+    i.text("Die Auswahl einer Zeile ändert nichts. Erst <b>Für das Angebot übernehmen</b> legt die Variante für "
+           "Angebot, Staffeln und PDF fest; Arbeitsgänge außerhalb der Variante bleiben gespeichert, werden aber "
+           "nicht gerechnet (Hinweis <i>nicht in …</i>). <b>Alle Arbeitsgänge</b> nimmt die Variante zurück; ohne "
+           "Variante rechnet die Baugruppe genau wie bisher.")
+    i.text("<b>Fertigungsfolge:</b> Die Reihenfolge der Arbeitsgänge im Reiter <i>Arbeitsgänge</i> ist die "
+           "Fertigungsfolge (<b>▲ Nach oben</b>, <b>▼ Nach unten</b>, <b>Reihenfolge vorschlagen</b> ordnet nach "
+           "Prozessgruppen). Widersprüche stehen gelb neben den Knöpfen und in der Übersicht, mit Grund: z. B. Bohren "
+           "oder Fräsen nach der Beschichtung (Nachbeschichtung einplanen), Nahtnacharbeit nach der Beschichtung, "
+           "Schweißen nach der mechanischen Bearbeitung. Richten nach dem Verzinken und Vorrichtungen melden nichts. "
+           "<b>Fehlende Preise:</b> Eine Fremdleistung oder ein Arbeitsgang der Mechanik bzw. Oberfläche ohne Zeit "
+           "und ohne Preis rechnet nicht still mit 0 €, sondern meldet <i>Zeit bzw. Preis fehlt</i>.")
+    i.abschnitt("Oberfläche, Mechanik und intern/extern", marke="baugruppe_prozesskette")
+    i.text("<b>Details …</b> neben den Pfeilen im Reiter <i>Arbeitsgänge</i> öffnet den markierten Arbeitsgang mit "
+           "allen Angaben und dem Rechenweg (z. B. <i>Oberfläche der Teile 2,4 m² × 18,00 € = 43,20 €</i>).",
+           kurz=True)
+    i.tabelle(["Bereich", "Felder und Rechnung"], [
+        ["Einordnung", "Prozessgruppe, Zeitpunkt (Mechanik <i>nach</i> dem Schweißen; <i>vor</i> dem Schweißen gehört "
+                       "sie als Zusatzarbeit an das Einzelteil und wird sonst als doppelt gemeldet), <i>nur in "
+                       "Varianten mit Oberfläche</i>, <i>Reihenfolge bewusst so (keine Meldung)</i>, Anforderung "
+                       "(Toleranz, Prüfmerkmal)"],
+        ["Maschine und Personal", "Maschinen-Stundensatz × Zeit; dazu Personal-Stundensatz × Bedienanteil % (z. B. "
+                                  "50 % = ein Bediener für zwei Maschinen); Aufspannungen × Spannzeit; Prüfzeit; "
+                                  "Werkzeug € je BG; Rüstzeit einmal je Auftrag bzw. je Los"],
+        ["Fremdleistung / Oberfläche", "Preis je Einheit mit der Menge aus <i>Menge aus</i>: Oberfläche (€/m²), "
+                                       "Gewicht (€/kg), Stück, oder Pauschale als Einmalbetrag; <b>Mindestbetrag je "
+                                       "Los</b> ist eine Untergrenze (nur die Differenz kommt dazu, nie zusätzlich); "
+                                       "<b>Transport/Handling je Los</b>; Maskierstellen × € je Stelle; "
+                                       "Lieferzeit"],
+        ["Preisstand", "Quelle (Richtwert, Angebot, Ist-Wert …), Lieferant, Datum, gültig bis. Richtwerte und "
+                       "abgelaufene Preise zählen als <i>Richtwert</i>, abgelaufene melden eine Warnung"]],
+            [40, 225])
+    i.text("<b>Beschichtungsfläche:</b> Im Reiter <i>Stammdaten</i> stehen unter <i>Oberfläche / Beschichtung</i> "
+           "Verfahren, Spezifikation, RAL, Glanzgrad, Schichtdicke, Vorbehandlung und nicht zu beschichtende "
+           "Flächen. Die Fläche je Baugruppe ist die Summe der Einzelteile (außen); <i>Innenflächen</i> und "
+           "<i>Stirnflächen</i> lassen sich zuschalten. <b>Fläche von Hand</b> ersetzt die Summe, <b>maskierte "
+           "Fläche</b> wird abgezogen; die Zeile <i>Fläche je BG</i> zeigt die Herkunft. Fehlt die Fläche eines "
+           "Teils, steht die Positionsnummer in der Warnung und die Variante ist <i>offen</i>. Eine Oberfläche am "
+           "Einzelteil und zugleich an der ganzen Baugruppe meldet <i>Oberfläche doppelt</i>.")
+    i.text("<b>Intern oder extern:</b> Unter <i>Alternative Ausführung (Make-or-Buy)</i> wird mit <i>Alternative "
+           "erfassen</i> die andere Möglichkeit eingetragen, mit <i>Alternative ist Fremdleistung (extern)</i> als "
+           "Fremdvergabe (z. B. CNC-Fräsen im Haus gegen Fremdvergabe mit Mindestbetrag und Transport). <b>Intern / extern "
+           "vergleichen</b> stellt Rüst- und Einmalkosten, Stückkosten, Kosten je BG, Loskosten, Lieferzeit und "
+           "Preisstand nebeneinander und nennt die rechnerisch günstigere Ausführung; fehlt ein Preis, wird nichts "
+           "markiert. Entschieden wird nie automatisch: <b>Alternative übernehmen (tauschen)</b> macht die Alternative "
+           "zur gerechneten Ausführung.")
+    i.text("<b>Angebot, Akte, Nachkalkulation:</b> Mit übernommener Variante steht im Angebotstext <i>Ausführung: "
+           "…</i> und bei Varianten mit Oberfläche die Oberflächenangabe. Das Kalkulationsblatt der Angebotsakte "
+           "zeigt die Varianten mit Preis und Status vom Zeitpunkt der Übernahme. Die Tabelle der Baugruppen in der "
+           "Nachkalkulation zeigt zusätzlich <i>davon Mechanische Bearbeitung</i> und <i>davon Oberfläche</i> als "
+           "Soll und Ist (sie stecken weiter in Arbeitsgänge, Material und Fremdleistungen, damit nichts doppelt zählt "
+           "und ältere Nachkalkulationen gleich bleiben) und die Spalte <i>Ausschuss / Nacharbeit / Reklamation</i>: "
+           "Soll 0, ein Ist geht als Mehrkosten in den Vergleich. Die CSV-Datei der Schweißbaugruppen "
+           "hat hinten die Spalten Variante, Mechanik und Oberfläche je BG.")
     i.abschnitt("Serieneffekt und Rüsten je Los", marke="baugruppe_serie")
     i.text("Wer viele gleiche Baugruppen schweißt, wird schneller. Im Reiter <i>Stammdaten</i> der Baugruppe trägt "
            "<b>Serieneffekt [% je Verdopplung]</b> diese Lernkurve ein (leer = aus); <b>Losgröße zum Rüsten</b> "
