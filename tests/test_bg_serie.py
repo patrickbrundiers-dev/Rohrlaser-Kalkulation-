@@ -131,6 +131,9 @@ alt = {z["id"]: (z["art"], z["zahl"]) for z in db.zeilen("schweiss_regeln")}
 hid = kennwerte.freigeben(db, v, "Test Rüsten", "x")
 for z in db.zeilen("schweiss_regeln"):
     a_, w_ = alt[z["id"]]
+    if w_ is None:          # leere Preiszeilen der Automatik (Oberfläche, Patrick 01.12.2026) bleiben leer
+        assert z["zahl"] is None, z
+        continue
     nah(z["zahl"], round(w_ * 1.2, 2) if a_ == "Rüsten" else w_, f"Regel {a_} {z['wert']}")
 assert kennwerte.zuruecknehmen(db, hid) == sum(1 for a_, _ in alt.values() if a_ == "Rüsten")
 ok("S5 Zeiten: davon Schweißen; Soll davon Rüsten 0,3 h / Positionieren 1,0 h / Verputzen 0,5 h, Vorschlag Rüsten × 1,2, Freigabe und zurück")

@@ -159,9 +159,10 @@ def je_knoten(bg, positionen, k):
     if bg is None or baugruppe.struktur_fehler(bg):
         return {}
     out = {}
+    from . import bg_auto
     for ag in bg["arbeitsgaenge"]:
         kn = ag.get("knoten") or ""
-        if bezug(ag) and kn not in out:
+        if (bezug(ag) or (not bg_auto.von_hand(ag) and bg_auto.art(ag, bg))) and kn not in out:   # Automatik: Menge
             out[kn] = mengen(bg, positionen, k, kn)
     return out
 

@@ -46,4 +46,6 @@ t = step.grosse_dateien([gross])
 assert t and "?" not in t and "gross.step" in t
 print("OK     R8 große STEP-Datei: Hinweis für die Fortschrittsanzeige, keine Frage")
 db.con.close()
-print("Rückfragen 07.11.: alle Tests bestanden.")
+print("Rückfragen 07.11.: alle Tests bestanden.", flush=True)
+sys.stdout.flush()
+os._exit(0)   # Qt-Aufräumen beim Beenden stürzte in CI ab (Speicherbereinigung), wie test_freigeben

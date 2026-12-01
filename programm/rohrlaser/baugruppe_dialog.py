@@ -3201,6 +3201,11 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
             return ", ".join(teile)
         if w.get("umlage") == baugruppe.UMLAGE_WIEDER and w.get("einmal"):
             return "wiederverwendbar: einmalig nicht berechnet"
+        a = w.get("auto")                       # Automatik je Arbeitsgang (01.12.2026)
+        if a:
+            if a["hand"]:
+                return f"{a['herkunft']} (automatisch wäre: {a['text'] or a['fehlt'] or '–'})"
+            return a["herkunft"] + (f": {a['text']}" if a["text"] else "")
         return ""
 
     def zeit_vorgabe(self, w, vorschlag=None):

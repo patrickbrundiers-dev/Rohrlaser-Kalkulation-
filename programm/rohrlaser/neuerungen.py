@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.605", "<b>Server-Zertifikate automatisch und sicher verwaltet</b>: Der Server legt seine Zertifikate im "
+    ["0.9.606", "<b>Server-Zertifikate automatisch und sicher verwaltet</b>: Der Server legt seine Zertifikate im "
                 "Unterordner <i>Zertifikate</i> des Server-Ordners ab (Zertifizierungsstelle 10 Jahre, "
                 "Server-Zertifikat 5 Jahre, eigene Zertifizierungsstelle oder Firmen-PKI). Arbeitsplätze prüfen "
                 "jetzt auch den Namen des Servers; der Server ergänzt beim Start seinen Rechnernamen und seine "
@@ -32,6 +32,13 @@ NEUERUNGEN = [
                 "nur noch verschlüsselt mit dem <i>Sicherungskennwort</i>. Verbindungsfehler nennen die Ursache "
                 "(abgelaufen, Name fehlt, fremde Zertifizierungsstelle, Datei fehlt) ([[admin_server]]).",
      "Server-Zertifikate: Server-Code, Namensprüfung, Ablaufwarnung, Erneuern, verschlüsselte Schlüsselsicherung"],
+    ["0.9.605", "<b>Schweißbaugruppen: Automatik für jeden Arbeitsgang</b>: Bohren, Gewinde und Senken rechnen mit "
+                "dem Preis je Stück der Zusatzarbeit, Fräsen aus Fläche und Abtrag, Oberflächen mit dem Preis je m² "
+                "bzw. kg aus den Regeln, Montage und Verpacken aus Teilen und Gewicht. Zeit oder Preis von Hand (z. B. "
+                "aus einem Lieferantenangebot) überschreibt die Automatik, der automatische Wert bleibt sichtbar; "
+                "„Auf automatisch zurücksetzen“ im Fenster <i>Details …</i>. Verputzen ändert sich je Variante "
+                "[[baugruppe_prozesskette]].",
+                "Schweißbaugruppen: Automatik und Werte von Hand je Arbeitsgang"],
     ["0.9.604", "<b>Fehler aus dem Supportpaket vom 01.12.2026</b>: Ein Rundrohr mit Sattelschnitt (Ø101,6 × 2,11, "
                 "Anschluss an ein großes Rohr) wurde im STEP-Import als <i>Drehteil, Sackbohrung</i> erkannt, weil die "
                 "Innenbohrung im CAD aus einer langen und einer kurzen Fläche bestand. Jetzt zählt die Bohrung als "
