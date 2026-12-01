@@ -269,6 +269,14 @@ eig = d.erg["eigen"]
 assert d.ag_details(r, ad.ergebnis())
 assert d.erg["fremd"] > 0 and d.erg["eigen"] < eig, (d.erg["eigen"], eig)
 ad.reject()
+# Automatik im Fenster (01.12.2026): von Hand → „Auf automatisch zurücksetzen“
+ad = ArbeitsgangDetail(d, d.bg["arbeitsgaenge"][r], d.saetze, "Test", d.make_or_buy, auto=d.ag_automatik,
+                       zusatz=d._zusatz_namen())
+assert "Es gilt:</b> von Hand" in ad.auto_text.text() and ad.auto_knopf.isEnabled(), ad.auto_text.text()
+ad.auf_automatisch()
+assert "Es gilt:</b> automatisch" in ad.auto_text.text() and "zeit_min" not in ad.ergebnis()
+assert not ad.auto_knopf.isEnabled()
+ad.reject()
 d.reject()
 ok("V10 Editor: Variantenstand für die Akte, Ausführung im Angebotstext, Fläche von Hand/maskiert, Arbeitsgang im "
    "Detail mit intern/extern-Vergleich und Tauschen")

@@ -45,7 +45,7 @@ assert "bg_hilfe" in set(db_verbindung.spalten(db.con, "positionen"))
 assert POSITIONEN.feld("bg_hilfe").auswahl == "positionierhilfe"
 assert db.kontext().auswahl("positionierhilfe") == ["Steckverbindung", "Vorrichtung", "Gravur", "frei"]
 fehlt = baugruppe.richtwerte_fehlend(db.tabellen())
-assert len(fehlt["schweiss_regeln"]) == len(vorkalk.RICHTWERTE)
+assert len(fehlt["schweiss_regeln"]) == len(vorkalk.richtwerte())
 assert all(z["status"] == "Richtwert" for z in fehlt["schweiss_regeln"])
 for z in fehlt["schweiss_regeln"]:
     db.neu("schweiss_regeln", z)
