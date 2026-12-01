@@ -6399,6 +6399,10 @@ def _rohnetz(t, shape):
         if not faces.Extent():
             return
         groesse = math.sqrt(sum(x * x for x in t.huelle)) if t.huelle else 0.0
+        # immer frisch vernetzen: ein Netz aus einem früheren Schritt (anderer Körper derselben Form, andere
+        # Feinheit) gäbe je nach Reihenfolge andere Dreiecke (verteilte Messung ≠ ein Prozess, 01.12.2026)
+        from OCP.BRepTools import BRepTools
+        BRepTools.Clean_s(shape)
         t.netz = dreiecksnetz(shape, faces, {i: "N" for i in range(1, faces.Extent() + 1)}, [], 0.0,
                               max(10.0, groesse / 20))
         t.netz["lage"] = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]
@@ -6759,16 +6763,17 @@ def _zeitlimit_rohr(solid, datei, koerper, grund, fraes=None):
 
 
 def normteil_laut_name(solid, datei, koerper, name):
-    """Stufe 1 der Normteil-Erkennung (Master-Prompt Patrick 21.11.2026): nennt der Bauteilname eine bekannte Norm
-    eines Verbindungselements (zukaufteile.NORMEN, z. B. DIN 933, ISO 4032 – keine Rohr-/Blechnorm) und ist das Teil
-    höchstens zukaufteile.KLEIN_BIS groß und als Drehteil erkennbar, ist es sicher ein Zukaufteil: nur als Normteil
-    bzw. Drehteil messen
-    (Maße, Volumen, Netz bleiben), ohne Rohr-, Blech- und Konturmessung. Das Programm ordnet es wie bisher als sicheres
-    Zukaufteil ein; ist die eingebaute Erkennung aus (--normteile-voll), wird es voll gemessen. Sonst None –
-    dann wird wie bisher voll gemessen (unsichere Fälle nie hier)."""
+    """Sicher erkannte Normteile werden nicht gemessen (Patrick 01.12.2026; Stufe 1 seit 21.11.2026 nur für runde
+    Teile): nennt der Bauteilname eine bekannte Norm eines Verbindungselements (zukaufteile.NORMEN, z. B. DIN 933,
+    DIN 125, ISO 4032 – keine Rohr-/Blechnorm) oder eine Lagerbezeichnung (6204 ZZ, UCFL204) und ist das Teil
+    höchstens zukaufteile.KLEIN_BIS groß, ist es sicher ein Zukaufteil: nur Art und Hüllmaße als Dreh- bzw. Frästeil
+    (Maße, Volumen, Netz bleiben), ohne Rohr-, Blech- und Konturmessung – auch Scheiben, Sicherungsringe und
+    Lagerteile, die vorher voll gemessen wurden. Das Programm ordnet es wie bisher als sicheres Zukaufteil ein; ist
+    die eingebaute Erkennung aus (--normteile-voll), wird es voll gemessen. Sonst None – dann wird wie bisher voll
+    gemessen (unsichere Fälle nie hier)."""
     from rohrlaser import zukaufteile
-    ntext, nkat = zukaufteile.norm(name or "")
-    if not nkat:
+    grund, _ = zukaufteile.sicher_laut_name(name or "")
+    if not grund:
         return None
     try:
         import step_drehfraes as df
@@ -6779,14 +6784,28 @@ def normteil_laut_name(solid, datei, koerper, name):
             df.pruefen(solid, None, datei, koerper, erzwingen=True)
     except Exception:  # dann voll messen
         return None
-    if t is None or t.bauteiltyp != df.DREHTEIL:
-        return None     # nur runde Normteile (Schraube, Niet, Stift, Mutter); Scheiben bleiben Blech wie bisher
+    if t is None or t.bauteiltyp not in (df.DREHTEIL, df.FRAESTEIL):
+        return None
     d = t.drehfraes or {}
-    if df.VON_HAND in (d.get("merkmale") or ()):     # Drehteil erkannt (ohne Vorgabe t), nicht von Hand gewählt
+    if t.bauteiltyp == df.FRAESTEIL and df.VON_HAND in (d.get("merkmale") or ()):
+        # nicht als Dreh-/Frästeil erkannt (glatte Scheibe, Ring, Stift): ein runder Körper bleibt rund
+        try:
+            fl = df.flaechen(solid)
+            rund = df.rundteil(fl)
+        except Exception:  # dann die Hüllmaße des Quaders
+            rund = None
+        if rund is not None:
+            rund["volumen"] = d.get("volumen")
+            rund["fingerabdruck"] = df.fingerabdruck(rund, fl)
+            t.bauteiltyp = t.profilform = df.DREHTEIL
+            t.abm_a, t.abm_b, t.laenge = rund["durchmesser"], rund["innen"], rund["laenge"]
+            t.drehfraes = d = rund
+            d["text"] = f"{d['art']} ({', '.join(d['merkmale'] + d['zusatz'])})"
+    if df.VON_HAND in (d.get("merkmale") or ()):     # Art erkannt (ohne Vorgabe t), nicht von Hand gewählt
         d["merkmale"] = [x for x in d["merkmale"] if x != df.VON_HAND]
         d["text"] = f"{d['art']} ({', '.join(d['merkmale'] + d['zusatz'])})"
     t.sicherheit["konturen"] = "nicht ausgewertet"
-    t.art_grund, t.art_regel = f"Norm {ntext} im Bauteilnamen", "Normteil"
+    t.art_grund, t.art_regel = grund, "Normteil"
     # kein Hinweis (er machte das Teil gelb „prüfen“): der Grund steht in art_grund, die Einordnung im Programm
     return t
 

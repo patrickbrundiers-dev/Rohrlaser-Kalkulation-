@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.601", "<b>Sicher erkannte Normteile werden im STEP-Import nicht mehr gemessen</b>: Jedes Teil bis 150 mm "
+                "mit bekannter Norm im Namen bekommt nur noch Art, Hüllmaße, Volumen und 3D-Ansicht – jetzt auch "
+                "Scheiben (DIN 125, DIN 127) und Sicherungsringe (DIN 471, DIN 472), die vorher voll als Blech "
+                "gemessen wurden. Neu erkannt werden <b>Wälzlager an der Bezeichnung</b> (6204 ZZ, 6303-2RSH, "
+                "UCFL204, Katalognamen von INA/FAG und SKF): Ringe, Dichtscheiben und Gehäuse stehen als sicheres "
+                "Zukaufteil <i>Lager</i> in der Liste. Eine nackte Nummer (6204) reicht nicht. Eine Baugruppe mit "
+                "870 Körpern ist damit in 15 statt 23 Minuten gemessen [[importprofile]].",
+     "STEP-Import: sicher erkannte Normteile (auch Scheiben, Ringe, Lager laut Bezeichnung) werden nicht gemessen"],
     ["0.9.600", "<b>Alle Seiten im Angebot im selben Stil</b> wie Stangenbild und Nesting-Arbeitsplatz: "
                 "<i>Zeiten &amp; Arbeitskosten</i>, <i>Zusatzarbeiten</i>, <i>Auswertung</i> und <i>Nachkalkulation</i> haben "
                 "oben eine Kennzahlleiste (dieselben Zahlen wie bisher in den Summenzeilen), Erklärungen stehen als blaues "

@@ -420,6 +420,31 @@ def drehteil(fl, t=None, streng=False):
                                                                          2 * r_anbau if anbau else None))
 
 
+def rundteil(fl):
+    """Hüllmaße eines runden Körpers ohne die Regeln von drehteil (glatter Rundstahl, glatte Scheibe und dünnes Rohr
+    sind dort kein Drehteil): für sicher erkannte Normteile, die nicht gemessen werden (Scheibe DIN 125, Lagerring;
+    Patrick 01.12.2026). Maße aus den Zylinderflächen, also unabhängig von der Lage im Raum. None, wenn der Körper
+    nicht rund ist."""
+    gesamt = sum(e["flaeche"] for e in fl)
+    zyl = [e for e in fl if e["typ"] == "zylinder"]
+    if gesamt <= 0 or not zyl:
+        return None
+    o, d = max(zyl, key=lambda e: e["flaeche"])["achse"]
+    dreh = [e for e in fl if e["typ"] in ("zylinder", "kegel", "torus", "kugel", "rotation") and _koaxial(e, o, d)]
+    stirn = [e for e in fl if e["typ"] == "eben" and _parallel(e["normale"], d)]
+    aussen = sorted({round(e["radius"], 2) for e in dreh if e["typ"] == "zylinder" and e["konvex"]})
+    innen = sorted({round(e["radius"], 2) for e in dreh if e["typ"] == "zylinder" and not e["konvex"]})
+    if not aussen or (sum(e["flaeche"] for e in dreh) + sum(e["flaeche"] for e in stirn)) / gesamt < DREH_ANTEIL:
+        return None
+    zs = [z if _dot(e["achse"][1], d) > 0 else -z for e in dreh if e["typ"] == "zylinder" for z in e["z"]]
+    zs += [_dot(e["punkt"], d) for e in stirn]
+    rest = [e for e in fl if e not in dreh and e not in stirn]
+    return dict(art=DREHTEIL, durchmesser=round(2 * aussen[-1], 2), laenge=round(max(zs) - min(zs), 2),
+                innen=round(2 * innen[0], 2) if innen else 0.0,
+                durchmesser_liste=[round(2 * r, 2) for r in aussen], merkmale=["rund"], zusatz=[],
+                nur_abmessung=True, achse=list(d), kennwerte=_kennwerte_dreh(fl, dreh, stirn, rest, d))
+
+
 def _zylinder_gruppen(flaechen_):
     """Zylinderflächen gleicher Achse, gleichen Radius und gleicher Lage zusammen (eine Bohrung besteht im STEP oft
     aus zwei Halbschalen): je Gruppe dict(radius, z0, z1, flaeche)."""
