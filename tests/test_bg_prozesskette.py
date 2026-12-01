@@ -13,7 +13,7 @@ P6 intern gegen extern (CNC und Oberfläche), Tauschen, keine Entscheidung bei f
 P7 Fläche: von Hand, maskiert, fehlende Geometrie (flaeche_regeln)
 P8 Preisstand: Richtwert/Angebot/abgelaufen, Sicherheit
 P9 Doppelte Oberfläche Einzelteil + Baugruppe
-P10 Nachkalkulation je Prozessgruppe: Mechanik und Oberfläche herausgelöst, Summe unverändert
+P10 Nachkalkulation: davon Mechanik/Oberfläche, Ausschuss/Nacharbeit als Ist, alte Werte unverändert
 P11 Angebotstext „Ausführung“ und Variantentabelle für die Angebotsakte
 """
 import copy
@@ -204,18 +204,20 @@ g = bg_mit(cnc, m2, schl)
 r = rech(g, n=10)
 p = dict(stueck=10, baugruppe=baugruppe.speichern(g))
 z = dict(baugruppe=True, stueck=10, bg_zeilen=r["zeilen"], bg_naht_m=r["naht_m"])
-w = nachkalkulation.baugruppen_soll([p], [z])[0]["werte"]
-nah(w["mechanik_h"][0], (6 * 10 + 60) / 60, "Mechanik h: 10 × 6 min + 60 min Rüsten")
-nah(w["arbeit_h"][0], 10 * 10 / 60, "Arbeitsgänge h: nur Schleifen")
-nah(w["oberflaeche"][1], 10 * 43.2, "Oberfläche €: 10 × 43,20 €")
-nah(w["fremd"][1], 0.0, "Pulvern nicht doppelt unter Fremdleistungen")
+b = nachkalkulation.baugruppen_soll([p], [z])[0]
+w, gr = b["werte"], b["gruppen"]
+nah(gr["mechanik_h"], (6 * 10 + 60) / 60, "davon Mechanik h: 10 × 6 min + 60 min Rüsten")
+nah(w["arbeit_h"][0], (6 * 10 + 60 + 10 * 10) / 60, "Arbeitsgänge h wie bisher (Mechanik steckt darin)")
+nah(gr["oberflaeche"], 10 * 43.2, "davon Oberfläche €: 10 × 43,20 €")
+nah(w["fremd"][1], 10 * 43.2, "Fremdleistungen wie bisher")
 nah(w["nacharbeit"][1], 0.0, "Nacharbeit nur als Ist")
-summe = sum(b for _, b in w.values())
-nah(summe, (r["eigen"] + r["fremd"]) * 10 - sum(b for n, (_, b) in w.items() if n == "schweiss_h"), "Summe gleich", 1e-6)
-zeilen, _ = nachkalkulation._baugruppen_zeilen(nachkalkulation.baugruppen_soll([p], [z]), {},
-                                               lambda *a: dict(titel=a[0]))
-titel = [x["titel"] for x in zeilen]
-assert any(t.endswith("Mechanische Bearbeitung") for t in titel) and not any("Nacharbeit" in t for t in titel), titel
+summe = sum(b_ for _, b_ in w.values())
+nah(summe, (r["eigen"] + r["fremd"]) * 10, "Summe = Kalkulation", 1e-6)
+zeilen, _ = nachkalkulation._baugruppen_zeilen([b], {}, lambda *a: dict(titel=a[0]))
+assert not any("Nacharbeit" in x["titel"] for x in zeilen), "ohne Ist keine Leerzeile"
+zeilen, _ = nachkalkulation._baugruppen_zeilen([b], dict(baugruppen={"pk1": dict(nacharbeit=75.0)}),
+                                               lambda *a: dict(titel=a[0], ist=a[5]))
+assert next(x for x in zeilen if "Nacharbeit" in x["titel"])["ist"] == 75.0
 zeile_csv = dict(zip(export.BAUGRUPPE_SPALTEN, export.baugruppen_zeilen([dict(p, pos=100)], [z])[0]))
 assert zeile_csv["Variante"] == "" and zeile_csv["Oberflaeche_EUR_je_BG"] == export.geld(43.2), zeile_csv
 assert zeile_csv["Mechanik_EUR_je_BG"] == export.geld(zeile(r, "cnc")["kosten"] + zeile(r, "cnc")["einmal"] / 10)
@@ -223,7 +225,8 @@ g_c = dict(copy.deepcopy(g), variante="C")
 zc = export.baugruppen_zeilen([dict(stueck=10, pos=100, baugruppe=baugruppe.speichern(g_c))], [z])[0][-3:]
 assert zc[0] == bg_prozess.variante(g_c, "C")["name"], zc
 ok("P10 CSV: Variante, Mechanik und Oberfläche je BG als neue Spalten hinten")
-ok("P10 Nachkalkulation: Mechanik 2 h, Arbeitsgänge 1,67 h, Oberfläche 432 €, Fremdleistung 0 €, Summe unverändert")
+ok("P10 Nachkalkulation: davon Mechanik 2 h, davon Oberfläche 432 €, Summe und alte Felder unverändert, Ausschuss/"
+   "Nacharbeit nur als Ist")
 
 # ------------------------------------------------------------------ P11 Angebotstext und Akte
 g = bg_mit(cnc, m2, stamm=dict(ob_verfahren="Pulverbeschichtung", ob_ral="RAL 7016", ob_schicht=80))

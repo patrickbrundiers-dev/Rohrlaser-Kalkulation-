@@ -38,7 +38,7 @@ def _ist_faelle(db, passt=None):
         for p in db.positionen(a["id"]):
             bg = baugruppe.lesen(p.get("baugruppe")) if ist_baugruppe(p) else None
             e = ist_bg.get((bg or {}).get("id")) or {}
-            h = [_n(e.get(f)) for f in ("schweiss_h", "arbeit_h", "mechanik_h")]
+            h = [_n(e.get(f)) for f in ("schweiss_h", "arbeit_h")]
             if not bg or all(x is None for x in h) or not _n(p.get("stueck")):
                 continue
             if passt is not None and not passt(p, bg):
