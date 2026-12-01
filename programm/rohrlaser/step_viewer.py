@@ -1058,7 +1058,8 @@ def leistung_zeilen(mes, anzeige=None):
     if z.get("netz_laden_s") is not None:
         out.append(("Netze laden", s(z["netz_laden_s"])))
     for k, t in (("modell_s", "Netz an die Ansicht geben"), ("bild_s", "Modell aufbauen und zeichnen"),
-                 ("erstes_bild_s", "Zeit bis zum ersten 3D-Bild (ab Öffnen)")):
+                 ("vorschau_s", "Zeit bis zur 3D-Vorschau (ab Öffnen, nur Bild)"),
+                 ("erstes_bild_s", "Zeit bis zum ersten gemessenen 3D-Bild (ab Öffnen)")):
         if (anzeige or {}).get(k) is not None:
             out.append((t, s(anzeige[k])))
     if (anzeige or {}).get("dreiecke"):

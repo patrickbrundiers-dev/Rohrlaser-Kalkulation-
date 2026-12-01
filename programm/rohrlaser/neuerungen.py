@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.606", "<b>Sofortige 3D-Vorschau beim STEP-Import</b>: Das Bauteil ist jetzt schon während der Messung in "
+                "3D zu sehen, im Fenster <i>STEP-Import</i> und im STEP-Viewer. Ein eigener kleiner Prozess liest die "
+                "Datei und zeigt zuerst ein grobes, dann ein feineres Modell, ohne dass der Blick springt (48 Teile: "
+                "nach 1,5 s statt 6,2 s; 486 Körper: nach 8 s statt 58 s). Die Vorschau ist nur ein Bild: Messen ist "
+                "darin gesperrt, alle Werte kommen weiter allein aus der Messung, und die Messwerte bleiben gleich. "
+                "Wiederholte Importe holen die Vorschau aus dem Zwischenspeicher. Abschaltbar unter "
+                "<i>Einstellungen → STEP-Import</i> [[step]].",
+     "STEP-Import: 3D-Vorschau sofort, während gemessen wird"],
     ["0.9.604", "<b>Fehler aus dem Supportpaket vom 01.12.2026</b>: Ein Rundrohr mit Sattelschnitt (Ø101,6 × 2,11, "
                 "Anschluss an ein großes Rohr) wurde im STEP-Import als <i>Drehteil, Sackbohrung</i> erkannt, weil die "
                 "Innenbohrung im CAD aus einer langen und einer kurzen Fläche bestand. Jetzt zählt die Bohrung als "

@@ -21,6 +21,7 @@ hiddenimports += ["step_lst", "rohrlaser.lst_bahn"]     # TRUMPF-LST aus dem Sch
 hiddenimports += ["rohrlaser.dateiformat"]  # Format am Inhalt erkennen (Importengine 2.0), in Funktion importiert
 hiddenimports += ["step_schreiben"]       # STEP-Export (--export), wird erst bei Bedarf importiert
 hiddenimports += ["step_qualitaet"]       # Geometrieprüfung (in Funktionen importiert, Master-Auftrag 24.11.2026)
+hiddenimports += ["step_vorschau3d", "rohrlaser.vorschau_netz"]   # Sofortige 3D-Vorschau (--vorschau), bei Bedarf
 hiddenimports += ["step_kantenkatalog"]   # Kantenkatalog je Rohr (in Funktionen importiert, NexTube-Recherche 30.11.2026)
 # RP-Bibliothek (rohrlaser/rp_profile.json) für die Erkennung der RP-Profile per Fingerabdruck
 datas += [(os.path.join(os.path.dirname(SPECPATH), "rohrlaser", "rp_profile.json"), "rohrlaser")]
