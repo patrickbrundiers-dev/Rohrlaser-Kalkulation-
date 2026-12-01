@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.607", "<b>Server-Zertifikate automatisch und sicher verwaltet</b>: Der Server legt seine Zertifikate im "
+    ["0.9.608", "<b>Server-Zertifikate automatisch und sicher verwaltet</b>: Der Server legt seine Zertifikate im "
                 "Unterordner <i>Zertifikate</i> des Server-Ordners ab (Zertifizierungsstelle 10 Jahre, "
                 "Server-Zertifikat 5 Jahre, eigene Zertifizierungsstelle oder Firmen-PKI). Arbeitsplätze prüfen "
                 "jetzt auch den Namen des Servers; der Server ergänzt beim Start seinen Rechnernamen und seine "
@@ -32,6 +32,12 @@ NEUERUNGEN = [
                 "nur noch verschlüsselt mit dem <i>Sicherungskennwort</i>. Verbindungsfehler nennen die Ursache "
                 "(abgelaufen, Name fehlt, fremde Zertifizierungsstelle, Datei fehlt) ([[admin_server]]).",
      "Server-Zertifikate: Server-Code, Namensprüfung, Ablaufwarnung, Erneuern, verschlüsselte Schlüsselsicherung"],
+    ["0.9.607", "<b>IGES aus SolidWorks wird wieder gelesen</b>: Eine IGES-Datei, deren Kopf mit „SolidWorks IGES "
+                "file“ beginnt, galt wegen des Wortes „solid“ als STL-Netz und wurde abgelehnt. Jetzt wird zuerst das "
+                "IGES-Format geprüft. Außerdem werden <b>Doppelflächen ohne Volumen</b> (doppelt geschriebene "
+                "Ringflächen an Rohrenden) nicht mehr gemessen: sie stehen mit Hinweis in der Liste. Bei einer "
+                "Edelstahl-Bühne mit 216 Körpern spart das etwa 4 Minuten [[importprofile]].",
+     "SolidWorks-IGES wird gelesen; Doppelflächen ohne Volumen werden nicht gemessen."],
     ["0.9.606", "<b>STEP-Dateien der Problemteile im Supportpaket</b>: Beim Übernehmen aus dem STEP-Prüfdialog legt "
                 "das Programm von jedem Teil, dessen Art von Hand geändert wurde oder das nicht messbar war, eine Kopie "
                 "der STEP-Datei zur Seite (die neuesten 30, höchstens 200 MB). Beim Erstellen des Supportpakets fragt "
