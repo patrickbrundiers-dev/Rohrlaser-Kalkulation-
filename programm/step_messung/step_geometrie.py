@@ -6848,6 +6848,26 @@ def masse_unplausibel(shape, art="Volumenkörper", einheit=""):
             "Einheit der Datei prüfen und neu exportieren")
 
 
+DOPPELFLAECHE_FLAECHEN = 4      # mehr Flächen: nicht geprüft (ein echter Körper hat Volumen)
+DOPPELFLAECHE_HINWEIS = ("Doppelfläche ohne Volumen (deckungsgleiche Flächen, z. B. Rohrende in IGES), "
+                         "nicht messbar")
+
+
+def doppelflaeche(shape, art):
+    """True, wenn ein genähter Körper aus wenigen deckungsgleichen Flächen besteht und kein Volumen hat. Die Bühler-
+    IGES (01.12.2026) enthielt 96 Ringflächen an Rohrenden doppelt: zu einer geschlossenen Schale genäht, aber ohne
+    Volumen; jede kostete 2-3 s Messung ohne Ergebnis. Solche Körper bleiben in der Liste, werden aber nicht
+    gemessen."""
+    if art != "aus Flächenmodell genäht" or not hasattr(shape, "ShapeType"):
+        return False
+    flaechen = _liste(shape, TopAbs_FACE)
+    if not flaechen or len(flaechen) > DOPPELFLAECHE_FLAECHEN:
+        return False
+    p = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, p)
+    return abs(p.Mass()) <= 1e-6 * max(_flaeche(shape), 1.0) ** 1.5
+
+
 def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None):
     """Körper i (ab 1) einer gelesenen Datei messen: Teil mit Importdaten, Bauteilname und Rohnetz, wenn nicht
     messbar. Das Teil lässt sich zwischen Prozessen übergeben (ohne _rahmen, siehe teil_uebergeben)."""
@@ -6873,6 +6893,9 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
     elif gross:
         t = Teil(datei=gel.name, koerper=i)
         t.hinweise.append(gross)
+    elif doppelflaeche(k, art):
+        t = Teil(datei=gel.name, koerper=i)
+        t.hinweise.append(DOPPELFLAECHE_HINWEIS)
     elif nur_netz(k):
         # Netz ohne exakte Flächen (tesselliertes STEP, AP242): nichts zu messen; die Prüfungen mit OpenCascade
         # stürzten an solchen Flächen ab (Speicherzugriff), daher hier Schluss (K3, 30.11.2026)

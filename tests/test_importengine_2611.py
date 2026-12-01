@@ -52,8 +52,8 @@ STEP_TEXT = ("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('x'),'2;1');\nFILE_NAME(
              "\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n")
 
 
-def iges_text():
-    s = "Prüfteil".ljust(72) + "S      1"
+def iges_text(start="Prüfteil"):
+    s = start.ljust(72) + "S      1"
     glob = "1H,,1H;,4Hteil,8Hteil.igs,9HMeinCAD12,3H1.0,32,38,6,308,15,4Hteil,1.,2,2HMM,1,0.01;"
     g = [glob[i:i + 72].ljust(72) + f"G{i // 72 + 1:7d}" for i in range(0, len(glob), 72)]
     return "\n".join([s, *g, "".ljust(72) + "T      1"]) + "\n"
@@ -136,6 +136,10 @@ def _f1():
     (TMP / "falsch.stp").write_text(iges_text(), encoding="latin-1")
     f = dateiformat.erkennen(TMP / "falsch.stp")
     assert f.art == dateiformat.IGES and not f.endung_passt and "passt nicht" in f.hinweis(), f
+    (TMP / "sw.igs").write_text(iges_text("SolidWorks IGES file using analytic representation for surfaces"),
+                                encoding="latin-1")      # beginnt mit "Solid": ist IGES, nicht STL (01.12.2026)
+    f = dateiformat.erkennen(TMP / "sw.igs")
+    assert f.art == dateiformat.IGES and f.endung_passt, f
 
 
 @fall("F2 Import und Messung nach Inhalt: STEP als .txt, ZIP als .step, SolidWorks als .step, Auftrag ohne Weg")
