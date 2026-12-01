@@ -1,8 +1,10 @@
 """Prüfsammlung wächst von selbst (Vorschlag N5, Patrick 07.11.2026): jede im Prüfdialog von Hand geänderte Art eines
 STEP-Teils (z. B. Rundstahl → Drehteil, Blech → Flachstahl) merkt sich das Programm im Ordner Daten/Prüfsammlung:
 eine Zeile in korrekturen.jsonl mit den Kennwerten der Messung (Hüllmaße, Volumen, Flächen, Regel, Merkmale) und ein
-kleines Vorschaubild. Die STEP-Datei selbst, Datei-, Artikel- und Bauteilnamen werden NICHT gespeichert. Das
-Support-Paket nimmt den Ordner mit; daraus werden neue Erkennungsregeln und Testfälle.
+kleines Vorschaubild. Datei-, Artikel- und Bauteilnamen stehen nicht in korrekturen.jsonl. Das Support-Paket nimmt
+den Ordner mit; daraus werden neue Erkennungsregeln und Testfälle. Seit 0.9.606 (Patrick 01.12.2026) liegt von jeder
+STEP-Datei mit Problemteil zusätzlich eine Kopie in Prüfsammlung/STEP (step_merken, unten); ins Support-Paket kommt
+sie nur mit dem Haken „STEP-Dateien der Problemteile mitsenden“.
 """
 import datetime
 import json
@@ -125,3 +127,111 @@ def dateien(ziel):
     if not (ziel / DATEI).is_file():
         return []
     return [ziel / DATEI] + sorted(p for p in ziel.glob("*.png"))
+
+
+# ------------------------------------------------------------------ STEP-Dateien der Problemteile (Patrick 01.12.2026)
+# „Kann man einstellen, dass die STEP-Daten, die fehlerhaft waren, direkt im Support-Paket mit gespeichert werden?“
+# Beim Übernehmen aus dem Prüfdialog legt das Programm von jeder STEP-Datei mit einem Problemteil (Art von Hand
+# geändert, nicht messbar oder mit Fehler gemessen) eine Kopie in Prüfsammlung/STEP ab. Das Support-Paket nimmt sie
+# nur mit, wenn der Haken „STEP-Dateien der Problemteile mitsenden“ gesetzt ist (Kundendaten).
+STEP_ORDNER = "STEP"
+STEP_LISTE = "step.jsonl"
+STEP_HOECHSTENS = 30            # so viele Dateien bleiben (die neuesten)
+STEP_MB = 200                   # und zusammen höchstens so viel
+STEP_DATEI_MB = 100             # größere Dateien werden nicht kopiert
+
+
+def step_ordner(ziel):
+    return Path(ziel) / STEP_ORDNER
+
+
+def problem_dateien(messwerte, korrektur_liste=()):
+    """{Dateiname: Grund} der STEP-Dateien mit Problemteilen: Art von Hand geändert, nicht messbar, Fehler."""
+    out = {}
+    for k in korrektur_liste or ():
+        d = (k.get("m") or {}).get("datei")
+        if d:
+            out.setdefault(d, f"Art von Hand geändert: {k['gemessen']} → {k['gewaehlt']}")
+    for m in messwerte or ():
+        d = m.get("datei")
+        if not d or d in out:
+            continue
+        if m.get("fehler"):
+            out[d] = f"Fehler beim Messen: {str(m['fehler'])[:200]}"
+        elif m.get("pruefstatus") == "nicht messbar":
+            out[d] = "nicht messbar" + (f": {str(m.get('hinweise'))[:200]}" if m.get("hinweise") else "")
+    return out
+
+
+def _pruefsumme(pfad):
+    import hashlib
+    h = hashlib.sha1()
+    with open(pfad, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def step_eintraege(ziel):
+    datei = step_ordner(ziel) / STEP_LISTE
+    if not datei.is_file():
+        return []
+    out = []
+    for z in datei.read_text(encoding="utf-8").splitlines():
+        try:
+            out.append(json.loads(z))
+        except ValueError:
+            continue
+    return out
+
+
+def step_merken(ziel, quellen, gruende, version=None, jetzt=None):
+    """STEP-Dateien kopieren. quellen = {Dateiname: Pfad}, gruende = {Dateiname: Grund} (problem_dateien). Gleicher
+    Inhalt wird nur einmal abgelegt. Danach bleiben die neuesten STEP_HOECHSTENS Dateien, zusammen höchstens STEP_MB.
+    Ergebnis: Anzahl neu abgelegter Dateien."""
+    import shutil
+    from . import VERSION
+    ordner = step_ordner(ziel)
+    jetzt = jetzt or datetime.datetime.now()
+    alt = step_eintraege(ziel)
+    summen = {e.get("pruefsumme") for e in alt}
+    neu = []
+    for name, grund in gruende.items():
+        quelle = quellen.get(name)
+        try:
+            if quelle is None or not Path(quelle).is_file() or Path(quelle).stat().st_size > STEP_DATEI_MB * 2 ** 20:
+                continue
+            summe = _pruefsumme(quelle)
+            if summe in summen:
+                continue
+            ordner.mkdir(parents=True, exist_ok=True)
+            ziel_name = f"{jetzt:%Y-%m-%d_%H%M%S}_{uuid.uuid4().hex[:6]}_{Path(name).name}"
+            shutil.copy2(quelle, ordner / ziel_name)
+        except OSError:
+            continue
+        summen.add(summe)
+        neu.append(dict(datei=ziel_name, original=Path(name).name, grund=grund, datum=jetzt.isoformat(timespec="seconds"),
+                        version=version or VERSION, pruefsumme=summe, groesse=(ordner / ziel_name).stat().st_size))
+    if not neu:
+        return 0
+    alle = alt + neu
+    behalten, summe_b = [], 0
+    for e in reversed(alle):                # die neuesten zuerst behalten
+        g = int(e.get("groesse") or 0)
+        if len(behalten) < STEP_HOECHSTENS and summe_b + g <= STEP_MB * 2 ** 20 and (ordner / e["datei"]).is_file():
+            behalten.append(e)
+            summe_b += g
+        else:
+            (ordner / e["datei"]).unlink(missing_ok=True)
+    behalten.reverse()
+    (ordner / STEP_LISTE).write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in behalten),
+                                     encoding="utf-8")
+    return len(neu)
+
+
+def step_dateien(ziel):
+    """STEP-Dateien für das Support-Paket (mit der Liste step.jsonl: Grund, Datum, Version je Datei)."""
+    ordner = step_ordner(ziel)
+    eintraege = step_eintraege(ziel)
+    da = [ordner / e["datei"] for e in eintraege if (ordner / e["datei"]).is_file()]
+    return ([ordner / STEP_LISTE] + da) if da else []
