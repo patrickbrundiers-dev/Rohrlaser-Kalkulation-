@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.604", "<b>Fehler aus dem Supportpaket vom 01.12.2026</b>: Ein Rundrohr mit Sattelschnitt (Ø101,6 × 2,11, "
+                "Anschluss an ein großes Rohr) wurde im STEP-Import als <i>Drehteil, Sackbohrung</i> erkannt, weil die "
+                "Innenbohrung im CAD aus einer langen und einer kurzen Fläche bestand. Jetzt zählt die Bohrung als "
+                "Ganzes, das Teil bleibt Rohr [[drehfraesteile]]. Das Fenster <i>Material …</i> meldet seine Schritte dem "
+                "Zeitwächter (ein Öffnen dauerte einmal 51 s ohne Hinweis wo), und die Diagnose misst die Dauer der "
+                "Hintergrundaufgaben bis zu ihrem echten Ende statt bis zum Öffnen des Berichts [[diagnose]].",
+     "STEP: Rohr mit Sattelschnitt nicht mehr als Drehteil; Diagnose und Zeitwächter genauer"],
     ["0.9.603", "<b>Keine Verbindung ins Internet, Updates nur aus der Update-Datei</b>: Das Programm verbindet sich "
                 "nur noch mit diesem PC und dem Firmennetz. Updates für Arbeitsplatz, Server und Auslastung kommen "
                 "nur aus einer signierten <i>.rlupdate</i>-Datei (USB-Stick, Netzlaufwerk) oder dem Update-Ordner im "

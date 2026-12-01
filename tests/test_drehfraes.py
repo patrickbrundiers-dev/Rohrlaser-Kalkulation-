@@ -85,6 +85,10 @@ TEILE = {     # Name: (Form, erwartete Art)
     "N03_QR40_kurz": (ohne(quader(40, 40, 60), quader(34, 34, 60, 3, 3)), "Quadratrohr"),
     "N04_Vierkant_Bohrung": (ohne(quader(20, 20, 200), zyl(4, 20, 0, 10, 100, )), "Vierkantstahl"),
     "N05_RR42_kurz": (ohne(zyl(21.2, 40), zyl(18.6, 40)), "Rundrohr"),
+    # Supportpaket 01.12.2026: Rundrohr 101,6 × 2,11 mit Sattelschnitt (Anschluss an ein Rohr Ø795,78), die Bohrung
+    # in zwei Teilflächen (35 + 365 mm): war Drehteil „Sackbohrung, Querbohrung“
+    "N06_RR101_Sattelschnitt": (ohne(zyl(50.8, 400), zyl(48.69, 35), zyl(48.69, 365, 35),
+                                     zyl(397.89, 400, 416.0, -346.9, -200, (0, 1, 0))), "Rundrohr"),
 }
 TMP = Path(tempfile.mkdtemp())
 _fd, _alt = sys.stdout.fileno(), os.dup(sys.stdout.fileno())     # Meldungen des STEP-Schreibers unterdrücken

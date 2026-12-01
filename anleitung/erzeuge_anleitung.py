@@ -786,7 +786,9 @@ def kapitel_start(i):
             "<b>Neue Zeilen:</b> Rechenzeit der Staffeln, Antwortzeiten der Datenbank in Stufen (bis 1 ms, 10 ms, "
             "100 ms, 1 s, länger) mit der längsten Anweisung, fehlgeschlagene Berechnungen mit dem letzten Befund "
             "sowie die Hintergrundaufgaben (Optimieren, Staffelpreise, Maschinenvergleich, Wiederholteile, "
-            "Sicherung): was gerade läuft und seit wann, und wie oft und wie lange sie seit dem Start liefen.",
+            "Sicherung): was gerade läuft und seit wann, und wie oft und wie lange sie seit dem Start liefen. Die "
+            "Dauer zählt bis zum echten Ende der Aufgabe (bis 0.9.603 bis zum Öffnen des Berichts, daher Werte wie "
+            "<i>Sicherung 21.245 s</i>).",
             "<b>Leistung je Verarbeitungsschritt (Rechenkern 2.0, 24.11.2026):</b> Ein eigener Abschnitt zeigt für "
             "jeden wichtigen Schritt (STEP-Import gesamt und seine Teilschritte Datei lesen, umwandeln und heilen, "
             "Flächen nähen, Baugruppenstruktur, gleiche Körper suchen, Körper messen, Baugruppe auswerten; "
@@ -4990,7 +4992,10 @@ def kapitel_step(i):
             "ohne Normmaß): Prüfstatus <i>prüfen</i>, erst nach Anhaken übernommen. Steht das Rohr bzw. Profil in den "
             "Stammdaten, bleibt es ein Rohr/Profil (Hinweis <i>Profil steht in den Stammdaten</i>). Die "
             "Ring-Stirnfläche eines dickwandigen Rohrs gilt nicht mehr als Boden einer Sackbohrung (seit 0.9.588: "
-            "Rohr Ø60,3 × 8,8 war <i>Drehteil, Sackbohrung</i>).",
+            "Rohr Ø60,3 × 8,8 war <i>Drehteil, Sackbohrung</i>). Eine Bohrung, die im CAD aus mehreren Flächen "
+            "besteht, zählt am dünnwandigen Rohr als Ganzes: reichen ihre Flächen zusammen über die Länge, ist sie "
+            "durchgehend (seit 0.9.604: Rundrohr Ø101,6 × 2,11 mit Sattelschnitt war <i>Drehteil, Sackbohrung, "
+            "Querbohrung</i>).",
             "<b>Modelliertes Gewinde</b> (seit 0.9.271): Gewindestangen, Schrauben und Gewindegänge, deren Flanken im "
             "CAD als echte Wendel gezeichnet sind, erkennt der Import vorab und misst sie gleich als Drehteil mit "
             "Merkmal <i>Außen- bzw. Innengewinde Ø… modelliert</i> (Ø = Gewinde-Nenndurchmesser; ist nur der "
