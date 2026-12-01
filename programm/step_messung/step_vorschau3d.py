@@ -55,11 +55,11 @@ SCHNELL_OHNE = ("FixShape.FixNonAdjacentIntersectingEdgesMode", "FixShape.FixSel
 def _ocp_version():
     """Version von OpenCascade (Teil des Schlüssels). Erst aus den Paketdaten (ohne OCP zu laden: ein Treffer im
     Zwischenspeicher braucht OCP gar nicht), sonst aus OCP selbst (z. B. in STEP-Import.exe)."""
+    from importlib.metadata import PackageNotFoundError, version
     try:
-        from importlib.metadata import version
         return "cadquery-ocp " + version("cadquery-ocp")
-    except Exception:       # noqa: BLE001 – keine Paketdaten
-        pass
+    except (PackageNotFoundError, ValueError):
+        pass        # keine Paketdaten (z. B. STEP-Import.exe): Version aus OCP selbst
     try:
         import OCP
         return str(getattr(OCP, "__version__", "") or "")
@@ -149,8 +149,9 @@ def lesen(pfad):
                 for name in SCHNELL_OHNE:
                     w.Bind(TCollection_AsciiString(name), TCollection_AsciiString("0"))
                 r.SetShapeFixParameters(w)
-            except Exception:       # noqa: BLE001 – ältere OpenCascade-Version: wie bisher
-                pass
+            except Exception as e:      # noqa: BLE001 – ältere OpenCascade-Version: wie bisher
+                print(f"Hinweis: schnelles Einlesen nicht einstellbar ({type(e).__name__}), lese mit Heilung",
+                      file=sys.stderr)
     if r.ReadFile(str(pfad)) != IFSelect_RetDone:
         raise ValueError("Datei nicht lesbar (leer, kein STEP/IGES oder Syntaxfehler)")
     r.TransferRoots()
