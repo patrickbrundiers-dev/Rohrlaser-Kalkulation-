@@ -6,7 +6,7 @@ Fingerabdruck, Programmversion und Schema. Kein Passwort, keine Benutzer, keine 
 
 Der Arbeitsplatz-Assistent fragt per Broadcast im eigenen Netz (oder gezielt eine eingegebene Adresse) und zeigt die
 Antworten. Vertrauen entsteht wie bei der Zugangsdatei erst durch den Vergleich des Fingerabdrucks mit der Anzeige am
-Server: verbunden wird danach ausschließlich mit TLS gegen genau dieses Zertifikat (sslmode verify-ca). Eine gefälschte
+Server: verbunden wird danach ausschließlich mit TLS gegen genau dieses Zertifikat (sslmode verify-full). Eine gefälschte
 Antwort bringt also höchstens einen falschen Fingerabdruck auf den Bildschirm, nie eine unverschlüsselte Verbindung.
 
 Keine Fremdbibliothek, nur socket. Die Firewall-Regel dafür legt der Einrichtungs-Assistent an (UDP SUCH_PORT, nur

@@ -84,6 +84,19 @@ def ueberblick(db):
     return out
 
 
+def zertifikate_text(d):
+    """Eine Zeile für den Reiter Status aus dem Lebenszeichen des Server-Dienstes (Auftrag 01.12.2026)."""
+    z = (d or {}).get("zertifikate")
+    if not z:
+        return "Zertifikate: noch keine Meldung des Server-Dienstes"
+    if not z.get("server_bis"):
+        return "Zertifikate: " + "; ".join(z.get("fehler") or ["nicht prüfbar"])
+    return (f"Zertifikate ({z.get('art') or 'eigene CA'}): Serverzertifikat gültig bis {z['server_bis'][:10]} "
+            f"(noch {z.get('server_tage')} Tage), Zertifizierungsstelle bis {str(z.get('ca_bis') or '?')[:10]}; "
+            f"Server-Code für neue Arbeitsplätze {z.get('server_code') or '?'}; Namen: "
+            + (", ".join(z.get("namen") or []) or "–"))
+
+
 def warnungen(u):
     """Liste kurzer Warntexte aus dem Überblick (für die Kopfzeile des Fensters)."""
     w = []
@@ -98,6 +111,11 @@ def warnungen(u):
             w.append("Weniger als 10 % freier Plattenplatz am Server.")
         if d.get("ram_gesamt") and d.get("ram_belegt") and d["ram_belegt"] > RAM_WARNEN * d["ram_gesamt"]:
             w.append("Arbeitsspeicher des Servers zu über 90 % belegt.")
+    z = (d or {}).get("zertifikate") or {}
+    for t in (z.get("fehler") or []):
+        w.append("Zertifikat: " + t)
+    for t in (z.get("warnungen") or []):
+        w.append("Zertifikat: " + t)
     if u.get("sicherung_warnen"):
         w.append("Sicherung prüfen: " + u.get("sicherung", ""))
     if u.get("ablage", {}).get("pfad") and not u["ablage"].get("erreichbar"):

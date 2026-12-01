@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.608", "<b>Abwicklungskern schneller und genauer</b>: Die STEP-Messung rechnet Flächeninhalt, Volumen und die "
+    ["0.9.609", "<b>Abwicklungskern schneller und genauer</b>: Die STEP-Messung rechnet Flächeninhalt, Volumen und die "
                 "Bewertung der Rohrenden nur noch einmal (reine Messzeit der 170 Prüfteile etwa 19 % kürzer, Ergebnisse "
                 "in jeder Stelle gleich). Beim Rundrohr liegt jede Kontur jetzt exakt über den Kreis am Umfang (u = "
                 "Radius × Winkel); eine Bohrung genau auf 0° steht bei 0 statt am Ende des Umfangs. Schnitte durch "
@@ -29,6 +29,17 @@ NEUERUNGEN = [
                 "Raum gleich und trifft den Sollwert (vorher bis 0,7 % daneben). Neu: Solltests aus Formeln und eine "
                 "Drehprobe [[abwicklungskern]].",
      "Abwicklungskern schneller, Rundrohr exakt, Freiform-Schnitte genau"],
+    ["0.9.608", "<b>Server-Zertifikate automatisch und sicher verwaltet</b>: Der Server legt seine Zertifikate im "
+                "Unterordner <i>Zertifikate</i> des Server-Ordners ab (Zertifizierungsstelle 10 Jahre, "
+                "Server-Zertifikat 5 Jahre, eigene Zertifizierungsstelle oder Firmen-PKI). Arbeitsplätze prüfen "
+                "jetzt auch den Namen des Servers; der Server ergänzt beim Start seinen Rechnernamen und seine "
+                "Adressen selbst, weitere mit <i>zertifikate --adresse</i>. Beim Verbinden ist der "
+                "<b>Server-Code</b> Pflicht (Anfang des Fingerabdrucks, steht am Server). Die Serververwaltung "
+                "zeigt den Zertifikatsstatus und warnt 90 Tage vor Ablauf; <i>zertifikate --erneuern</i> erneuert "
+                "ohne Änderung an den Arbeitsplätzen. Die Konfigurationssicherung enthält die privaten Schlüssel "
+                "nur noch verschlüsselt mit dem <i>Sicherungskennwort</i>. Verbindungsfehler nennen die Ursache "
+                "(abgelaufen, Name fehlt, fremde Zertifizierungsstelle, Datei fehlt) ([[admin_server]]).",
+     "Server-Zertifikate: Server-Code, Namensprüfung, Ablaufwarnung, Erneuern, verschlüsselte Schlüsselsicherung"],
     ["0.9.607", "<b>IGES aus SolidWorks wird wieder gelesen</b>: Eine IGES-Datei, deren Kopf mit „SolidWorks IGES "
                 "file“ beginnt, galt wegen des Wortes „solid“ als STL-Netz und wurde abgelehnt. Jetzt wird zuerst das "
                 "IGES-Format geprüft. Außerdem werden <b>Doppelflächen ohne Volumen</b> (doppelt geschriebene "

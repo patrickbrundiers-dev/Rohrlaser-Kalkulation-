@@ -1,7 +1,7 @@
 # Abwicklungskern: Geschwindigkeit und Genauigkeit (Audit und Umsetzung)
 
 Entwicklungsauftrag Patrick, 01.12.2026 („NexTube Abwicklungskern Geschwindigkeit Genauigkeit, erweitert“).
-Programmstand: main 0.9.607 + dieser PR (0.9.608). Grundlage: Abwicklungskern #650 (Plan 2.0 N1–N7), Konturrolle und
+Programmstand: main 0.9.608 + dieser PR (0.9.609). Grundlage: Abwicklungskern #650 (Plan 2.0 N1–N7), Konturrolle und
 Bilanz #663, exakte Rohrabwicklung #600, Kantenkatalog #740/#744 (Bericht `ABWICKLUNGSKERN_2411.md`,
 `STEP_KONTURABDECKUNG_3011.md`).
 

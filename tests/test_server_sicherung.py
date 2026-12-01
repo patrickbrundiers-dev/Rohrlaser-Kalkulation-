@@ -68,10 +68,14 @@ def platz(srv, zugang, name, kuerzel, pw):
     return db
 
 
-def cli(*args, srv=None):
+KW = "Sicherung-Kennwort-2026"       # Sicherungskennwort der Serverschlüssel (Auftrag 01.12.2026)
+
+
+def cli(*args, srv=None, kennwort=KW):
     srv = srv or server
     aus = []
-    code = sb.main([args[0], "--ordner", str(srv.daten), "--port", str(srv.port), *args[1:]], ausgabe=aus.append)
+    code = sb.main([args[0], "--ordner", str(srv.daten), "--port", str(srv.port), *args[1:]],
+                   eingabe=lambda _frage: kennwort, ausgabe=aus.append)
     return code, aus
 
 
@@ -117,8 +121,13 @@ try:
     nas = tmp / "NAS" / "Rohrlaser"
     code, aus = cli("sicherungsziel", "--pfad", str(nas))
     assert code == 0 and str(nas) in aus[-1], aus
+    code, aus = cli("sicherungskennwort")
+    assert code == 0 and "Sicherungskennwort gespeichert" in aus[-1], aus
+    assert server.sicherungskennwort() == KW
+    assert KW not in (server.daten / pg_lokal.ZUGANG).read_text(encoding="utf-8") or os.name != "nt"
     code, aus = cli("sichern")
     assert code == 0 and any("Zeile für Zeile gleich" in z for z in aus), aus
+    assert not any("kein Sicherungskennwort" in z for z in aus), aus
     aus_sichern = aus
     s1 = ss.sicherungen(server)
     assert len(s1) == 1 and s1[0]["gut"] and s1[0]["anlass"] == ss.TAEGLICH, s1
@@ -148,7 +157,13 @@ try:
     assert ss.neben(d1, ".dokumente.json").exists()
     import zipfile
     with zipfile.ZipFile(ss.neben(d1, ss.KONFIG)) as z:
-        assert {"ca.crt", "ca.key", "server.crt", "server.key", sb.ZUGANG_DATEI} <= set(z.namelist())
+        from rohrlaser import zertifikate as _Z
+        namen = set(z.namelist())
+        assert {"ca.crt", "server.crt", sb.ZUGANG_DATEI, _Z.GEHEIM_DATEI} <= namen, namen
+        assert not {"ca.key", "server.key"} & namen, "private Schlüssel nie unverschlüsselt in der Sicherung"
+        geheim = z.read(_Z.GEHEIM_DATEI)
+        assert b"PRIVATE" not in geheim and KW.encode() not in geheim
+        assert set(_Z.entschluesseln(geheim, KW)) == {"ca.key", "server.key"}
     for endung in (".pgdump", ".json", ".rollen.sql", ss.KONFIG, ".dokumente.json"):
         q, k = ss.neben(d1, endung), nas / ss.neben(d1, endung).name
         assert k.read_bytes() == q.read_bytes(), endung
@@ -259,6 +274,12 @@ try:
     neu_server.einrichten("Testfirma", "", "")      # ohne Administrator: alles kommt aus der Sicherung
     vom_nas = nas / stand.name                      # vom zweiten Ziel, als wäre der alte Server weg
     assert sb.fingerabdruck(neu_server.ca_pem()) != sb.fingerabdruck(server.ca_pem())
+    try:
+        cli("zurueckholen", "--datei", str(vom_nas), "--mit-zertifikat", srv=neu_server, kennwort="falsch-falsch-1")
+        raise AssertionError("falsches Sicherungskennwort angenommen")
+    except ss.SicherungFehler as e:
+        assert "Sicherungskennwort stimmt nicht" in str(e), e
+    assert sb.fingerabdruck(neu_server.ca_pem()) != sb.fingerabdruck(server.ca_pem()), "vor dem Prüfen nichts geändert"
     code, aus = cli("zurueckholen", "--datei", str(vom_nas), "--mit-zertifikat", srv=neu_server)
     assert code == 0 and any("Zugänge aus der Sicherung" in z and "rl_ab" in z for z in aus), aus
     assert sb.fingerabdruck(neu_server.ca_pem()) == sb.fingerabdruck(server.ca_pem()), "alte CA übernommen"

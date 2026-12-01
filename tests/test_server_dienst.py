@@ -186,7 +186,8 @@ try:
 
     # ---------------------------------------------- Anmeldeschutz aus dem Netz
     ip = eigene_adresse()
-    ca = str(server.daten / "ca.crt")
+    from rohrlaser import zertifikate as _Z
+    ca = str(_Z.pfade(server.daten)["ca"])
 
     def anmelden(pw):
         return psycopg.connect(host=ip, port=server.port, user="rl_ab", password=pw, dbname=sb.DATENBANK,

@@ -129,7 +129,7 @@ class LokalerServer:
             d = json.loads(self._zugang_datei.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
-        for k in ("passwort", "admin_passwort"):
+        for k in ("passwort", "admin_passwort", "sicherung_kennwort"):
             if k in d:
                 try:
                     d[k] = zugangsschutz.lesen(d[k])
@@ -142,7 +142,7 @@ class LokalerServer:
         from . import zugangsschutz
         self.daten.mkdir(parents=True, exist_ok=True)
         d = dict(d)
-        for k in ("passwort", "admin_passwort"):
+        for k in ("passwort", "admin_passwort", "sicherung_kennwort"):
             if d.get(k) is not None:
                 d[k] = zugangsschutz.schuetzen(d[k])
         tmp = self._zugang_datei.with_suffix(".tmp")
