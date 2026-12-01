@@ -759,6 +759,13 @@ def kapitel_start(i):
             "Vorschaubild, höchstens die letzten 500. Die STEP-Datei, Datei-, Artikel- und Bauteilnamen werden nicht "
             "gespeichert. Das Support-Paket nimmt die Sammlung mit (Ordner <i>pruefsammlung</i>); daraus entstehen "
             "neue Erkennungsregeln und Tests.",
+            "<b>STEP-Dateien der Problemteile (seit 0.9.606):</b> Beim Übernehmen aus dem STEP-Prüfdialog legt das "
+            "Programm von jeder STEP-Datei, bei der ein Teil von Hand in der Art geändert wurde, nicht messbar war oder "
+            "beim Messen einen Fehler hatte, eine Kopie in <i>Daten/Prüfsammlung/STEP</i> ab (gleiche Datei nur "
+            "einmal, die neuesten 30, zusammen höchstens 200 MB, einzelne Dateien bis 100 MB). Beim Erstellen des "
+            "Support-Pakets steht der Haken <i>STEP-Dateien der Problemteile mitsenden</i> mit der Anzahl; er ist "
+            "vorbelegt, sobald Dateien da sind. Die STEP-Dateien sind Kundendaten: ohne Haken bleiben sie draußen. "
+            "Die Liste <i>step.jsonl</i> nennt je Datei den Grund, das Datum und die Programmversion.",
             "<b>Verweise (seit 0.9.382):</b> <i>verweise.json</i> zählt Zeilen, die zu einem nicht mehr vorhandenen "
             "Angebot oder einer Position gehören (z. B. eine Reklamation ohne Angebot). Darin stehen nur Anzahlen je "
             "Tabelle, keine Inhalte. Lagerjournal, Automatik und Frachtrechnungen bleiben nach dem Löschen eines "
@@ -4403,7 +4410,7 @@ def kapitel_step(i):
            "werden Biegungen, Bohrungen und Kantteile wie bei STEP erkannt. IGES kennt keine Baugruppen und keine "
            "Bauteilnamen: die Teile heißen <i>Körper 1, 2 …</i>. SolidWorks-Dateien (.sldprt/.sldasm) liest das "
            "Programm nicht, sie bitte im CAD als STEP oder IGES speichern.")
-    i.text("Seit 0.9.606: IGES-Dateien aus SolidWorks (Kopfzeile <i>SolidWorks IGES file …</i>) werden als IGES "
+    i.text("Seit 0.9.607: IGES-Dateien aus SolidWorks (Kopfzeile <i>SolidWorks IGES file …</i>) werden als IGES "
            "gelesen und nicht mehr fälschlich als STL-Netz abgelehnt. Schreibt das CAD Flächen doppelt (z. B. die "
            "Ringflächen an Rohrenden), entsteht beim Nähen ein „Körper“ ohne Volumen: er steht mit dem Hinweis "
            "<i>Doppelfläche ohne Volumen … nicht messbar</i> in der Liste und wird nicht gemessen (spart je Fläche "
