@@ -4403,7 +4403,7 @@ def kapitel_step(i):
            "der Datei; genau wird es erst beim Messen. <b>Messen</b> startet die Messung, <b>Abbrechen</b> bricht "
            "den Import ab. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
            "30 s Messzeit)</i> unter <i>Einstellungen → STEP-Import</i> schaltet das Fenster ab.")
-    i.text("<b>Sofortige 3D-Vorschau (seit 0.9.608):</b> Während gemessen wird, zeigt das Fenster <b>STEP-Import</b> "
+    i.text("<b>Sofortige 3D-Vorschau (seit 0.9.609):</b> Während gemessen wird, zeigt das Fenster <b>STEP-Import</b> "
            "das Bauteil schon in 3D, meist nach ein bis zwei Sekunden, bei großen Baugruppen nach wenigen Sekunden "
            "statt erst nach der ganzen Messung. Zuerst kommt ein grobes Bild, kurz danach ein feineres; der Blick "
            "bleibt dabei, wie er ist. Die Vorschau lässt sich drehen, zoomen und verschieben; bei mehreren Dateien "
@@ -5962,7 +5962,7 @@ def kapitel_step(i):
            "Rechtsklick auf eine Position → <i>Im STEP-Viewer öffnen …</i> zeigt die STEP-Datei, aus der sie stammt. "
            "Der Viewer misst die Datei mit derselben STEP-Messung und denselben Einstellungen wie der Import; die "
            "Werte sind also genau die, die eine Position übernimmt.", kurz=True)
-    i.text("Seit 0.9.608 zeigt der Viewer schon während der Messung eine <b>3D-Vorschau</b> der Datei (Titel "
+    i.text("Seit 0.9.609 zeigt der Viewer schon während der Messung eine <b>3D-Vorschau</b> der Datei (Titel "
            "<i>Vorschau – Datei</i>, Messen gesperrt); sobald die Messung fertig ist, ersetzen die gemessenen Teile "
            "das Bild. Der Reiter <i>Leistung</i> nennt beide Zeiten: bis zur Vorschau und bis zum gemessenen Bild.")
     i.genauer()

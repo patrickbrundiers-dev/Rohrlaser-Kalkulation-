@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.608", "<b>Sofortige 3D-Vorschau beim STEP-Import</b>: Das Bauteil ist jetzt schon während der Messung in "
+    ["0.9.609", "<b>Sofortige 3D-Vorschau beim STEP-Import</b>: Das Bauteil ist jetzt schon während der Messung in "
                 "3D zu sehen, im Fenster <i>STEP-Import</i> und im STEP-Viewer. Ein eigener kleiner Prozess liest die "
                 "Datei und zeigt zuerst ein grobes, dann ein feineres Modell, ohne dass der Blick springt (48 Teile: "
                 "nach 1,5 s statt 6,2 s; 486 Körper: nach 8 s statt 58 s). Die Vorschau ist nur ein Bild: Messen ist "
