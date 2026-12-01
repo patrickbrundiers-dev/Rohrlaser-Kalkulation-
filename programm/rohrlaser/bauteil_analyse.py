@@ -24,6 +24,8 @@ import json
 import re
 import math
 
+from . import zukaufteile
+
 VERSION = 1
 
 RUNDROHR, VIERKANT, RECHTECK, OVAL, SONDER, OFFEN, BAUGRUPPE, BLECH, FRAES, DREH, SONSTIGE = (
@@ -94,7 +96,8 @@ def kategorie(m):
     form = m.get("profilform") or ""
     if m.get("fehler") or not form:
         return SONSTIGE, "nicht lesbar" if m.get("fehler") else "nicht erkannt"
-    if m.get("_normteil"):
+    if m.get("_normteil") or zukaufteile.nur_als_zukauf_gemessen(m):
+        # auch ohne die Einordnung des Programms: laut Name sicher ein Normteil und deshalb nicht gemessen
         return SONSTIGE, "Normteil/Zukaufteil"
     if form in ("Gravurkörper", "Schweißnaht (Körper)", "Verbundkern"):
         return SONSTIGE, f"{form} (kein eigenes Fertigungsteil)"

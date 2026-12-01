@@ -3253,7 +3253,8 @@ class ZukaufteileDialog(_Mit3D):
         self.zurueck_knopf.setEnabled(kann)
         self.zurueck_knopf.setToolTip(self.zurueck_knopf.toolTip().split("\n")[0] + (
             "" if kann or not any(zukaufteile.nur_als_zukauf_gemessen(self.pd.messwerte[i]) for i in z["indizes"])
-            else "\nNur als Zukaufteil gemessen (Norm im Bauteilnamen): als Fertigungsteil erst, wenn unter "
+            else "\nNur als Zukaufteil gemessen (Norm oder Lagerbezeichnung im Bauteilnamen): als Fertigungsteil erst, "
+                 "wenn unter "
                  "Einstellungen › STEP-Import „Zukaufteile auch an eingebauten Begriffen und Normen erkennen“ auf "
                  "nein steht und die Datei neu eingelesen wird."))
         m = self.pd.messwerte[z["indizes"][0]]

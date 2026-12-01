@@ -89,6 +89,42 @@ _BEGRIFFE = (
 _WORT = [(k, re.compile(r"(?<![0-9A-Za-zÄÖÜäöüß])(?:" + muster + r")(?![A-Za-zÄÖÜäöüß])", re.IGNORECASE))
          for k, muster in _BEGRIFFE]
 
+# Wälzlager an der Bezeichnung im Bauteilnamen (Patrick 01.12.2026: sicher erkannte Normteile nicht messen; in einer
+# Baugruppe mit 870 Körpern kosteten Lagerringe, Dichtscheiben und Gehäuse die halbe Messzeit). Sicher nur mit einem
+# eindeutigen Merkmal: Reihen-Nummer MIT Nachsetzzeichen der Abdichtung/Lagerluft (6204 ZZ, 6303-2RSH, 6205 2RS1),
+# Gehäuselager (UCFL204, UCP 205) oder der Katalogname von INA/FAG bzw. SKF (inafag_16008_…). Eine nackte Nummer
+# (6204) ist keine Lagerbezeichnung.
+_LAGER_NACH = r"(?:2RS[A-Z0-9]{0,2}|2Z[A-Z]?|ZZ[A-Z]?|RS[A-Z0-9]{0,2}|DDU|LLU|LLB|2RZ)"
+_LAGER = (
+    re.compile(r"(?<![0-9A-Za-z])((?:6[0-4]|16|62[23]|63[0-3]|7[0-3]|3[0-3]|1[23]|2[23])\d{2,3})[\s_\-]?"
+               + _LAGER_NACH + r"(?![0-9A-Za-z])", re.IGNORECASE),
+    re.compile(r"(?<![0-9A-Za-z])(UC(?:P|F|FL|FC|T|PA|FB|FA|HA)?[\s_\-]?2\d{2})(?![0-9])", re.IGNORECASE),
+    re.compile(r"(?<![0-9A-Za-z])(?:inafag|skf)_([0-9A-Za-z\-]{3,20})(?=_)", re.IGNORECASE),
+)
+
+
+def lagerbezeichnung(name):
+    """Bezeichnung eines Wälzlagers im Bauteilnamen ('6303-2RSH', 'UCFL204', '16008'), sonst ''."""
+    for muster in _LAGER:
+        t = muster.search(name or "")
+        if t:
+            return t.group(0).strip(" _-") if muster is _LAGER[0] else t.group(1).upper()
+    return ""
+
+
+def sicher_laut_name(name):
+    """(Grund, Kategorie), wenn der Bauteilname das Teil sicher als Normteil ausweist: bekannte Norm eines
+    Verbindungselements oder Lagerbezeichnung; sonst (None, None). Solche Teile misst das Messprogramm nicht
+    (step_geometrie.normteil_laut_name)."""
+    ntext, nkat = norm(name or "")
+    if nkat:
+        return f"Norm {ntext} im Bauteilnamen", nkat
+    lager = lagerbezeichnung(name)
+    if lager:
+        return f"Lagerbezeichnung {lager} im Bauteilnamen", LAGER
+    return None, None
+
+
 KEIN_ROHR = (None, "", "Drehteil", "Frästeil", "Rundstahl", "Vierkantstahl", "Flachstahl", "Blech")
 KLEIN_BIS = 150.0           # Begriff im Namen gilt als Zukaufteil, wenn das Teil höchstens so groß ist (mm)
 SCHEIBE_D_MAX = 60.0        # Vorschlag Scheibe: runde Scheibe mit einem Loch in der Mitte bis Ø
@@ -247,6 +283,10 @@ def einordnen(m):
     if nkat:
         return dict(kategorie=nkat, norm=ntext, groesse=groesse, groesse_quelle=quelle, vertrauen=SICHER,
                     grund=f"Norm {ntext} im Bauteilnamen")
+    lager = lagerbezeichnung(name)
+    if lager:
+        return dict(kategorie=LAGER, norm=ntext or "", groesse=lager, groesse_quelle="Name", vertrauen=SICHER,
+                    grund=f"Lagerbezeichnung {lager} im Bauteilnamen")
     if geo:
         return dict(kategorie=_FORM_KATEGORIE.get(geo, SONST), norm=ntext or "", groesse=groesse,
                     groesse_quelle=quelle, vertrauen=SICHER, grund=f"an der Form erkannt ({geo})")
@@ -303,7 +343,7 @@ def nur_als_zukauf_gemessen(m):
     """Normteil laut Bauteilname nur als Zukaufteil gemessen (Messprogramm, normteil_laut_name seit 0.9.447): ohne
     Rohr-/Blechmessung, als Fertigungsteil erst nach dem Messen mit allen Teilen (Einstellung „Normteile erkennen“
     aus)."""
-    return bool(re.fullmatch(r"Norm .+ im Bauteilnamen", str(m.get("art_grund") or "")))
+    return bool(re.fullmatch(r"(Norm|Lagerbezeichnung) .+ im Bauteilnamen", str(m.get("art_grund") or "")))
 
 
 def kann_fertigung(m):
