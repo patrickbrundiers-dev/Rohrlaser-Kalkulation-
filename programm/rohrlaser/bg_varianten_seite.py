@@ -382,7 +382,8 @@ class VariantenEditor:
         if z is None and ag.get("id") in ((self.erg or {}).get("inaktiv") or ()):
             rechenweg = f"nicht in {(self.erg or {}).get('variante')} (wird nicht gerechnet)"
         if werte is None:
-            d = ArbeitsgangDetail(self, ag, self.saetze, rechenweg, self.make_or_buy, self.nur_lesen)
+            d = ArbeitsgangDetail(self, ag, self.saetze, rechenweg, self.make_or_buy, self.nur_lesen,
+                                  auto=self.ag_automatik, zusatz=self._zusatz_namen())
             if d.exec() != QDialog.Accepted:
                 return False
             werte = d.ergebnis()
@@ -390,6 +391,15 @@ class VariantenEditor:
         self.ag_tab.aufbauen()
         self.aktualisieren()
         return True
+
+    def ag_automatik(self, ag):
+        """Automatischer Vorschlag (bg_auto.berechnen) für einen (geänderten) Arbeitsgang dieser Baugruppe."""
+        from . import bg_auto
+        return bg_auto.berechnen(ag, self.daten(), self.tabellen, self.saetze, self.mengen)
+
+    def _zusatz_namen(self):
+        return sorted({str(z["name"]) for z in (self.tabellen or {}).get("zusatzarbeiten") or ()
+                       if z.get("name") and z.get("aktiv", "ja") != "nein" and z.get("art") not in ("€/h", "s/Stück")})
 
     def make_or_buy(self, ag):
         """Intern gegen extern für einen (geänderten) Arbeitsgang mit den Eingaben des Fensters."""

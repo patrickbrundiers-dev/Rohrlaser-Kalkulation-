@@ -4403,7 +4403,7 @@ def kapitel_step(i):
            "werden Biegungen, Bohrungen und Kantteile wie bei STEP erkannt. IGES kennt keine Baugruppen und keine "
            "Bauteilnamen: die Teile heißen <i>Körper 1, 2 …</i>. SolidWorks-Dateien (.sldprt/.sldasm) liest das "
            "Programm nicht, sie bitte im CAD als STEP oder IGES speichern.")
-    i.text("Seit 0.9.605: IGES-Dateien aus SolidWorks (Kopfzeile <i>SolidWorks IGES file …</i>) werden als IGES "
+    i.text("Seit 0.9.606: IGES-Dateien aus SolidWorks (Kopfzeile <i>SolidWorks IGES file …</i>) werden als IGES "
            "gelesen und nicht mehr fälschlich als STL-Netz abgelehnt. Schreibt das CAD Flächen doppelt (z. B. die "
            "Ringflächen an Rohrenden), entsteht beim Nähen ein „Körper“ ohne Volumen: er steht mit dem Hinweis "
            "<i>Doppelfläche ohne Volumen … nicht messbar</i> in der Liste und wird nicht gemessen (spart je Fläche "
@@ -10575,6 +10575,29 @@ def kapitel_baugruppen(i):
         ["Preisstand", "Quelle (Richtwert, Angebot, Ist-Wert …), Lieferant, Datum, gültig bis. Richtwerte und "
                        "abgelaufene Preise zählen als <i>Richtwert</i>, abgelaufene melden eine Warnung"]],
             [40, 225])
+    i.text("<b>Automatik und Werte von Hand:</b> Jeder Arbeitsgang ohne eigene Zeit, Rüstzeit, Preis je Einheit "
+           "und Einmalbetrag rechnet automatisch; die Herkunft steht in der Tabelle in der letzten Spalte "
+           "(<i>automatisch</i>, <i>automatisch (Richtwert)</i>, <i>von Hand</i> oder die Angebotsangabe). Im Fenster "
+           "<i>Details …</i> zeigt der Bereich <b>Automatik und Werte von Hand</b> den automatischen Wert mit Rechenweg "
+           "und was gerade gilt. Liegt z. B. ein Lieferantenangebot vor, trägst du Zeit oder Preis von Hand ein (mit "
+           "Herkunft <i>Angebot</i>, Lieferant, Angebotsnummer, gültig bis); der automatische Wert bleibt daneben "
+           "sichtbar. <b>Auf automatisch zurücksetzen</b> leert die Werte von Hand wieder.")
+    i.tabelle(["Arbeitsgang", "automatisch"], [
+        ["Bohren, Gewinde, Senken", "Anzahl (Menge) × Preis je Stück der Zusatzarbeit aus den Stammdaten (passend zum "
+                                    "Namen oder im Feld <i>Zusatzarbeit</i> gewählt)"],
+        ["Fräsen", "Planfräsen: Fräsfläche [cm²] × Abtrag [mm] ÷ Zeitspanvolumen aus den Schnittwerten der "
+                   "Dreh-/Frästeil-Schätzung (Werkstoff der Baugruppe), Rüsten und Stundensatz Fräsen aus deren "
+                   "Einstellungen"],
+        ["Pulvern, KTL, Lackieren, Strahlen, Eloxieren, Verzinken", "Preis je m² bzw. je kg aus den Regeln der "
+                                                                    "Schweiß-Vorkalkulation (Art <i>Oberfläche</i>) × "
+                                                                    "Fläche bzw. Gewicht, Mindestbetrag und Transport je "
+                                                                    "Los; ohne eingetragenen Preis „Preis fehlt“"],
+        ["Montage, Verpacken", "Zeit je Teil bzw. je Baugruppe + je kg (Regeln, Art <i>Abschluss</i>)"],
+        ["Schleifen, Beizen, Prüfen", "wie die Vorkalkulation aus den Nahtgruppen, wenn sie diesen Arbeitsgang nicht "
+                                      "schon selbst anlegt"]], [55, 210])
+    i.text("<b>Verputzen je Variante:</b> Hat die Vorkalkulation <i>Spritzer entfernen</i> nur wegen der "
+           "Beschichtung vorgeschlagen, entfällt es in Varianten ohne Oberfläche (A, B); der Verputzen-Arbeitsgang "
+           "der Vorkalkulation rechnet dort neu, ein Wert von Hand bleibt.")
     i.text("<b>Beschichtungsfläche:</b> Im Reiter <i>Stammdaten</i> stehen unter <i>Oberfläche / Beschichtung</i> "
            "Verfahren, Spezifikation, RAL, Glanzgrad, Schichtdicke, Vorbehandlung und nicht zu beschichtende "
            "Flächen. Die Fläche je Baugruppe ist die Summe der Einzelteile (außen); <i>Innenflächen</i> und "
