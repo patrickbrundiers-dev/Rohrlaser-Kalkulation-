@@ -4410,6 +4410,11 @@ def kapitel_step(i):
            "werden Biegungen, Bohrungen und Kantteile wie bei STEP erkannt. IGES kennt keine Baugruppen und keine "
            "Bauteilnamen: die Teile heißen <i>Körper 1, 2 …</i>. SolidWorks-Dateien (.sldprt/.sldasm) liest das "
            "Programm nicht, sie bitte im CAD als STEP oder IGES speichern.")
+    i.text("Seit 0.9.607: IGES-Dateien aus SolidWorks (Kopfzeile <i>SolidWorks IGES file …</i>) werden als IGES "
+           "gelesen und nicht mehr fälschlich als STL-Netz abgelehnt. Schreibt das CAD Flächen doppelt (z. B. die "
+           "Ringflächen an Rohrenden), entsteht beim Nähen ein „Körper“ ohne Volumen: er steht mit dem Hinweis "
+           "<i>Doppelfläche ohne Volumen … nicht messbar</i> in der Liste und wird nicht gemessen (spart je Fläche "
+           "2–5 s).")
     i.liste("Im Angebot auf das gestrichelte Feld <b>STEP / DXF</b> klicken (oder Menü "
             "<i>STEP importieren …</i>, Strg+I) und die Dateien wählen (Mehrfachauswahl mit Strg oder Umschalt). Im "
             "Dialog des Felds lassen sich STEP- und DXF-Dateien zugleich wählen: die STEP-Dateien gehen in den "
