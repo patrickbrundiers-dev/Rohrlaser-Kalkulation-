@@ -82,6 +82,11 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - PostgreSQL ist die einzige Datenbank für Hauptdaten (je PC eingebettet oder zentraler Server);
   SQLite nur als Austausch- und Sicherungsformat.
 - KI-Funktionen im Programm: **nie ins Internet**, alles lokal (keine Cloud-APIs, Modelle nur per Datei/Netzwerkordner).
+- Das Programm (Kalkulation, Server, Rechner-Dienst, Auslastung) **kommuniziert nie mit dem Internet und baut keine
+  Verbindung nach außen auf** (Patrick 01.12.2026): nur dieser PC und das Firmennetz. `netzschutz.aktivieren()` sperrt
+  Python-Sockets zu öffentlichen Zielen; keine neuen Internet-Codepfade (kein urllib/requests/Browser-Link nach außen).
+- Updates (Desktop, Server, Auslastung) **nur aus signierten `.rlupdate`-Dateien** (lokal, USB oder Firmennetz-Ordner);
+  keine Suche im Internet, kein GitHub-Download, keine Online-Lizenzprüfung, keine Option „Signatur ignorieren“.
 
 ## 6. Rechte der KI
 

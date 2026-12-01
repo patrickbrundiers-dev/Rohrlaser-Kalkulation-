@@ -21,6 +21,21 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.603", "<b>Keine Verbindung ins Internet, Updates nur aus der Update-Datei</b>: Das Programm verbindet sich "
+                "nur noch mit diesem PC und dem Firmennetz. Updates für Arbeitsplatz, Server und Auslastung kommen "
+                "nur aus einer signierten <i>.rlupdate</i>-Datei (USB-Stick, Netzlaufwerk) oder dem Update-Ordner im "
+                "Firmennetz: <b>Hilfe → Update aus .rlupdate installieren …</b> oder die Datei auf das Update-Center "
+                "ziehen. Vor dem Einspielen zeigt ein Prüfdialog Version, Signatur, Herausgeber, Erstellungsdatum, "
+                "Komponente, Update-ID und Umfang. Die Suche beim Start, der Download-Knopf, der Browser-Link und "
+                "„Aus dem Internet bereitstellen“ sind entfallen. <b>Server</b>: <i>Server aktualisieren …</i> "
+                "nimmt nur noch eine Update-Datei, der Server prüft sie selbst noch einmal, sichert, tauscht unter "
+                "einer Sperre (nie zwei Updates gleichzeitig) und stellt bei einem Fehler alles zurück; direkt am "
+                "Server geht dasselbe mit <i>update --datei</i>. Ein <b>Netzschutz</b> weist jede Verbindung nach "
+                "außen ab und schreibt sie ins Protokoll; abgeschaltet sind auch Live-Frachttarife, OCI-/Shop-"
+                "Abfragen und Links ins Internet. Beim ersten Start werden alte Internet-Einstellungen einmal "
+                "umgestellt. Programm, Hilfe und Update-Datei enthalten keine Download-Adressen mehr "
+                "([[updates]], [[it_freigabe]]).",
+     "Updates nur aus .rlupdate (Desktop, Server, Auslastung), keine Verbindung ins Internet, Netzschutz"],
     ["0.9.602", "<b>Schweißbaugruppen: Fertigungsvarianten und Fertigungsfolge</b>: Der neue Reiter "
                 "<i>Fertigungsvarianten</i> rechnet eine Baugruppe als A geschweißt roh, B mit mechanischer "
                 "Bearbeitung, C mit Oberfläche und D komplett nebeneinander, dazu eigene Varianten: Preis je "
@@ -98,7 +113,7 @@ NEUERUNGEN = [
      "Stangenbild, Abmessungs-Fenster und Nesting-Arbeitsplatz einheitlich: gleiche Stangentabelle und Detail"],
     ["0.9.595", "<b>Update-Center: Update-Datei herunterladen</b>. Bisher gab es im Programm keinen Weg zur Update-Datei "
                 "<i>Rohrlaser-Update.rlupdate</i>. Der neue Knopf <b>Update-Datei herunterladen …</b> lädt den neuesten "
-                "freigegebenen Stand von GitHub, prüft Prüfsumme und Signatur und speichert die Datei im gewählten "
+                "freigegebenen Stand herunter, prüft Prüfsumme und Signatur und speichert die Datei im gewählten "
                 "Ordner (USB-Stick, Netzlaufwerk); danach lässt sie sich gleich einspielen. Ein abgebrochener Download "
                 "wird fortgesetzt. Darunter steht derselbe Download als Link für den Browser [[update_center]].",
      "Update-Center: Knopf „Update-Datei herunterladen …“ (geprüft, mit Ordnerwahl) und Download-Link"],
@@ -253,8 +268,8 @@ NEUERUNGEN = [
                 "aktualisieren …</i> (Verwalter). Der Server holt das signierte Online-Update selbst, sichert vorher "
                 "seine Daten mit Rücksicherungsprobe, tauscht jede geänderte Programmdatei (auch über mehrere "
                 "Versionen, nie auf eine ältere) und startet seinen Dienst neu; der Arbeitsplatz zeigt den "
-                "Fortschritt und wartet auf die neue Version. Mit Entwickler-Ausweis zusätzlich <i>Update-Datei bei "
-                "GitHub holen</i> (Download im Browser) und <i>Update-Datei wählen …</i> (.rlupdate, am Server ebenso "
+                "Fortschritt und wartet auf die neue Version. Mit Entwickler-Ausweis zusätzlich <i>Update-Datei "
+                "wählen …</i> (.rlupdate, am Server ebenso "
                 "geprüft). Aufträge an den Server nimmt er nur von einem Login mit Verwalterrecht an.",
      "Neu: Server vom Arbeitsplatz aus aktualisieren (online; Update-Datei im Entwicklermodus)."],
     ["0.9.575", "<b>Lokale Daten per Knopf auf den Server</b>: Nach dem Verbinden mit dem Server bringt <i>Datei → "

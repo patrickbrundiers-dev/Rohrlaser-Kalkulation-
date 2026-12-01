@@ -913,7 +913,7 @@ def kapitel_start(i):
             "erst, wenn sie gezeigt wird; das Programm öffnet im Reiter Angebote ohne darauf zu warten, und "
             "Änderungen in anderen Reitern rechnen sie nicht mehr im Hintergrund neu.")
     i.abschnitt("Installieren oder portabel")
-    i.text("Zwei Formen, gleiche Programmdateien, gleiches Online-Update. Unterschied: wo die Daten liegen.")
+    i.text("Zwei Formen, gleiche Programmdateien, gleiche Update-Datei. Unterschied: wo die Daten liegen.")
     i.tabelle(["", "Installation (empfohlen)", "Portable Version (ZIP)"], [
         ["Datei im Download-Bereich", "Rohrlaser-Angebotskalkulation-Setup.exe", "Rohrlaser-Angebotskalkulation.zip"],
         ["Gedacht für", "den Arbeitsplatz, an dem dauerhaft kalkuliert wird",
@@ -930,8 +930,7 @@ def kapitel_start(i):
            "das schlecht. Für eine Kopie auf OneDrive oder ein Netzlaufwerk ist der <b>zweite Sicherungsordner</b> da "
            "([[datensicherung]]).")
     i.abschnitt("Programm installieren")
-    i.liste("Im <b>Download-Bereich</b> (github.com/patrickbrundiers-dev/Rohrlaser-Updates, <i>Releases → "
-            "download</i>) die Datei <b>Rohrlaser-Angebotskalkulation-Setup.exe</b> herunterladen.",
+    i.liste("Die Datei <b>Rohrlaser-Angebotskalkulation-Setup.exe</b> vom Herausgeber besorgen (USB-Stick, Netzlaufwerk oder Link).",
             "Beim ersten Mal: rechte Maustaste auf die Datei → <i>Eigenschaften</i> → unten <i>Zulassen</i> anhaken → "
             "OK ([[windows_warnungen]]). Dann das Setup starten.",
             "Warnt Windows trotzdem, siehe [[windows_warnungen]]. Das Setup fragt nach der Desktop-Verknüpfung "
@@ -939,14 +938,14 @@ def kapitel_start(i):
             "angenommen werden müssen ([[lizenz]]).",
             "Das Programm aus dem Startmenü starten (<i>NexTube</i>; daneben liegt die Bedienungsanleitung).",
             "Eine neue Version des Setups lässt sich jederzeit über die alte installieren; die Daten bleiben. Meist "
-            "reicht aber das Online-Update ([[updates]]).", nummeriert=True)
+            "reicht aber die Update-Datei ([[updates]]).", nummeriert=True)
     i.genauer()
     i.text("<b>Neuer Name NexTube:</b> Das Programm heißt jetzt <b>NexTube</b> und hat ein eigenes Icon. Die "
            "Programmdatei (<i>Rohrlaser-Angebotskalkulation.exe</i>), der Installationsordner, der Datenordner und "
-           "das Online-Update bleiben gleich, es geht also nichts verloren. Das nächste Setup ersetzt die alten "
-           "Startmenü- und Desktop-Verknüpfungen durch <i>NexTube</i>. Nach einem reinen Online-Update behält eine "
+           "der Update-Weg bleiben gleich, es geht also nichts verloren. Das nächste Setup ersetzt die alten "
+           "Startmenü- und Desktop-Verknüpfungen durch <i>NexTube</i>. Nach einem reinen Update behält eine "
            "alte Verknüpfung ihren bisherigen Namen und startet dasselbe Programm. Ab Version 3.14.0 heißt auch die "
-           "Rohrlaser Auslastung <b>NexTube Auslastung</b> (gleiche Programmdatei <i>Rohrlaser-Auslastung.exe</i>, Update wie bisher über den Knopf <i>Nach Updates suchen</i>).")
+           "Rohrlaser Auslastung <b>NexTube Auslastung</b> (gleiche Programmdatei <i>Rohrlaser-Auslastung.exe</i>, Update über den Knopf <i>Update aus .rlupdate installieren …</i>).")
     i.text("Seit 0.9.552 lässt das Programm beim ersten Start einer neuen Version Windows die Symbole neu einlesen, "
            "damit Eigenschaften der Programmdatei, Explorer und Taskleiste das Logo <i>NexTube</i> zeigen. Zeigt eine "
            "angeheftete Verknüpfung danach noch das alte Bild: einmal ab- und wieder anmelden oder die Verknüpfung "
@@ -998,8 +997,8 @@ def kapitel_start(i):
     i.text("Windows merkt sich bei jeder heruntergeladenen Datei, dass sie „aus dem Internet“ stammt. Beim Entpacken "
            "eines ZIP bekommt jede der rund 800 Programmdateien diese Markierung, und der Microsoft Defender prüft dann "
            "jede einzeln besonders gründlich; ein Setup mit der Markierung meldet beim Start „Der Computer wurde durch "
-           "Windows geschützt“. Das Programm braucht keine Administratorrechte, geht nur für die Suche nach Updates ins "
-           "Internet ([[updates]]) und schreibt nur in seinen Programm- und Datenordner und in die eingestellten "
+           "Windows geschützt“. Das Programm braucht keine Administratorrechte, verbindet sich nie mit dem "
+           "Internet ([[it_freigabe]]) und schreibt nur in seinen Programm- und Datenordner und in die eingestellten "
            "Ablage- und Sicherungsordner. Updates aus dem Programm haben die Markierung nicht, die Warnungen betreffen "
            "also nur das erste Herunterladen.")
     i.text("Nach <i>Zulassen</i> haben die entpackten Dateien keine Markierung, Windows warnt nicht und der Defender "
@@ -1035,7 +1034,7 @@ def kapitel_start(i):
             "<i>Auf Gerät zulassen</i>. Den Fehlalarm bitte an Microsoft melden "
             "(www.microsoft.com/wdsi/filesubmission, Datei hochladen, „Incorrectly detected as malware“); "
             "nach der Prüfung nimmt Microsoft die Erkennung meist innerhalb weniger Tage zurück.",
-            "Ob ZIP oder Setup unverändert von GitHub kommen, zeigt die Prüfsumme: im Release liegen "
+            "Ob ZIP oder Setup unverändert ankommen, zeigt die Prüfsumme: daneben liegen "
             "<i>Rohrlaser-Angebotskalkulation.zip.sha256</i> und <i>Rohrlaser-Angebotskalkulation-Setup.exe.sha256</i>. "
             "In PowerShell <i>Get-FileHash</i> mit dem Dateinamen eingeben; die Zahl muss gleich sein.",
             "Wer Adminrechte hat, kann zusätzlich den Programmordner unter <i>Viren- &amp; Bedrohungsschutz → "
@@ -13128,10 +13127,10 @@ def kapitel_fertigung(i):
             "geänderte Aufträge, vorher Sicherung). Beim neuen Auftrag steht der früheste mögliche Liefertermin. "
             "Je Maschine lässt sich <i>Mit Erfahrungswert planen</i> anhaken: Die offenen Aufträge werden dann mit "
             "dem Verhältnis Ist zu Soll der letzten 365 Tage geplant.",
-            "<b>Online-Update</b> (ab Version 1.7): Das Programm sieht kurz nach dem Start online nach einer "
-            "neueren Version und meldet sich nur dann. <i>Jetzt aktualisieren</i> lädt nur die geänderten Dateien, "
-            "sichert die Datenbank, schließt das Programm, tauscht die Dateien aus und startet neu; <i>Später</i> "
-            "lässt alles, wie es ist. Von Hand: <i>Hilfe → Nach Updates suchen</i>. Aufträge, Einstellungen und die "
+            "<b>Update</b> nur aus einer Update-Datei (<i>Rohrlaser-Auslastung-Update.rlupdate</i>, USB-Stick oder "
+            "Netzlaufwerk), nie aus dem Internet: <i>Update aus .rlupdate installieren …</i> prüft Signatur und "
+            "Komponente, sichert die Datenbank, schließt das Programm, tauscht nur die geänderten Dateien aus und "
+            "startet neu. Aufträge, Einstellungen und die "
             "Datei <i>Auslastung.ini</i> bleiben unberührt; geht etwas schief, bleibt die bisherige Version. "
             "Arbeiten mehrere Plätze mit derselben Datenbank, bitte alle Plätze aktualisieren. Versionen vor 1.7 "
             "einmal von Hand: ZIP in denselben Ordner entpacken, der Ordner <i>Daten</i> bleibt.")
@@ -17001,185 +17000,135 @@ def kapitel_frachtkosten(i):
 
 def kapitel_pflege(i):
     i.kapitel("Updates und Datensicherung", marke="pflege")
-    i.text("Das Programm holt Updates auf Knopfdruck aus dem Internet, aus einem Update-Ordner im Firmennetz oder aus "
-           "einer Update-Datei (USB-Stick) und sichert die Daten selbst. Hier steht, wie beides geht, was die IT "
-           "freigeben muss und wie die Daten auf einen anderen Rechner umziehen.")
+    i.text("Das Programm verbindet sich nie mit dem Internet (Patrick 01.12.2026). Updates kommen nur aus einer "
+           "signierten <b>Update-Datei</b> (<i>.rlupdate</i>, z. B. per USB-Stick oder Netzlaufwerk) oder aus einem "
+           "<b>Update-Ordner im Firmennetz</b>. Die Daten sichert das Programm selbst. Hier steht, wie beides geht "
+           "und wie die Daten auf einen anderen Rechner umziehen.")
     i.abschnitt("Updates", marke="updates")
     i.bild("update_hinweis", "Hinweis auf eine neue Version", hoehe=55 * mm, legende=[
-        (1, "<b>Jetzt aktualisieren</b>: lädt die neue Version, schließt alles, tauscht die Dateien aus und "
-            "startet das Programm neu. <b>Später</b>: "
-            "nichts ändern, beim nächsten Start kommt der Hinweis wieder.")])
-    i.text("Gibt es eine neue Version, meldet sich das Programm beim Start: <b>Jetzt aktualisieren</b>. Von Hand: "
-           "<b>Hilfe → Nach Updates suchen …</b>. Vorher sichert es die Daten und schließt alles, was den Austausch "
-           "behindern könnte.", kurz=True)
+        (1, "<b>Jetzt aktualisieren</b>: prüft die Update-Datei, schließt alles, tauscht die Dateien aus und "
+            "startet das Programm neu. <b>Später</b>: nichts ändern.")])
+    i.text("<b>Hilfe → Update-Center … → Update aus .rlupdate installieren …</b>, die Datei wählen (oder die Datei "
+           "einfach auf das Update-Center ziehen). Das Programm zeigt, was es prüft, sichert die Daten und spielt "
+           "das Update ein. Es lädt nichts aus dem Internet.", kurz=True)
     i.genauer()
-    i.text("Das Programm sucht bei jedem Start im Hintergrund nach einer neueren Version (öffentliches Verzeichnis "
-           "<i>Rohrlaser-Updates</i> auf GitHub, ohne Anmeldung), installiert wie portabel. Gibt es eine, erscheint das Fenster <b>Update verfügbar</b> mit dem installierten und dem neuen Stand und der letzten "
-           "Änderung. Ohne Internet oder bei einem Fehler meldet sich das Programm beim Start nicht. Von Hand: "
-           "<b>Hilfe → Nach Updates suchen …</b>; dort steht auch, wenn das Programm schon aktuell ist. Welcher Stand "
-           "installiert ist, zeigen Fenstertitel, Startseite und <i>Hilfe → Über …</i>.")
-    i.liste("Das Programm vergleicht jede Programmdatei über ihre Prüfsumme mit der neuen Version und lädt <b>nur die "
-            "geänderten Dateien</b>. Meist sind das wenige MB statt des ganzen ZIP mit rund 180 MB. Beschädigte oder "
-            "fehlende Programmdateien werden dabei gleich mit ersetzt.",
-            "Nach dem Laden legt es eine geprüfte Sicherung der Datendatei an (Ordner <i>Sicherung</i> im "
-            "Datenordner, Name endet auf <i>_vor_update</i>). Scheitert diese Sicherung, bricht das Update ab.",
+    i.text("Die Update-Datei <i>Rohrlaser-Update.rlupdate</i> bekommt die Firma vom Hersteller (z. B. auf einem "
+           "USB-Stick oder als Datei, die die IT an einem eigenen Rechner lädt und im Firmennetz ablegt). Das "
+           "Programm selbst sucht nirgends im Internet, auch nicht beim Start; es gibt keinen Download-Knopf und "
+           "keinen Link mehr. Welcher Stand installiert ist, zeigen Fenstertitel, Startseite und "
+           "<i>Hilfe → Über …</i>.")
+    i.liste("<b>Prüfdialog vor dem Einspielen</b>: installierte und neue Version, Signatur (gültig, mit Schlüssel), "
+            "Herausgeber, Erstellungsdatum, Komponente (Kalkulation, Server oder Auslastung), Update-ID, Zahl und "
+            "Größe der Dateien und ob ein Neustart nötig ist. Erst <b>Jetzt aktualisieren</b> ändert etwas.",
+            "<b>Geprüft wird alles</b>: die digitale Signatur des Herstellers (ohne gültige Signatur kein Update, "
+            "dafür gibt es keine Ausnahme, auch nicht im Entwicklermodus), Produkt und Komponente (ein Update für "
+            "die Auslastung lässt sich nicht in die Kalkulation einspielen), jede Prüfsumme, Pfade (nichts "
+            "außerhalb des Programmordners, keine Verknüpfungen), Größe (übergroße oder bösartig gepackte Dateien "
+            "werden abgelehnt) und der freie Speicherplatz. Eine ältere Version wird nie eingespielt.",
+            "Das Programm vergleicht jede Programmdatei über ihre Prüfsumme und tauscht <b>nur die geänderten "
+            "Dateien</b>. Beschädigte oder fehlende Programmdateien werden dabei gleich mit ersetzt.",
+            "Vorher legt es eine geprüfte Sicherung der Daten an (Ordner <i>Sicherung</i> im Datenordner, Name "
+            "endet auf <i>_vor_update</i>). Scheitert diese Sicherung, bricht das Update ab.",
             "Dann <b>schließt das Programm alles</b>, was den Austausch behindern kann: weitere Fenster und Dialoge, "
-            "eine laufende STEP-Messung, Hintergrund-Rechnungen (Optimieren), es legt die Angebote in den "
-            "gemeinsamen Ordner, sichert wie beim Beenden und gibt die Datendatei frei. Erst danach tauscht es die "
-            "Dateien aus und startet neu; die Statuszeile meldet <i>Update eingespielt</i>.",
+            "eine laufende STEP-Messung, Hintergrund-Rechnungen, es legt die Angebote in den gemeinsamen Ordner, "
+            "sichert wie beim Beenden und gibt die Datendatei frei. Erst danach tauscht es die Dateien aus und "
+            "startet neu; die Statuszeile meldet <i>Update eingespielt</i>.",
             "Hält ein anderes Programm eine Datei fest (Virenscanner, Explorer-Vorschau), wartet das Programm bis zu "
             "30 Sekunden. Ist dann nur die Anleitung (PDF) noch gesperrt, aktualisiert es trotzdem und tauscht die "
-            "Anleitung beim nächsten Start. Bei anderen Dateien nennt es Datei und das Programm, das sie festhält: "
-            "dieses schließen und "
+            "Anleitung beim nächsten Start. Bei anderen Dateien nennt es Datei und Programm: dieses schließen und "
             "<b>Wiederholen</b>, oder <b>Abbrechen</b>. Bei Abbruch oder Fehler stellt es alle Dateien zurück und "
-            "startet die bisherige Version wieder; nichts ist verändert. Einzelheiten stehen im Protokoll "
-            "(<i>Daten\\Protokoll\\fehler.log</i>).",
-            "<b>Reste des eigenen Programms</b> (seit 0.9.441): Die Hilfsprozesse für Schnittpläne und die "
-            "STEP-Gegenprobe beendet das Update vor dem Austausch selbst, eigene offene Dateien gibt es frei. Hält "
-            "danach noch ein weiterer Prozess von <i>Rohrlaser Angebotskalkulation</i> eine Datei fest (z. B. ein "
-            "hängengebliebenes, unsichtbares Fenster), nennt das Update seine Prozessnummer und fragt: <b>Ja</b> "
-            "beendet diese Prozesse und setzt das Update fort, <b>Wiederholen</b> prüft noch einmal, "
-            "<b>Abbrechen</b> startet die bisherige Version. Beendet werden nur Prozesse, deren Programmdatei im "
-            "Programmordner liegt, nie andere Programme.",
-            "<i>Hilfe → Bedienungsanleitung</i> öffnet eine Kopie im Datenordner (Ordner <i>Anleitung</i>). Eine "
-            "offene Anleitung blockiert das Update deshalb nicht mehr.",
-            "<b>Geprüft wird alles</b>: Das Programm lädt nur über https von der offiziellen Adresse, lehnt "
-            "unplausible Dateilisten ab (Pfade außerhalb des Programmordners, unbekannte Pakete, übergroße Dateien), "
-            "prüft vorher den freien Speicherplatz und jede Datei über ihre Prüfsumme. Die Dateiliste ist "
-            "zusätzlich digital signiert: Ab Version 0.9.87 spielt das Programm nur noch eine vom Hersteller gültig "
-            "signierte Liste ein, sonst bleibt die bisherige Version unverändert.",
-            "Jede Version wird vor dem Veröffentlichen geprüft: Im Paket sind nur Programmdateien, keine Daten, "
-            "Angebote, Lizenzen, Schlüssel oder Testdateien. Der eigene Programmcode ist zu Maschinencode übersetzt, "
-            "lesbarer Quelltext wird nicht ausgeliefert. <b>Vorabkanal</b> für einen Test-PC: Umgebungsvariable "
-            "<i>RL_UPDATE_QUELLE</i> auf die Dateiliste im Release <i>update-test</i> setzen; dieser PC bekommt dann "
-            "die Testversionen (ebenfalls signiert), alle anderen nicht. Jede neue Version geht zuerst in diesen "
-            "Testkanal; erst wenn sie dort geprüft und freigegeben ist, bekommen alle anderen PCs genau dieselben "
-            "Dateien. Jede veröffentlichte Version bleibt zusätzlich als fester Stand <i>v0.9.…</i> abrufbar.",
+            "startet die bisherige Version wieder (Rollback); nichts ist verändert.",
+            "<b>Reste des eigenen Programms</b>: Hilfsprozesse für Schnittpläne und STEP-Gegenprobe beendet das "
+            "Update vor dem Austausch selbst. Hält danach noch ein weiterer Prozess von <i>Rohrlaser "
+            "Angebotskalkulation</i> eine Datei fest, nennt das Update seine Prozessnummer und fragt: <b>Ja</b> "
+            "beendet diese Prozesse, <b>Wiederholen</b> prüft noch einmal, <b>Abbrechen</b> startet die bisherige "
+            "Version. Beendet werden nur Prozesse aus dem Programmordner.",
             "Bricht der Austausch hart ab (Stromausfall, Absturz), stellt das Programm beim nächsten Start die "
             "bisherigen Dateien aus <i>_update</i> wieder her und meldet <i>Ein unterbrochenes Update wurde "
-            "zurückgenommen</i>. Danach einfach noch einmal nach Updates suchen.",
-            "Ist zwischen Suche und Klick auf <i>Jetzt aktualisieren</i> schon eine noch neuere Version erschienen, "
-            "holt das Programm von selbst deren Dateiliste und spielt gleich diese ein. Meldet es trotzdem "
-            "<i>HTTP Error 404</i>, einfach <i>Hilfe → Nach Updates suchen …</i> noch einmal aufrufen.",
-            "<b>Download bricht ab (z. B. im Firmennetz)</b>: Reißt die Verbindung ab, versucht das Programm es von "
-            "selbst bis zu sechsmal und macht an der Abbruchstelle weiter (Hinweis <i>Verbindung unterbrochen, neuer "
-            "Versuch …</i>). Lehnt das Netz das Weitermachen ab (HTTP 403, viele Firmen-Webfilter sperren "
-            "Teil-Downloads), lädt das Programm die Datei einmal ganz von vorn. Scheitert es trotzdem, bleibt das schon Geladene liegen: <i>Hilfe → Nach Updates "
-            "suchen …</i> setzt dort fort. Die Meldung nennt die wahrscheinliche Ursache: Firewall, Proxy oder "
-            "Virenscanner im Firmennetz, eine Sperrseite statt der Datei, HTTP 403 (gesperrt) oder ein fremdes "
-            "Zertifikat. Dann die IT bitten, <i>github.com</i> und <i>*.githubusercontent.com</i> freizugeben, oder in "
-            "einem anderen Netz aktualisieren. Installierte und portable Version verhalten sich dabei gleich; die "
-            "portable braucht Schreibrechte in ihrem Ordner. Jeder Versuch steht mit Proxy-Angabe im Protokoll "
-            "<i>Daten\\Protokoll\\fehler.log</i>.",
+            "zurückgenommen</i>. Danach die Update-Datei einfach noch einmal einspielen.",
+            "<b>Protokoll</b>: Jeder Versuch steht mit Update-ID, Version, Signatur, Benutzer, Ergebnis und "
+            "gegebenenfalls Rollback im Verlauf (<i>Daten\\Protokoll\\update_verlauf.json</i>) und in "
+            "<i>Daten\\Protokoll\\fehler.log</i>. Passwörter oder Schlüssel stehen dort nie.",
+            "<b>Testversion für einen Test-PC</b>: die Test-Update-Datei aus dem Release <i>update-test</i> "
+            "genauso einspielen. Die Umgebungsvariable <i>RL_UPDATE_QUELLE</i> darf nur noch auf einen Ordner oder "
+            "eine Datei zeigen; eine Internetadresse lehnt das Programm ab.",
             "Angefasst werden nur die Programmdateien: Daten, Ablage, <i>Portabel.ini</i> und eigene Dateien im "
             "Programmordner bleiben, wie sie sind. Die alten Programmdateien liegen bis zum nächsten Start in "
             "<i>_update</i> und werden dann gelöscht.",
             "Braucht eine neue Version eine erweiterte Datendatei, sichert das Programm sie vorher (Name endet auf "
-            "<i>_vor_Schema_…</i>). Eine ältere Programmversion öffnet eine so erweiterte Datei nicht mehr, sondern "
-            "meldet, dass sie von einer neueren Version stammt.",
-            "Das Update funktioniert ab Version 0.5.5. Ältere Versionen suchen noch im privaten Programmverzeichnis, "
-            "das ohne Anmeldung nicht erreichbar ist, und melden <i>Keine Verbindung zum Update</i>. Dann einmal das "
-            "neue Setup über die alte Installation installieren bzw. das neue ZIP entpacken und die Daten übernehmen "
-            "([[datensicherung]]); danach geht es online weiter.")
-    i.abschnitt("Update-Center: offline, Netzwerkordner, Firewall", marke="update_center")
+            "<i>_vor_Schema_…</i>). Eine ältere Programmversion öffnet eine so erweiterte Datei nicht mehr.",
+            "<b>Umstellung ab 0.9.603</b>: Beim ersten Start schaltet das Programm einmal die Suche beim Start aus "
+            "und löscht alte Einstellungen für Internet-Quelle, Proxy und Zertifikat. Versionen bis 0.9.601 suchen "
+            "noch selbst online; dort einmal die Update-Datei 0.9.603 einspielen.")
+    i.abschnitt("Update-Center: Update-Datei und Update-Ordner", marke="update_center")
     i.liste("<b>Hilfe → Update-Center …</b> zeigt installierte und verfügbare Version, die Quelle und die letzte "
             "Aktualisierung.",
-            "Ohne Internet: <b>Update-Datei einspielen …</b> (Datei <i>Rohrlaser-Update.rlupdate</i>) oder <b>Aus "
-            "Ordner einspielen …</b> (USB-Stick).",
-            "Die Update-Datei bekommen: <b>Update-Datei herunterladen …</b> lädt sie an einem Rechner mit Internet, "
-            "prüft Prüfsumme und Signatur und speichert sie im gewählten Ordner (z. B. USB-Stick oder Netzlaufwerk); "
-            "danach auf Wunsch gleich einspielen. Darunter steht derselbe Download auch als Link für den Browser.",
-            "Im Firmennetz: Der Admin legt das Update einmal in den <b>Update-Ordner</b>, alle Arbeitsplätze holen es "
-            "von dort, ohne eigenen Internetzugang.",
+            "<b>Update aus .rlupdate installieren …</b>: Datei wählen oder auf das Fenster ziehen.",
+            "Im Firmennetz: Der Admin legt das Update einmal in den <b>Update-Ordner</b>; <b>Im Update-Ordner "
+            "nachsehen</b> und <b>Jetzt aktualisieren</b> holen es von dort.",
             "Klappt es nicht: Reiter <b>Diagnose</b> → <b>Bericht für die IT speichern …</b>.", kurz=True)
     i.bild("update_center", "Update-Center", hoehe=95 * mm, legende=[
         (1, "Stand: installierte und verfügbare Version, Quelle, Status, letzte erfolgreiche Aktualisierung und die "
-            "gespeicherte vorige Version."),
-        (2, "<b>Nach Updates suchen</b> fragt alle Quellen; <b>Jetzt aktualisieren</b> spielt die neueste ein."),
-        (3, "<b>Update-Datei herunterladen …</b> speichert die geprüfte <i>Rohrlaser-Update.rlupdate</i> in einem "
-            "Ordner; <b>Update-Datei einspielen …</b> und <b>Aus Ordner einspielen …</b>: Update ohne Internet, z. B. "
-            "vom USB-Stick."),
-        (4, "<b>Vorige Version …</b>: zurück auf den Stand vor dem letzten Update, ohne Internet."),
-        (5, "Reiter: Quellen (Ergebnis je Quelle), Verlauf, Einstellungen, Diagnose und – nur für Admins – "
-            "Verteilen.")])
+            "gespeicherte vorige Version. Darunter der Hinweis, woher die Update-Datei kommt."),
+        (2, "<b>Update aus .rlupdate installieren …</b> (Datei wählen oder hierher ziehen); <b>Im Update-Ordner "
+            "nachsehen</b> und <b>Jetzt aktualisieren</b> für den Ordner im Firmennetz."),
+        (3, "<b>Aus Ordner einspielen …</b>: eine ausgepackte Update-Datei (Ordner mit Dateiliste und Paketen)."),
+        (4, "<b>Vorige Version …</b>: zurück auf den Stand vor dem letzten Update."),
+        (5, "Reiter: Quellen, Verlauf, Einstellungen, Diagnose und – nur für Admins – Verteilen.")])
     i.genauer()
-    i.text("<b>Drei Wege, eine Prüfung.</b> Internet, Update-Ordner und Update-Datei enthalten genau dasselbe: die "
-           "vom Hersteller digital signierte Dateiliste und die Pakete. Das Programm prüft bei jedem Weg dieselbe "
-           "Signatur und jede Prüfsumme und spielt nie eine ältere Version ein. Wer Dateien in einen Update-Ordner "
-           "legt, kann deshalb kein verändertes Programm einschleusen. Gesichert, geschlossen, ausgetauscht und bei "
-           "einem Fehler zurückgestellt wird wie beim Online-Update ([[updates]]).")
+    i.text("<b>Zwei Wege, eine Prüfung.</b> Update-Datei und Update-Ordner enthalten genau dasselbe: die vom "
+           "Hersteller digital signierte Dateiliste und die Pakete (der Ordner ist die ausgepackte Datei). Das "
+           "Programm prüft bei jedem Weg dieselbe Signatur und jede Prüfsumme und spielt nie eine ältere Version "
+           "ein. Wer Dateien in einen Update-Ordner legt, kann deshalb kein verändertes Programm einschleusen.")
     i.text("<b>Größe.</b> Die Update-Datei <i>Rohrlaser-Update.rlupdate</i> enthält immer den vollständigen Stand "
-           "(rund 300 MB; ab 0.9.577 etwa 40 % kleiner als vorher). Die Pakete darin sind mit LZMA gepackt, gleiche "
-           "Dateien von Hauptprogramm und STEP-Import liegen nur einmal darin, und die Bilder dieser Anleitung sind "
-           "mit Farbtabelle gespeichert. Das Online-Update lädt nur die Pakete, die sich geändert haben; nur das "
-           "erste Update nach der Umstellung auf LZMA lädt einmal alle Pakete neu.")
+           "(rund 300 MB). Eingespielt werden nur die geänderten Dateien.")
     i.tabelle(["Weg", "Braucht", "Gut für"], [
-        ["Internet", "Zugriff auf github.com und *.githubusercontent.com (HTTPS, Port 443)",
-         "Einzelplatz, freies Netz"],
-        ["Update-Ordner", "Lesezugriff auf einen Netzwerkordner (SMB, intern); der Admin braucht einmal Internet "
-         "oder eine Update-Datei", "Firmennetz mit 10 bis 25 Plätzen, gesperrtes Internet, einheitlicher Stand"],
-        ["Update-Datei", "nichts: Datei per USB-Stick, Netzlaufwerk oder Browser-Download",
-         "Rechner ohne Netz, Proxy mit Anmeldung, Notfall"]], [30, 120, 114])
-    i.liste("<b>Quelle</b> (Reiter Einstellungen, je Arbeitsplatz): <i>Automatisch</i> (Vorgabe) fragt zuerst den "
-            "Update-Ordner, sonst das Internet; bei gleichem Stand gewinnt der Ordner. <i>Nur Update-Ordner</i> fragt "
-            "nie das Internet, <i>Nur Internet</i> arbeitet wie bisher. Dazu der Haken <i>Beim Programmstart still nach "
-            "Updates suchen</i>; übernommen wird alles mit <b>Einstellungen speichern</b>.",
-            "<b>Update-Ordner</b>: leer gelassen gilt der Unterordner <i>Updates</i> im gemeinsamen Ordner "
-            "([[mehrere_arbeitsplaetze]]); sonst ein eigener Pfad, am besten als UNC-Pfad (\\\\Server\\Freigabe\\Updates). "
-            "Darin liegt der Unterordner <i>Kalkulation</i> mit Dateiliste, Signatur und Paketen.",
-            "<b>Verteilen</b> (nur Admin, Fenster <i>Update bereitstellen</i> zeigt den Fortschritt): <i>Aus dem Internet bereitstellen</i> lädt das aktuelle Update einmal und "
-            "legt es in den Update-Ordner; <i>Aus Update-Datei bereitstellen …</i> geht ohne Internet. Ein Ordner mit "
-            "einem neueren Stand wird nie überschrieben. <i>Update-Datei erstellen …</i> speichert den Inhalt als eine "
-            "Datei für einen USB-Stick.",
-            "<b>Freigabe für alle Arbeitsplätze</b> (nur Admin, übernommen mit <b>Freigabe speichern</b>): <i>Pflicht-Update ab</i> Datum (danach bietet das "
-            "Programm kein <i>Später</i> mehr an, nur <i>Jetzt</i> oder <i>Beim Beenden</i>), ein <i>Hinweis</i> und "
-            "ein <i>Wartungsfenster</i> für die Kollegen, und <i>Arbeitsplätze holen Updates nur aus diesem Ordner "
-            "(nie direkt aus dem Internet)</i>: alle bleiben auf dem freigegebenen Stand.",
+        ["Update-Datei", "nichts: Datei per USB-Stick oder Netzlaufwerk", "Einzelplatz, Notfall, Server"],
+        ["Update-Ordner", "Lesezugriff auf einen Netzwerkordner (SMB, intern); der Admin legt die Update-Datei "
+         "dort ab", "Firmennetz mit mehreren Plätzen, einheitlicher Stand"]], [30, 120, 114])
+    i.liste("<b>Einstellungen</b> (je Arbeitsplatz): <b>Update-Ordner</b> – leer gelassen gilt der Unterordner "
+            "<i>Updates</i> im gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]); sonst ein eigener Pfad, am besten "
+            "als UNC-Pfad (\\\\Server\\Freigabe\\Updates). Eine Internetadresse wird nicht angenommen. Dazu der "
+            "Haken <i>Beim Programmstart im Update-Ordner nachsehen</i> (Vorgabe aus; liest nur diesen Ordner); "
+            "übernommen mit <b>Einstellungen speichern</b>.",
+            "<b>Verteilen</b> (nur Admin, Fenster <i>Update bereitstellen</i> zeigt den Fortschritt): <i>Aus "
+            "Update-Datei bereitstellen …</i> packt eine Update-Datei geprüft "
+            "in den Update-Ordner. Ein Ordner mit einem neueren Stand wird nie überschrieben. <i>Update-Datei "
+            "erstellen …</i> speichert den Inhalt des Ordners wieder als eine Datei für einen USB-Stick.",
+            "<b>Freigabe für alle Arbeitsplätze</b> (nur Admin, übernommen mit <b>Freigabe speichern</b>): "
+            "<i>Pflicht-Update ab</i> Datum (danach kein "
+            "<i>Später</i> mehr), ein <i>Hinweis</i> und ein <i>Wartungsfenster</i> für die Kollegen.",
             "<b>Arbeitsplätze</b>: Nach jedem Update schreibt jeder Platz Version, Zeit und Ergebnis in den "
             "Update-Ordner. Der Admin sieht unter Verteilen, wer noch eine ältere Version hat (<i>veraltet</i>).",
-            "<b>Beim Beenden</b> (Hinweis auf eine neue Version): lädt und sichert jetzt, eingespielt wird erst beim "
-            "normalen Beenden. Laufende Kalkulationen werden so nicht unterbrochen.",
+            "<b>Beim Beenden</b> (Hinweis auf eine neue Version): prüft und sichert jetzt, eingespielt wird erst "
+            "beim normalen Beenden.",
             "<b>Vorige Version</b>: Nach jedem Update bleiben die ausgetauschten Dateien im Ordner <i>_vorige</i> "
             "neben dem Programm. <i>Vorige Version …</i> stellt diesen Stand wieder her (geprüft über die Signatur "
             "der damaligen Dateiliste). Hat die neue Version die Datenbank erweitert, danach die Sicherung "
             "<i>vor_update</i> wiederherstellen ([[datensicherung]]).",
-            "<b>Datenbank</b>: Vor jedem Update sichert das Programm die Daten (<i>vor_update</i>). Eine Version, die "
-            "nur ein älteres Datenbank-Schema kennt als die Daten hier, wird nicht eingespielt.",
-            "<b>Verlauf</b>: jede Suche, jedes Laden und jedes Einspielen mit Ergebnis (Reiter Verlauf, Datei "
-            "<i>Daten\\Protokoll\\update_verlauf.json</i>).")
-    i.abschnitt("Firewall, Proxy und IT-Freigabeliste", marke="it_freigabe")
-    i.text("Das Programm umgeht keine Firewall und keinen Proxy, baut keine Tunnel auf und schaltet keine "
-           "Zertifikatsprüfung ab. Es braucht nur die folgenden, ausdrücklich freigegebenen Wege. Ohne Internet "
-           "reichen Update-Ordner oder Update-Datei.", kurz=True)
+            "<b>Sperrliste</b> (gesperrte Lizenzen): liest das Programm nur noch aus der Update-Datei bzw. dem "
+            "Update-Ordner, nie online.")
+    i.abschnitt("Netzwerk: keine Verbindung nach außen", marke="it_freigabe")
+    i.text("Das Programm braucht keinen Internetzugang und baut keine Verbindung nach außen auf. Es spricht nur mit "
+           "diesem PC und dem Firmennetz. Die Firewall muss nichts nach außen freigeben.", kurz=True)
     i.tabelle(["Ziel", "Protokoll, Port", "Wofür"], [
-        ["github.com", "HTTPS (TLS), TCP 443, ausgehend", "Dateiliste Update.json, Signatur, Sperrliste"],
-        ["release-assets.githubusercontent.com, objects.githubusercontent.com",
-         "HTTPS (TLS), TCP 443, ausgehend", "Pakete (Weiterleitung von github.com); Freigabe am einfachsten als "
-         "*.githubusercontent.com"],
-        ["Update-Ordner im Firmennetz", "SMB, TCP 445, nur intern", "Update ohne Internet; Arbeitsplätze lesen, "
-         "der Admin schreibt"],
-        ["127.0.0.1 (eigener Rechner)", "TCP, Port wechselnd, nur lokal", "Datenbank PostgreSQL des Platzes, nie "
-         "von außen erreichbar"]], [72, 66, 126])
-    i.liste("<b>Proxy</b>: Vorgabe ist der Proxy aus den Windows-Interneteinstellungen. Nutzt Windows nur ein "
-            "PAC-Skript (automatische Konfiguration), den Proxy im Update-Center fest eintragen (Rechner:Port). "
-            "<i>aus</i> verbindet direkt.",
-            "<b>Proxy mit Anmeldung</b> (NTLM/Kerberos): Benutzer und Passwort speichert das Programm nie. Bitte die "
-            "Update-Adressen ohne Anmeldung freigeben, oder Update-Ordner bzw. Update-Datei (im Browser laden) nutzen.",
-            "<b>TLS-Prüfung durch den Proxy</b> (Deep Packet Inspection): Das Programm vertraut dem "
-            "Windows-Zertifikatsspeicher. Verteilt die IT ihr Stammzertifikat per Gruppenrichtlinie dorthin, geht es "
-            "ohne weiteres; sonst die Zertifikatsdatei (.pem/.crt) im Update-Center eintragen, oder die Update-Adressen "
-            "von der TLS-Prüfung ausnehmen.",
-            "<b>Webfilter, gesperrte Downloads</b>: Kommt statt der Datei eine Sperrseite oder HTTP 403, meldet das "
-            "Programm das so. Download von Programmdateien (.zip) von den Adressen oben freigeben.",
-            "<b>DNS gesperrt</b>: Ohne Proxy muss der Rechner github.com auflösen können; mit Proxy löst der Proxy auf.",
-            "<b>Windows Defender Firewall, Gruppenrichtlinien</b>: ausgehend TCP 443 für "
-            "<i>Rohrlaser-Angebotskalkulation.exe</i> erlauben (eingehend wird nichts gebraucht). Das Programm "
-            "braucht keine Administratorrechte, wohl aber Schreibrecht im eigenen Programmordner (Setup: "
-            "Benutzerprofil; portabel: eigener Ordner, nicht C:\\Programme).",
-            "<b>Diagnose</b> (Update-Center → Diagnose → <b>Diagnose starten</b>): prüft Schreibrecht, Speicherplatz, Update-Ordner und "
-            "Signatur, Proxy und PAC-Skript, DNS, Verbindung Port 443, Zertifikat und Aussteller, den Abruf der "
-            "Dateiliste und die Datenbank. Der Bericht enthält keine Passwörter oder Zugangsdaten und ist für die IT "
-            "gedacht.")
+        ["127.0.0.1 (eigener Rechner)", "TCP, Port wechselnd, nur lokal", "Datenbank PostgreSQL des Platzes"],
+        ["Update-Ordner, gemeinsamer Ordner", "SMB, TCP 445, nur intern", "Update, Abgleich, Austausch"],
+        ["Zentraler Server (falls eingerichtet)", "PostgreSQL, TCP 5432, nur intern", "gemeinsame Datenbank"],
+        ["Outlook, lokale KI (falls eingerichtet)", "über Outlook bzw. Firmennetz", "Anfragen, Vorschläge"]],
+        [72, 66, 126])
+    i.liste("<b>Netzschutz im Programm</b>: Jede Verbindung, die das Programm selbst aufbauen will, prüft es vorher. "
+            "Erlaubt sind nur der eigene Rechner, private Netze (10.x, 172.16–31.x, 192.168.x), Link-Local und "
+            "VPN-Bereiche (100.64.x). Alles andere wird abgewiesen und im Protokoll vermerkt "
+            "(<i>Verbindung nach außen abgewiesen</i>).",
+            "<b>Firmennetz mit öffentlichen Adressen</b>: Die IT trägt die eigenen Netze in die Datei "
+            "<i>Netz-intern.txt</i> im Programmordner ein (je Zeile ein Netz, z. B. <i>193.24.0.0/16</i>) oder in "
+            "die Umgebungsvariable <i>RL_NETZ_INTERN</i>.",
+            "<b>Abgeschaltet</b>: Live-Frachttarife (Speditions-Schnittstelle), OCI- und Shop-Abfragen bei "
+            "Lieferanten, Browser-Links ins Internet und die Online-Update-Suche. Preislisten als Datei gehen weiter.",
+            "<b>Diagnose</b> (Update-Center → Diagnose → <b>Diagnose starten</b>): prüft Schreibrecht, "
+            "Speicherplatz, Update-Ordner, Signatur und die Datenbank, ohne jede Verbindung ins Internet. Der "
+            "Bericht enthält keine Passwörter oder Zugangsdaten.")
     i.abschnitt("Datensicherung und Umzug", marke="datensicherung")
     i.liste("Das Programm sichert von selbst: täglich, beim Beenden und vor jedem Update oder Import.",
             "Selbst sichern: <b>Datensicherung erstellen</b> (Startseite oder Menü Datei).",
@@ -17740,10 +17689,12 @@ def kapitel_admin_datenbank(i):
             "um, wenn vorher eine gute Sicherung gemacht wurde (höchstens 15 Minuten alt, sonst macht der Server-Dienst "
             "sie gleich); jedes Update steht im Serverprotokoll. Zurück auf den Stand vor dem Update geht es am "
             "Server mit <i>rollback</i> (IT-Handbuch). Seit 0.9.576 aktualisiert ein Verwalter den Server vom Arbeitsplatz "
-            "aus: <i>Datei → Serververwaltung … → Status → Server aktualisieren …</i> (Online-Update; der Server "
-            "sichert vorher, tauscht die Programmdateien, startet seinen Dienst neu, der Arbeitsplatz wartet auf die "
-            "neue Version). Mit Entwickler-Ausweis zusätzlich <i>Update-Datei bei GitHub holen</i> und <i>Update-Datei "
-            "wählen …</i> (.rlupdate aus dem Release, am Server ebenso geprüft). Für die IT gibt es zusätzlich die Handbücher A bis E "
+            "aus: <i>Datei → Serververwaltung … → Status → Server aktualisieren …</i>: Update-Datei (.rlupdate) wählen; "
+            "der Server prüft sie selbst noch einmal (Signatur, Komponente, Prüfsumme), sichert vorher, tauscht die "
+            "Programmdateien unter einer Sperre (nie zwei Updates gleichzeitig), stellt bei einem Fehler alles "
+            "zurück und startet seinen Dienst neu; der Arbeitsplatz wartet auf die neue Version. Der Server lädt "
+            "nichts aus dem Internet. Direkt am Server (USB-Stick) geht dasselbe mit <i>--server update --datei</i> "
+            "(IT-Handbuch). Für die IT gibt es zusätzlich die Handbücher A bis E "
             "(Server-Installation, Arbeitsplatz, Administration, Fehlersuche, Notfall).",
             "<b>Ablage am Server</b> (gemeinsame Dateien): Beim Einrichten entsteht im Server-Ordner der Ordner "
             "<i>Ablage</i>. Ihn im Netz freigeben (Lesen und Schreiben für alle Mitarbeiter) und den Pfad der "
@@ -18250,7 +18201,7 @@ def kapitel_fragen(i):
          "Öffnen einer Schweißbaugruppe (behoben in 0.9.349)."],
         ["<b>Unerwarteter Fehler</b> mit <i>No module named …</i>", "Dem Programmpaket fehlt ein Baustein (so in "
          "0.9.231 beim Etiketten-PDF und beim STEP-Import mit Stutzen-Durchbruch, behoben in 0.9.232). Nach "
-         "Updates suchen (Hilfe → Nach Updates suchen …) und, wenn es bleibt, die Meldung mit Details melden."],
+         "die aktuelle Update-Datei einspielen (Hilfe → Update aus .rlupdate installieren …) und, wenn es bleibt, die Meldung mit Details melden."],
         ["Übersicht: <b>Preise festgeschrieben am …, Stammdaten seitdem geändert</b>",
          "Materialpreise, Schneiddaten, Gewinde, Einstellungen, Profile oder Maschine wurden nach dem Angebots-PDF "
          "geändert; das Angebot rechnet weiter mit den "
@@ -18273,18 +18224,18 @@ def kapitel_fragen(i):
         ["<b>Das Update ist nicht gelungen</b>",
          "Eine Programmdatei ließ sich nicht austauschen, meist weil sie gerade offen ist (Bedienungsanleitung im "
          "PDF-Programm, laufender STEP-Import). Das Programm hat alles zurückgestellt. Datei schließen und "
-         "<i>Hilfe → Nach Updates suchen …</i> noch einmal aufrufen."],
-        ["Update: <b>Verbindung wurde mehrmals unterbrochen</b>, <b>Webseite statt der Datei</b> oder <b>403</b>",
-         "Das Netz (meist Firewall, Proxy oder Virenscanner in der Firma) bricht den Download ab oder sperrt ihn. "
-         "Nichts wurde verändert. Später noch einmal suchen (setzt fort), in einem anderen Netz aktualisieren oder "
-         "die IT bitten, github.com und *.githubusercontent.com freizugeben ([[updates]])."],
+         "die Update-Datei noch einmal einspielen."],
+        ["Update: <b>Update-Datei ist beschädigt</b> oder <b>Internetadressen werden nicht unterstützt</b>",
+         "Die Datei ist unvollständig kopiert (Prüfsumme stimmt nicht) bzw. als Quelle war eine Internetadresse "
+         "eingetragen. Nichts wurde verändert. Datei noch einmal vom USB-Stick oder Netzlaufwerk kopieren; als Quelle "
+         "nur einen Ordner oder eine .rlupdate angeben ([[updates]])."],
         ["Update meldet <b>nicht gültig signiert</b> oder <b>unbekanntes Format</b>",
          "Die geladene Dateiliste war unvollständig oder nicht vom Hersteller. Das Programm hat nichts verändert. "
-         "Ein paar Minuten warten (ein Update wird vielleicht gerade hochgeladen) und noch einmal suchen; bleibt "
+         "Bleibt "
          "die Meldung, den Hersteller fragen und nicht von Hand Dateien tauschen ([[updates]])."],
         ["Beim Start: <b>Ein unterbrochenes Update wurde zurückgenommen</b>",
          "Das letzte Update wurde mittendrin abgebrochen (Absturz, Stromausfall). Das Programm hat die vorherige "
-         "Version wiederhergestellt; Daten sind nicht betroffen. <i>Hilfe → Nach Updates suchen …</i> noch einmal "
+         "Version wiederhergestellt; Daten sind nicht betroffen. <i>Hilfe → Update aus .rlupdate installieren …</i> noch einmal "
          "aufrufen. Meldet es, dass das nicht vollständig ging, das Setup bzw. ZIP neu installieren, die Daten "
          "bleiben erhalten ([[updates]])."],
         ["Beim Start: <b>Das Programm wurde zuletzt nicht normal beendet</b>",
@@ -18311,10 +18262,12 @@ def kapitel_fragen(i):
          "erreicht den gemeinsamen Ordner darüber, solange der Buchstabe noch getrennt ist; die Einstellung bleibt, "
          "wie sie ist. Ist das Netz selbst noch nicht da, arbeitet das Programm wie bisher ohne den Ordner weiter "
          "und gleicht ab, sobald er wieder erreichbar ist."],
-        ["<b>Keine Verbindung zum Update</b>",
-         "Kein Internet, oder eine Firewall sperrt github.com. Bei einer Version vor 0.5.5 liegt es an der alten "
-         "Update-Adresse ([[updates]]). Später noch einmal versuchen; sonst das Setup "
-         "(installiert) bzw. das ZIP (portabel) von Hand holen und die Daten übernehmen."],
+        ["<b>Kein Update-Ordner eingerichtet</b>",
+         "Das Programm sucht nicht im Internet. Update-Datei direkt einspielen (Hilfe → Update aus .rlupdate "
+         "installieren …) oder im Update-Center den Update-Ordner im Firmennetz eintragen ([[update_center]])."],
+        ["<b>Verbindung nach außen gesperrt</b> (Protokoll)",
+         "Das Programm hat eine Verbindung ins Internet abgewiesen ([[it_freigabe]]). Liegt das Ziel doch im "
+         "Firmennetz (öffentliche Adressen), trägt die IT das Netz in <i>Netz-intern.txt</i> ein."],
         ["<b>STEP-Import.exe wurde nicht gefunden</b>",
          "Der Ordner <i>STEP-Import</i> muss im Programmordner neben <i>Rohrlaser-Angebotskalkulation.exe</i> liegen. "
          "Setup neu installieren bzw. neu aus dem ZIP entpacken."],
@@ -18384,7 +18337,7 @@ def kapitel_fragen(i):
          "<i>Daten\\rohrlaser.db</i> der portablen Version wählen."],
         ["<b>Sicherung … stammt von einer neueren Programmversion</b>",
          "Die Datei wurde schon mit einer neueren Version bearbeitet. Erst das Programm aktualisieren "
-         "(<i>Hilfe → Nach Updates suchen …</i>), dann wiederherstellen bzw. importieren."]], [85, 180])
+         "(<i>Hilfe → Update aus .rlupdate installieren …</i>), dann wiederherstellen bzw. importieren."]], [85, 180])
 
 
 def kapitel_neu(i):
@@ -18573,7 +18526,7 @@ STECKBRIEFE = {
                    "Hauptfenster mit den Reitern Start, Angebote, Versand, Fertigung, Lager, Kunden, Frachtkosten, "
                    "Zukaufartikel, Einstellungen"),
     "start": ("Programm installieren oder portabel entpacken, Windows-Warnungen, erster Start.",
-              "Download-Bereich auf GitHub (Rohrlaser-Updates, <i>download</i>); im Programm der Reiter <i>Start</i>"),
+              "Setup-Datei bzw. ZIP vom Herausgeber; im Programm der Reiter <i>Start</i>"),
     "schnellstart": ("Einmal durch ein ganzes Angebot, vom Anlegen bis zum PDF.",
                      "Reiter <i>Angebote</i> und das geöffnete Angebot"),
     "einfacher_modus": ("Eine Kalkulation geführt in fünf Schritten erstellen, vom Kunden bis zum Angebots-PDF, ohne die "
@@ -18635,7 +18588,7 @@ STECKBRIEFE = {
                                "<i>Datei → Benutzer und gemeinsamer Ordner …</i>; Knopf <i>Abgleichen</i> im Reiter "
                                "Angebote"),
     "pflege": ("Updates einspielen, Daten sichern, wiederherstellen und umziehen.",
-               "<i>Hilfe → Nach Updates suchen …</i>; Reiter <i>Start</i>"),
+               "<i>Hilfe → Update aus .rlupdate installieren …</i>, <i>Hilfe → Update-Center …</i>"),
     "admin_datenbank": ("Handbuch für den Hauptadmin: Datenspeicher, Abgleich mehrerer PCs, Sicherung, Störungen.",
                         "<i>Datei → Datenbank (PostgreSQL) …</i>"),
     "lizenz": ("Lizenz bekommen und laden, Ablauf, Lesemodus.",

@@ -1,24 +1,33 @@
-"""Server vom Arbeitsplatz aus aktualisieren (Patrick 29.11.2026). Ohne Qt.
+"""Server aktualisieren – nur aus einer Update-Datei (.rlupdate), nie aus dem Internet. Ohne Qt.
 
-Bisher kam eine neue Programmversion nur mit dem Server-Setup am Server-Rechner auf den Server. Jetzt reicht am
-Arbeitsplatz Datei → Serververwaltung → „Server aktualisieren …“ (Verwalter oder Entwickler-Ausweis):
+Patrick 29.11.2026 (Fernupdate) und 01.12.2026 („Updates nur noch über .rlupdate“, „Programm darf nicht mit dem
+Internet kommunizieren“). Der Server lädt selbst nichts herunter, löst keine Update-Adressen auf und benutzt keinen
+Proxy. Zwei Wege, ein Installationskern (installieren):
 
-* Quelle: normal NUR das Online-Update (dieselbe signierte Dateiliste wie das Update-Center der Arbeitsplätze). Im
-  Entwicklermodus zusätzlich eine Update-Datei (.rlupdate) aus dem GitHub-Release, die der Arbeitsplatz mit Prüfsumme
-  in die Ablage am Server legt (<Ablage>/_Update).
-* Auftrag „server_update“ an den Rechner-Dienst des Servers (Tabelle server_rechenauftraege). Wer ihn eingereicht
-  hat, setzt die Datenbank selbst (Spalte login = session_user per Trigger in server_rechnen.einrichten, vom
-  Arbeitsplatz nicht änderbar); nur Mitglieder von rohrlaser_verwalter werden angenommen.
-* Am Server: Dateiliste laden und prüfen (Signatur, Prüfsummen, nie älter als installiert: update.neuer), dann
-  Pflichtsicherung (server_sicherung.sichern, Anlass „vor-update“, mit Rücksicherungsprobe), Pakete laden, Dateien
-  austauschen (update.einspielen: alte Dateien nach _update/alt, Journal, bei Fehler alles zurück). Egal wie viele
-  Versionen dazwischen liegen: getauscht wird jede Datei, die von der neuen Dateiliste abweicht.
-* Neustart: ein eigener Windows-Prozess (Neustart.cmd) startet nach ein paar Sekunden den Dienst
-  „Rohrlaser-Datenbank“ neu (nur wenn PostgreSQL-Dateien getauscht wurden) und die Aufgabe „Rohrlaser-Server
-  Rechner“; der alte Rechner-Dienst beendet sich. Der Arbeitsplatz wartet, bis sich der Server mit der neuen Version
-  meldet. Das Heben der Datenbank macht danach wie bisher der Verwalter beim Start der neuen Version
-  (server_update.vor_heben_sichern).
-* Rückweg: „Server rollback“ (Sicherung vor-update) und die alten Dateien in _update/alt bis zum nächsten Update.
+1. Vom Arbeitsplatz: Datei → Serververwaltung → „Server aktualisieren …“ (Verwalter). Der Arbeitsplatz prüft die
+   gewählte .rlupdate vollständig (Aufbau, Signatur, Produkt/Komponente, Version), bestimmt ihre SHA-256, legt sie
+   über die Ablage am Server ab (<Ablage>/_Update, erst .neu, dann umbenennen) und vergleicht die Prüfsumme dort
+   erneut. Dann Auftrag „server_update“ an den Rechner-Dienst (Tabelle server_rechenauftraege) mit relativem
+   Ablagepfad und Prüfsumme. Wer ihn eingereicht hat, setzt die Datenbank selbst (Spalte login = session_user per
+   Trigger in server_rechnen.einrichten, vom Arbeitsplatz nicht änderbar); nur Mitglieder von rohrlaser_verwalter
+   werden angenommen.
+2. Direkt am Server (USB-Stick, lokale Datei): Rohrlaser-Angebotskalkulation.exe --server update --ordner ORDNER
+   --datei X.rlupdate (server_betrieb.main → lokal_aktualisieren), derselbe Kern.
+
+Am Server (installieren): Ablagepfad nur unter <Ablage>/_Update, keine Verknüpfung; SHA-256 wie angekündigt;
+Update-Datei selbst neu prüfen (Signatur der Dateiliste, Produkt, Komponente, nie älter als installiert:
+update.neuer) – die Prüfung am Arbeitsplatz ersetzt sie nie. Sperre gegen parallele Updates (Sperrdatei
+_update/server_update.sperre im Programmordner, exklusiv angelegt). Dann Pflichtsicherung (server_sicherung.sichern,
+Anlass „vor-update“, mit Rücksicherungsprobe), Pakete aus der Datei auspacken (Prüfsummen), Dateien austauschen
+(update.einspielen: alte Dateien nach _update/alt, Journal, bei Fehler alles zurück; nach einem Absturz stellt
+update.nach_absturz beim nächsten Start zurück). Bericht mit Update-ID, Datei, SHA-256, Signatur, Sicherung,
+Start/Ende, Ergebnis, Rollback – ins Serverprotokoll und an den Arbeitsplatz (nur über die interne Datenbank).
+
+Neustart: ein eigener Windows-Prozess (Neustart.cmd) startet nach ein paar Sekunden den Dienst
+„Rohrlaser-Datenbank“ neu (nur wenn PostgreSQL-Dateien getauscht wurden) und die Aufgabe „Rohrlaser-Server
+Rechner“; der alte Rechner-Dienst beendet sich. Das Heben der Datenbank macht danach wie bisher der Verwalter beim
+Start der neuen Version (server_update.vor_heben_sichern).
+Rückweg: „Server rollback“ (Sicherung vor-update) und die alten Dateien in _update/alt bis zum nächsten Update.
 """
 import contextlib
 import hashlib
@@ -38,7 +47,8 @@ ART = "server_update"
 EINGANG = "_Update"
 DIENST = "Rohrlaser-Datenbank"
 RECHNER_AUFGABE = "Rohrlaser-Server Rechner"
-DOWNLOAD = "https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/download/Rohrlaser-Update.rlupdate"
+SPERRE = "server_update.sperre"     # in _update des Programmordners: läuft gerade ein Server-Update?
+SPERRE_ALT_S = 6 * 3600             # ältere Sperre (Absturz) gilt als verwaist
 WARTEN_NEU_S = 600              # so lange wartet der Arbeitsplatz auf den Server mit der neuen Version
 
 
@@ -78,8 +88,11 @@ def _sha256(pfad):
 
 
 def datei_pruefen(datei):
-    """Update-Datei am Arbeitsplatz vorab prüfen (Aufbau, Signatur der Dateiliste). Ergebnis: Dateiliste."""
-    from . import update, update_quellen
+    """Update-Datei vorab prüfen (Endung, Aufbau, Signatur der Dateiliste, Produkt, Komponente). Ergebnis:
+    Dateiliste."""
+    from . import update, update_quellen, update_verteilen
+    if Path(str(datei)).suffix.lower() != update_verteilen.ENDUNG:
+        raise FernupdateFehler(f"Bitte eine Update-Datei ({update_verteilen.ENDUNG}) wählen.")
     with tempfile.TemporaryDirectory() as tmp:
         try:
             return update_quellen.DateiQuelle(datei, Path(tmp) / "x").liste()
@@ -108,39 +121,49 @@ def vorbereiten(db):
     return dict(z, server_version=v)
 
 
-def online_stand():
-    """Dateiliste des Online-Updates (geprüft) oder FernupdateFehler."""
-    from . import update, update_quellen
-    try:
-        return update_quellen.InternetQuelle().liste()
-    except update.UpdateFehler as e:
-        raise FernupdateFehler(f"Online-Update nicht erreichbar: {e}") from e
+def laeuft_schon(con):
+    """Offener Server-Update-Auftrag (neu oder laufend) – dann wird kein zweiter eingereicht."""
+    r = con.con.execute(f"SELECT id FROM {sr.AUFTRAEGE} WHERE art = %s AND zustand IN ('{sr.NEU}', '{sr.LAEUFT}') "
+                        "ORDER BY id LIMIT 1", (ART,)).fetchone()
+    return int(r[0]) if r else None
 
 
 def ablegen(datei, ablage):
-    """Update-Datei in die Ablage am Server (erst .neu, dann umbenennen). Ergebnis: (Pfad relativ, sha256)."""
-    rel = f"{EINGANG}/{Path(datei).stem[:40]}_{time.strftime('%Y-%m-%d_%H%M%S')}.rlupdate"
+    """Update-Datei in die Ablage am Server (erst .neu, dann umbenennen). Vorher und danach SHA-256: weicht die
+    Kopie ab (abgebrochene Übertragung), wird sie gelöscht. Ergebnis: (Pfad relativ, sha256)."""
+    import re
+    vorher = _sha256(datei)
+    stamm = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(datei).stem)[:40] or "Update"
+    rel = f"{EINGANG}/{stamm}_{time.strftime('%Y-%m-%d_%H%M%S')}.rlupdate"
     ziel = Path(ablage) / rel
     ziel.parent.mkdir(parents=True, exist_ok=True)
     neu = ziel.with_name(ziel.name + ".neu")
     shutil.copyfile(datei, neu)
     neu.replace(ziel)
-    return rel, _sha256(ziel)
+    nachher = _sha256(ziel)
+    if nachher != vorher:
+        ziel.unlink(missing_ok=True)
+        raise FernupdateFehler("Die Update-Datei kam unvollständig oder verändert in der Ablage am Server an "
+                               "(Prüfsumme). Bitte erneut versuchen.")
+    return rel, nachher
 
 
-def starten(z, datei=None, melden=None, fortschritt=None, abbruch=None, warten_neu_s=WARTEN_NEU_S, pause_s=1.0):
-    """Server aktualisieren (z aus vorbereiten; datei: .rlupdate im Entwicklermodus, sonst online). Wartet, bis der
-    Server mit der neuen Version läuft. Ergebnis: Bericht (dict); FernupdateFehler sonst."""
+def starten(z, datei, melden=None, fortschritt=None, abbruch=None, warten_neu_s=WARTEN_NEU_S, pause_s=1.0):
+    """Server aus der Update-Datei datei (.rlupdate) aktualisieren (z aus vorbereiten). Wartet, bis der Server mit
+    der neuen Version läuft. Ergebnis: Bericht (dict); FernupdateFehler sonst."""
     melden = melden or (lambda _t: None)
-    args = ["--quelle", "online"]
-    dateien = []
-    if datei is not None:
-        datei_pruefen(datei)
+    if not datei:
+        raise FernupdateFehler("Den Server gibt es nur noch aus einer Update-Datei (.rlupdate) zu aktualisieren.")
+    datei_pruefen(datei)
+    con = sr._pg(z)
+    try:
+        offen = laeuft_schon(con)
+        if offen is not None:
+            raise FernupdateFehler(f"Am Server läuft schon ein Update (Auftrag {offen}). Bitte warten, bis es fertig "
+                                   "ist.")
         melden("Update-Datei in die Ablage am Server legen …")
         rel, pruef = ablegen(datei, z["ablage"])
         args, dateien = ["--quelle", "datei", "--sha256", pruef], [rel]
-    con = sr._pg(z)
-    try:
         auftrag = sr.einreichen(con, dateien, args + ["--zeit", str(time.time())], False, z["server_version"],
                                 z["kuerzel"], z["platz"], art=ART, ablage=z["ablage"])
         melden("Auftrag an den Server übergeben …")
@@ -242,10 +265,118 @@ def _args(liste):
     return out
 
 
+def datei_in_ablage(ablage, rel):
+    """Pfad der Update-Datei eines Auftrags: nur <Ablage>/_Update/<Name>.rlupdate, keine Verknüpfung, kein Ausbruch
+    aus der Ablage (Path Traversal). Sonst FernupdateFehler."""
+    from . import update
+    if not isinstance(rel, str) or not rel.startswith(EINGANG + "/") or rel.count("/") != 1 \
+            or not rel.lower().endswith(".rlupdate"):
+        raise FernupdateFehler("Ungültiger Auftrag: Die Update-Datei muss in der Ablage unter _Update liegen.")
+    try:
+        datei = sr.sichere_dateien(ablage, [rel])[0]
+    except sr.AuftragUngueltig as e:
+        raise FernupdateFehler(f"Ungültiger Auftrag: {e}") from e
+    if update._ist_link(datei) or update._ist_link(datei.parent):
+        raise FernupdateFehler("Ungültiger Auftrag: Die Update-Datei ist eine Verknüpfung.")
+    return datei
+
+
+@contextlib.contextmanager
+def sperre(ordner, wer="", uhr=time.time):
+    """Nur ein Server-Update zugleich: Sperrdatei exklusiv anlegen (O_EXCL), am Ende löschen. Eine Sperre älter als
+    SPERRE_ALT_S (Absturz) wird ersetzt."""
+    p = Path(ordner) / "_update" / SPERRE
+    p.parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(2):
+        try:
+            fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            break
+        except FileExistsError:
+            try:
+                alt = uhr() - p.stat().st_mtime > SPERRE_ALT_S
+            except OSError:
+                alt = True
+            if not alt:
+                text = ""
+                with contextlib.suppress(OSError):
+                    text = p.read_text(encoding="utf-8")[:200]
+                raise FernupdateFehler(f"Am Server läuft schon ein Update ({text or 'Sperre gesetzt'}). Ein zweites "
+                                       "wird nicht gestartet.") from None
+            p.unlink(missing_ok=True)
+    else:
+        raise FernupdateFehler("Sperre für das Server-Update lässt sich nicht setzen.")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(f"{wer} seit {time.strftime('%Y-%m-%d %H:%M:%S')} (PID {os.getpid()})")
+        yield p
+    finally:
+        p.unlink(missing_ok=True)
+
+
+def installieren(ordner, datei, server, melden, sha256=None, starten=None, wer="", protokoll=None, sichern=None):
+    """Installationskern für beide Wege (Auftrag vom Arbeitsplatz, lokal am Server). Prüft die Update-Datei hier
+    selbst (Signatur, Produkt, Komponente, Version), sichert mit Probe, spielt mit Journal ein, schreibt Neustart.cmd.
+    Ergebnis: Bericht (dict, Schlüssel u. a. nichts, neu_version, dateien, weg, pg, sicherung, update_id, datei,
+    sha256, signatur, beginn, ende, rollback). Fehler: Ausnahme (das Programm ist dann unverändert bzw.
+    zurückgestellt; bericht['rollback'] steht im Fehlerbericht von ausfuehren)."""
+    from . import VERSION, server_sicherung, update, update_quellen
+    sichern = sichern or server_sicherung.sichern
+    datei = Path(datei)
+    bericht = dict(alt_version=VERSION, datei=datei.name, beginn=time.strftime("%Y-%m-%d %H:%M:%S"), wer=wer)
+    installieren.letzter = bericht
+    if not datei.is_file():
+        raise FernupdateFehler(f"Update-Datei fehlt am Server: {datei}")
+    melden("Update-Datei prüfen (Prüfsumme) …")
+    bericht["sha256"] = _sha256(datei)
+    if sha256 is not None and bericht["sha256"] != sha256:
+        raise FernupdateFehler("Update-Datei unterwegs verändert (Prüfsumme), bitte erneut wählen.")
+    with sperre(ordner, wer), tempfile.TemporaryDirectory() as tmp:
+        quelle = update_quellen.DateiQuelle(datei, Path(tmp) / "datei")
+        melden(f"Update prüfen ({quelle.text()}) …")
+        online = quelle.liste()                     # Signatur, Aufbau, Produkt, Komponente – hier am Server geprüft
+        m = update.manifest_text(online)
+        bericht.update(neu_version=online.get("version"), update_id=m["update_id"], signatur=m["signatur"],
+                       komponente=m["komponente"])
+        lokal = update.lokale_liste(ordner)
+        plan = None
+        if lokal is None or update.neuer(online, lokal):
+            plan = update.planen(ordner, online, lokal)
+        if plan is None or (not plan["neu"] and not plan["weg"]):
+            bericht.update(nichts=True, ende=time.strftime("%Y-%m-%d %H:%M:%S"))
+            return bericht
+        update.platz_pruefen(ordner, plan)
+        melden("Sicherung vor dem Update (mit Rücksicherungsprobe) …")
+        ergebnis = sichern(server, anlass="vor-update", melden=lambda t: melden(t))
+        bericht["sicherung"] = str(ergebnis.get("datei") if isinstance(ergebnis, dict) else ergebnis)
+        quelle.vorbereiten(online, plan)
+        laden_fortschritt = lade_fortschritt(online, plan, melden)
+        neu_ordner = update.laden(ordner, quelle.adresse(), online, plan, fortschritt=laden_fortschritt,
+                                  melden=lambda t: melden(t))
+        melden("Programmdateien austauschen …")
+        bericht["rollback"] = "bereit"
+        try:
+            update.einspielen(ordner, online, plan, neu_ordner)
+        except Exception:
+            bericht["rollback"] = "alte Dateien zurückgestellt"
+            raise
+        bericht["rollback"] = "nicht nötig"
+        pg = any("/pgsql/" in "/" + str(r).replace("\\", "/").lower() for r in plan["neu"] + plan["weg"])
+        bericht.update(dateien=len(plan["neu"]), weg=len(plan["weg"]), pg=pg, ende=time.strftime("%Y-%m-%d %H:%M:%S"))
+        if protokoll is not None:
+            protokoll(f"Server-Update {VERSION} → {online.get('version')} ({m['update_id'] or 'ohne ID'}, "
+                      f"{datei.name}, SHA-256 {bericht['sha256'][:16]}…, Signatur {m['signatur']}): "
+                      f"{len(plan['neu'])} Dateien, Sicherung {bericht['sicherung']}, von {wer or '?'}")
+        _neu_starten(ordner, pg, starten)
+        return bericht
+
+
+installieren.letzter = None
+
+
 def ausfuehren(rechner, a, server, ordner=None, starten=None):
     """Auftrag „server_update“ am Server (vom Rechner-Dienst). Ergebnis: Endzustand; nach einem Tausch setzt der
-    Rechner rechner.beenden = True (der neue startet über Neustart.cmd)."""
-    from . import VERSION, server_sicherung, update, update_quellen
+    Rechner rechner.beenden = True (der neue startet über Neustart.cmd). Nur Update-Dateien (--quelle datei)."""
+    from . import VERSION
     rechner.lebenszeichen(a["id"], sofort=True)
     args = _args(a.get("args"))
     bericht = dict(alt_version=VERSION)
@@ -257,68 +388,59 @@ def ausfuehren(rechner, a, server, ordner=None, starten=None):
         rechner._setzen(a["id"], **werte)
         rechner.lebenszeichen(a["id"])
     ende = sr.FEHLER
+    installieren.letzter = None
     try:
         ordner = Path(ordner) if ordner else programm_ordner()
         if ordner is None:
             raise FernupdateFehler("Der Rechner-Dienst läuft nicht aus einem installierten Programm.")
         if server is None:
             raise FernupdateFehler("Rechner-Dienst ohne Server-Ordner (nur mit „Server rechnen“ am Server).")
-        if login_verwalter(rechner._verbindung(), a["id"]) is None:
+        login = login_verwalter(rechner._verbindung(), a["id"])
+        if login is None:
             raise FernupdateFehler("Den Server aktualisieren dürfen nur Verwalter (Auftrag ohne Verwalterrecht).")
-        with tempfile.TemporaryDirectory() as tmp:
-            if args.get("quelle") == "datei":
-                datei = rechner.ablage / a["dateien"][0]
-                if not datei.is_file():
-                    raise FernupdateFehler(f"Update-Datei fehlt am Server: {datei}")
-                if _sha256(datei) != args.get("sha256"):
-                    raise FernupdateFehler("Update-Datei unterwegs verändert (Prüfsumme), bitte erneut wählen.")
-                quelle = update_quellen.DateiQuelle(datei, Path(tmp) / "datei")
-            else:
-                quelle = update_quellen.InternetQuelle()
-            melden(f"Update prüfen ({quelle.text()}) …")
-            online = quelle.liste()                     # Signatur und Aufbau geprüft
-            lokal = update.lokale_liste(ordner)
-            bericht["neu_version"] = online.get("version")
-            if lokal is not None and not update.neuer(online, lokal):
-                bericht["nichts"] = True
-                ende = sr.FERTIG
-                raise _Fertig
-            plan = update.planen(ordner, online, lokal)
-            if not plan["neu"] and not plan["weg"]:
-                bericht["nichts"] = True
-                ende = sr.FERTIG
-                raise _Fertig
-            update.platz_pruefen(ordner, plan)
-            melden("Sicherung vor dem Update (mit Rücksicherungsprobe) …")
-            ergebnis = server_sicherung.sichern(server, anlass="vor-update", melden=lambda t: melden(t))
-            bericht["sicherung"] = str(ergebnis.get("datei") if isinstance(ergebnis, dict) else ergebnis)
-            quelle.vorbereiten(online, plan)
-            laden_fortschritt = lade_fortschritt(online, plan, melden)
-            neu_ordner = update.laden(ordner, quelle.adresse(), online, plan, fortschritt=laden_fortschritt,
-                                      melden=lambda t: melden(t))
-            melden("Programmdateien austauschen …")
-            update.einspielen(ordner, online, plan, neu_ordner)
-            pg = any("/pgsql/" in "/" + str(r).replace("\\", "/").lower() for r in plan["neu"] + plan["weg"])
-            bericht.update(dateien=len(plan["neu"]), weg=len(plan["weg"]), pg=pg)
-            _protokoll(rechner, f"Server-Update {VERSION} → {online.get('version')}: {len(plan['neu'])} Dateien, "
-                       f"Sicherung {bericht['sicherung']}")
-            _neu_starten(ordner, pg, starten)
+        if args.get("quelle") != "datei":
+            raise FernupdateFehler("Server-Updates gibt es nur noch aus einer Update-Datei (.rlupdate); der Server lädt "
+                                   "nichts aus dem Internet. Bitte am Arbeitsplatz eine Update-Datei wählen.")
+        if not isinstance(a.get("dateien"), list) or len(a["dateien"]) != 1:
+            raise FernupdateFehler("Ungültiger Auftrag: genau eine Update-Datei erwartet.")
+        datei = datei_in_ablage(rechner.ablage, a["dateien"][0])
+        bericht = installieren(ordner, datei, server, melden, sha256=args.get("sha256") or "-", starten=starten,
+                               wer=login, protokoll=lambda t: _protokoll(rechner, t))
+        if not bericht.get("nichts"):
             rechner.beenden = True
-            ende = sr.FERTIG
-    except _Fertig:
-        pass
+        ende = sr.FERTIG
     except Exception as e:      # noqa: BLE001 - jeder Fehler gehört in den Auftrag
         ende = sr.FEHLER
+        bericht = dict(installieren.letzter or bericht)
         bericht["abbruch"] = str(e)[:500]
+        bericht["ende"] = time.strftime("%Y-%m-%d %H:%M:%S")
         with contextlib.suppress(Exception):
-            _protokoll(rechner, f"Server-Update {VERSION} abgebrochen: {e}")
+            _protokoll(rechner, f"Server-Update {VERSION} abgebrochen: {e} (Rollback: "
+                       f"{bericht.get('rollback') or 'nichts getauscht'})")
     rechner._setzen(a["id"], zustand=ende, fertig=sr._jetzt_sql(), meldung=json.dumps(bericht, ensure_ascii=False))
     rechner.ausgabe(f"Auftrag {a['id']} (Server-Update): {ende}")
     return ende
 
 
-class _Fertig(Exception):
-    pass
+def lokal_aktualisieren(server, datei, ordner=None, melden=print, starten=None):
+    """Am Server selbst (USB-Stick, lokale Datei): --server update --datei X.rlupdate. Derselbe Kern wie der
+    Auftrag vom Arbeitsplatz. Ergebnis: Bericht."""
+    from . import server_mehrplatz
+    ordner = Path(ordner) if ordner else programm_ordner()
+    if ordner is None:
+        raise FernupdateFehler("--server update geht nur im installierten Programm (Programmordner unbekannt).")
+    wer = f"lokal am Server ({os.environ.get('USERNAME') or os.environ.get('USER') or '?'})"
+
+    def protokoll(text):
+        with contextlib.suppress(Exception), server.verwalter_verbinden(sb.DATENBANK) as con:
+            con.execute(f"INSERT INTO {server_mehrplatz.PROTOKOLL} (kuerzel, platz, art, objekt, text) "
+                        "VALUES (%s, %s, %s, %s, %s)", ("", "Server", "update", "", text[:500]))
+    try:
+        return installieren(ordner, datei, server, lambda t, *_: melden(t), starten=starten, wer=wer,
+                            protokoll=protokoll)
+    except Exception as e:
+        protokoll(f"Server-Update lokal abgebrochen: {e}")
+        raise
 
 
 def lade_fortschritt(online, plan, melden, takt_s=2.0, uhr=time.monotonic):

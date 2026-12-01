@@ -1,6 +1,6 @@
 ; Installationsprogramm (Inno Setup 6) für Rohrlaser-Angebotskalkulation: dieselben Programmdateien wie im ZIP,
 ; installiert nur für den angemeldeten Benutzer (keine Administratorrechte) nach
-; %LOCALAPPDATA%\Programs\Rohrlaser Angebotskalkulation. Dort darf das Programm schreiben, das Online-Update
+; %LOCALAPPDATA%\Programs\Rohrlaser Angebotskalkulation. Dort darf das Programm schreiben, das Update aus der .rlupdate-Datei
 ; funktioniert also wie in der portablen Version.
 ; Die Daten legt das Programm selbst in %LOCALAPPDATA%\Rohrlaser Angebotskalkulation\Daten an (orte.py), also
 ; außerhalb des Programmordners: Deinstallieren und Neuinstallieren lassen sie unberührt.
@@ -69,7 +69,7 @@ Name: "desktop"; Description: "Verknüpfung auf dem Desktop anlegen"
 
 [Files]
 ; alles aus dem Programmordner außer Portabel.ini (nur im ZIP) und Ordnern mit Daten oder Update-Resten
-Source: "{#Quelle}\*"; DestDir: "{app}"; Excludes: "\Portabel.ini,\Daten,\Angebote,\_update"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Quelle}\*"; DestDir: "{app}"; Excludes: "\Portabel.ini,\Netz-intern.txt,\Daten,\Angebote,\_update"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]
 ; Verknüpfungen mit dem alten Namen (vor NexTube) entfernen, sonst stehen beide im Startmenü
@@ -88,7 +88,7 @@ Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Exe}"; Tasks: desktop
 Filename: "{app}\{#Exe}"; Description: "Programm jetzt starten"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; auch Programmdateien, die erst ein Online-Update gebracht hat; nie Daten (die liegen nicht im Programmordner)
+; auch Programmdateien, die erst ein Update (.rlupdate) gebracht hat; nie Daten (die liegen nicht im Programmordner)
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\STEP-Import"
 Type: filesandordirs; Name: "{app}\_update"

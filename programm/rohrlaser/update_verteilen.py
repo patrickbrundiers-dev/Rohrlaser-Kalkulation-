@@ -15,7 +15,9 @@ Ordner):
     <Ordner>\\Kalkulation\\Plaetze\\<PC>.json     Rückmeldung je Arbeitsplatz: Version, Zeit, Ergebnis
 
 Update-Datei (.rlupdate): ein ZIP (ungepackt gespeichert, die Pakete sind schon gepackt) mit denselben Dateien.
-Beim Einlesen sind nur diese Namen erlaubt; jede andere Datei, ein Pfad oder ein Ordner macht die Datei ungültig.
+Beim Einlesen sind nur diese Namen erlaubt; jede andere Datei, ein Pfad, ein Ordner, eine Verknüpfung oder ein
+doppelter Name macht die Datei ungültig. Seit 01.12.2026 ist die Update-Datei der einzige Weg, auf dem ein Update ins
+Haus kommt (kein Internet im Programm); der Update-Ordner ist dieselbe Datei, vom Admin ausgepackt.
 
 Ohne Qt, ohne Datenbank.
 """
@@ -34,10 +36,6 @@ UNTERORDNER = "Kalkulation"
 FREIGABE = "Freigabe.json"
 PLAETZE = "Plaetze"
 ENDUNG = ".rlupdate"
-# Update-Datei mit dem vollständigen Stand des letzten freigegebenen Release (Build: paket.yml), daneben ihre
-# Prüfsumme (.sha256). Update-Center „Update-Datei herunterladen …“ (30.11.2026); gleiche Adresse wie
-# server_fernupdate.DOWNLOAD (tests/test_update_center.py prüft das).
-DOWNLOAD_DATEI = f"https://github.com/{update.UPDATE_REPO}/releases/download/download/Rohrlaser-Update{ENDUNG}"
 DATEI_MAX = 4 << 30                  # ganze Update-Datei
 HINWEIS_MAX = 500
 _ERLAUBT = re.compile(r"(Update\.json|Update\.json\.sig|Sperrliste\.json|[dp]-[0-9a-f]{40}\.zip)")
@@ -69,7 +67,7 @@ def kalkulation_ordner(ordner):
 
 # ------------------------------------------------------------------ Bereitstellen (Admin)
 def bereitstellen(quelle, ziel_ordner, fortschritt=None, melden=None, erzwingen=False):
-    """Update aus quelle (Objekt aus update_quellen: Internet, anderer Ordner oder Update-Datei) in den Update-Ordner
+    """Update aus quelle (Objekt aus update_quellen: Update-Datei oder anderer Ordner) in den Update-Ordner
     ziel_ordner legen: erst alle Pakete (geprüft), dann Signatur und Dateiliste, zuletzt Pakete löschen, die weder
     die neue noch die vorige Liste braucht (Arbeitsplätze, die gerade die vorige Liste laden, finden ihre Pakete
     noch). Ein Ordner mit einem neueren Stand wird nicht überschrieben (außer erzwingen). Ergebnis: Dateiliste."""
@@ -154,13 +152,17 @@ def datei_pruefen(datei):
         if datei.stat().st_size > DATEI_MAX:
             raise VerteilFehler(f"{datei.name} ist zu groß für eine Update-Datei.")
         with zipfile.ZipFile(datei) as z:
-            eintraege = {}
+            eintraege, summe = {}, 0
             for e in z.infolist():
-                if e.is_dir() or not _ERLAUBT.fullmatch(e.filename) or e.filename in eintraege:
+                link = (e.external_attr >> 16) & 0o170000 == 0o120000
+                if e.is_dir() or link or not _ERLAUBT.fullmatch(e.filename) or e.filename in eintraege:
                     raise VerteilFehler(f"{datei.name} ist keine gültige Update-Datei (unerwarteter Inhalt: "
                                         f"{e.filename[:80]}).")
                 if e.file_size > update.PAKET_GROESSE_MAX:
                     raise VerteilFehler(f"{datei.name}: {e.filename} ist zu groß.")
+                summe += e.file_size
+                if summe > DATEI_MAX:
+                    raise VerteilFehler(f"{datei.name}: Inhalt zu groß für eine Update-Datei (ZIP-Bombe?).")
                 eintraege[e.filename] = e
     except (OSError, zipfile.BadZipFile) as e:
         raise VerteilFehler(f"{datei.name} lässt sich nicht als Update-Datei lesen: {e}") from e
@@ -195,56 +197,11 @@ def datei_auspacken(datei, ziel, namen=None):
     return ziel / update.DATEILISTE
 
 
-def datei_herunterladen(ziel, fortschritt=None, melden=None, quelle=None, arbeit=None):
-    """Update-Datei (.rlupdate) des letzten freigegebenen Release laden und als ziel speichern (Update-Center
-    „Update-Datei herunterladen …“, Patrick 30.11.2026). Erst als ziel.teil (Fortsetzen nach Abbruch wie beim
-    Online-Update), dann geprüft: Prüfsumme aus der .sha256 daneben, Aufbau (datei_pruefen) und Signatur der
-    Dateiliste – nur eine echte, unveränderte Datei landet unter ziel. Ergebnis: (Pfad, Dateiliste)."""
-    import hashlib
-    import shutil
-    import tempfile
-    quelle = quelle or DOWNLOAD_DATEI
-    ziel = Path(ziel)
-    if ziel.suffix != ENDUNG:
-        ziel = ziel.with_name(ziel.name + ENDUNG)
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    teil = ziel.with_name(ziel.name + ".teil")
-    erwartet = None
-    try:
-        text = update.holen(str(quelle) + ".sha256", timeout=15, grenze=4096).decode("ascii", "replace")
-        erwartet = (text.split() or [""])[0].lower() or None
-    except update.UpdateFehler:
-        erwartet = None             # ohne Prüfsumme zählen Aufbau und Signatur allein
-    update.holen(quelle, teil, fortschritt, timeout=update.DOWNLOAD_TIMEOUT_S, grenze=DATEI_MAX,
-                 warten=update.WIEDERHOLEN_S if update._ist_url(quelle) else (), melden=melden)
-    if erwartet:
-        h = hashlib.sha256()
-        with open(teil, "rb") as f:
-            for stueck in iter(lambda: f.read(1 << 20), b""):
-                h.update(stueck)
-        if h.hexdigest() != erwartet:
-            teil.unlink(missing_ok=True)
-            raise VerteilFehler("Die geladene Update-Datei ist unvollständig oder verändert (Prüfsumme passt nicht). "
-                                "Bitte noch einmal herunterladen; direkt nach einer Veröffentlichung kann der Upload "
-                                "noch ein paar Minuten laufen.")
-    tmp = Path(arbeit) if arbeit else Path(tempfile.mkdtemp(prefix="rlupdate_"))
-    try:
-        shutil.rmtree(tmp, ignore_errors=True)
-        try:
-            liste = update.online_liste(str(datei_auspacken(teil, tmp, namen=())))
-        except update.UpdateFehler:
-            teil.unlink(missing_ok=True)
-            raise
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    os.replace(teil, ziel)
-    return ziel, liste
-
-
 # ------------------------------------------------------------------ Freigabe durch den Admin
 def freigabe_lesen(ordner):
     """Vorgaben im Update-Ordner (dict) oder {}. Felder: stand, pflicht, pflicht_ab (JJJJ-MM-TT), hinweis, wartung,
-    nur_ordner, von, zeit. Unbekanntes oder Kaputtes zählt nicht (dann gilt: freiwillig, auch Internet)."""
+    nur_ordner, von, zeit. Unbekanntes oder Kaputtes zählt nicht (dann gilt: freiwillig). nur_ordner ist seit 01.12.2026 ohne Wirkung (es gibt
+    ohnehin kein Internet-Update mehr)."""
     p = kalkulation_ordner(ordner) / FREIGABE if ordner else None
     try:
         d = json.loads(p.read_text(encoding="utf-8")) if p and p.is_file() else {}
