@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.603", "<b>Schweißbaugruppen: Automatik für jeden Arbeitsgang</b>: Bohren, Gewinde und Senken rechnen mit "
+                "dem Preis je Stück der Zusatzarbeit, Fräsen aus Fläche und Abtrag, Oberflächen mit dem Preis je m² "
+                "bzw. kg aus den Regeln, Montage und Verpacken aus Teilen und Gewicht. Zeit oder Preis von Hand (z. B. "
+                "aus einem Lieferantenangebot) überschreibt die Automatik, der automatische Wert bleibt sichtbar; "
+                "„Auf automatisch zurücksetzen“ im Fenster <i>Details …</i>. Verputzen ändert sich je Variante "
+                "[[baugruppe_prozesskette]].",
+                "Schweißbaugruppen: Automatik und Werte von Hand je Arbeitsgang"],
     ["0.9.602", "<b>Schweißbaugruppen: Fertigungsvarianten und Fertigungsfolge</b>: Der neue Reiter "
                 "<i>Fertigungsvarianten</i> rechnet eine Baugruppe als A geschweißt roh, B mit mechanischer "
                 "Bearbeitung, C mit Oberfläche und D komplett nebeneinander, dazu eigene Varianten: Preis je "
