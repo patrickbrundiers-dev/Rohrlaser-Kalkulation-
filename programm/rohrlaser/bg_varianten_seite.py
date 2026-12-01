@@ -323,13 +323,14 @@ class VariantenEditor:
             return False
         self.bg["variante"] = vid
         self.aktualisieren()
-        self.varianten_rechnen()
+        bg_prozess.stand_merken(self.bg, self.varianten_rechnen())
         return True
 
     def variante_aus(self):
         if "variante" not in self.bg:
             return False
         self.bg.pop("variante")
+        self.bg.pop("varianten_stand", None)
         self.aktualisieren()
         self.varianten_rechnen()
         return True
@@ -342,7 +343,10 @@ class VariantenEditor:
                               ("▼ Nach unten", "Markierten Arbeitsgang eins nach hinten", lambda: self.ag_schieben(1)),
                               ("Reihenfolge vorschlagen", "Arbeitsgänge nach Prozessgruppen ordnen: Schweißen, "
                                "Nachbearbeitung, Mechanik, Oberflächenvorbereitung, Oberfläche, Prüfung, Abschluss",
-                               self.ag_reihenfolge)):
+                               self.ag_reihenfolge),
+                              ("Details …", "Markierten Arbeitsgang im Detail: Rechenweg, Maschine und Personal, "
+                               "Aufspannungen, Mindestbetrag, Transport, Maskieren, Preisstand, intern/extern",
+                               self.ag_details)):
             b = QPushButton(text)
             b.setToolTip(tipp)
             b.setEnabled(not self.nur_lesen)
@@ -363,6 +367,36 @@ class VariantenEditor:
         self.ag_tab.selectRow(r + schritt)
         self.aktualisieren()
         return True
+
+    def ag_details(self, zeile=None, werte=None):
+        """Arbeitsgang im Detail (bg_ag_detail). werte: Ergebnis ohne Dialog (Tests). Ergebnis: True bei Änderung."""
+        from .bg_ag_detail import ArbeitsgangDetail
+        r = zeile if zeile is not None else (self.ag_tab.markierte() or [None])[0]
+        ags = self.bg["arbeitsgaenge"]
+        if r is None or not 0 <= r < len(ags):
+            return False
+        ag = ags[r]
+        z = next((x for x in (self.erg or {}).get("zeilen", ()) if x["art"] == "Arbeitsgang" and x["id"] == ag.get("id")),
+                 None)
+        rechenweg = ((z or {}).get("werte") or {}).get("rechenweg") or ""
+        if z is None and ag.get("id") in ((self.erg or {}).get("inaktiv") or ()):
+            rechenweg = f"nicht in {(self.erg or {}).get('variante')} (wird nicht gerechnet)"
+        if werte is None:
+            d = ArbeitsgangDetail(self, ag, self.saetze, rechenweg, self.make_or_buy, self.nur_lesen)
+            if d.exec() != QDialog.Accepted:
+                return False
+            werte = d.ergebnis()
+        ags[r] = werte
+        self.ag_tab.aufbauen()
+        self.aktualisieren()
+        return True
+
+    def make_or_buy(self, ag):
+        """Intern gegen extern für einen (geänderten) Arbeitsgang mit den Eingaben des Fensters."""
+        bg = self.daten()
+        bg["arbeitsgaenge"] = [ag if a.get("id") == ag.get("id") else a for a in bg["arbeitsgaenge"]]
+        return bg_prozess.make_or_buy(self._position(bg), ag.get("id"), self.tabellen, self.saetze, self.mengen,
+                                      self.anzahl.value())
 
     def ag_reihenfolge(self):
         neu = bg_prozess.reihenfolge_vorschlag(self.bg)

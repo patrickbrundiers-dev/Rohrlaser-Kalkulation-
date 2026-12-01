@@ -172,7 +172,7 @@ def uebernehmen(db, uid):
                 if not b.get("id"):
                     continue
                 e_ = bg_ist.setdefault(b["id"], {})
-                for feld in ("schweiss_h", "arbeit_h"):
+                for feld in ("schweiss_h", "arbeit_h", "mechanik_h"):
                     menge = b["werte"][feld][0]
                     schl = f"{b['id']}|{feld}"
                     if not menge or (e_.get(feld) not in (None, "") and bq.get(schl) != QUELLE):

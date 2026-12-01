@@ -232,7 +232,46 @@ assert "Bohren nach dem Schweißen" in d.folge_info.text()
 assert d.ag_reihenfolge() and "keine Widersprüche" in d.folge_info.text()
 ids = [a["id"] for a in d.bg["arbeitsgaenge"]]
 assert d.ag_schieben(1, 0) and [a["id"] for a in d.bg["arbeitsgaenge"]][:2] == [ids[1], ids[0]]
+# V10 Paket 2/3 im Editor: Übernahme merkt den Vergleich für die Akte, Oberflächen-Stammdaten, Arbeitsgang im Detail
+assert d.variante_uebernehmen("C")
+stand = baugruppe.lesen(d._position()["baugruppe"])["varianten_stand"]
+assert [x["id"] for x in stand["zeilen"]] == ["A", "B", "C", "D"] and stand["am"], stand
+assert "Ausführung: geschweißt + Oberfläche" in baugruppe.zeile_angebot(d._position())
+assert d.variante_aus() and "varianten_stand" not in baugruppe.lesen(d._position()["baugruppe"])
+from rohrlaser import bg_mengen  # noqa: E402
+
+
+def flaeche():
+    return bg_mengen.mengen(d.daten(), d._positionen_neu(d._position()), d.k)["oberflaeche"]
+
+
+geom = flaeche()
+assert geom > 0
+d.stamm_felder["flaeche_hand"].setText("3,5")
+d.stamm_felder["maskier_m2"].setText("0,5")
+d.stamm_felder["ob_verfahren"].setText("Pulverbeschichtung")
+nah(flaeche(), 3.0, "Fläche von Hand 3,5 − 0,5 maskiert")
+assert "von Hand" in d.flaeche_info.text() and "maskiert" in d.flaeche_info.text()
+assert baugruppe.lesen(d._position()["baugruppe"])["stamm"]["ob_verfahren"] == "Pulverbeschichtung"
+d.stamm_felder["flaeche_hand"].setText("")
+d.stamm_felder["maskier_m2"].setText("")
+nah(flaeche(), geom, "ohne Handwert wieder Summe der Teile")
+from rohrlaser.bg_ag_detail import ArbeitsgangDetail  # noqa: E402
+r = next(i for i, a in enumerate(d.bg["arbeitsgaenge"]) if a["id"] == "a7")
+ad = ArbeitsgangDetail(d, d.bg["arbeitsgaenge"][r], d.saetze, "Test", d.make_or_buy)
+ad.alt_an.setChecked(True)
+ad.alt_fremd.setChecked(True)
+ad.alt_felder["kosten_einheit"][0].setText("2")
+v = ad.vergleichen()
+assert [x["ausfuehrung"] for x in v] == ["intern", "extern"] and v[1]["guenstiger"] and "Entscheidung bleibt bei Ihnen" in ad.vergleich_text.text(), v
+assert ad.tauschen() and ad.ergebnis()["fremd"] and ad.ergebnis()["alternative"].get("zeit_min") == 5
+eig = d.erg["eigen"]
+assert d.ag_details(r, ad.ergebnis())
+assert d.erg["fremd"] > 0 and d.erg["eigen"] < eig, (d.erg["eigen"], eig)
+ad.reject()
 d.reject()
+ok("V10 Editor: Variantenstand für die Akte, Ausführung im Angebotstext, Fläche von Hand/maskiert, Arbeitsgang im "
+   "Detail mit intern/extern-Vergleich und Tauschen")
 ok("V9 Editor: Reiter Fertigungsvarianten A–D + eigene, Übernahme B rechnet 119 €, zurück auf alle 122 €, Mengen, "
    "Fertigungsfolge vorschlagen/schieben")
 print("Alle Varianten-Tests OK")

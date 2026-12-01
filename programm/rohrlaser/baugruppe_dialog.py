@@ -3071,6 +3071,28 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
             f.setToolTip(tipp)
             self.stamm_wahl[n] = f
             form.addRow("", f)
+        # Oberfläche strukturiert und Beschichtungsfläche (Paket 2, 01.12.2026)
+        kopf = QLabel("<b>Oberfläche / Beschichtung</b> (Spezifikation und abrechenbare Fläche)")
+        kopf.setTextFormat(Qt.RichText)
+        form.addRow(kopf)
+        for n, titel, tipp in baugruppe.OB_FELDER:
+            f = QLineEdit(str(self.bg["stamm"].get(n) or ""))
+            f.setPlaceholderText(tipp)
+            f.setToolTip(tipp)
+            if n in baugruppe.OB_RECHNEN:
+                f.textChanged.connect(self.aktualisieren)
+            self.stamm_felder[n] = f
+            form.addRow(titel, f)
+        for n, titel, tipp in baugruppe.OB_WAHL:
+            f = QCheckBox(titel)
+            f.setChecked(bool(self.bg["stamm"].get(n)))
+            f.setToolTip(tipp)
+            f.toggled.connect(self.aktualisieren)
+            self.stamm_wahl[n] = f
+            form.addRow("", f)
+        self.flaeche_info = QLabel()
+        self.flaeche_info.setWordWrap(True)
+        form.addRow("Fläche je BG", self.flaeche_info)
         return w
 
     def _seite_uebersicht(self):
@@ -3505,6 +3527,8 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         m = bg_mengen.mengen(bg, positionen, self.k)
         if getattr(self, "mengen_info", None) is not None:
             self.mengen_info.setText("Je Baugruppe aus den Einzelteilen: " + bg_mengen.text(m))
+        if getattr(self, "flaeche_info", None) is not None:
+            self.flaeche_info.setText(bg_mengen.flaeche_text(m))
         g = getattr(self, "stamm_felder", {}).get("gewicht")
         if g is not None:
             g.setPlaceholderText(f"leer = aus den Einzelteilen {_text(round(m['gewicht'], 1))} kg" if m["gewicht"]

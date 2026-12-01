@@ -632,8 +632,18 @@ def _kalkblatt(kopf, positionen, zeilen, k, ang):
             laser_brutto=_n(z.get("laser_brutto")), laser_netto=_n(z.get("laser_netto")),
             einsparung=_n(z.get("einsparung")), faktor=_n(z.get("faktor_laserzeit")) or 1.0,
             kosten=kosten, herstell=herstell, selbst=selbst, preis=preis, vk_angebot=vk.get(pos_text(p.get("pos"))),
-            marge=_n(z.get("gewinn_teil")) / preis if preis else None, hinweis=z.get("hinweis") or ""))
+            marge=_n(z.get("gewinn_teil")) / preis if preis else None, hinweis=z.get("hinweis") or "",
+            variante=_variante(p) if bg else None))
     return out
+
+
+def _variante(p):
+    """Fertigungsvariante der Schweißbaugruppe (bg_prozess.akte_angaben) oder None."""
+    from . import baugruppe, bg_prozess
+    try:
+        return bg_prozess.akte_angaben(baugruppe.lesen(p.get("baugruppe")))
+    except Exception:       # Akte nie wegen der Variantenangabe abbrechen
+        return None
 
 
 # ------------------------------------------------------------------ Zusammenstellen und prüfen

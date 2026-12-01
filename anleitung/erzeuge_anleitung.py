@@ -10544,6 +10544,44 @@ def kapitel_baugruppen(i):
            "Schweißen nach der mechanischen Bearbeitung. Richten nach dem Verzinken und Vorrichtungen melden nichts. "
            "<b>Fehlende Preise:</b> Eine Fremdleistung oder ein Arbeitsgang der Mechanik bzw. Oberfläche ohne Zeit "
            "und ohne Preis rechnet nicht still mit 0 €, sondern meldet <i>Zeit bzw. Preis fehlt</i>.")
+    i.abschnitt("Oberfläche, Mechanik und intern/extern", marke="baugruppe_prozesskette")
+    i.text("<b>Details …</b> neben den Pfeilen im Reiter <i>Arbeitsgänge</i> öffnet den markierten Arbeitsgang mit "
+           "allen Angaben und dem Rechenweg (z. B. <i>Oberfläche der Teile 2,4 m² × 18,00 € = 43,20 €</i>).",
+           kurz=True)
+    i.tabelle(["Bereich", "Felder und Rechnung"], [
+        ["Einordnung", "Prozessgruppe, Zeitpunkt (Mechanik <i>nach</i> dem Schweißen; <i>vor</i> dem Schweißen gehört "
+                       "sie als Zusatzarbeit an das Einzelteil und wird sonst als doppelt gemeldet), <i>nur mit "
+                       "Oberfläche</i>, <i>Reihenfolge bewusst so</i>, Anforderung (Toleranz, Prüfmerkmal)"],
+        ["Maschine und Personal", "Maschinen-Stundensatz × Zeit; dazu Personal-Stundensatz × Bedienanteil % (z. B. "
+                                  "50 % = ein Bediener für zwei Maschinen); Aufspannungen × Spannzeit; Prüfzeit; "
+                                  "Werkzeug € je BG; Rüstzeit einmal je Auftrag bzw. je Los"],
+        ["Fremdleistung / Oberfläche", "Preis je Einheit mit der Menge aus <i>Menge aus</i>: Oberfläche (€/m²), "
+                                       "Gewicht (€/kg), Stück, oder Pauschale als Einmalbetrag; <b>Mindestbetrag je "
+                                       "Los</b> ist eine Untergrenze (nur die Differenz kommt dazu, nie zusätzlich); "
+                                       "<b>Transport/Handling je Los</b>; Maskierstellen × € je Stelle; "
+                                       "Lieferzeit"],
+        ["Preisstand", "Quelle (Richtwert, Angebot, Ist-Wert …), Lieferant, Datum, gültig bis. Richtwerte und "
+                       "abgelaufene Preise zählen als <i>Richtwert</i>, abgelaufene melden eine Warnung"]],
+            [40, 225])
+    i.text("<b>Beschichtungsfläche:</b> Im Reiter <i>Stammdaten</i> stehen unter <i>Oberfläche / Beschichtung</i> "
+           "Verfahren, Spezifikation, RAL, Glanzgrad, Schichtdicke, Vorbehandlung und nicht zu beschichtende "
+           "Flächen. Die Fläche je Baugruppe ist die Summe der Einzelteile (außen); <i>Innenflächen</i> und "
+           "<i>Stirnflächen</i> lassen sich zuschalten. <b>Fläche von Hand</b> ersetzt die Summe, <b>maskierte "
+           "Fläche</b> wird abgezogen; die Zeile <i>Fläche je BG</i> zeigt die Herkunft. Fehlt die Fläche eines "
+           "Teils, steht die Positionsnummer in der Warnung und die Variante ist <i>offen</i>. Eine Oberfläche am "
+           "Einzelteil und zugleich an der ganzen Baugruppe meldet <i>Oberfläche doppelt</i>.")
+    i.text("<b>Intern oder extern:</b> Unter <i>Alternative Ausführung</i> wird die andere Möglichkeit erfasst "
+           "(z. B. CNC-Fräsen im Haus gegen Fremdvergabe mit Mindestbetrag und Transport). <b>Intern / extern "
+           "vergleichen</b> stellt Rüst- und Einmalkosten, Stückkosten, Kosten je BG, Loskosten, Lieferzeit und "
+           "Preisstand nebeneinander und nennt die rechnerisch günstigere Ausführung; fehlt ein Preis, wird nichts "
+           "markiert. Entschieden wird nie automatisch: <b>Alternative übernehmen (tauschen)</b> macht die Alternative "
+           "zur gerechneten Ausführung.")
+    i.text("<b>Angebot, Akte, Nachkalkulation:</b> Mit übernommener Variante steht im Angebotstext <i>Ausführung: "
+           "…</i> und bei Varianten mit Oberfläche die Oberflächenangabe. Das Kalkulationsblatt der Angebotsakte "
+           "zeigt die Varianten mit Preis und Status vom Zeitpunkt der Übernahme. Die Nachkalkulation der Baugruppe "
+           "trennt <i>Mechanische Bearbeitung</i> und <i>Oberfläche</i> ab (die Summe bleibt gleich) und hat eine "
+           "Zeile <i>Ausschuss / Nacharbeit / Reklamation</i> nur für das Ist. Die CSV-Datei der Schweißbaugruppen "
+           "hat hinten die Spalten Variante, Mechanik und Oberfläche je BG.")
     i.abschnitt("Serieneffekt und Rüsten je Los", marke="baugruppe_serie")
     i.text("Wer viele gleiche Baugruppen schweißt, wird schneller. Im Reiter <i>Stammdaten</i> der Baugruppe trägt "
            "<b>Serieneffekt [% je Verdopplung]</b> diese Lernkurve ein (leer = aus); <b>Losgröße zum Rüsten</b> "

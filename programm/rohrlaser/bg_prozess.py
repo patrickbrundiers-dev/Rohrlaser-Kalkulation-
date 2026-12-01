@@ -275,6 +275,33 @@ def teile_angleichen(positionen, tabellen):
     return ohne_teile_oberflaeche(positionen, idx, tabellen) if idx else positionen
 
 
+ZEITPUNKTE = ("nach dem Schweißen", "vor dem Schweißen")       # mechanische Bearbeitung (Feld 'zeitpunkt')
+
+
+def doppelt(bg, positionen, tabellen):
+    """Doppelrechnung zwischen Baugruppe und Einzelteilen (Text oder None):
+    - Oberfläche: ein Arbeitsgang der Gruppe Oberfläche an der Baugruppe (Gesamtbeschichtung) und Einzelteile mit
+      Oberflächen-Zusatzarbeit; nur in der übernommenen Variante (ohne: alle Arbeitsgänge)
+    - Mechanik 'vor dem Schweißen': gehört als Zusatzarbeit an das Einzelteil, an der Baugruppe wäre sie doppelt bzw.
+      falsch eingeordnet."""
+    from . import baugruppe
+    v = gewaehlt(bg)
+    ags = [a for a in bg.get("arbeitsgaenge") or () if aktiv(a, v)]
+    ob = [a for a in ags if gruppe(a) == OBERFLAECHE]
+    if ob:
+        idx = set(baugruppe.teile(positionen, bg["id"]))
+        t = teile_oberflaeche(positionen, tabellen, idx)
+        if t:
+            pos = ", ".join(f"Pos. {p} ({', '.join(n)})" for _, p, n in t[:3])
+            return (f"Oberfläche doppelt: {pos} und Arbeitsgang „{ob[0].get('name')}“ an der Baugruppe – "
+                    f"Einzelteil-Oberfläche oder Gesamtbeschichtung, nicht beides")
+    vor = next((a for a in ags if gruppe(a) == MECHANIK and a.get("zeitpunkt") == ZEITPUNKTE[1]), None)
+    if vor:
+        return (f"„{vor.get('name')}“ vor dem Schweißen: gehört als Zusatzarbeit an das Einzelteil, an der "
+                f"Baugruppe nur Bearbeitung nach dem Schweißen")
+    return None
+
+
 # ------------------------------------------------------------------ Vergleich
 MENGEN = (1, 5, 10, 25, 50, 100)
 GEPRUEFT, RICHTWERT, OFFEN = "geprüft", "Richtwert", "offen"
@@ -298,7 +325,8 @@ def status(r, sicherheit=None):
     gruende = ([r["fehler"]] if r.get("fehler") else []) + list(r.get("warnungen") or ())
     if gruende:
         return OFFEN, gruende
-    if r.get("richtwert") or any(z.get("vorschlag") for z in r.get("zeilen") or ()):
+    if r.get("richtwert") or any(z.get("vorschlag") or str((z.get("werte") or {}).get("preis_stand") or "")
+                                 .startswith("Richtwert") for z in r.get("zeilen") or ()):
         return RICHTWERT, ["enthält Richtwerte bzw. offene Vorschläge der Vorkalkulation"]
     if sicherheit and sicherheit.get("ampel") == "rot":
         return RICHTWERT, [sicherheit.get("kurz") or ""]
@@ -339,6 +367,9 @@ def vergleich(positionen, bg_index, tabellen, saetze, k=None, kopf=None, ergebni
         except Exception:       # noqa: BLE001 – ohne Mengen rechnen die Arbeitsgänge mit der eingetragenen Menge
             mengen = None
         r = baugruppe.rechnen(pos[bg_index], tabellen, saetze, None, mengen)
+        d = doppelt(baugruppe.lesen(pos[bg_index]["baugruppe"]), pos, tabellen)
+        if d:
+            r = dict(r, warnungen=list(r["warnungen"]) + [d])
         out.append(_eintrag(v, bg, r, preis_je_bg(kopf, pos, ergebnis, k, tabellen, einst, bg_index), n_bg))
     return _abschluss(out)
 
@@ -406,3 +437,82 @@ def _abschluss(out):
 
 def json_text(bg):
     return json.dumps({k: bg.get(k) for k in ("variante", "varianten") if bg.get(k)}, ensure_ascii=False)
+
+
+# ------------------------------------------------------------------ Make-or-Buy (Paket 3)
+# Felder, die eine Ausführung (intern bzw. extern) beschreiben; die Alternative steht unter ag['alternative']
+ALT_FELDER = ("fremd", "satz_id", "satz", "personal_satz_id", "bedien_pct", "zeit_min", "ruest_min", "aufspannungen",
+              "spann_min", "pruef_min", "werkzeug_eur", "kosten_einheit", "einmal_eur", "mindestbetrag", "transport_eur",
+              "lieferzeit_tage", "preis_quelle", "lieferant", "preis_datum", "preis_gueltig_bis")
+
+
+def ausfuehrung(ag):
+    return "extern" if (ag or {}).get("fremd") else "intern"
+
+
+def alternative_ag(ag):
+    """Arbeitsgang mit der Alternative als Ausführung (gleiche Kennung, Menge, Gruppe) oder None ohne Alternative."""
+    alt = (ag or {}).get("alternative")
+    if not isinstance(alt, dict) or not alt:
+        return None
+    out = {k: x for k, x in ag.items() if k not in ALT_FELDER and k != "alternative"}
+    out.update({k: x for k, x in alt.items() if k in ALT_FELDER and x is not None})
+    return out
+
+
+def tauschen(ag):
+    """Ausführung und Alternative tauschen (bewusste Benutzerentscheidung). Ergebnis: neuer Arbeitsgang oder None."""
+    neu = alternative_ag(ag)
+    if neu is None:
+        return None
+    neu["alternative"] = {k: ag[k] for k in ALT_FELDER if ag.get(k) is not None}
+    return neu
+
+
+def make_or_buy(p, ag_id, tabellen, saetze, mengen=None, anzahl=None):
+    """Vergleich der Ausführung eines Arbeitsgangs mit seiner Alternative (intern gegen extern), jeweils mit
+    baugruppe.rechnen auf einer Kopie: [dict(art 'gewählt'|'Alternative', ausfuehrung, einmal (je Auftrag), stueck
+    (laufend je BG), los (Kosten für die Anzahl), je_bg, transport, mindest_auf, lieferzeit, stand, fehlt,
+    guenstiger)] oder [] ohne Alternative. Keine Vergabeentscheidung: guenstiger markiert nur die rechnerisch
+    günstigere, wenn beide vollständig sind."""
+    from . import baugruppe
+    bg = baugruppe.lesen(p.get("baugruppe")) or {}
+    ag = next((a for a in bg.get("arbeitsgaenge") or () if a.get("id") == ag_id), None)
+    alt = alternative_ag(ag)
+    if ag is None or alt is None:
+        return []
+    n = anzahl if anzahl is not None else p.get("stueck") or 0
+    out = []
+    for art, a in (("gewählt", ag), ("Alternative", alt)):
+        g = dict(bg, arbeitsgaenge=[a], naehte=[], variante=None)
+        r = baugruppe.rechnen(dict(p, baugruppe=baugruppe.speichern(g)), tabellen, saetze, n, mengen)
+        z = next((x for x in r["zeilen"] if x["id"] == ag_id), None) or dict(kosten=0.0, einmal=0.0, werte={})
+        w = z.get("werte") or {}
+        je_bg = z["kosten"] + (z["einmal"] / n if n else 0.0)
+        out.append(dict(art=art, ausfuehrung=ausfuehrung(a), einmal=z["einmal"], stueck=z["kosten"], los=je_bg * n,
+                        je_bg=je_bg, transport=w.get("transport") or 0.0, mindest_auf=w.get("mindest_auf") or 0.0,
+                        lieferzeit=a.get("lieferzeit_tage"), stand=w.get("preis_stand") or "",
+                        fehlt=list(r["warnungen"]), guenstiger=False))
+    if all(not x["fehlt"] for x in out) and out[0]["je_bg"] != out[1]["je_bg"]:
+        min(out, key=lambda x: x["je_bg"])["guenstiger"] = True
+    return out
+
+
+def stand_merken(bg, ergebnis, heute=None):
+    """Vergleich beim Übernehmen einer Variante für die Angebotsakte merken (bg['varianten_stand']): Datum und je
+    Variante Name, Preis je BG und Status. Nur zur Dokumentation; gerechnet wird immer neu."""
+    import datetime
+    bg["varianten_stand"] = dict(
+        am=(heute or datetime.date.today()).strftime("%d.%m.%Y"),
+        zeilen=[dict(id=x["id"], name=x["name"], preis=x.get("preis"), status=x.get("status") or "")
+                for x in ergebnis or ()])
+    return bg["varianten_stand"]
+
+
+def akte_angaben(bg):
+    """Angaben der Fertigungsvariante für das Kalkulationsblatt: dict(variante, stand, zeilen) oder None ohne Variante."""
+    v = gewaehlt(bg)
+    if not v:
+        return None
+    st = (bg or {}).get("varianten_stand") or {}
+    return dict(variante=v["name"], id=v["id"], stand=st.get("am") or "", zeilen=list(st.get("zeilen") or ()))
