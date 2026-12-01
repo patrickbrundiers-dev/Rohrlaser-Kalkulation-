@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QVBoxLayout)
 
-from . import bausteine, design, erp_preise, hilfe, naht, querschnitt, rechnen, stil, wand_dialog
+from . import bausteine, design, erp_preise, hilfe, naht, querschnitt, rechnen, stil, tempo, wand_dialog
 from .stammdaten import (EIGENMATERIAL, KUNDENMATERIAL, MATERIAL_HERKUNFT, ROH, ROHR_FORMEN, ROHRARTEN, zahl_als_text,
                          zahl_aus_text)
 
@@ -365,12 +365,14 @@ class MeterpreisDialog(QDialog):
         knoepfe.rejected.connect(self.reject)
         fz.addWidget(knoepfe, 0, Qt.AlignBottom)
 
+    @tempo.gemessen("Material: Detailbereich")
     def _detail_neu(self):
         """Detailbereich rechts auf die markierte Abmessung stellen."""
         r = self.zeile()
         g = self.gruppen[r] if 0 <= r < len(self.gruppen) else None
         self.detail.setzen(g, r, laengen_text(g) if g and g.get("laengen") else "")
 
+    @tempo.gemessen("Material: Rohrart")
     def _rohrart_feld(self, r, g, k):
         """Auswahl der Rohrart dieser Abmessung (Spalte ROHRART): „wie Werkstoff (…)“ oder eine Rohrart für dieses
         Angebot; ohne Hohlprofil ein Strich. Ergebnis: QComboBox oder None."""
@@ -595,6 +597,7 @@ class MeterpreisDialog(QDialog):
             self.zeigen(d)
         return d
 
+    @tempo.gemessen("Material: ERP-Lieferzeiten")
     def _lieferzeiten(self):
         """{(Profil, Werkstoff): erp_preise.lieferzeit} aus dem ERP-Einkauf; leer ohne Angebot/Käufe."""
         db = getattr(self.seite, "db", None)
@@ -606,6 +609,7 @@ class MeterpreisDialog(QDialog):
         except Exception:           # noqa: BLE001  (Anzeige: nie das Fenster verhindern)
             return {}
 
+    @tempo.gemessen("Material: Lieferantenvorschlag")
     def _lieferant(self, g):
         """Lieferantenvorschlag für die Abmessung zum Bedarf laut Schnittplan (ohne Plan: Meter der Teile): dict mit
         lieferant, preis_m, begruendung oder None. Nur Anzeige, ändert nichts am Angebot."""
@@ -623,6 +627,7 @@ class MeterpreisDialog(QDialog):
         except Exception:           # noqa: BLE001  (Anzeige: nie das Fenster verhindern)
             return None
 
+    @tempo.gemessen("Material: ERP-Vorschlag")
     def _erp_feld(self, r, g):
         """Spalte ERP-Vorschlag: Kauf aus dem ERP-Einkauf zum Bedarf dieser Abmessung (erp_preise.angebot_vorschlag).
         Direkt eingesetzte Käufe stehen nur da; ein Vorschlag wird mit einem Klick als Meterpreis dieses Angebots

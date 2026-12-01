@@ -289,6 +289,22 @@ def _ein_rand(e):
     return n <= 1
 
 
+def _bohrung_laenge(dreh, r, d):
+    """Länge entlang der Achse d, die die Innenzylinder mit Radius r zusammen abdecken (überlappende Teilflächen
+    einmal gezählt)."""
+    stuecke = sorted(tuple(sorted(z if _dot(e["achse"][1], d) > 0 else -z for z in e["z"]))
+                     for e in dreh if e["typ"] == "zylinder" and not e["konvex"] and abs(e["radius"] - r) < 0.01)
+    summe, ende = 0.0, None
+    for a, b in stuecke:
+        if ende is None or a > ende:
+            summe += b - a
+            ende = b
+        elif b > ende:
+            summe += b - ende
+            ende = b
+    return summe
+
+
 def drehteil(fl, t=None, streng=False):
     """Merkmale eines Drehteils (dict) oder None. fl = flaechen(solid), t = bisherige Messung (für das Glatt-Rohr).
     streng: gemessen als Blech, Flachstahl oder Profil (Drehteil nur mit Absatz oder Radius)."""
@@ -364,7 +380,15 @@ def drehteil(fl, t=None, streng=False):
     rest = [e for e in fl if e not in dreh and e not in stirn]
     if any(e["typ"] == "eben" and not _senkrecht(e["normale"], d) for e in rest):
         return None
-    sack = [e for e in dreh if e["typ"] == "zylinder" and not e["konvex"] and abs(e["z"][1] - e["z"][0]) < SACK * laenge]
+    # Sackbohrung: die Bohrung (alle Innenzylinder gleichen Radius zusammen) deckt nicht die Länge ab. Einzelne
+    # Teilflächen zählen nicht: ein Rohr mit Sattel-/Schrägschnitt hat oft neben der durchgehenden Bohrung einen kurzen
+    # Splitter derselben Bohrung (Supportpaket 01.12.2026: Rundrohr 101,6 × 2,11 mit Sattelschnitt als Drehteil
+    # „Sackbohrung“, Innenflächen 299,13 und 4,36 mm lang)
+    # Nur am dünnwandigen Rohr (Wand unter BUCHSE_WAND × Ø): ein Bolzen mit Längsbohrung, die eine Querbohrung teilt,
+    # bleibt Drehteil (Supportpaket 20.11.2026, Gelenkbolzen Ø30 mit Bohrung Ø5)
+    duenn = bool(innen) and aussen[-1] - innen[0] < BUCHSE_WAND * 2 * aussen[-1]
+    sack = [e for e in dreh if e["typ"] == "zylinder" and not e["konvex"]
+            and (_bohrung_laenge(dreh, e["radius"], d) if duenn else abs(e["z"][1] - e["z"][0])) < SACK * laenge]
     if innen and not sack and any(abs(e["flaeche"] - math.pi * innen[0] ** 2) <= BODEN_TOL * math.pi * innen[0] ** 2
                                   and _ein_rand(e) for e in stirn):
         # Bohrung mit ebenem Boden (Kreisscheibe so groß wie die Bohrung): einseitig geschlossene Hülse, kein Rohr
