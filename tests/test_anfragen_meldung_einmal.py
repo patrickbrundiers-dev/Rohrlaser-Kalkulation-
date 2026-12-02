@@ -12,12 +12,15 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 
 import mail_testdateien as mt  # noqa: E402
 from rohrlaser import anfragen, anfragen_anzeige  # noqa: E402
@@ -125,6 +128,31 @@ assert a.geometry().right() <= g.right() and a.geometry().bottom() <= g.bottom()
 assert g.right() - a.geometry().right() <= anfragen_anzeige.RAND + 1
 ok("Anzeige: „3 offene Anfragen“ unten rechts über der Taskleiste")
 
+# Die Ablage fängt Netzwerkfehler beim Auflisten selbst ab; die Seite muss sie trotzdem erkennen.
+iterdir = Path.iterdir
+for fehler_ordner in (abl.wurzel, next(p for p in abl.wurzel.iterdir() if p.name.isdigit())):
+    def iterdir_fehler(p):
+        if p == fehler_ordner:
+            raise PermissionError("Netzwerkpfad nicht lesbar")
+        return iterdir(p)
+
+    with patch.object(Path, "iterdir", iterdir_fehler):
+        seite.neu_laden()
+        assert seite._lesefehler and a.isVisible() and a.label.text().startswith("3 offene")
+    seite.neu_laden()
+    assert not seite._lesefehler and meldungen() == ["Neue Anfrage", "Antwort des Kunden"]
+
+bekannt = seite._bekannt
+seite._bekannt = None
+fehler_ordner = abl.wurzel
+with patch.object(Path, "iterdir", iterdir_fehler):
+    seite.neu_laden()
+    assert seite._bekannt is None
+seite.neu_laden()
+assert meldungen() == ["Neue Anfrage", "Antwort des Kunden"]
+seite._bekannt = bekannt
+ok("Echte Fehler beim Lesen des Akten- und Jahresordners erhalten die Anzeige")
+
 abl.alle = weg
 seite.neu_laden()
 assert a.isVisible() and a.label.text().startswith("3 offene"), "Lesefehler lässt die Anzeige stehen"
@@ -141,7 +169,7 @@ assert meldungen().count("Neue Anfrage") == 2, meldungen()
 ok("„×“ blendet aus, bis eine weitere Anfrage kommt; dann wieder sichtbar mit neuer Zahl")
 
 f.reiter.setCurrentIndex(0)
-a.oeffnen()
+QTest.mouseClick(a.label, Qt.MouseButton.LeftButton)
 assert f.reiter.currentWidget() is seite and seite.ordner == "neu" and not a.isVisible()
 seite.neu_laden()
 assert a.isVisible()                    # Test: anzeige_immer
@@ -156,6 +184,13 @@ assert not a.isVisible()
 db.einstellung_setzen(anfragen_anzeige.EINSTELLUNG, "ja")
 seite.neu_laden()
 assert a.isVisible()
+abl.uebernehmen(seite.akten[0])
+seite.neu_laden()
+bearbeitet = next(x for x in seite.akten if x.status == ak.BEARBEITUNG)
+seite.ampeln = {bearbeitet.nr: ("rot", None, "")}
+seite._kacheln_melden()
+assert "überfällig" not in a.label.text(), a.label.text()
+ok("Überfällige bearbeitete Anfragen erhöhen nicht die Zahl der angezeigten neuen Anfragen")
 for x in list(seite.akten):
     if x.status == ak.NEU:
         abl.uebernehmen(x)

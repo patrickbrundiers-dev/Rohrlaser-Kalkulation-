@@ -629,18 +629,25 @@ class OrdnerAblage:
         self.kuerzel = (kuerzel or "").strip() or "?"
         self.platz = platz
         self._cache = {}        # Ordner -> (Prüfstempel, Akte)
+        self._wurzel_gelesen = False
+        self.ordner_lesefehler = None
 
     # ---------------------------------------------- lesen
     def _akten_ordner(self):
+        self.ordner_lesefehler = None
         try:
             jahre = [j for j in self.wurzel.iterdir() if j.is_dir() and j.name.isdigit()]
-        except OSError:
+            self._wurzel_gelesen = True
+        except OSError as e:
+            if not isinstance(e, FileNotFoundError) or self._wurzel_gelesen:
+                self.ordner_lesefehler = e
             return []
         out = []
         for j in sorted(jahre):
             try:
                 out += sorted(p for p in j.iterdir() if p.is_dir() and NUMMER.match(p.name))
-            except OSError:
+            except OSError as e:
+                self.ordner_lesefehler = e
                 continue
         return out
 

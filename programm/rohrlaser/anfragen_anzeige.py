@@ -146,7 +146,8 @@ class AnfragenAnzeige(QFrame):
                 seite.ordner = "neu"
                 seite.filter_setzen("")
             except Exception:           # noqa: BLE001
-                pass
+                from . import protokoll
+                protokoll.warnung("Anfragen: Seite konnte nicht geöffnet werden")
         self.hide()
 
 
