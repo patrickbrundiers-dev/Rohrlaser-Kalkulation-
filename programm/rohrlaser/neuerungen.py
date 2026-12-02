@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.614", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
+                "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
+                "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "
+                "gerade von einem anderen Rechner geschrieben), vergaß es, dass sie schon gemeldet war. Jetzt meldet es "
+                "jede neue Anfrage und jede Antwort des Kunden genau einmal. Neu: unten rechts über der Taskleiste steht "
+                "dauerhaft „3 offene Anfragen · 1 für Sie · 1 überfällig“, solange das Programm nicht vorn ist; ein "
+                "Klick öffnet die Seite Anfragen, „×“ blendet sie aus, bis eine weitere Anfrage kommt "
+                "([[zeile_sperre]]).",
+     "Anfragen nur einmal melden, kleine Anzeige offener Anfragen über der Taskleiste"],
     ["0.9.613", "<b>Supportpaket 02.12.: kein Lesemodus mehr durch Reste alter Versionen</b>: Nach dem Entpacken von "
                 "0.9.608 über den alten Ordner blieb <i>update_netz…pyd</i> liegen, die Prüfung der Programmdateien "
                 "meldete sie als fremd und das Programm lief im Lesemodus. Reste gelöschter Module zählen jetzt nicht "
