@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.616", "<b>Notbetrieb bei Server- oder Netzausfall</b> (Plan B): Im Serverbetrieb legt jeder Arbeitsplatz im "
+                "Hintergrund einen Spiegel der Serverdaten ab. Ist der Server weg, startet das Programm mit "
+                "<i>Im Notbetrieb arbeiten</i> (Anmeldung ohne Server 14 Tage gültig): STEP, 3D, Nesting, Kalkulation "
+                "und Speichern gehen lokal, neue Angebote bekommen eine vorläufige Nummer. Ist der Server zurück, "
+                "werden die Änderungen übertragen; am Server inzwischen geänderte Angebote werden nie überschrieben, "
+                "sondern als Konflikt zur Entscheidung angezeigt. Der riskante Knopf <i>Lokal arbeiten</i> (alte "
+                "Daten von vor dem Umstellen) entfällt. Statusanzeige unten rechts, Warnung vor vollem Laufwerk, "
+                "kein minutenlanges Hängen mehr bei einem Netzriss ([[admin_server]]).",
+     "Notbetrieb bei Server-/Netzausfall: Spiegel, Offline-Anmeldung 14 Tage, Übertragen mit Konfliktprüfung"],
     ["0.9.612", "<b>Server: nur Firmennetz, auch für Datenbank und Ablage</b>: Das Programm prüft jetzt auch die "
                 "Verbindung zum Datenbank-Server, die Ablage am Server und das zweite Sicherungsziel vorher: liegen "
                 "sie außerhalb des Firmennetzes, wird nicht verbunden. Der Server gibt Anmeldungen nie mehr für "

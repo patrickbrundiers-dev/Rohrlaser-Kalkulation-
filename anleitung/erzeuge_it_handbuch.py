@@ -871,9 +871,29 @@ def kapitel_arbeitsplaetze(i):
             "Mit Kürzel und Passwort anmelden (vorher ein Verbindungstest zum Datenbank-Port), Programm neu starten.",
             "Erreicht der Arbeitsplatz die Ablage unter einem anderen Pfad (Laufwerksbuchstabe), unter "
             "<i>Einstellungen → Mein Arbeitsplatz am Server</i> eintragen.", nummeriert=True)
-    i.text("Ist der Server nicht erreichbar, bietet das Programm <i>Noch einmal</i>, <i>Lokal arbeiten (eigene Daten "
-           "dieses PCs)</i> oder <i>Beenden</i>. <i>Zurück zur lokalen Datenbank …</i> stellt die alte Betriebsart "
-           "wieder her.")
+    i.text("Ist der Server nicht erreichbar, bietet das Programm <i>Noch einmal</i>, <i>Im Notbetrieb arbeiten</i> "
+           "oder <i>Beenden</i>. <i>Zurück zur lokalen Datenbank …</i> (Datei → Datenbank, mit Rückfrage) stellt die "
+           "alte Betriebsart wieder her.")
+    i.abschnitt("Notbetrieb bei Server- oder Netzausfall (Plan B)")
+    i.liste(
+        "<b>Spiegel</b>: jeder Arbeitsplatz holt im Hintergrund mit <i>pg_dump</i> ein Abbild der Serverdatenbank "
+        "(eigener Login des Mitarbeiters, TLS verify-full, nur lesend) nach <i>Daten\\Notbetrieb\\Spiegel</i>; die "
+        "letzten 2 bleiben, jeder mit SHA-256 und Angaben (.json). Abstand: Einstellung <i>notbetrieb_spiegel_std</i> "
+        "(Vorgabe 2 Stunden, 0 = aus). Last am Server: ein Lesevorgang je Arbeitsplatz und Abstand; bei vielen "
+        "Plätzen und großer Datenbank den Abstand erhöhen.",
+        "<b>Offline-Anmeldung</b>: nach jeder Server-Anmeldung ein scrypt-Prüfwert in "
+        "<i>Daten\\Notbetrieb\\anmeldung.json</i> (Windows-DPAPI, an den PC gebunden), gültig <b>14 Tage</b> "
+        "(Patrick 02.12.2026). Am Server gesperrte Benutzer verlieren die Offline-Anmeldung bei ihrem nächsten "
+        "Anmeldeversuch am Server; ganz sicher sperrt man einen Benutzer offline, indem man die Datei am PC löscht.",
+        "<b>Notbetriebs-Datenbank</b>: eingebettetes PostgreSQL in <i>Daten\\Notbetrieb\\pg</i> (wie die lokale "
+        "Betriebsart, nur 127.0.0.1), entsteht aus dem Spiegel per <i>pg_restore</i>; nimmt keine Verbindung nach außen "
+        "auf. Zustand und Basis (Fingerabdruck je Angebot) in <i>notbetrieb.json</i>.",
+        "<b>Rückübertragung</b>: über die normale Verbindung des angemeldeten Mitarbeiters (Schreibrecht), je Angebot "
+        "mit Prüfung gegen den Stand des Spiegels; Konflikte nie automatisch, beide Fassungen als Datei in "
+        "<i>Konflikte</i>; Serverprotokoll-Eintrag <i>notbetrieb</i>. Danach wandert alles nach <i>Erledigt</i>.",
+        "<b>Grenzen</b>: Stammdaten/Einstellungen aus dem Notbetrieb werden nicht übertragen (gemeldet), offline "
+        "gelöschte Angebote nicht gelöscht, Dateien (PDF/Akte) bleiben lokal. Die Lizenz ist eine signierte Datei und "
+        "braucht ohnehin keinen Server.")
     i.abschnitt("Was die Mitarbeiter merken")
     i.tabelle(["Thema", "Verhalten"], [
         ["Anmelden", "Kürzel und Passwort beim Start; die Prüfung macht der Server."],
@@ -955,8 +975,11 @@ def kapitel_sicherung(i):
             "<i>zugang</i> eine neue Zugangsdatei schreiben und überall einlesen.",
             nummeriert=True)
     i.code(f"%RL% zurueckholen --ordner {SERVER_ORDNER} --datei {NAS}\\server_….pgdump --mit-zertifikat")
-    i.text("Während der Server ausfällt, können Mitarbeiter mit <i>Lokal arbeiten</i> auf ihren alten lokalen "
-           "Datenstand zugreifen. Diese Änderungen kommen nicht automatisch in den Server zurück.")
+    i.text("Während der Server ausfällt, arbeiten die Mitarbeiter im <i>Notbetrieb</i> mit dem letzten Spiegel "
+           "ihres PCs weiter (Offline-Anmeldung 14 Tage). Ist der Server zurück, überträgt jeder seine Änderungen mit "
+           "Konfliktprüfung (Kapitel Arbeitsplätze, Abschnitt Notbetrieb). Wurde der Server aus einer älteren "
+           "Sicherung zurückgeholt, erscheinen am Server neuere Notbetriebs-Angebote als neu bzw. ersetzen nur "
+           "unveränderte; nichts wird still überschrieben.")
 
 
 def kapitel_betrieb(i):
@@ -1303,7 +1326,7 @@ def kapitel_notfall(i):
     ], [45, 55])
     i.abschnitt("Was tun, wenn …")
     i.tabelle(["Lage", "Sofort", "Dann"], [
-        ["Server-Rechner defekt", "Mitarbeiter: Lokal arbeiten (alte lokale Daten)",
+        ["Server-Rechner defekt", "Mitarbeiter: Im Notbetrieb arbeiten (Spiegel des PCs, 14 Tage)",
          "neue VM mit gleichem Namen/IP, Programm in gleicher Version, zurueckholen --mit-zertifikat vom NAS "
          "(Kapitel Sicherung)"],
         ["Daten versehentlich gelöscht oder falsch", "nichts weiter ändern; Uhrzeit notieren",
