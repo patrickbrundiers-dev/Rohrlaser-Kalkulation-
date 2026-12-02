@@ -3,6 +3,10 @@
 Stand 29.11.2026 (0.9.567). Regeln für die Arbeit stehen in [AGENTS.md](../../AGENTS.md), Grundentscheidungen in
 [docs/entscheidungen/](../entscheidungen/README.md).
 
+Zusammenarbeit von Claude und GitHub Copilot (seit 02.12.2026): Kurzanleitung
+[ANLEITUNG_CLAUDE_UND_COPILOT.md](ANLEITUNG_CLAUDE_UND_COPILOT.md), Abläufe in [PROZESSE/](PROZESSE/KI_ZUSAMMENARBEIT.md),
+Aufträge in `KI_AUFTRAEGE/`, Berichte in `KI_BERICHTE/`, Vorlagen in `VORLAGEN/`, Konzepte in `ARCHITEKTUR/`.
+
 ## Aufbau des Repositorys
 
 | Ordner | Inhalt |
