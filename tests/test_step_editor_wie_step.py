@@ -43,20 +43,30 @@ def ok(text):
 def abweichungen(modell, step_netz):
     ergebnis = {"K": 0.0, "EA/EB": 0.0}
     for quelle, ziel in ((modell, step_netz), (step_netz, modell)):
-        ziel_k = wie._segs(ziel.get("K", []))
-        ziel_e = wie._segs(ziel.get("EA", []) + ziel.get("EB", []))
-        assert ziel_k or ziel_e, "keine Ziellinien zum Vergleichen"
+        strecken = wie._segs(ziel.get("K", []) + ziel.get("EA", []) + ziel.get("EB", []))
+        assert strecken, "keine Ziellinien zum Vergleichen"
         for art, zuege in (("K", quelle.get("K", [])),
                            ("EA/EB", quelle.get("EA", []) + quelle.get("EB", []))):
             for p, q in wie._segs(zuege):
                 n = max(1, int(math.dist(p, q)))
                 for i in range(n + 1):
                     punkt = [p[j] + (q[j] - p[j]) * i / n for j in range(3)]
-                    ab_k = min((wie._dseg(punkt, a, b) for a, b in ziel_k), default=math.inf)
-                    ab_e = min((wie._dseg(punkt, a, b) for a, b in ziel_e), default=math.inf)
-                    d = min(max(ab_k - rohr3d.ABSTAND, 0), max(ab_e - (rohr3d.ABSTAND if art == "K" else 0), 0))
+                    d = min(wie._dseg(punkt, a, b) for a, b in strecken)
                     ergebnis[art] = max(ergebnis[art], d)
     return ergebnis
+
+
+def netz_ohne_linienabstand(dialog):
+    abstand, netz = rohr3d.ABSTAND, rohr3d.netz
+    try:
+        rohr3d.ABSTAND = 0.0
+        rohr3d.netz = rohr3d.netz_rechnen
+        wie.netz_wie_konstruiert(dialog)
+        dialog.editor.zeitgeber.stop()
+        dialog.editor.aktualisieren()
+        return dialog.ansicht3d.ansicht.netz
+    finally:
+        rohr3d.ABSTAND, rohr3d.netz = abstand, netz
 
 
 def test_enden_abstand():
@@ -64,6 +74,10 @@ def test_enden_abstand():
     verschoben = {"EA": [[0, 0.3, 0, 10, 0.3, 0]]}
     weit = abweichungen(original, verschoben)["EA/EB"]
     assert abs(weit - 0.3) < 1e-9 and weit > TOL, weit
+    gemischt = abweichungen(original, {"K": verschoben["EA"]})
+    assert all(abs(wert - 0.3) < 1e-9 for wert in gemischt.values()), gemischt
+    seitlich = abweichungen({"K": original["EA"]}, {"K": [[0, 0.2, 0, 10, 0.2, 0]]})
+    assert abs(seitlich["K"] - 0.2) < 1e-9 and seitlich["K"] > TOL, seitlich
     ok("0,3 mm verschobenes Ende liegt außerhalb der Toleranz")
 
 
@@ -144,7 +158,7 @@ def main():
             profil = k.profile[p["profil_id"]]
             d = SchneidwegDialog(None, p, profil, kopf, k, db.tabellen(), db)
             e = d.eingaben()
-            n = wie.netz_wie_konstruiert(d)    # ebene Gehrungen wie konstruiert (in 2D kürzer)
+            n = netz_ohne_linienabstand(d)    # ebene Gehrungen wie konstruiert (in 2D kürzer)
             sn = ansicht3d.entpacken(m["_netz"])
             abw = abweichungen(n["l"], sn["l"])
             assert abw, f"{name}: keine Linien zum Vergleichen"

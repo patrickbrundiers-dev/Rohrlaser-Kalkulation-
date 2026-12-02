@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
@@ -36,6 +37,17 @@ rc, dauer, _, _, ausgabe = sb._starten(
     [sys.executable, "-c", "import sys; print('fertig'); print('Fehlerausgabe', file=sys.stderr)"],
     dict(os.environ), 5)
 assert rc == 0 and dauer < 5 and "fertig" in ausgabe and "Fehlerausgabe" in ausgabe, (rc, dauer, ausgabe)
+if os.name == "posix":
+    with tempfile.TemporaryDirectory() as ordner:
+        for nach_timeout in (True, False):
+            marker = Path(ordner) / str(nach_timeout)
+            kind = f"import time; from pathlib import Path; print('Kind bereit', flush=True); time.sleep(1); Path({str(marker)!r}).touch()"
+            vater = (f"import subprocess,sys,time; subprocess.Popen([sys.executable, '-c', {kind!r}]); "
+                     f"time.sleep({5 if nach_timeout else 0.3})")
+            rc, dauer, _, _, ausgabe = sb._starten([sys.executable, "-c", vater], dict(os.environ), 0.5)
+            assert (rc != 0) == nach_timeout and dauer < 3 and "Kind bereit" in ausgabe, (rc, dauer, ausgabe)
+            time.sleep(1.1)
+            assert not marker.exists(), "Kindprozess lief nach dem Benchmark weiter"
 print("OK: Zeitlimit bei stillem und ausgebendem Prozess; reguläre Ausgabe bleibt erhalten")
 
 tmp = Path(tempfile.mkdtemp())

@@ -99,8 +99,8 @@ def _name(p, basis):
 def _starten(befehl, umgebung, zeitlimit):
     """Prozess mit Zeitlimit starten: (Rückgabe, Dauer s, CPU-Zeit s, RAM-Spitze MB, Ausgabe).
 
-    Unter POSIX beendet das Zeitlimit die Prozessgruppe; unter Windows nur den gestarteten Prozess.
-    CPU und RAM werden nur auf Systemen mit wait4 erfasst.
+    Unter POSIX wird die Prozessgruppe bereinigt; unter Windows versucht taskkill beim Zeitlimit den Prozessbaum
+    zu beenden, andernfalls wird nur der gestartete Prozess beendet. CPU und RAM werden nur mit wait4 erfasst.
     """
     t0 = time.perf_counter()
     with tempfile.TemporaryFile() as ausgabe:
@@ -111,6 +111,10 @@ def _starten(befehl, umgebung, zeitlimit):
             while True:
                 pid, status, ru = os.wait4(p.pid, os.WNOHANG)
                 if pid:
+                    try:
+                        os.killpg(p.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
                     break
                 rest = zeitlimit - (time.perf_counter() - t0)
                 if rest <= 0:
@@ -129,7 +133,13 @@ def _starten(befehl, umgebung, zeitlimit):
             try:
                 rc = p.wait(timeout=max(0, zeitlimit - (time.perf_counter() - t0)))
             except subprocess.TimeoutExpired:
-                p.kill()
+                try:
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, timeout=5, check=False)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+                if p.poll() is None:
+                    p.kill()
                 rc = p.wait()
         dauer = time.perf_counter() - t0
         ausgabe.seek(0)
