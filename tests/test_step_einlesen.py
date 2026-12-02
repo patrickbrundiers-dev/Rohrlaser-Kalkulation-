@@ -103,6 +103,29 @@ def _():
     assert [t.koerper for t in teile] == [1, 2, 3, 4]
 
 
+@fall("Synthetisches Rundrohr mit zwei Bohrungen bleibt nach räumlicher Drehung gleich")
+def _():
+    import erzeuge_testteile as et
+
+    rohr = et.rundrohr(60, 3, 500)
+    for z, durchmesser in ((150, 10), (320, 8)):
+        werkzeug = et.zylinder((0, 35, z), (0, -1, 0), durchmesser, 10)
+        rohr = et.cut(rohr, werkzeug)
+    with tempfile.TemporaryDirectory() as tmp:
+        pfad = Path(tmp)
+        et.schreibe(rohr, "original", pfad)
+        et.schreibe(et.drehe_beliebig(rohr), "gedreht", pfad)
+        original, gedreht = (analysiere_datei(pfad / f"{name}.step")[0] for name in ("original", "gedreht"))
+
+    for teil in (original, gedreht):
+        assert teil.profilform == "Rundrohr", teil.profilform
+        assert teil.innen_konturen == 2, teil.innen_konturen
+        nah(teil.abm_a, 60, 0.01, "Durchmesser")
+        nah(teil.wandstaerke, 3, 0.01, "Wand")
+        nah(teil.laenge, 500, 0.01, "Länge")
+    nah(gedreht.volumen, original.volumen, 0.01, "Volumen bei Drehung")
+
+
 @fall("STEP-Import.exe-Ausgabe: nicht messbare Körper und defekte Dateien stehen als Zeile drin")
 def _():
     with tempfile.TemporaryDirectory() as tmp:
