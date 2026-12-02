@@ -32,6 +32,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -1357,6 +1358,12 @@ def dienst(s, ausgabe=print, aufruf=None):
     ablage_ = _ablage_hier(s, info, ausgabe)
     ablage_.mkdir(parents=True, exist_ok=True)
     gesehen = set()
+    if getattr(sys, "frozen", False):           # Messprogramm, das ein Fernupdate über den alten Dienst brachte
+        from . import server_fernupdate
+        try:
+            server_fernupdate.rechenteile_entfernen(Path(sys.executable).parent, ausgabe)
+        except OSError as e:
+            ausgabe(f"Dienst: Messprogramm nicht entfernt: {e}")
 
     waechter = server_dienst.Waechter(s, verbinden, lambda: s.verwalter_verbinden(DATENBANK), VERSION, ausgabe)
 

@@ -135,8 +135,21 @@ p = fu.nur_infrastruktur(inst, online, plan)
 assert p["neu"] == ["Rohrlaser-Angebotskalkulation.exe"] and p["pakete"] == ["p1"] and p["groesse"] == 10, p
 assert p["weg"] == ["STEP-Import/STEP-Import.exe", "STEP-Import/_internal/OCP.pyd"], p["weg"]
 assert fu.am_server_ausgeschlossen("STEP-Import\\x.dll") and not fu.am_server_ausgeschlossen("pgsql/bin/x.dll")
+# Übergang (Codex-Review #767): Fernupdate über den alten Dienst brachte STEP-Import mit, der neue Dienst nimmt es
+# beim Start ganz heraus (erst umbenennen, dann löschen; ein halber Rest eines früheren Laufs geht mit)
+(inst / "STEP-Import.weg123").mkdir()
+(inst / "STEP-Import.weg123" / "x.dll").write_bytes(b"rest")
+(inst / "pgsql").mkdir()
+(inst / "pgsql" / "bleibt.dll").write_bytes(b"pg")
+meld = []
+assert fu.rechenteile_entfernen(inst, meld.append) == ["STEP-Import"], meld
+assert not (inst / "STEP-Import").exists() and not list(inst.glob("STEP-Import*")), list(inst.iterdir())
+assert (inst / "pgsql" / "bleibt.dll").is_file()
+assert fu.rechenteile_entfernen(inst, meld.append) == []
+assert "rechenteile_entfernen" in dienst_fn
 ok("Server-Setup ohne STEP-Import (Ausschluss, Rest wird gelöscht, Build prüft es); Server-Update installiert "
-   "STEP-Import nicht und räumt einen alten Rest weg")
+   "STEP-Import nicht und räumt einen alten Rest weg; nach dem Übergang über den alten Dienst nimmt der neue "
+   "Dienst es beim Start heraus")
 
 # Programmprüfung: Server ohne STEP-Import-Ordner ist kein Befund, ein halber Ordner schon
 pr = tmp / "pruef"

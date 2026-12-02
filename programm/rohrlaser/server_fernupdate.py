@@ -407,6 +407,36 @@ def nur_infrastruktur(ordner, online, plan):
                 entpackt=sum(online["dateien"][r]["groesse"] for r in neu))
 
 
+WEG_ENDUNG = ".weg"
+
+
+def rechenteile_entfernen(ordner, ausgabe=print):
+    """Rechenkomponenten aus dem Programmordner des Servers nehmen, die ein Fernupdate über den alten Dienst
+    (Server bis 0.9.612, dessen Installer nur_infrastruktur noch nicht kennt) mitgebracht hat (Codex-Review #767).
+    Erst als Ganzes umbenennen (gelingt nur, wenn nichts davon geöffnet ist; dann fehlt der Ordner für die
+    Echtheitsprüfung ganz und ist kein Befund), dann löschen. Gelingt das Umbenennen nicht, bleibt alles, wie es ist:
+    das Programm prüft den vollständigen Ordner weiter und das nächste Update nimmt ihn heraus. Nur Programmdateien,
+    nie Daten. Ergebnis: Liste der entfernten Ordner."""
+    ordner = Path(ordner)
+    entfernt = []
+    for a in NICHT_AM_SERVER:
+        basis = ordner / a.rstrip("/")
+        for rest in ordner.glob(basis.name + WEG_ENDUNG + "*"):     # Rest eines früheren, halb gelöschten Laufs
+            shutil.rmtree(rest, ignore_errors=True)
+        if not basis.is_dir() or basis.is_symlink():
+            continue
+        ziel = basis.with_name(f"{basis.name}{WEG_ENDUNG}{int(time.time())}")
+        try:
+            basis.rename(ziel)
+        except OSError as e:
+            ausgabe(f"Dienst: {basis.name} bleibt vorerst (gesperrt: {e}); das nächste Update nimmt es heraus.")
+            continue
+        shutil.rmtree(ziel, ignore_errors=True)
+        entfernt.append(basis.name)
+        ausgabe(f"Dienst: {basis.name} aus dem Programmordner entfernt (der Server rechnet nicht).")
+    return entfernt
+
+
 def ausfuehren(rechner, a, server, ordner=None, starten=None):
     """Auftrag „server_update“ am Server (vom Server-Dienst). Ergebnis: Endzustand; nach einem Tausch setzt der
     Dienst rechner.beenden = True (der neue startet über Neustart.cmd). Nur Update-Dateien (--quelle datei)."""
