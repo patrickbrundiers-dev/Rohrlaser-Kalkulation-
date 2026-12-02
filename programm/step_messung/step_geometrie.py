@@ -440,16 +440,38 @@ def lies_iges_info(pfad):
     if shape is None or shape.IsNull() or not _liste(shape, TopAbs_FACE):
         raise ValueError("IGES-Datei nicht lesbar (leer oder kein IGES)" + (": " + "; ".join(fehler[:3]) if fehler else ""))
     koerper = [("Volumenkörper", _solid_analytisch(TopoDS.Solid(x))) for x in _liste(shape, TopAbs_SOLID)]
-    lose = []
+    roh = []
     ex = TopExp_Explorer(shape, TopAbs_FACE, TopAbs_SOLID)
     while ex.More():
-        lose.append(_analytisch(TopoDS.Face(ex.Current())))
+        roh.append(TopoDS.Face(ex.Current()))
         ex.Next()
-    if lose:
-        koerper += _naehen(lose)
+    for gruppe in _iges_ebenen(r, roh):
+        koerper += _naehen([_analytisch(f) for f in gruppe])
     info = dict(einheit=_iges_einheit(pfad), meldungen=list(dict.fromkeys(fehler))[:20], baugruppe=len(koerper) > 1,
                 struktur=None, bauteile={})
     return koerper, info
+
+
+def _iges_ebenen(r, flaechen):
+    """Lose Flächen nach der IGES-Ebene (Level) ihres Eintrags gruppiert, in der Reihenfolge des ersten Auftretens.
+    SolidWorks legt jedes Teil auf eine eigene Ebene (Bühler-Bühne 01.12.2026: 397 Teile auf 397 Ebenen). Alle
+    Flächen zusammen genäht ließ sich berührende Teile zu einem Körper verwachsen (Rohrrahmen mit Gitterrost, je bis
+    280 s Messung ohne Ergebnis) und Ringflächen an Rohrenden übrig. Liegen alle Flächen auf einer Ebene (oder ist
+    keine lesbar), bleibt es bei einer Gruppe – wie vorher."""
+    gruppen = {}
+    try:
+        tr = r.WS().TransferReader()
+        for f in flaechen:
+            # 1 = Fläche ist selbst Ergebnis eines Eintrags (eigene Dateien), -1 = auch innerhalb eines Ergebnisses
+            # (SolidWorks: Flächen als Teil getrimmter Flächen bzw. Untergruppen)
+            ent = tr.EntityFromShapeResult(f, 1) or tr.EntityFromShapeResult(f, -1)
+            ebene = ent.Level() if ent is not None and hasattr(ent, "Level") else None
+            gruppen.setdefault(ebene, []).append(f)
+    except Exception:  # Ebenen sind Zusatz: dann alle Flächen zusammen
+        return [flaechen] if flaechen else []
+    if len(gruppen) < 2 or None in gruppen:
+        return [flaechen] if flaechen else []
+    return list(gruppen.values())
 
 
 def _iges_einheit(pfad):
@@ -713,6 +735,7 @@ def _naehen(flaechen, tol=0.01):
                 fix = ShapeFix_Solid(ms.Solid())
                 fix.Perform()
                 sol = _liste(fix.Shape(), TopAbs_SOLID)
+                sol = _ohne_natuerliche_grenze(ms.Solid(), sol)
                 if sol and BRepCheck_Analyzer(sol[0]).IsValid():
                     out.append(("aus Flächenmodell genäht", TopoDS.Solid(sol[0])))
                     continue
@@ -723,6 +746,29 @@ def _naehen(flaechen, tol=0.01):
         TopExp.MapShapes_s(sh, TopAbs_FACE, in_schalen)
     out += [("Flächenmodell offen", f) for f in _liste(erg, TopAbs_FACE) if not in_schalen.Contains(f)]
     return out
+
+
+def _ohne_natuerliche_grenze(roh, sol, rel=0.01):
+    """Reparierter Körper (Liste wie _liste) prüfen: hat ShapeFix das Volumen deutlich verändert, war es fast immer
+    eine hinzugefügte natürliche Flächengrenze (Bühler-Bühne 01.12.2026: Rohrbogen aus IGES, Torusflächen bekamen
+    den vollen Ring als Grenze, 263.289 statt 37.613 mm³; die Messung lief danach 5-11 min ohne Maße). Dann ohne diese
+    Reparatur wiederholen und nehmen, wenn das Volumen dem genähten Körper entspricht und er gültig ist. Sonst bleibt
+    der Körper wie repariert."""
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.ShapeFix import ShapeFix_Solid
+    try:
+        v0 = abs(_volumen(roh))
+        if not sol or v0 <= 0 or abs(abs(_volumen(sol[0])) - v0) <= rel * v0:
+            return sol
+        fix = ShapeFix_Solid(TopoDS.Solid(roh))
+        fix.FixShellTool().FixFaceTool().FixAddNaturalBoundMode = 0
+        fix.Perform()
+        neu = _liste(fix.Shape(), TopAbs_SOLID)
+        if neu and abs(abs(_volumen(neu[0])) - v0) <= rel * v0 and BRepCheck_Analyzer(neu[0]).IsValid():
+            return neu
+    except Exception:  # Zusatzprüfung: im Zweifel der Körper wie repariert
+        pass
+    return sol
 
 
 def lies_step(pfad):

@@ -4429,6 +4429,12 @@ def kapitel_step(i):
            "Ringflächen an Rohrenden), entsteht beim Nähen ein „Körper“ ohne Volumen: er steht mit dem Hinweis "
            "<i>Doppelfläche ohne Volumen … nicht messbar</i> in der Liste und wird nicht gemessen (spart je Fläche "
            "2–5 s).")
+    i.text("Seit 0.9.611 näht das Programm die Flächen einer IGES-Datei <b>je IGES-Ebene</b> (Level): SolidWorks legt "
+           "jedes Teil auf eine eigene Ebene. Vorher wurden alle Flächen zusammen genäht, und Teile, die sich berühren "
+           "(Rohrrahmen am Gitterrost, Rohrende am Blech), wuchsen zu einem nicht messbaren Körper zusammen. Liegen "
+           "alle Flächen auf einer Ebene, wird wie bisher alles zusammen genäht. Rohrbögen aus IGES (Endringe als Vieleck, "
+           "Bogen als Torus) bleiben beim Nähen jetzt ein 90°-Bogen und werden als Biegerohr gemessen; vorher machte die "
+           "Reparatur nach dem Nähen daraus einen vollen Ring (Messung 5–11 Minuten ohne Maße).")
     i.liste("Im Angebot auf das gestrichelte Feld <b>STEP / DXF</b> klicken (oder Menü "
             "<i>STEP importieren …</i>, Strg+I) und die Dateien wählen (Mehrfachauswahl mit Strg oder Umschalt). Im "
             "Dialog des Felds lassen sich STEP- und DXF-Dateien zugleich wählen: die STEP-Dateien gehen in den "

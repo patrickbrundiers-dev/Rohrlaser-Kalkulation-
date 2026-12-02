@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.611", "<b>IGES aus SolidWorks: Teile getrennt, Rohrbögen richtig</b>: Das Programm näht die Flächen einer "
+                "IGES-Datei je IGES-Ebene (SolidWorks legt jedes Teil auf eine eigene Ebene). Sich berührende Teile "
+                "wachsen nicht mehr zu einem Körper zusammen. Rohrbögen bleiben beim Nähen ein Bogen und werden als "
+                "Biegerohr gemessen (vorher voller Ring, 5–11 Minuten ohne Maße). Bühler-Bühne: 397 Teile alle mit "
+                "Maßen in knapp 10 Minuten statt 216 Mischkörpern in 22 Minuten.",
+     "IGES je Ebene genäht, Rohrbögen als Biegerohr"],
     ["0.9.610", "<b>Abwicklungskern schneller und genauer</b>: Die STEP-Messung rechnet Flächeninhalt, Volumen und die "
                 "Bewertung der Rohrenden nur noch einmal (reine Messzeit der 170 Prüfteile etwa 19 % kürzer, Ergebnisse "
                 "in jeder Stelle gleich). Beim Rundrohr liegt jede Kontur jetzt exakt über den Kreis am Umfang (u = "
