@@ -114,7 +114,10 @@ def neben(datei, endung):
 def ablage_lokal(server, info=None):
     """Ablage am Server auf diesem Rechner: der eingetragene Pfad, wenn er hier erreichbar ist, sonst
     <Server-Ordner>/Ablage (wie der Rechner am Server)."""
+    from . import netzschutz
     eingetragen = str((info or {}).get("ablage") or "").strip()
+    if eingetragen and not netzschutz.pfad_intern(eingetragen):     # alter Eintrag außerhalb des Firmennetzes
+        eingetragen = ""
     return Path(eingetragen) if eingetragen and Path(eingetragen).is_dir() else server.ablage_ordner()
 
 
@@ -237,6 +240,11 @@ def ziel2_setzen(server, pfad):
     """Zweites Ziel eintragen (leer = keins). Der Ordner muss erreichbar und beschreibbar sein."""
     pfad = str(pfad or "").strip()
     if pfad:
+        from . import netzschutz        # nur im Firmennetz (Audit 02.12.2026)
+        try:
+            netzschutz.pfad_pruefen(pfad)
+        except netzschutz.NachAussenGesperrt as e:
+            raise SicherungFehler(str(e)) from e
         o = Path(pfad)
         try:
             o.mkdir(parents=True, exist_ok=True)
@@ -252,7 +260,14 @@ def ziel2_setzen(server, pfad):
 
 def zweitkopie(datei, ziel2, ablage, behalten=BEHALTEN):
     """Abbild mit Begleitdateien nach ziel2 kopieren, jede Datei per SHA-256 nachprüfen, die Ablage dort spiegeln,
-    ältere Stände dort aufräumen. Ergebnis: dict(dateien, ablage, geloescht); SicherungFehler bei Abweichung."""
+    ältere Stände dort aufräumen. Ergebnis: dict(dateien, ablage, geloescht); SicherungFehler bei Abweichung.
+    Vor jeder Kopie wird das Ziel erneut geprüft: ein (alter) Eintrag außerhalb des Firmennetzes wird abgewiesen
+    (Audit 02.12.2026); das zählt wie ein Fehler des zweiten Ziels und warnt die Verwalter."""
+    from . import netzschutz
+    try:
+        netzschutz.pfad_pruefen(ziel2)
+    except netzschutz.NachAussenGesperrt as e:
+        raise SicherungFehler(str(e)) from e
     ziel2 = Path(ziel2)
     ziel2.mkdir(parents=True, exist_ok=True)
     kopiert = []

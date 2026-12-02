@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.612", "<b>Supportpaket 02.12.: kein Lesemodus mehr durch Reste alter Versionen</b>: Nach dem Entpacken von "
+    ["0.9.613", "<b>Supportpaket 02.12.: kein Lesemodus mehr durch Reste alter Versionen</b>: Nach dem Entpacken von "
                 "0.9.608 über den alten Ordner blieb <i>update_netz…pyd</i> liegen, die Prüfung der Programmdateien "
                 "meldete sie als fremd und das Programm lief im Lesemodus. Reste gelöschter Module zählen jetzt nicht "
                 "mehr und werden beim Start und beim Update weggeräumt ([[lizenz]]). Schweißbaugruppe mit vielen "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Flächen schneller gerechnet, bitgleich). Voller Datenträger beim Merker steht ROT in der Diagnose. "
                 "Prüfdialog und 3D der Baugruppe melden im Zeitwächter ihre Abschnitte.",
      "Kein Lesemodus durch Reste alter Versionen, Schweißbaugruppe schneller"],
+    ["0.9.612", "<b>Server: nur Firmennetz, auch für Datenbank und Ablage</b>: Das Programm prüft jetzt auch die "
+                "Verbindung zum Datenbank-Server, die Ablage am Server und das zweite Sicherungsziel vorher: liegen "
+                "sie außerhalb des Firmennetzes, wird nicht verbunden. Der Server gibt Anmeldungen nie mehr für "
+                "„alle“ oder öffentliche Netze frei (auch nicht aus einer alten Einstellung), der Assistent nimmt für "
+                "die Firewall kein „Any“ mehr an, die Serversuche antwortet nur im Firmennetz, und die "
+                "Serververwaltung warnt, wenn der Server-Rechner eine öffentliche Adresse hat. Das IT-Handbuch listet, "
+                "was der Server von selbst tut (nichts davon geht nach außen) ([[it_freigabe]]).",
+     "Server: Datenbank, Ablage, Sicherungsziel und Freigaben nur im Firmennetz."],
     ["0.9.611", "<b>IGES aus SolidWorks: Teile getrennt, Rohrbögen richtig</b>: Das Programm näht die Flächen einer "
                 "IGES-Datei je IGES-Ebene (SolidWorks legt jedes Teil auf eine eigene Ebene). Sich berührende Teile "
                 "wachsen nicht mehr zu einem Körper zusammen. Rohrbögen bleiben beim Nähen ein Bogen und werden als "

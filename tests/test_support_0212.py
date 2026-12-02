@@ -1,4 +1,4 @@
-"""Supportpaket Patrick 02.12.2026 (0.9.608, 0.9.612):
+"""Supportpaket Patrick 02.12.2026 (0.9.608, behoben in 0.9.613):
 
 L1 Lesemodus „update_netz.cp312-win_amd64.pyd fremd“: 0.9.608 über den Ordner von 0.9.600 entpackt, das seit #752
    gelöschte Modul blieb liegen (Prüfung und Wegräumen in tests/test_echtheit.py).

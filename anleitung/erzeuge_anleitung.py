@@ -788,7 +788,7 @@ def kapitel_start(i):
             "Berechnungen mit ungültigem Ergebnis, Rechnungen über 15 s oder oft über 1 s, viele unnötige "
             "Mehrfachberechnungen, Arbeitsspeicher über 1.500 MB, langsame Datenbank (im Mittel über 20 ms oder "
             "viele Anweisungen über 100 ms), unerwartete Fehler, ausgeschalteter Merker über den Neustart (seit "
-            "0.9.612 ROT mit eigener Zeile, wenn der Datenträger voll war), "
+            "0.9.613 ROT mit eigener Zeile, wenn der Datenträger voll war), "
             "Hintergrundaufgaben, die länger als 10 Minuten laufen, und Hänger der Oberfläche über 10 s. Ohne "
             "Auffälligkeit steht dort <i>keine Auffälligkeiten</i>.",
             "<b>Neue Zeilen:</b> Rechenzeit der Staffeln, Antwortzeiten der Datenbank in Stufen (bis 1 ms, 10 ms, "
@@ -17207,6 +17207,9 @@ def kapitel_pflege(i):
             "<b>Firmennetz mit öffentlichen Adressen</b>: Die IT trägt die eigenen Netze in die Datei "
             "<i>Netz-intern.txt</i> im Programmordner ein (je Zeile ein Netz, z. B. <i>193.24.0.0/16</i>) oder in "
             "die Umgebungsvariable <i>RL_NETZ_INTERN</i>.",
+            "<b>Auch geprüft</b> (ab 0.9.612): die Verbindung zum Datenbank-Server, die Ablage am Server und das "
+            "zweite Sicherungsziel. Liegt eins davon außerhalb des Firmennetzes, verbindet sich das Programm nicht "
+            "bzw. nimmt den Pfad nicht an. Der Server gibt Anmeldungen nie für „alle“ oder öffentliche Netze frei.",
             "<b>Abgeschaltet</b>: Live-Frachttarife (Speditions-Schnittstelle), OCI- und Shop-Abfragen bei "
             "Lieferanten, Browser-Links ins Internet und die Online-Update-Suche. Preislisten als Datei gehen weiter.",
             "<b>Diagnose</b> (Update-Center → Diagnose → <b>Diagnose starten</b>): prüft Schreibrecht, "
@@ -18259,7 +18262,7 @@ def kapitel_lizenz(i):
             "signierten Dateiliste des letzten Updates. Wurde eine davon ausgetauscht oder gelöscht, geht es in den "
             "Lesemodus (Grund unten rechts). Abhilfe: das Programm neu installieren bzw. das ZIP neu entpacken, die "
             "Daten bleiben dabei erhalten. Ältere Installationen bekommen die Signatur mit dem nächsten Update.",
-            "<b>Reste früherer Versionen</b> (seit 0.9.612): Wird ein neuer Stand von Hand über den alten "
+            "<b>Reste früherer Versionen</b> (seit 0.9.613): Wird ein neuer Stand von Hand über den alten "
             "Programmordner entpackt, bleiben Module liegen, die es nicht mehr gibt (am 02.12.2026 "
             "<i>update_netz…pyd</i> nach dem Umbau auf Update-Dateien). Solche Reste zählen nicht als veränderte "
             "Programmdatei und führen nie in den Lesemodus; der Start räumt sie nach <i>_update</i> weg, das Update "

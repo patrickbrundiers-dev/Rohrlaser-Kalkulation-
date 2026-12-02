@@ -46,7 +46,7 @@ A_SICHERN = "sichern"
 AUFTRAG_ARTEN = (A_SICHERN,)
 NETZ_DATEI = "server_netz.json"     # im Server-Ordner: {"netze": ["samenet"]}
 NETZ_VORGABE = ("samenet",)
-NETZ_WORTE = {"samenet", "samehost", "all"}
+NETZ_WORTE = {"samenet", "samehost"}
 HBA_ANFANG = "# >>> Rohrlaser-Kalkulation: Zugang aus dem Netz (schreibt das Programm, bitte nicht von Hand ändern)"
 HBA_ENDE = "# <<< Rohrlaser-Kalkulation"
 HBA_ALT = ("# Rohrlaser-Kalkulation: Arbeitsplätze im Netz nur mit TLS und Passwort",
@@ -354,6 +354,8 @@ def zustand_text(z):
         zeilen.append("Server-Dienst: noch kein Lebenszeichen (läuft „Rohrlaser-Server Rechner“?)")
     else:
         alt = d.get("alter_s") or 0
+        if netz_warnung(d):
+            zeilen.append("WARNUNG: " + netz_warnung(d))
         zeilen.append(f"Server-Dienst {'läuft' if alt < 3 * LEBENSZEICHEN_S else 'ANTWORTET NICHT'} auf "
                       f"{d.get('rechner')} (Lebenszeichen vor {alt:.0f} s, Version {d.get('version') or '–'})")
         zeilen.append(f"Rechner: CPU {'–' if d.get('cpu') is None else str(d['cpu']).replace('.', ',') + ' %'}, "
@@ -364,6 +366,27 @@ def zustand_text(z):
 
 
 # ------------------------------------------------------------------------------------------------ Netz (pg_hba)
+def oeffentliche_adressen():
+    """Öffentliche Adressen dieses Rechners (nur lokale Auflösung, kein Netzverkehr nach außen). Hat der Server eine,
+    deckt „samenet“ bzw. „LocalSubnet“ auch dieses öffentliche Netz ab: die Verwaltung warnt dann (Audit 02.12.2026)."""
+    from . import netzschutz
+    try:                                    # IPv4 und IPv6 (samenet gilt für beide)
+        ips = {str(i[4][0]).split("%", 1)[0] for i in socket.getaddrinfo(socket.gethostname(), None)}
+    except OSError:
+        return []
+    return sorted(ip for ip in ips if not netzschutz.intern(ip))
+
+
+def netz_warnung(d):
+    """Warntext aus einem Lebenszeichen d, wenn „samenet“ freigegeben ist und der Server eine öffentliche Adresse hat
+    (sonst ''): dann gäbe samenet auch dieses öffentliche Netz frei."""
+    oeff = (d or {}).get("oeffentlich") or []
+    if not oeff or not any(str(n).lower() in NETZ_WORTE for n in (d.get("netze") or [])):
+        return ""
+    return (f"Der Server-Rechner hat eine öffentliche Adresse ({', '.join(oeff)}). „samenet“ gibt dann auch dieses Netz "
+            "frei: bitte das Firmennetz ausdrücklich eintragen (--server netz --netz 192.168.1.0/24).")
+
+
 def netze_lesen(server):
     try:
         d = json.loads((Path(server.daten) / NETZ_DATEI).read_text(encoding="utf-8"))
@@ -374,19 +397,27 @@ def netze_lesen(server):
 
 
 def netz_pruefen(netz):
-    """Ein Eintrag für pg_hba.conf: samenet, samehost, alle (= jedes Netz) oder ein Netz wie 192.168.1.0/24.
-    Ergebnis: Liste der Einträge (alle -> IPv4 und IPv6). ValueError bei Unsinn."""
+    """Ein Eintrag für pg_hba.conf: samenet, samehost oder ein Netz im Firmennetz wie 192.168.1.0/24.
+    Ergebnis: Liste der Einträge. ValueError bei Unsinn und bei Netzen außerhalb des Firmennetzes: „alle“
+    (0.0.0.0/0) und öffentliche Netze gibt es nicht mehr (Audit 02.12.2026, keine Verbindung nach außen); ein
+    Firmennetz mit öffentlichen Adressen trägt die IT in Netz-intern.txt ein (netzschutz)."""
+    from . import netzschutz
     n = str(netz).strip()
     if n.lower() in ("alle", "all", "*"):
-        return ["0.0.0.0/0", "::/0"]
+        raise ValueError("„alle“ würde Anmeldungen aus dem Internet zulassen. Nur Netze im Firmennetz, z. B. samenet "
+                         "oder 192.168.1.0/24.")
     if n.lower() in NETZ_WORTE:
         return [n.lower()]
     if n.lower() == "localsubnet":          # Begriff der Windows-Firewall
         return ["samenet"]
     try:
-        return [str(ipaddress.ip_network(n, strict=False))]
+        netz_ = ipaddress.ip_network(n, strict=False)
     except ValueError:
-        raise ValueError(f"„{n}“ ist kein Netz (Beispiele: samenet, 192.168.1.0/24, alle).") from None
+        raise ValueError(f"„{n}“ ist kein Netz (Beispiele: samenet, 192.168.1.0/24).") from None
+    if not netzschutz.netz_intern(netz_):
+        raise ValueError(f"{netz_} liegt außerhalb des Firmennetzes. Nur private Netze (10.x, 172.16-31.x, 192.168.x) "
+                         "oder Netze aus Netz-intern.txt.")
+    return [str(netz_)]
 
 
 def netze_setzen(server, netze):
@@ -420,7 +451,12 @@ def hba_abschnitt(netze, verwalter, gesperrt=()):
         elif art == "kuerzel" and re.fullmatch(r"rl_[a-z0-9_]+", wert or ""):
             z.append(f'hostssl all "{wert}" all reject   # Fehlversuche, gesperrt bis {bis}')
     for n in netze:
-        for e in netz_pruefen(n):
+        try:
+            eintraege = netz_pruefen(n)
+        except ValueError:                  # z. B. altes „alle“ in server_netz.json: nie freigeben
+            z.append(f"# nicht freigegeben (außerhalb des Firmennetzes oder ungültig): {str(n)[:60]!r}")
+            continue
+        for e in eintraege:
             z.append(f"hostssl all all {e} scram-sha-256")
     z.append(HBA_ENDE)
     return "\n".join(z) + "\n"
@@ -807,7 +843,8 @@ class Waechter:
             if time.monotonic() - self._zuletzt >= LEBENSZEICHEN_S:
                 self.vorher = systemwerte(self.server.daten, self.vorher)
                 lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server),
-                                        zertifikate=self.zertifikate_kurz()), self.seit, self.version)
+                                        zertifikate=self.zertifikate_kurz(),
+                                        oeffentlich=oeffentliche_adressen()), self.seit, self.version)
                 self._zuletzt = time.monotonic()
                 self.sicherungen_melden(con)
             for login, adresse in fehlversuche(self.leser.neue_zeilen()):
