@@ -945,8 +945,9 @@ class LizenzStelle:
             try:
                 if self.hauptadmin_noetig():    # Anmeldung folgt gleich: kein echter Lesemodus (Supportpaket 02.12.)
                     text += " – Hauptadmin-Anmeldung steht aus"
-            except Exception:       # noqa: BLE001 – nur Protokolltext
-                pass
+            except Exception as e:      # noqa: BLE001 – nur Protokolltext
+                from . import protokoll as fehlerprotokoll
+                fehlerprotokoll.warnung(f"Lizenzprotokoll: Hauptadmin-Anmeldung nicht prüfbar ({e})")
         else:
             text = (f"Zustand: {z.stufe}, Lizenz {i.get('lizenz_id', '?')}"
                     + (f", Platz {i['aktivierung_id']}" if i.get("aktivierung_id") else "")
