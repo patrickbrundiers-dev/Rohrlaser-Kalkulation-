@@ -12,4 +12,4 @@ applyTo: "programm/rohrlaser/lizenz*.py,programm/rohrlaser/update*.py,programm/r
 - Workflows: Actions auf Commit-SHA gepinnt, nur nötige Rechte, **keine KI-API-Aufrufe**, keine produktiven Secrets
   in Pull-Request-Läufen. Ein PR löst nie ein produktives Release aus; Releases startet nur Patrick.
 - Pflichttests: `tests/test_rlupdate_offline.py`, `tests/test_update_signatur.py`, `tests/test_lizenz_sicherheit.py`,
-  `tests/test_server_netz_aussen.py`, `tests/test_ki_regeln.py`.
+  `tests/test_server_netz_aussen.py`, `tests/test_ki_regeln.py`, `tests/test_keine_geheimnisse.py`.

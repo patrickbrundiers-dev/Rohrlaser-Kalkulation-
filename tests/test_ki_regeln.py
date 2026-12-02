@@ -3,7 +3,8 @@
 - AGENTS.md, CLAUDE.md und .github/copilot-instructions.md sind vorhanden und verweisen aufeinander; die
   Zweig-Präfixe claude/, copilot/, codex/, patrick/ stehen in AGENTS.md; Copilot mergt nie.
 - Jede .github/instructions/*.instructions.md hat einen Kopf mit applyTo, jedes Muster trifft mindestens eine Datei.
-- Jeder Agent in .github/agents/ hat name und description und hat nur die Werkzeuge read und search (kein edit, kein shell).
+- Jeder Agent in .github/agents/ hat name und description; die Prüf-Agenten (*-reviewer) haben nur read und search,
+  der Koordinator rohrlaser-lead-engineer zusätzlich edit/shell, aber kein web; alle mergen nie.
 - Jede Issue-Vorlage hat name und about.
 - Alle relativen Markdown-Links und alle in Backticks genannten Repository-Pfade in den neuen Dateien existieren.
 - Kein Workflow ruft eine KI-API auf (Zusammenarbeit ohne zusätzliche API-Kosten, keine KI in GitHub Actions);
@@ -84,16 +85,30 @@ def instruktionen():
 
 def agenten():
     dateien = sorted((GH / "agents").glob("*.agent.md"))
-    if {d.name for d in dateien} < {"code-reviewer.agent.md", "geometry-reviewer.agent.md", "security-reviewer.agent.md"}:
+    if not {"code-reviewer.agent.md", "geometry-reviewer.agent.md", "security-reviewer.agent.md",
+            "rohrlaser-lead-engineer.agent.md"} <= {d.name for d in dateien}:
         fehler("Prüf-Agenten fehlen in .github/agents/")
     for d in dateien:
         k = kopf(d) or {}
         if not k.get("name") or not k.get("description"):
             fehler(f"{d.name}: name/description fehlt")
         werkzeuge = set(re.findall(r"[\w-]+", k.get("tools", "")))
-        if not werkzeuge or werkzeuge - {"read", "search"}:
-            fehler(f"{d.name}: Prüf-Agent nur mit read/search (kein edit/shell, die Dateien ändern können)")
-    ok(f"{len(dateien)} Prüf-Agenten nur mit Lesen und Suchen")
+        text = d.read_text(encoding="utf-8")
+        if d.name.endswith("-reviewer.agent.md"):
+            if not werkzeuge or werkzeuge - {"read", "search"}:
+                fehler(f"{d.name}: Prüf-Agent nur mit read/search (kein edit/shell, die Dateien ändern können)")
+        elif d.name == "rohrlaser-lead-engineer.agent.md":
+            if werkzeuge - {"read", "search", "edit", "shell"}:
+                fehler(f"{d.name}: nur read/search/edit/shell (kein web, keine weiteren Werkzeuge)")
+            for pflicht in ("AGENTS.md", "alleinige Freigabestelle", "mergen", "KI_AUFTRAEGE/CLAUDE",
+                            "PRUEFBERICHT.md", "ANALYSEBERICHT.md", "Hochrisiko"):
+                if pflicht not in text:
+                    fehler(f"{d.name}: Pflichtinhalt fehlt ({pflicht})")
+        else:
+            fehler(f"{d.name}: unbekannter Agent (Prüf-Agenten heißen *-reviewer, Koordinator rohrlaser-lead-engineer)")
+        if "nie" not in text.lower() or "merg" not in text.lower():
+            fehler(f"{d.name}: Hinweis „mergt nie“ fehlt")
+    ok(f"{len(dateien)} Agenten: Prüfer nur Lesen/Suchen, Koordinator ohne Web")
 
 
 def issue_vorlagen():

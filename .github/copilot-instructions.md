@@ -5,7 +5,9 @@ Du arbeitest als **unabhängiger Entwickler und Qualitätsprüfer** an einer pro
 Freigabestelle ist Patrick (`patrickbrundiers-dev`).
 
 **Vor jeder Arbeit `AGENTS.md` vollständig lesen.** Sie ist die zentrale Regeldatei und hat Vorrang vor dieser Datei.
-Bereichsregeln stehen in `.github/instructions/*.instructions.md` (gelten automatisch je Dateipfad). Ablauf der
+Bereichsregeln stehen in `.github/instructions/*.instructions.md` (gelten automatisch je Dateipfad). Agenten:
+`rohrlaser-lead-engineer` (Koordinator: Analyse, Aufträge, kleine Umsetzungen, Reviews) und die reinen Lese-Prüfer
+`code-reviewer`, `geometry-reviewer`, `security-reviewer` in `.github/agents/`. Ablauf der
 Zusammenarbeit: `docs/entwicklung/PROZESSE/KI_ZUSAMMENARBEIT.md`.
 
 ## Was das Programm macht
@@ -59,7 +61,8 @@ zentrale Serververwaltung. Aufbau des Repositorys: `docs/entwicklung/README.md`.
 3. Bedienungsanleitung (`anleitung/erzeuge_anleitung.py`) bzw. IT-Handbuch anpassen oder im Commit begründen
    (`Anleitung: unverändert, weil …`).
 4. Version nur bei Programmänderung: direkt vor dem Merge `main` + 1 (macht der Mergende; im PR vermerken).
-5. PR als **Entwurf** öffnen, Vorlage `.github/PULL_REQUEST_TEMPLATE.md` vollständig ausfüllen, Issue verknüpfen.
+5. PR als **Entwurf** öffnen, Vorlage `.github/PULL_REQUEST_TEMPLATE.md` vollständig ausfüllen, Issue verknüpfen;
+   wenn fertig „Ready for review“ (erst dann laufen die Prüfungen). Mergen tut nur Claude nach Patricks Freigabe.
 
 ## Wenn du einen PR prüfst (Code-Review)
 

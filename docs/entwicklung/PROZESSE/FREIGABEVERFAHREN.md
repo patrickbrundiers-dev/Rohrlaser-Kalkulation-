@@ -25,7 +25,7 @@ gilt nur, wenn sie mit Datum und Umfang in AGENTS.md Abschnitt 6 eingetragen ist
 
 ## GitHub-Schutz: heute und vorbereitet
 
-Ruleset „main schützen“ (Stand 02.12.2026, unverändert):
+Ruleset „main schützen“ (Stand 02.12.2026):
 
 | Einstellung | heute | Ziel laut Auftrag | Hinweis |
 |---|---|---|---|
@@ -34,13 +34,13 @@ Ruleset „main schützen“ (Stand 02.12.2026, unverändert):
 | Branch aktuell halten (strict) | nein | empfohlen | Jeder PR müsste vor dem Merge `main` hereinholen und neu testen; bei vielen parallelen PRs viele zusätzliche Läufe |
 | Force-Push verboten | ja | ja | – |
 | Löschen verboten | ja | ja | – |
-| Review-Diskussionen auflösen | nein | **ja, freigegeben 02.12.2026** | Patrick stellt um (siehe unten); Kommentare von Copilot/Codex müssen dann vor dem Merge aufgelöst sein |
+| Review-Diskussionen auflösen | **ja (seit 02.12.2026)** | ja | von Patrick eingeschaltet; Review-Kommentare (auch von Copilot/Codex) müssen vor dem Merge aufgelöst sein |
 | Umgehung (Bypass) | keine | keine | – |
 | Pflicht-Freigaben (Anzahl) | 0 | 0 | Patrick kann eigene PRs nicht freigeben (gleiches Konto) |
 | Code-Owner-Freigabe | nein | später | CODEOWNERS ist angelegt, Pflicht erst mit zweitem menschlichem Prüfer |
 | Automatisches Copilot-Review | nein | optional | Ruleset-Regel „Copilot code review“, verbraucht Copilot-Kontingent |
 
-**Umstellen „Review-Diskussionen auflösen“ (Patrick, einmalig):** GitHub → Repository → Settings → Rules →
+**„Review-Diskussionen auflösen“ (von Patrick am 02.12.2026 eingeschaltet, zum Nachlesen):** GitHub → Repository → Settings → Rules →
 Rulesets → „main schützen“ → bei „Require a pull request before merging“ den Haken **„Require conversation
 resolution before merging“** setzen → unten „Save changes“. Sonst nichts ändern (Pflicht-Freigaben bleiben 0).
 Claude kann Rulesets technisch nicht ändern (kein Schreibzugriff über die Sitzung).

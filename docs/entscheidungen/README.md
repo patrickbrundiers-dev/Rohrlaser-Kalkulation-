@@ -10,7 +10,7 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 | E-02 | Kein Zweig `develop`, `main` ist die Integrationsstufe | 29.11.2026 | gilt |
 | E-03 | Versionsreihe 0.9.x bleibt, 1.0.0 als Meilenstein | 29.11.2026 | gilt |
 | E-04 | Staging über Testkanal vor jedem produktiven Release | 29.11.2026 | gilt |
-| E-05 | Codex nur nach `AGENTS.md`, eigene Zweige, anfangs ohne Merge | 29.11.2026 | gilt |
+| E-05 | Codex nur nach `AGENTS.md`, eigene Zweige, anfangs ohne Merge | 29.11.2026 | gilt, Merge geschärft durch E-13 (Codex mergt nie) |
 | E-06 | Keine Umstrukturierung nach `src/…` | 29.11.2026 | gilt |
 | E-07 | PostgreSQL einzige Datenbank für Hauptdaten | 19.11.2026 | gilt |
 | E-08 | Zentraler Server zusätzlich zum Einzelplatz | 29.11.2026 | gilt |

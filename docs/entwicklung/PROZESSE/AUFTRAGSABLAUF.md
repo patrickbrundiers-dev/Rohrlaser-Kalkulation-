@@ -36,7 +36,8 @@ und öffnet einen PR als Entwurf (Vorlage ausfüllen, Issue verknüpfen). Label 
 
 Copilot prüft den **Diff und die Tests**, nicht nur die Beschreibung: Funktion, Fehlerfreiheit, Sicherheit,
 Performance, Datenbankverträglichkeit, Kompatibilität, Testabdeckung, Architektur, Doku, Regressionen. Hilfen:
-Agenten `code-reviewer`, `geometry-reviewer`, `security-reviewer` in `.github/agents/`. Ergebnis: Review am PR und
+Lese-Prüfer `code-reviewer`, `geometry-reviewer`, `security-reviewer` in `.github/agents/` (nur Lesen/Suchen);
+Phasen A, B und eigene Umsetzungen übernimmt der Koordinator `rohrlaser-lead-engineer`. Ergebnis: Review am PR und
 bei größeren Aufträgen Prüfbericht nach [VORLAGEN/PRUEFBERICHT.md](../VORLAGEN/PRUEFBERICHT.md). Label `copilot-review`.
 
 ## Phase E – Nachbesserung (Claude)

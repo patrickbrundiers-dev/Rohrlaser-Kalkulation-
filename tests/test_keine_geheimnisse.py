@@ -4,6 +4,9 @@
 - keine privaten Schlüssel (PEM-Kopf) und keine bekannten Token-Formen (GitHub, Anthropic, OpenAI, AWS, Slack)
   in irgendeiner eingecheckten Textdatei.
 
+Ergänzt die Prüfung S7 in tests/test_lizenz.py (Endungen .pem/.lizenz/.key und Schlüsseltext) um weitere Endungen und
+Token-Formen. Wie dort stehen die Suchmuster in Teilen, damit diese Datei sich nicht selbst findet.
+
 Geprüft werden die Dateien, die git kennt (eingecheckt oder vorgemerkt). Ohne git: alle Dateien unter dem Repository
 außer .git. Aufruf: python tests/test_keine_geheimnisse.py
 """
@@ -16,7 +19,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 VERBOTENE_ENDUNG = re.compile(r"\.(pem|key|p12|pfx|lizenz|ausweis|env)$|(^|/)id_(rsa|ed25519|ecdsa)$", re.I)
 # Muster in Teilen, damit diese Datei sich nicht selbst findet
 MUSTER = {
-    "privater Schlüssel": re.compile("-----BEGIN " + r"(RSA |EC |DSA |OPENSSH |ENCRYPTED )?" + "PRIVATE KEY-----"),
+    "privater Schlüssel": re.compile("-----BEGIN " + r"(RSA |EC |DSA |OPENSSH |ENCRYPTED )?" + "PRIVATE " + "KEY-----"),
     "GitHub-Token": re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})"),
     "Anthropic-Schlüssel": re.compile(r"\bsk-" + r"ant-[A-Za-z0-9_-]{20,}"),
     "OpenAI-Schlüssel": re.compile(r"\bsk-" + r"(proj-)?[A-Za-z0-9]{40,}"),

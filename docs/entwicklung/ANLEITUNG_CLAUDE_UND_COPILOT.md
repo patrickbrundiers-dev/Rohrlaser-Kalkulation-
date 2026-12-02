@@ -16,7 +16,7 @@ Kurzanleitung für Patrick, spätere Mitarbeiter und weitere Entwickler. Ausfüh
 | Ich will … | So geht's |
 |---|---|
 | etwas schnell umsetzen lassen | Im Claude-Projekt schreiben, wie bisher. Claude öffnet einen PR. |
-| erst wissen, was los ist | Issue → „New issue“ → **Copilot-Analyse**, Thema eintragen. Dann Copilot Chat: „Bearbeite Issue #… nach .github/copilot-instructions.md“ (oder Issue an Copilot zuweisen, falls im Tarif). |
+| erst wissen, was los ist (Copilot Chat mit Agent `rohrlaser-lead-engineer`) | Issue → „New issue“ → **Copilot-Analyse**, Thema eintragen. Dann Copilot Chat: „Bearbeite Issue #… nach .github/copilot-instructions.md“ (oder Issue an Copilot zuweisen, falls im Tarif). |
 | einen fertigen Auftrag an Claude geben | Issue „Claude-Entwicklungsauftrag“ (oft schreibt Copilot ihn). Wenn er passt: Label `ready-for-claude` setzen und Claude im Projekt sagen „Setze Auftrag #… um“. |
 | einen Fehler melden | Issue „Fehlerbericht“, Version und Schritte angeben, keine Kundendaten oder Lizenzdateien anhängen. |
 
@@ -42,7 +42,7 @@ Kurzanleitung für Patrick, spätere Mitarbeiter und weitere Entwickler. Ausfüh
 | Regeln für alle | `AGENTS.md` |
 | Regeln nur für Claude / Copilot | `CLAUDE.md` / `.github/copilot-instructions.md` |
 | Regeln je Bereich (STEP, Datenbank, Server …) | `.github/instructions/` |
-| Prüf-Agenten für Copilot | `.github/agents/` |
+| Copilot-Agenten: Koordinator `rohrlaser-lead-engineer`, Lese-Prüfer `*-reviewer` | `.github/agents/` |
 | Vorlagen für Issues und PR | `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` |
 | Aufträge, Berichte, Vorlagen | `docs/entwicklung/KI_AUFTRAEGE/`, `KI_BERICHTE/`, `VORLAGEN/` |
 | Abläufe | `docs/entwicklung/PROZESSE/` |
