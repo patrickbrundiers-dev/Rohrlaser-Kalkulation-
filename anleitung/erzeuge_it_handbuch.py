@@ -981,7 +981,8 @@ def kapitel_betrieb(i):
             "dabei weiter.",
             "Jede Programmdatei, die von der neuen Version abweicht, wird getauscht, egal wie viele Versionen "
             "dazwischen liegen; die alten Dateien bleiben bis zum nächsten Update in <i>_update\\alt</i>, bei einem "
-            "Fehler kommt alles zurück.",
+            "Fehler kommt alles zurück. Seit 0.9.613 räumt das Update auch Reste gelöschter Programm-Module weg (z. B. "
+            "nach einem von Hand über den alten Ordner entpackten Stand); sie führen nie in den Lesemodus.",
             "<i>_update\\Neustart.cmd</i> startet nach 5 Sekunden die Aufgabe <i>Rohrlaser-Server Rechner</i> neu, "
             "bei geänderten PostgreSQL-Dateien vorher den Dienst <i>Rohrlaser-Datenbank</i>. Verbundene "
             "Arbeitsplätze verlieren dabei kurz die Verbindung.",
