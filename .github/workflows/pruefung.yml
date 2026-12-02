@@ -6,7 +6,9 @@
 # - abhaengigkeiten: pip-audit über requirements.txt und programm/requirements.txt (bekannte Schwachstellen in den
 #   mitgelieferten Paketen; wöchentlich, von Hand und bei Pull Requests, die eine Paketliste ändern – Patrick 02.12.2026).
 # - aenderungen: stellt bei Pull Requests fest, ob Datenschicht oder Paketlisten geändert wurden, damit nur der
-#   passende Job läuft.
+#   passende Job läuft. Ändert ein PR nur diese Datei, läuft nur aenderungen (Probe, dass der Workflow gültig ist).
+#   !cancelled() statt always(): ohne PR (wöchentlich, von Hand) ist aenderungen übersprungen und postgres bzw.
+#   abhaengigkeiten laufen trotzdem; ein abgebrochener Lauf startet sie nicht mehr.
 # Lieferkette wie paket.yml: nur Leserechte, Actions auf Commit-SHAs gepinnt.
 name: Pruefung
 
@@ -27,6 +29,7 @@ on:
       - "werkzeuge/pg_testlauf.py"
       - "requirements*.txt"
       - "programm/requirements.txt"
+      - ".github/workflows/pruefung.yml"
 
 concurrency:
   group: pruefung-${{ github.event.pull_request.number || github.ref }}
@@ -64,7 +67,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: aenderungen
     if: >-
-      always() && (github.event_name != 'pull_request'
+      !cancelled() && (github.event_name != 'pull_request'
       || (!github.event.pull_request.draft && needs.aenderungen.outputs.datenschicht == 'ja'))
     timeout-minutes: 90
     steps:
@@ -131,7 +134,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: aenderungen
     if: >-
-      always() && (github.event_name != 'pull_request'
+      !cancelled() && (github.event_name != 'pull_request'
       || (!github.event.pull_request.draft && needs.aenderungen.outputs.pakete == 'ja'))
     timeout-minutes: 15
     steps:
