@@ -667,6 +667,72 @@ def sicherer_pfad(rel):
     return teile[0].casefold() not in {n.casefold() for n in NIE}
 
 
+# Eigene Module, die es in früheren Ständen gab und die im Quelltext gelöscht sind (Supportpaket 02.12.2026: nach dem
+# Entpacken von 0.9.608 über den alten Programmordner blieb update_netz.cp312-win_amd64.pyd liegen, die Echtheits-
+# prüfung meldete sie als fremd -> Lesemodus). Nichts importiert sie mehr: ein liegengebliebener Rest ist harmlos,
+# kein Befund, und wird beim Start bzw. beim Update weggeräumt. Beim Löschen eines Moduls hier eintragen
+# (tests/test_echtheit.py vergleicht mit der Git-Historie).
+FRUEHERE_MODULE = frozenset({
+    "auftrag_fenster", "auftrag_spalten", "dokumente", "dokumente_dialog", "handy_export", "mappe_import",
+    "nachfassen", "nesting_3d", "update_netz", "werkzeuge",
+    # früheres Paket zugang/ (heute Module zugang_*.py): ein liegengebliebener Ordner überdeckt das heutige Modul
+    # zugang beim Import – zählt nur als Rest, wenn er sich wegräumen ließ (echtheit.pruefen)
+    "zugang/__init__", "zugang/ausweis", "zugang/authentifizierung", "zugang/berechtigung", "zugang/protokoll",
+    "zugang/pruefstelle", "zugang/sitzungen"})
+RESTE_ORDNER = ("_internal/rohrlaser", "STEP-Import/_internal/rohrlaser")
+RESTE_ENDUNGEN = (".py", ".pyc", ".pyd", ".so")
+
+
+def rest_name(rel):
+    """Modulname eines Pfads in einem der eigenen Ordner ('zugang/ausweis' für …/zugang/ausweis.cp312-….pyd) oder
+    None (anderer Ordner, keine Moduldatei)."""
+    rel = str(rel).replace("\\", "/")
+    for o in RESTE_ORDNER:
+        if rel.casefold().startswith(o.casefold() + "/"):
+            innen = rel[len(o) + 1:]
+            if not innen.lower().endswith(RESTE_ENDUNGEN) or "__pycache__" in innen.split("/"):
+                return None
+            teile = innen.split("/")
+            return "/".join(teile[:-1] + [teile[-1].split(".")[0]])
+    return None
+
+
+def ist_rest(rel):
+    """True für eine Datei eines früheren, gelöschten eigenen Moduls (FRUEHERE_MODULE) in einem der eigenen Ordner."""
+    return rest_name(rel) in FRUEHERE_MODULE
+
+
+def reste(ordner):
+    """Liegengebliebene Dateien früherer Module im Programmordner (rel. Pfade mit /, sortiert)."""
+    ordner = Path(ordner)
+    out = []
+    for o in RESTE_ORDNER:
+        d = ordner / o
+        if not d.is_dir():
+            continue
+        for p in d.rglob("*"):
+            rel = p.relative_to(ordner).as_posix()
+            if p.is_file() and not _ist_link(p) and ist_rest(rel):
+                out.append(rel)
+    return sorted(out)
+
+
+def reste_wegraeumen(ordner):
+    """Reste früherer Module nach _update/reste-… verschieben (beim nächsten Start mit _update gelöscht).
+    Ergebnis: (weggeräumt, nicht verschiebbar) als rel. Pfade; Fehler (z. B. ohne Schreibrecht) stören nicht."""
+    ordner = Path(ordner)
+    weg, bleibt = [], []
+    ziel = ordner / ARBEITSORDNER / f"reste-{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    for rel in reste(ordner):
+        try:
+            (ziel / rel).parent.mkdir(parents=True, exist_ok=True)
+            _ersetzen(ordner / rel, ziel / rel)
+            weg.append(rel)
+        except OSError:
+            bleibt.append(rel)
+    return weg, bleibt
+
+
 def neuer(online, lokal):
     """Gibt es online einen neueren Stand als installiert?"""
     return int(online.get("stand") or 0) > int((lokal or {}).get("stand") or 0)
@@ -715,6 +781,8 @@ def planen(ordner, online, lokal=None, alle=False, fortschritt=None):
             neu.append(rel)
     alt = set((lokal or {}).get("dateien") or ())
     weg = sorted(rel for rel in alt - set(dateien) if sicherer_pfad(rel) and (ordner / rel).is_file())
+    # Reste früherer Module, die die alte Dateiliste nicht mehr kennt (Ordner von Hand überschrieben): mit weg
+    weg += [rel for rel in reste(ordner) if rel not in dateien and rel not in weg]
     links_pruefen(ordner, neu + weg)
     pakete = sorted({dateien[rel]["paket"] for rel in neu})
     groesse = sum((online.get("pakete") or {}).get(p, {}).get("groesse", 0) for p in pakete)

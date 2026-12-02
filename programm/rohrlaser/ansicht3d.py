@@ -798,7 +798,7 @@ class Modell:
                 if x != y:
                     seiten.setdefault((x, y) if x < y else (y, x), []).append(nr)
         flaeche_nr = self.dreiecke_f if len(self.dreiecke_f) == len(self.dreiecke) else None
-        breiten = {}
+        breiten, punkte_je = {}, {}
 
         def breite(e, a, b):
             """Breite der ebenen Fläche e quer zur Kante a-b: Fläche / Ausdehnung längs der Kante."""
@@ -807,7 +807,13 @@ class Modell:
             r = tuple(c / lg for c in r)
             key = (id(e), round(r[0], 2), round(r[1], 2), round(r[2], 2))
             if key not in breiten:
-                t = [sum(p[x][q] * r[q] for q in range(3)) for d in e["dreiecke"] for x in self.dreiecke[d][:3]]
+                # je Ebene die Punkte nur einmal (Supportpaket 02.12.2026: 3D-Vorrechnen großer Baugruppen 20 s);
+                # gleiche Rechnung in gleicher Reihenfolge wie sum(p·r): Ergebnis bitgleich
+                pts = punkte_je.get(id(e))
+                if pts is None:
+                    pts = punkte_je[id(e)] = [p[x] for x in {x for d in e["dreiecke"] for x in self.dreiecke[d][:3]}]
+                r0, r1, r2 = r
+                t = [q[0] * r0 + q[1] * r1 + q[2] * r2 for q in pts]
                 breiten[key] = e["flaeche"] / max(max(t) - min(t), 1e-6)
             return breiten[key]
         for (a, b), drei in seiten.items():

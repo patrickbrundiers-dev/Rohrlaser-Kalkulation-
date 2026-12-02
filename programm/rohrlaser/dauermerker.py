@@ -226,6 +226,30 @@ def _datei_fehler(pfad, text):
     protokoll.warnung(f"Rechenmerker: {text} ({Path(pfad).name}), es wird ohne gerechnet")
 
 
+_voll = False      # Schreiben scheiterte am vollen Datenträger: Merker für diesen Lauf aus, Diagnose meldet es
+
+
+def _ist_voll(e):
+    t = str(e).lower()
+    return "disk is full" in t or "database or disk is full" in t or getattr(e, "sqlite_errorcode", None) == 13
+
+
+def _voll_melden(pfad):
+    """Datenträger voll: ganzen Merker für diesen Lauf aus (rechnet richtig ohne), einmal ins Protokoll."""
+    global _aus, _voll
+    _aus = True
+    if not _voll:
+        _voll = True
+        from . import protokoll
+        protokoll.warnung(f"Rechenmerker: Datenträger voll beim Schreiben ({Path(pfad).name}), Merker für diesen "
+                          "Lauf aus, es wird ohne gerechnet. Bitte Speicherplatz freigeben.")
+
+
+def voll():
+    """True, wenn der Merker in diesem Lauf am vollen Datenträger gescheitert ist (Diagnose)."""
+    return _voll
+
+
 def _datei(angebot):
     """_Datei für das Angebot (None = allgemein) oder None (aus). Unter der Sperre."""
     if _aus or _wurzel is None:
@@ -439,12 +463,15 @@ def _posten_schreiben(posten):
                     if angebot is not None:
                         d.benutzt(con)
                     con.execute("COMMIT")
-            except sqlite3.Error:
+            except sqlite3.Error as e:
                 try:
                     con.execute("ROLLBACK")
                 except sqlite3.Error:
                     pass
-                _datei_fehler(d.pfad, "Schreiben gescheitert")
+                if _ist_voll(e):    # Datenträger voll (Supportpaket 23.11.): jede weitere Datei scheitert genauso
+                    _voll_melden(d.pfad)
+                else:
+                    _datei_fehler(d.pfad, "Schreiben gescheitert")
                 d.schliessen()
             finally:
                 for b, s, w in werte:

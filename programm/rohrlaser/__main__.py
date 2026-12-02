@@ -463,6 +463,15 @@ def echtheit_pruefen():
     if not getattr(sys, "frozen", False):
         return ""
     start = time.perf_counter()
+    try:            # Reste früherer Module (Ordner von Hand überschrieben) wegräumen, sie zählen ohnehin nicht
+        from . import update
+        weg, bleibt = update.reste_wegraeumen(programmordner())
+        if weg or bleibt:
+            protokoll.info("Programmdateien: Reste früherer Versionen " + (f"weggeräumt: {', '.join(weg)}" if weg
+                           else "") + (f"; nicht verschiebbar (ohne Bedeutung): {', '.join(bleibt)}" if bleibt
+                                       else ""))
+    except Exception as e:      # noqa: BLE001 – Aufräumen darf den Start nie stören
+        protokoll.warnung(f"Reste früherer Versionen nicht weggeräumt ({e})")
     befund = echtheit.pruefen(programmordner())
     protokoll.info(f"Programmdateien: {'keine Dateiliste' if befund is None else befund or 'unverändert'} "
                    f"({time.perf_counter() - start:.2f} s)")
