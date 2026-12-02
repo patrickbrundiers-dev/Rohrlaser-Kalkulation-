@@ -423,10 +423,12 @@ class AnfragenSeite(QWidget):
                 return
             self._takt_stand = stand
             self.akten = akten
+            self._lesefehler = False
             self.hinweis.setVisible(False)
             self.fehlalarme_aufheben()
         except OSError as e:
             self.akten = []
+            self._lesefehler = True
             self._takt_stand = None
             self.hinweis.setText(f"Anfragen nicht lesbar: {fehler_text(e)}")
             self.hinweis.setVisible(True)
@@ -722,13 +724,23 @@ class AnfragenSeite(QWidget):
             self.neu_laden()
 
     def _neue_melden(self):
-        """Neue Anfragen seit dem letzten Lesen unten rechts in Windows melden (nicht beim ersten Lesen)."""
+        """Neue Anfragen seit dem letzten Lesen unten rechts in Windows melden (nicht beim ersten Lesen), jede Anfrage
+        und jede Antwort nur EINMAL (Patrick 02.12.2026): Bisher ersetzte jedes Lesen die Liste der bekannten Anfragen.
+        Fehlte eine Akte einmal (Netzlaufwerk kurz weg, Kopf oder Verlauf gerade von einem anderen Rechner geschrieben,
+        „Anfragen nicht lesbar“), kam sie beim nächsten Lesen als „neu“ zurück – alle paar Minuten dieselbe Meldung.
+        Jetzt bleibt jede gemeldete Nummer gemerkt; nach einem Lesefehler wird gar nicht gemeldet."""
+        if getattr(self, "_lesefehler", False):        # Akten nicht lesbar: Stand nicht anfassen
+            return
         neu = {a.nr: a for a in self.akten if a.status == ak.NEU}
         antw = {a.nr: a.stand.get("antworten", 0) for a in self.akten}
         erst = self._bekannt is None
-        dazu = [] if erst else [a for nr, a in neu.items() if nr not in self._bekannt]
+        bekannt = self._bekannt or set()
+        dazu = [] if erst else [a for nr, a in neu.items() if nr not in bekannt]
         antworten = [] if erst else [a for a in self.akten if antw[a.nr] > self._antworten.get(a.nr, 0)]
-        self._bekannt, self._antworten = set(neu), antw
+        # gemeldete Nummern und die höchste gesehene Zahl der Antworten bleiben, auch wenn eine Akte einmal fehlt
+        # oder nicht mehr neu ist (Übernehmen und Zurückgeben meldet nicht noch einmal)
+        self._bekannt = bekannt | set(neu) | {a.nr for a in self.akten}
+        self._antworten = {**self._antworten, **{nr: max(n, self._antworten.get(nr, 0)) for nr, n in antw.items()}}
         try:
             from .teilen_fenster import windows_meldung
             if dazu:
@@ -2447,6 +2459,13 @@ class AnfragenSeite(QWidget):
             spaet = 0
         zahl_melden(self.f, "Anfragen", neu, hervor=bool(spaet),
                     tipp=f"{neu} neue Anfragen" + (f", {spaet} überfällig" if spaet else ""))
+        if getattr(self, "_lesefehler", False):        # Akten gerade nicht lesbar: Anzeige bleibt
+            return
+        from . import anfragen_anzeige           # dauerhafte kleine Anzeige über der Taskleiste (02.12.2026)
+        ich = self.ich()
+        offen = [a for a in self.akten if a.status == ak.NEU]
+        anfragen_anzeige.melden(self.f, [a.nr for a in offen], meine=sum(1 for a in offen if ich and (
+            a.stand.get("zugewiesen") == ich)), spaet=spaet)
         start = getattr(self.f, "start", None)
         if start is not None and hasattr(start, "anfragen_kacheln_setzen"):
             try:

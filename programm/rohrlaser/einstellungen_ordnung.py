@@ -38,7 +38,7 @@ SEITEN = (
            _a("Ansicht", "ansicht_thema ansicht_schrift ansicht_dichte ansicht_hilfe ansicht_3d eingabe_richtung "
                          "angebote_zeitraum"),
            _a("Ordner", "ablageordner step_ordner anfrage_ordner sicherung_ordner2"),
-           _a("Gemeinsamer Ordner", "teilen_ordner teilen_takt teilen_meldung nummern_vorrat"),
+           _a("Gemeinsamer Ordner", "teilen_ordner teilen_takt teilen_meldung anfragen_anzeige nummern_vorrat"),
            _a("E-Mail-Signatur", "anfrage_outlook_signatur anfrage_signatur"),
            _a("Leistung STEP-Messung", "step_prozesse step_cache step_cache_mb"))),
     # Serverversion S4 (26.11.2026): eigene Seite, „Mein Arbeitsplatz“ wäre sonst zu lang

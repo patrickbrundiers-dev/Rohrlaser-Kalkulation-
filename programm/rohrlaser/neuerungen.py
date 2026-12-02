@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.614", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
+                "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
+                "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "
+                "gerade von einem anderen Rechner geschrieben), vergaß es, dass sie schon gemeldet war. Jetzt meldet es "
+                "jede neue Anfrage und jede Antwort des Kunden genau einmal. Neu: unten rechts über der Taskleiste steht "
+                "dauerhaft „3 offene Anfragen · 1 für Sie · 1 überfällig“, solange das Programm nicht vorn ist; ein "
+                "Klick öffnet die Seite Anfragen, „×“ blendet sie aus, bis eine weitere Anfrage kommt "
+                "([[zeile_sperre]]).",
+     "Anfragen nur einmal melden, kleine Anzeige offener Anfragen über der Taskleiste"],
     ["0.9.612", "<b>Server: nur Firmennetz, auch für Datenbank und Ablage</b>: Das Programm prüft jetzt auch die "
                 "Verbindung zum Datenbank-Server, die Ablage am Server und das zweite Sicherungsziel vorher: liegen "
                 "sie außerhalb des Firmennetzes, wird nicht verbunden. Der Server gibt Anmeldungen nie mehr für "
