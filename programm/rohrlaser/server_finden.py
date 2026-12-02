@@ -20,6 +20,8 @@ import socket
 import threading
 import time
 
+from . import netzschutz
+
 SUCH_PORT = int(os.environ.get("ROHRLASER_SUCH_PORT") or 45434)     # Tests: eigener Port
 FRAGE = b"RLSUCHE1 "
 ANTWORT_ART = "rohrlaser-server-antwort"
@@ -98,6 +100,8 @@ class Antworter:
             except OSError:
                 break
             if not daten.startswith(FRAGE) or len(daten) > 200 or not self._darf():
+                continue
+            if not netzschutz.intern(absender[0]):     # nie nach außen antworten (Audit 02.12.2026)
                 continue
             nonce = daten[len(FRAGE):].decode("ascii", "replace").strip()[:64]
             try:

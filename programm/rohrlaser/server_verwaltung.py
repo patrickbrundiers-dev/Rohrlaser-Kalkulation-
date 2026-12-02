@@ -111,6 +111,8 @@ def warnungen(u):
             w.append("Weniger als 10 % freier Plattenplatz am Server.")
         if d.get("ram_gesamt") and d.get("ram_belegt") and d["ram_belegt"] > RAM_WARNEN * d["ram_gesamt"]:
             w.append("Arbeitsspeicher des Servers zu über 90 % belegt.")
+    if sd.netz_warnung(d):
+        w.append(sd.netz_warnung(d))
     z = (d or {}).get("zertifikate") or {}
     for t in (z.get("fehler") or []):
         w.append("Zertifikat: " + t)

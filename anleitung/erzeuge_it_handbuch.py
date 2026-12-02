@@ -550,7 +550,17 @@ def kapitel_netzwerk(i):
            "sind Online-Update, Live-Frachttarife, OCI-/Shop-Abfragen und Links ins Internet. Outlook (über COM), "
            "PostgreSQL und Windows selbst sind eigene Programme und davon nicht betroffen. Eine Firewallregel für "
            "ausgehenden Verkehr ist deshalb nicht nötig; wer zusätzlich absichern will, sperrt für die Programmdateien "
-           "ausgehend alles außer dem Firmennetz.")
+           "ausgehend alles außer dem Firmennetz. Ab 0.9.612 prüft das Programm auch die Ziele, die nicht über "
+           "seine eigenen Netzfunktionen laufen, vor dem Verbinden: Datenbank-Server (PostgreSQL) sowie Ablage und "
+           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen.")
+    i.text("<b>Was der Server von selbst tut</b> (ohne Bedienung, alles nur auf diesem Rechner bzw. im Firmennetz, "
+           "nichts geht nach außen): Datenbank und Rechner-Dienst beim Hochfahren starten (Aufgabenplanung); "
+           "Lebenszeichen mit Systemwerten in die eigene Datenbank schreiben; Anmeldeschutz (Sperre nach "
+           "Fehlversuchen in pg_hba.conf); beim Start fehlende eigene Rechnernamen ins Serverzertifikat ergänzen "
+           "(gleicher Schlüssel, gleiche CA); Sicherung zu den eingetragenen Uhrzeiten mit Aufräumen alter "
+           "Sicherungen (Aufbewahrung siehe Sicherung). Es gibt keine automatischen Updates, keine Downloads und "
+           "keine Meldungen an Dritte: Updates nur über eine .rlupdate-Datei, die ein Verwalter auswählt; Aufträge an "
+           "den Server (Sicherung, Update, Übernahme, Rechnen) stößt immer ein angemeldeter Mitarbeiter an.")
     i.text("Beispiel für die Windows-Firewall (PowerShell als Administrator, Subnetz anpassen):")
     i.code(f"""New-NetFirewallRule -DisplayName "Rohrlaser PostgreSQL" -Direction Inbound -Protocol TCP `
   -LocalPort {sb.PORT} -RemoteAddress {SUBNETZ} -Action Allow -Profile Domain,Private""")
@@ -566,6 +576,14 @@ def kapitel_netzwerk(i):
            "Firewall-Regel. Liegen Arbeitsplätze in einem anderen VLAN oder kommen sie über VPN, das Netz "
            "freigeben (wirkt sofort, ohne Neustart):")
     i.code(f"%RL% netz --ordner {SERVER_ORDNER} --netz samenet 10.8.0.0/24")
+    i.text("<b>Nur Firmennetz</b> (ab 0.9.612): <i>alle</i>, 0.0.0.0/0 und öffentliche Netze nimmt der Befehl nicht "
+           "an; stehen sie noch in einer alten Einstellung, gibt der Server-Dienst sie nicht frei. Dasselbe gilt für "
+           "die Quelle der Firewall-Regel im Assistenten (<i>Any</i> wird abgewiesen). Netze mit öffentlichen "
+           "Adressen, die zum Firmennetz gehören, trägt die IT in <i>Netz-intern.txt</i> ein. Hat der Server-Rechner "
+           "selbst eine öffentliche Adresse, warnt die Serververwaltung, solange <i>samenet</i> freigegeben ist: dann "
+           "das Firmennetz ausdrücklich eintragen. Die Serversuche (UDP) antwortet nur Absendern im Firmennetz; "
+           "Datenbank-Verbindungen, die Ablage und das zweite Sicherungsziel werden vor dem Verbinden bzw. "
+           "Eintragen geprüft und nur im Firmennetz zugelassen.")
     i.text("Der Verwalter-Login der Datenbank (Superuser) ist aus dem Netz immer gesperrt und nur am Server-Rechner "
            "selbst nutzbar. Prüfen vom Arbeitsplatz aus:")
     i.code(f"Test-NetConnection {SERVERNAME} -Port {sb.PORT}")

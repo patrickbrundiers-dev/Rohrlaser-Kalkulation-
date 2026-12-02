@@ -485,6 +485,11 @@ class PostgresVerbindung(Verbindung):
                      options=f"-c statement_timeout={self._zeitlimit_ms}")
         if z.get("sslrootcert"):
             werte["sslrootcert"] = z["sslrootcert"]
+        from . import netzschutz        # libpq läuft nicht über Python-Sockets: Ziel vorher prüfen (Audit 02.12.2026)
+        try:
+            netzschutz.ziel_pruefen(werte["host"], werte["port"])
+        except netzschutz.NachAussenGesperrt as e:
+            raise VerbindungWeg(f"Keine Verbindung zur Datenbank auf {werte['host']}:{werte['port']} – {e}") from e
         try:
             self.con = self._psycopg.connect(autocommit=True, **{k: v for k, v in werte.items() if v is not None})
         except self._psycopg.OperationalError as e:

@@ -25,6 +25,7 @@ Das Protokoll steht danach in <Server-Ordner>/Einrichtung.txt.
 """
 import contextlib
 import datetime
+import ipaddress
 import json
 import os
 import re
@@ -180,6 +181,13 @@ def pruefen(a):
         f.append("Name der Freigabe: Buchstaben, Ziffern, _ und - (z. B. Rohrlaser-Ablage).")
     if a.nas and not (a.nas.startswith("\\\\") or Path(a.nas).is_absolute()):
         f.append("Zweites Sicherungsziel: vollständiger Pfad, z. B. \\\\NAS\\Backup\\Rohrlaser.")
+    if a.nas:
+        from . import netzschutz
+        try:
+            netzschutz.pfad_pruefen(a.nas)
+        except netzschutz.NachAussenGesperrt as e:
+            f.append(f"Zweites Sicherungsziel: {e}")
+    f.extend(quelle_fehler(a.firewall_quelle))
     try:
         ss._uhrzeiten(a.uhrzeiten)
     except ss.SicherungFehler as e:
@@ -187,6 +195,31 @@ def pruefen(a):
     if os.name == "nt" and not a.konto_passwort and not a.nur_angemeldet:
         f.append("Windows-Passwort des Dienstkontos fehlt (die Aufgaben laufen auch ohne Anmeldung).")
     return f
+
+
+def quelle_fehler(quelle):
+    """Fehler in der Firewall-Quelle (Komma-Liste): nur LocalSubnet oder Netze/Adressen im Firmennetz. „Any“, „alle“
+    und öffentliche Adressen würden Zugriffe aus dem Internet zulassen (Audit 02.12.2026)."""
+    from . import netzschutz
+    out = []
+    for q in [x.strip() for x in str(quelle or "LocalSubnet").split(",") if x.strip()]:
+        if q.lower() in ("localsubnet", "localsubnet4", "localsubnet6"):
+            continue
+        if q.lower() in ("any", "alle", "all", "*", "internet"):
+            out.append(f"Firewall: „{q}“ würde Zugriffe aus dem Internet erlauben. Bitte LocalSubnet oder das "
+                       "Firmennetz angeben, z. B. 192.168.1.0/24.")
+            continue
+        teile = q.split("-")            # Bereich a-b wie bei New-NetFirewallRule
+        try:
+            netze = [ipaddress.ip_network(x.strip(), strict=False) for x in teile] if len(teile) <= 2 else []
+        except ValueError:
+            netze = []
+        if not netze:
+            out.append(f"Firewall: „{q}“ ist keine Adresse und kein Netz (z. B. LocalSubnet, 192.168.1.0/24).")
+        elif not all(netzschutz.netz_intern(n) for n in netze):
+            out.append(f"Firewall: „{q}“ liegt außerhalb des Firmennetzes. Nur private Netze oder Netze aus "
+                       "Netz-intern.txt.")
+    return out
 
 
 def ps_text(s):
