@@ -3,10 +3,11 @@
 - AGENTS.md, CLAUDE.md und .github/copilot-instructions.md sind vorhanden und verweisen aufeinander; die
   Zweig-Präfixe claude/, copilot/, codex/, patrick/ stehen in AGENTS.md; Copilot mergt nie.
 - Jede .github/instructions/*.instructions.md hat einen Kopf mit applyTo, jedes Muster trifft mindestens eine Datei.
-- Jeder Agent in .github/agents/ hat name und description und darf keine Dateien ändern (kein Werkzeug „edit“).
+- Jeder Agent in .github/agents/ hat name und description und hat nur die Werkzeuge read und search (kein edit, kein shell).
 - Jede Issue-Vorlage hat name und about.
 - Alle relativen Markdown-Links und alle in Backticks genannten Repository-Pfade in den neuen Dateien existieren.
-- Kein Workflow ruft eine KI-API auf (Zusammenarbeit ohne zusätzliche API-Kosten, keine KI in GitHub Actions).
+- Kein Workflow ruft eine KI-API auf (Zusammenarbeit ohne zusätzliche API-Kosten, keine KI in GitHub Actions);
+  alle Actions sind auf Commit-SHA gepinnt, Dependabot prüft sie monatlich.
 - Die Prozessdokumente und Vorlagen existieren, der Prüfbericht hat alle Pflichtabschnitte und Bewertungen.
 
 Aufruf: python tests/test_ki_regeln.py
@@ -89,9 +90,10 @@ def agenten():
         k = kopf(d) or {}
         if not k.get("name") or not k.get("description"):
             fehler(f"{d.name}: name/description fehlt")
-        if "edit" in k.get("tools", ""):
-            fehler(f"{d.name}: Prüf-Agent darf keine Dateien ändern (tools ohne edit)")
-    ok(f"{len(dateien)} Prüf-Agenten ohne Schreibwerkzeug")
+        werkzeuge = set(re.findall(r"[\w-]+", k.get("tools", "")))
+        if not werkzeuge or werkzeuge - {"read", "search"}:
+            fehler(f"{d.name}: Prüf-Agent nur mit read/search (kein edit/shell, die Dateien ändern können)")
+    ok(f"{len(dateien)} Prüf-Agenten nur mit Lesen und Suchen")
 
 
 def issue_vorlagen():
@@ -167,11 +169,19 @@ KI_API = re.compile(r"api\.anthropic\.com|api\.openai\.com|generativelanguage\.g
 
 
 def workflows_ohne_ki():
+    uses = 0
     for d in sorted((GH / "workflows").glob("*.yml")):
         for nr, zeile in enumerate(d.read_text(encoding="utf-8").splitlines(), 1):
             if KI_API.search(zeile):
                 fehler(f"{d.name}:{nr}: KI-API-Aufruf im Workflow ({zeile.strip()[:80]})")
-    ok("keine KI-API-Aufrufe in .github/workflows")
+            m = re.search(r"uses:\s*([^\s#]+)", zeile)
+            if m and not m.group(1).startswith("./"):
+                uses += 1
+                if not re.search(r"@[0-9a-f]{40}$", m.group(1)):
+                    fehler(f"{d.name}:{nr}: Action nicht auf Commit-SHA gepinnt ({m.group(1)})")
+    if not (GH / "dependabot.yml").is_file() or "github-actions" not in (GH / "dependabot.yml").read_text("utf-8"):
+        fehler(".github/dependabot.yml für github-actions fehlt")
+    ok(f"keine KI-API-Aufrufe in .github/workflows, {uses} Actions auf Commit-SHA gepinnt")
 
 
 def main():

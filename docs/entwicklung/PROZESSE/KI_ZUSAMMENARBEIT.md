@@ -64,8 +64,7 @@ copilot-analysis → patrick-approval → ready-for-claude → claude-in-progres
                                                      blocked: jederzeit, mit Grund
 ```
 
-Die Labels legt Patrick einmal an (oder gibt Claude dafür frei, siehe FREIGABEVERFAHREN.md); bis dahin steht der
-Status als erste Zeile im Issue-Text.
+Die Labels sind seit 02.12.2026 im Repository angelegt (Patricks Freigabe „Alle Empfehlungen“).
 
 ## Nummern und Ablage
 
@@ -82,5 +81,5 @@ Kurze Prüfberichte dürfen auch nur als Review-Kommentar am PR stehen; der Ordn
 
 ## Zweige
 
-`claude/…`, `copilot/…`, `codex/…`, `patrick/…`. Keine Änderungen an fremden offenen Zweigen, kein Force-Push,
+`claude/…`, `copilot/…`, `codex/…`, `patrick/…`; Dependabot legt eigene Zweige `dependabot/…` an. Keine Änderungen an fremden offenen Zweigen, kein Force-Push,
 nichts direkt auf `main`. Ein Befund am fremden PR wird als Review-Kommentar gemeldet, nicht selbst eingespielt.

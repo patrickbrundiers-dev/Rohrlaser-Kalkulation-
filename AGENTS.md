@@ -54,6 +54,8 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Jede neue Testdatei `tests/test_*.py` muss in `tests/alle.py` stehen (`TESTS`, `LANGSAM` oder `EIGEN`),
   sonst wird der Lauf rot.
 - Lint: `ruff check programm tests werkzeuge anleitung` (Version fest in `requirements-dev.txt`).
+- Im Pflichtlauf prüfen `tests/test_keine_geheimnisse.py` (keine Schlüssel, Tokens, Lizenzdateien) und
+  `tests/test_ki_regeln.py` (Regeldateien, keine KI-API in Workflows, Actions auf Commit-SHA gepinnt).
 - Nach einem roten Lauf nur die roten Tests wiederholen, bis sie grün sind.
 - Nie behaupten, ein Test sei grün, der nicht gelaufen ist. Übersprungene und nicht ausgeführte Tests nennen.
 - Referenzwerte (Kalkulation, STEP-Messung, Abnahme) nur mit fachlicher Begründung ändern, nie damit ein Fehler grün wird.
