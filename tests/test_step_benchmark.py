@@ -4,6 +4,7 @@ ungerundete Messwerte bitgleich vergleichen, Toleranz nur auf Wunsch, flüchtige
 Aufruf: python tests/test_step_benchmark.py
 """
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -22,6 +23,20 @@ assert [p for p, _, _ in sb.unterschiede(a, b, toleranz=1e-9)] == [".dateien[0].
 assert sb.unterschiede({"x": True}, {"x": 1}) == [(".x", True, 1)]                         # bool ist keine Zahl
 assert sb.unterschiede({"x": "a"}, {}) == [(".x", "a", "—")]
 print("OK: Unterschiede ungerundet, Toleranz, flüchtige Felder")
+
+for programm, erwartet in (
+    ("import time; time.sleep(5)", ""),
+    ("import time; print('Beginn', flush=True); time.sleep(5)", "Beginn"),
+    ("import sys,time; sys.stdout.write('ohne Zeilenende'); sys.stdout.flush(); time.sleep(5)", "ohne Zeilenende"),
+    ("import time\nwhile True:\n print('Fortschritt', flush=True)\n time.sleep(0.05)", "Fortschritt"),
+):
+    rc, dauer, _, _, ausgabe = sb._starten([sys.executable, "-c", programm], dict(os.environ), 0.5)
+    assert rc != 0 and dauer < 3 and erwartet in ausgabe, (rc, dauer, ausgabe)
+rc, dauer, _, _, ausgabe = sb._starten(
+    [sys.executable, "-c", "import sys; print('fertig'); print('Fehlerausgabe', file=sys.stderr)"],
+    dict(os.environ), 5)
+assert rc == 0 and dauer < 5 and "fertig" in ausgabe and "Fehlerausgabe" in ausgabe, (rc, dauer, ausgabe)
+print("OK: Zeitlimit bei stillem und ausgebendem Prozess; reguläre Ausgabe bleibt erhalten")
 
 tmp = Path(tempfile.mkdtemp())
 for name, daten, dauer in (("alt", a, 10.0), ("neu", dict(a, erzeugt="x"), 4.0)):

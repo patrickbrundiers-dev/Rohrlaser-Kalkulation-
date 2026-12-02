@@ -2,7 +2,7 @@
 Schnitte werden falsch dargestellt“; Grundregel: Konturen und Enden zu 100 % wie in der STEP, Lage und Form).
 
 Je Testteil (OpenCascade wie tests/erzeuge_testteile.py) wird gemessen, übernommen, im Rohr-Editor geöffnet und dessen
-3D-Modell mit den Linien des STEP-Netzes verglichen (alle Linien von Konturen und Enden zusammen, beide Richtungen).
+3D-Modell mit den Linien des STEP-Netzes verglichen (Konturen und Enden getrennt, jeweils beide Richtungen).
 Vorher lagen Gehrungen mit einer Kontur an der Spitze, Ausklinkungen und Schlitze, die in die Gehrung laufen, im
 Editor als gerades Ende (bis 80 mm daneben, Baugruppe RE 140x80 von Patrick); die Kontur fehlte ganz.
 
@@ -16,6 +16,7 @@ E5 Skizze: Umriss der Abwicklung ohne die Mündung, Draufsicht mit der Stufe der
 Aufruf: python tests/test_step_editor_wie_step.py   (Oberfläche ohne Bildschirm: QT_QPA_PLATFORM=offscreen)
 """
 import json
+import math
 import os
 import sys
 import tempfile
@@ -37,6 +38,33 @@ box, dreh = wie.box, wie.dreh
 
 def ok(text):
     print("OK:", text)
+
+
+def abweichungen(modell, step_netz):
+    ergebnis = {"K": 0.0, "EA/EB": 0.0}
+    for quelle, ziel in ((modell, step_netz), (step_netz, modell)):
+        ziel_k = wie._segs(ziel.get("K", []))
+        ziel_e = wie._segs(ziel.get("EA", []) + ziel.get("EB", []))
+        assert ziel_k or ziel_e, "keine Ziellinien zum Vergleichen"
+        for art, zuege in (("K", quelle.get("K", [])),
+                           ("EA/EB", quelle.get("EA", []) + quelle.get("EB", []))):
+            for p, q in wie._segs(zuege):
+                n = max(1, int(math.dist(p, q)))
+                for i in range(n + 1):
+                    punkt = [p[j] + (q[j] - p[j]) * i / n for j in range(3)]
+                    ab_k = min((wie._dseg(punkt, a, b) for a, b in ziel_k), default=math.inf)
+                    ab_e = min((wie._dseg(punkt, a, b) for a, b in ziel_e), default=math.inf)
+                    d = min(max(ab_k - rohr3d.ABSTAND, 0), max(ab_e - (rohr3d.ABSTAND if art == "K" else 0), 0))
+                    ergebnis[art] = max(ergebnis[art], d)
+    return ergebnis
+
+
+def test_enden_abstand():
+    original = {"EA": [[0, 0, 0, 10, 0, 0]]}
+    verschoben = {"EA": [[0, 0.3, 0, 10, 0.3, 0]]}
+    weit = abweichungen(original, verschoben)["EA/EB"]
+    assert abs(weit - 0.3) < 1e-9 and weit > TOL, weit
+    ok("0,3 mm verschobenes Ende liegt außerhalb der Toleranz")
 
 
 def teile():
@@ -87,6 +115,7 @@ def e2_umstellen(k, profil):
 
 
 def main():
+    test_enden_abstand()
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         db = Datenbank(tmp / "rohrlaser.db")
@@ -107,7 +136,7 @@ def main():
         k = db.kontext()
         kopf = dict(maschine="T11", stange=6000)
         m_ = rechnen.maschine(kopf, k)
-        gesehen = set()
+        gesehen, abweichungsfehler = set(), []
         for p in erg["positionen"]:
             name = p["artikel"]
             m = ms[name]
@@ -117,15 +146,15 @@ def main():
             e = d.eingaben()
             n = wie.netz_wie_konstruiert(d)    # ebene Gehrungen wie konstruiert (in 2D kürzer)
             sn = ansicht3d.entpacken(m["_netz"])
-            mod = [z for a in ("K", "EA", "EB") for z in n["l"].get(a, [])]
-            st = [z for a in ("K", "EA", "EB") for z in sn["l"].get(a, [])]
-            # Linien der Konturen liegen ABSTAND über der Wand, die der Enden auf der Kante
-            weit = max(wie._abstand(mod, st), wie._abstand(st, mod)) - rohr3d.ABSTAND
-            print(f"  {name}: {weit:+.3f} mm")
+            abw = abweichungen(n["l"], sn["l"])
+            assert abw, f"{name}: keine Linien zum Vergleichen"
+            weit = max(abw.values())
+            print(f"  {name}: " + ", ".join(f"{art} {wert:+.3f} mm" for art, wert in abw.items()))
             if weit > TOL:
                 print("   technik", {k_: v for k_, v in sw.lesen(p["technik"])["b"].items() if k_ not in ("flaechen", "umriss")})
                 print("   editor ", {k_: v for k_, v in e["b"].items() if k_ not in ("flaechen", "umriss")})
-            assert weit <= TOL, f"{name}: im Editor {weit:.3f} mm neben der STEP"
+            if weit > TOL:
+                abweichungsfehler.append(f"{name}: im Editor {weit:.3f} mm neben der STEP")
             teil = [z for z in e["konturen"] if z.get("ende_teil")]
             if name.startswith("E2"):
                 assert teil and all(z.get("muendung") and z.get("umriss") for z in teil), (name, e["konturen"])
@@ -153,6 +182,7 @@ def main():
                 assert max(stufe) > 24.99 and min(stufe) < 0.01, "Draufsicht: Stufe der Ausklinkung nicht an der Kante"
             d.deleteLater()
         assert gesehen == set(f), sorted(set(f) - gesehen)
+        assert not abweichungsfehler, "\n".join(abweichungsfehler)
         ok("E1-E4 Rohr-Editor: Gehrungen, Ausklinkungen und Schlitze in der Gehrung genau wie in der STEP")
         ok("E2 Schlitz in der Gehrung: Teil von Ende B, offen, Schneidweg wie gemessen, kein eigener Einstich")
         ok("E5 Skizze: Mündung offen, Stufe der Ausklinkung an der Kante")

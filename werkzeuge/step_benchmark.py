@@ -27,9 +27,11 @@ anders ausfallen. Für den Vergleich daher beide Läufe unter gleichen Bedingung
 import argparse
 import json
 import os
+import signal
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -95,28 +97,44 @@ def _name(p, basis):
 
 
 def _starten(befehl, umgebung, zeitlimit):
-    """Prozess starten und mit os.wait4 warten: (Rückgabe, Dauer s, CPU-Zeit s, RAM-Spitze MB, Ausgabe)."""
+    """Prozess mit Zeitlimit starten: (Rückgabe, Dauer s, CPU-Zeit s, RAM-Spitze MB, Ausgabe).
+
+    Unter POSIX beendet das Zeitlimit die Prozessgruppe; unter Windows nur den gestarteten Prozess.
+    CPU und RAM werden nur auf Systemen mit wait4 erfasst.
+    """
     t0 = time.perf_counter()
-    p = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=umgebung)
-    ausgabe = []
-    try:
-        for zeile in p.stdout:
-            ausgabe.append(zeile.decode("utf-8", "replace"))
-            if time.perf_counter() - t0 > zeitlimit:
+    with tempfile.TemporaryFile() as ausgabe:
+        p = subprocess.Popen(befehl, stdout=ausgabe, stderr=subprocess.STDOUT, env=umgebung,
+                             start_new_session=os.name == "posix")
+        cpu = ram = 0.0
+        if hasattr(os, "wait4"):
+            while True:
+                pid, status, ru = os.wait4(p.pid, os.WNOHANG)
+                if pid:
+                    break
+                rest = zeitlimit - (time.perf_counter() - t0)
+                if rest <= 0:
+                    try:
+                        os.killpg(p.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    _, status, ru = os.wait4(p.pid, 0)
+                    break
+                time.sleep(min(rest, 0.02))
+            rc = p.returncode = os.waitstatus_to_exitcode(status)
+            # wait4: CPU-Zeit und RAM-Spitze des Messprozesses samt seiner beendeten Messprozesse (Linux: KB)
+            cpu = ru.ru_utime + ru.ru_stime
+            ram = ru.ru_maxrss / 1024.0
+        else:
+            try:
+                rc = p.wait(timeout=max(0, zeitlimit - (time.perf_counter() - t0)))
+            except subprocess.TimeoutExpired:
                 p.kill()
-                break
-    finally:
-        p.stdout.close()
-    cpu = ram = 0.0
-    try:
-        _, status, ru = os.wait4(p.pid, 0)
-        rc = os.waitstatus_to_exitcode(status)
-        # wait4: CPU-Zeit und RAM-Spitze des Messprozesses samt seiner beendeten Messprozesse (Linux: KB)
-        cpu = ru.ru_utime + ru.ru_stime
-        ram = ru.ru_maxrss / 1024.0
-    except (ChildProcessError, AttributeError):       # Windows: nur Dauer
-        rc = p.wait()
-    return rc, time.perf_counter() - t0, cpu, ram, "".join(ausgabe)
+                rc = p.wait()
+        dauer = time.perf_counter() - t0
+        ausgabe.seek(0)
+        text = ausgabe.read().decode("utf-8", "replace")
+    return rc, dauer, cpu, ram, text
 
 
 # Einstellungen, mit denen das Programm die Messung startet (step_einstellungen.mess_argumente, Vorgaben): ohne
