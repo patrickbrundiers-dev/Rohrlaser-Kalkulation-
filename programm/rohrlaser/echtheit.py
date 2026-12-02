@@ -7,6 +7,9 @@ Update.json.sig daneben, gilt die Liste nur mit gültiger Signatur des Update-Sc
 Update beide ablegt. Geprüft werden nur die eigenen Dateien (übersetzte Module rohrlaser.*/step_* und die beiden
 Programme), nicht Qt, Python und die übrigen Bibliotheken – das hält den Start schnell.
 
+Liegengebliebene Dateien früherer, im Quelltext gelöschter Module (update.FRUEHERE_MODULE, z. B. nach dem Entpacken
+eines neuen Stands über den alten Ordner) sind kein Befund: nichts importiert sie mehr (Supportpaket 02.12.2026).
+
 Ergebnis von pruefen(): None = nicht prüfbar (Entwicklung ohne .exe, keine Dateiliste), '' = unverändert, sonst der
 Befund als kurzer Text. lizenz.ermitteln macht daraus den Lesemodus (ab Stufe 2), nie eine Sperre der Daten.
 
@@ -82,7 +85,8 @@ def pruefen(ordner, schluessel=None):
     if eigen_ordner.is_dir():
         for p in sorted(eigen_ordner.rglob("*")):
             rel = p.relative_to(ordner).as_posix()
-            if p.is_file() and p.suffix.lower() in FREMD_ENDUNGEN and rel.casefold() not in gelistet:
+            if (p.is_file() and p.suffix.lower() in FREMD_ENDUNGEN and rel.casefold() not in gelistet
+                    and not update.ist_rest(rel)):      # Rest eines gelöschten Moduls: harmlos (02.12.2026)
                 befunde.append(f"{p.name} fremd")
     if not befunde:
         return ""

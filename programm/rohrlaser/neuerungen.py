@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.612", "<b>Supportpaket 02.12.: kein Lesemodus mehr durch Reste alter Versionen</b>: Nach dem Entpacken von "
+                "0.9.608 über den alten Ordner blieb <i>update_netz…pyd</i> liegen, die Prüfung der Programmdateien "
+                "meldete sie als fremd und das Programm lief im Lesemodus. Reste gelöschter Module zählen jetzt nicht "
+                "mehr und werden beim Start und beim Update weggeräumt ([[lizenz]]). Schweißbaugruppe mit vielen "
+                "Teilen öffnet schneller (Flächen an den Nähten nur, wenn eine Naht einen Verlauf hat; Kanten und "
+                "Flächen schneller gerechnet, bitgleich). Voller Datenträger beim Merker steht ROT in der Diagnose. "
+                "Prüfdialog und 3D der Baugruppe melden im Zeitwächter ihre Abschnitte.",
+     "Kein Lesemodus durch Reste alter Versionen, Schweißbaugruppe schneller"],
     ["0.9.611", "<b>IGES aus SolidWorks: Teile getrennt, Rohrbögen richtig</b>: Das Programm näht die Flächen einer "
                 "IGES-Datei je IGES-Ebene (SolidWorks legt jedes Teil auf eine eigene Ebene). Sich berührende Teile "
                 "wachsen nicht mehr zu einem Körper zusammen. Rohrbögen bleiben beim Nähen ein Bogen und werden als "
