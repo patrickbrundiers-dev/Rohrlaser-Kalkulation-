@@ -73,6 +73,8 @@ def verlauf(z):
             nachgefasst = max(nachgefasst, d) if nachgefasst and d else d or nachgefasst
         elif art == "wiedervorlage":
             wv = _datum(e.get("am"))
+        elif art == "mail" and e.get("status") != "bestaetigt":     # Versandstatus 02.12.2026: nur vorbereitet,
+            continue            # nicht gesendet oder älterer Eintrag ohne Bestätigung zählt nicht als Versand
         elif art in ("csv", "absage", "ab", "nachtrag", "bestellung", "bestellung_material"):     # CSV-Export, Absagegrund, Auftrags-
             # bestätigung, Nachtrag und Bestellung des Kunden (Automationen 03.11.2026): kein Versand
             continue

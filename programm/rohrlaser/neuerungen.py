@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.615", "<b>Angebot per E-Mail: Versandstatus</b>: „In Outlook öffnen“ gilt nicht mehr als Versand, sondern "
+                "als „an Outlook übergeben“ (E-Mail-Datei: „Entwurf“). Oben im Angebot steht dann <b>✉ Versand "
+                "bestätigen</b>; mit klassischem Outlook bestätigt das Programm den Versand auch selbst aus den "
+                "Gesendeten Elementen (nur lesen). Erst der bestätigte Versand zählt für Nachfassen und "
+                "Reaktionszeit und legt die Anfrage nach Erledigt ([[angebot_mail]]).",
+                "Angebot per E-Mail: Versand erst nach Bestätigung (von Hand oder Gesendete Elemente)"],
     ["0.9.612", "<b>Server: nur Firmennetz, auch für Datenbank und Ablage</b>: Das Programm prüft jetzt auch die "
                 "Verbindung zum Datenbank-Server, die Ablage am Server und das zweite Sicherungsziel vorher: liegen "
                 "sie außerhalb des Firmennetzes, wird nicht verbunden. Der Server gibt Anmeldungen nie mehr für "

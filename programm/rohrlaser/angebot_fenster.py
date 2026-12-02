@@ -3307,6 +3307,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         from .angebot_kopfband import Kopfband
         self.kopfband = Kopfband([self.pdf_knopf], uebersicht_umschalten=self.uebersicht_zeigen)
         self.kopfband.uebersicht.setChecked(self.uebersicht_knopf.isChecked())
+        self.kopfband.versand.clicked.connect(lambda: self.versand_bestaetigen())
         # Angebot eines Kollegen (teilen.py): Hinweis mit Kopieren, Eingaben gesperrt
         self.fremd_leiste = QFrame()
         self.fremd_leiste.setStyleSheet("QFrame { background: #FFF4D6; border: 1px solid #E8C66B; border-radius: 4px; }"
