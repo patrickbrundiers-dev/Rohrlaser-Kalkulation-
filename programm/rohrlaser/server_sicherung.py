@@ -237,6 +237,11 @@ def ziel2_setzen(server, pfad):
     """Zweites Ziel eintragen (leer = keins). Der Ordner muss erreichbar und beschreibbar sein."""
     pfad = str(pfad or "").strip()
     if pfad:
+        from . import netzschutz        # nur im Firmennetz (Audit 02.12.2026)
+        try:
+            netzschutz.pfad_pruefen(pfad)
+        except netzschutz.NachAussenGesperrt as e:
+            raise SicherungFehler(str(e)) from e
         o = Path(pfad)
         try:
             o.mkdir(parents=True, exist_ok=True)

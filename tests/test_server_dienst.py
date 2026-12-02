@@ -1,7 +1,7 @@
 """Serverversion professionell ausbauen, Paket A (Patrick 29.11.2026): Server-Kern im Dauerbetrieb.
 
 Ohne Datenbank:
-- pg_hba-Abschnitt: freigegebene Netze (samenet, Netz, alle), Verwalter nur lokal, Sperren je Kürzel/Adresse,
+- pg_hba-Abschnitt: freigegebene Netze (samenet, Netz; „alle“ und öffentliche Netze nie), Verwalter nur lokal, Sperren je Kürzel/Adresse,
   127.0.0.1 nie gesperrt, alte Zeilen von S1 (0.0.0.0/0) werden ersetzt, mehrfaches Einsetzen ändert nichts;
 - Fehlversuche aus dem Server-Protokoll (Kürzel und Adresse, auch wenn der Programmname Leerzeichen hat), Leser
   liest nur neue ganze Zeilen und beginnt nach dem Tageswechsel (abgeschnittene Datei) von vorn;
@@ -53,9 +53,10 @@ assert 'hostssl all "rl_ab" all reject' in neu and "hostssl all all 10.1.2.3/32 
 assert "127.0.0.1/32 reject" not in neu and "trust" not in neu and "kaputt" not in neu
 assert neu.index("10.1.2.3/32 reject") < neu.index("samenet scram-sha-256"), "Sperren vor der Freigabe"
 assert sd.hba_einsetzen(neu, ab) == neu, "zweites Einsetzen ändert nichts"
-assert sd.netz_pruefen("alle") == ["0.0.0.0/0", "::/0"] and sd.netz_pruefen("LocalSubnet") == ["samenet"]
+assert sd.netz_pruefen("LocalSubnet") == ["samenet"]
 assert sd.netz_pruefen("192.168.1.7/24") == ["192.168.1.0/24"]
-for falsch in ("192.168.1.0/24 trust", "irgendwas", "all\nhost all all 0.0.0.0/0 trust"):
+for falsch in ("192.168.1.0/24 trust", "irgendwas", "all\nhost all all 0.0.0.0/0 trust", "alle", "all",
+               "0.0.0.0/0", "8.8.8.0/24"):
     try:
         sd.netz_pruefen(falsch)
         raise AssertionError(f"Netz {falsch!r} angenommen")

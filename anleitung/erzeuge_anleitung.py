@@ -17206,6 +17206,9 @@ def kapitel_pflege(i):
             "<b>Firmennetz mit öffentlichen Adressen</b>: Die IT trägt die eigenen Netze in die Datei "
             "<i>Netz-intern.txt</i> im Programmordner ein (je Zeile ein Netz, z. B. <i>193.24.0.0/16</i>) oder in "
             "die Umgebungsvariable <i>RL_NETZ_INTERN</i>.",
+            "<b>Auch geprüft</b> (ab 0.9.612): die Verbindung zum Datenbank-Server, die Ablage am Server und das "
+            "zweite Sicherungsziel. Liegt eins davon außerhalb des Firmennetzes, verbindet sich das Programm nicht "
+            "bzw. nimmt den Pfad nicht an. Der Server gibt Anmeldungen nie für „alle“ oder öffentliche Netze frei.",
             "<b>Abgeschaltet</b>: Live-Frachttarife (Speditions-Schnittstelle), OCI- und Shop-Abfragen bei "
             "Lieferanten, Browser-Links ins Internet und die Online-Update-Suche. Preislisten als Datei gehen weiter.",
             "<b>Diagnose</b> (Update-Center → Diagnose → <b>Diagnose starten</b>): prüft Schreibrecht, "

@@ -71,6 +71,65 @@ def intern(ip):
     return any(a in n for n in (*_EXTRA_FEST, *_zustand["extra"]) if n.version == a.version)
 
 
+def netz_intern(netz):
+    """Liegt ein ganzes Netz (Text wie 192.168.1.0/24 oder ip_network) im Firmennetz? 0.0.0.0/0, ::/0 und
+    öffentliche Netze: nein, außer die IT hat sie in Netz-intern.txt / RL_NETZ_INTERN als intern eingetragen."""
+    try:
+        n = netz if isinstance(netz, (ipaddress.IPv4Network, ipaddress.IPv6Network)) else \
+            ipaddress.ip_network(str(netz).strip(), strict=False)
+    except ValueError:
+        return False
+    if n.prefixlen == 0:
+        return False
+    if n.is_loopback or n.is_private or n.is_link_local:
+        return True
+    extra = (*_EXTRA_FEST, *(_zustand["extra"] if _zustand["aktiv"] else extra_netze()))
+    return any(n.version == e.version and n.subnet_of(e) for e in extra)
+
+
+def ziel_pruefen(host, port=None):
+    """Ziel einer Verbindung, die nicht über Python-Sockets läuft (PostgreSQL/libpq), vor dem Verbinden prüfen:
+    NachAussenGesperrt, wenn host auf eine Adresse außerhalb des Firmennetzes zeigt. Wirkt nur bei aktivem
+    Netzschutz. Ein Name, der sich nicht auflösen lässt, wird hier nicht abgewiesen (dann scheitert die Verbindung
+    selbst mit ihrer eigenen Meldung). Mehrere Rechner wie bei libpq (a,b) werden einzeln geprüft."""
+    if not _zustand["aktiv"]:
+        return
+    for h in str(host or "").split(","):
+        h = h.strip()
+        if not h or h.startswith("/") or h.startswith("@"):       # Unix-Socket
+            continue
+        try:
+            pruefen((h, int(port) if port else 0))
+        except socket.gaierror:
+            continue
+
+
+def unc_rechner(pfad):
+    """Rechnername eines UNC-Pfads (\\\\rechner\\freigabe\\… oder //rechner/…), sonst ''."""
+    s = str(pfad or "").strip().replace("/", "\\")
+    if not s.startswith("\\\\") or s.startswith("\\\\?\\") or s.startswith("\\\\.\\"):
+        return ""
+    return s[2:].split("\\", 1)[0].strip()
+
+
+def pfad_pruefen(pfad):
+    """Netzwerkpfad (Ablage, zweites Sicherungsziel) vor dem Eintragen prüfen: ein UNC-Pfad muss auf einen Rechner im
+    Firmennetz zeigen (Windows-Dateifreigaben laufen nicht über Python-Sockets). NachAussenGesperrt sonst. Wirkt
+    unabhängig davon, ob der Netzschutz im Prozess aktiv ist (Eintragen ist selten, die Regel gilt immer)."""
+    rechner = unc_rechner(pfad)
+    if not rechner:
+        return
+    try:
+        ips = _ips(rechner, 445)
+    except OSError:
+        return                                  # nicht auflösbar: das Eintragen selbst meldet „nicht erreichbar“
+    for ip in ips:
+        if not intern(ip):
+            _melden(rechner, ip)
+            raise NachAussenGesperrt(f"{pfad} liegt außerhalb des Firmennetzes ({rechner} = {ip}). Ablage und "
+                                     "Sicherung nur im eigenen Netz.")
+
+
 def _melden(ziel, ip):
     eintrag = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), ziel=str(ziel)[:200], ip=str(ip))
     with _sperre:

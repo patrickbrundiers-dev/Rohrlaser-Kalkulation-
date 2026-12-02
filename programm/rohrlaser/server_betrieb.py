@@ -425,7 +425,12 @@ def ablage(db):
 
 def ablage_setzen(con, pfad, db=None):
     """Pfad der Ablage am Server eintragen (Verwalter; Befehl „ablage“ oder Fenster Server). db: Sitzung, deren
-    Merker sofort den neuen Pfad sieht."""
+    Merker sofort den neuen Pfad sieht. Ein UNC-Pfad außerhalb des Firmennetzes wird abgewiesen (Audit 02.12.2026)."""
+    from . import netzschutz
+    try:
+        netzschutz.pfad_pruefen(pfad)
+    except netzschutz.NachAussenGesperrt as e:
+        raise ServerFehler(str(e)) from e
     info_setzen(con, ablage=str(pfad or "").strip())
     if db is not None and getattr(db, "server", None) is not None:
         db.server._ablage = None
@@ -661,6 +666,11 @@ def _probe(z, passwort):
     werte = dict(host=z["host"], port=int(z["port"]), dbname=z["datenbank"], user=z["benutzer"], password=passwort,
                  sslmode=z["sslmode"], sslrootcert=z["sslrootcert"], application_name=ANWENDUNG,
                  connect_timeout=int(z.get("verbinden_s", 8)))
+    from . import netzschutz            # libpq läuft nicht über Python-Sockets: Ziel vorher prüfen (Audit 02.12.2026)
+    try:
+        netzschutz.ziel_pruefen(werte["host"], werte["port"])
+    except netzschutz.NachAussenGesperrt as e:
+        raise ServerFehler(str(e)) from e
     try:
         con = psycopg.connect(autocommit=True, **werte)
     except psycopg.OperationalError as e:
