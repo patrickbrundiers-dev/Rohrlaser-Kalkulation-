@@ -11082,10 +11082,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             rechnung = (["--flachstahl-bis", str(self.flach_bis())]
                         + step_einstellungen.mit_enden(step_einstellungen.mess_argumente(self.db), enden)
                         + schnellimport.mess_argumente(modus))
-            if getattr(self.db, "server", None) is not None:      # S4: lange Messung am Server vorrechnen lassen
-                from . import server_dialog
-                if server_dialog.vorrechnen(self.f, self, dateien, rechnung, netze=True) is False:
-                    return None
+            # gemessen wird nur hier am Arbeitsplatz, auch im Serverbetrieb (Patrick 02.12.2026)
             if not self._messen(befehl + ["--liste", str(liste), "--ausgabe", str(ausgabe), "--netze", str(netze),
                                           "--json", str(ergebnis)] + rechnung
                                 + (["--zwischenstand", f"{nachmessung.ZWISCHENSTAND_S:g}"] if nach is not None else []),

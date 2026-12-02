@@ -412,7 +412,7 @@ def update_schritte(a):
     return s
 
 
-RECHNER_AUFGABE = "Rohrlaser-Server Rechner"
+RECHNER_AUFGABE = "Rohrlaser-Server Dienst"      # server_auftraege.AUFGABE (bis 0.9.612: „… Rechner“)
 LEBENSZEICHEN_WARTEN_S = 120
 
 
@@ -441,9 +441,9 @@ def admin_verbindung(a):
 
 def programmdaten_anlegen(a, melden=print):
     """Tabellen und Grunddaten des Programms auf dem neuen Server anlegen, genau wie beim ersten Start des Programms
-    durch einen Administrator (Datenpflege; dabei entstehen auch die Server-Tabellen server_rechner,
+    durch einen Administrator (Datenpflege; dabei entstehen auch die Server-Tabellen server_auftraege,
     server_anwesenheit …). Echttest 29.11.2026: vorher fehlten sie bis zur ersten Anmeldung im Programm, und der
-    Rechner-Dienst lief in einer Fehlerschleife. Schon vorhandene Programmdaten bleiben unverändert."""
+    Server-Dienst lief in einer Fehlerschleife. Schon vorhandene Programmdaten bleiben unverändert."""
     from .datenbank import Datenbank
     s = sb.ZentralerServer(a.ordner, port=a.port)
     with s.programm_verbinden(sb.DATENBANK) as con:     # Daten nie als Superuser lesen (Systemaudit SA-02)
@@ -473,7 +473,7 @@ def lebenszeichen(a):
 
 
 def lebenszeichen_pruefen(a, windows, melden=print, warten_s=None, pause_s=5):
-    """Der Server-Dienst (Aufgabe „Rohrlaser-Server Rechner“) muss ein frisches Lebenszeichen geben; die Aufgabe
+    """Der Server-Dienst (Aufgabe „Rohrlaser-Server Dienst“) muss ein frisches Lebenszeichen geben; die Aufgabe
     startet sonst erst beim nächsten Hochfahren. Fehlt es, startet der Assistent die Aufgabe und wartet; kommt
     keins, ist das ein Fehler (Echttest 29.11.2026: „Zustand prüfen“ war trotz fehlendem Lebenszeichen gut)."""
     import time

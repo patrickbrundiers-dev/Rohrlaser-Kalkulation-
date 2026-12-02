@@ -113,7 +113,7 @@ def neben(datei, endung):
 
 def ablage_lokal(server, info=None):
     """Ablage am Server auf diesem Rechner: der eingetragene Pfad, wenn er hier erreichbar ist, sonst
-    <Server-Ordner>/Ablage (wie der Rechner am Server)."""
+    <Server-Ordner>/Ablage (wie der Server-Dienst)."""
     from . import netzschutz
     eingetragen = str((info or {}).get("ablage") or "").strip()
     if eingetragen and not netzschutz.pfad_intern(eingetragen):     # alter Eintrag außerhalb des Firmennetzes
@@ -122,8 +122,9 @@ def ablage_lokal(server, info=None):
 
 
 def _ablage_auslassen():
-    from . import server_rechnen
-    return (server_rechnen.CACHE, server_rechnen.EINGANG)
+    """Alte Ordner des früheren Rechnens am Server (STEP-Cache, _Rechnen; bis 0.9.612): nie mitsichern."""
+    from . import server_auftraege
+    return server_auftraege.ALT_ORDNER
 
 
 def _konfig_quellen(server):
@@ -758,13 +759,15 @@ def aufgabe_xml(programm, argumente, beim_start=False, uhrzeiten=(), verzoegerun
 
 def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=None, passwort=None,
              nur_angemeldet=False):
-    """Aufgaben für die Windows-Aufgabenplanung: Server beim Hochfahren starten, Rechner starten, sichern zu den
+    """Aufgaben für die Windows-Aufgabenplanung: Server beim Hochfahren starten, Server-Dienst starten, sichern zu den
     Uhrzeiten (Vorgabe mittags und abends; eine verpasste Sicherung wird nachgeholt); sie laufen unter konto
     (Vorgabe: dieses Konto, dem der Datenordner gehört), auch ohne Anmeldung (dafür das Windows-Passwort des
     Kontos). Ergebnis: Liste (Name, Beschreibung mit Befehlszeile ohne Passwort). anlegen (Vorgabe: unter Windows)
     trägt sie mit schtasks /XML ein. nur_angemeldet: ohne Passwort, laufen nur bei angemeldetem Konto (/IT)."""
     import subprocess
     import tempfile
+
+    from . import server_auftraege as sa
     konto = konto or konto_vorgabe()
     zeiten = _uhrzeiten(uhrzeit)
     basis = f'--server {{}} --ordner "{ordner_}" --port {server.port}'
@@ -772,14 +775,18 @@ def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=N
     start = "bei der Anmeldung" if nur_angemeldet else "beim Hochfahren"
     liste = [("Rohrlaser-Server starten", start, basis.format("starten"),
               aufgabe_xml(programm, basis.format("starten"), beim_start=True, **na)),
-             ("Rohrlaser-Server Rechner", f"{start} (1 min später)", basis.format("rechnen"),
-              aufgabe_xml(programm, basis.format("rechnen"), beim_start=True, verzoegerung="PT1M", **na)),
+             (sa.AUFGABE, f"{start} (1 min später)", basis.format(sa.BEFEHL),
+              aufgabe_xml(programm, basis.format(sa.BEFEHL), beim_start=True, verzoegerung="PT1M", **na)),
              ("Rohrlaser-Server Sicherung", "täglich " + ", ".join(zeiten) + ", verpasste nachholen"
               + (", nur bei Anmeldung" if nur_angemeldet else ""),
               basis.format("sichern"), aufgabe_xml(programm, basis.format("sichern"), uhrzeiten=zeiten,
                                                    zeitlimit="PT6H", **na))]
     if anlegen is None:
         anlegen = os.name == "nt"
+    if anlegen:     # 02.12.2026: alte Aufgabe „Rohrlaser-Server Rechner“ (--server rechnen) beenden und austragen
+        for befehl in (["schtasks", "/End", "/TN", sa.ALT_AUFGABE], ["schtasks", "/Delete", "/F", "/TN", sa.ALT_AUFGABE]):
+            with contextlib.suppress(OSError):
+                subprocess.run(befehl, capture_output=True, text=True)
     out = []
     for name, wann, argumente, xml in liste:
         args = ["schtasks", "/Create", "/F", "/TN", name, "/XML", "<XML>", "/RU", konto] \

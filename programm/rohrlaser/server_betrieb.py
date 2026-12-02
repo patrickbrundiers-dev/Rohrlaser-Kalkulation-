@@ -810,8 +810,8 @@ def pflege_fertig(con, programm, schema):
     info_einrichten(con)
     from . import server_mehrplatz
     server_mehrplatz.einrichten(con)        # Anwesenheit, Reservierungen, Live-Meldungen, Protokoll (S2)
-    from . import server_rechnen
-    server_rechnen.einrichten(con)          # Rechenaufträge (S4)
+    from . import server_auftraege
+    server_auftraege.einrichten(con)        # Aufträge an den Server-Dienst (nur Infrastruktur, 02.12.2026)
     from . import server_zusammenarbeit
     server_zusammenarbeit.einrichten(con)   # Übergaben, Anfragen, Notizen (S4b)
     server_dienst.einrichten(con)           # Lebenszeichen, Anmeldeschutz, Abmeldungen (Paket A 29.11.)
@@ -961,9 +961,16 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
   ablage --ordner ORDNER [--pfad \\\\SERVER\\FREIGABE]
       Ablage für die gemeinsamen Dateien (Angebotsordner, Anfrage-Akten, Austausch, Updates): ohne --pfad
       anzeigen, mit --pfad eintragen (so, wie die Arbeitsplätze den Ordner <ORDNER>\\Ablage im Netz erreichen)
-  rechnen --ordner ORDNER [--prozesse N] [--einmal]
-      Rechner für lange Rechnungen der Arbeitsplätze (STEP-Messung, Vormessung) starten, z. B. per Aufgabenplanung
-      beim Hochfahren; läuft, bis er beendet wird (--einmal: nur die wartenden Aufträge)
+  dienst-laufen --ordner ORDNER [--einmal]
+      Server-Dienst starten (per Aufgabenplanung „Rohrlaser-Server Dienst“ beim Hochfahren): Lebenszeichen,
+      Anmeldeschutz, Netzfreigabe, Aufträge der Verwalter (Server aktualisieren, lokale Daten übertragen); läuft,
+      bis er beendet wird (--einmal: eine Runde). Er rechnet nie: STEP-Messung und Kalkulation nur am Arbeitsplatz
+  altlasten --ordner ORDNER [--loeschen]
+      Reste des früheren Rechnens am Server (bis 0.9.612) anzeigen: Tabellen server_rechenauftraege/server_rechner,
+      Ordner STEP-Cache und _Rechnen in der Ablage; mit --loeschen nach einer Sicherung mit Rücksicherungsprobe
+      kontrolliert entfernen (nur wenn kein alter Rechner-Dienst mehr läuft)
+  rechnen   gibt es nicht mehr (Rechnen nur am Arbeitsplatz); startet zum Übergang den Server-Dienst wie
+      dienst-laufen und meldet das (alte Aufgabe „Rohrlaser-Server Rechner“ im Assistenten neu einrichten)
   uebernehmen --ordner ORDNER --datei EXPORT.zip|SICHERUNG.db [--ersetzen]
       bisherige Daten (Export oder Sicherung des Haupt-PCs nach dem letzten Abgleich) verlustfrei in den Server:
       alles in einer Transaktion, danach jede Tabelle Zeile für Zeile mit der Quelle verglichen; Kopien der
@@ -1007,7 +1014,7 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
   update --ordner ORDNER --datei UPDATE.rlupdate
       Server direkt am Server-Rechner aus einer Update-Datei aktualisieren (USB-Stick, lokale Platte): prüft
       Signatur und Inhalt, sichert mit Rücksicherungsprobe, tauscht mit Journal und Rückweg, startet Dienst und
-      Rechner neu. Kein Internet; derselbe Ablauf wie „Server aktualisieren …“ am Arbeitsplatz
+      den Server-Dienst neu. Kein Internet; derselbe Ablauf wie „Server aktualisieren …“ am Arbeitsplatz
   zertifikate --ordner ORDNER [--adresse NAME_ODER_IP ...] [--erneuern]
       Zertifikate des Servers prüfen und anzeigen (gültig bis, Fingerabdruck, Server-Code, Namen, Schlüssel,
       Rechte); --adresse ergänzt Namen oder Adressen im Serverzertifikat (gleicher Schlüssel, die Arbeitsplätze
@@ -1019,7 +1026,7 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       Kennwort, mit dem die privaten Serverschlüssel in jeder Sicherung verschlüsselt werden (ohne Kennwort
       enthält die Sicherung nur die öffentlichen Zertifikate); wird abgefragt, verschlüsselt im Server-Ordner
   aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME] [--nur-angemeldet]
-      Windows-Aufgabenplanung: Server und Rechner beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
+      Windows-Aufgabenplanung: Server und Server-Dienst beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
       abgefragt)
 """
@@ -1032,7 +1039,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p = argparse.ArgumentParser(prog="rohrlaser-server", description=HILFE,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("befehl", choices=("einrichten", "starten", "stoppen", "status", "benutzer", "zugang", "ablage",
-                                         "rechnen", "uebernehmen", "dazunehmen", "vergleichen",
+                                         "rechnen", "dienst-laufen", "altlasten", "uebernehmen", "dazunehmen", "vergleichen",
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
                                          "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
                                          "deinstallieren", "rollback", "update", "zertifikate",
@@ -1049,6 +1056,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--pfad")
     p.add_argument("--prozesse", type=int, default=0)
     p.add_argument("--einmal", action="store_true")
+    p.add_argument("--loeschen", action="store_true")
     p.add_argument("--datei")
     p.add_argument("--ersetzen", action="store_true")
     p.add_argument("--plaetze", type=int, default=25)
@@ -1203,14 +1211,31 @@ def main(argv=None, eingabe=None, ausgabe=print):
                 ablage_setzen(con, a.pfad)
             p_ = info_lesen(con).get("ablage") or ""
         ausgabe(f"Ablage am Server: {p_ or '(keine eingetragen)'}\nOrdner auf diesem Rechner: {s.ablage_ordner()}")
-    elif a.befehl == "rechnen":
-        r = rechner(s, prozesse=a.prozesse, ausgabe=ausgabe)
-        ausgabe(f"Rechner {r.name} (Version {r.version}) rechnet mit der Ablage {r.ablage}.")
+    elif a.befehl in ("dienst-laufen", "rechnen"):
+        from . import server_auftraege as sa
+        if a.befehl == "rechnen":   # 02.12.2026: Rechnen am Server gibt es nicht mehr; alte Aufgabe startet den Dienst
+            ausgabe(f"„--server rechnen“ wird nicht mehr unterstützt. {sa.NICHT_MEHR} Zum Übergang startet jetzt der "
+                    f"Server-Dienst (ohne Rechnen). Bitte im Einrichtungs-Assistenten die Aufgabenplanung neu "
+                    f"einrichten (Aufgabe „{sa.AUFGABE}“ statt „{sa.ALT_AUFGABE}“).")
+        d = dienst(s, ausgabe=ausgabe, aufruf=sa.ALT_BEFEHL if a.befehl == "rechnen" else sa.BEFEHL)
+        ausgabe(f"Server-Dienst {d.name} (Version {d.version}) läuft mit der Ablage {d.ablage}.")
         if a.einmal:
-            ausgabe(f"{r.einmal()} Auftrag/Aufträge gerechnet.")
-            r.abmelden()
+            ausgabe(f"{d.einmal()} Auftrag/Aufträge ausgeführt.")
+            d.abmelden()
         else:
-            r.laufen()
+            d.laufen()
+    elif a.befehl == "altlasten":
+        from . import server_auftraege as sa
+        from . import server_sicherung as ss
+        if not s.laeuft():
+            s.starten()
+        with s.programm_verbinden() as con:
+            ablage_ = _ablage_hier(s, info_lesen(con), ausgabe)
+            if a.loeschen:
+                sa.altlasten_entfernen(con, ablage_, lambda: ss.sichern(s, anlass="vor-aufraeumen", melden=ausgabe),
+                                       melden=ausgabe)
+            else:
+                ausgabe(sa.altlasten_text(sa.altlasten(con, ablage_)))
     elif a.befehl in ("uebernehmen", "dazunehmen", "vergleichen"):
         from . import server_uebernahme as su
         if not a.datei:
@@ -1277,7 +1302,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     return 0
 
 
-SERVER_TABELLEN = ("server_rechner", "server_anwesenheit")
+SERVER_TABELLEN = ("server_anwesenheit",)
 
 
 def tabellen_fehlen(con):
@@ -1286,8 +1311,8 @@ def tabellen_fehlen(con):
 
 
 def tabellen_abwarten(verbinden, ausgabe=print, pause_s=60, runden=None):
-    """Rechner-Dienst vor der Datenpflege (Echttest 29.11.2026): statt einer Fehlerschleife mit „relation
-    server_rechner does not exist“ einmal melden und warten, bis die Tabellen da sind. runden: für Tests."""
+    """Server-Dienst vor der Datenpflege (Echttest 29.11.2026): statt einer Fehlerschleife mit „relation
+    … does not exist“ einmal melden und warten, bis die Tabellen da sind. runden: für Tests."""
     import time
     gemeldet, n = False, 0
     while True:
@@ -1297,7 +1322,7 @@ def tabellen_abwarten(verbinden, ausgabe=print, pause_s=60, runden=None):
             return True
         if not gemeldet:
             ausgabe(f"Server-Tabellen fehlen noch ({', '.join(fehlt)}): Einrichtungs-Assistent zu Ende laufen lassen "
-                    "oder das Programm einmal als Administrator starten. Der Rechner-Dienst wartet.")
+                    "oder das Programm einmal als Administrator starten. Der Server-Dienst wartet.")
             gemeldet = True
         n += 1
         if runden is not None and n >= runden:
@@ -1305,12 +1330,22 @@ def tabellen_abwarten(verbinden, ausgabe=print, pause_s=60, runden=None):
         time.sleep(pause_s)
 
 
-def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
-    """Rechner für Rechenaufträge auf dem Server-Rechner (server_rechnen.Rechner) zum ZentralerServer s: Ablage wie
-    eingetragen, wenn sie hier erreichbar ist, sonst <Server-Ordner>/Ablage."""
-    import sys
+def _ablage_hier(s, info, ausgabe=print):
+    """Ablage auf dem Server-Rechner: wie eingetragen, wenn sie hier erreichbar ist und im Firmennetz liegt, sonst
+    <Server-Ordner>/Ablage."""
+    eingetragen = str(info.get("ablage") or "").strip()
+    from . import netzschutz
+    if eingetragen and not netzschutz.pfad_intern(eingetragen):     # nie außerhalb des Firmennetzes
+        ausgabe(f"Ablage {eingetragen} liegt außerhalb des Firmennetzes und wird nicht benutzt.")
+        eingetragen = ""
+    return Path(eingetragen) if eingetragen and Path(eingetragen).is_dir() else s.ablage_ordner()
 
-    from . import VERSION, server_rechnen, step
+
+def dienst(s, ausgabe=print, aufruf=None):
+    """Server-Dienst (server_auftraege.Dienst) zum ZentralerServer s: Lebenszeichen, Anmeldeschutz, Netz,
+    Entwickler-Anmeldung, Serversuche und die Aufträge der Verwalter. Reine Infrastruktur: lädt kein Messprogramm
+    und keine CAD-Bibliothek und rechnet nie (Patrick 02.12.2026)."""
+    from . import VERSION, server_auftraege
 
     def verbinden():                # Programmkonto, nie Superuser (Systemaudit 29.11., SA-02)
         return s.programm_verbinden()
@@ -1318,17 +1353,9 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
     tabellen_abwarten(verbinden, ausgabe)
     with verbinden() as c:
         info = info_lesen(c)
-        eingetragen = str(info.get("ablage") or "").strip()
         kennung = zugang_server.server_kennung(c)
-    from . import netzschutz
-    if eingetragen and not netzschutz.pfad_intern(eingetragen):     # nie außerhalb des Firmennetzes
-        ausgabe(f"Ablage {eingetragen} liegt außerhalb des Firmennetzes und wird nicht benutzt.")
-        eingetragen = ""
-    ablage_ = Path(eingetragen) if eingetragen and Path(eingetragen).is_dir() else s.ablage_ordner()
+    ablage_ = _ablage_hier(s, info, ausgabe)
     ablage_.mkdir(parents=True, exist_ok=True)
-    befehl = step.messprogramm(programmordner or Path(sys.executable).parent)
-    if befehl is None:
-        raise ServerFehler("Messprogramm STEP-Import fehlt auf diesem Rechner (Ordner STEP-Import im Programmordner).")
     gesehen = set()
 
     waechter = server_dienst.Waechter(s, verbinden, lambda: s.verwalter_verbinden(DATENBANK), VERSION, ausgabe)
@@ -1336,16 +1363,16 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
     def nebenbei():
         try:                        # Lebenszeichen, Anmeldeschutz, Netz (Paket A 29.11.)
             waechter.runde()
-        except Exception as e:      # noqa: BLE001 – Entwickler-Anmeldung und Rechnen gehen trotzdem weiter
+        except Exception as e:      # noqa: BLE001 – Entwickler-Anmeldung und Aufträge gehen trotzdem weiter
             ausgabe(f"Dienst: {e}")
         # Anmeldedienst für den Entwickler-Ausweis (Zugangssystem Paket E)
         zugang_server.bearbeiten(ablage_, lambda: s.verwalter_verbinden(DATENBANK), kennung,
                                  info.get("umgebung") or "produktiv", gesehen=gesehen, protokoll=ausgabe)
-    r = server_rechnen.Rechner(verbinden, ablage_, befehl, VERSION, prozesse=prozesse, ausgabe=ausgabe,
-                               nebenbei=nebenbei)
-    r.server = s                                # Übernahmen „Lokale Daten auf den Server“ (29.11.)
-    r.suche = suche_starten(s, ausgabe)         # Arbeitsplatz-Assistent findet den Server im Netz (Paket C 29.11.)
-    return r
+    d = server_auftraege.Dienst(verbinden, ablage_, VERSION, ausgabe=ausgabe, nebenbei=nebenbei,
+                                aufruf=aufruf or server_auftraege.BEFEHL)
+    d.server = s                                # Übernahmen „Lokale Daten auf den Server“ (29.11.)
+    d.suche = suche_starten(s, ausgabe)         # Arbeitsplatz-Assistent findet den Server im Netz (Paket C 29.11.)
+    return d
 
 
 def suche_starten(s, ausgabe=print, port=None):
