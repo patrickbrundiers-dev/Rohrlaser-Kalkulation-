@@ -124,6 +124,8 @@ def _vorlaeufige(db):
 def neue_nummer(db, datum=None):
     """Nummer für ein neues Angebot: mit gemeinsamem Ordner reserviert (sonst vorläufig), ohne lokal hochgezählt."""
     jahr = _jahr(datum)
+    if getattr(db, "notbetrieb", None) is not None:     # Notbetrieb (Plan B 02.12.2026): endgültig erst am Server
+        return _vorlaeufige(db)
     if getattr(db, "server", None) is not None:     # Serverbetrieb: Nummer in einer Transaktion am Server
         from . import server_betrieb
         return server_betrieb.nummer_vergeben(db, ORDNER, hoechster_lokal(db), nummer, jahr,
@@ -151,6 +153,8 @@ def endgueltig(db, angebot_id=None):
     (V-PB-1-2) bekommen dieselbe Nummer wie ihre Grundnummer mit ihrem Zusatz (2026-00042-2), Fassungsbezüge
     (fassung_basis, ersetzt_durch) werden mitgeändert. angebot_id: nur dieses Angebot samt seinen Fassungen.
     Ergebnis: [(alte, neue Nummer)]. OSError: Ordner nicht erreichbar."""
+    if getattr(db, "notbetrieb", None) is not None:
+        raise FileNotFoundError("Notbetrieb: die endgültige Nummer vergibt der Server beim Übertragen.")
     zeilen = [(i, alt, datum) for i, alt, datum in db.con.execute(
         "SELECT id, nummer, datum FROM angebote WHERE fremd IS NULL AND nummer LIKE 'V-%' ORDER BY id").fetchall()
         if vorlaeufig(alt)]

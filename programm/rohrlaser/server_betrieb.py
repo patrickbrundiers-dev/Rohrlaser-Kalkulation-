@@ -668,7 +668,7 @@ def _probe(z, passwort):
     import psycopg
     werte = dict(host=z["host"], port=int(z["port"]), dbname=z["datenbank"], user=z["benutzer"], password=passwort,
                  sslmode=z["sslmode"], sslrootcert=z["sslrootcert"], application_name=ANWENDUNG,
-                 connect_timeout=int(z.get("verbinden_s", 8)))
+                 connect_timeout=int(z.get("verbinden_s", 8)), **db_verbindung.NETZ_ZEITLIMITS)
     from . import netzschutz            # libpq läuft nicht über Python-Sockets: Ziel vorher prüfen (Audit 02.12.2026)
     try:
         netzschutz.ziel_pruefen(werte["host"], werte["port"])

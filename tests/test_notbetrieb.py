@@ -1,0 +1,281 @@
+"""Plan B bei Server- oder Netzausfall (Patrick 02.12.2026): Notbetrieb mit lokalem Spiegel, Offline-Anmeldung 14 Tage.
+
+Mit echtem zentralem Server (ZentralerServer, eigener Ordner, freier Port):
+- Spiegel: pg_dump vom Server mit dem Login des Mitarbeiters (TLS verify-full), geprüft, Angaben mit Prüfsumme;
+- Offline-Anmeldung: richtig/falsch, Sperre nach 5 Fehlversuchen, Ablauf nach 14 Tagen, fremdes Kürzel, vergessen;
+- Notbetrieb anlegen bei ausgeschaltetem Server (Szenario A): Daten wie am Server, Einstellungen dieses Platzes,
+  vorläufige Nummern, Speichern, Schließen und wieder Öffnen (nichts verloren), vorhandene Notbetriebs-DB wird nie
+  durch einen neueren Spiegel ersetzt;
+- Rückübertragung (Szenarien B und D): neu, geändert, am Server parallel geändert = Konflikt (beide Fassungen
+  abgelegt, nichts überschrieben), offline gelöscht = nur gemeldet, Wiederholung = genau einmal (idempotent),
+  Entscheidung "als neues Angebot", Abschluss nach Erledigt (nichts gelöscht);
+- Netz-Zeitlimits: TCP-Keepalives an jeder PostgreSQL-Verbindung, Ordnerprüfung mit Zeitlimit, Speicherwarnung.
+Als root (initdb verweigert root) oder ohne PostgreSQL-Programme wird der Serverteil übersprungen.
+
+Aufruf: python tests/test_notbetrieb.py
+"""
+import datetime
+import os
+import socket
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.pop("ROHRLASER_PG_TEST", None)      # echter zentraler Server, nicht der Prüfserver
+HIER = Path(__file__).parent
+sys.path.insert(0, str(HIER.parent / "programm"))
+
+from rohrlaser import db_verbindung, netzpfad, notbetrieb as nb  # noqa: E402
+
+
+def ok(text):
+    print("OK     " + text)
+
+
+# ------------------------------------------------------------------ ohne Server: Zeitlimits und Speicher
+assert db_verbindung.NETZ_ZEITLIMITS["keepalives"] == 1 and db_verbindung.NETZ_ZEITLIMITS["tcp_user_timeout"] <= 30_000
+quelle = (HIER.parent / "programm" / "rohrlaser" / "db_verbindung.py").read_text(encoding="utf-8")
+assert "**NETZ_ZEITLIMITS" in quelle
+assert "**db_verbindung.NETZ_ZEITLIMITS" in (HIER.parent / "programm" / "rohrlaser" / "server_betrieb.py").read_text(
+    encoding="utf-8")
+haengt = threading.Event()
+t0 = time.perf_counter()
+assert netzpfad.ist_ordner(r"\\srv\weg", zeitlimit_s=0.2, pruefen=lambda p: haengt.wait(5)) is False
+assert time.perf_counter() - t0 < 1.0, "Ordnerprüfung hält fest"
+t0 = time.perf_counter()
+assert netzpfad.ist_ordner(r"\\srv\weg", zeitlimit_s=0.2, pruefen=lambda p: True) is False, "zweiter Faden gestartet"
+assert time.perf_counter() - t0 < 0.1
+haengt.set()
+time.sleep(0.05)
+assert netzpfad.ist_ordner(r"\\srv\weg", zeitlimit_s=1, pruefen=lambda p: True) is True
+assert netzpfad.ist_ordner(tempfile.gettempdir()) is True
+ok("Netz-Zeitlimits: Keepalives/tcp_user_timeout an PostgreSQL, Ordnerprüfung kehrt nach Zeitlimit zurück, "
+   "höchstens ein hängender Prüf-Faden je Pfad")
+
+
+class _Belegt:
+    def __init__(self, gb):
+        self.free = gb * 1024 ** 3
+
+
+frei = [10.0]
+m = nb.SpeicherMelder("/daten", belegung=lambda p: _Belegt(frei[0]))
+assert m.pruefen() is None
+frei[0] = 1.5
+text, fehler = m.pruefen()
+assert "knapp" in text and not fehler
+assert m.pruefen() is None, "gleiche Stufe nicht noch einmal melden"
+frei[0] = 0.4
+text, fehler = m.pruefen()
+assert fehler and "nichts automatisch gelöscht" in text
+frei[0] = 8
+assert m.pruefen() is None
+assert nb.speicher_pruefen("/gibt/es/nicht/xyz", belegung=lambda p: (_ for _ in ()).throw(OSError()))[0] == nb.UNBEKANNT
+ok("Speicherplatz: Hinweis unter 2 GB, Fehler unter 1 GB, je Stufe einmal")
+
+# ------------------------------------------------------------------ Offline-Anmeldung (ohne Server)
+daten0 = Path(tempfile.mkdtemp()) / "Daten"
+jetzt = datetime.datetime(2026, 12, 2, 8, 0)
+nb.anmeldung_merken(daten0, "ab", "Geheim-AB-456", "bearbeiten", "Testfirma", "Anna", jetzt=jetzt)
+roh = (daten0 / nb.ORDNER / nb.ANMELDUNG).read_text(encoding="utf-8")
+assert "Geheim-AB-456" not in roh, "Passwort im Klartext"
+a = nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(days=13))
+assert a["recht"] == "bearbeiten" and a["kuerzel"] == "AB"
+for falsch in range(nb.SPERRE_NACH):
+    try:
+        nb.anmeldung_pruefen(daten0, "AB", "falsch", jetzt=jetzt)
+        raise AssertionError("falsches Passwort angenommen")
+    except nb.OfflineAnmeldeFehler:
+        pass
+try:
+    nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(seconds=10))
+    raise AssertionError("Sperre wirkt nicht")
+except nb.OfflineAnmeldeFehler as e:
+    assert "gesperrt" in str(e)
+assert nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(minutes=2))
+try:
+    nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(days=14, minutes=1))
+    raise AssertionError("abgelaufene Offline-Anmeldung angenommen")
+except nb.OfflineAnmeldeFehler as e:
+    assert "abgelaufen" in str(e) and "bleiben erhalten" in str(e)
+try:
+    nb.anmeldung_pruefen(daten0, "XY", "egal", jetzt=jetzt)
+    raise AssertionError("unbekanntes Kürzel angenommen")
+except nb.OfflineAnmeldeFehler as e:
+    assert "noch nie" in str(e)
+assert set(nb.offline_bekannt(daten0, jetzt)) == {"AB"}
+assert nb.offline_bekannt(daten0, jetzt + datetime.timedelta(days=15)) == {}
+nb.anmeldung_vergessen(daten0, "ab")
+assert nb.offline_bekannt(daten0, jetzt) == {}
+ok(f"Offline-Anmeldung: Prüfwert statt Passwort, Sperre nach {nb.SPERRE_NACH} Fehlversuchen, gültig "
+   f"{nb.GUELTIG_TAGE} Tage, nur bekannte Kürzel, gesperrte vergessen")
+
+# ------------------------------------------------------------------ mit echtem Server
+if hasattr(os, "getuid") and os.getuid() == 0:
+    print("übersprungen (Serverteil): initdb läuft nicht als root")
+    sys.exit(0)
+from rohrlaser import datenspeicher, nummern, pg_lokal, server_betrieb as sb  # noqa: E402
+
+try:
+    pg_lokal.programme()
+except pg_lokal.PgFehlt:
+    print("übersprungen (Serverteil): keine PostgreSQL-Programme")
+    sys.exit(0)
+from rohrlaser.datenbank import Datenbank  # noqa: E402
+
+
+def freier_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+tmp = Path(tempfile.mkdtemp())
+PW_PB, PW_AB = "Geheim-PB-123", "Geheim-AB-456"
+server = sb.ZentralerServer(tmp / "Server", port=freier_port(), namen=("rohrlaser-srv",))
+offen = []
+try:
+    zdatei = server.einrichten("Testfirma", "PB", PW_PB)
+    z = sb.zugangsdatei_lesen(zdatei)
+    with server.verwalter_verbinden(sb.DATENBANK) as con:
+        sb.benutzer_anlegen(con, "AB", PW_AB, sb.RECHT_BEARBEITEN, name="Anna Becker")
+    os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-EINS"
+    merk1 = tmp / "Platz1" / "Daten" / "rohrlaser.db"
+    merk1.parent.mkdir(parents=True)
+    sb.verbinden_einrichten(merk1, z, adresse="127.0.0.1")
+    sb.anmelden("PB", PW_PB)
+    db1 = Datenbank(merk1)
+    offen.append(db1)
+    os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-ZWEI"
+    daten2 = tmp / "Platz2" / "Daten"
+    merk2 = daten2 / "rohrlaser.db"
+    merk2.parent.mkdir(parents=True)
+    sb.verbinden_einrichten(merk2, z, adresse="127.0.0.1")
+    sb.anmelden("AB", PW_AB)
+    db2 = Datenbank(merk2)
+    offen.append(db2)
+    nr = {}
+    ids = {}
+    for name in ("A1", "A2", "A3"):
+        ids[name] = db2.angebot_neu(dict(kunde=f"Kunde {name}", nummer=nummern.neue_nummer(db2), bearbeiter="AB"))
+        nr[name] = db2.angebot(ids[name])["nummer"]
+    db2.einstellung_setzen("step_ordner", "C:/AB-Platz/STEP")      # Wert je Arbeitsplatz
+    uid = {n: str(db2.con.execute("SELECT uid FROM angebote WHERE id=?", (i,)).fetchone()[0]) for n, i in ids.items()}
+
+    # ------------------------------------------------------------------ Spiegel
+    t0 = time.perf_counter()
+    vorb = nb.spiegel_vorbereiten(db2)
+    assert vorb["umgebung"].get("PGSSLMODE") == "verify-full" and vorb["umgebung"].get("PGSSLROOTCERT")
+    sp = nb.spiegel_schreiben(daten2, vorb)
+    t_spiegel = time.perf_counter() - t0
+    p, meta = nb.spiegel_neuester(daten2)
+    assert p == sp and meta["kuerzel"] == "AB" and meta["platz"] == "PC-ZWEI" and meta["sha256"]
+    for _ in range(3):
+        time.sleep(1.1)
+        nb.spiegel_schreiben(daten2, vorb)
+    assert len(nb.spiegel_liste(daten2)) == nb.SPIEGEL_BEHALTEN
+    assert len(list((daten2 / nb.ORDNER / nb.SPIEGEL).glob("*.pgdump"))) == nb.SPIEGEL_BEHALTEN
+    ok(f"Spiegel: pg_dump vom Server mit Login des Mitarbeiters über TLS verify-full ({t_spiegel:.1f} s), "
+       f"Prüfsumme, {nb.SPIEGEL_BEHALTEN} behalten")
+    nb.anmeldung_merken(daten2, "AB", PW_AB, sb.RECHT_BEARBEITEN, "Testfirma")
+    db2.schliessen()
+    offen.remove(db2)
+    sb.abmelden()
+
+    # ------------------------------------------------------------------ Szenario A: Server aus
+    server.stoppen()
+    sb.anmelden("AB", PW_AB)
+    try:
+        Datenbank(merk2)
+        raise AssertionError("Server aus und trotzdem geöffnet")
+    except db_verbindung.VerbindungWeg:
+        pass
+    sb.abmelden()
+    assert nb.moeglich(daten2) and nb.zustand(daten2) is None
+    assert nb.anmeldung_pruefen(daten2, "AB", PW_AB)["recht"] == sb.RECHT_BEARBEITEN
+    t0 = time.perf_counter()
+    zst = nb.anlegen(daten2, "AB", "PC-ZWEI")
+    t_anlegen = time.perf_counter() - t0
+    assert set(zst["basis"]) == set(uid.values()) and zst["kuerzel"] == "AB"
+    nbdb = nb.oeffnen(daten2)
+    assert nb.aktiv(nbdb) and nbdb.server is None
+    assert {a["nummer"] for a in nbdb.angebote()} == set(nr.values()), "Daten wie am Server"
+    assert nbdb.einstellung("step_ordner") == "C:/AB-Platz/STEP", "Einstellung dieses Platzes"
+    assert nbdb.einstellung("benutzer_kuerzel") == "AB"
+    assert not nbdb.con.execute("SELECT 1 FROM einstellungen WHERE name LIKE '@%'").fetchone()
+    vorl = nummern.neue_nummer(nbdb)
+    assert nummern.vorlaeufig(vorl) and vorl.startswith("V-AB-"), vorl
+    n1 = nbdb.angebot_neu(dict(kunde="Neu im Notbetrieb", nummer=vorl, bearbeiter="AB"))
+    id_nb = {a["nummer"]: a["id"] for a in nbdb.angebote()}
+    with nbdb.con:
+        nbdb.con.execute("UPDATE angebote SET kunde=? WHERE id=?", ("Kunde A1 offline geändert", id_nb[nr["A1"]]))
+        nbdb.con.execute("UPDATE angebote SET kunde=? WHERE id=?", ("Kunde A2 offline", id_nb[nr["A2"]]))
+        nbdb.con.execute("DELETE FROM angebote WHERE id=?", (id_nb[nr["A3"]],))
+    ae = nb.aenderungen(nbdb)
+    arten = {a["nummer"]: a["art"] for a in ae["angebote"]}
+    assert arten == {vorl: nb.NEU, nr["A1"]: nb.GEAENDERT, nr["A2"]: nb.GEAENDERT, nr["A3"]: nb.GELOESCHT}, arten
+    assert nb.offen(nbdb) == 3
+    nbdb.schliessen()
+    datenspeicher.alle_stoppen()
+    nbdb = nb.oeffnen(daten2)       # Neustart: alles da
+    assert nbdb.angebot(n1)["kunde"] == "Neu im Notbetrieb" and nb.offen(nbdb) == 3
+    nbdb.schliessen()
+    assert nb.anlegen(daten2, "AB")["angelegt"] == zst["angelegt"], "vorhandene Notbetriebs-DB ersetzt"
+    ok(f"Szenario A Server aus: Notbetrieb aus Spiegel ({t_anlegen:.1f} s), Daten und Platz-Einstellungen wie am "
+       f"Server, vorläufige Nummer {vorl}, Neustart ohne Verlust, vorhandene Notbetriebs-DB bleibt")
+
+    # ------------------------------------------------------------------ Server wieder da, Kollege ändert A2
+    server.starten()
+    os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-EINS"
+    db1.con.execute("SELECT 1").fetchone()        # Lesen baut die abgebrochene Verbindung neu auf
+    with db1.con:
+        db1.con.execute("UPDATE angebote SET kunde=? WHERE nummer=?", ("Kunde A2 am Server geändert", nr["A2"]))
+    os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-ZWEI"
+    sb.anmelden("AB", PW_AB)
+    db2 = Datenbank(merk2)
+    offen.append(db2)
+    nbdb = nb.oeffnen(daten2)
+    b = nb.uebertragen(daten2, nbdb, db2)
+    assert len(b["neu"]) == 1 and not nummern.vorlaeufig(b["neu"][0]), b
+    assert b["ersetzt"] == [nr["A1"]] and b["geloescht"] == [nr["A3"]], b
+    assert [k["nummer"] for k in b["konflikt"]] == [nr["A2"]] and not b["fertig"], b
+    assert len(b["konflikt"][0]["dateien"]) == 2 and all(Path(f).is_file() for f in b["konflikt"][0]["dateien"])
+    am_server = {a["nummer"]: a for a in db2.angebote()}
+    assert am_server[nr["A1"]]["kunde"] == "Kunde A1 offline geändert"
+    assert am_server[nr["A2"]]["kunde"] == "Kunde A2 am Server geändert", "Konflikt still überschrieben"
+    assert nr["A3"] in am_server, "offline gelöscht darf am Server nicht löschen"
+    assert am_server[b["neu"][0]]["kunde"] == "Neu im Notbetrieb"
+    assert list((daten2 / nb.ORDNER / nb.KONFLIKTE).glob("*server_vorher.json")), "Server-Fassung vorher abgelegt"
+    b2 = nb.uebertragen(daten2, nbdb, db2)
+    assert not b2["neu"] and not b2["ersetzt"] and [k["nummer"] for k in b2["konflikt"]] == [nr["A2"]], b2
+    assert sum(1 for a in db2.angebote() if a["kunde"] == "Neu im Notbetrieb") == 1, "doppelt übertragen"
+    ok("Szenario B/D: neu (endgültige Nummer vom Server), geändert ersetzt, parallel geändert = Konflikt mit beiden "
+       "Fassungen als Datei, offline gelöscht nur gemeldet, Wiederholung überträgt nichts doppelt")
+
+    b3 = nb.uebertragen(daten2, nbdb, db2, entscheidungen={uid["A2"]: "neu"})
+    assert len(b3["neu"]) == 1 and b3["fertig"], b3
+    kunden = [a["kunde"] for a in db2.angebote()]
+    assert "Kunde A2 am Server geändert" in kunden and "Kunde A2 offline" in kunden, "beide Fassungen erhalten"
+    assert nb.offen(nbdb) == 0
+    nbdb.schliessen()
+    ziel = nb.abschliessen(daten2)
+    assert (ziel / nb.DATEI).is_file() and (ziel / "pg").is_dir() and nb.zustand(daten2) is None
+    assert nb.spiegel_liste(daten2), "Spiegel bleibt"
+    ok("Konflikt entschieden (Notbetriebs-Fassung als neues Angebot, Server-Fassung bleibt), Abschluss nach "
+       "Erledigt ohne Löschen")
+finally:
+    for d in offen:
+        try:
+            d.schliessen()
+        except Exception:       # noqa: BLE001
+            pass
+    sb.abmelden()
+    datenspeicher.alle_stoppen()
+    try:
+        server.stoppen()
+    except Exception:       # noqa: BLE001
+        pass
+print("Notbetrieb: alle Prüfungen bestanden")
