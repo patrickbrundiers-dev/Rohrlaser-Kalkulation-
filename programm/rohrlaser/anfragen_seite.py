@@ -417,7 +417,10 @@ class AnfragenSeite(QWidget):
                 protokoll.warnung(f"Anfragen: Meldung nicht angezeigt ({type(fehler).__name__}: {fehler})")
         try:
             with tempo.abschnitt("Anfragen: Akten lesen"):
-                akten = self.ablage().alle()
+                ablage = self.ablage()
+                akten = ablage.alle()
+                if ablage.ordner_lesefehler:
+                    raise ablage.ordner_lesefehler
             stand = (tuple(map(id, akten)), datetime.datetime.now().strftime("%Y%m%d%H"))  # Ampel/Fristen stündlich
             if takt and stand == self._takt_stand and akten:
                 return
@@ -2465,7 +2468,7 @@ class AnfragenSeite(QWidget):
         ich = self.ich()
         offen = [a for a in self.akten if a.status == ak.NEU]
         anfragen_anzeige.melden(self.f, [a.nr for a in offen], meine=sum(1 for a in offen if ich and (
-            a.stand.get("zugewiesen") == ich)), spaet=spaet)
+            a.stand.get("zugewiesen") == ich)), spaet=sum(self.passt_filter(a, "ueberfaellig") for a in offen))
         start = getattr(self.f, "start", None)
         if start is not None and hasattr(start, "anfragen_kacheln_setzen"):
             try:
