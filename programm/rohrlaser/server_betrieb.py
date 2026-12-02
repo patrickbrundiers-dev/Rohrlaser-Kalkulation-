@@ -419,6 +419,9 @@ def ablage(db):
         o = str(info_lesen(db.con).get("ablage") or "").strip()
     except Exception:       # noqa: BLE001 - Verbindung weg: zuletzt gelesener Pfad gilt weiter
         return merk[0] if merk else ""
+    from . import netzschutz
+    if o and not netzschutz.pfad_intern(o):     # alter Eintrag außerhalb des Firmennetzes: nie benutzen
+        o = ""
     s._ablage = (o, time.monotonic())
     return o
 
@@ -1317,6 +1320,10 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
         info = info_lesen(c)
         eingetragen = str(info.get("ablage") or "").strip()
         kennung = zugang_server.server_kennung(c)
+    from . import netzschutz
+    if eingetragen and not netzschutz.pfad_intern(eingetragen):     # nie außerhalb des Firmennetzes
+        ausgabe(f"Ablage {eingetragen} liegt außerhalb des Firmennetzes und wird nicht benutzt.")
+        eingetragen = ""
     ablage_ = Path(eingetragen) if eingetragen and Path(eingetragen).is_dir() else s.ablage_ordner()
     ablage_.mkdir(parents=True, exist_ok=True)
     befehl = step.messprogramm(programmordner or Path(sys.executable).parent)

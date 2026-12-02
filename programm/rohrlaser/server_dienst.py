@@ -370,11 +370,11 @@ def oeffentliche_adressen():
     """Öffentliche Adressen dieses Rechners (nur lokale Auflösung, kein Netzverkehr nach außen). Hat der Server eine,
     deckt „samenet“ bzw. „LocalSubnet“ auch dieses öffentliche Netz ab: die Verwaltung warnt dann (Audit 02.12.2026)."""
     from . import netzschutz
-    try:
-        ips = socket.gethostbyname_ex(socket.gethostname())[2]
+    try:                                    # IPv4 und IPv6 (samenet gilt für beide)
+        ips = {str(i[4][0]).split("%", 1)[0] for i in socket.getaddrinfo(socket.gethostname(), None)}
     except OSError:
         return []
-    return sorted({ip for ip in ips if not netzschutz.intern(ip)})
+    return sorted(ip for ip in ips if not netzschutz.intern(ip))
 
 
 def netz_warnung(d):

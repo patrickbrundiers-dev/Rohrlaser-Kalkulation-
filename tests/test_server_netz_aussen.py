@@ -106,9 +106,27 @@ assert ns.unc_rechner(r"D:\Ablage") == "" and ns.unc_rechner(r"\\?\C:\x") == ""
 assert gesperrt(ns.pfad_pruefen, r"\\8.8.8.8\Freigabe")
 for p in (r"\\192.168.1.10\Ablage", r"\\127.0.0.1\x", r"D:\Sicherung", "", r"\\gibt-es-nicht.invalid\x"):
     ns.pfad_pruefen(p)
+assert ns.unc_rechner(r"\\?\UNC\8.8.8.8\Freigabe") == "8.8.8.8" and ns.unc_rechner(r"\\?\unc\nas\x") == "nas"
+assert gesperrt(ns.pfad_pruefen, r"\\?\UNC\8.8.8.8\Freigabe")
+assert not ns.pfad_intern(r"\\8.8.8.8\x") and ns.pfad_intern(r"\\192.168.1.2\x") and ns.pfad_intern(r"D:\x")
+from rohrlaser import server_sicherung as ss  # noqa: E402
+
+try:                                                # alter Eintrag: vor jeder Kopie erneut geprüft
+    ss.zweitkopie(Path(tempfile.gettempdir()) / "gibt-es-nicht.pgdump", r"\\8.8.8.8\Backup", None)
+    raise AssertionError("Kopie an öffentliches Ziel")
+except ss.SicherungFehler as e:
+    assert "Firmennetz" in str(e)
+
+
+class _Srv:
+    def ablage_ordner(self):
+        return Path("lokal-ablage")
+
+
+assert ss.ablage_lokal(_Srv(), dict(ablage=r"\\8.8.8.8\Ablage")) == Path("lokal-ablage")
 a = sa.Angaben(nas=r"\\8.8.8.8\Backup")
 assert any("Sicherungsziel" in f and "Firmennetz" in f for f in sa.pruefen(a))
-ok("Ablage und zweites Sicherungsziel nur im Firmennetz")
+ok("Ablage und zweites Sicherungsziel nur im Firmennetz (auch \\\\?\\UNC und alte Einträge)")
 
 # ------------------------------------------------------------------ pg_hba
 ab = sd.hba_abschnitt(["samenet", "alle", "8.8.8.0/24", "192.168.5.0/24"], [])

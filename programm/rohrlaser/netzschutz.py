@@ -107,6 +107,9 @@ def ziel_pruefen(host, port=None):
 def unc_rechner(pfad):
     """Rechnername eines UNC-Pfads (\\\\rechner\\freigabe\\… oder //rechner/…), sonst ''."""
     s = str(pfad or "").strip().replace("/", "\\")
+    for vorsatz in ("\\\\?\\UNC\\", "\\\\.\\UNC\\"):     # erweiterte Form \\?\UNC\rechner\freigabe
+        if s.upper().startswith(vorsatz.upper()):
+            return s[len(vorsatz):].split("\\", 1)[0].strip()
     if not s.startswith("\\\\") or s.startswith("\\\\?\\") or s.startswith("\\\\.\\"):
         return ""
     return s[2:].split("\\", 1)[0].strip()
@@ -128,6 +131,15 @@ def pfad_pruefen(pfad):
             _melden(rechner, ip)
             raise NachAussenGesperrt(f"{pfad} liegt außerhalb des Firmennetzes ({rechner} = {ip}). Ablage und "
                                      "Sicherung nur im eigenen Netz.")
+
+
+def pfad_intern(pfad):
+    """True, wenn pfad kein UNC-Pfad außerhalb des Firmennetzes ist (für gespeicherte Pfade vor jeder Benutzung)."""
+    try:
+        pfad_pruefen(pfad)
+    except NachAussenGesperrt:
+        return False
+    return True
 
 
 def _melden(ziel, ip):
