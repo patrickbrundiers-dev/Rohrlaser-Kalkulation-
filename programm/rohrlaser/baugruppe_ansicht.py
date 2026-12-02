@@ -191,27 +191,42 @@ class Flaechen:
     """Dreiecke des Baugruppen-Netzes in einem Raster (ZELLE), um die Flächen an einer Naht schnell zu finden."""
 
     def __init__(self, netz, ohne=("SN", "SV", "SH", "SX")):
+        # Rechnung wie _sub/_kreuz/_einheit/_dot, nur ohne Funktionsaufrufe je Dreieck (Supportpaket 02.12.2026:
+        # große Baugruppe 4 s): gleiche Operationen in gleicher Reihenfolge, Ergebnis bitgleich
         p = netz.get("p") or []
         self.dreiecke, self.raster, self.huellen, self.raupen = [], {}, [], {}
+        dreiecke, raster, huellen = self.dreiecke, self.raster, self.huellen
+        sqrt, floor = math.sqrt, math.floor
         for art, idx in (netz.get("t") or {}).items():
             if art in ohne:
                 continue
             for i in range(0, len(idx) - 2, 3):
-                a, b, c = (tuple(p[3 * idx[i + j]:3 * idx[i + j] + 3]) for j in range(3))
-                kreuz = _kreuz(_sub(b, a), _sub(c, a))
-                n = _einheit(kreuz)
-                if n is None:
+                ia, ib, ic = 3 * idx[i], 3 * idx[i + 1], 3 * idx[i + 2]
+                a, b, c = tuple(p[ia:ia + 3]), tuple(p[ib:ib + 3]), tuple(p[ic:ic + 3])
+                u0, u1, u2 = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+                v0, v1, v2 = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+                k0, k1, k2 = u1 * v2 - u2 * v1, u2 * v0 - u0 * v2, u0 * v1 - u1 * v0
+                lg = sqrt(k0 * k0 + k1 * k1 + k2 * k2)
+                if not lg > 1e-12:
                     continue
-                nr = len(self.dreiecke)
-                self.dreiecke.append((a, b, c, n, math.sqrt(_dot(kreuz, kreuz)) / 2))
-                mn, mx = [min(a[k], b[k], c[k]) for k in range(3)], [max(a[k], b[k], c[k]) for k in range(3)]
-                self.huellen.append((mn[0], mn[1], mn[2], mx[0], mx[1], mx[2]))
-                lo = [math.floor(mn[k] / ZELLE) for k in range(3)]
-                hi = [math.floor(mx[k] / ZELLE) for k in range(3)]
-                for x in range(lo[0], hi[0] + 1):
-                    for y in range(lo[1], hi[1] + 1):
-                        for z in range(lo[2], hi[2] + 1):
-                            self.raster.setdefault((x, y, z), []).append(nr)
+                nr = len(dreiecke)
+                dreiecke.append((a, b, c, (k0 / lg, k1 / lg, k2 / lg), lg / 2))
+                x0, y0, z0 = min(a[0], b[0], c[0]), min(a[1], b[1], c[1]), min(a[2], b[2], c[2])
+                x1, y1, z1 = max(a[0], b[0], c[0]), max(a[1], b[1], c[1]), max(a[2], b[2], c[2])
+                huellen.append((x0, y0, z0, x1, y1, z1))
+                lx, ly, lz = floor(x0 / ZELLE), floor(y0 / ZELLE), floor(z0 / ZELLE)
+                hx, hy, hz = floor(x1 / ZELLE), floor(y1 / ZELLE), floor(z1 / ZELLE)
+                if lx == hx and ly == hy and lz == hz:      # meist: Dreieck in einer Zelle
+                    zelle = raster.get((lx, ly, lz))
+                    if zelle is None:
+                        raster[(lx, ly, lz)] = [nr]
+                    else:
+                        zelle.append(nr)
+                    continue
+                for x in range(lx, hx + 1):
+                    for y in range(ly, hy + 1):
+                        for z in range(lz, hz + 1):
+                            raster.setdefault((x, y, z), []).append(nr)
 
     def an(self, q, weite=BERUEHRT):
         """Flächen nahe q: [(Abstand, Normale, Fläche des Dreiecks)]."""
@@ -422,15 +437,20 @@ def _raupe_stueck(pts, nahtart, groesse, flaechen):
 
 def naehte_einsetzen(netz, naehte, flaechen=None):
     """Nähte in das Netz der Baugruppe: naehte = [(Art SN/SV/SH/SX, Linienzüge, Nahtart, Größe [mm] oder None)].
+    flaechen: Flaechen des Netzes, eine Funktion, die sie liefert (erst beim ersten Linienzug gerufen), oder None.
     Raupen als Dreiecke der Art (von nahem), dazu der Linienzug (immer sichtbar, von weitem). Ändert netz.
     Ergebnis: Anzahl Raupen."""
     if flaechen is None:
-        flaechen = Flaechen(netz)
+        flaechen = lambda: Flaechen(netz)       # noqa: E731
+    if callable(flaechen):      # erst beim ersten Linienzug: ohne Nahtverlauf kein Raster aller Dreiecke (02.12.2026)
+        erzeugen, flaechen = flaechen, None
     p, t = netz["p"], netz.setdefault("t", {})
     linien, n = {a: list(z) for a, z in (netz.get("l") or {}).items()}, 0     # z. B. Längsnähte NL bleiben
     for art, zuege, nahtart, groesse in naehte:
         for zug in zuege or ():
             linien.setdefault(art, []).append(zug)       # Linie bleibt: von weitem und verdeckt sichtbar
+            if flaechen is None:
+                flaechen = erzeugen()
             r = raupe(zug, nahtart, groesse or RAUPE_VORGABE, flaechen)
             if r is None:
                 continue

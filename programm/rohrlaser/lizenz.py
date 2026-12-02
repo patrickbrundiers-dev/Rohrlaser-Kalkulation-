@@ -926,7 +926,7 @@ class LizenzStelle:
         """Zustandswechsel ins Lizenzprotokoll (nur wenn sich Stufe, Lizenz, Platz, Module oder Grund ändern)."""
         from . import module
         i = z.inhalt or {}
-        merkmal = "|".join(str(x) for x in (z.stufe, z.hauptadmin, i.get("lizenz_id", ""), i.get("aktivierung_id", ""),
+        merkmal = "|".join(str(x) for x in (z.stufe, z.hauptadmin, z.entwickler, i.get("lizenz_id", ""), i.get("aktivierung_id", ""),
                                             ",".join(i.get("funktionen") or []), z.grund if z.stufe == "lesemodus"
                                             else ""))
         stand = Path(self.ordner) / PROTOKOLL_STAND
@@ -937,8 +937,17 @@ class LizenzStelle:
             return
         if z.hauptadmin:
             text = "Zustand: Hauptadmin angemeldet"
+        elif z.entwickler:      # vorher „gueltig, Lizenz ?“ (Supportpaket 02.12.2026)
+            text = "Zustand: Entwickler-Sitzung, voller Zugriff" + (f" (Lizenz dieser Installation: {z.grund})"
+                                                                    if z.grund else "")
         elif z.stufe == "lesemodus":
             text = f"Zustand: Lesemodus ({z.grund})" if z.durchsetzung else f"Zustand: ohne gültige Lizenz ({z.grund})"
+            try:
+                if self.hauptadmin_noetig():    # Anmeldung folgt gleich: kein echter Lesemodus (Supportpaket 02.12.)
+                    text += " – Hauptadmin-Anmeldung steht aus"
+            except Exception as e:      # noqa: BLE001 – nur Protokolltext
+                from . import protokoll as fehlerprotokoll
+                fehlerprotokoll.warnung(f"Lizenzprotokoll: Hauptadmin-Anmeldung nicht prüfbar ({e})")
         else:
             text = (f"Zustand: {z.stufe}, Lizenz {i.get('lizenz_id', '?')}"
                     + (f", Platz {i['aktivierung_id']}" if i.get("aktivierung_id") else "")
