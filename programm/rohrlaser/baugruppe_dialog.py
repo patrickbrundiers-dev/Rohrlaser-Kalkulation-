@@ -4156,7 +4156,8 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         dazu die Schweißnähte als Raupe (naht = ID der gewählten Nahtgruppe, rot). Rohre aus den Eingaben mit
         Schlitzen und Nasen (B2), sonst das STEP-Netz. Ergebnis: Anzahl gezeigter Körper."""
         nur = bool(hervor) and getattr(self.ansicht3d, "nur_gewaehlt", False)
-        rohre = self._rohr_modelle() if self.ansicht3d is not None else {}
+        with tempo.abschnitt("BG: Rohre aus den Eingaben"):     # Abschnitte: Supportpaket 02.12.2026
+            rohre = self._rohr_modelle() if self.ansicht3d is not None else {}
         netze, besitzer, farbe, koerper, koerper_netz, lagen = [], [], [], [], {}, []
         montage = self.montage_berechnen() if self.ansicht3d is not None else None
         aktuell = set()
@@ -4200,13 +4201,15 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
             kosten = {nr: s for nr, (s, _) in st.items()}
             text = (text + ", " if text else "") + ("Kostenfarben nach Selbstkosten je Teil" if kosten else
                                                      "Kostenfarben: keine Kalkulation (Fenster ohne Angebot)")
-        netz, _ = zusammen(netze, {i for i, b in enumerate(besitzer) if b in hervor and not nur} | aktuell, farbe,
-                           bereiche=bereiche, kosten=kosten)
+        with tempo.abschnitt("BG: Netz zusammensetzen"):
+            netz, _ = zusammen(netze, {i for i, b in enumerate(besitzer) if b in hervor and not nur} | aktuell, farbe,
+                               bereiche=bereiche, kosten=kosten)
         self._koerper_lage = lagen
         if not nur:                 # ASM-008: Gewicht und Schwerpunkt aller Körper (Paket C)
             from . import bg_schwerpunkt
             try:
-                self._masse = bg_schwerpunkt.rechnen(lagen, self.positionen, self.k)
+                with tempo.abschnitt("BG: Gewicht und Schwerpunkt"):
+                    self._masse = bg_schwerpunkt.rechnen(lagen, self.positionen, self.k)
             except Exception:       # noqa: BLE001 – nur Anzeige
                 self._masse = None
         if netz:                    # Klick auf eine Fläche findet ihr Teil (Längsnaht wählen)
@@ -4226,9 +4229,15 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
             naehte = self._naehte_3d(naht, koerper_netz, {str(k) for k in koerper} if nur else None)
             schluessel = json.dumps([[b, k] for b, k in zip(besitzer, koerper)] + [sorted(
                 (pid, (self._rohr_cache.get(pid) or ("",))[0]) for pid in rohre)], default=str)
-            if getattr(self, "_flaechen", (None,))[0] != schluessel:
-                self._flaechen = (schluessel, flaechen_merken(netz, schluessel))
-            raupen = naehte_einsetzen(netz, naehte, self._flaechen[1])
+            # Flächen (Raster aller Dreiecke, Sekunden bei großen Baugruppen) nur, wenn eine Naht einen Verlauf hat
+            # (Supportpaket 02.12.2026); dieselben Flächen wie vorher, Raupen also gleich
+            def flaechen():
+                if getattr(self, "_flaechen", (None,))[0] != schluessel:
+                    with tempo.abschnitt("BG: Flächen an den Nähten"):
+                        self._flaechen = (schluessel, flaechen_merken(netz, schluessel))
+                return self._flaechen[1]
+            with tempo.abschnitt("BG: Nähte einsetzen"):
+                raupen = naehte_einsetzen(netz, naehte, flaechen)
             ohne_verlauf = sum(1 for n in self.bg.get("naehte") or [] if not n.get("linien")) - self._abgeleitet
             if naehte:
                 info += (" Schweißnähte als Raupe schwarz, Vorschläge magenta, gewählte Naht rot" +
@@ -4243,7 +4252,8 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         if weniger:
             info += (" Nicht alle Stück im 3D (die STEP-Datei enthält weniger Körper, z. B. Menge von Hand erhöht oder "
                      "Unterbaugruppe aus eigener Datei): " + "; ".join(weniger) + ".")
-        self.ansicht3d.setzen(netz, self.bezeichnung.text().strip() or "Baugruppe", info)
+        with tempo.abschnitt("BG: 3D-Ansicht setzen"):
+            self.ansicht3d.setzen(netz, self.bezeichnung.text().strip() or "Baugruppe", info)
         if getattr(self, "kopplung_3d", None) is not None:
             self.kopplung_3d.nach_zeigen()
         self.baum_info.setText("")

@@ -329,10 +329,13 @@ class StepPruefDialog(QDialog):
         for m in messwerte:     # Knickrahmen aus einem Körper (K1-3), geknickt oder gestreckt gezeichnet
             if m.get("profilform") in ("Quadratrohr", "Rechteckrohr") and m.get("_knick_von") is None:
                 knickverbindung.koerper_vorbereiten(m, self.knick_vorgaben)
+        from . import tempo     # Supportpaket 02.12.2026: „Prüfdialog aufbauen“ 43,9 s ohne Abschnitte
         if zukauf_liste is not None:        # mit Blechen: Profil/Kantteil nach den Stammdaten vorbelegen
             step.kantteile_vorbelegen(messwerte, k.profile)
-            step.kantteile_gegenprobe(messwerte)    # passt die gefaltete Abwicklung zur STEP: nicht gelb
-        step.rohre_gegenprobe(messwerte, k.profile, maschine_3d)    # Rohr liegt im Editor wie in der STEP: nicht gelb
+            with tempo.abschnitt("STEP: Gegenprobe Kantteile (Prüfdialog)"):
+                step.kantteile_gegenprobe(messwerte)    # passt die gefaltete Abwicklung zur STEP: nicht gelb
+        with tempo.abschnitt("STEP: Gegenprobe Rohr (Prüfdialog)"):
+            step.rohre_gegenprobe(messwerte, k.profile, maschine_3d)    # Rohr liegt im Editor wie in der STEP
         from . import art_korrekturen       # N5: Art vor dem Prüfen, von Hand geänderte kommen in die Prüfsammlung
         self._art_start = art_korrekturen.start_merken([m for m in messwerte if not step.noch_in_messung(m)])
         self.art_korrekturen = []
@@ -844,6 +847,11 @@ class StepPruefDialog(QDialog):
         self.vorpruefung_zeigen()
 
     def _baum_fuellen(self):
+        from . import tempo
+        with tempo.abschnitt("STEP: Prüfdialog Liste füllen"):
+            return self._baum_fuellen_roh()
+
+    def _baum_fuellen_roh(self):
         """Rohrliste aufbauen (auch nach einem Wechsel der Art): je Datei und Profil eine Gruppe, je Gruppe gleicher
         Teile eine Zeile; Eingaben stehen in den Messwerten (_uebernehmen, _werkstoff, _stueck …)."""
         from . import anbau, drehfraes, step, zukauf, zukaufteile
