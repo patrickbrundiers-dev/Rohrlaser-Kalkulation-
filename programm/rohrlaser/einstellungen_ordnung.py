@@ -45,7 +45,7 @@ SEITEN = (
     Seite("e_arbeitsplatz_server", "Mein Arbeitsplatz am Server",
           "Gilt nur für diesen Arbeitsplatz im Serverbetrieb: unter welchem Pfad er die Ablage am Server sieht und wo "
           "lange Rechnungen laufen.",
-          (_a("Zentraler Server", "server_ablage_hier rechnen_ort"),)),
+          (_a("Zentraler Server", "server_ablage_hier rechnen_ort notbetrieb_spiegel_std"),)),
     Seite("e_navigation", "3D-Ansicht und Navigation",
           "Gilt nur für diesen Arbeitsplatz: wie die 3D-Ansichten aussehen (Material, Licht, Hintergrund, Schatten), "
           "wie sie sich mit Maus und Tasten drehen, zoomen und verschieben (freie 360°-Drehung) und was das Messen "

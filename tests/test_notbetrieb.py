@@ -222,6 +222,36 @@ try:
     datenspeicher.alle_stoppen()
     nbdb = nb.oeffnen(daten2)       # Neustart: alles da
     assert nbdb.angebot(n1)["kunde"] == "Neu im Notbetrieb" and nb.offen(nbdb) == 3
+    # Oberfläche im Notbetrieb: Statusanzeige mit Klartext, keine Umstellung der Betriebsart
+    from PySide6.QtWidgets import QApplication
+    from rohrlaser import notbetrieb_fenster, server_dialog
+    from rohrlaser.fenster import Hauptfenster
+    app = QApplication.instance() or QApplication([])
+    nbdb.notbetrieb = dict(nbdb.notbetrieb, recht=sb.RECHT_BEARBEITEN)
+    f = Hauptfenster(nbdb, stumm=True)
+    assert f.anmeldung_beim_start()
+    knopf = notbetrieb_fenster.einrichten(f)
+    assert knopf is not None and "NOTBETRIEB" in knopf.text() and "3 nicht übertragen" in knopf.text(), knopf.text()
+    kurz, _farbe, zeilen = notbetrieb_fenster.zustand(f)
+    assert any("Übertragung ausstehend: 3" in z for z in zeilen) and any("Offline-Anmeldung" in z for z in zeilen)
+    assert "vorläufige Nummer" in notbetrieb_fenster.start_hinweis(nbdb)
+    text = f.datenspeicher_anzeigen()
+    assert text
+    f.close()
+    f.deleteLater()
+    app.processEvents()
+    assert "Notbetrieb von AB" in server_dialog.notbetrieb_hinweis(daten2)
+    try:
+        nb.anmeldung_merken(daten2, "PB", PW_PB, sb.RECHT_VERWALTER)
+        server_dialog.notbetrieb_anmelden(daten2, "PB", PW_PB)
+        raise AssertionError("fremder Notbetrieb geöffnet")
+    except nb.NotbetriebFehler as e:
+        assert "gehört AB" in str(e)
+    nb.anmeldung_vergessen(daten2, "PB")
+    assert server_dialog.notbetrieb_anmelden(daten2, "AB", PW_AB)["kuerzel"] == "AB"
+    ok("Oberfläche Notbetrieb: Statusanzeige NOTBETRIEB mit Zahl der nicht übertragenen Angebote, Hinweise, "
+       "Notbetrieb gehört einem Kürzel")
+    nbdb = nb.oeffnen(daten2)
     nbdb.schliessen()
     assert nb.anlegen(daten2, "AB")["angelegt"] == zst["angelegt"], "vorhandene Notbetriebs-DB ersetzt"
     ok(f"Szenario A Server aus: Notbetrieb aus Spiegel ({t_anlegen:.1f} s), Daten und Platz-Einstellungen wie am "
@@ -237,6 +267,23 @@ try:
     sb.anmelden("AB", PW_AB)
     db2 = Datenbank(merk2)
     offen.append(db2)
+    f2 = Hauptfenster(db2, stumm=True)
+    knopf = notbetrieb_fenster.einrichten(f2)
+    assert "Übertragung ausstehend" in knopf.text(), knopf.text()
+    f2.notbetrieb_spiegel["zeit"] = None
+    assert notbetrieb_fenster.spiegel_faellig(f2)
+    db2.einstellung_setzen("notbetrieb_spiegel_std", 0)
+    assert not notbetrieb_fenster.spiegel_faellig(f2), "Spiegel abschaltbar"
+    db2.einstellung_setzen("notbetrieb_spiegel_std", 2)
+    t = notbetrieb_fenster.spiegel_starten(f2)
+    assert t is not None
+    t.join(60)
+    assert not f2.notbetrieb_spiegel["fehler"], f2.notbetrieb_spiegel
+    assert not notbetrieb_fenster.spiegel_faellig(f2), "gleich wieder fällig"
+    f2.close()
+    f2.deleteLater()
+    app.processEvents()
+    ok("Oberfläche Serverbetrieb: Hinweis Übertragung ausstehend, Spiegel im Hintergrund, Abstand einstellbar (0 = aus)")
     nbdb = nb.oeffnen(daten2)
     b = nb.uebertragen(daten2, nbdb, db2)
     assert len(b["neu"]) == 1 and not nummern.vorlaeufig(b["neu"][0]), b

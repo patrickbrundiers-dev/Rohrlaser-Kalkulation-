@@ -1,7 +1,6 @@
 """Fenster der Betriebsart Server (Serverversion S1, Patrick 26.11.2026): Anmelden beim Start, Arbeitsplatz mit dem
 Server verbinden (Zugangsdatei einlesen), zurück zur lokalen Datenbank, Hinweise beim Start. Regeln in
 server_betrieb.py."""
-import json
 from pathlib import Path
 
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
@@ -46,6 +45,15 @@ class AnmeldeDialog(QDialog):
                                          "Zugang für 12 Stunden frei (ohne Entwicklerpasswort am Server).")
         self.entwickler_knopf.clicked.connect(lambda: self.entwickler())
         form.addRow(self.entwickler_knopf)
+        # Plan B (Patrick 02.12.2026): Server oder Netz weg -> Notbetrieb mit dem Spiegel dieses PCs
+        self.daten = Path(merk_pfad).parent
+        self.notbetrieb = None              # Ergebnis der Offline-Anmeldung, wenn im Notbetrieb gestartet wird
+        self.notbetrieb_knopf = QPushButton("Im Notbetrieb arbeiten …")
+        self.notbetrieb_knopf.setToolTip("Ohne Server mit dem Spiegel der Serverdaten auf diesem PC weiterarbeiten. "
+                                         "Änderungen werden später zum Server übertragen (mit Konfliktprüfung).")
+        self.notbetrieb_knopf.clicked.connect(lambda: self.notbetrieb_starten())
+        self.notbetrieb_knopf.hide()
+        form.addRow(self.notbetrieb_knopf)
         k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         k.button(QDialogButtonBox.Ok).setText("Anmelden")
         k.button(QDialogButtonBox.Cancel).setText("Beenden")
@@ -60,12 +68,25 @@ class AnmeldeDialog(QDialog):
         if not k or not pw:
             self.fehler.setText("Bitte Kürzel und Passwort eingeben.")
             return
+        from . import notbetrieb
         try:
             self.ergebnis = sb.anmeldung_pruefen(self.merk_pfad, k, pw, self.merk)
+        except db_verbindung.VerbindungWeg as e:
+            self.fehler.setText(fehler_text(e) + notbetrieb_hinweis(self.daten))
+            self.notbetrieb_knopf.setVisible(notbetrieb.moeglich(self.daten))
+            return
         except (sb.ServerFehler, db_verbindung.DbFehler) as e:
+            if isinstance(e, sb.AnmeldeFehler) and "gesperrt" in str(e) and "kurz gesperrt" not in str(e):
+                notbetrieb.anmeldung_vergessen(self.daten, k)       # gesperrt am Server: auch offline nicht mehr
             self.fehler.setText(fehler_text(e))
             self.passwort.clear()
             return
+        try:                    # Offline-Anmeldung für den Notbetrieb (14 Tage, nur Prüfwert, an diesen PC gebunden)
+            notbetrieb.anmeldung_merken(self.daten, k, pw, self.ergebnis.get("recht"), self.merk.get("name", ""),
+                                        self.ergebnis.get("name", ""))
+        except (OSError, ValueError) as e:
+            from . import protokoll
+            protokoll.warnung(f"Offline-Anmeldung nicht gemerkt: {e}")
         sb.anmelden(k, pw)
         self._kuerzel_merken(k, ablage=self.ergebnis.get("ablage"), installation=self.ergebnis.get("installation"))
         self.accept()
@@ -115,6 +136,18 @@ class AnmeldeDialog(QDialog):
         self.accept()
         return True
 
+    def notbetrieb_starten(self):
+        """Offline-Anmeldung mit Kürzel und Passwort aus den Feldern; gelingt sie, startet das Programm im Notbetrieb."""
+        from . import notbetrieb
+        k, pw = self.kuerzel.text().strip().upper(), self.passwort.text()
+        try:
+            self.notbetrieb = notbetrieb_anmelden(self.daten, k, pw)
+        except notbetrieb.NotbetriebFehler as e:
+            self.fehler.setText(fehler_text(e))
+            self.passwort.clear()
+            return
+        self.accept()
+
     def _kuerzel_merken(self, k, ablage=None, installation=None):
         """Kürzel für das nächste Mal in der Merkdatei (kein Passwort), dazu Ablage und Kennung des Servers (für die
         Anmeldung mit dem Entwickler-Ausweis vor der ersten Verbindung)."""
@@ -131,8 +164,67 @@ class AnmeldeDialog(QDialog):
 
 
 def anmelden_beim_start(merk_pfad, meldung=""):
-    """Anmeldefenster beim Start. Ergebnis: True (angemeldet) oder False (Beenden)."""
-    return AnmeldeDialog(None, merk_pfad, meldung).exec() == QDialog.Accepted
+    """Anmeldefenster beim Start. Ergebnis: True (angemeldet), False (Beenden) oder dict (Offline-Anmeldung für den
+    Notbetrieb: kuerzel, recht, name …)."""
+    d = AnmeldeDialog(None, merk_pfad, meldung)
+    if d.exec() != QDialog.Accepted:
+        return False
+    return d.notbetrieb or True
+
+
+def notbetrieb_hinweis(daten):
+    """Zusatz zur Fehlermeldung, wenn der Server nicht erreichbar ist: ob und mit welchem Stand der Notbetrieb geht."""
+    from . import notbetrieb
+    z = notbetrieb.zustand(daten)
+    if z is not None:
+        return (f"\n\nAuf diesem PC gibt es einen Notbetrieb von {z.get('kuerzel')} (seit {z.get('angelegt', '')[:16]})"
+                " mit noch nicht übertragenen Änderungen: „Im Notbetrieb arbeiten …“ öffnet ihn wieder.")
+    p, meta = notbetrieb.spiegel_neuester(daten)
+    if p is None:
+        return ("\n\nEin Notbetrieb ist auf diesem PC noch nicht möglich: es gibt noch keinen Spiegel der "
+                "Serverdaten (entsteht, sobald das Programm hier mit dem Server arbeitet).")
+    return (f"\n\nNotbetrieb möglich mit dem Spiegel vom {meta['zeit'][8:10]}.{meta['zeit'][5:7]}. "
+            f"{meta['zeit'][11:16]} Uhr: Kürzel und Passwort eingeben und „Im Notbetrieb arbeiten …“ wählen.")
+
+
+def notbetrieb_anmelden(daten, kuerzel, passwort):
+    """Offline-Anmeldung prüfen und Besitz eines vorhandenen Notbetriebs. Ergebnis: dict; NotbetriebFehler sonst."""
+    from . import notbetrieb
+    if not kuerzel or not passwort:
+        raise notbetrieb.NotbetriebFehler("Bitte Kürzel und Passwort eingeben.")
+    erg = notbetrieb.anmeldung_pruefen(daten, kuerzel, passwort)
+    z = notbetrieb.zustand(daten)
+    if z is not None and str(z.get("kuerzel", "")).upper() != erg["kuerzel"]:
+        raise notbetrieb.NotbetriebFehler(
+            f"Der Notbetrieb auf diesem PC gehört {z.get('kuerzel')} und hat noch nicht übertragene Änderungen. "
+            f"Bitte {z.get('kuerzel')} anmelden lassen (oder nach der Rückkehr des Servers erst übertragen).")
+    return erg
+
+
+def notbetrieb_oeffnen(daten, anmeldung):
+    """Notbetriebs-Datenbank anlegen (aus dem Spiegel) oder wieder öffnen. Ergebnis: Datenbank mit db.notbetrieb."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    from . import notbetrieb, protokoll
+    hinweis = None
+    if notbetrieb.zustand(daten) is None:
+        hinweis = QLabel("Notbetrieb wird vorbereitet: Spiegel der Serverdaten wird auf diesem PC eingelesen …")
+        hinweis.setWindowFlags(Qt.SplashScreen | Qt.WindowStaysOnTopHint)
+        hinweis.setMargin(24)
+        hinweis.show()
+        QApplication.processEvents()
+    try:
+        notbetrieb.anlegen(daten, anmeldung["kuerzel"])
+    finally:
+        if hinweis is not None:
+            hinweis.close()
+    db = notbetrieb.oeffnen(daten)
+    db.notbetrieb = dict(db.notbetrieb, recht=anmeldung.get("recht", ""), name=anmeldung.get("name", ""))
+    if anmeldung.get("recht") == sb.RECHT_LESEN:
+        db.lesemodus("Notbetrieb mit Leserecht")
+    protokoll.info(f"Start im NOTBETRIEB als {anmeldung['kuerzel']} (Spiegel {db.notbetrieb.get('spiegel_zeit')}, "
+                   f"Offline-Anmeldung gültig bis {anmeldung['gueltig_bis']:%d.%m.%Y})")
+    return db
 
 
 def heben_fragen(meldung):
@@ -146,18 +238,26 @@ def heben_fragen(meldung):
 
 
 def fehler_beim_start(merk_pfad, fehler):
-    """Server nicht erreichbar oder Anmeldung abgelehnt. Ergebnis: 'nochmal', 'lokal' oder 'beenden'."""
-    m = datenspeicher.merkdatei_lesen(merk_pfad) or {}
-    lokal_da = bool(json.loads(m.get("vorher") or "{}"))
-    box = QMessageBox(QMessageBox.Warning, NAME, f"Der Server ist nicht bereit:\n\n{fehler_text(fehler)}")
+    """Server nicht erreichbar oder Anmeldung abgelehnt. Ergebnis: 'nochmal', 'notbetrieb' oder 'beenden'.
+
+    Plan B (Patrick 02.12.2026): früher stand hier „Lokal arbeiten (eigene Daten dieses PCs)“. Das stellte den PC
+    dauerhaft auf die lokalen Daten von VOR der Umstellung zurück (alter Stand, Änderungen kamen nie zum Server).
+    Jetzt geht es ohne Server nur in den Notbetrieb (Spiegel der Serverdaten, Rückübertragung mit Konfliktprüfung).
+    Bewusst zurück zur lokalen Datenbank geht es weiter über Datei → Datenbank (mit Rückfrage)."""
+    from . import notbetrieb
+    daten = Path(merk_pfad).parent
+    netz = isinstance(fehler, db_verbindung.VerbindungWeg)
+    text = fehler_text(fehler) + (notbetrieb_hinweis(daten) if netz else "")
+    box = QMessageBox(QMessageBox.Warning, NAME, f"Der Server ist nicht bereit:\n\n{text}")
     nochmal = box.addButton("Noch einmal", QMessageBox.AcceptRole)
-    lokal = box.addButton("Lokal arbeiten (eigene Daten dieses PCs)", QMessageBox.DestructiveRole) if lokal_da else None
+    nb_knopf = (box.addButton("Im Notbetrieb arbeiten", QMessageBox.ActionRole)
+                if netz and notbetrieb.moeglich(daten) else None)
     box.addButton("Beenden", QMessageBox.RejectRole)
     box.exec()
     if box.clickedButton() is nochmal:
         return "nochmal"
-    if lokal is not None and box.clickedButton() is lokal:
-        return "lokal"
+    if nb_knopf is not None and box.clickedButton() is nb_knopf:
+        return "notbetrieb"
     return "beenden"
 
 
