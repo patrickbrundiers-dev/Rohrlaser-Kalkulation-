@@ -779,6 +779,19 @@ def kapitel_einrichtung(i):
     i.abschnitt("Ablage freigeben und eintragen")
     i.text("Freigabe wie in 3.3 anlegen, dann den Pfad eintragen, unter dem die Arbeitsplätze sie erreichen:")
     i.code(f"%RL% ablage --ordner {SERVER_ORDNER} --pfad {FREIGABE}")
+    i.abschnitt("Anfrage-Akten in der Datenbank (ab 0.9.615)")
+    i.text("Im Serverbetrieb mit eingetragener Ablage führt das Programm Status und Verlauf der Anfragen in der "
+           "Datenbank am Server (Tabellen anfrage_akten, anfrage_ereignisse, anfrage_schluessel, anfrage_sperren, "
+           "anfrage_info); die Dateien (Mails, STEP, PDF) bleiben in der Ablage unter <i>Anfragen_Akten</i>. Die "
+           "Tabellen legt die Datenpflege des Verwalters beim Anheben auf diese Version an. Danach übernimmt der "
+           "erste Arbeitsplatz mit dieser Version übernimmt die vorhandenen Aktenordner einmal (Sperre in der "
+           "Datenbank, nur ein Platz), prüft danach jede Akte und lässt die Ordner unverändert liegen. Weicht die "
+           "Prüfung ab, bleibt alles bei den Ordnern und das Protokoll nennt die Akten. Die Datenbank-Sicherung "
+           "enthält damit auch die Anfragen. Die Betriebsart ohne Server (Datenbank je PC) bleibt bei den Ordnern.")
+    i.code(f"%RL% anfragen --ordner {SERVER_ORDNER}\n%RL% anfragen --ordner {SERVER_ORDNER} --rueckweg")
+    i.text("Ohne Zusatz zeigt der Befehl den Stand der Übernahme. <i>--rueckweg</i> schreibt Kopf und Verlauf aus "
+           "der Datenbank in die Aktenordner zurück (nur Fehlendes, wiederholbar); danach arbeiten alle "
+           "Arbeitsplätze wieder mit den Ordnern. Vorher alle Arbeitsplätze schließen.")
     i.abschnitt("Automatischen Start und Sicherung einrichten")
     i.code(f"%RL% aufgaben --ordner {SERVER_ORDNER} --uhrzeit {ss.UHRZEITEN}")
     i.text("Trägt drei Aufgaben in die Windows-Aufgabenplanung ein: Server beim Hochfahren starten, Rechner-Dienst "

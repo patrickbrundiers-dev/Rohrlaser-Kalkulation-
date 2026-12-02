@@ -1586,6 +1586,11 @@ def kapitel_angebote(i):
             "geöffnet, steht in der Anfrage „Angebots-Mail … an Outlook übergeben, Versand nicht bestätigt“ mit dem "
             "Link <b>Versand bestätigen …</b>. Erst wenn der Versand bestätigt ist (von Hand oder aus den Gesendeten "
             "Elementen, [[angebot_mail]]), wandert die Anfrage nach Erledigt, in Outlook ebenso.",
+            "<b>Serverbetrieb</b>: Mit zentralem Server und Ablage am Server stehen Status und Verlauf der Anfragen "
+            "seit 0.9.615 in der Datenbank am Server, die Dateien weiter in der Ablage. Die Liste ist dadurch auch mit "
+            "vielen tausend Anfragen schnell, und eine Anfrage kann immer nur einer übernehmen. Beim ersten Start "
+            "übernimmt das Programm die vorhandenen Anfragen einmal von selbst (IT-Handbuch). Ohne Server ändert "
+            "sich nichts.",
             "<b>Auswertung</b> öffnet das Fenster <i>Auswertung der Anfragen</i>: oben die mittlere Zeit vom Eingang "
             "bis zum Angebot, die Trefferquote (Anfragen mit Angebot, davon beauftragt) und die Zahl der "
             "aussortierten Mails; darunter je Woche der letzten 12 Wochen die Eingänge, davon mit Angebot und keine "

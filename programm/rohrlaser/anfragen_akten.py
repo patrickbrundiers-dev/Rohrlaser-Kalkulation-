@@ -18,9 +18,8 @@ Der Stand einer Akte (Status, Bearbeiter, Priorität, Notizen, Angebote, Zeiten)
 (stand_aus_verlauf), sortiert nach Zeit. Das ist zugleich die vollständige Änderungshistorie. Löschen gibt es nicht.
 
 Die Klasse OrdnerAblage ist die Zugriffsschicht (abgestimmt mit dem Plan PostgreSQL, 12.11.2026): alle(), lesen(nr),
-anlegen(), ereignis(), uebernehmen(). Später kommt eine DbAblage mit denselben Aufrufen auf db_verbindung dazu
-(Tabellen anfragen mit id/uid/version, anfrage_verlauf nur INSERT, anfrage_angebote; uebernehmen = UPDATE … WHERE
-status='neu'); die Dateien bleiben im Ordner.
+anlegen(), ereignis(), uebernehmen(). Im Serverbetrieb liegen Kopf und Verlauf seit 02.12.2026 in PostgreSQL
+(anfragen_db.DbAblage, gleiche Aufrufe, Patrick „Nur Serverbetrieb: PostgreSQL“); die Dateien bleiben im Ordner.
 
 Ohne Qt; die Aktionen nehmen jetzt als Parameter, damit sie testbar sind."""
 import datetime
@@ -1474,6 +1473,17 @@ def ablage(db):
     alle 30 s jede Akte (Kopf und Verlauf) neu, obwohl sich nichts geändert hatte; geändert wird weiter nach dem
     Prüfstempel jeder Akte (Name, Größe, Zeit von Kopf und Verlaufsdateien) neu gelesen."""
     schl = (str(wurzel(db)), kuerzel(db), socket.gethostname())
+    if _server_db(db):          # Serverbetrieb mit Ablage am Server: Kopf und Verlauf in PostgreSQL (02.12.2026)
+        from . import anfragen_db
+        try:
+            a = anfragen_db.ablage(db, Path(schl[0]), schl[1], schl[2])
+        except AblageFehler as e:   # Übernahme nicht sauber geprüft: Ordner bleiben führend (nichts umgestellt)
+            from . import protokoll
+            protokoll.warnung(f"Anfragen: {e}")
+            UEBERNAHME_FEHLER[schl[0]] = str(e)
+            a = None
+        if a is not None:
+            return a
     a = _ABLAGEN.get(schl)
     if a is None:
         if len(_ABLAGEN) > 20:
@@ -1483,6 +1493,17 @@ def ablage(db):
 
 
 _ABLAGEN = {}       # (Ordner, Kürzel, Platz) -> OrdnerAblage
+UEBERNAHME_FEHLER = {}  # Ordner -> Text, wenn die Übernahme in die Datenbank nicht sauber geprüft war
+
+
+def _server_db(db):
+    """Akten in der Datenbank: nur im Serverbetrieb (PostgreSQL) mit eingetragener Ablage am Server. Die Betriebsart
+    „PostgreSQL je PC + gemeinsamer Ordner“ bleibt bei den Ordnern (jeder PC hat dort eine eigene Datenbank)."""
+    from . import teilen
+    try:
+        return teilen.server(db) and teilen.dateien_geteilt(db) and getattr(db.con, "art", "") == "postgres"
+    except Exception:       # noqa: BLE001
+        return False
 
 
 def aktiv(db):

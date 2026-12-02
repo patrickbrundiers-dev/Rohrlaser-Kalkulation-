@@ -815,6 +815,8 @@ def pflege_fertig(con, programm, schema):
     from . import server_zusammenarbeit
     server_zusammenarbeit.einrichten(con)   # Übergaben, Anfragen, Notizen (S4b)
     server_dienst.einrichten(con)           # Lebenszeichen, Anmeldeschutz, Abmeldungen (Paket A 29.11.)
+    from . import anfragen_db
+    anfragen_db.server_einrichten(con)      # Anfrage-Akten in der Datenbank (0.9.615)
     info_setzen(con, programm=programm, schema=schema, pflege=programm, gehoben=_jetzt(),
                 gehoben_von=angemeldet())
 
@@ -961,6 +963,10 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
   ablage --ordner ORDNER [--pfad \\\\SERVER\\FREIGABE]
       Ablage für die gemeinsamen Dateien (Angebotsordner, Anfrage-Akten, Austausch, Updates): ohne --pfad
       anzeigen, mit --pfad eintragen (so, wie die Arbeitsplätze den Ordner <ORDNER>\\Ablage im Netz erreichen)
+  anfragen --ordner ORDNER [--rueckweg]
+      Anfrage-Akten in der Datenbank (seit 0.9.615): Stand der einmaligen Übernahme aus den Aktenordnern anzeigen;
+      --rueckweg schreibt Kopf und Verlauf aus der Datenbank in die Aktenordner zurück, danach arbeiten alle
+      Arbeitsplätze wieder mit den Ordnern
   rechnen --ordner ORDNER [--prozesse N] [--einmal]
       Rechner für lange Rechnungen der Arbeitsplätze (STEP-Messung, Vormessung) starten, z. B. per Aufgabenplanung
       beim Hochfahren; läuft, bis er beendet wird (--einmal: nur die wartenden Aufträge)
@@ -1032,6 +1038,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p = argparse.ArgumentParser(prog="rohrlaser-server", description=HILFE,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("befehl", choices=("einrichten", "starten", "stoppen", "status", "benutzer", "zugang", "ablage",
+                                         "anfragen",
                                          "rechnen", "uebernehmen", "dazunehmen", "vergleichen",
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
                                          "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
@@ -1058,6 +1065,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--mit-zertifikat", action="store_true")
     p.add_argument("--ohne-ablage", action="store_true")
     p.add_argument("--anlass", default="taeglich")
+    p.add_argument("--rueckweg", action="store_true")
     p.add_argument("--konto")
     p.add_argument("--nur-angemeldet", action="store_true")
     p.add_argument("--entfernen", action="store_true")
@@ -1203,6 +1211,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
                 ablage_setzen(con, a.pfad)
             p_ = info_lesen(con).get("ablage") or ""
         ausgabe(f"Ablage am Server: {p_ or '(keine eingetragen)'}\nOrdner auf diesem Rechner: {s.ablage_ordner()}")
+    elif a.befehl == "anfragen":
+        anfragen_befehl(s, a.rueckweg, ausgabe)
     elif a.befehl == "rechnen":
         r = rechner(s, prozesse=a.prozesse, ausgabe=ausgabe)
         ausgabe(f"Rechner {r.name} (Version {r.version}) rechnet mit der Ablage {r.ablage}.")
@@ -1405,6 +1415,28 @@ def konsole_main(argv):
     with contextlib.suppress(Exception):
         sys.stdout.flush()
     return code
+
+
+def anfragen_befehl(s, rueckweg=False, ausgabe=print):
+    """Befehl „anfragen“: Stand der Anfrage-Akten in der Datenbank (anfragen_db) bzw. Rückweg in die Ordner."""
+    from . import anfragen_akten, anfragen_db, db_verbindung
+    con = db_verbindung.KompatVerbindung(db_verbindung.PostgresVerbindung(
+        dict(host="127.0.0.1", port=s.zugang()["port"], datenbank=DATENBANK, benutzer=ROLLE_APP), s.passwort()))
+    try:
+        anfragen_db.einrichten(con)
+        wurzel = s.ablage_ordner() / anfragen_akten.ORDNER
+        if rueckweg:
+            b = anfragen_db.zurueck_in_ordner(con, wurzel)
+            ausgabe(f"Rückweg: {b['akten']} Akten, {b['ereignisse']} Ereignisse in die Ordner {wurzel} geschrieben. "
+                    "Die Arbeitsplätze arbeiten nach dem nächsten Start wieder mit den Ordnern.")
+            return
+        n = con.execute(f"SELECT COUNT(*) FROM {anfragen_db.AKTEN}").fetchone()[0]
+        ausgabe(f"Anfrage-Akten: Ablage = {anfragen_db.info(con, 'ablage') or 'Ordner (noch nicht übernommen)'}, "
+                f"{n} Akten in der Datenbank, übernommen am {anfragen_db.info(con, 'uebernommen_am') or '–'} "
+                f"von {anfragen_db.info(con, 'uebernommen_von') or '–'}\nBericht: "
+                f"{anfragen_db.info(con, 'uebernahme_bericht') or '–'}")
+    finally:
+        con.close()
 
 
 def befehl_protokoll():

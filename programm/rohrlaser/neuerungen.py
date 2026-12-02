@@ -25,8 +25,10 @@ NEUERUNGEN = [
                 "als „an Outlook übergeben“ (E-Mail-Datei: „Entwurf“). Oben im Angebot steht dann <b>✉ Versand "
                 "bestätigen</b>; mit klassischem Outlook bestätigt das Programm den Versand auch selbst aus den "
                 "Gesendeten Elementen (nur lesen). Erst der bestätigte Versand zählt für Nachfassen und "
-                "Reaktionszeit und legt die Anfrage nach Erledigt ([[angebot_mail]]).",
-                "Angebot per E-Mail: Versand erst nach Bestätigung (von Hand oder Gesendete Elemente)"],
+                "Reaktionszeit und legt die Anfrage nach Erledigt ([[angebot_mail]]). <b>Serverbetrieb</b>: Status "
+                "und Verlauf der Anfragen stehen in der Datenbank am Server (Dateien weiter in der Ablage); die "
+                "vorhandenen Anfragen übernimmt das Programm einmal geprüft, die Ordner bleiben als Rückweg.",
+                "Angebot per E-Mail: Versand erst nach Bestätigung; Serverbetrieb: Anfragen in der Datenbank"],
     ["0.9.612", "<b>Server: nur Firmennetz, auch für Datenbank und Ablage</b>: Das Programm prüft jetzt auch die "
                 "Verbindung zum Datenbank-Server, die Ablage am Server und das zweite Sicherungsziel vorher: liegen "
                 "sie außerhalb des Firmennetzes, wird nicht verbunden. Der Server gibt Anmeldungen nie mehr für "
