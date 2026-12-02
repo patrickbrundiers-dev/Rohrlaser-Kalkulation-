@@ -17792,10 +17792,13 @@ def kapitel_admin_datenbank(i):
             "Ablage am Server …</i>. Ein Arbeitsplatz, der die Freigabe unter einem anderen Pfad erreicht "
             "(Laufwerksbuchstabe), trägt ihn unter <i>Einstellungen → Mein Arbeitsplatz am Server → Serverbetrieb: Ablage am Server von "
             "diesem Arbeitsplatz aus</i> ein.",
-            "<b>Rechner am Server</b> (lange Rechnungen): <i>… --server rechnen --ordner D:\\RohrlaserServer</i> "
-            "startet den Rechner für große STEP-Importe und die Vormessung neuer Anfragen. Am besten wie den Server "
-            "selbst per Aufgabenplanung beim Hochfahren starten. Er braucht dieselbe Programmversion wie die "
-            "Arbeitsplätze; <i>--prozesse N</i> begrenzt die Rechenkerne.",
+            "<b>Server-Dienst</b>: <i>… --server dienst-laufen --ordner D:\\RohrlaserServer</i> (Aufgabe "
+            "<i>Rohrlaser-Server Dienst</i>, beim Hochfahren) gibt Lebenszeichen, schützt die Anmeldung und führt "
+            "Server-Update und Datenübernahme aus. <b>Er rechnet nie</b> (seit 0.9.614): STEP-Messung, Abwicklung "
+            "und Kalkulation laufen nur am Arbeitsplatz. Das frühere <i>--server rechnen</i> startet zum Übergang "
+            "nur noch den Dienst; der Einrichtungs-Assistent stellt die Aufgabe um. Reste von früher (Tabellen, "
+            "Ordner STEP-Cache und _Rechnen in der Ablage) zeigt <i>--server altlasten</i>; <i>--loeschen</i> "
+            "räumt sie nach einer Sicherung kontrolliert weg.",
             "<b>Rechte am Server</b> (seit 0.9.563): Die Einzelrechte aus <i>Einstellungen → Benutzer und Rollen</i> "
             "prüft auch der Server selbst. Jedes Recht, das Daten ändert (z. B. Materialstammdaten, Preise, "
             "Angebote löschen, Benutzer verwalten), ist am Server eine eigene Rechtegruppe; beim Speichern eines "
@@ -17805,9 +17808,9 @@ def kapitel_admin_datenbank(i):
             "selbst hat. Bestehende Mitarbeiter behalten beim Umstellen alle ihre bisherigen Rechte.",
             "<b>Entwickler am Server</b>: Am Server liegt kein Entwicklerpasswort. Im Anmeldefenster des Servers "
             "<i>Mit Entwickler-Ausweis …</i> wählen: Der Ausweis wird vom USB-Stick gelesen, der Arbeitsplatz "
-            "legt eine signierte Anfrage in die Ablage (Ordner <i>_Zugang</i>), und der <b>Rechner am Server</b> "
-            "(<i>--server rechnen</i>) gibt dem Login <i>rl_entwickler</i> ein Einmal-Passwort für 12 Stunden. "
-            "Lesen kann es nur dieser Arbeitsplatz. Dafür muss der Rechner am Server laufen und die Ablage vom "
+            "legt eine signierte Anfrage in die Ablage (Ordner <i>_Zugang</i>), und der <b>Server-Dienst</b> "
+            "(<i>--server dienst-laufen</i>) gibt dem Login <i>rl_entwickler</i> ein Einmal-Passwort für 12 Stunden. "
+            "Lesen kann es nur dieser Arbeitsplatz. Dafür muss der Server-Dienst laufen und die Ablage vom "
             "Arbeitsplatz aus erreichbar sein.",
             "<b>Schutz am Server</b> (seit 0.9.565): Die Datenbank nimmt Anmeldungen nur aus dem Firmennetz an "
             "(Vorgabe: die Netze des Server-Rechners; andere VLANs oder VPN mit <i>… --server netz --netz samenet "
@@ -17823,7 +17826,7 @@ def kapitel_admin_datenbank(i):
             "<b>Serververwaltung</b> (seit 0.9.566, nur Verwalter): <i>Datei → Serververwaltung …</i> (oder unter "
             "<i>Datei → Datenbank (PostgreSQL) …</i>) zeigt alles in einem Fenster, ohne an den Server-Rechner zu "
             "gehen. <b>Status</b>: CPU, Arbeitsspeicher, Plattenplatz und Laufzeit des Servers, Größe der Datenbank, "
-            "wer online ist, letzte Sicherung, Rechnen am Server, Ablage und Netz; Warnungen stehen rot oben. "
+            "wer online ist, letzte Sicherung, Server-Dienst, Ablage und Netz; Warnungen stehen rot oben. "
             "<b>Benutzer</b>: Recht, an welchem Platz online, letzte Anmeldung, Sperre nach Fehlversuchen "
             "(<i>Sperre aufheben</i>); Anlegen, Rollen und Passwörter weiter über <i>Benutzer und Rechte …</i>. "
             "<b>Sitzungen</b>: wer verbunden ist, <i>Abmelden …</i> mit Grund. <b>Anmeldungen</b>: Verlauf je "
@@ -17901,7 +17904,7 @@ def kapitel_admin_datenbank(i):
             "Zugangsdatei an den Arbeitsplätzen einlesen. Die Sicherung kann direkt vom zweiten Ziel kommen.",
             "<b>Update</b>: erst <i>--server sichern --anlass vor_Update</i>, dann das Programm am Server-Rechner "
             "und an einem Verwalter-Arbeitsplatz aktualisieren (er stellt den Server auf die neue Version um), "
-            "Rechner am Server neu starten, danach alle Arbeitsplätze aktualisieren.",
+            "Server-Dienst neu starten, danach alle Arbeitsplätze aktualisieren.",
             nummeriert=True)
     i.tabelle(["Thema", "Im Serverbetrieb"], [
         ["Sicherheit", "Verbindung nur verschlüsselt (TLS) mit dem eigenen Zertifikat des Servers; geprüft werden "
@@ -17930,14 +17933,12 @@ def kapitel_admin_datenbank(i):
          "<i>Austausch</i> nur an."],
         ["Einstellungen", "Firmenwerte (Preise, Zuschläge, Regeln, Admin-Vorgaben) gelten für alle. Ordner, "
          "Geräte und Fensteransicht gelten je Arbeitsplatz; Name, Signatur und Darstellung je Mitarbeiter."],
-        ["Rechnen", "Große STEP-Importe (ab 5 MB oder 10 Dateien) und die Vormessung neuer Anfragen übernimmt der "
-         "Rechner am Server; das Fenster <i>Rechnen am Server</i> zeigt den Fortschritt, <i>Abbrechen</i> beendet "
-         "den Import. Das Ergebnis liegt im gemeinsamen Zwischenspeicher der Messung in der Ablage am Server: was "
-         "einmal gemessen ist, ist an jedem Platz sofort da. Gerechnet wird mit demselben Messprogramm und denselben "
-         "Einstellungen, das Ergebnis ist also gleich. Ist kein Rechner da, ist er ausgelastet (Auftrag startet "
-         "nicht innerhalb von 30 Sekunden) oder schlägt etwas fehl, misst der Arbeitsplatz selbst. Einstellung "
-         "<i>Einstellungen → Mein Arbeitsplatz am Server → Serverbetrieb: lange Rechnungen</i> (gilt nur für diesen Platz): automatisch, am Server (jeder STEP-"
-         "Import) oder an diesem Arbeitsplatz. <i>Datei → Datenbank …</i> zeigt, ob ein Rechner bereit ist."],
+        ["Rechnen", "Nur am Arbeitsplatz (seit 0.9.614): STEP-/IGES-Import, Vormessung neuer Anfragen, 3D-Vorschau, "
+         "Abwicklung, Zeiten und Preise rechnet jeder Platz selbst mit seinem eigenen Zwischenspeicher der Messung "
+         "(neben seiner Datenbank, nie in der Ablage am Server). Der Server speichert nur die Ergebnisse. Fällt der "
+         "Server während einer Messung aus, läuft die Messung weiter. Eine vorgemessene Anfrage legt ihre Messung "
+         "in die Akte, die anderen Plätze übernehmen sie von dort. Die frühere Einstellung „lange Rechnungen am "
+         "Server“ gibt es nicht mehr."],
         ["Abgleich, Sicherung je PC", "Entfallen: alle arbeiten in derselben Datenbank; gesichert wird am Server "
          "(täglich, mit Rücksicherungsprobe)."],
     ], [38 * mm, 132 * mm])
@@ -17977,8 +17978,8 @@ def kapitel_admin_datenbank(i):
          "Benutzeränderungen stehen im Serverprotokoll."],
     ], [38 * mm, 132 * mm])
     i.hinweis("Ausbaustand: Datenbank, Anmeldung, Rechte, Nummern, Einstellungen, die Zusammenarbeit "
-              "(Reservierung, Live, Benutzer, Übergaben, Notizen, Zuweisen), die Dateiablage und lange Rechnungen "
-              "arbeiten zentral; die bisherigen Daten lassen sich verlustfrei übernehmen, der Server mit 25 Plätzen "
+              "(Reservierung, Live, Benutzer, Übergaben, Notizen, Zuweisen), und die Dateiablage arbeiten "
+              "zentral (gerechnet wird nur am Arbeitsplatz); die bisherigen Daten lassen sich verlustfrei übernehmen, der Server mit 25 Plätzen "
               "prüfen und täglich mit Rücksicherungsprobe sichern. Datei → Datenbank … zeigt an jedem Arbeitsplatz "
               "die letzte Serversicherung; Verwalter werden gewarnt, wenn sie älter als 36 Stunden ist.")
     i.abschnitt("Mehrere PCs: Abgleich")

@@ -783,10 +783,6 @@ def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=N
                                                    zeitlimit="PT6H", **na))]
     if anlegen is None:
         anlegen = os.name == "nt"
-    if anlegen:     # 02.12.2026: alte Aufgabe „Rohrlaser-Server Rechner“ (--server rechnen) beenden und austragen
-        for befehl in (["schtasks", "/End", "/TN", sa.ALT_AUFGABE], ["schtasks", "/Delete", "/F", "/TN", sa.ALT_AUFGABE]):
-            with contextlib.suppress(OSError):
-                subprocess.run(befehl, capture_output=True, text=True)
     out = []
     for name, wann, argumente, xml in liste:
         args = ["schtasks", "/Create", "/F", "/TN", name, "/XML", "<XML>", "/RU", konto] \
@@ -802,4 +798,8 @@ def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=N
                 raise SicherungFehler(f"Aufgabe {name}: {text}" + (f" {KENNWORT_HINWEIS}" if kennwort_falsch(text)
                                                                    else ""))
         out.append((name, f"{wann}: \"{programm}\" {argumente} (Konto {konto})"))
+    if anlegen:     # 02.12.2026: erst wenn die neuen Aufgaben stehen, die alte „Rohrlaser-Server Rechner“ austragen
+        for befehl in (["schtasks", "/End", "/TN", sa.ALT_AUFGABE], ["schtasks", "/Delete", "/F", "/TN", sa.ALT_AUFGABE]):
+            with contextlib.suppress(OSError):
+                subprocess.run(befehl, capture_output=True, text=True)
     return out
