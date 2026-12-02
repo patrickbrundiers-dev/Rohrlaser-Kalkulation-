@@ -85,6 +85,9 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Das Programm (Kalkulation, Server, Rechner-Dienst, Auslastung) **kommuniziert nie mit dem Internet und baut keine
   Verbindung nach außen auf** (Patrick 01.12.2026): nur dieser PC und das Firmennetz. `netzschutz.aktivieren()` sperrt
   Python-Sockets zu öffentlichen Zielen; keine neuen Internet-Codepfade (kein urllib/requests/Browser-Link nach außen).
+- Wird ein eigenes Modul in `programm/rohrlaser` oder `programm/step_messung` gelöscht, seinen Namen in
+  `update.FRUEHERE_MODULE` eintragen: sonst gilt eine liegengebliebene alte Datei als fremd und das Programm startet
+  im Lesemodus (Supportpaket 02.12.2026, `update_netz`).
 - Updates (Desktop, Server, Auslastung) **nur aus signierten `.rlupdate`-Dateien** (lokal, USB oder Firmennetz-Ordner);
   keine Suche im Internet, kein GitHub-Download, keine Online-Lizenzprüfung, keine Option „Signatur ignorieren“.
 

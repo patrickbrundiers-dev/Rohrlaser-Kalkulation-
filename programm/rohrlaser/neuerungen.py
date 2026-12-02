@@ -30,6 +30,14 @@ NEUERUNGEN = [
                 "Klick öffnet die Seite Anfragen, „×“ blendet sie aus, bis eine weitere Anfrage kommt "
                 "([[zeile_sperre]]).",
      "Anfragen nur einmal melden, kleine Anzeige offener Anfragen über der Taskleiste"],
+    ["0.9.613", "<b>Supportpaket 02.12.: kein Lesemodus mehr durch Reste alter Versionen</b>: Nach dem Entpacken von "
+                "0.9.608 über den alten Ordner blieb <i>update_netz…pyd</i> liegen, die Prüfung der Programmdateien "
+                "meldete sie als fremd und das Programm lief im Lesemodus. Reste gelöschter Module zählen jetzt nicht "
+                "mehr und werden beim Start und beim Update weggeräumt ([[lizenz]]). Schweißbaugruppe mit vielen "
+                "Teilen öffnet schneller (Flächen an den Nähten nur, wenn eine Naht einen Verlauf hat; Kanten und "
+                "Flächen schneller gerechnet, bitgleich). Voller Datenträger beim Merker steht ROT in der Diagnose. "
+                "Prüfdialog und 3D der Baugruppe melden im Zeitwächter ihre Abschnitte.",
+     "Kein Lesemodus durch Reste alter Versionen, Schweißbaugruppe schneller"],
     ["0.9.612", "<b>Server: nur Firmennetz, auch für Datenbank und Ablage</b>: Das Programm prüft jetzt auch die "
                 "Verbindung zum Datenbank-Server, die Ablage am Server und das zweite Sicherungsziel vorher: liegen "
                 "sie außerhalb des Firmennetzes, wird nicht verbunden. Der Server gibt Anmeldungen nie mehr für "
