@@ -672,17 +672,34 @@ def sicherer_pfad(rel):
 # prüfung meldete sie als fremd -> Lesemodus). Nichts importiert sie mehr: ein liegengebliebener Rest ist harmlos,
 # kein Befund, und wird beim Start bzw. beim Update weggeräumt. Beim Löschen eines Moduls hier eintragen
 # (tests/test_echtheit.py vergleicht mit der Git-Historie).
-FRUEHERE_MODULE = frozenset({"update_netz"})
+FRUEHERE_MODULE = frozenset({
+    "auftrag_fenster", "auftrag_spalten", "dokumente", "dokumente_dialog", "handy_export", "mappe_import",
+    "nachfassen", "nesting_3d", "update_netz", "werkzeuge",
+    # früheres Paket zugang/ (heute Module zugang_*.py): ein liegengebliebener Ordner überdeckt das heutige Modul
+    # zugang beim Import – zählt nur als Rest, wenn er sich wegräumen ließ (echtheit.pruefen)
+    "zugang/__init__", "zugang/ausweis", "zugang/authentifizierung", "zugang/berechtigung", "zugang/protokoll",
+    "zugang/pruefstelle", "zugang/sitzungen"})
 RESTE_ORDNER = ("_internal/rohrlaser", "STEP-Import/_internal/rohrlaser")
 RESTE_ENDUNGEN = (".py", ".pyc", ".pyd", ".so")
 
 
+def rest_name(rel):
+    """Modulname eines Pfads in einem der eigenen Ordner ('zugang/ausweis' für …/zugang/ausweis.cp312-….pyd) oder
+    None (anderer Ordner, keine Moduldatei)."""
+    rel = str(rel).replace("\\", "/")
+    for o in RESTE_ORDNER:
+        if rel.casefold().startswith(o.casefold() + "/"):
+            innen = rel[len(o) + 1:]
+            if not innen.lower().endswith(RESTE_ENDUNGEN) or "__pycache__" in innen.split("/"):
+                return None
+            teile = innen.split("/")
+            return "/".join(teile[:-1] + [teile[-1].split(".")[0]])
+    return None
+
+
 def ist_rest(rel):
     """True für eine Datei eines früheren, gelöschten eigenen Moduls (FRUEHERE_MODULE) in einem der eigenen Ordner."""
-    rel = str(rel).replace("\\", "/")
-    ordner, _, name = rel.rpartition("/")
-    return (ordner.casefold() in {o.casefold() for o in RESTE_ORDNER} and name.lower().endswith(RESTE_ENDUNGEN)
-            and name.split(".")[0] in FRUEHERE_MODULE)
+    return rest_name(rel) in FRUEHERE_MODULE
 
 
 def reste(ordner):
@@ -693,8 +710,8 @@ def reste(ordner):
         d = ordner / o
         if not d.is_dir():
             continue
-        for p in d.iterdir():
-            rel = f"{o}/{p.name}"
+        for p in d.rglob("*"):
+            rel = p.relative_to(ordner).as_posix()
             if p.is_file() and not _ist_link(p) and ist_rest(rel):
                 out.append(rel)
     return sorted(out)

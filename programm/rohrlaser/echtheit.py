@@ -81,12 +81,16 @@ def pruefen(ordner, schluessel=None):
         if ist != str(soll).lower():
             befunde.append(f"{_kurz(rel)} geändert")
     gelistet = {rel.casefold() for rel in dateien}
+    # Module der Dateiliste (oberste Ebene): ein Rest gleichen Namens (früheres Paket zugang/ neben zugang.pyd)
+    # würde beim Import vorgehen und bleibt deshalb ein Befund, solange er da ist
+    heutige = {(update.rest_name(rel) or "").split("/")[0] for rel in dateien}
     eigen_ordner = ordner / ORDNER_EIGEN
     if eigen_ordner.is_dir():
         for p in sorted(eigen_ordner.rglob("*")):
             rel = p.relative_to(ordner).as_posix()
             if (p.is_file() and p.suffix.lower() in FREMD_ENDUNGEN and rel.casefold() not in gelistet
-                    and not update.ist_rest(rel)):      # Rest eines gelöschten Moduls: harmlos (02.12.2026)
+                    and not (update.ist_rest(rel) and update.rest_name(rel).split("/")[0] not in heutige)):
+                # Rest eines gelöschten Moduls: nichts importiert ihn, harmlos (Supportpaket 02.12.2026)
                 befunde.append(f"{p.name} fremd")
     if not befunde:
         return ""

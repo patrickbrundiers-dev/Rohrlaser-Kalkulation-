@@ -160,8 +160,28 @@ try:
     assert not (alt / update.ARBEITSORDNER).exists()
     ok("beim Start weggeräumt (nach _update/reste-…, beim nächsten Start gelöscht)")
 
+    # Früheres Paket zugang/ neben dem heutigen Modul zugang: überdeckt es beim Import, bleibt Befund, bis weggeräumt
+    (alt / "_internal/rohrlaser/zugang.cp312-win_amd64.pyd").write_bytes(b"heute")
+    liste = json.loads((alt / update.DATEILISTE).read_text(encoding="utf-8"))
+    liste["dateien"]["_internal/rohrlaser/zugang.cp312-win_amd64.pyd"] = dict(sha256=update.pruefsumme(
+        alt / "_internal/rohrlaser/zugang.cp312-win_amd64.pyd"), groesse=5, paket="p-" + "0" * 40 + ".zip")
+    (alt / update.DATEILISTE).write_text(json.dumps(liste), encoding="utf-8")
+    (alt / update.SIGNATUR).unlink(missing_ok=True)
+    (alt / "_internal/rohrlaser/zugang").mkdir()
+    (alt / "_internal/rohrlaser/zugang/__init__.cp312-win_amd64.pyd").write_bytes(b"alt")
+    (alt / "_internal/rohrlaser/nesting_3d.cp312-win_amd64.pyd").write_bytes(b"alt")
+    assert update.rest_name("_internal/rohrlaser/zugang/__init__.cp312-win_amd64.pyd") == "zugang/__init__"
+    assert echtheit.pruefen(alt, SCHL) == "__init__.cp312-win_amd64.pyd fremd", echtheit.pruefen(alt, SCHL)
+    weg, bleibt = update.reste_wegraeumen(alt)
+    assert sorted(weg) == ["_internal/rohrlaser/nesting_3d.cp312-win_amd64.pyd",
+                           "_internal/rohrlaser/zugang/__init__.cp312-win_amd64.pyd"], weg
+    assert echtheit.pruefen(alt, SCHL) == ""
+    ok("früheres Paket zugang/ (überdeckt das heutige Modul) bleibt Befund, bis es weggeräumt ist; nesting_3d harmlos")
+
     # Kein heutiges Modul darf als „früheres“ gelten (sonst wäre eine fremde Datei dieses Namens unbemerkt)
-    quelle_namen = {p.stem for d in ("programm/rohrlaser", "programm/step_messung") for p in (WURZEL / d).glob("*.py")}
+    heute = {p.relative_to(WURZEL / "programm/rohrlaser").with_suffix("").as_posix()
+             for p in (WURZEL / "programm/rohrlaser").rglob("*.py")}
+    quelle_namen = heute | {p.stem for p in (WURZEL / "programm/step_messung").glob("*.py")}
     assert not (update.FRUEHERE_MODULE & quelle_namen), update.FRUEHERE_MODULE & quelle_namen
     ok("FRUEHERE_MODULE enthält kein heutiges Modul")
     import subprocess
@@ -174,7 +194,13 @@ try:
     except (OSError, subprocess.SubprocessError):
         r, flach = None, True
     if r is not None and r.returncode == 0 and not flach:
-        geloescht = {Path(z).stem for z in r.stdout.split() if z.endswith(".py")} - quelle_namen
+        geloescht = set()
+        for z in r.stdout.split():
+            if z.endswith(".py"):
+                for basis in ("programm/rohrlaser/", "programm/step_messung/"):
+                    if z.startswith(basis):
+                        geloescht.add(z[len(basis):-3])
+        geloescht -= quelle_namen
         assert geloescht <= update.FRUEHERE_MODULE, f"gelöschte Module fehlen in FRUEHERE_MODULE: {geloescht}"
         ok(f"alle gelöschten Module aus der Git-Historie stehen in FRUEHERE_MODULE ({len(geloescht)})")
     else:
