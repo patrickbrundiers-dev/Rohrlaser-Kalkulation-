@@ -262,27 +262,13 @@ def _konsole_mitschneiden(fn):
     return erg, re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
-GROSS_AB_MB = 20         # Performance-Update P5: ab dieser Dateigröße beim Einlesen ohne die Prüfung auf sich
-                        # kreuzende Kanten (wächst quadratisch mit den Kanten einer Fläche: Rohr mit 7.000 Bohrungen über
-                        # 80 min, ohne etwa 13 min mit Baugruppenleser). Kleinere Dateien werden wie bisher geheilt.
-SCHNELL_OHNE = ("FixShape.FixNonAdjacentIntersectingEdgesMode", "FixShape.FixSelfIntersectionMode")
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
 
 
 def _grosse_datei_einstellen(leser, pfad):
-    """leser: Reader oder Liste (STEPCAFControl und STEPControl); True, wenn die zwei Prüfungen aus sind."""
-    try:
-        if _Path(pfad).stat().st_size < GROSS_AB_MB * 1e6:
-            return False
-        from OCP.TCollection import TCollection_AsciiString
-        from OCP.collections import DataMap_TCollection_AsciiString_TCollection_AsciiString as Werte
-        w = Werte()
-        for name in SCHNELL_OHNE:
-            w.Bind(TCollection_AsciiString(name), TCollection_AsciiString("0"))
-        for r in leser if isinstance(leser, (list, tuple)) else [leser]:
-            r.SetShapeFixParameters(w)
-        return True
-    except Exception:       # ältere OpenCascade-Version: wie bisher
-        return False
+    """leser: Reader oder Liste (STEPCAFControl und STEPControl); True, wenn die zwei Prüfungen aus sind. NACH ReadFile
+    aufrufen: vorher gesetzte Werte setzt ReadFile zurück (C-2026-002 B1-1, Paket 1b: vollständige Tabelle)."""
+    return schnell_einstellen(leser, pfad)
 
 
 # Prüfprofil des Lesers (C-2026-002 Paket 1, Prüftransparenz): was beim Einlesen tatsächlich an Heilung lief, aus dem
@@ -349,7 +335,7 @@ def leser_art(pfad):
     return endung or "STEP"
 
 
-def lies_step_info(pfad):
+def lies_step_info(pfad, _voll=False):
     """Liest eine STEP-Datei. Ergebnis: (Körper, Info). Körper = Liste (Art, Shape) mit Art 'Volumenkörper',
     'aus Flächenmodell genäht' (geschlossene Fläche zu Volumen gemacht) oder 'Flächenmodell offen' (nicht messbar).
     Info: einheit, meldungen (Fehler/Warnungen des Lesers), baugruppe (mehrere Körper). Nichts wird still verworfen:
@@ -375,9 +361,9 @@ def lies_step_info(pfad):
         r = caf.ChangeReader()
     except ImportError:
         caf, r = None, STEPControl_Reader()
-    _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # CAF-Leser hat eigene Werte
     uhr = time.monotonic()
     status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
+    schnell = not _voll and _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
     fehler = [z.strip(" *") for z in ausgabe.splitlines() if "ERR" in z or "Fail" in z]
     if status != IFSelect_RetDone:
@@ -403,9 +389,18 @@ def lies_step_info(pfad):
         if caf is not None:         # Übertragung abgebrochen: neu lesen ohne Struktur
             r = STEPControl_Reader()
             r.ReadFile(str(pfad))
+            schnell = not _voll and _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
             rueckfall = True
         r.TransferRoots()
     shape = r.OneShape()
+    if schnell and not form_gueltig(shape):
+        # C-2026-002 Paket 1b, Variante c: ohne die zwei Prüfungen ungültig (z. B. sich kreuzende Kontur) – dann mit
+        # voller Heilung neu lesen, damit die Messung dieselbe Form sieht wie bisher
+        koerper, info = lies_step_info(pfad, _voll=True)
+        info["pruefprofil"]["nachgelesen"] = True
+        info["pruefprofil"]["grund"] = "schnell gelesen ungültig: mit voller Heilung neu gelesen"
+        info["phasen"]["schnell_verworfen_s"] = time.monotonic() - uhr
+        return koerper, info
     phasen["uebertragen_s"] = time.monotonic() - uhr    # in Körper umwandeln und dabei heilen (ShapeFix)
     koerper = [("Volumenkörper", TopoDS.Solid(x)) for x in _liste(shape, TopAbs_SOLID)]
     # Flächen außerhalb von Volumenkörpern (Flächenmodelle): zusammennähen, geschlossene Schalen werden Volumen
@@ -1300,6 +1295,97 @@ def _abst_strecke(x, y, s):
     ll = dx * dx + dy * dy
     u = 0.0 if ll == 0 else max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / ll))
     return math.hypot(x - x1 - u * dx, y - y1 - u * dy)
+
+
+# --- Materialdicke je Schnitt (Patrick 03.12.2026: Vorschub nach der echten Wanddicke je Schnitt) -----------------
+DICKE_KLASSE = 0.1          # mm: Dicken im Dickenprofil auf so viel gerundet
+DICKE_ANTEIL_MIN = 0.005    # kleinere Anteile (Ecken, Übergänge) fallen weg
+DICKE_MAX_FAKTOR = 3.0      # längerer Strahl = entlang einer Wand (Stirnseite einer Lippe): keine Schnittdicke
+
+
+def _ring_links_innen(ring):
+    """True, wenn das Innere des Rings links der Strecken liegt (Ring gegen den Uhrzeigersinn)."""
+    return sum(x1 * y2 - x2 * y1 for x1, y1, x2, y2 in ring) > 0
+
+
+def _strahl_dicke(px, py, nx, ny, alle):
+    """Abstand vom Punkt (px, py) in Richtung (nx, ny) bis zur nächsten Strecke aus alle (ab 0,001 mm) oder None."""
+    best = None
+    for x1, y1, x2, y2 in alle:
+        ex, ey = x2 - x1, y2 - y1
+        den = nx * ey - ny * ex
+        if abs(den) < 1e-12:
+            continue
+        wx, wy = x1 - px, y1 - py
+        tt = (wx * ey - wy * ex) / den
+        uu = (wx * ny - wy * nx) / den
+        if tt > 1e-3 and -1e-9 <= uu <= 1 + 1e-9 and (best is None or tt < best):
+            best = tt
+    return best
+
+
+def _dicke_an_strecke(st, links, alle, f=0.5):
+    x1, y1, x2, y2 = st
+    lg = math.hypot(x2 - x1, y2 - y1)
+    if lg <= 0:
+        return None, 0.0
+    nx, ny = (-(y2 - y1) / lg, (x2 - x1) / lg) if links else ((y2 - y1) / lg, -(x2 - x1) / lg)
+    return _strahl_dicke(x1 + f * (x2 - x1), y1 + f * (y2 - y1), nx, ny, alle), lg
+
+
+def dicken_profil(ring, alle, wand):
+    """Dickenprofil eines Querschnitts: {Dicke [mm]: Anteil an der Länge des Außenumrisses}. Je Strecke des Rings ein
+    Strahl senkrecht nach innen bis zur nächsten Kante = Dicke, durch die der Laser dort schneidet. Strahlen länger
+    als DICKE_MAX_FAKTOR × Wand laufen entlang einer Wand (Stirnseite) und zählen nicht."""
+    if not ring or not wand or wand <= 0:
+        return {}
+    links = _ring_links_innen(ring)
+    summe, je = 0.0, {}
+    for st in ring:
+        d, lg = _dicke_an_strecke(st, links, alle)
+        if d is None or d > DICKE_MAX_FAKTOR * wand:
+            continue
+        k = round(round(d / DICKE_KLASSE) * DICKE_KLASSE, 2)
+        je[k] = je.get(k, 0.0) + lg
+        summe += lg
+    if summe <= 0:
+        return {}
+    je = {k: v / summe for k, v in je.items() if v / summe >= DICKE_ANTEIL_MIN}
+    s2 = sum(je.values()) or 1.0
+    return {f"{k:g}": round(v / s2, 4) for k, v in sorted(je.items())}
+
+
+def dicke_an_punkt(ring, alle, px, py, wand):
+    """Materialdicke an der Stelle des Außenumrisses, die (px, py) am nächsten liegt (Kontur am Mantel), oder None."""
+    if not ring or not wand or wand <= 0:
+        return None
+    st = min(ring, key=lambda s_: _abst_strecke(px, py, s_))
+    x1, y1, x2, y2 = st
+    ll = (x2 - x1) ** 2 + (y2 - y1) ** 2
+    f = 0.5 if ll == 0 else max(0.0, min(1.0, ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / ll))
+    f = min(max(f, 0.01), 0.99)
+    d, _ = _dicke_an_strecke(st, _ring_links_innen(ring), alle, f)
+    return round(d, 2) if d is not None and d <= DICKE_MAX_FAKTOR * wand else None
+
+
+def _dicken_setzen(t, kopf, liste, ring, alle, punkt):
+    """Dickenprofil an die Enden (dicken) und Dicke an die Konturen (dicke), nur wenn die Dicke irgendwo um mehr als
+    DICKE_KLASSE von der Wand abweicht (Teile mit gleichmäßiger Wand bleiben wie bisher). punkt(d) -> (x, y) oder None.
+    Fehler stören die Messung nie."""
+    try:
+        prof = dicken_profil(ring, alle, t.wandstaerke)
+        if not prof or all(abs(float(k) - t.wandstaerke) <= DICKE_KLASSE + 1e-9 for k in prof):
+            return
+        for e in kopf:
+            e["dicken"] = prof
+        for d in liste:
+            p = punkt(d)
+            if p is not None and d.get("art") not in ("Gravur",):
+                dk = dicke_an_punkt(ring, alle, p[0], p[1], t.wandstaerke)
+                if dk is not None:
+                    d["dicke"] = dk
+    except Exception:  # noqa: BLE001 – Zusatz für die Laserzeit, die Messung bleibt
+        return
 
 
 RASTER = 2.0          # mm, Zellgröße des Rasters für Abstände Punkt–Polygonzug
@@ -2946,6 +3032,8 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
             e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))
     kopf[0]["querschnitt"] = querschnitt        # Umriss von Ende A aus (x, y um die Mitte), zu "querlage" der Konturen
+    _dicken_setzen(t, kopf, liste, s_aussen, s_aussen,
+                   lambda d: (d["querlage"]["x"] + qcx, d["querlage"]["y"] + qcy) if d.get("querlage") else None)
     t.konturen_liste = kopf + sorted(liste, key=lambda d: d["z"])
     _enden_sicherheit(t, kopf)
     t.bohrungen = dict(sorted(bohrungen.items()))
@@ -3832,6 +3920,8 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören
             e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))
+    _dicken_setzen(t, kopf, liste, s_aussen, s_aussen + s_innen,
+                   lambda d: abw.punkt(d["u"])[1:] if d.get("u") is not None else None)
     t.konturen_liste = kopf + sorted(liste, key=lambda d: (d["z"] is None, d["z"] or 0, d["winkel"] or 0))
     _enden_sicherheit(t, kopf)
     # für die Anbauteile (_anbau_beschreiben): Abwicklung und Außenkontur im System ab Ende A (XY wie lok, z − zmin)

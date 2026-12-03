@@ -4602,7 +4602,9 @@ def kapitel_step(i):
             "Bohrungen etwa 1 min und 1,2 GB); seit 0.9.272 ohne Rückfrage vorher, <i>Abbrechen</i> beendet die "
             "Messung ([[systemvoraussetzungen]]). Ab 20 MB "
             "lässt das Einlesen zwei Prüfungen auf sich kreuzende Kanten weg, die bei Tausenden Bohrungen sonst "
-            "Stunden dauern; die Messwerte bleiben gleich.",
+            "Stunden dauern (wirksam seit 0.9.633, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
+            "so gelesene Form ungültig, liest das Programm die Datei mit voller Heilung neu; die Messwerte bleiben "
+            "gleich. Die Kopfzeile der Geometrieprüfung zeigt, wie gelesen wurde.",
             "Während der Messung zeigt das Fenster Datei, Körper und die Restzeit, seit 0.9.451 auch den Schritt "
             "(<i>Datei gelesen</i>, <i>Körper messen</i>, <i>Baugruppe auswerten</i>) und wie viele gleiche Körper "
             "die Messung ihres Vorbilds übernehmen. Bleibt ein Körper hängen "
@@ -5043,7 +5045,7 @@ def kapitel_step(i):
             "Konturen im Schlitz – mit Vorschub und Einstichzeit der Lippendicke (größte gemessene Wand des Profils, "
             "Feld <i>Wandstärke max.</i>, sonst 2 × Wand), der Rest mit der Wand (bis 0.9.618 lief die ganze "
             "Schiene mit der Lippendicke). Die Mehrzeit steht in der Spalte "
-            "<i>davon Anschlag doppelt / Lippen</i>. "
+            "<i>davon Wanddicke je Schnitt</i>. "
             "Ist ein U oder C scharfkantig gezeichnet (ohne Biegeradien), ist im Prüfdialog das Profil nur "
             "vorbelegt, wenn ein passendes Profil in den Stammdaten steht, sonst das Kantteil. Wird die Art in der "
             "Spalte Art umgestellt, zeigt die <b>3D-Ansicht</b> sie gleich mit: Bleche und Kantteile ganz "
@@ -8728,6 +8730,16 @@ def kapitel_optimieren(i):
            "Statuszeile. Die Konturliste lässt sich auch von Hand ändern; die Klassen werden dann neu eingeteilt. "
            "Positionen aus einem STEP-Import vor Version 0.5.7 haben keine Konturliste: dort laufen Anfangs- und "
            "Endschnitt weiter mit Vorschub groß, bis das Teil neu importiert wird.")
+    i.text("<b>Wanddicke je Schnitt</b> (seit 0.9.632): Die Schneiddaten gelten für die größte Wand des Profils. "
+           "Hat ein Profil unterschiedlich dicke Stellen (Träger: Steg und Flansch, UPN, Halfenschiene, Profile mit "
+           "Verstärkung), misst der STEP-Import an jedem Ende, welcher Anteil des Schnitts durch welche Dicke geht, "
+           "und an jeder Kontur die Dicke an ihrer Stelle. Weicht eine Stelle um mehr als 0,3 mm von der Wand der "
+           "Schneiddaten ab, läuft sie mit Vorschub und Einstichzeit ihrer eigenen Dicke: dünnere Stellen schneller, "
+           "dickere langsamer. Beispiel IPE 200 (Steg 5,6 mm, Flansch 8,5 mm) 1000 mm mit zwei Stegbohrungen: "
+           "Schneidzeit 63,7 s (alles mit 8,5 mm) → 56,3 s. Bei 3D-Schnitten gilt die echte Dicke an der Stelle ÷ "
+           "cos(Winkel). Die Differenz steht in der Spalte <i>davon Wanddicke je Schnitt</i> (auch negativ). Teile "
+           "aus älteren Angeboten ohne gemessene Dicken rechnen unverändert, bis die STEP neu gemessen wird; "
+           "Rohre mit überall gleicher Wand ändern sich nicht.")
     i.text("Beispiel mit Vorschub groß 3000, mittel 2000, klein 1000 mm/min und 0,5 s je Einstich, Teil aus RE "
            "80x60 (Enden 80 mm, groß): Anfangs- und "
            "Endschnitt je 120 mm, 4 × Ø10 (125,7 mm, klein), ein Langloch 40×10 (91,4 mm, mittel), ein Ausschnitt "
@@ -14747,15 +14759,25 @@ def kapitel_mehrere(i):
             "Jede neue Anfrage und jede Antwort des Kunden meldet das Programm <b>genau einmal</b>, auch wenn der "
             "Anfrage-Ordner oder eine Anfrage kurz nicht lesbar war (ab 0.9.618; vorher kam dieselbe Meldung bei "
             "offenen Anfragen alle paar Minuten wieder).",
-            "<b>Offene Anfragen über der Taskleiste</b>: Solange Anfragen neu sind und das Programm nicht vorn ist, "
-            "steht unten rechts direkt über der Taskleiste ein kleines Feld, z. B. <i>„✉ 3 offene Anfragen · 1 für "
-            "Sie · 1 überfällig“</i> (Zeichen rot, wenn eine überfällig ist). Ein Klick holt das Programm nach vorn "
-            "und öffnet die Seite Anfragen (Ordner Neu); <b>×</b> blendet das Feld aus, bis eine weitere Anfrage "
-            "dazukommt. Das Feld nimmt nie den Fokus, die Arbeit in anderen Programmen läuft weiter. Ist das "
-            "Programm vorn, zeigt die Seitenleiste die Zahl.",
+            "<b>Offene Anfragen über der Taskleiste</b>: Solange Anfragen neu sind, steht unten rechts direkt über der "
+            "Taskleiste dauerhaft ein kleines Feld, immer im Vordergrund (ab 0.9.634 auch, wenn das Programm vorn ist "
+            "und nach einem Klick), z. B. <i>„✉ 3 offene Anfragen · 1 für "
+            "Sie · 1 überfällig“</i> (Zeichen und „überfällig“ rot, wenn eine überfällig ist). Ein Klick holt das "
+            "Programm nach vorn und öffnet die Seite Anfragen; das Feld bleibt stehen. Mit gedrückter Maustaste lässt es "
+            "sich an eine beliebige Stelle <b>verschieben</b>; das Programm merkt sich die Stelle für diesen "
+            "Arbeitsplatz (zurück nach unten rechts: <i>Position zurücksetzen</i> im Menü oder <i>Ansicht → "
+            "Fenstergrößen zurücksetzen</i>). Die Teile sind einzeln anklickbar (ab 0.9.634): "
+            "<i>3 offene Anfragen</i> öffnet den Ordner Neu, <i>1 für Sie</i> den Filter Meine Anfragen, "
+            "<i>1 überfällig</i> den Filter Überfällig. Der kleine Pfeil <b>▴</b> klappt eine <b>Kurzliste</b> auf: "
+            "bis zu 5 offene Anfragen (zuerst Ihre, dann überfällige, dann die neuesten) mit Kunde bzw. Absender, "
+            "Betreff und Alter; ein Klick öffnet genau diese Anfrage. Kommt eine Anfrage dazu, steht 30 Sekunden "
+            "lang <b>„+1 neu“</b> im Feld (kein Ton). <b>×</b> (oder Rechtsklick auf das Feld) bietet: ausblenden "
+            "bis zur nächsten neuen Anfrage, <i>1 Stunde Ruhe</i>, <i>Ruhe bis morgen</i> (auch neue Anfragen "
+            "bleiben dann still), <i>Position zurücksetzen (unten rechts)</i> und <i>Anzeige abschalten</i>. Das Feld "
+            "nimmt nie den Fokus, die Arbeit in anderen Programmen läuft weiter. Die Seitenleiste zeigt dieselbe Zahl.",
             "Abschalten unter <i>Einstellungen → Mein Arbeitsplatz → Gemeinsamer Ordner → Windows-Meldung bei "
             "Übergaben, Anfragen, Notizen und fälligen Wiedervorlagen</i> bzw. <i>… → Offene Anfragen dauerhaft "
-            "unten rechts über der Taskleiste anzeigen</i> (gilt nur für diesen Arbeitsplatz).")
+            "als kleines Feld anzeigen (immer im Vordergrund, verschiebbar)</i> (gilt nur für diesen Arbeitsplatz).")
 
     i.abschnitt("Verlauf: wer hat was geändert", marke="aenderungsverlauf")
     i.text("<i>Vorgang → Verlauf (wer hat was geändert) …</i> in der Angebotsliste zeigt je Angebot, wer wann welches "
@@ -15306,7 +15328,7 @@ def kapitel_stammdaten(i):
             "<b>Schneidzeit</b>: der Schnitt durch den Anschlag (Doppellage) läuft mit den Schneiddaten der "
             "doppelten Wand (bei 2 mm Blech die 4-mm-Zeile), der Rest mit der Blechdicke; bei schrägen Enden "
             "entsprechend länger. Dazu kommt je Ecke der Kontur die <i>Zeit je Ecke</i> der Schneiddaten. Beides "
-            "steht in den Spalten <i>davon Ecken</i> und <i>davon Anschlag doppelt / Lippen</i>. Fehlt die Zeile für die "
+            "steht in den Spalten <i>davon Ecken</i> und <i>davon Wanddicke je Schnitt</i>. Fehlt die Zeile für die "
             "doppelte Wand, meldet die Position eine WARNUNG.",
             "<b>Maschine</b>: <i>RP-/Sonderprofile spannbar</i>, <i>Rüstzuschlag Sonderprofil</i> und "
             "<i>Mindestabstand Düse</i> in den Maschinen legen fest, ob die Maschine RP-Profile spannt, wie viel "
