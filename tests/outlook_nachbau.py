@@ -129,7 +129,9 @@ class Outlook:
                 if n in (d.get("begrenzt") or [d["unter"][2]]) and m["eingang"] < grenze:
                     continue
                 aus["liste"].append(dict(mid=m["mid"], ordner=n, kat=list(m["kat"])))
-                if m["mid"] in d["nachholen"] and m["mid"] not in spaeter:
+                # wie ABRUF_PS: auch das Nachholen zählt zu höchstens max neuen Mails je Abruf (C-2026-003: vorher
+                # holte der Nachbau den ganzen Rückstau in einem Abruf, der Lasttest bildete „mehrere Abrufe“ nicht ab)
+                if m["mid"] in d["nachholen"] and m["mid"] not in spaeter and len(aus["neu"]) < d["max"]:
                     if m["mid"] in self.nicht_sicherbar:
                         aus["fehler"].append(m["mid"] + ": Kopie der Mail nicht gesichert, Mail bleibt, wo sie ist")
                         aus["fehl_mid"].append(m["mid"])
