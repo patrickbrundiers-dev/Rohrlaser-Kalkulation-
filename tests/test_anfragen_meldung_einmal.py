@@ -169,10 +169,11 @@ assert meldungen().count("Neue Anfrage") == 2, meldungen()
 ok("„×“ blendet aus, bis eine weitere Anfrage kommt; dann wieder sichtbar mit neuer Zahl")
 
 f.reiter.setCurrentIndex(0)
-QTest.mouseClick(a.label, Qt.MouseButton.LeftButton)
-assert f.reiter.currentWidget() is seite and seite.ordner == "neu" and not a.isVisible()
+f.anzeige_immer = False                 # 03.12.2026: dauerhaft, auch wenn das Programm vorn ist
+QTest.mouseClick(a, Qt.MouseButton.LeftButton, pos=a.label.geometry().center())
+assert f.reiter.currentWidget() is seite and seite.ordner == "neu" and a.isVisible(), "Feld bleibt nach dem Klick"
 seite.neu_laden()
-assert a.isVisible()                    # Test: anzeige_immer
+assert a.isVisible()
 konsole = next(x.nr for x in seite.akten if x.betreff == "Anfrage Konsole")
 assert a.neu.isVisible() and konsole in a.neu_nrn and a.neu.text() == f"+{len(a.neu_nrn)} neu", a.neu.text()
 a._neu_aus()
@@ -181,8 +182,11 @@ ok("Neue Anfrage: „+N neu“ im Feld, nach Ablauf wieder weg")
 
 # Ausbau 03.12.2026: Teile einzeln anklickbar, Kurzliste, Ausblenden mit Wahl
 f.reiter.setCurrentIndex(0)
-a._link("meine")
-assert f.reiter.currentWidget() is seite and seite.ampel_filter == "meine" and not a.isVisible()
+a.meine.setVisible(True)
+a.adjustSize()
+QTest.mouseClick(a, Qt.MouseButton.LeftButton, pos=a.meine.geometry().center())
+assert f.reiter.currentWidget() is seite and seite.ampel_filter == "meine" and a.isVisible()
+assert a.ziel_bei(a.spaet.geometry().center()) in ("ueberfaellig", "neu")
 a._link("ueberfaellig")
 assert seite.ampel_filter == "ueberfaellig"
 seite.filter_setzen("")
@@ -196,9 +200,48 @@ assert lf.geometry().bottom() < a.geometry().top()          # über dem Feld
 ziel = lf.zeilen[-1][0]
 f.reiter.setCurrentIndex(0)
 QTest.mouseClick(lf.zeilen[-1][1], Qt.MouseButton.LeftButton)
-assert f.reiter.currentWidget() is seite and seite._gewaehlt == ziel and not lf.isVisible() and not a.isVisible()
+assert f.reiter.currentWidget() is seite and seite._gewaehlt == ziel and not lf.isVisible() and a.isVisible()
 seite.neu_laden()
 ok("Kurzliste: offene Anfragen über dem Feld, Klick öffnet genau diese Anfrage")
+
+# verschieben mit der Maus (Patrick 03.12.2026), Stelle je Arbeitsplatz gemerkt
+from PySide6.QtCore import QPoint, QPointF  # noqa: E402
+from PySide6.QtGui import QMouseEvent  # noqa: E402
+from PySide6.QtCore import QEvent  # noqa: E402
+
+
+def maus(art, lokal, knopf=Qt.MouseButton.LeftButton, knoepfe=Qt.MouseButton.LeftButton):
+    QApplication.sendEvent(a, QMouseEvent(art, QPointF(lokal), QPointF(a.mapToGlobal(lokal)), knopf, knoepfe,
+                                          Qt.KeyboardModifier.NoModifier))
+
+
+g = (f.screen() or app.primaryScreen()).availableGeometry()
+vorher = a.pos()
+f.reiter.setCurrentIndex(0)
+start = QPoint(5, 5)
+maus(QEvent.Type.MouseButtonPress, start)
+QApplication.sendEvent(a, QMouseEvent(QEvent.Type.MouseMove, QPointF(start), QPointF(a.mapToGlobal(start) - QPoint(300, 200)),
+                                      Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+maus(QEvent.Type.MouseButtonRelease, start, knoepfe=Qt.MouseButton.NoButton)
+assert a.pos() == vorher - QPoint(300, 200), (a.pos(), vorher)
+assert f.reiter.currentIndex() == 0, "Ziehen öffnet nichts"
+from rohrlaser import fenster_merken  # noqa: E402
+gemerkt = db.einstellung(fenster_merken.GEOMETRIE)[anfragen_anzeige.POSITION]["p"]
+assert gemerkt == [a.x() + a.width() - 1, a.y() + a.height() - 1], gemerkt
+a.liste_zeigen()
+assert a.liste_fenster.geometry().right() == a.geometry().right() and a.liste_fenster.y() < a.y()
+a.liste_zu()
+neu_a = anfragen_anzeige.AnfragenAnzeige(f)            # neuer Start: gemerkte Stelle
+neu_a.setzen(a.offen, 0, 0)
+assert neu_a.geometry().bottomRight() == QPoint(*gemerkt), (neu_a.geometry(), gemerkt)
+neu_a.hide()
+neu_a.deleteLater()
+a.verschieben(QPoint(g.right() + 500, g.bottom() + 500))            # nicht vom Bildschirm schieben
+assert g.contains(a.geometry()), (a.geometry(), g)
+a.position_zuruecksetzen()
+assert anfragen_anzeige.POSITION not in db.einstellung(fenster_merken.GEOMETRIE)
+assert g.right() - a.geometry().right() <= anfragen_anzeige.RAND + 1 and g.bottom() - a.geometry().bottom() <= anfragen_anzeige.RAND + 1
+ok("Feld mit der Maus verschieben: Stelle gemerkt, bleibt auf dem Bildschirm, zurücksetzen nach unten rechts")
 
 import datetime  # noqa: E402
 jetzt = datetime.datetime(2026, 12, 3, 21, 0)
@@ -219,16 +262,16 @@ a.ruhe_bis = None
 a.aktualisieren()
 assert a.isVisible()
 texte = [x.text() for x in a.menue.actions() if x.text()]
-assert len(texte) == 4 and texte[0].startswith("Ausblenden bis"), texte
+assert len(texte) == 5 and texte[0].startswith("Ausblenden bis"), texte
 a.abschalten()
 assert db.einstellung(anfragen_anzeige.EINSTELLUNG) == "nein" and not a.isVisible()
 db.einstellung_setzen(anfragen_anzeige.EINSTELLUNG, "ja")
 seite.neu_laden()
 assert a.isVisible()
 ok("Ausblenden mit Wahl: 1 Stunde Ruhe, Ruhe bis morgen, Anzeige abschalten")
-f.anzeige_immer = False
 a.aktualisieren()
-ok("Klick: Seite Anfragen (Ordner Neu)")
+assert a.isVisible(), "dauerhaft sichtbar, auch wenn das Programm vorn ist"
+ok("Klick: Seite Anfragen (Ordner Neu), Feld bleibt dauerhaft stehen")
 
 f.anzeige_immer = True
 db.einstellung_setzen(anfragen_anzeige.EINSTELLUNG, "nein")

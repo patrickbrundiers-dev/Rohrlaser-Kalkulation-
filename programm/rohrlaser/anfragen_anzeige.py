@@ -1,9 +1,10 @@
 """Kleine dauerhafte Anzeige offener Anfragen über der Taskleiste (Patrick 02.12.2026, ausgebaut 03.12.2026).
 
 Statt wiederholter Windows-Meldungen steht unten rechts, direkt über der Taskleiste, ein kleines Feld
-„3 offene Anfragen · 1 für Sie · 1 überfällig“. Es ist zu sehen, solange Anfragen offen sind und das Programm nicht im
-Vordergrund ist (im Programm zeigt die Seitenleiste dieselbe Zahl). Abschaltbar mit der Einstellung anfragen_anzeige
-(Mein Arbeitsplatz → Gemeinsamer Ordner).
+„3 offene Anfragen · 1 für Sie · 1 überfällig“. Es ist dauerhaft zu sehen, solange Anfragen offen sind, immer im
+Vordergrund, auch wenn das Programm vorn ist und nach einem Klick (Patrick 03.12.2026). Mit der Maus lässt es sich
+verschieben; die Stelle merkt sich das Programm je Arbeitsplatz (in fenster_geometrie, „Fenstergrößen zurücksetzen“
+vergisst sie). Abschaltbar mit der Einstellung anfragen_anzeige (Mein Arbeitsplatz → Gemeinsamer Ordner).
 
 Ausbau 03.12.2026 (Patrick „Weiterentwickeln“):
 - Die Teile sind einzeln anklickbar: „3 offene Anfragen“ öffnet den Ordner Neu, „1 für Sie“ den Filter Meine Anfragen,
@@ -11,14 +12,14 @@ Ausbau 03.12.2026 (Patrick „Weiterentwickeln“):
 - Der Pfeil klappt eine Kurzliste auf: bis zu 5 offene Anfragen (zuerst meine, dann überfällige, dann die neuesten) mit
   Kunde bzw. Absender, Betreff und Alter; ein Klick öffnet genau diese Anfrage.
 - Kommt eine Anfrage dazu, steht 30 Sekunden lang „+1 neu“ hervorgehoben im Feld (kein Ton, kein Fokuswechsel).
-- „×“ bietet: ausblenden bis zur nächsten neuen Anfrage, 1 Stunde Ruhe, Ruhe bis morgen, Anzeige abschalten.
-  Dasselbe Menü gibt es per Rechtsklick auf das Feld.
+- „×“ bietet: ausblenden bis zur nächsten neuen Anfrage, 1 Stunde Ruhe, Ruhe bis morgen, Position zurücksetzen,
+  Anzeige abschalten. Dasselbe Menü gibt es per Rechtsklick auf das Feld.
 
 Das Feld nimmt nie den Fokus (Arbeit in anderen Programmen wird nicht unterbrochen) und steht immer oben.
 """
 import datetime
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QToolButton, QVBoxLayout
 
@@ -29,6 +30,8 @@ RAND = 12                       # Abstand zum Bildschirmrand bzw. zur Taskleiste
 LISTE_MAX = 5                   # Zeilen der aufgeklappten Kurzliste
 NEU_SEKUNDEN = 30               # so lange steht „+1 neu“ im Feld
 BETREFF_MAX = 42                # Zeichen des Betreffs in der Kurzliste
+ZIEHEN_AB = 6                   # ab so vielen Pixeln Mausweg ist ein Klick ein Verschieben
+POSITION = "AnfragenAnzeige"    # Schlüssel in fenster_merken.GEOMETRIE (ohne „|“: gilt je Arbeitsplatz)
 
 
 def an(db):
@@ -191,7 +194,7 @@ class AnfragenAnzeige(QFrame):
             w.setTextFormat(Qt.TextFormat.RichText)
             w.setToolTip(tipp)
             w.setProperty("ziel", ziel)
-            w.linkActivated.connect(self._link)
+            w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)   # Klick/Ziehen macht das Feld
         self.neu = QLabel()
         self.neu.setObjectName("neu")
         self.neu.setToolTip("Gerade dazugekommen")
@@ -215,7 +218,7 @@ class AnfragenAnzeige(QFrame):
         lay.addWidget(self.neu)
         lay.addWidget(self.pfeil)
         lay.addWidget(self.zu)
-        self.setToolTip("Klick: Programm nach vorn, Seite Anfragen öffnen · Rechtsklick: Ausblenden …")
+        self.setToolTip("Klick: Seite Anfragen öffnen · Ziehen: Feld verschieben · Rechtsklick: Ausblenden …")
         self.offen = set()              # Nummern der offenen Anfragen beim letzten Setzen
         self.ausgeblendet = None        # Nummern beim Ausblenden bis zur nächsten Anfrage (None = nicht ausgeblendet)
         self.ruhe_bis = None            # 1 Stunde Ruhe / Ruhe bis morgen: bis dahin nicht zeigen (datetime)
@@ -223,6 +226,9 @@ class AnfragenAnzeige(QFrame):
         self.neu_nrn = set()            # gerade dazugekommene Anfragen („+N neu“)
         self.liste_fenster = None
         self._text = ""
+        self._druck = None              # (Mausposition global, Fensterposition) beim Drücken
+        self._gezogen = False
+        self.position = self._position_lesen()      # vom Benutzer verschobene Stelle (QPoint) oder None
         self._neu_uhr = QTimer(self)
         self._neu_uhr.setSingleShot(True)
         self._neu_uhr.timeout.connect(self._neu_aus)
@@ -242,6 +248,7 @@ class AnfragenAnzeige(QFrame):
         m.addAction("1 Stunde Ruhe", lambda: self.ruhe(datetime.timedelta(hours=1)))
         m.addAction("Ruhe bis morgen", self.ruhe_bis_morgen)
         m.addSeparator()
+        m.addAction("Position zurücksetzen (unten rechts)", self.position_zuruecksetzen)
         m.addAction("Anzeige abschalten (wieder einschalten: Einstellungen → Gemeinsamer Ordner)", self.abschalten)
         return m
 
@@ -290,16 +297,15 @@ class AnfragenAnzeige(QFrame):
             pass
 
     def soll_sichtbar(self):
-        """Sichtbar, wenn eingeschaltet, etwas offen, nicht ausgeblendet, keine Ruhe und das Programm nicht vorn."""
+        """Sichtbar, wenn eingeschaltet, etwas offen, nicht ausgeblendet und keine Ruhe – dauerhaft, auch wenn das
+        Programm vorn ist (Patrick 03.12.2026)."""
         if not self._text or self.ausgeblendet is not None or not an(self.f.db):
             return False
         if self.ruhe_bis is not None:
             if datetime.datetime.now() < self.ruhe_bis:
                 return False
             self.ruhe_bis = None
-        if getattr(self.f, "anzeige_immer", False):        # Tests
-            return True
-        return QGuiApplication.applicationState() != Qt.ApplicationState.ApplicationActive or self.f.isMinimized()
+        return True
 
     def aktualisieren(self):
         try:
@@ -318,16 +324,74 @@ class AnfragenAnzeige(QFrame):
             pass
 
     def _platzieren(self):
-        """Unten rechts über der Taskleiste (verfügbare Fläche des Bildschirms des Hauptfensters)."""
-        sc = self.f.screen() if hasattr(self.f, "screen") else None
-        sc = sc or QGuiApplication.primaryScreen()
-        if sc is None:
+        """An der vom Benutzer gewählten Stelle (rechte untere Ecke des Feldes), sonst unten rechts über der
+        Taskleiste. Immer ganz auf dem Bildschirm; die Kurzliste darüber, ohne Platz oben darunter."""
+        g = self._flaeche()
+        if g is None:
             return
-        g = sc.availableGeometry()
-        self.move(g.right() - self.width() - RAND + 1, g.bottom() - self.height() - RAND + 1)
+        if self.position is not None:       # gemerkt wird die rechte untere Ecke: Feld wächst nach links/oben
+            x, y = self.position.x() - self.width() + 1, self.position.y() - self.height() + 1
+        else:
+            x, y = g.right() - self.width() - RAND + 1, g.bottom() - self.height() - RAND + 1
+        x = max(g.left(), min(x, g.right() - self.width() + 1))
+        y = max(g.top(), min(y, g.bottom() - self.height() + 1))
+        self.move(x, y)
         if self.liste_fenster is not None and self.liste_fenster.isVisible():
             lf = self.liste_fenster
-            lf.move(g.right() - lf.width() - RAND + 1, self.y() - lf.height() - 6)
+            lx = max(g.left(), min(x + self.width() - lf.width(), g.right() - lf.width() + 1))
+            ly = y - lf.height() - 6
+            if ly < g.top():
+                ly = y + self.height() + 6
+            lf.move(lx, ly)
+
+    def _flaeche(self):
+        """Verfügbare Fläche des Bildschirms, auf dem das Feld (gemerkte Stelle) bzw. das Hauptfenster liegt."""
+        sc = QGuiApplication.screenAt(self.position) if self.position is not None else None
+        if sc is None:
+            if self.position is not None:   # Bildschirm gibt es nicht mehr: wieder unten rechts
+                self.position = None
+            sc = self.f.screen() if hasattr(self.f, "screen") else None
+        sc = sc or QGuiApplication.primaryScreen()
+        return sc.availableGeometry() if sc is not None else None
+
+    # ------------------------------------------------------------------ Position merken
+    def _position_lesen(self):
+        try:
+            from . import fenster_merken
+            d = self.f.db.einstellung(fenster_merken.GEOMETRIE)
+            p = (d.get(POSITION) or {}).get("p") if isinstance(d, dict) else None
+            return QPoint(int(p[0]), int(p[1])) if p else None
+        except Exception:               # noqa: BLE001 – Komfort
+            return None
+
+    def _position_schreiben(self):
+        try:
+            from . import fenster_merken
+            db = self.f.db
+            if getattr(db, "nur_lesen", False):
+                return
+            d = db.einstellung(fenster_merken.GEOMETRIE)
+            d = dict(d) if isinstance(d, dict) else {}
+            if self.position is None:
+                d.pop(POSITION, None)
+            else:
+                d[POSITION] = {"p": [self.position.x(), self.position.y()]}
+            db.einstellung_setzen(fenster_merken.GEOMETRIE, d)
+        except Exception:               # noqa: BLE001
+            from . import protokoll
+            protokoll.warnung("Anfragen: Stelle der Anzeige nicht gemerkt")
+
+    def verschieben(self, nach):
+        """Feld an eine Stelle (linke obere Ecke, global) verschieben und die Stelle merken."""
+        self.move(nach)
+        self.position = QPoint(self.x() + self.width() - 1, self.y() + self.height() - 1)
+        self._platzieren()              # auf dem Bildschirm halten, Kurzliste mitnehmen
+        self.position = QPoint(self.x() + self.width() - 1, self.y() + self.height() - 1)
+
+    def position_zuruecksetzen(self):
+        self.position = None
+        self._position_schreiben()
+        self._platzieren()
 
     # ------------------------------------------------------------------ Kurzliste
     def akten_quelle(self):
@@ -409,14 +473,44 @@ class AnfragenAnzeige(QFrame):
         self.menue.popup(e.globalPos())
         e.accept()
 
+    def ziel_bei(self, pos):
+        """Klickziel an einer Stelle im Feld: „meine“, „ueberfaellig“ oder „neu“."""
+        for w in (self.meine, self.spaet):
+            if w.isVisible() and w.geometry().contains(pos):
+                return w.property("ziel")
+        return "neu"
+
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
-            kind = self.childAt(e.position().toPoint())
-            ziel = kind.property("ziel") if kind is not None else None
-            self.oeffnen(ziel or "neu")
+            self._druck = (e.globalPosition().toPoint(), self.pos())
+            self._gezogen = False
             e.accept()
             return
         super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e):
+        if self._druck is not None and e.buttons() & Qt.MouseButton.LeftButton:
+            weg = e.globalPosition().toPoint() - self._druck[0]
+            if self._gezogen or weg.manhattanLength() >= ZIEHEN_AB:
+                if not self._gezogen:
+                    self._gezogen = True
+                    self.setCursor(Qt.CursorShape.SizeAllCursor)
+                self.verschieben(self._druck[1] + weg)
+            e.accept()
+            return
+        super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton and self._druck is not None:
+            gezogen, self._druck, self._gezogen = self._gezogen, None, False
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            if gezogen:
+                self._position_schreiben()
+            else:
+                self.oeffnen(self.ziel_bei(e.position().toPoint()))
+            e.accept()
+            return
+        super().mouseReleaseEvent(e)
 
     def _link(self, ziel):
         if str(ziel).startswith("akte:"):
@@ -445,8 +539,7 @@ class AnfragenAnzeige(QFrame):
             except Exception:           # noqa: BLE001
                 from . import protokoll
                 protokoll.warnung("Anfragen: Seite konnte nicht geöffnet werden")
-        self.liste_zu()
-        self.hide()
+        self.liste_zu()                 # das Feld selbst bleibt stehen (dauerhaft, Patrick 03.12.2026)
 
 
 def anzeige(fenster, erzeugen=True):

@@ -21,13 +21,23 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.628", "<b>Offene Anfragen über der Taskleiste: mehr als ein Hinweis</b>: Im Feld „3 offene Anfragen · "
+    ["0.9.629", "<b>Offene Anfragen über der Taskleiste: mehr als ein Hinweis</b>: Das Feld steht jetzt dauerhaft "
+                "im Vordergrund (auch wenn das Programm vorn ist und nach einem Klick) und lässt sich mit der Maus "
+                "verschieben; die Stelle bleibt je Arbeitsplatz gemerkt. Im Feld „3 offene Anfragen · "
                 "1 für Sie · 1 überfällig“ sind die Teile einzeln anklickbar (Ordner Neu, Meine Anfragen, "
                 "Überfällig). Der Pfeil klappt eine Kurzliste der offenen Anfragen auf (Kunde, Betreff, Alter); ein "
                 "Klick öffnet genau diese Anfrage. Neue Anfragen stehen 30 Sekunden als „+1 neu“ im Feld. „×“ bzw. "
                 "Rechtsklick: ausblenden bis zur nächsten Anfrage, 1 Stunde Ruhe, Ruhe bis morgen oder Anzeige "
                 "abschalten. Zahlen fett, gut lesbar hell und dunkel.",
-     "Anfragen-Feld über der Taskleiste: Teile anklickbar, Kurzliste, „+1 neu“, Ruhe-Zeiten"],
+     "Anfragen-Feld dauerhaft und verschiebbar: Teile anklickbar, Kurzliste, „+1 neu“, Ruhe-Zeiten"],
+    ["0.9.628", "<b>Anfragen aus Outlook: schneller bei vielen Mails</b>: Jeder Abruf las bisher jede schon "
+                "angelegte Anfrage neu ein, nur um zu prüfen, ob sich in Outlook die Mitarbeiter-Kategorie geändert "
+                "hat. Mit vielen Anfragen wurde dadurch jeder Abruf langsamer. Jetzt wird nur noch die Anfrage "
+                "gelesen, deren Kategorie sich wirklich geändert hat. Außerdem las die Prüfung auf doppelte Mails "
+                "bei jeder neuen Mail die Dateien aller Anfragen; bei einem großen Rückstau dauerte ein Abruf "
+                "dadurch zuletzt viele Sekunden. Jetzt merkt sich das Programm die Mail-Kennungen je Anfrage "
+                "(10.000 Mails im Test: rund 5 statt 31 Minuten) ([[anfragen_outlook]]).",
+     "Outlook-Abruf: unveränderte Anfragen werden nicht mehr neu gelesen, Doppelprüfung bei Rückstau schneller"],
     ["0.9.627", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
                 "<i>Packplan bearbeiten …</i> ein Fenster, in dem Teile einer Position auf ein anderes oder neues "
                 "Packstück verschoben (auch per Ziehen), Packstücke geteilt, zusammengeführt oder entfernt und offene "
