@@ -82,6 +82,7 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Sicher erkannte Normteile (bekannte Norm oder eindeutige Lagerbezeichnung im Bauteilnamen) werden im STEP-Import nicht
   gemessen: nur Art, Hüllmaße, Volumen und 3D-Ansicht (Patrick 01.12.2026).
 - Packen: nie Rohr in Rohr (nur U in U, Winkel ineinander).
+- Packen: Teile länger als die Europalette bleiben mit Überstand darauf, aber immer mit deutlichem Hinweis „Überlänge, Langgut prüfen“ (Patrick 03.12.2026, D-1). Packung von Hand nur als Packplan (geprüft, kein Teil geht verloren), nie als Rezept.
 - Gewinde, Senken, Flowdrill, Bohren nur in €/Stück. Kein Gewinn auf Zukauf und Bleche, nur Aufschlag.
 - Abfall zerschneiden: jeder Trennschnitt und jeder Mikrosteg hat einen eigenen Einstich, der gezählt und eingerechnet
   wird; die Kontur behält ihren eigenen Einstich. Langer Schlitz bis zum Ende: Trennschnitt in der Mitte und an der
