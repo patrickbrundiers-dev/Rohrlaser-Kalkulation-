@@ -781,6 +781,12 @@ def _abrufen(abl, ordner_, kunden, ausfuehren, jetzt, pfade, zu, mitarbeiter, id
     for mid, betreff, text in fehl_neu:
         fehl[mid] = _fehler_merken(fehl.get(mid), betreff, text, jetzt)
     out["wartet"] = len(fehl)
+    if fehl:                            # Paket 5 C-2026-001: wann der nächste Versuch kommt
+        out["naechster"] = min((str(f.get("naechster") or "") for f in fehl.values()), default="")
+    # Paket 5 C-2026-001: Rückstau sichtbar – Mails im Neu-Ordner von Outlook, die noch keine Akte haben und auch
+    # nicht auf einen neuen Versuch warten, kommen mit den nächsten Abrufen (je Abruf höchstens HOECHSTENS)
+    out["rest"] = len({m for e in erg["liste"] if (m := str(e.get("mid") or "")) and str(e.get("ordner") or "")
+                       == UNTER[ak.NEU] and m not in akten and m not in fehl})
     try:
         _json_schreiben(_fehler_pfad(abl), fehl)
     except OSError as e:
@@ -882,6 +888,7 @@ def status_schreiben(abl, out, beginn=None, jetzt=None):
     s = dict(zeit=jetzt_z, platz=abl.platz, kuerzel=abl.kuerzel, ok=ok, neu=len(out.get("neu") or ()),
              antworten=len(out.get("antworten") or ()), gefolgt=len(out.get("gefolgt") or ()),
              fehler=[str(f)[:300] for f in (out.get("fehler") or ())[:10]], wartet=int(out.get("wartet") or 0),
+             rest=int(out.get("rest") or 0), naechster=str(out.get("naechster") or ""),
              dauer_s=round((datetime.datetime.now() - beginn).total_seconds(), 1) if beginn else None,
              outlook_erreicht=not out.get("outlook_fehlt", False),
              letzter_erfolg=jetzt_z if ok else alt.get("letzter_erfolg", ""),
@@ -914,4 +921,11 @@ def status_text(s, jetzt=None):
         t += f", {len(s['fehler'])} Fehler"
     if s.get("wartet"):
         t += f", {s['wartet']} Mail(s) warten auf erneuten Versuch"
+        try:
+            t += f" (nächster {datetime.datetime.fromisoformat(s['naechster']):%H:%M})" if s.get("naechster") else ""
+        except ValueError:
+            pass
+    if s.get("rest"):
+        t += (f", noch {s['rest']} Mail(s) im Posteingang (kommen mit den nächsten Abrufen, je Abruf höchstens "
+              f"{HOECHSTENS})")
     return t
