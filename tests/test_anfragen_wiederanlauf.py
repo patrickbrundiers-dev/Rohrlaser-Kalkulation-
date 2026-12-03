@@ -127,7 +127,7 @@ ok("W1 Datenbank: Abbruch beim Kopieren bzw. in der Transaktion lässt nichts zu
 # ------------------------------------------------------------------ W2 Datenbank: Abbruch nach dem Bestätigen
 abl = neue_db_ablage("w2")
 echt_fertig = abl._fertigstellen
-abl._fertigstellen = lambda st, o: (_ for _ in ()).throw(OSError("Virenscanner sperrt den Ordner"))
+abl._fertigstellen = lambda *a: (_ for _ in ()).throw(OSError("Virenscanner sperrt den Ordner"))
 try:
     abl.anlegen(KOPF, [STEP, PDF], "mid-2", jetzt=JETZT)
     raise AssertionError("kein Fehler")
@@ -193,7 +193,7 @@ ok("W4 Datenbank: 12 Plätze legen dieselbe Mail gleichzeitig an: genau eine Akt
 
 # ------------------------------------------------------------------ W5 Ordner: Abbruch nach Nummer und Kopf
 abl = ak.OrdnerAblage(tmp / "w5", "PB", platz="P1")
-abl._fertigstellen = lambda st, o: (_ for _ in ()).throw(KeyboardInterrupt("Absturz"))
+abl._fertigstellen = lambda *a: (_ for _ in ()).throw(KeyboardInterrupt("Absturz"))
 try:
     abl.anlegen(KOPF, [STEP, PDF], "mid-5", jetzt=JETZT)
     raise AssertionError("kein Absturz")
