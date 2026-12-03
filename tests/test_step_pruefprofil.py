@@ -7,7 +7,8 @@ Prüft (Testplan T-2026-002, TP-1.x):
   „beschleunigt“, auch im Rückfall-Leser; die Tabelle gleicht der Standardtabelle bis auf die zwei Schalter; die
   3D-Vorschau nutzt dieselbe Einstellung (TP-1.2, TP-1b.1 bis 1b.3).
 - Rückfall auf den einfachen Leser wird ausgewiesen (TP-1.3).
-- Über MAX_KANTEN_2D3D Kanten: Prüfumfang eingeschränkt, je Kante pruefung_2d3d = False, Viewer nennt die Kante
+- Über MAX_KANTEN_2D3D Kanten: Prüfumfang eingeschränkt, je Modellkante pruefung_2d3d = False (Schnittkanten exakt
+  geprüft, Paket 3b), Viewer nennt die Kante
   ungeprüft, Importanalyse zeigt die Kantenzeile nicht grün (TP-1.4).
 - Status bleibt: facettiert weiter „unsicher“, dazu Einschränkung netzbegrenzt (TP-1.5).
 - Regeln von step_qualitaet.pruefumfang (Einschränkung gegen Hinweis).
@@ -178,11 +179,14 @@ def _():
     assert q["status"] == "korrekt", q["status"]          # Status bleibt
     assert q["pruefumfang"] == "eingeschränkt", q
     e = next(x for x in q["einschraenkungen"] if x["code"] == "kurve_2d3d_ausgelassen")
-    assert e["ebene"] == sq.EINSCHRAENKUNG and e["wert"] == t.kanten["kanten"], e
-    ka = [d for d in t.netz["ka"] if d["rolle"] != kk.ENTARTET]
+    ka = [d for d in t.netz["ka"] if d["rolle"] == kk.MODELL]
+    assert e["ebene"] == sq.EINSCHRAENKUNG and e["wert"] == t.kanten["ungeprueft_2d3d"] == len(ka), e
     assert ka and all(d.get("pruefung_2d3d") is False and d["abw_2d3d"] is None for d in ka), ka[:2]
     assert all("nicht geprüft" in sv.kante_ungeprueft(d) for d in ka)
     assert sv.kanten_zahl(t.netz, sv.KANTEN_UNGEPRUEFT) == len(ka)
+    # Paket 3b: Schnittkanten auch über der Grenze exakt geprüft
+    schnitt = [d for d in t.netz["ka"] if d["rolle"] not in (kk.MODELL, kk.ENTARTET)]
+    assert schnitt and all(d.get("nachweis") == kk.EXAKT and d["abw_2d3d"] is not None for d in schnitt), schnitt[:2]
     info = dict(sv.kante_info(t.netz, ka[0]["nr"]))
     assert info["3D zu Flächenkurve"].startswith("nicht geprüft"), info
     zeilen = iad.kanten_zeilen(t.kanten)

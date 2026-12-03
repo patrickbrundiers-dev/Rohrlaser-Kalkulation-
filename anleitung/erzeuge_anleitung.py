@@ -5734,7 +5734,11 @@ def kapitel_step(i):
            "Toleranz, die Flächen links und rechts und die Rolle (Kontur, Schnittkante innen, Schnittflächenkante, "
            "Naht, Modellkante wie Rundung oder Fase). Das Prüfprotokoll zeigt, wie viele Kanten einen Datensatz haben "
            "(Ziel: alle), die Kurvenarten und Rollen, wie weit die 3D-Linie höchstens neben der echten Kontur liegt und "
-           "ob 3D-Kurve und Flächenkurve zusammenpassen. Oben je Datei steht die Zahl der Kanten laut STEP-Text gegen "
+           "ob 3D-Kurve und Flächenkurve zusammenpassen (ab 0.9.623 exakt gesucht statt an 23 festen Stellen: auch eine "
+           "kleine Beule zwischen zwei Stellen fällt auf; Schnittkanten immer exakt, Modellkanten bis zu 2 s je Körper, "
+           "danach an 23 Stellen mit Hinweis; bei über 5.000 Kanten werden die Schnittkanten trotzdem geprüft). Die "
+           "Abweichung der 3D-Linie sucht je Abschnitt die größte Stelle, statt drei Stellen zu messen. "
+           "Oben je Datei steht die Zahl der Kanten laut STEP-Text gegen "
            "die gelesenen Kanten; weicht sie ab, hat die Heilung beim Einlesen Kanten geteilt oder zusammengelegt. "
            "Nahtkanten geschlossener Flächen werden nie als Schnitt gezählt. Der Katalog ändert keinen Messwert und "
            "keinen Preis.")

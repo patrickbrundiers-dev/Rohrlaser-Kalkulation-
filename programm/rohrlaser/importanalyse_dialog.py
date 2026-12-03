@@ -786,7 +786,13 @@ def kanten_zeilen(k):
         out.append("Rollen: " + ", ".join(f"{n}× {r}" for r, n in k["rollen"].items()))
     teile = [f"größte Kantentoleranz {_tol_html(k.get('max_tol_mm'))} mm"]
     if k.get("max_abw_2d3d_mm") is not None:
-        teile.append(f"3D-Kurve zu Flächenkurve höchstens {_tol_html(k['max_abw_2d3d_mm'])} mm")
+        n = k.get("nachweis_2d3d") or {}
+        art = (f" ({n.get('exakt', 0)} exakt" + (f", {n['stichprobe'] + n.get('fehlgeschlagen', 0)} Stichprobe"
+               if n.get("stichprobe") or n.get("fehlgeschlagen") else "") + ")") if n else ""
+        teile.append(f"3D-Kurve zu Flächenkurve höchstens {_tol_html(k['max_abw_2d3d_mm'])} mm{art}")
+        if k.get("pruefung_2d3d") is False:
+            teile.append(f"<span style='color:{stil.ORANGE}'>{k.get('ungeprueft_2d3d')} Modellkante(n) nicht "
+                         f"geprüft ({k.get('kanten')} Kanten)</span>")
     elif k.get("pruefung_2d3d") is False:
         teile.append(f"<span style='color:{stil.ORANGE}'>3D-Kurve zu Flächenkurve nicht geprüft "
                      f"({k.get('kanten')} Kanten)</span>")
