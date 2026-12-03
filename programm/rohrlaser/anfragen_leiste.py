@@ -18,6 +18,8 @@ from . import design
 # alle Aktionen, die je Zustand sichtbar bzw. im Menü stehen können (Reihenfolge wie im Designkonzept)
 SICHTBAR = tuple(dict.fromkeys(k for z in aakt.ORT.values() for k in z[1]))
 MENUE = tuple(dict.fromkeys(k for z in aakt.ORT.values() for k in z[2]))
+# kürzere Beschriftung in der Leiste (Paket 7: Seite passt bei 125 % Skalierung auf 1.366 px); Tooltip sagt alles
+KURZ = {"erledigen": "Erledigen"}
 
 
 def aufbauen(seite, alte):
@@ -38,7 +40,7 @@ def aufbauen(seite, alte):
     zeile.addWidget(s.wahl_bearbeiter)
     s.leiste_knoepfe = {}
     for kennung in SICHTBAR:
-        k = QPushButton(aakt.AKTION[kennung].text)
+        k = QPushButton(KURZ.get(kennung, aakt.AKTION[kennung].text))
         k.setObjectName("aktion_" + kennung)
         k.clicked.connect(lambda _=False, i=kennung: ausfuehren(s, i))
         k.hide()
@@ -94,7 +96,7 @@ def abgleichen(seite):
         zs = s.aktion(kennung)
         k.setVisible(kennung in sichtbar and zs.sichtbar)
         k.setEnabled(zs.frei)
-        k.setToolTip(zs.grund or getattr(s, aakt.AKTION[kennung].knopf).toolTip())
+        k.setToolTip(zs.grund or getattr(s, aakt.AKTION[kennung].knopf).toolTip() or aakt.AKTION[kennung].text)
     for kennung, q in s.k_weitere.aktionen.items():
         zs = s.aktion(kennung)
         q.setVisible(kennung in menue and zs.sichtbar)

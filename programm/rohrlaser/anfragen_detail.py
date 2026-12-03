@@ -14,7 +14,7 @@ Ampel, Nachfassen, Erkennung …). Aufbau:
 """
 import html
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QTabWidget, QTextBrowser, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QTabWidget, QTextBrowser, QVBoxLayout, QWidget
 
 from . import anfragen_dokumente as adok
 from . import bausteine as bs
@@ -52,11 +52,8 @@ def aufbauen(seite):
     s.kopf.setObjectName("nebentext")
     s.kopf.linkActivated.connect(lambda u: s._link(QUrl(u)))
     rl.addWidget(s.kopf)
-    s.kopf_chips = QWidget()
-    s.kopf_chips.setLayout(QHBoxLayout())
-    s.kopf_chips.layout().setContentsMargins(0, 0, 0, 0)
-    s.kopf_chips.layout().setSpacing(design.ABSTAND_KLEIN)
-    s.kopf_chips.layout().addStretch(1)
+    s.kopf_chips = QWidget()            # Paket 7: Chips brechen um statt die Seite breiter zu machen
+    s.kopf_chips.setLayout(bs.FlussLayout(abstand=design.ABSTAND_KLEIN))
     rl.addWidget(s.kopf_chips)
     s.schritt = bs.hinweisband("", "info")
     s.schritt.setObjectName("hinweis_info")
@@ -109,14 +106,14 @@ def kopf_setzen(seite, titel, zeilen, chips):
     seite.kopf_titel.setVisible(bool(titel))
     seite.kopf.setText("<br>".join(z for z in zeilen if z))
     lay = seite.kopf_chips.layout()
-    while lay.count() > 1:
+    while lay.count():
         w = lay.takeAt(0).widget()
         if w is not None:
             w.hide()
             w.setParent(None)
             w.deleteLater()
-    for i, (text, stufe) in enumerate(chips):
-        lay.insertWidget(i, bs.chip(text, stufe))
+    for text, stufe in chips:
+        lay.addWidget(bs.chip(text, stufe))
     seite.kopf_chips.setVisible(bool(chips))
 
 

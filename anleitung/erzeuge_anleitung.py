@@ -1572,7 +1572,7 @@ def kapitel_angebote(i):
             "es fehlen Angaben) und <i>Verlauf</i> (Chronik und jede Änderung, wer sie wann gemacht hat). Im Kopf "
             "steht zusätzlich die letzte Aktivität und die Mail-Art als Kennzeichen.",
             "<b>Aktionsleiste unten</b>: links der Bearbeiter, dann die zwei, drei Aktionen, die gerade passen (Neu: "
-            "Kalkulieren, Keine Anfrage …; In Bearbeitung: Bearbeiter ändern, Als erledigt markieren), daneben "
+            "Kalkulieren, Keine Anfrage …; In Bearbeitung: Bearbeiter ändern, Erledigen), daneben "
             "<b>Weitere Aktionen ▾</b> (Zuweisen …, Aus letztem Angebot, Notiz …, Bearbeitungsstand …, Priorität, "
             "Zurückgeben, abgesetzt am Ende Löschen …) und ganz rechts blau die Hauptaktion (Neu: <i>Übernehmen ↵</i>, "
             "In Bearbeitung: <i>Kalkulieren ↵</i>, Erledigt: <i>Wieder öffnen</i>, Gelöscht: <i>Wiederherstellen</i>). "

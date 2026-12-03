@@ -221,7 +221,8 @@ def oberflaeche(ordner, laeufe):
     f = Hauptfenster(db, basis, stumm=True)
     s = f.anfragen_seite
     zeiten = {k: [] for k in ("laden kalt", "laden warm", "ordner neu", "ordner alle", "ordner meine", "suche",
-                              "schnellfilter dringend", "wichtig zuerst", "nächste aktion alle")}
+                              "schnellfilter dringend", "wichtig zuerst", "nächste aktion alle",
+                              "detail zeigen")}
     akten = 0
     for i in range(laeufe):
         ak._ABLAGEN.clear()
@@ -257,6 +258,12 @@ def oberflaeche(ordner, laeufe):
         n = sum(1 for a in s.akten if s.aufgabe(a))
         zeiten["nächste aktion alle"].append(time.perf_counter() - t)
         assert n == akten, (n, akten)
+        s._erkannt.clear()              # A-2026-004 P7: Zeit bis Detail sichtbar (ohne Zwischenspeicher)
+        s._mailtexte.clear()
+        t = time.perf_counter()
+        for nr_ in [a.nr for a in s.akten[:20]]:
+            s._zeigen(s.akte(nr_))
+        zeiten["detail zeigen"].append((time.perf_counter() - t) / 20)
     s.liste_fuellen()
     del aufg, app
     return dict(akten=akten, zeiten={k: perzentile(v) for k, v in zeiten.items()})

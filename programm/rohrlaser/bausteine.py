@@ -12,8 +12,8 @@ gelten ohne Zutun.
 - hinweisband(text, stufe, knopf): Hinweis über die volle Breite mit optionalem Knopf
 - knopf(text, haupt, symbol): Knopf; haupt = Hauptknopf der Seite (höchstens einer je Seite)
 """
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from . import design
 
@@ -34,6 +34,69 @@ def knopf(text, haupt=False, symbol=None, klick=None):
     if klick is not None:
         k.clicked.connect(klick)
     return k
+
+
+class FlussLayout(QLayout):
+    """Layout, das seine Widgets nebeneinander setzt und bei zu wenig Breite in die nächste Zeile umbricht (z. B.
+    Chips im Kopf einer Anfrage, A-2026-004 Paket 7: nichts abgeschnitten, Seite bleibt schmal)."""
+
+    def __init__(self, parent=None, abstand=6):
+        super().__init__(parent)
+        self._teile = []
+        self._abstand = abstand
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._teile.append(item)
+
+    def count(self):
+        return len(self._teile)
+
+    def itemAt(self, i):
+        return self._teile[i] if 0 <= i < len(self._teile) else None
+
+    def takeAt(self, i):
+        return self._teile.pop(i) if 0 <= i < len(self._teile) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, breite):
+        return self._legen(QRect(0, 0, breite, 0), nur_messen=True)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._legen(rect, nur_messen=False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        groesse = QSize()
+        for item in self._teile:
+            groesse = groesse.expandedTo(item.minimumSize())
+        m = self.contentsMargins()
+        return groesse + QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _legen(self, rect, nur_messen):
+        m = self.contentsMargins()
+        r = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
+        x, y, zeile = r.x(), r.y(), 0
+        for item in self._teile:
+            w = item.widget()
+            if w is not None and w.isHidden():
+                continue
+            g = item.sizeHint()
+            if x + g.width() > r.right() + 1 and zeile > 0:
+                x, y, zeile = r.x(), y + zeile + self._abstand, 0
+            if not nur_messen:
+                item.setGeometry(QRect(QPoint(x, y), g))
+            x += g.width() + self._abstand
+            zeile = max(zeile, g.height())
+        return y + zeile - rect.y() + m.bottom()
 
 
 def chip(text, stufe="neutral", zeichen=True):
