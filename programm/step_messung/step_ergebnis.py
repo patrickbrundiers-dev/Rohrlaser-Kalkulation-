@@ -184,6 +184,13 @@ Versionen von SCHEMA_VERSION:
   Paket K3: je Datei in "genauigkeit" "geometrie" (step_qualitaet.geometrie_art: art B-Rep/facettiert/Netz/
   Flächenmodell/Draht/gemischt/keine Geometrie, arten, kurven, flaechen, verweise, netzbegrenzt, hinweis); ein Körper
   nur aus Dreiecken (tesselliert) ist nicht messbar (Hinweis „nur Netz …“, Prüfstatus fehlerhaft).
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; C-2026-002 Paket 1 Prüftransparenz): je Körper in
+  "geometriepruefung" "pruefumfang" (vollständig/eingeschränkt) und "einschraenkungen" [{code, ebene
+  Einschränkung/Hinweis, text, wert}] (step_qualitaet.pruefumfang; der Status bleibt unverändert); je Datei in
+  "genauigkeit" "pruefumfang" {vollständig: n, eingeschränkt: n} und "pruefprofil" (nur STEP, step_geometrie.leseprofil:
+  leser STEPCAFControl/STEPControl, rueckfall, dateigroesse_mb, shapefix vollständig/beschleunigt/unbekannt – aus dem
+  Leser zurückgelesen –, ausgelassen, grund, parameter). Im Netz "ka" trägt eine nicht geprüfte Kante (über
+  MAX_KANTEN_2D3D) "pruefung_2d3d": false.
 """
 from datetime import datetime
 

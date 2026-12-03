@@ -285,6 +285,43 @@ def _grosse_datei_einstellen(leser, pfad):
         return False
 
 
+# Prüfprofil des Lesers (C-2026-002 Paket 1, Prüftransparenz): was beim Einlesen tatsächlich an Heilung lief, aus dem
+# Leser zurückgelesen (nicht aus der Absicht). Ändert nichts am Lesen.
+PROFIL_PARAMETER = ("FixShape.Tolerance3d", "FixShape.MaxTolerance3d", "FixShape.MinTolerance3d")
+
+
+def leseprofil(r, pfad, leser, rueckfall=False):
+    """Prüfprofil des STEP-Lesers r nach der Übertragung: dict(leser, rueckfall, dateigroesse_mb, shapefix
+    'vollständig' | 'beschleunigt' | 'unbekannt', ausgelassen [Schalter auf 0], grund, parameter {Name: Wert}).
+    Nie eine Ausnahme."""
+    out = dict(leser=leser, rueckfall=bool(rueckfall), dateigroesse_mb=None, shapefix="unbekannt", ausgelassen=[],
+               grund="", parameter={})
+    try:
+        out["dateigroesse_mb"] = round(_Path(pfad).stat().st_size / 1e6, 2)
+    except OSError:
+        pass
+    try:
+        from OCP.TCollection import TCollection_AsciiString
+        werte = r.GetShapeFixParameters()
+        if werte.Extent():
+            aus = []
+            for name in SCHNELL_OHNE:
+                k = TCollection_AsciiString(name)
+                if werte.IsBound(k) and werte.Find(k).ToCString().strip() == "0":
+                    aus.append(name)
+            for name in PROFIL_PARAMETER:
+                k = TCollection_AsciiString(name)
+                if werte.IsBound(k):
+                    out["parameter"][name] = werte.Find(k).ToCString().strip()
+            out["ausgelassen"] = aus
+            out["shapefix"] = "beschleunigt" if aus else "vollständig"
+            if aus:
+                out["grund"] = f"Datei ab {GROSS_AB_MB} MB: Einlesen ohne Prüfung sich kreuzender Kanten"
+    except Exception as e:  # noqa: BLE001 – Profil ist Zusatz: Grund im Profil statt still
+        out["grund"] = f"Heilung nicht zurücklesbar ({type(e).__name__})"
+    return out
+
+
 _ENDUNG_ART = {".step": "STEP", ".stp": "STEP", ".igs": "IGES", ".iges": "IGES", ".tubx": "TUBX", ".lst": "LST",
                ".bpf": "BPF", ".artube": "ARTUBE"}
 
@@ -361,10 +398,12 @@ def lies_step_info(pfad):
             doc = _caf_uebertragen(caf)
         except Exception:  # Struktur und Namen sind Zusatz: ohne sie wie bisher messen
             doc = None
+    rueckfall = False
     if doc is None:
         if caf is not None:         # Übertragung abgebrochen: neu lesen ohne Struktur
             r = STEPControl_Reader()
             r.ReadFile(str(pfad))
+            rueckfall = True
         r.TransferRoots()
     shape = r.OneShape()
     phasen["uebertragen_s"] = time.monotonic() - uhr    # in Körper umwandeln und dabei heilen (ShapeFix)
@@ -393,6 +432,8 @@ def lies_step_info(pfad):
             pass
         phasen["struktur_s"] = time.monotonic() - uhr
     info["phasen"] = phasen
+    info["pruefprofil"] = leseprofil(r, pfad, "STEPControl" if caf is None or rueckfall else "STEPCAFControl",
+                                     rueckfall)
     return koerper, info
 
 
@@ -7394,7 +7435,17 @@ def _datei_pruefung(gel, out):
                 q["status"] = "unsicher"
             if geo["hinweis"] not in t.hinweise:
                 t.hinweise.append(geo["hinweis"])
+    profil = gel.info.get("pruefprofil")
+    for t in out:      # Prüfumfang je Körper (C-2026-002 Paket 1): Status bleibt, Einschränkungen daneben
+        q = t.qualitaet
+        if q is None:
+            continue
+        netz = bool(geo.get("netzbegrenzt")) or t.koerperart == NUR_NETZ or q.get("eingelesen") == NUR_NETZ
+        umfang, liste = step_qualitaet.pruefumfang(q, profil, netz)    # je Körper: Netzkörper auch in Mischdateien
+        t.qualitaet = dict(q, pruefumfang=umfang, einschraenkungen=liste)
     zus = step_qualitaet.datei_zusammenfassung(gel.info.get("kopf"), [t.qualitaet for t in out])
+    if profil:
+        zus = dict(zus, pruefprofil=profil)
     try:        # Kanten laut Datei gegen gelesene Kanten (step_kantenkatalog, K1): nur gemeldet
         import step_kantenkatalog
         zus = dict(zus, kantenzahl=step_kantenkatalog.datei_vergleich(
