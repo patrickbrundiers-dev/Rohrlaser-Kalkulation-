@@ -4056,7 +4056,60 @@ def zeit_enden(p, kopf, sd, tabellen, k, h):
         elif v2 < h:
             out["doppel"] = 60 * mm * (1 / v2 - 1 / h)
             out["je_ende"] += 60 * _n(e.get("schnitt_doppel")) * (1 / v2 - 1 / h)
+    lippe = halfen_lippen(p, pr)
+    if lippe:       # Halfenschiene (Patrick 03.12.2026): Schnitte durch die dicken Lippen mit deren Schneiddaten
+        je_ende, mm_k, n_k, dicke = lippe
+        kat = kategorie(p.get("werkstoff_id"), k)
+        sd2 = schneiddaten(kopf.get("maschine"), p.get("werkstoff_id"), dicke, tabellen, kat, werkstoff_schneiden(p, k))
+        v2 = _n((sd2 or {}).get("vorschub_gross"))
+        mm = 2 * je_ende + mm_k
+        out["doppel_mm"] += mm
+        if not v2:
+            out["fehlt"] = f"keine Schneiddaten für die Lippen der Halfenschiene ({zahl(dicke, 1)} mm)"
+        elif v2 < h:
+            out["doppel"] += 60 * mm * (1 / v2 - 1 / h)
+            out["je_ende"] += 60 * je_ende * (1 / v2 - 1 / h)
+        if n_k and sd2:     # Ausschnitte in den Lippen: Einstechen durch die dicke Lippe
+            m = maschine(kopf, k)
+            wand = _n(pr.get("wand"))
+            l1 = einstechen.zeit(m, wand, kat, _n((sd or {}).get("einstechzeit")))
+            l2 = einstechen.zeit(m, dicke, kat, _n(sd2.get("einstechzeit")))
+            out["doppel"] += n_k * max(0.0, _n(l2) - _n(l1))
     return out
+
+
+HALFEN_LIPPE_ZONE = 0.25    # Kontur im äußeren Viertel einer Flanke an der Schlitzseite: liegt in der Lippe
+
+
+def halfen_lippen(p, pr):
+    """Halfenschiene (Profil-ID „Halfenschiene 40/22“, normprofile.HALFEN): (Lippenschnitt je Ende [mm] = Breite −
+    Schlitz, Schnittlänge der Konturen in den Lippen [mm], Anzahl dieser Konturen, Lippendicke [mm]) oder None.
+    Lippendicke = größte gemessene Wand des Profils (wand_max), sonst 2 × Wand. Konturen in den Lippen: auf einer
+    Flanke an der offenen Seite (Flansch oben q < 0, Flansch unten q > 0, skizze.Querschnitt), mindestens ein
+    Viertel der Flankenhöhe von der Mitte (z. B. Ø24 über den Schlitz)."""
+    from . import normprofile, schneidweg as sw
+    pid = str((pr or {}).get("profil_id") or p.get("profil_id") or "")
+    if not pid.startswith(normprofile.HALFEN_NAME) or (pr or {}).get("form") != "C-Profil":
+        return None
+    typ = normprofile.HALFEN.get(pid[len(normprofile.HALFEN_NAME):].strip())
+    wand = _n(pr.get("wand"))
+    dicke = _n(pr.get("wand_max")) or 2 * wand
+    if not typ or wand <= 0 or dicke <= wand + 0.2:
+        return None
+    je_ende = max(0.0, _n(pr.get("a")) - typ[2])
+    mm_k, n_k = 0.0, 0
+    grenze = HALFEN_LIPPE_ZONE * _n(pr.get("b"))
+    for e in ((sw.lesen(p.get("technik")) or {}).get("konturen") or []) if p.get("technik") else []:
+        q = _n(e.get("q"))
+        if not ((e.get("seite") == "Flansch oben" and q <= -grenze) or (e.get("seite") == "Flansch unten" and q >= grenze)):
+            continue
+        try:
+            lg, _, n = sw.kontur(e)
+        except ValueError:
+            continue
+        mm_k += lg * n
+        n_k += n
+    return je_ende, mm_k, n_k, dicke
 
 
 def zeit_3d(p, kopf, wand, tabellen, k, vorschuebe):
