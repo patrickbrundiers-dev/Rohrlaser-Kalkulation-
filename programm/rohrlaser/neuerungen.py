@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.617", "<b>Fix gemeinsamer Ordner</b>: Prüften zwei Abläufe gleichzeitig, ob der gemeinsame Ordner "
+                "erreichbar ist, meldete der zweite fälschlich „nicht erreichbar“ (z. B. beim Vergeben von "
+                "Angebotsnummern). Er wartet jetzt auf das Ergebnis der laufenden Prüfung ([[admin_server]]).",
+     "Fix: gemeinsamer Ordner bei gleichzeitiger Prüfung nicht mehr fälschlich „nicht erreichbar“"],
     ["0.9.616", "<b>Notbetrieb bei Server- oder Netzausfall</b> (Plan B): Im Serverbetrieb legt jeder Arbeitsplatz im "
                 "Hintergrund einen Spiegel der Serverdaten ab. Ist der Server weg, startet das Programm mit "
                 "<i>Im Notbetrieb arbeiten</i> (Anmeldung ohne Server 14 Tage gültig): STEP, 3D, Nesting, Kalkulation "
