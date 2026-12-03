@@ -341,6 +341,25 @@ class DbAblage(ak.OrdnerAblage):
             self._einfuegen(con, akte, e)
         return e
 
+    # ---------------------------------------------- Übergabe Anfrage → Angebot (Paket 2a C-2026-001)
+    # Reservierung als Zeile (nr, 'uebergabe') in anfrage_sperren: Anlegen und Vergleichen-und-Setzen sind je eine
+    # eigene, sofort bestätigte Transaktion (kein „pending“ in der Transaktion des Angebots)
+    def _uebergabe_lesen(self, akte):
+        with self._sperre:
+            r = self.con().execute(f"SELECT inhalt FROM {SPERREN} WHERE nr=? AND name=?",
+                                   (akte.nr, ak.UEBERGABE)).fetchone()
+        return None if r is None else (r[0] or "")
+
+    def _uebergabe_anlegen(self, akte, inhalt):
+        with self._sperre, self.con() as con:
+            return con.execute(f"INSERT OR IGNORE INTO {SPERREN} (nr, name, inhalt, zeit) VALUES (?, ?, ?, ?)",
+                               (akte.nr, ak.UEBERGABE, inhalt, ak._jetzt())).rowcount == 1
+
+    def _uebergabe_tauschen(self, akte, alt, neu):
+        with self._sperre, self.con() as con:
+            return con.execute(f"UPDATE {SPERREN} SET inhalt=?, zeit=? WHERE nr=? AND name=? AND inhalt=?",
+                               (neu, ak._jetzt(), akte.nr, ak.UEBERGABE, alt or "")).rowcount == 1
+
     # ---------------------------------------------- Aktionen
     def uebernehmen(self, akte, bearbeiter=None, jetzt=None):
         """Anfrage übernehmen: genau einer gewinnt. Sperre (Primärschlüssel je Akte und Generation) und Ereignis in
