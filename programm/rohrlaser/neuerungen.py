@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.626", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
+    ["0.9.627", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
                 "<i>Packplan bearbeiten …</i> ein Fenster, in dem Teile einer Position auf ein anderes oder neues "
                 "Packstück verschoben (auch per Ziehen), Packstücke geteilt, zusammengeführt oder entfernt und offene "
                 "Teile einsortiert werden. Rechts je Packstück Ladungsträger, Außenmaß und Brutto von Hand, "
@@ -33,6 +33,12 @@ NEUERUNGEN = [
                 "Fracht rechnet automatisch, bis er angepasst ist. Außerdem: Teile länger als die Europalette bleiben "
                 "darauf, Packliste und Fracht zeigen aber deutlich „Überlänge … Langgut prüfen“ [[packplan]]",
                 "Packeditor für Packstücke von Hand, Packplan gilt für Fracht und Palettenschein, Hinweis Überlänge"],
+    ["0.9.626", "<b>Kalkulation und Rohrlaser Auslastung mit gemeinsamem Versionsstand</b> (Vorbereitung für die "
+                "Auslastung als Modul in der Kalkulation): Hilfe → Über zeigt jetzt zusätzlich die Version des "
+                "Auslastungskerns mit Commit und Build, z. B. „Auslastung 3.16.0 · Commit 1a2b3c4“. Dieselbe Angabe "
+                "steht in der Rohrlaser Auslastung im Reiter Hilfe. Beide Programme werden aus demselben Stand gebaut; "
+                "ein Versionsmanifest im Programm hält das fest. Sonst ändert sich an der Bedienung nichts.",
+     "Hilfe → Über zeigt die Version des Auslastungskerns (gemeinsamer Stand mit der Rohrlaser Auslastung)."],
     ["0.9.625", "<b>Anfragen: keine liegen gebliebenen Anfragen</b>: Jede offene Anfrage zeigt im Kopf ihre nächste "
                 "Aktion (Übernehmen, Kalkulieren, Angebot senden, Nachfassen) mit Zuständigem, Frist in Arbeitstagen "
                 "und Eskalation, oder ausdrücklich, worauf sie wartet (Kunde, intern, Lieferant) mit Wiedervorlage. "

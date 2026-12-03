@@ -956,6 +956,11 @@ def kapitel_start(i):
            "Startmenü- und Desktop-Verknüpfungen durch <i>NexTube</i>. Nach einem reinen Update behält eine "
            "alte Verknüpfung ihren bisherigen Namen und startet dasselbe Programm. Ab Version 3.14.0 heißt auch die "
            "Rohrlaser Auslastung <b>NexTube Auslastung</b> (gleiche Programmdatei <i>Rohrlaser-Auslastung.exe</i>, Update über den Knopf <i>Update aus .rlupdate installieren …</i>).")
+    i.text("<b>Gemeinsamer Stand mit der Auslastung:</b> Kalkulation und Rohrlaser Auslastung nutzen denselben "
+           "Auslastungskern und werden aus demselben Stand gebaut. <i>Hilfe → Über …</i> nennt deshalb neben der "
+           "Programmversion auch die Version des Auslastungskerns mit Commit und Build, z. B. <i>Auslastung 3.16.0 · "
+           "Commit 1a2b3c4</i>; dieselbe Zeile steht in der Rohrlaser Auslastung oben im Reiter <i>Hilfe</i>. Zeigen "
+           "beide Programme dieselbe Zeile, passen sie zusammen.")
     i.text("Seit 0.9.552 lässt das Programm beim ersten Start einer neuen Version Windows die Symbole neu einlesen, "
            "damit Eigenschaften der Programmdatei, Explorer und Taskleiste das Logo <i>NexTube</i> zeigen. Zeigt eine "
            "angeheftete Verknüpfung danach noch das alte Bild: einmal ab- und wieder anmelden oder die Verknüpfung "
