@@ -25,8 +25,10 @@ NEUERUNGEN = [
                 "jetzt auch in der Schreibweise <i>DIN EN 10219</i>, <i>DIN EN 10305</i> oder <i>DIN EN 10058</i> "
                 "(vorher wurde das Teil zum Normteil und nicht gelasert). Allgemeine Normen im Bauteilnamen wie "
                 "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
-                "([[importprofile]]).",
-     "STEP-Import: DIN EN 10219 und allgemeine Normen im Namen machen kein Normteil mehr"],
+                "([[importprofile]]). <b>Art hin und zurück ohne Verlust</b>: Haken, Profil und Werkstoff bleiben je "
+                "Art erhalten; Rechtsklick → Art → <i>Letzte Änderung zurücknehmen</i> bzw. <i>Automatische "
+                "Erkennung wiederherstellen</i> ([[art_auswahl]]).",
+     "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust"],
     ["0.9.626", "<b>Kalkulation und Rohrlaser Auslastung mit gemeinsamem Versionsstand</b> (Vorbereitung für die "
                 "Auslastung als Modul in der Kalkulation): Hilfe → Über zeigt jetzt zusätzlich die Version des "
                 "Auslastungskerns mit Commit und Build, z. B. „Auslastung 3.16.0 · Commit 1a2b3c4“. Dieselbe Angabe "

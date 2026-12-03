@@ -5067,7 +5067,12 @@ def kapitel_step(i):
             "so erkannt wurde, hat das Merkmal <i>von Hand gewählt</i> (Maße aus dem Hüllquader, Richtpreis aus "
             "den Flächen). Grau und nicht wählbar ist eine Art, die sich nicht messen lässt, z. B. ein Rohr als "
             "Blech (keine Blechform) oder ein Frästeil als Profil (kein gleichbleibender Querschnitt: dann "
-            "<i>Von Hand nachtragen</i>).",
+            "<i>Von Hand nachtragen</i>). Hat eine Regel ein solches Teil gewählt (z. B. <i>Klotz → Frästeil</i>), "
+            "heißt das Merkmal <i>nicht erkannt, Maße aus dem Hüllquader</i>.",
+            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.627): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
+            "das Programm je Art; wechselst du zurück, sind sie wieder da. Rechtsklick → <b>Art</b> → <i>Letzte "
+            "Änderung zurücknehmen</i> bzw. <i>Automatische Erkennung wiederherstellen</i> (wieder die gemessene "
+            "Art).",
             "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm für alle Kunden. Kommt das gleiche Teil "
             "(gleiche Hüllmaße, Volumen, Flächen und Kanten) wieder, ist es gleich die gewählte Art; der Hinweis "
             "sagt <i>Art wie am 07.11.2026 von Hand gewählt</i> (seit 0.9.278 mit Datum). Ist sonst alles sicher, steht "

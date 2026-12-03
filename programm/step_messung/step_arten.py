@@ -276,11 +276,11 @@ def _tauschen(t, n, grund, regel):
     for x in pool:
         x.alternative = None
     n.art_grund, n.art_regel = grund, regel
-    if n.drehfraes:     # von der Regel gewählt, nicht von Hand
-        from step_drehfraes import VON_HAND
+    if n.drehfraes:     # von der Regel gewählt, nicht von Hand: die Hüllquader-Näherung bleibt gekennzeichnet (B11)
+        from step_drehfraes import NAEHERUNG, VON_HAND
         info = n.drehfraes
         if VON_HAND in info.get("merkmale", ()):
-            info["merkmale"] = [m for m in info["merkmale"] if m != VON_HAND]
+            info["merkmale"] = [NAEHERUNG if m == VON_HAND else m for m in info["merkmale"]]
             info["text"] = f"{info['art']} ({', '.join(info['merkmale'] + info.get('zusatz', []))})" \
                 if info["merkmale"] or info.get("zusatz") else info["art"]
     for name in ("einheit", "meldungen", "bauteil", "pfad", "knoten", "koerperart", "gueltig", "struktur", "naehte",

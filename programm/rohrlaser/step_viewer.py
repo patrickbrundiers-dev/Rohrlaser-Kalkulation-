@@ -962,6 +962,11 @@ def art_setzen(m, ziel):
             return False
         zukaufteile.annehmen(m)
         return True
+    gr = {ROHR: step.ART_PROFIL, BLECH: step.ART_BLECH, DREHFRAES: step.ART_DREHFRAES}.get(ziel)
+    if gr is not None and step.art_gruppe(m) != gr and (step.arten(m).get(gr) or {}).get("messung") is None:
+        return False        # so nicht gemessen: nichts ändern (A-2026-007 B05, vorher halb umgestellt)
+    if not m.get("_zukauf_hand") and m.get("_normteil") and zukaufteile.nur_als_zukauf_gemessen(m):
+        return False        # Normteil laut Name ohne Rohr-/Blechmessung bleibt Normteil, bis es nachgemessen ist
     if m.get("_zukauf_hand") or m.get("_normteil"):
         for k in ("_zukauf_hand", "_normteil", "_normteil_bezeichnung", "_zukaufteil"):
             m.pop(k, None)
@@ -970,7 +975,6 @@ def art_setzen(m, ziel):
             return True
     if ziel in (None, ROHR, BLECH, DREHFRAES) and gruppe(m) == NORMTEIL:
         m["_fertigung_hand"] = True
-    gr = {ROHR: step.ART_PROFIL, BLECH: step.ART_BLECH, DREHFRAES: step.ART_DREHFRAES}.get(ziel)
     if gr is None:
         return bool(m.get("_fertigung_hand"))
     if step.art_gruppe(m) == gr:

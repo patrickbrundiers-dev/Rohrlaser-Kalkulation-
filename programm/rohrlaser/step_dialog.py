@@ -1610,6 +1610,14 @@ class StepPruefDialog(QDialog):
                 if not messbar:
                     a.setToolTip((arten.get(gr) or {}).get("grund") or "so nicht messbar")
                 a.triggered.connect(lambda _=False, g=gr: self.art_kontext(z, g))
+            um.addSeparator()       # A-2026-007 P1b: Rücknahme (Eingaben je Art bleiben erhalten)
+            a = um.addAction("Letzte Änderung zurücknehmen")
+            a.setEnabled(bool(m.get("_art_verlauf")))
+            a.triggered.connect(lambda _=False: self.art_rueckgaengig(z, step.art_zuruecknehmen))
+            a = um.addAction("Automatische Erkennung wiederherstellen")
+            a.setEnabled(bool(m.get("_art_gemessen")) and m.get("_art_gemessen") != step.art_gruppe(m))
+            a.setToolTip(f"wieder {m.get('_art_gemessen')} wie gemessen" if m.get("_art_gemessen") else "")
+            a.triggered.connect(lambda _=False: self.art_rueckgaengig(z, step.art_automatisch))
 
     def wie_step_setzen(self, z, an):
         """Zeile z (bzw. alle markierten, wenn z dazugehört) wie in der STEP übernehmen (an) oder neu aufbauen."""
@@ -1623,6 +1631,27 @@ class StepPruefDialog(QDialog):
                     n += 1
             alt = [t for t in x.it.text(self.SP_HINWEIS).split("; ") if t and t != step.WIE_STEP_HINWEIS]
             x.it.setText(self.SP_HINWEIS, "; ".join(alt + ([step.WIE_STEP_HINWEIS] if an else [])))
+        return n
+
+    def art_rueckgaengig(self, z, wie):
+        """Artwechsel der Zeile z (bzw. aller markierten, wenn z dazugehört) zurücknehmen: wie = step.art_zuruecknehmen
+        (letzte Änderung) oder step.art_automatisch (wie gemessen). Ergebnis: Zahl der Zeilen."""
+        markiert = self._markiert()
+        ziel = markiert if z in markiert else [z]
+        indizes = {i for x in ziel for i in x.liste}
+        self.werte_schreiben()
+        n = sum(1 for x in ziel if [wie(self.messwerte[i]) for i in x.liste][0])
+        if n:
+            self.art_merken = getattr(self, "art_merken", {})
+            from . import step
+            for i in indizes:       # zurück zur gemessenen Art: nichts mehr zu merken
+                schl = step.art_schluessel(self.messwerte[i])
+                if schl and not self.messwerte[i].get("_art_gemessen"):
+                    self.art_merken.pop(schl, None)
+                elif schl:
+                    self.art_merken[schl] = step.art_gruppe(self.messwerte[i])
+            self._baum_fuellen()
+            self.datei_waehlen(self.datei_nr)
         return n
 
     def art_kontext(self, z, art):

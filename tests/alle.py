@@ -109,6 +109,7 @@ TESTS = [
     ("test_step_gegenprobe_vorab.py", QT),
     ("test_zukaufteile_step.py", QT),
     ("test_normteil_namen.py", {}),
+    ("test_art_verlauf.py", {}),
     ("test_rohrimport_plan.py", QT),
     ("test_auswahl_3d.py", QT),
     ("test_ausschnitt_tiefe.py", QT),

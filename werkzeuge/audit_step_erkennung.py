@@ -197,7 +197,7 @@ def b09():
     step.art_setzen(m, step.ART_PROFIL)
     weg = [k for k in ("_werkstoff", "_profil", "_uebernehmen") if k not in m]
     out = [f"nach Blech → Rohr/Profil: fehlende Eingaben {weg}, Stückzahl bleibt ({m.get('_stueck')})",
-           f"_art_gemessen={m.get('_art_gemessen')!r} (kein Verlauf, keine Rücknahme der Eingaben)"]
+           f"_art_gemessen={m.get('_art_gemessen')!r}, Verlauf {len(m.get('_art_verlauf') or [])} Einträge"]
     return bool(weg), out
 
 
@@ -227,7 +227,8 @@ def b11():
     d = r.drehfraes or {}
     out = [f"gewählt: {r.bauteiltyp} durch Regel {r.art_regel!r}", f"Merkmale danach {d.get('merkmale')}, Text "
                                                                     f"{d.get('text')!r}"]
-    return r is n and df.VON_HAND not in d.get("merkmale", []), out
+    kennzeichen = {df.VON_HAND, getattr(df, "NAEHERUNG", df.VON_HAND)}
+    return r is n and not kennzeichen & set(d.get("merkmale", [])), out
 
 
 # ---------------------------------------------------------------- Erkennung je Bauteilgruppe

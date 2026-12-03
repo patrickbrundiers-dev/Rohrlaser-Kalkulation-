@@ -2071,11 +2071,35 @@ def art_wechseln(m):
     if alt is None:
         return False
     bisher = {k: m.get(k, "") for k in alt}
+    vorher = _art_kennung(m)
     m.update(alt)
     m["alternative"] = json.dumps(bisher, ensure_ascii=False, separators=(",", ":"))
-    for k in ("_uebernehmen", "_profil", "_werkstoff", "_blech_artikel"):
-        m.pop(k, None)
+    _eingaben_wechseln(m, vorher, "alternative")
     return True
+
+
+ART_EINGABEN = ("_uebernehmen", "_profil", "_werkstoff", "_blech_artikel")    # Eingaben des Prüfdialogs je Art
+
+
+def _art_kennung(m):
+    """Art einer Messung für die Ablage der Eingaben: Gruppe und Profilform ('Blech|Blech gekantet')."""
+    return f"{art_gruppe(m)}|{m.get('profilform') or ''}"
+
+
+def _eingaben_wechseln(m, vorher, weg):
+    """Nach einem Artwechsel (A-2026-007 B09): die Eingaben der bisherigen Art (Haken, Profil, Werkstoff,
+    Blech-Artikel) unter _eingaben_je_art ablegen und die der neuen Art zurückholen, falls sie schon einmal galt (hin
+    und zurück verliert nichts); sonst fallen sie weg und werden neu vorbelegt. Der Wechsel kommt in _art_verlauf."""
+    import datetime
+    ablage = m.setdefault("_eingaben_je_art", {})
+    ablage[vorher] = {k: m[k] for k in ART_EINGABEN if k in m}
+    for k in ART_EINGABEN:
+        m.pop(k, None)
+    jetzt = _art_kennung(m)
+    if jetzt != vorher:
+        m.update(ablage.pop(jetzt, {}))
+    m.setdefault("_art_verlauf", []).append(dict(von=vorher, nach=jetzt, weg=weg,
+                                                 zeit=datetime.datetime.now().isoformat(timespec="seconds")))
 
 
 # Zentrale Art-Entscheidung (Patrick 04.11.2026, Messung step_arten): jedes Teil ist in allen drei Gruppen wählbar
@@ -2118,8 +2142,13 @@ def arten(m):
             out[gr] = dict(quelle=None, messung=None, grund=a.get("grund") or "nicht messbar")
         else:
             out[gr] = dict(quelle="arten", messung=a, grund="")
-    for gr in ART_GRUPPEN:      # ältere Messungen (vor STEP-JSON 1.28) ohne Spalte arten
-        out.setdefault(gr, dict(quelle=None, messung=None, grund="mit dieser Messung nicht gemessen – STEP neu einlesen"))
+    from .zukaufteile import nur_als_zukauf_gemessen
+    if nur_als_zukauf_gemessen(m):      # Normteil laut Name: nur als Zukaufteil gemessen (A-2026-007 B04)
+        grund = "Normteil laut Bauteilname, nur als Zukaufteil gemessen – nicht als Blech oder Rohr gemessen"
+    else:                               # ältere Messungen (vor STEP-JSON 1.28) ohne Spalte arten
+        grund = "mit dieser Messung nicht gemessen – STEP neu einlesen"
+    for gr in ART_GRUPPEN:
+        out.setdefault(gr, dict(quelle=None, messung=None, grund=grund))
     return out
 
 
@@ -2140,18 +2169,44 @@ def art_setzen(m, gruppe):
         if not isinstance(neu, dict) or set(neu) <= {"grund"}:
             return False
         bisher = {k: m.get(k, "") for k in neu}
+        vorher = _art_kennung(m)
         m.update(neu)
         pool.pop(gruppe, None)
         pool[jetzt] = bisher
         m["arten"] = json.dumps(pool, ensure_ascii=False, separators=(",", ":"))
-        for k in ("_uebernehmen", "_profil", "_werkstoff", "_blech_artikel"):
-            m.pop(k, None)
+        _eingaben_wechseln(m, vorher, "gruppe")
         neu_gesetzt = True
     if neu_gesetzt:
         m.setdefault("_art_gemessen", jetzt)
         if m["_art_gemessen"] == gruppe:
             m.pop("_art_gemessen")
     return neu_gesetzt
+
+
+def art_zuruecknehmen(m):
+    """Letzten Artwechsel des Teils zurücknehmen (A-2026-007 P1b): wieder die vorige Art mit ihren Eingaben. True,
+    wenn zurückgenommen."""
+    verlauf = list(m.get("_art_verlauf") or ())
+    if not verlauf:
+        return False
+    letzt = verlauf[-1]
+    if letzt.get("weg") == "alternative":
+        ok = art_wechseln(m)
+    else:
+        ok = art_setzen(m, str(letzt.get("von") or "").split("|")[0])
+    if ok:
+        m["_art_verlauf"] = verlauf[:-1]
+    return ok
+
+
+def art_automatisch(m):
+    """Automatisch erkannte Art wiederherstellen (die gemessene Gruppe, _art_gemessen); True, wenn umgestellt."""
+    gemessen = m.get("_art_gemessen")
+    if not gemessen or gemessen == art_gruppe(m) or not art_setzen(m, gemessen):
+        return False
+    m.pop("_art_gelernt", None)
+    m.pop("_art_gelernt_am", None)
+    return True
 
 
 def art_grund(m):
