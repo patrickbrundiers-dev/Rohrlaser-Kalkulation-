@@ -37,7 +37,10 @@ VERNEINUNG_DANACH = re.compile(r"^[^.;:!?\n,]{0,40}?\b(?:ist|sind|wird|werden)?\
                                r"notwendig|gewünscht|gewuenscht|gefordert|vorgesehen|gewollt)\b|"
                                r"^[^.;:!?\n,]{0,40}?\b(?:entfällt|entfaellt|entfallen|weglassen|nein)\b", re.I)
 ZUSTAND_DAVOR = re.compile(r"\b(?:bereits|schon|vorhanden(?:e[nr]?)?|ab\s+werk|werkseitig)\b[^.;:!?\n,]{0,25}$", re.I)
-FLOSKEL = re.compile(r"^richten\s+sie\b", re.I)    # „Bitte richten Sie Ihr Angebot an …“ ist kein Richten
+# „Bitte richten Sie Ihr Angebot / Ihre Rückfragen an …“ ist kein Richten; „Bitte richten Sie die Teile“ schon
+FLOSKEL = re.compile(r"^richten\s+sie\s+(?:bitte\s+)?(?:ihr(?:e[nms]?)?\s+|das\s+|die\s+|den\s+|alle\s+)?(?:\w+\s+)?"
+                     r"(?:angebot|anfrage|antwort|rückfrage|rueckfrage|frage|bestellung|auftragsbestätigung|"
+                     r"korrespondenz|schreiben|mail|e-mail|post|rechnung|unterlagen)\w*\b", re.I)
 
 
 def verneint(text, a, e):

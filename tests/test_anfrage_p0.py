@@ -76,6 +76,8 @@ assert zus("pulverbeschichtet RAL 7016, Entgraten entfällt") == ["Pulverbeschic
 assert zus("Bitte entgraten Sie die Teile") == ["Entgraten"]
 assert zus("Rohre nicht feuerverzinkt sondern pulverbeschichtet") == ["Pulverbeschichten"]
 assert "Richten" in zus("Rohre bitte richten")
+assert "Richten" in zus("Bitte richten Sie die Teile gerade")          # Codex-Review #791: Aufforderung bleibt Richten
+assert zus("Richten Sie Rückfragen bitte an Herrn Muster") == []
 ok("Zusatz (Position): Verneinung davor/danach, Zustand „bereits“, Floskel „richten Sie … an“")
 assert mail.zusatz_erwaehnt("Bitte NICHT verzinken", NAMEN) == []
 assert mail.zusatz_erwaehnt("Pulverbeschichtung entfällt", NAMEN) == []
@@ -94,6 +96,10 @@ assert len(erg["positionen"]) == 1 and not erg["gekuerzt"], erg["positionen"]
 erg = ki_auslesen.anfrage(Db(), "x" * (ki_auslesen.REGEL_MAX + 10), mit_modell=False)
 assert erg["gekuerzt"] and "nur die ersten" in erg["fehler"][0], erg["fehler"]
 ok("Regeln lesen den ganzen Text; Kürzen nur mit Hinweis")
+# Codex-Review #791: „50x benötigt“ bleibt auch im Regelpfad die Menge, „4 x M8“ nie
+assert ki_auslesen._menge("Rohr 40x40x3 1000 mm 50x benötigt") == 50
+assert ki_auslesen._menge("Rohr 40x40x3 1000 mm 4 x M8") is None
+ok("Regelpfad: Menge „50x“ bleibt, „4 x M8“ ist keine Menge")
 print("\nAlle Prüfungen bestanden.")
 
 

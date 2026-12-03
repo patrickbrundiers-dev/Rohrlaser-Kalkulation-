@@ -347,7 +347,7 @@ ANW_ANFRAGE = ("Lies die Kundenanfrage an einen Rohrlaser-Lohnfertiger. JSON {\"
 
 def _menge(z):
     from . import formular
-    m = formular.STUECK.search(z)
+    m = formular.STUECK.search(z) or formular.STUECK_X.search(z)    # „50x benötigt“, nie „4 x M8“ (A-2026-006)
     return formular.menge_zahl(m.group(1)) if m else None
 
 
