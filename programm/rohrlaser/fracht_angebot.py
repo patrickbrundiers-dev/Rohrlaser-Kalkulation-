@@ -148,9 +148,10 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
         else:                     # passt in keinen Karton: als Palette (F1), Versandart ohne Paket
             s["versandart"] = None
             d["hinweis_paket"] = "Teile passen in keinen Karton: Fracht als Palette gerechnet"
+    pack_hinweise = []
     if not s.get("lht"):
-        s["lht"], _ = paletten.ladung(positionen, werte, fdaten.get("lht", []), d["lht_standard"],
-                                      d["lht_langgut"], d["paletten"])
+        s["lht"], pack_hinweise = paletten.ladung(positionen, werte, fdaten.get("lht", []), d["lht_standard"],
+                                                  d["lht_langgut"], d["paletten"])
     e = fracht.rechnen(fdaten, s)
     if e.get("gesamt") is None and zurueck is not None:
         s["versandart"], s["lht"] = zurueck
@@ -162,6 +163,8 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
              zone=(e.get("zone_empfang") or {}).get("text"), km_text=s.get("km_text"), hinweise=e.get("hinweise", []) + e.get("warnungen", []))
     if d.get("hinweis_paket"):
         d["hinweise"].insert(0, d.pop("hinweis_paket"))
+    # Patrick 03.12.2026 (A-2026-003, D-1): Überlänge auf der Palette gehört sichtbar zur Fracht
+    d["hinweise"][:0] = [h for h in pack_hinweise if paletten.UEBERLAENGE in h]
     if e.get("snapshot") and e.get("gesamt") is not None:
         # wie jede Staffelmenge die günstigste Ladung (F1/F2), damit Feld Frachtkosten und Stufe gleich rechnen
         v = _varianten(d, s, positionen, werte)
