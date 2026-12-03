@@ -233,7 +233,7 @@ Entscheidungen (mit Empfehlung):
 
 | Nr. | Frage | Empfehlung |
 |---|---|---|
-| D-1 | 6-m-Rohre: Europalette mit Überstand (Regel 25.11.) oder Langgut ab der `max_laenge` des Ladungsträgers (Regel 29.10.)? | Langgut ab `max_laenge`, Überstand bis dahin; sonst wenigstens Hinweis „Überlänge“ |
+| D-1 | 6-m-Rohre: Europalette mit Überstand (Regel 25.11.) oder Langgut ab der `max_laenge` des Ladungsträgers (Regel 29.10.)? | **Entschieden 03.12.2026 (Patrick): Europalette bleibt (Regel 25.11.), Packliste und Fracht zeigen deutlich „Überlänge, Langgut prüfen“** |
 | D-2 | Soll der bestätigte Packplan die **eine** Grundlage für Fracht, Palettenschein und Packmittel sein? | ja (K-2026-003) |
 | D-3 | Automatik: günstigste zulässige Variante oder Betriebsstandard bevorzugen? | Standard bevorzugen, günstigere nur als Hinweis, bis reale Rechnungen da sind |
 | D-4 | Darf die Gruppe „Werkstoff“ von Hand übersteuert werden (z. B. Stahl und Edelstahl mit Zwischenlage)? | nein, nur mit Begründung |

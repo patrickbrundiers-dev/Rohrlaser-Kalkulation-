@@ -163,7 +163,7 @@ Packplan „bearbeitet“ übernommen und gespeichert. Ohne Packplan rechnet all
 
 Vorschlag, was gegen die Packfälle geprüft wird, **ohne vorher Werte zu ändern**:
 
-- K1 Langgut-Grenze (Entscheidung D-1).
+- K1: Europalette mit Überstand bleibt (D-1 entschieden 03.12.2026), nur Hinweis.
 - Auflage: Lage darf nur Teile gleicher Höhe ±x mm mischen oder braucht Zwischenholz (H7).
 - Bündel als Packeinheit (Stück und Gewicht je Bündel aus Betriebsregel), Zugabe für Umreifung/Kantenschutz statt
   Abstand 0 (M1).
@@ -195,7 +195,7 @@ Freigabe.
 
 | Paket | Inhalt | Abhängig von | Aufwand | PR |
 |---|---|---|---|---|
-| P0a | K1 korrigieren nach D-1 (Regel oder Hinweis „Überlänge“) | D-1 | 0,5–1 Tag | eigener kleiner PR |
+| P0a | K1: Packkern-Regel bleibt (D-1, Patrick 03.12.), neu deutlicher Hinweis „Überlänge, Langgut prüfen“ in Packliste, Fracht und Status „Berechnet“ | – | 0,5–1 Tag | eigener kleiner PR |
 | P0b | Modul `packplan.py`: Datenmodell, Invarianten, Aktionen (ohne UI), Übergang Rezept → Plan, Tests | Freigabe | 3–4 Tage | 1 |
 | P0c | Packeditor E1 + Anbindung Fracht/Palettenschein/Packmittel an den Packplan | P0b | 4–5 Tage | 1 |
 | P0d | E2 Bündel, Sicherung, Maße/Gewicht von Hand | P0c | 3–4 Tage | 1 |
