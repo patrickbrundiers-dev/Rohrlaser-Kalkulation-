@@ -4570,7 +4570,9 @@ def kapitel_step(i):
             "Bohrungen etwa 1 min und 1,2 GB); seit 0.9.272 ohne Rückfrage vorher, <i>Abbrechen</i> beendet die "
             "Messung ([[systemvoraussetzungen]]). Ab 20 MB "
             "lässt das Einlesen zwei Prüfungen auf sich kreuzende Kanten weg, die bei Tausenden Bohrungen sonst "
-            "Stunden dauern; die Messwerte bleiben gleich.",
+            "Stunden dauern (wirksam seit 0.9.633, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
+            "so gelesene Form ungültig, liest das Programm die Datei mit voller Heilung neu; die Messwerte bleiben "
+            "gleich. Die Kopfzeile der Geometrieprüfung zeigt, wie gelesen wurde.",
             "Während der Messung zeigt das Fenster Datei, Körper und die Restzeit, seit 0.9.451 auch den Schritt "
             "(<i>Datei gelesen</i>, <i>Körper messen</i>, <i>Baugruppe auswerten</i>) und wie viele gleiche Körper "
             "die Messung ihres Vorbilds übernehmen. Bleibt ein Körper hängen "

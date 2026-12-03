@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.633", "<b>Große STEP-Dateien wirklich schneller eingelesen</b> (Entwicklungsauftrag C-2026-002, Paket 1b): Ab "
+                "20 MB sollte das Einlesen seit 0.9.135 zwei langsame Prüfungen auf sich kreuzende Kanten weglassen. "
+                "Das wirkte mit der aktuellen OpenCascade-Version nie, weil die Einstellung beim Öffnen der Datei "
+                "zurückgesetzt wurde. Jetzt wird sie danach gesetzt, mit allen übrigen Heilungswerten unverändert. Ist "
+                "die so gelesene Form nicht gültig (z. B. eine Kontur, die sich selbst kreuzt), liest das Programm die "
+                "Datei mit voller Heilung neu, damit die Maße wie bisher bleiben. Gemessen: 26-MB-Rohr mit 6.000 "
+                "Bohrungen gesamt 447 s → 346 s, Messwerte bitgleich; alle 170 Prüfdateien bitgleich. Die 3D-Vorschau "
+                "liest genauso. Die Importanalyse zeigt, wie gelesen wurde ([[geometriepruefung]]).",
+     "Große STEP-Dateien ab 20 MB schneller eingelesen, gleiche Messwerte"],
     ["0.9.632", "<b>Laserzeit nach der echten Wanddicke je Schnitt</b>: Die Schneiddaten galten bisher für die größte "
                 "Wand des Profils, beim Träger also überall die Flanschdicke. Jetzt misst der STEP-Import an jedem "
                 "Ende und an jeder Kontur die Dicke an der Stelle; weicht sie um mehr als 0,3 mm ab, läuft der "
