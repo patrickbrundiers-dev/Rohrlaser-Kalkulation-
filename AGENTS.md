@@ -73,6 +73,8 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 
 - Konturen müssen **immer zu 100 % mit der STEP** übereinstimmen (Lage und Form). Bauteile im Export nie verschieben.
 - Rohre mit Gravuren immer als Rohr erkennen, nie automatisch als Frästeil.
+- Halfenschienen (Ankerschienen, C mit dicken schrägen Lippen) als Halfenschiene erkennen, nie als Rechteckrohr
+  (Patrick 03.12.2026, `normprofile.halfenschiene`).
 - STEP mit mehreren Teilen nie automatisch als Satz.
 - Stecknasen nie in die Außenwand; Rohre mit Konturen, Gehrung oder Nahtvorgabe nie drehen.
 - Schnitt: zwei benachbarte gerade Enden teilen einen Schnitt; Gehrungen mit Teileabstand.

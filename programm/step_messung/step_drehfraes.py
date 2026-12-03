@@ -259,6 +259,13 @@ def _ring_voll(dreh, stirn, aussen, innen, d):
     return laenge > 0 and spann(aussen[-1], True) >= 0.95 * laenge and spann(innen[0], False) >= 0.95 * laenge
 
 
+def _aussenfase(dreh, aussen, o, d):
+    """Fase am größten Außendurchmesser (Scheibe Ø50 × 20 mit Fasen, Supportpaket 03.12.2026, als Flachstahl
+    gemessen): eine Senkung im Blech liegt innen, eine Fase am Außenrand einer runden Scheibe ist gedreht."""
+    kegel = [e for e in dreh if e["typ"] == "kegel"]
+    return bool(kegel and aussen) and _radius_max(kegel, o, d) >= aussen[-1] - ACHS_TOL
+
+
 def _gravurringe(dreh, aussen, innen):
     """Außenradien, die nur umlaufende Gravuren sind (Patrick 16.11.2026: Rundrohr mit Markierungsring wurde als
     Drehteil erkannt, weil der Ring wie ein zweiter Außendurchmesser aussah): höchstens GRAVUR_TIEFE unter dem
@@ -348,7 +355,8 @@ def drehteil(fl, t=None, streng=False):
         return None
     absatz = len(aussen) >= 2 or len(innen) >= 2
     if streng and not absatz and not any(e["typ"] == "torus" and _abstand_achse(e["achse"][0], o, d) <= ACHS_TOL
-                                         for e in dreh) and not _ring_voll(dreh, stirn, aussen, innen, d):
+                                         for e in dreh) and not _ring_voll(dreh, stirn, aussen, innen, d) \
+            and not _aussenfase(dreh, aussen, o, d):
         return None     # Blech/Flachstahl/Profil: nur mit Absatz oder Radius (eine Fase allein kann eine Senkung sein)
     if sum(e["flaeche"] for e in dreh) + (gew["flaeche"] if gew else 0.0) < 0.4 * gesamt:       # z. B. Scheibe: Stirnflächen groß, aber kein Drehteil?
         # Flansch/Scheibe mit Absatz (zwei Außen- oder Innendurchmesser) oder Anbau ist gedreht, eine glatte Scheibe

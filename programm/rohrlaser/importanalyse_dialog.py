@@ -490,6 +490,7 @@ PRUEF_SPALTEN = ("Datei", "Körper", "Bauteil", "Status", "Toleranz [mm]", "Fehl
                  "Hinweise")
 STATUS_FARBE = {"korrekt": stil.GRUEN, "unsicher": "#B7791F", "reparierbar": "#2B6CB0", "fehlerhaft": stil.ROT,
                 "Zukauf": stil.TEXT_GRAU, "nicht geprüft": stil.TEXT_GRAU}
+EINGESCHRAENKT_ZUSATZ = " · eingeschränkt geprüft"
 STATUS_TEXT = {"korrekt": "korrekt erkannt", "unsicher": "unsicher", "reparierbar": "reparierbar",
                "fehlerhaft": "fehlerhaft", "Zukauf": "ausgeschlossen (Zukauf)", "nicht geprüft": "nicht geprüft"}
 FEHLER_TEXT = {
@@ -555,8 +556,11 @@ def geometrie_zeilen(messwerte):
         hinweise = list((q or {}).get("hinweise") or [])
         if m.get("fehler"):
             hinweise.insert(0, str(m["fehler"]))
+        st_text = STATUS_TEXT.get(status, status)
+        if (q or {}).get("pruefumfang") == "eingeschränkt" and status != "Zukauf":
+            st_text += EINGESCHRAENKT_ZUSATZ    # C-2026-002 Paket 1: Status bleibt, Prüfumfang daneben
         werte = (m.get("datei") or "", m.get("koerper") or "", m.get("bauteil") or m.get("artikel") or "",
-                 STATUS_TEXT.get(status, status),
+                 st_text,
                  f"{_tol(tol.get('max'))} ({tol.get('stufe')})" if tol.get("max") is not None else "", fehler,
                  rep_text, cad_text, "; ".join(hinweise))
         out.append(dict(werte=werte, status=status, pruefung=q, m=m))
@@ -602,6 +606,7 @@ def pruefung_kopf_html(dateien):
             text = f"Geometrie {geo['art']}" + (f", {geo['verweise']} externe Verweise" if geo.get("verweise") else "")
             teile.append(f"<span style='color:{stil.ORANGE}'>{text} ({html.escape(geo.get('hinweis') or '')})"
                          "</span>" if geo.get("netzbegrenzt") or geo["art"] == "gemischt" else text)
+        teile += leseprofil_teile(d)
         kz = d.get("kantenzahl") or {}
         if kz.get("datei") is not None:
             gleich = kz["datei"] == kz.get("gelesen")
@@ -613,6 +618,28 @@ def pruefung_kopf_html(dateien):
                        for k in ("korrekt", "unsicher", "reparierbar", "fehlerhaft", "Zukauf"))
     return "<br>".join(zeilen) + f"<br><small>{legende}. Die Messung rechnet immer mit dem Körper wie in der " \
         "STEP-Datei; eine Reparatur wird nur bei Klasse 1 und gescheiterter Messung verwendet.</small>"
+
+
+def leseprofil_teile(d):
+    """Einlesen und Prüfumfang einer Datei (pruefprofil, C-2026-002 Paket 1) als Textteile der Kopfzeile."""
+    out = []
+    pp = d.get("pruefprofil") or {}
+    if pp:
+        leser = pp.get("leser") or "?"
+        if pp.get("shapefix") == "beschleunigt":
+            aus = ", ".join(n.split(".")[-1] for n in pp.get("ausgelassen") or ())
+            out.append(f"<span style='color:{stil.ORANGE}'>Einlesen beschleunigt ({leser}): {html.escape(aus)} "
+                       "aus</span>")
+        elif pp.get("shapefix") == "vollständig":
+            out.append(f"Einlesen mit vollständiger Heilung ({leser})")
+        else:
+            out.append(f"Einlesen: Heilung nicht feststellbar ({leser})")
+        if pp.get("rueckfall"):
+            out.append(f"<span style='color:{stil.ORANGE}'>ohne Baugruppenstruktur gelesen (Rückfall)</span>")
+    u = d.get("pruefumfang") or {}
+    if u.get("eingeschränkt"):
+        out.append(f"<span style='color:{stil.ORANGE}'>{u['eingeschränkt']} Körper eingeschränkt geprüft</span>")
+    return out
 
 
 def protokoll_html(z):
@@ -659,16 +686,33 @@ def protokoll_html(z):
     if q.get("doppelt_zu"):
         out.append(f"Liegt deckungsgleich auf Körper {q['doppelt_zu']}.")
     out += kanten_zeilen(q.get("kantenkatalog"))
+    out += umfang_zeilen(q)
     for h in q.get("hinweise") or ():
         out.append("• " + h)
     return "<br>".join(out)
+
+
+def umfang_zeilen(q):
+    """Prüfumfang des Körpers (C-2026-002 Paket 1): vollständig oder eingeschränkt mit Grund je Einschränkung."""
+    if not q.get("pruefumfang"):
+        return []
+    liste = q.get("einschraenkungen") or []
+    if q["pruefumfang"] == "eingeschränkt":
+        out = [f"Prüfumfang: <b style='color:{stil.ORANGE}'>eingeschränkt</b> – nicht alle Prüfungen liefen (Grund "
+               "darunter); an den Messwerten ändert der Prüfumfang nichts"]
+    else:
+        out = [f"Prüfumfang: <b style='color:{stil.GRUEN}'>vollständig</b>"]
+    for e in liste:
+        out.append(f"{'⚠' if e.get('ebene') == 'Einschränkung' else 'ℹ'} {html.escape(e.get('text') or '')}")
+    return out
 
 
 def kanten_zeilen(k):
     """Kantenkatalog des Rohrs (step_kantenkatalog, NexTube-Recherche 30.11.2026) als Zeilen des Prüfprotokolls."""
     if not k:
         return []
-    ok = k.get("abdeckung") == 1.0 and not k.get("ausnahmen") and not k.get("schnitt_ohne_kontur")
+    ok = k.get("abdeckung") == 1.0 and not k.get("ausnahmen") and not k.get("schnitt_ohne_kontur") and \
+        k.get("pruefung_2d3d") is not False
     farbe = stil.GRUEN if ok else stil.ORANGE
     out = [f"Kanten: <b style='color:{farbe}'>{k.get('mit_datensatz', 0)} von {k.get('kanten', 0)} mit Datensatz</b>"
            + (f", {k['schnitt_ohne_kontur']} Schnittkante(n) ohne Kontur" if k.get("schnitt_ohne_kontur") else "")
@@ -681,6 +725,9 @@ def kanten_zeilen(k):
     teile = [f"größte Kantentoleranz {_tol_html(k.get('max_tol_mm'))} mm"]
     if k.get("max_abw_2d3d_mm") is not None:
         teile.append(f"3D-Kurve zu Flächenkurve höchstens {_tol_html(k['max_abw_2d3d_mm'])} mm")
+    elif k.get("pruefung_2d3d") is False:
+        teile.append(f"<span style='color:{stil.ORANGE}'>3D-Kurve zu Flächenkurve nicht geprüft "
+                     f"({k.get('kanten')} Kanten)</span>")
     if k.get("ohne_flaechenkurve"):
         teile.append(f"{k['ohne_flaechenkurve']} Kante(n) ohne Flächenkurve")
     if k.get("max_abw_linie_mm") is not None:
