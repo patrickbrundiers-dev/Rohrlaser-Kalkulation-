@@ -1563,7 +1563,10 @@ def kapitel_angebote(i):
             "meldet ein zweiter Klick (auch an einem anderen Platz) <i>Die Anfrage wird gerade von PB (BUERO1) in "
             "ein Angebot übergeben</i> und legt nichts an. Bricht die Übergabe ab (Absturz, Netz weg), findet der "
             "nächste Klick auf <b>Kalkulieren</b> das schon angelegte Angebot und verknüpft es, statt ein zweites "
-            "anzulegen. Am eigenen Platz geht das sofort, an anderen Plätzen nach 30 Minuten. Ein bewusst "
+            "anzulegen. Brach der erste Versuch mitten im Einlesen ab, sagt die Meldung das: Angebot prüfen und "
+            "fehlende Positionen über <b>Dateien der Anfrage …</b> ergänzen. Solange der Prüfdialog offen ist, "
+            "verlängert das Programm die Übergabe selbst. Am eigenen Platz geht das sofort, an anderen Plätzen "
+            "nach 30 Minuten ohne Lebenszeichen. Ein bewusst "
             "weiteres Angebot (Variante) zur selben Anfrage bleibt jederzeit möglich, sobald die laufende "
             "Übergabe fertig ist.",
             "<b>Priorität</b> (Niedrig, Normal, Hoch, Eilt), <b>Notiz …</b> (sehen alle Kollegen) und "

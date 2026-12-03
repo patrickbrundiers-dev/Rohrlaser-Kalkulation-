@@ -148,6 +148,14 @@ for art, p1, p2, platz in ablagen("u3"):
     wieder = p1.uebergabe_beginnen(b, jetzt=JETZT + datetime.timedelta(minutes=1))
     assert wieder["id"] == ub["id"] and wieder["wiederanlauf"]
     fehler(lambda: p2.uebergabe_beginnen(b, jetzt=JETZT + datetime.timedelta(minutes=2)), ak.UebergabeLaeuft)
+    # Verlängern (Codex #779): langer Dialog hält die Übergabe; nach Übernahme durch andere kein Verlängern mehr
+    c, _ = p1.anlegen(KOPF, [STEP], "mid-u3c", jetzt=JETZT)
+    uc = p1.uebergabe_beginnen(c, jetzt=JETZT)
+    assert p1.uebergabe_verlaengern(c, uc, jetzt=JETZT + datetime.timedelta(minutes=25))
+    fehler(lambda: p2.uebergabe_beginnen(c, jetzt=SPAETER), ak.UebergabeLaeuft)
+    weg = p2.uebergabe_beginnen(c, jetzt=SPAETER + datetime.timedelta(minutes=30))
+    assert weg["wiederanlauf"] and not p1.uebergabe_verlaengern(c, uc, jetzt=SPAETER + datetime.timedelta(minutes=31))
+    assert p1.uebergabe(c)["kuerzel"] == "MK" and not p1.uebergabe_ende(c, uc, nummer="2026-00010")
     ok(f"U3 {art}: Frist abgelaufen, von 8 Plätzen übernimmt genau einer mit derselben Kennung, der alte Halter "
        "schließt nichts mehr ab; eigener Absturz sofort übernehmbar, für andere Plätze weiter gesperrt")
 
@@ -222,6 +230,7 @@ assert s is not None and a.stand["angebote"] == [s.kopf["nummer"]]
 assert pdb.zusatz(s.id, "uebergabe_id") == seite.ablage().uebergabe(a)["id"]
 assert pdb.zusatz(s.id, "anfrage_akte") == a.nr and seite.ablage().uebergabe(a)["zustand"] == ak.FERTIG
 assert seite.ablage().uebergabe(a)["nummer"] == s.kopf["nummer"]
+assert pdb.zusatz(s.id, ak.UEBERGABE_VOLLSTAENDIG) is True
 ok("U5a Kalkulieren: Angebot trägt die Übergabe-Kennung ab dem Anlegen, beide Richtungen verknüpft, Übergabe fertig")
 
 # b) Abbruch zwischen Anlegen und Verknüpfen (Netz weg): kein zweites Angebot beim nächsten Klick
@@ -268,7 +277,10 @@ assert len(pdb.angebote()) == vorher + 1 and seite.ablage().uebergabe(a)["zustan
 s = seite.kalkulieren(kundennr="10417")
 a = seite.akte(nr["Anfrage Rahmen"])
 assert len(pdb.angebote()) == vorher + 1 and a.stand["angebote"] == [s.kopf["nummer"]]
-ok("U5c Absturz mitten im Import: Wiederanlauf am selben Platz findet das angelegte Angebot über die Kennung")
+assert meldungen[-1][1] and "Import wurde nicht fertig" in meldungen[-1][0], meldungen[-1]
+assert not pdb.zusatz(s.id, ak.UEBERGABE_VOLLSTAENDIG)
+ok("U5c Absturz mitten im Import: Wiederanlauf am selben Platz findet das angelegte Angebot über die Kennung, "
+   "verknüpft es und meldet den unvollständigen Import (nicht still als fertig)")
 
 # d) anderer Platz übergibt gerade: kein Angebot; danach weiteres Angebot erlaubt
 anderer = ak.OrdnerAblage(seite.ablage().wurzel, "MK", platz="BUERO2")
@@ -283,4 +295,42 @@ assert s3 is not None and len(pdb.angebote()) == vorher + 1 and len(a.stand["ang
 assert json.loads(json.dumps(pdb.zusatz(s3.id)))["anfrage_akte"] == a.nr
 ok("U5d anderer Platz übergibt gerade: kein Angebot, Meldung mit Kürzel und Platz; danach weiteres Angebot "
    "(Variante) zur selben Anfrage erlaubt")
+
+# e) langer Prüfdialog (Codex #779): die Frist wird verlängert; übernimmt trotzdem ein anderer, gibt es eine Meldung
+import time  # noqa: E402
+seite.UEBERGABE_TAKT_S = 0.2
+fristen = []
+
+
+def langsam(zusatz):
+    u = seite.ablage().uebergabe(seite.akte(a.nr))
+    fristen.append((u["frist_bis"], u.get("verlaengert", 0)))
+    ende = time.monotonic() + 1.5
+    while time.monotonic() < ende:
+        app.processEvents()
+        time.sleep(0.02)
+    u = seite.ablage().uebergabe(seite.akte(a.nr))
+    fristen.append((u["frist_bis"], u.get("verlaengert", 0)))
+    i = pdb.angebot_neu(dict(kunde="Langer Dialog", kundennr="10417", zusatz=zusatz))
+    return i, None
+
+
+erg = seite.angebot_uebergeben(seite.akte(a.nr), langsam)
+assert erg and fristen[1][0] > fristen[0][0] and fristen[1][1] >= 3, fristen
+assert seite.ablage().uebergabe(seite.akte(a.nr))["zustand"] == ak.FERTIG
+uebernommen = []
+
+
+def uebernimmt_anderer(zusatz):
+    spaeter = datetime.datetime.now() + datetime.timedelta(minutes=ak.UEBERGABE_FRIST_MIN + 1)
+    uebernommen.append(anderer.uebergabe_beginnen(anderer.neu_lesen(a), jetzt=spaeter))
+    return pdb.angebot_neu(dict(kunde="Übernommen", kundennr="10417", zusatz=zusatz)), None
+
+
+seite.UEBERGABE_TAKT_S = 600
+erg = seite.angebot_uebergeben(seite.akte(a.nr), uebernimmt_anderer)
+assert erg and meldungen[-1][1] and "inzwischen MK (BUERO2)" in meldungen[-1][0], meldungen[-1]
+assert seite.ablage().uebergabe(seite.akte(a.nr))["kuerzel"] == "MK"
+ok("U5e langer Prüfdialog: Übergabe-Frist wird verlängert; übernimmt ein anderer Platz trotzdem, meldet es das "
+   "statt still abzuschließen")
 print("Alle Tests bestanden.")

@@ -48,6 +48,7 @@ ALT_STD = 1
 # Aktenordner bzw. Zeile in anfrage_sperren) mit Kennung und Frist; das Angebot trägt die Kennung in zusatz.uebergabe_id
 UEBERGABE = "uebergabe"
 UEBERGABE_FRIST_MIN = 30
+UEBERGABE_VOLLSTAENDIG = "uebergabe_vollstaendig"     # zusatz im Angebot: Import der Übergabe fertig (Codex #779)
 LAEUFT, FERTIG, ABGEBROCHEN = "laeuft", "fertig", "abgebrochen"
 _UEBERGABEN_HIER = set()        # Kennungen, die dieser Prozess gerade übergibt (eigener Absturz = sofort übernehmbar)
 NUMMER = re.compile(r"^A-(\d{4})-(\d{5})$")
@@ -1232,6 +1233,21 @@ class OrdnerAblage:
         neu.update(zustand=ABGEBROCHEN if abgebrochen else FERTIG, ende=_jetzt(jetzt), nummer=nummer or "")
         return self._uebergabe_tauschen(akte, ueb.get("_roh") or "", json.dumps(neu, ensure_ascii=False,
                                                                                sort_keys=True))
+
+    def uebergabe_verlaengern(self, akte, ueb, jetzt=None):
+        """Frist der eigenen laufenden Übergabe verlängern, solange der Platz noch daran arbeitet (langer Prüfdialog,
+        Codex #779): ohne Verlängerung konnte nach UEBERGABE_FRIST_MIN ein anderer Platz dieselbe Anfrage übernehmen
+        und ein zweites Angebot anlegen. Vergleichen und setzen; hat inzwischen ein anderer übernommen, bleibt dessen
+        Stand. Ergebnis: True = verlängert (ueb trägt den neuen Stand)."""
+        jetzt = jetzt or datetime.datetime.now()
+        neu = {k: v for k, v in ueb.items() if not k.startswith("_")}
+        neu["frist_bis"] = _jetzt(jetzt + datetime.timedelta(minutes=UEBERGABE_FRIST_MIN))
+        neu["verlaengert"] = int(neu.get("verlaengert") or 0) + 1    # jeder Stand einmalig (Tauschmarke je Stand)
+        text = json.dumps(neu, ensure_ascii=False, sort_keys=True)
+        if not self._uebergabe_tauschen(akte, ueb.get("_roh") or "", text):
+            return False
+        ueb.update(frist_bis=neu["frist_bis"], verlaengert=neu["verlaengert"], _roh=text)
+        return True
 
     @staticmethod
     def uebergabe_loslassen(ueb):
