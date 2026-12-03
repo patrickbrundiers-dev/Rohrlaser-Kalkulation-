@@ -270,6 +270,36 @@ assert "MK (Vertretung für PB)" in seite.kopf.text(), seite.kopf.text()
 assert seite.abwesenheit_setzen("PB") and seite.vertreten() == set()
 ok("A5 Programm: Kopfzeile nächste Aktion/Wartet, Warten setzen und beenden, Schnellfilter „Wartet“, Status in der "
    "Liste; Abwesenheit mit Vertretung: Anfrage des Kollegen unter „Meine“ und im Zähler")
+
+# A6 Codex #781: Abwesenheit vom anderen Platz kommt mit dem 30-s-Takt; Dialog zeigt ohne Eintrag die Vorgaben
+seite.neu_laden(takt=True)
+seite.neu_laden(takt=True)                  # unverändert: Liste bleibt stehen
+pb.abwesenheit_setzen("PB", datetime.date.today(), datetime.date.today() + datetime.timedelta(days=6), vertretung="MK")
+seite.neu_laden(takt=True)                  # keine Akte geändert, nur die Abwesenheit
+assert seite.vertreten() == {"PB"} and seite.tabelle.rowCount() == 1, (seite.vertreten(), seite.tabelle.rowCount())
+from PySide6.QtWidgets import QComboBox, QDateEdit, QDialog  # noqa: E402
+gesehen = []
+
+
+def pruefen_exec(d):
+    wer, vertretung = d.findChildren(QComboBox)[:2]
+    von, bis = d.findChildren(QDateEdit)[:2]
+    for k in ("PB", "MK"):
+        wer.setCurrentIndex(wer.findData(k))
+        gesehen.append((k, von.date().toPython(), bis.date().toPython(), vertretung.currentData()))
+    return 0
+
+
+echt_exec, QDialog.exec = QDialog.exec, pruefen_exec
+try:
+    assert seite.abwesenheit_dialog() is None
+finally:
+    QDialog.exec = echt_exec
+heute = datetime.date.today()
+assert gesehen == [("PB", heute, heute + datetime.timedelta(days=6), "MK"),
+                   ("MK", heute, heute + datetime.timedelta(days=4), "")], gesehen
+ok("A6 Abwesenheit vom anderen Platz kommt mit dem Takt an, auch ohne geänderte Akte; Dialog: Mitarbeiter ohne "
+   "Abwesenheit zeigt die Vorgaben statt der Werte des vorher gewählten")
 print("Alle Tests bestanden.")
 sys.stdout.flush()
 os._exit(0)                     # Qt-Abbau beim Beenden (Speicherbereinigung) stürzt im Container sonst manchmal ab
