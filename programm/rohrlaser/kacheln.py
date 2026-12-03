@@ -15,7 +15,7 @@ from .stil import TEXT_GRAU
 KACHELN = (
     ("Entwurf", "Entwürfe", "Eigene Angebote im Entwurf (Klick: Angebotsliste mit diesem Filter)"),
     ("Verschickt", "Verschickt, offen", "Eigene verschickte Angebote ohne Entscheidung (Klick: Angebotsliste)"),
-    ("Beauftragt", "Aufträge (90 Tage)", "Beauftragte eigene Angebote mit Datum in den letzten 90 Tagen "
+    ("Beauftragt", "Beauftragt (90 Tage)", "Beauftragte eigene Angebote mit Datum in den letzten 90 Tagen "
                                          "(Klick: Angebotsliste Beauftragt)"),
     ("quote", "Trefferquote (90 Tage)", "Beauftragt ÷ (beauftragt + abgelehnt), eigene Angebote der letzten 90 Tage"),
     ("wiedervorlage", "Wiedervorlage fällig", "Angebote zum Nachfassen (Liste rechts unter Heute)"),
