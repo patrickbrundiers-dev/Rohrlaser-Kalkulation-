@@ -1537,12 +1537,25 @@ def kapitel_angebote(i):
             "eine eigene <b>Akte</b> mit Nummer <i>A-2026-00042</i>. Die Akte enthält eine Kopie der Mail und aller "
             "Anhänge mit Prüfsumme. Dieselbe Mail ergibt nie zwei Akten; ein Nachtrag des Kunden kommt dazu, "
             "solange die Anfrage neu ist.",
-            "<b>Zählerleiste</b> oben: ein Klick auf Neu, In Bearbeitung, Erledigt, Meine, Keine Anfrage oder Gelöscht "
-            "zeigt diesen Ordner; jeder Knopf trägt die Anzahl, ohne Anfragen also <b>Neu 0</b>, <b>In Bearbeitung "
-            "0</b>, <b>Erledigt 0</b>, <b>Meine 0</b>, <b>Keine Anfrage 0</b> und <b>Gelöscht 0</b>. "
-            "Daneben Suche (Kunde, Betreff, Text, Dateiname, Angebotsnummer) und Filter nach Bearbeiter, Priorität "
-            "und Zeitraum (Erledigt: letzte 90 Tage, auf Wunsch länger). Die Zahl der neuen Anfragen steht auch in "
-            "der Seitenleiste.",
+            "<b>Ansichten links</b> in zwei Gruppen: <i>Arbeitsliste</i> (Neu, Meine, Prüfbedürftig, Kalkulation, "
+            "Warten, Überfällig) und <i>Ablage</i> (In Bearbeitung, Erledigt, Keine Anfrage, Gelöscht). Jede Ansicht "
+            "steht nur einmal da und trägt rechts die Anzahl, ohne Anfragen also <b>0</b>; Überfällig ist rot mit "
+            "✕. Ein Klick zeigt die Ansicht, <b>Alt+1</b> … <b>Alt+0</b> wählen sie in dieser Reihenfolge. In einem "
+            "schmalen Fenster werden die Ansichten zu einer Klappliste über der Liste. Die Zahl der neuen Anfragen "
+            "steht auch in der Seitenleiste.",
+            "<b>Über der Liste</b>: Suche (Kunde, Betreff, Text, Dateiname, Angebotsnummer; <b>Strg+F</b>), "
+            "<b>Aktualisieren</b> (<b>F5</b>) und das Menü <b>⋯</b> mit Outlook … und Auswertung …; darunter "
+            "Bearbeiter, Kunde, Priorität und die <b>Sortierung</b> (Standard oder Wichtig zuerst). <b>Filter ▾</b> "
+            "klappt die weiteren Filter auf: Daten (mit/ohne STEP, Kunde prüfen), Mail-Art, Zeitraum für Erledigt "
+            "(letzte 90 Tage, auf Wunsch länger) und die Schnellfilter. Jeder aktive Filter steht als "
+            "<b>Chip mit ✕</b> unter den Filtern; ✕ nimmt nur diesen Filter weg, <b>Alle zurücksetzen</b> alle.",
+            "<b>Liste</b>: je Anfrage ein Eintrag mit Nummer, Kunde und Eingang, darunter der Betreff und kleine "
+            "Kennzeichen für Status bzw. nächste Aktion mit Frist, Priorität ab Hoch, Bearbeiter und Dateien. Fett = "
+            "meine Anfrage. Der Mauszeiger auf einem Eintrag zeigt die nächste Aktion und die erkannte Mail-Art. "
+            "<b>Tabelle</b> schaltet auf die Spaltenansicht (eine Zeile je Anfrage). <b>Rechtsklick</b> zeigt "
+            "dieselben Aktionen wie die Knöpfe rechts, die wichtigste fett zuerst, Löschen … abgesetzt am Ende. "
+            "Ist die Liste leer, steht dort „Keine Anfragen in dieser Ansicht.“ bzw. bei aktiven Filtern „Keine "
+            "Treffer …“ mit <i>Filter zurücksetzen</i>.",
             "<b>Rechts</b> die gewählte Anfrage: Absender, Eingang, Mailtext, Anhänge (ein Klick zeigt sie in der "
             "Vorschau, [[anhang_vorschau]]), "
             "verknüpfte Angebote mit Summe und Stand, interne Notizen und der <b>Verlauf</b> mit jeder Änderung, "
@@ -1820,12 +1833,13 @@ def kapitel_angebote(i):
             "Nicht relevant werden nur 90 Tage zurück gelesen (Outlook filtert selbst).")
 
     i.abschnitt("Schnellfilter, Lernen aus Korrekturen und lokale KI", marke="anfrage_lernen")
-    i.text("Über der Liste stehen <b>Schnellfilter</b>: Nicht zugeordnet, Kunde prüfen, Dringend, Angaben fehlen, "
+    i.text("Unter <i>Filter ▾</i> über der Liste stehen <b>Schnellfilter</b>: Nicht zugeordnet, Kunde prüfen, Dringend, Angaben fehlen, "
            "Unklar, Neue Anhänge, Doppelt und Überfällig. Jede Korrektur von Hand (Mail-Art, Kunde, Bearbeiter, "
            "Phase) wird gemerkt; daraus zeigt die <b>Auswertung</b>, wie gut die Erkennung ist.", kurz=True)
     i.genauer()
-    i.liste("<b>Schnellfilter</b>: Knöpfe zum Ein- und Ausschalten; mehrere zugleich zeigen nur Anfragen, auf die alle "
-            "passen. Eingeschaltete Filter sind blau. Ist ein Filter aktiv, erscheint <i>✕ Filter zurücksetzen</i>: es stellt Schnellfilter, Suche und alle Auswahlfelder wieder auf Vorgabe. Neue Anhänge = seit der letzten eigenen Bearbeitung kamen Dateien dazu. Doppelt = dieselbe Mail "
+    i.liste("<b>Schnellfilter</b>: Häkchen unter <i>Filter ▾</i> über der Liste; mehrere zugleich zeigen nur Anfragen, "
+            "auf die alle passen. Jeder eingeschaltete Filter steht als Chip mit ✕ über der Liste; <i>Alle "
+            "zurücksetzen</i> stellt Schnellfilter, Suche und alle Auswahlfelder wieder auf Vorgabe. Neue Anhänge = seit der letzten eigenen Bearbeitung kamen Dateien dazu. Doppelt = dieselbe Mail "
             "kam auf zwei Wegen.",
             "<b>Auswertung → Erkennung</b>: je Feld (Mail-Art, Kunde, Bearbeiter, Phase …) wie oft die Erkennung "
             "stimmte und was am häufigsten korrigiert wurde.",
@@ -1886,7 +1900,7 @@ def kapitel_angebote(i):
             "Platz gleich.")
 
     i.abschnitt("Arbeitsliste, Sicherheitszeichen und Rückstau", marke="anfrage_arbeitsliste")
-    i.text("Die Leiste <b>Arbeitsliste</b> über den Schnellfiltern beantwortet die täglichen Fragen mit einem Klick "
+    i.text("Die Gruppe <b>Arbeitsliste</b> links neben der Liste beantwortet die täglichen Fragen mit einem Klick "
            "und zeigt je Frage die Zahl der Anfragen. Erkannte Angaben tragen überall dieselben Zeichen ✓ ? !, und "
            "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.627).", kurz=True)
     i.genauer()
@@ -1894,9 +1908,9 @@ def kapitel_angebote(i):
             "bearbeitet, auch die eines abwesenden Kollegen, den ich vertrete), <i>Prüfbedürftig</i> (Kunde nicht "
             "sicher, Mail-Art unklar, ähnliche oder doppelte Mail, Virus-Befund), <i>Kalkulation</i> (in Bearbeitung: "
             "kalkulieren oder Angebot senden), <i>Warten</i> (wartet auf Kunde, intern oder Lieferant), "
-            "<i>Überfällig</i> (nächste Aktion überfällig) und <i>Erledigt</i>. Ein Klick zeigt die Anfragen über "
-            "alle Ordner hinweg, ein zweiter Klick oder ein Klick auf einen Ordner (Neu, In Bearbeitung …) führt "
-            "zurück. Gelöschte und „Keine Anfrage“ zählen nie mit. Suche, Auswahlfelder und Schnellfilter wirken "
+            "<i>Überfällig</i> (nächste Aktion überfällig); <i>Erledigt</i> steht unter <i>Ablage</i>. Prüfbedürftig "
+            "bis Überfällig zeigen die Anfragen über alle Ordner hinweg, ein Klick auf Neu, Meine oder eine Ansicht "
+            "der Ablage führt zurück. Gelöschte und „Keine Anfrage“ zählen nie mit. Suche, Auswahlfelder und Schnellfilter wirken "
             "zusätzlich.",
             "<b>Sicherheitszeichen</b>: <span style='color:#2F7D4F'>✓ sicher</span> (auch eindeutig erkannt oder von "
             "Hand bestätigt), <span style='color:#A66A00'>? prüfen</span> (wahrscheinlich), "
@@ -1921,7 +1935,7 @@ def kapitel_angebote(i):
             "<b>Was die Antwort liefert</b>: Die Rückfrage merkt sich, welche Angaben fehlten. Kommt die Antwort des "
             "Kunden, steht im Kopf „Die Antwort liefert: Werkstoff · fehlt weiter: Stückzahl“. Übernommen wird "
             "dabei nichts.",
-            "<b>Wichtig zuerst</b> (Knopf in der oberen Zeile vor „Auswertung“): Punkte für überfällige (+40) oder heute "
+            "<b>Wichtig zuerst</b> (Auswahl <i>Sortierung</i> über der Liste): Punkte für überfällige (+40) oder heute "
             "fällige (+25) Antworten, Priorität (Eilt +30, Hoch +15, Niedrig −10), Mail-Art (Bestellung +35, "
             "Reklamation +30, Auftragsänderung +25, Nachfrage/Änderung zum Angebot +15, Liefertermin +10, "
             "Allgemein −10, Werbung −50), den erwarteten Auftragswert des Kunden (bis +20) und große Mengen (ab 100 "
@@ -1964,7 +1978,7 @@ def kapitel_angebote(i):
             "<b>Originale im Anfrage-Ordner</b>: Beim Zusammenführen legt das Programm die Originale der übernommenen "
             "Anfragen aus dem Anfrage-Ordner in dessen Unterordner .uebernommen. So erscheinen sie nach dem "
             "Kalkulieren nicht wieder als neue Anfrage. Das gilt auch für gelöschte und aussortierte Anfragen.",
-            "<b>Löschen …</b>: legt die gewählte Anfrage in den Ordner <i>Gelöscht</i> (oben in der Zählerleiste). Dort "
+            "<b>Löschen …</b>: legt die gewählte Anfrage in den Ordner <i>Gelöscht</i> (links unter <i>Ablage</i>). Dort "
             "ist sie für alle Kollegen aus den Listen, Zählern und der Auswertung heraus, und in Outlook kommt die Mail "
             "nach Erledigt. Ein Grund ist freiwillig. Eine neue Anfrage darf jeder löschen, eine übernommene nur der "
             "Bearbeiter oder der Admin. Verknüpfte Angebote bleiben erhalten. <i>Wiederherstellen</i> holt die Anfrage "

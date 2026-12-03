@@ -26,10 +26,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
                                QHBoxLayout,
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QSplitter,
-                               QTableWidget, QTableWidgetItem, QTabWidget, QTextBrowser, QToolButton, QVBoxLayout,
+                               QTableWidget, QTableWidgetItem, QTabWidget, QTextBrowser, QVBoxLayout,
                                QWidget)
 
 from . import anfrage_art as aa
@@ -94,126 +94,11 @@ class AnfragenSeite(QWidget):
         self._anhang_cache = {}      # 20.11.2026: Nr -> (Dateistand, anhang_analyse)
         self._ang_phase = {}         # 20.11.2026 (anfrage_phase): Angebotsnummern -> Phase aus Angebot/Auftrag
         self._kw = None              # 23.11.2026 (Wichtig zuerst): Kundenwerte aus den Angeboten, je Laden einmal
+        self.status_filter = ""
         lay = QVBoxLayout(self)
-        # Zählerleiste
-        oben = QHBoxLayout()
-        self.gruppe = QButtonGroup(self)
-        self.gruppe.setExclusive(True)
-        self.zaehler = {}
-        for key, text in ORDNER:
-            b = QPushButton(text)
-            b.setCheckable(True)
-            b.setObjectName("anfragen_zaehler")
-            b.setMinimumHeight(40)
-            b.clicked.connect(lambda _=False, k=key: self.ordner_waehlen(k))
-            self.gruppe.addButton(b)
-            self.zaehler[key] = b
-            oben.addWidget(b)
-        self.zaehler["neu"].setChecked(True)
-        oben.addStretch(1)
-        filter_ = QHBoxLayout()         # zweite Zeile: Suche und Filter (passt auch in schmale Fenster)
-        self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen: Kunde, Betreff, Text, Projekt-/Bestell-Nr., Datei, Mail, Angebot …")
-        self.suche.setClearButtonEnabled(True)
-        self.suche.setMinimumWidth(270)       # 20.11.2026: Platz für den Filter Mail-Art (Fenster bleibt maximiert)
-        self.suche.textChanged.connect(lambda _t: self.liste_fuellen())
-        filter_.addWidget(self.suche, 2)
-        self.filter_bearbeiter = QComboBox()
-        self.filter_bearbeiter.setToolTip("Nur Anfragen dieses Bearbeiters")
-        self.filter_bearbeiter.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_bearbeiter)
-        self.filter_prio = QComboBox()
-        self.filter_prio.addItem("Alle Prioritäten", "")
-        for p in reversed(ak.PRIORITAETEN):
-            self.filter_prio.addItem(ak.PRIORITAET_TEXT[p], p)
-        self.filter_prio.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_prio)
-        self.filter_daten = QComboBox()     # Patrick 17.11.2026: Anfragen ohne STEP (nur PDF, ohne Anhang) finden
-        for text, wert in (("Alle Anfragen", ""), ("Mit STEP", "step"), ("Ohne STEP", "ohne"),
-                           ("Kunde prüfen", "pruefen")):
-            self.filter_daten.addItem(text, wert)
-        self.filter_daten.setToolTip("Ohne STEP: nur PDF-Zeichnung, nur DXF oder Mail ohne Anhang")
-        self.filter_daten.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_daten)
-        self.filter_art = QComboBox()       # 20.11.2026 (anfrage_art): nach Mail-Art filtern
-        self.filter_art.addItem("Alle Mail-Arten", "")
-        self.filter_art.addItem("Unklare Erkennung", "unklar")
-        self.filter_art.addItem("Keine neue Anfrage", "andere")
-        for art, titel in aa.ARTEN.items():
-            self.filter_art.addItem(titel, art)
-        self.filter_art.setToolTip("Was für eine Mail: Anfrage, Bestellung, Reklamation, Werbung … (erkannt beim "
-                                   "Eingang, von Hand änderbar)")
-        self.filter_art.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        self.filter_art.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.filter_art.setMinimumContentsLength(9)     # lange Arten gekürzt, das Fenster bleibt so breit wie bisher
-        filter_.addWidget(self.filter_art)
-        self.filter_kunde = QComboBox()     # 20.11.2026: Filter nach Kunde (Projekt-/Bestell-Nr. über die Suche)
-        self.filter_kunde.setToolTip("Nur Anfragen dieses Kunden")
-        self.filter_kunde.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_kunde)
-        self.filter_zeit = QComboBox()
-        for text, tage in (("Letzte 90 Tage", ERLEDIGT_TAGE), ("Letztes Jahr", 365), ("Alle", 0)):
-            self.filter_zeit.addItem(text, tage)
-        self.filter_zeit.setToolTip("Zeitraum für Erledigt")
-        self.filter_zeit.currentIndexChanged.connect(lambda _i: (self._zaehler_setzen(), self.liste_fuellen()))
-        filter_.addWidget(self.filter_zeit)
-        knopf = QPushButton("Auswertung")
-        knopf.setToolTip("Anfragen je Woche, Zeit bis zum Angebot, je Mitarbeiter, Trefferquote")
-        knopf.clicked.connect(self.mitarbeiter_zeigen)
-        oben.addWidget(knopf)
-        knopf = QPushButton("Aktualisieren")
-        knopf.clicked.connect(lambda: self.neu_laden(eingang=True))
-        oben.addWidget(knopf)
-        knopf = QPushButton("Outlook …")
-        knopf.setToolTip("Anfragen aus dem klassischen Outlook dieses Rechners holen")
-        knopf.clicked.connect(self.outlook_zeigen)
-        oben.addWidget(knopf)
-        lay.addLayout(oben)
-        lay.addLayout(filter_)
-        arbeit = QHBoxLayout()          # Paket 5 C-2026-001: zentrale Statusfilter mit Zähler (Arbeitsliste)
-        arbeit.setSpacing(4)
-        arbeit.addWidget(QLabel("Arbeitsliste:"))
-        self.status_filter, self.status_knoepfe = "", {}
-        for k, (text, tipp) in ast.FILTER.items():
-            b = QToolButton()
-            b.setText(text)
-            b.setToolTip(tipp + " – noch einmal klicken: zurück zum Ordner")
-            b.setCheckable(True)
-            b.setStyleSheet(SCHNELL_STIL)
-            b.clicked.connect(lambda _an=False, key=k: self.status_waehlen(key))
-            arbeit.addWidget(b)
-            self.status_knoepfe[k] = b
-        arbeit.addStretch(1)
-        lay.addLayout(arbeit)
-        schnell = QHBoxLayout()         # 20.11.2026 (Plan K10): Schnellfilter, mehrere zugleich = alle müssen passen
-        schnell.setSpacing(4)
-        schnell.addWidget(QLabel("Schnellfilter:"))
-        self.schnell = {}
-        for k, (text, tipp) in SCHNELL.items():
-            b = QToolButton()
-            b.setText(text)
-            b.setToolTip(tipp)
-            b.setCheckable(True)
-            b.setStyleSheet(SCHNELL_STIL)   # 23.11.2026: eingeschaltet deutlich blau (vorher kaum zu sehen)
-            b.toggled.connect(lambda _an: self.liste_fuellen())
-            schnell.addWidget(b)
-            self.schnell[k] = b
-        self.k_filter_zurueck = QToolButton()   # 23.11.2026: alle Filter auf Vorgabe
-        self.k_filter_zurueck.setText("✕ Filter zurücksetzen")
-        self.k_filter_zurueck.setToolTip("Schnellfilter, Suche und alle Auswahlfelder auf Vorgabe (alle Anfragen)")
-        self.k_filter_zurueck.clicked.connect(lambda: self.filter_zuruecksetzen())
-        self.k_filter_zurueck.setVisible(False)
-        schnell.addWidget(self.k_filter_zurueck)
-        schnell.addStretch(1)
-        self.wichtig_zuerst = QToolButton()     # 23.11.2026: Reihenfolge mit Gründen (anfrage_reihenfolge)
-        self.wichtig_zuerst.setText("Wichtig zuerst")
-        self.wichtig_zuerst.setToolTip("Sortiert nach Frist, Priorität, Mail-Art (Bestellung, Reklamation …), "
-                                       "Kunde und Menge; die Gründe stehen rechts im Kopf der Anfrage")
-        self.wichtig_zuerst.setCheckable(True)
-        self.wichtig_zuerst.setStyleSheet(SCHNELL_STIL)
-        self.wichtig_zuerst.toggled.connect(lambda _an: self.liste_fuellen())
-        oben.insertWidget(oben.count() - 3, self.wichtig_zuerst)    # obere Zeile: Schnellfilter-Zeile bleibt schmal
-        lay.addLayout(schnell)
+        # A-2026-004 Paket 4: Kopf (Titel, Suche, Aktualisieren, ⋯), Navigation links, Filter und Chips über der Liste
+        from . import anfragen_ansicht as aan
+        kopf_, links, filter_ = aan.aufbauen(self)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
         self.hinweis.setVisible(False)
@@ -223,18 +108,6 @@ class AnfragenSeite(QWidget):
         self.ol_status.setVisible(False)
         self.ol_status.linkActivated.connect(lambda _u: self.erneut_verarbeiten())
         lay.addWidget(self.ol_status)
-        zeile = QHBoxLayout()           # Paket 6: Filter aus der Startseite, mit „Filter aufheben“
-        self.filter_hinweis = QLabel()
-        zeile.addWidget(self.filter_hinweis)
-        self.k_filter_weg = QPushButton("Filter aufheben")
-        self.k_filter_weg.clicked.connect(lambda: self.filter_setzen(""))
-        zeile.addWidget(self.k_filter_weg)
-        zeile.addStretch(1)
-        self.filter_zeile = QWidget()
-        self.filter_zeile.setLayout(zeile)
-        zeile.setContentsMargins(0, 0, 0, 0)
-        self.filter_zeile.setVisible(False)
-        lay.addWidget(self.filter_zeile)
 
         teiler = QSplitter(Qt.Horizontal)
         self.tabelle = QTableWidget(0, len(SPALTEN))
@@ -252,7 +125,15 @@ class AnfragenSeite(QWidget):
         self.tabelle.setAcceptDrops(True)          # Dateien/Mails auf eine Zeile ziehen = zu dieser Anfrage
         self.tabelle.viewport().setAcceptDrops(True)
         self.tabelle.viewport().installEventFilter(self)
-        teiler.addWidget(self.tabelle)
+        from . import anfragen_liste
+        anfragen_liste.einrichten(self)
+        mitte = QWidget()
+        mv = QVBoxLayout(mitte)
+        mv.setContentsMargins(0, 0, 0, 0)
+        mv.addWidget(kopf_)             # Suche, Aktualisieren, ⋯ über der Liste (Titel steht im Fensterkopf)
+        mv.addWidget(filter_)
+        mv.addWidget(self.tabelle, 1)
+        teiler.addWidget(mitte)
 
         rechts = QWidget()
         rl = QVBoxLayout(rechts)
@@ -347,10 +228,13 @@ class AnfragenSeite(QWidget):
         zeile.addStretch(1)
         rl.addLayout(zeile)
         teiler.addWidget(rechts)
-        teiler.setStretchFactor(0, 3)
-        teiler.setStretchFactor(1, 2)
-        teiler.setSizes([780, 620])
-        lay.addWidget(teiler, 1)
+        teiler.setStretchFactor(0, 2)
+        teiler.setStretchFactor(1, 3)
+        teiler.setSizes([480, 720])
+        unten = QHBoxLayout()
+        unten.addWidget(links)
+        unten.addWidget(teiler, 1)
+        lay.addLayout(unten, 1)
         self.teiler, self._geteilt = teiler, False
 
         self.timer = QTimer(self)
@@ -372,7 +256,9 @@ class AnfragenSeite(QWidget):
 
     def eventFilter(self, obj, e):
         """Ziehen auf eine Zeile der Liste: Dateien bzw. Outlook-Mails zu dieser Anfrage."""
-        if obj is self.tabelle.viewport() and e.type() in (QEvent.DragEnter, QEvent.DragMove, QEvent.Drop):
+        if e.type() not in (QEvent.DragEnter, QEvent.DragMove, QEvent.Drop):    # zuerst: kein Zugriff auf die
+            return False                # Tabelle bei anderen Ereignissen (beim Beenden ist sie schon abgebaut)
+        if obj is self.tabelle.viewport():
             m = e.mimeData()
             if not (m.hasUrls() or adok.ist_outlook_zug(m)):
                 return False
@@ -392,12 +278,23 @@ class AnfragenSeite(QWidget):
         return super().eventFilter(obj, e)
 
     def showEvent(self, ereignis):
-        """Beim ersten Zeigen: Liste links etwas breiter als die Anfrage rechts (Betreff und Status lesbar)."""
+        """Beim ersten Zeigen: Liste etwas schmaler als die Anfrage rechts (Einträge zeigen Betreff und Status)."""
         super().showEvent(ereignis)
         if not self._geteilt and self.teiler.width() > 0:
             self._geteilt = True
             b = self.teiler.width()
-            self.teiler.setSizes([int(b * 0.58), b - int(b * 0.58)])
+            self.teiler.setSizes([int(b * 0.42), b - int(b * 0.42)])
+
+    def resizeEvent(self, ereignis):
+        """Schmale Seite: Navigation als Klappliste (anfragen_ansicht.breite_anpassen); Leerzustand mittig."""
+        super().resizeEvent(ereignis)
+        from . import anfragen_ansicht, anfragen_liste
+        try:
+            anfragen_ansicht.breite_anpassen(self, self.width())
+            if self.leer.isVisible():
+                anfragen_liste.leer_platzieren(self)
+        except RuntimeError:            # beim Abbau der Seite: Teile schon gelöscht
+            pass
 
     # ------------------------------------------------------------------ Daten
     def ablage(self):
@@ -831,17 +728,14 @@ class AnfragenSeite(QWidget):
         return titel
 
     def _zaehler_setzen(self):
+        from . import anfragen_ansicht
         z = ak.zaehlen(self.akten, self.ich(), self.vertreten())
-        for key, text in ORDNER:
-            self.zaehler[key].setText(f"{text}  {z[key]}")
-        if getattr(self, "status_knoepfe", None):
-            zs = ast.zaehlen(self.akten, self.ich(), self.vertreten(), self.aufgabe)
-            seit = self._erledigt_seit()        # C-2026-003: Zähler „Erledigt“ mit demselben Zeitraum wie die Liste
-            if seit is not None:
-                zs["erledigt"] = sum(1 for a in self.akten if ast.passt("erledigt", a)
-                                     and (a.eingang or datetime.datetime.min) >= seit)
-            for key, (text, _t) in ast.FILTER.items():
-                self.status_knoepfe[key].setText(f"{text} {zs[key]}")
+        zs = ast.zaehlen(self.akten, self.ich(), self.vertreten(), self.aufgabe)
+        seit = self._erledigt_seit()        # C-2026-003: Zähler „Erledigt“ mit demselben Zeitraum wie die Liste
+        if seit is not None:
+            zs["erledigt"] = sum(1 for a in self.akten if ast.passt("erledigt", a)
+                                 and (a.eingang or datetime.datetime.min) >= seit)
+        anfragen_ansicht.zaehler_zeigen(self, z, zs)
         warten = sum(self.dringend(a) for a in self.akten if a.status == ak.NEU)
         self.zaehler["neu"].setToolTip(f"{warten} Anfrage(n) heute fällig oder überfällig"
                                        if warten else "Neue Anfragen, noch nicht übernommen")
@@ -1140,10 +1034,8 @@ class AnfragenSeite(QWidget):
     def liste_fuellen(self):
         alt = self._gewaehlt
         liste = self.sichtbare()
-        if hasattr(self, "k_filter_zurueck"):
-            aktiv = self.filter_aktiv()
-            self.k_filter_zurueck.setVisible(bool(aktiv))
-            self.k_filter_zurueck.setToolTip("Aktiv: " + ", ".join(aktiv) + " – alles auf Vorgabe" if aktiv else "")
+        from . import anfragen_ansicht, anfragen_liste
+        anfragen_ansicht.chips_zeigen(self)
         self.tabelle.setSortingEnabled(False)
         self.tabelle.setRowCount(len(liste))
         kunden = {}
@@ -1217,6 +1109,7 @@ class AnfragenSeite(QWidget):
                     s.setBold(True)
                     it.setFont(s)
                 self.tabelle.setItem(r, c, it)
+        anfragen_liste.leer_zeigen(self)
         zeile = next((r for r, a in enumerate(liste) if a.nr == alt), 0 if liste else -1)
         if zeile >= 0:
             self.tabelle.selectRow(zeile)
@@ -1282,32 +1175,23 @@ class AnfragenSeite(QWidget):
 
     def status_waehlen(self, key):
         """Statusfilter der Arbeitsliste (anfrage_status.FILTER) ein; derselbe noch einmal: zurück zum Ordner."""
+        from . import anfragen_ansicht
         if key == getattr(self, "status_filter", "") or not key:
             self.status_filter = ""
-            for b in self.status_knoepfe.values():
-                b.setChecked(False)
-            self.zaehler[self.ordner or "neu"].setChecked(True)
+            self.ordner = self.ordner or "neu"
         else:
             self.status_filter = key
-            for k, b in self.status_knoepfe.items():
-                b.setChecked(k == key)
-            self.gruppe.setExclusive(False)     # kein Ordner gewählt, solange die Arbeitsliste gilt
-            for b in self.zaehler.values():
-                b.setChecked(False)
-            self.gruppe.setExclusive(True)
         self.ampel_filter = ""
+        anfragen_ansicht.nav_abgleichen(self)
         self.liste_fuellen()
         return self.tabelle.rowCount()
 
     def ordner_waehlen(self, key):
-        if getattr(self, "status_filter", ""):
-            self.status_filter = ""
-            for b in self.status_knoepfe.values():
-                b.setChecked(False)
+        from . import anfragen_ansicht
+        self.status_filter = ""
         self.ordner = key
         self.ampel_filter = ""
-        self.filter_zeile.setVisible(False)
-        self.zaehler[key].setChecked(True)
+        anfragen_ansicht.nav_abgleichen(self)
         self.liste_fuellen()
 
     # ------------------------------------------------------------------ Anzeige
@@ -2796,22 +2680,16 @@ class AnfragenSeite(QWidget):
                 for k in self.FILTER_TEXT}
 
     def filter_setzen(self, art):
-        """Filter aus der Kachel (alle offenen Anfragen mit dieser Ampel) oder "" = aufheben."""
+        """Filter aus der Kachel (alle offenen Anfragen mit dieser Ampel) oder "" = aufheben; steht als Chip über der
+        Liste (A-2026-004 Paket 4)."""
+        from . import anfragen_ansicht
         self.ampel_filter = art if art in self.FILTER_TEXT else ""
         if self.ampel_filter:
-            self.gruppe.setExclusive(False)
-            for b in self.zaehler.values():
-                b.setChecked(False)
-            self.gruppe.setExclusive(True)
+            self.status_filter = ""
             self.ordner = "meine" if art == "meine" else None
-            if art == "meine":
-                self.zaehler["meine"].setChecked(True)
-            self.filter_hinweis.setText(f"Gefiltert: {self.FILTER_TEXT[art]}")
-        else:
-            if self.ordner is None:
-                self.ordner = "neu"
-            self.zaehler[self.ordner].setChecked(True)
-        self.filter_zeile.setVisible(bool(self.ampel_filter))
+        elif self.ordner is None:
+            self.ordner = "neu"
+        anfragen_ansicht.nav_abgleichen(self)
         self.liste_fuellen()
 
     def _kacheln_melden(self):
@@ -3395,8 +3273,6 @@ def _einstellung(schl):
     return ol.PFAD_EINSTELLUNG[schl]
 
 
-SCHNELL_STIL = ("QToolButton:checked { background: #2F6FB3; color: white; "
-               "border: 1px solid #1F4E79; border-radius: 3px; font-weight: bold; }")
 SCHNELL = {"ohne": ("Nicht zugeordnet", "Neue Anfragen ohne Bearbeiter"),
            "kunde": ("Kunde prüfen", "Kunde nicht sicher erkannt"),
            "dringend": ("Dringend", "Priorität hoch/eilt oder heute fällig bzw. überfällig"),

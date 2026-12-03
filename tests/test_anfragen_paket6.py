@@ -133,9 +133,9 @@ assert seite.kachel_zahlen() == dict(ueberfaellig=1, heute=0, meine=0), seite.ka
 start._anfragen_kachel("ueberfaellig")
 assert fenster.reiter.currentWidget() is seite and seite.ampel_filter == "ueberfaellig"
 assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 0).text() == neu.nr
-assert not seite.filter_zeile.isHidden() and "überfällige" in seite.filter_hinweis.text()
+assert "ampel" in seite.chips.chips and "überfällige" in seite.chips.chips["ampel"].text.text()
 seite.filter_setzen("")
-assert seite.filter_zeile.isHidden() and seite.ordner == "neu" and seite.tabelle.rowCount() == 2
+assert "ampel" not in seite.chips.chips and seite.ordner == "neu" and seite.tabelle.rowCount() == 2
 ok("Kacheln: überfällig/heute fällig/meine auf der Startseite, Klick öffnet Anfragen mit Filter, Filter aufheben")
 
 # Rückfrage: Outlook-Antwort (nie gesendet), wartet auf Kunde

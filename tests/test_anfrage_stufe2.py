@@ -271,7 +271,7 @@ seite.schnell["unklar"].setChecked(True)
 seite.suche.setText("gibt es nicht")
 assert seite.tabelle.rowCount() == 0 and seite.k_filter_zurueck.isVisibleTo(seite)
 assert "Dringend" in seite.k_filter_zurueck.toolTip() and "Suche" in seite.k_filter_zurueck.toolTip()
-assert "QToolButton:checked" in seite.schnell["dringend"].styleSheet()
+assert {"schnell_dringend", "schnell_unklar", "suche"} <= set(seite.chips.chips)    # eingeschaltet: als Chip sichtbar
 assert seite.filter_zuruecksetzen() == alle and not any(b.isChecked() for b in seite.schnell.values())
 assert seite.suche.text() == "" and not seite.k_filter_zurueck.isVisibleTo(seite)
 ok("S6 Links Kunde ändern/anlegen kommen an (gültige QUrl), Schnellfilter sichtbar und zurücksetzbar")
