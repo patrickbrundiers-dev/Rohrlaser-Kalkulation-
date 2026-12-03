@@ -241,13 +241,27 @@ def main():
     anders.write_text("%PDF-1.4 Revision B", encoding="utf-8")
     abl.dateien_dazu(a, [anders], jetzt=JETZT)          # Sperre des toten Prozesses ist jung: kommt zuerst an
     altern(abl, ak.AUFRAEUMEN_MIN + 1)
+    # Codex #786: zweiter Abbruch nach dem Verschieben unter freiem Namen, bevor der Kopf umgestellt ist
+    echt_umbenennen = abl._kopf_umbenennen
+
+    def weg(*a, **k):
+        raise OSError("Netz weg vor dem Kopf")
+    abl._kopf_umbenennen = weg
+    try:
+        abl.eingang_aufraeumen()
+    except OSError:
+        pass
+    abl._kopf_umbenennen = echt_umbenennen
+    assert eingang(abl), "Vorbereitung muss nach dem Abbruch stehen bleiben"
+    altern(abl, ak.AUFRAEUMEN_MIN + 1)
     assert abl.eingang_aufraeumen() == 1
     pruefen(abl, ["mid-3n"], sha + [ak.pruefsumme(anders)])
     a = abl.lesen(a.nr)
     namen = sorted(d["name"] for d in a.dateien())
     assert namen == ["liste.csv", "teil.step", "zeichnung (2).pdf", "zeichnung.pdf"], namen
     ok("F3 Absturz nach dem Umbenennen der Dateien bzw. mitten im Datei-für-Datei-Verschieben: fertiggestellt mit "
-       "Prüfsumme; Datenbank: Nachtrag mit gleichem Namen dazwischen bekommt keinen Konflikt (freier Name im Kopf)")
+       "Prüfsumme; Datenbank: Nachtrag mit gleichem Namen dazwischen bekommt keinen Konflikt (freier Name im Kopf, auch nach "
+       "erneutem Abbruch vor dem Umstellen des Kopfs)")
 
     # -------------------------------------------------------------- F4 Absturz vor dem Entfernen des Vorbereitungsordners
     for art in arten:
