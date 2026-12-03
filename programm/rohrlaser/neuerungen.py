@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.627", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
+    ["0.9.628", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
                 "jetzt auch in der Schreibweise <i>DIN EN 10219</i>, <i>DIN EN 10305</i> oder <i>DIN EN 10058</i> "
                 "(vorher wurde das Teil zum Normteil und nicht gelasert). Allgemeine Normen im Bauteilnamen wie "
                 "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
@@ -29,6 +29,18 @@ NEUERUNGEN = [
                 "Art erhalten; Rechtsklick → Art → <i>Letzte Änderung zurücknehmen</i> bzw. <i>Automatische "
                 "Erkennung wiederherstellen</i> ([[art_auswahl]]).",
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust"],
+    ["0.9.627", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
+                "<i>Packplan bearbeiten …</i> ein Fenster, in dem Teile einer Position auf ein anderes oder neues "
+                "Packstück verschoben (auch per Ziehen), Packstücke geteilt, zusammengeführt oder entfernt und offene "
+                "Teile einsortiert werden. Rechts je Packstück Ladungsträger, Außenmaß und Brutto von Hand, "
+                "Sonderladung mit Bemerkung und Sicherung (z. B. Kantenschutz), dazu Bündel. Unten stehen je Position "
+                "bestellt, gepackt und offen sowie die Fracht live; jede Änderung wird vorher geprüft, kein Teil geht "
+                "verloren, Rückgängig und Bestätigen/Sperren inklusive. Der Plan wird mit der Fracht im Angebot "
+                "gespeichert und gilt für Fracht, Packmittelkosten und Palettenschein (vorher nahm der Palettenschein "
+                "die Änderungen von Hand nicht mit). Ändert sich eine Stückzahl, gilt er sichtbar als veraltet und die "
+                "Fracht rechnet automatisch, bis er angepasst ist. Außerdem: Teile länger als die Europalette bleiben "
+                "darauf, Packliste und Fracht zeigen aber deutlich „Überlänge … Langgut prüfen“ [[packplan]]",
+                "Packeditor für Packstücke von Hand, Packplan gilt für Fracht und Palettenschein, Hinweis Überlänge"],
     ["0.9.626", "<b>Kalkulation und Rohrlaser Auslastung mit gemeinsamem Versionsstand</b> (Vorbereitung für die "
                 "Auslastung als Modul in der Kalkulation): Hilfe → Über zeigt jetzt zusätzlich die Version des "
                 "Auslastungskerns mit Commit und Build, z. B. „Auslastung 3.16.0 · Commit 1a2b3c4“. Dieselbe Angabe "

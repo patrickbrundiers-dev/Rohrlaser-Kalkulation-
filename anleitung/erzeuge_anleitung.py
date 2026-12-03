@@ -5069,7 +5069,7 @@ def kapitel_step(i):
             "Blech (keine Blechform) oder ein Frästeil als Profil (kein gleichbleibender Querschnitt: dann "
             "<i>Von Hand nachtragen</i>). Hat eine Regel ein solches Teil gewählt (z. B. <i>Klotz → Frästeil</i>), "
             "heißt das Merkmal <i>nicht erkannt, Maße aus dem Hüllquader</i>.",
-            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.627): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
+            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.628): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
             "das Programm je Art; wechselst du zurück, sind sie wieder da. Rechtsklick → <b>Art</b> → <i>Letzte "
             "Änderung zurücknehmen</i> bzw. <i>Automatische Erkennung wiederherstellen</i> (wieder die gemessene "
             "Art).",
@@ -13786,13 +13786,26 @@ def kapitel_einstellungen(i):
            "Beispiele: Ein Angebot mit Zukaufteilen behält Knopf und Reiter <b>Zukaufteile</b>, eine Musterposition ihr "
            "Häkchen, eingetragene Teuerungszuschläge ihre Spalten, eine Baugruppe mit Steckverbindungen ihren Reiter. "
            "Alle Funktionen sind nach dem Update eingeschaltet, nur der optionale <b>ERP-Preisimport</b> "
-           "([[erp_preise]]) ist ab Werk aus. Die schon vorhandenen Schalter (Versand, Fertigung, "
-           "Lager, Reststücke, PDF-Zeichnungen) stehen zusätzlich oben auf der Seite Funktionen; sie gelten an beiden "
-           "Stellen gleich. Die Zusammenarbeit mit Kollegen (Übergeben, Notiz) erscheint ohnehin nur mit gemeinsamem "
+           "([[erp_preise]]) ist ab Werk aus. Die Schalter der Bereiche (Aufträge und Produktion, "
+           "Rahmenaufträge, Versand, Fertigung, Lager, Reststücke, Anfrageverwaltung, Austausch, PDF-Zeichnungen) "
+           "stehen oben auf der Seite Funktionen und zusätzlich beim Thema; sie gelten an beiden Stellen gleich. Ist "
+           "ein Bereich aus, steht sein Schalter nur noch auf der Seite Funktionen. Die Zusammenarbeit mit Kollegen (Übergeben, Notiz) erscheint ohnehin nur mit gemeinsamem "
            "Ordner oder zentralem Server. Ein reiner Rohrbetrieb schaltet zum Beispiel <b>Bleche und Kantteile</b> ab; wer nie Preise "
            "durchspielt, auch <b>Preis-Simulator und Varianten</b>.")
     i.tabelle(["Funktion", "Was beim Ausschalten verschwindet"],
               [[f.titel, f.text] for f in funktionen.FUNKTIONEN], [55 * mm, BREITE - 55 * mm])
+    i.text("<b>Ausgeschaltet heißt unsichtbar</b> (Auftrag A-2026-004, Dezember 2026): Ein ausgeschalteter Bereich "
+           "oder eine ausgeschaltete Funktion erscheint nirgends mehr, auch nicht grau: nicht in der Seitenleiste, "
+           "in Menüs, in „Meine Werkzeugleiste“, in den Schnellzugriffen und Kennzahlen der Startseite, in der "
+           "Befehlssuche (Strg+K, auch keine Einstellungen des Bereichs), in den Einstellungen und beim Kunden "
+           "(Aufträge aus: kein „Aufträge des Kunden“, keine Spalte Aufträge). Tastenkürzel und Verknüpfungen auf "
+           "einen ausgeschalteten Bereich tun nichts. Rechte der Benutzer gelten zusätzlich: Ein eingeschalteter "
+           "Bereich bleibt für Benutzer ohne Recht verborgen. Daten bleiben gespeichert; Einschalten zeigt alles "
+           "wieder. Reststücke gibt es nur mit Lager. Neu auf der Seite Funktionen und beim Thema: <i>Anfrageverwaltung "
+           "verwenden</i> (Ablage und Teilen → Anfragen) und <i>Seite Rahmenaufträge verwenden</i> (Fertigung → "
+           "Aufträge).")
+    i.tabelle(["Bereich", "Was beim Ausschalten verschwindet"],
+              [[b.titel, b.text] for b in funktionen.BEREICHE], [55 * mm, BREITE - 55 * mm])
     i.abschnitt("Alle Einstellungen", marke="alle_einstellungen")
     i.text("Änderungen werden beim Verlassen des Feldes gespeichert und wirken ab der nächsten Rechnung. "
            "Ausnahme: Stundensätze und Zeitvorgaben ([[stundensaetze]]) speichert jedes Angebot beim Anlegen. "
@@ -16964,7 +16977,9 @@ def kapitel_frachtkosten(i):
                              "auch quer; hochkant nur, wenn Drehen erlaubt ist und es mehr Teile ergibt"],
         ["Überstand", "je Stirnseite der langen Seite bis zum eingestellten Überstand (Vorgabe 50 mm, also 2 × 640 mm "
                       "hintereinander); einzelne lange Teile bis zur max. Teillänge der Maschine (Vorgabe 6.500 mm) "
-                      "mittig mit Überstand. Länger: Hinweis Sonderladung"],
+                      "mittig mit Überstand. Länger: Hinweis Sonderladung. Ist ein Teil länger als die max. Teillänge des "
+                      "Ladungsträgers (Europalette 3.000 mm), bleibt es mit Überstand darauf, Packliste und Fracht "
+                      "zeigen aber deutlich <b>Überlänge … Langgut prüfen</b>"],
         ["Breite", "nie über die Palettenbreite, abzüglich Sicherheitsabstand am Rand"],
         ["Mindestabstand", "zwischen den Teilen einer Lage; Lagen liegen aufeinander (oder auf der Zwischenlage)"],
         ["Rundrohre", "versetzt in den Mulden der Lage darunter, wenn das mehr Teile ergibt"],
@@ -17005,7 +17020,46 @@ def kapitel_frachtkosten(i):
     i.text("Von Hand (danach rechnet der Frachtrechner sofort neu und prüft): eine andere Variante wählen (Liste oder "
            "Klick in die Kennzahlen), <b>Position allein auf ein Packstück</b>, <b>Lage längs/quer drehen</b>, "
            "<b>Lage verschieben</b> nach einem anderen oder neuen Packstück (nur wenn Höhe, Gewicht und Artikel "
-           "passen) und <b>Von Hand zurücksetzen</b>. Die Änderungen werden mit der Fracht im Angebot gespeichert.")
+           "passen) und <b>Von Hand zurücksetzen</b>. Die Änderungen werden mit der Fracht im Angebot gespeichert. "
+           "Mit einem Packplan (nächster Abschnitt) sind diese Knöpfe aus: dann ändert nur der Packeditor.")
+    i.abschnitt("Packplan von Hand bearbeiten (Packeditor)", marke="packplan")
+    i.text("In der Packliste öffnet <b>Packplan bearbeiten …</b> den Packeditor: Packstücke von Hand zusammenstellen. "
+           "Das Ergebnis wird als Packplan gespeichert und gilt für Fracht, Packmittelkosten und Palettenschein.",
+           kurz=True)
+    i.genauer()
+    i.text("Der Editor startet mit der angezeigten Packung. Links stehen die Packstücke mit ihrem Inhalt je "
+           "Position (und unter <i>Offen</i> alle Teile, die noch keinem Packstück zugeordnet sind), in der Mitte die "
+           "Ladung in 2D/3D, rechts das gewählte Packstück, unten die <b>Bilanz</b> je Position (bestellt, gepackt, "
+           "offen) und die Fracht live.")
+    i.tabelle(["Knopf", "Wirkung"], [
+        ["<b>Verschieben …</b> (oder Position im Baum auf ein Packstück ziehen)", "Stückzahl einer Position auf ein "
+         "anderes Packstück, ein neues Packstück oder zu den offenen Teilen"],
+        ["<b>Neues Packstück …</b>", "leeres Packstück mit gewähltem Ladungsträger"],
+        ["<b>Teilen …</b> / <b>Zusammenführen …</b>", "Inhalt gleichmäßig auf mehrere Packstücke bzw. zwei "
+         "Packstücke gleichen Ladungsträgers zu einem"],
+        ["<b>Entfernen</b>", "Packstück weg; sein Inhalt steht danach unter <i>Offen</i> (geht nie verloren)"],
+        ["<b>Bündel …</b>", "Stück je Bündel und Umreifungen für die gewählte Position"],
+        ["<b>Offene einsortieren</b>", "offene Teile automatisch auf neue Packstücke; die bestehenden bleiben, wie "
+         "sie sind"],
+        ["<b>Rückgängig</b> / <b>Wiederholen</b>", "jede Änderung einzeln"],
+        ["<b>Vorschlag neu …</b>", "neuer automatischer Vorschlag (nach Rückfrage)"],
+        ["<b>Bestätigen und sperren</b> / <b>Entsperren</b>", "bestätigter Plan lässt sich nicht mehr ändern, bis er "
+         "entsperrt wird"]], [70, 195])
+    i.text("Rechts im Feld <b>Gewähltes Packstück</b>: <i>Ladungsträger</i>, <i>Außenmaß</i> und <i>Brutto</i> mit Haken "
+           "<b>von Hand</b> (sonst berechnet), <b>Sonderladung</b> mit Pflicht-Bemerkung und die <b>Sicherung</b> "
+           "(Knopf <b>+ Sicherung</b>, z. B. Kantenschutz mit Anzahl, € und kg je Stück; die Kosten kommen in die "
+           "Packmittelkosten); "
+           "<b>Übernehmen</b> schreibt die Werte in den Plan.")
+    i.text("<b>Prüfregeln</b>: Jede Änderung wird vorher geprüft und nur ganz oder gar nicht übernommen. Es geht nie "
+           "ein Teil verloren und keins kommt doppelt dazu (gepackt + offen = bestellt). Eine Änderung, die eine "
+           "Grenze überschreitet (Gewicht, Höhe, verschiedene Werkstoffe, passt nicht), wird mit Grund abgelehnt, es "
+           "sei denn, das Packstück ist als <i>Sonderladung</i> mit Bemerkung markiert. Nie Rohr in Rohr.")
+    i.text("<b>Packplan übernehmen</b> setzt die Ladungsträger im Frachtrechner aus dem Plan; die Packliste zeigt "
+           "„Packplan von Hand bearbeitet“ bzw. „bestätigt“. <b>Automatisch packen</b> verwirft den Plan. Im Fenster "
+           "<i>Fracht berechnen …</i> wird der Plan mit der Fracht im Angebot gespeichert. Ändert sich danach eine "
+           "Stückzahl, gilt der Plan als <b>veraltet</b>: die Fracht rechnet sichtbar mit der automatischen Packung, "
+           "bis der Plan im Editor angepasst ist (z. B. mit <i>Offene einsortieren</i>). Staffelmengen rechnen immer "
+           "automatisch.")
     i.abschnitt("Zuschläge")
     i.bild("fracht_zuschlaege", "Zuschläge, darunter Dieselpreise, Dieselstaffel und Währungen", hoehe=105 * mm,
            legende=[(1, "Unterreiter <i>Dieselpreise</i>"), (2, "Unterreiter <i>Dieselstaffel</i>"),

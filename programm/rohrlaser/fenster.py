@@ -1642,7 +1642,7 @@ class EinstellungenSeite(QScrollArea):
                     text += " · nur dieser Arbeitsplatz"
                 titel = QLabel(text)
                 titel.setToolTip(einstellungen_extras.beschreibung(e))
-                f = funktionen.FUNKTION.get(e.name)
+                f = funktionen.SCHALTER.get(e.name)
                 if f is not None:           # Seite Funktionen: was beim Ausschalten verschwindet
                     titel.setText(f"{text}<br><span style='color:#5F6B7A'>{f.text}</span>")
                     titel.setToolTip(f.text)
@@ -1973,13 +1973,15 @@ class EinstellungenSeite(QScrollArea):
         sichtbar = {}
         for e, form, zeile, box in self.zeilen:
             ja = not suche.strip() or passt(f"{e.titel} {kurztitel(e)} {e.gruppe} {box.title()}", suche)
+            # A-2026-004 Ergänzung A: Einstellungen ausgeschalteter Bereiche sind nicht zu sehen
+            ja = ja and funktionen.einstellung_zeigen(e.name, self.schluessel)
             if ja and suche.strip() and box.isCheckable() and not box.isChecked():
                 box.setChecked(True)
             form.setRowVisible(zeile, ja and (not box.isCheckable() or box.isChecked()))
             sichtbar[id(box)] = sichtbar.get(id(box), False) or ja
         from .einstellungen_ordnung import zeigen
         for box in self.boxen:      # Ebenen (26.11.2026): die Suche findet auch Abschnitte über der Ebene
-            box.setVisible(sichtbar.get(id(box), True) and (
+            box.setVisible(sichtbar.get(id(box), False) and (
                 bool(suche.strip()) or zeigen(self._box_ebene.get(id(box), "experte"), self.ebene)))
 
     def ebene_setzen(self, ebene):
@@ -2374,7 +2376,7 @@ class EinstellungenSeite(QScrollArea):
             haupt = self.window()
             if hasattr(haupt, "lager_anwenden"):
                 haupt.lager_anwenden()
-        if e.name in funktionen.FUNKTION:          # Funktionen ein/aus: Reiter, Menüs, Seiten, offene Angebote
+        if e.name in funktionen.SCHALTER:          # Funktionen und Bereiche ein/aus: Reiter, Menüs, Seiten, Angebote
             haupt = self.window()
             if hasattr(haupt, "funktionen_anwenden"):
                 haupt.funktionen_anwenden()
@@ -3502,17 +3504,16 @@ class Hauptfenster(QMainWindow):
         self.start = StartSeite(self)
         self.reiter.addTab(self.start, "Start")
         # Anfragen: Neu · In Bearbeitung · Erledigt mit Verlauf (Anfragenverwaltung 13.11.2026, Paket 1)
-        from . import anfragen_akten
         from .anfragen_seite import AnfragenSeite
         self.anfragen_seite = AnfragenSeite(self)
         self.reiter.addTab(self.anfragen_seite, "Anfragen")
-        self.reiter.setTabVisible(self.reiter.indexOf(self.anfragen_seite), anfragen_akten.aktiv(db))
+        self.reiter.setTabVisible(self.reiter.indexOf(self.anfragen_seite), funktionen.an(funktionen.ANFRAGEN, db))
         self.anfragen_seite.neu_laden()
         # Austausch: Austauschordner 2.0 als Datei- und Projektmanager im Programm (Patrick 24.11.2026)
         from .austausch_seite import AustauschSeite
         self.austausch = AustauschSeite(self)
         self.reiter.addTab(self.austausch, self.austausch.titel)
-        self.reiter.setTabVisible(self.reiter.indexOf(self.austausch), self.db.einstellung("austausch_aktiv") != "nein")
+        self.reiter.setTabVisible(self.reiter.indexOf(self.austausch), funktionen.an(funktionen.AUSTAUSCH, db))
         # Materialanfragen an Lieferanten: Historie mit Status (Materialanfragen über Outlook, 13.11.2026)
         from .materialanfragen_seite import MaterialanfragenSeite
         self.materialanfragen = MaterialanfragenSeite(self)
@@ -4156,6 +4157,8 @@ class Hauptfenster(QMainWindow):
             n = len(tastatur.kopieren(fokus).splitlines())
             self.meldung(f"{n} Zeile(n) kopiert." if n else "Nichts markiert.")
             return bool(n)
+        if name == "material" and not funktionen.an("funktion_materialanfrage"):
+            return False                # ausgeschaltet: Kürzel tut nichts (A-2026-004 Ergänzung A, direkte Aufrufe)
         if name == "schliessen":
             seite = self.reiter.currentWidget()
             for aid, s in list(self.offen.items()):
@@ -4948,7 +4951,10 @@ class Hauptfenster(QMainWindow):
         return m
 
     def einstellung_zeigen(self, name):
-        """Seite der Einstellungen mit dieser Einstellung zeigen (Befehlspalette, Hinweise)."""
+        """Seite der Einstellungen mit dieser Einstellung zeigen (Befehlspalette, Hinweise). Einstellungen
+        ausgeschalteter Bereiche zeigt sie nicht (A-2026-004 Ergänzung A)."""
+        if not funktionen.einstellung_an(name):
+            return None
         seite = self.einstellungen.seite_von(name)
         if seite is not None:
             from . import einstellungen_ordnung
@@ -4981,7 +4987,19 @@ class Hauptfenster(QMainWindow):
         nav = self.bereich.unter
         for i in range(nav.count()):
             nav.verbergen(i, not funktionen.seite_an(einstellungen_nav.schluessel(nav.widget(i))))
+        for w in self.einstellungen.seiten:        # Einstellungen ausgeschalteter Bereiche (A-2026-004 Erg. A)
+            if w.gebaut:
+                w.filtern(w._suche)
+        if "material" in getattr(self, "kuerzel_aktionen", {}):    # Bearbeiten → Materialanfrage (E-Mail) …
+            self.kuerzel_aktionen["material"].setVisible(funktionen.an("funktion_materialanfrage"))
         self.rechte_anwenden()          # Rollen kommen wie die Funktionen mit dem Abgleich (Paket 6)
+        if not funktionen.an(funktionen.ANFRAGEN):      # Anzeige über der Taskleiste weg (A-2026-004 Erg. A)
+            from . import anfragen_anzeige
+            a = anfragen_anzeige.anzeige(self, erzeugen=False)
+            if a is not None:
+                a.hide()
+        if hasattr(getattr(self, "kunden", None), "funktionen_anwenden"):    # Aufträge beim Kunden
+            self.kunden.funktionen_anwenden()
         for s in self.seiten:
             if hasattr(s, "funktionen_anwenden"):
                 s.funktionen_anwenden()
@@ -5040,7 +5058,7 @@ class Hauptfenster(QMainWindow):
 
     def versand_an(self):
         """Reiter Versand und Palettenschein eingeschaltet (Einstellung 'versand_aktiv', Vorgabe ja)?"""
-        return self.db.einstellung("versand_aktiv") != "nein"
+        return funktionen.an(funktionen.VERSAND, self.db)
 
     # -------------------------------------------------------------- Benutzer und Rollen (Paket 6)
     def rechte_anwenden(self):
@@ -5053,24 +5071,19 @@ class Hauptfenster(QMainWindow):
             self._anmeldung.auffrischen()       # geänderte Rollen/Rechte gelten sofort (Zugangssystem Paket D)
         from . import zugang_uebersicht_fenster
         zugang_uebersicht_fenster.anwenden(self)
-        from . import anfragen_akten
-        for name, bereich, an in (
-                ("angebote", rollen.B_ANGEBOTE, True),
-                ("anfragen_seite", rollen.B_ANGEBOTE, anfragen_akten.aktiv(self.db)),
-                ("materialanfragen", rollen.B_ANGEBOTE, funktionen.an("funktion_materialanfrage")),
-                ("kunden", rollen.B_ANGEBOTE, True),
-                ("fracht", rollen.B_ANGEBOTE, funktionen.an("funktion_fracht")),
-                ("zukauf", rollen.B_ANGEBOTE, funktionen.an("funktion_zukauf")),
-                ("auftraege", rollen.B_AUFTRAEGE, self.auftraege_an()),
-                ("produktion", rollen.B_PRODUKTION, self.auftraege_an()),
-                ("auswertung", rollen.B_AUSWERTUNG, self.auftraege_an()),
-                ("versand", rollen.B_VERSAND, self.versand_an()),
-                ("fertigung", rollen.B_PRODUKTION, self.fertigung_an()),
-                ("lager", rollen.B_PRODUKTION, self.lager_an())):
+        # Schalter (funktionen.reiter_an, eine Quelle für alle Bereiche) und zusätzlich die Rechte (A-2026-004 Erg. A)
+        for name, bereich in (
+                ("angebote", rollen.B_ANGEBOTE), ("anfragen_seite", rollen.B_ANGEBOTE),
+                ("materialanfragen", rollen.B_ANGEBOTE), ("kunden", rollen.B_ANGEBOTE), ("fracht", rollen.B_ANGEBOTE),
+                ("zukauf", rollen.B_ANGEBOTE), ("auftraege", rollen.B_AUFTRAEGE), ("produktion", rollen.B_PRODUKTION),
+                ("auswertung", rollen.B_AUSWERTUNG), ("versand", rollen.B_VERSAND), ("fertigung", rollen.B_PRODUKTION),
+                ("lager", rollen.B_PRODUKTION), ("rahmen", None), ("austausch", None)):
             i = self.reiter.indexOf(getattr(self, name, None)) if hasattr(self, name) else -1
             if i >= 0:
-                self.reiter.setTabVisible(i, bool(an) and rollen.darf(self.db, bereich, rollen.SEHEN))
+                self.reiter.setTabVisible(i, funktionen.reiter_an(name, self.db) and (
+                    bereich is None or rollen.darf(self.db, bereich, rollen.SEHEN)))
         self.auftraege.rechte_anwenden()
+        self.auftraege.knopf["austausch"].setVisible(funktionen.an(funktionen.AUSTAUSCH, self.db))
         if hasattr(self, "start"):
             self.start.rolle_anwenden()
         if hasattr(self, "meine_leiste"):       # Leiste des (neu) angemeldeten Benutzers, Funktionen ein/aus
@@ -5224,7 +5237,7 @@ class Hauptfenster(QMainWindow):
 
     def auftraege_an(self):
         """Seite Aufträge eingeschaltet (Einstellung 'auftraege_aktiv', Vorgabe ja)?"""
-        return self.db.einstellung("auftraege_aktiv") != "nein"
+        return funktionen.an(funktionen.AUFTRAEGE, self.db)
 
     def auftrag_zeigen(self, uid):
         """Seite Aufträge mit diesem Auftrag zeigen."""
@@ -5239,7 +5252,7 @@ class Hauptfenster(QMainWindow):
 
     def rahmen_an(self):
         """Seite Rahmenaufträge eingeschaltet (Einstellung 'rahmen_aktiv', Vorgabe ja)?"""
-        return self.db.einstellung("rahmen_aktiv") != "nein"
+        return funktionen.an(funktionen.RAHMEN, self.db)
 
     def rahmen_aus_angebot(self, angebot_id):
         """„Rahmenauftrag aus Angebot …“ (Vorgang-Menü der Angebotsliste): Rahmen anlegen und öffnen."""
@@ -5260,7 +5273,7 @@ class Hauptfenster(QMainWindow):
 
     def fertigung_an(self):
         """Reiter Fertigung eingeschaltet (Einstellung 'fertigung_aktiv', Vorgabe ja)?"""
-        return self.db.einstellung("fertigung_aktiv") != "nein"
+        return funktionen.an(funktionen.FERTIGUNG, self.db)
 
     def fertigung_anwenden(self):
         self.reiter.setTabVisible(self.reiter.indexOf(self.fertigung), self.fertigung_an())
@@ -5282,7 +5295,7 @@ class Hauptfenster(QMainWindow):
 
     def lager_an(self):
         """Reiter Lager und „Material aus Lager …“ eingeschaltet (Einstellung 'lager_aktiv', Vorgabe nein)?"""
-        return self.db.einstellung("lager_aktiv") == "ja"
+        return funktionen.an(funktionen.LAGER, self.db)
 
     def lager_anwenden(self):
         self.reiter.setTabVisible(self.reiter.indexOf(self.lager), self.lager_an())
@@ -6087,8 +6100,7 @@ class Hauptfenster(QMainWindow):
         seite = getattr(self, "austausch", None)
         if seite is None:
             return None
-        if self.db.einstellung("austausch_aktiv") == "nein":
-            self.meldung("Der Austauschordner ist ausgeschaltet (Einstellungen → Gemeinsamer Ordner).", fehler=True)
+        if not funktionen.an(funktionen.AUSTAUSCH, self.db):      # ausgeschaltet: direkter Aufruf tut nichts
             return None
         self.reiter.setCurrentWidget(seite)
         return seite.zeige_zuordnung(kundennr=kundennr, angebot=angebot, auftrag=auftrag, titel=titel)
