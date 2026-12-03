@@ -127,7 +127,7 @@ ok("W1 Datenbank: Abbruch beim Kopieren bzw. in der Transaktion lässt nichts zu
 # ------------------------------------------------------------------ W2 Datenbank: Abbruch nach dem Bestätigen
 abl = neue_db_ablage("w2")
 echt_fertig = abl._fertigstellen
-abl._fertigstellen = lambda st, o: (_ for _ in ()).throw(OSError("Virenscanner sperrt den Ordner"))
+abl._fertigstellen = lambda *a: (_ for _ in ()).throw(OSError("Virenscanner sperrt den Ordner"))
 try:
     abl.anlegen(KOPF, [STEP, PDF], "mid-2", jetzt=JETZT)
     raise AssertionError("kein Fehler")
@@ -147,6 +147,52 @@ assert all(d["pfad"].is_file() for d in a.dateien()) and (a.pfad / ak.KOPF).is_f
 assert [e["aktion"] for e in a.verlauf] == [ak.EINGEGANGEN] and len(abl.alle()) == 1
 ok("W2 Datenbank: Abbruch nach dem Bestätigen: Akte steht, Wiederholung liefert sie, Aufräumen bringt die Dateien "
    "nach (jüngere Vorbereitungen bleiben)")
+
+# W2b Datenbank: Verbindung reißt beim COMMIT ab, die Transaktion ist aber bestätigt (Codex #775, C-2026-003 F-1):
+# der Vorbereitungsordner bleibt, sonst stünde die Akte ohne Anhänge da
+abl = neue_db_ablage("w2b")
+
+
+class NachCommitWeg:
+    einmal = [True]
+
+    def __init__(self, c):
+        self.c = c
+
+    def __getattr__(self, name):
+        return getattr(self.c, name)
+
+    def __enter__(self):
+        return self.c.__enter__()
+
+    def __exit__(self, *fehler):
+        erg = self.c.__exit__(*fehler)
+        if fehler[0] is None and self.einmal:
+            self.einmal.pop()
+            raise OSError("Verbindung nach dem COMMIT abgerissen")
+        return erg
+
+
+echt_con = abl.con
+abl.con = lambda: NachCommitWeg(echt_con())
+try:
+    abl.anlegen(KOPF, [STEP, PDF], "mid-2b", jetzt=JETZT)
+    raise AssertionError("kein Fehler")
+except OSError:
+    pass
+finally:
+    abl.con = echt_con
+st = eingang(abl)
+assert len(st) == 1, st
+a, neu = abl.anlegen(KOPF, [STEP, PDF], "mid-2b", jetzt=JETZT)
+assert not neu and a.nr == "A-2026-00001" and len(abl.alle()) == 1
+altern(abl.wurzel / ak.EINGANG / st[0], ak.AUFRAEUMEN_MIN + 1)
+assert abl.eingang_aufraeumen() == 1 and eingang(abl) == []
+a = abl.neu_lesen(a)
+assert [d["name"] for d in a.dateien()] == ["teil.step", "zeichnung.pdf"] and all(d["pfad"].is_file()
+                                                                                  for d in a.dateien())
+ok("W2b Datenbank: Verbindung reißt beim COMMIT ab, Akte ist bestätigt: Vorbereitung bleibt, Wiederholung liefert "
+   "die Akte, Aufräumen bringt die Anhänge nach")
 
 # ------------------------------------------------------------------ W3 Datenbank: Schlüssel ohne Nummer (ältere Version)
 abl = neue_db_ablage("w3")
@@ -193,7 +239,7 @@ ok("W4 Datenbank: 12 Plätze legen dieselbe Mail gleichzeitig an: genau eine Akt
 
 # ------------------------------------------------------------------ W5 Ordner: Abbruch nach Nummer und Kopf
 abl = ak.OrdnerAblage(tmp / "w5", "PB", platz="P1")
-abl._fertigstellen = lambda st, o: (_ for _ in ()).throw(KeyboardInterrupt("Absturz"))
+abl._fertigstellen = lambda *a: (_ for _ in ()).throw(KeyboardInterrupt("Absturz"))
 try:
     abl.anlegen(KOPF, [STEP, PDF], "mid-5", jetzt=JETZT)
     raise AssertionError("kein Absturz")
