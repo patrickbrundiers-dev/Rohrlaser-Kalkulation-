@@ -61,7 +61,7 @@ Neues Feld `pruefprofil` in `info` (Leser) und in `pruefung_datei` (JSON „gena
 | `shapefix` | `vollständig` oder `beschleunigt` – **gelesen aus `GetShapeFixParameters()` nach der Übertragung**, nicht aus der Absicht | Leser |
 | `ausgelassen` | Liste der ShapeFix-Schalter, die nach der Übertragung auf `0` stehen | Leser |
 | `grund` | z. B. „Datei ≥ 20 MB (Schnellmodus)“ | Konstante |
-| `parameter` | `read.precision.mode`, `read.maxprecision.mode`, `read.maxprecision.val`, `FixShape.Tolerance3d`, `FixShape.MaxTolerance3d` wie tatsächlich verwendet | Leser / `Interface_Static` |
+| `parameter` | `FixShape.Tolerance3d`, `FixShape.MaxTolerance3d`, `FixShape.MinTolerance3d` wie tatsächlich verwendet (nur Werte am eigenen Leser, kein `Interface_Static`: Lesecode bleibt frei von globalem Zustand) | Leser |
 | `nachgelagert` | Liste der danach ausgeführten Prüfungen (Gültigkeit, Schale, Fehlerarten, Reparatur-Probe, Kantenkatalog 3D/2D, Bilanz, CAD-Prüfwerte) mit „ausgeführt / ausgelassen (Grund)“ | `_datei_pruefung` |
 
 Wichtig: Der Zustand wird **zurückgelesen**, nicht aus `_grosse_datei_einstellen` übernommen. So zeigt das Profil
