@@ -1116,6 +1116,25 @@ def _sicht_unvollstaendig(con):
     return angelegt != con.execute("SELECT COUNT(*) FROM auftrag_kopf").fetchone()[0]
 
 
+KONFLIKTE_GEMELDET = "auftrag_konflikte_gemeldet"       # lokal je Platz, nicht in EINSTELLUNGEN (wird nicht geteilt)
+
+
+def konflikte_ungemeldet(db):
+    """Konflikte, die dieser Platz beim Abgleich noch nicht gemeldet hat, und merken (Codex #780): baut das Einlesen
+    die Sicht ohne neue Ereignisse neu auf (Altfall), kommt ein Konflikt so trotzdem beim nächsten Abgleich zur
+    Sprache, nicht erst beim Öffnen des Auftrags. Ergebnis: Liste wie konflikte()."""
+    alle = konflikte(db)
+    schluessel = sorted(f"{x['auftrag']}|{x['angebot']}" for x in alle)
+    try:
+        alt = set(json.loads(db.einstellung(KONFLIKTE_GEMELDET) or "[]"))
+    except (TypeError, ValueError):
+        alt = set()
+    neu = [x for x in alle if f"{x['auftrag']}|{x['angebot']}" not in alt]
+    if set(schluessel) != alt:
+        db.einstellung_setzen(KONFLIKTE_GEMELDET, json.dumps(schluessel))
+    return neu
+
+
 def konflikte(db, uid=None):
     """Aufträge, die ein Angebot im Konflikt nicht bekommen haben (zwei Plätze, ein Angebot, C-2026-001 F-2):
     [dict(auftrag, nummer, angebot, angebot_nummer, gewinner, gewinner_nummer)]; uid: nur dieser Auftrag."""
