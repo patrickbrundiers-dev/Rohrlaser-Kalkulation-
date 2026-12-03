@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.621", "<b>Anfragen: Kalkulieren legt nie aus Versehen zwei Angebote an</b>: Ein Doppelklick oder zwei "
+                "Kollegen gleichzeitig auf <i>Kalkulieren</i> derselben Anfrage ergaben zwei Angebote; brach es nach "
+                "dem Anlegen ab, fehlte der Verweis in der Anfrage. Jetzt wird die Übergabe vorher reserviert: der "
+                "zweite Klick meldet, wer gerade übergibt, und nach einem Abbruch verknüpft der nächste Klick das "
+                "schon angelegte Angebot. Ein weiteres Angebot (Variante) bleibt erlaubt. Verweise von Angeboten auf "
+                "Anfragen gehen beim gleichzeitigen Speichern nicht mehr verloren ([[anfragen]]).",
+     "Anfragen: Kalkulieren reserviert die Übergabe, kein doppeltes Angebot nach Doppelklick oder Abbruch"],
     ["0.9.620", "<b>Anfragen: zwei Mails mit gleichem Betreff werden nicht mehr still zusammengelegt</b>: Schickte "
                 "ein Kunde kurz nacheinander zwei Mails mit gleichem Betreff (z. B. zweimal „Anfrage“ mit "
                 "verschiedenen Zeichnungen), legte der Outlook-Abruf die zweite automatisch in die erste Anfrage. "

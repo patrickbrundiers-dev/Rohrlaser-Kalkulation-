@@ -1559,6 +1559,13 @@ def kapitel_angebote(i):
             "Angebot ohne Positionen ([[anfragen_ohne_step]]). Die Dateien "
             "werden nicht neu geladen. Angebot und Anfrage sind danach verknüpft; eine neue Anfrage wird dabei "
             "übernommen. Auch <b>Öffnen</b> in der Karte Neue Anfragen verknüpft Anfrage und Angebot.",
+            "<b>Nur ein Angebot je Klick</b> (seit 0.9.621): Während eine Anfrage in ein Angebot übergeben wird, "
+            "meldet ein zweiter Klick (auch an einem anderen Platz) <i>Die Anfrage wird gerade von PB (BUERO1) in "
+            "ein Angebot übergeben</i> und legt nichts an. Bricht die Übergabe ab (Absturz, Netz weg), findet der "
+            "nächste Klick auf <b>Kalkulieren</b> das schon angelegte Angebot und verknüpft es, statt ein zweites "
+            "anzulegen. Am eigenen Platz geht das sofort, an anderen Plätzen nach 30 Minuten. Ein bewusst "
+            "weiteres Angebot (Variante) zur selben Anfrage bleibt jederzeit möglich, sobald die laufende "
+            "Übergabe fertig ist.",
             "<b>Priorität</b> (Niedrig, Normal, Hoch, Eilt), <b>Notiz …</b> (sehen alle Kollegen) und "
             "<b>Bearbeitungsstand …</b> (z. B. „Rückfrage Werkstoff offen“) stehen im Verlauf.",
             "<b>Ampel</b>: In der Spalte Status und oben rechts steht die Antwortfrist wie auf der Startseite "
