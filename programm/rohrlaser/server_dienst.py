@@ -1,6 +1,6 @@
 """Server-Kern im Dauerbetrieb (Serverversion professionell ausbauen, Paket A, Patrick 29.11.2026). Ohne Qt.
 
-Was hier liegt, läuft auf dem Server-Rechner, meist im Server-Dienst (Befehl „--server rechnen“, eine Runde alle
+Was hier liegt, läuft auf dem Server-Rechner, meist im Server-Dienst (Befehl „--server dienst-laufen“, eine Runde alle
 paar Sekunden) und beim Start des Servers:
 
 1. Datenbank als Windows-Dienst (``--server dienst``): PostgreSQL wird mit ``pg_ctl register`` als Dienst
@@ -351,7 +351,7 @@ def zustand_text(z):
               f"{len(z['plaetze'])} Arbeitsplätzen"]
     d = z.get("dienst")
     if d is None:
-        zeilen.append("Server-Dienst: noch kein Lebenszeichen (läuft „Rohrlaser-Server Rechner“?)")
+        zeilen.append("Server-Dienst: noch kein Lebenszeichen (läuft „Rohrlaser-Server Dienst“?)")
     else:
         alt = d.get("alter_s") or 0
         if netz_warnung(d):

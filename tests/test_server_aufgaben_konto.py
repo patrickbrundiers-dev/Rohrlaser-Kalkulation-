@@ -66,11 +66,17 @@ def run(befehl, **kw):
 subprocess.run = run
 try:
     liste = ss.aufgaben(Srv(), "p.exe", "D:\\S", anlegen=True, konto="FAM\\patri", passwort="pw-1")
+    alt = [["schtasks", "/End", "/TN", "Rohrlaser-Server Rechner"],
+           ["schtasks", "/Delete", "/F", "/TN", "Rohrlaser-Server Rechner"]]
+    assert aufrufe[3:] == alt, "alte Aufgabe erst nach den neuen ausgetragen"
+    aufrufe[:] = aufrufe[:3]
     assert len(aufrufe) == 3 and all(a[-2:] == ["/RP", "pw-1"] and "/IT" not in a for a in aufrufe), aufrufe
     assert "beim Hochfahren" in liste[0][1] and "pw-1" not in str(liste)
     aufrufe.clear()
     liste = ss.aufgaben(Srv(), "p.exe", "D:\\S", anlegen=True, konto="FAM\\patri", passwort="pw-1",
                         nur_angemeldet=True)
+    assert aufrufe[3:] == alt
+    aufrufe[:] = aufrufe[:3]
     assert len(aufrufe) == 3 and all("/IT" in a and "/RP" not in a and "pw-1" not in a for a in aufrufe), aufrufe
     assert "bei der Anmeldung" in liste[0][1] and "nur bei Anmeldung" in liste[2][1]
     aufrufe.clear()
@@ -153,7 +159,7 @@ sa.lebenszeichen = lambda a_: next(werte)
 try:
     zeilen = []
     sa.lebenszeichen_pruefen(angaben(), befehle.append, zeilen.append, warten_s=5, pause_s=0.01)
-    assert befehle == ["Start-ScheduledTask -TaskName 'Rohrlaser-Server Rechner'"] and "läuft" in zeilen[-1], zeilen
+    assert befehle == ["Start-ScheduledTask -TaskName 'Rohrlaser-Server Dienst'"] and "läuft" in zeilen[-1], zeilen
     befehle.clear()
     sa.lebenszeichen = lambda a_: 2.0
     sa.lebenszeichen_pruefen(angaben(), befehle.append, lambda t: None)
@@ -163,7 +169,7 @@ try:
         sa.lebenszeichen_pruefen(angaben(), befehle.append, lambda t: None, warten_s=0.05, pause_s=0.01)
         raise AssertionError("fehlendes Lebenszeichen nicht als Fehler gemeldet")
     except sa.AssistentFehler as e:
-        assert "kein Lebenszeichen" in str(e) and "Rohrlaser-Server Rechner" in str(e)
+        assert "kein Lebenszeichen" in str(e) and "Rohrlaser-Server Dienst" in str(e)
     sa.lebenszeichen = lambda a_: 500.0
     try:
         sa.lebenszeichen_pruefen(angaben(), lambda b: None, lambda t: None, warten_s=0.05, pause_s=0.01)
@@ -197,11 +203,11 @@ class Con:
 
 
 meldungen = []
-assert not sb.tabellen_abwarten(lambda: Con({"server_rechner"}), meldungen.append, pause_s=0, runden=3)
-assert len(meldungen) == 1 and "server_rechner" in meldungen[0] and "wartet" in meldungen[0], meldungen
+assert not sb.tabellen_abwarten(lambda: Con({"server_anwesenheit"}), meldungen.append, pause_s=0, runden=3)
+assert len(meldungen) == 1 and "server_anwesenheit" in meldungen[0] and "wartet" in meldungen[0], meldungen
 assert sb.tabellen_abwarten(lambda: Con(set()), meldungen.append, pause_s=0, runden=1) and len(meldungen) == 1
-ok("Zustand prüfen: ohne frisches Lebenszeichen Aufgabe Rechner starten, sonst Fehler; Programmdaten-Schritt; "
-   "Rechner-Dienst wartet auf fehlende Server-Tabellen statt Fehlerschleife")
+ok("Zustand prüfen: ohne frisches Lebenszeichen Aufgabe Server-Dienst starten, sonst Fehler; Programmdaten-Schritt; "
+   "Server-Dienst wartet auf fehlende Server-Tabellen statt Fehlerschleife")
 
 # Adressen (Befund 4): Rechnername aus COMPUTERNAME, Auflösung im Funktionstest
 def aufl(x):
