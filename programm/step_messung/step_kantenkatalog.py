@@ -17,7 +17,9 @@ schreibt je Kante:
             Tangentialkante), entartet (Kante ohne Länge, z. B. Pol einer Kugel)
   flaechen  Art der Flächen links und rechts (A Außenmantel, I Innenmantel, S Schnittfläche, wie in der Messung)
   tol       Toleranz der Kante [mm]
-  abw_2d3d  größte Abweichung zwischen 3D-Kurve und Flächenkurve (P-Curve) [mm], None = keine Flächenkurve
+  abw_2d3d  größte Abweichung zwischen 3D-Kurve und Flächenkurve (P-Curve) [mm], None = keine Flächenkurve oder nicht
+            geprüft; nicht geprüft (über MAX_KANTEN_2D3D Kanten) steht als pruefung_2d3d = False an der Kante
+            (C-2026-002 Paket 1)
   abw_linie Konturkanten: größte Abweichung des Linienzugs im 3D-Netz von der exakten Kurve [mm]
   sig       geometrische Kennung (Kurvenart, Länge, Mitte), bleibt beim Neu-Einlesen gleich
 
@@ -53,7 +55,7 @@ NAHT, MODELL, ENTARTET = "Naht", "Modellkante", "entartet"
 ROLLEN = (KONTUR, SCHNITT_FEHLT, SCHNITT_INNEN, SCHNITTFLAECHE, NAHT, MODELL, ENTARTET)
 
 PROBEN_2D3D = 23            # wie BRepCheck / ShapeAnalysis_Edge.CheckSameParameter
-MAX_KANTEN_2D3D = 5000      # darüber keine Prüfung 3D/2D (Zeit), Zahl in "ohne_2d3d_pruefung"
+MAX_KANTEN_2D3D = 5000      # darüber keine Prüfung 3D/2D (Zeit): pruefung_2d3d = False (Zusammenfassung und je Kante)
 MAX_PUNKTE_ANZEIGE = 400    # Linienzug je Kante in der Ebene „Alle Kanten“ höchstens so viele Punkte
 
 
@@ -195,6 +197,8 @@ def _kante(nr, e, fi, faces, art, kennung, abw, pruefen_2d3d, detail, winkel, zm
         m, ohne = _abw_2d3d(e, flaechen)
         d["abw_2d3d"] = None if m is None else round(m, 6)
         d["ohne_flaechenkurve"] = ohne
+    elif not pruefen_2d3d and not entartet:
+        d["pruefung_2d3d"] = False      # nicht geprüft, nicht „ohne Abweichung“ (C-2026-002 Paket 1)
     if rolle == KONTUR:
         d["abw_linie"] = round(linien_abweichung(e, abw), 4)
     if detail and not entartet:
