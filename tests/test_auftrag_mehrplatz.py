@@ -116,7 +116,14 @@ for gleich in (False, True):
 # ------------------------------------------------------------------ M2 Altfall: Sicht unvollständig
 d1, d2 = platz("m2a", "PB"), platz("m2b", "MK")
 a, b = angebot_auf_beiden(d1, d2)
-u1, u2 = au.uebernehmen(d1, [a]), au.uebernehmen(d2, [b])
+echt = au._jetzt
+try:                                    # feste Zeiten: in derselben Sekunde entschiede die uid, nicht u1 (CI rot)
+    au._jetzt = lambda: "2026-12-03T09:00:00"
+    u1 = au.uebernehmen(d1, [a])
+    au._jetzt = lambda: "2026-12-03T09:00:05"
+    u2 = au.uebernehmen(d2, [b])
+finally:
+    au._jetzt = echt
 with d1.con:                            # wie die ältere Version nach dem Abbruch: Ereignisse da, Sicht nicht
     for e in fremde(d2):
         d1.con.execute(f"INSERT INTO auftrag_ereignisse ({', '.join(au._FELDER)}, pruef) VALUES "
