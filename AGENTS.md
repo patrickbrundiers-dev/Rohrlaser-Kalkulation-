@@ -1,6 +1,8 @@
 # NexTube / Rohrlaser Angebotskalkulation – Regeln für KI-Entwicklung
 
-Gilt für jede KI, die in diesem Repository arbeitet (Claude, Codex und andere), und für Menschen genauso.
+Gilt für jede KI, die in diesem Repository arbeitet (Claude, GitHub Copilot, Codex und künftige Werkzeuge), und für
+Menschen genauso. Copilot liest zusätzlich `.github/copilot-instructions.md`, Claude `CLAUDE.md`; beide verweisen
+hierher, diese Datei hat Vorrang.
 Inhaber und einzige Freigabestelle: Patrick (`patrickbrundiers-dev`). Sprache in Code, Commits, PRs und Doku: Deutsch.
 
 Diese Datei fasst die Arbeitsregeln zusammen, die bisher nur im Projektgedächtnis standen. Was Patrick in einer
@@ -10,7 +12,17 @@ Aufgabe ausdrücklich anders sagt, gilt vor dieser Datei. Hintergrund der Grunde
 
 ## 1. Ablauf einer Änderung
 
-1. Eigener Zweig je Aufgabe, nie direkt auf `main` schreiben. Präfix: `claude/…` für Claude, `codex/…` für Codex.
+1. Eigener Zweig je Aufgabe, nie direkt auf `main` schreiben. Präfix je Entwickler:
+
+   | Entwickler | Präfix |
+   |---|---|
+   | Claude | `claude/…` |
+   | GitHub Copilot | `copilot/…` |
+   | Codex | `codex/…` |
+   | Patrick | `patrick/…` |
+
+   Keinen fremden offenen Zweig ändern oder überschreiben (auch nicht den einer anderen KI), nie force-push auf
+   `main` oder auf fremde Zweige. Soll ein fremder PR geändert werden: im PR kommentieren oder eigenen Zweig/PR.
 2. Vor dem Ändern die betroffenen Module lesen; vorhandene Funktionen nutzen statt neu bauen.
 3. Große oder riskante Vorhaben (Rechenkern, STEP/Geometrie, Nesting, Datenbankschema, Server, Lizenz, Update,
    Installer, großer UI-Umbau) zuerst als Plan vorlegen und auf Patricks Freigabe warten.
@@ -42,6 +54,8 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Jede neue Testdatei `tests/test_*.py` muss in `tests/alle.py` stehen (`TESTS`, `LANGSAM` oder `EIGEN`),
   sonst wird der Lauf rot.
 - Lint: `ruff check programm tests werkzeuge anleitung` (Version fest in `requirements-dev.txt`).
+- Im Pflichtlauf prüfen `tests/test_keine_geheimnisse.py` (keine Schlüssel, Tokens, Lizenzdateien) und
+  `tests/test_ki_regeln.py` (Regeldateien, keine KI-API in Workflows, Actions auf Commit-SHA gepinnt).
 - Nach einem roten Lauf nur die roten Tests wiederholen, bis sie grün sind.
 - Nie behaupten, ein Test sei grün, der nicht gelaufen ist. Übersprungene und nicht ausgeführte Tests nennen.
 - Referenzwerte (Kalkulation, STEP-Messung, Abnahme) nur mit fachlicher Begründung ändern, nie damit ein Fehler grün wird.
@@ -100,8 +114,23 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 
 ## 6. Rechte der KI
 
-Erlaubt: Repository lesen, planen, auf eigenen Zweigen ändern, Tests schreiben und laufen lassen, Doku
+Erlaubt (alle KI): Repository lesen, planen, auf eigenen Zweigen ändern, Tests schreiben und laufen lassen, Doku
 aktualisieren, PRs öffnen, Fehler ehrlich melden.
+
+| Recht | Claude | Copilot | Codex |
+|---|---|---|---|
+| Freigegebene Entwicklungsaufträge umsetzen, eigene PRs öffnen | ja | ja | ja |
+| Tests, Benchmarks, Prüfberichte erstellen | ja | ja | ja |
+| Unabhängiges Code-Review fremder PRs (nur kommentieren) | ja | ja | ja |
+| Review-Befunde am eigenen PR bearbeiten | ja | ja | ja |
+| Hochrisiko-Bereiche (Abschnitt 1, Punkt 3) ändern | nur nach Plan + Freigabe | nur nach Plan + Freigabe | nur nach Plan + Freigabe |
+| PR mergen | siehe „Merge“ unten | nein | nein |
+| Release, Environment `produktiv`, Rulesets, Rechte | nein | nein | nein |
+
+Zusammenarbeit von Claude und Copilot (Rollen, Labels, Auftrags- und Prüfablauf):
+[docs/entwicklung/PROZESSE/KI_ZUSAMMENARBEIT.md](docs/entwicklung/PROZESSE/KI_ZUSAMMENARBEIT.md). Ein KI-Review
+ersetzt nie Patricks Freigabe. Die Zusammenarbeit läuft nur über GitHub (Issues, PRs, Markdown-Dateien) und die
+vorhandenen Zugänge: keine zusätzlichen KI-API-Aufrufe, keine KI-Aufrufe in GitHub Actions, keine KI-Server.
 
 Nicht erlaubt:
 
@@ -111,9 +140,12 @@ Nicht erlaubt:
 - Schlüssel, Passwörter, Tokens, Lizenzen, `.pem`/`.lizenz`-Dateien einchecken oder in Prompts geben;
 - bestehende Funktionen ohne nachvollziehbaren Grund entfernen.
 
-Merge: Patrick hat eine Dauerfreigabe erteilt. Claude-Sitzungen mergen ihre eigenen fertigen PRs, sobald `tests`
-grün ist und kein Konflikt besteht. **Codex mergt nicht**, solange Patrick das nicht ausdrücklich freigibt;
-Codex arbeitet zuerst an Prüfungen und kleinen Aufgaben.
+Merge (Entscheidung E-13, gilt ab dem Merge dieser Regel): **Gemergt wird nur nach ausdrücklicher Freigabe durch
+Patrick** für genau diesen PR (Wort „Merge“/„freigegeben“ im Projekt-Thread, am PR oder Patrick mergt selbst).
+Voraussetzung: `tests` grün, kein Konflikt, Review-Befunde erledigt oder begründet. Mit Freigabe mergt Claude den PR
+selbst (Versionsregel Abschnitt 2). **Copilot und Codex mergen nie**, auch nicht mit grünem `tests`. Die bisherige
+Dauerfreigabe (E-01) ist damit ersetzt; eine neue Dauerfreigabe gilt nur, wenn Patrick sie ausdrücklich erteilt
+und sie hier eingetragen ist. Freigabeverfahren: [docs/entwicklung/PROZESSE/FREIGABEVERFAHREN.md](docs/entwicklung/PROZESSE/FREIGABEVERFAHREN.md).
 
 ## 7. Release
 
@@ -129,4 +161,6 @@ Codex arbeitet zuerst an Prüfungen und kleinen Aufgaben.
 ## 8. Pull Request
 
 Jeder PR nennt: Ziel, Ausgangslage, Umsetzung, betroffene Module, Tests mit echtem Ergebnis, Laufzeit,
-Risiko, Rückweg. Die Vorlage liegt in `.github/PULL_REQUEST_TEMPLATE.md`.
+Risiko, Rückweg, Entwickler, Issue (falls vorhanden) und den Stand des KI-Reviews. Die Vorlage liegt in
+`.github/PULL_REQUEST_TEMPLATE.md`. Befunde in Reviews immer mit Fundstelle (Datei:Zeile) oder reproduzierbarem Test;
+Vermutungen als Vermutung kennzeichnen.

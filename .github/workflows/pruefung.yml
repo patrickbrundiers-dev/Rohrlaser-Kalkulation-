@@ -4,7 +4,11 @@
 #   wie im Programm). Läuft wöchentlich, von Hand und bei Pull Requests, die die Datenschicht ändern.
 # - abdeckung: alle Tests mit coverage, Bericht als Artefakt und in der Zusammenfassung (wöchentlich, von Hand).
 # - abhaengigkeiten: pip-audit über requirements.txt und programm/requirements.txt (bekannte Schwachstellen in den
-#   mitgelieferten Paketen; wöchentlich, von Hand).
+#   mitgelieferten Paketen; wöchentlich, von Hand und bei Pull Requests, die eine Paketliste ändern – Patrick 02.12.2026).
+# - aenderungen: stellt bei Pull Requests fest, ob Datenschicht oder Paketlisten geändert wurden, damit nur der
+#   passende Job läuft. Ändert ein PR nur diese Datei, läuft nur aenderungen (Probe, dass der Workflow gültig ist).
+#   !cancelled() statt always(): ohne PR (wöchentlich, von Hand) ist aenderungen übersprungen und postgres bzw.
+#   abhaengigkeiten laufen trotzdem; ein abgebrochener Lauf startet sie nicht mehr.
 # Lieferkette wie paket.yml: nur Leserechte, Actions auf Commit-SHAs gepinnt.
 name: Pruefung
 
@@ -23,6 +27,9 @@ on:
       - "programm/rohrlaser/archiv.py"
       - "tests/pg_liste.txt"
       - "werkzeuge/pg_testlauf.py"
+      - "requirements*.txt"
+      - "programm/requirements.txt"
+      - ".github/workflows/pruefung.yml"
 
 concurrency:
   group: pruefung-${{ github.event.pull_request.number || github.ref }}
@@ -32,9 +39,36 @@ permissions:
   contents: read
 
 jobs:
+  aenderungen:
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    timeout-minutes: 5
+    outputs:
+      datenschicht: ${{ steps.pruefen.outputs.datenschicht }}
+      pakete: ${{ steps.pruefen.outputs.pakete }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - id: pruefen
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+        run: |
+          geaendert=$(git diff --name-only "$BASIS"...HEAD)
+          echo "$geaendert"
+          if echo "$geaendert" | grep -qE '^(programm/rohrlaser/(db_[^/]*|datenbank|datenspeicher|pg_lokal|teilen[^/]*|archiv)\.py|tests/pg_liste\.txt|werkzeuge/pg_testlauf\.py)$'; then
+            echo "datenschicht=ja" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$geaendert" | grep -qE '^(requirements[^/]*\.txt|programm/requirements\.txt)$'; then
+            echo "pakete=ja" >> "$GITHUB_OUTPUT"
+          fi
+
   postgres:
     runs-on: ubuntu-24.04
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: aenderungen
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request'
+      || (!github.event.pull_request.draft && needs.aenderungen.outputs.datenschicht == 'ja'))
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -98,7 +132,10 @@ jobs:
 
   abhaengigkeiten:
     runs-on: ubuntu-24.04
-    if: github.event_name != 'pull_request'
+    needs: aenderungen
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request'
+      || (!github.event.pull_request.draft && needs.aenderungen.outputs.pakete == 'ja'))
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

@@ -1,0 +1,25 @@
+# Verantwortlichkeiten (Patrick-Auftrag 02.12.2026, docs/entwicklung/PROZESSE/FREIGABEVERFAHREN.md).
+# Nur Zuordnung: Das Ruleset „main schützen“ verlangt derzeit KEINE Code-Owner-Freigabe, weil alle PRs über Patricks
+# Konto laufen und GitHub die Freigabe des eigenen PRs nicht zulässt. Pflicht wird sie erst mit einem zweiten
+# menschlichen Prüfer (Entscheidung E-13).
+
+*                                      @patrickbrundiers-dev
+
+# Hochrisiko-Bereiche
+/programm/step_messung/                @patrickbrundiers-dev
+/programm/rohrlaser/step_*.py          @patrickbrundiers-dev
+/programm/rohrlaser/abwicklung*.py     @patrickbrundiers-dev
+/programm/rohrlaser/nesting_*.py       @patrickbrundiers-dev
+/programm/rohrlaser/datenbank.py       @patrickbrundiers-dev
+/programm/rohrlaser/db_*.py            @patrickbrundiers-dev
+/programm/rohrlaser/server_*.py        @patrickbrundiers-dev
+/programm/rohrlaser/lizenz*.py         @patrickbrundiers-dev
+/programm/rohrlaser/update*.py         @patrickbrundiers-dev
+/programm/rohrlaser/netzschutz.py      @patrickbrundiers-dev
+/programm/rohrlaser/zugang*.py         @patrickbrundiers-dev
+/programm/installer/                   @patrickbrundiers-dev
+/.github/                              @patrickbrundiers-dev
+/AGENTS.md                             @patrickbrundiers-dev
+/CLAUDE.md                             @patrickbrundiers-dev
+/tests/step_referenz/                  @patrickbrundiers-dev
+/tests/abnahme_angebote.py             @patrickbrundiers-dev
