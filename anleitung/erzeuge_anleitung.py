@@ -1972,7 +1972,13 @@ def kapitel_angebote(i):
            "Zeichnungen aus: Stückzahl, Werkstoff sowie Gewinde, Senkungen und weitere Bearbeitung je Teil. Alles "
            "steht gelb als Vorschlag im STEP-Prüfdialog, mit der Quelle im Tooltip.", kurz=True)
     i.genauer()
-    i.liste("<b>Word und LibreOffice</b>: Formulare als .docx/.docm und .odt werden wie ein PDF-Formular gelesen "
+    i.liste("<b>Tabellenköpfe</b>: erkannt werden u. a. <i>Pos.</i>, <i>Artikel-Nr.</i>, <i>Material-Nr.</i>, "
+            "<i>Mat.-Nr.</i>, <i>Zeichnungs-Nr.</i> (Artikel), <i>Material</i>, <i>Werkstoff</i>, <i>Werkstoff-Nr.</i>, "
+            "<i>Güte</i>, <i>Material grade</i> (Werkstoff), <i>Menge</i>, <i>Qty.</i>, <i>Menge (Stk)</i> (Menge), "
+            "<i>Rev.</i>/<i>Index</i> (Revision) und <i>Länge [mm]</i> (Länge); eine Einheit in Klammern zählt nicht. "
+            "Stehen mehrere Tabellen auf einer Seite (z. B. je Baugruppe mit eigenem Kopf), werden alle gelesen; eine "
+            "Zwischenüberschrift wie <i>Baugruppe B</i> ist keine Position.",
+            "<b>Word und LibreOffice</b>: Formulare als .docx/.docm und .odt werden wie ein PDF-Formular gelesen "
             "(Kopf- und Fußzeilen für die Anfrage-Nr., die erste Tabelle mit Kopfzeile als Positionen), .ods und "
             ".xlsm wie eine Stückliste. Alte .doc/.xls werden nicht gelesen: es kommt der Hinweis, das Formular als "
             "PDF oder .docx/.xlsx anzufordern. Makros werden nie ausgeführt.",

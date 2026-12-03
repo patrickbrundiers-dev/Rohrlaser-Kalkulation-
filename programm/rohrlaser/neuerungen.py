@@ -28,7 +28,9 @@ NEUERUNGEN = [
                 "„Rohr 40x40x2, 25 Stk“ wird keine Staffel 2/25 mehr angelegt. Zusatzarbeiten werden nicht mehr aus "
                 "verneinten Angaben („Verzinken ist nicht erforderlich“, „Pulverbeschichtung entfällt“, auch in der "
                 "Mail), aus einem beschriebenen Zustand („bereits verzinkt“) oder aus „Bitte richten Sie …“ "
-                "vorgeschlagen. Sehr lange Anfragetexte werden nie mehr still gekürzt.",
+                "vorgeschlagen. Sehr lange Anfragetexte werden nie mehr still gekürzt. Anfrageformulare: Tabellenköpfe "
+                "wie <i>Mat.-Nr.</i>, <i>Qty.</i>, <i>Menge (Stk)</i>, <i>Werkstoff-Nr.</i>, <i>Rev.</i> und "
+                "<i>Länge</i> werden erkannt, mehrere Tabellen auf einer Seite gelesen (siehe [[formular_auslesen]]).",
      "Anfrageerkennung: keine falsche Menge als sicher, keine Staffel aus Abmessungen, Verneinung bei Zusatzarbeiten"],
     ["0.9.622", "<b>Anfragen: zwei Mails mit gleichem Betreff werden nicht mehr still zusammengelegt</b>: Schickte "
                 "ein Kunde kurz nacheinander zwei Mails mit gleichem Betreff (z. B. zweimal „Anfrage“ mit "

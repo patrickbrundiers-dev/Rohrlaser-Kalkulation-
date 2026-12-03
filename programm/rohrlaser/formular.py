@@ -432,12 +432,18 @@ def stueck_setzen(messwerte, stueck, info=None):
 
 SPALTEN = (   # Reihenfolge = Vorrang (Material-Nr. ist eine Artikelnummer, Material allein der Werkstoff)
     ("pos", r"pos(?:ition)?\.?|lfd\.?\s*(?:nr\.?)?|item|nr\.?"),
-    ("artikel", r"(?:art(?:ikel)?|teile?|sach|material|zeichnungs?|zeichn|ident|part|drawing|kunden[\s-]*art(?:ikel)?)"
-                r"[\s.-]*(?:nr|nummer|no|number)\.?|zeichnung|ident|artikel|teil"),
-    ("werkstoff", r"werkstoff|material|güte|guete|qualität|qualitaet|grade|werkst\.?"),
-    ("menge", r"menge|anzahl|stückzahl|stueckzahl|stück|stueck|stk\.?|qty|quantity|anz\.?|bedarf"),
+    # A-2026-006 P0-4: „Mat.-Nr.“, „Ihre Artikel-Nr.“; Werkstoff-Nr./Material grade sind Werkstoff, nicht Artikel
+    ("artikel", r"(?:(?:ihre|unsere|kunden)[\s-]*)?(?:art(?:ikel)?|teile?|sach|material|mat|zeichnungs?|zeichn|ident|"
+                r"part|drawing|kunden[\s-]*art(?:ikel)?)[\s.-]*(?:nr|nummer|no|number)\.?|zeichnung|ident|artikel|teil"),
+    ("werkstoff", r"werkstoff|material|güte|guete|qualität|qualitaet|grade|werkst\.?|"
+                  r"werkst(?:off)?[\s.-]*(?:nr|nummer|no)\.?|(?:material|steel|stahl)[\s-]*(?:grade|güte|guete|qualität)|"
+                  r"(?:werkstoff|material)\s*/\s*(?:güte|guete|werkstoff|material|qualität)"),
+    ("menge", r"menge|anzahl|stückzahl|stueckzahl|stück|stueck|stk\.?|qty\.?|quantity|anz\.?|bedarf"),
     ("me", r"me|einheit|unit|eh|mengeneinheit"),
-    ("bezeichnung", r"bezeichnung|benennung|beschreibung|text|description|artikelbezeichnung|abmessung|kurztext"),
+    ("revision", r"rev(?:ision)?\.?|index|änderungsindex|aenderungsindex|ä[\s.-]*index"),
+    ("laenge", r"länge|laenge|lg\.?|length|zuschnitt(?:s)?länge|schnittlänge|zuschnitt"),
+    ("bezeichnung", r"bezeichnung|benennung|beschreibung|text|description|artikelbezeichnung|abmessung|kurztext|"
+                    r"materialbezeichnung"),
     # 17.11.2026: Bearbeitung je Zeile (Gewinde, Senkungen, Oberfläche) -> Hinweise am Teil (hinweise_je_teil)
     ("bemerkung", r"bemerkung(?:en)?|hinweis(?:e)?|bearbeitung(?:en)?|anmerkung(?:en)?|zusatz(?:arbeiten?)?|"
                   r"remarks?|notes?|kommentar|oberfl(?:ä|ae)che|beschichtung|finish|info"),
@@ -448,7 +454,9 @@ TABELLE_ENDE = re.compile(r"^\s*(?:summe|gesamt|total|zwischensumme|mit\s+freund
 
 
 def _spalte(text):
-    t = re.sub(r"\s+", " ", (text or "").strip().lower()).strip(" :")
+    """Spalte zu einer Überschrift oder None. Einheiten in Klammern („Menge (Stk)“, „Länge [mm]“) zählen nicht."""
+    t = re.sub(r"\s*[(\[][^)\]]*[)\]]", "", (text or "").strip().lower())
+    t = re.sub(r"\s+", " ", t).strip(" :")
     for name, muster in SPALTEN:
         if re.fullmatch(muster, t):
             return name
@@ -474,9 +482,11 @@ def _zeilen(segmente):
 
 
 def tabelle(segmente):
-    """Positionen einer Tabelle mit Kopfzeile: [dict(pos, artikel, bezeichnung, werkstoff, menge, me, text)] (nur
-    gefundene Spalten). Kopf = Zeile mit mindestens zwei erkannten Spalten, darunter Menge oder Artikel. Eine Zeile
-    ohne Pos., Artikel und Menge gehört zur Position darüber (mehrzeilige Zelle). [] ohne Tabelle."""
+    """Positionen der Tabellen mit Kopfzeile: [dict(pos, artikel, bezeichnung, werkstoff, menge, me, revision, laenge,
+    text)] (nur gefundene Spalten). Kopf = Zeile mit mindestens zwei erkannten Spalten, darunter Menge oder Artikel.
+    Eine Zeile ohne Pos., Artikel und Menge gehört zur Position darüber (mehrzeilige Zelle). A-2026-006 P0-4: mehrere
+    Tabellen je Seite (ein neuer Kopf beginnt die nächste), eine Zwischenüberschrift ohne Ziffern über mehrere Spalten
+    („Baugruppe B“) ist keine Position. [] ohne Tabelle."""
     zeilen, out = _zeilen(segmente), []
     i = 0
     while i < len(zeilen):
@@ -493,11 +503,19 @@ def tabelle(segmente):
             links = -1e9 if j == 0 else (spalten[j - 1][1]["x1"] + s["x0"]) / 2
             rechts = 1e9 if j == len(spalten) - 1 else (s["x1"] + spalten[j + 1][1]["x0"]) / 2
             grenzen.append((n, links, rechts))
-        aktuell = None
-        for z in zeilen[i + 1:]:
+        aktuell, j = None, i + 1
+        while j < len(zeilen):
+            z = zeilen[j]
             text = " ".join(s["text"].strip() for s in z)
-            if TABELLE_ENDE.match(text) or sum(1 for s in z if _spalte(s["text"])) >= 2:
+            if sum(1 for s in z if _spalte(s["text"])) >= 2:
+                break               # neuer Tabellenkopf: nächste Tabelle
+            if TABELLE_ENDE.match(text):
+                j += 1
                 break
+            j += 1
+            if _zwischentitel(z, grenzen):
+                aktuell = None
+                continue
             werte = {}
             for s in z:
                 for wort, mitte in _woerter(s, grenzen):
@@ -514,8 +532,18 @@ def tabelle(segmente):
                     aktuell[k] = (aktuell.get(k, "") + " " + v).strip()
                 aktuell["text"] += " " + text
                 aktuell["_y1"] = y1
-        break               # eine Tabelle je Seite
+        i = j
     return out
+
+
+def _zwischentitel(z, grenzen):
+    """Zwischenüberschrift in der Tabelle („Baugruppe B“, „Unterbau“): ein Textstück ohne Ziffern, das über mehr als
+    eine Spalte reicht."""
+    if len(z) != 1 or any(c.isdigit() for c in z[0]["text"]):
+        return False
+    s = z[0]
+    erste = grenzen[0]
+    return erste[1] <= s["x0"] < erste[2] and sum(1 for _, lo, hi in grenzen if s["x0"] < hi and s["x1"] > lo) >= 2
 
 
 def _woerter(s, grenzen):

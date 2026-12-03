@@ -95,3 +95,34 @@ erg = ki_auslesen.anfrage(Db(), "x" * (ki_auslesen.REGEL_MAX + 10), mit_modell=F
 assert erg["gekuerzt"] and "nur die ersten" in erg["fehler"][0], erg["fehler"]
 ok("Regeln lesen den ganzen Text; Kürzen nur mit Hinweis")
 print("\nAlle Prüfungen bestanden.")
+
+
+# --- P0-4 Spaltenköpfe und mehrere Tabellen je Seite
+def seg(text, x, y):
+    return dict(text=text, x0=x, x1=x + 6 * len(text), y0=y, y1=y + 10)
+
+
+def zeile(y, *zellen):
+    return [seg(t, x, y) for t, x in zip(zellen, (50, 100, 250, 350))]
+
+
+for kopf, soll in (("Mat.-Nr.", "artikel"), ("Ihre Artikel-Nr.", "artikel"), ("Werkstoff-Nr.", "werkstoff"),
+                   ("Material grade", "werkstoff"), ("Werkstoff/Güte", "werkstoff"), ("Qty.", "menge"),
+                   ("Menge (Stk)", "menge"), ("Menge [Stk.]", "menge"), ("Rev.", "revision"), ("Index", "revision"),
+                   ("Länge", "laenge"), ("Länge [mm]", "laenge"), ("Material", "werkstoff"),
+                   ("Material-Nr.", "artikel"), ("Nr.", "pos")):
+    assert formular._spalte(kopf) == soll, (kopf, formular._spalte(kopf), soll)
+ok("Spaltenköpfe: Mat.-Nr., Werkstoff-Nr., Qty., Einheit in Klammern, Revision, Länge")
+tab = formular.tabelle(zeile(100, "Pos.", "Artikel-Nr.", "Material", "Menge") + zeile(120, "1", "MG-01", "S235JR", "10")
+                       + zeile(140, "2", "MG-02", "S355J2H", "20") + [seg("Baugruppe B", 50, 180)]
+                       + zeile(200, "Pos.", "Artikel-Nr.", "Material", "Menge") + zeile(220, "3", "MG-03", "S235JR", "5"))
+assert [(z.get("artikel"), z.get("menge")) for z in tab] == [("MG-01", "10"), ("MG-02", "20"), ("MG-03", "5")], tab
+tab = formular.tabelle(zeile(100, "Pos.", "Mat.-Nr.", "Werkstoff", "Qty.") + zeile(120, "1", "MG-01", "S235JR", "10"))
+assert [(z.get("artikel"), z.get("werkstoff"), z.get("menge")) for z in tab] == [("MG-01", "S235JR", "10")], tab
+tab = formular.tabelle(zeile(100, "Pos.", "Artikel-Nr.", "Länge [mm]", "Menge (Stk)") + zeile(120, "1", "MG-01", "1250", "8")
+                       + zeile(140, "Summe", "", "", "8") + zeile(170, "Pos.", "Artikel-Nr.", "Länge", "Menge")
+                       + zeile(190, "1", "MG-04", "600", "2"))
+assert [(z.get("artikel"), z.get("laenge"), z.get("menge")) for z in tab] == [("MG-01", "1250", "8"),
+                                                                             ("MG-04", "600", "2")], tab
+ok("Mehrere Tabellen je Seite, Zwischenüberschrift keine Position, Länge eigene Spalte")
+print("\nAlle Prüfungen bestanden (P0-4).")
