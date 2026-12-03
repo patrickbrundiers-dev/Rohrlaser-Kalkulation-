@@ -1559,7 +1559,7 @@ def kapitel_angebote(i):
             "Angebot ohne Positionen ([[anfragen_ohne_step]]). Die Dateien "
             "werden nicht neu geladen. Angebot und Anfrage sind danach verknüpft; eine neue Anfrage wird dabei "
             "übernommen. Auch <b>Öffnen</b> in der Karte Neue Anfragen verknüpft Anfrage und Angebot.",
-            "<b>Nur ein Angebot je Klick</b> (seit 0.9.621): Während eine Anfrage in ein Angebot übergeben wird, "
+            "<b>Nur ein Angebot je Klick</b> (seit 0.9.623): Während eine Anfrage in ein Angebot übergeben wird, "
             "meldet ein zweiter Klick (auch an einem anderen Platz) <i>Die Anfrage wird gerade von PB (BUERO1) in "
             "ein Angebot übergeben</i> und legt nichts an. Bricht die Übergabe ab (Absturz, Netz weg), findet der "
             "nächste Klick auf <b>Kalkulieren</b> das schon angelegte Angebot und verknüpft es, statt ein zweites "
@@ -1683,7 +1683,7 @@ def kapitel_angebote(i):
             "entsteht keine zweite Anfrage. Die zweite Mail gehört trotzdem zur Anfrage und wird in Outlook mit ihr "
             "verschoben (nach In Bearbeitung, Erledigt …), auch wenn ihr Inhalt schon in der Anfrage steht. Antworten "
             "erkennt das Programm auch an den Kopfzeilen der Mail, ohne AW: im Betreff.",
-            "<b>Dieselbe Mail oder eine neue Anfrage?</b> (seit 0.9.620): Automatisch zusammen kommt eine Mail nur, "
+            "<b>Dieselbe Mail oder eine neue Anfrage?</b> (seit 0.9.622): Automatisch zusammen kommt eine Mail nur, "
             "wenn sie technisch dieselbe ist (gleiche Message-ID, ohne sie gleicher Absender, Betreff und "
             "Sendezeit auf die Sekunde). Schickt der Kunde kurz nacheinander zwei Mails mit "
             "gleichem Betreff (z. B. zweimal „Anfrage“ mit verschiedenen Zeichnungen), entstehen zwei Anfragen. Beide "
@@ -1846,7 +1846,7 @@ def kapitel_angebote(i):
     i.abschnitt("Nächste Aktion, Wartezustand und Vertretung", marke="anfrage_aufgabe")
     i.text("Jede offene Anfrage zeigt rechts im Kopf entweder ihre <b>nächste Aktion</b> mit Zuständigem und Frist "
            "oder ausdrücklich, <b>worauf sie wartet</b>. So bleibt keine Anfrage liegen, auch nicht bei Urlaub oder "
-           "Krankheit (seit 0.9.623).", kurz=True)
+           "Krankheit (seit 0.9.625).", kurz=True)
     i.genauer()
     i.liste("<b>Nächste Aktion</b>: <i>Übernehmen oder zuweisen</i> (neu), <i>Kalkulieren</i> (übernommen, noch "
             "kein Angebot), <i>Angebot … senden</i> (Angebot angelegt, nicht verschickt), <i>Beim Kunden "
@@ -2121,7 +2121,7 @@ def kapitel_angebote(i):
             "aktuell; der IT-Dienstleister kann den Zugriff erlauben.",
             "<b>Viele Mails auf einmal</b> (z. B. nach dem Urlaub): je Abruf kommen höchstens 50 neue Mails, der Rest "
             "beim nächsten Abruf. Schon angelegte Anfragen liest der Abruf nur neu, wenn sich in Outlook ihre "
-            "Mitarbeiter-Kategorie geändert hat (seit 0.9.624); so bleibt jeder Abruf auch bei tausenden Anfragen "
+            "Mitarbeiter-Kategorie geändert hat (seit 0.9.626); so bleibt jeder Abruf auch bei tausenden Anfragen "
             "kurz. Messwerte: Bericht <i>docs/entwicklung/KI_BERICHTE/ANALYSEN/C-2026-001_paket4_lasttest.md</i>.")
 
     i.abschnitt("Neue Anfragen aus dem Anfrage-Ordner", marke="anfragen")
@@ -4511,6 +4511,11 @@ def kapitel_step(i):
            "Ringflächen an Rohrenden), entsteht beim Nähen ein „Körper“ ohne Volumen: er steht mit dem Hinweis "
            "<i>Doppelfläche ohne Volumen … nicht messbar</i> in der Liste und wird nicht gemessen (spart je Fläche "
            "2–5 s).")
+    i.text("Seit 0.9.619: Viele CAD-Programme zeichnen das <b>Gewinde einer Mutter oder Gewindebohrung</b> als "
+           "einzelne Zylinderfläche ohne Volumen (eigener „Körper“ aus 1 bis 4 Flächen gleicher Achse, bis M60, "
+           "höchstens 3 × so lang wie der Durchmesser). Sie "
+           "steht grau als <i>Gewindedarstellung Ø8.0 × 13.0 mm … kein Teil</i> in der Liste und wird nicht "
+           "übernommen; bisher stand sie rot als „Flächenmodell nicht geschlossen, nicht messbar“.")
     i.text("Seit 0.9.611 näht das Programm die Flächen einer IGES-Datei <b>je IGES-Ebene</b> (Level): SolidWorks legt "
            "jedes Teil auf eine eigene Ebene. Vorher wurden alle Flächen zusammen genäht, und Teile, die sich berühren "
            "(Rohrrahmen am Gitterrost, Rohrende am Blech), wuchsen zu einem nicht messbaren Körper zusammen. Liegen "
@@ -4961,6 +4966,21 @@ def kapitel_step(i):
             "Profil <i>unsicher</i> (Hinweis „Material außerhalb des Profils“). In der Hinweisspalte steht immer der "
             "Grund, z. B. <i>Standard-Kantprofil U-Stahl 80x50x4</i>, <i>Winkel mit Biegeradius: immer "
             "Kantteil</i> oder <i>Blech gekantet: kein Standard-Kantprofil</i>. "
+            "<b>Halfenschienen</b> (Ankerschienen, seit 0.9.619): Ein C-Profil mit dicken, schrägen Lippen in den Maßen "
+            "einer Halfenschiene (28/15, 38/17, 40/22, 40/25, 50/30, 52/34, 54/33, 72/48, 29/20, 38/23, 41/22; Breite, "
+            "Höhe und Schlitz je ±1 mm) heißt <i>Halfenschiene 40/22</i> (Spalte Profil und Hinweis „Halfenschiene "
+            "40/22 (Ankerschiene): Profil für den Rohrlaser, kein Rechteckrohr“). Die ungleiche Wand gehört zur "
+            "Schiene und macht das Teil nicht mehr unsicher; ein offen gezeichnetes Rechteckrohr steht dafür nicht "
+            "zur Wahl. Ein Rechteckrohr mit gelasertem Schlitz (überall gleiche Wand) bleibt wie bisher. "
+            "Ausschnitte über den Schlitz (z. B. Ø24 in beiden Lippen) zählen als je ein Ausschnitt pro Lippe mit "
+            "Schnittlänge und Einstich (bis 0.9.618 fehlten sie im Schneidweg, weil ihr Rand ganz auf der "
+            "Profilkontur liegt). "
+            "<b>Laserzeit</b>: Die Lippen sind dicker als die Wand (40/22: 2,5 mm Wand, rund 4,9 mm Lippe). Seit "
+            "0.9.619 laufen die Schnitte durch die Lippen – je Ende Breite minus Schlitz (40/22: 22 mm) und alle "
+            "Konturen im Schlitz – mit Vorschub und Einstichzeit der Lippendicke (größte gemessene Wand des Profils, "
+            "Feld <i>Wandstärke max.</i>, sonst 2 × Wand), der Rest mit der Wand (bis 0.9.618 lief die ganze "
+            "Schiene mit der Lippendicke). Die Mehrzeit steht in der Spalte "
+            "<i>davon Anschlag doppelt / Lippen</i>. "
             "Ist ein U oder C scharfkantig gezeichnet (ohne Biegeradien), ist im Prüfdialog das Profil nur "
             "vorbelegt, wenn ein passendes Profil in den Stammdaten steht, sonst das Kantteil. Wird die Art in der "
             "Spalte Art umgestellt, zeigt die <b>3D-Ansicht</b> sie gleich mit: Bleche und Kantteile ganz "
@@ -5093,7 +5113,8 @@ def kapitel_step(i):
             "geraden Enden bleibt Vollmaterial ([[vollmaterial]]), ein Rohr mit Schrägschnitt oder Gehrung bleibt Rohr. "
             "Seit 0.9.240 auch: <b>Flansch</b> bzw. Scheibe mit Absatz und Lochkreis (Bohrungen parallel zur Achse), "
             "<b>Ring oder Buchse mit Lasche</b> (Dreh-Fräs-Teil: Rohling über die Lasche, die Lasche wird gefräst). "
-            "Eine glatte Scheibe mit Löchern bleibt Blech. Ein Bolzen mit kleiner Längsbohrung (Wand dicker als 30 % "
+            "Eine glatte Scheibe mit Löchern bleibt Blech; eine runde Scheibe mit Fase am Außendurchmesser ist gedreht "
+            "und wird Drehteil, eine Senkung an der Bohrung allein nicht (seit 0.9.619). Ein Bolzen mit kleiner Längsbohrung (Wand dicker als 30 % "
             "des Durchmessers) gilt nie als Rohr mit angeschweißtem Blech, sondern als Drehteil (seit 0.9.422).",
             "<b>Frästeil</b>: ein gedrungener Körper (höchstens dreimal so lang wie breit) überwiegend aus Ebenen, "
             "der kein Blech, Rohr oder Rundstahl ist, mit Absatz, Tasche oder Fase, oder ein L-/U-/C-/T-Profil ohne "
@@ -5795,6 +5816,14 @@ def kapitel_step(i):
            "wie die Facetten; der Körper ist deshalb höchstens <i>unsicher</i> und das Teil <i>prüfen</i>. Eine reine "
            "Netzdatei ist nicht messbar (Hinweis: STEP mit Volumenkörper anfordern); vorher brach die Messung an "
            "solchen Dateien ab.")
+    i.text("<b>Prüfumfang</b> (ab 0.9.620): Neben der Farbe steht, ob <b>alle Prüfungen</b> gelaufen sind. Fehlt eine, "
+           "heißt es z. B. „korrekt erkannt · eingeschränkt geprüft“; das Prüfprotokoll nennt je Einschränkung den "
+           "Grund, etwa „3D-Kurve gegen Flächenkurve nicht geprüft“ bei Rohren mit über 5.000 Kanten, keine "
+           "Reparatur-Probe bei über 5.000 Flächen oder nur Facetten. Die Farbe und die Maße ändern sich dadurch nicht; "
+           "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
+           "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
+           "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde.")
     i.abschnitt("Plausibilität der Messung", marke="plausibilitaet")
     i.text("Seit 0.9.443 prüft der STEP-Import die <b>Messwerte</b> jedes Profils auf Ungewöhnliches, bevor "
            "kalkuliert wird. Ein Befund macht das Teil im Prüfdialog <b>gelb</b> mit dem Grund „Plausibilität: …“ "
@@ -12529,8 +12558,8 @@ def kapitel_auftraege(i):
             "<i>Auftrag anlegen</i> oder eine zweite Übernahme öffnet den schon angelegten Auftrag. Übernimmt ein "
             "Kollege dasselbe Angebot im selben Augenblick oder während Ihr Fenster offen ist, meldet das Programm "
             "<i>Das Angebot hat inzwischen ein Kollege in den Auftrag AU-… übernommen</i> und zeigt diesen Auftrag "
-            "(seit 0.9.622).",
-            "<b>Konflikt bei getrennten Datenbanken</b> (seit 0.9.622): Arbeitet jeder Platz mit eigener Datenbank "
+            "(seit 0.9.624).",
+            "<b>Konflikt bei getrennten Datenbanken</b> (seit 0.9.624): Arbeitet jeder Platz mit eigener Datenbank "
             "und gemeinsamem Ordner, können zwei Plätze dasselbe Angebot je in einen eigenen Auftrag übernehmen, "
             "bevor sie sich abgleichen. Dann behält der früher angelegte Auftrag das Angebot (bei gleicher Sekunde "
             "entscheidet eine feste Reihenfolge, auf allen Plätzen gleich). Der andere Auftrag zeigt <i>⚠ Konflikt: "
@@ -15195,7 +15224,7 @@ def kapitel_stammdaten(i):
             "<b>Schneidzeit</b>: der Schnitt durch den Anschlag (Doppellage) läuft mit den Schneiddaten der "
             "doppelten Wand (bei 2 mm Blech die 4-mm-Zeile), der Rest mit der Blechdicke; bei schrägen Enden "
             "entsprechend länger. Dazu kommt je Ecke der Kontur die <i>Zeit je Ecke</i> der Schneiddaten. Beides "
-            "steht in den Spalten <i>davon Ecken</i> und <i>davon Anschlag doppelt</i>. Fehlt die Zeile für die "
+            "steht in den Spalten <i>davon Ecken</i> und <i>davon Anschlag doppelt / Lippen</i>. Fehlt die Zeile für die "
             "doppelte Wand, meldet die Position eine WARNUNG.",
             "<b>Maschine</b>: <i>RP-/Sonderprofile spannbar</i>, <i>Rüstzuschlag Sonderprofil</i> und "
             "<i>Mindestabstand Düse</i> in den Maschinen legen fest, ob die Maschine RP-Profile spannt, wie viel "
