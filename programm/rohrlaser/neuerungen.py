@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.620", "<b>Anfrageerkennung zuverlässiger (A-2026-006, Paket P0)</b>: Eine falsche Stückzahl erscheint nicht "
+                "mehr als sicher. <i>10/25/50 Stück</i> in einer Zeile ist eine Staffel (erste Menge gelb), <i>4 x M8</i> "
+                "die Anzahl Gewinde und keine Stückzahl, eine Länge nach der Abmessung nie die Menge; Mengen mit Bezug "
+                "auf Sätze oder Baugruppen sind gelb mit Hinweis und Gesamtmenge (siehe [[anfrage_import]]). Aus der Mail "
+                "„Rohr 40x40x2, 25 Stk“ wird keine Staffel 2/25 mehr angelegt. Zusatzarbeiten werden nicht mehr aus "
+                "verneinten Angaben („Verzinken ist nicht erforderlich“, „Pulverbeschichtung entfällt“, auch in der "
+                "Mail), aus einem beschriebenen Zustand („bereits verzinkt“) oder aus „Bitte richten Sie …“ "
+                "vorgeschlagen. Sehr lange Anfragetexte werden nie mehr still gekürzt.",
+     "Anfrageerkennung: keine falsche Menge als sicher, keine Staffel aus Abmessungen, Verneinung bei Zusatzarbeiten"],
     ["0.9.619", "<b>Halfenschiene im STEP-Import erkannt</b>: Eine Halfenschiene (Ankerschiene mit dicken, schrägen "
                 "Lippen, z. B. 39,5 × 23 mit Schlitz 18) kam als „C-Profil 39,5x23x2,6“ mit unsicherer Wandstärke und "
                 "musste von Hand umgestellt werden. Jetzt heißt sie <i>Halfenschiene 40/22</i> (Größen 28/15 bis 72/48, "

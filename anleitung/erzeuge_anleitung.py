@@ -1717,6 +1717,11 @@ def kapitel_angebote(i):
             "<b>Widerspruch</b>: Nennen Mail und PDF verschiedene Mengen, ist die Stückzahl gelb mit beiden Angaben. "
             "Unsichere Werte sind gelb, du bestätigst sie selbst. Steht zu einem Teil keine Menge in Mail oder PDF, "
             "ist das Feld rot: <i>Stückzahl nicht erkannt</i>. Das Programm erfindet keine Menge.",
+            "<b>Nie eine falsche Menge als sicher</b>: Eine Staffel in der Zeile (<i>10/25/50 Stück</i>) setzt die "
+            "erste Menge gelb ein; <i>4 x M8</i>, <i>2x Ø10</i> oder <i>4 Bohrungen</i> sind die Anzahl einer "
+            "Bearbeitung, keine Stückzahl; eine Länge direkt nach der Abmessung (<i>Ø48,3x2,6 600 10</i>) ist nie die "
+            "Menge. Steht ein Bezug auf Sätze oder Baugruppen in der Zeile (<i>10 Stk je Satz, 4 Sätze</i>), ist die "
+            "Menge gelb mit dem Hinweis <i>bitte Stückzahl je Teil prüfen (10 je Satz/BG × 4 = 40 gesamt?)</i>.",
             "<b>Artikelnummer und Revision</b>: Aus Dateinamen wie <i>123456_A</i>, <i>123456_final</i>, "
             "<i>123456_neu</i>, <i>123456_Bearbeitet</i>, <i>123456-02</i>, <i>123456_002</i>, <i>123456_REV02</i>, "
             "<i>123456 Rev_A</i> oder <i>123456_V02</i> wird die Grundnummer 123456. Die Revision bleibt als eigene "
@@ -3062,7 +3067,10 @@ def kapitel_angebot(i):
     i.text("Jede Zusatzarbeit hat <b>Erkennungswörter</b> (Einstellungen → Zusatzarbeiten, z. B. Feuerverzinken: "
            "„verzinkt; fvz; tZn“). Steht eines davon in der <i>Bezeichnung</i>, der <i>Artikelnummer</i>, dem "
            "<i>STEP-Namen</i>, der Anfrage-Mail oder im ganzen Text der Zeichnung, zeigt die Spalte <i>Zusatzarbeiten</i> gelb "
-           "„＋ Feuerverzinken ?“. Ein Vorschlag kostet nichts, bis Sie ihn übernehmen.", kurz=True)
+           "„＋ Feuerverzinken ?“. Ein Vorschlag kostet nichts, bis Sie ihn übernehmen. Kein Vorschlag kommt aus "
+           "verneinten Angaben (<i>nicht verzinkt</i>, <i>Verzinken ist nicht erforderlich</i>, <i>Pulverbeschichtung "
+           "entfällt</i>), aus einem beschriebenen Zustand (<i>Rohre sind bereits verzinkt</i>) oder aus der Floskel "
+           "<i>Bitte richten Sie Ihr Angebot an …</i>; das gilt für Positionen und Anfrage-Mail gleich.", kurz=True)
     i.liste("Der gelbe Knopf <b>N Vorschläge</b> in der Leiste listet jede vorgeschlagene Zusatzarbeit mit Anzahl "
             "Teile und Pos.-Nummern, z. B. „Feuerverzinken · 3 Teile“, darunter <b>✓ für alle übernehmen</b> und "
             "<b>✗ für alle ablehnen</b>: so gilt die Entscheidung für alle Teile des Angebots auf einmal. Darunter "

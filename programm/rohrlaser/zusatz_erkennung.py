@@ -30,7 +30,21 @@ FOLGE = "Folge-Vorschlag"     # CALC-024: Herkunft eines Vorschlags aus „Schl�
 QUELLEN = ("Bezeichnung", "Artikelnummer", "STEP-Name")
 RAL = re.compile(r"\bRAL[\s-]*(\d{4})\b", re.I)
 _BUCHSTABE = "a-zA-Z0-9äöüÄÖÜß"
-VERNEINUNG = re.compile(r"\b(?:ohne|nicht|kein|keine)\s*$", re.I)
+VERNEINUNG = re.compile(r"\b(?:ohne|nicht|kein|keine)\s*$|\bnicht\s+(?:erforderlich|nötig|notwendig|gewünscht)\s*:\s*$",
+                        re.I)
+# A-2026-006 P0-5 (Patrick 03.12.2026): Verneinung danach im selben Satzteil, beschriebener Zustand davor und Floskeln
+VERNEINUNG_DANACH = re.compile(r"^[^.;:!?\n,]{0,40}?\b(?:ist|sind|wird|werden)?\s*(?:nicht|nie)\s+(?:erforderlich|nötig|"
+                               r"notwendig|gewünscht|gewuenscht|gefordert|vorgesehen|gewollt)\b|"
+                               r"^[^.;:!?\n,]{0,40}?\b(?:entfällt|entfaellt|entfallen|weglassen|nein)\b", re.I)
+ZUSTAND_DAVOR = re.compile(r"\b(?:bereits|schon|vorhanden(?:e[nr]?)?|ab\s+werk|werkseitig)\b[^.;:!?\n,]{0,25}$", re.I)
+FLOSKEL = re.compile(r"^richten\s+sie\b", re.I)    # „Bitte richten Sie Ihr Angebot an …“ ist kein Richten
+
+
+def verneint(text, a, e):
+    """Gilt der Treffer text[a:e] nicht als Forderung? Verneint („nicht verzinkt“, „Verzinken ist nicht
+    erforderlich“, „Pulverbeschichtung entfällt“), beschriebener Zustand („bereits verzinkt“) oder Floskel."""
+    return bool(VERNEINUNG.search(text[max(0, a - 30):a]) or VERNEINUNG_DANACH.match(text[e:])
+                or ZUSTAND_DAVOR.search(text[max(0, a - 40):a]) or FLOSKEL.match(text[a:]))
 
 
 def woerter(z):
@@ -79,7 +93,7 @@ def _treffer(text, liste):
     funde = []
     for name, _, m in liste:
         for t in m.finditer(text):
-            if VERNEINUNG.search(text[max(0, t.start() - 12):t.start()]):
+            if verneint(text, t.start(), t.end()):
                 continue
             funde.append((t.start(), t.end(), name, t.group(0)))
     funde.sort(key=lambda f: (-(f[1] - f[0]), f[0]))
