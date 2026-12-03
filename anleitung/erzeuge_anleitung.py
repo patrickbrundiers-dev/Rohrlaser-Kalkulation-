@@ -1673,6 +1673,13 @@ def kapitel_angebote(i):
             "entsteht keine zweite Anfrage. Die zweite Mail gehört trotzdem zur Anfrage und wird in Outlook mit ihr "
             "verschoben (nach In Bearbeitung, Erledigt …), auch wenn ihr Inhalt schon in der Anfrage steht. Antworten "
             "erkennt das Programm auch an den Kopfzeilen der Mail, ohne AW: im Betreff.",
+            "<b>Dieselbe Mail oder eine neue Anfrage?</b> (seit 0.9.622): Automatisch zusammen kommt eine Mail nur, "
+            "wenn sie technisch dieselbe ist (gleiche Message-ID, ohne sie gleicher Absender, Betreff und "
+            "Sendezeit auf die Sekunde). Schickt der Kunde kurz nacheinander zwei Mails mit "
+            "gleichem Betreff (z. B. zweimal „Anfrage“ mit verschiedenen Zeichnungen), entstehen zwei Anfragen. Beide "
+            "zeigen unter <i>Gehört vielleicht zu</i> die andere mit Begründung (gleicher Absender und Betreff, "
+            "wenige Minuten auseinander) und den Link <i>Zusammenführen …</i>; der Schnellfilter <i>Doppelt</i> "
+            "findet sie. Ob es dieselbe Anfrage ist, entscheiden Sie.",
             "<b>Interne Notizen bleiben intern</b>: Ist die Anfrage intern weitergeleitet, öffnen <i>Rückfrage</i> und "
             "<i>Angebot per E-Mail</i> eine neue Mail an den Kunden, nie eine Antwort auf die interne Mail. So geht "
             "der interne Verlauf nicht mit.")
@@ -4465,7 +4472,7 @@ def kapitel_step(i):
             "Bohrungen etwa 1 min und 1,2 GB); seit 0.9.272 ohne Rückfrage vorher, <i>Abbrechen</i> beendet die "
             "Messung ([[systemvoraussetzungen]]). Ab 20 MB "
             "lässt das Einlesen zwei Prüfungen auf sich kreuzende Kanten weg, die bei Tausenden Bohrungen sonst "
-            "Stunden dauern (wirksam seit 0.9.621, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
+            "Stunden dauern (wirksam seit 0.9.623, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
             "so gelesene Form ungültig, liest das Programm die Datei mit voller Heilung neu; die Messwerte bleiben "
             "gleich. Die Kopfzeile der Geometrieprüfung zeigt, wie gelesen wurde.",
             "Während der Messung zeigt das Fenster Datei, Körper und die Restzeit, seit 0.9.451 auch den Schritt "
@@ -5719,7 +5726,7 @@ def kapitel_step(i):
             "Prüfwerten des Original-CAD ab.",
             "<b>grau – ausgeschlossen</b>: als Normteil/Zukaufteil erkannt, nicht als Fertigungsteil gemessen.")
     i.text("Reparaturen laufen nur an einer Kopie und werden in drei Klassen eingeteilt: <b>Klasse 1</b> automatisch "
-           "und sicher (danach gültig, Hülle ändert sich höchstens um 0,001 mm und – ab 0.9.622 – keine einzelne Kante "
+           "und sicher (danach gültig, Hülle ändert sich höchstens um 0,001 mm und – ab 0.9.624 – keine einzelne Kante "
            "verschiebt sich um mehr als 0,001 mm; eine verschobene Bohrung ändert die Hülle nicht), <b>Klasse 2</b> reparierbar mit "
            "Abweichung (nur gemeldet), <b>Klasse 3</b> nicht zuverlässig reparierbar. Die Messung rechnet immer mit "
            "dem Körper wie in der STEP-Datei. Nur wenn diese Messung scheitert und die Reparatur Klasse 1 ist, misst der "
@@ -5753,7 +5760,7 @@ def kapitel_step(i):
            "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
            "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
            "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde.")
-    i.text("<b>Herkunft</b> (ab 0.9.622): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
+    i.text("<b>Herkunft</b> (ab 0.9.624): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
            "welchem Leser und welcher Heilung gelesen wurde, die Genauigkeit laut Datei und die Toleranz danach, die "
            "Lesevorgaben (Höchstwert 1 mm im Modus <i>Preferred</i>: OpenCascade darf ihn überschreiten, damit die "
            "Form gültig wird), die <b>Meldungen der Heilung beim Einlesen</b> (z. B. „Flächen in der Schale falsch "

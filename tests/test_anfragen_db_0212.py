@@ -94,7 +94,7 @@ def vergleich(akte):
     s = dict(akte.stand)
     return (akte.nr, json.dumps(s, sort_keys=True, default=str), [d["name"] for d in akte.dateien()],
             sorted((e["aktion"], e.get("kuerzel"), e.get("zeit")) for e in akte.verlauf),
-            {k: v for k, v in akte.kopf.items() if k not in ("angelegt",)})
+            {k: v for k, v in akte.kopf.items() if k not in ("angelegt", "eingang_id")})   # eingang_id: je Versuch neu
 
 
 # ------------------------------------------------------------------ D1 Vertrag Ordner = Datenbank
