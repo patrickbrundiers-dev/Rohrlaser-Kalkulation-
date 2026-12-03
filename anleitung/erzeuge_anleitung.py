@@ -1881,7 +1881,7 @@ def kapitel_angebote(i):
     i.abschnitt("Arbeitsliste, Sicherheitszeichen und Rückstau", marke="anfrage_arbeitsliste")
     i.text("Die Leiste <b>Arbeitsliste</b> über den Schnellfiltern beantwortet die täglichen Fragen mit einem Klick "
            "und zeigt je Frage die Zahl der Anfragen. Erkannte Angaben tragen überall dieselben Zeichen ✓ ? !, und "
-           "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.627).", kurz=True)
+           "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.628).", kurz=True)
     i.genauer()
     i.liste("<b>Arbeitsliste</b>: <i>Neu</i> (noch nicht übernommen), <i>Meine</i> (mir zugewiesen oder von mir "
             "bearbeitet, auch die eines abwesenden Kollegen, den ich vertrete), <i>Prüfbedürftig</i> (Kunde nicht "
