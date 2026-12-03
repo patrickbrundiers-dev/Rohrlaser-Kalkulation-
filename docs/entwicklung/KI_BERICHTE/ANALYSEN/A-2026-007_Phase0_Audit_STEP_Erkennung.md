@@ -236,7 +236,7 @@ test_drehfraes test_zukaufteile_step test_normteil_vorab test_normteil_lernen te
 Ergebnis: **10 Tests grün** (`test_art_auswahl`, `test_kantteile_vielfalt`, `test_step_kritisch`,
 `test_step_bleche`, `test_drehfraes`, `test_drehfraes_preis`, `test_zukaufteile_step`, `test_normteil_vorab`,
 `test_normteil_lernen`, `test_step_kantteile`; 156 s mit 4 Prozessen). `test_step_referenz` steht in `EIGEN` (eigener
-Workflow) und lief einzeln, Ergebnis in der PR-Beschreibung. Das ist die Ausgangslage für P1–P5; die Befunde B01–B13
+Workflow) und lief einzeln: grün, 58/58 Fälle, 567/567 Merkmale. Das ist die Ausgangslage für P1–P5; die Befunde B01–B13
 sind von diesen Tests **nicht** abgedeckt. Kein Test wurde geändert. `ruff check werkzeuge/audit_step_erkennung.py`:
 ohne Befund.
 
