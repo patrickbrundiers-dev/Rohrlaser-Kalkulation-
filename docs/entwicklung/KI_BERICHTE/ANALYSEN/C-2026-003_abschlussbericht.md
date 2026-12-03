@@ -71,6 +71,10 @@ Rückweg: Revert `3c7d0ed3`. Keine Schemaänderung; die neuen Verlaufsfelder ign
 | #781 Abwesenheitsdialog übernimmt Werte des vorigen Mitarbeiters | mittel | behoben `d451aa7c`, Test A6 |
 | #781 Abwesenheit vom anderen Platz erst nach bis zu 1 h sichtbar | niedrig | behoben `d451aa7c`, Test A6 (alt rot) |
 | #781 versendetes Angebot ohne automatische Frist | – | bewusst so (Patrick-Vorgabe F-2); Vorgabe-Wiedervorlage ist Entscheidung E2 |
+| #783 Perzentile anders als `leistung.perzentil` | niedrig | behoben (gemeinsames Verfahren) |
+| #784 Zeitraum „Erledigt“ galt auch für aktive Arbeitslisten | mittel | behoben, Test S4 |
+| #786 Abbruch nach Verschieben unter freiem Namen, vor dem Kopf | mittel | behoben (`umbenannt.json` vor dem Verschieben), Test F3 |
+| #786 verknüpftes, nie vorbereitetes zweites Angebot hält die Anfrage nicht offen | – | bewusst so (überholte Fassungen); Teil der Entscheidungen zum Angebotsabschluss |
 
 ## 3. Prüfung der Pakete 1–5 (Abschnitt 4)
 
@@ -227,7 +231,7 @@ Kritische Restrisiken: keine bekannt.
 ## 8. Listen
 
 **Erledigt:** F-1, F-2, Konzept Angebotsabschluss, Prüfung 4.1–4.6, Ende-zu-Ende, Mehrplatz-/Ausfallbericht,
-Leistungsbericht mit Befund P-2 (behoben in #783), Zähler „Erledigt“, 6 Codex-Befunde behoben, 3 begründet beantwortet, Anleitung und IT-Handbuch.
+Leistungsbericht mit Befund P-2 (behoben in #783), Zähler „Erledigt“, 9 Codex-Befunde behoben, 4 begründet beantwortet, Anleitung und IT-Handbuch.
 
 **Nicht erledigt:** keine Umsetzung des Angebotsabschlusses (wartet auf Freigabe); P-3 Anfragen-Seite mit sehr vielen
 neuen Akten (Vorschlag Folgeauftrag).
