@@ -12501,8 +12501,8 @@ def kapitel_auftraege(i):
             "<i>Auftrag anlegen</i> oder eine zweite Übernahme öffnet den schon angelegten Auftrag. Übernimmt ein "
             "Kollege dasselbe Angebot im selben Augenblick oder während Ihr Fenster offen ist, meldet das Programm "
             "<i>Das Angebot hat inzwischen ein Kollege in den Auftrag AU-… übernommen</i> und zeigt diesen Auftrag "
-            "(seit 0.9.622).",
-            "<b>Konflikt bei getrennten Datenbanken</b> (seit 0.9.622): Arbeitet jeder Platz mit eigener Datenbank "
+            "(seit 0.9.624).",
+            "<b>Konflikt bei getrennten Datenbanken</b> (seit 0.9.624): Arbeitet jeder Platz mit eigener Datenbank "
             "und gemeinsamem Ordner, können zwei Plätze dasselbe Angebot je in einen eigenen Auftrag übernehmen, "
             "bevor sie sich abgleichen. Dann behält der früher angelegte Auftrag das Angebot (bei gleicher Sekunde "
             "entscheidet eine feste Reihenfolge, auf allen Plätzen gleich). Der andere Auftrag zeigt <i>⚠ Konflikt: "
