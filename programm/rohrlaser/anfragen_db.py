@@ -343,7 +343,15 @@ def uebernehmen_aus_ordner(con, wurzel, kuerzel="", fortschritt=None):
             fortschritt(i, len(ordner))
         a = quelle._akte_lesen(o)
         if a is None:
-            bericht["fehler"].append(f"{o.name}: kopf.json fehlt oder ist nicht lesbar (übersprungen)")
+            try:
+                leer = not any(o.iterdir())
+            except OSError:
+                leer = False
+            if leer:        # leerer Ordner (abgebrochene Nummernvergabe): keine Akte, nichts zu übernehmen
+                bericht["fehler"].append(f"{o.name}: leerer Ordner ohne kopf.json (übersprungen)")
+            else:           # Akte mit Dateien, aber kopf.json fehlt/unlesbar (z. B. kurz gesperrt): nicht umschalten
+                bericht["fehler"].append(f"{o.name}: kopf.json fehlt oder ist nicht lesbar")
+                bericht["abweichend"].append(o.name)
             continue
         with con:
             con.execute(f"INSERT OR IGNORE INTO {AKTEN} (nr, jahr, kopf, stand, angelegt, status, bearbeiter, kunde, "
@@ -386,7 +394,7 @@ def uebernehmen_aus_ordner(con, wurzel, kuerzel="", fortschritt=None):
                 continue
             bericht["schluessel"] += con.execute(f"INSERT OR IGNORE INTO {SCHLUESSEL} (schluessel, nr) VALUES (?, ?)",
                                                  (f.stem, nr)).rowcount
-    bericht["abweichend"] = pruefen(con, wurzel, ordner, quelle)
+    bericht["abweichend"] += pruefen(con, wurzel, ordner, quelle)
     return bericht
 
 

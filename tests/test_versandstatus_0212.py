@@ -142,6 +142,8 @@ assert cockpit.verlauf(dict(db.angebot(a), versand=[alt]))[0] is None and vertri
 assert not am.offene([alt])
 e_alt = dict(zeit="2026-11-20T10:00:00", kuerzel="PB", aktion=ak.VERSENDET, neu="2026-00001", an="x@y.example")
 assert "Versand nicht bestätigt (älterer Eintrag)" in ak.verlauf_text(e_alt)
+spaet = dict(art="mail", datum="2026-11-20", status=am.BESTAETIGT, gesendet_am="2026-11-25T09:00:00")
+assert cockpit.verlauf(dict(db.angebot(a), versand=[spaet]))[0] == datetime.date(2026, 11, 25)   # Review 03.12.
 ok("V5 ältere Mail-Einträge ohne Status: „nicht bestätigt“, nicht rückwirkend als versendet gezählt")
 
 # ------------------------------------------------------------------ V6 Gesendete Elemente

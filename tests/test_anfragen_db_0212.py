@@ -192,6 +192,15 @@ assert neu_db.anlegen(dict(quelle="ordner"), [step], "alt-5", jetzt=t(91))[1] is
 ok("D3 Übernahme: 12 Akten geprüft (Stand gleich), Wiederholung ohne Doppel, Ordner unverändert, Sperren und "
    "Doppel-Schlüssel übernommen, Nummern laufen weiter")
 
+kaputt = tmp / "kaputt" / "2026"                        # Review 03.12.: Akte ohne lesbare kopf.json bricht ab
+(kaputt / "A-2026-00001").mkdir(parents=True)          # leer (abgebrochene Nummernvergabe): nur Hinweis
+(kaputt / "A-2026-00002").mkdir()
+(kaputt / "A-2026-00002" / "mail.msg").write_bytes(b"x")    # Akte mit Dateien, kopf.json fehlt: nicht umschalten
+b3 = adb.uebernehmen_aus_ordner(con3, tmp / "kaputt")
+assert b3["abweichend"] == ["A-2026-00002"] and len(b3["fehler"]) == 2, b3
+ok("D3b Übernahme: Akte mit Dateien ohne lesbare kopf.json zählt als abweichend (kein Umschalten), leerer Ordner "
+   "nur als Hinweis")
+
 # ------------------------------------------------------------------ D4 Rückweg
 neu_db.notiz(neu_db.lesen("A-2026-00004"), "nach der Übernahme", jetzt=t(95))
 r = adb.zurueck_in_ordner(con3, tmp / "alt")
