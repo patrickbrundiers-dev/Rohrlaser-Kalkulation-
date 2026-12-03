@@ -381,8 +381,9 @@ def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=Non
         ws = werkstoffe_im_text(z, werkstoffe) or (glob_ws if len(glob_ws) == 1 else [])
         pos.append(dict(artikel=_artikel(z), bezeichnung=None, menge=_menge(z), profil=p,
                         profil_id=profil_id_fuer(p, profile), profil_text=z.strip()[:160],
-                        laenge=l_ or _laenge(z), werkstoff_id=ws[0] if ws else None, fundstelle=z.strip()[:160],
-                        quelle="Regel"))
+                        laenge=l_ or _laenge(z), werkstoff_id=ws[0] if len(ws) == 1 else None,
+                        # A-2026-006 P0-3: mehrere Werkstoffe in der Zeile („S235 oder 1.4301“) = mehrdeutig
+                        werkstoff_kandidaten=ws if len(ws) > 1 else [], fundstelle=z.strip()[:160], quelle="Regel"))
     kopf = {}
     nr = formular.anfragenummer(text)
     if nr:
@@ -439,7 +440,8 @@ def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=Non
                                 if fundstelle(text, e.get("bezeichnung")) else None,
                                 menge=menge or None, profil=p, profil_id=profil_id_fuer(p, profile),
                                 profil_text=fundstelle(text, e.get("abmessung")), laenge=l_ or lz,
-                                werkstoff_id=ws[0] if ws else None, fundstelle=f, quelle="KI"))
+                                werkstoff_id=ws[0] if len(ws) == 1 else None,
+                                werkstoff_kandidaten=ws if len(ws) > 1 else [], fundstelle=f, quelle="KI"))
                 bekannt.add(_norm(f))
             for feld, schl in (("kundenreferenz", "anfrage_nr"), ("projekt", "projekt"),
                                ("lieferzeit_zusatz", "termin")):

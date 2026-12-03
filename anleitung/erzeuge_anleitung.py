@@ -6988,6 +6988,12 @@ def kapitel_optimieren(i):
             "vorbelegt; allgemeine Angaben wie <i>Stahl</i> oder mehrdeutige Namen stehen nur als Hinweis "
             "<i>Werkstoff laut STEP: …</i> am Teil. Eine eigene Wahl bleibt, der Vorschlag wird nicht als Korrektur "
             "gelernt.",
+            "<b>Welcher Werkstoff gilt?</b> (seit 0.9.626) Die Angabe des Kunden geht vor jeder Vorbelegung: "
+            "Anfrageformular und Zeichnung vor der E-Mail, die E-Mail vor dem Werkstoff aus der STEP und vor der "
+            "Vorwahl nach dem EK-Einkauf. Weicht eine Vorbelegung ab, ist das Feld gelb und der Tooltip zeigt "
+            "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
+            "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
+            "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht.",
             "<b>Importbericht je Datei</b> (seit 0.9.294): Der Bericht nach dem Übernehmen beginnt mit einer "
             "Zusammenfassung je STEP-Datei: Zahl der Körper, Arten (Rohre, Bleche, Kantteile, Zukaufteile …), "
             "übernommen und nicht übernommen, wie sicher die Erkennung war, Ergebnis der 3D-Gegenprobe, Auffälligkeiten "

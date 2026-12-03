@@ -30,8 +30,11 @@ NEUERUNGEN = [
                 "Mail), aus einem beschriebenen Zustand („bereits verzinkt“) oder aus „Bitte richten Sie …“ "
                 "vorgeschlagen. Sehr lange Anfragetexte werden nie mehr still gekürzt. Anfrageformulare: Tabellenköpfe "
                 "wie <i>Mat.-Nr.</i>, <i>Qty.</i>, <i>Menge (Stk)</i>, <i>Werkstoff-Nr.</i>, <i>Rev.</i> und "
-                "<i>Länge</i> werden erkannt, mehrere Tabellen auf einer Seite gelesen (siehe [[formular_auslesen]]).",
-     "Anfrageerkennung: keine falsche Menge als sicher, keine Staffel aus Abmessungen, Verneinung bei Zusatzarbeiten"],
+                "<i>Länge</i> werden erkannt, mehrere Tabellen auf einer Seite gelesen (siehe [[formular_auslesen]]). "
+                "<b>Werkstoff</b>: die Angabe des Kunden (Formular, Zeichnung, Mail) geht vor dem Werkstoff aus der "
+                "STEP und der EK-Vorwahl; eine Abweichung ist gelb mit beiden Werten statt still verworfen.",
+     "Anfrageerkennung: keine falsche Menge als sicher, keine Staffel aus Abmessungen, Verneinung bei Zusatzarbeiten, "
+     "Werkstoff des Kunden vor STEP/EK mit Widerspruch"],
     ["0.9.625", "<b>Anfragen: keine liegen gebliebenen Anfragen</b>: Jede offene Anfrage zeigt im Kopf ihre nächste "
                 "Aktion (Übernehmen, Kalkulieren, Angebot senden, Nachfassen) mit Zuständigem, Frist in Arbeitstagen "
                 "und Eskalation, oder ausdrücklich, worauf sie wartet (Kunde, intern, Lieferant) mit Wiedervorlage. "

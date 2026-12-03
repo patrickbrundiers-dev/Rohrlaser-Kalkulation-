@@ -54,12 +54,14 @@ def _werkstoff_konflikt(vorbelegt, formulare, ws_zeichnung):
     return {k: v for k, v in m.items() if k.startswith("_werkstoff")}
 
 
-_FORMULAR_S355 = [dict(datei="Anfrage.pdf", text="1 MG-01 S355J2H 10 Stk",
-                       tabelle=[dict(pos="1", artikel="MG-01", werkstoff="S355J2H", menge="10",
-                                     text="1 MG-01 S355J2H 10")])]
-_ZEICHNUNG_S355 = [dict(datei="MG-01.pdf", text="", zeichnungen=[
-    dict(datei="MG-01.pdf", seite=1, artikel="MG-01", werkstoff_text="S355J2H", text="MG-01 Werkstoff S355J2H")])]
-_STEP_S235 = dict(_werkstoff="S235-10219", _werkstoff_step="S235JR", _werkstoff_text="Werkstoff laut STEP: S235JR")
+_FORMULAR_14301 = [dict(datei="Anfrage.pdf", text="1 MG-01 1.4301 10 Stk",
+                       tabelle=[dict(pos="1", artikel="MG-01", werkstoff="1.4301", menge="10",
+                                     text="1 MG-01 1.4301 10")])]
+_ZEICHNUNG_14301 = [dict(datei="MG-01.pdf", text="", zeichnungen=[
+    dict(datei="MG-01.pdf", seite=1, artikel="MG-01", werkstoff_text="1.4301", text="MG-01 Werkstoff 1.4301")])]
+# so belegt step_material.anwenden bzw. erp_anlegen.vorauswahl vor (_werkstoff_auto seit A-2026-006 P0-3)
+_STEP_S235 = dict(_werkstoff="S235-10219", _werkstoff_auto="STEP", _werkstoff_step="S235JR",
+                  _werkstoff_text="Werkstoff laut STEP: S235JR")
 
 # (ID, Bereich, Beispiel, Aufruf -> Ist, Soll als Text, Art der Abweichung FEHLER/LUECKE bzw. None)
 FAELLE = [
@@ -112,11 +114,11 @@ FAELLE = [
      lambda: mail.staffel_mengen("Pos. 1: Rohr 40x40x2, 25 Stk\nPos. 2: Rohr 30x30x2, 10 Stk"),
      "[] (keine Staffel, zwei Positionen)", "FEHLER"),
     # --- 3.4 Werkstoff
-    ("W1", "Werkstoff", "STEP-Material S235JR vorbelegt, Formular-Tabelle nennt S355J2H",
-     lambda: _werkstoff_konflikt(_STEP_S235, _FORMULAR_S355, None),
+    ("W1", "Werkstoff", "STEP-Material S235JR vorbelegt, Formular-Tabelle nennt 1.4301",
+     lambda: _werkstoff_konflikt(_STEP_S235, _FORMULAR_14301, None),
      "Formularwert sichtbar + Widerspruch STEP ↔ Formular", "FEHLER"),
-    ("W2", "Werkstoff", "Werkstoff vorbelegt (STEP bzw. EK-Vorwahl), Zeichnung nennt S355J2H",
-     lambda: _werkstoff_konflikt(dict(_werkstoff="S235-10219"), _ZEICHNUNG_S355, WS),
+    ("W2", "Werkstoff", "Werkstoff vorbelegt (STEP bzw. EK-Vorwahl), Zeichnung nennt 1.4301",
+     lambda: _werkstoff_konflikt(dict(_werkstoff="S235-10219", _werkstoff_auto="EK-Einkauf"), _ZEICHNUNG_14301, WS),
      "Widerspruch Vorbelegung ↔ Zeichnung sichtbar", "FEHLER"),
     ("W3", "Werkstoff", "Mail: „Werkstoff 1.4301 (nicht 1.4571!)“",
      lambda: mail.werkstoff("Werkstoff 1.4301 (nicht 1.4571!)", WS)[:2], "1.4301, ausgeschlossen 1.4571",
@@ -124,7 +126,7 @@ FAELLE = [
     ("W4", "Werkstoff", "Mail: „Material: Edelstahl“",
      lambda: mail.werkstoff("Material: Edelstahl", WS)[:2], "Gruppe Edelstahl, mehrdeutig (Rückfrage)", "LUECKE"),
     ("W5", "Werkstoff", "Mail neu „1.4301“, ältere Mail „S235JR“ (mail_fundstellen.zusammen)",
-     lambda: [(x["wert"], x["quelle"]) for x in mail_fundstellen.zusammen(
+     lambda: [(x["wert"], x["quelle"], x.get("anders")) for x in mail_fundstellen.zusammen(
          [("Mail 03.12.", "Werkstoff 1.4301"), ("Mail 01.12.", "Werkstoff S235JR")], werkstoffe=WS)
          if x["feld"] == "werkstoff"],
      "1.4301 gilt (neueste), S235JR als Widerspruch mit Datum sichtbar", "FEHLER"),
@@ -176,7 +178,8 @@ SOLL_ERFUELLT = {
     "M3": lambda x: not (x.get(_STUECK) or (0, False))[1], "M4": lambda x: not (x.get(_STUECK) or (0, False))[1],
     "M5": lambda x: x.get(_STUECK) in (None, (10, False)),
     "ST1": lambda x: x == [10, 25, 50], "ST2": lambda x: x == [],
-    "W1": lambda x: "S355" in repr(x), "W2": lambda x: "S355" in repr(x),
+    "W1": lambda x: x.get("_werkstoff") == "1.4301" and "S235" in str(x.get("_werkstoff_widerspruch")),
+    "W2": lambda x: x.get("_werkstoff") == "1.4301" and "S235" in str(x.get("_werkstoff_widerspruch")),
     "W3": lambda x: x[0] == "1.4301", "W4": lambda x: bool(x[1]),
     "W5": lambda x: "S235" in repr(x), "W6": lambda x: x == [None],
     "Z0": lambda x: x == [], "Z1": lambda x: x == [], "Z2": lambda x: x == [], "Z3": lambda x: x == [],

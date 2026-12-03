@@ -126,3 +126,43 @@ assert [(z.get("artikel"), z.get("laenge"), z.get("menge")) for z in tab] == [("
                                                                              ("MG-04", "600", "2")], tab
 ok("Mehrere Tabellen je Seite, Zwischenüberschrift keine Position, Länge eigene Spalte")
 print("\nAlle Prüfungen bestanden (P0-4).")
+
+
+# --- P0-3 Werkstoff: Kundenangabe vor Vorbelegung, Widerspruch sichtbar, nie still verworfen
+from rohrlaser import mail_fundstellen, pdf_art  # noqa: E402
+
+WS = B["werkstoffe"]
+FORMULAR = [dict(datei="Anfrage.pdf", text="1 MG-01 1.4301 10 Stk",
+                 tabelle=[dict(pos="1", artikel="MG-01", werkstoff="1.4301", menge="10", text="1 MG-01 1.4301 10")])]
+m = dict(datei="MG-01.stp", artikel="MG-01", profilform="Rechteckrohr", _werkstoff="S235-10219", _werkstoff_auto="STEP")
+pdf_art.anwenden([m], FORMULAR, None, WS)
+assert m["_werkstoff"] == "1.4301" and m["_werkstoff_widerspruch"] == "STEP: S235-10219", m
+pdf_art.anwenden([m], [], None, WS)                 # Formular im Prüfdialog abgewählt: Vorbelegung zurück
+assert m["_werkstoff"] == "S235-10219" and m["_werkstoff_auto"] == "STEP" and "_werkstoff_widerspruch" not in m, m
+ok("Formular-Werkstoff geht vor STEP-Material, Widerspruch sichtbar, Umschalten holt die Vorbelegung zurück")
+ZEICHNUNG = [dict(datei="MG-01.pdf", text="", zeichnungen=[dict(datei="MG-01.pdf", seite=1, artikel="MG-01",
+                                                                werkstoff_text="1.4301", text="Werkstoff 1.4301")])]
+m = dict(datei="MG-01.stp", artikel="MG-01", profilform="Rechteckrohr", _werkstoff="S235-10219",
+         _werkstoff_auto="EK-Einkauf")
+pdf_art.anwenden([m], ZEICHNUNG, WS, WS)
+assert m["_werkstoff"] == "1.4301" and m["_werkstoff_widerspruch"] == "EK-Einkauf: S235-10219", m
+m = dict(datei="MG-01.stp", artikel="MG-01", profilform="Rechteckrohr", _werkstoff="S235-10219")
+pdf_art.anwenden([m], ZEICHNUNG, WS, WS)            # im Prüfdialog gewählt (keine Vorbelegung): bleibt
+assert m["_werkstoff"] == "S235-10219" and "_werkstoff_widerspruch" not in m, m
+ok("Zeichnung geht vor EK-Vorwahl; eine eigene Wahl bleibt")
+teile = [dict(datei="A.stp", profilform="Rechteckrohr", _werkstoff="S235-10219", _werkstoff_auto="STEP"),
+         dict(datei="B.stp", profilform="Rechteckrohr", _werkstoff="1.4301", _werkstoff_auto="STEP"),
+         dict(datei="C.stp", profilform="Rechteckrohr")]
+assert pdf_art.mail_werkstoff(teile, "1.4301") == 1
+assert teile[0]["_werkstoff"] == "1.4301" and teile[0]["_werkstoff_widerspruch"] == "STEP: S235-10219", teile[0]
+assert "_werkstoff_widerspruch" not in teile[1] and "_werkstoff" not in teile[2], teile
+ok("Werkstoff der Mail geht vor STEP-Material (Widerspruch sichtbar)")
+werte = mail_fundstellen.zusammen([("Mail 03.12.", "Werkstoff 1.4301"), ("Mail 01.12.", "Werkstoff S235JR")],
+                                  werkstoffe=WS)
+w = next(x for x in werte if x["feld"] == "werkstoff")
+assert w["wert"] == "1.4301" and w["anders"] == ["Mail 01.12.: S235-10219"], w
+assert "abweichend Mail 01.12.: S235-10219" in mail_fundstellen.hinweis_text(werte)
+pos = ki_auslesen.anfrage(Db(), "Rohr 40x40x3 S235 oder 1.4301, 10 Stk", mit_modell=False)["positionen"]
+assert pos[0]["werkstoff_id"] is None and set(pos[0]["werkstoff_kandidaten"]) == {"S235-10219", "1.4301"}, pos
+ok("Ältere Mail mit anderem Werkstoff als Widerspruch; zwei Werkstoffe in einer Zeile = mehrdeutig")
+print("\nAlle Prüfungen bestanden (P0-3).")
