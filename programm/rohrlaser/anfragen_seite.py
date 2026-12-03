@@ -886,6 +886,8 @@ class AnfragenSeite(QWidget):
         sf = getattr(self, "status_filter", "")
         if sf == "erledigt":
             seit = self._erledigt_seit()
+        elif sf:                        # Zeitraum gilt nur für „Erledigt“, nie für aktive Arbeitslisten (Codex #784)
+            seit = None
         liste = ak.filtern(self.akten, None if sf else self.ordner, self.ich(), self.suche.text(),
                            self.filter_bearbeiter.currentData() or "", self.filter_prio.currentData() or "", seit,
                            vertreten=self.vertreten())
