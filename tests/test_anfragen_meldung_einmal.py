@@ -268,6 +268,14 @@ assert db.einstellung(anfragen_anzeige.EINSTELLUNG) == "nein" and not a.isVisibl
 db.einstellung_setzen(anfragen_anzeige.EINSTELLUNG, "ja")
 seite.neu_laden()
 assert a.isVisible()
+db.nur_lesen = True                     # Lesemodus: Abschalten wirkt trotzdem bis zum Neustart (Codex #800)
+a.abschalten()
+seite.neu_laden()
+assert not a.isVisible() and db.einstellung(anfragen_anzeige.EINSTELLUNG) == "ja"
+db.nur_lesen = False
+a.abgeschaltet = False
+a.aktualisieren()
+assert a.isVisible()
 ok("Ausblenden mit Wahl: 1 Stunde Ruhe, Ruhe bis morgen, Anzeige abschalten")
 a.aktualisieren()
 assert a.isVisible(), "dauerhaft sichtbar, auch wenn das Programm vorn ist"

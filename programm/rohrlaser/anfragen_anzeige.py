@@ -226,6 +226,7 @@ class AnfragenAnzeige(QFrame):
         self.neu_nrn = set()            # gerade dazugekommene Anfragen („+N neu“)
         self.liste_fenster = None
         self._text = ""
+        self.abgeschaltet = False       # „Anzeige abschalten“ im Lesemodus: bis zum Neustart aus
         self._druck = None              # (Mausposition global, Fensterposition) beim Drücken
         self._gezogen = False
         self.position = self._position_lesen()      # vom Benutzer verschobene Stelle (QPoint) oder None
@@ -299,7 +300,7 @@ class AnfragenAnzeige(QFrame):
     def soll_sichtbar(self):
         """Sichtbar, wenn eingeschaltet, etwas offen, nicht ausgeblendet und keine Ruhe – dauerhaft, auch wenn das
         Programm vorn ist (Patrick 03.12.2026)."""
-        if not self._text or self.ausgeblendet is not None or not an(self.f.db):
+        if not self._text or self.ausgeblendet is not None or self.abgeschaltet or not an(self.f.db):
             return False
         if self.ruhe_bis is not None:
             if datetime.datetime.now() < self.ruhe_bis:
@@ -460,9 +461,11 @@ class AnfragenAnzeige(QFrame):
 
     def abschalten(self):
         """Einstellung anfragen_anzeige auf „nein“ (wieder einschalten in Mein Arbeitsplatz → Gemeinsamer Ordner)."""
+        self.abgeschaltet = True        # gilt sofort und bleibt, auch wenn nicht gespeichert werden kann (Lesemodus)
         try:
             if not getattr(self.f.db, "nur_lesen", False):
                 self.f.db.einstellung_setzen(EINSTELLUNG, "nein")
+                self.abgeschaltet = False   # gespeichert: ab jetzt gilt die Einstellung (wieder einschaltbar)
         except Exception:               # noqa: BLE001
             from . import protokoll
             protokoll.warnung("Anfragen: Anzeige konnte nicht abgeschaltet werden")
