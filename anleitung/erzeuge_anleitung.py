@@ -2103,7 +2103,7 @@ def kapitel_angebote(i):
             "aktuell; der IT-Dienstleister kann den Zugriff erlauben.",
             "<b>Viele Mails auf einmal</b> (z. B. nach dem Urlaub): je Abruf kommen höchstens 50 neue Mails, der Rest "
             "beim nächsten Abruf. Schon angelegte Anfragen liest der Abruf nur neu, wenn sich in Outlook ihre "
-            "Mitarbeiter-Kategorie geändert hat (seit 0.9.627); so bleibt jeder Abruf auch bei tausenden Anfragen "
+            "Mitarbeiter-Kategorie geändert hat (seit 0.9.628); so bleibt jeder Abruf auch bei tausenden Anfragen "
             "kurz. Messwerte: Bericht <i>docs/entwicklung/KI_BERICHTE/ANALYSEN/C-2026-001_paket4_lasttest.md</i>.")
 
     i.abschnitt("Neue Anfragen aus dem Anfrage-Ordner", marke="anfragen")
