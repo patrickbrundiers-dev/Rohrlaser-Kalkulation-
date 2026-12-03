@@ -26,7 +26,7 @@ a = Analysis([os.path.join(SPECPATH, "start_auslastung.py")], pathex=[SPECPATH],
              # nur in Funktionen von datenspeicher, die allein die Kalkulation aufruft (kalkulationen, bereitstellen
              # im Serverbetrieb, status, status_werte, letzte_sicherung), hier nie
              hiddenimports=["rohrlaser.update_schluessel", "rohrlaser.lizenz_schluessel", "rohrlaser.pg_lokal",
-                            "rohrlaser.db_kopie", "psycopg", "psycopg_binary"], excludes=["rohrlaser.auslastung", "rohrlaser.datenbank", "rohrlaser.rechnen", "rohrlaser.teilen", "rohrlaser.server_betrieb", "rohrlaser.server_rechnen", "rohrlaser.server_sicherung", "rohrlaser.verbindung_waechter", "rohrlaser.pruef_wiederherstellung", "rohrlaser.dokumente_sicherung", "rohrlaser.pg_abbild", "rohrlaser.etiketten", "rohrlaser.qt_slots", "tkinter", "matplotlib", "numpy", "reportlab", "pypdfium2",
+                            "rohrlaser.db_kopie", "psycopg", "psycopg_binary"], excludes=["rohrlaser.auslastung", "rohrlaser.datenbank", "rohrlaser.rechnen", "rohrlaser.teilen", "rohrlaser.server_betrieb", "rohrlaser.server_auftraege", "rohrlaser.server_sicherung", "rohrlaser.verbindung_waechter", "rohrlaser.pruef_wiederherstellung", "rohrlaser.dokumente_sicherung", "rohrlaser.pg_abbild", "rohrlaser.etiketten", "rohrlaser.qt_slots", "tkinter", "matplotlib", "numpy", "reportlab", "pypdfium2",
                                          "PySide6.QtWebEngineCore", "PySide6.QtQml", "PySide6.QtQuick",
                                          "PySide6.Qt3DCore", "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets"],
              noarchive=False)

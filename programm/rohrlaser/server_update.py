@@ -87,7 +87,7 @@ def vor_heben_sichern(db, version, warten_s=None, melden=None, schlafen=time.sle
         if time.monotonic() >= ende:
             raise UpdateFehler(
                 f"Der Server-Dienst hat die Sicherung vor dem Update nicht innerhalb von {max(1, round(warten_s / 60))} min "
-                "gemacht. Läuft am Server die Aufgabe „Rohrlaser-Server Rechner“ mit der neuen Version? Sonst am "
+                "gemacht. Läuft am Server die Aufgabe „Rohrlaser-Server Dienst“ mit der neuen Version? Sonst am "
                 f"Server sichern: Server sichern --ordner <Server-Ordner> --anlass {ANLASS}, dann innerhalb von "
                 f"{FRISCH_MIN} min erneut starten. Der Server bleibt bis dahin auf Version {info.get('programm')}.")
         schlafen(2.0)
@@ -109,10 +109,10 @@ def notsicherung(db, info, version, nr, melden):
     except OSError as e:                # pg_abbild.AbbildFehler gehört dazu
         raise UpdateFehler(
             f"Der Server-Dienst hat die Sicherung vor dem Update nicht angenommen, und die Sicherung an diesem "
-            f"Arbeitsplatz ist misslungen ({e}). Bitte am Server die Aufgabe „Rohrlaser-Server Rechner“ neu starten. "
+            f"Arbeitsplatz ist misslungen ({e}). Bitte am Server die Aufgabe „Rohrlaser-Server Dienst“ neu starten. "
             f"Der Server bleibt bis dahin auf Version {info.get('programm')}.") from e
     text = (f"Server-Dienst nahm die Sicherung nicht an; Sicherung am Arbeitsplatz {abbild} (geprüft vollständig). "
-            "Bitte am Server die Aufgabe „Rohrlaser-Server Rechner“ prüfen.")
+            "Bitte am Server die Aufgabe „Rohrlaser-Server Dienst“ prüfen.")
     _protokoll(db, f"Update {info.get('programm')} → {version}: {text}", str(nr))
     return text
 

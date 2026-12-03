@@ -59,7 +59,8 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Files]
 ; wie das ZIP, ohne Portabel.ini und Daten; IT-Handbuch und Anleitungen liegen schon im Programmordner
-Source: "{#Quelle}\*"; DestDir: "{app}"; Excludes: "\Portabel.ini,\Netz-intern.txt,\Daten,\Angebote,\_update"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Patrick 02.12.2026: der Server rechnet nie – das Messprogramm STEP-Import (CAD-Kern) kommt nicht auf den Server
+Source: "{#Quelle}\*"; DestDir: "{app}"; Excludes: "\Portabel.ini,\Netz-intern.txt,\Daten,\Angebote,\_update,\STEP-Import"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Kurzbefehl „Server …“ für die Befehle aus dem IT-Handbuch (statt %RL%)
 Source: "Server.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Server-Assistent.cmd"; DestDir: "{app}"; Flags: ignoreversion
@@ -82,6 +83,9 @@ Name: "{autoprograms}\{#Name} – Programm (Lizenz)"; Filename: "{app}\{#Exe}"
 ; Windows-Dienst der Datenbank wieder starten, wenn er vor dem Update lief (gestoppt in PrepareToInstall)
 Filename: "{sys}\net.exe"; Parameters: "start ""{#Dienst}"""; Check: DienstWarAn; Flags: runhidden waituntilterminated
 Filename: "{sys}\schtasks.exe"; Parameters: "/Run /TN ""Rohrlaser-Server starten"""; Check: HatServer; Flags: runhidden waituntilterminated
+Filename: "{sys}\schtasks.exe"; Parameters: "/Run /TN ""Rohrlaser-Server Dienst"""; Check: HatServer; Flags: runhidden waituntilterminated
+; Einrichtung bis 0.9.612: alte Aufgabe „Rohrlaser-Server Rechner“ startet den Dienst (ohne Rechnen), bis der
+; Assistent die Aufgaben neu einrichtet (gibt es sie nicht, schlägt dieser Aufruf still fehl)
 Filename: "{sys}\schtasks.exe"; Parameters: "/Run /TN ""Rohrlaser-Server Rechner"""; Check: HatServer; Flags: runhidden waituntilterminated
 Filename: "{app}\{#Exe}"; Parameters: "--server-assistent"; Description: "Server jetzt einrichten (Assistent)"; Flags: nowait postinstall skipifsilent; Check: not HatServer
 Filename: "{app}\{#Exe}"; Parameters: "--server-assistent"; Description: "Einrichtungs-Assistent öffnen (Server ist schon eingerichtet)"; Flags: nowait postinstall skipifsilent unchecked; Check: HatServer
@@ -89,7 +93,7 @@ Filename: "{app}\{#Exe}"; Parameters: "--server-assistent"; Description: "Einric
 [Code]
 // Der Assistent schreibt Server-Ordner und Port nach Server-Ordner.txt neben die .exe (server_assistent.merken).
 // Vor dem Überschreiben wird der Server gestoppt, sonst wären postgres.exe und die DLLs gesperrt; danach startet
-// ihn [Run] über die Aufgabenplanung wieder. Die geplanten Aufgaben (Rechner-Dienst, Sicherung) werden ebenfalls angehalten.
+// ihn [Run] über die Aufgabenplanung wieder. Die geplanten Aufgaben (Server-Dienst, Sicherung) werden ebenfalls angehalten.
 var
   Ordner, Port: String;
   DienstLief: Boolean;
@@ -144,6 +148,7 @@ var
   Code: Integer;
 begin
   Result := '';
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "Rohrlaser-Server Dienst"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "Rohrlaser-Server Rechner"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "Rohrlaser-Server Sicherung"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   DienstAnhalten();
@@ -175,6 +180,10 @@ begin
              'mit einer frischen Sicherung im Server-Ordner ' + Ordner + '.', mbInformation, MB_OK);
   end;
 end;
+
+[InstallDelete]
+; Patrick 02.12.2026: Messprogramm einer älteren Server-Installation entfernen (der Server rechnet nie)
+Type: filesandordirs; Name: "{app}\STEP-Import"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"

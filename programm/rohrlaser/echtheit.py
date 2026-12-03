@@ -25,6 +25,7 @@ PROGRAMME = ("Rohrlaser-Angebotskalkulation.exe", "STEP-Import/STEP-Import.exe")
 MODUL_ENDUNGEN = (".pyd", ".so")
 FREMD_ENDUNGEN = (".py", ".pyc", ".pyd", ".so")   # zusätzliche Dateien in _internal/rohrlaser: verdächtig
 ORDNER_EIGEN = "_internal/rohrlaser"
+MESSPROGRAMM_ORDNER = "STEP-Import"
 
 
 def eigen(rel):
@@ -71,6 +72,10 @@ def pruefen(ordner, schluessel=None):
         return "Dateiliste Update.json unlesbar"
     if not eigene:
         return "Dateiliste Update.json ohne eigene Programmdateien"
+    # Server-Installation (Patrick 02.12.2026): das Messprogramm STEP-Import gehört nie auf den Server. Fehlt der
+    # Ordner ganz, ist das kein Befund (fehlt nur ein Teil davon, schon)
+    if not (ordner / MESSPROGRAMM_ORDNER).exists():
+        eigene = {rel: sha for rel, sha in eigene.items() if not rel.startswith(MESSPROGRAMM_ORDNER + "/")}
     befunde = []
     for rel, soll in sorted(eigene.items()):
         try:
