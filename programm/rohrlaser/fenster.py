@@ -3698,11 +3698,28 @@ class Hauptfenster(QMainWindow):
             self.online_uhr.timeout.connect(lambda: self.onlinepreise_auto("uhr"))
             self.online_uhr.start(3_600_000)
             self.tempo_starten()
+            # Plan B Server-/Netzausfall (02.12.2026, B4): vor vollem Laufwerk warnen, nicht erst beim Speicherfehler
+            from .notbetrieb import SpeicherMelder
+            self.speicher_melder = SpeicherMelder(self.db.pfad.parent)
+            self.speicher_uhr = QTimer(self)
+            self.speicher_uhr.timeout.connect(self.speicher_pruefen)
+            self.speicher_uhr.start(300_000)
+            QTimer.singleShot(5_000, self.speicher_pruefen)
+            from . import notbetrieb_fenster            # Statusanzeige, Spiegel, Hinweise (Plan B)
+            notbetrieb_fenster.einrichten(self)
             QTimer.singleShot(0, self._start_messen)       # Startzeit ins Tempo-Protokoll (Plan 10.11.2026)
             z = self.lizenz.zustand if self.lizenz else None
             if z is not None and z.start_hinweis and (z.hinweis or z.grund):
                 QTimer.singleShot(400, lambda: QMessageBox.warning(self, "Lizenz", f"{z.hinweis or z.grund}\n\n"
                                                                                   "Mehr unter Hilfe → Lizenz …"))
+
+    def speicher_pruefen(self):
+        """Alle 5 Minuten: freien Platz im Datenordner prüfen, bei schlechterer Stufe einmal melden."""
+        melder = getattr(self, "speicher_melder", None)
+        erg = melder.pruefen() if melder is not None else None
+        if erg:
+            self.meldung(erg[0], fehler=erg[1])
+        return erg
 
     def _start_messen(self):
         """Programmstart bis Fenster bereit (erste Ereignisrunde nach dem Zeigen) als Messung ins tempo.log."""
@@ -5136,6 +5153,11 @@ class Hauptfenster(QMainWindow):
                 rollen.SITZUNG.kuerzel = self.db.server.kuerzel
             self.rechte_anwenden()
             return True
+        if self.db.notbetrieb is not None:  # Notbetrieb: offline mit dem Server-Kürzel angemeldet (Plan B 02.12.2026)
+            if rollen.SITZUNG is not None:
+                rollen.SITZUNG.kuerzel = self.db.notbetrieb.get("kuerzel", "")
+            self.rechte_anwenden()
+            return True
         if self.stumm or not self.anmeldung.pflicht():
             return True
         from PySide6.QtWidgets import QDialog
@@ -5855,12 +5877,16 @@ class Hauptfenster(QMainWindow):
         self.meldung(text)
         if not self.stumm:
             m = QMessageBox(QMessageBox.Information, "Datenbank", text, parent=self)
-            verbinden = zurueck = ablage = verwaltung = uebertragen = None
+            verbinden = zurueck = ablage = verwaltung = uebertragen = notbetrieb_ = None
+            if self.db.server is not None or self.db.notbetrieb is not None:     # Plan B 02.12.2026
+                notbetrieb_ = m.addButton("Server, Netz und Notbetrieb …", QMessageBox.ActionRole)
             if self.db.server is not None and self.db.server.verwalter:     # Patrick 29.11.: 200+ Angebote per Knopf
                 from . import server_uebertragen
                 if server_uebertragen.lokal_vorhanden(self.db.pfad) is not None:
                     uebertragen = m.addButton("Lokale Daten auf den Server übertragen …", QMessageBox.ActionRole)
-            if self.ist_hauptadmin_oder_frei():     # Umstellen der Betriebsart (Serverversion S1)
+            if self.db.notbetrieb is not None:      # im Notbetrieb wird die Betriebsart nicht umgestellt
+                pass
+            elif self.ist_hauptadmin_oder_frei():     # Umstellen der Betriebsart (Serverversion S1)
                 if self.db.server is None:
                     verbinden = m.addButton("Mit dem Server verbinden …", QMessageBox.ActionRole)
                 else:
@@ -5873,7 +5899,10 @@ class Hauptfenster(QMainWindow):
             m.addButton(QMessageBox.Close)
             m.exec()
             from . import server_dialog
-            if uebertragen is not None and m.clickedButton() is uebertragen:
+            if notbetrieb_ is not None and m.clickedButton() is notbetrieb_:
+                from . import notbetrieb_fenster
+                notbetrieb_fenster.status_dialog(self)
+            elif uebertragen is not None and m.clickedButton() is uebertragen:
                 server_dialog.lokal_uebertragen(self)
             elif verwaltung is not None and m.clickedButton() is verwaltung:
                 self.serververwaltung()

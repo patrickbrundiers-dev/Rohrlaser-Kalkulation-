@@ -96,12 +96,19 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - PostgreSQL ist die einzige Datenbank für Hauptdaten (je PC eingebettet oder zentraler Server);
   SQLite nur als Austausch- und Sicherungsformat.
 - KI-Funktionen im Programm: **nie ins Internet**, alles lokal (keine Cloud-APIs, Modelle nur per Datei/Netzwerkordner).
-- Das Programm (Kalkulation, Server, Rechner-Dienst, Auslastung) **kommuniziert nie mit dem Internet und baut keine
+- Das Programm (Kalkulation, Server, Server-Dienst, Auslastung) **kommuniziert nie mit dem Internet und baut keine
   Verbindung nach außen auf** (Patrick 01.12.2026): nur dieser PC und das Firmennetz. `netzschutz.aktivieren()` sperrt
   Python-Sockets zu öffentlichen Zielen; keine neuen Internet-Codepfade (kein urllib/requests/Browser-Link nach außen).
+- Notbetrieb im Serverbetrieb (Patrick 02.12.2026): bei Server-/Netzausfall arbeitet der Platz mit einem lokalen
+  Spiegel im eingebetteten PostgreSQL (`notbetrieb.py`), Offline-Anmeldung **14 Tage**; Rückübertragung nie still
+  überschreibend (Konflikt mit beiden Fassungen). Kein Start-Rückfall auf die alte lokale Datenbank.
 - Wird ein eigenes Modul in `programm/rohrlaser` oder `programm/step_messung` gelöscht, seinen Namen in
   `update.FRUEHERE_MODULE` eintragen: sonst gilt eine liegengebliebene alte Datei als fremd und das Programm startet
   im Lesemodus (Supportpaket 02.12.2026, `update_netz`).
+- **Der Server rechnet nie** (Patrick 02.12.2026, #767): STEP/IGES-Messung, Geometrie, Abwicklung, Vorschauen und
+  Kalkulation nur am Arbeitsplatz. Der Server-Dienst (`server_auftraege`) kennt nur Infrastruktur-Aufträge
+  (`uebernahme`, `server_update`, CHECK in der DB); Server-Setup/-Update ohne `STEP-Import/`. Keine Rechenaufträge,
+  keine STEP-Caches am Server wieder einführen.
 - Updates (Desktop, Server, Auslastung) **nur aus signierten `.rlupdate`-Dateien** (lokal, USB oder Firmennetz-Ordner);
   keine Suche im Internet, kein GitHub-Download, keine Online-Lizenzprüfung, keine Option „Signatur ignorieren“.
 
