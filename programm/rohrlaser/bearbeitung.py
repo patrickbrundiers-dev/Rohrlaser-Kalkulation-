@@ -21,7 +21,7 @@ KLASSEN = {"klein": 0, "mittel": 1, "groß": 2}
 KLASSE_NAME = ("klein", "mittel", "groß")
 # Zeitanteile ohne eigene Kontur (rechnen.ZEITANTEILE), in dieser Reihenfolge
 REST_ANTEILE = (("gravur", "Gravur"), ("gravur_anbau", "Gravur Anbauteile"), ("ecken", "Ecken"),
-                ("d3", "Mehrzeit 3D"), ("doppel", "Anschlag doppelt"), ("anfahrweg", "Anfahrweg"),
+                ("d3", "Mehrzeit 3D"), ("doppel", "Anschlag doppelt / Lippen"), ("anfahrweg", "Anfahrweg"),
                 ("abfall", "Abfall zerteilen"), ("drehen", "Drehen je Seitenwechsel"), ("messen", "Messzyklen"),
                 ("neben", "Nebenzeit je Teil"), ("entnahme", "Entnahme von Hand"))
 OHNE_GAS = ("anfahren", "neben", "drehen", "messen", "entnahme")       # wie rechnen.OHNE_GAS

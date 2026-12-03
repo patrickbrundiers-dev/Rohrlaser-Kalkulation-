@@ -150,7 +150,11 @@ def flaeche_berechnet(p):
 def wand_schneiden(p):
     """Wandstärke für die Schneiddaten (Schneidzeit, Vorschub, Gas): die größte Wandstärke des Profils, also die
     größere von Wandstärke und Wandstärke max.; ohne Wandstärke max. bei Normprofilen die Flanschdicke der Tabelle
-    (Träger, T, UPN). None ohne beide Werte."""
+    (Träger, T, UPN). None ohne beide Werte. Halfenschiene: die Wand (die dicken Lippen rechnet die Laserzeit
+    getrennt, rechnen.halfen_lippen, Patrick 03.12.2026)."""
+    if str(p.get("profil_id") or "").startswith(normprofile.HALFEN_NAME) and isinstance(p.get("wand"), (int, float)) \
+            and p.get("form") == "C-Profil":
+        return p["wand"]
     werte = [w for w in (p.get("wand"), p.get("wand_max")) if isinstance(w, (int, float))]
     if not isinstance(p.get("wand_max"), (int, float)):
         n = normprofile.daten(p.get("profil_id"))
