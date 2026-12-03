@@ -40,7 +40,7 @@ def _menue_befehle(f):
 
 def eintraege(f):
     """Ziele der Palette im Hauptfenster f."""
-    from . import einstellungen_ordnung
+    from . import einstellungen_ordnung, funktionen
     from .stammdaten import EINSTELLUNGEN
     aus = []
     for i in range(f.reiter.count()):
@@ -50,7 +50,7 @@ def eintraege(f):
         aus.append(Eintrag("Reiter", f.reiter.tabText(i), "Reiter öffnen",
                            lambda seite=seite: f.reiter.setCurrentWidget(seite)))
     for name, a in _menue_befehle(f):
-        if a.isEnabled():
+        if a.isEnabled() and a.isVisible():       # ausgeblendete Menüpunkte (Funktion aus) nicht anbieten
             kurz = a.shortcut().toString()
             aus.append(Eintrag("Befehl", a.text().replace("&", ""), f"Menü {name}" + (f" · {kurz}" if kurz else ""),
                                lambda a=a: a.trigger()))
@@ -78,12 +78,15 @@ def eintraege(f):
                                    lambda seite=seite, wert=wert: _stammdaten(f, seite, wert)))
     for e in EINSTELLUNGEN:
         if e.gruppe == "Frachtkosten":      # stehen nicht in den Vorgaben, sondern im Reiter Frachtkosten
-            if getattr(f, "fracht", None) is not None:
+            if getattr(f, "fracht", None) is not None and funktionen.an("funktion_fracht"):
                 aus.append(Eintrag("Einstellung", e.titel, "Frachtkosten → Historie, Einstellungen",
                                    lambda e=e: _fracht_einstellung(f, e.titel)))
             continue
-        seiten = einstellungen_ordnung.seiten_von(e.name)
-        if not seiten:                      # intern (z. B. zuletzt gewählter CSV-Ordner)
+        # nur Seiten, auf denen die Einstellung gerade zu sehen ist (A-2026-004 Ergänzung A: Einstellungen
+        # ausgeschalteter Bereiche und Funktionen sind kein Treffer)
+        seiten = [k for k in einstellungen_ordnung.seiten_von(e.name)
+                  if funktionen.seite_an(k) and funktionen.einstellung_zeigen(e.name, k)]
+        if not seiten:                      # intern (z. B. zuletzt gewählter CSV-Ordner) oder ausgeschaltet
             continue
         aus.append(Eintrag("Einstellung", e.titel, f"Einstellungen → {einstellungen_ordnung.SEITE[seiten[0]].titel}",
                            lambda e=e: _einstellung(f, e.titel, e.name)))
