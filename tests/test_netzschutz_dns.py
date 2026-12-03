@@ -6,7 +6,6 @@ nach außen (die echte connect-Funktion und die Namensauflösung werden durch Sp
 - SYS-005: ziel_pruefen (libpq) gibt die geprüfte Adresse als hostaddr zurück und weist nicht auflösbare Namen ab;
   db_verbindung gibt hostaddr an libpq weiter;
 - SYS-003: UNC mit WebDAV-Zusatz (\\\\host@SSL\\…, @Port, [IPv6], ipv6-literal.net) wird wie der Rechner selbst geprüft;
-  beim Eintragen wird ein nicht auflösbarer Rechner abgewiesen;
 - SYS-004: jede Einstellung mit einem Netzwerkpfad nach außen wird beim Speichern abgewiesen und ein alter Eintrag
   beim Lesen nicht benutzt (Kalkulation und Auslastung);
 - SYS-006: sendmsg wird geprüft; 6to4 zählt die eingebettete IPv4-Adresse, Teredo ist nie intern;
@@ -145,10 +144,10 @@ try:
         assert not ns.pfad_intern(pfad), pfad
     for pfad in (r"\\10.1.2.3@SSL\f", r"\\server.firma.test\f", r"C:\Daten", "", r"\\fe80--1s3.ipv6-literal.net\f"):
         ns.pfad_pruefen(pfad)
-    assert gesperrt(ns.pfad_pruefen, r"\\gibtsnicht.test\f")           # Eintragen: unbekannter Rechner nein
-    ns.pfad_pruefen(r"\\gibtsnicht.test\f", unbekannt_ok=True)
-    assert ns.pfad_intern(r"\\gibtsnicht.test\f")                       # Benutzen: Windows findet ihn auch nicht
-    ok("UNC: WebDAV-Zusatz, [IPv6] und ipv6-literal geprüft, unbekannter Rechner beim Eintragen abgewiesen (SYS-003)")
+    ns.pfad_pruefen(r"\\gibtsnicht.test\f")            # gerade nicht auflösbar (Server-Assistent): geht durch
+    assert gesperrt(ns.pfad_pruefen, r"\\gibtsnicht.test\f", unbekannt_ok=False)
+    assert ns.pfad_intern(r"\\gibtsnicht.test\f")
+    ok("UNC: WebDAV-Zusatz, [IPv6] und ipv6-literal werden als Rechner geprüft (SYS-003)")
 
     # ------------------------------------------------------------ SYS-004: Einstellungen (Kalkulation, Auslastung)
     ns._PFAD_MERKER.clear()

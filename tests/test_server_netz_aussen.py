@@ -108,10 +108,8 @@ ok("PostgreSQL-Verbindung (libpq) nur im Firmennetz, geprüft vor dem Verbinden"
 assert ns.unc_rechner(r"\\srv01\Ablage\x") == "srv01" and ns.unc_rechner("//nas/a") == "nas"
 assert ns.unc_rechner(r"D:\Ablage") == "" and ns.unc_rechner(r"\\?\C:\x") == ""
 assert gesperrt(ns.pfad_pruefen, r"\\8.8.8.8\Freigabe")
-for p in (r"\\192.168.1.10\Ablage", r"\\127.0.0.1\x", r"D:\Sicherung", ""):
+for p in (r"\\192.168.1.10\Ablage", r"\\127.0.0.1\x", r"D:\Sicherung", "", r"\\gibt-es-nicht.invalid\x"):
     ns.pfad_pruefen(p)
-assert gesperrt(ns.pfad_pruefen, r"\\gibt-es-nicht.invalid\x")    # Eintragen: unbekannter Rechner nein (SYS-003)
-assert ns.pfad_intern(r"\\gibt-es-nicht.invalid\x")               # Benutzen: Windows findet ihn auch nicht
 assert ns.unc_rechner(r"\\?\UNC\8.8.8.8\Freigabe") == "8.8.8.8" and ns.unc_rechner(r"\\?\unc\nas\x") == "nas"
 assert gesperrt(ns.pfad_pruefen, r"\\?\UNC\8.8.8.8\Freigabe")
 assert not ns.pfad_intern(r"\\8.8.8.8\x") and ns.pfad_intern(r"\\192.168.1.2\x") and ns.pfad_intern(r"D:\x")

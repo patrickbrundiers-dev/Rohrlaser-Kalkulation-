@@ -155,14 +155,15 @@ def unc_host(rechner):
     return h
 
 
-def pfad_pruefen(pfad, unbekannt_ok=False):
+def pfad_pruefen(pfad, unbekannt_ok=True):
     """Netzwerkpfad (Ablage, Sicherungsziel, gemeinsamer Ordner, Update-Ordner …) vor dem Eintragen prüfen: ein
     UNC-Pfad muss auf einen Rechner im Firmennetz zeigen (Windows-Dateifreigaben und WebDAV laufen nicht über
     Python-Sockets). NachAussenGesperrt sonst. Wirkt unabhängig davon, ob der Netzschutz im Prozess aktiv ist.
 
     Geprüft wird der Rechnername ohne WebDAV-Zusatz (\\\\server@SSL@443\\… -> server, Audit SYS-003). Ein Name,
-    der sich nicht auflösen lässt, wird beim Eintragen abgewiesen; unbekannt_ok=True (Benutzen eines gespeicherten
-    Pfads, pfad_intern) lässt ihn durch – Windows löst dann genauso wenig auf und der Zugriff scheitert selbst."""
+    der sich gerade nicht auflösen lässt, geht durch (Server-Assistent: eigener Name ist vor dem DNS-Eintrag oft noch
+    unbekannt; Windows löst ihn dann genauso wenig auf, und pfad_intern prüft vor jeder Benutzung erneut);
+    unbekannt_ok=False weist ihn ab."""
     rechner = unc_rechner(pfad)
     if not rechner:
         return
@@ -197,7 +198,7 @@ def pfad_intern(pfad):
     if alt is not None and jetzt - alt[0] < PFAD_MERKEN_S:
         return alt[1]
     try:
-        pfad_pruefen(pfad, unbekannt_ok=True)
+        pfad_pruefen(pfad)
         ok = True
     except NachAussenGesperrt:
         ok = False
@@ -210,7 +211,7 @@ def wert_pruefen(wert):
     Audit SYS-004): NachAussenGesperrt bei einem Rechner außerhalb des Firmennetzes. Ein gerade nicht auflösbarer
     Name wird hier durchgelassen (Abgleich, Rechner aus); beim Benutzen prüft pfad_intern erneut."""
     for text in _texte(wert):
-        pfad_pruefen(text, unbekannt_ok=True)
+        pfad_pruefen(text)
 
 
 def wert_intern(wert):
