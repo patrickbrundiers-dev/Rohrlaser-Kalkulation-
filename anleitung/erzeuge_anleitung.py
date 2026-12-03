@@ -1571,6 +1571,13 @@ def kapitel_angebote(i):
             "<i>Technik</i> (Erkannt/Fehlt, technische Angaben mit Fundstelle, Vormessung; ein ! am Reiter heißt: "
             "es fehlen Angaben) und <i>Verlauf</i> (Chronik und jede Änderung, wer sie wann gemacht hat). Im Kopf "
             "steht zusätzlich die letzte Aktivität und die Mail-Art als Kennzeichen.",
+            "<b>Aktionsleiste unten</b>: links der Bearbeiter, dann die zwei, drei Aktionen, die gerade passen (Neu: "
+            "Kalkulieren, Keine Anfrage …; In Bearbeitung: Bearbeiter ändern, Als erledigt markieren), daneben "
+            "<b>Weitere Aktionen ▾</b> (Zuweisen …, Aus letztem Angebot, Notiz …, Bearbeitungsstand …, Priorität, "
+            "Zurückgeben, abgesetzt am Ende Löschen …) und ganz rechts blau die Hauptaktion (Neu: <i>Übernehmen ↵</i>, "
+            "In Bearbeitung: <i>Kalkulieren ↵</i>, Erledigt: <i>Wieder öffnen</i>, Gelöscht: <i>Wiederherstellen</i>). "
+            "Was gerade nicht geht, ist ausgegraut; der Mauszeiger darauf sagt warum (z. B. Lesemodus, nur der "
+            "Bearbeiter). <i>Abwesenheit …</i> steht im Menü ⋯ oben.",
             "<b>Übernehmen</b>: Bearbeiter wählen (Vorgabe: ich), Knopf oder Enter. Übernahmezeit und Bearbeiter "
             "werden gespeichert, die Anfrage wandert nach In Bearbeitung, die Originale im Anfrage-Ordner kommen in "
             "dessen versteckten Unterordner <i>.uebernommen</i> (nichts wird gelöscht). Übernehmen zwei Kollegen "
@@ -1900,7 +1907,7 @@ def kapitel_angebote(i):
             "Anruf) beendet „wartet auf Kunde“ und zeigt <i>Rückmeldung des Kunden vom … bearbeiten</i> (ohne Frist), "
             "bis jemand handelt (Wartezustand, Rückfrage, neues Angebot, Erledigt). Ob und wann ein Angebot als "
             "angenommen, abgelehnt oder abgelaufen gilt, entscheidet die Anfrageverwaltung nicht selbst.",
-            "<b>Abwesenheit …</b> (Knopf unten, Fenster <i>Abwesenheit und Vertretung</i>): Mitarbeiter, Zeitraum "
+            "<b>Abwesenheit …</b> (Menü ⋯ über der Liste, Fenster <i>Abwesenheit und Vertretung</i>): Mitarbeiter, Zeitraum "
             "und Vertretung. Die Vertretung sieht die "
             "Anfragen des Kollegen im Zeitraum unter <i>Meine</i> und im Zähler, der Kopf zeigt „MK (Vertretung für "
             "PB)“. Ohne Vertretung steht im Kopf „PB ist abwesend und hat keine Vertretung“. <i>Abwesenheit "

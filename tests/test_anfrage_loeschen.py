@@ -161,7 +161,7 @@ assert seite.zusammenfuehren([nr["rohr_b"]], bestaetigt=True)
 karte.neu_laden(erzwingen=True)
 assert sorted(Path(x.ordner).name for x in karte.anfragen) == ["rohr_a", "rohr_c"], karte.anfragen
 seite.waehlen(nr["rohr_c"])
-assert seite.k_loeschen.isVisibleTo(seite) and not seite.k_herstellen.isVisibleTo(seite)
+assert seite.aktion("loeschen").sichtbar and not seite.aktion("wiederherstellen").sichtbar
 assert seite.loeschen("Test") is not None
 karte.neu_laden(erzwingen=True)
 assert [Path(x.ordner).name for x in karte.anfragen] == ["rohr_a"] and len(seite.akten) == 3
@@ -169,8 +169,8 @@ assert seite.zaehler[ak.GELOESCHT].text().endswith("1"), seite.zaehler[ak.GELOES
 seite.ordner_waehlen(ak.GELOESCHT)
 assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 0).text() == nr["rohr_c"]
 seite.waehlen(nr["rohr_c"])
-assert "Gelöscht" in seite.detail_text(html=True) and seite.k_herstellen.isVisibleTo(seite)
-assert not seite.k_loeschen.isVisibleTo(seite) and not seite.k_wieder.isVisibleTo(seite)
+assert "Gelöscht" in seite.detail_text(html=True) and seite.aktion("wiederherstellen").sichtbar
+assert not seite.aktion("loeschen").sichtbar and not seite.aktion("wieder").sichtbar
 assert seite.wiederherstellen().status == ak.NEU and seite.ordner == ak.NEU
 assert seite.zaehler[ak.GELOESCHT].text().endswith("0")
 ok("Seite: Zusammenführen und Löschen legen die Originale weg, Ordner „Gelöscht“, Wiederherstellen")

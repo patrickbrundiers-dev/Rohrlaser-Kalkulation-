@@ -243,7 +243,7 @@ assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 2).text() == "Anf
 assert ak.wurzel(db) == tmp / "prog" / ak.ORDNER
 nr = seite.akten[0].nr
 assert seite.waehlen(nr) is not None and "Bitte 5 Stück" in seite.detail_text()
-assert seite.k_uebernehmen.isVisibleTo(seite) and not seite.k_erledigt.isVisibleTo(seite)
+assert seite.aktion("uebernehmen").sichtbar and not seite.aktion("erledigen").sichtbar
 ok("Seite Anfragen: Zähler, Liste, Lesebereich mit Mailtext; Akten neben der Datendatei ohne gemeinsamen Ordner")
 
 seite.prioritaet("hoch")

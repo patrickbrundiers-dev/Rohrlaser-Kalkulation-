@@ -141,10 +141,8 @@ class AnfragenSeite(QWidget):
         from . import anfragen_detail      # A-2026-004 Paket 5: Kopf, Band „Nächster Schritt“, Reiter
         rechts = anfragen_detail.aufbauen(self)
         rl = self.detail_layout
-        zeile = QHBoxLayout()
         self.wahl_bearbeiter = QComboBox()
         self.wahl_bearbeiter.setToolTip("Bearbeiter für Übernehmen bzw. Bearbeiter ändern")
-        zeile.addWidget(self.wahl_bearbeiter)
         self.k_uebernehmen = QPushButton("Übernehmen")
         self.k_uebernehmen.setObjectName("primaer")
         self.k_uebernehmen.setToolTip("Anfrage für den gewählten Bearbeiter übernehmen (Enter)")
@@ -162,17 +160,11 @@ class AnfragenSeite(QWidget):
         self.k_letztes.setToolTip("Neues Angebot mit den Positionen des letzten Angebots dieser Teile, mit der Anfrage "
                                   "verknüpft")
         self.k_letztes.clicked.connect(lambda: self.aus_letztem_angebot())
-        for b in (self.k_uebernehmen, self.k_zuweisen, self.k_bearbeiter, self.k_kalkulieren, self.k_letztes):
-            zeile.addWidget(b)
-        zeile.addStretch(1)
-        rl.addLayout(zeile)
-        zeile = QHBoxLayout()
         self.wahl_prio = QComboBox()
         for p in ak.PRIORITAETEN:
             self.wahl_prio.addItem(ak.PRIORITAET_TEXT[p], p)
         self.wahl_prio.setToolTip("Priorität")
         self.wahl_prio.activated.connect(lambda _i: self.prioritaet(self.wahl_prio.currentData()))
-        zeile.addWidget(self.wahl_prio)
         self.k_notiz = QPushButton("Notiz …")
         self.k_notiz.clicked.connect(lambda: self.notiz())
         self.k_stand = QPushButton("Bearbeitungsstand …")
@@ -208,15 +200,16 @@ class AnfragenSeite(QWidget):
                                    "bei der Vertretung unter „Meine“ (gilt an allen Plätzen)")
         self.k_abwesend.clicked.connect(lambda: self.abwesenheit_dialog())
         anfragen_detail.band_einhaengen(self, self.k_rueckfrage, self.k_warten)
-        for b in (self.k_notiz, self.k_stand, self.k_keine):
-            zeile.addWidget(b)
-        zeile.addStretch(1)
-        rl.addLayout(zeile)
-        zeile = QHBoxLayout()           # zweite Zeile: sonst wird die Seite breiter als ein maximiertes Fenster (1280)
-        for b in (self.k_zurueck, self.k_erledigt, self.k_wieder, self.k_loeschen, self.k_herstellen, self.k_abwesend):
-            zeile.addWidget(b)
-        zeile.addStretch(1)
-        rl.addLayout(zeile)
+        from . import anfragen_leiste       # A-2026-004 Paket 6: eine Aktionsleiste statt drei Knopfzeilen
+        rl.addWidget(anfragen_leiste.aufbauen(self, (
+            self.k_uebernehmen, self.k_zuweisen, self.k_bearbeiter, self.k_kalkulieren, self.k_letztes, self.wahl_prio,
+            self.k_notiz, self.k_stand, self.k_keine, self.k_zurueck, self.k_erledigt, self.k_wieder, self.k_loeschen,
+            self.k_herstellen, self.k_abwesend)))
+        self.seitenmenue.addSeparator()     # Abwesenheit betrifft Mitarbeiter, nicht die Anfrage: Menü ⋯
+        q = self.seitenmenue.addAction("Abwesenheit …", lambda: anfragen_leiste.ausfuehren(self, "abwesenheit"))
+        q.setToolTip(self.k_abwesend.toolTip())
+        q.setObjectName("aktion_abwesenheit")
+        self.aktion_abwesenheit = q
         teiler.addWidget(rechts)
         teiler.setStretchFactor(0, 2)
         teiler.setStretchFactor(1, 3)
@@ -1138,6 +1131,11 @@ class AnfragenSeite(QWidget):
         from . import anfragen_detail
         return anfragen_detail.detail_text(self, html)
 
+    def leiste_aktionen(self):
+        """(Hauptaktion, sichtbare Knöpfe, Menüeinträge) der Aktionsleiste als Kennungen (Paket 6)."""
+        from . import anfragen_leiste
+        return anfragen_leiste.leiste_aktionen(self)
+
     def reiter_texte(self):
         """Titel der Reiter rechts mit Zählern (Übersicht, E-Mails (n), Dateien (n), Technik, Verlauf (n))."""
         from . import anfragen_detail
@@ -1517,6 +1515,9 @@ class AnfragenSeite(QWidget):
             i = self.wahl_bearbeiter.findData(vorschlag)
             if i >= 0:
                 self.wahl_bearbeiter.setCurrentIndex(i)
+        from . import anfragen_leiste
+        anfragen_leiste.abgleichen(self)
+        self.aktion_abwesenheit.setEnabled(self.k_abwesend.isEnabled())
 
     def _link(self, url):
         a = self.akte()

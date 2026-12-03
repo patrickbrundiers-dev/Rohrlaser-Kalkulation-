@@ -4,7 +4,7 @@
      gewählt“
   D2 Band „Nächster Schritt“: nächste Aktion mit Stufe, Rückfrage …/Wartet … im Band, Warten beenden nur im
      Wartezustand (Klick beendet ihn), Erledigt ohne Band
-  D3 Reiter: Übersicht · Dokumente & Mails · Technik · Verlauf; Erkannt/Fehlt im Reiter Technik, Verlauf nicht mehr
+  D3 Reiter: Übersicht (Karten) · E-Mails · Dateien · Technik · Verlauf mit Zählern; Erkannt/Fehlt in Technik, Verlauf nicht
      in der Übersicht
 
 Aufruf: python tests/test_anfragen_redesign_p5.py   (ohne Bildschirm: QT_QPA_PLATFORM=offscreen)

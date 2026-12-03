@@ -109,7 +109,8 @@ QLabel#nebentext { color: #5F6B7A; }
 QFrame#dialogkopf { background: #FFFFFF; border: none; border-bottom: 1px solid #E3E7EC; }
 QLabel#dialogtitel { font-size: 13pt; font-weight: bold; color: #1F2937; }
 QFrame#dialogfuss { background: #F7F9FB; border: none; border-top: 1px solid #E3E7EC; }
-QPushButton#weitere { padding-right: 18px; }
+QPushButton#weitere { padding-right: 8px; }
+QPushButton#weitere::menu-indicator { image: none; width: 0px; }
 QLabel#kennzahl_gross { font-size: 16pt; font-weight: bold; color: #1F2937; }
 QFrame#kennzahl_hervor { background: #1F4E78; border: 1px solid #1F4E78; border-radius: 8px; }
 QFrame#kennzahl_hervor QLabel { color: #FFFFFF; }
