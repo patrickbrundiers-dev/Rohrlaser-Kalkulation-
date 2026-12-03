@@ -11,7 +11,8 @@ und dicken, schrägen Lippen (Wand 2,6 bis 5,1 mm) kam als C-Profil, von Hand wu
   Schlitz?“): je Lippe ein Bogen, bisher als Wand gezählt und im Schneidweg vergessen; jetzt je Lippe ein Ausschnitt
   mit Schnittlänge, Kreismitte im Schlitz (kein Bohrungs-Ø an falscher Stelle).
 - H6 Laserzeit (Patrick 03.12.2026: Lippen mit eigener Dicke rechnen): Schnitte durch die Lippen (je Ende Breite −
-  Schlitz, Ausschnitte im Schlitz) mit Vorschub und Einstich der Lippendicke (wand_max), Rest mit der Wand.
+  Schlitz, Ausschnitte im Schlitz) mit Vorschub und Einstich der Lippendicke (wand_max), Rest mit der Wand (bisher lief
+  die ganze Schiene mit der Lippendicke: stammdaten.wand_schneiden nimmt bei der Halfenschiene die Wand).
 
 Aufruf: python tests/test_halfenschiene.py
 """
@@ -103,6 +104,8 @@ def laserzeit(tmp):
     sd, _, _ = rechnen.schneidzeit(pos[0], kopf, w["wand_schneiden"], tab, k)
     ez = rechnen.zeit_enden(pos[0], kopf, sd, tab, k, sd["vorschub_gross"])
     assert ez["fehlt"] is None and abs(ez["doppel_mm"] - (2 * je + mm_k)) < 1e-6 and ez["doppel"] > 0, ez
+    from rohrlaser.stammdaten import wand_schneiden
+    assert wand_schneiden(pr) == pr["wand"] and w["wand_schneiden"] == pr["wand"], "Grundzeit mit der Wand, nicht der Lippe"
     ohne = dict(pos[0], profil_id="C-Profil 40x22x2,5")       # ohne Halfenschiene: keine Lippen
     assert rechnen.halfen_lippen(ohne, dict(pr, profil_id="C-Profil 40x22x2,5")) is None
     print(f"OK     H6 Laserzeit Lippen: {2 * je + mm_k:.1f} mm mit {dicke:.2f} mm, Mehrzeit {ez['doppel']:.2f} s")
