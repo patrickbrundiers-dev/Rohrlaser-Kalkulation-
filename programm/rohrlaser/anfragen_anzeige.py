@@ -74,7 +74,10 @@ class AnfragenAnzeige(QFrame):
         self._text = ""
         app = QApplication.instance()
         if app is not None:
-            app.applicationStateChanged.connect(lambda _s: self.aktualisieren())
+            app.applicationStateChanged.connect(self._zustand)    # Methode, keine lambda: Qt trennt beim Löschen
+
+    def _zustand(self, _zustand=None):
+        self.aktualisieren()
 
     # ------------------------------------------------------------------ Stand
     def setzen(self, offen, meine=0, spaet=0):
@@ -181,6 +184,12 @@ def schliessen(fenster):
     a = fenster.__dict__.pop("_anfragen_anzeige", None)
     if a is not None:
         try:
+            app = QApplication.instance()
+            if app is not None:
+                try:
+                    app.applicationStateChanged.disconnect(a._zustand)
+                except (RuntimeError, TypeError):
+                    pass
             a.hide()
             a.deleteLater()
         except RuntimeError:

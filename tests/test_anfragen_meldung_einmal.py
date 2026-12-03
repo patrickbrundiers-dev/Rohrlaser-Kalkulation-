@@ -201,3 +201,5 @@ ok("Einstellung „nein“ blendet aus; nichts mehr offen: Anzeige weg")
 f.close()
 assert anfragen_anzeige.anzeige(f, erzeugen=False) is None
 ok("Programm schließen: Anzeige weg")
+app.processEvents()                     # deleteLater ausführen, bevor Python aufräumt
+db.schliessen()
