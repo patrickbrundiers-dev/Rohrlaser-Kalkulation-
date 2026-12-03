@@ -396,8 +396,10 @@ class PackAnsicht(QWidget):
         self.ziel.addItem("neues Packstück", 0)
         self.schieben = QPushButton("Lage verschieben")
         self.zurueck = QPushButton("Von Hand zurücksetzen")
+        self._hand_widgets = []
         for zeile in ((self.allein, self.achse, self.zurueck), (QLabel("Lage nach"), self.ziel, self.schieben)):
             hand = QHBoxLayout()          # zwei Zeilen: auch im schmalen Fenster jede Beschriftung ganz lesbar
+            self._hand_widgets += zeile
             for b in zeile:
                 b.setMinimumWidth(b.sizeHint().width())
                 hand.addWidget(b)
@@ -418,6 +420,11 @@ class PackAnsicht(QWidget):
         self.schieben.clicked.connect(self._schieben)
         self.zurueck.clicked.connect(self._zuruecksetzen)
         self._knoepfe()
+
+    def nur_ansicht(self):
+        """Ohne Änderungen per Rezept und ohne Variantenvergleich (Packeditor: dort ändert der Plan)."""
+        for w in self._hand_widgets + [self.kennzahlen]:
+            w.hide()
 
     # -------- Daten
     def setzen(self, packliste, hand=None):
@@ -528,11 +535,19 @@ class PackAnsicht(QWidget):
         return txt + " Klick auf ein Teil zeigt Details."
 
     # -------- von Hand
+    def _rezept(self):
+        """Änderungen per Rezept (palette_hand) nur ohne Packplan; mit Packplan ändert der Packeditor (A-2026-003)."""
+        return self.aendern if not (self.packliste or {}).get("packplan") else None
+
     def _knoepfe(self):
         gewaehlt = self.leinwand.wahl is not None and self._pal() is not None
         for b in (self.allein, self.achse, self.schieben, self.ziel):
-            b.setEnabled(bool(gewaehlt and self.aendern))
-        self.zurueck.setEnabled(bool(self.hand and self.aendern))
+            b.setEnabled(bool(gewaehlt and self._rezept()))
+            if not hasattr(b, "_tip"):
+                b._tip = b.toolTip()
+            b.setToolTip(b._tip if self._rezept() or not self.packliste else
+                         "Packplan von Hand: bitte im Packeditor ändern („Packplan bearbeiten …“)")
+        self.zurueck.setEnabled(bool(self.hand and self._rezept()))
 
     def _gewaehlte_position(self):
         pal = self._pal()
@@ -540,11 +555,11 @@ class PackAnsicht(QWidget):
         return pal, t, str(self.packliste["stuecke"][t["k"]].get("id"))
 
     def _neu(self):
-        if self.aendern:
+        if self._rezept():
             self.aendern(self.hand)
 
     def _variante_gewaehlt(self, r):
-        if not self.packliste or not 0 <= r < len(self.packliste["varianten"]):
+        if not self.packliste or not self._rezept() or not 0 <= r < len(self.packliste["varianten"]):
             return
         code = self.packliste["varianten"][r]["code"]
         if code == self.packliste["variante"]:
