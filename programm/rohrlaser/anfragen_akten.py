@@ -48,6 +48,7 @@ ALT_STD = 1
 # geschrieben), Befund bei unklarem Zustand, Ablage nie zugeordneter Vorbereitungen (statt Löschen)
 ZIEL = "ziel.json"
 DIAGNOSE = "diagnose.txt"
+UMBENANNT = "umbenannt.json"    # Vorbereitung: beim Zusammenführen vergebene freie Namen (vor dem Verschieben gesichert)
 EINGANG_REST = "_eingang_rest"
 # Paket 2a C-2026-001 (03.12.2026): Übergabe Anfrage → Angebot. Je Akte eine Reservierung UEBERGABE (Sperre im
 # Aktenordner bzw. Zeile in anfrage_sperren) mit Kennung und Frist; das Angebot trägt die Kennung in zusatz.uebergabe_id
@@ -863,10 +864,11 @@ class OrdnerAblage:
                 pass                    # ein anderer Platz war schneller
             except OSError:
                 pass                    # z. B. Virenscanner hält den Ordner: Datei für Datei
+        umbenannt = _json_lesen(st / UMBENANNT) or {}   # aus einem abgebrochenen Versuch (Codex #786)
         if q.is_dir():
-            umbenannt = self._dateien_zusammenfuehren(q, z)
-            if umbenannt:
-                kopf = self._kopf_umbenennen(st, o, kopf, umbenannt)
+            umbenannt = self._dateien_zusammenfuehren(q, z, st / UMBENANNT, umbenannt)
+        if umbenannt:
+            kopf = self._kopf_umbenennen(st, o, kopf, umbenannt)
         fehlt = self._dateien_pruefen(o, kopf, genau=not ganz)
         if fehlt:
             self._eingang_befund(st, f"Akte {kopf.get('nr', '?')}: Dateien fehlen oder weichen ab (Prüfsumme): "
@@ -881,11 +883,13 @@ class OrdnerAblage:
         return True
 
     @staticmethod
-    def _dateien_zusammenfuehren(q, z):
+    def _dateien_zusammenfuehren(q, z, merker, umbenannt=None):
         """Dateien aus q einzeln nach z bringen (z gibt es schon, z. B. Nachtrag während eines Abbruchs). Gleicher
-        Inhalt: Quelle entfällt (geprüft); anderer Inhalt unter gleichem Namen: freier Name. Ergebnis: {alter
-        relativer Pfad: neuer} für umbenannte Dateien."""
-        umbenannt = {}
+        Inhalt: Quelle entfällt (geprüft); anderer Inhalt unter gleichem Namen: freier Name. Jeder freie Name steht
+        in merker (umbenannt.json im Vorbereitungsordner), bevor die Datei wandert: bricht es danach ab, findet der
+        nächste Versuch die Zuordnung für den Kopf. Ergebnis: {alter relativer Pfad: neuer} für umbenannte Dateien
+        (mit denen aus umbenannt)."""
+        umbenannt = dict(umbenannt or {})
         for f in sorted(p for p in q.rglob("*") if p.is_file()):
             rel = f.relative_to(q)
             ziel = z / rel
@@ -897,6 +901,7 @@ class OrdnerAblage:
                         continue
                     ziel = _frei(ziel)
                     umbenannt[rel.as_posix()] = ziel.relative_to(z).as_posix()
+                    _json_schreiben(merker, umbenannt)
                 os.replace(f, ziel)
             except FileNotFoundError:
                 continue                # ein anderer Platz hat sie gerade gebracht
@@ -948,7 +953,7 @@ class OrdnerAblage:
     def _eingang_leeren(st):
         """Geleerten Vorbereitungsordner entfernen: nur Zuordnung/Befund und leere Ordner, Eintrag für Eintrag.
         Liegt noch eine unbekannte Datei darin, bleibt er stehen."""
-        for n in (ZIEL, DIAGNOSE, KOPF + ".neu", ZIEL + ".neu"):
+        for n in (ZIEL, DIAGNOSE, UMBENANNT, KOPF + ".neu", ZIEL + ".neu", UMBENANNT + ".neu"):
             (st / n).unlink(missing_ok=True)
         for d in sorted((p for p in st.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
             try:
