@@ -1,8 +1,8 @@
 """A-2026-004 Paket 7: Abschlussprüfung der Anfrageverwaltung (Freigabe Patrick 03.12.2026).
 
   A1 FlussLayout: Chips brechen bei wenig Breite in die nächste Zeile um, nichts wird abgeschnitten
-  A2 Seite mit gewählter Anfrage (Neu und In Bearbeitung) braucht höchstens 1.000 px Breite (1.366 px bei 125 %
-     Skalierung = 1.092 px); keine Knöpfe schmaler als ihr Text
+  A2 Fenster mit gewählter Anfrage (Neu und In Bearbeitung) braucht höchstens 1.092 px Breite (1.366 px bei 125 %
+     Skalierung); keine Knöpfe schmaler als ihr Text
 
 Aufruf: python tests/test_anfragen_redesign_p7.py   (ohne Bildschirm: QT_QPA_PLATFORM=offscreen)
 """
@@ -84,9 +84,11 @@ for status in ("neu", "bearbeitung"):
     fenster.resize(1000, 700)
     for _ in range(5):
         app.processEvents()
-    assert seite.minimumSizeHint().width() <= 1000 - 40, (status, seite.minimumSizeHint().width())
+    rand = fenster.width() - seite.width()       # Seitenleiste und Fensterrand
+    noetig = seite.minimumSizeHint().width() + rand
+    assert noetig <= 1092, (status, noetig, seite.minimumSizeHint().width(), rand)   # 1.366 px bei 125 %
     for k in seite.findChildren(QPushButton) + seite.findChildren(QComboBox):
         if k.isVisibleTo(seite) and k.width() + 1 < k.minimumSizeHint().width():
             raise AssertionError((status, k.objectName(), getattr(k, "text", lambda: "")(), k.width()))
-ok("Seite mit gewählter Anfrage passt in 1.000 px (1.366 px bei 125 %), keine abgeschnittenen Knöpfe")
+ok("Fenster mit gewählter Anfrage passt in 1.092 px (1.366 px bei 125 %), keine abgeschnittenen Knöpfe")
 print("Alle Tests bestanden.")

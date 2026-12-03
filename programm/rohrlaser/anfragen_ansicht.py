@@ -76,8 +76,8 @@ def aufbauen(seite):
     from PySide6.QtWidgets import QLineEdit, QMenu, QPushButton
     s.suche = QLineEdit()
     s.suche.setObjectName("suchfeld")
-    s.suche.setPlaceholderText("Suchen: Kunde, Betreff, Text, Projekt-/Bestell-Nr., Datei, Mail, Angebot …")
-    s.suche.setToolTip("Suchen (Strg+F)")
+    s.suche.setPlaceholderText("Suchen …")      # kurz: passt auch in ein schmales Feld (Layout-Rundgang)
+    s.suche.setToolTip("Suchen (Strg+F) in Kunde, Betreff, Text, Projekt-/Bestell-Nr., Datei, Mail, Angebot")
     s.suche.setClearButtonEnabled(True)
     s.suche.setMinimumWidth(200)
     s.suche.textChanged.connect(lambda _t: s.liste_fuellen())
