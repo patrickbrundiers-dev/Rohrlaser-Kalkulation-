@@ -5742,6 +5742,14 @@ def kapitel_step(i):
            "wie die Facetten; der Körper ist deshalb höchstens <i>unsicher</i> und das Teil <i>prüfen</i>. Eine reine "
            "Netzdatei ist nicht messbar (Hinweis: STEP mit Volumenkörper anfordern); vorher brach die Messung an "
            "solchen Dateien ab.")
+    i.text("<b>Prüfumfang</b> (ab 0.9.620): Neben der Farbe steht, ob <b>alle Prüfungen</b> gelaufen sind. Fehlt eine, "
+           "heißt es z. B. „korrekt erkannt · eingeschränkt geprüft“; das Prüfprotokoll nennt je Einschränkung den "
+           "Grund, etwa „3D-Kurve gegen Flächenkurve nicht geprüft“ bei Rohren mit über 5.000 Kanten, keine "
+           "Reparatur-Probe bei über 5.000 Flächen oder nur Facetten. Die Farbe und die Maße ändern sich dadurch nicht; "
+           "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
+           "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
+           "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde.")
     i.abschnitt("Plausibilität der Messung", marke="plausibilitaet")
     i.text("Seit 0.9.443 prüft der STEP-Import die <b>Messwerte</b> jedes Profils auf Ungewöhnliches, bevor "
            "kalkuliert wird. Ein Befund macht das Teil im Prüfdialog <b>gelb</b> mit dem Grund „Plausibilität: …“ "
@@ -8577,7 +8585,7 @@ def kapitel_optimieren(i):
            "Statuszeile. Die Konturliste lässt sich auch von Hand ändern; die Klassen werden dann neu eingeteilt. "
            "Positionen aus einem STEP-Import vor Version 0.5.7 haben keine Konturliste: dort laufen Anfangs- und "
            "Endschnitt weiter mit Vorschub groß, bis das Teil neu importiert wird.")
-    i.text("<b>Wanddicke je Schnitt</b> (seit 0.9.620): Die Schneiddaten gelten für die größte Wand des Profils. "
+    i.text("<b>Wanddicke je Schnitt</b> (seit 0.9.621): Die Schneiddaten gelten für die größte Wand des Profils. "
            "Hat ein Profil unterschiedlich dicke Stellen (Träger: Steg und Flansch, UPN, Halfenschiene, Profile mit "
            "Verstärkung), misst der STEP-Import an jedem Ende, welcher Anteil des Schnitts durch welche Dicke geht, "
            "und an jeder Kontur die Dicke an ihrer Stelle. Weicht eine Stelle um mehr als 0,3 mm von der Wand der "
