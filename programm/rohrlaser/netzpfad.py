@@ -37,30 +37,33 @@ def ist_ordner(pfad, zeitlimit_s=None, pruefen=os.path.isdir):
 
     Unter Windows wartet isdir auf eine nicht erreichbare Freigabe die SMB-Wartezeit ab (20 bis 60 s); das hielt den
     Puls und damit die Oberfläche fest. Hier prüft ein Hilfsfaden; antwortet er nicht in zeitlimit_s, gilt der Ordner
-    als nicht erreichbar. Hängt die Prüfung eines Pfads noch, kommt sofort False, ohne weiteren Faden (sonst
-    sammeln sich bei Netzausfall hängende Fäden an). Lokale Pfade antworten sofort, der Umweg kostet nichts."""
+    als nicht erreichbar. Läuft für denselben Pfad schon eine Prüfung (anderer Faden), wartet dieser Aufruf auf deren
+    Ergebnis statt einen zweiten Faden zu starten (sonst sammeln sich bei Netzausfall hängende Fäden an); parallele
+    Aufrufe bekommen so dieselbe Antwort statt eines falschen „nicht erreichbar“ (Fix 03.12.2026, test_nummern).
+    Lokale Pfade antworten sofort, der Umweg kostet nichts."""
     zeitlimit_s = ZEITLIMIT_S if zeitlimit_s is None else zeitlimit_s
     schluessel = os.path.normcase(str(pfad))
     with _pruef_sperre:
-        alt = _pruefungen.get(schluessel)
-        if alt is not None and alt.is_alive():
-            return False
-        erg = {}
+        laufend = _pruefungen.get(schluessel)
+        if laufend is not None and laufend[0].is_alive():
+            t, erg = laufend
+        else:
+            erg = {}
 
-        def lauf():
-            try:
-                erg["ok"] = bool(pruefen(str(pfad)))
-            except OSError:
-                erg["ok"] = False
+            def lauf():
+                try:
+                    erg["ok"] = bool(pruefen(str(pfad)))
+                except OSError:
+                    erg["ok"] = False
 
-        t = threading.Thread(target=lauf, name="Ordnerprüfung", daemon=True)
-        _pruefungen[schluessel] = t
-        t.start()
+            t = threading.Thread(target=lauf, name="Ordnerprüfung", daemon=True)
+            _pruefungen[schluessel] = (t, erg)
+            t.start()
     t.join(zeitlimit_s)
     if t.is_alive():
         return False
     with _pruef_sperre:
-        if _pruefungen.get(schluessel) is t:
+        if (_pruefungen.get(schluessel) or (None,))[0] is t:
             del _pruefungen[schluessel]
     return erg.get("ok", False)
 
