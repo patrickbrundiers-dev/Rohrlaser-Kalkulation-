@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.634", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
+    ["0.9.635", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
                 "jetzt auch in der Schreibweise <i>DIN EN 10219</i>, <i>DIN EN 10305</i> oder <i>DIN EN 10058</i> "
                 "(vorher wurde das Teil zum Normteil und nicht gelasert). Allgemeine Normen im Bauteilnamen wie "
                 "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
@@ -44,6 +44,15 @@ NEUERUNGEN = [
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
      "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog mit Abgleich, "
      "Lernen je Kunde"],
+    ["0.9.634", "<b>Offene Anfragen über der Taskleiste: mehr als ein Hinweis</b>: Das Feld steht jetzt dauerhaft "
+                "im Vordergrund (auch wenn das Programm vorn ist und nach einem Klick) und lässt sich mit der Maus "
+                "verschieben; die Stelle bleibt je Arbeitsplatz gemerkt. Im Feld „3 offene Anfragen · "
+                "1 für Sie · 1 überfällig“ sind die Teile einzeln anklickbar (Ordner Neu, Meine Anfragen, "
+                "Überfällig). Der Pfeil klappt eine Kurzliste der offenen Anfragen auf (Kunde, Betreff, Alter); ein "
+                "Klick öffnet genau diese Anfrage. Neue Anfragen stehen 30 Sekunden als „+1 neu“ im Feld. „×“ bzw. "
+                "Rechtsklick: ausblenden bis zur nächsten Anfrage, 1 Stunde Ruhe, Ruhe bis morgen oder Anzeige "
+                "abschalten. Zahlen fett, gut lesbar hell und dunkel.",
+     "Anfragen-Feld dauerhaft und verschiebbar: Teile anklickbar, Kurzliste, „+1 neu“, Ruhe-Zeiten"],
     ["0.9.633", "<b>Große STEP-Dateien wirklich schneller eingelesen</b> (Entwicklungsauftrag C-2026-002, Paket 1b): Ab "
                 "20 MB sollte das Einlesen seit 0.9.135 zwei langsame Prüfungen auf sich kreuzende Kanten weglassen. "
                 "Das wirkte mit der aktuellen OpenCascade-Version nie, weil die Einstellung beim Öffnen der Datei "
