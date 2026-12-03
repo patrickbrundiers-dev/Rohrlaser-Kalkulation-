@@ -716,7 +716,21 @@ def herkunft_zeilen(q):
 
 
 def _komma(x):
-    return f"{x:g}".replace(".", ",") if isinstance(x, (int, float)) else "?"
+    """Zahl mit Komma, ohne Exponent (1e-07 → 0,0000001)."""
+    if not isinstance(x, (int, float)):
+        return "?"
+    t = f"{x:.10f}".rstrip("0").rstrip(".") if abs(x) < 1e-3 and x else f"{x:g}"
+    return t.replace(".", ",")
+
+
+HEILTEXT = {        # häufige Meldungen der OpenCascade-Heilung auf Deutsch (Anzeige; das Protokoll speichert das Original)
+    "Faces were incorrectly oriented in the shell, corrected": "Flächen in der Schale falsch orientiert, korrigiert",
+    "Wire was split on several wires": "Kantenzug in mehrere Kantenzüge geteilt",
+    "Shell was split on several shells": "Schale in mehrere Schalen geteilt",
+    "Face was split on several faces": "Fläche in mehrere Flächen geteilt",
+    "Edges were merged": "Kanten zusammengelegt",
+    "Wire was reordered": "Kanten im Kantenzug neu geordnet",
+}
 
 
 def herkunft_texte(h):
@@ -730,9 +744,9 @@ def herkunft_texte(h):
     if h.get("nachgelesen"):
         lesen += " (schnelles Einlesen verworfen)"
     if g:
-        lesen += f", Genauigkeit laut Datei {g:.3g} mm"
+        lesen += f", Genauigkeit laut Datei {_komma(g)} mm"
     if h.get("toleranz_gelesen_mm") is not None:
-        lesen += f", Toleranz danach bis {h['toleranz_gelesen_mm']:.3g} mm"
+        lesen += f", Toleranz danach bis {_komma(h['toleranz_gelesen_mm'])} mm"
     z.append(lesen)
     v = h.get("vorgaben") or {}
     if v:
@@ -744,7 +758,7 @@ def herkunft_texte(h):
                     else ")"))
     hl = h.get("heilung_lesen")
     if hl and (hl.get("warnungen") or hl.get("fehler")):
-        texte = "; ".join(f"{n}× {t}" for t, n in list((hl.get("texte") or {}).items())[:3])
+        texte = "; ".join(f"{n}× {HEILTEXT.get(t, t)}" for t, n in list((hl.get("texte") or {}).items())[:3])
         z.append(f"Heilung beim Einlesen ({'dieser Körper' if hl.get('bezug') == 'Körper' else 'ganze Datei'}): "
                  f"{hl.get('warnungen', 0)} Warnung(en), {hl.get('fehler', 0)} Fehler" + (f" – {texte}" if texte else ""))
     n = h.get("naehen")
