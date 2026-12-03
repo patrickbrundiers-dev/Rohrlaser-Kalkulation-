@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.620", "<b>Anfrageerkennung zuverlässiger (A-2026-006, Paket P0)</b>: Eine falsche Stückzahl erscheint nicht "
+    ["0.9.623", "<b>Anfrageerkennung zuverlässiger (A-2026-006, Paket P0)</b>: Eine falsche Stückzahl erscheint nicht "
                 "mehr als sicher. <i>10/25/50 Stück</i> in einer Zeile ist eine Staffel (erste Menge gelb), <i>4 x M8</i> "
                 "die Anzahl Gewinde und keine Stückzahl, eine Länge nach der Abmessung nie die Menge; Mengen mit Bezug "
                 "auf Sätze oder Baugruppen sind gelb mit Hinweis und Gesamtmenge (siehe [[anfrage_import]]). Aus der Mail "
@@ -30,6 +30,31 @@ NEUERUNGEN = [
                 "Mail), aus einem beschriebenen Zustand („bereits verzinkt“) oder aus „Bitte richten Sie …“ "
                 "vorgeschlagen. Sehr lange Anfragetexte werden nie mehr still gekürzt.",
      "Anfrageerkennung: keine falsche Menge als sicher, keine Staffel aus Abmessungen, Verneinung bei Zusatzarbeiten"],
+    ["0.9.622", "<b>Anfragen: zwei Mails mit gleichem Betreff werden nicht mehr still zusammengelegt</b>: Schickte "
+                "ein Kunde kurz nacheinander zwei Mails mit gleichem Betreff (z. B. zweimal „Anfrage“ mit "
+                "verschiedenen Zeichnungen), legte der Outlook-Abruf die zweite automatisch in die erste Anfrage. "
+                "Jetzt kommt nur technisch dieselbe Mail (gleiche Message-ID oder "
+                "sekundengleiche Sendezeit, z. B. zusätzlich weitergeleitet) "
+                "automatisch zusammen. Sonst entstehen zwei Anfragen, die sich unter „Gehört vielleicht zu“ mit "
+                "Begründung gegenseitig vorschlagen; zusammenführen geht mit einem Klick ([[anfragen]]).",
+     "Anfragen: gleicher Betreff kurz nacheinander = zwei Anfragen mit Vorschlag statt still zusammengelegt"],
+    ["0.9.621", "<b>Anfragen: keine Mail geht mehr verloren, wenn das Anlegen der Anfrage abbricht</b>: Brach das "
+                "Anlegen einer Anfrage mittendrin ab (Absturz, Netz- oder Serverausfall), blieb die Mail bisher für "
+                "immer gesperrt und wurde nie zur Anfrage. Jetzt entsteht die Anfrage in einem Schritt: die Dateien "
+                "liegen zuerst in einem Vorbereitungsordner, erst danach gilt die Anfrage als angelegt. Ein "
+                "Abbruch davor hinterlässt nichts, der nächste Abruf legt sie neu an; ein Abbruch danach wird beim "
+                "nächsten Abruf fertiggestellt. Alte gesperrte Mails aus früheren Versionen werden nach 15 Minuten "
+                "freigegeben und angelegt. Mehrere Arbeitsplätze, die dieselbe Mail gleichzeitig holen, bekommen "
+                "weiterhin genau eine Anfrage.",
+     "Anfragen: Abbruch beim Anlegen sperrt keine Mail mehr, nächster Abruf stellt fertig"],
+    ["0.9.620", "<b>STEP-Import sagt, ob alle Prüfungen gelaufen sind</b> (Entwicklungsauftrag C-2026-002, Paket 1): Die "
+                "Geometrieprüfung in der Importanalyse nennt je Körper den <b>Prüfumfang</b>. Wurde eine Prüfung "
+                "ausgelassen – etwa der Vergleich 3D-Kurve gegen Flächenkurve bei Rohren mit über 5.000 Kanten –, steht "
+                "„eingeschränkt geprüft“ mit Grund im Protokoll, statt dass die Zeile grün bleibt; im STEP-Viewer gilt "
+                "die Kante dann als ungeprüft. Oben je Datei steht, wie gelesen wurde (vollständige Heilung, "
+                "beschleunigt oder ohne Baugruppenstruktur), aus dem Leser zurückgelesen. Messwerte, Konturen, "
+                "Schneidwege und Preise bleiben unverändert ([[geometriepruefung]]).",
+     "STEP-Import: Prüfumfang je Körper und Einlesemodus je Datei sichtbar"],
     ["0.9.619", "<b>Halfenschiene im STEP-Import erkannt</b>: Eine Halfenschiene (Ankerschiene mit dicken, schrägen "
                 "Lippen, z. B. 39,5 × 23 mit Schlitz 18) kam als „C-Profil 39,5x23x2,6“ mit unsicherer Wandstärke und "
                 "musste von Hand umgestellt werden. Jetzt heißt sie <i>Halfenschiene 40/22</i> (Größen 28/15 bis 72/48, "

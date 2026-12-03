@@ -631,6 +631,8 @@ def kante_ungeprueft(d):
     """Grund, warum eine Kante (Datensatz aus netz['ka']) als ungeprüft gilt, oder ''."""
     if d.get("rolle") == "Schnittkante ohne Kontur":
         return "Schnittkante ohne Kontur"
+    if d.get("pruefung_2d3d") is False:     # über 5.000 Kanten: nicht geprüft (C-2026-002 Paket 1)
+        return "3D-Kurve gegen Flächenkurve nicht geprüft (zu viele Kanten)"
     if d.get("ohne_flaechenkurve"):
         return f"{d['ohne_flaechenkurve']} Fläche(n) ohne Flächenkurve"
     if d.get("kurve") == "andere":
@@ -712,6 +714,8 @@ def kante_info(roh, nr, m=None):
     out.append(("Toleranz", f"{_dez(d.get('tol'), 6)} mm"))
     if d.get("abw_2d3d") is not None:
         out.append(("3D zu Flächenkurve", f"{_dez(d['abw_2d3d'], 6)} mm"))
+    elif d.get("pruefung_2d3d") is False:
+        out.append(("3D zu Flächenkurve", "nicht geprüft (zu viele Kanten)"))
     if d.get("abw_linie") is not None:
         out.append(("3D-Linie zur Kurve", f"{_dez(d['abw_linie'], 4)} mm"))
     grund = kante_ungeprueft(d)
