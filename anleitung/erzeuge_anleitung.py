@@ -1886,7 +1886,7 @@ def kapitel_angebote(i):
             "<b>Was die Antwort liefert</b>: Die Rückfrage merkt sich, welche Angaben fehlten. Kommt die Antwort des "
             "Kunden, steht im Kopf „Die Antwort liefert: Werkstoff · fehlt weiter: Stückzahl“. Übernommen wird "
             "dabei nichts.",
-            "<b>Wichtig zuerst</b> (Knopf rechts neben den Schnellfiltern): Punkte für überfällige (+40) oder heute "
+            "<b>Wichtig zuerst</b> (Knopf in der oberen Zeile vor „Auswertung“): Punkte für überfällige (+40) oder heute "
             "fällige (+25) Antworten, Priorität (Eilt +30, Hoch +15, Niedrig −10), Mail-Art (Bestellung +35, "
             "Reklamation +30, Auftragsänderung +25, Nachfrage/Änderung zum Angebot +15, Liefertermin +10, "
             "Allgemein −10, Werbung −50), den erwarteten Auftragswert des Kunden (bis +20) und große Mengen (ab 100 "
