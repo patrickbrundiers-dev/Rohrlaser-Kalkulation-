@@ -14727,15 +14727,25 @@ def kapitel_mehrere(i):
             "Jede neue Anfrage und jede Antwort des Kunden meldet das Programm <b>genau einmal</b>, auch wenn der "
             "Anfrage-Ordner oder eine Anfrage kurz nicht lesbar war (ab 0.9.618; vorher kam dieselbe Meldung bei "
             "offenen Anfragen alle paar Minuten wieder).",
-            "<b>Offene Anfragen über der Taskleiste</b>: Solange Anfragen neu sind und das Programm nicht vorn ist, "
-            "steht unten rechts direkt über der Taskleiste ein kleines Feld, z. B. <i>„✉ 3 offene Anfragen · 1 für "
-            "Sie · 1 überfällig“</i> (Zeichen rot, wenn eine überfällig ist). Ein Klick holt das Programm nach vorn "
-            "und öffnet die Seite Anfragen (Ordner Neu); <b>×</b> blendet das Feld aus, bis eine weitere Anfrage "
-            "dazukommt. Das Feld nimmt nie den Fokus, die Arbeit in anderen Programmen läuft weiter. Ist das "
-            "Programm vorn, zeigt die Seitenleiste die Zahl.",
+            "<b>Offene Anfragen über der Taskleiste</b>: Solange Anfragen neu sind, steht unten rechts direkt über der "
+            "Taskleiste dauerhaft ein kleines Feld, immer im Vordergrund (ab 0.9.634 auch, wenn das Programm vorn ist "
+            "und nach einem Klick), z. B. <i>„✉ 3 offene Anfragen · 1 für "
+            "Sie · 1 überfällig“</i> (Zeichen und „überfällig“ rot, wenn eine überfällig ist). Ein Klick holt das "
+            "Programm nach vorn und öffnet die Seite Anfragen; das Feld bleibt stehen. Mit gedrückter Maustaste lässt es "
+            "sich an eine beliebige Stelle <b>verschieben</b>; das Programm merkt sich die Stelle für diesen "
+            "Arbeitsplatz (zurück nach unten rechts: <i>Position zurücksetzen</i> im Menü oder <i>Ansicht → "
+            "Fenstergrößen zurücksetzen</i>). Die Teile sind einzeln anklickbar (ab 0.9.634): "
+            "<i>3 offene Anfragen</i> öffnet den Ordner Neu, <i>1 für Sie</i> den Filter Meine Anfragen, "
+            "<i>1 überfällig</i> den Filter Überfällig. Der kleine Pfeil <b>▴</b> klappt eine <b>Kurzliste</b> auf: "
+            "bis zu 5 offene Anfragen (zuerst Ihre, dann überfällige, dann die neuesten) mit Kunde bzw. Absender, "
+            "Betreff und Alter; ein Klick öffnet genau diese Anfrage. Kommt eine Anfrage dazu, steht 30 Sekunden "
+            "lang <b>„+1 neu“</b> im Feld (kein Ton). <b>×</b> (oder Rechtsklick auf das Feld) bietet: ausblenden "
+            "bis zur nächsten neuen Anfrage, <i>1 Stunde Ruhe</i>, <i>Ruhe bis morgen</i> (auch neue Anfragen "
+            "bleiben dann still), <i>Position zurücksetzen (unten rechts)</i> und <i>Anzeige abschalten</i>. Das Feld "
+            "nimmt nie den Fokus, die Arbeit in anderen Programmen läuft weiter. Die Seitenleiste zeigt dieselbe Zahl.",
             "Abschalten unter <i>Einstellungen → Mein Arbeitsplatz → Gemeinsamer Ordner → Windows-Meldung bei "
             "Übergaben, Anfragen, Notizen und fälligen Wiedervorlagen</i> bzw. <i>… → Offene Anfragen dauerhaft "
-            "unten rechts über der Taskleiste anzeigen</i> (gilt nur für diesen Arbeitsplatz).")
+            "als kleines Feld anzeigen (immer im Vordergrund, verschiebbar)</i> (gilt nur für diesen Arbeitsplatz).")
 
     i.abschnitt("Verlauf: wer hat was geändert", marke="aenderungsverlauf")
     i.text("<i>Vorgang → Verlauf (wer hat was geändert) …</i> in der Angebotsliste zeigt je Angebot, wer wann welches "
