@@ -4,6 +4,8 @@
   Fehler, Perzentile und Bericht sind vollständig.
 - L2 P-1: ein Abruf liest unveränderte Akten nicht mehr neu (vorher jede Akte bei jedem Abruf, wegen des
   Kategorie-Abgleichs); eine in Outlook geänderte Mitarbeiter-Kategorie wirkt weiter.
+- L3 P-2 (C-2026-003): die Message-IDs einer Akte werden je Stand gemerkt (die Dublettenprüfung liest nicht bei jeder
+  neuen Mail alle Dateien aller Akten); eine dazugekommene Mail (neuer Stand) zählt sofort mit.
 
 Aufruf: python tests/test_anfragen_last.py
 """
@@ -66,4 +68,26 @@ a = next(x for x in abl.alle() if x.kopf.get("nachrichten_id") == mid)
 assert a.stand["zugewiesen"] == "MK" and any("zugewiesen an MK" in t for t in erg["gefolgt"]), erg["gefolgt"]
 assert set(gelesen) == {a.nr}, gelesen
 ok("L2 P-1: Abruf ohne Änderung liest keine Akte neu (30 Akten); geänderte Kategorie in Outlook weist weiter zu")
+
+# ------------------------------------------------------------------ L3 P-2
+from rohrlaser import mail_zuordnung as mz  # noqa: E402
+akten = abl.alle()
+x = akten[0]
+vorher = x.internet_ids()
+gezaehlt = [0]
+echt_dateien = ak.Akte.dateien
+ak.Akte.dateien = lambda self, *a, **k: (gezaehlt.__setitem__(0, gezaehlt[0] + 1), echt_dateien(self, *a, **k))[1]
+for a in akten:
+    a.internet_ids()
+gezaehlt[0] = 0
+for i in range(20):
+    mz.dublette(akten, dict(zuordnung=dict(internet_id=f"<neu-{i}@kunde.example>")))
+assert gezaehlt[0] == 0, f"{gezaehlt[0]} Mal Dateien gelesen"
+neu_mail = tmp / "antwort.eml"
+neu_mail.write_bytes(b"Message-ID: <p2-dazu@kunde.example>\r\nFrom: kauf@kunde.example\r\nSubject: AW\r\n\r\nok\r\n")
+abl.dateien_dazu(x, [neu_mail], jetzt=JETZT, internet_id="<p2-dazu@kunde.example>")
+ak.Akte.dateien = echt_dateien
+assert "<p2-dazu@kunde.example>" in x.internet_ids() and vorher < x.internet_ids(), (vorher, x.internet_ids())
+assert mz.dublette(akten, dict(zuordnung=dict(internet_id="<p2-dazu@kunde.example>")))[0] is x
+ok("L3 P-2: Message-IDs je Stand gemerkt (20 Prüfungen, keine Datei gelesen); dazugekommene Mail zählt sofort")
 print("Alle Tests bestanden.")

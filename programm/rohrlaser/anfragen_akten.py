@@ -512,10 +512,19 @@ class Akte:
         return e or None
 
     def internet_ids(self):
-        """Message-IDs aller Mails der Akte (Eingang, Antworten, hinzugefügte und zusammengeführte Mails)."""
+        """Message-IDs aller Mails der Akte (Eingang, Antworten, hinzugefügte und zusammengeführte Mails).
+
+        Gemerkt je Stand (Befund P-2, C-2026-003): die Dublettenprüfung fragt beim Abruf jede Akte je neuer Mail; ohne
+        Merker las sie jedes Mal alle Dateien der Akte (10.000er Rückstau: letzter Abruf 17 s). Der Merker hängt an
+        kopf und stand selbst (nicht an ihrer id); neue Ereignisse ersetzen stand, damit gilt er nicht mehr."""
+        m = getattr(self, "_iids", None)
+        if m is not None and m[0] is self.kopf and m[1] is self.stand:
+            return set(m[2])
         ids = {(self.kopf.get("zuordnung") or {}).get("internet_id")} | set(self.stand.get("internet_ids") or ())
         ids |= {(d.get("herkunft") or {}).get("internet_id") for d in self.dateien() if d.get("art") == "mail"}
-        return {x for x in ids if x}
+        ids = frozenset(x for x in ids if x)
+        self._iids = (self.kopf, self.stand, ids)
+        return set(ids)
 
     def kunde_pruefen(self):
         """Kunde nicht sicher (Stufe nicht eindeutig, nicht bestätigt, kein Kunde von Hand): Hinweis in der Liste."""
@@ -2143,8 +2152,9 @@ def _server_db(db):
 
 
 def aktiv(db):
-    """Anfragenverwaltung an (Einstellung EINSTELLUNG, Vorgabe ja)."""
-    return (db.einstellung(EINSTELLUNG) or "ja") != "nein"
+    """Anfragenverwaltung an (Einstellung EINSTELLUNG, Vorgabe ja; Quelle funktionen.an, A-2026-004 Ergänzung A)."""
+    from . import funktionen
+    return funktionen.an(EINSTELLUNG, db)
 
 
 # ------------------------------------------------------------------ Angebot per E-Mail (Paket 5)
