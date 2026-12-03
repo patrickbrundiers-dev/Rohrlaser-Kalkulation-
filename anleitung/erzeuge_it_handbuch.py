@@ -897,6 +897,10 @@ def kapitel_arbeitsplaetze(i):
         "letzten 2 bleiben, jeder mit SHA-256 und Angaben (.json). Abstand: Einstellung <i>notbetrieb_spiegel_std</i> "
         "(Vorgabe 2 Stunden, 0 = aus). Last am Server: ein Lesevorgang je Arbeitsplatz und Abstand; bei vielen "
         "Plätzen und großer Datenbank den Abstand erhöhen.",
+        "<b>Ordnerprüfung mit Zeitlimit</b>: ob gemeinsamer Ordner oder Ablage erreichbar sind, prüft ein Hilfsfaden "
+        "höchstens 3 s lang; antwortet die Freigabe nicht, gilt sie als nicht erreichbar. Prüfen mehrere Abläufe "
+        "denselben Ordner gleichzeitig, warten sie auf dieselbe Prüfung (seit 0.9.617; vorher meldete der zweite "
+        "fälschlich „nicht erreichbar“, z. B. beim Vergeben von Angebotsnummern).",
         "<b>Offline-Anmeldung</b>: nach jeder Server-Anmeldung ein scrypt-Prüfwert in "
         "<i>Daten\\Notbetrieb\\anmeldung.json</i> (Windows-DPAPI, an den PC gebunden), gültig <b>14 Tage</b> "
         "(Patrick 02.12.2026). Am Server gesperrte Benutzer verlieren die Offline-Anmeldung bei ihrem nächsten "

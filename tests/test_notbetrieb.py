@@ -47,11 +47,20 @@ assert netzpfad.ist_ordner(r"\\srv\weg", zeitlimit_s=0.2, pruefen=lambda p: haen
 assert time.perf_counter() - t0 < 1.0, "Ordnerprüfung hält fest"
 t0 = time.perf_counter()
 assert netzpfad.ist_ordner(r"\\srv\weg", zeitlimit_s=0.2, pruefen=lambda p: True) is False, "zweiter Faden gestartet"
-assert time.perf_counter() - t0 < 0.1
+assert time.perf_counter() - t0 < 0.6
 haengt.set()
 time.sleep(0.05)
 assert netzpfad.ist_ordner(r"\\srv\weg", zeitlimit_s=1, pruefen=lambda p: True) is True
 assert netzpfad.ist_ordner(tempfile.gettempdir()) is True
+# Fix 03.12.2026: läuft eine Prüfung desselben Pfads schon (anderer Faden), wartet der zweite Aufruf auf ihr Ergebnis
+ergebnisse = []
+faeden = [threading.Thread(target=lambda: ergebnisse.append(netzpfad.ist_ordner(
+    r"\\srv\langsam", zeitlimit_s=2, pruefen=lambda p: time.sleep(0.3) or True))) for _ in range(5)]
+for f in faeden:
+    f.start()
+for f in faeden:
+    f.join()
+assert ergebnisse == [True] * 5, ergebnisse
 ok("Netz-Zeitlimits: Keepalives/tcp_user_timeout an PostgreSQL, Ordnerprüfung kehrt nach Zeitlimit zurück, "
    "höchstens ein hängender Prüf-Faden je Pfad")
 
