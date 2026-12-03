@@ -155,7 +155,7 @@ def _s(w):
 # (Zeitanteil, Text, Erklärung) je Baustein der Laserzeit
 ZEIT_GRUPPEN = (
     ("Schneiden", (("gross", "groß"), ("mittel", "mittel"), ("klein", "klein"), ("gravur", "Gravur"),
-                   ("d3", "3D-Mehrzeit"), ("doppel", "Doppellage"), ("abfall", "Abfall zerteilen"))),
+                   ("d3", "3D-Mehrzeit"), ("doppel", "Doppellage / Lippen"), ("abfall", "Abfall zerteilen"))),
     ("Einstechen", (("einstiche", None),)),
     ("Ecken und Radien", (("ecken", None),)),
     ("Verfahren, Drehen, Kopfweg", (("anfahren", "Leerwege"), ("drehen", "Drehen"), ("anfahrweg", "Anfahrweg"))),

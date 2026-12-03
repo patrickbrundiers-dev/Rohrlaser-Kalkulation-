@@ -18,7 +18,7 @@ Gesendet wird nur in Outlook. Was das Programm von selbst tut, steht im Automati
 """
 import datetime
 import re
-from . import protokoll
+from . import protokoll, tempo
 
 GUENSTIGER_AB = 0.05            # E3: andere Maschine mehr als 5 % günstiger
 BEISTELLUNG = re.compile(r"(material\s+(?:wird|werden)\s+(?:von\s+uns\s+)?beigestellt|beigestellte[sn]?\s+material|"
@@ -85,9 +85,11 @@ def nach_import(seite, werkstoff_text=None, heute=None):
         seite.neu_laden()
     # Gelerntes (Plan „Programm soll lernen“, 08.11.2026): Zusatzarbeit-Vorschläge wie gelernt, Werte von Hand der
     # Wiederholteile; nie am Import scheitern
-    for fn in (gelernte_zusatzarbeiten, wiederholwerte):
+    for fn, name in ((gelernte_zusatzarbeiten, "Automatik: gelernte Zusatzarbeiten"),
+                     (wiederholwerte, "Automatik: Wiederholteile")):
         try:
-            fn(seite, out)
+            with tempo.abschnitt(name):
+                fn(seite, out)
         except Exception as e:
             out["bericht"].append(f"Gelerntes nicht angewendet: {e}")
     if not laser:
@@ -95,26 +97,30 @@ def nach_import(seite, werkstoff_text=None, heute=None):
     # Schnittplan für Maschine und Termin
     if seite.stand_optimierung() != "aktuell":
         try:
-            seite.optimieren(automatisch=True)
+            with tempo.abschnitt("Automatik: optimieren"):
+                seite.optimieren(automatisch=True)
         except Exception:
             return out
     if not seite.ergebnis:
         return out
     # E3 Günstigste Maschine
     try:
-        _maschine(seite, out)
+        with tempo.abschnitt("Automatik: günstigste Maschine"):
+            _maschine(seite, out)
     except Exception as e:      # nie am Import scheitern
         out["bericht"].append(f"Maschinenvergleich nicht möglich: {e}")
     # E4 Liefertermin aus der Kapazität
     try:
-        _termin(seite, out, heute)
+        with tempo.abschnitt("Automatik: Liefertermin"):
+            _termin(seite, out, heute)
     except Exception as e:
         out["bericht"].append(f"Liefertermin nach Auslastung nicht möglich: {e}")
     # E8 Rückfrage vorbereiten
     try:
         from . import rueckfrage
-        zeilen, summen = seite._rechnung()
-        punkte = rueckfrage.punkte(seite.freigabe_punkte(summen, zeilen), seite.positionen, zeilen)
+        with tempo.abschnitt("Automatik: Rückfrage vorbereiten"):
+            zeilen, summen = seite._rechnung()
+            punkte = rueckfrage.punkte(seite.freigabe_punkte(summen, zeilen), seite.positionen, zeilen)
     except Exception:
         punkte = []
     if punkte:

@@ -27,6 +27,24 @@ NEUERUNGEN = [
                 "steht in der Rohrlaser Auslastung im Reiter Hilfe. Beide Programme werden aus demselben Stand gebaut; "
                 "ein Versionsmanifest im Programm hält das fest. Sonst ändert sich an der Bedienung nichts.",
      "Hilfe → Über zeigt die Version des Auslastungskerns (gemeinsamer Stand mit der Rohrlaser Auslastung)."],
+    ["0.9.619", "<b>Halfenschiene im STEP-Import erkannt</b>: Eine Halfenschiene (Ankerschiene mit dicken, schrägen "
+                "Lippen, z. B. 39,5 × 23 mit Schlitz 18) kam als „C-Profil 39,5x23x2,6“ mit unsicherer Wandstärke und "
+                "musste von Hand umgestellt werden. Jetzt heißt sie <i>Halfenschiene 40/22</i> (Größen 28/15 bis 72/48, "
+                "siehe [[step]]), die Wandstärke gilt als sicher, und ein Rechteckrohr steht dafür nicht mehr zur Wahl. "
+                "Ausschnitte über den Schlitz (Ø24 in beiden Lippen) fehlten im Schneidweg; jetzt je Lippe ein "
+                "Ausschnitt mit Schnittlänge und Einstich (beim Teil 90 mm 242,7 → 334,4 mm Schneidweg). Die Laserzeit rechnet "
+                "die Schnitte durch die dicken Lippen (je Ende Breite minus Schlitz und die Ausschnitte im Schlitz) mit "
+                "Vorschub und Einstich der Lippendicke, den Rest mit der Wand; bisher lief die ganze Schiene mit der "
+                "Lippendicke (Beispiel 200 mm mit Ø24: Schneidzeit 16,8 → 11,2 s; Spalte „davon Anschlag doppelt / "
+                "Lippen“). "
+                "Dazu zeigt der Zeitwächter den Maschinenvergleich und die einzelnen Schritte der Automatik nach dem "
+                "Import als eigene Abschnitte, damit lange Wartezeiten genau zugeordnet werden (Supportpaket 03.12.). "
+                "Aus dem zweiten Supportpaket: Dargestellte Gewinde (Zylinderfläche ohne Volumen in Muttern oder "
+                "Bohrungen) stehen grau als <i>Gewindedarstellung … kein Teil</i> statt rot „nicht messbar“; eine "
+                "Scheibe Ø50 × 20 mit Fasen am Außenrand ist Drehteil statt Flachstahl; „Teile übernehmen“ mit acht "
+                "gleichen Muttern dauerte 13,6 s, weil für jede Kopie 50 Drehlagen durchgerechnet wurden, die bei "
+                "Dreh- und Normteilen nichts ändern können (jetzt 3,7 s).",
+     "Halfenschiene im STEP-Import erkannt, Ausschnitte im Schlitz im Schneidweg; Gewindedarstellung kein Teil, Scheibe mit Fase als Drehteil, Teile übernehmen schneller; Zeitwächter mit Maschinenvergleich und Automatik-Schritten."],
     ["0.9.618", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
                 "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
                 "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "

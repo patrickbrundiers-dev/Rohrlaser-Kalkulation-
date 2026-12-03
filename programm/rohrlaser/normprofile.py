@@ -117,6 +117,36 @@ KANT_REIHEN = ("U-Stahl", "Kant-C", "Kant-L")
 _ECKE = 3 - 3 * math.pi / 4      # je Biegung (Innenradius = Dicke) weniger Fläche als die scharfe Ecke, × t²
 
 
+# Halfenschienen (Ankerschienen, warmgewalzt; Patrick 03.12.2026: „nicht als Rechteckrohr erkennen sondern als
+# Halfenschiene“, Prüfsammlung AE00-CC10_30_00_035/039/042 = 39,5 × 23, Schlitz 18). Name je Größe: (b Breite,
+# h Höhe, s Schlitz) nach Händlerkatalog HALFEN HTA/HZA; 40/22 auch als 40 × 22 (Zeichnung bullfix Profil 40/22).
+HALFEN = {"28/15": (28.0, 15.2, 12.0), "38/17": (38.0, 17.5, 18.0), "40/22": (39.75, 22.5, 18.0),
+          "40/25": (40.0, 25.0, 18.0), "50/30": (49.5, 30.0, 22.25), "52/34": (52.5, 33.5, 22.5),
+          "54/33": (54.0, 33.0, 22.0), "72/48": (72.0, 48.5, 33.0), "29/20": (29.0, 20.0, 14.0),
+          "38/23": (38.0, 23.0, 18.0), "41/22": (41.3, 20.5, 22.3)}
+HALFEN_NAME = "Halfenschiene"
+TOL_HALFEN = 1.0            # mm je Maß (Breite, Höhe, Schlitz)
+HALFEN_LIPPE = 1.4          # Lippen mindestens so viel dicker als die dünnste Wand (warmgewalzt, schräge Lippen)
+
+
+def halfenschiene(b, h, schlitz, wand_min=None, wand_max=None):
+    """Name der Halfenschiene ('Halfenschiene 40/22') zu einem gemessenen C-Profil oder None: Breite (Seite mit dem
+    Schlitz), Höhe und Schlitzbreite je auf ±1 mm wie in der Tabelle und, wenn gemessen, Lippen deutlich dicker als
+    die Wand (ein Rechteckrohr mit gelasertem Schlitz hat überall dieselbe Wand und bleibt C-Profil/Rohr)."""
+    try:
+        b, h, schlitz = float(b), float(h), float(schlitz)
+    except (TypeError, ValueError):
+        return None
+    if wand_min is not None and wand_max is not None and not (0 < wand_min and wand_max >= HALFEN_LIPPE * wand_min):
+        return None
+    best = None
+    for groesse, (nb, nh, ns) in HALFEN.items():
+        abw = (abs(b - nb), abs(h - nh), abs(schlitz - ns))
+        if max(abw) <= TOL_HALFEN and (best is None or sum(abw) < best[0]):
+            best = (sum(abw), groesse)
+    return f"{HALFEN_NAME} {best[1]}" if best else None
+
+
 def _kant_flaeche(form, h, b, t, c=0.0):
     """Querschnitt [mm²] eines Kantprofils (Innenradius = Dicke): scharfkantig gerechnet minus die Biegungen."""
     if form == "U-Profil":
