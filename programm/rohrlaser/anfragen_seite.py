@@ -36,6 +36,7 @@ from . import anfrage_art as aa
 from . import angebot_mail
 from . import anfrage_ki_lokal as ki
 from . import anfrage_lernen as al
+from . import anfrage_aufgabe as aufg
 from . import anfrage_nachfassen as anf
 from . import anfrage_reihenfolge as ar
 from . import anhang_analyse as an
@@ -193,7 +194,7 @@ class AnfragenSeite(QWidget):
         self.wichtig_zuerst.setCheckable(True)
         self.wichtig_zuerst.setStyleSheet(SCHNELL_STIL)
         self.wichtig_zuerst.toggled.connect(lambda _an: self.liste_fuellen())
-        schnell.addWidget(self.wichtig_zuerst)
+        oben.insertWidget(oben.count() - 3, self.wichtig_zuerst)    # obere Zeile: Schnellfilter-Zeile bleibt schmal
         lay.addLayout(schnell)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
@@ -309,8 +310,21 @@ class AnfragenSeite(QWidget):
         self.k_rueckfrage.setToolTip("Antwort an den Kunden in Outlook öffnen, mit den fehlenden Angaben (wird nicht "
                                      "automatisch gesendet); die Anfrage wartet dann auf den Kunden")
         self.k_rueckfrage.clicked.connect(lambda: self.rueckfrage())
-        for b in (self.k_notiz, self.k_stand, self.k_rueckfrage, self.k_keine, self.k_zurueck, self.k_erledigt,
-                  self.k_wieder, self.k_loeschen, self.k_herstellen):
+        self.k_warten = QPushButton("Wartet …")     # Paket 3 C-2026-001: ausdrücklicher Wartezustand
+        self.k_warten.setToolTip("Anfrage wartet auf den Kunden, intern oder auf einen Lieferanten: mit Wiedervorlage "
+                                 "(Arbeitstage, Wochenende/Feiertag zählt nicht); danach erscheint sie wieder als "
+                                 "nächste Aktion")
+        self.k_warten.clicked.connect(lambda: self.warten_dialog())
+        self.k_abwesend = QPushButton("Abwesenheit …")
+        self.k_abwesend.setToolTip("Urlaub/Krankheit eines Mitarbeiters mit Vertretung: dessen Anfragen erscheinen "
+                                   "bei der Vertretung unter „Meine“ (gilt an allen Plätzen)")
+        self.k_abwesend.clicked.connect(lambda: self.abwesenheit_dialog())
+        for b in (self.k_notiz, self.k_stand, self.k_rueckfrage, self.k_warten, self.k_keine):
+            zeile.addWidget(b)
+        zeile.addStretch(1)
+        rl.addLayout(zeile)
+        zeile = QHBoxLayout()           # zweite Zeile: sonst wird die Seite breiter als ein maximiertes Fenster (1280)
+        for b in (self.k_zurueck, self.k_erledigt, self.k_wieder, self.k_loeschen, self.k_herstellen, self.k_abwesend):
             zeile.addWidget(b)
         zeile.addStretch(1)
         rl.addLayout(zeile)
@@ -406,6 +420,7 @@ class AnfragenSeite(QWidget):
         alle AKTUALISIEREN_S Sekunden – ist keine Akte geändert (Ablage liefert dann dieselben Objekte aus ihrem
         Zwischenspeicher), bleibt die Liste stehen. Vorher baute jeder Takt alles neu auf: alle 30 s stand das
         Programm 0,5–0,7 s, auch auf der Startseite (Supportpaket 20.11.2026)."""
+        self._abw = None                # Abwesenheiten je Laden neu (Datei im Aktenordner, Paket 3)
         if eingang:
             karte = getattr(getattr(self.f, "start", None), "anfragen", None)
             if karte is not None:
@@ -426,7 +441,8 @@ class AnfragenSeite(QWidget):
                 akten = ablage.alle()
                 if ablage.ordner_lesefehler:
                     raise ablage.ordner_lesefehler
-            stand = (tuple(map(id, akten)), datetime.datetime.now().strftime("%Y%m%d%H"))  # Ampel/Fristen stündlich
+            stand = (tuple(map(id, akten)), datetime.datetime.now().strftime("%Y%m%d%H"),  # Ampel/Fristen stündlich
+                     repr(sorted(self.abwesenheiten().items())))     # Abwesenheit am anderen Platz (Codex #781)
             if takt and stand == self._takt_stand and akten:
                 return
             self._takt_stand = stand
@@ -797,7 +813,7 @@ class AnfragenSeite(QWidget):
         return titel
 
     def _zaehler_setzen(self):
-        z = ak.zaehlen(self.akten, self.ich())
+        z = ak.zaehlen(self.akten, self.ich(), self.vertreten())
         for key, text in ORDNER:
             self.zaehler[key].setText(f"{text}  {z[key]}")
         warten = sum(self.dringend(a) for a in self.akten if a.status == ak.NEU)
@@ -839,7 +855,8 @@ class AnfragenSeite(QWidget):
         tage = self.filter_zeit.currentData() if self.ordner in (ak.ERLEDIGT, ak.AUSSORTIERT) else 0
         seit = datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
         liste = ak.filtern(self.akten, self.ordner, self.ich(), self.suche.text(),
-                           self.filter_bearbeiter.currentData() or "", self.filter_prio.currentData() or "", seit)
+                           self.filter_bearbeiter.currentData() or "", self.filter_prio.currentData() or "", seit,
+                           vertreten=self.vertreten())
         if self.ampel_filter:
             liste = [a for a in liste if self.passt_filter(a, self.ampel_filter)]
         daten = self.filter_daten.currentData() or ""
@@ -867,6 +884,141 @@ class AnfragenSeite(QWidget):
         except Exception:               # noqa: BLE001
             land = None
         return anf.stand(a, anf.tage(self.db), jetzt=jetzt, land=land)
+
+    # ------------------------------------------------------------------ Paket 3 C-2026-001: Aufgabe, Warten, Vertretung
+    def _land(self):
+        try:
+            return self.db.einstellung("versand_bundesland")
+        except Exception:               # noqa: BLE001
+            return None
+
+    def abwesenheiten(self):
+        """Abwesenheiten aller Mitarbeiter (Datei je Kürzel im Aktenordner), je Laden einmal gelesen."""
+        if getattr(self, "_abw", None) is None:
+            try:
+                self._abw = self.ablage().abwesenheiten()
+            except Exception as fehler:           # noqa: BLE001 – ohne Abwesenheiten: niemand vertreten
+                protokoll.warnung(f"Anfragen: Abwesenheiten nicht lesbar ({type(fehler).__name__}: {fehler})")
+                self._abw = {}
+        return self._abw
+
+    def vertreten(self, heute=None):
+        """Kürzel der heute abwesenden Kollegen, die ich vertrete (deren Anfragen zählen unter „Meine“)."""
+        return aufg.vertretene(self.abwesenheiten(), self.ich(), heute or datetime.date.today())
+
+    def aufgabe(self, a, heute=None):
+        """Nächste Aktion bzw. Wartezustand (anfrage_aufgabe.naechste) oder None (nicht aktiv)."""
+        try:
+            return aufg.naechste(a, heute=heute, ampel=self.ampeln.get(a.nr), nachfassen=self.nachfassen_stand(a),
+                                 abwesenheiten=self.abwesenheiten(), land=self._land())
+        except Exception as fehler:               # noqa: BLE001 – Hilfe, nie ein Fehler in der Liste
+            protokoll.warnung(f"Anfragen: nächste Aktion zu {a.nr} nicht bestimmbar ({type(fehler).__name__}: {fehler})")
+            return None
+
+    def warten_setzen(self, art, bis=None, grund=""):
+        """Wartezustand der gewählten Anfrage setzen (art aus ak.WARTEN_ARTEN) bzw. beenden (art '')."""
+        if art:
+            text = f"Anfrage {{nr}}: {ak.WARTEN_ARTEN[art]}" + (f" bis {bis:%d.%m.%Y}" if bis else "") + "."
+        else:
+            text = "Anfrage {nr}: Warten beendet, sie steht wieder als nächste Aktion an."
+        return self._ausfuehren(lambda abl, a: abl.warten(a, art, bis=bis, grund=grund), text)
+
+    def warten_dialog(self):
+        a = self.akte()
+        if a is None:
+            return None
+        from PySide6.QtCore import QDate
+        from PySide6.QtWidgets import QDateEdit, QDialog, QDialogButtonBox, QFormLayout, QLineEdit
+        from . import feiertage
+        d = QDialog(self)
+        d.setWindowTitle(f"Anfrage {a.nr} wartet")
+        form = QFormLayout(d)
+        art = QComboBox()
+        for k, t in ak.WARTEN_ARTEN.items():
+            art.addItem(t, k)
+        w = a.stand.get("warten") or {}
+        art.setCurrentIndex(max(0, art.findData(w.get("art") or "kunde")))
+        vor = aufg._tag(w.get("bis")) or feiertage.arbeitstage_spaeter(datetime.date.today(), 3, self._land())
+        bis = QDateEdit(QDate(vor.year, vor.month, vor.day))
+        bis.setCalendarPopup(True)
+        bis.setDisplayFormat("dd.MM.yyyy")
+        grund = QLineEdit(w.get("grund") or "")
+        grund.setPlaceholderText("z. B. Zeichnung Rev. B angefragt")
+        form.addRow("Wartet", art)
+        form.addRow("Wiedervorlage am", bis)
+        form.addRow("Grund", grund)
+        knoepfe = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        knoepfe.accepted.connect(d.accept)
+        knoepfe.rejected.connect(d.reject)
+        form.addRow(knoepfe)
+        if not d.exec():
+            return None
+        q = bis.date()
+        return self.warten_setzen(art.currentData(), datetime.date(q.year(), q.month(), q.day()),
+                                  grund.text().strip())
+
+    def abwesenheit_setzen(self, kuerzel, von=None, bis=None, vertretung=""):
+        """Abwesenheit eintragen (von/bis date) bzw. ohne von löschen; gilt sofort an allen Plätzen."""
+        try:
+            self.ablage().abwesenheit_setzen(kuerzel, von, bis, vertretung)
+        except (ak.AblageFehler, OSError) as e:
+            self.f.meldung(f"Abwesenheit {kuerzel}: {fehler_text(e) if isinstance(e, OSError) else e}", fehler=True)
+            return False
+        self.f.meldung(f"{kuerzel}: abwesend {von:%d.%m.} bis {bis:%d.%m.%Y}"
+                       + (f", Vertretung {vertretung}." if vertretung else ", ohne Vertretung.")
+                       if von else f"{kuerzel}: Abwesenheit gelöscht.")
+        self.neu_laden()
+        return True
+
+    def abwesenheit_dialog(self):
+        from PySide6.QtCore import QDate
+        from PySide6.QtWidgets import QDateEdit, QDialog, QDialogButtonBox, QFormLayout
+        d = QDialog(self)
+        d.setWindowTitle("Abwesenheit und Vertretung")
+        form = QFormLayout(d)
+        wer, vertretung = QComboBox(), QComboBox()
+        vertretung.addItem("– keine –", "")
+        for k, t in self.mitarbeiter_liste().items():
+            wer.addItem(t, k)
+            vertretung.addItem(t, k)
+        heute = QDate.currentDate()
+        von, bis = QDateEdit(heute), QDateEdit(heute.addDays(4))
+        for x in (von, bis):
+            x.setCalendarPopup(True)
+            x.setDisplayFormat("dd.MM.yyyy")
+
+        def zeigen(_i=None):
+            alt = self.abwesenheiten().get(wer.currentData())
+            if alt:
+                von.setDate(QDate(alt["von"].year, alt["von"].month, alt["von"].day))
+                bis.setDate(QDate(alt["bis"].year, alt["bis"].month, alt["bis"].day))
+                vertretung.setCurrentIndex(max(0, vertretung.findData(alt.get("vertretung") or "")))
+            else:               # ohne Eintrag: Vorgaben, nicht die Werte des vorher gewählten (Codex #781)
+                von.setDate(heute)
+                bis.setDate(heute.addDays(4))
+                vertretung.setCurrentIndex(0)
+        wer.currentIndexChanged.connect(zeigen)
+        zeigen()
+        form.addRow("Mitarbeiter", wer)
+        form.addRow("Abwesend ab", von)
+        form.addRow("bis einschließlich", bis)
+        form.addRow("Vertretung", vertretung)
+        knoepfe = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        weg = knoepfe.addButton("Abwesenheit löschen", QDialogButtonBox.ButtonRole.DestructiveRole)
+        knoepfe.accepted.connect(d.accept)
+        knoepfe.rejected.connect(d.reject)
+        weg.clicked.connect(lambda: d.done(2))
+        form.addRow(knoepfe)
+        erg = d.exec()
+        if not erg:
+            return None
+        if erg == 2:
+            return self.abwesenheit_setzen(wer.currentData())
+
+        def tag(x):
+            q = x.date()
+            return datetime.date(q.year(), q.month(), q.day())
+        return self.abwesenheit_setzen(wer.currentData(), tag(von), tag(bis), vertretung.currentData() or "")
 
     def reihenfolge(self, a, voll=False):
         """(Punkte, Teile) für „Wichtig zuerst“. Technische Werte (Menge) nur, wenn die Akte schon erkannt ist oder
@@ -904,6 +1056,10 @@ class AnfragenSeite(QWidget):
             return _neue_anhaenge(a)
         if k == "nachfassen":
             return bool((self.nachfassen_stand(a) or {}).get("faellig_ist"))
+        if k == "warten":
+            return (self.aufgabe(a) or {}).get("art") == aufg.WARTEN
+        if k == "eskaliert":
+            return (self.aufgabe(a) or {}).get("stufe", 0) >= 3
         return True
 
     def filter_aktiv(self):
@@ -985,6 +1141,8 @@ class AnfragenSeite(QWidget):
                 status = f"Zusammengeführt in {a.stand['zusammengefuehrt_in']}"
             elif a.aussortiert:
                 status = f"Keine Anfrage: {a.aussortiert}"
+            elif (a.stand.get("warten") or {}).get("art") and a.status != ak.ERLEDIGT:
+                status += " · " + ak.WARTEN_ARTEN.get(a.stand["warten"]["art"], "wartet")
             elif frist:                 # kurz in der Liste, ganz im Tooltip und rechts im Kopf
                 status += " · " + ("überfällig" if stufe == "rot" and faellig else "heute" if stufe == "gelb"
                                    else f"bis {faellig:%d.%m.}" if faellig else frist)
@@ -1000,7 +1158,11 @@ class AnfragenSeite(QWidget):
                 it = QTableWidgetItem(str(w))
                 it.setData(Qt.ItemDataRole.UserRole, a.nr)
                 if c == 7:
-                    it.setToolTip(f"Antwort {frist}" if frist else "")
+                    auf = self.aufgabe(a)
+                    it.setToolTip("\n".join(x for x in (f"Antwort {frist}" if frist else "",
+                                                          ("Wartet: " if auf and auf["art"] == aufg.WARTEN
+                                                           else "Nächste Aktion: ") + aufg.text(auf) if auf else "")
+                                            if x))
                     it.setForeground(stil.farbe(AMPEL_FARBE[stufe] if stufe in ("rot", "gelb") else FARBE[a.status]))
                 if c == 2 and (a.stand.get("vormessung") or ein):
                     it.setToolTip("\n".join(x for x in (
@@ -1041,7 +1203,7 @@ class AnfragenSeite(QWidget):
         if a is None:
             return None
         ziel = ak.GELOESCHT if a.geloescht else a.status
-        if self.ordner not in (ziel, None) and not (self.ordner == "meine" and ak.ist_meine(a, self.ich())):
+        if self.ordner not in (ziel, None) and not (self.ordner == "meine" and ak.ist_meine(a, self.ich(), self.vertreten())):
             self.ordner_waehlen(ziel)
         self._gewaehlt = nr
         self.liste_fuellen()
@@ -1097,6 +1259,14 @@ class AnfragenSeite(QWidget):
         stufe, _f, frist = self.ampeln.get(a.nr) or (None, None, "")
         if frist and not s.get("rueckfrage"):
             zeilen.append(f"<span style='color:{AMPEL_FARBE.get(stufe, '#666')}'>● Antwort {e(frist)}</span>")
+        auf = None if a.geloescht else self.aufgabe(a)
+        if auf:                         # Paket 3 C-2026-001: immer nächste Aktion oder Wartezustand
+            farbe = (AMPEL_FARBE["rot"] if auf["stufe"] >= 2 else AMPEL_FARBE["gelb"] if auf["stufe"] == 1
+                     else "#666" if auf["art"] == aufg.WARTEN else "#2F6FB3")
+            kopf = "Wartet" if auf["art"] == aufg.WARTEN else "Nächste Aktion"
+            link = (" · <a href='weiter:'>Warten beenden</a>" if s.get("warten")
+                    else " · <a href='warten:'>Wartet …</a>")
+            zeilen.append(f"<span style='color:{farbe}'><b>{kopf}:</b> {e(aufg.text(auf))}</span>{link}")
         if a.geloescht:
             zeilen.append(f"<b style='color:#B42318'>Gelöscht</b> {ak._zeit_text(s['geloescht'])} von "
                           f"{e(s.get('geloescht_von') or '?')}" + (f": {e(s['geloescht_grund'])}"
@@ -1266,6 +1436,9 @@ class AnfragenSeite(QWidget):
         self.k_loeschen.setEnabled(bool(a) and not lesen and (st == ak.NEU or eigen or not a.bearbeiter))
         self.k_herstellen.setEnabled(bool(a) and not lesen)
         self.k_rueckfrage.setVisible(st in (ak.NEU, ak.BEARBEITUNG))
+        self.k_warten.setVisible(st in (ak.NEU, ak.BEARBEITUNG) and not weg)
+        self.k_warten.setEnabled(bool(a) and not lesen)
+        self.k_abwesend.setEnabled(not lesen)
         self.k_letztes.setVisible(st in (ak.NEU, ak.BEARBEITUNG) and bool(self.erkennung(a)["wiederholt"]))
         for b in (self.k_uebernehmen, self.k_zuweisen, self.k_kalkulieren, self.k_notiz, self.k_stand,
                   self.wahl_prio, self.wahl_bearbeiter, self.k_keine, self.k_rueckfrage, self.k_letztes):
@@ -1341,6 +1514,10 @@ class AnfragenSeite(QWidget):
             self.nachtrag_gesehen()
         elif art == "antwort" and a:
             self.antwort_erhalten()
+        elif art == "warten" and a:
+            self.warten_dialog()
+        elif art == "weiter" and a:
+            self.warten_setzen("")
         elif art == "letztes" and a:
             self.aus_letztem_angebot()
         elif art == "freigeben" and a:
@@ -2512,7 +2689,7 @@ class AnfragenSeite(QWidget):
         if art == "heute":
             return stufe == "gelb"
         if art == "meine":
-            return ak.ist_meine(a, self.ich())
+            return ak.ist_meine(a, self.ich(), self.vertreten())
         return True
 
     def kachel_zahlen(self):
@@ -3132,7 +3309,10 @@ SCHNELL = {"ohne": ("Nicht zugeordnet", "Neue Anfragen ohne Bearbeiter"),
                                   "Mail (gleicher Absender und Betreff kurz nacheinander) ist zu prüfen"),
            "ueberfaellig": ("Überfällig", "Antwortfrist überschritten"),
            "nachfassen": ("Nachfassen", "Rückfrage an den Kunden ohne Antwort (Einstellung „Rückfrage nachfassen "
-                                        "nach … Arbeitstagen“)")}
+                                        "nach … Arbeitstagen“)"),
+           "warten": ("Wartet", "Anfragen im Wartezustand (auf Kunde, intern, auf Lieferant) mit Wiedervorlage"),
+           "eskaliert": ("Eskaliert", "Nächste Aktion seit mehr als 2 Arbeitstagen überfällig: Vertretung oder "
+                                      "Admin informieren")}
 
 
 def _prozent(x):
