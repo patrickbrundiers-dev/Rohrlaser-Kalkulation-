@@ -1846,7 +1846,7 @@ def kapitel_angebote(i):
     i.abschnitt("Nächste Aktion, Wartezustand und Vertretung", marke="anfrage_aufgabe")
     i.text("Jede offene Anfrage zeigt rechts im Kopf entweder ihre <b>nächste Aktion</b> mit Zuständigem und Frist "
            "oder ausdrücklich, <b>worauf sie wartet</b>. So bleibt keine Anfrage liegen, auch nicht bei Urlaub oder "
-           "Krankheit (seit 0.9.623).", kurz=True)
+           "Krankheit (seit 0.9.625).", kurz=True)
     i.genauer()
     i.liste("<b>Nächste Aktion</b>: <i>Übernehmen oder zuweisen</i> (neu), <i>Kalkulieren</i> (übernommen, noch "
             "kein Angebot), <i>Angebot … senden</i> (Angebot angelegt, nicht verschickt), <i>Beim Kunden "
