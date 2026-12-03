@@ -486,10 +486,17 @@ def vorschlaege(akten, akte, text="", tage=60):
     eigene_nr = nummern(f"{akte.betreff}\n{text}\n{akte.kopf.get('kurz', '')}")
     shas = {d.get("sha256") for d in akte.dateien() if d.get("sha256") and d["art"] != "mail"}
     grenze = (akte.eingang or datetime.datetime.now()) - datetime.timedelta(days=tage)
+    hinweis = akte.kopf.get("aehnlich") or {}
     for a in akten:
         if a.nr == akte.nr or a.stand.get("zusammengefuehrt_in") or (a.eingang and a.eingang < grenze):
             continue
         gruende = []
+        # Paket 1b C-2026-001: beim Abruf als ähnlich erkannt (gleicher Absender/Betreff kurz nacheinander), in
+        # beiden Richtungen; zusammengeführt wird nur von Hand
+        if hinweis.get("nr") == a.nr:
+            gruende.append(hinweis.get("grund") or "ähnliche Mail")
+        elif ((a.kopf.get("aehnlich") or {}).get("nr")) == akte.nr:
+            gruende.append((a.kopf["aehnlich"].get("grund")) or "ähnliche Mail")
         if shas & {d.get("sha256") for d in a.dateien()}:
             gruende.append("gleiche Datei")
         n = eigene_nr & nummern(f"{a.betreff}\n{a.kopf.get('kurz', '')}")
@@ -500,7 +507,7 @@ def vorschlaege(akten, akte, text="", tage=60):
             if kern and (ak.betreff_kern(a.betreff) == kern or len(worte & andere) >= max(2, len(worte) // 2)):
                 gruende.append("gleicher Kunde, ähnlicher Betreff")
         elif not akte.kunde and akte.absender_adresse and a.absender_adresse == akte.absender_adresse \
-                and ak.betreff_kern(a.betreff) == kern:
+                and ak.betreff_kern(a.betreff) == kern and not gruende:
             gruende.append("gleicher Absender und Betreff")
         if gruende:
             out.append((a, ", ".join(gruende)))

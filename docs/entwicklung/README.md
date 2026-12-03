@@ -48,6 +48,13 @@ Zeitordner und löscht ihn danach.
 `initdb` verweigert root. Im Cloud-Container deshalb:
 `runuser -u nobody -- env HOME=/tmp QT_QPA_PLATFORM=offscreen python3 tests/test_xyz.py`.
 
+Reproduzierbare Testumgebung unter Linux mit einem Befehl (C-2026-001 Paket 0, 03.12.2026):
+`werkzeuge/testumgebung.sh einrichten` legt ein venv mit Python 3.12 und den festen Versionen aller drei
+requirements-Dateien an und installiert fehlende Systempakete (libegl1 …, postgresql-16); `werkzeuge/testumgebung.sh
+pruefen` zeigt, was fehlt; `werkzeuge/testumgebung.sh alle --nur muster` bzw. `… test tests/test_xyz.py` startet Tests
+über `mit_pg.py` (als root automatisch als `nobody`). Ohne `olefile` sind `.msg`-Mails unlesbar, ohne `cadquery-ocp`
+bleibt z. B. `tests/test_mail.py` an der Meldung „STEP-Import.exe wurde nicht gefunden“ hängen.
+
 ## Prüfungen auf GitHub
 
 | Workflow | Wann | Was |

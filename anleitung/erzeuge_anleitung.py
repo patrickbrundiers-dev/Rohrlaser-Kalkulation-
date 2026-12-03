@@ -1673,6 +1673,13 @@ def kapitel_angebote(i):
             "entsteht keine zweite Anfrage. Die zweite Mail gehört trotzdem zur Anfrage und wird in Outlook mit ihr "
             "verschoben (nach In Bearbeitung, Erledigt …), auch wenn ihr Inhalt schon in der Anfrage steht. Antworten "
             "erkennt das Programm auch an den Kopfzeilen der Mail, ohne AW: im Betreff.",
+            "<b>Dieselbe Mail oder eine neue Anfrage?</b> (seit 0.9.622): Automatisch zusammen kommt eine Mail nur, "
+            "wenn sie technisch dieselbe ist (gleiche Message-ID, ohne sie gleicher Absender, Betreff und "
+            "Sendezeit auf die Sekunde). Schickt der Kunde kurz nacheinander zwei Mails mit "
+            "gleichem Betreff (z. B. zweimal „Anfrage“ mit verschiedenen Zeichnungen), entstehen zwei Anfragen. Beide "
+            "zeigen unter <i>Gehört vielleicht zu</i> die andere mit Begründung (gleicher Absender und Betreff, "
+            "wenige Minuten auseinander) und den Link <i>Zusammenführen …</i>; der Schnellfilter <i>Doppelt</i> "
+            "findet sie. Ob es dieselbe Anfrage ist, entscheiden Sie.",
             "<b>Interne Notizen bleiben intern</b>: Ist die Anfrage intern weitergeleitet, öffnen <i>Rückfrage</i> und "
             "<i>Angebot per E-Mail</i> eine neue Mail an den Kunden, nie eine Antwort auf die interne Mail. So geht "
             "der interne Verlauf nicht mit.")
@@ -8585,7 +8592,7 @@ def kapitel_optimieren(i):
            "Statuszeile. Die Konturliste lässt sich auch von Hand ändern; die Klassen werden dann neu eingeteilt. "
            "Positionen aus einem STEP-Import vor Version 0.5.7 haben keine Konturliste: dort laufen Anfangs- und "
            "Endschnitt weiter mit Vorschub groß, bis das Teil neu importiert wird.")
-    i.text("<b>Wanddicke je Schnitt</b> (seit 0.9.621): Die Schneiddaten gelten für die größte Wand des Profils. "
+    i.text("<b>Wanddicke je Schnitt</b> (seit 0.9.623): Die Schneiddaten gelten für die größte Wand des Profils. "
            "Hat ein Profil unterschiedlich dicke Stellen (Träger: Steg und Flansch, UPN, Halfenschiene, Profile mit "
            "Verstärkung), misst der STEP-Import an jedem Ende, welcher Anteil des Schnitts durch welche Dicke geht, "
            "und an jeder Kontur die Dicke an ihrer Stelle. Weicht eine Stelle um mehr als 0,3 mm von der Wand der "
