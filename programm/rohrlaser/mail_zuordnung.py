@@ -314,26 +314,54 @@ def kunden_dubletten(kunden, daten):
     return out
 
 
-def dublette(akten, kopf, minuten=10):
-    """Vorhandene Akte derselben Kundenmail (zweiter Weg, z. B. direkt an anfrage@ und zusätzlich von einem Kollegen
-    weitergeleitet, oder dieselbe Mail zweimal importiert) oder None: (Akte, Grund). Gleich ist: dieselbe Internet-
-    Message-ID, oder derselbe ursprüngliche Absender mit gleichem Kern-Betreff und Sendezeit höchstens minuten
-    auseinander."""
+def dublette(akten, kopf):
+    """Vorhandene Akte derselben Kundenmail oder None: (Akte, Grund). Nur technisch (Transportebene, Paket 1b
+    C-2026-001, 03.12.2026): dieselbe Internet-Message-ID (z. B. direkt an anfrage@ und zusätzlich von einem Kollegen
+    als Anlage weitergeleitet, oder dieselbe Mail zweimal importiert). Fehlt die Message-ID, gilt als dieselbe Mail nur
+    derselbe ursprüngliche Absender mit gleichem Kern-Betreff und sekundengleicher Sendezeit (zwei eigene Mails sendet
+    niemand in derselben Sekunde). Nur das legt automatisch zusammen; alles Ungefähre ist aehnlich()."""
     from . import anfragen_akten as ak
     z = kopf.get("zuordnung") or {}
     iid = z.get("internet_id") or ""
+    for a in akten:
+        if iid and iid in a.internet_ids():
+            return a, "dieselbe Mail (Message-ID) ist schon in dieser Anfrage"
     adresse = (z.get("original") or {}).get("adresse") or ""
     zeit = _datum((z.get("original") or {}).get("datum"))
     kern = ak.betreff_kern(kopf.get("betreff"))
+    if not (adresse and zeit and kern):
+        return None, ""
     for a in akten:
-        az = a.kopf.get("zuordnung") or {}
-        if iid and iid in a.internet_ids():
-            return a, "dieselbe Mail (Message-ID) ist schon in dieser Anfrage"
-        ao = az.get("original") or {}
-        if adresse and ao.get("adresse") == adresse and kern and len(kern) >= 4 and ak.betreff_kern(a.betreff) == kern:
-            az_zeit = _datum(ao.get("datum"))
-            if zeit and az_zeit and abs((zeit - az_zeit).total_seconds()) <= minuten * 60:
-                return a, "dieselbe Kundenmail kam auf einem zweiten Weg (z. B. weitergeleitet)"
+        ao = (a.kopf.get("zuordnung") or {}).get("original") or {}
+        az_zeit = _datum(ao.get("datum"))
+        if (ao.get("adresse") == adresse and ak.betreff_kern(a.betreff) == kern and az_zeit
+                and abs((zeit - az_zeit).total_seconds()) < 1):
+            return a, ("dieselbe Kundenmail (Absender, Betreff, Sendezeit auf die Sekunde gleich) ist schon in "
+                       "dieser Anfrage")
+    return None, ""
+
+
+def aehnlich(akten, kopf, minuten=10):
+    """Geschäftsvorgang (Paket 1b C-2026-001): Akte mit demselben ursprünglichen Absender, gleichem Kern-Betreff und
+    Sendezeit höchstens minuten auseinander, aber ohne gleiche Message-ID. Das kann dieselbe Mail auf zweitem Weg
+    sein (z. B. als Text weitergeleitet) oder eine zweite, eigene Anfrage des Kunden: darum nur Vorschlag, nie
+    automatisch zusammengelegt. Ergebnis: (Akte, Grund) oder (None, "")."""
+    from . import anfragen_akten as ak
+    z = kopf.get("zuordnung") or {}
+    adresse = (z.get("original") or {}).get("adresse") or ""
+    zeit = _datum((z.get("original") or {}).get("datum"))
+    kern = ak.betreff_kern(kopf.get("betreff"))
+    if not (adresse and zeit and kern and len(kern) >= 4):
+        return None, ""
+    for a in akten:
+        ao = (a.kopf.get("zuordnung") or {}).get("original") or {}
+        if ao.get("adresse") != adresse or ak.betreff_kern(a.betreff) != kern:
+            continue
+        az_zeit = _datum(ao.get("datum"))
+        if az_zeit and abs((zeit - az_zeit).total_seconds()) <= minuten * 60:
+            minu = round(abs((zeit - az_zeit).total_seconds()) / 60)
+            return a, (f"gleicher ursprünglicher Absender und Betreff, {minu} min auseinander: vielleicht dieselbe "
+                       "Mail auf zweitem Weg, vielleicht eine eigene Anfrage")
     return None, ""
 
 

@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.624", "<b>STEP-Viewer: Kantenlinien nachweislich genau</b> (Entwicklungsauftrag C-2026-002, Paket 4): In der "
+    ["0.9.626", "<b>STEP-Viewer: Kantenlinien nachweislich genau</b> (Entwicklungsauftrag C-2026-002, Paket 4): In der "
                 "Ebene <i>Alle Kanten</i> wurde eine Kante mit über 400 Punkten bisher einfach ausgedünnt (jeder n-te "
                 "Punkt); eine Wendel lag dadurch bis 0,40 mm neben der echten Kurve statt 0,02 mm. Jetzt werden nur "
                 "Abschnitte zusammengefasst, die höchstens die Netzvorgabe abweichen, Knicke bleiben, bis 2.000 "
@@ -29,7 +29,7 @@ NEUERUNGEN = [
                 "<i>Kanten mit Warnung</i> gezeigt. Der Kanten-Datensatz nennt die Genauigkeit der Darstellung. Maße, "
                 "Konturen und Schneidfolge sind davon nicht berührt ([[step_viewer]]).",
      "STEP-Viewer zeigt lange Kanten genau, mit Angabe der Abweichung"],
-    ["0.9.623", "<b>Kantenprüfung im STEP-Import exakt statt Stichprobe</b> (Entwicklungsauftrag C-2026-002, Pakete 3 "
+    ["0.9.625", "<b>Kantenprüfung im STEP-Import exakt statt Stichprobe</b> (Entwicklungsauftrag C-2026-002, Pakete 3 "
                 "und 3b): Ob die 3D-Kurve einer Kante zu ihrer Flächenkurve passt, wurde an 23 festen Stellen "
                 "geprüft; eine Beule von 0,05 mm dazwischen blieb unsichtbar. Jetzt sucht OpenCascade die größte "
                 "Abweichung exakt (unter 1 ms je Kante). Schnittkanten werden immer exakt geprüft, auch bei Rohren mit "
@@ -38,7 +38,7 @@ NEUERUNGEN = [
                 "können dadurch größer werden; Maße, Konturen und Schneidfolge bleiben gleich "
                 "([[geometriepruefung]]).",
      "STEP-Kantenprüfung exakt, Schnittkanten auch bei sehr vielen Kanten geprüft"],
-    ["0.9.622", "<b>STEP-Import zeigt, woher die gemessene Geometrie kommt</b> (Entwicklungsauftrag C-2026-002, "
+    ["0.9.624", "<b>STEP-Import zeigt, woher die gemessene Geometrie kommt</b> (Entwicklungsauftrag C-2026-002, "
                 "Pakete 2 und 2b): Das Prüfprotokoll der Importanalyse nennt je Körper die <b>Herkunft</b>: Leser und "
                 "Heilung, Genauigkeit laut Datei, Toleranz danach, die Meldungen der Heilung beim Einlesen (etwa "
                 "korrigierte Flächenrichtung), das Nähen bei Flächenmodellen und bei einer Reparatur-Probe die "
@@ -48,15 +48,32 @@ NEUERUNGEN = [
                 "einen ungültigen Körper mit der reparierten Kopie; alle übrigen Maße bleiben gleich "
                 "([[geometriepruefung]]).",
      "STEP-Prüfprotokoll mit Herkunft der Geometrie, Reparatur-Probe prüft jede Kante"],
-    ["0.9.621", "<b>Große STEP-Dateien wirklich schneller eingelesen</b> (Entwicklungsauftrag C-2026-002, Paket 1b): Ab "
+    ["0.9.623", "<b>Große STEP-Dateien wirklich schneller eingelesen</b> (Entwicklungsauftrag C-2026-002, Paket 1b): Ab "
                 "20 MB sollte das Einlesen seit 0.9.135 zwei langsame Prüfungen auf sich kreuzende Kanten weglassen. "
                 "Das wirkte mit der aktuellen OpenCascade-Version nie, weil die Einstellung beim Öffnen der Datei "
                 "zurückgesetzt wurde. Jetzt wird sie danach gesetzt, mit allen übrigen Heilungswerten unverändert. Ist "
                 "die so gelesene Form nicht gültig (z. B. eine Kontur, die sich selbst kreuzt), liest das Programm die "
                 "Datei mit voller Heilung neu, damit die Maße wie bisher bleiben. Gemessen: 26-MB-Rohr mit 6.000 "
-                "Bohrungen gesamt 454 s → 340 s, Messwerte bitgleich; alle 170 Prüfdateien bitgleich. Die 3D-Vorschau "
+                "Bohrungen gesamt 447 s → 346 s, Messwerte bitgleich; alle 170 Prüfdateien bitgleich. Die 3D-Vorschau "
                 "liest genauso. Die Importanalyse zeigt, wie gelesen wurde ([[geometriepruefung]]).",
      "Große STEP-Dateien ab 20 MB schneller eingelesen, gleiche Messwerte"],
+    ["0.9.622", "<b>Anfragen: zwei Mails mit gleichem Betreff werden nicht mehr still zusammengelegt</b>: Schickte "
+                "ein Kunde kurz nacheinander zwei Mails mit gleichem Betreff (z. B. zweimal „Anfrage“ mit "
+                "verschiedenen Zeichnungen), legte der Outlook-Abruf die zweite automatisch in die erste Anfrage. "
+                "Jetzt kommt nur technisch dieselbe Mail (gleiche Message-ID oder "
+                "sekundengleiche Sendezeit, z. B. zusätzlich weitergeleitet) "
+                "automatisch zusammen. Sonst entstehen zwei Anfragen, die sich unter „Gehört vielleicht zu“ mit "
+                "Begründung gegenseitig vorschlagen; zusammenführen geht mit einem Klick ([[anfragen]]).",
+     "Anfragen: gleicher Betreff kurz nacheinander = zwei Anfragen mit Vorschlag statt still zusammengelegt"],
+    ["0.9.621", "<b>Anfragen: keine Mail geht mehr verloren, wenn das Anlegen der Anfrage abbricht</b>: Brach das "
+                "Anlegen einer Anfrage mittendrin ab (Absturz, Netz- oder Serverausfall), blieb die Mail bisher für "
+                "immer gesperrt und wurde nie zur Anfrage. Jetzt entsteht die Anfrage in einem Schritt: die Dateien "
+                "liegen zuerst in einem Vorbereitungsordner, erst danach gilt die Anfrage als angelegt. Ein "
+                "Abbruch davor hinterlässt nichts, der nächste Abruf legt sie neu an; ein Abbruch danach wird beim "
+                "nächsten Abruf fertiggestellt. Alte gesperrte Mails aus früheren Versionen werden nach 15 Minuten "
+                "freigegeben und angelegt. Mehrere Arbeitsplätze, die dieselbe Mail gleichzeitig holen, bekommen "
+                "weiterhin genau eine Anfrage.",
+     "Anfragen: Abbruch beim Anlegen sperrt keine Mail mehr, nächster Abruf stellt fertig"],
     ["0.9.620", "<b>STEP-Import sagt, ob alle Prüfungen gelaufen sind</b> (Entwicklungsauftrag C-2026-002, Paket 1): Die "
                 "Geometrieprüfung in der Importanalyse nennt je Körper den <b>Prüfumfang</b>. Wurde eine Prüfung "
                 "ausgelassen – etwa der Vergleich 3D-Kurve gegen Flächenkurve bei Rohren mit über 5.000 Kanten –, steht "
