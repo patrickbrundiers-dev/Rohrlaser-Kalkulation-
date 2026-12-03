@@ -1226,6 +1226,8 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
             if e.get("fase") and um_ and max(float(q[1]) for q in um_) - min(float(q[1]) for q in um_) < 0.1:
                 e.pop("umriss")     # Umriss = Außenkante der Fase (gerade um das Rohr): die Fase zeichnet das Ende
             if e["gemessen"] > 0:
+                if mp and isinstance(d.get("dicken"), dict) and d["dicken"]:     # Dickenprofil (Laserzeit)
+                    e["dicken"] = d["dicken"]
                 eing["a" if art == "Ende A" else "b"] = e
             continue
         if art == "Gravur" and d.get("z") is not None and d.get("schnittlaenge"):
@@ -1313,6 +1315,8 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                 and _stutzen_bohrung(dbr, umriss, float(d["durchmesser"]), mkasten) is None:
             # Loch für ein abgehendes Rohr (Stutzen): Durchbruch wie in der STEP, im Editor änderbar (Patrick 31.10.2026)
             k.update(dbr)
+            if mp and _z(d, "dicke") > 0:     # Materialdicke an der Kontur (Laserzeit)
+                k["dicke"] = round(_z(d, "dicke"), 2)
             if mp:
                 k["messprofil"] = mp
             eing["konturen"].append(k)
@@ -1407,6 +1411,8 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                         k.setdefault("text", form_erkennung.text(k))
                     if um_[2] > 0.05:
                         k["text"] = "Teil der Kontur auf der Abkantung: nicht gezeichnet, Länge gemessen"
+        if mp and _z(d, "dicke") > 0:     # Materialdicke an der Kontur (Laserzeit)
+            k["dicke"] = round(_z(d, "dicke"), 2)
         if mp:
             k["messprofil"] = mp
         eing["konturen"].append(k)

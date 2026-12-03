@@ -191,6 +191,10 @@ Versionen von SCHEMA_VERSION:
   leser STEPCAFControl/STEPControl, rueckfall, dateigroesse_mb, shapefix vollständig/beschleunigt/unbekannt – aus dem
   Leser zurückgelesen –, ausgelassen, grund, parameter). Im Netz "ka" trägt eine nicht geprüfte Kante (über
   MAX_KANTEN_2D3D) "pruefung_2d3d": false.
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; Vorschub nach der echten Wanddicke): weicht die
+  Materialdicke im Querschnitt von der Wandstärke ab (Träger, Halfenschiene, UPN …), trägt jedes Ende "dicken"
+  {Dicke [mm] als Text: Anteil am Außenumriss} und jede Kontur am Mantel "dicke" [mm] an ihrer Stelle; Teile mit
+  gleichmäßiger Wand ohne diese Felder.
 - 1.32 (03.12.2026): je Körper "fingerabdruck_v2" (step_geometrie.kennung_v2, A-2026-007 P4): Text
   "2|r1|r2|r3|Volumen/10|Oberfläche/10|Flächen|Kanten|Händigkeit" mit den Trägheitsradien um die Hauptachsen [mm,
   aufsteigend] und der Händigkeit +/-/0/? (Spiegelbild; 0 = mit dem Spiegelbild deckungsgleich, ? = nicht bestimmt);
