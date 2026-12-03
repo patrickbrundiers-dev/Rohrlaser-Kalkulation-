@@ -1627,6 +1627,10 @@ def lesen(db, modus=None):
     try:                                    # Aufträge der Kollegen (Ereignisse, auftraege.py)
         from . import auftraege
         bericht["auftraege"] = auftraege.ordner_lesen(db)
+        if bericht["auftraege"]:            # C-2026-001 F-2: Konflikt sofort melden (beide Plätze sehen ihn)
+            for x in auftraege.konflikte(db):
+                bericht["hinweise"].append(f"Auftrag {x['nummer']}: Angebot {x['angebot_nummer']} ist schon im "
+                                           f"Auftrag {x['gewinner_nummer'] or '?'} (Kollege), bitte klären.")
     except Exception as e:
         bericht["hinweise"].append(f"Aufträge der Kollegen nicht lesbar: {e}")
     try:                                    # Rahmenaufträge der Kollegen (rahmenauftrag.py)

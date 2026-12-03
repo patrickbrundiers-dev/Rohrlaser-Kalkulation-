@@ -106,7 +106,7 @@ class UebernahmeDialog(QDialog):
     def __init__(self, eltern, db, angebot_ids, ordner_von=None, hinweis=""):
         super().__init__(eltern)
         self.db, self.ids, self.ordner_von = db, list(angebot_ids), ordner_von
-        self.ergebnis = None
+        self.ergebnis, self.vorhanden, self.fehler = None, None, ""
         self.z = au.zusammenfassung(db, self.ids, ordner_von)
         nummern = ", ".join(s["angebot"]["nummer"] or "?" for s in self.z["angebote"])
         self.setWindowTitle(("Nächster Schritt: " if hinweis else "") + f"Angebot in Auftrag übernehmen – {nummern}")
@@ -183,10 +183,21 @@ class UebernahmeDialog(QDialog):
         if not ok.isEnabled():          # zweiter Klick, solange der erste läuft
             return None
         ok.setEnabled(False)
+        schon = next((v for v in (au.von_angebot(self.db, i) for i in self.ids) if v), None)
+        if schon and schon != self.ziel.currentData():     # inzwischen von einem Kollegen übernommen (F-7)
+            self.vorhanden = schon
+            self.fehler = f"Das Angebot hat inzwischen ein Kollege in den Auftrag {au.nummer(self.db, schon)} übernommen."
+            self.reject()
+            return None
         try:
             self.ergebnis = au.uebernehmen(self.db, self.ids, self.kopf(), ordner_von=self.ordner_von,
                                            auftrag=self.ziel.currentData())
         except (au.AuftragFehler, OSError) as e:
+            if getattr(e, "auftrag", None):     # C-2026-001 F-7: schon in einem Auftrag, dorthin springen
+                self.vorhanden = e.auftrag
+                self.fehler = str(e)
+                self.reject()
+                return None
             ok.setEnabled(True)
             QMessageBox.warning(self, "Auftrag", fehler_text(e) if isinstance(e, OSError) else str(e))
             return None
@@ -568,6 +579,10 @@ class AuftraegeSeite(QWidget):
         if geaendert:
             texte.append(f"⚠ Angebot {', '.join(geaendert)} wurde nach der Übernahme geändert. Der Auftrag rechnet "
                          "weiter mit dem übernommenen Stand; „Änderung übernehmen …“ zeigt die Unterschiede.")
+        for x in au.konflikte(self.db, uid):        # C-2026-001 F-2: zwei Plätze, ein Angebot
+            texte.append(f"⚠ Konflikt: Angebot {x['angebot_nummer']} hat ein Kollege früher in den Auftrag "
+                         f"{x['gewinner_nummer'] or '?'} übernommen. Es bleibt dort; dieser Auftrag führt es nicht. "
+                         "Bitte mit dem Kollegen klären und diesen Auftrag ggf. abschließen.")
         if falsch:
             texte.append(f"⚠ {len(falsch)} Einträge der Historie passen nicht mehr zu ihrer Prüfsumme (nachträglich "
                          "in der Datei geändert).")
@@ -823,13 +838,15 @@ def uebernehmen_mit_dialog(fenster, angebot_ids, dialog=None, eltern=None, hinwe
         fenster.meldung(str(e), fehler=True)
         return None
     if dialog is not None:
-        if not dialog(d):
-            return None
-        uid = d.ergebnis or d.anlegen()
+        uid = (d.ergebnis or d.anlegen()) if dialog(d) else None
     else:
-        if d.exec() != QDialog.Accepted:
-            return None
-        uid = d.ergebnis
+        uid = d.ergebnis if d.exec() == QDialog.Accepted else None
+    if getattr(d, "vorhanden", None):          # ein Kollege war schneller (C-2026-001 F-7)
+        fenster.meldung(f"{d.fehler} Er wird gezeigt.", fehler=True)
+        fenster.auftrag_zeigen(d.vorhanden)
+        return d.vorhanden
+    if not uid:
+        return None
     if uid:
         fenster.meldung(f"Auftrag {au.nummer(db, uid)} angelegt (Seite Aufträge).")
         fenster.auftrag_zeigen(uid)

@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.622", "<b>Aufträge: dasselbe Angebot an zwei Plätzen</b>: Mit getrennten Datenbanken und gemeinsamem "
+                "Ordner konnten zwei Kollegen dasselbe Angebot je in einen eigenen Auftrag übernehmen; danach fehlten "
+                "Aufträge der Kollegen dauerhaft. Jetzt behält der früher angelegte Auftrag das Angebot, der andere "
+                "zeigt einen Konflikt zum Klären, und alle Aufträge bleiben sichtbar. Mit gemeinsamer Datenbank "
+                "kommt statt eines Datenbankfehlers die Meldung, in welchen Auftrag der Kollege es übernommen hat, "
+                "mit Sprung dorthin ([[auftraege]]).",
+     "Aufträge: dasselbe Angebot an zwei Plätzen = Konflikt mit fester Regel, keine fehlenden Aufträge mehr"],
     ["0.9.621", "<b>Anfragen: Kalkulieren legt nie aus Versehen zwei Angebote an</b>: Ein Doppelklick oder zwei "
                 "Kollegen gleichzeitig auf <i>Kalkulieren</i> derselben Anfrage ergaben zwei Angebote; brach es nach "
                 "dem Anlegen ab, fehlte der Verweis in der Anfrage. Jetzt wird die Übergabe vorher reserviert: der "
