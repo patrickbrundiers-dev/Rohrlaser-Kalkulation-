@@ -30,12 +30,20 @@ import re
 import shutil
 import socket
 import time
+import uuid
 from pathlib import Path
 
 ORDNER = "Anfragen_Akten"
 KOPF = "kopf.json"
 DATEIEN = "Dateien"
 SCHLUESSEL = "_schluessel"
+# Paket 1a C-2026-001 (03.12.2026): neue Akten entstehen erst in _eingang/<Kennung> und gehen mit einem Schritt in den
+# Aktenordner; eine Reservierung ohne Akte gilt nach VERWAIST_MIN als verwaist (Absturz), Reste nach AUFRAEUMEN_MIN
+# bzw. ALT_STD werden fertiggestellt bzw. entfernt
+EINGANG = "_eingang"
+VERWAIST_MIN = 15
+AUFRAEUMEN_MIN = 5
+ALT_STD = 1
 NUMMER = re.compile(r"^A-(\d{4})-(\d{5})$")
 EINSTELLUNG = "anfragen_verwaltung"
 
@@ -735,46 +743,193 @@ class OrdnerAblage:
         raise AblageFehler("Keine freie Anfrage-Nummer gefunden.")
 
     def schluessel_akte(self, schluessel):
-        """Nummer der Akte zu einem Doppel-Schlüssel oder None."""
+        """Nummer der Akte zu einem Doppel-Schlüssel oder None (auch bei einer Reservierung ohne Nummer)."""
         try:
             nr = (self.wurzel / SCHLUESSEL / f"{_sauber(schluessel)[:120]}.akte").read_text(encoding="utf-8").strip()
         except OSError:
             return None
-        return nr or None
+        return nr if NUMMER.match(nr) else None
 
-    def anlegen(self, kopf, dateien, schluessel, jetzt=None):
+    # ---------------------------------------------- anlegen mit Wiederanlauf (Paket 1a C-2026-001)
+    def _vorbereiten(self, kopf, dateien, schluessel, jetzt):
+        """Dateien in einen eigenen Vorbereitungsordner _eingang/<Kennung> kopieren (ohne Nummer, beliebig
+        wiederholbar) und den Kopf bilden. Ergebnis: (Vorbereitungsordner, Kopf ohne Nummer)."""
+        eid = uuid.uuid4().hex
+        st = self.wurzel / EINGANG / eid
+        (st / DATEIEN).mkdir(parents=True)
+        try:
+            liste = []
+            for p in map(Path, dateien):
+                z = _frei(st / DATEIEN / p.name)
+                shutil.copy2(p, z)
+                liste.append(dict(name=z.name, art=art(z.name), groesse=z.stat().st_size, sha256=pruefsumme(z)))
+                if liste[-1]["art"] == "mail":
+                    liste[-1]["herkunft"] = dict(quelle=kopf.get("quelle") or "eingang", **mail_herkunft(z))
+            liste += anhaenge_auspacken(st / DATEIEN, liste, {d["sha256"] for d in liste})
+        except BaseException:
+            shutil.rmtree(st, ignore_errors=True)
+            raise
+        k = dict(kopf)
+        k.update(angelegt=_jetzt(jetzt), angelegt_von=self.kuerzel, schluessel=schluessel, dateien=liste,
+                 kurz=kurztext(k.get("kurz", "")), eingang_id=eid)
+        if isinstance(k.get("eingang"), datetime.datetime):
+            k["eingang"] = _jetzt(k["eingang"].replace(tzinfo=None))
+        return st, k
+
+    def _fertigstellen(self, st, o):
+        """Kopf und Dateien aus dem Vorbereitungsordner st in den Aktenordner o bringen (je ein Umbenennen, nichts
+        doppelt, wiederholbar) und st entfernen. Erst der Kopf: mit ihm gilt die Ordnerakte als angelegt."""
+        o.mkdir(parents=True, exist_ok=True)
+        if (st / KOPF).exists() and not (o / KOPF).exists():
+            os.replace(st / KOPF, o / KOPF)
+        if (st / DATEIEN).exists() and not (o / DATEIEN).exists():
+            (st / DATEIEN).rename(o / DATEIEN)
+        shutil.rmtree(st, ignore_errors=True)
+
+    def _akte_zum_schluessel(self, schluessel):
+        """Akte, deren Kopf diesen Doppel-Schlüssel trägt (Wiederanlauf: Akte da, Schlüssel noch ohne Nummer)."""
+        return next((a for a in self.alle() if a.kopf.get("schluessel") == schluessel), None)
+
+    def _eingang_vermerken(self, akte, jetzt=None):
+        """Ereignis „eingegangen“ nachholen, falls es nach einem Abbruch fehlt."""
+        if not any(e.get("aktion") == EINGEGANGEN for e in akte.verlauf):
+            self.ereignis(akte, EINGEGANGEN, neu=akte.kopf.get("quelle", ""), jetzt=jetzt)
+            return self.neu_lesen(akte)
+        return akte
+
+    def eingang_aufraeumen(self, jetzt=None):
+        """Wiederanlauf: Vorbereitungsordner abgebrochener Anlagen fertigstellen (Akte gibt es schon, Dateien fehlen
+        noch) oder entfernen (keine Akte, älter als ALT_STD). Jüngere als AUFRAEUMEN_MIN bleiben (ein anderer Platz
+        arbeitet vielleicht noch daran). Ergebnis: Anzahl fertiggestellter Akten."""
+        e = self.wurzel / EINGANG
+        try:
+            ordner = [p for p in e.iterdir() if p.is_dir()]
+        except OSError:
+            return 0
+        jetzt_s, n = time.time(), 0
+        for st in ordner:
+            try:
+                alter = jetzt_s - st.stat().st_mtime
+            except OSError:
+                continue
+            if alter < AUFRAEUMEN_MIN * 60:
+                continue
+            try:
+                k = json.loads((st / KOPF).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                k = {}
+            nr = str(k.get("nr") or "")
+            akte = self.lesen(nr) if NUMMER.match(nr) else None
+            if (akte is not None and akte.kopf.get("eingang_id") == st.name) or \
+                    (akte is None and NUMMER.match(nr) and k.get("eingang_id") == st.name and self._ohne_kopf(nr)):
+                try:
+                    self._fertigstellen(st, self.ordner(nr))
+                    akte = self.lesen(nr)
+                    if akte is None:
+                        continue
+                    self._schluessel_nachtragen(akte)
+                    self._eingang_vermerken(akte, jetzt=jetzt)
+                    n += 1
+                except OSError:
+                    continue
+            elif alter >= ALT_STD * 3600:
+                shutil.rmtree(st, ignore_errors=True)
+        return n
+
+    def ordner(self, nr):
+        """Aktenordner zur Nummer."""
+        return self.wurzel / NUMMER.match(nr).group(1) / nr
+
+    def _ohne_kopf(self, nr):
+        """Ordnerablage: Nummer schon vergeben (Ordner da), aber noch ohne Kopf, also abgebrochen kurz vor dem
+        Fertigstellen; dann wird aus dem Vorbereitungsordner fertiggestellt."""
+        o = self.ordner(nr)
+        return o.is_dir() and not (o / KOPF).exists()
+
+    def _schluessel_nachtragen(self, akte):
+        """Doppel-Schlüssel der Akte auf ihre Nummer setzen, wenn er noch eine Reservierung ist."""
+        schl = akte.kopf.get("schluessel")
+        if not schl:
+            return
+        sdatei = self.wurzel / SCHLUESSEL / f"{schl}.akte"
+        try:
+            inhalt = sdatei.read_text(encoding="utf-8").strip()
+        except FileNotFoundError:
+            sdatei.parent.mkdir(parents=True, exist_ok=True)
+            _exklusiv(sdatei, akte.nr)
+            return
+        # nur die eigene Reservierung (bzw. eine leere aus älteren Versionen) ersetzen, nie die eines neuen Versuchs
+        if not inhalt or inhalt.startswith(f"?{akte.kopf.get('eingang_id') or '-'}|"):
+            sdatei.write_text(akte.nr, encoding="utf-8")
+
+    def _reservierung_alter(self, sdatei):
+        try:
+            return time.time() - sdatei.stat().st_mtime
+        except OSError:
+            return 0
+
+    def _belegt(self, schluessel, jetzt):
+        """Schlüssel schon vergeben: vorhandene Akte (auch über den Kopf geheilt), sonst eine Reservierung ohne Akte.
+        Junge Reservierung: ein anderer Platz legt gerade an (AblageFehler, später erneut). Verwaiste (älter als
+        VERWAIST_MIN, Absturz): genau ein Platz übernimmt sie (atomares Umbenennen). Ergebnis: Akte oder None (frei,
+        bitte erneut anlegen)."""
+        nr = self.schluessel_akte(schluessel)
+        if nr:
+            a = self.lesen(nr)
+            if a is not None:
+                return a
+        sdatei = self.wurzel / SCHLUESSEL / f"{schluessel}.akte"
+        a = self._akte_zum_schluessel(schluessel)
+        if a is not None:
+            self._schluessel_nachtragen(a)
+            return self._eingang_vermerken(a, jetzt=jetzt)
+        if self._reservierung_alter(sdatei) < VERWAIST_MIN * 60:
+            raise AblageFehler("Die Anfrage wird gerade angelegt (anderer Arbeitsplatz oder letzter Versuch); "
+                               "nächster Versuch beim nächsten Abruf.")
+        try:
+            sdatei.rename(sdatei.with_name(f"{sdatei.name}.verwaist-{uuid.uuid4().hex[:8]}"))
+        except FileNotFoundError:
+            pass                    # ein anderer Platz war schneller
+        return None
+
+    def anlegen(self, kopf, dateien, schluessel, jetzt=None, _wieder=False):
         """Neue Akte aus kopf (dict) und den Eingangsdateien (Pfade, werden kopiert). schluessel verhindert doppelte
         Akten (SHA-256 der Leitdatei, später die Nachrichten-ID aus Outlook); gibt es ihn schon, kommt die vorhandene
-        Akte zurück. Ergebnis: (Akte oder None, neu angelegt?)."""
+        Akte zurück. Ergebnis: (Akte, neu angelegt?). AblageFehler, wenn ein anderer Platz gerade dieselbe Anfrage
+        anlegt.
+
+        Wiederanlauf (Paket 1a C-2026-001, 03.12.2026): Dateien erst in _eingang/<Kennung>, dann Schlüssel
+        reservieren, Nummer, Kopf (ab hier gilt die Akte), Dateien umbenennen, Schlüssel = Nummer, „eingegangen“.
+        Bricht es dazwischen ab, heilt der nächste Versuch: Akte über den Kopf gefunden → Schlüssel nachtragen;
+        Reservierung ohne Akte älter als VERWAIST_MIN → übernehmen; Vorbereitungsordner → eingang_aufraeumen."""
         jetzt = jetzt or datetime.datetime.now()
         schluessel = _sauber(schluessel)[:120]
         sd = self.wurzel / SCHLUESSEL
         sd.mkdir(parents=True, exist_ok=True)
         sdatei = sd / f"{schluessel}.akte"
-        if not _exklusiv(sdatei, ""):
-            nr = self.schluessel_akte(schluessel)
-            return (self.lesen(nr) if nr else None), False
+        self.eingang_aufraeumen(jetzt=jetzt)
+        nr = self.schluessel_akte(schluessel)
+        if nr and self.lesen(nr) is not None:
+            return self.lesen(nr), False
+        st, k = self._vorbereiten(kopf, dateien, schluessel, jetzt)
+        if not _exklusiv(sdatei, f"?{k['eingang_id']}|{self.kuerzel}|{self.platz}|{_jetzt()}"):
+            shutil.rmtree(st, ignore_errors=True)
+            a = self._belegt(schluessel, jetzt)
+            if a is not None:
+                return a, False
+            if _wieder:
+                raise AblageFehler("Anfrage konnte nicht angelegt werden (Reservierung belegt).")
+            return self.anlegen(kopf, dateien, schluessel, jetzt=jetzt, _wieder=True)
         try:
             o = self._neue_nummer(jetzt.year)
-            (o / DATEIEN).mkdir()
-            liste = []
-            for p in map(Path, dateien):
-                z = _frei(o / DATEIEN / p.name)
-                shutil.copy2(p, z)
-                liste.append(dict(name=z.name, art=art(z.name), groesse=z.stat().st_size, sha256=pruefsumme(z)))
-                if liste[-1]["art"] == "mail":
-                    liste[-1]["herkunft"] = dict(quelle=kopf.get("quelle") or "eingang", **mail_herkunft(z))
-            liste += anhaenge_auspacken(o / DATEIEN, liste, {d["sha256"] for d in liste})
-            k = dict(kopf)
-            k.update(nr=o.name, angelegt=_jetzt(jetzt), angelegt_von=self.kuerzel, schluessel=schluessel,
-                     dateien=liste, kurz=kurztext(k.get("kurz", "")))
-            if isinstance(k.get("eingang"), datetime.datetime):
-                k["eingang"] = _jetzt(k["eingang"].replace(tzinfo=None))
-            _json_schreiben(o / KOPF, k)
-            sdatei.write_text(o.name, encoding="utf-8")
-        except OSError:
+            k["nr"] = o.name
+            _json_schreiben(st / KOPF, k)
+        except BaseException:
             sdatei.unlink(missing_ok=True)
+            shutil.rmtree(st, ignore_errors=True)
             raise
+        self._fertigstellen(st, o)
+        sdatei.write_text(o.name, encoding="utf-8")
         a = self._akte_lesen(o)
         self.ereignis(a, EINGEGANGEN, neu=k.get("quelle", ""), jetzt=jetzt)
         return self.neu_lesen(a), True
@@ -1791,7 +1946,7 @@ def aus_ordner(abl, liste, kunden=(), jetzt=None, inbox=None):
                 if dazu:
                     abl.dateien_dazu(akte, dazu, jetzt=jetzt)
                     akte = abl.neu_lesen(akte)
-        except OSError:
+        except (OSError, AblageFehler):     # AblageFehler: wird gerade angelegt (nächster Durchlauf)
             continue
         if akte is not None:
             out[a.schluessel] = akte
