@@ -5,7 +5,7 @@
 | Auftrag | A-2026-004, Paket 2 (Designkonzept und Prototyp) |
 | Grundlage | [Audit und Funktionsinventar](A-2026-004_Phase0_Audit_Anfrageverwaltung.md), Stand #784 (0.9.625) |
 | Vorher-/Nachher-Seite | https://claude.ai/artifact/BehUqxRvQkVYas1mJMbHmw (Vorher: echte Bilder 0.9.625 bei 1366 × 768 mit erfundenen Testanfragen; Nachher: Entwurf, vier Ansichten, Reiter klickbar) |
-| Status | **wartet auf Patricks Freigabe**; kein Programmcode geändert |
+| Status | **freigegeben 03.12.2026** (alle Empfehlungen, F1–F6 wie empfohlen); kein Programmcode geändert |
 
 ## 1. Leitidee
 

@@ -1,5 +1,5 @@
 > Ablage des Auftrags wie von Patrick am 03.12.2026 im Projekt-Thread übergeben (inkl. Ergänzung A).
-> Freigabestatus: Phase 0 (Paket 1 und 2) beauftragt am 03.12.2026; Pakete 3–7 und Paket M erst nach Freigabe des Designkonzepts.
+> Freigabestatus: **freigegeben von Patrick am 03.12.2026** („Auftrag freigegeben alle Empfehlungen umsetzen“): Designkonzept, F1–F6 nach Empfehlung, Paket M. Pakete 3–7 starten nach Merge der Kette #774–#784 und Abgleich mit C-2026-003.
 > Ergebnisse Phase 0: [Audit](../../KI_BERICHTE/ANALYSEN/A-2026-004_Phase0_Audit_Anfrageverwaltung.md), [Designkonzept](../../KI_BERICHTE/ANALYSEN/A-2026-004_Designkonzept_Anfrageverwaltung.md).
 
 # A-2026-004 – Vollständiges UI-Redesign der Anfrageverwaltung
