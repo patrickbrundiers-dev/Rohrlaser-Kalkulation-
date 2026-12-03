@@ -13,7 +13,13 @@
 
 Die Anfrageverwaltung hat eine belastbare Basis (Akte, Outlook-Sync, Zuordnung, Nachfassen, Phasenmodell, PostgreSQL-Serverbetrieb). Die Q2-Prüfung korrigiert den ersten Bericht in vier Punkten: Testfehler-Ursachen, Deduplizierung, atomare Übergabe-Idempotenz und belastbare Recherchequellen.
 
-Zentrale Korrektur: Die vier dokumentierten Testfehler sind in dieser Laufumgebung **nicht als Produktfehler nachgewiesen**, sondern als Umgebungs-/Abhängigkeitsproblem klassifiziert (`olefile`, `PySide6` fehlen). Parseränderungen nur wegen der bisherigen Assertions sind fachlich nicht gerechtfertigt.
+Zentrale Korrektur: Die vier dokumentierten Testfehler wurden in einer vorbereiteten Testumgebung erneut ausgeführt und sind dort grün. Damit ist der zuvor angenommene Parser-/Funktionsfehler als Primärursache widerlegt; es handelte sich um Umgebungs-/Abhängigkeitsprobleme.
+
+## 1.1 Konsolidierung PR #772 -> PR #773
+
+- PR #773 enthält den Commit aus PR #772 (`ac8391a`) plus die Q2-Korrekturen (`e865969`) und ist damit der vollständige Nachfolger.
+- In der Endfassung wurden die wesentlichen Erkenntnisse aus #772 beibehalten (Architektur, Bestandsaufnahme, Risiken, Maßnahmenplan) und um belastbare Korrekturen ergänzt.
+- Ergebnis: **ein konsolidierter Dokumentationsstand in #773**, kein fachlicher Parallelstand erforderlich.
 
 ## 2. Vorgehen und Nachweise
 
@@ -29,18 +35,13 @@ Zentrale Korrektur: Die vier dokumentierten Testfehler sind in dieser Laufumgebu
 
 **Gezielte lokale Läufe (Q2):**
 ```bash
-QT_QPA_PLATFORM=offscreen python tests/test_outlook_kein_verlust.py
-QT_QPA_PLATFORM=offscreen python tests/test_anfragen_sammeln.py
-QT_QPA_PLATFORM=offscreen python tests/test_kundenerkennung.py
-QT_QPA_PLATFORM=offscreen python tests/test_nachfassen.py
-python - <<'PY'
-import importlib
-for m in ("olefile", "PySide6"):
-    try:
-        importlib.import_module(m); print(m, "OK")
-    except Exception as e:
-        print(m, "FAIL", type(e).__name__)
-PY
+python3 -m venv .venv-q2
+.venv-q2/bin/python -m pip install olefile PySide6 reportlab psycopg
+apt-get install postgresql   # liefert /usr/lib/postgresql/16/bin
+runuser -u nobody -- env HOME=/tmp QT_QPA_PLATFORM=offscreen .venv-q2/bin/python tests/test_outlook_kein_verlust.py
+runuser -u nobody -- env HOME=/tmp QT_QPA_PLATFORM=offscreen .venv-q2/bin/python tests/test_anfragen_sammeln.py
+runuser -u nobody -- env HOME=/tmp QT_QPA_PLATFORM=offscreen .venv-q2/bin/python tests/test_kundenerkennung.py
+runuser -u nobody -- env HOME=/tmp QT_QPA_PLATFORM=offscreen .venv-q2/bin/python tests/test_nachfassen.py
 ```
 
 ## 3. Vollständige Bestandsaufnahme (komprimiert)
@@ -65,14 +66,14 @@ PY
 
 ## 5. Testfehleranalyse (Q2, eindeutig klassifiziert)
 
-| Fall | Fundstelle | Beobachtung | Ursache | Klassifikation | Ergebnis |
+| Fall | Fundstelle | Beobachtung vor Q2 | Ursache vor Q2 | Q2-Re-Run | Klassifikation final |
 |---|---|---|---|---|---|
-| T1 | `tests/test_outlook_kein_verlust.py:65` | statt „Anfrage Halter“ kommt „Anfrage aus Outlook“ | `.msg` wird nicht gelesen, weil `olefile` fehlt (`mail.py:130`), Fallback-Betreff aus `kopf_aus_mail` (`outlook_anfragen.py:526-529`) | fehlende Abhängigkeit / Umgebung | **kein Programmfehler nachgewiesen** |
-| T2 | `tests/test_anfragen_sammeln.py:72` | erwarteter XLSX-Anhang fehlt | ohne lesbare Mail entfällt `anhaenge_auspacken` (`anfragen_akten.py:611-614`) | fehlende Abhängigkeit / Umgebung | **kein Programmfehler nachgewiesen** |
-| T3 | `tests/test_kundenerkennung.py:61` | `mail.aus_bytes(..., ".msg") == None` | Parserpfad bricht wegen fehlendem `olefile` ab, `aus_bytes` liefert `None` (`mail.py:108-118`, `:130`) | fehlende Abhängigkeit / Umgebung | **kein Programmfehler nachgewiesen** |
-| T4 | `tests/test_nachfassen.py:12` | `ModuleNotFoundError: PySide6` | GUI-Abhängigkeit fehlt | fehlende Abhängigkeit / Umgebung | **kein Programmfehler nachgewiesen** |
+| T1 | `tests/test_outlook_kein_verlust.py:65` | Betreff-Abweichung | fehlendes `olefile` | grün („Alle Tests bestanden.“) | **Umgebungsfehler behoben, kein Produktfehler** |
+| T2 | `tests/test_anfragen_sammeln.py:72` | fehlender Mail-Anhang | fehlendes `olefile` | grün („Alle Tests bestanden.“) | **Umgebungsfehler behoben, kein Produktfehler** |
+| T3 | `tests/test_kundenerkennung.py:61` | `mail.aus_bytes(...)=None` | fehlendes `olefile` | grün („Alle Tests bestanden.“) | **Umgebungsfehler behoben, kein Produktfehler** |
+| T4 | `tests/test_nachfassen.py:12` | Import-/Startfehler | fehlendes `PySide6`; danach zusätzlich `reportlab`, `psycopg`, PostgreSQL-Binaries, non-root Lauf | grün („OK: Nachfassen“) | **Umgebungsfehler behoben, kein Produktfehler** |
 
-**Wichtige Korrektur:** Keine Parseränderung nur aufgrund dieser vier Fehlschläge empfehlen. Zuerst Umgebung vervollständigen, dann Re-Validierung.
+**Wichtige Korrektur:** Keine Parseränderung nur wegen der ursprünglichen Assertions. Nach vollständiger Umgebung sind alle vier Tests grün.
 
 ## 6. Deduplizierung: sauber trennen
 
@@ -101,7 +102,7 @@ PY
 | Neue E-Mails erfasst? | Ja (Lease + Delta-Stand, `outlook_anfragen.py:187`, `:222`, `:634`) |
 | Dubletten auf Mail-Ebene? | Ja (Schlüssel + Verlauf, `outlook_anfragen.py:726-733`) |
 | Antworten/Weiterleitungen? | Ja (`anfragen_akten.py:1699-1712`) |
-| Anhänge vollständig? | Mechanismus vorhanden, Q2-Testurteil wegen fehlendem `olefile` offen |
+| Anhänge vollständig? | Mechanismus vorhanden und nach Q2-Re-Run in den betroffenen Tests bestätigt |
 | Absturz/Retry | Fehlerliste + Retryfenster (`outlook_anfragen.py:74`, `:820-850`) |
 
 ## 9. Datenintegrität und Ausfallsicherheit
@@ -112,6 +113,19 @@ PY
 | Zwei Bearbeiter übernehmen | atomar gelöst (`anfragen_db.py:305-334`) | niedrig | beibehalten, besser visualisieren |
 | Doppelte Übergabe Angebot/Auftrag | nicht durchgehend als atomarer Guard ersichtlich | hoch | transaktionale Idempotenz mit Unique-Key + Request-Key |
 | Absturz während Übergabe | teilweise abgesichert, kein einheitlicher Übergabe-Checkpoint | hoch | Übergabejournal + Wiederanlaufregeln definieren |
+
+### 9.1 Konkrete Übergabe-Idempotenzstrategie (Soll)
+
+1. Jeder Übergabeversuch erzeugt einen `request_key` (UUIDv7), der in UI und Ereignis mitgeführt wird.  
+2. In **einer** DB-Transaktion:
+   - Übergabe-Intent mit `request_key` schreiben (`pending`),
+   - Unique-Constraint auf `(akte_nr, uebergabe_art, fachschluessel)` prüfen,
+   - Fachobjekt (Angebot/Auftrag) anlegen/verknüpfen,
+   - Intent auf `committed` setzen.
+3. Bei Restart:
+   - `pending` ohne Fachobjekt -> sauber neu starten (idempotent über `request_key`),
+   - `pending` mit Fachobjekt -> auf `committed` heilen.
+4. Pflichttests: zwei parallele Clients + Crash mitten in der Transaktion.
 
 ## 10. UI-Vorschlag (ohne Umsetzung)
 
@@ -141,6 +155,21 @@ Erforderliche fachliche Ergänzungen:
 - Vorher-Baseline (mind. 3 Läufe)
 - Nach jeder Paketlieferung Vorher/Nachher
 - Berichtspflicht: Datensatzgröße, Hardware, Verteilung (p50/p95/p99), Abweichung
+
+### 12.3 Messbedingungen (verbindlich zu protokollieren)
+
+- **Hardware:** CPU-Modell/Kerne, RAM, Datenträgertyp (NVMe/SATA), Windows-Version.
+- **Netzwerk:** LAN/WLAN, nominelle Bandbreite, Latenz zum Server (ms).
+- **Datenbankstandort:** lokal eingebettetes PostgreSQL vs. zentraler Server (Hostname, Segment).
+- **Messgrenzen:** Warm-/Cold-Start getrennt; je Messung mindestens 3 Wiederholungen; Ausreißerkennzeichnung.
+
+### 12.4 100-MB-Anforderung (gesonderte Bewertung)
+
+- Die Grenze „50 neue Mails, Anhänge gesamt <=100 MB“ ist ein **Testprofil**, kein Freifahrtschein.
+- Es sind zusätzlich zwei Profile verpflichtend:
+  - **A:** viele kleine Anhänge (z. B. 500 Dateien),
+  - **B:** wenige große Anhänge (z. B. 5–10 Dateien mit je 10–20 MB).
+- Zielwerte gelten erst als erreicht, wenn alle drei Profile (Standard/A/B) dokumentiert bestanden sind.
 
 ## 13. Testabdeckung
 
@@ -219,12 +248,11 @@ Vorige drei Quellen ersetzt durch belastbare Primärquellen:
 ## 18. Klare Abschlussliste (angefordert)
 
 ### Was ist nachgewiesen?
-- Die 4 dokumentierten Testfehler sind in dieser Umgebung durch fehlende Abhängigkeiten bedingt (`olefile`, `PySide6`).
+- Die 4 dokumentierten Testfehler waren umgebungsbedingt; nach Ergänzung der Abhängigkeiten sind alle 4 Tests grün.
 - Mail-Threading-Signale sind im Code vorhanden und nutzbar.
 - Übernahmekonflikte (wer übernimmt eine Akte) sind bereits atomar abgesichert.
 
 ### Was ist noch Vermutung?
-- Ob nach vollständiger Testumgebung verbleibende echte Produktfehler in T1-T3 bestehen.
 - Wie häufig Fallback-Kollisionen in Praxisdaten auftreten.
 
 ### Was muss Claude zuerst umsetzen?
@@ -238,3 +266,11 @@ Vorige drei Quellen ersetzt durch belastbare Primärquellen:
 - Jede Datenbankschema-Änderung für Übergabe-/Aufgabenpersistenz.
 - Änderungen an Serverabläufen über reine Synchronisation hinaus.
 - Größere UI-Architekturumbauten (neue Hauptarbeitsansicht).
+
+## 19. GitHub- und Workflow-Befund
+
+- Workflow-Run mit `action_required`: `Paket` / Run `47039983621` auf Branch `copilot/anfrageverwaltung-analyse-q2`.
+- Befund: Run ist sofort abgeschlossen, `jobs: []`, keine Logs.
+- Ursache: PR ist Draft; Workflow hat Job-Guards `if: github.event_name != 'pull_request' || !github.event.pull_request.draft` (`.github/workflows/paket.yml:58`, `:98`, `:108`).  
+  Damit werden für Draft-PRs die Prüfjobs bewusst nicht gestartet.
+- PR #773 ist als Nachfolger von #772 verwendbar (enthält dessen Commit + Q2-Commit) und konfliktfrei gegenüber `main` weiterbearbeitbar; es wurde nichts gemergt/geschlossen.

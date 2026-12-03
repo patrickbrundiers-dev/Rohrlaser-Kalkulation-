@@ -17,17 +17,19 @@ Die Anfrageverwaltung soll robust und durchgängig von Anfrage bis Auftrag/Ferti
 ## 2. Ausgangssituation und Problemstellung
 
 - Starke Basis vorhanden (Akte, Outlook-Sync, Zuordnung, Nachfassen, Phasenmodell).
-- Q2 hat vier Testfehler neu bewertet: aktuell Umgebungs-/Abhängigkeitsproblem, nicht als Produktfehler nachgewiesen.
+- Q2 hat vier Testfehler neu bewertet und in vorbereiteter Umgebung erneut ausgeführt: alle vier Läufe grün.
 - Kritisch offen: durchgehende atomare Idempotenz für Angebot-/Auftragsübergaben im Mehrplatzbetrieb.
+- Dieser Auftrag ist die konsolidierte Fortsetzung der Erstfassung (PR #772 -> #773), kein konkurrierender Stand.
 
 ## 3. Fehlerursache (Q2-Status)
 
 Nachgewiesen:
 - `olefile` fehlt -> `.msg`-Parsing fällt aus (`mail.py:130`), Folgefehler in `test_outlook_kein_verlust.py`, `test_anfragen_sammeln.py`, `test_kundenerkennung.py`.
 - `PySide6` fehlt -> `test_nachfassen.py` startet nicht.
+- Re-Run mit ergänzten Abhängigkeiten (`olefile`, `PySide6`, `reportlab`, `psycopg`, PostgreSQL-Binaries, unprivilegierter Nutzer): alle vier betroffenen Tests bestehen.
 
 Vermutung:
-- Ob nach korrekter Umgebung weitere echte Produktfehler in diesen drei Mail-bezogenen Tests verbleiben.
+- praktische Häufigkeit möglicher Fallback-Kollisionen in Produktivdaten.
 
 ## 4. Gewünschtes Verhalten
 
@@ -105,6 +107,18 @@ Keine doppelte Angebots-/Auftragsübergabe bei Parallelklicks oder Absturz.
 - Eindeutige technische Schlüssel für Übergabeereignisse.
 - Crash-Verhalten: „pending/committed/failed“ klar modellieren, Wiederanlauf ohne Doppelübergabe.
 
+**Transaktions-/Unique-Key-Strategie (verbindlich zu spezifizieren)**
+1. `request_key` pro Übergabeversuch (UUIDv7), in UI und Ereignis protokolliert.
+2. Transaktionale Reihenfolge:
+   - Intent schreiben (`pending`, mit `request_key`),
+   - Unique-Prüfung auf `(akte_nr, uebergabe_art, fachschluessel)` (z. B. Angebotsnummer oder Auftragsnummer),
+   - Fachobjekt anlegen/verknüpfen,
+   - Intent auf `committed`.
+3. Wiederanlauf:
+   - `pending` ohne Fachobjekt -> idempotent fortsetzen,
+   - `pending` mit Fachobjekt -> heilen auf `committed`.
+4. Bei Parallelaufrufen gewinnt exakt ein Client; Verlierer erhält fachliche „bereits übergeben“-Rückmeldung.
+
 **Wichtige Randbedingung**  
 Wenn hierfür Schemaänderungen nötig sind -> separates Konzept + Patrick-Freigabe vor Umsetzung.
 
@@ -159,6 +173,19 @@ Messbare, reproduzierbare Leistungsverbesserung statt unbelegter Aussagen.
   - Backlog 10.000 Mails: <= 15 min
   - UI Filter/Sortierung/Selektion: p95 <= 200 ms, p99 <= 500 ms
 - Ergebnisbericht je Paket obligatorisch.
+
+**Messbedingungen (pflichtig im Bericht)**
+- Hardwareprofil (CPU, RAM, Datenträger, OS-Build)
+- Netzwerkprofil (LAN/WLAN, Bandbreite, Latenz)
+- DB-Standort (lokal eingebettet vs. zentraler Server)
+- Messgrenzen (Cold/Warm getrennt, mind. 3 Läufe, Ausreißerkennzeichnung)
+
+**100-MB-Anforderung (gesondert)**
+- Das 100-MB-Profil gilt als Standardfall, nicht als Vollabdeckung.
+- Zusätzlich verpflichtend:
+  - Profil A: viele kleine Anhänge,
+  - Profil B: wenige große Anhänge.
+- Zielwerte gelten erst als erreicht, wenn Standard + A + B dokumentiert bestanden sind.
 
 **Abnahme**  
 Vorher/Nachher-Messung mit gleichen Datensätzen und dokumentiertem Hardwareprofil.
@@ -220,6 +247,7 @@ Internet-/Cloud-Kommunikation, Server-Rechenaufgaben, Release/Merge/Freigaben.
 - Danach pro Paket gezielte Regressionstests.
 - Parallel-/Crash-Szenarien verpflichtend für Paket 2.
 - Performance-Benchmarks verpflichtend für Paket 4.
+- Für Paket 2 zwingend: zwei parallele Clients + ein Absturz während Übergabe als Pflichtszenarien.
 
 ## 10. Abnahmekriterien
 
