@@ -42,6 +42,7 @@ class DokumentePanel(QWidget):
         self.ablage_hinweis = QLabel("Dateien oder Mails aus Outlook hierher ziehen, um sie dieser Anfrage hinzuzufügen")
         self.ablage_hinweis.setObjectName("ablageflaeche")
         self.ablage_hinweis.setAlignment(Qt.AlignCenter)
+        self.ablage_hinweis.setWordWrap(True)
         self.ablage_hinweis.setMinimumHeight(38)
         self.ablage_hinweis.setStyleSheet("QLabel#ablageflaeche { border: 1px dashed #8A94A6; border-radius: 6px;"
                                           " color: #667085; }")
@@ -73,7 +74,12 @@ class DokumentePanel(QWidget):
         self.kategorie = QComboBox()
         self.kategorie.setToolTip("Kategorie der markierten Dokumente ändern")
         self.kategorie.activated.connect(lambda _i: self.seite.kategorie_setzen(self.kategorie.currentData()))
-        for b in (self.k_hinzu, self.k_outlook, self.k_weg, self.k_zusammen, self.k_trennen):
+        for b in (self.k_hinzu, self.k_outlook, self.k_weg):
+            zeile.addWidget(b)
+        zeile.addStretch(1)
+        lay.addLayout(zeile)
+        zeile = QHBoxLayout()           # A-2026-004 Paket 4: zwei Zeilen, damit die Seite auch bei 1.280 px passt
+        for b in (self.k_zusammen, self.k_trennen):
             zeile.addWidget(b)
         zeile.addStretch(1)
         zeile.addWidget(QLabel("Kategorie:"))

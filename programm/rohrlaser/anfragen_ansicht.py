@@ -107,7 +107,7 @@ def aufbauen(seite):
     s.ansicht = bs.ansichtsliste([("Arbeitsliste", [(k, t) for k, t, _a in ARBEITSLISTE]),
                                   ("Ablage", [(k, t) for k, t, _a in ABLAGE])],
                                  bei_wahl=lambda k: _wahl(s, k))
-    s.ansicht.setMinimumWidth(140)
+    s.ansicht.setMinimumWidth(120)
     s.ansicht.setMaximumWidth(170)
     s.ansicht_box = QComboBox()
     s.ansicht_box.setToolTip("Ansicht")
