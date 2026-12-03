@@ -738,10 +738,15 @@ def _abrufen(abl, ordner_, kunden, ausfuehren, jetzt, pfade, zu, mitarbeiter, id
                     akten[mid] = abl.neu_lesen(ziel)
                     out["antworten"].append(akten[mid])
                     continue
+                vor, vgrund = mz.aehnlich(alle, kopf)    # Paket 1b: ähnlicher Vorgang nur als Vorschlag
+                if vor is not None:
+                    kopf["aehnlich"] = dict(nr=vor.nr, grund=vgrund)
                 akte, neu = abl.anlegen(kopf, [schoen], schluessel(mid), jetzt=jetzt)
                 if neu and akte is not None:
                     abl.zuordnung_protokollieren(akte, jetzt=jetzt)
                     akte = abl.neu_lesen(akte)
+                    if vor is not None:
+                        out.setdefault("aehnlich", []).append(akte)
             except Exception as e:      # noqa: BLE001 – Mail bleibt in Outlook (Neu) und wird nachgeholt
                 out["fehler"].append(f"Akte nicht angelegt (wird beim nächsten Abruf nachgeholt): {e}")
                 fehl_neu.append((mid, kopf.get("betreff") or "", str(e)))
