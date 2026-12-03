@@ -1254,6 +1254,12 @@ class StepPruefDialog(QDialog):
             tipp.append("In Mail/PDF keine Menge zu diesem Teil – bitte eintragen")
         if m.get("_stueck_hinweis"):
             tipp.append(m["_stueck_hinweis"])
+        from . import anfrage_befund        # A-2026-006 P1: Herkunft aller Werte (Rechtsklick: Einzelheiten)
+        befund = anfrage_befund.aus_messwerte(m)
+        if (herkunft := anfrage_befund.zeilen(befund)):
+            tipp += ["", "Herkunft der Werte (Rechtsklick: Einzelheiten):"] + herkunft
+            if text == "sicher" and befund.stufe("menge") == anfrage_befund.WIDERSPRUCH:
+                text, farbe = "Widerspruch", stil.GELB_FLAECHE      # z. B. Zeichnung nennt eine andere Zahl
         z.it.setText(self.SP_ERKENNUNG, text)
         z.it.setToolTip(self.SP_ERKENNUNG, "\n".join(tipp))
         z.it.setBackground(self.SP_ERKENNUNG, QBrush(stil.farbe(farbe)) if farbe else QBrush())
@@ -1633,6 +1639,21 @@ class StepPruefDialog(QDialog):
     def _markierte_koerper(self):
         return [i for z in self._markiert() for i in z.liste]
 
+    def herkunft_zeigen(self, z, zeigen=None):
+        """A-2026-006 P1: woher Stückzahl, Werkstoff und Revision einer Zeile kommen – geltender Wert je Feld, darunter
+        aufklappbar alle Funde mit Quelle, Fundstelle und Stufe. zeigen: Ersatz für das Fenster (Tests)."""
+        from . import anfrage_befund
+        self.werte_schreiben()
+        b = anfrage_befund.aus_messwerte(self.messwerte[z.liste[0]])
+        args = (self, "Herkunft der Werte", "\n".join(anfrage_befund.zeilen(b)), anfrage_befund.details(b))
+        if zeigen:
+            return zeigen(*args)
+        from PySide6.QtWidgets import QMessageBox
+        box = QMessageBox(QMessageBox.Information, *args[1:3], parent=self)
+        box.setDetailedText(args[3])
+        box.setStyleSheet("QLabel#qt_msgbox_label { min-width: 560px; } QTextEdit { min-width: 640px; min-height: 220px; }")
+        box.exec()
+
     def _kontextmenue(self, pos):
         from PySide6.QtWidgets import QMenu
         it = self.baum.itemAt(pos)
@@ -1640,6 +1661,9 @@ class StepPruefDialog(QDialog):
         menue = QMenu(self)
         if z:
             menue.addAction("Artikelnummer ändern …" + "\tF2", lambda: self.artikel_bearbeiten(it))
+            from . import anfrage_befund
+            if anfrage_befund.aus_messwerte(self.messwerte[z.liste[0]]).werte:
+                menue.addAction("Herkunft der Werte …", lambda: self.herkunft_zeigen(z))
             self._kontext_teil(menue, z)
             menue.addSeparator()
         if any(self.messwerte[i].get("_zusatz") for x in self._markiert() or ([z] if z else []) for i in x.liste):

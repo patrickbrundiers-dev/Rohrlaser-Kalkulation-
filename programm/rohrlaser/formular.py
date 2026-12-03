@@ -406,6 +406,8 @@ def stueck_setzen(messwerte, stueck, info=None):
                 x = je_info.get(_schluessel(kandidat)) or {}
                 if x.get("quelle"):
                     m["_stueck_fundstelle"] = x["quelle"] + (f": „{x['zeile']}“" if x.get("zeile") else "")
+                if x.get("weg"):        # A-2026-006 P1: Weg für anfrage_befund (tabelle/name/grundnummer)
+                    m["_stueck_weg"] = x["weg"]
                 if x.get("anders"):
                     m["_stueck_widerspruch"] = "; ".join(x["anders"])
                     m["_stueck_formular"] = False

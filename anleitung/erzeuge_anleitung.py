@@ -7038,6 +7038,15 @@ def kapitel_optimieren(i):
             "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
             "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
             "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht.",
+            "<b>Herkunft der Werte</b> (seit 0.9.632) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
+            "alle gelesenen Angaben, nicht nur die geltende. Der Tooltip der Spalte <i>Erkennung</i> zeigt je Feld "
+            "den geltenden Wert mit Quelle, wie sicher er ist (<i>sicher</i>, <i>bitte prüfen</i>, <i>mehrdeutig</i>, "
+            "<i>Widerspruch</i>, <i>nicht erkannt</i>, <i>von Hand</i>) und darunter abweichende Angaben. Rechtsklick "
+            "auf ein Teil → <b>Herkunft der Werte …</b> öffnet ein Fenster; unter <i>Details</i> stehen alle Funde "
+            "mit Weg (Tabelle, Zeile, E-Mail, Zeichnung, STEP-Material, EK-Einkauf), Quelle, Fundstelle und Grund. "
+            "Es gilt: von Hand vor Anfrageformular-Tabelle vor Zeile/E-Mail vor Zeichnung (Stückzahl) bzw. von Hand "
+            "vor Anfrageformular vor Zeichnung vor E-Mail vor STEP vor EK-Einkauf (Werkstoff). Die Herkunft wird mit "
+            "der Position gespeichert.",
             "<b>Importbericht je Datei</b> (seit 0.9.294): Der Bericht nach dem Übernehmen beginnt mit einer "
             "Zusammenfassung je STEP-Datei: Zahl der Körper, Arten (Rohre, Bleche, Kantteile, Zukaufteile …), "
             "übernommen und nicht übernommen, wie sicher die Erkennung war, Ergebnis der 3D-Gegenprobe, Auffälligkeiten "
