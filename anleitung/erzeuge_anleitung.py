@@ -956,6 +956,11 @@ def kapitel_start(i):
            "Startmenü- und Desktop-Verknüpfungen durch <i>NexTube</i>. Nach einem reinen Update behält eine "
            "alte Verknüpfung ihren bisherigen Namen und startet dasselbe Programm. Ab Version 3.14.0 heißt auch die "
            "Rohrlaser Auslastung <b>NexTube Auslastung</b> (gleiche Programmdatei <i>Rohrlaser-Auslastung.exe</i>, Update über den Knopf <i>Update aus .rlupdate installieren …</i>).")
+    i.text("<b>Gemeinsamer Stand mit der Auslastung:</b> Kalkulation und Rohrlaser Auslastung nutzen denselben "
+           "Auslastungskern und werden aus demselben Stand gebaut. <i>Hilfe → Über …</i> nennt deshalb neben der "
+           "Programmversion auch die Version des Auslastungskerns mit Commit und Build, z. B. <i>Auslastung 3.16.0 · "
+           "Commit 1a2b3c4</i>; dieselbe Zeile steht in der Rohrlaser Auslastung oben im Reiter <i>Hilfe</i>. Zeigen "
+           "beide Programme dieselbe Zeile, passen sie zusammen.")
     i.text("Seit 0.9.552 lässt das Programm beim ersten Start einer neuen Version Windows die Symbole neu einlesen, "
            "damit Eigenschaften der Programmdatei, Explorer und Taskleiste das Logo <i>NexTube</i> zeigen. Zeigt eine "
            "angeheftete Verknüpfung danach noch das alte Bild: einmal ab- und wieder anmelden oder die Verknüpfung "
@@ -13778,13 +13783,26 @@ def kapitel_einstellungen(i):
            "Beispiele: Ein Angebot mit Zukaufteilen behält Knopf und Reiter <b>Zukaufteile</b>, eine Musterposition ihr "
            "Häkchen, eingetragene Teuerungszuschläge ihre Spalten, eine Baugruppe mit Steckverbindungen ihren Reiter. "
            "Alle Funktionen sind nach dem Update eingeschaltet, nur der optionale <b>ERP-Preisimport</b> "
-           "([[erp_preise]]) ist ab Werk aus. Die schon vorhandenen Schalter (Versand, Fertigung, "
-           "Lager, Reststücke, PDF-Zeichnungen) stehen zusätzlich oben auf der Seite Funktionen; sie gelten an beiden "
-           "Stellen gleich. Die Zusammenarbeit mit Kollegen (Übergeben, Notiz) erscheint ohnehin nur mit gemeinsamem "
+           "([[erp_preise]]) ist ab Werk aus. Die Schalter der Bereiche (Aufträge und Produktion, "
+           "Rahmenaufträge, Versand, Fertigung, Lager, Reststücke, Anfrageverwaltung, Austausch, PDF-Zeichnungen) "
+           "stehen oben auf der Seite Funktionen und zusätzlich beim Thema; sie gelten an beiden Stellen gleich. Ist "
+           "ein Bereich aus, steht sein Schalter nur noch auf der Seite Funktionen. Die Zusammenarbeit mit Kollegen (Übergeben, Notiz) erscheint ohnehin nur mit gemeinsamem "
            "Ordner oder zentralem Server. Ein reiner Rohrbetrieb schaltet zum Beispiel <b>Bleche und Kantteile</b> ab; wer nie Preise "
            "durchspielt, auch <b>Preis-Simulator und Varianten</b>.")
     i.tabelle(["Funktion", "Was beim Ausschalten verschwindet"],
               [[f.titel, f.text] for f in funktionen.FUNKTIONEN], [55 * mm, BREITE - 55 * mm])
+    i.text("<b>Ausgeschaltet heißt unsichtbar</b> (Auftrag A-2026-004, Dezember 2026): Ein ausgeschalteter Bereich "
+           "oder eine ausgeschaltete Funktion erscheint nirgends mehr, auch nicht grau: nicht in der Seitenleiste, "
+           "in Menüs, in „Meine Werkzeugleiste“, in den Schnellzugriffen und Kennzahlen der Startseite, in der "
+           "Befehlssuche (Strg+K, auch keine Einstellungen des Bereichs), in den Einstellungen und beim Kunden "
+           "(Aufträge aus: kein „Aufträge des Kunden“, keine Spalte Aufträge). Tastenkürzel und Verknüpfungen auf "
+           "einen ausgeschalteten Bereich tun nichts. Rechte der Benutzer gelten zusätzlich: Ein eingeschalteter "
+           "Bereich bleibt für Benutzer ohne Recht verborgen. Daten bleiben gespeichert; Einschalten zeigt alles "
+           "wieder. Reststücke gibt es nur mit Lager. Neu auf der Seite Funktionen und beim Thema: <i>Anfrageverwaltung "
+           "verwenden</i> (Ablage und Teilen → Anfragen) und <i>Seite Rahmenaufträge verwenden</i> (Fertigung → "
+           "Aufträge).")
+    i.tabelle(["Bereich", "Was beim Ausschalten verschwindet"],
+              [[b.titel, b.text] for b in funktionen.BEREICHE], [55 * mm, BREITE - 55 * mm])
     i.abschnitt("Alle Einstellungen", marke="alle_einstellungen")
     i.text("Änderungen werden beim Verlassen des Feldes gespeichert und wirken ab der nächsten Rechnung. "
            "Ausnahme: Stundensätze und Zeitvorgaben ([[stundensaetze]]) speichert jedes Angebot beim Anlegen. "

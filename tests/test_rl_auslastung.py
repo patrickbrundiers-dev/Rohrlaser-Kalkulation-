@@ -1070,7 +1070,8 @@ f10.close()
 f10b = Hauptfenster(db10, heute=HEUTE, platz=platz)                 # nächster Start: gleich Werkstatt, gleiche Maschine
 assert f10b.werkstatt_ist_an() and f10b.w_maschine == "T03" and f10b.w_immer.isChecked()
 f10b.close()
-assert not Hauptfenster(db10, heute=HEUTE, platz=platz, werkstatt=False).werkstatt_ist_an()
+f10_aus = Hauptfenster(db10, heute=HEUTE, platz=platz, werkstatt=False)   # Fenster halten (Paket 4: Bereich darin)
+assert not f10_aus.werkstatt_ist_an()
 # Rolle Werkstatt darf melden, Nur lesen sieht die Ansicht mit gesperrten Knöpfen
 db10.benutzer_speichern("chef", daten.VERWALTUNG)
 db10.benutzer_speichern("halle", daten.WERKSTATT)
@@ -3859,6 +3860,59 @@ f51b.close()
 db51.schliessen()
 ok("R51 N5: Maschinengruppen als Filter der Plantafel (je Platz gemerkt), Gruppe bei der Maschine, Reihenfolge der "
    "Maschinen mit Pfeilen")
+# ---------------------------------------------------------------- R52 gemeinsamer Arbeitsbereich (A-2026-005 Paket 4)
+from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QWidget  # noqa: E402
+from rl_auslastung.fenster import AuslastungArbeitsbereich  # noqa: E402
+
+db52 = daten.Daten(tmp / "R52" / "Auslastung.db")
+for i, (m52, min52, t52) in enumerate((("LT7", 600, D(2026, 11, 13)), ("LT7", 900, D(2026, 11, 20)),
+                                       ("T03", 240, None), ("T11", 3000, D(2026, 11, 16)))):
+    db52.auftrag_speichern(dict(nummer=f"G-{i}", kunde="Gleich", maschine=m52, kalk_min=min52, liefertermin=t52))
+f52 = Hauptfenster(db52, heute=HEUTE)
+assert isinstance(f52.bereich, AuslastungArbeitsbereich) and not isinstance(f52.bereich, QMainWindow)
+assert f52.centralWidget() is f52.bereich and f52.statusBar() is f52.bereich.statusBar()
+assert f52.reiter is f52.bereich.reiter and f52.windowTitle().endswith(__import__('rl_auslastung').VERSION)
+# Einbetten ohne eigenes Fenster (so bindet die Kalkulation den Bereich später ein): gleiche Daten, gleiche Rechnung
+huelle52 = QWidget()
+b52 = AuslastungArbeitsbereich(db52, heute=HEUTE, parent=huelle52)
+QVBoxLayout(huelle52).addWidget(b52)
+assert b52.window() is huelle52 and b52.statusBar().parent() is b52
+f52.laden()
+b52.laden()
+assert f52.ein == b52.ein and f52.ein["maschinen"]                       # bitgleiche Einlastung in beiden Hüllen
+zeilen = [[f52.liste.item(r, c).text() if f52.liste.item(r, c) else "" for c in range(f52.liste.columnCount())]
+          for r in range(f52.liste.rowCount())]
+assert zeilen == [[b52.liste.item(r, c).text() if b52.liste.item(r, c) else "" for c in range(b52.liste.columnCount())]
+                  for r in range(b52.liste.rowCount())] and len(zeilen) == 4
+assert [f52.reiter.tabText(i) for i in range(f52.reiter.count())] == [b52.reiter.tabText(i) for i in range(b52.reiter.count())]
+# Methoden am Fenster setzen wirkt im Bereich (Aufrufer und Tests ersetzen z. B. meldung)
+gemeldet52 = []
+f52.meldung = gemeldet52.append
+f52.bereich.meldung("x")
+assert gemeldet52 == ["x"]
+del f52.meldung
+# eine Rechteprüfung (D-3): Zugangssystem der Kalkulation über rechte_quelle, sonst Rollen der Auslastung
+assert db52.darf("auftraege") and db52.darf("einstellungen")              # ohne Benutzer: alles wie bisher
+gefragt52 = []
+db52.rechte_quelle = lambda recht: (gefragt52.append(recht), recht != "auslastung_einstellungen")[1]
+assert db52.darf("auftraege") and db52.darf("melden") and not db52.darf("einstellungen")
+assert gefragt52 == ["auslastung_planen", "auslastung_melden", "auslastung_einstellungen"]
+f52.rechte_setzen()
+assert not f52.reiter.isTabEnabled(4) and b52.k_neu.isEnabled()          # beide Hüllen fragen dieselbe Stelle
+db52.rechte_quelle = lambda recht: None                                     # Quelle ohne Antwort: Rollen gelten
+assert db52.darf("einstellungen")
+db52.rechte_quelle = None
+db52.nur_ansehen = "Test"
+assert not db52.darf("melden")
+db52.nur_ansehen = ""
+assert set(daten.EINZELRECHTE) == set().union(*daten.RECHTE.values())
+assert all({daten.EINZELRECHTE[r] for r in daten.RECHTE[rolle]} | {"auslastung_ansehen"} == daten.ROLLE_EINZELRECHTE[rolle]
+           for rolle, _t in daten.ROLLEN)
+f52.close()
+huelle52.close()
+db52.schliessen()
+ok("R52 Paket 4: ein Arbeitsbereich für eigenständige Auslastung und Einbettung (gleiche Einlastung, Liste, Reiter), "
+   "Fenster nur Rahmen, eine Rechteprüfung mit Quelle Zugangssystem und Rollen-Abbildung")
 # Geordnet aufräumen: alle Fenster löschen, solange die Anwendung noch lebt (sonst zerstört Python sie beim Beenden
 # in beliebiger Reihenfolge, das kann abstürzen, nachdem alle Tests bestanden sind)
 for w13 in QApplication.topLevelWidgets():
