@@ -14551,7 +14551,7 @@ def kapitel_mehrere(i):
             "vorn ist, erscheint unten rechts eine Meldung. Ein Klick darauf holt das Programm nach vorn und öffnet "
             "das Angebot. Fällige Wiedervorlagen meldet es einmal am Tag, bis die Notiz erledigt ist.",
             "Jede neue Anfrage und jede Antwort des Kunden meldet das Programm <b>genau einmal</b>, auch wenn der "
-            "Anfrage-Ordner oder eine Anfrage kurz nicht lesbar war (ab 0.9.617; vorher kam dieselbe Meldung bei "
+            "Anfrage-Ordner oder eine Anfrage kurz nicht lesbar war (ab 0.9.618; vorher kam dieselbe Meldung bei "
             "offenen Anfragen alle paar Minuten wieder).",
             "<b>Offene Anfragen über der Taskleiste</b>: Solange Anfragen neu sind und das Programm nicht vorn ist, "
             "steht unten rechts direkt über der Taskleiste ein kleines Feld, z. B. <i>„✉ 3 offene Anfragen · 1 für "

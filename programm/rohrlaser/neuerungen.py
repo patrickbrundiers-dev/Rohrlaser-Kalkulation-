@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.617", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
+    ["0.9.618", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
                 "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
                 "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "
                 "gerade von einem anderen Rechner geschrieben), vergaß es, dass sie schon gemeldet war. Jetzt meldet es "
@@ -30,6 +30,10 @@ NEUERUNGEN = [
                 "Klick öffnet die Seite Anfragen, „×“ blendet sie aus, bis eine weitere Anfrage kommt "
                 "([[zeile_sperre]]).",
      "Anfragen nur einmal melden, kleine Anzeige offener Anfragen über der Taskleiste"],
+    ["0.9.617", "<b>Fix gemeinsamer Ordner</b>: Prüften zwei Abläufe gleichzeitig, ob der gemeinsame Ordner "
+                "erreichbar ist, meldete der zweite fälschlich „nicht erreichbar“ (z. B. beim Vergeben von "
+                "Angebotsnummern). Er wartet jetzt auf das Ergebnis der laufenden Prüfung ([[admin_server]]).",
+     "Fix: gemeinsamer Ordner bei gleichzeitiger Prüfung nicht mehr fälschlich „nicht erreichbar“"],
     ["0.9.616", "<b>Notbetrieb bei Server- oder Netzausfall</b> (Plan B): Im Serverbetrieb legt jeder Arbeitsplatz im "
                 "Hintergrund einen Spiegel der Serverdaten ab. Ist der Server weg, startet das Programm mit "
                 "<i>Im Notbetrieb arbeiten</i> (Anmeldung ohne Server 14 Tage gültig): STEP, 3D, Nesting, Kalkulation "
