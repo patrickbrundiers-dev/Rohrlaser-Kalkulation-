@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.632", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
+    ["0.9.633", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
                 "Revision merkt sich das Programm jetzt alle gelesenen Angaben mit Quelle und Fundstelle, nicht nur die "
                 "geltende: Anfrageformular, Zeile, E-Mail, Zeichnung, Werkstoff aus der STEP und EK-Vorwahl. Der "
                 "Tooltip der Spalte <i>Erkennung</i> zeigt je Feld den geltenden Wert, wie sicher er ist und "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Fundstelle. Was Sie im Prüfdialog ändern, gilt als <i>von Hand</i> und geht jeder gelesenen Angabe "
                 "vor. Die Herkunft wird mit der Position gespeichert (siehe [[anfrage_import]]).",
      "Prüfdialog: Herkunft von Stückzahl, Werkstoff und Revision mit allen Funden"],
+    ["0.9.632", "<b>Laserzeit nach der echten Wanddicke je Schnitt</b>: Die Schneiddaten galten bisher für die größte "
+                "Wand des Profils, beim Träger also überall die Flanschdicke. Jetzt misst der STEP-Import an jedem "
+                "Ende und an jeder Kontur die Dicke an der Stelle; weicht sie um mehr als 0,3 mm ab, läuft der "
+                "Abschnitt mit Vorschub und Einstich seiner Dicke (dünner schneller, dicker langsamer, 3D: Dicke ÷ "
+                "cos Winkel). Beispiel IPE 200 1000 mm mit zwei Stegbohrungen: 63,7 → 56,3 s, UPN 100: 32,5 → "
+                "30,8 s. Rohre mit gleicher Wand und ältere Angebote ohne neue Messung bleiben gleich. Spalte jetzt "
+                "„davon Wanddicke je Schnitt“.",
+     "Laserzeit je Schnitt nach der echten Wanddicke aus der STEP"],
     ["0.9.631", "<b>Anfrageerkennung zuverlässiger (A-2026-006, Paket P0)</b>: Eine falsche Stückzahl erscheint nicht "
                 "mehr als sicher. <i>10/25/50 Stück</i> in einer Zeile ist eine Staffel (erste Menge gelb), <i>4 x M8</i> "
                 "die Anzahl Gewinde und keine Stückzahl, eine Länge nach der Abmessung nie die Menge; Mengen mit Bezug "
