@@ -21,13 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.628", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
+    ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
                 "<i>Arbeitsliste</i> mit Neu, Meine, Prüfbedürftig, Kalkulation, Warten, Überfällig und Erledigt, "
                 "jeweils mit Zahl. Kunde, Mail-Art und erkannte Werte zeigen überall dieselben Zeichen ✓ sicher, "
                 "? prüfen, ! unsicher. Die Outlook-Zeile nennt Mails, die noch im Posteingang warten, und den "
                 "nächsten Versuch für Mails mit Fehler ([[anfrage_arbeitsliste]]).",
      "Anfragen: Arbeitsliste mit Zählern, Sicherheitszeichen ✓ ? !, Rückstau aus Outlook sichtbar"],
-    ["0.9.627", "<b>Anfragen aus Outlook: schneller bei vielen Mails</b>: Jeder Abruf las bisher jede schon "
+    ["0.9.628", "<b>Anfragen aus Outlook: schneller bei vielen Mails</b>: Jeder Abruf las bisher jede schon "
                 "angelegte Anfrage neu ein, nur um zu prüfen, ob sich in Outlook die Mitarbeiter-Kategorie geändert "
                 "hat. Mit vielen Anfragen wurde dadurch jeder Abruf langsamer. Jetzt wird nur noch die Anfrage "
                 "gelesen, deren Kategorie sich wirklich geändert hat. Außerdem las die Prüfung auf doppelte Mails "
@@ -35,6 +35,18 @@ NEUERUNGEN = [
                 "dadurch zuletzt viele Sekunden. Jetzt merkt sich das Programm die Mail-Kennungen je Anfrage "
                 "(10.000 Mails im Test: rund 5 statt 31 Minuten) ([[anfragen_outlook]]).",
      "Outlook-Abruf: unveränderte Anfragen werden nicht mehr neu gelesen, Doppelprüfung bei Rückstau schneller"],
+    ["0.9.627", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
+                "<i>Packplan bearbeiten …</i> ein Fenster, in dem Teile einer Position auf ein anderes oder neues "
+                "Packstück verschoben (auch per Ziehen), Packstücke geteilt, zusammengeführt oder entfernt und offene "
+                "Teile einsortiert werden. Rechts je Packstück Ladungsträger, Außenmaß und Brutto von Hand, "
+                "Sonderladung mit Bemerkung und Sicherung (z. B. Kantenschutz), dazu Bündel. Unten stehen je Position "
+                "bestellt, gepackt und offen sowie die Fracht live; jede Änderung wird vorher geprüft, kein Teil geht "
+                "verloren, Rückgängig und Bestätigen/Sperren inklusive. Der Plan wird mit der Fracht im Angebot "
+                "gespeichert und gilt für Fracht, Packmittelkosten und Palettenschein (vorher nahm der Palettenschein "
+                "die Änderungen von Hand nicht mit). Ändert sich eine Stückzahl, gilt er sichtbar als veraltet und die "
+                "Fracht rechnet automatisch, bis er angepasst ist. Außerdem: Teile länger als die Europalette bleiben "
+                "darauf, Packliste und Fracht zeigen aber deutlich „Überlänge … Langgut prüfen“ [[packplan]]",
+                "Packeditor für Packstücke von Hand, Packplan gilt für Fracht und Palettenschein, Hinweis Überlänge"],
     ["0.9.626", "<b>Kalkulation und Rohrlaser Auslastung mit gemeinsamem Versionsstand</b> (Vorbereitung für die "
                 "Auslastung als Modul in der Kalkulation): Hilfe → Über zeigt jetzt zusätzlich die Version des "
                 "Auslastungskerns mit Commit und Build, z. B. „Auslastung 3.16.0 · Commit 1a2b3c4“. Dieselbe Angabe "

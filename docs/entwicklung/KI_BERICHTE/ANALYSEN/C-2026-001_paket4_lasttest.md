@@ -12,6 +12,10 @@ Stand 03.12.2026 (Abschlussprüfung C-2026-003). Werkzeug `werkzeuge/anfragen_la
   anlegen (Dateien kopieren, Prüfsummen, Anhänge auspacken, Verlauf).
 - Kein Netzlaufwerk, kein Virenscanner. Werte sind Vergleichswerte, keine Zusage für die Firmen-PCs.
 - „kalt“ = neue Ablage ohne Zwischenspeicher des Programms; „warm“ = dieselbe Ablage mit schon angelegten Akten.
+- Perzentile: die Werte in diesem Bericht sind nach dem Rangverfahren ohne Zwischenrechnung gemessen (p50 von 50
+  Werten = 26. Wert). Das Werkzeug rechnet seit dem Codex-Hinweis an #783 mit `leistung.perzentil` (lineare
+  Zwischenrechnung wie die übrigen Leistungsberichte); der Unterschied ist höchstens ein Abstand zwischen zwei
+  benachbarten Messwerten und ändert keine Bewertung.
 - Speicher: höchster belegter Arbeitsspeicher des Messprozesses (VmHWM, alle Profile nacheinander, 10.000 Akten im
   Speicher und Anfragen-Seite geöffnet): **1,10 GB**.
 
