@@ -155,29 +155,32 @@ def b06():
 # ---------------------------------------------------------------- Lernen
 @fall("B07", "Lernen", "Geometrieschlüssel kollidiert: gleiche Platte mit Bohrung an anderer Stelle bzw. gespiegelt")
 def b07():
-    from formen_baukasten import ohne, quader, zyl
+    from formen_baukasten import ohne, plus, quader, zyl
     from rohrlaser import step, zukaufteile
     a = _zeile(_messen(ohne(quader(200, 100, 5), zyl(5, 20, x=30, y=30, z=-5)), "Body1"))
     b = _zeile(_messen(ohne(quader(200, 100, 5), zyl(5, 20, x=150, y=70, z=-5)), "Body1"))
     c = _zeile(_messen(ohne(quader(200, 100, 5), zyl(5, 20, x=170, y=30, z=-5)), "Body1"))   # gespiegelt zu a
+    # c ist mit a deckungsgleich (um 180° gewendet), also dasselbe Teil; echtes Spiegelteil: Winkel mit Lasche
+    w = _zeile(_messen(plus(quader(100, 40, 5), quader(5, 40, 60), quader(5, 10, 30, x=95, y=0, z=5)), "Body1"))
+    s = _zeile(_messen(plus(quader(100, 40, 5), quader(5, 40, 60), quader(5, 10, 30, x=95, y=30, z=5)), "Body1"))
     sa, sb, sc = (step.art_schluessel(x) for x in (a, b, c))
-    out = [f"art_schluessel: {sa} | {sb} | {sc}",
+    la, lb, lc, lw, ls = (step.lern_kennung(x) for x in (a, b, c, w, s))
+    out = [f"art_schluessel (alt): {sa} | {sb} | {sc}",
+           f"lern_kennung (v2): {la} | {lb} | {lc}; Winkel/Spiegelbild: {lw} | {ls}",
            f"zukaufteile.lern_schluessel gleich: {zukaufteile.lern_schluessel(a) == zukaufteile.lern_schluessel(b)}"]
-    return sa == sb == sc and bool(sa), out
+    return (la == lb or lw == ls) and bool(la), out
 
 
 @fall("B08", "Lernen", "Gelernte Art und Zukauf-Entscheidung gelten global für alle Kunden, ohne Benutzer, "
                        "Häufigkeit oder Quelle")
 def b08():
-    import datetime
-    from rohrlaser import step, zukaufteile
-    tag = datetime.date(2026, 12, 3)
-    art = step.arten_gelernt_merken({}, {"200|100|5|9961|7|15": step.ART_DREHFRAES}, tag)
-    zk = zukaufteile.merken({}, {"x#body1": (zukaufteile.ZUKAUF, zukaufteile.SONST)}, tag)
-    out = [f"{step.ART_GELERNT} = {json.dumps(art, ensure_ascii=False)}",
-           f"{zukaufteile.GELERNT} = {json.dumps(zk, ensure_ascii=False)}"]
-    eintrag = next(iter(art.values()))
-    return len(eintrag) == 2, out
+    from rohrlaser import angebot_fenster, step_viewer
+    import inspect
+    quellen = inspect.getsource(angebot_fenster) + inspect.getsource(step_viewer)
+    global_schreiben = [n for n in ("arten_gelernt_merken(", "zukaufteile.merken(") if n in quellen]
+    out = [f"globale Einstellungen werden noch beschrieben: {global_schreiben or 'nein'} "
+           "(seit A-2026-007 P4 je Kunde in der Tabelle gelernt, step_lernen)"]
+    return bool(global_schreiben), out
 
 
 # ---------------------------------------------------------------- Manuelle Artwahl

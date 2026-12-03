@@ -478,6 +478,13 @@ def _name_kern(name):
 def lern_schluessel(m):
     """Bauteilname und Geometrie-Fingerabdruck (step.art_schluessel: Hüllmaße, Volumen, Flächen, Kanten): eine
     Entscheidung gilt nur für dasselbe Teil, nie für ein geometrisch anderes mit gleichem Namen. '' ohne beides."""
+    from .step import lern_kennung
+    g, n = lern_kennung(m), _name_kern(m.get("bauteil"))
+    return f"{g}#{n}" if g and n else ""
+
+
+def lern_schluessel_alt(m):
+    """Schlüssel des Altbestands (bis 0.9.630: alter art_schluessel + Name) zum Weiterlesen."""
     from .step import art_schluessel
     g, n = art_schluessel(m), _name_kern(m.get("bauteil"))
     return f"{g}#{n}" if g and n else ""
@@ -488,11 +495,13 @@ def gelernt_anwenden(m, gelernt):
     Fertigungsteil wie von Hand abgelehnt; mit Datum im Grund. Ergebnis: Entscheidung oder ''."""
     if m.get("_zukauf_hand") or m.get("_fertigung_hand") or m.get("fehler"):
         return ""
-    e = (gelernt or {}).get(lern_schluessel(m)) if lern_schluessel(m) else None
+    e = next((gelernt[s] for s in dict.fromkeys((lern_schluessel(m), lern_schluessel_alt(m)))
+              if s and s in (gelernt or {})), None)
     if not isinstance(e, (list, tuple)) or not e or e[0] not in (ZUKAUF, FERTIGUNG):
         return ""
-    if len(e) > 2 and e[2]:
-        m["_zukauf_gelernt_am"] = str(e[2])
+    m["_zukauf_gelernt_am"] = str(e[2]) if len(e) > 2 and e[2] else ""
+    if len(e) > 3 and e[3] and m["_zukauf_gelernt_am"]:      # A-2026-007 P4: je Kunde, freigegeben, Altbestand
+        m["_zukauf_gelernt_am"] = (m["_zukauf_gelernt_am"] + f" ({e[3]})").strip()
     if e[0] == ZUKAUF:
         m["_zukauf_hand"] = (e[1] if len(e) > 1 and e[1] in KATEGORIEN else None) or \
             (einordnen(m) or {}).get("kategorie") or SONST

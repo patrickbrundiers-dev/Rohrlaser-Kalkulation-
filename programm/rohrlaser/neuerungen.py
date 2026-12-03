@@ -35,9 +35,13 @@ NEUERUNGEN = [
                 "…</i>): Familien und Größen mit Maßen, Toleranzen, Aliassen und Verlauf, Import/Export mit Vorschau; "
                 "startet leer, Maße nur mit Quelle ([[normteilkatalog]]). Der STEP-Import gleicht jedes Teil mit dem "
                 "Katalog ab (Name und Maße mit Toleranz, Stufen exakt bis kein Treffer); ein nur an der Form erkanntes "
-                "Normteil ist ohne Katalogtreffer nicht mehr „sicher“, sondern „wahrscheinlich“.",
+                "Normteil ist ohne Katalogtreffer nicht mehr „sicher“, sondern „wahrscheinlich“. "
+                "<b>Lernen je Kunde</b>: gelernte Teileart und Zukauf-/Fertigungsteil gelten jetzt je Kunde (Lernzentrale: „Für alle Kunden "
+                "freigeben“). Gleiches Teil heißt gleicher Fingerabdruck unabhängig von Lage und Drehung; andere "
+                "Bohrungslage oder Spiegelteil zählt als anderes Teil. Früher Gemerktes gilt weiter.",
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
-     "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog"],
+     "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog mit Abgleich, "
+     "Lernen je Kunde"],
     ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
                 "<i>Arbeitsliste</i> mit Neu, Meine, Prüfbedürftig, Kalkulation, Warten, Überfällig und Erledigt, "
                 "jeweils mit Zahl. Kunde, Mail-Art und erkannte Werte zeigen überall dieselben Zeichen ✓ sicher, "

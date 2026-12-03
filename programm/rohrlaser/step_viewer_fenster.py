@@ -830,6 +830,15 @@ class StepViewer(QMainWindow):
         if isinstance(n, int):
             self.art_aendern(n, self.art_knopf.currentText())
 
+    def _kundennr(self):
+        """Kunde des geöffneten Angebots (Lernen je Kunde, A-2026-007 P4); leer ohne Angebot bzw. Kunde."""
+        try:
+            from . import aktionen
+            seite = aktionen.angebot(self.f) if self.f is not None else None
+            return str((getattr(seite, "kopf", None) or {}).get("kundennr") or "")
+        except Exception:       # noqa: BLE001 – nur fürs Lernen
+            return ""
+
     def art_aendern(self, i, ziel):
         """Art des Körpers i von Hand ändern; mit „merken“ für künftige Importe gemerkt. True, wenn geändert."""
         m = self.mes.messwerte[i]
@@ -837,7 +846,7 @@ class StepViewer(QMainWindow):
             return False
         gemerkt = 0
         if self.merken.isChecked() and self.db is not None and not getattr(self.db, "nur_lesen", False):
-            gemerkt = sv.korrekturen_merken(self.db, [m])
+            gemerkt = sv.korrekturen_merken(self.db, [m], self._kundennr())
         self._baum_fuellen()
         self.zeigen(i if self.ansicht_art == EINZEL else None)
         self._erkennung_zeigen(i)

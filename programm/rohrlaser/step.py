@@ -2204,8 +2204,8 @@ def art_automatisch(m):
     gemessen = m.get("_art_gemessen")
     if not gemessen or gemessen == art_gruppe(m) or not art_setzen(m, gemessen):
         return False
-    m.pop("_art_gelernt", None)
-    m.pop("_art_gelernt_am", None)
+    for k in ("_art_gelernt", "_art_gelernt_am", "_art_gelernt_quelle"):
+        m.pop(k, None)
     return True
 
 
@@ -2295,6 +2295,22 @@ def art_schluessel(m):
                                                  str(m.get("n_kanten") or "")])
 
 
+def lern_kennung(m):
+    """Schlüssel fürs Lernen (A-2026-007 P4, B07): der Fingerabdruck v2 der Messung (Spalte kennung, ab STEP-Messung
+    1.32: Trägheitsradien, Volumen, Oberfläche, Flächen, Kanten, Händigkeit; lage- und drehunabhängig, unterscheidet
+    Bohrungslage und Spiegelteile), sonst der alte art_schluessel."""
+    k = str(m.get("kennung") or "")
+    return k if k.startswith("2|") else art_schluessel(m)
+
+
+def _gelernt_suchen(gelernt, m):
+    """Eintrag zu einem Teil: erst mit dem Fingerabdruck v2, dann (Altbestand) mit dem alten Schlüssel."""
+    for s in dict.fromkeys((lern_kennung(m), art_schluessel(m))):
+        if s and s in (gelernt or {}):
+            return gelernt[s]
+    return None
+
+
 def _gelernt_wert(v):
     """Eintrag der Einstellung ART_GELERNT: (Gruppe, Datum 'TT.MM.JJJJ' oder ''); ältere Einträge nur die Gruppe."""
     if isinstance(v, (list, tuple)) and v:
@@ -2307,6 +2323,8 @@ def art_gelernt_text(m):
     (erkannt Dreh-/Frästeil)'."""
     am = m.get("_art_gelernt_am")
     text = f"Art wie am {am} von Hand gewählt" if am else "Art wie beim letzten Mal von Hand gewählt"
+    if m.get("_art_gelernt_quelle"):        # A-2026-007 P4: je Kunde, freigegeben oder Altbestand
+        text += f" ({m['_art_gelernt_quelle']})"
     if m.get("_art_gemessen") and m["_art_gemessen"] != art_gruppe(m):
         text += f": {art_gruppe(m)} (erkannt {m['_art_gemessen']})"
     return text
@@ -2317,11 +2335,14 @@ def arten_gelernt_anwenden(messwerte, gelernt):
     (08.11.2026) bleibt das Teil grün (nur der Hinweis nennt die gemerkte Wahl), sofern sonst nichts zu prüfen ist."""
     n = 0
     for m in messwerte:
-        gr, am = _gelernt_wert((gelernt or {}).get(art_schluessel(m))) if art_schluessel(m) else ("", "")
+        v = _gelernt_suchen(gelernt, m)
+        gr, am = _gelernt_wert(v)
         if gr and gr != art_gruppe(m) and art_setzen(m, gr):
             m["_art_gelernt"] = True
             if am:
                 m["_art_gelernt_am"] = am
+            if isinstance(v, (list, tuple)) and len(v) > 2 and v[2]:
+                m["_art_gelernt_quelle"] = str(v[2])
             n += 1
     return n
 

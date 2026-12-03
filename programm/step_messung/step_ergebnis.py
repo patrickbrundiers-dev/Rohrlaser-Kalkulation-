@@ -191,11 +191,15 @@ Versionen von SCHEMA_VERSION:
   leser STEPCAFControl/STEPControl, rueckfall, dateigroesse_mb, shapefix vollständig/beschleunigt/unbekannt – aus dem
   Leser zurückgelesen –, ausgelassen, grund, parameter). Im Netz "ka" trägt eine nicht geprüfte Kante (über
   MAX_KANTEN_2D3D) "pruefung_2d3d": false.
+- 1.32 (03.12.2026): je Körper "fingerabdruck_v2" (step_geometrie.kennung_v2, A-2026-007 P4): Text
+  "2|r1|r2|r3|Volumen/10|Oberfläche/10|Flächen|Kanten|Händigkeit" mit den Trägheitsradien um die Hauptachsen [mm,
+  aufsteigend] und der Händigkeit +/-/0/? (Spiegelbild; 0 = mit dem Spiegelbild deckungsgleich, ? = nicht bestimmt);
+  lage- und drehunabhängig, null ohne Volumen. Felder aus 1.31 unverändert.
 """
 from datetime import datetime
 
 SCHEMA = "rohrlaser-step-messung"
-SCHEMA_VERSION = "1.31"
+SCHEMA_VERSION = "1.32"
 HOHL = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval", "Halbflachoval", "Elliptisch", "Sonderprofil")
 VOLL = ("Flachstahl", "Vierkantstahl", "Rundstahl")
 BLECH = ("Blech", "Blech gekantet")
@@ -258,6 +262,7 @@ def koerper(t):
         "anzahl_flaechen": t.n_flaechen,
         "anzahl_kanten": t.n_kanten,
         "huellquader_datei": list(map(_r, t.huelle)) if t.huelle else None,
+        "fingerabdruck_v2": getattr(t, "kennung", "") or None,
         "bauteiltyp": t.bauteiltyp or None,
         "profiltyp": t.profilform or None,
         "profil_id_vorschlag": t.profil_id_vorschlag or None,

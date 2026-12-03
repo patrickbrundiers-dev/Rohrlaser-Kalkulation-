@@ -1415,11 +1415,11 @@ class StepPruefDialog(QDialog):
         Flächen und Kanten), in allen Dateien (L2)."""
         from . import step
         m = self.messwerte[z.liste[0]]
-        schl = step.art_schluessel(m)
+        schl = step.lern_kennung(m)
         if not schl:
             return []
         return [x for x in self.zeilen if x is not z and getattr(x, "ampel", "") == "gelb"
-                and step.art_schluessel(self.messwerte[x.liste[0]]) == schl
+                and step.lern_kennung(self.messwerte[x.liste[0]]) == schl
                 and step.art_gruppe(self.messwerte[x.liste[0]]) == step.art_gruppe(m)
                 and self.messwerte[x.liste[0]].get("profilform") == m.get("profilform")]
 
@@ -1650,7 +1650,7 @@ class StepPruefDialog(QDialog):
             self.art_merken = getattr(self, "art_merken", {})
             from . import step
             for i in indizes:       # zurück zur gemessenen Art: nichts mehr zu merken
-                schl = step.art_schluessel(self.messwerte[i])
+                schl = step.lern_kennung(self.messwerte[i])       # Fingerabdruck v2 (A-2026-007 P4)
                 if schl and not self.messwerte[i].get("_art_gemessen"):
                     self.art_merken.pop(schl, None)
                 elif schl:
@@ -2476,7 +2476,7 @@ class StepPruefDialog(QDialog):
             for z in wechsel:
                 for i in z.liste:
                     if step.art_setzen(self.messwerte[i], art):
-                        schl = step.art_schluessel(self.messwerte[i])
+                        schl = step.lern_kennung(self.messwerte[i])
                         if schl:
                             self.art_merken[schl] = art
                 umgestellt += 1
@@ -2592,8 +2592,8 @@ class StepPruefDialog(QDialog):
             step.art_setzen(self.messwerte[i], gruppe)
         self.art_merken = getattr(self, "art_merken", {})
         m = self.messwerte[index]
-        if step.art_schluessel(m):
-            self.art_merken[step.art_schluessel(m)] = gruppe
+        if step.lern_kennung(m):
+            self.art_merken[step.lern_kennung(m)] = gruppe
         self._baum_fuellen()
         self.datei_waehlen(self.datei_nr)
         neu = next((x for x in self.zeilen if index in x.liste), None)

@@ -127,6 +127,7 @@ class Teil:
     n_flaechen: int = 0
     n_kanten: int = 0
     huelle: tuple = ()          # Hüllquader in Dateilage (dx, dy, dz) [mm]
+    kennung: str = ""           # Fingerabdruck v2, lage- und drehunabhängig (kennung_v2; A-2026-007 P4), "" = keiner
     netz: dict = None           # 3D-Ansicht: {p: [x, y, z, …], t: {Art: [i, j, k, …]}, l: {Art: [[x, y, z, …], …]}}
     bauteiltyp: str = ""        # Profil, Blech oder Blech gekantet ("" = nicht erkannt)
     stegdicke: float = 0.0      # I-/H-Träger, T-Profil (Wandstärke = Stegdicke)
@@ -831,6 +832,11 @@ def _koerper_daten(t, shape, art):
         m = TopTools_IndexedMapOfShape()
         TopExp.MapShapes_s(shape, typ, m)
         setattr(t, attr, m.Extent())
+    if art != "Flächenmodell offen":
+        try:
+            t.kennung = kennung_v2(shape, p, t.oberflaeche, t.n_flaechen, t.n_kanten)
+        except Exception:       # noqa: BLE001 – der Fingerabdruck darf die Messung nie stören
+            t.kennung = ""
     box = Bnd_Box()
     BRepBndLib.AddOptimal_s(shape, box, False, False)
     if not box.IsVoid():
@@ -889,6 +895,79 @@ def _gemerkt(art, shape, rechnen):
         _EIGENSCHAFTEN.clear()
     _EIGENSCHAFTEN.setdefault(k, []).append((shape, w))
     return w
+
+
+KENNUNG_VERSION = 2
+KENNUNG_HAND_MAX = 5000         # mehr Flächen: Händigkeit nicht bestimmt ("?"), Tempo
+KENNUNG_SCHIEF_MIN = 1e-10      # bezogenes drittes Moment darunter: Achse symmetrisch, Händigkeit 0
+
+
+def _haendigkeit(shape, p, achsen, r_max):
+    """Händigkeit eines Körpers (A-2026-007 P4, Befund B07): +1/-1 für ein Teil und sein Spiegelbild, 0 wenn es mit
+    seinem Spiegelbild deckungsgleich sein kann (eine Hauptachse ohne Schiefe). Dritte Momente des Volumens entlang der
+    Hauptträgheitsachsen aus einem groben Netz (Satz von Gauß über die Tetraeder vom Schwerpunkt); jede Achse zeigt
+    zur positiven Schiefe, das Vorzeichen der Determinante ist die Händigkeit. Lage- und drehunabhängig."""
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.BRepTools import BRepTools
+    from OCP.TopAbs import TopAbs_REVERSED
+    c = p.CentreOfMass()
+    BRepMesh_IncrementalMesh(shape, r_max * 0.01, False, 0.3, True)
+    s, vol = [0.0, 0.0, 0.0], 0.0
+    try:
+        for f in _liste(shape, TopAbs_FACE):
+            ort = TopLoc_Location()
+            tri = BRep_Tool.Triangulation_s(TopoDS.Face(f), ort)
+            if tri is None:
+                continue
+            tr = ort.Transformation()
+            u = [None]
+            for j in range(1, tri.NbNodes() + 1):
+                q = tri.Node(j).Transformed(tr)
+                d = (q.X() - c.X(), q.Y() - c.Y(), q.Z() - c.Z())
+                u.append(tuple((d[0] * e[0] + d[1] * e[1] + d[2] * e[2]) / r_max for e in achsen))
+            umdrehen = f.Orientation() == TopAbs_REVERSED
+            for j in range(1, tri.NbTriangles() + 1):
+                i1, i2, i3 = tri.Triangle(j).Get()
+                if umdrehen:
+                    i2, i3 = i3, i2
+                a, b, k = u[i1], u[i2], u[i3]
+                v = (a[0] * (b[1] * k[2] - b[2] * k[1]) - a[1] * (b[0] * k[2] - b[2] * k[0])
+                     + a[2] * (b[0] * k[1] - b[1] * k[0])) / 6
+                vol += v
+                for n in range(3):
+                    x, y, z = a[n], b[n], k[n]
+                    s[n] += v * (x ** 3 + y ** 3 + z ** 3 + x * x * (y + z) + y * y * (x + z) + z * z * (x + y)
+                                 + x * y * z) / 20
+    finally:
+        BRepTools.Clean_s(shape)
+    if abs(vol) < 1e-12:
+        return "?"
+    s = [x / vol for x in s]        # Vorzeichen des Netzes (umgedrehter Körper) gleicht sich so aus
+    if min(abs(x) for x in s) < KENNUNG_SCHIEF_MIN:
+        return "0"
+    e = [tuple(x * (1 if s[n] > 0 else -1) for x in achsen[n]) for n in range(3)]
+    det = (e[0][0] * (e[1][1] * e[2][2] - e[1][2] * e[2][1]) - e[0][1] * (e[1][0] * e[2][2] - e[1][2] * e[2][0])
+           + e[0][2] * (e[1][0] * e[2][1] - e[1][1] * e[2][0]))
+    return "+" if det > 0 else "-"
+
+
+def kennung_v2(shape, p, oberflaeche, n_flaechen, n_kanten):
+    """Fingerabdruck v2 eines Volumenkörpers (A-2026-007 P4, Befund B07) für das Lernen: Trägheitsradien um die
+    Hauptachsen (unterscheiden die Lage von Bohrungen), Volumen, Oberfläche, Flächen- und Kantenzahl und Händigkeit
+    (unterscheidet gespiegelte Teile). Verschobene oder gedrehte Kopien bekommen denselben Text. p = Volumen-
+    eigenschaften (GProp_GProps); "" ohne Volumen."""
+    v = abs(p.Mass())
+    if v <= 1e-6:
+        return ""
+    pp = p.PrincipalProperties()
+    momente = pp.Moments()
+    roh = [pp.FirstAxisOfInertia(), pp.SecondAxisOfInertia(), pp.ThirdAxisOfInertia()]
+    r = [math.sqrt(max(m, 0.0) / v) for m in momente]
+    folge = sorted(range(3), key=lambda i: r[i])
+    achsen = [(roh[i].X(), roh[i].Y(), roh[i].Z()) for i in folge]
+    hand = "?" if n_flaechen > KENNUNG_HAND_MAX else _haendigkeit(shape, p, achsen, max(r) or 1.0)
+    return "|".join([str(KENNUNG_VERSION)] + [f"{r[i]:.2f}" for i in folge]
+                    + [f"{v / 10:.0f}", f"{oberflaeche / 10:.0f}", str(n_flaechen), str(n_kanten), hand])
 
 
 def _flaeche_rechnen(shape):
@@ -7209,11 +7288,11 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         _rohnetz(t, k)
     if t.alternative is not None:       # Importdaten gelten für beide Arten
         for n in ("einheit", "meldungen", "koerperart", "gueltig", "volumen", "oberflaeche", "n_flaechen",
-                  "n_kanten", "huelle", "bauteil", "pfad", "knoten", "struktur"):
+                  "n_kanten", "huelle", "kennung", "bauteil", "pfad", "knoten", "struktur"):
             setattr(t.alternative, n, getattr(t, n))
     for a in (t.arten or {}).values():  # ebenso für die übrigen Arten (step_arten)
         for n in ("einheit", "meldungen", "koerperart", "gueltig", "volumen", "oberflaeche", "n_flaechen",
-                  "n_kanten", "huelle", "bauteil", "pfad", "knoten", "struktur"):
+                  "n_kanten", "huelle", "kennung", "bauteil", "pfad", "knoten", "struktur"):
             setattr(a, n, getattr(t, n))
     t._rohr = getattr(t, "_rahmen", None) is not None       # Hohlprofil mit Abwicklung (Anbauteile)
     return t

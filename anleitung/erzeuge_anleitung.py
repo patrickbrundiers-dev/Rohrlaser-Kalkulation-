@@ -5108,10 +5108,15 @@ def kapitel_step(i):
             "Verlauf deiner Änderungen. <i>Klasse übernehmen</i> (oder Doppelklick) stellt um wie die Spalte Art, "
             "<i>Letzte Änderung zurücknehmen</i> und <i>Automatische Erkennung wiederherstellen</i> wie im "
             "Rechtsklick. Der Tooltip der Spalte Art nennt dieselbe Angabe.",
-            "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm für alle Kunden. Kommt das gleiche Teil "
-            "(gleiche Hüllmaße, Volumen, Flächen und Kanten) wieder, ist es gleich die gewählte Art; der Hinweis "
-            "sagt <i>Art wie am 07.11.2026 von Hand gewählt</i> (seit 0.9.278 mit Datum). Ist sonst alles sicher, steht "
-            "das Teil <b>grün</b>, der Hinweis nennt das Datum; zurück geht es wie immer über die Spalte <b>Art</b>.",
+            "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm seit 0.9.630 <b>je Kunde</b> (vorher für alle "
+            "Kunden). Kommt das gleiche Teil beim selben Kunden wieder, ist es gleich die gewählte Art; der Hinweis "
+            "sagt <i>Art wie am 07.11.2026 von Hand gewählt (Kunde 10001)</i>. Für alle Kunden gilt es erst, wenn du "
+            "es in der Lernzentrale mit <b>Für alle Kunden freigeben</b> freigibst. „Gleiches Teil“ heißt gleicher "
+            "<b>Fingerabdruck</b>: Trägheitsradien, Volumen, Oberfläche, Flächen und Kanten, unabhängig von Lage und "
+            "Drehung in der Datei; eine Platte mit der Bohrung an anderer Stelle oder das Spiegelteil (linkes und "
+            "rechtes Teil) ist ein anderes Teil. Früher für alle Kunden Gemerktes gilt weiter (Hinweis <i>alt, alle "
+            "Kunden</i>), bis du dasselbe Teil neu entscheidest. Ist sonst alles sicher, steht das Teil <b>grün</b>, "
+            "der Hinweis nennt das Datum; zurück geht es wie immer über die Spalte <b>Art</b>.",
             "<b>Nach dem Übernehmen</b>: Rechtsklick auf die Position → <b>Art ändern (Blech / Rohr / "
             "Dreh-/Frästeil) …</b> oder der Knopf <b>Art ändern …</b> im Rohr-Editor, Blech-Editor, Richtpreis "
             "Dreh-/Frästeil, Baugruppen-Editor und Satz in 3D (dort wählst du zuerst das Teil). Das Teil wird aus "
@@ -5621,11 +5626,12 @@ def kapitel_step(i):
             "Namen). Ein Normteil mit Norm im Bauteilnamen ist nur als Zukaufteil gemessen; als Fertigungsteil geht "
             "es erst, wenn unter Einstellungen › STEP-Import <i>Zukaufteile auch an eingebauten Begriffen und Normen "
             "erkennen</i> auf nein steht und die Datei neu eingelesen wird (der Knopf sagt das im Tooltip). "
-            "<b>Lernen</b>: Was du hier annimmst oder zurücknimmst, merkt sich das Programm je Bauteilname und "
-            "Geometrie (Hüllmaße, Volumen, Flächen, Kanten). Beim nächsten Import werden genau diese Teile gleich so "
-            "eingeordnet, der Grund nennt das Datum (<i>wie am 21.11.2026 von Hand bestätigt</i>). Ein Teil mit "
-            "gleichem Namen, aber anderer Geometrie bleibt wie erkannt. Die Lernzentrale zeigt die gemerkten "
-            "Entscheidungen unter <i>STEP: Zukaufteil/Fertigungsteil</i>, dort lassen sie sich vergessen; über den "
+            "<b>Lernen</b>: Was du hier annimmst oder zurücknimmst, merkt sich das Programm je Kunde, Bauteilname und "
+            "Fingerabdruck der Geometrie (seit 0.9.630, vorher für alle Kunden). Beim nächsten Import für diesen "
+            "Kunden werden genau diese Teile gleich so eingeordnet, der Grund nennt Datum und Herkunft (<i>wie am "
+            "21.11.2026 (Kunde 10001) von Hand bestätigt</i>). Ein Teil mit gleichem Namen, aber anderer Geometrie "
+            "bleibt wie erkannt. Die Lernzentrale zeigt die gemerkten Entscheidungen unter <i>STEP: "
+            "Zukaufteil/Fertigungsteil</i>, dort lassen sie sich vergessen oder für alle Kunden freigeben; über den "
             "gemeinsamen Ordner gelten sie an allen Plätzen. Unter der Teileliste zeigt die Zeile "
             "<b>Kalkulation</b>, wie viele Teile in welchen Bereich gehen: Rohrlaser-Teile, Bleche/Kantteile und "
             "Dreh-/Frästeile (Zukauf), Normteile/Zukaufteile und <i>ungeklärt (Vorschlag)</i>. Ungeklärte Teile "
@@ -5943,8 +5949,8 @@ def kapitel_step(i):
             "die Messwerte und Konturen aus der STEP bleiben unverändert, Anfangs- und Endschnitt rechnet das "
             "Programm für das gewählte Profil neu.",
             "Ein von Hand gewähltes Profil hat immer Vorrang. Wechselt man im Fenster den Kunden, gelten sofort "
-            "dessen Regeln. Die gewählte Art (Blech, Rohr/Profil, Dreh-/Frästeil) merkt sich das Programm wie bisher "
-            "für alle Kunden.")
+            "dessen Regeln und gemerkte Arten. Die gewählte Art (Blech, Rohr/Profil, Dreh-/Frästeil) merkt sich das "
+            "Programm seit 0.9.630 ebenfalls je Kunde.")
     i.abschnitt("Prüfstatus und Messergebnis als Datei")
     i.text("<i>plausibel</i> = Messung stimmig, <i>prüfen</i> = bitte ansehen, <i>nicht messbar</i> = kein Profil "
            "erkannt. Unsichere Teile sind nicht angehakt.")
@@ -12166,7 +12172,10 @@ def kapitel_automatik(i):
             "Vorschlag mit mindestens 5 % Abweichung, meldet die Startseite das unter <i>Automatik</i>.")
     i.text("<b>Datei → Lernzentrale …</b> zeigt alles Gelernte: Bereich, Kunde, was gelernt ist und wie weit "
            "(grau = noch beobachtet, z. B. <i>1 von 3</i>). <b>Vergessen</b> nimmt einen markierten Eintrag zurück, "
-           "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag, <b>Kennwerte prüfen …</b> öffnet die "
+           "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag oder eine STEP-Entscheidung, <b>Für alle Kunden "
+           "freigeben</b> macht eine STEP-Entscheidung (Teileart, Zukauf-/Fertigungsteil), die bei einem Kunden "
+           "gelernt ist, für alle Kunden wirksam (seit 0.9.630; Spalte Kunde dann <i>alle Kunden (freigegeben)</i>, "
+           "die Entscheidung des Kunden selbst geht vor), <b>Kennwerte prüfen …</b> öffnet die "
            "Vorschläge der Nachkalkulation zum Freigeben. Mit einem gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]) geht das Gelernte "
            "an alle Kollegen, auch das Vergessen.")
     i.text("<b>Weitere Hinweise aus Ihren Daten</b> (nur Hinweise, nichts ändert sich von selbst):")

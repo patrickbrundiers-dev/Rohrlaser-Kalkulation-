@@ -1005,22 +1005,17 @@ def arten_moeglich(m):
     return [g for g in (ROHR, BLECH, DREHFRAES) if g in out] + [NORMTEIL]
 
 
-def korrekturen_merken(db, messwerte):
-    """Von Hand geänderte Arten und Normteil-Entscheidungen für künftige Importe merken (dieselben Einstellungen wie
-    der Prüfdialog: step.ART_GELERNT, zukaufteile.GELERNT). Ergebnis: Anzahl gemerkter Teile."""
-    from . import step, zukaufteile
+def korrekturen_merken(db, messwerte, kundennr=""):
+    """Von Hand geänderte Arten und Normteil-Entscheidungen für künftige Importe merken – wie der Prüfdialog je Kunde
+    in der Tabelle gelernt (step_lernen, A-2026-007 P4; kundennr = Kunde des geöffneten Angebots, leer = Angebote ohne
+    Kunde). Ergebnis: Anzahl gemerkter Teile."""
+    from . import step, step_lernen, zukaufteile
     arten_neu = {}
     for m in messwerte:
-        if m.get("_art_gemessen") and step.art_schluessel(m):
-            arten_neu[step.art_schluessel(m)] = step.art_gruppe(m)
-    if arten_neu:
-        db.einstellung_setzen(step.ART_GELERNT, step.arten_gelernt_merken(db.einstellung(step.ART_GELERNT) or {},
-                                                                         arten_neu))
-    zk_alt = db.einstellung(zukaufteile.GELERNT) or {}
-    zk_neu = zukaufteile.entscheidungen(messwerte, zk_alt)
-    if zk_neu:
-        db.einstellung_setzen(zukaufteile.GELERNT, zukaufteile.merken(zk_alt, zk_neu))
-    return len(arten_neu) + len(zk_neu)
+        if m.get("_art_gemessen") and step.lern_kennung(m):
+            arten_neu[step.lern_kennung(m)] = step.art_gruppe(m)
+    zk_neu = zukaufteile.entscheidungen(messwerte, step_lernen.zukauf_wirksam(db, kundennr))
+    return step_lernen.merken(db, kundennr, arten=arten_neu, zukauf=zk_neu, titel=step_lernen.titel(messwerte))
 
 
 ROLLE_GELERNT = "step_rolle_gelernt"   # Einstellung: {art_schluessel: {Konturnummer: Rolle}} (Handkorrektur Viewer)

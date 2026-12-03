@@ -11269,7 +11269,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 "Blech, Rohr/Profil oder Dreh-/Frästeil wählen; Übernehmen ersetzt die Position"]
         # Artikel aus Bauteilnamen, Normteile abwählen, Anbauteile wie im Importprofil des Kunden
         from . import normteil_abgleich
-        importprofil.anwenden(messwerte, profil, {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN},
+        importprofil.anwenden(messwerte, profil, self._step_einstellungen(self.kopf.get("kundennr")),
                               normteil_abgleich.katalog_laden(self.db))
         from . import step_material         # Werkstoff aus den Material-Einträgen der STEP als Vorschlag (Paket 2)
         step_material.anwenden(messwerte, self.k.werkstoffe, werkstoff)
@@ -11329,8 +11329,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
 
             with tempo.abschnitt("STEP: Formular/Zeichnungen zuordnen"):
                 formular_bericht = anwenden()
-        # Art wie beim letzten Mal von Hand gewählt (Blech, Rohr/Profil, Dreh-/Frästeil; Patrick 04.11.2026)
-        step.arten_gelernt_anwenden(messwerte, self.db.einstellung(step.ART_GELERNT) or {})
+        # Art wie beim letzten Mal von Hand gewählt (Blech, Rohr/Profil, Dreh-/Frästeil; Patrick 04.11.2026), seit
+        # A-2026-007 P4 je Kunde (Tabelle gelernt, Fingerabdruck v2), freigegebene für alle, dann der Altbestand
+        from . import step_lernen
+        step.arten_gelernt_anwenden(messwerte, step_lernen.arten_wirksam(self.db, self.kopf.get("kundennr"),
+                                                                         self.db.einstellung(step.ART_GELERNT)))
         # Rollen der Konturen wie im STEP-Viewer von Hand gesetzt (Master-Auftrag 25.11.2026, nur Anzeige)
         from . import step_viewer
         step_viewer.rollen_gelernt_anwenden(messwerte, self.db.einstellung(step_viewer.ROLLE_GELERNT) or {})
@@ -11447,15 +11450,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 except Exception as e:      # noqa: BLE001 – das Ablegen darf den Import nie stören
                     from . import protokoll
                     protokoll.warnung(f"STEP-Dateien für die Prüfsammlung: {type(e).__name__}: {e}")
-            if getattr(dlg, "art_merken", None) and not self.db.nur_lesen:     # Art von Hand: fürs nächste Mal
-                self.db.einstellung_setzen(step.ART_GELERNT, step.arten_gelernt_merken(
-                    self.db.einstellung(step.ART_GELERNT) or {}, dlg.art_merken))
-            if not self.db.nur_lesen:       # N6: Zukauf-/Fertigungsteil von Hand fürs nächste Mal (Name + Geometrie)
-                from . import zukaufteile
-                zk_alt = self.db.einstellung(zukaufteile.GELERNT) or {}
-                zk_neu = zukaufteile.entscheidungen(getattr(dlg, "messwerte", messwerte), zk_alt)
-                if zk_neu:
-                    self.db.einstellung_setzen(zukaufteile.GELERNT, zukaufteile.merken(zk_alt, zk_neu))
+            if not self.db.nur_lesen:       # Art und Zukauf-/Fertigungsteil von Hand fürs nächste Mal, je Kunde in
+                from . import step_lernen, zukaufteile      # der Tabelle gelernt (A-2026-007 P4, Fingerabdruck v2)
+                alle = getattr(dlg, "messwerte", messwerte)
+                zk_neu = zukaufteile.entscheidungen(alle, step_lernen.zukauf_wirksam(
+                    self.db, dlg.kundennr, self.db.einstellung(zukaufteile.GELERNT)))
+                step_lernen.merken(self.db, dlg.kundennr, arten=getattr(dlg, "art_merken", None), zukauf=zk_neu,
+                                   titel=step_lernen.titel(alle), angebot_id=self.id)
+                step_lernen.angewendet(self.db, dlg.kundennr, alle)
             kunde_nr = str(dlg.kundennr or "")
             if kunde_nr and not self.db.nur_lesen:      # C3: Profil-Korrekturen als Regel des Kunden
                 regeln = dict(self.db.einstellung(step.PROFIL_GELERNT) or {})
@@ -11669,15 +11671,26 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return (f"Staffel aus der Anfrage angelegt ({quelle}): {len(stufen)} Stufen ({werte} Stück) – Preise unter "
                 "Staffelpreise, bitte prüfen")
 
+    def _step_einstellungen(self, kundennr):
+        """Einstellungen für importprofil.anwenden; das Gelernte Zukauf-/Fertigungsteil je Kunde, freigegeben und
+        Altbestand (step_lernen, A-2026-007 P4)."""
+        from . import importprofil, step_lernen, zukaufteile
+        e = {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN}
+        e[zukaufteile.GELERNT] = step_lernen.zukauf_wirksam(self.db, kundennr, e.get(zukaufteile.GELERNT))
+        return e
+
     def _step_kunde_gewechselt(self, kundennr, messwerte):
         """Prüfdialog (B1): Kunde gewechselt. Importprofil des neuen Kunden auf die Messwerte anwenden (Benennung,
         Normteile, Zusatzarbeiten) und (Werkstoff-Vorgabe, Zusatzarbeiten) liefern. Der Angebotskopf folgt erst beim
         Übernehmen."""
         from . import importprofil
         profil = importprofil.fuer_kunde(self.db, kundennr)
-        from . import normteil_abgleich
-        importprofil.anwenden(messwerte, profil, {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN},
+        from . import normteil_abgleich, step_lernen
+        importprofil.anwenden(messwerte, profil, self._step_einstellungen(kundennr),
                               normteil_abgleich.katalog_laden(self.db))
+        # Art wie bei diesem Kunden von Hand gewählt (A-2026-007 P4; schon Umgestelltes bleibt)
+        step.arten_gelernt_anwenden([m for m in messwerte if not m.get("_art_gelernt")],
+                                    step_lernen.arten_wirksam(self.db, kundennr, self.db.einstellung(step.ART_GELERNT)))
         step.profile_gelernt_zuruecknehmen(messwerte)        # C3: Regeln des neuen Kunden statt des alten
         step.profile_gelernt_anwenden(messwerte, (self.db.einstellung(step.PROFIL_GELERNT) or {}).get(
             str(kundennr or "")) or {}, self.k.profile)
