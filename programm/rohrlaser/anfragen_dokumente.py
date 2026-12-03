@@ -190,7 +190,7 @@ def herkunft_html(akte, kunden_namen=None):
         return ""
     e = html.escape
     namen = kunden_namen or {}
-    farbe = {"eindeutig": "#2F7D4F", "wahrscheinlich": "#A66A00", "mehrdeutig": "#B42318", "unbekannt": "#B42318"}
+    from . import anfrage_status as ast      # Paket 5 C-2026-001: Sicherheit überall gleich (✓ ? !)
     stufe = z.get("stufe") or "unbekannt"
     zeilen = []
     kunde = akte.kunde
@@ -201,9 +201,10 @@ def herkunft_html(akte, kunden_namen=None):
              f" · <a href='kunde-profil:{e(kunde)}'>Kundenprofil</a>")     # 23.11.2026 Kundenverwaltung
     else:
         k = "<b>kein Kunde gesetzt</b>"
-    wer = f" von {e(z['bestaetigt_von'])}" if z.get("bestaetigt_von") else ""
-    zeilen.append(f"Kunde: {k} <span style='color:{farbe.get(stufe, '#666')}'>({e(mz.STUFE_TEXT.get(stufe, stufe))}"
-                  f"{' von Hand' + wer if not z.get('automatisch', True) or z.get('bestaetigt_von') else ''})</span>")
+    hand = not z.get("automatisch", True) or z.get("bestaetigt_von")
+    text = mz.STUFE_TEXT.get(stufe, stufe) + (" von Hand" + (f" von {z['bestaetigt_von']}"
+                                                            if z.get("bestaetigt_von") else "") if hand else "")
+    zeilen.append(f"Kunde: {k} " + ast.plakette("bestätigt" if hand else stufe, text))
     if not kunde and not z.get("ohne_kunde"):
         for v in z.get("vorschlaege") or []:
             zeilen.append(f"&nbsp;&nbsp;Vorschlag {e(v['kundennr'])} {e(v['name'])} ({v['punkte']} Punkte: "
@@ -237,7 +238,7 @@ def herkunft_html(akte, kunden_namen=None):
                   "<a href='ansprechpartner:'>Ansprechpartner …</a> · <a href='absender:'>Absender korrigieren …</a> · "
                   "<a href='ohne-kunde:'>Intern (ohne Kunde)</a> · <a href='angebot-hand:'>Angebot verknüpfen …</a> · "
                   "<a href='zuruecksetzen:'>Zurücksetzen</a>")
-    rand = farbe.get("eindeutig" if kunde or z.get("ohne_kunde") else stufe, "#666")
+    rand = ast.FARBE[ast.stufe("eindeutig" if kunde or z.get("ohne_kunde") else stufe)]
     return (f"<div style='border-left:3px solid {rand}; padding-left:6px; margin-bottom:6px'><b>Herkunft und Kunde"
             "</b><br>" + "<br>".join(zeilen) + "</div>")
 
