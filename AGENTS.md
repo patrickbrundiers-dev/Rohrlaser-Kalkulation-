@@ -109,6 +109,11 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
   Kalkulation nur am Arbeitsplatz. Der Server-Dienst (`server_auftraege`) kennt nur Infrastruktur-Aufträge
   (`uebernahme`, `server_update`, CHECK in der DB); Server-Setup/-Update ohne `STEP-Import/`. Keine Rechenaufträge,
   keine STEP-Caches am Server wieder einführen.
+- **Ausgeschaltete Module sind unsichtbar** (Patrick 03.12.2026, A-2026-004 Ergänzung A): ist eine Funktion bzw. ein
+  Modul aus (Einstellung oder Lizenz), erscheint es nirgends: kein Reiter, Seitenleisten-Eintrag, Menüpunkt, Knopf,
+  Befehlssuche-Treffer, Kachel, Kontextmenü, Einstellungsseite; „ausgegraut“ oder eine Meldung „ausgeschaltet“ genügt
+  nicht. Eine Quelle: `funktionen.an()`; jeder neue Einstieg trägt seine Funktion. Direkte Aufrufe prüfen ebenfalls,
+  Rechte gelten zusätzlich, Daten bleiben. Prüfwerkzeug: `werkzeuge/modul_rundgang.py`.
 - Updates (Desktop, Server, Auslastung) **nur aus signierten `.rlupdate`-Dateien** (lokal, USB oder Firmennetz-Ordner);
   keine Suche im Internet, kein GitHub-Download, keine Online-Lizenzprüfung, keine Option „Signatur ignorieren“.
 
