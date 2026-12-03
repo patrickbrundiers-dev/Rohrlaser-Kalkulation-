@@ -1,7 +1,7 @@
 # C-2026-003 Abschlussbericht: Anfrageverwaltung – Abschlussprüfung, Wiederanlauf-Härtung, Wiedervorlage
 
-Stand 03.12.2026, Branch `claude/anfragen-abschlusspruefung` (PR #786, Entwurf), aufgesetzt auf #784 (Kette #774–#784).
-Keine Versionsnummer gesetzt, kein Merge, kein Release. Keine Schemaänderung, keine Internet-/Cloud-Aufrufe, keine
+Stand 03.12.2026, Branch `claude/anfragen-abschlusspruefung` (PR #786), aufgesetzt auf #784 (Kette #774–#784).
+Version 0.9.630 (main + 1 vor dem Merge), kein Release. Keine Schemaänderung, keine Internet-/Cloud-Aufrufe, keine
 Änderung an STEP-Import, Abwicklungskern oder Kalkulationslogik. Alle Tests mit erfundenen Daten.
 
 ## 1. Kurzfassung
@@ -13,7 +13,7 @@ Keine Versionsnummer gesetzt, kein Merge, kein Release. Keine Schemaänderung, k
 | Konzept Angebotsabschluss | nur Dokument (`C-2026-003_konzept_angebotsabschluss.md`), 6 Entscheidungen E1–E6 für Patrick |
 | Prüfung Pakete 1–5 | 1 neuer Fehler (Zähler „Erledigt“ ohne Zeitraum) behoben; 4 Lückentests; 9 Codex-Befunde bearbeitet |
 | Ende-zu-Ende | Ordnerablage und PostgreSQL grün, inkl. Netzabbruch, zweitem Platz, Antwort in derselben Akte |
-| Leistung | siehe Abschnitt 6 (Messung im Container, Outlook nachgebaut) |
+| Leistung | Befund P-2 gefunden und in #783 behoben: 10.000er Rückstau 31 → 5 min, alle Mails, 0 Fehler (Abschnitt 6) |
 
 ## 2. Fehlerkorrekturen
 
@@ -71,6 +71,10 @@ Rückweg: Revert `3c7d0ed3`. Keine Schemaänderung; die neuen Verlaufsfelder ign
 | #781 Abwesenheitsdialog übernimmt Werte des vorigen Mitarbeiters | mittel | behoben `d451aa7c`, Test A6 |
 | #781 Abwesenheit vom anderen Platz erst nach bis zu 1 h sichtbar | niedrig | behoben `d451aa7c`, Test A6 (alt rot) |
 | #781 versendetes Angebot ohne automatische Frist | – | bewusst so (Patrick-Vorgabe F-2); Vorgabe-Wiedervorlage ist Entscheidung E2 |
+| #783 Perzentile anders als `leistung.perzentil` | niedrig | behoben (gemeinsames Verfahren) |
+| #784 Zeitraum „Erledigt“ galt auch für aktive Arbeitslisten | mittel | behoben, Test S4 |
+| #786 Abbruch nach Verschieben unter freiem Namen, vor dem Kopf | mittel | behoben (`umbenannt.json` vor dem Verschieben), Test F3 |
+| #786 verknüpftes, nie vorbereitetes zweites Angebot hält die Anfrage nicht offen | – | bewusst so (überholte Fassungen); Teil der Entscheidungen zum Angebotsabschluss |
 
 ## 3. Prüfung der Pakete 1–5 (Abschnitt 4)
 
@@ -182,7 +186,32 @@ Firmennetz, Rückübertragung nach echtem Notbetrieb mit Benutzern.
 
 ## 6. Leistungsbericht
 
-(folgt nach Abschluss der Messung)
+Ausführlich: `C-2026-001_paket4_lasttest.md` (in #783). Kurzfassung:
+
+- **Hardware**: Container in der Cloud, Intel Xeon 2,30 GHz, 4 virtuelle Kerne, 15,7 GB RAM, Linux 6.18,
+  Python 3.12.3, PostgreSQL 16.15 lokal. Kein Netzlaufwerk, kein Virenscanner.
+- **Outlook getrennt**: gemessen ist nur die Programmzeit mit dem nachgebauten Outlook. Die Zeit von Outlook/PowerShell
+  (Mails auflisten und sichern) ist nicht enthalten und nur am Firmen-PC messbar.
+- **Nachbau korrigiert**: der Nachbau holte beim Nachholen den ganzen Rückstau in einem Abruf; jetzt wie das Skript
+  höchstens 50 Mails je Abruf. Frühere Rückstau-Zahlen waren dadurch zu günstig.
+- **Befund P-2 (hoch bei Rückstau)**: die Doppelprüfung las je neuer Mail die Dateien aller Akten (Profil: 45 von 57 s).
+  Behoben in #783 (Message-IDs je Akte und Stand gemerkt, Test L3).
+
+| Messung (Ordner / Datenbank) | ohne P-2 | mit P-2 |
+|---|---|---|
+| 2.000er Rückstau gesamt | 77,6 s / 87,9 s | 15,0 s / 19,8 s |
+| 10.000er Rückstau gesamt | 1.861 s / 1.689 s | 317 s / 281 s |
+| 10.000er Rückstau, Abruf p50 / p95 / p99 | 9,1 / 17,3 / 18,3 s (Ordner) | 1,3 / 3,7 / 4,0 s (Ordner); 1,3 / 2,6 / 3,0 s (Datenbank) |
+| je Mail p50 / p95 / p99 (10.000, mit P-2) | – | 11,9 / 21,0 / 29,2 ms (Ordner); 6,5 / 9,8 / 13,6 ms (Datenbank) |
+| standard 50 Mails / 95 MB, Abruf | 0,8–1,3 s | 0,8–1,2 s |
+| b 5 Mails × 2 × 9,5 MB, je Mail p95 | 41–64 ms | 44–63 ms |
+
+10.000 Mails in 200 Abrufen vollständig, 0 Fehler, keine Mail doppelt. Höchster Speicher des Messprozesses 1,10 GB
+(10.000 Akten und Anfragen-Seite geöffnet). F-1 (mehr Schritte beim Anlegen) kostet messbar nichts: 2.000er Rückstau
+vor F-1 87,9 s, mit F-1 (ohne P-2) 77,6 s.
+
+**P-3 offen (mittel)**: die Anfragen-Seite mit 10.000 gleichzeitig *neuen* Akten lädt 6,6 s, Suche 5,7 s,
+„Wichtig zuerst“ 5,3 s. Im Alltag (einige hundert offene Anfragen) nicht spürbar; Folgeauftrag möglich.
 
 ## 7. Restrisiken
 
@@ -191,21 +220,21 @@ Firmennetz, Rückübertragung nach echtem Notbetrieb mit Benutzern.
 | Echtes Netzlaufwerk und Virenscanner verhalten sich anders als der Container (Umbenennen, Sperren) | hoch | F-1 fällt bei gesperrtem Umbenennen auf Datei-für-Datei zurück; Echttest an einem Firmen-PC nötig |
 | Echtes Outlook (COM) nur nachgebaut | mittel | Abläufe über `outlook_nachbau.py`; Laufzeit und Sonderfälle von Exchange (z. B. wechselnde EntryIDs beim Archivieren) im Echttest bestätigen |
 | PPEase meldet keinen Versand | mittel | nur Outlook „Gesendete Elemente“ bzw. Bestätigung von Hand belegt den Versand (E1) |
-| Rückstau sehr groß in einem Abruf (siehe Abschnitt 6) | mittel | Laufzeit je Abruf wächst überproportional; Abruf läuft im Hintergrund, Programm bleibt bedienbar |
+| Sehr großer Rückstau / sehr viele offene Akten (Abschnitt 6) | mittel | P-2 behoben (10.000 Mails 5 min); Seite mit 10.000 neuen Akten träge (P-3), Abruf läuft im Hintergrund |
 | `_eingang_rest` wächst ohne automatisches Aufräumen | niedrig | gewollt (nichts automatisch löschen); IT-Handbuch beschreibt die Prüfung |
 | Zähler der Arbeitsliste ohne Such-/Kundenfilter | niedrig | bewusst Gesamtstand; Entscheidung P4 |
 | Wiederanlauf mit unvollständigem Import verknüpft das Angebot und meldet es | niedrig | Benutzer ergänzt Positionen; kein automatisches Nachholen (Gefahr doppelter Positionen) |
-| `test_anfrage_loeschen` unter paralleler Last | niedrig | siehe Abschnitt 8 |
+| Gesamtlauf im Container: `test_ansicht_gl`, `test_schnittkoerper`, `test_blech_zeichnen` rot | niedrig | auch auf main im Container rot (OpenGL/Umgebung), nicht durch diese Änderungen; CI grün |
 
 Kritische Restrisiken: keine bekannt.
 
 ## 8. Listen
 
 **Erledigt:** F-1, F-2, Konzept Angebotsabschluss, Prüfung 4.1–4.6, Ende-zu-Ende, Mehrplatz-/Ausfallbericht,
-Leistungsbericht, Zähler „Erledigt“, 6 Codex-Befunde behoben, 3 begründet beantwortet, Anleitung und IT-Handbuch.
+Leistungsbericht mit Befund P-2 (behoben in #783), Zähler „Erledigt“, 9 Codex-Befunde behoben, 4 begründet beantwortet, Anleitung und IT-Handbuch.
 
-**Nicht erledigt:** keine Umsetzung des Angebotsabschlusses (wartet auf Freigabe); keine Versionsnummer (erst vor
-dem Merge).
+**Nicht erledigt:** keine Umsetzung des Angebotsabschlusses (wartet auf Freigabe); P-3 Anfragen-Seite mit sehr vielen
+neuen Akten (Vorschlag Folgeauftrag).
 
 **Nicht testbar im Container:** echtes Outlook, echtes PPEase, Netzlaufwerk mit Virenscanner, Firmenserver über das
 Netz, Laufzeit auf den Firmen-PCs.
@@ -214,7 +243,8 @@ Netz, Laufzeit auf den Firmen-PCs.
 
 - P1 Konzept Angebotsabschluss E1–E6 (u. a. E2 Vorgabe-Wiedervorlage nach Versand, E5 neutrale Wartezeit statt
   sofort erledigt).
-- P2 Freigabe zum Merge von #786 (nach der Kette #774–#784).
+- P2 Merge von #786: von Patrick am 03.12. pauschal freigegeben („Alle fertigen PRs mergen“, „Konflikte lösen fertige
+  mergen“).
 - P3 `_eingang_rest`: weiterhin nie automatisch löschen (Empfehlung) oder nach Frist.
 - P4 Zähler der Arbeitsliste: Gesamtstand je Filter (heute, Empfehlung) oder zusätzlich nach Suche/Kunde/Bearbeiter
   eingeschränkt.

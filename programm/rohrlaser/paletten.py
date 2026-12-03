@@ -61,6 +61,7 @@ KARTON = "Karton"
 SONDERBEHAELTER = "Sonderbehälter"
 RAHMEN = "Palette mit Aufsetzrahmen"   # Fracht 2.0: so viele Rahmen, wie die Ladung hoch ist (rahmen_hoehe/_max)
 INNEN = (GITTERBOX, KARTON, SONDERBEHAELTER)  # Maße sind Innenmaße: die Ladung steht im Ladungsträger
+UEBERLAENGE = "Überlänge"   # Hinweis (Patrick 03.12.2026, D-1): lange Teile bleiben mit Überstand auf der Palette
 WURZEL3_2 = math.sqrt(3) / 2
 
 
@@ -498,10 +499,16 @@ def _packen(positionen, werte, lht_zeilen, std_id, lg_id, einst=None, max_je=Non
     gruppen = {}
     for k, s in enumerate(stuecke):
         z, h = traeger_waehlen(s["masse"], std, lg)
+        name = f"Pos. {s['pos'] or '?'}"
         if (v.get("kern") == 3 and std and std.get("art") not in INNEN and s["masse"]
                 and s["masse"][0] <= v["max_teil"] + EPS):     # Patrick 25.11.: Überstand bis max. Teillänge
             z, h = std, None
-        name = f"Pos. {s['pos'] or '?'}"
+            # Patrick 03.12.2026 (A-2026-003, D-1): bleibt auf der Palette, aber deutlich als Überlänge melden
+            if _max_laenge(std) and s["masse"][0] > _max_laenge(std) + EPS:
+                s["ueberlaenge"] = s["masse"][0]
+                hinweise.append(f"{name}: {UEBERLAENGE} {_mm(s['masse'][0])} mm auf "
+                                f"{std.get('bezeichnung') or std['lht_id']} (max. Teillänge {_mm(_max_laenge(std))} mm), "
+                                "mit Überstand gepackt: Langgut prüfen")
         if h:
             hinweise.append(f"{name}: {h}")
         hand = (max_je or {}).get(str(s.get("id")))
@@ -593,6 +600,9 @@ def _fertig(liste, lht_id, z, stuecke, v):
             if s["gewicht"]:
                 t += f", {zahl_als_text(s['gewicht'] * n, 0)} kg"
             aufbau.append(t)
+        lang = max((stuecke[k].get("ueberlaenge") or 0.0 for k, _ in pal["inhalt"]), default=0.0)
+        if lang:                  # Patrick 03.12.2026 (D-1): Überlänge auf der Packliste sichtbar
+            aufbau.append(f"{UEBERLAENGE} {_mm(lang)} mm: Langgut prüfen")
         hoehe = pal["hoehe"] + (_n(z.get("hoehe")) if z.get("art") not in INNEN else 0.0) if pal["hoehe"] else None
         rahmen = rahmen_anzahl(z, pal["hoehe"])
         if rahmen:                # Fracht 2.0: Palette + Rahmen; die Ladung steht in den Rahmen
@@ -601,7 +611,7 @@ def _fertig(liste, lht_id, z, stuecke, v):
         paletten.append(dict(lht_id=lht_id, bezeichnung=z.get("bezeichnung") or lht_id,
                              inhalt=[(k, n) for k, n in pal["inhalt"]], netto=netto,
                              brutto=netto + _n(z.get("eigengewicht")) + rahmen * _n(z.get("rahmen_gewicht")),
-                             hoehe=hoehe, aufbau=aufbau, rahmen=rahmen,
+                             hoehe=hoehe, aufbau=aufbau, rahmen=rahmen, ueberlaenge=lang or None,
                              aussen=aussenmass(z, hoehe, [stuecke[k] for k, _ in pal["inhalt"]]),
                              schichten=[dict(k=k, stueck=n, lagen=lagen) for k, n, lagen in pal["aufbau"]],
                              masse=(_n(z.get("laenge")), _n(z.get("breite")), _n(z.get("hoehe"))),
@@ -661,6 +671,9 @@ def lht_liste(e):
             if all(m and len(m) == 3 for m in a):
                 x["ladung"] = [max(_n(m[i]) for m in a) for i in range(3)]
             x["kg_max"] = round(max(_n(p.get("brutto")) for p in pals), 3)
+            lang = max((_n(p.get("ueberlaenge")) for p in pals), default=0.0)
+            if lang:              # Patrick 03.12.2026 (D-1): Überlänge für Fracht und Anzeige
+                x["ueberlaenge"] = lang
         out.append(x)
     return out
 

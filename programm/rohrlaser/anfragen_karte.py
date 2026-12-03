@@ -109,7 +109,8 @@ class AnfragenKarte:
         return str(o) if o else ""
 
     def neu_laden(self, erzwingen=False):
-        o = self.ordner()
+        from . import funktionen        # Anfrageverwaltung aus: keine Karte (A-2026-004 Ergänzung A), Ordner bleibt
+        o = self.ordner() if funktionen.an(funktionen.ANFRAGEN, self.f.db) else ""
         geister.sichtbar(self.karte, bool(o))     # nie als eigenes Fenster (Supportpaket 27.11.2026)
         if not o:
             self.anfragen = []

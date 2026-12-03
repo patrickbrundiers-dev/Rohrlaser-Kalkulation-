@@ -681,7 +681,10 @@ STAFFEL = re.compile(r"(?<![\d,.])(\d{1,6})((?:\s*(?:/|,|;|\+|und|bzw\.?|oder|so
 def staffel_mengen(text):
     """Mengen einer gewünschten Staffel („Preise für 10 / 50 / 100 Stk“) als aufsteigende Liste, sonst []. Sicher
     erkannt legt der STEP-Import daraus die Stufen an (Patrick 17.11.2026, staffeln.aus_anfrage)."""
-    for mt in STAFFEL.finditer(neuester_teil(text) or ""):
+    text = neuester_teil(text) or ""
+    for mt in STAFFEL.finditer(text):
+        if re.search(r"[x×]\s*$", text[:mt.start()]):
+            continue            # A-2026-006 P0-2: „40x40x2, 25 Stk“ – die 2 ist eine Wandstärke, keine Staffel
         zahlen = [int(mt.group(1))] + [int(z) for z in re.findall(r"\d{1,6}", mt.group(2))]
         if len(zahlen) >= 2 and zahlen == sorted(set(zahlen)) and zahlen[0] > 0:
             return zahlen
@@ -692,7 +695,10 @@ def zusatz_erwaehnt(text, namen):
     """Zusatzarbeiten (Namen aus dem Katalog), die im Text vorkommen: ein Wort ab 6 Buchstaben, dessen Anfang (7
     Buchstaben) im Namen steckt („verzinkt“ -> „Feuerverzinken“, „pulverbeschichtet“ -> „Pulverbeschichten“).
     Ergebnis [(Name, Wort)]."""
-    worte = {w.lower() for w in re.findall(r"[A-Za-zÄÖÜäöüß]{6,}", neuester_teil(text) or "")}
+    from .zusatz_erkennung import verneint   # A-2026-006 P0-5: dieselbe Verneinung wie bei den Positionen
+    text = neuester_teil(text) or ""
+    worte = {w.group(0).lower() for w in re.finditer(r"[A-Za-zÄÖÜäöüß]{6,}", text)
+             if not verneint(text, w.start(), w.end())}
 
     def kern(w):
         """Vergleichsanfang: 7 Buchstaben; Partizip „ge…t“ (gestrahlt, geschweißt) ohne „ge“ mit 6 (KI-001)."""

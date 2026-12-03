@@ -75,15 +75,25 @@ def auslesen(text, werkstoffe=(), katalog=(), kunden=(), eigene=(), quelle="", h
 
 
 def zusammen(quellen, **kw):
-    """Je Feld der erste Wert (Quellen in Reihenfolge, neueste zuerst; Zusatzarbeiten je Name einmal)."""
-    out, gesehen = [], set()
+    """Je Feld der erste Wert (Quellen in Reihenfolge, neueste zuerst; Zusatzarbeiten je Name einmal). A-2026-006
+    P0-3: nennt eine spätere (ältere) Quelle für dasselbe Feld einen anderen Wert, steht er im ersten Wert unter
+    anders [„Quelle: Wert“] – nie still verworfen (Werkstoff, Termin, Staffel, Anfrage-Nr.)."""
+    out, erster = [], {}
     for name, text in quellen:
         for x in auslesen(text, quelle=name, **kw):
             schl = (x["feld"], x["wert"]) if x["feld"] == "zusatz" else x["feld"]
-            if schl not in gesehen:
-                gesehen.add(schl)
+            if schl not in erster:
+                erster[schl] = x
                 out.append(x)
+            elif x["feld"] in WIDERSPRUCH_FELDER and str(x["wert"]) != str(erster[schl]["wert"]):
+                anders = erster[schl].setdefault("anders", [])
+                eintrag = f"{x['quelle'] or 'andere Quelle'}: {x['wert']}"
+                if eintrag not in anders:
+                    anders.append(eintrag)
     return out
+
+
+WIDERSPRUCH_FELDER = ("anfrage_nr", "termin", "werkstoff", "staffel")
 
 
 def hinweis_text(werte):
@@ -91,7 +101,8 @@ def hinweis_text(werte):
     if not werte:
         return ""
     return "Gelesen mit Fundstelle: " + "; ".join(
-        f"{x['titel']} {x['wert']} („{x['fundstelle']}“, {x['sicherheit']})" for x in werte)
+        f"{x['titel']} {x['wert']} („{x['fundstelle']}“, {x['sicherheit']}"
+        + (f"; abweichend {', '.join(x['anders'])}" if x.get("anders") else "") + ")" for x in werte)
 
 
 def _passt(feld, gelesen, erwartet):

@@ -64,11 +64,12 @@ PROFILE = {
 def perzentile(werte):
     if not werte:
         return {}
+    from rohrlaser.leistung import perzentil     # dasselbe Verfahren wie die übrigen Leistungsberichte
     s = sorted(werte)
 
     def p(q):
-        return round(s[min(len(s) - 1, max(0, int(round(q * len(s) + 0.5)) - 1))] * 1000, 1)
-    return dict(anzahl=len(s), p50_ms=p(0.50), p95_ms=p(0.95), p99_ms=p(0.99), max_ms=round(s[-1] * 1000, 1),
+        return round(perzentil(s, q) * 1000, 1)
+    return dict(anzahl=len(s), p50_ms=p(50), p95_ms=p(95), p99_ms=p(99), max_ms=round(s[-1] * 1000, 1),
                 mittel_ms=round(statistics.fmean(s) * 1000, 1))
 
 
