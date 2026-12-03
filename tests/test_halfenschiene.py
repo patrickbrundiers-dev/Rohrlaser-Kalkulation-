@@ -10,6 +10,8 @@ und dicken, schrägen Lippen (Wand 2,6 bis 5,1 mm) kam als C-Profil, von Hand wu
 - H5 Ausschnitt Ø24 über den Schlitz (Patrick 03.12.2026: „Die 24-mm-Bohrungen auch als Schneidkontur in dem
   Schlitz?“): je Lippe ein Bogen, bisher als Wand gezählt und im Schneidweg vergessen; jetzt je Lippe ein Ausschnitt
   mit Schnittlänge, Kreismitte im Schlitz (kein Bohrungs-Ø an falscher Stelle).
+- H6 Laserzeit (Patrick 03.12.2026: Lippen mit eigener Dicke rechnen): Schnitte durch die Lippen (je Ende Breite −
+  Schlitz, Ausschnitte im Schlitz) mit Vorschub und Einstich der Lippendicke (wand_max), Rest mit der Wand.
 
 Aufruf: python tests/test_halfenschiene.py
 """
@@ -73,6 +75,37 @@ def main():
     ohne_a = t.schneidweg
     assert a.schneidweg > ohne_a + 30, (a.schneidweg, ohne_a)
     print(f"OK     H5 Ausschnitt Ø24 im Schlitz: 2 Ausschnitte, Schneidweg {ohne_a:.1f} -> {a.schneidweg:.1f} mm")
+
+    laserzeit(tmp)
+
+
+def laserzeit(tmp):
+    import step_messen
+    from rohrlaser import rechnen
+    from rohrlaser.datenbank import Datenbank
+    step_messen.main(["--ausgabe", str(tmp / "m.txt"), "--json", str(tmp / "m.json"), "--netze", str(tmp / "n"),
+                      str(tmp / "H40_22_d24.step")])
+    mw = step.lade_netze(step.lies_messwerte(tmp / "m.txt"), tmp / "n")
+    for x in mw:
+        x.update(_saetze=1, _stueck=1, _uebernehmen=True)
+    db = Datenbank(tmp / "b.db")
+    erg = step.uebernehmen(mw, [], db.kontext(), db.zeilen("gewinde"), None, "S235-10219", 10, neue_profile=True,
+                           zukauf_liste=[])
+    db.profile_anlegen(erg["profile"])
+    (p,) = erg["positionen"]
+    a = db.angebot_neu(dict(kunde="Test", maschine="T11"))
+    db.position_neu(a, {n: v for n, v in p.items() if not n.startswith("_")})
+    kopf, pos, k, tab = db.angebot(a), db.positionen(a), db.kontext(), db.tabellen()
+    pr = dict(k.profile[pos[0]["profil_id"]], profil_id=pos[0]["profil_id"])
+    je, mm_k, n_k, dicke = rechnen.halfen_lippen(pos[0], pr)
+    assert abs(je - 22) < 0.01 and n_k == 2 and abs(mm_k - 46.9) < 0.5 and dicke > 4, (je, mm_k, n_k, dicke)
+    w = rechnen.position_werte(pos[0], kopf, k, tab)
+    sd, _, _ = rechnen.schneidzeit(pos[0], kopf, w["wand_schneiden"], tab, k)
+    ez = rechnen.zeit_enden(pos[0], kopf, sd, tab, k, sd["vorschub_gross"])
+    assert ez["fehlt"] is None and abs(ez["doppel_mm"] - (2 * je + mm_k)) < 1e-6 and ez["doppel"] > 0, ez
+    ohne = dict(pos[0], profil_id="C-Profil 40x22x2,5")       # ohne Halfenschiene: keine Lippen
+    assert rechnen.halfen_lippen(ohne, dict(pr, profil_id="C-Profil 40x22x2,5")) is None
+    print(f"OK     H6 Laserzeit Lippen: {2 * je + mm_k:.1f} mm mit {dicke:.2f} mm, Mehrzeit {ez['doppel']:.2f} s")
 
 
 if __name__ == "__main__":
