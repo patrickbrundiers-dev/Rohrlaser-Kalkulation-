@@ -387,7 +387,9 @@ def tabellen_abdruecke(con):
             zeilen = sorted(json.dumps([r[i] for i in range(len(spalten))], default=str, ensure_ascii=False)
                             for r in con.execute(f'SELECT {", ".join(chr(34) + c + chr(34) for c in spalten)} '
                                                  f'FROM "{t}"'))
-        except Exception:       # noqa: BLE001 - nicht lesbare Tabelle: nicht melden
+        except Exception as e:  # noqa: BLE001 - nicht lesbare Tabelle: nicht melden
+            from . import protokoll
+            protokoll.warnung(f"Notbetrieb: Tabelle {t} nicht verglichen: {e}")
             continue
         out[t] = hashlib.sha256("\n".join(zeilen).encode("utf-8")).hexdigest()
     return out
