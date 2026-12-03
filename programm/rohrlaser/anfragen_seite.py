@@ -897,7 +897,7 @@ class AnfragenSeite(QWidget):
         if k == "fehlt":
             return a.status != ak.ERLEDIGT and bool(self.erkennung(a)["fehlt"])
         if k == "doppelt":
-            return any(e.get("zweiter_weg") for e in a.verlauf)
+            return any(e.get("zweiter_weg") for e in a.verlauf) or bool(a.kopf.get("aehnlich"))
         if k == "anhaenge":
             return _neue_anhaenge(a)
         if k == "nachfassen":
@@ -3058,7 +3058,8 @@ SCHNELL = {"ohne": ("Nicht zugeordnet", "Neue Anfragen ohne Bearbeiter"),
            "fehlt": ("Angaben fehlen", "Es fehlen Angaben für die Kalkulation (Werkstoff, Stückzahl …)"),
            "unklar": ("Unklar", "Mail-Art nicht sicher erkannt"),
            "anhaenge": ("Neue Anhänge", "Seit der letzten eigenen Bearbeitung sind Dateien dazugekommen"),
-           "doppelt": ("Doppelt", "Dieselbe Mail kam auf zwei Wegen (z. B. direkt und weitergeleitet)"),
+           "doppelt": ("Doppelt", "Dieselbe Mail kam auf zwei Wegen (z. B. direkt und weitergeleitet) oder eine ähnliche "
+                                  "Mail (gleicher Absender und Betreff kurz nacheinander) ist zu prüfen"),
            "ueberfaellig": ("Überfällig", "Antwortfrist überschritten"),
            "nachfassen": ("Nachfassen", "Rückfrage an den Kunden ohne Antwort (Einstellung „Rückfrage nachfassen "
                                         "nach … Arbeitstagen“)")}
