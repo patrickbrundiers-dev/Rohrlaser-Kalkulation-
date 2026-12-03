@@ -16704,8 +16704,18 @@ def kapitel_zukauf(i):
             "<b>Import …</b> (JSON = ganzer Katalog, CSV = Varianten mit einer Spalte <i>p:Name</i> je Maß): erst eine "
             "Vorschau mit neu, ändern, gleich und Fehler, übernommen wird nach <b>Übernehmen</b>, fehlerhafte Zeilen "
             "nie. <b>Export JSON/CSV …</b> schreibt den Katalog als Datei.",
-            "Der Katalog geht wie die Stammdaten über den gemeinsamen Ordner bzw. den Server an alle Plätze. Den "
-            "Abgleich mit den STEP-Teilen (Treffer mit Toleranz) bringt ein späteres Paket.")
+            "Der Katalog geht wie die Stammdaten über den gemeinsamen Ordner bzw. den Server an alle Plätze.",
+            "<b>Abgleich beim STEP-Import</b>: jedes Teil wird mit dem Katalog verglichen, getrennt nach Name (Norm, "
+            "Größe, Alias) und gemessenen Maßen mit den Toleranzen. Gemessen werden die Parameter <i>d</i> (Haupt- "
+            "bzw. Schaft-Ø), <i>s</i> (Schlüsselweite), <i>m</i> (Mutterhöhe), <i>l_gesamt</i> (Gesamtlänge) und "
+            "<i>d_innen</i> (Bohrung); benenne die Parameter der Familie so, damit sie geprüft werden. Ergebnis als "
+            "Stufe: 1 exakt, 2 geometrisch, 3 kombiniert (Teil wird sicher Normteil mit Norm und Größe aus dem "
+            "Katalog), 4 mehrdeutig oder Name widerspricht den Maßen, 5 nur Formähnlichkeit, 6 kein Treffer (nur "
+            "Hinweis). Maße aus dem Hüllquader ergeben nie 1–3. Das Fenster <i>Klassifizierung …</i> zeigt Stufe, "
+            "Eintrag und Grund.",
+            "Seit 0.9.630 gilt ein Teil, das <b>nur an der Form</b> als Mutter, Schraube oder Kugel erkannt wurde "
+            "(ohne Norm im Namen), als <i>wahrscheinlich</i> statt <i>sicher</i>: es bleibt Normteil, der Hinweis sagt "
+            "aber „ohne Norm und Größe“. Sicher wird es mit einem passenden Katalogeintrag.")
     i.abschnitt("CSV-Import und -Export", marke="zukauf_csv")
     i.liste("<b>CSV exportieren</b>: alle Artikel als Datei für Excel.",
             "<b>CSV importieren …</b>: Vorschau prüfen (grün neu, gelb geändert, rot Fehler), dann <b>Importieren</b>.",

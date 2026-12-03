@@ -307,7 +307,7 @@ def gruppe(m):
     if m.get("fehler") or not m.get("profilform") and not m.get("bauteiltyp"):
         return FEHLER
     nt = normteil(m)
-    if nt and nt.get("vertrauen") == zukaufteile.SICHER:
+    if nt and (nt.get("vertrauen") == zukaufteile.SICHER or nt.get("form")):    # Form: wahrscheinlich (B06)
         return NORMTEIL
     g = step.art_gruppe(m)
     return {step.ART_BLECH: BLECH, step.ART_DREHFRAES: DREHFRAES}.get(g, ROHR)

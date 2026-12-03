@@ -310,9 +310,11 @@ def einordnen(m):
     if lager:
         return dict(kategorie=LAGER, norm=ntext or "", groesse=lager, groesse_quelle="Name", vertrauen=SICHER,
                     grund=f"Lagerbezeichnung {lager} im Bauteilnamen")
-    if geo:
+    if geo:     # A-2026-007 B06: die Form allein ist nicht sicher (Sechskant-Distanzstück ≠ Mutter); bleibt
+        #         Normteil wie bisher (Patrick 07.11.2026), sicher erst mit Katalogtreffer (normteil_abgleich)
         return dict(kategorie=_FORM_KATEGORIE.get(geo, SONST), norm=ntext or "", groesse=groesse,
-                    groesse_quelle=quelle, vertrauen=SICHER, grund=f"an der Form erkannt ({geo})")
+                    groesse_quelle=quelle, vertrauen=WAHRSCHEINLICH, form=True,
+                    grund=f"an der Form erkannt ({geo}), ohne Norm und Größe")
     if wkat:
         # ein Rohr oder Profil, das „Hülse“ heißt, ist ein Rohrlaserteil: nur Vorschlag; ebenso ein großes Teil
         rohr = m.get("profilform") not in KEIN_ROHR

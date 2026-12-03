@@ -112,6 +112,7 @@ TESTS = [
     ("test_art_verlauf.py", {}),
     ("test_klassifizierung.py", {}),
     ("test_normteil_katalog.py", {}),
+    ("test_normteil_abgleich.py", {}),
     ("test_rohrimport_plan.py", QT),
     ("test_auswahl_3d.py", QT),
     ("test_ausschnitt_tiefe.py", QT),

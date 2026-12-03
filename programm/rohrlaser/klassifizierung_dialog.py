@@ -38,11 +38,13 @@ class KlassifizierungDialog(QDialog):
         self.resize(820, 520)
         lay = QVBoxLayout(self)
         form = QFormLayout()
-        self.l_klasse, self.l_zustand, self.l_grund = QLabel(), QLabel(), QLabel()
+        self.l_klasse, self.l_zustand, self.l_grund, self.l_katalog = QLabel(), QLabel(), QLabel(), QLabel()
         self.l_grund.setWordWrap(True)
+        self.l_katalog.setWordWrap(True)
         form.addRow("Jetzt:", self.l_klasse)
         form.addRow("Zustand:", self.l_zustand)
         form.addRow("Grund:", self.l_grund)
+        form.addRow("Normteilkatalog:", self.l_katalog)
         lay.addLayout(form)
         lay.addWidget(QLabel("Klassen dieses Teils (jede gemessene ist wählbar; die Messung bleibt unverändert, "
                              "Haken, Profil und Werkstoff merkt sich das Programm je Klasse):"))
@@ -79,6 +81,12 @@ class KlassifizierungDialog(QDialog):
         self.l_klasse.setText(f"<b>{k['klasse']}</b>" + (f" – {k['unterart']}" if k["unterart"] else ""))
         self.l_zustand.setText(k["zustand"] + (f" (erkannt: {k['gemessen']})" if k["gemessen"] != k["klasse"] else ""))
         self.l_grund.setText(k["grund"] or "wie gemessen")
+        kat = k.get("katalog") or {}
+        self.l_katalog.setText(
+            "kein Abgleich (Katalog leer)" if not kat else
+            f"Stufe {kat.get('stufe')} {kat.get('stufe_text')}: "
+            + (f"{kat.get('kennung')} {kat.get('familie')} {kat.get('groesse')} – " if kat.get("kennung") else "")
+            + str(kat.get("grund") or "") + f" (Katalogstand {kat.get('stand')})")
         self.kandidaten.setRowCount(len(k["kandidaten"]))
         for r, x in enumerate(k["kandidaten"]):
             werte = (x["klasse"] + (" (jetzt)" if x["aktuell"] else ""), x["unterart"],

@@ -33,7 +33,9 @@ NEUERUNGEN = [
                 "Legende. Die Importanalyse zeigt die Erkennung als <i>sicher/prüfen/unsicher</i> statt einer "
                 "Prozentzahl, die nicht geeicht war. <b>Normteilkatalog</b> (Zukaufartikel → Artikel → <i>Normteilkatalog "
                 "…</i>): Familien und Größen mit Maßen, Toleranzen, Aliassen und Verlauf, Import/Export mit Vorschau; "
-                "startet leer, Maße nur mit Quelle ([[normteilkatalog]]).",
+                "startet leer, Maße nur mit Quelle ([[normteilkatalog]]). Der STEP-Import gleicht jedes Teil mit dem "
+                "Katalog ab (Name und Maße mit Toleranz, Stufen exakt bis kein Treffer); ein nur an der Form erkanntes "
+                "Normteil ist ohne Katalogtreffer nicht mehr „sicher“, sondern „wahrscheinlich“.",
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
      "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog"],
     ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "

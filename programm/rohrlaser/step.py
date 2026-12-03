@@ -2260,7 +2260,8 @@ def klassifizierung(m):
                                text=art_text(mess) if mess else ""))
     kandidaten.sort(key=lambda k: ART_GRUPPEN.index(k["klasse"]) if k["klasse"] in ART_GRUPPEN else 9)
     return dict(klasse=klasse, unterart=unterart(m), zustand=zustand, quelle=quelle, grund=art_grund(m),
-                gemessen=gemessen, kandidaten=kandidaten, verlauf=list(m.get("_art_verlauf") or ()))
+                gemessen=gemessen, kandidaten=kandidaten, verlauf=list(m.get("_art_verlauf") or ()),
+                katalog=m.get("_katalog") or None)
 
 
 def klasse_text(m):

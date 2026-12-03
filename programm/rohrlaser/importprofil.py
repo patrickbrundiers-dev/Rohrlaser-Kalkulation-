@@ -207,10 +207,12 @@ def artikel_aus(m, benennung, muster=""):
     return b["artikel"], b["bezeichnung"]
 
 
-def anwenden(messwerte, profil=None, einstellungen=None):
+def anwenden(messwerte, profil=None, einstellungen=None, katalog=None):
     """Benennung und Normteile auf die Messwerte anwenden (vor dem Prüfdialog). einstellungen: {step_benennung,
     step_normteile, step_zukauf_begriffe, step_zukauf_gelernt}. Je Körper _artikel_herkunft (Text für den Prüfdialog) und _artikel_unsicher (gelb); eine im
-    Prüfdialog geänderte Nummer (_artikel_hand) bleibt. Ergebnis: Anzahl erkannter Normteile."""
+    Prüfdialog geänderte Nummer (_artikel_hand) bleibt. katalog: Schnappschuss des Normteilkatalogs
+    (normteil_abgleich.katalog_laden); mit ihm bekommt jeder Körper den Abgleich (_katalog), Stufe 1–3 macht ein
+    Normteil sicher (A-2026-007 P2b). Ergebnis: Anzahl erkannter Normteile."""
     e = einstellungen or {}
     p = profil or {}
     benennung = p.get("benennung") or e.get("step_benennung") or BENENNUNGEN[0]
@@ -251,7 +253,12 @@ def anwenden(messwerte, profil=None, einstellungen=None):
         zukaufteile.gelernt_anwenden(m, e.get(zukaufteile.GELERNT))
         # Kategorie, Norm, Größe, Grund und Vertrauensstufe (zukaufteile.py); bekannte Norm oder Begriff im Namen
         # macht auch ohne Eintrag in der Normteil-Liste ein Normteil, eine passende Form nur einen Vorschlag
-        if zukaufteile.anwenden(m, eingebaut):
+        normteil_jetzt = zukaufteile.anwenden(m, eingebaut)
+        if katalog:
+            from . import normteil_abgleich
+            normteil_abgleich.anwenden(m, katalog)
+            normteil_jetzt = normteil_jetzt or bool(m.get("_normteil"))
+        if normteil_jetzt:
             n += 1
     from .step import eindeutige_artikel       # Bauteilname mehrfach vergeben: -2, -3 … (sonst nur einer übernommen)
     gueltig = [m for m in messwerte if not m.get("fehler")]
