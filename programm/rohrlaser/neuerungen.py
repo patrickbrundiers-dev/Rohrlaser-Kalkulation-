@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.616", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
+    ["0.9.617", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
                 "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
                 "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "
                 "gerade von einem anderen Rechner geschrieben), vergaß es, dass sie schon gemeldet war. Jetzt meldet es "
@@ -30,6 +30,15 @@ NEUERUNGEN = [
                 "Klick öffnet die Seite Anfragen, „×“ blendet sie aus, bis eine weitere Anfrage kommt "
                 "([[zeile_sperre]]).",
      "Anfragen nur einmal melden, kleine Anzeige offener Anfragen über der Taskleiste"],
+    ["0.9.616", "<b>Notbetrieb bei Server- oder Netzausfall</b> (Plan B): Im Serverbetrieb legt jeder Arbeitsplatz im "
+                "Hintergrund einen Spiegel der Serverdaten ab. Ist der Server weg, startet das Programm mit "
+                "<i>Im Notbetrieb arbeiten</i> (Anmeldung ohne Server 14 Tage gültig): STEP, 3D, Nesting, Kalkulation "
+                "und Speichern gehen lokal, neue Angebote bekommen eine vorläufige Nummer. Ist der Server zurück, "
+                "werden die Änderungen übertragen; am Server inzwischen geänderte Angebote werden nie überschrieben, "
+                "sondern als Konflikt zur Entscheidung angezeigt. Der riskante Knopf <i>Lokal arbeiten</i> (alte "
+                "Daten von vor dem Umstellen) entfällt. Statusanzeige unten rechts, Warnung vor vollem Laufwerk, "
+                "kein minutenlanges Hängen mehr bei einem Netzriss ([[admin_server]]).",
+     "Notbetrieb bei Server-/Netzausfall: Spiegel, Offline-Anmeldung 14 Tage, Übertragen mit Konfliktprüfung"],
     ["0.9.615", "<b>Angebot per E-Mail: Versandstatus</b>: „In Outlook öffnen“ gilt nicht mehr als Versand, sondern "
                 "als „an Outlook übergeben“ (E-Mail-Datei: „Entwurf“). Oben im Angebot steht dann <b>✉ Versand "
                 "bestätigen</b>; mit klassischem Outlook bestätigt das Programm den Versand auch selbst aus den "

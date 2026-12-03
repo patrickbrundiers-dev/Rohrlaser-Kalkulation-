@@ -89,9 +89,10 @@ class OrdnerWeg:
         """Ordner da und nicht umgezogen (nach dem Umzug gilt der alte Ordner als nicht erreichbar: nichts wird mehr
         hineingeschrieben, neue Angebote bekommen vorläufige Nummern, bis der Arbeitsplatz umgestellt ist).
         Netzlaufwerk nach einem Windows-Neustart noch getrennt (Z: fehlt, \\\\server\\freigabe ist da): derselbe
-        Ordner über den UNC-Pfad (netzpfad, 26.11.2026)."""
+        Ordner über den UNC-Pfad (netzpfad, 26.11.2026). Antwortet die Freigabe nicht binnen netzpfad.ZEITLIMIT_S,
+        gilt sie als nicht erreichbar (Plan B Server-/Netzausfall 02.12.2026)."""
         from . import netzpfad
-        if self.pfad.is_dir():
+        if netzpfad.ist_ordner(self.pfad):          # mit Zeitlimit: Netz weg hält die Oberfläche nicht fest (Plan B)
             netzpfad.merken(self.pfad)
         else:
             unc = netzpfad.ersatz(self.pfad)

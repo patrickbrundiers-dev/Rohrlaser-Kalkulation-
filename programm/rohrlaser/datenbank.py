@@ -418,6 +418,7 @@ def _ppease_nummer(zusatz):
 
 class Datenbank:
     nur_lesen = ""        # Grund des Lesemodus (Lizenz), leer = Ändern erlaubt; setzen mit lesemodus()
+    notbetrieb = None     # Plan B (02.12.2026): Angaben, wenn dies die Notbetriebs-Datenbank ist (notbetrieb.py)
 
     def __init__(self, pfad, verbindung=None):
         self.pfad = Path(pfad)
@@ -598,6 +599,8 @@ class Datenbank:
         if not grund and self.server is not None and self.server.nur_lesen:     # Serverbetrieb: Leserecht oder
             grund = ("nur Lesen am Server – "                                    # andere Version bleibt Lesemodus,
                      + (self.server.meldung or "Benutzer mit Leserecht"))       # auch nach der Lizenzprüfung
+        if not grund and (self.notbetrieb or {}).get("recht") == "lesen":     # Notbetrieb mit Leserecht bleibt
+            grund = "Notbetrieb mit Leserecht"
         self.nur_lesen = str(grund or "")
         db_verbindung.nur_lesen(self.con, bool(self.nur_lesen))
 

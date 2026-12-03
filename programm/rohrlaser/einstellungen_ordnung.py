@@ -45,7 +45,7 @@ SEITEN = (
     Seite("e_arbeitsplatz_server", "Mein Arbeitsplatz am Server",
           "Gilt nur für diesen Arbeitsplatz im Serverbetrieb: unter welchem Pfad er die Ablage am Server sieht. "
           "Gerechnet (STEP-Messung, Kalkulation) wird immer an diesem Arbeitsplatz, nie am Server.",
-          (_a("Zentraler Server", "server_ablage_hier"),)),
+          (_a("Zentraler Server", "server_ablage_hier notbetrieb_spiegel_std"),)),
     Seite("e_navigation", "3D-Ansicht und Navigation",
           "Gilt nur für diesen Arbeitsplatz: wie die 3D-Ansichten aussehen (Material, Licht, Hintergrund, Schatten), "
           "wie sie sich mit Maus und Tasten drehen, zoomen und verschieben (freie 360°-Drehung) und was das Messen "
