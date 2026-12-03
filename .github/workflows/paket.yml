@@ -564,6 +564,13 @@ jobs:
           foreach ($d in @("Rohrlaser-Angebotskalkulation.exe", "Server.cmd", "IT-Handbuch_Server.pdf", "pgsql\bin\postgres.exe")) {
             if (-not (Test-Path "$app\$d")) { throw "$d fehlt nach dem Server-Setup" }
           }
+          # Patrick 02.12.2026: der Server rechnet nie – kein Messprogramm, kein CAD-Kern im Serverpaket
+          if (Test-Path "$app\STEP-Import") { throw "STEP-Import darf nicht im Server-Setup sein" }
+          Get-ChildItem -Recurse -File $app | Where-Object { $_.Name -match '^(STEP-Import\.exe|TK(ernel|Math|BRep|STEP|Mesh|Prim|Bool)[A-Za-z0-9]*\.dll)$' } | ForEach-Object { throw "CAD-Rechenkomponente im Server-Setup: $($_.FullName)" }
+          # Manifest des Serverpakets (alle ausgelieferten Dateien mit Größe) ins Protokoll
+          $dateien = Get-ChildItem -Recurse -File $app
+          "Serverpaket: {0} Dateien, {1:N0} MB" -f $dateien.Count, (($dateien | Measure-Object Length -Sum).Sum / 1MB)
+          $dateien | Group-Object { $_.Extension } | Sort-Object Count -Descending | ForEach-Object { "  {0,-8} {1,5}" -f $_.Name, $_.Count }
           $p = Start-Process -Wait -PassThru -FilePath "$app\unins000.exe" -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
           for ($i = 0; $i -lt 120 -and (Test-Path "$app\unins000.exe"); $i++) { Start-Sleep -Seconds 1 }
           if (Test-Path "$app\Rohrlaser-Angebotskalkulation.exe") { throw "Server-Deinstallation unvollständig" }

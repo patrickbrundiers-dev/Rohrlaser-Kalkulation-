@@ -674,7 +674,7 @@ def sicherer_pfad(rel):
 # (tests/test_echtheit.py vergleicht mit der Git-Historie).
 FRUEHERE_MODULE = frozenset({
     "auftrag_fenster", "auftrag_spalten", "dokumente", "dokumente_dialog", "handy_export", "mappe_import",
-    "nachfassen", "nesting_3d", "update_netz", "werkzeuge",
+    "nachfassen", "nesting_3d", "server_rechnen", "update_netz", "werkzeuge",
     # früheres Paket zugang/ (heute Module zugang_*.py): ein liegengebliebener Ordner überdeckt das heutige Modul
     # zugang beim Import – zählt nur als Rest, wenn er sich wegräumen ließ (echtheit.pruefen)
     "zugang/__init__", "zugang/ausweis", "zugang/authentifizierung", "zugang/berechtigung", "zugang/protokoll",

@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.614", "<b>Der Server rechnet nicht mehr</b> (Patrick 02.12.2026): STEP-/IGES-Messung, Vormessung neuer "
+                "Anfragen, 3D-Vorschau, Abwicklung und Kalkulation laufen nur noch am Arbeitsplatz, auch im "
+                "Serverbetrieb. Die Einstellung „lange Rechnungen am Server“ und das Fenster „Rechnen am Server“ "
+                "sind weg, der Zwischenspeicher der Messung liegt immer neben der Datenbank dieses PCs. Am Server "
+                "bleibt der Server-Dienst für Lebenszeichen, Anmeldeschutz, Server-Update und Datenübernahme (Aufgabe "
+                "„Rohrlaser-Server Dienst“, Befehl <i>--server dienst-laufen</i>); Rechenaufträge nimmt er nicht an. "
+                "Server-Setup und Server-Update bringen kein Messprogramm mehr auf den Server. Alte Reste (Tabellen, "
+                "Ordner STEP-Cache und _Rechnen) bleiben liegen, bis ein Verwalter sie mit <i>--server altlasten "
+                "--loeschen</i> nach einer Sicherung wegräumt ([[admin_server]]).",
+     "Server rechnet nicht mehr, STEP-Messung und Kalkulation nur am Arbeitsplatz"],
     ["0.9.613", "<b>Supportpaket 02.12.: kein Lesemodus mehr durch Reste alter Versionen</b>: Nach dem Entpacken von "
                 "0.9.608 über den alten Ordner blieb <i>update_netz…pyd</i> liegen, die Prüfung der Programmdateien "
                 "meldete sie als fremd und das Programm lief im Lesemodus. Reste gelöschter Module zählen jetzt nicht "

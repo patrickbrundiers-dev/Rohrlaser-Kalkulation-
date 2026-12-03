@@ -31,11 +31,9 @@ def anwenden(db):
 
 
 def cache_ordner(db):
-    """Zwischenspeicher der Messung: neben der Datenbank; im Serverbetrieb mit erreichbarer Ablage gemeinsam für
-    alle Plätze und den Rechner am Server in <Ablage>/STEP-Cache (S4: einmal gemessen, überall sofort da)."""
-    from . import server_rechnen
-    gemeinsam = server_rechnen.cache_ordner(db)
-    return gemeinsam if gemeinsam is not None else Path(db.pfad).parent / CACHE_ORDNER
+    """Zwischenspeicher der Messung: immer lokal neben der Datenbank dieses Arbeitsplatzes, auch im Serverbetrieb
+    (nie in der Ablage am Server: gemessen wird nur am Arbeitsplatz, Patrick 02.12.2026)."""
+    return Path(db.pfad).parent / CACHE_ORDNER
 
 
 def flach_bis(db, kundennr=None):
@@ -87,14 +85,11 @@ def mess_argumente(db):
     # Ende A/B (Patrick 29.11.2026): nur mitgeben, wenn nicht wie bisher (datei = Aufruf und Zwischenspeicher wie bisher)
     if (db.einstellung("step_enden") or "geometrie") == "geometrie":
         args += ["--enden", "geometrie"]
-    from . import server_rechnen
     from .stammdaten import STEP_CACHE_WAHL
     cache = db.einstellung("step_cache") or STEP_CACHE_WAHL[1]
     if cache in STEP_CACHE_WAHL[:2]:
         mb = _zahl(db, 'step_cache_mb', 500)
         ordner = cache_ordner(db)
-        if ordner.name == server_rechnen.CACHE and ordner != Path(db.pfad).parent / CACHE_ORDNER:
-            mb = max(mb, server_rechnen.CACHE_MB_MIN)     # gemeinsam: ein Platz mit wenig MB räumt nicht für alle auf
         args += ["--cache", str(ordner), "--cache-mb", f"{mb:g}",
                  "--kennung", VERSION]
         if cache == STEP_CACHE_WAHL[1]:     # CAD-Kern 3.0: auch gelesene Körper merken (step_lesecache.py)

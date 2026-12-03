@@ -307,19 +307,19 @@ try:
     fall("S9 Server-Anmeldefenster: Mit Entwickler-Ausweis vom Stick, ohne Passwort am Server", s9)
 
     def s10():
-        from rohrlaser import server_rechnen
+        from rohrlaser import server_auftraege
         aufrufe = []
-        r = server_rechnen.Rechner(lambda: server.verwalter_verbinden(sb.DATENBANK), ablage, ["x"], "0",
-                                   ausgabe=lambda *_: None, nebenbei=lambda: aufrufe.append(1))
+        r = server_auftraege.Dienst(lambda: server.verwalter_verbinden(sb.DATENBANK), ablage, "0",
+                                    ausgabe=lambda *_: None, nebenbei=lambda: aufrufe.append(1))
         r.con = None
         try:
             r.nebenbei()
         finally:
             pass
         assert aufrufe == [1]
-        assert "nebenbei" in server_rechnen.Rechner.einmal.__code__.co_names
+        assert "nebenbei" in server_auftraege.Dienst.einmal.__code__.co_names
 
-    fall("S10 Server-Dienst bearbeitet Entwickler-Anfragen in jeder Runde (Rechner.nebenbei)", s10)
+    fall("S10 Server-Dienst bearbeitet Entwickler-Anfragen in jeder Runde (Dienst.nebenbei)", s10)
 finally:
     for db in offen:
         try:
