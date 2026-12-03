@@ -1,0 +1,205 @@
+"""Anfragen nur EINMAL melden + kleine Anzeige über der Taskleiste (Patrick 02.12.2026).
+
+Fehler: Lagen offene Anfragen (.msg) im Anfrage-Ordner, kam alle paar Minuten erneut „Neue Anfrage“. Ursache: jedes
+Lesen ersetzte die Liste der schon gemeldeten Anfragen; fehlte eine Akte einmal (Netzlaufwerk kurz weg, Datei gerade
+von einem anderen Rechner geschrieben), meldete das nächste Lesen sie wieder als neu. Dazu die dauerhafte Anzeige
+„N offene Anfragen“ unten rechts (anfragen_anzeige.py). Nur erfundene Testmails.
+
+Aufruf: python tests/test_anfragen_meldung_einmal.py   (Oberfläche ohne Bildschirm: QT_QPA_PLATFORM=offscreen)
+"""
+import os
+import sys
+import tempfile
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+HIER = Path(__file__).parent
+sys.path.insert(0, str(HIER.parent / "programm"))
+sys.path.insert(0, str(HIER))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+
+import mail_testdateien as mt  # noqa: E402
+from rohrlaser import anfragen, anfragen_anzeige  # noqa: E402
+from rohrlaser import anfragen_akten as ak  # noqa: E402
+from rohrlaser.datenbank import Datenbank  # noqa: E402
+from rohrlaser.fenster import Hauptfenster  # noqa: E402
+
+
+def ok(text):
+    print("OK    ", text)
+
+
+tmp = Path(tempfile.mkdtemp())
+ein = tmp / "eingang"
+ein.mkdir()
+ALT = time.time() - 3600            # älter als die Ruhezeit des Ordners
+
+
+def mail_ablegen(name, absender, step):
+    p = ein / f"{name}.msg"
+    p.write_bytes(mt.msg(name, "Bitte anbieten.", "Max Muster", absender, anhaenge=[(f"{name}.step", step)]))
+    os.utime(p, (ALT, ALT))
+
+
+mail_ablegen("Anfrage Halter", "max@muster-metall.example", b"ISO-10303-21; Halter")
+mail_ablegen("Anfrage Rahmen", "erika@beispiel-bau.example", b"ISO-10303-21; Rahmen")
+
+app = QApplication.instance() or QApplication([])
+db = Datenbank(tmp / "prog" / "rohrlaser.db")
+db.einstellung_setzen("benutzer_kuerzel", "PB")
+db.einstellung_setzen(anfragen.EINSTELLUNG, str(ein))
+f = Hauptfenster(db, tmp / "prog", stumm=True)
+f.meldung_immer = True              # Windows-Meldung auch, wenn das Fenster vorn ist (Test)
+f.anzeige_immer = True              # Anzeige auch, wenn das Programm vorn ist (Test)
+seite, karte = f.anfragen_seite, f.start.anfragen
+
+
+def meldungen():
+    return [m[0] for m in f.__dict__.get("windows_meldungen", [])]
+
+
+def runde():
+    karte.neu_laden(erzwingen=True)
+    seite.neu_laden(takt=True)
+    seite.neu_laden()
+
+
+for _ in range(3):
+    runde()
+assert len(seite.akten) == 2 and all(a.status == ak.NEU for a in seite.akten)
+assert meldungen() == [], meldungen()           # beim Start schon da: keine Meldung
+ok("Offene Anfragen im Ordner: mehrere Takte, keine Meldung")
+
+mail_ablegen("Anfrage Winkel", "eva@winkel.example", b"ISO-10303-21; Winkel")
+runde()
+runde()
+assert meldungen() == ["Neue Anfrage"], meldungen()
+ok("Neue .msg im Ordner: genau eine Meldung, beim nächsten Takt keine zweite")
+
+# eine Akte kurz nicht lesbar (Kopf gerade geschrieben, Netz kurz weg) -> danach wieder da: keine neue Meldung
+abl = seite.ablage()
+alle = abl.alle
+abl.alle = lambda: alle()[:-1]
+seite.neu_laden()
+abl.alle = alle
+seite.neu_laden()
+assert meldungen() == ["Neue Anfrage"], meldungen()
+# alle Akten nicht lesbar (Netzlaufwerk weg)
+
+
+def weg():
+    raise OSError("Netzwerkpfad nicht gefunden")
+
+
+abl.alle = weg
+seite.neu_laden()
+assert seite._lesefehler and not seite.hinweis.isHidden() and not seite.akten
+abl.alle = alle
+seite.neu_laden()
+runde()
+assert meldungen() == ["Neue Anfrage"], meldungen()
+ok("Akte kurz nicht lesbar oder ganzer Ordner kurz weg: dieselben Anfragen werden nicht noch einmal gemeldet")
+
+# Antwort des Kunden: einmal, auch nach einem Lesefehler nicht wieder
+w = next(a for a in seite.akten if a.betreff == "Anfrage Winkel")
+(tmp / "antwort.pdf").write_bytes(b"%PDF Antwort")
+abl.dateien_dazu(w, [tmp / "antwort.pdf"], antwort=True)
+seite.neu_laden()
+abl.alle = lambda: [a for a in alle() if a.nr != w.nr]
+seite.neu_laden()
+abl.alle = alle
+seite.neu_laden()
+assert meldungen() == ["Neue Anfrage", "Antwort des Kunden"], meldungen()
+ok("Antwort des Kunden: eine Meldung, nach Lesefehler keine Wiederholung")
+
+# ------------------------------------------------------------------ Anzeige über der Taskleiste
+a = anfragen_anzeige.anzeige(f, erzeugen=False)
+assert a is not None and a.isVisible(), a
+assert a.label.text().startswith("3 offene Anfragen"), a.label.text()
+assert a.windowTitle() == "Offene Anfragen" and a.property("eigenes_fenster")
+assert anfragen_anzeige.text(1) == "1 offene Anfrage" and anfragen_anzeige.text(0) == ""
+assert anfragen_anzeige.text(4, 2, 1) == "4 offene Anfragen · 2 für Sie · 1 überfällig"
+g = (f.screen() or app.primaryScreen()).availableGeometry()
+assert a.geometry().right() <= g.right() and a.geometry().bottom() <= g.bottom()            # über der Taskleiste
+assert g.right() - a.geometry().right() <= anfragen_anzeige.RAND + 1
+ok("Anzeige: „3 offene Anfragen“ unten rechts über der Taskleiste")
+
+# Die Ablage fängt Netzwerkfehler beim Auflisten selbst ab; die Seite muss sie trotzdem erkennen.
+iterdir = Path.iterdir
+for fehler_ordner in (abl.wurzel, next(p for p in abl.wurzel.iterdir() if p.name.isdigit())):
+    def iterdir_fehler(p):
+        if p == fehler_ordner:
+            raise PermissionError("Netzwerkpfad nicht lesbar")
+        return iterdir(p)
+
+    with patch.object(Path, "iterdir", iterdir_fehler):
+        seite.neu_laden()
+        assert seite._lesefehler and a.isVisible() and a.label.text().startswith("3 offene")
+    seite.neu_laden()
+    assert not seite._lesefehler and meldungen() == ["Neue Anfrage", "Antwort des Kunden"]
+
+bekannt = seite._bekannt
+seite._bekannt = None
+fehler_ordner = abl.wurzel
+with patch.object(Path, "iterdir", iterdir_fehler):
+    seite.neu_laden()
+    assert seite._bekannt is None
+seite.neu_laden()
+assert meldungen() == ["Neue Anfrage", "Antwort des Kunden"]
+seite._bekannt = bekannt
+ok("Echte Fehler beim Lesen des Akten- und Jahresordners erhalten die Anzeige")
+
+abl.alle = weg
+seite.neu_laden()
+assert a.isVisible() and a.label.text().startswith("3 offene"), "Lesefehler lässt die Anzeige stehen"
+abl.alle = alle
+seite.neu_laden()
+
+a.ausblenden()
+runde()
+assert not a.isVisible()
+mail_ablegen("Anfrage Konsole", "kauf@konsole.example", b"ISO-10303-21; Konsole")
+runde()
+assert a.isVisible() and a.label.text().startswith("4 offene Anfragen"), a.label.text()
+assert meldungen().count("Neue Anfrage") == 2, meldungen()
+ok("„×“ blendet aus, bis eine weitere Anfrage kommt; dann wieder sichtbar mit neuer Zahl")
+
+f.reiter.setCurrentIndex(0)
+QTest.mouseClick(a.label, Qt.MouseButton.LeftButton)
+assert f.reiter.currentWidget() is seite and seite.ordner == "neu" and not a.isVisible()
+seite.neu_laden()
+assert a.isVisible()                    # Test: anzeige_immer
+f.anzeige_immer = False
+a.aktualisieren()
+ok("Klick: Seite Anfragen (Ordner Neu)")
+
+f.anzeige_immer = True
+db.einstellung_setzen(anfragen_anzeige.EINSTELLUNG, "nein")
+seite.neu_laden()
+assert not a.isVisible()
+db.einstellung_setzen(anfragen_anzeige.EINSTELLUNG, "ja")
+seite.neu_laden()
+assert a.isVisible()
+abl.uebernehmen(seite.akten[0])
+seite.neu_laden()
+bearbeitet = next(x for x in seite.akten if x.status == ak.BEARBEITUNG)
+seite.ampeln = {bearbeitet.nr: ("rot", None, "")}
+seite._kacheln_melden()
+assert "überfällig" not in a.label.text(), a.label.text()
+ok("Überfällige bearbeitete Anfragen erhöhen nicht die Zahl der angezeigten neuen Anfragen")
+for x in list(seite.akten):
+    if x.status == ak.NEU:
+        abl.uebernehmen(x)
+seite.neu_laden()
+assert not a.isVisible()
+ok("Einstellung „nein“ blendet aus; nichts mehr offen: Anzeige weg")
+
+f.close()
+assert anfragen_anzeige.anzeige(f, erzeugen=False) is None
+ok("Programm schließen: Anzeige weg")
+app.processEvents()                     # deleteLater ausführen, bevor Python aufräumt
+db.schliessen()

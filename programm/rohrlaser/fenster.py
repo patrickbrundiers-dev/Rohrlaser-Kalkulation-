@@ -5397,6 +5397,8 @@ class Hauptfenster(QMainWindow):
                 return
         if getattr(self, "tempo", None) is not None:
             self.tempo.stoppen()
+        from . import anfragen_anzeige          # kleine Anzeige über der Taskleiste mit dem Programm schließen
+        anfragen_anzeige.schliessen(self)
         if self.sperr_waechter is not None:
             self.sperr_waechter.beenden()
         if self._anmeldung is not None and self._anmeldung.angemeldet():
