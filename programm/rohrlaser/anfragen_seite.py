@@ -437,7 +437,8 @@ class AnfragenSeite(QWidget):
                 akten = ablage.alle()
                 if ablage.ordner_lesefehler:
                     raise ablage.ordner_lesefehler
-            stand = (tuple(map(id, akten)), datetime.datetime.now().strftime("%Y%m%d%H"))  # Ampel/Fristen stündlich
+            stand = (tuple(map(id, akten)), datetime.datetime.now().strftime("%Y%m%d%H"),  # Ampel/Fristen stündlich
+                     repr(sorted(self.abwesenheiten().items())))     # Abwesenheit am anderen Platz (Codex #781)
             if takt and stand == self._takt_stand and akten:
                 return
             self._takt_stand = stand
@@ -988,6 +989,10 @@ class AnfragenSeite(QWidget):
                 von.setDate(QDate(alt["von"].year, alt["von"].month, alt["von"].day))
                 bis.setDate(QDate(alt["bis"].year, alt["bis"].month, alt["bis"].day))
                 vertretung.setCurrentIndex(max(0, vertretung.findData(alt.get("vertretung") or "")))
+            else:               # ohne Eintrag: Vorgaben, nicht die Werte des vorher gewählten (Codex #781)
+                von.setDate(heute)
+                bis.setDate(heute.addDays(4))
+                vertretung.setCurrentIndex(0)
         wer.currentIndexChanged.connect(zeigen)
         zeigen()
         form.addRow("Mitarbeiter", wer)
