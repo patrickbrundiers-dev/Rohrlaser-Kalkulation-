@@ -1,4 +1,4 @@
-# Plan B bei Server- oder Netzausfall – Konzept, Umsetzung, Abnahmebericht (0.9.616)
+# Plan B bei Server- oder Netzausfall – Konzept, Umsetzung, Abnahmebericht (0.9.615)
 
 Auftrag Patrick 02.12.2026 („NexTube_Plan_B_Server_und_Netzwerkausfall.md“). Bestandsaufnahme (Paket 1):
 [BESTANDSAUFNAHME_0212.md](BESTANDSAUFNAHME_0212.md).

@@ -153,7 +153,7 @@ try:
     assert any("Ablage gesichert" in z for z in aus) and any("Zweites Ziel" in z and "SHA-256" in z for z in aus), aus
     spiegel = server.daten / "Sicherung" / "Dokumente" / "aktuell"
     assert (spiegel / "Angebote" / nr1 / "Angebot.pdf").read_bytes() == b"%PDF Stand 1"
-    assert not (spiegel / "STEP-Cache").exists(), "Zwischenspeicher des Rechners wird nicht gesichert"
+    assert not (spiegel / "STEP-Cache").exists(), "alter Zwischenspeicher (bis 0.9.612) wird nicht gesichert"
     assert ss.neben(d1, ".dokumente.json").exists()
     import zipfile
     with zipfile.ZipFile(ss.neben(d1, ss.KONFIG)) as z:
@@ -294,7 +294,7 @@ try:
     assert code == 0 and any("Probe ok" in z for z in aus) and "Sicherungen in" in aus[-1], aus
     liste = ss.aufgaben(server, r"C:\Rohrlaser\Rohrlaser-Angebotskalkulation.exe", r"D:\RohrlaserServer",
                         anlegen=False, konto=r"FIRMA\pb")
-    assert [n for n, _z in liste] == ["Rohrlaser-Server starten", "Rohrlaser-Server Rechner",
+    assert [n for n, _z in liste] == ["Rohrlaser-Server starten", "Rohrlaser-Server Dienst",
                                       "Rohrlaser-Server Sicherung"]
     assert "12:30, 22:30" in liste[2][1] and "nachholen" in liste[2][1] and "sichern" in liste[2][1], liste[2]
     assert all("Konto FIRMA\\pb" in z and "SYSTEM" not in z for _n, z in liste), liste

@@ -1,10 +1,10 @@
 """Server aktualisieren – nur aus einer Update-Datei, nie aus dem Internet (Patrick 29.11. und 01.12.2026).
 
-Mit echtem zentralem Server, laufendem Rechner-Dienst und eigenen Testschlüsseln (Signaturpflicht wie im Programm).
+Mit echtem zentralem Server, laufendem Server-Dienst und eigenen Testschlüsseln (Signaturpflicht wie im Programm).
 Der ganze Lauf steht unter Netzwerküberwachung (netzschutz aktiv, DNS und TCP mitgezählt): jede Verbindung zu einem
 öffentlichen Ziel und jede DNS-Abfrage eines Namens, der nicht localhost ist, lässt den Test scheitern.
 - Verwalter PB aktualisiert per Update-Datei (.rlupdate): Pflichtsicherung vorher, jede abweichende Datei getauscht
-  (auch über mehrere Stände), Neustart.cmd startet Dienst/Aufgabe neu, alter Rechner-Dienst hört auf, Protokoll mit
+  (auch über mehrere Stände), Neustart.cmd startet Dienst/Aufgabe neu, alter Server-Dienst hört auf, Protokoll mit
   Update-ID und Signatur, Bericht;
 - zweites Mal: schon aktuell; älterer Stand (Downgrade) wird nicht eingespielt; falsche Prüfsumme abgelehnt;
 - alter Auftrag „--quelle online“ (Internet) abgelehnt; Datei außerhalb von _Update (Path Traversal) abgelehnt;
@@ -36,7 +36,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey 
 
 from rohrlaser import VERSION, lizenz, pg_lokal, server_betrieb as sb  # noqa: E402
 from rohrlaser import server_fernupdate as fu  # noqa: E402
-from rohrlaser import server_rechnen as sr  # noqa: E402
+from rohrlaser import server_auftraege as sr  # noqa: E402
 from rohrlaser import update, update_verteilen  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
@@ -159,8 +159,7 @@ def rechner_starten():
         c = server.verwalter_verbinden(sb.DATENBANK)
         c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
         return c
-    r = sr.Rechner(verbinden, server.ablage_ordner(), [sys.executable, "-c", "pass"], VERSION, name="SRV-TEST",
-                   ausgabe=lambda _t: None)
+    r = sr.Dienst(verbinden, server.ablage_ordner(), VERSION, name="SRV-TEST", ausgabe=lambda _t: None)
     r.server = server
     t = threading.Thread(target=r.laufen, args=(stop,), daemon=True)
     t.start()
@@ -183,11 +182,11 @@ try:
     neue = []
     _orig = fu._neu_starten
 
-    def _neu_starten(ordner, pg, starten=None):     # wie Neustart.cmd: neuer Rechner-Dienst nach dem Tausch
+    def _neu_starten(ordner, pg, starten=None):     # wie Neustart.cmd: neuer Server-Dienst nach dem Tausch
         _orig(ordner, pg, starten)
         threading.Timer(1.0, lambda: neue.append(rechner_starten())).start()
     fu._neu_starten = _neu_starten
-    ok("Voraussetzungen: Rechner-Dienst muss sich melden, Serverversion bekannt")
+    ok("Voraussetzungen: Server-Dienst muss sich melden, Serverversion bekannt")
 
     # ------------------------------------------------------------------ Update-Datei über zwei Stände (10 -> 12)
     l12, d12 = rlupdate(12, b"-12")
@@ -197,10 +196,10 @@ try:
     assert stimmt(inst, l12), "alle Dateien auf Stand 12"
     assert Path(b["sicherung"]).is_file() and "vor-update" in Path(b["sicherung"]).name, b
     neustart = (inst / "_update" / "Neustart.cmd").read_text(encoding="cp1252")
-    assert "schtasks /run" in neustart and fu.RECHNER_AUFGABE in neustart and "net stop" not in neustart, neustart
+    assert "schtasks /run" in neustart and fu.DIENST_AUFGABE in neustart and fu.ALT_AUFGABE in neustart and "net stop" not in neustart, neustart
     t.join(15)
-    assert not t.is_alive() and r.beenden, "alter Rechner-Dienst hört nach dem Tausch auf"
-    assert neue, "neuer Rechner-Dienst gestartet"
+    assert not t.is_alive() and r.beenden, "alter Server-Dienst hört nach dem Tausch auf"
+    assert neue, "neuer Server-Dienst gestartet"
     with server.verwalter_verbinden(sb.DATENBANK) as con:
         prot = [x[0] for x in con.execute("SELECT text FROM server_protokoll WHERE art='update'")]
     assert any("Server-Update" in x and "Signatur gültig" in x and l12["update_id"] in x for x in prot), prot
@@ -219,8 +218,7 @@ try:
     rel, _h = fu.ablegen(d12, z["ablage"])
     pg = sr._pg(z)
     try:
-        nr = sr.einreichen(pg, [rel], ["--quelle", "datei", "--sha256", "0" * 64], False, VERSION, "PB", "PC-EINS",
-                           art=fu.ART, ablage=z["ablage"])
+        nr = sr.einreichen(pg, fu.ART, [rel], ["--quelle", "datei", "--sha256", "0" * 64], VERSION, "PB", "PC-EINS")
         for _ in range(100):
             d = sr.zustand(pg, nr)
             if d["zustand"] in (sr.FERTIG, sr.FEHLER):
@@ -238,8 +236,7 @@ try:
     z2 = sr.zugang(db2)
     pg = sr._pg(z2)
     try:
-        nr = sr.einreichen(pg, [], ["--quelle", "online"], False, VERSION, "PB", "PC-ZWEI", art=fu.ART,
-                           ablage=z2["ablage"])
+        nr = sr.einreichen(pg, fu.ART, [], ["--quelle", "online"], VERSION, "PB", "PC-ZWEI")
         pg.con.execute(f"UPDATE {sr.AUFTRAEGE} SET login = 'rl_pb' WHERE id = %s", (nr,))
         for _ in range(100):
             d = sr.zustand(pg, nr)
@@ -261,8 +258,7 @@ try:
     def auftrag(dateien, args):
         pg = sr._pg(z)
         try:
-            nr = sr.einreichen(pg, dateien, args + ["--zeit", str(len(TCP))], False, VERSION, "PB", "PC-EINS",
-                               art=fu.ART, ablage=z["ablage"])
+            nr = sr.einreichen(pg, fu.ART, dateien, args + ["--zeit", str(len(TCP))], VERSION, "PB", "PC-EINS")
             for _ in range(200):
                 d = sr.zustand(pg, nr)
                 if d["zustand"] in (sr.FERTIG, sr.FEHLER):
@@ -314,8 +310,8 @@ try:
     assert stimmt(inst, l12)
     pg = sr._pg(z)
     try:
-        nr = sr.einreichen(pg, ["_Update/x.rlupdate"], ["--quelle", "datei", "--sha256", "1" * 64, "--zeit", "p"],
-                           False, "0.0.0", "PB", "PC-EINS", art=fu.ART, ablage=z["ablage"])   # wartet (fremde Version)
+        nr = sr.einreichen(pg, fu.ART, ["_Update/x.rlupdate"], ["--quelle", "datei", "--sha256", "1" * 64, "--zeit",
+                                                              "p"], "0.0.0", "PB", "PC-EINS")   # wartet (fremde Version)
         assert fu.laeuft_schon(pg) == nr
         assert "läuft schon ein Update" in fehler(fu.starten, z, d13)
         sr.abbrechen(pg, nr)
@@ -332,7 +328,7 @@ try:
     db1 = platz("PC-EINS", "PB", PW_PB)
 
     # ------------------------------------------------------------------ direkt am Server (USB-Stick), mit PG-Dateien
-    stop.set()                          # Rechner-Dienste aus: lokal läuft der Kern ohne Auftrag
+    stop.set()                          # Server-Dienste aus: lokal läuft der Kern ohne Auftrag
     for rr, tt in [(r, t)] + neue:
         tt.join(15)
     l14, d14 = rlupdate(14, b"-14", pg=True)
@@ -380,7 +376,7 @@ try:
     assert not hasattr(fu, "online_stand")
     quelle = (HIER.parent / "programm" / "rohrlaser" / "server_verwaltung_fenster.py").read_text(encoding="utf-8")
     assert "Server aktualisieren …" in quelle and "GitHub" not in quelle
-    for datei_ in ("server_fernupdate.py", "server_dialog.py", "server_rechnen.py", "server_update.py"):
+    for datei_ in ("server_fernupdate.py", "server_dialog.py", "server_auftraege.py", "server_update.py"):
         text = (HIER.parent / "programm" / "rohrlaser" / datei_).read_text(encoding="utf-8")
         assert "InternetQuelle" not in text and "github.com" not in text and "urlopen" not in text, datei_
     ok("Oberfläche: „Server aktualisieren …“ wählt eine Update-Datei; kein GitHub, keine InternetQuelle im Serverpfad")
