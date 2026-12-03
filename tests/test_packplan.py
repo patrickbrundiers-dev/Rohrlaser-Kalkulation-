@@ -268,3 +268,10 @@ T1c = [pos(1, "Quadratrohr", 40, 40, 2, 1000, 130, 3.5)]
 erg = packplan.rechnen(si, *ware(T1c), LHT, K3)
 assert erg["veraltet"] and erg["offen"] == {"1": 30}
 ok("A3.4 Stückzahl geändert: Plan veraltet mit Grund (zu viel bzw. 30 offen), Fracht fällt sichtbar auf Automatik")
+T1d = [pos(1, "Quadratrohr", 40, 40, 2, 1000, 100, 60.0)]     # gleiche Stückzahl, viel schwerer: passt nicht mehr
+erg = packplan.rechnen(si, *ware(T1d), LHT, K3)
+ohne_sonder = {pid: k for pid, k in erg["konflikte"].items() if not packplan.packstueck(si, pid).get("sonderladung")}
+assert ohne_sonder, erg["konflikte"]
+plan_w, grund = packplan.wirksam(si, *ware(T1d), LHT, K3)
+assert plan_w is None and "veraltet" in grund and "Packstück" in grund, grund
+ok(f"A3.5 Gewicht geändert, Stückzahl gleich: Konflikt ohne Sonderladung -> Plan veraltet ({grund[:80]}…)")

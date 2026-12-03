@@ -780,13 +780,16 @@ def kurztext(plan, erg=None):
 
 def wirksam(plan, positionen, werte, lht_zeilen, einst=None):
     """(Plan, Ergebnis) wenn der gespeicherte Plan die Fracht tragen kann (bearbeitet/bestätigt, nichts offen, keine
-    harte Regel verletzt), sonst (None, Grund oder None)."""
+    harte Regel verletzt, kein Konflikt außer auf Sonderladungen), sonst (None, Grund oder None)."""
     plan = lesen(plan) if plan is not None else None
     if not plan or plan.get("status") == VORSCHLAG or not plan["packstuecke"]:
         return None, None
     erg = rechnen(plan, positionen, werte, lht_zeilen, einst)
-    if erg["fehler"] or erg["offen"]:
-        teile = erg["fehler"][:2] + [f"{n} Stück offen" for n in list(erg["offen"].values())[:2]]
+    if erg["fehler"] or erg["offen"] or erg["konflikte"]:
+        # Konflikte ohne Sonderladung (z. B. nach geänderten Maßen oder Gewichten passt ein Packstück nicht mehr):
+        # der Plan würde zu wenige Ladungsträger melden und die Fracht zu niedrig rechnen (Codex-Review #785)
+        teile = erg["fehler"][:2] + [f"{n} Stück offen" for n in list(erg["offen"].values())[:2]] + [
+            f"Packstück {nummer(plan, pid)}: {k[0]}" for pid, k in list(erg["konflikte"].items())[:2]]
         return None, ("Packplan veraltet (" + "; ".join(erg["aenderungen"] + teile) + "): bitte im Packplan prüfen, "
                       "bis dahin automatische Packung")
     return plan, erg
