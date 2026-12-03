@@ -316,8 +316,8 @@ def leseprofil(r, pfad, leser, rueckfall=False):
             out["shapefix"] = "beschleunigt" if aus else "vollständig"
             if aus:
                 out["grund"] = f"Datei ab {GROSS_AB_MB} MB: Einlesen ohne Prüfung sich kreuzender Kanten"
-    except Exception:  # noqa: BLE001 – Profil ist Zusatz
-        pass
+    except Exception as e:  # noqa: BLE001 – Profil ist Zusatz: Grund im Profil statt still
+        out["grund"] = f"Heilung nicht zurücklesbar ({type(e).__name__})"
     return out
 
 
