@@ -38,6 +38,7 @@ from . import anfrage_ki_lokal as ki
 from . import anfrage_lernen as al
 from . import anfrage_aufgabe as aufg
 from . import anfrage_nachfassen as anf
+from . import anfrage_status as ast
 from . import anfrage_reihenfolge as ar
 from . import anhang_analyse as an
 from . import protokoll
@@ -167,6 +168,21 @@ class AnfragenSeite(QWidget):
         oben.addWidget(knopf)
         lay.addLayout(oben)
         lay.addLayout(filter_)
+        arbeit = QHBoxLayout()          # Paket 5 C-2026-001: zentrale Statusfilter mit Zähler (Arbeitsliste)
+        arbeit.setSpacing(4)
+        arbeit.addWidget(QLabel("Arbeitsliste:"))
+        self.status_filter, self.status_knoepfe = "", {}
+        for k, (text, tipp) in ast.FILTER.items():
+            b = QToolButton()
+            b.setText(text)
+            b.setToolTip(tipp + " – noch einmal klicken: zurück zum Ordner")
+            b.setCheckable(True)
+            b.setStyleSheet(SCHNELL_STIL)
+            b.clicked.connect(lambda _an=False, key=k: self.status_waehlen(key))
+            arbeit.addWidget(b)
+            self.status_knoepfe[k] = b
+        arbeit.addStretch(1)
+        lay.addLayout(arbeit)
         schnell = QHBoxLayout()         # 20.11.2026 (Plan K10): Schnellfilter, mehrere zugleich = alle müssen passen
         schnell.setSpacing(4)
         schnell.addWidget(QLabel("Schnellfilter:"))
@@ -816,6 +832,10 @@ class AnfragenSeite(QWidget):
         z = ak.zaehlen(self.akten, self.ich(), self.vertreten())
         for key, text in ORDNER:
             self.zaehler[key].setText(f"{text}  {z[key]}")
+        if getattr(self, "status_knoepfe", None):
+            zs = ast.zaehlen(self.akten, self.ich(), self.vertreten(), self.aufgabe)
+            for key, (text, _t) in ast.FILTER.items():
+                self.status_knoepfe[key].setText(f"{text} {zs[key]}")
         warten = sum(self.dringend(a) for a in self.akten if a.status == ak.NEU)
         self.zaehler["neu"].setToolTip(f"{warten} Anfrage(n) heute fällig oder überfällig"
                                        if warten else "Neue Anfragen, noch nicht übernommen")
@@ -854,9 +874,18 @@ class AnfragenSeite(QWidget):
     def sichtbare(self):
         tage = self.filter_zeit.currentData() if self.ordner in (ak.ERLEDIGT, ak.AUSSORTIERT) else 0
         seit = datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
-        liste = ak.filtern(self.akten, self.ordner, self.ich(), self.suche.text(),
+        sf = getattr(self, "status_filter", "")
+        if sf == "erledigt":
+            tage = self.filter_zeit.currentData()
+            seit = datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
+        elif sf:                        # Zeitraum gilt nur für „Erledigt“, nie für aktive Arbeitslisten (Codex #784)
+            seit = None
+        liste = ak.filtern(self.akten, None if sf else self.ordner, self.ich(), self.suche.text(),
                            self.filter_bearbeiter.currentData() or "", self.filter_prio.currentData() or "", seit,
                            vertreten=self.vertreten())
+        if sf:                          # Paket 5: Arbeitsliste statt Ordner
+            ich, vertreten = self.ich(), self.vertreten()
+            liste = [a for a in liste if ast.passt(sf, a, ich, vertreten, self.aufgabe(a) if ast.aktiv(a) else None)]
         if self.ampel_filter:
             liste = [a for a in liste if self.passt_filter(a, self.ampel_filter)]
         daten = self.filter_daten.currentData() or ""
@@ -1209,7 +1238,30 @@ class AnfragenSeite(QWidget):
         self.liste_fuellen()
         return a
 
+    def status_waehlen(self, key):
+        """Statusfilter der Arbeitsliste (anfrage_status.FILTER) ein; derselbe noch einmal: zurück zum Ordner."""
+        if key == getattr(self, "status_filter", "") or not key:
+            self.status_filter = ""
+            for b in self.status_knoepfe.values():
+                b.setChecked(False)
+            self.zaehler[self.ordner or "neu"].setChecked(True)
+        else:
+            self.status_filter = key
+            for k, b in self.status_knoepfe.items():
+                b.setChecked(k == key)
+            self.gruppe.setExclusive(False)     # kein Ordner gewählt, solange die Arbeitsliste gilt
+            for b in self.zaehler.values():
+                b.setChecked(False)
+            self.gruppe.setExclusive(True)
+        self.ampel_filter = ""
+        self.liste_fuellen()
+        return self.tabelle.rowCount()
+
     def ordner_waehlen(self, key):
+        if getattr(self, "status_filter", ""):
+            self.status_filter = ""
+            for b in self.status_knoepfe.values():
+                b.setChecked(False)
         self.ordner = key
         self.ampel_filter = ""
         self.filter_zeile.setVisible(False)
@@ -1707,9 +1759,10 @@ class AnfragenSeite(QWidget):
             self.ol_status.setVisible(False)
             return ""
         t = html.escape(ol.status_text(s))
-        if s.get("wartet") or not s.get("outlook_erreicht", True):
+        if s.get("wartet") or s.get("rest") or not s.get("outlook_erreicht", True):
             t += " · <a href='erneut:'>Erneut verarbeiten</a>"
-        farbe = "#B42318" if not s.get("outlook_erreicht", True) else ("#A66A00" if s.get("fehler") else "#666")
+        farbe = "#B42318" if not s.get("outlook_erreicht", True) else (
+            "#A66A00" if s.get("fehler") or s.get("wartet") or s.get("rest") else "#666")
         self.ol_status.setText(f"<span style='color:{stil.farbe(farbe).name()}'>{t}</span>")
         self.ol_status.setVisible(True)
         return t
@@ -2007,15 +2060,13 @@ class AnfragenSeite(QWidget):
                          + f"</p><table>{zeilen}</table>")
         ein = erk.get("einordnung")
         if ein:                         # 20.11.2026: was für eine Mail, mit Gründen und Ändern
-            farbe_s = {aa.SICHER_ART: "#2F7D4F", aa.WAHRSCHEINLICH: "#A66A00", aa.UNKLAR: "#B42318",
-                       "bestätigt": "#2F7D4F"}.get(ein.get("sicherheit"), "#666")
             sg = ", ".join(aa.SACHGEBIETE.get(x, x) for x in ein.get("sachgebiete") or ())
             gruende = "; ".join(f"{g}" + (f" („{z}“)" if z else "") for g, z in ein.get("gruende") or ())
             if ein.get("sicherheit") == "bestätigt":
                 gruende = f"von Hand gesetzt ({ein.get('von') or '?'})"
             teile.append(
                 f"<p><b>Mail-Art:</b> {e(aa.titel(ein.get('art'), ein.get('sachgebiete') or ()))} "
-                f"<span style='color:{stil.farbe(farbe_s).name()}'>({e(ein.get('sicherheit') or '?')})</span>"
+                + ast.plakette(ein.get("sicherheit"), farbe=_hex)
                 + (f" · <b>Sachgebiet:</b> {e(sg)}" if sg else "")
                 + " · <a href='art:'>ändern …</a>"
                 + (f"<br><span style='color:#666'>{e(gruende)}</span>" if gruende else "") + "</p>")
@@ -2031,19 +2082,16 @@ class AnfragenSeite(QWidget):
                          + (" · <a href='ki:'>fragen …</a>" if ki.an(self.db) else "") + "</p>"
                          + (f"<table>{zeilen}</table>" if zeilen else ""))
         if erk.get("technik"):
-            farbe_t = {"sicher": stil.farbe("#2F7D4F").name(), "prüfen": stil.farbe("#A66A00").name()}
             zeilen = "".join(
                 f"<tr><td><b>{e(w['titel'])}</b>&nbsp;</td><td>{e(str(w['wert']))}&nbsp;</td>"
-                f"<td style='color:{farbe_t.get(w['sicherheit'], '#666')}'>{e(w['sicherheit'])}&nbsp;</td>"
+                f"<td>{ast.plakette(w['sicherheit'], farbe=_hex)}&nbsp;</td>"
                 f"<td style='color:#666'>„{e(w['fundstelle'])}“</td></tr>" for w in erk["technik"])
             teile.append("<p><b>Technische Angaben</b> <span style='color:#666'>(nur gelesen, nichts erfunden; "
                          "jede mit Fundstelle)</span></p>" + f"<table>{zeilen}</table>")
         if erk["werte"] or erk["fehlt"]:
-            farbe = {"sicher": stil.farbe("#2F7D4F").name(), "prüfen": stil.farbe("#A66A00").name(),
-                     "unsicher": stil.farbe("#B42318").name()}
             zeilen = "".join(
                 f"<tr><td><b>{e(w['titel'])}</b>&nbsp;</td><td>{e(str(w['wert']))}&nbsp;</td>"
-                f"<td style='color:{farbe.get(w['sicherheit'], '#666')}'>{e(w['sicherheit'])}&nbsp;</td>"
+                f"<td>{ast.plakette(w['sicherheit'], farbe=_hex)}&nbsp;</td>"
                 f"<td style='color:#666'>„{e(w['fundstelle'])}“</td></tr>" for w in erk["werte"])
             teile.append("<p><b>Erkannt</b> <span style='color:#666'>(wird erst beim Kalkulieren im Prüfdialog "
                          "übernommen)</span></p>" + (f"<table>{zeilen}</table>" if zeilen else ""))
@@ -3313,6 +3361,11 @@ SCHNELL = {"ohne": ("Nicht zugeordnet", "Neue Anfragen ohne Bearbeiter"),
            "warten": ("Wartet", "Anfragen im Wartezustand (auf Kunde, intern, auf Lieferant) mit Wiedervorlage"),
            "eskaliert": ("Eskaliert", "Nächste Aktion seit mehr als 2 Arbeitstagen überfällig: Vertretung oder "
                                       "Admin informieren")}
+
+
+def _hex(f):
+    """Grundfarbe -> Farbe im aktuellen Schema (hell/dunkel) als #rrggbb."""
+    return stil.farbe(f).name()
 
 
 def _prozent(x):

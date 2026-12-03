@@ -41,7 +41,7 @@ class Aktion:
     tipp: str = ""
     ausfuehren: Callable = None             # ausfuehren(f) -> beliebig; None = nur im 3D-Editor (NUR_EDITOR)
     bedingung: str = ""                     # "", angebot, position, auswahl
-    funktion: str = ""                      # Name in funktionen.FUNKTIONEN: ausgeschaltet = ausgeblendet
+    funktion: object = ""                   # Schalter (funktionen.an), Tupel = einer davon genügt; aus = ausgeblendet
     menue: Callable = None                  # menue(f) -> [(Titel, Aufruf)]: Knopf mit Auswahlliste (z. B. letzte Angebote)
     stichworte: tuple = field(default_factory=tuple)    # weitere Suchwörter im Konfigurator
 
@@ -74,8 +74,9 @@ def _liste_gewaehlt(f):
 
 
 def _seite_zeigen(f, name):
+    from . import funktionen
     seite = getattr(f, name, None)
-    if seite is None:
+    if seite is None or not funktionen.reiter_an(name):    # ausgeschaltet: nichts öffnen (A-2026-004 Erg. A)
         return None
     f.reiter.setCurrentWidget(seite)
     return seite
@@ -280,7 +281,7 @@ AKTIONEN = (
     _A("angebot_exportieren", "Angebot exportieren (CSV) …", "Angebote", "ausgaben",
        "Angebotskopf und Positionen als CSV-Dateien", _mit_angebot("csv_export"), "angebot", stichworte=("export",)),
     _A("angebote_vergleichen", "Angebotsvergleich …", "Angebote", "liste", "Zwei Angebote gegenüberstellen",
-       lambda f: f.angebote_vergleichen()),
+       lambda f: f.angebote_vergleichen(), funktion="funktion_vergleich"),
     _A("angebot_mail", "Angebot per E-Mail …", "Angebote", "mail", "Angebot als PDF per E-Mail schicken",
        _mit_angebot("angebot_mail"), "angebot", "funktion_angebot_mail"),
     _A("angebot_fertigstellen", "Fertigstellen …", "Angebote", "pdf", "PDF, E-Mail und Vorgang „Verschickt“ in einem Schritt",
@@ -289,7 +290,8 @@ AKTIONEN = (
        _kuerzel("schliessen"), "angebot"),
     # Kalkulation
     _A("kalk_neu", "Neue Kalkulation (Schnellpreis) …", "Kalkulation", "neu",
-       "Schnelle Preisauskunft ohne Angebot: Profil, Länge, Stück (Strg+Alt+P)", lambda f: f.schnellpreis()),
+       "Schnelle Preisauskunft ohne Angebot: Profil, Länge, Stück (Strg+Alt+P)", lambda f: f.schnellpreis(),
+       funktion="funktion_schnellpreis"),
     _A("kalk_starten", "Kalkulation starten (Optimieren)", "Kalkulation", "optimieren",
        "Stangen optimieren und alle Preise rechnen (F9)", _mit_angebot("optimieren"), "angebot"),
     _A("kalk_aktualisieren", "Kalkulation aktualisieren", "Kalkulation", "abgleich", "Seite neu laden und rechnen (F5)",
@@ -353,7 +355,7 @@ AKTIONEN = (
     _A("mat_werkstoffe", "Werkstoffe", "Material", "material", "Werkstoffe und Preise pflegen",
        lambda f: _stammdaten(f, "werkstoffe")),
     _A("mat_preise", "Materialpreise aktualisieren …", "Material", "abgleich", "Online-Preise der Lieferanten holen",
-       lambda f: f.onlinepreise()),
+       lambda f: f.onlinepreise(), funktion="funktion_onlinepreise"),
     _A("mat_liste", "Materialliste / Materialanfrage …", "Material", "mail",
        "Materialbedarf des Angebots als Anfrage an die Lieferanten", _mit_angebot("material_anfragen"), "angebot",
        "funktion_materialanfrage"),
@@ -377,12 +379,13 @@ AKTIONEN = (
        "Ordner des Angebots (in der Liste: des gewählten, sonst die Ablage)", _ordner),
     _A("dok_austausch", "Dateien im Austausch", "Dokumente", "ordner",
        "Dateien zum Angebot im Austauschordner (Zuordnung, Angebots- oder ERP-Nummer im Pfad)",
-       lambda f: f.austausch_angebot(), "angebot"),
+       lambda f: f.austausch_angebot(), "angebot", "austausch_aktiv"),
     # Produktion
     _A("prod_uebergeben", "Auftrag übergeben …", "Produktion", "auftraege", "Angebot in einen Auftrag übernehmen",
-       _auftrag_uebergeben, "auswahl"),
+       _auftrag_uebergeben, "auswahl", "auftraege_aktiv"),
     _A("prod_status", "Produktionsstatus", "Produktion", "produktion",
-       "Arbeitsgänge in der Werkstatt bzw. Fertigungsstatus des Angebots", _produktionsstatus),
+       "Arbeitsgänge in der Werkstatt bzw. Fertigungsstatus des Angebots", _produktionsstatus,
+       funktion=("auftraege_aktiv", "fertigung_aktiv")),
     _A("prod_stueckliste", "Stückliste (CSV) …", "Produktion", "liste", "Stückliste je Satz/Baugruppe",
        _mit_angebot("csv_stueckliste"), "angebot"),
     _A("prod_fertigmeldung", "Fertigmeldung …", "Produktion", "produktion",
@@ -466,12 +469,15 @@ def kontext(f):
 
 
 def sichtbar(a):
-    """Aktion zeigen? Ausgeschaltete Funktionen (funktionen.py) blenden ihre Knöpfe aus."""
-    if not a.funktion:
-        return True
+    """Aktion zeigen? Ausgeschaltete Funktionen und Bereiche (funktionen.an, eine Quelle) blenden ihre Knöpfe ganz aus,
+    auch Aktionen, die eine ausgeschaltete Seite zeigen (A-2026-004 Ergänzung A: nicht grau, sondern weg)."""
     from . import funktionen
     try:
-        return funktionen.an(a.funktion)
+        if a.funktion:
+            namen = a.funktion if isinstance(a.funktion, tuple) else (a.funktion,)
+            if not any(funktionen.an(n) for n in namen):
+                return False
+        return a.id not in SEITE or funktionen.reiter_an(SEITE[a.id])
     except Exception:       # noqa: BLE001 – ohne Datenbank (Tests ohne Fenster): sichtbar
         return True
 
