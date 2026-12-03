@@ -2,7 +2,7 @@
 
 Beim Server-Update von 0.9.577 auf 0.9.593 stand „Server aktualisieren“ bei „79 Pakete laden … 0 %“ und die
 Serververwaltung meldete „Der Server-Dienst antwortet seit 5 min nicht“: Lebenszeichen und Anmeldeschutz
-(Rechner.nebenbei) liefen nur zwischen zwei Aufträgen, und das Laden meldete keinen Fortschritt.
+(Dienst.nebenbei) liefen nur zwischen zwei Aufträgen, und das Laden meldete keinen Fortschritt.
 
 Aufruf: python tests/test_server_takt_3011.py
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "programm"))
 
-from rohrlaser import server_fernupdate as fu, server_rechnen as sr  # noqa: E402
+from rohrlaser import server_fernupdate as fu, server_auftraege as sr  # noqa: E402
 
 
 def ok(text):
@@ -21,10 +21,10 @@ def ok(text):
 
 
 # ---------------------------------------------------------------- nebenbei im eigenen Takt
-class Langsam(sr.Rechner):
+class Langsam(sr.Dienst):
     """einmal() rechnet 1,2 s an einem Auftrag (wie Pakete laden), ohne Datenbank."""
     def __init__(self, **kw):
-        super().__init__(lambda: None, Path("."), ["x"], "0.9.0", ausgabe=lambda *_: None, **kw)
+        super().__init__(lambda: None, Path("."), "0.9.0", ausgabe=lambda *_: None, **kw)
         self.runden = 0
 
     def einmal(self):
@@ -66,8 +66,8 @@ try:
     ok("Nach dem Server-Update (beenden) endet auch der Dienst-Takt")
 
     # einmal() allein (ohne laufen) ruft nebenbei wie bisher selbst
-    assert "nebenbei" in sr.Rechner.einmal.__code__.co_names
-    r3 = sr.Rechner(lambda: None, Path("."), ["x"], "0.9.0", ausgabe=lambda *_: None, nebenbei=lambda: None)
+    assert "nebenbei" in sr.Dienst.einmal.__code__.co_names
+    r3 = sr.Dienst(lambda: None, Path("."), "0.9.0", ausgabe=lambda *_: None, nebenbei=lambda: None)
     assert not r3.takt_laeuft()
     ok("Ohne Dauerbetrieb ruft einmal() die Dienst-Aufgaben selbst")
 finally:

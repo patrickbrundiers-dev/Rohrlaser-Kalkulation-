@@ -58,7 +58,7 @@ def _alle(db, sql, werte=()):
 def ueberblick(db):
     """Alles für den Reiter Status: dict(server, zustand, sicherung, sicherung_warnen, rechner, ablage, verbindung,
     netze, warnungen)."""
-    from . import server_rechnen, server_sicherung, verbindung_waechter
+    from . import server_auftraege, server_sicherung, verbindung_waechter
     s = pruefen(db)
     info = sb.info_lesen(db.con)
     z = sd.zustand(db)
@@ -69,9 +69,9 @@ def ueberblick(db):
                zustand=z, sicherung=sich_text, sicherung_warnen=sich_warnen,
                verbindung=verbindung_waechter.zustand_text(db))
     try:
-        out["rechner"] = server_rechnen.status_text(db)
+        out["rechner"] = server_auftraege.status_text(db)
     except db_verbindung.DbFehler as e:
-        out["rechner"] = f"Rechnen am Server: nicht lesbar ({e})"
+        out["rechner"] = f"Server-Dienst: nicht lesbar ({e})"
     from . import teilen
     try:
         pfad, ok, text = teilen.ablage_zustand(db)
@@ -102,7 +102,7 @@ def warnungen(u):
     w = []
     d = (u.get("zustand") or {}).get("dienst")
     if d is None:
-        w.append("Der Server-Dienst hat sich noch nie gemeldet (Aufgabe „Rohrlaser-Server Rechner“ am Server prüfen).")
+        w.append("Der Server-Dienst hat sich noch nie gemeldet (Aufgabe „Rohrlaser-Server Dienst“ am Server prüfen).")
     elif (d.get("alter_s") or 0) > 3 * sd.LEBENSZEICHEN_S:
         w.append(f"Der Server-Dienst antwortet seit {int(d['alter_s'] // 60)} min nicht.")
     else:
@@ -308,12 +308,12 @@ def protokoll(db, bereich="alle", grenze=500, suche=""):
         zeilen.append(dict(zeit=zeit, quelle="Server", art=art or "", kuerzel=k or "", platz=platz or "",
                            text=text or ""))
     if bereich in ("alle", "fehler", "server"):
-        from . import server_rechnen as sr
-        for zeit, k, platz, text in _alle(
+        from . import server_auftraege as sr
+        for zeit, k, platz, art, text in _alle(
                 db, f"SELECT to_char(zeit AT TIME ZONE current_setting('TimeZone'), 'YYYY-MM-DD HH24:MI:SS'), kuerzel, "
-                    f"platz, meldung FROM {sr.AUFTRAEGE} WHERE zustand = '{sr.FEHLER}' ORDER BY id DESC "
+                    f"platz, art, meldung FROM {sr.AUFTRAEGE} WHERE zustand = '{sr.FEHLER}' ORDER BY id DESC "
                     f"LIMIT {int(grenze)}"):
-            zeilen.append(dict(zeit=zeit, quelle="Rechner", art="rechenauftrag", kuerzel=k or "", platz=platz or "",
+            zeilen.append(dict(zeit=zeit, quelle="Dienst", art=art or "auftrag", kuerzel=k or "", platz=platz or "",
                                text=text or ""))
         for a in _alle_auftraege(db):
             if bereich == "fehler" and a["zustand"] != "fehler":

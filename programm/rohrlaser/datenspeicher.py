@@ -460,9 +460,9 @@ def status(db):
         with contextlib.suppress(Exception):            # S3: wo die gemeinsamen Dateien liegen
             from . import teilen
             zeilen = [teilen.ablage_zustand(db)[2]] + list(zeilen)
-        with contextlib.suppress(Exception):            # S4: wer rechnet lange Rechnungen
-            from . import server_rechnen
-            zeilen.insert(1, server_rechnen.status_text(db))
+        with contextlib.suppress(Exception):            # Server-Dienst (rechnet nie, Patrick 02.12.2026)
+            from . import server_auftraege
+            zeilen.insert(1, server_auftraege.status_text(db))
         with contextlib.suppress(Exception):            # S6: letzte Serversicherung und Rücksicherungsprobe
             from . import server_sicherung
             zeilen.insert(2, server_sicherung.status_text(db))
