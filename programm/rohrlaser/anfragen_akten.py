@@ -18,9 +18,8 @@ Der Stand einer Akte (Status, Bearbeiter, Priorität, Notizen, Angebote, Zeiten)
 (stand_aus_verlauf), sortiert nach Zeit. Das ist zugleich die vollständige Änderungshistorie. Löschen gibt es nicht.
 
 Die Klasse OrdnerAblage ist die Zugriffsschicht (abgestimmt mit dem Plan PostgreSQL, 12.11.2026): alle(), lesen(nr),
-anlegen(), ereignis(), uebernehmen(). Später kommt eine DbAblage mit denselben Aufrufen auf db_verbindung dazu
-(Tabellen anfragen mit id/uid/version, anfrage_verlauf nur INSERT, anfrage_angebote; uebernehmen = UPDATE … WHERE
-status='neu'); die Dateien bleiben im Ordner.
+anlegen(), ereignis(), uebernehmen(). Im Serverbetrieb liegen Kopf und Verlauf seit 02.12.2026 in PostgreSQL
+(anfragen_db.DbAblage, gleiche Aufrufe, Patrick „Nur Serverbetrieb: PostgreSQL“); die Dateien bleiben im Ordner.
 
 Ohne Qt; die Aktionen nehmen jetzt als Parameter, damit sie testbar sind."""
 import datetime
@@ -55,6 +54,10 @@ VIREN = "virenpruefung"     # Paket 3: Ergebnis des Windows-Virenschutzes je Dat
 AUSSORTIERT = "aussortiert"         # keine Anfrage (Werbung, Rechnung …): nach Erledigt, mit Grund, nie gelöscht
 VORMESSUNG = "vormessung"           # Ergebnis der Vormessung (Teile, Profile, Richtpreis), einmal für alle Plätze
 VERSENDET = "angebot_versendet"     # Angebot per E-Mail an den Kunden (als Antwort auf die Anfrage-Mail)
+# Versandstatus (Entwicklungsplan Anfrageverwaltung, P0, 02.12.2026): Mail nur vorbereitet (an Outlook übergeben bzw.
+# als Datei gespeichert) ist noch kein Versand; VERSENDET erst nach der Bestätigung (angebot_mail.bestaetigen)
+MAIL_VORBEREITET = "angebot_mail_vorbereitet"
+MAIL_NICHT_GESENDET = "angebot_mail_nicht_gesendet"
 # Paket 6 (Freigabe 14.11.2026 „Alle vier“)
 RUECKFRAGE = "rueckfrage"           # Rückfrage an den Kunden (Outlook-Antwort): Ampel hält an, bis er antwortet
 ANTWORT_DA = "antwort_erhalten"     # Antwort von Hand vermerkt (z. B. am Telefon)
@@ -85,7 +88,8 @@ AKTION_TEXT = {EINGEGANGEN: "Eingegangen", DATEI_DAZU: "Datei dazu", ZUGEWIESEN:
                NOTIZ: "Notiz", STAND: "Bearbeitungsstand", ANGEBOT: "Angebot verknüpft",
                ERLEDIGT_A: "Als erledigt markiert", WIEDER: "Wieder geöffnet", ZURUECK: "Zurückgegeben",
                VIREN: "Virenprüfung", AUSSORTIERT: "Keine Anfrage", VORMESSUNG: "Vormessung",
-               VERSENDET: "Angebot per E-Mail", RUECKFRAGE: "Rückfrage an den Kunden",
+               VERSENDET: "Angebot per E-Mail", MAIL_VORBEREITET: "Angebots-Mail vorbereitet (nicht gesendet)",
+               MAIL_NICHT_GESENDET: "Angebots-Mail nicht gesendet", RUECKFRAGE: "Rückfrage an den Kunden",
                ANTWORT_DA: "Antwort des Kunden erhalten", ZUORDNUNG: "Zuordnung", KATEGORIE: "Kategorie",
                DATEI_WEG: "Zu anderer Anfrage verschoben", ZUSAMMEN: "Anfragen zusammengeführt",
                AUFGEGANGEN: "Zusammengeführt in", TRENNEN: "Zusammenführung rückgängig",
@@ -220,7 +224,7 @@ def stand_aus_verlauf(ereignisse):
              absender_korr=None, internet_ids=[], zuordnung_von="", weg={}, kategorien={}, zusammen=[],
              zusammengefuehrt_in="", status_vor="", mids_weg=[], art_korr=None, nachtrag_gesehen=0, phase="",
              phase_von="", nachgefasst=0, rueckfrage_fehlt=[], geloescht="", geloescht_von="", geloescht_grund="",
-             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={})
+             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[])
     for e in sorted(ereignisse, key=lambda e: (e.get("zeit", ""), e.get("kuerzel", ""), e.get("nr", 0))):
         a, k, z = e.get("aktion"), e.get("kuerzel", ""), e.get("zeit", "")
         e["ungueltig"] = False
@@ -317,7 +321,16 @@ def stand_aus_verlauf(ereignisse):
         elif a == VORMESSUNG:
             s["vormessung"], s["vormessung_stempel"] = e.get("neu", ""), e.get("stempel", "")
         elif a == VERSENDET:
-            s["versendet"].append(dict(zeit=z, kuerzel=k, angebot=e.get("neu", ""), an=e.get("an", "")))
+            s["versendet"].append(dict(zeit=z, kuerzel=k, angebot=e.get("neu", ""), an=e.get("an", ""),
+                                       kennung=e.get("kennung", ""), wie=e.get("wie", ""),
+                                       gesendet_am=e.get("gesendet_am", "")))
+            if e.get("kennung"):        # bestätigt: genau diese vorbereitete Mail ist erledigt
+                s["mail_offen"] = [m for m in s["mail_offen"] if m["kennung"] != e["kennung"]]
+        elif a == MAIL_VORBEREITET:
+            s["mail_offen"].append(dict(zeit=z, kuerzel=k, angebot=e.get("neu", ""), an=e.get("an", ""),
+                                        kennung=e.get("kennung", ""), status=e.get("status", "")))
+        elif a == MAIL_NICHT_GESENDET:
+            s["mail_offen"] = [m for m in s["mail_offen"] if m["kennung"] != e.get("kennung")]
         elif a == AUSSORTIERT:
             if s["status"] == ERLEDIGT:
                 e["ungueltig"] = True
@@ -1048,13 +1061,32 @@ class OrdnerAblage:
             return _exklusiv(sp, f"{self.kuerzel}|{self.platz}")
         return False
 
-    def angebot_versendet(self, akte, nummer, an="", erledigen=True, jetzt=None):
-        """Angebot per E-Mail an den Kunden: im Verlauf vermerken und (erledigen) die Anfrage nach Erledigt legen;
-        eine neue Anfrage wird dafür zuerst übernommen."""
+    def mail_vorbereitet(self, akte, nummer, an="", status="", kennung="", jetzt=None):
+        """Angebots-Mail vorbereitet (an Outlook übergeben bzw. als Datei gespeichert), noch nicht gesendet: Angebot
+        verknüpfen und im Verlauf vermerken; die Anfrage bleibt offen (Versandstatus, 02.12.2026)."""
         akte = self.neu_lesen(akte)
         if nummer and nummer not in akte.stand["angebote"]:
             akte = self.angebot_verknuepfen(akte, nummer, jetzt=jetzt)
-        self.ereignis(akte, VERSENDET, neu=nummer or "", an=an or "", jetzt=jetzt)
+        self.ereignis(akte, MAIL_VORBEREITET, neu=nummer or "", an=an or "", status=status, kennung=kennung,
+                      jetzt=jetzt)
+        return self.neu_lesen(akte)
+
+    def mail_nicht_gesendet(self, akte, kennung, jetzt=None):
+        """Vorbereitete Angebots-Mail wurde nicht gesendet (von Hand markiert)."""
+        akte = self.neu_lesen(akte)
+        if any(m["kennung"] == kennung for m in akte.stand.get("mail_offen") or ()):
+            self.ereignis(akte, MAIL_NICHT_GESENDET, kennung=kennung, jetzt=jetzt)
+        return self.neu_lesen(akte)
+
+    def angebot_versendet(self, akte, nummer, an="", erledigen=True, jetzt=None, **weitere):
+        """Angebot per E-Mail an den Kunden gesendet (bestätigt): im Verlauf vermerken und (erledigen) die Anfrage
+        nach Erledigt legen; eine neue Anfrage wird dafür zuerst übernommen. weitere: kennung der vorbereiteten Mail,
+        wie (von Hand / Gesendete Elemente), gesendet_am."""
+        akte = self.neu_lesen(akte)
+        if nummer and nummer not in akte.stand["angebote"]:
+            akte = self.angebot_verknuepfen(akte, nummer, jetzt=jetzt)
+        self.ereignis(akte, VERSENDET, neu=nummer or "", an=an or "", jetzt=jetzt,
+                      **{k: v for k, v in weitere.items() if v})
         akte = self.neu_lesen(akte)
         if erledigen and akte.status == NEU:
             try:
@@ -1366,7 +1398,11 @@ def verlauf_text(e):
     elif a in (NOTIZ, STAND, ANGEBOT, AUSSORTIERT, VORMESSUNG, NACHTRAG_GESEHEN, GELOESCHT):
         t += f": {neu}" if neu else ""
     elif a == VERSENDET:
-        t += f": {neu}" + (f" an {e['an']}" if e.get("an") else "")
+        t += f": {neu}" + (f" an {e['an']}" if e.get("an") else "") + (
+            f" – gesendet ({e['wie']})" if e.get("wie") else " – Versand nicht bestätigt (älterer Eintrag)")
+    elif a == MAIL_VORBEREITET:
+        wie = "als E-Mail-Datei gespeichert" if e.get("status") == "entwurf" else "an Outlook übergeben"
+        t += f": {neu}" + (f" an {e['an']}" if e.get("an") else "") + f" – {wie}"
     elif a == DATEI_DAZU and not e.get("dateien"):
         t = "Outlook-Mail zugeordnet (Inhalt schon in der Anfrage)"
     elif a == DATEI_DAZU:
@@ -1444,6 +1480,17 @@ def ablage(db):
     alle 30 s jede Akte (Kopf und Verlauf) neu, obwohl sich nichts geändert hatte; geändert wird weiter nach dem
     Prüfstempel jeder Akte (Name, Größe, Zeit von Kopf und Verlaufsdateien) neu gelesen."""
     schl = (str(wurzel(db)), kuerzel(db), socket.gethostname())
+    if _server_db(db):          # Serverbetrieb mit Ablage am Server: Kopf und Verlauf in PostgreSQL (02.12.2026)
+        from . import anfragen_db
+        try:
+            a = anfragen_db.ablage(db, Path(schl[0]), schl[1], schl[2])
+        except AblageFehler as e:   # Übernahme nicht sauber geprüft: Ordner bleiben führend (nichts umgestellt)
+            from . import protokoll
+            protokoll.warnung(f"Anfragen: {e}")
+            UEBERNAHME_FEHLER[schl[0]] = str(e)
+            a = None
+        if a is not None:
+            return a
     a = _ABLAGEN.get(schl)
     if a is None:
         if len(_ABLAGEN) > 20:
@@ -1453,6 +1500,17 @@ def ablage(db):
 
 
 _ABLAGEN = {}       # (Ordner, Kürzel, Platz) -> OrdnerAblage
+UEBERNAHME_FEHLER = {}  # Ordner -> Text, wenn die Übernahme in die Datenbank nicht sauber geprüft war
+
+
+def _server_db(db):
+    """Akten in der Datenbank: nur im Serverbetrieb (PostgreSQL) mit eingetragener Ablage am Server. Die Betriebsart
+    „PostgreSQL je PC + gemeinsamer Ordner“ bleibt bei den Ordnern (jeder PC hat dort eine eigene Datenbank)."""
+    from . import teilen
+    try:
+        return teilen.server(db) and teilen.dateien_geteilt(db) and getattr(db.con, "art", "") == "postgres"
+    except Exception:       # noqa: BLE001
+        return False
 
 
 def aktiv(db):
@@ -1517,9 +1575,7 @@ def abgelegt_vermerken(db, angebot_id, paare, jetzt=None):
     return n
 
 
-def angebot_gemailt(db, angebot_id, nummer, an=""):
-    """Nach „Angebot per E-Mail“: verknüpfte Anfragen vermerken und nach Erledigt legen (in Outlook zieht die Mail
-    beim nächsten Abruf mit). Ergebnis: [Nummer der Anfrage]."""
+def _je_akte(db, angebot_id, tun):
     if getattr(db, "nur_lesen", False) or not aktiv(db):
         return []
     abl = ablage(db)
@@ -1529,11 +1585,29 @@ def angebot_gemailt(db, angebot_id, nummer, an=""):
             akte = abl.lesen(nr)
             if akte is None:
                 continue
-            abl.angebot_versendet(akte, nummer, an)
+            tun(abl, akte)
             out.append(nr)
         except (OSError, AblageFehler):
             continue
     return out
+
+
+def angebot_gemailt(db, angebot_id, nummer, an="", **weitere):
+    """Nach dem BESTÄTIGTEN Versand des Angebots per E-Mail (angebot_mail.bestaetigen): verknüpfte Anfragen vermerken
+    und nach Erledigt legen (in Outlook zieht die Mail beim nächsten Abruf mit). weitere: kennung, wie, gesendet_am.
+    Ergebnis: [Nummer der Anfrage]."""
+    return _je_akte(db, angebot_id, lambda abl, akte: abl.angebot_versendet(akte, nummer, an, **weitere))
+
+
+def angebot_vorbereitet(db, angebot_id, nummer, an="", status="", kennung=""):
+    """Angebots-Mail vorbereitet, noch nicht gesendet: in den verknüpften Anfragen vermerken, sie bleiben offen.
+    Ergebnis: [Nummer der Anfrage]."""
+    return _je_akte(db, angebot_id, lambda abl, akte: abl.mail_vorbereitet(akte, nummer, an, status, kennung))
+
+
+def mail_nicht_gesendet(db, angebot_id, kennung):
+    """Vorbereitete Angebots-Mail nicht gesendet: in den verknüpften Anfragen vermerken."""
+    return _je_akte(db, angebot_id, lambda abl, akte: abl.mail_nicht_gesendet(akte, kennung))
 
 
 # ------------------------------------------------------------------ Eingang aus dem Anfrage-Ordner

@@ -1565,7 +1565,7 @@ def kapitel_angebote(i):
             "([[anfragen]]): <i>bis 17.11. (2 Arbeitstage)</i> in Grün, <i>heute beantworten</i> in Gelb, "
             "<i>überfällig seit …</i> in Rot. Die Frist zählt in Arbeitstagen ab dem Eingang (Einstellung "
             "<i>Anfrage beantworten in</i>, je Kunde in den Kundenvorgaben; Feiertage zählen nicht) und endet, "
-            "sobald das Angebot per E-Mail verschickt ist. Mit Frist 0 gilt die alte Regel: nach 24 Stunden "
+            "sobald das Angebot per E-Mail verschickt (Versand bestätigt) ist. Mit Frist 0 gilt die alte Regel: nach 24 Stunden "
             "<i>wartet</i> in Rot.",
             "<b>Vormessung</b>: Die STEP-Dateien jeder offenen Anfrage misst das Programm im Hintergrund vor, auch "
             "bei Anfragen aus Outlook. Rechts steht dann <i>Vormessung: 12 Teile · 4 Profile · Richtpreis ca. …</i>, "
@@ -1584,7 +1584,14 @@ def kapitel_angebote(i):
             "schon zwei Mails aussortiert, schlägt das Programm bei der nächsten <i>Auch diese aussortieren</i> vor.",
             "<b>Angebot per E-Mail</b> ([[angebot_mail]]) aus einem Angebot, das aus einer Anfrage entstand, "
             "antwortet auf die Mail des Kunden (auch wenn sie nur in der Anfrage liegt). Ist die Mail in Outlook "
-            "geöffnet, steht das im Verlauf der Anfrage und sie wandert nach Erledigt, in Outlook ebenso.",
+            "geöffnet, steht in der Anfrage „Angebots-Mail … an Outlook übergeben, Versand nicht bestätigt“ mit dem "
+            "Link <b>Versand bestätigen …</b>. Erst wenn der Versand bestätigt ist (von Hand oder aus den Gesendeten "
+            "Elementen, [[angebot_mail]]), wandert die Anfrage nach Erledigt, in Outlook ebenso.",
+            "<b>Serverbetrieb</b>: Mit zentralem Server und Ablage am Server stehen Status und Verlauf der Anfragen "
+            "seit 0.9.615 in der Datenbank am Server, die Dateien weiter in der Ablage. Die Liste ist dadurch auch mit "
+            "vielen tausend Anfragen schnell, und eine Anfrage kann immer nur einer übernehmen. Beim ersten Start "
+            "übernimmt das Programm die vorhandenen Anfragen einmal von selbst (IT-Handbuch). Ohne Server ändert "
+            "sich nichts.",
             "<b>Auswertung</b> öffnet das Fenster <i>Auswertung der Anfragen</i>: oben die mittlere Zeit vom Eingang "
             "bis zum Angebot, die Trefferquote (Anfragen mit Angebot, davon beauftragt) und die Zahl der "
             "aussortierten Mails; darunter je Woche der letzten 12 Wochen die Eingänge, davon mit Angebot und keine "
@@ -11183,7 +11190,17 @@ def kapitel_ausgabe(i, seiten, ablage):
             "Signatur wie bei der Materialanfrage ([[materialanfrage]]).",
             "Ohne klassisches Outlook entsteht eine E-Mail-Datei (.eml) mit dem PDF im Ordner des Angebots und öffnet "
             "sich im Standard-Mailprogramm.",
-            "Im Versandverlauf steht „per E-Mail an …“; das zählt für das Nachfassen wie ein verschicktes Angebot. "
+            "<b>Versandstatus</b>: Das Programm sendet nie selbst und weiß nicht, ob in Outlook wirklich auf "
+            "„Senden“ gedrückt wurde. Darum steht im Versandverlauf „per E-Mail an … – an Outlook übergeben, Versand "
+            "nicht bestätigt“ (bzw. „als E-Mail-Datei gespeichert“). Oben im Angebot erscheint der gelbe Knopf "
+            "<b>✉ Versand bestätigen</b>: <i>Ja, gesendet</i> vermerkt den Versand mit Zeit und Kürzel, <i>Nicht "
+            "gesendet</i> nimmt die Mail zurück. Mit klassischem Outlook bestätigt das Programm den Versand auch "
+            "selbst: beim Outlook-Abruf der Anfragen liest es höchstens alle 5 Minuten die <i>Gesendeten Elemente</i> "
+            "(nur lesen) und sucht eine Mail mit der Angebotsnummer bzw. dem Betreff, gesendet nach der Übergabe. "
+            "Erst der bestätigte Versand zählt für das Nachfassen und die Reaktionszeit und legt die Anfrage nach "
+            "Erledigt. Ältere Einträge ohne Status heißen „Versandstatus nicht bestätigt“ und zählen nicht als "
+            "Versand. Das Angebots-PDF selbst zählt wie bisher als verschickt (Angebote gehen auch per Post oder "
+            "über das ERP hinaus).",
             "Schließen ohne Outlook vermerkt nur das PDF. Ausschaltbar unter <i>Einstellungen → Funktionen</i>.")
     i.abschnitt("Auftragsbestätigung", marke="auftragsbestaetigung")
     i.text("Hat der Kunde bestellt, erstellt <i>Ausgaben → Auftragsbestätigung (PDF)</i> die Auftragsbestätigung im "
@@ -14534,7 +14551,7 @@ def kapitel_mehrere(i):
             "vorn ist, erscheint unten rechts eine Meldung. Ein Klick darauf holt das Programm nach vorn und öffnet "
             "das Angebot. Fällige Wiedervorlagen meldet es einmal am Tag, bis die Notiz erledigt ist.",
             "Jede neue Anfrage und jede Antwort des Kunden meldet das Programm <b>genau einmal</b>, auch wenn der "
-            "Anfrage-Ordner oder eine Anfrage kurz nicht lesbar war (ab 0.9.615; vorher kam dieselbe Meldung bei "
+            "Anfrage-Ordner oder eine Anfrage kurz nicht lesbar war (ab 0.9.616; vorher kam dieselbe Meldung bei "
             "offenen Anfragen alle paar Minuten wieder).",
             "<b>Offene Anfragen über der Taskleiste</b>: Solange Anfragen neu sind und das Programm nicht vorn ist, "
             "steht unten rechts direkt über der Taskleiste ein kleines Feld, z. B. <i>„✉ 3 offene Anfragen · 1 für "

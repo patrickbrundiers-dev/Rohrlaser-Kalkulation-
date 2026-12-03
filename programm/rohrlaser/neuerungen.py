@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.615", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
+    ["0.9.616", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
                 "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
                 "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "
                 "gerade von einem anderen Rechner geschrieben), vergaß es, dass sie schon gemeldet war. Jetzt meldet es "
@@ -30,6 +30,14 @@ NEUERUNGEN = [
                 "Klick öffnet die Seite Anfragen, „×“ blendet sie aus, bis eine weitere Anfrage kommt "
                 "([[zeile_sperre]]).",
      "Anfragen nur einmal melden, kleine Anzeige offener Anfragen über der Taskleiste"],
+    ["0.9.615", "<b>Angebot per E-Mail: Versandstatus</b>: „In Outlook öffnen“ gilt nicht mehr als Versand, sondern "
+                "als „an Outlook übergeben“ (E-Mail-Datei: „Entwurf“). Oben im Angebot steht dann <b>✉ Versand "
+                "bestätigen</b>; mit klassischem Outlook bestätigt das Programm den Versand auch selbst aus den "
+                "Gesendeten Elementen (nur lesen). Erst der bestätigte Versand zählt für Nachfassen und "
+                "Reaktionszeit und legt die Anfrage nach Erledigt ([[angebot_mail]]). <b>Serverbetrieb</b>: Status "
+                "und Verlauf der Anfragen stehen in der Datenbank am Server (Dateien weiter in der Ablage); die "
+                "vorhandenen Anfragen übernimmt das Programm einmal geprüft, die Ordner bleiben als Rückweg.",
+                "Angebot per E-Mail: Versand erst nach Bestätigung; Serverbetrieb: Anfragen in der Datenbank"],
     ["0.9.614", "<b>Der Server rechnet nicht mehr</b> (Patrick 02.12.2026): STEP-/IGES-Messung, Vormessung neuer "
                 "Anfragen, 3D-Vorschau, Abwicklung und Kalkulation laufen nur noch am Arbeitsplatz, auch im "
                 "Serverbetrieb. Die Einstellung „lange Rechnungen am Server“ und das Fenster „Rechnen am Server“ "
