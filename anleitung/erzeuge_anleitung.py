@@ -1860,7 +1860,8 @@ def kapitel_angebote(i):
             "Automatisch wartend sind Anfragen mit offener <i>Rückfrage</i> und Anfragen, deren Angebot verschickt "
             "ist (wartet auf Kunde). Ein weiteres Angebot zur selben Anfrage, das noch nicht verschickt ist, steht "
             "wieder als <i>Angebot … senden</i> an.",
-            "<b>Abwesenheit …</b> (Knopf unten): Mitarbeiter, Zeitraum und Vertretung. Die Vertretung sieht die "
+            "<b>Abwesenheit …</b> (Knopf unten, Fenster <i>Abwesenheit und Vertretung</i>): Mitarbeiter, Zeitraum "
+            "und Vertretung. Die Vertretung sieht die "
             "Anfragen des Kollegen im Zeitraum unter <i>Meine</i> und im Zähler, der Kopf zeigt „MK (Vertretung für "
             "PB)“. Ohne Vertretung steht im Kopf „PB ist abwesend und hat keine Vertretung“. <i>Abwesenheit "
             "löschen</i> hebt sie auf. Die Angabe liegt im Anfrage-Ordner und gilt an allen Plätzen, im Serverbetrieb "
