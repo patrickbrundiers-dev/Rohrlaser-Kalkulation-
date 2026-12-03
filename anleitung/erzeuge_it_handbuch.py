@@ -683,6 +683,14 @@ def kapitel_netzwerk(i):
            "darf nur Verbindungen trennen und Abmeldungen eintragen). Rechenaufträge nimmt der Dienst gar nicht an (die "
            "Auftragstabelle lässt nur Server-Update und Übernahme zu); Dateien nur aus der Ablage, und nur, wenn der Auftrag vom Login eines Verwalters stammt "
            "(Spalte <i>login</i>, setzt die Datenbank).")
+    i.text(f"<b>Systemtabellen und Protokolle</b> (Systemaudit 03.12.2026): Die Trigger <i>rl_system</i> "
+           f"(Funktion <i>{srt.FUNKTION_SYSTEM}</i>, ALWAYS) lassen Logins <i>{sb.LOGIN_PRAEFIX}…</i> ohne "
+           f"{sb.ROLLE_VERWALTER} in <i>server_info</i> (Pflichtversion, Schema, Ablage) gar nicht schreiben; im "
+           "Nummernregister <i>server_nummern</i>, im Serverprotokoll und im Sicherheitsprotokoll <i>zg_protokoll</i> "
+           "nur neue Zeilen anfügen (im Sicherheitsprotokoll zusätzlich die ältesten Zeilen über 200.000 aufräumen). "
+           "Ändern, Löschen und Leeren lehnt der Server mit „Keine Berechtigung am Server“ ab, auch über eine eigene "
+           "Verbindung am Programm vorbei. Angebote und Positionen bearbeiten Mitarbeiter weiter wie im Programm. Der "
+           "Schutz wird bei der Datenpflege der nächsten Version eingerichtet.")
     i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Server-Dienst prüft "
            f"signierte Anmeldeanfragen im Ordner <i>{zs.ORDNER}</i> der Ablage (Entwickler-Ausweis mit dem "
            f"Lizenzschlüssel geprüft, nur für diesen Server, 2 Minuten gültig) und vergibt dem Login "
