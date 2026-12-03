@@ -21,7 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.626", "<b>STEP-Import sagt, ob alle Prüfungen gelaufen sind</b> (Entwicklungsauftrag C-2026-002, Paket 1): Die "
+    ["0.9.621", "<b>Große STEP-Dateien wirklich schneller eingelesen</b> (Entwicklungsauftrag C-2026-002, Paket 1b): Ab "
+                "20 MB sollte das Einlesen seit 0.9.135 zwei langsame Prüfungen auf sich kreuzende Kanten weglassen. "
+                "Das wirkte mit der aktuellen OpenCascade-Version nie, weil die Einstellung beim Öffnen der Datei "
+                "zurückgesetzt wurde. Jetzt wird sie danach gesetzt, mit allen übrigen Heilungswerten unverändert. Ist "
+                "die so gelesene Form nicht gültig (z. B. eine Kontur, die sich selbst kreuzt), liest das Programm die "
+                "Datei mit voller Heilung neu, damit die Maße wie bisher bleiben. Gemessen: 26-MB-Rohr mit 6.000 "
+                "Bohrungen gesamt 454 s → 340 s, Messwerte bitgleich; alle 170 Prüfdateien bitgleich. Die 3D-Vorschau "
+                "liest genauso. Die Importanalyse zeigt, wie gelesen wurde ([[geometriepruefung]]).",
+     "Große STEP-Dateien ab 20 MB schneller eingelesen, gleiche Messwerte"],
+    ["0.9.620", "<b>STEP-Import sagt, ob alle Prüfungen gelaufen sind</b> (Entwicklungsauftrag C-2026-002, Paket 1): Die "
                 "Geometrieprüfung in der Importanalyse nennt je Körper den <b>Prüfumfang</b>. Wurde eine Prüfung "
                 "ausgelassen – etwa der Vergleich 3D-Kurve gegen Flächenkurve bei Rohren mit über 5.000 Kanten –, steht "
                 "„eingeschränkt geprüft“ mit Grund im Protokoll, statt dass die Zeile grün bleibt; im STEP-Viewer gilt "
@@ -29,6 +38,24 @@ NEUERUNGEN = [
                 "beschleunigt oder ohne Baugruppenstruktur), aus dem Leser zurückgelesen. Messwerte, Konturen, "
                 "Schneidwege und Preise bleiben unverändert ([[geometriepruefung]]).",
      "STEP-Import: Prüfumfang je Körper und Einlesemodus je Datei sichtbar"],
+    ["0.9.619", "<b>Halfenschiene im STEP-Import erkannt</b>: Eine Halfenschiene (Ankerschiene mit dicken, schrägen "
+                "Lippen, z. B. 39,5 × 23 mit Schlitz 18) kam als „C-Profil 39,5x23x2,6“ mit unsicherer Wandstärke und "
+                "musste von Hand umgestellt werden. Jetzt heißt sie <i>Halfenschiene 40/22</i> (Größen 28/15 bis 72/48, "
+                "siehe [[step]]), die Wandstärke gilt als sicher, und ein Rechteckrohr steht dafür nicht mehr zur Wahl. "
+                "Ausschnitte über den Schlitz (Ø24 in beiden Lippen) fehlten im Schneidweg; jetzt je Lippe ein "
+                "Ausschnitt mit Schnittlänge und Einstich (beim Teil 90 mm 242,7 → 334,4 mm Schneidweg). Die Laserzeit rechnet "
+                "die Schnitte durch die dicken Lippen (je Ende Breite minus Schlitz und die Ausschnitte im Schlitz) mit "
+                "Vorschub und Einstich der Lippendicke, den Rest mit der Wand; bisher lief die ganze Schiene mit der "
+                "Lippendicke (Beispiel 200 mm mit Ø24: Schneidzeit 16,8 → 11,2 s; Spalte „davon Anschlag doppelt / "
+                "Lippen“). "
+                "Dazu zeigt der Zeitwächter den Maschinenvergleich und die einzelnen Schritte der Automatik nach dem "
+                "Import als eigene Abschnitte, damit lange Wartezeiten genau zugeordnet werden (Supportpaket 03.12.). "
+                "Aus dem zweiten Supportpaket: Dargestellte Gewinde (Zylinderfläche ohne Volumen in Muttern oder "
+                "Bohrungen) stehen grau als <i>Gewindedarstellung … kein Teil</i> statt rot „nicht messbar“; eine "
+                "Scheibe Ø50 × 20 mit Fasen am Außenrand ist Drehteil statt Flachstahl; „Teile übernehmen“ mit acht "
+                "gleichen Muttern dauerte 13,6 s, weil für jede Kopie 50 Drehlagen durchgerechnet wurden, die bei "
+                "Dreh- und Normteilen nichts ändern können (jetzt 3,7 s).",
+     "Halfenschiene im STEP-Import erkannt, Ausschnitte im Schlitz im Schneidweg; Gewindedarstellung kein Teil, Scheibe mit Fase als Drehteil, Teile übernehmen schneller; Zeitwächter mit Maschinenvergleich und Automatik-Schritten."],
     ["0.9.618", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
                 "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
                 "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "

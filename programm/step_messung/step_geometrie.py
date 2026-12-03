@@ -29,6 +29,7 @@ Annahmen:
 """
 import math
 import os
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -198,7 +199,7 @@ class Teil:
         if oval:        # Ovalrohre (Importengine 20.11.2026): Kürzel wie profil_neu/optimierung.PROFILFORM
             return f"{oval} {f(self.abm_a)}x{f(self.abm_b)}x{f(self.wandstaerke)}"
         if self.normprofil and (self.profilform in ("U-Profil", rp_profile.FORM) + TRAEGER
-                                or self.normprofil.startswith(("Kant-", "U-Stahl"))):
+                                or self.normprofil.startswith(("Kant-", "U-Stahl", normprofile.HALFEN_NAME))):
             return self.normprofil
         if self.profilform == "I-/H-Träger":
             return f"I {f(self.abm_a)}x{f(self.abm_b)}x{f(self.stegdicke)}x{f(self.flanschdicke)}"
@@ -2627,6 +2628,8 @@ def _offen_auswerten(t, lok, aussen, passend, x0, y0, x1, y1, zmin, netz):
             t.stegdicke, t.flanschdicke = t.wandstaerke, tf
             t.hinweise = [h for h in t.hinweise if not h.startswith("Wandstärken verschieden")]
             t.sicherheit["wandstaerke"] = "sicher"
+    if t.profilform == "C-Profil" and not t.normprofil:
+        _halfenschiene(t, werte)
     if t.profilform in OFFEN_KALKULIERT:
         return _offen_konturen(t, lok, aussen, zmin, netz)
     t.sicherheit["konturen"] = "nicht ausgewertet"
@@ -2700,6 +2703,15 @@ def _zuege_xyz(kanten, cx, cy, zmin, tol=0.02):
     return out
 
 
+def bb_ausdehnung(kanten):
+    """Größte Ausdehnung der Kanten (x, y, z) in mm."""
+    bb = Bnd_Box()
+    for e in kanten:
+        BRepBndLib.AddOptimal_s(e, bb, False, False)
+    mn, mx = bb.CornerMin(), bb.CornerMax()
+    return mx.X() - mn.X(), mx.Y() - mn.Y(), mx.Z() - mn.Z()
+
+
 def _offen_konturen(t, lok, aussen, zmin, netz):
     """Schnitte an offenen Profilen (U, C, L, Flachstahl). Profil und Wand liegen auf einer einzigen Kontur; eine
     Fläche, die nicht auf ihr liegt, gehört zu einem Merkmal (Ende, Bohrung, Ausschnitt). Ein Merkmal geht durch,
@@ -2737,6 +2749,11 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
         # Wandflächen liegen auf der Kontur und laufen längs; eine Stirnfläche hat ihren Rand auch auf der Kontur
         pl = _ebene(f)
         laengs = pl is None or abs(pl.Axis().Direction().Z()) < 1e-3
+        # Zylinder quer zur Profilachse ist nie Wand, auch wenn sein Rand ganz auf der Kontur liegt (Supportpaket
+        # 03.12.2026: Ausschnitt Ø24 in den Lippen der Halfenschiene, oben Außenseite, unten Lippe, seitlich Schlitz)
+        zy = _zylinder(f) if pl is None else None
+        if zy is not None and abs(zy.Axis().Direction().Z()) < 0.99:
+            laengs = False
         art[i] = "A" if laengs and all(_nah_zug(p.X(), p.Y(), s_aussen, TOL_WAND) for p in punkte(f)) else "S"
         fl_art[art[i]] += _flaeche(f)
     if fl_art["S"] > fl_art["A"]:
@@ -2823,6 +2840,13 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
                                BRepAdaptor_Surface(TopoDS.Face(fk)).GetType() == GeomAbs_Cone):
                 andere = True
         rund = (None, round(2 * radien.pop(), 2)) if len(radien) == 1 and not andere and gleiche_achse(alle) else None
+        if rund:
+            # nur ein Teil des Kreises (Ausschnitt Ø24 über den Schlitz der Halfenschiene, je Lippe ein Bogen,
+            # Supportpaket 03.12.2026): keine Bohrung, sondern Ausschnitt mit den echten Kanten (Mitte der Bohrung
+            # läge im Schlitz, das Hüllmaß der Kanten nicht)
+            e_ = max(bb_ausdehnung(kanten))
+            if e_ < 0.9 * rund[1]:
+                rund = None
         if not durch:
             m["art"] = "G"
             t.gravur += laenge
@@ -4937,6 +4961,22 @@ def _rohrmass(g):
     return all(abs(v - round(v)) <= ROHR_GANZ_TOL for v in (g.abm_a, g.abm_b))
 
 
+def _halfenschiene(t, werte):
+    """C-Profil mit dicken, schrägen Lippen in den Maßen einer Halfenschiene (normprofile.halfenschiene): Normprofil
+    'Halfenschiene 40/22', kein offen gezeichnetes Rechteckrohr (Patrick 03.12.2026). Die ungleiche Wand gehört zur
+    Schiene (Lippen dicker als Steg und Flansche): Wandstärke = Steg, sicher."""
+    lippe = next((float(m.group(1)) for h in t.hinweise for m in [re.match(r"Abkantung ([0-9.]+) mm", h)] if m), 0.0)
+    if lippe <= 0 or not werte:
+        return
+    n = normprofile.halfenschiene(t.abm_a, t.abm_b, t.abm_a - 2 * lippe, min(werte), max(werte))
+    if not n:
+        return
+    t.normprofil = n
+    t.hinweise = [h for h in t.hinweise if not h.startswith("Wandstärke nicht einheitlich")]
+    t.hinweise.append(f"{n} erkannt (Ankerschiene, Schlitz {t.abm_a - 2 * lippe:.1f} mm)")
+    t.sicherheit["wandstaerke"] = "sicher"
+
+
 C_SCHLITZ_ROHR = 20.0    # mm: ein C mit Lippen ist nur bis zu diesem Schlitz ein offen gezeichnetes Rohr
 
 
@@ -4951,6 +4991,8 @@ def rohr_grund(t):
         return "Außenmaß keine ganze Zahl (kein Rohrmaß)"
     if any(abs(x - y) > 0.5 for x, y in zip(sorted((t.abm_a, t.abm_b)), sorted((g.abm_a, g.abm_b)))):
         return f"Rohr wäre größer als das Teil ({g.abm_a:g} × {g.abm_b:g} statt {t.abm_a:g} × {t.abm_b:g})"
+    if t.normprofil.startswith(normprofile.HALFEN_NAME):
+        return f"{t.normprofil} (Ankerschiene), kein Rohr"
     if t.profilform == "C-Profil" and (g.offene_seite or {}).get("breite", 0) > C_SCHLITZ_ROHR + 1e-6:
         return f"C mit Lippen, Schlitz über {C_SCHLITZ_ROHR:g} mm"
     return ""
@@ -7059,6 +7101,39 @@ def doppelflaeche(shape, art):
     return abs(p.Mass()) <= 1e-6 * max(_flaeche(shape), 1.0) ** 1.5
 
 
+GEWINDEFLAECHE = "Gewindedarstellung"      # wie rohrlaser.step.GEWINDEFLAECHE
+GEWINDE_LAENGE_MAX = 3.0                    # Gewindelänge höchstens so viel × Ø
+
+
+def gewindeflaeche(shape):
+    """Offene Fläche aus höchstens 4 Zylinderflächen gleicher Achse und gleichen Radius bis Ø60, höchstens
+    GEWINDE_LAENGE_MAX × Ø lang (dargestelltes Gewinde in einer Mutter oder Bohrung): (Durchmesser, Länge längs der
+    Achse) oder None. Ein langer Mantel (Außenfläche eines Rohrs als Flächenmodell) bleibt „nicht messbar“."""
+    try:
+        flaechen = _liste(shape, TopAbs_FACE)
+        if not flaechen or len(flaechen) > 4:
+            return None
+        zyl = [_zylinder(f) for f in flaechen]
+        if any(z is None for z in zyl) or not gleiche_achse(zyl):
+            return None
+        r = {round(z.Radius(), 2) for z in zyl}
+        if len(r) != 1 or not 0 < next(iter(r)) <= 30:
+            return None
+        ach = zyl[0].Axis()
+        dx, dy, dz = ach.Direction().X(), ach.Direction().Y(), ach.Direction().Z()
+        ox, oy, oz = ach.Location().X(), ach.Location().Y(), ach.Location().Z()
+        werte = []
+        for f in flaechen:
+            for v in _liste(f, TopAbs_VERTEX):
+                p = BRep_Tool.Pnt_s(TopoDS.Vertex(v))
+                werte.append((p.X() - ox) * dx + (p.Y() - oy) * dy + (p.Z() - oz) * dz)
+        h = (max(werte) - min(werte)) if werte else 0.0
+        d = 2 * next(iter(r))
+        return (d, h) if 0 < h <= GEWINDE_LAENGE_MAX * d else None     # langer Mantel: offenes Rohr (I04)
+    except Exception:  # noqa: BLE001 – Erkennung ist Zusatz, sonst bleibt es „nicht messbar“
+        return None
+
+
 def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None):
     """Körper i (ab 1) einer gelesenen Datei messen: Teil mit Importdaten, Bauteilname und Rohnetz, wenn nicht
     messbar. Das Teil lässt sich zwischen Prozessen übergeben (ohne _rahmen, siehe teil_uebergeben)."""
@@ -7078,6 +7153,14 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         if t is None:
             t = Teil(datei=gel.name, koerper=i)
             t.hinweise.append(f"nicht gemessen: {auslassen[i]}")
+    elif art == "Flächenmodell offen" and gewindeflaeche(k):
+        # Gewindedarstellung (Zylinderfläche ohne Volumen in Mutter oder Bohrung, Supportpaket 03.12.2026:
+        # A751_1241_5 8 × M8 in Muttern, A751_1203_5 M16 im Blech): kein Teil, nur gemeldet
+        d, h = gewindeflaeche(k)
+        t = Teil(datei=gel.name, koerper=i)
+        t.profilform, t.abm_a, t.laenge = GEWINDEFLAECHE, round(d, 2), round(h, 2)
+        t.hinweise.append(f"Gewindedarstellung Ø{d:.1f} × {h:.1f} mm (Fläche ohne Volumen in einer Mutter oder "
+                          "Bohrung): kein Teil")
     elif art == "Flächenmodell offen":
         t = Teil(datei=gel.name, koerper=i)
         t.hinweise.append("Flächenmodell nicht geschlossen, nicht messbar")

@@ -252,7 +252,7 @@ P4 dieselbe Maximumsuche nutzt; P5 ist unabhängig und kann jederzeit parallel l
 | **P3 Kurvenprüfung exakt** | `BRepLib_ValidateEdge` exakt je Kante, Nachweisstatus, Zeitbudget, `abw_linie` per Maximumsuche | `step_kantenkatalog.py`, `step_viewer.py`, `importanalyse_dialog.py` | mittel | TP-3.1–3.9 | Kantenkatalog langsamer (Messung im Benchmark, Budget 2 s/Körper) | Messwerte bitgleich; **Prüfwerte** `abw_2d3d`/`abw_linie` können steigen | Konzept-Freigabe |
 | **P3b Schnittkanten über 5.000** | auch bei > 5.000 Kanten die Schnittkanten prüfen | `step_kantenkatalog.py` | mittel | TP-3.10 | große Rohre langsamer | Prüfwerte | eigene Freigabe (5.000-Grenze) |
 | **P4 Viewer toleranzgebunden** | Ebene „Alle Kanten“ mit Abweichungsgarantie, Kennzeichnung „vereinfacht“ | `step_kantenkatalog.py` (`anzeige_linie`), `step_viewer.py`, `step_viewer_fenster.py` | niedrig–mittel | TP-4.1–4.7 | nur mit `--netze-kanten`; mehr Punkte bei Wendeln | bitgleich (`l` unverändert) | Konzept-Freigabe |
-| **P5 Endentests** | Grenzfall-Prüfteile und Lagetests | `tests/erzeuge_*`, neue `tests/test_step_enden_grenzfaelle.py`, `tests/alle.py` | niedrig (nur Tests) | TP-5.x | Testlauf + ca. 2–4 min (LANGSAM-Liste möglich) | keine | Konzept-Freigabe |
+| **P5 Endentests** | Grenzfall-Prüfteile und Lagetests | `tests/erzeuge_*`, neue tests/test_step_enden_grenzfaelle.py (neu), `tests/alle.py` | niedrig (nur Tests) | TP-5.x | Testlauf + ca. 2–4 min (LANGSAM-Liste möglich) | keine | Konzept-Freigabe |
 | **P5b Endenkorrekturen** | nur wenn P5 rot | je Befund | hoch | je Befund | – | ja, je Befund | je Befund |
 
 Jedes Paket = eigener Branch und eigener Draft-PR, Version main + 1 beim Merge, Anleitung angepasst (bzw. Begründung),
