@@ -2395,6 +2395,8 @@ def kant_grund(m):
     n = str(m.get("normprofil") or "")
     if m.get("profilform") in ("L-Profil", "U-Profil", "C-Profil") and n.startswith(normprofile.KANT_REIHEN):
         return f"Standard-Kantprofil {n}: Profil für den Rohrlaser"
+    if m.get("profilform") == "C-Profil" and n.startswith(normprofile.HALFEN_NAME):
+        return f"{n} (Ankerschiene): Profil für den Rohrlaser, kein Rechteckrohr"
     if m.get("profilform") == "L-Profil" and (alternative(m) or {}).get("profilform") == "Blech gekantet":
         if ((blech(alternative(m)) or {}).get("abwicklung") or {}).get("scharf"):
             return "Winkel scharfkantig: L-Profil (Kantteil als Auswahl in der Spalte Art)"

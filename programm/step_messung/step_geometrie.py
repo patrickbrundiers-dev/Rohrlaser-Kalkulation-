@@ -29,6 +29,7 @@ Annahmen:
 """
 import math
 import os
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -198,7 +199,7 @@ class Teil:
         if oval:        # Ovalrohre (Importengine 20.11.2026): Kürzel wie profil_neu/optimierung.PROFILFORM
             return f"{oval} {f(self.abm_a)}x{f(self.abm_b)}x{f(self.wandstaerke)}"
         if self.normprofil and (self.profilform in ("U-Profil", rp_profile.FORM) + TRAEGER
-                                or self.normprofil.startswith(("Kant-", "U-Stahl"))):
+                                or self.normprofil.startswith(("Kant-", "U-Stahl", normprofile.HALFEN_NAME))):
             return self.normprofil
         if self.profilform == "I-/H-Träger":
             return f"I {f(self.abm_a)}x{f(self.abm_b)}x{f(self.stegdicke)}x{f(self.flanschdicke)}"
@@ -2591,6 +2592,8 @@ def _offen_auswerten(t, lok, aussen, passend, x0, y0, x1, y1, zmin, netz):
             t.stegdicke, t.flanschdicke = t.wandstaerke, tf
             t.hinweise = [h for h in t.hinweise if not h.startswith("Wandstärken verschieden")]
             t.sicherheit["wandstaerke"] = "sicher"
+    if t.profilform == "C-Profil" and not t.normprofil:
+        _halfenschiene(t, werte)
     if t.profilform in OFFEN_KALKULIERT:
         return _offen_konturen(t, lok, aussen, zmin, netz)
     t.sicherheit["konturen"] = "nicht ausgewertet"
@@ -4901,6 +4904,22 @@ def _rohrmass(g):
     return all(abs(v - round(v)) <= ROHR_GANZ_TOL for v in (g.abm_a, g.abm_b))
 
 
+def _halfenschiene(t, werte):
+    """C-Profil mit dicken, schrägen Lippen in den Maßen einer Halfenschiene (normprofile.halfenschiene): Normprofil
+    'Halfenschiene 40/22', kein offen gezeichnetes Rechteckrohr (Patrick 03.12.2026). Die ungleiche Wand gehört zur
+    Schiene (Lippen dicker als Steg und Flansche): Wandstärke = Steg, sicher."""
+    lippe = next((float(m.group(1)) for h in t.hinweise for m in [re.match(r"Abkantung ([0-9.]+) mm", h)] if m), 0.0)
+    if lippe <= 0 or not werte:
+        return
+    n = normprofile.halfenschiene(t.abm_a, t.abm_b, t.abm_a - 2 * lippe, min(werte), max(werte))
+    if not n:
+        return
+    t.normprofil = n
+    t.hinweise = [h for h in t.hinweise if not h.startswith("Wandstärke nicht einheitlich")]
+    t.hinweise.append(f"{n} erkannt (Ankerschiene, Schlitz {t.abm_a - 2 * lippe:.1f} mm)")
+    t.sicherheit["wandstaerke"] = "sicher"
+
+
 C_SCHLITZ_ROHR = 20.0    # mm: ein C mit Lippen ist nur bis zu diesem Schlitz ein offen gezeichnetes Rohr
 
 
@@ -4915,6 +4934,8 @@ def rohr_grund(t):
         return "Außenmaß keine ganze Zahl (kein Rohrmaß)"
     if any(abs(x - y) > 0.5 for x, y in zip(sorted((t.abm_a, t.abm_b)), sorted((g.abm_a, g.abm_b)))):
         return f"Rohr wäre größer als das Teil ({g.abm_a:g} × {g.abm_b:g} statt {t.abm_a:g} × {t.abm_b:g})"
+    if t.normprofil.startswith(normprofile.HALFEN_NAME):
+        return f"{t.normprofil} (Ankerschiene), kein Rohr"
     if t.profilform == "C-Profil" and (g.offene_seite or {}).get("breite", 0) > C_SCHLITZ_ROHR + 1e-6:
         return f"C mit Lippen, Schlitz über {C_SCHLITZ_ROHR:g} mm"
     return ""
