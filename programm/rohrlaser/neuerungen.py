@@ -36,7 +36,9 @@ NEUERUNGEN = [
                 "startet leer, Maße nur mit Quelle ([[normteilkatalog]]). Der STEP-Import gleicht jedes Teil mit dem "
                 "Katalog ab (Name und Maße mit Toleranz, Stufen exakt bis kein Treffer); ein nur an der Form erkanntes "
                 "Normteil ist ohne Katalogtreffer nicht mehr „sicher“, sondern „wahrscheinlich“. "
-                "<b>Lernen je Kunde</b>: gelernte Teileart und Zukauf-/Fertigungsteil gelten jetzt je Kunde (Lernzentrale: „Für alle Kunden "
+                "<b>Unterarten</b>: Dreh-, Fräs- und Kantteile zeigen ihre Unterart (Stufenwelle, Drehbund, Bundbuchse, "
+                "Fräsblock, Platte mit Taschen, Sonderkantteil …); runde Scheiben mit Bohrung oder Lochkreis stehen als "
+                "Ring/Flansch auf „mehrdeutig“. <b>Lernen je Kunde</b>: gelernte Teileart und Zukauf-/Fertigungsteil gelten jetzt je Kunde (Lernzentrale: „Für alle Kunden "
                 "freigeben“). Gleiches Teil heißt gleicher Fingerabdruck unabhängig von Lage und Drehung; andere "
                 "Bohrungslage oder Spiegelteil zählt als anderes Teil. Früher Gemerktes gilt weiter.",
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "

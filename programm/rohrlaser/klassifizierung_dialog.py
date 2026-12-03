@@ -79,7 +79,10 @@ class KlassifizierungDialog(QDialog):
         """Anzeige aus den Messwerten neu aufbauen."""
         k = self.k = step.klassifizierung(self.m)
         self.l_klasse.setText(f"<b>{k['klasse']}</b>" + (f" – {k['unterart']}" if k["unterart"] else ""))
-        self.l_zustand.setText(k["zustand"] + (f" (erkannt: {k['gemessen']})" if k["gemessen"] != k["klasse"] else ""))
+        from . import unterarten
+        self.l_zustand.setText(k["zustand"] + (f" (erkannt: {k['gemessen']})" if k["gemessen"] != k["klasse"] else "")
+                               + (f" – {k['unterart']}: {unterarten.MEHRDEUTIG[k['unterart']]}"
+                                  if k["zustand"] == step.KL_MEHRDEUTIG else ""))
         self.l_grund.setText(k["grund"] or "wie gemessen")
         kat = k.get("katalog") or {}
         self.l_katalog.setText(

@@ -2212,6 +2212,7 @@ def art_automatisch(m):
 # Zustand der Klassifizierung (A-2026-007 P1d) – als Wort, nie als Prozent (B13)
 KL_AUTOMATISCH, KL_GELERNT, KL_HAND = "automatisch erkannt", "wie gelernt", "von Hand"
 KL_NAEHERUNG, KL_NORMNAME, KL_PRUEFEN = "Näherung (Maße aus dem Hüllquader)", "Normteil laut Name", "prüfen"
+KL_MEHRDEUTIG = "mehrdeutig"        # A-2026-007 P3: Unterart passt zu zwei Klassen (Flansch, Ring)
 
 
 def _naeherung(m):
@@ -2228,9 +2229,10 @@ def _naeherung(m):
 
 
 def unterart(m):
-    """Unterart der Messung für die Anzeige „Klasse – Unterart“, z. B. 'Vierkantrohr', 'Kantteil', 'Drehteil'."""
-    form = m.get("profilform") or m.get("bauteiltyp") or ""
-    return "Kantteil" if form == "Blech gekantet" else "Blech eben" if form == "Blech" else form
+    """Unterart der Messung für die Anzeige „Klasse – Unterart“, z. B. 'Vierkantrohr', 'Kantteil', 'Stufenwelle',
+    'Fräsblock' (Dreh-/Fräs-/Kantteile seit A-2026-007 P3: unterarten.py)."""
+    from . import unterarten
+    return unterarten.unterart(m)
 
 
 def klassifizierung(m):
@@ -2238,6 +2240,7 @@ def klassifizierung(m):
     unterart, zustand (KL_…), quelle, grund, gemessen (automatisch erkannte Klasse), kandidaten (je Klasse: klasse,
     unterart, messbar, aktuell, grund, text), verlauf (Artwechsel: von, nach, weg, zeit)). Die Messwerte bleiben
     unverändert; nur Lesen."""
+    from . import unterarten
     from .zukaufteile import nur_als_zukauf_gemessen
     klasse = art_gruppe(m)
     gemessen = m.get("_art_gemessen") or klasse
@@ -2249,6 +2252,8 @@ def klassifizierung(m):
         zustand = KL_NAEHERUNG
     elif m.get("pruefstatus") == "prüfen" or m.get("ersatz") == "1":
         zustand = KL_PRUEFEN
+    elif unterart(m) in unterarten.MEHRDEUTIG:
+        zustand = KL_MEHRDEUTIG
     else:
         zustand = KL_AUTOMATISCH
     quelle = {KL_HAND: "Hand", KL_GELERNT: "gelernt", KL_NORMNAME: "Bauteilname"}.get(zustand, "Messung")
