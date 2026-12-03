@@ -52,8 +52,8 @@ _hier = str(Path(__file__).resolve().parent)
 if _hier not in sys.path:
     sys.path.insert(0, _hier)
 # gemeinsam mit der Messung (C-2026-002 Paket 1b): große Dateien ohne die zwei langsamen Prüfungen lesen
-from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, schnell_einstellen  # noqa: E402,F401
-SCHNELL_STAND = 2           # 2: Tabelle nach ReadFile vollständig gesetzt (vorher wirkte sie nie): Teil des Schlüssels
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einstellen  # noqa: E402,F401
+SCHNELL_STAND = 3           # 3: nach ReadFile vollständig gesetzt, ungültig → voll neu (Paket 1b): Teil des Schlüssels
 
 
 def _ocp_version():
@@ -148,10 +148,14 @@ def lesen(pfad):
         r = STEPControl_Reader()
     if r.ReadFile(str(pfad)) != IFSelect_RetDone:
         raise ValueError("Datei nicht lesbar (leer, kein STEP/IGES oder Syntaxfehler)")
-    if endung not in ENDUNGEN_IGES:
-        schnell_einstellen(r, pfad)         # nach ReadFile, vollständige Tabelle (wie die Messung)
+    schnell = endung not in ENDUNGEN_IGES and schnell_einstellen(r, pfad)   # nach ReadFile, wie die Messung
     r.TransferRoots()
     form = r.OneShape()
+    if schnell and not form_gueltig(form):      # wie die Messung: ungültig schnell gelesen → voll neu lesen
+        r = STEPControl_Reader()
+        r.ReadFile(str(pfad))
+        r.TransferRoots()
+        form = r.OneShape()
     if form is None or form.IsNull():
         raise ValueError("Datei ohne Geometrie")
     return form

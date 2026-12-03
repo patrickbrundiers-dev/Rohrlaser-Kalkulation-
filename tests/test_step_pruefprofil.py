@@ -130,6 +130,23 @@ def _():
     assert form is not None and not form.IsNull()
 
 
+@fall("TP-1b.4 Schnell gelesen ungültig (sich kreuzende Kontur): voll neu gelesen, Messung wie bisher (Variante c)")
+def _():
+    datei = HIER / "step_pruefung" / "P07_Prisma_Kontur_kreuzt.step"
+    normal = messen(datei)
+    alt = sh.GROSS_AB_MB
+    sh.GROSS_AB_MB = 0
+    try:
+        schnell = messen(datei)
+    finally:
+        sh.GROSS_AB_MB = alt
+    pp = schnell[0].pruefung_datei["pruefprofil"]
+    assert pp.get("nachgelesen") is True and pp["shapefix"] == "vollständig" and "neu gelesen" in pp["grund"], pp
+    assert schnell[0].pruefung_datei["kantenzahl"] == normal[0].pruefung_datei["kantenzahl"]
+    assert [(t.laenge, t.konturen_liste, t.qualitaet["status"]) for t in schnell] == \
+        [(t.laenge, t.konturen_liste, t.qualitaet["status"]) for t in normal]
+
+
 @fall("TP-1.3 Rückfall ohne Baugruppenstruktur wird ausgewiesen (Hinweis, keine Einschränkung)")
 def _():
     alt = g._caf_uebertragen

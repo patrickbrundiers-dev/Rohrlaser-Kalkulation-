@@ -261,7 +261,7 @@ def _konsole_mitschneiden(fn):
     return erg, re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
-from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
 
 
 def _grosse_datei_einstellen(leser, pfad):
@@ -334,7 +334,7 @@ def leser_art(pfad):
     return endung or "STEP"
 
 
-def lies_step_info(pfad):
+def lies_step_info(pfad, _voll=False):
     """Liest eine STEP-Datei. Ergebnis: (Körper, Info). Körper = Liste (Art, Shape) mit Art 'Volumenkörper',
     'aus Flächenmodell genäht' (geschlossene Fläche zu Volumen gemacht) oder 'Flächenmodell offen' (nicht messbar).
     Info: einheit, meldungen (Fehler/Warnungen des Lesers), baugruppe (mehrere Körper). Nichts wird still verworfen:
@@ -362,7 +362,7 @@ def lies_step_info(pfad):
         caf, r = None, STEPControl_Reader()
     uhr = time.monotonic()
     status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
-    _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile; CAF-Leser hat eigene Werte
+    schnell = not _voll and _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
     fehler = [z.strip(" *") for z in ausgabe.splitlines() if "ERR" in z or "Fail" in z]
     if status != IFSelect_RetDone:
@@ -388,10 +388,18 @@ def lies_step_info(pfad):
         if caf is not None:         # Übertragung abgebrochen: neu lesen ohne Struktur
             r = STEPControl_Reader()
             r.ReadFile(str(pfad))
-            _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
+            schnell = not _voll and _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
             rueckfall = True
         r.TransferRoots()
     shape = r.OneShape()
+    if schnell and not form_gueltig(shape):
+        # C-2026-002 Paket 1b, Variante c: ohne die zwei Prüfungen ungültig (z. B. sich kreuzende Kontur) – dann mit
+        # voller Heilung neu lesen, damit die Messung dieselbe Form sieht wie bisher
+        koerper, info = lies_step_info(pfad, _voll=True)
+        info["pruefprofil"]["nachgelesen"] = True
+        info["pruefprofil"]["grund"] = "schnell gelesen ungültig: mit voller Heilung neu gelesen"
+        info["phasen"]["schnell_verworfen_s"] = time.monotonic() - uhr
+        return koerper, info
     phasen["uebertragen_s"] = time.monotonic() - uhr    # in Körper umwandeln und dabei heilen (ShapeFix)
     koerper = [("Volumenkörper", TopoDS.Solid(x)) for x in _liste(shape, TopAbs_SOLID)]
     # Flächen außerhalb von Volumenkörpern (Flächenmodelle): zusammennähen, geschlossene Schalen werden Volumen

@@ -13,6 +13,11 @@ Deshalb hier eine gemeinsame Einstellung für Messung (step_geometrie) und 3D-Vo
 - ohne ``DE_ShapeFixParameters`` (ältere OpenCascade-Version) nichts setzen: dann volle Heilung wie bisher, nie eine
   unvollständige Tabelle.
 
+Variante c (Vergleich 03.12.2026: P07 mit sich kreuzender Kontur wurde ohne die zwei Prüfungen anders geheilt, 16
+statt 12 Kanten, alle anderen 170 Prüfdateien und eine 26-MB-Datei bitgleich): nach dem schnellen Übertragen prüft
+``form_gueltig`` die Form (BRepCheck_Analyzer); ist sie ungültig, liest der Aufrufer mit voller Heilung neu. Gültige
+Formen sind die, bei denen die zwei Prüfungen nichts zu reparieren hatten.
+
 Die zwei Prüfungen suchen sich kreuzende Kanten innerhalb einer Fläche; ihr Aufwand wächst quadratisch mit den Kanten
 je Fläche (26-MB-Rohr mit 6.000 Bohrungen: Übertragen 131 s mit, 5,5 s ohne). Was tatsächlich lief, liest
 step_geometrie.leseprofil aus dem Leser zurück (Paket 1).
@@ -43,6 +48,16 @@ def schnell_tabelle(gelesen):
         return w
     except Exception:  # noqa: BLE001 – ältere OpenCascade-Version: wie bisher
         return None
+
+
+def form_gueltig(form):
+    """True, wenn die übertragene Form gültig ist (BRepCheck_Analyzer, auch sich kreuzende Kanten einer Fläche).
+    26-MB-Rohr mit 6.000 Bohrungen: etwa 9 s gegen 137 s gesparte Heilung. Fehler beim Prüfen gelten als ungültig."""
+    try:
+        from OCP.BRepCheck import BRepCheck_Analyzer
+        return form is not None and not form.IsNull() and BRepCheck_Analyzer(form).IsValid()
+    except Exception:  # noqa: BLE001 – im Zweifel voll heilen
+        return False
 
 
 def schnell_einstellen(leser, pfad):
