@@ -37,7 +37,7 @@ import pickle
 import time
 from pathlib import Path
 
-LESER_STAND = 6                 # 6: Prüfprofil des Lesers in info (C-2026-002 Paket 1, 03.12.2026)
+LESER_STAND = 7                 # 7: Schnellmodus ab 20 MB wirkt (C-2026-002 Paket 1b); 6: Prüfprofil (Paket 1)
 AB_S = 0.0                  # s: erst ab dieser Lesedauer merken (0 = immer, siehe Bitgleichheit)
 UMGEBUNG = "STEP_LESECACHE"     # Ordner (vom Messprogramm gesetzt, gilt so auch in den Messprozessen)
 ENDUNGEN = (".step", ".stp", ".igs", ".iges")

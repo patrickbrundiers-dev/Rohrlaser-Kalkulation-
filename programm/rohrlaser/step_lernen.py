@@ -6,7 +6,7 @@ Kunden gilt es erst, wenn es in der Lernzentrale freigegeben ist (Zeile mit Kund
 Fingerabdruck v2 der Messung (step.lern_kennung: lage- und drehunabhängig, unterscheidet Bohrungslage und
 Spiegelteile); Teile aus Messungen vor 1.32 lernen mit dem alten Schlüssel.
 
-Altbestand: die globalen Einstellungen step_art_gelernt / step_zukauf_gelernt (bis 0.9.632) werden weiter gelesen
+Altbestand: die globalen Einstellungen step_art_gelernt / step_zukauf_gelernt (bis 0.9.633) werden weiter gelesen
 (Hinweis „alt, alle Kunden“), aber nicht mehr beschrieben; eine neue Entscheidung zum selben Teil geht in die Tabelle
 und gilt dann vor dem Altbestand. Nichts wird still gelöscht (Vergessen in der Lernzentrale).
 
