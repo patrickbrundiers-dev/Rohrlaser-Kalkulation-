@@ -17787,8 +17787,8 @@ def kapitel_admin_datenbank(i):
             "(Server-Installation, Arbeitsplatz, Administration, Fehlersuche, Notfall).",
             "<b>Notbetrieb bei Server- oder Netzausfall</b> (seit 0.9.615, Plan B): Jeder Arbeitsplatz legt im "
             "Hintergrund regelmäßig einen <b>Spiegel</b> der Serverdaten in <i>Daten\\Notbetrieb\\Spiegel</i> ab "
-            "(eine Minute nach dem Start, dann nach der Einstellung <i>Serverbetrieb: Spiegel für den Notbetrieb alle … "
-            "Stunden (0 = aus)</i>, Vorgabe 2; die Arbeit wartet nie darauf; sofort über die Statusanzeige unten "
+            "(eine Minute nach dem Start, dann nach der Einstellung <i>Serverbetrieb: Abstand der Spiegel für den "
+            "Notbetrieb in Stunden (0 = aus)</i>, Vorgabe 2; die Arbeit wartet nie darauf; sofort über die Statusanzeige unten "
             "rechts → <i>Spiegel jetzt erstellen</i>). Ist der Server beim "
             "Start nicht erreichbar, Kürzel und Passwort eingeben und <i>Im Notbetrieb arbeiten …</i> wählen: Die "
             "Anmeldung gilt ohne Server <b>14 Tage</b> seit der letzten Anmeldung am Server (gemerkt wird nur ein an "

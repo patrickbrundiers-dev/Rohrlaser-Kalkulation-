@@ -2355,7 +2355,7 @@ EINSTELLUNGEN = (
     Einstellung("teilen_sicherung", "Sicherung beim Beenden auch im gemeinsamen Ordner",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
     # Plan B Server-/Netzausfall (Patrick 02.12.2026): Spiegel der Serverdaten für den Notbetrieb (notbetrieb.py)
-    Einstellung("notbetrieb_spiegel_std", "Serverbetrieb: Spiegel für den Notbetrieb alle … Stunden (0 = aus)",
+    Einstellung("notbetrieb_spiegel_std", "Serverbetrieb: Abstand der Spiegel für den Notbetrieb in Stunden (0 = aus)",
                 "Benutzer", "ganz", 2, 0, 24),
     # Serverversion S3 (26.11.2026): Pfad der Ablage am Server trägt der Verwalter ein (Fenster Server); hier nur,
     # wenn dieser Arbeitsplatz die Freigabe unter einem anderen Pfad erreicht
