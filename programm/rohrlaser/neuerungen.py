@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.621", "<b>Anfragen: keine Mail geht mehr verloren, wenn das Anlegen der Anfrage abbricht</b>: Brach das "
+                "Anlegen einer Anfrage mittendrin ab (Absturz, Netz- oder Serverausfall), blieb die Mail bisher für "
+                "immer gesperrt und wurde nie zur Anfrage. Jetzt entsteht die Anfrage in einem Schritt: die Dateien "
+                "liegen zuerst in einem Vorbereitungsordner, erst danach gilt die Anfrage als angelegt. Ein "
+                "Abbruch davor hinterlässt nichts, der nächste Abruf legt sie neu an; ein Abbruch danach wird beim "
+                "nächsten Abruf fertiggestellt. Alte gesperrte Mails aus früheren Versionen werden nach 15 Minuten "
+                "freigegeben und angelegt. Mehrere Arbeitsplätze, die dieselbe Mail gleichzeitig holen, bekommen "
+                "weiterhin genau eine Anfrage.",
+     "Anfragen: Abbruch beim Anlegen sperrt keine Mail mehr, nächster Abruf stellt fertig"],
     ["0.9.620", "<b>STEP-Import sagt, ob alle Prüfungen gelaufen sind</b> (Entwicklungsauftrag C-2026-002, Paket 1): Die "
                 "Geometrieprüfung in der Importanalyse nennt je Körper den <b>Prüfumfang</b>. Wurde eine Prüfung "
                 "ausgelassen – etwa der Vergleich 3D-Kurve gegen Flächenkurve bei Rohren mit über 5.000 Kanten –, steht "
