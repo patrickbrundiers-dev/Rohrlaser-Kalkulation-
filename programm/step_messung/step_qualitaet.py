@@ -420,7 +420,8 @@ def reparatur_probe(shape, unsicherheit=None):
     prot["schritte"] = _reparatur_schritte(fix)                         # C-2026-002 Paket 2
     prot["ersetzt"] = _ersetzt(shape, kopierer, fix)
     prot["lokal"] = lokale_verschiebung(shape, kopierer, fix)           # C-2026-002 Paket 2b
-    lokal_ok = prot["lokal"]["bestimmt"] and prot["lokal"]["max_mm"] <= SICHER_LOKAL
+    lokal_ok = prot["lokal"]["bestimmt"] and prot["lokal"]["max_mm"] <= SICHER_LOKAL \
+        and not prot["lokal"].get("entfernt_lang")
     sicher = n_gueltig and koerper is not None and n_offen == 0 and dh is not None and dh <= SICHER_HUELLE \
         and (dv <= SICHER_VOLUMEN or v_falsch) and df <= SICHER_VOLUMEN and n_tol <= REPARATUR_MAX_TOL and lokal_ok
     # falsch orientierte Flächen: das Volumen VOR der Reparatur ist ohne Bedeutung (Vorzeichen je Fläche), es zählen
@@ -430,7 +431,8 @@ def reparatur_probe(shape, unsicherheit=None):
     elif n_gueltig and koerper is not None and dh is not None and dh <= MIT_ABWEICHUNG_HUELLE:
         lok = prot["lokal"]
         grund = (f", Kante um bis {lok['max_mm']:.4f} mm verschoben" if lok["bestimmt"] and lok["max_mm"] > SICHER_LOKAL
-                 else ", lokale Verschiebung nicht bestimmbar" if not lok["bestimmt"] else "")
+                 else ", lokale Verschiebung nicht bestimmbar" if not lok["bestimmt"]
+                 else f", {lok['entfernt_lang']} Kante(n) entfernt" if lok.get("entfernt_lang") else "")
         prot.update(klasse=2, text=f"reparierbar mit Abweichung (Hülle {dh:.4f} mm, Volumen {dv * 100:.3f} %{grund}): "
                                    "nicht automatisch übernommen")
     else:
@@ -480,14 +482,18 @@ def lokale_verschiebung(shape, kopierer, fix):
     """Größte Verschiebung einer Kante zwischen Original und reparierter Kopie (C-2026-002 Paket 2b, B4-5): je Kante
     des Originals LOKAL_STELLEN Punkte auf der Kurve, Abstand zur Kante, die nach der Reparatur an ihrer Stelle steht
     (ShapeBuild_ReShape der Reparatur). Globale Kennwerte (Hülle, Volumen) sehen eine verschobene Bohrung nicht.
-    Ergebnis dict(max_mm, kanten, entfernt, entartet, bestimmt). Über LOKAL_KANTEN_MAX Kanten oder bei Fehlern nicht bestimmt."""
+    Ergebnis dict(max_mm, kanten, entfernt, entfernt_lang, entartet, bestimmt). Über LOKAL_KANTEN_MAX Kanten oder bei
+    Fehlern nicht bestimmt. Eine entfernte Kante hat keinen Nachfolger, an dem sich ihre Verschiebung messen ließe
+    (Codex #793): nur entartete oder höchstens SICHER_LOKAL lange Kanten (Reparatur kleiner Kanten) bleiben ohne Folge;
+    jede längere zählt in entfernt_lang, und Klasse 1 ist dann ausgeschlossen."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.GCPnts import GCPnts_AbscissaPoint
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.BRep import BRep_Tool
     from OCP.TopAbs import TopAbs_EDGE
     from OCP.TopoDS import TopoDS
-    out = dict(max_mm=0.0, kanten=0, entfernt=0, entartet=0, bestimmt=False)
+    out = dict(max_mm=0.0, kanten=0, entfernt=0, entfernt_lang=0, entartet=0, bestimmt=False)
     try:
         kanten = _teile(shape, TopAbs_EDGE)
         out["kanten"] = len(kanten)
@@ -499,6 +505,9 @@ def lokale_verschiebung(shape, kopierer, fix):
             ziel = ctx.Value(kopierer.ModifiedShape(e))
             if ziel.IsNull():
                 out["entfernt"] += 1
+                if not BRep_Tool.Degenerated_s(TopoDS.Edge(e)) and \
+                        GCPnts_AbscissaPoint.Length_s(BRepAdaptor_Curve(TopoDS.Edge(e))) > SICHER_LOKAL:
+                    out["entfernt_lang"] += 1
                 continue
             if BRep_Tool.Degenerated_s(TopoDS.Edge(e)):     # Kante ohne Länge (Pol einer Kugel o. ä.)
                 out["entartet"] += 1

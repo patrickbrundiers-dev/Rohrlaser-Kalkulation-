@@ -778,6 +778,8 @@ def herkunft_texte(h):
         if lok:
             teile.append(f"größte Kantenverschiebung {lok['max_mm']:.4f} mm" if lok.get("bestimmt")
                          else "Kantenverschiebung nicht bestimmt")
+            if lok.get("entfernt_lang"):
+                teile.append(f"{lok['entfernt_lang']} Kante(n) ohne Nachfolger entfernt")
         z.append(": ".join(teile[:2]) + ("; " + "; ".join(teile[2:]) if len(teile) > 2 else ""))
     z.append(f"Gemessen mit: {h.get('gemessen_mit')}")
     return z
