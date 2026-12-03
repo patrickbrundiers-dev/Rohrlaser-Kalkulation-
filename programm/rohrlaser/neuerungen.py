@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.622", "<b>STEP-Import zeigt, woher die gemessene Geometrie kommt</b> (Entwicklungsauftrag C-2026-002, "
+                "Pakete 2 und 2b): Das Prüfprotokoll der Importanalyse nennt je Körper die <b>Herkunft</b>: Leser und "
+                "Heilung, Genauigkeit laut Datei, Toleranz danach, die Meldungen der Heilung beim Einlesen (etwa "
+                "korrigierte Flächenrichtung), das Nähen bei Flächenmodellen und bei einer Reparatur-Probe die "
+                "angewendeten Schritte. Neu prüft die Reparatur-Probe außerdem jede Kante einzeln: <b>Klasse 1</b> "
+                "(automatisch sicher) gibt es nur noch, wenn sich keine Kante um mehr als 0,001 mm verschiebt – eine "
+                "verschobene Bohrung fiel bisher nicht auf, weil die Hülle gleich bleibt. Nur dann misst der Import "
+                "einen ungültigen Körper mit der reparierten Kopie; alle übrigen Maße bleiben gleich "
+                "([[geometriepruefung]]).",
+     "STEP-Prüfprotokoll mit Herkunft der Geometrie, Reparatur-Probe prüft jede Kante"],
     ["0.9.621", "<b>Große STEP-Dateien wirklich schneller eingelesen</b> (Entwicklungsauftrag C-2026-002, Paket 1b): Ab "
                 "20 MB sollte das Einlesen seit 0.9.135 zwei langsame Prüfungen auf sich kreuzende Kanten weglassen. "
                 "Das wirkte mit der aktuellen OpenCascade-Version nie, weil die Einstellung beim Öffnen der Datei "

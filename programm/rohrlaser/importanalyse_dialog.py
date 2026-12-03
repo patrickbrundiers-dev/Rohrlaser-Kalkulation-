@@ -688,6 +688,7 @@ def protokoll_html(z):
         out.append(f"Liegt deckungsgleich auf Körper {q['doppelt_zu']}.")
     out += kanten_zeilen(q.get("kantenkatalog"))
     out += umfang_zeilen(q)
+    out += herkunft_zeilen(q)
     for h in q.get("hinweise") or ():
         out.append("• " + h)
     return "<br>".join(out)
@@ -706,6 +707,66 @@ def umfang_zeilen(q):
     for e in liste:
         out.append(f"{'⚠' if e.get('ebene') == 'Einschränkung' else 'ℹ'} {html.escape(e.get('text') or '')}")
     return out
+
+
+def herkunft_zeilen(q):
+    """Herkunft der gemessenen Geometrie (C-2026-002 Paket 2) als Zeilen des Prüfprotokolls."""
+    z = herkunft_texte(q.get("herkunft"))
+    return ["Herkunft:"] + [f"· {html.escape(x)}" for x in z] if z else []
+
+
+def _komma(x):
+    return f"{x:g}".replace(".", ",") if isinstance(x, (int, float)) else "?"
+
+
+def herkunft_texte(h):
+    """Herkunft (step_qualitaet.herkunft, C-2026-002 Paket 2) als Textzeilen: Einlesen, Vorgaben, Heilung, Nähen,
+    Reparatur, gemessen mit."""
+    if not h:
+        return []
+    z = []
+    g = h.get("datei_genauigkeit_mm")
+    lesen = f"Eingelesen mit {h.get('leser') or '?'}, Heilung {h.get('shapefix') or 'unbekannt'}"
+    if h.get("nachgelesen"):
+        lesen += " (schnelles Einlesen verworfen)"
+    if g:
+        lesen += f", Genauigkeit laut Datei {g:.3g} mm"
+    if h.get("toleranz_gelesen_mm") is not None:
+        lesen += f", Toleranz danach bis {h['toleranz_gelesen_mm']:.3g} mm"
+    z.append(lesen)
+    v = h.get("vorgaben") or {}
+    if v:
+        modus = "laut Datei" if v.get("read.precision.mode") == "File" else \
+            f"{v.get('read.precision.mode', '?')} {_komma(v.get('read.precision.val'))} mm"
+        z.append(f"Lesegenauigkeit {modus}, Höchstwert {_komma(v.get('read.maxprecision.val'))} mm "
+                 f"({v.get('read.maxprecision.mode', '?')}"
+                 + (": darf zur Gültigkeit überschritten werden)" if v.get("read.maxprecision.mode") == "Preferred"
+                    else ")"))
+    hl = h.get("heilung_lesen")
+    if hl and (hl.get("warnungen") or hl.get("fehler")):
+        texte = "; ".join(f"{n}× {t}" for t, n in list((hl.get("texte") or {}).items())[:3])
+        z.append(f"Heilung beim Einlesen ({'dieser Körper' if hl.get('bezug') == 'Körper' else 'ganze Datei'}): "
+                 f"{hl.get('warnungen', 0)} Warnung(en), {hl.get('fehler', 0)} Fehler" + (f" – {texte}" if texte else ""))
+    n = h.get("naehen")
+    if n:
+        z.append(f"Aus {n.get('flaechen')} Flächen genäht (Toleranz {_komma(n.get('toleranz'))} mm): {n.get('schalen')} "
+                 f"Schale(n), {n.get('koerper')} Volumenkörper, {n.get('offen')} offen"
+                 + (", natürliche Flächengrenze wieder entfernt" if n.get("natuerliche_grenze_entfernt") else ""))
+    r = h.get("reparatur")
+    if r:
+        teile = [f"Reparatur-Probe Klasse {r.get('klasse')}"]
+        if r.get("schritte"):
+            teile.append(", ".join(r["schritte"]))
+        e = {k: v for k, v in (r.get("ersetzt") or {}).items() if isinstance(v, int) and v}
+        if e:
+            teile.append("ersetzt: " + ", ".join(f"{v} {k}" for k, v in e.items()))
+        lok = r.get("lokal") or {}
+        if lok:
+            teile.append(f"größte Kantenverschiebung {lok['max_mm']:.4f} mm" if lok.get("bestimmt")
+                         else "Kantenverschiebung nicht bestimmt")
+        z.append(": ".join(teile[:2]) + ("; " + "; ".join(teile[2:]) if len(teile) > 2 else ""))
+    z.append(f"Gemessen mit: {h.get('gemessen_mit')}")
+    return z
 
 
 def kanten_zeilen(k):

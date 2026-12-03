@@ -191,6 +191,12 @@ Versionen von SCHEMA_VERSION:
   leser STEPCAFControl/STEPControl, rueckfall, dateigroesse_mb, shapefix vollständig/beschleunigt/unbekannt – aus dem
   Leser zurückgelesen –, ausgelassen, grund, parameter). Im Netz "ka" trägt eine nicht geprüfte Kante (über
   MAX_KANTEN_2D3D) "pruefung_2d3d": false.
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; C-2026-002 Paket 2/2b Heilungsprotokoll): je Körper in
+  "geometriepruefung" "herkunft" (step_qualitaet.herkunft: datei_genauigkeit_mm, leser, shapefix, nachgelesen,
+  toleranz_gelesen_mm, heilung_lesen {warnungen, fehler, texte, bezug Körper/Datei}, naehen {toleranz, flaechen,
+  schalen, koerper, offen, natuerliche_grenze_entfernt}, reparatur {klasse, schritte, ersetzt, lokal}, gemessen_mit,
+  vorgaben, protokoll_umfang); in "reparatur" zusätzlich "schritte", "ersetzt" und "lokal" {max_mm, kanten, entfernt,
+  bestimmt}: Klasse 1 nur bei bestimmter Kantenverschiebung bis SICHER_LOKAL.
 """
 from datetime import datetime
 
