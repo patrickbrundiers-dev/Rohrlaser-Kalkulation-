@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.621", "<b>Halfenschiene im STEP-Import erkannt</b>: Eine Halfenschiene (Ankerschiene mit dicken, schrägen "
+    ["0.9.619", "<b>Halfenschiene im STEP-Import erkannt</b>: Eine Halfenschiene (Ankerschiene mit dicken, schrägen "
                 "Lippen, z. B. 39,5 × 23 mit Schlitz 18) kam als „C-Profil 39,5x23x2,6“ mit unsicherer Wandstärke und "
                 "musste von Hand umgestellt werden. Jetzt heißt sie <i>Halfenschiene 40/22</i> (Größen 28/15 bis 72/48, "
                 "siehe [[step]]), die Wandstärke gilt als sicher, und ein Rechteckrohr steht dafür nicht mehr zur Wahl. "
