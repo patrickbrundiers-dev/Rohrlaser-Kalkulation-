@@ -278,16 +278,32 @@ def _sha256(pfad):
 
 
 def spiegel_vorbereiten(db):
-    """Im Faden der Oberfläche (braucht die Verbindung): alles, was der Hintergrund für pg_dump braucht."""
+    """Im Faden der Oberfläche, ohne Netz (Codex-Hinweis #769: ein hängender Server darf die Oberfläche nicht
+    aufhalten): Zugang und Angaben. Rolle, unlesbare Tabellen und Tabellenliste holt spiegel_schreiben im Hintergrund
+    über eine eigene Verbindung (spiegel_abfragen)."""
     from . import pg_abbild
     v = pg_abbild._v(db.con)
-    rolle, ohne = pg_abbild._rolle_und_unlesbar(db.con, v)
     s = db.server
-    return dict(befehl_ziel=pg_abbild._ziel(v), umgebung=pg_abbild._umgebung(v), rolle=rolle, ohne=ohne,
-                tabellen=[t for t in v.tabellen() if t not in ohne],
+    return dict(befehl_ziel=pg_abbild._ziel(v), umgebung=pg_abbild._umgebung(v),
+                zugang=dict(getattr(v, "zugang", None) or {}), passwort=getattr(v, "_passwort", None),
                 angaben=dict(server=getattr(s, "name", "") or getattr(s, "host", ""), host=getattr(s, "host", ""),
                              kuerzel=getattr(s, "kuerzel", ""), platz=getattr(s, "platz", ""),
                              recht="lesen" if getattr(s, "nur_lesen", False) else "bearbeiten"))
+
+
+def spiegel_abfragen(vorbereitet):
+    """Hintergrund: eigene Verbindung zum Server (nie die der Oberfläche), Rolle, unlesbare und alle Tabellen."""
+    from . import db_verbindung, pg_abbild
+    v = vorbereitet
+    if "tabellen" in v:
+        return v
+    con = db_verbindung.PostgresVerbindung(v["zugang"], v["passwort"], nur_lesen=True)
+    try:
+        rolle, ohne = pg_abbild._rolle_und_unlesbar(con, con)
+        tabellen = [t for t in con.tabellen() if t not in ohne]
+    finally:
+        con.schliessen()
+    return dict(v, rolle=rolle, ohne=ohne, tabellen=tabellen)
 
 
 def spiegel_schreiben(daten, vorbereitet, programm=None, schema=None, jetzt=None):
@@ -304,7 +320,7 @@ def spiegel_schreiben(daten, vorbereitet, programm=None, schema=None, jetzt=None
         raise OSError(f"Spiegel ausgelassen: nur {frei:.1f} GB frei")
     ziel = o / f"spiegel_{jetzt:%Y-%m-%d_%H%M%S}.pgdump"
     neu = ziel.with_name(ziel.name + ".neu")
-    v = vorbereitet
+    v = spiegel_abfragen(vorbereitet)
     r = pg_lokal._lauf([pg_abbild._programm("pg_dump"), *v["befehl_ziel"], "-Fc", "-Z", "6", "--no-owner",
                         "--no-privileges", *([f"--role={v['rolle']}"] if v["rolle"] else []),
                         *[f"--exclude-table=public.{t}" for t in v["ohne"]], "-f", str(neu)],
@@ -546,6 +562,17 @@ def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
     z = zustand(daten)
     nb_db.notbetrieb = z
     ae = aenderungen(nb_db, z)
+    # Neue Angebote mit vorläufiger Nummer: endgültige Nummern vom Server VOR dem Übertragen, je Familie gemeinsam
+    # (V-PB-1 und seine Fassung V-PB-1-2 -> 2026-00042 und 2026-00042-2, Fassungsbezüge mit; Codex-Hinweis #769).
+    # Die Notbetriebs-Datenbank trägt dann schon die endgültigen Nummern; ein Abbruch danach schadet nicht.
+    vorl = [a["id"] for a in ae["angebote"] if a["art"] == NEU and nummern.vorlaeufig(a["nummer"])
+            and server_db.con.execute("SELECT 1 FROM angebote WHERE uid=?", (a["uid"],)).fetchone() is None]
+    umbenannt = []
+    for aid in vorl:
+        if nummern.vorlaeufig(nb_db.con.execute("SELECT nummer FROM angebote WHERE id=?", (aid,)).fetchone()[0]):
+            umbenannt += nummern.endgueltig(nb_db, angebot_id=aid, quelle=server_db)
+    if umbenannt:
+        ae = aenderungen(nb_db, z)
     kuerzel = server_db.server.kuerzel
     arten_s = _arten(server_db.con)
     karte_nb = teilen._uid_karte(nb_db.con, "zukauf_artikel")

@@ -209,6 +209,8 @@ try:
     vorl = nummern.neue_nummer(nbdb)
     assert nummern.vorlaeufig(vorl) and vorl.startswith("V-AB-"), vorl
     n1 = nbdb.angebot_neu(dict(kunde="Neu im Notbetrieb", nummer=vorl, bearbeiter="AB"))
+    n1f = nbdb.angebot_fassung(n1)              # Fassung V-AB-1-2: Familie bekommt gemeinsam die endgültige Nummer
+    assert nbdb.angebot(n1f)["nummer"] == vorl + "-2"
     id_nb = {a["nummer"]: a["id"] for a in nbdb.angebote()}
     with nbdb.con:
         nbdb.con.execute("UPDATE angebote SET kunde=? WHERE id=?", ("Kunde A1 offline geändert", id_nb[nr["A1"]]))
@@ -216,12 +218,12 @@ try:
         nbdb.con.execute("DELETE FROM angebote WHERE id=?", (id_nb[nr["A3"]],))
     ae = nb.aenderungen(nbdb)
     arten = {a["nummer"]: a["art"] for a in ae["angebote"]}
-    assert arten == {vorl: nb.NEU, nr["A1"]: nb.GEAENDERT, nr["A2"]: nb.GEAENDERT, nr["A3"]: nb.GELOESCHT}, arten
-    assert nb.offen(nbdb) == 3
+    assert arten == {vorl: nb.NEU, vorl + "-2": nb.NEU, nr["A1"]: nb.GEAENDERT, nr["A2"]: nb.GEAENDERT, nr["A3"]: nb.GELOESCHT}, arten
+    assert nb.offen(nbdb) == 4
     nbdb.schliessen()
     datenspeicher.alle_stoppen()
     nbdb = nb.oeffnen(daten2)       # Neustart: alles da
-    assert nbdb.angebot(n1)["kunde"] == "Neu im Notbetrieb" and nb.offen(nbdb) == 3
+    assert nbdb.angebot(n1)["kunde"] == "Neu im Notbetrieb" and nb.offen(nbdb) == 4
     # Oberfläche im Notbetrieb: Statusanzeige mit Klartext, keine Umstellung der Betriebsart
     from PySide6.QtWidgets import QApplication
     from rohrlaser import notbetrieb_fenster, server_dialog
@@ -231,9 +233,9 @@ try:
     f = Hauptfenster(nbdb, stumm=True)
     assert f.anmeldung_beim_start()
     knopf = notbetrieb_fenster.einrichten(f)
-    assert knopf is not None and "NOTBETRIEB" in knopf.text() and "3 nicht übertragen" in knopf.text(), knopf.text()
+    assert knopf is not None and "NOTBETRIEB" in knopf.text() and "4 nicht übertragen" in knopf.text(), knopf.text()
     kurz, _farbe, zeilen = notbetrieb_fenster.zustand(f)
-    assert any("Übertragung ausstehend: 3" in z for z in zeilen) and any("Offline-Anmeldung" in z for z in zeilen)
+    assert any("Übertragung ausstehend: 4" in z for z in zeilen) and any("Offline-Anmeldung" in z for z in zeilen)
     assert "vorläufige Nummer" in notbetrieb_fenster.start_hinweis(nbdb)
     text = f.datenspeicher_anzeigen()
     assert text
@@ -286,7 +288,9 @@ try:
     ok("Oberfläche Serverbetrieb: Hinweis Übertragung ausstehend, Spiegel im Hintergrund, Abstand einstellbar (0 = aus)")
     nbdb = nb.oeffnen(daten2)
     b = nb.uebertragen(daten2, nbdb, db2)
-    assert len(b["neu"]) == 1 and not nummern.vorlaeufig(b["neu"][0]), b
+    assert len(b["neu"]) == 2 and not any(nummern.vorlaeufig(x) for x in b["neu"]), b
+    grund = min(b["neu"], key=len)
+    assert sorted(b["neu"]) == [grund, grund + "-2"], b
     assert b["ersetzt"] == [nr["A1"]] and b["geloescht"] == [nr["A3"]], b
     assert [k["nummer"] for k in b["konflikt"]] == [nr["A2"]] and not b["fertig"], b
     assert len(b["konflikt"][0]["dateien"]) == 2 and all(Path(f).is_file() for f in b["konflikt"][0]["dateien"])
@@ -294,11 +298,15 @@ try:
     assert am_server[nr["A1"]]["kunde"] == "Kunde A1 offline geändert"
     assert am_server[nr["A2"]]["kunde"] == "Kunde A2 am Server geändert", "Konflikt still überschrieben"
     assert nr["A3"] in am_server, "offline gelöscht darf am Server nicht löschen"
-    assert am_server[b["neu"][0]]["kunde"] == "Neu im Notbetrieb"
+    assert am_server[grund]["kunde"] == "Neu im Notbetrieb"
+    fam = dict(db2.con.execute("SELECT nummer, fassung_basis FROM angebote WHERE nummer IN (?, ?)",
+                               (grund, grund + "-2")).fetchall())
+    assert fam[grund + "-2"] == grund, fam
+    assert db2.con.execute("SELECT ersetzt_durch FROM angebote WHERE nummer=?", (grund,)).fetchone()[0] == grund + "-2"
     assert list((daten2 / nb.ORDNER / nb.KONFLIKTE).glob("*server_vorher.json")), "Server-Fassung vorher abgelegt"
     b2 = nb.uebertragen(daten2, nbdb, db2)
     assert not b2["neu"] and not b2["ersetzt"] and [k["nummer"] for k in b2["konflikt"]] == [nr["A2"]], b2
-    assert sum(1 for a in db2.angebote() if a["kunde"] == "Neu im Notbetrieb") == 1, "doppelt übertragen"
+    assert sum(1 for a in db2.angebote() if a["kunde"] == "Neu im Notbetrieb") == 2, "doppelt übertragen"
     ok("Szenario B/D: neu (endgültige Nummer vom Server), geändert ersetzt, parallel geändert = Konflikt mit beiden "
        "Fassungen als Datei, offline gelöscht nur gemeldet, Wiederholung überträgt nichts doppelt")
 

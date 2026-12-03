@@ -148,13 +148,15 @@ def _grund(nr):
     return str(nr)[:len(str(nr)) - len(zusatz)], zusatz
 
 
-def endgueltig(db, angebot_id=None):
+def endgueltig(db, angebot_id=None, quelle=None):
     """Eigene Angebote mit vorläufiger Nummer bekommen eine reservierte Nummer (älteste zuerst); neue Fassungen
     (V-PB-1-2) bekommen dieselbe Nummer wie ihre Grundnummer mit ihrem Zusatz (2026-00042-2), Fassungsbezüge
     (fassung_basis, ersetzt_durch) werden mitgeändert. angebot_id: nur dieses Angebot samt seinen Fassungen.
+    quelle: Datenbank, die die Nummern vergibt (Notbetrieb: der Server; Vorgabe db selbst).
     Ergebnis: [(alte, neue Nummer)]. OSError: Ordner nicht erreichbar."""
-    if getattr(db, "notbetrieb", None) is not None:
+    if quelle is None and getattr(db, "notbetrieb", None) is not None:
         raise FileNotFoundError("Notbetrieb: die endgültige Nummer vergibt der Server beim Übertragen.")
+    q = db if quelle is None else quelle
     zeilen = [(i, alt, datum) for i, alt, datum in db.con.execute(
         "SELECT id, nummer, datum FROM angebote WHERE fremd IS NULL AND nummer LIKE 'V-%' ORDER BY id").fetchall()
         if vorlaeufig(alt)]
@@ -168,12 +170,12 @@ def endgueltig(db, angebot_id=None):
     out = []
     for grund, glieder in gruppen.items():
         jahr = _jahr(glieder[0][3])
-        if getattr(db, "server", None) is not None:     # Serverbetrieb (übernommene vorläufige Nummern)
+        if getattr(q, "server", None) is not None:      # Serverbetrieb (übernommene vorläufige Nummern)
             from . import server_betrieb
-            nr = server_betrieb.nummer_vergeben(db, ORDNER, hoechster_lokal(db), nummer, jahr,
-                                                lambda x: _vergeben(db, x))
+            nr = server_betrieb.nummer_vergeben(q, ORDNER, hoechster_lokal(q), nummer, jahr,
+                                                lambda x: _vergeben(q, x))
         else:
-            nr = reservieren(db, jahr)
+            nr = reservieren(q, jahr)
         neu_von = {grund: nr}
         neu_von.update({alt: nr + zusatz for _, alt, zusatz, _ in glieder})
         with db.con:
