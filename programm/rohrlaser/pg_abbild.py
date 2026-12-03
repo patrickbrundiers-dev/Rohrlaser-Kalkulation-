@@ -37,6 +37,10 @@ def _umgebung(v):
     pw = v._passwort() if callable(v._passwort) else v._passwort
     umg = dict(os.environ, PGPASSWORD=pw or "", PGAPPNAME="Rohrlaser-Kalkulation (Sicherung)", PGCONNECT_TIMEOUT="10")
     umg.pop("PGSERVICE", None)
+    z = getattr(v, "zugang", None) or {}
+    if z.get("sslrootcert"):            # Serverbetrieb: geprüft wie die Verbindung des Programms (verify-full, eigene
+        umg["PGSSLMODE"] = str(z.get("sslmode") or "verify-full")              # Zertifizierungsstelle; Plan B 02.12.)
+        umg["PGSSLROOTCERT"] = str(z["sslrootcert"])
     return umg
 
 

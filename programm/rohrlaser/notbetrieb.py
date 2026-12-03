@@ -1,0 +1,705 @@
+"""Plan B bei Server- oder Netzausfall (Auftrag Patrick 02.12.2026). Ohne Qt.
+
+Bestandsaufnahme und Soll: docs/notbetrieb/BESTANDSAUFNAHME_0212.md, Konzept: docs/notbetrieb/KONZEPT_0212.md.
+Patrick 02.12.2026: „Notbetrieb mit lokalem Spiegel“ und Offline-Anmeldung 14 Tage.
+
+Im Serverbetrieb hängt jeder Arbeitsplatz an der zentralen Datenbank. Damit er bei Ausfall von Server oder Netz
+weiterarbeiten kann, ohne eine zweite Datenhaltung daneben zu betreiben, gilt:
+
+1. Spiegel (online, im Hintergrund): in festen Abständen ein Abbild der Serverdatenbank mit pg_dump in
+   Daten/Notbetrieb/Spiegel (nur lesend am Server, eigener Login des Mitarbeiters, TLS mit geprüftem Zertifikat).
+   Der Spiegel ist eine Sicherungsdatei, keine Datenbank: online arbeitet niemand damit.
+2. Notbetrieb (offline): aus dem neuesten Spiegel entsteht im eingebetteten PostgreSQL dieses PCs
+   (Daten/Notbetrieb/pg, wie die lokale Betriebsart) eine Arbeitsdatenbank. Für jedes Angebot wird dabei der
+   Fingerabdruck des Server-Stands gemerkt (Basis). Neue Angebote bekommen vorläufige Nummern (V-<Kürzel>-n).
+   Gibt es schon eine Notbetriebs-Datenbank mit nicht übertragenen Änderungen, wird DIESE wieder geöffnet, nie
+   durch einen neueren Spiegel ersetzt.
+3. Rückübertragung (wieder online): je Angebot (Kennung uid) drei Fingerabdrücke – Basis, Notbetrieb, Server jetzt:
+   - Notbetrieb = Basis: offline nicht geändert, nichts zu tun;
+   - Server = Notbetrieb: schon übertragen (Wiederholung nach Abbruch: genau einmal, idempotent);
+   - Server = Basis: am Server seither unverändert, die Notbetriebs-Fassung ersetzt ihn;
+   - sonst KONFLIKT: beide Fassungen werden als Datei abgelegt, entschieden wird von Hand (Notbetrieb übernehmen,
+     Server behalten, Notbetriebs-Fassung als neues Angebot). Nie still überschrieben.
+   Übertragen gilt erst, wenn der Server-Stand nach dem Schreiben erneut gelesen den Fingerabdruck der
+   Notbetriebs-Fassung hat. Offline gelöschte Angebote werden am Server nicht gelöscht (nur gemeldet); Änderungen an
+   Stammdaten und Einstellungen im Notbetrieb werden gemeldet, nicht übertragen (die führende Stelle ist der Server).
+   Ist alles übertragen, wandert die Notbetriebs-Datenbank nach Daten/Notbetrieb/Erledigt/<Zeit> (nichts gelöscht).
+4. Offline-Anmeldung: nach jeder erfolgreichen Anmeldung am Server merkt der PC Kürzel, Recht und einen
+   scrypt-Prüfwert des Passworts (nie das Passwort), unter Windows mit DPAPI an diesen PC gebunden. Ohne Server gilt
+   die Anmeldung GUELTIG_TAGE Tage seit der letzten Server-Anmeldung; meldet der Server einen Benutzer als gesperrt,
+   wird sein Eintrag gelöscht. Die Lizenz ist davon getrennt und ohnehin offline (signierte Datei).
+
+Außerdem: speicher_pruefen (Befund B4: vor vollem Laufwerk warnen).
+"""
+import contextlib
+import datetime
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import shutil
+from pathlib import Path
+
+ORDNER = "Notbetrieb"
+SPIEGEL = "Spiegel"
+ERLEDIGT = "Erledigt"
+KONFLIKTE = "Konflikte"
+DATEI = "rohrlaser.db"          # Merkdatei der Notbetriebs-Datenbank (Daten/Notbetrieb/rohrlaser.db, PG in .../pg)
+ZUSTAND = "notbetrieb.json"     # Basis, Herkunft, übertragene Angebote
+ANMELDUNG = "anmeldung.json"    # Offline-Anmeldung (Prüfwerte, DPAPI)
+GUELTIG_TAGE = 14               # Patrick 02.12.2026
+SPIEGEL_BEHALTEN = 2
+SPIEGEL_STD_VORGABE = 2         # Einstellung notbetrieb_spiegel_std (0 = kein Spiegel, kein Notbetrieb)
+SPERRE_NACH = 5                 # Fehlversuche der Offline-Anmeldung, danach 60 s, verdoppelt
+SCRYPT = dict(n=2 ** 14, r=8, p=1, dklen=32)
+
+# Tabellen, deren Änderung im Notbetrieb nicht zählt (Puls, Sitzung, Merker dieses Laufs) bzw. die das Angebot sind
+_NICHT_MELDEN = {"angebote", "positionen", "staffeln", "staffel_stufen", "netze", "step_protokoll",
+                 "angebot_aenderungen", "server_anwesenheit", "server_sperren", "server_protokoll", "server_zustand",
+                 "server_vorgaenge", "teilen_aenderungen", "teilen_herkunft", "schema_stand", "einstellungen",
+                 "zg_sitzung", "zg_konto_stand", "zg_protokoll", "aenderungsverlauf", "stammdaten_stand"}
+
+
+class NotbetriebFehler(Exception):
+    pass
+
+
+class OfflineAnmeldeFehler(NotbetriebFehler):
+    pass
+
+
+def _jetzt():
+    return datetime.datetime.now()
+
+
+def _zeit_text(t):
+    return t.isoformat(timespec="seconds")
+
+
+def ordner(daten):
+    return Path(daten) / ORDNER
+
+
+def datei(daten):
+    return ordner(daten) / DATEI
+
+
+def _json_schreiben(pfad, inhalt):
+    pfad = Path(pfad)
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    tmp = pfad.with_name(pfad.name + ".neu")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(inhalt, f, ensure_ascii=False, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, pfad)
+
+
+def _json_lesen(pfad):
+    try:
+        d = json.loads(Path(pfad).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+# ------------------------------------------------------------------------------------------------ Speicherplatz
+KNAPP_GB = 2.0          # darunter: Hinweis (Sicherung, Spiegel und große STEP-Zwischenstände brauchen Platz)
+KRITISCH_GB = 1.0       # darunter: Warnung als Fehler (wie systempruefung.MIN_FREI_GB)
+OK, KNAPP, KRITISCH, UNBEKANNT = "ok", "knapp", "kritisch", "unbekannt"
+
+
+def speicher_pruefen(ordner_, belegung=shutil.disk_usage):
+    """(Stufe, frei in GB oder None) für den Datenträger von ordner_."""
+    try:
+        frei = belegung(str(ordner_)).free / 1024 ** 3
+    except OSError:
+        return UNBEKANNT, None
+    if frei < KRITISCH_GB:
+        return KRITISCH, frei
+    if frei < KNAPP_GB:
+        return KNAPP, frei
+    return OK, frei
+
+
+def speicher_text(stufe, frei, ordner_):
+    if stufe == KRITISCH:
+        return (f"Kaum noch Speicherplatz auf dem Laufwerk der Daten ({frei:.1f} GB frei, {ordner_}). Speichern und die "
+                "tägliche Sicherung können scheitern: bitte jetzt Platz schaffen (z. B. alte Sicherungen oder "
+                "Downloads verschieben). Es wird nichts automatisch gelöscht.")
+    if stufe == KNAPP:
+        return (f"Speicherplatz wird knapp ({frei:.1f} GB frei auf dem Laufwerk der Daten, {ordner_}). "
+                "Bitte bald Platz schaffen.")
+    return ""
+
+
+class SpeicherMelder:
+    """Meldet eine Stufe nur beim Wechsel zum Schlechteren (nicht alle paar Minuten dieselbe Meldung)."""
+
+    def __init__(self, ordner_, belegung=shutil.disk_usage):
+        self.ordner = ordner_
+        self.belegung = belegung
+        self.stufe = OK
+
+    def pruefen(self):
+        """(Text, ist_fehler) bei einer neuen, schlechteren Stufe, sonst None."""
+        stufe, frei = speicher_pruefen(self.ordner, self.belegung)
+        if stufe == UNBEKANNT:
+            return None
+        rang = {OK: 0, KNAPP: 1, KRITISCH: 2}
+        alt, self.stufe = self.stufe, stufe
+        if rang[stufe] <= rang[alt]:
+            return None
+        return speicher_text(stufe, frei, self.ordner), stufe == KRITISCH
+
+
+# ------------------------------------------------------------------------------------------------ Offline-Anmeldung
+def _pruefwert(passwort, salz):
+    return hashlib.scrypt(str(passwort).encode("utf-8"), salt=bytes.fromhex(salz), **SCRYPT).hex()
+
+
+def _anmeldungen_lesen(daten):
+    from . import zugangsschutz
+    d = _json_lesen(ordner(daten) / ANMELDUNG) or {}
+    try:
+        inhalt = zugangsschutz.lesen(d.get("inhalt"))
+        return json.loads(inhalt) if inhalt else {}
+    except (OSError, ValueError, TypeError):
+        return {}       # auf einem anderen PC entschlüsselt DPAPI nichts: keine Offline-Anmeldung
+
+
+def _anmeldungen_schreiben(daten, eintraege):
+    from . import zugangsschutz
+    _json_schreiben(ordner(daten) / ANMELDUNG,
+                    dict(art="rohrlaser-offline-anmeldung", inhalt=zugangsschutz.schuetzen(json.dumps(eintraege))))
+    with contextlib.suppress(OSError):
+        os.chmod(ordner(daten) / ANMELDUNG, 0o600)
+
+
+def anmeldung_merken(daten, kuerzel, passwort, recht, server_name="", name="", jetzt=None):
+    """Nach erfolgreicher Anmeldung am Server: Prüfwert für die Offline-Anmeldung merken (Fehlversuche zurück)."""
+    k = str(kuerzel or "").strip().upper()
+    if not k or not passwort:
+        return
+    e = _anmeldungen_lesen(daten)
+    salz = secrets.token_hex(16)
+    e[k] = dict(salz=salz, pruefwert=_pruefwert(passwort, salz), recht=recht, name=name, server=server_name,
+                zeit=_zeit_text(jetzt or _jetzt()), fehler=0, sperre_bis="")
+    _anmeldungen_schreiben(daten, e)
+
+
+def anmeldung_vergessen(daten, kuerzel):
+    """Server meldet den Benutzer als gesperrt (oder Abmelden für immer): Offline-Anmeldung entfällt."""
+    e = _anmeldungen_lesen(daten)
+    if e.pop(str(kuerzel or "").strip().upper(), None) is not None:
+        _anmeldungen_schreiben(daten, e)
+
+
+def offline_bekannt(daten, jetzt=None):
+    """{Kürzel: dict(name, recht, zeit, gueltig_bis)} der noch gültigen Offline-Anmeldungen."""
+    jetzt = jetzt or _jetzt()
+    out = {}
+    for k, w in _anmeldungen_lesen(daten).items():
+        try:
+            bis = datetime.datetime.fromisoformat(w["zeit"]) + datetime.timedelta(days=GUELTIG_TAGE)
+        except (KeyError, ValueError, TypeError):
+            continue
+        if bis >= jetzt:
+            out[k] = dict(name=w.get("name", ""), recht=w.get("recht", ""), zeit=w["zeit"], gueltig_bis=bis)
+    return out
+
+
+def anmeldung_pruefen(daten, kuerzel, passwort, jetzt=None):
+    """Offline-Anmeldung prüfen. Ergebnis: dict(kuerzel, recht, name, zeit, gueltig_bis); OfflineAnmeldeFehler sonst."""
+    jetzt = jetzt or _jetzt()
+    k = str(kuerzel or "").strip().upper()
+    e = _anmeldungen_lesen(daten)
+    w = e.get(k)
+    if w is None:
+        raise OfflineAnmeldeFehler(f"{k or 'Dieses Kürzel'} hat sich an diesem PC noch nie am Server angemeldet: ohne "
+                                   "Server ist keine Anmeldung möglich.")
+    try:
+        zeit = datetime.datetime.fromisoformat(w["zeit"])
+    except (KeyError, ValueError, TypeError) as ex:
+        raise OfflineAnmeldeFehler("Die gemerkte Anmeldung ist beschädigt. Bitte am Server anmelden.") from ex
+    bis = zeit + datetime.timedelta(days=GUELTIG_TAGE)
+    if jetzt > bis:
+        raise OfflineAnmeldeFehler(f"Die Offline-Anmeldung von {k} ist abgelaufen (letzte Anmeldung am Server "
+                                   f"{zeit:%d.%m.%Y %H:%M}, gültig {GUELTIG_TAGE} Tage). Ohne Server geht es erst nach "
+                                   "einer neuen Anmeldung am Server weiter. Die Daten auf diesem PC bleiben erhalten.")
+    if zeit > jetzt + datetime.timedelta(days=1):
+        raise OfflineAnmeldeFehler("Die Uhr dieses PCs steht vor der letzten Server-Anmeldung. Bitte Datum und "
+                                   "Uhrzeit prüfen.")
+    sperre = w.get("sperre_bis") or ""
+    if sperre and jetzt < datetime.datetime.fromisoformat(sperre):
+        raise OfflineAnmeldeFehler(f"Nach zu vielen Fehlversuchen gesperrt bis {sperre[11:16]} Uhr.")
+    if not hmac.compare_digest(_pruefwert(passwort, w["salz"]), w["pruefwert"]):
+        w["fehler"] = int(w.get("fehler") or 0) + 1
+        if w["fehler"] >= SPERRE_NACH:
+            sek = 60 * 2 ** (w["fehler"] - SPERRE_NACH)
+            w["sperre_bis"] = _zeit_text(jetzt + datetime.timedelta(seconds=min(sek, 3600)))
+        _anmeldungen_schreiben(daten, e)
+        from . import protokoll
+        protokoll.warnung(f"Offline-Anmeldung {k}: falsches Passwort ({w['fehler']}. Fehlversuch)")
+        raise OfflineAnmeldeFehler("Kürzel oder Passwort stimmt nicht.")
+    if w.get("fehler"):
+        w["fehler"], w["sperre_bis"] = 0, ""
+        _anmeldungen_schreiben(daten, e)
+    return dict(kuerzel=k, recht=w.get("recht", ""), name=w.get("name", ""), zeit=zeit, gueltig_bis=bis)
+
+
+# ------------------------------------------------------------------------------------------------ Spiegel
+def spiegel_ordner(daten):
+    return ordner(daten) / SPIEGEL
+
+
+def spiegel_liste(daten):
+    """[(Pfad, Angaben)] der vollständigen Spiegel, neuester zuerst (nur mit Angaben-Datei = geprüft fertig)."""
+    out = []
+    for p in sorted(spiegel_ordner(daten).glob("spiegel_*.pgdump"), reverse=True):
+        meta = _json_lesen(p.with_suffix(".json"))
+        if meta and p.is_file() and p.stat().st_size == meta.get("bytes"):
+            out.append((p, meta))
+    return out
+
+
+def spiegel_neuester(daten):
+    liste = spiegel_liste(daten)
+    return liste[0] if liste else (None, None)
+
+
+def _sha256(pfad):
+    h = hashlib.sha256()
+    with open(pfad, "rb") as f:
+        for stueck in iter(lambda: f.read(1 << 20), b""):
+            h.update(stueck)
+    return h.hexdigest()
+
+
+def spiegel_vorbereiten(db):
+    """Im Faden der Oberfläche, ohne Netz (Codex-Hinweis #769: ein hängender Server darf die Oberfläche nicht
+    aufhalten): Zugang und Angaben. Rolle, unlesbare Tabellen und Tabellenliste holt spiegel_schreiben im Hintergrund
+    über eine eigene Verbindung (spiegel_abfragen)."""
+    from . import pg_abbild
+    v = pg_abbild._v(db.con)
+    s = db.server
+    return dict(befehl_ziel=pg_abbild._ziel(v), umgebung=pg_abbild._umgebung(v),
+                zugang=dict(getattr(v, "zugang", None) or {}), passwort=getattr(v, "_passwort", None),
+                angaben=dict(server=getattr(s, "name", "") or getattr(s, "host", ""), host=getattr(s, "host", ""),
+                             kuerzel=getattr(s, "kuerzel", ""), platz=getattr(s, "platz", ""),
+                             recht="lesen" if getattr(s, "nur_lesen", False) else "bearbeiten"))
+
+
+def spiegel_abfragen(vorbereitet):
+    """Hintergrund: eigene Verbindung zum Server (nie die der Oberfläche), Rolle, unlesbare und alle Tabellen."""
+    from . import db_verbindung, pg_abbild
+    v = vorbereitet
+    if "tabellen" in v:
+        return v
+    con = db_verbindung.PostgresVerbindung(v["zugang"], v["passwort"], nur_lesen=True)
+    try:
+        rolle, ohne = pg_abbild._rolle_und_unlesbar(con, con)
+        tabellen = [t for t in con.tabellen() if t not in ohne]
+    finally:
+        con.schliessen()
+    return dict(v, rolle=rolle, ohne=ohne, tabellen=tabellen)
+
+
+def spiegel_schreiben(daten, vorbereitet, programm=None, schema=None, jetzt=None):
+    """Hintergrund: pg_dump vom Server nach Daten/Notbetrieb/Spiegel, prüfen, Angaben daneben, ältere aufräumen
+    (SPIEGEL_BEHALTEN bleiben). Ergebnis: Pfad. pg_abbild.AbbildFehler/OSError, wenn es nicht geht (der alte Spiegel
+    bleibt dann gültig)."""
+    from . import VERSION, pg_abbild, pg_lokal
+    from .datenbank import SCHEMA_VERSION
+    jetzt = jetzt or _jetzt()
+    o = spiegel_ordner(daten)
+    o.mkdir(parents=True, exist_ok=True)
+    stufe, frei = speicher_pruefen(o)
+    if stufe == KRITISCH:
+        raise OSError(f"Spiegel ausgelassen: nur {frei:.1f} GB frei")
+    ziel = o / f"spiegel_{jetzt:%Y-%m-%d_%H%M%S}.pgdump"
+    neu = ziel.with_name(ziel.name + ".neu")
+    v = spiegel_abfragen(vorbereitet)
+    r = pg_lokal._lauf([pg_abbild._programm("pg_dump"), *v["befehl_ziel"], "-Fc", "-Z", "6", "--no-owner",
+                        "--no-privileges", *([f"--role={v['rolle']}"] if v["rolle"] else []),
+                        *[f"--exclude-table=public.{t}" for t in v["ohne"]], "-f", str(neu)],
+                       env=v["umgebung"], timeout=1800)
+    if r.returncode != 0:
+        neu.unlink(missing_ok=True)
+        raise pg_abbild.AbbildFehler(f"pg_dump: {r.stderr.strip()[:300]}")
+    try:
+        enthalten = pg_abbild.tabellen_mit_daten(neu)
+        fehlen = {t for t in v["tabellen"] if t not in ("schema_stand",)} - enthalten
+        if "angebote" in fehlen or "einstellungen" in fehlen:
+            raise pg_abbild.AbbildFehler("Spiegel unvollständig: " + ", ".join(sorted(fehlen)[:5]))
+    except BaseException:
+        neu.unlink(missing_ok=True)
+        raise
+    os.replace(neu, ziel)
+    angaben = dict(v["angaben"], zeit=_zeit_text(jetzt), programm=programm or VERSION,
+                   schema=int(schema or SCHEMA_VERSION), bytes=ziel.stat().st_size, sha256=_sha256(ziel))
+    _json_schreiben(ziel.with_suffix(".json"), angaben)
+    for alt, _m in spiegel_liste(daten)[SPIEGEL_BEHALTEN:]:
+        with contextlib.suppress(OSError):
+            alt.unlink()
+            alt.with_suffix(".json").unlink()
+    return ziel
+
+
+# ------------------------------------------------------------------------------------------------ Fingerabdrücke
+def _arten(con):
+    from . import db_kopie
+    v = con.v if hasattr(con, "v") else con
+    return db_kopie._pg_arten(v)
+
+
+def angebot_abdruck(con, angebot_id, arten=None, karte=None):
+    """Fingerabdruck eines Angebots, unabhängig von IDs und Arbeitsplatz (wie beim Vergleich der Übernahme)."""
+    from . import server_uebernahme, teilen
+    inhalt, _n = teilen.angebot_inhalt(con, angebot_id, karte)
+    roh = json.dumps(server_uebernahme._vergleichbar(inhalt, arten if arten is not None else _arten(con)),
+                     sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(roh.encode("utf-8")).hexdigest()
+
+
+def angebote_abdruecke(con):
+    """{uid: dict(id, nummer, abdruck)} aller Angebote mit Kennung."""
+    from . import teilen
+    arten, karte = _arten(con), teilen._uid_karte(con, "zukauf_artikel")
+    out = {}
+    for i, nummer, uid in con.execute("SELECT id, nummer, uid FROM angebote WHERE uid IS NOT NULL ORDER BY id"):
+        out[str(uid)] = dict(id=i, nummer=nummer, abdruck=angebot_abdruck(con, i, arten, karte))
+    return out
+
+
+def tabellen_abdruecke(con):
+    """{Tabelle: Fingerabdruck} der übrigen Tabellen (Stammdaten usw.), um Änderungen im Notbetrieb zu melden."""
+    from . import db_verbindung
+    out = {}
+    for t in sorted(db_verbindung.tabellen(con)):
+        if t in _NICHT_MELDEN or t.startswith(("server_", "zg_", "teilen_")):
+            continue
+        try:
+            spalten = sorted(c for c in db_verbindung.spalten(con, t) if c != "id")
+            if not spalten:
+                continue
+            zeilen = sorted(json.dumps([r[i] for i in range(len(spalten))], default=str, ensure_ascii=False)
+                            for r in con.execute(f'SELECT {", ".join(chr(34) + c + chr(34) for c in spalten)} '
+                                                 f'FROM "{t}"'))
+        except Exception as e:  # noqa: BLE001 - nicht lesbare Tabelle: nicht melden
+            from . import protokoll
+            protokoll.warnung(f"Notbetrieb: Tabelle {t} nicht verglichen: {e}")
+            continue
+        out[t] = hashlib.sha256("\n".join(zeilen).encode("utf-8")).hexdigest()
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ Notbetrieb
+def zustand(daten):
+    """Angaben der Notbetriebs-Datenbank (notbetrieb.json) oder None, wenn es keine gibt."""
+    d = _json_lesen(ordner(daten) / ZUSTAND)
+    return d if d and datei(daten).is_file() else None
+
+
+def _zustand_schreiben(daten, z):
+    _json_schreiben(ordner(daten) / ZUSTAND, z)
+
+
+def moeglich(daten):
+    """Kann dieser PC in den Notbetrieb? (Notbetriebs-Datenbank da oder ein Spiegel)"""
+    return zustand(daten) is not None or spiegel_neuester(daten)[0] is not None
+
+
+def anlegen(daten, kuerzel, platz=None, spiegel=None, bin_ordner=None, jetzt=None):
+    """Notbetriebs-Datenbank aus dem neuesten Spiegel anlegen (oder die vorhandene behalten). Ergebnis: Zustand."""
+    from . import datenspeicher, pg_abbild, pg_lokal, server_betrieb
+    vorhanden = zustand(daten)
+    if vorhanden is not None:
+        return vorhanden
+    if spiegel is None:
+        spiegel, meta = spiegel_neuester(daten)
+    else:
+        meta = _json_lesen(Path(spiegel).with_suffix(".json"))
+    if spiegel is None or not meta:
+        raise NotbetriebFehler("Auf diesem PC liegt noch kein Spiegel der Serverdaten. Der Notbetrieb ist erst möglich, "
+                               "nachdem das Programm hier einmal mit dem Server gearbeitet hat.")
+    from . import VERSION
+    from .datenbank import SCHEMA_VERSION
+    if int(meta.get("schema") or 0) != int(SCHEMA_VERSION):
+        raise NotbetriebFehler(f"Der Spiegel stammt von einer anderen Programmversion ({meta.get('programm')}, "
+                               f"Schema {meta.get('schema')}); dieses Programm ist {VERSION}. Notbetrieb nicht möglich.")
+    if _sha256(spiegel) != meta.get("sha256"):
+        raise NotbetriebFehler(f"Der Spiegel {Path(spiegel).name} ist beschädigt (Prüfsumme).")
+    o = ordner(daten)
+    pfad = datei(daten)
+    if (o / "pg").exists():         # Rest eines abgebrochenen Anlegens: beiseite, nie löschen
+        rest = o / ERLEDIGT / f"abgebrochen_{(jetzt or _jetzt()):%Y-%m-%d_%H%M%S}"
+        rest.mkdir(parents=True, exist_ok=True)
+        datenspeicher.alle_stoppen()
+        os.replace(o / "pg", rest / "pg")
+        if pfad.exists():
+            os.replace(pfad, rest / DATEI)
+    o.mkdir(parents=True, exist_ok=True)
+    tmp = o / (DATEI + ".anlegen")
+    s = datenspeicher.server(tmp, bin_ordner)       # Server in Daten/Notbetrieb/pg (noch ohne Merkdatei)
+    z = s.zugang()
+    umg = dict(os.environ, PGPASSWORD=s.passwort() or "", PGCONNECT_TIMEOUT="10")
+    # Inhaltsverzeichnis ohne Teile, die nur der Server braucht und nur ein Superuser anlegen darf (Ereignis-Trigger
+    # gegen Schemaänderungen am Server): das Programmkonto am PC ist kein Superuser (Schritt 2, 19.11.2026)
+    liste = pg_lokal._lauf([pg_abbild._programm("pg_restore"), "--list", str(spiegel)])
+    if liste.returncode != 0:
+        raise NotbetriebFehler(f"Spiegel nicht lesbar: {liste.stderr.strip()[:300]}")
+    toc = o / "spiegel.toc"
+    toc.write_text("\n".join(z_ for z_ in liste.stdout.splitlines() if " EVENT TRIGGER " not in z_), encoding="utf-8")
+    r = pg_lokal._lauf([pg_abbild._programm("pg_restore"), "-h", "127.0.0.1", "-p", str(z["port"]),
+                        "-U", str(z["benutzer"]), "-d", z["datenbank"], "--no-owner", "--no-privileges",
+                        "--exit-on-error", "-L", str(toc), str(spiegel)], env=umg, timeout=1800)
+    toc.unlink(missing_ok=True)
+    if r.returncode != 0:
+        raise NotbetriebFehler(f"Spiegel ließ sich nicht einlesen: {r.stderr.strip()[:300]}")
+    merk = datenspeicher._merkdatei_schreiben(pfad, dict(art=datenspeicher.POSTGRES, ordner="pg", notbetrieb="1",
+                                                         seit=_zeit_text(jetzt or _jetzt())))
+    os.replace(merk, pfad)
+    from .datenbank import Datenbank
+    db = Datenbank(pfad)
+    try:
+        _einstellungen_fuer_platz(db, kuerzel, platz or server_betrieb.platz())
+        z = dict(art="notbetrieb", kuerzel=str(kuerzel).upper(), platz=platz or server_betrieb.platz(),
+                 server=meta.get("server", ""), host=meta.get("host", ""), spiegel=Path(spiegel).name,
+                 spiegel_zeit=meta.get("zeit", ""), angelegt=_zeit_text(jetzt or _jetzt()), programm=VERSION,
+                 basis=angebote_abdruecke(db.con), tabellen=tabellen_abdruecke(db.con), uebertragen={})
+    finally:
+        db.schliessen()
+    _zustand_schreiben(daten, z)
+    from . import protokoll
+    protokoll.info(f"Notbetrieb angelegt aus {Path(spiegel).name} (Stand {meta.get('zeit')}), "
+                   f"{len(z['basis'])} Angebote")
+    return z
+
+
+def _einstellungen_fuer_platz(db, kuerzel, platz):
+    """Einstellungen so ablegen, wie dieser Platz/Benutzer sie am Server sah (ohne @platz/@benutzer-Zeilen anderer)."""
+    from . import server_betrieb as sb
+
+    class _S:
+        pass
+    s = _S()
+    s.kuerzel, s.platz = str(kuerzel).upper(), platz
+    texte = dict(db.con.execute("SELECT name, wert FROM einstellungen").fetchall())
+    sicht = sb.sicht(s, texte)
+    eigene = {n: w for n, w in sicht.items() if texte.get(n) != w}
+    from . import db_verbindung
+    with db.con:
+        db.con.execute("DELETE FROM einstellungen WHERE name LIKE '@%'")
+        for n, w in eigene.items():
+            db.con.execute(db_verbindung.EINSTELLUNG_SETZEN, (n, w))
+    db._einst_merk = None
+
+
+def oeffnen(daten):
+    """Notbetriebs-Datenbank öffnen; db.notbetrieb = Zustand (Oberfläche: Leiste, vorläufige Nummern)."""
+    from .datenbank import Datenbank
+    z = zustand(daten)
+    if z is None:
+        raise NotbetriebFehler("Keine Notbetriebs-Datenbank vorhanden.")
+    db = Datenbank(datei(daten))
+    db.notbetrieb = z
+    return db
+
+
+def aktiv(db):
+    return getattr(db, "notbetrieb", None) is not None
+
+
+# ------------------------------------------------------------------------------------------------ Rückübertragung
+NEU, GEAENDERT, GELOESCHT = "neu", "geändert", "offline gelöscht"
+
+
+def aenderungen(nb_db, z=None):
+    """Was im Notbetrieb anders ist als im Spiegel: dict(angebote=[dict(uid, nummer, art, abdruck)],
+    tabellen=[Namen geänderter Stammdaten-Tabellen])."""
+    z = z or nb_db.notbetrieb
+    basis, uebertragen = z.get("basis", {}), z.get("uebertragen", {})
+    jetzt = angebote_abdruecke(nb_db.con)
+    out = []
+    for uid, w in jetzt.items():
+        b = basis.get(uid)
+        if b is not None and b["abdruck"] == w["abdruck"]:
+            continue
+        if uebertragen.get(uid) == w["abdruck"]:
+            continue
+        out.append(dict(uid=uid, nummer=w["nummer"], art=NEU if b is None else GEAENDERT, abdruck=w["abdruck"],
+                        id=w["id"]))
+    for uid, b in basis.items():
+        if uid not in jetzt:
+            out.append(dict(uid=uid, nummer=b["nummer"], art=GELOESCHT, abdruck=None, id=None))
+    tab = tabellen_abdruecke(nb_db.con)
+    geaendert = sorted(t for t, h in tab.items() if z.get("tabellen", {}).get(t) != h)
+    return dict(angebote=out, tabellen=geaendert)
+
+
+def offen(nb_db, z=None):
+    """Anzahl Angebote, die noch zum Server müssen (ohne offline gelöschte)."""
+    return sum(1 for a in aenderungen(nb_db, z)["angebote"] if a["art"] != GELOESCHT)
+
+
+def _ablegen(daten, nummer, art, inhalt):
+    o = ordner(daten) / KONFLIKTE
+    o.mkdir(parents=True, exist_ok=True)
+    p = o / f"{_jetzt():%Y-%m-%d_%H%M%S}_{str(nummer).replace('/', '_')}_{art}.json"
+    _json_schreiben(p, inhalt)
+    return p
+
+
+def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
+    """Änderungen des Notbetriebs zum Server (angemeldet, Schreibrecht). entscheidungen {uid: 'notbetrieb'|'server'|
+    'neu'} für Konflikte. Ergebnis: Bericht dict(neu, ersetzt, gleich, konflikt=[dict], uebersprungen, geloescht,
+    tabellen, fehler, fertig)."""
+    from . import nummern, server_mehrplatz, server_uebernahme, teilen
+    melden = melden or (lambda _t: None)
+    entscheidungen = entscheidungen or {}
+    if server_db.server is None or server_db.server.nur_lesen:
+        raise NotbetriebFehler("Übertragen geht nur mit Schreibrecht am Server.")
+    z = zustand(daten)
+    nb_db.notbetrieb = z
+    ae = aenderungen(nb_db, z)
+    # Neue Angebote mit vorläufiger Nummer: endgültige Nummern vom Server VOR dem Übertragen, je Familie gemeinsam
+    # (V-PB-1 und seine Fassung V-PB-1-2 -> 2026-00042 und 2026-00042-2, Fassungsbezüge mit; Codex-Hinweis #769).
+    # Die Notbetriebs-Datenbank trägt dann schon die endgültigen Nummern; ein Abbruch danach schadet nicht.
+    vorl = [a["id"] for a in ae["angebote"] if a["art"] == NEU and nummern.vorlaeufig(a["nummer"])
+            and server_db.con.execute("SELECT 1 FROM angebote WHERE uid=?", (a["uid"],)).fetchone() is None]
+    umbenannt = []
+    for aid in vorl:
+        if nummern.vorlaeufig(nb_db.con.execute("SELECT nummer FROM angebote WHERE id=?", (aid,)).fetchone()[0]):
+            umbenannt += nummern.endgueltig(nb_db, angebot_id=aid, quelle=server_db)
+    if umbenannt:
+        ae = aenderungen(nb_db, z)
+    kuerzel = server_db.server.kuerzel
+    arten_s = _arten(server_db.con)
+    karte_nb = teilen._uid_karte(nb_db.con, "zukauf_artikel")
+    karte_s = {u: i for i, u in teilen._uid_karte(server_db.con, "zukauf_artikel").items()}
+    karte_s_uid = teilen._uid_karte(server_db.con, "zukauf_artikel")
+    b = dict(neu=[], ersetzt=[], gleich=[], konflikt=[], uebersprungen=[], geloescht=[], fehler=[],
+             tabellen=ae["tabellen"])
+    for a in ae["angebote"]:
+        uid, nummer = a["uid"], a["nummer"]
+        if a["art"] == GELOESCHT:
+            b["geloescht"].append(nummer)
+            continue
+        r = server_db.con.execute("SELECT id FROM angebote WHERE uid=?", (uid,)).fetchone()
+        sid = r[0] if r else None
+        server_abdruck = angebot_abdruck(server_db.con, sid, arten_s, karte_s_uid) if sid is not None else None
+        basis = (z.get("basis", {}).get(uid) or {}).get("abdruck")
+        wahl = entscheidungen.get(uid)
+        if server_abdruck == a["abdruck"]:
+            b["gleich"].append(nummer)
+            z["uebertragen"][uid] = a["abdruck"]
+            _zustand_schreiben(daten, z)
+            continue
+        neu_anlegen = sid is None and a["art"] == NEU
+        konflikt = not neu_anlegen and server_abdruck != basis
+        if konflikt and wahl == "server":
+            inhalt_nb, _n = teilen.angebot_inhalt(nb_db.con, a["id"], karte_nb)
+            _ablegen(daten, nummer, "notbetrieb_verworfen", inhalt_nb)
+            z["uebertragen"][uid] = a["abdruck"]
+            _zustand_schreiben(daten, z)
+            b["uebersprungen"].append(nummer)
+            continue
+        if konflikt and wahl not in ("notbetrieb", "neu"):
+            inhalt_nb, _n = teilen.angebot_inhalt(nb_db.con, a["id"], karte_nb)
+            dateien = [_ablegen(daten, nummer, "notbetrieb", inhalt_nb)]
+            wer = ""
+            if sid is not None:
+                inhalt_s, _n = teilen.angebot_inhalt(server_db.con, sid)
+                dateien.append(_ablegen(daten, nummer, "server", inhalt_s))
+                wer = str(inhalt_s["kopf"].get("bearbeiter") or "")
+            b["konflikt"].append(dict(uid=uid, nummer=nummer, am_server_geloescht=sid is None, bearbeiter=wer,
+                                      dateien=[str(p) for p in dateien]))
+            continue
+        if sid is not None and wahl != "neu":
+            h = server_mehrplatz.inhaber(server_db, server_mehrplatz.objekt_angebot(sid))
+            if h is not None and not h["ich"]:
+                b["konflikt"].append(dict(uid=uid, nummer=nummer, am_server_geloescht=False, bearbeiter=h["kuerzel"],
+                                          dateien=[], reserviert=True))
+                continue
+        inhalt, netze = teilen.angebot_inhalt(nb_db.con, a["id"], karte_nb)
+        geaendert = nb_db.con.execute("SELECT geaendert FROM angebote WHERE id=?", (a["id"],)).fetchone()[0]
+        ziel_id = sid
+        if sid is None and not konflikt and wahl != "neu" and server_db.con.execute(
+                "SELECT 1 FROM angebote WHERE nummer=?", (nummer,)).fetchone() is not None:
+            wahl = "neu"                # Nummer am Server schon vergeben (anderes Angebot): neue Nummer, nie ersetzen
+        if wahl == "neu" or (konflikt and sid is None):
+            inhalt = json.loads(json.dumps(inhalt, default=str))
+            inhalt["kopf"]["uid"] = None
+            inhalt["kopf"]["nummer"] = nummern.neue_nummer(server_db)
+            ziel_id = None
+        elif sid is not None:
+            alt, _n = teilen.angebot_inhalt(server_db.con, sid)
+            _ablegen(daten, nummer, "server_vorher", alt)          # beide Fassungen bleiben nachvollziehbar
+        with server_db.con:
+            aid = teilen.angebot_einsetzen(server_db.con, inhalt, netze, None, None, angebot_id=ziel_id,
+                                           artikel_id=karte_s)
+            server_db.con.execute("UPDATE angebote SET bearbeiter=?, geaendert=? WHERE id=?",
+                                  (kuerzel, geaendert, aid))
+        if ziel_id is None and wahl != "neu" and not konflikt and nummern.vorlaeufig(nummer):
+            neu_nr = nummern.endgueltig(server_db, angebot_id=aid)
+            if neu_nr:
+                with nb_db.con:         # gleiche Nummer im Notbetrieb, damit der Abdruck wieder passt
+                    for alt_nr, nr in neu_nr:
+                        nb_db.con.execute("UPDATE angebote SET nummer=? WHERE nummer=?", (nr, alt_nr))
+                a["abdruck"] = angebot_abdruck(nb_db.con, a["id"])
+        pruef = angebot_abdruck(server_db.con, aid, arten_s, teilen._uid_karte(server_db.con, "zukauf_artikel"))
+        if wahl == "neu" or (konflikt and sid is None):
+            z["uebertragen"][uid] = a["abdruck"]
+            b["neu"].append(server_db.con.execute("SELECT nummer FROM angebote WHERE id=?", (aid,)).fetchone()[0])
+        elif pruef != a["abdruck"]:
+            b["fehler"].append(nummer)
+            continue
+        else:
+            z["uebertragen"][uid] = a["abdruck"]
+            (b["ersetzt"] if sid is not None else b["neu"]).append(
+                server_db.con.execute("SELECT nummer FROM angebote WHERE id=?", (aid,)).fetchone()[0])
+        _zustand_schreiben(daten, z)
+    if b["neu"] or b["ersetzt"]:
+        server_uebernahme._neu_laden_melden(server_db.con)
+        with contextlib.suppress(Exception):
+            server_mehrplatz.protokollieren(server_db, "notbetrieb", f"Notbetrieb übertragen: {len(b['neu'])} neu, "
+                                            f"{len(b['ersetzt'])} ersetzt, {len(b['konflikt'])} Konflikte")
+    b["fertig"] = not b["konflikt"] and not b["fehler"]
+    melden(bericht_text(b))
+    from . import protokoll
+    protokoll.info("Notbetrieb-Übertragung: " + bericht_text(b))
+    return b
+
+
+def bericht_text(b):
+    teile = [f"{len(b['neu'])} neu", f"{len(b['ersetzt'])} ersetzt", f"{len(b['gleich'])} schon gleich"]
+    if b["uebersprungen"]:
+        teile.append(f"{len(b['uebersprungen'])} Server-Fassung behalten")
+    if b["konflikt"]:
+        teile.append(f"{len(b['konflikt'])} Konflikt(e): " + ", ".join(k["nummer"] for k in b["konflikt"][:8]))
+    if b["fehler"]:
+        teile.append("ABWEICHUNG nach dem Schreiben: " + ", ".join(b["fehler"][:8]))
+    if b["geloescht"]:
+        teile.append(f"{len(b['geloescht'])} offline gelöscht (am Server NICHT gelöscht)")
+    if b["tabellen"]:
+        teile.append("Stammdaten/Einstellungen im Notbetrieb geändert, NICHT übertragen: " + ", ".join(b["tabellen"][:8]))
+    return "; ".join(teile)
+
+
+def abschliessen(daten, jetzt=None):
+    """Alles übertragen: Notbetriebs-Datenbank nach Erledigt/<Zeit> (Server dieses Ordners vorher stoppen)."""
+    from . import datenspeicher
+    o = ordner(daten)
+    ziel = o / ERLEDIGT / f"{(jetzt or _jetzt()):%Y-%m-%d_%H%M%S}"
+    ziel.mkdir(parents=True, exist_ok=True)
+    s = datenspeicher._server.pop(o.resolve(), None)
+    if s is not None:
+        s.stoppen()
+    for p in list(o.iterdir()):         # alles außer Spiegel, Anmeldung und den erledigten Ständen
+        if p.name not in (SPIEGEL, ERLEDIGT, ANMELDUNG):
+            os.replace(p, ziel / p.name)
+    from . import protokoll
+    protokoll.info(f"Notbetrieb abgeschlossen, Daten unter {ziel}")
+    return ziel

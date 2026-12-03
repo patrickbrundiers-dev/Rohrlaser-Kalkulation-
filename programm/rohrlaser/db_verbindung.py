@@ -33,6 +33,12 @@ from pathlib import Path
 
 ANWENDUNG = "Rohrlaser-Kalkulation"
 ABFRAGE_ZEITLIMIT_MS = 30_000      # PostgreSQL statement_timeout: keine Abfrage hält den Arbeitsplatz länger fest
+# Plan B Server-/Netzausfall (Patrick 02.12.2026, Befund D4): statement_timeout wirkt nur am Server. Reißt das Netz
+# mitten in einer Abfrage, erfährt der Server nichts und der Arbeitsplatz wartet auf das Betriebssystem (Windows:
+# Minuten). TCP-Keepalives und tcp_user_timeout lassen libpq eine tote Verbindung nach rund 30 s selbst erkennen;
+# danach greift der gewohnte Weg (VerbindungWeg, neu verbinden, gemerkte Eingaben).
+NETZ_ZEITLIMITS = dict(keepalives=1, keepalives_idle=10, keepalives_interval=5, keepalives_count=3,
+                       tcp_user_timeout=30_000)
 zaehler = None      # Funktion(Dauer s) je Anweisung (Diagnose, datenbank setzt diagnose.db_zugriff), None = aus
 SQLITE_WARTEN_S = 30               # SQLite busy_timeout: so lange auf eine Schreibsperre warten
 
@@ -482,7 +488,7 @@ class PostgresVerbindung(Verbindung):
         werte = dict(host=z.get("host", "127.0.0.1"), port=int(z.get("port", 5432)), dbname=z.get("datenbank", "rohrlaser"),
                      user=z.get("benutzer"), password=pw, sslmode=z.get("sslmode", "prefer"),
                      application_name=z.get("anwendung", ANWENDUNG), connect_timeout=int(z.get("verbinden_s", 5)),
-                     options=f"-c statement_timeout={self._zeitlimit_ms}")
+                     options=f"-c statement_timeout={self._zeitlimit_ms}", **NETZ_ZEITLIMITS)
         if z.get("sslrootcert"):
             werte["sslrootcert"] = z["sslrootcert"]
         from . import netzschutz        # libpq läuft nicht über Python-Sockets: Ziel vorher prüfen (Audit 02.12.2026)
