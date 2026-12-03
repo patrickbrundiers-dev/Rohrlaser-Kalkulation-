@@ -54,8 +54,12 @@ def verkauf(s):
 fr = dt.datetime(2026, 11, 13, 16, 0)            # Freitag 16:00 -> Montag 9:00 = 8 + 9 Arbeitsstunden
 assert abs(vertrieb.arbeitsstunden(fr, dt.datetime(2026, 11, 16, 9, 0)) - 17) < 1e-9
 assert vertrieb.reaktion(fr.isoformat(), [dict(datum="2026-11-16")]) is None          # ohne Uhrzeit: keine Zahl
+# Versandstatus 02.12.2026: eine E-Mail zählt nur mit bestätigtem Versand (Zeit der Bestätigung bzw. Sendezeit)
 assert vertrieb.reaktion(fr.isoformat(), [dict(art="nachgefasst", zeit="2026-11-16T09:00"),
-                                          dict(art="mail", zeit="2026-11-17T09:00")]) == 41
+                                          dict(art="mail", zeit="2026-11-16T15:00", status="bestaetigt",
+                                               bestaetigt_am="2026-11-17T09:00")]) == 41
+assert vertrieb.reaktion(fr.isoformat(), [dict(art="mail", zeit="2026-11-17T09:00")]) is None      # älter, unbestätigt
+assert vertrieb.reaktion(fr.isoformat(), [dict(art="mail", zeit="2026-11-17T09:00", status="uebergeben")]) is None
 assert vertrieb.klasse(3) == "bis 4 Std." and vertrieb.klasse(30) == "1 bis 3 Arbeitstage"
 # Angebotsdatum heute: die Kennzahl zählt nur die letzten 30 Tage (Beispieldatum 15.10.2026 fiel ab 15.11. heraus)
 s = angebot(dict(ROHR, stueck=24), kopf=dict(datum=dt.date.today().isoformat()))

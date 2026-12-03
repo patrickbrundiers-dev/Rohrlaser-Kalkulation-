@@ -246,17 +246,79 @@ class AusgabeMixin:
         if d.eintrag:
             self.db.versand_merken(self.id, d.eintrag)
             self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand") or []
-            erledigt = anfragen_akten.angebot_gemailt(self.db, self.id, self.kopf.get("nummer") or "",
-                                                      d.eintrag.get("an", ""))
-            if erledigt:            # Paket 5: Anfrage erledigt, Outlook zieht beim nächsten Abruf mit
+            # Versandstatus (02.12.2026): nur vorbereitet, die Anfrage bleibt offen bis zur Bestätigung
+            offen = anfragen_akten.angebot_vorbereitet(self.db, self.id, self.kopf.get("nummer") or "",
+                                                       d.eintrag.get("an", ""), d.eintrag.get("status", ""),
+                                                       d.eintrag.get("kennung", ""))
+            if offen:
                 d.meldung = (d.meldung + " " if d.meldung else "") + \
-                    f"Anfrage {', '.join(erledigt)} ist damit erledigt."
-                s = getattr(self.f, "anfragen_seite", None)
-                if s is not None:
-                    s.neu_laden()
+                    f"Anfrage {', '.join(offen)} wird nach dem bestätigten Versand erledigt."
+            self._versand_anzeigen()
         if d.meldung:
             self.f.meldung(d.meldung)
         return d
+
+    def _versand_anzeigen(self):
+        """Hinweis „Versand bestätigen“ im Kopfband und Anfragen-Seite nach einer Änderung des Versandstatus."""
+        band = getattr(self, "kopfband", None)
+        if band is not None and hasattr(band, "versand_setzen"):
+            band.versand_setzen(self.kopf.get("versand"))
+        s = getattr(self.f, "anfragen_seite", None)
+        if s is not None:
+            s.neu_laden()
+
+    def versand_bestaetigen(self, gesendet=True, kennung=None, frage=None):
+        """Versand der vorbereiteten Angebots-Mail bestätigen (gesendet) oder als nicht gesendet markieren. kennung:
+        Mail-Eintrag (Vorgabe: der neueste offene). frage(eintrag) -> True/False/None ersetzt die Rückfrage (Tests);
+        ohne frage und ohne kennung fragt das Programm. Ergebnis: der geänderte Eintrag oder None."""
+        from . import angebot_mail
+        if self.fremd() or self.db.nur_lesen:
+            self.f.meldung("Versand bestätigen nur für eigene Angebote.", fehler=True)
+            return None
+        offen = angebot_mail.offene((self.db.angebot(self.id) or {}).get("versand"))
+        if not offen:
+            self.f.meldung("Keine Angebots-Mail mit offenem Versandstatus.")
+            return None
+        v = next((x for x in offen if x.get("kennung") == kennung), None) if kennung else offen[-1]
+        if v is None:
+            return None
+        if frage is not None:
+            gesendet = frage(v)
+        elif kennung is None and not self.f.stumm:
+            gesendet = self._versand_frage(v)
+        if gesendet is None:
+            return None
+        neu = angebot_mail.bestaetigen(self.db, self.id, v["kennung"], bool(gesendet), wer=self._wer_kuerzel())
+        if neu is None:
+            return None
+        self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand") or []
+        t = ("Versand bestätigt: " if gesendet else "Als nicht gesendet markiert: ") + angebot_mail.verlauf_text(neu)
+        if gesendet and neu.get("anfragen"):
+            t += f" Anfrage {', '.join(neu['anfragen'])} ist damit erledigt."
+        self.f.meldung(t)
+        self._versand_anzeigen()
+        return neu
+
+    def _versand_frage(self, v):
+        from . import angebot_mail
+        box = QMessageBox(self)
+        box.setWindowTitle("Versand bestätigen")
+        box.setText(f"Wurde diese E-Mail in Outlook gesendet?\n\n{angebot_mail.verlauf_text(v)}"
+                    + (f"\nBetreff: {v['betreff']}" if v.get("betreff") else ""))
+        box.setInformativeText("Das Programm sendet nie selbst. Erst nach der Bestätigung zählt das Angebot als per "
+                               "E-Mail verschickt und die Anfrage wird erledigt.")
+        ja = box.addButton("Ja, gesendet", QMessageBox.AcceptRole)
+        nein = box.addButton("Nicht gesendet", QMessageBox.DestructiveRole)
+        box.addButton("Abbrechen", QMessageBox.RejectRole)
+        box.exec()
+        return True if box.clickedButton() is ja else False if box.clickedButton() is nein else None
+
+    def _wer_kuerzel(self):
+        try:
+            from . import anfragen_akten
+            return anfragen_akten.kuerzel(self.db)
+        except Exception:       # noqa: BLE001
+            return ""
 
     def auftragsbestaetigung_pdf(self, abweichung_ok=None):
         """Auftragsbestätigung als PDF (Plan 29.10.2026 1c): Layout und Preise des Angebots (festgeschrieben),

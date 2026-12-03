@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.615", "<b>Notbetrieb bei Server- oder Netzausfall</b> (Plan B): Im Serverbetrieb legt jeder Arbeitsplatz im "
+    ["0.9.616", "<b>Notbetrieb bei Server- oder Netzausfall</b> (Plan B): Im Serverbetrieb legt jeder Arbeitsplatz im "
                 "Hintergrund einen Spiegel der Serverdaten ab. Ist der Server weg, startet das Programm mit "
                 "<i>Im Notbetrieb arbeiten</i> (Anmeldung ohne Server 14 Tage gültig): STEP, 3D, Nesting, Kalkulation "
                 "und Speichern gehen lokal, neue Angebote bekommen eine vorläufige Nummer. Ist der Server zurück, "
@@ -30,6 +30,14 @@ NEUERUNGEN = [
                 "Daten von vor dem Umstellen) entfällt. Statusanzeige unten rechts, Warnung vor vollem Laufwerk, "
                 "kein minutenlanges Hängen mehr bei einem Netzriss ([[admin_server]]).",
      "Notbetrieb bei Server-/Netzausfall: Spiegel, Offline-Anmeldung 14 Tage, Übertragen mit Konfliktprüfung"],
+    ["0.9.615", "<b>Angebot per E-Mail: Versandstatus</b>: „In Outlook öffnen“ gilt nicht mehr als Versand, sondern "
+                "als „an Outlook übergeben“ (E-Mail-Datei: „Entwurf“). Oben im Angebot steht dann <b>✉ Versand "
+                "bestätigen</b>; mit klassischem Outlook bestätigt das Programm den Versand auch selbst aus den "
+                "Gesendeten Elementen (nur lesen). Erst der bestätigte Versand zählt für Nachfassen und "
+                "Reaktionszeit und legt die Anfrage nach Erledigt ([[angebot_mail]]). <b>Serverbetrieb</b>: Status "
+                "und Verlauf der Anfragen stehen in der Datenbank am Server (Dateien weiter in der Ablage); die "
+                "vorhandenen Anfragen übernimmt das Programm einmal geprüft, die Ordner bleiben als Rückweg.",
+                "Angebot per E-Mail: Versand erst nach Bestätigung; Serverbetrieb: Anfragen in der Datenbank"],
     ["0.9.614", "<b>Der Server rechnet nicht mehr</b> (Patrick 02.12.2026): STEP-/IGES-Messung, Vormessung neuer "
                 "Anfragen, 3D-Vorschau, Abwicklung und Kalkulation laufen nur noch am Arbeitsplatz, auch im "
                 "Serverbetrieb. Die Einstellung „lange Rechnungen am Server“ und das Fenster „Rechnen am Server“ "
