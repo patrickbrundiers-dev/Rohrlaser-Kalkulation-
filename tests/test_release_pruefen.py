@@ -105,4 +105,27 @@ assert uses and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) and "# v" i
 assert "/p rohrlaser-signatur" not in wf and '"rohrlaser-signatur")' not in wf
 assert "release_pruefen.py pruefen" in wf and "release_pruefen.py zusammenfassung" in wf
 ok("Workflow: Rechte nur lesen als Vorgabe, alle Actions auf Commit-SHA gepinnt, Paketprüfung im Build")
+
+# Systemaudit A-2026-008 (Paket G): main nach dem Merge prüfen, kein Ersatzkennwort, Auslastung nur nach Freigabe,
+# Server-Befehle am fertigen Programm (Textprüfung, ohne YAML-Paket)
+wf_dir = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+aus = (wf_dir / "auslastung.yml").read_text(encoding="utf-8")
+for name, text in (("paket.yml", wf), ("auslastung.yml", aus)):
+    assert "rohrlaser-signatur" not in text and "SIGNATUR_PFX_PASSWORT ||" not in text, name
+    assert "Secret SIGNATUR_PFX_PASSWORT fehlt" in text, name
+assert re.search(r"^  push:\n    branches: \[main\]", wf, re.M), "kein Lauf bei Push auf main"
+assert "'main-push'" in wf
+for job in ("windows", "produktiv"):
+    kopf = wf.split(f"\n  {job}:\n", 1)[1].split("\n    steps:", 1)[0]
+    assert "if: github.event_name == 'workflow_dispatch'" in kopf, job
+assert "server_befehle_probe.py" in wf
+assert re.search(r"^permissions:\n  contents: read\b", aus, re.M), "Auslastung: Vorgabe-Rechte nicht nur lesen"
+win, ver = aus.split("\n  veroeffentlichen:\n", 1)
+assert "gh release" not in win and "softprops" not in win and "contents: write" not in win
+kopf = ver.split("\n    steps:", 1)[0]
+assert "environment: produktiv" in kopf and "needs: [windows]" in kopf and "contents: write" in kopf, kopf
+pruef = (wf_dir / "pruefung.yml").read_text(encoding="utf-8")
+assert "issues: write" in pruef.split("\n  abdeckung:\n", 1)[1].split("\n    steps:", 1)[0]
+ok("Workflow: main nach Merge geprüft, PFX-Kennwort nur aus dem Secret, Auslastung nur nach Freigabe (produktiv), "
+   "Server-Befehle am fertigen Programm, roter Wochenlauf meldet sich (SYS-010/011/012/021/023)")
 print("Alle Release-Prüfungen bestanden.")

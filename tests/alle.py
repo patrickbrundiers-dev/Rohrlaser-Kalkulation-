@@ -257,6 +257,7 @@ def ausfuehren(name, umgebung, coverage):
     befehl = [sys.executable]
     if coverage:
         befehl += ["-m", "coverage", "run", "--parallel-mode", "--source", str(HIER.parent / "programm")]
+        env["RL_COVERAGE"] = "1"        # Zeitgrenzen gelten unter coverage nicht (tests/zeitgrenzen.py, SYS-011)
     start = time.monotonic()
     p = subprocess.run(befehl + [str(HIER / name)], cwd=HIER.parent, env=env, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, text=True, errors="replace")
