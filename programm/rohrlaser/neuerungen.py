@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.626", "<b>Kalkulation und Rohrlaser Auslastung mit gemeinsamem Versionsstand</b> (Vorbereitung für die "
+                "Auslastung als Modul in der Kalkulation): Hilfe → Über zeigt jetzt zusätzlich die Version des "
+                "Auslastungskerns mit Commit und Build, z. B. „Auslastung 3.16.0 · Commit 1a2b3c4“. Dieselbe Angabe "
+                "steht in der Rohrlaser Auslastung im Reiter Hilfe. Beide Programme werden aus demselben Stand gebaut; "
+                "ein Versionsmanifest im Programm hält das fest. Sonst ändert sich an der Bedienung nichts.",
+     "Hilfe → Über zeigt die Version des Auslastungskerns (gemeinsamer Stand mit der Rohrlaser Auslastung)."],
     ["0.9.625", "<b>Anfragen: keine liegen gebliebenen Anfragen</b>: Jede offene Anfrage zeigt im Kopf ihre nächste "
                 "Aktion (Übernehmen, Kalkulieren, Angebot senden, Nachfassen) mit Zuständigem, Frist in Arbeitstagen "
                 "und Eskalation, oder ausdrücklich, worauf sie wartet (Kunde, intern, Lieferant) mit Wiedervorlage. "
