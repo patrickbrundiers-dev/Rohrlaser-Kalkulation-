@@ -484,7 +484,7 @@ def lern_schluessel(m):
 
 
 def lern_schluessel_alt(m):
-    """Schlüssel des Altbestands (bis 0.9.630: alter art_schluessel + Name) zum Weiterlesen."""
+    """Schlüssel des Altbestands (bis 0.9.631: alter art_schluessel + Name) zum Weiterlesen."""
     from .step import art_schluessel
     g, n = art_schluessel(m), _name_kern(m.get("bauteil"))
     return f"{g}#{n}" if g and n else ""
