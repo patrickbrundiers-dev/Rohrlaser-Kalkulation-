@@ -91,6 +91,11 @@ PHASE = "phase"                         # 20.11.2026 (anfrage_phase): Phase von 
 # Dateien bleiben in der Akte, damit Outlook-Abgleich und Doppel-Erkennung sie nicht neu anlegen; wiederherstellbar
 GELOESCHT = "geloescht"
 WIEDERHERGESTELLT = "wiederhergestellt"
+# Paket 3 C-2026-001 (03.12.2026): ausdrücklicher Wartezustand (wartet intern / auf Lieferant / auf Kunde) mit
+# Wiedervorlage; neu = Art, leer = Warten beendet. Abwesenheit mit Vertretung je Mitarbeiter: Datei ABWESEND/<Kürzel>
+WARTEN = "warten"
+WARTEN_ARTEN = {"kunde": "wartet auf Kunde", "intern": "wartet intern", "lieferant": "wartet auf Lieferant"}
+ABWESEND = "_abwesenheit"
 # PPEASE-Ablage verschiebt (Patrick 26.11.2026 „keine doppelten Daten“): Dateien der Akte liegen danach im PPEASE-
 # Angebotsordner; die Akte merkt sich den neuen Ort, Kopf und Verlauf (JSON) bleiben hier
 ABGELEGT = "abgelegt"
@@ -110,7 +115,7 @@ AKTION_TEXT = {EINGEGANGEN: "Eingegangen", DATEI_DAZU: "Datei dazu", ZUGEWIESEN:
                GETRENNT: "Wieder eigenständig", ART_GEAENDERT: "Mail-Art geändert",
                NACHTRAG_GESEHEN: "Änderungen aus Nachträgen gesehen", PHASE: "Phase",
                GELOESCHT: "Gelöscht", WIEDERHERGESTELLT: "Wiederhergestellt",
-               ABGELEGT: "In den ERP-Angebotsordner verschoben"}
+               ABGELEGT: "In den ERP-Angebotsordner verschoben", WARTEN: "Wartezustand"}
 AUSSORTIER_GRUENDE = ("Werbung", "Rechnung", "Lieferant / Einkauf", "Bewerbung", "Sonstiges")
 AUSSORTIER_VORSCHLAG = 2    # so oft vom selben Absender aussortiert: beim nächsten Mal „Keine Anfrage?“ vorschlagen
 AUTO = "Automatik"          # Kürzel-Zusatz im Verlauf für automatische Zuweisungen
@@ -249,7 +254,7 @@ def stand_aus_verlauf(ereignisse):
              absender_korr=None, internet_ids=[], zuordnung_von="", weg={}, kategorien={}, zusammen=[],
              zusammengefuehrt_in="", status_vor="", mids_weg=[], art_korr=None, nachtrag_gesehen=0, phase="",
              phase_von="", nachgefasst=0, rueckfrage_fehlt=[], geloescht="", geloescht_von="", geloescht_grund="",
-             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[])
+             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[], warten={})
     for e in sorted(ereignisse, key=lambda e: (e.get("zeit", ""), e.get("kuerzel", ""), e.get("nr", 0))):
         a, k, z = e.get("aktion"), e.get("kuerzel", ""), e.get("zeit", "")
         e["ungueltig"] = False
@@ -335,6 +340,11 @@ def stand_aus_verlauf(ereignisse):
                          rueckfrage_fehlt=list(e.get("fehlt") or []))
         elif a == ANTWORT_DA:
             s.update(antwort_am=z, rueckfrage="")
+            if (s.get("warten") or {}).get("art") == "kunde":     # Kunde hat geantwortet: Warten auf ihn vorbei
+                s["warten"] = {}
+        elif a == WARTEN:
+            s["warten"] = (dict(art=e.get("neu"), bis=e.get("bis") or "", grund=e.get("grund") or "", seit=z, von=k)
+                           if e.get("neu") else {})
         elif a == VIREN:
             werte = e.get("dateien") or {}
             s["viren"].update(werte)
@@ -407,6 +417,7 @@ def stand_aus_verlauf(ereignisse):
                 e["ungueltig"] = True
                 continue
             s.update(status=ERLEDIGT, erledigt_am=z, erledigt_von=k)
+            s["warten"] = {}            # erledigt: kein Wartezustand mehr (auch nicht nach „Wieder öffnen“)
         elif a == WIEDER:
             if s["status"] != ERLEDIGT or s["geloescht"]:
                 e["ungueltig"] = True
@@ -1279,6 +1290,58 @@ class OrdnerAblage:
         self.ereignis(akte, ANTWORT_DA, jetzt=jetzt)
         return self.neu_lesen(akte)
 
+    def warten(self, akte, art, bis=None, grund="", jetzt=None):
+        """Ausdrücklicher Wartezustand (Paket 3 C-2026-001): art in WARTEN_ARTEN, bis = Wiedervorlage (Datum oder
+        None), grund = Text. art leer = Warten beendet. Ergebnis: die Akte."""
+        akte = self.neu_lesen(akte)
+        if art and art not in WARTEN_ARTEN:
+            raise AblageFehler(f"Unbekannter Wartezustand: {art}")
+        if akte.status == ERLEDIGT:
+            raise AblageFehler("Die Anfrage ist erledigt.")
+        if not art and not akte.stand.get("warten"):
+            return akte
+        extra = dict(bis=bis.isoformat() if hasattr(bis, "isoformat") else str(bis or ""),
+                     grund=" ".join(str(grund or "").split())[:300]) if art else {}
+        self.ereignis(akte, WARTEN, neu=art or "", jetzt=jetzt, **extra)
+        return self.neu_lesen(akte)
+
+    def abwesenheit_setzen(self, kuerzel, von=None, bis=None, vertretung="", jetzt=None):
+        """Abwesenheit eines Mitarbeiters mit Vertretung (Paket 3 C-2026-001), für alle Plätze sichtbar (Datei im
+        Aktenordner, auch im Server- und Notbetrieb). von/bis: Datum; ohne von = aufheben."""
+        kuerzel = str(kuerzel or "").strip()
+        if not kuerzel:
+            raise AblageFehler("Bitte ein Kürzel angeben.")
+        if von and bis and bis < von:
+            raise AblageFehler("„bis“ liegt vor „von“.")
+        if vertretung and str(vertretung).strip() == kuerzel:
+            raise AblageFehler("Die Vertretung muss ein anderer Mitarbeiter sein.")
+        o = self.wurzel / ABWESEND
+        o.mkdir(parents=True, exist_ok=True)
+        p = o / f"{_sauber(kuerzel)}.json"
+        if not von:
+            p.unlink(missing_ok=True)
+            return None
+        d = dict(kuerzel=kuerzel, von=von.isoformat(), bis=(bis or von).isoformat(),
+                 vertretung=str(vertretung or "").strip(), gesetzt_von=self.kuerzel, gesetzt_am=_jetzt(jetzt))
+        _json_schreiben(p, d)
+        return d
+
+    def abwesenheiten(self):
+        """{Kürzel: dict(von, bis (date), vertretung, …)} aller eingetragenen Abwesenheiten."""
+        out = {}
+        try:
+            dateien = sorted((self.wurzel / ABWESEND).glob("*.json"))
+        except OSError:
+            return out
+        for p in dateien:
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                d["von"], d["bis"] = (datetime.date.fromisoformat(d["von"]), datetime.date.fromisoformat(d["bis"]))
+                out[d["kuerzel"]] = d
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return out
+
     # ---------------------------------------------- Paket 5
     def aussortieren(self, akte, grund, jetzt=None):
         """Keine Anfrage (Werbung, Rechnung …): die Akte kommt mit Grund nach Erledigt (Filter „Keine Anfrage“), in
@@ -1444,24 +1507,27 @@ class OrdnerAblage:
 
 
 # ------------------------------------------------------------------ Auswertung
-def ist_meine(a, ich):
-    return bool(ich) and ((a.status == BEARBEITUNG and a.bearbeiter == ich)
-                          or (a.status == NEU and a.stand["zugewiesen"] == ich))
+def ist_meine(a, ich, vertreten=()):
+    """Meine Anfrage: mir zugewiesen (neu) oder von mir bearbeitet; vertreten: Kürzel abwesender Kollegen, die ich
+    gerade vertrete (Paket 3 C-2026-001), deren Anfragen zählen auch."""
+    return any(bool(k) and ((a.status == BEARBEITUNG and a.bearbeiter == k)
+                            or (a.status == NEU and a.stand["zugewiesen"] == k)) for k in (ich, *vertreten))
 
 
-def zaehlen(akten, ich=""):
-    """{neu, in_bearbeitung, erledigt, meine} für die Zählerleiste; meine = mir zugewiesen (neu) oder meine offenen."""
+def zaehlen(akten, ich="", vertreten=()):
+    """{neu, in_bearbeitung, erledigt, meine} für die Zählerleiste; meine = mir zugewiesen (neu) oder meine offenen
+    (auch die abwesender Kollegen, die ich vertrete)."""
     z = {NEU: 0, BEARBEITUNG: 0, ERLEDIGT: 0, "meine": 0, AUSSORTIERT: 0, GELOESCHT: 0}
     for a in akten:
         if a.geloescht:
             z[GELOESCHT] += 1
             continue
         z[AUSSORTIERT if a.aussortiert else a.status] += 1
-        z["meine"] += ist_meine(a, ich)
+        z["meine"] += ist_meine(a, ich, vertreten)
     return z
 
 
-def filtern(akten, ordner=None, ich="", text="", bearbeiter="", prioritaet="", seit=None):
+def filtern(akten, ordner=None, ich="", text="", bearbeiter="", prioritaet="", seit=None, vertreten=()):
     """Akten für die Liste: ordner = neu / in_bearbeitung / erledigt / meine / None (alle); text sucht (alle Worte) in
     Nummer, Absender, Betreff, Kurztext, Kunde, Dateinamen, Angebotsnummern; seit (datetime): nur Eingang ab dann.
     Sortiert: Erledigt neueste zuerst, sonst nach Priorität und ältestem Eingang."""
@@ -1471,7 +1537,7 @@ def filtern(akten, ordner=None, ich="", text="", bearbeiter="", prioritaet="", s
         if (ordner == GELOESCHT) != bool(a.geloescht):     # Gelöschte nur im Ordner „Gelöscht“
             continue
         if ordner == "meine":
-            if not ist_meine(a, ich):
+            if not ist_meine(a, ich, vertreten):
                 continue
         elif ordner == AUSSORTIERT:
             if not a.aussortiert:
@@ -1663,6 +1729,11 @@ def verlauf_text(e):
         t += f" für {neu}" if neu and neu != e.get("kuerzel") else ""
     elif a == RUECKFRAGE:
         t = ("Erinnerung an die Rückfrage" if e.get("nachfassen") else t) + ": " + " ".join(str(neu or "").split())[:80]
+    elif a == WARTEN:
+        bis = _datum(e.get("bis") or "")
+        w = WARTEN_ARTEN.get(neu, f"wartet ({neu})")
+        t = (w[:1].upper() + w[1:] + (f" bis {bis:%d.%m.%Y}" if bis else "")
+             + (f": {e['grund']}" if e.get("grund") else "")) if neu else "Warten beendet"
     elif a in (NOTIZ, STAND, ANGEBOT, AUSSORTIERT, VORMESSUNG, NACHTRAG_GESEHEN, GELOESCHT):
         t += f": {neu}" if neu else ""
     elif a == VERSENDET:

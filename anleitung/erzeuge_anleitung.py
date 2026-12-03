@@ -1840,6 +1840,35 @@ def kapitel_angebote(i):
             "<b>Messwerte</b> (für die Entwicklung): <i>werkzeuge/anfrage_messung.py</i> misst die Mail-Art an festen "
             "Beispielen und liest die Kennzahlen eines Anfragen-Ordners, ohne etwas zu ändern.")
 
+    i.abschnitt("Nächste Aktion, Wartezustand und Vertretung", marke="anfrage_aufgabe")
+    i.text("Jede offene Anfrage zeigt rechts im Kopf entweder ihre <b>nächste Aktion</b> mit Zuständigem und Frist "
+           "oder ausdrücklich, <b>worauf sie wartet</b>. So bleibt keine Anfrage liegen, auch nicht bei Urlaub oder "
+           "Krankheit (seit 0.9.623).", kurz=True)
+    i.genauer()
+    i.liste("<b>Nächste Aktion</b>: <i>Übernehmen oder zuweisen</i> (neu), <i>Kalkulieren</i> (übernommen, noch "
+            "kein Angebot), <i>Angebot … senden</i> (Angebot angelegt, nicht verschickt), <i>Beim Kunden "
+            "nachfassen</i> (Rückfrage ohne Antwort) oder <i>Wiedervorlage … prüfen</i>. Dazu, wer dran ist, die Frist "
+            "und die Stufe: <i>heute fällig</i>, <i>überfällig</i> oder nach mehr als 2 Arbeitstagen <i>überfällig, "
+            "bitte Vertretung/Admin informieren</i>. Die Liste zeigt dasselbe als Tooltip der Spalte Status, der "
+            "Schnellfilter <i>Eskaliert</i> alle Anfragen der letzten Stufe.",
+            "<b>Wartet …</b> (Knopf unten und Link im Kopf): <i>wartet auf Kunde</i>, <i>wartet intern</i> oder "
+            "<i>wartet auf Lieferant</i>, mit Wiedervorlage-Datum und Grund. Fällt die Wiedervorlage auf ein "
+            "Wochenende oder einen Feiertag (Bundesland aus den Versand-Einstellungen), gilt der nächste Arbeitstag. "
+            "Am Tag steht die Anfrage wieder als nächste Aktion an. <i>Warten beenden</i> im Kopf hebt den Zustand "
+            "auf; <i>Antwort erhalten</i> beendet „wartet auf Kunde“ von selbst, <i>Als erledigt markieren</i> jeden "
+            "Wartezustand. Der Schnellfilter <i>Wartet</i> zeigt alle wartenden Anfragen, die Spalte Status die Art.",
+            "Automatisch wartend sind Anfragen mit offener <i>Rückfrage</i> und Anfragen, deren Angebot verschickt "
+            "ist (wartet auf Kunde). Ein weiteres Angebot zur selben Anfrage, das noch nicht verschickt ist, steht "
+            "wieder als <i>Angebot … senden</i> an.",
+            "<b>Abwesenheit …</b> (Knopf unten): Mitarbeiter, Zeitraum und Vertretung. Die Vertretung sieht die "
+            "Anfragen des Kollegen im Zeitraum unter <i>Meine</i> und im Zähler, der Kopf zeigt „MK (Vertretung für "
+            "PB)“. Ohne Vertretung steht im Kopf „PB ist abwesend und hat keine Vertretung“. <i>Abwesenheit "
+            "löschen</i> hebt sie auf. Die Angabe liegt im Anfrage-Ordner und gilt an allen Plätzen, im Serverbetrieb "
+            "und im Notbetrieb.",
+            "Gespeichert wird nur der Wartezustand im Verlauf der Anfrage und die Abwesenheit als Datei; die nächste "
+            "Aktion rechnet das Programm jedes Mal aus dem Verlauf, darum ist sie nach jedem Neustart und an jedem "
+            "Platz gleich.")
+
     i.abschnitt("Rückfrage nachfassen, Wichtig zuerst und Erkennung je Woche", marke="anfrage_stufe2")
     i.text("Wartet eine <b>Rückfrage</b> an den Kunden zu lange auf Antwort, erinnert das Programm daran. "
            "<b>Wichtig zuerst</b> sortiert die Liste nach Frist, Priorität, Mail-Art, Kunde und Menge und zeigt die "
