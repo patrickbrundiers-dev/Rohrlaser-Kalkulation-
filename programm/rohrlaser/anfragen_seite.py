@@ -76,6 +76,8 @@ def _datum_text(iso):
 
 
 class AnfragenSeite(QWidget):
+    UEBERGABE_TAKT_S = ak.UEBERGABE_FRIST_MIN * 60 / 3     # Übergabe-Frist während des Anlegens verlängern
+
     def __init__(self, fenster):
         super().__init__()
         self.f = fenster
@@ -1632,6 +1634,81 @@ class AnfragenSeite(QWidget):
         except Exception:               # noqa: BLE001 – ohne Übernahme wird eben gemessen
             return None
 
+    def angebot_uebergeben(self, a, anlegen):
+        """Anfrage a in ein neues Angebot übergeben, sicher gegen Doppelklick, zwei Plätze und Abbruch (Paket 2a
+        C-2026-001): erst die Reservierung (eigene, sofort gültige Sperre mit Frist), dann anlegen(zusatz) mit
+        zusatz.uebergabe_id im neuen Angebot (gleiche Transaktion wie das Angebot), dann Verknüpfen in beide Richtungen
+        und Abschluss. Bricht es dazwischen ab, findet der nächste Versuch das Angebot über die Kennung und
+        verknüpft es, statt ein zweites anzulegen. Ein weiteres Angebot zur selben Anfrage bleibt erlaubt (neuer
+        Versuch = neue Kennung). anlegen: zusatz -> (Angebots-ID, Wert) oder None (abgebrochen).
+        Ergebnis: (Angebots-ID, Wert) oder None."""
+        abl = self.ablage()
+        try:
+            ueb = abl.uebergabe_beginnen(a)
+        except ak.UebergabeLaeuft as e:
+            self.f.meldung(f"{a.nr}: {e}", fehler=True)
+            return None
+        except (OSError, ak.AblageFehler) as e:
+            self.f.meldung(f"{a.nr}: Übergabe nicht möglich: {fehler_text(e) if isinstance(e, OSError) else e}",
+                           fehler=True)
+            return None
+        erg, verloren = None, []
+        uhr = QTimer(self)          # Frist verlängern, solange der Prüfdialog offen ist (Codex #779)
+        uhr.setInterval(int(self.UEBERGABE_TAKT_S * 1000))
+
+        def verlaengern():
+            try:
+                if not abl.uebergabe_verlaengern(a, ueb):
+                    verloren.append(True)
+                    uhr.stop()
+            except Exception as fehler:     # noqa: BLE001 – Netz kurz weg: nächster Takt versucht es wieder
+                protokoll.warnung(f"Anfragen: Übergabe {a.nr} nicht verlängert ({type(fehler).__name__}: {fehler})")
+        uhr.timeout.connect(verlaengern)
+        uhr.start()
+        try:
+            vorhanden = ak.angebot_zur_uebergabe(self.db, ueb["id"]) if ueb.get("wiederanlauf") else None
+            if vorhanden:           # Wiederanlauf: Angebot steht schon, nur noch verknüpfen
+                erg = (vorhanden, self.f.angebot_oeffnen(vorhanden))
+                if self.db.zusatz(vorhanden, ak.UEBERGABE_VOLLSTAENDIG):
+                    self.f.meldung(f"{a.nr}: abgebrochene Übergabe fortgesetzt, vorhandenes Angebot verknüpft.")
+                else:               # Abbruch mitten im Import (Codex #779): nicht als fertig ausgeben
+                    nummer = (self.db.angebot(vorhanden) or {}).get("nummer") or vorhanden
+                    protokoll.warnung(f"Anfragen: {a.nr} Angebot {nummer} aus abgebrochener Übergabe, Import "
+                                      "nicht abgeschlossen")
+                    self.f.meldung(f"{a.nr}: Angebot {nummer} stammt aus einer abgebrochenen Übergabe, der Import "
+                                   "wurde nicht fertig. Es ist verknüpft (kein zweites Angebot), bitte Positionen "
+                                   "prüfen und fehlende über „Dateien der Anfrage …“ ergänzen.", fehler=True)
+            else:
+                erg = anlegen(dict(uebergabe_id=ueb["id"], anfrage_akte=a.nr))
+                if erg:             # Import fertig: ab hier ist das Angebot vollständig angelegt
+                    self.db.zusatz_setzen(erg[0], ak.UEBERGABE_VOLLSTAENDIG, True)
+        except BaseException:
+            abl.uebergabe_loslassen(ueb)        # Frist läuft, der Wiederanlauf findet das Angebot über die Kennung
+            raise
+        finally:
+            uhr.stop()
+            uhr.deleteLater()
+        if not erg:
+            abl.uebergabe_ende(a, ueb, abgebrochen=True)
+            return None
+        try:
+            nummer = ak.angebot_mit_akte_verbinden(abl, self.db, a, erg[0])
+        except Exception as fehler:     # noqa: BLE001 – Angebot steht; der nächste Versuch verknüpft es
+            abl.uebergabe_loslassen(ueb)
+            protokoll.warnung(f"Anfragen: {a.nr} nicht mit Angebot {erg[0]} verknüpft ({type(fehler).__name__}: "
+                              f"{fehler})")
+            self.f.meldung(f"{a.nr}: Angebot angelegt, Verknüpfung mit der Anfrage fehlgeschlagen. "
+                           "„Kalkulieren“ noch einmal holt sie nach.", fehler=True)
+            return erg
+        if not abl.uebergabe_ende(a, ueb, nummer=nummer) or verloren:
+            u = abl.uebergabe(a) or {}
+            protokoll.warnung(f"Anfragen: Übergabe {a.nr} inzwischen von {u.get('kuerzel')} ({u.get('platz')}) "
+                              f"übernommen, Angebot {nummer} trotzdem angelegt")
+            self.f.meldung(f"{a.nr}: Die Übergabe hat inzwischen {u.get('kuerzel') or 'ein anderer Platz'} "
+                           f"({u.get('platz') or '?'}) übernommen. Angebot {nummer} ist angelegt und verknüpft; bitte "
+                           "abstimmen, damit kein zweites Angebot entsteht.", fehler=True)
+        return erg
+
     def kalkulieren(self, kundennr=None):
         """Neues Angebot aus den Dateien der Anfrage (Arbeitskopie, die Akte bleibt vollständig): derselbe Weg wie
         „Öffnen“ in der Karte (auspacken, Formular und Mail lesen, Prüfdialog, Angebotsordner). Eine neue Anfrage wird
@@ -1663,28 +1740,23 @@ class AnfragenSeite(QWidget):
         if karte is None:
             return None
         self.messung_uebernehmen(a)
-        try:
-            arbeit = ak.arbeitskopie(a)
-        except ak.AblageFehler as e:
-            self.f.meldung(f"{a.nr}: {e}", fehler=True)
-            return None
-        except OSError as e:
-            self.f.meldung(f"Dateien der Anfrage nicht kopierbar: {fehler_text(e)}", fehler=True)
-            return None
-        try:
-            seite = karte.oeffnen([arbeit], kundennr=kundennr)
-        finally:
-            shutil.rmtree(arbeit.ordner, ignore_errors=True)
-        if seite is not None:           # auch Anfragen aus Outlook (Schlüssel = Nachrichten-ID) sicher verknüpfen
+
+        def anlegen(zusatz):
             try:
-                nummer = seite.kopf.get("nummer") or ""
-                if nummer:
-                    self.ablage().angebot_verknuepfen(self.ablage().neu_lesen(a), nummer)
-                if a.nr not in ak.akten_zum_angebot(self.db, seite.id):
-                    alt = ak.akten_zum_angebot(self.db, seite.id)
-                    self.db.zusatz_setzen(seite.id, "anfrage_akte", alt + [a.nr] if alt else a.nr)
-            except Exception:           # noqa: BLE001
-                pass
+                arbeit = ak.arbeitskopie(a)
+            except ak.AblageFehler as e:
+                self.f.meldung(f"{a.nr}: {e}", fehler=True)
+                return None
+            except OSError as e:
+                self.f.meldung(f"Dateien der Anfrage nicht kopierbar: {fehler_text(e)}", fehler=True)
+                return None
+            try:
+                s = karte.oeffnen([arbeit], kundennr=kundennr, zusatz=zusatz)
+            finally:
+                shutil.rmtree(arbeit.ordner, ignore_errors=True)
+            return None if s is None else (s.id, s)
+        erg = self.angebot_uebergeben(a, anlegen)      # auch Anfragen aus Outlook (Schlüssel = Nachrichten-ID)
+        seite = erg[1] if erg else None
         self.neu_laden()
         if seite is not None:
             self.waehlen(a.nr)
@@ -2083,9 +2155,7 @@ class AnfragenSeite(QWidget):
         erg = self._ausfuehren(lambda abl, x: abl.angebot_verknuepfen(x, nummer, von_hand=True),
                                f"Anfrage {{nr}} mit Angebot {nummer} verknüpft.")
         try:
-            alt = ak.akten_zum_angebot(self.db, z[0])
-            if a.nr not in alt:
-                self.db.zusatz_setzen(z[0], "anfrage_akte", alt + [a.nr] if alt else a.nr)
+            ak.anfrage_akte_ergaenzen(self.db, z[0], a.nr)
         except Exception as fehler:               # noqa: BLE001
             protokoll.warnung(f"Anfragen: Verweis im Angebot nicht gesetzt ({type(fehler).__name__}: {fehler})")
         return erg
@@ -2398,24 +2468,24 @@ class AnfragenSeite(QWidget):
             a = self.uebernehmen(self.ich())
             if a is None:
                 return None
-        i = self.db.angebot_neu(dict(kundennr=kunde))
-        seite = self.f.angebot_oeffnen(i)
-        for q, ids in quellen.items():
-            pos = self.db.positionen(q)
-            zeilen = [n for n, p in enumerate(pos) if ids is None or p["id"] in ids]
-            if zeilen and position_kopie.einheiten(pos, zeilen) and seite is not None:
-                seite.positionen_uebernehmen(q, zeilen, staffeln=False)
-        try:
-            wiederholanfrage.stueck_setzen(self.db, i, artikel)
-        except Exception:               # noqa: BLE001
-            pass
-        try:
-            nummer = (self.db.angebot(i) or {}).get("nummer") or ""
-            if nummer:
-                self.ablage().angebot_verknuepfen(self.ablage().neu_lesen(a), nummer)
-            self.db.zusatz_setzen(i, "anfrage_akte", a.nr)
-        except Exception:               # noqa: BLE001
-            pass
+
+        def anlegen(zusatz):
+            i = self.db.angebot_neu(dict(kundennr=kunde, zusatz=zusatz))
+            seite = self.f.angebot_oeffnen(i)
+            for q, ids in quellen.items():
+                pos = self.db.positionen(q)
+                zeilen = [n for n, p in enumerate(pos) if ids is None or p["id"] in ids]
+                if zeilen and position_kopie.einheiten(pos, zeilen) and seite is not None:
+                    seite.positionen_uebernehmen(q, zeilen, staffeln=False)
+            try:
+                wiederholanfrage.stueck_setzen(self.db, i, artikel)
+            except Exception:               # noqa: BLE001
+                pass
+            return i, seite
+        erg = self.angebot_uebergeben(a, anlegen)
+        if not erg:
+            return None
+        i, seite = erg
         if hasattr(self.f, "angebote"):
             self.f.angebote.neu_laden()
         if seite is not None and hasattr(seite, "neu_laden"):
