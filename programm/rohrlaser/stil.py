@@ -115,6 +115,7 @@ QFrame#kennzahl_hervor { background: #1F4E78; border: 1px solid #1F4E78; border-
 QFrame#kennzahl_hervor QLabel { color: #FFFFFF; }
 QLabel#chip_ok { background: #E3F4E8; color: #1E6B34; border-radius: 10px; padding: 1px 8px; }
 QLabel#chip_warnung { background: #FFF4CE; color: #7A5A00; border-radius: 10px; padding: 1px 8px; }
+QToolButton#versand_offen { background: #FFF4CE; color: #7A5A00; border: 1px solid #E8C66B; border-radius: 10px; padding: 1px 8px; font-weight: 600; }
 QLabel#chip_fehler { background: #FDECEA; color: #B42318; border-radius: 10px; padding: 1px 8px; }
 QLabel#chip_info { background: #EAF1F8; color: #1F4E78; border-radius: 10px; padding: 1px 8px; }
 QLabel#chip_neutral { background: #EEF1F4; color: #5F6B7A; border-radius: 10px; padding: 1px 8px; }

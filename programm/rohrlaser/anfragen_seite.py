@@ -21,6 +21,7 @@ Kunden, die Ampel ruht), Wiederholteile (gleiche STEP-Datei, bekannte Artikelnum
 der Filter aus den Kacheln der Startseite (überfällig, heute fällig, meine)."""
 import datetime
 import html
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import QEvent, Qt, QTimer
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComb
                                QWidget)
 
 from . import anfrage_art as aa
+from . import angebot_mail
 from . import anfrage_ki_lokal as ki
 from . import anfrage_lernen as al
 from . import anfrage_nachfassen as anf
@@ -50,6 +52,7 @@ from . import virenpruefung as vp
 from .klartext import fehler_text
 
 AKTUALISIEREN_S = 30
+GESENDET_ABSTAND = 300      # Gesendete Elemente höchstens alle 5 Minuten lesen (nur bei offenen Angebots-Mails)
 SPALTEN = ("Nr.", "Kunde / Absender", "Betreff", "Eingang", "Anhänge", "Priorität", "Bearbeiter", "Status")
 FARBE = {ak.NEU: "#8A94A6", ak.BEARBEITUNG: "#2F6FB3", ak.ERLEDIGT: "#2F7D4F"}     # dezent: Rand/Schrift
 PRIO_FARBE = {"eilt": "#B42318", "hoch": "#A66A00"}
@@ -1134,8 +1137,17 @@ class AnfragenSeite(QWidget):
         if s.get("vormessung"):
             teile.append(f"<p><b>Vormessung:</b> {e(s['vormessung'])}</p>")
         for v in s.get("versendet") or ():
-            teile.append(f"<p><b>Angebot per E-Mail:</b> {e(v['angebot'])} am {ak._zeit_text(v['zeit'])}"
-                         + (f" an {e(v['an'])}" if v.get("an") else "") + "</p>")
+            teile.append(f"<p><b>Angebot per E-Mail{' gesendet' if v.get('wie') else ''}:</b> {e(v['angebot'])} am "
+                         f"{ak._zeit_text(v.get('gesendet_am') or v['zeit'])}"
+                         + (f" an {e(v['an'])}" if v.get("an") else "")
+                         + (f" ({e(v['wie'])})" if v.get("wie") else " (älterer Eintrag, Versand nicht bestätigt)")
+                         + "</p>")
+        for v in s.get("mail_offen") or ():      # Versandstatus 02.12.2026: vorbereitet, noch nicht bestätigt
+            wie = "als E-Mail-Datei gespeichert" if v.get("status") == "entwurf" else "an Outlook übergeben"
+            teile.append(f"<p style='color:#7A5A00'><b>Angebots-Mail {e(v['angebot'])}:</b> {wie} am "
+                         f"{ak._zeit_text(v['zeit'])}" + (f" an {e(v['an'])}" if v.get("an") else "")
+                         + f", Versand nicht bestätigt · <a href='versand:{e(v['angebot'])}'>Versand bestätigen …</a>"
+                         + "</p>")
         if s["stand"]:
             teile.append(f"<p><b>Bearbeitungsstand:</b> {e(s['stand'])}</p>")
         if s["angebote"]:
@@ -1263,6 +1275,10 @@ class AnfragenSeite(QWidget):
         art = art.replace("-", "_")     # 23.11.2026: Links mit „_“ sind keine gültige QUrl (Kunde ändern ging nicht)
         if art == "angebot":
             self.angebot_oeffnen(wert)
+        elif art == "versand":          # Angebot öffnen und den Versand der vorbereiteten Mail bestätigen
+            seite = self.angebot_oeffnen(wert)
+            if seite is not None and hasattr(seite, "versand_bestaetigen"):
+                seite.versand_bestaetigen()
         elif art == "anfrage":
             self.waehlen(wert)
         elif art == "zusammen" and a:
@@ -2467,18 +2483,62 @@ class AnfragenSeite(QWidget):
         except Exception:               # noqa: BLE001
             return False
         self._ol_pool = self._ol_pool or ThreadPoolExecutor(max_workers=1)
-        self._ol_lauf = self._ol_pool.submit(ol.abrufen, self.ablage(), ol.ordner(self.db), kunden,
-                                             getattr(self, "outlook_ausfuehren", None), None,
-                                             ol.unter_pfade(self.db), ol.zuordnung(self.db),
-                                             self.mitarbeiter_namen(), ol.ordner_ids(self.db),
-                                             self._eigene_domains(), self.db.einstellung("briefkopf_1") or "",
-                                             phasen, lambda a: phasen_je.get(a.nr) or ph.phase(a))
+        argumente = (self.ablage(), ol.ordner(self.db), kunden, getattr(self, "outlook_ausfuehren", None), None,
+                     ol.unter_pfade(self.db), ol.zuordnung(self.db), self.mitarbeiter_namen(), ol.ordner_ids(self.db),
+                     self._eigene_domains(), self.db.einstellung("briefkopf_1") or "", phasen,
+                     lambda a: phasen_je.get(a.nr) or ph.phase(a))
+        begriffe = self._gesendet_begriffe()
+        ausfuehren = getattr(self, "outlook_ausfuehren", None)
+
+        def lauf():
+            erg = ol.abrufen(*argumente)
+            if begriffe:            # Versandstatus 02.12.2026: offene Angebots-Mails in Gesendete Elemente suchen
+                try:
+                    erg["gesendet"] = angebot_mail.gesendete(begriffe, ausfuehren)
+                except Exception as e:      # noqa: BLE001 – darf den Abruf nie stören
+                    erg["gesendet"] = (False, str(e))
+            return erg
+        self._ol_lauf = self._ol_pool.submit(lauf)
         if warten:
             self._ol_lauf.result()
             self._outlook_pruefen()
         else:
             self._ol_warten.start()
         return True
+
+    def _gesendet_begriffe(self):
+        """Suchbegriffe offener Angebots-Mails (Nummer, Betreff) für die Gesendeten Elemente, höchstens alle
+        GESENDET_ABSTAND Sekunden; ohne offene Mails nichts (dann startet Outlook dafür nicht)."""
+        jetzt = time.monotonic()
+        if jetzt - getattr(self, "_gesendet_zuletzt", -1e9) < GESENDET_ABSTAND:
+            return []
+        try:
+            begriffe = angebot_mail.suchbegriffe(angebot_mail.offene_angebote(self.db))
+        except Exception:       # noqa: BLE001
+            return []
+        if begriffe:
+            self._gesendet_zuletzt = jetzt
+        return begriffe
+
+    def _gesendet_uebernehmen(self, gesendet):
+        """Ergebnis der Gesendeten Elemente (ok, [(Betreff, Zeit)]): passende offene Angebots-Mails gelten als gesendet
+        (Hauptfaden, Datenbank). Ergebnis: [(Angebots-ID, Nummer, Eintrag)]."""
+        if not gesendet or not gesendet[0] or not gesendet[1]:
+            return []
+        try:
+            from . import anfragen_akten as _ak
+            neu = angebot_mail.gesendet_abgleichen(self.db, gesendet[1], wer=_ak.kuerzel(self.db))
+        except Exception as e:      # noqa: BLE001
+            from . import protokoll
+            protokoll.warnung(f"Anfragen: Gesendete Elemente nicht abgeglichen ({type(e).__name__}: {e})")
+            return []
+        if neu:
+            self.f.meldung("Versand bestätigt (Gesendete Elemente in Outlook): "
+                           + ", ".join(f"Angebot {n}" for _a, n, _v in neu))
+            for aid, _n, _v in neu:
+                if hasattr(self.f, "nachfassen_geaendert"):     # Startseite, Liste und offenes Angebot neu
+                    self.f.nachfassen_geaendert(aid)
+        return neu
 
     def _eigene_domains(self):
         """Domains der eigenen Firma: zählen beim Abruf nie als Kunde (weitergeleitete Mails)."""
@@ -2499,7 +2559,9 @@ class AnfragenSeite(QWidget):
         except Exception as e:          # noqa: BLE001 – Abruf darf das Programm nie stören
             erg = dict(neu=[], gefolgt=[], verschoben=0, fehler=[str(e)], anderer=None)
         self.outlook_letzt = (datetime.datetime.now(), erg)
-        if erg["neu"] or erg["gefolgt"] or erg["verschoben"] or erg.get("antworten") or erg.get("kategorien"):
+        bestaetigt = self._gesendet_uebernehmen(erg.get("gesendet"))
+        if erg["neu"] or erg["gefolgt"] or erg["verschoben"] or erg.get("antworten") or erg.get("kategorien") \
+                or bestaetigt:
             self.neu_laden()
         if erg["fehler"]:
             self.hinweis.setText("Outlook: " + "; ".join(erg["fehler"][:3]))
