@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.622", "<b>Anfragen: zwei Mails mit gleichem Betreff werden nicht mehr still zusammengelegt</b>: Schickte "
+                "ein Kunde kurz nacheinander zwei Mails mit gleichem Betreff (z. B. zweimal „Anfrage“ mit "
+                "verschiedenen Zeichnungen), legte der Outlook-Abruf die zweite automatisch in die erste Anfrage. "
+                "Jetzt kommt nur technisch dieselbe Mail (gleiche Message-ID oder "
+                "sekundengleiche Sendezeit, z. B. zusätzlich weitergeleitet) "
+                "automatisch zusammen. Sonst entstehen zwei Anfragen, die sich unter „Gehört vielleicht zu“ mit "
+                "Begründung gegenseitig vorschlagen; zusammenführen geht mit einem Klick ([[anfragen]]).",
+     "Anfragen: gleicher Betreff kurz nacheinander = zwei Anfragen mit Vorschlag statt still zusammengelegt"],
     ["0.9.621", "<b>Anfragen: keine Mail geht mehr verloren, wenn das Anlegen der Anfrage abbricht</b>: Brach das "
                 "Anlegen einer Anfrage mittendrin ab (Absturz, Netz- oder Serverausfall), blieb die Mail bisher für "
                 "immer gesperrt und wurde nie zur Anfrage. Jetzt entsteht die Anfrage in einem Schritt: die Dateien "
