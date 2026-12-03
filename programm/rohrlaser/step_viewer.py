@@ -852,10 +852,22 @@ def _abstand_strecke(p, a, b):
     return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
 
 
-def gesamt_netz(mes, sichtbar, hervor=(), nach_pruefung=False):
+def klasse_art(m):
+    """Farbe (Art in ansicht3d.ARTEN) eines Körpers für „Farben nach Art“ (A-2026-007 P1d): von Hand geändert und
+    Näherung vor der Klasse, damit sie auffallen."""
+    from . import step
+    k = step.klassifizierung(m)
+    if k["zustand"] in (step.KL_HAND, step.KL_GELERNT):
+        return "ZH"
+    if k["zustand"] == step.KL_NAEHERUNG:
+        return "ZN"
+    return {step.ART_BLECH: "ZB", step.ART_DREHFRAES: "ZD"}.get(k["klasse"], "ZR")
+
+
+def gesamt_netz(mes, sichtbar, hervor=(), nach_pruefung=False, nach_art=False):
     """Alle sichtbaren Körper in Einbaulage (ansicht3d.baugruppe), jedes Teil anklickbar (netz 'ti' = teil:<Nr>);
-    Normteile dunkelgrau; nach_pruefung: Farbe nach der Geometrieprüfung (PRUEF_ART). Ergebnis: (Netz oder None,
-    Teile ohne Einbaulage)."""
+    Normteile dunkelgrau; nach_pruefung: Farbe nach der Geometrieprüfung (PRUEF_ART); nach_art: Farbe nach der
+    Klassifizierung (klasse_art, mit Legende). Ergebnis: (Netz oder None, Teile ohne Einbaulage)."""
     from .netz_daten import baugruppe
     from .baugruppe_ansicht import teil_kennung
     teile = [i for i in sichtbar if mes.netz(i)]
@@ -863,7 +875,8 @@ def gesamt_netz(mes, sichtbar, hervor=(), nach_pruefung=False):
     netz, ohne = baugruppe([mes.netz(i) for i in teile], {n for n, i in enumerate(teile) if i in set(hervor)},
                            list(range(len(teile))), bereiche=bereiche,
                            normteile={n for n, i in enumerate(teile) if gruppe(mes.messwerte[i]) == NORMTEIL},
-                           pruefung={n: PRUEF_ART.get(pruef_status(mes.messwerte[i]), "QU") for n, i in enumerate(teile)}
+                           pruefung={n: klasse_art(mes.messwerte[i]) for n, i in enumerate(teile)} if nach_art else
+                           {n: PRUEF_ART.get(pruef_status(mes.messwerte[i]), "QU") for n, i in enumerate(teile)}
                            if nach_pruefung else None)
     if netz:
         teil_kennung(netz, bereiche, [f"{TEIL}{i}" for i in teile])

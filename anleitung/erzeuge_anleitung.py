@@ -5073,6 +5073,14 @@ def kapitel_step(i):
             "das Programm je Art; wechselst du zurück, sind sie wieder da. Rechtsklick → <b>Art</b> → <i>Letzte "
             "Änderung zurücknehmen</i> bzw. <i>Automatische Erkennung wiederherstellen</i> (wieder die gemessene "
             "Art).",
+            "<b>Fenster Klassifizierung</b> (seit 0.9.628): Rechtsklick → <b>Art</b> → <i>Klassifizierung …</i> "
+            "zeigt oben, was das Teil jetzt ist (<i>Klasse – Unterart</i>, z. B. <i>Blech – Kantteil</i>) und woher: "
+            "<i>automatisch erkannt</i>, <i>von Hand</i>, <i>wie gelernt</i>, <i>Normteil laut Name</i>, "
+            "<i>Näherung (Maße aus dem Hüllquader)</i> oder <i>prüfen</i>, dazu den Grund. Darunter stehen alle drei "
+            "Klassen mit ihrer Messung bzw. dem Grund, warum sie nicht gemessen ist (grau, nicht wählbar), und der "
+            "Verlauf deiner Änderungen. <i>Klasse übernehmen</i> (oder Doppelklick) stellt um wie die Spalte Art, "
+            "<i>Letzte Änderung zurücknehmen</i> und <i>Automatische Erkennung wiederherstellen</i> wie im "
+            "Rechtsklick. Der Tooltip der Spalte Art nennt dieselbe Angabe.",
             "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm für alle Kunden. Kommt das gleiche Teil "
             "(gleiche Hüllmaße, Volumen, Flächen und Kanten) wieder, ist es gleich die gewählte Art; der Hinweis "
             "sagt <i>Art wie am 07.11.2026 von Hand gewählt</i> (seit 0.9.278 mit Datum). Ist sonst alles sicher, steht "
@@ -5666,7 +5674,7 @@ def kapitel_step(i):
            "Dreiecksnetzes (je nach Datei 2 bis 13 % der Zeit), etwa 90 % der gespeicherten 3D-Daten, Arbeitsspeicher "
            "bei großen Dateien (z. B. 440 → 354 MB) und vor allem die Zeit im Prüfdialog. Gemessene Zahlen stehen "
            "in <i>docs/performance/schnellimport_2411.md</i> (Werkzeug <i>werkzeuge/schnellimport_vergleich.py</i>).")
-    i.abschnitt("Importanalyse: Kategorien, Konfidenz, Merkmale, ZIP", marke="importanalyse")
+    i.abschnitt("Importanalyse: Kategorien, Erkennung, Merkmale, ZIP", marke="importanalyse")
     i.text("Seit 0.9.425 (Importengine nach dem Vergleich mit Laserhub) zeigt der Prüfdialog oben eine "
            "<b>Schrittleiste</b>: ① Import › ② Analyse › ③ Ergebnis › ④ Kontrolle › ⑤ Korrektur › ⑥ Kalkulation, "
            "mit Dateien, Teilen und den Zahlen der Ampel. Solange etwas gelb oder rot ist, steht der Ablauf bei "
@@ -5680,14 +5688,16 @@ def kapitel_step(i):
             "<b>Kategorie</b> je Teil: Rundrohr, Vierkantrohr, Rechteckrohr, <b>Ovalrohr</b> (Flachoval, "
             "Halbflachoval, Elliptisch – werden jetzt erkannt und dem Profil der Stammdaten zugeordnet), "
             "Sonderprofil, Offenes Profil, Rohrlaser-Baugruppe, Blechteil, Frästeil, Drehteil, Sonstiges Bauteil.",
-            "<b>Konfidenz</b> 0 … 100 %: erklärt die Ampel (grün ab 90 %, gelb 50 … 89 %, rot darunter) mit den "
+            "<b>Erkennung</b> als Wort: <i>sicher</i> (grün), <i>prüfen</i> (gelb) oder <i>unsicher</i> (rot), mit den "
             "Gründen (z. B. „Wandstärke unsicher“, „Gewinde-Vorschlag prüfen“). Unsichere Teile bleiben gelb und "
-            "werden nie unbemerkt übernommen.",
+            "werden nie unbemerkt übernommen. Seit 0.9.628 stehen dort keine Prozentzahlen mehr: die Werte sind "
+            "feste Stufen je Fall und nicht an echten Teilen geeicht, eine Zahl wie „96 %“ täuschte eine Genauigkeit "
+            "vor, die es nicht gibt.",
             "Im Infofeld unter der 3D-Ansicht steht <b>Erkennung:</b> Kategorie, Konfidenz und die erkannten "
-            "Bearbeitungen (z. B. „Vierkantrohr · 90 % sicher · 4 Runde Bohrung, 4 Gewinde (Vorschlag), 1 Gravur“).",
+            "Bearbeitungen (z. B. „Vierkantrohr · sicher · 4 Runde Bohrung, 4 Gewinde (Vorschlag), 1 Gravur“).",
             "Knopf <b>Importanalyse …</b>: Reiter <b>Bauteile</b> (jedes verschiedene Teil mit Anzahl, Kategorie, "
-            "Konfidenz, Profil, Länge, Bearbeitungen, Komplexität; darunter alle <b>Merkmale</b> des gewählten Teils "
-            "mit Lage x ab Ende A, Seite, Abmessung, Orientierung, Schnittlänge, Bearbeitung und Konfidenz), "
+            "Erkennung, Profil, Länge, Bearbeitungen, Komplexität; darunter alle <b>Merkmale</b> des gewählten Teils "
+            "mit Lage x ab Ende A, Seite, Abmessung, Orientierung, Schnittlänge, Bearbeitung und Erkennung), "
             "<b>Baugruppen</b> (Struktur der STEP, gleiche Teile mit Stückzahl, Varianten = gleiches Profil mit anderer "
             "Länge oder Bearbeitung, Schweißverbindungen mit Länge, Materialbedarf je Profil) und <b>Dateien</b> "
             "(alle Befunde des Imports). <b>Bauteilliste als CSV …</b> speichert die Liste.",
@@ -6112,7 +6122,11 @@ def kapitel_step(i):
             "<b>Farben nach Prüfung</b> färbt die Gesamtansicht nach der Geometrieprüfung (grün korrekt, gelb "
             "unsicher, blau reparierbar, rot fehlerhaft, dunkelgrau ausgeschlossene Normteile); auffällige Körper "
             "stehen auch im Baum farbig, und beim Anklicken zeigt das Feld Erkennung Toleranz, Fehler, Reparatur-Probe "
-            "und den Abgleich mit den Prüfwerten des CAD (siehe [[geometriepruefung]]).",
+            "und den Abgleich mit den Prüfwerten des CAD (siehe [[geometriepruefung]]). <b>Farben nach Art</b> "
+            "(seit 0.9.628) färbt die Gesamtansicht nach der Klassifizierung: blau Rohr/Profil, grün Blech/Kantteil, "
+            "gelb Dreh-/Frästeil, dunkelgrau Normteile, <b>orange</b> von Hand geänderte Art, <b>violett</b> "
+            "Näherung aus dem Hüllquader; die Legende steht in der Ansicht. Es gilt immer nur eine der beiden "
+            "Färbungen.",
             "<b>Farben nach Art, Rolle oder Schneidbarkeit</b> (ab 0.9.493, Auswahlfeld neben <i>Konturen nach "
             "Art</i>, Vorgabe Rolle): <i>Rolle</i> färbt Anfangsschnitt (orange) und Endeschnitt (rot) verschieden, "
             "dazu Anschlusskontur, Innenkontur, Durchbruch, Ausschnitt, Freiformkontur und nicht eindeutige Konturen; "

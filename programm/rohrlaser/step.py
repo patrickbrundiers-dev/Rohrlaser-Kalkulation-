@@ -2209,6 +2209,67 @@ def art_automatisch(m):
     return True
 
 
+# Zustand der Klassifizierung (A-2026-007 P1d) – als Wort, nie als Prozent (B13)
+KL_AUTOMATISCH, KL_GELERNT, KL_HAND = "automatisch erkannt", "wie gelernt", "von Hand"
+KL_NAEHERUNG, KL_NORMNAME, KL_PRUEFEN = "Näherung (Maße aus dem Hüllquader)", "Normteil laut Name", "prüfen"
+
+
+def _naeherung(m):
+    """Maße nur aus dem Hüllquader (Dreh-/Frästeil nicht erkannt, Messprogramm: NAEHERUNG bzw. 'von Hand gewählt')."""
+    import json
+    d = m.get("drehfraes")
+    if isinstance(d, str):
+        try:
+            d = json.loads(d) if d else {}
+        except ValueError:
+            d = {}
+    merk = (d or {}).get("merkmale") or () if isinstance(d, dict) else ()
+    return any("Hüllquader" in str(x) or str(x) == "von Hand gewählt" for x in merk)
+
+
+def unterart(m):
+    """Unterart der Messung für die Anzeige „Klasse – Unterart“, z. B. 'Vierkantrohr', 'Kantteil', 'Drehteil'."""
+    form = m.get("profilform") or m.get("bauteiltyp") or ""
+    return "Kantteil" if form == "Blech gekantet" else "Blech eben" if form == "Blech" else form
+
+
+def klassifizierung(m):
+    """Klassifizierung des Teils für das Fenster „Klassifizierung …“ und die Hinweise (A-2026-007 P1d): dict(klasse,
+    unterart, zustand (KL_…), quelle, grund, gemessen (automatisch erkannte Klasse), kandidaten (je Klasse: klasse,
+    unterart, messbar, aktuell, grund, text), verlauf (Artwechsel: von, nach, weg, zeit)). Die Messwerte bleiben
+    unverändert; nur Lesen."""
+    from .zukaufteile import nur_als_zukauf_gemessen
+    klasse = art_gruppe(m)
+    gemessen = m.get("_art_gemessen") or klasse
+    if nur_als_zukauf_gemessen(m):
+        zustand = KL_NORMNAME
+    elif gemessen != klasse:
+        zustand = KL_GELERNT if m.get("_art_gelernt") else KL_HAND
+    elif _naeherung(m):
+        zustand = KL_NAEHERUNG
+    elif m.get("pruefstatus") == "prüfen" or m.get("ersatz") == "1":
+        zustand = KL_PRUEFEN
+    else:
+        zustand = KL_AUTOMATISCH
+    quelle = {KL_HAND: "Hand", KL_GELERNT: "gelernt", KL_NORMNAME: "Bauteilname"}.get(zustand, "Messung")
+    kandidaten = []
+    for gr, a in arten(m).items():
+        mess = a.get("messung")
+        kandidaten.append(dict(klasse=gr, unterart=unterart(mess) if mess else "", messbar=mess is not None,
+                               aktuell=a.get("quelle") == "aktuell", grund=a.get("grund") or "",
+                               text=art_text(mess) if mess else ""))
+    kandidaten.sort(key=lambda k: ART_GRUPPEN.index(k["klasse"]) if k["klasse"] in ART_GRUPPEN else 9)
+    return dict(klasse=klasse, unterart=unterart(m), zustand=zustand, quelle=quelle, grund=art_grund(m),
+                gemessen=gemessen, kandidaten=kandidaten, verlauf=list(m.get("_art_verlauf") or ()))
+
+
+def klasse_text(m):
+    """„Rohr/Profil – Vierkantrohr (von Hand)“ für Tooltips und Hinweise; ohne Zusatz bei automatisch erkannt."""
+    k = klassifizierung(m)
+    zusatz = "" if k["zustand"] == KL_AUTOMATISCH else f" ({k['zustand']})"
+    return f"{k['klasse']} – {k['unterart']}{zusatz}" if k["unterart"] else f"{k['klasse']}{zusatz}"
+
+
 def art_grund(m):
     """Grund der Art für die Hinweisspalte: gemerkt bzw. von Hand umgestellt, sonst der Grund der Regelliste (leer =
     wie gemessen)."""

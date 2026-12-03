@@ -1109,7 +1109,8 @@ class StepPruefDialog(QDialog):
                 for form in k.profilformen:
                     if form != m.get("profilform"):
                         art.addItem(form, "form:" + form)
-            art.setToolTip("Erkannte Art; eine andere wählen, wenn das Teil falsch erkannt wurde. Grenzfälle "
+            art.setToolTip(f"Jetzt: {step.klasse_text(m)} (Rechtsklick → Art → Klassifizierung …)\n"
+                           "Erkannte Art; eine andere wählen, wenn das Teil falsch erkannt wurde. Grenzfälle "
                            "(Flachstahl/Blech, Profil/Kantteil) werden in der anderen Art neu gemessen (Ersatzwerte = "
                            "nicht so messbar: bitte prüfen); eine andere Profilform zeigt bei Profil-ID die Profile "
                            "dieser Form.")
@@ -1609,6 +1610,8 @@ class StepPruefDialog(QDialog):
                 a.setEnabled(messbar and step.art_gruppe(m) != gr)
                 if not messbar:
                     a.setToolTip((arten.get(gr) or {}).get("grund") or "so nicht messbar")
+                else:       # A-2026-007 P1d: Klasse – Unterart
+                    a.setToolTip(f"{gr} – {step.unterart(arten[gr]['messung'])}")
                 a.triggered.connect(lambda _=False, g=gr: self.art_kontext(z, g))
             um.addSeparator()       # A-2026-007 P1b: Rücknahme (Eingaben je Art bleiben erhalten)
             a = um.addAction("Letzte Änderung zurücknehmen")
@@ -1618,6 +1621,8 @@ class StepPruefDialog(QDialog):
             a.setEnabled(bool(m.get("_art_gemessen")) and m.get("_art_gemessen") != step.art_gruppe(m))
             a.setToolTip(f"wieder {m.get('_art_gemessen')} wie gemessen" if m.get("_art_gemessen") else "")
             a.triggered.connect(lambda _=False: self.art_rueckgaengig(z, step.art_automatisch))
+            um.addSeparator()
+            um.addAction("Klassifizierung …", lambda: self.klassifizierung_oeffnen(z))
 
     def wie_step_setzen(self, z, an):
         """Zeile z (bzw. alle markierten, wenn z dazugehört) wie in der STEP übernehmen (an) oder neu aufbauen."""
@@ -1633,10 +1638,10 @@ class StepPruefDialog(QDialog):
             x.it.setText(self.SP_HINWEIS, "; ".join(alt + ([step.WIE_STEP_HINWEIS] if an else [])))
         return n
 
-    def art_rueckgaengig(self, z, wie):
-        """Artwechsel der Zeile z (bzw. aller markierten, wenn z dazugehört) zurücknehmen: wie = step.art_zuruecknehmen
-        (letzte Änderung) oder step.art_automatisch (wie gemessen). Ergebnis: Zahl der Zeilen."""
-        markiert = self._markiert()
+    def art_rueckgaengig(self, z, wie, nur_zeile=False):
+        """Artwechsel der Zeile z (bzw. aller markierten, wenn z dazugehört und nicht nur_zeile) zurücknehmen: wie =
+        step.art_zuruecknehmen (letzte Änderung) oder step.art_automatisch (wie gemessen). Ergebnis: Zahl der Zeilen."""
+        markiert = [] if nur_zeile else self._markiert()
         ziel = markiert if z in markiert else [z]
         indizes = {i for x in ziel for i in x.liste}
         self.werte_schreiben()
@@ -1653,6 +1658,36 @@ class StepPruefDialog(QDialog):
             self._baum_fuellen()
             self.datei_waehlen(self.datei_nr)
         return n
+
+    def zeile_mit(self, i):
+        """Zeile der Liste, zu der Körper i gehört (nach einem Neuaufbau), oder None."""
+        return next((x for x in self.zeilen if i in x.liste), None)
+
+    def klassifizierung_oeffnen(self, z, dialog=None):
+        """Fenster „Klassifizierung …“ zur Zeile z (A-2026-007 P1d); dialog(d) bedient es statt exec (Tests,
+        Bildschirmfotos). Änderungen gelten für diese Zeile (alle gleichen Körper) über dieselben Wege wie Spalte Art
+        und Rechtsklick. Ergebnis: der Dialog."""
+        from . import step
+        from .klassifizierung_dialog import KlassifizierungDialog
+        i = z.liste[0]
+
+        def setzen(gr):
+            x = self.zeile_mit(i)
+            return bool(x and self._art_umstellen([x], gr)[0])
+
+        def rueck(wie):
+            x = self.zeile_mit(i)
+            return bool(x and self.art_rueckgaengig(x, wie, nur_zeile=True))
+
+        m = self.messwerte[i]
+        d = KlassifizierungDialog(self, m, str(m.get("artikel") or m.get("bauteil") or ""), setzen=setzen,
+                                  zuruecknehmen=lambda: rueck(step.art_zuruecknehmen),
+                                  automatisch=lambda: rueck(step.art_automatisch))
+        if dialog:
+            dialog(d)
+        else:
+            d.exec()
+        return d
 
     def art_kontext(self, z, art):
         """K2: Art der Zeile z (bzw. aller markierten, wenn z dazugehört) umstellen. Ergebnis: Zahl der Zeilen."""

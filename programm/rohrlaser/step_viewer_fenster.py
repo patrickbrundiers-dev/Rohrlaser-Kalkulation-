@@ -222,6 +222,11 @@ class StepViewer(QMainWindow):
         aktion("pruefung", "Farben nach Prüfung", lambda: self.zeigen(None), None, "Gesamtansicht nach der "
                "Geometrieprüfung färben: grün korrekt, gelb unsicher, blau reparierbar, rot fehlerhaft, dunkelgrau "
                "ausgeschlossene Normteile (Prüfprotokoll: Körper anklicken)", check=True)
+        aktion("nach_art", "Farben nach Art", lambda: self.zeigen(None), None, "Gesamtansicht nach der Art färben: "
+               "blau Rohr/Profil, grün Blech/Kantteil, gelb Dreh-/Frästeil, dunkelgrau Normteile, orange von Hand "
+               "geändert, violett Näherung aus dem Hüllquader (Legende in der Ansicht)", check=True)
+        self.aktionen["pruefung"].toggled.connect(lambda an: an and self.aktionen["nach_art"].setChecked(False))
+        self.aktionen["nach_art"].toggled.connect(lambda an: an and self.aktionen["pruefung"].setChecked(False))
         aktion("dunkel", "Dunkel", self._dunkel, None, "Dunkler Hintergrund der 3D-Ansicht (CAD)", check=True)
         leiste.addSeparator()
         aktion("uebernehmen", "Ins Angebot übernehmen …", self.uebernehmen, None, "Die Datei wie mit „STEP "
@@ -568,10 +573,13 @@ class StepViewer(QMainWindow):
             if self.aktionen["relevant"].isChecked():
                 alle = [k for k in alle if sv.gruppe(mes.messwerte[k]) == sv.ROHR]
             nach = self.aktionen["pruefung"].isChecked()
-            netz, ohne = sv.gesamt_netz(mes, list(alle), nach_pruefung=nach)
+            nach_art = self.aktionen["nach_art"].isChecked()
+            netz, ohne = sv.gesamt_netz(mes, list(alle), nach_pruefung=nach, nach_art=nach_art)
             n = len(list(alle))
             info = (f"{n} Körper in Einbaulage, "
-                    + ("Farbe nach Geometrieprüfung (grün korrekt, gelb unsicher, blau reparierbar, rot fehlerhaft)"
+                    + ("Farbe nach Art (blau Rohr/Profil, grün Blech, gelb Dreh-/Frästeil, orange von Hand, violett "
+                       "Näherung)" if nach_art else
+                       "Farbe nach Geometrieprüfung (grün korrekt, gelb unsicher, blau reparierbar, rot fehlerhaft)"
                        if nach else "gleiche Teile in gleicher Farbe") + ", Normteile dunkelgrau. Körper anklicken "
                     "= Eigenschaften, Doppelklick im Baum = Einzelteil mit Konturen."
                     + (f" {ohne} Körper ohne Einbaulage fehlen." if ohne else ""))

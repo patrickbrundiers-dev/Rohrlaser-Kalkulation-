@@ -27,8 +27,13 @@ NEUERUNGEN = [
                 "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
                 "([[importprofile]]). <b>Art hin und zurück ohne Verlust</b>: Haken, Profil und Werkstoff bleiben je "
                 "Art erhalten; Rechtsklick → Art → <i>Letzte Änderung zurücknehmen</i> bzw. <i>Automatische "
-                "Erkennung wiederherstellen</i> ([[art_auswahl]]).",
-     "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust"],
+                "Erkennung wiederherstellen</i> ([[art_auswahl]]). <b>Fenster Klassifizierung</b>: Rechtsklick → Art → "
+                "<i>Klassifizierung …</i> zeigt Klasse – Unterart, Herkunft (automatisch, von Hand, gelernt, Normteil "
+                "laut Name, Näherung), alle Klassen mit Grund und den Verlauf. STEP-Viewer: <i>Farben nach Art</i> mit "
+                "Legende. Die Importanalyse zeigt die Erkennung als <i>sicher/prüfen/unsicher</i> statt einer "
+                "Prozentzahl, die nicht geeicht war.",
+     "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
+     "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent"],
     ["0.9.627", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
                 "<i>Packplan bearbeiten …</i> ein Fenster, in dem Teile einer Position auf ein anderes oder neues "
                 "Packstück verschoben (auch per Ziehen), Packstücke geteilt, zusammengeführt oder entfernt und offene "

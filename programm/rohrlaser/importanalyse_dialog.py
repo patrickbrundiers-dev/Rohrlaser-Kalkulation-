@@ -173,10 +173,10 @@ def datei_anforderungen(messwerte):
 
 
 class ImportanalyseDialog(QDialog):
-    BAUTEIL_SPALTEN = ("Datei", "Pos.", "Bezeichnung", "Anzahl", "Kategorie", "Konfidenz", "Profil", "Länge [mm]",
+    BAUTEIL_SPALTEN = ("Datei", "Pos.", "Bezeichnung", "Anzahl", "Kategorie", "Erkennung", "Profil", "Länge [mm]",
                        "Bearbeitungen", "Fertigbar", "Komplexität", "Unsicherheiten")
     MERKMAL_SPALTEN = ("Merkmal", "x [mm]", "Lage", "Abmessung", "Orientierung", "Schnittlänge [mm]", "Bearbeitung",
-                       "Rolle", "Schneidbarkeit", "Konfidenz", "Hinweis")
+                       "Rolle", "Schneidbarkeit", "Erkennung", "Hinweis")
     SP_SCHNEIDBAR, SP_KONFIDENZ = 8, 9
 
     def __init__(self, parent, messwerte, ampel=None):
@@ -242,7 +242,7 @@ class ImportanalyseDialog(QDialog):
             fb = self.messwerte[p["indizes"][0]].get("_fertigbarkeit")
             fertig = "nicht geprüft" if fb is None else "ja" if not fb else f"prüfen ({len(fb)})"
             kat = p["kategorie"] + (f" ({p['unterart']})" if p["unterart"] else "")
-            werte = (d["datei"], p["nr"], p["bezeichnung"], p["anzahl"], kat, f"{p['konfidenz']} % {p['stufe']}",
+            werte = (d["datei"], p["nr"], p["bezeichnung"], p["anzahl"], kat, p["stufe"],
                      p["profil"], _zahl(p["laenge"]), bearb, fertig, p["komplexitaet"],
                      "; ".join(a.get("unsicherheiten") or ()) or p["fehler"])
             for c, v in enumerate(werte):
@@ -319,7 +319,7 @@ class ImportanalyseDialog(QDialog):
             werte = (anz + x.get("merkmal", ""), _zahl(x.get("x")) if x.get("x") is not None else "", lage,
                      x.get("abmessung") or "", x.get("orientierung") or "", _zahl(x.get("schnittlaenge")),
                      x.get("bearbeitung") or "", x.get("rolle") or "",
-                     f"{sb} {x.get('schneidbar_text') or ''}" if sb else "", f"{x.get('konfidenz', 0)} %",
+                     f"{sb} {x.get('schneidbar_text') or ''}" if sb else "", stufe,
                      x.get("hinweis") or x.get("rolle_grund") or "")
             for c, v in enumerate(werte):
                 farbe = STUFE_FARBE.get(stufe) if c == self.SP_KONFIDENZ else \
@@ -363,7 +363,7 @@ class ImportanalyseDialog(QDialog):
     # ------------------------------------------------------------------ Baugruppen
     def _baugruppen_reiter(self):
         baum = QTreeWidget()
-        baum.setHeaderLabels(("Baugruppe / Teil", "Anzahl", "Kategorie", "Profil", "Länge [mm]", "Konfidenz",
+        baum.setHeaderLabels(("Baugruppe / Teil", "Anzahl", "Kategorie", "Profil", "Länge [mm]", "Erkennung",
                               "Hinweis"))
         for d in self.dateien:
             if not d["baugruppe"]:
@@ -384,7 +384,7 @@ class ImportanalyseDialog(QDialog):
                         eltern = knoten_items[pfad]
                     var = next((v for v in d["varianten"] if v["nr"] == p["nr"]), None)
                     it = QTreeWidgetItem(eltern, [f"Pos. {p['nr']} {p['bezeichnung']}", str(n), p["kategorie"],
-                                                  p["profil"], _zahl(p["laenge"]), f"{p['konfidenz']} %",
+                                                  p["profil"], _zahl(p["laenge"]), p["stufe"],
                                                   f"Variante von Pos. {var['von']}: {var['text']}" if var else ""])
                     it.setForeground(5, QBrush(stil.farbe(STUFE_FARBE.get(p["stufe"], stil.TEXT))))
             if d["verbindungen"]:
