@@ -878,6 +878,8 @@ class AnfragenSeite(QWidget):
         if sf == "erledigt":
             tage = self.filter_zeit.currentData()
             seit = datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
+        elif sf:                        # Zeitraum gilt nur für „Erledigt“, nie für aktive Arbeitslisten (Codex #784)
+            seit = None
         liste = ak.filtern(self.akten, None if sf else self.ordner, self.ich(), self.suche.text(),
                            self.filter_bearbeiter.currentData() or "", self.filter_prio.currentData() or "", seit,
                            vertreten=self.vertreten())
