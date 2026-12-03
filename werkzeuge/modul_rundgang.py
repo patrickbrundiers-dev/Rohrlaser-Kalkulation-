@@ -37,17 +37,18 @@ from rohrlaser import aktionen, befehlspalette, einstellungen_ordnung, funktione
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
 
-# Schalter außerhalb von funktionen.FUNKTIONEN: (Einstellung, Wert „an“, Wert „aus“, Schlagworte)
-EINZEL = {
-    "auftraege_aktiv": ("ja", "nein", ("Auftrag", "Aufträge", "Produktion", "Auswertung", "Rahmenauftr")),
-    "versand_aktiv": ("ja", "nein", ("Versand", "Palettenschein", "Lieferschein")),
-    "fertigung_aktiv": ("ja", "nein", ("Fertigung",)),
-    "lager_aktiv": ("ja", "nein", ("Lager",)),
-    "reste_aktiv": ("ja", "nein", ("Reste", "Reststück", "Restelager")),
-    "anfragen_verwaltung": ("ja", "nein", ("Anfragen", "Outlook")),
-    "rahmen_aktiv": ("ja", "nein", ("Rahmenauftr", "Abruf")),
-    "austausch_aktiv": ("ja", "nein", ("Austausch",)),
+# Bereiche mit eigenem Schalter (funktionen.BEREICHE, seit M2 eine Quelle): (Wert „an“, Wert „aus“, Schlagworte)
+WORTE = {
+    "auftraege_aktiv": ("Auftrag", "Aufträge", "Produktion", "Auswertung", "Rahmenauftr"),
+    "versand_aktiv": ("Versand", "Palettenschein", "Lieferschein"),
+    "fertigung_aktiv": ("Fertigung",),
+    "lager_aktiv": ("Lager",),
+    "reste_aktiv": ("Reste", "Reststück", "Restelager"),
+    "anfragen_verwaltung": ("Anfragen", "Outlook"),
+    "rahmen_aktiv": ("Rahmenauftr", "Abruf"),
+    "austausch_aktiv": ("Austausch",),
 }
+EINZEL = {b.name: ("ja", "nein", WORTE.get(b.name, (b.titel,))) for b in funktionen.BEREICHE}
 # zusätzliche Schlagworte je Funktion (Titel allein trifft nicht alles)
 SCHLAGWORTE = {
     "funktion_fracht": ("Fracht",),

@@ -1514,8 +1514,9 @@ def _server_db(db):
 
 
 def aktiv(db):
-    """Anfragenverwaltung an (Einstellung EINSTELLUNG, Vorgabe ja)."""
-    return (db.einstellung(EINSTELLUNG) or "ja") != "nein"
+    """Anfragenverwaltung an (Einstellung EINSTELLUNG, Vorgabe ja; Quelle funktionen.an, A-2026-004 Ergänzung A)."""
+    from . import funktionen
+    return funktionen.an(EINSTELLUNG, db)
 
 
 # ------------------------------------------------------------------ Angebot per E-Mail (Paket 5)
