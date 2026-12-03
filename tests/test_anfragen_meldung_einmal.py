@@ -119,7 +119,7 @@ ok("Antwort des Kunden: eine Meldung, nach Lesefehler keine Wiederholung")
 # ------------------------------------------------------------------ Anzeige über der Taskleiste
 a = anfragen_anzeige.anzeige(f, erzeugen=False)
 assert a is not None and a.isVisible(), a
-assert a.label.text().startswith("3 offene Anfragen"), a.label.text()
+assert a.anzeige_text().startswith("3 offene Anfragen"), a.anzeige_text()
 assert a.windowTitle() == "Offene Anfragen" and a.property("eigenes_fenster")
 assert anfragen_anzeige.text(1) == "1 offene Anfrage" and anfragen_anzeige.text(0) == ""
 assert anfragen_anzeige.text(4, 2, 1) == "4 offene Anfragen · 2 für Sie · 1 überfällig"
@@ -138,7 +138,7 @@ for fehler_ordner in (abl.wurzel, next(p for p in abl.wurzel.iterdir() if p.name
 
     with patch.object(Path, "iterdir", iterdir_fehler):
         seite.neu_laden()
-        assert seite._lesefehler and a.isVisible() and a.label.text().startswith("3 offene")
+        assert seite._lesefehler and a.isVisible() and a.anzeige_text().startswith("3 offene")
     seite.neu_laden()
     assert not seite._lesefehler and meldungen() == ["Neue Anfrage", "Antwort des Kunden"]
 
@@ -155,7 +155,7 @@ ok("Echte Fehler beim Lesen des Akten- und Jahresordners erhalten die Anzeige")
 
 abl.alle = weg
 seite.neu_laden()
-assert a.isVisible() and a.label.text().startswith("3 offene"), "Lesefehler lässt die Anzeige stehen"
+assert a.isVisible() and a.anzeige_text().startswith("3 offene"), "Lesefehler lässt die Anzeige stehen"
 abl.alle = alle
 seite.neu_laden()
 
@@ -164,7 +164,7 @@ runde()
 assert not a.isVisible()
 mail_ablegen("Anfrage Konsole", "kauf@konsole.example", b"ISO-10303-21; Konsole")
 runde()
-assert a.isVisible() and a.label.text().startswith("4 offene Anfragen"), a.label.text()
+assert a.isVisible() and a.anzeige_text().startswith("4 offene Anfragen"), a.anzeige_text()
 assert meldungen().count("Neue Anfrage") == 2, meldungen()
 ok("„×“ blendet aus, bis eine weitere Anfrage kommt; dann wieder sichtbar mit neuer Zahl")
 
@@ -173,6 +173,59 @@ QTest.mouseClick(a.label, Qt.MouseButton.LeftButton)
 assert f.reiter.currentWidget() is seite and seite.ordner == "neu" and not a.isVisible()
 seite.neu_laden()
 assert a.isVisible()                    # Test: anzeige_immer
+konsole = next(x.nr for x in seite.akten if x.betreff == "Anfrage Konsole")
+assert a.neu.isVisible() and konsole in a.neu_nrn and a.neu.text() == f"+{len(a.neu_nrn)} neu", a.neu.text()
+a._neu_aus()
+assert not a.neu.isVisible()
+ok("Neue Anfrage: „+N neu“ im Feld, nach Ablauf wieder weg")
+
+# Ausbau 03.12.2026: Teile einzeln anklickbar, Kurzliste, Ausblenden mit Wahl
+f.reiter.setCurrentIndex(0)
+a._link("meine")
+assert f.reiter.currentWidget() is seite and seite.ampel_filter == "meine" and not a.isVisible()
+a._link("ueberfaellig")
+assert seite.ampel_filter == "ueberfaellig"
+seite.filter_setzen("")
+seite.neu_laden()
+ok("„für Sie“ öffnet Meine Anfragen, „überfällig“ den Filter Überfällig")
+
+a.liste_zeigen()
+lf = a.liste_fenster
+assert lf.isVisible() and len(lf.zeilen) == min(len(a.offen), anfragen_anzeige.LISTE_MAX), lf.zeilen
+assert lf.geometry().bottom() < a.geometry().top()          # über dem Feld
+ziel = lf.zeilen[-1][0]
+f.reiter.setCurrentIndex(0)
+QTest.mouseClick(lf.zeilen[-1][1], Qt.MouseButton.LeftButton)
+assert f.reiter.currentWidget() is seite and seite._gewaehlt == ziel and not lf.isVisible() and not a.isVisible()
+seite.neu_laden()
+ok("Kurzliste: offene Anfragen über dem Feld, Klick öffnet genau diese Anfrage")
+
+import datetime  # noqa: E402
+jetzt = datetime.datetime(2026, 12, 3, 21, 0)
+assert anfragen_anzeige.alter(jetzt - datetime.timedelta(minutes=5), jetzt) == "vor 5 Min."
+assert anfragen_anzeige.alter(jetzt - datetime.timedelta(hours=26), jetzt) == "vor 1 Tag"
+assert anfragen_anzeige.alter(None) == ""
+a.ruhe(datetime.timedelta(hours=1))
+mail_ablegen("Anfrage Bügel", "kauf@buegel.example", b"ISO-10303-21; Buegel")
+runde()
+assert not a.isVisible() and a.anzeige_text().startswith("5 offene"), "1 Stunde Ruhe: auch neue Anfragen still"
+a.ruhe_bis = datetime.datetime.now() - datetime.timedelta(seconds=1)
+a._ruhe_aus()
+assert a.isVisible() and a.ruhe_bis is None
+a.ruhe_bis_morgen()
+assert a.ruhe_bis.date() == datetime.date.today() + datetime.timedelta(days=1) and a.ruhe_bis.hour == 0
+assert not a.isVisible()
+a.ruhe_bis = None
+a.aktualisieren()
+assert a.isVisible()
+texte = [x.text() for x in a.menue.actions() if x.text()]
+assert len(texte) == 4 and texte[0].startswith("Ausblenden bis"), texte
+a.abschalten()
+assert db.einstellung(anfragen_anzeige.EINSTELLUNG) == "nein" and not a.isVisible()
+db.einstellung_setzen(anfragen_anzeige.EINSTELLUNG, "ja")
+seite.neu_laden()
+assert a.isVisible()
+ok("Ausblenden mit Wahl: 1 Stunde Ruhe, Ruhe bis morgen, Anzeige abschalten")
 f.anzeige_immer = False
 a.aktualisieren()
 ok("Klick: Seite Anfragen (Ordner Neu)")
@@ -189,7 +242,7 @@ seite.neu_laden()
 bearbeitet = next(x for x in seite.akten if x.status == ak.BEARBEITUNG)
 seite.ampeln = {bearbeitet.nr: ("rot", None, "")}
 seite._kacheln_melden()
-assert "überfällig" not in a.label.text(), a.label.text()
+assert "überfällig" not in a.anzeige_text(), a.anzeige_text()
 ok("Überfällige bearbeitete Anfragen erhöhen nicht die Zahl der angezeigten neuen Anfragen")
 for x in list(seite.akten):
     if x.status == ak.NEU:

@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.628", "<b>Offene Anfragen über der Taskleiste: mehr als ein Hinweis</b>: Im Feld „3 offene Anfragen · "
+                "1 für Sie · 1 überfällig“ sind die Teile einzeln anklickbar (Ordner Neu, Meine Anfragen, "
+                "Überfällig). Der Pfeil klappt eine Kurzliste der offenen Anfragen auf (Kunde, Betreff, Alter); ein "
+                "Klick öffnet genau diese Anfrage. Neue Anfragen stehen 30 Sekunden als „+1 neu“ im Feld. „×“ bzw. "
+                "Rechtsklick: ausblenden bis zur nächsten Anfrage, 1 Stunde Ruhe, Ruhe bis morgen oder Anzeige "
+                "abschalten. Zahlen fett, gut lesbar hell und dunkel.",
+     "Anfragen-Feld über der Taskleiste: Teile anklickbar, Kurzliste, „+1 neu“, Ruhe-Zeiten"],
     ["0.9.627", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
                 "<i>Packplan bearbeiten …</i> ein Fenster, in dem Teile einer Position auf ein anderes oder neues "
                 "Packstück verschoben (auch per Ziehen), Packstücke geteilt, zusammengeführt oder entfernt und offene "
