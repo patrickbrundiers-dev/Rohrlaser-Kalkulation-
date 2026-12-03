@@ -199,7 +199,7 @@ class PackplanDialog(QDialog):
         self.baum.currentItemChanged.connect(lambda *_: self._wahl())
         self.k_zurueck.clicked.connect(self.rueckgaengig)
         self.k_vor.clicked.connect(self.wiederholen)
-        self.k_vorschlag.clicked.connect(self.vorschlag_neu)
+        self.k_vorschlag.clicked.connect(lambda: self.vorschlag_neu())
         self.k_sperre.clicked.connect(self._sperre)
         self.k_verschieben.clicked.connect(lambda: self.verschieben_dialog())
         self.k_neu.clicked.connect(self._neues_packstueck)
