@@ -1,0 +1,29 @@
+# Einmalige Prüfung (03.12.2026, wird nach dem Lauf wieder entfernt): öffnet das Secret SIGNATUR_PFX mit dem Secret
+# SIGNATUR_PFX_PASSWORT. Gibt nur „passt“ oder einen Fehler aus, nie Kennwort oder Zertifikat. Nichts wird gebaut
+# oder veröffentlicht.
+name: PFX-Kennwort prüfen
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Zertifikat mit Kennwort öffnen
+        shell: pwsh
+        env:
+          SIGNATUR_PFX: ${{ secrets.SIGNATUR_PFX }}
+          PFX_KENNWORT: ${{ secrets.SIGNATUR_PFX_PASSWORT }}
+        run: |
+          if (-not $env:SIGNATUR_PFX) { throw "Secret SIGNATUR_PFX fehlt" }
+          if (-not $env:PFX_KENNWORT) { throw "Secret SIGNATUR_PFX_PASSWORT fehlt" }
+          $pfx = Join-Path $env:RUNNER_TEMP "s.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNATUR_PFX))
+          try {
+            $z = [Security.Cryptography.X509Certificates.X509Certificate2]::new($pfx, $env:PFX_KENNWORT)
+          } catch { Remove-Item $pfx; throw "Kennwort passt NICHT zum Zertifikat" }
+          Remove-Item $pfx
+          if (-not $z.HasPrivateKey) { throw "Zertifikat ohne privaten Schlüssel" }
+          "Kennwort passt: $($z.Subject), gültig bis $($z.NotAfter.ToString('dd.MM.yyyy'))"
