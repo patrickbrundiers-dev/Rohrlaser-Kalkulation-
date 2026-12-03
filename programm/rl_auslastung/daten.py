@@ -249,6 +249,14 @@ ROLLEN = ((VERWALTUNG, "Verwaltung"), (PLANUNG, "Planung"), (WERKSTATT, "Werksta
 RECHTE = {VERWALTUNG: {"einstellungen", "auftraege", "melden"}, PLANUNG: {"auftraege", "melden"},
           WERKSTATT: {"melden"}, LESEN: set()}
 ROLLE_TEXT = dict(ROLLEN)
+# Einzelrechte im Zugangssystem der Kalkulation (A-2026-005 D-3, feste Abbildung, keine Erweiterung bestehender Rechte):
+# Verwaltung = alle, Planung = ansehen/melden/planen, Werkstatt = ansehen/melden, Nur lesen = ansehen
+EINZELRECHTE = {"auftraege": "auslastung_planen", "melden": "auslastung_melden",
+                "einstellungen": "auslastung_einstellungen"}
+ROLLE_EINZELRECHTE = {VERWALTUNG: {"auslastung_ansehen", "auslastung_melden", "auslastung_planen",
+                                   "auslastung_einstellungen"},
+                      PLANUNG: {"auslastung_ansehen", "auslastung_melden", "auslastung_planen"},
+                      WERKSTATT: {"auslastung_ansehen", "auslastung_melden"}, LESEN: {"auslastung_ansehen"}}
 
 
 def anmeldename():
@@ -441,6 +449,7 @@ class Daten:
         self.pfad = Path(pfad)
         self.wer = anmeldename() if wer is None else str(wer).strip().lower()
         self.nur_ansehen = ""                     # Plan 2.4: Grund, wenn dieser Platz keine gültige Lizenz hat
+        self.rechte_quelle = None                 # D-3: Zugangssystem der Kalkulation (Einzelrecht -> True/False/None)
         self.pfad.parent.mkdir(parents=True, exist_ok=True)
         neu = not self.pfad.exists()
         try:
@@ -2021,6 +2030,16 @@ class Daten:
         return rolle if rolle in RECHTE else LESEN
 
     def darf(self, recht, name=None):
+        """Die eine Rechteprüfung der Auslastung (A-2026-005 D-3), gleich in der eigenständigen Auslastung und im
+        Modul der Kalkulation. Ohne gültige Lizenz nur ansehen. Ist rechte_quelle gesetzt (Zugangssystem der
+        Kalkulation, Paket 5), entscheidet sie über das Einzelrecht EINZELRECHTE[recht] für diesen Platz; liefert sie
+        None, gelten die Rollen der Auslastung wie bisher."""
+        if name is None and self.nur_ansehen:
+            return False
+        if name is None and self.rechte_quelle is not None:
+            antwort = self.rechte_quelle(EINZELRECHTE.get(recht, recht))
+            if antwort is not None:
+                return bool(antwort)
         return recht in RECHTE[self.rolle(name)]
 
     def rechte_an(self):

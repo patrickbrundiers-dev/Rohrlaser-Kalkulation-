@@ -161,6 +161,12 @@ assert seite.status_waehlen("kalkulation") == 1 and seite.status_filter == "" an
 seite.status_waehlen("meine")
 seite.ordner_waehlen("in_bearbeitung")
 assert seite.status_filter == "" and not seite.status_knoepfe["meine"].isChecked() and seite.tabelle.rowCount() == 2
+seite.ordner_waehlen(ak.ERLEDIGT)                      # kurzer Zeitraum im Ordner „Erledigt“ (Codex #784)
+seite.filter_zeit.addItem("1 Tag (Test)", 1)
+seite.filter_zeit.setCurrentIndex(seite.filter_zeit.count() - 1)
+assert seite.status_waehlen("meine") == 2, seite.tabelle.rowCount()    # Eingang vor 3 Wochen: trotzdem sichtbar
+seite.status_waehlen("meine")
+seite.filter_zeit.removeItem(seite.filter_zeit.count() - 1)
 ol.status_schreiben(abl4, dict(neu=[], fehler=[], wartet=2, rest=130, naechster="2026-12-03T09:15:00"),
                     jetzt=JETZT)
 t = seite.ol_status_zeigen()

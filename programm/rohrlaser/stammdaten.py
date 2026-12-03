@@ -2150,6 +2150,9 @@ EINSTELLUNGEN = (
                 "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
     Einstellung("auftrag_nach_beauftragt", "Nach „Beauftragt“ gleich in Auftrag übernehmen (Zusammenfassung zeigen)",
                 "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
+    # A-2026-004 Ergänzung A (Patrick 03.12.2026): bisher nur intern, jetzt auf der Seite Funktionen schaltbar
+    Einstellung("rahmen_aktiv", "Seite Rahmenaufträge verwenden (Rahmenaufträge und Abrufe)", "Lager und Fertigung",
+                "auswahl", "ja", auswahl="janein"),
     # Vorlage der Arbeitsgänge je Auftragsposition (Paket 3, auftrag_av.py): ein Schritt je Zeile
     Einstellung("produktionsschritte", "Produktionsschritte (Vorlage der Arbeitsgänge, ein Schritt je Zeile)",
                 "Lager und Fertigung", "mehrzeilig", "Materialbereitstellung\nRohrlaser\nEntgraten\n"
@@ -2346,6 +2349,8 @@ EINSTELLUNGEN = (
     Einstellung("teilen_takt", "Automatischer Abgleich alle [min] (0 = aus)", "Benutzer", "zahl", 1.0, 0, 60),
     # Austauschordner 2.0 (austausch_dateien.py, Patrick 24.11.2026)
     Einstellung("austausch_aktiv", "Seite Austausch verwenden (gemeinsame Dateien, Zuordnung, Aufgaben, Versionen)",
+                "Benutzer", "auswahl", "ja", auswahl="janein"),
+    Einstellung("anfragen_verwaltung", "Anfrageverwaltung verwenden (Seite Anfragen, Anfragen auf der Startseite)",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("teilen_meldung", "Windows-Meldung bei Übergaben, Anfragen, Notizen und fälligen Wiedervorlagen",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
