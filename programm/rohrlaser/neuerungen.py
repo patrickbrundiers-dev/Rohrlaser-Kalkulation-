@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.635", "<b>Neues Angebot: keine Fehlermeldung „Angebotsnummer gibt es schon“ mehr</b>: Legten mehrere "
+                "Fenster oder Programme auf derselben Datenbank gleichzeitig ein Angebot an, nahmen sie dieselbe "
+                "nächste Nummer, und oft scheiterte das Anlegen mit dieser Meldung (im Lasttest mit 25 gleichzeitigen "
+                "bis 85 von 100). Jetzt wird die Nummer unter einer kurzen Sperre vergeben: alle Angebote werden "
+                "angelegt, die Nummern bleiben eindeutig und fortlaufend. Serverbetrieb und gemeinsamer Ordner "
+                "vergeben ihre Nummern wie bisher ([[angebote]]).",
+     "Neues Angebot: gleichzeitiges Anlegen auf einer Datenbank ohne Fehler, Nummern fortlaufend"],
     ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
                 "<i>Arbeitsliste</i> mit Neu, Meine, Prüfbedürftig, Kalkulation, Warten, Überfällig und Erledigt, "
                 "jeweils mit Zahl. Kunde, Mail-Art und erkannte Werte zeigen überall dieselben Zeichen ✓ sicher, "

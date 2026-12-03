@@ -2982,9 +2982,21 @@ class Datenbank:
         if zusatz:
             namen, werte = namen + ["zusatz"], werte + [json.dumps(zusatz, ensure_ascii=False)]
         zb = kopf.get("zeitbasis") or self.zeitbasis_vorgabe(kopf.get("maschine"))     # Snapshot beim Anlegen
+        # Systemaudit 03.12.2026 (Messbericht E-1): mehrere Fenster/Prozesse auf derselben PostgreSQL-Datenbank nahmen
+        # gleichzeitig dieselbe nächste Nummer; bei 25 gleichzeitigen scheiterten bis 85 von 100 nach 50 Versuchen.
+        # Lokale Nummernvergabe (kein Server, kein Notbetrieb, kein gemeinsamer Ordner) daher unter einer Zeilensperre:
+        # Nummer suchen und Angebot anlegen in EINER Transaktion, die Sperre hält bis zum Bestätigen.
+        sperre = automatisch and self.con.art == "postgres" and getattr(self, "server", None) is None \
+            and getattr(self, "notbetrieb", None) is None and not teilen.aktiv(self)
         for versuch in range(50):
             try:
                 with self.con:
+                    if sperre:
+                        self.con.execute("INSERT INTO einstellungen (name, wert) VALUES (?, ?) ON CONFLICT (name) "
+                                         "DO NOTHING", ("letzte_angebotsnummer", json.dumps(EINSTELLUNG["letzte_angebotsnummer"].vorgabe)))
+                        self.con.execute("SELECT wert FROM einstellungen WHERE name=? FOR UPDATE",
+                                         ("letzte_angebotsnummer",))
+                        kopf["nummer"] = werte[namen.index("nummer")] = nummern.neue_nummer(self, kopf.get("datum"))
                     i = self.con.execute(
                         f'INSERT INTO angebote ({", ".join(namen)}, zeitbasis, angelegt, geaendert) VALUES '
                         f'({", ".join("?" * len(namen))}, ?, ?, ?)',
@@ -3001,6 +3013,7 @@ class Datenbank:
                         "SELECT 1 FROM angebote WHERE nummer=?", (kopf["nummer"],)).fetchone() is None):
                     raise ValueError(f"Angebotsnummer '{kopf['nummer']}' gibt es schon.")
                 kopf["nummer"] = nummern.neue_nummer(self, kopf.get("datum"))
+                werte[namen.index("nummer")] = kopf["nummer"]
         raise ValueError(f"Angebotsnummer '{kopf['nummer']}' gibt es schon.")
 
     @schreibt
