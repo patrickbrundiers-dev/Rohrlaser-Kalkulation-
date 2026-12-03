@@ -77,6 +77,8 @@ def _datum_text(iso):
 
 
 class AnfragenSeite(QWidget):
+    UEBERGABE_TAKT_S = ak.UEBERGABE_FRIST_MIN * 60 / 3     # Übergabe-Frist während des Anlegens verlängern
+
     def __init__(self, fenster):
         super().__init__()
         self.f = fenster
@@ -1818,17 +1820,42 @@ class AnfragenSeite(QWidget):
             self.f.meldung(f"{a.nr}: Übergabe nicht möglich: {fehler_text(e) if isinstance(e, OSError) else e}",
                            fehler=True)
             return None
-        erg = None
+        erg, verloren = None, []
+        uhr = QTimer(self)          # Frist verlängern, solange der Prüfdialog offen ist (Codex #779)
+        uhr.setInterval(int(self.UEBERGABE_TAKT_S * 1000))
+
+        def verlaengern():
+            try:
+                if not abl.uebergabe_verlaengern(a, ueb):
+                    verloren.append(True)
+                    uhr.stop()
+            except Exception as fehler:     # noqa: BLE001 – Netz kurz weg: nächster Takt versucht es wieder
+                protokoll.warnung(f"Anfragen: Übergabe {a.nr} nicht verlängert ({type(fehler).__name__}: {fehler})")
+        uhr.timeout.connect(verlaengern)
+        uhr.start()
         try:
             vorhanden = ak.angebot_zur_uebergabe(self.db, ueb["id"]) if ueb.get("wiederanlauf") else None
             if vorhanden:           # Wiederanlauf: Angebot steht schon, nur noch verknüpfen
                 erg = (vorhanden, self.f.angebot_oeffnen(vorhanden))
-                self.f.meldung(f"{a.nr}: abgebrochene Übergabe fortgesetzt, vorhandenes Angebot verknüpft.")
+                if self.db.zusatz(vorhanden, ak.UEBERGABE_VOLLSTAENDIG):
+                    self.f.meldung(f"{a.nr}: abgebrochene Übergabe fortgesetzt, vorhandenes Angebot verknüpft.")
+                else:               # Abbruch mitten im Import (Codex #779): nicht als fertig ausgeben
+                    nummer = (self.db.angebot(vorhanden) or {}).get("nummer") or vorhanden
+                    protokoll.warnung(f"Anfragen: {a.nr} Angebot {nummer} aus abgebrochener Übergabe, Import "
+                                      "nicht abgeschlossen")
+                    self.f.meldung(f"{a.nr}: Angebot {nummer} stammt aus einer abgebrochenen Übergabe, der Import "
+                                   "wurde nicht fertig. Es ist verknüpft (kein zweites Angebot), bitte Positionen "
+                                   "prüfen und fehlende über „Dateien der Anfrage …“ ergänzen.", fehler=True)
             else:
                 erg = anlegen(dict(uebergabe_id=ueb["id"], anfrage_akte=a.nr))
+                if erg:             # Import fertig: ab hier ist das Angebot vollständig angelegt
+                    self.db.zusatz_setzen(erg[0], ak.UEBERGABE_VOLLSTAENDIG, True)
         except BaseException:
             abl.uebergabe_loslassen(ueb)        # Frist läuft, der Wiederanlauf findet das Angebot über die Kennung
             raise
+        finally:
+            uhr.stop()
+            uhr.deleteLater()
         if not erg:
             abl.uebergabe_ende(a, ueb, abgebrochen=True)
             return None
@@ -1841,7 +1868,13 @@ class AnfragenSeite(QWidget):
             self.f.meldung(f"{a.nr}: Angebot angelegt, Verknüpfung mit der Anfrage fehlgeschlagen. "
                            "„Kalkulieren“ noch einmal holt sie nach.", fehler=True)
             return erg
-        abl.uebergabe_ende(a, ueb, nummer=nummer)
+        if not abl.uebergabe_ende(a, ueb, nummer=nummer) or verloren:
+            u = abl.uebergabe(a) or {}
+            protokoll.warnung(f"Anfragen: Übergabe {a.nr} inzwischen von {u.get('kuerzel')} ({u.get('platz')}) "
+                              f"übernommen, Angebot {nummer} trotzdem angelegt")
+            self.f.meldung(f"{a.nr}: Die Übergabe hat inzwischen {u.get('kuerzel') or 'ein anderer Platz'} "
+                           f"({u.get('platz') or '?'}) übernommen. Angebot {nummer} ist angelegt und verknüpft; bitte "
+                           "abstimmen, damit kein zweites Angebot entsteht.", fehler=True)
         return erg
 
     def kalkulieren(self, kundennr=None):
