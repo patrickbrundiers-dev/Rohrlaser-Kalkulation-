@@ -25,9 +25,11 @@ NEUERUNGEN = [
                 "Lippen, z. B. 39,5 × 23 mit Schlitz 18) kam als „C-Profil 39,5x23x2,6“ mit unsicherer Wandstärke und "
                 "musste von Hand umgestellt werden. Jetzt heißt sie <i>Halfenschiene 40/22</i> (Größen 28/15 bis 72/48, "
                 "siehe [[step]]), die Wandstärke gilt als sicher, und ein Rechteckrohr steht dafür nicht mehr zur Wahl. "
+                "Ausschnitte über den Schlitz (Ø24 in beiden Lippen) fehlten im Schneidweg; jetzt je Lippe ein "
+                "Ausschnitt mit Schnittlänge und Einstich (beim Teil 90 mm 242,7 → 334,4 mm Schneidweg). "
                 "Dazu zeigt der Zeitwächter den Maschinenvergleich und die einzelnen Schritte der Automatik nach dem "
                 "Import als eigene Abschnitte, damit lange Wartezeiten genau zugeordnet werden (Supportpaket 03.12.).",
-     "Halfenschiene im STEP-Import erkannt; Zeitwächter mit Maschinenvergleich und Automatik-Schritten."],
+     "Halfenschiene im STEP-Import erkannt, Ausschnitte im Schlitz im Schneidweg; Zeitwächter mit Maschinenvergleich und Automatik-Schritten."],
     ["0.9.618", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
                 "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
                 "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "

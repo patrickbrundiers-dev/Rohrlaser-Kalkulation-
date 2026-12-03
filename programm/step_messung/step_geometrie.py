@@ -2667,6 +2667,15 @@ def _zuege_xyz(kanten, cx, cy, zmin, tol=0.02):
     return out
 
 
+def bb_ausdehnung(kanten):
+    """Größte Ausdehnung der Kanten (x, y, z) in mm."""
+    bb = Bnd_Box()
+    for e in kanten:
+        BRepBndLib.AddOptimal_s(e, bb, False, False)
+    mn, mx = bb.CornerMin(), bb.CornerMax()
+    return mx.X() - mn.X(), mx.Y() - mn.Y(), mx.Z() - mn.Z()
+
+
 def _offen_konturen(t, lok, aussen, zmin, netz):
     """Schnitte an offenen Profilen (U, C, L, Flachstahl). Profil und Wand liegen auf einer einzigen Kontur; eine
     Fläche, die nicht auf ihr liegt, gehört zu einem Merkmal (Ende, Bohrung, Ausschnitt). Ein Merkmal geht durch,
@@ -2704,6 +2713,11 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
         # Wandflächen liegen auf der Kontur und laufen längs; eine Stirnfläche hat ihren Rand auch auf der Kontur
         pl = _ebene(f)
         laengs = pl is None or abs(pl.Axis().Direction().Z()) < 1e-3
+        # Zylinder quer zur Profilachse ist nie Wand, auch wenn sein Rand ganz auf der Kontur liegt (Supportpaket
+        # 03.12.2026: Ausschnitt Ø24 in den Lippen der Halfenschiene, oben Außenseite, unten Lippe, seitlich Schlitz)
+        zy = _zylinder(f) if pl is None else None
+        if zy is not None and abs(zy.Axis().Direction().Z()) < 0.99:
+            laengs = False
         art[i] = "A" if laengs and all(_nah_zug(p.X(), p.Y(), s_aussen, TOL_WAND) for p in punkte(f)) else "S"
         fl_art[art[i]] += _flaeche(f)
     if fl_art["S"] > fl_art["A"]:
@@ -2790,6 +2804,13 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
                                BRepAdaptor_Surface(TopoDS.Face(fk)).GetType() == GeomAbs_Cone):
                 andere = True
         rund = (None, round(2 * radien.pop(), 2)) if len(radien) == 1 and not andere and gleiche_achse(alle) else None
+        if rund:
+            # nur ein Teil des Kreises (Ausschnitt Ø24 über den Schlitz der Halfenschiene, je Lippe ein Bogen,
+            # Supportpaket 03.12.2026): keine Bohrung, sondern Ausschnitt mit den echten Kanten (Mitte der Bohrung
+            # läge im Schlitz, das Hüllmaß der Kanten nicht)
+            e_ = max(bb_ausdehnung(kanten))
+            if e_ < 0.9 * rund[1]:
+                rund = None
         if not durch:
             m["art"] = "G"
             t.gravur += laenge

@@ -7,6 +7,9 @@ und dicken, schrägen Lippen (Wand 2,6 bis 5,1 mm) kam als C-Profil, von Hand wu
   obwohl die Außenmaße zur Halfenschiene 40/25 passen.
 - H3 Tabelle normprofile.halfenschiene: Maße ±1 mm, Lippen dicker als die Wand.
 - H4 Programm: Grund in der Hinweisspalte (step.kant_grund).
+- H5 Ausschnitt Ø24 über den Schlitz (Patrick 03.12.2026: „Die 24-mm-Bohrungen auch als Schneidkontur in dem
+  Schlitz?“): je Lippe ein Bogen, bisher als Wand gezählt und im Schneidweg vergessen; jetzt je Lippe ein Ausschnitt
+  mit Schnittlänge, Kreismitte im Schlitz (kein Bohrungs-Ø an falscher Stelle).
 
 Aufruf: python tests/test_halfenschiene.py
 """
@@ -21,7 +24,7 @@ sys.path.insert(0, str(HIER))
 sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER.parent / "programm" / "step_messung"))
 import erzeuge_testteile as et  # noqa: E402
-from formen_baukasten import schreibe  # noqa: E402
+from formen_baukasten import ohne, schreibe, zyl  # noqa: E402
 from step_geometrie import analysiere_datei, rohr_grund  # noqa: E402
 
 from rohrlaser import normprofile, step  # noqa: E402
@@ -34,7 +37,9 @@ RE_SCHLITZ = [(0, 0), (11, 0), (11, 2), (2, 2), (2, 23), (38, 23), (38, 2), (29,
 
 def main():
     tmp = Path(tempfile.mkdtemp())
-    schreibe({"H40_22": et.profil(HALFEN_40_22, 200), "RE_schlitz": et.profil(RE_SCHLITZ, 200)}, tmp)
+    mit_ausschnitt = ohne(et.profil(HALFEN_40_22, 200), zyl(12, 9, 100, 20, -1, (0, 1, 0)))
+    schreibe({"H40_22": et.profil(HALFEN_40_22, 200), "RE_schlitz": et.profil(RE_SCHLITZ, 200),
+              "H40_22_d24": mit_ausschnitt}, tmp)
 
     t = analysiere_datei(str(tmp / "H40_22.step"))[0]
     assert t.profilform == "C-Profil" and t.normprofil == "Halfenschiene 40/22", (t.profilform, t.normprofil)
@@ -59,6 +64,15 @@ def main():
     m = dict(profilform="C-Profil", normprofil="Halfenschiene 40/22")
     assert "Halfenschiene 40/22 (Ankerschiene)" in step.kant_grund(m), step.kant_grund(m)
     print("OK     H4 Hinweisspalte")
+
+    a = analysiere_datei(str(tmp / "H40_22_d24.step"))[0]
+    aus = [k for k in a.konturen_liste if k.get("art") == "Ausschnitt"]
+    assert a.normprofil == "Halfenschiene 40/22" and len(aus) == 2, (a.normprofil, a.konturen_liste)
+    assert all(abs(k["z"] - 100) < 0.1 and k["schnittlaenge"] > 15 for k in aus), aus
+    assert not any(k.get("art") == "Bohrung" for k in a.konturen_liste), a.konturen_liste
+    ohne_a = t.schneidweg
+    assert a.schneidweg > ohne_a + 30, (a.schneidweg, ohne_a)
+    print(f"OK     H5 Ausschnitt Ø24 im Schlitz: 2 Ausschnitte, Schneidweg {ohne_a:.1f} -> {a.schneidweg:.1f} mm")
 
 
 if __name__ == "__main__":
