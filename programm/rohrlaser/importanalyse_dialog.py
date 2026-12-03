@@ -631,7 +631,8 @@ def leseprofil_teile(d):
             out.append(f"<span style='color:{stil.ORANGE}'>Einlesen beschleunigt ({leser}): {html.escape(aus)} "
                        "aus</span>")
         elif pp.get("shapefix") == "vollständig":
-            out.append(f"Einlesen mit vollständiger Heilung ({leser})")
+            out.append(f"Einlesen mit vollständiger Heilung ({leser})" + (
+                ", schnelles Einlesen war ungültig und wurde verworfen" if pp.get("nachgelesen") else ""))
         else:
             out.append(f"Einlesen: Heilung nicht feststellbar ({leser})")
         if pp.get("rueckfall"):
