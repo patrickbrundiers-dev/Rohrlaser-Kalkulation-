@@ -1627,8 +1627,9 @@ def lesen(db, modus=None):
     try:                                    # Aufträge der Kollegen (Ereignisse, auftraege.py)
         from . import auftraege
         bericht["auftraege"] = auftraege.ordner_lesen(db)
-        if bericht["auftraege"]:            # C-2026-001 F-2: Konflikt sofort melden (beide Plätze sehen ihn)
-            for x in auftraege.konflikte(db):
+        ungemeldet = auftraege.konflikte_ungemeldet(db)     # auch nach Neuaufbau ohne neue Ereignisse (Codex #780)
+        if bericht["auftraege"] or ungemeldet:      # C-2026-001 F-2: Konflikt sofort melden (beide Plätze sehen ihn)
+            for x in (auftraege.konflikte(db) if bericht["auftraege"] else ungemeldet):
                 bericht["hinweise"].append(f"Auftrag {x['nummer']}: Angebot {x['angebot_nummer']} ist schon im "
                                            f"Auftrag {x['gewinner_nummer'] or '?'} (Kollege), bitte klären.")
     except Exception as e:

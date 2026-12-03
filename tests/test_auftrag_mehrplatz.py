@@ -122,8 +122,13 @@ with d1.con:                            # wie die ältere Version nach dem Abbru
         d1.con.execute(f"INSERT INTO auftrag_ereignisse ({', '.join(au._FELDER)}, pruef) VALUES "
                        f"({', '.join('?' * (len(au._FELDER) + 1))})", [e.get(n) for n in au._FELDER] + [e["pruef"]])
 assert sicht(d1, a)[0] == 1
+au.konflikte_ungemeldet(d1)                # Konflikte aus M1 (dieselbe Datenbank) sind damit gemeldet
+assert not [x for x in au.konflikte_ungemeldet(d1) if x["auftrag"] == u2]
 assert au.ereignisse_einlesen(d1, fremde(d2)) == 0 and sicht(d1, a) == (2, u1, [(u2, u1)])
-ok("M2 Altfall (Ereignisse gespeichert, Sicht unvollständig): nächstes Einlesen baut die Sicht vollständig auf")
+gemeldet = au.konflikte_ungemeldet(d1)      # Codex #780: Konflikt trotz 0 neuer Ereignisse beim Abgleich melden
+assert [(x["auftrag"], x["gewinner"]) for x in gemeldet] == [(u2, u1)] and not au.konflikte_ungemeldet(d1)
+ok("M2 Altfall (Ereignisse gespeichert, Sicht unvollständig): nächstes Einlesen baut die Sicht vollständig auf, "
+   "der Konflikt wird beim Abgleich einmal gemeldet, auch ohne neue Ereignisse")
 
 # ------------------------------------------------------------------ M3 Positionsänderung des Verlierers
 d1, d2 = platz("m3a", "PB"), platz("m3b", "MK")
