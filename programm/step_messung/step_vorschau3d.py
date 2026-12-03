@@ -48,8 +48,12 @@ STUFEN = {"grob": dict(anteil=1 / 120, min_mm=0.05, max_mm=20.0, winkel=0.9),
           "fein": dict(anteil=1 / 600, min_mm=0.01, max_mm=4.0, winkel=0.45)}
 # Mehr Dreiecke zeichnet die 3D-Ansicht (QPainter) nicht flüssig: die feine Stufe entfällt, wenn sie mehr hätte
 FEIN_HOECHSTENS = 400_000
-GROSS_AB_MB = 20            # wie step_geometrie.GROSS_AB_MB: große Dateien ohne die zwei langsamen Prüfungen lesen
-SCHNELL_OHNE = ("FixShape.FixNonAdjacentIntersectingEdgesMode", "FixShape.FixSelfIntersectionMode")
+_hier = str(Path(__file__).resolve().parent)
+if _hier not in sys.path:
+    sys.path.insert(0, _hier)
+# gemeinsam mit der Messung (C-2026-002 Paket 1b): große Dateien ohne die zwei langsamen Prüfungen lesen
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, schnell_einstellen  # noqa: E402,F401
+SCHNELL_STAND = 2           # 2: Tabelle nach ReadFile vollständig gesetzt (vorher wirkte sie nie): Teil des Schlüssels
 
 
 def _ocp_version():
@@ -81,7 +85,8 @@ def schluessel(pfad, stufe):
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
     gross = Path(pfad).stat().st_size >= GROSS_AB_MB * 1e6
-    h.update(json.dumps([VERFAHREN, stufe, STUFEN[stufe], _ocp_version(), gross, Path(pfad).suffix.lower()],
+    h.update(json.dumps([VERFAHREN, stufe, STUFEN[stufe], _ocp_version(), [gross, SCHNELL_STAND] if gross else gross,
+                         Path(pfad).suffix.lower()],
                         sort_keys=True).encode("utf-8"))
     return h.hexdigest()
 
@@ -141,19 +146,10 @@ def lesen(pfad):
     else:
         from OCP.STEPControl import STEPControl_Reader
         r = STEPControl_Reader()
-        if Path(pfad).stat().st_size >= GROSS_AB_MB * 1e6:
-            try:
-                from OCP.TCollection import TCollection_AsciiString
-                from OCP.collections import DataMap_TCollection_AsciiString_TCollection_AsciiString as Werte
-                w = Werte()
-                for name in SCHNELL_OHNE:
-                    w.Bind(TCollection_AsciiString(name), TCollection_AsciiString("0"))
-                r.SetShapeFixParameters(w)
-            except Exception as e:      # noqa: BLE001 – ältere OpenCascade-Version: wie bisher
-                print(f"Hinweis: schnelles Einlesen nicht einstellbar ({type(e).__name__}), lese mit Heilung",
-                      file=sys.stderr)
     if r.ReadFile(str(pfad)) != IFSelect_RetDone:
         raise ValueError("Datei nicht lesbar (leer, kein STEP/IGES oder Syntaxfehler)")
+    if endung not in ENDUNGEN_IGES:
+        schnell_einstellen(r, pfad)         # nach ReadFile, vollständige Tabelle (wie die Messung)
     r.TransferRoots()
     form = r.OneShape()
     if form is None or form.IsNull():

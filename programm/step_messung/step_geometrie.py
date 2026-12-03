@@ -261,27 +261,13 @@ def _konsole_mitschneiden(fn):
     return erg, re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
-GROSS_AB_MB = 20         # Performance-Update P5: ab dieser Dateigröße beim Einlesen ohne die Prüfung auf sich
-                        # kreuzende Kanten (wächst quadratisch mit den Kanten einer Fläche: Rohr mit 7.000 Bohrungen über
-                        # 80 min, ohne etwa 13 min mit Baugruppenleser). Kleinere Dateien werden wie bisher geheilt.
-SCHNELL_OHNE = ("FixShape.FixNonAdjacentIntersectingEdgesMode", "FixShape.FixSelfIntersectionMode")
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
 
 
 def _grosse_datei_einstellen(leser, pfad):
-    """leser: Reader oder Liste (STEPCAFControl und STEPControl); True, wenn die zwei Prüfungen aus sind."""
-    try:
-        if _Path(pfad).stat().st_size < GROSS_AB_MB * 1e6:
-            return False
-        from OCP.TCollection import TCollection_AsciiString
-        from OCP.collections import DataMap_TCollection_AsciiString_TCollection_AsciiString as Werte
-        w = Werte()
-        for name in SCHNELL_OHNE:
-            w.Bind(TCollection_AsciiString(name), TCollection_AsciiString("0"))
-        for r in leser if isinstance(leser, (list, tuple)) else [leser]:
-            r.SetShapeFixParameters(w)
-        return True
-    except Exception:       # ältere OpenCascade-Version: wie bisher
-        return False
+    """leser: Reader oder Liste (STEPCAFControl und STEPControl); True, wenn die zwei Prüfungen aus sind. NACH ReadFile
+    aufrufen: vorher gesetzte Werte setzt ReadFile zurück (C-2026-002 B1-1, Paket 1b: vollständige Tabelle)."""
+    return schnell_einstellen(leser, pfad)
 
 
 # Prüfprofil des Lesers (C-2026-002 Paket 1, Prüftransparenz): was beim Einlesen tatsächlich an Heilung lief, aus dem
@@ -316,8 +302,8 @@ def leseprofil(r, pfad, leser, rueckfall=False):
             out["shapefix"] = "beschleunigt" if aus else "vollständig"
             if aus:
                 out["grund"] = f"Datei ab {GROSS_AB_MB} MB: Einlesen ohne Prüfung sich kreuzender Kanten"
-    except Exception:  # noqa: BLE001 – Profil ist Zusatz
-        pass
+    except Exception as e:  # noqa: BLE001 – Profil ist Zusatz: Grund im Profil statt still
+        out["grund"] = f"Heilung nicht zurücklesbar ({type(e).__name__})"
     return out
 
 
@@ -374,9 +360,9 @@ def lies_step_info(pfad):
         r = caf.ChangeReader()
     except ImportError:
         caf, r = None, STEPControl_Reader()
-    _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # CAF-Leser hat eigene Werte
     uhr = time.monotonic()
     status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
+    _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile; CAF-Leser hat eigene Werte
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
     fehler = [z.strip(" *") for z in ausgabe.splitlines() if "ERR" in z or "Fail" in z]
     if status != IFSelect_RetDone:
@@ -402,6 +388,7 @@ def lies_step_info(pfad):
         if caf is not None:         # Übertragung abgebrochen: neu lesen ohne Struktur
             r = STEPControl_Reader()
             r.ReadFile(str(pfad))
+            _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
             rueckfall = True
         r.TransferRoots()
     shape = r.OneShape()

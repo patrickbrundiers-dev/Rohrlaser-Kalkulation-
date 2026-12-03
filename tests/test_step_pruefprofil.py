@@ -3,8 +3,9 @@
 Prüft (Testplan T-2026-002, TP-1.x):
 - Prüfprofil je Datei: Leser, Rückfall, Dateigröße, Heilung aus dem Leser ZURÜCKGELESEN (nicht aus der Absicht),
   Parameter (TP-1.1).
-- Schnellmodus ab 20 MB: das Profil zeigt den tatsächlichen Zustand. In OpenCascade 8.0.1 gehen die vor ReadFile
-  gesetzten Werte verloren (Bestandsbericht A-2026-002, B1-1), das Profil sagt deshalb „vollständig“ (TP-1.2).
+- Schnellmodus ab 20 MB (Paket 1b): wirkt jetzt (nach ReadFile, vollständige Tabelle), das Profil zeigt
+  „beschleunigt“, auch im Rückfall-Leser; die Tabelle gleicht der Standardtabelle bis auf die zwei Schalter; die
+  3D-Vorschau nutzt dieselbe Einstellung (TP-1.2, TP-1b.1 bis 1b.3).
 - Rückfall auf den einfachen Leser wird ausgewiesen (TP-1.3).
 - Über MAX_KANTEN_2D3D Kanten: Prüfumfang eingeschränkt, je Kante pruefung_2d3d = False, Viewer nennt die Kante
   ungeprüft, Importanalyse zeigt die Kantenzeile nicht grün (TP-1.4).
@@ -24,6 +25,7 @@ sys.path.insert(0, str(HIER.parent / "programm" / "step_messung"))
 sys.path.insert(0, str(HIER.parent / "programm"))
 import step_geometrie as g  # noqa: E402
 import step_kantenkatalog as kk  # noqa: E402
+import step_heilung as sh  # noqa: E402
 import step_qualitaet as sq  # noqa: E402
 
 KURVEN = HIER / "step_kurven"
@@ -65,33 +67,67 @@ def _():
     assert t.pruefstatus == "plausibel", t.hinweise
 
 
-@fall("TP-1.2 Schnellmodus: Profil gibt den zurückgelesenen Zustand wieder (OCCT 8.0.1: Heilung vollständig)")
+@fall("TP-1.2/TP-1b.1 Schnellmodus wirkt: Profil „beschleunigt“, beide Schalter aus, übrige Tabelle vollständig")
 def _():
-    alt = g.GROSS_AB_MB
-    g.GROSS_AB_MB = 0           # jede Datei gilt als groß: _grosse_datei_einstellen setzt die zwei Schalter
+    alt = sh.GROSS_AB_MB
+    sh.GROSS_AB_MB = 0          # jede Datei gilt als groß
     try:
         koerper, info = g.lies_step_info(KURVEN / "C01_QR50x3_Gerade.step")
+        rk, rinfo = None, None
+        alt_caf = g._caf_uebertragen
+        g._caf_uebertragen = lambda caf: None           # Rückfall-Leser bekommt dieselbe Einstellung (B1-4)
+        try:
+            rk, rinfo = g.lies_step_info(KURVEN / "C01_QR50x3_Gerade.step")
+        finally:
+            g._caf_uebertragen = alt_caf
     finally:
-        g.GROSS_AB_MB = alt
+        sh.GROSS_AB_MB = alt
     pp = info["pruefprofil"]
-    # Bestandsbericht A-2026-002 B1-1: vor ReadFile gesetzte Werte gehen verloren, es lief die volle Heilung. Wird der
-    # Schnellmodus repariert (Paket 1b, eigene Freigabe), muss hier „beschleunigt“ stehen und dieser Test angepasst
-    # werden – bewusst, nicht still.
-    assert pp["shapefix"] == "vollständig" and pp["ausgelassen"] == [], pp
-    # leseprofil erkennt „beschleunigt“, wenn der Leser die Schalter wirklich hat
-    from OCP.STEPControl import STEPControl_Reader
-    from OCP.TCollection import TCollection_AsciiString as A
-    r = STEPControl_Reader()
-    r.ReadFile(str(KURVEN / "C01_QR50x3_Gerade.step"))
-    r.TransferRoots()
-    w = r.GetShapeFixParameters()
-    for n in g.SCHNELL_OHNE:
-        w.Bind(A(n), A("0"))
-    r.SetShapeFixParameters(w)
-    pp = g.leseprofil(r, KURVEN / "C01_QR50x3_Gerade.step", "STEPControl")
-    assert pp["shapefix"] == "beschleunigt" and set(pp["ausgelassen"]) == set(g.SCHNELL_OHNE) and pp["grund"], pp
+    # Bestandsbericht A-2026-002 B1-1: früher gingen die vor ReadFile gesetzten Werte verloren. Paket 1b setzt sie nach
+    # ReadFile mit der vollständigen Tabelle.
+    assert pp["shapefix"] == "beschleunigt" and set(pp["ausgelassen"]) == set(sh.SCHNELL_OHNE) and pp["grund"], pp
+    assert pp["parameter"].get("FixShape.MaxTolerance3d") == "1", pp["parameter"]       # übrige Werte wie Standard
+    rp = rinfo["pruefprofil"]
+    assert rp["rueckfall"] and rp["shapefix"] == "beschleunigt", rp
     umfang, liste = sq.pruefumfang({"kantenkatalog": {"kanten": 4, "mit_datensatz": 4, "pruefung_2d3d": True}}, pp)
     assert umfang == "eingeschränkt" and liste[0]["code"] == "lesen_beschleunigt", liste
+
+
+@fall("TP-1b.2 Schnelltabelle = Standardtabelle des Lesers bis auf die zwei Schalter")
+def _():
+    from OCP.STEPControl import STEPControl_Reader
+    from OCP.TCollection import TCollection_AsciiString as A
+    for datei in (KURVEN / "C01_QR50x3_Gerade.step", HIER / "step_pruefung" / "P04_RE60x40x2_Genauigkeit_005.step"):
+        r = STEPControl_Reader()
+        r.ReadFile(str(datei))
+        r.TransferRoots()
+        standard = r.GetShapeFixParameters()        # was der Leser ohne Vorgabe selbst anlegt
+        s = STEPControl_Reader()
+        s.ReadFile(str(datei))
+        w = sh.schnell_tabelle(s)
+        assert w is not None and w.Extent() == standard.Extent() >= 50, (w and w.Extent(), standard.Extent())
+        for n in sh.SCHNELL_OHNE:
+            assert w.Find(A(n)).ToCString() == "0" and standard.Find(A(n)).ToCString() != "0"
+            standard.Bind(A(n), A("0"))
+        assert [v.ToCString() for v in w] == [v.ToCString() for v in standard], datei.name
+
+
+@fall("TP-1b.3 Kleine Datei unverändert; 3D-Vorschau liest mit derselben Einstellung")
+def _():
+    from OCP.STEPControl import STEPControl_Reader
+    import step_vorschau3d as v
+    r = STEPControl_Reader()
+    r.ReadFile(str(KURVEN / "C01_QR50x3_Gerade.step"))
+    assert sh.schnell_einstellen(r, KURVEN / "C01_QR50x3_Gerade.step") is False
+    assert r.GetShapeFixParameters().Extent() == 0          # nichts gesetzt: Leser legt beim Übertragen selbst an
+    assert v.schnell_einstellen is sh.schnell_einstellen and v.GROSS_AB_MB == sh.GROSS_AB_MB
+    alt = sh.GROSS_AB_MB
+    sh.GROSS_AB_MB = 0
+    try:
+        form = v.lesen(KURVEN / "C01_QR50x3_Gerade.step")
+    finally:
+        sh.GROSS_AB_MB = alt
+    assert form is not None and not form.IsNull()
 
 
 @fall("TP-1.3 Rückfall ohne Baugruppenstruktur wird ausgewiesen (Hinweis, keine Einschränkung)")
