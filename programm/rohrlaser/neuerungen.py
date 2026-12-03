@@ -21,12 +21,21 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.631", "<b>Netzschutz ohne Lücken</b> (Systemaudit): Das Programm verbindet sich jetzt immer genau mit der "
+    ["0.9.632",  "<b>Netzschutz ohne Lücken</b> (Systemaudit): Das Programm verbindet sich jetzt immer genau mit der "
                 "Adresse, die es vorher geprüft hat; ein Rechnername wird nicht ein zweites Mal aufgelöst. Das gilt "
                 "auch für die Verbindung zum Datenbank-Server. Jeder Ordner, den Sie in den Einstellungen eintragen, "
                 "muss im Firmennetz liegen; ein alter Eintrag nach außen wird nicht mehr benutzt. Auch der "
                 "STEP-Import und die Auslastung halten sich daran ([[it_freigabe]]).",
      "Netzschutz: Verbindung immer zur geprüften Adresse, Netzwerkordner nur im Firmennetz"],
+    ["0.9.630", "<b>Anfragen: kein Datenverlust beim Wiederanlauf, Versand erst nach Bestätigung</b>: Bricht das "
+                "Anlegen einer Anfrage ab (Absturz, Netz weg, auch beim Bestätigen in der Datenbank), stellt der "
+                "nächste Abruf die Akte vollständig fertig; Zwischenstände werden nie mehr gelöscht, nur nach "
+                "<i>_eingang_rest</i> verschoben. Ein Angebot zählt erst als versendet, wenn der Versand bestätigt "
+                "ist (Gesendete Elemente oder von Hand); danach wartet die Anfrage neutral auf die Rückmeldung, ohne "
+                "Frist. Eine Wiedervorlage setzt man bei Bedarf selbst. Eine Antwort des Kunden zeigt <i>Rückmeldung "
+                "des Kunden … bearbeiten</i>. Der Zähler <i>Erledigt</i> zählt jetzt im gewählten Zeitraum wie die "
+                "Liste ([[anfragen_outlook]]).",
+     "Anfragen: Wiederanlauf ohne Datenverlust, Versand nur nach Bestätigung, Rückmeldung ohne Frist"],
     ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
                 "<i>Arbeitsliste</i> mit Neu, Meine, Prüfbedürftig, Kalkulation, Warten, Überfällig und Erledigt, "
                 "jeweils mit Zahl. Kunde, Mail-Art und erkannte Werte zeigen überall dieselben Zeichen ✓ sicher, "

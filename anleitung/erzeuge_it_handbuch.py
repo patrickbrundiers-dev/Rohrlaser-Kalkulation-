@@ -555,7 +555,7 @@ def kapitel_netzwerk(i):
            "ausgehenden Verkehr ist deshalb nicht nötig; wer zusätzlich absichern will, sperrt für die Programmdateien "
            "ausgehend alles außer dem Firmennetz. Ab 0.9.612 prüft das Programm auch die Ziele, die nicht über "
            "seine eigenen Netzfunktionen laufen, vor dem Verbinden: Datenbank-Server (PostgreSQL) sowie Ablage und "
-           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen. Ab 0.9.631 (Systemaudit): die Verbindung "
+           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen. Ab 0.9.632 (Systemaudit): die Verbindung "
            "geht an die geprüfte Adresse, der Name wird nicht ein zweites Mal aufgelöst (auch PostgreSQL bekommt "
            "die Adresse als <i>hostaddr</i>, der Name bleibt für die Zertifikatsprüfung); ein Datenbank-Server, "
            "dessen Name sich nicht auflösen lässt, wird nicht angesprochen; jede Ordner-Einstellung (gemeinsamer "
@@ -802,6 +802,15 @@ def kapitel_einrichtung(i):
     i.text("Ohne Zusatz zeigt der Befehl den Stand der Übernahme. <i>--rueckweg</i> schreibt Kopf und Verlauf aus "
            "der Datenbank in die Aktenordner zurück (nur Fehlendes, wiederholbar); danach arbeiten alle "
            "Arbeitsplätze wieder mit den Ordnern. Vorher alle Arbeitsplätze schließen.")
+    i.abschnitt("Abgebrochenes Anlegen einer Anfrage (Ordner _eingang)")
+    i.text("Eine neue Anfrage entsteht zuerst unter <i>Anfragen_Akten\\_eingang\\&lt;Kennung&gt;</i>; die Datei "
+           "<i>ziel.json</i> darin nennt die Anfrage-Nummer. Bricht das Anlegen ab (Absturz, Netz weg), stellt der "
+           "nächste Abruf eines Arbeitsplatzes die Akte daraus fertig und entfernt den Ordner erst, wenn jede Datei "
+           "mit Prüfsumme in der Akte liegt. Ein Ordner, der nie einer Anfrage zugeordnet wurde, wird nach einer "
+           "Stunde nach <i>_eingang_rest</i> verschoben (mit <i>grund.txt</i>), nicht gelöscht; die Mail wird beim "
+           "nächsten Abruf neu angelegt. Liegt in einem Ordner eine <i>diagnose.txt</i>, waren die Angaben "
+           "widersprüchlich oder beschädigt: das Programm fasst ihn nicht mehr an, das Protokoll nennt ihn. Dann "
+           "die Dateien von Hand prüfen und den Ordner erst danach entfernen.")
     i.abschnitt("Automatischen Start und Sicherung einrichten")
     i.code(f"%RL% aufgaben --ordner {SERVER_ORDNER} --uhrzeit {ss.UHRZEITEN}")
     i.text("Trägt drei Aufgaben in die Windows-Aufgabenplanung ein: Server beim Hochfahren starten, Server-Dienst "

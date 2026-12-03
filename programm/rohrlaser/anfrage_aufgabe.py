@@ -111,20 +111,72 @@ def naechste(akte, heute=None, ampel=None, nachfassen=None, abwesenheiten=None, 
                         nf.get("faellig"))
         return raus(WARTEN, "wartet auf Kunde (Rückfrage" + (f", nachfassen ab {nf['faellig']:%d.%m.}"
                                                              if nf.get("faellig") else "") + ")", nf.get("faellig"))
+    if s.get("antwort_offen") and s.get("versendet"):    # C-2026-003 F-2: Kunde hat sich zum Angebot gemeldet
+        am = _tag(s["antwort_offen"])
+        return raus(AKTION, "Rückmeldung des Kunden" + (f" vom {am:%d.%m.}" if am else "") + " bearbeiten")
     if akte.status == ak.NEU:
         if not s.get("zugewiesen"):
             return raus(AKTION, "Übernehmen oder zuweisen", frist_ampel)
         return raus(AKTION, f"Übernehmen ({s['zugewiesen']} zugewiesen)", frist_ampel)
-    gesendet = {v.get("angebot") for v in s.get("versendet") or ()}
-    offen = [n for n in s.get("angebote") or () if n not in gesendet]
-    if offen:                                           # Angebot angelegt, noch nicht beim Kunden
-        return raus(AKTION, f"Angebot {offen[-1]} senden", frist_ampel)
-    if s.get("versendet"):                              # Angebot ist beim Kunden
-        v = s["versendet"][-1]
-        am = _tag(v.get("zeit"))
-        return raus(WARTEN, "wartet auf Kunde (Angebot" + (f" {v['angebot']}" if v.get("angebot") else "")
-                    + " gesendet" + (f" am {am:%d.%m.}" if am else "") + ")")
+    # Angebote (C-2026-003 F-2, 03.12.2026): nur ein bestätigter Versand zählt (ak.VERSENDET); vorbereitet (an
+    # Outlook übergeben bzw. als Mail-Datei gespeichert) ist „Versand ausstehend“, als nicht gesendet markiert ist
+    # sichtbar „nicht gesendet“. Jedes Angebot für sich: der Versand des einen erledigt nicht das andere.
+    vers = versand(akte)
+    offen = [n for n in s.get("angebote") or () if vers.get(n, {}).get("art") != GESENDET]
+    erledigt = [n for n in s.get("angebote") or () if n not in offen]
+    hinweis = "; ".join(versand_text(n, vers[n]) for n in erledigt)
+    if offen:
+        fehl = [n for n in offen if vers.get(n, {}).get("art") == NICHT_GESENDET]
+        aus = [n for n in offen if vers.get(n, {}).get("art") == AUSSTEHEND]
+        if fehl:
+            n = fehl[-1]
+            return raus(AKTION, f"Angebot {n} senden ({versand_text(n, vers[n])})", frist_ampel, hinweis)
+        if aus:
+            n = aus[-1]
+            return raus(AKTION, f"Versand von Angebot {n} bestätigen ({versand_text(n, vers[n])})", frist_ampel,
+                        hinweis)
+        return raus(AKTION, f"Angebot {offen[-1]} senden", frist_ampel, hinweis)
+    if erledigt:                                        # alle Angebote beim Kunden: neutral, ohne Frist
+        return raus(WARTEN, WARTEN_VERSENDET + " (" + ", ".join(
+            n + (f" am {_tag(vers[n]['zeit']):%d.%m.}" if _tag(vers[n].get("zeit")) else "") for n in erledigt) + ")")
     return raus(AKTION, "Kalkulieren", frist_ampel)
+
+
+GESENDET, AUSSTEHEND, NICHT_GESENDET = "gesendet", "ausstehend", "nicht_gesendet"
+WARTEN_VERSENDET = "Angebot versendet – Rückmeldung offen"
+
+
+def versand(akte):
+    """Versandstand je verknüpftem Angebot aus dem Verlauf: {Nummer: dict(art GESENDET/AUSSTEHEND/NICHT_GESENDET,
+    zeit, wie, an, status)}. GESENDET nur bei bestätigtem Versand (ak.VERSENDET mit Kennung bzw. wie; ältere Einträge
+    ohne beides zählen wie bisher als gesendet, sind aber als unbestätigt gekennzeichnet). Später vorbereitete Mails
+    eines schon gesendeten Angebots ändern daran nichts. Ohne Eintrag: kein Schlüssel (Angebot noch nicht
+    übergeben)."""
+    s, out = akte.stand, {}
+    for m in s.get("nicht_gesendet") or ():
+        out[m.get("angebot", "")] = dict(art=NICHT_GESENDET, zeit=m.get("zeit_nicht") or m.get("zeit", ""),
+                                         an=m.get("an", ""), status=m.get("status", ""))
+    for m in s.get("mail_offen") or ():
+        out[m.get("angebot", "")] = dict(art=AUSSTEHEND, zeit=m.get("zeit", ""), an=m.get("an", ""),
+                                         status=m.get("status", ""))
+    for v in s.get("versendet") or ():
+        out[v.get("angebot", "")] = dict(art=GESENDET, zeit=v.get("gesendet_am") or v.get("zeit", ""),
+                                         an=v.get("an", ""), wie=v.get("wie", ""),
+                                         bestaetigt=bool(v.get("wie") or v.get("kennung")))
+    return out
+
+
+def versand_text(nummer, v):
+    """Kurzer Versandstand eines Angebots, z. B. „versendet 03.12.“, „an Outlook übergeben 03.12., Versand nicht
+    bestätigt“, „nicht gesendet 03.12.“."""
+    tag = _tag(v.get("zeit"))
+    am = f" {tag:%d.%m.}" if tag else ""
+    if v["art"] == GESENDET:
+        return f"{nummer} versendet{am}" + ("" if v.get("bestaetigt") else " (älterer Eintrag, nicht bestätigt)")
+    if v["art"] == NICHT_GESENDET:
+        return f"als nicht gesendet markiert{am}"
+    wie = "als Mail-Datei gespeichert" if v.get("status") == "entwurf" else "an Outlook übergeben"
+    return f"{wie}{am}, Versand nicht bestätigt"
 
 
 def text(aufgabe):
