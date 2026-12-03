@@ -22,7 +22,8 @@ MUSTER = {
     "privater Schlüssel": re.compile("-----BEGIN " + r"(RSA |EC |DSA |OPENSSH |ENCRYPTED )?" + "PRIVATE " + "KEY-----"),
     "GitHub-Token": re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})"),
     "Anthropic-Schlüssel": re.compile(r"\bsk-" + r"ant-[A-Za-z0-9_-]{20,}"),
-    "OpenAI-Schlüssel": re.compile(r"\bsk-" + r"(proj-)?[A-Za-z0-9]{40,}"),
+    # sk-…, sk-proj-…, sk-svcacct-…, sk-admin-…; Schlüsselteil mit Buchstaben, Ziffern, - und _
+    "OpenAI-Schlüssel": re.compile(r"\bsk-" + r"(?:proj-|svcacct-|admin-)?[A-Za-z0-9][A-Za-z0-9_-]{39,}"),
     "AWS-Schlüssel": re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     "Slack-Token": re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{20,}"),
 }
@@ -36,7 +37,32 @@ def dateien():
         return [p for p in WURZEL.rglob("*") if p.is_file() and ".git" not in p.parts]
 
 
+def selbsttest():
+    """Synthetische Beispiele (zur Laufzeit zusammengesetzt) müssen erkannt werden, harmlose Texte nicht."""
+    x = "Ab1_-" * 10
+    treffer = {
+        "OpenAI-Schlüssel": ["sk-" + x, "sk-" + "proj-" + x, "sk-" + "svcacct-" + x, "sk-" + "admin-" + x],
+        "Anthropic-Schlüssel": ["sk-" + "ant-api03-" + x],
+        "GitHub-Token": ["gh" + "p_" + "A" * 36, "github_" + "pat_" + "B" * 60],
+        "AWS-Schlüssel": ["AK" + "IA" + "ABCDEFGHIJKLMNOP"],
+        "privater Schlüssel": ["-----BEGIN " + "OPENSSH " + "PRIVATE " + "KEY-----"],
+    }
+    fehlt = [f"{art}: Beispiel {i + 1}" for art, bsp in treffer.items() for i, b in enumerate(bsp)
+             if not MUSTER[art].search(b)]
+    harmlos = ["task-runner", "sk-kurz", "disk-" + "a" * 50 + " ", "risk-bewertung"]
+    falsch = [h.strip() for h in harmlos for m in MUSTER.values() if m.search(h)]
+    for f in fehlt:
+        print("FEHLER Selbsttest: nicht erkannt –", f)
+    for f in falsch:
+        print("FEHLER Selbsttest: Fehlalarm bei", f[:20])
+    if not fehlt and not falsch:
+        print("OK     Selbsttest: alle synthetischen Schlüssel erkannt, keine Fehlalarme")
+    return not fehlt and not falsch
+
+
 def main():
+    if not selbsttest():
+        return 1
     fehler = []
     liste = dateien()
     for p in liste:

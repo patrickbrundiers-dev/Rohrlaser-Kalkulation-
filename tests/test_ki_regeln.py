@@ -188,7 +188,8 @@ def workflows_ohne_ki():
     for d in sorted((GH / "workflows").glob("*.yml")):
         for nr, zeile in enumerate(d.read_text(encoding="utf-8").splitlines(), 1):
             if KI_API.search(zeile):
-                fehler(f"{d.name}:{nr}: KI-API-Aufruf im Workflow ({zeile.strip()[:80]})")
+                # nur Fundstelle, nie den Zeileninhalt (könnte einen Schlüssel ins CI-Protokoll schreiben)
+                fehler(f"{d.name}:{nr}: KI-API-Aufruf im Workflow")
             m = re.search(r"uses:\s*([^\s#]+)", zeile)
             if m and not m.group(1).startswith("./"):
                 uses += 1
