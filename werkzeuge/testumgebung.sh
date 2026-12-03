@@ -44,7 +44,9 @@ fehlt = [m for m in sys.argv[1:] if importlib.util.find_spec(m) is None]
 print("FEHLT  Python-Pakete im venv: " + ", ".join(fehlt) if fehlt else "OK     Python-Pakete im venv")
 sys.exit(1 if fehlt else 0)
 EOF
-    "$VENV/bin/python" -c 'import sys; v = sys.version_info[:2]; print("OK     Python %d.%d" % v if v == (3, 12) else "WARNUNG Python %d.%d statt 3.12" % v)'
+    # falsche Python-Version im venv ist ein Fehler, keine Warnung (Codex #774): sonst liefen die Tests still mit
+    # einem anderen Interpreter als im Workflow; Abhilfe: venv löschen und „einrichten“ neu aufrufen
+    "$VENV/bin/python" -c 'import sys; v = sys.version_info[:2]; print("OK     Python %d.%d" % v if v == (3, 12) else "FEHLT  Python 3.12 im venv (gefunden %d.%d): venv löschen und neu einrichten" % v); sys.exit(v != (3, 12))' || gut=1
   else
     echo "FEHLT  venv $VENV"; gut=1
   fi
