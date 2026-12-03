@@ -185,16 +185,49 @@ def kopieren(von, nach):
     return echt_kopieren(von, nach)
 
 
+# a) Abbruch, den Python noch sieht (Strg+C, Speicher, Programmfehler): sofort zurückgestellt (Systemaudit SYS-018)
 shutil.copyfile = kopieren
 try:
     update.einspielen(alt, online, plan, neu_ordner)
-    raise AssertionError("Absturz erwartet")
+    raise AssertionError("Abbruch erwartet")
 except Stromausfall:
     pass
 finally:
     shutil.copyfile = echt_kopieren
+jetzt = {p.relative_to(alt).as_posix(): p.read_text() for p in alt.rglob("*")
+         if p.is_file() and not p.relative_to(alt).as_posix().startswith(update.ARBEITSORDNER + "/")}
+assert jetzt == vorher and not (alt / update.ARBEITSORDNER / update.JOURNAL).exists(), jetzt
+ok("Abbruch im Austausch (BaseException): sofort zurückgestellt, kein Journal übrig (SYS-018)")
+
+# b) echter Absturz (Zurückstellen selbst geht nicht mehr): Journal bleibt, der nächste Start stellt zurück
+kopiert.clear()
+echt_zurueck, abgestuerzt = update._zurueck, []
+
+
+def zurueck(von, nach):
+    if abgestuerzt:
+        raise OSError("Prozess beendet")
+    return echt_zurueck(von, nach)
+
+
+def kopieren_absturz(von, nach):
+    if len(kopiert) == 2:
+        abgestuerzt.append(1)
+        raise Stromausfall()
+    kopiert.append(nach)
+    return echt_kopieren(von, nach)
+
+
+shutil.copyfile, update._zurueck = kopieren_absturz, zurueck
+try:
+    update.einspielen(alt, online, plan, neu_ordner)
+    raise AssertionError("Absturz erwartet")
+except update.UpdateFehler as e:
+    assert isinstance(e.__cause__, Stromausfall) and "von Hand zurückkopieren" in str(e), e
+finally:
+    shutil.copyfile, update._zurueck = echt_kopieren, echt_zurueck
 assert (alt / update.ARBEITSORDNER / update.JOURNAL).is_file()
-assert (alt / "_internal" / "a.dll").read_text() == "neu-a"          # halb fertig
+assert not (alt / "_internal" / "a.dll").exists()                    # halb zurückgestellt, dann „abgestürzt“
 update.aufraeumen(alt)                                               # darf mit Journal nichts löschen
 assert any((alt / update.ARBEITSORDNER).glob("alt-*"))
 assert update.nach_absturz(alt) == []

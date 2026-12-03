@@ -1004,7 +1004,7 @@ def einspielen(ordner, online, plan, neu_ordner):
             ziel = ordner / rel
             getan.append([ziel, wegschieben(ziel), True])
             ziel.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(neu_ordner / online["dateien"][rel]["sha256"], ziel)
+            _kopieren_fest(neu_ordner / online["dateien"][rel]["sha256"], ziel)
         for rel in plan["weg"]:
             ziel = ordner / rel
             getan.append([ziel, wegschieben(ziel), False])
@@ -1014,13 +1014,13 @@ def einspielen(ordner, online, plan, neu_ordner):
                 shutil.copyfile(ordner / name, alt / name)
         tmp = ordner / (DATEILISTE + ".neu")
         roh = getattr(online, "roh", None)
-        if roh:
-            tmp.write_bytes(roh)
-        else:
-            tmp.write_text(json.dumps(online, indent=1, ensure_ascii=False), encoding="utf-8")
+        with open(tmp, "wb") as f:
+            f.write(roh if roh else json.dumps(online, indent=1, ensure_ascii=False).encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, ordner / DATEILISTE)
         _signatur_ablegen(ordner, getattr(online, "signatur", None) if roh else None)
-    except OSError as e:
+    except BaseException as e:      # jeder Abbruch (auch Strg+C, Speicher, Programmfehler) stellt zurück (SYS-018)
         fehler = []
         for ziel, b, angelegt in reversed(getan):
             try:
@@ -1032,6 +1032,11 @@ def einspielen(ordner, online, plan, neu_ordner):
                 fehler.append(f"{ziel}: {e2}")
         if not fehler:
             journal.unlink(missing_ok=True)     # vollständig zurückgestellt; sonst versucht es der nächste Start
+        if not isinstance(e, OSError):
+            if fehler:
+                raise UpdateFehler(f"Update abgebrochen ({type(e).__name__}: {e}). Nicht zurückgestellt (aus {alt} "
+                                   "von Hand zurückkopieren):\n" + "\n".join(fehler)) from e
+            raise
         datei = getattr(e, "filename", "") or ""
         text = f"Die Datei {datei} lässt sich nicht austauschen: {e}"
         if fehler:
@@ -1047,6 +1052,14 @@ def einspielen(ordner, online, plan, neu_ordner):
     journal.unlink(missing_ok=True)             # Dateiliste steht: Austausch abgeschlossen
     shutil.rmtree(neu_ordner, ignore_errors=True)
     return alt
+
+
+def _kopieren_fest(quelle, ziel):
+    """Datei kopieren und auf den Datenträger schreiben lassen (fsync), bevor das Journal gelöscht wird: ein
+    Stromausfall kurz nach dem Update hinterlässt so keine halben Programmdateien ohne Rückweg (Systemaudit SYS-018)."""
+    shutil.copyfile(quelle, ziel)
+    with open(ziel, "rb+") as f:
+        os.fsync(f.fileno())
 
 
 def _journal_schreiben(pfad, daten):
