@@ -64,7 +64,11 @@ try:
     assert gesperrt(ns.ziel_pruefen, "192.168.1.5,8.8.4.4", 5432), "jeder Rechner einer Liste"
     for h in ("127.0.0.1", "192.168.10.20", "10.1.2.3", "/var/run/postgresql", "", "localhost"):
         ns.ziel_pruefen(h, 5432)
-    ns.ziel_pruefen("gibt-es-nicht.invalid", 5432)  # nicht auflösbar: Verbindung meldet selbst
+    try:                                            # nicht auflösbar: abgewiesen, libpq löst nie selbst auf (SYS-005)
+        ns.ziel_pruefen("gibt-es-nicht.invalid", 5432)
+        raise AssertionError("nicht auflösbarer Name durchgelassen")
+    except ns.ZielUnbekannt:
+        pass
     assert any(v["ip"] == "8.8.8.8" for v in ns.versuche())
 
     from rohrlaser import db_verbindung as dv
@@ -104,8 +108,10 @@ ok("PostgreSQL-Verbindung (libpq) nur im Firmennetz, geprüft vor dem Verbinden"
 assert ns.unc_rechner(r"\\srv01\Ablage\x") == "srv01" and ns.unc_rechner("//nas/a") == "nas"
 assert ns.unc_rechner(r"D:\Ablage") == "" and ns.unc_rechner(r"\\?\C:\x") == ""
 assert gesperrt(ns.pfad_pruefen, r"\\8.8.8.8\Freigabe")
-for p in (r"\\192.168.1.10\Ablage", r"\\127.0.0.1\x", r"D:\Sicherung", "", r"\\gibt-es-nicht.invalid\x"):
+for p in (r"\\192.168.1.10\Ablage", r"\\127.0.0.1\x", r"D:\Sicherung", ""):
     ns.pfad_pruefen(p)
+assert gesperrt(ns.pfad_pruefen, r"\\gibt-es-nicht.invalid\x")    # Eintragen: unbekannter Rechner nein (SYS-003)
+assert ns.pfad_intern(r"\\gibt-es-nicht.invalid\x")               # Benutzen: Windows findet ihn auch nicht
 assert ns.unc_rechner(r"\\?\UNC\8.8.8.8\Freigabe") == "8.8.8.8" and ns.unc_rechner(r"\\?\unc\nas\x") == "nas"
 assert gesperrt(ns.pfad_pruefen, r"\\?\UNC\8.8.8.8\Freigabe")
 assert not ns.pfad_intern(r"\\8.8.8.8\x") and ns.pfad_intern(r"\\192.168.1.2\x") and ns.pfad_intern(r"D:\x")

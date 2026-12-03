@@ -17385,6 +17385,10 @@ def kapitel_pflege(i):
             "<b>Auch geprüft</b> (ab 0.9.612): die Verbindung zum Datenbank-Server, die Ablage am Server und das "
             "zweite Sicherungsziel. Liegt eins davon außerhalb des Firmennetzes, verbindet sich das Programm nicht "
             "bzw. nimmt den Pfad nicht an. Der Server gibt Anmeldungen nie für „alle“ oder öffentliche Netze frei.",
+            "<b>Ordner im Netzwerk</b> (ab 0.9.630): Jeder Ordner, den Sie in den Einstellungen eintragen (gemeinsamer "
+            "Ordner, Update-Ordner, Ablage, ERP-Ordner, KI-Modelle, Übergabe-Ordner der Auslastung), muss auf einem "
+            "Rechner im Firmennetz liegen. Ein Pfad wie <i>\\\\server\\Freigabe</i> auf einen Rechner im Internet "
+            "wird mit „liegt außerhalb des Firmennetzes“ abgelehnt, ein alter Eintrag dieser Art nicht mehr benutzt.",
             "<b>Abgeschaltet</b>: Live-Frachttarife (Speditions-Schnittstelle), OCI- und Shop-Abfragen bei "
             "Lieferanten, Browser-Links ins Internet und die Online-Update-Suche. Preislisten als Datei gehen weiter.",
             "<b>Diagnose</b> (Update-Center → Diagnose → <b>Diagnose starten</b>): prüft Schreibrecht, "

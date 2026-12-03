@@ -18,6 +18,7 @@ import sqlite3
 from pathlib import Path
 
 from rohrlaser import db_verbindung as dv
+from rohrlaser import netzschutz
 from rohrlaser import wochen
 
 from . import speicher
@@ -499,6 +500,8 @@ class Daten:
     # ------------------------------------------------------------------ Einstellungen
     def einstellung(self, schluessel, vorgabe=None):
         z = self.con.execute("SELECT wert FROM einstellungen WHERE schluessel = ?", (schluessel,)).fetchone()
+        if z is not None and not netzschutz.pfad_intern(z[0]):    # alter Netzwerkpfad nach außen: nie benutzen
+            z = None
         return z[0] if z is not None else VORGABEN.get(schluessel, vorgabe)
 
     def zahl(self, schluessel, vorgabe=0.0):
@@ -508,6 +511,7 @@ class Daten:
             return float(vorgabe)
 
     def einstellung_setzen(self, schluessel, wert):
+        netzschutz.wert_pruefen(str(wert))      # kein Netzwerkpfad außerhalb des Firmennetzes (Audit SYS-004)
         alt = self.einstellung(schluessel)
         if (alt != str(wert) and schluessel not in PROTOKOLL_OHNE and not schluessel.startswith("_")
                 and self._hat_protokoll()):

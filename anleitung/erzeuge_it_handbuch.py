@@ -555,7 +555,14 @@ def kapitel_netzwerk(i):
            "ausgehenden Verkehr ist deshalb nicht nötig; wer zusätzlich absichern will, sperrt für die Programmdateien "
            "ausgehend alles außer dem Firmennetz. Ab 0.9.612 prüft das Programm auch die Ziele, die nicht über "
            "seine eigenen Netzfunktionen laufen, vor dem Verbinden: Datenbank-Server (PostgreSQL) sowie Ablage und "
-           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen.")
+           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen. Ab 0.9.630 (Systemaudit): die Verbindung "
+           "geht an die geprüfte Adresse, der Name wird nicht ein zweites Mal aufgelöst (auch PostgreSQL bekommt "
+           "die Adresse als <i>hostaddr</i>, der Name bleibt für die Zertifikatsprüfung); ein Datenbank-Server, "
+           "dessen Name sich nicht auflösen lässt, wird nicht angesprochen; jede Ordner-Einstellung (gemeinsamer "
+           "Ordner, Update-Ordner, Ablage, ERP-Ordner, KI-Modelle, Auslastung) nimmt nur UNC-Pfade im Firmennetz an, "
+           "auch mit WebDAV-Zusatz (<i>\\\\server@SSL\\…</i>) wird der Rechner geprüft; ein älterer Eintrag nach "
+           "außen wird nicht benutzt. Der STEP-Import-Prozess setzt den Netzschutz ebenfalls. 6to4-Adressen "
+           "(2002::/16) zählen nach ihrer IPv4-Adresse, Teredo (2001::/32) gilt nie als intern.")
     i.text("<b>Was der Server von selbst tut</b> (ohne Bedienung, alles nur auf diesem Rechner bzw. im Firmennetz, "
            "nichts geht nach außen): Datenbank und Server-Dienst beim Hochfahren starten (Aufgabenplanung); "
            "Lebenszeichen mit Systemwerten in die eigene Datenbank schreiben; Anmeldeschutz (Sperre nach "
