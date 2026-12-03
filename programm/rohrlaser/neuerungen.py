@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.631", "<b>Notbetrieb, Serversicherung und Update robuster</b> (Systemaudit): Bricht das Übertragen nach dem "
+    ["0.9.632", "<b>Notbetrieb, Serversicherung und Update robuster</b> (Systemaudit): Bricht das Übertragen nach dem "
                 "Notbetrieb ab, legt die Wiederholung ein schon übertragenes neues Angebot nicht noch einmal an. Ändert "
                 "ein Kollege ein Angebot genau während des Übertragens, wird es nicht überschrieben, sondern als "
                 "Konflikt gezeigt. Eine zurückgestellte Uhr verlängert die Offline-Anmeldung nicht. Mit "
@@ -29,6 +29,12 @@ NEUERUNGEN = [
                 "abgelehntes Zurückholen ändert am Server nichts. Ein Update schreibt jede Datei fest auf die Platte "
                 "und stellt bei jedem Abbruch sofort zurück ([[admin_server]]).",
      "Notbetrieb ohne Duplikate, Zugänge in der Sicherung verschlüsselt, Update bei Abbruch sofort zurück"],
+    ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
+                "<i>Arbeitsliste</i> mit Neu, Meine, Prüfbedürftig, Kalkulation, Warten, Überfällig und Erledigt, "
+                "jeweils mit Zahl. Kunde, Mail-Art und erkannte Werte zeigen überall dieselben Zeichen ✓ sicher, "
+                "? prüfen, ! unsicher. Die Outlook-Zeile nennt Mails, die noch im Posteingang warten, und den "
+                "nächsten Versuch für Mails mit Fehler ([[anfrage_arbeitsliste]]).",
+     "Anfragen: Arbeitsliste mit Zählern, Sicherheitszeichen ✓ ? !, Rückstau aus Outlook sichtbar"],
     ["0.9.628", "<b>Anfragen aus Outlook: schneller bei vielen Mails</b>: Jeder Abruf las bisher jede schon "
                 "angelegte Anfrage neu ein, nur um zu prüfen, ob sich in Outlook die Mitarbeiter-Kategorie geändert "
                 "hat. Mit vielen Anfragen wurde dadurch jeder Abruf langsamer. Jetzt wird nur noch die Anfrage "
