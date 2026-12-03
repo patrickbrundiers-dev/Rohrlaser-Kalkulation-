@@ -119,7 +119,7 @@ art, _ = abl2.anlegen(dict(quelle="outlook", betreff="Bestellung RS-100", absend
 seite.neu_laden()
 seite._vormessung_pruefen(warten=True)
 seite.waehlen(neu.nr)
-text = seite.inhalt.toPlainText()
+text = seite.detail_text()
 assert "Erkannt" in text and "Fehlt: Werkstoff nicht genannt, Wunschtermin nicht genannt, Stückzahl" in text, text
 assert "Wiederholteile" in text and nummer_alt in text and f"wie Anfrage {alt.nr}" in text, text
 assert not seite.k_rueckfrage.isHidden() and not seite.k_letztes.isHidden()
@@ -156,7 +156,7 @@ d = aufrufe[-1]
 assert d["an"] == "einkauf@sechs.example" and d["betreff"] == "AW: Anfrage Rahmen nochmal", d
 assert "Sehr geehrte Frau Probe" in d["text"] and "Welcher Werkstoff" in d["text"]
 assert seite.ampeln[neu.nr] == (None, None, "wartet auf Kunde")
-assert "wartet auf Kunde" in seite.kopf.text() and "Antwort erhalten" in seite.kopf.text()
+assert "wartet auf Kunde" in seite.kopf_text() and "Antwort erhalten" in seite.kopf_text()
 assert seite.kachel_zahlen()["ueberfaellig"] == 0
 assert seite.antwort_erhalten() is not None and not abl2.neu_lesen(neu).stand["rueckfrage"]
 ok("Rückfrage …: Antwort in Outlook mit den fehlenden Angaben, Anfrage wartet auf den Kunden, Antwort erhalten")
@@ -165,7 +165,7 @@ ok("Rückfrage …: Antwort in Outlook mit den fehlenden Angaben, Anfrage wartet
 seite.waehlen(art.nr)
 erk = seite.erkennung(seite.akte())
 assert [w["art"] for w in erk["wiederholt"]] == ["artikel"] and erk["wiederholt"][0]["menge"] == 25, erk
-assert "Artikel RS-100" in seite.inhalt.toPlainText()
+assert "Artikel RS-100" in seite.detail_text()
 i = seite.aus_letztem_angebot()
 assert i is not None
 pos = db.positionen(i)

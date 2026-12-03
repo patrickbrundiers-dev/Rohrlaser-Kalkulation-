@@ -29,7 +29,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
                                QHBoxLayout,
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QSplitter,
-                               QTableWidget, QTableWidgetItem, QTabWidget, QTextBrowser, QVBoxLayout,
+                               QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout,
                                QWidget)
 
 from . import anfrage_art as aa
@@ -57,6 +57,9 @@ AKTUALISIEREN_S = 30
 GESENDET_ABSTAND = 300      # Gesendete Elemente höchstens alle 5 Minuten lesen (nur bei offenen Angebots-Mails)
 SPALTEN = ("Nr.", "Kunde / Absender", "Betreff", "Eingang", "Anhänge", "Priorität", "Bearbeiter", "Status")
 # Feldnamen der Testschnittstelle zelle(nr, feld) je Spalte (A-2026-004 Paket 3); bleiben beim Umbau der Liste gleich
+# Teile aus _erkannt_html, die im Reiter Technik stehen (A-2026-004 Paket 5)
+STAND_TEILE = ("<p><b>Phase:", "<p><b>Mail-Art:", "<p><b>Vorschlag Bearbeiter:")
+TECHNIK_TEILE = ("<p><b>Lokale KI", "<p><b>Technische Angaben", "<p><b>Erkannt", "<p><b>Wiederholteile")
 FELDER = ("nr", "kunde", "betreff", "eingang", "anhaenge", "prioritaet", "bearbeiter", "status")
 FARBE = {ak.NEU: "#8A94A6", ak.BEARBEITUNG: "#2F6FB3", ak.ERLEDIGT: "#2F7D4F"}     # dezent: Rand/Schrift
 PRIO_FARBE = {"eilt": "#B42318", "hoch": "#A66A00"}
@@ -135,23 +138,9 @@ class AnfragenSeite(QWidget):
         mv.addWidget(self.tabelle, 1)
         teiler.addWidget(mitte)
 
-        rechts = QWidget()
-        rl = QVBoxLayout(rechts)
-        rl.setContentsMargins(8, 0, 0, 0)
-        self.kopf = QLabel()
-        self.kopf.setWordWrap(True)
-        self.kopf.setTextFormat(Qt.RichText)
-        rl.addWidget(self.kopf)
-        self.inhalt = QTextBrowser()
-        self.inhalt.setOpenLinks(False)
-        self.inhalt.anchorClicked.connect(self._link)
-        self.reiter = QTabWidget()      # 20.11.2026: Übersicht · Dokumente & Mails · Chronik
-        self.reiter.addTab(self.inhalt, "Übersicht")
-        self.dokumente = adok.DokumentePanel(self)
-        self.reiter.addTab(self.dokumente, "Dokumente && Mails")
-        self.chronik = QTextBrowser()
-        self.reiter.addTab(self.chronik, "Chronik")
-        rl.addWidget(self.reiter, 1)
+        from . import anfragen_detail      # A-2026-004 Paket 5: Kopf, Band „Nächster Schritt“, Reiter
+        rechts = anfragen_detail.aufbauen(self)
+        rl = self.detail_layout
         zeile = QHBoxLayout()
         self.wahl_bearbeiter = QComboBox()
         self.wahl_bearbeiter.setToolTip("Bearbeiter für Übernehmen bzw. Bearbeiter ändern")
@@ -218,7 +207,8 @@ class AnfragenSeite(QWidget):
         self.k_abwesend.setToolTip("Urlaub/Krankheit eines Mitarbeiters mit Vertretung: dessen Anfragen erscheinen "
                                    "bei der Vertretung unter „Meine“ (gilt an allen Plätzen)")
         self.k_abwesend.clicked.connect(lambda: self.abwesenheit_dialog())
-        for b in (self.k_notiz, self.k_stand, self.k_rueckfrage, self.k_warten, self.k_keine):
+        anfragen_detail.band_einhaengen(self, self.k_rueckfrage, self.k_warten)
+        for b in (self.k_notiz, self.k_stand, self.k_keine):
             zeile.addWidget(b)
         zeile.addStretch(1)
         rl.addLayout(zeile)
@@ -1139,11 +1129,43 @@ class AnfragenSeite(QWidget):
         return None
 
     def kopf_text(self):
-        """Kopf der gewählten Anfrage als reiner Text (ohne HTML)."""
-        from PySide6.QtGui import QTextDocument
-        d = QTextDocument()
-        d.setHtml(self.kopf.text())
-        return d.toPlainText()
+        """Kopf und Band „Nächster Schritt“ der gewählten Anfrage als reiner Text (ohne HTML)."""
+        from . import anfragen_detail
+        return anfragen_detail.kopf_text(self)
+
+    def detail_text(self, html=False):
+        """Text der Reiter Übersicht, Technik und Verlauf zusammen."""
+        from . import anfragen_detail
+        return anfragen_detail.detail_text(self, html)
+
+    def reiter_texte(self):
+        """Titel der Reiter rechts mit Zählern (Übersicht, E-Mails (n), Dateien (n), Technik, Verlauf (n))."""
+        from . import anfragen_detail
+        return anfragen_detail.reiter_texte(self)
+
+    def schritt_aktionen(self):
+        """Sichtbare Knöpfe im Band „Nächster Schritt“ (weiter, wiedervorlage, antwort, nachfassen)."""
+        from . import anfragen_detail
+        return anfragen_detail.schritt_aktionen(self)
+
+    def _kopf_chips(self, a):
+        """Chips im Kopf: Status bzw. Phase, Priorität ab hoch, Bearbeiter (Anzeige, keine Logik)."""
+        p = self.phase(a)
+        status = ph.text(p) if p not in (ph.NEU, ph.BEARBEITUNG, ph.ERLEDIGT, ph.NICHT_RELEVANT) else \
+            ak.STATUS_TEXT[a.status]
+        stufe = "neutral" if a.status == ak.NEU else "info" if a.status == ak.BEARBEITUNG else "ok"
+        if a.geloescht:
+            status, stufe = "Gelöscht", "fehler"
+        elif a.aussortiert:
+            status, stufe = "Keine Anfrage", "neutral"
+        out = [(status, stufe)]
+        if a.prioritaet in ("hoch", "eilt"):
+            out.append((ak.PRIORITAET_TEXT[a.prioritaet], "fehler" if a.prioritaet == "eilt" else "warnung"))
+        elif a.prioritaet != "normal":
+            out.append((ak.PRIORITAET_TEXT[a.prioritaet], "neutral"))
+        if a.bearbeiter:
+            out.append((a.bearbeiter, "neutral"))
+        return out
 
     def aktion(self, kennung):
         """Zustand einer Aktion an der gewählten Anfrage (anfragen_aktionen): .sichtbar, .frei, .grund,
@@ -1212,9 +1234,14 @@ class AnfragenSeite(QWidget):
 
     def _zeigen(self, a):
         self._knoepfe(a)
+        from . import anfragen_detail as det
         if a is None:
-            self.kopf.setText("<i>Keine Anfrage gewählt</i>")
+            det.kopf_setzen(self, "", ["<i>Keine Anfrage gewählt</i>"], [])
+            det.band_setzen(self, [], "neutral", ())
+            self.schritt.hide()
             self.inhalt.clear()
+            self.technik.clear()
+            self.mails.clear()
             self.dokumente.fuellen(None, None)
             self.chronik.clear()
             return
@@ -1222,32 +1249,45 @@ class AnfragenSeite(QWidget):
         s = a.stand
         absender = a.absender if a.stand.get("absender_korr") else a.kopf.get("absender_name") or ""
         adresse = a.absender_adresse
-        zeilen = [f"<b style='font-size:14px'>{e(a.betreff)}</b>",
-                  f"{e(a.nr)} · <span style='color:{FARBE[a.status]}'>{ak.STATUS_TEXT[a.status]}</span>"
-                  + (f" · {e(ak.PRIORITAET_TEXT[a.prioritaet])}" if a.prioritaet != "normal" else ""),
+        chips = self._kopf_chips(a)
+        band, band_knoepfe, band_stufe = [], [], "info"
+        zeilen = [e(a.nr) + " · " + (
                   (f"Von {e(absender)} &lt;{e(adresse)}&gt;" if adresse else (f"Von {e(absender)}" if absender else
                    (f"Interne Anfrage von {e(a.zuordnung['anfragender_intern'].get('name') or '')}"
                     if a.zuordnung.get("anfragender_intern") else
                     "Kunde nicht erkennbar, bitte selbst wählen" if a.kopf.get("weitergeleitet") else "")))
-                  + (f" · intern {e(a.kopf['weitergeleitet'])}" if a.kopf.get("weitergeleitet") else ""),
+                  + (f" · intern {e(a.kopf['weitergeleitet'])}" if a.kopf.get("weitergeleitet") else "")),
                   f"Eingang {_zeit(a.eingang)}"
                   + (f" · übernommen {ak._zeit_text(s['uebernommen_am'])} von {e(a.bearbeiter)}" if a.bearbeiter
                      else (f" · vorgeschlagen für {e(s['zugewiesen'])}" if s["zugewiesen"] else ""))
                   + (f" · erledigt {ak._zeit_text(s['erledigt_am'])}" if s["erledigt_am"] else "")]
+        letzte = max((x.get("zeit") or "" for x in a.verlauf), default="")
+        if letzte:                      # Paket 5: Letzte Aktivität im Kopf (Designkonzept)
+            zeilen[-1] += f" · letzte Aktivität {ak._zeit_text(letzte)}"
+        try:
+            ein = self.erkennung(a).get("einordnung") if a.status != ak.ERLEDIGT else None
+        except Exception:               # noqa: BLE001 – Anzeige, nie ein Fehler
+            ein = None
+        if ein and ein.get("art"):      # Mail-Art als Kennzeichen
+            chips.append((aa.titel(ein.get("art"), ein.get("sachgebiete") or ()),
+                          "warnung" if ein.get("art") == aa.WERBUNG else "neutral"))
         stufe, _f, frist = self.ampeln.get(a.nr) or (None, None, "")
         if frist and not s.get("rueckfrage"):
-            zeilen.append(f"<span style='color:{AMPEL_FARBE.get(stufe, '#666')}'>● Antwort {e(frist)}</span>")
+            chips.append((f"Antwort {frist}", {"rot": "fehler", "gelb": "warnung", "grün": "ok"}.get(stufe, "neutral")))
         auf = None if a.geloescht else self.aufgabe(a)
         if auf:                         # Paket 3 C-2026-001: immer nächste Aktion oder Wartezustand
             farbe = (AMPEL_FARBE["rot"] if auf["stufe"] >= 2 else AMPEL_FARBE["gelb"] if auf["stufe"] == 1
                      else "#666" if auf["art"] == aufg.WARTEN else "#2F6FB3")
             kopf = "Wartet" if auf["art"] == aufg.WARTEN else "Nächste Aktion"
-            link = (" · <a href='weiter:'>Warten beenden</a>" if s.get("warten")
-                    else " · <a href='warten:'>Wiedervorlage …</a>" if auf["text"].startswith(aufg.WARTEN_VERSENDET)
-                    else " · <a href='warten:'>Wartet …</a>")
+            if s.get("warten"):
+                band_knoepfe.append("weiter")
+            elif auf["text"].startswith(aufg.WARTEN_VERSENDET):
+                band_knoepfe.append("wiedervorlage")
             if s.get("versendet") and not s.get("rueckfrage") and not s.get("antwort_offen"):
-                link += " · <a href='antwort:'>Antwort erhalten</a>"     # C-2026-003 F-2: Rückmeldung von Hand
-            zeilen.append(f"<span style='color:{farbe}'><b>{kopf}:</b> {e(aufg.text(auf))}</span>{link}")
+                band_knoepfe.append("antwort")      # C-2026-003 F-2: Rückmeldung von Hand
+            band.append(f"<span style='color:{farbe}'><b>{kopf}:</b> {e(aufg.text(auf))}</span>")
+            band_stufe = ("fehler" if auf["stufe"] >= 2 else "warnung" if auf["stufe"] == 1
+                          else "neutral" if auf["art"] == aufg.WARTEN else "info")
         if a.geloescht:
             zeilen.append(f"<b style='color:#B42318'>Gelöscht</b> {ak._zeit_text(s['geloescht'])} von "
                           f"{e(s.get('geloescht_von') or '?')}" + (f": {e(s['geloescht_grund'])}"
@@ -1256,24 +1296,26 @@ class AnfragenSeite(QWidget):
         if a.aussortiert:
             zeilen.append(f"<b>Keine Anfrage:</b> {e(a.aussortiert)}")
         if a.kennzeichen() and not a.aussortiert:
-            zeilen.append(f"<span style='color:#A66A00'>{e(a.kennzeichen())}</span> · „Kalkulieren“ legt ein Angebot "
-                          "ohne Positionen an (Kunde, Anfrage-Nr. und Termin aus der Mail)")
+            chips.append((a.kennzeichen(), "warnung"))
+            zeilen.append("„Kalkulieren“ legt ein Angebot ohne Positionen an (Kunde, Anfrage-Nr. und Termin aus der "
+                          "Mail)")
         if s.get("rueckfrage"):
             nf = self.nachfassen_stand(a)
             if nf and nf["faellig_ist"]:      # 23.11.2026: nachfassen
-                zeilen.append(f"<span style='color:{AMPEL_FARBE['rot']}'>● {e(nf['text'])}</span> · "
-                              "<a href='nachfassen:'>Erinnerung …</a> · <a href='antwort:'>Antwort erhalten</a>")
+                band.append(f"<span style='color:{AMPEL_FARBE['rot']}'>● {e(nf['text'])}</span>")
+                band_knoepfe += ["nachfassen", "antwort"]
             else:
-                zeilen.append(f"<span style='color:{AMPEL_FARBE['gelb']}'>● Rückfrage am "
-                              f"{ak._zeit_text(s['rueckfrage'])} · wartet auf Kunde</span>"
-                              + (f" ({e(nf['text'])})" if nf else "") + " · <a href='antwort:'>Antwort erhalten</a>")
+                band.append(f"<span style='color:{AMPEL_FARBE['gelb']}'>● Rückfrage am "
+                            f"{ak._zeit_text(s['rueckfrage'])} · wartet auf Kunde</span>"
+                            + (f" ({e(nf['text'])})" if nf else ""))
+                band_knoepfe.append("antwort")
         elif a.status != ak.ERLEDIGT:
             try:
                 gl = anf.geliefert_text(anf.geliefert(a, self.erkennung(a)["fehlt"]))
             except Exception:           # noqa: BLE001 – Hilfe, nie ein Fehler
                 gl = ""
             if gl:
-                zeilen.append(f"<span style='color:#2F6FB3'>● {e(gl)}</span>")
+                band.append(f"<span style='color:#2F6FB3'>● {e(gl)}</span>")
         if a.status != ak.ERLEDIGT and not a.aussortiert:
             try:
                 p, teile = self.reihenfolge(a, voll=True)
@@ -1281,52 +1323,72 @@ class AnfragenSeite(QWidget):
                 p, teile = None, []
             if p is not None and teile:
                 zeilen.append(f"<span style='color:#666'>Wichtig: {p} Punkte – {e(ar.text(teile))}</span>")
-        self.kopf.setText("<br>".join(z for z in zeilen if z))
-        teile = []
+        det.kopf_setzen(self, a.betreff, zeilen, chips)
+        if not band and not (a.geloescht or a.aussortiert or a.status == ak.ERLEDIGT):
+            band.append("<span>Keine Frist gesetzt</span>")
+        if band:
+            band.insert(0, "<b>Nächster Schritt</b>")
+        det.band_setzen(self, band, band_stufe, band_knoepfe)
+        stand_k, hinweise, technik = [], [], []          # Paket 5: Karten der Übersicht wie im Designkonzept
         n, grund = ak.aussortier_vorschlag(self.akten, a)
         if n:
-            teile.append(f"<p style='color:#A66A00'>Vom selben Absender wurden schon {n} Mails als „Keine Anfrage“ "
-                         f"aussortiert ({e(grund)}). <a href='aussortieren:{e(grund)}'>Auch diese aussortieren</a></p>")
+            hinweise.append(f"<p style='color:#A66A00'>Vom selben Absender wurden schon {n} Mails als „Keine Anfrage“ "
+                            f"aussortiert ({e(grund)}). <a href='aussortieren:{e(grund)}'>Auch diese aussortieren</a>"
+                            "</p>")
         if a.stand.get("zusammengefuehrt_in"):
             z = a.stand["zusammengefuehrt_in"]
-            teile.append(f"<p style='color:#2F6FB3'><b>Zusammengeführt in <a href='anfrage:{e(z)}'>{e(z)}</a></b>"
-                         " – Mails und Dokumente stehen dort.</p>")
+            hinweise.append(f"<p style='color:#2F6FB3'><b>Zusammengeführt in <a href='anfrage:{e(z)}'>{e(z)}</a></b>"
+                            " – Mails und Dokumente stehen dort.</p>")
+        herkunft = ""
         try:
-            teile.append(adok.herkunft_html(a, self._kunden_namen()))
+            herkunft = adok.herkunft_html(a, self._kunden_namen(), rahmen=False)
             vs = sa.vorschlaege(self.akten, a, self._mailtext(a)) if a.status != ak.ERLEDIGT else []
         except Exception:               # noqa: BLE001 – Anzeige, nie ein Fehler
             vs = []
         if vs:
-            teile.append("<p style='color:#A66A00'><b>Gehört vielleicht zu:</b> " + "; ".join(
+            hinweise.append("<p style='color:#A66A00'><b>Gehört vielleicht zu:</b> " + "; ".join(
                 f"<a href='anfrage:{e(b.nr)}'>{e(b.nr)}</a> {e(b.betreff)} ({e(g)}) · "
                 f"<a href='zusammen:{e(b.nr)}'>Zusammenführen …</a>" for b, g in vs) + "</p>")
-        if a.status != ak.ERLEDIGT:
-            teile += self._erkannt_html(a)
+        if not herkunft:                # ohne Zuordnung (ältere Akten): wenigstens Kunde und Absender
+            herkunft = (f"Kunde: <b>{e(a.kunde) if a.kunde else 'kein Kunde gesetzt'}</b>"
+                        + (f"<br>Absender: {e(absender)} &lt;{e(adresse)}&gt;" if adresse else "")
+                        + "<br><a href='kunde-wahl:'>Kunde ändern …</a>")
+        erkannt = self._erkannt_html(a) if a.status != ak.ERLEDIGT else []
+        # Paket 5: Phase, Mail-Art, Vorschläge und Fehlt bleiben in der Übersicht; Erkanntes in den Reiter Technik
+        for t in erkannt:
+            if t.startswith(TECHNIK_TEILE):
+                technik.append(t)
+            elif t.startswith(STAND_TEILE):
+                stand_k.append(t)
+            else:
+                hinweise.append(t)
         if s.get("vormessung"):
-            teile.append(f"<p><b>Vormessung:</b> {e(s['vormessung'])}</p>")
+            technik.append(f"<p><b>Vormessung:</b> {e(s['vormessung'])}</p>")
+        self.technik.setHtml("".join(technik) or "<p style='color:#5F6B7A'>Keine technischen Angaben erkannt.</p>")
+        if s["stand"]:
+            stand_k.append(f"<p><b>Bearbeitungsstand:</b> {e(s['stand'])}</p>")
+        if s["angebote"]:
+            stand_k.append("<p><b>Angebote:</b> " + ", ".join(
+                f"<a href='angebot:{e(n)}'>{e(n)}</a>{e(self._angebot_text(n))}" for n in s["angebote"]) + "</p>")
         for v in s.get("versendet") or ():
-            teile.append(f"<p><b>Angebot per E-Mail{' gesendet' if v.get('wie') else ''}:</b> {e(v['angebot'])} am "
-                         f"{ak._zeit_text(v.get('gesendet_am') or v['zeit'])}"
-                         + (f" an {e(v['an'])}" if v.get("an") else "")
-                         + (f" ({e(v['wie'])})" if v.get("wie") else " (älterer Eintrag, Versand nicht bestätigt)")
-                         + "</p>")
+            stand_k.append(f"<p><b>Angebot per E-Mail{' gesendet' if v.get('wie') else ''}:</b> {e(v['angebot'])} am "
+                           f"{ak._zeit_text(v.get('gesendet_am') or v['zeit'])}"
+                           + (f" an {e(v['an'])}" if v.get("an") else "")
+                           + (f" ({e(v['wie'])})" if v.get("wie") else " (älterer Eintrag, Versand nicht bestätigt)")
+                           + "</p>")
         for v in s.get("mail_offen") or ():      # Versandstatus 02.12.2026: vorbereitet, noch nicht bestätigt
             wie = "als E-Mail-Datei gespeichert" if v.get("status") == "entwurf" else "an Outlook übergeben"
-            teile.append(f"<p style='color:#7A5A00'><b>Angebots-Mail {e(v['angebot'])}:</b> {wie} am "
-                         f"{ak._zeit_text(v['zeit'])}" + (f" an {e(v['an'])}" if v.get("an") else "")
-                         + f", Versand nicht bestätigt · <a href='versand:{e(v['angebot'])}'>Versand bestätigen …</a>"
-                         + "</p>")
+            hinweise.append(f"<p style='color:#7A5A00'><b>Angebots-Mail {e(v['angebot'])}:</b> {wie} am "
+                            f"{ak._zeit_text(v['zeit'])}" + (f" an {e(v['an'])}" if v.get("an") else "")
+                            + f", Versand nicht bestätigt · <a href='versand:{e(v['angebot'])}'>Versand bestätigen …"
+                            "</a></p>")
         for v in s.get("nicht_gesendet") or ():    # C-2026-003 F-2: sichtbar, nie stillschweigend „versendet“
-            teile.append(f"<p style='color:#B3261E'><b>Angebots-Mail {e(v['angebot'])}:</b> als nicht gesendet "
-                         f"markiert am {ak._zeit_text(v.get('zeit_nicht') or v['zeit'])}"
-                         + (f" ({e(v['kuerzel_nicht'])})" if v.get("kuerzel_nicht") else "")
-                         + " · Angebot noch nicht beim Kunden</p>")
-        if s["stand"]:
-            teile.append(f"<p><b>Bearbeitungsstand:</b> {e(s['stand'])}</p>")
-        if s["angebote"]:
-            teile.append("<p><b>Angebote:</b> " + ", ".join(
-                f"<a href='angebot:{e(n)}'>{e(n)}</a>{e(self._angebot_text(n))}" for n in s["angebote"]) + "</p>")
+            hinweise.append(f"<p style='color:#B3261E'><b>Angebots-Mail {e(v['angebot'])}:</b> als nicht gesendet "
+                            f"markiert am {ak._zeit_text(v.get('zeit_nicht') or v['zeit'])}"
+                            + (f" ({e(v['kuerzel_nicht'])})" if v.get("kuerzel_nicht") else "")
+                            + " · Angebot noch nicht beim Kunden</p>")
         dateien = a.dateien()
+        anhaenge = ""
         if dateien:
             li = []
             rollen = {x["datei"]: x for x in self.anhaenge(a)}
@@ -1359,22 +1421,34 @@ class AnfragenSeite(QWidget):
                 li.append(f"<li><a href='datei:{e(d.get('datei', d['name']))}'>{e(d['name'])}</a> "
                           f"<span style='color:#666'>{e(rolle) + ', ' if rolle else ''}{ak.ART_TEXT[d['art']]}, "
                           f"{gr}</span>{w}</li>")
-            teile.append(f"<p><b>Anhänge ({len(dateien)}):</b></p><ul>{''.join(li)}</ul>"
-                         "<p><a href='ordner:'>Ordner der Anfrage öffnen</a></p>")
+            anhaenge = (f"<ul style='margin:0'>{''.join(li)}</ul>"
+                        "<p style='margin:4px 0 0 0'><a href='ordner:'>Ordner der Anfrage öffnen</a></p>")
         text = self._mailtext(a)
-        if text:
-            teile.append("<p><b>Nachricht:</b></p><p>" + e(text).replace("\n", "<br>") + "</p>")
-        if s["notizen"]:
-            teile.append("<p><b>Interne Notizen:</b></p><ul>" + "".join(
-                f"<li>{ak._zeit_text(n['zeit'])} {e(n['kuerzel'])}: {e(n['text'])}</li>" for n in s["notizen"])
-                + "</ul>")
+        notizen = ("<ul style='margin:0'>" + "".join(
+            f"<li>{ak._zeit_text(n['zeit'])} {e(n['kuerzel'])}: {e(n['text'])}</li>" for n in s["notizen"])
+            + "</ul>") if s["notizen"] else ""
+        self.inhalt.setHtml(det.karten_html([
+            det.karte("Kunde und Herkunft", herkunft),
+            det.karte("Stand", "".join(stand_k)),
+            det.karte("Hinweise", "".join(hinweise), voll=True),
+            det.karte(f"Anhänge ({len(dateien)})", anhaenge, voll=True),
+            det.karte("Nachricht", "<p>" + e(text).replace("\n", "<br>") + "</p>" if text else "", voll=True),
+            det.karte("Interne Notizen", notizen, voll=True)]))
         verlauf = sorted(a.verlauf, key=lambda x: (x.get("zeit", ""), x.get("kuerzel", ""), x.get("nr", 0)))
-        teile.append("<p><b>Verlauf:</b></p><p style='color:#555'>"
-                     + "<br>".join(e(ak.verlauf_text(x)) for x in verlauf) + "</p>")
-        self.inhalt.setHtml("".join(teile))
+        verlauf_html = ("<p><b>Verlauf:</b></p><p style='color:#555'>"
+                        + "<br>".join(e(ak.verlauf_text(x)) for x in verlauf) + "</p>")
+        self.chronik.setHtml(verlauf_html)
+        mails_n = 0
+        try:
+            from . import mail
+            m_html, mails_n = det.mails_html(a, mail.lesen)
+            self.mails.setHtml(m_html)
+        except Exception as fehler:               # noqa: BLE001 – Anzeige, nie ein Fehler
+            self.mails.setHtml(f"<p>E-Mails nicht lesbar ({e(type(fehler).__name__)})</p>")
+        det.reiter_zaehler(self, mails_n, len(dateien), any("<b>Fehlt:</b>" in t for t in erkannt), len(verlauf))
         try:
             self.dokumente.fuellen(a, self.ablage().wurzel)
-            self.chronik.setHtml(adok.chronik_html(a))
+            self.chronik.setHtml(adok.chronik_html(a) + verlauf_html)     # Paket 5: Chronik und Verlauf zusammen
         except Exception as fehler:               # noqa: BLE001
             protokoll.warnung(f"Anfragen: Chronik nicht angezeigt ({type(fehler).__name__}: {fehler})")
 
@@ -2407,7 +2481,7 @@ class AnfragenSeite(QWidget):
             return None
         dateien = dateien if dateien is not None else self.dokumente.gewaehlt()
         if not dateien:
-            self.f.meldung("Bitte im Reiter „Dokumente & Mails“ die Mails bzw. Dateien markieren.", fehler=True)
+            self.f.meldung("Bitte im Reiter „Dateien“ die Mails bzw. Dateien markieren.", fehler=True)
             return None
         if ziel is None:
             if self.f.stumm:

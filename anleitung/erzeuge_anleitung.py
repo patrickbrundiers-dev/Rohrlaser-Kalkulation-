@@ -1556,10 +1556,21 @@ def kapitel_angebote(i):
             "dieselben Aktionen wie die Knöpfe rechts, die wichtigste fett zuerst, Löschen … abgesetzt am Ende. "
             "Ist die Liste leer, steht dort „Keine Anfragen in dieser Ansicht.“ bzw. bei aktiven Filtern „Keine "
             "Treffer …“ mit <i>Filter zurücksetzen</i>.",
-            "<b>Rechts</b> die gewählte Anfrage: Absender, Eingang, Mailtext, Anhänge (ein Klick zeigt sie in der "
-            "Vorschau, [[anhang_vorschau]]), "
-            "verknüpfte Angebote mit Summe und Stand, interne Notizen und der <b>Verlauf</b> mit jeder Änderung, "
-            "wer sie wann gemacht hat.",
+            "<b>Rechts</b> die gewählte Anfrage. Oben der <b>Kopf</b>: Betreff groß, Nummer, Absender und Eingang, "
+            "darunter Kennzeichen für Status bzw. Phase, Priorität, Bearbeiter, Antwortfrist und „ohne STEP“. "
+            "Darunter das Band <b>Nächster Schritt</b>: nächste Aktion oder Wartezustand mit Frist, offene "
+            "Rückfrage, „Die Antwort liefert …“; rechts im Band die passenden Knöpfe <i>Rückfrage …</i>, "
+            "<i>Wartet …</i>, <i>Warten beenden</i>, <i>Wiedervorlage …</i>, <i>Antwort erhalten</i> und "
+            "<i>Erinnerung …</i>. Ohne Frist steht dort „Keine Frist gesetzt“. Die Farbe des Bands folgt der "
+            "Dringlichkeit (immer mit Zeichen und Text).",
+            "<b>Reiter</b> (mit Anzahl): <i>Übersicht</i> in Karten – <i>Kunde und Herkunft</i>, <i>Stand</i> "
+            "(Phase, Mail-Art, Bearbeitungsstand, Angebote mit Summe und Versand), <i>Hinweise</i> (Fehlt, „Gehört "
+            "vielleicht zu“, offene Angebots-Mails), <i>Anhänge</i> (ein Klick zeigt sie in der Vorschau, "
+            "[[anhang_vorschau]]), <i>Nachricht</i> und interne Notizen –; <i>E-Mails</i> (jede Mail der Anfrage "
+            "mit Absender, Datum und Text, neueste oben); <i>Dateien</i> (Dokumente und Mails mit Ablage); "
+            "<i>Technik</i> (Erkannt/Fehlt, technische Angaben mit Fundstelle, Vormessung; ein ! am Reiter heißt: "
+            "es fehlen Angaben) und <i>Verlauf</i> (Chronik und jede Änderung, wer sie wann gemacht hat). Im Kopf "
+            "steht zusätzlich die letzte Aktivität und die Mail-Art als Kennzeichen.",
             "<b>Übernehmen</b>: Bearbeiter wählen (Vorgabe: ich), Knopf oder Enter. Übernahmezeit und Bearbeiter "
             "werden gespeichert, die Anfrage wandert nach In Bearbeitung, die Originale im Anfrage-Ordner kommen in "
             "dessen versteckten Unterordner <i>.uebernommen</i> (nichts wird gelöscht). Übernehmen zwei Kollegen "
@@ -1800,7 +1811,7 @@ def kapitel_angebote(i):
             "<b>Revision</b>: aus Namen wie Halter_RevB.pdf, Halter-v2.step, Halter_Index_c.dxf. Kommt ein höherer "
             "Stand derselben Datei, steht dort <i>neuer Stand von …</i>; die alte Datei bleibt. STEP und Zeichnung "
             "mit gleichem Namen gehören zum selben Teil.",
-            "<b>Reiter Dokumente & Mails</b>: neue Spalte <i>Rolle</i> mit Revision und ⚠ bei Hinweisen.",
+            "<b>Reiter Dateien</b> (früher Dokumente & Mails): neue Spalte <i>Rolle</i> mit Revision und ⚠ bei Hinweisen.",
             "<b>Geänderte Angaben aus Nachträgen</b>: Schreibt der Kunde später etwas anderes (z. B. 250 statt 200 "
             "Stück, neue Revision, anderer Termin), zeigt die Übersicht alt → neu mit der Zeile aus der Mail. Nichts "
             "wird automatisch übernommen. Mit <i>Gesehen</i> vermerkst du es im Verlauf; ist schon ein Angebot da, "
@@ -1954,7 +1965,7 @@ def kapitel_angebote(i):
 
     i.abschnitt("Anfragen sammeln, verschieben und zusammenführen", marke="anfragen_sammeln")
     i.text("Eine Anfrage ist ein Vorgang mit beliebig vielen Mails und Dokumenten. Der Reiter <b>Dokumente & "
-           "Mails</b> zeigt sie nach Kategorie, der Reiter <b>Chronik</b> alles nach Zeit. Dateien und Mails "
+           "Mails</b> zeigt sie nach Kategorie, der Reiter <b>Verlauf</b> alles nach Zeit. Dateien und Mails "
            "ziehst du einfach hinein, auch direkt aus Outlook.", kurz=True)
     i.genauer()
     i.liste("<b>Hinzufügen</b>: Dateien aus dem Explorer oder markierte Mails aus dem klassischen Outlook auf den "

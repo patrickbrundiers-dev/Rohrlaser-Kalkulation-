@@ -169,7 +169,7 @@ assert seite.zaehler[ak.GELOESCHT].text().endswith("1"), seite.zaehler[ak.GELOES
 seite.ordner_waehlen(ak.GELOESCHT)
 assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 0).text() == nr["rohr_c"]
 seite.waehlen(nr["rohr_c"])
-assert "Gelöscht" in seite.inhalt.toHtml() and seite.k_herstellen.isVisibleTo(seite)
+assert "Gelöscht" in seite.detail_text(html=True) and seite.k_herstellen.isVisibleTo(seite)
 assert not seite.k_loeschen.isVisibleTo(seite) and not seite.k_wieder.isVisibleTo(seite)
 assert seite.wiederherstellen().status == ak.NEU and seite.ordner == ak.NEU
 assert seite.zaehler[ak.GELOESCHT].text().endswith("0")

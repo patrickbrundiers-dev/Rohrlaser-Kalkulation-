@@ -155,6 +155,7 @@ QToolButton#filterchip_weg:hover { color: #B42318; }
 QPushButton#verweisknopf { border: none; background: transparent; color: #1F4E78; padding: 1px 4px; }
 QPushButton#verweisknopf:hover { text-decoration: underline; }
 QFrame#leerzustand { background: transparent; border: none; }
+QLabel#detailtitel { font-size: 13pt; font-weight: bold; color: #1F2937; }
 """
 
 

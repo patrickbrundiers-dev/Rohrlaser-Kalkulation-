@@ -242,7 +242,7 @@ assert fenster.reiter.indexOf(seite) >= 0 and seite.zaehler["neu"].text().endswi
 assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 2).text() == "Anfrage Winkel"
 assert ak.wurzel(db) == tmp / "prog" / ak.ORDNER
 nr = seite.akten[0].nr
-assert seite.waehlen(nr) is not None and "Bitte 5 Stück" in seite.inhalt.toPlainText()
+assert seite.waehlen(nr) is not None and "Bitte 5 Stück" in seite.detail_text()
 assert seite.k_uebernehmen.isVisibleTo(seite) and not seite.k_erledigt.isVisibleTo(seite)
 ok("Seite Anfragen: Zähler, Liste, Lesebereich mit Mailtext; Akten neben der Datendatei ohne gemeinsamen Ordner")
 
@@ -274,7 +274,7 @@ assert a.stand["angebote"] == [nummer], a.stand
 assert db.zusatz(angebot.id, "anfrage_akte") == nr, db.zusatz(angebot.id)
 assert importe and Path(importe[-1][0]).name == "winkel.step"
 assert (a.pfad / ak.DATEIEN / "Anfrage Winkel.eml").exists() and not list(a.pfad.glob("_arbeit_*"))
-assert nummer in seite.inhalt.toPlainText()
+assert nummer in seite.detail_text()
 ok("Kalkulieren: neues Angebot aus der STEP der Anfrage, ohne neues Hochladen, Anfrage und Angebot verknüpft")
 
 seite.erledigen()

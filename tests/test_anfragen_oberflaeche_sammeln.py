@@ -73,8 +73,8 @@ a = akte_aus_mail("wg.msg", t.msg("WG: Anfrage Gestell G-100", WG, "Max Kollege"
 seite.neu_laden()
 seite.waehlen(a.nr)
 assert a.kunde == "" and a.kunde_pruefen() and a.zuordnung["stufe"] == mz.WAHRSCHEINLICH, a.kopf
-h = seite.inhalt.toHtml()
-assert "Herkunft und Kunde" in h and "Max Kollege" in h and "info@laser.example" in h and "Vorschlag 10001" in h, h
+h = seite.detail_text(html=True)
+assert "Kunde und Herkunft" in h and "Max Kollege" in h and "info@laser.example" in h and "Vorschlag 10001" in h, h
 zeile = next(r for r in range(seite.tabelle.rowCount()) if seite.tabelle.item(r, 0).text() == a.nr)
 assert seite.tabelle.item(zeile, 1).text().startswith("⚠ Kunde prüfen"), seite.tabelle.item(zeile, 1).text()
 seite.filter_daten.setCurrentIndex(seite.filter_daten.findData("pruefen"))
@@ -84,7 +84,7 @@ ok("O1 Herkunft und Kunde: Stufe, Weiterleiter, Postfach, Vorschlag; Liste „�
 
 # ------------------------------------------------------------------ O2
 a = seite.kunde_zuordnen("10001", bestaetigen=True)
-assert a.kunde == "10001" and not a.kunde_pruefen() and "von Hand" in seite.inhalt.toHtml()
+assert a.kunde == "10001" and not a.kunde_pruefen() and "von Hand" in seite.detail_text(html=True)
 a = seite.kunde_zuordnen("10002", regel=True, grund="Otto arbeitet jetzt bei Neumann")
 regeln = mz.regeln_lesen(abl.wurzel)
 assert a.kunde == "10002" and regeln and regeln[0]["wert"] == "o.neu@krueger-metall.de" and regeln[0]["von"] == "PB"
@@ -100,7 +100,7 @@ assert a.zuordnung["ansprechpartner"] == "Herr Neu" and a.absender_adresse == "o
 assert seite.absender_korrigieren("max@laser.example") is None          # eigene Adresse nie als Kunde
 seite._link(SimpleNamespace(toString=lambda: "ohne_kunde:"))
 a = seite.akte()
-assert a.kunde == "" and a.zuordnung.get("ohne_kunde") and "Intern (ohne Kunde)" in seite.inhalt.toHtml()
+assert a.kunde == "" and a.zuordnung.get("ohne_kunde") and "Intern (ohne Kunde)" in seite.detail_text(html=True)
 seite._link(SimpleNamespace(toString=lambda: "zuruecksetzen:"))
 a = seite.akte()
 assert a.kunde == "" and a.kunde_pruefen() and a.absender_adresse == "o.neu@krueger-metall.de"
@@ -154,7 +154,7 @@ b = akte_aus_mail("b.msg", t.msg("Nachtrag Gestell G-100", "Neue Zeichnung, Proj
                                  [("G-100_Zeichnung.pdf", b"%PDF-1.4 zeichnung")]), "o2")
 seite.neu_laden()
 seite.waehlen(b.nr)
-assert "Gehört vielleicht zu" in seite.inhalt.toHtml() and a.nr in seite.inhalt.toHtml()
+assert "Gehört vielleicht zu" in seite.detail_text(html=True) and a.nr in seite.detail_text(html=True)
 assert abl.lesen(b.nr).status == ak.NEU                         # nur Vorschlag
 seite.waehlen(a.nr)
 assert seite.zusammenfuehren([b.nr]) is None                    # ohne Bestätigung passiert nichts
