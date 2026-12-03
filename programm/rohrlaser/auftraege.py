@@ -30,6 +30,7 @@ import hashlib
 import json
 import re
 import socket
+import sqlite3
 import uuid
 from .zahlen import jetzt_text as _jetzt  # Audit 26.11.2026 R-01: gemeinsame Hilfsfunktion
 
@@ -88,7 +89,36 @@ DATEI_FORMAT = 1
 
 
 class AuftragFehler(ValueError):
-    """Übernahme oder Änderung nicht möglich (Text für den Benutzer)."""
+    """Übernahme oder Änderung nicht möglich (Text für den Benutzer). auftrag: uid des Auftrags, in dem das Angebot
+    schon ist (Sprung dorthin), sonst None."""
+    def __init__(self, text, auftrag=None):
+        super().__init__(text)
+        self.auftrag = auftrag
+
+
+def _konflikt_merken(kopf, angebot, gewinner):
+    """Konflikt im Kopf des Auftrags vermerken, der das Angebot NICHT bekommt (C-2026-001 F-2)."""
+    k = [x for x in kopf.get("_konflikte") or () if x.get("angebot") != angebot.get("uid")]
+    k.append(dict(angebot=angebot.get("uid"), nummer=angebot.get("nummer"), gewinner=gewinner))
+    kopf["_konflikte"] = k
+
+
+def _konflikt_bei(con, auftrag, angebot, gewinner):
+    r = con.execute("SELECT daten FROM auftrag_kopf WHERE uid=?", (auftrag,)).fetchone()
+    if r is not None:
+        kopf = _laden(r[0], {})
+        _konflikt_merken(kopf, angebot, gewinner)
+        con.execute("UPDATE auftrag_kopf SET daten=? WHERE uid=?", (_json(kopf), auftrag))
+
+
+def _fremde_position(con, a, ziel, kopf):
+    """Position gehört zu einem Angebot, das Auftrag a im Konflikt verloren hat (gleiche Positions-uid im
+    Gewinner): Änderungen von a daran nicht auf den Gewinner anwenden."""
+    verloren = {x.get("angebot") for x in kopf.get("_konflikte") or ()}
+    if not verloren:
+        return False
+    r = con.execute("SELECT auftrag, angebot FROM auftrag_positionen WHERE uid=?", (ziel,)).fetchone()
+    return r is not None and r[0] != a and r[1] in verloren
 
 
 # ------------------------------------------------------------------ Einrichten
@@ -201,8 +231,25 @@ def _anwenden(con, e):
     if r is None:
         return                  # Auftrag (noch) unbekannt: kommt beim nächsten Aufbauen in der richtigen Reihenfolge
     kopf = _laden(r[0], {})
+    if art in (ARBEITSGAENGE, RUECKMELDUNG, QS_PRUEFUNG, GEAENDERT) and e.get("ziel") \
+            and _fremde_position(con, a, e.get("ziel"), kopf):
+        return
     if art in (UEBERNOMMEN, AKTUALISIERT):
         ang = (d or {}).get("angebot") or {}
+        # C-2026-001 F-2 (gemeinsamer Ordner, je PC eigene Datenbank): dasselbe Angebot an zwei Plätzen in zwei
+        # Aufträge übernommen. Feste Regel, auf jedem Platz gleich: die frühere Übernahme (Zeit, dann Auftrags-uid)
+        # behält das Angebot, der andere Auftrag bekommt einen sichtbaren Konflikt. Nie ein Abbruch beim Aufbauen.
+        halter = con.execute("SELECT auftrag, am FROM auftrag_angebote WHERE angebot=? AND auftrag<>?",
+                             (ang.get("uid"), a)).fetchone()
+        if halter is not None:
+            if art == UEBERNOMMEN and (str(e["am"]), a) < (str(halter[1]), halter[0]):
+                con.execute("DELETE FROM auftrag_positionen WHERE auftrag=? AND angebot=?", (halter[0], ang.get("uid")))
+                con.execute("DELETE FROM auftrag_angebote WHERE auftrag=? AND angebot=?", (halter[0], ang.get("uid")))
+                _konflikt_bei(con, halter[0], ang, a)
+            else:
+                _konflikt_merken(kopf, ang, halter[0])
+                con.execute("UPDATE auftrag_kopf SET daten=?, geaendert=? WHERE uid=?", (_json(kopf), e["am"], a))
+                return
         erst = con.execute("SELECT am FROM auftrag_angebote WHERE auftrag=? AND angebot=?",
                            (a, ang.get("uid"))).fetchone()     # Zeitpunkt der ersten Übernahme bleibt
         con.execute("INSERT INTO auftrag_angebote (auftrag, angebot, nummer, kennung, stand, am) VALUES "
@@ -595,12 +642,27 @@ def uebernehmen(db, angebot_ids, kopf=None, bemerkung="", ordner_von=None, auftr
         return next(v for v in vorh if v)
     for i, v in zip(angebot_ids, vorh):
         if v and v != auftrag:
-            raise AuftragFehler(f"Angebot {(db.angebot(i) or {}).get('nummer')} ist schon im Auftrag {nummer(db, v)}.")
+            raise AuftragFehler(f"Angebot {(db.angebot(i) or {}).get('nummer')} ist schon im Auftrag {nummer(db, v)}.",
+                                auftrag=v)
     rest = [i for i, v in zip(angebot_ids, vorh) if not v]
     if not rest:
         return auftrag                  # schon alle in diesem Auftrag (Doppelklick)
     z = zusammenfassung(db, rest, ordner_von)
     jetzt = _jetzt()
+    try:
+        return _uebernehmen(db, z, kopf, bemerkung, auftrag, jetzt)
+    except AuftragFehler:
+        raise
+    except sqlite3.IntegrityError:      # C-2026-001 F-7: zweiter Platz im selben Augenblick (eindeutiger Index)
+        for i in rest:
+            v = von_angebot(db, i)
+            if v and v != auftrag:
+                raise AuftragFehler(f"Angebot {(db.angebot(i) or {}).get('nummer')} hat gerade ein Kollege in den "
+                                    f"Auftrag {nummer(db, v)} übernommen.", auftrag=v) from None
+        raise
+
+
+def _uebernehmen(db, z, kopf, bemerkung, auftrag, jetzt):
     with db.con:                        # alles oder nichts
         if auftrag is None:
             nr = neue_nummer(db, jetzt)
@@ -614,8 +676,11 @@ def uebernehmen(db, angebot_ids, kopf=None, bemerkung="", ordner_von=None, auftr
         elif not db.con.execute("SELECT 1 FROM auftrag_kopf WHERE uid=?", (auftrag,)).fetchone():
             raise AuftragFehler("Den Auftrag gibt es nicht mehr.")
         for s in z["angebote"]:
-            if db.con.execute("SELECT 1 FROM auftrag_angebote WHERE angebot=?", (s["angebot"]["uid"],)).fetchone():
-                raise AuftragFehler(f"Angebot {s['angebot']['nummer']} ist schon in einem Auftrag.")
+            r = db.con.execute("SELECT auftrag FROM auftrag_angebote WHERE angebot=?",
+                               (s["angebot"]["uid"],)).fetchone()
+            if r:
+                raise AuftragFehler(f"Angebot {s['angebot']['nummer']} ist schon im Auftrag {nummer(db, r[0])}.",
+                                    auftrag=r[0])
             _ereignis(db, auftrag, UEBERNOMMEN, ziel=s["angebot"]["uid"], neu=s["angebot"]["nummer"],
                       daten=dict(angebot=s["angebot"], positionen=s["positionen"], kopf=s["kopf"]), am=jetzt)
     return auftrag
@@ -1026,7 +1091,10 @@ def ordner_schreiben(db):
 
 
 def ereignisse_einlesen(db, liste_):
-    """Fremde Ereignisse übernehmen (bekannte über uid übergangen); danach Sicht neu. Ergebnis: Anzahl neu."""
+    """Fremde Ereignisse übernehmen (bekannte über uid übergangen) und die Sicht neu aufbauen, beides in EINER
+    Transaktion (C-2026-001 F-2: vorher wurden die Ereignisse bestätigt und das Aufbauen brach getrennt ab, die Sicht
+    blieb dauerhaft unvollständig). Fehlt in der Sicht ein angelegter Auftrag (Stand einer älteren Version), wird sie
+    auch ohne neue Ereignisse neu aufgebaut. Ergebnis: Anzahl neu."""
     neu = 0
     with db.con:
         for e in liste_:
@@ -1037,9 +1105,46 @@ def ereignisse_einlesen(db, liste_):
             db.con.execute(f"INSERT INTO auftrag_ereignisse ({', '.join(_FELDER)}, pruef) VALUES "
                            f"({', '.join('?' * (len(_FELDER) + 1))})", [e.get(n) for n in _FELDER] + [e.get("pruef")])
             neu += 1
-    if neu:
-        aufbauen(db)
+        if neu or _sicht_unvollstaendig(db.con):
+            _aufbauen(db.con)
     return neu
+
+
+def _sicht_unvollstaendig(con):
+    angelegt = con.execute("SELECT COUNT(DISTINCT auftrag) FROM auftrag_ereignisse WHERE art IN (?, ?)",
+                           (ANGELEGT, MIGRIERT)).fetchone()[0]
+    return angelegt != con.execute("SELECT COUNT(*) FROM auftrag_kopf").fetchone()[0]
+
+
+KONFLIKTE_GEMELDET = "auftrag_konflikte_gemeldet"       # lokal je Platz, nicht in EINSTELLUNGEN (wird nicht geteilt)
+
+
+def konflikte_ungemeldet(db):
+    """Konflikte, die dieser Platz beim Abgleich noch nicht gemeldet hat, und merken (Codex #780): baut das Einlesen
+    die Sicht ohne neue Ereignisse neu auf (Altfall), kommt ein Konflikt so trotzdem beim nächsten Abgleich zur
+    Sprache, nicht erst beim Öffnen des Auftrags. Ergebnis: Liste wie konflikte()."""
+    alle = konflikte(db)
+    schluessel = sorted(f"{x['auftrag']}|{x['angebot']}" for x in alle)
+    try:
+        alt = set(json.loads(db.einstellung(KONFLIKTE_GEMELDET) or "[]"))
+    except (TypeError, ValueError):
+        alt = set()
+    neu = [x for x in alle if f"{x['auftrag']}|{x['angebot']}" not in alt]
+    if set(schluessel) != alt:
+        db.einstellung_setzen(KONFLIKTE_GEMELDET, json.dumps(schluessel))
+    return neu
+
+
+def konflikte(db, uid=None):
+    """Aufträge, die ein Angebot im Konflikt nicht bekommen haben (zwei Plätze, ein Angebot, C-2026-001 F-2):
+    [dict(auftrag, nummer, angebot, angebot_nummer, gewinner, gewinner_nummer)]; uid: nur dieser Auftrag."""
+    out = []
+    sql = "SELECT uid, nummer, daten FROM auftrag_kopf" + (" WHERE uid=?" if uid else "")
+    for a, nr, daten in db.con.execute(sql, (uid,) if uid else ()).fetchall():
+        for k in _laden(daten, {}).get("_konflikte") or ():
+            out.append(dict(auftrag=a, nummer=nr, angebot=k.get("angebot"), angebot_nummer=k.get("nummer"),
+                            gewinner=k.get("gewinner"), gewinner_nummer=nummer(db, k.get("gewinner"))))
+    return out
 
 
 def ordner_lesen(db):

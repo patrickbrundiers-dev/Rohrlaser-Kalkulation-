@@ -44,6 +44,13 @@ EINGANG = "_eingang"
 VERWAIST_MIN = 15
 AUFRAEUMEN_MIN = 5
 ALT_STD = 1
+# Paket 2a C-2026-001 (03.12.2026): Übergabe Anfrage → Angebot. Je Akte eine Reservierung UEBERGABE (Sperre im
+# Aktenordner bzw. Zeile in anfrage_sperren) mit Kennung und Frist; das Angebot trägt die Kennung in zusatz.uebergabe_id
+UEBERGABE = "uebergabe"
+UEBERGABE_FRIST_MIN = 30
+UEBERGABE_VOLLSTAENDIG = "uebergabe_vollstaendig"     # zusatz im Angebot: Import der Übergabe fertig (Codex #779)
+LAEUFT, FERTIG, ABGEBROCHEN = "laeuft", "fertig", "abgebrochen"
+_UEBERGABEN_HIER = set()        # Kennungen, die dieser Prozess gerade übergibt (eigener Absturz = sofort übernehmbar)
 NUMMER = re.compile(r"^A-(\d{4})-(\d{5})$")
 EINSTELLUNG = "anfragen_verwaltung"
 
@@ -85,6 +92,11 @@ PHASE = "phase"                         # 20.11.2026 (anfrage_phase): Phase von 
 # Dateien bleiben in der Akte, damit Outlook-Abgleich und Doppel-Erkennung sie nicht neu anlegen; wiederherstellbar
 GELOESCHT = "geloescht"
 WIEDERHERGESTELLT = "wiederhergestellt"
+# Paket 3 C-2026-001 (03.12.2026): ausdrücklicher Wartezustand (wartet intern / auf Lieferant / auf Kunde) mit
+# Wiedervorlage; neu = Art, leer = Warten beendet. Abwesenheit mit Vertretung je Mitarbeiter: Datei ABWESEND/<Kürzel>
+WARTEN = "warten"
+WARTEN_ARTEN = {"kunde": "wartet auf Kunde", "intern": "wartet intern", "lieferant": "wartet auf Lieferant"}
+ABWESEND = "_abwesenheit"
 # PPEASE-Ablage verschiebt (Patrick 26.11.2026 „keine doppelten Daten“): Dateien der Akte liegen danach im PPEASE-
 # Angebotsordner; die Akte merkt sich den neuen Ort, Kopf und Verlauf (JSON) bleiben hier
 ABGELEGT = "abgelegt"
@@ -104,7 +116,7 @@ AKTION_TEXT = {EINGEGANGEN: "Eingegangen", DATEI_DAZU: "Datei dazu", ZUGEWIESEN:
                GETRENNT: "Wieder eigenständig", ART_GEAENDERT: "Mail-Art geändert",
                NACHTRAG_GESEHEN: "Änderungen aus Nachträgen gesehen", PHASE: "Phase",
                GELOESCHT: "Gelöscht", WIEDERHERGESTELLT: "Wiederhergestellt",
-               ABGELEGT: "In den ERP-Angebotsordner verschoben"}
+               ABGELEGT: "In den ERP-Angebotsordner verschoben", WARTEN: "Wartezustand"}
 AUSSORTIER_GRUENDE = ("Werbung", "Rechnung", "Lieferant / Einkauf", "Bewerbung", "Sonstiges")
 AUSSORTIER_VORSCHLAG = 2    # so oft vom selben Absender aussortiert: beim nächsten Mal „Keine Anfrage?“ vorschlagen
 AUTO = "Automatik"          # Kürzel-Zusatz im Verlauf für automatische Zuweisungen
@@ -129,6 +141,17 @@ KURZ_ZEICHEN = 240          # Kurzbeschreibung in der Liste
 
 class AblageFehler(Exception):
     """Text ist für den Benutzer gedacht."""
+
+
+class UebergabeLaeuft(AblageFehler):
+    """Ein anderer Platz übergibt die Anfrage gerade in ein Angebot (Paket 2a C-2026-001)."""
+    def __init__(self, inhalt):
+        self.kuerzel, self.platz, self.seit = inhalt.get("kuerzel") or "", inhalt.get("platz") or "", inhalt.get("seit")
+        z = _zeit_text(self.seit)
+        wer = f"{self.kuerzel} ({self.platz})" if self.kuerzel and self.platz else (self.kuerzel or "jemand")
+        super().__init__(f"Die Anfrage wird gerade von {wer} in ein Angebot übergeben" + (f" (seit {z})." if z else ".")
+                         + " Bitte kurz warten; nach einem Absturz ist sie spätestens nach "
+                         f"{UEBERGABE_FRIST_MIN} min wieder frei.")
 
 
 class SchonUebernommen(AblageFehler):
@@ -232,7 +255,7 @@ def stand_aus_verlauf(ereignisse):
              absender_korr=None, internet_ids=[], zuordnung_von="", weg={}, kategorien={}, zusammen=[],
              zusammengefuehrt_in="", status_vor="", mids_weg=[], art_korr=None, nachtrag_gesehen=0, phase="",
              phase_von="", nachgefasst=0, rueckfrage_fehlt=[], geloescht="", geloescht_von="", geloescht_grund="",
-             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[])
+             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[], warten={})
     for e in sorted(ereignisse, key=lambda e: (e.get("zeit", ""), e.get("kuerzel", ""), e.get("nr", 0))):
         a, k, z = e.get("aktion"), e.get("kuerzel", ""), e.get("zeit", "")
         e["ungueltig"] = False
@@ -318,6 +341,11 @@ def stand_aus_verlauf(ereignisse):
                          rueckfrage_fehlt=list(e.get("fehlt") or []))
         elif a == ANTWORT_DA:
             s.update(antwort_am=z, rueckfrage="")
+            if (s.get("warten") or {}).get("art") == "kunde":     # Kunde hat geantwortet: Warten auf ihn vorbei
+                s["warten"] = {}
+        elif a == WARTEN:
+            s["warten"] = (dict(art=e.get("neu"), bis=e.get("bis") or "", grund=e.get("grund") or "", seit=z, von=k)
+                           if e.get("neu") else {})
         elif a == VIREN:
             werte = e.get("dateien") or {}
             s["viren"].update(werte)
@@ -390,6 +418,7 @@ def stand_aus_verlauf(ereignisse):
                 e["ungueltig"] = True
                 continue
             s.update(status=ERLEDIGT, erledigt_am=z, erledigt_von=k)
+            s["warten"] = {}            # erledigt: kein Wartezustand mehr (auch nicht nach „Wieder öffnen“)
         elif a == WIEDER:
             if s["status"] != ERLEDIGT or s["geloescht"]:
                 e["ungueltig"] = True
@@ -1126,6 +1155,117 @@ class OrdnerAblage:
             self.ereignis(akte, ANGEBOT, neu=nummer, jetzt=jetzt, **werte)
         return self.neu_lesen(akte)
 
+    # ---------------------------------------------- Übergabe Anfrage → Angebot (Paket 2a C-2026-001)
+    def _uebergabe_pfad(self, akte):
+        return akte.pfad / f"{UEBERGABE}.sperre"
+
+    def _uebergabe_lesen(self, akte):
+        """Inhalt der Reservierung (Text) oder None, wenn es keine gibt."""
+        p = self._uebergabe_pfad(akte)
+        for _ in range(20):         # der Gewinner schreibt gleich nach dem Anlegen hinein
+            try:
+                t = p.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                return None
+            except OSError:
+                t = ""
+            if t:
+                return t
+            time.sleep(0.05)
+        return ""
+
+    def _uebergabe_anlegen(self, akte, inhalt):
+        return _exklusiv(self._uebergabe_pfad(akte), inhalt)
+
+    def _uebergabe_tauschen(self, akte, alt, neu):
+        """Vergleichen und setzen: nur wer als Erster vom Stand alt weitergeht, gewinnt (exklusive Tauschdatei je
+        altem Stand, auch auf Netzlaufwerken). Ergebnis: True = gesetzt."""
+        p = self._uebergabe_pfad(akte)
+        marke = p.with_name(f"{UEBERGABE}_{hashlib.sha256((alt or '').encode()).hexdigest()[:16]}.tausch")
+        if not _exklusiv(marke, self.kuerzel):
+            return False
+        if (self._uebergabe_lesen(akte) or "") != (alt or ""):
+            return False
+        tmp = p.with_name(f"{p.name}.{os.getpid()}.neu")
+        tmp.write_text(neu, encoding="utf-8")
+        os.replace(tmp, p)
+        return True
+
+    def uebergabe(self, akte):
+        """Aktuelle Reservierung der Akte als dict (zustand, id, kuerzel, platz, seit, frist_bis …) oder None."""
+        roh = self._uebergabe_lesen(akte)
+        try:
+            return json.loads(roh) if roh else None
+        except ValueError:
+            return None
+
+    def uebergabe_beginnen(self, akte, jetzt=None):
+        """Übergabe der Anfrage in ein Angebot reservieren. Genau ein Platz gewinnt; die Reservierung ist sofort
+        dauerhaft (eigene Datei bzw. eigene Transaktion), nicht erst mit dem Angebot. Ergebnis: dict mit id (Kennung
+        für zusatz.uebergabe_id) und wiederanlauf=True, wenn eine abgebrochene Übergabe mit derselben Kennung
+        fortgesetzt wird (dann erst nach dem schon angelegten Angebot suchen). UebergabeLaeuft: ein anderer Platz ist
+        dabei und seine Frist läuft noch. Die eigene, abgestürzte Übergabe (gleiches Kürzel und gleicher Platz, nicht
+        in diesem Programm) ist sofort übernehmbar."""
+        jetzt = jetzt or datetime.datetime.now()
+        for _ in range(5):
+            roh = self._uebergabe_lesen(akte)
+            try:
+                alt = json.loads(roh) if roh else None
+            except ValueError:
+                alt = None
+            if alt and alt.get("zustand") == LAEUFT:
+                try:
+                    frist = datetime.datetime.fromisoformat(alt.get("frist_bis") or "")
+                except ValueError:
+                    frist = jetzt
+                eigen = (alt.get("kuerzel") == self.kuerzel and alt.get("platz") == self.platz
+                         and alt.get("id") not in _UEBERGABEN_HIER)
+                if not eigen and frist > jetzt:
+                    raise UebergabeLaeuft(alt)
+                neu = dict(alt, wiederanlauf=True)
+            else:
+                neu = dict(id=uuid.uuid4().hex)
+            neu.update(zustand=LAEUFT, kuerzel=self.kuerzel, platz=self.platz, seit=_jetzt(jetzt),
+                       frist_bis=_jetzt(jetzt + datetime.timedelta(minutes=UEBERGABE_FRIST_MIN)))
+            text = json.dumps(neu, ensure_ascii=False, sort_keys=True)
+            gesetzt = (self._uebergabe_anlegen(akte, text) if roh is None
+                       else self._uebergabe_tauschen(akte, roh, text))
+            if gesetzt:
+                _UEBERGABEN_HIER.add(neu["id"])
+                return dict(neu, _roh=text)
+        raise AblageFehler("Die Übergabe in ein Angebot ist gerade umkämpft. Bitte noch einmal versuchen.")
+
+    def uebergabe_ende(self, akte, ueb, nummer="", abgebrochen=False, jetzt=None):
+        """Übergabe abschließen (Angebot angelegt und verknüpft) oder abbrechen (kein Angebot). Nur der Halter der
+        Reservierung setzt sie (Vergleichen und setzen); hat nach Ablauf der Frist ein anderer übernommen, bleibt
+        dessen Stand. Ergebnis: True = abgeschlossen."""
+        _UEBERGABEN_HIER.discard(ueb.get("id"))
+        neu = {k: v for k, v in ueb.items() if not k.startswith("_")}
+        neu.update(zustand=ABGEBROCHEN if abgebrochen else FERTIG, ende=_jetzt(jetzt), nummer=nummer or "")
+        return self._uebergabe_tauschen(akte, ueb.get("_roh") or "", json.dumps(neu, ensure_ascii=False,
+                                                                               sort_keys=True))
+
+    def uebergabe_verlaengern(self, akte, ueb, jetzt=None):
+        """Frist der eigenen laufenden Übergabe verlängern, solange der Platz noch daran arbeitet (langer Prüfdialog,
+        Codex #779): ohne Verlängerung konnte nach UEBERGABE_FRIST_MIN ein anderer Platz dieselbe Anfrage übernehmen
+        und ein zweites Angebot anlegen. Vergleichen und setzen; hat inzwischen ein anderer übernommen, bleibt dessen
+        Stand. Ergebnis: True = verlängert (ueb trägt den neuen Stand)."""
+        jetzt = jetzt or datetime.datetime.now()
+        neu = {k: v for k, v in ueb.items() if not k.startswith("_")}
+        neu["frist_bis"] = _jetzt(jetzt + datetime.timedelta(minutes=UEBERGABE_FRIST_MIN))
+        neu["verlaengert"] = int(neu.get("verlaengert") or 0) + 1    # jeder Stand einmalig (Tauschmarke je Stand)
+        text = json.dumps(neu, ensure_ascii=False, sort_keys=True)
+        if not self._uebergabe_tauschen(akte, ueb.get("_roh") or "", text):
+            return False
+        ueb.update(frist_bis=neu["frist_bis"], verlaengert=neu["verlaengert"], _roh=text)
+        return True
+
+    @staticmethod
+    def uebergabe_loslassen(ueb):
+        """Nach einem Fehler mitten in der Übergabe: Reservierung stehen lassen (Frist läuft), aber für den
+        Wiederanlauf an diesem Platz sofort freigeben (dieselbe Kennung findet das evtl. schon angelegte Angebot)."""
+        _UEBERGABEN_HIER.discard((ueb or {}).get("id"))
+
     def erledigen(self, akte, jetzt=None):
         akte = self.neu_lesen(akte)
         if akte.status != BEARBEITUNG:
@@ -1165,6 +1305,58 @@ class OrdnerAblage:
             raise AblageFehler("Es ist keine Rückfrage offen.")
         self.ereignis(akte, ANTWORT_DA, jetzt=jetzt)
         return self.neu_lesen(akte)
+
+    def warten(self, akte, art, bis=None, grund="", jetzt=None):
+        """Ausdrücklicher Wartezustand (Paket 3 C-2026-001): art in WARTEN_ARTEN, bis = Wiedervorlage (Datum oder
+        None), grund = Text. art leer = Warten beendet. Ergebnis: die Akte."""
+        akte = self.neu_lesen(akte)
+        if art and art not in WARTEN_ARTEN:
+            raise AblageFehler(f"Unbekannter Wartezustand: {art}")
+        if akte.status == ERLEDIGT:
+            raise AblageFehler("Die Anfrage ist erledigt.")
+        if not art and not akte.stand.get("warten"):
+            return akte
+        extra = dict(bis=bis.isoformat() if hasattr(bis, "isoformat") else str(bis or ""),
+                     grund=" ".join(str(grund or "").split())[:300]) if art else {}
+        self.ereignis(akte, WARTEN, neu=art or "", jetzt=jetzt, **extra)
+        return self.neu_lesen(akte)
+
+    def abwesenheit_setzen(self, kuerzel, von=None, bis=None, vertretung="", jetzt=None):
+        """Abwesenheit eines Mitarbeiters mit Vertretung (Paket 3 C-2026-001), für alle Plätze sichtbar (Datei im
+        Aktenordner, auch im Server- und Notbetrieb). von/bis: Datum; ohne von = aufheben."""
+        kuerzel = str(kuerzel or "").strip()
+        if not kuerzel:
+            raise AblageFehler("Bitte ein Kürzel angeben.")
+        if von and bis and bis < von:
+            raise AblageFehler("„bis“ liegt vor „von“.")
+        if vertretung and str(vertretung).strip() == kuerzel:
+            raise AblageFehler("Die Vertretung muss ein anderer Mitarbeiter sein.")
+        o = self.wurzel / ABWESEND
+        o.mkdir(parents=True, exist_ok=True)
+        p = o / f"{_sauber(kuerzel)}.json"
+        if not von:
+            p.unlink(missing_ok=True)
+            return None
+        d = dict(kuerzel=kuerzel, von=von.isoformat(), bis=(bis or von).isoformat(),
+                 vertretung=str(vertretung or "").strip(), gesetzt_von=self.kuerzel, gesetzt_am=_jetzt(jetzt))
+        _json_schreiben(p, d)
+        return d
+
+    def abwesenheiten(self):
+        """{Kürzel: dict(von, bis (date), vertretung, …)} aller eingetragenen Abwesenheiten."""
+        out = {}
+        try:
+            dateien = sorted((self.wurzel / ABWESEND).glob("*.json"))
+        except OSError:
+            return out
+        for p in dateien:
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                d["von"], d["bis"] = (datetime.date.fromisoformat(d["von"]), datetime.date.fromisoformat(d["bis"]))
+                out[d["kuerzel"]] = d
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return out
 
     # ---------------------------------------------- Paket 5
     def aussortieren(self, akte, grund, jetzt=None):
@@ -1331,24 +1523,27 @@ class OrdnerAblage:
 
 
 # ------------------------------------------------------------------ Auswertung
-def ist_meine(a, ich):
-    return bool(ich) and ((a.status == BEARBEITUNG and a.bearbeiter == ich)
-                          or (a.status == NEU and a.stand["zugewiesen"] == ich))
+def ist_meine(a, ich, vertreten=()):
+    """Meine Anfrage: mir zugewiesen (neu) oder von mir bearbeitet; vertreten: Kürzel abwesender Kollegen, die ich
+    gerade vertrete (Paket 3 C-2026-001), deren Anfragen zählen auch."""
+    return any(bool(k) and ((a.status == BEARBEITUNG and a.bearbeiter == k)
+                            or (a.status == NEU and a.stand["zugewiesen"] == k)) for k in (ich, *vertreten))
 
 
-def zaehlen(akten, ich=""):
-    """{neu, in_bearbeitung, erledigt, meine} für die Zählerleiste; meine = mir zugewiesen (neu) oder meine offenen."""
+def zaehlen(akten, ich="", vertreten=()):
+    """{neu, in_bearbeitung, erledigt, meine} für die Zählerleiste; meine = mir zugewiesen (neu) oder meine offenen
+    (auch die abwesender Kollegen, die ich vertrete)."""
     z = {NEU: 0, BEARBEITUNG: 0, ERLEDIGT: 0, "meine": 0, AUSSORTIERT: 0, GELOESCHT: 0}
     for a in akten:
         if a.geloescht:
             z[GELOESCHT] += 1
             continue
         z[AUSSORTIERT if a.aussortiert else a.status] += 1
-        z["meine"] += ist_meine(a, ich)
+        z["meine"] += ist_meine(a, ich, vertreten)
     return z
 
 
-def filtern(akten, ordner=None, ich="", text="", bearbeiter="", prioritaet="", seit=None):
+def filtern(akten, ordner=None, ich="", text="", bearbeiter="", prioritaet="", seit=None, vertreten=()):
     """Akten für die Liste: ordner = neu / in_bearbeitung / erledigt / meine / None (alle); text sucht (alle Worte) in
     Nummer, Absender, Betreff, Kurztext, Kunde, Dateinamen, Angebotsnummern; seit (datetime): nur Eingang ab dann.
     Sortiert: Erledigt neueste zuerst, sonst nach Priorität und ältestem Eingang."""
@@ -1358,7 +1553,7 @@ def filtern(akten, ordner=None, ich="", text="", bearbeiter="", prioritaet="", s
         if (ordner == GELOESCHT) != bool(a.geloescht):     # Gelöschte nur im Ordner „Gelöscht“
             continue
         if ordner == "meine":
-            if not ist_meine(a, ich):
+            if not ist_meine(a, ich, vertreten):
                 continue
         elif ordner == AUSSORTIERT:
             if not a.aussortiert:
@@ -1550,6 +1745,11 @@ def verlauf_text(e):
         t += f" für {neu}" if neu and neu != e.get("kuerzel") else ""
     elif a == RUECKFRAGE:
         t = ("Erinnerung an die Rückfrage" if e.get("nachfassen") else t) + ": " + " ".join(str(neu or "").split())[:80]
+    elif a == WARTEN:
+        bis = _datum(e.get("bis") or "")
+        w = WARTEN_ARTEN.get(neu, f"wartet ({neu})")
+        t = (w[:1].upper() + w[1:] + (f" bis {bis:%d.%m.%Y}" if bis else "")
+             + (f": {e['grund']}" if e.get("grund") else "")) if neu else "Warten beendet"
     elif a in (NOTIZ, STAND, ANGEBOT, AUSSORTIERT, VORMESSUNG, NACHTRAG_GESEHEN, GELOESCHT):
         t += f": {neu}" if neu else ""
     elif a == VERSENDET:
@@ -1681,6 +1881,45 @@ def akten_zum_angebot(db, angebot_id):
     except Exception:       # noqa: BLE001
         return []
     return [w] if isinstance(w, str) and w else [x for x in (w or []) if isinstance(x, str) and x]
+
+
+def anfrage_akte_ergaenzen(db, angebot_id, nr):
+    """Anfrage-Nummer in zusatz.anfrage_akte des Angebots aufnehmen (einmal; eine Nummer als Text, mehrere als
+    Liste wie bisher), gesperrt gelesen und geschrieben (C-2026-001 F-4)."""
+    def dazu(d):
+        w = d.get("anfrage_akte")
+        alt = [w] if isinstance(w, str) and w else [x for x in (w or []) if isinstance(x, str) and x]
+        if nr and nr not in alt:
+            alt.append(nr)
+        if alt:
+            d["anfrage_akte"] = alt[0] if len(alt) == 1 else alt
+    db.zusatz_aendern(angebot_id, dazu)
+
+
+def angebot_zur_uebergabe(db, uebergabe_id):
+    """Angebot, das mit dieser Übergabe-Kennung angelegt wurde (zusatz.uebergabe_id), oder None: Wiederanlauf nach
+    Abbruch zwischen Anlegen und Verknüpfen (Paket 2a C-2026-001)."""
+    if not uebergabe_id:
+        return None
+    for i, z in db.con.execute("SELECT id, zusatz FROM angebote WHERE zusatz LIKE ? ORDER BY id",
+                               (f"%{uebergabe_id}%",)).fetchall():
+        try:
+            if (json.loads(z) or {}).get("uebergabe_id") == uebergabe_id:
+                return i
+        except ValueError:
+            continue
+    return None
+
+
+def angebot_mit_akte_verbinden(abl, db, akte, angebot_id, jetzt=None):
+    """Anfrage und Angebot in beide Richtungen verknüpfen (Ereignis in der Akte, zusatz.anfrage_akte im Angebot).
+    Wiederholbar: was schon steht, bleibt einmal. Fehler gehen an den Aufrufer (nicht still verschluckt).
+    Ergebnis: Angebotsnummer."""
+    nummer = (db.angebot(angebot_id) or {}).get("nummer") or ""
+    if nummer:
+        abl.angebot_verknuepfen(abl.neu_lesen(akte), nummer, jetzt=jetzt)
+    anfrage_akte_ergaenzen(db, angebot_id, akte.nr)
+    return nummer
 
 
 def anfrage_mail(db, angebot_id):

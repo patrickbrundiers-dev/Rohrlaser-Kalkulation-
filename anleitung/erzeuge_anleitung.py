@@ -1559,6 +1559,16 @@ def kapitel_angebote(i):
             "Angebot ohne Positionen ([[anfragen_ohne_step]]). Die Dateien "
             "werden nicht neu geladen. Angebot und Anfrage sind danach verknüpft; eine neue Anfrage wird dabei "
             "übernommen. Auch <b>Öffnen</b> in der Karte Neue Anfragen verknüpft Anfrage und Angebot.",
+            "<b>Nur ein Angebot je Klick</b> (seit 0.9.623): Während eine Anfrage in ein Angebot übergeben wird, "
+            "meldet ein zweiter Klick (auch an einem anderen Platz) <i>Die Anfrage wird gerade von PB (BUERO1) in "
+            "ein Angebot übergeben</i> und legt nichts an. Bricht die Übergabe ab (Absturz, Netz weg), findet der "
+            "nächste Klick auf <b>Kalkulieren</b> das schon angelegte Angebot und verknüpft es, statt ein zweites "
+            "anzulegen. Brach der erste Versuch mitten im Einlesen ab, sagt die Meldung das: Angebot prüfen und "
+            "fehlende Positionen über <b>Dateien der Anfrage …</b> ergänzen. Solange der Prüfdialog offen ist, "
+            "verlängert das Programm die Übergabe selbst. Am eigenen Platz geht das sofort, an anderen Plätzen "
+            "nach 30 Minuten ohne Lebenszeichen. Ein bewusst "
+            "weiteres Angebot (Variante) zur selben Anfrage bleibt jederzeit möglich, sobald die laufende "
+            "Übergabe fertig ist.",
             "<b>Priorität</b> (Niedrig, Normal, Hoch, Eilt), <b>Notiz …</b> (sehen alle Kollegen) und "
             "<b>Bearbeitungsstand …</b> (z. B. „Rückfrage Werkstoff offen“) stehen im Verlauf.",
             "<b>Ampel</b>: In der Spalte Status und oben rechts steht die Antwortfrist wie auf der Startseite "
@@ -1833,6 +1843,36 @@ def kapitel_angebote(i):
             "<b>Messwerte</b> (für die Entwicklung): <i>werkzeuge/anfrage_messung.py</i> misst die Mail-Art an festen "
             "Beispielen und liest die Kennzahlen eines Anfragen-Ordners, ohne etwas zu ändern.")
 
+    i.abschnitt("Nächste Aktion, Wartezustand und Vertretung", marke="anfrage_aufgabe")
+    i.text("Jede offene Anfrage zeigt rechts im Kopf entweder ihre <b>nächste Aktion</b> mit Zuständigem und Frist "
+           "oder ausdrücklich, <b>worauf sie wartet</b>. So bleibt keine Anfrage liegen, auch nicht bei Urlaub oder "
+           "Krankheit (seit 0.9.625).", kurz=True)
+    i.genauer()
+    i.liste("<b>Nächste Aktion</b>: <i>Übernehmen oder zuweisen</i> (neu), <i>Kalkulieren</i> (übernommen, noch "
+            "kein Angebot), <i>Angebot … senden</i> (Angebot angelegt, nicht verschickt), <i>Beim Kunden "
+            "nachfassen</i> (Rückfrage ohne Antwort) oder <i>Wiedervorlage … prüfen</i>. Dazu, wer dran ist, die Frist "
+            "und die Stufe: <i>heute fällig</i>, <i>überfällig</i> oder nach mehr als 2 Arbeitstagen <i>überfällig, "
+            "bitte Vertretung/Admin informieren</i>. Die Liste zeigt dasselbe als Tooltip der Spalte Status, der "
+            "Schnellfilter <i>Eskaliert</i> alle Anfragen der letzten Stufe.",
+            "<b>Wartet …</b> (Knopf unten und Link im Kopf): <i>wartet auf Kunde</i>, <i>wartet intern</i> oder "
+            "<i>wartet auf Lieferant</i>, mit Wiedervorlage-Datum und Grund. Fällt die Wiedervorlage auf ein "
+            "Wochenende oder einen Feiertag (Bundesland aus den Versand-Einstellungen), gilt der nächste Arbeitstag. "
+            "Am Tag steht die Anfrage wieder als nächste Aktion an. <i>Warten beenden</i> im Kopf hebt den Zustand "
+            "auf; <i>Antwort erhalten</i> beendet „wartet auf Kunde“ von selbst, <i>Als erledigt markieren</i> jeden "
+            "Wartezustand. Der Schnellfilter <i>Wartet</i> zeigt alle wartenden Anfragen, die Spalte Status die Art.",
+            "Automatisch wartend sind Anfragen mit offener <i>Rückfrage</i> und Anfragen, deren Angebot verschickt "
+            "ist (wartet auf Kunde). Ein weiteres Angebot zur selben Anfrage, das noch nicht verschickt ist, steht "
+            "wieder als <i>Angebot … senden</i> an.",
+            "<b>Abwesenheit …</b> (Knopf unten, Fenster <i>Abwesenheit und Vertretung</i>): Mitarbeiter, Zeitraum "
+            "und Vertretung. Die Vertretung sieht die "
+            "Anfragen des Kollegen im Zeitraum unter <i>Meine</i> und im Zähler, der Kopf zeigt „MK (Vertretung für "
+            "PB)“. Ohne Vertretung steht im Kopf „PB ist abwesend und hat keine Vertretung“. <i>Abwesenheit "
+            "löschen</i> hebt sie auf. Die Angabe liegt im Anfrage-Ordner und gilt an allen Plätzen, im Serverbetrieb "
+            "und im Notbetrieb.",
+            "Gespeichert wird nur der Wartezustand im Verlauf der Anfrage und die Abwesenheit als Datei; die nächste "
+            "Aktion rechnet das Programm jedes Mal aus dem Verlauf, darum ist sie nach jedem Neustart und an jedem "
+            "Platz gleich.")
+
     i.abschnitt("Rückfrage nachfassen, Wichtig zuerst und Erkennung je Woche", marke="anfrage_stufe2")
     i.text("Wartet eine <b>Rückfrage</b> an den Kunden zu lange auf Antwort, erinnert das Programm daran. "
            "<b>Wichtig zuerst</b> sortiert die Liste nach Frist, Priorität, Mail-Art, Kunde und Menge und zeigt die "
@@ -1846,7 +1886,7 @@ def kapitel_angebote(i):
             "<b>Was die Antwort liefert</b>: Die Rückfrage merkt sich, welche Angaben fehlten. Kommt die Antwort des "
             "Kunden, steht im Kopf „Die Antwort liefert: Werkstoff · fehlt weiter: Stückzahl“. Übernommen wird "
             "dabei nichts.",
-            "<b>Wichtig zuerst</b> (Knopf rechts neben den Schnellfiltern): Punkte für überfällige (+40) oder heute "
+            "<b>Wichtig zuerst</b> (Knopf in der oberen Zeile vor „Auswertung“): Punkte für überfällige (+40) oder heute "
             "fällige (+25) Antworten, Priorität (Eilt +30, Hoch +15, Niedrig −10), Mail-Art (Bestellung +35, "
             "Reklamation +30, Auftragsänderung +25, Nachfrage/Änderung zum Angebot +15, Liefertermin +10, "
             "Allgemein −10, Werbung −50), den erwarteten Auftragswert des Kunden (bis +20) und große Mengen (ab 100 "
@@ -4472,7 +4512,7 @@ def kapitel_step(i):
             "Bohrungen etwa 1 min und 1,2 GB); seit 0.9.272 ohne Rückfrage vorher, <i>Abbrechen</i> beendet die "
             "Messung ([[systemvoraussetzungen]]). Ab 20 MB "
             "lässt das Einlesen zwei Prüfungen auf sich kreuzende Kanten weg, die bei Tausenden Bohrungen sonst "
-            "Stunden dauern (wirksam seit 0.9.623, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
+            "Stunden dauern (wirksam seit 0.9.626, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
             "so gelesene Form ungültig, liest das Programm die Datei mit voller Heilung neu; die Messwerte bleiben "
             "gleich. Die Kopfzeile der Geometrieprüfung zeigt, wie gelesen wurde.",
             "Während der Messung zeigt das Fenster Datei, Körper und die Restzeit, seit 0.9.451 auch den Schritt "
@@ -12490,7 +12530,16 @@ def kapitel_auftraege(i):
             "Ordner gerade nicht erreichbar, gilt eine vorläufige Nummer (AU-V-PB-1), die endgültige kommt beim "
             "nächsten Abgleich.",
             "<b>Kein Doppelauftrag</b>: Ein Angebot gehört höchstens zu einem Auftrag. Ein zweiter Klick auf "
-            "<i>Auftrag anlegen</i> oder eine zweite Übernahme öffnet den schon angelegten Auftrag.",
+            "<i>Auftrag anlegen</i> oder eine zweite Übernahme öffnet den schon angelegten Auftrag. Übernimmt ein "
+            "Kollege dasselbe Angebot im selben Augenblick oder während Ihr Fenster offen ist, meldet das Programm "
+            "<i>Das Angebot hat inzwischen ein Kollege in den Auftrag AU-… übernommen</i> und zeigt diesen Auftrag "
+            "(seit 0.9.624).",
+            "<b>Konflikt bei getrennten Datenbanken</b> (seit 0.9.624): Arbeitet jeder Platz mit eigener Datenbank "
+            "und gemeinsamem Ordner, können zwei Plätze dasselbe Angebot je in einen eigenen Auftrag übernehmen, "
+            "bevor sie sich abgleichen. Dann behält der früher angelegte Auftrag das Angebot (bei gleicher Sekunde "
+            "entscheidet eine feste Reihenfolge, auf allen Plätzen gleich). Der andere Auftrag zeigt <i>⚠ Konflikt: "
+            "Angebot … hat ein Kollege früher in den Auftrag … übernommen</i>, der Abgleich meldet es einmal. Bitte "
+            "mit dem Kollegen klären und den überzähligen Auftrag abschließen; es geht nichts verloren.",
             "<b>Ursprünglicher Stand bleibt</b>: Das Angebot ändert sich durch den Auftrag nicht. Wird es danach "
             "geändert (z. B. Nachtrag), zeigt der Auftrag <i>⚠ Angebot geändert</i> und das Angebot oben „Im Auftrag "
             "AU-…“. <b>Änderung übernehmen …</b> zeigt die Unterschiede (neue, entfallene, geänderte Positionen) und "
