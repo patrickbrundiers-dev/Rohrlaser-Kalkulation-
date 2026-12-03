@@ -56,6 +56,8 @@ from .klartext import fehler_text
 AKTUALISIEREN_S = 30
 GESENDET_ABSTAND = 300      # Gesendete Elemente höchstens alle 5 Minuten lesen (nur bei offenen Angebots-Mails)
 SPALTEN = ("Nr.", "Kunde / Absender", "Betreff", "Eingang", "Anhänge", "Priorität", "Bearbeiter", "Status")
+# Feldnamen der Testschnittstelle zelle(nr, feld) je Spalte (A-2026-004 Paket 3); bleiben beim Umbau der Liste gleich
+FELDER = ("nr", "kunde", "betreff", "eingang", "anhaenge", "prioritaet", "bearbeiter", "status")
 FARBE = {ak.NEU: "#8A94A6", ak.BEARBEITUNG: "#2F6FB3", ak.ERLEDIGT: "#2F7D4F"}     # dezent: Rand/Schrift
 PRIO_FARBE = {"eilt": "#B42318", "hoch": "#A66A00"}
 ERINNERN_AB = 7             # Erinnerung an wartende Anfragen: einmal am Tag ab 7 Uhr
@@ -1223,6 +1225,38 @@ class AnfragenSeite(QWidget):
         else:
             self._gewaehlt = None
             self._zeigen(None)
+
+    # ------------------------------------------------------------------ Testschnittstelle (A-2026-004 Paket 3)
+    # Tests fragen die Seite hierüber statt über Tabellenzeilen und Knöpfe; so überstehen sie den Umbau der Liste
+    # (Paket 4), des Detailbereichs (Paket 5) und der Aktionsleiste (Paket 6) unverändert.
+    def zeilen(self):
+        """Nummern der Anfragen in der Liste, in Anzeigereihenfolge."""
+        return [self.tabelle.item(r, 0).data(Qt.ItemDataRole.UserRole) for r in range(self.tabelle.rowCount())
+                if self.tabelle.item(r, 0) is not None]
+
+    def zelle(self, nr, feld):
+        """Angezeigter Text eines Felds (FELDER, z. B. "status") der Anfrage nr in der Liste; None, wenn nicht
+        sichtbar."""
+        c = FELDER.index(feld)
+        for r in range(self.tabelle.rowCount()):
+            it = self.tabelle.item(r, 0)
+            if it is not None and it.data(Qt.ItemDataRole.UserRole) == nr:
+                z = self.tabelle.item(r, c)
+                return z.text() if z is not None else ""
+        return None
+
+    def kopf_text(self):
+        """Kopf der gewählten Anfrage als reiner Text (ohne HTML)."""
+        from PySide6.QtGui import QTextDocument
+        d = QTextDocument()
+        d.setHtml(self.kopf.text())
+        return d.toPlainText()
+
+    def aktion(self, kennung):
+        """Zustand einer Aktion an der gewählten Anfrage (anfragen_aktionen): .sichtbar, .frei, .grund,
+        .ausfuehren(*werte)."""
+        from . import anfragen_aktionen
+        return anfragen_aktionen.zustand(self, kennung)
 
     def _gewaehlt_neu(self):
         it = self.tabelle.selectedItems()
