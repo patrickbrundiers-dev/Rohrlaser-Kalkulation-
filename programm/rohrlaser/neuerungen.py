@@ -21,13 +21,22 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.633", "<b>Nachkalkulation: Erlös = angebotene Summe</b>: Das Erlös-Soll war bisher der ungerundete "
+    ["0.9.634",  "<b>Nachkalkulation: Erlös = angebotene Summe</b>: Das Erlös-Soll war bisher der ungerundete "
                 "Verkaufspreis der Kalkulation; das Angebot rundet aber je Zeile. Dadurch wich der Erlös um einige Cent "
                 "vom Angebot, von der Auftragsbestätigung und vom CSV-Export ab. Jetzt nimmt die Nachkalkulation die "
                 "Summe netto des zuletzt verschickten Angebots; ohne Versand bleibt es der Verkaufspreis. Ein neuer "
                 "Test prüft für Rohr, Blech, Drehteil und Schweißbaugruppe, dass Kalkulation, PDF, Datenbank, CSV, "
                 "Auftragsbestätigung und Nachkalkulation denselben Betrag zeigen ([[nachkalkulation]]).",
      "Nachkalkulation: Erlös-Soll = angebotene Summe netto (wie PDF und Auftragsbestätigung)"],
+    ["0.9.630", "<b>Anfragen: kein Datenverlust beim Wiederanlauf, Versand erst nach Bestätigung</b>: Bricht das "
+                "Anlegen einer Anfrage ab (Absturz, Netz weg, auch beim Bestätigen in der Datenbank), stellt der "
+                "nächste Abruf die Akte vollständig fertig; Zwischenstände werden nie mehr gelöscht, nur nach "
+                "<i>_eingang_rest</i> verschoben. Ein Angebot zählt erst als versendet, wenn der Versand bestätigt "
+                "ist (Gesendete Elemente oder von Hand); danach wartet die Anfrage neutral auf die Rückmeldung, ohne "
+                "Frist. Eine Wiedervorlage setzt man bei Bedarf selbst. Eine Antwort des Kunden zeigt <i>Rückmeldung "
+                "des Kunden … bearbeiten</i>. Der Zähler <i>Erledigt</i> zählt jetzt im gewählten Zeitraum wie die "
+                "Liste ([[anfragen_outlook]]).",
+     "Anfragen: Wiederanlauf ohne Datenverlust, Versand nur nach Bestätigung, Rückmeldung ohne Frist"],
     ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
                 "<i>Arbeitsliste</i> mit Neu, Meine, Prüfbedürftig, Kalkulation, Warten, Überfällig und Erledigt, "
                 "jeweils mit Zahl. Kunde, Mail-Art und erkannte Werte zeigen überall dieselben Zeichen ✓ sicher, "
