@@ -20,7 +20,8 @@ RAND = 12                       # Abstand zum Bildschirmrand bzw. zur Taskleiste
 
 def an(db):
     try:
-        return (db.einstellung(EINSTELLUNG) or "ja") != "nein"
+        from . import funktionen        # Anfrageverwaltung aus: keine Anzeige (A-2026-004 Ergänzung A)
+        return (db.einstellung(EINSTELLUNG) or "ja") != "nein" and funktionen.an(funktionen.ANFRAGEN, db)
     except Exception:           # noqa: BLE001 – Anzeige ist Komfort
         return False
 
