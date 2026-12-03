@@ -153,7 +153,7 @@ class AnfragenSeite(QWidget):
         for text, tage in (("Letzte 90 Tage", ERLEDIGT_TAGE), ("Letztes Jahr", 365), ("Alle", 0)):
             self.filter_zeit.addItem(text, tage)
         self.filter_zeit.setToolTip("Zeitraum für Erledigt")
-        self.filter_zeit.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
+        self.filter_zeit.currentIndexChanged.connect(lambda _i: (self._zaehler_setzen(), self.liste_fuellen()))
         filter_.addWidget(self.filter_zeit)
         knopf = QPushButton("Auswertung")
         knopf.setToolTip("Anfragen je Woche, Zeit bis zum Angebot, je Mitarbeiter, Trefferquote")
@@ -834,6 +834,10 @@ class AnfragenSeite(QWidget):
             self.zaehler[key].setText(f"{text}  {z[key]}")
         if getattr(self, "status_knoepfe", None):
             zs = ast.zaehlen(self.akten, self.ich(), self.vertreten(), self.aufgabe)
+            seit = self._erledigt_seit()        # C-2026-003: Zähler „Erledigt“ mit demselben Zeitraum wie die Liste
+            if seit is not None:
+                zs["erledigt"] = sum(1 for a in self.akten if ast.passt("erledigt", a)
+                                     and (a.eingang or datetime.datetime.min) >= seit)
             for key, (text, _t) in ast.FILTER.items():
                 self.status_knoepfe[key].setText(f"{text} {zs[key]}")
         warten = sum(self.dringend(a) for a in self.akten if a.status == ak.NEU)
@@ -871,13 +875,17 @@ class AnfragenSeite(QWidget):
         self.filter_kunde.setCurrentIndex(max(0, self.filter_kunde.findData(alt or "")))
         self.filter_kunde.blockSignals(False)
 
+    def _erledigt_seit(self):
+        """Beginn des Zeitraums (Auswahl „Letzte … Tage“) für Erledigt bzw. None (alle)."""
+        tage = self.filter_zeit.currentData() if hasattr(self, "filter_zeit") else 0
+        return datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
+
     def sichtbare(self):
         tage = self.filter_zeit.currentData() if self.ordner in (ak.ERLEDIGT, ak.AUSSORTIERT) else 0
         seit = datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
         sf = getattr(self, "status_filter", "")
         if sf == "erledigt":
-            tage = self.filter_zeit.currentData()
-            seit = datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
+            seit = self._erledigt_seit()
         elif sf:                        # Zeitraum gilt nur für „Erledigt“, nie für aktive Arbeitslisten (Codex #784)
             seit = None
         liste = ak.filtern(self.akten, None if sf else self.ordner, self.ich(), self.suche.text(),
@@ -971,7 +979,9 @@ class AnfragenSeite(QWidget):
         bis = QDateEdit(QDate(vor.year, vor.month, vor.day))
         bis.setCalendarPopup(True)
         bis.setDisplayFormat("dd.MM.yyyy")
-        grund = QLineEdit(w.get("grund") or "")
+        vers = [v.get("angebot") for v in a.stand.get("versendet") or () if v.get("angebot")]
+        grund = QLineEdit(w.get("grund") or (f"Rückmeldung zu Angebot {', '.join(dict.fromkeys(vers))}" if vers
+                                             else ""))      # C-2026-003 F-2: optionale Wiedervorlage nach Versand
         grund.setPlaceholderText("z. B. Zeichnung Rev. B angefragt")
         form.addRow("Wartet", art)
         form.addRow("Wiedervorlage am", bis)
@@ -1317,7 +1327,10 @@ class AnfragenSeite(QWidget):
                      else "#666" if auf["art"] == aufg.WARTEN else "#2F6FB3")
             kopf = "Wartet" if auf["art"] == aufg.WARTEN else "Nächste Aktion"
             link = (" · <a href='weiter:'>Warten beenden</a>" if s.get("warten")
+                    else " · <a href='warten:'>Wiedervorlage …</a>" if auf["text"].startswith(aufg.WARTEN_VERSENDET)
                     else " · <a href='warten:'>Wartet …</a>")
+            if s.get("versendet") and not s.get("rueckfrage") and not s.get("antwort_offen"):
+                link += " · <a href='antwort:'>Antwort erhalten</a>"     # C-2026-003 F-2: Rückmeldung von Hand
             zeilen.append(f"<span style='color:{farbe}'><b>{kopf}:</b> {e(aufg.text(auf))}</span>{link}")
         if a.geloescht:
             zeilen.append(f"<b style='color:#B42318'>Gelöscht</b> {ak._zeit_text(s['geloescht'])} von "
@@ -1387,6 +1400,11 @@ class AnfragenSeite(QWidget):
                          f"{ak._zeit_text(v['zeit'])}" + (f" an {e(v['an'])}" if v.get("an") else "")
                          + f", Versand nicht bestätigt · <a href='versand:{e(v['angebot'])}'>Versand bestätigen …</a>"
                          + "</p>")
+        for v in s.get("nicht_gesendet") or ():    # C-2026-003 F-2: sichtbar, nie stillschweigend „versendet“
+            teile.append(f"<p style='color:#B3261E'><b>Angebots-Mail {e(v['angebot'])}:</b> als nicht gesendet "
+                         f"markiert am {ak._zeit_text(v.get('zeit_nicht') or v['zeit'])}"
+                         + (f" ({e(v['kuerzel_nicht'])})" if v.get("kuerzel_nicht") else "")
+                         + " · Angebot noch nicht beim Kunden</p>")
         if s["stand"]:
             teile.append(f"<p><b>Bearbeitungsstand:</b> {e(s['stand'])}</p>")
         if s["angebote"]:
