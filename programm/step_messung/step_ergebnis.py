@@ -184,6 +184,10 @@ Versionen von SCHEMA_VERSION:
   Paket K3: je Datei in "genauigkeit" "geometrie" (step_qualitaet.geometrie_art: art B-Rep/facettiert/Netz/
   Flächenmodell/Draht/gemischt/keine Geometrie, arten, kurven, flaechen, verweise, netzbegrenzt, hinweis); ein Körper
   nur aus Dreiecken (tesselliert) ist nicht messbar (Hinweis „nur Netz …“, Prüfstatus fehlerhaft).
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; Vorschub nach der echten Wanddicke): weicht die
+  Materialdicke im Querschnitt von der Wandstärke ab (Träger, Halfenschiene, UPN …), trägt jedes Ende "dicken"
+  {Dicke [mm] als Text: Anteil am Außenumriss} und jede Kontur am Mantel "dicke" [mm] an ihrer Stelle; Teile mit
+  gleichmäßiger Wand ohne diese Felder.
 """
 from datetime import datetime
 
