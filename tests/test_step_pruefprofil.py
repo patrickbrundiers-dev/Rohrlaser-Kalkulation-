@@ -150,6 +150,19 @@ def _():
     assert "netzbegrenzt" in codes and t.qualitaet["pruefumfang"] == "eingeschränkt", codes
 
 
+@fall("TP-1.5b Netzkörper in Mischdatei (Datei nicht netzbegrenzt): Körper trotzdem eingeschränkt (Codex-Befund #782)")
+def _():
+    alt = sq.geometrie_art
+    sq.geometrie_art = lambda daten: dict(alt(daten), art="gemischt", netzbegrenzt=False)   # wie B-Rep + Netz
+    try:
+        t = messen(KURVEN / "G02_RR60x3_Netz.step")[0]
+    finally:
+        sq.geometrie_art = alt
+    assert t.pruefung_datei["geometrie"]["netzbegrenzt"] is False, t.pruefung_datei["geometrie"]
+    codes = {e["code"] for e in t.qualitaet["einschraenkungen"]}
+    assert t.qualitaet["pruefumfang"] == "eingeschränkt" and "netzbegrenzt" in codes, (t.qualitaet["pruefumfang"], codes)
+
+
 @fall("pruefumfang: Einschränkungen und Hinweise je Regel")
 def _():
     u, li = sq.pruefumfang({"eingelesen": "Volumenkörper"})

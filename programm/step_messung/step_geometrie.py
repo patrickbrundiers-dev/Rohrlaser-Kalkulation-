@@ -7357,7 +7357,8 @@ def _datei_pruefung(gel, out):
         q = t.qualitaet
         if q is None:
             continue
-        umfang, liste = step_qualitaet.pruefumfang(q, profil, bool(geo.get("netzbegrenzt")))
+        netz = bool(geo.get("netzbegrenzt")) or t.koerperart == NUR_NETZ or q.get("eingelesen") == NUR_NETZ
+        umfang, liste = step_qualitaet.pruefumfang(q, profil, netz)    # je Körper: Netzkörper auch in Mischdateien
         t.qualitaet = dict(q, pruefumfang=umfang, einschraenkungen=liste)
     zus = step_qualitaet.datei_zusammenfassung(gel.info.get("kopf"), [t.qualitaet for t in out])
     if profil:
