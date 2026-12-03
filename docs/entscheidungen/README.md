@@ -19,6 +19,7 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 | E-11 | Online-Update signiert aus öffentlichem Repository `Rohrlaser-Updates` | 10/2026 | Programm: nur `.rlupdate` (01.12.2026) |
 | E-12 | Claude und GitHub Copilot als zwei Entwickler, Zusammenarbeit nur über GitHub | 02.12.2026 | gilt |
 | E-13 | Merge nur nach Patricks Freigabe je PR | 02.12.2026 | gilt |
+| E-14 | Auslastung und Kalkulation teilen einen Auslastungskern | 03.12.2026 | gilt |
 
 ## E-01 Merge automatisch nach grünem `tests`, Freigabe beim Release
 
@@ -124,3 +125,18 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
   ausdrücklich und mit Eintrag in AGENTS.md. Ruleset unverändert; CODEOWNERS nur als Zuordnung.
 - **Folgen:** Fertige PRs warten auf Patrick. Mögliche Erweiterungen (strict, Diskussionen auflösen, automatisches
   Copilot-Review) sind in `docs/entwicklung/PROZESSE/FREIGABEVERFAHREN.md` vorbereitet und brauchen je eine Freigabe.
+
+## E-14 Auslastung und Kalkulation teilen einen Auslastungskern
+
+- **Kontext:** Seit 11.11.2026 lief die Rohrlaser Auslastung bewusst getrennt („kein gemeinsamer Code außer
+  Rechenkern“, Test R6). Daneben rechnete die Kalkulation eine eigene lesende Auslastung. Auftrag A-2026-005
+  (03.12.2026): die Auslastung als Modul in die Kalkulation, die eigenständige Auslastung bleibt.
+- **Entscheidung (Patrick 03.12.2026, „Alle Empfehlungen“ D-1 bis D-7):** Eine Auslastungsanwendung mit einem
+  gemeinsamen Kern im Paket `programm/rl_auslastung`, zwei Starthüllen (Seitenleiste der Kalkulation, eigene .exe).
+  Daten als eigenes Schema in der PostgreSQL der Kalkulation, Mehrplatz nur im Serverbetrieb (D-1). Die Seite
+  *Fertigung → Auslastung* geht im Modul auf (D-2). Eine Rechteprüfung im Kern (D-3). Übergabe weiter automatisch
+  beim Beauftragen (D-4). Reihe 3.x bleibt als Auslastungsmodul-Version (D-5). Terminvorschlag nutzt die Kapazität
+  des Kerns erst nach Befund (D-6). Beide Programme im Sammel-Release `paket.yml` (D-7).
+- **Folgen:** Fachliche Änderungen nur im Kern; die Kalkulation lädt ihn nur über einen Einstieg; keine Kopien
+  (`tests/test_auslastung_kern.py`). Ein Versionsmanifest aus dem Quellstand weist den gemeinsamen Stand nach.
+  Konzept: `docs/entwicklung/KI_BERICHTE/ANALYSEN/A-2026-005_Paket2_Zielarchitektur_Auslastung.md`.

@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.626", "<b>Laserzeit nach der echten Wanddicke je Schnitt</b>: Die Schneiddaten galten bisher für die größte "
+    ["0.9.627", "<b>Laserzeit nach der echten Wanddicke je Schnitt</b>: Die Schneiddaten galten bisher für die größte "
                 "Wand des Profils, beim Träger also überall die Flanschdicke. Jetzt misst der STEP-Import an jedem "
                 "Ende und an jeder Kontur die Dicke an der Stelle; weicht sie um mehr als 0,3 mm ab, läuft der "
                 "Abschnitt mit Vorschub und Einstich seiner Dicke (dünner schneller, dicker langsamer, 3D: Dicke ÷ "
@@ -29,6 +29,12 @@ NEUERUNGEN = [
                 "30,8 s. Rohre mit gleicher Wand und ältere Angebote ohne neue Messung bleiben gleich. Spalte jetzt "
                 "„davon Wanddicke je Schnitt“.",
      "Laserzeit je Schnitt nach der echten Wanddicke aus der STEP"],
+    ["0.9.626", "<b>Kalkulation und Rohrlaser Auslastung mit gemeinsamem Versionsstand</b> (Vorbereitung für die "
+                "Auslastung als Modul in der Kalkulation): Hilfe → Über zeigt jetzt zusätzlich die Version des "
+                "Auslastungskerns mit Commit und Build, z. B. „Auslastung 3.16.0 · Commit 1a2b3c4“. Dieselbe Angabe "
+                "steht in der Rohrlaser Auslastung im Reiter Hilfe. Beide Programme werden aus demselben Stand gebaut; "
+                "ein Versionsmanifest im Programm hält das fest. Sonst ändert sich an der Bedienung nichts.",
+     "Hilfe → Über zeigt die Version des Auslastungskerns (gemeinsamer Stand mit der Rohrlaser Auslastung)."],
     ["0.9.625", "<b>Anfragen: keine liegen gebliebenen Anfragen</b>: Jede offene Anfrage zeigt im Kopf ihre nächste "
                 "Aktion (Übernehmen, Kalkulieren, Angebot senden, Nachfassen) mit Zuständigem, Frist in Arbeitstagen "
                 "und Eskalation, oder ausdrücklich, worauf sie wartet (Kunde, intern, Lieferant) mit Wiedervorlage. "
