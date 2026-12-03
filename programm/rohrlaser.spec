@@ -10,6 +10,11 @@ from PyInstaller.utils.hooks import collect_submodules
 
 sys.path.insert(0, SPECPATH)
 from versionsinfo import versionsinfo  # noqa: E402
+from rohrlaser import versionsmanifest  # noqa: E402
+
+# Versionsmanifest (A-2026-005 Paket 3, E-14): Produkt- und Auslastungsversion, Commit, Build, Schemastände aus dem
+# Quellstand; liegt im Programm neben rohrlaser/versionsmanifest.py (Anzeige Hilfe → Über, Vergleich im Release-Lauf)
+MANIFEST = versionsmanifest.schreiben(os.path.join(workpath, versionsmanifest.DATEI))
 
 # reportlab lädt die Barcode-Module (code128, code39, usps …) über Namen nach, PyInstaller sieht sie nicht: alle
 # mitnehmen, sonst bricht das Etiketten-PDF mit „No module named reportlab.graphics.barcode.code128“ ab (0.9.231)
@@ -17,6 +22,7 @@ BARCODE = [m for m in collect_submodules("reportlab.graphics.barcode") if not m.
 
 a = Analysis([os.path.join(SPECPATH, "start.py")], pathex=[SPECPATH],
              binaries=[], datas=[(os.path.join(SPECPATH, "rohrlaser", "rp_profile.json"), "rohrlaser"),
+                                 (str(MANIFEST), "rohrlaser"),
                                  (os.path.join(SPECPATH, "rohrlaser", "Lizenzbedingungen.txt"), "rohrlaser"),
                                  (os.path.join(SPECPATH, "rohrlaser", "plz_geo.json"), "rohrlaser"),
                                  (os.path.join(SPECPATH, "rohrlaser", "schriften"), "rohrlaser/schriften"),

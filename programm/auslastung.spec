@@ -13,13 +13,18 @@ import sys
 
 sys.path.insert(0, SPECPATH)
 import versionsinfo as vi  # noqa: E402
+from rohrlaser import versionsmanifest  # noqa: E402
+
+# Versionsmanifest (A-2026-005 Paket 3, E-14): dieselben Werte wie im Paket der Kalkulation aus demselben Quellstand
+MANIFEST = versionsmanifest.schreiben(os.path.join(workpath, versionsmanifest.DATEI))
 
 VERSION = re.search(r'VERSION = "([^"]+)"', open(os.path.join(SPECPATH, "rl_auslastung", "__init__.py"),
                                                  encoding="utf-8").read()).group(1)
 vi.version = lambda: VERSION            # eigene Versionsnummer, nicht die der Kalkulation
 vi.PRODUKT = "NexTube Auslastung"
 
-a = Analysis([os.path.join(SPECPATH, "start_auslastung.py")], pathex=[SPECPATH], binaries=[], datas=[(os.path.join(SPECPATH, "rohrlaser", "bilder"), "rohrlaser/bilder")],
+a = Analysis([os.path.join(SPECPATH, "start_auslastung.py")], pathex=[SPECPATH], binaries=[], datas=[(os.path.join(SPECPATH, "rohrlaser", "bilder"), "rohrlaser/bilder"),
+                                                                                                      (str(MANIFEST), "rohrlaser")],
              # rohrlaser.auslastung / etiketten / qt_slots: nur in Funktionen der Kalkulation nachgeladen, hier nie;
              # rohrlaser.datenbank: nur in datenspeicher.umstellen/zurueck der Kalkulation nachgeladen, hier nie;
              # rechnen, teilen, server_*, verbindung_waechter, pruef_wiederherstellung, dokumente_sicherung, pg_abbild:
@@ -46,7 +51,8 @@ fremd = [n for n, *_ in a.pure if n.startswith("rohrlaser.") and n not in (
     "rohrlaser.zugangsschutz",                                      # pg_lokal: Zugang zur lokalen PostgreSQL
     "rohrlaser.protokoll",                                          # datenspeicher.server: Selbstheilung ins Protokoll
     "rohrlaser.ereignis_verteiler", "rohrlaser.leerhinweis",        # stil/mausrad: ein Ereignisfilter, Leerhinweise
-    "rohrlaser.geister")]                                           # stil: losgelöste Knöpfe, Tooltip-Reste (27.11.)
+    "rohrlaser.geister",                                            # stil: losgelöste Knöpfe, Tooltip-Reste (27.11.)
+    "rohrlaser.versionsmanifest")]                                  # gemeinsame Version/Commit (A-2026-005, E-14)
 if fremd:
     raise SystemExit("auslastung.spec: das Programm zieht Module der Kalkulation mit: " + ", ".join(fremd))
 pyz = PYZ(a.pure)

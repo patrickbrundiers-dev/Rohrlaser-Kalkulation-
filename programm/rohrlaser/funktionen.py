@@ -126,8 +126,63 @@ INTELLIGENZ = (LERNEN, REGELVORSCHLAEGE, PREIS_HINWEISE, CHANCE)     # eigener A
 DATEI_ODER = {"Lernzentrale …": (LERNEN, REGELVORSCHLAEGE), "Produktionsdaten-Intelligenz …": (LERNEN,)}
 FUNKTION = {f.name: f for f in FUNKTIONEN}
 
+# Bereiche mit eigenem Schalter (A-2026-004 Ergänzung A, Patrick 03.12.2026: ausgeschaltete Module sind nirgends zu
+# sehen, eine zentrale Quelle). Gleiche Einstellungsnamen und Vorgaben wie bisher, keine Datenänderung.
+# reiter = Seiten des Hauptfensters (Attribute), einstellungen = Einstellungen, die nur zu diesem Bereich gehören und mit
+# ihm aus Einstellungsseiten und Befehlssuche verschwinden (der Schalter selbst bleibt auf der Seite Funktionen),
+# voraus = Bereiche, ohne die dieser nichts zeigt (Reststücke gibt es nur mit Lager, wie rechnen.reste_an).
+Bereich = namedtuple("Bereich", "name titel text vorgabe reiter einstellungen voraus", defaults=((), (), ()))
+AUFTRAEGE, VERSAND, FERTIGUNG, LAGER, RESTE = ("auftraege_aktiv", "versand_aktiv", "fertigung_aktiv", "lager_aktiv",
+                                              "reste_aktiv")
+RAHMEN, AUSTAUSCH, ANFRAGEN = "rahmen_aktiv", "austausch_aktiv", "anfragen_verwaltung"
+BEREICHE = (
+    Bereich(AUFTRAEGE, "Aufträge und Produktion",
+            "Seiten Aufträge, Produktion und Auswertungen, „Auftrag übergeben …“, Aufträge beim Kunden und die "
+            "Kennzahlen der Aufträge auf der Startseite", "ja", ("auftraege", "produktion", "auswertung"),
+            ("auftrag_nach_beauftragt", "produktionsschritte", "auftrag_letzte_nummer")),
+    Bereich(RAHMEN, "Rahmenaufträge und Abrufe", "Seite Rahmenaufträge und „Rahmenauftrag aus Angebot …“", "ja",
+            ("rahmen",)),
+    Bereich(VERSAND, "Versand und Palettenschein", "Seite Versand und der Palettenschein", "ja", ("versand",),
+            ("palettenschein_werkstatt", "versand_schritte")),
+    Bereich(FERTIGUNG, "Fertigung", "Seite Fertigung (Status beauftragter Angebote, Rückmeldung per Scan)", "ja",
+            ("fertigung",), ("fertigung_status", "rueckmeldung_schritte")),
+    Bereich(LAGER, "Lager", "Seite Lager, „Lager“ in Menüs und Werkzeugleiste, Füllteile und die Reststücke", "nein",
+            ("lager",), ("fuellteile", RESTE)),
+    Bereich(RESTE, "Reststücke", "Reststücke lagern und wieder einplanen (nur mit Lager)", "nein", (),
+            ("rest_min_laenge", "rest_min_nutz", "restwert_anteil"), (LAGER,)),
+    Bereich(ANFRAGEN, "Anfrageverwaltung",
+            "Seite Anfragen, Anfragen auf der Startseite (Karte und Kennzahlen), die Anzeige über der Taskleiste und "
+            "die Einstellungen der Anfragen", "ja", ("anfragen_seite",),
+            ("anfragen_sortierung", "anfrage_zuweisen", "anfragen_ohne_step", "anfragen_nachfassen_tage",
+             "anfrage_vormessen", "anfragen_anzeige")),
+    Bereich(AUSTAUSCH, "Austausch", "Seite Austausch und „Dateien im Austausch“", "ja", ("austausch",)),
+)
+BEREICH = {b.name: b for b in BEREICHE}
+
 # Schon vorhandene Schalter, die die Seite Funktionen zusätzlich zeigt (Frage 5a: auch am alten Platz)
-VORHANDEN = ("versand_aktiv", "fertigung_aktiv", "lager_aktiv", "reste_aktiv", "pdf_zeichnung")
+VORHANDEN = tuple(b.name for b in BEREICHE) + ("pdf_zeichnung",)
+SCHALTER = {**FUNKTION, **BEREICH}      # alles, was die Seite Funktionen mit Erklärung zeigt
+# Seiten des Hauptfensters, die ein Schalter mitnimmt (Reiter, Seitenleiste, Aktionen, direkte Aufrufe)
+REITER = {**{f.reiter: f.name for f in FUNKTIONEN if f.reiter},
+          **{r: b.name for b in BEREICHE for r in b.reiter}}
+# Einstellungen auf allgemeinen Seiten, die nur zu einer Funktion gehören (die Seiten in Funktion.seiten fallen ganz weg)
+FUNKTION_EINSTELLUNGEN = {
+    "funktion_zukauf": ("aufschlag_zukauf", "zukauf_aufschlag", "zukauf_preissprung", "step_zukauf_begriffe"),
+    "funktion_vergleich": ("vergleich_schwelle_anteil", "vergleich_schwelle_eur"),
+    "funktion_onlinepreise": ("online_veraltet_tage", "online_sprung"),
+    "funktion_materialanfrage": ("anfrage_outlook_signatur", "anfrage_signatur"),
+    "funktion_co2": ("co2_strom", "co2_kw"),
+    "funktion_muster": ("muster_hinweis", "muster_frist"),
+    "funktion_abruf": ("abruf_lagerzins", "abruf_laufzeit", "abruf_klausel", "abruf_text", "abruf_text_klausel",
+                       "abruf_text_lager", "abruf_text_muster"),
+    "funktion_ab": ("ab_text", "ab_text_en", "ab_nummer"),
+    "funktion_nachkalkulation": ("nachkalk_schwelle",),
+    "funktion_etiketten": ("etikett_format",),
+    "funktion_reklamation": ("reklamation_fehlerarten",),
+}
+# Einstellung -> Schalter, zu dem sie gehört (Einstellungsseiten, Befehlssuche)
+EINSTELLUNG_ZU = {**{n: f for f, namen in FUNKTION_EINSTELLUNGEN.items() for n in namen},
+                  **{n: b.name for b in BEREICHE for n in b.einstellungen}}
 
 _db = None
 
@@ -149,9 +204,24 @@ def an(name, db=None):
     try:
         if name == WIEDERVORLAGE and d.einstellung(NACHFASSEN) == "nein":
             return False        # „Nachfassen und Wiedervorlage“ aus nimmt die Wiedervorlage mit (wie bisher)
+        b = BEREICH.get(name)
+        if b is not None:       # Bereich: leer = Vorgabe (Lager und Reststücke wie bisher nur mit „ja“)
+            return (d.einstellung(name) or b.vorgabe) != "nein" and all(an(v, d) for v in b.voraus)
         return d.einstellung(name) != "nein"
     except Exception:           # geschlossene Datenbank (Programmende): nichts ausblenden
         return True
+
+
+def reiter_an(attr, db=None):
+    """Seite des Hauptfensters (Attributname, z. B. „lager“) laut Schaltern sichtbar? Rechte prüft rollen zusätzlich."""
+    name = REITER.get(attr)
+    return name is None or an(name, db)
+
+
+def einstellung_an(name, db=None):
+    """Einstellung in Einstellungsseiten und Befehlssuche zeigen? Aus, wenn ihr Bereich ausgeschaltet ist."""
+    zu = EINSTELLUNG_ZU.get(name)
+    return zu is None or an(zu, db)
 
 
 def zukauf_stamm(db=None):
@@ -160,8 +230,26 @@ def zukauf_stamm(db=None):
 
 
 def seite_an(schluessel, db=None):
-    """Seite der Einstellungen sichtbar? Aus, wenn eine ausgeschaltete Funktion sie mitnimmt."""
-    return all(an(f.name, db) for f in FUNKTIONEN if schluessel in f.seiten)
+    """Seite der Einstellungen sichtbar? Aus, wenn eine ausgeschaltete Funktion sie mitnimmt oder ausgeschaltete
+    Bereiche alle ihre Einstellungen (Schalter der Bereiche stehen dann nur noch auf der Seite Funktionen)."""
+    if not all(an(f.name, db) for f in FUNKTIONEN if schluessel in f.seiten):
+        return False
+    if schluessel == "e_funktionen":
+        return True
+    from . import einstellungen_ordnung
+    s = einstellungen_ordnung.SEITE.get(schluessel)
+    if s is None:
+        return True
+    namen = [n for a in s.abschnitte for n in a.namen]
+    return not namen or any(einstellung_zeigen(n, schluessel, db) for n in namen)
+
+
+def einstellung_zeigen(name, seite, db=None):
+    """Einstellung auf dieser Seite der Einstellungen zeigen? Schalter eines ausgeschalteten Bereichs nur noch auf der
+    Seite Funktionen (dort schaltet man ihn wieder ein); ein abhängiger Schalter (Reststücke) nur mit seinem Bereich."""
+    if seite == "e_funktionen":
+        return einstellung_an(name, db)
+    return einstellung_an(name, db) and (name not in BEREICH or an(name, db))
 
 
 def datei_an(text, db=None):
