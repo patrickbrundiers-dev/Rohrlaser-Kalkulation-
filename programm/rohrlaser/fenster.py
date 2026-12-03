@@ -5082,6 +5082,7 @@ class Hauptfenster(QMainWindow):
                 self.reiter.setTabVisible(i, funktionen.reiter_an(name, self.db) and (
                     bereich is None or rollen.darf(self.db, bereich, rollen.SEHEN)))
         self.auftraege.rechte_anwenden()
+        self.auftraege.knopf["austausch"].setVisible(funktionen.an(funktionen.AUSTAUSCH, self.db))
         if hasattr(self, "start"):
             self.start.rolle_anwenden()
         if hasattr(self, "meine_leiste"):       # Leiste des (neu) angemeldeten Benutzers, Funktionen ein/aus
@@ -6098,8 +6099,7 @@ class Hauptfenster(QMainWindow):
         seite = getattr(self, "austausch", None)
         if seite is None:
             return None
-        if self.db.einstellung("austausch_aktiv") == "nein":
-            self.meldung("Der Austauschordner ist ausgeschaltet (Einstellungen → Gemeinsamer Ordner).", fehler=True)
+        if not funktionen.an(funktionen.AUSTAUSCH, self.db):      # ausgeschaltet: direkter Aufruf tut nichts
             return None
         self.reiter.setCurrentWidget(seite)
         return seite.zeige_zuordnung(kundennr=kundennr, angebot=angebot, auftrag=auftrag, titel=titel)

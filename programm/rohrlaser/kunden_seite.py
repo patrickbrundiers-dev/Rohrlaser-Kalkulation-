@@ -598,7 +598,10 @@ class Profil(QWidget):
                 ("Ordner öffnen", "Dokumentenordner des Kunden im Explorer", self.ordner_oeffnen, "ordner"),
                 ("Dateien im Austausch", "Alle Dateien des Kunden im Austauschordner (laut Zuordnung)",
                  self.austausch_zeigen, "ordner")):
-            zeile.addWidget(_knopf(text, tipp, aktion, sym))
+            k = _knopf(text, tipp, aktion, sym)
+            zeile.addWidget(k)
+            if aktion == self.austausch_zeigen:
+                self.knopf_austausch = k        # Austausch aus: ausgeblendet (funktionen_anwenden)
         self.dok_ort = _grau()
         zeile.addWidget(self.dok_ort, 1)
         lay.addLayout(zeile)
@@ -1442,6 +1445,7 @@ class KundenBereich(QWidget):
             if it.data(Qt.UserRole) == "auftraege":
                 it.setHidden(not an)
         self.profil.auftraege_anwenden(an)
+        self.profil.knopf_austausch.setVisible(funktionen.an(funktionen.AUSTAUSCH, self.db))
         spalte = [n for n, _ in SPALTEN].index("n_auftraege")
         for u in (self.uebersicht, self.archiv):
             u.ansicht.setColumnHidden(spalte, not an)
