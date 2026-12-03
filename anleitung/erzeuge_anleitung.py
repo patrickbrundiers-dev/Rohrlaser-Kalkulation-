@@ -1878,6 +1878,29 @@ def kapitel_angebote(i):
             "Aktion rechnet das Programm jedes Mal aus dem Verlauf, darum ist sie nach jedem Neustart und an jedem "
             "Platz gleich.")
 
+    i.abschnitt("Arbeitsliste, Sicherheitszeichen und Rückstau", marke="anfrage_arbeitsliste")
+    i.text("Die Leiste <b>Arbeitsliste</b> über den Schnellfiltern beantwortet die täglichen Fragen mit einem Klick "
+           "und zeigt je Frage die Zahl der Anfragen. Erkannte Angaben tragen überall dieselben Zeichen ✓ ? !, und "
+           "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.629).", kurz=True)
+    i.genauer()
+    i.liste("<b>Arbeitsliste</b>: <i>Neu</i> (noch nicht übernommen), <i>Meine</i> (mir zugewiesen oder von mir "
+            "bearbeitet, auch die eines abwesenden Kollegen, den ich vertrete), <i>Prüfbedürftig</i> (Kunde nicht "
+            "sicher, Mail-Art unklar, ähnliche oder doppelte Mail, Virus-Befund), <i>Kalkulation</i> (in Bearbeitung: "
+            "kalkulieren oder Angebot senden), <i>Warten</i> (wartet auf Kunde, intern oder Lieferant), "
+            "<i>Überfällig</i> (nächste Aktion überfällig) und <i>Erledigt</i>. Ein Klick zeigt die Anfragen über "
+            "alle Ordner hinweg, ein zweiter Klick oder ein Klick auf einen Ordner (Neu, In Bearbeitung …) führt "
+            "zurück. Gelöschte und „Keine Anfrage“ zählen nie mit. Suche, Auswahlfelder und Schnellfilter wirken "
+            "zusätzlich.",
+            "<b>Sicherheitszeichen</b>: <font color='#2F7D4F'>✓ sicher</font> (auch eindeutig erkannt oder von "
+            "Hand bestätigt), <font color='#A66A00'>? prüfen</font> (wahrscheinlich), "
+            "<font color='#B42318'>! unsicher</font> (unklar, mehrdeutig, nicht erkannt). Gleich bei Kunde, "
+            "Mail-Art, technischen Angaben und erkannten Werten.",
+            "<b>Rückstau aus Outlook</b>: Je Abruf kommen höchstens 50 neue Mails. Liegen mehr im Posteingang, zeigt "
+            "die Outlook-Zeile oben „noch … Mail(s) im Posteingang (kommen mit den nächsten Abrufen)“, Mails, deren "
+            "Akte nicht angelegt werden konnte, „… warten auf erneuten Versuch (nächster 09:15)“. Die Zeile ist dann "
+            "gelb; <i>Erneut verarbeiten</i> holt sofort weiter ab. Es geht keine Mail verloren: sie bleibt in "
+            "Outlook, bis ihre Akte angelegt ist.")
+
     i.abschnitt("Rückfrage nachfassen, Wichtig zuerst und Erkennung je Woche", marke="anfrage_stufe2")
     i.text("Wartet eine <b>Rückfrage</b> an den Kunden zu lange auf Antwort, erinnert das Programm daran. "
            "<b>Wichtig zuerst</b> sortiert die Liste nach Frist, Priorität, Mail-Art, Kunde und Menge und zeigt die "
@@ -5073,11 +5096,11 @@ def kapitel_step(i):
             "Blech (keine Blechform) oder ein Frästeil als Profil (kein gleichbleibender Querschnitt: dann "
             "<i>Von Hand nachtragen</i>). Hat eine Regel ein solches Teil gewählt (z. B. <i>Klotz → Frästeil</i>), "
             "heißt das Merkmal <i>nicht erkannt, Maße aus dem Hüllquader</i>.",
-            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.629): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
+            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.630): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
             "das Programm je Art; wechselst du zurück, sind sie wieder da. Rechtsklick → <b>Art</b> → <i>Letzte "
             "Änderung zurücknehmen</i> bzw. <i>Automatische Erkennung wiederherstellen</i> (wieder die gemessene "
             "Art).",
-            "<b>Fenster Klassifizierung</b> (seit 0.9.629): Rechtsklick → <b>Art</b> → <i>Klassifizierung …</i> "
+            "<b>Fenster Klassifizierung</b> (seit 0.9.630): Rechtsklick → <b>Art</b> → <i>Klassifizierung …</i> "
             "zeigt oben, was das Teil jetzt ist (<i>Klasse – Unterart</i>, z. B. <i>Blech – Kantteil</i>) und woher: "
             "<i>automatisch erkannt</i>, <i>von Hand</i>, <i>wie gelernt</i>, <i>Normteil laut Name</i>, "
             "<i>Näherung (Maße aus dem Hüllquader)</i> oder <i>prüfen</i>, dazu den Grund. Darunter stehen alle drei "
@@ -5694,7 +5717,7 @@ def kapitel_step(i):
             "Sonderprofil, Offenes Profil, Rohrlaser-Baugruppe, Blechteil, Frästeil, Drehteil, Sonstiges Bauteil.",
             "<b>Erkennung</b> als Wort: <i>sicher</i> (grün), <i>prüfen</i> (gelb) oder <i>unsicher</i> (rot), mit den "
             "Gründen (z. B. „Wandstärke unsicher“, „Gewinde-Vorschlag prüfen“). Unsichere Teile bleiben gelb und "
-            "werden nie unbemerkt übernommen. Seit 0.9.629 stehen dort keine Prozentzahlen mehr: die Werte sind "
+            "werden nie unbemerkt übernommen. Seit 0.9.630 stehen dort keine Prozentzahlen mehr: die Werte sind "
             "feste Stufen je Fall und nicht an echten Teilen geeicht, eine Zahl wie „96 %“ täuschte eine Genauigkeit "
             "vor, die es nicht gibt.",
             "Im Infofeld unter der 3D-Ansicht steht <b>Erkennung:</b> Kategorie, Konfidenz und die erkannten "
@@ -6127,7 +6150,7 @@ def kapitel_step(i):
             "unsicher, blau reparierbar, rot fehlerhaft, dunkelgrau ausgeschlossene Normteile); auffällige Körper "
             "stehen auch im Baum farbig, und beim Anklicken zeigt das Feld Erkennung Toleranz, Fehler, Reparatur-Probe "
             "und den Abgleich mit den Prüfwerten des CAD (siehe [[geometriepruefung]]). <b>Farben nach Art</b> "
-            "(seit 0.9.629) färbt die Gesamtansicht nach der Klassifizierung: blau Rohr/Profil, grün Blech/Kantteil, "
+            "(seit 0.9.630) färbt die Gesamtansicht nach der Klassifizierung: blau Rohr/Profil, grün Blech/Kantteil, "
             "gelb Dreh-/Frästeil, dunkelgrau Normteile, <b>orange</b> von Hand geänderte Art, <b>violett</b> "
             "Näherung aus dem Hüllquader; die Legende steht in der Ansicht. Es gilt immer nur eine der beiden "
             "Färbungen.",
@@ -16658,7 +16681,7 @@ def kapitel_zukauf(i):
             "Norm ISO 4032, Größe M10).",
             "Festigkeit und Oberfläche zählen nur, wenn beide Seiten sie nennen; Größe und Länge müssen gleich sein.")
     i.abschnitt("Normteilkatalog (Familien, Größen, Maße)", marke="normteilkatalog")
-    i.text("Seit 0.9.629: Knopf <b>Normteilkatalog …</b> unter Zukaufartikel → Artikel. Der Katalog ist die "
+    i.text("Seit 0.9.630: Knopf <b>Normteilkatalog …</b> unter Zukaufartikel → Artikel. Der Katalog ist die "
            "<b>technische Referenz</b> der Normteile; Preis und Lieferant bleiben beim Zukaufartikel. Er ist am Anfang "
            "leer: das Programm bringt <b>keine Normmaße</b> mit und lädt nichts aus dem Internet.", kurz=True)
     i.liste("<b>Familie</b> (feste ID <i>NF-000001</i>): Kategorie, Normfamilie (DIN, EN, ISO, Werk), Normnummer, "
