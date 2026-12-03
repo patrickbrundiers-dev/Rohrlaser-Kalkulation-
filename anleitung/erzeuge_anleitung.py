@@ -13725,7 +13725,9 @@ def kapitel_einstellungen(i):
            "(Aufträge aus: kein „Aufträge des Kunden“, keine Spalte Aufträge). Tastenkürzel und Verknüpfungen auf "
            "einen ausgeschalteten Bereich tun nichts. Rechte der Benutzer gelten zusätzlich: Ein eingeschalteter "
            "Bereich bleibt für Benutzer ohne Recht verborgen. Daten bleiben gespeichert; Einschalten zeigt alles "
-           "wieder. Reststücke gibt es nur mit Lager.")
+           "wieder. Reststücke gibt es nur mit Lager. Neu auf der Seite Funktionen und beim Thema: <i>Anfrageverwaltung "
+           "verwenden</i> (Ablage und Teilen → Anfragen) und <i>Seite Rahmenaufträge verwenden</i> (Fertigung → "
+           "Aufträge).")
     i.tabelle(["Bereich", "Was beim Ausschalten verschwindet"],
               [[b.titel, b.text] for b in funktionen.BEREICHE], [55 * mm, BREITE - 55 * mm])
     i.abschnitt("Alle Einstellungen", marke="alle_einstellungen")
