@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.627", "<b>Kalkulation und Rohrlaser Auslastung mit gemeinsamem Versionsstand</b> (Vorbereitung für die "
+                "Auslastung als Modul in der Kalkulation): Hilfe → Über zeigt jetzt zusätzlich die Version des "
+                "Auslastungskerns mit Commit und Build, z. B. „Auslastung 3.16.0 · Commit 1a2b3c4“. Dieselbe Angabe "
+                "steht in der Rohrlaser Auslastung im Reiter Hilfe. Beide Programme werden aus demselben Stand gebaut; "
+                "ein Versionsmanifest im Programm hält das fest. Sonst ändert sich an der Bedienung nichts.",
+     "Hilfe → Über zeigt die Version des Auslastungskerns (gemeinsamer Stand mit der Rohrlaser Auslastung)."],
     ["0.9.618", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
                 "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
                 "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "

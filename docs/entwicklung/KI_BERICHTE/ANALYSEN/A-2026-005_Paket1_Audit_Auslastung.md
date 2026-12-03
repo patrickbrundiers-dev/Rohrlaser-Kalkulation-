@@ -128,7 +128,7 @@ Kalkulation außer über `Rueckmeldung.csv`.
 ```
 
 Gemeinsam ist heute nur Code aus `rohrlaser` (Rechenkern, Grafik, Lizenz, Update, Datenbankschicht); die Grenze
-erzwingen Test R6 (`tests/test_rl_auslastung.py:2126-2136`) und die Positivliste in `auslastung.spec`.
+erzwingen Test R6 (`tests/test_rl_auslastung.py`, Abschnitt R6 ab Zeile 2126) und die Positivliste in `auslastung.spec`.
 
 ## 4. Datenfluss heute
 

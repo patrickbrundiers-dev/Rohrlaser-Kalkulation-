@@ -139,7 +139,7 @@ gleicher Auswertung:
  "schema_kalkulation": 1xx, "schema_auslastung": 23, "kompatibel_auslastung_db": [23, 23]}
 ```
 
-Erzeugt von einem Werkzeug `programm/versionsmanifest.py` aus `git rev-parse HEAD`, den beiden `VERSION`-Konstanten
+Erzeugt von `programm/rohrlaser/versionsmanifest.py` (Paket 3) aus `git rev-parse HEAD`, den beiden `VERSION`-Konstanten
 und den Schema-Konstanten. Anzeige: Kalkulation (Info/Update-Center) „Auslastung 3.16.0 · Commit abc1234“,
 eigenständige Auslastung (Titel/Hilfe) „Auslastung 3.16.0 · Commit abc1234“.
 
