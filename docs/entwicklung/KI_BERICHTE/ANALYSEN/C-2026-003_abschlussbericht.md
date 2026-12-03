@@ -1,7 +1,7 @@
 # C-2026-003 Abschlussbericht: Anfrageverwaltung – Abschlussprüfung, Wiederanlauf-Härtung, Wiedervorlage
 
 Stand 03.12.2026, Branch `claude/anfragen-abschlusspruefung` (PR #786), aufgesetzt auf #784 (Kette #774–#784).
-Version 0.9.629 (main + 1 vor dem Merge), kein Release. Keine Schemaänderung, keine Internet-/Cloud-Aufrufe, keine
+Version 0.9.630 (main + 1 vor dem Merge), kein Release. Keine Schemaänderung, keine Internet-/Cloud-Aufrufe, keine
 Änderung an STEP-Import, Abwicklungskern oder Kalkulationslogik. Alle Tests mit erfundenen Daten.
 
 ## 1. Kurzfassung
