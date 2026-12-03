@@ -502,7 +502,7 @@ def kontur_umstellen(e, profil):
     neu_text = messprofil_text(profil.get("form"), profil.get("a"), profil.get("b"), profil.get("wand"))
     if art in FORMEL_ARTEN and _z(e.get("gemessen")) > 0:
         alt = _z(e["gemessen"])
-        z = {k_: v for k_, v in e.items() if k_ not in ("gemessen", "huelle_gemessen")}
+        z = {k_: v for k_, v in e.items() if k_ not in ("gemessen", "huelle_gemessen", "dicke")}
         z["messprofil"] = neu_text
         try:
             lg = kontur(z)[0]
@@ -517,7 +517,7 @@ def kontur_umstellen(e, profil):
             return e, None
         punkte_, f_lg, f_h, seite, q = um
         alt = _z(e.get("gemessen")) or _z(e.get("laenge"))
-        z = {k_: v for k_, v in e.items() if k_ not in ("gemessen", "huelle_gemessen", "seite", "q")}
+        z = {k_: v for k_, v in e.items() if k_ not in ("gemessen", "huelle_gemessen", "seite", "q", "dicke")}
         z.update(umriss=punkte_, laenge=round(alt * f_lg, 1), messprofil=neu_text)
         h = _z(e.get("huelle_gemessen")) or _z(e.get("huelle"))
         if h:
