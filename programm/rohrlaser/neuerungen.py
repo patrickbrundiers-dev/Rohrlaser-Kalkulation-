@@ -31,9 +31,11 @@ NEUERUNGEN = [
                 "<i>Klassifizierung …</i> zeigt Klasse – Unterart, Herkunft (automatisch, von Hand, gelernt, Normteil "
                 "laut Name, Näherung), alle Klassen mit Grund und den Verlauf. STEP-Viewer: <i>Farben nach Art</i> mit "
                 "Legende. Die Importanalyse zeigt die Erkennung als <i>sicher/prüfen/unsicher</i> statt einer "
-                "Prozentzahl, die nicht geeicht war.",
+                "Prozentzahl, die nicht geeicht war. <b>Normteilkatalog</b> (Zukaufartikel → Artikel → <i>Normteilkatalog "
+                "…</i>): Familien und Größen mit Maßen, Toleranzen, Aliassen und Verlauf, Import/Export mit Vorschau; "
+                "startet leer, Maße nur mit Quelle ([[normteilkatalog]]).",
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
-     "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent"],
+     "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog"],
     ["0.9.628", "<b>Anfragen aus Outlook: schneller bei vielen Mails</b>: Jeder Abruf las bisher jede schon "
                 "angelegte Anfrage neu ein, nur um zu prüfen, ob sich in Outlook die Mitarbeiter-Kategorie geändert "
                 "hat. Mit vielen Anfragen wurde dadurch jeder Abruf langsamer. Jetzt wird nur noch die Anfrage "

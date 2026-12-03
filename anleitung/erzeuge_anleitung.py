@@ -16657,6 +16657,32 @@ def kapitel_zukauf(i):
             "<b>Preise aus CSV …</b> ordnet über die Merkmale zu (<i>Sechskantmutter DIN 934 M10</i> = Artikel mit "
             "Norm ISO 4032, Größe M10).",
             "Festigkeit und Oberfläche zählen nur, wenn beide Seiten sie nennen; Größe und Länge müssen gleich sein.")
+    i.abschnitt("Normteilkatalog (Familien, Größen, Maße)", marke="normteilkatalog")
+    i.text("Seit 0.9.629: Knopf <b>Normteilkatalog …</b> unter Zukaufartikel → Artikel. Der Katalog ist die "
+           "<b>technische Referenz</b> der Normteile; Preis und Lieferant bleiben beim Zukaufartikel. Er ist am Anfang "
+           "leer: das Programm bringt <b>keine Normmaße</b> mit und lädt nichts aus dem Internet.", kurz=True)
+    i.liste("<b>Familie</b> (feste ID <i>NF-000001</i>): Kategorie, Normfamilie (DIN, EN, ISO, Werk), Normnummer, "
+            "Teil/Blatt, Ausgabe, Bezeichnung und die <b>Parameter</b> (z. B. d, l, s) mit Einheit, Toleranz plus/minus "
+            "und Pflicht. Status aktiv, veraltet, ersetzt (mit <i>ersetzt durch</i>) oder gesperrt.",
+            "<b>Variante</b> (feste ID <i>NV-000001</i>): Größe, die Maße je Parameter, Werkstoff, Festigkeit, "
+            "Oberfläche und die Nummer des Zukaufartikels. <b>Maße nur mit Quelle</b> (Norm mit Ausgabe, "
+            "Referenz-STEP, Hersteller), sonst wird nicht gespeichert. Fehlt ein Pflichtmaß, steht die Variante auf "
+            "<i>Maße fehlen</i>, mit allen Pflichtmaßen auf <i>aktiv</i>.",
+            "Unter <b>Varianten der Familie</b> stehen alle Größen mit ihren Maßen; oben filtern Suche, Kategorie, "
+            "Status und <i>nur „Maße fehlen“</i>.",
+            "<b>Alias</b>: andere Schreibweisen, Handelsnamen, Kundenbezeichnungen (Feld unter den Maßen, Knopf "
+            "<i>Alias hinzufügen</i>); die Suche findet sie mit.",
+            "Jede Änderung erhöht die Version des Eintrags und steht im <b>Verlauf …</b> mit altem und neuem Stand, "
+            "Kürzel und Zeit. Der <i>Katalogstand</i> zählt alle Änderungen.",
+            "<b>Aus Zukaufartikeln …</b>: legt aus den Zukaufartikeln vom Typ Normteil Familie und Größe an (ohne "
+            "Maße); vorher eine Liste zum Prüfen.",
+            "<b>Dubletten …</b>: Familien mit gleicher oder gleichwertiger Norm (DIN 933 = ISO 4017) und Varianten "
+            "gleicher Größe. Zusammenführen = den doppelten Eintrag auf <i>ersetzt</i> bzw. <i>veraltet</i> setzen.",
+            "<b>Import …</b> (JSON = ganzer Katalog, CSV = Varianten mit einer Spalte <i>p:Name</i> je Maß): erst eine "
+            "Vorschau mit neu, ändern, gleich und Fehler, übernommen wird nach <b>Übernehmen</b>, fehlerhafte Zeilen "
+            "nie. <b>Export JSON/CSV …</b> schreibt den Katalog als Datei.",
+            "Der Katalog geht wie die Stammdaten über den gemeinsamen Ordner bzw. den Server an alle Plätze. Den "
+            "Abgleich mit den STEP-Teilen (Treffer mit Toleranz) bringt ein späteres Paket.")
     i.abschnitt("CSV-Import und -Export", marke="zukauf_csv")
     i.liste("<b>CSV exportieren</b>: alle Artikel als Datei für Excel.",
             "<b>CSV importieren …</b>: Vorschau prüfen (grün neu, gelb geändert, rot Fehler), dann <b>Importieren</b>.",

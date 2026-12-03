@@ -8,17 +8,24 @@
 - K5 Aliasse und Suche (Norm, Größe, Alias, ohne Groß-/Kleinschreibung), Dubletten (gleichwertige Norm).
 - K6 Übernahme aus Zukaufartikeln Typ Normteil: ohne Maße, einmalig.
 - K7 Export/Import JSON und CSV mit Vorschau (neu/ändern/gleich/Fehler), doppelte Kennung = Fehler.
+- K8 Fenster Normteilkatalog: Familie mit Parametern und Variante mit Maßen anlegen, Fehler in der Statuszeile,
+  Suche, Import mit Vorschau, Export, aus Zukaufartikeln; geöffnet aus Zukaufartikel → Artikel.
 Alle Maße hier sind erfundene Testwerte (Familie „TEST-SECHSKANT“), keine Normwerte.
 
 Aufruf: python tests/test_normteil_katalog.py
 """
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER.parent / "programm"))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtWidgets import QApplication, QTableWidgetItem  # noqa: E402
+
+app = QApplication.instance() or QApplication([])
 from rohrlaser import normteil_katalog as nk, teilen, zugang_rechte  # noqa: E402
 from rohrlaser.datenbank import SCHEMA_VERSION, Datenbank  # noqa: E402
 
@@ -151,4 +158,52 @@ aus_csv = nk.lesen_csv(csv_text)
 assert nk.parameter(next(v for v in aus_csv["varianten"] if v["kennung"] == vk)) == dict(d=7.9, l=20.0, s=13.0)
 assert {z["aktion"] for z in nk.import_vorschau(db, aus_csv)} == {"gleich"}
 ok("K7 Export/Import JSON und CSV: Vorschau neu/ändern/gleich/Fehler, doppelte Kennung abgewiesen, Werte gleich")
+
+# ------------------------------------------------------------------ K8 Fenster
+from rohrlaser.zukauf_seite import ArtikelSeite  # noqa: E402
+
+meldungen = []
+seite = ArtikelSeite(db2, lambda t, fehler=False: meldungen.append(t))
+d = seite.normteil_katalog(dialog=lambda d: None)
+assert d.familien_t.rowCount() == len(nk.familien(db2)) and "Normteilkatalog" in seite.k_katalog.text()
+d.familie_neu()
+d.f["normfamilie"].setCurrentText("Werk")
+d.f["normnummer"].setText("TEST-STIFT")
+d.f["kategorie"].setCurrentText("Stift")
+r = d.parameter_neu()
+d.parameter_t.setItem(r, 0, QTableWidgetItem("d"))
+d.parameter_t.setItem(r, 2, QTableWidgetItem("0,1"))
+d.parameter_t.setItem(r, 3, QTableWidgetItem("0,1"))
+fk_ui = d.familie_speichern()
+assert fk_ui and nk.parameter_def(nk.familie(db2, fk_ui))[0]["toleranz_plus"] == 0.1, d.meldung_l.text()
+assert d.familie_k == fk_ui and d.werte_t.rowCount() == 1
+d.variante_neu()
+d.v["groesse"].setText("T6x30")
+d.werte_t.setItem(0, 1, QTableWidgetItem("5,9"))
+assert d.variante_speichern() is None and "ohne Quelle" in d.meldung_l.text(), d.meldung_l.text()
+d.v["quelle"].setText("Testdaten, erfunden")
+vk_ui = d.variante_speichern()
+assert vk_ui and nk.parameter(nk.variante(db2, vk_ui)) == dict(d=5.9) and \
+    nk.variante(db2, vk_ui)["status"] == nk.AKTIV, d.meldung_l.text()
+d.alias_text.setText("Stift 6 lang")
+assert d.alias_hinzufuegen() and "Stift 6 lang" in d.alias_l.text()
+d.suche.setText("stift 6 lang")
+assert d.familien_t.rowCount() == 1 and d.familie_k == fk_ui
+d.suche.setText("")
+pfad = d.exportieren("json", tmp / "ui.json")
+assert pfad and json.loads(Path(pfad).read_text(encoding="utf-8"))["format"] == nk.FORMAT
+csv_pfad = d.exportieren("csv", tmp / "ui.csv")
+assert Path(csv_pfad).read_text(encoding="utf-8-sig").startswith("familie;kennung")
+db3 = Datenbank(tmp / "dritt.db")
+d3 = seite.normteil_katalog(dialog=lambda d: None)
+d3.db = db3
+vd = d3.importieren(tmp / "ui.json", dialog=lambda x: x.knoepfe["Übernehmen"].click())
+assert vd.tabelle.rowCount() > 0 and nk.variante(db3, vk_ui) and "Import:" in d3.meldung_l.text(), d3.meldung_l.text()
+(tmp / "kaputt.json").write_text("{kein json", encoding="utf-8")
+assert d3.importieren(tmp / "kaputt.json") is None and "nicht möglich" in d3.meldung_l.text()
+assert d.verlauf_zeigen(vk_ui, dialog=lambda x: None).tabelle.rowCount() >= 2
+assert d.dubletten_zeigen(dialog=lambda x: None).tabelle.rowCount() >= 1
+d.close()
+d3.close()
+ok("K8 Fenster: Familie/Variante anlegen, Fehler in der Statuszeile, Alias, Suche, Export/Import mit Vorschau")
 print("Alles in Ordnung.")
