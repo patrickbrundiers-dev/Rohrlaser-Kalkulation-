@@ -25,6 +25,7 @@ from . import anfrage_ki_lokal
 from . import protokoll
 
 TEXT_MAX = 8000
+REGEL_MAX = 400_000         # A-2026-006: so viel Text lesen die Regeln (Schutz bei riesigen Verläufen)
 LAENGE_TOL = 1.0                # mm, mindestens; sonst 0,5 %
 MASS_TOL = 0.15                 # mm für Außenmaße und Wand
 _CACHE = {}                     # (Art, Hash Text) -> Antwort des Modells (ein Lauf fragt nicht doppelt)
@@ -346,7 +347,7 @@ ANW_ANFRAGE = ("Lies die Kundenanfrage an einen Rohrlaser-Lohnfertiger. JSON {\"
 
 def _menge(z):
     from . import formular
-    m = formular.STUECK.search(z)
+    m = formular.STUECK.search(z) or formular.STUECK_X.search(z)    # „50x benötigt“, nie „4 x M8“ (A-2026-006)
     return formular.menge_zahl(m.group(1)) if m else None
 
 
@@ -361,10 +362,16 @@ def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=Non
     laenge, werkstoff_id, fundstelle, quelle)], kopf {kundenreferenz, projekt, lieferzeit_zusatz}, vorgaben
     [dict(art, text, feld)], zusatz [Namen], fehler, modell (bool))."""
     from . import formular
-    text = str(text or "")[:TEXT_MAX * 2]
+    # A-2026-006 P0-6: die Regeln lesen den ganzen Text (bis REGEL_MAX), nur das Modell bekommt einen Auszug; gekürzt
+    # wird nie still (Hinweis in fehler, gekuerzt=True)
+    voll = str(text or "")
+    text = voll[:REGEL_MAX]
     werkstoffe = werkstoffe if werkstoffe is not None else db.zeilen("werkstoffe")
     profile = profile if profile is not None else db.zeilen("profile")
     fehler = []
+    gekuerzt = len(voll) > REGEL_MAX
+    if gekuerzt:
+        fehler.append(f"Text sehr lang ({len(voll):,} Zeichen): nur die ersten {REGEL_MAX:,} Zeichen gelesen".replace(",", "."))
     glob_ws = werkstoffe_im_text(text, werkstoffe)
     pos = []
     for z in text.splitlines():
@@ -374,8 +381,9 @@ def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=Non
         ws = werkstoffe_im_text(z, werkstoffe) or (glob_ws if len(glob_ws) == 1 else [])
         pos.append(dict(artikel=_artikel(z), bezeichnung=None, menge=_menge(z), profil=p,
                         profil_id=profil_id_fuer(p, profile), profil_text=z.strip()[:160],
-                        laenge=l_ or _laenge(z), werkstoff_id=ws[0] if ws else None, fundstelle=z.strip()[:160],
-                        quelle="Regel"))
+                        laenge=l_ or _laenge(z), werkstoff_id=ws[0] if len(ws) == 1 else None,
+                        # A-2026-006 P0-3: mehrere Werkstoffe in der Zeile („S235 oder 1.4301“) = mehrdeutig
+                        werkstoff_kandidaten=ws if len(ws) > 1 else [], fundstelle=z.strip()[:160], quelle="Regel"))
     kopf = {}
     nr = formular.anfragenummer(text)
     if nr:
@@ -395,6 +403,10 @@ def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=Non
         kopf["lieferzeit_zusatz"] = termin[:120]
     modell = False
     if mit_modell and _aktiv(db):
+        if len(text) > TEXT_MAX:
+            gekuerzt = True
+            fehler.append(f"Lokale KI: nur die ersten {TEXT_MAX:,} von {len(text):,} Zeichen gelesen, der Rest nur mit den "
+                          "Regeln".replace(",", "."))
         d = modell_json(db, "anfrage", ANW_ANFRAGE, text, senden, fehler)
         if d:
             modell = True
@@ -428,7 +440,8 @@ def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=Non
                                 if fundstelle(text, e.get("bezeichnung")) else None,
                                 menge=menge or None, profil=p, profil_id=profil_id_fuer(p, profile),
                                 profil_text=fundstelle(text, e.get("abmessung")), laenge=l_ or lz,
-                                werkstoff_id=ws[0] if ws else None, fundstelle=f, quelle="KI"))
+                                werkstoff_id=ws[0] if len(ws) == 1 else None,
+                                werkstoff_kandidaten=ws if len(ws) > 1 else [], fundstelle=f, quelle="KI"))
                 bekannt.add(_norm(f))
             for feld, schl in (("kundenreferenz", "anfrage_nr"), ("projekt", "projekt"),
                                ("lieferzeit_zusatz", "termin")):
@@ -447,7 +460,7 @@ def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=Non
     zki = [f for f in zki if f["name"] not in zusatz]
     zusatz += [f["name"] for f in zki]
     return dict(positionen=pos, kopf=kopf, vorgaben=vorgaben, zusatz=zusatz, zusatz_ki=zki, fehler=fehler,
-                modell=modell, text=text)
+                modell=modell, text=text, gekuerzt=gekuerzt)
 
 
 def entwurf_anlegen(db, erg, kopf=None, quelle="Anfrage"):

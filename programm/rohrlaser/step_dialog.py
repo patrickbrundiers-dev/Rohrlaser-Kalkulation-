@@ -1765,10 +1765,15 @@ class StepPruefDialog(QDialog):
         if z.ws is not None and step.blech(m) is not None:
             self._blech_ws_faerben(z, m)
         if z.ws is not None and not z.blech:
-            z.ws.setStyleSheet(gelb if m.get("_werkstoff_quelle") else "")
-            z.ws.setToolTip(f"Werkstoff aus {m['_werkstoff_quelle']} – bitte prüfen" + (
-                f"\nAbweichend: {m['_werkstoff_zeichnung']} – es gilt das Anfrageformular"
-                if m.get("_werkstoff_zeichnung") else "") if m.get("_werkstoff_quelle") else z.ws.toolTip())
+            widerspruch = m.get("_werkstoff_widerspruch")      # A-2026-006 P0-3: STEP/EK/Mail weicht ab
+            z.ws.setStyleSheet(gelb if m.get("_werkstoff_quelle") or widerspruch else "")
+            if m.get("_werkstoff_quelle"):
+                z.ws.setToolTip(f"Werkstoff aus {m['_werkstoff_quelle']} – bitte prüfen" + (
+                    f"\nAbweichend: {m['_werkstoff_zeichnung']} – es gilt das Anfrageformular"
+                    if m.get("_werkstoff_zeichnung") else "") + (
+                    f"\nAbweichend: {widerspruch} – es gilt die Angabe des Kunden" if widerspruch else ""))
+            elif widerspruch:
+                z.ws.setToolTip(f"Werkstoff aus der E-Mail – bitte prüfen\nAbweichend: {widerspruch}")
 
     def _blech_ws_faerben(self, z, m):
         """Werkstoff eines Blechs gelb, solange er automatisch gesetzt ist (wie die Rohre bzw. Vorgabe S235)."""
