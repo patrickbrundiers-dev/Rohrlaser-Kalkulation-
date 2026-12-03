@@ -27,7 +27,8 @@ NEUERUNGEN = [
                 "Abschnitt mit Vorschub und Einstich seiner Dicke (dünner schneller, dicker langsamer, 3D: Dicke ÷ "
                 "cos Winkel). Beispiel IPE 200 1000 mm mit zwei Stegbohrungen: 63,7 → 56,3 s, UPN 100: 32,5 → "
                 "30,8 s. Rohre mit gleicher Wand und ältere Angebote ohne neue Messung bleiben gleich. Spalte jetzt "
-                "„davon Wanddicke je Schnitt“."],
+                "„davon Wanddicke je Schnitt“.",
+     "Laserzeit je Schnitt nach der echten Wanddicke aus der STEP"],
     ["0.9.622", "<b>Anfragen: zwei Mails mit gleichem Betreff werden nicht mehr still zusammengelegt</b>: Schickte "
                 "ein Kunde kurz nacheinander zwei Mails mit gleichem Betreff (z. B. zweimal „Anfrage“ mit "
                 "verschiedenen Zeichnungen), legte der Outlook-Abruf die zweite automatisch in die erste Anfrage. "
