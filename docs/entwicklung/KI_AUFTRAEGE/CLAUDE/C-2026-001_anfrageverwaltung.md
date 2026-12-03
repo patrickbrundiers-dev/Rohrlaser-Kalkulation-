@@ -1,286 +1,248 @@
-# Entwicklungsauftrag C-2026-001: Anfrageverwaltung modernisieren (paketiert)
+# Entwicklungsauftrag C-2026-001: Anfrageverwaltung modernisieren (Q2-korrigiert)
 
 | Feld | Inhalt |
 |---|---|
 | Auftragsnummer | C-2026-001 |
 | GitHub-Issue | n. v. (abgeleitet aus P-2026-001) |
-| Analyse | A-2026-001 |
+| Analyse | A-2026-001 (inkl. Ergänzung Q2) |
 | Erstellt von / am | Copilot / 03.12.2026 |
 | Verantwortlicher Entwickler | Claude |
-| Risikostufe | mittel (mehrere P0/P1-Pakete) |
+| Risikostufe | mittel (mehrere P0-Pakete) |
 | Freigabestatus | offen |
 
 ## 1. Ziel
 
-Die bestehende Anfrageverwaltung soll zu einem durchgängigen, robusten Anfrage-zu-Auftrag-Prozess ausgebaut werden, ohne bestehende Kernlogik zu brechen. Schwerpunkt: Importrobustheit, Idempotenz kritischer Übergaben, aktive Prozessführung (Aufgaben/SLA) und zentrale Arbeitsoberfläche.
+Die Anfrageverwaltung soll robust und durchgängig von Anfrage bis Auftrag/Fertigung geführt werden, mit klarer Trennung von E-Mail-Deduplizierung und Vorgangslogik, atomarer Mehrplatz-Übergabe und belastbarer Performance-/SLA-Transparenz.
 
 ## 2. Ausgangssituation und Problemstellung
 
-- Solide Basis ist vorhanden (Akte, Outlook-Sync, Zuordnung, Nachfassen, Phasenmodell).
-- P0-Risiken liegen in potenziellen Kollisionen/Fallbacks beim Mailimport und in nicht durchgängig erzwungener Idempotenz nachgelagerter Übergaben.
-- Prozessführung ist funktional vorhanden, aber nicht als einheitliches Aufgaben-/Fristenmodell sichtbar.
+- Starke Basis vorhanden (Akte, Outlook-Sync, Zuordnung, Nachfassen, Phasenmodell).
+- Q2 hat vier Testfehler neu bewertet: aktuell Umgebungs-/Abhängigkeitsproblem, nicht als Produktfehler nachgewiesen.
+- Kritisch offen: durchgehende atomare Idempotenz für Angebot-/Auftragsübergaben im Mehrplatzbetrieb.
 
-## 3. Fehlerursache
+## 3. Fehlerursache (Q2-Status)
 
-Nachgewiesene Befunde aus Analyse A-2026-001:
-- `tests/test_outlook_kein_verlust.py:65`: lokaler Fehlschlag K2-Assertion.
-- `tests/test_anfragen_sammeln.py:72`: lokaler Fehlschlag beim erwarteten Anhang.
-- `tests/test_kundenerkennung.py:61`: lokaler Fehlschlag beim Mail-Objektaufbau.
+Nachgewiesen:
+- `olefile` fehlt -> `.msg`-Parsing fällt aus (`mail.py:130`), Folgefehler in `test_outlook_kein_verlust.py`, `test_anfragen_sammeln.py`, `test_kundenerkennung.py`.
+- `PySide6` fehlt -> `test_nachfassen.py` startet nicht.
 
-**Vermutung:** parser-/umgebungsabhängige Unterschiede in Mail-/Anhangspfaden verstärken Fragilität.  
-**Vermutung:** Fallback-Mailschlüssel ohne Message-ID kann bei gleichen Metadaten kollidieren.
+Vermutung:
+- Ob nach korrekter Umgebung weitere echte Produktfehler in diesen drei Mail-bezogenen Tests verbleiben.
 
 ## 4. Gewünschtes Verhalten
 
-1. Mailimport ist idempotent, nachvollziehbar und fehlertolerant; Anhänge gehen nicht verloren.
-2. Angebot-/Auftragsübergaben sind technisch gegen Doppelverarbeitung abgesichert.
-3. Anwender sehen jederzeit: nächste Pflichtaktion, Friststatus, Eskalation, Vertretung.
-4. Erkennungen sind mit Confidence-Status über Felder hinweg transparent.
-5. Performance bleibt stabil bei großen Postfächern und vielen Anfragen.
+1. Tests sind reproduzierbar und trennen sauber zwischen Produkt-, Test- und Umgebungsfehlern.
+2. E-Mail-Dedupe verhindert doppelte technische Übernahme, ohne legitime Mehrfachanfragen zu verschmelzen.
+3. Angebot-/Auftragsübergaben sind atomar idempotent (parallel- und crash-sicher).
+4. Aufgabenmanagement deckt Zuständigkeit, Vertretung, Fristen, Feiertage/Arbeitszeiten und Wartezustände ab.
+5. Performance wird mit messbaren Zielwerten und Vorher/Nachher-Benchmarks nachgewiesen.
 
 ## 5. Technische Lösung (Pakete)
 
-## Paket 1 (P0): Import- und Parserhärtung
+## Paket 0 (P0): Testbasis und Ursachenrevalidierung
 
 **Ziel**  
-Robuste, idempotente Verarbeitung von E-Mails/Anhängen auch bei unvollständigen oder fehlerhaften Mailobjekten.
+Vor allen Produktänderungen belastbare Befundlage herstellen.
 
-**Ausgangslage**  
-Outlook-Abruf und Dublettenpfad bestehen (`outlook_anfragen.py`), aber lokale Fehlbilder zeigen Parserfragilität.
+**Betroffene Dateien/Module**  
+- `tests/test_outlook_kein_verlust.py`
+- `tests/test_anfragen_sammeln.py`
+- `tests/test_kundenerkennung.py`
+- `tests/test_nachfassen.py`
+- ggf. Testumgebungs-/Setup-Dateien
 
-**Betroffene Dateien und Module**  
+**Konkrete Änderungen**  
+- Reproduzierbare Testumgebung inkl. `olefile` und `PySide6`.
+- Vier Fälle erneut ausführen und als Produktfehler/Testfehler/Umgebung klassifizieren.
+- Ergebnisprotokoll mit Rohausgabe je Fall.
+
+**Abhängigkeiten**  
+Keine Produktcodeänderung erforderlich.
+
+**Abnahme**  
+Klare Klassifikation aller vier Fälle; keine parserbezogene Produktmaßnahme ohne erneuten Nachweis.
+
+**Risiko / Rückfall**  
+Niedrig; bei Abweichungen zwischen Umgebungen Testcontainer-Definition nachziehen.
+
+## Paket 1 (P0): Dedupe-Trennung Transport vs. Geschäftsvorgang
+
+**Ziel**  
+Keine fälschliche Vorgangszusammenführung bei ähnlichen Inhalten.
+
+**Betroffene Dateien/Module**  
 - `programm/rohrlaser/outlook_anfragen.py`
-- `programm/rohrlaser/anfragen_sammeln.py`
-- `programm/rohrlaser/mail.py` (falls Parserpfad dort konzentriert)
-- Tests: `tests/test_outlook_kein_verlust.py`, `tests/test_anfragen_sammeln.py`, neue fokussierte Repro-Tests
-
-**Konkrete Änderungen**  
-- Fallback-Schlüssel für ID-lose Mails um robuste Fingerprints ergänzen (Body-/Anhanghash, sofern lokal verfügbar).
-- Parserfehler in Klassen aufteilen (temporär/retrybar vs. definitiv defekt) und sauber protokollieren.
-- Quarantänepfad für defekte Mails/Anhänge mit sichtbarer Benutzerinformation statt stiller Teilverarbeitung.
-
-**Abhängigkeiten**  
-Keine DB-Schemaänderung erforderlich.
-
-**Testanforderungen**  
-- Bestehende Outlook-/Sammeltests grün.
-- Neue Tests: Kollision ID-loser Mails, defekter Anhang, Retry-/Quarantäneverhalten.
-
-**Abnahmekriterien**  
-- Keine verlorenen Anhänge im Repro-Satz.
-- Keine Doppelimporte im Repro-Satz.
-
-**Risiken**  
-Zu strenge Dublettenerkennung könnte legitime Nachträge unterdrücken.
-
-**Rückfallstrategie**  
-Feature-Flag für neuen Fallback-Schlüssel; schneller Rückbau auf bisherigen Schlüsselpfad.
-
-## Paket 2 (P0): Idempotenz Angebot-/Auftragsübergabe
-
-**Ziel**  
-Doppeltes Erzeugen/Übergeben technisch verhindern.
-
-**Ausgangslage**  
-Akte/Phasenmodell vorhanden; idempotente Guardrails für Übergaben nicht zentral erzwungen.
-
-**Betroffene Dateien und Module**  
+- `programm/rohrlaser/mail_zuordnung.py`
 - `programm/rohrlaser/anfragen_akten.py`
-- `programm/rohrlaser/anfrage_phase.py`
-- `programm/rohrlaser/anfragen_seite.py`
-- ggf. `programm/rohrlaser/angebot*.py`, `auftrag*.py`
+- relevante Tests unter `tests/test_outlook_*`, `tests/test_anfragen_*`
 
 **Konkrete Änderungen**  
-- Übergabe-Operationen mit eindeutigen Idempotenzschlüsseln versehen.
-- Vor jeder Übergabe „already transitioned“-Check mit klarer UI-Meldung.
-- Ereignisprotokoll um dedizierte Übergabe-Events erweitern.
-
-**Abhängigkeiten**  
-Kann ohne Schemaänderung starten; falls persistenter Key im DB-Modell nötig ist: als separates Konzept (siehe Paket 6).
+- Transport-Dedupe ausschließlich über technische Mail-Signale (`Message-ID`, Headerkette, Conversation-Hilfen).
+- Vorgangsabgleich als eigener Pfad: nur Vorschlag, kein Auto-Merge ohne explizite Regel/Bestätigung.
+- UI-Hinweis „ähnlicher Vorgang“ mit Begründung statt automatischer Zusammenführung.
 
 **Testanforderungen**  
-- Neue End-to-end-Tests für doppelte Klicks, Retry nach Fehler, Parallelbearbeitung.
+- gleicher Inhalt, aber neue legitime Anfrage bleibt eigenständig.
+- identische Mail auf zweitem Zustellweg wird transportseitig dedupliziert.
 
-**Abnahmekriterien**  
-- Kein doppeltes Angebot / kein doppelter Auftrag im Repro.
+**Abnahme**  
+Keine ungewollte Zusammenführung legitimer Mehrfachanfragen.
 
-**Risiken**  
-Zu aggressive Sperren könnten legitime Korrekturen blockieren.
-
-**Rückfallstrategie**  
-Guardrail nur warnend aktivierbar (Read-only-Warnmodus), danach scharf schalten.
-
-## Paket 3 (P1): Aufgaben-, Wiedervorlage- und Eskalationsmodell
+## Paket 2 (P0): Übergabe-Idempotenz atomar (Angebot/Auftrag)
 
 **Ziel**  
-Anfragen bleiben nicht liegen; Verantwortlichkeit und Fristen sind sichtbar.
+Keine doppelte Angebots-/Auftragsübergabe bei Parallelklicks oder Absturz.
 
-**Ausgangslage**  
-Nachfassen vorhanden (`anfrage_nachfassen.py`), aber kein zentrales Task-/SLA-Board.
+**Betroffene Dateien/Module**  
+- `programm/rohrlaser/anfragen_akten.py`
+- `programm/rohrlaser/anfragen_db.py`
+- `programm/rohrlaser/anfragen_seite.py`
+- ggf. angebots-/auftragsnahe Module
 
-**Betroffene Dateien und Module**  
+**Konkrete Änderungen**  
+- Übergabeaufruf mit eindeutigem Request-Key.
+- Persistente Idempotenzprüfung innerhalb einer DB-Transaktion.
+- Eindeutige technische Schlüssel für Übergabeereignisse.
+- Crash-Verhalten: „pending/committed/failed“ klar modellieren, Wiederanlauf ohne Doppelübergabe.
+
+**Wichtige Randbedingung**  
+Wenn hierfür Schemaänderungen nötig sind -> separates Konzept + Patrick-Freigabe vor Umsetzung.
+
+**Testanforderungen**  
+- 2+ Clients lösen gleichzeitig Übergabe aus.
+- Absturz zwischen Request-Annahme und Abschluss.
+- Wiederanlauf mit identischem Request-Key.
+
+**Abnahme**  
+Nachweislich keine doppelten Angebote/Aufträge.
+
+## Paket 3 (P1): Aufgabenmanagement und Wiedervorlage erweitern
+
+**Ziel**  
+Keine „liegen gebliebenen“ Anfragen im Mehrplatzbetrieb.
+
+**Betroffene Dateien/Module**  
 - `programm/rohrlaser/anfrage_nachfassen.py`
 - `programm/rohrlaser/anfragen_seite.py`
 - `programm/rohrlaser/anfragen_anzeige.py`
-- ggf. `programm/rohrlaser/ansichten.py`
+- ggf. `programm/rohrlaser/anfrage_phase.py`
 
 **Konkrete Änderungen**  
-- Einheitliches Aufgabenobjekt in UI (technische Prüfung, Kalkulation, Rückfrage offen, Kunde wartet).
-- Eskalationsregeln (Frist überschritten, Vertretung bei Abwesenheit).
-- Filter „Meine Aufgaben“, „Überfällig“, „Warten auf Kunde“.
-
-**Abhängigkeiten**  
-Auf Paket 1/2 aufbauen (stabile Eingangs- und Übergabeevents).
+- Aufgabenobjekte mit Owner, Stellvertretung, Frist, Zustand, Eskalationsstufe.
+- Arbeitszeit-/Feiertagslogik für Fristen.
+- Wartezustände (`wartet auf Kunde`, `wartet intern`, `wartet Lieferant`).
+- Persistenz über Neustart und Mehrbenutzerbetrieb.
+- Verhalten bei Serverausfall und Wiederanlauf definieren.
 
 **Testanforderungen**  
-- Tests für Fristlogik, Eskalation, Vertretung, Persistenz über Neustart.
+- Vertretung bei Abwesenheit.
+- Fristberechnung über Wochenenden/Feiertage.
+- Serverausfall mit anschließender Wiederaufnahme.
 
-**Abnahmekriterien**  
-- Jede offene Anfrage hat eine nächste Aktion oder einen klaren Wartezustand.
+**Abnahme**  
+Jede aktive Anfrage besitzt eine nächste Aktion oder einen expliziten Wartezustand.
 
-**Risiken**  
-Zu viele neue Status können UI überladen.
-
-**Rückfallstrategie**  
-Stufenweise Rollout: zunächst nur Read-only-Hinweise, dann Interaktion.
-
-## Paket 4 (P1/P2): Zentrale Anfrageübersicht und Confidence-UI
+## Paket 4 (P1): Performance-Gates und Benchmarks
 
 **Ziel**  
-Moderne, fokussierte Oberfläche mit klarer Informationshierarchie.
+Messbare, reproduzierbare Leistungsverbesserung statt unbelegter Aussagen.
 
-**Ausgangslage**  
-Viele Funktionen vorhanden, aber verteilt über Listen/Dialogs.
+**Betroffene Dateien/Module**  
+- `programm/rohrlaser/outlook_anfragen.py`
+- `programm/rohrlaser/anfragen_seite.py`
+- `tests` (Benchmark-/Lasttests)
 
-**Betroffene Dateien und Module**  
+**Konkrete Änderungen**  
+- Messpipeline (Baseline vs. Nachher) mit p50/p95/p99.
+- Zielwerte als Gates:
+  - Delta-Import (50 Mails, <=100 MB): p95 <= 5 s
+  - Backlog 10.000 Mails: <= 15 min
+  - UI Filter/Sortierung/Selektion: p95 <= 200 ms, p99 <= 500 ms
+- Ergebnisbericht je Paket obligatorisch.
+
+**Abnahme**  
+Vorher/Nachher-Messung mit gleichen Datensätzen und dokumentiertem Hardwareprofil.
+
+## Paket 5 (P2): Zentrale Übersicht und Confidence-Darstellung
+
+**Ziel**  
+Klarer, reduzierter Workflow mit Prüfpflicht-Transparenz.
+
+**Betroffene Dateien/Module**  
 - `programm/rohrlaser/anfragen_seite.py`
 - `programm/rohrlaser/anfragen_karte.py`
 - `programm/rohrlaser/anfragen_anzeige.py`
-- `programm/rohrlaser/fenster*.py` (falls nötig)
 
 **Konkrete Änderungen**  
-- Drei-Zonen-Layout: Liste / Detail / Kontext.
-- Confidence-Badges (`sicher/wahrscheinlich/unsicher/nicht erkannt`) über alle erkannten Felder.
-- Schnellaktionen ohne Fensterwechsel für Standardpfade.
+- Zentrale Statusfilter (Neu/Meine/Prüfbedürftig/Kalkulation/Warten/Überfällig/Erledigt).
+- Einheitliche Confidence-Badges.
+- Sichtbare Backlog-/Retry-Informationen.
 
-**Abhängigkeiten**  
-Sollte auf Paket 3 aufsetzen, da Aufgabenpanel zentraler Bestandteil ist.
+## Paket 6 (Freigabepflichtig, Hochrisiko): optionales DB-/Server-Konzept
 
-**Testanforderungen**  
-- UI-Tests für Filter, Sortierung, Badge-Anzeige, Schnellaktionen.
-
-**Abnahmekriterien**  
-- „Neu“, „Unbearbeitet“, „Technische Prüfung“, „Kalkulation“, „Warten auf Kunde“, „Überfällig“, „Meine Aufgaben“ sofort filterbar.
-
-**Risiken**  
-Regressionen in etablierter Bedienung.
-
-**Rückfallstrategie**  
-Neue Übersicht schaltbar; alte Ansicht vorübergehend parallel.
-
-## Paket 5 (P1): Performance- und Stabilitätsausbau
-
-**Ziel**  
-Skalierung für große Postfächer und hohe Last ohne GUI-Blockaden.
-
-**Ausgangslage**  
-Timer-/Delta-Ansätze vorhanden, aber wenig sichtbare Metriken.
-
-**Betroffene Dateien und Module**  
-- `programm/rohrlaser/outlook_anfragen.py`
-- `programm/rohrlaser/anfragen_seite.py`
-- `tests/test_anfrage_import_master.py` + neue Performance-Szenarien
-
-**Konkrete Änderungen**  
-- Adaptive Batchgröße statt starrer 50.
-- Backlog-/Latenzmetriken sichtbar in UI/Status.
-- Entkopplung schwerer Analysepfade vom GUI-Thread, wo noch nötig.
-
-**Abhängigkeiten**  
-Unabhängig startbar, ideal nach Paket 1.
-
-**Testanforderungen**  
-- Lasttests (großes Postfach, viele Anhänge, Parallelnutzer).
-
-**Abnahmekriterien**  
-- Definierte Zielwerte für Reaktionszeit und Durchsatz im Lastprofil.
-
-**Risiken**  
-Asynchronisierung kann Reihenfolgeeffekte erzeugen.
-
-**Rückfallstrategie**  
-Takt-/Batch-Parameter konfigurierbar, konservative Defaults.
-
-## Paket 6 (Freigabepflichtig, Hochrisiko): Optionales DB-/Server-Konzept
-
-**Wichtig**  
-Nur falls für robuste Idempotenz/Aufgabenpersistenz zwingend nötig.  
-Gemäß AGENTS.md erst nach expliziter Patrick-Freigabe als separates Konzept umsetzen.
-
-**Mögliche Inhalte (konzeptionell, noch nicht umsetzen)**  
-- Neue DB-Felder/Tabellen für Übergabe-Idempotenzschlüssel und Aufgaben-SLA.
-- Migrationsstrategie ohne Datenverlust.
-- Keine Verlagerung von STEP/Kalkulation auf Server.
+Nur falls Paket 2/3 nicht schemafrei umsetzbar:
+- DB-Schema-Erweiterung für Idempotenz-/Aufgabenpersistenz
+- Migrationsstrategie ohne Datenverlust
+- **vor Umsetzung zwingend Patrick-Freigabe**
 
 ## 6. Betroffene Dateien und Module (gesamt)
 
 - `programm/rohrlaser/outlook_anfragen.py`
-- `programm/rohrlaser/anfragen_sammeln.py`
+- `programm/rohrlaser/mail_zuordnung.py`
 - `programm/rohrlaser/anfragen_akten.py`
-- `programm/rohrlaser/anfrage_phase.py`
+- `programm/rohrlaser/anfragen_db.py`
 - `programm/rohrlaser/anfrage_nachfassen.py`
+- `programm/rohrlaser/anfrage_phase.py`
 - `programm/rohrlaser/anfragen_seite.py`
 - `programm/rohrlaser/anfragen_karte.py`
 - `programm/rohrlaser/anfragen_anzeige.py`
-- Tests unter `tests/test_outlook_*`, `tests/test_anfragen_*`, `tests/test_anfrage_*`, `tests/test_kundenerkennung.py`, `tests/test_nachfassen.py`
+- passende Testdateien unter `tests/test_outlook_*`, `tests/test_anfragen_*`, `tests/test_kundenerkennung.py`, `tests/test_nachfassen.py`
 
 ## 7. Änderungsumfang
 
-**In Scope**
-- Robustheit, Idempotenz, UI-Prozessführung, Testausbau, Performance-Metriken.
+**In Scope**  
+Testrevalidierung, Dedupe-Trennung, atomare Übergabe, Aufgaben/SLA, Performance-Gates, UI-Transparenz.
 
-**Nicht in Scope**
-- Internet-/Cloud-Integration.
-- Verlagerung von STEP-Messung oder Kalkulation auf Server.
-- Merge/Release/Freigaben.
+**Out of Scope**  
+Internet-/Cloud-Kommunikation, Server-Rechenaufgaben, Release/Merge/Freigaben.
 
-## 8. Technische Einschränkungen
+## 8. Technische Einschränkungen (verbindlich)
 
-- Kein Internetzugriff des Programms, keine Cloud-KI/APIs.
+- Keine Cloud-/KI-API-Aufrufe.
+- Keine Internetkommunikation von Programm oder Server.
 - PostgreSQL bleibt Hauptdatenbank.
-- Geometrie-/Kalkulationsergebnisse dürfen fachlich nicht verändert werden.
-- Hochrisiko-Themen (DB-Schema/Serverarchitektur) nur nach gesonderter Freigabe.
+- STEP und Kalkulation lokal auf Arbeitsplatz-PCs.
+- Server nur zentrale Datenhaltung/Synchronisation.
 
 ## 9. Testanforderungen
 
-- Relevante bestehende Tests für Anfrage/Outlook/Nachfassen/Zuordnung.
-- Neue zielgerichtete Regressionstests je Paket.
-- Lint sauber (`ruff check programm tests werkzeuge anleitung`).
-- Bei GUI-Tests: reproduzierbare Umgebung mit PySide6 sicherstellen.
+- Vor Produktarbeit: Paket 0 vollständig.
+- Danach pro Paket gezielte Regressionstests.
+- Parallel-/Crash-Szenarien verpflichtend für Paket 2.
+- Performance-Benchmarks verpflichtend für Paket 4.
 
 ## 10. Abnahmekriterien
 
-- [ ] Keine doppelten Anfrageimporte bei Repro-Datensätzen.
-- [ ] Keine verlorenen Anhänge in den definierten Importtests.
-- [ ] Keine doppelte Angebots-/Auftragsübergabe in End-to-end-Tests.
-- [ ] Aufgaben-/Fristenstatus je Anfrage eindeutig sichtbar.
-- [ ] Wichtige Filter (Neu, Prüfbedürftig, Kalkulation, Warten, Überfällig, Meine) funktionieren stabil.
-- [ ] Lastszenarien erfüllen definierte Zielwerte ohne GUI-Blockade.
+- [ ] Vier Q2-Testfälle eindeutig klassifiziert, nach vollständiger Umgebung erneut validiert.
+- [ ] Keine ungewollte Zusammenführung legitimer Mehrfachanfragen.
+- [ ] Keine doppelte Angebots-/Auftragsübergabe bei Parallel- oder Crash-Szenarien.
+- [ ] Aufgaben bleiben über Neustart/Mehrbenutzerbetrieb konsistent.
+- [ ] Performance-Gates mit Vorher/Nachher-Bericht erreicht oder transparent verfehlt/begründet.
 
 ## 11. Risiken
 
-- Parser-/Importänderungen mit potenziellen Nebenwirkungen auf Altpfade.
-- UX-Umstellung kann Gewohnheiten brechen.
-- Asynchrone Optimierungen können Reihenfolge-/Race-Effekte einführen.
+- Falsche Dedupe-Regeln können echte Nachträge unterdrücken oder Vorgänge vermischen.
+- Asynchrone Optimierungen können Reihenfolgeeffekte erzeugen.
+- Schemafreie Umsetzung von Paket 2/3 evtl. nicht ausreichend robust.
 
 ## 12. Rückfallstrategie
 
-- Paketweise Umsetzung mit klaren Zwischenfreigaben.
-- Feature-Flags für kritische Guardrails/Neue UI-Ansichten.
-- Rollback je Paket durch isolierte Commits und unveränderte Kernpfade.
+- Paketweise Umsetzung mit separaten Commits.
+- Kritische Änderungen hinter Feature-Flags.
+- Bei Problemen: Rollback pro Paket, keine Sammel-Rücknahme.
 
 ## 13. Dokumentationsanforderungen
 
-- Bedienungsanleitung anpassen (`anleitung/erzeuge_anleitung.py`) oder begründen.
-- IT-Handbuch anpassen, falls serverrelevante Bedienänderungen entstehen.
-- PR-Dokumentation je Paket mit Testnachweisen und offenen Risiken.
+- Bedienungsanleitung/IT-Handbuch nur bei betroffenen Änderungen anpassen oder begründen.
+- PR je Paket mit echten Test-/Benchmarkergebnissen.
+- Befunde immer mit Fundstelle oder reproduzierbarem Testnachweis.

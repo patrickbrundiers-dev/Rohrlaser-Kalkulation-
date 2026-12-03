@@ -1,4 +1,4 @@
-# ANALYSEBERICHT A-2026-001: Anfrageverwaltung modernisieren
+# ANALYSEBERICHT A-2026-001: Anfrageverwaltung modernisieren (Ergänzung Q2)
 
 | Feld | Inhalt |
 |---|---|
@@ -6,248 +6,235 @@
 | GitHub-Issue | n. v. (Auftrag P-2026-001 im Projektthread) |
 | Bereich / Risikostufe | Anfrageverwaltung / mittel (Analyse) |
 | Analysiert von / am | Copilot / 03.12.2026 |
+| Ergänzung | 2. unabhängige Qualitätsprüfung (Q2) |
 | Stand des Codes | Branch `copilot/anfrageverwaltung-analyse` (Analyse ohne Produktivcode-Änderung) |
 
 ## 1. Zusammenfassung
 
-Die Anfrageverwaltung ist bereits deutlich weiter als eine reine Mailablage: sie deckt Aktenführung, Outlook-Synchronisation, Dublettenlogik, Zuordnung, Status-/Phasenführung, Rückfragen, Zusammenführen/Trennen, Nachfassen und Serverbetrieb mit PostgreSQL ab (`programm/rohrlaser/anfragen*.py`, `outlook_anfragen.py`, `mail_zuordnung.py`, `anfrage_phase.py`, `anfragen_db.py`).
+Die Anfrageverwaltung hat eine belastbare Basis (Akte, Outlook-Sync, Zuordnung, Nachfassen, Phasenmodell, PostgreSQL-Serverbetrieb). Die Q2-Prüfung korrigiert den ersten Bericht in vier Punkten: Testfehler-Ursachen, Deduplizierung, atomare Übergabe-Idempotenz und belastbare Recherchequellen.
 
-Die größten Lücken gegenüber dem Zielbild liegen nicht im „ob“, sondern im **Grad der Prozessführung**: fehlendes zentrales Aufgaben-/Wiedervorlage-Board über den gesamten Anfrage→Angebot→Auftrag→Fertigung-Flow, begrenzte Erkennungsbreite strukturierter Fachdaten, fehlende harte Guardrails gegen Doppel-Übergaben in nachgelagerten Prozessen und uneinheitliche Nachvollziehbarkeit auf UI-Ebene bei unsicheren Extraktionen.
+Zentrale Korrektur: Die vier dokumentierten Testfehler sind in dieser Laufumgebung **nicht als Produktfehler nachgewiesen**, sondern als Umgebungs-/Abhängigkeitsproblem klassifiziert (`olefile`, `PySide6` fehlen). Parseränderungen nur wegen der bisherigen Assertions sind fachlich nicht gerechtfertigt.
 
-## 2. Vorgehen und Quellenlage
+## 2. Vorgehen und Nachweise
 
 **Codeanalyse (Schwerpunkte):**
-- Anfrageeingang und Gruppierung: `programm/rohrlaser/anfragen.py`
-- Aktenmodell/Status/Events: `programm/rohrlaser/anfragen_akten.py`
-- Outlook-Abruf und Synchronisation: `programm/rohrlaser/outlook_anfragen.py`
-- Zusammenführen/Dokumentlogik: `programm/rohrlaser/anfragen_sammeln.py`
-- Kunden-/Kontaktzuordnung: `programm/rohrlaser/mail_zuordnung.py`
-- Erkennung + Rückfrage: `programm/rohrlaser/anfrage_erkennung.py`, `anfrage_nachfassen.py`, `anfrage_phase.py`
-- UI-Flows: `programm/rohrlaser/anfragen_seite.py`, `anfragen_karte.py`, `anfragen_anzeige.py`
-- Serverbetrieb mit PostgreSQL: `programm/rohrlaser/anfragen_db.py`
+- `programm/rohrlaser/outlook_anfragen.py`
+- `programm/rohrlaser/anfragen_akten.py`
+- `programm/rohrlaser/anfragen_sammeln.py`
+- `programm/rohrlaser/mail_zuordnung.py`
+- `programm/rohrlaser/mail.py`
+- `programm/rohrlaser/anfrage_nachfassen.py`
+- `programm/rohrlaser/anfrage_phase.py`
+- `programm/rohrlaser/anfragen_db.py`
 
-**Testanalyse (bestehende Absicherung):**
-- Tests in `tests/alle.py:215` (u. a. `test_outlook_*`, `test_anfragen_*`, `test_kundenerkennung.py`, `test_nachfassen.py`, `test_anfrage_import_master.py`).
-- Kern-Testdateien direkt gelesen: `tests/test_outlook_anfragen.py`, `test_outlook_kein_verlust.py`, `test_outlook_ordner_kategorien.py`, `test_anfragen_sammeln.py`, `test_anfrage_kunde.py`, `test_kundenerkennung.py`, `test_nachfassen.py`, `test_anfrage_import_master.py`, `test_anfragen_db_0212.py`.
-
-**Gezielte lokale Läufe (Ist-Stand in dieser Umgebung):**
+**Gezielte lokale Läufe (Q2):**
 ```bash
 QT_QPA_PLATFORM=offscreen python tests/test_outlook_kein_verlust.py
 QT_QPA_PLATFORM=offscreen python tests/test_anfragen_sammeln.py
 QT_QPA_PLATFORM=offscreen python tests/test_kundenerkennung.py
 QT_QPA_PLATFORM=offscreen python tests/test_nachfassen.py
+python - <<'PY'
+import importlib
+for m in ("olefile", "PySide6"):
+    try:
+        importlib.import_module(m); print(m, "OK")
+    except Exception as e:
+        print(m, "FAIL", type(e).__name__)
+PY
 ```
-- `test_outlook_kein_verlust.py`: Fehlschlag bei K2-Assertion (`tests/test_outlook_kein_verlust.py:65`).
-- `test_anfragen_sammeln.py`: Fehlschlag bei Erwartung ausgepackter Mail-Anhänge (`tests/test_anfragen_sammeln.py:72`).
-- `test_kundenerkennung.py`: Fehlschlag beim Mail-Objektaufbau (`tests/test_kundenerkennung.py:61`).
-- `test_nachfassen.py`: `ModuleNotFoundError: No module named 'PySide6'` (Umgebung).
 
-## 3. Vollständige Bestandsaufnahme (Ist)
+## 3. Vollständige Bestandsaufnahme (komprimiert)
 
-| Bereich | Vorhandene Funktion | Technischer Zustand | Verbesserungspotenzial |
+| Bereich | Vorhandene Funktion | Zustand | Potenzial |
 |---|---|---|---|
-| E-Mail-Eingang | Outlook-Abruf mit Lease/Ein-Rechner-Logik (`marke_nehmen`) und Delta-Stand (`stand.json`) | Robust, idempotent angelegt (`outlook_anfragen.py:187`, `:222`, `:257`, `:634`) | Explizitere Queue-Transparenz bei Backlog > 50 pro Zyklus (`HOECHSTENS=50`, `outlook_anfragen.py:70`) |
-| Kundenidentifikation | 4-stufige Zuordnung (eindeutig/wahrscheinlich/mehrdeutig/unbekannt) + Regelwerk | Fachlich stark, nachvollziehbar (`mail_zuordnung.py:28-31`, `:175`, `:251-283`) | Stufenmodell auf weitere Felder als Kunde/Ansprechpartner ausweiten |
-| Anhänge | Inhaltsbasierte Dateityperkennung, Rollen, Revision, Nachtragsvergleich | Gut strukturiert (`anhang_analyse.py:54`, `:96`, `:124`, `:165`, `:239`) | Besseres Monitoring bei Parser-Ausfällen / beschädigten Mails |
-| Anfrageakte | Event-Sourcing-Akte inkl. Historie, Dubletten-Schlüssel, Datei-Hash, Wiederherstellung | Sehr gut (`anfragen_akten.py:216`, `:745`, `:893`, `:918`, `:969`) | Einheitliche Ereignis-IDs auch für alle externen Übergaben |
-| Bearbeiter | Übernahme-Sperre, Zuweisung, Bearbeiterwechsel, Auto-Zuweisung | Mehrplatzfähig (`anfragen_akten.py:918`, `:1161`; `anfrage_phase.py:173`) | Konflikt-UI bei gleichzeitiger Bearbeitung klarer visualisieren |
-| Status | Neu/In Bearbeitung/Erledigt + Gelöscht/Keine Anfrage | Stabil (`anfragen_akten.py:974`, `:981`, `:988`, `:1015`, `:1034`) | Zusätzliche operative Zwischenzustände (z. B. „wartet auf interne Freigabe“) |
-| Kalkulation | Übergabe aus Anfrage in Angebot inkl. Verknüpfung | Vorhanden über Seite/Karte (`anfragen_karte.py:618`, `anfragen_seite.py:1443`) | Schrittweise Checklistenführung vor Kalkulationsfreigabe |
-| Angebot | Verknüpfung, Versandstatus vorbereitet/gesendet/nicht gesendet | Gute Nachvollziehbarkeit (`anfragen_akten.py:56`, `:59`, `:60`, `:1070`, `:1081`) | Pflicht-Validierungen vor „versendet“-Markierung (Doppelversand-Schutz) |
-| Auftrag | Phasenableitung aus Angebots-/Auftragsstatus | Teilweise indirekt (`anfrage_phase.py:44`, `:75`) | Direkte, sichtbare Auftragsschritte in Anfrageakte (statt nur abgeleitet) |
-| Fertigung | Phase „Produktion“ über Auftragsstatus | Vorhanden, aber aggregiert (`anfrage_phase.py:44`, `:75`) | Granulare Fertigungsfortschritte (Meilensteine) in Anfragekontext |
-| Wiedervorlage | Rückfrage-Nachfassen mit Arbeitstagen, Erinnerungstext, Liefervalidierung | Gut (`anfrage_nachfassen.py:15-16`, `:32`, `:61`, `:78`) | Einheitliches Aufgaben-Center inkl. Eskalation/Vertretung |
+| E-Mail-Eingang | Outlook-Abruf, Lease, Delta-Stand (`outlook_anfragen.py:187`, `:222`, `:634`) | stabil | Backlog-Transparenz |
+| Kundenidentifikation | Stufenmodell + Regeln (`mail_zuordnung.py:28-31`, `:175`) | gut | Stufen auf weitere Felder ausweiten |
+| Anhänge | Auspacken + Dokumentmetadaten (`anfragen_akten.py:601-624`) | gut | Fehlerdiagnose schärfen |
+| Anfrageakte | Event-/Standmodell (`anfragen_akten.py:216`, `:893`) | sehr gut | Übergabe-Events atomar absichern |
+| Bearbeiter | Übernahme exklusiv (`anfragen_db.py:305-334`) | gut | Konflikt-UI |
+| Status/Phasen | Status + Phasenmodell (`anfrage_phase.py:23-90`) | gut | feinere Zwischenzustände |
+| Wiedervorlage | Arbeitstag-basierte Rückfrage (`anfrage_nachfassen.py:32-53`) | gut | SLA/Vertretung zentralisieren |
 
-## 4. Vorhandene Funktionen (Architektur und Aufrufketten)
+## 4. Vorhandene Funktionen (relevante Aufrufketten)
 
-1. **Eingangspfad Anfrageordner/Outlook**  
-   Anfrageordner-Erkennung mit Zeitfenster und Mail-Zusammenführung (`anfragen.py:26`, `:39`, `:166`, `:281`) plus Outlook-Abrufpipeline (`outlook_anfragen.py:634`).
+1. Outlook-Abruf -> Kopfaufbau -> Antwort/Dublette -> Akte (`outlook_anfragen.py:634-760`)
+2. Aktenanlage + Mailherkunft + Anhangauspacken (`anfragen_akten.py:745-770`, `:585-624`)
+3. Dokument hinzufügen/zusammenführen mit Protokoll (`anfragen_sammeln.py:172-205`, `:312-394`)
+4. Antworten/Threadzuordnung über Header + Conversation (`anfragen_akten.py:1699-1712`)
+5. Übernahme (Mehrplatz) atomar per DB-Transaktion + Sperre (`anfragen_db.py:305-334`)
 
-2. **Akte als führendes Domänenobjekt**  
-   Aktenzustand wird über Verlauf rekonstruiert (`anfragen_akten.py:216`), Aktionen schreiben Ereignisse (`:893`), Übernahmen sind exklusiv (`:918`).
+## 5. Testfehleranalyse (Q2, eindeutig klassifiziert)
 
-3. **Dokument-/Mail-Lebenszyklus**  
-   Hinzufügen/Verschieben/Zusammenführen/Trennen mit Journal-Recovery (`anfragen_sammeln.py:172`, `:211`, `:312`, `:394`, `:432`).
+| Fall | Fundstelle | Beobachtung | Ursache | Klassifikation | Ergebnis |
+|---|---|---|---|---|---|
+| T1 | `tests/test_outlook_kein_verlust.py:65` | statt „Anfrage Halter“ kommt „Anfrage aus Outlook“ | `.msg` wird nicht gelesen, weil `olefile` fehlt (`mail.py:130`), Fallback-Betreff aus `kopf_aus_mail` (`outlook_anfragen.py:526-529`) | fehlende Abhängigkeit / Umgebung | **kein Programmfehler nachgewiesen** |
+| T2 | `tests/test_anfragen_sammeln.py:72` | erwarteter XLSX-Anhang fehlt | ohne lesbare Mail entfällt `anhaenge_auspacken` (`anfragen_akten.py:611-614`) | fehlende Abhängigkeit / Umgebung | **kein Programmfehler nachgewiesen** |
+| T3 | `tests/test_kundenerkennung.py:61` | `mail.aus_bytes(..., ".msg") == None` | Parserpfad bricht wegen fehlendem `olefile` ab, `aus_bytes` liefert `None` (`mail.py:108-118`, `:130`) | fehlende Abhängigkeit / Umgebung | **kein Programmfehler nachgewiesen** |
+| T4 | `tests/test_nachfassen.py:12` | `ModuleNotFoundError: PySide6` | GUI-Abhängigkeit fehlt | fehlende Abhängigkeit / Umgebung | **kein Programmfehler nachgewiesen** |
 
-4. **UI-Orchestrierung**  
-   `AnfragenSeite` lädt, filtert, steuert Aktionen und Outlook-Hintergrundabruf (`anfragen_seite.py:402`, `:1443`, `:2130`, `:2196`, `:2496`), Startseite bindet Akten automatisch an (`anfragen_karte.py:217`, `:236`).
+**Wichtige Korrektur:** Keine Parseränderung nur aufgrund dieser vier Fehlschläge empfehlen. Zuerst Umgebung vervollständigen, dann Re-Validierung.
 
-5. **Serverbetrieb PostgreSQL**  
-   Separate Tabellen für Kopf/Ereignisse/Schlüssel/Sperren/Info (`anfragen_db.py:35-38`) plus Übernahme-Lock (`UEBERNAHME_SPERRE`, `:37`, `:489`), mit idempotenten Inserts (`INSERT OR IGNORE`, mehrfach, z. B. `:287`, `:317`).
+## 6. Deduplizierung: sauber trennen
 
-## 5. Festgestellte Fehler (nachgewiesen) / Vermutungen
+### 6.1 E-Mail-Deduplizierung (Transportebene)
+- Signale: `nachrichten_id`, `internet_id`, `in_reply_to`, `referenzen`, `konversation`
+- Fundstellen: `mail.py:214-215`, `:276-277`; `outlook_anfragen.py:312`, `:724-736`; `anfragen_akten.py:1699-1712`
 
-| ID | Fundstelle | Beschreibung | Ursache | Auswirkung | Reproduzierbarkeit / Nachweis | Lösungsvorschlag |
-|---|---|---|---|---|---|---|
-| F-01 | `tests/test_outlook_kein_verlust.py:65` | K2-Test schlägt lokal fehl (erwarteter Betreff stimmt nicht) | **Vermutung:** nichtdeterministische Zuordnung/Benennung im Testpfad oder Parser-Varianz | Risiko für instabile Regressionserkennung | Reproduziert via lokalem Lauf (03.12.2026) | Test auf stabilere Invariante umbauen (ID/Anzahl statt Betreffstring) und Importpfad instrumentieren |
-| F-02 | `tests/test_anfragen_sammeln.py:72` | Erwarteter Mail-Anhang (`Stueckliste_G-100.xlsx`) fehlt im Testlauf | **Vermutung:** Mail-Anhangsextraktion abhängig von Parser/Umgebung | Nachträge können unvollständig in Akte landen | Reproduziert via lokalem Lauf | Explizite Parserdiagnostik + Fallback-Pfad + separates Integrationstest-Set pro Mailformat |
-| F-03 | `tests/test_kundenerkennung.py:61` | `mail.aus_bytes(...)` liefert `None` im Testlauf | Parser-/Umgebungsproblem bei Testmailaufbau | Kunden-/Kontaktzuordnungskette bricht früh | Reproduziert via lokalem Lauf | Vorstufe „mail parse health check“ im Test und im Produktlog ergänzen |
-| F-04 | Lauf `test_nachfassen.py` | Test nicht lauffähig wegen fehlendem `PySide6` | Testumgebung unvollständig | Reduzierte Integritätsprüfung UI/Wiedervorlage | Reproduziert (`ModuleNotFoundError`) | CI/Dev-Check: Abbruch mit klarer Abhängigkeitsmeldung vor Teststart |
-| S-01 | `outlook_anfragen.py:70` | Abruf limitiert auf 50 neue Mails je Zyklus | Fester Schwellwert `HOECHSTENS` | Backlog wird abgearbeitet, aber ohne sichtbare ETA/Queue | Quellcode-Nachweis | UI-Queue-Metrik „noch ausstehend“ + adaptive Batchgröße |
-| S-02 | `outlook_anfragen.py` PowerShell `Mid()` (`ABRUF_PS`, siehe Kommentar in Datei, und Retry-Logik `:74`, `:820ff`) | Fallback-Schlüssel ohne Internet-ID basiert auf Zeit/Absender/Betreff | Kollision bei identischem Muster möglich | Falsch-Zusammenführung oder Duplikatunterdrückung | **Vermutung** aus Implementationslogik | Zusätzliche Fingerprints (Body-Hash/Attachment-Hash) in Fallback-Schlüssel |
+### 6.2 Geschäftsvorgangs-Deduplizierung (Fachebene)
+- Bestehende Heuristik: `mail_zuordnung.dublette(...)` nutzt `internet_id` oder (Original-Absender + Betreffkern + Zeitfenster) (`mail_zuordnung.py:317-336`)
 
-## 6. Fehlende Funktionen (gegen Zielprozess)
+### 6.3 Q2-Bewertung
+- Identischer Inhalt darf nicht automatisch „identische Anfrage“ bedeuten.
+- Mehrere legitime gleichartige Anfragen desselben Kunden müssen möglich bleiben.
+- Empfehlung: Transport-Dedupe strikt technisch; Vorgangsabgleich nur als Vorschlag/Prüfhinweis.
 
-1. **Durchgängiges Aufgabenmanagement in der Anfrageakte**  
-   Nachfassen existiert, aber kein zentrales Aufgaben-/SLA-Board für technische Prüfung, Kalkulation, Rückmeldung, Übergabe, Vertretung.
+## 7. Durchgängiger Arbeitsprozess: Lücken
 
-2. **Breitere strukturierte Erkennung im Kernmodul**  
-   `anfrage_erkennung.py` fokussiert auf `("anfrage_nr", "termin", "werkstoff", "staffel")` (`anfrage_erkennung.py:16`). Für gewünschte Felder wie Zeichnungsnummer/Artikelnummer/Lieferterminvarianten/Reklamationstypen fehlen einheitliche Confidence-Pipelines.
+- Aufgaben- und Wartezustände nicht als einheitliches SLA-Objekt geführt.
+- Unsichere Erkennungen sind vorhanden, aber nicht zentral als „Prüfpflicht“ über alle Felder aggregiert.
+- Auftrag/Fertigung in Anfrageakte überwiegend phasenbasiert abgeleitet, nicht als expliziter Aufgabenfluss.
 
-3. **Direkte Anfrage→Auftrag→Fertigung-Objekte in der Akte**  
-   Der Auftragsfortschritt ist phasenbasiert abgeleitet (`anfrage_phase.py:44`, `:75`), aber nicht als vollständiger, operativer Aufgabenfluss in der Anfrageansicht geführt.
-
-4. **Verbindliche Doppel-Übergabe-Schutzregeln über alle Übergabepunkte**  
-   Für Import/Akte stark, für nachgelagerte Übergänge (Angebot mehrfach erzeugt, Auftrag doppelt übergeben) kein durchgängiges dediziertes Sperrkonzept in einer Stelle.
-
-## 7. Schwachstellen im Arbeitsablauf
-
-- **Medienbruch zwischen „erkannt“ und „entschieden“:** Erkennung ist teils vorhanden, aber die Prüfungspflicht/Restaufgaben sind nicht als einheitliche To-do-Liste sichtbar.
-- **Mehrdeutige Zuordnungen erfordern manuelle Entscheidung**, aber der Gesamtstatus „prüfbedürftig“ ist nicht zentral aggregiert.
-- **Antwort-/Nachtragsfluss ist robust**, jedoch für Anwender nicht immer klar, wann eine Anfrage „vollständig prüfbar“ ist.
-
-## 8. Outlook- und E-Mail-Analyse (Checkliste)
+## 8. Outlook- und E-Mail-Analyse (Q2-Kernpunkte)
 
 | Prüffrage | Ist-Befund |
 |---|---|
-| Neue E-Mails zuverlässig erkannt? | Ja, mit Lease + Delta-Stand (`outlook_anfragen.py:187`, `:222`, `:257`, `:634`) |
-| Mehrfach-Import? | Schutz über Schlüssel/Dublettenpfad vorhanden (`outlook_anfragen.py:726-733`) |
-| E-Mails verloren? | Design zielt auf „nicht löschen“, Wiederholversuch (`WARTEN_MIN`) (`outlook_anfragen.py:74`, `:820ff`), Tests vorhanden |
-| Anhänge vollständig? | Mechanismen vorhanden (`anfragen_sammeln.py:172`), aber lokaler Fehlschlag F-02 zeigt Prüfbedarf |
-| Dateitypen korrekt erkannt? | Inhalts-/Endungsprüfung vorhanden (`anhang_analyse.py:54`, `:124`) |
-| Antworten/Weiterleitungen zuordnen? | Ja (`anfragen_akten.py:1699`, `outlook_anfragen.py:733-740`) |
-| Original-Mail erhalten? | Ja (Akte + Dateien, kein Löschen laut Testkriterien) |
-| Kategorien/Ordner synchron? | Ja (`outlook_anfragen.py`, getestet in `test_outlook_ordner_kategorien.py`) |
-| Outlook-Absturz/Netzausfall | Retry-Mechanik + Statusdatei (`outlook_anfragen.py:860ff`), keine harte Transaktionssicht über Outlook selbst |
-| Programm schließen während Import | Lease/Status/Journal reduzieren Risiko; harte In-Flight-Commit-Grenzen sollten transparenter werden |
+| Neue E-Mails erfasst? | Ja (Lease + Delta-Stand, `outlook_anfragen.py:187`, `:222`, `:634`) |
+| Dubletten auf Mail-Ebene? | Ja (Schlüssel + Verlauf, `outlook_anfragen.py:726-733`) |
+| Antworten/Weiterleitungen? | Ja (`anfragen_akten.py:1699-1712`) |
+| Anhänge vollständig? | Mechanismus vorhanden, Q2-Testurteil wegen fehlendem `olefile` offen |
+| Absturz/Retry | Fehlerliste + Retryfenster (`outlook_anfragen.py:74`, `:820-850`) |
 
-## 9. Datenintegrität und Ausfallsicherheit (Fehlerfallmatrix)
+## 9. Datenintegrität und Ausfallsicherheit
 
-| Fehlerfall | Bestehendes Verhalten | Risiko | Mögliche Folgen | Empfohlene technische Lösung | Erforderliche Tests |
-|---|---|---|---|---|---|
-| Outlook nicht verfügbar | Klarer Fehlerstatus (`status_text`, `outlook_fehlt`) | mittel | Abrufstop | Health-Status prominenter + Auto-Hinweis in UI | Ausfall-/Recovery-Test |
-| Netzwerk unterbrochen | Teilweise abgefangen, Retry-Queue | mittel | Verzögerung/Teilimporte | Import-Checkpoint je Mail + sichtbare Retry-ETA | Netzabbruch-Test je Schritt |
-| Server nicht erreichbar | Bei DB-Akte kein stiller Rückfall (`anfragen_db.py` Doku) | hoch | Bearbeitungsblockade | Read-only-Notpfad mit expliziter Sperrung kritischer Aktionen | Server-Down-Test |
-| PostgreSQL nicht erreichbar | Fehler statt stiller Ordnerfallback | hoch | Prozessstopp | Betriebsstatus + Notbetrieb-Anzeige | DB-Down-Test |
-| Absturz während Import | Journal-/Retry-Mechanismen vorhanden | mittel | unvollständige Sicht | Crash-Recovery-Bericht im UI | Crash-Recovery-Szenarien |
-| Doppelte E-Mail | Dublettenerkennung vorhanden | niedrig-mittel | Zusatzaufwand/Fehlzuordnung | Fallback-Schlüssel härten (S-02) | ID-loser-Dublettentest |
-| Doppelte Anfrage | Schlüssel + Dublettelogik vorhanden | mittel | Doppelte Arbeit | Reconciliation-View „warum zusammengeführt“ | Merge-/Split-Regression |
-| Beschädigter Anhang | Erkennung „beschädigt/unbekannt“ | mittel | Fehlkalkulation bei Übersehen | Pflichtwarnung vor Kalkulation | Defektdatei-Flow-Test |
-| Mitarbeiter abgemeldet | Sperren/Events erhalten Zustand | niedrig-mittel | Verzögerung | Übergabe-/Vertretungsautomatik | Session-Ende-Test |
-| Zwei Mitarbeiter bearbeiten gleichzeitig | Übernahmesperre + Events | niedrig | Bearbeiterkonflikte | Konfliktdialog mit Side-by-Side-Hinweis | Parallelübernahme-Test |
-| Anfrage versehentlich gelöscht | Soft-delete + Wiederherstellung (`anfragen_akten.py:1015`, `:1034`) | niedrig | temporärer Sichtverlust | 4-Augen optional für Löschung „in Bearbeitung“ | Restore-Test |
-| Angebot mehrfach erzeugt / Auftrag doppelt übergeben | Nur teilweise abgefangen | mittel-hoch | doppelte Vorgänge | Übergabe-Idempotenzschlüssel und „already transitioned“-Check | End-to-end Übergabetests |
+| Fehlerfall | Bestehendes Verhalten | Risiko | Q2-Empfehlung |
+|---|---|---|---|
+| Outlook/Netzfehler | Retry + Fehlerspeicher | mittel | Retry-Zustände in UI sichtbar machen |
+| Zwei Bearbeiter übernehmen | atomar gelöst (`anfragen_db.py:305-334`) | niedrig | beibehalten, besser visualisieren |
+| Doppelte Übergabe Angebot/Auftrag | nicht durchgehend als atomarer Guard ersichtlich | hoch | transaktionale Idempotenz mit Unique-Key + Request-Key |
+| Absturz während Übergabe | teilweise abgesichert, kein einheitlicher Übergabe-Checkpoint | hoch | Übergabejournal + Wiederanlaufregeln definieren |
 
-## 10. UI-Verbesserungsvorschläge (ohne Umsetzung)
+## 10. UI-Vorschlag (ohne Umsetzung)
 
-**Zentrale Anfrageübersicht (Vorschlag):**
-1. Linke Hauptliste mit festen Tabs: Neu / Meine / Prüfbedürftig / Kalkulation fällig / Warten auf Kunde / Überfällig / Erledigt.
-2. Mittlere Detailspalte mit „nächste Pflichtaktion“ (Checklist-Widget).
-3. Rechte Kontextspalte: Dokumente, E-Mail-Thread, Ereignisprotokoll, offene Rückfragen.
+- Zentrale Liste: Neu / Meine / Prüfbedürftig / Kalkulation / Warten / Überfällig / Erledigt
+- Detailbereich: nächste Pflichtaktion + offene Prüfungen
+- Kontextbereich: Aktenverlauf, Mailthread, Dokumente, Rückfragen
 
-**Wichtige UX-Verbesserungen:**
-- Einheitliches Badge-System für Confidence (`sicher/wahrscheinlich/unsicher/nicht erkannt`) über alle erkannten Felder.
-- One-click-Filter „nur unvollständig“ (fehlende Pflichtangaben).
-- Sichtbare Queue „Outlook-Backlog / Retry wartet auf …“.
-- Aufgaben-/Fristenpanel mit Vertretung/Eskalation.
+## 11. Aufgabenmanagement (Q2 konkretisiert)
 
-## 11. Performanceanalyse
+Erforderliche fachliche Ergänzungen:
+- Zuständigkeit (Owner) und Stellvertretung je Aufgabe
+- Fristen mit Arbeitszeit-/Feiertagslogik (Land/Kalender)
+- Wartezustände: „wartet auf Kunde“, „wartet intern“, „wartet Lieferant“
+- Eskalationsstufen (Info, Warnung, Eskalation)
+- Persistenz über Neustart und Mehrbenutzerbetrieb
+- Verhalten bei Serverausfall/Wiederanlauf (keine stillen Überschreibungen)
 
-### Beobachtete Stärken
-- 30s-Takt mit Cache-/Delta-Ansatz statt Voll-Neuaufbau (`anfragen_seite.py:402`, `AKTUALISIEREN_S=30` bei `:54`).
-- Serverseitig DB-Akte mit „nur geänderte Akten lesen“-Ansatz (`tests/test_anfragen_db_0212.py`, D6).
+## 12. Performanceanalyse (mit messbaren Zielwerten)
 
-### Engpässe / Risiken
-- Fester Outlook-Batch `HOECHSTENS=50` (`outlook_anfragen.py:70`) kann bei Peak-Aufkommen Nachlauf erzeugen.
-- Große Anhänge/Parserpfade verursachen potenziell UI-Wartezeiten, wenn Diagnosepfade nicht klar getrennt sind.
+### 12.1 Ziele als Qualitätsgates (nicht als Versprechen)
+- Import-Delta: 50 neue Mails, Anhänge gesamt <=100 MB -> `p95 <= 5 s` pro Abrufzyklus
+- Backlog-Katalogisierung: 10.000 Eingangsmails -> `<= 15 min`
+- UI-Reaktion (Filter/Sortierung/Selektion): `p95 <= 200 ms`, `p99 <= 500 ms`
+- Detailansicht große Akte (200+ Dokumente): `p95 <= 1,0 s`
 
-### Priorisierte Performance-Maßnahmen
-- **P1:** Adaptive Abrufbatchgröße + Telemetrie „offene Import-Queue“.  
-- **P1:** Strukturierte Parser-Fehlerklassen mit schneller Quarantäne statt wiederholtem Vollversuch.  
-- **P2:** Vorab-Caching extrahierter Mail-Metadaten für wiederholte Prüfpfade.  
-- **P2:** UI-Detailbereiche lazy laden (Thread/Mailbody erst bei Auswahl).  
+### 12.2 Benchmark-Pflicht
+- Vorher-Baseline (mind. 3 Läufe)
+- Nach jeder Paketlieferung Vorher/Nachher
+- Berichtspflicht: Datensatzgröße, Hardware, Verteilung (p50/p95/p99), Abweichung
 
-## 12. Testabdeckung
+## 13. Testabdeckung
 
-### Bestehende starke Abdeckung
-- Outlook-Abruf und Verlustschutz: `test_outlook_anfragen.py`, `test_outlook_kein_verlust.py`, `test_outlook_ordner_kategorien.py`
-- Akten-/Zusammenführungslogik: `test_anfragen.py`, `test_anfragen_akten.py`, `test_anfragen_sammeln.py`
-- Kunden-/Zuordnung: `test_anfrage_kunde.py`, `test_kundenerkennung.py`
-- Phasen/Nachfassen: `test_anfrage_phase.py`, `test_nachfassen.py`
-- Serverbetrieb: `test_anfragen_db_0212.py`
+Stark abgedeckt: `test_outlook_*`, `test_anfragen_*`, `test_kundenerkennung.py`, `test_anfrage_phase.py`, `test_nachfassen.py`, `test_anfragen_db_0212.py`.
 
-### Fehlende oder auszubauende Fälle (neu vorzuschlagen)
+Q2-Pflichtergänzungen:
+- Übergabe-Idempotenz mit 2+ parallelen Clients
+- Crash mitten in Angebot-/Auftragsübergabe
+- Dedupe-Trennung: gleicher Mailinhalt, aber neue legitime Anfrage
+- Serverausfall/Wiederanlauf bei offenen Aufgaben
+- Performance-Benchmarks mit festen Datensätzen
 
-| Bereich | Fehlender Testfall | Priorität |
-|---|---|---|
-| Outlook Import | ID-lose Mails mit gleichem Zeitstempel/Betreff/Absender (Kollisionsschutz) | P0 |
-| Anhänge | Parser-Fallback bei beschädigten/teilweise lesbaren MSG mit Anhängen | P0 |
-| Übergaben | Doppelte Angebots-/Auftragsübergabe idempotent verhindern | P0 |
-| Wiedervorlage | Eskalationsketten/Vertretung bei Abwesenheit | P1 |
-| Parallelität | Gleichzeitige Bearbeitung inkl. Kategorie-/Status-Rennen | P1 |
-| Performance | Große Postfächer (10k+) mit Messwerten für Abruflatenz und UI-Reaktionszeit | P1 |
+## 14. Externe Recherche und Marktvergleich (Q2, verifiziert)
 
-## 13. Externe Recherche und Marktvergleich (mit Quellen)
+Vorige drei Quellen ersetzt durch belastbare Primärquellen:
 
-> Hinweis: Direkter `web_fetch` war in dieser Laufumgebung DNS-seitig blockiert; daher Quellen über `web_search` ausgewertet.
+1. RFC 5322 (Message-ID, In-Reply-To, References)  
+   https://www.rfc-editor.org/rfc/rfc5322.html
 
-1. **Dedup + Conversation Preservation**  
-   Clear Anvil: „Deduplicate inbound enquiries without losing the conversation“  
-   https://clearanvil.com/insights/deduplicate-inbound-enquiries-without-losing-the-conversation/  
-   **Übertragbar:** Reconciliation-Sicht je Eingangsnachricht, Begründung der Verknüpfung, Undo-Pfad bei Fehlverknüpfung.
+2. Microsoft Learn (Exchange/EWS, InternetMessageId, Conversations)  
+   https://learn.microsoft.com/en-us/exchange/client-developer/web-service-reference/internetmessageid  
+   https://learn.microsoft.com/en-us/exchange/client-developer/exchange-web-services/how-to-work-with-conversations-by-using-ews-in-exchange
 
-2. **Operational Email Ingestion**  
-   Latch Workflow: „Email Ingestion for Operational Triage“  
-   https://latchworkflow.com/blog/email-ingestion-pipeline-operational-triage/  
-   **Übertragbar:** klare Zustandsübergänge `received -> processed -> triaged`, expliziter Backpressure-Status.
+3. PostgreSQL Doku (Unique Constraints, Explicit/Advisory Locking)  
+   https://www.postgresql.org/docs/current/ddl-constraints.html  
+   https://www.postgresql.org/docs/16/explicit-locking.html
 
-3. **Quote/RFQ Tracking Praxis**  
-   AuraVMS: „Supplier Quote Tracking…“  
-   https://www.auravms.com/blogs/supplier-quote-tracking-rfq-responses  
-   **Übertragbar:** Reminder-/Eskalationsregeln und Versionierung von Quote-Revisionen.
+4. Dynamics 365 Sales Prozesskette (Quote -> Order -> Invoice)  
+   https://learn.microsoft.com/en-us/dynamics365/sales/sales-transactions
 
-## 14. Priorisierte Maßnahmen (P0–P3)
+**Übertragbarkeit auf lokale Windows-Desktop-Anwendung:**
+- Threading/Zuordnung ohne Cloud-Abhängigkeit über Mailheader lokal auswertbar.
+- Idempotenz/Parallelität über lokale PostgreSQL-Transaktionen umsetzbar.
+- Prozessmodell (Quote->Order) als interne Status-/Aufgabenkette adaptierbar, ohne externe Dienste.
 
-### P0 – Kritisch
-- Parser-/Importhärtung für MSG/EML inkl. Anhänge + belastbare Fallback-Strategie.
-- Idempotenzschutz für Angebot-/Auftragsübergaben (kein Doppelübergang).
-- Kollisionshärtung für Fallback-Mailschlüssel ohne Message-ID.
+## 15. Priorisierte Maßnahmen (P0-P3)
 
-### P1 – Hoch
-- Zentrales Aufgaben-/SLA-Board für Anfragebearbeitung inkl. Vertretung/Eskalation.
-- Adaptive Outlook-Importqueue mit Backlog-Sichtbarkeit.
-- End-to-end-Regressionstests für Parallel- und Ausfallszenarien.
+### P0
+- Testumgebung vollständig herstellen (`olefile`, `PySide6`) und 4 Fehlerfälle neu klassifizieren.
+- Atomare Übergabe-Idempotenz (Angebot/Auftrag), parallel- und absturzsicher.
+- Dedupe-Trennung Transport vs. Geschäftsvorgang technisch erzwingen.
 
-### P2 – Mittel
-- Einheitliche Confidence-UI über alle erkannten Felder.
-- Erweiterte Erkennung (Artikel/Zeichnung/Liefertermin-Varianten/Anfragearten) mit Prüfstatus.
-- Verbessertes UI-Layout mit „nächste Aktion“-Panel.
+### P1
+- Aufgaben-/SLA-Modell inkl. Vertretung, Fristen, Feiertage/Arbeitszeiten, Wartezustände.
+- Performance-Gates + reproduzierbare Benchmarks.
+- UI-Transparenz für Backlog/Retry/Prüfpflichten.
 
-### P3 – Optional
-- Komfortdashboards (Trendanalyse, Teamlast, Durchlaufzeit je Kundensegment).
-- Langfristige Wissensbasis für häufige Rückfragen/Antwortmuster.
+### P2
+- Erweiterte Confidence-Anzeigen und Feldabdeckung.
+- Zentralere Übersicht und weniger Medienbrüche.
 
-## 15. Risiken
+### P3
+- Komfortauswertungen (Teamlast/Trend/KPIs).
 
-- **Umsetzungsrisiko Parser/Import:** Änderungen an MSG/EML-Verarbeitung können Dublettenerkennung beeinflussen.
-- **Prozessrisiko:** Zusätzliche Status/Tasks ohne klare UX können Komplexität steigern.
-- **Mehrplatzrisiko:** Neue Übergaberegeln müssen atomar und rückwärtskompatibel bleiben.
+## 16. Architekturregeln (verbindlich)
 
-## 16. Konkrete Umsetzungsempfehlung (Pakete)
+- Keine Cloud-/KI-API-Aufrufe aus dem Programm.
+- Keine Kommunikation von Programm oder Server ins öffentliche Internet.
+- PostgreSQL bleibt zentrale Datenbank.
+- STEP und Kalkulation bleiben lokal auf Arbeitsplatz-PCs.
+- Server nur Datenhaltung/Synchronisation, keine Rechenaufträge.
 
-1. **Paket A (P0): Import- und Parserhärtung**  
-   Diagnose/Quarantäne/Kollisionsschutz für Mailschlüssel, Regressionen auf bestehende Dublettenfälle.
-2. **Paket B (P0): Übergabe-Idempotenz**  
-   Technische Guardrails gegen doppelte Angebots-/Auftragsübergaben.
-3. **Paket C (P1): Aufgaben- und SLA-Workflow**  
-   Sichtbare Pflichtaktionen, Eskalation, Vertretung, Fristampel je Anfrage.
-4. **Paket D (P1/P2): UI-Zentralübersicht + Confidence**  
-   Einheitliche Arbeitsoberfläche für „neu/prüfen/kalkulieren/warten/überfällig“.
+## 17. Konkrete Umsetzungsempfehlung (Pakete)
+
+1. **Paket A (P0): Revalidierung Testbasis**  
+   Umgebung fixen, vier Fälle erneut laufen, Befunde trennen in Produktfehler/Testfehler/Umgebung.
+2. **Paket B (P0): Dedupe-Architektur trennen**  
+   Transport-Dedupe strikt, Vorgangs-Dedupe als Vorschlag.
+3. **Paket C (P0): Übergabe-Idempotenz atomar**  
+   Unique-Key + Transaktion + Request-Key + Wiederanlaufjournal.
+4. **Paket D (P1): Aufgaben/SLA Mehrbenutzer**  
+   Persistente Aufgaben inkl. Vertretung/Fristen/Wartezustand.
 5. **Paket E (P1): Performance-Transparenz**  
-   Backlog-/Latenzmetriken, adaptive Abrufbatchs, gezielte Performance-Tests.
+   Metriken + Benchmark-Gates + Regression.
 
----
+## 18. Klare Abschlussliste (angefordert)
 
-### Befundklassifikation
-- **Nachgewiesen:** F-01 bis F-04 (lokal reproduziert), Architektur- und Funktionsbefunde mit Fundstellen.
-- **Vermutung:** S-02 (Fallback-Schlüssel-Kollision), einzelne Ursachenzuordnungen zu parserabhängigen Fehlschlägen.
+### Was ist nachgewiesen?
+- Die 4 dokumentierten Testfehler sind in dieser Umgebung durch fehlende Abhängigkeiten bedingt (`olefile`, `PySide6`).
+- Mail-Threading-Signale sind im Code vorhanden und nutzbar.
+- Übernahmekonflikte (wer übernimmt eine Akte) sind bereits atomar abgesichert.
+
+### Was ist noch Vermutung?
+- Ob nach vollständiger Testumgebung verbleibende echte Produktfehler in T1-T3 bestehen.
+- Wie häufig Fallback-Kollisionen in Praxisdaten auftreten.
+
+### Was muss Claude zuerst umsetzen?
+1. Umgebung vollständig reproduzierbar herstellen und T1-T4 neu klassifizieren.
+2. Dedupe-Trennung Transport/Vorgang implementieren.
+3. Atomare Übergabe-Idempotenz für Angebot/Auftrag inkl. Crashszenarien.
+4. Aufgaben-/SLA-Modell mit Persistenz und Mehrbenutzerfähigkeit.
+5. Performance-Baseline + Nachher-Benchmarks mit festen Gates.
+
+### Welche Punkte benötigen Patricks gesonderte Freigabe?
+- Jede Datenbankschema-Änderung für Übergabe-/Aufgabenpersistenz.
+- Änderungen an Serverabläufen über reine Synchronisation hinaus.
+- Größere UI-Architekturumbauten (neue Hauptarbeitsansicht).
