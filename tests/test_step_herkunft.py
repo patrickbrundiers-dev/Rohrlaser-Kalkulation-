@@ -208,6 +208,8 @@ def _():
     assert z[0] == "Herkunft:" and any("Heilung beim Einlesen (dieser Körper)" in x for x in z), z
     assert any("Gemessen mit: gelesener Körper" in x for x in z), z
     assert iad.herkunft_zeilen({}) == []
+    assert any("Flächen in der Schale falsch orientiert, korrigiert" in x for x in z), z     # deutsch angezeigt
+    assert iad._komma(1e-7) == "0,0000001" and iad._komma(0.05) == "0,05"
 
 
 if __name__ == "__main__":
