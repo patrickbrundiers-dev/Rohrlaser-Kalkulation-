@@ -8,7 +8,7 @@ Zwischenwerte, Preis je Teil, Rundung) im Testprotokoll. Geprüft wird, dass der
 - gespeicherter Versandstand in der Datenbank (Netto beim Versand)
 - ERP-CSV (Angebotspositionen.csv: Stückpreis und Preis je Position; Angebotskopf.csv: Preis)
 - Auftrag: Auftragsbestätigung (PDF) mit derselben Summe
-- Nachkalkulation: Erlös-Soll = Verkauf des Angebots, auch nach erneutem Öffnen
+- Nachkalkulation: Erlös-Soll = angebotene Summe (Patrick 03.12.2026), auch nach erneutem Öffnen
 Formeln und Referenzwerte ändert dieser Test nicht; eine Abweichung ist ein Befund für Patrick.
 
 Aufruf: python tests/test_rechenbeleg_kanaele.py   (QT_QPA_PLATFORM=offscreen)
@@ -202,7 +202,10 @@ ok("Auftrag: Auftragsbestätigung mit denselben Zeilen und derselben Summe")
 
 # 7. Nachkalkulation: Soll aus derselben Kalkulation, auch nach erneutem Öffnen
 v = nk.vergleich(s.kopf, s.positionen, s.ergebnis, s.k, s.tabellen, s.einst, {}, kalk=s._rechnung())
-assert abs(v["erloes"]["soll"] - summen["verkauf"]) < 1e-9 and abs(v["verkauf"] - summen["verkauf"]) < 1e-9, v["erloes"]
+# Patrick 03.12.2026 (Befund C-2): Erlös-Soll = angebotene Summe (Versandstand), nicht der ungerundete Verkauf
+assert v["erloes"]["soll"] == netto and abs(v["verkauf"] - summen["verkauf"]) < 1e-9, (v["erloes"], netto)
+assert abs(v["db"]["soll"] - (netto - v["summe"]["soll"])) < 1e-9, v["db"]
+assert nk.erloes_soll({}, 12.345) == 12.345 and nk.erloes_soll(dict(versand=[dict(netto=1.0), dict(netto=None)]), 2) == 1.0
 assert all(abs(z["abweichung"]) < 1e-9 for z in v["zeilen"]), "ohne Ist-Werte keine Abweichung"
 f.angebot_schliessen(a)
 s2 = f.angebot_oeffnen(a)
@@ -211,8 +214,7 @@ assert abs(summen2["verkauf"] - summen["verkauf"]) < 1e-9, (summen2["verkauf"], 
 assert [round(z["preis_teil"], 6) for z in kz2] == [round(z["preis_teil"], 6) for z in kz], "nach Öffnen anders"
 v2 = nk.vergleich(s2.kopf, s2.positionen, s2.ergebnis, s2.k, s2.tabellen, s2.einst, {}, kalk=(kz2, summen2))
 assert abs(v2["erloes"]["soll"] - v["erloes"]["soll"]) < 1e-9
-print(f"BEFUND Nachkalkulation: Erlös-Soll {v['erloes']['soll']:.4f} € (Rechenkern ungerundet) gegen "
-      f"angebotene {netto:.2f} € (Unterschied {netto - v['erloes']['soll']:+.4f} €)")
-ok("Nachkalkulation: Erlös-Soll = Verkauf des Rechenkerns, gleich nach erneutem Öffnen, ohne Ist keine Abweichung")
+ok("Nachkalkulation: Erlös-Soll = angebotene Summe netto (ohne Versand: Verkauf), gleich nach erneutem Öffnen, "
+   "ohne Ist keine Abweichung")
 f.angebot_schliessen(a)
 print("test_rechenbeleg_kanaele OK")
