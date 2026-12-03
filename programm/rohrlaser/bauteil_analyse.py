@@ -99,7 +99,7 @@ def kategorie(m):
     if m.get("_normteil") or zukaufteile.nur_als_zukauf_gemessen(m):
         # auch ohne die Einordnung des Programms: laut Name sicher ein Normteil und deshalb nicht gemessen
         return SONSTIGE, "Normteil/Zukaufteil"
-    if form in ("Gravurkörper", "Schweißnaht (Körper)", "Verbundkern"):
+    if form in ("Gravurkörper", "Schweißnaht (Körper)", "Verbundkern", "Gewindedarstellung"):
         return SONSTIGE, f"{form} (kein eigenes Fertigungsteil)"
     if form in ("Rundstahl", "Vierkantstahl"):
         return SONSTIGE, f"Vollmaterial ({form})"

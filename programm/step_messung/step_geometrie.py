@@ -7065,6 +7065,39 @@ def doppelflaeche(shape, art):
     return abs(p.Mass()) <= 1e-6 * max(_flaeche(shape), 1.0) ** 1.5
 
 
+GEWINDEFLAECHE = "Gewindedarstellung"      # wie rohrlaser.step.GEWINDEFLAECHE
+GEWINDE_LAENGE_MAX = 3.0                    # Gewindelänge höchstens so viel × Ø
+
+
+def gewindeflaeche(shape):
+    """Offene Fläche aus höchstens 4 Zylinderflächen gleicher Achse und gleichen Radius bis Ø60, höchstens
+    GEWINDE_LAENGE_MAX × Ø lang (dargestelltes Gewinde in einer Mutter oder Bohrung): (Durchmesser, Länge längs der
+    Achse) oder None. Ein langer Mantel (Außenfläche eines Rohrs als Flächenmodell) bleibt „nicht messbar“."""
+    try:
+        flaechen = _liste(shape, TopAbs_FACE)
+        if not flaechen or len(flaechen) > 4:
+            return None
+        zyl = [_zylinder(f) for f in flaechen]
+        if any(z is None for z in zyl) or not gleiche_achse(zyl):
+            return None
+        r = {round(z.Radius(), 2) for z in zyl}
+        if len(r) != 1 or not 0 < next(iter(r)) <= 30:
+            return None
+        ach = zyl[0].Axis()
+        dx, dy, dz = ach.Direction().X(), ach.Direction().Y(), ach.Direction().Z()
+        ox, oy, oz = ach.Location().X(), ach.Location().Y(), ach.Location().Z()
+        werte = []
+        for f in flaechen:
+            for v in _liste(f, TopAbs_VERTEX):
+                p = BRep_Tool.Pnt_s(TopoDS.Vertex(v))
+                werte.append((p.X() - ox) * dx + (p.Y() - oy) * dy + (p.Z() - oz) * dz)
+        h = (max(werte) - min(werte)) if werte else 0.0
+        d = 2 * next(iter(r))
+        return (d, h) if 0 < h <= GEWINDE_LAENGE_MAX * d else None     # langer Mantel: offenes Rohr (I04)
+    except Exception:  # noqa: BLE001 – Erkennung ist Zusatz, sonst bleibt es „nicht messbar“
+        return None
+
+
 def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None):
     """Körper i (ab 1) einer gelesenen Datei messen: Teil mit Importdaten, Bauteilname und Rohnetz, wenn nicht
     messbar. Das Teil lässt sich zwischen Prozessen übergeben (ohne _rahmen, siehe teil_uebergeben)."""
@@ -7084,6 +7117,14 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         if t is None:
             t = Teil(datei=gel.name, koerper=i)
             t.hinweise.append(f"nicht gemessen: {auslassen[i]}")
+    elif art == "Flächenmodell offen" and gewindeflaeche(k):
+        # Gewindedarstellung (Zylinderfläche ohne Volumen in Mutter oder Bohrung, Supportpaket 03.12.2026:
+        # A751_1241_5 8 × M8 in Muttern, A751_1203_5 M16 im Blech): kein Teil, nur gemeldet
+        d, h = gewindeflaeche(k)
+        t = Teil(datei=gel.name, koerper=i)
+        t.profilform, t.abm_a, t.laenge = GEWINDEFLAECHE, round(d, 2), round(h, 2)
+        t.hinweise.append(f"Gewindedarstellung Ø{d:.1f} × {h:.1f} mm (Fläche ohne Volumen in einer Mutter oder "
+                          "Bohrung): kein Teil")
     elif art == "Flächenmodell offen":
         t = Teil(datei=gel.name, koerper=i)
         t.hinweise.append("Flächenmodell nicht geschlossen, nicht messbar")

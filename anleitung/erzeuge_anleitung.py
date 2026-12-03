@@ -4437,6 +4437,11 @@ def kapitel_step(i):
            "Ringflächen an Rohrenden), entsteht beim Nähen ein „Körper“ ohne Volumen: er steht mit dem Hinweis "
            "<i>Doppelfläche ohne Volumen … nicht messbar</i> in der Liste und wird nicht gemessen (spart je Fläche "
            "2–5 s).")
+    i.text("Seit 0.9.621: Viele CAD-Programme zeichnen das <b>Gewinde einer Mutter oder Gewindebohrung</b> als "
+           "einzelne Zylinderfläche ohne Volumen (eigener „Körper“ aus 1 bis 4 Flächen gleicher Achse, bis M60, "
+           "höchstens 3 × so lang wie der Durchmesser). Sie "
+           "steht grau als <i>Gewindedarstellung Ø8.0 × 13.0 mm … kein Teil</i> in der Liste und wird nicht "
+           "übernommen; bisher stand sie rot als „Flächenmodell nicht geschlossen, nicht messbar“.")
     i.text("Seit 0.9.611 näht das Programm die Flächen einer IGES-Datei <b>je IGES-Ebene</b> (Level): SolidWorks legt "
            "jedes Teil auf eine eigene Ebene. Vorher wurden alle Flächen zusammen genäht, und Teile, die sich berühren "
            "(Rohrrahmen am Gitterrost, Rohrende am Blech), wuchsen zu einem nicht messbaren Körper zusammen. Liegen "
@@ -5028,7 +5033,8 @@ def kapitel_step(i):
             "geraden Enden bleibt Vollmaterial ([[vollmaterial]]), ein Rohr mit Schrägschnitt oder Gehrung bleibt Rohr. "
             "Seit 0.9.240 auch: <b>Flansch</b> bzw. Scheibe mit Absatz und Lochkreis (Bohrungen parallel zur Achse), "
             "<b>Ring oder Buchse mit Lasche</b> (Dreh-Fräs-Teil: Rohling über die Lasche, die Lasche wird gefräst). "
-            "Eine glatte Scheibe mit Löchern bleibt Blech. Ein Bolzen mit kleiner Längsbohrung (Wand dicker als 30 % "
+            "Eine glatte Scheibe mit Löchern bleibt Blech; eine runde Scheibe mit Fase am Außendurchmesser ist gedreht "
+            "und wird Drehteil, eine Senkung an der Bohrung allein nicht (seit 0.9.621). Ein Bolzen mit kleiner Längsbohrung (Wand dicker als 30 % "
             "des Durchmessers) gilt nie als Rohr mit angeschweißtem Blech, sondern als Drehteil (seit 0.9.422).",
             "<b>Frästeil</b>: ein gedrungener Körper (höchstens dreimal so lang wie breit) überwiegend aus Ebenen, "
             "der kein Blech, Rohr oder Rundstahl ist, mit Absatz, Tasche oder Fase, oder ein L-/U-/C-/T-Profil ohne "
