@@ -608,11 +608,15 @@ def _soll(akte):
     return (akte.stand.get("zugewiesen") or "") if akte.status == ak.NEU else (akte.bearbeiter or "")
 
 
+def _ma_kat(kategorien, zu, mitarbeiter):
+    """Die Mitarbeiter-Kategorien einer Mail (in Outlook-Reihenfolge)."""
+    return [k for k in kategorien if kat_kuerzel(k, zu, mitarbeiter)]
+
+
 def kategorie_folgen(abl, akte, alt, neu, zu, mitarbeiter, jetzt=None):
     """Outlook -> Programm: Mitarbeiter-Kategorie an der Mail geändert. alt/neu: Kategorien vorher/jetzt.
     Neu: zuweisen (bleibt in Neu), sonst Bearbeiter wechseln; die zuletzt gesetzte gilt. Ergebnis: Text oder ''."""
-    ma_neu = [k for k in neu if kat_kuerzel(k, zu, mitarbeiter)]
-    ma_alt = [k for k in alt if kat_kuerzel(k, zu, mitarbeiter)]
+    ma_neu, ma_alt = _ma_kat(neu, zu, mitarbeiter), _ma_kat(alt, zu, mitarbeiter)
     if ma_neu == ma_alt or akte.status == ak.ERLEDIGT:
         return ""
     dazu = [k for k in ma_neu if k not in ma_alt]
@@ -791,7 +795,11 @@ def _abrufen(abl, ordner_, kunden, ausfuehren, jetzt, pfade, zu, mitarbeiter, id
         neu_stand[mid] = o
         neu_kat[mid] = kat_liste(e.get("kat"))
         akte = akten.get(mid)
-        if akte is not None and akte.kopf.get("nachrichten_id") == mid and mid not in kat_gemacht:
+        # Paket 4 C-2026-001: Akte nur neu lesen, wenn sich die Mitarbeiter-Kategorien in Outlook geändert haben
+        # (sonst tut kategorie_folgen nichts). Vorher las jeder Abruf jede Akte neu: bei 10.000 Mails im Rückstau
+        # wurde jeder Abruf mit der Zahl der Akten langsamer.
+        if (akte is not None and akte.kopf.get("nachrichten_id") == mid and mid not in kat_gemacht
+                and _ma_kat(kat_liste(kat_stand.get(mid)), zu, mitarbeiter) != _ma_kat(neu_kat[mid], zu, mitarbeiter)):
             try:                        # Kategorie in Outlook geändert (beim ersten Mal: nur wenn eine gesetzt ist)
                 t = kategorie_folgen(abl, abl.neu_lesen(akte), kat_liste(kat_stand.get(mid)), neu_kat[mid], zu,
                                      mitarbeiter, jetzt=jetzt)
