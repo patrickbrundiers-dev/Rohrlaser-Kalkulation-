@@ -962,7 +962,9 @@ class AnfragenSeite(QWidget):
         bis = QDateEdit(QDate(vor.year, vor.month, vor.day))
         bis.setCalendarPopup(True)
         bis.setDisplayFormat("dd.MM.yyyy")
-        grund = QLineEdit(w.get("grund") or "")
+        vers = [v.get("angebot") for v in a.stand.get("versendet") or () if v.get("angebot")]
+        grund = QLineEdit(w.get("grund") or (f"Rückmeldung zu Angebot {', '.join(dict.fromkeys(vers))}" if vers
+                                             else ""))      # C-2026-003 F-2: optionale Wiedervorlage nach Versand
         grund.setPlaceholderText("z. B. Zeichnung Rev. B angefragt")
         form.addRow("Wartet", art)
         form.addRow("Wiedervorlage am", bis)
@@ -1304,7 +1306,10 @@ class AnfragenSeite(QWidget):
                      else "#666" if auf["art"] == aufg.WARTEN else "#2F6FB3")
             kopf = "Wartet" if auf["art"] == aufg.WARTEN else "Nächste Aktion"
             link = (" · <a href='weiter:'>Warten beenden</a>" if s.get("warten")
+                    else " · <a href='warten:'>Wiedervorlage …</a>" if auf["text"].startswith(aufg.WARTEN_VERSENDET)
                     else " · <a href='warten:'>Wartet …</a>")
+            if s.get("versendet") and not s.get("rueckfrage") and not s.get("antwort_offen"):
+                link += " · <a href='antwort:'>Antwort erhalten</a>"     # C-2026-003 F-2: Rückmeldung von Hand
             zeilen.append(f"<span style='color:{farbe}'><b>{kopf}:</b> {e(aufg.text(auf))}</span>{link}")
         if a.geloescht:
             zeilen.append(f"<b style='color:#B42318'>Gelöscht</b> {ak._zeit_text(s['geloescht'])} von "
@@ -1374,6 +1379,11 @@ class AnfragenSeite(QWidget):
                          f"{ak._zeit_text(v['zeit'])}" + (f" an {e(v['an'])}" if v.get("an") else "")
                          + f", Versand nicht bestätigt · <a href='versand:{e(v['angebot'])}'>Versand bestätigen …</a>"
                          + "</p>")
+        for v in s.get("nicht_gesendet") or ():    # C-2026-003 F-2: sichtbar, nie stillschweigend „versendet“
+            teile.append(f"<p style='color:#B3261E'><b>Angebots-Mail {e(v['angebot'])}:</b> als nicht gesendet "
+                         f"markiert am {ak._zeit_text(v.get('zeit_nicht') or v['zeit'])}"
+                         + (f" ({e(v['kuerzel_nicht'])})" if v.get("kuerzel_nicht") else "")
+                         + " · Angebot noch nicht beim Kunden</p>")
         if s["stand"]:
             teile.append(f"<p><b>Bearbeitungsstand:</b> {e(s['stand'])}</p>")
         if s["angebote"]:

@@ -101,6 +101,9 @@ WIEDERHERGESTELLT = "wiederhergestellt"
 WARTEN = "warten"
 WARTEN_ARTEN = {"kunde": "wartet auf Kunde", "intern": "wartet intern", "lieferant": "wartet auf Lieferant"}
 ABWESEND = "_abwesenheit"
+# C-2026-003 F-2 (03.12.2026): eine Rückmeldung des Kunden (Antwort aus Outlook oder von Hand) nach dem Versand ist
+# „zu bearbeiten“, bis jemand handelt (Wartezustand, Rückfrage, Angebot, Versand, Erledigt, Nachtrag gesehen)
+ANTWORT_BEARBEITET = (WARTEN, RUECKFRAGE, ANGEBOT, MAIL_VORBEREITET, VERSENDET, ERLEDIGT_A, NACHTRAG_GESEHEN)
 # PPEASE-Ablage verschiebt (Patrick 26.11.2026 „keine doppelten Daten“): Dateien der Akte liegen danach im PPEASE-
 # Angebotsordner; die Akte merkt sich den neuen Ort, Kopf und Verlauf (JSON) bleiben hier
 ABGELEGT = "abgelegt"
@@ -267,10 +270,13 @@ def stand_aus_verlauf(ereignisse):
              absender_korr=None, internet_ids=[], zuordnung_von="", weg={}, kategorien={}, zusammen=[],
              zusammengefuehrt_in="", status_vor="", mids_weg=[], art_korr=None, nachtrag_gesehen=0, phase="",
              phase_von="", nachgefasst=0, rueckfrage_fehlt=[], geloescht="", geloescht_von="", geloescht_grund="",
-             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[], warten={})
+             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[], warten={},
+             nicht_gesendet=[], antwort_offen="")
     for e in sorted(ereignisse, key=lambda e: (e.get("zeit", ""), e.get("kuerzel", ""), e.get("nr", 0))):
         a, k, z = e.get("aktion"), e.get("kuerzel", ""), e.get("zeit", "")
         e["ungueltig"] = False
+        if a in ANTWORT_BEARBEITET:       # C-2026-003 F-2: Rückmeldung des Kunden ist bearbeitet
+            s["antwort_offen"] = ""
         if a == EINGEGANGEN:
             s["eingang"] = s["eingang"] or z
         elif a == DATEI_DAZU:
@@ -283,6 +289,9 @@ def stand_aus_verlauf(ereignisse):
             s["antworten"] += bool(e.get("antwort"))
             if e.get("antwort"):
                 s.update(antwort_am=z, rueckfrage="")
+                s["antwort_offen"] = z
+                if (s.get("warten") or {}).get("art") == "kunde":     # C-2026-003 F-2: Antwort aus Outlook beendet
+                    s["warten"] = {}                                    # das Warten auf den Kunden wie von Hand
         elif a == PHASE:
             s["phase"], s["phase_von"] = e.get("neu") or "", k
         elif a == NACHTRAG_GESEHEN:
@@ -352,7 +361,7 @@ def stand_aus_verlauf(ereignisse):
                 s.update(rueckfrage=z, rueckfrage_text=e.get("neu", ""), nachgefasst=0,
                          rueckfrage_fehlt=list(e.get("fehlt") or []))
         elif a == ANTWORT_DA:
-            s.update(antwort_am=z, rueckfrage="")
+            s.update(antwort_am=z, rueckfrage="", antwort_offen=z)
             if (s.get("warten") or {}).get("art") == "kunde":     # Kunde hat geantwortet: Warten auf ihn vorbei
                 s["warten"] = {}
         elif a == WARTEN:
@@ -374,11 +383,16 @@ def stand_aus_verlauf(ereignisse):
                                        gesendet_am=e.get("gesendet_am", "")))
             if e.get("kennung"):        # bestätigt: genau diese vorbereitete Mail ist erledigt
                 s["mail_offen"] = [m for m in s["mail_offen"] if m["kennung"] != e["kennung"]]
+            s["nicht_gesendet"] = [m for m in s["nicht_gesendet"] if m["angebot"] != e.get("neu", "")]
         elif a == MAIL_VORBEREITET:
+            s["nicht_gesendet"] = [m for m in s["nicht_gesendet"] if m["angebot"] != e.get("neu", "")]
             s["mail_offen"].append(dict(zeit=z, kuerzel=k, angebot=e.get("neu", ""), an=e.get("an", ""),
                                         kennung=e.get("kennung", ""), status=e.get("status", "")))
         elif a == MAIL_NICHT_GESENDET:
+            # C-2026-003 F-2: nicht gesendet bleibt sichtbar (je Angebot), bis es gesendet bzw. neu vorbereitet ist
+            weg = [m for m in s["mail_offen"] if m["kennung"] == e.get("kennung")]
             s["mail_offen"] = [m for m in s["mail_offen"] if m["kennung"] != e.get("kennung")]
+            s["nicht_gesendet"] += [dict(m, zeit_nicht=z, kuerzel_nicht=k) for m in weg]
         elif a == AUSSORTIERT:
             if s["status"] == ERLEDIGT:
                 e["ungueltig"] = True
@@ -1535,8 +1549,12 @@ class OrdnerAblage:
         return self.neu_lesen(akte)
 
     def antwort_erhalten(self, akte, jetzt=None):
+        """Antwort des Kunden von Hand vermerkt (z. B. am Telefon): auf eine Rückfrage oder (C-2026-003 F-2) auf ein
+        versendetes Angebot bzw. während „wartet auf Kunde“."""
         akte = self.neu_lesen(akte)
-        if not akte.stand.get("rueckfrage"):
+        s = akte.stand
+        if not (s.get("rueckfrage") or (s.get("warten") or {}).get("art") == "kunde"
+                or (s.get("versendet") and akte.status != ERLEDIGT)):
             raise AblageFehler("Es ist keine Rückfrage offen.")
         self.ereignis(akte, ANTWORT_DA, jetzt=jetzt)
         return self.neu_lesen(akte)
@@ -1663,13 +1681,18 @@ class OrdnerAblage:
     def angebot_versendet(self, akte, nummer, an="", erledigen=True, jetzt=None, **weitere):
         """Angebot per E-Mail an den Kunden gesendet (bestätigt): im Verlauf vermerken und (erledigen) die Anfrage
         nach Erledigt legen; eine neue Anfrage wird dafür zuerst übernommen. weitere: kennung der vorbereiteten Mail,
-        wie (von Hand / Gesendete Elemente), gesendet_am."""
+        wie (von Hand / Gesendete Elemente), gesendet_am. Wartet noch eine Angebots-Mail eines anderen Angebots
+        (Variante) auf den Versand, bleibt die Anfrage offen (C-2026-003 F-2)."""
         akte = self.neu_lesen(akte)
         if nummer and nummer not in akte.stand["angebote"]:
             akte = self.angebot_verknuepfen(akte, nummer, jetzt=jetzt)
         self.ereignis(akte, VERSENDET, neu=nummer or "", an=an or "", jetzt=jetzt,
                       **{k: v for k, v in weitere.items() if v})
         akte = self.neu_lesen(akte)
+        if erledigen and any(m["angebot"] != (nummer or "") for m in akte.stand["mail_offen"]):
+            # C-2026-003 F-2: eine weitere Angebots-Mail (Variante) dieser Anfrage wartet noch auf den Versand; die
+            # Anfrage bleibt offen, bis auch sie gesendet oder als nicht gesendet markiert ist
+            erledigen = False
         if erledigen and akte.status == NEU:
             try:
                 akte = self.uebernehmen(akte, jetzt=jetzt)

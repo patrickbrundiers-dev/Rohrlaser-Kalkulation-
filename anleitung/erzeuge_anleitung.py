@@ -1858,8 +1858,20 @@ def kapitel_angebote(i):
             "auf; <i>Antwort erhalten</i> beendet „wartet auf Kunde“ von selbst, <i>Als erledigt markieren</i> jeden "
             "Wartezustand. Der Schnellfilter <i>Wartet</i> zeigt alle wartenden Anfragen, die Spalte Status die Art.",
             "Automatisch wartend sind Anfragen mit offener <i>Rückfrage</i> und Anfragen, deren Angebot verschickt "
-            "ist (wartet auf Kunde). Ein weiteres Angebot zur selben Anfrage, das noch nicht verschickt ist, steht "
-            "wieder als <i>Angebot … senden</i> an.",
+            "ist: <i>Angebot versendet – Rückmeldung offen</i>, ohne Frist, nie überfällig. Eine Wiedervorlage danach "
+            "ist freiwillig: der Link <i>Wiedervorlage …</i> im Kopf (wartet auf Kunde mit Datum und Grund) setzt "
+            "sie, <i>Wartet …</i> ändert sie, <i>Warten beenden</i> löscht sie; alles steht im Verlauf. Ein weiteres "
+            "Angebot zur selben Anfrage, das noch nicht verschickt ist, steht wieder als <i>Angebot … senden</i> an.",
+            "<b>Versandstand je Angebot</b> (Angebote gehen über PPEase bzw. Outlook hinaus, das Programm sendet nie "
+            "selbst): als versendet zählt nur ein bestätigter Versand (<i>Versand bestätigen …</i> oder gefunden in "
+            "den Gesendeten Elementen von Outlook). Eine an Outlook übergebene oder als Mail-Datei gespeicherte "
+            "Angebots-Mail heißt <i>Versand von Angebot … bestätigen</i>, eine als nicht gesendet markierte erscheint "
+            "rot als <i>nicht gesendet</i> und wieder als <i>Angebot … senden</i>. Bei zwei Angeboten (Varianten) "
+            "bleibt die Anfrage offen, bis auch die zweite Mail gesendet oder als nicht gesendet markiert ist.",
+            "<b>Rückmeldung des Kunden</b>: eine Antwort aus Outlook oder <i>Antwort erhalten</i> (z. B. nach einem "
+            "Anruf) beendet „wartet auf Kunde“ und zeigt <i>Rückmeldung des Kunden vom … bearbeiten</i> (ohne Frist), "
+            "bis jemand handelt (Wartezustand, Rückfrage, neues Angebot, Erledigt). Ob und wann ein Angebot als "
+            "angenommen, abgelehnt oder abgelaufen gilt, entscheidet die Anfrageverwaltung nicht selbst.",
             "<b>Abwesenheit …</b> (Knopf unten, Fenster <i>Abwesenheit und Vertretung</i>): Mitarbeiter, Zeitraum "
             "und Vertretung. Die Vertretung sieht die "
             "Anfragen des Kollegen im Zeitraum unter <i>Meine</i> und im Zähler, der Kopf zeigt „MK (Vertretung für "
