@@ -487,6 +487,69 @@ def koerper_pruefen(shape, art, gueltig=None, unsicherheit=None, volumen=None, r
     return out, repariert
 
 
+# ---------------------------------------------------------------------------------------------- Prüfumfang
+# C-2026-002 Paket 1 (Prüftransparenz, Patrick 03.12.2026): Ein Körper gilt nur als vollständig geprüft, wenn keine
+# Prüfung ausgelassen wurde. Der Status (korrekt/unsicher/reparierbar/fehlerhaft) bleibt unverändert; der Prüfumfang
+# steht daneben. Einschränkung = eine Prüfung fehlt oder war nur teilweise möglich; Hinweis = zur Einordnung.
+EINSCHRAENKUNG, HINWEIS = "Einschränkung", "Hinweis"
+PRUEFUMFANG = ("vollständig", "eingeschränkt")
+UMFANG_TEXT = {
+    "lesen_beschleunigt": (EINSCHRAENKUNG, "Einlesen beschleunigt: ohne Prüfung sich kreuzender Kanten"),
+    "lesen_rueckfall": (HINWEIS, "ohne Baugruppenstruktur gelesen (Rückfall auf den einfachen Leser)"),
+    "kurve_2d3d_ausgelassen": (EINSCHRAENKUNG, "3D-Kurve gegen Flächenkurve nicht geprüft"),
+    "kanten_ohne_datensatz": (EINSCHRAENKUNG, "Kanten ohne Datensatz im Kantenkatalog"),
+    "reparatur_ausgelassen": (EINSCHRAENKUNG, f"keine Reparatur-Probe (über {REPARATUR_FLAECHEN_MAX} Flächen)"),
+    "fehlerarten_gekuerzt": (HINWEIS, f"Fehlerarten nur für die ersten {FEHLER_FLAECHEN_MAX} ungültigen Flächen bestimmt"),
+    "netzbegrenzt": (EINSCHRAENKUNG, "nur Facetten/Netz: keine exakten Kurven"),
+    "kein_kantenkatalog": (HINWEIS, "kein Kantenkatalog (nur für Rohre und Profile)"),
+}
+
+
+def pruefumfang(q, profil=None, netzbegrenzt=False):
+    """Prüfumfang eines Körpers aus seiner Geometrieprüfung q (koerper_pruefen, mit "kantenkatalog") und dem
+    Prüfprofil des Lesers (step_geometrie.leseprofil). Ergebnis (umfang 'vollständig' | 'eingeschränkt',
+    [dict(code, ebene, text, wert)]). Ändert q nicht."""
+    liste = []
+
+    def dazu(code, wert=None, text=None):
+        ebene, t = UMFANG_TEXT[code]
+        liste.append(dict(code=code, ebene=ebene, text=text or t, wert=wert))
+    profil = profil or {}
+    if profil.get("shapefix") == "beschleunigt":
+        dazu("lesen_beschleunigt", profil.get("ausgelassen"),
+             f"Einlesen beschleunigt ({profil.get('grund') or 'große Datei'}): "
+             f"{', '.join(n.split('.')[-1] for n in profil.get('ausgelassen') or ())} aus")
+    if profil.get("rueckfall"):
+        dazu("lesen_rueckfall")
+    k = q.get("kantenkatalog")
+    if k:
+        if k.get("pruefung_2d3d") is False:
+            dazu("kurve_2d3d_ausgelassen", k.get("kanten"),
+                 f"3D-Kurve gegen Flächenkurve nicht geprüft ({k.get('kanten')} Kanten, Prüfung bis "
+                 f"{_max_kanten_2d3d()} Kanten)")
+        if k.get("ausnahmen") or (k.get("mit_datensatz") or 0) < (k.get("kanten") or 0):
+            dazu("kanten_ohne_datensatz", (k.get("kanten") or 0) - (k.get("mit_datensatz") or 0))
+    elif q.get("eingelesen") != "Flächenmodell offen":
+        dazu("kein_kantenkatalog")
+    fehler = q.get("fehler") or {}
+    if fehler and q.get("reparatur") is None and (q.get("flaechen") or 0) > REPARATUR_FLAECHEN_MAX:
+        dazu("reparatur_ausgelassen", q.get("flaechen"))
+    if (fehler.get("ungueltige_flaechen") or 0) >= FEHLER_FLAECHEN_MAX:
+        dazu("fehlerarten_gekuerzt", fehler.get("ungueltige_flaechen"))
+    if netzbegrenzt:
+        dazu("netzbegrenzt")
+    umfang = PRUEFUMFANG[1] if any(e["ebene"] == EINSCHRAENKUNG for e in liste) else PRUEFUMFANG[0]
+    return umfang, liste
+
+
+def _max_kanten_2d3d():
+    try:
+        import step_kantenkatalog
+        return step_kantenkatalog.MAX_KANTEN_2D3D
+    except Exception:  # noqa: BLE001
+        return 5000
+
+
 def kurztext(q):
     """Eine Zeile für Hinweise und Tabellen."""
     if not q:
@@ -607,12 +670,15 @@ def datei_zusammenfassung(kopf, pruefungen):
     """Kennzahlen einer Datei für JSON und Importanalyse: Kopfangaben (ohne Prüfwerte-Liste), Zahl der Körper je
     Status, größte Toleranz, Reparaturen je Klasse, CAD-Abgleich je Status, doppelte Körper."""
     st = {s: 0 for s in STATUS}
+    umfang = {u: 0 for u in PRUEFUMFANG}
     klassen, cad = {}, {}
     tol_max, doppelt = None, 0
     for q in pruefungen:
         if not q:
             continue
         st[q.get("status", "unsicher")] = st.get(q.get("status", "unsicher"), 0) + 1
+        if q.get("pruefumfang"):
+            umfang[q["pruefumfang"]] = umfang.get(q["pruefumfang"], 0) + 1
         t = (q.get("toleranz") or {}).get("max")
         if t is not None:
             tol_max = t if tol_max is None else max(tol_max, t)
@@ -629,4 +695,4 @@ def datei_zusammenfassung(kopf, pruefungen):
                 faktor_mm=k.get("faktor_mm"), unsicherheit_mm=k.get("unsicherheit_mm"),
                 cad_pruefwerte=len(gvp), cad_pruefwerte_hinweis=k.get("gvp_hinweis") or None, status=st,
                 toleranz_max=tol_max, toleranz_stufe=toleranz_stufe(tol_max) or None, reparaturen=klassen,
-                cad_abgleich=cad, doppelte_koerper=doppelt, geometrie=k.get("geometrie"))
+                cad_abgleich=cad, doppelte_koerper=doppelt, geometrie=k.get("geometrie"), pruefumfang=umfang)
