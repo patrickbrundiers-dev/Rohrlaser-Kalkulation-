@@ -795,6 +795,15 @@ def kapitel_einrichtung(i):
     i.text("Ohne Zusatz zeigt der Befehl den Stand der Übernahme. <i>--rueckweg</i> schreibt Kopf und Verlauf aus "
            "der Datenbank in die Aktenordner zurück (nur Fehlendes, wiederholbar); danach arbeiten alle "
            "Arbeitsplätze wieder mit den Ordnern. Vorher alle Arbeitsplätze schließen.")
+    i.abschnitt("Abgebrochenes Anlegen einer Anfrage (Ordner _eingang)")
+    i.text("Eine neue Anfrage entsteht zuerst unter <i>Anfragen_Akten\\_eingang\\&lt;Kennung&gt;</i>; die Datei "
+           "<i>ziel.json</i> darin nennt die Anfrage-Nummer. Bricht das Anlegen ab (Absturz, Netz weg), stellt der "
+           "nächste Abruf eines Arbeitsplatzes die Akte daraus fertig und entfernt den Ordner erst, wenn jede Datei "
+           "mit Prüfsumme in der Akte liegt. Ein Ordner, der nie einer Anfrage zugeordnet wurde, wird nach einer "
+           "Stunde nach <i>_eingang_rest</i> verschoben (mit <i>grund.txt</i>), nicht gelöscht; die Mail wird beim "
+           "nächsten Abruf neu angelegt. Liegt in einem Ordner eine <i>diagnose.txt</i>, waren die Angaben "
+           "widersprüchlich oder beschädigt: das Programm fasst ihn nicht mehr an, das Protokoll nennt ihn. Dann "
+           "die Dateien von Hand prüfen und den Ordner erst danach entfernen.")
     i.abschnitt("Automatischen Start und Sicherung einrichten")
     i.code(f"%RL% aufgaben --ordner {SERVER_ORDNER} --uhrzeit {ss.UHRZEITEN}")
     i.text("Trägt drei Aufgaben in die Windows-Aufgabenplanung ein: Server beim Hochfahren starten, Server-Dienst "
@@ -953,7 +962,7 @@ def kapitel_sicherung(i):
             f"Zugänge (<i>.rollen.sql</i>), Prüfwerte (<i>.json</i>), Server-Einstellungen (<i>{ss.KONFIG}</i>: "
             "öffentliche Zertifikate, Zugangsdatei und die privaten Schlüssel <b>nur verschlüsselt</b> mit dem "
             f"Sicherungskennwort in <i>{Z.GEHEIM_DATEI}</i>, scrypt + AES-256-GCM) und die Liste der Ablage-Dateien. "
-            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das. Ab 0.9.632 stehen mit "
+            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das. Ab 0.9.633 stehen mit "
             "Sicherungskennwort auch die Zugänge (Prüfwerte der Passwörter) nur verschlüsselt da (<i>.rollen.geheim</i> "
             "statt <i>.rollen.sql</i>), auch auf dem zweiten Ziel.",
             "Die Ablage wird nach <i>Sicherung\\Dokumente</i> gespiegelt (nur Geänderte werden kopiert, ältere und "
@@ -990,7 +999,7 @@ def kapitel_sicherung(i):
            "abweichende ersetzt (der abweichende Stand liegt danach in <i>_vor_Wiederherstellung</i>), später "
            "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert. Vor der ersten Änderung prüft der "
            "Befehl, dass Abbild und Zugänge lesbar sind; scheitert das Einspielen danach, werden eben angelegte "
-           "Zugänge wieder entfernt (ab 0.9.632).")
+           "Zugänge wieder entfernt (ab 0.9.633).")
     i.abschnitt("Notfall: Server-Rechner defekt")
     i.liste("Neue VM nach Abschnitt 2 bis 4 vorbereiten, <b>mit gleicher IP und gleichem DNS-Namen</b>.",
             "Programm in derselben Version ablegen und <i>einrichten</i> wie in 5.4, oder mit dem Server-Setup (5.1).",
