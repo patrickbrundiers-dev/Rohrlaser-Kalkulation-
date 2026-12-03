@@ -5543,7 +5543,9 @@ def kapitel_step(i):
             "eine aus der Messung genommene Größe ist als <i>gemessen</i> bezeichnet. Ein <b>Vorschlag ändert "
             "nichts</b>: das Teil bleibt Fertigungsteil, der Hinweis lautet <i>Könnte ein Zukaufteil sein</i>. Das "
             "gilt auch für ein Rohr oder Profil, das z. B. <i>Hülse</i> heißt, und für Teile über 150 mm. Eine "
-            "Halbzeug-Norm im Namen (EN 10219, DIN 2395 …) macht aus einem Rohr kein Normteil mehr. Die eingebauten "
+            "Halbzeug-Norm im Namen (EN 10219, auch geschrieben DIN EN 10219, DIN 2395 …) macht aus einem Rohr kein "
+            "Normteil, ebenso allgemeine Normen für Toleranzen, Zeichnung, Schweißen oder Schneiden (ISO 2768, "
+            "DIN EN ISO 9013, ISO 13920 …). Die eingebauten "
             "Begriffe und Normen lassen sich unter <i>Einstellungen → STEP-Import → Zukaufteile auch an eingebauten "
             "Begriffen und Normen erkennen</i> ausschalten; dann gilt nur die eigene Begriffsliste.",
             "<b>Normteile laut Name schneller messen (seit 0.9.447):</b> Nennt der Bauteilname eine bekannte Norm "

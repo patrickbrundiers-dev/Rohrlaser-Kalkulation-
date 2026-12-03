@@ -59,6 +59,13 @@ _HALBZEUG_DIN = {59, 174, 175, 176, 177, 178, 1013, 1014, 1015, 1016, 1017, 1022
                  17100, 17175, 17440, 17455, 17456, 17457, 17458, 59410, 59411}
 _HALBZEUG_ISO = {657, 1127, 4019, 4200, 9445, 10799, 12633}
 
+# Allgemeine Normen (Toleranzen, Zeichnung, Oberflächen, Schweißen, Schneiden, Ausführung): stehen oft im Bauteilnamen
+# („Halter ISO 2768-mK“, „DIN EN ISO 9013“), beschreiben aber nie ein Kaufteil (A-2026-007 B02, Patrick 03.12.2026)
+_ALLGEMEIN_ISO = {128, 129, 1101, 1302, 2553, 2768, 3834, 4063, 5457, 5459, 5817, 6947, 8015, 9013, 9606, 9692, 13715,
+                  13920, 14731, 15607, 15609, 15614, 17637, 21920, 22553}
+_ALLGEMEIN_DIN = {6, 15, 30, 406, 1302, 6930, 7168, 8580}
+_ALLGEMEIN_EN = {1090, 1993, 15085}
+
 _NORM = re.compile(r"(?<![A-Za-z])(DIN\s*EN\s*ISO|DIN\s*EN|DIN\s*ISO|EN\s*ISO|DIN|ISO|EN)[\s_\-]*(\d{1,5})(?!\d)",
                    re.IGNORECASE)
 _GEWINDE = re.compile(r"(?<![A-Za-z0-9])M\s?(\d{1,2}(?:[.,]\d)?)((?:\s?[x×*]\s?\d{1,4}(?:[.,]\d{1,2})?){0,2})(?![0-9])",
@@ -147,8 +154,10 @@ def _mm(x):
 
 
 def _art(roh):
+    """Nummernkreis einer Normangabe: der innerste zählt (DIN EN ISO 9013 = ISO 9013, DIN EN 10219 = EN 10219;
+    A-2026-007 B01: „DIN EN 10219“ galt als DIN 10219 und machte ein Rohr zum Normteil)."""
     r = re.sub(r"\s+", " ", roh.upper())
-    return "ISO" if "ISO" in r else "DIN" if "DIN" in r else "EN"
+    return "ISO" if "ISO" in r else "EN" if "EN" in r else "DIN"
 
 
 def normen(name):
@@ -160,6 +169,20 @@ def normen(name):
 def _halbzeug(a, n):
     return (a == "EN" and 10000 <= n <= 10399) or (a == "DIN" and n in _HALBZEUG_DIN) or \
         (a == "ISO" and n in _HALBZEUG_ISO)
+
+
+def _allgemein(a, n):
+    return (a == "ISO" and n in _ALLGEMEIN_ISO) or (a == "DIN" and n in _ALLGEMEIN_DIN) or \
+        (a == "EN" and n in _ALLGEMEIN_EN)
+
+
+def keine_teilenorm(name):
+    """Der Name nennt Normen, aber nur Halbzeug- (EN 10219, DIN 2395 …) oder allgemeine Normen (ISO 2768, DIN EN ISO
+    9013 …), keine eines Verbindungselements: der Begriff DIN/ISO/EN macht daraus kein Normteil."""
+    gefunden = normen(name)
+    if not gefunden or any((a, n) in NORMEN for _, a, n in gefunden):
+        return False
+    return all(_halbzeug(a, n) or _allgemein(a, n) for _, a, n in gefunden)
 
 
 def halbzeug_norm(name):
@@ -178,7 +201,7 @@ def norm(name):
         if (a, n) in NORMEN:
             return text, NORMEN[(a, n)]
     for text, a, n in gefunden:
-        if not _halbzeug(a, n):
+        if not _halbzeug(a, n) and not _allgemein(a, n):
             return text, None
     return None, None
 
@@ -298,7 +321,7 @@ def einordnen(m):
         return dict(kategorie=wkat, norm=ntext or "", groesse=groesse, groesse_quelle=quelle,
                     vertrauen=VORSCHLAG if aber else WAHRSCHEINLICH,
                     grund=f"Begriff „{wort}“ im Bauteilnamen" + aber)
-    if ntext and not halbzeug_norm(name):
+    if ntext and not keine_teilenorm(name):
         return dict(kategorie=SONST, norm=ntext, groesse=groesse, groesse_quelle=quelle, vertrauen=WAHRSCHEINLICH,
                     grund=f"Norm {ntext} im Bauteilnamen (Kategorie nicht bekannt)")
     f = aus_form(m)

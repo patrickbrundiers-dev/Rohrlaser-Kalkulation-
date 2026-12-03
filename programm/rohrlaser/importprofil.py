@@ -235,8 +235,9 @@ def anwenden(messwerte, profil=None, einstellungen=None):
             if b["bezeichnung"]:
                 m["_bezeichnung"] = b["bezeichnung"]
         b = normteil(m.get("bauteil"), liste)
-        if b and b.upper() in ("ISO", "DIN", "EN") and zukaufteile.halbzeug_norm(m.get("bauteil")):
-            b = None        # Rohr „… EN 10219“: Halbzeug-Norm, kein Normteil (Paket 1, Patrick 12.11.2026)
+        if b and b.upper() in ("ISO", "DIN", "EN") and zukaufteile.keine_teilenorm(m.get("bauteil")):
+            b = None        # Rohr „… EN 10219“: Halbzeug-Norm, kein Normteil (Paket 1, Patrick 12.11.2026); ebenso
+            #                 allgemeine Normen wie ISO 2768 oder DIN EN ISO 9013 (A-2026-007 B02)
         if not b:       # von der STEP-Messung an der Form erkannt (Kugel, Schraube mit Sechskant; A4 07.11.2026)
             from . import drehfraes
             b = (drehfraes.daten(m) or {}).get("normteil")
