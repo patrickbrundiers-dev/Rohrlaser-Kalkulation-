@@ -1894,8 +1894,10 @@ def profil_vorschlag(m, profile):
 BLECHE = ("Blech", "Blech gekantet")
 GRAVURKOERPER = "Gravurkörper"      # Schrift/Markierung als eigener Körper: Gravur des Rohrs (step_gravurkoerper)
 NAHTKOERPER = "Schweißnaht (Körper)"    # Schweißnaht als eigener Körper: kein Teil (step_nahtkoerper)
+GEWINDEFLAECHE = "Gewindedarstellung"   # dargestelltes Gewinde als offene Fläche: kein Teil (Supportpaket 03.12.)
 DREHFRAES = ("Drehteil", "Frästeil")     # Zukaufteile aus dem STEP (drehfraes.py, Patrick 03.11.2026), nie gelasert
-NICHT_KALKULIERT = ("Vierkantstahl", "Rundstahl", "offenes Sonderprofil", "Verbundkern", GRAVURKOERPER, NAHTKOERPER) + BLECHE + \
+NICHT_KALKULIERT = ("Vierkantstahl", "Rundstahl", "offenes Sonderprofil", "Verbundkern", GRAVURKOERPER, NAHTKOERPER,
+                    GEWINDEFLAECHE) + BLECHE + \
     DREHFRAES
 MIT_B = ("Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", "I-/H-Träger", "T-Profil", rp_profile.FORM) + \
     ovalprofile.FORMEN      # Formen mit Abmessung B
@@ -2395,6 +2397,8 @@ def kant_grund(m):
     n = str(m.get("normprofil") or "")
     if m.get("profilform") in ("L-Profil", "U-Profil", "C-Profil") and n.startswith(normprofile.KANT_REIHEN):
         return f"Standard-Kantprofil {n}: Profil für den Rohrlaser"
+    if m.get("profilform") == "C-Profil" and n.startswith(normprofile.HALFEN_NAME):
+        return f"{n} (Ankerschiene): Profil für den Rohrlaser, kein Rechteckrohr"
     if m.get("profilform") == "L-Profil" and (alternative(m) or {}).get("profilform") == "Blech gekantet":
         if ((blech(alternative(m)) or {}).get("abwicklung") or {}).get("scharf"):
             return "Winkel scharfkantig: L-Profil (Kantteil als Auswahl in der Spalte Art)"
@@ -3630,7 +3634,7 @@ def uebernehmen(messwerte, positionen, k, gewinde_zeilen, maschine, werkstoff=No
         elif m.get("_knick_von") is not None:
             hinweise.append(f"Schenkel des Knickrahmens {messwerte[m['_knick_von']].get('artikel')} (nicht einzeln "
                             "übernommen)")
-        elif m.get("profilform") in (GRAVURKOERPER, NAHTKOERPER):
+        elif m.get("profilform") in (GRAVURKOERPER, NAHTKOERPER, GEWINDEFLAECHE):
             hinweise.append("nicht übernommen: kein eigenes Teil")
         elif mit_blechen and m.get("_normteil") and m.get("_uebernehmen") is True and art in diesmal:
             erst, stk = diesmal[art], m.get("_stueck", stueck)      # dasselbe Normteil noch einmal: Stückzahl dazu
