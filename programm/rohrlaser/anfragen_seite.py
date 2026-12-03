@@ -194,7 +194,7 @@ class AnfragenSeite(QWidget):
         self.wichtig_zuerst.setCheckable(True)
         self.wichtig_zuerst.setStyleSheet(SCHNELL_STIL)
         self.wichtig_zuerst.toggled.connect(lambda _an: self.liste_fuellen())
-        schnell.addWidget(self.wichtig_zuerst)
+        oben.insertWidget(oben.count() - 3, self.wichtig_zuerst)    # obere Zeile: Schnellfilter-Zeile bleibt schmal
         lay.addLayout(schnell)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
@@ -319,8 +319,12 @@ class AnfragenSeite(QWidget):
         self.k_abwesend.setToolTip("Urlaub/Krankheit eines Mitarbeiters mit Vertretung: dessen Anfragen erscheinen "
                                    "bei der Vertretung unter „Meine“ (gilt an allen Plätzen)")
         self.k_abwesend.clicked.connect(lambda: self.abwesenheit_dialog())
-        for b in (self.k_notiz, self.k_stand, self.k_rueckfrage, self.k_warten, self.k_keine, self.k_zurueck,
-                  self.k_erledigt, self.k_wieder, self.k_loeschen, self.k_herstellen, self.k_abwesend):
+        for b in (self.k_notiz, self.k_stand, self.k_rueckfrage, self.k_warten, self.k_keine):
+            zeile.addWidget(b)
+        zeile.addStretch(1)
+        rl.addLayout(zeile)
+        zeile = QHBoxLayout()           # zweite Zeile: sonst wird die Seite breiter als ein maximiertes Fenster (1280)
+        for b in (self.k_zurueck, self.k_erledigt, self.k_wieder, self.k_loeschen, self.k_herstellen, self.k_abwesend):
             zeile.addWidget(b)
         zeile.addStretch(1)
         rl.addLayout(zeile)
