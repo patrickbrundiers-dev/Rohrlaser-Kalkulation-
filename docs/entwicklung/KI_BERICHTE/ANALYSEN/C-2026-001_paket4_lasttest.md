@@ -36,8 +36,8 @@ Profil (1.000er Rückstau, Ordner, vor P-2): 45 von 57 s in `dublette` → `inte
 
 | Stand | Ablage | Gesamt s | Abruf p50 / p95 / p99 ms | letzter Abruf ms |
 |---|---|---|---|---|
-| vor Paket 4 (0.9.623) | ordner | 87,9 | 1796 / 4381 / 4640 | 4640 |
-| vor Paket 4 (0.9.623) | datenbank | 107,5 | 2722 / 4647 / 4957 | 4957 |
+| vor Paket 4 (0.9.625) | ordner | 87,9 | 1796 / 4381 / 4640 | 4640 |
+| vor Paket 4 (0.9.625) | datenbank | 107,5 | 2722 / 4647 / 4957 | 4957 |
 | Paket 4 ohne P-2 | ordner | 77,6 | 1916 / 3490 / 3792 | 3486 |
 | Paket 4 ohne P-2 | datenbank | 87,9 | 2046 / 3678 / 3859 | 3859 |
 | Paket 4 mit P-2 | ordner | 15,0 | 357 / 550 / 698 | 490 |
