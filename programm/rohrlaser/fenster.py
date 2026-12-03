@@ -4959,8 +4959,9 @@ class Hauptfenster(QMainWindow):
 
     def ueber_zeigen(self, zeigen=True):
         """Hilfe → Über: Marke NexTube mit Icon, Version, Daten, Lizenz. Ergebnis: Text (Tests)."""
-        from . import marke
+        from . import marke, versionsmanifest
         text = (f"<b style='font-size:16pt'>{NAME}</b> {update.stand_text(self.updater.lokal)}<br>{marke.UNTERTITEL}."
+                f"<br>{versionsmanifest.kurz()}"       # gemeinsamer Auslastungskern (A-2026-005, E-14)
                 f"<br>{URHEBER}<br>Daten: {self.db.pfad}{self.datenort_text()}"
                 + (f"<br>{self.lizenz.text()}<br>Rechner-ID: {self.lizenz.rechner}" if self.lizenz else ""))
         if zeigen:
