@@ -1883,6 +1883,29 @@ def kapitel_angebote(i):
             "Aktion rechnet das Programm jedes Mal aus dem Verlauf, darum ist sie nach jedem Neustart und an jedem "
             "Platz gleich.")
 
+    i.abschnitt("Arbeitsliste, Sicherheitszeichen und Rückstau", marke="anfrage_arbeitsliste")
+    i.text("Die Leiste <b>Arbeitsliste</b> über den Schnellfiltern beantwortet die täglichen Fragen mit einem Klick "
+           "und zeigt je Frage die Zahl der Anfragen. Erkannte Angaben tragen überall dieselben Zeichen ✓ ? !, und "
+           "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.631).", kurz=True)
+    i.genauer()
+    i.liste("<b>Arbeitsliste</b>: <i>Neu</i> (noch nicht übernommen), <i>Meine</i> (mir zugewiesen oder von mir "
+            "bearbeitet, auch die eines abwesenden Kollegen, den ich vertrete), <i>Prüfbedürftig</i> (Kunde nicht "
+            "sicher, Mail-Art unklar, ähnliche oder doppelte Mail, Virus-Befund), <i>Kalkulation</i> (in Bearbeitung: "
+            "kalkulieren oder Angebot senden), <i>Warten</i> (wartet auf Kunde, intern oder Lieferant), "
+            "<i>Überfällig</i> (nächste Aktion überfällig) und <i>Erledigt</i>. Ein Klick zeigt die Anfragen über "
+            "alle Ordner hinweg, ein zweiter Klick oder ein Klick auf einen Ordner (Neu, In Bearbeitung …) führt "
+            "zurück. Gelöschte und „Keine Anfrage“ zählen nie mit. Suche, Auswahlfelder und Schnellfilter wirken "
+            "zusätzlich.",
+            "<b>Sicherheitszeichen</b>: <font color='#2F7D4F'>✓ sicher</font> (auch eindeutig erkannt oder von "
+            "Hand bestätigt), <font color='#A66A00'>? prüfen</font> (wahrscheinlich), "
+            "<font color='#B42318'>! unsicher</font> (unklar, mehrdeutig, nicht erkannt). Gleich bei Kunde, "
+            "Mail-Art, technischen Angaben und erkannten Werten.",
+            "<b>Rückstau aus Outlook</b>: Je Abruf kommen höchstens 50 neue Mails. Liegen mehr im Posteingang, zeigt "
+            "die Outlook-Zeile oben „noch … Mail(s) im Posteingang (kommen mit den nächsten Abrufen)“, Mails, deren "
+            "Akte nicht angelegt werden konnte, „… warten auf erneuten Versuch (nächster 09:15)“. Die Zeile ist dann "
+            "gelb; <i>Erneut verarbeiten</i> holt sofort weiter ab. Es geht keine Mail verloren: sie bleibt in "
+            "Outlook, bis ihre Akte angelegt ist.")
+
     i.abschnitt("Rückfrage nachfassen, Wichtig zuerst und Erkennung je Woche", marke="anfrage_stufe2")
     i.text("Wartet eine <b>Rückfrage</b> an den Kunden zu lange auf Antwort, erinnert das Programm daran. "
            "<b>Wichtig zuerst</b> sortiert die Liste nach Frist, Priorität, Mail-Art, Kunde und Menge und zeigt die "
@@ -6997,7 +7020,7 @@ def kapitel_optimieren(i):
             "vorbelegt; allgemeine Angaben wie <i>Stahl</i> oder mehrdeutige Namen stehen nur als Hinweis "
             "<i>Werkstoff laut STEP: …</i> am Teil. Eine eigene Wahl bleibt, der Vorschlag wird nicht als Korrektur "
             "gelernt.",
-            "<b>Welcher Werkstoff gilt?</b> (seit 0.9.629) Die Angabe des Kunden geht vor jeder Vorbelegung: "
+            "<b>Welcher Werkstoff gilt?</b> (seit 0.9.631) Die Angabe des Kunden geht vor jeder Vorbelegung: "
             "Anfrageformular und Zeichnung vor der E-Mail, die E-Mail vor dem Werkstoff aus der STEP und vor der "
             "Vorwahl nach dem EK-Einkauf. Weicht eine Vorbelegung ab, ist das Feld gelb und der Tooltip zeigt "
             "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
