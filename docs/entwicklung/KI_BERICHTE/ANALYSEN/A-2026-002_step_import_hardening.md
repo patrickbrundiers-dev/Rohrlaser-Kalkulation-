@@ -107,7 +107,7 @@ gelesen“).
 
 **B1-5 [N] Zwei Kopien derselben Logik** (`step_geometrie` und `step_vorschau3d`). Der Vorschau-Schlüssel enthält das
 Merkmal „groß“ (`step_vorschau3d.py:83`), der Lese-Zwischenspeicher hängt an `LESER_STAND`
-(`step_lesecache.py:40`, Prüfsumme über `_grosse_datei_einstellen` in `tests/test_cad_kern_3_2411.py:47,63`). Jede
+(`step_lesecache.py:40`, Prüfsumme über `_grosse_datei_einstellen` in `tests/test_cad_kern_3_2411.py` (Zeilen 47, 63)). Jede
 Änderung am Schnellmodus muss `LESER_STAND` hochzählen, sonst kommen alte Körper aus dem Speicher.
 
 **Antworten auf die Fragen 3.1 des Auftrags**

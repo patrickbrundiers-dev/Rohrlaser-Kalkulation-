@@ -47,7 +47,7 @@
 | TP-1b.5 | Vorschau (`step_vorschau3d`) | gleicher Modus, Schlüssel ändert sich |
 | TP-1b.6 | Abnahme mit 2–3 echten großen Dateien von Patrick (eigene Phase) | Messwerte und Zeit dokumentiert |
 
-### Paket 2 – Heilungsprotokoll (`tests/test_step_herkunft.py`)
+### Paket 2 – Heilungsprotokoll (tests/test_step_herkunft.py (neu))
 
 | Nr. | Prüfdaten | Erwartet |
 |---|---|---|
@@ -59,7 +59,7 @@
 | TP-2.6 | `Interface_Static`/Leser | `parameter.maxprecision_mode = Preferred` wird angezeigt |
 | TP-2.7 (P2b) | künstliche Reparatur, die eine Bohrung Ø 2 um 0,05 mm verschiebt, Hülle gleich | `reparatur.lokal ≥ 0,05`, Klasse ≠ 1 |
 
-### Paket 3 – Kurvenprüfung (`tests/test_kurven_nachweis.py`, Erweiterung `tests/test_kantenkatalog.py`)
+### Paket 3 – Kurvenprüfung (tests/test_kurven_nachweis.py (neu), Erweiterung `tests/test_kantenkatalog.py`)
 
 | Nr. | Prüfdaten | Erwartet | Grenzwert / Begründung |
 |---|---|---|---|
@@ -74,7 +74,7 @@
 | TP-3.9 | Laufzeit Prüfbasis | Gesamtzeit Kantenkatalog dokumentiert; Ziel < +10 % Gesamtmessung | Performance |
 | TP-3.10 (P3b) | Rohr > 5.000 Kanten | Schnittkanten geprüft, Modellkanten `keine` mit Einschränkung | 5.000-Grenze |
 
-### Paket 4 – Viewer (`tests/test_kanten_anzeige.py`)
+### Paket 4 – Viewer (tests/test_kanten_anzeige.py (neu))
 
 | Nr. | Prüfdaten | Erwartet |
 |---|---|---|
@@ -86,7 +86,7 @@
 | TP-4.6 | Inspektor | Zeile „Darstellung: höchstens x mm neben der exakten Kurve“ |
 | TP-4.7 | Schneidfolge eines Prüfangebots | unverändert (`test_regression_ergebnisse`) |
 
-### Paket 5 – Endenerkennung (`tests/test_step_enden_grenzfaelle.py`, Generator `tests/erzeuge_enden_grenzfaelle.py`)
+### Paket 5 – Endenerkennung (tests/test_step_enden_grenzfaelle.py (neu), Generator tests/erzeuge_enden_grenzfaelle.py (neu))
 
 Neue Prüfteile (Sollwerte aus der Konstruktion: Länge, Endform, Gehrung, Schnittlänge je Ende, Konturen, Ende A):
 
