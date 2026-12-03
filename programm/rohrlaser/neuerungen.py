@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.628", "<b>Laserzeit nach der echten Wanddicke je Schnitt</b>: Die Schneiddaten galten bisher für die größte "
+    ["0.9.632", "<b>Laserzeit nach der echten Wanddicke je Schnitt</b>: Die Schneiddaten galten bisher für die größte "
                 "Wand des Profils, beim Träger also überall die Flanschdicke. Jetzt misst der STEP-Import an jedem "
                 "Ende und an jeder Kontur die Dicke an der Stelle; weicht sie um mehr als 0,3 mm ab, läuft der "
                 "Abschnitt mit Vorschub und Einstich seiner Dicke (dünner schneller, dicker langsamer, 3D: Dicke ÷ "
@@ -29,6 +29,20 @@ NEUERUNGEN = [
                 "30,8 s. Rohre mit gleicher Wand und ältere Angebote ohne neue Messung bleiben gleich. Spalte jetzt "
                 "„davon Wanddicke je Schnitt“.",
      "Laserzeit je Schnitt nach der echten Wanddicke aus der STEP"],
+    ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
+                "<i>Arbeitsliste</i> mit Neu, Meine, Prüfbedürftig, Kalkulation, Warten, Überfällig und Erledigt, "
+                "jeweils mit Zahl. Kunde, Mail-Art und erkannte Werte zeigen überall dieselben Zeichen ✓ sicher, "
+                "? prüfen, ! unsicher. Die Outlook-Zeile nennt Mails, die noch im Posteingang warten, und den "
+                "nächsten Versuch für Mails mit Fehler ([[anfrage_arbeitsliste]]).",
+     "Anfragen: Arbeitsliste mit Zählern, Sicherheitszeichen ✓ ? !, Rückstau aus Outlook sichtbar"],
+    ["0.9.628", "<b>Anfragen aus Outlook: schneller bei vielen Mails</b>: Jeder Abruf las bisher jede schon "
+                "angelegte Anfrage neu ein, nur um zu prüfen, ob sich in Outlook die Mitarbeiter-Kategorie geändert "
+                "hat. Mit vielen Anfragen wurde dadurch jeder Abruf langsamer. Jetzt wird nur noch die Anfrage "
+                "gelesen, deren Kategorie sich wirklich geändert hat. Außerdem las die Prüfung auf doppelte Mails "
+                "bei jeder neuen Mail die Dateien aller Anfragen; bei einem großen Rückstau dauerte ein Abruf "
+                "dadurch zuletzt viele Sekunden. Jetzt merkt sich das Programm die Mail-Kennungen je Anfrage "
+                "(10.000 Mails im Test: rund 5 statt 31 Minuten) ([[anfragen_outlook]]).",
+     "Outlook-Abruf: unveränderte Anfragen werden nicht mehr neu gelesen, Doppelprüfung bei Rückstau schneller"],
     ["0.9.627", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
                 "<i>Packplan bearbeiten …</i> ein Fenster, in dem Teile einer Position auf ein anderes oder neues "
                 "Packstück verschoben (auch per Ziehen), Packstücke geteilt, zusammengeführt oder entfernt und offene "

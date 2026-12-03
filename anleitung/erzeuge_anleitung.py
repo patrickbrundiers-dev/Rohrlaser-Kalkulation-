@@ -1878,6 +1878,29 @@ def kapitel_angebote(i):
             "Aktion rechnet das Programm jedes Mal aus dem Verlauf, darum ist sie nach jedem Neustart und an jedem "
             "Platz gleich.")
 
+    i.abschnitt("Arbeitsliste, Sicherheitszeichen und Rückstau", marke="anfrage_arbeitsliste")
+    i.text("Die Leiste <b>Arbeitsliste</b> über den Schnellfiltern beantwortet die täglichen Fragen mit einem Klick "
+           "und zeigt je Frage die Zahl der Anfragen. Erkannte Angaben tragen überall dieselben Zeichen ✓ ? !, und "
+           "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.629).", kurz=True)
+    i.genauer()
+    i.liste("<b>Arbeitsliste</b>: <i>Neu</i> (noch nicht übernommen), <i>Meine</i> (mir zugewiesen oder von mir "
+            "bearbeitet, auch die eines abwesenden Kollegen, den ich vertrete), <i>Prüfbedürftig</i> (Kunde nicht "
+            "sicher, Mail-Art unklar, ähnliche oder doppelte Mail, Virus-Befund), <i>Kalkulation</i> (in Bearbeitung: "
+            "kalkulieren oder Angebot senden), <i>Warten</i> (wartet auf Kunde, intern oder Lieferant), "
+            "<i>Überfällig</i> (nächste Aktion überfällig) und <i>Erledigt</i>. Ein Klick zeigt die Anfragen über "
+            "alle Ordner hinweg, ein zweiter Klick oder ein Klick auf einen Ordner (Neu, In Bearbeitung …) führt "
+            "zurück. Gelöschte und „Keine Anfrage“ zählen nie mit. Suche, Auswahlfelder und Schnellfilter wirken "
+            "zusätzlich.",
+            "<b>Sicherheitszeichen</b>: <font color='#2F7D4F'>✓ sicher</font> (auch eindeutig erkannt oder von "
+            "Hand bestätigt), <font color='#A66A00'>? prüfen</font> (wahrscheinlich), "
+            "<font color='#B42318'>! unsicher</font> (unklar, mehrdeutig, nicht erkannt). Gleich bei Kunde, "
+            "Mail-Art, technischen Angaben und erkannten Werten.",
+            "<b>Rückstau aus Outlook</b>: Je Abruf kommen höchstens 50 neue Mails. Liegen mehr im Posteingang, zeigt "
+            "die Outlook-Zeile oben „noch … Mail(s) im Posteingang (kommen mit den nächsten Abrufen)“, Mails, deren "
+            "Akte nicht angelegt werden konnte, „… warten auf erneuten Versuch (nächster 09:15)“. Die Zeile ist dann "
+            "gelb; <i>Erneut verarbeiten</i> holt sofort weiter ab. Es geht keine Mail verloren: sie bleibt in "
+            "Outlook, bis ihre Akte angelegt ist.")
+
     i.abschnitt("Rückfrage nachfassen, Wichtig zuerst und Erkennung je Woche", marke="anfrage_stufe2")
     i.text("Wartet eine <b>Rückfrage</b> an den Kunden zu lange auf Antwort, erinnert das Programm daran. "
            "<b>Wichtig zuerst</b> sortiert die Liste nach Frist, Priorität, Mail-Art, Kunde und Menge und zeigt die "
@@ -2100,7 +2123,11 @@ def kapitel_angebote(i):
             "<b>Neue Anfragen</b> melden sich auf jedem Rechner unten rechts in Windows, wenn das Programm nicht im "
             "Vordergrund ist (abschaltbar wie die Meldungen beim gemeinsamen Arbeiten, [[mehrere_arbeitsplaetze]]).",
             "Fragt Outlook beim Abruf nach dem Zugriff durch ein anderes Programm, ist meist der Virenschutz nicht "
-            "aktuell; der IT-Dienstleister kann den Zugriff erlauben.")
+            "aktuell; der IT-Dienstleister kann den Zugriff erlauben.",
+            "<b>Viele Mails auf einmal</b> (z. B. nach dem Urlaub): je Abruf kommen höchstens 50 neue Mails, der Rest "
+            "beim nächsten Abruf. Schon angelegte Anfragen liest der Abruf nur neu, wenn sich in Outlook ihre "
+            "Mitarbeiter-Kategorie geändert hat (seit 0.9.628); so bleibt jeder Abruf auch bei tausenden Anfragen "
+            "kurz. Messwerte: Bericht <i>docs/entwicklung/KI_BERICHTE/ANALYSEN/C-2026-001_paket4_lasttest.md</i>.")
 
     i.abschnitt("Neue Anfragen aus dem Anfrage-Ordner", marke="anfragen")
     i.text("STEP-Dateien und das Anfrageformular aus der E-Mail in den <b>Anfrage-Ordner</b> legen (Einstellungen → "
@@ -8637,7 +8664,7 @@ def kapitel_optimieren(i):
            "Statuszeile. Die Konturliste lässt sich auch von Hand ändern; die Klassen werden dann neu eingeteilt. "
            "Positionen aus einem STEP-Import vor Version 0.5.7 haben keine Konturliste: dort laufen Anfangs- und "
            "Endschnitt weiter mit Vorschub groß, bis das Teil neu importiert wird.")
-    i.text("<b>Wanddicke je Schnitt</b> (seit 0.9.628): Die Schneiddaten gelten für die größte Wand des Profils. "
+    i.text("<b>Wanddicke je Schnitt</b> (seit 0.9.632): Die Schneiddaten gelten für die größte Wand des Profils. "
            "Hat ein Profil unterschiedlich dicke Stellen (Träger: Steg und Flansch, UPN, Halfenschiene, Profile mit "
            "Verstärkung), misst der STEP-Import an jedem Ende, welcher Anteil des Schnitts durch welche Dicke geht, "
            "und an jeder Kontur die Dicke an ihrer Stelle. Weicht eine Stelle um mehr als 0,3 mm von der Wand der "
