@@ -4570,7 +4570,9 @@ def kapitel_step(i):
             "Bohrungen etwa 1 min und 1,2 GB); seit 0.9.272 ohne Rückfrage vorher, <i>Abbrechen</i> beendet die "
             "Messung ([[systemvoraussetzungen]]). Ab 20 MB "
             "lässt das Einlesen zwei Prüfungen auf sich kreuzende Kanten weg, die bei Tausenden Bohrungen sonst "
-            "Stunden dauern; die Messwerte bleiben gleich.",
+            "Stunden dauern (wirksam seit 0.9.633, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
+            "so gelesene Form ungültig, liest das Programm die Datei mit voller Heilung neu; die Messwerte bleiben "
+            "gleich. Die Kopfzeile der Geometrieprüfung zeigt, wie gelesen wurde.",
             "Während der Messung zeigt das Fenster Datei, Körper und die Restzeit, seit 0.9.451 auch den Schritt "
             "(<i>Datei gelesen</i>, <i>Körper messen</i>, <i>Baugruppe auswerten</i>) und wie viele gleiche Körper "
             "die Messung ihres Vorbilds übernehmen. Bleibt ein Körper hängen "
@@ -7038,7 +7040,7 @@ def kapitel_optimieren(i):
             "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
             "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
             "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht.",
-            "<b>Herkunft der Werte</b> (seit 0.9.633) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
+            "<b>Herkunft der Werte</b> (seit 0.9.634) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
             "alle gelesenen Angaben, nicht nur die geltende. Der Tooltip der Spalte <i>Erkennung</i> zeigt je Feld "
             "den geltenden Wert mit Quelle, wie sicher er ist (<i>sicher</i>, <i>bitte prüfen</i>, <i>mehrdeutig</i>, "
             "<i>Widerspruch</i>, <i>nicht erkannt</i>, <i>von Hand</i>) und darunter abweichende Angaben. Rechtsklick "
