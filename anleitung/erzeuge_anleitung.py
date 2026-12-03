@@ -1891,9 +1891,9 @@ def kapitel_angebote(i):
             "alle Ordner hinweg, ein zweiter Klick oder ein Klick auf einen Ordner (Neu, In Bearbeitung …) führt "
             "zurück. Gelöschte und „Keine Anfrage“ zählen nie mit. Suche, Auswahlfelder und Schnellfilter wirken "
             "zusätzlich.",
-            "<b>Sicherheitszeichen</b>: <span style='color:#2F7D4F'>✓ sicher</span> (auch eindeutig erkannt oder von "
-            "Hand bestätigt), <span style='color:#A66A00'>? prüfen</span> (wahrscheinlich), "
-            "<span style='color:#B42318'>! unsicher</span> (unklar, mehrdeutig, nicht erkannt). Gleich bei Kunde, "
+            "<b>Sicherheitszeichen</b>: <font color='#2F7D4F'>✓ sicher</font> (auch eindeutig erkannt oder von "
+            "Hand bestätigt), <font color='#A66A00'>? prüfen</font> (wahrscheinlich), "
+            "<font color='#B42318'>! unsicher</font> (unklar, mehrdeutig, nicht erkannt). Gleich bei Kunde, "
             "Mail-Art, technischen Angaben und erkannten Werten.",
             "<b>Rückstau aus Outlook</b>: Je Abruf kommen höchstens 50 neue Mails. Liegen mehr im Posteingang, zeigt "
             "die Outlook-Zeile oben „noch … Mail(s) im Posteingang (kommen mit den nächsten Abrufen)“, Mails, deren "
