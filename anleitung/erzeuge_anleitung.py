@@ -1893,7 +1893,7 @@ def kapitel_angebote(i):
     i.abschnitt("Arbeitsliste, Sicherheitszeichen und Rückstau", marke="anfrage_arbeitsliste")
     i.text("Die Leiste <b>Arbeitsliste</b> über den Schnellfiltern beantwortet die täglichen Fragen mit einem Klick "
            "und zeigt je Frage die Zahl der Anfragen. Erkannte Angaben tragen überall dieselben Zeichen ✓ ? !, und "
-           "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.628).", kurz=True)
+           "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.629).", kurz=True)
     i.genauer()
     i.liste("<b>Arbeitsliste</b>: <i>Neu</i> (noch nicht übernommen), <i>Meine</i> (mir zugewiesen oder von mir "
             "bearbeitet, auch die eines abwesenden Kollegen, den ich vertrete), <i>Prüfbedürftig</i> (Kunde nicht "
@@ -2138,7 +2138,7 @@ def kapitel_angebote(i):
             "aktuell; der IT-Dienstleister kann den Zugriff erlauben.",
             "<b>Viele Mails auf einmal</b> (z. B. nach dem Urlaub): je Abruf kommen höchstens 50 neue Mails, der Rest "
             "beim nächsten Abruf. Schon angelegte Anfragen liest der Abruf nur neu, wenn sich in Outlook ihre "
-            "Mitarbeiter-Kategorie geändert hat (seit 0.9.627); so bleibt jeder Abruf auch bei tausenden Anfragen "
+            "Mitarbeiter-Kategorie geändert hat (seit 0.9.628); so bleibt jeder Abruf auch bei tausenden Anfragen "
             "kurz. Messwerte: Bericht <i>docs/entwicklung/KI_BERICHTE/ANALYSEN/C-2026-001_paket4_lasttest.md</i>.")
 
     i.abschnitt("Neue Anfragen aus dem Anfrage-Ordner", marke="anfragen")
@@ -17009,7 +17009,9 @@ def kapitel_frachtkosten(i):
                              "auch quer; hochkant nur, wenn Drehen erlaubt ist und es mehr Teile ergibt"],
         ["Überstand", "je Stirnseite der langen Seite bis zum eingestellten Überstand (Vorgabe 50 mm, also 2 × 640 mm "
                       "hintereinander); einzelne lange Teile bis zur max. Teillänge der Maschine (Vorgabe 6.500 mm) "
-                      "mittig mit Überstand. Länger: Hinweis Sonderladung"],
+                      "mittig mit Überstand. Länger: Hinweis Sonderladung. Ist ein Teil länger als die max. Teillänge des "
+                      "Ladungsträgers (Europalette 3.000 mm), bleibt es mit Überstand darauf, Packliste und Fracht "
+                      "zeigen aber deutlich <b>Überlänge … Langgut prüfen</b>"],
         ["Breite", "nie über die Palettenbreite, abzüglich Sicherheitsabstand am Rand"],
         ["Mindestabstand", "zwischen den Teilen einer Lage; Lagen liegen aufeinander (oder auf der Zwischenlage)"],
         ["Rundrohre", "versetzt in den Mulden der Lage darunter, wenn das mehr Teile ergibt"],
@@ -17050,7 +17052,46 @@ def kapitel_frachtkosten(i):
     i.text("Von Hand (danach rechnet der Frachtrechner sofort neu und prüft): eine andere Variante wählen (Liste oder "
            "Klick in die Kennzahlen), <b>Position allein auf ein Packstück</b>, <b>Lage längs/quer drehen</b>, "
            "<b>Lage verschieben</b> nach einem anderen oder neuen Packstück (nur wenn Höhe, Gewicht und Artikel "
-           "passen) und <b>Von Hand zurücksetzen</b>. Die Änderungen werden mit der Fracht im Angebot gespeichert.")
+           "passen) und <b>Von Hand zurücksetzen</b>. Die Änderungen werden mit der Fracht im Angebot gespeichert. "
+           "Mit einem Packplan (nächster Abschnitt) sind diese Knöpfe aus: dann ändert nur der Packeditor.")
+    i.abschnitt("Packplan von Hand bearbeiten (Packeditor)", marke="packplan")
+    i.text("In der Packliste öffnet <b>Packplan bearbeiten …</b> den Packeditor: Packstücke von Hand zusammenstellen. "
+           "Das Ergebnis wird als Packplan gespeichert und gilt für Fracht, Packmittelkosten und Palettenschein.",
+           kurz=True)
+    i.genauer()
+    i.text("Der Editor startet mit der angezeigten Packung. Links stehen die Packstücke mit ihrem Inhalt je "
+           "Position (und unter <i>Offen</i> alle Teile, die noch keinem Packstück zugeordnet sind), in der Mitte die "
+           "Ladung in 2D/3D, rechts das gewählte Packstück, unten die <b>Bilanz</b> je Position (bestellt, gepackt, "
+           "offen) und die Fracht live.")
+    i.tabelle(["Knopf", "Wirkung"], [
+        ["<b>Verschieben …</b> (oder Position im Baum auf ein Packstück ziehen)", "Stückzahl einer Position auf ein "
+         "anderes Packstück, ein neues Packstück oder zu den offenen Teilen"],
+        ["<b>Neues Packstück …</b>", "leeres Packstück mit gewähltem Ladungsträger"],
+        ["<b>Teilen …</b> / <b>Zusammenführen …</b>", "Inhalt gleichmäßig auf mehrere Packstücke bzw. zwei "
+         "Packstücke gleichen Ladungsträgers zu einem"],
+        ["<b>Entfernen</b>", "Packstück weg; sein Inhalt steht danach unter <i>Offen</i> (geht nie verloren)"],
+        ["<b>Bündel …</b>", "Stück je Bündel und Umreifungen für die gewählte Position"],
+        ["<b>Offene einsortieren</b>", "offene Teile automatisch auf neue Packstücke; die bestehenden bleiben, wie "
+         "sie sind"],
+        ["<b>Rückgängig</b> / <b>Wiederholen</b>", "jede Änderung einzeln"],
+        ["<b>Vorschlag neu …</b>", "neuer automatischer Vorschlag (nach Rückfrage)"],
+        ["<b>Bestätigen und sperren</b> / <b>Entsperren</b>", "bestätigter Plan lässt sich nicht mehr ändern, bis er "
+         "entsperrt wird"]], [70, 195])
+    i.text("Rechts im Feld <b>Gewähltes Packstück</b>: <i>Ladungsträger</i>, <i>Außenmaß</i> und <i>Brutto</i> mit Haken "
+           "<b>von Hand</b> (sonst berechnet), <b>Sonderladung</b> mit Pflicht-Bemerkung und die <b>Sicherung</b> "
+           "(Knopf <b>+ Sicherung</b>, z. B. Kantenschutz mit Anzahl, € und kg je Stück; die Kosten kommen in die "
+           "Packmittelkosten); "
+           "<b>Übernehmen</b> schreibt die Werte in den Plan.")
+    i.text("<b>Prüfregeln</b>: Jede Änderung wird vorher geprüft und nur ganz oder gar nicht übernommen. Es geht nie "
+           "ein Teil verloren und keins kommt doppelt dazu (gepackt + offen = bestellt). Eine Änderung, die eine "
+           "Grenze überschreitet (Gewicht, Höhe, verschiedene Werkstoffe, passt nicht), wird mit Grund abgelehnt, es "
+           "sei denn, das Packstück ist als <i>Sonderladung</i> mit Bemerkung markiert. Nie Rohr in Rohr.")
+    i.text("<b>Packplan übernehmen</b> setzt die Ladungsträger im Frachtrechner aus dem Plan; die Packliste zeigt "
+           "„Packplan von Hand bearbeitet“ bzw. „bestätigt“. <b>Automatisch packen</b> verwirft den Plan. Im Fenster "
+           "<i>Fracht berechnen …</i> wird der Plan mit der Fracht im Angebot gespeichert. Ändert sich danach eine "
+           "Stückzahl, gilt der Plan als <b>veraltet</b>: die Fracht rechnet sichtbar mit der automatischen Packung, "
+           "bis der Plan im Editor angepasst ist (z. B. mit <i>Offene einsortieren</i>). Staffelmengen rechnen immer "
+           "automatisch.")
     i.abschnitt("Zuschläge")
     i.bild("fracht_zuschlaege", "Zuschläge, darunter Dieselpreise, Dieselstaffel und Währungen", hoehe=105 * mm,
            legende=[(1, "Unterreiter <i>Dieselpreise</i>"), (2, "Unterreiter <i>Dieselstaffel</i>"),
