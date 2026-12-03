@@ -262,10 +262,13 @@ class AnfragenKarte:
             except (OSError, ak.AblageFehler):
                 continue
         if nummern:
-            try:
-                db.zusatz_setzen(seite.id, "anfrage_akte", nummern[0] if len(nummern) == 1 else nummern)
-            except Exception:
-                pass
+            for nr in nummern:          # ergänzen statt ersetzen, gesperrt (C-2026-001 F-4)
+                try:
+                    ak.anfrage_akte_ergaenzen(db, seite.id, nr)
+                except Exception as fehler:     # noqa: BLE001
+                    from . import protokoll
+                    protokoll.warnung(f"Anfragen: Verweis {nr} im Angebot nicht gesetzt ({type(fehler).__name__}: "
+                                      f"{fehler})")
             s = getattr(self.f, "anfragen_seite", None)
             if s is not None:
                 s.neu_laden()
@@ -615,11 +618,12 @@ class AnfragenKarte:
                 a.kunde = a.kunde or kunde
         return weitere
 
-    def oeffnen(self, auswahl, zusammen=False, kundennr=None):
+    def oeffnen(self, auswahl, zusammen=False, kundennr=None, zusatz=None):
         """Anfragen als ein neues Angebot aus STEP öffnen (ohne Auswahl: die älteste offene). Sperren, Anhänge der
         Mails auspacken, importieren,
         danach die Dateien in den Angebotsordner verschieben; bei Abbruch Sperre aufheben. kundennr: ohne Kundenwahl
-        (Tests). Ergebnis: Angebotsseite oder None."""
+        (Tests). zusatz: Zusatzdaten, die das neue Angebot gleich beim Anlegen bekommt (uebergabe_id, Paket 2a
+        C-2026-001). Ergebnis: Angebotsseite oder None."""
         ich = self.f.db.einstellung("benutzer_kuerzel") or ""
         frei = [a for a in self.anfragen if not a.gesperrt and a.zugewiesen.get("an") in (None, "", ich)]
         frei.sort(key=lambda a: a.zugewiesen.get("an") != ich)       # mir zugewiesene zuerst (sonst älteste)
@@ -652,6 +656,8 @@ class AnfragenKarte:
         weitere = self._formulare(gesperrt)                         # kann den Ordner umbenennen
         dateien = [str(d) for a in gesperrt for d in a.step]
         kontakt = weitere.pop("kontakt", None)         # Signatur (12a): erst nach erfolgreichem Import speichern
+        if zusatz:
+            weitere["kopf"] = dict(weitere.get("kopf") or {}, zusatz=dict(zusatz))
         ohne_step = not dateien         # Patrick 17.11.2026 (F2 a): Angebot ohne Positionen statt Abbruch
         zeichnungen = [d for a in gesperrt for d in a.dateien if d.suffix.lower() in aos.ZEICHNUNG
                        and not anfragen.ist_alt(d)]
