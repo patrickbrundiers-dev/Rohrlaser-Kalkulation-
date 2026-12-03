@@ -44,6 +44,12 @@ EINGANG = "_eingang"
 VERWAIST_MIN = 15
 AUFRAEUMEN_MIN = 5
 ALT_STD = 1
+# C-2026-003 F-1 (03.12.2026): Zuordnung des Vorbereitungsordners zu seiner Akte (vor dem ersten Umbenennen
+# geschrieben), Befund bei unklarem Zustand, Ablage nie zugeordneter Vorbereitungen (statt Löschen)
+ZIEL = "ziel.json"
+DIAGNOSE = "diagnose.txt"
+UMBENANNT = "umbenannt.json"    # Vorbereitung: beim Zusammenführen vergebene freie Namen (vor dem Verschieben gesichert)
+EINGANG_REST = "_eingang_rest"
 # Paket 2a C-2026-001 (03.12.2026): Übergabe Anfrage → Angebot. Je Akte eine Reservierung UEBERGABE (Sperre im
 # Aktenordner bzw. Zeile in anfrage_sperren) mit Kennung und Frist; das Angebot trägt die Kennung in zusatz.uebergabe_id
 UEBERGABE = "uebergabe"
@@ -97,6 +103,9 @@ WIEDERHERGESTELLT = "wiederhergestellt"
 WARTEN = "warten"
 WARTEN_ARTEN = {"kunde": "wartet auf Kunde", "intern": "wartet intern", "lieferant": "wartet auf Lieferant"}
 ABWESEND = "_abwesenheit"
+# C-2026-003 F-2 (03.12.2026): eine Rückmeldung des Kunden (Antwort aus Outlook oder von Hand) nach dem Versand ist
+# „zu bearbeiten“, bis jemand handelt (Wartezustand, Rückfrage, Angebot, Versand, Erledigt, Nachtrag gesehen)
+ANTWORT_BEARBEITET = (WARTEN, RUECKFRAGE, ANGEBOT, MAIL_VORBEREITET, VERSENDET, ERLEDIGT_A, NACHTRAG_GESEHEN)
 # PPEASE-Ablage verschiebt (Patrick 26.11.2026 „keine doppelten Daten“): Dateien der Akte liegen danach im PPEASE-
 # Angebotsordner; die Akte merkt sich den neuen Ort, Kopf und Verlauf (JSON) bleiben hier
 ABGELEGT = "abgelegt"
@@ -214,6 +223,14 @@ def _json_schreiben(pfad, daten):
     os.replace(tmp, pfad)
 
 
+def _json_lesen(pfad):
+    """JSON-Datei lesen; fehlt sie oder ist sie beschädigt: None."""
+    try:
+        return json.loads(Path(pfad).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def _exklusiv(pfad, inhalt):
     """Datei nur anlegen, wenn es sie noch nicht gibt (atomar, auch auf Netzlaufwerken). Ergebnis: True = angelegt."""
     try:
@@ -255,10 +272,13 @@ def stand_aus_verlauf(ereignisse):
              absender_korr=None, internet_ids=[], zuordnung_von="", weg={}, kategorien={}, zusammen=[],
              zusammengefuehrt_in="", status_vor="", mids_weg=[], art_korr=None, nachtrag_gesehen=0, phase="",
              phase_von="", nachgefasst=0, rueckfrage_fehlt=[], geloescht="", geloescht_von="", geloescht_grund="",
-             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[], warten={})
+             status_vor_loeschen="", erledigt_vor_loeschen="", abgelegt={}, mail_offen=[], warten={},
+             nicht_gesendet=[], antwort_offen="")
     for e in sorted(ereignisse, key=lambda e: (e.get("zeit", ""), e.get("kuerzel", ""), e.get("nr", 0))):
         a, k, z = e.get("aktion"), e.get("kuerzel", ""), e.get("zeit", "")
         e["ungueltig"] = False
+        if a in ANTWORT_BEARBEITET:       # C-2026-003 F-2: Rückmeldung des Kunden ist bearbeitet
+            s["antwort_offen"] = ""
         if a == EINGEGANGEN:
             s["eingang"] = s["eingang"] or z
         elif a == DATEI_DAZU:
@@ -271,6 +291,9 @@ def stand_aus_verlauf(ereignisse):
             s["antworten"] += bool(e.get("antwort"))
             if e.get("antwort"):
                 s.update(antwort_am=z, rueckfrage="")
+                s["antwort_offen"] = z
+                if (s.get("warten") or {}).get("art") == "kunde":     # C-2026-003 F-2: Antwort aus Outlook beendet
+                    s["warten"] = {}                                    # das Warten auf den Kunden wie von Hand
         elif a == PHASE:
             s["phase"], s["phase_von"] = e.get("neu") or "", k
         elif a == NACHTRAG_GESEHEN:
@@ -340,7 +363,7 @@ def stand_aus_verlauf(ereignisse):
                 s.update(rueckfrage=z, rueckfrage_text=e.get("neu", ""), nachgefasst=0,
                          rueckfrage_fehlt=list(e.get("fehlt") or []))
         elif a == ANTWORT_DA:
-            s.update(antwort_am=z, rueckfrage="")
+            s.update(antwort_am=z, rueckfrage="", antwort_offen=z)
             if (s.get("warten") or {}).get("art") == "kunde":     # Kunde hat geantwortet: Warten auf ihn vorbei
                 s["warten"] = {}
         elif a == WARTEN:
@@ -362,11 +385,16 @@ def stand_aus_verlauf(ereignisse):
                                        gesendet_am=e.get("gesendet_am", "")))
             if e.get("kennung"):        # bestätigt: genau diese vorbereitete Mail ist erledigt
                 s["mail_offen"] = [m for m in s["mail_offen"] if m["kennung"] != e["kennung"]]
+            s["nicht_gesendet"] = [m for m in s["nicht_gesendet"] if m["angebot"] != e.get("neu", "")]
         elif a == MAIL_VORBEREITET:
+            s["nicht_gesendet"] = [m for m in s["nicht_gesendet"] if m["angebot"] != e.get("neu", "")]
             s["mail_offen"].append(dict(zeit=z, kuerzel=k, angebot=e.get("neu", ""), an=e.get("an", ""),
                                         kennung=e.get("kennung", ""), status=e.get("status", "")))
         elif a == MAIL_NICHT_GESENDET:
+            # C-2026-003 F-2: nicht gesendet bleibt sichtbar (je Angebot), bis es gesendet bzw. neu vorbereitet ist
+            weg = [m for m in s["mail_offen"] if m["kennung"] == e.get("kennung")]
             s["mail_offen"] = [m for m in s["mail_offen"] if m["kennung"] != e.get("kennung")]
+            s["nicht_gesendet"] += [dict(m, zeit_nicht=z, kuerzel_nicht=k) for m in weg]
         elif a == AUSSORTIERT:
             if s["status"] == ERLEDIGT:
                 e["ungueltig"] = True
@@ -814,15 +842,192 @@ class OrdnerAblage:
             k["eingang"] = _jetzt(k["eingang"].replace(tzinfo=None))
         return st, k
 
-    def _fertigstellen(self, st, o):
-        """Kopf und Dateien aus dem Vorbereitungsordner st in den Aktenordner o bringen (je ein Umbenennen, nichts
-        doppelt, wiederholbar) und st entfernen. Erst der Kopf: mit ihm gilt die Ordnerakte als angelegt."""
+    def _fertigstellen(self, st, o, kopf=None):
+        """Vorbereitungsordner st in den Aktenordner o bringen; wiederholbar und von jedem Zwischenstand aus
+        (C-2026-003 F-1, 03.12.2026). Reihenfolge: Dateien (ganzer Ordner per Umbenennen, liegt dort schon ein Ordner
+        Dateien, dann Datei für Datei: gleicher Inhalt nur einmal, anderer Inhalt unter freiem Namen und im Kopf
+        nachgetragen), dann prüfen, ob jede Datei des Kopfs in o liegt (nach dem Zusammenführen und im Wiederanlauf
+        mit Prüfsumme), dann Verlauf und zuletzt der Kopf (in der Ordnerablage gilt die Akte erst mit ihm, also erst
+        vollständig). st wird nur geleert, wenn alles geprüft ist, und nur Eintrag für Eintrag (nie rmtree).
+        kopf: Kopf der Akte (Vorgabe: aus st bzw. o). Ergebnis: True = fertig, False = Prüfung fehlgeschlagen (st
+        bleibt mit diagnose.txt stehen). OSError bei Netz-/Zugriffsfehlern (st bleibt, nächster Versuch)."""
         o.mkdir(parents=True, exist_ok=True)
+        if kopf is None:
+            kopf = _json_lesen(st / KOPF) or _json_lesen(o / KOPF) or {}
+        q, z = st / DATEIEN, o / DATEIEN
+        ganz = False
+        if q.is_dir() and not z.exists():
+            try:
+                q.rename(z)
+                ganz = True
+            except FileNotFoundError:
+                pass                    # ein anderer Platz war schneller
+            except OSError:
+                pass                    # z. B. Virenscanner hält den Ordner: Datei für Datei
+        umbenannt = _json_lesen(st / UMBENANNT) or {}   # aus einem abgebrochenen Versuch (Codex #786)
+        if q.is_dir():
+            umbenannt = self._dateien_zusammenfuehren(q, z, st / UMBENANNT, umbenannt)
+        if umbenannt:
+            kopf = self._kopf_umbenennen(st, o, kopf, umbenannt)
+        fehlt = self._dateien_pruefen(o, kopf, genau=not ganz)
+        if fehlt:
+            self._eingang_befund(st, f"Akte {kopf.get('nr', '?')}: Dateien fehlen oder weichen ab (Prüfsumme): "
+                                     + ", ".join(fehlt))
+            return False
+        for v in sorted(st.glob("verlauf_*.jsonl")):
+            if not (o / v.name).exists():
+                os.replace(v, o / v.name)
         if (st / KOPF).exists() and not (o / KOPF).exists():
             os.replace(st / KOPF, o / KOPF)
-        if (st / DATEIEN).exists() and not (o / DATEIEN).exists():
-            (st / DATEIEN).rename(o / DATEIEN)
-        shutil.rmtree(st, ignore_errors=True)
+        self._eingang_leeren(st)
+        return True
+
+    @staticmethod
+    def _dateien_zusammenfuehren(q, z, merker, umbenannt=None):
+        """Dateien aus q einzeln nach z bringen (z gibt es schon, z. B. Nachtrag während eines Abbruchs). Gleicher
+        Inhalt: Quelle entfällt (geprüft); anderer Inhalt unter gleichem Namen: freier Name. Jeder freie Name steht
+        in merker (umbenannt.json im Vorbereitungsordner), bevor die Datei wandert: bricht es danach ab, findet der
+        nächste Versuch die Zuordnung für den Kopf. Ergebnis: {alter relativer Pfad: neuer} für umbenannte Dateien
+        (mit denen aus umbenannt)."""
+        umbenannt = dict(umbenannt or {})
+        for f in sorted(p for p in q.rglob("*") if p.is_file()):
+            rel = f.relative_to(q)
+            ziel = z / rel
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                if ziel.exists():
+                    if pruefsumme(ziel) == pruefsumme(f):
+                        f.unlink()
+                        continue
+                    ziel = _frei(ziel)
+                    umbenannt[rel.as_posix()] = ziel.relative_to(z).as_posix()
+                    _json_schreiben(merker, umbenannt)
+                os.replace(f, ziel)
+            except FileNotFoundError:
+                continue                # ein anderer Platz hat sie gerade gebracht
+        return umbenannt
+
+    def _kopf_umbenennen(self, st, o, kopf, umbenannt):
+        """Kopf auf die beim Zusammenführen vergebenen freien Namen umstellen und speichern."""
+        k = dict(kopf)
+        neu = []
+        for d in k.get("dateien") or []:
+            d = dict(d)
+            alt = d.get("datei", d.get("name"))
+            if alt in umbenannt:
+                d["datei"] = umbenannt[alt]
+                if "/" not in umbenannt[alt]:
+                    d["name"] = umbenannt[alt]
+            neu.append(d)
+        k["dateien"] = neu
+        self._kopf_speichern(st, o, k)
+        return k
+
+    def _kopf_speichern(self, st, o, kopf):
+        """Geänderten Kopf ablegen: dort, wo er gerade liegt (Vorbereitungs- oder Aktenordner)."""
+        _json_schreiben(o / KOPF if (o / KOPF).exists() else st / KOPF, kopf)
+        self._cache.pop(o, None)
+
+    @staticmethod
+    def _dateien_pruefen(o, kopf, genau=True):
+        """Liegt jede Datei des Kopfs im Aktenordner? genau: mit Prüfsumme (sonst Größe; nach dem atomaren
+        Umbenennen des ganzen Ordners genügt das). Ergebnis: Liste fehlender/abweichender Dateien."""
+        fehlt = []
+        for d in kopf.get("dateien") or []:
+            if not isinstance(d, dict) or d.get("gesperrt") and not d.get("datei"):
+                continue                # ausführbarer Anhang: nur genannt, nie gespeichert
+            rel = d.get("datei", d.get("name"))
+            p = o / DATEIEN / rel
+            try:
+                if genau and d.get("sha256"):
+                    gut = pruefsumme(p) == d["sha256"]
+                else:
+                    gut = p.is_file() and (d.get("groesse") is None or p.stat().st_size == d["groesse"])
+            except OSError:
+                gut = False
+            if not gut:
+                fehlt.append(str(rel))
+        return fehlt
+
+    @staticmethod
+    def _eingang_leeren(st):
+        """Geleerten Vorbereitungsordner entfernen: nur Zuordnung/Befund und leere Ordner, Eintrag für Eintrag.
+        Liegt noch eine unbekannte Datei darin, bleibt er stehen."""
+        for n in (ZIEL, DIAGNOSE, UMBENANNT, KOPF + ".neu", ZIEL + ".neu", UMBENANNT + ".neu"):
+            (st / n).unlink(missing_ok=True)
+        for d in sorted((p for p in st.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
+            try:
+                d.rmdir()
+            except OSError:
+                pass
+        try:
+            st.rmdir()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            pass                        # unbekannter Rest: bleibt, wird beim nächsten Aufräumen gemeldet
+
+    def _eingang_befund(self, st, text):
+        """Unklarer Zustand: nichts löschen, Befund in den Ordner schreiben (einmal) und ins Protokoll."""
+        try:
+            if not (st / DIAGNOSE).exists():
+                (st / DIAGNOSE).write_text(f"{_jetzt()} {self.kuerzel} {self.platz}: {text}\n", encoding="utf-8")
+        except OSError:
+            pass
+        from . import protokoll
+        protokoll.warnung(f"Anfragen-Eingang {st.name}: {text}")
+
+    def _eingang_sperren(self, st):
+        """Genau ein Platz bearbeitet einen Vorbereitungsordner (Sperrdatei neben dem Ordner, damit dessen Alter
+        stimmt). Eine Sperre älter als AUFRAEUMEN_MIN stammt von einem Absturz und wird übernommen."""
+        sperre = st.with_name(st.name + ".sperre")
+        if _exklusiv(sperre, f"{self.kuerzel}|{self.platz}|{_jetzt()}"):
+            return True
+        if self._reservierung_alter(sperre) < AUFRAEUMEN_MIN * 60:
+            return False
+        try:
+            sperre.rename(sperre.with_name(f"{sperre.name}.alt-{uuid.uuid4().hex[:8]}"))
+        except FileNotFoundError:
+            pass
+        for p in st.parent.glob(f"{st.name}.sperre.alt-*"):
+            p.unlink(missing_ok=True)
+        return _exklusiv(sperre, f"{self.kuerzel}|{self.platz}|{_jetzt()}")
+
+    @staticmethod
+    def _eingang_freigeben(st):
+        st.with_name(st.name + ".sperre").unlink(missing_ok=True)
+
+    def _akte_zur_eingang_id(self, eid):
+        """Akte, deren Kopf diesen Vorbereitungsordner nennt (auch für Abbrüche älterer Versionen ohne ziel.json)."""
+        return next((a for a in self.alle() if a.kopf.get("eingang_id") == eid), None)
+
+    def _eingang_beiseite(self, st, grund, kopf=None):
+        """Nie einer Akte zugeordnete Vorbereitung (Abbruch vor dem Kopf): nicht löschen, sondern nach _eingang_rest
+        legen (mit Grund); die Reservierung dieses Versuchs wird frei, damit die Mail sofort neu angelegt werden kann.
+        """
+        rest = self.wurzel / EINGANG_REST
+        rest.mkdir(parents=True, exist_ok=True)
+        ziel = _frei(rest / st.name)
+        try:
+            st.rename(ziel)
+        except FileNotFoundError:
+            return
+        try:
+            (ziel / "grund.txt").write_text(f"{_jetzt()} {self.kuerzel} {self.platz}: {grund}\n", encoding="utf-8")
+        except OSError:
+            pass
+        schl = (kopf or {}).get("schluessel")
+        if schl:
+            self._reservierung_frei(schl, st.name)
+
+    def _reservierung_frei(self, schluessel, eid):
+        """Reservierung genau dieses Versuchs beiseitelegen (Inhalt ?<Kennung>|…), nie die eines anderen."""
+        sdatei = self.wurzel / SCHLUESSEL / f"{schluessel}.akte"
+        try:
+            if sdatei.read_text(encoding="utf-8").strip().startswith(f"?{eid}|"):
+                sdatei.rename(sdatei.with_name(f"{sdatei.name}.verwaist-{uuid.uuid4().hex[:8]}"))
+        except OSError:
+            pass
 
     def _akte_zum_schluessel(self, schluessel):
         """Akte, deren Kopf diesen Doppel-Schlüssel trägt (Wiederanlauf: Akte da, Schlüssel noch ohne Nummer)."""
@@ -836,9 +1041,12 @@ class OrdnerAblage:
         return akte
 
     def eingang_aufraeumen(self, jetzt=None):
-        """Wiederanlauf: Vorbereitungsordner abgebrochener Anlagen fertigstellen (Akte gibt es schon, Dateien fehlen
-        noch) oder entfernen (keine Akte, älter als ALT_STD). Jüngere als AUFRAEUMEN_MIN bleiben (ein anderer Platz
-        arbeitet vielleicht noch daran). Ergebnis: Anzahl fertiggestellter Akten."""
+        """Wiederanlauf (C-2026-003 F-1, 03.12.2026): jeden Vorbereitungsordner älter als AUFRAEUMEN_MIN (jüngere
+        bearbeitet vielleicht noch ein anderer Platz) genau einer Akte zuordnen und fertigstellen. Zuordnung über
+        ziel.json bzw. den Kopf im Ordner, sonst über die Akte, deren Kopf die Kennung (eingang_id) trägt.
+        Nie einer Akte zugeordnet (Abbruch vor dem Kopf) und älter als ALT_STD: nach _eingang_rest (nicht löschen).
+        Widersprüchliche oder beschädigte Angaben: Befund (diagnose.txt, Protokoll), Ordner bleibt. Je Ordner arbeitet
+        genau ein Platz (Sperre). Ergebnis: Anzahl fertiggestellter Akten."""
         e = self.wurzel / EINGANG
         try:
             ordner = [p for p in e.iterdir() if p.is_dir()]
@@ -850,29 +1058,65 @@ class OrdnerAblage:
                 alter = jetzt_s - st.stat().st_mtime
             except OSError:
                 continue
-            if alter < AUFRAEUMEN_MIN * 60:
+            if alter < AUFRAEUMEN_MIN * 60 or (st / DIAGNOSE).exists() or not self._eingang_sperren(st):
                 continue
             try:
-                k = json.loads((st / KOPF).read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                k = {}
-            nr = str(k.get("nr") or "")
-            akte = self.lesen(nr) if NUMMER.match(nr) else None
-            if (akte is not None and akte.kopf.get("eingang_id") == st.name) or \
-                    (akte is None and NUMMER.match(nr) and k.get("eingang_id") == st.name and self._ohne_kopf(nr)):
-                try:
-                    self._fertigstellen(st, self.ordner(nr))
-                    akte = self.lesen(nr)
-                    if akte is None:
-                        continue
-                    self._schluessel_nachtragen(akte)
-                    self._eingang_vermerken(akte, jetzt=jetzt)
-                    n += 1
-                except OSError:
-                    continue
-            elif alter >= ALT_STD * 3600:
-                shutil.rmtree(st, ignore_errors=True)
+                n += self._eingang_heilen(st, alter, jetzt)
+            except OSError:
+                continue                # Netz/Zugriff: nächster Versuch
+            finally:
+                self._eingang_freigeben(st)
         return n
+
+    def _eingang_heilen(self, st, alter, jetzt):
+        """Einen Vorbereitungsordner (gesperrt) zuordnen und fertigstellen. Ergebnis: 1 = Akte fertiggestellt."""
+        eid = st.name
+        angaben, kaputt = [], []
+        for n in (ZIEL, KOPF):
+            if (st / n).exists():
+                d = _json_lesen(st / n)
+                if not isinstance(d, dict):
+                    kaputt.append(f"{n} nicht lesbar")
+                    continue
+                if d.get("eingang_id") not in (None, eid):
+                    kaputt.append(f"{n} nennt fremde Kennung {d.get('eingang_id')}")
+                    continue
+                angaben.append(d)
+        nummern = {str(d.get("nr")) for d in angaben if d.get("nr")}
+        if len(nummern) > 1:
+            kaputt.append("ziel.json und kopf.json nennen verschiedene Akten: " + ", ".join(sorted(nummern)))
+        nr = next(iter(nummern)) if len(nummern) == 1 else ""
+        if nr and not NUMMER.match(nr):
+            kaputt.append(f"ungültige Nummer {nr!r}")
+            nr = ""
+        kopf = next((d for d in angaben if d.get("dateien") is not None), None)
+        akte = self.lesen(nr) if nr and not kaputt else None
+        if akte is None:
+            akte = self._akte_zur_eingang_id(eid)          # auch: Abbruch einer älteren Version ohne ziel.json
+            if akte is not None and nr and akte.nr != nr:
+                kaputt.append(f"Kennung gehört zu {akte.nr}, Angaben nennen {nr}")
+        if akte is not None and akte.kopf.get("eingang_id") != eid:
+            kaputt.append(f"Akte {akte.nr} gehört zu einer anderen Vorbereitung")
+        if kaputt:
+            self._eingang_befund(st, "; ".join(kaputt))
+            return 0
+        if akte is not None:
+            if not self._fertigstellen(st, akte.pfad, akte.kopf):
+                return 0
+        elif nr and kopf is not None and (st / KOPF).exists() and self._ohne_kopf(nr):
+            if not self._fertigstellen(st, self.ordner(nr), kopf):     # Ordnerablage: Kopf noch nicht umbenannt
+                return 0
+        else:
+            if alter >= ALT_STD * 3600:
+                self._eingang_beiseite(st, "Anlegen vor dem Kopf abgebrochen, keiner Akte zugeordnet",
+                                       kopf or next(iter(angaben), None))
+            return 0
+        akte = self.lesen(akte.nr if akte is not None else nr)
+        if akte is None:
+            return 0
+        self._schluessel_nachtragen(akte)
+        self._eingang_vermerken(akte, jetzt=jetzt)
+        return 1
 
     def ordner(self, nr):
         """Aktenordner zur Nummer."""
@@ -950,27 +1194,52 @@ class OrdnerAblage:
         if nr and self.lesen(nr) is not None:
             return self.lesen(nr), False
         st, k = self._vorbereiten(kopf, dateien, schluessel, jetzt)
-        if not _exklusiv(sdatei, f"?{k['eingang_id']}|{self.kuerzel}|{self.platz}|{_jetzt()}"):
-            shutil.rmtree(st, ignore_errors=True)
-            a = self._belegt(schluessel, jetzt)
-            if a is not None:
-                return a, False
-            if _wieder:
-                raise AblageFehler("Anfrage konnte nicht angelegt werden (Reservierung belegt).")
-            return self.anlegen(kopf, dateien, schluessel, jetzt=jetzt, _wieder=True)
+        self._eingang_sperren(st)
         try:
-            o = self._neue_nummer(jetzt.year)
-            k["nr"] = o.name
-            _json_schreiben(st / KOPF, k)
-        except BaseException:
-            sdatei.unlink(missing_ok=True)
-            shutil.rmtree(st, ignore_errors=True)
-            raise
-        self._fertigstellen(st, o)
-        sdatei.write_text(o.name, encoding="utf-8")
-        a = self._akte_lesen(o)
-        self.ereignis(a, EINGEGANGEN, neu=k.get("quelle", ""), jetzt=jetzt)
-        return self.neu_lesen(a), True
+            if not _exklusiv(sdatei, f"?{k['eingang_id']}|{self.kuerzel}|{self.platz}|{_jetzt()}"):
+                shutil.rmtree(st, ignore_errors=True)       # eigene, nie zugeordnete Kopie
+                a = self._belegt(schluessel, jetzt)
+                if a is not None:
+                    return a, False
+                if _wieder:
+                    raise AblageFehler("Anfrage konnte nicht angelegt werden (Reservierung belegt).")
+                return self.anlegen(kopf, dateien, schluessel, jetzt=jetzt, _wieder=True)
+            try:
+                o = self._neue_nummer(jetzt.year)
+                k["nr"] = o.name
+                # C-2026-003 F-1: Zuordnung zuerst, dann „eingegangen“ und Kopf im Vorbereitungsordner; alles wandert
+                # beim Fertigstellen mit, der Kopf zuletzt (genau ein Eingangsereignis, auch nach Abbrüchen)
+                _json_schreiben(st / ZIEL, dict(nr=o.name, eingang_id=k["eingang_id"], schluessel=schluessel,
+                                                kuerzel=self.kuerzel, platz=self.platz, zeit=_jetzt()))
+                e = dict(zeit=_jetzt(jetzt), kuerzel=self.kuerzel, platz=self.platz, aktion=EINGEGANGEN, nr=1,
+                         neu=k.get("quelle", ""))
+                (st / f"verlauf_{_sauber(self.kuerzel)}.jsonl").write_text(
+                    json.dumps(e, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+                _json_schreiben(st / KOPF, k)
+            except BaseException:
+                sdatei.unlink(missing_ok=True)
+                shutil.rmtree(st, ignore_errors=True)       # Kopf nie im Aktenordner: nichts zugeordnet
+                raise
+            if not self._fertigstellen(st, o, k):
+                raise AblageFehler(f"Anfrage {o.name}: Dateien nach dem Kopieren unvollständig (siehe Protokoll).")
+            sdatei.write_text(o.name, encoding="utf-8")
+        finally:
+            self._eingang_freigeben(st)
+        return self._akte_lesen(o), True
+
+    def _eingang_vorher(self, akte):
+        """Liegen die Eingangsdateien der Akte noch im Vorbereitungsordner (Abbruch), sie vor einem Nachtrag
+        fertigstellen, damit beide nicht um denselben Namen streiten (C-2026-003 F-1)."""
+        eid = akte.kopf.get("eingang_id")
+        st = self.wurzel / EINGANG / str(eid or "")
+        if not eid or not st.is_dir() or not self._eingang_sperren(st):
+            return
+        try:
+            self._fertigstellen(st, akte.pfad, akte.kopf)
+        except OSError:
+            pass
+        finally:
+            self._eingang_freigeben(st)
 
     def dateien_dazu(self, akte, pfade, jetzt=None, **weitere):
         """Später gekommene Dateien (Nachtrag) in die Akte kopieren, gleiche Inhalte nur einmal. weitere: zusätzliche
@@ -993,6 +1262,7 @@ class OrdnerAblage:
         halbe Datei; liegt von einem abgebrochenen Versuch schon dieselbe Datei da, wird sie genommen). Anhänge von
         Mails werden ausgepackt. herkunft: dict für jeden Eintrag (Quelle, alte Anfrage …); je Mail kommen Von, An,
         Datum und Betreff dazu. Ergebnis: neue Einträge (wie im Kopf). OSError bei Netzabbruch."""
+        self._eingang_vorher(akte)
         if vorhanden is None:
             vorhanden = {d.get("sha256") for d in akte.dateien(mit_weg=True) if d.get("sha256")}
             vorhanden -= {d.get("sha256") for d in akte.dateien(mit_weg=True) if d.get("weg")}
@@ -1309,8 +1579,12 @@ class OrdnerAblage:
         return self.neu_lesen(akte)
 
     def antwort_erhalten(self, akte, jetzt=None):
+        """Antwort des Kunden von Hand vermerkt (z. B. am Telefon): auf eine Rückfrage oder (C-2026-003 F-2) auf ein
+        versendetes Angebot bzw. während „wartet auf Kunde“."""
         akte = self.neu_lesen(akte)
-        if not akte.stand.get("rueckfrage"):
+        s = akte.stand
+        if not (s.get("rueckfrage") or (s.get("warten") or {}).get("art") == "kunde"
+                or (s.get("versendet") and akte.status != ERLEDIGT)):
             raise AblageFehler("Es ist keine Rückfrage offen.")
         self.ereignis(akte, ANTWORT_DA, jetzt=jetzt)
         return self.neu_lesen(akte)
@@ -1437,13 +1711,18 @@ class OrdnerAblage:
     def angebot_versendet(self, akte, nummer, an="", erledigen=True, jetzt=None, **weitere):
         """Angebot per E-Mail an den Kunden gesendet (bestätigt): im Verlauf vermerken und (erledigen) die Anfrage
         nach Erledigt legen; eine neue Anfrage wird dafür zuerst übernommen. weitere: kennung der vorbereiteten Mail,
-        wie (von Hand / Gesendete Elemente), gesendet_am."""
+        wie (von Hand / Gesendete Elemente), gesendet_am. Wartet noch eine Angebots-Mail eines anderen Angebots
+        (Variante) auf den Versand, bleibt die Anfrage offen (C-2026-003 F-2)."""
         akte = self.neu_lesen(akte)
         if nummer and nummer not in akte.stand["angebote"]:
             akte = self.angebot_verknuepfen(akte, nummer, jetzt=jetzt)
         self.ereignis(akte, VERSENDET, neu=nummer or "", an=an or "", jetzt=jetzt,
                       **{k: v for k, v in weitere.items() if v})
         akte = self.neu_lesen(akte)
+        if erledigen and any(m["angebot"] != (nummer or "") for m in akte.stand["mail_offen"]):
+            # C-2026-003 F-2: eine weitere Angebots-Mail (Variante) dieser Anfrage wartet noch auf den Versand; die
+            # Anfrage bleibt offen, bis auch sie gesendet oder als nicht gesendet markiert ist
+            erledigen = False
         if erledigen and akte.status == NEU:
             try:
                 akte = self.uebernehmen(akte, jetzt=jetzt)
