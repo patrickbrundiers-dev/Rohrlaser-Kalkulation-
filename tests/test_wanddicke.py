@@ -7,6 +7,7 @@ der Wandstärke einsetzen, dass intelligent die Geschwindigkeit angepasst wird?�
 - W3 Rechteckrohr mit Schlitz (überall gleiche Wand): keine Dickenfelder, Schneidzeit bitgleich.
 - W4 Alte Position ohne gemessene Dicken (F2a): Schneidzeit wie bisher.
 - W5 3D (zeit_3d): Dicke je Abschnitt aus dem Dickenprofil, innerhalb 0,3 mm zählt die Wand.
+- W6 Profil von Hand geändert (Codex-Befund #790): Dicken eines anderen gemessenen Querschnitts gelten nicht.
 
 Aufruf: python tests/test_wanddicke.py (mit PostgreSQL: werkzeuge/mit_pg.py)
 """
@@ -27,7 +28,7 @@ import step_messen  # noqa: E402
 from formen_baukasten import schreibe  # noqa: E402
 from test_halfenschiene import RE_SCHLITZ  # noqa: E402
 
-from rohrlaser import rechnen, step  # noqa: E402
+from rohrlaser import rechnen, schneidweg, step  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 TRAEGER = HIER / "step_traeger"
@@ -88,6 +89,15 @@ wd = rechnen.wanddicken(p, kopf, sd, tab, k, (sd["vorschub_gross"],) * 3, k.prof
 pruefe(wd and wd["zeit"] < 0 and wd["einstiche"] == sum(int(e.get("anzahl") or 1) for e in t["konturen"]
                                                                    if e.get("dicke")),
        f"W1 wanddicken: {wd and round(wd['zeit'], 2)} s, Einstiche {wd and wd['einstiche']}")
+
+# W6 auf einem anderen Querschnitt gemessen (Profil von Hand geändert): Dicken gelten nicht
+t6 = json.loads(p["technik"])
+for z in [t6["a"], t6["b"]] + t6["konturen"]:
+    z["messprofil"] = schneidweg.messprofil_text("IPE", 160, 82, 5.0)
+z6, _ = zeit(kopf, dict(p, technik=json.dumps(t6)), k, tab)
+pruefe(abs(z6 - alt) < 1e-9, f"W6 anderer Querschnitt gemessen: {z6:.4f} = ohne Dicken {alt:.4f}")
+pruefe(rechnen._dicken_3d(dict(dicken={"5.6": 1.0}, messprofil=t6["a"]["messprofil"]), 8.5,
+                          k.profile[p["profil_id"]]) == {8.5: 1.0}, "W6 3D: anderer Querschnitt zählt mit der Wand")
 
 # W4 dieselbe Position ohne gemessene Dicken (altes Angebot)
 for s in ("a", "b"):

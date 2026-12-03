@@ -4104,6 +4104,12 @@ def wanddicken(p, kopf, sd, tabellen, k, v, pr):
     if not sd or not pr or not p.get("technik"):
         return None
     t = schneidweg.lesen(p.get("technik"))
+
+    def gilt(e):    # Dicke nur auf dem gemessenen Querschnitt (Profil von Hand geändert: wie ohne Messung)
+        return not (e.get("messprofil") and schneidweg.anderes_profil(e, pr))
+
+    t = dict(t, a=t["a"] if gilt(t.get("a") or {}) else {}, b=t["b"] if gilt(t.get("b") or {}) else {},
+             konturen=[e for e in t.get("konturen") or [] if gilt(e)])
     if not any(isinstance((t.get(s) or {}).get("dicken"), dict) for s in ("a", "b")) and \
             not any(_n(e.get("dicke")) > 0 for e in t.get("konturen") or []):
         return None
@@ -4216,9 +4222,13 @@ def halfen_lippen(p, pr):
     return je_ende, mm_k, n_k, dicke
 
 
-def _dicken_3d(b, wand):
+def _dicken_3d(b, wand, pr=None):
     """{Dicke: Anteil} einer 3D-Bearbeitung: Dickenprofil des Endes bzw. Dicke der Kontur aus der STEP (Abschnitte
-    innerhalb WANDDICKE_SCHWELLE zählen mit der Wand), sonst {Wand: 1}."""
+    innerhalb WANDDICKE_SCHWELLE zählen mit der Wand), sonst {Wand: 1}. Auf einem anderen Querschnitt gemessen
+    (Profil von Hand geändert, pr): {Wand: 1}."""
+    from . import schneidweg
+    if pr and b.get("messprofil") and schneidweg.anderes_profil(b, pr):
+        return {wand: 1.0}
     d = _n(b.get("dicke"))
     if d > 0:
         return {d if abs(d - wand) > WANDDICKE_SCHWELLE else wand: 1.0}
@@ -4276,7 +4286,7 @@ def zeit_3d(p, kopf, wand, tabellen, k, vorschuebe):
         elif m.get("param_3d") == zeit_zusatz.JE_GEOMETRIE:     # Adige ab Werk: größter Winkel für die Geometrie
             teile = {max(teile, key=abs): 1.0}
         t3 = 0.0
-        dicken = _dicken_3d(b, wand)    # echte Wanddicke aus der STEP (Patrick 03.12.2026), sonst die Wand
+        dicken = _dicken_3d(b, wand, pr)    # echte Wanddicke aus der STEP (Patrick 03.12.2026), sonst die Wand
         stuecke = sorted(((dreid.wirksame_dicke(d, w_), w_, anteil * a_d) for w_, anteil in teile.items()
                           for d, a_d in dicken.items()), reverse=True)     # größte Dicke zuerst (Meldung)
         w_ein = max(dreid.wirksame_dicke(d, w_) for w_ in teile for d in dicken)
