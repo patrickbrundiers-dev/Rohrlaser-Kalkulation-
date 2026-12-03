@@ -1673,6 +1673,13 @@ def kapitel_angebote(i):
             "entsteht keine zweite Anfrage. Die zweite Mail gehört trotzdem zur Anfrage und wird in Outlook mit ihr "
             "verschoben (nach In Bearbeitung, Erledigt …), auch wenn ihr Inhalt schon in der Anfrage steht. Antworten "
             "erkennt das Programm auch an den Kopfzeilen der Mail, ohne AW: im Betreff.",
+            "<b>Dieselbe Mail oder eine neue Anfrage?</b> (seit 0.9.622): Automatisch zusammen kommt eine Mail nur, "
+            "wenn sie technisch dieselbe ist (gleiche Message-ID, ohne sie gleicher Absender, Betreff und "
+            "Sendezeit auf die Sekunde). Schickt der Kunde kurz nacheinander zwei Mails mit "
+            "gleichem Betreff (z. B. zweimal „Anfrage“ mit verschiedenen Zeichnungen), entstehen zwei Anfragen. Beide "
+            "zeigen unter <i>Gehört vielleicht zu</i> die andere mit Begründung (gleicher Absender und Betreff, "
+            "wenige Minuten auseinander) und den Link <i>Zusammenführen …</i>; der Schnellfilter <i>Doppelt</i> "
+            "findet sie. Ob es dieselbe Anfrage ist, entscheiden Sie.",
             "<b>Interne Notizen bleiben intern</b>: Ist die Anfrage intern weitergeleitet, öffnen <i>Rückfrage</i> und "
             "<i>Angebot per E-Mail</i> eine neue Mail an den Kunden, nie eine Antwort auf die interne Mail. So geht "
             "der interne Verlauf nicht mit.")
@@ -4465,7 +4472,7 @@ def kapitel_step(i):
             "Bohrungen etwa 1 min und 1,2 GB); seit 0.9.272 ohne Rückfrage vorher, <i>Abbrechen</i> beendet die "
             "Messung ([[systemvoraussetzungen]]). Ab 20 MB "
             "lässt das Einlesen zwei Prüfungen auf sich kreuzende Kanten weg, die bei Tausenden Bohrungen sonst "
-            "Stunden dauern (wirksam seit 0.9.621, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
+            "Stunden dauern (wirksam seit 0.9.623, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
             "so gelesene Form ungültig, liest das Programm die Datei mit voller Heilung neu; die Messwerte bleiben "
             "gleich. Die Kopfzeile der Geometrieprüfung zeigt, wie gelesen wurde.",
             "Während der Messung zeigt das Fenster Datei, Körper und die Restzeit, seit 0.9.451 auch den Schritt "
