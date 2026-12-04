@@ -703,4 +703,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    from . import netzschutz        # Entwicklerstart wie start.py: Netzschutz zuerst (Audit SYS-007)
+    netzschutz.aktivieren()
     sys.exit(main())

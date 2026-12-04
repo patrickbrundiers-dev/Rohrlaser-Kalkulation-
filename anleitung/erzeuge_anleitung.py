@@ -7092,7 +7092,7 @@ def kapitel_optimieren(i):
             "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
             "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
             "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht.",
-            "<b>Herkunft der Werte</b> (seit 0.9.641) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
+            "<b>Herkunft der Werte</b> (seit 0.9.642) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
             "alle gelesenen Angaben, nicht nur die geltende. Der Tooltip der Spalte <i>Erkennung</i> zeigt je Feld "
             "den geltenden Wert mit Quelle, wie sicher er ist (<i>sicher</i>, <i>bitte prüfen</i>, <i>mehrdeutig</i>, "
             "<i>Widerspruch</i>, <i>nicht erkannt</i>, <i>von Hand</i>) und darunter abweichende Angaben. Rechtsklick "
@@ -17523,6 +17523,10 @@ def kapitel_pflege(i):
             "<b>Auch geprüft</b> (ab 0.9.612): die Verbindung zum Datenbank-Server, die Ablage am Server und das "
             "zweite Sicherungsziel. Liegt eins davon außerhalb des Firmennetzes, verbindet sich das Programm nicht "
             "bzw. nimmt den Pfad nicht an. Der Server gibt Anmeldungen nie für „alle“ oder öffentliche Netze frei.",
+            "<b>Ordner im Netzwerk</b> (ab 0.9.641): Jeder Ordner, den Sie in den Einstellungen eintragen (gemeinsamer "
+            "Ordner, Update-Ordner, Ablage, ERP-Ordner, KI-Modelle, Übergabe-Ordner der Auslastung), muss auf einem "
+            "Rechner im Firmennetz liegen. Ein Pfad wie <i>\\\\server\\Freigabe</i> auf einen Rechner im Internet "
+            "wird mit „liegt außerhalb des Firmennetzes“ abgelehnt, ein alter Eintrag dieser Art nicht mehr benutzt.",
             "<b>Abgeschaltet</b>: Live-Frachttarife (Speditions-Schnittstelle), OCI- und Shop-Abfragen bei "
             "Lieferanten, Browser-Links ins Internet und die Online-Update-Suche. Preislisten als Datei gehen weiter.",
             "<b>Diagnose</b> (Update-Center → Diagnose → <b>Diagnose starten</b>): prüft Schreibrecht, "
