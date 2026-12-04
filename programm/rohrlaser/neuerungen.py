@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.644", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
+    ["0.9.645", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
                 "Revision merkt sich das Programm jetzt alle gelesenen Angaben mit Quelle und Fundstelle, nicht nur die "
                 "geltende: Anfrageformular, Zeile, E-Mail, Zeichnung, Werkstoff aus der STEP und EK-Vorwahl. Der "
                 "Tooltip der Spalte <i>Erkennung</i> zeigt je Feld den geltenden Wert, wie sicher er ist und "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Fundstelle. Was Sie im Prüfdialog ändern, gilt als <i>von Hand</i> und geht jeder gelesenen Angabe "
                 "vor. Die Herkunft wird mit der Position gespeichert (siehe [[anfrage_import]]).",
      "Prüfdialog: Herkunft von Stückzahl, Werkstoff und Revision mit allen Funden"],
+    ["0.9.644",   "<b>Serverbetrieb: Systemtabellen und Protokolle geschützt</b> (Systemaudit 03.12.2026): Ein "
+                "Mitarbeiter mit Recht „Bearbeiten“ konnte mit einer eigenen Datenbankverbindung am Programm vorbei "
+                "die Pflichtversion des Servers umstellen, das Nummernregister leeren und Server- und "
+                "Sicherheitsprotokoll löschen. Das lehnt der Server jetzt selbst ab; Nummern und Protokolle lassen "
+                "sich nur noch anfügen, die Serverangaben ändert nur ein Verwalter. Im Programm ändert sich für die "
+                "Mitarbeiter nichts. Der Schutz wird eingerichtet, sobald ein Verwalter den Server auf diese Version "
+                "hebt.",
+     "Server: Pflichtversion, Nummernregister und Protokolle nur noch vom Programm bzw. Verwalter änderbar"],
     ["0.9.643",   "<b>Nachkalkulation: Erlös = angebotene Summe</b>: Das Erlös-Soll war bisher der ungerundete "
                 "Verkaufspreis der Kalkulation; das Angebot rundet aber je Zeile. Dadurch wich der Erlös um einige Cent "
                 "vom Angebot, von der Auftragsbestätigung und vom CSV-Export ab. Jetzt nimmt die Nachkalkulation die "
