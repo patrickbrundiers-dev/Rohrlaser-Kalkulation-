@@ -2355,8 +2355,9 @@ EINSTELLUNGEN = (
     Einstellung("teilen_meldung", "Windows-Meldung bei Übergaben, Anfragen, Notizen und fälligen Wiedervorlagen",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
     # Patrick 02.12.2026: statt wiederholter Meldungen ein kleines Feld über der Taskleiste (anfragen_anzeige.py)
-    Einstellung("anfragen_anzeige", "Offene Anfragen dauerhaft unten rechts über der Taskleiste anzeigen (wenn das "
-                "Programm nicht im Vordergrund ist)", "Benutzer", "auswahl", "ja", auswahl="janein"),
+    # 03.12.2026: dauerhaft, immer im Vordergrund, mit der Maus verschiebbar
+    Einstellung("anfragen_anzeige", "Offene Anfragen dauerhaft als kleines Feld anzeigen (immer im Vordergrund, "
+                "verschiebbar)", "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("nummern_vorrat", "Angebotsnummern im Vorrat für Arbeiten ohne gemeinsamen Ordner (0 = vorläufige "
                 "Nummer V-…)", "Benutzer", "zahl", 0, 0, 20),
     # Was zusätzlich im gemeinsamen Ordner liegt (Patrick 28.10.2026 „Alle“); gilt für alle Mitarbeiter

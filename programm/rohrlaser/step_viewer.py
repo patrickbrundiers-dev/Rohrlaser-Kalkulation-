@@ -633,6 +633,8 @@ def kante_ungeprueft(d):
         return "Schnittkante ohne Kontur"
     if d.get("pruefung_2d3d") is False:     # über 5.000 Kanten: nicht geprüft (C-2026-002 Paket 1)
         return "3D-Kurve gegen Flächenkurve nicht geprüft (zu viele Kanten)"
+    if d.get("nachweis") in ("stichprobe", "fehlgeschlagen") and d.get("rolle") != "Modellkante":
+        return "3D-Kurve gegen Flächenkurve nur an 23 Stellen geprüft"      # Schnittkante (C-2026-002 Paket 3)
     if d.get("ohne_flaechenkurve"):
         return f"{d['ohne_flaechenkurve']} Fläche(n) ohne Flächenkurve"
     if d.get("kurve") == "andere":
@@ -649,7 +651,21 @@ def kante_warnungen(d):
         out.append(f"3D-Kurve {_dez(d['abw_2d3d'], 4)} mm neben der Flächenkurve")
     if (d.get("abw_linie") or 0) > WARN_LINIE:
         out.append(f"3D-Linie {_dez(d['abw_linie'], 3)} mm neben der Kontur")
+    if darstellung_grob(d):
+        out.append(f"Darstellung bis {_dez(d['abw_anzeige'], 4)} mm neben der Kurve (auf 2.000 "
+                   "Punkte vereinfacht)" if d["abw_anzeige"] is not None else "Darstellung nur als Gerade (Fehler)")
     return out
+
+
+RUNDUNG_NETZ = 0.005 * 3 ** 0.5
+
+
+def darstellung_grob(d):
+    """True, wenn der Linienzug der Kante weiter neben der exakten Kurve liegt als die Netzvorgabe (Paket 4: über
+    MAX_PUNKTE_HART Punkte gleichmäßig reduziert, abw_anzeige gemessen)."""
+    if "abw_anzeige" not in d:
+        return False
+    return d["abw_anzeige"] is None or d["abw_anzeige"] > (d.get("abw_ziel") or 0) + RUNDUNG_NETZ + 1e-4
 
 
 def kanten_ebene(netz, roh, ebene):
@@ -713,11 +729,17 @@ def kante_info(roh, nr, m=None):
     out.append(("Flächen", ", ".join(flaechen.get(c, c) for c in d.get("flaechen") or "") or "keine"))
     out.append(("Toleranz", f"{_dez(d.get('tol'), 6)} mm"))
     if d.get("abw_2d3d") is not None:
-        out.append(("3D zu Flächenkurve", f"{_dez(d['abw_2d3d'], 6)} mm"))
+        out.append(("3D zu Flächenkurve", f"{_dez(d['abw_2d3d'], 6)} mm"
+                    + {"exakt": " (exakt gesucht)", "stichprobe": " (23 Stellen)",
+                       "fehlgeschlagen": " (23 Stellen, exakte Suche ging nicht)"}.get(d.get("nachweis"), "")))
     elif d.get("pruefung_2d3d") is False:
-        out.append(("3D zu Flächenkurve", "nicht geprüft (zu viele Kanten)"))
+        out.append(("3D zu Flächenkurve", "nicht geprüft (zu viele Kanten, nur Schnittkanten geprüft)"))
     if d.get("abw_linie") is not None:
         out.append(("3D-Linie zur Kurve", f"{_dez(d['abw_linie'], 4)} mm"))
+    if d.get("abw_anzeige") is not None:        # C-2026-002 Paket 4: vereinfachter Linienzug, Abweichung gemessen
+        out.append(("Darstellung", f"höchstens {_dez(d['abw_anzeige'], 4)} mm neben der exakten Kurve "
+                    f"({'gleichmäßig reduziert' if d.get('reduziert') else 'vereinfacht'}, "
+                    f"{_dez(d.get('punkte_original'), 0)} Stützpunkte vorher)"))
     grund = kante_ungeprueft(d)
     warn = kante_warnungen(d)
     out.append(("Status", "; ".join([grund] * bool(grund) + warn) or "geprüft, ohne Befund"))

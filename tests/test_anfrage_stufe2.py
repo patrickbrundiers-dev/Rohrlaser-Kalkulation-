@@ -207,8 +207,8 @@ seite.schnell["nachfassen"].setChecked(True)
 assert [a.nr for a in seite.sichtbare()] == [x.nr]
 seite.schnell["nachfassen"].setChecked(False)
 seite.waehlen(x.nr)
-kopf = seite.kopf.text()
-assert "ohne Antwort" in kopf and "nachfassen:" in kopf, kopf
+kopf = seite.kopf_text()
+assert "ohne Antwort" in kopf and "nachfassen" in seite.schritt_aktionen(), kopf
 geoeffnet = []
 seite.rueckfrage_ausfuehren = lambda *arg, **kw: geoeffnet.append(arg) or SimpleNamespace(returncode=0, stdout="", stderr="")
 seite.f.stumm = False
@@ -224,7 +224,7 @@ seite.wichtig_zuerst.setChecked(True)
 reihe = [a.nr for a in seite.sichtbare()]
 assert reihe.index(y.nr) < reihe.index(z.nr), reihe
 seite.waehlen(y.nr)
-assert "Wichtig: " in seite.kopf.text() and "Bestellung (+35)" in seite.kopf.text(), seite.kopf.text()
+assert "Wichtig: " in seite.kopf_text() and "Bestellung (+35)" in seite.kopf_text(), seite.kopf_text()
 seite.wichtig_zuerst.setChecked(False)
 db.einstellung_setzen(asm.ERINNERT, "")
 x2, _ = sa.anlegen(dict(quelle="ordner", eingang=alt, betreff="Zweite"), [], "s5d", jetzt=alt)
@@ -271,7 +271,7 @@ seite.schnell["unklar"].setChecked(True)
 seite.suche.setText("gibt es nicht")
 assert seite.tabelle.rowCount() == 0 and seite.k_filter_zurueck.isVisibleTo(seite)
 assert "Dringend" in seite.k_filter_zurueck.toolTip() and "Suche" in seite.k_filter_zurueck.toolTip()
-assert "QToolButton:checked" in seite.schnell["dringend"].styleSheet()
+assert {"schnell_dringend", "schnell_unklar", "suche"} <= set(seite.chips.chips)    # eingeschaltet: als Chip sichtbar
 assert seite.filter_zuruecksetzen() == alle and not any(b.isChecked() for b in seite.schnell.values())
 assert seite.suche.text() == "" and not seite.k_filter_zurueck.isVisibleTo(seite)
 ok("S6 Links Kunde ändern/anlegen kommen an (gültige QUrl), Schnellfilter sichtbar und zurücksetzbar")

@@ -26,10 +26,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
                                QHBoxLayout,
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QSplitter,
-                               QTableWidget, QTableWidgetItem, QTabWidget, QTextBrowser, QToolButton, QVBoxLayout,
+                               QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout,
                                QWidget)
 
 from . import anfrage_art as aa
@@ -56,6 +56,11 @@ from .klartext import fehler_text
 AKTUALISIEREN_S = 30
 GESENDET_ABSTAND = 300      # Gesendete Elemente höchstens alle 5 Minuten lesen (nur bei offenen Angebots-Mails)
 SPALTEN = ("Nr.", "Kunde / Absender", "Betreff", "Eingang", "Anhänge", "Priorität", "Bearbeiter", "Status")
+# Feldnamen der Testschnittstelle zelle(nr, feld) je Spalte (A-2026-004 Paket 3); bleiben beim Umbau der Liste gleich
+# Teile aus _erkannt_html, die im Reiter Technik stehen (A-2026-004 Paket 5)
+STAND_TEILE = ("<p><b>Phase:", "<p><b>Mail-Art:", "<p><b>Vorschlag Bearbeiter:")
+TECHNIK_TEILE = ("<p><b>Lokale KI", "<p><b>Technische Angaben", "<p><b>Erkannt", "<p><b>Wiederholteile")
+FELDER = ("nr", "kunde", "betreff", "eingang", "anhaenge", "prioritaet", "bearbeiter", "status")
 FARBE = {ak.NEU: "#8A94A6", ak.BEARBEITUNG: "#2F6FB3", ak.ERLEDIGT: "#2F7D4F"}     # dezent: Rand/Schrift
 PRIO_FARBE = {"eilt": "#B42318", "hoch": "#A66A00"}
 ERINNERN_AB = 7             # Erinnerung an wartende Anfragen: einmal am Tag ab 7 Uhr
@@ -92,126 +97,11 @@ class AnfragenSeite(QWidget):
         self._anhang_cache = {}      # 20.11.2026: Nr -> (Dateistand, anhang_analyse)
         self._ang_phase = {}         # 20.11.2026 (anfrage_phase): Angebotsnummern -> Phase aus Angebot/Auftrag
         self._kw = None              # 23.11.2026 (Wichtig zuerst): Kundenwerte aus den Angeboten, je Laden einmal
+        self.status_filter = ""
         lay = QVBoxLayout(self)
-        # Zählerleiste
-        oben = QHBoxLayout()
-        self.gruppe = QButtonGroup(self)
-        self.gruppe.setExclusive(True)
-        self.zaehler = {}
-        for key, text in ORDNER:
-            b = QPushButton(text)
-            b.setCheckable(True)
-            b.setObjectName("anfragen_zaehler")
-            b.setMinimumHeight(40)
-            b.clicked.connect(lambda _=False, k=key: self.ordner_waehlen(k))
-            self.gruppe.addButton(b)
-            self.zaehler[key] = b
-            oben.addWidget(b)
-        self.zaehler["neu"].setChecked(True)
-        oben.addStretch(1)
-        filter_ = QHBoxLayout()         # zweite Zeile: Suche und Filter (passt auch in schmale Fenster)
-        self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen: Kunde, Betreff, Text, Projekt-/Bestell-Nr., Datei, Mail, Angebot …")
-        self.suche.setClearButtonEnabled(True)
-        self.suche.setMinimumWidth(270)       # 20.11.2026: Platz für den Filter Mail-Art (Fenster bleibt maximiert)
-        self.suche.textChanged.connect(lambda _t: self.liste_fuellen())
-        filter_.addWidget(self.suche, 2)
-        self.filter_bearbeiter = QComboBox()
-        self.filter_bearbeiter.setToolTip("Nur Anfragen dieses Bearbeiters")
-        self.filter_bearbeiter.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_bearbeiter)
-        self.filter_prio = QComboBox()
-        self.filter_prio.addItem("Alle Prioritäten", "")
-        for p in reversed(ak.PRIORITAETEN):
-            self.filter_prio.addItem(ak.PRIORITAET_TEXT[p], p)
-        self.filter_prio.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_prio)
-        self.filter_daten = QComboBox()     # Patrick 17.11.2026: Anfragen ohne STEP (nur PDF, ohne Anhang) finden
-        for text, wert in (("Alle Anfragen", ""), ("Mit STEP", "step"), ("Ohne STEP", "ohne"),
-                           ("Kunde prüfen", "pruefen")):
-            self.filter_daten.addItem(text, wert)
-        self.filter_daten.setToolTip("Ohne STEP: nur PDF-Zeichnung, nur DXF oder Mail ohne Anhang")
-        self.filter_daten.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_daten)
-        self.filter_art = QComboBox()       # 20.11.2026 (anfrage_art): nach Mail-Art filtern
-        self.filter_art.addItem("Alle Mail-Arten", "")
-        self.filter_art.addItem("Unklare Erkennung", "unklar")
-        self.filter_art.addItem("Keine neue Anfrage", "andere")
-        for art, titel in aa.ARTEN.items():
-            self.filter_art.addItem(titel, art)
-        self.filter_art.setToolTip("Was für eine Mail: Anfrage, Bestellung, Reklamation, Werbung … (erkannt beim "
-                                   "Eingang, von Hand änderbar)")
-        self.filter_art.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        self.filter_art.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.filter_art.setMinimumContentsLength(9)     # lange Arten gekürzt, das Fenster bleibt so breit wie bisher
-        filter_.addWidget(self.filter_art)
-        self.filter_kunde = QComboBox()     # 20.11.2026: Filter nach Kunde (Projekt-/Bestell-Nr. über die Suche)
-        self.filter_kunde.setToolTip("Nur Anfragen dieses Kunden")
-        self.filter_kunde.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_kunde)
-        self.filter_zeit = QComboBox()
-        for text, tage in (("Letzte 90 Tage", ERLEDIGT_TAGE), ("Letztes Jahr", 365), ("Alle", 0)):
-            self.filter_zeit.addItem(text, tage)
-        self.filter_zeit.setToolTip("Zeitraum für Erledigt")
-        self.filter_zeit.currentIndexChanged.connect(lambda _i: self.liste_fuellen())
-        filter_.addWidget(self.filter_zeit)
-        knopf = QPushButton("Auswertung")
-        knopf.setToolTip("Anfragen je Woche, Zeit bis zum Angebot, je Mitarbeiter, Trefferquote")
-        knopf.clicked.connect(self.mitarbeiter_zeigen)
-        oben.addWidget(knopf)
-        knopf = QPushButton("Aktualisieren")
-        knopf.clicked.connect(lambda: self.neu_laden(eingang=True))
-        oben.addWidget(knopf)
-        knopf = QPushButton("Outlook …")
-        knopf.setToolTip("Anfragen aus dem klassischen Outlook dieses Rechners holen")
-        knopf.clicked.connect(self.outlook_zeigen)
-        oben.addWidget(knopf)
-        lay.addLayout(oben)
-        lay.addLayout(filter_)
-        arbeit = QHBoxLayout()          # Paket 5 C-2026-001: zentrale Statusfilter mit Zähler (Arbeitsliste)
-        arbeit.setSpacing(4)
-        arbeit.addWidget(QLabel("Arbeitsliste:"))
-        self.status_filter, self.status_knoepfe = "", {}
-        for k, (text, tipp) in ast.FILTER.items():
-            b = QToolButton()
-            b.setText(text)
-            b.setToolTip(tipp + " – noch einmal klicken: zurück zum Ordner")
-            b.setCheckable(True)
-            b.setStyleSheet(SCHNELL_STIL)
-            b.clicked.connect(lambda _an=False, key=k: self.status_waehlen(key))
-            arbeit.addWidget(b)
-            self.status_knoepfe[k] = b
-        arbeit.addStretch(1)
-        lay.addLayout(arbeit)
-        schnell = QHBoxLayout()         # 20.11.2026 (Plan K10): Schnellfilter, mehrere zugleich = alle müssen passen
-        schnell.setSpacing(4)
-        schnell.addWidget(QLabel("Schnellfilter:"))
-        self.schnell = {}
-        for k, (text, tipp) in SCHNELL.items():
-            b = QToolButton()
-            b.setText(text)
-            b.setToolTip(tipp)
-            b.setCheckable(True)
-            b.setStyleSheet(SCHNELL_STIL)   # 23.11.2026: eingeschaltet deutlich blau (vorher kaum zu sehen)
-            b.toggled.connect(lambda _an: self.liste_fuellen())
-            schnell.addWidget(b)
-            self.schnell[k] = b
-        self.k_filter_zurueck = QToolButton()   # 23.11.2026: alle Filter auf Vorgabe
-        self.k_filter_zurueck.setText("✕ Filter zurücksetzen")
-        self.k_filter_zurueck.setToolTip("Schnellfilter, Suche und alle Auswahlfelder auf Vorgabe (alle Anfragen)")
-        self.k_filter_zurueck.clicked.connect(lambda: self.filter_zuruecksetzen())
-        self.k_filter_zurueck.setVisible(False)
-        schnell.addWidget(self.k_filter_zurueck)
-        schnell.addStretch(1)
-        self.wichtig_zuerst = QToolButton()     # 23.11.2026: Reihenfolge mit Gründen (anfrage_reihenfolge)
-        self.wichtig_zuerst.setText("Wichtig zuerst")
-        self.wichtig_zuerst.setToolTip("Sortiert nach Frist, Priorität, Mail-Art (Bestellung, Reklamation …), "
-                                       "Kunde und Menge; die Gründe stehen rechts im Kopf der Anfrage")
-        self.wichtig_zuerst.setCheckable(True)
-        self.wichtig_zuerst.setStyleSheet(SCHNELL_STIL)
-        self.wichtig_zuerst.toggled.connect(lambda _an: self.liste_fuellen())
-        oben.insertWidget(oben.count() - 3, self.wichtig_zuerst)    # obere Zeile: Schnellfilter-Zeile bleibt schmal
-        lay.addLayout(schnell)
+        # A-2026-004 Paket 4: Kopf (Titel, Suche, Aktualisieren, ⋯), Navigation links, Filter und Chips über der Liste
+        from . import anfragen_ansicht as aan
+        kopf_, links, filter_ = aan.aufbauen(self)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
         self.hinweis.setVisible(False)
@@ -221,18 +111,6 @@ class AnfragenSeite(QWidget):
         self.ol_status.setVisible(False)
         self.ol_status.linkActivated.connect(lambda _u: self.erneut_verarbeiten())
         lay.addWidget(self.ol_status)
-        zeile = QHBoxLayout()           # Paket 6: Filter aus der Startseite, mit „Filter aufheben“
-        self.filter_hinweis = QLabel()
-        zeile.addWidget(self.filter_hinweis)
-        self.k_filter_weg = QPushButton("Filter aufheben")
-        self.k_filter_weg.clicked.connect(lambda: self.filter_setzen(""))
-        zeile.addWidget(self.k_filter_weg)
-        zeile.addStretch(1)
-        self.filter_zeile = QWidget()
-        self.filter_zeile.setLayout(zeile)
-        zeile.setContentsMargins(0, 0, 0, 0)
-        self.filter_zeile.setVisible(False)
-        lay.addWidget(self.filter_zeile)
 
         teiler = QSplitter(Qt.Horizontal)
         self.tabelle = QTableWidget(0, len(SPALTEN))
@@ -250,29 +128,21 @@ class AnfragenSeite(QWidget):
         self.tabelle.setAcceptDrops(True)          # Dateien/Mails auf eine Zeile ziehen = zu dieser Anfrage
         self.tabelle.viewport().setAcceptDrops(True)
         self.tabelle.viewport().installEventFilter(self)
-        teiler.addWidget(self.tabelle)
+        from . import anfragen_liste
+        anfragen_liste.einrichten(self)
+        mitte = QWidget()
+        mv = QVBoxLayout(mitte)
+        mv.setContentsMargins(0, 0, 0, 0)
+        mv.addWidget(kopf_)             # Suche, Aktualisieren, ⋯ über der Liste (Titel steht im Fensterkopf)
+        mv.addWidget(filter_)
+        mv.addWidget(self.tabelle, 1)
+        teiler.addWidget(mitte)
 
-        rechts = QWidget()
-        rl = QVBoxLayout(rechts)
-        rl.setContentsMargins(8, 0, 0, 0)
-        self.kopf = QLabel()
-        self.kopf.setWordWrap(True)
-        self.kopf.setTextFormat(Qt.RichText)
-        rl.addWidget(self.kopf)
-        self.inhalt = QTextBrowser()
-        self.inhalt.setOpenLinks(False)
-        self.inhalt.anchorClicked.connect(self._link)
-        self.reiter = QTabWidget()      # 20.11.2026: Übersicht · Dokumente & Mails · Chronik
-        self.reiter.addTab(self.inhalt, "Übersicht")
-        self.dokumente = adok.DokumentePanel(self)
-        self.reiter.addTab(self.dokumente, "Dokumente && Mails")
-        self.chronik = QTextBrowser()
-        self.reiter.addTab(self.chronik, "Chronik")
-        rl.addWidget(self.reiter, 1)
-        zeile = QHBoxLayout()
+        from . import anfragen_detail      # A-2026-004 Paket 5: Kopf, Band „Nächster Schritt“, Reiter
+        rechts = anfragen_detail.aufbauen(self)
+        rl = self.detail_layout
         self.wahl_bearbeiter = QComboBox()
         self.wahl_bearbeiter.setToolTip("Bearbeiter für Übernehmen bzw. Bearbeiter ändern")
-        zeile.addWidget(self.wahl_bearbeiter)
         self.k_uebernehmen = QPushButton("Übernehmen")
         self.k_uebernehmen.setObjectName("primaer")
         self.k_uebernehmen.setToolTip("Anfrage für den gewählten Bearbeiter übernehmen (Enter)")
@@ -290,17 +160,11 @@ class AnfragenSeite(QWidget):
         self.k_letztes.setToolTip("Neues Angebot mit den Positionen des letzten Angebots dieser Teile, mit der Anfrage "
                                   "verknüpft")
         self.k_letztes.clicked.connect(lambda: self.aus_letztem_angebot())
-        for b in (self.k_uebernehmen, self.k_zuweisen, self.k_bearbeiter, self.k_kalkulieren, self.k_letztes):
-            zeile.addWidget(b)
-        zeile.addStretch(1)
-        rl.addLayout(zeile)
-        zeile = QHBoxLayout()
         self.wahl_prio = QComboBox()
         for p in ak.PRIORITAETEN:
             self.wahl_prio.addItem(ak.PRIORITAET_TEXT[p], p)
         self.wahl_prio.setToolTip("Priorität")
         self.wahl_prio.activated.connect(lambda _i: self.prioritaet(self.wahl_prio.currentData()))
-        zeile.addWidget(self.wahl_prio)
         self.k_notiz = QPushButton("Notiz …")
         self.k_notiz.clicked.connect(lambda: self.notiz())
         self.k_stand = QPushButton("Bearbeitungsstand …")
@@ -335,20 +199,25 @@ class AnfragenSeite(QWidget):
         self.k_abwesend.setToolTip("Urlaub/Krankheit eines Mitarbeiters mit Vertretung: dessen Anfragen erscheinen "
                                    "bei der Vertretung unter „Meine“ (gilt an allen Plätzen)")
         self.k_abwesend.clicked.connect(lambda: self.abwesenheit_dialog())
-        for b in (self.k_notiz, self.k_stand, self.k_rueckfrage, self.k_warten, self.k_keine):
-            zeile.addWidget(b)
-        zeile.addStretch(1)
-        rl.addLayout(zeile)
-        zeile = QHBoxLayout()           # zweite Zeile: sonst wird die Seite breiter als ein maximiertes Fenster (1280)
-        for b in (self.k_zurueck, self.k_erledigt, self.k_wieder, self.k_loeschen, self.k_herstellen, self.k_abwesend):
-            zeile.addWidget(b)
-        zeile.addStretch(1)
-        rl.addLayout(zeile)
+        anfragen_detail.band_einhaengen(self, self.k_rueckfrage, self.k_warten)
+        from . import anfragen_leiste       # A-2026-004 Paket 6: eine Aktionsleiste statt drei Knopfzeilen
+        rl.addWidget(anfragen_leiste.aufbauen(self, (
+            self.k_uebernehmen, self.k_zuweisen, self.k_bearbeiter, self.k_kalkulieren, self.k_letztes, self.wahl_prio,
+            self.k_notiz, self.k_stand, self.k_keine, self.k_zurueck, self.k_erledigt, self.k_wieder, self.k_loeschen,
+            self.k_herstellen, self.k_abwesend)))
+        self.seitenmenue.addSeparator()     # Abwesenheit betrifft Mitarbeiter, nicht die Anfrage: Menü ⋯
+        q = self.seitenmenue.addAction("Abwesenheit …", lambda: anfragen_leiste.ausfuehren(self, "abwesenheit"))
+        q.setToolTip(self.k_abwesend.toolTip())
+        q.setObjectName("aktion_abwesenheit")
+        self.aktion_abwesenheit = q
         teiler.addWidget(rechts)
-        teiler.setStretchFactor(0, 3)
-        teiler.setStretchFactor(1, 2)
-        teiler.setSizes([780, 620])
-        lay.addWidget(teiler, 1)
+        teiler.setStretchFactor(0, 2)
+        teiler.setStretchFactor(1, 3)
+        teiler.setSizes([480, 720])
+        unten = QHBoxLayout()
+        unten.addWidget(links)
+        unten.addWidget(teiler, 1)
+        lay.addLayout(unten, 1)
         self.teiler, self._geteilt = teiler, False
 
         self.timer = QTimer(self)
@@ -370,7 +239,9 @@ class AnfragenSeite(QWidget):
 
     def eventFilter(self, obj, e):
         """Ziehen auf eine Zeile der Liste: Dateien bzw. Outlook-Mails zu dieser Anfrage."""
-        if obj is self.tabelle.viewport() and e.type() in (QEvent.DragEnter, QEvent.DragMove, QEvent.Drop):
+        if e.type() not in (QEvent.DragEnter, QEvent.DragMove, QEvent.Drop):    # zuerst: kein Zugriff auf die
+            return False                # Tabelle bei anderen Ereignissen (beim Beenden ist sie schon abgebaut)
+        if obj is self.tabelle.viewport():
             m = e.mimeData()
             if not (m.hasUrls() or adok.ist_outlook_zug(m)):
                 return False
@@ -390,12 +261,23 @@ class AnfragenSeite(QWidget):
         return super().eventFilter(obj, e)
 
     def showEvent(self, ereignis):
-        """Beim ersten Zeigen: Liste links etwas breiter als die Anfrage rechts (Betreff und Status lesbar)."""
+        """Beim ersten Zeigen: Liste etwas schmaler als die Anfrage rechts (Einträge zeigen Betreff und Status)."""
         super().showEvent(ereignis)
         if not self._geteilt and self.teiler.width() > 0:
             self._geteilt = True
             b = self.teiler.width()
-            self.teiler.setSizes([int(b * 0.58), b - int(b * 0.58)])
+            self.teiler.setSizes([int(b * 0.42), b - int(b * 0.42)])
+
+    def resizeEvent(self, ereignis):
+        """Schmale Seite: Navigation als Klappliste (anfragen_ansicht.breite_anpassen); Leerzustand mittig."""
+        super().resizeEvent(ereignis)
+        from . import anfragen_ansicht, anfragen_liste
+        try:
+            anfragen_ansicht.breite_anpassen(self, self.width())
+            if self.leer.isVisible():
+                anfragen_liste.leer_platzieren(self)
+        except RuntimeError:            # beim Abbau der Seite: Teile schon gelöscht
+            pass
 
     # ------------------------------------------------------------------ Daten
     def ablage(self):
@@ -829,13 +711,14 @@ class AnfragenSeite(QWidget):
         return titel
 
     def _zaehler_setzen(self):
+        from . import anfragen_ansicht
         z = ak.zaehlen(self.akten, self.ich(), self.vertreten())
-        for key, text in ORDNER:
-            self.zaehler[key].setText(f"{text}  {z[key]}")
-        if getattr(self, "status_knoepfe", None):
-            zs = ast.zaehlen(self.akten, self.ich(), self.vertreten(), self.aufgabe)
-            for key, (text, _t) in ast.FILTER.items():
-                self.status_knoepfe[key].setText(f"{text} {zs[key]}")
+        zs = ast.zaehlen(self.akten, self.ich(), self.vertreten(), self.aufgabe)
+        seit = self._erledigt_seit()        # C-2026-003: Zähler „Erledigt“ mit demselben Zeitraum wie die Liste
+        if seit is not None:
+            zs["erledigt"] = sum(1 for a in self.akten if ast.passt("erledigt", a)
+                                 and (a.eingang or datetime.datetime.min) >= seit)
+        anfragen_ansicht.zaehler_zeigen(self, z, zs)
         warten = sum(self.dringend(a) for a in self.akten if a.status == ak.NEU)
         self.zaehler["neu"].setToolTip(f"{warten} Anfrage(n) heute fällig oder überfällig"
                                        if warten else "Neue Anfragen, noch nicht übernommen")
@@ -871,13 +754,17 @@ class AnfragenSeite(QWidget):
         self.filter_kunde.setCurrentIndex(max(0, self.filter_kunde.findData(alt or "")))
         self.filter_kunde.blockSignals(False)
 
+    def _erledigt_seit(self):
+        """Beginn des Zeitraums (Auswahl „Letzte … Tage“) für Erledigt bzw. None (alle)."""
+        tage = self.filter_zeit.currentData() if hasattr(self, "filter_zeit") else 0
+        return datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
+
     def sichtbare(self):
         tage = self.filter_zeit.currentData() if self.ordner in (ak.ERLEDIGT, ak.AUSSORTIERT) else 0
         seit = datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
         sf = getattr(self, "status_filter", "")
         if sf == "erledigt":
-            tage = self.filter_zeit.currentData()
-            seit = datetime.datetime.now() - datetime.timedelta(days=tage) if tage else None
+            seit = self._erledigt_seit()
         elif sf:                        # Zeitraum gilt nur für „Erledigt“, nie für aktive Arbeitslisten (Codex #784)
             seit = None
         liste = ak.filtern(self.akten, None if sf else self.ordner, self.ich(), self.suche.text(),
@@ -971,7 +858,9 @@ class AnfragenSeite(QWidget):
         bis = QDateEdit(QDate(vor.year, vor.month, vor.day))
         bis.setCalendarPopup(True)
         bis.setDisplayFormat("dd.MM.yyyy")
-        grund = QLineEdit(w.get("grund") or "")
+        vers = [v.get("angebot") for v in a.stand.get("versendet") or () if v.get("angebot")]
+        grund = QLineEdit(w.get("grund") or (f"Rückmeldung zu Angebot {', '.join(dict.fromkeys(vers))}" if vers
+                                             else ""))      # C-2026-003 F-2: optionale Wiedervorlage nach Versand
         grund.setPlaceholderText("z. B. Zeichnung Rev. B angefragt")
         form.addRow("Wartet", art)
         form.addRow("Wiedervorlage am", bis)
@@ -1130,10 +1019,8 @@ class AnfragenSeite(QWidget):
     def liste_fuellen(self):
         alt = self._gewaehlt
         liste = self.sichtbare()
-        if hasattr(self, "k_filter_zurueck"):
-            aktiv = self.filter_aktiv()
-            self.k_filter_zurueck.setVisible(bool(aktiv))
-            self.k_filter_zurueck.setToolTip("Aktiv: " + ", ".join(aktiv) + " – alles auf Vorgabe" if aktiv else "")
+        from . import anfragen_ansicht, anfragen_liste
+        anfragen_ansicht.chips_zeigen(self)
         self.tabelle.setSortingEnabled(False)
         self.tabelle.setRowCount(len(liste))
         kunden = {}
@@ -1207,6 +1094,7 @@ class AnfragenSeite(QWidget):
                     s.setBold(True)
                     it.setFont(s)
                 self.tabelle.setItem(r, c, it)
+        anfragen_liste.leer_zeigen(self)
         zeile = next((r for r, a in enumerate(liste) if a.nr == alt), 0 if liste else -1)
         if zeile >= 0:
             self.tabelle.selectRow(zeile)
@@ -1215,6 +1103,75 @@ class AnfragenSeite(QWidget):
         else:
             self._gewaehlt = None
             self._zeigen(None)
+
+    # ------------------------------------------------------------------ Testschnittstelle (A-2026-004 Paket 3)
+    # Tests fragen die Seite hierüber statt über Tabellenzeilen und Knöpfe; so überstehen sie den Umbau der Liste
+    # (Paket 4), des Detailbereichs (Paket 5) und der Aktionsleiste (Paket 6) unverändert.
+    def zeilen(self):
+        """Nummern der Anfragen in der Liste, in Anzeigereihenfolge."""
+        return [self.tabelle.item(r, 0).data(Qt.ItemDataRole.UserRole) for r in range(self.tabelle.rowCount())
+                if self.tabelle.item(r, 0) is not None]
+
+    def zelle(self, nr, feld):
+        """Angezeigter Text eines Felds (FELDER, z. B. "status") der Anfrage nr in der Liste; None, wenn nicht
+        sichtbar."""
+        c = FELDER.index(feld)
+        for r in range(self.tabelle.rowCount()):
+            it = self.tabelle.item(r, 0)
+            if it is not None and it.data(Qt.ItemDataRole.UserRole) == nr:
+                z = self.tabelle.item(r, c)
+                return z.text() if z is not None else ""
+        return None
+
+    def kopf_text(self):
+        """Kopf und Band „Nächster Schritt“ der gewählten Anfrage als reiner Text (ohne HTML)."""
+        from . import anfragen_detail
+        return anfragen_detail.kopf_text(self)
+
+    def detail_text(self, html=False):
+        """Text der Reiter Übersicht, Technik und Verlauf zusammen."""
+        from . import anfragen_detail
+        return anfragen_detail.detail_text(self, html)
+
+    def leiste_aktionen(self):
+        """(Hauptaktion, sichtbare Knöpfe, Menüeinträge) der Aktionsleiste als Kennungen (Paket 6)."""
+        from . import anfragen_leiste
+        return anfragen_leiste.leiste_aktionen(self)
+
+    def reiter_texte(self):
+        """Titel der Reiter rechts mit Zählern (Übersicht, E-Mails (n), Dateien (n), Technik, Verlauf (n))."""
+        from . import anfragen_detail
+        return anfragen_detail.reiter_texte(self)
+
+    def schritt_aktionen(self):
+        """Sichtbare Knöpfe im Band „Nächster Schritt“ (weiter, wiedervorlage, antwort, nachfassen)."""
+        from . import anfragen_detail
+        return anfragen_detail.schritt_aktionen(self)
+
+    def _kopf_chips(self, a):
+        """Chips im Kopf: Status bzw. Phase, Priorität ab hoch, Bearbeiter (Anzeige, keine Logik)."""
+        p = self.phase(a)
+        status = ph.text(p) if p not in (ph.NEU, ph.BEARBEITUNG, ph.ERLEDIGT, ph.NICHT_RELEVANT) else \
+            ak.STATUS_TEXT[a.status]
+        stufe = "neutral" if a.status == ak.NEU else "info" if a.status == ak.BEARBEITUNG else "ok"
+        if a.geloescht:
+            status, stufe = "Gelöscht", "fehler"
+        elif a.aussortiert:
+            status, stufe = "Keine Anfrage", "neutral"
+        out = [(status, stufe)]
+        if a.prioritaet in ("hoch", "eilt"):
+            out.append((ak.PRIORITAET_TEXT[a.prioritaet], "fehler" if a.prioritaet == "eilt" else "warnung"))
+        elif a.prioritaet != "normal":
+            out.append((ak.PRIORITAET_TEXT[a.prioritaet], "neutral"))
+        if a.bearbeiter:
+            out.append((a.bearbeiter, "neutral"))
+        return out
+
+    def aktion(self, kennung):
+        """Zustand einer Aktion an der gewählten Anfrage (anfragen_aktionen): .sichtbar, .frei, .grund,
+        .ausfuehren(*werte)."""
+        from . import anfragen_aktionen
+        return anfragen_aktionen.zustand(self, kennung)
 
     def _gewaehlt_neu(self):
         it = self.tabelle.selectedItems()
@@ -1240,32 +1197,23 @@ class AnfragenSeite(QWidget):
 
     def status_waehlen(self, key):
         """Statusfilter der Arbeitsliste (anfrage_status.FILTER) ein; derselbe noch einmal: zurück zum Ordner."""
+        from . import anfragen_ansicht
         if key == getattr(self, "status_filter", "") or not key:
             self.status_filter = ""
-            for b in self.status_knoepfe.values():
-                b.setChecked(False)
-            self.zaehler[self.ordner or "neu"].setChecked(True)
+            self.ordner = self.ordner or "neu"
         else:
             self.status_filter = key
-            for k, b in self.status_knoepfe.items():
-                b.setChecked(k == key)
-            self.gruppe.setExclusive(False)     # kein Ordner gewählt, solange die Arbeitsliste gilt
-            for b in self.zaehler.values():
-                b.setChecked(False)
-            self.gruppe.setExclusive(True)
         self.ampel_filter = ""
+        anfragen_ansicht.nav_abgleichen(self)
         self.liste_fuellen()
         return self.tabelle.rowCount()
 
     def ordner_waehlen(self, key):
-        if getattr(self, "status_filter", ""):
-            self.status_filter = ""
-            for b in self.status_knoepfe.values():
-                b.setChecked(False)
+        from . import anfragen_ansicht
+        self.status_filter = ""
         self.ordner = key
         self.ampel_filter = ""
-        self.filter_zeile.setVisible(False)
-        self.zaehler[key].setChecked(True)
+        anfragen_ansicht.nav_abgleichen(self)
         self.liste_fuellen()
 
     # ------------------------------------------------------------------ Anzeige
@@ -1286,9 +1234,14 @@ class AnfragenSeite(QWidget):
 
     def _zeigen(self, a):
         self._knoepfe(a)
+        from . import anfragen_detail as det
         if a is None:
-            self.kopf.setText("<i>Keine Anfrage gewählt</i>")
+            det.kopf_setzen(self, "", ["<i>Keine Anfrage gewählt</i>"], [])
+            det.band_setzen(self, [], "neutral", ())
+            self.schritt.hide()
             self.inhalt.clear()
+            self.technik.clear()
+            self.mails.clear()
             self.dokumente.fuellen(None, None)
             self.chronik.clear()
             return
@@ -1296,29 +1249,45 @@ class AnfragenSeite(QWidget):
         s = a.stand
         absender = a.absender if a.stand.get("absender_korr") else a.kopf.get("absender_name") or ""
         adresse = a.absender_adresse
-        zeilen = [f"<b style='font-size:14px'>{e(a.betreff)}</b>",
-                  f"{e(a.nr)} · <span style='color:{FARBE[a.status]}'>{ak.STATUS_TEXT[a.status]}</span>"
-                  + (f" · {e(ak.PRIORITAET_TEXT[a.prioritaet])}" if a.prioritaet != "normal" else ""),
+        chips = self._kopf_chips(a)
+        band, band_knoepfe, band_stufe = [], [], "info"
+        zeilen = [e(a.nr) + " · " + (
                   (f"Von {e(absender)} &lt;{e(adresse)}&gt;" if adresse else (f"Von {e(absender)}" if absender else
                    (f"Interne Anfrage von {e(a.zuordnung['anfragender_intern'].get('name') or '')}"
                     if a.zuordnung.get("anfragender_intern") else
                     "Kunde nicht erkennbar, bitte selbst wählen" if a.kopf.get("weitergeleitet") else "")))
-                  + (f" · intern {e(a.kopf['weitergeleitet'])}" if a.kopf.get("weitergeleitet") else ""),
+                  + (f" · intern {e(a.kopf['weitergeleitet'])}" if a.kopf.get("weitergeleitet") else "")),
                   f"Eingang {_zeit(a.eingang)}"
                   + (f" · übernommen {ak._zeit_text(s['uebernommen_am'])} von {e(a.bearbeiter)}" if a.bearbeiter
                      else (f" · vorgeschlagen für {e(s['zugewiesen'])}" if s["zugewiesen"] else ""))
                   + (f" · erledigt {ak._zeit_text(s['erledigt_am'])}" if s["erledigt_am"] else "")]
+        letzte = max((x.get("zeit") or "" for x in a.verlauf), default="")
+        if letzte:                      # Paket 5: Letzte Aktivität im Kopf (Designkonzept)
+            zeilen[-1] += f" · letzte Aktivität {ak._zeit_text(letzte)}"
+        try:
+            ein = self.erkennung(a).get("einordnung") if a.status != ak.ERLEDIGT else None
+        except Exception:               # noqa: BLE001 – Anzeige, nie ein Fehler
+            ein = None
+        if ein and ein.get("art"):      # Mail-Art als Kennzeichen
+            chips.append((aa.titel(ein.get("art"), ein.get("sachgebiete") or ()),
+                          "warnung" if ein.get("art") == aa.WERBUNG else "neutral"))
         stufe, _f, frist = self.ampeln.get(a.nr) or (None, None, "")
         if frist and not s.get("rueckfrage"):
-            zeilen.append(f"<span style='color:{AMPEL_FARBE.get(stufe, '#666')}'>● Antwort {e(frist)}</span>")
+            chips.append((f"Antwort {frist}", {"rot": "fehler", "gelb": "warnung", "grün": "ok"}.get(stufe, "neutral")))
         auf = None if a.geloescht else self.aufgabe(a)
         if auf:                         # Paket 3 C-2026-001: immer nächste Aktion oder Wartezustand
             farbe = (AMPEL_FARBE["rot"] if auf["stufe"] >= 2 else AMPEL_FARBE["gelb"] if auf["stufe"] == 1
                      else "#666" if auf["art"] == aufg.WARTEN else "#2F6FB3")
             kopf = "Wartet" if auf["art"] == aufg.WARTEN else "Nächste Aktion"
-            link = (" · <a href='weiter:'>Warten beenden</a>" if s.get("warten")
-                    else " · <a href='warten:'>Wartet …</a>")
-            zeilen.append(f"<span style='color:{farbe}'><b>{kopf}:</b> {e(aufg.text(auf))}</span>{link}")
+            if s.get("warten"):
+                band_knoepfe.append("weiter")
+            elif auf["text"].startswith(aufg.WARTEN_VERSENDET):
+                band_knoepfe.append("wiedervorlage")
+            if s.get("versendet") and not s.get("rueckfrage") and not s.get("antwort_offen"):
+                band_knoepfe.append("antwort")      # C-2026-003 F-2: Rückmeldung von Hand
+            band.append(f"<span style='color:{farbe}'><b>{kopf}:</b> {e(aufg.text(auf))}</span>")
+            band_stufe = ("fehler" if auf["stufe"] >= 2 else "warnung" if auf["stufe"] == 1
+                          else "neutral" if auf["art"] == aufg.WARTEN else "info")
         if a.geloescht:
             zeilen.append(f"<b style='color:#B42318'>Gelöscht</b> {ak._zeit_text(s['geloescht'])} von "
                           f"{e(s.get('geloescht_von') or '?')}" + (f": {e(s['geloescht_grund'])}"
@@ -1327,24 +1296,26 @@ class AnfragenSeite(QWidget):
         if a.aussortiert:
             zeilen.append(f"<b>Keine Anfrage:</b> {e(a.aussortiert)}")
         if a.kennzeichen() and not a.aussortiert:
-            zeilen.append(f"<span style='color:#A66A00'>{e(a.kennzeichen())}</span> · „Kalkulieren“ legt ein Angebot "
-                          "ohne Positionen an (Kunde, Anfrage-Nr. und Termin aus der Mail)")
+            chips.append((a.kennzeichen(), "warnung"))
+            zeilen.append("„Kalkulieren“ legt ein Angebot ohne Positionen an (Kunde, Anfrage-Nr. und Termin aus der "
+                          "Mail)")
         if s.get("rueckfrage"):
             nf = self.nachfassen_stand(a)
             if nf and nf["faellig_ist"]:      # 23.11.2026: nachfassen
-                zeilen.append(f"<span style='color:{AMPEL_FARBE['rot']}'>● {e(nf['text'])}</span> · "
-                              "<a href='nachfassen:'>Erinnerung …</a> · <a href='antwort:'>Antwort erhalten</a>")
+                band.append(f"<span style='color:{AMPEL_FARBE['rot']}'>● {e(nf['text'])}</span>")
+                band_knoepfe += ["nachfassen", "antwort"]
             else:
-                zeilen.append(f"<span style='color:{AMPEL_FARBE['gelb']}'>● Rückfrage am "
-                              f"{ak._zeit_text(s['rueckfrage'])} · wartet auf Kunde</span>"
-                              + (f" ({e(nf['text'])})" if nf else "") + " · <a href='antwort:'>Antwort erhalten</a>")
+                band.append(f"<span style='color:{AMPEL_FARBE['gelb']}'>● Rückfrage am "
+                            f"{ak._zeit_text(s['rueckfrage'])} · wartet auf Kunde</span>"
+                            + (f" ({e(nf['text'])})" if nf else ""))
+                band_knoepfe.append("antwort")
         elif a.status != ak.ERLEDIGT:
             try:
                 gl = anf.geliefert_text(anf.geliefert(a, self.erkennung(a)["fehlt"]))
             except Exception:           # noqa: BLE001 – Hilfe, nie ein Fehler
                 gl = ""
             if gl:
-                zeilen.append(f"<span style='color:#2F6FB3'>● {e(gl)}</span>")
+                band.append(f"<span style='color:#2F6FB3'>● {e(gl)}</span>")
         if a.status != ak.ERLEDIGT and not a.aussortiert:
             try:
                 p, teile = self.reihenfolge(a, voll=True)
@@ -1352,47 +1323,72 @@ class AnfragenSeite(QWidget):
                 p, teile = None, []
             if p is not None and teile:
                 zeilen.append(f"<span style='color:#666'>Wichtig: {p} Punkte – {e(ar.text(teile))}</span>")
-        self.kopf.setText("<br>".join(z for z in zeilen if z))
-        teile = []
+        det.kopf_setzen(self, a.betreff, zeilen, chips)
+        if not band and not (a.geloescht or a.aussortiert or a.status == ak.ERLEDIGT):
+            band.append("<span>Keine Frist gesetzt</span>")
+        if band:
+            band.insert(0, "<b>Nächster Schritt</b>")
+        det.band_setzen(self, band, band_stufe, band_knoepfe)
+        stand_k, hinweise, technik = [], [], []          # Paket 5: Karten der Übersicht wie im Designkonzept
         n, grund = ak.aussortier_vorschlag(self.akten, a)
         if n:
-            teile.append(f"<p style='color:#A66A00'>Vom selben Absender wurden schon {n} Mails als „Keine Anfrage“ "
-                         f"aussortiert ({e(grund)}). <a href='aussortieren:{e(grund)}'>Auch diese aussortieren</a></p>")
+            hinweise.append(f"<p style='color:#A66A00'>Vom selben Absender wurden schon {n} Mails als „Keine Anfrage“ "
+                            f"aussortiert ({e(grund)}). <a href='aussortieren:{e(grund)}'>Auch diese aussortieren</a>"
+                            "</p>")
         if a.stand.get("zusammengefuehrt_in"):
             z = a.stand["zusammengefuehrt_in"]
-            teile.append(f"<p style='color:#2F6FB3'><b>Zusammengeführt in <a href='anfrage:{e(z)}'>{e(z)}</a></b>"
-                         " – Mails und Dokumente stehen dort.</p>")
+            hinweise.append(f"<p style='color:#2F6FB3'><b>Zusammengeführt in <a href='anfrage:{e(z)}'>{e(z)}</a></b>"
+                            " – Mails und Dokumente stehen dort.</p>")
+        herkunft = ""
         try:
-            teile.append(adok.herkunft_html(a, self._kunden_namen()))
+            herkunft = adok.herkunft_html(a, self._kunden_namen(), rahmen=False)
             vs = sa.vorschlaege(self.akten, a, self._mailtext(a)) if a.status != ak.ERLEDIGT else []
         except Exception:               # noqa: BLE001 – Anzeige, nie ein Fehler
             vs = []
         if vs:
-            teile.append("<p style='color:#A66A00'><b>Gehört vielleicht zu:</b> " + "; ".join(
+            hinweise.append("<p style='color:#A66A00'><b>Gehört vielleicht zu:</b> " + "; ".join(
                 f"<a href='anfrage:{e(b.nr)}'>{e(b.nr)}</a> {e(b.betreff)} ({e(g)}) · "
                 f"<a href='zusammen:{e(b.nr)}'>Zusammenführen …</a>" for b, g in vs) + "</p>")
-        if a.status != ak.ERLEDIGT:
-            teile += self._erkannt_html(a)
+        if not herkunft:                # ohne Zuordnung (ältere Akten): wenigstens Kunde und Absender
+            herkunft = (f"Kunde: <b>{e(a.kunde) if a.kunde else 'kein Kunde gesetzt'}</b>"
+                        + (f"<br>Absender: {e(absender)} &lt;{e(adresse)}&gt;" if adresse else "")
+                        + "<br><a href='kunde-wahl:'>Kunde ändern …</a>")
+        erkannt = self._erkannt_html(a) if a.status != ak.ERLEDIGT else []
+        # Paket 5: Phase, Mail-Art, Vorschläge und Fehlt bleiben in der Übersicht; Erkanntes in den Reiter Technik
+        for t in erkannt:
+            if t.startswith(TECHNIK_TEILE):
+                technik.append(t)
+            elif t.startswith(STAND_TEILE):
+                stand_k.append(t)
+            else:
+                hinweise.append(t)
         if s.get("vormessung"):
-            teile.append(f"<p><b>Vormessung:</b> {e(s['vormessung'])}</p>")
+            technik.append(f"<p><b>Vormessung:</b> {e(s['vormessung'])}</p>")
+        self.technik.setHtml("".join(technik) or "<p style='color:#5F6B7A'>Keine technischen Angaben erkannt.</p>")
+        if s["stand"]:
+            stand_k.append(f"<p><b>Bearbeitungsstand:</b> {e(s['stand'])}</p>")
+        if s["angebote"]:
+            stand_k.append("<p><b>Angebote:</b> " + ", ".join(
+                f"<a href='angebot:{e(n)}'>{e(n)}</a>{e(self._angebot_text(n))}" for n in s["angebote"]) + "</p>")
         for v in s.get("versendet") or ():
-            teile.append(f"<p><b>Angebot per E-Mail{' gesendet' if v.get('wie') else ''}:</b> {e(v['angebot'])} am "
-                         f"{ak._zeit_text(v.get('gesendet_am') or v['zeit'])}"
-                         + (f" an {e(v['an'])}" if v.get("an") else "")
-                         + (f" ({e(v['wie'])})" if v.get("wie") else " (älterer Eintrag, Versand nicht bestätigt)")
-                         + "</p>")
+            stand_k.append(f"<p><b>Angebot per E-Mail{' gesendet' if v.get('wie') else ''}:</b> {e(v['angebot'])} am "
+                           f"{ak._zeit_text(v.get('gesendet_am') or v['zeit'])}"
+                           + (f" an {e(v['an'])}" if v.get("an") else "")
+                           + (f" ({e(v['wie'])})" if v.get("wie") else " (älterer Eintrag, Versand nicht bestätigt)")
+                           + "</p>")
         for v in s.get("mail_offen") or ():      # Versandstatus 02.12.2026: vorbereitet, noch nicht bestätigt
             wie = "als E-Mail-Datei gespeichert" if v.get("status") == "entwurf" else "an Outlook übergeben"
-            teile.append(f"<p style='color:#7A5A00'><b>Angebots-Mail {e(v['angebot'])}:</b> {wie} am "
-                         f"{ak._zeit_text(v['zeit'])}" + (f" an {e(v['an'])}" if v.get("an") else "")
-                         + f", Versand nicht bestätigt · <a href='versand:{e(v['angebot'])}'>Versand bestätigen …</a>"
-                         + "</p>")
-        if s["stand"]:
-            teile.append(f"<p><b>Bearbeitungsstand:</b> {e(s['stand'])}</p>")
-        if s["angebote"]:
-            teile.append("<p><b>Angebote:</b> " + ", ".join(
-                f"<a href='angebot:{e(n)}'>{e(n)}</a>{e(self._angebot_text(n))}" for n in s["angebote"]) + "</p>")
+            hinweise.append(f"<p style='color:#7A5A00'><b>Angebots-Mail {e(v['angebot'])}:</b> {wie} am "
+                            f"{ak._zeit_text(v['zeit'])}" + (f" an {e(v['an'])}" if v.get("an") else "")
+                            + f", Versand nicht bestätigt · <a href='versand:{e(v['angebot'])}'>Versand bestätigen …"
+                            "</a></p>")
+        for v in s.get("nicht_gesendet") or ():    # C-2026-003 F-2: sichtbar, nie stillschweigend „versendet“
+            hinweise.append(f"<p style='color:#B3261E'><b>Angebots-Mail {e(v['angebot'])}:</b> als nicht gesendet "
+                            f"markiert am {ak._zeit_text(v.get('zeit_nicht') or v['zeit'])}"
+                            + (f" ({e(v['kuerzel_nicht'])})" if v.get("kuerzel_nicht") else "")
+                            + " · Angebot noch nicht beim Kunden</p>")
         dateien = a.dateien()
+        anhaenge = ""
         if dateien:
             li = []
             rollen = {x["datei"]: x for x in self.anhaenge(a)}
@@ -1425,22 +1421,34 @@ class AnfragenSeite(QWidget):
                 li.append(f"<li><a href='datei:{e(d.get('datei', d['name']))}'>{e(d['name'])}</a> "
                           f"<span style='color:#666'>{e(rolle) + ', ' if rolle else ''}{ak.ART_TEXT[d['art']]}, "
                           f"{gr}</span>{w}</li>")
-            teile.append(f"<p><b>Anhänge ({len(dateien)}):</b></p><ul>{''.join(li)}</ul>"
-                         "<p><a href='ordner:'>Ordner der Anfrage öffnen</a></p>")
+            anhaenge = (f"<ul style='margin:0'>{''.join(li)}</ul>"
+                        "<p style='margin:4px 0 0 0'><a href='ordner:'>Ordner der Anfrage öffnen</a></p>")
         text = self._mailtext(a)
-        if text:
-            teile.append("<p><b>Nachricht:</b></p><p>" + e(text).replace("\n", "<br>") + "</p>")
-        if s["notizen"]:
-            teile.append("<p><b>Interne Notizen:</b></p><ul>" + "".join(
-                f"<li>{ak._zeit_text(n['zeit'])} {e(n['kuerzel'])}: {e(n['text'])}</li>" for n in s["notizen"])
-                + "</ul>")
+        notizen = ("<ul style='margin:0'>" + "".join(
+            f"<li>{ak._zeit_text(n['zeit'])} {e(n['kuerzel'])}: {e(n['text'])}</li>" for n in s["notizen"])
+            + "</ul>") if s["notizen"] else ""
+        self.inhalt.setHtml(det.karten_html([
+            det.karte("Kunde und Herkunft", herkunft),
+            det.karte("Stand", "".join(stand_k)),
+            det.karte("Hinweise", "".join(hinweise), voll=True),
+            det.karte(f"Anhänge ({len(dateien)})", anhaenge, voll=True),
+            det.karte("Nachricht", "<p>" + e(text).replace("\n", "<br>") + "</p>" if text else "", voll=True),
+            det.karte("Interne Notizen", notizen, voll=True)]))
         verlauf = sorted(a.verlauf, key=lambda x: (x.get("zeit", ""), x.get("kuerzel", ""), x.get("nr", 0)))
-        teile.append("<p><b>Verlauf:</b></p><p style='color:#555'>"
-                     + "<br>".join(e(ak.verlauf_text(x)) for x in verlauf) + "</p>")
-        self.inhalt.setHtml("".join(teile))
+        verlauf_html = ("<p><b>Verlauf:</b></p><p style='color:#555'>"
+                        + "<br>".join(e(ak.verlauf_text(x)) for x in verlauf) + "</p>")
+        self.chronik.setHtml(verlauf_html)
+        mails_n = 0
+        try:
+            from . import mail
+            m_html, mails_n = det.mails_html(a, mail.lesen)
+            self.mails.setHtml(m_html)
+        except Exception as fehler:               # noqa: BLE001 – Anzeige, nie ein Fehler
+            self.mails.setHtml(f"<p>E-Mails nicht lesbar ({e(type(fehler).__name__)})</p>")
+        det.reiter_zaehler(self, mails_n, len(dateien), any("<b>Fehlt:</b>" in t for t in erkannt), len(verlauf))
         try:
             self.dokumente.fuellen(a, self.ablage().wurzel)
-            self.chronik.setHtml(adok.chronik_html(a))
+            self.chronik.setHtml(adok.chronik_html(a) + verlauf_html)     # Paket 5: Chronik und Verlauf zusammen
         except Exception as fehler:               # noqa: BLE001
             protokoll.warnung(f"Anfragen: Chronik nicht angezeigt ({type(fehler).__name__}: {fehler})")
 
@@ -1509,6 +1517,9 @@ class AnfragenSeite(QWidget):
             i = self.wahl_bearbeiter.findData(vorschlag)
             if i >= 0:
                 self.wahl_bearbeiter.setCurrentIndex(i)
+        from . import anfragen_leiste
+        anfragen_leiste.abgleichen(self)
+        self.aktion_abwesenheit.setEnabled(self.k_abwesend.isEnabled())
 
     def _link(self, url):
         a = self.akte()
@@ -2473,7 +2484,7 @@ class AnfragenSeite(QWidget):
             return None
         dateien = dateien if dateien is not None else self.dokumente.gewaehlt()
         if not dateien:
-            self.f.meldung("Bitte im Reiter „Dokumente & Mails“ die Mails bzw. Dateien markieren.", fehler=True)
+            self.f.meldung("Bitte im Reiter „Dateien“ die Mails bzw. Dateien markieren.", fehler=True)
             return None
         if ziel is None:
             if self.f.stumm:
@@ -2746,22 +2757,16 @@ class AnfragenSeite(QWidget):
                 for k in self.FILTER_TEXT}
 
     def filter_setzen(self, art):
-        """Filter aus der Kachel (alle offenen Anfragen mit dieser Ampel) oder "" = aufheben."""
+        """Filter aus der Kachel (alle offenen Anfragen mit dieser Ampel) oder "" = aufheben; steht als Chip über der
+        Liste (A-2026-004 Paket 4)."""
+        from . import anfragen_ansicht
         self.ampel_filter = art if art in self.FILTER_TEXT else ""
         if self.ampel_filter:
-            self.gruppe.setExclusive(False)
-            for b in self.zaehler.values():
-                b.setChecked(False)
-            self.gruppe.setExclusive(True)
+            self.status_filter = ""
             self.ordner = "meine" if art == "meine" else None
-            if art == "meine":
-                self.zaehler["meine"].setChecked(True)
-            self.filter_hinweis.setText(f"Gefiltert: {self.FILTER_TEXT[art]}")
-        else:
-            if self.ordner is None:
-                self.ordner = "neu"
-            self.zaehler[self.ordner].setChecked(True)
-        self.filter_zeile.setVisible(bool(self.ampel_filter))
+        elif self.ordner is None:
+            self.ordner = "neu"
+        anfragen_ansicht.nav_abgleichen(self)
         self.liste_fuellen()
 
     def _kacheln_melden(self):
@@ -3345,8 +3350,6 @@ def _einstellung(schl):
     return ol.PFAD_EINSTELLUNG[schl]
 
 
-SCHNELL_STIL = ("QToolButton:checked { background: #2F6FB3; color: white; "
-               "border: 1px solid #1F4E79; border-radius: 3px; font-weight: bold; }")
 SCHNELL = {"ohne": ("Nicht zugeordnet", "Neue Anfragen ohne Bearbeiter"),
            "kunde": ("Kunde prüfen", "Kunde nicht sicher erkannt"),
            "dringend": ("Dringend", "Priorität hoch/eilt oder heute fällig bzw. überfällig"),

@@ -88,7 +88,7 @@ assert all(d["viren"] == vp.FREIGEGEBEN and not d.get("gesperrt") for d in alt.d
 assert any("Sperre aufgehoben" in ak.verlauf_text(e) and "Fehlalarm" in ak.verlauf_text(e) for e in alt.verlauf)
 assert not aufrufe, "eigene Prüfung ist aus (Vorgabe): kein Aufruf von MpCmdRun"
 seite.waehlen(alt.nr)
-text = seite.inhalt.toPlainText()
+text = seite.detail_text()
 assert "Virus gefunden" not in text and "Sperre aufgehoben" in text and "wird auf Viren geprüft" not in text, text
 assert ak.arbeitskopie(alt) is not None                # Kalkulieren wieder möglich
 ok("V2 Sperren der alten Prüfung beim Öffnen der Seite aufgehoben (Datei zurück, Verlauf), Kalkulieren wieder frei")
@@ -104,7 +104,7 @@ seite.neu_laden()
 b = abl.neu_lesen(b)
 assert b.virus() and not b.fehlalarme()                # sicherer Fund: wird nicht von selbst aufgehoben
 seite.waehlen(b.nr)
-assert "Sperre aufheben" in seite.inhalt.toPlainText()
+assert "Sperre aufheben" in seite.detail_text()
 ziel = next(d for d in b.dateien() if d["name"] == "zeichnung.pdf")
 assert seite.sperre_aufheben(ziel.get("datei", ziel["name"]), fragen=False)
 b = abl.neu_lesen(b)
