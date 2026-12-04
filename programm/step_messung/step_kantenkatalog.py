@@ -302,17 +302,43 @@ def _vereinfachen(c, us, abw):
     pflicht = _knicke(c, us[0], us[-1])
     us = sorted(set(us) | pflicht)
     out, i, n = [us[0]], 0, len(us)
+    naechster = [n - 1] * n                 # Index des nächsten Knicks ab k (oder das Ende)
+    for k in range(n - 2, -1, -1):
+        naechster[k] = k if us[k] in pflicht else naechster[k + 1]
     while i < n - 1:
-        j = i + 1
-        while j + 1 < n and us[j] not in pflicht and _sehne_max(c, us[i], us[j + 1], us[i + 1:j + 1]) <= abw:
-            j += 1
-        out.append(us[j])
-        i = j
+        # weitester Endpunkt j, dessen Sehne höchstens abw neben der Kurve liegt, nie über einen Knick hinaus;
+        # Suche verdoppelnd, dann halbierend (Codex #795: vorher jede Verlängerung einzeln, quadratischer Aufwand)
+        grenze = naechster[i + 1]
+
+        def passt(j, i=i):
+            return j == i + 1 or _sehne_max(c, us[i], us[j], us[i + 1:j]) <= abw
+        gut, schritt = i + 1, 1
+        while schritt < 8 and gut + 1 <= grenze and passt(gut + 1):     # kurze Abschnitte (häufig): einzeln
+            gut += 1
+            schritt += 1
+        schritt = 1 if schritt < 8 else 2
+        while schritt > 1 and gut + schritt <= grenze and passt(gut + schritt):
+            gut += schritt
+            schritt *= 2
+        schlecht = min(gut + schritt, grenze + 1)
+        while schlecht - gut > 1:
+            mitte = (gut + schlecht) // 2
+            if passt(mitte):
+                gut = mitte
+            else:
+                schlecht = mitte
+        out.append(us[gut])
+        i = gut
     reduziert = len(out) > MAX_PUNKTE_HART
-    if reduziert:       # gleichmäßig auf die harte Grenze, Knicke und Enden bleiben
+    if reduziert:       # gleichmäßig auf die harte Grenze; Knicke bleiben, solange sie selbst unter der Grenze liegen
         schritt = len(out) / (MAX_PUNKTE_HART - 1)
         gewaehlt = {out[min(len(out) - 1, round(k * schritt))] for k in range(MAX_PUNKTE_HART)} | {out[-1]}
-        out = sorted(gewaehlt | (pflicht & set(out)))
+        knicke = pflicht & set(out)
+        if len(gewaehlt | knicke) <= MAX_PUNKTE_HART:
+            gewaehlt |= knicke
+        # sonst (mehr Knicke als die harte Grenze erlaubt, Codex #795): die Grenze gilt, die gemessene Abweichung
+        # unten zeigt, was dabei verloren geht
+        out = sorted(gewaehlt)
     # erreichte Abweichung gegen die exakte Kurve messen (je neuer Abschnitt mit den ursprünglichen Stützpunkten)
     gemessen, k = 0.0, 0
     for a, b in zip(out, out[1:]):
