@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.645", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
+    ["0.9.646", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
                 "Revision merkt sich das Programm jetzt alle gelesenen Angaben mit Quelle und Fundstelle, nicht nur die "
                 "geltende: Anfrageformular, Zeile, E-Mail, Zeichnung, Werkstoff aus der STEP und EK-Vorwahl. Der "
                 "Tooltip der Spalte <i>Erkennung</i> zeigt je Feld den geltenden Wert, wie sicher er ist und "
@@ -29,6 +29,13 @@ NEUERUNGEN = [
                 "Fundstelle. Was Sie im Prüfdialog ändern, gilt als <i>von Hand</i> und geht jeder gelesenen Angabe "
                 "vor. Die Herkunft wird mit der Position gespeichert (siehe [[anfrage_import]]).",
      "Prüfdialog: Herkunft von Stückzahl, Werkstoff und Revision mit allen Funden"],
+    ["0.9.645",   "<b>Neues Angebot: keine Fehlermeldung „Angebotsnummer gibt es schon“ mehr</b>: Legten mehrere "
+                "Fenster oder Programme auf derselben Datenbank gleichzeitig ein Angebot an, nahmen sie dieselbe "
+                "nächste Nummer, und oft scheiterte das Anlegen mit dieser Meldung (im Lasttest mit 25 gleichzeitigen "
+                "bis 85 von 100). Jetzt wird die Nummer unter einer kurzen Sperre vergeben: alle Angebote werden "
+                "angelegt, die Nummern bleiben eindeutig und fortlaufend. Serverbetrieb und gemeinsamer Ordner "
+                "vergeben ihre Nummern wie bisher ([[angebote]]).",
+     "Neues Angebot: gleichzeitiges Anlegen auf einer Datenbank ohne Fehler, Nummern fortlaufend"],
     ["0.9.644",   "<b>Serverbetrieb: Systemtabellen und Protokolle geschützt</b> (Systemaudit 03.12.2026): Ein "
                 "Mitarbeiter mit Recht „Bearbeiten“ konnte mit einer eigenen Datenbankverbindung am Programm vorbei "
                 "die Pflichtversion des Servers umstellen, das Nummernregister leeren und Server- und "
