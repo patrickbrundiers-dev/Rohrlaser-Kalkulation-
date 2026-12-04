@@ -77,6 +77,14 @@ v = ze.offen(p, {}, None, dict(zusatzarbeiten=K))
 assert ze.kurz(v) == "＋ Feuerverzinken (nur Pos. 2) ?; ＋ Strahlen (optional) ?", ze.kurz(v)
 assert json.loads(ze.text_merken(None, "nur MG-02 gestrahlt", K, "E-Mail", ziel=dict(artikel="MG-02")))["erkannt"]
 assert ze.text_merken(None, "nur MG-02 gestrahlt", K, "E-Mail", ziel=dict(artikel="MG-01")) is None
+# Codex #818: gleiche Zusatzarbeit für zwei Artikel bleibt zweimal; Unbekanntes nur beim genannten Artikel
+t2 = "Bitte nur MG-01 feuerverzinken, nur MG-02 feuerverzinken."
+for a in ("MG-01", "MG-02"):
+    assert [e["name"] for e in json.loads(ze.text_merken(None, t2, K, "E-Mail", ziel=dict(artikel=a)))["erkannt"]] \
+        == ["Feuerverzinken"], a
+assert json.loads(ze.text_merken(None, "nur MG-02 lackiert RAL 9005", K, "E-Mail", ziel=dict(artikel="MG-02")))[
+    "unbekannt"]
+assert ze.text_merken(None, "nur MG-02 lackiert RAL 9005", K, "E-Mail", ziel=dict(artikel="MG-01")) is None
 ok("Import: „＋ Feuerverzinken (nur Pos. 2) ?“, „＋ Strahlen (optional) ?“, „nur MG-02“ nur bei MG-02, "
    "Lackieren als unbekannt gemerkt")
 

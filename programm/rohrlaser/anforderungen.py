@@ -11,6 +11,7 @@ gelesen:
              zugeschlagen
 Alles bleibt Vorschlag (gelb), gerechnet wird erst nach Übernehmen. Ohne Qt, ohne Datenbank, ohne Netz.
 """
+import json
 import re
 
 FORDERUNG, OPTIONAL, VERNEINT, ZUSTAND = "forderung", "optional", "verneint", "zustand"
@@ -165,15 +166,16 @@ def lesen(text, katalog, liste=None):
                          _a=a, _sa=sa, _satz=satz, _verfahren_wort=ist_verfahren or bool(verfahren(wort)),
                          _nur_verfahren=ist_verfahren, _fremd=next((n for (fa, fe), n in fremd.items()
                                                                    if fa < e and a < fe), None)))
-    for x in alle:          # Umfang/Parameter: der Satzteil (bis Komma), wenn im Satz mehrere Anforderungen stehen
-        mehrere = len({y["name"] for y in alle if y["_sa"] == x["_sa"]}) > 1
+    for x in alle:          # Satzteil bis zum Komma
         rel = x["_a"] - x["_sa"]
-        if mehrere:
-            anfang = x["_satz"].rfind(",", 0, rel) + 1
-            ende = x["_satz"].find(",", rel)
-            x["_teil"] = x["_satz"][anfang:ende if ende >= 0 else None]
-        else:
-            x["_teil"] = x["_satz"]
+        anfang = x["_satz"].rfind(",", 0, rel) + 1
+        ende = x["_satz"].find(",", rel)
+        x["_klausel"] = x["_satz"][anfang:ende if ende >= 0 else None]
+    for x in alle:          # Umfang/Parameter: der Satzteil, wenn im Satz mehrere Anforderungen stehen oder dieselbe
+        nachbarn = [y for y in alle if y["_sa"] == x["_sa"]]   # mit verschiedenem Umfang („nur MG-01 …, nur MG-02 …“)
+        mehrere = len({y["name"] for y in nachbarn}) > 1 or len(
+            {json.dumps(_umfang(y["_klausel"]), sort_keys=True, default=str) for y in nachbarn}) > 1
+        x["_teil"] = x["_klausel"] if mehrere else x["_satz"]
         x["umfang"], x["parameter"] = _umfang(x["_teil"]), _parameter(x["_teil"])
     # Erkennungswort ohne eigenes Verfahren („RAL“, „beschichtet“) neben einem anderen Verfahren im selben Satzteil
     # („lackiert RAL 9005“): gehört zu dem anderen Verfahren
@@ -193,9 +195,9 @@ def lesen(text, katalog, liste=None):
                 x.update(unbekannt=True, kandidat=x["_fremd"] or (passend[0] if len(passend) == 1 else None),
                          kandidaten=passend if len(passend) > 1 else [])
         out.append(x)
-    beste = {}              # je Name und Art einmal: das längste Wort, Reihenfolge wie im Text
-    for x in sorted(out, key=lambda x: x["_a"]):
-        k = (x["name"], x["art"])
+    beste = {}              # je Name, Art und Umfang einmal: das längste Wort, Reihenfolge wie im Text
+    for x in sorted(out, key=lambda x: x["_a"]):     # („nur MG-01 …, nur MG-02 …“ bleiben zwei Anforderungen)
+        k = (x["name"], x["art"], json.dumps(x["umfang"], sort_keys=True, default=str))
         if k not in beste or len(x["wort"]) > len(beste[k]["wort"]):
             beste[k] = dict(x, _a=beste[k]["_a"]) if k in beste else x
     return [{k: v for k, v in x.items() if not k.startswith("_")} for x in sorted(beste.values(), key=lambda x: x["_a"])]
@@ -205,21 +207,22 @@ def vorschlaege(text, katalog, ziel=None):
     """Nur die Anforderungen, die Vorschläge werden (gefordert/optional, aus dem Katalog), passend zu ziel
     (dict artikel): steht im Text „nur MG-02“, bekommt ein anderer Artikel den Vorschlag nicht. Positionen („nur
     Pos. 2“) bleiben als Umfang am Vorschlag, weil die Positionsnummern des Kunden nicht unsere sind."""
+    return [x for x in lesen(text, katalog)
+            if not x["unbekannt"] and x["art"] in (FORDERUNG, OPTIONAL) and _fuer_ziel(x, ziel)]
+
+
+def _fuer_ziel(x, ziel):
+    """False, wenn die Anforderung nur für einen anderen Artikel gilt („nur MG-02“, ziel = MG-01)."""
     from .artikelnr import schluessel
-    out = []
-    for x in lesen(text, katalog):
-        if x["unbekannt"] or x["art"] not in (FORDERUNG, OPTIONAL):
-            continue
-        art = (x["umfang"] or {}).get("artikel")
-        if art and ziel and ziel.get("artikel") and schluessel(art) != schluessel(ziel["artikel"]):
-            continue
-        out.append(x)
-    return out
+    art = (x.get("umfang") or {}).get("artikel")
+    return not (art and ziel and ziel.get("artikel") and schluessel(art) != schluessel(ziel["artikel"]))
 
 
-def unbekannte(text, katalog):
-    """Geforderte Verfahren ohne eindeutige Zusatzarbeit im Katalog: [dict(name, wort, kandidat, kandidaten, satz)]."""
-    return [x for x in lesen(text, katalog) if x["unbekannt"] and x["art"] in (FORDERUNG, OPTIONAL)]
+def unbekannte(text, katalog, ziel=None):
+    """Geforderte Verfahren ohne eindeutige Zusatzarbeit im Katalog: [dict(name, wort, kandidat, kandidaten, satz)];
+    mit ziel nur die, die für diesen Artikel gelten (wie vorschlaege)."""
+    return [x for x in lesen(text, katalog)
+            if x["unbekannt"] and x["art"] in (FORDERUNG, OPTIONAL) and _fuer_ziel(x, ziel)]
 
 
 def umfang_text(u):

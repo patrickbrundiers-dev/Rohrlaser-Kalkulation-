@@ -323,7 +323,7 @@ def text_merken(arbeitsgaenge, text, katalog, quelle, mengen=None, ziel=None):
     funde += [(n, "Zeichnung") for n in mengen if n not in {f[0] for f in funde}]
     unbekannt = [dict(name=x["name"], wort=x["wort"], quelle=quelle, kandidat=x.get("kandidat"),
                       kandidaten=x.get("kandidaten") or [], text=anforderungen.text(x))
-                 for x in anforderungen.unbekannte(text, katalog)]
+                 for x in anforderungen.unbekannte(text, katalog, ziel)]
     if not funde and not unbekannt:
         return arbeitsgaenge
     try:
