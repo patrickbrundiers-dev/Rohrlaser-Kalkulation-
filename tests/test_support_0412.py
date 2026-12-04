@@ -153,6 +153,14 @@ try:
     s.db._netze = {11: roh[11], 12: packen(netze[2])}      # Netz der Position 12 geändert
     b3 = s.akte_bilder()
     assert zaehler["n"] == 3 and b3[11] == b1[11] and b3[12] != b1[12]
+    from rohrlaser import visualisierung  # noqa: E402
+    alt_licht = visualisierung.licht_werte
+    visualisierung.licht_werte = lambda: ("anderes Licht",)     # Lichtprofil in einer anderen 3D-Ansicht gewechselt
+    try:
+        s.akte_bilder()
+    finally:
+        visualisierung.licht_werte = alt_licht
+    assert zaehler["n"] == 5                               # beide Bilder neu
 finally:
     ansicht3d.vorschaubild = alt_bild
 q = (QELLE / "akte_ausgabe.py").read_text(encoding="utf-8")

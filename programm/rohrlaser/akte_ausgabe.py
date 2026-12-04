@@ -42,8 +42,10 @@ class AkteMixin:
         except Exception:       # noqa: BLE001
             netze = {}
         merker = self.__dict__.setdefault("_akte_bild_merker", {})
-        try:
-            farben = repr(sorted(flaechen_farben().items()))
+        try:        # Aussehen (Farben, Licht, Material): ändert es sich, werden die Bilder neu gezeichnet
+            from . import visualisierung
+            farben = repr((sorted(flaechen_farben().items()), visualisierung.licht_werte(),
+                           sorted(visualisierung.aktuell().items())))
         except Exception:       # noqa: BLE001 – nur Teil des Schlüssels
             farben = ""
         out = {}
