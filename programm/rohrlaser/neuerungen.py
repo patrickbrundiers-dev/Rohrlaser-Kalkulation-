@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.639", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
+    ["0.9.640", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
                 "Revision merkt sich das Programm jetzt alle gelesenen Angaben mit Quelle und Fundstelle, nicht nur die "
                 "geltende: Anfrageformular, Zeile, E-Mail, Zeichnung, Werkstoff aus der STEP und EK-Vorwahl. Der "
                 "Tooltip der Spalte <i>Erkennung</i> zeigt je Feld den geltenden Wert, wie sicher er ist und "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Fundstelle. Was Sie im Prüfdialog ändern, gilt als <i>von Hand</i> und geht jeder gelesenen Angabe "
                 "vor. Die Herkunft wird mit der Position gespeichert (siehe [[anfrage_import]]).",
      "Prüfdialog: Herkunft von Stückzahl, Werkstoff und Revision mit allen Funden"],
+    ["0.9.639",   "<b>Notbetrieb, Serversicherung und Update robuster</b> (Systemaudit): Bricht das Übertragen nach dem "
+                "Notbetrieb ab, legt die Wiederholung ein schon übertragenes neues Angebot nicht noch einmal an. Ändert "
+                "ein Kollege ein Angebot genau während des Übertragens, wird es nicht überschrieben, sondern als "
+                "Konflikt gezeigt. Eine zurückgestellte Uhr verlängert die Offline-Anmeldung nicht. Mit "
+                "Sicherungskennwort stehen auch die Zugänge in der Serversicherung nur verschlüsselt da; ein "
+                "abgelehntes Zurückholen ändert am Server nichts. Ein Update schreibt jede Datei fest auf die Platte "
+                "und stellt bei jedem Abbruch sofort zurück ([[admin_server]]).",
+     "Notbetrieb ohne Duplikate, Zugänge in der Sicherung verschlüsselt, Update bei Abbruch sofort zurück"],
     ["0.9.638", "<b>STEP-Viewer: Kantenlinien nachweislich genau</b> (Entwicklungsauftrag C-2026-002, Paket 4): In der "
                 "Ebene <i>Alle Kanten</i> wurde eine Kante mit über 400 Punkten bisher einfach ausgedünnt (jeder n-te "
                 "Punkt); eine Wendel lag dadurch bis 0,40 mm neben der echten Kurve statt 0,02 mm. Jetzt werden nur "

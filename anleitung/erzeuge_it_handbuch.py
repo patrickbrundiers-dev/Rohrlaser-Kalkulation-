@@ -962,7 +962,9 @@ def kapitel_sicherung(i):
             f"Zugänge (<i>.rollen.sql</i>), Prüfwerte (<i>.json</i>), Server-Einstellungen (<i>{ss.KONFIG}</i>: "
             "öffentliche Zertifikate, Zugangsdatei und die privaten Schlüssel <b>nur verschlüsselt</b> mit dem "
             f"Sicherungskennwort in <i>{Z.GEHEIM_DATEI}</i>, scrypt + AES-256-GCM) und die Liste der Ablage-Dateien. "
-            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das.",
+            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das. Ab 0.9.639 stehen mit "
+            "Sicherungskennwort auch die Zugänge (Prüfwerte der Passwörter) nur verschlüsselt da (<i>.rollen.geheim</i> "
+            "statt <i>.rollen.sql</i>), auch auf dem zweiten Ziel.",
             "Die Ablage wird nach <i>Sicherung\\Dokumente</i> gespiegelt (nur Geänderte werden kopiert, ältere und "
             "gelöschte Stände bleiben 60 Tage). Alte Ordner STEP-Cache und _Rechnen (bis 0.9.612) bleiben außen vor.",
             "Gleich danach: Einspielen in eine Probe-Datenbank und Zeile-für-Zeile-Vergleich. Nur dann gilt die "
@@ -979,7 +981,9 @@ def kapitel_sicherung(i):
     i.code(f"%RL% sicherungsziel --ordner {SERVER_ORDNER} --pfad {NAS}")
     i.liste("Nach jeder guten Sicherung kopiert der Server Abbild und Begleitdateien dorthin und prüft jede Datei per "
             "SHA-256. Die Ablage wird dort ein zweites Mal gespiegelt. Alte Stände werden dort wie am Server "
-            "aufgeräumt.",
+            "aufgeräumt. Liegt das zweite Ziel auf demselben Datenträger wie der Server-Ordner, weist der Befehl darauf "
+            "hin (schützt nicht vor einem Plattenschaden). Das Datenbank-Abbild selbst ist dort nicht verschlüsselt: "
+            "Zugriff auf die NAS-Freigabe nur für Administratoren und das Dienstkonto.",
             "Schlägt die Kopie fehl (NAS aus, voll, keine Rechte), bleibt die Sicherung am Server gut. Der Befehl "
             "endet aber mit Fehler, das Ereignisprotokoll bekommt ID 201 und die Verwalter eine Warnung.",
             "Zusätzliche Sicherung der VM oder des NAS (Band, Cloud-Backup der IT) bleibt sinnvoll, ist aber nicht "
@@ -993,7 +997,9 @@ def kapitel_sicherung(i):
            "erst danach getauscht. Die Arbeitsplätze verbinden sich von selbst neu; die bisherige Datenbank bleibt "
            "bis zum nächsten Zurückholen erhalten. Die Ablage kommt mit zurück: fehlende Dateien zurück, "
            "abweichende ersetzt (der abweichende Stand liegt danach in <i>_vor_Wiederherstellung</i>), später "
-           "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert.")
+           "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert. Vor der ersten Änderung prüft der "
+           "Befehl, dass Abbild und Zugänge lesbar sind; scheitert das Einspielen danach, werden eben angelegte "
+           "Zugänge wieder entfernt (ab 0.9.639).")
     i.abschnitt("Notfall: Server-Rechner defekt")
     i.liste("Neue VM nach Abschnitt 2 bis 4 vorbereiten, <b>mit gleicher IP und gleichem DNS-Namen</b>.",
             "Programm in derselben Version ablegen und <i>einrichten</i> wie in 5.4, oder mit dem Server-Setup (5.1).",

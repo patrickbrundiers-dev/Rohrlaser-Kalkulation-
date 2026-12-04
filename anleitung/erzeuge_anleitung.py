@@ -7092,7 +7092,7 @@ def kapitel_optimieren(i):
             "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
             "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
             "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht.",
-            "<b>Herkunft der Werte</b> (seit 0.9.639) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
+            "<b>Herkunft der Werte</b> (seit 0.9.640) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
             "alle gelesenen Angaben, nicht nur die geltende. Der Tooltip der Spalte <i>Erkennung</i> zeigt je Feld "
             "den geltenden Wert mit Quelle, wie sicher er ist (<i>sicher</i>, <i>bitte prüfen</i>, <i>mehrdeutig</i>, "
             "<i>Widerspruch</i>, <i>nicht erkannt</i>, <i>von Hand</i>) und darunter abweichende Angaben. Rechtsklick "
@@ -18106,7 +18106,8 @@ def kapitel_admin_datenbank(i):
             "Start nicht erreichbar, Kürzel und Passwort eingeben und <i>Im Notbetrieb arbeiten …</i> wählen: Die "
             "Anmeldung gilt ohne Server <b>14 Tage</b> seit der letzten Anmeldung am Server (gemerkt wird nur ein an "
             "diesen PC gebundener Prüfwert, nie das Passwort; nach 5 Fehlversuchen kurze Sperre; ein am Server "
-            "gesperrter Benutzer wird auch offline gesperrt). Aus dem neuesten Spiegel entsteht auf diesem PC eine "
+            "gesperrter Benutzer wird auch offline gesperrt; eine zurückgestellte Uhr verlängert die 14 Tage nicht). "
+            "Aus dem neuesten Spiegel entsteht auf diesem PC eine "
             "Notbetriebs-Datenbank: STEP-Import, Abwicklung, 3D, Nesting, Kalkulation und Speichern gehen wie gewohnt; "
             "neue Angebote bekommen eine vorläufige Nummer (V-Kürzel-1). Unten rechts steht <b>NOTBETRIEB (offline) "
             "· Stand … · n nicht übertragen</b>. Nicht möglich bis zur Rückkehr des Servers: Angebote der Kollegen "
