@@ -185,6 +185,7 @@ TESTS = [
     ("test_ki_bedienung.py", QT),
     ("test_pruefangebote.py", QT),
     ("test_ein_rechenweg.py", QT),
+    ("test_rechenbeleg_kanaele.py", QT),
     ("test_ablauf_szenarien.py", QT),
     ("test_rollen.py", QT),
     ("test_pruefdurchgang_1511.py", QT),
