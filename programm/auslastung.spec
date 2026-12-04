@@ -29,9 +29,11 @@ a = Analysis([os.path.join(SPECPATH, "start_auslastung.py")], pathex=[SPECPATH],
              # rohrlaser.datenbank: nur in datenspeicher.umstellen/zurueck der Kalkulation nachgeladen, hier nie;
              # rechnen, teilen, server_*, verbindung_waechter, pruef_wiederherstellung, dokumente_sicherung, pg_abbild:
              # nur in Funktionen von datenspeicher, die allein die Kalkulation aufruft (kalkulationen, bereitstellen
-             # im Serverbetrieb, status, status_werte, letzte_sicherung), hier nie
+             # im Serverbetrieb, status, status_werte, letzte_sicherung), hier nie;
+             # zugang_daten: nur in lizenz.umgebung() nachgeladen (Tabelle der Kalkulation, fehlt hier: Fehler wird
+             # dort abgefangen, Umgebung None), zieht sonst die ganze Benutzerverwaltung mit
              hiddenimports=["rohrlaser.update_schluessel", "rohrlaser.lizenz_schluessel", "rohrlaser.pg_lokal",
-                            "rohrlaser.db_kopie", "psycopg", "psycopg_binary"], excludes=["rohrlaser.auslastung", "rohrlaser.datenbank", "rohrlaser.rechnen", "rohrlaser.teilen", "rohrlaser.server_betrieb", "rohrlaser.server_auftraege", "rohrlaser.server_sicherung", "rohrlaser.verbindung_waechter", "rohrlaser.pruef_wiederherstellung", "rohrlaser.dokumente_sicherung", "rohrlaser.pg_abbild", "rohrlaser.etiketten", "rohrlaser.qt_slots", "tkinter", "matplotlib", "numpy", "reportlab", "pypdfium2",
+                            "rohrlaser.db_kopie", "psycopg", "psycopg_binary"], excludes=["rohrlaser.auslastung", "rohrlaser.zugang_daten", "rohrlaser.datenbank", "rohrlaser.rechnen", "rohrlaser.teilen", "rohrlaser.server_betrieb", "rohrlaser.server_auftraege", "rohrlaser.server_sicherung", "rohrlaser.verbindung_waechter", "rohrlaser.pruef_wiederherstellung", "rohrlaser.dokumente_sicherung", "rohrlaser.pg_abbild", "rohrlaser.etiketten", "rohrlaser.qt_slots", "tkinter", "matplotlib", "numpy", "reportlab", "pypdfium2",
                                          "PySide6.QtWebEngineCore", "PySide6.QtQml", "PySide6.QtQuick",
                                          "PySide6.Qt3DCore", "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets"],
              noarchive=False)
@@ -52,7 +54,8 @@ fremd = [n for n, *_ in a.pure if n.startswith("rohrlaser.") and n not in (
     "rohrlaser.protokoll",                                          # datenspeicher.server: Selbstheilung ins Protokoll
     "rohrlaser.ereignis_verteiler", "rohrlaser.leerhinweis",        # stil/mausrad: ein Ereignisfilter, Leerhinweise
     "rohrlaser.geister",                                            # stil: losgelöste Knöpfe, Tooltip-Reste (27.11.)
-    "rohrlaser.versionsmanifest")]                                  # gemeinsame Version/Commit (A-2026-005, E-14)
+    "rohrlaser.versionsmanifest",                                  # gemeinsame Version/Commit (A-2026-005, E-14)
+    "rohrlaser.tabellen_tempo")]                                    # stil.anwenden: Tabellen schneller füllen (nur Qt)
 if fremd:
     raise SystemExit("auslastung.spec: das Programm zieht Module der Kalkulation mit: " + ", ".join(fremd))
 pyz = PYZ(a.pure)
