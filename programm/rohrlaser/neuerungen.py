@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.636", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
+    ["0.9.637", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
                 "Revision merkt sich das Programm jetzt alle gelesenen Angaben mit Quelle und Fundstelle, nicht nur die "
                 "geltende: Anfrageformular, Zeile, E-Mail, Zeichnung, Werkstoff aus der STEP und EK-Vorwahl. Der "
                 "Tooltip der Spalte <i>Erkennung</i> zeigt je Feld den geltenden Wert, wie sicher er ist und "
@@ -29,6 +29,20 @@ NEUERUNGEN = [
                 "Fundstelle. Was Sie im Prüfdialog ändern, gilt als <i>von Hand</i> und geht jeder gelesenen Angabe "
                 "vor. Die Herkunft wird mit der Position gespeichert (siehe [[anfrage_import]]).",
      "Prüfdialog: Herkunft von Stückzahl, Werkstoff und Revision mit allen Funden"],
+    ["0.9.636", "<b>Anfrageverwaltung neu gestaltet</b>: Links die Ansichten in zwei Gruppen (Arbeitsliste, Ablage) mit "
+                "Zählern, Alt+1 … Alt+0. Über der Liste nur Suche, Bearbeiter, Kunde, Priorität und Sortierung; alle "
+                "weiteren Filter und die Schnellfilter unter „Filter ▾“, jeder aktive Filter als Chip mit ✕. Jede "
+                "Anfrage als Eintrag mit Nummer, Kunde, Betreff und Kennzeichen („Tabelle“ schaltet auf Spalten "
+                "zurück), Rechtsklick mit allen Aktionen. Rechts: Kopf mit Betreff, letzter Aktivität und Kennzeichen, "
+                "Band „Nächster Schritt“ mit den passenden Knöpfen, Übersicht in Karten (Kunde und Herkunft, Stand, "
+                "Hinweise, Anhänge, Nachricht) und Reiter mit Zählern (E-Mails – neu –, Dateien, Technik, Verlauf). "
+                "Unten eine Leiste: Bearbeiter, die zwei passenden Aktionen, „Weitere Aktionen ▾“ und rechts blau "
+                "Übernehmen ↵ bzw. Kalkulieren ↵. Abwesenheit … steht im Menü ⋯. Die Seite ist schmaler (passt bei "
+                "125 % Skalierung in 1.366 px Breite) und Laden, Suche und „Wichtig zuerst“ sind schneller. Außerdem "
+                "neu: ausgeschaltete Module sind überall unsichtbar – "
+                "Seitenleiste, Menüs, Befehlspalette, Reiter und Einstellungen. [[anfragen]]",
+     "Anfrageverwaltung neu: Ansichten links, Filter-Chips, Einträge, Detail in Karten, Aktionsleiste; "
+     "ausgeschaltete Module unsichtbar"],
     ["0.9.635", "<b>STEP-Import zeigt, woher die gemessene Geometrie kommt</b> (Entwicklungsauftrag C-2026-002, "
                 "Pakete 2 und 2b): Das Prüfprotokoll der Importanalyse nennt je Körper die <b>Herkunft</b>: Leser und "
                 "Heilung, Genauigkeit laut Datei, Toleranz danach, die Meldungen der Heilung beim Einlesen (etwa "
