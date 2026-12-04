@@ -85,6 +85,16 @@ m = dict(datei="MG-01 Rev. B.stp", artikel="MG-01", _stueck_fehlt=True,
 assert ab.aus_messwerte(m).stufe("revision") == ab.MEHRDEUTIG, ab.aus_messwerte(m).werte
 ok("Revision: Importprofil vor Dateiname; mehrere Revisionen = mehrdeutig")
 
+# --- Menge nur aus der Zeichnung, danach im Prüfdialog geändert: von Hand, der gelesene Wert bleibt (Codex #815)
+m = dict(datei="MG-07.stp", artikel="MG-07", profilform="Rechteckrohr")
+pdf_art.anwenden([m], [dict(datei="Anfrage.pdf", text="Anfrage", zeichnungen=[
+    dict(datei="MG-07.pdf", seite=1, artikel="MG-07", stueck=6, text="")])], None)
+assert m["_stueck"] == 6 and ab.aus_messwerte(m).gilt("menge").weg == "zeichnung", m
+m["_stueck"] = 9
+b = ab.aus_messwerte(m)
+assert b.gilt("menge").wert == 9 and b.gilt("menge").weg == "hand" and {w.wert for w in b.werte["menge"]} == {9, 6}
+ok("Menge nur aus der Zeichnung: Änderung im Prüfdialog gilt als von Hand, die 6 der Zeichnung bleibt")
+
 # --- Speichern in step_merkmale und zurücklesen
 m = dict(datei="MG-01.stp", artikel="MG-01", profilform="Rechteckrohr", _werkstoff="S235-10219", _werkstoff_auto="STEP")
 pdf_art.anwenden([m], FORMULAR, WS, WS)

@@ -340,6 +340,7 @@ def zeichnung_zu_teilen(messwerte, zeichnungen, werkstoffe=None):
             if z.get("stueck") and "_stueck_formular" not in m:
                 m["_stueck"], m["_stueck_formular"], m["_stueck_quelle"] = int(z["stueck"]), False, \
                     f"Zeichnung {z.get('datei')} S. {z.get('seite')}"
+                m["_stueck_vorschlag"] = int(z["stueck"])    # gelesener Wert: Änderung im Prüfdialog = von Hand
                 gesetzt = True
             if z.get("werkstoff_text") and werkstoffe and m.get("_werkstoff_quelle") and step.blech(m) is None \
                     and not m["_werkstoff_quelle"].startswith("Zeichnung"):
