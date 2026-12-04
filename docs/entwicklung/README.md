@@ -76,8 +76,8 @@ Ablauf nach Entscheidung E-04 (Staging vor jedem produktiven Release):
 3. Job `windows` baut und prüft, legt den Stand in den Testkanal `update-test` (Dateiliste mit Adresse
    `update-test`, dieselben Pakete) und speichert alle Dateien als Artefakt `Freigabe-Paket` (14 Tage).
 4. Patrick prüft am Staging-PC. Das Programm lädt seit 01.12.2026 nichts aus dem Internet: die Test-Update-Datei
-   `Rohrlaser-Update.rlupdate` aus dem Release `update-test` (oder aus dem Artefakt am Lauf) auf einem freigegebenen
-   PC herunterladen und am Staging-PC unter Hilfe → Update-Center → „Update aus .rlupdate installieren …“
+   `Rohrlaser-Update.rlupdate` aus dem Artefakt `Freigabe-Paket` am Lauf (der Release `update-test` enthält nur
+   Dateiliste, Signatur und Pakete für das Online-Update) auf einem freigegebenen PC herunterladen und am Staging-PC unter Hilfe → Update-Center → „Update aus .rlupdate installieren …“
    einspielen. `RL_UPDATE_QUELLE` darf nur auf einen Ordner oder eine Datei zeigen. Für eine Neuinstallation liegen
    Setup und ZIP im Artefakt am Lauf.
 5. In Ordnung: im Lauf **Review deployments → produktiv → Approve and deploy**. Nicht in Ordnung: **Reject**, nichts
