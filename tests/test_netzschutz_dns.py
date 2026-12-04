@@ -191,6 +191,9 @@ finally:
 for datei, vor in ((PROG / "start.py", None), (PROG / "step_messung" / "step_start.py", "freeze_support()"),
                    (PROG / "rl_auslastung" / "__main__.py", None), (PROG / "rohrlaser" / "__main__.py", "sys.exit(main())")):
     text = datei.read_text(encoding="utf-8")
+    if datei.name == "step_start.py":       # Aufruf über das übersetzte Modul step_netz (Startdatei bleibt winzig)
+        assert "netzschutz.aktivieren()" in (datei.parent / "step_netz.py").read_text(encoding="utf-8")
+        text = text.replace("step_netz.aktivieren()", "netzschutz.aktivieren()")
     assert "netzschutz.aktivieren()" in text, datei
     if vor:
         assert text.index("netzschutz.aktivieren()") < text.rindex(vor) or "_netzschutz()" in text, datei

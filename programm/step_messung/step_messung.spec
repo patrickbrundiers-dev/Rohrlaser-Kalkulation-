@@ -14,7 +14,7 @@ from versionsinfo import versionsinfo  # noqa: E402
 # OCP lädt Teilmodule aus dem C++-Code nach, das sieht die Importanalyse nicht: alles einsammeln.
 datas, binaries, hiddenimports = collect_all("OCP")
 hiddenimports = [m for m in hiddenimports if "Vtk" not in m and "vtk" not in m]
-hiddenimports += ["rohrlaser.netzschutz"]  # Netzschutz in step_start.py (Audit SYS-007)
+hiddenimports += ["rohrlaser.netzschutz"]  # Netzschutz über step_netz.py (Audit SYS-007)
 hiddenimports += ["step_abwicklung"]      # Kantteil-Abwicklung, wird erst bei Bedarf importiert
 hiddenimports += ["step_tubx"]            # TRUMPF TUBX wie STEP, wird erst bei Bedarf importiert
 hiddenimports += ["step_blm"]             # BLM ArTube/BPF wie STEP, wird erst bei Bedarf importiert
