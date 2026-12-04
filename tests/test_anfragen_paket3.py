@@ -207,7 +207,7 @@ assert w.virus() and not w.ungeprueft()
 assert any("Virus" in t for t, _x, _n in getattr(fenster, "windows_meldungen", [])), fenster.__dict__.get(
     "windows_meldungen")
 seite.waehlen(w.nr)
-text = seite.inhalt.toPlainText()
+text = seite.detail_text()
 assert "Virus gefunden: gesperrt" in text and "✓ geprüft" in text, text
 assert seite.kalkulieren(kundennr="10417") is None and w.status == ak.NEU            # gesperrt, nicht übernommen
 ok("Seite: Prüfung im Hintergrund, Fund mit Windows-Meldung und rot in der Anhangliste, Kalkulieren gesperrt")

@@ -16,7 +16,20 @@ NUMMER_WOERTER = (r"anfrage[\s-]*(?:nr|nummer|no)?\.?|anfragenummer|unsere\s+anf
 NUMMER = re.compile(rf"(?:{NUMMER_WOERTER})\s*[:#.]?\s*([A-Z0-9][A-Z0-9/_.-]{{2,30}})", re.I)
 # Menge: auch mit Tausenderpunkt („1.000 Stk“ = 1000) und Nachkommastellen aus dem ERP („20,000 ST“ = 20)
 _MENGE = r"(\d{1,3}(?:\.\d{3})+|\d{1,6})(?:,0+)?"
-STUECK = re.compile(rf"(?<![\d,.]){_MENGE}\s*(?:stk|stück|stuck|stck|st|sk|5tk|pcs|pc|x|ea)\b\.?", re.I)
+# A-2026-006 P0-1 (Patrick 03.12.2026): „x“ allein ist keine sichere Einheit („4 x M8“ = 4 Gewinde, nicht 4 Stück);
+# „50x“ gilt nur noch, wenn danach keine Bearbeitung/Abmessung folgt (STUECK_X)
+STUECK = re.compile(rf"(?<![\d,.]){_MENGE}\s*(?:stk|stück|stuck|stck|st|sk|5tk|pcs|pc|ea)\b\.?", re.I)
+STUECK_X = re.compile(rf"(?<![\d,.]){_MENGE}\s*x\b(?!\s*(?:m\s?\d|ø|d\s*=|\d|[a-zäöü]*(?:gewinde|bohrung|senkung|"
+                      rf"loch|löcher|mutter|niet|flowdrill|fase|nut)))", re.I)
+# Staffel in der Zeile („10/25/50 Stück“): nie eine sichere Einzelmenge
+STAFFEL_ZEILE = re.compile(r"(?<![\d,.])\d{1,6}(?:\s*[/;|]\s*\d{1,6}){1,5}\s*(?:stk|stück|stuck|stck|st|pcs|pc|ea)?\b",
+                           re.I)
+# Menge mit Bezug Satz/Baugruppe („10 Stk je Satz, 4 Sätze“): nie sicher, Hinweis im Prüfdialog
+BEZUG = re.compile(r"\b(?:je|pro|per)\s+(?:satz|set|baugruppe|bg|einheit)\b|\bs(?:ä|ae)tze\b|\bbaugruppen\b|"
+                   r"\b\d+\s*(?:sätze|saetze|sets|bg)\b", re.I)
+BEZUG_HINWEIS = "Menge mit Bezug Satz/Baugruppe – bitte Stückzahl je Teil prüfen"
+# Abmessung direkt vor einer Zahl, auf die noch eine Zahl folgt: die erste ist die Länge („Ø48,3x2,6 600 10“)
+_ABMESSUNG_ENDE = re.compile(r"\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?(?:\s*[x×]\s*\d+(?:[.,]\d+)?)?\s*$", re.I)
 ZAHL = re.compile(rf"(?<![\w,./-]){_MENGE}(?![\w,/-]|\.\d)")
 LAENGE_DAVOR = re.compile(r"(?:l\s*=|länge|laenge|lg\.?|x)\s*$", re.I)
 LAENGE_DANACH = re.compile(r"^\s*(?:mm|cm|m\b|°)", re.I)
@@ -161,9 +174,9 @@ def stueckzahlen(text, namen, ocr=False, unsicher=(), info=None):
                             w = (n2, False)
                             break
                 if w:
-                    out[name] = w
+                    out[name] = _mit_bezug(w, z, name, info)
                     if info is not None:
-                        info[name] = dict(zeile=z.strip(), weg="name", revision="")
+                        info[name] = dict(info.get(name) or {}, zeile=z.strip(), weg="name", revision="")
                     break
     if ocr:                                         # Lesefehler im Namen (Scan)
         for name, schl in schluessel.items():
@@ -180,6 +193,20 @@ def stueckzahlen(text, namen, ocr=False, unsicher=(), info=None):
                         break
     _grund_suchen(zeilen, belegt, schluessel, out, menge_spalte, unsicher, info)
     return out
+
+
+def _mit_bezug(w, zeile, name, info):
+    """Menge mit Bezug Satz/Baugruppe in der Zeile: unsicher und Hinweis (A-2026-006 P0-1)."""
+    rest = _ohne_name(zeile, name)
+    if not BEZUG.search(rest):
+        return w
+    if info is not None:
+        hinweis = BEZUG_HINWEIS
+        anz = re.search(r"(?<![\d,.])(\d{1,4})\s*(?:sätze|saetze|sets|baugruppen|bg)\b", rest, re.I)
+        if anz and int(anz.group(1)) > 1:
+            hinweis += f" ({w[0]} je Satz/BG × {anz.group(1)} = {w[0] * int(anz.group(1))} gesamt?)"
+        info[name] = dict(info.get(name) or {}, hinweis=hinweis)
+    return w[0], False
 
 
 def _grund_suchen(zeilen, belegt, schluessel, out, menge_spalte, unsicher, info):
@@ -206,10 +233,12 @@ def _grund_suchen(zeilen, belegt, schluessel, out, menge_spalte, unsicher, info)
             continue                # keine oder mehrere verschiedene Zeilen: nichts raten
         i, w, rev = treffer[0]
         gleich = not rev or rev == t.rev or rev.lstrip("0") == t.rev.lstrip("0")
-        out[name] = (w[0], w[1] and gleich)
+        out[name] = (w[0], w[1] and gleich and not BEZUG.search(zeilen[i]))
         if info is not None:
-            info[name] = dict(zeile=zeilen[i].strip(), weg="grundnummer", revision=rev,
-                              hinweis="" if gleich else f"Revision im Text {rev}, Datei {t.revision or 'ohne'}")
+            hinweis = [] if gleich else [f"Revision im Text {rev}, Datei {t.revision or 'ohne'}"]
+            if BEZUG.search(zeilen[i]):
+                hinweis.append(BEZUG_HINWEIS)
+            info[name] = dict(zeile=zeilen[i].strip(), weg="grundnummer", revision=rev, hinweis="; ".join(hinweis))
 
 
 def menge_zahl(t):
@@ -225,14 +254,23 @@ def menge_zahl(t):
 def _menge(rest, menge_spalte, unsicher, pos=False):
     """(Menge, sicher) aus dem Rest einer Zeile oder None. pos: die Zeile beginnt mit einer Positionsnummer (vor dem
     Namen), die erste Zahl zählt dann nie. Abmessungen und Längen (40x40x3, L=1250, 1250 mm) sind nie die Menge."""
+    st = STAFFEL_ZEILE.search(rest)
+    if st and len(werte := [int(x) for x in re.findall(r"\d+", st.group(0))]) >= 2 and werte == sorted(set(werte)):
+        return werte[0], False          # Staffel: erste Menge als Vorschlag, nie sicher (Staffel legt staffel_je_teil an)
     m = STUECK.search(rest)
+    if m and (n := menge_zahl(m.group(1))):
+        return n, m.group(1) not in unsicher
+    m = STUECK_X.search(rest)          # „50x benötigt“ (Master-Auftrag 25.11.2026) bleibt sicher
     if m and (n := menge_zahl(m.group(1))):
         return n, m.group(1) not in unsicher
     m = MENGE_VOR.search(rest)
     if m and (n := menge_zahl(m.group(1) or m.group(2))):
         return n, (m.group(1) or m.group(2)) not in unsicher
     zahlen = [(n, z.start()) for z in ZAHL.finditer(rest) if (n := menge_zahl(z.group(1)))
-              and not LAENGE_DAVOR.search(rest[:z.start()]) and not LAENGE_DANACH.match(rest[z.end():])]
+              and not LAENGE_DAVOR.search(rest[:z.start()]) and not LAENGE_DANACH.match(rest[z.end():])
+              and not _ist_abmessung(rest, z)]
+    zahlen = [x for i, x in enumerate(zahlen)       # Zahl direkt nach der Abmessung + weitere Zahl = Länge
+              if not (i + 1 < len(zahlen) and _ABMESSUNG_ENDE.search(rest[:x[1]]))]
     vorn = bool(zahlen) and not rest[:zahlen[0][1]].strip()
     if vorn and (pos or len(zahlen) > 1):
         zahlen = zahlen[1:]          # erste Zahl am Zeilenanfang = Positionsnummer
@@ -242,6 +280,18 @@ def _menge(rest, menge_spalte, unsicher, pos=False):
         return zahlen[-1][0], False
     # ohne Mengenspalte: erste Zahl, außer sie ist vierstellig und es folgt eine kleinere (Länge vor Menge)
     return (zahlen[-1][0] if len(zahlen) > 1 and zahlen[0][0] >= 1000 > zahlen[-1][0] else zahlen[0][0]), False
+
+
+def _ist_abmessung(rest, z):
+    """Gehört die Zahl zu einer Abmessung („40x40x3“, „Ø48,3x2,6“)? ZAHL schließt das meist schon aus; hier auch mit
+    Leerzeichen („40 x 40 x 3“)."""
+    return bool(re.search(r"[x×]\s*$", rest[:z.start()]) or re.match(r"\s*[x×]\s*\d", rest[z.end():])
+                or _ANZAHL_BEARBEITUNG.match(rest[z.end():]))
+
+
+# „4 x M8“, „2x Ø10“, „4 Bohrungen“: Anzahl einer Bearbeitung, nie die Stückzahl
+_ANZAHL_BEARBEITUNG = re.compile(r"\s*(?:[x×]\s*(?:m\s?\d|ø|d\s*=)|[x×]?\s*[a-zäöü]*(?:gewinde|bohrung|senkung|loch|"
+                                 r"löcher|mutter|niet|flowdrill|fase|nut))", re.I)
 
 
 def _pos_vorn(zeile, schl, ocr=False):
@@ -382,12 +432,18 @@ def stueck_setzen(messwerte, stueck, info=None):
 
 SPALTEN = (   # Reihenfolge = Vorrang (Material-Nr. ist eine Artikelnummer, Material allein der Werkstoff)
     ("pos", r"pos(?:ition)?\.?|lfd\.?\s*(?:nr\.?)?|item|nr\.?"),
-    ("artikel", r"(?:art(?:ikel)?|teile?|sach|material|zeichnungs?|zeichn|ident|part|drawing|kunden[\s-]*art(?:ikel)?)"
-                r"[\s.-]*(?:nr|nummer|no|number)\.?|zeichnung|ident|artikel|teil"),
-    ("werkstoff", r"werkstoff|material|güte|guete|qualität|qualitaet|grade|werkst\.?"),
-    ("menge", r"menge|anzahl|stückzahl|stueckzahl|stück|stueck|stk\.?|qty|quantity|anz\.?|bedarf"),
+    # A-2026-006 P0-4: „Mat.-Nr.“, „Ihre Artikel-Nr.“; Werkstoff-Nr./Material grade sind Werkstoff, nicht Artikel
+    ("artikel", r"(?:(?:ihre|unsere|kunden)[\s-]*)?(?:art(?:ikel)?|teile?|sach|material|mat|zeichnungs?|zeichn|ident|"
+                r"part|drawing|kunden[\s-]*art(?:ikel)?)[\s.-]*(?:nr|nummer|no|number)\.?|zeichnung|ident|artikel|teil"),
+    ("werkstoff", r"werkstoff|material|güte|guete|qualität|qualitaet|grade|werkst\.?|"
+                  r"werkst(?:off)?[\s.-]*(?:nr|nummer|no)\.?|(?:material|steel|stahl)[\s-]*(?:grade|güte|guete|qualität)|"
+                  r"(?:werkstoff|material)\s*/\s*(?:güte|guete|werkstoff|material|qualität)"),
+    ("menge", r"menge|anzahl|stückzahl|stueckzahl|stück|stueck|stk\.?|qty\.?|quantity|anz\.?|bedarf"),
     ("me", r"me|einheit|unit|eh|mengeneinheit"),
-    ("bezeichnung", r"bezeichnung|benennung|beschreibung|text|description|artikelbezeichnung|abmessung|kurztext"),
+    ("revision", r"rev(?:ision)?\.?|index|änderungsindex|aenderungsindex|ä[\s.-]*index"),
+    ("laenge", r"länge|laenge|lg\.?|length|zuschnitt(?:s)?länge|schnittlänge|zuschnitt"),
+    ("bezeichnung", r"bezeichnung|benennung|beschreibung|text|description|artikelbezeichnung|abmessung|kurztext|"
+                    r"materialbezeichnung"),
     # 17.11.2026: Bearbeitung je Zeile (Gewinde, Senkungen, Oberfläche) -> Hinweise am Teil (hinweise_je_teil)
     ("bemerkung", r"bemerkung(?:en)?|hinweis(?:e)?|bearbeitung(?:en)?|anmerkung(?:en)?|zusatz(?:arbeiten?)?|"
                   r"remarks?|notes?|kommentar|oberfl(?:ä|ae)che|beschichtung|finish|info"),
@@ -398,7 +454,9 @@ TABELLE_ENDE = re.compile(r"^\s*(?:summe|gesamt|total|zwischensumme|mit\s+freund
 
 
 def _spalte(text):
-    t = re.sub(r"\s+", " ", (text or "").strip().lower()).strip(" :")
+    """Spalte zu einer Überschrift oder None. Einheiten in Klammern („Menge (Stk)“, „Länge [mm]“) zählen nicht."""
+    t = re.sub(r"\s*[(\[][^)\]]*[)\]]", "", (text or "").strip().lower())
+    t = re.sub(r"\s+", " ", t).strip(" :")
     for name, muster in SPALTEN:
         if re.fullmatch(muster, t):
             return name
@@ -424,9 +482,11 @@ def _zeilen(segmente):
 
 
 def tabelle(segmente):
-    """Positionen einer Tabelle mit Kopfzeile: [dict(pos, artikel, bezeichnung, werkstoff, menge, me, text)] (nur
-    gefundene Spalten). Kopf = Zeile mit mindestens zwei erkannten Spalten, darunter Menge oder Artikel. Eine Zeile
-    ohne Pos., Artikel und Menge gehört zur Position darüber (mehrzeilige Zelle). [] ohne Tabelle."""
+    """Positionen der Tabellen mit Kopfzeile: [dict(pos, artikel, bezeichnung, werkstoff, menge, me, revision, laenge,
+    text)] (nur gefundene Spalten). Kopf = Zeile mit mindestens zwei erkannten Spalten, darunter Menge oder Artikel.
+    Eine Zeile ohne Pos., Artikel und Menge gehört zur Position darüber (mehrzeilige Zelle). A-2026-006 P0-4: mehrere
+    Tabellen je Seite (ein neuer Kopf beginnt die nächste), eine Zwischenüberschrift ohne Ziffern über mehrere Spalten
+    („Baugruppe B“) ist keine Position. [] ohne Tabelle."""
     zeilen, out = _zeilen(segmente), []
     i = 0
     while i < len(zeilen):
@@ -443,11 +503,19 @@ def tabelle(segmente):
             links = -1e9 if j == 0 else (spalten[j - 1][1]["x1"] + s["x0"]) / 2
             rechts = 1e9 if j == len(spalten) - 1 else (s["x1"] + spalten[j + 1][1]["x0"]) / 2
             grenzen.append((n, links, rechts))
-        aktuell = None
-        for z in zeilen[i + 1:]:
+        aktuell, j = None, i + 1
+        while j < len(zeilen):
+            z = zeilen[j]
             text = " ".join(s["text"].strip() for s in z)
-            if TABELLE_ENDE.match(text) or sum(1 for s in z if _spalte(s["text"])) >= 2:
+            if sum(1 for s in z if _spalte(s["text"])) >= 2:
+                break               # neuer Tabellenkopf: nächste Tabelle
+            if TABELLE_ENDE.match(text):
+                j += 1
                 break
+            j += 1
+            if _zwischentitel(z, grenzen):
+                aktuell = None
+                continue
             werte = {}
             for s in z:
                 for wort, mitte in _woerter(s, grenzen):
@@ -464,8 +532,18 @@ def tabelle(segmente):
                     aktuell[k] = (aktuell.get(k, "") + " " + v).strip()
                 aktuell["text"] += " " + text
                 aktuell["_y1"] = y1
-        break               # eine Tabelle je Seite
+        i = j
     return out
+
+
+def _zwischentitel(z, grenzen):
+    """Zwischenüberschrift in der Tabelle („Baugruppe B“, „Unterbau“): ein Textstück ohne Ziffern, das über mehr als
+    eine Spalte reicht."""
+    if len(z) != 1 or any(c.isdigit() for c in z[0]["text"]):
+        return False
+    s = z[0]
+    erste = grenzen[0]
+    return erste[1] <= s["x0"] < erste[2] and sum(1 for _, lo, hi in grenzen if s["x0"] < hi and s["x1"] > lo) >= 2
 
 
 def _woerter(s, grenzen):

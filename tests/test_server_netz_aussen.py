@@ -64,7 +64,11 @@ try:
     assert gesperrt(ns.ziel_pruefen, "192.168.1.5,8.8.4.4", 5432), "jeder Rechner einer Liste"
     for h in ("127.0.0.1", "192.168.10.20", "10.1.2.3", "/var/run/postgresql", "", "localhost"):
         ns.ziel_pruefen(h, 5432)
-    ns.ziel_pruefen("gibt-es-nicht.invalid", 5432)  # nicht auflösbar: Verbindung meldet selbst
+    try:                                            # nicht auflösbar: abgewiesen, libpq löst nie selbst auf (SYS-005)
+        ns.ziel_pruefen("gibt-es-nicht.invalid", 5432)
+        raise AssertionError("nicht auflösbarer Name durchgelassen")
+    except ns.ZielUnbekannt:
+        pass
     assert any(v["ip"] == "8.8.8.8" for v in ns.versuche())
 
     from rohrlaser import db_verbindung as dv

@@ -16,7 +16,7 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 | E-08 | Zentraler Server zusätzlich zum Einzelplatz | 29.11.2026 | gilt |
 | E-09 | Konturen immer 100 % wie die STEP | 25.10.2026 | gilt |
 | E-10 | KI-Funktionen nur lokal, nie ins Internet | 20.11.2026 | gilt |
-| E-11 | Online-Update signiert aus öffentlichem Repository `Rohrlaser-Updates` | 10/2026 | Programm: nur `.rlupdate` (01.12.2026) |
+| E-11 | Update signiert (bis 01.12.2026 online aus `Rohrlaser-Updates`) | 10/2026 | Programm: nur `.rlupdate` (01.12.2026) |
 | E-12 | Claude und GitHub Copilot als zwei Entwickler, Zusammenarbeit nur über GitHub | 02.12.2026 | gilt |
 | E-13 | Merge nur nach Patricks Freigabe je PR | 02.12.2026 | gilt |
 | E-14 | Auslastung und Kalkulation teilen einen Auslastungskern | 03.12.2026 | gilt |
@@ -42,7 +42,7 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 
 ## E-03 Versionsreihe 0.9.x bleibt
 
-- **Kontext:** Programm, Online-Update, Lizenz und Sicherungen vergleichen die Versionsnummer; jede PR zählt die
+- **Kontext:** Programm, Update, Lizenz und Sicherungen vergleichen die Versionsnummer; jede PR zählt die
   letzte Stelle hoch.
 - **Entscheidung:** 0.9.x bleibt. 1.0.0 setzt Patrick bewusst, z. B. nach Einführung von Staging und Abnahme.
 - **Folgen:** Kein Umbau der Versionsprüfungen. Jedes Release bekommt zusätzlich einen festen Tag `v0.9.x` (E-04).
@@ -94,7 +94,7 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 - **Entscheidung (20.11.2026):** KI-Funktionen im Programm arbeiten nur auf dem PC bzw. im Firmennetz; keine
   Cloud-APIs, keine Downloads, Modelle nur per Datei oder Netzwerkordner.
 
-## E-11 Online-Update
+## E-11 Update (früher Online-Update)
 
 - **Entscheidung (10/2026):** Update-Dateiliste Ed25519-signiert (eigener Schlüssel), Pakete im öffentlichen
   Repository `Rohrlaser-Updates`, nur geänderte Dateien, Prüfsumme je Datei, atomares Ersetzen; zusätzlich

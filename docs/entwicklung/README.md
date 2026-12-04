@@ -61,7 +61,7 @@ bleibt z. B. `tests/test_mail.py` an der Meldung „STEP-Import.exe wurde nicht 
 |---|---|---|
 | `paket.yml` Jobs `teil` (3×), `pruefen`, `tests` | jeder PR, sobald nicht mehr Entwurf, und jeder Push auf `main` (Stand nach dem Merge, SYS-010) | Tests gegen PostgreSQL 16, STEP-Referenz, ruff, Abnahme, Anleitung/IT-Handbuch erzeugen, „Anleitung geändert?“. `tests` ist der Pflicht-Check |
 | `paket.yml` Job `windows` | nur von Hand (Sammel-Release) | Windows-Bau, Selbsttests, Signatur, Update-Test, Setup, Testkanal `update-test` |
-| `paket.yml` Job `produktiv` | nach Patricks Freigabe (Environment `produktiv`) | Release `aktuell`, fester Tag `v0.9.x`, Online-Update, Download |
+| `paket.yml` Job `produktiv` | nach Patricks Freigabe (Environment `produktiv`) | Release `aktuell`, fester Tag `v0.9.x`, Update-Datei `.rlupdate`, Update-Dateien `update-dateien`, Download |
 | `pruefung.yml` | wöchentlich, von Hand; PRs an der Datenschicht bzw. an Paketlisten | Tests aus `tests/pg_liste.txt` (Datenschicht), `pip-audit` (Paketlisten), Testabdeckung (nur wöchentlich/von Hand) |
 | `dependabot.yml` | monatlich | Vorschläge für neue Versionen der GitHub Actions (PRs `dependabot/…`, Merge nur nach Freigabe) |
 | `fenster-windows.yml` | PRs an der Fensterverwaltung | Fensterprobe unter echtem Windows |
@@ -75,20 +75,23 @@ Ablauf nach Entscheidung E-04 (Staging vor jedem produktiven Release):
 2. Patrick: Actions → Paket → Run workflow, Zweig `main`, Kanal `produktiv`.
 3. Job `windows` baut und prüft, legt den Stand in den Testkanal `update-test` (Dateiliste mit Adresse
    `update-test`, dieselben Pakete) und speichert alle Dateien als Artefakt `Freigabe-Paket` (14 Tage).
-4. Patrick prüft am Staging-PC. Dieser holt den Testkanal mit der Umgebungsvariable
-   `RL_UPDATE_QUELLE=https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/update-test/Update.json`
-   (Hilfe → Nach Updates suchen). Für eine Neuinstallation liegen Setup und ZIP im Artefakt am Lauf.
+4. Patrick prüft am Staging-PC. Das Programm lädt seit 01.12.2026 nichts aus dem Internet: die Test-Update-Datei
+   `Rohrlaser-Update.rlupdate` aus dem Artefakt `Freigabe-Paket` am Lauf (der Release `update-test` enthält nur
+   Dateiliste, Signatur und Pakete für das Online-Update) auf einem freigegebenen PC herunterladen und am Staging-PC unter Hilfe → Update-Center → „Update aus .rlupdate installieren …“
+   einspielen. `RL_UPDATE_QUELLE` darf nur auf einen Ordner oder eine Datei zeigen. Für eine Neuinstallation liegen
+   Setup und ZIP im Artefakt am Lauf.
 5. In Ordnung: im Lauf **Review deployments → produktiv → Approve and deploy**. Nicht in Ordnung: **Reject**, nichts
    geht online; Fehler beheben, neuer Lauf.
 6. Job `produktiv` prüft die Prüfsummen und veröffentlicht genau diese Dateien: Release `aktuell`, fester Release
-   `v0.9.x` (nie überschrieben, nicht „Latest“), Update-Dateien `update-dateien` und Download `download` im
-   öffentlichen Repository `Rohrlaser-Updates`.
+   `v0.9.x` (nie überschrieben, nicht „Latest“), Update-Datei `Rohrlaser-Update.rlupdate`, Update-Dateien
+   `update-dateien` und Download `download` im Repository `Rohrlaser-Updates`. Die Programme greifen darauf nicht
+   zu; die Firma holt die `.rlupdate`-Datei von Hand und legt sie in den Update-Ordner im Firmennetz.
 
 Kanal `test` (auch von anderen Zweigen) bestückt nur `update-test`, ohne Freigabe-Schritt. Solange ein Lauf auf die
 Freigabe wartet, wartet ein neu gestarteter Lauf dahinter.
 
 Zurück auf eine ältere Version: Setup bzw. ZIP aus dem Release `v0.9.x` installieren (Daten bleiben erhalten).
-Das Online-Update geht nie rückwärts.
+Ein Update geht nie rückwärts.
 
 ## Geheimnisse
 

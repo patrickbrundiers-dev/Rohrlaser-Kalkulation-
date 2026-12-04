@@ -11,10 +11,10 @@ installiert im Benutzerprofil (%LOCALAPPDATA%\\Rohrlaser Angebotskalkulation\\Da
                    das Protokoll in eine Textdatei schreiben (die .exe hat keine Konsole).
 --step DATEI …     (ohne --selbsttest) nur STEP-Dateien ohne Fenster in einer temporären Datendatei messen und
                    übernehmen; Ergebnis als JSON in --ergebnis DATEI (Positionen, Protokoll, Fehler); 0 = in Ordnung.
---update-test QUELLE  Online-Update aus QUELLE (Dateiliste Update.json, Adresse oder Pfad) bei offenem
+--update-test QUELLE  Update aus QUELLE (Pfad einer Dateiliste Update.json; Adressen lehnt update ab) bei offenem
                    Hauptfenster einspielen und beenden; --alle tauscht jede Programmdatei aus (prüft im Build,
                    dass sich die laufende .exe und alle geladenen Bibliotheken austauschen lassen).
---nach-update ERGEBNIS  Start durch das Online-Update (ok, abgebrochen, fehler): wartet, bis die alte Version
+--nach-update ERGEBNIS  Start durch das Update (ok, abgebrochen, fehler): wartet, bis die alte Version
                    die Datensperre freigegeben hat, und meldet das Ergebnis in der Statuszeile.
 Lizenz: nur der normale Start prüft sie (lizenz.py, Ordner Lizenz im Datenordner); --selbsttest und --update-test
 arbeiten mit einer temporären Datendatei und brauchen keine. --info schreibt Zustand und Rechner-ID mit aus.
@@ -696,11 +696,13 @@ def main(argv=None):
         if not sitzung.erledigt:
             sperre.freigeben()
             laufwaechter.beenden(o.daten)
-    if ausstehend:          # Online-Update: erst jetzt (alles zu, Sperre frei) austauschen, dann neu starten
+    if ausstehend:          # Update: erst jetzt (alles zu, Sperre frei) austauschen, dann neu starten
         from .update_fenster import nach_beenden
         nach_beenden(programmordner(), ausstehend)
     return code
 
 
 if __name__ == "__main__":
+    from . import netzschutz        # Entwicklerstart wie start.py: Netzschutz zuerst (Audit SYS-007)
+    netzschutz.aktivieren()
     sys.exit(main())

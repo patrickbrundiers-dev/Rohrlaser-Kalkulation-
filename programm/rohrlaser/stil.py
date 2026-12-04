@@ -109,7 +109,8 @@ QLabel#nebentext { color: #5F6B7A; }
 QFrame#dialogkopf { background: #FFFFFF; border: none; border-bottom: 1px solid #E3E7EC; }
 QLabel#dialogtitel { font-size: 13pt; font-weight: bold; color: #1F2937; }
 QFrame#dialogfuss { background: #F7F9FB; border: none; border-top: 1px solid #E3E7EC; }
-QPushButton#weitere { padding-right: 18px; }
+QPushButton#weitere { padding-right: 8px; }
+QPushButton#weitere::menu-indicator { image: none; width: 0px; }
 QLabel#kennzahl_gross { font-size: 16pt; font-weight: bold; color: #1F2937; }
 QFrame#kennzahl_hervor { background: #1F4E78; border: 1px solid #1F4E78; border-radius: 8px; }
 QFrame#kennzahl_hervor QLabel { color: #FFFFFF; }
@@ -145,6 +146,17 @@ QLabel#navzahl { background: #26354A; color: #C8D2DE; border-radius: 8px; paddin
     font-weight: 600; }
 QLabel#navzahl_hervor { background: #6FA8DC; color: #1B2735; border-radius: 8px; padding: 0px 6px; font-size: 11px;
     font-weight: 700; }
+QTreeWidget#ansichtsliste { border: 1px solid #E3E7EC; border-radius: 8px; background: #FFFFFF; padding: 4px; }
+QTreeWidget#ansichtsliste::item { padding: 3px 4px; border-radius: 4px; }
+QTreeWidget#ansichtsliste::item:selected { background: #EAF1F8; color: #1F4E78; font-weight: bold; }
+QFrame#filterchip { background: #EAF1F8; border: 1px solid #C9DAEE; border-radius: 10px; }
+QFrame#filterchip QLabel { color: #1F4E78; }
+QToolButton#filterchip_weg { border: none; color: #1F4E78; padding: 0px 3px; }
+QToolButton#filterchip_weg:hover { color: #B42318; }
+QPushButton#verweisknopf { border: none; background: transparent; color: #1F4E78; padding: 1px 4px; }
+QPushButton#verweisknopf:hover { text-decoration: underline; }
+QFrame#leerzustand { background: transparent; border: none; }
+QLabel#detailtitel { font-size: 13pt; font-weight: bold; color: #1F2937; }
 """
 
 
