@@ -8,7 +8,7 @@ Rohdaten liegen in [`messung_2026-12-03/`](messung_2026-12-03/).
 Wiederholen (als Nicht-root-Benutzer, PostgreSQL über `werkzeuge/mit_pg.py`):
 
 ```
-python3 werkzeuge/mit_pg.py -- python3 werkzeuge/rechen_benchmark.py lauf . rechen.json --wdh 3
+python3 werkzeuge/mit_pg.py -- python3 werkzeuge/rechen_benchmark.py lauf . rechen.json --wdh 3 --wdh-lang 3
 python3 werkzeuge/nesting_benchmark.py lauf nesting.json --wdh 3
 python3 werkzeuge/step_benchmark.py lauf . step.json tests/step --wdh 3      (dazu suite … --bericht)
 python3 werkzeuge/programm_messung.py --angebote 10000 --nur postgres --json programm.json
@@ -46,45 +46,45 @@ bekommt eine Fehlermeldung und muss neu anlegen. Betroffen ist der Weg `Datenban
 Nummernvergabe (`nummern.neue_nummer` ohne Server, ohne gemeinsamen Ordner), also mehrere Fenster bzw. Prozesse auf
 derselben Datenbank. Der Serverbetrieb vergibt Nummern in einer Transaktion am Server (`server_betrieb.nummer_vergeben`)
 und ist von dieser Messung nicht erfasst; der Server-Lasttest (`server_last`) läuft in `test_server_last` grün.
-**Priorität P3** (im Betrieb selten: je PC eine Datenbank), Ursache noch nicht untersucht; Empfehlung: eigener kleiner
-Auftrag mit Test „25 gleichzeitige Neu-Anlagen ohne Fehler“.
+**Priorität P3** (im Betrieb selten: je PC eine Datenbank). Ursache: Nummernvergabe max+1 ohne Sperre; behoben in
+#814 (Zeilensperre auf `letzte_angebotsnummer`, Test mit 25 gleichzeitigen Neu-Anlagen, 100 von 100 erfolgreich).
 
 ## 1. Rechenkern (Optimieren, Kalkulation, Staffeln, Maschinenvergleich)
 
-Testangebote S/M/L/XL aus `tests/testangebote_gross.py`, je 3 Läufe.
+Testangebote S/M/L/XL aus `tests/testangebote_gross.py`. Spalte „Läufe“ = tatsächliche Zahl der Messungen: mit `--wdh 3` je 3 Läufe, XL nur 2 (`wdh - 1`), Staffeln und Maschinenvergleich 1 (`--wdh-lang` blieb beim Standard 1). Bei 1–2 Läufen sind Median/P95 nur Einzelwerte, keine belastbare Streuung.
 
-| Messung | Größe | Positionen | Teile | Median s | P95 s | max s | Fingerabdruck |
-|---|---|---:|---:|---:|---:|---:|---|
-| Optimieren kalt | S | 5 | 24 | 0.003 | 0.018 | 0.020 | `70015756597ec0a2` |
-| Optimieren kalt, ein Prozess | S | 5 | 24 | 0.003 | 0.003 | 0.003 | `70015756597ec0a2` |
-| Optimieren warm | S | 5 | 24 | 0.002 | 0.002 | 0.002 | `70015756597ec0a2` |
-| Kalkulation kalt | S | 5 | 24 | 0.012 | 0.065 | 0.071 | `f51a1f55b858a064` |
-| Kalkulation warm | S | 5 | 24 | 0.001 | 0.001 | 0.001 | `f51a1f55b858a064` |
-| Stangenwerte kalt | S | 5 | 24 | 0.000 | 0.000 | 0.000 | `03cd4e82fe8841b0` |
-| Staffeln kalt | S | 5 | 24 | 0.099 | 0.099 | 0.099 | `c5f1ad4bac190281` |
-| Maschinenvergleich kalt | S | 5 | 24 | 0.044 | 0.044 | 0.044 | `3cedceb6c2baed29` |
-| Optimieren kalt | M | 50 | 504 | 0.037 | 0.047 | 0.048 | `af2fdc0e5a3834f5` |
-| Optimieren kalt, ein Prozess | M | 50 | 504 | 0.029 | 0.030 | 0.030 | `af2fdc0e5a3834f5` |
-| Optimieren warm | M | 50 | 504 | 0.015 | 0.016 | 0.016 | `af2fdc0e5a3834f5` |
-| Kalkulation kalt | M | 50 | 504 | 0.066 | 0.066 | 0.066 | `c56e6451a8e36d5a` |
-| Kalkulation warm | M | 50 | 504 | 0.007 | 0.009 | 0.009 | `c56e6451a8e36d5a` |
-| Stangenwerte kalt | M | 50 | 504 | 0.001 | 0.002 | 0.002 | `619da33fa60c7536` |
-| Staffeln kalt | M | 50 | 504 | 0.278 | 0.278 | 0.278 | `58376896af7c22a0` |
-| Maschinenvergleich kalt | M | 50 | 504 | 0.290 | 0.290 | 0.290 | `fbac215127b3119c` |
-| Optimieren kalt | L | 200 | 2091 | 0.435 | 0.437 | 0.437 | `78728d86ea706be3` |
-| Optimieren kalt, ein Prozess | L | 200 | 2091 | 0.693 | 0.772 | 0.781 | `78728d86ea706be3` |
-| Optimieren warm | L | 200 | 2091 | 0.063 | 0.063 | 0.063 | `78728d86ea706be3` |
-| Kalkulation kalt | L | 200 | 2091 | 0.254 | 0.254 | 0.254 | `e0e8e4d17a9b2497` |
-| Kalkulation warm | L | 200 | 2091 | 0.032 | 0.032 | 0.032 | `e0e8e4d17a9b2497` |
-| Stangenwerte kalt | L | 200 | 2091 | 0.003 | 0.003 | 0.003 | `7a41d7d464dd6dea` |
-| Staffeln kalt | L | 200 | 2091 | 0.938 | 0.938 | 0.938 | `53492a936bf01548` |
-| Maschinenvergleich kalt | L | 200 | 2091 | 1.662 | 1.662 | 1.662 | `2c1b31ce0b16183b` |
-| Optimieren kalt | XL | 500 | 5224 | 5.494 | 5.625 | 5.639 | `f24c742c2a5a80b7` |
-| Optimieren kalt, ein Prozess | XL | 500 | 5224 | 8.424 | 8.449 | 8.452 | `f24c742c2a5a80b7` |
-| Optimieren warm | XL | 500 | 5224 | 0.145 | 0.145 | 0.145 | `f24c742c2a5a80b7` |
-| Kalkulation kalt | XL | 500 | 5224 | 0.617 | 0.628 | 0.629 | `239f401c07950859` |
-| Kalkulation warm | XL | 500 | 5224 | 0.074 | 0.076 | 0.076 | `239f401c07950859` |
-| Stangenwerte kalt | XL | 500 | 5224 | 0.007 | 0.007 | 0.007 | `c74c1d61c662a123` |
+| Messung | Größe | Positionen | Teile | Läufe | Median s | P95 s | max s | Fingerabdruck |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Optimieren kalt | S | 5 | 24 | 3 | 0.003 | 0.018 | 0.020 | `70015756597ec0a2` |
+| Optimieren kalt, ein Prozess | S | 5 | 24 | 3 | 0.003 | 0.003 | 0.003 | `70015756597ec0a2` |
+| Optimieren warm | S | 5 | 24 | 3 | 0.002 | 0.002 | 0.002 | `70015756597ec0a2` |
+| Kalkulation kalt | S | 5 | 24 | 3 | 0.012 | 0.065 | 0.071 | `f51a1f55b858a064` |
+| Kalkulation warm | S | 5 | 24 | 3 | 0.001 | 0.001 | 0.001 | `f51a1f55b858a064` |
+| Stangenwerte kalt | S | 5 | 24 | 3 | 0.000 | 0.000 | 0.000 | `03cd4e82fe8841b0` |
+| Staffeln kalt | S | 5 | 24 | 1 | 0.099 | 0.099 | 0.099 | `c5f1ad4bac190281` |
+| Maschinenvergleich kalt | S | 5 | 24 | 1 | 0.044 | 0.044 | 0.044 | `3cedceb6c2baed29` |
+| Optimieren kalt | M | 50 | 504 | 3 | 0.037 | 0.047 | 0.048 | `af2fdc0e5a3834f5` |
+| Optimieren kalt, ein Prozess | M | 50 | 504 | 3 | 0.029 | 0.030 | 0.030 | `af2fdc0e5a3834f5` |
+| Optimieren warm | M | 50 | 504 | 3 | 0.015 | 0.016 | 0.016 | `af2fdc0e5a3834f5` |
+| Kalkulation kalt | M | 50 | 504 | 3 | 0.066 | 0.066 | 0.066 | `c56e6451a8e36d5a` |
+| Kalkulation warm | M | 50 | 504 | 3 | 0.007 | 0.009 | 0.009 | `c56e6451a8e36d5a` |
+| Stangenwerte kalt | M | 50 | 504 | 3 | 0.001 | 0.002 | 0.002 | `619da33fa60c7536` |
+| Staffeln kalt | M | 50 | 504 | 1 | 0.278 | 0.278 | 0.278 | `58376896af7c22a0` |
+| Maschinenvergleich kalt | M | 50 | 504 | 1 | 0.290 | 0.290 | 0.290 | `fbac215127b3119c` |
+| Optimieren kalt | L | 200 | 2091 | 3 | 0.435 | 0.437 | 0.437 | `78728d86ea706be3` |
+| Optimieren kalt, ein Prozess | L | 200 | 2091 | 3 | 0.693 | 0.772 | 0.781 | `78728d86ea706be3` |
+| Optimieren warm | L | 200 | 2091 | 3 | 0.063 | 0.063 | 0.063 | `78728d86ea706be3` |
+| Kalkulation kalt | L | 200 | 2091 | 3 | 0.254 | 0.254 | 0.254 | `e0e8e4d17a9b2497` |
+| Kalkulation warm | L | 200 | 2091 | 3 | 0.032 | 0.032 | 0.032 | `e0e8e4d17a9b2497` |
+| Stangenwerte kalt | L | 200 | 2091 | 3 | 0.003 | 0.003 | 0.003 | `7a41d7d464dd6dea` |
+| Staffeln kalt | L | 200 | 2091 | 1 | 0.938 | 0.938 | 0.938 | `53492a936bf01548` |
+| Maschinenvergleich kalt | L | 200 | 2091 | 1 | 1.662 | 1.662 | 1.662 | `2c1b31ce0b16183b` |
+| Optimieren kalt | XL | 500 | 5224 | 2 | 5.494 | 5.625 | 5.639 | `f24c742c2a5a80b7` |
+| Optimieren kalt, ein Prozess | XL | 500 | 5224 | 2 | 8.424 | 8.449 | 8.452 | `f24c742c2a5a80b7` |
+| Optimieren warm | XL | 500 | 5224 | 2 | 0.145 | 0.145 | 0.145 | `f24c742c2a5a80b7` |
+| Kalkulation kalt | XL | 500 | 5224 | 2 | 0.617 | 0.628 | 0.629 | `239f401c07950859` |
+| Kalkulation warm | XL | 500 | 5224 | 2 | 0.074 | 0.076 | 0.076 | `239f401c07950859` |
+| Stangenwerte kalt | XL | 500 | 5224 | 2 | 0.007 | 0.007 | 0.007 | `c74c1d61c662a123` |
 
 Staffeln und Maschinenvergleich misst das Werkzeug für XL nicht (zu lang für die Wiederholung).
 
