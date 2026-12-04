@@ -102,17 +102,18 @@ def b03():
 @fall("B04", "Normteil", "Nur namenbasiert erkanntes Normteil lässt sich im Prüfdialog nicht wieder zum "
                          "Fertigungsteil machen; Grund im Artmenü ist irreführend")
 def b04():
+    # seit P1c misst das Messprogramm die Platte voll (Form passt nicht, B03); der Fall braucht ein Teil, das nur
+    # laut Name gemessen ist (Zylinder „DIN 933“) und dessen STEP-Datei bekannt ist (Prüfdialog mit Nachmessung)
+    from formen_baukasten import zyl
     from rohrlaser import step, zukaufteile
-    m = _zeile(_platte_din933())
-    m["arten"] = ""
+    m = _zeile(_messen(zyl(4, 20), "DIN 933 M8x20"))
+    m.update(arten="", _pfad="Audit.step")
     zukaufteile.anwenden(m)
-    vorher = dict(m)
-    zukaufteile.ablehnen(m)
-    arten = step.arten(m)
-    out = [f"kann_fertigung={zukaufteile.kann_fertigung(vorher)}, nach ablehnen() _normteil={m.get('_normteil')!r} "
-           f"(unverändert: {m.get('_normteil') == vorher.get('_normteil')})",
-           f"Artmenü Blech: {arten[step.ART_BLECH]['grund']!r}"]
-    return not zukaufteile.kann_fertigung(vorher) and m.get("_normteil") == vorher.get("_normteil"), out
+    kann = zukaufteile.kann_fertigung(m, nachmessen=True)
+    weg = step.art_weg(m, step.ART_BLECH)
+    out = [f"nur als Zukaufteil gemessen: {zukaufteile.nur_als_zukauf_gemessen(m)}, kann_fertigung (mit Nachmessung)="
+           f"{kann}", f"Artmenü Blech: Weg {weg!r} (Grund {step.arten(m)[step.ART_BLECH]['grund']!r})"]
+    return not kann or weg != step.WEG_NACHMESSEN, out
 
 
 @fall("B05", "Normteil", "3D-Ansicht: „Rohr“ für ein Normteil laut Name meldet „nicht geändert“, verändert aber den "
@@ -208,10 +209,12 @@ def b09():
                         "Nachmess- oder Näherungspfad")
 def b10():
     from rohrlaser import step
-    m = _pool_teil()
-    ok = step.art_setzen(m, step.ART_DREHFRAES)
-    out = [f"art_setzen(Dreh-/Frästeil) -> {ok}; Grund {step.arten(m)[step.ART_DREHFRAES]['grund']!r}"]
-    return ok is False, out
+    m = dict(_pool_teil(), huelle="300|40|5")
+    weg = step.art_weg(m, step.ART_DREHFRAES)
+    ok = weg == step.WEG_NAEHERUNG and step.art_naeherung(m) and step.art_setzen(m, step.ART_DREHFRAES)
+    out = [f"Weg {weg!r}; Näherung + art_setzen(Dreh-/Frästeil) -> {ok}; Zustand "
+           f"{step.klassifizierung(m)['zustand']!r}"]
+    return not ok, out
 
 
 @fall("B11", "Artwahl", "Nachregel „Klotz → Frästeil“ löscht das Kennzeichen der Hüllquader-Näherung")

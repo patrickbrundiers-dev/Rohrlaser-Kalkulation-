@@ -38,6 +38,12 @@ def hat_huelle(m):
     return len([x for x in (m.get("huelle") or "").split("|") if x]) == 3
 
 
+# A-2026-007 P1c: Art ohne Messung – Weg dorthin (step.art_weg)
+WEG_TEXT = {"nachmessen": "wird nachgemessen", "Näherung": "Näherung aus dem Hüllquader"}
+WEG_HILFE = {"nachmessen": "Dafür gibt es noch keine Messung: das Teil wird aus seiner STEP-Datei neu gemessen "
+                           "(dauert einige Sekunden).",
+             "Näherung": "Als Dreh-/Frästeil nicht messbar: Maße aus dem Hüllquader (Näherung, gelb – bitte prüfen, "
+                         "nur mit Haken übernehmbar)."}
 ZK_FILTER = ("3D: alle Teile", "3D: ohne Zukaufteile", "3D: nur Zukaufteile", "3D: nur unsichere Vorschläge")
 
 
@@ -285,7 +291,7 @@ class StepPruefDialog(QDialog):
                  kunde_gewechselt=None, vorpruefung=None, lernen=False, maschine=None, zusatzarbeiten=None,
                  zusatz_vorgabe=None, referenz=None, hinweis=None, pdf_formulare=None, pdf_neu=None,
                  vorhandene_artikel=None, flach_grenzen=None, blech_daten=None, aufteilen=None, nachmessung=None,
-                 profil_anlegen=None, mail_werte=None):
+                 profil_anlegen=None, mail_werte=None, nachmessen=None):
         """Plan Bedienung B1 (alles in diesem Fenster): kunden = Kundenzeilen für die Auswahl oben (neues Angebot aus
         STEP; None = ohne Auswahl), kundennr = Vorschlag; kunde_gewechselt(kundennr) wendet das Importprofil des
         neuen Kunden auf die Messwerte an und liefert dessen Werkstoff-Vorgabe; vorpruefung() = (fehlende Profile,
@@ -309,9 +315,12 @@ class StepPruefDialog(QDialog):
         mail_werte (KI-001, Patrick 13.11.2026 „Übernahme nur mit Häkchen“): aus der Mail vorbelegte Werte
         [dict(feld, titel, wert, fundstelle, sicherheit, an, vorgabe)] je mit Häkchen; „sicher“ ist angehakt, „prüfen“
         nicht. Ohne Häkchen gilt der Wert ohne Mail (Anfrage-Nr. leer, Werkstoff = Vorgabe, Lieferzeit = Einstellung);
-        nach OK in self.mail_abgewaehlt()."""
+        nach OK in self.mail_abgewaehlt(). nachmessen(m) (A-2026-007 P1c): den Körper m aus seiner STEP-Datei neu
+        messen (STEP-Import.exe --koerper, voll, auch ein Normteil laut Name) und seine Messwerte liefern oder None;
+        None = ohne Nachmessung (dann bleibt ein nur als Zukaufteil gemessenes Normteil Zukaufteil)."""
         from . import step
         super().__init__(parent)
+        self.nachmessen = nachmessen
         self.aufteilen_messen = aufteilen
         self.profil_anlegen_fn = profil_anlegen    # M2: Text -> neue Profil-ID oder None (Fenster „Neue Abmessung“)
         self.nachmessung = nachmessung
@@ -1102,6 +1111,10 @@ class StepPruefDialog(QDialog):
                     a = dict(a, messung=None, grund="Flachstahl nur, wenn die Größe passt (Bleche immer als Blech)")
                 if a["messung"] is not None:
                     art.addItem(f"{gr}: {step.art_text(a['messung'])}", "gruppe:" + gr)
+                elif self._art_weg(m, gr):        # A-2026-007 P1c: nachmessen bzw. Näherung
+                    weg = self._art_weg(m, gr)
+                    art.addItem(f"{gr} – {WEG_TEXT[weg]}", "gruppe:" + gr)
+                    art.setItemData(art.count() - 1, WEG_HILFE[weg], Qt.ToolTipRole)
                 else:
                     art.addItem(f"{gr} – {a['grund']}", None)
                     art.model().item(art.count() - 1).setEnabled(False)
@@ -1607,8 +1620,12 @@ class StepPruefDialog(QDialog):
                 a.setCheckable(True)
                 a.setChecked(step.art_gruppe(m) == gr)
                 messbar = (arten.get(gr) or {}).get("messung") is not None
-                a.setEnabled(messbar and step.art_gruppe(m) != gr)
-                if not messbar:
+                weg = self._art_weg(m, gr)
+                a.setEnabled((messbar or bool(weg)) and step.art_gruppe(m) != gr)
+                if weg:
+                    a.setText(f"{gr} ({WEG_TEXT[weg]})")
+                    a.setToolTip(WEG_HILFE[weg])
+                elif not messbar:
                     a.setToolTip((arten.get(gr) or {}).get("grund") or "so nicht messbar")
                 else:       # A-2026-007 P1d: Klasse – Unterart
                     a.setToolTip(f"{gr} – {step.unterart(arten[gr]['messung'])}")
@@ -1688,6 +1705,12 @@ class StepPruefDialog(QDialog):
         else:
             d.exec()
         return d
+
+    def _art_weg(self, m, gruppe):
+        """step.art_weg, nachmessen nur mit self.nachmessen."""
+        from . import step
+        weg = step.art_weg(m, gruppe)
+        return None if weg == step.WEG_NACHMESSEN and self.nachmessen is None else weg
 
     def art_kontext(self, z, art):
         """K2: Art der Zeile z (bzw. aller markierten, wenn z dazugehört) umstellen. Ergebnis: Zahl der Zeilen."""
@@ -2473,6 +2496,8 @@ class StepPruefDialog(QDialog):
         from . import step
         indizes = {i for z in ziel for i in z.liste}
         umgestellt = 0
+        if self._art_bereitstellen(ziel, art):
+            self.werte_schreiben()
         wechsel = [z for z in ziel if step.art_gruppe(self.messwerte[z.liste[0]]) != art
                    and (step.arten(self.messwerte[z.liste[0]]).get(art) or {}).get("messung") is not None]
         if wechsel:
@@ -2494,6 +2519,51 @@ class StepPruefDialog(QDialog):
                 self.baum.setCurrentItem(neu.it)
             ziel = [z for z in self.zeilen if indizes & set(z.liste)]
         return umgestellt, ziel
+
+    def _art_bereitstellen(self, ziel, art):
+        """A-2026-007 P1c (Konzept 3.2, B04/B10): für Teile der Zeilen ziel ohne Messung in der Art art die Messung
+        besorgen – nachmessen (step.art_weg: Normteil laut Name, alte Messung; nur mit self.nachmessen) bzw. Näherung
+        aus dem Hüllquader (Dreh-/Frästeil). Ergebnis: Zahl der Teile, die jetzt eine Messung dieser Art haben."""
+        from . import step
+        n, gemessen = 0, {}
+        for z in ziel:
+            for i in z.liste:
+                weg = step.art_weg(self.messwerte[i], art)
+                if weg == step.WEG_NACHMESSEN and self._nachmessen_teil(i, gemessen):
+                    weg = step.art_weg(self.messwerte[i], art)
+                    n += weg is None
+                if weg == step.WEG_NAEHERUNG and step.art_naeherung(self.messwerte[i]):
+                    n += 1
+        return n
+
+    def _nachmessen_teil(self, i, gemessen=None):
+        """Teil Nr. i aus der STEP-Datei neu messen (self.nachmessen) und einsetzen; gleiche Datei und gleicher Körper
+        nur einmal (gemessen = Merker). True, wenn eingesetzt; sonst bleibt das Teil, wie es war (Meldung)."""
+        from . import step
+        m = self.messwerte[i]
+        if self.nachmessen is None or not m.get("_pfad"):
+            return False
+        schl = (m.get("_pfad"), str(m.get("koerper")))
+        if gemessen is not None and schl in gemessen:
+            neu = gemessen[schl]
+        else:
+            try:
+                neu = self.nachmessen(m)
+            except Exception as e:      # noqa: BLE001 – Nachmessung ist ein Angebot, nie den Prüfdialog stören
+                __import__("logging").getLogger(__name__).warning("Nachmessung fehlgeschlagen: %s", e)
+                neu = None
+            if gemessen is not None:
+                gemessen[schl] = neu
+        if not neu or neu.get("fehler"):
+            m["_nachgemessen"] = "fehlgeschlagen"     # nicht immer wieder versuchen
+            text = (f"{m.get('artikel') or m.get('bauteil')}: Nachmessung aus der STEP-Datei nicht möglich"
+                    + (f" ({neu.get('fehler')})" if neu else "") + ". Das Teil bleibt, wie es war.")
+            self.nachmess_meldungen = getattr(self, "nachmess_meldungen", []) + [text]
+            if self.isVisible():
+                QMessageBox.information(self, "Nachmessung", text)
+            return False
+        self.messwerte[i] = step.nachgemessen_einsetzen(m, neu)
+        return True
 
     def zusatz_setzen(self, name, zeilen=None):
         """Zusatzarbeit name an die Teile der Zeilen (Vorgabe: alle) hängen; None = ihre Zusatzarbeiten entfernen."""
@@ -2593,6 +2663,7 @@ class StepPruefDialog(QDialog):
         from . import step
         z = next(z for z in self.zeilen if index in z.liste)
         self.werte_schreiben()
+        self._art_bereitstellen([z], gruppe)
         for i in z.liste:
             step.art_setzen(self.messwerte[i], gruppe)
         self.art_merken = getattr(self, "art_merken", {})
@@ -2814,12 +2885,18 @@ class StepPruefDialog(QDialog):
         Normteile)."""
         from . import zukaufteile
         indizes = set(indizes)
+        nach = self.nachmessen is not None
         treffer = [i for z in self.zeilen if indizes & set(z.liste) for i in z.liste
-                   if zukaufteile.kann_fertigung(self.messwerte[i])]
+                   if zukaufteile.kann_fertigung(self.messwerte[i], nachmessen=nach)]
         if not treffer:
             return 0
         self.werte_schreiben()
-        for i in treffer:
+        gemessen = {}
+        for i in list(treffer):
+            # A-2026-007 P1c (B04): Normteil laut Name, nur als Zukaufteil gemessen: erst nachmessen
+            if zukaufteile.nur_als_zukauf_gemessen(self.messwerte[i]) and not self._nachmessen_teil(i, gemessen):
+                treffer.remove(i)
+                continue
             zukaufteile.ablehnen(self.messwerte[i])
             self.messwerte[i].pop("_uebernehmen", None)
         self._baum_fuellen()
@@ -3326,7 +3403,8 @@ class ZukaufteileDialog(_Mit3D):
             return
         z = self.zeilen[r]
         from . import zukaufteile
-        kann = any(zukaufteile.kann_fertigung(self.pd.messwerte[i]) for i in z["indizes"])
+        kann = any(zukaufteile.kann_fertigung(self.pd.messwerte[i], nachmessen=self.pd.nachmessen is not None)
+                   for i in z["indizes"])
         self.zurueck_knopf.setEnabled(kann)
         self.zurueck_knopf.setToolTip(self.zurueck_knopf.toolTip().split("\n")[0] + (
             "" if kann or not any(zukaufteile.nur_als_zukauf_gemessen(self.pd.messwerte[i]) for i in z["indizes"])

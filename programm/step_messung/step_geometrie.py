@@ -7213,9 +7213,12 @@ def normteil_laut_name(solid, datei, koerper, name):
     (Maße, Volumen, Netz bleiben), ohne Rohr-, Blech- und Konturmessung – auch Scheiben, Sicherungsringe und
     Lagerteile, die vorher voll gemessen wurden. Das Programm ordnet es wie bisher als sicheres Zukaufteil ein; ist
     die eingebaute Erkennung aus (--normteile-voll), wird es voll gemessen. Sonst None – dann wird wie bisher voll
-    gemessen (unsichere Fälle nie hier)."""
+    gemessen (unsichere Fälle nie hier).
+    Formprüfung (A-2026-007 P1c, Freigabe E2, Befund B03): bei Kategorien runder Teile (Schraube, Stift, Scheibe,
+    Lager …) muss der Körper als Normteil, Dreh- oder Rundteil erkennbar sein, sonst wird er voll gemessen; Ergebnis
+    dann der Hinweis (Text) „… Form passt nicht …“ statt None (eine Platte „DIN 933 M8x20“ ist keine Schraube)."""
     from rohrlaser import zukaufteile
-    grund, _ = zukaufteile.sicher_laut_name(name or "")
+    grund, kat = zukaufteile.sicher_laut_name(name or "")
     if not grund:
         return None
     try:
@@ -7237,6 +7240,8 @@ def normteil_laut_name(solid, datei, koerper, name):
             rund = df.rundteil(fl)
         except Exception:  # dann die Hüllmaße des Quaders
             rund = None
+        if rund is None and kat in zukaufteile.FORM_RUND:
+            return f"{grund}, aber {zukaufteile.FORM_PASST_NICHT} ({kat}: kein runder Körper) – voll gemessen, prüfen"
         if rund is not None:
             rund["volumen"] = d.get("volumen")
             rund["fingerabdruck"] = df.fingerabdruck(rund, fl)
@@ -7396,8 +7401,11 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
     else:
         try:
             t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, info["bauteile"].get(i, ("",))[0])
-            if t is None:
+            form = t if isinstance(t, str) else ""      # Name nennt ein Normteil, die Form passt nicht (E2)
+            if t is None or form:
                 t = analysiere(k, gel.name, i, netz, flach_bis, gel.info.get("aus_programm", False))
+            if form:
+                t.hinweise.append(form)
         except Exception as e:  # Messung dieses Körpers gescheitert: melden, andere Körper weiter messen
             t = Teil(datei=gel.name, koerper=i)
             t.hinweise.append(f"Messung fehlgeschlagen: {e or type(e).__name__}")

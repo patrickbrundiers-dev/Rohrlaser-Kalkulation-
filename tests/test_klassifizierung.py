@@ -79,7 +79,8 @@ d = KlassifizierungDialog(None, m, "Lasche", setzen=setzen, zuruecknehmen=lambda
 assert "Flachstahl" in d.l_klasse.text() and d.l_zustand.text() == step.KL_AUTOMATISCH
 assert d.kandidaten.rowCount() == 3 and d.verlauf.rowCount() == 0
 assert not d.k_zurueck.isEnabled() and not d.k_auto.isEnabled()
-assert d.waehlen(step.ART_DREHFRAES) and not d.k_uebernehmen.isEnabled() and not d.uebernehmen(), "nicht gemessen"
+# nicht gemessen: wählbar nur mit einem Weg dorthin (A-2026-007 P1c: Näherung aus dem Hüllquader bzw. Nachmessung)
+assert d.waehlen(step.ART_DREHFRAES) and d.k_uebernehmen.isEnabled() == bool(step.art_weg(m, step.ART_DREHFRAES))
 assert d.waehlen(step.ART_PROFIL) and not d.k_uebernehmen.isEnabled(), "jetzige Klasse"
 assert d.waehlen(step.ART_BLECH) and d.k_uebernehmen.isEnabled() and d.uebernehmen()
 assert step.art_gruppe(m) == step.ART_BLECH and aufrufe == [step.ART_BLECH]

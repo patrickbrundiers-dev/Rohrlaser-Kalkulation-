@@ -11385,7 +11385,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                       blech_daten=blech_daten, aufteilen=self._aufteilen_messen,
                                       nachmessung=getattr(self, "nachmessung", None),
                                       profil_anlegen=None if self.fremd() or self.db.nur_lesen else self.abmessung_neu,
-                                      mail_werte=mail_werte)
+                                      mail_werte=mail_werte, nachmessen=self._koerper_nachmessen)
             if schnell:     # Schnellimport: Vorgaben des Prüfdialogs, kompakte Übersicht statt des Dialogs
                 offen = dlg._nachmessung_offen() if dlg.nachmessung is not None else []
                 if offen and dlg.nachmessung.laeuft():       # N4: langsame Teile wie beim Übernehmen abwarten
@@ -11744,6 +11744,24 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                             if punkte else [])
                          + step_einstellungen.mess_argumente(self.db), 1, ausgabe)
             return step.aufteilen_ergebnis(m, ausgabe, netze)
+
+    def _koerper_nachmessen(self, m):
+        """A-2026-007 P1c (Prüfdialog, Konzept 3.2): Körper m aus seiner STEP-Datei mit STEP-Import.exe --koerper neu
+        messen, voll (--normteile-voll: auch ein Normteil laut Name bekommt Rohr-, Blech- und Konturmessung) und mit
+        dem Pool aller Arten. Im Vordergrund mit Fortschritt wie „Aufteilen“. Ergebnis: Messwerte (dict) oder None."""
+        befehl = step.messprogramm(self.f.programmordner)
+        pfad, nr = m.get("_pfad"), str(m.get("koerper") or "").split(".")[0]
+        if befehl is None or not pfad or not Path(pfad).is_file() or not nr.isdigit():
+            return None
+        with tempfile.TemporaryDirectory() as tmp:
+            ausgabe, netze = Path(tmp) / "messwerte.txt", Path(tmp) / "netze"
+            ok = self._messen(befehl + [str(pfad), "--ausgabe", str(ausgabe), "--netze", str(netze), "--koerper", nr,
+                                        "--normteile-voll", "--flachstahl-bis", str(self.flach_bis())]
+                              + step_einstellungen.mess_argumente(self.db), 1, ausgabe)
+            if not ok or not ausgabe.exists():
+                return None
+            neu = step.lade_netze(step.lies_messwerte(ausgabe), netze)
+        return neu[0] if neu else None
 
     def _stege_messen(self, messwerte):
         """Winkel/U, für die im Prüfdialog ein größeres Profil gleicher Form gewählt ist (Patrick 26.10.2026: „ein

@@ -2189,6 +2189,78 @@ def art_setzen(m, gruppe):
     return neu_gesetzt
 
 
+# Art ohne Messung (A-2026-007 P1c, Konzept 3.2, Befunde B04/B10): Weg dorthin
+WEG_NACHMESSEN, WEG_NAEHERUNG = "nachmessen", "Näherung"
+NAEHERUNG_TEXT = "nicht erkannt, Maße aus dem Hüllquader"       # wie step_drehfraes.NAEHERUNG
+
+
+def art_weg(m, gruppe):
+    """Wie wird das Teil zur Art gruppe, wenn es dafür keine Messung gibt? WEG_NACHMESSEN: der Körper wird aus der
+    STEP-Datei neu gemessen (Normteil laut Name, nur als Zukaufteil gemessen, oder alte Messung ohne Pool; Datei
+    bekannt); WEG_NAEHERUNG: Dreh-/Frästeil mit den Maßen des Hüllquaders (gelb „Näherung“, nur mit Haken übernehmbar);
+    None: so nicht möglich (oder schon gemessen)."""
+    if gruppe == art_gruppe(m) or (arten(m).get(gruppe) or {}).get("messung") is not None or m.get("fehler"):
+        return None
+    from .zukaufteile import nur_als_zukauf_gemessen
+    if (nur_als_zukauf_gemessen(m) or not m.get("arten")) and m.get("_pfad") and not m.get("_nachgemessen"):
+        return WEG_NACHMESSEN
+    if gruppe == ART_DREHFRAES and len(_huelle_masse(m)) == 3:
+        return WEG_NAEHERUNG
+    return None
+
+
+def _huelle_masse(m):
+    try:
+        return sorted((float(x) for x in str(m.get("huelle") or "").split("|") if x.strip()), reverse=True)
+    except ValueError:
+        return []
+
+
+def _huelle_zahl(x):
+    try:
+        return float(x) or None
+    except (TypeError, ValueError):
+        return None
+
+
+def art_naeherung(m):
+    """Dreh-/Frästeil als Näherung aus dem Hüllquader in den Pool der Arten (Spalte arten) legen, damit art_setzen
+    umstellen kann (B10: „als Dreh-/Frästeil nicht messbar“ war nicht wählbar). Länge = größtes Hüllmaß, Breite und
+    Höhe die beiden anderen; Merkmal NAEHERUNG_TEXT (Zustand „Näherung“, gelb). True, wenn angelegt."""
+    import json
+    h = _huelle_masse(m)
+    if len(h) != 3 or min(h) <= 0:
+        return False
+    l_, b_, h_ = h
+    d = dict(art="Frästeil", laenge=l_, breite=b_, hoehe=h_, merkmale=[NAEHERUNG_TEXT], zusatz=[], nur_abmessung=True,
+             volumen=_huelle_zahl(m.get("volumen")), text=f"Frästeil ({NAEHERUNG_TEXT})")
+    pool = _arten_json(m)
+    pool[ART_DREHFRAES] = dict(bauteiltyp="Frästeil", profilform="Frästeil", abm_a=f"{b_:g}", abm_b=f"{h_:g}",
+                               laenge=f"{l_:g}", wandstaerke="0", innen="0", schneidweg="0",
+                               sicherheit="profil=unsicher;laenge=sicher;konturen=nicht ausgewertet",
+                               pruefstatus="prüfen", art_grund="von Hand gewählt: Näherung aus dem Hüllquader",
+                               art_regel="Näherung", drehfraes=json.dumps(d, ensure_ascii=False))
+    m["arten"] = json.dumps(pool, ensure_ascii=False, separators=(",", ":"))
+    return True
+
+
+def nachgemessen_einsetzen(m, n):
+    """Messwerte n der Nachmessung eines Körpers (STEP-Import.exe --koerper) an die Stelle von m: was der Prüfdialog
+    gesetzt hat (Schlüssel mit _ außer dem Netz), Datei, Körper, Artikel, Bauteilname und Lage im Strukturbaum bleiben.
+    Ergebnis: das neue dict (Kennzeichen _nachgemessen)."""
+    neu = dict(n)
+    for k, v in m.items():
+        if k.startswith("_") and k != "_netz":
+            neu[k] = v
+    if not n.get("_netz") and m.get("_netz"):
+        neu["_netz"] = m["_netz"]
+    for k in ("datei", "koerper", "artikel", "bauteil", "pfad", "knoten", "struktur"):
+        if m.get(k) not in (None, ""):
+            neu[k] = m[k]
+    neu["_nachgemessen"] = True
+    return neu
+
+
 def art_zuruecknehmen(m):
     """Letzten Artwechsel des Teils zurücknehmen (A-2026-007 P1b): wieder die vorige Art mit ihren Eingaben. True,
     wenn zurückgenommen."""
@@ -2252,10 +2324,10 @@ def klassifizierung(m):
     gemessen = m.get("_art_gemessen") or klasse
     if nur_als_zukauf_gemessen(m):
         zustand = KL_NORMNAME
+    elif _naeherung(m):     # auch von Hand gewählt (A-2026-007 P1c): die Maße bleiben eine Näherung
+        zustand = KL_NAEHERUNG
     elif gemessen != klasse:
         zustand = KL_GELERNT if m.get("_art_gelernt") else KL_HAND
-    elif _naeherung(m):
-        zustand = KL_NAEHERUNG
     elif m.get("pruefstatus") == "prüfen" or m.get("ersatz") == "1":
         zustand = KL_PRUEFEN
     elif unterart(m) in unterarten.MEHRDEUTIG:
@@ -2263,12 +2335,14 @@ def klassifizierung(m):
     else:
         zustand = KL_AUTOMATISCH
     quelle = {KL_HAND: "Hand", KL_GELERNT: "gelernt", KL_NORMNAME: "Bauteilname"}.get(zustand, "Messung")
+    if zustand == KL_NAEHERUNG and gemessen != klasse:
+        quelle = "gelernt" if m.get("_art_gelernt") else "Hand"
     kandidaten = []
     for gr, a in arten(m).items():
         mess = a.get("messung")
         kandidaten.append(dict(klasse=gr, unterart=unterart(mess) if mess else "", messbar=mess is not None,
                                aktuell=a.get("quelle") == "aktuell", grund=a.get("grund") or "",
-                               text=art_text(mess) if mess else ""))
+                               text=art_text(mess) if mess else "", weg=None if mess else art_weg(m, gr)))
     kandidaten.sort(key=lambda k: ART_GRUPPEN.index(k["klasse"]) if k["klasse"] in ART_GRUPPEN else 9)
     return dict(klasse=klasse, unterart=unterart(m), zustand=zustand, quelle=quelle, grund=art_grund(m),
                 gemessen=gemessen, kandidaten=kandidaten, verlauf=list(m.get("_art_verlauf") or ()),

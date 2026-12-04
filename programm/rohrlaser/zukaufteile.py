@@ -133,6 +133,9 @@ def sicher_laut_name(name):
 
 
 KEIN_ROHR = (None, "", "Drehteil", "Frästeil", "Rundstahl", "Vierkantstahl", "Flachstahl", "Blech")
+# A-2026-007 P1c (E2): Normteil laut Name nur ohne Messung, wenn die Form passt; Kategorien runder Teile
+FORM_RUND = ("Schraube", "Stift", "Niet", "Scheibe", "Lager", "Gewindestange/-bolzen", "Gewindeeinsatz")
+FORM_PASST_NICHT = "Form passt nicht"      # Hinweis des Messprogramms (step_geometrie.normteil_laut_name)
 KLEIN_BIS = 150.0           # Begriff im Namen gilt als Zukaufteil, wenn das Teil höchstens so groß ist (mm)
 SCHEIBE_D_MAX = 60.0        # Vorschlag Scheibe: runde Scheibe mit einem Loch in der Mitte bis Ø
 SCHEIBE_DICKE_MAX = 6.0
@@ -303,13 +306,16 @@ def einordnen(m):
     gemessen = groesse_gemessen(m)
     groesse, quelle = (gname, "Name") if gname else (gemessen, "gemessen") if gemessen else ("", "")
     geo = _daten(m).get("normteil")
+    passt_nicht = FORM_PASST_NICHT in str(m.get("hinweise") or "")    # E2: Name sagt Normteil, Form nicht
+    aber = f", aber {FORM_PASST_NICHT} (voll gemessen)" if passt_nicht else ""
     if nkat:
-        return dict(kategorie=nkat, norm=ntext, groesse=groesse, groesse_quelle=quelle, vertrauen=SICHER,
-                    grund=f"Norm {ntext} im Bauteilnamen")
+        return dict(kategorie=nkat, norm=ntext, groesse=groesse, groesse_quelle=quelle,
+                    vertrauen=VORSCHLAG if passt_nicht else SICHER, grund=f"Norm {ntext} im Bauteilnamen" + aber)
     lager = lagerbezeichnung(name)
     if lager:
-        return dict(kategorie=LAGER, norm=ntext or "", groesse=lager, groesse_quelle="Name", vertrauen=SICHER,
-                    grund=f"Lagerbezeichnung {lager} im Bauteilnamen")
+        return dict(kategorie=LAGER, norm=ntext or "", groesse=lager, groesse_quelle="Name",
+                    vertrauen=VORSCHLAG if passt_nicht else SICHER,
+                    grund=f"Lagerbezeichnung {lager} im Bauteilnamen" + aber)
     if geo:     # A-2026-007 B06: die Form allein ist nicht sicher (Sechskant-Distanzstück ≠ Mutter); bleibt
         #         Normteil wie bisher (Patrick 07.11.2026), sicher erst mit Katalogtreffer (normteil_abgleich)
         return dict(kategorie=_FORM_KATEGORIE.get(geo, SONST), norm=ntext or "", groesse=groesse,
@@ -371,10 +377,12 @@ def nur_als_zukauf_gemessen(m):
     return bool(re.fullmatch(r"(Norm|Lagerbezeichnung) .+ im Bauteilnamen", str(m.get("art_grund") or "")))
 
 
-def kann_fertigung(m):
+def kann_fertigung(m, nachmessen=False):
     """Kann das Teil von Hand wieder Fertigungsteil werden? Von Hand angenommen immer; sonst ein Normteil, das voll
-    gemessen ist."""
-    return bool(m.get("_zukauf_hand") or m.get("_normteil") and not nur_als_zukauf_gemessen(m))
+    gemessen ist; mit nachmessen (Prüfdialog kann den Körper neu messen, A-2026-007 P1c/B04) auch ein nur als
+    Zukaufteil gemessenes Normteil laut Name, dessen STEP-Datei bekannt ist."""
+    return bool(m.get("_zukauf_hand") or m.get("_normteil") and (
+        not nur_als_zukauf_gemessen(m) or nachmessen and m.get("_pfad") and m.get("_nachgemessen") is None))
 
 
 def ablehnen(m):

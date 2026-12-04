@@ -12,6 +12,7 @@ from . import step
 KANDIDAT_SPALTEN = ("Klasse", "Unterart", "Messung", "Grund")
 VERLAUF_SPALTEN = ("Zeit", "von", "nach", "Weg")
 WEG_TEXT = {"alternative": "andere Messung", "gruppe": "andere Klasse"}
+_WEG = {"nachmessen": "nicht gemessen – wird nachgemessen", "Näherung": "nicht gemessen – Näherung aus dem Hüllquader"}
 
 
 def _zeit(t):
@@ -93,10 +94,10 @@ class KlassifizierungDialog(QDialog):
         self.kandidaten.setRowCount(len(k["kandidaten"]))
         for r, x in enumerate(k["kandidaten"]):
             werte = (x["klasse"] + (" (jetzt)" if x["aktuell"] else ""), x["unterart"],
-                     x["text"] if x["messbar"] else "nicht gemessen", x["grund"])
+                     x["text"] if x["messbar"] else _WEG.get(x.get("weg"), "nicht gemessen"), x["grund"])
             for c, w in enumerate(werte):
                 it = QTableWidgetItem(w)
-                if not x["messbar"]:
+                if not x["messbar"] and not x.get("weg"):
                     it.setFlags(it.flags() & ~Qt.ItemIsEnabled)
                 self.kandidaten.setItem(r, c, it)
         self.kandidaten.resizeColumnsToContents()
@@ -119,7 +120,8 @@ class KlassifizierungDialog(QDialog):
     def _knoepfe(self):
         gw = self.gewaehlt()
         x = next((x for x in self.k["kandidaten"] if x["klasse"] == gw), None)
-        self.k_uebernehmen.setEnabled(bool(self._setzen and x and x["messbar"] and not x["aktuell"]))
+        self.k_uebernehmen.setEnabled(bool(self._setzen and x and (x["messbar"] or x.get("weg"))
+                                           and not x["aktuell"]))
         self.k_zurueck.setEnabled(bool(self._zurueck and self.k["verlauf"]))
         self.k_auto.setEnabled(bool(self._auto and self.k["gemessen"] != self.k["klasse"]))
 

@@ -40,10 +40,15 @@ NEUERUNGEN = [
                 "Fräsblock, Platte mit Taschen, Sonderkantteil …); runde Scheiben mit Bohrung oder Lochkreis stehen als "
                 "Ring/Flansch auf „mehrdeutig“. <b>Lernen je Kunde</b>: gelernte Teileart und Zukauf-/Fertigungsteil gelten jetzt je Kunde (Lernzentrale: „Für alle Kunden "
                 "freigeben“). Gleiches Teil heißt gleicher Fingerabdruck unabhängig von Lage und Drehung; andere "
-                "Bohrungslage oder Spiegelteil zählt als anderes Teil. Früher Gemerktes gilt weiter.",
+                "Bohrungslage oder Spiegelteil zählt als anderes Teil. Früher Gemerktes gilt weiter. "
+                "<b>Nachmessen statt Sackgasse</b>: Ein Normteil laut Name wird mit <i>Doch Fertigungsteil</i> aus "
+                "seiner STEP-Datei nachgemessen; eine Platte namens „DIN 933“ wird gar nicht erst als Schraube "
+                "übersprungen (Form passt nicht: voll gemessen, nur Vorschlag). Ein nicht messbares Dreh-/Frästeil "
+                "ist als Näherung aus dem Hüllquader wählbar. Ein <b>Vierkant mit Bohrung</b> ist ein Frästeil, kein "
+                "Quadratrohr.",
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
      "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog mit Abgleich, "
-     "Lernen je Kunde"],
+     "Lernen je Kunde, Nachmessung, Vierkant mit Bohrung"],
     ["0.9.639",   "<b>Notbetrieb, Serversicherung und Update robuster</b> (Systemaudit): Bricht das Übertragen nach dem "
                 "Notbetrieb ab, legt die Wiederholung ein schon übertragenes neues Angebot nicht noch einmal an. Ändert "
                 "ein Kollege ein Angebot genau während des Übertragens, wird es nicht überschrieben, sondern als "
