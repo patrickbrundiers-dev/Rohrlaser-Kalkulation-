@@ -5824,7 +5824,8 @@ def kapitel_step(i):
             "Prüfwerten des Original-CAD ab.",
             "<b>grau – ausgeschlossen</b>: als Normteil/Zukaufteil erkannt, nicht als Fertigungsteil gemessen.")
     i.text("Reparaturen laufen nur an einer Kopie und werden in drei Klassen eingeteilt: <b>Klasse 1</b> automatisch "
-           "und sicher (danach gültig, Hülle ändert sich höchstens um 0,001 mm), <b>Klasse 2</b> reparierbar mit "
+           "und sicher (danach gültig, Hülle ändert sich höchstens um 0,001 mm und – ab 0.9.635 – keine einzelne Kante "
+           "verschiebt sich um mehr als 0,001 mm; eine verschobene Bohrung ändert die Hülle nicht), <b>Klasse 2</b> reparierbar mit "
            "Abweichung (nur gemeldet), <b>Klasse 3</b> nicht zuverlässig reparierbar. Die Messung rechnet immer mit "
            "dem Körper wie in der STEP-Datei. Nur wenn diese Messung scheitert und die Reparatur Klasse 1 ist, misst der "
            "Import die reparierte Kopie und sagt es im Hinweis. Toleranzen werden nie erhöht, um Fehler zu verdecken.")
@@ -5857,6 +5858,15 @@ def kapitel_step(i):
            "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
            "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
            "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde.")
+    i.text("<b>Herkunft</b> (ab 0.9.635): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
+           "welchem Leser und welcher Heilung gelesen wurde, die Genauigkeit laut Datei und die Toleranz danach, die "
+           "Lesevorgaben (Höchstwert 1 mm im Modus <i>Preferred</i>: OpenCascade darf ihn überschreiten, damit die "
+           "Form gültig wird), die <b>Meldungen der Heilung beim Einlesen</b> (z. B. „Flächen in der Schale falsch "
+           "orientiert, korrigiert“ – bei Dateien mit mehreren Körpern gelten sie für die ganze Datei, weil "
+           "OpenCascade sie keinem Körper zuordnet), bei Flächenmodellen das <b>Nähen</b> (Toleranz 0,01 mm, Flächen, "
+           "Schalen, Körper), bei einer Reparatur-Probe die <b>Schritte</b>, die ersetzten Teile und die größte "
+           "Verschiebung einer Kante, und ob mit dem gelesenen Körper oder der reparierten Kopie gemessen wurde. An den "
+           "Maßen ändert das nichts.")
     i.abschnitt("Plausibilität der Messung", marke="plausibilitaet")
     i.text("Seit 0.9.443 prüft der STEP-Import die <b>Messwerte</b> jedes Profils auf Ungewöhnliches, bevor "
            "kalkuliert wird. Ein Befund macht das Teil im Prüfdialog <b>gelb</b> mit dem Grund „Plausibilität: …“ "
