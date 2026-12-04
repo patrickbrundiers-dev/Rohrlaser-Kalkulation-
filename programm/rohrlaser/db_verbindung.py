@@ -492,9 +492,9 @@ class PostgresVerbindung(Verbindung):
         if z.get("sslrootcert"):
             werte["sslrootcert"] = z["sslrootcert"]
         from . import netzschutz        # libpq läuft nicht über Python-Sockets: Ziel vorher prüfen (Audit 02.12.2026)
-        try:
-            netzschutz.ziel_pruefen(werte["host"], werte["port"])
-        except netzschutz.NachAussenGesperrt as e:
+        try:     # geprüfte Adresse mitgeben: libpq löst den Namen nicht ein zweites Mal auf (Audit SYS-005)
+            werte["hostaddr"] = netzschutz.ziel_pruefen(werte["host"], werte["port"])
+        except (netzschutz.NachAussenGesperrt, netzschutz.ZielUnbekannt) as e:
             raise VerbindungWeg(f"Keine Verbindung zur Datenbank auf {werte['host']}:{werte['port']} – {e}") from e
         try:
             self.con = self._psycopg.connect(autocommit=True, **{k: v for k, v in werte.items() if v is not None})

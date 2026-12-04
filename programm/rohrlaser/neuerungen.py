@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.641", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
+    ["0.9.646", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
                 "jetzt auch in der Schreibweise <i>DIN EN 10219</i>, <i>DIN EN 10305</i> oder <i>DIN EN 10058</i> "
                 "(vorher wurde das Teil zum Normteil und nicht gelasert). Allgemeine Normen im Bauteilnamen wie "
                 "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
@@ -49,6 +49,40 @@ NEUERUNGEN = [
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
      "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog mit Abgleich, "
      "Lernen je Kunde, Nachmessung, Vierkant mit Bohrung"],
+    ["0.9.645",   "<b>Neues Angebot: keine Fehlermeldung „Angebotsnummer gibt es schon“ mehr</b>: Legten mehrere "
+                "Fenster oder Programme auf derselben Datenbank gleichzeitig ein Angebot an, nahmen sie dieselbe "
+                "nächste Nummer, und oft scheiterte das Anlegen mit dieser Meldung (im Lasttest mit 25 gleichzeitigen "
+                "bis 85 von 100). Jetzt wird die Nummer unter einer kurzen Sperre vergeben: alle Angebote werden "
+                "angelegt, die Nummern bleiben eindeutig und fortlaufend. Serverbetrieb und gemeinsamer Ordner "
+                "vergeben ihre Nummern wie bisher ([[angebote]]).",
+     "Neues Angebot: gleichzeitiges Anlegen auf einer Datenbank ohne Fehler, Nummern fortlaufend"],
+    ["0.9.644",   "<b>Serverbetrieb: Systemtabellen und Protokolle geschützt</b> (Systemaudit 03.12.2026): Ein "
+                "Mitarbeiter mit Recht „Bearbeiten“ konnte mit einer eigenen Datenbankverbindung am Programm vorbei "
+                "die Pflichtversion des Servers umstellen, das Nummernregister leeren und Server- und "
+                "Sicherheitsprotokoll löschen. Das lehnt der Server jetzt selbst ab; Nummern und Protokolle lassen "
+                "sich nur noch anfügen, die Serverangaben ändert nur ein Verwalter. Im Programm ändert sich für die "
+                "Mitarbeiter nichts. Der Schutz wird eingerichtet, sobald ein Verwalter den Server auf diese Version "
+                "hebt.",
+     "Server: Pflichtversion, Nummernregister und Protokolle nur noch vom Programm bzw. Verwalter änderbar"],
+    ["0.9.643",   "<b>Nachkalkulation: Erlös = angebotene Summe</b>: Das Erlös-Soll war bisher der ungerundete "
+                "Verkaufspreis der Kalkulation; das Angebot rundet aber je Zeile. Dadurch wich der Erlös um einige Cent "
+                "vom Angebot, von der Auftragsbestätigung und vom CSV-Export ab. Jetzt nimmt die Nachkalkulation die "
+                "Summe netto des zuletzt verschickten Angebots; ohne Versand bleibt es der Verkaufspreis. Ein neuer "
+                "Test prüft für Rohr, Blech, Drehteil und Schweißbaugruppe, dass Kalkulation, PDF, Datenbank, CSV, "
+                "Auftragsbestätigung und Nachkalkulation denselben Betrag zeigen ([[nachkalkulation]]).",
+     "Nachkalkulation: Erlös-Soll = angebotene Summe netto (wie PDF und Auftragsbestätigung)"],
+    ["0.9.642",   "<b>STEP-Messung endet nie mehr ohne Ende</b>: Hing die Messung im Angebot als Ganzes (nicht nur "
+                "ein Körper), wartete das Fenster bisher ohne Grenze, bis jemand <i>Abbrechen</i> drückte. Jetzt "
+                "beendet das Programm eine Messung, die 30 Minuten lang nichts meldet (mindestens das Dreifache des "
+                "Zeitlimits je Körper), schreibt <i>nicht messbar (Zeitlimit)</i> ins Protokoll und übernimmt die "
+                "schon gemessenen Dateien wie nach einem Abbruch ([[step]]).",
+     "STEP-Messung: hängende Messung endet nach 30 Minuten ohne Rückmeldung von selbst"],
+    ["0.9.641",    "<b>Netzschutz ohne Lücken</b> (Systemaudit): Das Programm verbindet sich jetzt immer genau mit der "
+                "Adresse, die es vorher geprüft hat; ein Rechnername wird nicht ein zweites Mal aufgelöst. Das gilt "
+                "auch für die Verbindung zum Datenbank-Server. Jeder Ordner, den Sie in den Einstellungen eintragen, "
+                "muss im Firmennetz liegen; ein alter Eintrag nach außen wird nicht mehr benutzt. Auch der "
+                "STEP-Import und die Auslastung halten sich daran ([[it_freigabe]]).",
+     "Netzschutz: Verbindung immer zur geprüften Adresse, Netzwerkordner nur im Firmennetz"],
     ["0.9.640", "<b>Rohrlaser Auslastung lässt sich wieder bauen</b> (Auslastung 3.17.1): Das eigene Programm der "
                 "Auslastung nahm über die Lizenzprüfung die ganze Benutzerverwaltung der Kalkulation mit, und der Bau "
                 "brach deshalb ab. Jetzt bleibt sie draußen; eine Prüfung im Test meldet so etwas künftig schon vor dem "

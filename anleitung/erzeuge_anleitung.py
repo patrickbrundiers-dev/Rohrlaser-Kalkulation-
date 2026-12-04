@@ -4612,7 +4612,10 @@ def kapitel_step(i):
             "vereinfacht gemessen (seit 0.9.274: Hüllmaß und Volumen, als Frästeil/Zukaufteil angenommen, gelb mit "
             "Hinweis <i>vereinfacht gemessen … Art prüfen</i>; seit 0.9.371 bleibt ein Rohr ein Rohr: Profil, Maße, "
             "Wandstärke und Länge aus einem Querschnitt, Konturen nicht gemessen, das Frästeil nur als Auswahl) und "
-            "die Datei weiter gemessen. Gleiche Teile einer Baugruppe (z. B. acht gleiche Stützen, im CAD nur "
+            "die Datei weiter gemessen. Meldet die ganze Messung 30 Minuten lang nichts (mindestens das Dreifache "
+            "des Zeitlimits je Körper), beendet das Programm sie seit 0.9.642 von selbst: Hinweis <i>nicht messbar "
+            "(Zeitlimit)</i> im Protokoll, schon gemessene Dateien kommen wie nach <i>Abbrechen</i> in den "
+            "Prüfdialog. Gleiche Teile einer Baugruppe (z. B. acht gleiche Stützen, im CAD nur "
             "verschoben) werden nur einmal gemessen; gleiche Bleche, Kantteile, Dreh- und Frästeile auch dann, wenn "
             "sie gedreht eingebaut sind (Rohre und Profile werden gedreht einzeln gemessen). Eine große Datei wird auf "
             "mehrere Messprozesse verteilt und dafür nur einmal eingelesen. "
@@ -5156,17 +5159,17 @@ def kapitel_step(i):
             "Blech (keine Blechform) oder ein Frästeil als Profil (kein gleichbleibender Querschnitt: dann "
             "<i>Von Hand nachtragen</i>). Hat eine Regel ein solches Teil gewählt (z. B. <i>Klotz → Frästeil</i>), "
             "heißt das Merkmal <i>nicht erkannt, Maße aus dem Hüllquader</i>.",
-            "<b>Art ohne Messung</b> (seit 0.9.641): Lässt sich ein Teil nicht als Dreh-/Frästeil messen, steht in "
+            "<b>Art ohne Messung</b> (seit 0.9.646): Lässt sich ein Teil nicht als Dreh-/Frästeil messen, steht in "
             "der Spalte Art <i>Dreh-/Frästeil – Näherung aus dem Hüllquader</i> und ist wählbar: das Teil wird ein "
             "Frästeil mit den Maßen des Hüllquaders, Zustand <i>Näherung (Maße aus dem Hüllquader)</i>, gelb – bitte "
             "prüfen. Fehlt einem Teil die Messung, weil es nur als Normteil laut Name gemessen ist (oder aus einem "
             "sehr alten Import stammt), steht bei der Art <i>wird nachgemessen</i>: das Programm misst den Körper "
             "aus seiner STEP-Datei neu und stellt dann um. Dasselbe gilt im Fenster Klassifizierung.",
-            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.641): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
+            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.646): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
             "das Programm je Art; wechselst du zurück, sind sie wieder da. Rechtsklick → <b>Art</b> → <i>Letzte "
             "Änderung zurücknehmen</i> bzw. <i>Automatische Erkennung wiederherstellen</i> (wieder die gemessene "
             "Art).",
-            "<b>Fenster Klassifizierung</b> (seit 0.9.641): Rechtsklick → <b>Art</b> → <i>Klassifizierung …</i> "
+            "<b>Fenster Klassifizierung</b> (seit 0.9.646): Rechtsklick → <b>Art</b> → <i>Klassifizierung …</i> "
             "zeigt oben, was das Teil jetzt ist (<i>Klasse – Unterart</i>, z. B. <i>Blech – Kantteil</i>) und woher: "
             "<i>automatisch erkannt</i>, <i>von Hand</i>, <i>wie gelernt</i>, <i>Normteil laut Name</i>, "
             "<i>Näherung (Maße aus dem Hüllquader)</i>, <i>mehrdeutig</i> oder <i>prüfen</i>, dazu den Grund. "
@@ -5181,7 +5184,7 @@ def kapitel_step(i):
             "Verlauf deiner Änderungen. <i>Klasse übernehmen</i> (oder Doppelklick) stellt um wie die Spalte Art, "
             "<i>Letzte Änderung zurücknehmen</i> und <i>Automatische Erkennung wiederherstellen</i> wie im "
             "Rechtsklick. Der Tooltip der Spalte Art nennt dieselbe Angabe.",
-            "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm seit 0.9.641 <b>je Kunde</b> (vorher für alle "
+            "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm seit 0.9.646 <b>je Kunde</b> (vorher für alle "
             "Kunden). Kommt das gleiche Teil beim selben Kunden wieder, ist es gleich die gewählte Art; der Hinweis "
             "sagt <i>Art wie am 07.11.2026 von Hand gewählt (Kunde 10001)</i>. Für alle Kunden gilt es erst, wenn du "
             "es in der Lernzentrale mit <b>Für alle Kunden freigeben</b> freigibst. „Gleiches Teil“ heißt gleicher "
@@ -5248,7 +5251,7 @@ def kapitel_step(i):
             "Schweißfasen</b> (Zuschnitt nach der größeren Hauptfläche, Hinweis <i>Kanten mit Fasen</i>) und eine "
             "<b>Platte mit Einpressmuttern/-bolzen</b> (bis 10 % des Volumens, Hinweis <i>Aufgesetzte Kleinteile</i>). "
             "Ein <b>Klotz</b>, kürzer als breit, mit ungleicher Wand ist ein Frästeil statt Rohrstück. Ein "
-            "<b>Vierkant mit Bohrung</b> (seit 0.9.641: innen rund statt Rohrinnenkontur, z. B. 40 × 40 × 60 mit "
+            "<b>Vierkant mit Bohrung</b> (seit 0.9.646: innen rund statt Rohrinnenkontur, z. B. 40 × 40 × 60 mit "
             "Ø20) ist ein Frästeil, auch wenn er länger als breit ist; Regel <i>Vierkant mit Bohrung → Frästeil</i>, "
             "das Quadratrohr bleibt als andere Art wählbar. Die "
             "Hinweis-Spalte nennt die Regel (z. B. <i>Flachstahl → Blech</i>).",
@@ -5689,7 +5692,7 @@ def kapitel_step(i):
             "werden weiter voll gemessen. Von diesen Teilen gibt es nur Art, Hüllmaße, Volumen und die 3D-Ansicht. "
             "In einer Förderband-Baugruppe mit 870 Körpern sank die Messzeit dadurch von 23 auf 15 Minuten "
             "(261 Körper nicht mehr gemessen).",
-            "<b>Formprüfung vor dem Überspringen (seit 0.9.641):</b> Bei Schrauben, Stiften, Nieten, Scheiben, Lagern, "
+            "<b>Formprüfung vor dem Überspringen (seit 0.9.646):</b> Bei Schrauben, Stiften, Nieten, Scheiben, Lagern, "
             "Gewindestangen und Gewindeeinsätzen muss der Körper auch rund sein (Normteil, Dreh- oder Rundteil). "
             "Eine Platte, die im CAD <i>DIN 933 M8x20</i> heißt, ist keine Schraube: sie wird voll gemessen, der "
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
@@ -5706,12 +5709,12 @@ def kapitel_step(i):
             "<b>Doch Fertigungsteil</b> macht die Teile der Zeile wieder zu Fertigungsteilen: einen angenommenen "
             "Vorschlag und seit 0.9.450 auch ein erkanntes Normteil, das voll gemessen ist (z. B. „Blind Rivet“ im "
             "Namen). Ein Normteil mit Norm im Bauteilnamen ist nur als Zukaufteil gemessen; <b>Doch Fertigungsteil</b> "
-            "misst es seit 0.9.641 aus seiner STEP-Datei <b>nach</b> (nur diesen Körper, voll, einige Sekunden mit "
+            "misst es seit 0.9.646 aus seiner STEP-Datei <b>nach</b> (nur diesen Körper, voll, einige Sekunden mit "
             "Fortschritt) und setzt die Messung ein, Stückzahl, Werkstoff und Artikelnummer bleiben. Ist die Datei "
             "nicht mehr da oder misst sie nicht, bleibt das Teil Zukaufteil (Meldung <i>Nachmessung aus der "
             "STEP-Datei nicht möglich</i>). "
             "<b>Lernen</b>: Was du hier annimmst oder zurücknimmst, merkt sich das Programm je Kunde, Bauteilname und "
-            "Fingerabdruck der Geometrie (seit 0.9.641, vorher für alle Kunden). Beim nächsten Import für diesen "
+            "Fingerabdruck der Geometrie (seit 0.9.646, vorher für alle Kunden). Beim nächsten Import für diesen "
             "Kunden werden genau diese Teile gleich so eingeordnet, der Grund nennt Datum und Herkunft (<i>wie am "
             "21.11.2026 (Kunde 10001) von Hand bestätigt</i>). Ein Teil mit gleichem Namen, aber anderer Geometrie "
             "bleibt wie erkannt. Die Lernzentrale zeigt die gemerkten Entscheidungen unter <i>STEP: "
@@ -5807,7 +5810,7 @@ def kapitel_step(i):
             "Sonderprofil, Offenes Profil, Rohrlaser-Baugruppe, Blechteil, Frästeil, Drehteil, Sonstiges Bauteil.",
             "<b>Erkennung</b> als Wort: <i>sicher</i> (grün), <i>prüfen</i> (gelb) oder <i>unsicher</i> (rot), mit den "
             "Gründen (z. B. „Wandstärke unsicher“, „Gewinde-Vorschlag prüfen“). Unsichere Teile bleiben gelb und "
-            "werden nie unbemerkt übernommen. Seit 0.9.641 stehen dort keine Prozentzahlen mehr: die Werte sind "
+            "werden nie unbemerkt übernommen. Seit 0.9.646 stehen dort keine Prozentzahlen mehr: die Werte sind "
             "feste Stufen je Fall und nicht an echten Teilen geeicht, eine Zahl wie „96 %“ täuschte eine Genauigkeit "
             "vor, die es nicht gibt.",
             "Im Infofeld unter der 3D-Ansicht steht <b>Erkennung:</b> Kategorie, Konfidenz und die erkannten "
@@ -6048,7 +6051,7 @@ def kapitel_step(i):
             "Programm für das gewählte Profil neu.",
             "Ein von Hand gewähltes Profil hat immer Vorrang. Wechselt man im Fenster den Kunden, gelten sofort "
             "dessen Regeln und gemerkte Arten. Die gewählte Art (Blech, Rohr/Profil, Dreh-/Frästeil) merkt sich das "
-            "Programm seit 0.9.641 ebenfalls je Kunde.")
+            "Programm seit 0.9.646 ebenfalls je Kunde.")
     i.abschnitt("Prüfstatus und Messergebnis als Datei")
     i.text("<i>plausibel</i> = Messung stimmig, <i>prüfen</i> = bitte ansehen, <i>nicht messbar</i> = kein Profil "
            "erkannt. Unsichere Teile sind nicht angehakt.")
@@ -6254,7 +6257,7 @@ def kapitel_step(i):
             "unsicher, blau reparierbar, rot fehlerhaft, dunkelgrau ausgeschlossene Normteile); auffällige Körper "
             "stehen auch im Baum farbig, und beim Anklicken zeigt das Feld Erkennung Toleranz, Fehler, Reparatur-Probe "
             "und den Abgleich mit den Prüfwerten des CAD (siehe [[geometriepruefung]]). <b>Farben nach Art</b> "
-            "(seit 0.9.641) färbt die Gesamtansicht nach der Klassifizierung: blau Rohr/Profil, grün Blech/Kantteil, "
+            "(seit 0.9.646) färbt die Gesamtansicht nach der Klassifizierung: blau Rohr/Profil, grün Blech/Kantteil, "
             "gelb Dreh-/Frästeil, dunkelgrau Normteile, <b>orange</b> von Hand geänderte Art, <b>violett</b> "
             "Näherung aus dem Hüllquader; die Legende steht in der Ansicht. Es gilt immer nur eine der beiden "
             "Färbungen.",
@@ -12294,7 +12297,7 @@ def kapitel_automatik(i):
            "(grau = noch beobachtet, z. B. <i>1 von 3</i>). <b>Vergessen</b> nimmt einen markierten Eintrag zurück, "
            "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag oder eine STEP-Entscheidung, <b>Für alle Kunden "
            "freigeben</b> macht eine STEP-Entscheidung (Teileart, Zukauf-/Fertigungsteil), die bei einem Kunden "
-           "gelernt ist, für alle Kunden wirksam (seit 0.9.641; Spalte Kunde dann <i>alle Kunden (freigegeben)</i>, "
+           "gelernt ist, für alle Kunden wirksam (seit 0.9.646; Spalte Kunde dann <i>alle Kunden (freigegeben)</i>, "
            "die Entscheidung des Kunden selbst geht vor), <b>Kennwerte prüfen …</b> öffnet die "
            "Vorschläge der Nachkalkulation zum Freigeben. Mit einem gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]) geht das Gelernte "
            "an alle Kollegen, auch das Vergessen.")
@@ -12579,7 +12582,9 @@ def kapitel_nachkalkulation(i):
             "des Lieferanten, z. B. für Bleche), <b>Sonstige Kosten Ist</b> [€] (z. B. Nacharbeit), <b>Erlös laut "
             "Rechnung</b> [€] und eine <b>Bemerkung Nachkalkulation</b>. Grau steht im leeren Feld das Soll."),
         (3, "Vergleich je Kostenart: Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter Einzelkosten, "
-            "Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten)."),
+            "Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 die angebotene "
+            "Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne Versand der "
+            "Verkaufspreis der Kalkulation."),
         (4, "<b>Nachkalkulation (PDF)</b> speichert den Vergleich im Ordner des Angebots: oben Kacheln mit Erlös, "
             "Einzelkosten Ist, Abweichung und Deckungsbeitrag Ist/Soll, Abweichungen farbig (rot = teurer bzw. "
             "schlechter als kalkuliert, grün = günstiger bzw. besser). <b>Ist-Werte löschen</b> setzt "
@@ -16820,7 +16825,7 @@ def kapitel_zukauf(i):
             "Norm ISO 4032, Größe M10).",
             "Festigkeit und Oberfläche zählen nur, wenn beide Seiten sie nennen; Größe und Länge müssen gleich sein.")
     i.abschnitt("Normteilkatalog (Familien, Größen, Maße)", marke="normteilkatalog")
-    i.text("Seit 0.9.641: Knopf <b>Normteilkatalog …</b> unter Zukaufartikel → Artikel. Der Katalog ist die "
+    i.text("Seit 0.9.646: Knopf <b>Normteilkatalog …</b> unter Zukaufartikel → Artikel. Der Katalog ist die "
            "<b>technische Referenz</b> der Normteile; Preis und Lieferant bleiben beim Zukaufartikel. Er ist am Anfang "
            "leer: das Programm bringt <b>keine Normmaße</b> mit und lädt nichts aus dem Internet.", kurz=True)
     i.liste("<b>Familie</b> (feste ID <i>NF-000001</i>): Kategorie, Normfamilie (DIN, EN, ISO, Werk), Normnummer, "
@@ -16852,7 +16857,7 @@ def kapitel_zukauf(i):
             "Katalog), 4 mehrdeutig oder Name widerspricht den Maßen, 5 nur Formähnlichkeit, 6 kein Treffer (nur "
             "Hinweis). Maße aus dem Hüllquader ergeben nie 1–3. Das Fenster <i>Klassifizierung …</i> zeigt Stufe, "
             "Eintrag und Grund.",
-            "Seit 0.9.641 gilt ein Teil, das <b>nur an der Form</b> als Mutter, Schraube oder Kugel erkannt wurde "
+            "Seit 0.9.646 gilt ein Teil, das <b>nur an der Form</b> als Mutter, Schraube oder Kugel erkannt wurde "
             "(ohne Norm im Namen), als <i>wahrscheinlich</i> statt <i>sicher</i>: es bleibt Normteil, der Hinweis sagt "
             "aber „ohne Norm und Größe“. Sicher wird es mit einem passenden Katalogeintrag.")
     i.abschnitt("CSV-Import und -Export", marke="zukauf_csv")
@@ -17604,6 +17609,10 @@ def kapitel_pflege(i):
             "<b>Auch geprüft</b> (ab 0.9.612): die Verbindung zum Datenbank-Server, die Ablage am Server und das "
             "zweite Sicherungsziel. Liegt eins davon außerhalb des Firmennetzes, verbindet sich das Programm nicht "
             "bzw. nimmt den Pfad nicht an. Der Server gibt Anmeldungen nie für „alle“ oder öffentliche Netze frei.",
+            "<b>Ordner im Netzwerk</b> (ab 0.9.641): Jeder Ordner, den Sie in den Einstellungen eintragen (gemeinsamer "
+            "Ordner, Update-Ordner, Ablage, ERP-Ordner, KI-Modelle, Übergabe-Ordner der Auslastung), muss auf einem "
+            "Rechner im Firmennetz liegen. Ein Pfad wie <i>\\\\server\\Freigabe</i> auf einen Rechner im Internet "
+            "wird mit „liegt außerhalb des Firmennetzes“ abgelehnt, ein alter Eintrag dieser Art nicht mehr benutzt.",
             "<b>Abgeschaltet</b>: Live-Frachttarife (Speditions-Schnittstelle), OCI- und Shop-Abfragen bei "
             "Lieferanten, Browser-Links ins Internet und die Online-Update-Suche. Preislisten als Datei gehen weiter.",
             "<b>Diagnose</b> (Update-Center → Diagnose → <b>Diagnose starten</b>): prüft Schreibrecht, "

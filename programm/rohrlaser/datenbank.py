@@ -33,7 +33,7 @@ import zipfile
 from pathlib import Path
 
 from . import aenderungsverlauf, auftraege, automatik, erp_preise, etiketten, fertigung, kennwerte, lager, nummern, passwort, rahmenauftrag, reklamation, step_pruefung
-from . import austausch_dateien, kunden_daten, normteil_katalog, zugang_daten, zugang_rechte
+from . import austausch_dateien, kunden_daten, netzschutz, normteil_katalog, zugang_daten, zugang_rechte
 from . import datenspeicher, db_trigger, db_verbindung, diagnose, lernen, bg_zeitlernen, ki_protokoll, material_import, lst_lernen, lst_vergleich, onlinepreise, pg_lokal, produktion_lst, teilen, vollmaterial, zukauf
 from .fracht_daten import FRACHT_TABELLEN, FRACHT_TABELLE, FRACHT_VERWEISE, KURZ, listen_aus
 from .fracht_daten import beispieldaten as fracht_beispieldaten
@@ -337,6 +337,15 @@ def _gleich(a, b):
         return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
     return a == b
 
+
+
+def _netz_gefiltert(wert, vorgabe):
+    """Gespeicherter Einstellungswert, außer er enthält einen Netzwerkpfad außerhalb des Firmennetzes (alter Eintrag,
+    Audit SYS-004): dann die Vorgabe, damit nie ein Zugriff nach außen entsteht."""
+    if netzschutz.wert_intern(wert):
+        return wert
+    netzschutz._log.warning("Netzschutz: gespeicherter Pfad außerhalb des Firmennetzes wird nicht benutzt")
+    return vorgabe
 
 class AenderungsKonflikt(db_verbindung.Konflikt):
     """Optimistische Sperre: das Feld wurde seit dem Lesen woanders geändert (Abgleich mit Kollegen, zweites Fenster,
@@ -2986,9 +2995,21 @@ class Datenbank:
         if zusatz:
             namen, werte = namen + ["zusatz"], werte + [json.dumps(zusatz, ensure_ascii=False)]
         zb = kopf.get("zeitbasis") or self.zeitbasis_vorgabe(kopf.get("maschine"))     # Snapshot beim Anlegen
+        # Systemaudit 03.12.2026 (Messbericht E-1): mehrere Fenster/Prozesse auf derselben PostgreSQL-Datenbank nahmen
+        # gleichzeitig dieselbe nächste Nummer; bei 25 gleichzeitigen scheiterten bis 85 von 100 nach 50 Versuchen.
+        # Lokale Nummernvergabe (kein Server, kein Notbetrieb, kein gemeinsamer Ordner) daher unter einer Zeilensperre:
+        # Nummer suchen und Angebot anlegen in EINER Transaktion, die Sperre hält bis zum Bestätigen.
+        sperre = automatisch and self.con.art == "postgres" and getattr(self, "server", None) is None \
+            and getattr(self, "notbetrieb", None) is None and not teilen.aktiv(self)
         for versuch in range(50):
             try:
                 with self.con:
+                    if sperre:
+                        self.con.execute("INSERT INTO einstellungen (name, wert) VALUES (?, ?) ON CONFLICT (name) "
+                                         "DO NOTHING", ("letzte_angebotsnummer", json.dumps(EINSTELLUNG["letzte_angebotsnummer"].vorgabe)))
+                        self.con.execute("SELECT wert FROM einstellungen WHERE name=? FOR UPDATE",
+                                         ("letzte_angebotsnummer",))
+                        kopf["nummer"] = werte[namen.index("nummer")] = nummern.neue_nummer(self, kopf.get("datum"))
                     i = self.con.execute(
                         f'INSERT INTO angebote ({", ".join(namen)}, zeitbasis, angelegt, geaendert) VALUES '
                         f'({", ".join("?" * len(namen))}, ?, ?, ?)',
@@ -3005,6 +3026,7 @@ class Datenbank:
                         "SELECT 1 FROM angebote WHERE nummer=?", (kopf["nummer"],)).fetchone() is None):
                     raise ValueError(f"Angebotsnummer '{kopf['nummer']}' gibt es schon.")
                 kopf["nummer"] = nummern.neue_nummer(self, kopf.get("datum"))
+                werte[namen.index("nummer")] = kopf["nummer"]
         raise ValueError(f"Angebotsnummer '{kopf['nummer']}' gibt es schon.")
 
     @schreibt
@@ -3755,10 +3777,10 @@ class Datenbank:
     @liest
     def einstellung(self, name):
         roh = self._einst_texte().get(name)
+        e = EINSTELLUNG.get(name)
         if roh is None:
-            e = EINSTELLUNG.get(name)
             return e.vorgabe if e else None
-        return json.loads(roh)
+        return _netz_gefiltert(json.loads(roh), e.vorgabe if e else None)
 
     @liest
     def zuletzt_benutzt(self, quelle, anzahl=8):
@@ -3781,6 +3803,7 @@ class Datenbank:
             self._einstellung_schreiben(name, wert)
 
     def _einstellung_schreiben(self, name, wert):
+        netzschutz.wert_pruefen(wert)                # kein Netzwerkpfad außerhalb des Firmennetzes (Audit SYS-004)
         if name == "passwort":
             wert = passwort.speicherwert(wert)       # nie im Klartext in die Datendatei
         gespeichert = name
@@ -3797,7 +3820,8 @@ class Datenbank:
     def einstellungen(self):
         # eine Abfrage für alle statt einer je Einstellung (Phase 4 Tempo: ~750 Abfragen je Aufruf)
         gespeichert = self._einst_texte()
-        return {e.name: json.loads(gespeichert[e.name]) if e.name in gespeichert else e.vorgabe for e in EINSTELLUNGEN}
+        return {e.name: _netz_gefiltert(json.loads(gespeichert[e.name]), e.vorgabe) if e.name in gespeichert else e.vorgabe
+                for e in EINSTELLUNGEN}
 
     # -------------------------------------------------------------- Sicherung
     dokumente_ablage = None     # Ablage der Angebotsdokumente (Pfad oder Aufruf ohne Argumente), setzt das Hauptfenster
