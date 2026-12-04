@@ -44,6 +44,16 @@ _FORM_KATEGORIE = {
 }
 DICHTE_STAHL = 7.85e-6          # kg/mm³ (Richtwert für das Gewicht in den Kennzahlen)
 GRUEN_AB, GELB_AB = 90, 50      # Konfidenz-Bänder der Ampel
+
+
+def stufe_wort(konfidenz):
+    """Konfidenz als Wort für die Anzeige (A-2026-007 B13): die Zahlen sind feste Werte je Fall und nicht kalibriert,
+    deshalb zeigt die Oberfläche nur „sicher“ (ab GRUEN_AB), „prüfen“ (ab GELB_AB) oder „unsicher“, keine Prozent."""
+    try:
+        k = float(konfidenz)
+    except (TypeError, ValueError):
+        return "unsicher"
+    return "sicher" if k >= GRUEN_AB else "prüfen" if k >= GELB_AB else "unsicher"
 SCHLITZ_BREITE, SCHLITZ_VERHAELTNIS = 3.0, 8.0      # mm bzw. Länge/Breite: ab hier heißt ein Langloch „Schlitz“
 
 # Merkmalnamen (Spalte „Merkmal“)
@@ -472,7 +482,7 @@ def aus_position(p):
 
 
 def kurztext(a):
-    """„Vierkantrohr · 96 % sicher · 3 Bohrungen, 1 Gehrungsschnitt“."""
+    """„Vierkantrohr · sicher · 3 Bohrungen, 1 Gehrungsschnitt“ (ohne Prozent, B13)."""
     if not a:
         return ""
     zaehl = (a.get("kennzahlen") or {}).get("merkmale") or {}
@@ -480,4 +490,4 @@ def kurztext(a):
     kat = a.get("kategorie") or ""
     if a.get("unterart"):
         kat += f" ({a['unterart']})"
-    return f"{kat} · {a.get('konfidenz', 0)} % {a.get('stufe', '')}" + (f" · {', '.join(teile)}" if teile else "")
+    return f"{kat} · {a.get('stufe') or stufe_wort(a.get('konfidenz'))}" + (f" · {', '.join(teile)}" if teile else "")

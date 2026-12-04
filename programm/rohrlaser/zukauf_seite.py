@@ -975,6 +975,11 @@ class ArtikelSeite(QWidget):
         self.k_import.clicked.connect(lambda: self.csv_import(csv_importieren))
         self.aktionen.addWidget(self.k_export)
         self.aktionen.addWidget(self.k_import)
+        self.k_katalog = QPushButton("Normteilkatalog …")       # A-2026-007 P2a
+        self.k_katalog.setToolTip("Technische Referenz der Normteile: Familien, Größen mit Maßen und Toleranzen, "
+                                  "Aliasse, Import/Export")
+        self.k_katalog.clicked.connect(lambda: self.normteil_katalog())
+        self.aktionen.addWidget(self.k_katalog)
         self.detail = QLabel()
         self.detail.setTextFormat(Qt.RichText)
         self.detail.setWordWrap(True)
@@ -1383,6 +1388,13 @@ class ArtikelSeite(QWidget):
         pfad = exportieren(self, self.db)
         if pfad:
             self.meldung(f"Zukaufartikel exportiert: {pfad}")
+
+    def normteil_katalog(self, dialog=None):
+        """Fenster Normteilkatalog (normteil_katalog_dialog); dialog(d) statt exec (Tests)."""
+        from .normteil_katalog_dialog import NormteilKatalogDialog
+        d = NormteilKatalogDialog(self, self.db)
+        dialog(d) if dialog else d.exec()
+        return d
 
     def csv_import(self, importieren):
         try:

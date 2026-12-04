@@ -5157,11 +5157,42 @@ def kapitel_step(i):
             "so erkannt wurde, hat das Merkmal <i>von Hand gewählt</i> (Maße aus dem Hüllquader, Richtpreis aus "
             "den Flächen). Grau und nicht wählbar ist eine Art, die sich nicht messen lässt, z. B. ein Rohr als "
             "Blech (keine Blechform) oder ein Frästeil als Profil (kein gleichbleibender Querschnitt: dann "
-            "<i>Von Hand nachtragen</i>).",
-            "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm für alle Kunden. Kommt das gleiche Teil "
-            "(gleiche Hüllmaße, Volumen, Flächen und Kanten) wieder, ist es gleich die gewählte Art; der Hinweis "
-            "sagt <i>Art wie am 07.11.2026 von Hand gewählt</i> (seit 0.9.278 mit Datum). Ist sonst alles sicher, steht "
-            "das Teil <b>grün</b>, der Hinweis nennt das Datum; zurück geht es wie immer über die Spalte <b>Art</b>.",
+            "<i>Von Hand nachtragen</i>). Hat eine Regel ein solches Teil gewählt (z. B. <i>Klotz → Frästeil</i>), "
+            "heißt das Merkmal <i>nicht erkannt, Maße aus dem Hüllquader</i>.",
+            "<b>Art ohne Messung</b> (seit 0.9.646): Lässt sich ein Teil nicht als Dreh-/Frästeil messen, steht in "
+            "der Spalte Art <i>Dreh-/Frästeil – Näherung aus dem Hüllquader</i> und ist wählbar: das Teil wird ein "
+            "Frästeil mit den Maßen des Hüllquaders, Zustand <i>Näherung (Maße aus dem Hüllquader)</i>, gelb – bitte "
+            "prüfen. Fehlt einem Teil die Messung, weil es nur als Normteil laut Name gemessen ist (oder aus einem "
+            "sehr alten Import stammt), steht bei der Art <i>wird nachgemessen</i>: das Programm misst den Körper "
+            "aus seiner STEP-Datei neu und stellt dann um. Dasselbe gilt im Fenster Klassifizierung.",
+            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.646): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
+            "das Programm je Art; wechselst du zurück, sind sie wieder da. Rechtsklick → <b>Art</b> → <i>Letzte "
+            "Änderung zurücknehmen</i> bzw. <i>Automatische Erkennung wiederherstellen</i> (wieder die gemessene "
+            "Art).",
+            "<b>Fenster Klassifizierung</b> (seit 0.9.646): Rechtsklick → <b>Art</b> → <i>Klassifizierung …</i> "
+            "zeigt oben, was das Teil jetzt ist (<i>Klasse – Unterart</i>, z. B. <i>Blech – Kantteil</i>) und woher: "
+            "<i>automatisch erkannt</i>, <i>von Hand</i>, <i>wie gelernt</i>, <i>Normteil laut Name</i>, "
+            "<i>Näherung (Maße aus dem Hüllquader)</i>, <i>mehrdeutig</i> oder <i>prüfen</i>, dazu den Grund. "
+            "<b>Unterarten</b>: Drehteile heißen <i>Welle</i>, <i>Stufenwelle</i>, <i>Drehbund</i>, <i>Bundbuchse</i>, "
+            "<i>Buchse/Hülse</i> oder <i>Drehteil allgemein</i>; Frästeile <i>Fräsblock</i>, <i>Platte mit Taschen</i>, "
+            "<i>Winkelblock</i>, <i>Frästeil allgemein</i> oder <i>Frästeil (Näherung)</i>; Kantteile mit Biegungen um "
+            "mehrere Achsen <i>Sonderkantteil</i>. Eine runde Scheibe mit einer Bohrung (<i>Ring</i>) oder mit "
+            "Mittelbohrung und Lochkreis (<i>Flansch</i>) bleibt wie gemessen Blech, steht aber auf "
+            "<i>mehrdeutig</i> (Laserteil aus Blech oder Drehteil); prüfe dann die Art. Die Unterart ändert nur die "
+            "Anzeige, nie die Kalkulation. Darunter stehen alle drei "
+            "Klassen mit ihrer Messung bzw. dem Grund, warum sie nicht gemessen ist (grau, nicht wählbar), und der "
+            "Verlauf deiner Änderungen. <i>Klasse übernehmen</i> (oder Doppelklick) stellt um wie die Spalte Art, "
+            "<i>Letzte Änderung zurücknehmen</i> und <i>Automatische Erkennung wiederherstellen</i> wie im "
+            "Rechtsklick. Der Tooltip der Spalte Art nennt dieselbe Angabe.",
+            "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm seit 0.9.646 <b>je Kunde</b> (vorher für alle "
+            "Kunden). Kommt das gleiche Teil beim selben Kunden wieder, ist es gleich die gewählte Art; der Hinweis "
+            "sagt <i>Art wie am 07.11.2026 von Hand gewählt (Kunde 10001)</i>. Für alle Kunden gilt es erst, wenn du "
+            "es in der Lernzentrale mit <b>Für alle Kunden freigeben</b> freigibst. „Gleiches Teil“ heißt gleicher "
+            "<b>Fingerabdruck</b>: Trägheitsradien, Volumen, Oberfläche, Flächen und Kanten, unabhängig von Lage und "
+            "Drehung in der Datei; eine Platte mit der Bohrung an anderer Stelle oder das Spiegelteil (linkes und "
+            "rechtes Teil) ist ein anderes Teil. Früher für alle Kunden Gemerktes gilt weiter (Hinweis <i>alt, alle "
+            "Kunden</i>), bis du dasselbe Teil neu entscheidest. Ist sonst alles sicher, steht das Teil <b>grün</b>, "
+            "der Hinweis nennt das Datum; zurück geht es wie immer über die Spalte <b>Art</b>.",
             "<b>Nach dem Übernehmen</b>: Rechtsklick auf die Position → <b>Art ändern (Blech / Rohr / "
             "Dreh-/Frästeil) …</b> oder der Knopf <b>Art ändern …</b> im Rohr-Editor, Blech-Editor, Richtpreis "
             "Dreh-/Frästeil, Baugruppen-Editor und Satz in 3D (dort wählst du zuerst das Teil). Das Teil wird aus "
@@ -5219,7 +5250,10 @@ def kapitel_step(i):
             "ist ein Blech (Flachstahl bleibt als Auswahl in der Spalte Art), ebenso ein <b>Brennteil mit "
             "Schweißfasen</b> (Zuschnitt nach der größeren Hauptfläche, Hinweis <i>Kanten mit Fasen</i>) und eine "
             "<b>Platte mit Einpressmuttern/-bolzen</b> (bis 10 % des Volumens, Hinweis <i>Aufgesetzte Kleinteile</i>). "
-            "Ein <b>Klotz</b>, kürzer als breit, mit ungleicher Wand ist ein Frästeil statt Rohrstück. Die "
+            "Ein <b>Klotz</b>, kürzer als breit, mit ungleicher Wand ist ein Frästeil statt Rohrstück. Ein "
+            "<b>Vierkant mit Bohrung</b> (seit 0.9.646: innen rund statt Rohrinnenkontur, z. B. 40 × 40 × 60 mit "
+            "Ø20) ist ein Frästeil, auch wenn er länger als breit ist; Regel <i>Vierkant mit Bohrung → Frästeil</i>, "
+            "das Quadratrohr bleibt als andere Art wählbar. Die "
             "Hinweis-Spalte nennt die Regel (z. B. <i>Flachstahl → Blech</i>).",
             "<b>Mehrere Teile in einem Körper</b> (seit 0.9.271): ist ein Körper offensichtlich aus mehreren "
             "verschmolzenen Teilen (Platte mit angeschweißter Mutter, Blechkasten, dessen Biegezone an mehr als zwei "
@@ -5633,7 +5667,9 @@ def kapitel_step(i):
             "eine aus der Messung genommene Größe ist als <i>gemessen</i> bezeichnet. Ein <b>Vorschlag ändert "
             "nichts</b>: das Teil bleibt Fertigungsteil, der Hinweis lautet <i>Könnte ein Zukaufteil sein</i>. Das "
             "gilt auch für ein Rohr oder Profil, das z. B. <i>Hülse</i> heißt, und für Teile über 150 mm. Eine "
-            "Halbzeug-Norm im Namen (EN 10219, DIN 2395 …) macht aus einem Rohr kein Normteil mehr. Die eingebauten "
+            "Halbzeug-Norm im Namen (EN 10219, auch geschrieben DIN EN 10219, DIN 2395 …) macht aus einem Rohr kein "
+            "Normteil, ebenso allgemeine Normen für Toleranzen, Zeichnung, Schweißen oder Schneiden (ISO 2768, "
+            "DIN EN ISO 9013, ISO 13920 …). Die eingebauten "
             "Begriffe und Normen lassen sich unter <i>Einstellungen → STEP-Import → Zukaufteile auch an eingebauten "
             "Begriffen und Normen erkennen</i> ausschalten; dann gilt nur die eigene Begriffsliste.",
             "<b>Normteile laut Name schneller messen (seit 0.9.447):</b> Nennt der Bauteilname eine bekannte Norm "
@@ -5656,6 +5692,12 @@ def kapitel_step(i):
             "werden weiter voll gemessen. Von diesen Teilen gibt es nur Art, Hüllmaße, Volumen und die 3D-Ansicht. "
             "In einer Förderband-Baugruppe mit 870 Körpern sank die Messzeit dadurch von 23 auf 15 Minuten "
             "(261 Körper nicht mehr gemessen).",
+            "<b>Formprüfung vor dem Überspringen (seit 0.9.646):</b> Bei Schrauben, Stiften, Nieten, Scheiben, Lagern, "
+            "Gewindestangen und Gewindeeinsätzen muss der Körper auch rund sein (Normteil, Dreh- oder Rundteil). "
+            "Eine Platte, die im CAD <i>DIN 933 M8x20</i> heißt, ist keine Schraube: sie wird voll gemessen, der "
+            "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
+            "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
+            "Fertigungsteil, bis du sie annimmst).",
             "Der Knopf <b>Zukaufteile …</b> unter der Teileliste des Prüfdialogs (mit Anzahl, z. B. <i>Zukaufteile "
             "(38 + 2 Vorschläge) …</i>) öffnet die <b>Liste der Zukaufteile</b>: gleiche Teile in einer Zeile mit "
             "Anzahl, Bezeichnung, Kategorie, Norm, Größe, Erkennung, Grund und Datei, daneben die 3D-Ansicht (in "
@@ -5666,14 +5708,17 @@ def kapitel_step(i):
             "Bohrung Ø13</i>). <b>Alle ins Angebot</b> und <b>Keine</b> gelten für die gezeigten Zeilen, "
             "<b>Doch Fertigungsteil</b> macht die Teile der Zeile wieder zu Fertigungsteilen: einen angenommenen "
             "Vorschlag und seit 0.9.450 auch ein erkanntes Normteil, das voll gemessen ist (z. B. „Blind Rivet“ im "
-            "Namen). Ein Normteil mit Norm im Bauteilnamen ist nur als Zukaufteil gemessen; als Fertigungsteil geht "
-            "es erst, wenn unter Einstellungen › STEP-Import <i>Zukaufteile auch an eingebauten Begriffen und Normen "
-            "erkennen</i> auf nein steht und die Datei neu eingelesen wird (der Knopf sagt das im Tooltip). "
-            "<b>Lernen</b>: Was du hier annimmst oder zurücknimmst, merkt sich das Programm je Bauteilname und "
-            "Geometrie (Hüllmaße, Volumen, Flächen, Kanten). Beim nächsten Import werden genau diese Teile gleich so "
-            "eingeordnet, der Grund nennt das Datum (<i>wie am 21.11.2026 von Hand bestätigt</i>). Ein Teil mit "
-            "gleichem Namen, aber anderer Geometrie bleibt wie erkannt. Die Lernzentrale zeigt die gemerkten "
-            "Entscheidungen unter <i>STEP: Zukaufteil/Fertigungsteil</i>, dort lassen sie sich vergessen; über den "
+            "Namen). Ein Normteil mit Norm im Bauteilnamen ist nur als Zukaufteil gemessen; <b>Doch Fertigungsteil</b> "
+            "misst es seit 0.9.646 aus seiner STEP-Datei <b>nach</b> (nur diesen Körper, voll, einige Sekunden mit "
+            "Fortschritt) und setzt die Messung ein, Stückzahl, Werkstoff und Artikelnummer bleiben. Ist die Datei "
+            "nicht mehr da oder misst sie nicht, bleibt das Teil Zukaufteil (Meldung <i>Nachmessung aus der "
+            "STEP-Datei nicht möglich</i>). "
+            "<b>Lernen</b>: Was du hier annimmst oder zurücknimmst, merkt sich das Programm je Kunde, Bauteilname und "
+            "Fingerabdruck der Geometrie (seit 0.9.646, vorher für alle Kunden). Beim nächsten Import für diesen "
+            "Kunden werden genau diese Teile gleich so eingeordnet, der Grund nennt Datum und Herkunft (<i>wie am "
+            "21.11.2026 (Kunde 10001) von Hand bestätigt</i>). Ein Teil mit gleichem Namen, aber anderer Geometrie "
+            "bleibt wie erkannt. Die Lernzentrale zeigt die gemerkten Entscheidungen unter <i>STEP: "
+            "Zukaufteil/Fertigungsteil</i>, dort lassen sie sich vergessen oder für alle Kunden freigeben; über den "
             "gemeinsamen Ordner gelten sie an allen Plätzen. Unter der Teileliste zeigt die Zeile "
             "<b>Kalkulation</b>, wie viele Teile in welchen Bereich gehen: Rohrlaser-Teile, Bleche/Kantteile und "
             "Dreh-/Frästeile (Zukauf), Normteile/Zukaufteile und <i>ungeklärt (Vorschlag)</i>. Ungeklärte Teile "
@@ -5749,7 +5794,7 @@ def kapitel_step(i):
            "Dreiecksnetzes (je nach Datei 2 bis 13 % der Zeit), etwa 90 % der gespeicherten 3D-Daten, Arbeitsspeicher "
            "bei großen Dateien (z. B. 440 → 354 MB) und vor allem die Zeit im Prüfdialog. Gemessene Zahlen stehen "
            "in <i>docs/performance/schnellimport_2411.md</i> (Werkzeug <i>werkzeuge/schnellimport_vergleich.py</i>).")
-    i.abschnitt("Importanalyse: Kategorien, Konfidenz, Merkmale, ZIP", marke="importanalyse")
+    i.abschnitt("Importanalyse: Kategorien, Erkennung, Merkmale, ZIP", marke="importanalyse")
     i.text("Seit 0.9.425 (Importengine nach dem Vergleich mit Laserhub) zeigt der Prüfdialog oben eine "
            "<b>Schrittleiste</b>: ① Import › ② Analyse › ③ Ergebnis › ④ Kontrolle › ⑤ Korrektur › ⑥ Kalkulation, "
            "mit Dateien, Teilen und den Zahlen der Ampel. Solange etwas gelb oder rot ist, steht der Ablauf bei "
@@ -5763,14 +5808,16 @@ def kapitel_step(i):
             "<b>Kategorie</b> je Teil: Rundrohr, Vierkantrohr, Rechteckrohr, <b>Ovalrohr</b> (Flachoval, "
             "Halbflachoval, Elliptisch – werden jetzt erkannt und dem Profil der Stammdaten zugeordnet), "
             "Sonderprofil, Offenes Profil, Rohrlaser-Baugruppe, Blechteil, Frästeil, Drehteil, Sonstiges Bauteil.",
-            "<b>Konfidenz</b> 0 … 100 %: erklärt die Ampel (grün ab 90 %, gelb 50 … 89 %, rot darunter) mit den "
+            "<b>Erkennung</b> als Wort: <i>sicher</i> (grün), <i>prüfen</i> (gelb) oder <i>unsicher</i> (rot), mit den "
             "Gründen (z. B. „Wandstärke unsicher“, „Gewinde-Vorschlag prüfen“). Unsichere Teile bleiben gelb und "
-            "werden nie unbemerkt übernommen.",
+            "werden nie unbemerkt übernommen. Seit 0.9.646 stehen dort keine Prozentzahlen mehr: die Werte sind "
+            "feste Stufen je Fall und nicht an echten Teilen geeicht, eine Zahl wie „96 %“ täuschte eine Genauigkeit "
+            "vor, die es nicht gibt.",
             "Im Infofeld unter der 3D-Ansicht steht <b>Erkennung:</b> Kategorie, Konfidenz und die erkannten "
-            "Bearbeitungen (z. B. „Vierkantrohr · 90 % sicher · 4 Runde Bohrung, 4 Gewinde (Vorschlag), 1 Gravur“).",
+            "Bearbeitungen (z. B. „Vierkantrohr · sicher · 4 Runde Bohrung, 4 Gewinde (Vorschlag), 1 Gravur“).",
             "Knopf <b>Importanalyse …</b>: Reiter <b>Bauteile</b> (jedes verschiedene Teil mit Anzahl, Kategorie, "
-            "Konfidenz, Profil, Länge, Bearbeitungen, Komplexität; darunter alle <b>Merkmale</b> des gewählten Teils "
-            "mit Lage x ab Ende A, Seite, Abmessung, Orientierung, Schnittlänge, Bearbeitung und Konfidenz), "
+            "Erkennung, Profil, Länge, Bearbeitungen, Komplexität; darunter alle <b>Merkmale</b> des gewählten Teils "
+            "mit Lage x ab Ende A, Seite, Abmessung, Orientierung, Schnittlänge, Bearbeitung und Erkennung), "
             "<b>Baugruppen</b> (Struktur der STEP, gleiche Teile mit Stückzahl, Varianten = gleiches Profil mit anderer "
             "Länge oder Bearbeitung, Schweißverbindungen mit Länge, Materialbedarf je Profil) und <b>Dateien</b> "
             "(alle Befunde des Imports). <b>Bauteilliste als CSV …</b> speichert die Liste.",
@@ -6003,8 +6050,8 @@ def kapitel_step(i):
             "die Messwerte und Konturen aus der STEP bleiben unverändert, Anfangs- und Endschnitt rechnet das "
             "Programm für das gewählte Profil neu.",
             "Ein von Hand gewähltes Profil hat immer Vorrang. Wechselt man im Fenster den Kunden, gelten sofort "
-            "dessen Regeln. Die gewählte Art (Blech, Rohr/Profil, Dreh-/Frästeil) merkt sich das Programm wie bisher "
-            "für alle Kunden.")
+            "dessen Regeln und gemerkte Arten. Die gewählte Art (Blech, Rohr/Profil, Dreh-/Frästeil) merkt sich das "
+            "Programm seit 0.9.646 ebenfalls je Kunde.")
     i.abschnitt("Prüfstatus und Messergebnis als Datei")
     i.text("<i>plausibel</i> = Messung stimmig, <i>prüfen</i> = bitte ansehen, <i>nicht messbar</i> = kein Profil "
            "erkannt. Unsichere Teile sind nicht angehakt.")
@@ -6209,7 +6256,11 @@ def kapitel_step(i):
             "<b>Farben nach Prüfung</b> färbt die Gesamtansicht nach der Geometrieprüfung (grün korrekt, gelb "
             "unsicher, blau reparierbar, rot fehlerhaft, dunkelgrau ausgeschlossene Normteile); auffällige Körper "
             "stehen auch im Baum farbig, und beim Anklicken zeigt das Feld Erkennung Toleranz, Fehler, Reparatur-Probe "
-            "und den Abgleich mit den Prüfwerten des CAD (siehe [[geometriepruefung]]).",
+            "und den Abgleich mit den Prüfwerten des CAD (siehe [[geometriepruefung]]). <b>Farben nach Art</b> "
+            "(seit 0.9.646) färbt die Gesamtansicht nach der Klassifizierung: blau Rohr/Profil, grün Blech/Kantteil, "
+            "gelb Dreh-/Frästeil, dunkelgrau Normteile, <b>orange</b> von Hand geänderte Art, <b>violett</b> "
+            "Näherung aus dem Hüllquader; die Legende steht in der Ansicht. Es gilt immer nur eine der beiden "
+            "Färbungen.",
             "<b>Farben nach Art, Rolle oder Schneidbarkeit</b> (ab 0.9.493, Auswahlfeld neben <i>Konturen nach "
             "Art</i>, Vorgabe Rolle): <i>Rolle</i> färbt Anfangsschnitt (orange) und Endeschnitt (rot) verschieden, "
             "dazu Anschlusskontur, Innenkontur, Durchbruch, Ausschnitt, Freiformkontur und nicht eindeutige Konturen; "
@@ -12253,7 +12304,11 @@ def kapitel_automatik(i):
             "Vorschlag mit mindestens 5 % Abweichung, meldet die Startseite das unter <i>Automatik</i>.")
     i.text("<b>Datei → Lernzentrale …</b> zeigt alles Gelernte: Bereich, Kunde, was gelernt ist und wie weit "
            "(grau = noch beobachtet, z. B. <i>1 von 3</i>). <b>Vergessen</b> nimmt einen markierten Eintrag zurück, "
-           "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag, <b>Kennwerte prüfen …</b> öffnet die "
+           "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag oder eine STEP-Entscheidung, <b>Für alle Kunden "
+           "freigeben</b> macht eine STEP-Entscheidung (Teileart, Zukauf-/Fertigungsteil), die bei einem Kunden "
+           "gelernt ist, für alle Kunden wirksam (seit 0.9.646; Spalte Kunde dann <i>alle Kunden (freigegeben)</i>, "
+           "die Entscheidung des Kunden selbst geht vor; wechseln Sie im Prüfdialog den Kunden, gilt die gelernte Teileart "
+           "des neuen Kunden, von Hand Umgestelltes bleibt), <b>Kennwerte prüfen …</b> öffnet die "
            "Vorschläge der Nachkalkulation zum Freigeben. Mit einem gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]) geht das Gelernte "
            "an alle Kollegen, auch das Vergessen.")
     i.text("<b>Weitere Hinweise aus Ihren Daten</b> (nur Hinweise, nichts ändert sich von selbst):")
@@ -16779,6 +16834,43 @@ def kapitel_zukauf(i):
             "<b>Preise aus CSV …</b> ordnet über die Merkmale zu (<i>Sechskantmutter DIN 934 M10</i> = Artikel mit "
             "Norm ISO 4032, Größe M10).",
             "Festigkeit und Oberfläche zählen nur, wenn beide Seiten sie nennen; Größe und Länge müssen gleich sein.")
+    i.abschnitt("Normteilkatalog (Familien, Größen, Maße)", marke="normteilkatalog")
+    i.text("Seit 0.9.646: Knopf <b>Normteilkatalog …</b> unter Zukaufartikel → Artikel. Der Katalog ist die "
+           "<b>technische Referenz</b> der Normteile; Preis und Lieferant bleiben beim Zukaufartikel. Er ist am Anfang "
+           "leer: das Programm bringt <b>keine Normmaße</b> mit und lädt nichts aus dem Internet. Ändern, Importieren und "
+           "Aliasse pflegen dürfen nur Benutzer mit dem Recht <b>Materialstammdaten</b>.", kurz=True)
+    i.liste("<b>Familie</b> (feste ID <i>NF-000001</i>): Kategorie, Normfamilie (DIN, EN, ISO, Werk), Normnummer, "
+            "Teil/Blatt, Ausgabe, Bezeichnung und die <b>Parameter</b> (z. B. d, l, s) mit Einheit, Toleranz plus/minus "
+            "und Pflicht. Status aktiv, veraltet, ersetzt (mit <i>ersetzt durch</i>) oder gesperrt.",
+            "<b>Variante</b> (feste ID <i>NV-000001</i>): Größe, die Maße je Parameter, Werkstoff, Festigkeit, "
+            "Oberfläche und die Nummer des Zukaufartikels. <b>Maße nur mit Quelle</b> (Norm mit Ausgabe, "
+            "Referenz-STEP, Hersteller), sonst wird nicht gespeichert. Fehlt ein Pflichtmaß, steht die Variante auf "
+            "<i>Maße fehlen</i>, mit allen Pflichtmaßen auf <i>aktiv</i>.",
+            "Unter <b>Varianten der Familie</b> stehen alle Größen mit ihren Maßen; oben filtern Suche, Kategorie, "
+            "Status und <i>nur „Maße fehlen“</i>.",
+            "<b>Alias</b>: andere Schreibweisen, Handelsnamen, Kundenbezeichnungen (Feld unter den Maßen, Knopf "
+            "<i>Alias hinzufügen</i>); die Suche findet sie mit.",
+            "Jede Änderung erhöht die Version des Eintrags und steht im <b>Verlauf …</b> mit altem und neuem Stand, "
+            "Kürzel und Zeit. Der <i>Katalogstand</i> zählt alle Änderungen.",
+            "<b>Aus Zukaufartikeln …</b>: legt aus den Zukaufartikeln vom Typ Normteil Familie und Größe an (ohne "
+            "Maße); vorher eine Liste zum Prüfen.",
+            "<b>Dubletten …</b>: Familien mit gleicher oder gleichwertiger Norm (DIN 933 = ISO 4017) und Varianten "
+            "gleicher Größe. Zusammenführen = den doppelten Eintrag auf <i>ersetzt</i> bzw. <i>veraltet</i> setzen.",
+            "<b>Import …</b> (JSON = ganzer Katalog, CSV = Varianten mit einer Spalte <i>p:Name</i> je Maß): erst eine "
+            "Vorschau mit neu, ändern, gleich und Fehler, übernommen wird nach <b>Übernehmen</b>, fehlerhafte Zeilen "
+            "nie. <b>Export JSON/CSV …</b> schreibt den Katalog als Datei.",
+            "Der Katalog geht wie die Stammdaten über den gemeinsamen Ordner bzw. den Server an alle Plätze.",
+            "<b>Abgleich beim STEP-Import</b>: jedes Teil wird mit dem Katalog verglichen, getrennt nach Name (Norm, "
+            "Größe, Alias) und gemessenen Maßen mit den Toleranzen. Gemessen werden die Parameter <i>d</i> (Haupt- "
+            "bzw. Schaft-Ø), <i>s</i> (Schlüsselweite), <i>m</i> (Mutterhöhe), <i>l_gesamt</i> (Gesamtlänge) und "
+            "<i>d_innen</i> (Bohrung); benenne die Parameter der Familie so, damit sie geprüft werden. Ergebnis als "
+            "Stufe: 1 exakt, 2 geometrisch, 3 kombiniert (Teil wird sicher Normteil mit Norm und Größe aus dem "
+            "Katalog), 4 mehrdeutig oder Name widerspricht den Maßen, 5 nur Formähnlichkeit, 6 kein Treffer (nur "
+            "Hinweis). Maße aus dem Hüllquader ergeben nie 1–3. Das Fenster <i>Klassifizierung …</i> zeigt Stufe, "
+            "Eintrag und Grund.",
+            "Seit 0.9.646 gilt ein Teil, das <b>nur an der Form</b> als Mutter, Schraube oder Kugel erkannt wurde "
+            "(ohne Norm im Namen), als <i>wahrscheinlich</i> statt <i>sicher</i>: es bleibt Normteil, der Hinweis sagt "
+            "aber „ohne Norm und Größe“. Sicher wird es mit einem passenden Katalogeintrag.")
     i.abschnitt("CSV-Import und -Export", marke="zukauf_csv")
     i.liste("<b>CSV exportieren</b>: alle Artikel als Datei für Excel.",
             "<b>CSV importieren …</b>: Vorschau prüfen (grün neu, gelb geändert, rot Fehler), dann <b>Importieren</b>.",

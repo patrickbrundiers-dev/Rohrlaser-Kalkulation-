@@ -30,6 +30,8 @@ from pathlib import Path
 
 HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
+sys.path.insert(0, str(HIER))
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -190,7 +192,7 @@ finally:
 assert nach_zelle == {"kalk": 1, "_kalk": 2}, nach_zelle        # gestaffelt: Basis + Lauf, einmal
 assert zaehler["kalk"] - nach_zelle["kalk"] <= 1, zaehler        # Check: nur noch die Grundwerte-Wirkung
 ok(f"gestaffelter Gewinn: 1 Kalkulation je Änderung, Check ohne zweite für die Auslastung ({zaehler})")
-assert dauer < GRENZE_ZELLE_CHECK, dauer
+assert unter(dauer, GRENZE_ZELLE_CHECK), dauer
 ok(f"Zelle ändern + Check, 200 Positionen gestaffelt: {dauer:.2f} s (Grenze {GRENZE_ZELLE_CHECK} s)")
 mit = repr((s.pos_modell.werte, s.pos_modell.status, s.pos_modell.meterpreise, s._rechnung()))
 alt_merker = rechnen.merker

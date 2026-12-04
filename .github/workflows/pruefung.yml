@@ -3,6 +3,8 @@
 # - postgres: die Tests aus tests/pg_liste.txt gegen PostgreSQL 16 (werkzeuge/pg_testlauf.py, eingebetteter Server
 #   wie im Programm). Läuft wöchentlich, von Hand und bei Pull Requests, die die Datenschicht ändern.
 # - abdeckung: alle Tests mit coverage, Bericht als Artefakt und in der Zusammenfassung (wöchentlich, von Hand).
+#   Zeitgrenzen gelten unter coverage nicht (tests/zeitgrenzen.py). Ist der wöchentliche Lauf rot, legt der Job ein
+#   Issue „Wöchentliche Prüfung rot“ an (oder ergänzt das offene), damit es nicht unbemerkt bleibt (Systemaudit SYS-011).
 # - abhaengigkeiten: pip-audit über requirements.txt und programm/requirements.txt (bekannte Schwachstellen in den
 #   mitgelieferten Paketen; wöchentlich, von Hand und bei Pull Requests, die eine Paketliste ändern – Patrick 02.12.2026).
 # - aenderungen: stellt bei Pull Requests fest, ob Datenschicht oder Paketlisten geändert wurden, damit nur der
@@ -101,6 +103,9 @@ jobs:
     runs-on: ubuntu-24.04
     if: github.event_name != 'pull_request'
     timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: write       # nur für die Meldung bei rotem Wochenlauf
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Python-Pakete
@@ -129,6 +134,21 @@ jobs:
             abdeckung.txt
             abdeckung_html
           retention-days: 30
+      - name: Roter Wochenlauf als Issue melden
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          titel="Wöchentliche Prüfung rot"
+          text="Der wöchentliche Lauf Pruefung/abdeckung ist rot: $LAUF (Systemaudit SYS-011). Rote Tests stehen in der Zusammenfassung des Laufs."
+          nr=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+                 --jq "[.[] | select(.pull_request == null and .title == \"$titel\")][0].number // empty")
+          if [ -n "$nr" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$nr/comments" -f body="$text" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$titel" -f body="$text" > /dev/null
+          fi
 
   abhaengigkeiten:
     runs-on: ubuntu-24.04

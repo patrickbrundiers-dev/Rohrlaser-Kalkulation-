@@ -207,10 +207,12 @@ def artikel_aus(m, benennung, muster=""):
     return b["artikel"], b["bezeichnung"]
 
 
-def anwenden(messwerte, profil=None, einstellungen=None):
+def anwenden(messwerte, profil=None, einstellungen=None, katalog=None):
     """Benennung und Normteile auf die Messwerte anwenden (vor dem Prüfdialog). einstellungen: {step_benennung,
     step_normteile, step_zukauf_begriffe, step_zukauf_gelernt}. Je Körper _artikel_herkunft (Text für den Prüfdialog) und _artikel_unsicher (gelb); eine im
-    Prüfdialog geänderte Nummer (_artikel_hand) bleibt. Ergebnis: Anzahl erkannter Normteile."""
+    Prüfdialog geänderte Nummer (_artikel_hand) bleibt. katalog: Schnappschuss des Normteilkatalogs
+    (normteil_abgleich.katalog_laden); mit ihm bekommt jeder Körper den Abgleich (_katalog), Stufe 1–3 macht ein
+    Normteil sicher (A-2026-007 P2b). Ergebnis: Anzahl erkannter Normteile."""
     e = einstellungen or {}
     p = profil or {}
     benennung = p.get("benennung") or e.get("step_benennung") or BENENNUNGEN[0]
@@ -235,8 +237,9 @@ def anwenden(messwerte, profil=None, einstellungen=None):
             if b["bezeichnung"]:
                 m["_bezeichnung"] = b["bezeichnung"]
         b = normteil(m.get("bauteil"), liste)
-        if b and b.upper() in ("ISO", "DIN", "EN") and zukaufteile.halbzeug_norm(m.get("bauteil")):
-            b = None        # Rohr „… EN 10219“: Halbzeug-Norm, kein Normteil (Paket 1, Patrick 12.11.2026)
+        if b and b.upper() in ("ISO", "DIN", "EN") and zukaufteile.keine_teilenorm(m.get("bauteil")):
+            b = None        # Rohr „… EN 10219“: Halbzeug-Norm, kein Normteil (Paket 1, Patrick 12.11.2026); ebenso
+            #                 allgemeine Normen wie ISO 2768 oder DIN EN ISO 9013 (A-2026-007 B02)
         if not b:       # von der STEP-Messung an der Form erkannt (Kugel, Schraube mit Sechskant; A4 07.11.2026)
             from . import drehfraes
             b = (drehfraes.daten(m) or {}).get("normteil")
@@ -250,7 +253,12 @@ def anwenden(messwerte, profil=None, einstellungen=None):
         zukaufteile.gelernt_anwenden(m, e.get(zukaufteile.GELERNT))
         # Kategorie, Norm, Größe, Grund und Vertrauensstufe (zukaufteile.py); bekannte Norm oder Begriff im Namen
         # macht auch ohne Eintrag in der Normteil-Liste ein Normteil, eine passende Form nur einen Vorschlag
-        if zukaufteile.anwenden(m, eingebaut):
+        normteil_jetzt = zukaufteile.anwenden(m, eingebaut)
+        if katalog:
+            from . import normteil_abgleich
+            normteil_abgleich.anwenden(m, katalog)
+            normteil_jetzt = normteil_jetzt or bool(m.get("_normteil"))
+        if normteil_jetzt:
             n += 1
     from .step import eindeutige_artikel       # Bauteilname mehrfach vergeben: -2, -3 … (sonst nur einer übernommen)
     gueltig = [m for m in messwerte if not m.get("fehler")]

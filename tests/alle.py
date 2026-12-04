@@ -109,6 +109,14 @@ TESTS = [
     ("test_lage_tempo.py", {}),
     ("test_step_gegenprobe_vorab.py", QT),
     ("test_zukaufteile_step.py", QT),
+    ("test_normteil_namen.py", {}),
+    ("test_art_verlauf.py", {}),
+    ("test_klassifizierung.py", {}),
+    ("test_normteil_katalog.py", {}),
+    ("test_normteil_abgleich.py", {}),
+    ("test_step_lernen_v2.py", {}),
+    ("test_unterarten.py", {}),
+    ("test_nachmessung_klasse.py", {}),
     ("test_rohrimport_plan.py", QT),
     ("test_auswahl_3d.py", QT),
     ("test_ausschnitt_tiefe.py", QT),
@@ -261,6 +269,7 @@ def ausfuehren(name, umgebung, coverage):
     befehl = [sys.executable]
     if coverage:
         befehl += ["-m", "coverage", "run", "--parallel-mode", "--source", str(HIER.parent / "programm")]
+        env["RL_COVERAGE"] = "1"        # Zeitgrenzen gelten unter coverage nicht (tests/zeitgrenzen.py, SYS-011)
     start = time.monotonic()
     p = subprocess.run(befehl + [str(HIER / name)], cwd=HIER.parent, env=env, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, text=True, errors="replace")
