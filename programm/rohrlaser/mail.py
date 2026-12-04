@@ -531,6 +531,54 @@ def neuester_teil(text):
     return text[:min(treffer)] if treffer and min(treffer) > 0 else text
 
 
+# A-2026-006 P4: Änderungsmail – die neueste Nachricht ändert eine frühere Anfrage (Menge, Werkstoff, Zeichnung …)
+AENDERUNG = re.compile(r"\b(?:änderung|aenderung|geändert|geaendert|korrigiert|korrektur|ersetzt|anstatt|statt\s+\S+\s+"
+                       r"(?:jetzt|nun|bitte)|bitte\s+(?:ändern|aendern|korrigieren|anpassen)|neue[nr]?\s+(?:menge|"
+                       r"stückzahl|stueckzahl|zeichnung|revision|stand|version)|nicht\s+mehr\s+\d|jetzt\s+(?:doch\s+)?"
+                       r"\d+\s*(?:stk|stück|stueck))", re.I)
+
+
+def verlauf(text):
+    """Der Mailverlauf zerlegt, neueste Nachricht zuerst: [dict(nr, kopf, text, aenderung)] – kopf = die Zeile(n) des
+    Zitat-/Weiterleitungskopfs („Am … schrieb …“, „Von: … Gesendet: …“), bei der neuesten ''; aenderung = Satz mit
+    Änderungs-Signal oder ''."""
+    text = text or ""
+    teile, rest, kopf = [], text, ""
+    while True:
+        treffer = [m for m in (VERLAUF.search(rest), VON_ZEILE.search(rest)) if m and m.start() > 0]
+        if not treffer:
+            break
+        m = min(treffer, key=lambda m: m.start())
+        teile.append((kopf, rest[:m.start()]))
+        kopf, rest = m.group(0).strip(), rest[m.end():]
+        if len(teile) > 50:
+            break
+    teile.append((kopf, rest))
+    zusammen = []           # „-----Ursprüngliche Nachricht-----“ direkt über „Von: … Gesendet:“ ist ein Kopf
+    for k, t in teile:
+        if zusammen and zusammen[-1][0] and not zusammen[-1][1].strip(" -_\r\n\t"):
+            k = zusammen.pop()[0] + " " + k
+        zusammen.append((k, t))
+    teile = zusammen
+    out = []
+    for i, (k, t) in enumerate(teile):
+        a = AENDERUNG.search(t)
+        satz = ""
+        if a:
+            anfang = max(t.rfind("\n", 0, a.start()), t.rfind(". ", 0, a.start()) + 1, 0)
+            ende = min([x for x in (t.find("\n", a.end()), t.find(". ", a.end())) if x >= 0] or [len(t)])
+            satz = " ".join(t[anfang:ende].split())[:160]
+        out.append(dict(nr=i + 1, kopf=k[:160], text=t.strip(), aenderung=satz))
+    return [x for x in out if x["text"] or x["nr"] == 1]
+
+
+def aenderungsmail(text):
+    """Satz der neuesten Nachricht, mit dem sie eine frühere Anfrage ändert („statt 10 jetzt 12 Stück“), oder ''.
+    Nur wenn ein Verlauf darunter steht (sonst ist es die erste Anfrage)."""
+    v = verlauf(text)
+    return v[0]["aenderung"] if len(v) > 1 else ""
+
+
 def termin(text, heute=None):
     """Wunschtermin aus dem Text: ('Kalenderwoche', '46/2026'), ('Lieferdatum', '2026-11-20'), ('Wochen', '3') bzw.
     ('Arbeitstage', '10') und der gefundene Satz, oder (None, None, '') wenn keiner oder mehrere verschiedene genannt
@@ -616,13 +664,43 @@ def werkstoff(text, werkstoffe, vorgabe=None):
     return _werkstoff(text, werkstoffe, vorgabe)
 
 
+# A-2026-006 P4 (W3): ein ausgeschlossener Werkstoff („nicht 1.4571“, „statt S235“, „kein V2A“) ist kein Kandidat
+AUSSCHLUSS = re.compile(r"(?:\bnicht|\bkein(?:e[nm]?)?|\bstatt|\banstatt|\banstelle(?:\s+von)?|\bohne|\bbisher|"
+                        r"\bvorher|\balt)\s*[(:„\"']?\s*$", re.I)
+# A-2026-006 P4 (W4): nur die Werkstoffgruppe genannt („Material: Edelstahl“) = mehrdeutig, das Programm wählt nicht
+GRUPPE_WORT = re.compile(r"(?<![\w])(edelstahl(?:\s+rostfrei)?|nirosta|rostfrei(?:er\s+stahl)?|inox|baustahl|"
+                         r"schwarzstahl|stahl\s+schwarz|aluminium|alu|messing|kupfer)(?![\w])", re.I)
+_GRUPPE_KATEGORIE = {"edelstahl": "Edelstahl", "nirosta": "Edelstahl", "rostfrei": "Edelstahl", "inox": "Edelstahl",
+                     "baustahl": "Stahl", "schwarzstahl": "Stahl", "stahl": "Stahl", "aluminium": "Aluminium",
+                     "alu": "Aluminium", "messing": "Buntmetall", "kupfer": "Buntmetall"}
+
+
+def _ausgeschlossen(text, start):
+    return bool(AUSSCHLUSS.search((text or "")[max(0, start - 25):start]))
+
+
+def werkstoff_gruppe(text, werkstoffe):
+    """(Gruppenwort, [Werkstoff-IDs der Gruppe]) für „Edelstahl“, „Alu“, „Baustahl“ … oder ("", [])."""
+    for m in GRUPPE_WORT.finditer(text or ""):
+        if _ausgeschlossen(text, m.start()):
+            continue
+        k = _GRUPPE_KATEGORIE.get(m.group(1).lower().split()[0].replace("rostfreier", "rostfrei"))
+        ids = sorted(w["werkstoff_id"] for w in werkstoffe or () if w.get("werkstoff_id") and w.get("kategorie") == k
+                     and not w.get("archiviert"))
+        if ids:
+            return m.group(1), ids
+    return "", []
+
+
 def _werkstoff(text, werkstoffe, vorgabe=None):
     zeilen = [w for w in werkstoffe or () if w.get("werkstoff_id")]
     treffer, worte = [], []
     from . import werkstoff_namen
-    kandidaten = [mt.group(1) for mt in WERKSTOFF_TOKEN.finditer(text or "")]
-    kandidaten += [n for n in werkstoff_namen.eigene_namen()        # MAT-015: eigene Namen wie „RSt37-2“
-                   if n not in kandidaten and re.search(rf"(?<![\w.]){re.escape(n)}(?![\w])", text or "", re.I)]
+    kandidaten = [mt.group(1) for mt in WERKSTOFF_TOKEN.finditer(text or "") if not _ausgeschlossen(text, mt.start())]
+    for n in werkstoff_namen.eigene_namen():        # MAT-015: eigene Namen wie „RSt37-2“
+        mt = re.search(rf"(?<![\w.]){re.escape(n)}(?![\w])", text or "", re.I)
+        if n not in kandidaten and mt and not _ausgeschlossen(text, mt.start()):
+            kandidaten.append(n)
     for wort in kandidaten:
         t = _norm(wort)
         t = _norm(WERKSTOFF_KURZ.get(t, t))
@@ -639,7 +717,8 @@ def _werkstoff(text, werkstoffe, vorgabe=None):
             worte.append(wort)
             treffer.append(set(passend))
     if not treffer:
-        return None, "", []
+        wort, ids = werkstoff_gruppe(text, zeilen)
+        return (None, wort, ids) if wort else (None, "", [])
     alle = set().union(*treffer)
     if len(alle) == 1:
         return next(iter(alle)), worte[0], sorted(alle)

@@ -2331,6 +2331,10 @@ def kapitel_angebote(i):
             "ältere bleibt als <i>Teil (alt).stp</i> liegen, wird nicht importiert und wandert mit in den "
             "Angebotsordner. Kommt ein Nachtrag erst, wenn die Anfrage schon ein Angebot ist, sagt die Startseite "
             "<i>Nachtrag zu Angebot …</i> – dann das Angebot von Hand anpassen.",
+            "<b>Änderungsmail</b> (seit 0.9.650): Ändert die neueste Nachricht über einem zitierten Verlauf die "
+            "Anfrage (<i>bitte statt 10 jetzt 12 Stück</i>, <i>neue Zeichnung</i>, <i>bitte korrigieren</i>), steht in "
+            "den Hinweisen <i>Änderung zur früheren Anfrage: „…“ – es gelten die Angaben der neuesten Nachricht, bitte "
+            "Positionen prüfen</i>.",
             "<b>Kunde</b>: Die Absenderadresse wird mit dem Feld <i>E-Mail</i> der Kunden verglichen ([[kunden]]) – "
             "erst genau, dann nur die Domain (<i>@kunde.de</i>). Bei Freemail-Adressen (gmail, web.de, gmx …) zählt "
             "nur die genaue Adresse; passt eine Domain zu mehreren Kunden, entscheidet das Programm nicht. Mails "
@@ -3230,14 +3234,27 @@ def kapitel_angebot(i):
             "<b>Einnietmuttern aus der Geometrie</b>: Hat das Teil Sechskantlöcher (aus dem STEP-Import oder im "
             "Rohr- bzw. Blech-Editor als Polygon) oder Senkungen, schlägt das Programm <i>Einnietmuttern setzen</i> "
             "vor, Menge = Sechskantlöcher + Senkungen je Teil (Herkunft z. B. „Erkannt: Geometrie 4 Sechskantlöcher, "
-            "2 Senkungen“). In <i>Bohrungen prüfen</i> abgelehnte Senkungen zählen nicht. Die Zusatzarbeit (Beispiel "
+            "2 Senkungen (nicht vom Kunden gefordert)“). In <i>Bohrungen prüfen</i> abgelehnte Senkungen zählen nicht. Die Zusatzarbeit (Beispiel "
             "0,60 € je Mutter, Kategorie Montage) legt das Programm einmalig an; bitte den Preis prüfen. Gibt es eine "
             "andere aktive Zusatzarbeit mit „Nietmutter“ im Namen oder in den Erkennungswörtern, wird diese "
             "vorgeschlagen.",
             "Das Feld <i>Oberfläche</i> der Position zählt bewusst nicht: es beschreibt die gekaufte Stange und steckt "
             "schon im Materialpreis.",
             "Neue Dateien bekommen Erkennungswörter für Feuerverzinken, Galvanisch verzinken, Pulverbeschichten, "
-            "Strahlen und Entgraten; bestehende Dateien bekommen sie einmalig nur dort, wo das Feld leer ist.")
+            "Strahlen und Entgraten; bestehende Dateien bekommen sie einmalig nur dort, wo das Feld leer ist.",
+            "<b>Anforderungen aus der Anfrage</b> (seit 0.9.649): Das Programm liest jede Nennung als Anforderung. "
+            "<i>Bitte nur Pos. 2 feuerverzinken</i> wird <i>＋ Feuerverzinken (nur Pos. 2) ?</i> – die Positionsnummern "
+            "des Kunden entscheiden Sie selbst; <i>nur MG-02 strahlen</i> bekommt nur das Teil MG-02. <i>Optional</i>, "
+            "<i>alternativ</i> oder <i>bitte mit anbieten</i> ergibt <i>(optional)</i>. RAL-Farbe, Schichtdicke (µm), "
+            "Gewinde und innen/außen gehören zu dem Verfahren im selben Satzteil (<i>Pos. 1 und 3 verzinkt, Pos. 2 "
+            "pulverbeschichtet RAL 9010</i>).",
+            "<b>Anforderung nicht zugeordnet</b> (seit 0.9.649): Nennt die Anfrage ein Verfahren, für das es keine "
+            "Zusatzarbeit gibt (<i>lackiert RAL 9005</i>, <i>eloxiert</i>), schlägt das Programm nicht still eine andere "
+            "vor (<i>lackiert</i> ist kein Pulverbeschichten, auch wenn das Wort in deren Erkennungswörtern steht), "
+            "sondern meldet es im Importbericht und in den Hinweisen der Anfrage: <i>Anforderung nicht zugeordnet: "
+            "Lackieren RAL 9005 (keine Zusatzarbeit im Katalog, ähnlich: Pulverbeschichten)</i>. Ebenso, wenn mehrere "
+            "Zusatzarbeiten passen (<i>verzinken</i>: Feuerverzinken oder Galvanisch verzinken). Legen Sie eine "
+            "Zusatzarbeit mit passendem Namen an (z. B. <i>Nasslackieren</i>), wird sie künftig vorgeschlagen.")
     i.abschnitt("Verbindungselemente, Gewicht und Varianten", marke="verbindungselemente")
     i.text("Schrauben, Muttern, Bolzen und Einpressmuttern unter den <i>Zukaufteilen</i> einer Position ergeben gelbe "
            "Vorschläge für die Montage; im Satz in 3D und im Editor der Schweißbaugruppe stehen Gewicht, Schwerpunkt "
@@ -7145,7 +7162,10 @@ def kapitel_optimieren(i):
             "Vorwahl nach dem EK-Einkauf. Weicht eine Vorbelegung ab, ist das Feld gelb und der Tooltip zeigt "
             "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
             "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
-            "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht.",
+            "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht. "
+            "Seit 0.9.650: ein ausgeschlossener Werkstoff zählt nicht (<i>1.4301 (nicht 1.4571!)</i>, <i>statt S235 "
+            "jetzt 1.4301</i>, <i>kein V2A</i>); steht nur die Gruppe da (<i>Material: Edelstahl</i>, <i>Alu</i>), "
+            "nennt der Hinweis <i>„Edelstahl“ nicht eindeutig (1.4301, 1.4307 …) – bitte wählen</i>.",
             "<b>Herkunft der Werte</b> (seit 0.9.647) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
             "alle gelesenen Angaben, nicht nur die geltende. Der Tooltip der Spalte <i>Erkennung</i> zeigt je Feld "
             "den geltenden Wert mit Quelle, wie sicher er ist (<i>sicher</i>, <i>bitte prüfen</i>, <i>mehrdeutig</i>, "
@@ -7155,6 +7175,23 @@ def kapitel_optimieren(i):
             "Es gilt: von Hand vor Anfrageformular-Tabelle vor Zeile/E-Mail vor Zeichnung (Stückzahl) bzw. von Hand "
             "vor Anfrageformular vor Zeichnung vor E-Mail vor STEP vor EK-Einkauf (Werkstoff). Die Herkunft wird mit "
             "der Position gespeichert.",
+            "<b>Anfragetabellen mit Satzbezug und Revision</b> (seit 0.9.648) Das Programm liest auch Tabellenköpfe "
+            "über zwei Zeilen (<i>Menge</i> über <i>je BG</i>, <i>Anzahl</i> über <i>BG</i>, <i>Menge</i> über "
+            "<i>gesamt</i>) und Köpfe aus getrennten Stücken (<i>Artikel</i> + <i>Nr.</i>). Menge je Satz/Baugruppe, "
+            "Anzahl Sätze und Gesamtmenge sind eigene Werte: Eine Gesamtmenge gilt (sicher); steht nur die Menge je "
+            "Satz/Baugruppe da, wird sie gelb übernommen mit dem Hinweis <i>(4 je Satz/BG × 5 = 20 gesamt?)</i>; passt "
+            "die Gesamtmenge nicht zu je Satz × Anzahl, ist die Menge gelb. Eine Spalte <i>Rev.</i>/<i>Index</i> "
+            "ordnet Zeilen derselben Artikel-Nr. der Datei mit derselben Revision zu (<i>4711_REV02</i> ↔ Index 02); "
+            "nennt die Tabelle eine andere Revision als die Datei, ist die Menge gelb mit <i>Revision laut Tabelle …, "
+            "Datei …</i>. Alle drei Werte stehen in <b>Herkunft der Werte …</b>.",
+            "<b>Anfrageprüfer</b> (seit 0.9.651) Über der Liste steht unter der Erkennung eine Zusammenfassung der "
+            "Anfragewerte, z. B. <i>Anfrage: 12 Positionen · 9 mit sicherer Menge · 2 ohne Menge · 1 Widerspruch "
+            "offen</i>. Die Auswahl rechts daneben filtert die Teile: <b>Alle</b>, <b>Prüfen</b> (gelb oder "
+            "mehrdeutig), <b>Widerspruch</b> (Quellen nennen Verschiedenes), <b>Fehlt</b> (keine Menge gefunden), "
+            "<b>Bestätigt</b> (von Hand oder mit <i>Passt</i>). Stehen bei angehakten Teilen noch Widersprüche bei "
+            "Stückzahl, Werkstoff oder Revision, übernimmt das erste <b>Übernehmen</b> nicht, sondern nennt sie oben "
+            "rot und zeigt nur diese Teile; prüfen Sie sie (oder <i>Passt</i> je Teil) – ein zweites "
+            "<b>Übernehmen</b> übernimmt sie so, wie sie stehen. Gesperrt wird nichts.",
             "<b>Importbericht je Datei</b> (seit 0.9.294): Der Bericht nach dem Übernehmen beginnt mit einer "
             "Zusammenfassung je STEP-Datei: Zahl der Körper, Arten (Rohre, Bleche, Kantteile, Zukaufteile …), "
             "übernommen und nicht übernommen, wie sicher die Erkennung war, Ergebnis der 3D-Gegenprobe, Auffälligkeiten "
@@ -12398,7 +12435,10 @@ def kapitel_automatik(i):
             "<b>Kundenvorgaben</b> (Werkszeugnis 3.1, Verpackung, Lieferbedingung, Liefertermin, Toleranz, Erstmuster, "
             "Kennzeichnung, Oberfläche) und Zusatzarbeiten aus. <b>Als Angebotsentwurf anlegen</b> legt daraus ein "
             "neues Angebot an; Vorgaben und unklare Angaben stehen in der Bemerkung, Zusatzarbeiten als gelbe "
-            "Vorschläge. Eine eingefügte lange Anfrage im Fragefeld wird ebenso ausgelesen.",
+            "Vorschläge. Eine eingefügte lange Anfrage im Fragefeld wird ebenso ausgelesen. Seit 0.9.650 prüft das "
+            "Programm jeden gelesenen Wert gegen Einheiten und Stammdaten: Länge über 12,5 m, eine nicht ganzzahlige "
+            "Menge oder eine Menge des Sprachmodells, die zugleich ein Maß der Zeile ist (<i>40</i> bei <i>QR "
+            "40x40x3</i>), wird nicht übernommen; die Bemerkung nennt <i>Bitte prüfen (…): …</i>.",
             "<b>Zeichnungen und Freitext</b>: Beim Import liest das Sprachmodell Zusatzarbeiten aus Bemerkungen und "
             "Zeichnungstext (nur Namen aus dem Katalog Zusatzarbeiten, Herkunft <i>KI: …</i>) und vergleicht Außenmaß, "
             "Wandstärke, Länge und Werkstoff der Zeichnung mit der Position. Jeder Wert des Modells muss wörtlich im "

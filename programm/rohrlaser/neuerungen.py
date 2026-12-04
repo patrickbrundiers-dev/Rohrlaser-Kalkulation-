@@ -21,6 +21,40 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.651", "<b>STEP-Prüfdialog als Anfrageprüfer (A-2026-006, Paket P5)</b>: Oben steht eine Zusammenfassung der "
+                "Anfragewerte (<i>12 Positionen · 9 mit sicherer Menge · 2 ohne Menge · 1 Widerspruch offen</i>), "
+                "eine Auswahl filtert die Teile nach <i>Prüfen</i>, <i>Widerspruch</i>, <i>Fehlt</i> und "
+                "<i>Bestätigt</i>. Offene Widersprüche bei Stückzahl, Werkstoff oder Revision nennt das erste "
+                "<i>Übernehmen</i> rot und zeigt nur diese Teile; das zweite <i>Übernehmen</i> (oder <i>Passt</i> je "
+                "Teil) bestätigt sie – nichts wird gesperrt (siehe [[anfrage_import]]).",
+     "Prüfdialog: Filter Prüfen/Widerspruch/Fehlt, Zusammenfassung, Widersprüche einmal bestätigen"],
+    ["0.9.650", "<b>Anfragen: Werkstoff-Ausschluss, Änderungsmail und geprüfte Werte (A-2026-006, Paket P4)</b>: "
+                "<i>1.4301 (nicht 1.4571!)</i> oder <i>statt S235 jetzt 1.4301</i> ergibt 1.4301; steht nur "
+                "<i>Edelstahl</i> oder <i>Alu</i> da, wählt das Programm nicht, sondern fragt mit den passenden "
+                "Werkstoffen nach. Ändert die neueste Mail eine frühere Anfrage (<i>statt 10 jetzt 12 Stück</i>), "
+                "nennen die Hinweise den Satz. Gelesene Werte werden gegen Einheiten und Stammdaten geprüft (Länge, "
+                "ganzzahlige Menge, Menge des Sprachmodells nicht gleich einem Maß), unplausible nicht übernommen. "
+                "Neues Werkzeug <i>werkzeuge/anfrage_kennzahlen.py</i> zählt je Feld richtig, falsch-sicher, gelb, "
+                "fehlt (siehe [[anfragen_seite]]).",
+     "Anfragen: „nicht 1.4571“, nur „Edelstahl“, Änderungsmail und geprüfte Werte"],
+    ["0.9.649", "<b>Zusatzarbeiten aus der Anfrage als Anforderungen (A-2026-006, Paket P3)</b>: <i>Bitte nur Pos. 2 "
+                "feuerverzinken</i> wird <i>＋ Feuerverzinken (nur Pos. 2) ?</i>, <i>optional gestrahlt</i> wird "
+                "<i>＋ Strahlen (optional) ?</i>, <i>nur MG-02 …</i> gilt nur für MG-02. RAL-Farbe, Schichtdicke und "
+                "innen/außen gehören zum Verfahren im selben Satzteil. Ein Verfahren ohne passende Zusatzarbeit "
+                "(<i>lackiert RAL 9005</i>) wird nicht mehr still als Pulverbeschichten vorgeschlagen, sondern als "
+                "<i>Anforderung nicht zugeordnet</i> im Importbericht und in den Anfrage-Hinweisen gemeldet; ebenso "
+                "<i>verzinken</i>, wenn Feuer- und galvanisch Verzinken in Frage kommen. Einnietmuttern aus der "
+                "Geometrie tragen den Zusatz <i>nicht vom Kunden gefordert</i> (siehe [[zusatz_erkennen]]).",
+     "Zusatzarbeiten: Umfang, optional und nicht zugeordnete Anforderungen aus der Anfrage"],
+    ["0.9.648", "<b>Anfragetabellen: Menge je Satz/Baugruppe, Gesamtmenge und Revision (A-2026-006, Paket P2)</b>: "
+                "Tabellenköpfe über zwei Zeilen (<i>Menge</i> über <i>je BG</i>, <i>Menge</i> über <i>gesamt</i>) und "
+                "aus getrennten Stücken (<i>Artikel</i> + <i>Nr.</i>) werden erkannt. Steht eine Gesamtmenge in der "
+                "Tabelle, gilt sie; steht nur die Menge je Satz/Baugruppe da, ist die Stückzahl gelb mit der "
+                "Gesamtmenge als Hinweis; passt beides nicht zusammen, ebenfalls gelb. Gibt es dieselbe Artikel-Nr. in "
+                "mehreren Revisionen, ordnet die Spalte <i>Rev.</i>/<i>Index</i> jede Zeile der passenden Datei zu; "
+                "eine andere Revision als in der Datei macht die Menge gelb. Bisher wurde in solchen Tabellen die Menge "
+                "je Baugruppe als sichere Stückzahl übernommen (siehe [[anfrage_import]]).",
+     "Anfragetabellen: Menge je Satz/BG, Gesamtmenge und Revision richtig zugeordnet"],
     ["0.9.647", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
                 "Revision merkt sich das Programm jetzt alle gelesenen Angaben mit Quelle und Fundstelle, nicht nur die "
                 "geltende: Anfrageformular, Zeile, E-Mail, Zeichnung, Werkstoff aus der STEP und EK-Vorwahl. Der "

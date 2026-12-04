@@ -351,6 +351,46 @@ Freigabe Patrick 03.12.2026: alle Empfehlungen (P0–P5, F1–F6 wie empfohlen).
   aufklappbaren Einzelheiten. Die Messwerte bleiben die Grundlage der Kalkulation; `gilt()` stimmt mit ihnen überein
   (Test `tests/test_anfrage_befund.py`). Abweichung vom Plan: die Wege E14–E16 (Geometrie, Zusatzarbeiten,
   Zeichnungshinweise) kommen mit P3 in das Modell, weil P3 die Zusatzarbeiten ohnehin als Anforderungen neu fasst.
+- **P2** (0.9.648): Anfragetabellen. Zweizeilige Köpfe (`formular._kopf`: Zeile ohne Ziffern aus kurzen Stücken unter
+  einer Kopfzeile, übereinander stehende Stücke werden ein Kopf, nur wenn das mehr Spalten ergibt) und Köpfe aus
+  getrennten Stücken (`_stuecke_verbinden`: „Artikel“ + „Nr.“, „Menge“ + „(Stk)“). Neue Spalten `menge_je`,
+  `anzahl_saetze`, `menge_gesamt` (F4): Gesamtspalte gilt sicher, nur je Satz/BG = gelb mit „× n = gesamt?“, je × Anzahl
+  ≠ gesamt = gelb. Revisionsspalte: `_teil_zu_zeile` ordnet bei gleicher Artikel-Nr. über die Revision zu, eine
+  abweichende Revision macht die Menge gelb. Im Befund (P1-Modell) die Felder `menge_je`, `anzahl_saetze`,
+  `menge_gesamt` und Revision aus der Tabelle (Rang nach Importprofil und Dateiname). Test `tests/test_anfrage_p2.py`;
+  Prüfskript unverändert 32 von 36 (die offenen Fälle Z4, Z5, W3, W4 gehören zu P3/P4).
+- **P3** (0.9.649): Baustein `programm/rohrlaser/anforderungen.py`: jede Nennung als Anforderung mit Art
+  (gefordert/optional/nicht gefordert/Zustand), Umfang (Pos., Artikel „nur MG-02“, innen/außen), Parameter (RAL, µm,
+  Gewinde, Anzahl, je Satzteil) und Verfahren (`VERFAHREN`, an der Wortform erkennbar). Ein Erkennungswort eines anderen
+  Verfahrens als dem der Zusatzarbeit („lackiert“ bei Pulverbeschichten) und ein Wort ohne Verfahren („RAL“) neben einem
+  anderen Verfahren zählen nicht; das Verfahren wird „Anforderung nicht zugeordnet“ (Importbericht, Anfrage-Hinweise,
+  `arbeitsgaenge['unbekannt']`), ebenso bei mehreren passenden Zusatzarbeiten. `zusatz_erkennung.treffer` nutzt
+  denselben Leser, damit Positionen, Mail und Zeichnung gleich entscheiden. Wege E14–E16 im Befund
+  (`anfrage_befund.zusatz_befund`, Feld „zusatz“; Geometrie „nicht vom Kunden gefordert“). Positionsnummern des Kunden
+  filtern nicht (unsere Positionen sind anders nummeriert), sie stehen als Umfang am Vorschlag. Test
+  `tests/test_anfrage_p3.py`; Prüfskript 34 von 36 (offen W3/W4 → P4).
+- **P4** (0.9.650): Werkstoff aus Mail/Formular: ausgeschlossene Werkstoffe („nicht 1.4571“, „statt S235“, „kein V2A“,
+  `mail.AUSSCHLUSS`) zählen nicht (W3); nur eine Gruppe („Edelstahl“, „Alu“, „Baustahl“, `mail.werkstoff_gruppe`) ergibt
+  (None, Wort, Werkstoffe der Kategorie) = Rückfrage (W4). Mailverlauf strukturiert (`mail.verlauf`: neueste Nachricht,
+  Vorgänger mit Zitatkopf, Änderungs-Signal je Nachricht; `mail.aenderungsmail` → Hinweis in der Anfrage). Werte aus
+  Regeln und Sprachmodell gegen Einheiten/Stammdaten (`ki_auslesen.werte_pruefen`: Länge 1…12.500 mm, Menge ganzzahlig
+  1…100.000, KI-Menge ≠ Maß der Zeile, Profil in den Stammdaten, Werkstoff eindeutig); unplausible Werte werden
+  entfernt, Gründe in der Bemerkung des Entwurfs. Kennzahlen je Feld (`werkzeuge/anfrage_kennzahlen.py`, Referenzfälle
+  `tests/daten/a2026006_faelle.json`, 20 erfundene Fälle): richtig/falsch-sicher/gelb/fehlt/zu viel, Ende mit Fehler
+  bei falsch-sicher > 0; heute 0. Prüfskript 36 von 36. Offen nach F6: Patricks anonymisierte Fälle in dieselbe Datei;
+  die Schattenauswertung auf echten Anfragen läuft weiter lokal mit `werkzeuge/trefferquote_anfragen.py` (kein
+  Hochladen). Lernen je Feld mit Freigabe bleibt beim vorhandenen Anfrage-Lernen (Bearbeiter/Sachgebiet, Freigabe in
+  der Anfrageverwaltung); ein eigenes Lernen je Erkennungsfeld wäre ein neuer Auftrag, weil es Regeln ohne Patricks
+  Blick verändern würde.
+- **P5** (0.9.651): STEP-Prüfdialog als Anfrageprüfer. Zusammenfassung der Anfragewerte in der Erkennungszeile
+  (`anfrage_befund.zusammenfassung`: Positionen, sichere Menge, ohne Menge, Werkstoffkonflikte, offene Widersprüche,
+  unklare Revisionen), Filter Alle/Prüfen/Widerspruch/Fehlt/Bestätigt (`klassen`, zusammen mit „Nur zu prüfende“).
+  F5: offene Widersprüche bei angehakten Teilen (`offene_widersprueche`) hält das erste „Übernehmen“ an (Hinweis rot,
+  Filter Widerspruch, „Übernehmen und PDF/fertigstellen“ zurückgesetzt), das zweite übernimmt; „Passt“ je Teil
+  bestätigt ebenfalls. Kein Sperren. Test `tests/test_anfrage_p5.py`; die 44 Tests mit dem Prüfdialog laufen
+  unverändert. Qualitätsbericht: `A-2026-006_qualitaetsbericht.md`. Nicht umgesetzt (bewusst): fehlende
+  Zeichnungen/STEP und nicht zugeordnete Anhänge stehen weiter in der Anfrageverwaltung (A-2026-004), nicht im
+  STEP-Prüfdialog; Kandidatenauswahl je Wert bleibt bei den vorhandenen Auswahllisten (Werkstoff, Profil).
 
 ## Anhang: Ausgabe des Prüfskripts (Stand `9cf780f`)
 

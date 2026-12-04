@@ -326,14 +326,15 @@ def stueck_aus(formulare, namen, info=None):
     gesamt, alle = {}, {}
     for f in formulare or ():
         quelle = f.get("datei") or (f.get("quelle") or "")[4:] or ("E-Mail" if f.get("mail") else "Formular")
-        tab = stueck_tabelle(f.get("tabelle") or [], namen)      # Tabelle über die Lage (31.10.2026) geht vor
+        tab_info = {}
+        tab = stueck_tabelle(f.get("tabelle") or [], namen, tab_info)   # Tabelle über die Lage (31.10.2026) geht vor
         # Zeilenlogik nur für Teile ohne Tabellenzeile: in der Zeile stehen sonst auch „4x M8“ und Staffeln
         fund = {}
         zeilen = {n: w for n, w in stueckzahlen(f.get("text"), namen, f.get("ocr", False),
                                                 f.get("unsicher", ()), info=fund).items() if n not in tab}
         for n, w in list(tab.items()) + list(zeilen.items()):
-            stelle = dict(fund.get(n) or {}, quelle=quelle) if n in zeilen else dict(quelle=quelle, zeile="Tabelle",
-                                                                                     weg="tabelle")
+            stelle = dict(fund.get(n) or {}, quelle=quelle) if n in zeilen else dict(
+                {k: v for k, v in (tab_info.get(n) or {}).items() if v}, quelle=quelle, zeile="Tabelle", weg="tabelle")
             alle.setdefault(n, []).append((w, stelle))
             if n not in gesamt or (w[1] and not gesamt[n][1]):
                 gesamt[n] = w
@@ -408,6 +409,10 @@ def stueck_setzen(messwerte, stueck, info=None):
                     m["_stueck_fundstelle"] = x["quelle"] + (f": „{x['zeile']}“" if x.get("zeile") else "")
                 if x.get("weg"):        # A-2026-006 P1: Weg für anfrage_befund (tabelle/name/grundnummer)
                     m["_stueck_weg"] = x["weg"]
+                if x.get("bezug"):      # A-2026-006 P2 (F4): je Satz/BG, Anzahl, Gesamt für anfrage_befund
+                    m["_stueck_bezug"] = x["bezug"]
+                if x.get("revision"):   # A-2026-006 P2: Revisionsspalte der Tabelle
+                    m["_stueck_revision"] = x["revision"]
                 if x.get("anders"):
                     m["_stueck_widerspruch"] = "; ".join(x["anders"])
                     m["_stueck_formular"] = False
@@ -440,6 +445,13 @@ SPALTEN = (   # Reihenfolge = Vorrang (Material-Nr. ist eine Artikelnummer, Mate
     ("werkstoff", r"werkstoff|material|güte|guete|qualität|qualitaet|grade|werkst\.?|"
                   r"werkst(?:off)?[\s.-]*(?:nr|nummer|no)\.?|(?:material|steel|stahl)[\s-]*(?:grade|güte|guete|qualität)|"
                   r"(?:werkstoff|material)\s*/\s*(?:güte|guete|werkstoff|material|qualität)"),
+    # A-2026-006 P2 (F4): Menge je Satz/Baugruppe, Anzahl Sätze/Baugruppen und Gesamtmenge als eigene Spalten
+    ("menge_gesamt", r"(?:menge|anzahl|stück|stueck|stk\.?|stückzahl|stueckzahl)\s*(?:gesamt|total|insgesamt|ges\.?)|"
+                     r"gesamt[\s-]*(?:menge|anzahl|stück|stueck|stk\.?|stückzahl|stueckzahl)|total\s*qty\.?"),
+    ("menge_je", r"(?:menge|anzahl|stück|stueck|stk\.?|stückzahl|stueckzahl|qty\.?)\s*(?:je|pro|per|/)\s*"
+                 r"(?:satz|set|baugruppe|bg|einheit|ass(?:embly|y)\.?)|(?:stk|stück|stueck)\.?\s*/\s*(?:satz|bg)|"
+                 r"je\s+(?:satz|baugruppe|bg)"),
+    ("anzahl_saetze", r"(?:anzahl|anz\.?)\s*(?:sätze|saetze|sets|baugruppen|bg)|sätze|saetze|sets|baugruppen"),
     ("menge", r"menge|anzahl|stückzahl|stueckzahl|stück|stueck|stk\.?|qty\.?|quantity|anz\.?|bedarf"),
     ("me", r"me|einheit|unit|eh|mengeneinheit"),
     ("revision", r"rev(?:ision)?\.?|index|änderungsindex|aenderungsindex|ä[\s.-]*index"),
@@ -492,13 +504,12 @@ def tabelle(segmente):
     zeilen, out = _zeilen(segmente), []
     i = 0
     while i < len(zeilen):
-        kopf = {}
-        for s in zeilen[i]:
-            if (n := _spalte(s["text"])) and n not in kopf:
-                kopf[n] = s
-        if len(kopf) < 2 or not ({"menge", "artikel"} & set(kopf)):
+        kopf, zeilen_kopf = _kopf(zeilen, i)
+        if not kopf:
             i += 1
             continue
+        if zeilen_kopf == 2:            # zweizeiliger Kopf: die Daten beginnen eine Zeile tiefer
+            i += 1
         spalten = sorted(kopf.items(), key=lambda kv: kv[1]["x0"])
         grenzen = []        # Spaltengrenze = Mitte zwischen Kopfende und nächstem Kopfanfang
         for j, (n, s) in enumerate(spalten):
@@ -509,7 +520,7 @@ def tabelle(segmente):
         while j < len(zeilen):
             z = zeilen[j]
             text = " ".join(s["text"].strip() for s in z)
-            if sum(1 for s in z if _spalte(s["text"])) >= 2:
+            if _kopf_gueltig(_kopf_aus(z)):
                 break               # neuer Tabellenkopf: nächste Tabelle
             if TABELLE_ENDE.match(text):
                 j += 1
@@ -523,8 +534,9 @@ def tabelle(segmente):
                 for wort, mitte in _woerter(s, grenzen):
                     n = next((n for n, lo, hi in grenzen if lo <= mitte < hi), grenzen[-1][0])
                     werte[n] = (werte.get(n, "") + " " + wort).strip()
+            mk = next((k for k in ("menge", "menge_gesamt", "menge_je") if k in kopf), "menge")
             neu = any(werte.get(k) for k in ("pos", "artikel")) or (
-                _menge_zelle(werte.get("menge")) and (aktuell is None or _menge_zelle(aktuell.get("menge"))))
+                _menge_zelle(werte.get(mk)) and (aktuell is None or _menge_zelle(aktuell.get(mk))))
             y1 = max(s["y1"] for s in z)
             if neu or aktuell is None:
                 aktuell = dict(werte, text=text, _y0=min(s["y0"] for s in zeilen[i]), _y1=y1)   # Lage (Stückliste)
@@ -536,6 +548,70 @@ def tabelle(segmente):
                 aktuell["_y1"] = y1
         i = j
     return out
+
+
+_NR_TEIL = re.compile(r"^[\s.-]*(?:nr|nummer|no|number)\.?$|^[(\[].*[)\]]$", re.I)
+_MENGEN_SPALTEN = {"menge", "menge_gesamt", "menge_je"}
+
+
+def _kopf_gueltig(kopf):
+    return len(kopf) >= 2 and bool(({"artikel"} | _MENGEN_SPALTEN) & set(kopf))
+
+
+def _stuecke_verbinden(z):
+    """Kopf aus mehreren Textstücken in einer Zeile (A-2026-006 P2): „Material“ + „-Nr.“, „Artikel“ + „Nr.“, „Menge“ +
+    „(Stk)“ werden ein Kopf, wenn das zweite Stück dicht folgt und nur eine Nummer- oder Einheitenangabe ist bzw. erst
+    zusammen eine Spalte ergibt."""
+    if not z:
+        return []
+    h = max(1.0, sorted(s["y1"] - s["y0"] for s in z)[len(z) // 2])
+    out = [dict(z[0])]
+    for s in z[1:]:
+        a = out[-1]
+        dicht = s["x0"] - a["x1"] <= 1.2 * h
+        zusammen = f"{a['text'].strip()} {s['text'].strip()}"
+        if dicht and (_NR_TEIL.match(s["text"].strip()) or (_spalte(zusammen) and not (_spalte(a["text"])
+                                                                                    and _spalte(s["text"])))):
+            out[-1] = dict(a, text=zusammen, x1=max(a["x1"], s["x1"]), y1=max(a["y1"], s["y1"]))
+        else:
+            out.append(dict(s))
+    return out
+
+
+def _kopf_aus(z):
+    kopf = {}
+    for s in _stuecke_verbinden(z):
+        if (n := _spalte(s["text"])) and n not in kopf:
+            kopf[n] = s
+    return kopf
+
+
+def _kopf(zeilen, i):
+    """Tabellenkopf ab Zeile i: ({Spalte: Textstück}, Anzahl Kopfzeilen 1/2) oder ({}, 0). Zweizeiliger Kopf (A-2026-006
+    P2): steht unter einer Kopfzeile eine Zeile ohne Ziffern aus kurzen Stücken („Menge“ über „je BG“, „Werkstoff“
+    über „-Nr.“), werden die übereinander stehenden Stücke zu einem Kopf, wenn das mehr Spalten ergibt."""
+    eins = _kopf_aus(zeilen[i])
+    zwei = {}
+    def kopfartig(z):       # Kopfzeile: keine Ziffern (Daten/Anschrift), nur kurze Stücke
+        return all(not any(c.isdigit() for c in s["text"]) and len(s["text"].strip()) <= 25 for s in z)
+    if i + 1 < len(zeilen) and (eins or any(_spalte(s["text"]) for s in zeilen[i + 1])) and kopfartig(zeilen[i]):
+        unten = zeilen[i + 1]
+        if kopfartig(unten):
+            oben = [dict(s) for s in zeilen[i]]
+            rest = []
+            for u in unten:
+                o = next((o for o in oben if u["x0"] < o["x1"] and u["x1"] > o["x0"]), None)
+                if o is not None:
+                    o["text"] = f"{o['text'].strip()} {u['text'].strip()}"
+                    o["x0"], o["x1"], o["y1"] = min(o["x0"], u["x0"]), max(o["x1"], u["x1"]), max(o["y1"], u["y1"])
+                else:
+                    rest.append(dict(u))
+            zwei = _kopf_aus(sorted(oben + rest, key=lambda s: s["x0"]))
+    if _kopf_gueltig(zwei) and len(zwei) > len(eins) * (1 if _kopf_gueltig(eins) else 0):
+        return zwei, 2
+    if _kopf_gueltig(eins):
+        return eins, 1
+    return {}, 0
 
 
 def _zwischentitel(z, grenzen):
@@ -584,36 +660,79 @@ def _menge_zelle(t):
     return menge_zahl(w[0]) if w and w[0] else None
 
 
+def _zeilen_rev(z):
+    """Revision aus der Revisionsspalte einer Tabellenzeile ohne „Rev.“/„Index“, sonst ''."""
+    return re.sub(r"^(?:rev(?:ision)?|index|ind)[\s.:_-]*", "", str(z.get("revision") or "").strip(), flags=re.I)
+
+
+def _rev_gleich(z, name):
+    """Revisionsspalte der Zeile und Revision im Dateinamen stimmen überein (führende Nullen und Groß/klein egal)."""
+    from . import artikelnr
+    r, d = _zeilen_rev(z), artikelnr.zerlegen(name).rev
+    return bool(r and d) and r.lstrip("0").lower() == d.lstrip("0").lower()
+
+
 def _teil_zu_zeile(namen, zeilen):
     """{Name: Zeile} – genau gleicher Schlüssel in Artikel/Bezeichnung/Zeile, sonst (F2 a) die Artikel-Nr. der Zeile
     steckt im Namen (MG-01 ↔ MG-01 Stiel.stp), wenn genau ein Name und genau eine Zeile passen."""
+    from . import artikelnr
     out = {}
     schl = {n: k for n in namen if len(k := _schluessel(n)) >= 3}
     for n, k in schl.items():
         treffer = [z for z in zeilen if k in ohne_zeichen(z.get("artikel")) or k in ohne_zeichen(z.get("text"))]
-        if len(treffer) >= 1:
-            out[n] = treffer[0]
+        gleich = [z for z in treffer if _rev_gleich(z, n)]      # A-2026-006 P2: Revisionsspalte entscheidet
+        if gleich or treffer:
+            out[n] = (gleich or treffer)[0]
     for z in zeilen:
         a = ohne_zeichen(z.get("artikel"))
         if len(a) < 3 or any(o is z for o in out.values()):
             continue
         passend = [n for n, k in schl.items() if n not in out and (k.startswith(a) or a in k)]
+        if _zeilen_rev(z):          # A-2026-006 P2: gleiche Artikel-Nr. in mehreren Revisionen – Zeile und Datei
+            rev = [n for n in passend if _rev_gleich(z, n)]     # über die Revision zuordnen (sicher)
+            if len(rev) == 1 and artikelnr.schluessel(rev[0]) == a:
+                out[rev[0]] = dict(z, _grundnummer=True)
+                continue
         andere = [y for y in zeilen if y is not z and len(ohne_zeichen(y.get("artikel"))) >= 3
                   and any(_schluessel(n).startswith(ohne_zeichen(y.get("artikel"))) for n in passend)]
         if len({schl[n] for n in passend}) == 1 and not andere:     # ein Teil (Dateiname und Artikel zählen einmal)
-            from . import artikelnr
             for n in passend:   # 25.11.2026: Rest ist nur Revision/Zusatz (123456_REV02 ↔ 123456) = sicher zugeordnet
                 out[n] = dict(z, _teilweise=artikelnr.schluessel(n) != a, _grundnummer=True)
     return out
 
 
-def stueck_tabelle(zeilen, namen):
-    """Stückzahlen aus Tabellenzeilen: {Name: (Menge, sicher)}; sicher bei Mengenspalte und genau gleichem Namen."""
+def stueck_tabelle(zeilen, namen, info=None):
+    """Stückzahlen aus Tabellenzeilen: {Name: (Menge, sicher)}; sicher bei Mengenspalte und genau gleichem Namen.
+    A-2026-006 P2 (F4): Spalte Gesamtmenge gilt (sicher; passt sie nicht zu je Satz × Anzahl, unsicher); nur je
+    Satz/Baugruppe: diese Menge, unsicher mit Gesamtmenge als Hinweis. Revision der Zeile weicht von der Datei ab:
+    unsicher. info (dict): je Name hinweis, revision, bezug dict(je, anzahl, gesamt)."""
+    from . import artikelnr
     out = {}
     for n, z in _teil_zu_zeile(namen, zeilen).items():
-        menge = _menge_zelle(z.get("menge"))
-        if menge:       # Staffel: erste Menge (staffel_je_teil; Patrick 17.11.2026: sicher erkannt = Stufen anlegen)
-            out[n] = (menge, not z.get("_teilweise"))
+        sicher = not z.get("_teilweise")
+        hinweis = []
+        je, anzahl, gesamt = (_menge_zelle(z.get(k)) for k in ("menge_je", "anzahl_saetze", "menge_gesamt"))
+        menge = gesamt or _menge_zelle(z.get("menge"))
+        bezug = {}
+        if je:
+            bezug = dict(je=je, anzahl=anzahl, gesamt=gesamt or (je * anzahl if anzahl else None),
+                         berechnet=not gesamt)
+            if gesamt and anzahl and je * anzahl != gesamt:
+                sicher = False
+                hinweis.append(f"Gesamtmenge {gesamt} passt nicht zu {je} je Satz/BG × {anzahl}")
+            elif not menge:
+                menge, sicher = je, False
+                hinweis.append(BEZUG_HINWEIS + (f" ({je} je Satz/BG × {anzahl} = {je * anzahl} gesamt?)"
+                                                if anzahl else ""))
+        if not menge:       # Staffel: erste Menge (staffel_je_teil; Patrick 17.11.2026: sicher erkannt = Stufen anlegen)
+            continue
+        rev, datei_rev = _zeilen_rev(z), artikelnr.zerlegen(n).rev
+        if rev and datei_rev and not _rev_gleich(z, n):
+            sicher = False
+            hinweis.append(f"Revision laut Tabelle {rev}, Datei {datei_rev}")
+        out[n] = (menge, sicher)
+        if info is not None:
+            info[n] = dict(hinweis="; ".join(hinweis), revision=rev, **({"bezug": bezug} if bezug else {}))
     return out
 
 
