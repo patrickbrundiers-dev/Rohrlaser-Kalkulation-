@@ -288,6 +288,93 @@ def zusatz_befund(p, katalog, b=None):
     return b
 
 
+# A-2026-006 P5: Prüfdialog als Anfrageprüfer – Filter, Zusammenfassung, Widersprüche vor dem Übernehmen
+FILTER = ("Alle", "Prüfen", "Widerspruch", "Fehlt", "Bestätigt")
+_PRUEF_FELDER = ("menge", "werkstoff", "revision")      # kalkulationsrelevant
+
+
+def klassen(b, geprueft=False):
+    """Filterklassen einer Position: Teilmenge von {"Prüfen", "Widerspruch", "Fehlt", "Bestätigt"}. geprueft = im
+    Prüfdialog mit „Passt“ bestätigt (dann zählt ein Widerspruch als gesehen)."""
+    out = set()
+    for f in _PRUEF_FELDER:
+        st = b.stufe(f) if b is not None else None
+        if st == WIDERSPRUCH and not geprueft:
+            out.add("Widerspruch")
+        elif st == FEHLT:
+            out.add("Fehlt")
+        elif st in (PRUEFEN, MEHRDEUTIG) and not geprueft:
+            out.add("Prüfen")
+        elif st == BESTAETIGT:
+            out.add("Bestätigt")
+    if geprueft:
+        out.add("Bestätigt")
+    if "Widerspruch" in out or "Fehlt" in out:
+        out.add("Prüfen")
+    return out
+
+
+def passt_filter(filt, kl):
+    return filt in (None, "", "Alle") or filt in kl
+
+
+def zusammenfassung(messwerte):
+    """dict(positionen, menge_sicher, ohne_menge, werkstoff_konflikt, widerspruch, revision_offen) über die Teile mit
+    Anfragedaten (ohne Sätze); {} ohne jeden Befund."""
+    z = dict(positionen=0, menge_sicher=0, ohne_menge=0, werkstoff_konflikt=0, widerspruch=0, revision_offen=0)
+    irgendwas = False
+    for m in messwerte or ():
+        if m.get("_saetze"):
+            continue
+        b = aus_messwerte(m)
+        z["positionen"] += 1
+        irgendwas = irgendwas or bool(b.werte)
+        st = b.stufe("menge")
+        if st in (SICHER, BESTAETIGT):
+            z["menge_sicher"] += 1
+        elif st in (None, FEHLT):
+            z["ohne_menge"] += 1 if (st == FEHLT or b.werte) else 0
+        if b.stufe("werkstoff") == WIDERSPRUCH and not m.get("_geprueft"):
+            z["werkstoff_konflikt"] += 1
+        if "Widerspruch" in klassen(b, m.get("_geprueft")):
+            z["widerspruch"] += 1
+        if b.stufe("revision") in (MEHRDEUTIG, WIDERSPRUCH) and not m.get("_geprueft"):
+            z["revision_offen"] += 1
+    return z if irgendwas else {}
+
+
+def zusammenfassung_text(z):
+    """„Anfrage: 12 Positionen · 9 mit sicherer Menge · 2 ohne Menge · 1 Werkstoffkonflikt · 1 Widerspruch“ oder ''."""
+    if not z:
+        return ""
+    teile = [f"{z['positionen']} Positionen", f"{z['menge_sicher']} mit sicherer Menge"]
+    for k, eins, viele in (("ohne_menge", "ohne Menge", "ohne Menge"),
+                           ("werkstoff_konflikt", "Werkstoffkonflikt", "Werkstoffkonflikte"),
+                           ("widerspruch", "Widerspruch offen", "Widersprüche offen"),
+                           ("revision_offen", "Revision unklar", "Revisionen unklar")):
+        if z.get(k):
+            teile.append(f"{z[k]} {eins if z[k] == 1 else viele}")
+    return "Anfrage: " + " · ".join(teile)
+
+
+def offene_widersprueche(messwerte):
+    """[(Teil, Feld-Text, „gilt 10, abweichend 12 (Zeichnung)“)] der Teile mit Widerspruch, die nicht mit „Passt“
+    bestätigt sind – vor dem Übernehmen einmal zu bestätigen (F5: nicht blockieren)."""
+    out = []
+    for m in messwerte or ():
+        if m.get("_saetze") or m.get("_geprueft") or m.get("_uebernehmen") is False:
+            continue
+        b = aus_messwerte(m)
+        for f in _PRUEF_FELDER:
+            if b.stufe(f) != WIDERSPRUCH:
+                continue
+            g = b.gilt(f)
+            anders = ", ".join(f"{w.wert} ({w.quelle or WEG_TEXT.get(w.weg, w.weg)})" for w in b.widersprueche(f))
+            out.append((str(m.get("artikel") or m.get("datei") or ""), FELD_TEXT.get(f, f),
+                        f"gilt {g.wert}, abweichend {anders}"))
+    return out
+
+
 def speicherform(m):
     """dict für positionen.step_merkmale['anfrage_befund'] oder {} ohne Funde."""
     b = aus_messwerte(m)

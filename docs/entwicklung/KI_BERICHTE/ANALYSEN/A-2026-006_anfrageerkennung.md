@@ -382,6 +382,15 @@ Freigabe Patrick 03.12.2026: alle Empfehlungen (P0–P5, F1–F6 wie empfohlen).
   Hochladen). Lernen je Feld mit Freigabe bleibt beim vorhandenen Anfrage-Lernen (Bearbeiter/Sachgebiet, Freigabe in
   der Anfrageverwaltung); ein eigenes Lernen je Erkennungsfeld wäre ein neuer Auftrag, weil es Regeln ohne Patricks
   Blick verändern würde.
+- **P5** (0.9.651): STEP-Prüfdialog als Anfrageprüfer. Zusammenfassung der Anfragewerte in der Erkennungszeile
+  (`anfrage_befund.zusammenfassung`: Positionen, sichere Menge, ohne Menge, Werkstoffkonflikte, offene Widersprüche,
+  unklare Revisionen), Filter Alle/Prüfen/Widerspruch/Fehlt/Bestätigt (`klassen`, zusammen mit „Nur zu prüfende“).
+  F5: offene Widersprüche bei angehakten Teilen (`offene_widersprueche`) hält das erste „Übernehmen“ an (Hinweis rot,
+  Filter Widerspruch, „Übernehmen und PDF/fertigstellen“ zurückgesetzt), das zweite übernimmt; „Passt“ je Teil
+  bestätigt ebenfalls. Kein Sperren. Test `tests/test_anfrage_p5.py`; die 44 Tests mit dem Prüfdialog laufen
+  unverändert. Qualitätsbericht: `A-2026-006_qualitaetsbericht.md`. Nicht umgesetzt (bewusst): fehlende
+  Zeichnungen/STEP und nicht zugeordnete Anhänge stehen weiter in der Anfrageverwaltung (A-2026-004), nicht im
+  STEP-Prüfdialog; Kandidatenauswahl je Wert bleibt bei den vorhandenen Auswahllisten (Werkstoff, Profil).
 
 ## Anhang: Ausgabe des Prüfskripts (Stand `9cf780f`)
 

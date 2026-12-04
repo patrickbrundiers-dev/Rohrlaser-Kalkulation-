@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.651", "<b>STEP-Prüfdialog als Anfrageprüfer (A-2026-006, Paket P5)</b>: Oben steht eine Zusammenfassung der "
+                "Anfragewerte (<i>12 Positionen · 9 mit sicherer Menge · 2 ohne Menge · 1 Widerspruch offen</i>), "
+                "eine Auswahl filtert die Teile nach <i>Prüfen</i>, <i>Widerspruch</i>, <i>Fehlt</i> und "
+                "<i>Bestätigt</i>. Offene Widersprüche bei Stückzahl, Werkstoff oder Revision nennt das erste "
+                "<i>Übernehmen</i> rot und zeigt nur diese Teile; das zweite <i>Übernehmen</i> (oder <i>Passt</i> je "
+                "Teil) bestätigt sie – nichts wird gesperrt (siehe [[anfrage_import]]).",
+     "Prüfdialog: Filter Prüfen/Widerspruch/Fehlt, Zusammenfassung, Widersprüche einmal bestätigen"],
     ["0.9.650", "<b>Anfragen: Werkstoff-Ausschluss, Änderungsmail und geprüfte Werte (A-2026-006, Paket P4)</b>: "
                 "<i>1.4301 (nicht 1.4571!)</i> oder <i>statt S235 jetzt 1.4301</i> ergibt 1.4301; steht nur "
                 "<i>Edelstahl</i> oder <i>Alu</i> da, wählt das Programm nicht, sondern fragt mit den passenden "

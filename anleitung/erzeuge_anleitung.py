@@ -7184,6 +7184,14 @@ def kapitel_optimieren(i):
             "ordnet Zeilen derselben Artikel-Nr. der Datei mit derselben Revision zu (<i>4711_REV02</i> ↔ Index 02); "
             "nennt die Tabelle eine andere Revision als die Datei, ist die Menge gelb mit <i>Revision laut Tabelle …, "
             "Datei …</i>. Alle drei Werte stehen in <b>Herkunft der Werte …</b>.",
+            "<b>Anfrageprüfer</b> (seit 0.9.651) Über der Liste steht unter der Erkennung eine Zusammenfassung der "
+            "Anfragewerte, z. B. <i>Anfrage: 12 Positionen · 9 mit sicherer Menge · 2 ohne Menge · 1 Widerspruch "
+            "offen</i>. Die Auswahl rechts daneben filtert die Teile: <b>Alle</b>, <b>Prüfen</b> (gelb oder "
+            "mehrdeutig), <b>Widerspruch</b> (Quellen nennen Verschiedenes), <b>Fehlt</b> (keine Menge gefunden), "
+            "<b>Bestätigt</b> (von Hand oder mit <i>Passt</i>). Stehen bei angehakten Teilen noch Widersprüche bei "
+            "Stückzahl, Werkstoff oder Revision, übernimmt das erste <b>Übernehmen</b> nicht, sondern nennt sie oben "
+            "rot und zeigt nur diese Teile; prüfen Sie sie (oder <i>Passt</i> je Teil) – ein zweites "
+            "<b>Übernehmen</b> übernimmt sie so, wie sie stehen. Gesperrt wird nichts.",
             "<b>Importbericht je Datei</b> (seit 0.9.294): Der Bericht nach dem Übernehmen beginnt mit einer "
             "Zusammenfassung je STEP-Datei: Zahl der Körper, Arten (Rohre, Bleche, Kantteile, Zukaufteile …), "
             "übernommen und nicht übernommen, wie sicher die Erkennung war, Ergebnis der 3D-Gegenprobe, Auffälligkeiten "
