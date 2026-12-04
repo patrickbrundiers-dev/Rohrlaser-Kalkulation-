@@ -4,6 +4,7 @@ Geprüft:
 - messung_ruhe_s: Vorgabe MESSUNG_RUHE_S, mindestens das Dreifache von --zeitlimit, kaputte Angabe = Vorgabe
 - ein Messprozess, der nichts mehr meldet, wird nach der Grenze beendet; _messen kehrt zurück (False, weil noch
   nichts gemessen ist), merkt sich die Meldung „nicht messbar (Zeitlimit)“ und schreibt sie ins Protokoll
+- nach dem Zwischenstand gilt die Grenze in der Nachmessung weiter (Codex-Befund #807)
 - ein Prozess, der regelmäßig meldet, wird nicht beendet, auch wenn er länger als die Grenze läuft
 
 Aufruf: python tests/test_messung_zeitlimit.py   (QT_QPA_PLATFORM=offscreen)
@@ -75,6 +76,31 @@ try:
         assert not getattr(stub, "messung_zeitlimit", None), stub.messung_zeitlimit
         assert not any("Zeitlimit" in m for m in meldungen), meldungen
     print(f"OK: meldender Prozess ({dauer:.1f} s > Grenze 1 s) läuft bis zum Ende")
+
+    # Zwischenstand: der Prozess läuft im Hintergrund weiter (Nachmessung), das Zeitlimit gilt dort weiter
+    meldungen.clear()
+    from PySide6.QtCore import QEventLoop, QTimer
+    from rohrlaser import nachmessung
+    with tempfile.TemporaryDirectory() as t:
+        stub = _Stub()
+        skript = "import time\nprint('ZWISCHENSTAND', flush=True)\ntime.sleep(60)\n"
+        zwischen = {}
+        assert AngebotSeite._messen(stub, [sys.executable, "-c", skript], 1, Path(t) / "m.txt", zwischen=zwischen)
+        assert zwischen.get("proz") is not None and zwischen.get("ruhe_s") == 1.0, zwischen
+        nm = nachmessung.Nachmessung(zwischen["proz"], Path(t) / "arbeit", Path(t) / "m.txt", Path(t) / "n",
+                                     Path(t) / "e.json", ruhe_s=zwischen["ruhe_s"])
+        start = time.monotonic()
+        schleife = QEventLoop()
+        QTimer.singleShot(20000, schleife.quit)
+        zwischen["proz"].finished.connect(schleife.quit)
+        if nm.laeuft():
+            schleife.exec()
+        dauer = time.monotonic() - start
+        assert not nm.laeuft() and nm.zeitlimit and nm.messwerte() is None, (nm.laeuft(), nm.zeitlimit)
+        assert dauer < 15, dauer
+        assert any("Hintergrund" in m and "Zeitlimit" in m for m in meldungen), meldungen
+        nm.beenden()
+    print(f"OK: Messung im Hintergrund nach {dauer:.1f} s ohne Rückmeldung beendet")
 finally:
     protokoll.warnung, af.MESSUNG_RUHE_S = alt_warnung, alt_ruhe
 print("ALLE TESTS OK")

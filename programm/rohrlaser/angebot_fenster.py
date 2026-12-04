@@ -11105,7 +11105,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                 len(dateien), ausgabe, zwischen=nach, hinweis=gross, vorschau=(befehl, dateien)):
                 return None
             if nach and nach.get("proz") is not None:       # langsame Teile laufen weiter (N4)
-                laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis)
+                laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis,
+                                                                       ruhe_s=nach.get("ruhe_s"))
                 ausgabe, ergebnis = Path(str(ausgabe) + ".zwischen"), Path(str(ergebnis) + ".zwischen")
             if not ausgabe.exists():
                 QMessageBox.warning(self, "STEP-Import", "Die Messung hat keine Messwerte geschrieben.")
@@ -12013,6 +12014,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             proz.readyReadStandardOutput.disconnect()
             fortschritt.close()
             zwischen["proz"] = proz
+            zwischen["ruhe_s"] = ruhe["grenze"]     # das Zeitlimit gilt auch im Hintergrund (Nachmessung)
             return True
         fortschritt.close()     # close() meldet auch 'canceled', darum zählt nur ein Abbruch bei laufender Messung
         if getattr(fortschritt, "erstes_bild_s", None) is not None:
