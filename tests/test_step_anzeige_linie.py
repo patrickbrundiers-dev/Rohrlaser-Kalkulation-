@@ -143,6 +143,27 @@ def _():
     assert ziel in pts, (ziel, len(pts))
 
 
+@fall("TP-4.3b Polylinie mit 2.500 Knicken: harte Grenze 2.000 Punkte gilt trotzdem (Codex #795)")
+def _():
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+    from OCP.collections import (Array1_double as TColStd_Array1OfReal, Array1_gp_Pnt as TColgp_Array1OfPnt,
+                                 Array1_int as TColStd_Array1OfInteger)
+    from OCP.Geom import Geom_BSplineCurve
+    from OCP.gp import gp_Pnt
+    n = 2500                                    # Grad 1: jeder innere Knoten ist ein Knick (Zickzack 1 mm)
+    P = TColgp_Array1OfPnt(1, n)
+    K, M = TColStd_Array1OfReal(1, n), TColStd_Array1OfInteger(1, n)
+    for i in range(n):
+        P.SetValue(i + 1, gp_Pnt(float(i), 1.0 if i % 2 else 0.0, 0.0))
+        K.SetValue(i + 1, float(i))
+        M.SetValue(i + 1, 2 if i in (0, n - 1) else 1)
+    e = BRepBuilderAPI_MakeEdge(Geom_BSplineCurve(P, K, M, 1)).Edge()
+    info = {}
+    z = kk.anzeige_linie(e, 0.01, 0.05, 0.0, info)
+    assert len(z) // 3 <= kk.MAX_PUNKTE_HART and info.get("reduziert"), (len(z) // 3, info)
+    assert info["abw_anzeige"] > 0.01, info               # der Verlust steht gemessen in der Anzeige
+
+
 @fall("TP-4.4/4.5 Prüf-STEPs: Kanten bis 400 Punkte und netz['l'] unverändert, Kennung = Katalognummer")
 def _():
     from rohrlaser import step_viewer as sv
