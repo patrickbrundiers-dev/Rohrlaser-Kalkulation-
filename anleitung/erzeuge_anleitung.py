@@ -6220,7 +6220,13 @@ def kapitel_step(i):
             "Kurvenart) orange; <i>Kanten mit Warnung</i> Kanten mit grober Toleranz (über 0,01 mm) oder deren "
             "3D-Linie mehr als 0,05 mm neben der Kurve liegt, rot. Ein Klick auf eine Kante zeigt im Reiter "
             "<i>Konturen</i> unten ihren Datensatz: Kurvenart, Länge, Rolle, Kontur, Flächen, Toleranz, Abweichungen "
-            "und Status (siehe [[geometriepruefung]]).",
+            "und Status (siehe [[geometriepruefung]]). Ab 0.9.638 ist die Linie jeder Kante nachweislich genau: "
+            "bis 400 Punkte wie bisher, darüber werden nur Abschnitte zusammengefasst, die höchstens die "
+            "Netzvorgabe neben der exakten Kurve liegen (Knicke bleiben), bis 2.000 Punkte; erst darüber wird "
+            "gleichmäßig reduziert und die erreichte Abweichung gemessen. Der Datensatz zeigt dann "
+            "<i>Darstellung: höchstens x mm neben der exakten Kurve</i>; ist sie gröber als die Vorgabe, steht die "
+            "Kante unter <i>Kanten mit Warnung</i>. Linien sind Darstellung, Maße und Schneidfolge kommen aus der "
+            "exakten Kurve.",
             "<b>Abwicklung unter dem 3D</b> (Einzelteil): der Mantel aufgerollt, Ende A links, Umfang senkrecht, "
             "jede Kontur in derselben Farbe wie im 3D. Ein Klick auf eine Linie wählt die Kontur in der Liste und "
             "im 3D; eine Kontur, die in der Liste oder im 3D gewählt ist, wird in der Abwicklung dick gezeichnet. "
