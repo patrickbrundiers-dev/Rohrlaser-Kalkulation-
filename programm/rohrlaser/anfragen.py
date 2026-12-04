@@ -787,6 +787,15 @@ def _werte(db, gelesen, mails, ordner_kunde=None, kunde_fest=False):
             erwaehnt.setdefault(name, wort)
     for name, wort in erwaehnt.items():
         hinweis.append(f"„{wort}“ erwähnt – Zusatzarbeit {name} mit „Für alle“ setzen")
+    if quellen:         # A-2026-006 P3: geforderte Verfahren ohne Zusatzarbeit im Katalog („lackiert RAL 9005“)
+        from . import anforderungen
+        kat_zeilen = [z for z in db.zeilen("zusatzarbeiten") if z.get("name") and z.get("aktiv") != "nein"]
+        unbekannt = {}
+        for q in quellen:
+            for x in anforderungen.unbekannte(mail.neuester_teil(q) or q, kat_zeilen):
+                unbekannt.setdefault(x["name"], x)
+        for x in unbekannt.values():
+            hinweis.append(f"Anforderung nicht zugeordnet: {anforderungen.text(x)} – bitte prüfen")
     if quellen:
         weitere["werkstoff_text"] = "\n".join(quellen)
         if mehrere:             # Werkstoff: die neueste Quelle, die einen nennt

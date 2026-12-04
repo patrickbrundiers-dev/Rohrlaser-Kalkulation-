@@ -3230,14 +3230,27 @@ def kapitel_angebot(i):
             "<b>Einnietmuttern aus der Geometrie</b>: Hat das Teil Sechskantlöcher (aus dem STEP-Import oder im "
             "Rohr- bzw. Blech-Editor als Polygon) oder Senkungen, schlägt das Programm <i>Einnietmuttern setzen</i> "
             "vor, Menge = Sechskantlöcher + Senkungen je Teil (Herkunft z. B. „Erkannt: Geometrie 4 Sechskantlöcher, "
-            "2 Senkungen“). In <i>Bohrungen prüfen</i> abgelehnte Senkungen zählen nicht. Die Zusatzarbeit (Beispiel "
+            "2 Senkungen (nicht vom Kunden gefordert)“). In <i>Bohrungen prüfen</i> abgelehnte Senkungen zählen nicht. Die Zusatzarbeit (Beispiel "
             "0,60 € je Mutter, Kategorie Montage) legt das Programm einmalig an; bitte den Preis prüfen. Gibt es eine "
             "andere aktive Zusatzarbeit mit „Nietmutter“ im Namen oder in den Erkennungswörtern, wird diese "
             "vorgeschlagen.",
             "Das Feld <i>Oberfläche</i> der Position zählt bewusst nicht: es beschreibt die gekaufte Stange und steckt "
             "schon im Materialpreis.",
             "Neue Dateien bekommen Erkennungswörter für Feuerverzinken, Galvanisch verzinken, Pulverbeschichten, "
-            "Strahlen und Entgraten; bestehende Dateien bekommen sie einmalig nur dort, wo das Feld leer ist.")
+            "Strahlen und Entgraten; bestehende Dateien bekommen sie einmalig nur dort, wo das Feld leer ist.",
+            "<b>Anforderungen aus der Anfrage</b> (seit 0.9.649): Das Programm liest jede Nennung als Anforderung. "
+            "<i>Bitte nur Pos. 2 feuerverzinken</i> wird <i>＋ Feuerverzinken (nur Pos. 2) ?</i> – die Positionsnummern "
+            "des Kunden entscheiden Sie selbst; <i>nur MG-02 strahlen</i> bekommt nur das Teil MG-02. <i>Optional</i>, "
+            "<i>alternativ</i> oder <i>bitte mit anbieten</i> ergibt <i>(optional)</i>. RAL-Farbe, Schichtdicke (µm), "
+            "Gewinde und innen/außen gehören zu dem Verfahren im selben Satzteil (<i>Pos. 1 und 3 verzinkt, Pos. 2 "
+            "pulverbeschichtet RAL 9010</i>).",
+            "<b>Anforderung nicht zugeordnet</b> (seit 0.9.649): Nennt die Anfrage ein Verfahren, für das es keine "
+            "Zusatzarbeit gibt (<i>lackiert RAL 9005</i>, <i>eloxiert</i>), schlägt das Programm nicht still eine andere "
+            "vor (<i>lackiert</i> ist kein Pulverbeschichten, auch wenn das Wort in deren Erkennungswörtern steht), "
+            "sondern meldet es im Importbericht und in den Hinweisen der Anfrage: <i>Anforderung nicht zugeordnet: "
+            "Lackieren RAL 9005 (keine Zusatzarbeit im Katalog, ähnlich: Pulverbeschichten)</i>. Ebenso, wenn mehrere "
+            "Zusatzarbeiten passen (<i>verzinken</i>: Feuerverzinken oder Galvanisch verzinken). Legen Sie eine "
+            "Zusatzarbeit mit passendem Namen an (z. B. <i>Nasslackieren</i>), wird sie künftig vorgeschlagen.")
     i.abschnitt("Verbindungselemente, Gewicht und Varianten", marke="verbindungselemente")
     i.text("Schrauben, Muttern, Bolzen und Einpressmuttern unter den <i>Zukaufteilen</i> einer Position ergeben gelbe "
            "Vorschläge für die Montage; im Satz in 3D und im Editor der Schweißbaugruppe stehen Gewicht, Schwerpunkt "

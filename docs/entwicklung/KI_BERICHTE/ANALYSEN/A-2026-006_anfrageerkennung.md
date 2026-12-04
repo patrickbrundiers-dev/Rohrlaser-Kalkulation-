@@ -359,6 +359,16 @@ Freigabe Patrick 03.12.2026: alle Empfehlungen (P0–P5, F1–F6 wie empfohlen).
   abweichende Revision macht die Menge gelb. Im Befund (P1-Modell) die Felder `menge_je`, `anzahl_saetze`,
   `menge_gesamt` und Revision aus der Tabelle (Rang nach Importprofil und Dateiname). Test `tests/test_anfrage_p2.py`;
   Prüfskript unverändert 32 von 36 (die offenen Fälle Z4, Z5, W3, W4 gehören zu P3/P4).
+- **P3** (0.9.649): Baustein `programm/rohrlaser/anforderungen.py`: jede Nennung als Anforderung mit Art
+  (gefordert/optional/nicht gefordert/Zustand), Umfang (Pos., Artikel „nur MG-02“, innen/außen), Parameter (RAL, µm,
+  Gewinde, Anzahl, je Satzteil) und Verfahren (`VERFAHREN`, an der Wortform erkennbar). Ein Erkennungswort eines anderen
+  Verfahrens als dem der Zusatzarbeit („lackiert“ bei Pulverbeschichten) und ein Wort ohne Verfahren („RAL“) neben einem
+  anderen Verfahren zählen nicht; das Verfahren wird „Anforderung nicht zugeordnet“ (Importbericht, Anfrage-Hinweise,
+  `arbeitsgaenge['unbekannt']`), ebenso bei mehreren passenden Zusatzarbeiten. `zusatz_erkennung.treffer` nutzt
+  denselben Leser, damit Positionen, Mail und Zeichnung gleich entscheiden. Wege E14–E16 im Befund
+  (`anfrage_befund.zusatz_befund`, Feld „zusatz“; Geometrie „nicht vom Kunden gefordert“). Positionsnummern des Kunden
+  filtern nicht (unsere Positionen sind anders nummeriert), sie stehen als Umfang am Vorschlag. Test
+  `tests/test_anfrage_p3.py`; Prüfskript 34 von 36 (offen W3/W4 → P4).
 
 ## Anhang: Ausgabe des Prüfskripts (Stand `9cf780f`)
 

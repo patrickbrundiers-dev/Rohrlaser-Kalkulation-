@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.649", "<b>Zusatzarbeiten aus der Anfrage als Anforderungen (A-2026-006, Paket P3)</b>: <i>Bitte nur Pos. 2 "
+                "feuerverzinken</i> wird <i>＋ Feuerverzinken (nur Pos. 2) ?</i>, <i>optional gestrahlt</i> wird "
+                "<i>＋ Strahlen (optional) ?</i>, <i>nur MG-02 …</i> gilt nur für MG-02. RAL-Farbe, Schichtdicke und "
+                "innen/außen gehören zum Verfahren im selben Satzteil. Ein Verfahren ohne passende Zusatzarbeit "
+                "(<i>lackiert RAL 9005</i>) wird nicht mehr still als Pulverbeschichten vorgeschlagen, sondern als "
+                "<i>Anforderung nicht zugeordnet</i> im Importbericht und in den Anfrage-Hinweisen gemeldet; ebenso "
+                "<i>verzinken</i>, wenn Feuer- und galvanisch Verzinken in Frage kommen. Einnietmuttern aus der "
+                "Geometrie tragen den Zusatz <i>nicht vom Kunden gefordert</i> (siehe [[zusatz_erkennen]]).",
+     "Zusatzarbeiten: Umfang, optional und nicht zugeordnete Anforderungen aus der Anfrage"],
     ["0.9.648", "<b>Anfragetabellen: Menge je Satz/Baugruppe, Gesamtmenge und Revision (A-2026-006, Paket P2)</b>: "
                 "Tabellenköpfe über zwei Zeilen (<i>Menge</i> über <i>je BG</i>, <i>Menge</i> über <i>gesamt</i>) und "
                 "aus getrennten Stücken (<i>Artikel</i> + <i>Nr.</i>) werden erkannt. Steht eine Gesamtmenge in der "

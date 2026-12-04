@@ -498,7 +498,7 @@ def entwurf_anlegen(db, erg, kopf=None, quelle="Anfrage"):
         if p.get("werkstoff_id"):
             w["werkstoff_id"] = p["werkstoff_id"]
         if erg.get("text"):         # Zusatzarbeiten der Anfrage als gelbe Vorschläge (nicht gerechnet)
-            ag = zusatz_erkennung.text_merken(None, erg["text"], katalog, quelle)
+            ag = zusatz_erkennung.text_merken(None, erg["text"], katalog, quelle, ziel=dict(artikel=p.get("artikel")))
             ag = text_merken_ki(ag, [f for f in erg.get("zusatz_ki") or () if f["name"] in erg["zusatz"]], quelle)
             if ag:
                 w["arbeitsgaenge"] = ag

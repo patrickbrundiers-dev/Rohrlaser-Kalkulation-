@@ -38,10 +38,10 @@ def rang(feld, weg):
 WEG_TEXT = {"hand": "von Hand", "tabelle": "Tabelle", "zeile": "Zeile", "name": "Zeile", "grundnummer": "Grundnummer",
             "mail": "E-Mail", "zeichnung": "Zeichnung", "formular": "Anfrageformular", "step": "STEP-Material",
             "ek": "EK-Einkauf", "vorgabe": "Vorgabe", "importprofil": "Importprofil", "dateiname": "Dateiname",
-            "stueckliste": "Stückliste"}
+            "stueckliste": "Stückliste", "bezeichnung": "Bezeichnung", "geometrie": "Geometrie"}
 FELD_TEXT = {"menge": "Stückzahl", "werkstoff": "Werkstoff", "revision": "Revision", "staffel": "Staffel",
              "menge_je_bg": "Stück je Baugruppe", "zeichnungstext": "Zeichnungstext", "menge_je": "Stück je Satz/BG",
-             "anzahl_saetze": "Anzahl Sätze/BG", "menge_gesamt": "Gesamtmenge"}
+             "anzahl_saetze": "Anzahl Sätze/BG", "menge_gesamt": "Gesamtmenge", "zusatz": "Zusatzarbeit"}
 _AUTO_WEG = {"STEP": "step", "EK-Einkauf": "ek", "E-Mail": "mail"}       # _werkstoff_auto → Weg
 
 
@@ -263,6 +263,29 @@ def _revision(b, m):
     if "mehrere Dateien" in str(m.get("_stueck_hinweis") or ""):
         for w in b.werte.get("revision", ()):
             w.stufe, w.grund = MEHRDEUTIG, str(m["_stueck_hinweis"])
+
+
+def zusatz_befund(p, katalog, b=None):
+    """A-2026-006 P3 (Wege E14–E16): Zusatzarbeiten einer Position als Funde im Feld „zusatz“ – je Vorschlag aus
+    Bezeichnung/Artikel/STEP-Name, Mail, Zeichnung, Geometrie (immer „bitte prüfen“, Geometrie mit „nicht vom Kunden
+    gefordert“) und je Anforderung ohne eindeutige Zusatzarbeit im Katalog (mehrdeutig). b: vorhandener Befund oder
+    None (neuer)."""
+    from . import zusatz_erkennung as ze
+    b = b if b is not None else Positionsbefund()
+    wege = {"Bezeichnung": "bezeichnung", "Artikelnummer": "bezeichnung", "STEP-Name": "bezeichnung",
+            "Geometrie": "geometrie", "E-Mail": "mail"}
+    for e in ze.erkannt(p, katalog):
+        q = str(e.get("quelle") or "")
+        weg = wege.get(q) or ("zeichnung" if q.lower().startswith("zeichnung") else "mail")
+        grund = "; ".join(x for x in (e.get("umfang"), "optional" if e.get("optional") else None,
+                                      "nicht vom Kunden gefordert" if weg == "geometrie" else None) if x)
+        b.neu(Wert("zusatz", e["name"], weg, PRUEFEN, quelle=q, fundstelle=str(e.get("wort") or ""),
+                   original=str(e.get("text") or ""), grund=grund))
+    for u in ze.unbekannt(p):
+        b.neu(Wert("zusatz", u.get("name"), "mail", MEHRDEUTIG, quelle=str(u.get("quelle") or ""),
+                   fundstelle=str(u.get("wort") or ""), grund=str(u.get("text") or ""),
+                   kandidaten=tuple(u.get("kandidaten") or ([u["kandidat"]] if u.get("kandidat") else []))))
+    return b
 
 
 def speicherform(m):
