@@ -2282,7 +2282,7 @@ def art_automatisch(m):
     gemessen = m.get("_art_gemessen")
     if not gemessen or gemessen == art_gruppe(m) or not art_setzen(m, gemessen):
         return False
-    for k in ("_art_gelernt", "_art_gelernt_am", "_art_gelernt_quelle"):
+    for k in ("_art_gelernt", "_art_gelernt_am", "_art_gelernt_quelle", "_art_gelernt_gruppe"):
         m.pop(k, None)
     return True
 
@@ -2424,10 +2424,24 @@ def arten_gelernt_anwenden(messwerte, gelernt):
         gr, am = _gelernt_wert(v)
         if gr and gr != art_gruppe(m) and art_setzen(m, gr):
             m["_art_gelernt"] = True
+            m["_art_gelernt_gruppe"] = gr
             if am:
                 m["_art_gelernt_am"] = am
             if isinstance(v, (list, tuple)) and len(v) > 2 and v[2]:
                 m["_art_gelernt_quelle"] = str(v[2])
+            n += 1
+    return n
+
+
+def arten_gelernt_zuruecknehmen(messwerte):
+    """Anderer Kunde im Prüfdialog (Lernen je Kunde, A-2026-007 P4): automatisch gelernte Arten zurücknehmen, damit die
+    Regeln des neuen Kunden gelten. Nur Teile, die noch auf der gelernten Art stehen; von Hand Umgestelltes bleibt.
+    Zahl der zurückgenommenen Teile."""
+    n = 0
+    for m in messwerte:
+        gr = m.get("_art_gelernt_gruppe")
+        if m.get("_art_gelernt") and gr and gr == art_gruppe(m) and art_automatisch(m):
+            m.pop("_art_gelernt_gruppe", None)
             n += 1
     return n
 

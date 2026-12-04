@@ -1,5 +1,5 @@
 """Zugangssystem Paket D (zugang_rechte.py, datenbank.schreibt, rollen.stufe): Einzelrechte in der Fachlogik.
-Fälle R1–R13.
+Fälle R1–R14.
 
 Deckt aus dem Auftrag Test 5 (Rechte im Backend, nicht nur in der Oberfläche) und Teile von Test 7 (keine
 Rechteausweitung über lokale Einstellungen, verweigerte Zugriffe im Protokoll) ab. R1 ist die Prüfung „keine ändernde
@@ -110,6 +110,25 @@ def r3():
 
 
 fall("R3 Kalkulator Standard: Angebote ja, löschen/Maschinen/Material/Benutzer nein; Ablehnung im Protokoll", r3)
+
+
+def r14():
+    from rohrlaser import normteil_katalog as NK
+    werte = dict(kategorie="Schraube", normfamilie="Werk", normnummer="TEST-RECHT")
+    assert an.anmelden("KS", PW).ok
+    try:
+        NK.familie_speichern(db, werte)
+        raise AssertionError("Kalkulator Standard ohne Materialstammdaten darf den Normteilkatalog nicht ändern")
+    except NK.KatalogFehler as e:
+        assert "Kein Recht" in str(e), e
+    assert not NK.familien(db)
+    an.abmelden()
+    assert an.anmelden("AD", PW).ok
+    assert NK.familie_speichern(db, werte)[1] and len(NK.familien(db)) == 1
+    an.abmelden()
+
+
+fall("R14 Normteilkatalog (schreibt direkt): nur mit Materialstammdaten-Recht, sonst KatalogFehler", r14)
 
 
 def r4():

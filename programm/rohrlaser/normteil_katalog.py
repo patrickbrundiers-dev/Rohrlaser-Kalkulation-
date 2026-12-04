@@ -323,8 +323,15 @@ def masse_vollstaendig(fam, werte):
 
 # ------------------------------------------------------------------ Schreiben
 def _darf(db):
+    """Vor jedem Schreiben: Lesemodus und Einzelrecht der Katalogtabellen (zugang_rechte.TABELLEN: stamm.material),
+    da der Katalog direkt über db.con schreibt und nicht über eine geschützte Datenbank-Methode."""
     if getattr(db, "nur_lesen", False):
         raise KatalogFehler("Lesemodus: der Normteilkatalog ist gerade nicht änderbar.")
+    from . import zugang_rechte
+    try:
+        zugang_rechte.pruefen(db, "aendern", (VARIANTE,))
+    except zugang_rechte.KeinRecht as e:
+        raise KatalogFehler(f"Kein Recht, den Normteilkatalog zu ändern: {e}") from e
 
 
 def _naechste(db, tabelle, praefix):

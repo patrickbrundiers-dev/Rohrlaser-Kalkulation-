@@ -11707,7 +11707,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         from . import normteil_abgleich, step_lernen
         importprofil.anwenden(messwerte, profil, self._step_einstellungen(kundennr),
                               normteil_abgleich.katalog_laden(self.db))
-        # Art wie bei diesem Kunden von Hand gewählt (A-2026-007 P4; schon Umgestelltes bleibt)
+        # Art wie bei diesem Kunden von Hand gewählt (A-2026-007 P4): gelernte Arten des alten Kunden zurücknehmen,
+        # von Hand Umgestelltes bleibt
+        step.arten_gelernt_zuruecknehmen(messwerte)
         step.arten_gelernt_anwenden([m for m in messwerte if not m.get("_art_gelernt")],
                                     step_lernen.arten_wirksam(self.db, kundennr, self.db.einstellung(step.ART_GELERNT)))
         step.profile_gelernt_zuruecknehmen(messwerte)        # C3: Regeln des neuen Kunden statt des alten

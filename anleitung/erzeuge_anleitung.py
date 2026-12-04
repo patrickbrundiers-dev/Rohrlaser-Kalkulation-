@@ -12298,7 +12298,8 @@ def kapitel_automatik(i):
            "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag oder eine STEP-Entscheidung, <b>Für alle Kunden "
            "freigeben</b> macht eine STEP-Entscheidung (Teileart, Zukauf-/Fertigungsteil), die bei einem Kunden "
            "gelernt ist, für alle Kunden wirksam (seit 0.9.646; Spalte Kunde dann <i>alle Kunden (freigegeben)</i>, "
-           "die Entscheidung des Kunden selbst geht vor), <b>Kennwerte prüfen …</b> öffnet die "
+           "die Entscheidung des Kunden selbst geht vor; wechseln Sie im Prüfdialog den Kunden, gilt die gelernte Teileart "
+           "des neuen Kunden, von Hand Umgestelltes bleibt), <b>Kennwerte prüfen …</b> öffnet die "
            "Vorschläge der Nachkalkulation zum Freigeben. Mit einem gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]) geht das Gelernte "
            "an alle Kollegen, auch das Vergessen.")
     i.text("<b>Weitere Hinweise aus Ihren Daten</b> (nur Hinweise, nichts ändert sich von selbst):")
@@ -16827,7 +16828,8 @@ def kapitel_zukauf(i):
     i.abschnitt("Normteilkatalog (Familien, Größen, Maße)", marke="normteilkatalog")
     i.text("Seit 0.9.646: Knopf <b>Normteilkatalog …</b> unter Zukaufartikel → Artikel. Der Katalog ist die "
            "<b>technische Referenz</b> der Normteile; Preis und Lieferant bleiben beim Zukaufartikel. Er ist am Anfang "
-           "leer: das Programm bringt <b>keine Normmaße</b> mit und lädt nichts aus dem Internet.", kurz=True)
+           "leer: das Programm bringt <b>keine Normmaße</b> mit und lädt nichts aus dem Internet. Ändern, Importieren und "
+           "Aliasse pflegen dürfen nur Benutzer mit dem Recht <b>Materialstammdaten</b>.", kurz=True)
     i.liste("<b>Familie</b> (feste ID <i>NF-000001</i>): Kategorie, Normfamilie (DIN, EN, ISO, Werk), Normnummer, "
             "Teil/Blatt, Ausgabe, Bezeichnung und die <b>Parameter</b> (z. B. d, l, s) mit Einheit, Toleranz plus/minus "
             "und Pflicht. Status aktiv, veraltet, ersetzt (mit <i>ersetzt durch</i>) oder gesperrt.",

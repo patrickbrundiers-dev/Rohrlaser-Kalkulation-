@@ -94,6 +94,13 @@ db.einstellung_setzen(funktionen.LERNEN, "nein")
 assert step_lernen.arten_wirksam(db, "10001") == {} and step_lernen.merken(db, "10001", arten={"k": "Blech"}) == 0
 db.einstellung_setzen(funktionen.LERNEN, "ja")
 ok("L3 Art je Kunde: Quelle, Datum, Häufigkeit, Zähler angewendet; Altbestand nur als Rückfall; Lernen aus = nichts")
+x = dict(a)
+gemessen = step.art_gruppe(x)
+assert step.arten_gelernt_anwenden([x], {x["kennung"]: [ziel, "01.12.2026", "Kunde 10001"]}) == 1
+assert step.arten_gelernt_zuruecknehmen([x]) == 1 and step.art_gruppe(x) == gemessen and not x.get("_art_gelernt")
+assert step.arten_gelernt_anwenden([x], {x["kennung"]: [ziel, "01.12.2026", "Kunde 10001"]}) == 1
+assert step.art_setzen(x, gemessen) and step.arten_gelernt_zuruecknehmen([x]) == 0, "von Hand umgestellt: bleibt"
+ok("L3b Kundenwechsel im Prüfdialog: gelernte Art des alten Kunden zurückgenommen, von Hand Gewähltes bleibt")
 
 # ------------------------------------------------------------------ L4
 t = dict(a, bauteil="Lasche:2")
