@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.638", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
+    ["0.9.639", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
                 "Revision merkt sich das Programm jetzt alle gelesenen Angaben mit Quelle und Fundstelle, nicht nur die "
                 "geltende: Anfrageformular, Zeile, E-Mail, Zeichnung, Werkstoff aus der STEP und EK-Vorwahl. Der "
                 "Tooltip der Spalte <i>Erkennung</i> zeigt je Feld den geltenden Wert, wie sicher er ist und "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Fundstelle. Was Sie im Prüfdialog ändern, gilt als <i>von Hand</i> und geht jeder gelesenen Angabe "
                 "vor. Die Herkunft wird mit der Position gespeichert (siehe [[anfrage_import]]).",
      "Prüfdialog: Herkunft von Stückzahl, Werkstoff und Revision mit allen Funden"],
+    ["0.9.638", "<b>STEP-Viewer: Kantenlinien nachweislich genau</b> (Entwicklungsauftrag C-2026-002, Paket 4): In der "
+                "Ebene <i>Alle Kanten</i> wurde eine Kante mit über 400 Punkten bisher einfach ausgedünnt (jeder n-te "
+                "Punkt); eine Wendel lag dadurch bis 0,40 mm neben der echten Kurve statt 0,02 mm. Jetzt werden nur "
+                "Abschnitte zusammengefasst, die höchstens die Netzvorgabe abweichen, Knicke bleiben, bis 2.000 "
+                "Punkte; erst darüber wird reduziert, die erreichte Abweichung gemessen und die Kante unter "
+                "<i>Kanten mit Warnung</i> gezeigt. Der Kanten-Datensatz nennt die Genauigkeit der Darstellung. Maße, "
+                "Konturen und Schneidfolge sind davon nicht berührt ([[step_viewer]]).",
+     "STEP-Viewer zeigt lange Kanten genau, mit Angabe der Abweichung"],
     ["0.9.637", "<b>Kantenprüfung im STEP-Import exakt statt Stichprobe</b> (Entwicklungsauftrag C-2026-002, Pakete 3 "
                 "und 3b): Ob die 3D-Kurve einer Kante zu ihrer Flächenkurve passt, wurde an 23 festen Stellen "
                 "geprüft; eine Beule von 0,05 mm dazwischen blieb unsichtbar. Jetzt sucht OpenCascade die größte "

@@ -66,7 +66,9 @@ MAX_KANTEN_2D3D = 5000      # darüber nur Schnittkanten 3D/2D prüfen (C-2026-0
 BUDGET_2D3D_S = 2.0         # Zeitbudget je Körper für die exakte Prüfung der Modellkanten (danach Stichprobe, gemeldet)
 EXAKT, STICHPROBE, KEINE, FEHLGESCHLAGEN = "exakt", "stichprobe", "keine", "fehlgeschlagen"
 SUCHE_SCHRITTE = 24         # Goldener Schnitt je Abschnitt für abw_linie (Intervall danach < 1e-5 der Abschnittslänge)
-MAX_PUNKTE_ANZEIGE = 400    # Linienzug je Kante in der Ebene „Alle Kanten“ höchstens so viele Punkte
+MAX_PUNKTE_ANZEIGE = 400    # Linienzug je Kante in der Ebene „Alle Kanten“: bis hier unverändert (weiche Grenze)
+MAX_PUNKTE_HART = 2000      # C-2026-002 Paket 4 (F4): darüber gleichmäßig reduziert, erreichte Abweichung gemessen
+RUNDUNG_NETZ = 0.005 * math.sqrt(3)     # Koordinaten auf 0,01 mm: höchstens 0,0087 mm
 
 
 def kurvenart(c):
@@ -236,25 +238,118 @@ def signatur(kurve, laenge, mitte):
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
 
 
-def anzeige_linie(e, abw, winkel, zmin=0.0):
+def anzeige_linie(e, abw, winkel, zmin=0.0, info=None):
     """Linienzug einer Kante für die Ebene „Alle Kanten“: Stützpunkte nach Sehnenabweichung abw und Winkel (wie das
-    Dreiecksnetz), höchstens MAX_PUNKTE_ANZEIGE, Koordinaten auf 0,01 mm wie im Netz."""
+    Dreiecksnetz), Koordinaten auf 0,01 mm wie im Netz. Bis MAX_PUNKTE_ANZEIGE Punkte unverändert. Darüber
+    (C-2026-002 Paket 4, Befund B3-4: vorher jeder n-te Punkt ohne Nachprüfung, Wendel 0,40 statt 0,02 mm):
+    benachbarte Abschnitte nur zusammenfassen, wenn die neue Sehne höchstens abw neben der exakten Kurve liegt
+    (Maximumsuche je Abschnitt), Knicke (Knoten eines B-Splines ohne stetige Tangente) bleiben immer; reicht das nicht,
+    bis MAX_PUNKTE_HART Punkte zulassen, erst darüber gleichmäßig reduzieren. info (dict) bekommt dann punkte_original,
+    abw_anzeige (erreichte Abweichung samt Rundung, gemessen), abw_ziel (abw) und reduziert (über der harten Grenze).
+    Nur Anzeige: netz["l"] (Konturen, Schneidfolge) kommt nicht von hier."""
     c = BRepAdaptor_Curve(TopoDS.Edge(e))
     pts = []
     try:
         td = GCPnts_TangentialDeflection(c, winkel, abw, 2)
         n = td.NbPoints()
-        schritt = max(1, math.ceil(n / MAX_PUNKTE_ANZEIGE))
-        idx = list(range(1, n + 1, schritt))
-        if idx[-1] != n:
-            idx.append(n)
-        pts = [td.Value(i) for i in idx]
+        if n <= MAX_PUNKTE_ANZEIGE:
+            pts = [td.Value(i) for i in range(1, n + 1)]
+        else:
+            us, gemessen, reduziert = _vereinfachen(c, [td.Parameter(i) for i in range(1, n + 1)], abw)
+            pts = [c.Value(u) for u in us]
+            if info is not None:
+                info.update(punkte_original=n, abw_anzeige=round(gemessen + RUNDUNG_NETZ, 4), abw_ziel=abw,
+                            reduziert=reduziert)
     except Exception:  # noqa: BLE001 – Anzeige: dann gerade zwischen den Enden
         pts = [c.Value(c.FirstParameter()), c.Value(c.LastParameter())]
+        if info is not None:
+            info.update(abw_anzeige=None, abw_ziel=abw, reduziert=True)
     out = []
     for q in pts:
         out += [round(q.X(), 2), round(q.Y(), 2), round(q.Z() - zmin, 2)]
     return out
+
+
+def _sehne_max(c, a, b, innen):
+    """Größter Abstand der Kurve c zwischen den Parametern a und b von der Sehne c(a)–c(b): je Teilabschnitt
+    zwischen den Stützpunkten innen (sortierte Parameter in (a, b)) Maximumsuche wie linien_abweichung."""
+    pa, pb = _xyz(c.Value(a)), _xyz(c.Value(b))
+
+    def f(u):
+        return _abstand_strecke(_xyz(c.Value(u)), pa, pb)
+    grenzen = [a] + list(innen) + [b]
+    m = 0.0
+    for lo, hi in zip(grenzen, grenzen[1:]):
+        mitte = (lo + hi) / 2
+        m = max(m, f(lo), _maximum(f, lo, hi, [mitte], mitte))
+    return m
+
+
+def _knicke(c, u0, u1):
+    """Parameter der Knoten eines B-Splines, an denen die Tangente springen kann (Vielfachheit ≥ Grad)."""
+    try:
+        if c.GetType() != GeomAbs_BSplineCurve:
+            return set()
+        bs = c.BSpline()
+        return {bs.Knot(i) for i in range(2, bs.NbKnots()) if bs.Multiplicity(i) >= bs.Degree()
+                and u0 < bs.Knot(i) < u1}
+    except Exception:  # noqa: BLE001 – ohne Knoten nur die Endpunkte als Pflicht
+        return set()
+
+
+def _vereinfachen(c, us, abw):
+    """Parameter des Linienzugs aus den Stützpunkten us (sortiert): (Parameter, erreichte Abweichung, reduziert)."""
+    pflicht = _knicke(c, us[0], us[-1])
+    us = sorted(set(us) | pflicht)
+    out, i, n = [us[0]], 0, len(us)
+    naechster = [n - 1] * n                 # Index des nächsten Knicks ab k (oder das Ende)
+    for k in range(n - 2, -1, -1):
+        naechster[k] = k if us[k] in pflicht else naechster[k + 1]
+    while i < n - 1:
+        # weitester Endpunkt j, dessen Sehne höchstens abw neben der Kurve liegt, nie über einen Knick hinaus;
+        # Suche verdoppelnd, dann halbierend (Codex #795: vorher jede Verlängerung einzeln, quadratischer Aufwand)
+        grenze = naechster[i + 1]
+
+        def passt(j, i=i):
+            return j == i + 1 or _sehne_max(c, us[i], us[j], us[i + 1:j]) <= abw
+        gut, schritt = i + 1, 1
+        while schritt < 8 and gut + 1 <= grenze and passt(gut + 1):     # kurze Abschnitte (häufig): einzeln
+            gut += 1
+            schritt += 1
+        schritt = 1 if schritt < 8 else 2
+        while schritt > 1 and gut + schritt <= grenze and passt(gut + schritt):
+            gut += schritt
+            schritt *= 2
+        schlecht = min(gut + schritt, grenze + 1)
+        while schlecht - gut > 1:
+            mitte = (gut + schlecht) // 2
+            if passt(mitte):
+                gut = mitte
+            else:
+                schlecht = mitte
+        out.append(us[gut])
+        i = gut
+    reduziert = len(out) > MAX_PUNKTE_HART
+    if reduziert:       # gleichmäßig auf die harte Grenze; Knicke bleiben, solange sie selbst unter der Grenze liegen
+        schritt = len(out) / (MAX_PUNKTE_HART - 1)
+        gewaehlt = {out[min(len(out) - 1, round(k * schritt))] for k in range(MAX_PUNKTE_HART)} | {out[-1]}
+        knicke = pflicht & set(out)
+        if len(gewaehlt | knicke) <= MAX_PUNKTE_HART:
+            gewaehlt |= knicke
+        # sonst (mehr Knicke als die harte Grenze erlaubt, Codex #795): die Grenze gilt, die gemessene Abweichung
+        # unten zeigt, was dabei verloren geht
+        out = sorted(gewaehlt)
+    # erreichte Abweichung gegen die exakte Kurve messen (je neuer Abschnitt mit den ursprünglichen Stützpunkten)
+    gemessen, k = 0.0, 0
+    for a, b in zip(out, out[1:]):
+        innen = []
+        while k < n and us[k] <= a:
+            k += 1
+        while k < n and us[k] < b:
+            innen.append(us[k])
+            k += 1
+        gemessen = max(gemessen, _sehne_max(c, a, b, innen))
+    return out, gemessen, reduziert
 
 
 def katalog(kanten_info, faces, art, kennung=None, abw=0.1, winkel=0.35, detail=False, zmin=0.0):
@@ -321,7 +416,7 @@ def _kante(nr, e, fi, faces, art, kennung, abw, pruefung, detail, winkel, zmin):
     if rolle == KONTUR:
         d["abw_linie"] = round(linien_abweichung(e, abw), 4)
     if detail and not entartet:
-        d["z"] = anzeige_linie(e, abw, winkel, zmin)
+        d["z"] = anzeige_linie(e, abw, winkel, zmin, d)     # über MAX_PUNKTE_ANZEIGE: abw_anzeige usw. an d
     return d
 
 
