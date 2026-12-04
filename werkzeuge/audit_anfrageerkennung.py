@@ -19,7 +19,7 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 
-from rohrlaser import formular, ki_auslesen, mail, mail_fundstellen, pdf_art, zusatz_erkennung  # noqa: E402
+from rohrlaser import anforderungen, formular, ki_auslesen, mail, mail_fundstellen, pdf_art, zusatz_erkennung  # noqa: E402
 from rohrlaser.stammdaten import beispieldaten  # noqa: E402
 
 B = beispieldaten()
@@ -149,7 +149,8 @@ FAELLE = [
      lambda: zusatz_erkennung.treffer("lackiert RAL 9005", KATALOG),
      "unbekannte Anforderung „Lackieren“ (+RAL), nicht Pulverbeschichten", "FEHLER"),
     ("Z5", "Zusatz", "Position: „Bitte nur Pos. 2 feuerverzinken“",
-     lambda: zusatz_erkennung.treffer("Bitte nur Pos. 2 feuerverzinken", KATALOG), "Feuerverzinken, Umfang Pos. 2",
+     lambda: [(x["name"], anforderungen.umfang_text(x["umfang"])) for x in anforderungen.lesen(
+         "Bitte nur Pos. 2 feuerverzinken", KATALOG)], "Feuerverzinken, Umfang Pos. 2",
      "LUECKE"),
     ("Z6", "Zusatz", "Mail-Hinweis: „Bitte NICHT verzinken“ (mail.zusatz_erwaehnt)",
      lambda: mail.zusatz_erwaehnt("Bitte NICHT verzinken", KAT_NAMEN), "[] (verneint)", "FEHLER"),

@@ -611,6 +611,17 @@ class StepPruefDialog(QDialog):
         self.nur_pruefen.setToolTip("Sicher erkannte (grüne) Teile ausblenden")
         self.nur_pruefen.toggled.connect(self.nur_pruefen_setzen)
         alle.addWidget(self.nur_pruefen)
+        # A-2026-006 P5: Anfrageprüfer – Teile nach dem Stand der Anfragewerte filtern
+        from . import anfrage_befund
+        self.befund_filter = QComboBox()
+        self.befund_filter.addItems(anfrage_befund.FILTER)
+        self.befund_filter.setToolTip("Teile nach den Werten aus der Anfrage (Stückzahl, Werkstoff, Revision) "
+                                      "filtern: Prüfen = gelb oder mehrdeutig, Widerspruch = Quellen nennen "
+                                      "Verschiedenes, Fehlt = keine Menge gefunden, Bestätigt = von Hand bzw. mit "
+                                      "„Passt“ bestätigt")
+        self.befund_filter.currentIndexChanged.connect(lambda *_: self.nur_pruefen_setzen(self.nur_pruefen.isChecked()))
+        alle.addWidget(self.befund_filter)
+        self.widerspruch_bestaetigt = False     # F5: offene Widersprüche einmal bestätigen (zweites Übernehmen)
         # Vorschlag M3: gelbe Teile der Reihe nach durchgehen (F8), „Passt“ (Leertaste) bestätigt das gezeigte Teil
         self.naechst_knopf = QPushButton("Nächstes prüfen")
         self.naechst_knopf.setToolTip("Zum nächsten gelben Teil springen, die 3D-Ansicht zeigt es (F8)")
@@ -1373,7 +1384,15 @@ class StepPruefDialog(QDialog):
             text += "<br>Kalkulation: " + " · ".join(
                 (f"<span style='color:#7A5A00'>{n} {k}</span>" if k == zukaufteile.AUFTEILUNG[4] else f"{n} {k}")
                 for k, n in auf.items())
+        from . import anfrage_befund        # A-2026-006 P5: Zusammenfassung der Anfragewerte
+        zf = anfrage_befund.zusammenfassung_text(anfrage_befund.zusammenfassung(self.messwerte))
+        if zf:
+            text += "<br>" + zf
+        if getattr(self, "_widerspruch_hinweis", ""):
+            text += f"<br><b style='color:#B42318'>{self._widerspruch_hinweis}</b>"
         self.ampel_info.setText(text)
+        if hasattr(self, "befund_filter"):
+            self.befund_filter.setVisible(bool(zf))
         if hasattr(self, "schrittleiste"):      # Importengine: gleiche Zahlen oben in der Schrittleiste
             from . import importanalyse_dialog
             importanalyse_dialog.auffrischen(self.schrittleiste, (gruen, gelb, rot))
@@ -1480,10 +1499,20 @@ class StepPruefDialog(QDialog):
         elif it is not None and it.flags() & Qt.ItemIsUserCheckable:
             it.setCheckState(0, Qt.Unchecked if it.checkState(0) == Qt.Checked else Qt.Checked)
 
+    def befund_klassen(self, z):
+        """Filterklassen der Zeile aus den Anfragewerten (A-2026-006 P5)."""
+        from . import anfrage_befund
+        m = self.messwerte[z.liste[0]]
+        return anfrage_befund.klassen(anfrage_befund.aus_messwerte(m), m.get("_geprueft"))
+
     def nur_pruefen_setzen(self, an):
-        """Nur gelbe und rote Teile zeigen (grüne ausblenden); leere Gruppen ebenfalls."""
+        """Nur gelbe und rote Teile zeigen (grüne ausblenden); leere Gruppen ebenfalls. Dazu der Filter der
+        Anfragewerte (Alle/Prüfen/Widerspruch/Fehlt/Bestätigt, A-2026-006 P5)."""
+        from . import anfrage_befund
+        filt = self.befund_filter.currentText() if hasattr(self, "befund_filter") else "Alle"
         for z in self.zeilen:
-            z.it.setHidden(bool(an) and getattr(z, "ampel", "gruen") == "gruen")
+            z.it.setHidden((bool(an) and getattr(z, "ampel", "gruen") == "gruen")
+                           or not anfrage_befund.passt_filter(filt, self.befund_klassen(z)))
 
         def leer(it):
             return it.childCount() > 0 and all(it.child(i).isHidden() for i in range(it.childCount()))
@@ -3207,11 +3236,33 @@ class StepPruefDialog(QDialog):
         if self.nicht_gemessen:         # Liste neu, sonst setzte die alte Zeile das Häkchen wieder
             self._baum_fuellen()
             self.werte_schreiben()
+        if not self._widersprueche_gesehen():
+            return
         k = self.korrekturen()
         self.lernen_werte = k if k and self.lernen_haken.isChecked() else None
         from . import art_korrekturen
         self.art_korrekturen = art_korrekturen.korrekturen(self._art_start, self.messwerte)
         super().accept()
+
+    def _widersprueche_gesehen(self):
+        """A-2026-006 P5 (F5: einmal bestätigen, nicht blockieren): Stehen bei angehakten Teilen noch Widersprüche
+        (Stückzahl, Werkstoff, Revision), übernimmt das erste „Übernehmen“ nicht, sondern nennt sie oben rot und
+        filtert die Liste darauf; das zweite „Übernehmen“ (oder „Passt“ je Teil) bestätigt sie. True = übernehmen."""
+        from . import anfrage_befund
+        offen = anfrage_befund.offene_widersprueche(self.messwerte)
+        if not offen or self.widerspruch_bestaetigt:
+            self._widerspruch_hinweis = ""
+            return True
+        self.widerspruch_bestaetigt = True
+        self.pdf_danach = self.fertig_danach = False        # erst nach dem Bestätigen wieder wählen
+        liste = "; ".join(f"{t} {f}: {x}" for t, f, x in offen[:3]) + (f"; +{len(offen) - 3} weitere"
+                                                                       if len(offen) > 3 else "")
+        self._widerspruch_hinweis = (f"{len(offen)} Widerspruch offen" if len(offen) == 1 else
+                                     f"{len(offen)} Widersprüche offen") + \
+            f" ({liste}) – bitte prüfen; erneut „Übernehmen“ übernimmt sie so."
+        self.befund_filter.setCurrentText("Widerspruch")
+        self._ampel_zeigen()
+        return False
 
     def korrekturen(self):
         """Korrekturen, die sich als Importprofil des Kunden merken lassen (B8), oder {}."""

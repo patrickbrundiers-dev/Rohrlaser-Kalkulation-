@@ -357,6 +357,37 @@ def _artikel(z):
     return m.group(1) if m else None
 
 
+LAENGE_MAX = 12500         # mm: längste Stange (12 m) plus Zugabe
+MENGE_MAX = 100000
+
+
+def werte_pruefen(p):
+    """A-2026-006 P4: Werte einer gelesenen Position (Regel oder KI) gegen Einheiten und Stammdaten prüfen. Ergebnis
+    [Grund]; unplausible Werte werden entfernt (nie ein falscher Wert als sicher). Prüft: Länge 1…12.500 mm, Menge
+    ganzzahlig 1…100.000 und nicht gleich einem Maß der Zeile (Länge, Abmessung), Profil in den Stammdaten,
+    Werkstoff eindeutig."""
+    gruende = []
+    laenge, menge = p.get("laenge"), p.get("menge")
+    if laenge is not None and not (1 <= float(laenge) <= LAENGE_MAX):
+        gruende.append(f"Länge {laenge:g} mm unplausibel")
+        p["laenge"] = None
+    if menge is not None:
+        prof = p.get("profil") or {}
+        masse = {v for v in (prof.get("a"), prof.get("b"), prof.get("wand"), p.get("laenge")) if v}
+        if not float(menge).is_integer() or not (1 <= menge <= MENGE_MAX):
+            gruende.append(f"Menge {menge:g} unplausibel")
+            p["menge"] = None
+        elif p.get("quelle") == "KI" and float(menge) in {float(v) for v in masse}:
+            gruende.append(f"Menge {menge:g} ist auch ein Maß der Zeile – bitte prüfen")
+            p["menge"] = None
+    if p.get("profil") and not p.get("profil_id"):
+        gruende.append("Profil nicht in den Stammdaten")
+    if p.get("werkstoff_kandidaten"):
+        gruende.append("Werkstoff mehrdeutig: " + ", ".join(p["werkstoff_kandidaten"][:4]))
+    p["pruefen"] = gruende
+    return gruende
+
+
 def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=None):
     """Auswertung einer Anfrage: dict(positionen [dict(artikel, bezeichnung, menge, profil, profil_id, profil_text,
     laenge, werkstoff_id, fundstelle, quelle)], kopf {kundenreferenz, projekt, lieferzeit_zusatz}, vorgaben
@@ -453,6 +484,8 @@ def anfrage(db, text, senden=None, mit_modell=True, werkstoffe=None, profile=Non
                 if f and _norm(f) not in da:
                     vorgaben.append(dict(art="Kundenvorgabe", text=f, feld=None, quelle="KI"))
                     da.add(_norm(f))
+    for p in pos:           # A-2026-006 P4: Werte gegen Einheiten/Stammdaten prüfen
+        werte_pruefen(p)
     katalog = db.zeilen("zusatzarbeiten")
     from . import zusatz_erkennung
     zusatz = [n for n, _ in zusatz_erkennung.treffer(text, katalog)]
@@ -485,6 +518,10 @@ def entwurf_anlegen(db, erg, kopf=None, quelle="Anfrage"):
     for p in erg["positionen"]:
         if not p.get("profil_id"):
             offen.append(f"Profil unbekannt: {p.get('profil_text') or p.get('fundstelle')}")
+        else:
+            gruende = [g for g in p.get("pruefen") or () if not g.startswith("Profil")]
+            if gruende:
+                offen.append(f"Bitte prüfen ({p.get('artikel') or p.get('profil_text') or ''}): {'; '.join(gruende)}")
     k["bemerkung"] = "\n".join(zeilen + offen)[:2000]
     aid = db.angebot_neu(k)
     from . import zusatz_erkennung
@@ -498,7 +535,7 @@ def entwurf_anlegen(db, erg, kopf=None, quelle="Anfrage"):
         if p.get("werkstoff_id"):
             w["werkstoff_id"] = p["werkstoff_id"]
         if erg.get("text"):         # Zusatzarbeiten der Anfrage als gelbe Vorschläge (nicht gerechnet)
-            ag = zusatz_erkennung.text_merken(None, erg["text"], katalog, quelle)
+            ag = zusatz_erkennung.text_merken(None, erg["text"], katalog, quelle, ziel=dict(artikel=p.get("artikel")))
             ag = text_merken_ki(ag, [f for f in erg.get("zusatz_ki") or () if f["name"] in erg["zusatz"]], quelle)
             if ag:
                 w["arbeitsgaenge"] = ag

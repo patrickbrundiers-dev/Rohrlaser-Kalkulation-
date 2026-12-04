@@ -11579,7 +11579,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                            erg["bericht"])
             if werkstoff_text and not ist_baugruppe(p):     # Anfrage-Mail: erkannte Zusatzarbeiten als Vorschlag (2a)
                 p["arbeitsgaenge"] = zusatz_erkennung.text_merken(p.get("arbeitsgaenge"), werkstoff_text, katalog_erk,
-                                                                  "E-Mail")
+                                                                  "E-Mail", ziel=dict(artikel=p.get("artikel")))
+            for u in zusatz_erkennung.unbekannt(p):     # A-2026-006 P3: Anforderung ohne Zusatzarbeit im Katalog
+                erg["bericht"].append(f"{p.get('artikel') or p.get('bezeichnung') or ''}: Anforderung nicht "
+                                      f"zugeordnet – {u.get('text') or u.get('name')} ({u.get('quelle')}), bitte prüfen")
             verweis = p.pop("_zukauf", None)
             if verweis and not verweis.get("artikel_id") and verweis.get("neu") in neue_frei:
                 p["zukauf"] = json.dumps([copy.deepcopy(neue_frei[verweis["neu"]])], ensure_ascii=False)
