@@ -633,6 +633,8 @@ def kante_ungeprueft(d):
         return "Schnittkante ohne Kontur"
     if d.get("pruefung_2d3d") is False:     # über 5.000 Kanten: nicht geprüft (C-2026-002 Paket 1)
         return "3D-Kurve gegen Flächenkurve nicht geprüft (zu viele Kanten)"
+    if d.get("nachweis") in ("stichprobe", "fehlgeschlagen") and d.get("rolle") != "Modellkante":
+        return "3D-Kurve gegen Flächenkurve nur an 23 Stellen geprüft"      # Schnittkante (C-2026-002 Paket 3)
     if d.get("ohne_flaechenkurve"):
         return f"{d['ohne_flaechenkurve']} Fläche(n) ohne Flächenkurve"
     if d.get("kurve") == "andere":
@@ -713,9 +715,11 @@ def kante_info(roh, nr, m=None):
     out.append(("Flächen", ", ".join(flaechen.get(c, c) for c in d.get("flaechen") or "") or "keine"))
     out.append(("Toleranz", f"{_dez(d.get('tol'), 6)} mm"))
     if d.get("abw_2d3d") is not None:
-        out.append(("3D zu Flächenkurve", f"{_dez(d['abw_2d3d'], 6)} mm"))
+        out.append(("3D zu Flächenkurve", f"{_dez(d['abw_2d3d'], 6)} mm"
+                    + {"exakt": " (exakt gesucht)", "stichprobe": " (23 Stellen)",
+                       "fehlgeschlagen": " (23 Stellen, exakte Suche ging nicht)"}.get(d.get("nachweis"), "")))
     elif d.get("pruefung_2d3d") is False:
-        out.append(("3D zu Flächenkurve", "nicht geprüft (zu viele Kanten)"))
+        out.append(("3D zu Flächenkurve", "nicht geprüft (zu viele Kanten, nur Schnittkanten geprüft)"))
     if d.get("abw_linie") is not None:
         out.append(("3D-Linie zur Kurve", f"{_dez(d['abw_linie'], 4)} mm"))
     grund = kante_ungeprueft(d)

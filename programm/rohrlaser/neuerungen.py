@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.637", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
+    ["0.9.638", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
                 "jetzt auch in der Schreibweise <i>DIN EN 10219</i>, <i>DIN EN 10305</i> oder <i>DIN EN 10058</i> "
                 "(vorher wurde das Teil zum Normteil und nicht gelasert). Allgemeine Normen im Bauteilnamen wie "
                 "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
@@ -44,6 +44,15 @@ NEUERUNGEN = [
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
      "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog mit Abgleich, "
      "Lernen je Kunde"],
+    ["0.9.637", "<b>Kantenprüfung im STEP-Import exakt statt Stichprobe</b> (Entwicklungsauftrag C-2026-002, Pakete 3 "
+                "und 3b): Ob die 3D-Kurve einer Kante zu ihrer Flächenkurve passt, wurde an 23 festen Stellen "
+                "geprüft; eine Beule von 0,05 mm dazwischen blieb unsichtbar. Jetzt sucht OpenCascade die größte "
+                "Abweichung exakt (unter 1 ms je Kante). Schnittkanten werden immer exakt geprüft, auch bei Rohren mit "
+                "über 5.000 Kanten (vorher gar nicht); Modellkanten bis 2 s je Körper, danach an 23 Stellen mit "
+                "Hinweis. Die Abweichung der 3D-Linie zur Kontur sucht je Abschnitt die größte Stelle. Die Prüfwerte "
+                "können dadurch größer werden; Maße, Konturen und Schneidfolge bleiben gleich "
+                "([[geometriepruefung]]).",
+     "STEP-Kantenprüfung exakt, Schnittkanten auch bei sehr vielen Kanten geprüft"],
     ["0.9.636", "<b>Anfrageverwaltung neu gestaltet</b>: Links die Ansichten in zwei Gruppen (Arbeitsliste, Ablage) mit "
                 "Zählern, Alt+1 … Alt+0. Über der Liste nur Suche, Bearbeiter, Kunde, Priorität und Sortierung; alle "
                 "weiteren Filter und die Schnellfilter unter „Filter ▾“, jeder aktive Filter als Chip mit ✕. Jede "

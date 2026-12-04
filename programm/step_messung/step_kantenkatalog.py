@@ -20,7 +20,12 @@ schreibt je Kante:
   abw_2d3d  größte Abweichung zwischen 3D-Kurve und Flächenkurve (P-Curve) [mm], None = keine Flächenkurve oder nicht
             geprüft; nicht geprüft (über MAX_KANTEN_2D3D Kanten) steht als pruefung_2d3d = False an der Kante
             (C-2026-002 Paket 1)
-  abw_linie Konturkanten: größte Abweichung des Linienzugs im 3D-Netz von der exakten Kurve [mm]
+  nachweis  wie abw_2d3d bestimmt wurde (C-2026-002 Paket 3): exakt (BRepLib_ValidateEdge, globale Suche), stichprobe
+            (23 Stellen: Modellkante nach dem Zeitbudget), fehlgeschlagen (exakte Suche ging nicht, Wert aus den
+            Stellen), keine (nicht geprüft oder keine Flächenkurve). Schnittkanten (alle Rollen außer Modellkante)
+            immer exakt, auch über MAX_KANTEN_2D3D Kanten (Paket 3b)
+  abw_linie Konturkanten: größte Abweichung des Linienzugs im 3D-Netz von der exakten Kurve [mm], mit Maximumsuche je
+            Abschnitt
   sig       geometrische Kennung (Kurvenart, Länge, Mitte), bleibt beim Neu-Einlesen gleich
 
 Zusammenfassung je Körper (zusammenfassung, im Prüfprotokoll unter "kantenkatalog"): Zahl der Kanten, davon mit
@@ -34,9 +39,11 @@ Ohne Qt, ohne Programmteile: nur OpenCascade (OCP).
 import hashlib
 import math
 import re
+import time
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve
+from OCP.BRepLib import BRepLib_ValidateEdge
 from OCP.GCPnts import GCPnts_AbscissaPoint, GCPnts_TangentialDeflection
 from OCP.GeomAbs import (GeomAbs_BezierCurve, GeomAbs_BSplineCurve, GeomAbs_Circle, GeomAbs_Ellipse,
                          GeomAbs_Hyperbola, GeomAbs_Line, GeomAbs_OffsetCurve, GeomAbs_Parabola)
@@ -55,7 +62,10 @@ NAHT, MODELL, ENTARTET = "Naht", "Modellkante", "entartet"
 ROLLEN = (KONTUR, SCHNITT_FEHLT, SCHNITT_INNEN, SCHNITTFLAECHE, NAHT, MODELL, ENTARTET)
 
 PROBEN_2D3D = 23            # wie BRepCheck / ShapeAnalysis_Edge.CheckSameParameter
-MAX_KANTEN_2D3D = 5000      # darüber keine Prüfung 3D/2D (Zeit): pruefung_2d3d = False (Zusammenfassung und je Kante)
+MAX_KANTEN_2D3D = 5000      # darüber nur Schnittkanten 3D/2D prüfen (C-2026-002 P3b), Modellkanten pruefung_2d3d = False
+BUDGET_2D3D_S = 2.0         # Zeitbudget je Körper für die exakte Prüfung der Modellkanten (danach Stichprobe, gemeldet)
+EXAKT, STICHPROBE, KEINE, FEHLGESCHLAGEN = "exakt", "stichprobe", "keine", "fehlgeschlagen"
+SUCHE_SCHRITTE = 24         # Goldener Schnitt je Abschnitt für abw_linie (Intervall danach < 1e-5 der Abschnittslänge)
 MAX_PUNKTE_ANZEIGE = 400    # Linienzug je Kante in der Ebene „Alle Kanten“ höchstens so viele Punkte
 
 
@@ -88,35 +98,135 @@ def _xyz(p):
 
 
 def linien_abweichung(e, abw):
-    """Größte Abweichung [mm] des Linienzugs (linien_parameter) von der exakten Kurve: je Abschnitt an drei Stellen
-    dazwischen der Abstand der Kurve zur Sehne, dazu die Rundung der Netzpunkte auf 0,01 mm (höchstens 0,0087 mm)."""
+    """Größte Abweichung [mm] des Linienzugs (linien_parameter) von der exakten Kurve, dazu die Rundung der Netzpunkte
+    auf 0,01 mm (höchstens 0,0087 mm). Je Abschnitt Abstand Kurve–Sehne an 25/50/75 % und an den Kurvenknoten im
+    Abschnitt, dann lokale Maximumsuche (Goldener Schnitt) um die größte Stelle (C-2026-002 Paket 3, B3-3: vorher nur
+    die drei festen Stellen). Die Stützpunkte selbst (Netz, Schneidfolge) bleiben unverändert; der Wert ist größer oder
+    gleich dem der drei Stellen."""
     c, us = linien_parameter(e, abw)
     pk = [_xyz(c.Value(u)) for u in us]
+    knoten = _knoten(c)
     m = 0.0
     for i in range(len(us) - 1):
-        for f in (0.25, 0.5, 0.75):
-            q = _xyz(c.Value(us[i] + (us[i + 1] - us[i]) * f))
-            m = max(m, _abstand_strecke(q, pk[i], pk[i + 1]))
+        a, b = us[i], us[i + 1]
+
+        def f(u, i=i):
+            return _abstand_strecke(_xyz(c.Value(u)), pk[i], pk[i + 1])
+        stellen = [a + (b - a) * t for t in (0.25, 0.5, 0.75)] + [k for k in knoten if a < k < b]
+        werte = [(f(u), u) for u in stellen]
+        m = max(m, max(w for w, _ in werte))
+        m = max(m, _maximum(f, a, b, sorted(stellen), max(werte)[1]))
     return m + 0.005 * math.sqrt(3)
 
 
-def _abw_2d3d(e, flaechen):
-    """Größte Abweichung zwischen 3D-Kurve und den Flächenkurven der Kante (PROBEN_2D3D Stellen je Fläche) oder None,
-    wenn keine Flächenkurve da ist; dazu die Zahl der Flächen ohne Flächenkurve."""
+def _knoten(c):
+    """Knoten einer B-Spline-Kurve (Stellen mit möglichem Knick), sonst leer."""
+    try:
+        if c.GetType() == GeomAbs_BSplineCurve:
+            bs = c.BSpline()
+            return [bs.Knot(i) for i in range(1, bs.NbKnots() + 1)]
+    except Exception:  # noqa: BLE001 – ohne Knoten bleibt es bei den Stellen 25/50/75 %
+        pass
+    return []
+
+
+def _maximum(f, a, b, stellen, beste):
+    """Größter Wert von f im Intervall um die beste Stelle (zwischen ihren Nachbarstellen), Goldener Schnitt."""
+    punkte = [a] + stellen + [b]
+    j = punkte.index(beste)
+    lo, hi = punkte[max(0, j - 1)], punkte[min(len(punkte) - 1, j + 1)]
+    g = (math.sqrt(5) - 1) / 2
+    x1, x2 = hi - g * (hi - lo), lo + g * (hi - lo)
+    f1, f2 = f(x1), f(x2)
+    m = max(f1, f2)
+    for _ in range(SUCHE_SCHRITTE):
+        if f1 > f2:
+            hi, x2, f2 = x2, x1, f1
+            x1 = hi - g * (hi - lo)
+            f1 = f(x1)
+        else:
+            lo, x1, f1 = x1, x2, f2
+            x2 = lo + g * (hi - lo)
+            f2 = f(x2)
+        m = max(m, f1, f2)
+    return m
+
+
+def _gleiche_lage(t1, t2, tol=1e-9):
+    """True, wenn zwei Lagen (gp_Trsf) gleich sind: dann liegen 3D-Kurve und Flächenkurve im selben lokalen System."""
+    if abs(t1.ScaleFactor() - t2.ScaleFactor()) > tol:
+        return False
+    a, b = t1.TranslationPart(), t2.TranslationPart()
+    if max(abs(a.X() - b.X()), abs(a.Y() - b.Y()), abs(a.Z() - b.Z())) > tol:
+        return False
+    m1, m2 = t1.HVectorialPart(), t2.HVectorialPart()
+    return all(abs(m1.Value(i, j) - m2.Value(i, j)) <= tol for i in range(1, 4) for j in range(1, 4))
+
+
+def _kurve_im_flaechensystem(c3, c2):
+    """3D-Kurve der Kante (BRepAdaptor_Curve c3) als GeomAdaptor_Curve im lokalen System der Flächenkurve c2 (deren
+    CurveOnSurface hat keine Lage). Gleiche Lage: die Kurve selbst; sonst um Lage(c2)^-1 * Lage(c3) bewegt (nur starre
+    Lagen, Parameter bleiben gleich). None ohne 3D-Kurve oder bei Lage mit Maßstab."""
+    from OCP.GeomAdaptor import GeomAdaptor_Curve
+    try:
+        if not c3.Is3DCurve():
+            return None
+        t3, t2 = c3.Trsf(), c2.Trsf()
+        if _gleiche_lage(t3, t2):
+            return c3.Curve()
+        if abs(t3.ScaleFactor() - 1.0) > 1e-12 or abs(t2.ScaleFactor() - 1.0) > 1e-12:
+            return None
+        t = t2.Inverted().Multiplied(t3)
+        kurve = c3.Curve().Curve().Transformed(t)
+        return GeomAdaptor_Curve(kurve, c3.FirstParameter(), c3.LastParameter())
+    except Exception:  # noqa: BLE001 – dann nur die Stellen
+        return None
+
+
+def _abw_2d3d(e, flaechen, exakt=True):
+    """Größte Abweichung zwischen 3D-Kurve und den Flächenkurven der Kante. Ergebnis (Wert oder None ohne Flächenkurve,
+    Zahl der Flächen ohne Flächenkurve, Nachweis). exakt: BRepLib_ValidateEdge mit exakter Methode (globale Suche des
+    größten Abstands, zerlegt an Knoten; C-2026-002 Paket 3, B3-1: findet Beulen, die feste Stellen übersehen) –
+    Nachweis "exakt"; klappt sie nicht, die PROBEN_2D3D gleich verteilten Stellen – Nachweis "fehlgeschlagen" (Wert aus
+    der Stichprobe). exakt False: nur die Stellen – Nachweis "stichprobe". Kanten ohne SameParameter rechnet
+    OpenCascade auch mit exakter Methode nur genähert: Wert aus ValidateEdge, Nachweis "stichprobe". ValidateEdge kennt
+    keine Lage: die 3D-Kurve geht im lokalen System der Fläche hinein (_kurve_im_flaechensystem)."""
     sa = ShapeAnalysis_Edge()
     c3 = BRepAdaptor_Curve(e)
     u0, u1 = c3.FirstParameter(), c3.LastParameter()
-    m, ohne = None, 0
+    gleich = BRep_Tool.SameParameter_s(e)
+    m, ohne, nachweis = None, 0, None
     for f in flaechen:
         if not sa.HasPCurve(e, f):
             ohne += 1
             continue
         c2 = BRepAdaptor_Curve(e, f)
-        for k in range(PROBEN_2D3D):
-            u = u0 + (u1 - u0) * k / (PROBEN_2D3D - 1)
-            d = c3.Value(u).Distance(c2.Value(u))
-            m = d if m is None else max(m, d)
-    return m, ohne
+        wert, art = None, STICHPROBE
+        k3 = _kurve_im_flaechensystem(c3, c2) if exakt else None
+        if exakt and k3 is None:
+            art = STICHPROBE        # ohne 3D-Kurve oder Lage mit Maßstab: nur die Stellen (Welt-Koordinaten)
+        elif exakt:
+            art = FEHLGESCHLAGEN
+            try:
+                # ValidateEdge vergleicht ohne Lage: 3D-Kurve im lokalen System der Fläche übergeben, sonst misst es
+                # bei Instanzen die Verschiebung der Kopie mit (CI #794: 300/600 mm)
+                v = BRepLib_ValidateEdge(k3, c2.CurveOnSurface(), gleich)
+                v.SetExactMethod(True)
+                v.Process()
+                if v.IsDone():
+                    # ohne SameParameter nimmt OpenCascade trotz SetExactMethod die Näherung über feste Stellen
+                    # (BRepLib_ValidateEdge::Process, Codex #794): dann nur Nachweis "stichprobe"
+                    wert, art = v.GetMaxDistance(), (EXAKT if gleich else STICHPROBE)
+            except Exception:  # noqa: BLE001 – Rückfall auf die Stellen, Nachweis sagt es
+                wert = None
+        if wert is None:
+            for k in range(PROBEN_2D3D):
+                u = u0 + (u1 - u0) * k / (PROBEN_2D3D - 1)
+                d = c3.Value(u).Distance(c2.Value(u))
+                wert = d if wert is None else max(wert, d)
+        m = wert if m is None else max(m, wert)
+        nachweis = art if nachweis in (None, EXAKT) else nachweis      # der schwächste Nachweis zählt
+    return m, ohne, nachweis
 
 
 def signatur(kurve, laenge, mitte):
@@ -154,10 +264,13 @@ def katalog(kanten_info, faces, art, kennung=None, abw=0.1, winkel=0.35, detail=
     Ergebnis: (zusammenfassung, kanten) – kanten nur mit detail (sonst None), je Kante ein dict wie oben, mit detail
     zusätzlich "z" = Linienzug für die Anzeige."""
     kanten, fehler = [], []
+    # C-2026-002 Paket 3/3b: Schnittkanten (Kontur, Schnitt, Naht) immer exakt, auch über MAX_KANTEN_2D3D Kanten;
+    # Modellkanten exakt bis zum Zeitbudget, danach Stichprobe; über MAX_KANTEN_2D3D Modellkanten nicht geprüft
     pruefen_2d3d = len(kanten_info) <= MAX_KANTEN_2D3D
+    pruefung = dict(alle_modell=pruefen_2d3d, ende=time.monotonic() + BUDGET_2D3D_S)
     for nr, (e, fi) in enumerate(kanten_info):
         try:
-            kanten.append(_kante(nr, TopoDS.Edge(e), fi, faces, art, kennung, abw, pruefen_2d3d, detail, winkel,
+            kanten.append(_kante(nr, TopoDS.Edge(e), fi, faces, art, kennung, abw, pruefung, detail, winkel,
                                  zmin))
         except Exception as x:  # noqa: BLE001 – eine Kante ohne Datensatz wird gezählt, nie still übergangen
             fehler.append(f"Kante {nr}: {type(x).__name__}")
@@ -165,7 +278,7 @@ def katalog(kanten_info, faces, art, kennung=None, abw=0.1, winkel=0.35, detail=
     return zus, (kanten if detail else None)
 
 
-def _kante(nr, e, fi, faces, art, kennung, abw, pruefen_2d3d, detail, winkel, zmin):
+def _kante(nr, e, fi, faces, art, kennung, abw, pruefung, detail, winkel, zmin):
     flaechen = [TopoDS.Face(faces.FindKey(f)) for f in sorted(fi)]
     arten = sorted({art.get(f, "?") for f in fi})
     entartet = BRep_Tool.Degenerated_s(e)
@@ -193,12 +306,18 @@ def _kante(nr, e, fi, faces, art, kennung, abw, pruefen_2d3d, detail, winkel, zm
     d = dict(nr=nr, kurve=kurve, laenge=round(laenge, 4), rolle=rolle, kontur=k_nr, flaechen="".join(arten),
              naht=naht, tol=BRep_Tool.Tolerance_s(e), abw_2d3d=None, ohne_flaechenkurve=0, abw_linie=None,
              sig=signatur(kurve, laenge, (mitte[0], mitte[1], mitte[2] - zmin)))
-    if pruefen_2d3d and not entartet:
-        m, ohne = _abw_2d3d(e, flaechen)
+    if isinstance(pruefung, bool):      # Aufruf wie vor Paket 3: alle oder keine
+        pruefung = dict(alle_modell=pruefung, ende=math.inf)
+    schnitt = rolle != MODELL
+    if not entartet and (schnitt or pruefung["alle_modell"]):
+        exakt = schnitt or time.monotonic() < pruefung["ende"]
+        m, ohne, nachweis = _abw_2d3d(e, flaechen, exakt)
         d["abw_2d3d"] = None if m is None else round(m, 6)
         d["ohne_flaechenkurve"] = ohne
-    elif not pruefen_2d3d and not entartet:
+        d["nachweis"] = nachweis or KEINE       # keine Flächenkurve: nichts zu vergleichen
+    elif not entartet:
         d["pruefung_2d3d"] = False      # nicht geprüft, nicht „ohne Abweichung“ (C-2026-002 Paket 1)
+        d["nachweis"] = KEINE
     if rolle == KONTUR:
         d["abw_linie"] = round(linien_abweichung(e, abw), 4)
     if detail and not entartet:
@@ -220,6 +339,11 @@ def zusammenfassung(kanten, anzahl, fehler=(), pruefen_2d3d=True):
     abw = [d["abw_2d3d"] for d in kanten if d["abw_2d3d"] is not None]
     lin = [d for d in kanten if d["abw_linie"] is not None]
     lin_max = max(lin, key=lambda d: d["abw_linie"]) if lin else None
+    nachweise = {}
+    for d in kanten:
+        if d.get("nachweis"):
+            nachweise[d["nachweis"]] = nachweise.get(d["nachweis"], 0) + 1
+    stich_schnitt = sum(1 for d in kanten if d.get("nachweis") in (STICHPROBE, FEHLGESCHLAGEN) and d["rolle"] != MODELL)
     return dict(
         kanten=anzahl, mit_datensatz=len(kanten), abdeckung=round(len(kanten) / anzahl, 6) if anzahl else 1.0,
         ausnahmen=list(fehler), kurven=dict(sorted(kurven.items())), rollen=dict(sorted(rollen.items())),
@@ -232,7 +356,11 @@ def zusammenfassung(kanten, anzahl, fehler=(), pruefen_2d3d=True):
         max_abw_linie_mm=lin_max["abw_linie"] if lin_max else None,
         max_abw_linie_kante=lin_max["nr"] if lin_max else None,
         max_abw_linie_kurve=lin_max["kurve"] if lin_max else None,
-        pruefung_2d3d=bool(pruefen_2d3d))
+        pruefung_2d3d=bool(pruefen_2d3d),
+        nachweis_2d3d=nachweise, stichprobe_schnitt=stich_schnitt,
+        ungeprueft_2d3d=sum(1 for d in kanten if d.get("pruefung_2d3d") is False),
+        stichprobe_modell=sum(1 for d in kanten if d.get("nachweis") in (STICHPROBE, FEHLGESCHLAGEN)
+                              and d["rolle"] == MODELL))
 
 
 _EDGE_CURVE = re.compile(rb"=\s*EDGE_CURVE\s*\(")

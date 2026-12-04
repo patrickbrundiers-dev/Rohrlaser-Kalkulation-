@@ -201,6 +201,12 @@ Versionen von SCHEMA_VERSION:
   schalen, koerper, offen, natuerliche_grenze_entfernt}, reparatur {klasse, schritte, ersetzt, lokal}, gemessen_mit,
   vorgaben, protokoll_umfang); in "reparatur" zusätzlich "schritte", "ersetzt" und "lokal" {max_mm, kanten, entfernt,
   bestimmt}: Klasse 1 nur bei bestimmter Kantenverschiebung bis SICHER_LOKAL.
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; C-2026-002 Paket 3/3b exakte Kurvenprüfung): je Kante im
+  Netz "ka" "nachweis" (exakt/stichprobe/fehlgeschlagen/keine); "abw_2d3d" exakt gesucht (BRepLib_ValidateEdge),
+  "abw_linie" mit Maximumsuche je Abschnitt (beide können größer sein als vorher, Messwerte und Netz bleiben gleich);
+  im "kantenkatalog" "nachweis_2d3d" {Nachweis: Anzahl}, "stichprobe_schnitt", "stichprobe_modell",
+  "ungeprueft_2d3d". Über MAX_KANTEN_2D3D Kanten werden die Schnittkanten (alle Rollen außer Modellkante) trotzdem
+  exakt geprüft, nur Modellkanten tragen "pruefung_2d3d": false.
 - 1.32 (03.12.2026): je Körper "fingerabdruck_v2" (step_geometrie.kennung_v2, A-2026-007 P4): Text
   "2|r1|r2|r3|Volumen/10|Oberfläche/10|Flächen|Kanten|Händigkeit" mit den Trägheitsradien um die Hauptachsen [mm,
   aufsteigend] und der Händigkeit +/-/0/? (Spiegelbild; 0 = mit dem Spiegelbild deckungsgleich, ? = nicht bestimmt);
