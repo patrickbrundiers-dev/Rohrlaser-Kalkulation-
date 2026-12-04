@@ -114,7 +114,7 @@ seite.filter_daten.setCurrentIndex(seite.filter_daten.findData("step"))
 assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 2).text() == "Anfrage Gestell"
 seite.filter_daten.setCurrentIndex(0)
 seite.waehlen(akten["Anfrage Halter HA-77"].nr)
-assert "📄 nur PDF" in seite.kopf.text() and "ohne Positionen" in seite.kopf.text()
+assert "📄 nur PDF" in seite.kopf_text() and "ohne Positionen" in seite.kopf_text()
 ok("Karte und Seite Anfragen: alle vier als Anfrage mit Akte, Kennzeichen in Liste und Kopf, Filter mit/ohne STEP")
 
 # ------------------------------------------------------------------ F4: Rückfrage „STEP senden“ bei nur PDF

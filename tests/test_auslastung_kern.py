@@ -130,4 +130,71 @@ for wf in (paket, ausl):
 json.dumps(m)                                    # Manifest ist reines JSON
 ok("K5 beide Pakete schreiben das Manifest, paket.yml baut die Auslastung mit und vergleicht beide Manifeste")
 
+# ---------------------------------------------------------------- K6 Build-Grenze der Auslastung (wie auslastung.spec)
+# PyInstaller folgt jedem import, auch dem in einer Funktion nachgeladenen. Ein neuer Import in einem der erlaubten
+# Module der Kalkulation (Lizenz, Stil, Datenspeicher …) zieht sonst unbemerkt die halbe Kalkulation in die .exe der
+# Auslastung, und erst der Windows-Lauf bricht ab (04.12.2026: lizenz -> zugang_daten, stil -> tabellen_tempo).
+# Diese Prüfung rechnet dieselbe Hülle aus dem Quelltext nach, mit der Freigabeliste und den excludes der Spec.
+def _spec_listen():
+    import re
+    t = (PROGRAMM / "auslastung.spec").read_text(encoding="utf-8")
+    erlaubt = re.search(r"fremd = \[.*?not in \((.*?)\)\]", t, re.S).group(1)
+    aus = re.search(r"excludes=\[(.*?)\]", t, re.S).group(1)
+    return set(re.findall(r'"([^"]+)"', erlaubt)), set(re.findall(r'"([^"]+)"', aus))
+
+
+def _datei(mod):
+    p = PROGRAMM.joinpath(*mod.split("."))
+    for c in (p.with_suffix(".py"), p / "__init__.py"):
+        if c.is_file():
+            return c
+    return None
+
+
+def _importe(mod):
+    f = _datei(mod)
+    paket = mod if f.name == "__init__.py" else mod.rpartition(".")[0]
+    out = []
+    for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+        if isinstance(n, ast.Import):
+            out += [a.name for a in n.names]
+        elif isinstance(n, ast.ImportFrom):
+            basis = paket
+            for _ in range(max(n.level - 1, 0)):
+                basis = basis.rpartition(".")[0]
+            m = (f"{basis}.{n.module}" if n.module else basis) if n.level else n.module
+            out += [m] + [f"{m}.{a.name}" for a in n.names]
+    return [o for o in out if o and o.split(".")[0] in ("rohrlaser", "rl_auslastung") and _datei(o)]
+
+
+def fremde_module(erlaubt, aus):
+    """Module der Kalkulation, die der Build der Auslastung mitnähme, je mit Kette {modul: [modul, …, einstieg]}."""
+    start = ["start_auslastung"] + [f"rl_auslastung.{p.stem}" for p in (PROGRAMM / "rl_auslastung").glob("*.py")]
+    vor = {s: None for s in start if _datei(s)}
+    offen = list(vor)
+    while offen:
+        m = offen.pop()
+        for i in _importe(m):
+            if i not in aus and i not in vor:
+                vor[i] = m
+                offen.append(i)
+    fremd = {}
+    for m in vor:
+        if m.startswith("rohrlaser.") and m not in erlaubt:
+            k = [m]
+            while vor[k[-1]]:
+                k.append(vor[k[-1]])
+            fremd[m] = k
+    return fremd
+
+
+erlaubt, aus = _spec_listen()
+fremd = fremde_module(erlaubt, aus)
+assert not fremd, "auslastung.spec zöge Module der Kalkulation mit: " + "; ".join(
+    " <- ".join(k) for k in list(fremd.values())[:5])
+# Gegenprobe: ohne den Ausschluss von zugang_daten schlägt die Prüfung an (wie der Windows-Lauf 3310)
+assert "rohrlaser.zugang_daten" in fremde_module(erlaubt, aus - {"rohrlaser.zugang_daten"})
+ok(f"K6 Build der Auslastung bleibt in seiner Grenze ({len(erlaubt)} erlaubte Module der Kalkulation, "
+   f"{len([a for a in aus if a.startswith('rohrlaser.')])} ausgeschlossen)")
+
 print("Alles in Ordnung.")

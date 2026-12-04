@@ -296,6 +296,20 @@ def aktiv(p):
     return technik(p).get("d3") is True
 
 
+class _MitQuelle(list):
+    """Liste der Bearbeitungen: jede Zeile bekommt die Materialdicke ihrer Eingabezeile mit (Ende: 'dicken' =
+    Dickenprofil, Kontur: 'dicke', dazu 'messprofil'; Vorschub nach der echten Wanddicke, Patrick 03.12.2026)."""
+    quelle = None
+
+    def append(self, z):
+        e = self.quelle or {}
+        if isinstance(z, dict) and (e.get("dicken") or e.get("dicke")):
+            z.setdefault("dicken", e.get("dicken"))
+            z.setdefault("dicke", e.get("dicke"))
+            z.setdefault("messprofil", e.get("messprofil"))
+        super().append(z)
+
+
 def bearbeitungen(p, m=None, einstiche_ende=1, profil=None):
     """3D-Bearbeitungen eines Teils (nur mit Häkchen am Bauteil), je eine Zeile:
     dict(art, winkel_eingabe, winkel (verwendet = Kopfschwenk bzw. Gesamtneigung), laengs, quer, laenge (je Stück),
@@ -308,9 +322,9 @@ def bearbeitungen(p, m=None, einstiche_ende=1, profil=None):
         return []
     t = technik(p)
     lg = _z(p.get("laenge"))
-    erg = []
+    erg = _MitQuelle()
     for s, art, schnitt, abst in (("a", ENDE_A, "a_schnitt", lg), ("b", ENDE_B, "b_schnitt", 0.0)):
-        e = t.get(s) or {}
+        e = erg.quelle = t.get(s) or {}
         if not e.get("d3"):
             continue
         z = dict(art=art, winkel_eingabe=e.get("winkel"), laengs=None, quer=None, anzahl=1,
@@ -354,6 +368,7 @@ def bearbeitungen(p, m=None, einstiche_ende=1, profil=None):
                 z["hinweis"] = _sf().hinweis(art, stuecke, schwenk_grenze(m))
         erg.append(z)
     for e in t.get("konturen") or ():
+        erg.quelle = e
         if e.get("d3") and e.get("art") == "V-Ausschnitt":     # nur die Innenwand ist geschwenkt (β/2)
             qs = e.get("qs") or ()
             z = dict(art=V_INNEN, winkel_eingabe=_z(e.get("beta")) / 2, laengs=None, quer=None,
@@ -435,7 +450,7 @@ def bearbeitungen(p, m=None, einstiche_ende=1, profil=None):
         else:
             z["abstand_b"] = 0.0
         erg.append(z)
-    return erg
+    return list(erg)
 
 
 def rest_letztes(p, m=None, bearb=None):
