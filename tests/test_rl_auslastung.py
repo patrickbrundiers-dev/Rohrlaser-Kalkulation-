@@ -2129,7 +2129,7 @@ code = ("import sys; sys.path.insert(0, r'%s'); import rl_auslastung.fenster, rl
         "print(','.join(sorted(m for m in sys.modules if m.startswith('rohrlaser'))))" % (HIER.parent / "programm"))
 geladen = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip()
 assert geladen == ("rohrlaser,rohrlaser.auslastung_grafik,rohrlaser.datenspeicher,rohrlaser.db_verbindung,"
-                   "rohrlaser.design,rohrlaser.einlastung,rohrlaser.feiertage,rohrlaser.marke,rohrlaser.stil,"
+                   "rohrlaser.design,rohrlaser.einlastung,rohrlaser.feiertage,rohrlaser.marke,rohrlaser.netzschutz,rohrlaser.stil,"
                    "rohrlaser.update,rohrlaser.wochen"), geladen
 spec = (HIER.parent / "programm" / "auslastung.spec").read_text(encoding="utf-8")
 assert "rohrlaser.netzschutz" in spec and "rohrlaser.update_verteilen" in spec and "update_netz" not in spec

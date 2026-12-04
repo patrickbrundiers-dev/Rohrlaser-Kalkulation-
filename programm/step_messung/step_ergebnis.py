@@ -191,6 +191,25 @@ Versionen von SCHEMA_VERSION:
   leser STEPCAFControl/STEPControl, rueckfall, dateigroesse_mb, shapefix vollständig/beschleunigt/unbekannt – aus dem
   Leser zurückgelesen –, ausgelassen, grund, parameter). Im Netz "ka" trägt eine nicht geprüfte Kante (über
   MAX_KANTEN_2D3D) "pruefung_2d3d": false.
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; Vorschub nach der echten Wanddicke): weicht die
+  Materialdicke im Querschnitt von der Wandstärke ab (Träger, Halfenschiene, UPN …), trägt jedes Ende "dicken"
+  {Dicke [mm] als Text: Anteil am Außenumriss} und jede Kontur am Mantel "dicke" [mm] an ihrer Stelle; Teile mit
+  gleichmäßiger Wand ohne diese Felder.
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; C-2026-002 Paket 2/2b Heilungsprotokoll): je Körper in
+  "geometriepruefung" "herkunft" (step_qualitaet.herkunft: datei_genauigkeit_mm, leser, shapefix, nachgelesen,
+  toleranz_gelesen_mm, heilung_lesen {warnungen, fehler, texte, bezug Körper/Datei}, naehen {toleranz, flaechen,
+  schalen, koerper, offen, natuerliche_grenze_entfernt}, reparatur {klasse, schritte, ersetzt, lokal}, gemessen_mit,
+  vorgaben, protokoll_umfang); in "reparatur" zusätzlich "schritte", "ersetzt" und "lokal" {max_mm, kanten, entfernt,
+  bestimmt}: Klasse 1 nur bei bestimmter Kantenverschiebung bis SICHER_LOKAL.
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; C-2026-002 Paket 3/3b exakte Kurvenprüfung): je Kante im
+  Netz "ka" "nachweis" (exakt/stichprobe/fehlgeschlagen/keine); "abw_2d3d" exakt gesucht (BRepLib_ValidateEdge),
+  "abw_linie" mit Maximumsuche je Abschnitt (beide können größer sein als vorher, Messwerte und Netz bleiben gleich);
+  im "kantenkatalog" "nachweis_2d3d" {Nachweis: Anzahl}, "stichprobe_schnitt", "stichprobe_modell",
+  "ungeprueft_2d3d". Über MAX_KANTEN_2D3D Kanten werden die Schnittkanten (alle Rollen außer Modellkante) trotzdem
+  exakt geprüft, nur Modellkanten tragen "pruefung_2d3d": false.
+  Ergänzung 03.12.2026 (C-2026-002 Paket 4): Kanten in "ka", deren Linienzug "z" über MAX_PUNKTE_ANZEIGE (400) Punkte
+  hätte, tragen "punkte_original", "abw_anzeige" (gemessene Abweichung des Zugs von der exakten Kurve samt Rundung),
+  "abw_ziel" und "reduziert" (über MAX_PUNKTE_HART 2.000 gleichmäßig reduziert). "z" bis 400 Punkte und "l" unverändert.
 """
 from datetime import datetime
 

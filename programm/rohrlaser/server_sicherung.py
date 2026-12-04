@@ -57,7 +57,8 @@ MONATE = 12                 # und je Monat die neueste gute, so viele Monate
 WARNEN_H = 36
 UHRZEITEN = "12:30,22:30"   # Vorgabe der Aufgabenplanung
 KONFIG = ".konfiguration.zip"
-NEBEN = (".json", ".rollen.sql", KONFIG, ds.LISTE)     # Begleitdateien eines Abbilds
+ROLLEN_GEHEIM = ".rollen.geheim"    # Zugänge verschlüsselt mit dem Sicherungskennwort (Systemaudit SYS-016)
+NEBEN = (".json", ".rollen.sql", ROLLEN_GEHEIM, KONFIG, ds.LISTE)     # Begleitdateien eines Abbilds
 ZIEL2 = "sicherung_ziel2"   # Serverinfo: Pfad des zweiten Ziels
 EREIGNIS_QUELLE = "Rohrlaser-Server"
 
@@ -237,6 +238,17 @@ def ziel2_lesen(server):
         return str(sb.info_lesen(con).get(ZIEL2) or "").strip()
 
 
+def ziel2_hinweis(server, pfad):
+    """Hinweis, wenn das zweite Ziel auf demselben Datenträger liegt wie der Server-Ordner (dann schützt es nicht vor
+    einem Plattenschaden, Systemaudit SYS-016); sonst ''."""
+    try:
+        gleich = os.stat(pfad).st_dev == os.stat(server.daten).st_dev
+    except OSError:
+        return ""
+    return ("Hinweis: Das zweite Ziel liegt auf demselben Datenträger wie der Server. Es schützt so nicht vor einem "
+            "Plattenschaden; besser ein NAS oder ein anderer Rechner im Firmennetz.") if gleich else ""
+
+
 def ziel2_setzen(server, pfad):
     """Zweites Ziel eintragen (leer = keins). Der Ordner muss erreichbar und beschreibbar sein."""
     pfad = str(pfad or "").strip()
@@ -394,6 +406,7 @@ def sichern(server, anlass=TAEGLICH, behalten=BEHALTEN, melden=print):
     _lauf(server, [_programm(server, "pg_dumpall"), "-h", "127.0.0.1", "-p", str(server.port), "-U", benutzer,
                    "--roles-only", "-f", str(rollen)], pw)
     _schuetzen(rollen)
+    rollen_verschluesseln(server, rollen)
     konfiguration_sichern(server, neben(datei, KONFIG), melden)
     abweichung = probe(server, datei, soll)
     gut = not abweichung
@@ -527,13 +540,65 @@ def aufraeumen_ordner(o, behalten=BEHALTEN):
 _CREATE = re.compile(r'^CREATE ROLE "?([^";\s]+)"?;', re.M)
 
 
-def rollen_ergaenzen(server, datei):
+def rollen_verschluesseln(server, rollen):
+    """Ist ein Sicherungskennwort gesetzt, steht die Rollen-Datei (Prüfwerte der Passwörter aller Logins) nur
+    verschlüsselt neben der Sicherung (….rollen.geheim, wie die privaten Schlüssel) und so auch auf dem zweiten Ziel
+    (Systemaudit SYS-016). Ohne Kennwort bleibt sie wie bisher (nur für den Eigentümer lesbar). Ergebnis: Pfad."""
+    from . import zertifikate as Z
+    kw = server.sicherungskennwort() if hasattr(server, "sicherungskennwort") else None
+    rollen = Path(rollen)
+    if not kw or not rollen.exists():
+        return rollen
+    ziel = rollen.with_name(rollen.name[:-len(".rollen.sql")] + ROLLEN_GEHEIM)
+    tmp = ziel.with_name(ziel.name + ".neu")
+    tmp.write_bytes(Z.verschluesseln({"rollen.sql": rollen.read_bytes()}, kw))
+    os.replace(tmp, ziel)
+    _schuetzen(ziel)
+    rollen.unlink()
+    return ziel
+
+
+def rollen_text(server, datei, kennwort=None):
+    """Inhalt der Rollen-Datei einer Sicherung (Klartext oder verschlüsselt) oder None, wenn es keine gibt.
+    Verschlüsselt: erst das Sicherungskennwort dieses Servers, sonst kennwort (Text oder Aufruf ohne Argumente)."""
+    from . import zertifikate as Z
+    klar = Path(datei).with_suffix(".rollen.sql")
+    if klar.exists():
+        return klar.read_text(encoding="utf-8")
+    geheim = neben(datei, ROLLEN_GEHEIM)
+    if not geheim.exists():
+        return None
+    blob = geheim.read_bytes()
+    eigenes = server.sicherungskennwort() if hasattr(server, "sicherungskennwort") else None
+    if eigenes:
+        with contextlib.suppress(Z.ZertifikatsFehler):
+            return Z.entschluesseln(blob, eigenes)["rollen.sql"].decode("utf-8")
+    kw = kennwort() if callable(kennwort) else kennwort
+    if not kw:
+        raise SicherungFehler(f"Die Zugänge in {Path(datei).name} sind mit dem Sicherungskennwort verschlüsselt. "
+                              "Bitte das Sicherungskennwort angeben.")
+    try:
+        return Z.entschluesseln(blob, kw)["rollen.sql"].decode("utf-8")
+    except Z.ZertifikatsFehler as e:
+        raise SicherungFehler(f"Die Zugänge in {Path(datei).name} lassen sich nicht entschlüsseln: {e}") from e
+
+
+def _rollen_entfernen(server, rollen):
+    """Beim Zurückholen eben angelegte Rollen wieder entfernen, wenn das Zurückholen danach scheitert (SYS-017)."""
+    if not rollen:
+        return
+    with server.verwalter_verbinden() as con:
+        for r in rollen:
+            with contextlib.suppress(Exception):
+                con.execute(f'DROP ROLE IF EXISTS "{r}"')
+
+
+def rollen_ergaenzen(server, datei, kennwort=None):
     """Zugänge aus der Rollen-Datei anlegen, die es hier noch nicht gibt (neuer Server-Rechner); bestehende bleiben
     unverändert. Ergebnis: angelegte Rollen."""
-    p = Path(datei).with_suffix(".rollen.sql")
-    if not p.exists():
+    text = rollen_text(server, datei, kennwort)
+    if text is None:
         return []
-    text = p.read_text(encoding="utf-8")
     with server.verwalter_verbinden() as con:
         da = {r[0] for r in con.execute("SELECT rolname FROM pg_roles")}
         neu = [r for r in _CREATE.findall(text) if r not in da]
@@ -571,29 +636,46 @@ def zurueckholen(server, datei, melden=print, mit_ablage=True, mit_zertifikat=Fa
     soll = merk.get("tabellen") if isinstance(merk, dict) else None
     if not soll:
         raise SicherungFehler(f"{datei.with_suffix('.json').name} enthält keine Prüfwerte.")
+    if callable(kennwort):              # höchstens einmal fragen (Schlüssel und Zugänge)
+        frage, gemerkt = kennwort, []
+
+        def kennwort():
+            if not gemerkt:
+                gemerkt.append(frage())
+            return gemerkt[0]
     konfig = konfiguration_lesen(datei, kennwort) if mit_zertifikat else None     # vor jeder Änderung prüfen
     if not merk.get("gut"):
         raise SicherungFehler(f"{datei.name} hat die Rücksicherungsprobe nicht bestanden; bitte eine andere "
                               "Sicherung wählen (Liste: sicherungen).")
-    neu_rollen = rollen_ergaenzen(server, datei)
+    # Vor der ersten Änderung am Server: Abbild lesbar (Inhaltsliste) und Zugänge lesbar (SYS-017)
+    _lauf(server, [_programm(server, "pg_restore"), "--list", str(datei)], None)
+    rollen_text(server, datei, kennwort)
+    neu_rollen = rollen_ergaenzen(server, datei, kennwort)
     if neu_rollen:
         melden(f"Zugänge aus der Sicherung angelegt: {', '.join(neu_rollen)}")
-    with server.verwalter_verbinden() as con:
-        da = con.execute("SELECT 1 FROM pg_database WHERE datname = %s", (sb.DATENBANK,)).fetchone()
-    vorher = None
-    if da:
-        vorher = sichern(server, anlass="vor_Zurueckholen", melden=melden)["datei"]
-    name = f"rohrlaser_neu_{secrets.token_hex(3)}"
-    with server.verwalter_verbinden() as con:
-        _neue_datenbank(con, name)
     try:
-        _einspielen(server, datei, name)
-        abweichung = _vergleich(soll, _pruefwerte_in(server, name))
-        if abweichung:
-            raise SicherungFehler("Eingespielter Stand weicht von der Sicherung ab: " + "; ".join(abweichung[:5]))
-    except BaseException:
         with server.verwalter_verbinden() as con:
-            _probe_loeschen(con, name)
+            da = con.execute("SELECT 1 FROM pg_database WHERE datname = %s", (sb.DATENBANK,)).fetchone()
+        vorher = None
+        if da:
+            vorher = sichern(server, anlass="vor_Zurueckholen", melden=melden)["datei"]
+        name = f"rohrlaser_neu_{secrets.token_hex(3)}"
+        with server.verwalter_verbinden() as con:
+            _neue_datenbank(con, name)
+        try:
+            _einspielen(server, datei, name)
+            abweichung = _vergleich(soll, _pruefwerte_in(server, name))
+            if abweichung:
+                raise SicherungFehler("Eingespielter Stand weicht von der Sicherung ab: " + "; ".join(abweichung[:5]))
+        except BaseException:
+            with server.verwalter_verbinden() as con:
+                _probe_loeschen(con, name)
+            raise
+    except BaseException:
+        # Zurückholen abgelehnt: eben angelegte Zugänge wieder weg, der Server bleibt wie vorher (Systemaudit SYS-017)
+        _rollen_entfernen(server, neu_rollen)
+        if neu_rollen:
+            melden(f"Zurückholen abgebrochen: angelegte Zugänge wieder entfernt ({', '.join(neu_rollen)})")
         raise
     alt = f"{sb.DATENBANK}_vor_{datetime.datetime.now():%Y%m%d_%H%M%S}"
     with server.verwalter_verbinden() as con:

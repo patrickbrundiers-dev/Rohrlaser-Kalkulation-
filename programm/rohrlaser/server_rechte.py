@@ -24,6 +24,13 @@ FUNKTION_PRUEFEN = "rl_recht_pruefen"
 FUNKTION_EINSTELLUNG = "rl_recht_einstellung"
 FUNKTION_PFLEGEN = "rl_rechte_pflegen"
 FUNKTION_DDL = "rl_ddl_schutz"         # Ereignis-Trigger: Struktur ändern nur Verwalter (Systemaudit 29.11., SA-01)
+FUNKTION_SYSTEM = "rl_system_schutz"   # Systemtabellen und Protokolle (Systemaudit 03.12.2026, SYS-001)
+# Systemaudit A-2026-008 (SYS-001): Diese Tabellen schreibt ein Mitarbeiter-Login (rl_…, kein Verwalter) nie direkt
+# um. „gesperrt“: kein Schreiben (Pflichtversion, Schema, Ablage stehen hier; nur Verwalter und der Server selbst);
+# „anfuegen“: nur neue Zeilen, kein Ändern oder Löschen (Nummernregister, Protokolle). Ein dritter Wert erlaubt das
+# Löschen der ältesten Zeilen über so vielen neueren (Aufräumen beim Start, zugang_daten.aufraeumen).
+SYSTEM_TABELLEN = (("server_info", "gesperrt", 0), ("server_nummern", "anfuegen", 0),
+                   ("server_protokoll", "anfuegen", 0), ("zg_protokoll", "anfuegen", 200_000))
 ANGEBOT_LOESCHEN = "angebot.loeschen"
 
 
@@ -174,6 +181,55 @@ BEGIN
 END $f$"""
 
 
+def _system_sql():
+    return f"""
+CREATE OR REPLACE FUNCTION public.{FUNKTION_SYSTEM}() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, public, pg_temp AS $f$
+DECLARE
+  behalten bigint := coalesce(nullif(TG_ARGV[1], '')::bigint, 0);
+  hoechste bigint;
+BEGIN
+  IF left(session_user, {len(sb.LOGIN_PRAEFIX)}) <> '{sb.LOGIN_PRAEFIX}'
+     OR pg_has_role(session_user, '{sb.ROLLE_VERWALTER}', 'MEMBER') THEN
+    IF TG_LEVEL = 'STATEMENT' THEN RETURN NULL; END IF;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+  IF TG_LEVEL = 'ROW' AND TG_ARGV[0] = 'anfuegen' THEN
+    IF TG_OP = 'INSERT' THEN RETURN NEW; END IF;
+    IF TG_OP = 'DELETE' AND behalten > 0 THEN
+      EXECUTE format('SELECT max(id) FROM %I.%I', TG_TABLE_SCHEMA, TG_TABLE_NAME) INTO hoechste;
+      IF OLD.id <= hoechste - behalten THEN RETURN OLD; END IF;
+    END IF;
+  END IF;
+  RAISE EXCEPTION 'Keine Berechtigung am Server: % in % darf nur ein Verwalter.', TG_OP, TG_TABLE_NAME
+    USING ERRCODE = '42501';
+END $f$"""
+
+
+def system_schutz_einrichten(con):
+    """Systemaudit 03.12.2026 (SYS-001): Mitarbeiter-Logins arbeiten als rohrlaser_app (Eigentümer aller Tabellen)
+    und konnten mit eigener Verbindung die Pflichtversion in server_info umstellen, das Nummernregister leeren und
+    Server- und Sicherheitsprotokoll löschen. Trigger (ALWAYS, Struktur ändern dürfen sie nicht: rl_ddl_schutz)
+    lassen für sie nur noch zu, was das Programm selbst tut (SYSTEM_TABELLEN). Als rohrlaser_app oder Verwalter,
+    mehrfach aufrufbar; fehlende Tabellen werden übersprungen. Ergebnis: Anzahl geschützter Tabellen."""
+    con.execute(_system_sql())
+    da = {z[0] for z in con.execute("SELECT table_name FROM information_schema.tables "
+                                    "WHERE table_schema = current_schema()").fetchall()}
+    n = 0
+    for t, art, behalten in SYSTEM_TABELLEN:
+        if t not in da:
+            continue
+        for name, wann in (("rl_system", "INSERT OR UPDATE OR DELETE ON \"{t}\" FOR EACH ROW"),
+                           ("rl_system_leeren", "TRUNCATE ON \"{t}\" FOR EACH STATEMENT")):
+            con.execute(f'DROP TRIGGER IF EXISTS {name} ON "{t}"')
+            con.execute(f"CREATE TRIGGER {name} BEFORE {wann.format(t=t)} EXECUTE FUNCTION "
+                        f"public.{FUNKTION_SYSTEM}('{art}', '{behalten}')")
+            con.execute(f'ALTER TABLE "{t}" ENABLE ALWAYS TRIGGER {name}')
+        n += 1
+    return n
+
+
 def ddl_schutz_einrichten(con):
     """Systemaudit 29.11.2026 (SA-01): Mitarbeiter arbeiten als rohrlaser_app, dem Eigentümer der Tabellen. Als
     Eigentümer könnten sie mit eigener Verbindung die Rechte-Trigger abschalten oder löschen (ALTER TABLE … DISABLE
@@ -222,6 +278,7 @@ def tabellen_einrichten(con):
                     f"EXECUTE FUNCTION public.{FUNKTION_EINSTELLUNG}()")
         con.execute('ALTER TABLE "einstellungen" ENABLE ALWAYS TRIGGER rl_recht')
         n += 1
+    system_schutz_einrichten(con)
     return n
 
 

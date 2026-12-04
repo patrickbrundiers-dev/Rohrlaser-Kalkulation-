@@ -341,6 +341,7 @@ def vorauswahl(messwerte, profile, je_profil, vorgabe=None, stamm=None, k=None):
         if not v or v["werkstoff_id"] == vorgabe:
             continue
         m["_werkstoff"] = m["_werkstoff_vorschlag"] = v["werkstoff_id"]
+        m["_werkstoff_auto"] = "EK-Einkauf"     # A-2026-006 P0-3: Vorbelegung, Kundenangabe geht vor
         m["_werkstoff_text"] = (f"Werkstoff laut EK-Einkauf: {pid} wird zu {round(v['anteil'] * 100)} % in "
                                 f"{v['werkstoff_id']} gekauft ({v['kaeufe']} Käufe, {v['meter']:.0f} m) → Vorauswahl")
         n += 1
