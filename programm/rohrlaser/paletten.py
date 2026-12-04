@@ -235,11 +235,26 @@ def packstuecke(positionen, werte):
                 else:
                     fehlt = True
             g = summe if not fehlt else None
+        masse = packmass(p, w)
         out.append(dict(i=i, pos=p.get("pos"), artikel=p.get("artikel") or "", bezeichnung=p.get("bezeichnung") or "",
-                        stueck=int(n), gewicht=g if _zahl(g) and g > 0 else None, masse=packmass(p, w),
+                        stueck=int(n), gewicht=g if _zahl(g) and g > 0 else None, masse=masse,
+                        laenge_min=None if masse else _laenge_min(positionen, i),
                         id=p.get("id"), rund=_rund(p, w), profil=_profil(p, w), gerade=_gerade(p, w),
                         werkstoff=w.get("grundwerkstoff")))
     return out
+
+
+def _laenge_min(positionen, i):
+    """Bekannte Mindestlänge eines Packstücks ohne Packmaße [mm] oder None (Patrick 04.12.2026: Sätze landeten in
+    Gitterboxen, in die ihre Teile nicht passen): die Länge der Position, bei einer Schweißbaugruppe ohne Abmessungen
+    das längste Einzelteil. Nur für die Wahl des Ladungsträgers, die Packung bleibt „nur nach Gewicht“."""
+    p = positionen[i]
+    if ist_baugruppe(p):
+        bg = baugruppe.lesen(p.get("baugruppe"))
+        ls = [_n(positionen[j].get("laenge")) for j in (baugruppe.teile(positionen, bg["id"]) if bg else [])]
+        ls = [x for x in ls if x]
+        return max(ls) if ls else None
+    return _n(p.get("laenge")) or None
 
 
 def _gerade(p, w):
@@ -498,7 +513,7 @@ def _packen(positionen, werte, lht_zeilen, std_id, lg_id, einst=None, max_je=Non
         return leer
     gruppen = {}
     for k, s in enumerate(stuecke):
-        z, h = traeger_waehlen(s["masse"], std, lg)
+        z, h = traeger_waehlen(s["masse"] or ((s["laenge_min"],) if s.get("laenge_min") else None), std, lg)
         name = f"Pos. {s['pos'] or '?'}"
         if (v.get("kern") == 3 and std and std.get("art") not in INNEN and s["masse"]
                 and s["masse"][0] <= v["max_teil"] + EPS):     # Patrick 25.11.: Überstand bis max. Teillänge
@@ -522,7 +537,9 @@ def _packen(positionen, werte, lht_zeilen, std_id, lg_id, einst=None, max_je=Non
             if h:
                 hinweise.append(f"{name}: {h}")
         else:
-            hinweise.append(f"{name}: Maße unbekannt, nur nach Gewicht gepackt")
+            hinweise.append(f"{name}: Maße unbekannt, nur nach Gewicht gepackt"
+                            + (f" (Länge {_mm(s['laenge_min'])} mm beim Ladungsträger berücksichtigt)"
+                               if s.get("laenge_min") else ""))
         if s["gewicht"] is None:
             hinweise.append(f"{name}: Gewicht fehlt, Paletten nur nach Lagen")
         last = nutzlast(z, v)
