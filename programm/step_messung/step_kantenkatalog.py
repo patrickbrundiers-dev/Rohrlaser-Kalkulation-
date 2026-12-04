@@ -163,6 +163,26 @@ def _gleiche_lage(t1, t2, tol=1e-9):
     return all(abs(m1.Value(i, j) - m2.Value(i, j)) <= tol for i in range(1, 4) for j in range(1, 4))
 
 
+def _kurve_im_flaechensystem(c3, c2):
+    """3D-Kurve der Kante (BRepAdaptor_Curve c3) als GeomAdaptor_Curve im lokalen System der Flächenkurve c2 (deren
+    CurveOnSurface hat keine Lage). Gleiche Lage: die Kurve selbst; sonst um Lage(c2)^-1 * Lage(c3) bewegt (nur starre
+    Lagen, Parameter bleiben gleich). None ohne 3D-Kurve oder bei Lage mit Maßstab."""
+    from OCP.GeomAdaptor import GeomAdaptor_Curve
+    try:
+        if not c3.Is3DCurve():
+            return None
+        t3, t2 = c3.Trsf(), c2.Trsf()
+        if _gleiche_lage(t3, t2):
+            return c3.Curve()
+        if abs(t3.ScaleFactor() - 1.0) > 1e-12 or abs(t2.ScaleFactor() - 1.0) > 1e-12:
+            return None
+        t = t2.Inverted().Multiplied(t3)
+        kurve = c3.Curve().Curve().Transformed(t)
+        return GeomAdaptor_Curve(kurve, c3.FirstParameter(), c3.LastParameter())
+    except Exception:  # noqa: BLE001 – dann nur die Stellen
+        return None
+
+
 def _abw_2d3d(e, flaechen, exakt=True):
     """Größte Abweichung zwischen 3D-Kurve und den Flächenkurven der Kante. Ergebnis (Wert oder None ohne Flächenkurve,
     Zahl der Flächen ohne Flächenkurve, Nachweis). exakt: BRepLib_ValidateEdge mit exakter Methode (globale Suche des
@@ -170,7 +190,7 @@ def _abw_2d3d(e, flaechen, exakt=True):
     Nachweis "exakt"; klappt sie nicht, die PROBEN_2D3D gleich verteilten Stellen – Nachweis "fehlgeschlagen" (Wert aus
     der Stichprobe). exakt False: nur die Stellen – Nachweis "stichprobe". Kanten ohne SameParameter rechnet
     OpenCascade auch mit exakter Methode nur genähert: Wert aus ValidateEdge, Nachweis "stichprobe". ValidateEdge kennt
-    keine Lage: beide Kurven gehen ohne Lage hinein; haben Kante und Fläche verschiedene Lagen, nur die Stellen."""
+    keine Lage: die 3D-Kurve geht im lokalen System der Fläche hinein (_kurve_im_flaechensystem)."""
     sa = ShapeAnalysis_Edge()
     c3 = BRepAdaptor_Curve(e)
     u0, u1 = c3.FirstParameter(), c3.LastParameter()
@@ -182,14 +202,15 @@ def _abw_2d3d(e, flaechen, exakt=True):
             continue
         c2 = BRepAdaptor_Curve(e, f)
         wert, art = None, STICHPROBE
-        if exakt and not (c3.Is3DCurve() and _gleiche_lage(c3.Trsf(), c2.Trsf())):
-            art = STICHPROBE        # ohne 3D-Kurve oder in verschiedenen Lagen: nur die Stellen (Welt-Koordinaten)
+        k3 = _kurve_im_flaechensystem(c3, c2) if exakt else None
+        if exakt and k3 is None:
+            art = STICHPROBE        # ohne 3D-Kurve oder Lage mit Maßstab: nur die Stellen (Welt-Koordinaten)
         elif exakt:
             art = FEHLGESCHLAGEN
             try:
-                # ValidateEdge vergleicht ohne Lage: beide Kurven im gemeinsamen lokalen System übergeben (c3.Curve()
-                # statt c3), sonst misst es bei Instanzen die Verschiebung der Kopie mit (CI #794: 300/600 mm)
-                v = BRepLib_ValidateEdge(c3.Curve(), c2.CurveOnSurface(), gleich)
+                # ValidateEdge vergleicht ohne Lage: 3D-Kurve im lokalen System der Fläche übergeben, sonst misst es
+                # bei Instanzen die Verschiebung der Kopie mit (CI #794: 300/600 mm)
+                v = BRepLib_ValidateEdge(k3, c2.CurveOnSurface(), gleich)
                 v.SetExactMethod(True)
                 v.Process()
                 if v.IsDone():

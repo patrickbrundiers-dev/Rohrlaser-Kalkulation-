@@ -30,6 +30,20 @@ NEUERUNGEN = [
                 "können dadurch größer werden; Maße, Konturen und Schneidfolge bleiben gleich "
                 "([[geometriepruefung]]).",
      "STEP-Kantenprüfung exakt, Schnittkanten auch bei sehr vielen Kanten geprüft"],
+    ["0.9.636", "<b>Anfrageverwaltung neu gestaltet</b>: Links die Ansichten in zwei Gruppen (Arbeitsliste, Ablage) mit "
+                "Zählern, Alt+1 … Alt+0. Über der Liste nur Suche, Bearbeiter, Kunde, Priorität und Sortierung; alle "
+                "weiteren Filter und die Schnellfilter unter „Filter ▾“, jeder aktive Filter als Chip mit ✕. Jede "
+                "Anfrage als Eintrag mit Nummer, Kunde, Betreff und Kennzeichen („Tabelle“ schaltet auf Spalten "
+                "zurück), Rechtsklick mit allen Aktionen. Rechts: Kopf mit Betreff, letzter Aktivität und Kennzeichen, "
+                "Band „Nächster Schritt“ mit den passenden Knöpfen, Übersicht in Karten (Kunde und Herkunft, Stand, "
+                "Hinweise, Anhänge, Nachricht) und Reiter mit Zählern (E-Mails – neu –, Dateien, Technik, Verlauf). "
+                "Unten eine Leiste: Bearbeiter, die zwei passenden Aktionen, „Weitere Aktionen ▾“ und rechts blau "
+                "Übernehmen ↵ bzw. Kalkulieren ↵. Abwesenheit … steht im Menü ⋯. Die Seite ist schmaler (passt bei "
+                "125 % Skalierung in 1.366 px Breite) und Laden, Suche und „Wichtig zuerst“ sind schneller. Außerdem "
+                "neu: ausgeschaltete Module sind überall unsichtbar – "
+                "Seitenleiste, Menüs, Befehlspalette, Reiter und Einstellungen. [[anfragen]]",
+     "Anfrageverwaltung neu: Ansichten links, Filter-Chips, Einträge, Detail in Karten, Aktionsleiste; "
+     "ausgeschaltete Module unsichtbar"],
     ["0.9.635", "<b>STEP-Import zeigt, woher die gemessene Geometrie kommt</b> (Entwicklungsauftrag C-2026-002, "
                 "Pakete 2 und 2b): Das Prüfprotokoll der Importanalyse nennt je Körper die <b>Herkunft</b>: Leser und "
                 "Heilung, Genauigkeit laut Datei, Toleranz danach, die Meldungen der Heilung beim Einlesen (etwa "

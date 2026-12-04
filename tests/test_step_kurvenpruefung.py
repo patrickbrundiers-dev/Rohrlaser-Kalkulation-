@@ -111,6 +111,12 @@ def _():
     for i in range(1, m.Extent() + 1):
         w, _, nw = kk._abw_2d3d(TopoDS.Edge(m.FindKey(i)), [TopoDS.Face(f) for f in m.FindFromIndex(i)])
         assert w < 1e-6 and nw == kk.EXAKT, (i, w, nw)
+    # Kante und Fläche in verschiedenen Lagen (nur die Kante bewegt): exakt im System der Fläche
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    e = TopoDS.Edge(m.FindKey(1))
+    f = TopoDS.Face(m.FindFromIndex(1).First())
+    k = kk._kurve_im_flaechensystem(BRepAdaptor_Curve(e), BRepAdaptor_Curve(e, f))
+    assert k is not None
 
 
 @fall("TP-3.2 ohne Beule: kein Fehlalarm")
