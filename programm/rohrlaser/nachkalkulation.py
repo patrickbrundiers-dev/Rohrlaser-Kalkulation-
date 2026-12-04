@@ -90,9 +90,12 @@ def laser_je_maschine(kopf, positionen, kalk_zeilen):
 def erloes_soll(kopf, verkauf):
     """Erlös-Soll der Nachkalkulation (Patrick 03.12.2026, Systemaudit SYS-022 Befund C-2): der angebotene Betrag,
     also die Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie PDF, CSV und Auftragsbestätigung).
-    Ohne Versand der Verkaufspreis der Kalkulation (ungerundet)."""
+    Nur verschickte Angebots-PDFs zählen (Einträge ohne „art“, wie die Abweichungsfrage beim Versand); Freigabe,
+    AB, Mail usw. nicht. Ohne Versand der Verkaufspreis der Kalkulation (ungerundet)."""
     for v in reversed((kopf or {}).get("versand") or []):
-        netto = _n((v or {}).get("netto"))
+        if not isinstance(v, dict) or v.get("art"):
+            continue
+        netto = _n(v.get("netto"))
         if netto is not None:
             return netto
     return verkauf

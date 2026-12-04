@@ -206,6 +206,7 @@ v = nk.vergleich(s.kopf, s.positionen, s.ergebnis, s.k, s.tabellen, s.einst, {},
 assert v["erloes"]["soll"] == netto and abs(v["verkauf"] - summen["verkauf"]) < 1e-9, (v["erloes"], netto)
 assert abs(v["db"]["soll"] - (netto - v["summe"]["soll"])) < 1e-9, v["db"]
 assert nk.erloes_soll({}, 12.345) == 12.345 and nk.erloes_soll(dict(versand=[dict(netto=1.0), dict(netto=None)]), 2) == 1.0
+assert nk.erloes_soll(dict(versand=[dict(netto=1.0), dict(art="freigabe", netto=5.0), dict(art="ab", netto=6.0)]), 2) == 1.0
 assert all(abs(z["abweichung"]) < 1e-9 for z in v["zeilen"]), "ohne Ist-Werte keine Abweichung"
 f.angebot_schliessen(a)
 s2 = f.angebot_oeffnen(a)
