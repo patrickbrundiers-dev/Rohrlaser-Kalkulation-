@@ -161,7 +161,7 @@ def lauf(server, plaetze=25, runden=10, nummern=False, melden=print, adresse="12
 
         def kollege(nr):                # mit einem Platz gibt es keinen Kollegen für die Notiz (P-04)
             return kuerzel[(nr + 1) % plaetze] if plaetze > 1 else None
-        verbindungen = []
+        verbindungen, je_login = [], {}
         t0 = time.perf_counter()
         for i in range(runden):
             start = threading.Barrier(plaetze)
@@ -174,6 +174,10 @@ def lauf(server, plaetze=25, runden=10, nummern=False, melden=print, adresse="12
             with server.verwalter_verbinden(sb.DATENBANK) as con:
                 verbindungen.append(con.execute("SELECT count(*) FROM pg_stat_activity WHERE datname = %s",
                                                 (sb.DATENBANK,)).fetchone()[0])
+                # je Login (= je Probe-Platz) mitschreiben: Grundlage für MAX_VERBINDUNGEN (Systemaudit SYS-024)
+                for login, n in con.execute("SELECT usename, count(*) FROM pg_stat_activity WHERE datname = %s "
+                                            "AND usename LIKE 'rl\\_%%' GROUP BY usename", (sb.DATENBANK,)):
+                    je_login[login] = max(je_login.get(login, 0), n)
         dauer = time.perf_counter() - t0
         alle = [z for p in ps for zs in p.zeiten.values() for z in zs]
         je = {}
@@ -188,14 +192,16 @@ def lauf(server, plaetze=25, runden=10, nummern=False, melden=print, adresse="12
             median_s=statistics.median(alle) if alle else 0.0, p95_s=q[18], max_s=max(alle or [0]),
             je_aktion={n: dict(anzahl=len(zs), median_s=statistics.median(zs), max_s=max(zs)) for n, zs in je.items()},
             fehler=fehler, nummern=len(vergeben), doppelt=sorted({n for n in vergeben if vergeben.count(n) > 1}),
-            verbindungen_max=max(verbindungen or [0]), gemeinsam_gehalten=sum(p.gehalten for p in ps),
+            verbindungen_max=max(verbindungen or [0]), verbindungen_je_platz=max(je_login.values() or [0]),
+            gemeinsam_gehalten=sum(p.gehalten for p in ps),
             puls_verloren=len(sm.anwesende(dbs[0])) < plaetze)
         bericht["bestanden"] = (not fehler and not bericht["doppelt"] and bericht["p95_s"] < grenze_s
                                 and bericht["verbindungen_max"] <= sb.MAX_VERBINDUNGEN)
         melden(f"{bericht['aktionen']} Aktionen in {dauer:.1f} s: Median {bericht['median_s'] * 1000:.0f} ms, "
                f"95 % unter {bericht['p95_s'] * 1000:.0f} ms, längste {bericht['max_s'] * 1000:.0f} ms; "
                f"{len(fehler)} Fehler, {len(bericht['doppelt'])} doppelte Nummern, höchstens "
-               f"{bericht['verbindungen_max']} Verbindungen (erlaubt {sb.MAX_VERBINDUNGEN}).")
+               f"{bericht['verbindungen_max']} Verbindungen (erlaubt {sb.MAX_VERBINDUNGEN}), je Platz höchstens "
+               f"{bericht['verbindungen_je_platz']} (Annahme: 3).")
         for n, w in sorted(bericht["je_aktion"].items()):
             melden(f"  {n:<22} {w['anzahl']:>5}×  Median {w['median_s'] * 1000:>6.0f} ms  längste "
                    f"{w['max_s'] * 1000:>6.0f} ms")
