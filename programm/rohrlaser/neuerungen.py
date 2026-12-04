@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.642",   "<b>STEP-Messung endet nie mehr ohne Ende</b>: Hing die Messung im Angebot als Ganzes (nicht nur "
+                "ein Körper), wartete das Fenster bisher ohne Grenze, bis jemand <i>Abbrechen</i> drückte. Jetzt "
+                "beendet das Programm eine Messung, die 30 Minuten lang nichts meldet (mindestens das Dreifache des "
+                "Zeitlimits je Körper), schreibt <i>nicht messbar (Zeitlimit)</i> ins Protokoll und übernimmt die "
+                "schon gemessenen Dateien wie nach einem Abbruch ([[step]]).",
+     "STEP-Messung: hängende Messung endet nach 30 Minuten ohne Rückmeldung von selbst"],
     ["0.9.641",    "<b>Netzschutz ohne Lücken</b> (Systemaudit): Das Programm verbindet sich jetzt immer genau mit der "
                 "Adresse, die es vorher geprüft hat; ein Rechnername wird nicht ein zweites Mal aufgelöst. Das gilt "
                 "auch für die Verbindung zum Datenbank-Server. Jeder Ordner, den Sie in den Einstellungen eintragen, "

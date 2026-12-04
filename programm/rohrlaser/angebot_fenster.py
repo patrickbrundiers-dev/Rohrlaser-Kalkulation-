@@ -422,6 +422,19 @@ def step_neu_pfade(ereignis):
     return pfade if step.step_kandidaten(pfade) or mail else []
 
 
+MESSUNG_RUHE_S = 1800      # Systemaudit SYS-020: meldet die Messung so lange nichts, wird sie beendet (Zeitlimit)
+
+
+def messung_ruhe_s(befehl):
+    """Wie lange die Messung höchstens nichts melden darf: MESSUNG_RUHE_S, mindestens das Dreifache des Zeitlimits je
+    Körper (--zeitlimit), damit ein langer, aber beaufsichtigter Körper nie vorher abgebrochen wird."""
+    try:
+        je_koerper = float(befehl[befehl.index("--zeitlimit") + 1]) if "--zeitlimit" in befehl else 0.0
+    except (ValueError, IndexError):
+        je_koerper = 0.0
+    return max(MESSUNG_RUHE_S, 3 * je_koerper)
+
+
 def step_messung_protokollieren(dauer, anzahl, stand, befehl, abgebrochen=False):
     """STEP-Messung (Unterprozess, blockiert die Oberfläche nicht und fehlte darum im tempo.log) als Zeile
     „Messung STEP-Messung N s | …“ ins Tempo-Protokoll (Plan 10.11.2026): Dateien, MB, Körper, Prozesse, Lesen,
@@ -11092,7 +11105,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                 len(dateien), ausgabe, zwischen=nach, hinweis=gross, vorschau=(befehl, dateien)):
                 return None
             if nach and nach.get("proz") is not None:       # langsame Teile laufen weiter (N4)
-                laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis)
+                laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis,
+                                                                       ruhe_s=nach.get("ruhe_s"))
                 ausgabe, ergebnis = Path(str(ausgabe) + ".zwischen"), Path(str(ergebnis) + ".zwischen")
             if not ausgabe.exists():
                 QMessageBox.warning(self, "STEP-Import", "Die Messung hat keine Messwerte geschrieben.")
@@ -11941,7 +11955,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             s = (time.monotonic() - start) / n * (anzahl - stand["fertig"])
             return f"\nRestzeit etwa {s / 60:.0f} min" if s >= 90 else f"\nRestzeit etwa {max(5, round(s, -1)):.0f} s"
 
+        ruhe = dict(zuletzt=time.monotonic(), grenze=messung_ruhe_s(befehl))
+
         def ausgabe():
+            ruhe["zuletzt"] = time.monotonic()
             for z in bytes(proz.readAllStandardOutput()).decode("utf-8", "replace").splitlines():
                 if z.strip() == "ZWISCHENSTAND" and zwischen is not None:
                     stand["zwischen"] = True
@@ -11978,24 +11995,45 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         proz.readyReadStandardOutput.connect(ausgabe)
         proz.finished.connect(schleife.quit)
         proz.errorOccurred.connect(lambda _: schleife.quit())
-        abgebrochen = []
+        abgebrochen, zeitlimit = [], []
         fortschritt.canceled.connect(lambda: (abgebrochen.append(1), proz.kill()) if proz.state() != QProcess.NotRunning else None)
+
+        def waechter_pruefen():
+            # Systemaudit SYS-020: auch ohne Benutzer endet jede Messung (Fenster offen, niemand am Platz)
+            if proz.state() != QProcess.NotRunning and time.monotonic() - ruhe["zuletzt"] > ruhe["grenze"]:
+                zeitlimit.append(1)
+                proz.kill()
+        waechter = QTimer(self)
+        waechter.setInterval(int(min(5000, max(50, ruhe["grenze"] * 250))))
+        waechter.timeout.connect(waechter_pruefen)
+        waechter.start()
         umgebung = proz.processEnvironment()
         umgebung.insert("PYTHONIOENCODING", "utf-8")
         proz.setProcessEnvironment(umgebung)
         proz.start(befehl[0], befehl[1:])
         if proz.state() != QProcess.NotRunning or proz.waitForStarted(5000):
             schleife.exec()
+        waechter.stop()
         if stand.get("zwischen") and proz.state() != QProcess.NotRunning:     # N4: weiter im Hintergrund
             fortschritt.canceled.disconnect()
             proz.readyReadStandardOutput.disconnect()
             fortschritt.close()
             zwischen["proz"] = proz
+            zwischen["ruhe_s"] = ruhe["grenze"]     # das Zeitlimit gilt auch im Hintergrund (Nachmessung)
             return True
         fortschritt.close()     # close() meldet auch 'canceled', darum zählt nur ein Abbruch bei laufender Messung
         if getattr(fortschritt, "erstes_bild_s", None) is not None:
             stand["erstes_bild_s"] = fortschritt.erstes_bild_s
-        step_messung_protokollieren(time.monotonic() - start, anzahl, stand, befehl, abgebrochen)
+        step_messung_protokollieren(time.monotonic() - start, anzahl, stand, befehl, abgebrochen or zeitlimit)
+        if zeitlimit and not abgebrochen:
+            from . import protokoll
+            text = (f"STEP-Messung beendet: {ruhe['grenze'] / 60:.0f} Minuten ohne Rückmeldung – nicht messbar "
+                    "(Zeitlimit). Schon gemessene Dateien werden übernommen.")
+            protokoll.warnung(text)
+            self.messung_zeitlimit = text
+            if not self.f.stumm and QApplication.platformName() != "offscreen":
+                QMessageBox.warning(self, "STEP-Messung", text)
+            return self._teilergebnis(ausgabe_datei, anzahl)
         if abgebrochen:
             return self._teilergebnis(ausgabe_datei, anzahl)
         if proz.exitStatus() != QProcess.NormalExit or proz.exitCode() not in (0, 1):
