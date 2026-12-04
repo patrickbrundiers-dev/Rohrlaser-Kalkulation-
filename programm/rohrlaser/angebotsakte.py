@@ -536,7 +536,7 @@ KB_WEGE = (("Kontur groß und Trennschnitt", "mm_gross", "vorschub_gross", "zeit
            ("Gravur", "mm_gravur", "vorschub_gravur", "zeit_gravur"))
 # weitere Zeitanteile je Teil (rechnen.ZEITANTEILE ohne die Schneidwege)
 KB_ZEITEN = (("Anfahren und Drehen", "zeit_anfahren"), ("Mehrzeit 3D", "zeit_d3"), ("Ecken und Radien", "zeit_ecken"),
-             ("Anschlag doppelt / dicke Lippen", "zeit_doppel"), ("Nebenzeit je Teil", "zeit_neben"),
+             ("Wanddicke je Schnitt (Anschlag, Lippen, Wechsel)", "zeit_doppel"), ("Nebenzeit je Teil", "zeit_neben"),
              ("Drehen je Seitenwechsel", "zeit_drehen"), ("Messzyklen", "zeit_messen"),
              ("Anfahrweg je Innenkontur", "zeit_anfahrweg"), ("Abfall zerteilen", "zeit_abfall"),
              ("Entnahme von Hand", "zeit_entnahme"), ("Zusatzzeit", "zeit_extra"),

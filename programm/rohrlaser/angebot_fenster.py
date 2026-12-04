@@ -2853,6 +2853,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             a = menue.addAction(text, lambda ziel=ziel: ziel())
             if text == "Schweißnaht …":
                 fa.append((a, "funktion_schweissen"))
+            if text == "Dateien im Austausch":          # Austausch aus: Eintrag weg (A-2026-004 Ergänzung A)
+                fa.append((a, funktionen.AUSTAUSCH))
         menue.aboutToShow.connect(lambda: [a.setVisible(funktionen.an(n)) for a, n in self.funktion_aktionen])
         self.weitere.setMenu(menue)
         leiste.addWidget(self.weitere)
@@ -11275,6 +11277,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             from . import erp_anlegen
             erp_anlegen.vorauswahl(messwerte, self.k.profile, erp_anlegen.werkstoff_je_profil(self.db), werkstoff,
                                    stamm=self.db.zeilen("materialstamm"), k=self.k)
+        if ws_aus_mail:                 # A-2026-006 P0-3 (F2): Werkstoff der Mail vor STEP-Material, Abweichung gelb
+            from . import pdf_art
+            pdf_art.mail_werkstoff(messwerte, werkstoff)
         if "anbau_weglassen" in vorgaben:
             for m in messwerte:
                 m.setdefault("_anbau_weglassen", vorgaben["anbau_weglassen"])
@@ -11290,7 +11295,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         formular_bericht, pdf_neu = None, None
         if formulare:                   # Stückzahlen aus dem Anfrageformular (Plan W6b/W6c, Formular gilt)
             from . import pdf_art
-            ws_zeilen = None if ws_aus_mail else self.db.zeilen("werkstoffe")
+            # A-2026-006 P0-3 (F2): Zeichnungen auch bei einem Werkstoff aus der Mail lesen (Zeichnung geht vor,
+            # Abweichung gelb)
+            ws_zeilen = self.db.zeilen("werkstoffe")
             ws_formular = self.db.zeilen("werkstoffe")      # Werkstoff je Position aus dem Formular (31.10.2026)
             wahl = {}                   # Datei -> Wahl im Prüfdialog (pdf_art.AUTO, FORMULAR, ZEICHNUNG, NICHT)
 

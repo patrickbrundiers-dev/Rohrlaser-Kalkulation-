@@ -32,7 +32,7 @@ TEILE = (
     (LASER, "Gravur", "zeit_gravur", ("schneiddaten", "vorschub_gravur"), True),
     (LASER, "Mehrzeit 3D", "zeit_d3", None, False),
     (LASER, "Ecken", "zeit_ecken", None, False),
-    (LASER, "Anschlag doppelt / Lippen", "zeit_doppel", None, False),
+    (LASER, "Wanddicke je Schnitt", "zeit_doppel", None, False),
     (LASER, "Anfahrweg", "zeit_anfahrweg", ("maschine", "anfahrweg"), False),
     (LASER, "Abfall zerteilen", "zeit_abfall", ("maschine", "abfall_max"), False),
     (EINSTICH, "Einstiche", "zeit_einstiche", ("schneiddaten", "einstechzeit"), False),

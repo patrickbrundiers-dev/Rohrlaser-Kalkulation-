@@ -176,6 +176,14 @@ def _():
     assert abs(k0["volumen"] - k1["volumen"]) / k0["volumen"] < sq.SICHER_VOLUMEN, (k0, k1)
     gleich = sq.lokale_verschiebung(alt, _Kopie(), _Fix(alt, alt))
     assert gleich["bestimmt"] and gleich["max_mm"] < 1e-9, gleich
+    # Codex #793: eine entfernte (Null-)Kante mit Länge zählt in entfernt_lang
+    from OCP.TopAbs import TopAbs_EDGE
+    from OCP.TopoDS import TopoDS_Shape
+    weg = _Fix(alt, alt)
+    erste = sq._teile(alt, TopAbs_EDGE)[0]
+    weg.paare = [(erste, TopoDS_Shape())] + weg.paare[1:]
+    lok = sq.lokale_verschiebung(alt, _Kopie(), weg)
+    assert lok["entfernt"] == 1 and lok["entfernt_lang"] == 1, lok
 
 
 @fall("TP-2.7 P2b: Klasse 1 nur bei bestimmter Verschiebung bis SICHER_LOKAL, sonst Klasse 2 mit Grund")
@@ -188,6 +196,9 @@ def _():
         sq.lokale_verschiebung = lambda *a: dict(max_mm=0.05, kanten=12, entfernt=0, bestimmt=True)
         r, rep = sq.reparatur_probe(k)
         assert r["klasse"] == 2 and rep is None and "Kante um bis 0.0500 mm verschoben" in r["text"], r
+        sq.lokale_verschiebung = lambda *a: dict(max_mm=0.0, kanten=12, entfernt=1, entfernt_lang=1, bestimmt=True)
+        r, rep = sq.reparatur_probe(k)                  # Codex #793: entfernte Kante ohne Nachfolger -> nie Klasse 1
+        assert r["klasse"] == 2 and rep is None and "1 Kante(n) entfernt" in r["text"], r
         sq.lokale_verschiebung = lambda *a: dict(max_mm=0.0, kanten=9000, entfernt=0, bestimmt=False)
         r, rep = sq.reparatur_probe(k)
         assert r["klasse"] == 2 and "nicht bestimmbar" in r["text"], r

@@ -30,6 +30,8 @@ jobs:
       UPDATE_REPO: patrickbrundiers-dev/Rohrlaser-Updates     # muss zu UPDATE_REPO in programm/rohrlaser/update.py passen
       UPDATE_TAG: auslastung-dateien                          # muss zu TAG in programm/rl_auslastung/aktualisierung.py passen
       RLA_STAND: ${{ github.run_number }}                     # Stand des Online-Updates
+      RL_COMMIT: ${{ github.sha }}                            # Versionsmanifest (A-2026-005): Commit und Build
+      RL_BUILD: ${{ github.run_id }}-${{ github.run_number }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -52,6 +54,12 @@ jobs:
         run: |
           $p = Start-Process -FilePath "dist\Rohrlaser-Auslastung\Rohrlaser-Auslastung.exe" -ArgumentList "--selbsttest" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen: $($p.ExitCode)" }
+      - name: Versionsmanifest zeigen (A-2026-005, E-14; derselbe Kern wie in der Kalkulation)
+        shell: pwsh
+        run: |
+          $m = Get-ChildItem -Recurse dist/Rohrlaser-Auslastung -Filter versionsmanifest.json | Select-Object -First 1
+          if (-not $m) { throw "versionsmanifest.json fehlt im Paket" }
+          Get-Content -Encoding utf8 $m.FullName
       - name: PostgreSQL mitliefern (Datenspeicher je PC wie in der Kalkulation; Patrick 14.11.2026)
         # Dieselben Programme wie im Paket der Kalkulation (PostgreSQL 16.2 aus dem Wheel pgserver 0.1.4, feste
         # Prüfsumme): bin, lib samt Unterordnern und share nach pgsql/ neben die .exe. Danach prüft die fertige .exe
