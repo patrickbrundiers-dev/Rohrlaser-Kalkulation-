@@ -74,6 +74,7 @@ try:
     assert b["nummern"] == 100 and not b["doppelt"], (b["nummern"], b["doppelt"])
     assert b["p95_s"] < 3.0, b["p95_s"]
     assert 25 < b["verbindungen_max"] <= sb.MAX_VERBINDUNGEN, b["verbindungen_max"]
+    assert 1 <= b["verbindungen_je_platz"] <= b["verbindungen_max"], b  # je Platz gemessen (Systemaudit SYS-024)
     assert b["gemeinsam_gehalten"] >= 4, "je Runde hielt mindestens einer das gemeinsame Angebot"
     assert b["bestanden"]
     ok(f"25 Plätze × 4 Runden gleichzeitig: {b['aktionen']} Aktionen, 95 % unter {b['p95_s'] * 1000:.0f} ms, "

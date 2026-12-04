@@ -91,7 +91,7 @@ jetzt = datetime.datetime(2026, 12, 2, 8, 0)
 nb.anmeldung_merken(daten0, "ab", "Geheim-AB-456", "bearbeiten", "Testfirma", "Anna", jetzt=jetzt)
 roh = (daten0 / nb.ORDNER / nb.ANMELDUNG).read_text(encoding="utf-8")
 assert "Geheim-AB-456" not in roh, "Passwort im Klartext"
-a = nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(days=13))
+a = nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt)
 assert a["recht"] == "bearbeiten" and a["kuerzel"] == "AB"
 for falsch in range(nb.SPERRE_NACH):
     try:
@@ -105,6 +105,12 @@ try:
 except nb.OfflineAnmeldeFehler as e:
     assert "gesperrt" in str(e)
 assert nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(minutes=2))
+assert nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(days=13))
+try:        # Systemaudit SYS-015: Uhr zurückgestellt (nach einer Anmeldung am 13. Tag) verlängert nichts
+    nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(days=2))
+    raise AssertionError("zurückgestellte Uhr angenommen")
+except nb.OfflineAnmeldeFehler as e:
+    assert "Uhr dieses PCs steht zurück" in str(e), e
 try:
     nb.anmeldung_pruefen(daten0, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(days=14, minutes=1))
     raise AssertionError("abgelaufene Offline-Anmeldung angenommen")
@@ -115,12 +121,22 @@ try:
     raise AssertionError("unbekanntes Kürzel angenommen")
 except nb.OfflineAnmeldeFehler as e:
     assert "noch nie" in str(e)
+daten_l = Path(tempfile.mkdtemp()) / "Daten"     # SYS-015: spätestes Datum der Lizenz dieses PCs zählt mit
+nb.anmeldung_merken(daten_l, "AB", "Geheim-AB-456", "bearbeiten", jetzt=jetzt)
+from rohrlaser import lizenz  # noqa: E402
+(daten_l / lizenz.ORDNER).mkdir(parents=True, exist_ok=True)
+lizenz.zeit_merken(daten_l / lizenz.ORDNER, (jetzt + datetime.timedelta(days=20)).date())
+try:
+    nb.anmeldung_pruefen(daten_l, "AB", "Geheim-AB-456", jetzt=jetzt + datetime.timedelta(days=1))
+    raise AssertionError("Uhr vor dem Lizenzdatum angenommen")
+except nb.OfflineAnmeldeFehler as e:
+    assert "steht zurück" in str(e), e
 assert set(nb.offline_bekannt(daten0, jetzt)) == {"AB"}
 assert nb.offline_bekannt(daten0, jetzt + datetime.timedelta(days=15)) == {}
 nb.anmeldung_vergessen(daten0, "ab")
 assert nb.offline_bekannt(daten0, jetzt) == {}
 ok(f"Offline-Anmeldung: Prüfwert statt Passwort, Sperre nach {nb.SPERRE_NACH} Fehlversuchen, gültig "
-   f"{nb.GUELTIG_TAGE} Tage, nur bekannte Kürzel, gesperrte vergessen")
+   f"{nb.GUELTIG_TAGE} Tage, nur bekannte Kürzel, gesperrte vergessen, zurückgestellte Uhr abgewiesen (SYS-015)")
 
 # ------------------------------------------------------------------ mit echtem Server
 if hasattr(os, "getuid") and os.getuid() == 0:
@@ -319,8 +335,78 @@ try:
     ok("Szenario B/D: neu (endgültige Nummer vom Server), geändert ersetzt, parallel geändert = Konflikt mit beiden "
        "Fassungen als Datei, offline gelöscht nur gemeldet, Wiederholung überträgt nichts doppelt")
 
-    b3 = nb.uebertragen(daten2, nbdb, db2, entscheidungen={uid["A2"]: "neu"})
+    # Systemaudit SYS-014: Kollege ändert A1 genau zwischen Entscheidung und Schreiben -> Konflikt, nichts ersetzt
+    with nbdb.con:
+        nbdb.con.execute("UPDATE angebote SET kunde=? WHERE nummer=?", ("Kunde A1 zweite Änderung offline", nr["A1"]))
+    from rohrlaser import server_mehrplatz
+    echt_inhaber = server_mehrplatz.inhaber
+    dazwischen = []
+
+    def inhaber_mit_kollege(db, objekt):
+        if not dazwischen:
+            dazwischen.append(objekt)
+            os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-EINS"
+            with db1.con:
+                db1.con.execute("UPDATE angebote SET kunde=? WHERE nummer=?", ("Kunde A1 dazwischen", nr["A1"]))
+            os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-ZWEI"
+        return echt_inhaber(db, objekt)
+    server_mehrplatz.inhaber = inhaber_mit_kollege
+    try:
+        # Patrick wählt nach Ansicht der Server-Fassung „Notbetrieb übernehmen“; zwischen Wahl und Schreiben ändert der Kollege
+        b_d = nb.uebertragen(daten2, nbdb, db2, entscheidungen={uid["A1"]: "notbetrieb"})
+    finally:
+        server_mehrplatz.inhaber = echt_inhaber
+    assert dazwischen and nr["A1"] in [k["nummer"] for k in b_d["konflikt"]] and not b_d["ersetzt"], b_d
+    k1 = [k for k in b_d["konflikt"] if k["nummer"] == nr["A1"]][0]
+    assert k1.get("dazwischen") and len(k1["dateien"]) == 2, k1
+    am_server = {a["nummer"]: a for a in db2.angebote()}
+    assert am_server[nr["A1"]]["kunde"] == "Kunde A1 dazwischen", "Änderung des Kollegen überschrieben"
+    ok("SYS-014: Änderung eines Kollegen zwischen Prüfung und Schreiben wird zum Konflikt (Zeile gesperrt, Stand "
+       "neu verglichen), nichts überschrieben")
+
+    # Codex-Befund #806: Kollege löscht A1 genau zwischen Entscheidung und Schreiben -> Konflikt, kein Absturz
+    geloescht_dazwischen = []
+
+    def inhaber_loescht(db, objekt):
+        if not geloescht_dazwischen:
+            geloescht_dazwischen.append(objekt)
+            os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-EINS"
+            a1 = db1.con.execute("SELECT id FROM angebote WHERE nummer=?", (nr["A1"],)).fetchone()[0]
+            db1.angebot_loeschen(a1, trotz_schutz=True)
+            os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-ZWEI"
+        return echt_inhaber(db, objekt)
+    server_mehrplatz.inhaber = inhaber_loescht
+    try:
+        b_l = nb.uebertragen(daten2, nbdb, db2, entscheidungen={uid["A1"]: "notbetrieb"})
+    finally:
+        server_mehrplatz.inhaber = echt_inhaber
+    k1 = [k for k in b_l["konflikt"] if k["nummer"] == nr["A1"]]
+    assert geloescht_dazwischen and k1 and k1[0]["am_server_geloescht"] and not b_l["ersetzt"], b_l
+    assert len(k1[0]["dateien"]) == 1 and Path(k1[0]["dateien"][0]).is_file(), k1
+    ok("Kollege löscht das Angebot zwischen Prüfung und Schreiben: Konflikt „am Server gelöscht“, kein Absturz")
+
+    # Systemaudit SYS-013: Abbruch nach dem Schreiben des neuen Angebots, Wiederholung legt es nicht doppelt an
+    echt_schreiben = nb._zustand_schreiben
+    aufrufe = []
+
+    def schreiben_bricht_ab(daten, z):
+        if uid["A2"] in z["uebertragen"] and not aufrufe:      # nach dem Commit, vor dem Merken: Prozess „stirbt“
+            aufrufe.append(1)
+            raise RuntimeError("Abbruch simuliert")
+        return echt_schreiben(daten, z)
+    nb._zustand_schreiben = schreiben_bricht_ab
+    try:
+        nb.uebertragen(daten2, nbdb, db2, entscheidungen={uid["A2"]: "neu", uid["A1"]: "server"})
+        raise AssertionError("Abbruch nicht simuliert")
+    except RuntimeError:
+        pass
+    finally:
+        nb._zustand_schreiben = echt_schreiben
+    assert sum(1 for a in db2.angebote() if a["kunde"] == "Kunde A2 offline") == 1
+    b3 = nb.uebertragen(daten2, nbdb, db2, entscheidungen={uid["A2"]: "neu", uid["A1"]: "server"})
     assert len(b3["neu"]) == 1 and b3["fertig"], b3
+    assert sum(1 for a in db2.angebote() if a["kunde"] == "Kunde A2 offline") == 1, "nach Abbruch doppelt angelegt"
+    ok("SYS-013: Abbruch nach dem Anlegen als neues Angebot, Wiederholung erkennt es an der Nummer (kein Duplikat)")
     kunden = [a["kunde"] for a in db2.angebote()]
     assert "Kunde A2 am Server geändert" in kunden and "Kunde A2 offline" in kunden, "beide Fassungen erhalten"
     assert nb.offen(nbdb) == 0
