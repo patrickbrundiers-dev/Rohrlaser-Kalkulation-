@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.639", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
+    ["0.9.640", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
                 "jetzt auch in der Schreibweise <i>DIN EN 10219</i>, <i>DIN EN 10305</i> oder <i>DIN EN 10058</i> "
                 "(vorher wurde das Teil zum Normteil und nicht gelasert). Allgemeine Normen im Bauteilnamen wie "
                 "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
@@ -44,6 +44,14 @@ NEUERUNGEN = [
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
      "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog mit Abgleich, "
      "Lernen je Kunde"],
+    ["0.9.639",   "<b>Notbetrieb, Serversicherung und Update robuster</b> (Systemaudit): Bricht das Übertragen nach dem "
+                "Notbetrieb ab, legt die Wiederholung ein schon übertragenes neues Angebot nicht noch einmal an. Ändert "
+                "ein Kollege ein Angebot genau während des Übertragens, wird es nicht überschrieben, sondern als "
+                "Konflikt gezeigt. Eine zurückgestellte Uhr verlängert die Offline-Anmeldung nicht. Mit "
+                "Sicherungskennwort stehen auch die Zugänge in der Serversicherung nur verschlüsselt da; ein "
+                "abgelehntes Zurückholen ändert am Server nichts. Ein Update schreibt jede Datei fest auf die Platte "
+                "und stellt bei jedem Abbruch sofort zurück ([[admin_server]]).",
+     "Notbetrieb ohne Duplikate, Zugänge in der Sicherung verschlüsselt, Update bei Abbruch sofort zurück"],
     ["0.9.638", "<b>STEP-Viewer: Kantenlinien nachweislich genau</b> (Entwicklungsauftrag C-2026-002, Paket 4): In der "
                 "Ebene <i>Alle Kanten</i> wurde eine Kante mit über 400 Punkten bisher einfach ausgedünnt (jeder n-te "
                 "Punkt); eine Wendel lag dadurch bis 0,40 mm neben der echten Kurve statt 0,02 mm. Jetzt werden nur "

@@ -996,7 +996,7 @@ class LizenzStelle:
         return False
 
     def zeit_abgleich(self, datum):
-        """Datum des Update-Servers als zusätzlicher Zeitstempel (nie zurück). Liegt die Rechneruhr danach mehr als
+        """Datum aus einer signierten Update-Datei (.rlupdate) als zusätzlicher Zeitstempel (nie zurück). Liegt die Rechneruhr danach mehr als
         UHR_TOLERANZ_TAGE davor, meldet die nächste Prüfung „Systemzeit prüfen“. Ergebnis: neuer Zustand."""
         if not datum:
             return self.zustand

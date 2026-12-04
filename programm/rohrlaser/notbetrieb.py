@@ -224,6 +224,12 @@ def anmeldung_pruefen(daten, kuerzel, passwort, jetzt=None):
     except (KeyError, ValueError, TypeError) as ex:
         raise OfflineAnmeldeFehler("Die gemerkte Anmeldung ist beschädigt. Bitte am Server anmelden.") from ex
     bis = zeit + datetime.timedelta(days=GUELTIG_TAGE)
+    # Zurückgestellte Uhr verlängert die 14 Tage nicht (Systemaudit SYS-015): es zählt die späteste Zeit, die dieser
+    # PC schon gesehen hat (letzte Offline-Anmeldung, spätestes Datum der Lizenz), wenn sie nach der Uhr liegt
+    gesehen = _spaetest_gesehen(daten, w)
+    if gesehen is not None and gesehen - jetzt > datetime.timedelta(days=1):
+        raise OfflineAnmeldeFehler(f"Die Uhr dieses PCs steht zurück (schon gesehen: {gesehen:%d.%m.%Y}). Bitte Datum "
+                                   "und Uhrzeit prüfen; ohne Server ist erst dann eine Anmeldung möglich.")
     if jetzt > bis:
         raise OfflineAnmeldeFehler(f"Die Offline-Anmeldung von {k} ist abgelaufen (letzte Anmeldung am Server "
                                    f"{zeit:%d.%m.%Y %H:%M}, gültig {GUELTIG_TAGE} Tage). Ohne Server geht es erst nach "
@@ -243,10 +249,24 @@ def anmeldung_pruefen(daten, kuerzel, passwort, jetzt=None):
         from . import protokoll
         protokoll.warnung(f"Offline-Anmeldung {k}: falsches Passwort ({w['fehler']}. Fehlversuch)")
         raise OfflineAnmeldeFehler("Kürzel oder Passwort stimmt nicht.")
-    if w.get("fehler"):
-        w["fehler"], w["sperre_bis"] = 0, ""
-        _anmeldungen_schreiben(daten, e)
+    w["fehler"], w["sperre_bis"] = 0, ""
+    w["gesehen"] = _zeit_text(max(jetzt, gesehen or jetzt))
+    _anmeldungen_schreiben(daten, e)
     return dict(kuerzel=k, recht=w.get("recht", ""), name=w.get("name", ""), zeit=zeit, gueltig_bis=bis)
+
+
+def _spaetest_gesehen(daten, w):
+    """Späteste schon gesehene Zeit: letzte erfolgreiche Offline-Anmeldung dieses Kürzels und spätestes Datum aus der
+    Lizenz dieses PCs (Lizenz/zeit.json, lizenz.spaetestes_datum). None, wenn nichts bekannt ist."""
+    werte = []
+    with contextlib.suppress(KeyError, ValueError, TypeError):
+        werte.append(datetime.datetime.fromisoformat(w["gesehen"]))
+    with contextlib.suppress(Exception):
+        from . import lizenz
+        d = lizenz.spaetestes_datum(Path(daten) / lizenz.ORDNER)
+        if d is not None:
+            werte.append(datetime.datetime.combine(d, datetime.time()))
+    return max(werte) if werte else None
 
 
 # ------------------------------------------------------------------------------------------------ Spiegel
@@ -552,6 +572,13 @@ def _ablegen(daten, nummer, art, inhalt):
     return p
 
 
+def _geloescht_melden(b, daten, uid, nummer, inhalt):
+    """Konflikt: das Angebot wurde am Server gelöscht, während die Übertragung lief (Codex-Befund #806). Die
+    Notbetriebs-Fassung liegt als Datei bereit, am Server wird nichts angelegt."""
+    b["konflikt"].append(dict(uid=uid, nummer=nummer, am_server_geloescht=True, bearbeiter="",
+                              dateien=[str(_ablegen(daten, nummer, "notbetrieb", inhalt))], dazwischen=True))
+
+
 def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
     """Änderungen des Notbetriebs zum Server (angemeldet, Schreibrecht). entscheidungen {uid: 'notbetrieb'|'server'|
     'neu'} für Konflikte. Ergebnis: Bericht dict(neu, ersetzt, gleich, konflikt=[dict], uebersprungen, geloescht,
@@ -586,6 +613,14 @@ def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
         uid, nummer = a["uid"], a["nummer"]
         if a["art"] == GELOESCHT:
             b["geloescht"].append(nummer)
+            continue
+        frueher = (z.get("neu_als") or {}).get(uid)
+        if frueher and server_db.con.execute("SELECT 1 FROM angebote WHERE nummer=?", (frueher,)).fetchone():
+            # Wiederholung nach Abbruch: als neues Angebot schon am Server (Systemaudit SYS-013), nicht noch einmal
+            z["uebertragen"][uid] = a["abdruck"]
+            z["neu_als"].pop(uid, None)
+            _zustand_schreiben(daten, z)
+            b["neu"].append(frueher)
             continue
         r = server_db.con.execute("SELECT id FROM angebote WHERE uid=?", (uid,)).fetchone()
         sid = r[0] if r else None
@@ -634,14 +669,41 @@ def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
             inhalt["kopf"]["uid"] = None
             inhalt["kopf"]["nummer"] = nummern.neue_nummer(server_db)
             ziel_id = None
+            # Merker VOR dem Schreiben: bricht es nach dem Commit ab, erkennt die Wiederholung das neue Angebot an
+            # seiner Nummer und legt es nicht ein zweites Mal an (Systemaudit SYS-013)
+            z.setdefault("neu_als", {})[uid] = inhalt["kopf"]["nummer"]
+            _zustand_schreiben(daten, z)
         elif sid is not None:
+            if server_db.con.execute("SELECT 1 FROM angebote WHERE id=?", (sid,)).fetchone() is None:
+                _geloescht_melden(b, daten, uid, nummer, inhalt)        # seit der Entscheidung gelöscht
+                continue
             alt, _n = teilen.angebot_inhalt(server_db.con, sid)
             _ablegen(daten, nummer, "server_vorher", alt)          # beide Fassungen bleiben nachvollziehbar
+        dazwischen = geloescht = None
         with server_db.con:
-            aid = teilen.angebot_einsetzen(server_db.con, inhalt, netze, None, None, angebot_id=ziel_id,
-                                           artikel_id=karte_s)
-            server_db.con.execute("UPDATE angebote SET bearbeiter=?, geaendert=? WHERE id=?",
-                                  (kuerzel, geaendert, aid))
+            if ziel_id is not None:
+                # Zeile sperren und Stand in DIESER Transaktion erneut vergleichen: hat ein Kollege das Angebot seit
+                # der Entscheidung geändert, wird nichts ersetzt, sondern es wird ein Konflikt (Systemaudit SYS-014);
+                # inzwischen am Server gelöscht ist ebenfalls ein Konflikt (Codex-Befund #806)
+                if server_db.con.execute("SELECT id FROM angebote WHERE id=? FOR UPDATE", (ziel_id,)).fetchone() is None:
+                    geloescht = ziel_id
+                elif angebot_abdruck(server_db.con, ziel_id, arten_s, karte_s_uid) != server_abdruck:
+                    dazwischen = ziel_id
+            if dazwischen is None and geloescht is None:
+                aid = teilen.angebot_einsetzen(server_db.con, inhalt, netze, None, None, angebot_id=ziel_id,
+                                               artikel_id=karte_s)
+                server_db.con.execute("UPDATE angebote SET bearbeiter=?, geaendert=? WHERE id=?",
+                                      (kuerzel, geaendert, aid))
+        if geloescht is not None:
+            _geloescht_melden(b, daten, uid, nummer, inhalt)
+            continue
+        if dazwischen is not None:
+            inhalt_s, _n = teilen.angebot_inhalt(server_db.con, dazwischen)
+            dateien = [_ablegen(daten, nummer, "notbetrieb", inhalt), _ablegen(daten, nummer, "server", inhalt_s)]
+            b["konflikt"].append(dict(uid=uid, nummer=nummer, am_server_geloescht=False,
+                                      bearbeiter=str(inhalt_s["kopf"].get("bearbeiter") or ""),
+                                      dateien=[str(f) for f in dateien], dazwischen=True))
+            continue
         if ziel_id is None and wahl != "neu" and not konflikt and nummern.vorlaeufig(nummer):
             neu_nr = nummern.endgueltig(server_db, angebot_id=aid)
             if neu_nr:
@@ -652,6 +714,7 @@ def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
         pruef = angebot_abdruck(server_db.con, aid, arten_s, teilen._uid_karte(server_db.con, "zukauf_artikel"))
         if wahl == "neu" or (konflikt and sid is None):
             z["uebertragen"][uid] = a["abdruck"]
+            z.get("neu_als", {}).pop(uid, None)
             b["neu"].append(server_db.con.execute("SELECT nummer FROM angebote WHERE id=?", (aid,)).fetchone()[0])
         elif pruef != a["abdruck"]:
             b["fehler"].append(nummer)
