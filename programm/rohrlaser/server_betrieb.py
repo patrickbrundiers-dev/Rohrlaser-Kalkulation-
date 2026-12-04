@@ -822,6 +822,8 @@ def pflege_fertig(con, programm, schema):
     anfragen_db.server_einrichten(con)      # Anfrage-Akten in der Datenbank (0.9.615)
     info_setzen(con, programm=programm, schema=schema, pflege=programm, gehoben=_jetzt(),
                 gehoben_von=angemeldet())
+    from . import server_rechte
+    server_rechte.system_schutz_einrichten(con)     # Systemtabellen, Protokolle (Systemaudit 03.12.2026, SYS-001)
 
 
 # ------------------------------------------------------------------------------------------------ Einstellungen
