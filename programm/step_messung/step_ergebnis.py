@@ -207,6 +207,9 @@ Versionen von SCHEMA_VERSION:
   im "kantenkatalog" "nachweis_2d3d" {Nachweis: Anzahl}, "stichprobe_schnitt", "stichprobe_modell",
   "ungeprueft_2d3d". Über MAX_KANTEN_2D3D Kanten werden die Schnittkanten (alle Rollen außer Modellkante) trotzdem
   exakt geprüft, nur Modellkanten tragen "pruefung_2d3d": false.
+  Ergänzung 03.12.2026 (C-2026-002 Paket 4): Kanten in "ka", deren Linienzug "z" über MAX_PUNKTE_ANZEIGE (400) Punkte
+  hätte, tragen "punkte_original", "abw_anzeige" (gemessene Abweichung des Zugs von der exakten Kurve samt Rundung),
+  "abw_ziel" und "reduziert" (über MAX_PUNKTE_HART 2.000 gleichmäßig reduziert). "z" bis 400 Punkte und "l" unverändert.
 - 1.32 (03.12.2026): je Körper "fingerabdruck_v2" (step_geometrie.kennung_v2, A-2026-007 P4): Text
   "2|r1|r2|r3|Volumen/10|Oberfläche/10|Flächen|Kanten|Händigkeit" mit den Trägheitsradien um die Hauptachsen [mm,
   aufsteigend] und der Händigkeit +/-/0/? (Spiegelbild; 0 = mit dem Spiegelbild deckungsgleich, ? = nicht bestimmt);

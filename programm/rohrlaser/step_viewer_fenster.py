@@ -213,7 +213,8 @@ class StepViewer(QMainWindow):
         self.kanten_ebene.addItems(sv.KANTEN_EBENEN)
         self.kanten_ebene.setToolTip("Einzelteil: jede Kante der STEP zeigen (Alle Kanten), nur Kanten ohne sichere "
                                      "Zuordnung (Ungeprüfte Kanten) oder Kanten mit grober Toleranz bzw. Abweichung "
-                                     "(Kanten mit Warnung). Ein Klick auf eine Kante zeigt ihren Datensatz.")
+                                     "(Kanten mit Warnung). Ein Klick auf eine Kante zeigt ihren Datensatz. Linien sind Darstellung, "
+                                     "Maße kommen aus der exakten Kurve.")
         self.kanten_ebene.currentTextChanged.connect(
             lambda _: self.zeigen(self.gezeigt) if self.ansicht_art == EINZEL and self.gezeigt is not None else None)
         leiste.addWidget(self.kanten_ebene)
