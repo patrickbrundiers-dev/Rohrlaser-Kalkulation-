@@ -411,8 +411,11 @@ def lies_step_info(pfad, _voll=False):
         ex.Next()
     if lose:
         uhr = time.monotonic()
-        koerper += _naehen(lose)
+        naehen = {}
+        koerper += _naehen(lose, protokoll=naehen)
         phasen["naehen_s"] = time.monotonic() - uhr
+    else:
+        naehen = None
     meldungen = list(dict.fromkeys(m for m in meldungen if m))
     fehlt = _fehlende_koerper(r, koerper)
     if fehlt:
@@ -429,6 +432,8 @@ def lies_step_info(pfad, _voll=False):
     info["phasen"] = phasen
     info["pruefprofil"] = leseprofil(r, pfad, "STEPControl" if caf is None or rueckfall else "STEPCAFControl",
                                      rueckfall)
+    info["heilung"] = _heilmeldungen(r)         # C-2026-002 Paket 2: Heilungsprotokoll (je Datei)
+    info["naehen"] = naehen
     return koerper, info
 
 
@@ -751,8 +756,32 @@ def _struktur(doc, koerper, dateiname):
     return dict(knoten=knoten, teile=teile), bauteile
 
 
-def _naehen(flaechen, tol=0.01):
-    """Lose Flächen zu Schalen nähen; geschlossene Schalen werden Volumenkörper."""
+def _heilmeldungen(r):
+    """Meldungen der Heilung beim Übertragen (C-2026-002 Paket 2, F5-Probe 03.12.2026): dict(warnungen, fehler,
+    texte {Text: Anzahl}, höchstens 10). OpenCascade hängt sie an Datei-Einträge (Kantenzug, Schale), nicht an
+    Körper; sie gelten deshalb je Datei. Nie eine Ausnahme."""
+    out = dict(warnungen=0, fehler=0, texte={})
+    zaehler = {}
+    try:
+        it = r.WS().TransferReader().TransientProcess().CheckList(False)
+        it.Start()
+        while it.More():
+            c = it.Value()
+            for art, n, text in (("warnungen", c.NbWarnings(), c.CWarning), ("fehler", c.NbFails(), c.CFail)):
+                for i in range(1, n + 1):
+                    out[art] += 1
+                    t = str(text(i)).strip()
+                    zaehler[t] = zaehler.get(t, 0) + 1
+            it.Next()
+    except Exception as e:  # noqa: BLE001 – Protokoll ist Zusatz: Grund statt still
+        out["nicht_lesbar"] = type(e).__name__
+    out["texte"] = dict(sorted(zaehler.items(), key=lambda x: -x[1])[:10])
+    return out
+
+
+def _naehen(flaechen, tol=0.01, protokoll=None):
+    """Lose Flächen zu Schalen nähen; geschlossene Schalen werden Volumenkörper. protokoll (dict, C-2026-002 Paket 2)
+    bekommt toleranz, flaechen, schalen, koerper, offen, natuerliche_grenze_entfernt."""
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid
     from OCP.ShapeFix import ShapeFix_Solid
     from OCP.TopAbs import TopAbs_SHELL
@@ -763,6 +792,7 @@ def _naehen(flaechen, tol=0.01):
     naht.Perform()
     erg = naht.SewedShape()
     out = []
+    grenze_weg = False
     schalen = _liste(erg, TopAbs_SHELL)
     for sh in schalen:
         sh = TopoDS.Shell(sh)
@@ -772,7 +802,9 @@ def _naehen(flaechen, tol=0.01):
                 fix = ShapeFix_Solid(ms.Solid())
                 fix.Perform()
                 sol = _liste(fix.Shape(), TopAbs_SOLID)
-                sol = _ohne_natuerliche_grenze(ms.Solid(), sol)
+                ohne = _ohne_natuerliche_grenze(ms.Solid(), sol)
+                grenze_weg = grenze_weg or ohne is not sol
+                sol = ohne
                 if sol and BRepCheck_Analyzer(sol[0]).IsValid():
                     out.append(("aus Flächenmodell genäht", TopoDS.Solid(sol[0])))
                     continue
@@ -782,6 +814,10 @@ def _naehen(flaechen, tol=0.01):
     for sh in schalen:
         TopExp.MapShapes_s(sh, TopAbs_FACE, in_schalen)
     out += [("Flächenmodell offen", f) for f in _liste(erg, TopAbs_FACE) if not in_schalen.Contains(f)]
+    if protokoll is not None:
+        protokoll.update(toleranz=tol, flaechen=len(flaechen), schalen=len(schalen),
+                         koerper=sum(a == "aus Flächenmodell genäht" for a, _ in out),
+                         offen=sum(a == "Flächenmodell offen" for a, _ in out), natuerliche_grenze_entfernt=grenze_weg)
     return out
 
 
@@ -7532,7 +7568,9 @@ def _datei_pruefung(gel, out):
             continue
         netz = bool(geo.get("netzbegrenzt")) or t.koerperart == NUR_NETZ or q.get("eingelesen") == NUR_NETZ
         umfang, liste = step_qualitaet.pruefumfang(q, profil, netz)    # je Körper: Netzkörper auch in Mischdateien
-        t.qualitaet = dict(q, pruefumfang=umfang, einschraenkungen=liste)
+        hk = step_qualitaet.herkunft(q, gel.info.get("kopf"), profil, gel.info.get("heilung"),
+                                     gel.info.get("naehen"), len(gel.koerper) == 1)     # Paket 2: Herkunft
+        t.qualitaet = dict(q, pruefumfang=umfang, einschraenkungen=liste, herkunft=hk)
     zus = step_qualitaet.datei_zusammenfassung(gel.info.get("kopf"), [t.qualitaet for t in out])
     if profil:
         zus = dict(zus, pruefprofil=profil)

@@ -8,7 +8,8 @@ Konturen immer zu 100 % wie die STEP). Dieses Modul prüft nur, protokolliert un
    Genauigkeit der Datei (UNCERTAINTY_MEASURE_WITH_UNIT) und die Prüfwerte des Original-CAD (CAx-IF „Geometric
    Validation Properties“: Volumen, Oberfläche, Schwerpunkt je Bauteil), soweit die Datei sie enthält.
 2. Körper (koerper_pruefen): größte und mittlere Toleranz der Kanten/Punkte/Flächen nach dem Einlesen (OpenCascade heilt
-   beim Einlesen und darf Toleranzen dabei bis read.maxprecision.val = 1 mm vergrößern), offene und falsch orientierte
+   beim Einlesen; read.maxprecision.val = 1 mm ist dabei eine Vorgabe im Modus „Preferred“, die zur Gültigkeit
+   überschritten werden darf, keine harte Grenze), offene und falsch orientierte
    Kanten, Freiformflächen, bei ungültigem Körper die Fehlerarten (Selbstüberschneidung, Lücken, kleine/entartete
    Kanten, ungültige Flächen).
 3. Reparatur-Probe (reparatur_probe), nur bei ungültigen oder offenen Körpern: ShapeFix_Shape an einer KOPIE mit der
@@ -37,6 +38,13 @@ REPARATUR_MAX_TOL = 0.01   # mm: größte Toleranz, die eine Reparatur setzen da
 SICHER_HUELLE = 1e-3    # mm: Klasse 1 nur, wenn sich der Hüllquader um höchstens so viel ändert
 SICHER_VOLUMEN = 1e-5   # relativ: und das Volumen um höchstens so viel
 MIT_ABWEICHUNG_HUELLE = 0.1   # mm: Klasse 2 bis hier, darüber Klasse 3
+SICHER_LOKAL = 1e-3      # mm: Klasse 1 nur, wenn sich keine Kante der Kopie weiter als so viel verschiebt (C-2026-002 P2b)
+LOKAL_KANTEN_MAX = 3000  # Körper mit mehr Kanten: lokale Verschiebung nicht bestimmt (dann nie Klasse 1)
+LOKAL_STELLEN = 5        # Stellen je Kante (Enden + 3 innen) für die lokale Verschiebung
+REPARATUR_SCHRITTE = {   # ShapeFix_Shape.Status: welche Reparaturgruppe gegriffen hat (OpenCascade-Doku)
+    "ShapeExtend_DONE1": "freie Kanten repariert", "ShapeExtend_DONE2": "freie Kantenzüge repariert",
+    "ShapeExtend_DONE3": "freie Flächen repariert", "ShapeExtend_DONE4": "Schalen repariert",
+    "ShapeExtend_DONE5": "Volumenkörper repariert", "ShapeExtend_DONE6": "Teile einer Zusammenstellung repariert"}
 REPARATUR_FLAECHEN_MAX = 5000  # Körper mit mehr Flächen: keine Reparatur-Probe (Dauer), nur Prüfung
 FEHLER_FLAECHEN_MAX = 300      # höchstens so viele ungültige Flächen einzeln untersuchen
 GVP_ABW_OK = 1e-3       # relativ: Volumen/Oberfläche bis 0,1 % Abweichung = bestätigt (CAx-IF: Produktion 0,5 %)
@@ -379,7 +387,8 @@ def reparatur_probe(shape, unsicherheit=None):
     prot = dict(klasse=3, text="", vorher=dict(gueltig=_gueltig(shape), toleranz_max=v_tol, offene_kanten=v_offen),
                 nachher=None, abweichung=None, genauigkeit_mm=prec, max_toleranz_mm=REPARATUR_MAX_TOL)
     try:
-        kopie = BRepBuilderAPI_Copy(shape, True, False).Shape()
+        kopierer = BRepBuilderAPI_Copy(shape, True, False)
+        kopie = kopierer.Shape()
         fix = ShapeFix_Shape(kopie)
         fix.SetPrecision(prec)
         fix.SetMinTolerance(prec)
@@ -408,20 +417,113 @@ def reparatur_probe(shape, unsicherheit=None):
         if nachher["huelle"] and vorher["huelle"] else None
     ds = sum((a - b) ** 2 for a, b in zip(nachher["schwerpunkt"], vorher["schwerpunkt"])) ** 0.5
     prot["abweichung"] = dict(volumen_rel=dv, flaeche_rel=df, huelle_mm=dh, schwerpunkt_mm=ds)
+    prot["schritte"] = _reparatur_schritte(fix)                         # C-2026-002 Paket 2
+    prot["ersetzt"] = _ersetzt(shape, kopierer, fix)
+    prot["lokal"] = lokale_verschiebung(shape, kopierer, fix)           # C-2026-002 Paket 2b
+    lokal_ok = prot["lokal"]["bestimmt"] and prot["lokal"]["max_mm"] <= SICHER_LOKAL \
+        and not prot["lokal"].get("entfernt_lang")
     sicher = n_gueltig and koerper is not None and n_offen == 0 and dh is not None and dh <= SICHER_HUELLE \
-        and (dv <= SICHER_VOLUMEN or v_falsch) and df <= SICHER_VOLUMEN and n_tol <= REPARATUR_MAX_TOL
+        and (dv <= SICHER_VOLUMEN or v_falsch) and df <= SICHER_VOLUMEN and n_tol <= REPARATUR_MAX_TOL and lokal_ok
     # falsch orientierte Flächen: das Volumen VOR der Reparatur ist ohne Bedeutung (Vorzeichen je Fläche), es zählen
     # Lage (Hülle) und Oberfläche
     if sicher:
         prot.update(klasse=1, text="automatisch und sicher reparierbar (Abweichung unter der Messgenauigkeit)")
     elif n_gueltig and koerper is not None and dh is not None and dh <= MIT_ABWEICHUNG_HUELLE:
-        prot.update(klasse=2, text=f"reparierbar mit Abweichung (Hülle {dh:.4f} mm, Volumen {dv * 100:.3f} %): "
+        lok = prot["lokal"]
+        grund = (f", Kante um bis {lok['max_mm']:.4f} mm verschoben" if lok["bestimmt"] and lok["max_mm"] > SICHER_LOKAL
+                 else ", lokale Verschiebung nicht bestimmbar" if not lok["bestimmt"]
+                 else f", {lok['entfernt_lang']} Kante(n) entfernt" if lok.get("entfernt_lang") else "")
+        prot.update(klasse=2, text=f"reparierbar mit Abweichung (Hülle {dh:.4f} mm, Volumen {dv * 100:.3f} %{grund}): "
                                    "nicht automatisch übernommen")
     else:
         grund = "danach weiterhin ungültig" if not n_gueltig else "kein einzelner Volumenkörper" if koerper is None \
             else f"Abweichung zu groß (Hülle {dh if dh is not None else 0:.3f} mm)"
         prot.update(klasse=3, text=f"nicht zuverlässig reparierbar: {grund}")
     return prot, (koerper if prot["klasse"] == 1 else None)
+
+
+def _reparatur_schritte(fix):
+    """Reparaturgruppen, die ShapeFix_Shape angewendet hat (Status-Flags), als Texte."""
+    try:
+        from OCP.ShapeExtend import ShapeExtend_Status
+        return [t for n, t in REPARATUR_SCHRITTE.items() if fix.Status(getattr(ShapeExtend_Status, n))]
+    except Exception as e:  # noqa: BLE001 – Protokoll ist Zusatz
+        return [f"nicht lesbar ({type(e).__name__})"]
+
+
+def _ersetzt(shape, kopierer, fix):
+    """Wie viele Ecken, Kanten, Flächen und Schalen die Reparatur der Kopie ersetzt oder entfernt hat."""
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_VERTEX
+    out = {}
+    try:
+        ctx = fix.Context()
+        for name, typ in (("ecken", TopAbs_VERTEX), ("kanten", TopAbs_EDGE), ("flaechen", TopAbs_FACE),
+                          ("schalen", TopAbs_SHELL)):
+            n = 0
+            for s in _teile(shape, typ):
+                k = kopierer.ModifiedShape(s)
+                v = ctx.Value(k)
+                n += v.IsNull() or not v.IsSame(k)
+            out[name] = n
+    except Exception as e:  # noqa: BLE001 – Protokoll ist Zusatz
+        out["fehler"] = type(e).__name__
+    return out
+
+
+def _teile(shape, typ):
+    from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as TopTools_IndexedMapOfShape
+    from OCP.TopExp import TopExp
+    m = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(shape, typ, m)
+    return [m.FindKey(i) for i in range(1, m.Extent() + 1)]
+
+
+def lokale_verschiebung(shape, kopierer, fix):
+    """Größte Verschiebung einer Kante zwischen Original und reparierter Kopie (C-2026-002 Paket 2b, B4-5): je Kante
+    des Originals LOKAL_STELLEN Punkte auf der Kurve, Abstand zur Kante, die nach der Reparatur an ihrer Stelle steht
+    (ShapeBuild_ReShape der Reparatur). Globale Kennwerte (Hülle, Volumen) sehen eine verschobene Bohrung nicht.
+    Ergebnis dict(max_mm, kanten, entfernt, entfernt_lang, entartet, bestimmt). Über LOKAL_KANTEN_MAX Kanten oder bei
+    Fehlern nicht bestimmt. Eine entfernte Kante hat keinen Nachfolger, an dem sich ihre Verschiebung messen ließe
+    (Codex #793): nur entartete oder höchstens SICHER_LOKAL lange Kanten (Reparatur kleiner Kanten) bleiben ohne Folge;
+    jede längere zählt in entfernt_lang, und Klasse 1 ist dann ausgeschlossen."""
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.GCPnts import GCPnts_AbscissaPoint
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+    from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    from OCP.BRep import BRep_Tool
+    from OCP.TopAbs import TopAbs_EDGE
+    from OCP.TopoDS import TopoDS
+    out = dict(max_mm=0.0, kanten=0, entfernt=0, entfernt_lang=0, entartet=0, bestimmt=False)
+    try:
+        kanten = _teile(shape, TopAbs_EDGE)
+        out["kanten"] = len(kanten)
+        if len(kanten) > LOKAL_KANTEN_MAX:
+            return out
+        ctx = fix.Context()
+        groesste = 0.0
+        for e in kanten:
+            ziel = ctx.Value(kopierer.ModifiedShape(e))
+            if ziel.IsNull():
+                out["entfernt"] += 1
+                if not BRep_Tool.Degenerated_s(TopoDS.Edge(e)) and \
+                        GCPnts_AbscissaPoint.Length_s(BRepAdaptor_Curve(TopoDS.Edge(e))) > SICHER_LOKAL:
+                    out["entfernt_lang"] += 1
+                continue
+            if BRep_Tool.Degenerated_s(TopoDS.Edge(e)):     # Kante ohne Länge (Pol einer Kugel o. ä.)
+                out["entartet"] += 1
+                continue
+            c = BRepAdaptor_Curve(TopoDS.Edge(e))
+            a, b = c.FirstParameter(), c.LastParameter()
+            for i in range(LOKAL_STELLEN):
+                p = c.Value(a + (b - a) * i / (LOKAL_STELLEN - 1))
+                d = BRepExtrema_DistShapeShape(BRepBuilderAPI_MakeVertex(p).Vertex(), ziel)
+                if not d.IsDone():
+                    raise RuntimeError("Abstand nicht bestimmbar")
+                groesste = max(groesste, d.Value())
+        out.update(max_mm=groesste, bestimmt=True)
+    except Exception as e:  # noqa: BLE001 – nicht bestimmbar heißt: nie Klasse 1
+        out["fehler"] = type(e).__name__
+    return out
 
 
 def koerper_pruefen(shape, art, gueltig=None, unsicherheit=None, volumen=None, reparatur=True):
@@ -502,6 +604,7 @@ UMFANG_TEXT = {
     "fehlerarten_gekuerzt": (HINWEIS, f"Fehlerarten nur für die ersten {FEHLER_FLAECHEN_MAX} ungültigen Flächen bestimmt"),
     "netzbegrenzt": (EINSCHRAENKUNG, "nur Facetten/Netz: keine exakten Kurven"),
     "kein_kantenkatalog": (HINWEIS, "kein Kantenkatalog (nur für Rohre und Profile)"),
+    "lokal_nicht_bestimmt": (EINSCHRAENKUNG, "Reparatur-Probe: Verschiebung einzelner Kanten nicht bestimmt"),
 }
 
 
@@ -534,12 +637,59 @@ def pruefumfang(q, profil=None, netzbegrenzt=False):
     fehler = q.get("fehler") or {}
     if fehler and q.get("reparatur") is None and (q.get("flaechen") or 0) > REPARATUR_FLAECHEN_MAX:
         dazu("reparatur_ausgelassen", q.get("flaechen"))
+    lok = (q.get("reparatur") or {}).get("lokal")
+    if lok and not lok.get("bestimmt"):
+        dazu("lokal_nicht_bestimmt", lok.get("kanten"),
+             f"Reparatur-Probe: Verschiebung einzelner Kanten nicht bestimmt ({lok.get('kanten')} Kanten, bestimmt bis "
+             f"{LOKAL_KANTEN_MAX})" if (lok.get("kanten") or 0) > LOKAL_KANTEN_MAX else None)
     if (fehler.get("ungueltige_flaechen") or 0) >= FEHLER_FLAECHEN_MAX:
         dazu("fehlerarten_gekuerzt", fehler.get("ungueltige_flaechen"))
     if netzbegrenzt:
         dazu("netzbegrenzt")
     umfang = PRUEFUMFANG[1] if any(e["ebene"] == EINSCHRAENKUNG for e in liste) else PRUEFUMFANG[0]
     return umfang, liste
+
+
+# ---------------------------------------------------------------------------------------------- Herkunft
+# C-2026-002 Paket 2 (Heilungsprotokoll): Woher die gemessene Geometrie kommt, je Körper nachvollziehbar. Bisher stand
+# nur das Ergebnis da (Toleranz, Reparaturklasse); was beim Einlesen, Nähen und in der Reparatur-Probe passiert ist,
+# blieb unsichtbar (Befunde B4-2, B4-3). Nur Angaben, keine Messwerte, kein Status ändert sich.
+LESE_VORGABEN = ("read.precision.mode", "read.precision.val", "read.maxprecision.mode", "read.maxprecision.val")
+
+
+def lese_vorgaben():
+    """Genauigkeitsvorgaben des STEP-Lesers {Name: Text}, nur gelesen, nie gesetzt (das Lesen selbst nutzt keine
+    globalen Werte). read.maxprecision.mode „Preferred“: 1 mm ist eine Vorgabe, die zur Gültigkeit überschritten
+    werden darf. Nie eine Ausnahme (dann leer)."""
+    try:
+        from OCP.Interface import Interface_Static
+        from OCP.STEPControl import STEPControl_Controller
+        STEPControl_Controller.Init_s()     # legt die Vorgaben an, falls noch kein Leser lief
+        return {n: Interface_Static.RVal_s(n) if n.endswith(".val") else Interface_Static.CVal_s(n)
+                for n in LESE_VORGABEN if Interface_Static.IsSet_s(n)}
+    except Exception:  # noqa: BLE001 – Zusatz
+        return {}
+
+
+def herkunft(q, kopf=None, profil=None, heilung=None, naehen=None, einziger=True):
+    """Herkunft eines Körpers aus seiner Geometrieprüfung q, dem Dateikopf (datei_kopf), dem Prüfprofil des Lesers
+    (step_geometrie.leseprofil), den Meldungen der Heilung beim Einlesen (je Datei, OpenCascade ordnet sie keinem
+    Körper zu) und dem Nähprotokoll. einziger: die Datei hat nur diesen Körper, die Meldungen gelten also für ihn.
+    Nie eine Ausnahme."""
+    q, kopf, profil = q or {}, kopf or {}, profil or {}
+    r = q.get("reparatur") or {}
+    art = q.get("eingelesen")
+    return dict(
+        datei_genauigkeit_mm=kopf.get("unsicherheit_mm"),
+        leser=profil.get("leser"), shapefix=profil.get("shapefix"), nachgelesen=bool(profil.get("nachgelesen")),
+        toleranz_gelesen_mm=(q.get("toleranz") or {}).get("max"),
+        heilung_lesen=dict(heilung, bezug="Körper" if einziger else "Datei") if heilung else None,
+        naehen=dict(naehen) if naehen and art in ("aus Flächenmodell genäht", "Flächenmodell offen") else None,
+        reparatur=dict(klasse=r.get("klasse"), schritte=r.get("schritte"), ersetzt=r.get("ersetzt"),
+                       lokal=r.get("lokal")) if r else None,
+        gemessen_mit="reparierte Kopie" if q.get("gemessen_mit_reparatur") else "gelesener Körper",
+        vorgaben=lese_vorgaben(),
+        protokoll_umfang="je Körper" if einziger else "je Datei (OpenCascade ordnet die Meldungen keinem Körper zu)")
 
 
 def _max_kanten_2d3d():
