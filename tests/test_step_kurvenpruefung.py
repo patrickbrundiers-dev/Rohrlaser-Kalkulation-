@@ -86,6 +86,15 @@ def _():
     assert sv.kante_warnungen(dict(abw_2d3d=round(m, 6))), "keine Warnung"
 
 
+@fall("TP-3.1b Kante ohne SameParameter: OpenCascade rechnet nur genähert, Nachweis stichprobe (Codex #794)")
+def _():
+    from OCP.BRep import BRep_Builder
+    e, f = kante_mit_beulen([(50.0, 0.05, 2.0)])
+    BRep_Builder().SameParameter(e, False)
+    m, _, nw = kk._abw_2d3d(e, [f])
+    assert nw == kk.STICHPROBE and m is not None, (m, nw)
+
+
 @fall("TP-3.2 ohne Beule: kein Fehlalarm")
 def _():
     e, f = kante_mit_beulen([])

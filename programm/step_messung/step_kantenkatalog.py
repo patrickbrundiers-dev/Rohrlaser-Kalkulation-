@@ -157,7 +157,8 @@ def _abw_2d3d(e, flaechen, exakt=True):
     Zahl der Flächen ohne Flächenkurve, Nachweis). exakt: BRepLib_ValidateEdge mit exakter Methode (globale Suche des
     größten Abstands, zerlegt an Knoten; C-2026-002 Paket 3, B3-1: findet Beulen, die feste Stellen übersehen) –
     Nachweis "exakt"; klappt sie nicht, die PROBEN_2D3D gleich verteilten Stellen – Nachweis "fehlgeschlagen" (Wert aus
-    der Stichprobe). exakt False: nur die Stellen – Nachweis "stichprobe"."""
+    der Stichprobe). exakt False: nur die Stellen – Nachweis "stichprobe". Kanten ohne SameParameter rechnet
+    OpenCascade auch mit exakter Methode nur genähert: Wert aus ValidateEdge, Nachweis "stichprobe"."""
     sa = ShapeAnalysis_Edge()
     c3 = BRepAdaptor_Curve(e)
     u0, u1 = c3.FirstParameter(), c3.LastParameter()
@@ -176,7 +177,9 @@ def _abw_2d3d(e, flaechen, exakt=True):
                 v.SetExactMethod(True)
                 v.Process()
                 if v.IsDone():
-                    wert, art = v.GetMaxDistance(), EXAKT
+                    # ohne SameParameter nimmt OpenCascade trotz SetExactMethod die Näherung über feste Stellen
+                    # (BRepLib_ValidateEdge::Process, Codex #794): dann nur Nachweis "stichprobe"
+                    wert, art = v.GetMaxDistance(), (EXAKT if gleich else STICHPROBE)
             except Exception:  # noqa: BLE001 – Rückfall auf die Stellen, Nachweis sagt es
                 wert = None
         if wert is None:
