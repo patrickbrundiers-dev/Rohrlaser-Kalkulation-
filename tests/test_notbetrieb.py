@@ -364,6 +364,27 @@ try:
     ok("SYS-014: Änderung eines Kollegen zwischen Prüfung und Schreiben wird zum Konflikt (Zeile gesperrt, Stand "
        "neu verglichen), nichts überschrieben")
 
+    # Codex-Befund #806: Kollege löscht A1 genau zwischen Entscheidung und Schreiben -> Konflikt, kein Absturz
+    geloescht_dazwischen = []
+
+    def inhaber_loescht(db, objekt):
+        if not geloescht_dazwischen:
+            geloescht_dazwischen.append(objekt)
+            os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-EINS"
+            a1 = db1.con.execute("SELECT id FROM angebote WHERE nummer=?", (nr["A1"],)).fetchone()[0]
+            db1.angebot_loeschen(a1, trotz_schutz=True)
+            os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-ZWEI"
+        return echt_inhaber(db, objekt)
+    server_mehrplatz.inhaber = inhaber_loescht
+    try:
+        b_l = nb.uebertragen(daten2, nbdb, db2, entscheidungen={uid["A1"]: "notbetrieb"})
+    finally:
+        server_mehrplatz.inhaber = echt_inhaber
+    k1 = [k for k in b_l["konflikt"] if k["nummer"] == nr["A1"]]
+    assert geloescht_dazwischen and k1 and k1[0]["am_server_geloescht"] and not b_l["ersetzt"], b_l
+    assert len(k1[0]["dateien"]) == 1 and Path(k1[0]["dateien"][0]).is_file(), k1
+    ok("Kollege löscht das Angebot zwischen Prüfung und Schreiben: Konflikt „am Server gelöscht“, kein Absturz")
+
     # Systemaudit SYS-013: Abbruch nach dem Schreiben des neuen Angebots, Wiederholung legt es nicht doppelt an
     echt_schreiben = nb._zustand_schreiben
     aufrufe = []

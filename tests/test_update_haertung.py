@@ -243,6 +243,40 @@ assert not (alt / update.ARBEITSORDNER / update.JOURNAL).exists() and update.lok
 assert (alt / "Daten" / "rohrlaser.db").read_text() == "DATEN"
 ok("Absturz im Austausch: Journal bleibt, nächster Start stellt den alten Stand her, Daten unberührt")
 
+# c) Abbruch nach dem Tausch der Dateiliste, vor der Signatur (Codex-Befund #806): Dateiliste + Signatur zurück
+for fall in ("sofort", "absturz"):
+    ort = tmp / f"liste-{fall}"
+    for rel, text in {"Rohrlaser-Angebotskalkulation.exe": "alt-exe", update.DATEILISTE: "ALTE-LISTE",
+                      update.SIGNATUR: "ALTE-SIGNATUR"}.items():
+        (ort / rel).parent.mkdir(parents=True, exist_ok=True)
+        (ort / rel).write_text(text)
+    vorher_l = {p.relative_to(ort).as_posix(): p.read_text() for p in ort.rglob("*") if p.is_file()}
+    neu_l = tmp / f"neu-{fall}"
+    neu_l.mkdir()
+    (neu_l / online["dateien"]["Rohrlaser-Angebotskalkulation.exe"]["sha256"]).write_text("neu-exe")
+    echt_signatur, abgestuerzt = update._signatur_ablegen, []
+
+    def signatur_abbruch(*_a, **_k):
+        if fall == "absturz":
+            abgestuerzt.append(1)
+        raise Stromausfall()
+    update._signatur_ablegen, update._zurueck = signatur_abbruch, zurueck
+    try:
+        update.einspielen(ort, online, dict(neu=["Rohrlaser-Angebotskalkulation.exe"], weg=[]), neu_l)
+        raise AssertionError("Abbruch erwartet")
+    except (Stromausfall, update.UpdateFehler):
+        pass
+    finally:
+        update._signatur_ablegen, update._zurueck = echt_signatur, echt_zurueck
+    if fall == "absturz":
+        assert (ort / update.ARBEITSORDNER / update.JOURNAL).is_file()
+        assert update.nach_absturz(ort) == []
+    jetzt_l = {p.relative_to(ort).as_posix(): p.read_text() for p in ort.rglob("*")
+               if p.is_file() and not p.relative_to(ort).as_posix().startswith(update.ARBEITSORDNER + "/")}
+    assert jetzt_l == vorher_l, (fall, jetzt_l)
+    assert not (ort / update.ARBEITSORDNER / update.JOURNAL).exists()
+ok("Abbruch nach neuer Dateiliste: Dateiliste und Signatur wieder wie vorher (sofort und nach Absturz)")
+
 # 7) Journal unlesbar: wird verworfen, nichts angefasst
 (alt / update.ARBEITSORDNER).mkdir(exist_ok=True)
 (alt / update.ARBEITSORDNER / update.JOURNAL).write_text("kaputt")

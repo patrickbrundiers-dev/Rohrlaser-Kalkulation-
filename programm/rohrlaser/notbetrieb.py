@@ -572,6 +572,13 @@ def _ablegen(daten, nummer, art, inhalt):
     return p
 
 
+def _geloescht_melden(b, daten, uid, nummer, inhalt):
+    """Konflikt: das Angebot wurde am Server gelöscht, während die Übertragung lief (Codex-Befund #806). Die
+    Notbetriebs-Fassung liegt als Datei bereit, am Server wird nichts angelegt."""
+    b["konflikt"].append(dict(uid=uid, nummer=nummer, am_server_geloescht=True, bearbeiter="",
+                              dateien=[str(_ablegen(daten, nummer, "notbetrieb", inhalt))], dazwischen=True))
+
+
 def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
     """Änderungen des Notbetriebs zum Server (angemeldet, Schreibrecht). entscheidungen {uid: 'notbetrieb'|'server'|
     'neu'} für Konflikte. Ergebnis: Bericht dict(neu, ersetzt, gleich, konflikt=[dict], uebersprungen, geloescht,
@@ -667,21 +674,29 @@ def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
             z.setdefault("neu_als", {})[uid] = inhalt["kopf"]["nummer"]
             _zustand_schreiben(daten, z)
         elif sid is not None:
+            if server_db.con.execute("SELECT 1 FROM angebote WHERE id=?", (sid,)).fetchone() is None:
+                _geloescht_melden(b, daten, uid, nummer, inhalt)        # seit der Entscheidung gelöscht
+                continue
             alt, _n = teilen.angebot_inhalt(server_db.con, sid)
             _ablegen(daten, nummer, "server_vorher", alt)          # beide Fassungen bleiben nachvollziehbar
-        dazwischen = None
+        dazwischen = geloescht = None
         with server_db.con:
             if ziel_id is not None:
                 # Zeile sperren und Stand in DIESER Transaktion erneut vergleichen: hat ein Kollege das Angebot seit
-                # der Entscheidung geändert, wird nichts ersetzt, sondern es wird ein Konflikt (Systemaudit SYS-014)
-                server_db.con.execute("SELECT id FROM angebote WHERE id=? FOR UPDATE", (ziel_id,)).fetchone()
-                if angebot_abdruck(server_db.con, ziel_id, arten_s, karte_s_uid) != server_abdruck:
+                # der Entscheidung geändert, wird nichts ersetzt, sondern es wird ein Konflikt (Systemaudit SYS-014);
+                # inzwischen am Server gelöscht ist ebenfalls ein Konflikt (Codex-Befund #806)
+                if server_db.con.execute("SELECT id FROM angebote WHERE id=? FOR UPDATE", (ziel_id,)).fetchone() is None:
+                    geloescht = ziel_id
+                elif angebot_abdruck(server_db.con, ziel_id, arten_s, karte_s_uid) != server_abdruck:
                     dazwischen = ziel_id
-            if dazwischen is None:
+            if dazwischen is None and geloescht is None:
                 aid = teilen.angebot_einsetzen(server_db.con, inhalt, netze, None, None, angebot_id=ziel_id,
                                                artikel_id=karte_s)
                 server_db.con.execute("UPDATE angebote SET bearbeiter=?, geaendert=? WHERE id=?",
                                       (kuerzel, geaendert, aid))
+        if geloescht is not None:
+            _geloescht_melden(b, daten, uid, nummer, inhalt)
+            continue
         if dazwischen is not None:
             inhalt_s, _n = teilen.angebot_inhalt(server_db.con, dazwischen)
             dateien = [_ablegen(daten, nummer, "notbetrieb", inhalt), _ablegen(daten, nummer, "server", inhalt_s)]
