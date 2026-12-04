@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.640", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
+    ["0.9.641", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
                 "jetzt auch in der Schreibweise <i>DIN EN 10219</i>, <i>DIN EN 10305</i> oder <i>DIN EN 10058</i> "
                 "(vorher wurde das Teil zum Normteil und nicht gelasert). Allgemeine Normen im Bauteilnamen wie "
                 "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
@@ -49,6 +49,11 @@ NEUERUNGEN = [
      "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
      "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog mit Abgleich, "
      "Lernen je Kunde, Nachmessung, Vierkant mit Bohrung"],
+    ["0.9.640", "<b>Rohrlaser Auslastung lässt sich wieder bauen</b> (Auslastung 3.17.1): Das eigene Programm der "
+                "Auslastung nahm über die Lizenzprüfung die ganze Benutzerverwaltung der Kalkulation mit, und der Bau "
+                "brach deshalb ab. Jetzt bleibt sie draußen; eine Prüfung im Test meldet so etwas künftig schon vor dem "
+                "Bau. In der Kalkulation ändert sich nichts.",
+     "Bau der Rohrlaser Auslastung repariert (Auslastung 3.17.1)."],
     ["0.9.639",   "<b>Notbetrieb, Serversicherung und Update robuster</b> (Systemaudit): Bricht das Übertragen nach dem "
                 "Notbetrieb ab, legt die Wiederholung ein schon übertragenes neues Angebot nicht noch einmal an. Ändert "
                 "ein Kollege ein Angebot genau während des Übertragens, wird es nicht überschrieben, sondern als "
