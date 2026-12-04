@@ -21,6 +21,8 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER.parent / "programm"))
+sys.path.insert(0, str(HIER))
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 from rohrlaser import packkern, paletten  # noqa: E402
 
@@ -232,7 +234,7 @@ t0 = time.time()
 e = paletten.packen([dict(id=1, pos=10, stueck=40000, laenge=300.0), dict(id=2, pos=20, stueck=40000, laenge=200.0)],
                     werte_k * 2, LHT, "K-M", None, K3)
 dauer = time.time() - t0
-assert stueck(e) == 80000 and dauer < 10, dauer
+assert stueck(e) == 80000 and unter(dauer, 10), dauer
 ok(f"Kartons wie bisher (20/1.000/10.000 Teile); 80.000 Teile in {e['anzahl']} Kartons mit allen Varianten und "
    f"Prüfung in {dauer:.1f} s; ohne Einstellung Packkern unverändert")
 assert paletten.vorgaben({}) == paletten.vorgaben({"palette_mischen": "Reste zusammenpacken"})

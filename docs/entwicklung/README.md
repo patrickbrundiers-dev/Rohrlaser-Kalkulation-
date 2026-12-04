@@ -59,13 +59,13 @@ bleibt z. B. `tests/test_mail.py` an der Meldung „STEP-Import.exe wurde nicht 
 
 | Workflow | Wann | Was |
 |---|---|---|
-| `paket.yml` Jobs `teil` (3×), `pruefen`, `tests` | jeder PR, sobald nicht mehr Entwurf | Tests gegen PostgreSQL 16, STEP-Referenz, ruff, Abnahme, Anleitung/IT-Handbuch erzeugen, „Anleitung geändert?“. `tests` ist der Pflicht-Check |
+| `paket.yml` Jobs `teil` (3×), `pruefen`, `tests` | jeder PR, sobald nicht mehr Entwurf, und jeder Push auf `main` (Stand nach dem Merge, SYS-010) | Tests gegen PostgreSQL 16, STEP-Referenz, ruff, Abnahme, Anleitung/IT-Handbuch erzeugen, „Anleitung geändert?“. `tests` ist der Pflicht-Check |
 | `paket.yml` Job `windows` | nur von Hand (Sammel-Release) | Windows-Bau, Selbsttests, Signatur, Update-Test, Setup, Testkanal `update-test` |
 | `paket.yml` Job `produktiv` | nach Patricks Freigabe (Environment `produktiv`) | Release `aktuell`, fester Tag `v0.9.x`, Update-Datei `.rlupdate`, Update-Dateien `update-dateien`, Download |
 | `pruefung.yml` | wöchentlich, von Hand; PRs an der Datenschicht bzw. an Paketlisten | Tests aus `tests/pg_liste.txt` (Datenschicht), `pip-audit` (Paketlisten), Testabdeckung (nur wöchentlich/von Hand) |
 | `dependabot.yml` | monatlich | Vorschläge für neue Versionen der GitHub Actions (PRs `dependabot/…`, Merge nur nach Freigabe) |
 | `fenster-windows.yml` | PRs an der Fensterverwaltung | Fensterprobe unter echtem Windows |
-| `auslastung.yml` | nur von Hand | Release NexTube Auslastung |
+| `auslastung.yml` | nur von Hand | Job `windows` baut und prüft; Job `veroeffentlichen` (Release Auslastung) erst nach Freigabe im Environment `produktiv` |
 
 ## Veröffentlichen
 
