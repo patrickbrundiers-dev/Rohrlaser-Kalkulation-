@@ -671,10 +671,12 @@ def _probe(z, passwort):
                  sslmode=z["sslmode"], sslrootcert=z["sslrootcert"], application_name=ANWENDUNG,
                  connect_timeout=int(z.get("verbinden_s", 8)), **db_verbindung.NETZ_ZEITLIMITS)
     from . import netzschutz            # libpq läuft nicht über Python-Sockets: Ziel vorher prüfen (Audit 02.12.2026)
-    try:
-        netzschutz.ziel_pruefen(werte["host"], werte["port"])
-    except netzschutz.NachAussenGesperrt as e:
+    try:         # geprüfte Adresse mitgeben: libpq löst den Namen nicht ein zweites Mal auf (Audit SYS-005)
+        hostaddr = netzschutz.ziel_pruefen(werte["host"], werte["port"])
+    except (netzschutz.NachAussenGesperrt, netzschutz.ZielUnbekannt) as e:
         raise ServerFehler(str(e)) from e
+    if hostaddr:
+        werte["hostaddr"] = hostaddr
     try:
         con = psycopg.connect(autocommit=True, **werte)
     except psycopg.OperationalError as e:
@@ -820,6 +822,8 @@ def pflege_fertig(con, programm, schema):
     anfragen_db.server_einrichten(con)      # Anfrage-Akten in der Datenbank (0.9.615)
     info_setzen(con, programm=programm, schema=schema, pflege=programm, gehoben=_jetzt(),
                 gehoben_von=angemeldet())
+    from . import server_rechte
+    server_rechte.system_schutz_einrichten(con)     # Systemtabellen, Protokolle (Systemaudit 03.12.2026, SYS-001)
 
 
 # ------------------------------------------------------------------------------------------------ Einstellungen
@@ -1286,6 +1290,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
                 ss.ziel2_setzen(s, a.pfad)
             z = ss.ziel2_lesen(s)
             ausgabe(f"Zweites Ziel der Serversicherung: {z or '(keins eingetragen)'}")
+            if z and ss.ziel2_hinweis(s, z):
+                ausgabe(ss.ziel2_hinweis(s, z))
         elif a.befehl == "sicherungen":
             liste = ss.sicherungen(s)
             for x in liste:

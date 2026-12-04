@@ -24,6 +24,8 @@ from pathlib import Path
 
 HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
+sys.path.insert(0, str(HIER))
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
@@ -136,7 +138,7 @@ try:
     assert zaehler["neu_laden"] == 1, f"Öffnen lädt {zaehler['neu_laden']}x"
     assert zaehler["optimieren"] == 0, f"Öffnen eines optimierten Angebots optimiert {zaehler['optimieren']}x"
     ok(f"Angebot öffnen lädt einmal ({t:.2f} s, Grenze {GRENZE_OEFFNEN} s)")
-    assert t < GRENZE_OEFFNEN, t
+    assert unter(t, GRENZE_OEFFNEN), t
     zaehler.update(kalkulation=0, neu_laden=0)
     s.neu_laden()
     # 0 = unveränderte Eingaben, das gerade gerechnete Ergebnis gilt noch (AngebotSeite._rechnung_kurz)
@@ -160,11 +162,11 @@ zeiten = []
 for wert in ("7", "9", "11"):
     zeiten.append(dauer(lambda: (m.setData(m.index(0, c), wert, Qt.EditRole), app.processEvents())))
 t = sorted(zeiten)[1]
-assert t < GRENZE_ZELLE, zeiten
+assert unter(t, GRENZE_ZELLE), zeiten
 ok(f"Zelle ändern bis Anzeige fertig {t:.2f} s (Grenze {GRENZE_ZELLE} s)")
 
 t = dauer(s.angebot_pdf)
-assert t < GRENZE_PDF, t
+assert unter(t, GRENZE_PDF), t
 ok(f"Knopf Angebots-PDF mit Staffeln {t:.2f} s (Grenze {GRENZE_PDF} s)")
 f.angebot_schliessen(a)
 app.processEvents()
@@ -191,7 +193,7 @@ app.processEvents()
 t = time.perf_counter() - t0
 treffer = seite.filter.rowCount()
 assert 0 < treffer < alle, treffer
-assert t < GRENZE_SUCHE + angebot_fenster.SUCHE_PAUSE_MS / 1000, t
+assert unter(t, GRENZE_SUCHE + angebot_fenster.SUCHE_PAUSE_MS / 1000), t
 ok(f"Suche nach der Tipp-Pause: {treffer} von {alle} Angeboten in {t:.2f} s (inkl. Pause)")
 seite.suchen("")
 assert seite.filter.rowCount() == alle and not seite._such_timer.isActive()

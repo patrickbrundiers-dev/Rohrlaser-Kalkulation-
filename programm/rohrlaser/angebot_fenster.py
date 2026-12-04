@@ -422,6 +422,19 @@ def step_neu_pfade(ereignis):
     return pfade if step.step_kandidaten(pfade) or mail else []
 
 
+MESSUNG_RUHE_S = 1800      # Systemaudit SYS-020: meldet die Messung so lange nichts, wird sie beendet (Zeitlimit)
+
+
+def messung_ruhe_s(befehl):
+    """Wie lange die Messung höchstens nichts melden darf: MESSUNG_RUHE_S, mindestens das Dreifache des Zeitlimits je
+    Körper (--zeitlimit), damit ein langer, aber beaufsichtigter Körper nie vorher abgebrochen wird."""
+    try:
+        je_koerper = float(befehl[befehl.index("--zeitlimit") + 1]) if "--zeitlimit" in befehl else 0.0
+    except (ValueError, IndexError):
+        je_koerper = 0.0
+    return max(MESSUNG_RUHE_S, 3 * je_koerper)
+
+
 def step_messung_protokollieren(dauer, anzahl, stand, befehl, abgebrochen=False):
     """STEP-Messung (Unterprozess, blockiert die Oberfläche nicht und fehlte darum im tempo.log) als Zeile
     „Messung STEP-Messung N s | …“ ins Tempo-Protokoll (Plan 10.11.2026): Dateien, MB, Körper, Prozesse, Lesen,
@@ -2853,6 +2866,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             a = menue.addAction(text, lambda ziel=ziel: ziel())
             if text == "Schweißnaht …":
                 fa.append((a, "funktion_schweissen"))
+            if text == "Dateien im Austausch":          # Austausch aus: Eintrag weg (A-2026-004 Ergänzung A)
+                fa.append((a, funktionen.AUSTAUSCH))
         menue.aboutToShow.connect(lambda: [a.setVisible(funktionen.an(n)) for a, n in self.funktion_aktionen])
         self.weitere.setMenu(menue)
         leiste.addWidget(self.weitere)
@@ -11090,7 +11105,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                 len(dateien), ausgabe, zwischen=nach, hinweis=gross, vorschau=(befehl, dateien)):
                 return None
             if nach and nach.get("proz") is not None:       # langsame Teile laufen weiter (N4)
-                laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis)
+                laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis,
+                                                                       ruhe_s=nach.get("ruhe_s"))
                 ausgabe, ergebnis = Path(str(ausgabe) + ".zwischen"), Path(str(ergebnis) + ".zwischen")
             if not ausgabe.exists():
                 QMessageBox.warning(self, "STEP-Import", "Die Messung hat keine Messwerte geschrieben.")
@@ -11266,7 +11282,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 f"Art ändern: Pos. {ersetzen.get('pos') or ''} {ersetzen.get('artikel') or ''} – in der Spalte Art "
                 "Blech, Rohr/Profil oder Dreh-/Frästeil wählen; Übernehmen ersetzt die Position"]
         # Artikel aus Bauteilnamen, Normteile abwählen, Anbauteile wie im Importprofil des Kunden
-        importprofil.anwenden(messwerte, profil, {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN})
+        from . import normteil_abgleich
+        importprofil.anwenden(messwerte, profil, self._step_einstellungen(self.kopf.get("kundennr")),
+                              normteil_abgleich.katalog_laden(self.db))
         from . import step_material         # Werkstoff aus den Material-Einträgen der STEP als Vorschlag (Paket 2)
         step_material.anwenden(messwerte, self.k.werkstoffe, werkstoff)
         if werkstoff == self.db.einstellung("step_werkstoff") and not vorgaben.get("werkstoff") \
@@ -11275,6 +11293,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             from . import erp_anlegen
             erp_anlegen.vorauswahl(messwerte, self.k.profile, erp_anlegen.werkstoff_je_profil(self.db), werkstoff,
                                    stamm=self.db.zeilen("materialstamm"), k=self.k)
+        if ws_aus_mail:                 # A-2026-006 P0-3 (F2): Werkstoff der Mail vor STEP-Material, Abweichung gelb
+            from . import pdf_art
+            pdf_art.mail_werkstoff(messwerte, werkstoff)
         if "anbau_weglassen" in vorgaben:
             for m in messwerte:
                 m.setdefault("_anbau_weglassen", vorgaben["anbau_weglassen"])
@@ -11290,7 +11311,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         formular_bericht, pdf_neu = None, None
         if formulare:                   # Stückzahlen aus dem Anfrageformular (Plan W6b/W6c, Formular gilt)
             from . import pdf_art
-            ws_zeilen = None if ws_aus_mail else self.db.zeilen("werkstoffe")
+            # A-2026-006 P0-3 (F2): Zeichnungen auch bei einem Werkstoff aus der Mail lesen (Zeichnung geht vor,
+            # Abweichung gelb)
+            ws_zeilen = self.db.zeilen("werkstoffe")
             ws_formular = self.db.zeilen("werkstoffe")      # Werkstoff je Position aus dem Formular (31.10.2026)
             wahl = {}                   # Datei -> Wahl im Prüfdialog (pdf_art.AUTO, FORMULAR, ZEICHNUNG, NICHT)
 
@@ -11325,8 +11348,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
 
             with tempo.abschnitt("STEP: Formular/Zeichnungen zuordnen"):
                 formular_bericht = anwenden()
-        # Art wie beim letzten Mal von Hand gewählt (Blech, Rohr/Profil, Dreh-/Frästeil; Patrick 04.11.2026)
-        step.arten_gelernt_anwenden(messwerte, self.db.einstellung(step.ART_GELERNT) or {})
+        # Art wie beim letzten Mal von Hand gewählt (Blech, Rohr/Profil, Dreh-/Frästeil; Patrick 04.11.2026), seit
+        # A-2026-007 P4 je Kunde (Tabelle gelernt, Fingerabdruck v2), freigegebene für alle, dann der Altbestand
+        from . import step_lernen
+        step.arten_gelernt_anwenden(messwerte, step_lernen.arten_wirksam(self.db, self.kopf.get("kundennr"),
+                                                                         self.db.einstellung(step.ART_GELERNT)))
         # Rollen der Konturen wie im STEP-Viewer von Hand gesetzt (Master-Auftrag 25.11.2026, nur Anzeige)
         from . import step_viewer
         step_viewer.rollen_gelernt_anwenden(messwerte, self.db.einstellung(step_viewer.ROLLE_GELERNT) or {})
@@ -11373,7 +11399,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                       blech_daten=blech_daten, aufteilen=self._aufteilen_messen,
                                       nachmessung=getattr(self, "nachmessung", None),
                                       profil_anlegen=None if self.fremd() or self.db.nur_lesen else self.abmessung_neu,
-                                      mail_werte=mail_werte)
+                                      mail_werte=mail_werte, nachmessen=self._koerper_nachmessen)
             if schnell:     # Schnellimport: Vorgaben des Prüfdialogs, kompakte Übersicht statt des Dialogs
                 offen = dlg._nachmessung_offen() if dlg.nachmessung is not None else []
                 if offen and dlg.nachmessung.laeuft():       # N4: langsame Teile wie beim Übernehmen abwarten
@@ -11443,15 +11469,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 except Exception as e:      # noqa: BLE001 – das Ablegen darf den Import nie stören
                     from . import protokoll
                     protokoll.warnung(f"STEP-Dateien für die Prüfsammlung: {type(e).__name__}: {e}")
-            if getattr(dlg, "art_merken", None) and not self.db.nur_lesen:     # Art von Hand: fürs nächste Mal
-                self.db.einstellung_setzen(step.ART_GELERNT, step.arten_gelernt_merken(
-                    self.db.einstellung(step.ART_GELERNT) or {}, dlg.art_merken))
-            if not self.db.nur_lesen:       # N6: Zukauf-/Fertigungsteil von Hand fürs nächste Mal (Name + Geometrie)
-                from . import zukaufteile
-                zk_alt = self.db.einstellung(zukaufteile.GELERNT) or {}
-                zk_neu = zukaufteile.entscheidungen(getattr(dlg, "messwerte", messwerte), zk_alt)
-                if zk_neu:
-                    self.db.einstellung_setzen(zukaufteile.GELERNT, zukaufteile.merken(zk_alt, zk_neu))
+            if not self.db.nur_lesen:       # Art und Zukauf-/Fertigungsteil von Hand fürs nächste Mal, je Kunde in
+                from . import step_lernen, zukaufteile      # der Tabelle gelernt (A-2026-007 P4, Fingerabdruck v2)
+                alle = getattr(dlg, "messwerte", messwerte)
+                zk_neu = zukaufteile.entscheidungen(alle, step_lernen.zukauf_wirksam(
+                    self.db, dlg.kundennr, self.db.einstellung(zukaufteile.GELERNT)))
+                step_lernen.merken(self.db, dlg.kundennr, arten=getattr(dlg, "art_merken", None), zukauf=zk_neu,
+                                   titel=step_lernen.titel(alle), angebot_id=self.id)
+                step_lernen.angewendet(self.db, dlg.kundennr, alle)
             kunde_nr = str(dlg.kundennr or "")
             if kunde_nr and not self.db.nur_lesen:      # C3: Profil-Korrekturen als Regel des Kunden
                 regeln = dict(self.db.einstellung(step.PROFIL_GELERNT) or {})
@@ -11665,13 +11690,28 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return (f"Staffel aus der Anfrage angelegt ({quelle}): {len(stufen)} Stufen ({werte} Stück) – Preise unter "
                 "Staffelpreise, bitte prüfen")
 
+    def _step_einstellungen(self, kundennr):
+        """Einstellungen für importprofil.anwenden; das Gelernte Zukauf-/Fertigungsteil je Kunde, freigegeben und
+        Altbestand (step_lernen, A-2026-007 P4)."""
+        from . import importprofil, step_lernen, zukaufteile
+        e = {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN}
+        e[zukaufteile.GELERNT] = step_lernen.zukauf_wirksam(self.db, kundennr, e.get(zukaufteile.GELERNT))
+        return e
+
     def _step_kunde_gewechselt(self, kundennr, messwerte):
         """Prüfdialog (B1): Kunde gewechselt. Importprofil des neuen Kunden auf die Messwerte anwenden (Benennung,
         Normteile, Zusatzarbeiten) und (Werkstoff-Vorgabe, Zusatzarbeiten) liefern. Der Angebotskopf folgt erst beim
         Übernehmen."""
         from . import importprofil
         profil = importprofil.fuer_kunde(self.db, kundennr)
-        importprofil.anwenden(messwerte, profil, {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN})
+        from . import normteil_abgleich, step_lernen
+        importprofil.anwenden(messwerte, profil, self._step_einstellungen(kundennr),
+                              normteil_abgleich.katalog_laden(self.db))
+        # Art wie bei diesem Kunden von Hand gewählt (A-2026-007 P4): gelernte Arten des alten Kunden zurücknehmen,
+        # von Hand Umgestelltes bleibt
+        step.arten_gelernt_zuruecknehmen(messwerte)
+        step.arten_gelernt_anwenden([m for m in messwerte if not m.get("_art_gelernt")],
+                                    step_lernen.arten_wirksam(self.db, kundennr, self.db.einstellung(step.ART_GELERNT)))
         step.profile_gelernt_zuruecknehmen(messwerte)        # C3: Regeln des neuen Kunden statt des alten
         step.profile_gelernt_anwenden(messwerte, (self.db.einstellung(step.PROFIL_GELERNT) or {}).get(
             str(kundennr or "")) or {}, self.k.profile)
@@ -11720,6 +11760,24 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                             if punkte else [])
                          + step_einstellungen.mess_argumente(self.db), 1, ausgabe)
             return step.aufteilen_ergebnis(m, ausgabe, netze)
+
+    def _koerper_nachmessen(self, m):
+        """A-2026-007 P1c (Prüfdialog, Konzept 3.2): Körper m aus seiner STEP-Datei mit STEP-Import.exe --koerper neu
+        messen, voll (--normteile-voll: auch ein Normteil laut Name bekommt Rohr-, Blech- und Konturmessung) und mit
+        dem Pool aller Arten. Im Vordergrund mit Fortschritt wie „Aufteilen“. Ergebnis: Messwerte (dict) oder None."""
+        befehl = step.messprogramm(self.f.programmordner)
+        pfad, nr = m.get("_pfad"), str(m.get("koerper") or "").split(".")[0]
+        if befehl is None or not pfad or not Path(pfad).is_file() or not nr.isdigit():
+            return None
+        with tempfile.TemporaryDirectory() as tmp:
+            ausgabe, netze = Path(tmp) / "messwerte.txt", Path(tmp) / "netze"
+            ok = self._messen(befehl + [str(pfad), "--ausgabe", str(ausgabe), "--netze", str(netze), "--koerper", nr,
+                                        "--normteile-voll", "--flachstahl-bis", str(self.flach_bis())]
+                              + step_einstellungen.mess_argumente(self.db), 1, ausgabe)
+            if not ok or not ausgabe.exists():
+                return None
+            neu = step.lade_netze(step.lies_messwerte(ausgabe), netze)
+        return neu[0] if neu else None
 
     def _stege_messen(self, messwerte):
         """Winkel/U, für die im Prüfdialog ein größeres Profil gleicher Form gewählt ist (Patrick 26.10.2026: „ein
@@ -11934,7 +11992,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             s = (time.monotonic() - start) / n * (anzahl - stand["fertig"])
             return f"\nRestzeit etwa {s / 60:.0f} min" if s >= 90 else f"\nRestzeit etwa {max(5, round(s, -1)):.0f} s"
 
+        ruhe = dict(zuletzt=time.monotonic(), grenze=messung_ruhe_s(befehl))
+
         def ausgabe():
+            ruhe["zuletzt"] = time.monotonic()
             for z in bytes(proz.readAllStandardOutput()).decode("utf-8", "replace").splitlines():
                 if z.strip() == "ZWISCHENSTAND" and zwischen is not None:
                     stand["zwischen"] = True
@@ -11971,24 +12032,45 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         proz.readyReadStandardOutput.connect(ausgabe)
         proz.finished.connect(schleife.quit)
         proz.errorOccurred.connect(lambda _: schleife.quit())
-        abgebrochen = []
+        abgebrochen, zeitlimit = [], []
         fortschritt.canceled.connect(lambda: (abgebrochen.append(1), proz.kill()) if proz.state() != QProcess.NotRunning else None)
+
+        def waechter_pruefen():
+            # Systemaudit SYS-020: auch ohne Benutzer endet jede Messung (Fenster offen, niemand am Platz)
+            if proz.state() != QProcess.NotRunning and time.monotonic() - ruhe["zuletzt"] > ruhe["grenze"]:
+                zeitlimit.append(1)
+                proz.kill()
+        waechter = QTimer(self)
+        waechter.setInterval(int(min(5000, max(50, ruhe["grenze"] * 250))))
+        waechter.timeout.connect(waechter_pruefen)
+        waechter.start()
         umgebung = proz.processEnvironment()
         umgebung.insert("PYTHONIOENCODING", "utf-8")
         proz.setProcessEnvironment(umgebung)
         proz.start(befehl[0], befehl[1:])
         if proz.state() != QProcess.NotRunning or proz.waitForStarted(5000):
             schleife.exec()
+        waechter.stop()
         if stand.get("zwischen") and proz.state() != QProcess.NotRunning:     # N4: weiter im Hintergrund
             fortschritt.canceled.disconnect()
             proz.readyReadStandardOutput.disconnect()
             fortschritt.close()
             zwischen["proz"] = proz
+            zwischen["ruhe_s"] = ruhe["grenze"]     # das Zeitlimit gilt auch im Hintergrund (Nachmessung)
             return True
         fortschritt.close()     # close() meldet auch 'canceled', darum zählt nur ein Abbruch bei laufender Messung
         if getattr(fortschritt, "erstes_bild_s", None) is not None:
             stand["erstes_bild_s"] = fortschritt.erstes_bild_s
-        step_messung_protokollieren(time.monotonic() - start, anzahl, stand, befehl, abgebrochen)
+        step_messung_protokollieren(time.monotonic() - start, anzahl, stand, befehl, abgebrochen or zeitlimit)
+        if zeitlimit and not abgebrochen:
+            from . import protokoll
+            text = (f"STEP-Messung beendet: {ruhe['grenze'] / 60:.0f} Minuten ohne Rückmeldung – nicht messbar "
+                    "(Zeitlimit). Schon gemessene Dateien werden übernommen.")
+            protokoll.warnung(text)
+            self.messung_zeitlimit = text
+            if not self.f.stumm and QApplication.platformName() != "offscreen":
+                QMessageBox.warning(self, "STEP-Messung", text)
+            return self._teilergebnis(ausgabe_datei, anzahl)
         if abgebrochen:
             return self._teilergebnis(ausgabe_datei, anzahl)
         if proz.exitStatus() != QProcess.NormalExit or proz.exitCode() not in (0, 1):

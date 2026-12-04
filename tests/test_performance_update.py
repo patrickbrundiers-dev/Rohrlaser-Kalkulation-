@@ -107,8 +107,11 @@ try:
 except ImportError:
     sg = None
 if sg is not None:
-    pruefe(not sg._grosse_datei_einstellen(STEPControl_Reader(), klein), "P5 kleine Datei: Einlesen wie bisher")
-    pruefe(sg._grosse_datei_einstellen(STEPControl_Reader(), gross), "P5 große Datei: Kantenprüfungen aus")
+    # C-2026-002 Paket 1b: Einstellung erst nach ReadFile (vorher geht sie verloren), Leser muss gelesen haben
+    gelesen = STEPControl_Reader()
+    gelesen.ReadFile(str(Path(__file__).resolve().parent / "step_kurven" / "C01_QR50x3_Gerade.step"))
+    pruefe(not sg._grosse_datei_einstellen(gelesen, klein), "P5 kleine Datei: Einlesen wie bisher")
+    pruefe(sg._grosse_datei_einstellen(gelesen, gross), "P5 große Datei: Kantenprüfungen aus")
     ok("P5 Einlesen großer Dateien ab 20 MB ohne die quadratischen Kantenprüfungen")
 
 # P10 Systemprüfung

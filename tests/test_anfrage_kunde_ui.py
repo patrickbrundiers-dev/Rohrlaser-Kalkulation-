@@ -131,7 +131,7 @@ assert p.get("mobil") == "0171 555 66 77" and p.get("position") == "Leiter Einka
 assert len(kd.ansprechpartner(db, WEISS)) == 1, "Ansprechpartner doppelt angelegt"
 a = abl.neu_lesen(a)
 seite.waehlen(a.nr)
-assert f"kunde-profil:{WEISS}" in seite.inhalt.toHtml()
+assert f"kunde-profil:{WEISS}" in seite.detail_text(html=True)
 from PySide6.QtCore import QUrl  # noqa: E402
 seite._link(QUrl(f"kunde-profil:{WEISS}"))
 assert fenster.reiter.currentWidget() is fenster.kunden and fenster.kunden.profil.kundennr == WEISS

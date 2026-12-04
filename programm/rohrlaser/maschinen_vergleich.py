@@ -10,7 +10,7 @@ Der Angebots-Check nennt einen HINWEIS, wenn eine andere Maschine mehr als HINWE
 Ohne Qt."""
 import json
 
-from . import diagnose, rechenmerker, rechnen
+from . import diagnose, rechenmerker, rechnen, tempo
 
 HINWEIS_AB = 0.05          # andere Maschine mindestens 5 % günstiger: Hinweis im Angebots-Check
 
@@ -91,7 +91,9 @@ def gemerkt(kopf, positionen, k_akt, tab_akt, einst_db, zeitbasis_von=None, masc
 
 def _vergleich(kopf, positionen, k_akt, tab_akt, einst_db, zeitbasis_von=None, maschinen=None):
     alle = list(maschinen or sorted(k_akt.maschinen))
-    with diagnose.messen("Maschinenvergleich", (kopf, positionen, einst_db, alle, id(k_akt), id(tab_akt))):
+    # Abschnitt für den Zeitwächter (Supportpaket 03.12.2026: 46 s Hänger ohne Abschnitt, Maschinenvergleich 46,1 s)
+    with tempo.abschnitt(f"Maschinenvergleich ({len(alle)} Maschinen)"), \
+            diagnose.messen("Maschinenvergleich", (kopf, positionen, einst_db, alle, id(k_akt), id(tab_akt))):
         return _vergleich_rechnen(kopf, positionen, k_akt, tab_akt, einst_db, zeitbasis_von, alle)
 
 

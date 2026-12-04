@@ -12,6 +12,7 @@ zutreffende Regel gewinnt, ihr Grund steht im Teil (t.art_grund, Hinweisspalte i
 bleiben wählbar: die nächstliegende in t.alternative (wie bisher, z. B. Profil ↔ Kantteil), die anderen in t.arten
 {Gruppe: Teil}; eine Art, die sich nicht messen lässt, steht mit Grund in t.arten_grund {Gruppe: Grund}.
 """
+import math
 import step_geometrie as g
 
 BLECH, PROFIL, DREHFRAES = "Blech", "Rohr/Profil", "Dreh-/Frästeil"
@@ -257,10 +258,34 @@ def _klotz(t):
     return None
 
 
+BOHRUNG_RUND = 0.85     # Innenquerschnitt höchstens so viel × innen_a × innen_b: innen rund (Kreis: π/4 = 0,785)
+
+
+def _vierkant_mit_bohrung(t):
+    """A-2026-007 P3b (Befund B12): ein „Quadrat-/Rechteckrohr“, dessen Innenkontur rund ist, ist ein Vierkant mit
+    Bohrung (Vierkant 40 × 40 × 60 mit Ø20 galt als Quadratrohr 40 × 10, die Klotz-Regel griff nur bei Länge < Breite).
+    Innenquerschnitt = Hülle (mit Außenradius) − Querschnittsfläche; bei einem Rohr füllt er fast das Rechteck
+    innen_a × innen_b (nur die Innenradien fehlen), bei einer Bohrung nur π/4 davon. Unbekannter Außenradius macht den
+    Innenquerschnitt größer, die Regel greift dann eher nicht (bleibt Rohr)."""
+    if t.bauteiltyp != "Profil" or t.profilform not in ("Quadratrohr", "Rechteckrohr") or (t.kammern or 1) != 1:
+        return None
+    a, b, ia, ib, fl = (float(x or 0) for x in (t.abm_a, t.abm_b or t.abm_a, t.innen_a, t.innen_b, t.flaeche))
+    if min(a, b, ia, ib, fl) <= 0:
+        return None
+    r = float(t.radius or 0)
+    innen = a * b - (4 - math.pi) * r * r - fl
+    if innen <= 0 or innen > BOHRUNG_RUND * ia * ib:
+        return None
+    d = math.sqrt(4 * innen / math.pi)
+    return DREHFRAES, (f"innen rund (Bohrung Ø{d:.1f} statt Rohrinnenkontur {ia:g} × {ib:g}): Vierkant mit "
+                       "Bohrung, kein Rohr")
+
+
 NACHREGELN = (
     ("Flachstahl → Blech", _flachstahl_blech),
     ("Sonderprofil → Kantteil", _sonderprofil_kantteil),
     ("Winkel ohne Normmaß → Kantteil", _winkel_kein_normmass),
+    ("Vierkant mit Bohrung → Frästeil", _vierkant_mit_bohrung),
     ("Klotz → Frästeil", _klotz),
 )
 
@@ -276,11 +301,11 @@ def _tauschen(t, n, grund, regel):
     for x in pool:
         x.alternative = None
     n.art_grund, n.art_regel = grund, regel
-    if n.drehfraes:     # von der Regel gewählt, nicht von Hand
-        from step_drehfraes import VON_HAND
+    if n.drehfraes:     # von der Regel gewählt, nicht von Hand: die Hüllquader-Näherung bleibt gekennzeichnet (B11)
+        from step_drehfraes import NAEHERUNG, VON_HAND
         info = n.drehfraes
         if VON_HAND in info.get("merkmale", ()):
-            info["merkmale"] = [m for m in info["merkmale"] if m != VON_HAND]
+            info["merkmale"] = [NAEHERUNG if m == VON_HAND else m for m in info["merkmale"]]
             info["text"] = f"{info['art']} ({', '.join(info['merkmale'] + info.get('zusatz', []))})" \
                 if info["merkmale"] or info.get("zusatz") else info["art"]
     for name in ("einheit", "meldungen", "bauteil", "pfad", "knoten", "koerperart", "gueltig", "struktur", "naehte",

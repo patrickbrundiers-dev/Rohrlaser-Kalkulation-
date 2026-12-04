@@ -21,6 +21,267 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.646", "<b>STEP-Import: Rohre mit „DIN EN 10219“ im Namen bleiben Rohre</b>: Eine Halbzeug-Norm zählt "
+                "jetzt auch in der Schreibweise <i>DIN EN 10219</i>, <i>DIN EN 10305</i> oder <i>DIN EN 10058</i> "
+                "(vorher wurde das Teil zum Normteil und nicht gelasert). Allgemeine Normen im Bauteilnamen wie "
+                "<i>ISO 2768</i>, <i>DIN EN ISO 9013</i> oder <i>ISO 13920</i> machen kein Teil mehr zum Normteil "
+                "([[importprofile]]). <b>Art hin und zurück ohne Verlust</b>: Haken, Profil und Werkstoff bleiben je "
+                "Art erhalten; Rechtsklick → Art → <i>Letzte Änderung zurücknehmen</i> bzw. <i>Automatische "
+                "Erkennung wiederherstellen</i> ([[art_auswahl]]). <b>Fenster Klassifizierung</b>: Rechtsklick → Art → "
+                "<i>Klassifizierung …</i> zeigt Klasse – Unterart, Herkunft (automatisch, von Hand, gelernt, Normteil "
+                "laut Name, Näherung), alle Klassen mit Grund und den Verlauf. STEP-Viewer: <i>Farben nach Art</i> mit "
+                "Legende. Die Importanalyse zeigt die Erkennung als <i>sicher/prüfen/unsicher</i> statt einer "
+                "Prozentzahl, die nicht geeicht war. <b>Normteilkatalog</b> (Zukaufartikel → Artikel → <i>Normteilkatalog "
+                "…</i>): Familien und Größen mit Maßen, Toleranzen, Aliassen und Verlauf, Import/Export mit Vorschau; "
+                "startet leer, Maße nur mit Quelle ([[normteilkatalog]]). Der STEP-Import gleicht jedes Teil mit dem "
+                "Katalog ab (Name und Maße mit Toleranz, Stufen exakt bis kein Treffer); ein nur an der Form erkanntes "
+                "Normteil ist ohne Katalogtreffer nicht mehr „sicher“, sondern „wahrscheinlich“. "
+                "<b>Unterarten</b>: Dreh-, Fräs- und Kantteile zeigen ihre Unterart (Stufenwelle, Drehbund, Bundbuchse, "
+                "Fräsblock, Platte mit Taschen, Sonderkantteil …); runde Scheiben mit Bohrung oder Lochkreis stehen als "
+                "Ring/Flansch auf „mehrdeutig“. <b>Lernen je Kunde</b>: gelernte Teileart und Zukauf-/Fertigungsteil gelten jetzt je Kunde (Lernzentrale: „Für alle Kunden "
+                "freigeben“). Gleiches Teil heißt gleicher Fingerabdruck unabhängig von Lage und Drehung; andere "
+                "Bohrungslage oder Spiegelteil zählt als anderes Teil. Früher Gemerktes gilt weiter. "
+                "<b>Nachmessen statt Sackgasse</b>: Ein Normteil laut Name wird mit <i>Doch Fertigungsteil</i> aus "
+                "seiner STEP-Datei nachgemessen; eine Platte namens „DIN 933“ wird gar nicht erst als Schraube "
+                "übersprungen (Form passt nicht: voll gemessen, nur Vorschlag). Ein nicht messbares Dreh-/Frästeil "
+                "ist als Näherung aus dem Hüllquader wählbar. Ein <b>Vierkant mit Bohrung</b> ist ein Frästeil, kein "
+                "Quadratrohr.",
+     "STEP-Import: DIN EN 10219 und allgemeine Normen machen kein Normteil, Art umstellen ohne Datenverlust, "
+     "Fenster Klassifizierung, Farben nach Art, Erkennung als Wort statt Prozent, Normteilkatalog mit Abgleich, "
+     "Lernen je Kunde, Nachmessung, Vierkant mit Bohrung"],
+    ["0.9.645",   "<b>Neues Angebot: keine Fehlermeldung „Angebotsnummer gibt es schon“ mehr</b>: Legten mehrere "
+                "Fenster oder Programme auf derselben Datenbank gleichzeitig ein Angebot an, nahmen sie dieselbe "
+                "nächste Nummer, und oft scheiterte das Anlegen mit dieser Meldung (im Lasttest mit 25 gleichzeitigen "
+                "bis 85 von 100). Jetzt wird die Nummer unter einer kurzen Sperre vergeben: alle Angebote werden "
+                "angelegt, die Nummern bleiben eindeutig und fortlaufend. Serverbetrieb und gemeinsamer Ordner "
+                "vergeben ihre Nummern wie bisher ([[angebote]]).",
+     "Neues Angebot: gleichzeitiges Anlegen auf einer Datenbank ohne Fehler, Nummern fortlaufend"],
+    ["0.9.644",   "<b>Serverbetrieb: Systemtabellen und Protokolle geschützt</b> (Systemaudit 03.12.2026): Ein "
+                "Mitarbeiter mit Recht „Bearbeiten“ konnte mit einer eigenen Datenbankverbindung am Programm vorbei "
+                "die Pflichtversion des Servers umstellen, das Nummernregister leeren und Server- und "
+                "Sicherheitsprotokoll löschen. Das lehnt der Server jetzt selbst ab; Nummern und Protokolle lassen "
+                "sich nur noch anfügen, die Serverangaben ändert nur ein Verwalter. Im Programm ändert sich für die "
+                "Mitarbeiter nichts. Der Schutz wird eingerichtet, sobald ein Verwalter den Server auf diese Version "
+                "hebt.",
+     "Server: Pflichtversion, Nummernregister und Protokolle nur noch vom Programm bzw. Verwalter änderbar"],
+    ["0.9.643",   "<b>Nachkalkulation: Erlös = angebotene Summe</b>: Das Erlös-Soll war bisher der ungerundete "
+                "Verkaufspreis der Kalkulation; das Angebot rundet aber je Zeile. Dadurch wich der Erlös um einige Cent "
+                "vom Angebot, von der Auftragsbestätigung und vom CSV-Export ab. Jetzt nimmt die Nachkalkulation die "
+                "Summe netto des zuletzt verschickten Angebots; ohne Versand bleibt es der Verkaufspreis. Ein neuer "
+                "Test prüft für Rohr, Blech, Drehteil und Schweißbaugruppe, dass Kalkulation, PDF, Datenbank, CSV, "
+                "Auftragsbestätigung und Nachkalkulation denselben Betrag zeigen ([[nachkalkulation]]).",
+     "Nachkalkulation: Erlös-Soll = angebotene Summe netto (wie PDF und Auftragsbestätigung)"],
+    ["0.9.642",   "<b>STEP-Messung endet nie mehr ohne Ende</b>: Hing die Messung im Angebot als Ganzes (nicht nur "
+                "ein Körper), wartete das Fenster bisher ohne Grenze, bis jemand <i>Abbrechen</i> drückte. Jetzt "
+                "beendet das Programm eine Messung, die 30 Minuten lang nichts meldet (mindestens das Dreifache des "
+                "Zeitlimits je Körper), schreibt <i>nicht messbar (Zeitlimit)</i> ins Protokoll und übernimmt die "
+                "schon gemessenen Dateien wie nach einem Abbruch ([[step]]).",
+     "STEP-Messung: hängende Messung endet nach 30 Minuten ohne Rückmeldung von selbst"],
+    ["0.9.641",    "<b>Netzschutz ohne Lücken</b> (Systemaudit): Das Programm verbindet sich jetzt immer genau mit der "
+                "Adresse, die es vorher geprüft hat; ein Rechnername wird nicht ein zweites Mal aufgelöst. Das gilt "
+                "auch für die Verbindung zum Datenbank-Server. Jeder Ordner, den Sie in den Einstellungen eintragen, "
+                "muss im Firmennetz liegen; ein alter Eintrag nach außen wird nicht mehr benutzt. Auch der "
+                "STEP-Import und die Auslastung halten sich daran ([[it_freigabe]]).",
+     "Netzschutz: Verbindung immer zur geprüften Adresse, Netzwerkordner nur im Firmennetz"],
+    ["0.9.640", "<b>Rohrlaser Auslastung lässt sich wieder bauen</b> (Auslastung 3.17.1): Das eigene Programm der "
+                "Auslastung nahm über die Lizenzprüfung die ganze Benutzerverwaltung der Kalkulation mit, und der Bau "
+                "brach deshalb ab. Jetzt bleibt sie draußen; eine Prüfung im Test meldet so etwas künftig schon vor dem "
+                "Bau. In der Kalkulation ändert sich nichts.",
+     "Bau der Rohrlaser Auslastung repariert (Auslastung 3.17.1)."],
+    ["0.9.639",   "<b>Notbetrieb, Serversicherung und Update robuster</b> (Systemaudit): Bricht das Übertragen nach dem "
+                "Notbetrieb ab, legt die Wiederholung ein schon übertragenes neues Angebot nicht noch einmal an. Ändert "
+                "ein Kollege ein Angebot genau während des Übertragens, wird es nicht überschrieben, sondern als "
+                "Konflikt gezeigt. Eine zurückgestellte Uhr verlängert die Offline-Anmeldung nicht. Mit "
+                "Sicherungskennwort stehen auch die Zugänge in der Serversicherung nur verschlüsselt da; ein "
+                "abgelehntes Zurückholen ändert am Server nichts. Ein Update schreibt jede Datei fest auf die Platte "
+                "und stellt bei jedem Abbruch sofort zurück ([[admin_server]]).",
+     "Notbetrieb ohne Duplikate, Zugänge in der Sicherung verschlüsselt, Update bei Abbruch sofort zurück"],
+    ["0.9.638", "<b>STEP-Viewer: Kantenlinien nachweislich genau</b> (Entwicklungsauftrag C-2026-002, Paket 4): In der "
+                "Ebene <i>Alle Kanten</i> wurde eine Kante mit über 400 Punkten bisher einfach ausgedünnt (jeder n-te "
+                "Punkt); eine Wendel lag dadurch bis 0,40 mm neben der echten Kurve statt 0,02 mm. Jetzt werden nur "
+                "Abschnitte zusammengefasst, die höchstens die Netzvorgabe abweichen, Knicke bleiben, bis 2.000 "
+                "Punkte; erst darüber wird reduziert, die erreichte Abweichung gemessen und die Kante unter "
+                "<i>Kanten mit Warnung</i> gezeigt. Der Kanten-Datensatz nennt die Genauigkeit der Darstellung. Maße, "
+                "Konturen und Schneidfolge sind davon nicht berührt ([[step_viewer]]).",
+     "STEP-Viewer zeigt lange Kanten genau, mit Angabe der Abweichung"],
+    ["0.9.637", "<b>Kantenprüfung im STEP-Import exakt statt Stichprobe</b> (Entwicklungsauftrag C-2026-002, Pakete 3 "
+                "und 3b): Ob die 3D-Kurve einer Kante zu ihrer Flächenkurve passt, wurde an 23 festen Stellen "
+                "geprüft; eine Beule von 0,05 mm dazwischen blieb unsichtbar. Jetzt sucht OpenCascade die größte "
+                "Abweichung exakt (unter 1 ms je Kante). Schnittkanten werden immer exakt geprüft, auch bei Rohren mit "
+                "über 5.000 Kanten (vorher gar nicht); Modellkanten bis 2 s je Körper, danach an 23 Stellen mit "
+                "Hinweis. Die Abweichung der 3D-Linie zur Kontur sucht je Abschnitt die größte Stelle. Die Prüfwerte "
+                "können dadurch größer werden; Maße, Konturen und Schneidfolge bleiben gleich "
+                "([[geometriepruefung]]).",
+     "STEP-Kantenprüfung exakt, Schnittkanten auch bei sehr vielen Kanten geprüft"],
+    ["0.9.636", "<b>Anfrageverwaltung neu gestaltet</b>: Links die Ansichten in zwei Gruppen (Arbeitsliste, Ablage) mit "
+                "Zählern, Alt+1 … Alt+0. Über der Liste nur Suche, Bearbeiter, Kunde, Priorität und Sortierung; alle "
+                "weiteren Filter und die Schnellfilter unter „Filter ▾“, jeder aktive Filter als Chip mit ✕. Jede "
+                "Anfrage als Eintrag mit Nummer, Kunde, Betreff und Kennzeichen („Tabelle“ schaltet auf Spalten "
+                "zurück), Rechtsklick mit allen Aktionen. Rechts: Kopf mit Betreff, letzter Aktivität und Kennzeichen, "
+                "Band „Nächster Schritt“ mit den passenden Knöpfen, Übersicht in Karten (Kunde und Herkunft, Stand, "
+                "Hinweise, Anhänge, Nachricht) und Reiter mit Zählern (E-Mails – neu –, Dateien, Technik, Verlauf). "
+                "Unten eine Leiste: Bearbeiter, die zwei passenden Aktionen, „Weitere Aktionen ▾“ und rechts blau "
+                "Übernehmen ↵ bzw. Kalkulieren ↵. Abwesenheit … steht im Menü ⋯. Die Seite ist schmaler (passt bei "
+                "125 % Skalierung in 1.366 px Breite) und Laden, Suche und „Wichtig zuerst“ sind schneller. Außerdem "
+                "neu: ausgeschaltete Module sind überall unsichtbar – "
+                "Seitenleiste, Menüs, Befehlspalette, Reiter und Einstellungen. [[anfragen]]",
+     "Anfrageverwaltung neu: Ansichten links, Filter-Chips, Einträge, Detail in Karten, Aktionsleiste; "
+     "ausgeschaltete Module unsichtbar"],
+    ["0.9.635", "<b>STEP-Import zeigt, woher die gemessene Geometrie kommt</b> (Entwicklungsauftrag C-2026-002, "
+                "Pakete 2 und 2b): Das Prüfprotokoll der Importanalyse nennt je Körper die <b>Herkunft</b>: Leser und "
+                "Heilung, Genauigkeit laut Datei, Toleranz danach, die Meldungen der Heilung beim Einlesen (etwa "
+                "korrigierte Flächenrichtung), das Nähen bei Flächenmodellen und bei einer Reparatur-Probe die "
+                "angewendeten Schritte. Neu prüft die Reparatur-Probe außerdem jede Kante einzeln: <b>Klasse 1</b> "
+                "(automatisch sicher) gibt es nur noch, wenn sich keine Kante um mehr als 0,001 mm verschiebt – eine "
+                "verschobene Bohrung fiel bisher nicht auf, weil die Hülle gleich bleibt. Nur dann misst der Import "
+                "einen ungültigen Körper mit der reparierten Kopie; alle übrigen Maße bleiben gleich "
+                "([[geometriepruefung]]).",
+     "STEP-Prüfprotokoll mit Herkunft der Geometrie, Reparatur-Probe prüft jede Kante"],
+    ["0.9.634", "<b>Offene Anfragen über der Taskleiste: mehr als ein Hinweis</b>: Das Feld steht jetzt dauerhaft "
+                "im Vordergrund (auch wenn das Programm vorn ist und nach einem Klick) und lässt sich mit der Maus "
+                "verschieben; die Stelle bleibt je Arbeitsplatz gemerkt. Im Feld „3 offene Anfragen · "
+                "1 für Sie · 1 überfällig“ sind die Teile einzeln anklickbar (Ordner Neu, Meine Anfragen, "
+                "Überfällig). Der Pfeil klappt eine Kurzliste der offenen Anfragen auf (Kunde, Betreff, Alter); ein "
+                "Klick öffnet genau diese Anfrage. Neue Anfragen stehen 30 Sekunden als „+1 neu“ im Feld. „×“ bzw. "
+                "Rechtsklick: ausblenden bis zur nächsten Anfrage, 1 Stunde Ruhe, Ruhe bis morgen oder Anzeige "
+                "abschalten. Zahlen fett, gut lesbar hell und dunkel.",
+     "Anfragen-Feld dauerhaft und verschiebbar: Teile anklickbar, Kurzliste, „+1 neu“, Ruhe-Zeiten"],
+    ["0.9.633", "<b>Große STEP-Dateien wirklich schneller eingelesen</b> (Entwicklungsauftrag C-2026-002, Paket 1b): Ab "
+                "20 MB sollte das Einlesen seit 0.9.135 zwei langsame Prüfungen auf sich kreuzende Kanten weglassen. "
+                "Das wirkte mit der aktuellen OpenCascade-Version nie, weil die Einstellung beim Öffnen der Datei "
+                "zurückgesetzt wurde. Jetzt wird sie danach gesetzt, mit allen übrigen Heilungswerten unverändert. Ist "
+                "die so gelesene Form nicht gültig (z. B. eine Kontur, die sich selbst kreuzt), liest das Programm die "
+                "Datei mit voller Heilung neu, damit die Maße wie bisher bleiben. Gemessen: 26-MB-Rohr mit 6.000 "
+                "Bohrungen gesamt 447 s → 346 s, Messwerte bitgleich; alle 170 Prüfdateien bitgleich. Die 3D-Vorschau "
+                "liest genauso. Die Importanalyse zeigt, wie gelesen wurde ([[geometriepruefung]]).",
+     "Große STEP-Dateien ab 20 MB schneller eingelesen, gleiche Messwerte"],
+    ["0.9.632", "<b>Laserzeit nach der echten Wanddicke je Schnitt</b>: Die Schneiddaten galten bisher für die größte "
+                "Wand des Profils, beim Träger also überall die Flanschdicke. Jetzt misst der STEP-Import an jedem "
+                "Ende und an jeder Kontur die Dicke an der Stelle; weicht sie um mehr als 0,3 mm ab, läuft der "
+                "Abschnitt mit Vorschub und Einstich seiner Dicke (dünner schneller, dicker langsamer, 3D: Dicke ÷ "
+                "cos Winkel). Beispiel IPE 200 1000 mm mit zwei Stegbohrungen: 63,7 → 56,3 s, UPN 100: 32,5 → "
+                "30,8 s. Rohre mit gleicher Wand und ältere Angebote ohne neue Messung bleiben gleich. Spalte jetzt "
+                "„davon Wanddicke je Schnitt“.",
+     "Laserzeit je Schnitt nach der echten Wanddicke aus der STEP"],
+    ["0.9.631", "<b>Anfrageerkennung zuverlässiger (A-2026-006, Paket P0)</b>: Eine falsche Stückzahl erscheint nicht "
+                "mehr als sicher. <i>10/25/50 Stück</i> in einer Zeile ist eine Staffel (erste Menge gelb), <i>4 x M8</i> "
+                "die Anzahl Gewinde und keine Stückzahl, eine Länge nach der Abmessung nie die Menge; Mengen mit Bezug "
+                "auf Sätze oder Baugruppen sind gelb mit Hinweis und Gesamtmenge (siehe [[anfrage_import]]). Aus der Mail "
+                "„Rohr 40x40x2, 25 Stk“ wird keine Staffel 2/25 mehr angelegt. Zusatzarbeiten werden nicht mehr aus "
+                "verneinten Angaben („Verzinken ist nicht erforderlich“, „Pulverbeschichtung entfällt“, auch in der "
+                "Mail), aus einem beschriebenen Zustand („bereits verzinkt“) oder aus „Bitte richten Sie …“ "
+                "vorgeschlagen. Sehr lange Anfragetexte werden nie mehr still gekürzt. Anfrageformulare: Tabellenköpfe "
+                "wie <i>Mat.-Nr.</i>, <i>Qty.</i>, <i>Menge (Stk)</i>, <i>Werkstoff-Nr.</i>, <i>Rev.</i> und "
+                "<i>Länge</i> werden erkannt, mehrere Tabellen auf einer Seite gelesen (siehe [[formular_auslesen]]). "
+                "<b>Werkstoff</b>: die Angabe des Kunden (Formular, Zeichnung, Mail) geht vor dem Werkstoff aus der "
+                "STEP und der EK-Vorwahl; eine Abweichung ist gelb mit beiden Werten statt still verworfen.",
+     "Anfrageerkennung: keine falsche Menge als sicher, keine Staffel aus Abmessungen, Verneinung bei Zusatzarbeiten, "
+     "Werkstoff des Kunden vor STEP/EK mit Widerspruch"],
+    ["0.9.630", "<b>Anfragen: kein Datenverlust beim Wiederanlauf, Versand erst nach Bestätigung</b>: Bricht das "
+                "Anlegen einer Anfrage ab (Absturz, Netz weg, auch beim Bestätigen in der Datenbank), stellt der "
+                "nächste Abruf die Akte vollständig fertig; Zwischenstände werden nie mehr gelöscht, nur nach "
+                "<i>_eingang_rest</i> verschoben. Ein Angebot zählt erst als versendet, wenn der Versand bestätigt "
+                "ist (Gesendete Elemente oder von Hand); danach wartet die Anfrage neutral auf die Rückmeldung, ohne "
+                "Frist. Eine Wiedervorlage setzt man bei Bedarf selbst. Eine Antwort des Kunden zeigt <i>Rückmeldung "
+                "des Kunden … bearbeiten</i>. Der Zähler <i>Erledigt</i> zählt jetzt im gewählten Zeitraum wie die "
+                "Liste ([[anfragen_outlook]]).",
+     "Anfragen: Wiederanlauf ohne Datenverlust, Versand nur nach Bestätigung, Rückmeldung ohne Frist"],
+    ["0.9.629", "<b>Anfragen: Arbeitsliste, gleiche Sicherheitszeichen, Rückstau sichtbar</b>: Neue Leiste "
+                "<i>Arbeitsliste</i> mit Neu, Meine, Prüfbedürftig, Kalkulation, Warten, Überfällig und Erledigt, "
+                "jeweils mit Zahl. Kunde, Mail-Art und erkannte Werte zeigen überall dieselben Zeichen ✓ sicher, "
+                "? prüfen, ! unsicher. Die Outlook-Zeile nennt Mails, die noch im Posteingang warten, und den "
+                "nächsten Versuch für Mails mit Fehler ([[anfrage_arbeitsliste]]).",
+     "Anfragen: Arbeitsliste mit Zählern, Sicherheitszeichen ✓ ? !, Rückstau aus Outlook sichtbar"],
+    ["0.9.628", "<b>Anfragen aus Outlook: schneller bei vielen Mails</b>: Jeder Abruf las bisher jede schon "
+                "angelegte Anfrage neu ein, nur um zu prüfen, ob sich in Outlook die Mitarbeiter-Kategorie geändert "
+                "hat. Mit vielen Anfragen wurde dadurch jeder Abruf langsamer. Jetzt wird nur noch die Anfrage "
+                "gelesen, deren Kategorie sich wirklich geändert hat. Außerdem las die Prüfung auf doppelte Mails "
+                "bei jeder neuen Mail die Dateien aller Anfragen; bei einem großen Rückstau dauerte ein Abruf "
+                "dadurch zuletzt viele Sekunden. Jetzt merkt sich das Programm die Mail-Kennungen je Anfrage "
+                "(10.000 Mails im Test: rund 5 statt 31 Minuten) ([[anfragen_outlook]]).",
+     "Outlook-Abruf: unveränderte Anfragen werden nicht mehr neu gelesen, Doppelprüfung bei Rückstau schneller"],
+    ["0.9.627", "<b>Packeditor: Packstücke von Hand zusammenstellen</b>: In der Packliste des Frachtrechners öffnet "
+                "<i>Packplan bearbeiten …</i> ein Fenster, in dem Teile einer Position auf ein anderes oder neues "
+                "Packstück verschoben (auch per Ziehen), Packstücke geteilt, zusammengeführt oder entfernt und offene "
+                "Teile einsortiert werden. Rechts je Packstück Ladungsträger, Außenmaß und Brutto von Hand, "
+                "Sonderladung mit Bemerkung und Sicherung (z. B. Kantenschutz), dazu Bündel. Unten stehen je Position "
+                "bestellt, gepackt und offen sowie die Fracht live; jede Änderung wird vorher geprüft, kein Teil geht "
+                "verloren, Rückgängig und Bestätigen/Sperren inklusive. Der Plan wird mit der Fracht im Angebot "
+                "gespeichert und gilt für Fracht, Packmittelkosten und Palettenschein (vorher nahm der Palettenschein "
+                "die Änderungen von Hand nicht mit). Ändert sich eine Stückzahl, gilt er sichtbar als veraltet und die "
+                "Fracht rechnet automatisch, bis er angepasst ist. Außerdem: Teile länger als die Europalette bleiben "
+                "darauf, Packliste und Fracht zeigen aber deutlich „Überlänge … Langgut prüfen“ [[packplan]]",
+                "Packeditor für Packstücke von Hand, Packplan gilt für Fracht und Palettenschein, Hinweis Überlänge"],
+    ["0.9.626", "<b>Kalkulation und Rohrlaser Auslastung mit gemeinsamem Versionsstand</b> (Vorbereitung für die "
+                "Auslastung als Modul in der Kalkulation): Hilfe → Über zeigt jetzt zusätzlich die Version des "
+                "Auslastungskerns mit Commit und Build, z. B. „Auslastung 3.16.0 · Commit 1a2b3c4“. Dieselbe Angabe "
+                "steht in der Rohrlaser Auslastung im Reiter Hilfe. Beide Programme werden aus demselben Stand gebaut; "
+                "ein Versionsmanifest im Programm hält das fest. Sonst ändert sich an der Bedienung nichts.",
+     "Hilfe → Über zeigt die Version des Auslastungskerns (gemeinsamer Stand mit der Rohrlaser Auslastung)."],
+    ["0.9.625", "<b>Anfragen: keine liegen gebliebenen Anfragen</b>: Jede offene Anfrage zeigt im Kopf ihre nächste "
+                "Aktion (Übernehmen, Kalkulieren, Angebot senden, Nachfassen) mit Zuständigem, Frist in Arbeitstagen "
+                "und Eskalation, oder ausdrücklich, worauf sie wartet (Kunde, intern, Lieferant) mit Wiedervorlage. "
+                "Neu: Knopf <i>Wartet …</i>, Schnellfilter <i>Wartet</i> und <i>Eskaliert</i>, <i>Abwesenheit …</i> "
+                "mit Vertretung: die Vertretung sieht die Anfragen des Kollegen unter <i>Meine</i> "
+                "([[anfrage_aufgabe]]).",
+     "Anfragen: nächste Aktion oder Wartezustand je Anfrage, Abwesenheit mit Vertretung"],
+    ["0.9.624", "<b>Aufträge: dasselbe Angebot an zwei Plätzen</b>: Mit getrennten Datenbanken und gemeinsamem "
+                "Ordner konnten zwei Kollegen dasselbe Angebot je in einen eigenen Auftrag übernehmen; danach fehlten "
+                "Aufträge der Kollegen dauerhaft. Jetzt behält der früher angelegte Auftrag das Angebot, der andere "
+                "zeigt einen Konflikt zum Klären, und alle Aufträge bleiben sichtbar. Mit gemeinsamer Datenbank "
+                "kommt statt eines Datenbankfehlers die Meldung, in welchen Auftrag der Kollege es übernommen hat, "
+                "mit Sprung dorthin ([[auftraege]]).",
+     "Aufträge: dasselbe Angebot an zwei Plätzen = Konflikt mit fester Regel, keine fehlenden Aufträge mehr"],
+    ["0.9.623", "<b>Anfragen: Kalkulieren legt nie aus Versehen zwei Angebote an</b>: Ein Doppelklick oder zwei "
+                "Kollegen gleichzeitig auf <i>Kalkulieren</i> derselben Anfrage ergaben zwei Angebote; brach es nach "
+                "dem Anlegen ab, fehlte der Verweis in der Anfrage. Jetzt wird die Übergabe vorher reserviert: der "
+                "zweite Klick meldet, wer gerade übergibt, und nach einem Abbruch verknüpft der nächste Klick das "
+                "schon angelegte Angebot. Ein weiteres Angebot (Variante) bleibt erlaubt. Verweise von Angeboten auf "
+                "Anfragen gehen beim gleichzeitigen Speichern nicht mehr verloren ([[anfragen]]).",
+     "Anfragen: Kalkulieren reserviert die Übergabe, kein doppeltes Angebot nach Doppelklick oder Abbruch"],
+    ["0.9.622", "<b>Anfragen: zwei Mails mit gleichem Betreff werden nicht mehr still zusammengelegt</b>: Schickte "
+                "ein Kunde kurz nacheinander zwei Mails mit gleichem Betreff (z. B. zweimal „Anfrage“ mit "
+                "verschiedenen Zeichnungen), legte der Outlook-Abruf die zweite automatisch in die erste Anfrage. "
+                "Jetzt kommt nur technisch dieselbe Mail (gleiche Message-ID oder "
+                "sekundengleiche Sendezeit, z. B. zusätzlich weitergeleitet) "
+                "automatisch zusammen. Sonst entstehen zwei Anfragen, die sich unter „Gehört vielleicht zu“ mit "
+                "Begründung gegenseitig vorschlagen; zusammenführen geht mit einem Klick ([[anfragen]]).",
+     "Anfragen: gleicher Betreff kurz nacheinander = zwei Anfragen mit Vorschlag statt still zusammengelegt"],
+    ["0.9.621", "<b>Anfragen: keine Mail geht mehr verloren, wenn das Anlegen der Anfrage abbricht</b>: Brach das "
+                "Anlegen einer Anfrage mittendrin ab (Absturz, Netz- oder Serverausfall), blieb die Mail bisher für "
+                "immer gesperrt und wurde nie zur Anfrage. Jetzt entsteht die Anfrage in einem Schritt: die Dateien "
+                "liegen zuerst in einem Vorbereitungsordner, erst danach gilt die Anfrage als angelegt. Ein "
+                "Abbruch davor hinterlässt nichts, der nächste Abruf legt sie neu an; ein Abbruch danach wird beim "
+                "nächsten Abruf fertiggestellt. Alte gesperrte Mails aus früheren Versionen werden nach 15 Minuten "
+                "freigegeben und angelegt. Mehrere Arbeitsplätze, die dieselbe Mail gleichzeitig holen, bekommen "
+                "weiterhin genau eine Anfrage.",
+     "Anfragen: Abbruch beim Anlegen sperrt keine Mail mehr, nächster Abruf stellt fertig"],
+    ["0.9.620", "<b>STEP-Import sagt, ob alle Prüfungen gelaufen sind</b> (Entwicklungsauftrag C-2026-002, Paket 1): Die "
+                "Geometrieprüfung in der Importanalyse nennt je Körper den <b>Prüfumfang</b>. Wurde eine Prüfung "
+                "ausgelassen – etwa der Vergleich 3D-Kurve gegen Flächenkurve bei Rohren mit über 5.000 Kanten –, steht "
+                "„eingeschränkt geprüft“ mit Grund im Protokoll, statt dass die Zeile grün bleibt; im STEP-Viewer gilt "
+                "die Kante dann als ungeprüft. Oben je Datei steht, wie gelesen wurde (vollständige Heilung, "
+                "beschleunigt oder ohne Baugruppenstruktur), aus dem Leser zurückgelesen. Messwerte, Konturen, "
+                "Schneidwege und Preise bleiben unverändert ([[geometriepruefung]]).",
+     "STEP-Import: Prüfumfang je Körper und Einlesemodus je Datei sichtbar"],
+    ["0.9.619", "<b>Halfenschiene im STEP-Import erkannt</b>: Eine Halfenschiene (Ankerschiene mit dicken, schrägen "
+                "Lippen, z. B. 39,5 × 23 mit Schlitz 18) kam als „C-Profil 39,5x23x2,6“ mit unsicherer Wandstärke und "
+                "musste von Hand umgestellt werden. Jetzt heißt sie <i>Halfenschiene 40/22</i> (Größen 28/15 bis 72/48, "
+                "siehe [[step]]), die Wandstärke gilt als sicher, und ein Rechteckrohr steht dafür nicht mehr zur Wahl. "
+                "Ausschnitte über den Schlitz (Ø24 in beiden Lippen) fehlten im Schneidweg; jetzt je Lippe ein "
+                "Ausschnitt mit Schnittlänge und Einstich (beim Teil 90 mm 242,7 → 334,4 mm Schneidweg). Die Laserzeit rechnet "
+                "die Schnitte durch die dicken Lippen (je Ende Breite minus Schlitz und die Ausschnitte im Schlitz) mit "
+                "Vorschub und Einstich der Lippendicke, den Rest mit der Wand; bisher lief die ganze Schiene mit der "
+                "Lippendicke (Beispiel 200 mm mit Ø24: Schneidzeit 16,8 → 11,2 s; Spalte „davon Anschlag doppelt / "
+                "Lippen“). "
+                "Dazu zeigt der Zeitwächter den Maschinenvergleich und die einzelnen Schritte der Automatik nach dem "
+                "Import als eigene Abschnitte, damit lange Wartezeiten genau zugeordnet werden (Supportpaket 03.12.). "
+                "Aus dem zweiten Supportpaket: Dargestellte Gewinde (Zylinderfläche ohne Volumen in Muttern oder "
+                "Bohrungen) stehen grau als <i>Gewindedarstellung … kein Teil</i> statt rot „nicht messbar“; eine "
+                "Scheibe Ø50 × 20 mit Fasen am Außenrand ist Drehteil statt Flachstahl; „Teile übernehmen“ mit acht "
+                "gleichen Muttern dauerte 13,6 s, weil für jede Kopie 50 Drehlagen durchgerechnet wurden, die bei "
+                "Dreh- und Normteilen nichts ändern können (jetzt 3,7 s).",
+     "Halfenschiene im STEP-Import erkannt, Ausschnitte im Schlitz im Schneidweg; Gewindedarstellung kein Teil, Scheibe mit Fase als Drehteil, Teile übernehmen schneller; Zeitwächter mit Maschinenvergleich und Automatik-Schritten."],
     ["0.9.618", "<b>Offene Anfragen: eine Meldung statt alle paar Minuten, dazu eine kleine Anzeige über der "
                 "Taskleiste</b>: Lagen offene Anfragen im Anfrage-Ordner, kam dieselbe Windows-Meldung „Neue Anfrage“ "
                 "immer wieder. Ursache: Konnte das Programm eine Anfrage einmal kurz nicht lesen (Netzlaufwerk, Datei "

@@ -124,6 +124,7 @@ class DbAblage(ak.OrdnerAblage):
         self._verbinden = verbinden
         self._con = con
         self._sperre = threading.RLock()
+        self._verwaist_seit = {}        # Schlüssel ohne Nummer (ältere Version) -> zuerst gesehen (Zeitstempel)
 
     # ---------------------------------------------- Verbindung
     def con(self):
@@ -202,72 +203,145 @@ class DbAblage(ak.OrdnerAblage):
             return con.execute(f"INSERT OR IGNORE INTO {SCHLUESSEL} (schluessel, nr) VALUES (?, ?)",
                                (ak._sauber(schluessel)[:120], nr)).rowcount == 1
 
-    def _neue_nummer(self, jahr):
-        """Nummer A-<jahr>-<n> in der Datenbank reservieren (Primärschlüssel, genau ein Platz bekommt sie) und den
-        Aktenordner exklusiv anlegen; ein schon vorhandener Ordner (z. B. aus einer Zeit vor der Übernahme) wird
-        übersprungen, nie mitbenutzt."""
-        with self._sperre:
-            r = self.con().execute(f"SELECT MAX(nr) FROM {SPERREN} WHERE name='nummer' AND nr LIKE ?",
-                                   (f"A-{jahr}-%",)).fetchone()
+    def _nummer_reservieren(self, con, jahr):
+        """Nummer A-<jahr>-<n> in der offenen Transaktion reservieren (Primärschlüssel: genau ein Platz bekommt sie,
+        ein gleichzeitiger zweiter wartet auf den ersten und nimmt die nächste). Nummern mit schon vorhandenem Ordner
+        (z. B. aus der Zeit vor der Übernahme) werden übersprungen, nie mitbenutzt."""
+        r = con.execute(f"SELECT MAX(nr) FROM {SPERREN} WHERE name='nummer' AND nr LIKE ?", (f"A-{jahr}-%",)).fetchone()
         m = ak.NUMMER.match(r[0] or "") if r else None
         hoch = int(m.group(2)) if m else 0
         for n in range(hoch + 1, hoch + 1000):
             nr = f"A-{jahr}-{n:05d}"
-            with self._sperre, self.con() as con:
-                frei = con.execute(f"INSERT OR IGNORE INTO {SPERREN} (nr, name, inhalt, zeit) VALUES (?, 'nummer', ?, "
-                                   "?)", (nr, f"{self.kuerzel}|{self.platz}", ak._jetzt())).rowcount == 1
-            if not frei:
+            if self.ordner(nr).exists():
                 continue
-            ziel = self.ordner(nr)
-            ziel.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                ziel.mkdir()
-            except FileExistsError:
-                continue
-            return ziel
+            if con.execute(f"INSERT OR IGNORE INTO {SPERREN} (nr, name, inhalt, zeit) VALUES (?, 'nummer', ?, ?)",
+                           (nr, f"{self.kuerzel}|{self.platz}", ak._jetzt())).rowcount == 1:
+                return nr
         raise ak.AblageFehler("Keine freie Anfrage-Nummer gefunden.")
 
-    def anlegen(self, kopf, dateien, schluessel, jetzt=None):
-        """Wie OrdnerAblage.anlegen: Doppel-Schlüssel in der Datenbank, Dateien in den Aktenordner (kopf.json liegt
-        zusätzlich dort, er ändert sich nie), Kopf in die Datenbank. Ergebnis: (Akte oder None, neu angelegt?)."""
+    def _ohne_kopf(self, nr):
+        return False        # Akte gilt erst mit der bestätigten Zeile in anfrage_akten
+
+    def _akte_zum_schluessel(self, schluessel):
+        with self._sperre:
+            zeilen = self.con().execute(f"SELECT nr, kopf FROM {AKTEN} WHERE kopf LIKE ?",
+                                        (f"%{schluessel}%",)).fetchall()
+        for nr, kopf in zeilen:
+            try:
+                if json.loads(kopf).get("schluessel") == schluessel:
+                    return self.lesen(nr)
+            except (ValueError, AttributeError):
+                continue
+        return None
+
+    def _schluessel_nachtragen(self, akte):
+        schl = akte.kopf.get("schluessel")
+        if schl:
+            with self._sperre, self.con() as con:
+                if con.execute(f"UPDATE {SCHLUESSEL} SET nr=? WHERE schluessel=? AND nr=''",
+                               (akte.nr, schl)).rowcount == 0:
+                    con.execute(f"INSERT OR IGNORE INTO {SCHLUESSEL} (schluessel, nr) VALUES (?, ?)", (schl, akte.nr))
+
+    def _belegt(self, schluessel, jetzt):
+        """Schlüssel schon vergeben: vorhandene Akte; ein Eintrag ohne Nummer stammt aus einer älteren Version
+        (die neue reserviert in derselben Transaktion wie die Akte): Akte über den Kopf heilen, sonst nach
+        VERWAIST_MIN (ab dem ersten Sehen auf diesem Platz) löschen und neu anlegen."""
+        nr = self.schluessel_akte(schluessel)
+        if nr:
+            a = self.lesen(nr)
+            if a is not None:
+                return a
+        a = self._akte_zum_schluessel(schluessel)
+        if a is not None:
+            self._schluessel_nachtragen(a)
+            return self._eingang_vermerken(a, jetzt=jetzt)
+        jetzt_s = datetime.datetime.now().timestamp()
+        erst = self._verwaist_seit.setdefault(schluessel, jetzt_s)
+        if jetzt_s - erst < ak.VERWAIST_MIN * 60:
+            raise ak.AblageFehler("Die Anfrage wird gerade angelegt (anderer Arbeitsplatz oder abgebrochener "
+                                  "Versuch); nächster Versuch beim nächsten Abruf.")
+        with self._sperre, self.con() as con:
+            con.execute(f"DELETE FROM {SCHLUESSEL} WHERE schluessel=? AND nr=''", (schluessel,))
+        self._verwaist_seit.pop(schluessel, None)
+        return None
+
+    def anlegen(self, kopf, dateien, schluessel, jetzt=None, _wieder=False):
+        """Wie OrdnerAblage.anlegen, mit einem einzigen Bestätigungspunkt (Paket 1a C-2026-001, 03.12.2026): die
+        Dateien liegen zuerst in _eingang/<Kennung>; dann reserviert EINE Transaktion Doppel-Schlüssel und Nummer,
+        schreibt Kopf und „eingegangen“. Erst danach werden Kopf und Dateien in den Aktenordner umbenannt. Ein Abbruch
+        vorher lässt nichts in der Datenbank zurück (der nächste Versuch legt neu an), ein Abbruch danach stellt
+        eingang_aufraeumen fertig. Ergebnis: (Akte, neu angelegt?)."""
         jetzt = jetzt or datetime.datetime.now()
         schluessel = ak._sauber(schluessel)[:120]
-        with self._sperre, self.con() as con:
-            neu = con.execute(f"INSERT OR IGNORE INTO {SCHLUESSEL} (schluessel, nr) VALUES (?, '')",
-                              (schluessel,)).rowcount == 1
-        if not neu:
-            nr = self.schluessel_akte(schluessel)
-            return (self.lesen(nr) if nr else None), False
+        self.eingang_aufraeumen(jetzt=jetzt)
+        nr = self.schluessel_akte(schluessel)
+        if nr and self.lesen(nr) is not None:
+            return self.lesen(nr), False
+        st, k = self._vorbereiten(kopf, dateien, schluessel, jetzt)
+        self._eingang_sperren(st)
         try:
-            o = self._neue_nummer(jetzt.year)
-            (o / ak.DATEIEN).mkdir()
-            liste = []
-            for p in map(Path, dateien):
-                z = ak._frei(o / ak.DATEIEN / p.name)
-                shutil.copy2(p, z)
-                liste.append(dict(name=z.name, art=ak.art(z.name), groesse=z.stat().st_size, sha256=ak.pruefsumme(z)))
-                if liste[-1]["art"] == "mail":
-                    liste[-1]["herkunft"] = dict(quelle=kopf.get("quelle") or "eingang", **ak.mail_herkunft(z))
-            liste += ak.anhaenge_auspacken(o / ak.DATEIEN, liste, {d["sha256"] for d in liste})
-            k = dict(kopf)
-            k.update(nr=o.name, angelegt=ak._jetzt(jetzt), angelegt_von=self.kuerzel, schluessel=schluessel,
-                     dateien=liste, kurz=ak.kurztext(k.get("kurz", "")))
-            if isinstance(k.get("eingang"), datetime.datetime):
-                k["eingang"] = ak._jetzt(k["eingang"].replace(tzinfo=None))
-            ak._json_schreiben(o / ak.KOPF, k)
-        except OSError:
+            return self._anlegen_db(kopf, dateien, schluessel, jetzt, _wieder, st, k)
+        finally:
+            self._eingang_freigeben(st)
+
+    def _anlegen_db(self, kopf, dateien, schluessel, jetzt, _wieder, st, k):
+        im_block = True         # Fehler im Block: sicher zurückgerollt; beim Bestätigen selbst: offen, ob bestätigt
+        try:
             with self._sperre, self.con() as con:
-                con.execute(f"DELETE FROM {SCHLUESSEL} WHERE schluessel=? AND nr=''", (schluessel,))
+                gewonnen = con.execute(f"INSERT OR IGNORE INTO {SCHLUESSEL} (schluessel, nr) VALUES (?, '')",
+                                       (schluessel,)).rowcount == 1
+                if gewonnen:
+                    nr = self._nummer_reservieren(con, jetzt.year)
+                    k["nr"] = nr
+                    # C-2026-003 F-1: Zuordnung vor dem Bestätigen in den Vorbereitungsordner
+                    ak._json_schreiben(st / ak.ZIEL, dict(nr=nr, eingang_id=k["eingang_id"], schluessel=schluessel,
+                                                          kuerzel=self.kuerzel, platz=self.platz, zeit=ak._jetzt()))
+                    ak._json_schreiben(st / ak.KOPF, k)
+                    a = ak.Akte(self.ordner(nr), k, [])
+                    con.execute(f"INSERT INTO {AKTEN} (nr, jahr, kopf, stand, angelegt, status, bearbeiter, kunde, "
+                                "eingang) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)",
+                                (nr, jetzt.year, json.dumps(k, ensure_ascii=False, default=str), k["angelegt"],
+                                 *_spalten(a)))
+                    con.execute(f"UPDATE {SCHLUESSEL} SET nr=? WHERE schluessel=?", (nr, schluessel))
+                    self._einfuegen(con, a, self._ereignis_bauen(a, ak.EINGEGANGEN, None, k.get("quelle", ""), jetzt,
+                                                                 {}))
+                im_block = False
+        except BaseException:
+            self._cache.pop(k.get("nr"), None)
+            if im_block:
+                shutil.rmtree(st, ignore_errors=True)       # zurückgerollt: Kopie gehört zu keiner Akte
+            # sonst: Abbruch beim Bestätigen, die Akte kann stehen; eingang_aufraeumen ordnet über ziel.json zu
             raise
-        a = ak.Akte(o, k, [])
-        with self._sperre, self.con() as con:
-            con.execute(f"INSERT INTO {AKTEN} (nr, jahr, kopf, stand, angelegt, status, bearbeiter, kunde, eingang) "
-                        "VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)",
-                        (o.name, jetzt.year, json.dumps(k, ensure_ascii=False, default=str), k["angelegt"],
-                         *_spalten(a)))
-            con.execute(f"UPDATE {SCHLUESSEL} SET nr=? WHERE schluessel=?", (o.name, schluessel))
-        self.ereignis(a, ak.EINGEGANGEN, neu=k.get("quelle", ""), jetzt=jetzt)
+        if not gewonnen:
+            shutil.rmtree(st, ignore_errors=True)
+            a = self._belegt(schluessel, jetzt)
+            if a is not None:
+                return a, False
+            if _wieder:
+                raise ak.AblageFehler("Anfrage konnte nicht angelegt werden (Reservierung belegt).")
+            return self.anlegen(kopf, dateien, schluessel, jetzt=jetzt, _wieder=True)
+        # OSError oder Prüfung fehlgeschlagen: Akte steht, Vorbereitung bleibt (Befund bzw. eingang_aufraeumen)
+        self._fertigstellen(st, self.ordner(nr), k)
         return self.neu_lesen(a), True
+
+    def _akte_zur_eingang_id(self, eid):
+        with self._sperre:
+            zeilen = self.con().execute(f"SELECT nr, kopf FROM {AKTEN} WHERE kopf LIKE ?", (f"%{eid}%",)).fetchall()
+        for nr, kopf in zeilen:
+            try:
+                if json.loads(kopf).get("eingang_id") == eid:
+                    return self.lesen(nr)
+            except (ValueError, AttributeError):
+                continue
+        return None
+
+    def _kopf_speichern(self, st, o, kopf):
+        """Kopf nach dem Zusammenführen (freie Dateinamen) in der Datenbank und als Datei nachziehen."""
+        with self._sperre, self.con() as con:
+            con.execute(f"UPDATE {AKTEN} SET kopf=? WHERE nr=?",
+                        (json.dumps(kopf, ensure_ascii=False, default=str), kopf.get("nr")))
+        self._cache.pop(kopf.get("nr"), None)
+        ak._json_schreiben(o / ak.KOPF if (o / ak.KOPF).exists() else st / ak.KOPF, kopf)
 
     # ---------------------------------------------- Verlauf
     def _ereignis_bauen(self, akte, aktion, alt, neu, jetzt, weitere):
@@ -300,6 +374,25 @@ class DbAblage(ak.OrdnerAblage):
         with self._sperre, self.con() as con:
             self._einfuegen(con, akte, e)
         return e
+
+    # ---------------------------------------------- Übergabe Anfrage → Angebot (Paket 2a C-2026-001)
+    # Reservierung als Zeile (nr, 'uebergabe') in anfrage_sperren: Anlegen und Vergleichen-und-Setzen sind je eine
+    # eigene, sofort bestätigte Transaktion (kein „pending“ in der Transaktion des Angebots)
+    def _uebergabe_lesen(self, akte):
+        with self._sperre:
+            r = self.con().execute(f"SELECT inhalt FROM {SPERREN} WHERE nr=? AND name=?",
+                                   (akte.nr, ak.UEBERGABE)).fetchone()
+        return None if r is None else (r[0] or "")
+
+    def _uebergabe_anlegen(self, akte, inhalt):
+        with self._sperre, self.con() as con:
+            return con.execute(f"INSERT OR IGNORE INTO {SPERREN} (nr, name, inhalt, zeit) VALUES (?, ?, ?, ?)",
+                               (akte.nr, ak.UEBERGABE, inhalt, ak._jetzt())).rowcount == 1
+
+    def _uebergabe_tauschen(self, akte, alt, neu):
+        with self._sperre, self.con() as con:
+            return con.execute(f"UPDATE {SPERREN} SET inhalt=?, zeit=? WHERE nr=? AND name=? AND inhalt=?",
+                               (neu, ak._jetzt(), akte.nr, ak.UEBERGABE, alt or "")).rowcount == 1
 
     # ---------------------------------------------- Aktionen
     def uebernehmen(self, akte, bearbeiter=None, jetzt=None):
@@ -391,6 +484,8 @@ def uebernehmen_aus_ordner(con, wurzel, kuerzel="", fortschritt=None):
             try:
                 nr = f.read_text(encoding="utf-8").strip()
             except OSError:
+                continue
+            if not ak.NUMMER.match(nr):     # Reservierung ohne Akte (Abbruch): die Akte trägt ihren Schlüssel im Kopf
                 continue
             bericht["schluessel"] += con.execute(f"INSERT OR IGNORE INTO {SCHLUESSEL} (schluessel, nr) VALUES (?, ?)",
                                                  (f.stem, nr)).rowcount

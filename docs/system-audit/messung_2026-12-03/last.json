@@ -1,0 +1,158 @@
+{
+ "angebote": 10000,
+ "vorgaenge_je_benutzer": 30,
+ "gleichzeitig": {
+  "postgres": [
+   {
+    "benutzer": 1,
+    "dauer_s": 1.98,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10005,
+    "liste": {
+     "median_ms": 120.8,
+     "p95_ms": 135.3,
+     "anzahl": 5
+    },
+    "suche": {
+     "median_ms": 200.0,
+     "p95_ms": 228.7,
+     "anzahl": 5
+    },
+    "oeffnen": {
+     "median_ms": 1.2,
+     "p95_ms": 2.6,
+     "anzahl": 8
+    },
+    "aendern": {
+     "median_ms": 3.6,
+     "p95_ms": 4.8,
+     "anzahl": 8
+    },
+    "neu": {
+     "median_ms": 33.1,
+     "p95_ms": 46.9,
+     "anzahl": 4
+    }
+   },
+   {
+    "benutzer": 5,
+    "dauer_s": 7.97,
+    "fehler": 6,
+    "fehler_beispiele": [
+     "neu: ValueError: Angebotsnummer '2026-100009' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100009' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100010' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100012' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100016' gibt es schon."
+    ],
+    "doppelte_nummern": 0,
+    "angebote": 10019,
+    "liste": {
+     "median_ms": 180.1,
+     "p95_ms": 555.8,
+     "anzahl": 25
+    },
+    "suche": {
+     "median_ms": 245.4,
+     "p95_ms": 390.8,
+     "anzahl": 25
+    },
+    "oeffnen": {
+     "median_ms": 4.0,
+     "p95_ms": 87.1,
+     "anzahl": 40
+    },
+    "aendern": {
+     "median_ms": 19.3,
+     "p95_ms": 93.4,
+     "anzahl": 40
+    },
+    "neu": {
+     "median_ms": 165.5,
+     "p95_ms": 340.1,
+     "anzahl": 14
+    }
+   },
+   {
+    "benutzer": 10,
+    "dauer_s": 19.69,
+    "fehler": 18,
+    "fehler_beispiele": [
+     "neu: ValueError: Angebotsnummer '2026-100026' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100026' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100026' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100026' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100026' gibt es schon."
+    ],
+    "doppelte_nummern": 0,
+    "angebote": 10041,
+    "liste": {
+     "median_ms": 358.5,
+     "p95_ms": 709.5,
+     "anzahl": 50
+    },
+    "suche": {
+     "median_ms": 275.1,
+     "p95_ms": 415.5,
+     "anzahl": 50
+    },
+    "oeffnen": {
+     "median_ms": 10.6,
+     "p95_ms": 57.0,
+     "anzahl": 80
+    },
+    "aendern": {
+     "median_ms": 43.9,
+     "p95_ms": 130.0,
+     "anzahl": 80
+    },
+    "neu": {
+     "median_ms": 483.5,
+     "p95_ms": 824.4,
+     "anzahl": 22
+    }
+   },
+   {
+    "benutzer": 25,
+    "dauer_s": 75.46,
+    "fehler": 85,
+    "fehler_beispiele": [
+     "neu: ValueError: Angebotsnummer '2026-100044' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100044' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100044' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100044' gibt es schon.",
+     "neu: ValueError: Angebotsnummer '2026-100044' gibt es schon."
+    ],
+    "doppelte_nummern": 0,
+    "angebote": 10056,
+    "liste": {
+     "median_ms": 727.6,
+     "p95_ms": 2017.6,
+     "anzahl": 125
+    },
+    "suche": {
+     "median_ms": 467.9,
+     "p95_ms": 856.8,
+     "anzahl": 125
+    },
+    "oeffnen": {
+     "median_ms": 45.0,
+     "p95_ms": 291.2,
+     "anzahl": 200
+    },
+    "aendern": {
+     "median_ms": 184.7,
+     "p95_ms": 641.5,
+     "anzahl": 200
+    },
+    "neu": {
+     "median_ms": 1421.2,
+     "p95_ms": 2021.2,
+     "anzahl": 15
+    }
+   }
+  ]
+ }
+}

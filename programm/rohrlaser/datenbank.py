@@ -33,7 +33,7 @@ import zipfile
 from pathlib import Path
 
 from . import aenderungsverlauf, auftraege, automatik, erp_preise, etiketten, fertigung, kennwerte, lager, nummern, passwort, rahmenauftrag, reklamation, step_pruefung
-from . import austausch_dateien, kunden_daten, zugang_daten, zugang_rechte
+from . import austausch_dateien, kunden_daten, netzschutz, normteil_katalog, zugang_daten, zugang_rechte
 from . import datenspeicher, db_trigger, db_verbindung, diagnose, lernen, bg_zeitlernen, ki_protokoll, material_import, lst_lernen, lst_vergleich, onlinepreise, pg_lokal, produktion_lst, teilen, vollmaterial, zukauf
 from .fracht_daten import FRACHT_TABELLEN, FRACHT_TABELLE, FRACHT_VERWEISE, KURZ, listen_aus
 from .fracht_daten import beispieldaten as fracht_beispieldaten
@@ -51,7 +51,7 @@ from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VO
                          beispieldaten, kategorie_raten, kontext_aus, OFFENE_PROFILE, ALTE_BEISPIEL_WERKSTOFFE)
 db_verbindung.zaehler = diagnose.db_zugriff        # Diagnose: Datenbank-Anweisungen zählen (Stabilität 18.11.2026)
 
-SCHEMA_VERSION = 109    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
+SCHEMA_VERSION = 110    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
                         # 16: Frachtkosten (Tabellen fracht_*, Historie)
                         # 17: Zukaufartikel (neue Tabellen zukauf_*, Spalte positionen.zukauf)
                         # 18: festgeschriebene Materialpreise und Schneiddaten je Angebot (Spalte angebote.preisbasis)
@@ -232,6 +232,9 @@ SCHEMA_VERSION = 109    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         # 109: Zugangssystem Paket B (28.11.2026, zugang_daten.py): Tabellen zg_installation,
                         #      zg_arbeitsplaetze, zg_konto_stand, zg_sitzungen, zg_anmeldeversuche, zg_protokoll,
                         #      zg_migration mit Bericht der Übernahme; Geschäftstabellen unverändert
+                        # 110: Normteilkatalog (03.12.2026, normteil_katalog.py, A-2026-007 P2a): Tabellen
+                        #      normteil_familie, normteil_variante, normteil_alias, normteil_referenz,
+                        #      normteil_verlauf; nur neue Tabellen, leer (Zukaufartikel unverändert)
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)
 UMBENANNT_SPALTEN = (("positionen", "auftrag_id", "angebot_id"), ("step_protokoll", "auftrag_id", "angebot_id"),
@@ -247,7 +250,8 @@ SICHERUNGEN_GEMEINSAM = 7     # im gemeinsamen Ordner: die letzten Tage (eine Si
 ALLE_TABELLEN = TABELLEN + FRACHT_TABELLEN + zukauf.TABELLEN + (BAUGRUPPEN_VORLAGEN, KONTUR_VORLAGEN, kennwerte.HISTORIE,
                                                                 POSITIONSVORLAGEN, lernen.GELERNT,
                                                                 bg_zeitlernen.BG_ZEITEN) + onlinepreise.TABELLEN + \
-    (lst_vergleich.ZUORDNUNG, lst_lernen.ENTSCHEIDUNGEN) + kunden_daten.TABELLEN + austausch_dateien.TABELLEN
+    (lst_vergleich.ZUORDNUNG, lst_lernen.ENTSCHEIDUNGEN) + kunden_daten.TABELLEN + austausch_dateien.TABELLEN + \
+    normteil_katalog.TABELLEN
 ALLE_TABELLE = {**TABELLE, **FRACHT_TABELLE, BAUGRUPPEN_VORLAGEN.name: BAUGRUPPEN_VORLAGEN,
                 POSITIONSVORLAGEN.name: POSITIONSVORLAGEN,
                 KONTUR_VORLAGEN.name: KONTUR_VORLAGEN,
@@ -333,6 +337,15 @@ def _gleich(a, b):
         return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
     return a == b
 
+
+
+def _netz_gefiltert(wert, vorgabe):
+    """Gespeicherter Einstellungswert, außer er enthält einen Netzwerkpfad außerhalb des Firmennetzes (alter Eintrag,
+    Audit SYS-004): dann die Vorgabe, damit nie ein Zugriff nach außen entsteht."""
+    if netzschutz.wert_intern(wert):
+        return wert
+    netzschutz._log.warning("Netzschutz: gespeicherter Pfad außerhalb des Firmennetzes wird nicht benutzt")
+    return vorgabe
 
 class AenderungsKonflikt(db_verbindung.Konflikt):
     """Optimistische Sperre: das Feld wurde seit dem Lesen woanders geändert (Abgleich mit Kollegen, zweites Fenster,
@@ -2972,19 +2985,35 @@ class Datenbank:
         """Neues Angebot mit Vorgaben aus den Einstellungen; Nummer aus dem gemeinsamen Nummernkreis (nummern.py).
         zaehler=False: die Nummer steht fest (z. B. neue Fassung 2026-00042-2), die letzte Nummer bleibt."""
         kopf = dict(kopf or {})
+        zusatz = kopf.pop("zusatz", None)       # Zusatzdaten gleich mit anlegen (C-2026-001 Paket 2a: uebergabe_id)
         automatisch = not kopf.get("nummer")
         if automatisch:
             kopf["nummer"] = nummern.neue_nummer(self, kopf.get("datum"))
         kopf = self.neuer_kopf(kopf)
         namen = [f.name for f in KOPF if f.name in kopf]
+        werte = [kopf[n] for n in namen]
+        if zusatz:
+            namen, werte = namen + ["zusatz"], werte + [json.dumps(zusatz, ensure_ascii=False)]
         zb = kopf.get("zeitbasis") or self.zeitbasis_vorgabe(kopf.get("maschine"))     # Snapshot beim Anlegen
+        # Systemaudit 03.12.2026 (Messbericht E-1): mehrere Fenster/Prozesse auf derselben PostgreSQL-Datenbank nahmen
+        # gleichzeitig dieselbe nächste Nummer; bei 25 gleichzeitigen scheiterten bis 85 von 100 nach 50 Versuchen.
+        # Lokale Nummernvergabe (kein Server, kein Notbetrieb, kein gemeinsamer Ordner) daher unter einer Zeilensperre:
+        # Nummer suchen und Angebot anlegen in EINER Transaktion, die Sperre hält bis zum Bestätigen.
+        sperre = automatisch and self.con.art == "postgres" and getattr(self, "server", None) is None \
+            and getattr(self, "notbetrieb", None) is None and not teilen.aktiv(self)
         for versuch in range(50):
             try:
                 with self.con:
+                    if sperre:
+                        self.con.execute("INSERT INTO einstellungen (name, wert) VALUES (?, ?) ON CONFLICT (name) "
+                                         "DO NOTHING", ("letzte_angebotsnummer", json.dumps(EINSTELLUNG["letzte_angebotsnummer"].vorgabe)))
+                        self.con.execute("SELECT wert FROM einstellungen WHERE name=? FOR UPDATE",
+                                         ("letzte_angebotsnummer",))
+                        kopf["nummer"] = werte[namen.index("nummer")] = nummern.neue_nummer(self, kopf.get("datum"))
                     i = self.con.execute(
                         f'INSERT INTO angebote ({", ".join(namen)}, zeitbasis, angelegt, geaendert) VALUES '
                         f'({", ".join("?" * len(namen))}, ?, ?, ?)',
-                        [kopf[n] for n in namen] + [json.dumps(zb, ensure_ascii=False)] + [self._jetzt()] * 2).lastrowid
+                        werte + [json.dumps(zb, ensure_ascii=False)] + [self._jetzt()] * 2).lastrowid
                     if zaehler and not nummern.vorlaeufig(kopf["nummer"]):
                         self._einstellung_schreiben("letzte_angebotsnummer", kopf["nummer"])
                 return i
@@ -2997,6 +3026,7 @@ class Datenbank:
                         "SELECT 1 FROM angebote WHERE nummer=?", (kopf["nummer"],)).fetchone() is None):
                     raise ValueError(f"Angebotsnummer '{kopf['nummer']}' gibt es schon.")
                 kopf["nummer"] = nummern.neue_nummer(self, kopf.get("datum"))
+                werte[namen.index("nummer")] = kopf["nummer"]
         raise ValueError(f"Angebotsnummer '{kopf['nummer']}' gibt es schon.")
 
     @schreibt
@@ -3228,14 +3258,29 @@ class Datenbank:
     def zusatz_setzen(self, angebot_id, schluessel, wert):
         """Einen Eintrag der Zusatzdaten setzen (None = entfernen); ändert 'geändert am', damit der Abgleich ihn
         mitnimmt."""
-        d = self.zusatz(angebot_id)
-        if wert is None:
-            d.pop(schluessel, None)
-        else:
-            d[schluessel] = wert
+        def setzen(d):
+            if wert is None:
+                d.pop(schluessel, None)
+            else:
+                d[schluessel] = wert
+        self.zusatz_aendern(angebot_id, setzen)
+
+    @schreibt
+    def zusatz_aendern(self, angebot_id, aendern):
+        """Zusatzdaten lesen, mit aendern(dict) im Speicher ändern und zurückschreiben, in EINER Transaktion mit
+        gesperrter Zeile (PostgreSQL FOR UPDATE): zwei Plätze, die gleichzeitig verschiedene Einträge ändern, verlieren
+        nichts mehr (C-2026-001 F-4). Ergebnis: die neuen Zusatzdaten."""
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
         with self.con:
+            r = self.con.execute(f"SELECT zusatz FROM angebote WHERE id=?{sperre}", (angebot_id,)).fetchone()
+            try:
+                d = json.loads(r[0]) if r and r[0] else {}
+            except ValueError:
+                d = {}
+            aendern(d)
             self.con.execute("UPDATE angebote SET zusatz=?, geaendert=? WHERE id=?",
                              (json.dumps(d, ensure_ascii=False) if d else None, self._jetzt(), angebot_id))
+        return d
 
     @schreibt
     def versand_setzen(self, angebot_id, liste):
@@ -3732,10 +3777,10 @@ class Datenbank:
     @liest
     def einstellung(self, name):
         roh = self._einst_texte().get(name)
+        e = EINSTELLUNG.get(name)
         if roh is None:
-            e = EINSTELLUNG.get(name)
             return e.vorgabe if e else None
-        return json.loads(roh)
+        return _netz_gefiltert(json.loads(roh), e.vorgabe if e else None)
 
     @liest
     def zuletzt_benutzt(self, quelle, anzahl=8):
@@ -3758,6 +3803,7 @@ class Datenbank:
             self._einstellung_schreiben(name, wert)
 
     def _einstellung_schreiben(self, name, wert):
+        netzschutz.wert_pruefen(wert)                # kein Netzwerkpfad außerhalb des Firmennetzes (Audit SYS-004)
         if name == "passwort":
             wert = passwort.speicherwert(wert)       # nie im Klartext in die Datendatei
         gespeichert = name
@@ -3774,7 +3820,8 @@ class Datenbank:
     def einstellungen(self):
         # eine Abfrage für alle statt einer je Einstellung (Phase 4 Tempo: ~750 Abfragen je Aufruf)
         gespeichert = self._einst_texte()
-        return {e.name: json.loads(gespeichert[e.name]) if e.name in gespeichert else e.vorgabe for e in EINSTELLUNGEN}
+        return {e.name: _netz_gefiltert(json.loads(gespeichert[e.name]), e.vorgabe) if e.name in gespeichert else e.vorgabe
+                for e in EINSTELLUNGEN}
 
     # -------------------------------------------------------------- Sicherung
     dokumente_ablage = None     # Ablage der Angebotsdokumente (Pfad oder Aufruf ohne Argumente), setzt das Hauptfenster

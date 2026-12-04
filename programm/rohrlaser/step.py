@@ -1226,6 +1226,8 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
             if e.get("fase") and um_ and max(float(q[1]) for q in um_) - min(float(q[1]) for q in um_) < 0.1:
                 e.pop("umriss")     # Umriss = Außenkante der Fase (gerade um das Rohr): die Fase zeichnet das Ende
             if e["gemessen"] > 0:
+                if mp and isinstance(d.get("dicken"), dict) and d["dicken"]:     # Dickenprofil (Laserzeit)
+                    e["dicken"] = d["dicken"]
                 eing["a" if art == "Ende A" else "b"] = e
             continue
         if art == "Gravur" and d.get("z") is not None and d.get("schnittlaenge"):
@@ -1313,6 +1315,8 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                 and _stutzen_bohrung(dbr, umriss, float(d["durchmesser"]), mkasten) is None:
             # Loch für ein abgehendes Rohr (Stutzen): Durchbruch wie in der STEP, im Editor änderbar (Patrick 31.10.2026)
             k.update(dbr)
+            if mp and _z(d, "dicke") > 0:     # Materialdicke an der Kontur (Laserzeit)
+                k["dicke"] = round(_z(d, "dicke"), 2)
             if mp:
                 k["messprofil"] = mp
             eing["konturen"].append(k)
@@ -1407,6 +1411,8 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                         k.setdefault("text", form_erkennung.text(k))
                     if um_[2] > 0.05:
                         k["text"] = "Teil der Kontur auf der Abkantung: nicht gezeichnet, Länge gemessen"
+        if mp and _z(d, "dicke") > 0:     # Materialdicke an der Kontur (Laserzeit)
+            k["dicke"] = round(_z(d, "dicke"), 2)
         if mp:
             k["messprofil"] = mp
         eing["konturen"].append(k)
@@ -1894,8 +1900,10 @@ def profil_vorschlag(m, profile):
 BLECHE = ("Blech", "Blech gekantet")
 GRAVURKOERPER = "Gravurkörper"      # Schrift/Markierung als eigener Körper: Gravur des Rohrs (step_gravurkoerper)
 NAHTKOERPER = "Schweißnaht (Körper)"    # Schweißnaht als eigener Körper: kein Teil (step_nahtkoerper)
+GEWINDEFLAECHE = "Gewindedarstellung"   # dargestelltes Gewinde als offene Fläche: kein Teil (Supportpaket 03.12.)
 DREHFRAES = ("Drehteil", "Frästeil")     # Zukaufteile aus dem STEP (drehfraes.py, Patrick 03.11.2026), nie gelasert
-NICHT_KALKULIERT = ("Vierkantstahl", "Rundstahl", "offenes Sonderprofil", "Verbundkern", GRAVURKOERPER, NAHTKOERPER) + BLECHE + \
+NICHT_KALKULIERT = ("Vierkantstahl", "Rundstahl", "offenes Sonderprofil", "Verbundkern", GRAVURKOERPER, NAHTKOERPER,
+                    GEWINDEFLAECHE) + BLECHE + \
     DREHFRAES
 MIT_B = ("Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", "I-/H-Träger", "T-Profil", rp_profile.FORM) + \
     ovalprofile.FORMEN      # Formen mit Abmessung B
@@ -2069,11 +2077,35 @@ def art_wechseln(m):
     if alt is None:
         return False
     bisher = {k: m.get(k, "") for k in alt}
+    vorher = _art_kennung(m)
     m.update(alt)
     m["alternative"] = json.dumps(bisher, ensure_ascii=False, separators=(",", ":"))
-    for k in ("_uebernehmen", "_profil", "_werkstoff", "_blech_artikel"):
-        m.pop(k, None)
+    _eingaben_wechseln(m, vorher, "alternative")
     return True
+
+
+ART_EINGABEN = ("_uebernehmen", "_profil", "_werkstoff", "_blech_artikel")    # Eingaben des Prüfdialogs je Art
+
+
+def _art_kennung(m):
+    """Art einer Messung für die Ablage der Eingaben: Gruppe und Profilform ('Blech|Blech gekantet')."""
+    return f"{art_gruppe(m)}|{m.get('profilform') or ''}"
+
+
+def _eingaben_wechseln(m, vorher, weg):
+    """Nach einem Artwechsel (A-2026-007 B09): die Eingaben der bisherigen Art (Haken, Profil, Werkstoff,
+    Blech-Artikel) unter _eingaben_je_art ablegen und die der neuen Art zurückholen, falls sie schon einmal galt (hin
+    und zurück verliert nichts); sonst fallen sie weg und werden neu vorbelegt. Der Wechsel kommt in _art_verlauf."""
+    import datetime
+    ablage = m.setdefault("_eingaben_je_art", {})
+    ablage[vorher] = {k: m[k] for k in ART_EINGABEN if k in m}
+    for k in ART_EINGABEN:
+        m.pop(k, None)
+    jetzt = _art_kennung(m)
+    if jetzt != vorher:
+        m.update(ablage.pop(jetzt, {}))
+    m.setdefault("_art_verlauf", []).append(dict(von=vorher, nach=jetzt, weg=weg,
+                                                 zeit=datetime.datetime.now().isoformat(timespec="seconds")))
 
 
 # Zentrale Art-Entscheidung (Patrick 04.11.2026, Messung step_arten): jedes Teil ist in allen drei Gruppen wählbar
@@ -2116,8 +2148,13 @@ def arten(m):
             out[gr] = dict(quelle=None, messung=None, grund=a.get("grund") or "nicht messbar")
         else:
             out[gr] = dict(quelle="arten", messung=a, grund="")
-    for gr in ART_GRUPPEN:      # ältere Messungen (vor STEP-JSON 1.28) ohne Spalte arten
-        out.setdefault(gr, dict(quelle=None, messung=None, grund="mit dieser Messung nicht gemessen – STEP neu einlesen"))
+    from .zukaufteile import nur_als_zukauf_gemessen
+    if nur_als_zukauf_gemessen(m):      # Normteil laut Name: nur als Zukaufteil gemessen (A-2026-007 B04)
+        grund = "Normteil laut Bauteilname, nur als Zukaufteil gemessen – nicht als Blech oder Rohr gemessen"
+    else:                               # ältere Messungen (vor STEP-JSON 1.28) ohne Spalte arten
+        grund = "mit dieser Messung nicht gemessen – STEP neu einlesen"
+    for gr in ART_GRUPPEN:
+        out.setdefault(gr, dict(quelle=None, messung=None, grund=grund))
     return out
 
 
@@ -2138,18 +2175,185 @@ def art_setzen(m, gruppe):
         if not isinstance(neu, dict) or set(neu) <= {"grund"}:
             return False
         bisher = {k: m.get(k, "") for k in neu}
+        vorher = _art_kennung(m)
         m.update(neu)
         pool.pop(gruppe, None)
         pool[jetzt] = bisher
         m["arten"] = json.dumps(pool, ensure_ascii=False, separators=(",", ":"))
-        for k in ("_uebernehmen", "_profil", "_werkstoff", "_blech_artikel"):
-            m.pop(k, None)
+        _eingaben_wechseln(m, vorher, "gruppe")
         neu_gesetzt = True
     if neu_gesetzt:
         m.setdefault("_art_gemessen", jetzt)
         if m["_art_gemessen"] == gruppe:
             m.pop("_art_gemessen")
     return neu_gesetzt
+
+
+# Art ohne Messung (A-2026-007 P1c, Konzept 3.2, Befunde B04/B10): Weg dorthin
+WEG_NACHMESSEN, WEG_NAEHERUNG = "nachmessen", "Näherung"
+NAEHERUNG_TEXT = "nicht erkannt, Maße aus dem Hüllquader"       # wie step_drehfraes.NAEHERUNG
+
+
+def art_weg(m, gruppe):
+    """Wie wird das Teil zur Art gruppe, wenn es dafür keine Messung gibt? WEG_NACHMESSEN: der Körper wird aus der
+    STEP-Datei neu gemessen (Normteil laut Name, nur als Zukaufteil gemessen, oder alte Messung ohne Pool; Datei
+    bekannt); WEG_NAEHERUNG: Dreh-/Frästeil mit den Maßen des Hüllquaders (gelb „Näherung“, nur mit Haken übernehmbar);
+    None: so nicht möglich (oder schon gemessen)."""
+    if gruppe == art_gruppe(m) or (arten(m).get(gruppe) or {}).get("messung") is not None or m.get("fehler"):
+        return None
+    from .zukaufteile import nur_als_zukauf_gemessen
+    if (nur_als_zukauf_gemessen(m) or not m.get("arten")) and m.get("_pfad") and not m.get("_nachgemessen"):
+        return WEG_NACHMESSEN
+    if gruppe == ART_DREHFRAES and len(_huelle_masse(m)) == 3:
+        return WEG_NAEHERUNG
+    return None
+
+
+def _huelle_masse(m):
+    try:
+        return sorted((float(x) for x in str(m.get("huelle") or "").split("|") if x.strip()), reverse=True)
+    except ValueError:
+        return []
+
+
+def _huelle_zahl(x):
+    try:
+        return float(x) or None
+    except (TypeError, ValueError):
+        return None
+
+
+def art_naeherung(m):
+    """Dreh-/Frästeil als Näherung aus dem Hüllquader in den Pool der Arten (Spalte arten) legen, damit art_setzen
+    umstellen kann (B10: „als Dreh-/Frästeil nicht messbar“ war nicht wählbar). Länge = größtes Hüllmaß, Breite und
+    Höhe die beiden anderen; Merkmal NAEHERUNG_TEXT (Zustand „Näherung“, gelb). True, wenn angelegt."""
+    import json
+    h = _huelle_masse(m)
+    if len(h) != 3 or min(h) <= 0:
+        return False
+    l_, b_, h_ = h
+    d = dict(art="Frästeil", laenge=l_, breite=b_, hoehe=h_, merkmale=[NAEHERUNG_TEXT], zusatz=[], nur_abmessung=True,
+             volumen=_huelle_zahl(m.get("volumen")), text=f"Frästeil ({NAEHERUNG_TEXT})")
+    pool = _arten_json(m)
+    pool[ART_DREHFRAES] = dict(bauteiltyp="Frästeil", profilform="Frästeil", abm_a=f"{b_:g}", abm_b=f"{h_:g}",
+                               laenge=f"{l_:g}", wandstaerke="0", innen="0", schneidweg="0",
+                               sicherheit="profil=unsicher;laenge=sicher;konturen=nicht ausgewertet",
+                               pruefstatus="prüfen", art_grund="von Hand gewählt: Näherung aus dem Hüllquader",
+                               art_regel="Näherung", drehfraes=json.dumps(d, ensure_ascii=False))
+    m["arten"] = json.dumps(pool, ensure_ascii=False, separators=(",", ":"))
+    return True
+
+
+def nachgemessen_einsetzen(m, n):
+    """Messwerte n der Nachmessung eines Körpers (STEP-Import.exe --koerper) an die Stelle von m: was der Prüfdialog
+    gesetzt hat (Schlüssel mit _ außer dem Netz), Datei, Körper, Artikel, Bauteilname und Lage im Strukturbaum bleiben.
+    Ergebnis: das neue dict (Kennzeichen _nachgemessen)."""
+    neu = dict(n)
+    for k, v in m.items():
+        if k.startswith("_") and k != "_netz":
+            neu[k] = v
+    if not n.get("_netz") and m.get("_netz"):
+        neu["_netz"] = m["_netz"]
+    for k in ("datei", "koerper", "artikel", "bauteil", "pfad", "knoten", "struktur"):
+        if m.get(k) not in (None, ""):
+            neu[k] = m[k]
+    neu["_nachgemessen"] = True
+    return neu
+
+
+def art_zuruecknehmen(m):
+    """Letzten Artwechsel des Teils zurücknehmen (A-2026-007 P1b): wieder die vorige Art mit ihren Eingaben. True,
+    wenn zurückgenommen."""
+    verlauf = list(m.get("_art_verlauf") or ())
+    if not verlauf:
+        return False
+    letzt = verlauf[-1]
+    if letzt.get("weg") == "alternative":
+        ok = art_wechseln(m)
+    else:
+        ok = art_setzen(m, str(letzt.get("von") or "").split("|")[0])
+    if ok:
+        m["_art_verlauf"] = verlauf[:-1]
+    return ok
+
+
+def art_automatisch(m):
+    """Automatisch erkannte Art wiederherstellen (die gemessene Gruppe, _art_gemessen); True, wenn umgestellt."""
+    gemessen = m.get("_art_gemessen")
+    if not gemessen or gemessen == art_gruppe(m) or not art_setzen(m, gemessen):
+        return False
+    for k in ("_art_gelernt", "_art_gelernt_am", "_art_gelernt_quelle", "_art_gelernt_gruppe"):
+        m.pop(k, None)
+    return True
+
+
+# Zustand der Klassifizierung (A-2026-007 P1d) – als Wort, nie als Prozent (B13)
+KL_AUTOMATISCH, KL_GELERNT, KL_HAND = "automatisch erkannt", "wie gelernt", "von Hand"
+KL_NAEHERUNG, KL_NORMNAME, KL_PRUEFEN = "Näherung (Maße aus dem Hüllquader)", "Normteil laut Name", "prüfen"
+KL_MEHRDEUTIG = "mehrdeutig"        # A-2026-007 P3: Unterart passt zu zwei Klassen (Flansch, Ring)
+
+
+def _naeherung(m):
+    """Maße nur aus dem Hüllquader (Dreh-/Frästeil nicht erkannt, Messprogramm: NAEHERUNG bzw. 'von Hand gewählt')."""
+    import json
+    d = m.get("drehfraes")
+    if isinstance(d, str):
+        try:
+            d = json.loads(d) if d else {}
+        except ValueError:
+            d = {}
+    merk = (d or {}).get("merkmale") or () if isinstance(d, dict) else ()
+    return any("Hüllquader" in str(x) or str(x) == "von Hand gewählt" for x in merk)
+
+
+def unterart(m):
+    """Unterart der Messung für die Anzeige „Klasse – Unterart“, z. B. 'Vierkantrohr', 'Kantteil', 'Stufenwelle',
+    'Fräsblock' (Dreh-/Fräs-/Kantteile seit A-2026-007 P3: unterarten.py)."""
+    from . import unterarten
+    return unterarten.unterart(m)
+
+
+def klassifizierung(m):
+    """Klassifizierung des Teils für das Fenster „Klassifizierung …“ und die Hinweise (A-2026-007 P1d): dict(klasse,
+    unterart, zustand (KL_…), quelle, grund, gemessen (automatisch erkannte Klasse), kandidaten (je Klasse: klasse,
+    unterart, messbar, aktuell, grund, text), verlauf (Artwechsel: von, nach, weg, zeit)). Die Messwerte bleiben
+    unverändert; nur Lesen."""
+    from . import unterarten
+    from .zukaufteile import nur_als_zukauf_gemessen
+    klasse = art_gruppe(m)
+    gemessen = m.get("_art_gemessen") or klasse
+    if nur_als_zukauf_gemessen(m):
+        zustand = KL_NORMNAME
+    elif _naeherung(m):     # auch von Hand gewählt (A-2026-007 P1c): die Maße bleiben eine Näherung
+        zustand = KL_NAEHERUNG
+    elif gemessen != klasse:
+        zustand = KL_GELERNT if m.get("_art_gelernt") else KL_HAND
+    elif m.get("pruefstatus") == "prüfen" or m.get("ersatz") == "1":
+        zustand = KL_PRUEFEN
+    elif unterart(m) in unterarten.MEHRDEUTIG:
+        zustand = KL_MEHRDEUTIG
+    else:
+        zustand = KL_AUTOMATISCH
+    quelle = {KL_HAND: "Hand", KL_GELERNT: "gelernt", KL_NORMNAME: "Bauteilname"}.get(zustand, "Messung")
+    if zustand == KL_NAEHERUNG and gemessen != klasse:
+        quelle = "gelernt" if m.get("_art_gelernt") else "Hand"
+    kandidaten = []
+    for gr, a in arten(m).items():
+        mess = a.get("messung")
+        kandidaten.append(dict(klasse=gr, unterart=unterart(mess) if mess else "", messbar=mess is not None,
+                               aktuell=a.get("quelle") == "aktuell", grund=a.get("grund") or "",
+                               text=art_text(mess) if mess else "", weg=None if mess else art_weg(m, gr)))
+    kandidaten.sort(key=lambda k: ART_GRUPPEN.index(k["klasse"]) if k["klasse"] in ART_GRUPPEN else 9)
+    return dict(klasse=klasse, unterart=unterart(m), zustand=zustand, quelle=quelle, grund=art_grund(m),
+                gemessen=gemessen, kandidaten=kandidaten, verlauf=list(m.get("_art_verlauf") or ()),
+                katalog=m.get("_katalog") or None)
+
+
+def klasse_text(m):
+    """„Rohr/Profil – Vierkantrohr (von Hand)“ für Tooltips und Hinweise; ohne Zusatz bei automatisch erkannt."""
+    k = klassifizierung(m)
+    zusatz = "" if k["zustand"] == KL_AUTOMATISCH else f" ({k['zustand']})"
+    return f"{k['klasse']} – {k['unterart']}{zusatz}" if k["unterart"] else f"{k['klasse']}{zusatz}"
 
 
 def art_grund(m):
@@ -2176,6 +2380,22 @@ def art_schluessel(m):
                                                  str(m.get("n_kanten") or "")])
 
 
+def lern_kennung(m):
+    """Schlüssel fürs Lernen (A-2026-007 P4, B07): der Fingerabdruck v2 der Messung (Spalte kennung, ab STEP-Messung
+    1.32: Trägheitsradien, Volumen, Oberfläche, Flächen, Kanten, Händigkeit; lage- und drehunabhängig, unterscheidet
+    Bohrungslage und Spiegelteile), sonst der alte art_schluessel."""
+    k = str(m.get("kennung") or "")
+    return k if k.startswith("2|") else art_schluessel(m)
+
+
+def _gelernt_suchen(gelernt, m):
+    """Eintrag zu einem Teil: erst mit dem Fingerabdruck v2, dann (Altbestand) mit dem alten Schlüssel."""
+    for s in dict.fromkeys((lern_kennung(m), art_schluessel(m))):
+        if s and s in (gelernt or {}):
+            return gelernt[s]
+    return None
+
+
 def _gelernt_wert(v):
     """Eintrag der Einstellung ART_GELERNT: (Gruppe, Datum 'TT.MM.JJJJ' oder ''); ältere Einträge nur die Gruppe."""
     if isinstance(v, (list, tuple)) and v:
@@ -2188,6 +2408,8 @@ def art_gelernt_text(m):
     (erkannt Dreh-/Frästeil)'."""
     am = m.get("_art_gelernt_am")
     text = f"Art wie am {am} von Hand gewählt" if am else "Art wie beim letzten Mal von Hand gewählt"
+    if m.get("_art_gelernt_quelle"):        # A-2026-007 P4: je Kunde, freigegeben oder Altbestand
+        text += f" ({m['_art_gelernt_quelle']})"
     if m.get("_art_gemessen") and m["_art_gemessen"] != art_gruppe(m):
         text += f": {art_gruppe(m)} (erkannt {m['_art_gemessen']})"
     return text
@@ -2198,11 +2420,28 @@ def arten_gelernt_anwenden(messwerte, gelernt):
     (08.11.2026) bleibt das Teil grün (nur der Hinweis nennt die gemerkte Wahl), sofern sonst nichts zu prüfen ist."""
     n = 0
     for m in messwerte:
-        gr, am = _gelernt_wert((gelernt or {}).get(art_schluessel(m))) if art_schluessel(m) else ("", "")
+        v = _gelernt_suchen(gelernt, m)
+        gr, am = _gelernt_wert(v)
         if gr and gr != art_gruppe(m) and art_setzen(m, gr):
             m["_art_gelernt"] = True
+            m["_art_gelernt_gruppe"] = gr
             if am:
                 m["_art_gelernt_am"] = am
+            if isinstance(v, (list, tuple)) and len(v) > 2 and v[2]:
+                m["_art_gelernt_quelle"] = str(v[2])
+            n += 1
+    return n
+
+
+def arten_gelernt_zuruecknehmen(messwerte):
+    """Anderer Kunde im Prüfdialog (Lernen je Kunde, A-2026-007 P4): automatisch gelernte Arten zurücknehmen, damit die
+    Regeln des neuen Kunden gelten. Nur Teile, die noch auf der gelernten Art stehen; von Hand Umgestelltes bleibt.
+    Zahl der zurückgenommenen Teile."""
+    n = 0
+    for m in messwerte:
+        gr = m.get("_art_gelernt_gruppe")
+        if m.get("_art_gelernt") and gr and gr == art_gruppe(m) and art_automatisch(m):
+            m.pop("_art_gelernt_gruppe", None)
             n += 1
     return n
 
@@ -2395,6 +2634,8 @@ def kant_grund(m):
     n = str(m.get("normprofil") or "")
     if m.get("profilform") in ("L-Profil", "U-Profil", "C-Profil") and n.startswith(normprofile.KANT_REIHEN):
         return f"Standard-Kantprofil {n}: Profil für den Rohrlaser"
+    if m.get("profilform") == "C-Profil" and n.startswith(normprofile.HALFEN_NAME):
+        return f"{n} (Ankerschiene): Profil für den Rohrlaser, kein Rechteckrohr"
     if m.get("profilform") == "L-Profil" and (alternative(m) or {}).get("profilform") == "Blech gekantet":
         if ((blech(alternative(m)) or {}).get("abwicklung") or {}).get("scharf"):
             return "Winkel scharfkantig: L-Profil (Kantteil als Auswahl in der Spalte Art)"
@@ -3630,7 +3871,7 @@ def uebernehmen(messwerte, positionen, k, gewinde_zeilen, maschine, werkstoff=No
         elif m.get("_knick_von") is not None:
             hinweise.append(f"Schenkel des Knickrahmens {messwerte[m['_knick_von']].get('artikel')} (nicht einzeln "
                             "übernommen)")
-        elif m.get("profilform") in (GRAVURKOERPER, NAHTKOERPER):
+        elif m.get("profilform") in (GRAVURKOERPER, NAHTKOERPER, GEWINDEFLAECHE):
             hinweise.append("nicht übernommen: kein eigenes Teil")
         elif mit_blechen and m.get("_normteil") and m.get("_uebernehmen") is True and art in diesmal:
             erst, stk = diesmal[art], m.get("_stueck", stueck)      # dasselbe Normteil noch einmal: Stückzahl dazu

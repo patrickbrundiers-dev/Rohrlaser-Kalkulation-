@@ -150,7 +150,11 @@ def flaeche_berechnet(p):
 def wand_schneiden(p):
     """Wandstärke für die Schneiddaten (Schneidzeit, Vorschub, Gas): die größte Wandstärke des Profils, also die
     größere von Wandstärke und Wandstärke max.; ohne Wandstärke max. bei Normprofilen die Flanschdicke der Tabelle
-    (Träger, T, UPN). None ohne beide Werte."""
+    (Träger, T, UPN). None ohne beide Werte. Halfenschiene: die Wand (die dicken Lippen rechnet die Laserzeit
+    getrennt, rechnen.halfen_lippen, Patrick 03.12.2026)."""
+    if str(p.get("profil_id") or "").startswith(normprofile.HALFEN_NAME) and isinstance(p.get("wand"), (int, float)) \
+            and p.get("form") == "C-Profil":
+        return p["wand"]
     werte = [w for w in (p.get("wand"), p.get("wand_max")) if isinstance(w, (int, float))]
     if not isinstance(p.get("wand_max"), (int, float)):
         n = normprofile.daten(p.get("profil_id"))
@@ -2146,6 +2150,9 @@ EINSTELLUNGEN = (
                 "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
     Einstellung("auftrag_nach_beauftragt", "Nach „Beauftragt“ gleich in Auftrag übernehmen (Zusammenfassung zeigen)",
                 "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
+    # A-2026-004 Ergänzung A (Patrick 03.12.2026): bisher nur intern, jetzt auf der Seite Funktionen schaltbar
+    Einstellung("rahmen_aktiv", "Seite Rahmenaufträge verwenden (Rahmenaufträge und Abrufe)", "Lager und Fertigung",
+                "auswahl", "ja", auswahl="janein"),
     # Vorlage der Arbeitsgänge je Auftragsposition (Paket 3, auftrag_av.py): ein Schritt je Zeile
     Einstellung("produktionsschritte", "Produktionsschritte (Vorlage der Arbeitsgänge, ein Schritt je Zeile)",
                 "Lager und Fertigung", "mehrzeilig", "Materialbereitstellung\nRohrlaser\nEntgraten\n"
@@ -2343,11 +2350,14 @@ EINSTELLUNGEN = (
     # Austauschordner 2.0 (austausch_dateien.py, Patrick 24.11.2026)
     Einstellung("austausch_aktiv", "Seite Austausch verwenden (gemeinsame Dateien, Zuordnung, Aufgaben, Versionen)",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
+    Einstellung("anfragen_verwaltung", "Anfrageverwaltung verwenden (Seite Anfragen, Anfragen auf der Startseite)",
+                "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("teilen_meldung", "Windows-Meldung bei Übergaben, Anfragen, Notizen und fälligen Wiedervorlagen",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
     # Patrick 02.12.2026: statt wiederholter Meldungen ein kleines Feld über der Taskleiste (anfragen_anzeige.py)
-    Einstellung("anfragen_anzeige", "Offene Anfragen dauerhaft unten rechts über der Taskleiste anzeigen (wenn das "
-                "Programm nicht im Vordergrund ist)", "Benutzer", "auswahl", "ja", auswahl="janein"),
+    # 03.12.2026: dauerhaft, immer im Vordergrund, mit der Maus verschiebbar
+    Einstellung("anfragen_anzeige", "Offene Anfragen dauerhaft als kleines Feld anzeigen (immer im Vordergrund, "
+                "verschiebbar)", "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("nummern_vorrat", "Angebotsnummern im Vorrat für Arbeiten ohne gemeinsamen Ordner (0 = vorläufige "
                 "Nummer V-…)", "Benutzer", "zahl", 0, 0, 20),
     # Was zusätzlich im gemeinsamen Ordner liegt (Patrick 28.10.2026 „Alle“); gilt für alle Mitarbeiter

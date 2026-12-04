@@ -307,7 +307,7 @@ def gruppe(m):
     if m.get("fehler") or not m.get("profilform") and not m.get("bauteiltyp"):
         return FEHLER
     nt = normteil(m)
-    if nt and nt.get("vertrauen") == zukaufteile.SICHER:
+    if nt and (nt.get("vertrauen") == zukaufteile.SICHER or nt.get("form")):    # Form: wahrscheinlich (B06)
         return NORMTEIL
     g = step.art_gruppe(m)
     return {step.ART_BLECH: BLECH, step.ART_DREHFRAES: DREHFRAES}.get(g, ROHR)
@@ -631,6 +631,10 @@ def kante_ungeprueft(d):
     """Grund, warum eine Kante (Datensatz aus netz['ka']) als ungeprüft gilt, oder ''."""
     if d.get("rolle") == "Schnittkante ohne Kontur":
         return "Schnittkante ohne Kontur"
+    if d.get("pruefung_2d3d") is False:     # über 5.000 Kanten: nicht geprüft (C-2026-002 Paket 1)
+        return "3D-Kurve gegen Flächenkurve nicht geprüft (zu viele Kanten)"
+    if d.get("nachweis") in ("stichprobe", "fehlgeschlagen") and d.get("rolle") != "Modellkante":
+        return "3D-Kurve gegen Flächenkurve nur an 23 Stellen geprüft"      # Schnittkante (C-2026-002 Paket 3)
     if d.get("ohne_flaechenkurve"):
         return f"{d['ohne_flaechenkurve']} Fläche(n) ohne Flächenkurve"
     if d.get("kurve") == "andere":
@@ -647,7 +651,21 @@ def kante_warnungen(d):
         out.append(f"3D-Kurve {_dez(d['abw_2d3d'], 4)} mm neben der Flächenkurve")
     if (d.get("abw_linie") or 0) > WARN_LINIE:
         out.append(f"3D-Linie {_dez(d['abw_linie'], 3)} mm neben der Kontur")
+    if darstellung_grob(d):
+        out.append(f"Darstellung bis {_dez(d['abw_anzeige'], 4)} mm neben der Kurve (auf 2.000 "
+                   "Punkte vereinfacht)" if d["abw_anzeige"] is not None else "Darstellung nur als Gerade (Fehler)")
     return out
+
+
+RUNDUNG_NETZ = 0.005 * 3 ** 0.5
+
+
+def darstellung_grob(d):
+    """True, wenn der Linienzug der Kante weiter neben der exakten Kurve liegt als die Netzvorgabe (Paket 4: über
+    MAX_PUNKTE_HART Punkte gleichmäßig reduziert, abw_anzeige gemessen)."""
+    if "abw_anzeige" not in d:
+        return False
+    return d["abw_anzeige"] is None or d["abw_anzeige"] > (d.get("abw_ziel") or 0) + RUNDUNG_NETZ + 1e-4
 
 
 def kanten_ebene(netz, roh, ebene):
@@ -711,9 +729,17 @@ def kante_info(roh, nr, m=None):
     out.append(("Flächen", ", ".join(flaechen.get(c, c) for c in d.get("flaechen") or "") or "keine"))
     out.append(("Toleranz", f"{_dez(d.get('tol'), 6)} mm"))
     if d.get("abw_2d3d") is not None:
-        out.append(("3D zu Flächenkurve", f"{_dez(d['abw_2d3d'], 6)} mm"))
+        out.append(("3D zu Flächenkurve", f"{_dez(d['abw_2d3d'], 6)} mm"
+                    + {"exakt": " (exakt gesucht)", "stichprobe": " (23 Stellen)",
+                       "fehlgeschlagen": " (23 Stellen, exakte Suche ging nicht)"}.get(d.get("nachweis"), "")))
+    elif d.get("pruefung_2d3d") is False:
+        out.append(("3D zu Flächenkurve", "nicht geprüft (zu viele Kanten, nur Schnittkanten geprüft)"))
     if d.get("abw_linie") is not None:
         out.append(("3D-Linie zur Kurve", f"{_dez(d['abw_linie'], 4)} mm"))
+    if d.get("abw_anzeige") is not None:        # C-2026-002 Paket 4: vereinfachter Linienzug, Abweichung gemessen
+        out.append(("Darstellung", f"höchstens {_dez(d['abw_anzeige'], 4)} mm neben der exakten Kurve "
+                    f"({'gleichmäßig reduziert' if d.get('reduziert') else 'vereinfacht'}, "
+                    f"{_dez(d.get('punkte_original'), 0)} Stützpunkte vorher)"))
     grund = kante_ungeprueft(d)
     warn = kante_warnungen(d)
     out.append(("Status", "; ".join([grund] * bool(grund) + warn) or "geprüft, ohne Befund"))
@@ -848,10 +874,22 @@ def _abstand_strecke(p, a, b):
     return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
 
 
-def gesamt_netz(mes, sichtbar, hervor=(), nach_pruefung=False):
+def klasse_art(m):
+    """Farbe (Art in ansicht3d.ARTEN) eines Körpers für „Farben nach Art“ (A-2026-007 P1d): von Hand geändert und
+    Näherung vor der Klasse, damit sie auffallen."""
+    from . import step
+    k = step.klassifizierung(m)
+    if k["zustand"] in (step.KL_HAND, step.KL_GELERNT):
+        return "ZH"
+    if k["zustand"] == step.KL_NAEHERUNG:
+        return "ZN"
+    return {step.ART_BLECH: "ZB", step.ART_DREHFRAES: "ZD"}.get(k["klasse"], "ZR")
+
+
+def gesamt_netz(mes, sichtbar, hervor=(), nach_pruefung=False, nach_art=False):
     """Alle sichtbaren Körper in Einbaulage (ansicht3d.baugruppe), jedes Teil anklickbar (netz 'ti' = teil:<Nr>);
-    Normteile dunkelgrau; nach_pruefung: Farbe nach der Geometrieprüfung (PRUEF_ART). Ergebnis: (Netz oder None,
-    Teile ohne Einbaulage)."""
+    Normteile dunkelgrau; nach_pruefung: Farbe nach der Geometrieprüfung (PRUEF_ART); nach_art: Farbe nach der
+    Klassifizierung (klasse_art, mit Legende). Ergebnis: (Netz oder None, Teile ohne Einbaulage)."""
     from .netz_daten import baugruppe
     from .baugruppe_ansicht import teil_kennung
     teile = [i for i in sichtbar if mes.netz(i)]
@@ -859,7 +897,8 @@ def gesamt_netz(mes, sichtbar, hervor=(), nach_pruefung=False):
     netz, ohne = baugruppe([mes.netz(i) for i in teile], {n for n, i in enumerate(teile) if i in set(hervor)},
                            list(range(len(teile))), bereiche=bereiche,
                            normteile={n for n, i in enumerate(teile) if gruppe(mes.messwerte[i]) == NORMTEIL},
-                           pruefung={n: PRUEF_ART.get(pruef_status(mes.messwerte[i]), "QU") for n, i in enumerate(teile)}
+                           pruefung={n: klasse_art(mes.messwerte[i]) for n, i in enumerate(teile)} if nach_art else
+                           {n: PRUEF_ART.get(pruef_status(mes.messwerte[i]), "QU") for n, i in enumerate(teile)}
                            if nach_pruefung else None)
     if netz:
         teil_kennung(netz, bereiche, [f"{TEIL}{i}" for i in teile])
@@ -958,6 +997,11 @@ def art_setzen(m, ziel):
             return False
         zukaufteile.annehmen(m)
         return True
+    gr = {ROHR: step.ART_PROFIL, BLECH: step.ART_BLECH, DREHFRAES: step.ART_DREHFRAES}.get(ziel)
+    if gr is not None and step.art_gruppe(m) != gr and (step.arten(m).get(gr) or {}).get("messung") is None:
+        return False        # so nicht gemessen: nichts ändern (A-2026-007 B05, vorher halb umgestellt)
+    if not m.get("_zukauf_hand") and m.get("_normteil") and zukaufteile.nur_als_zukauf_gemessen(m):
+        return False        # Normteil laut Name ohne Rohr-/Blechmessung bleibt Normteil, bis es nachgemessen ist
     if m.get("_zukauf_hand") or m.get("_normteil"):
         for k in ("_zukauf_hand", "_normteil", "_normteil_bezeichnung", "_zukaufteil"):
             m.pop(k, None)
@@ -966,7 +1010,6 @@ def art_setzen(m, ziel):
             return True
     if ziel in (None, ROHR, BLECH, DREHFRAES) and gruppe(m) == NORMTEIL:
         m["_fertigung_hand"] = True
-    gr = {ROHR: step.ART_PROFIL, BLECH: step.ART_BLECH, DREHFRAES: step.ART_DREHFRAES}.get(ziel)
     if gr is None:
         return bool(m.get("_fertigung_hand"))
     if step.art_gruppe(m) == gr:
@@ -984,22 +1027,17 @@ def arten_moeglich(m):
     return [g for g in (ROHR, BLECH, DREHFRAES) if g in out] + [NORMTEIL]
 
 
-def korrekturen_merken(db, messwerte):
-    """Von Hand geänderte Arten und Normteil-Entscheidungen für künftige Importe merken (dieselben Einstellungen wie
-    der Prüfdialog: step.ART_GELERNT, zukaufteile.GELERNT). Ergebnis: Anzahl gemerkter Teile."""
-    from . import step, zukaufteile
+def korrekturen_merken(db, messwerte, kundennr=""):
+    """Von Hand geänderte Arten und Normteil-Entscheidungen für künftige Importe merken – wie der Prüfdialog je Kunde
+    in der Tabelle gelernt (step_lernen, A-2026-007 P4; kundennr = Kunde des geöffneten Angebots, leer = Angebote ohne
+    Kunde). Ergebnis: Anzahl gemerkter Teile."""
+    from . import step, step_lernen, zukaufteile
     arten_neu = {}
     for m in messwerte:
-        if m.get("_art_gemessen") and step.art_schluessel(m):
-            arten_neu[step.art_schluessel(m)] = step.art_gruppe(m)
-    if arten_neu:
-        db.einstellung_setzen(step.ART_GELERNT, step.arten_gelernt_merken(db.einstellung(step.ART_GELERNT) or {},
-                                                                         arten_neu))
-    zk_alt = db.einstellung(zukaufteile.GELERNT) or {}
-    zk_neu = zukaufteile.entscheidungen(messwerte, zk_alt)
-    if zk_neu:
-        db.einstellung_setzen(zukaufteile.GELERNT, zukaufteile.merken(zk_alt, zk_neu))
-    return len(arten_neu) + len(zk_neu)
+        if m.get("_art_gemessen") and step.lern_kennung(m):
+            arten_neu[step.lern_kennung(m)] = step.art_gruppe(m)
+    zk_neu = zukaufteile.entscheidungen(messwerte, step_lernen.zukauf_wirksam(db, kundennr))
+    return step_lernen.merken(db, kundennr, arten=arten_neu, zukauf=zk_neu, titel=step_lernen.titel(messwerte))
 
 
 ROLLE_GELERNT = "step_rolle_gelernt"   # Einstellung: {art_schluessel: {Konturnummer: Rolle}} (Handkorrektur Viewer)

@@ -10,9 +10,12 @@
 #
 # Actions-Minuten sparen (24.10.2026): Pull Requests prüfen nur unter Linux in einem Job (Tests, ruff, Anleitung),
 # Entwurfs-PRs gar nicht (erst bei „Ready for review“), und je PR nur der neueste Lauf (ältere werden abgebrochen).
-# Ein Push auf main startet nichts mehr – der Stand ist im PR schon geprüft. Der Windows-Build mit den langsamen Tests,
-# Release und Online-Update läuft nur, wenn der Workflow von Hand gestartet wird (Actions > Paket > Run workflow,
-# Zweig main) – einmal nach mehreren zusammen gemergten Pull Requests (Sammel-Release).
+# Ein Push auf main (also jeder Merge) prüft den zusammengeführten Stand noch einmal mit denselben Linux-Prüfungen
+# (Systemaudit SYS-010, Patrick 03.12.2026 „main soll wieder geprüft werden“): mehrere parallel gemergte PRs sind
+# einzeln grün, ihr gemeinsamer Stand wird erst hier getestet. Ein neuerer Push bricht den älteren main-Lauf ab.
+# Der Windows-Build mit den langsamen Tests, Release und Update-Dateien laufen nur, wenn der Workflow von Hand
+# gestartet wird (Actions > Paket > Run workflow, Zweig main) – einmal nach mehreren zusammen gemergten Pull Requests
+# (Sammel-Release).
 # Von einem anderen Zweig gestartet, baut und prüft er das Paket nur, ohne zu veröffentlichen.
 #
 # Lieferkette (Absicherungsplan 24.10.2026, Phase 6): Rechte nur lesen, Releases schreibt nur der Job produktiv; alle Actions auf
@@ -28,10 +31,12 @@ name: Paket
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]      # Stand nach dem Merge prüfen (SYS-010); Windows, Release nur von Hand
   workflow_dispatch:
     inputs:
       kanal:
-        description: "produktiv (nur Zweig main: Release aktuell + Online-Update) oder test (Vorabkanal update-test)"
+        description: "produktiv (nur Zweig main: Release aktuell + Update-Dateien) oder test (Vorabkanal update-test)"
         type: choice
         options: [produktiv, test]
         default: produktiv
@@ -40,10 +45,11 @@ on:
         type: boolean
         default: false
 
-# PR: neuer Push bricht den alten Lauf ab. Von Hand: Läufe nacheinander, damit Dateiliste und Pakete zusammenpassen.
+# PR und Push auf main: ein neuer Lauf bricht den alten ab (eigene Gruppe „main-push“, damit nie ein von Hand gestarteter
+# Release-Lauf abgebrochen wird). Von Hand: Läufe nacheinander, damit Dateiliste und Pakete zusammenpassen.
 concurrency:
-  group: paket-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: paket-${{ github.event.pull_request.number || (github.event_name == 'push' && 'main-push') || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 permissions:
   contents: read      # Vorgabe für alle Jobs; nur der Job produktiv darf Releases schreiben
@@ -83,7 +89,7 @@ jobs:
       - name: Tests Teil ${{ matrix.teil }} von 3 (tests/alle.py gegen PostgreSQL; langsame Tests nur beim Sammel-Release)
         env:
           ROHRLASER_PG_BIN: /usr/lib/postgresql/16/bin
-        run: /usr/bin/python3 werkzeuge/mit_pg.py -- /usr/bin/python3 tests/alle.py --teil ${{ matrix.teil }}/3 ${{ github.event_name != 'pull_request' && '--langsam' || '' }} --markdown "$GITHUB_STEP_SUMMARY" --laufzeiten laufzeiten-${{ matrix.teil }}.json
+        run: /usr/bin/python3 werkzeuge/mit_pg.py -- /usr/bin/python3 tests/alle.py --teil ${{ matrix.teil }}/3 ${{ github.event_name == 'workflow_dispatch' && '--langsam' || '' }} --markdown "$GITHUB_STEP_SUMMARY" --laufzeiten laufzeiten-${{ matrix.teil }}.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         continue-on-error: true      # Laufzeiten zum Nachführen von tests/laufzeiten.json
         if: always()
@@ -189,17 +195,20 @@ jobs:
       attestations: write
     env:
       RL_STAND: ${{ github.run_number }}     # Stand des Online-Updates, auch 4. Stelle der Dateiversion
-      # Online-Update aus einem öffentlichen Repository (dieses ist privat, Release-Dateien ohne Anmeldung 404);
-      # muss zu UPDATE_REPO in programm/rohrlaser/update.py passen. Schreibzugriff über das Secret UPDATES_TOKEN.
+      RL_COMMIT: ${{ github.sha }}           # Versionsmanifest (A-2026-005): Commit und Build dieses Laufs
+      RL_BUILD: ${{ github.run_id }}-${{ github.run_number }}
+      # Update-Dateien und Release liegen im Repository Rohrlaser-Updates (das Programm lädt seit 01.12.2026 nichts
+      # mehr selbst herunter, nur .rlupdate aus Datei/Firmennetz); muss zu UPDATE_REPO in programm/rohrlaser/update.py
+      # passen. Schreibzugriff über das Secret UPDATES_TOKEN.
       UPDATE_REPO: patrickbrundiers-dev/Rohrlaser-Updates
       # Adresse in der Dateiliste: update-dateien (alle Installationen) oder update-test (Vorabkanal); auf main
       # bekommt der Testkanal zusätzlich eine eigene Dateiliste update_test mit denselben Paketen (Staging, E-04)
       UPDATE_TAG: ${{ inputs.kanal == 'test' && 'update-test' || 'update-dateien' }}
       # Testkanal bestücken: produktiv nur von main, test von jedem Zweig
       VEROEFFENTLICHEN: ${{ (github.ref == 'refs/heads/main' || inputs.kanal == 'test') && '1' || '' }}
-      # Kennwort des PFX aus dem Secret SIGNATUR_PFX_PASSWORT; ohne Secret das Kennwort des bisherigen Zertifikats
-      # (es schützt nur den Secret-Inhalt selbst, siehe Audit B11; bei einem neuen Zertifikat eigenes Secret setzen)
-      PFX_KENNWORT: ${{ secrets.SIGNATUR_PFX_PASSWORT || 'rohrlaser-signatur' }}
+      # Kennwort des PFX nur aus dem Secret SIGNATUR_PFX_PASSWORT, kein Ersatzwert im Workflow (Systemaudit SYS-023);
+      # fehlt es, bricht das Signieren mit einer klaren Meldung ab
+      PFX_KENNWORT: ${{ secrets.SIGNATUR_PFX_PASSWORT }}
       # Plan „Quellcode schützen“ Q3: übersetzte eigene Module (programm/kompilieren.py); die .spec-Dateien legen sie
       # statt des Bytecodes in die .exe, „Programmordner prüfen --kompiliert“ bricht ab, wenn doch Bytecode drin ist
       RL_KOMPILIERT: ${{ github.workspace }}\build_kompiliert
@@ -248,6 +257,18 @@ jobs:
           if (-not $ex.ok -or $ex.teile[0].koerper -ne 1) { throw "STEP-Export: $(Get-Content export.json -Raw)" }
       - name: Rohrlaser-Angebotskalkulation.exe bauen
         run: pyinstaller --noconfirm --clean programm/rohrlaser.spec
+      - name: Versionsmanifest der Kalkulation für den Vergleich mit der Auslastung (A-2026-005, E-14)
+        shell: pwsh
+        run: |
+          $m = Get-ChildItem -Recurse dist/Rohrlaser-Angebotskalkulation -Filter versionsmanifest.json | Select-Object -First 1
+          if (-not $m) { throw "versionsmanifest.json fehlt im Paket der Kalkulation" }
+          Copy-Item $m.FullName manifest_kalkulation.json
+          Get-Content -Encoding utf8 manifest_kalkulation.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: manifest-kalkulation
+          path: manifest_kalkulation.json
+          retention-days: 3
       - name: Tesseract mitliefern (Scans lesen, Plan W6c; Apache-2.0, Ordner Tesseract-OCR neben der .exe)
         # Feste Version (Prüfbericht D-3): Windows-Build von UB Mannheim; Sprachdaten deu+eng aus tessdata_fast 4.1.0.
         # L7 (Patrick 08.11.2026): zuerst aus dem eigenen Repository Rohrlaser-Updates (Release „werkzeuge“), feste
@@ -422,8 +443,9 @@ jobs:
         #   $z = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Patrick Brundiers" -KeyLength 3072 `
         #        -NotAfter (Get-Date).AddYears(10) -CertStoreLocation Cert:\CurrentUser\My
         #   $d = "$env:TEMP\signatur.pfx"
-        #   Export-PfxCertificate -Cert $z -FilePath $d -Password (ConvertTo-SecureString rohrlaser-signatur -AsPlainText -Force)
+        #   Export-PfxCertificate -Cert $z -FilePath $d -Password (Read-Host "Kennwort für das PFX" -AsSecureString)
         #   [Convert]::ToBase64String([IO.File]::ReadAllBytes($d)) | Set-Clipboard; Remove-Item $d, $z.PSPath
+        # Das Kennwort als Repository-Secret SIGNATUR_PFX_PASSWORT speichern (Pflicht, kein Ersatzwert, SYS-023).
         shell: pwsh
         env:
           SIGNATUR_PFX: ${{ secrets.SIGNATUR_PFX }}
@@ -435,6 +457,7 @@ jobs:
             "::warning::Secret SIGNATUR_PFX fehlt: Programm und Setup bleiben unsigniert"
             exit 0
           }
+          if (-not $env:PFX_KENNWORT) { throw "Secret SIGNATUR_PFX_PASSWORT fehlt (Kennwort des Zertifikats SIGNATUR_PFX)" }
           $pfx = "$env:RUNNER_TEMP\signatur.pfx"
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNATUR_PFX))
           # Kennwort wie beim Erzeugen festgelegt (PFX_KENNWORT); geheim ist vor allem das Secret selbst
@@ -490,6 +513,14 @@ jobs:
             $pfad = "dist/Rohrlaser-Angebotskalkulation/$o"
             if (Test-Path $pfad) { Remove-Item -Recurse -Force $pfad; "Selbsttest-Ordner $o entfernt" }
           }
+      - name: Server-Befehle am fertigen Programm (einrichten, status, sichern, sicherungen, lasttest, stoppen; SYS-021)
+        shell: pwsh
+        run: |
+          # Systemaudit A-2026-008 SYS-021 (Maßnahme 5 aus dem Audit 29.11.): die Server-Befehle der fertigen .exe unter
+          # Windows, mit dem mitgelieferten PostgreSQL; Probe-Ordner im Arbeitsordner (nicht mkdtemp, siehe oben)
+          python werkzeuge/server_befehle_probe.py (Resolve-Path "dist/Rohrlaser-Angebotskalkulation/pgsql/bin").Path `
+            "$PWD\server_probe" "dist/Rohrlaser-Angebotskalkulation/Rohrlaser-Angebotskalkulation.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Server-Befehle am fertigen Programm fehlgeschlagen" }
       - name: Programmordner prüfen (nur Kundendateien, keine Schlüssel, Lizenzen, Datenbanken, Tests, Quelltext, Secrets)
         env:
           UPDATE_SIGNATUR: ${{ secrets.UPDATE_SIGNATUR }}
@@ -916,3 +947,45 @@ jobs:
           gh release edit download --repo $repo --notes $text
           if ($LASTEXITCODE -ne 0) { throw "Beschreibung von download lässt sich nicht setzen" }
           "Download: https://github.com/$repo/releases/tag/download"
+
+  # Rohrlaser-Auslastung aus demselben Commit mitbauen (A-2026-005 Paket 3, Entscheidung E-14): baut
+  # Rohrlaser-Auslastung.exe, prüft sie mit dem Selbsttest und vergleicht ihr Versionsmanifest mit dem der Kalkulation
+  # aus dem Job windows (gleiche Auslastungsversion, gleicher Commit, gleiches Schema). Noch ohne Veröffentlichung
+  # und ohne PostgreSQL-Ordner: das Release der Auslastung macht bis Paket 8 weiter auslastung.yml. Der Job hängt
+  # nicht vor produktiv, ein Fehler hier hält die Kalkulation nicht auf, ist aber im Lauf rot zu sehen.
+  auslastung:
+    runs-on: windows-latest
+    needs: [windows]
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      RL_COMMIT: ${{ github.sha }}           # gleiche Werte wie im Job windows (Versionsmanifest)
+      RL_BUILD: ${{ github.run_id }}-${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Python-Pakete
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r programm/requirements.txt pyinstaller==6.22.3
+      - name: Rohrlaser-Auslastung.exe bauen (auslastung.spec, gemeinsamer Kern)
+        run: pyinstaller --noconfirm --clean programm/auslastung.spec
+      - name: Selbsttest der fertigen .exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Rohrlaser-Auslastung\Rohrlaser-Auslastung.exe" -ArgumentList "--selbsttest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen: $($p.ExitCode)" }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: manifest-kalkulation
+      - name: Versionsmanifest beider Pakete vergleichen
+        shell: pwsh
+        run: |
+          $m = Get-ChildItem -Recurse dist/Rohrlaser-Auslastung -Filter versionsmanifest.json | Select-Object -First 1
+          if (-not $m) { throw "versionsmanifest.json fehlt im Paket der Auslastung" }
+          python programm/rohrlaser/versionsmanifest.py vergleichen manifest_kalkulation.json $m.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Kalkulation und Auslastung stammen nicht aus demselben Stand" }

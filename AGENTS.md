@@ -73,6 +73,8 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 
 - Konturen müssen **immer zu 100 % mit der STEP** übereinstimmen (Lage und Form). Bauteile im Export nie verschieben.
 - Rohre mit Gravuren immer als Rohr erkennen, nie automatisch als Frästeil.
+- Halfenschienen (Ankerschienen, C mit dicken schrägen Lippen) als Halfenschiene erkennen, nie als Rechteckrohr
+  (Patrick 03.12.2026, `normprofile.halfenschiene`).
 - STEP mit mehreren Teilen nie automatisch als Satz.
 - Stecknasen nie in die Außenwand; Rohre mit Konturen, Gehrung oder Nahtvorgabe nie drehen.
 - Schnitt: zwei benachbarte gerade Enden teilen einen Schnitt; Gehrungen mit Teileabstand.
@@ -80,6 +82,7 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Sicher erkannte Normteile (bekannte Norm oder eindeutige Lagerbezeichnung im Bauteilnamen) werden im STEP-Import nicht
   gemessen: nur Art, Hüllmaße, Volumen und 3D-Ansicht (Patrick 01.12.2026).
 - Packen: nie Rohr in Rohr (nur U in U, Winkel ineinander).
+- Packen: Teile länger als die Europalette bleiben mit Überstand darauf, aber immer mit deutlichem Hinweis „Überlänge, Langgut prüfen“ (Patrick 03.12.2026, D-1). Packung von Hand nur als Packplan (geprüft, kein Teil geht verloren), nie als Rezept.
 - Gewinde, Senken, Flowdrill, Bohren nur in €/Stück. Kein Gewinn auf Zukauf und Bleche, nur Aufschlag.
 - Abfall zerschneiden: jeder Trennschnitt und jeder Mikrosteg hat einen eigenen Einstich, der gezählt und eingerechnet
   wird; die Kontur behält ihren eigenen Einstich. Langer Schlitz bis zum Ende: Trennschnitt in der Mitte und an der
@@ -94,7 +97,10 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Im Programm heißt das ERP-System allgemein **„ERP“**, nie fest „PPEASE“: Anzeigetexte über `erp.t()`/`erp_t()`
   (Einstellung `erp_name`, z. B. PPEASE); interne Namen `ppease_*` bleiben (Patrick 30.11.2026).
 - PostgreSQL ist die einzige Datenbank für Hauptdaten (je PC eingebettet oder zentraler Server);
-  SQLite nur als Austausch- und Sicherungsformat.
+  SQLite nur als Austausch- und Sicherungsformat. **Ausnahme Rohrlaser Auslastung** (Patrick 03.12.2026, Systemaudit
+  SYS-019): sie bleibt bei ihrem eigenen Datenspeicher, SQLite als Standard (auch im gemeinsamen Ordner für mehrere
+  Plätze), wahlweise eingebettetes PostgreSQL je PC. Liste aller SQLite-Stellen:
+  [docs/datenbank/sqlite-verwendung.md](docs/datenbank/sqlite-verwendung.md).
 - KI-Funktionen im Programm: **nie ins Internet**, alles lokal (keine Cloud-APIs, Modelle nur per Datei/Netzwerkordner).
 - Das Programm (Kalkulation, Server, Server-Dienst, Auslastung) **kommuniziert nie mit dem Internet und baut keine
   Verbindung nach außen auf** (Patrick 01.12.2026): nur dieser PC und das Firmennetz. `netzschutz.aktivieren()` sperrt
@@ -105,10 +111,20 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Wird ein eigenes Modul in `programm/rohrlaser` oder `programm/step_messung` gelöscht, seinen Namen in
   `update.FRUEHERE_MODULE` eintragen: sonst gilt eine liegengebliebene alte Datei als fremd und das Programm startet
   im Lesemodus (Supportpaket 02.12.2026, `update_netz`).
+- **Eine Auslastung, ein Kern** (E-14, Patrick 03.12.2026): Die Rohrlaser Auslastung ist in Kalkulation und
+  eigenständiger `Rohrlaser-Auslastung.exe` derselbe Kern `programm/rl_auslastung`. Fachliche Änderungen nur dort,
+  nie eine zweite Auslastungslogik in `rohrlaser`; die Kalkulation importiert den Kern nur über ihren einen Einstieg
+  (`tests/test_auslastung_kern.py`). Jede Änderung am Kern zählt `rl_auslastung.VERSION` hoch; beide Programme
+  kommen aus demselben Commit (Versionsmanifest).
 - **Der Server rechnet nie** (Patrick 02.12.2026, #767): STEP/IGES-Messung, Geometrie, Abwicklung, Vorschauen und
   Kalkulation nur am Arbeitsplatz. Der Server-Dienst (`server_auftraege`) kennt nur Infrastruktur-Aufträge
   (`uebernahme`, `server_update`, CHECK in der DB); Server-Setup/-Update ohne `STEP-Import/`. Keine Rechenaufträge,
   keine STEP-Caches am Server wieder einführen.
+- **Ausgeschaltete Module sind unsichtbar** (Patrick 03.12.2026, A-2026-004 Ergänzung A): ist eine Funktion bzw. ein
+  Modul aus (Einstellung oder Lizenz), erscheint es nirgends: kein Reiter, Seitenleisten-Eintrag, Menüpunkt, Knopf,
+  Befehlssuche-Treffer, Kachel, Kontextmenü, Einstellungsseite; „ausgegraut“ oder eine Meldung „ausgeschaltet“ genügt
+  nicht. Eine Quelle: `funktionen.an()`; jeder neue Einstieg trägt seine Funktion. Direkte Aufrufe prüfen ebenfalls,
+  Rechte gelten zusätzlich, Daten bleiben. Prüfwerkzeug: `werkzeuge/modul_rundgang.py`.
 - Updates (Desktop, Server, Auslastung) **nur aus signierten `.rlupdate`-Dateien** (lokal, USB oder Firmennetz-Ordner);
   keine Suche im Internet, kein GitHub-Download, keine Online-Lizenzprüfung, keine Option „Signatur ignorieren“.
 
@@ -153,7 +169,8 @@ und sie hier eingetragen ist. Freigabeverfahren: [docs/entwicklung/PROZESSE/FREI
 - Ablauf (Entscheidung E-04, `paket.yml`): Job `windows` baut, prüft und legt den Stand in den Testkanal
   `update-test` (eigene signierte Dateiliste, Pakete bytegleich) → Patrick prüft am Staging-PC → Freigabe im
   Environment `produktiv` (Actions → Lauf → Review deployments) → Job `produktiv` veröffentlicht genau diese Dateien:
-  Release `aktuell`, fester Release-Tag `v0.9.x` (nie überschrieben), Online-Update `update-dateien`, Download.
+  Release `aktuell`, fester Release-Tag `v0.9.x` (nie überschrieben), Update-Datei `.rlupdate` und Update-Dateien
+  `update-dateien`, Download. Die Programme laden selbst nichts herunter (nur `.rlupdate` aus Datei/Firmennetz).
 - KI-Sitzungen starten kein Sammel-Release und geben `produktiv` nie frei; das macht nur Patrick.
 - Ein bereits vorhandener Tag `v0.9.x` bleibt unverändert (Warnung im Lauf): vor dem Release die Version hochzählen.
 - Veröffentlichte Tags und Dateien nie stillschweigend ersetzen.
