@@ -163,10 +163,12 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # G3 Querschnittswechsel / Kegel nie als plausibles Rohrprofil
     for name, f in (("E10_RR60-3_48-3_Absatz", orig["E10_RR60-3_48-3_Absatz"]),):
+        pruefe(bool(f.get("koerper")), f"G3 {name}: kein Körper gemessen")
         k = (f.get("koerper") or [{}])[0]
         pruefe(k.get("bauteiltyp") != "Profil" or k.get("pruefstatus") != "plausibel",
                f"G3 {name}: als plausibles Profil gemessen ({k.get('profil_id_vorschlag')})")
     t13 = messen([HIER / "step_kurven" / "T13_Kegelrohr_60_40.step"], tmp)["T13_Kegelrohr_60_40"]
+    pruefe(bool(t13.get("koerper")), "G3 Kegelrohr: kein Körper gemessen")
     k = (t13.get("koerper") or [{}])[0]
     pruefe(k.get("bauteiltyp") != "Profil" or k.get("pruefstatus") != "plausibel", "G3 Kegelrohr plausibel")
     ok("G3 Absatz und Kegelrohr nie als plausibles Rohrprofil")
