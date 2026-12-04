@@ -1286,6 +1286,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
                 ss.ziel2_setzen(s, a.pfad)
             z = ss.ziel2_lesen(s)
             ausgabe(f"Zweites Ziel der Serversicherung: {z or '(keins eingetragen)'}")
+            if z and ss.ziel2_hinweis(s, z):
+                ausgabe(ss.ziel2_hinweis(s, z))
         elif a.befehl == "sicherungen":
             liste = ss.sicherungen(s)
             for x in liste:
