@@ -2972,11 +2972,15 @@ class Datenbank:
         """Neues Angebot mit Vorgaben aus den Einstellungen; Nummer aus dem gemeinsamen Nummernkreis (nummern.py).
         zaehler=False: die Nummer steht fest (z. B. neue Fassung 2026-00042-2), die letzte Nummer bleibt."""
         kopf = dict(kopf or {})
+        zusatz = kopf.pop("zusatz", None)       # Zusatzdaten gleich mit anlegen (C-2026-001 Paket 2a: uebergabe_id)
         automatisch = not kopf.get("nummer")
         if automatisch:
             kopf["nummer"] = nummern.neue_nummer(self, kopf.get("datum"))
         kopf = self.neuer_kopf(kopf)
         namen = [f.name for f in KOPF if f.name in kopf]
+        werte = [kopf[n] for n in namen]
+        if zusatz:
+            namen, werte = namen + ["zusatz"], werte + [json.dumps(zusatz, ensure_ascii=False)]
         zb = kopf.get("zeitbasis") or self.zeitbasis_vorgabe(kopf.get("maschine"))     # Snapshot beim Anlegen
         for versuch in range(50):
             try:
@@ -2984,7 +2988,7 @@ class Datenbank:
                     i = self.con.execute(
                         f'INSERT INTO angebote ({", ".join(namen)}, zeitbasis, angelegt, geaendert) VALUES '
                         f'({", ".join("?" * len(namen))}, ?, ?, ?)',
-                        [kopf[n] for n in namen] + [json.dumps(zb, ensure_ascii=False)] + [self._jetzt()] * 2).lastrowid
+                        werte + [json.dumps(zb, ensure_ascii=False)] + [self._jetzt()] * 2).lastrowid
                     if zaehler and not nummern.vorlaeufig(kopf["nummer"]):
                         self._einstellung_schreiben("letzte_angebotsnummer", kopf["nummer"])
                 return i
@@ -3228,14 +3232,29 @@ class Datenbank:
     def zusatz_setzen(self, angebot_id, schluessel, wert):
         """Einen Eintrag der Zusatzdaten setzen (None = entfernen); ändert 'geändert am', damit der Abgleich ihn
         mitnimmt."""
-        d = self.zusatz(angebot_id)
-        if wert is None:
-            d.pop(schluessel, None)
-        else:
-            d[schluessel] = wert
+        def setzen(d):
+            if wert is None:
+                d.pop(schluessel, None)
+            else:
+                d[schluessel] = wert
+        self.zusatz_aendern(angebot_id, setzen)
+
+    @schreibt
+    def zusatz_aendern(self, angebot_id, aendern):
+        """Zusatzdaten lesen, mit aendern(dict) im Speicher ändern und zurückschreiben, in EINER Transaktion mit
+        gesperrter Zeile (PostgreSQL FOR UPDATE): zwei Plätze, die gleichzeitig verschiedene Einträge ändern, verlieren
+        nichts mehr (C-2026-001 F-4). Ergebnis: die neuen Zusatzdaten."""
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
         with self.con:
+            r = self.con.execute(f"SELECT zusatz FROM angebote WHERE id=?{sperre}", (angebot_id,)).fetchone()
+            try:
+                d = json.loads(r[0]) if r and r[0] else {}
+            except ValueError:
+                d = {}
+            aendern(d)
             self.con.execute("UPDATE angebote SET zusatz=?, geaendert=? WHERE id=?",
                              (json.dumps(d, ensure_ascii=False) if d else None, self._jetzt(), angebot_id))
+        return d
 
     @schreibt
     def versand_setzen(self, angebot_id, liste):

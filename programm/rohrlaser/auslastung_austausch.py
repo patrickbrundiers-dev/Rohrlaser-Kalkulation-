@@ -2,7 +2,7 @@
 
 Beschreibung beider Seiten: docs/schnittstelle-auslastung.md. Austausch über Dateien in einem gemeinsamen Ordner
 (Einstellung 'auslastung_ordner', leer = Unterordner „Auslastung“ neben der Datenbank; 'auslastung_austausch' = nein
-schaltet alles ab). Kein gemeinsamer Code mit programm/rl_auslastung (Test R6), nur das Dateiformat.
+schaltet alles ab). Bis zum Modul (A-2026-005 Paket 5) nur das Dateiformat; danach gemeinsamer Kern (E-14).
 
 Richtung 1 (hier geschrieben): je Auftrag eine Datei Auftrag-<Nr>-<JJJJMMTT-HHMMSS>.csv, automatisch beim
 Beauftragen, bei jeder Änderung danach (neue Freigabe, nur wenn sich der Inhalt geändert hat) und über den Knopf

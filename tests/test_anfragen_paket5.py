@@ -154,7 +154,7 @@ zeile = next(r for r in range(seite.tabelle.rowCount()) if seite.tabelle.item(r,
 assert "überfällig" in seite.tabelle.item(zeile, 7).text()
 assert "Vormessung" in seite.tabelle.item(zeile, 2).toolTip()
 seite.waehlen(g.nr)
-assert "Vormessung:" in seite.inhalt.toPlainText() and "Antwort überfällig" in seite.kopf.text()
+assert "Vormessung:" in seite.detail_text() and "Antwort überfällig" in seite.kopf_text()
 assert not seite.k_keine.isHidden()
 ok("Seite: zuständiger Bearbeiter, Vormessung im Hintergrund, Ampel rot in der Liste und im Kopf")
 
@@ -163,7 +163,7 @@ for a in news[:2]:
     seite.waehlen(a.nr)
     assert seite.aussortieren("Werbung") is not None
 seite.waehlen(news[2].nr)
-assert "Auch diese aussortieren" in seite.inhalt.toPlainText()
+assert "Auch diese aussortieren" in seite.detail_text()
 assert seite.zaehler[ak.AUSSORTIERT].text().endswith("2")
 seite.ordner_waehlen(ak.AUSSORTIERT)
 assert seite.tabelle.rowCount() == 2 and seite.tabelle.item(0, 7).text() == "Keine Anfrage: Werbung"
