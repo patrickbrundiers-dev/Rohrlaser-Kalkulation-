@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.650", "<b>Anfragen: Werkstoff-Ausschluss, Änderungsmail und geprüfte Werte (A-2026-006, Paket P4)</b>: "
+                "<i>1.4301 (nicht 1.4571!)</i> oder <i>statt S235 jetzt 1.4301</i> ergibt 1.4301; steht nur "
+                "<i>Edelstahl</i> oder <i>Alu</i> da, wählt das Programm nicht, sondern fragt mit den passenden "
+                "Werkstoffen nach. Ändert die neueste Mail eine frühere Anfrage (<i>statt 10 jetzt 12 Stück</i>), "
+                "nennen die Hinweise den Satz. Gelesene Werte werden gegen Einheiten und Stammdaten geprüft (Länge, "
+                "ganzzahlige Menge, Menge des Sprachmodells nicht gleich einem Maß), unplausible nicht übernommen. "
+                "Neues Werkzeug <i>werkzeuge/anfrage_kennzahlen.py</i> zählt je Feld richtig, falsch-sicher, gelb, "
+                "fehlt (siehe [[anfragen_seite]]).",
+     "Anfragen: „nicht 1.4571“, nur „Edelstahl“, Änderungsmail und geprüfte Werte"],
     ["0.9.649", "<b>Zusatzarbeiten aus der Anfrage als Anforderungen (A-2026-006, Paket P3)</b>: <i>Bitte nur Pos. 2 "
                 "feuerverzinken</i> wird <i>＋ Feuerverzinken (nur Pos. 2) ?</i>, <i>optional gestrahlt</i> wird "
                 "<i>＋ Strahlen (optional) ?</i>, <i>nur MG-02 …</i> gilt nur für MG-02. RAL-Farbe, Schichtdicke und "

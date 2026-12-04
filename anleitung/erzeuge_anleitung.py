@@ -2331,6 +2331,10 @@ def kapitel_angebote(i):
             "ältere bleibt als <i>Teil (alt).stp</i> liegen, wird nicht importiert und wandert mit in den "
             "Angebotsordner. Kommt ein Nachtrag erst, wenn die Anfrage schon ein Angebot ist, sagt die Startseite "
             "<i>Nachtrag zu Angebot …</i> – dann das Angebot von Hand anpassen.",
+            "<b>Änderungsmail</b> (seit 0.9.650): Ändert die neueste Nachricht über einem zitierten Verlauf die "
+            "Anfrage (<i>bitte statt 10 jetzt 12 Stück</i>, <i>neue Zeichnung</i>, <i>bitte korrigieren</i>), steht in "
+            "den Hinweisen <i>Änderung zur früheren Anfrage: „…“ – es gelten die Angaben der neuesten Nachricht, bitte "
+            "Positionen prüfen</i>.",
             "<b>Kunde</b>: Die Absenderadresse wird mit dem Feld <i>E-Mail</i> der Kunden verglichen ([[kunden]]) – "
             "erst genau, dann nur die Domain (<i>@kunde.de</i>). Bei Freemail-Adressen (gmail, web.de, gmx …) zählt "
             "nur die genaue Adresse; passt eine Domain zu mehreren Kunden, entscheidet das Programm nicht. Mails "
@@ -7158,7 +7162,10 @@ def kapitel_optimieren(i):
             "Vorwahl nach dem EK-Einkauf. Weicht eine Vorbelegung ab, ist das Feld gelb und der Tooltip zeigt "
             "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
             "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
-            "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht.",
+            "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht. "
+            "Seit 0.9.650: ein ausgeschlossener Werkstoff zählt nicht (<i>1.4301 (nicht 1.4571!)</i>, <i>statt S235 "
+            "jetzt 1.4301</i>, <i>kein V2A</i>); steht nur die Gruppe da (<i>Material: Edelstahl</i>, <i>Alu</i>), "
+            "nennt der Hinweis <i>„Edelstahl“ nicht eindeutig (1.4301, 1.4307 …) – bitte wählen</i>.",
             "<b>Herkunft der Werte</b> (seit 0.9.647) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
             "alle gelesenen Angaben, nicht nur die geltende. Der Tooltip der Spalte <i>Erkennung</i> zeigt je Feld "
             "den geltenden Wert mit Quelle, wie sicher er ist (<i>sicher</i>, <i>bitte prüfen</i>, <i>mehrdeutig</i>, "
@@ -12420,7 +12427,10 @@ def kapitel_automatik(i):
             "<b>Kundenvorgaben</b> (Werkszeugnis 3.1, Verpackung, Lieferbedingung, Liefertermin, Toleranz, Erstmuster, "
             "Kennzeichnung, Oberfläche) und Zusatzarbeiten aus. <b>Als Angebotsentwurf anlegen</b> legt daraus ein "
             "neues Angebot an; Vorgaben und unklare Angaben stehen in der Bemerkung, Zusatzarbeiten als gelbe "
-            "Vorschläge. Eine eingefügte lange Anfrage im Fragefeld wird ebenso ausgelesen.",
+            "Vorschläge. Eine eingefügte lange Anfrage im Fragefeld wird ebenso ausgelesen. Seit 0.9.650 prüft das "
+            "Programm jeden gelesenen Wert gegen Einheiten und Stammdaten: Länge über 12,5 m, eine nicht ganzzahlige "
+            "Menge oder eine Menge des Sprachmodells, die zugleich ein Maß der Zeile ist (<i>40</i> bei <i>QR "
+            "40x40x3</i>), wird nicht übernommen; die Bemerkung nennt <i>Bitte prüfen (…): …</i>.",
             "<b>Zeichnungen und Freitext</b>: Beim Import liest das Sprachmodell Zusatzarbeiten aus Bemerkungen und "
             "Zeichnungstext (nur Namen aus dem Katalog Zusatzarbeiten, Herkunft <i>KI: …</i>) und vergleicht Außenmaß, "
             "Wandstärke, Länge und Werkstoff der Zeichnung mit der Position. Jeder Wert des Modells muss wörtlich im "

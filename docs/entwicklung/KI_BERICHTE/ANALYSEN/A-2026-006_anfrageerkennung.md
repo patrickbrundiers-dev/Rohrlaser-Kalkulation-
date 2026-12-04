@@ -369,6 +369,19 @@ Freigabe Patrick 03.12.2026: alle Empfehlungen (P0–P5, F1–F6 wie empfohlen).
   (`anfrage_befund.zusatz_befund`, Feld „zusatz“; Geometrie „nicht vom Kunden gefordert“). Positionsnummern des Kunden
   filtern nicht (unsere Positionen sind anders nummeriert), sie stehen als Umfang am Vorschlag. Test
   `tests/test_anfrage_p3.py`; Prüfskript 34 von 36 (offen W3/W4 → P4).
+- **P4** (0.9.650): Werkstoff aus Mail/Formular: ausgeschlossene Werkstoffe („nicht 1.4571“, „statt S235“, „kein V2A“,
+  `mail.AUSSCHLUSS`) zählen nicht (W3); nur eine Gruppe („Edelstahl“, „Alu“, „Baustahl“, `mail.werkstoff_gruppe`) ergibt
+  (None, Wort, Werkstoffe der Kategorie) = Rückfrage (W4). Mailverlauf strukturiert (`mail.verlauf`: neueste Nachricht,
+  Vorgänger mit Zitatkopf, Änderungs-Signal je Nachricht; `mail.aenderungsmail` → Hinweis in der Anfrage). Werte aus
+  Regeln und Sprachmodell gegen Einheiten/Stammdaten (`ki_auslesen.werte_pruefen`: Länge 1…12.500 mm, Menge ganzzahlig
+  1…100.000, KI-Menge ≠ Maß der Zeile, Profil in den Stammdaten, Werkstoff eindeutig); unplausible Werte werden
+  entfernt, Gründe in der Bemerkung des Entwurfs. Kennzahlen je Feld (`werkzeuge/anfrage_kennzahlen.py`, Referenzfälle
+  `tests/daten/a2026006_faelle.json`, 20 erfundene Fälle): richtig/falsch-sicher/gelb/fehlt/zu viel, Ende mit Fehler
+  bei falsch-sicher > 0; heute 0. Prüfskript 36 von 36. Offen nach F6: Patricks anonymisierte Fälle in dieselbe Datei;
+  die Schattenauswertung auf echten Anfragen läuft weiter lokal mit `werkzeuge/trefferquote_anfragen.py` (kein
+  Hochladen). Lernen je Feld mit Freigabe bleibt beim vorhandenen Anfrage-Lernen (Bearbeiter/Sachgebiet, Freigabe in
+  der Anfrageverwaltung); ein eigenes Lernen je Erkennungsfeld wäre ein neuer Auftrag, weil es Regeln ohne Patricks
+  Blick verändern würde.
 
 ## Anhang: Ausgabe des Prüfskripts (Stand `9cf780f`)
 

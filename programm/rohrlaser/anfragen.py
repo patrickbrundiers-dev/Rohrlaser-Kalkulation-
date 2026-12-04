@@ -787,6 +787,11 @@ def _werte(db, gelesen, mails, ordner_kunde=None, kunde_fest=False):
             erwaehnt.setdefault(name, wort)
     for name, wort in erwaehnt.items():
         hinweis.append(f"„{wort}“ erwähnt – Zusatzarbeit {name} mit „Für alle“ setzen")
+    for q in quellen[:1]:       # A-2026-006 P4: Änderungsmail – die neueste Nachricht ändert die Anfrage
+        satz = mail.aenderungsmail(q)
+        if satz:
+            hinweis.append(f"Änderung zur früheren Anfrage: „{satz}“ – es gelten die Angaben der neuesten Nachricht, "
+                           "bitte Positionen prüfen")
     if quellen:         # A-2026-006 P3: geforderte Verfahren ohne Zusatzarbeit im Katalog („lackiert RAL 9005“)
         from . import anforderungen
         kat_zeilen = [z for z in db.zeilen("zusatzarbeiten") if z.get("name") and z.get("aktiv") != "nein"]
