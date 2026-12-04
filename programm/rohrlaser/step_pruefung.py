@@ -233,6 +233,13 @@ def speicherwert(m, gewinde_vorschlag=None, jetzt=None):
         d["geprueft"] = dict(am=str(jetzt), wer="Prüfdialog „Passt“")
     if (e := erkennung(m)):     # 25.11.2026: Artikel, Revision, Stückzahl-Quelle und Status der Anfrage-Erkennung
         d["erkennung"] = e
+    try:        # A-2026-006 P1: alle Funde je Feld mit Quelle, Fundstelle und Stufe (anfrage_befund, F1: kein Schema)
+        from . import anfrage_befund
+        if (bf := anfrage_befund.speicherform(m)):
+            d["anfrage_befund"] = bf
+    except Exception:       # noqa: BLE001 – Zusatz, darf das Übernehmen nie stören
+        from . import protokoll
+        protokoll.warnung("Anfrage-Befund nicht gespeichert")
     return json.dumps(d, ensure_ascii=False)
 
 

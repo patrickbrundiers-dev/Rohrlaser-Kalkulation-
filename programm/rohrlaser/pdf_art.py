@@ -340,6 +340,7 @@ def zeichnung_zu_teilen(messwerte, zeichnungen, werkstoffe=None):
             if z.get("stueck") and "_stueck_formular" not in m:
                 m["_stueck"], m["_stueck_formular"], m["_stueck_quelle"] = int(z["stueck"]), False, \
                     f"Zeichnung {z.get('datei')} S. {z.get('seite')}"
+                m["_stueck_vorschlag"] = int(z["stueck"])    # gelesener Wert: Änderung im Prüfdialog = von Hand
                 gesetzt = True
             if z.get("werkstoff_text") and werkstoffe and m.get("_werkstoff_quelle") and step.blech(m) is None \
                     and not m["_werkstoff_quelle"].startswith("Zeichnung"):
@@ -357,7 +358,8 @@ def zeichnung_zu_teilen(messwerte, zeichnungen, werkstoffe=None):
 
 
 AUTO_FELDER = ("_stueck", "_stueck_formular", "_stueck_quelle", "_stueck_anders", "_stueck_staffel",
-               "_stueck_staffel_sicher", "_stueck_fundstelle", "_stueck_widerspruch", "_stueck_hinweis", "_stueck_vorschlag")
+               "_stueck_staffel_sicher", "_stueck_fundstelle", "_stueck_widerspruch", "_stueck_hinweis", "_stueck_vorschlag",
+               "_stueck_weg")
 
 
 def mails_vergleichen(messwerte, mails, namen, formulare=()):
@@ -382,11 +384,13 @@ def mails_vergleichen(messwerte, mails, namen, formulare=()):
         if quelle is not None:          # neueste Mail, die das Teil nennt
             w = wert(next(st for f, st, _ in je if f is quelle), ganz=True)
             m["_stueck"], m["_stueck_formular"] = w
+            m["_stueck_vorschlag"] = w[0]       # A-2026-006 P1: Vorschlag = Wert der Mail (sonst „von Hand“)
         else:
             quelle = next((f for f, st, _ in je if wert(st) == m["_stueck"]), None)
         if quelle is None:
             continue
         m["_stueck_quelle"] = quelle.get("quelle") or "der E-Mail"
+        m["_stueck_weg"] = "mail"
         anders = [f"{f.get('quelle', 'der E-Mail')[4:]}: {w}" for f, _, st in je
                   if f is not quelle and (w := wert(st)) is not None and w != m["_stueck"]]
         if anders:
@@ -404,6 +408,7 @@ def anwenden(messwerte, formulare, werkstoffe=None, ws_formular=None):
         if "_stueck_formular" in m:
             for k in AUTO_FELDER:
                 m.pop(k, None)
+        m.pop("_werkstoff_kunde", None)
         if m.pop("_werkstoff_quelle", None):
             m.pop("_werkstoff", None)
             m.pop("_werkstoff_widerspruch", None)
@@ -494,6 +499,7 @@ def kundenangabe(m, ws, quelle):
         if m["_werkstoff_vor"] and m["_werkstoff_vor"] != ws:
             m["_werkstoff_widerspruch"] = f"{auto}: {m['_werkstoff_vor']}"
     m["_werkstoff"], m["_werkstoff_quelle"] = ws, quelle
+    m["_werkstoff_kunde"] = ws          # A-2026-006 P1: gelesener Wert bleibt, auch wenn im Prüfdialog geändert
 
 
 def mail_werkstoff(messwerte, ws):
@@ -508,6 +514,7 @@ def mail_werkstoff(messwerte, ws):
             continue
         alt = m.get("_werkstoff")
         m["_werkstoff"], m["_werkstoff_auto"] = ws, "E-Mail"
+        m["_werkstoff_mail"] = ws       # A-2026-006 P1: gelesener Wert für anfrage_befund
         if alt and alt != ws:
             m["_werkstoff_widerspruch"] = f"{auto}: {alt}"
             n += 1

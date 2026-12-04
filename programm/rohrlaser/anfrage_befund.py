@@ -1,0 +1,308 @@
+"""Gemeinsames Anforderungsmodell der Anfrageerkennung (A-2026-006 Paket P1, Patrick 03.12.2026).
+
+Die vorhandenen Leser (Formular-Tabelle, Zeilen, Mail, Zeichnung, STEP-Material, EK-Vorwahl, Importprofil) bleiben
+unverändert und schreiben wie bisher ihre Felder in die Messwerte (``_stueck*``, ``_werkstoff*``, ``_revision``,
+``_zeichnung_*``). Dieser Baustein sammelt daraus **alle** Funde je Feld als :class:`Wert` mit Quelle, Fundstelle, Weg
+und Sicherheitsstufe – nichts wird verworfen – und entscheidet je Feld nach festen Quellenregeln (:data:`RANG`), welcher
+Wert gilt. Abweichende Funde stehen als Widerspruch daneben.
+
+Gespeichert wird der Befund im vorhandenen JSON ``positionen.step_merkmale`` unter ``anfrage_befund`` (F1: kein neues
+Schema, :func:`speicherform`). Ohne Qt, ohne Datenbank; die Kalkulation liest weiter die Messwerte.
+
+Stufen (Bericht 5.3): sicher, pruefen, mehrdeutig, widerspruch, fehlt, bestaetigt (von Hand).
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+
+SICHER, PRUEFEN, MEHRDEUTIG, WIDERSPRUCH, FEHLT, BESTAETIGT = (
+    "sicher", "pruefen", "mehrdeutig", "widerspruch", "fehlt", "bestaetigt")
+STUFEN = (SICHER, PRUEFEN, MEHRDEUTIG, WIDERSPRUCH, FEHLT, BESTAETIGT)
+STUFE_TEXT = {SICHER: "sicher", PRUEFEN: "bitte prüfen", MEHRDEUTIG: "mehrdeutig", WIDERSPRUCH: "Widerspruch",
+              FEHLT: "nicht erkannt", BESTAETIGT: "von Hand"}
+
+# Quellenregeln je Feld (Bericht 5.2, F2): früher in der Liste = entscheidet, Wege in einer Gruppe sind gleichrangig
+# (dann gilt der erste Fund: die Leser liefern den neuesten bzw. sicheren zuerst). „hand“ geht immer vor.
+RANG = {
+    "menge": (("hand",), ("tabelle",), ("zeile", "name", "grundnummer", "mail"), ("zeichnung",)),
+    "werkstoff": (("hand",), ("formular",), ("zeichnung",), ("mail",), ("step",), ("ek",), ("vorgabe",)),
+    "revision": (("hand",), ("importprofil",), ("dateiname",)),
+}
+
+
+def rang(feld, weg):
+    """Rang eines Wegs für ein Feld (0 = entscheidet), unbekannte Wege zuletzt."""
+    gruppen = RANG.get(feld, ())
+    return next((i for i, g in enumerate(gruppen) if weg in g), len(gruppen))
+WEG_TEXT = {"hand": "von Hand", "tabelle": "Tabelle", "zeile": "Zeile", "name": "Zeile", "grundnummer": "Grundnummer",
+            "mail": "E-Mail", "zeichnung": "Zeichnung", "formular": "Anfrageformular", "step": "STEP-Material",
+            "ek": "EK-Einkauf", "vorgabe": "Vorgabe", "importprofil": "Importprofil", "dateiname": "Dateiname",
+            "stueckliste": "Stückliste"}
+FELD_TEXT = {"menge": "Stückzahl", "werkstoff": "Werkstoff", "revision": "Revision", "staffel": "Staffel",
+             "menge_je_bg": "Stück je Baugruppe", "zeichnungstext": "Zeichnungstext"}
+_AUTO_WEG = {"STEP": "step", "EK-Einkauf": "ek", "E-Mail": "mail"}       # _werkstoff_auto → Weg
+
+
+@dataclass
+class Wert:
+    """Ein gefundener Wert, egal aus welcher Quelle."""
+    feld: str
+    wert: object                    # normalisiert (int, Werkstoff-ID, Text) oder None bei „fehlt“
+    weg: str                        # Schlüssel aus RANG/WEG_TEXT
+    stufe: str = PRUEFEN
+    quelle: str = ""                # Datei/Mail („Anfrage.pdf“, „Mail vom 03.12.“)
+    fundstelle: str = ""            # Seite/Zeile/Zitat
+    original: str = ""              # Text wie gefunden
+    grund: str = ""                 # warum diese Stufe
+    bezug: str = "position"         # position | baugruppe | satz | anfrage
+    kandidaten: tuple = ()
+
+    def kurz(self):
+        q = self.quelle or WEG_TEXT.get(self.weg, self.weg)
+        w = "–" if self.wert is None else self.wert
+        return f"{w} ({q})"
+
+
+@dataclass
+class Positionsbefund:
+    """Alle Funde je Feld einer Position; :meth:`gilt` entscheidet nach :data:`RANG`."""
+    werte: dict = field(default_factory=dict)
+
+    def neu(self, wert: Wert):
+        self.werte.setdefault(wert.feld, []).append(wert)
+        return wert
+
+    def felder(self):
+        return list(self.werte)
+
+    def gilt(self, feld) -> Wert | None:
+        """Der Wert, der gilt: von Hand vor allem, dann nach Rang der Quelle; bei gleichem Rang der erste Fund
+        (die Leser liefern den neuesten bzw. sicheren zuerst)."""
+        liste = [w for w in self.werte.get(feld, ()) if w.wert is not None]
+        if not liste:
+            return next(iter(self.werte.get(feld, ())), None)      # nur „fehlt“
+        def schluessel(i_w):
+            i, w = i_w
+            return (0 if w.stufe == BESTAETIGT else 1, rang(feld, w.weg), i)
+        return min(enumerate(liste), key=schluessel)[1]
+
+    def widersprueche(self, feld):
+        """Funde mit anderem Wert als der geltende (Widerspruch, F5: einmal bestätigen, nicht blockieren)."""
+        g = self.gilt(feld)
+        if g is None or g.wert is None:
+            return []
+        return [w for w in self.werte.get(feld, ()) if w is not g and w.wert is not None and w.wert != g.wert]
+
+    def stufe(self, feld):
+        """Gesamtstufe eines Felds: von Hand, Widerspruch (ein anderer Fund weicht ab, solange nichts von Hand
+        bestätigt ist), sonst die Stufe des geltenden Werts."""
+        g = self.gilt(feld)
+        if g is None:
+            return None
+        if g.stufe == BESTAETIGT:
+            return BESTAETIGT
+        return WIDERSPRUCH if self.widersprueche(feld) else g.stufe
+
+    def als_dict(self):
+        return {f: [_kompakt(w) for w in ws] for f, ws in self.werte.items()}
+
+    @classmethod
+    def aus_dict(cls, d):
+        b = cls()
+        for f, ws in (d or {}).items():
+            for w in ws or ():
+                if isinstance(w, dict):
+                    b.neu(Wert(feld=f, **{k: (tuple(v) if k == "kandidaten" else v) for k, v in w.items()
+                                          if k in Wert.__dataclass_fields__ and k != "feld"}))
+        return b
+
+
+def _kompakt(w):
+    d = {k: v for k, v in asdict(w).items() if k != "feld" and v not in ("", (), None, [])}
+    d.setdefault("wert", None)
+    d.setdefault("weg", w.weg)
+    if d.get("stufe") == PRUEFEN:
+        d.pop("stufe")          # Standard, spart Platz in step_merkmale
+    if d.get("bezug") == "position":
+        d.pop("bezug")
+    return d
+
+
+_QUELLE_ZAHL = re.compile(r"^(.*?):\s*(\d+)\s*$")
+
+
+def _quelle_wert(text):
+    """„Zeichnung A.pdf S. 1: 40“ → ("Zeichnung A.pdf S. 1", 40); sonst (text, None)."""
+    m = _QUELLE_ZAHL.match(str(text or "").strip())
+    return (m.group(1).strip(), int(m.group(2))) if m else (str(text or ""), None)
+
+
+def _menge_weg(m):
+    q = str(m.get("_stueck_quelle") or "")
+    if q.startswith("Zeichnung"):
+        return "zeichnung"
+    if m.get("_stueck_weg"):
+        return m["_stueck_weg"]
+    if q.startswith(("der E-Mail", "E-Mail", "Mail")) or "Mail" in q[:12]:
+        return "mail"
+    return "zeile"
+
+
+def aus_messwerte(m) -> Positionsbefund:
+    """Befund einer Position aus ihren Messwerten (Adapter für alle heutigen Wege E7–E13). Ändert m nicht."""
+    b = Positionsbefund()
+    if m.get("_saetze"):
+        return b
+    _menge(b, m)
+    _werkstoff(b, m)
+    _revision(b, m)
+    if m.get("_zeichnung_quelle"):
+        b.neu(Wert("zeichnungstext", str(m["_zeichnung_quelle"])[:300], "zeichnung", PRUEFEN,
+                   quelle=str(m["_zeichnung_quelle"])[:300], grund="Gewinde/Zusatzarbeiten als gelber Vorschlag"))
+    return b
+
+
+def _menge(b, m):
+    if "_stueck_formular" in m:
+        hand = m.get("_stueck_vorschlag") is not None and m.get("_stueck") != m.get("_stueck_vorschlag")
+        fund = str(m.get("_stueck_fundstelle") or "")
+        quelle, _, zitat = fund.partition(": ")
+        zitat = "" if zitat.strip("„“ ") == "Tabelle" else zitat         # Platzhalter der Tabellenzeile
+        if hand:
+            b.neu(Wert("menge", m.get("_stueck"), "hand", BESTAETIGT, quelle="von Hand im Prüfdialog"))
+        wert = m["_stueck_vorschlag"] if hand else m.get("_stueck")
+        stufe = SICHER if m["_stueck_formular"] else PRUEFEN
+        grund = str(m.get("_stueck_hinweis") or "")
+        b.neu(Wert("menge", wert, _menge_weg(m), stufe, quelle=quelle or str(m.get("_stueck_quelle") or ""),
+                   fundstelle=zitat.strip("„“ ") if zitat else "", original=zitat.strip("„“ ") if zitat else "",
+                   grund=grund, bezug="satz" if re.search(r"je\s+(?:satz|bg|baugruppe)", grund, re.I) else "position"))
+        for teil in str(m.get("_stueck_widerspruch") or "").split("; "):
+            q, w = _quelle_wert(teil)
+            if w is not None:
+                b.neu(Wert("menge", w, "zeile", PRUEFEN, quelle=q, grund="andere Quelle"))
+        for teil in str(m.get("_stueck_anders") or "").split("; "):
+            q, w = _quelle_wert(teil)
+            if w is not None:
+                b.neu(Wert("menge", w, "mail", PRUEFEN, quelle=q, grund="ältere Mail"))
+        q, w = _quelle_wert(m.get("_stueck_zeichnung"))
+        if w is not None:
+            b.neu(Wert("menge", w, "zeichnung", PRUEFEN, quelle=q))
+    elif m.get("_stueck_fehlt") or m.get("_stueck_hand"):    # nicht erkannt, ggf. danach von Hand eingetragen
+        if m.get("_stueck_hand"):
+            b.neu(Wert("menge", m.get("_stueck"), "hand", BESTAETIGT, quelle="von Hand im Prüfdialog"))
+        b.neu(Wert("menge", None, "mail", FEHLT, grund=str(m.get("_stueck_hinweis") or
+                                                          "in Mail/PDF keine Menge zu diesem Teil")))
+    if m.get("_stueck_je_bg"):
+        q, _, rest = str(m["_stueck_je_bg"]).partition(": ")
+        n = re.match(r"\d+", rest)
+        b.neu(Wert("menge_je_bg", int(n.group(0)) if n else rest, "stueckliste", PRUEFEN, quelle=q, original=rest,
+                   bezug="baugruppe"))
+    if m.get("_stueck_staffel"):
+        b.neu(Wert("staffel", tuple(m["_stueck_staffel"]), "zeile", SICHER if m.get("_stueck_staffel_sicher")
+                   else PRUEFEN, quelle=str(m.get("_stueck_quelle") or ""), bezug="anfrage"))
+
+
+def _werkstoff(b, m):
+    if m.get("_saetze"):
+        return
+    ws = m.get("_werkstoff")
+    kunde = m.get("_werkstoff_quelle")
+    auto = m.get("_werkstoff_auto")
+    if kunde:
+        weg = "zeichnung" if str(kunde).startswith("Zeichnung") else "formular"
+        b.neu(Wert("werkstoff", m.get("_werkstoff_kunde", ws), weg, PRUEFEN, quelle=str(kunde)))
+    elif auto:      # gelesener Wert (Mail bzw. Vorschlag STEP/EK), nicht der im Prüfdialog geänderte
+        gelesen = m.get("_werkstoff_mail") if auto == "E-Mail" else m.get("_werkstoff_vorschlag")
+        b.neu(Wert("werkstoff", gelesen or ws, _AUTO_WEG.get(auto, "vorgabe"), PRUEFEN, quelle=auto,
+                   grund=str(m.get("_werkstoff_text") or "") if auto != "E-Mail" else ""))
+    if m.get("_werkstoff_vor"):
+        a = m.get("_werkstoff_auto_vor") or ""
+        b.neu(Wert("werkstoff", m["_werkstoff_vor"], _AUTO_WEG.get(a, "vorgabe"), PRUEFEN, quelle=a,
+                   grund="Vorbelegung, Angabe des Kunden geht vor"))
+    elif m.get("_werkstoff_widerspruch"):
+        a, _, w = str(m["_werkstoff_widerspruch"]).partition(": ")
+        if w:
+            b.neu(Wert("werkstoff", w, _AUTO_WEG.get(a, "vorgabe"), PRUEFEN, quelle=a,
+                       grund="Vorbelegung, Angabe des Kunden geht vor"))
+    if m.get("_werkstoff_zeichnung"):
+        q, _, text = str(m["_werkstoff_zeichnung"]).partition(": ")
+        b.neu(Wert("werkstoff", text, "zeichnung", PRUEFEN, quelle=q, original=text,
+                   grund="Zeichnung nennt einen anderen Werkstoff"))
+    if m.get("_werkstoff_step") and not any(w.weg == "step" for w in b.werte.get("werkstoff", ())):
+        b.neu(Wert("werkstoff", m.get("_werkstoff_vorschlag"), "step", MEHRDEUTIG if not m.get("_werkstoff_vorschlag")
+                   else PRUEFEN, quelle="STEP-Material", original=str(m["_werkstoff_step"]),
+                   grund=str(m.get("_werkstoff_text") or "")))
+    regel = b.gilt("werkstoff")
+    if ws and regel is not None and regel.wert is not None and regel.wert != ws:     # im Prüfdialog anders gewählt
+        b.werte["werkstoff"].insert(0, Wert("werkstoff", ws, "hand", BESTAETIGT, quelle="von Hand im Prüfdialog"))
+
+
+def _revision(b, m):
+    if m.get("_saetze"):
+        return
+    from . import artikelnr
+    rev_datei = artikelnr.zerlegen(m.get("datei") or "").revision
+    if m.get("_revision"):
+        b.neu(Wert("revision", m["_revision"], "importprofil", SICHER, quelle="Importprofil"))
+    if rev_datei:
+        b.neu(Wert("revision", rev_datei, "dateiname", SICHER, quelle=str(m.get("datei") or "")))
+    if "Revision" in str(m.get("_stueck_hinweis") or ""):
+        for w in b.werte.get("revision", ()):
+            w.stufe, w.grund = MEHRDEUTIG, str(m["_stueck_hinweis"])
+
+
+def speicherform(m):
+    """dict für positionen.step_merkmale['anfrage_befund'] oder {} ohne Funde."""
+    b = aus_messwerte(m)
+    return b.als_dict() if b.werte else {}
+
+
+def lesen(d):
+    """Positionsbefund aus step_merkmale (dict oder JSON-Text) oder None."""
+    if isinstance(d, str):
+        from . import step_pruefung
+        d = step_pruefung.lesen(d)
+    roh = (d or {}).get("anfrage_befund") if isinstance(d, dict) else None
+    return Positionsbefund.aus_dict(roh) if roh else None
+
+
+def zeilen(b: Positionsbefund | None):
+    """Lesbare Zeilen „Feld: Wert (Quelle) – Stufe“ plus eingerückte abweichende Funde (Prüfdialog, Tooltip)."""
+    if not b:
+        return []
+    out = []
+    for f in b.felder():
+        g = b.gilt(f)
+        if g is None:
+            continue
+        st = b.stufe(f)
+        stelle = f", „{g.fundstelle}“" if g.fundstelle else ""
+        out.append(f"{FELD_TEXT.get(f, f)}: {g.kurz()}{stelle} – {STUFE_TEXT.get(st, st)}"
+                   + (f" ({g.grund})" if g.grund and st != SICHER else ""))
+        for w in b.widersprueche(f):
+            out.append(f"    abweichend: {w.kurz()}")
+    return out
+
+
+def details(b: Positionsbefund | None):
+    """Alle Funde je Feld mit Weg, Quelle, Fundstelle und Stufe (aufklappbare Einzelheiten im Prüfdialog)."""
+    if not b:
+        return ""
+    out = []
+    for f in b.felder():
+        g = b.gilt(f)
+        out.append(f"{FELD_TEXT.get(f, f)}:")
+        for w in b.werte[f]:
+            teile = [f"{'gilt' if w is g else 'Fund'}: {'–' if w.wert is None else w.wert}",
+                     WEG_TEXT.get(w.weg, w.weg), STUFE_TEXT.get(w.stufe, w.stufe)]
+            if w.quelle:
+                teile.append(f"Quelle {w.quelle}")
+            if w.fundstelle:
+                teile.append(f"„{w.fundstelle}“")
+            if w.bezug != "position":
+                teile.append(f"Bezug {w.bezug}")
+            if w.grund:
+                teile.append(w.grund)
+            out.append("  " + " · ".join(teile))
+    return "\n".join(out)

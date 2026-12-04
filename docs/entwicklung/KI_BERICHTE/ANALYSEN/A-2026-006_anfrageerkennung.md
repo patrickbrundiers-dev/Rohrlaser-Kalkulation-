@@ -336,6 +336,22 @@ Oberfläche), dann P0-3, dann P0-4, dann P1. P2–P5 nach Freigabe des Modells.
 Patrick gibt den Plan (ganz oder paketweise) und die Antworten F1–F6 frei. Danach setzt Claude P0 in kleinen
 Draft-PRs um; jeder PR bringt die betroffenen Fälle des Prüfskripts auf „ok“ und ergänzt Regressionstests.
 
+## 10. Umsetzungsstand
+
+Freigabe Patrick 03.12.2026: alle Empfehlungen (P0–P5, F1–F6 wie empfohlen).
+
+- **P0** (0.9.631, #791): Mengen, Mail-Staffel, Werkstoff-Rang, Spaltenköpfe/mehrere Tabellen, Verneinung, kein stilles
+  Kürzen. Prüfskript 32 von 36 Fällen ok (offen: Z4, W3, W4, Z5 → P2/P3).
+- **P1** (0.9.632): Baustein `programm/rohrlaser/anfrage_befund.py` wie in 5.1, Quellenregeln aus 5.2 in `RANG`
+  (gleichrangige Wege in einer Gruppe, von Hand geht immer vor). Ein Adapter `aus_messwerte` liest die heutigen Felder
+  der Leser E7–E13 (Formular-Tabelle, Zeile, Mail, Zeichnung, STEP-Material, EK-Vorwahl, Importprofil) und behält
+  jeden Fund; die Leser schreiben dazu die gelesenen Werte `_stueck_weg`, `_werkstoff_kunde` und `_werkstoff_mail`, damit
+  eine Änderung im Prüfdialog als „von Hand“ erkennbar bleibt. Gespeichert unter `step_merkmale['anfrage_befund']`
+  (F1). Prüfdialog: Tooltip der Spalte Erkennung mit Herkunft je Feld, Rechtsklick „Herkunft der Werte …“ mit
+  aufklappbaren Einzelheiten. Die Messwerte bleiben die Grundlage der Kalkulation; `gilt()` stimmt mit ihnen überein
+  (Test `tests/test_anfrage_befund.py`). Abweichung vom Plan: die Wege E14–E16 (Geometrie, Zusatzarbeiten,
+  Zeichnungshinweise) kommen mit P3 in das Modell, weil P3 die Zusatzarbeiten ohnehin als Anforderungen neu fasst.
+
 ## Anhang: Ausgabe des Prüfskripts (Stand `9cf780f`)
 
 `python werkzeuge/audit_anfrageerkennung.py --md`
