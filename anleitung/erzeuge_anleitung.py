@@ -5871,7 +5871,11 @@ def kapitel_step(i):
            "Toleranz, die Flächen links und rechts und die Rolle (Kontur, Schnittkante innen, Schnittflächenkante, "
            "Naht, Modellkante wie Rundung oder Fase). Das Prüfprotokoll zeigt, wie viele Kanten einen Datensatz haben "
            "(Ziel: alle), die Kurvenarten und Rollen, wie weit die 3D-Linie höchstens neben der echten Kontur liegt und "
-           "ob 3D-Kurve und Flächenkurve zusammenpassen. Oben je Datei steht die Zahl der Kanten laut STEP-Text gegen "
+           "ob 3D-Kurve und Flächenkurve zusammenpassen (ab 0.9.637 exakt gesucht statt an 23 festen Stellen: auch eine "
+           "kleine Beule zwischen zwei Stellen fällt auf; Schnittkanten immer exakt, Modellkanten bis zu 2 s je Körper, "
+           "danach an 23 Stellen mit Hinweis; bei über 5.000 Kanten werden die Schnittkanten trotzdem geprüft). Die "
+           "Abweichung der 3D-Linie sucht je Abschnitt die größte Stelle, statt drei Stellen zu messen. "
+           "Oben je Datei steht die Zahl der Kanten laut STEP-Text gegen "
            "die gelesenen Kanten; weicht sie ab, hat die Heilung beim Einlesen Kanten geteilt oder zusammengelegt. "
            "Nahtkanten geschlossener Flächen werden nie als Schnitt gezählt. Der Katalog ändert keinen Messwert und "
            "keinen Preis.")
@@ -7082,7 +7086,7 @@ def kapitel_optimieren(i):
             "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
             "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
             "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht.",
-            "<b>Herkunft der Werte</b> (seit 0.9.637) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
+            "<b>Herkunft der Werte</b> (seit 0.9.638) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
             "alle gelesenen Angaben, nicht nur die geltende. Der Tooltip der Spalte <i>Erkennung</i> zeigt je Feld "
             "den geltenden Wert mit Quelle, wie sicher er ist (<i>sicher</i>, <i>bitte prüfen</i>, <i>mehrdeutig</i>, "
             "<i>Widerspruch</i>, <i>nicht erkannt</i>, <i>von Hand</i>) und darunter abweichende Angaben. Rechtsklick "
