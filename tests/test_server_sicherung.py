@@ -120,7 +120,7 @@ try:
     (ablage / "STEP-Cache" / "gross.bin").write_bytes(b"x" * 1000)
     nas = tmp / "NAS" / "Rohrlaser"
     code, aus = cli("sicherungsziel", "--pfad", str(nas))
-    assert code == 0 and str(nas) in aus[-1], aus
+    assert code == 0 and any(str(nas) in z for z in aus), aus
     code, aus = cli("sicherungskennwort")
     assert code == 0 and "Sicherungskennwort gespeichert" in aus[-1], aus
     assert server.sicherungskennwort() == KW
@@ -132,11 +132,14 @@ try:
     s1 = ss.sicherungen(server)
     assert len(s1) == 1 and s1[0]["gut"] and s1[0]["anlass"] == ss.TAEGLICH, s1
     d1 = s1[0]["datei"]
-    assert d1.parent == server.daten / "Sicherung" and d1.with_suffix(".rollen.sql").exists()
-    assert "rl_ab" in d1.with_suffix(".rollen.sql").read_text(encoding="utf-8")
+    # Systemaudit SYS-016: mit Sicherungskennwort stehen die Zugänge (Prüfwerte der Passwörter) nur verschlüsselt da
+    assert d1.parent == server.daten / "Sicherung" and not d1.with_suffix(".rollen.sql").exists()
+    geheim_rollen = ss.neben(d1, ss.ROLLEN_GEHEIM)
+    assert geheim_rollen.exists() and b"rl_ab" not in geheim_rollen.read_bytes() and b"SCRAM" not in geheim_rollen.read_bytes()
+    assert "rl_ab" in ss.rollen_text(server, d1)
     if os.name != "nt":                 # nur der Eigentümer liest Daten und Prüfwerte der Passwörter
         assert (d1.parent.stat().st_mode & 0o077) == 0
-        for endung in (".pgdump", ".rollen.sql", ".json"):
+        for endung in (".pgdump", ss.ROLLEN_GEHEIM, ".json"):
             assert (d1.with_suffix(endung).stat().st_mode & 0o077) == 0, endung
     with server.verwalter_verbinden() as con:
         assert not con.execute("SELECT datname FROM pg_database WHERE datname LIKE 'rl_probe%'").fetchall()
@@ -164,7 +167,7 @@ try:
         geheim = z.read(_Z.GEHEIM_DATEI)
         assert b"PRIVATE" not in geheim and KW.encode() not in geheim
         assert set(_Z.entschluesseln(geheim, KW)) == {"ca.key", "server.key"}
-    for endung in (".pgdump", ".json", ".rollen.sql", ss.KONFIG, ".dokumente.json"):
+    for endung in (".pgdump", ".json", ss.ROLLEN_GEHEIM, ss.KONFIG, ".dokumente.json"):
         q, k = ss.neben(d1, endung), nas / ss.neben(d1, endung).name
         assert k.read_bytes() == q.read_bytes(), endung
     assert (nas / "Dokumente" / "aktuell" / "Angebote" / nr1 / "Angebot.pdf").exists()
@@ -280,6 +283,22 @@ try:
     except ss.SicherungFehler as e:
         assert "Sicherungskennwort stimmt nicht" in str(e), e
     assert sb.fingerabdruck(neu_server.ca_pem()) != sb.fingerabdruck(server.ca_pem()), "vor dem Prüfen nichts geändert"
+    # Systemaudit SYS-017: scheitert das Einspielen, sind die eben angelegten Zugänge wieder weg
+    echt_einspielen = ss._einspielen
+
+    def einspielen_kaputt(*_a, **_k):
+        raise ss.SicherungFehler("Einspielen simuliert kaputt")
+    ss._einspielen = einspielen_kaputt
+    try:
+        ss.zurueckholen(neu_server, vom_nas, melden=None, mit_ablage=False, kennwort=KW)
+        raise AssertionError("kaputtes Einspielen nicht gemeldet")
+    except ss.SicherungFehler as e:
+        assert "simuliert" in str(e), e
+    finally:
+        ss._einspielen = echt_einspielen
+    with neu_server.verwalter_verbinden() as con:
+        assert not con.execute("SELECT 1 FROM pg_roles WHERE rolname='rl_ab'").fetchone(), "Zugang trotz Abbruch angelegt"
+    ok("SYS-017: abgelehntes Zurückholen nimmt angelegte Zugänge zurück; SYS-016: Zugänge verschlüsselt, auch am NAS")
     code, aus = cli("zurueckholen", "--datei", str(vom_nas), "--mit-zertifikat", srv=neu_server)
     assert code == 0 and any("Zugänge aus der Sicherung" in z and "rl_ab" in z for z in aus), aus
     assert sb.fingerabdruck(neu_server.ca_pem()) == sb.fingerabdruck(server.ca_pem()), "alte CA übernommen"

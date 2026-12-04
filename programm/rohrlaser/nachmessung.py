@@ -17,10 +17,35 @@ ZWISCHENSTAND_S = 20        # so lange darf ein Körper laufen, bevor der Prüfd
 class Nachmessung:
     """Laufende Messung nach dem Zwischenstand: Prozess, Arbeitsordner (wird mit beenden gelöscht), Ergebnisdateien."""
 
-    def __init__(self, proz, ordner, ausgabe, netze, ergebnis):
+    def __init__(self, proz, ordner, ausgabe, netze, ergebnis, ruhe_s=None):
         self.proz, self.ordner = proz, Path(ordner)
         self.ausgabe, self.netze, self.ergebnis_json = Path(ausgabe), Path(netze), Path(ergebnis)
         self._messwerte = None
+        self.zeitlimit = False
+        self._waechter = None
+        if ruhe_s and proz is not None:
+            # Systemaudit SYS-020 (Codex-Befund #807): meldet die weiterlaufende Messung ruhe_s lang nichts, endet sie
+            self._ruhe_s, self._zuletzt = float(ruhe_s), time.monotonic()
+            proz.readyReadStandardOutput.connect(self._ausgabe)
+            self._waechter = QTimer()
+            self._waechter.setInterval(int(min(5000, max(50, self._ruhe_s * 250))))
+            self._waechter.timeout.connect(self._pruefen)
+            self._waechter.start()
+
+    def _ausgabe(self):
+        self._zuletzt = time.monotonic()
+        self.proz.readAllStandardOutput()      # nur Lebenszeichen; die Ergebnisse stehen in den Dateien
+
+    def _pruefen(self):
+        if not self.laeuft():
+            self._waechter.stop()
+        elif time.monotonic() - self._zuletzt > self._ruhe_s:
+            self._waechter.stop()
+            self.zeitlimit = True
+            self.proz.kill()
+            from . import protokoll
+            protokoll.warnung(f"STEP-Messung im Hintergrund beendet: {self._ruhe_s / 60:.0f} Minuten ohne "
+                              "Rückmeldung – nicht messbar (Zeitlimit).")
 
     def laeuft(self):
         return self.proz is not None and self.proz.state() != QProcess.NotRunning
@@ -71,6 +96,8 @@ class Nachmessung:
 
     def beenden(self):
         """Messung abbrechen, falls sie noch läuft, und den Arbeitsordner löschen."""
+        if self._waechter is not None:
+            self._waechter.stop()
         if self.laeuft():
             self.proz.kill()
             self.proz.waitForFinished(3000)

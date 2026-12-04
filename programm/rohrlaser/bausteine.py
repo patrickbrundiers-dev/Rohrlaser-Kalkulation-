@@ -12,8 +12,8 @@ gelten ohne Zutun.
 - hinweisband(text, stufe, knopf): Hinweis über die volle Breite mit optionalem Knopf
 - knopf(text, haupt, symbol): Knopf; haupt = Hauptknopf der Seite (höchstens einer je Seite)
 """
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from . import design
 
@@ -34,6 +34,69 @@ def knopf(text, haupt=False, symbol=None, klick=None):
     if klick is not None:
         k.clicked.connect(klick)
     return k
+
+
+class FlussLayout(QLayout):
+    """Layout, das seine Widgets nebeneinander setzt und bei zu wenig Breite in die nächste Zeile umbricht (z. B.
+    Chips im Kopf einer Anfrage, A-2026-004 Paket 7: nichts abgeschnitten, Seite bleibt schmal)."""
+
+    def __init__(self, parent=None, abstand=6):
+        super().__init__(parent)
+        self._teile = []
+        self._abstand = abstand
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._teile.append(item)
+
+    def count(self):
+        return len(self._teile)
+
+    def itemAt(self, i):
+        return self._teile[i] if 0 <= i < len(self._teile) else None
+
+    def takeAt(self, i):
+        return self._teile.pop(i) if 0 <= i < len(self._teile) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, breite):
+        return self._legen(QRect(0, 0, breite, 0), nur_messen=True)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._legen(rect, nur_messen=False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        groesse = QSize()
+        for item in self._teile:
+            groesse = groesse.expandedTo(item.minimumSize())
+        m = self.contentsMargins()
+        return groesse + QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _legen(self, rect, nur_messen):
+        m = self.contentsMargins()
+        r = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
+        x, y, zeile = r.x(), r.y(), 0
+        for item in self._teile:
+            w = item.widget()
+            if w is not None and w.isHidden():
+                continue
+            g = item.sizeHint()
+            if x + g.width() > r.right() + 1 and zeile > 0:
+                x, y, zeile = r.x(), y + zeile + self._abstand, 0
+            if not nur_messen:
+                item.setGeometry(QRect(QPoint(x, y), g))
+            x += g.width() + self._abstand
+            zeile = max(zeile, g.height())
+        return y + zeile - rect.y() + m.bottom()
 
 
 def chip(text, stufe="neutral", zeichen=True):
@@ -227,3 +290,204 @@ def knopfzeile(*knoepfe, rechts=True):
     for k in knoepfe:
         zeile.addWidget(k)
     return w
+
+
+# ---------------------------------------------------------------- A-2026-004 Paket 3 (Freigabe Patrick 03.12.2026)
+# Allgemeine Bausteine für Listen-Seiten (zuerst die Anfrageverwaltung): Ansichtsnavigation, Filter als Chips,
+# Leerzustand und „Weitere Aktionen ▾“. Wie oben: Aussehen nur über Objektnamen (stil.py), keine eigenen Farben.
+
+def ansichtsliste(gruppen, bei_wahl=None):
+    """Ansichtsnavigation links neben einer Liste: Gruppen (Titel, nicht wählbar) mit Einträgen und Zähler rechts.
+    gruppen = [(Gruppentitel, [(Schlüssel, Text), …]), …]; bei_wahl(schluessel) beim Wechsel durch den Benutzer.
+    Ergebnis: QTreeWidget (Objektname ansichtsliste) mit
+    - zahl(schluessel, n, stufe="neutral"): Zähler setzen; Stufe warnung/fehler färbt ihn und setzt das Zeichen davor
+    - waehlen(schluessel): Eintrag wählen, ohne bei_wahl auszulösen
+    - gewaehlt() -> Schlüssel oder None
+    - eintraege {Schlüssel: QTreeWidgetItem} und schluessel() in Anzeigereihenfolge"""
+    from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTreeWidget, QTreeWidgetItem
+
+    from . import stil
+    baum = QTreeWidget()
+    baum.setObjectName("ansichtsliste")
+    baum.setColumnCount(2)
+    baum.setHeaderHidden(True)
+    baum.setRootIsDecorated(False)
+    baum.setIndentation(0)
+    baum.setItemsExpandable(False)
+    baum.setSelectionMode(QAbstractItemView.SingleSelection)
+    baum.setFocusPolicy(Qt.StrongFocus)
+    baum.header().setStretchLastSection(False)
+    baum.header().setSectionResizeMode(0, QHeaderView.Stretch)
+    baum.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+    baum.eintraege = {}
+    baum._still = False
+    for titel, eintraege in gruppen:
+        g = QTreeWidgetItem([titel, ""])
+        g.setFlags(Qt.ItemIsEnabled)
+        f = g.font(0)
+        f.setBold(True)
+        f.setPointSizeF(max(7.0, f.pointSizeF() - 1))
+        g.setFont(0, f)
+        g.setForeground(0, stil.farbe(design.TEXT_GRAU))
+        g.setData(0, Qt.UserRole, None)
+        baum.addTopLevelItem(g)
+        for key, text in eintraege:
+            it = QTreeWidgetItem(g, [text, ""])
+            it.setData(0, Qt.UserRole, key)
+            it.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
+            baum.eintraege[key] = it
+        g.setExpanded(True)
+
+    def zahl(key, n, stufe="neutral"):
+        it = baum.eintraege.get(key)
+        if it is None:
+            return
+        stufe_ = _stufe(stufe)
+        z = design.CHIPS[stufe_][2] if stufe_ in ("warnung", "fehler") and n else ""
+        it.setText(1, f"{z} {n}".strip() if n is not None else "")
+        it.setForeground(1, stil.farbe(design.CHIPS[stufe_][0] if z else design.TEXT_GRAU))
+        it.setData(1, Qt.UserRole, stufe_)
+
+    def waehlen(key):
+        it = baum.eintraege.get(key)
+        baum._still = True
+        try:
+            if it is None:
+                baum.clearSelection()
+                baum.setCurrentItem(None)
+            else:
+                baum.setCurrentItem(it)
+        finally:
+            baum._still = False
+
+    def gewaehlt():
+        it = baum.currentItem()
+        return it.data(0, Qt.UserRole) if it is not None and it.isSelected() else None
+
+    def _gewechselt(neu, _alt):
+        if baum._still or neu is None or neu.data(0, Qt.UserRole) is None:
+            return
+        if bei_wahl is not None:
+            bei_wahl(neu.data(0, Qt.UserRole))
+    baum.currentItemChanged.connect(_gewechselt)
+    baum.zahl, baum.waehlen, baum.gewaehlt = zahl, waehlen, gewaehlt
+    baum.schluessel = lambda: list(baum.eintraege)
+    return baum
+
+
+def filterchip(text, entfernen=None):
+    """Ein aktiver Filter als Chip mit ✕ (Tooltip „Filter entfernen“). entfernen() beim Klick auf ✕.
+    Ergebnis: QFrame (Objektname filterchip) mit .text (QLabel) und .weg (QToolButton)."""
+    from PySide6.QtWidgets import QToolButton
+    rahmen = QFrame()
+    rahmen.setObjectName("filterchip")
+    rahmen.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+    zeile = QHBoxLayout(rahmen)
+    zeile.setContentsMargins(design.ABSTAND_KLEIN + 2, 0, 2, 0)
+    zeile.setSpacing(2)
+    rahmen.text = QLabel(text)
+    rahmen.weg = QToolButton()
+    rahmen.weg.setObjectName("filterchip_weg")
+    rahmen.weg.setText("✕")
+    rahmen.weg.setAutoRaise(True)
+    rahmen.weg.setToolTip(f"Filter entfernen: {text}")
+    rahmen.weg.setAccessibleName(f"Filter entfernen: {text}")
+    if entfernen is not None:
+        rahmen.weg.clicked.connect(lambda: entfernen())
+    zeile.addWidget(rahmen.text)
+    zeile.addWidget(rahmen.weg)
+    return rahmen
+
+
+def chipzeile(alle_zuruecksetzen=None):
+    """Zeile der aktiven Filter-Chips mit „Alle zurücksetzen“ am Ende; ohne aktive Filter ausgeblendet.
+    Ergebnis: QWidget (Objektname chipzeile) mit
+    - setzen([(Schlüssel, Text, entfernen), …]): Chips neu aufbauen (entfernen() je Chip beim ✕)
+    - chips {Schlüssel: filterchip} und .zurueck (QPushButton, flach)"""
+    w = QWidget()
+    w.setObjectName("chipzeile")
+    zeile = QHBoxLayout(w)
+    zeile.setContentsMargins(0, 0, 0, 0)
+    zeile.setSpacing(design.ABSTAND_KLEIN)
+    w.chips = {}
+    w.zurueck = QPushButton("Alle zurücksetzen")
+    w.zurueck.setFlat(True)
+    w.zurueck.setObjectName("verweisknopf")
+    if alle_zuruecksetzen is not None:
+        w.zurueck.clicked.connect(lambda: alle_zuruecksetzen())
+    zeile.addWidget(w.zurueck)
+    zeile.addStretch(1)
+
+    def setzen(eintraege):
+        for c in w.chips.values():
+            zeile.removeWidget(c)
+            c.deleteLater()
+        w.chips = {}
+        for i, (key, text, entfernen) in enumerate(eintraege):
+            c = filterchip(text, entfernen)
+            zeile.insertWidget(i, c)
+            w.chips[key] = c
+        w.zurueck.setVisible(len(w.chips) > 1)
+        w.setVisible(bool(w.chips))
+    w.setzen = setzen
+    w.setVisible(False)
+    return w
+
+
+def leerzustand(text, knopf_text="", klick=None):
+    """Leere Liste oder Ansicht: ruhiger Text in der Mitte, optional ein Knopf darunter (z. B. „Filter
+    zurücksetzen“). Ergebnis: QFrame (Objektname leerzustand) mit .text (QLabel), .knopf und setzen(text, knopf_text)."""
+    rahmen = QFrame()
+    rahmen.setObjectName("leerzustand")
+    v = QVBoxLayout(rahmen)
+    v.setContentsMargins(design.ABSTAND_GROSS, design.ABSTAND_GROSS * 2, design.ABSTAND_GROSS, design.ABSTAND_GROSS)
+    v.setSpacing(design.ABSTAND)
+    v.addStretch(1)
+    rahmen.text = QLabel(text)
+    rahmen.text.setObjectName("nebentext")
+    rahmen.text.setAlignment(Qt.AlignCenter)
+    rahmen.text.setWordWrap(True)
+    v.addWidget(rahmen.text)
+    rahmen.knopf = knopf(knopf_text or " ", klick=klick)
+    rahmen.knopf.setVisible(bool(knopf_text))
+    v.addWidget(rahmen.knopf, 0, Qt.AlignHCenter)
+    v.addStretch(2)
+
+    def setzen(text_, knopf_text_=""):
+        rahmen.text.setText(text_)
+        rahmen.knopf.setText(knopf_text_ or " ")
+        rahmen.knopf.setVisible(bool(knopf_text_))
+    rahmen.setzen = setzen
+    return rahmen
+
+
+def aktionsmenue(eintraege, text="Weitere Aktionen"):
+    """Knopf „Weitere Aktionen ▾“ mit Menü. eintraege = [(Schlüssel, Text, klick, gefaehrlich), …]; None = Trennlinie.
+    Gefährliche Einträge (z. B. Löschen …) stehen mit Trennlinie abgesetzt am Ende. Der Knopf ist ausgeblendet, wenn
+    kein Eintrag sichtbar ist (aktualisieren() nach setVisible einzelner Einträge).
+    Ergebnis: QPushButton (Objektname weitere) mit .menue (QMenu), .aktionen {Schlüssel: QAction}, aktualisieren()."""
+    from PySide6.QtWidgets import QMenu
+    k = QPushButton(f"{text} ▾")
+    k.setObjectName("weitere")
+    k.menue = QMenu(k)
+    k.menue.setObjectName("aktionsmenue")
+    k.aktionen = {}
+    normal = [e for e in eintraege if e is None or not (len(e) > 3 and e[3])]
+    gefahr = [e for e in eintraege if e is not None and len(e) > 3 and e[3]]
+    for e in normal + ([None] if gefahr and normal else []) + gefahr:
+        if e is None:
+            k.menue.addSeparator()
+            continue
+        key, t, klick = e[0], e[1], e[2]
+        a = k.menue.addAction(t)
+        a.setObjectName("aktion_" + key)
+        a.setProperty("gefaehrlich", bool(len(e) > 3 and e[3]))
+        if klick is not None:
+            a.triggered.connect(lambda _=False, f=klick: f())
+        k.aktionen[key] = a
+    k.setMenu(k.menue)
+
+    def aktualisieren():
+        k.setVisible(any(a.isVisible() for a in k.aktionen.values()))
+    k.aktualisieren = aktualisieren
+    return k
