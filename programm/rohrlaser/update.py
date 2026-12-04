@@ -998,13 +998,15 @@ def einspielen(ordner, online, plan, neu_ordner):
 
     journal = ordner / ARBEITSORDNER / JOURNAL
     _journal_schreiben(journal, dict(alt=alt.name, neu=list(plan["neu"]), weg=list(plan["weg"]),
-                                     vorher={rel: (ordner / rel).exists() for rel in plan["neu"]}))
+                                     vorher={rel: (ordner / rel).exists() for rel in plan["neu"]},
+                                     liste_vorher={n: (ordner / n).is_file() for n in (DATEILISTE, SIGNATUR)}))
+    liste_vorher = {n: (ordner / n).is_file() for n in (DATEILISTE, SIGNATUR)}
     try:
         for rel in plan["neu"]:
             ziel = ordner / rel
             getan.append([ziel, wegschieben(ziel), True])
             ziel.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(neu_ordner / online["dateien"][rel]["sha256"], ziel)
+            _kopieren_fest(neu_ordner / online["dateien"][rel]["sha256"], ziel)
         for rel in plan["weg"]:
             ziel = ordner / rel
             getan.append([ziel, wegschieben(ziel), False])
@@ -1014,13 +1016,13 @@ def einspielen(ordner, online, plan, neu_ordner):
                 shutil.copyfile(ordner / name, alt / name)
         tmp = ordner / (DATEILISTE + ".neu")
         roh = getattr(online, "roh", None)
-        if roh:
-            tmp.write_bytes(roh)
-        else:
-            tmp.write_text(json.dumps(online, indent=1, ensure_ascii=False), encoding="utf-8")
+        with open(tmp, "wb") as f:
+            f.write(roh if roh else json.dumps(online, indent=1, ensure_ascii=False).encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, ordner / DATEILISTE)
         _signatur_ablegen(ordner, getattr(online, "signatur", None) if roh else None)
-    except OSError as e:
+    except BaseException as e:      # jeder Abbruch (auch Strg+C, Speicher, Programmfehler) stellt zurück (SYS-018)
         fehler = []
         for ziel, b, angelegt in reversed(getan):
             try:
@@ -1030,8 +1032,14 @@ def einspielen(ordner, online, plan, neu_ordner):
                     _zurueck(b, ziel)
             except OSError as e2:
                 fehler.append(f"{ziel}: {e2}")
+        fehler += _liste_zurueck(ordner, alt, liste_vorher)     # Dateiliste + Signatur passend zu den alten Dateien
         if not fehler:
             journal.unlink(missing_ok=True)     # vollständig zurückgestellt; sonst versucht es der nächste Start
+        if not isinstance(e, OSError):
+            if fehler:
+                raise UpdateFehler(f"Update abgebrochen ({type(e).__name__}: {e}). Nicht zurückgestellt (aus {alt} "
+                                   "von Hand zurückkopieren):\n" + "\n".join(fehler)) from e
+            raise
         datei = getattr(e, "filename", "") or ""
         text = f"Die Datei {datei} lässt sich nicht austauschen: {e}"
         if fehler:
@@ -1049,6 +1057,34 @@ def einspielen(ordner, online, plan, neu_ordner):
     return alt
 
 
+def _kopieren_fest(quelle, ziel):
+    """Datei kopieren und auf den Datenträger schreiben lassen (fsync), bevor das Journal gelöscht wird: ein
+    Stromausfall kurz nach dem Update hinterlässt so keine halben Programmdateien ohne Rückweg (Systemaudit SYS-018)."""
+    shutil.copyfile(quelle, ziel)
+    with open(ziel, "rb+") as f:
+        os.fsync(f.fileno())
+
+
+def _liste_zurueck(ordner, alt, vorher):
+    """Beim Zurückstellen eines Austauschs: Dateiliste und Signatur wieder in den Stand vor dem Update (Codex-Befund
+    #806: sonst alte Programmdateien mit neuer Dateiliste und alter Signatur, die Echtheitsprüfung schlägt an). Liegt
+    eine Sicherung in alt, kommt sie zurück; gab es die Datei vorher nicht, wird die neue gelöscht; sonst ist die
+    vorhandene noch die alte. Ergebnis: Fehlerliste."""
+    fehler = []
+    for name in (DATEILISTE, SIGNATUR):
+        ziel, b = Path(ordner) / name, Path(alt) / name
+        try:
+            if b.is_file():
+                tmp = ziel.with_name(name + ".zurueck")
+                shutil.copyfile(b, tmp)
+                os.replace(tmp, ziel)
+            elif not vorher.get(name, True) and ziel.is_file():
+                ziel.unlink()
+        except OSError as e:
+            fehler.append(f"{name}: {e}")
+    return fehler
+
+
 def _journal_schreiben(pfad, daten):
     pfad.parent.mkdir(parents=True, exist_ok=True)
     tmp = pfad.with_name(pfad.name + ".neu")
@@ -1062,7 +1098,7 @@ def _journal_schreiben(pfad, daten):
 def nach_absturz(ordner):
     """Beim Start vor allem anderen: Steht noch ein Journal in _update, wurde ein Austausch unterbrochen (Absturz,
     Stromausfall, Programm beendet). Dann jede schon verschobene alte Datei zurück an ihren Platz und neu angelegte
-    Dateien weg; die Dateiliste ist noch die alte. Ergebnis: None (nichts zu tun) oder Liste der Fehler ([] = alles
+    Dateien weg, Dateiliste und Signatur wie vorher. Ergebnis: None (nichts zu tun) oder Liste der Fehler ([] = alles
     zurückgestellt). Bei Fehlern bleibt das Journal für den nächsten Start stehen."""
     ordner = Path(ordner)
     journal = ordner / ARBEITSORDNER / JOURNAL
@@ -1087,6 +1123,7 @@ def nach_absturz(ordner):
                 ziel.unlink()                           # vorher gab es sie nicht: neue Datei wieder weg
         except OSError as e:
             fehler.append(f"{rel}: {e}")
+    fehler += _liste_zurueck(ordner, alt, dict(j.get("liste_vorher") or {}))
     if not fehler:
         journal.unlink(missing_ok=True)
     return fehler

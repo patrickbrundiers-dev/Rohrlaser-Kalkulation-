@@ -27,7 +27,6 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtCore import QUrl  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 import mail_testdateien  # noqa: E402
@@ -242,12 +241,12 @@ pb.uebernehmen(next(y for y in pb.alle() if y.nr == nr["Anfrage Halter"]))
 seite.neu_laden()
 seite.ordner_waehlen("neu")
 seite.waehlen(nr["Anfrage Winkel"])
-assert "Nächste Aktion:</b> Übernehmen oder zuweisen" in seite.kopf.text(), seite.kopf.text()
+assert "Nächste Aktion: Übernehmen oder zuweisen" in seite.kopf_text(), seite.kopf_text()
 assert seite.k_warten.isVisibleTo(seite) and seite.k_abwesend.isEnabled()
 seite.warten_setzen("intern", T(2026, 12, 11), "Preis Biegen klären")
 a = seite.akte(nr["Anfrage Winkel"])
 assert a.stand["warten"]["art"] == "intern" and a.stand["warten"]["von"] == "MK"
-assert "Wartet:</b> wartet intern (Preis Biegen klären)" in seite.kopf.text() and "weiter:" in seite.kopf.text()
+assert "Wartet: wartet intern (Preis Biegen klären)" in seite.kopf_text() and "weiter" in seite.schritt_aktionen()
 status = next(seite.tabelle.item(r, 7) for r in range(seite.tabelle.rowCount())
               if seite.tabelle.item(r, 0).text() == a.nr)
 assert "wartet intern" in status.text() and "Wartet: wartet intern" in status.toolTip(), (status.text(),
@@ -256,8 +255,8 @@ seite.schnell["warten"].setChecked(True)
 seite.liste_fuellen()
 assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 0).text() == a.nr
 seite.schnell["warten"].setChecked(False)
-seite._link(QUrl("weiter:"))                 # Link „Warten beenden“ im Kopf
-assert not seite.akte(a.nr).stand["warten"] and "Nächste Aktion" in seite.kopf.text()
+seite.schritt_knoepfe["weiter"].click()      # Knopf „Warten beenden“ im Band „Nächster Schritt“
+assert not seite.akte(a.nr).stand["warten"] and "Nächste Aktion" in seite.kopf_text()
 seite.ordner_waehlen("meine")
 assert seite.tabelle.rowCount() == 0
 assert seite.abwesenheit_setzen("PB", datetime.date.today(), datetime.date.today() + datetime.timedelta(days=2),
@@ -266,7 +265,7 @@ assert seite.vertreten() == {"PB"}
 assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 0).text() == nr["Anfrage Halter"]
 assert "meine" in seite.zaehler and seite.zaehler["meine"].text().endswith("1"), seite.zaehler["meine"].text()
 seite.waehlen(nr["Anfrage Halter"])
-assert "MK (Vertretung für PB)" in seite.kopf.text(), seite.kopf.text()
+assert "MK (Vertretung für PB)" in seite.kopf_text(), seite.kopf_text()
 assert seite.abwesenheit_setzen("PB") and seite.vertreten() == set()
 ok("A5 Programm: Kopfzeile nächste Aktion/Wartet, Warten setzen und beenden, Schnellfilter „Wartet“, Status in der "
    "Liste; Abwesenheit mit Vertretung: Anfrage des Kollegen unter „Meine“ und im Zähler")

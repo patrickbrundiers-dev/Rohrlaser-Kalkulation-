@@ -86,7 +86,12 @@
 | TP-4.6 | Inspektor | Zeile „Darstellung: höchstens x mm neben der exakten Kurve“ |
 | TP-4.7 | Schneidfolge eines Prüfangebots | unverändert (`test_regression_ergebnisse`) |
 
-### Paket 5 – Endenerkennung (tests/test_step_enden_grenzfaelle.py (neu), Generator tests/erzeuge_enden_grenzfaelle.py (neu))
+### Paket 5 – Endenerkennung
+
+Ergebnis 03.12.2026 (E01–E14 + S03/S07/S08/T09, je 7 Lagen bis 10⁶ mm verschoben, 126 Lagen): alle grün, keine
+Endenkorrektur (P5b) nötig. Der Querschnittswechsel E10 wird als Drehteil erkannt, nicht als Rohrprofil.
+
+#### Testfälle (tests/test_step_enden_grenzfaelle.py, Generator tests/erzeuge_enden_grenzfaelle.py)
 
 Neue Prüfteile (Sollwerte aus der Konstruktion: Länge, Endform, Gehrung, Schnittlänge je Ende, Konturen, Ende A):
 
@@ -94,11 +99,11 @@ Neue Prüfteile (Sollwerte aus der Konstruktion: Länge, Endform, Gehrung, Schni
 |---|---|---|
 | TP-5.1 | QR40×3, L 1000, beide Enden Gehrung 30°, Flächen gleich (symmetrisch) | Ende A stabil in allen Lagen (Schwerpunkt-/Datei-Regel), Maße gleich |
 | TP-5.2 | wie 5.1, ein Ende 30,0°, anderes 30,05° (Flächen innerhalb 1e-4) | Ende A in allen Lagen gleich **oder** Vertrauen „unsicher“ (nach P5b); Maße gleich |
-| TP-5.3 | zwei verschiedene komplexe Enden (Sattel R30 / Fischmaul R24) | Ende A = größere Endfläche, alle Lagen gleich |
+| TP-5.3 | zwei verschiedene komplexe Enden (Sattel R30 / Fischmaul R24; umgesetzt an RR 42,4×2, weil R24 an RR 48,3 Grate stehen ließe) | Ende A = größere Endfläche, alle Lagen gleich |
 | TP-5.4 | sehr kurz: RR42×2, L 20 mit Gehrung 45° | Länge, Endform korrekt; nicht „nicht messbar“ |
 | TP-5.5 | sehr kurzer Endabschnitt: Ausklinkung 2 mm tief | gehört zu Ende A |
 | TP-5.6 | Gehrung 0,5° und 1° | als Gehrung mit Winkel ± 0,05°; Schnittlänge Soll aus Konstruktion |
-| TP-5.7 | Gehrung 89,5° (fast tangential am RR) | Endform plausibel oder „prüfen“, nie falscher Winkel ohne Hinweis |
+| TP-5.7 | steile Gehrung am RR (umgesetzt mit 80° an RR 60,3: Schnitt 342 mm lang; 89,5° ergäbe einen Schnitt über 6,9 m) | Endform plausibel oder „prüfen“, nie falscher Winkel ohne Hinweis |
 | TP-5.8 | zwei Schnittflächen 0,03 mm und 0,08 mm vom Ende | Zuordnung nach `ENDE_A_TOL` = 0,05 dokumentiert, Lagen gleich |
 | TP-5.9 | Sattel + Gehrung, Fischmaul + Bohrung + Langloch, Fase am Ende, zweiachsige Schräge | wie S03/S08/T09/S07, zusätzlich in festen Lagen |
 | TP-5.10 | Kegelrohr, Rohr mit Querschnittswechsel (Absatz) | nie „plausibel“, Hinweis |
