@@ -599,6 +599,8 @@ UMFANG_TEXT = {
     "lesen_beschleunigt": (EINSCHRAENKUNG, "Einlesen beschleunigt: ohne Prüfung sich kreuzender Kanten"),
     "lesen_rueckfall": (HINWEIS, "ohne Baugruppenstruktur gelesen (Rückfall auf den einfachen Leser)"),
     "kurve_2d3d_ausgelassen": (EINSCHRAENKUNG, "3D-Kurve gegen Flächenkurve nicht geprüft"),
+    "kurve_2d3d_stichprobe": (EINSCHRAENKUNG, "3D-Kurve gegen Flächenkurve an Schnittkanten nur an 23 Stellen geprüft"),
+    "kurve_2d3d_stichprobe_modell": (HINWEIS, "3D-Kurve gegen Flächenkurve an Modellkanten nur an 23 Stellen geprüft"),
     "kanten_ohne_datensatz": (EINSCHRAENKUNG, "Kanten ohne Datensatz im Kantenkatalog"),
     "reparatur_ausgelassen": (EINSCHRAENKUNG, f"keine Reparatur-Probe (über {REPARATUR_FLAECHEN_MAX} Flächen)"),
     "fehlerarten_gekuerzt": (HINWEIS, f"Fehlerarten nur für die ersten {FEHLER_FLAECHEN_MAX} ungültigen Flächen bestimmt"),
@@ -627,9 +629,20 @@ def pruefumfang(q, profil=None, netzbegrenzt=False):
     k = q.get("kantenkatalog")
     if k:
         if k.get("pruefung_2d3d") is False:
-            dazu("kurve_2d3d_ausgelassen", k.get("kanten"),
+            n = k.get("ungeprueft_2d3d", k.get("kanten"))
+            dazu("kurve_2d3d_ausgelassen", n,
+                 f"3D-Kurve gegen Flächenkurve an {n} Modellkante(n) nicht geprüft ({k.get('kanten')} Kanten, alle "
+                 f"Kanten bis {_max_kanten_2d3d()}; Schnittkanten immer geprüft)" if "ungeprueft_2d3d" in k else
                  f"3D-Kurve gegen Flächenkurve nicht geprüft ({k.get('kanten')} Kanten, Prüfung bis "
                  f"{_max_kanten_2d3d()} Kanten)")
+        if k.get("stichprobe_schnitt"):
+            dazu("kurve_2d3d_stichprobe", k["stichprobe_schnitt"],
+                 f"3D-Kurve gegen Flächenkurve an {k['stichprobe_schnitt']} Schnittkante(n) nur an 23 Stellen geprüft "
+                 "(exakte Suche nicht möglich)")
+        if k.get("stichprobe_modell"):
+            dazu("kurve_2d3d_stichprobe_modell", k["stichprobe_modell"],
+                 f"3D-Kurve gegen Flächenkurve an {k['stichprobe_modell']} Modellkante(n) nur an 23 Stellen geprüft "
+                 "(Zeitbudget oder exakte Suche nicht möglich)")
         if k.get("ausnahmen") or (k.get("mit_datensatz") or 0) < (k.get("kanten") or 0):
             dazu("kanten_ohne_datensatz", (k.get("kanten") or 0) - (k.get("mit_datensatz") or 0))
     elif q.get("eingelesen") != "Flächenmodell offen":
