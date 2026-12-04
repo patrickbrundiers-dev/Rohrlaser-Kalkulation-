@@ -4858,27 +4858,44 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                                         mehrmenge), regelkatalog.laden(self.db))
 
     def _freigabe_roh(self, summen, zeilen, preis_abweichung, veraltet, kundennr, spaeter, mehrmenge=False):
-        return rechnen.freigabe_punkte(
-            self.kopf, self.positionen, self.pos_modell.status, self.stand_optimierung(), summen, veraltet,
-            gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")),
-                                                            self.positionen, self.k)), kalk_zeilen=zeilen,
-            kunde=(self.db.kunde(kundennr) or {}) if kundennr else None, preis_abweichung=preis_abweichung,
-            mindestmarge=self.db.einstellung("mindestmarge") or 0,
-            admin=bool(getattr(self.f, "bereich", None) and self.f.bereich.admin),
-            laser_hinweise=rechnen.laser_hinweise(self.positionen, self.k)
-            + rechnen.teuerung_hinweise(self.positionen, self.k),
-            staffel_widersprueche=self._staffel_widersprueche(zeilen),
-            plausibel=plausibel.punkte(self.positionen, zeilen, summen, self.k, self._preis_vergleich(),
-                                       getattr(self, "_preis_fein_cache", None))
-            + self._wiederholteil_punkte() + self._teure_punkte(summen, spaeter, zeilen)
-            + self._freigabe_punkte(summen)
-            + self._normteil_punkte() + self._lieferzeit_punkte() + self._einsicht_punkte()
-            + self._preisluecke_punkte() + self._preisalter_punkte() + self._mehrmenge_punkte(zeilen, mehrmenge)
-            + self._angebotsregel_punkte() + self._herkunft_punkte(zeilen) + self._gravur_kunde_punkte()
-            + self._teilbestell_punkte(zeilen, mehrmenge) + self._material_punkte() + self._bestellpreis_punkte()
-            + self._spiegel_punkte() + self._kalk_mehr_punkte(zeilen)
-            + self._angebot_mehr_punkte(zeilen, summen) + self._maschine_punkte()
-            + self._verbinder_punkte())
+        # Supportpaket 04.12.2026 (Angebots-Check nach Pause 5–9 s bei 57 Positionen, ohne erkennbaren Schritt): jeder
+        # Teil des Checks als eigener Abschnitt im Zeitwächter, damit das nächste Supportpaket den langsamen zeigt;
+        # Reihenfolge und Ergebnis wie bisher
+        def teil(name, fn, *args):
+            with tempo.abschnitt("Check: " + name, FEIN):
+                return fn(*args)
+        kunde = teil("Kunde lesen", lambda: (self.db.kunde(kundennr) or {}) if kundennr else None)
+        gueltig = teil("Gültigkeit", lambda: gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(
+            dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")), self.positionen, self.k)))
+        laser = teil("Laserhinweise", lambda: rechnen.laser_hinweise(self.positionen, self.k)
+                     + rechnen.teuerung_hinweise(self.positionen, self.k))
+        staffel = teil("Staffelpreise", self._staffel_widersprueche, zeilen)
+        plaus = teil("Plausibilität", lambda: plausibel.punkte(self.positionen, zeilen, summen, self.k,
+                                                                self._preis_vergleich(),
+                                                                getattr(self, "_preis_fein_cache", None)))
+        plaus += teil("Wiederholteile", self._wiederholteil_punkte)
+        plaus += self._teure_punkte(summen, spaeter, zeilen)
+        for name, fn, args in (
+                ("Freigabe", self._freigabe_punkte, (summen,)), ("Normteile", self._normteil_punkte, ()),
+                ("Lieferzeit", self._lieferzeit_punkte, ()), ("Einsichten", self._einsicht_punkte, ()),
+                ("Preislücke", self._preisluecke_punkte, ()), ("Preisalter", self._preisalter_punkte, ()),
+                ("Mehrmenge", self._mehrmenge_punkte, (zeilen, mehrmenge)),
+                ("Angebotsregeln", self._angebotsregel_punkte, ()), ("Herkunft", self._herkunft_punkte, (zeilen,)),
+                ("Gravur Kunde", self._gravur_kunde_punkte, ()),
+                ("Teilbestellung", self._teilbestell_punkte, (zeilen, mehrmenge)),
+                ("Material", self._material_punkte, ()), ("Bestellpreis", self._bestellpreis_punkte, ()),
+                ("Spiegelteile", self._spiegel_punkte, ()), ("Kalkulation mehr", self._kalk_mehr_punkte, (zeilen,)),
+                ("Angebot mehr", self._angebot_mehr_punkte, (zeilen, summen)),
+                ("Maschine je Position", self._maschine_punkte, ()), ("Verbinder", self._verbinder_punkte, ())):
+            plaus += teil(name, fn, *args)
+        mindestmarge = self.db.einstellung("mindestmarge") or 0
+        with tempo.abschnitt("Check: Punkte zusammenstellen", FEIN):
+            return rechnen.freigabe_punkte(
+                self.kopf, self.positionen, self.pos_modell.status, self.stand_optimierung(), summen, veraltet,
+                gueltig, kalk_zeilen=zeilen, kunde=kunde, preis_abweichung=preis_abweichung,
+                mindestmarge=mindestmarge,
+                admin=bool(getattr(self.f, "bereich", None) and self.f.bereich.admin),
+                laser_hinweise=laser, staffel_widersprueche=staffel, plausibel=plaus)
 
     def _laserzeit_band_text(self, minuten):
         """D2 MACH-012: Bandbreite der Laserzeit aus der Nachkalkulation dieser Maschine als zweite Zeile der Kachel

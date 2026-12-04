@@ -30,56 +30,94 @@ def _png(pix):
 class AkteMixin:
     # ------------------------------------------------------------------ Daten
     def akte_bilder(self):
-        """{Positions-ID: PNG} der 3D-Ansicht je Position (schräg von vorn oben wie die Vorschau im Viewer)."""
-        from .ansicht3d import entpacken, vorschaubild
+        """{Positions-ID: PNG} der 3D-Ansicht je Position (schräg von vorn oben wie die Vorschau im Viewer).
+        Supportpaket 04.12.2026 (Ausgaben → Angebotsdokument erstellen: 10–12 s und je Aufruf rund 500 MB mehr
+        Arbeitsspeicher bei 42 Positionen): jedes Bild wird nur einmal je geöffnetem Angebot gezeichnet und gemerkt,
+        solange Netz bzw. Rohrmodell und Farben der Position gleich bleiben; ändert sich etwas, wird es neu gezeichnet."""
+        import hashlib
+
+        from .ansicht3d import entpacken, flaechen_farben, vorschaubild
         try:
             netze = self.db.netze(self.id)
         except Exception:       # noqa: BLE001
             netze = {}
+        merker = self.__dict__.setdefault("_akte_bild_merker", {})
+        try:
+            farben = repr(sorted(flaechen_farben().items()))
+        except Exception:       # noqa: BLE001 – nur Teil des Schlüssels
+            farben = ""
         out = {}
         profil_von = None
         for p in self.positionen:
             if not p:
                 continue
-            netz = None
-            roh = netze.get(p.get("id"))
-            try:
-                netz = entpacken(roh) if roh else None
-            except Exception:       # noqa: BLE001
-                netz = None
-            if netz is None and not kein_laserteil(p) and p.get("profil_id") and rechnen._n(p.get("laenge")) > 0:
-                try:        # ohne STEP: Rohrmodell wie im 3D-Editor
-                    from . import rohr3d, schneidweg, stangen_abwicklung
+            pid = p.get("id")
+            roh = netze.get(pid)
+            rohr = bool(not kein_laserteil(p) and p.get("profil_id") and rechnen._n(p.get("laenge")) > 0)
+            if roh:
+                schluessel = ("netz", hashlib.blake2b(bytes(roh), digest_size=16).digest(), farben)
+            elif rohr:
+                try:
+                    from . import stangen_abwicklung
                     if profil_von is None:
                         profil_von = stangen_abwicklung.profil_funktion(self.kopf, self.k)
-                    netz = rohr3d.netz(schneidweg.lesen(p.get("technik")), profil_von(p), rechnen._n(p.get("laenge")))
-                except Exception:       # noqa: BLE001 – dann ohne Bild
-                    netz = None
-            if not netz:
+                    schluessel = ("rohr", p.get("technik"), rechnen._n(p.get("laenge")), repr(profil_von(p)), farben)
+                except Exception:       # noqa: BLE001 – dann ohne Merker
+                    schluessel = None
+            else:
                 continue
-            try:
-                pix = vorschaubild(netz, BILD_PX[0] // 2, BILD_PX[1] // 2, 2.0)
-            except Exception:       # noqa: BLE001
-                pix = None
-            if pix is not None:
-                out[p.get("id")] = _png(pix)
+            alt = merker.get(pid)
+            if schluessel is not None and alt is not None and alt[0] == schluessel:
+                if alt[1] is not None:
+                    out[pid] = alt[1]
+                continue
+            png = self._akte_bild(p, roh, rohr, profil_von, entpacken, vorschaubild)
+            if schluessel is not None:
+                merker[pid] = (schluessel, png)
+            if png is not None:
+                out[pid] = png
         return out
+
+    def _akte_bild(self, p, roh, rohr, profil_von, entpacken, vorschaubild):
+        """PNG einer Position (Netz der STEP-Messung, sonst Rohrmodell wie im 3D-Editor) oder None."""
+        netz = None
+        try:
+            netz = entpacken(roh) if roh else None
+        except Exception:       # noqa: BLE001
+            netz = None
+        if netz is None and rohr:
+            try:        # ohne STEP: Rohrmodell wie im 3D-Editor
+                from . import rohr3d, schneidweg, stangen_abwicklung
+                if profil_von is None:
+                    profil_von = stangen_abwicklung.profil_funktion(self.kopf, self.k)
+                netz = rohr3d.netz(schneidweg.lesen(p.get("technik")), profil_von(p), rechnen._n(p.get("laenge")))
+            except Exception:       # noqa: BLE001 – dann ohne Bild
+                netz = None
+        if not netz:
+            return None
+        try:
+            pix = vorschaubild(netz, BILD_PX[0] // 2, BILD_PX[1] // 2, 2.0)
+        except Exception:       # noqa: BLE001
+            pix = None
+        return _png(pix) if pix is not None else None
 
     def akte_sammeln(self, bilder=True):
         """Akte aus einer Kalkulation des Angebots (dieselbe Kopie für alle Seiten). None = abgebrochen."""
         if not self._vor_ausgabe():
             return None
-        zeilen, summen = self._rechnung()
-        ang = self.angebot_daten(zeilen=zeilen)
+        from . import bearbeitung, teilen, tempo
+        with tempo.abschnitt("Akte: Kalkulation"):      # Supportpaket 04.12.2026: Schritte im Zeitwächter
+            zeilen, summen = self._rechnung()
+            ang = self.angebot_daten(zeilen=zeilen)
         if ang is None:
             return None
-        from . import bearbeitung, teilen
         bearb = []
-        for p, z in zip(self.positionen, zeilen):
-            try:
-                bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))
-            except Exception:       # noqa: BLE001 – nie am PDF scheitern
-                protokoll.warnung("Angebotsakte: Bearbeitungsliste einer Position übersprungen")
+        with tempo.abschnitt("Akte: Bearbeitungslisten"):
+            for p, z in zip(self.positionen, zeilen):
+                try:
+                    bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))
+                except Exception:       # noqa: BLE001 – nie am PDF scheitern
+                    protokoll.warnung("Angebotsakte: Bearbeitungsliste einer Position übersprungen")
         name = ""
         try:
             if self.kopf.get("bearbeiter"):
@@ -87,10 +125,13 @@ class AkteMixin:
         except Exception:       # noqa: BLE001
             name = ""
         name = name or self.db.einstellung("benutzer_name") or ""
-        return angebotsakte.sammeln(self.kopf, self.positionen, self.ergebnis, self.k, self.tabellen, self.einst,
-                                    zeilen, summen, ang, bilder=self.akte_bilder() if bilder else None,
-                                    bearbeitungen=bearb, aktuell=self.stand_optimierung() == "aktuell",
-                                    bearbeiter=name)
+        with tempo.abschnitt("Akte: 3D-Bilder"):
+            bilder = self.akte_bilder() if bilder else None
+        with tempo.abschnitt("Akte: zusammenstellen"):
+            return angebotsakte.sammeln(self.kopf, self.positionen, self.ergebnis, self.k, self.tabellen, self.einst,
+                                        zeilen, summen, ang, bilder=bilder,
+                                        bearbeitungen=bearb, aktuell=self.stand_optimierung() == "aktuell",
+                                        bearbeiter=name)
 
     def akte_ordner(self):
         return self.f.angebot_ordner(self.kopf)
