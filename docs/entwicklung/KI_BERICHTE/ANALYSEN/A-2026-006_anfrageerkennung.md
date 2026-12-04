@@ -351,6 +351,14 @@ Freigabe Patrick 03.12.2026: alle Empfehlungen (P0–P5, F1–F6 wie empfohlen).
   aufklappbaren Einzelheiten. Die Messwerte bleiben die Grundlage der Kalkulation; `gilt()` stimmt mit ihnen überein
   (Test `tests/test_anfrage_befund.py`). Abweichung vom Plan: die Wege E14–E16 (Geometrie, Zusatzarbeiten,
   Zeichnungshinweise) kommen mit P3 in das Modell, weil P3 die Zusatzarbeiten ohnehin als Anforderungen neu fasst.
+- **P2** (0.9.648): Anfragetabellen. Zweizeilige Köpfe (`formular._kopf`: Zeile ohne Ziffern aus kurzen Stücken unter
+  einer Kopfzeile, übereinander stehende Stücke werden ein Kopf, nur wenn das mehr Spalten ergibt) und Köpfe aus
+  getrennten Stücken (`_stuecke_verbinden`: „Artikel“ + „Nr.“, „Menge“ + „(Stk)“). Neue Spalten `menge_je`,
+  `anzahl_saetze`, `menge_gesamt` (F4): Gesamtspalte gilt sicher, nur je Satz/BG = gelb mit „× n = gesamt?“, je × Anzahl
+  ≠ gesamt = gelb. Revisionsspalte: `_teil_zu_zeile` ordnet bei gleicher Artikel-Nr. über die Revision zu, eine
+  abweichende Revision macht die Menge gelb. Im Befund (P1-Modell) die Felder `menge_je`, `anzahl_saetze`,
+  `menge_gesamt` und Revision aus der Tabelle (Rang nach Importprofil und Dateiname). Test `tests/test_anfrage_p2.py`;
+  Prüfskript unverändert 32 von 36 (die offenen Fälle Z4, Z5, W3, W4 gehören zu P3/P4).
 
 ## Anhang: Ausgabe des Prüfskripts (Stand `9cf780f`)
 

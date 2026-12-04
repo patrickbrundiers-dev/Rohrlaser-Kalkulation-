@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.648", "<b>Anfragetabellen: Menge je Satz/Baugruppe, Gesamtmenge und Revision (A-2026-006, Paket P2)</b>: "
+                "Tabellenköpfe über zwei Zeilen (<i>Menge</i> über <i>je BG</i>, <i>Menge</i> über <i>gesamt</i>) und "
+                "aus getrennten Stücken (<i>Artikel</i> + <i>Nr.</i>) werden erkannt. Steht eine Gesamtmenge in der "
+                "Tabelle, gilt sie; steht nur die Menge je Satz/Baugruppe da, ist die Stückzahl gelb mit der "
+                "Gesamtmenge als Hinweis; passt beides nicht zusammen, ebenfalls gelb. Gibt es dieselbe Artikel-Nr. in "
+                "mehreren Revisionen, ordnet die Spalte <i>Rev.</i>/<i>Index</i> jede Zeile der passenden Datei zu; "
+                "eine andere Revision als in der Datei macht die Menge gelb. Bisher wurde in solchen Tabellen die Menge "
+                "je Baugruppe als sichere Stückzahl übernommen (siehe [[anfrage_import]]).",
+     "Anfragetabellen: Menge je Satz/BG, Gesamtmenge und Revision richtig zugeordnet"],
     ["0.9.647", "<b>Herkunft der Werte im STEP-Prüfdialog (A-2026-006, Paket P1)</b>: Für Stückzahl, Werkstoff und "
                 "Revision merkt sich das Programm jetzt alle gelesenen Angaben mit Quelle und Fundstelle, nicht nur die "
                 "geltende: Anfrageformular, Zeile, E-Mail, Zeichnung, Werkstoff aus der STEP und EK-Vorwahl. Der "

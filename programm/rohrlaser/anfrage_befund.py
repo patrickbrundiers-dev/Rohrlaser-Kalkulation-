@@ -27,7 +27,7 @@ STUFE_TEXT = {SICHER: "sicher", PRUEFEN: "bitte prüfen", MEHRDEUTIG: "mehrdeuti
 RANG = {
     "menge": (("hand",), ("tabelle",), ("zeile", "name", "grundnummer", "mail"), ("zeichnung",)),
     "werkstoff": (("hand",), ("formular",), ("zeichnung",), ("mail",), ("step",), ("ek",), ("vorgabe",)),
-    "revision": (("hand",), ("importprofil",), ("dateiname",)),
+    "revision": (("hand",), ("importprofil",), ("dateiname",), ("tabelle",)),     # P2: Tabelle = Angabe zum Abgleich
 }
 
 
@@ -40,7 +40,8 @@ WEG_TEXT = {"hand": "von Hand", "tabelle": "Tabelle", "zeile": "Zeile", "name": 
             "ek": "EK-Einkauf", "vorgabe": "Vorgabe", "importprofil": "Importprofil", "dateiname": "Dateiname",
             "stueckliste": "Stückliste"}
 FELD_TEXT = {"menge": "Stückzahl", "werkstoff": "Werkstoff", "revision": "Revision", "staffel": "Staffel",
-             "menge_je_bg": "Stück je Baugruppe", "zeichnungstext": "Zeichnungstext"}
+             "menge_je_bg": "Stück je Baugruppe", "zeichnungstext": "Zeichnungstext", "menge_je": "Stück je Satz/BG",
+             "anzahl_saetze": "Anzahl Sätze/BG", "menge_gesamt": "Gesamtmenge"}
 _AUTO_WEG = {"STEP": "step", "EK-Einkauf": "ek", "E-Mail": "mail"}       # _werkstoff_auto → Weg
 
 
@@ -176,7 +177,8 @@ def _menge(b, m):
         grund = str(m.get("_stueck_hinweis") or "")
         b.neu(Wert("menge", wert, _menge_weg(m), stufe, quelle=quelle or str(m.get("_stueck_quelle") or ""),
                    fundstelle=zitat.strip("„“ ") if zitat else "", original=zitat.strip("„“ ") if zitat else "",
-                   grund=grund, bezug="satz" if re.search(r"je\s+(?:satz|bg|baugruppe)", grund, re.I) else "position"))
+                   grund=grund, bezug="satz" if (m.get("_stueck_bezug") or {}).get("berechnet") or re.search(r"je\s+(?:satz|bg|baugruppe)", grund,
+                                                                                    re.I) else "position"))
         for teil in str(m.get("_stueck_widerspruch") or "").split("; "):
             q, w = _quelle_wert(teil)
             if w is not None:
@@ -193,6 +195,12 @@ def _menge(b, m):
             b.neu(Wert("menge", m.get("_stueck"), "hand", BESTAETIGT, quelle="von Hand im Prüfdialog"))
         b.neu(Wert("menge", None, "mail", FEHLT, grund=str(m.get("_stueck_hinweis") or
                                                           "in Mail/PDF keine Menge zu diesem Teil")))
+    bezug = m.get("_stueck_bezug") or {}        # A-2026-006 P2 (F4): Tabellenspalten je Satz/BG, Anzahl, Gesamt
+    for feld, k in (("menge_je", "je"), ("anzahl_saetze", "anzahl"), ("menge_gesamt", "gesamt")):
+        if bezug.get(k):
+            berechnet = k == "gesamt" and bezug.get("berechnet")
+            b.neu(Wert(feld, bezug[k], "tabelle", PRUEFEN if berechnet else SICHER, quelle="Tabelle",
+                       grund="berechnet: je Satz/BG × Anzahl" if berechnet else "", bezug="satz"))
     if m.get("_stueck_je_bg"):
         q, _, rest = str(m["_stueck_je_bg"]).partition(": ")
         n = re.match(r"\d+", rest)
@@ -247,7 +255,12 @@ def _revision(b, m):
         b.neu(Wert("revision", m["_revision"], "importprofil", SICHER, quelle="Importprofil"))
     if rev_datei:
         b.neu(Wert("revision", rev_datei, "dateiname", SICHER, quelle=str(m.get("datei") or "")))
-    if "Revision" in str(m.get("_stueck_hinweis") or ""):
+    if m.get("_stueck_revision"):       # A-2026-006 P2: Revisionsspalte der Anfragetabelle
+        r = str(m["_stueck_revision"])
+        rev = artikelnr.zerlegen(m.get("datei") or "").rev
+        gleich = rev and r.lstrip("0").lower() == rev.lstrip("0").lower()
+        b.neu(Wert("revision", rev_datei if gleich else r, "tabelle", SICHER, quelle="Tabelle", original=r))
+    if "mehrere Dateien" in str(m.get("_stueck_hinweis") or ""):
         for w in b.werte.get("revision", ()):
             w.stufe, w.grund = MEHRDEUTIG, str(m["_stueck_hinweis"])
 

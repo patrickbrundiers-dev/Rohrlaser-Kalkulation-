@@ -7155,6 +7155,15 @@ def kapitel_optimieren(i):
             "Es gilt: von Hand vor Anfrageformular-Tabelle vor Zeile/E-Mail vor Zeichnung (Stückzahl) bzw. von Hand "
             "vor Anfrageformular vor Zeichnung vor E-Mail vor STEP vor EK-Einkauf (Werkstoff). Die Herkunft wird mit "
             "der Position gespeichert.",
+            "<b>Anfragetabellen mit Satzbezug und Revision</b> (seit 0.9.648) Das Programm liest auch Tabellenköpfe "
+            "über zwei Zeilen (<i>Menge</i> über <i>je BG</i>, <i>Anzahl</i> über <i>BG</i>, <i>Menge</i> über "
+            "<i>gesamt</i>) und Köpfe aus getrennten Stücken (<i>Artikel</i> + <i>Nr.</i>). Menge je Satz/Baugruppe, "
+            "Anzahl Sätze und Gesamtmenge sind eigene Werte: Eine Gesamtmenge gilt (sicher); steht nur die Menge je "
+            "Satz/Baugruppe da, wird sie gelb übernommen mit dem Hinweis <i>(4 je Satz/BG × 5 = 20 gesamt?)</i>; passt "
+            "die Gesamtmenge nicht zu je Satz × Anzahl, ist die Menge gelb. Eine Spalte <i>Rev.</i>/<i>Index</i> "
+            "ordnet Zeilen derselben Artikel-Nr. der Datei mit derselben Revision zu (<i>4711_REV02</i> ↔ Index 02); "
+            "nennt die Tabelle eine andere Revision als die Datei, ist die Menge gelb mit <i>Revision laut Tabelle …, "
+            "Datei …</i>. Alle drei Werte stehen in <b>Herkunft der Werte …</b>.",
             "<b>Importbericht je Datei</b> (seit 0.9.294): Der Bericht nach dem Übernehmen beginnt mit einer "
             "Zusammenfassung je STEP-Datei: Zahl der Körper, Arten (Rohre, Bleche, Kantteile, Zukaufteile …), "
             "übernommen und nicht übernommen, wie sicher die Erkennung war, Ergebnis der 3D-Gegenprobe, Auffälligkeiten "
