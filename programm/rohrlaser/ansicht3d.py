@@ -76,6 +76,12 @@ ARTEN = (  # (Art, Bezeichnung, Farbe Fläche, Farbe Linie)
     ("QU", "Geometrie unsicher", "#F2A900", None),
     ("QR", "Geometrie reparierbar", "#2B6CB0", None),
     ("QF", "Geometrie fehlerhaft", "#C62828", None),
+    # Klassifizierung (A-2026-007 P1d, STEP-Viewer „Farben nach Art“): je Klasse, von Hand geändert, Näherung
+    ("ZR", "Rohr/Profil (Rohrlaser)", "#4E79A7", None),
+    ("ZB", "Blech/Kantteil", "#59A14F", None),
+    ("ZD", "Dreh-/Frästeil", "#C9A227", None),
+    ("ZH", "Art von Hand geändert", "#F28E2B", None),
+    ("ZN", "Näherung (Maße aus dem Hüllquader)", "#B07AA1", None),
     ("SC", "Schnittkante (nur Anzeige)", "#D81B60", "#D81B60"),     # V6: Kante an der Schnittebene
     # Kantenebenen im STEP-Viewer (Kantenkatalog, K4, 30.11.2026)
     ("KA", "alle Kanten der STEP", "#5B6B7C", "#5B6B7C"),

@@ -232,7 +232,22 @@ def uebersicht(db, mit_kennwerten=True):
         zeilen = [dict(r) for r in db.con.execute("SELECT * FROM gelernt ORDER BY id")]
     except Exception:
         zeilen = []
+    from . import step_lernen
     for z in zeilen:
+        if z.get("art") in step_lernen.ARTEN:        # STEP-Entscheidungen je Kunde (A-2026-007 P4)
+            e, _, kat = str(z.get("wert") or "").partition("|")
+            ziel = (f"{e} ({kat})" if kat else e) if z.get("art") == step_lernen.ZUKAUF else e
+            gesperrt = z.get("status") == AUS
+            out.append(dict(quelle=TABELLE, schluessel=z["id"], art=z.get("art"), bereich=step_lernen.ARTEN[z["art"]],
+                            kunde="alle Kunden (freigegeben)" if z.get("kundennr") == step_lernen.ALLE else
+                            _kunde(namen, z.get("kundennr")) if z.get("kundennr") else "ohne Kunde",
+                            was=f"„{z.get('titel')}“ beim nächsten Import gleich als {ziel} ({z.get('ja') or 0}× so "
+                                "entschieden" + (f"; {z['angewendet']}× selbst angewendet" if z.get("angewendet") else "")
+                                + ")",
+                            stand="gesperrt (lernt nicht mehr)" if gesperrt else "gelernt",
+                            wann=_datum(z.get("geaendert")) + (f" ({z['kuerzel']})" if z.get("kuerzel") else ""),
+                            gelernt=not gesperrt, vergessen=True))
+            continue
         w = gelernt(z)
         n = len(_liste(z.get("angebote")))
         tat = "übernehmen" if z.get("wert") == JA else "ablehnen"
@@ -269,7 +284,7 @@ def uebersicht(db, mit_kennwerten=True):
         if g:
             gruppen[g] = gruppen.get(g, 0) + 1
     for g, n in sorted(gruppen.items()):
-        out.append(dict(quelle=STEP_ART, schluessel=g, bereich="STEP: Teileart", kunde="alle Kunden",
+        out.append(dict(quelle=STEP_ART, schluessel=g, bereich="STEP: Teileart", kunde="alle Kunden (alt)",
                         was=f"{n} Teil{'e' if n != 1 else ''} beim nächsten Import gleich als „{g}“", stand="gelernt",
                         wann="", gelernt=True, vergessen=True))
     zk = {}
@@ -279,7 +294,7 @@ def uebersicht(db, mit_kennwerten=True):
             zk[e] = zk.get(e, 0) + 1
     for (e, kat), n in sorted(zk.items()):
         out.append(dict(quelle=STEP_ZUKAUF, schluessel=[e, kat], bereich="STEP: Zukaufteil/Fertigungsteil",
-                        kunde="alle Kunden", was=f"{n} Teil{'e' if n != 1 else ''} (gleicher Name, gleiche Geometrie) "
+                        kunde="alle Kunden (alt)", was=f"{n} Teil{'e' if n != 1 else ''} (gleicher Name, gleiche Geometrie) "
                                                 f"beim nächsten Import gleich als {e}" + (f" ({kat})" if kat else ""),
                         stand="gelernt", wann="", gelernt=True, vergessen=True))
     for kundennr, regeln in (_einstellung(db, STEP_PROFIL) or {}).items():
@@ -388,9 +403,10 @@ def vergessen(db, eintrag):
 
 
 def sperren(db, eintrag):
-    """Zusatzarbeit-Eintrag sperren: das Programm lernt dafür nichts mehr (bis Vergessen). Ergebnis: Text."""
+    """Eintrag der Tabelle sperren (Zusatzarbeit-Vorschlag, STEP-Entscheidung je Kunde): das Programm lernt dafür
+    nichts mehr und wendet es nicht mehr an (bis Vergessen). Ergebnis: Text."""
     if eintrag["quelle"] != TABELLE:
-        raise ValueError("Sperren geht nur für Zusatzarbeit-Vorschläge.")
+        raise ValueError("Sperren geht nur für Zusatzarbeit-Vorschläge und STEP-Entscheidungen je Kunde.")
     with db.con:
         db.con.execute("UPDATE gelernt SET status=?, angebote='[]', geaendert=? WHERE id=?",
                        (AUS, _jetzt(), eintrag["schluessel"]))

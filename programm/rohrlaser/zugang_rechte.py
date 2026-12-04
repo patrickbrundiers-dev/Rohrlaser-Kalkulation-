@@ -38,6 +38,9 @@ TABELLEN = {
                      "fracht_waehrungen", "fracht_tauschregeln"), "stamm.faktoren"),
     **dict.fromkeys(("zukauf_artikel", "zukauf_kategorien", "zukauf_lieferanten", "zukauf_bezug", "zukauf_historie"),
                     "zukauf.verwenden"),
+    # Normteilkatalog (A-2026-007 P2a): technische Stammdaten wie Werkstoffe und Profile
+    **dict.fromkeys(("normteil_familie", "normteil_variante", "normteil_alias", "normteil_referenz",
+                     "normteil_verlauf"), "stamm.material"),
     "mail_vorlagen": "system.einstellungen",
     # Gelerntes, Verläufe und Austausch schreibt das Programm selbst beim Arbeiten (kein eigenes Recht)
     **dict.fromkeys(("kennwerte_historie", "gelernt", "bg_zeiten", "online_preise", "lst_zuordnung",

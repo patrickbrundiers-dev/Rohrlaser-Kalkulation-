@@ -59,6 +59,13 @@ _HALBZEUG_DIN = {59, 174, 175, 176, 177, 178, 1013, 1014, 1015, 1016, 1017, 1022
                  17100, 17175, 17440, 17455, 17456, 17457, 17458, 59410, 59411}
 _HALBZEUG_ISO = {657, 1127, 4019, 4200, 9445, 10799, 12633}
 
+# Allgemeine Normen (Toleranzen, Zeichnung, Oberflächen, Schweißen, Schneiden, Ausführung): stehen oft im Bauteilnamen
+# („Halter ISO 2768-mK“, „DIN EN ISO 9013“), beschreiben aber nie ein Kaufteil (A-2026-007 B02, Patrick 03.12.2026)
+_ALLGEMEIN_ISO = {128, 129, 1101, 1302, 2553, 2768, 3834, 4063, 5457, 5459, 5817, 6947, 8015, 9013, 9606, 9692, 13715,
+                  13920, 14731, 15607, 15609, 15614, 17637, 21920, 22553}
+_ALLGEMEIN_DIN = {6, 15, 30, 406, 1302, 6930, 7168, 8580}
+_ALLGEMEIN_EN = {1090, 1993, 15085}
+
 _NORM = re.compile(r"(?<![A-Za-z])(DIN\s*EN\s*ISO|DIN\s*EN|DIN\s*ISO|EN\s*ISO|DIN|ISO|EN)[\s_\-]*(\d{1,5})(?!\d)",
                    re.IGNORECASE)
 _GEWINDE = re.compile(r"(?<![A-Za-z0-9])M\s?(\d{1,2}(?:[.,]\d)?)((?:\s?[x×*]\s?\d{1,4}(?:[.,]\d{1,2})?){0,2})(?![0-9])",
@@ -126,6 +133,9 @@ def sicher_laut_name(name):
 
 
 KEIN_ROHR = (None, "", "Drehteil", "Frästeil", "Rundstahl", "Vierkantstahl", "Flachstahl", "Blech")
+# A-2026-007 P1c (E2): Normteil laut Name nur ohne Messung, wenn die Form passt; Kategorien runder Teile
+FORM_RUND = ("Schraube", "Stift", "Niet", "Scheibe", "Lager", "Gewindestange/-bolzen", "Gewindeeinsatz")
+FORM_PASST_NICHT = "Form passt nicht"      # Hinweis des Messprogramms (step_geometrie.normteil_laut_name)
 KLEIN_BIS = 150.0           # Begriff im Namen gilt als Zukaufteil, wenn das Teil höchstens so groß ist (mm)
 SCHEIBE_D_MAX = 60.0        # Vorschlag Scheibe: runde Scheibe mit einem Loch in der Mitte bis Ø
 SCHEIBE_DICKE_MAX = 6.0
@@ -147,8 +157,10 @@ def _mm(x):
 
 
 def _art(roh):
+    """Nummernkreis einer Normangabe: der innerste zählt (DIN EN ISO 9013 = ISO 9013, DIN EN 10219 = EN 10219;
+    A-2026-007 B01: „DIN EN 10219“ galt als DIN 10219 und machte ein Rohr zum Normteil)."""
     r = re.sub(r"\s+", " ", roh.upper())
-    return "ISO" if "ISO" in r else "DIN" if "DIN" in r else "EN"
+    return "ISO" if "ISO" in r else "EN" if "EN" in r else "DIN"
 
 
 def normen(name):
@@ -160,6 +172,20 @@ def normen(name):
 def _halbzeug(a, n):
     return (a == "EN" and 10000 <= n <= 10399) or (a == "DIN" and n in _HALBZEUG_DIN) or \
         (a == "ISO" and n in _HALBZEUG_ISO)
+
+
+def _allgemein(a, n):
+    return (a == "ISO" and n in _ALLGEMEIN_ISO) or (a == "DIN" and n in _ALLGEMEIN_DIN) or \
+        (a == "EN" and n in _ALLGEMEIN_EN)
+
+
+def keine_teilenorm(name):
+    """Der Name nennt Normen, aber nur Halbzeug- (EN 10219, DIN 2395 …) oder allgemeine Normen (ISO 2768, DIN EN ISO
+    9013 …), keine eines Verbindungselements: der Begriff DIN/ISO/EN macht daraus kein Normteil."""
+    gefunden = normen(name)
+    if not gefunden or any((a, n) in NORMEN for _, a, n in gefunden):
+        return False
+    return all(_halbzeug(a, n) or _allgemein(a, n) for _, a, n in gefunden)
 
 
 def halbzeug_norm(name):
@@ -178,7 +204,7 @@ def norm(name):
         if (a, n) in NORMEN:
             return text, NORMEN[(a, n)]
     for text, a, n in gefunden:
-        if not _halbzeug(a, n):
+        if not _halbzeug(a, n) and not _allgemein(a, n):
             return text, None
     return None, None
 
@@ -280,16 +306,21 @@ def einordnen(m):
     gemessen = groesse_gemessen(m)
     groesse, quelle = (gname, "Name") if gname else (gemessen, "gemessen") if gemessen else ("", "")
     geo = _daten(m).get("normteil")
+    passt_nicht = FORM_PASST_NICHT in str(m.get("hinweise") or "")    # E2: Name sagt Normteil, Form nicht
+    aber = f", aber {FORM_PASST_NICHT} (voll gemessen)" if passt_nicht else ""
     if nkat:
-        return dict(kategorie=nkat, norm=ntext, groesse=groesse, groesse_quelle=quelle, vertrauen=SICHER,
-                    grund=f"Norm {ntext} im Bauteilnamen")
+        return dict(kategorie=nkat, norm=ntext, groesse=groesse, groesse_quelle=quelle,
+                    vertrauen=VORSCHLAG if passt_nicht else SICHER, grund=f"Norm {ntext} im Bauteilnamen" + aber)
     lager = lagerbezeichnung(name)
     if lager:
-        return dict(kategorie=LAGER, norm=ntext or "", groesse=lager, groesse_quelle="Name", vertrauen=SICHER,
-                    grund=f"Lagerbezeichnung {lager} im Bauteilnamen")
-    if geo:
+        return dict(kategorie=LAGER, norm=ntext or "", groesse=lager, groesse_quelle="Name",
+                    vertrauen=VORSCHLAG if passt_nicht else SICHER,
+                    grund=f"Lagerbezeichnung {lager} im Bauteilnamen" + aber)
+    if geo:     # A-2026-007 B06: die Form allein ist nicht sicher (Sechskant-Distanzstück ≠ Mutter); bleibt
+        #         Normteil wie bisher (Patrick 07.11.2026), sicher erst mit Katalogtreffer (normteil_abgleich)
         return dict(kategorie=_FORM_KATEGORIE.get(geo, SONST), norm=ntext or "", groesse=groesse,
-                    groesse_quelle=quelle, vertrauen=SICHER, grund=f"an der Form erkannt ({geo})")
+                    groesse_quelle=quelle, vertrauen=WAHRSCHEINLICH, form=True,
+                    grund=f"an der Form erkannt ({geo}), ohne Norm und Größe")
     if wkat:
         # ein Rohr oder Profil, das „Hülse“ heißt, ist ein Rohrlaserteil: nur Vorschlag; ebenso ein großes Teil
         rohr = m.get("profilform") not in KEIN_ROHR
@@ -298,7 +329,7 @@ def einordnen(m):
         return dict(kategorie=wkat, norm=ntext or "", groesse=groesse, groesse_quelle=quelle,
                     vertrauen=VORSCHLAG if aber else WAHRSCHEINLICH,
                     grund=f"Begriff „{wort}“ im Bauteilnamen" + aber)
-    if ntext and not halbzeug_norm(name):
+    if ntext and not keine_teilenorm(name):
         return dict(kategorie=SONST, norm=ntext, groesse=groesse, groesse_quelle=quelle, vertrauen=WAHRSCHEINLICH,
                     grund=f"Norm {ntext} im Bauteilnamen (Kategorie nicht bekannt)")
     f = aus_form(m)
@@ -346,10 +377,12 @@ def nur_als_zukauf_gemessen(m):
     return bool(re.fullmatch(r"(Norm|Lagerbezeichnung) .+ im Bauteilnamen", str(m.get("art_grund") or "")))
 
 
-def kann_fertigung(m):
+def kann_fertigung(m, nachmessen=False):
     """Kann das Teil von Hand wieder Fertigungsteil werden? Von Hand angenommen immer; sonst ein Normteil, das voll
-    gemessen ist."""
-    return bool(m.get("_zukauf_hand") or m.get("_normteil") and not nur_als_zukauf_gemessen(m))
+    gemessen ist; mit nachmessen (Prüfdialog kann den Körper neu messen, A-2026-007 P1c/B04) auch ein nur als
+    Zukaufteil gemessenes Normteil laut Name, dessen STEP-Datei bekannt ist."""
+    return bool(m.get("_zukauf_hand") or m.get("_normteil") and (
+        not nur_als_zukauf_gemessen(m) or nachmessen and m.get("_pfad") and m.get("_nachgemessen") is None))
 
 
 def ablehnen(m):
@@ -453,6 +486,13 @@ def _name_kern(name):
 def lern_schluessel(m):
     """Bauteilname und Geometrie-Fingerabdruck (step.art_schluessel: Hüllmaße, Volumen, Flächen, Kanten): eine
     Entscheidung gilt nur für dasselbe Teil, nie für ein geometrisch anderes mit gleichem Namen. '' ohne beides."""
+    from .step import lern_kennung
+    g, n = lern_kennung(m), _name_kern(m.get("bauteil"))
+    return f"{g}#{n}" if g and n else ""
+
+
+def lern_schluessel_alt(m):
+    """Schlüssel des Altbestands (bis 0.9.634: alter art_schluessel + Name) zum Weiterlesen."""
     from .step import art_schluessel
     g, n = art_schluessel(m), _name_kern(m.get("bauteil"))
     return f"{g}#{n}" if g and n else ""
@@ -463,11 +503,13 @@ def gelernt_anwenden(m, gelernt):
     Fertigungsteil wie von Hand abgelehnt; mit Datum im Grund. Ergebnis: Entscheidung oder ''."""
     if m.get("_zukauf_hand") or m.get("_fertigung_hand") or m.get("fehler"):
         return ""
-    e = (gelernt or {}).get(lern_schluessel(m)) if lern_schluessel(m) else None
+    e = next((gelernt[s] for s in dict.fromkeys((lern_schluessel(m), lern_schluessel_alt(m)))
+              if s and s in (gelernt or {})), None)
     if not isinstance(e, (list, tuple)) or not e or e[0] not in (ZUKAUF, FERTIGUNG):
         return ""
-    if len(e) > 2 and e[2]:
-        m["_zukauf_gelernt_am"] = str(e[2])
+    m["_zukauf_gelernt_am"] = str(e[2]) if len(e) > 2 and e[2] else ""
+    if len(e) > 3 and e[3] and m["_zukauf_gelernt_am"]:      # A-2026-007 P4: je Kunde, freigegeben, Altbestand
+        m["_zukauf_gelernt_am"] = (m["_zukauf_gelernt_am"] + f" ({e[3]})").strip()
     if e[0] == ZUKAUF:
         m["_zukauf_hand"] = (e[1] if len(e) > 1 and e[1] in KATEGORIEN else None) or \
             (einordnen(m) or {}).get("kategorie") or SONST

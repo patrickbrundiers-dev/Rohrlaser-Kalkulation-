@@ -210,11 +210,19 @@ Versionen von SCHEMA_VERSION:
   Ergänzung 03.12.2026 (C-2026-002 Paket 4): Kanten in "ka", deren Linienzug "z" über MAX_PUNKTE_ANZEIGE (400) Punkte
   hätte, tragen "punkte_original", "abw_anzeige" (gemessene Abweichung des Zugs von der exakten Kurve samt Rundung),
   "abw_ziel" und "reduziert" (über MAX_PUNKTE_HART 2.000 gleichmäßig reduziert). "z" bis 400 Punkte und "l" unverändert.
+- 1.32 (03.12.2026): je Körper "fingerabdruck_v2" (step_geometrie.kennung_v2, A-2026-007 P4): Text
+  "2|r1|r2|r3|Volumen/10|Oberfläche/10|Flächen|Kanten|Händigkeit" mit den Trägheitsradien um die Hauptachsen [mm,
+  aufsteigend] und der Händigkeit +/-/0/? (Spiegelbild; 0 = mit dem Spiegelbild deckungsgleich, ? = nicht bestimmt);
+  lage- und drehunabhängig, null ohne Volumen. Je Körper "klassifizierung" (A-2026-007 P3b): {klasse (Blech,
+  Rohr/Profil, Dreh-/Frästeil), regel (Art-Regel, z. B. "Messung", "Klotz → Frästeil", "Vierkant mit Bohrung →
+  Frästeil", "Normteil"), grund, kandidaten [{klasse, gemessen true/false, grund (warum nicht gemessen)}]} – Kandidaten
+  aus dem Pool der Arten. Neue Regel „Vierkant mit Bohrung → Frästeil“ (innen rund statt Rohrinnenkontur, B12).
+  Felder aus 1.31 unverändert.
 """
 from datetime import datetime
 
 SCHEMA = "rohrlaser-step-messung"
-SCHEMA_VERSION = "1.31"
+SCHEMA_VERSION = "1.32"
 HOHL = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval", "Halbflachoval", "Elliptisch", "Sonderprofil")
 VOLL = ("Flachstahl", "Vierkantstahl", "Rundstahl")
 BLECH = ("Blech", "Blech gekantet")
@@ -237,6 +245,21 @@ def _blech(b):
 def _r(x, n=3):
     return None if x is None else round(float(x), n) + 0.0     # + 0.0: keine -0.0
 
+
+
+def _klassifizierung(t):
+    """Klasse, Regel und Kandidaten (Pool der Arten) eines Körpers (A-2026-007 P3b); None ohne Messung."""
+    try:
+        import step_arten as sa
+    except ImportError:         # nur JSON lesen ohne Messprogramm
+        return None
+    kl = sa.gruppe(t) if t.bauteiltyp else None
+    if not kl:
+        return None
+    gemessen = {kl} | ({sa.gruppe(t.alternative)} if t.alternative is not None else set()) | set(t.arten or {})
+    return dict(klasse=kl, regel=t.art_regel or None, grund=t.art_grund or None,
+                kandidaten=[dict(klasse=gr, gemessen=gr in gemessen, grund=(t.arten_grund or {}).get(gr) or None)
+                            for gr in sa.GRUPPEN])
 
 def koerper(t):
     """Ergebnis eines Körpers (step_geometrie.Teil) als dict."""
@@ -277,6 +300,7 @@ def koerper(t):
         "anzahl_flaechen": t.n_flaechen,
         "anzahl_kanten": t.n_kanten,
         "huellquader_datei": list(map(_r, t.huelle)) if t.huelle else None,
+        "fingerabdruck_v2": getattr(t, "kennung", "") or None,
         "bauteiltyp": t.bauteiltyp or None,
         "profiltyp": t.profilform or None,
         "profil_id_vorschlag": t.profil_id_vorschlag or None,
@@ -324,6 +348,7 @@ def koerper(t):
         "geschlossen": {k: v for k, v in koerper(t.geschlossen).items() if k != "nr"} if t.geschlossen else None,
         "drehfraes": dict(t.drehfraes) if t.drehfraes else None,
         "art_grund": t.art_grund or None,
+        "klassifizierung": _klassifizierung(t),
         "arten": ({gr: {k: v for k, v in koerper(a).items() if k != "nr"} for gr, a in (t.arten or {}).items()}
                   | {gr: {"grund": gd} for gr, gd in (t.arten_grund or {}).items()}) or None,
         "geometriepruefung": t.qualitaet,

@@ -666,6 +666,8 @@ def fraesteil(fl, t, huelle, form=None, achse=None):
 
 
 VON_HAND = "von Hand gewählt"
+# Von einer Regel gewählter Hüllquader-Frästeil (A-2026-007 B11): das Kennzeichen bleibt, nur nicht „von Hand“
+NAEHERUNG = "nicht erkannt, Maße aus dem Hüllquader"
 
 
 def fraesteil_von_hand(fl, huelle):
