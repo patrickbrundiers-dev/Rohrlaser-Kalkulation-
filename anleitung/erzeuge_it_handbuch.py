@@ -962,7 +962,7 @@ def kapitel_sicherung(i):
             f"Zugänge (<i>.rollen.sql</i>), Prüfwerte (<i>.json</i>), Server-Einstellungen (<i>{ss.KONFIG}</i>: "
             "öffentliche Zertifikate, Zugangsdatei und die privaten Schlüssel <b>nur verschlüsselt</b> mit dem "
             f"Sicherungskennwort in <i>{Z.GEHEIM_DATEI}</i>, scrypt + AES-256-GCM) und die Liste der Ablage-Dateien. "
-            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das. Ab 0.9.633 stehen mit "
+            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das. Ab 0.9.639 stehen mit "
             "Sicherungskennwort auch die Zugänge (Prüfwerte der Passwörter) nur verschlüsselt da (<i>.rollen.geheim</i> "
             "statt <i>.rollen.sql</i>), auch auf dem zweiten Ziel.",
             "Die Ablage wird nach <i>Sicherung\\Dokumente</i> gespiegelt (nur Geänderte werden kopiert, ältere und "
@@ -999,7 +999,7 @@ def kapitel_sicherung(i):
            "abweichende ersetzt (der abweichende Stand liegt danach in <i>_vor_Wiederherstellung</i>), später "
            "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert. Vor der ersten Änderung prüft der "
            "Befehl, dass Abbild und Zugänge lesbar sind; scheitert das Einspielen danach, werden eben angelegte "
-           "Zugänge wieder entfernt (ab 0.9.633).")
+           "Zugänge wieder entfernt (ab 0.9.639).")
     i.abschnitt("Notfall: Server-Rechner defekt")
     i.liste("Neue VM nach Abschnitt 2 bis 4 vorbereiten, <b>mit gleicher IP und gleichem DNS-Namen</b>.",
             "Programm in derselben Version ablegen und <i>einrichten</i> wie in 5.4, oder mit dem Server-Setup (5.1).",
