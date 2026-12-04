@@ -183,27 +183,35 @@ def pfad_pruefen(pfad, unbekannt_ok=True):
 
 
 _PFAD_MERKER = {}                      # Rechnername -> (Zeit, intern) für pfad_intern (gespeicherte Pfade)
-PFAD_MERKEN_S = 300
+PFAD_MERKEN_S = 300                    # abgewiesene Rechner
+PFAD_UNBEKANNT_S = 30                  # gerade nicht auflösbare Namen (Auflösen kann Sekunden dauern)
 
 
 def pfad_intern(pfad):
     """True, wenn pfad kein UNC-Pfad außerhalb des Firmennetzes ist (für gespeicherte Pfade vor jeder Benutzung).
-    Das Ergebnis je Rechner gilt 5 Minuten (kein Namensauflösen bei jedem Lesen einer Einstellung)."""
+    Eine Freigabe wird nie gemerkt: ein Name, der eben intern war, wird bei jeder Benutzung neu aufgelöst (DNS kann
+    inzwischen nach außen zeigen, Codex-Befund #805). Gemerkt werden nur Abweisungen (5 Minuten) und gerade nicht
+    auflösbare Namen (30 Sekunden), damit nicht jedes Lesen einer Einstellung auf eine Zeitüberschreitung wartet."""
     rechner = unc_rechner(pfad)
     if not rechner:
         return True
     schluessel = rechner.lower()
     jetzt = time.monotonic()
     alt = _PFAD_MERKER.get(schluessel)
-    if alt is not None and jetzt - alt[0] < PFAD_MERKEN_S:
+    if alt is not None and jetzt - alt[0] < (PFAD_UNBEKANNT_S if alt[1] else PFAD_MERKEN_S):
         return alt[1]
     try:
-        pfad_pruefen(pfad)
-        ok = True
-    except NachAussenGesperrt:
-        ok = False
-    _PFAD_MERKER[schluessel] = (jetzt, ok)
-    return ok
+        ips = _ips(unc_host(rechner), 445)
+    except (OSError, UnicodeError):             # gerade nicht auflösbar: durchlassen (wie pfad_pruefen), kurz merken
+        _PFAD_MERKER[schluessel] = (jetzt, True)
+        return True
+    for ip in ips:
+        if not intern(ip):
+            _melden(rechner, ip)
+            _PFAD_MERKER[schluessel] = (jetzt, False)
+            return False
+    _PFAD_MERKER.pop(schluessel, None)
+    return True
 
 
 def wert_pruefen(wert):

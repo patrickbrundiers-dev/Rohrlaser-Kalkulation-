@@ -174,6 +174,15 @@ try:
             db.schliessen()
             ok("Auslastung: Netzwerkpfad nach außen nicht speicherbar, alter Eintrag nicht benutzt (SYS-004)")
     ok("Einstellungen: Netzwerkpfad nach außen nicht speicherbar, alter Eintrag liefert die Vorgabe (SYS-004)")
+
+    # ------------------------------------------------------------ Freigabe nie gemerkt (Codex-Befund #805)
+    ns._PFAD_MERKER.clear()
+    ns._orig["getaddrinfo"] = dns({"wechsel.test": ["10.4.4.4"]})
+    assert ns.pfad_intern(r"\\wechsel.test\f") and "wechsel.test" not in ns._PFAD_MERKER
+    ns._orig["getaddrinfo"] = dns({"wechsel.test": ["8.8.4.4"]})
+    assert not ns.pfad_intern(r"\\wechsel.test\f"), "Freigabe darf nicht über einen DNS-Wechsel hinaus gelten"
+    assert not ns.wert_intern([r"\\wechsel.test\f"])
+    ok("UNC: Freigabe wird nicht gemerkt, DNS-Wechsel nach außen sofort abgewiesen")
 finally:
     ns._orig.update(echt)
     ns.deaktivieren()
