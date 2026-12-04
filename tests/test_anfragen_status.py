@@ -172,8 +172,8 @@ ol.status_schreiben(abl4, dict(neu=[], fehler=[], wartet=2, rest=130, naechster=
 t = seite.ol_status_zeigen()
 assert "noch 130 Mail(s) im Posteingang" in t and "(nächster 09:15)" in t and "erneut:" in t, t
 seite.waehlen(nr["Anfrage Winkel"])
-html_ = seite.inhalt.toHtml() if hasattr(seite.inhalt, "toHtml") else ""
-assert "✓" in html_ and "✓&nbsp;" not in seite.kopf.text(), html_[:300]       # Mail-Art „✓ sicher“ im Inhalt
+html_ = seite.detail_text(html=True) if hasattr(seite.inhalt, "toHtml") else ""
+assert "✓" in html_ and "✓ sicher" not in seite.kopf_text(), html_[:300]       # Mail-Art „✓ sicher“ im Inhalt
 ok("S4 Programm: Arbeitsliste mit Zählern, Filter wählen/abwählen, Ordner hebt Filter auf; Statuszeile mit "
    "Rückstau, nächstem Versuch und „Erneut verarbeiten“")
 print("Alle Tests bestanden.")
