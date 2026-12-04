@@ -152,13 +152,25 @@ def _maximum(f, a, b, stellen, beste):
     return m
 
 
+def _gleiche_lage(t1, t2, tol=1e-9):
+    """True, wenn zwei Lagen (gp_Trsf) gleich sind: dann liegen 3D-Kurve und Flächenkurve im selben lokalen System."""
+    if abs(t1.ScaleFactor() - t2.ScaleFactor()) > tol:
+        return False
+    a, b = t1.TranslationPart(), t2.TranslationPart()
+    if max(abs(a.X() - b.X()), abs(a.Y() - b.Y()), abs(a.Z() - b.Z())) > tol:
+        return False
+    m1, m2 = t1.HVectorialPart(), t2.HVectorialPart()
+    return all(abs(m1.Value(i, j) - m2.Value(i, j)) <= tol for i in range(1, 4) for j in range(1, 4))
+
+
 def _abw_2d3d(e, flaechen, exakt=True):
     """Größte Abweichung zwischen 3D-Kurve und den Flächenkurven der Kante. Ergebnis (Wert oder None ohne Flächenkurve,
     Zahl der Flächen ohne Flächenkurve, Nachweis). exakt: BRepLib_ValidateEdge mit exakter Methode (globale Suche des
     größten Abstands, zerlegt an Knoten; C-2026-002 Paket 3, B3-1: findet Beulen, die feste Stellen übersehen) –
     Nachweis "exakt"; klappt sie nicht, die PROBEN_2D3D gleich verteilten Stellen – Nachweis "fehlgeschlagen" (Wert aus
     der Stichprobe). exakt False: nur die Stellen – Nachweis "stichprobe". Kanten ohne SameParameter rechnet
-    OpenCascade auch mit exakter Methode nur genähert: Wert aus ValidateEdge, Nachweis "stichprobe"."""
+    OpenCascade auch mit exakter Methode nur genähert: Wert aus ValidateEdge, Nachweis "stichprobe". ValidateEdge kennt
+    keine Lage: beide Kurven gehen ohne Lage hinein; haben Kante und Fläche verschiedene Lagen, nur die Stellen."""
     sa = ShapeAnalysis_Edge()
     c3 = BRepAdaptor_Curve(e)
     u0, u1 = c3.FirstParameter(), c3.LastParameter()
@@ -170,10 +182,14 @@ def _abw_2d3d(e, flaechen, exakt=True):
             continue
         c2 = BRepAdaptor_Curve(e, f)
         wert, art = None, STICHPROBE
-        if exakt:
+        if exakt and not (c3.Is3DCurve() and _gleiche_lage(c3.Trsf(), c2.Trsf())):
+            art = STICHPROBE        # ohne 3D-Kurve oder in verschiedenen Lagen: nur die Stellen (Welt-Koordinaten)
+        elif exakt:
             art = FEHLGESCHLAGEN
             try:
-                v = BRepLib_ValidateEdge(c3, c2.CurveOnSurface(), gleich)
+                # ValidateEdge vergleicht ohne Lage: beide Kurven im gemeinsamen lokalen System übergeben (c3.Curve()
+                # statt c3), sonst misst es bei Instanzen die Verschiebung der Kopie mit (CI #794: 300/600 mm)
+                v = BRepLib_ValidateEdge(c3.Curve(), c2.CurveOnSurface(), gleich)
                 v.SetExactMethod(True)
                 v.Process()
                 if v.IsDone():

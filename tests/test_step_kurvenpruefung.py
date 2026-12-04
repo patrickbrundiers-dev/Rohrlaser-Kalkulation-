@@ -95,6 +95,24 @@ def _():
     assert nw == kk.STICHPROBE and m is not None, (m, nw)
 
 
+@fall("TP-3.1c Instanz (verschobene Kopie): exakte Prüfung misst nicht die Verschiebung mit (CI #794)")
+def _():
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.gp import gp_Trsf, gp_Vec
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
+    from OCP.TopExp import TopExp
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.TopoDS import TopoDS
+    t = gp_Trsf()
+    t.SetTranslation(gp_Vec(300, 0, 0))
+    s = BRepPrimAPI_MakeBox(10, 20, 30).Shape().Moved(TopLoc_Location(t))
+    m = g.TopTools_IndexedDataMapOfShapeListOfShape()
+    TopExp.MapShapesAndAncestors_s(s, TopAbs_EDGE, TopAbs_FACE, m)
+    for i in range(1, m.Extent() + 1):
+        w, _, nw = kk._abw_2d3d(TopoDS.Edge(m.FindKey(i)), [TopoDS.Face(f) for f in m.FindFromIndex(i)])
+        assert w < 1e-6 and nw == kk.EXAKT, (i, w, nw)
+
+
 @fall("TP-3.2 ohne Beule: kein Fehlalarm")
 def _():
     e, f = kante_mit_beulen([])
