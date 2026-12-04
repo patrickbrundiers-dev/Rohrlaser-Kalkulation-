@@ -21,12 +21,17 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.640",   "<b>Netzschutz ohne Lücken</b> (Systemaudit): Das Programm verbindet sich jetzt immer genau mit der "
+    ["0.9.641",    "<b>Netzschutz ohne Lücken</b> (Systemaudit): Das Programm verbindet sich jetzt immer genau mit der "
                 "Adresse, die es vorher geprüft hat; ein Rechnername wird nicht ein zweites Mal aufgelöst. Das gilt "
                 "auch für die Verbindung zum Datenbank-Server. Jeder Ordner, den Sie in den Einstellungen eintragen, "
                 "muss im Firmennetz liegen; ein alter Eintrag nach außen wird nicht mehr benutzt. Auch der "
                 "STEP-Import und die Auslastung halten sich daran ([[it_freigabe]]).",
      "Netzschutz: Verbindung immer zur geprüften Adresse, Netzwerkordner nur im Firmennetz"],
+    ["0.9.640", "<b>Rohrlaser Auslastung lässt sich wieder bauen</b> (Auslastung 3.17.1): Das eigene Programm der "
+                "Auslastung nahm über die Lizenzprüfung die ganze Benutzerverwaltung der Kalkulation mit, und der Bau "
+                "brach deshalb ab. Jetzt bleibt sie draußen; eine Prüfung im Test meldet so etwas künftig schon vor dem "
+                "Bau. In der Kalkulation ändert sich nichts.",
+     "Bau der Rohrlaser Auslastung repariert (Auslastung 3.17.1)."],
     ["0.9.639",   "<b>Notbetrieb, Serversicherung und Update robuster</b> (Systemaudit): Bricht das Übertragen nach dem "
                 "Notbetrieb ab, legt die Wiederholung ein schon übertragenes neues Angebot nicht noch einmal an. Ändert "
                 "ein Kollege ein Angebot genau während des Übertragens, wird es nicht überschrieben, sondern als "

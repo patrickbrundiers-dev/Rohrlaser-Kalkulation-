@@ -555,7 +555,7 @@ def kapitel_netzwerk(i):
            "ausgehenden Verkehr ist deshalb nicht nötig; wer zusätzlich absichern will, sperrt für die Programmdateien "
            "ausgehend alles außer dem Firmennetz. Ab 0.9.612 prüft das Programm auch die Ziele, die nicht über "
            "seine eigenen Netzfunktionen laufen, vor dem Verbinden: Datenbank-Server (PostgreSQL) sowie Ablage und "
-           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen. Ab 0.9.640 (Systemaudit): die Verbindung "
+           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen. Ab 0.9.641 (Systemaudit): die Verbindung "
            "geht an die geprüfte Adresse, der Name wird nicht ein zweites Mal aufgelöst (auch PostgreSQL bekommt "
            "die Adresse als <i>hostaddr</i>, der Name bleibt für die Zertifikatsprüfung); ein Datenbank-Server, "
            "dessen Name sich nicht auflösen lässt, wird nicht angesprochen; jede Ordner-Einstellung (gemeinsamer "
