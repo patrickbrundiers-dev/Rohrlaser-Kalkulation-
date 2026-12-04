@@ -18,12 +18,12 @@ Regeln:
 Ohne Qt.
 """
 import csv
-import datetime
 import io
 import json
 import re
 
 from .stammdaten import Feld, Tabelle
+from .zahlen import jetzt_text
 
 FORMAT = "rohrlaser-normteilkatalog"
 FORMAT_VERSION = 1
@@ -116,10 +116,6 @@ class KatalogFehler(ValueError):
 
 
 # ------------------------------------------------------------------ Hilfen
-def _jetzt():
-    return datetime.datetime.now().isoformat(timespec="seconds")
-
-
 def _kuerzel(db):
     try:
         return str(db.einstellung("benutzer_kuerzel") or "")
@@ -344,7 +340,7 @@ def _verlauf(db, tabelle, kennung, alt, neu, grund):
     db.con.execute(f'INSERT INTO "{VERLAUF}" (tabelle, datensatz, alt, neu, kuerzel, zeit, grund) '
                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
                    (tabelle, kennung, _dump(alt) if alt is not None else "", _dump(neu) if neu is not None else "",
-                    _kuerzel(db), _jetzt(), grund or ""))
+                    _kuerzel(db), jetzt_text(), grund or ""))
 
 
 def _norm_werte(werte, felder):
@@ -375,7 +371,7 @@ def _speichern(db, tabelle, praefix, felder, werte, grund):
         if all(str(neu[k] or "") == str(alt.get(k) or "") for k in felder):
             return kennung, False        # nichts geändert
         version = int(alt.get("version") or 1) + 1
-        setz = dict(neu, bearbeiter=_kuerzel(db), geaendert=_jetzt(), version=version)
+        setz = dict(neu, bearbeiter=_kuerzel(db), geaendert=jetzt_text(), version=version)
         db.con.execute(f'UPDATE "{tabelle}" SET ' + ", ".join(f'"{k}"=?' for k in setz) + " WHERE kennung=?",
                        [*setz.values(), kennung])
         _verlauf(db, tabelle, kennung, {k: alt.get(k) for k in felder}, neu, grund)
@@ -383,7 +379,7 @@ def _speichern(db, tabelle, praefix, felder, werte, grund):
     kennung = kennung or _naechste(db, tabelle, praefix)
     neu = {k: werte.get(k, "") for k in felder}
     neu["kennung"] = kennung
-    setz = dict(neu, bearbeiter=_kuerzel(db), geaendert=_jetzt(), version=1)
+    setz = dict(neu, bearbeiter=_kuerzel(db), geaendert=jetzt_text(), version=1)
     db.con.execute(f'INSERT INTO "{tabelle}" (' + ", ".join(f'"{k}"' for k in setz) + ") VALUES ("
                    + ", ".join("?" * len(setz)) + ")", list(setz.values()))
     _verlauf(db, tabelle, kennung, None, neu, grund or "angelegt")
@@ -562,7 +558,7 @@ def export_daten(db):
     """Ganzer Katalog als dict (Format FORMAT, Version, Stand, Familien, Varianten, Aliasse)."""
     def ohne_id(z):
         return {k: v for k, v in z.items() if k != "id"}
-    return dict(format=FORMAT, version=FORMAT_VERSION, stand=katalogstand(db), exportiert=_jetzt(),
+    return dict(format=FORMAT, version=FORMAT_VERSION, stand=katalogstand(db), exportiert=jetzt_text(),
                 familien=[ohne_id(f) for f in familien(db)], varianten=[ohne_id(v) for v in varianten(db)],
                 aliasse=[ohne_id(a) for a in aliasse(db)])
 

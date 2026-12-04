@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import normteil_katalog as nk
+from . import stil
 from .tabelle_dialog import TabellenDialog
 
 FAMILIE_SPALTEN = ("ID", "Norm / Bezeichnung", "Kategorie", "Status", "Varianten")
@@ -189,7 +190,7 @@ class NormteilKatalogDialog(QDialog):
     # ------------------------------------------------------------------ Anzeige
     def meldung(self, text, fehler=False):
         self.meldung_l.setText(text)
-        self.meldung_l.setStyleSheet("color:#B00020" if fehler else "")
+        self.meldung_l.setStyleSheet(f"color: {stil.ROT};" if fehler else "")
 
     def neu_laden(self, familie_k=None):
         """Familienliste nach Filter neu aufbauen; familie_k (Vorgabe: die gewählte) wieder wählen."""
