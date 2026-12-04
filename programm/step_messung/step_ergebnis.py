@@ -195,6 +195,12 @@ Versionen von SCHEMA_VERSION:
   Materialdicke im Querschnitt von der Wandstärke ab (Träger, Halfenschiene, UPN …), trägt jedes Ende "dicken"
   {Dicke [mm] als Text: Anteil am Außenumriss} und jede Kontur am Mantel "dicke" [mm] an ihrer Stelle; Teile mit
   gleichmäßiger Wand ohne diese Felder.
+  Ergänzung 03.12.2026 (zusätzliche Felder, Version bleibt; C-2026-002 Paket 2/2b Heilungsprotokoll): je Körper in
+  "geometriepruefung" "herkunft" (step_qualitaet.herkunft: datei_genauigkeit_mm, leser, shapefix, nachgelesen,
+  toleranz_gelesen_mm, heilung_lesen {warnungen, fehler, texte, bezug Körper/Datei}, naehen {toleranz, flaechen,
+  schalen, koerper, offen, natuerliche_grenze_entfernt}, reparatur {klasse, schritte, ersetzt, lokal}, gemessen_mit,
+  vorgaben, protokoll_umfang); in "reparatur" zusätzlich "schritte", "ersetzt" und "lokal" {max_mm, kanten, entfernt,
+  bestimmt}: Klasse 1 nur bei bestimmter Kantenverschiebung bis SICHER_LOKAL.
 - 1.32 (03.12.2026): je Körper "fingerabdruck_v2" (step_geometrie.kennung_v2, A-2026-007 P4): Text
   "2|r1|r2|r3|Volumen/10|Oberfläche/10|Flächen|Kanten|Händigkeit" mit den Trägheitsradien um die Hauptachsen [mm,
   aufsteigend] und der Händigkeit +/-/0/? (Spiegelbild; 0 = mit dem Spiegelbild deckungsgleich, ? = nicht bestimmt);
