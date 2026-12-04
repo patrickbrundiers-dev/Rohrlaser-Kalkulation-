@@ -89,7 +89,7 @@ jobs:
       - name: Tests Teil ${{ matrix.teil }} von 3 (tests/alle.py gegen PostgreSQL; langsame Tests nur beim Sammel-Release)
         env:
           ROHRLASER_PG_BIN: /usr/lib/postgresql/16/bin
-        run: /usr/bin/python3 werkzeuge/mit_pg.py -- /usr/bin/python3 tests/alle.py --teil ${{ matrix.teil }}/3 ${{ github.event_name != 'pull_request' && '--langsam' || '' }} --markdown "$GITHUB_STEP_SUMMARY" --laufzeiten laufzeiten-${{ matrix.teil }}.json
+        run: /usr/bin/python3 werkzeuge/mit_pg.py -- /usr/bin/python3 tests/alle.py --teil ${{ matrix.teil }}/3 ${{ github.event_name == 'workflow_dispatch' && '--langsam' || '' }} --markdown "$GITHUB_STEP_SUMMARY" --laufzeiten laufzeiten-${{ matrix.teil }}.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         continue-on-error: true      # Laufzeiten zum Nachführen von tests/laufzeiten.json
         if: always()
