@@ -97,7 +97,10 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Im Programm heißt das ERP-System allgemein **„ERP“**, nie fest „PPEASE“: Anzeigetexte über `erp.t()`/`erp_t()`
   (Einstellung `erp_name`, z. B. PPEASE); interne Namen `ppease_*` bleiben (Patrick 30.11.2026).
 - PostgreSQL ist die einzige Datenbank für Hauptdaten (je PC eingebettet oder zentraler Server);
-  SQLite nur als Austausch- und Sicherungsformat.
+  SQLite nur als Austausch- und Sicherungsformat. **Ausnahme Rohrlaser Auslastung** (Patrick 03.12.2026, Systemaudit
+  SYS-019): sie bleibt bei ihrem eigenen Datenspeicher, SQLite als Standard (auch im gemeinsamen Ordner für mehrere
+  Plätze), wahlweise eingebettetes PostgreSQL je PC. Liste aller SQLite-Stellen:
+  [docs/datenbank/sqlite-verwendung.md](docs/datenbank/sqlite-verwendung.md).
 - KI-Funktionen im Programm: **nie ins Internet**, alles lokal (keine Cloud-APIs, Modelle nur per Datei/Netzwerkordner).
 - Das Programm (Kalkulation, Server, Server-Dienst, Auslastung) **kommuniziert nie mit dem Internet und baut keine
   Verbindung nach außen auf** (Patrick 01.12.2026): nur dieser PC und das Firmennetz. `netzschutz.aktivieren()` sperrt
@@ -166,7 +169,8 @@ und sie hier eingetragen ist. Freigabeverfahren: [docs/entwicklung/PROZESSE/FREI
 - Ablauf (Entscheidung E-04, `paket.yml`): Job `windows` baut, prüft und legt den Stand in den Testkanal
   `update-test` (eigene signierte Dateiliste, Pakete bytegleich) → Patrick prüft am Staging-PC → Freigabe im
   Environment `produktiv` (Actions → Lauf → Review deployments) → Job `produktiv` veröffentlicht genau diese Dateien:
-  Release `aktuell`, fester Release-Tag `v0.9.x` (nie überschrieben), Online-Update `update-dateien`, Download.
+  Release `aktuell`, fester Release-Tag `v0.9.x` (nie überschrieben), Update-Datei `.rlupdate` und Update-Dateien
+  `update-dateien`, Download. Die Programme laden selbst nichts herunter (nur `.rlupdate` aus Datei/Firmennetz).
 - KI-Sitzungen starten kein Sammel-Release und geben `produktiv` nie frei; das macht nur Patrick.
 - Ein bereits vorhandener Tag `v0.9.x` bleibt unverändert (Warnung im Lauf): vor dem Release die Version hochzählen.
 - Veröffentlichte Tags und Dateien nie stillschweigend ersetzen.
