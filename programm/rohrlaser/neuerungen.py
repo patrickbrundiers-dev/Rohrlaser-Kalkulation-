@@ -21,13 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.663", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
+    ["0.9.664", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
                 "Kettenegge): Kettenglieder, Schäkel, Splinte und Gleitbuchsen landeten als offenes Sonderprofil "
                 "„mehrere Teile verschmolzen“. Neu ist die Kategorie <i>Kette/Schäkel</i> (deutsch, englisch, "
                 "polnisch); Hydraulikzylinder samt Kolbenstange werden als Zukaufteil vorgeschlagen. Teile einer "
                 "Baugruppe, die selbst ein Normteil ist (<i>DIN_82101_Shackle</i>), gehören dazu und werden nicht "
                 "mehr voll gemessen – die Schäkelbolzen liefen vorher je über 100 s ins Zeitlimit.",
      "Kette, Schäkel, Zylinder als Zukaufteil"],
+    ["0.9.663", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
+                "Reiter Einstellungen, stehen eigene Werte der Stufe fett; alle anderen gelten wie im Hauptangebot. "
+                "Hat sich das Hauptangebot seit dem Anlegen der Stufe geändert, nennt ein roter Hinweis die Felder. "
+                "Neu: <b>Werte aus Hauptangebot übernehmen …</b> mit Vorschau (Stufe und Hauptangebot je Feld, eigene "
+                "Werte nie vorgehakt) und <b>Auf Hauptangebot zurücksetzen</b> ([[staffel_herkunft]]).",
+     "Staffeln Teil 2: eigene Werte fett, Werte aus Hauptangebot übernehmen mit Vorschau, Zurücksetzen."],
     ["0.9.662", "<b>Datenbank: nach kurzem Verbindungsabbruch beim Speichern wieder voll arbeitsfähig</b>: Fiel die "
                 "Verbindung zum Server genau während einer Änderung aus und war gleich wieder da (z. B. kurzer "
                 "Netz-Aussetzer, Neustart des Servers), konnte jede weitere Aktion mit einem Datenbankfehler "
