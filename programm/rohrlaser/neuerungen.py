@@ -21,13 +21,21 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.653", "<b>Nesting-Vergleich schneller bei gleichem Ergebnis</b>: Bei vielen verschiedenen Teilen in einer "
+    ["0.9.654", "<b>Nesting-Vergleich schneller bei gleichem Ergebnis</b>: Bei vielen verschiedenen Teilen in einer "
                 "Abmessung rechnete der Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster der "
                 "Zuschnitt-Variante aus 12-m-Stangen. Die Schnittmuster-Rechnung arbeitet jetzt mit festen Zahlentypen "
                 "und ist rund fünf- bis neunmal so schnell (Beispiel 57 Positionen in einem Profil: 10 s statt 45 s); "
                 "jede Zahl und jeder Plan bleibt genau gleich. Das hilft auch "
                 "beim Optimieren (F9) großer Angebote (siehe [[nesting]]).",
      "Nesting-Vergleich bei vielen Teilen je Abmessung deutlich schneller, gleiches Ergebnis"],
+    ["0.9.653", "<b>Windows-Meldung bei offenen Anfragen nur noch einmal</b> (Patrick 04.12.): Die Meldung unten "
+                "rechts in Windows kam bei offenen Anfragen sehr oft wieder. Die Erinnerung an fällige Anfragen "
+                "verließ sich auf einen Tagesmerker, und nach einer neu aufgebauten Liste galten längst offene "
+                "Anfragen wieder als neu. Jetzt merkt sich jeder Rechner jede gezeigte Windows-Meldung je Anfrage "
+                "(neue Anfrage, Antwort des Kunden, fällig, Virusfund), auch über einen Neustart: neu und Antwort "
+                "einmal, fällig höchstens einmal am Tag. Das Feld über der Taskleiste bleibt unverändert "
+                "([[anfragen]]).",
+                "Windows-Meldung bei offenen Anfragen nur noch einmal"],
     ["0.9.652", "<b>Fehler aus dem Support-Paket vom 04.12. behoben</b>: Das Programm stürzte im Fenster "
                 "<i>Materialpreise aus ERP-CSV</i> ab, wenn in der Prüfliste ein Profil, Werkstoff oder eine Oberfläche "
                 "gewählt wurde (das Auswahlfeld wurde gelöscht, während es noch seine Wahl meldete); jetzt wird erst "

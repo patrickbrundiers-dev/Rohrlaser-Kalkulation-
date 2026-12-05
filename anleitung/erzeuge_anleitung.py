@@ -2176,7 +2176,10 @@ def kapitel_angebote(i):
             "Rechner mit Häkchen wartet; meldet sich der abrufende 5 Minuten nicht, übernimmt er. Häkchen weg gibt "
             "den Abruf frei.",
             "<b>Neue Anfragen</b> melden sich auf jedem Rechner unten rechts in Windows, wenn das Programm nicht im "
-            "Vordergrund ist (abschaltbar wie die Meldungen beim gemeinsamen Arbeiten, [[mehrere_arbeitsplaetze]]).",
+            "Vordergrund ist (abschaltbar wie die Meldungen beim gemeinsamen Arbeiten, [[mehrere_arbeitsplaetze]]). "
+            "Jede Anfrage meldet sich dort nur <b>einmal</b> als neu, eine Antwort des Kunden einmal und eine fällige "
+            "Anfrage höchstens einmal am Tag; der Rechner merkt sich das auch über einen Neustart (seit 0.9.653). "
+            "Den laufenden Stand zeigt das Feld über der Taskleiste.",
             "Fragt Outlook beim Abruf nach dem Zugriff durch ein anderes Programm, ist meist der Virenschutz nicht "
             "aktuell; der IT-Dienstleister kann den Zugriff erlauben.",
             "<b>Viele Mails auf einmal</b> (z. B. nach dem Urlaub): je Abruf kommen höchstens 50 neue Mails, der Rest "
@@ -4285,7 +4288,7 @@ def abschnitte_profirst_angebot(i):
            "Zahl geschnittener Teile, die auf einen fertigen Satz warten), <i>Maschinenzeit planabh.</i> "
            "(Stangenwechsel + Trennschnitte mit Vorschub und Einstechzeit der Schneiddaten, eine Schätzung nur für "
            "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €.")
-    i.text("<b>Rechenzeit</b> (seit 0.9.653): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
+    i.text("<b>Rechenzeit</b> (seit 0.9.654): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
            "einem Profil) brauchten im Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster-"
            "Rechnung der Zuschnitt-Variante aus 12-m-Stangen. Diese Rechnung läuft jetzt mit festen Zahlentypen "
            "rund fünf- bis neunmal so schnell (der ganze Vergleich im Beispiel 10 s statt 45 s); jede Zahl und "
