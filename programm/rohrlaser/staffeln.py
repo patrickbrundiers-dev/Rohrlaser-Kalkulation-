@@ -942,7 +942,7 @@ def stufe_lauf(kopf, positionen, stufe, mz, k, tabellen, einst):
         return alle_mit(fracht_fehler)
     if fracht_angebot.modus(kopf) == fracht_angebot.BERECHNET:     # Spalte Fracht im Reiter Staffeln (F3)
         for x, _ in je:
-            x["fracht_info"] = {n: fi[n] for n in ("betrag", "ladung", "versand", "brutto")}
+            x["fracht_info"] = {n: fi[n] for n in ("betrag", "ladung", "versand", "brutto", "status")}
     kopf = dict(kopf, fracht=betrag)
     # wie das Angebot: dieselben Lieferlängen, damit gleiche Mengen den gleichen Preis ergeben; auf Wunsch je Stufe
     # die empfohlene Lieferlänge (z. B. 12 m erst bei großen Mengen)
