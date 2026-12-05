@@ -21,14 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.655", "<b>Staffeln: letzte Lücken der Neuberechnung geschlossen (Audit A-2026-009, A9-01)</b>: Nach einer "
+    ["0.9.656", "<b>Staffeln: letzte Lücken der Neuberechnung geschlossen (Audit A-2026-009, A9-01)</b>: Nach einer "
                 "anderen Nahtlage der Lieferstange, nach Zusatzarbeiten je Satz im Angebotskopf, nach der Einstellung "
                 "<i>Lager aktiv</i> (mit Reststücken) und – bei automatisch berechneter Fracht – nach einem anderen "
                 "Angebotsdatum rechnen die Staffelstufen jetzt ebenfalls neu. Jedes Feld des Angebotskopfs ist fest "
                 "eingeordnet; reine Texte wie Angebotsnummer, Kunde, Lieferzeit oder Skontofrist lösen weiterhin keine "
                 "Neuberechnung aus (siehe [[staffeln_automatisch]]).",
      "Staffeln: auch Nahtlage, Satz-Zusatzarbeiten, Lager aktiv und Frachtdatum machen Stufen veraltet"],
-    ["0.9.654", "<b>Staffeln als vollständige Einzelangebote, Teil 1 (Grundlage)</b>: Jede Staffelstufe kann künftig "
+    ["0.9.655", "<b>Staffeln als vollständige Einzelangebote, Teil 1 (Grundlage)</b>: Jede Staffelstufe kann künftig "
                 "alle Werte eines normalen Angebots eigen haben (Lieferzeit, Sprache, Ansprechpartner, Maschine, "
                 "Stangenlänge, Rabatt, Fracht …); leere Werte gelten wie bisher wie im Hauptangebot. Dafür hat die "
                 "Datenbank neue, leere Felder je Stufe (Schema 111); bestehende Staffeln rechnen unverändert. "
@@ -37,6 +37,14 @@ NEUERUNGEN = [
                 "Einmalig werden betroffene Staffeln nach dem Update neu gerechnet.",
      "Staffeln Teil 1: Grundlage für Einzelangebote je Stufe; Staffeln rechnen nach Werkszeugnis-, Nesting- oder "
      "Rohrart-Änderung neu."],
+    ["0.9.654", "<b>Fracht: keine Gitterbox mehr für Teile, die nicht hineinpassen</b>: Bei Sätzen kamen Teile in "
+                "Gitterboxen, obwohl sie länger als die Box waren. Ursache: Teile ohne Querschnittsmaße (z. B. aus "
+                "einem Satz ohne erkanntes Profil) und Schweißbaugruppen ohne Abmessungen wurden nur nach Gewicht "
+                "gepackt, die Länge spielte bei der Wahl des Ladungsträgers keine Rolle, und die Gitterbox war im "
+                "Vergleich oft die günstigste. Jetzt zählt die bekannte Länge (bei einer Baugruppe das längste "
+                "Einzelteil): zu lange Teile gehen auf Langgut, der Hinweis in der Packliste nennt die berücksichtigte "
+                "Länge [[packkern]]",
+                "Fracht: zu lange Teile ohne Querschnittsmaße nie mehr in der Gitterbox"],
     ["0.9.653", "<b>Windows-Meldung bei offenen Anfragen nur noch einmal</b> (Patrick 04.12.): Die Meldung unten "
                 "rechts in Windows kam bei offenen Anfragen sehr oft wieder. Die Erinnerung an fällige Anfragen "
                 "verließ sich auf einen Tagesmerker, und nach einer neu aufgebauten Liste galten längst offene "
