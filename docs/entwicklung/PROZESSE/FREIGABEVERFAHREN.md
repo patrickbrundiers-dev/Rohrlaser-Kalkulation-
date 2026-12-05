@@ -10,7 +10,7 @@ Wer was freigibt. Regeln: [AGENTS.md](../../../AGENTS.md) Abschnitte 1, 6 und 7.
 | Auftrag (Analyse → Umsetzung) | Freigabestatus im Auftrag, Label `ready-for-claude`, oder Auftrag im Projekt-Thread | Claude (oder Copilot bei niedrigem/mittlerem Risiko) |
 | Plan für Hochrisiko-Bereiche | „Freigabe“ im Thread oder am Issue | Claude |
 | **Merge eines PRs** | „Merge“/„freigegeben“ im Projekt-Thread oder als Kommentar am PR, oder Patrick mergt selbst | Claude mergt eigene PRs nach Freigabe; Copilot und Codex nie |
-| Release | Actions → Paket → Run workflow; danach Review deployments → `produktiv` | nur Patrick |
+| Release | Actions → Paket → Run workflow; danach Review deployments → `produktiv` oder (privat) Run workflow mit `freigabe_lauf` | nur Patrick |
 | Rulesets, Rechte, Secrets, Labels, Workflows mit Releasewirkung | Patrick selbst oder ausdrückliche Freigabe je Änderung | Patrick bzw. Claude mit Freigabe |
 
 Voraussetzungen für einen Merge: `tests` grün (per Ruleset erzwungen), kein Konflikt, KI-Review-Befunde erledigt oder
@@ -51,4 +51,6 @@ ausdrücklicher Freigabe genau dieser Änderung.
 ## Release
 
 Unverändert nach E-04: Sammel-Release nur von Hand durch Patrick, Testkanal `update-test`, Freigabe im Environment
-`produktiv`. Ein PR löst nie ein produktives Release aus. KI startet kein Release und gibt nie frei.
+`produktiv`. Zweiter Weg ohne Environment-Reviewer (C-2026-006 P2, Pflicht wenn das Repository privat ist):
+Patrick startet Paket bzw. Auslastung erneut mit `freigabe_lauf` = ID des geprüften Laufs; nur sein Konto darf das.
+Ein PR löst nie ein produktives Release aus. KI startet kein Release und gibt nie frei.
