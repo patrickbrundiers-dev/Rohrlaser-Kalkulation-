@@ -3132,7 +3132,6 @@ class Datenbank:
             self.staffel_neu(neu, dict(st, stufe_id=stufen.get(st.get("stufe_id"))))
         return neu
 
-    @liest
     def _packplan_umschluesseln(self, angebot_id, alt, ids):
         """Packplan der Kopie auf die neuen Positions-IDs umstellen (C-2026-004 P1, Befund R7): sonst wäre er in jeder
         Kopie sofort veraltet. ids = {alte ID: neue ID}."""
@@ -3144,6 +3143,7 @@ class Datenbank:
         d = dict(d, packplan=plan) if plan else {k: v for k, v in d.items() if k != "packplan"}
         self.angebot_aendern(angebot_id, "fracht_sendung", json.dumps(d, ensure_ascii=False, default=str))
 
+    @liest
     def fassung_nummer(self, angebot_id):
         """Nummer der nächsten Fassung (Plan Arbeitsabläufe W10): Nummer ohne Zusatz + '-2', '-3' … (höchste
         vorhandene Fassung + 1)."""
