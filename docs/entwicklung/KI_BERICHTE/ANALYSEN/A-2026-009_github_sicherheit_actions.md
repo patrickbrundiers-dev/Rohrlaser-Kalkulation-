@@ -3,7 +3,7 @@
 | Feld | Inhalt |
 |---|---|
 | Auftragsnummer | A-2026-009 (Auftrag Patrick 04.12.2026, Datei „C-2026-002_GitHub_Sicherheit_und_Actions_Betriebsmodell.md“) |
-| Nummernwahl | Die Auftragsdatei heißt C-2026-002, diese Nummer ist aber schon für „STEP-Import härten“ vergeben. Bericht unter der im Auftrag vorgesehenen Nummer **A-2026-009** (frei, auf `main` und allen 312 Zweigen geprüft). Der Umsetzungsplan heißt **C-2026-004**, weil C-2026-003 (Anfrageverwaltung, Abschlussbericht) vergeben ist. |
+| Nummernwahl | Die Auftragsdatei heißt C-2026-002, diese Nummer ist aber schon für „STEP-Import härten“ vergeben. Bericht unter der im Auftrag vorgesehenen Nummer **A-2026-009** (frei, auf `main` und allen 312 Zweigen geprüft). Der Umsetzungsplan heißt **C-2026-006**, weil C-2026-003 (Anfrageverwaltung), C-2026-004 (Fracht, PR #821) und C-2026-005 (Staffeln, PR #820) vergeben sind. |
 | Bereich / Risikostufe | GitHub-Einstellungen, Actions, Release-Kette / **hoch** (Sicherheits- und Kostenentscheidung) |
 | Analysiert von / am | Claude / 04.12.2026 13:40 UTC bis 05.12.2026 17:00 UTC |
 | Stand des Codes | `main` `d4ad1d6a` (Merge #819), Version **0.9.652** (Laufdaten bis `fc59a322`, 0.9.647, 04.12.2026 13:30 UTC) |
@@ -11,7 +11,7 @@
 **Nur Analyse.** Nichts an Sichtbarkeit, Name, Secrets, Environments, Rulesets, Workflows, Abrechnung oder Runnern
 geändert. Neu sind nur dieser Bericht, [A-2026-009_actions_laufdaten.csv](A-2026-009_actions_laufdaten.csv),
 [A-2026-009_auswertung.py](A-2026-009_auswertung.py), [A-2026-009_audit_abgleich.md](A-2026-009_audit_abgleich.md) und
-der freigabepflichtige Plan [C-2026-004](../../KI_AUFTRAEGE/CLAUDE/C-2026-004_github_sicherheit_actions_umsetzung.md).
+der freigabepflichtige Plan [C-2026-006](../../KI_AUFTRAEGE/CLAUDE/C-2026-006_github_sicherheit_actions_umsetzung.md).
 
 ## 0. Ergebnis in Kürze
 
@@ -29,7 +29,7 @@ der freigabepflichtige Plan [C-2026-004](../../KI_AUFTRAEGE/CLAUDE/C-2026-004_gi
    Repositories **keine „Required reviewers“ am Environment `produktiv`** – der Job `produktiv` würde dann ohne
    Patricks Freigabe veröffentlichen. Mit Free gibt es privat **keine Rulesets** – „main schützen“ fiele weg.
 5. **Empfehlung: Variante C, in Schritten.** Erst Actions sparen und die Release-Freigabe unabhängig vom
-   Environment machen (Plan C-2026-004, Pakete 1–2, Repo bleibt dabei öffentlich), dann einen isolierten
+   Environment machen (Plan C-2026-006, Pakete 1–2, Repo bleibt dabei öffentlich), dann einen isolierten
    selbst gehosteten Linux-Runner für die Tests einrichten, Windows-Bau und Signatur bleiben auf GitHub-Runnern,
    dann privat stellen (GitHub Pro nötig). Erwartete Kosten danach **rund 15 USD im Monat**, also im Pro-Guthaben.
    Will Patrick keinen Rechner betreiben: Variante B mit Optimierung, **rund 200 USD im Monat**.
@@ -72,7 +72,7 @@ Keiner dieser PRs ändert Workflows außer #777 (nur gepinnte Action-Versionen).
 | Quellcode, 4.292 Commits, 312 Zweige, 822 PR-Refs | alle | `github.com/…/Rohrlaser-Kalkulation-` | vollständige Logik inkl. Kalkulation, Lizenzprüfung (`lizenz.py`, `echtheit.py`), Netzschutz, Server-Rechte, Update-Signaturprüfung; Cython-Übersetzung der Auslieferung wird damit wirkungslos | privat stellen (Variante B/C) |
 | PR-Texte, Reviews, Kommentare (822 PRs) | alle | Pull requests | Arbeitsweise, Supportfälle, interne Abläufe (PPEASE, Outlook, ERP), Versionsplanung | mit privat erledigt |
 | Actions-Läufe und Protokolle (3.886 Läufe) | alle | Actions | Testausgaben, Pfade, Laufzeiten; keine Secret-Werte (GitHub maskiert) | mit privat erledigt |
-| Artefakte, 6.671 Stück, **44,7 GB** aktiv | jeder angemeldete GitHub-Nutzer | Actions → Lauf → Artifacts | `Freigabe-Paket` (21,2 GB: fertige, signierte Windows-Programme), `Bedienungsanleitung` (23,2 GB), `Lizenz-Werkzeug` (0,18 GB, bis 29.12.; ohne privaten Schlüssel nicht nutzbar, aber zerlegbar) | Retention kürzen (C-2026-004 P1), privat |
+| Artefakte, 6.671 Stück, **44,7 GB** aktiv | jeder angemeldete GitHub-Nutzer | Actions → Lauf → Artifacts | `Freigabe-Paket` (21,2 GB: fertige, signierte Windows-Programme), `Bedienungsanleitung` (23,2 GB), `Lizenz-Werkzeug` (0,18 GB, bis 29.12.; ohne privaten Schlüssel nicht nutzbar, aber zerlegbar) | Retention kürzen (C-2026-006 P1), privat |
 | Releases in diesem Repo (`aktuell`, `v0.9.571`…`v0.9.638`) | alle | Releases | Setup.exe, ZIP, Server-Setup, Anleitungen, Release-Zusammenfassung; das Programm lädt hier nichts (seit 01.12. keine GitHub-Adresse im Programmcode, `grep` ohne Treffer) | unkritisch für den Betrieb; nach privat nur für Patrick sichtbar |
 | Workflows, Build-/Installer-Skripte | alle | `.github/workflows`, `programm/*.spec`, `werkzeuge/*.ps1`, `*.iss` | Aufbau der Release-Kette, Namen der Secrets und des Update-Repos | privat; Secrets selbst bleiben geschützt |
 | Architektur-/IT-Doku | alle | `docs/`, `anleitung/erzeuge_it_handbuch.py` | Server-Ports, Rollenmodell, Notbetrieb; nur Beispiel-Adressen (s. 3) | privat |
@@ -234,7 +234,7 @@ ist ungemessen. Unter Szenario 1 wäre das Guthaben (Free 2.000 bzw. Pro 3.000 L
 | Codex | ChatGPT/Codex-Connector (Zweige `codex/*`) | nur mit Repo-Zugriff im Connector | Patrick: Codex-Connector-Freigabe prüfen |
 | Dependabot | GitHub-intern | weiter möglich | – |
 | Actions-Secrets | Repository-Secrets | unverändert (Repository-Secrets gibt es in allen Tarifen) | – |
-| Environment `produktiv` | Required reviewer Patrick | **Free/Pro/Team: Reviewer-Pflicht entfällt** | Release-Freigabe umbauen (C-2026-004 P2) **vor** dem Umstellen |
+| Environment `produktiv` | Required reviewer Patrick | **Free/Pro/Team: Reviewer-Pflicht entfällt** | Release-Freigabe umbauen (C-2026-006 P2) **vor** dem Umstellen |
 | Ruleset „main schützen“ | aktiv | **Free: entfällt**, Pro: bleibt | Pro sicherstellen |
 | Fork-PRs / Externe | 0 Forks, keine Externen | Forks nur für Berechtigte | – |
 
@@ -269,7 +269,7 @@ Lösung, bevor die Sichtbarkeit wechselt.
 ## 9. Empfehlung und Entscheidungsvorlage
 
 **Empfehlung: Variante C, in dieser Reihenfolge** (Details, Rückweg und Abnahme in
-[C-2026-004](../../KI_AUFTRAEGE/CLAUDE/C-2026-004_github_sicherheit_actions_umsetzung.md)):
+[C-2026-006](../../KI_AUFTRAEGE/CLAUDE/C-2026-006_github_sicherheit_actions_umsetzung.md)):
 
 1. **P1 Actions sparen** (Repo bleibt öffentlich, sofort nutzbar): PostgreSQL-PR-Tests in den Wochenlauf, kürzere
    Artefakt-Laufzeiten, Regel „ein CI-Lauf je PR“; Ziel −45 % Minuten.

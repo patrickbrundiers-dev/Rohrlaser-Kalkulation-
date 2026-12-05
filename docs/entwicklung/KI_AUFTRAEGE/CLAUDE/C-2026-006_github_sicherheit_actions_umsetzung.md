@@ -1,8 +1,8 @@
-# Entwicklungsauftrag C-2026-004: GitHub-Sicherheit und Actions-Betriebsmodell umsetzen
+# Entwicklungsauftrag C-2026-006: GitHub-Sicherheit und Actions-Betriebsmodell umsetzen
 
 | Feld | Inhalt |
 |---|---|
-| Auftragsnummer | C-2026-004 (im Auftrag als C-2026-003 vorgesehen; diese Nummer ist vergeben) |
+| Auftragsnummer | C-2026-006 (im Auftrag als C-2026-003 vorgesehen; C-2026-003 bis -005 sind vergeben) |
 | GitHub-Issue | – (Auftrag als Datei im Projekt-Thread) |
 | Analyse | [A-2026-009](../../KI_BERICHTE/ANALYSEN/A-2026-009_github_sicherheit_actions.md) |
 | Erstellt von / am | Claude / 05.12.2026 |
