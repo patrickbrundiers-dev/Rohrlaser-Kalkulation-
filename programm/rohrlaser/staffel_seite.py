@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import abruf, fracht_angebot, hilfe, hintergrund, protokoll, rechnen, staffeln, stil
+from .datenbank import AenderungsKonflikt
 from .klartext import fehler_text
 from .fenster import FARBE_BERECHNET, FARBE_STATUS
 from .spaltenbreite import AutoGroesse
@@ -188,6 +189,12 @@ def eigene_werte(st):
             teile.append(f"{titel} {_z(w, f.stellen if f.art == 'zahl' else 0)} {einheit}".strip())
         else:
             teile.append(f"{titel}: {w}")
+    # C-2026-005 P3: eigene Angebotsdaten der Stufe (JSON)
+    from .staffel_angebotsdaten import KOPF_FELD, wert_text
+    for name, w in staffeln.kopf_werte(st).items():
+        f = KOPF_FELD.get(name)
+        if f is not None and name not in ("kunde_ansprech_uid", "liefer_uid", "fracht_sendung"):
+            teile.append(f"{f.titel.split(' [')[0]}: {wert_text(f, w)}")
     return ", ".join(teile)
 
 
@@ -394,6 +401,11 @@ class StufeDialog(QDialog):
         ul.addWidget(QLabel("<b>Übersicht der Stufe</b> je Satz bzw. Position: Herstellkosten = Material + Maschine + "
                             "Personal + Zusatz + Gemeinkosten; Gegenprobe gegen die Angebotskalkulation"))
         ul.addWidget(self.uebersicht, 1)
+        # C-2026-005 P3: Angebotsdaten der Stufe als Einzelangebot (JSON staffel_stufen.kopf)
+        from .staffel_angebotsdaten import AngebotsdatenSeite
+        self.daten_seite = AngebotsdatenSeite(a.k, a.kopf, self.stufe)
+        self.version = a.db.version("staffel_stufen", self.stufe["id"]) if self.stufe.get("id") else None
+        self.reiter.addTab(self.daten_seite, "Angebotsdaten")
         self.reiter.addTab(pos_seite, "Positionen")
         self.gruppen = {}
         for titel, seiten in (("Kalkulation", ((e.kalk_seite, "Kalkulation"), (e.zeiten_seite, "Zeiten & Arbeitskosten"))),
@@ -407,6 +419,7 @@ class StufeDialog(QDialog):
             self.gruppen[titel] = g
             self.reiter.addTab(g, titel)
         self.reiter.addTab(ue_seite, "Übersicht")
+        self.reiter.setCurrentWidget(pos_seite)
         # Kopf der Stufe (wie der Angebotskopf) und Summenzeile unten (wie im Angebot)
         self.kopf = QLabel()
         self.kopf.setWordWrap(True)
@@ -520,6 +533,8 @@ class StufeDialog(QDialog):
         neu = next((x for x in self.s.modell.daten if x.get("id") == self.stufe.get("id")), None)
         if neu is not None:
             self.stufe = dict(neu)
+        self.daten_seite.setzen(self.stufe)
+        self.version = self.s.s.db.version("staffel_stufen", self.stufe["id"])
         for name, w in self.felder.items():
             if isinstance(w, QComboBox):
                 i = w.findData(self.stufe.get(name)) if self.stufe.get(name) else 0
@@ -559,19 +574,42 @@ class StufeDialog(QDialog):
             teile.append(" · ".join(sorted(proben)))
         self.summenzeile.setText(" · ".join(teile))
 
-    def uebernehmen(self):
-        """Wie im Angebot: Eingaben übernehmen und die Stufe sofort neu rechnen, das Fenster bleibt offen."""
+    def speichern(self):
+        """Alle Eingaben der Stufe speichern: zuerst die Angebotsdaten mit Sperre (hat ein anderer Platz die Stufe
+        seit dem Öffnen geändert: Meldung, nichts gespeichert), dann Einstellungen, Materialpreise und Mengen."""
         try:
+            daten = self.daten_seite.werte()
             werte, preise, mengen = self.werte()
         except ValueError as e:
             QMessageBox.warning(self, self.windowTitle(), str(e))
             return False
+        db = self.s.s.db
+        bisher = staffeln.kopf_werte(self.stufe)
+        geaendert = {n: w for n, w in daten.items() if not staffeln._gleich(w, bisher.get(n))}
+        try:
+            if geaendert:
+                db.staffel_stufe_kopf_setzen(self.stufe["id"], geaendert, version=self.version)
+            elif self.version is not None and db.version("staffel_stufen", self.stufe["id"]) != self.version:
+                raise AenderungsKonflikt("staffel_stufen", self.stufe["id"], "kopf", None, None)
+        except AenderungsKonflikt:
+            QMessageBox.warning(self, self.windowTitle(), "Die Stufe wurde inzwischen an einem anderen Platz "
+                                "geändert. Bitte das Fenster schließen und die Stufe neu öffnen; es wurde nichts "
+                                "gespeichert.")
+            return False
         self.s.stufe_speichern(self.stufe["id"], werte, preise, mengen)
+        self.version = db.version("staffel_stufen", self.stufe["id"])
+        return True
+
+    def uebernehmen(self):
+        """Wie im Angebot: Eingaben übernehmen und die Stufe sofort neu rechnen, das Fenster bleibt offen."""
+        if not self.speichern():
+            return False
         if self.s.anzahl_veraltet():
             self.s.rechnen(alle=False)
         neu = next((x for x in self.s.modell.daten if x.get("id") == self.stufe.get("id")), None)
         if neu is not None:
             self.stufe = dict(neu)
+        self.daten_seite.setzen(self.stufe)
         self.ergebnis.neu_laden(self.stufe)
         self.anzeigen()
         return True
@@ -697,13 +735,8 @@ class StufeDialog(QDialog):
         return werte, preise, mengen
 
     def accept(self):
-        try:
-            werte, preise, mengen = self.werte()
-        except ValueError as e:
-            QMessageBox.warning(self, self.windowTitle(), str(e))
-            return
-        self.s.stufe_speichern(self.stufe["id"], werte, preise, mengen)
-        super().accept()
+        if self.speichern():
+            super().accept()
 
 
 # Werte der Preisschicht unter „Erweitert“: wirken erst im Staffelpreis, nicht in der Kalkulation des Mengenlaufs
