@@ -4,7 +4,8 @@ tests/test_staffel_wie_angebot.py prüft Rabatt, Verpackung, Finanzierung, Runde
 Eilzuschlag, Zuschläge, Programmierung, Aufschlag, Mindestwert, feste Fracht, Preiseinheit, Neuteil und Baugruppe.
 Hier dieselbe Gegenprobe (Menge des Angebots × f als normales Angebot gegen dieselbe Menge als Staffelstufe, Preis je
 Einheit auf den Cent) für die Kopfwerte aus Befund A9-01: Werkszeugnis 3.1, Wiederholteil mit Programm, Radien und
-Rohrart je Abmessung, ERP-Einkaufspreis, Gewinn auf Material, Rüsten als fester Betrag, Aufschlag Blech/Zukauf.
+Rohrart je Abmessung, ERP-Einkaufspreis, Gewinn auf Material und Rüsten als fester Betrag. Aufschläge auf Blech/Zukauf
+sind nicht abgedeckt, weil das Beispielangebot nur Rohre enthält (offener Punkt im Befundregister).
 
 Aufruf: python tests/test_staffel_gegenprobe.py
 """
