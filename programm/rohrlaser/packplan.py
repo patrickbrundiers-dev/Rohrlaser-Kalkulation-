@@ -778,6 +778,27 @@ def kurztext(plan, erg=None):
     return t
 
 
+def umschluesseln(plan, ids):
+    """Plan mit neuen Positions-IDs (Angebot kopiert, C-2026-004 P1): ids = {alte ID: neue ID}. Inhalt, Bündel und
+    Protokoll werden umgestellt; die Prüfsumme der Ware enthält die IDs und wird deshalb verworfen (der nächste
+    Speichervorgang setzt sie neu, Grenzen und Mengen prüft wirksam weiter). Ergebnis: neuer Plan oder None
+    (beschädigt oder eine Position fehlt in ids)."""
+    plan = lesen(plan)
+    if not plan:
+        return None
+    neu_ = {str(k): str(v) for k, v in ids.items()}
+    teile = [x for ps in plan["packstuecke"] for x in ps["inhalt"] + ps["buendel"]]
+    if any(str(x.get("pos_id")) not in neu_ for x in teile):
+        return None
+    for x in teile:
+        x["pos_id"] = neu_[str(x["pos_id"])]
+    for z in plan["protokoll"]:
+        if str(z.get("pos_id")) in neu_:
+            z["pos_id"] = neu_[str(z["pos_id"])]
+    plan["basis"] = {k: v for k, v in (plan.get("basis") or {}).items() if k != "ware"}
+    return plan
+
+
 def wirksam(plan, positionen, werte, lht_zeilen, einst=None):
     """(Plan, Ergebnis) wenn der gespeicherte Plan die Fracht tragen kann (bearbeitet/bestätigt, nichts offen, keine
     harte Regel verletzt, kein Konflikt außer auf Sonderladungen), sonst (None, Grund oder None)."""
@@ -796,5 +817,5 @@ def wirksam(plan, positionen, werte, lht_zeilen, einst=None):
 
 
 __all__ = ["PlanFehler", "lesen", "leer", "aus_packliste", "ausfuehren", "rechnen", "pruefen", "bilanz", "offen",
-           "soll", "lht_liste", "als_packliste", "wirksam", "kurztext", "vorschlag_offen", "sicherung_kosten",
+           "soll", "lht_liste", "als_packliste", "wirksam", "umschluesseln", "kurztext", "vorschlag_offen", "sicherung_kosten",
            "STATUS_TEXT", "VORSCHLAG", "BEARBEITET", "BESTAETIGT"]

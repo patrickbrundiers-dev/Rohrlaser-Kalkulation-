@@ -2738,12 +2738,25 @@ class Datenbank:
                 return False
             self._fracht_auto_speichern(angebot_id, d2)
             return True
-        b, _, _ = fracht_angebot.stufe(a, pos, werte)
-        b = round(b, 2) if b is not None else None
-        if b == a.get("fracht"):
-            return False
-        self.angebot_aendern(angebot_id, "fracht", b)
-        return True
+        x = fracht_angebot.stufe_details(a, pos, werte)
+        b = round(x["betrag"], 2) if x["betrag"] is not None else None
+        # Betrag, Text und Grund gehören zusammen (C-2026-004 P1, Befund R6): sonst nennt die gespeicherte
+        # Frachtberechnung noch die alte Ladung, und der Grund „Packplan gilt nicht“ ginge verloren
+        # ohne aktuellen Betrag (z. B. Gewicht fehlt) nie den alten Text stehen lassen, sondern den Grund nennen
+        d2 = dict(d, gesamt=b, text=(x["text"] or d.get("text") or "") if b is not None
+                  else (x.get("fehler") or "Fracht nicht berechnet"))
+        grund = fracht_angebot.plan_nicht_genutzt(d, pos, werte, fracht_angebot.packplan_der(d, pos, werte)[2])
+        d2["hinweise"] = [h for h in d.get("hinweise") or () if not str(h).startswith("automatische Packung:")]
+        if grund:
+            d2["hinweise"].insert(0, grund)
+        geaendert = False
+        if d2 != d:
+            self.angebot_aendern(angebot_id, "fracht_sendung", json.dumps(d2, ensure_ascii=False, default=str))
+            geaendert = True
+        if b != a.get("fracht"):
+            self.angebot_aendern(angebot_id, "fracht", b)
+            geaendert = True
+        return geaendert
 
     @schreibt
     def fracht_kalkulation_speichern(self, ergebnis, bezeichnung="", angebot_id=None):
@@ -3118,14 +3131,28 @@ class Datenbank:
             if (a.get("zusatz") or {}).get(schl):
                 self.zusatz_setzen(neu, schl, a["zusatz"][schl])
         netze = self.netze(angebot_id)
+        ids = {}
         for p in self.positionen(angebot_id):
             i = self.position_neu(neu, p)
+            ids[p["id"]] = i
             if p["id"] in netze:
                 self.netz_speichern(i, netze[p["id"]])
+        self._packplan_umschluesseln(neu, a, ids)
         stufen = {st["id"]: self.staffel_stufe_neu(neu, st) for st in self.staffel_stufen(angebot_id)}
         for st in self.staffeln(angebot_id):
             self.staffel_neu(neu, dict(st, stufe_id=stufen.get(st.get("stufe_id"))))
         return neu
+
+    def _packplan_umschluesseln(self, angebot_id, alt, ids):
+        """Packplan der Kopie auf die neuen Positions-IDs umstellen (C-2026-004 P1, Befund R7): sonst wäre er in jeder
+        Kopie sofort veraltet. ids = {alte ID: neue ID}."""
+        from . import fracht_angebot, packplan
+        d = fracht_angebot.daten(alt)
+        if not d or not d.get("packplan"):
+            return
+        plan = packplan.umschluesseln(d["packplan"], ids)
+        d = dict(d, packplan=plan) if plan else {k: v for k, v in d.items() if k != "packplan"}
+        self.angebot_aendern(angebot_id, "fracht_sendung", json.dumps(d, ensure_ascii=False, default=str))
 
     @liest
     def fassung_nummer(self, angebot_id):
