@@ -141,9 +141,11 @@ class AusgabeMixin:
         finally:
             shutil.rmtree(zwischen.parent, ignore_errors=True)
 
-    def angebot_daten(self, staffeln=True, zeilen=None):
+    def angebot_daten(self, staffeln=True, zeilen=None, alternativen=True):
         """Inhalt des Angebots mit aktuellen Staffelpreisen (None = abgebrochen); staffeln=False: ohne. zeilen =
-        Kalkulationszeilen einer schon gerechneten Kalkulation (Angebotsakte: eine Rechnung für alle Seiten)."""
+        Kalkulationszeilen einer schon gerechneten Kalkulation (Angebotsakte: eine Rechnung für alle Seiten).
+        alternativen: Alternativpositionen (offen, ausgewählt) unter ihren Hauptpositionen, nie in der Summe
+        (C-2026-007 P5); die Auftragsbestätigung nimmt sie nicht."""
         sp = self.staffelpreise_aktuell() if staffeln else ()
         if sp is None:
             return None
@@ -162,7 +164,20 @@ class AusgabeMixin:
             from . import angebot_mehr
             ang["lieferzeit"] += " " + angebot_mehr.termine_text(t, preise)
         ang["ansprechpartner"] = teilen.mitarbeiter(self.db, self.kopf["bearbeiter"]) if self.kopf.get("bearbeiter") else {}
+        if alternativen:
+            self._alternativen_einfuegen(ang)
         return ang
+
+    def _alternativen_einfuegen(self, ang):
+        """Alternativen mit aktuellem Preis in die Angebotsdaten; im Entwurf werden veraltete neu gerechnet und
+        gespeichert, sonst nur im Speicher (verschickte Fassung bleibt bitgleich)."""
+        from . import alternativen as alt, funktionen
+        if not getattr(self, "alt_kennungen", None) or not funktionen.an("funktion_alternativen", self.db):
+            return 0
+        speichern = not (self.fremd() or self.db.nur_lesen
+                         or (self.db.vorgang(self.id) or "Entwurf") in alt.VERSCHICKT)
+        eintraege = alt.fuer_pdf(self.db, self.id, self.k, self.tabellen, self.einst, speichern=speichern)
+        return alt.pdf_einfuegen(ang, eintraege, self.positionen, self.k, self.kopf, self.einst)
 
     def _pdf_sprache(self, ang):
         """OFFER-015: mit Haken „Angebot auf Englisch“ die Daten des PDFs englisch (englisch.angebot)."""
@@ -185,6 +200,9 @@ class AusgabeMixin:
         ang = self.angebot_daten()
         if ang is None:
             return None
+        if ang.get("alternativen_fehlen"):     # C-2026-007 P5: nie still weglassen
+            self.f.meldung(f"Alternative {', '.join(ang['alternativen_fehlen'])} ohne Preis (Fehler im Rechenlauf): "
+                           "nicht im Angebot. Rechtsklick › Alternativen zeigt den Grund.", fehler=True)
         pfad = self._schreiben("Angebot", self._ziel("Angebot", ".pdf"),
                                lambda p: pdf.angebot_pdf(p, self.kopf, self._pdf_sprache(ang), self.einst), oeffnen,
                                vorschau=True)
@@ -347,7 +365,7 @@ class AusgabeMixin:
             kopf = self.db.angebot(self.id) or {}
         if not self._vor_ausgabe(weiter="Auftragsbestätigung erstellen"):
             return None
-        ang = self.angebot_daten(staffeln=False)
+        ang = self.angebot_daten(staffeln=False, alternativen=False)
         if ang is None:
             return None
         verschickt = [e for e in kopf.get("versand") or () if isinstance(e, dict) and not e.get("art")

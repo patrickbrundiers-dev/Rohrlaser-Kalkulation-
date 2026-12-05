@@ -13,6 +13,9 @@ FELD = "englisch"
 
 # feste Bezeichnungen im PDF (genau so, wie pdf.py sie schreibt)
 BEZEICHNUNGEN = {
+    "Alternative": "Alternative", "Alternative zu Pos.": "Alternative to item",
+    "Alternative – nicht in der Angebotssumme": "Alternative – not included in the quotation total",
+    "vom Kunden ausgewählt": "selected by the customer",
     "Angebot": "Quotation", "Auftragsbestätigung": "Order confirmation", "Angebots-Nr.": "Quotation no.",
     "Datum": "Date", "Gültig bis": "Valid until", "Kunden-Nr.": "Customer no.", "Ihre Anfrage": "Your inquiry", "Lieferanschrift": "Delivery address",
     "AB-Nr.": "Confirmation no.", "Unser Angebot": "Our quotation", "vom": "dated", "Ihre Bestellung": "Your order",
