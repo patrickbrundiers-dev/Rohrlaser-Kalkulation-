@@ -1,5 +1,7 @@
 # Systemaudit A-2026-008 – Messbericht Paket E (03.12.2026)
 
+> **Ältere Baseline** (gekennzeichnet am 05.12.2026, A-2026-010, Befund A9-16): gemessen auf 0.9.629. Für Vergleiche ab 0.9.652 gilt die neue Messung im Befundregister A-2026-010.
+
 Stand: `main` mit 0.9.629 (nach #784), gemessen im Linux-Container (4 Kerne, Python 3.13, PostgreSQL 16, Qt offscreen),
 nur erzeugte Testdaten. Ziel laut Maßnahmenplan: Messreihe mit Median/P95 als Ausgangswert für künftige Änderungen,
 Fingerabdrücke für den Bitgleich-Vergleich. Es wurde **nichts optimiert** (Nicht-Ziel: keine Optimierung ohne Messung).

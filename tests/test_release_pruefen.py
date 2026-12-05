@@ -162,4 +162,18 @@ assert "if: failure() && github.event_name == 'push'" in melden and "issues: wri
 assert "needs: [tests]" in melden and "Prüfung auf main rot" in melden
 assert "pull_request' && 1 || 30 }}" in wf
 ok("Workflow: PostgreSQL-Tests nur wöchentlich, roter main-Lauf meldet sich, PR-Artefakte 1 Tag (C-2026-006 P1)")
+# C-2026-006 P4: eigener Runner nur für Jobs ohne Secrets und nur im privaten Repo
+EIGEN = "runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}"
+for text, jobs in ((wf, ("teil", "pruefen")), (pruef, ("postgres", "abdeckung"))):
+    koepfe = re.split(r"\n  ([a-z_]+):\n", text.split("\njobs:\n", 1)[1])
+    rumpfe = dict(zip(koepfe[1::2], koepfe[2::2]))
+    for name, rumpf in rumpfe.items():
+        if name in jobs:
+            assert EIGEN in rumpf, f"{name}: eigener Runner nur per Variable"
+            assert "secrets." not in rumpf, f"{name}: Job auf eigenem Runner darf kein Secret sehen"
+        else:
+            assert "CI_RUNNER" not in rumpf, f"{name}: Job muss bei GitHub bleiben"
+for datei in ("auslastung.yml", "fenster-windows.yml"):
+    assert "CI_RUNNER" not in (wf_dir / datei).read_text(encoding="utf-8")
+ok("Workflow: eigener Runner nur für teil/pruefen/postgres/abdeckung, ohne Secrets, nur privat (C-2026-006 P4)")
 print("Alle Release-Prüfungen bestanden.")

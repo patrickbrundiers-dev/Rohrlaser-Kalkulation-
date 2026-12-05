@@ -1,7 +1,15 @@
-"""Datenbank des Programms: eine SQLite-Datei mit Stammdaten, Einstellungen und Angeboten.
+"""Datenbank des Programms: Stammdaten, Einstellungen und Angebote in PostgreSQL.
+
+Hauptdatenbank ist PostgreSQL (AGENTS.md, Patrick 19.11.2026): je Arbeitsplatz eingebettet (pg_lokal) oder zentral
+auf dem Firmenserver (Serverbetrieb, db_verbindung); im Notbetrieb ein lokaler Spiegel (notbetrieb). SQLite gibt es
+nur noch als Austausch-, Sicherungs- und Cache-Format (Liste: docs/datenbank/sqlite-verwendung.md) und als
+Altbestand, der beim ersten Start übernommen wird; die Rohrlaser Auslastung hat ihren eigenen Datenspeicher. Der
+Name „Datei“ (z. B. Datenbank(pfad)) bezeichnet heute den Datenordner eines Platzes bzw. die Testdatenbank auf dem
+Prüfserver (werkzeuge/mit_pg.py). Docstring korrigiert mit A-2026-010 (Befund A9-12).
 
 Das Schema entsteht aus stammdaten.TABELLEN und angebot.KOPF/POSITIONEN; die Schemaversion steht in
-PRAGMA user_version, damit spätere Versionen alte Dateien erweitern können (1 = nur Stammdaten,
+SCHEMA_VERSION (bei PostgreSQL in der Datenbank, früher PRAGMA user_version), damit spätere Versionen alte Bestände
+erweitern können. Historische Stufen der SQLite-Zeit (1 = nur Stammdaten,
 2 = mit Aufträgen, 3 = mit Staffeln und Staffelpreisen, 4 = Maschinengrenzen Hüllkreis/Metergewicht und
 Frachtkosten im Kopf, 5 = Zusatzarbeiten, Preis je Gewinde, Schneidzeit manuell, 6 = Aufträge heißen Angebote,
 7 = Kunden und Zahlungsbedingungen mit Skonto im Kopf,
