@@ -69,10 +69,12 @@ def soll(positionen, werte):
     return {k: s["stueck"] for k, s in ware_stuecke(positionen, werte).items()}
 
 
-def basis(positionen, werte, einst=None, lht_zeilen=None):
-    """Prüfsummen der Eingaben: ware (Stück, Maße, Gewicht, Werkstoff je Position), einst (palette_*), lht."""
+def basis(positionen, werte, einst=None, lht_zeilen=None, _ws=None):
+    """Prüfsummen der Eingaben: ware (Stück, Maße, Gewicht, Werkstoff je Position), einst (palette_*), lht.
+    _ws: schon berechnete ware_stuecke (C-2026-004 P5, spart die zweite Ermittlung je Aktion)."""
+    ws = ware_stuecke(positionen, werte) if _ws is None else _ws
     w = [(k, s["stueck"], s.get("masse"), round(s["gewicht"], 6) if s.get("gewicht") is not None else None,
-          s.get("werkstoff"), s.get("rund"), s.get("profil")) for k, s in sorted(ware_stuecke(positionen, werte).items())]
+          s.get("werkstoff"), s.get("rund"), s.get("profil")) for k, s in sorted(ws.items())]
     e = {k: v for k, v in sorted((einst or {}).items()) if str(k).startswith("palette_") and k != "palette_hand"}
     return dict(ware=_summe(json.dumps(w, default=str)), einst=_summe(json.dumps(e, default=str)),
                 lht=_summe(json.dumps(lht_zeilen or [], sort_keys=True, default=str)))
@@ -197,10 +199,11 @@ def _lht_zeile(lht_zeilen, lht_id):
     return None
 
 
-def packstueck_rechnen(ps, positionen, werte, lht_zeilen, einst=None, _b=None):
+def packstueck_rechnen(ps, positionen, werte, lht_zeilen, einst=None, _b=None, _nur_lesen=False):
     """Ein Packstück mit festem Inhalt auf seinem Ladungsträger packen. Ergebnis dict(pal (Packlisten-Palette oder
     None), paletten (alle, die der Packkern braucht), konflikte [Text], netto, brutto, aussen (l, b, h), hoehe,
-    werkstoffe, hinweise). Werte von Hand (hand.aussen, hand.brutto) gehen vor."""
+    werkstoffe, hinweise). Werte von Hand (hand.aussen, hand.brutto) gehen vor.
+    _nur_lesen: das Ergebnis wird nur gelesen, nicht verändert (C-2026-004 P5: Merker ohne tiefe Kopie)."""
     z = _lht_zeile(lht_zeilen, ps.get("lht_id"))
     menge_ = {}
     for x in ps["inhalt"]:
@@ -211,7 +214,7 @@ def packstueck_rechnen(ps, positionen, werte, lht_zeilen, einst=None, _b=None):
         with _sperre:
             erg = _MERKER.get(schl)
         if erg is not None:
-            return _mit_hand(ps, copy.deepcopy(erg), z)
+            return _mit_hand(ps, dict(erg) if _nur_lesen else copy.deepcopy(erg), z)
     erg = _rechnen(ps.get("lht_id"), menge_, positionen, werte, lht_zeilen, einst, z)
     if schl is not None:
         with _sperre:
@@ -374,8 +377,10 @@ def ausfuehren(plan, aktion, ware, lht_zeilen, einst=None, wer="", **args):
         raise PlanFehler("Packung ist bestätigt (gesperrt): erst entsperren")
     positionen, werte = ware
     neu = copy.deepcopy(plan)
-    soll_ = soll(positionen, werte)
-    namen = ware_text(positionen, werte)
+    ws = ware_stuecke(positionen, werte)      # C-2026-004 P5: einmal je Aktion statt je Prüfschritt
+    soll_ = {k: s["stueck"] for k, s in ws.items()}
+    namen = {k: f"Pos. {s.get('pos') or '?'}" for k, s in ws.items()}
+    b = basis(positionen, werte, einst, lht_zeilen, ws)
     funk = _AKTIONEN.get(aktion)
     if funk is None:
         raise PlanFehler(f"Aktion '{aktion}' unbekannt")
@@ -388,22 +393,22 @@ def ausfuehren(plan, aktion, ware, lht_zeilen, einst=None, wer="", **args):
             ps = packstueck(neu, pid)
         except PlanFehler:
             continue
-        k = _konflikt_satz(ps, positionen, werte, lht_zeilen, einst)
+        k = _konflikt_satz(ps, positionen, werte, lht_zeilen, einst, b)
         alt = next((x for x in plan["packstuecke"] if x["id"] == pid), None)
-        neue = k - (_konflikt_satz(alt, positionen, werte, lht_zeilen, einst) if alt is not None else set())
+        neue = k - (_konflikt_satz(alt, positionen, werte, lht_zeilen, einst, b) if alt is not None else set())
         if neue and not ps.get("sonderladung"):
             raise PlanFehler(f"Packstück {nummer(neu, pid)}: " + "; ".join(sorted(neue)[:3]) +
                              " – nicht übernommen (als Sonderladung kennzeichnen, wenn es so verladen wird)")
     if aktion not in ("bestaetigen", "entsperren"):
         neu["status"] = BEARBEITET
-    neu["basis"] = basis(positionen, werte, einst, lht_zeilen)
+    neu["basis"] = b
     _log(neu, wer, aktion, text)
     return neu
 
 
-def _konflikt_satz(ps, positionen, werte, lht_zeilen, einst):
+def _konflikt_satz(ps, positionen, werte, lht_zeilen, einst, b=None):
     e = packstueck_rechnen(ps, positionen, werte, lht_zeilen, einst,
-                           basis(positionen, werte, einst, lht_zeilen))
+                           b if b is not None else basis(positionen, werte, einst, lht_zeilen), _nur_lesen=True)
     # Geometrie-Meldungen ohne Teilnummern vergleichen (Nummern ändern sich mit dem Inhalt)
     return {k.split(":")[0] if k.startswith("Geometrie") else k for k in e["konflikte"]}
 
