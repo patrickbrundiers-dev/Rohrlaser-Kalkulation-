@@ -21,12 +21,38 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.656", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
+    ["0.9.659", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
                 "zu einer Position Alternativen 10A, 10B … speichern, jede als vollständige Kopie mit eigener "
                 "Kalkulation. Eine Alternative rechnet genau so, als hätte der Kunde sie statt der Hauptposition "
                 "gewählt, zählt aber nie in Schnittplan und Angebotssumme; Auftrag, Material und Auswertungen sehen "
                 "nur die Hauptpositionen. Bedienung, Vergleich und PDF folgen in den nächsten Versionen.",
      "Alternativpositionen: Datenmodell und Rechenweg (Bedienung folgt)"],
+    ["0.9.658", "<b>Fracht: ein Weg für Angebot, Staffel, Rechner und Palettenschein</b> (C-2026-004 P1, Patrick "
+                "05.12.): Fracht berechnen …, die automatische Fracht und jede Staffelmenge nehmen den eingestellten "
+                "Standard-Ladungsträger (Betriebsstandard) vor einer günstigeren Ladung; die günstigere steht als "
+                "Hinweis daneben, z. B. „Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Paket oder "
+                "Palette entscheidet weiter der Preis. Gewählte Zusatzleistungen bleiben bei der automatischen "
+                "Neuberechnung, Betrag und Text der automatischen Fracht passen nach jeder Änderung zusammen. Gilt "
+                "der Packplan nicht (andere Stückzahlen, beschädigt), steht der Grund in Staffel und Fracht. Der "
+                "Palettenschein ohne Packplan packt auf den Ladungsträger der Fracht, und eine Kopie des Angebots "
+                "übernimmt den Packplan wirksam [[pack_rechner]]",
+                "Fracht: Betriebsstandard vor günstigster Ladung, günstigere als Hinweis; Zusatzleistungen bleiben"],
+    ["0.9.657", "<b>Staffeln: letzte Lücken der Neuberechnung geschlossen (Audit A-2026-009, A9-01)</b>: Nach einer "
+                "anderen Nahtlage der Lieferstange, nach Zusatzarbeiten je Satz im Angebotskopf, nach der Einstellung "
+                "<i>Lager aktiv</i> (mit Reststücken) und – bei automatisch berechneter Fracht – nach einem anderen "
+                "Angebotsdatum rechnen die Staffelstufen jetzt ebenfalls neu. Jedes Feld des Angebotskopfs ist fest "
+                "eingeordnet; reine Texte wie Angebotsnummer, Kunde, Lieferzeit oder Skontofrist lösen weiterhin keine "
+                "Neuberechnung aus (siehe [[staffeln_automatisch]]).",
+     "Staffeln: auch Nahtlage, Satz-Zusatzarbeiten, Lager aktiv und Frachtdatum machen Stufen veraltet"],
+    ["0.9.656", "<b>Staffeln als vollständige Einzelangebote, Teil 1 (Grundlage)</b>: Jede Staffelstufe kann künftig "
+                "alle Werte eines normalen Angebots eigen haben (Lieferzeit, Sprache, Ansprechpartner, Maschine, "
+                "Stangenlänge, Rabatt, Fracht …); leere Werte gelten wie bisher wie im Hauptangebot. Dafür hat die "
+                "Datenbank neue, leere Felder je Stufe (Schema 111); bestehende Staffeln rechnen unverändert. "
+                "Behoben: Wurden im Hauptangebot nur Werkszeugnis, Wiederholteile, Verschachtelung, Radien, Rohrart "
+                "oder ERP-Preise geändert, rechneten die Staffeln nicht neu und konnten einen alten Preis zeigen. "
+                "Einmalig werden betroffene Staffeln nach dem Update neu gerechnet.",
+     "Staffeln Teil 1: Grundlage für Einzelangebote je Stufe; Staffeln rechnen nach Werkszeugnis-, Nesting- oder "
+     "Rohrart-Änderung neu."],
     ["0.9.655", "<b>Nesting-Vergleich schneller bei gleichem Ergebnis</b>: Bei vielen verschiedenen Teilen in einer "
                 "Abmessung rechnete der Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster der "
                 "Zuschnitt-Variante aus 12-m-Stangen. Die Schnittmuster-Rechnung arbeitet jetzt mit festen Zahlentypen "

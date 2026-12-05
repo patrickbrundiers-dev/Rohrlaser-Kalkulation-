@@ -106,7 +106,7 @@ METHODEN = {
     "radien_speichern": A, "rohrarten_speichern": A, "versand_merken": A, "zusatz_setzen": A, "zusatz_aendern": A, "versand_setzen": A,
     "nachgefasst_merken": A, "absage_merken": A, "wiedervorlage_setzen": A, "vorgang_setzen": A,
     "auftrag_setzen": A, "satz_daten_speichern": A, "staffelpreise_speichern": A, "nachkalkulation_speichern": A,
-    "staffel_stufe_neu": A, "staffel_stufe_aendern": A, "staffel_stufen_loeschen": A, "staffel_neu": A,
+    "staffel_stufe_neu": A, "staffel_stufe_aendern": A, "staffel_stufe_kopf_setzen": A, "staffel_stufen_loeschen": A, "staffel_neu": A,
     "staffel_aendern": A, "staffeln_loeschen": A, "position_neu": A, "position_aendern": A,
     "positionen_ordnen": A, "positionen_loeschen": A, "position_felder": A, "alternative_anlegen": A,
     "alternative_tauschen": A, "zeichnungen_entfernen": A, "angebot_stand_setzen": A,

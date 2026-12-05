@@ -38,7 +38,7 @@ Dreh-/Frästeile mit Richtpreis (drehfraes_preis, 03.11.2026) genauso (drehfraes
 import hashlib
 import json
 
-from . import blech, fracht_angebot, rechnen, satzgruppen, zukauf
+from . import blech, fracht_angebot, rechnen, satzgruppen, zukauf, zusatz_global
 from .angebot_spalten import kompakt_zeilen
 from .angebot import KALKULATION, ZAHLUNG, KOPF as ANGEBOT_KOPF
 ABRUF_FELDER = tuple(f.name for f in ANGEBOT_KOPF if f.name == "abruf" or f.name.startswith("abruf_"))
@@ -105,6 +105,64 @@ EINSTELLUNG_FELDER = (
     Feld("meterpreise", "Materialpreis je Abmessung [€/m]"),     # JSON {Abmessung: €/m}
 )
 EINSTELLUNG_FELD = {f.name: f for f in EINSTELLUNG_FELDER}
+# C-2026-005 (Patrick 04.12.2026, Konzept freigegeben: Variante B+): jede Stufe ein vollständiges Einzelangebot. Jedes
+# Feld des Angebotskopfs (angebot.KOPF inkl. Kalkulation) ist hier eingeordnet (tests/test_staffel_kontext.py prüft das):
+#   EIGEN     = je Stufe einstellbar; leer = wie Hauptangebot (gekoppelt), Wert = individuell
+#   GEMEINSAM = bewusst immer der Wert des Hauptangebots (Kunde, Varianten, Abruf/Rahmen, Positionsvorgaben)
+#   NUMMER    = Nummer der Stufe ist Hauptnummer + "-S" + Stufennummer (staffel_stufen.kennung), nie frei
+# Die Werte der eigenen Felder stehen in den Spalten von staffel_stufen (EINSTELLUNG_FELDER, wie bisher) oder, für alle
+# übrigen, als JSON in staffel_stufen.kopf (KOPF_JSON). Namen im JSON = Namen des Angebotskopfs: "rabatt" ist dort der
+# Rabatt in %, "bemerkung" die Angebotsbemerkung (die Spalten rabatt = „Rabatt erlaubt“ und bemerkung = Notiz der Stufe
+# behalten ihre Bedeutung).
+EIGEN, GEMEINSAM, NUMMER = "eigen", "gemeinsam", "nummer"
+_GEMEINSAM = {"kundennr", "kunde", "varianten", "material_vorgabe", "neuteile", "wiederholt", *ABRUF_FELDER}
+STUFE_KOPF_KLASSE = {f.name: NUMMER if f.name == "nummer" else GEMEINSAM if f.name in _GEMEINSAM else EIGEN
+                     for f in ANGEBOT_KOPF}
+# eigene Felder, die schon eine Spalte in staffel_stufen haben (gleiche Bedeutung wie im Angebot)
+SPALTEN_EIGEN = tuple(n for n in EINSTELLUNG_FELD if STUFE_KOPF_KLASSE.get(n) == EIGEN and n not in ("rabatt", "bemerkung"))
+KOPF_JSON = tuple(n for n, k in STUFE_KOPF_KLASSE.items() if k == EIGEN and n not in SPALTEN_EIGEN)
+# eigene Felder ohne Einfluss auf Preis und Schnittplan (nur Text im Angebot): nicht in der Prüfsumme der Mengenläufe
+OHNE_RECHNUNG = ("bemerkung", "kundenreferenz", "projekt", "lieferzeit_art", "lieferzeit_wert", "lieferzeit_zusatz",
+                 "bearbeiter", "teilbestell_vorbehalt", "englisch", "kunde_ansprech_uid", "kunde_ansprech", "liefer_uid",
+                 "lieferadresse", "skonto_tage")
+# Verwaltung der Stufe als Einzelangebot (Schema 111): Werte, Vorlage, Kennung, Status, Versand. Die Sperre gegen
+# Überschreiben läuft über die Versionsnummer je Zeile (datenbank.VERSION_TABELLEN), keine eigene Spalte
+STUFE_VERWALTUNG = (
+    Feld("kopf", "Angebotswerte der Stufe (JSON)"),
+    Feld("kopf_vorlage", "Werte des Hauptangebots bei der letzten Übernahme (JSON)"),
+    Feld("kennung", "Unterkennung der Stufe (z. B. S1)"),
+    Feld("status", "Status der Stufe"),
+    Feld("versand", "Erzeugte Dokumente der Stufe (JSON)"),
+    Feld("geaendert", "Geändert am"),
+)
+
+
+def kopf_werte(stufe):
+    """Individuelle Werte der Stufe aus dem JSON staffel_stufen.kopf: {Feld: Wert}, nur Felder aus KOPF_JSON und
+    nur gesetzte Werte (leer = wie Hauptangebot). Kaputtes JSON gilt als leer."""
+    roh = (stufe or {}).get("kopf")
+    if isinstance(roh, str):
+        try:
+            roh = json.loads(roh) if roh.strip() else {}
+        except ValueError:
+            roh = {}
+    if not isinstance(roh, dict):
+        return {}
+    return {n: w for n, w in roh.items() if n in KOPF_JSON and w is not None and w != ""}
+
+
+def kopf_werte_text(werte):
+    """{Feld: Wert} als gespeicherter JSON-Text (leere Werte weg, unbekannte Felder: KeyError); None = keine Werte."""
+    fremd = [n for n in werte or {} if n not in KOPF_JSON]
+    if fremd:
+        raise KeyError(", ".join(sorted(fremd)))
+    w = {n: v for n, v in (werte or {}).items() if v is not None and v != ""}
+    return json.dumps(w, ensure_ascii=False, sort_keys=True) if w else None
+
+
+def nummer_der_stufe(nummer, kennung):
+    """Nummer des Einzelangebots einer Stufe: '2026-00042' + 'S1' -> '2026-00042-S1' (Entscheidung E2)."""
+    return f"{str(nummer or '').strip()}-{kennung}" if kennung else str(nummer or "").strip()
 # gehen in den Mengenlauf (Kalkulation) ein: seit VERSION 6 alle Kalkulationswerte der Stufe wie im Angebot (Gewinn,
 # Zuschlag Fremdleistung, Faktor Laserzeit, Eilzuschlag …), damit der Preis der Stufe immer der Preis der zentralen
 # Kalkulation ist; nur die Sonderwerte unter „Erweitert“ (STAFFEL_EXTRA) wirken sofort in der Preisschicht
@@ -148,7 +206,12 @@ EINST_NICHT_RECHNEN = ("ansicht", "nav_", "fang_", "letzte_", "_letzte_", "benut
 
 def einst_rechnen(einst):
     """Einstellungen, die in die Prüfsumme der Mengenläufe gehören (alle außer EINST_NICHT_RECHNEN)."""
-    return {n: w for n, w in (einst or {}).items() if not any(t in n for t in EINST_NICHT_RECHNEN)}
+    out = {n: w for n, w in (einst or {}).items() if not any(t in n for t in EINST_NICHT_RECHNEN)}
+    # Reststücke in der Verschachtelung nur mit Lager UND Reststücken (rechnen.reste_an): lager_aktiv zählt dann mit
+    # (A-2026-010, A9-01); ohne Reststücke bleibt die Prüfsumme wie bisher
+    if (einst or {}).get("reste_aktiv") == "ja":
+        out["lager_aktiv"] = einst.get("lager_aktiv")
+    return out
 
 
 def txt(v):
@@ -359,24 +422,84 @@ def szenario(schl, menge, positionen):
 
 
 
+# ------------------------------------------------------------------ Prüfsumme: Kopffelder (A-2026-010, A9-01)
+# Jedes Feld des Angebotskopfs ist genau einer Gruppe zugeordnet (tests/test_staffel_pruefsumme.py prüft das gegen die
+# Spalten der Tabelle angebote): ein neues Kopffeld ohne Zuordnung zählt vorsichtshalber mit (lieber einmal zu viel
+# rechnen als ein veralteter Preis).
+KOPF_FEST = ("maschine", "stange", "fracht", "skonto", "zeitbasis")
+# Preisschicht des Angebots (Verpackung je Angebot, Neuteile, Zahlungsziel, Kundenregeln) nur, wenn gesetzt
+KOPF_PREIS = ("verpackung", "neuteile", "zahlungsziel", "kundennr", "bg_lose")
+# Frachtfelder nur, wenn gesetzt: ältere Angebote behalten ihre Prüfsumme (keine unnötigen Mengenläufe)
+KOPF_FRACHT = ("fracht_modus", "fracht_umlage", "fracht_sendung", "fracht_auto", "fracht_plz", "fracht_land",
+               "fracht_km",
+               "laengenwahl",      # übernommene Lieferlängen gelten auch in den Stufen
+               "aufschlag_blech", "aufschlag_zukauf",      # Aufschlag Bleche bzw. Zukaufteile des Angebots
+               "ruesten_abmessung_eur", "ruesten_angebot_eur",     # Rüsten als fester Betrag
+               "muster_darstellung",       # Musterkosten umlegen oder als eigene Zeile
+               # C-2026-005 Befund B1 = A9-01 (#824): liest der Rechenkern aus dem Kopf, fehlten in der Prüfsumme
+               "zeugnis_31", "wiederholt", "nesting", "radien", "rohrarten", "erp_preise",
+               *ABRUF_FELDER)              # Abruf-/Rahmenangebot: Einmalkosten auf die Jahresmenge, Lagerzins
+# Weitere Kopffelder, die der Mengenlauf liest (A-2026-010, Ergänzung zu A9-01): naht_stangen (Nahtlage der
+# Lieferstange, Prüfung der Nahtvorgabe je Position) und die Zusatzarbeiten des Kopfs außer den allgemeinen (z. B. je
+# Satz). Sie zählen nur, wenn gesetzt: ältere Angebote ohne den Wert behalten ihre Prüfsumme.
+KOPF_RECHNEN = ("naht_stangen", "zusatz")
+# datum nur mit automatisch berechneter Fracht (Tarif und Dieselzuschlag gelten nach Datum)
+KOPF_RECHNEN_FRACHT_AUTO = ("datum",)
+# Kopffelder ohne Einfluss auf den Mengenlauf: Nummern, Kunde/Ansprechpartner (Kundenregeln laufen über kundennr),
+# Texte, Lieferzeit, Status, Zeitstempel, Versand, gespeicherte Ergebnisse und Felder, die stufe_kopf ausdrücklich
+# entfernt (Stangen von Hand gelten nur für die Menge des Angebots). Ihre Änderung lässt keine Stufe veralten.
+KOPF_NICHT_RECHNEN = ("id", "uid", "nummer", "angelegt", "geaendert", "stand", "kunde", "kunde_ansprech", "kunde_ansprech_uid",
+                      "kundenreferenz", "projekt", "bearbeiter", "bemerkung", "auftragsnr", "englisch", "lieferadresse",
+                      "liefer_uid", "liefertermin", "liefertermin_frei_haus", "lieferzeit_art", "lieferzeit_wert",
+                      "lieferzeit_zusatz", "skonto_tage", "teilbestell_vorbehalt", "einmal_zeile", "material_vorgabe",
+                      "vorgang", "freigabe", "versand", "vk_am", "vk_netto", "vk_gewinn", "optimiert_am",
+                      "optimiert_erstmals", "optimiert_hand", "ergebnis", "staffelpreise", "nachkalkulation",
+                      "palettenschein", "ersetzt_durch", "fassung_basis", "fremd", "fremd_stand", "varianten",
+                      "satz_daten", "stangen_vorgabe", "stangen_hand")
+# Kalkulationswerte des Kopfs (angebot.KALKULATION, Mindestauftragswert an/aus) gehen über die Einstellungen des
+# Angebots (rechnen.einstellungen_angebot) in die Prüfsumme ein, nicht noch einmal über den Kopf.
+KOPF_UEBER_EINST = tuple(f.name for f in KALKULATION) + ("mindestpreis_anwenden",)
+# Festgeschriebene Preisbasis: das Angebot rechnet mit den Stammdaten nach rechnen.preisbasis_anwenden; diese (k,
+# tabellen) stehen schon in der Prüfsumme. Der Snapshot selbst ändert sich auch beim Versand (verschickt), das allein
+# soll keine Stufe veralten lassen.
+KOPF_UEBER_STAMM = ("preisbasis",)
+
+
+def _leer(w):
+    return w is None or w == "" or w == {} or w == [] or w == "[]" or w == "{}"
+
+
+def kopf_rechnen(kopf, bekannt=()):
+    """Kopffelder für die Prüfsumme außer den schon ausdrücklich gehashten (bekannt): KOPF_RECHNEN und jedes nicht
+    zugeordnete Feld, jeweils nur wenn gesetzt; datum nur mit automatischer Fracht; Zusatzarbeiten ohne die
+    allgemeinen (die laufen nicht in der Staffel, zusatz_global.ohne) und ohne ihre Darstellung im Kundenangebot. Felder mit „_“ vorn sind Laufzeitwerte der
+    Oberfläche und zählen nie."""
+    kopf = kopf or {}
+    out = {}
+    for n, w in kopf.items():
+        if n in bekannt or n.startswith("_") or n in KOPF_NICHT_RECHNEN or n in KOPF_UEBER_EINST \
+                or n in KOPF_UEBER_STAMM or n in KOPF_RECHNEN_FRACHT_AUTO:
+            continue
+        if n == "zusatz":           # Darstellung im Kundenangebot (zusammengefasst/detailliert …) rechnet nicht
+            w = {a: b for a, b in zusatz_global._zusatz(zusatz_global.ohne(kopf)).items()
+                 if a != zusatz_global.SCHLUESSEL_DARSTELLUNG}
+        if not _leer(w):
+            out[n] = w
+    if fracht_angebot.auto(kopf):
+        out.update({n: kopf.get(n) for n in KOPF_RECHNEN_FRACHT_AUTO})
+    return out
+
+
 # ------------------------------------------------------------------ Mengenlauf
 def _gemeinsam(kopf, positionen, k, tabellen, einst):
     """Eingaben, die für alle Stufen gleich in den Mengenlauf eingehen."""
-    felder = ("maschine", "stange", "fracht", "skonto", "zeitbasis")
-    # Preisschicht des Angebots (Verpackung je Angebot, Neuteile, Zahlungsziel, Kundenregeln) nur, wenn gesetzt
-    preis_felder = ("verpackung", "neuteile", "zahlungsziel", "kundennr", "bg_lose")
-    # Frachtfelder nur, wenn gesetzt: ältere Angebote behalten ihre Prüfsumme (keine unnötigen Mengenläufe)
-    fracht_felder = ("fracht_modus", "fracht_umlage", "fracht_sendung", "fracht_auto", "fracht_plz", "fracht_land",
-                     "fracht_km",
-                     "laengenwahl",      # übernommene Lieferlängen gelten auch in den Stufen
-                     "aufschlag_blech", "aufschlag_zukauf",      # Aufschlag Bleche bzw. Zukaufteile des Angebots
-                     "ruesten_abmessung_eur", "ruesten_angebot_eur",     # Rüsten als fester Betrag
-                     "muster_darstellung",       # Musterkosten umlegen oder als eigene Zeile
-                     *ABRUF_FELDER)              # Abruf-/Rahmenangebot: Einmalkosten auf die Jahresmenge, Lagerzins
+    felder, preis_felder, fracht_felder = KOPF_FEST, KOPF_PREIS, KOPF_FRACHT
     # Blech-Daten (Richtpreis je Stufe) nur, wenn ein Blechteil aus dem Blech-Editor im Angebot ist
     if "blech" in tabellen and not any(blech.lesen(p.get("technik")) for p in positionen):
         tabellen = {n: w for n, w in tabellen.items() if n != "blech"}
-    return [{f: kopf.get(f) for f in felder + tuple(n for n in fracht_felder + preis_felder if kopf.get(n) is not None)},
+    kopf_werte = {f: kopf.get(f) for f in felder + tuple(n for n in fracht_felder + preis_felder if kopf.get(n) is not None)}
+    kopf_werte.update(kopf_rechnen(kopf, bekannt=felder + fracht_felder + preis_felder))     # A9-01
+    return [kopf_werte,
             [{a: b for a, b in p.items() if a not in ("id", "angebot_id", "nr", "zeile")} for p in positionen],
             [k.profile, k.werkstoffe, k.maschinen, k.oberflaechen], tabellen,
             einst_rechnen(einst), VERSION]
@@ -445,12 +568,24 @@ def stufe_kopf(kopf, stufe):
     w = (stufe or {}).get("skonto")
     if isinstance(w, (int, float)) and not isinstance(w, bool) and stufe.get("schluessel") is None:
         k2["skonto"] = w
+    if stufe and stufe.get("schluessel") is None:       # C-2026-005: übrige eigene Felder der Stufe (JSON)
+        k2.update(kopf_werte(stufe))
     return k2
+
+
+def stufe_kontext(kopf, stufe):
+    """Vollständiger Angebotskopf der Stufe (C-2026-005): Hauptangebot, darüber alle individuellen Werte der Stufe
+    (Spalten und JSON); gemeinsame Felder und die Nummer bleiben die des Hauptangebots. Gleicher Rechenweg wie
+    stufe_kopf, nur unter dem Namen des Konzepts."""
+    return stufe_kopf(kopf, stufe)
 
 
 def stufe_einst(kopf, stufe, einst):
     """Einstellungen einer Stufe: die des Angebots mit den Kalkulationswerten der Stufe."""
-    return rechnen.einstellungen_angebot({f.name: (stufe or {}).get(f.name) for f in KALKULATION}, einst)
+    kalk = {f.name: (stufe or {}).get(f.name) for f in KALKULATION}
+    if stufe and stufe.get("schluessel") is None:       # C-2026-005: Kalkulationswerte aus dem JSON (z. B. Rabatt %)
+        kalk.update({n: w for n, w in kopf_werte(stufe).items() if n in kalk or n == "mindestpreis_anwenden"})
+    return rechnen.einstellungen_angebot(kalk, einst)
 
 
 def lauf_kennung(gemeinsam, stufe, mz):
@@ -459,6 +594,8 @@ def lauf_kennung(gemeinsam, stufe, mz):
     g = gemeinsam if isinstance(gemeinsam, str) else _hash(gemeinsam)
     werte = {f: stufe.get(f) for f in LAUF_FELDER if stufe.get(f) not in (None, "")} \
         if stufe.get("schluessel") is None else {}
+    if stufe.get("schluessel") is None:     # C-2026-005: rechenwirksame Werte aus dem JSON (leer: Prüfsumme wie bisher)
+        werte.update({"kopf:" + n: w for n, w in kopf_werte(stufe).items() if n not in OHNE_RECHNUNG})
     return _hash([g, sorted((txt(z.get("schluessel")), z.get("menge")) for z in mz), werte])
 
 
