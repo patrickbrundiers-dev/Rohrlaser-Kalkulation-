@@ -1,0 +1,140 @@
+{
+ "angebote": 10000,
+ "vorgaenge_je_benutzer": 30,
+ "gleichzeitig": {
+  "postgres": [
+   {
+    "benutzer": 1,
+    "dauer_s": 2.39,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10005,
+    "liste": {
+     "median_ms": 160.6,
+     "p95_ms": 183.8,
+     "anzahl": 5
+    },
+    "suche": {
+     "median_ms": 253.6,
+     "p95_ms": 267.2,
+     "anzahl": 5
+    },
+    "oeffnen": {
+     "median_ms": 1.9,
+     "p95_ms": 3.0,
+     "anzahl": 8
+    },
+    "aendern": {
+     "median_ms": 4.9,
+     "p95_ms": 7.1,
+     "anzahl": 8
+    },
+    "neu": {
+     "median_ms": 52.9,
+     "p95_ms": 68.3,
+     "anzahl": 4
+    }
+   },
+   {
+    "benutzer": 5,
+    "dauer_s": 5.12,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10025,
+    "liste": {
+     "median_ms": 231.3,
+     "p95_ms": 439.4,
+     "anzahl": 25
+    },
+    "suche": {
+     "median_ms": 268.4,
+     "p95_ms": 410.2,
+     "anzahl": 25
+    },
+    "oeffnen": {
+     "median_ms": 3.0,
+     "p95_ms": 40.4,
+     "anzahl": 40
+    },
+    "aendern": {
+     "median_ms": 11.9,
+     "p95_ms": 122.0,
+     "anzahl": 40
+    },
+    "neu": {
+     "median_ms": 210.6,
+     "p95_ms": 446.4,
+     "anzahl": 20
+    }
+   },
+   {
+    "benutzer": 10,
+    "dauer_s": 9.3,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10065,
+    "liste": {
+     "median_ms": 259.0,
+     "p95_ms": 720.3,
+     "anzahl": 50
+    },
+    "suche": {
+     "median_ms": 260.2,
+     "p95_ms": 383.0,
+     "anzahl": 50
+    },
+    "oeffnen": {
+     "median_ms": 8.9,
+     "p95_ms": 89.1,
+     "anzahl": 80
+    },
+    "aendern": {
+     "median_ms": 41.9,
+     "p95_ms": 157.6,
+     "anzahl": 80
+    },
+    "neu": {
+     "median_ms": 801.8,
+     "p95_ms": 1100.6,
+     "anzahl": 40
+    }
+   },
+   {
+    "benutzer": 25,
+    "dauer_s": 28.26,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10165,
+    "liste": {
+     "median_ms": 383.6,
+     "p95_ms": 2333.0,
+     "anzahl": 125
+    },
+    "suche": {
+     "median_ms": 330.1,
+     "p95_ms": 1082.5,
+     "anzahl": 125
+    },
+    "oeffnen": {
+     "median_ms": 19.1,
+     "p95_ms": 145.0,
+     "anzahl": 200
+    },
+    "aendern": {
+     "median_ms": 92.8,
+     "p95_ms": 364.3,
+     "anzahl": 200
+    },
+    "neu": {
+     "median_ms": 3372.1,
+     "p95_ms": 6866.0,
+     "anzahl": 100
+    }
+   }
+  ]
+ }
+}

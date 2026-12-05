@@ -66,6 +66,7 @@ bleibt z. B. `tests/test_mail.py` an der Meldung „STEP-Import.exe wurde nicht 
 | `paket.yml` Job `auslastung` | nur von Hand (Sammel-Release) | Rohrlaser-Auslastung aus demselben Commit bauen und mit der Kalkulation abgleichen (ohne Veröffentlichung) |
 | `paket.yml` Job `produktiv` | nach Patricks Freigabe: Environment `produktiv` (nur solange das Repo öffentlich ist) oder Start mit `freigabe_lauf` | Release `aktuell`, fester Tag `v0.9.x`, Update-Datei `.rlupdate`, Update-Dateien `update-dateien`, Download |
 | `pruefung.yml` | wöchentlich, von Hand; PRs an Paketlisten | Tests aus `tests/pg_liste.txt` (nur wöchentlich/von Hand, C-2026-006 P1), `pip-audit` (Paketlisten), Testabdeckung (nur wöchentlich/von Hand) |
+| Eigener Runner (C-2026-006 P4) | nur wenn das Repository privat ist und die Variable `CI_RUNNER` gesetzt ist | `teil`, `pruefen`, `postgres`, `abdeckung` laufen dann auf dem isolierten eigenen Runner ([RUNNER_ANLEITUNG.md](PROZESSE/RUNNER_ANLEITUNG.md)); Jobs mit Secrets, Windows und Veröffentlichen immer bei GitHub. Variable löschen = zurück zu GitHub |
 | `dependabot.yml` | monatlich | Vorschläge für neue Versionen der GitHub Actions (PRs `dependabot/…`, Merge nur nach Freigabe) |
 | `fenster-windows.yml` | PRs an der Fensterverwaltung | Fensterprobe unter echtem Windows |
 | `auslastung.yml` | nur von Hand | Job `windows` baut und prüft; Job `veroeffentlichen` (Release Auslastung) erst nach Freigabe im Environment `produktiv` |
