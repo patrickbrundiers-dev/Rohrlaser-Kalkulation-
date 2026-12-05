@@ -256,6 +256,7 @@ class RechnerSeite(QWidget):
         self.packplan_knopf.clicked.connect(lambda: self.packplan_bearbeiten())
         self.packplan_weg.clicked.connect(self.packplan_verwerfen)
         self.vergleich_liste = []
+        self.guenstiger = None        # D-3: günstigere, nicht gewählte Variante
 
         # Zusatzleistungen (Zuschläge mit Bedingung 'nur wenn gewählt')
         self.leistungen_box = QGroupBox("Zusatzleistungen")
@@ -475,7 +476,8 @@ class RechnerSeite(QWidget):
             preis = fracht.euro(x["gesamt"]) if x["gesamt"] is not None else "kein Tarif"
             lht = ", ".join(f"{t['anzahl']} × {t['lht_id']}" for t in x["lht"]) or "–"
             t = f"{'Paket ' if x.get('paket') else ''}{html.escape(x['bezeichnung'])}: {html.escape(lht)} – {preis}"
-            zeilen.append(f"<b>✓ {t} (günstigste, übernommen)</b>" if i == 0 else t)
+            wahl = "Betriebsstandard" if getattr(self, "guenstiger", None) else "günstigste"
+            zeilen.append(f"<b>✓ {t} ({wahl}, übernommen)</b>" if i == 0 else t)
         kopf = f"{paletten.kurz(self.packliste)}"
         if self.packplan_grund:
             self.packplan_status.setText(f"<span style='color:#B42318'>{html.escape(self.packplan_grund)}</span>")
@@ -618,6 +620,7 @@ class RechnerSeite(QWidget):
         günstigsten Standard-Ladungsträger (paletten.guenstigste, lange Teile auf Langgut), dazu Packliste und
         Skizze; sonst aus Nettogewicht und längstem Teil."""
         std, lg = self.db.einstellung("fracht_lht_standard"), self.db.einstellung("fracht_lht_langgut")
+        self.guenstiger = None
         plan_lht = self._packplan_anwenden() if self.ware is not None else None
         if plan_lht is not None:
             vorschlag, hinweise = plan_lht, []
@@ -627,12 +630,16 @@ class RechnerSeite(QWidget):
             einst = {n: self.db.einstellung(n) for n in fracht_angebot.PALETTEN_EINST}
             if self.pack_hand:
                 einst["palette_hand"] = self.pack_hand
-            self.vergleich_liste = paletten.guenstigste(*self.ware, self.daten.get("lht", []), std, lg, einst,
-                                                        self._preis_mit, self._preis_paket)
+            # D-3 (Patrick 05.12.2026, C-2026-004 P1): Betriebsstandard vor der günstigsten, wie die Automatik
+            self.vergleich_liste, self.guenstiger = paletten.standard_zuerst(
+                paletten.guenstigste(*self.ware, self.daten.get("lht", []), std, lg, einst, self._preis_mit,
+                                     self._preis_paket), std)
             if self.vergleich_liste:
                 from .fracht_richtwerte import PAKET
                 beste = self.vergleich_liste[0]
                 vorschlag, hinweise, self.packliste = beste["lht"], beste["hinweise"], beste["packliste"]
+                if self.guenstiger:
+                    hinweise = list(hinweise or []) + [paletten.guenstiger_text(self.guenstiger, fracht.euro)]
                 if beste.get("paket") or self.versandart.currentText() == PAKET:     # Paket oder Palette
                     self._laden = True
                     self.versandart.setCurrentText(PAKET if beste.get("paket") else "")
