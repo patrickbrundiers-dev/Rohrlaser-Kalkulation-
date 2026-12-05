@@ -5723,7 +5723,7 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
-            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.657):</b> Kettenglieder, Ketten und Schäkel "
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.658):</b> Kettenglieder, Ketten und Schäkel "
             "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
             "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
             "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
@@ -9508,6 +9508,10 @@ def kapitel_staffeln(i):
             "eine Staffel sicher nennt (Formular-Mengenzelle <i>50/100/250</i> bzw. Mail <i>10 / 50 / 100 Stk</i>, "
             "[[formular_auslesen]]); sonst legt das Programm keine Stufen an.",
             "Mengen und Werte der Stufen bleiben, wie sie eingetragen sind; neu gerechnet werden nur die Preise.",
+            "Als Änderung zählt alles, was Preis oder Fertigung der Stufe ändert, auch Werte im Angebotskopf wie "
+            "<i>Werkszeugnis 3.1</i>, Wiederholteile mit Programm, Radien und Rohrart je Abmessung, gewählte "
+            "ERP-Einkaufspreise, die Verschachtelung je Abmessung und die Nahtlage der Lieferstange. Reine Texte und "
+            "Anzeigen (Angebotsnummer, Kunde, Lieferzeit, Skontofrist, Bemerkung …) lassen die Stufen nicht veralten.",
             "Vor dem Angebots-PDF rechnet das Programm noch offene Stufen sofort, damit keine Stufe fehlt.",
             "Die neuen Preise sind kein eigener Schritt für <b>Rückgängig</b>: Strg+Z nimmt Ihre letzte Änderung "
             "zurück, die Stufen passen sich wieder an.",
