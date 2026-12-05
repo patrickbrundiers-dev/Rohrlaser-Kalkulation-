@@ -359,7 +359,7 @@ def zeichnung_zu_teilen(messwerte, zeichnungen, werkstoffe=None):
 
 AUTO_FELDER = ("_stueck", "_stueck_formular", "_stueck_quelle", "_stueck_anders", "_stueck_staffel",
                "_stueck_staffel_sicher", "_stueck_fundstelle", "_stueck_widerspruch", "_stueck_hinweis", "_stueck_vorschlag",
-               "_stueck_weg")
+               "_stueck_weg", "_stueck_bezug", "_stueck_revision")
 
 
 def mails_vergleichen(messwerte, mails, namen, formulare=()):

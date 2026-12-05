@@ -93,22 +93,14 @@ def treffer(text, katalog):
 
 
 def _treffer(text, liste):
-    funde = []
-    for name, _, m in liste:
-        for t in m.finditer(text):
-            if verneint(text, t.start(), t.end()):
-                continue
-            funde.append((t.start(), t.end(), name, t.group(0)))
-    funde.sort(key=lambda f: (-(f[1] - f[0]), f[0]))
-    belegt, out, namen = [], [], set()
-    for a, e, name, wort in funde:
-        if any(a < e2 and a2 < e for a2, e2 in belegt):
-            continue
-        belegt.append((a, e))
-        if name not in namen:
-            namen.add(name)
-            out.append((name, wort))
-    return out
+    """A-2026-006 P3: über anforderungen.lesen – nur Forderungen und Optionen aus dem Katalog; ein Erkennungswort eines
+    anderen Verfahrens („lackiert“ bei Pulverbeschichten) und „RAL“ neben einem anderen Verfahren zählen nicht."""
+    from . import anforderungen
+    katalog = [dict(name=n, erkennung=None) for n in dict.fromkeys(n for n, _, _ in liste)]
+    namen = {n for n, _, _ in liste}
+    return [(x["name"], x["wort"]) for x in anforderungen.lesen(text, katalog, liste)
+            if not x["unbekannt"] and x["art"] in (anforderungen.FORDERUNG, anforderungen.OPTIONAL)
+            and x["name"] in namen]
 
 
 def ral(text):
@@ -147,7 +139,7 @@ def erkannt(p, katalog):
                                       text=ral(text) if _mit_farbe(name, katalog) else None))
     for e in gemerkt(p):
         x = out.setdefault(e["name"], dict(name=e["name"], quelle=e.get("quelle") or "Anfrage", wort=e.get("wort"),
-                                           text=e.get("text")))
+                                           text=e.get("text"), **{k: e[k] for k in ("umfang", "optional") if e.get(k)}))
         if isinstance(e.get("menge"), (int, float)) and "menge" not in x:     # Anzahl aus der Zeichnung
             x["menge"] = e["menge"]
     niet = _niet_name(katalog)
@@ -311,21 +303,28 @@ def _geometrie_text(n6, ns):
 
 def herkunft(e):
     """Text der Herkunft, z. B. „Erkannt: Bezeichnung „verzinkt““ oder „Erkannt: Geometrie 4 Sechskantlöcher“."""
-    if e.get("quelle") == "Geometrie":
-        return ERKANNT + "Geometrie " + str(e.get("wort") or "")
+    if e.get("quelle") == "Geometrie":      # A-2026-006 4.8: aus der Form, nicht vom Kunden verlangt
+        return ERKANNT + "Geometrie " + str(e.get("wort") or "") + " (nicht vom Kunden gefordert)"
     return ERKANNT + str(e.get("quelle") or "") + (f" „{e['wort']}“" if e.get("wort") else "")
 
 
-def text_merken(arbeitsgaenge, text, katalog, quelle, mengen=None):
+def text_merken(arbeitsgaenge, text, katalog, quelle, mengen=None, ziel=None):
     """Neuer Inhalt für positionen.arbeitsgaenge mit den Erkennungen aus text (Anfrage-Mail, Zeichnung) unter
     'erkannt'; unverändert, wenn nichts erkannt wird. mengen = {Zusatzarbeit: Anzahl oder None} aus den
     Bearbeitungshinweisen einer Zeichnung (zeichnung_hinweise.zusatz_mengen): auch ohne Erkennungswort ein
-    Vorschlag, mit Anzahl je Teil."""
+    Vorschlag, mit Anzahl je Teil. A-2026-006 P3: je Erkennung auch Umfang („nur Pos. 2“, innen/außen) und
+    optional; „nur MG-02“ gilt nur für die Position mit diesem Artikel (ziel dict artikel); geforderte Verfahren
+    ohne Zusatzarbeit im Katalog („lackiert“) unter 'unbekannt' (nie still eine andere Zusatzarbeit)."""
+    from . import anforderungen
     namen = {z.get("name") for z in katalog or () if z.get("name") and z.get("aktiv") != "nein"}
     mengen = {n: v for n, v in (mengen or {}).items() if n in namen}
-    funde = treffer(text, katalog)
+    anf = {x["name"]: x for x in anforderungen.vorschlaege(text, katalog, ziel) if x["name"] in namen}
+    funde = [(n, x["wort"]) for n, x in anf.items()]
     funde += [(n, "Zeichnung") for n in mengen if n not in {f[0] for f in funde}]
-    if not funde:
+    unbekannt = [dict(name=x["name"], wort=x["wort"], quelle=quelle, kandidat=x.get("kandidat"),
+                      kandidaten=x.get("kandidaten") or [], text=anforderungen.text(x))
+                 for x in anforderungen.unbekannte(text, katalog, ziel)]
+    if not funde and not unbekannt:
         return arbeitsgaenge
     try:
         d = json.loads(arbeitsgaenge or "{}")
@@ -335,11 +334,33 @@ def text_merken(arbeitsgaenge, text, katalog, quelle, mengen=None):
     liste = [e for e in d.get("erkannt") or () if isinstance(e, dict) and e.get("name")]
     da = {e["name"] for e in liste}
     farbe = ral(text)
-    liste += [dict(name=n, quelle=quelle, wort=w, text=farbe if farbe and _mit_farbe(n, katalog) else None,
-                   **({"menge": mengen[n]} if mengen.get(n) else {}))
-              for n, w in funde if n not in da]
+    for n, w in funde:
+        if n in da:
+            continue
+        x = anf.get(n) or {}
+        ral_x = (x.get("parameter") or {}).get("ral") or farbe
+        e = dict(name=n, quelle=quelle, wort=w, text=ral_x if ral_x and _mit_farbe(n, katalog) else None,
+                 **({"menge": mengen[n]} if mengen.get(n) else {}))
+        if anforderungen.umfang_text(x.get("umfang")):
+            e["umfang"] = anforderungen.umfang_text(x["umfang"])
+        if x.get("art") == anforderungen.OPTIONAL:
+            e["optional"] = True
+        liste.append(e)
     d["erkannt"] = liste
+    if unbekannt:
+        alt = [u for u in d.get("unbekannt") or () if isinstance(u, dict)]
+        d["unbekannt"] = alt + [u for u in unbekannt if u["name"] not in {a.get("name") for a in alt}]
     return json.dumps(d, ensure_ascii=False)
+
+
+def unbekannt(p):
+    """Beim Import gemerkte Anforderungen ohne Zusatzarbeit im Katalog (A-2026-006 P3): [{name, wort, quelle,
+    kandidat, text}]."""
+    try:
+        d = json.loads(p.get("arbeitsgaenge") or "{}")
+    except (TypeError, ValueError):
+        return []
+    return [u for u in (d.get("unbekannt") if isinstance(d, dict) else None) or () if isinstance(u, dict)]
 
 
 def offen(p, kopf, k, tabellen):
@@ -371,7 +392,7 @@ def offen(p, kopf, k, tabellen):
         if e["name"] in weg or e["name"] in out or e["name"] not in aktive:
             continue
         out[e["name"]] = dict(name=e["name"], herkunft=herkunft(e), text=e.get("text"), regel=None,
-                              menge=e.get("menge"))
+                              menge=e.get("menge"), **{k: e[k] for k in ("umfang", "optional") if e.get(k)})
     # CALC-024 (Roadmap Phase 2): Folge-Vorschläge der Zusatzarbeiten an der Position (z. B. Pulvern ⇒ Strahlen)
     from .zusatz_mehr import folge_vorschlaege
     for name in folge_vorschlaege(p, tabellen):
@@ -382,8 +403,11 @@ def offen(p, kopf, k, tabellen):
 
 def kurz(vorschlaege):
     """Anzeige in der Spalte Zusatzarbeiten, z. B. „＋ Pulverbeschichten RAL 7016 ?“, „＋ 4× Einnietmuttern setzen ?“."""
+    def zusatz(v):      # A-2026-006 P3: Umfang und optional aus der Anfrage
+        t = [x for x in (v.get("umfang"), "optional" if v.get("optional") else None) if x]
+        return f" ({', '.join(t)})" if t else ""
     return "; ".join("＋ " + (f"{v['menge']:g}× " if isinstance(v.get("menge"), (int, float)) and v["menge"] != 1
-                             else "") + v["name"] + (f" {v['text']}" if v.get("text") else "") + " ?"
+                             else "") + v["name"] + (f" {v['text']}" if v.get("text") else "") + zusatz(v) + " ?"
                      for v in vorschlaege)
 
 

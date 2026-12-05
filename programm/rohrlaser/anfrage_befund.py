@@ -27,7 +27,7 @@ STUFE_TEXT = {SICHER: "sicher", PRUEFEN: "bitte prüfen", MEHRDEUTIG: "mehrdeuti
 RANG = {
     "menge": (("hand",), ("tabelle",), ("zeile", "name", "grundnummer", "mail"), ("zeichnung",)),
     "werkstoff": (("hand",), ("formular",), ("zeichnung",), ("mail",), ("step",), ("ek",), ("vorgabe",)),
-    "revision": (("hand",), ("importprofil",), ("dateiname",)),
+    "revision": (("hand",), ("importprofil",), ("dateiname",), ("tabelle",)),     # P2: Tabelle = Angabe zum Abgleich
 }
 
 
@@ -38,9 +38,10 @@ def rang(feld, weg):
 WEG_TEXT = {"hand": "von Hand", "tabelle": "Tabelle", "zeile": "Zeile", "name": "Zeile", "grundnummer": "Grundnummer",
             "mail": "E-Mail", "zeichnung": "Zeichnung", "formular": "Anfrageformular", "step": "STEP-Material",
             "ek": "EK-Einkauf", "vorgabe": "Vorgabe", "importprofil": "Importprofil", "dateiname": "Dateiname",
-            "stueckliste": "Stückliste"}
+            "stueckliste": "Stückliste", "bezeichnung": "Bezeichnung", "geometrie": "Geometrie"}
 FELD_TEXT = {"menge": "Stückzahl", "werkstoff": "Werkstoff", "revision": "Revision", "staffel": "Staffel",
-             "menge_je_bg": "Stück je Baugruppe", "zeichnungstext": "Zeichnungstext"}
+             "menge_je_bg": "Stück je Baugruppe", "zeichnungstext": "Zeichnungstext", "menge_je": "Stück je Satz/BG",
+             "anzahl_saetze": "Anzahl Sätze/BG", "menge_gesamt": "Gesamtmenge", "zusatz": "Zusatzarbeit"}
 _AUTO_WEG = {"STEP": "step", "EK-Einkauf": "ek", "E-Mail": "mail"}       # _werkstoff_auto → Weg
 
 
@@ -176,7 +177,8 @@ def _menge(b, m):
         grund = str(m.get("_stueck_hinweis") or "")
         b.neu(Wert("menge", wert, _menge_weg(m), stufe, quelle=quelle or str(m.get("_stueck_quelle") or ""),
                    fundstelle=zitat.strip("„“ ") if zitat else "", original=zitat.strip("„“ ") if zitat else "",
-                   grund=grund, bezug="satz" if re.search(r"je\s+(?:satz|bg|baugruppe)", grund, re.I) else "position"))
+                   grund=grund, bezug="satz" if (m.get("_stueck_bezug") or {}).get("berechnet") or re.search(r"je\s+(?:satz|bg|baugruppe)", grund,
+                                                                                    re.I) else "position"))
         for teil in str(m.get("_stueck_widerspruch") or "").split("; "):
             q, w = _quelle_wert(teil)
             if w is not None:
@@ -193,6 +195,12 @@ def _menge(b, m):
             b.neu(Wert("menge", m.get("_stueck"), "hand", BESTAETIGT, quelle="von Hand im Prüfdialog"))
         b.neu(Wert("menge", None, "mail", FEHLT, grund=str(m.get("_stueck_hinweis") or
                                                           "in Mail/PDF keine Menge zu diesem Teil")))
+    bezug = m.get("_stueck_bezug") or {}        # A-2026-006 P2 (F4): Tabellenspalten je Satz/BG, Anzahl, Gesamt
+    for feld, k in (("menge_je", "je"), ("anzahl_saetze", "anzahl"), ("menge_gesamt", "gesamt")):
+        if bezug.get(k):
+            berechnet = k == "gesamt" and bezug.get("berechnet")
+            b.neu(Wert(feld, bezug[k], "tabelle", PRUEFEN if berechnet else SICHER, quelle="Tabelle",
+                       grund="berechnet: je Satz/BG × Anzahl" if berechnet else "", bezug="satz"))
     if m.get("_stueck_je_bg"):
         q, _, rest = str(m["_stueck_je_bg"]).partition(": ")
         n = re.match(r"\d+", rest)
@@ -247,9 +255,124 @@ def _revision(b, m):
         b.neu(Wert("revision", m["_revision"], "importprofil", SICHER, quelle="Importprofil"))
     if rev_datei:
         b.neu(Wert("revision", rev_datei, "dateiname", SICHER, quelle=str(m.get("datei") or "")))
-    if "Revision" in str(m.get("_stueck_hinweis") or ""):
+    if m.get("_stueck_revision"):       # A-2026-006 P2: Revisionsspalte der Anfragetabelle
+        r = str(m["_stueck_revision"])
+        rev = artikelnr.zerlegen(m.get("datei") or "").rev
+        gleich = rev and r.lstrip("0").lower() == rev.lstrip("0").lower()
+        b.neu(Wert("revision", rev_datei if gleich else r, "tabelle", SICHER, quelle="Tabelle", original=r))
+    if "mehrere Dateien" in str(m.get("_stueck_hinweis") or ""):
         for w in b.werte.get("revision", ()):
             w.stufe, w.grund = MEHRDEUTIG, str(m["_stueck_hinweis"])
+
+
+def zusatz_befund(p, katalog, b=None):
+    """A-2026-006 P3 (Wege E14–E16): Zusatzarbeiten einer Position als Funde im Feld „zusatz“ – je Vorschlag aus
+    Bezeichnung/Artikel/STEP-Name, Mail, Zeichnung, Geometrie (immer „bitte prüfen“, Geometrie mit „nicht vom Kunden
+    gefordert“) und je Anforderung ohne eindeutige Zusatzarbeit im Katalog (mehrdeutig). b: vorhandener Befund oder
+    None (neuer)."""
+    from . import zusatz_erkennung as ze
+    b = b if b is not None else Positionsbefund()
+    wege = {"Bezeichnung": "bezeichnung", "Artikelnummer": "bezeichnung", "STEP-Name": "bezeichnung",
+            "Geometrie": "geometrie", "E-Mail": "mail"}
+    for e in ze.erkannt(p, katalog):
+        q = str(e.get("quelle") or "")
+        weg = wege.get(q) or ("zeichnung" if q.lower().startswith("zeichnung") else "mail")
+        grund = "; ".join(x for x in (e.get("umfang"), "optional" if e.get("optional") else None,
+                                      "nicht vom Kunden gefordert" if weg == "geometrie" else None) if x)
+        b.neu(Wert("zusatz", e["name"], weg, PRUEFEN, quelle=q, fundstelle=str(e.get("wort") or ""),
+                   original=str(e.get("text") or ""), grund=grund))
+    for u in ze.unbekannt(p):
+        b.neu(Wert("zusatz", u.get("name"), "mail", MEHRDEUTIG, quelle=str(u.get("quelle") or ""),
+                   fundstelle=str(u.get("wort") or ""), grund=str(u.get("text") or ""),
+                   kandidaten=tuple(u.get("kandidaten") or ([u["kandidat"]] if u.get("kandidat") else []))))
+    return b
+
+
+# A-2026-006 P5: Prüfdialog als Anfrageprüfer – Filter, Zusammenfassung, Widersprüche vor dem Übernehmen
+FILTER = ("Alle", "Prüfen", "Widerspruch", "Fehlt", "Bestätigt")
+_PRUEF_FELDER = ("menge", "werkstoff", "revision")      # kalkulationsrelevant
+
+
+def klassen(b, geprueft=False):
+    """Filterklassen einer Position: Teilmenge von {"Prüfen", "Widerspruch", "Fehlt", "Bestätigt"}. geprueft = im
+    Prüfdialog mit „Passt“ bestätigt (dann zählt ein Widerspruch als gesehen)."""
+    out = set()
+    for f in _PRUEF_FELDER:
+        st = b.stufe(f) if b is not None else None
+        if st == WIDERSPRUCH and not geprueft:
+            out.add("Widerspruch")
+        elif st == FEHLT:
+            out.add("Fehlt")
+        elif st in (PRUEFEN, MEHRDEUTIG) and not geprueft:
+            out.add("Prüfen")
+        elif st == BESTAETIGT:
+            out.add("Bestätigt")
+    if geprueft:
+        out.add("Bestätigt")
+    if "Widerspruch" in out or "Fehlt" in out:
+        out.add("Prüfen")
+    return out
+
+
+def passt_filter(filt, kl):
+    return filt in (None, "", "Alle") or filt in kl
+
+
+def zusammenfassung(messwerte):
+    """dict(positionen, menge_sicher, ohne_menge, werkstoff_konflikt, widerspruch, revision_offen) über die Teile mit
+    Anfragedaten (ohne Sätze); {} ohne jeden Befund."""
+    z = dict(positionen=0, menge_sicher=0, ohne_menge=0, werkstoff_konflikt=0, widerspruch=0, revision_offen=0)
+    irgendwas = False
+    for m in messwerte or ():
+        if m.get("_saetze"):
+            continue
+        b = aus_messwerte(m)
+        z["positionen"] += 1
+        irgendwas = irgendwas or bool(b.werte)
+        st = b.stufe("menge")
+        if st in (SICHER, BESTAETIGT):
+            z["menge_sicher"] += 1
+        elif st in (None, FEHLT):
+            z["ohne_menge"] += 1 if (st == FEHLT or b.werte) else 0
+        if b.stufe("werkstoff") == WIDERSPRUCH and not m.get("_geprueft"):
+            z["werkstoff_konflikt"] += 1
+        if "Widerspruch" in klassen(b, m.get("_geprueft")):
+            z["widerspruch"] += 1
+        if b.stufe("revision") in (MEHRDEUTIG, WIDERSPRUCH) and not m.get("_geprueft"):
+            z["revision_offen"] += 1
+    return z if irgendwas else {}
+
+
+def zusammenfassung_text(z):
+    """„Anfrage: 12 Positionen · 9 mit sicherer Menge · 2 ohne Menge · 1 Werkstoffkonflikt · 1 Widerspruch“ oder ''."""
+    if not z:
+        return ""
+    teile = [f"{z['positionen']} Positionen", f"{z['menge_sicher']} mit sicherer Menge"]
+    for k, eins, viele in (("ohne_menge", "ohne Menge", "ohne Menge"),
+                           ("werkstoff_konflikt", "Werkstoffkonflikt", "Werkstoffkonflikte"),
+                           ("widerspruch", "Widerspruch offen", "Widersprüche offen"),
+                           ("revision_offen", "Revision unklar", "Revisionen unklar")):
+        if z.get(k):
+            teile.append(f"{z[k]} {eins if z[k] == 1 else viele}")
+    return "Anfrage: " + " · ".join(teile)
+
+
+def offene_widersprueche(messwerte):
+    """[(Teil, Feld-Text, „gilt 10, abweichend 12 (Zeichnung)“)] der Teile mit Widerspruch, die nicht mit „Passt“
+    bestätigt sind – vor dem Übernehmen einmal zu bestätigen (F5: nicht blockieren)."""
+    out = []
+    for m in messwerte or ():
+        if m.get("_saetze") or m.get("_geprueft") or m.get("_uebernehmen") is False:
+            continue
+        b = aus_messwerte(m)
+        for f in _PRUEF_FELDER:
+            if b.stufe(f) != WIDERSPRUCH:
+                continue
+            g = b.gilt(f)
+            anders = ", ".join(f"{w.wert} ({w.quelle or WEG_TEXT.get(w.weg, w.weg)})" for w in b.widersprueche(f))
+            out.append((str(m.get("artikel") or m.get("datei") or ""), FELD_TEXT.get(f, f),
+                        f"gilt {g.wert}, abweichend {anders}"))
+    return out
 
 
 def speicherform(m):
