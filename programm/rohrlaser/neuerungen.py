@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.658", "<b>Fracht: ein Weg für Angebot, Staffel, Rechner und Palettenschein</b> (C-2026-004 P1, Patrick "
+                "05.12.): Fracht berechnen …, die automatische Fracht und jede Staffelmenge nehmen den eingestellten "
+                "Standard-Ladungsträger (Betriebsstandard) vor einer günstigeren Ladung; die günstigere steht als "
+                "Hinweis daneben, z. B. „Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Paket oder "
+                "Palette entscheidet weiter der Preis. Gewählte Zusatzleistungen bleiben bei der automatischen "
+                "Neuberechnung, Betrag und Text der automatischen Fracht passen nach jeder Änderung zusammen. Gilt "
+                "der Packplan nicht (andere Stückzahlen, beschädigt), steht der Grund in Staffel und Fracht. Der "
+                "Palettenschein ohne Packplan packt auf den Ladungsträger der Fracht, und eine Kopie des Angebots "
+                "übernimmt den Packplan wirksam [[pack_rechner]]",
+                "Fracht: Betriebsstandard vor günstigster Ladung, günstigere als Hinweis; Zusatzleistungen bleiben"],
     ["0.9.657", "<b>Staffeln: letzte Lücken der Neuberechnung geschlossen (Audit A-2026-009, A9-01)</b>: Nach einer "
                 "anderen Nahtlage der Lieferstange, nach Zusatzarbeiten je Satz im Angebotskopf, nach der Einstellung "
                 "<i>Lager aktiv</i> (mit Reststücken) und – bei automatisch berechneter Fracht – nach einem anderen "

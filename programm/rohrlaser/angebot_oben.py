@@ -1453,7 +1453,7 @@ class KopfBereich(QWidget):
                     text += f"; Entfernung {d['km_text']}"
                 text += ". In den Staffelpreisen rechnet jede Menge ihre eigene Fracht."
             for h in d.get("hinweise") or ():
-                if "teurere" in h or "Beispieltarif" in h or "Richtwert" in h:
+                if any(t in h for t in ("teurere", "Beispieltarif", "Richtwert", "Packplan", "Betriebsstandard")):
                     text += f"<br><span style='color:#7A5A00'>{h}</span>"
         elif m == fracht_angebot.BERECHNET:
             text = f"Berechnet: {d.get('text') or _z(betrag) + ' €'}"
