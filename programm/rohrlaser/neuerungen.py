@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.655", "<b>Fracht: ein Weg für Angebot, Staffel, Rechner und Palettenschein</b> (C-2026-004 P1, Patrick "
+    ["0.9.656", "<b>Fracht: ein Weg für Angebot, Staffel, Rechner und Palettenschein</b> (C-2026-004 P1, Patrick "
                 "05.12.): Fracht berechnen …, die automatische Fracht und jede Staffelmenge nehmen den eingestellten "
                 "Standard-Ladungsträger (Betriebsstandard) vor einer günstigeren Ladung; die günstigere steht als "
                 "Hinweis daneben, z. B. „Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Paket oder "
@@ -31,6 +31,13 @@ NEUERUNGEN = [
                 "Palettenschein ohne Packplan packt auf den Ladungsträger der Fracht, und eine Kopie des Angebots "
                 "übernimmt den Packplan wirksam [[pack_rechner]]",
                 "Fracht: Betriebsstandard vor günstigster Ladung, günstigere als Hinweis; Zusatzleistungen bleiben"],
+    ["0.9.655", "<b>Nesting-Vergleich schneller bei gleichem Ergebnis</b>: Bei vielen verschiedenen Teilen in einer "
+                "Abmessung rechnete der Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster der "
+                "Zuschnitt-Variante aus 12-m-Stangen. Die Schnittmuster-Rechnung arbeitet jetzt mit festen Zahlentypen "
+                "und ist rund fünf- bis neunmal so schnell (Beispiel 57 Positionen in einem Profil: 10 s statt 45 s); "
+                "jede Zahl und jeder Plan bleibt genau gleich. Das hilft auch "
+                "beim Optimieren (F9) großer Angebote (siehe [[nesting]]).",
+     "Nesting-Vergleich bei vielen Teilen je Abmessung deutlich schneller, gleiches Ergebnis"],
     ["0.9.654", "<b>Fracht: keine Gitterbox mehr für Teile, die nicht hineinpassen</b>: Bei Sätzen kamen Teile in "
                 "Gitterboxen, obwohl sie länger als die Box waren. Ursache: Teile ohne Querschnittsmaße (z. B. aus "
                 "einem Satz ohne erkanntes Profil) und Schweißbaugruppen ohne Abmessungen wurden nur nach Gewicht "
