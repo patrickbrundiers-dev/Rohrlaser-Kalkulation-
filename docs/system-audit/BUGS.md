@@ -1,5 +1,7 @@
 # Gefundene Fehler und Schwachstellen
 
+> **Historischer Bericht** (gekennzeichnet am 05.12.2026, A-2026-010, Befund A9-11): Stand 17.11.2026, `main` ba3cdc2, Version 0.9.372, Schema 93 (Nachträge bis 0.9.382). Er beschreibt nicht den aktuellen Stand; spätere Prüfungen und Korrekturen stehen in [A-2026-010 Befundregister](../entwicklung/KI_BERICHTE/ANALYSEN/A-2026-010_Befundregister.md) und den neueren Berichten dieses Ordners.
+
 Stand 17.11.2026, `main` ba3cdc2 (0.9.372). Priorität nach Master-Prompt: **P0** Datenverlust, Sicherheitslücke,
 falsche Kalkulation · **P1** wichtige Funktion defekt · **P2** Einschränkung oder Performance · **P3** Kleinigkeit.
 Nachweis: **[geprüft]** nachgestellt, **[Code]** aus dem Quelltext. Die Skripte zum Nachstellen liegen im

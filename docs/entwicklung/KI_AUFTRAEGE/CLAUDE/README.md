@@ -2,4 +2,5 @@
 
 Dateien `C-JJJJ-NNN_kurztitel.md` nach [../../VORLAGEN/AUFTRAG.md](../../VORLAGEN/AUFTRAG.md).
 
+- [A-2026-010 Behebung und Absicherung der Audit-Befunde](A-2026-010_Arbeitsauftrag_Auditbefunde.md) (freigegeben 05.12.2026: „Alle Empfehlungen umsetzen“; Register: [A-2026-010_Befundregister](../../KI_BERICHTE/ANALYSEN/A-2026-010_Befundregister.md))
 - [A-2026-004 UI-Redesign Anfrageverwaltung](A-2026-004_UI-Redesign_Anfrageverwaltung.md) (Phase 0 beauftragt 03.12.2026)
