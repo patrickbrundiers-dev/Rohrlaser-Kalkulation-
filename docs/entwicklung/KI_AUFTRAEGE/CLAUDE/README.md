@@ -2,6 +2,7 @@
 
 Dateien `C-JJJJ-NNN_kurztitel.md` nach [../../VORLAGEN/AUFTRAG.md](../../VORLAGEN/AUFTRAG.md).
 
+- [C-2026-007 Alternativpositionen im Angebot](C-2026-007_Alternativpositionen.md) (Phase 0/Konzept 05.12.2026, Freigabe E1–E10 offen; Konzept: [K-2026-007](../../KI_BERICHTE/KONZEPTE/K-2026-007_alternativpositionen.md))
 - [A-2026-010 Behebung und Absicherung der Audit-Befunde](A-2026-010_Arbeitsauftrag_Auditbefunde.md) (freigegeben 05.12.2026: „Alle Empfehlungen umsetzen“; Register: [A-2026-010_Befundregister](../../KI_BERICHTE/ANALYSEN/A-2026-010_Befundregister.md))
 - [A-2026-004 UI-Redesign Anfrageverwaltung](A-2026-004_UI-Redesign_Anfrageverwaltung.md) (Phase 0 beauftragt 03.12.2026)
 - [C-2026-006 GitHub-Sicherheit und Actions-Betriebsmodell umsetzen](C-2026-006_github_sicherheit_actions_umsetzung.md) (Plan zu A-2026-009; P1/P2 gemergt #823, P3–P6 vorbereitet, Einstellungen bei Patrick)
