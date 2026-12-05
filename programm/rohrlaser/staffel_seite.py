@@ -287,6 +287,8 @@ class StufeDialog(QDialog):
         knopf_zeile.addWidget(self.zurueck_knopf)
         lay.addLayout(knopf_zeile)
         self.felder = {}
+        # Stand der Stufe beim Öffnen (Sperre für Übernehmen/Zurücksetzen, C-2026-005 P2)
+        self.version = seite.s.db.version("staffel_stufen", self.stufe["id"]) if self.stufe.get("id") else None
         form = QGridLayout()
         form.setHorizontalSpacing(8)
         form.setVerticalSpacing(4)
@@ -404,7 +406,6 @@ class StufeDialog(QDialog):
         # C-2026-005 P3: Angebotsdaten der Stufe als Einzelangebot (JSON staffel_stufen.kopf)
         from .staffel_angebotsdaten import AngebotsdatenSeite
         self.daten_seite = AngebotsdatenSeite(a.k, a.kopf, self.stufe)
-        self.version = a.db.version("staffel_stufen", self.stufe["id"]) if self.stufe.get("id") else None
         self.reiter.addTab(self.daten_seite, "Angebotsdaten")
         self.reiter.addTab(pos_seite, "Positionen")
         self.gruppen = {}
@@ -513,14 +514,42 @@ class StufeDialog(QDialog):
             return False
         return self._koppeln(None)
 
+    def _alle_felder(self):
+        """Eingaben der Reiter Einstellungen und Angebotsdaten (P3), {Feld: Widget}."""
+        out = dict(self.felder)
+        ds = getattr(self, "daten_seite", None)
+        if ds is not None:
+            out.update(ds.felder)
+        return out
+
+    def _eingaben(self):
+        """Aktuelle (auch noch nicht gespeicherte) Eingaben der Felder: {Feld: Text bzw. Auswahl}."""
+        return {n: (w.currentIndex() if isinstance(w, QComboBox) else w.text()) for n, w in self._alle_felder().items()}
+
+    def _eingaben_setzen(self, werte):
+        felder = self._alle_felder()
+        for n, v in werte.items():
+            w = felder.get(n)
+            if isinstance(w, QComboBox):
+                w.setCurrentIndex(v)
+            elif w is not None:
+                w.setText(v)
+
     def _koppeln(self, felder):
+        """Felder wieder an das Hauptangebot koppeln (None = alle). Mit der Version beim Öffnen bzw. letzten Lesen:
+        hat ein anderer Platz die Stufe inzwischen geändert, Meldung und nichts geändert. Noch nicht gespeicherte
+        Eingaben in den übrigen Feldern bleiben stehen (Codex-Befund #827)."""
+        offen = {} if felder is None else {n: v for n, v in self._eingaben().items() if n not in felder}
         try:
-            self.s.s.db.staffel_stufe_zuruecksetzen(self.stufe["id"], felder, staffeln.vorlage_text(self.s.s.kopf))
+            self.s.s.db.staffel_stufe_zuruecksetzen(self.stufe["id"], felder, staffeln.vorlage_text(self.s.s.kopf),
+                                                    version=self.version)
         except Exception as e:      # noqa: BLE001 – Konflikt oder Datenbankfehler: melden, nichts halb geändert
             QMessageBox.warning(self, self.windowTitle(), fehler_text(e))
             return False
         self.s.s.verlauf.merken()
         self._neu_lesen()
+        self._eingaben_setzen(offen)
+        self.herkunft_zeigen()
         if self.s.anzahl_veraltet():
             self.s.rechnen(alle=False)
         self.ergebnis.neu_laden(self.stufe)

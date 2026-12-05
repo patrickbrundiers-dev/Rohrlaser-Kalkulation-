@@ -113,6 +113,16 @@ assert staffeln.kopf_werte(db.staffel_stufen(aid)[-1]) == {"englisch": "ja", "ku
 db2.schliessen()
 ok("ungültige Eingabe und Änderung an einem anderen Platz: Meldung, nichts gespeichert")
 
+# ------------------------------------------------------------------ 5b Übernehmen aus dem Hauptangebot behält
+# nicht gespeicherte Eingaben im Reiter Angebotsdaten (Codex-Befund #827)
+d3 = StufeDialog(seite, stufe())
+d3.daten_seite.felder["projekt"].setText("noch nicht gespeichert")
+assert d3._koppeln(["englisch"])
+assert d3.daten_seite.felder["projekt"].text() == "noch nicht gespeichert"
+assert d3.daten_seite.felder["englisch"].currentIndex() == 0
+assert "projekt" not in staffeln.kopf_werte(stufe())
+ok("Übernehmen eines Felds: nicht gespeicherte Angebotsdaten bleiben stehen")
+
 # ------------------------------------------------------------------ 6 Rückgängig
 d2 = StufeDialog(seite, stufe())
 d2.daten_seite.felder["bearbeiter"].setText("Kollege")
