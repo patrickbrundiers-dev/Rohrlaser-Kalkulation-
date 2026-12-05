@@ -313,5 +313,37 @@ try:
     pb_con.close()
     ok("Sitzungen: Verwalter sieht und meldet ab (Verbindung getrennt, Abmeldung für den Puls lesbar), "
        "Mitarbeiter darf beides nicht; Befehle sitzungen/abmelden")
+
+    # ---------------------------------------------- Einrichten gleichzeitig (CI-Fund 05.12.2026, A-2026-010)
+    # Dienst und Verwalter (vor_heben_sichern) richten die Tabellen gleichzeitig ein; ohne Sperre scheiterte das in
+    # PostgreSQL mit UniqueViolation (pg_type_typname_nsp_index).
+    import threading
+    from rohrlaser import server_mehrplatz as _sm
+    for runde in range(5):
+        with server.verwalter_verbinden(sb.DATENBANK) as c:
+            c.execute(f"DROP TABLE IF EXISTS {sd.ZUSTAND}, {sd.SCHUTZ}, {sd.ABMELDEN}, {sd.AUFTRAEGE}, "
+                      f"{_sm.PROTOKOLL} CASCADE")
+        verbindungen = [app() for _ in range(6)]
+        start = threading.Barrier(len(verbindungen))
+        fehler = []
+
+        def los(c):
+            try:
+                start.wait()
+                with c.transaction():
+                    sd.einrichten(c)
+            except Exception as e:  # noqa: BLE001 - jeder Fehler zählt
+                fehler.append(repr(e))
+        faeden = [threading.Thread(target=los, args=(c,)) for c in verbindungen]
+        for f in faeden:
+            f.start()
+        for f in faeden:
+            f.join(60)
+        for c in verbindungen:
+            c.close()
+        assert not fehler, (runde, fehler)
+    with app() as c:
+        assert c.execute(f"SELECT count(*) FROM {sd.AUFTRAEGE}").fetchone()[0] == 0
+    ok("Einrichten gleichzeitig: 6 Verbindungen × 5 Runden legen die Tabellen ohne UniqueViolation an")
 finally:
     server.stoppen("immediate")

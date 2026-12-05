@@ -206,7 +206,10 @@ def einrichten(con):
 
 # ------------------------------------------------------------------------------------------------ Protokoll
 def protokoll_tabelle(con):
-    """Tabelle des Serverprotokolls (als rohrlaser_app; auch der Server-Dienst legt sie an, Paket A 29.11.)."""
+    """Tabelle des Serverprotokolls (als rohrlaser_app; auch der Server-Dienst legt sie an, Paket A 29.11.).
+    Dieselbe Sperre wie server_dienst.einrichten: Datenpflege und Dienst legen sie sonst gleichzeitig an."""
+    from .server_dienst import EINRICHTEN_SPERRE
+    con.execute(f"SELECT pg_advisory_xact_lock({EINRICHTEN_SPERRE})")
     con.execute(f"CREATE TABLE IF NOT EXISTS {PROTOKOLL} (id BIGSERIAL PRIMARY KEY, zeit TIMESTAMPTZ DEFAULT now(), "
                 "kuerzel TEXT, platz TEXT, art TEXT, objekt TEXT, text TEXT)")
 
