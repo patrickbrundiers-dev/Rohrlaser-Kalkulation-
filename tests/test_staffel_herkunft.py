@@ -117,4 +117,25 @@ assert d.felder["gewinn"].text() == "" and not d.felder["gewinn"]._beschriftung.
 assert "Alle Werte wie Hauptangebot" in d.herkunft_text.text() and not d.zurueck_knopf.isEnabled()
 ok("Fenster der Stufe: eigene Werte fett, Vorschau, Übernehmen leert das Feld und koppelt es")
 
+# Codex-Befunde #827: nicht gespeicherte Eingaben anderer Felder bleiben; Sperre mit der Version beim Öffnen
+from rohrlaser import staffel_seite  # noqa: E402
+meldungen = []
+staffel_seite.QMessageBox.warning = lambda *a, **k: meldungen.append(a[2] if len(a) > 2 else "")
+db.staffel_stufe_aendern(sid, "gewinn", 31)
+s.neu_laden()
+d = StufeDialog(seite, next(x for x in seite.modell.daten if x["id"] == sid))
+d.felder["skonto"].setText("3")                     # noch nicht gespeichert
+assert d._koppeln(["gewinn"])
+assert d.felder["skonto"].text() == "3" and d.felder["gewinn"].text() == ""
+assert next(x for x in db.staffel_stufen(a2) if x["id"] == sid).get("skonto") is None     # nichts heimlich gespeichert
+db.staffel_stufe_aendern(sid, "gewinn", 32)
+s.neu_laden()
+d = StufeDialog(seite, next(x for x in seite.modell.daten if x["id"] == sid))
+db2 = Datenbank(tmp / "rohrlaser.db")
+db2.staffel_stufe_aendern(sid, "gewinn", 40)        # anderer Platz, nachdem das Fenster offen ist
+assert not d._koppeln(["gewinn"]) and meldungen
+assert next(x for x in db.staffel_stufen(a2) if x["id"] == sid)["gewinn"] == 40
+db2.schliessen()
+ok("Übernehmen: ungespeicherte Eingaben anderer Felder bleiben; Änderung an anderem Platz wird gemeldet, nichts geändert")
+
 print("\nAlle Prüfungen bestanden.")

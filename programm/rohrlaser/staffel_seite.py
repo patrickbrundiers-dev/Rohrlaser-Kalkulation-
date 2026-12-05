@@ -280,6 +280,8 @@ class StufeDialog(QDialog):
         knopf_zeile.addWidget(self.zurueck_knopf)
         lay.addLayout(knopf_zeile)
         self.felder = {}
+        # Stand der Stufe beim Öffnen (Sperre für Übernehmen/Zurücksetzen, C-2026-005 P2)
+        self.version = seite.s.db.version("staffel_stufen", self.stufe["id"]) if self.stufe.get("id") else None
         form = QGridLayout()
         form.setHorizontalSpacing(8)
         form.setVerticalSpacing(4)
@@ -500,14 +502,33 @@ class StufeDialog(QDialog):
             return False
         return self._koppeln(None)
 
+    def _eingaben(self):
+        """Aktuelle (auch noch nicht gespeicherte) Eingaben der Felder: {Feld: Text bzw. Auswahl}."""
+        return {n: (w.currentIndex() if isinstance(w, QComboBox) else w.text()) for n, w in self.felder.items()}
+
+    def _eingaben_setzen(self, werte):
+        for n, v in werte.items():
+            w = self.felder.get(n)
+            if isinstance(w, QComboBox):
+                w.setCurrentIndex(v)
+            elif w is not None:
+                w.setText(v)
+
     def _koppeln(self, felder):
+        """Felder wieder an das Hauptangebot koppeln (None = alle). Mit der Version beim Öffnen bzw. letzten Lesen:
+        hat ein anderer Platz die Stufe inzwischen geändert, Meldung und nichts geändert. Noch nicht gespeicherte
+        Eingaben in den übrigen Feldern bleiben stehen (Codex-Befund #827)."""
+        offen = {} if felder is None else {n: v for n, v in self._eingaben().items() if n not in felder}
         try:
-            self.s.s.db.staffel_stufe_zuruecksetzen(self.stufe["id"], felder, staffeln.vorlage_text(self.s.s.kopf))
+            self.s.s.db.staffel_stufe_zuruecksetzen(self.stufe["id"], felder, staffeln.vorlage_text(self.s.s.kopf),
+                                                    version=self.version)
         except Exception as e:      # noqa: BLE001 – Konflikt oder Datenbankfehler: melden, nichts halb geändert
             QMessageBox.warning(self, self.windowTitle(), fehler_text(e))
             return False
         self.s.s.verlauf.merken()
         self._neu_lesen()
+        self._eingaben_setzen(offen)
+        self.herkunft_zeigen()
         if self.s.anzahl_veraltet():
             self.s.rechnen(alle=False)
         self.ergebnis.neu_laden(self.stufe)
@@ -520,6 +541,7 @@ class StufeDialog(QDialog):
         neu = next((x for x in self.s.modell.daten if x.get("id") == self.stufe.get("id")), None)
         if neu is not None:
             self.stufe = dict(neu)
+        self.version = self.s.s.db.version("staffel_stufen", self.stufe["id"])
         for name, w in self.felder.items():
             if isinstance(w, QComboBox):
                 i = w.findData(self.stufe.get(name)) if self.stufe.get(name) else 0
@@ -567,6 +589,7 @@ class StufeDialog(QDialog):
             QMessageBox.warning(self, self.windowTitle(), str(e))
             return False
         self.s.stufe_speichern(self.stufe["id"], werte, preise, mengen)
+        self.version = self.s.s.db.version("staffel_stufen", self.stufe["id"])
         if self.s.anzahl_veraltet():
             self.s.rechnen(alle=False)
         neu = next((x for x in self.s.modell.daten if x.get("id") == self.stufe.get("id")), None)
