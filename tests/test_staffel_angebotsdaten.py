@@ -121,7 +121,19 @@ assert d3._koppeln(["englisch"])
 assert d3.daten_seite.felder["projekt"].text() == "noch nicht gespeichert"
 assert d3.daten_seite.felder["englisch"].currentIndex() == 0
 assert "projekt" not in staffeln.kopf_werte(stufe())
-ok("Übernehmen eines Felds: nicht gespeicherte Angebotsdaten bleiben stehen")
+# gleichnamige Felder beider Reiter (Codex-Befund #832): Rabatt % und Angebotsbemerkung (JSON) übernehmen, die nicht
+# gespeicherten Eingaben „Rabatt erlaubt“ und Notiz der Stufe (Spalten, Reiter Einstellungen) bleiben stehen
+d3.felder["bemerkung"].setText("Notiz noch offen")
+ja = d3.felder["rabatt"].findData("ja")
+assert ja > 0
+d3.felder["rabatt"].setCurrentIndex(ja)
+d3.daten_seite.felder["bemerkung"].setText("Angebotsbemerkung offen")
+assert d3._koppeln(["rabatt", "bemerkung"])
+assert d3.felder["bemerkung"].text() == "Notiz noch offen"
+assert d3.felder["rabatt"].currentIndex() == ja
+assert d3.daten_seite.felder["bemerkung"].text() == ""
+assert d3.daten_seite.felder["projekt"].text() == "noch nicht gespeichert"
+ok("Übernehmen eines Felds: nicht gespeicherte Angebotsdaten und gleichnamige Einstellungen bleiben stehen")
 
 # ------------------------------------------------------------------ 6 Rückgängig
 d2 = StufeDialog(seite, stufe())
