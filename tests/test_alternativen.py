@@ -114,6 +114,9 @@ grp = alt.von(next(p for p in alle if p["id"] == p10["id"]), alle)
 assert [p["alt_kennung"] for p in grp] == ["A", "B", "C", "D", "E"], [p["alt_kennung"] for p in grp]
 dd = next(p for p in alle if p["id"] == d_id)
 assert dd["geometrie"] == ("nur kalkuliert" if p10.get("technik") else p10.get("geometrie")), dd["geometrie"]
+zeile = next(z for z in db.angebote() if z["id"] == aid)     # Angebotsliste (Codex-Befund #839)
+haupt_jetzt = db.positionen(aid)
+assert zeile["positionen"] == len(haupt_jetzt) and zeile["teile"] == sum(p["stueck"] for p in haupt_jetzt), zeile
 ok(f"fünf Alternativen A–E (Wand, Stückzahl, Abmessung {anders} → Geometrie {dd['geometrie']!r}, Zusatzarbeit)")
 
 # --- Austauschlauf: eigene Kalkulation je Alternative
@@ -194,6 +197,17 @@ x_id = alt.erstellen(db, aid, p50["id"], {"profil_id": gross}, k=k)
 assert next(p for p in db.positionen(aid, mit_alternativen=True) if p["id"] == x_id)["geometrie"] == "nur kalkuliert"
 assert alt._gleiches_aussenmass("RR 48,3x2,6", "RR 48,3x3,2", None)
 alt.loeschen(db, aid, x_id)
+# dasselbe beim Bearbeiten (Codex-Befund #839): Werkstoff-Alternative bekommt das andere Außenmaß -> nur kalkuliert,
+# zurück auf das Maß der Hauptposition -> wieder deren Geometrie
+y_id = alt.erstellen(db, aid, p50["id"], {"werkstoff_id": ws_neu}, k=k)
+geo = lambda: next(p for p in db.positionen(aid, mit_alternativen=True) if p["id"] == y_id)["geometrie"]  # noqa: E731
+assert geo() != "nur kalkuliert"
+alt.aendern(db, aid, y_id, {"profil_id": gross}, wer="CL", k=k)
+assert geo() == "nur kalkuliert"
+alt.aendern(db, aid, y_id, {"profil_id": p50["profil_id"]}, wer="CL", k=k)
+assert geo() == next(p for p in db.positionen(aid) if p["id"] == p50["id"])["geometrie"]
+alt.loeschen(db, aid, y_id)
+ok("Abmessung beim Bearbeiten: anderes Außenmaß = nur kalkuliert, zurück = Geometrie der Hauptposition")
 db.position_aendern(p50["id"], "technik", p50.get("technik"))
 g_id = alt.erstellen(db, aid, p50["id"], {"werkstoff_id": ws_neu}, k=k)
 alle = db.positionen(aid, mit_alternativen=True)
