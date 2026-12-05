@@ -44,11 +44,15 @@ on:
         description: "Lizenz-Werkzeug.exe mitbauen (nur für Patrick, liegt dann 30 Tage als Artefakt am Lauf)"
         type: boolean
         default: false
+      freigabe_lauf:
+        description: "Nur veröffentlichen: Lauf-Nummer (ID aus der Adresse …/actions/runs/<ID>) eines fertigen Sammel-Release-Laufs. Leer = normal bauen"
+        type: string
+        default: ""
 
 # PR und Push auf main: ein neuer Lauf bricht den alten ab (eigene Gruppe „main-push“, damit nie ein von Hand gestarteter
 # Release-Lauf abgebrochen wird). Von Hand: Läufe nacheinander, damit Dateiliste und Pakete zusammenpassen.
 concurrency:
-  group: paket-${{ github.event.pull_request.number || (github.event_name == 'push' && 'main-push') || github.ref }}
+  group: paket-${{ github.event.pull_request.number || (github.event_name == 'push' && 'main-push') || (inputs.freigabe_lauf && 'freigabe') || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 permissions:
@@ -61,7 +65,7 @@ jobs:
   # alle Teile grün sind (er ist der Pflicht-Check für das Mergen).
   teil:
     runs-on: ubuntu-24.04
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && !inputs.freigabe_lauf
     timeout-minutes: 30            # ein hängender Test soll nicht bis zu 6 Stunden Minuten verbrauchen
     strategy:
       fail-fast: false
@@ -101,7 +105,7 @@ jobs:
   tests:
     runs-on: ubuntu-24.04
     needs: [teil, pruefen]
-    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && !inputs.freigabe_lauf
     timeout-minutes: 5
     steps:
       - name: Alle Teile grün?
@@ -109,9 +113,37 @@ jobs:
           echo "Tests: ${{ needs.teil.result }}, Referenz/ruff/Abnahme/Anleitung: ${{ needs.pruefen.result }}"
           test "${{ needs.teil.result }}" = success && test "${{ needs.pruefen.result }}" = success
 
+  # Roter Stand auf main nach einem Merge meldet sich als Issue (C-2026-006 P1, wie der Wochenlauf bei SYS-011):
+  # ein roter main-Lauf sperrt nichts und fiele sonst nur in der Actions-Liste auf. Abgebrochene Läufe (neuerer Push)
+  # melden nichts.
+  meldung:
+    runs-on: ubuntu-24.04
+    needs: [tests]
+    if: failure() && github.event_name == 'push'
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write       # nur für die Meldung
+    steps:
+      - name: Roten main-Lauf als Issue melden
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          titel="Prüfung auf main rot"
+          text="Der Lauf nach dem Merge ist rot: $LAUF (Commit $COMMIT). Rote Tests stehen in der Zusammenfassung des Laufs."
+          nr=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+                 --jq "[.[] | select(.pull_request == null and .title == \"$titel\")][0].number // empty")
+          if [ -n "$nr" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$nr/comments" -f body="$text" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$titel" -f body="$text" > /dev/null
+          fi
+
   pruefen:
     runs-on: ubuntu-24.04
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && !inputs.freigabe_lauf
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -147,7 +179,7 @@ jobs:
         with:
           name: STEP-Testbericht
           path: STEP-Testbericht.json
-          retention-days: 90
+          retention-days: 30          # C-2026-006 P1: vorher 90 Tage
       - name: Prüfwerkzeuge (ruff, nur Entwicklung, requirements-dev.txt)
         run: |
           /usr/bin/python3 -m pip install --break-system-packages -r requirements-dev.txt
@@ -164,7 +196,7 @@ jobs:
         with:
           name: Abnahmeprotokoll
           path: Abnahmeprotokoll.md
-          retention-days: 90
+          retention-days: 30          # C-2026-006 P1: vorher 90 Tage
       # Die Bedienungsanleitung entsteht nur hier, aus dem aktuellen Programm (Bildschirmfotos) und
       # anleitung/erzeuge_anleitung.py; sie liegt nicht im Repository. Das Windows-Paket nimmt genau diese PDF.
       - name: Bedienungsanleitung erzeugen (Verweise, Bildschirmfotos, alle Fotos verwendet)
@@ -182,12 +214,12 @@ jobs:
             Bedienungsanleitung.pdf
             Kurzanleitung.pdf
             IT-Handbuch_Server.pdf
-          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
+          retention-days: ${{ github.event_name == 'pull_request' && 1 || 30 }}   # PR: 1 Tag (C-2026-006 P1)
 
   windows:
     runs-on: windows-latest
     needs: [tests]
-    if: github.event_name == 'workflow_dispatch'   # Windows-Minuten zählen doppelt: nur von Hand (Sammel-Release)
+    if: github.event_name == 'workflow_dispatch' && !inputs.freigabe_lauf   # Windows-Minuten zählen doppelt: nur von Hand (Sammel-Release)
     timeout-minutes: 90             # das Übersetzen des eigenen Codes (Cython) braucht zusätzlich Zeit
     permissions:
       contents: read          # Releases schreibt erst der Job produktiv nach der Freigabe (E-04)
@@ -771,25 +803,78 @@ jobs:
   # Freigabe-Paket, Prüfsummen werden nachgeprüft), nichts wird neu gebaut. Ohne eingerichtetes Environment „produktiv“
   # läuft der Job ohne Halt (wie bis 0.9.567). Abgelehnt oder nach 14 Tagen nicht freigegeben: nichts geht online.
   # Solange ein Lauf auf die Freigabe wartet, wartet ein neu gestarteter Lauf dahinter (concurrency).
+  #
+  # Zweiter Freigabeweg (C-2026-006 P2, Patrick 05.12.2026), unabhängig vom Environment: Patrick startet
+  # Actions → Paket → Run workflow (Zweig main) mit „freigabe_lauf“ = ID eines fertigen Sammel-Release-Laufs. Dann
+  # baut dieser Lauf nichts, prüft den Bau-Lauf (Paket, von Hand, main, Job windows grün, Commit auf main) und
+  # veröffentlicht genau dessen Freigabe-Paket. Der Start durch Patrick ist die Freigabe; ein Start durch eine KI oder
+  # ein anderes Konto bricht ab. Grund: in einem privaten Repository gibt es mit GitHub Free/Pro/Team keine
+  # „Required reviewers“ am Environment. Deshalb läuft der automatische Weg (needs windows) nur, solange das
+  # Repository öffentlich ist; privat geht ohne „freigabe_lauf“ nichts online.
   produktiv:
     runs-on: ubuntu-24.04
     needs: [windows]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.kanal != 'test'
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.kanal != 'test'
+      && ((inputs.freigabe_lauf != '' && github.triggering_actor == github.repository_owner)
+      || (inputs.freigabe_lauf == '' && needs.windows.result == 'success' && !github.event.repository.private))
     environment: produktiv
     timeout-minutes: 60
     permissions:
       contents: write         # Releases „aktuell“ und v0.9.x im eigenen Repository
+      actions: read           # Freigabe-Paket eines anderen Laufs laden (freigabe_lauf)
     defaults:
       run:
         shell: pwsh
     env:
-      RL_STAND: ${{ github.run_number }}
       UPDATE_REPO: patrickbrundiers-dev/Rohrlaser-Updates
+      # RL_STAND und RL_COMMIT setzt der Schritt „Stand festlegen“: dieser Lauf oder der Bau-Lauf (freigabe_lauf)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0             # Commit des Bau-Laufs muss auf main liegen
+      - name: Stand festlegen (bei freigabe_lauf Bau-Lauf prüfen)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: ${{ inputs.freigabe_lauf }}
+          STARTER: ${{ github.triggering_actor }}
+          BESITZER: ${{ github.repository_owner }}
+          STAND: ${{ github.run_number }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          if (-not $env:LAUF) {
+            "RL_STAND=$env:STAND" >> $env:GITHUB_ENV
+            "RL_COMMIT=$env:COMMIT" >> $env:GITHUB_ENV
+            "Stand $env:STAND aus diesem Lauf"
+            exit 0
+          }
+          if ($env:STARTER -ne $env:BESITZER) { throw "Nur $env:BESITZER darf veröffentlichen (gestartet von $env:STARTER)" }
+          if ($env:LAUF -notmatch '^\d+$') { throw "freigabe_lauf muss die Lauf-ID (nur Ziffern) sein, nicht '$env:LAUF'" }
+          $lauf = gh api "repos/${{ github.repository }}/actions/runs/$env:LAUF" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $lauf) { throw "Lauf $env:LAUF nicht gefunden" }
+          if (($lauf.path -replace "@.*$", "") -ne ".github/workflows/paket.yml") { throw "Lauf $env:LAUF ist kein Paket-Lauf ($($lauf.path))" }
+          if ($lauf.event -ne "workflow_dispatch" -or $lauf.head_branch -ne "main") {
+            throw "Lauf $env:LAUF wurde nicht von Hand auf main gestartet ($($lauf.event), $($lauf.head_branch))"
+          }
+          $jobs = gh api "repos/${{ github.repository }}/actions/runs/$env:LAUF/jobs?per_page=100" | ConvertFrom-Json
+          $win = @($jobs.jobs | Where-Object { $_.name -eq "windows" })
+          if ($win.Count -ne 1 -or $win[0].conclusion -ne "success") { throw "Job windows im Lauf $env:LAUF ist nicht grün" }
+          git merge-base --is-ancestor $lauf.head_sha origin/main
+          if ($LASTEXITCODE -ne 0) { throw "Commit $($lauf.head_sha) liegt nicht auf main" }
+          "RL_STAND=$($lauf.run_number)" >> $env:GITHUB_ENV
+          "RL_COMMIT=$($lauf.head_sha)" >> $env:GITHUB_ENV
+          "Bau-Lauf $env:LAUF: Stand $($lauf.run_number), Commit $($lauf.head_sha), Job windows grün"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: inputs.freigabe_lauf == ''
         with:
           name: Freigabe-Paket
+      - name: Freigabe-Paket des Bau-Laufs laden (nur freigabe_lauf)
+        if: inputs.freigabe_lauf != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Freigabe-Paket
+          run-id: ${{ inputs.freigabe_lauf }}
+          github-token: ${{ github.token }}
       - name: Freigabe-Paket prüfen (Stand, Prüfsummen) und Version für den festen Release-Tag
         id: version
         env:
@@ -834,7 +919,7 @@ jobs:
           tag_name: aktuell
           name: Rohrlaser Angebotskalkulation (aktueller Stand)
           body: |
-            Stand ${{ github.run_number }} (${{ github.sha }}).
+            Stand ${{ env.RL_STAND }} (${{ env.RL_COMMIT }}).
             Rohrlaser-Angebotskalkulation-Setup.exe: Installation für den angemeldeten Benutzer (keine Adminrechte),
             mit Startmenü und Desktop-Verknüpfung. Die Daten liegen in %LOCALAPPDATA%\Rohrlaser Angebotskalkulation\Daten
             und bleiben beim Deinstallieren erhalten.
@@ -877,10 +962,10 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: v${{ steps.version.outputs.version }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ env.RL_COMMIT }}
           name: Rohrlaser Angebotskalkulation ${{ steps.version.outputs.version }}
           body: |
-            Version ${{ steps.version.outputs.version }}, Stand ${{ github.run_number }} (${{ github.sha }}).
+            Version ${{ steps.version.outputs.version }}, Stand ${{ env.RL_STAND }} (${{ env.RL_COMMIT }}).
             Fester Stand dieses Sammel-Releases: dieselben Dateien wie damals im Release „aktuell“. Wird nie
             überschrieben; der Release „aktuell“ zeigt immer den neuesten Stand.
             Vorher im Testkanal update-test geprüft und von Patrick freigegeben (Entscheidung E-04).
