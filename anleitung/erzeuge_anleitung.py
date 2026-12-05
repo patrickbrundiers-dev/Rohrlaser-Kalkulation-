@@ -9707,6 +9707,14 @@ def kapitel_fracht(i):
             "Packung: Packplan gilt für andere Stückzahlen“ im Text der Stufe und in den Hinweisen der Fracht. Auch "
             "ein beschädigter Packplan wird genannt. Bei automatischer Fracht passen der gespeicherte Text und der "
             "Betrag nach jeder Änderung zusammen. Eine <b>Kopie</b> des Angebots übernimmt den Packplan wirksam.",
+            "<b>Vertrauensstatus der Fracht</b>: Unter der Fracht im Angebot, hinten in der Staffelspalte "
+            "<i>Fracht</i> (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie belastbar der Betrag ist: "
+            "<b>Vertragspreis</b> (Kundentarif oder Rahmenvertrag), <b>Berechnet</b> (Standard- oder Sondertarif), "
+            "<b>Richtwert</b> (Richtwert- oder Beispieltarif, kein Speditionsangebot), <b>Unvollständig</b> (Fehler, "
+            "Gewicht oder Maße fehlen, Packplan passt nicht zu den Stückzahlen des Angebots oder ist beschädigt) und "
+            "<b>Manuell bestätigt</b> (Betrag von Hand oder Korrektur mit Begründung). Unvollständig geht vor allem "
+            "anderen. Eine Staffelmenge, für die der Packplan nicht gilt, ist nicht unvollständig: dort packt die "
+            "Automatik.",
             "<b>Paket oder Palette je Staffelmenge</b>: Mit der Frachtberechnung des Angebots merkt sich das "
             "Programm auch die Tarifkopie der anderen Versandart (Paket bzw. Palette). Jede Staffelmenge rechnet "
             "dann alle Kartongrößen und alle Standard-Ladungsträger (lange Teile auf Langgut) durch: Paket oder "

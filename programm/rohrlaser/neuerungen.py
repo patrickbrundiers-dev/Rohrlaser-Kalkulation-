@@ -21,12 +21,23 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.659", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
+    ["0.9.661", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
                 "Reiter Einstellungen, stehen eigene Werte der Stufe fett; alle anderen gelten wie im Hauptangebot. "
                 "Hat sich das Hauptangebot seit dem Anlegen der Stufe geändert, nennt ein roter Hinweis die Felder. "
                 "Neu: <b>Werte aus Hauptangebot übernehmen …</b> mit Vorschau (Stufe und Hauptangebot je Feld, eigene "
                 "Werte nie vorgehakt) und <b>Auf Hauptangebot zurücksetzen</b> ([[staffel_herkunft]]).",
      "Staffeln Teil 2: eigene Werte fett, Werte aus Hauptangebot übernehmen mit Vorschau, Zurücksetzen."],
+    ["0.9.660", "<b>Fracht: Vertrauensstatus je Betrag</b> (C-2026-004 P2, Patrick 05.12.): Unter der Fracht im "
+                "Angebot, am Ende der Staffelspalte Fracht (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie "
+                "belastbar der Betrag ist: Vertragspreis (Kundentarif, Rahmenvertrag), Berechnet (Standard- oder "
+                "Sondertarif), Richtwert (Richtwert- oder Beispieltarif), Unvollständig (Fehler, Gewicht oder Maße "
+                "fehlen, Packplan passt nicht oder ist beschädigt) oder Manuell bestätigt (Betrag von Hand, Korrektur "
+                "mit Begründung) [[pack_rechner]]",
+                "Fracht: Status Vertragspreis/Berechnet/Richtwert/Unvollständig/Manuell bestätigt"],
+    ["0.9.659", "<b>Server: Einrichten der Dienst-Tabellen abgesichert</b>: Richteten der Server-Dienst und ein "
+                "Verwalter (z. B. beim Update) die Tabellen des Dienstes gleichzeitig ein, konnte das selten mit "
+                "einem Datenbankfehler abbrechen. Jetzt wartet der zweite, bis der erste fertig ist.",
+     "Server: gleichzeitiges Einrichten der Dienst-Tabellen bricht nicht mehr ab"],
     ["0.9.658", "<b>Fracht: ein Weg für Angebot, Staffel, Rechner und Palettenschein</b> (C-2026-004 P1, Patrick "
                 "05.12.): Fracht berechnen …, die automatische Fracht und jede Staffelmenge nehmen den eingestellten "
                 "Standard-Ladungsträger (Betriebsstandard) vor einer günstigeren Ladung; die günstigere steht als "
