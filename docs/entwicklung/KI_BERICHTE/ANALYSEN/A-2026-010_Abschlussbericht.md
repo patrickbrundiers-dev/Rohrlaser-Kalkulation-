@@ -41,10 +41,11 @@ Patrick 05.12.2026: „Alle Empfehlungen umsetzen“; Merge je PR nur mit seiner
 
 ## A10-01 „Neues Angebot“ unter 25 Benutzern (Profil)
 
-Profil auf 10.000 Angeboten (lokale PostgreSQL-Betriebsart wie im Lasttest): ein neues Angebot mit Position dauert
-allein (unter dem Profiler) rund 90 ms. Davon entfallen rund zwei Drittel auf `nummern.hoechster_lokal`, das **alle** Angebotsnummern in
-Python liest und auswertet (je Aufruf rund 12 ms, je neuem Angebot **zweimal**: einmal vor und einmal unter der
-Zeilensperre der Nummernvergabe aus dem Systemaudit A-2026-008). Unter der Sperre warten alle anderen. Im Lasttest
+Profil auf 10.000 Angeboten (lokale PostgreSQL-Betriebsart wie im Lasttest), 20 neue Angebote mit Position unter
+cProfile: je Angebot rund 90 ms, davon rund 56 ms (gut 60 %) in `nummern.hoechster_lokal` – 40 Aufrufe zu je rund
+28 ms unter dem Profiler (ohne Profiler gemessen 11,5 ms je Aufruf). Die Funktion liest **alle** Angebotsnummern in
+Python und wertet sie aus, und zwar je neuem Angebot **zweimal**: einmal vor und einmal unter der
+Zeilensperre der Nummernvergabe aus dem Systemaudit A-2026-008. Unter der Sperre warten alle anderen. Im Lasttest
 laufen die 25 Benutzer als Threads in einem Prozess, die Python-Arbeit unter der Sperre konkurriert dort zusätzlich um
 den GIL; an echten Arbeitsplätzen (eigene Prozesse) ist die Wirkung kleiner, aber vorhanden.
 
