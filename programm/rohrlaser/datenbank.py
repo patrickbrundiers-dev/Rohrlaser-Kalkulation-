@@ -2731,7 +2731,9 @@ class Datenbank:
         b = round(x["betrag"], 2) if x["betrag"] is not None else None
         # Betrag, Text und Grund gehören zusammen (C-2026-004 P1, Befund R6): sonst nennt die gespeicherte
         # Frachtberechnung noch die alte Ladung, und der Grund „Packplan gilt nicht“ ginge verloren
-        d2 = dict(d, gesamt=b, text=x["text"] or d.get("text") or "")
+        # ohne aktuellen Betrag (z. B. Gewicht fehlt) nie den alten Text stehen lassen, sondern den Grund nennen
+        d2 = dict(d, gesamt=b, text=(x["text"] or d.get("text") or "") if b is not None
+                  else (x.get("fehler") or "Fracht nicht berechnet"))
         grund = fracht_angebot.plan_nicht_genutzt(d, pos, werte, fracht_angebot.packplan_der(d, pos, werte)[2])
         d2["hinweise"] = [h for h in d.get("hinweise") or () if not str(h).startswith("automatische Packung:")]
         if grund:

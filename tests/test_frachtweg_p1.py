@@ -175,6 +175,18 @@ assert db.fracht_auto_nachfuehren(aid)
 d6b = fracht_angebot.daten(db.angebot(aid))
 assert not any(str(h).startswith("automatische Packung:") for h in d6b.get("hinweise") or ())
 ok(f"Nachführen: Betrag und Text gemeinsam ({d6['text']}), Grund „{d6['hinweise'][0]}“; zurück: Grund weg")
+echt_stufe = fracht_angebot.stufe_details
+fracht_angebot.stufe_details = lambda *a, **k: dict(betrag=None, text="", fehler="Fracht nicht berechnet: Gewicht fehlt "
+                                                    "bei Pos. 10", ladung="", versand="", brutto=None)
+try:
+    assert db.fracht_auto_nachfuehren(aid)
+finally:
+    fracht_angebot.stufe_details = echt_stufe
+a7 = db.angebot(aid)
+d7 = fracht_angebot.daten(a7)
+assert a7["fracht"] is None and d7["gesamt"] is None and d7["text"].startswith("Fracht nicht berechnet"), d7["text"]
+assert db.fracht_auto_nachfuehren(aid) and fracht_angebot.daten(db.angebot(aid))["gesamt"] == d6b["gesamt"]
+ok("Nachführen ohne Betrag: kein alter Frachttext, sondern der Grund; danach wieder berechnet")
 db.angebot_aendern(aid, "fracht_auto", None)
 
 # R7: Kopie mit wirksamem Plan
