@@ -3618,12 +3618,22 @@ class Datenbank:
         q = dict(q)
         neu = {f.name: q.get(f.name) for f in POSITIONEN.felder if q.get(f.name) is not None}
         neu.update(werte)
-        neu = {f: w for f, w in neu.items() if w is not None}
+        neu = {f: w for f, w in neu.items() if w is not None and f not in ("angebot_id", "nr")
+               and not (isinstance(w, float) and math.isnan(w))}
+        for feld, wert in neu.items():
+            _zahl_pruefen(feld, wert)
+        # eine Transaktion ohne position_neu: dessen eigenes „with self.con“ würde schon vor dem Netz festschreiben
         with self.con:
+            self.con.execute("UPDATE angebote SET geaendert=? WHERE id=?", (self._jetzt(), q["angebot_id"]))
             if not q.get("alt_kennung") and not q.get("alt_gruppe"):
                 self.con.execute("UPDATE positionen SET alt_gruppe=? WHERE id=?",
                                  (werte["alt_gruppe"], quelle_id))
-            i = self.position_neu(q["angebot_id"], neu)
+            nr = self.con.execute("SELECT COALESCE(MAX(nr), 0) + 1 FROM positionen WHERE angebot_id=?",
+                                  (q["angebot_id"],)).fetchone()[0]
+            namen = ["angebot_id", "nr"] + list(neu)
+            i = self.con.execute(f'INSERT INTO positionen ({", ".join(chr(34) + n + chr(34) for n in namen)}) '
+                                 f'VALUES ({", ".join("?" * len(namen))})',
+                                 [q["angebot_id"], nr] + list(neu.values())).lastrowid
             self.con.execute("INSERT INTO netze (position_id, daten) SELECT ?, daten FROM netze WHERE position_id=?",
                              (i, quelle_id))
         return i

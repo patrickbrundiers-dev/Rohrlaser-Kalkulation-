@@ -22,7 +22,7 @@ GEPRUEFT = {
     "vorrichtung.py": 1, "wiederholteile.py": 1,
     # einzelne Position über ID/uid, Wartung aller Zeilen, Abgleich, Export: Alternativen gehören dazu bzw. stören nicht
     "aenderungsverlauf.py": 1, "auftraege.py": 1, "auftrag_qs.py": 1, "austausch_zuordnung.py": 1,
-    "datenbank.py": 22, "lst_lernen.py": 1, "material_import.py": 1, "material_seite.py": 1,
+    "datenbank.py": 23, "lst_lernen.py": 1, "material_import.py": 1, "material_seite.py": 1,
     "nachkalk_rueckmeldung.py": 1, "onlinepreise.py": 1, "produktion_abgleich.py": 1, "server_last.py": 1,
     "teilen.py": 2, "zukauf_seite.py": 1,
 }

@@ -21,11 +21,11 @@ verschickt wurde.
 Geometrie (E10, GRUNDREGEL Konturen 100 % wie STEP): Kopie übernimmt Netz und STEP-Werte unverändert; eine andere
 Außenabmessung macht die Alternative „nur kalkuliert“ (Feld geometrie), Konturen werden nie skaliert oder verschoben.
 """
-import datetime
 import json
 import uuid
 
 from . import ausgabe, rechnen, staffeln
+from .zahlen import jetzt_text
 from .angebot import ALT_FELDER, POSITIONEN, ist_alternative, ist_baugruppe
 
 # Zustände der Alternative (E6); Hauptposition = alt_kennung leer
@@ -54,10 +54,6 @@ class AlternativeFehler(ValueError):
 
 def _txt(w):
     return "" if w is None else str(w).strip()
-
-
-def _jetzt():
-    return datetime.datetime.now().isoformat(timespec="seconds")
 
 
 # ------------------------------------------------------------------ Kennungen und Gruppen
@@ -160,14 +156,14 @@ def protokoll(p):
 
 def protokoll_neu(quelle, wer=""):
     return json.dumps(dict(ausgang={f: quelle.get(f) for f, _ in VERGLEICH}, quelle=nummer(quelle),
-                           erstellt=_jetzt(), wer=wer or "", aenderungen=[]), ensure_ascii=False)
+                           erstellt=jetzt_text(), wer=wer or "", aenderungen=[]), ensure_ascii=False)
 
 
 def protokoll_mit(p, aenderungen, wer=""):
     """alt_protokoll mit den Änderungen [(Feld, alt, neu)] angehängt (Zeitpunkt, Benutzer, Rechenweg-Version)."""
     d = protokoll(p)
     for feld, alt, neu in aenderungen:
-        d["aenderungen"].append(dict(feld=feld, alt=alt, neu=neu, am=_jetzt(), wer=wer or "", version=VERSION))
+        d["aenderungen"].append(dict(feld=feld, alt=alt, neu=neu, am=jetzt_text(), wer=wer or "", version=VERSION))
     return json.dumps(d, ensure_ascii=False)
 
 
@@ -219,7 +215,8 @@ def sauber(p):
 def austausch(hauptliste, alt):
     """(Positionsliste des Austauschlaufs, Index) = Hauptliste mit der Alternative an der Stelle ihrer Hauptposition.
     AlternativeFehler, wenn die Hauptposition fehlt."""
-    haupt = haupt_von(alt, hauptliste)
+    haupt = next((p for p in hauptliste if not ist_alternative(alt) and p.get("id") == alt.get("id")), None) \
+        or haupt_von(alt, hauptliste)      # die Hauptposition selbst (auch ohne Gruppe) rechnet als ihr eigener Lauf
     if haupt is None:
         raise AlternativeFehler(f"Alternative {nummer(alt)}: Hauptposition nicht im Angebot.")
     i = next(j for j, p in enumerate(hauptliste) if p is haupt)
@@ -270,7 +267,7 @@ def rechnen_alternative(kopf, hauptliste, alt, k, tabellen, einst):
     Stück, bausteine (Material, Fertigung, Rüsten …), gewicht_teil, laser_teil (Laserzeit je Teil [s]),
     nicht_eingeplant, hinweis, fehler."""
     lauf, i = austausch(hauptliste, alt)
-    out = dict(kennung=kennung(kopf, lauf, k, tabellen, einst), version=VERSION, am=_jetzt(),
+    out = dict(kennung=kennung(kopf, lauf, k, tabellen, einst), version=VERSION, am=jetzt_text(),
                stueck=lauf[i].get("stueck"), fehler=None, hinweis=None)
     try:
         werte = [rechnen.position_werte(p, kopf, k, tabellen) if rechnen.position_aktiv(p) else None for p in lauf]
@@ -415,7 +412,7 @@ def nachrechnen(db, angebot_id, k, tabellen, einst, nur_veraltete=True, fortschr
         try:
             erg = rechnen_alternative(kopf, haupt, a, k, tabellen, einst)
         except AlternativeFehler as ex:
-            erg = dict(fehler=str(ex), version=VERSION, am=_jetzt())
+            erg = dict(fehler=str(ex), version=VERSION, am=jetzt_text())
         ergebnis_speichern(db, a["id"], erg)
         out[a["id"]] = erg
     return out
