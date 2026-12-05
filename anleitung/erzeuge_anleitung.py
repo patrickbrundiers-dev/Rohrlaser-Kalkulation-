@@ -9691,7 +9691,8 @@ def kapitel_fracht(i):
     i.bild("fracht_schmal", "Rechner im Fenster 1024 × 700", hoehe=95 * mm)
     i.abschnitt("Packliste und günstigste Ladungsträger", marke="pack_rechner")
     i.text("Mit Ware aus einem Angebot packt der Rechner nach Maßen und Stückzahl, probiert alle Ladungsträger und "
-           "nimmt den günstigsten; die Packliste zeigt jede Palette als Skizze.", kurz=True)
+           "nimmt den eingestellten Standard-Ladungsträger; ist ein anderer günstiger, steht er als Hinweis daneben. "
+           "Die Packliste zeigt jede Palette als Skizze.", kurz=True)
     i.genauer()
     i.liste("<b>Aus Angebot laden …</b> (Bereich Gewicht) wählt eines der zuletzt geänderten Angebote. Übernommen "
             "werden Nettogewicht, längstes Teil, Kunde (mit PLZ) und die Bezeichnung „Angebot …“; danach läuft der "
@@ -9699,8 +9700,14 @@ def kapitel_fracht(i):
             "<b>Günstigste Kombination</b>: Jeder aktive Ladungsträger mit Maßen (Europalette, Einwegpalette, "
             "Industriepalette, Gitterbox, Sonderpalette …) wird als Standard durchgepackt, Teile länger als seine "
             "max. Teillänge kommen wie bisher auf Langgut. Jede Variante wird mit dem Tarif der aktuellen Eingaben "
-            "gerechnet (PLZ, Versandart, Zuschläge), die günstigste kommt in die Liste der Ladehilfsmittel. Bei "
-            "gleichem Preis gilt der eingestellte Standard-Ladungsträger, dann die kleinere Anzahl.",
+            "gerechnet (PLZ, Versandart, Zuschläge). <b>Der Betriebsstandard geht vor</b> (Einstellung "
+            "<i>Standard-Ladungsträger</i>): Kann er die Ware tragen (lange Teile auf Langgut), kommt seine Ladung "
+            "in die Liste der Ladehilfsmittel, auch wenn ein anderer Ladungsträger billiger wäre. Der Vergleich "
+            "markiert ihn mit <i>Betriebsstandard, übernommen</i>, und der Hinweis nennt die günstigere Ladung mit "
+            "Preis, z. B. „Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Wer sie nehmen will, trägt "
+            "sie von Hand ein oder legt einen Packplan an. Ohne Standard oder wenn er nicht tragen kann: die "
+            "günstigste Ladung, bei gleichem Preis die kleinere Anzahl. Paket oder Palette entscheidet weiter der "
+            "Preis.",
             "<b>Europalette mit Überstand</b>: Europalette und Einwegpalette nehmen Teile bis 3.000 mm. Lange Teile "
             "liegen längs und dürfen über die 1.200er Seite hinausragen (1 Reihe, Überstand je Seite die Hälfte), "
             "über die 800er Seite nie. Erst längere Teile kommen auf Langgut. Die Grenze steht als <i>max. "
@@ -9718,14 +9725,24 @@ def kapitel_fracht(i):
             "(rot gestrichelt), darunter der Aufbau je Position als Text. Gepackt wird wie im Palettenschein "
             "([[paletten_rechnung]]).",
             "Nach Änderungen an PLZ, Versandart oder Zuschlägen <b>Packvorschlag</b> erneut drücken, damit der "
-            "Vergleich neu rechnet. Die automatische Fracht im Angebot packt weiter mit dem eingestellten "
-            "Standard-Ladungsträger.",
+            "Vergleich neu rechnet. Die automatische Fracht im Angebot wählt genauso (gleicher Betrag, gleiche "
+            "Ladung).",
+            "<b>Zusatzleistungen bleiben</b>: Was unter <i>Zusatzleistungen</i> angekreuzt und übernommen wurde "
+            "(Avis, Hebebühne …), rechnet auch die automatische Fracht bei jeder Neuberechnung mit.",
+            "<b>Palettenschein wie die Fracht</b>: Ohne Packplan packt der Palettenschein auf den Ladungsträger, "
+            "mit dem die Fracht gerechnet wurde, nicht auf eine andere Palette.",
+            "<b>Grund, wenn der Packplan nicht gilt</b>: Weichen die Stückzahlen vom Packplan ab (Staffelmenge, "
+            "geänderte Menge im Angebot), rechnet die Fracht mit der automatischen Packung und sagt es: „automatische "
+            "Packung: Packplan gilt für andere Stückzahlen“ im Text der Stufe und in den Hinweisen der Fracht. Auch "
+            "ein beschädigter Packplan wird genannt. Bei automatischer Fracht passen der gespeicherte Text und der "
+            "Betrag nach jeder Änderung zusammen. Eine <b>Kopie</b> des Angebots übernimmt den Packplan wirksam.",
             "<b>Paket oder Palette je Staffelmenge</b>: Mit der Frachtberechnung des Angebots merkt sich das "
             "Programm auch die Tarifkopie der anderen Versandart (Paket bzw. Palette). Jede Staffelmenge rechnet "
-            "dann alle Kartongrößen und alle Standard-Ladungsträger (lange Teile auf Langgut) durch und nimmt die "
-            "günstigste Ladung; der Text der Stufe nennt den Vergleich, z. B. „Palette günstiger als Paket "
-            "815,66 €“. Bei gleichem Preis gilt die Versandart des Angebots, dann der eingestellte "
-            "Standard-Ladungsträger. Die automatische Fracht im Angebot rechnet genauso. Passen die Teile in "
+            "dann alle Kartongrößen und alle Standard-Ladungsträger (lange Teile auf Langgut) durch: Paket oder "
+            "Palette nach Preis, bei Paletten der eingestellte Standard-Ladungsträger vor einer günstigeren Ladung; "
+            "der Text der Stufe nennt den Vergleich, z. B. „Palette günstiger als Paket 815,66 €“ und "
+            "„Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Bei gleichem Preis gilt die Versandart "
+            "des Angebots. Die automatische Fracht im Angebot rechnet genauso. Passen die Teile in "
             "keinen Karton, wird als Palette gerechnet. Ältere Frachtberechnungen ohne zweite Tarifkopie "
             "vergleichen nur innerhalb ihrer Versandart – einmal <i>Fracht berechnen …</i> übernehmen, dann auch "
             "Paket gegen Palette. Abruf-Angebote: jede Stufe ist ein Abruf, die Fracht gilt je Abruf (so steht "
