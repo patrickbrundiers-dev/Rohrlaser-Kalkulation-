@@ -852,7 +852,7 @@ jobs:
           if ($env:LAUF -notmatch '^\d+$') { throw "freigabe_lauf muss die Lauf-ID (nur Ziffern) sein, nicht '$env:LAUF'" }
           $lauf = gh api "repos/${{ github.repository }}/actions/runs/$env:LAUF" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or -not $lauf) { throw "Lauf $env:LAUF nicht gefunden" }
-          if ($lauf.path -ne ".github/workflows/paket.yml") { throw "Lauf $env:LAUF ist kein Paket-Lauf ($($lauf.path))" }
+          if (($lauf.path -replace "@.*$", "") -ne ".github/workflows/paket.yml") { throw "Lauf $env:LAUF ist kein Paket-Lauf ($($lauf.path))" }
           if ($lauf.event -ne "workflow_dispatch" -or $lauf.head_branch -ne "main") {
             throw "Lauf $env:LAUF wurde nicht von Hand auf main gestartet ($($lauf.event), $($lauf.head_branch))"
           }
