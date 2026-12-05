@@ -65,6 +65,8 @@ FARBE = {ak.NEU: "#8A94A6", ak.BEARBEITUNG: "#2F6FB3", ak.ERLEDIGT: "#2F7D4F"}  
 PRIO_FARBE = {"eilt": "#B42318", "hoch": "#A66A00"}
 ERINNERN_AB = 7             # Erinnerung an wartende Anfragen: einmal am Tag ab 7 Uhr
 ERINNERT = "anfragen_erinnert"      # Einstellung je Arbeitsplatz: Tag der letzten Erinnerung
+GEMELDET = "anfragen_windows_gemeldet"  # Einstellung je Arbeitsplatz: {Schlüssel: Tag} schon gezeigter Windows-Meldungen
+GEMELDET_TAGE = 30                  # so lange bleibt ein Schlüssel gemerkt
 ORDNER = (("neu", "Neu"), ("in_bearbeitung", "In Bearbeitung"), ("erledigt", "Erledigt"), ("meine", "Meine"),
           (ak.AUSSORTIERT, "Keine Anfrage"), (ak.GELOESCHT, "Gelöscht"))
 AMPEL_FARBE = {"grün": "#2F7D4F", "gelb": "#A66A00", "rot": "#B42318"}
@@ -637,13 +639,49 @@ class AnfragenSeite(QWidget):
         funde = [f"{nr}: {name}" for nr, w in erg.items() for name, r in w.items() if r == vp.FUND]
         if funde:
             self.f.meldung("Virus gefunden und gesperrt: " + ", ".join(funde), fehler=True)
-            try:
-                from .teilen_fenster import windows_meldung
-                windows_meldung(self.f, "Virus in einer Anfrage gefunden", funde)
-            except Exception:
-                pass
+            self._windows_melden("Virus in einer Anfrage gefunden", [(f"virus:{t}", t) for t in funde])
         if erg:
             self.neu_laden()
+
+    def _windows_melden(self, titel, eintraege, nummer=None, still=False):
+        """Windows-Meldung mit Gedächtnis (Patrick 04.12.2026: „kommt sehr oft bei offenen Anfragen“): titel Text oder
+        Funktion(Anzahl); eintraege =
+        [(Schlüssel, Text)]. Jeder Schlüssel wird nur EINMAL gemeldet, auch über einen Neustart, einen Lesefehler oder
+        eine neu geladene Liste hinweg (gemerkt je Arbeitsplatz, GEMELDET_TAGE Tage). still: nur merken, nicht melden.
+        Ergebnis: gemeldete Texte."""
+        heute = datetime.date.today()
+        merk = self.__dict__.get("_gemeldet")
+        if merk is None:
+            try:
+                roh = self.db.einstellung(GEMELDET) or {}
+                merk = dict(roh) if isinstance(roh, dict) else {}
+            except Exception:           # noqa: BLE001 – Meldung darf das Programm nie stören
+                merk = {}
+            self._gemeldet = merk
+        neu = [(k, t) for k, t in eintraege if k not in merk]
+        if not neu:
+            return []
+        for k, _t in neu:
+            merk[k] = heute.isoformat()
+        grenze = (heute - datetime.timedelta(days=GEMELDET_TAGE)).isoformat()
+        for k in [k for k, tag in merk.items() if str(tag) < grenze]:
+            merk.pop(k, None)
+        if not self.db.nur_lesen:
+            try:
+                self.db.einstellung_setzen(GEMELDET, merk)
+            except Exception as fehler:     # noqa: BLE001 – dann gilt das Gedächtnis bis zum Programmende
+                protokoll.warnung(f"Anfragen: gemeldete Windows-Meldungen nicht gespeichert ({fehler})")
+        texte = [t for _k, t in neu]
+        if still:
+            return []
+        if callable(titel):             # Titel mit Anzahl: nur die noch nicht gemeldeten zählen
+            titel = titel(len(texte))
+        try:
+            from .teilen_fenster import windows_meldung
+            windows_meldung(self.f, titel, texte, nummer)
+        except Exception:               # noqa: BLE001
+            pass
+        return texte
 
     def _neue_melden(self):
         """Neue Anfragen seit dem letzten Lesen unten rechts in Windows melden (nicht beim ersten Lesen), jede Anfrage
@@ -655,6 +693,8 @@ class AnfragenSeite(QWidget):
             return
         neu = {a.nr: a for a in self.akten if a.status == ak.NEU}
         antw = {a.nr: a.stand.get("antworten", 0) for a in self.akten}
+        # erstes Lesen: was jetzt schon da ist, wird still gemerkt (Patrick 04.12.2026), damit eine später neu
+        # aufgebaute Liste nicht „N neue Anfragen“ für längst offene Anfragen meldet
         erst = self._bekannt is None
         bekannt = self._bekannt or set()
         dazu = [] if erst else [a for nr, a in neu.items() if nr not in bekannt]
@@ -663,17 +703,15 @@ class AnfragenSeite(QWidget):
         # oder nicht mehr neu ist (Übernehmen und Zurückgeben meldet nicht noch einmal)
         self._bekannt = bekannt | set(neu) | {a.nr for a in self.akten}
         self._antworten = {**self._antworten, **{nr: max(n, self._antworten.get(nr, 0)) for nr, n in antw.items()}}
-        try:
-            from .teilen_fenster import windows_meldung
-            if dazu:
-                windows_meldung(self.f, "Neue Anfrage" if len(dazu) == 1 else f"{len(dazu)} neue Anfragen",
-                                [f"{a.kunde or a.absender or a.nr}: {a.betreff}" for a in dazu])
-            if antworten:
-                windows_meldung(self.f, "Antwort des Kunden" if len(antworten) == 1
-                                else f"{len(antworten)} Antworten von Kunden",
-                                [f"{a.nr} ({a.bearbeiter or 'neu'}): {a.betreff}" for a in antworten])
-        except Exception:
-            pass
+        if erst and neu:
+            self._windows_melden("", [(f"neu:{nr}", "") for nr in neu], still=True)
+        if dazu:
+            self._windows_melden(lambda n: "Neue Anfrage" if n == 1 else f"{n} neue Anfragen",
+                                 [(f"neu:{a.nr}", f"{a.kunde or a.absender or a.nr}: {a.betreff}") for a in dazu])
+        if antworten:
+            self._windows_melden(lambda n: "Antwort des Kunden" if n == 1 else f"{n} Antworten von Kunden",
+                                 [(f"antwort:{a.nr}:{antw[a.nr]}", f"{a.nr} ({a.bearbeiter or 'neu'}): {a.betreff}")
+                                  for a in antworten])
         self._erinnern()
 
     def _erinnern(self, jetzt=None):
@@ -703,11 +741,8 @@ class AnfragenSeite(QWidget):
         if nach:
             titel += f", {len(nach)} Rückfrage{'n' if len(nach) != 1 else ''} nachfassen"
         self.f.meldung(f"{titel}: " + ", ".join(a.nr for a in warten[:5]) + (" …" if len(warten) > 5 else ""))
-        try:
-            from .teilen_fenster import windows_meldung
-            windows_meldung(self.f, titel, [f"{a.nr}: {a.betreff}" for a in warten])
-        except Exception:
-            pass
+        # je Anfrage höchstens einmal am Tag (auch wenn der Merker des Tages nicht gelesen werden konnte)
+        self._windows_melden(titel, [(f"erinnern:{a.nr}:{heute}", f"{a.nr}: {a.betreff}") for a in warten])
         return titel
 
     def _zaehler_setzen(self):
