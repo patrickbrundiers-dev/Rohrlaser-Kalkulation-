@@ -81,7 +81,7 @@ def _jetzt():
 
 
 # ------------------------------------------------------------------------------------------------ Tabellen
-EINRICHTEN_SPERRE = 73110             # pg_advisory_xact_lock: Tabellen des Dienstes nur von einem anlegen
+EINRICHTEN_SPERRE = 73110             # pg_advisory_xact_lock: Tabellen des Dienstes nur von einem anlegen (auch Protokoll)
 
 
 def einrichten(con):
