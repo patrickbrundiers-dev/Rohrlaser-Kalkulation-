@@ -47,6 +47,8 @@ assert fa.tarif_status(snap(tarifart="Standardtarif"))[0] == fa.BERECHNET_STATUS
 assert fa.tarif_status(snap(tarifart="Sondertarif"))[0] == fa.BERECHNET_STATUS
 assert fa.tarif_status(snap(tarif_id="RW-PALETTE", bemerkung="RICHTWERT Recherche"))[0] == fa.RICHTWERT_STATUS
 assert fa.tarif_status(snap(tarif_id="BEISPIEL-1"))[0] == fa.RICHTWERT_STATUS
+assert fa.tarif_status(snap(basis="Schätzwert"))[0] == fa.RICHTWERT_STATUS     # Basis wie fracht_vergleich.preisart
+assert fa.tarif_status(snap(basis="Richtwert", tarifart="Standardtarif"))[0] == fa.RICHTWERT_STATUS
 ok("Tarif: Kundentarif/Rahmenvertrag = Vertragspreis, Standard/Sonder = Berechnet, Richtwert/Beispiel = Richtwert")
 
 assert fa.vertrauen(kopf(fa.MANUELL, fracht=120.0))["status"] == fa.BESTAETIGT_STATUS
@@ -102,6 +104,10 @@ assert v["status"] == fa.RICHTWERT_STATUS and "Richtwert" in v["grund"], v
 x = fa.stufe_details(a, pos, werte)
 assert x["status"]["status"] == fa.RICHTWERT_STATUS
 assert "Status Richtwert" in pdf.fracht_text(a, dict(fracht_modus=fa.BERECHNET, fracht=a["fracht"]))
+# Kalkulations-PDF: Status mit Positionen vom Aufrufer (fehlende Maße, Packplan) geht vor dem Status nach Tarif
+t = pdf.fracht_text(a, dict(fracht_modus=fa.BERECHNET, fracht=a["fracht"],
+                            fracht_status=dict(status=fa.UNVOLLSTAENDIG, grund="Maße fehlen bei Pos. 20")))
+assert "Status Unvollständig (Maße fehlen bei Pos. 20)" in t and "Status Richtwert" not in t, t
 ok(f"Richtwert-Tarife: Status Richtwert ({v['grund']}), auch in Stufe und Angebotsakte")
 
 # Packplan bestätigen, dann Stückzahl ändern: Angebot Unvollständig, Staffel mit anderer Menge nicht

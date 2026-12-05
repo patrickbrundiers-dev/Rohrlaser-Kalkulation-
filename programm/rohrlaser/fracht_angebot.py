@@ -285,7 +285,8 @@ def tarif_status(snap):
     t = (snap or {}).get("tarif") or {}
     kennung = f"{t.get('tarif_id') or ''} {t.get('bemerkung') or ''}"
     name = t.get("bezeichnung") or t.get("tarif_id") or "Tarif"
-    if "BEISPIEL" in kennung or "RICHTWERT" in kennung:
+    # wie fracht_vergleich.preisart: Basis Richtwert/Schätzwert ist ein Richtwert, auch ohne Kennung im Namen
+    if "BEISPIEL" in kennung or "RICHTWERT" in kennung or t.get("basis") in ("Richtwert", "Schätzwert"):
         return RICHTWERT_STATUS, f"{name}: Richtwert, kein Speditionsangebot"
     if t.get("kundennr") or t.get("tarifart") in ("Kundentarif", "Rahmenvertrag"):
         return VERTRAGSPREIS, f"{name} ({'Kundentarif' if t.get('kundennr') else t.get('tarifart')})"
