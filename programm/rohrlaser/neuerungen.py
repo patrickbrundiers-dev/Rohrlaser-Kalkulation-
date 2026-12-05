@@ -21,10 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.656", "<b>Server: Einrichten der Dienst-Tabellen abgesichert</b>: Richteten der Server-Dienst und ein "
+    ["0.9.658", "<b>Server: Einrichten der Dienst-Tabellen abgesichert</b>: Richteten der Server-Dienst und ein "
                 "Verwalter (z. B. beim Update) die Tabellen des Dienstes gleichzeitig ein, konnte das selten mit "
                 "einem Datenbankfehler abbrechen. Jetzt wartet der zweite, bis der erste fertig ist.",
      "Server: gleichzeitiges Einrichten der Dienst-Tabellen bricht nicht mehr ab"],
+    ["0.9.656", "<b>Staffeln als vollständige Einzelangebote, Teil 1 (Grundlage)</b>: Jede Staffelstufe kann künftig "
+                "alle Werte eines normalen Angebots eigen haben (Lieferzeit, Sprache, Ansprechpartner, Maschine, "
+                "Stangenlänge, Rabatt, Fracht …); leere Werte gelten wie bisher wie im Hauptangebot. Dafür hat die "
+                "Datenbank neue, leere Felder je Stufe (Schema 111); bestehende Staffeln rechnen unverändert. "
+                "Behoben: Wurden im Hauptangebot nur Werkszeugnis, Wiederholteile, Verschachtelung, Radien, Rohrart "
+                "oder ERP-Preise geändert, rechneten die Staffeln nicht neu und konnten einen alten Preis zeigen. "
+                "Einmalig werden betroffene Staffeln nach dem Update neu gerechnet.",
+     "Staffeln Teil 1: Grundlage für Einzelangebote je Stufe; Staffeln rechnen nach Werkszeugnis-, Nesting- oder "
+     "Rohrart-Änderung neu."],
     ["0.9.655", "<b>Nesting-Vergleich schneller bei gleichem Ergebnis</b>: Bei vielen verschiedenen Teilen in einer "
                 "Abmessung rechnete der Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster der "
                 "Zuschnitt-Variante aus 12-m-Stangen. Die Schnittmuster-Rechnung arbeitet jetzt mit festen Zahlentypen "
