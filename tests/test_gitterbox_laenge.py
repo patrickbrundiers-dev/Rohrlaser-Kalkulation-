@@ -92,6 +92,21 @@ r = paletten.packen(positionen, werte, LHT, "GB", "LG", {"palette_packkern": "ja
 assert {p["lht_id"] for p in r["paletten"]} == {"LG"}, [p["lht_id"] for p in r["paletten"]]
 ok("Schweißbaugruppe ohne Abmessungen: längstes Einzelteil 1.900 mm -> Langgut statt Gitterbox")
 
+# Europalette als Standard (Codex-Review #821): ohne Maße wie mit Maßen – bis zur max. Teillänge mit Überstand auf der
+# Palette und Hinweis „Überlänge … Langgut prüfen“ (D-1), nicht still auf Langgut
+EUR_K = dict(EUR, max_laenge=1160)
+teile = [ohne_masse(1, 2150, 12, 4.0), ohne_masse(2, 860, 40, 1.5)]
+r = paletten.packen([t[0] for t in teile], [t[1] for t in teile], [EUR_K, GB, LG], "EUR", "LG",
+                    {"palette_packkern": "ja"})
+assert {p["lht_id"] for p in r["paletten"]} == {"EUR"}, [p["lht_id"] for p in r["paletten"]]
+assert any(paletten.UEBERLAENGE in h and "2.150" in h for h in r["hinweise"]), r["hinweise"]
+assert r["stuecke"][0].get("ueberlaenge") == 2150
+r = paletten.packen([t[0] for t in teile], [t[1] for t in teile], [EUR_K, GB, LG], "EUR", "LG",
+                    {"palette_packkern": "ja", "palette_max_teillaenge": 2000})
+assert {p["lht_id"] for p in r["paletten"]} == {"EUR", "LG"}, [p["lht_id"] for p in r["paletten"]]
+ok("Europalette: Teil ohne Maße 2.150 mm bleibt mit Überstand und Hinweis „Überlänge“ (D-1); über der max. "
+   "Teillänge auf Langgut")
+
 # Teile mit Maßen unverändert
 mit = [(dict(id=1, pos=10, artikel="A1", stueck=20, laenge=860), dict(gewicht=1.5, profil_abm=("Quadratrohr", 40.0,
                                                                                                 40.0, 2.0)))]

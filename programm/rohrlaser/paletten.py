@@ -515,13 +515,14 @@ def _packen(positionen, werte, lht_zeilen, std_id, lg_id, einst=None, max_je=Non
     for k, s in enumerate(stuecke):
         z, h = traeger_waehlen(s["masse"] or ((s["laenge_min"],) if s.get("laenge_min") else None), std, lg)
         name = f"Pos. {s['pos'] or '?'}"
-        if (v.get("kern") == 3 and std and std.get("art") not in INNEN and s["masse"]
-                and s["masse"][0] <= v["max_teil"] + EPS):     # Patrick 25.11.: Überstand bis max. Teillänge
+        laenge = s["masse"][0] if s["masse"] else s.get("laenge_min")     # ohne Maße: bekannte Länge (Codex #821)
+        if (v.get("kern") == 3 and std and std.get("art") not in INNEN and laenge
+                and laenge <= v["max_teil"] + EPS):     # Patrick 25.11.: Überstand bis max. Teillänge
             z, h = std, None
             # Patrick 03.12.2026 (A-2026-003, D-1): bleibt auf der Palette, aber deutlich als Überlänge melden
-            if _max_laenge(std) and s["masse"][0] > _max_laenge(std) + EPS:
-                s["ueberlaenge"] = s["masse"][0]
-                hinweise.append(f"{name}: {UEBERLAENGE} {_mm(s['masse'][0])} mm auf "
+            if _max_laenge(std) and laenge > _max_laenge(std) + EPS:
+                s["ueberlaenge"] = laenge
+                hinweise.append(f"{name}: {UEBERLAENGE} {_mm(laenge)} mm auf "
                                 f"{std.get('bezeichnung') or std['lht_id']} (max. Teillänge {_mm(_max_laenge(std))} mm), "
                                 "mit Überstand gepackt: Langgut prüfen")
         if h:
