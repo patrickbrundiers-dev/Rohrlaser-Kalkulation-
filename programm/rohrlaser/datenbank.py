@@ -3538,6 +3538,36 @@ class Datenbank:
         return self.version("staffel_stufen", stufe_id)
 
     @schreibt
+    def staffel_stufe_zuruecksetzen(self, stufe_id, felder, vorlage, version=None):
+        """Felder der Stufe wieder an das Hauptangebot koppeln (C-2026-005 P2, „Werte übernehmen“ bzw.
+        „Zurücksetzen“): felder = Namen (None = alle eigenen), vorlage = JSON der Werte des Hauptangebots, die die
+        Stufe damit bestätigt (staffeln.vorlage_text). Eine Transaktion; version wie staffel_stufe_kopf_setzen.
+        Gibt die neue Versionsnummer zurück."""
+        from .staffeln import kopf_werte, zuruecksetzen_werte
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
+        with self.con:      # Zeile gesperrt bis zum Ende (wie staffel_stufe_kopf_setzen)
+            r = self.con.execute(f"SELECT * FROM staffel_stufen WHERE id=?{sperre}", (stufe_id,)).fetchone()
+            if r is None:
+                raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", None, felder, geloescht=True)
+            if version is not None and self.version("staffel_stufen", stufe_id) != version:
+                raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", None, felder)
+            st = dict(r)
+            spalten, json_felder = zuruecksetzen_werte(st, felder)
+            kopf = {n: w for n, w in kopf_werte(st).items() if n not in json_felder}
+            namen = list(spalten)
+            self.con.execute(f'UPDATE staffel_stufen SET {"".join(chr(34) + n + chr(34) + "=NULL, " for n in namen)}'
+                             'kopf=?, kopf_vorlage=?, geaendert=? WHERE id=?',
+                             (kopf_werte_text(kopf), vorlage, self._jetzt(), stufe_id))
+        return self.version("staffel_stufen", stufe_id)
+
+    @schreibt
+    def staffel_stufe_vorlage_setzen(self, stufe_id, vorlage):
+        """Stand des Hauptangebots, den die Stufe bestätigt (Hinweis „Hauptangebot geändert“ gelesen bzw. neue
+        Stufe angelegt)."""
+        with self.con:
+            self.con.execute("UPDATE staffel_stufen SET kopf_vorlage=? WHERE id=?", (vorlage, stufe_id))
+
+    @schreibt
     def staffel_stufen_loeschen(self, ids):
         """Stufen mit ihren Mengenzeilen löschen."""
         with self.con:
