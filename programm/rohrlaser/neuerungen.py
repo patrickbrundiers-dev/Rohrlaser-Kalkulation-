@@ -21,6 +21,22 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.654", "<b>Fracht: keine Gitterbox mehr für Teile, die nicht hineinpassen</b>: Bei Sätzen kamen Teile in "
+                "Gitterboxen, obwohl sie länger als die Box waren. Ursache: Teile ohne Querschnittsmaße (z. B. aus "
+                "einem Satz ohne erkanntes Profil) und Schweißbaugruppen ohne Abmessungen wurden nur nach Gewicht "
+                "gepackt, die Länge spielte bei der Wahl des Ladungsträgers keine Rolle, und die Gitterbox war im "
+                "Vergleich oft die günstigste. Jetzt zählt die bekannte Länge (bei einer Baugruppe das längste "
+                "Einzelteil): zu lange Teile gehen auf Langgut, der Hinweis in der Packliste nennt die berücksichtigte "
+                "Länge [[packkern]]",
+                "Fracht: zu lange Teile ohne Querschnittsmaße nie mehr in der Gitterbox"],
+    ["0.9.653", "<b>Windows-Meldung bei offenen Anfragen nur noch einmal</b> (Patrick 04.12.): Die Meldung unten "
+                "rechts in Windows kam bei offenen Anfragen sehr oft wieder. Die Erinnerung an fällige Anfragen "
+                "verließ sich auf einen Tagesmerker, und nach einer neu aufgebauten Liste galten längst offene "
+                "Anfragen wieder als neu. Jetzt merkt sich jeder Rechner jede gezeigte Windows-Meldung je Anfrage "
+                "(neue Anfrage, Antwort des Kunden, fällig, Virusfund), auch über einen Neustart: neu und Antwort "
+                "einmal, fällig höchstens einmal am Tag. Das Feld über der Taskleiste bleibt unverändert "
+                "([[anfragen]]).",
+                "Windows-Meldung bei offenen Anfragen nur noch einmal"],
     ["0.9.652", "<b>Fehler aus dem Support-Paket vom 04.12. behoben</b>: Das Programm stürzte im Fenster "
                 "<i>Materialpreise aus ERP-CSV</i> ab, wenn in der Prüfliste ein Profil, Werkstoff oder eine Oberfläche "
                 "gewählt wurde (das Auswahlfeld wurde gelöscht, während es noch seine Wahl meldete); jetzt wird erst "
