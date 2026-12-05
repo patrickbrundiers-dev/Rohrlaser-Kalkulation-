@@ -8,7 +8,7 @@
 | Erstellt von / am | Claude / 05.12.2026 |
 | Verantwortlicher Entwickler | Claude (Workflows, Doku); Patrick (alle Einstellungen auf GitHub, Runner-Rechner) |
 | Risikostufe | **hoch** (Release-Kette, Kosten, Sichtbarkeit) |
-| Freigabestatus | **offen** – nichts davon ist umgesetzt; jedes Paket braucht Patricks Freigabe |
+| Freigabestatus | **P1 und P2 freigegeben von Patrick am 05.12.2026** (Ziel Variante C), umgesetzt im selben PR wie die Analyse; P3–P6 offen |
 
 ## 1. Ziel
 
@@ -62,7 +62,7 @@ Dazu gehört: Workflows, Doku, Runner-Anleitung. Nicht dazu: Programmcode, Updat
 
 ## 9. Testanforderungen
 
-Workflow-Änderungen auf einem Zweig mit `workflow_dispatch` im Kanal `test` erproben; `tests/test_ki_regeln.py` und
+Workflow-Änderungen auf einem Zweig mit `workflow_dispatch` im Kanal `test` erproben (der zweite Freigabeweg läuft nur auf `main`; erste echte Probe beim nächsten Sammel-Release); `tests/test_ki_regeln.py` und
 vorhandene Workflow-Tests (`tests/test_keine_geheimnisse.py`, Prüfung typografischer Anführungszeichen) grün.
 
 ## 10. Abnahmekriterien
@@ -87,3 +87,20 @@ Jedes Paket einzeln rücknehmbar (Revert bzw. Einstellung zurück); Sichtbarkeit
 
 `docs/entwicklung/README.md` (Prüfungen, Veröffentlichen), AGENTS.md, Runner-Anleitung; Bedienungsanleitung
 unverändert (keine Programmänderung, Begründung im Commit).
+
+## 14. Umsetzung P1 und P2 (05.12.2026)
+
+| Paket | Umgesetzt | Datei |
+|---|---|---|
+| P1 | Job `postgres` nur noch wöchentlich und von Hand (PR-Pfadfilter nur noch Paketlisten und die Datei selbst) | `pruefung.yml` |
+| P1 | Artefakt `Bedienungsanleitung` bei PRs 1 statt 7 Tage, `STEP-Testbericht` und `Abnahmeprotokoll` 30 statt 90 Tage | `paket.yml` |
+| P1 | Job `meldung`: roter Lauf nach einem Merge auf `main` legt das Issue „Prüfung auf main rot“ an oder ergänzt es | `paket.yml` |
+| P1 | Regel „ein Prüflauf je PR“ | `AGENTS.md` Abschnitt 1, Schritt 6 |
+| P1 | Doku-Lücke Linux-Jobs und Job `auslastung` beim Sammel-Release | `docs/entwicklung/README.md` |
+| P2 | Eingabe `freigabe_lauf`: baut nichts, prüft den Bau-Lauf (Workflow, von Hand, `main`, Job `windows` grün, Commit auf `main`), lädt dessen Artefakt, veröffentlicht. Nur `github.triggering_actor == github.repository_owner` | `paket.yml` Job `produktiv`, `auslastung.yml` Job `veroeffentlichen` |
+| P2 | Automatischer Weg nach `windows` nur, solange das Repository öffentlich ist (`!github.event.repository.private`) | dieselben Jobs |
+| P2 | Stand und Commit in Release-Texten aus dem Bau-Lauf (`RL_STAND`/`RL_COMMIT`, `RLA_*`) | dieselben Jobs |
+| Tests | `tests/test_release_pruefen.py` prüft beide Pakete (Mutationsprobe: ohne Privat-Sperre bzw. ohne Konto-Prüfung rot) | – |
+
+Offen bis zur Abnahme: P1-Messung über eine Woche; P2 einmal echt beim nächsten Sammel-Release (Weg über
+`freigabe_lauf` statt Review deployments), danach Abnahme durch Patrick.
