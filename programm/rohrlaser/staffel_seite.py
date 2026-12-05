@@ -130,6 +130,10 @@ class StufenModell(QAbstractTableModel):
             t = self.text(r, c)
             if rolle == Qt.ItemDataRole.ToolTipRole and c in (0, 1, 2, 3):
                 return "Doppelklick: Stufe bearbeiten (Einstellungen, Materialpreise, Mengen)"
+            if rolle == Qt.ItemDataRole.ToolTipRole and c == FRACHT:     # Grund des Vertrauensstatus (P2)
+                info = next((z.get("fracht_info") for z in self.zeilen(self.daten[r]) if z.get("fracht_info")), None)
+                st = (info or {}).get("status")
+                return t + (f"\nStatus {st['status']}: {st['grund']}" if st and st.get("grund") else "")
             return t
         if rolle == Qt.ItemDataRole.TextAlignmentRole and c == 4:
             return int(Qt.AlignRight | Qt.AlignVCenter)
@@ -145,7 +149,8 @@ class StufenModell(QAbstractTableModel):
 
 def fracht_text(zeilen, je_abruf=False):
     """Fracht einer Stufe für die Spalte Fracht (Patrick 17.11.2026, F3): '115,00 € · 1 × EUR (Palette) ·
-    0,58 €/Stk.'; leer ohne berechnete Fracht (manuell: Betrag des Angebots)."""
+    0,58 €/Stk. · Berechnet' (zuletzt der Vertrauensstatus, C-2026-004 P2); leer ohne berechnete Fracht (manuell:
+    Betrag des Angebots)."""
     info = next((z.get("fracht_info") for z in zeilen if z.get("fracht_info")), None)
     if not info or info.get("betrag") is None:
         return ""
@@ -155,6 +160,8 @@ def fracht_text(zeilen, je_abruf=False):
     menge = sum(z.get("menge") or 0 for z in zeilen if z.get("einheit") != "Satz")
     if menge and info["betrag"]:
         teile.append(f"{_z(info['betrag'] / menge)} €/Stk.")
+    if info.get("status"):          # Vertrauensstatus (C-2026-004 P2)
+        teile.append(info["status"]["status"])
     return " · ".join(teile)
 
 
