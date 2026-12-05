@@ -2905,8 +2905,11 @@ class StepPruefDialog(QDialog):
         v = sum(z["anzahl"] for z in zeilen if z["status"] == "Vorschlag")
         self.zk_knopf.setText("Zukaufteile …" if not zeilen else
                               f"Zukaufteile ({n}" + (f" + {v} " + ("Vorschlag" if v == 1 else "Vorschläge") if v else "") + ") …")
-        self.zk_knopf.setVisible(bool(zeilen))
-        self.zk_filter.setVisible(bool(zeilen) and bool(self.baugruppen))
+        # Supportpaket 04.12.2026: beim Aufbau steckt die Zeile noch in keinem Fenster – setVisible(True) zeigte Knopf
+        # und Filter kurz als eigene Fenster (geister.py); sichtbar() blendet sie erst im Fenster ein
+        from . import geister
+        geister.sichtbar(self.zk_knopf, bool(zeilen))
+        geister.sichtbar(self.zk_filter, bool(zeilen) and bool(self.baugruppen))
 
     def zukauf_setzen(self, indizes, an):
         """Zukaufteile (Zeilen mit diesen Messwert-Indizes) per Klick ins Angebot (an) bzw. wieder heraus. Ein
