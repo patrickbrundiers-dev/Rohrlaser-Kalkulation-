@@ -1,16 +1,18 @@
 # Zusätzliche Prüfungen aus der Systemprüfung 17.11.2026 (TEST-01, TEST-02). Kein Pflicht-Check für das Mergen
 # (das bleibt „tests“ in paket.yml), damit Actions-Minuten gespart bleiben:
 # - postgres: die Tests aus tests/pg_liste.txt gegen PostgreSQL 16 (werkzeuge/pg_testlauf.py, eingebetteter Server
-#   wie im Programm). Läuft wöchentlich, von Hand und bei Pull Requests, die die Datenschicht ändern.
+#   wie im Programm). Läuft wöchentlich und von Hand, nicht mehr bei Pull Requests (A-2026-009/C-2026-006 P1,
+#   Patrick 05.12.2026): jeder PR läuft ohnehin mit allen Tests gegen PostgreSQL durch den Pflicht-Check „tests“
+#   (paket.yml), der zusätzliche Lauf kostete rund 6.000 Minuten im Monat.
 # - abdeckung: alle Tests mit coverage, Bericht als Artefakt und in der Zusammenfassung (wöchentlich, von Hand).
 #   Zeitgrenzen gelten unter coverage nicht (tests/zeitgrenzen.py). Ist der wöchentliche Lauf rot, legt der Job ein
 #   Issue „Wöchentliche Prüfung rot“ an (oder ergänzt das offene), damit es nicht unbemerkt bleibt (Systemaudit SYS-011).
 # - abhaengigkeiten: pip-audit über requirements.txt und programm/requirements.txt (bekannte Schwachstellen in den
 #   mitgelieferten Paketen; wöchentlich, von Hand und bei Pull Requests, die eine Paketliste ändern – Patrick 02.12.2026).
-# - aenderungen: stellt bei Pull Requests fest, ob Datenschicht oder Paketlisten geändert wurden, damit nur der
-#   passende Job läuft. Ändert ein PR nur diese Datei, läuft nur aenderungen (Probe, dass der Workflow gültig ist).
-#   !cancelled() statt always(): ohne PR (wöchentlich, von Hand) ist aenderungen übersprungen und postgres bzw.
-#   abhaengigkeiten laufen trotzdem; ein abgebrochener Lauf startet sie nicht mehr.
+# - aenderungen: stellt bei Pull Requests fest, ob Paketlisten geändert wurden, damit pip-audit nur dann läuft.
+#   Ändert ein PR nur diese Datei, läuft nur aenderungen (Probe, dass der Workflow gültig ist).
+#   !cancelled() statt always(): ohne PR (wöchentlich, von Hand) ist aenderungen übersprungen und abhaengigkeiten
+#   läuft trotzdem; ein abgebrochener Lauf startet es nicht mehr.
 # Lieferkette wie paket.yml: nur Leserechte, Actions auf Commit-SHAs gepinnt.
 name: Pruefung
 
@@ -21,14 +23,6 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - "programm/rohrlaser/db_*.py"
-      - "programm/rohrlaser/datenbank.py"
-      - "programm/rohrlaser/datenspeicher.py"
-      - "programm/rohrlaser/pg_lokal.py"
-      - "programm/rohrlaser/teilen*.py"
-      - "programm/rohrlaser/archiv.py"
-      - "tests/pg_liste.txt"
-      - "werkzeuge/pg_testlauf.py"
       - "requirements*.txt"
       - "programm/requirements.txt"
       - ".github/workflows/pruefung.yml"
@@ -46,7 +40,6 @@ jobs:
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     timeout-minutes: 5
     outputs:
-      datenschicht: ${{ steps.pruefen.outputs.datenschicht }}
       pakete: ${{ steps.pruefen.outputs.pakete }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -58,19 +51,13 @@ jobs:
         run: |
           geaendert=$(git diff --name-only "$BASIS"...HEAD)
           echo "$geaendert"
-          if echo "$geaendert" | grep -qE '^(programm/rohrlaser/(db_[^/]*|datenbank|datenspeicher|pg_lokal|teilen[^/]*|archiv)\.py|tests/pg_liste\.txt|werkzeuge/pg_testlauf\.py)$'; then
-            echo "datenschicht=ja" >> "$GITHUB_OUTPUT"
-          fi
           if echo "$geaendert" | grep -qE '^(requirements[^/]*\.txt|programm/requirements\.txt)$'; then
             echo "pakete=ja" >> "$GITHUB_OUTPUT"
           fi
 
   postgres:
     runs-on: ubuntu-24.04
-    needs: aenderungen
-    if: >-
-      !cancelled() && (github.event_name != 'pull_request'
-      || (!github.event.pull_request.draft && needs.aenderungen.outputs.datenschicht == 'ja'))
+    if: github.event_name != 'pull_request'      # nur wöchentlich und von Hand (C-2026-006 P1)
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

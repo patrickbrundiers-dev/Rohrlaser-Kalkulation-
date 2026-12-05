@@ -21,13 +21,21 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.654", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
+    ["0.9.655", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
                 "Kettenegge): Kettenglieder, Schäkel, Splinte und Gleitbuchsen landeten als offenes Sonderprofil "
                 "„mehrere Teile verschmolzen“. Neu ist die Kategorie <i>Kette/Schäkel</i> (deutsch, englisch, "
                 "polnisch); Hydraulikzylinder samt Kolbenstange werden als Zukaufteil vorgeschlagen. Teile einer "
                 "Baugruppe, die selbst ein Normteil ist (<i>DIN_82101_Shackle</i>), gehören dazu und werden nicht "
                 "mehr voll gemessen – die Schäkelbolzen liefen vorher je über 100 s ins Zeitlimit.",
      "Kette, Schäkel, Zylinder als Zukaufteil"],
+    ["0.9.654", "<b>Fracht: keine Gitterbox mehr für Teile, die nicht hineinpassen</b>: Bei Sätzen kamen Teile in "
+                "Gitterboxen, obwohl sie länger als die Box waren. Ursache: Teile ohne Querschnittsmaße (z. B. aus "
+                "einem Satz ohne erkanntes Profil) und Schweißbaugruppen ohne Abmessungen wurden nur nach Gewicht "
+                "gepackt, die Länge spielte bei der Wahl des Ladungsträgers keine Rolle, und die Gitterbox war im "
+                "Vergleich oft die günstigste. Jetzt zählt die bekannte Länge (bei einer Baugruppe das längste "
+                "Einzelteil): zu lange Teile gehen auf Langgut, der Hinweis in der Packliste nennt die berücksichtigte "
+                "Länge [[packkern]]",
+                "Fracht: zu lange Teile ohne Querschnittsmaße nie mehr in der Gitterbox"],
     ["0.9.653", "<b>Windows-Meldung bei offenen Anfragen nur noch einmal</b> (Patrick 04.12.): Die Meldung unten "
                 "rechts in Windows kam bei offenen Anfragen sehr oft wieder. Die Erinnerung an fällige Anfragen "
                 "verließ sich auf einen Tagesmerker, und nach einer neu aufgebauten Liste galten längst offene "

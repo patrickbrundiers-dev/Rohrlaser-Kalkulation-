@@ -5718,7 +5718,7 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
-            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.654):</b> Kettenglieder, Ketten und Schäkel "
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.655):</b> Kettenglieder, Ketten und Schäkel "
             "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
             "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
             "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
@@ -17278,6 +17278,9 @@ def kapitel_frachtkosten(i):
                           "<b>nie Rohr in Rohr.</b>"],
         ["Volle Lagen", "eine neue Lage kommt nur auf eine komplett volle Lage; eine angefangene Lage wird mit "
                         "anderen Profilen aufgefüllt, sonst bleibt sie oben"],
+        ["Teile ohne Maße", "Profil ohne Querschnittsmaße oder Schweißbaugruppe ohne Abmessungen: gepackt nur nach "
+                            "Gewicht (Hinweis), der Ladungsträger richtet sich aber nach der bekannten Länge (bei einer "
+                            "Baugruppe das längste Einzelteil): zu lang für Gitterbox oder Palette -> Langgut"],
         ["Grundwerkstoff", "je Packstück nur ein Grundwerkstoff: Stahl zu Stahl, Edelstahl zu Edelstahl, Aluminium "
                            "zu Aluminium"],
         ["Gewicht und Höhe", "Nutzlast bzw. max. Brutto und max. Gesamthöhe je Packstück; eine schwere Lage wird geteilt"],

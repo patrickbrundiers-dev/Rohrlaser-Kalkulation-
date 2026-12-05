@@ -28,7 +28,10 @@ Aufgabe ausdrücklich anders sagt, gilt vor dieser Datei. Hintergrund der Grunde
    Installer, großer UI-Umbau) zuerst als Plan vorlegen und auf Patricks Freigabe warten.
 4. Änderung klein halten, Tests ergänzen, Bedienungsanleitung anpassen (Abschnitt 4).
 5. Pull Request als Entwurf öffnen, Vorlage `.github/PULL_REQUEST_TEMPLATE.md` ausfüllen.
-6. Wenn fertig: „Ready for review“. Erst dann laufen die Prüfungen (Entwürfe werden nicht geprüft).
+6. Wenn fertig: „Ready for review“. Erst dann laufen die Prüfungen (Entwürfe werden nicht geprüft). Ein PR soll mit
+   **einem** Prüflauf auskommen: erst auf „Ready“ stellen, wenn alles fertig und lokal geprüft ist; danach nur noch
+   Pushes für Korrekturen (Review-Befunde, roter Check), keine Zwischenstände (C-2026-006 P1: je Lauf rund 46
+   Actions-Minuten, im Schnitt waren es 2,8 Läufe je PR).
 7. Gemergt wird nur mit grünem Check `tests` (auf `main` per Ruleset erzwungen). Merge-Freigabe siehe Abschnitt 6.
 8. Online geht eine Version erst über das Sammel-Release mit Testkanal und Patricks Freigabe (Abschnitt 7).
 
@@ -171,7 +174,13 @@ und sie hier eingetragen ist. Freigabeverfahren: [docs/entwicklung/PROZESSE/FREI
   Environment `produktiv` (Actions → Lauf → Review deployments) → Job `produktiv` veröffentlicht genau diese Dateien:
   Release `aktuell`, fester Release-Tag `v0.9.x` (nie überschrieben), Update-Datei `.rlupdate` und Update-Dateien
   `update-dateien`, Download. Die Programme laden selbst nichts herunter (nur `.rlupdate` aus Datei/Firmennetz).
-- KI-Sitzungen starten kein Sammel-Release und geben `produktiv` nie frei; das macht nur Patrick.
+- Zweiter Freigabeweg (C-2026-006 P2, nötig sobald das Repository privat ist, weil es dort mit Free/Pro/Team keine
+  Required reviewers gibt): Patrick startet Actions → Paket → Run workflow (Zweig `main`) mit `freigabe_lauf` = ID
+  des geprüften Sammel-Release-Laufs; dieser Lauf baut nichts und veröffentlicht genau dessen `Freigabe-Paket`. Der
+  Start durch Patrick ist die Freigabe, ein anderes Konto wird abgewiesen. Privat läuft der automatische Weg nach
+  dem Job `windows` nicht mehr. Für die Auslastung gilt dasselbe in `auslastung.yml`.
+- KI-Sitzungen starten kein Sammel-Release, keinen Veröffentlichen-Lauf und geben `produktiv` nie frei; das macht nur
+  Patrick.
 - Ein bereits vorhandener Tag `v0.9.x` bleibt unverändert (Warnung im Lauf): vor dem Release die Version hochzählen.
 - Veröffentlichte Tags und Dateien nie stillschweigend ersetzen.
 
