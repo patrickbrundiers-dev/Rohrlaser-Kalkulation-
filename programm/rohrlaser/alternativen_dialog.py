@@ -507,6 +507,120 @@ class BearbeitenDialog(QDialog):
         return aend
 
 
+class WasWaereWennFenster(QDialog):
+    """Was wäre wenn (C-2026-007 P6, E9): Ausführungen einer Position nur im Speicher durchrechnen (derselbe
+    Austauschlauf wie bei gespeicherten Alternativen) und markierte als Alternativen übernehmen."""
+    ERGEBNIS = ("Ausführung", "Preis je Stück", "Differenz", "Selbstkosten je Stück", "Angebotssumme damit",
+                "Hinweis")
+
+    def __init__(self, seite, haupt_id, dialog=None):
+        super().__init__(seite)
+        self.s, self.haupt_id, self.dialog = seite, haupt_id, dialog
+        self.ergebnisse, self.uebernommen = [], []
+        alle = alt.alle(seite.db, seite.id)
+        self.haupt_liste, _ = alt.trennen(alle)
+        self.haupt = next(p for p in self.haupt_liste if p["id"] == haupt_id)
+        h = self.haupt
+        self.setWindowTitle(f"Ausführungen durchspielen – Pos. {alt.nummer(h)}")
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel(
+            f"<b>Pos. {alt.nummer(h)}</b> {_txt(h.get('bezeichnung') or h.get('artikel'))} · "
+            f"{_txt(h.get('profil_id'))} · {_txt(h.get('werkstoff_id'))} · {_txt(h.get('stueck'))} Stk.<br>"
+            "Was wäre wenn: jede Zeile rechnet wie eine Alternative an Stelle der Position, nichts wird gespeichert. "
+            "Markierte Zeilen lassen sich danach als Alternativen übernehmen."))
+        self.tabelle = AusfuehrungTabelle(h, seite.k, self)
+        self.tabelle.zeile_neu()
+        self.tabelle.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)
+        lay.addWidget(self.tabelle)
+        zeile = QHBoxLayout()
+        plus, minus = QPushButton("Weitere Ausführung"), QPushButton("Zeile entfernen")
+        self.k_rechnen = QPushButton("Durchrechnen")
+        self.k_uebernehmen = QPushButton("Markierte als Alternativen übernehmen")
+        plus.clicked.connect(lambda: self.tabelle.zeile_neu())
+        minus.clicked.connect(lambda: self.tabelle.removeRow(self.tabelle.currentRow())
+                              if self.tabelle.rowCount() > 1 else None)
+        self.k_rechnen.clicked.connect(self.rechnen)
+        self.k_uebernehmen.clicked.connect(lambda: self.uebernehmen())
+        for w in (plus, minus):
+            zeile.addWidget(w)
+        zeile.addStretch(1)
+        zeile.addWidget(self.k_rechnen)
+        zeile.addWidget(self.k_uebernehmen)
+        lay.addLayout(zeile)
+        self.ergebnis = QTableWidget(0, len(self.ERGEBNIS))
+        self.ergebnis.setHorizontalHeaderLabels(self.ERGEBNIS)
+        self.ergebnis.verticalHeader().setVisible(False)
+        self.ergebnis.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.ergebnis.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.ergebnis.horizontalHeader().setStretchLastSection(True)
+        lay.addWidget(self.ergebnis)
+        nur = seite.fremd() or seite.db.nur_lesen
+        self.k_uebernehmen.setEnabled(False)
+        self.k_uebernehmen.setVisible(not nur)
+        zu = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        zu.rejected.connect(self.reject)
+        lay.addWidget(zu)
+        self.resize(1000, 560)
+
+    def rechnen(self):
+        s = self.s
+        ausf = self.tabelle.alle()
+        self.ergebnisse = alt.durchspielen(s.db.angebot(s.id), self.haupt_liste, self.haupt, ausf, s.k, s.tabellen,
+                                           s.einst)
+        basis = (self.ergebnisse[0][2] or {}).get("preis")
+        self.ergebnis.setRowCount(len(self.ergebnisse))
+        for r, (titel, _aend, e) in enumerate(self.ergebnisse):
+            pr = (e or {}).get("preis")
+            diff = ""
+            if r and isinstance(pr, (int, float)) and isinstance(basis, (int, float)) and basis:
+                diff = f"{'+' if pr >= basis else '−'}{ausgabe.euro_text(abs(pr - basis))} € " \
+                       f"({'+' if pr >= basis else '−'}{rechnen.zahl(abs(pr - basis) / basis * 100, 1)} %)"
+            werte = ["Hauptposition (heute)" if r == 0 else titel, _eur(pr), diff, _eur((e or {}).get("selbst_teil")),
+                     _eur((e or {}).get("netto")), (e or {}).get("fehler") or (e or {}).get("hinweis") or ""]
+            for c, w in enumerate(werte):
+                it = QTableWidgetItem(_txt(w))
+                if c in (1, 2, 3, 4):
+                    it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.ergebnis.setItem(r, c, it)
+        self.k_uebernehmen.setEnabled(len(self.ergebnisse) > 1)
+        return self.ergebnisse
+
+    def uebernehmen(self, zeilen=None):
+        """Markierte Ausführungen (Zeilen der oberen Tabelle; ohne Markierung alle) als Alternativen speichern.
+        Ergebnis: IDs der neuen Alternativen."""
+        s = self.s
+        if zeilen is None:
+            zeilen = sorted({i.row() for i in self.tabelle.selectedIndexes()}) or list(range(self.tabelle.rowCount()))
+        neu = []
+        wer = s.db.einstellung("benutzer_kuerzel") or ""
+        try:
+            for r in zeilen:
+                titel, aend = self.tabelle.aenderungen(r)
+                neu.append(alt.erstellen(s.db, s.id, self.haupt_id, aend, titel=titel, wer=wer, k=s.k))
+        except alt.AlternativeFehler as ex:
+            s.f.meldung(f"Alternativen: {ex}", fehler=True)
+        if neu:
+            alt.nachrechnen(s.db, s.id, s.k, s.tabellen, s.einst)
+            self.uebernommen += neu
+            s.f.meldung(f"{len(neu)} Ausführung(en) als Alternative zu Pos. {alt.nummer(self.haupt)} übernommen.")
+        return neu
+
+
+def was_waere_wenn(seite, haupt_id, dialog=None):
+    """Fenster „Ausführungen durchspielen“; nach übernommenen Alternativen lädt das Angebot neu (ein Schritt für
+    Rückgängig). Ergebnis: das Fenster."""
+    f = WasWaereWennFenster(seite, haupt_id, dialog=dialog)
+    if dialog:
+        dialog(f)
+    else:
+        f.exec()
+    if f.uebernommen:
+        seite.neu_laden()
+        if hasattr(seite, "rueckgaengig_anbieten"):
+            seite.rueckgaengig_anbieten(f"{len(f.uebernommen)} Alternative(n) aus „Ausführungen durchspielen“ angelegt.")
+    return f
+
+
 def fenster_oeffnen(seite, haupt_id, dialog=None, erstellen=False):
     """Fenster „Alternativen“ zeigen (erstellen: zuerst „Alternative erstellen“); nach Änderungen lädt das Angebot
     neu. Ergebnis: das Fenster."""
