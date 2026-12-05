@@ -38,7 +38,7 @@ Dreh-/Frästeile mit Richtpreis (drehfraes_preis, 03.11.2026) genauso (drehfraes
 import hashlib
 import json
 
-from . import blech, fracht_angebot, rechnen, satzgruppen, zukauf
+from . import blech, fracht_angebot, rechnen, satzgruppen, zukauf, zusatz_global
 from .angebot_spalten import kompakt_zeilen
 from .angebot import KALKULATION, ZAHLUNG, KOPF as ANGEBOT_KOPF
 ABRUF_FELDER = tuple(f.name for f in ANGEBOT_KOPF if f.name == "abruf" or f.name.startswith("abruf_"))
@@ -308,7 +308,12 @@ EINST_NICHT_RECHNEN = ("ansicht", "nav_", "fang_", "letzte_", "_letzte_", "benut
 
 def einst_rechnen(einst):
     """Einstellungen, die in die Prüfsumme der Mengenläufe gehören (alle außer EINST_NICHT_RECHNEN)."""
-    return {n: w for n, w in (einst or {}).items() if not any(t in n for t in EINST_NICHT_RECHNEN)}
+    out = {n: w for n, w in (einst or {}).items() if not any(t in n for t in EINST_NICHT_RECHNEN)}
+    # Reststücke in der Verschachtelung nur mit Lager UND Reststücken (rechnen.reste_an): lager_aktiv zählt dann mit
+    # (A-2026-010, A9-01); ohne Reststücke bleibt die Prüfsumme wie bisher
+    if (einst or {}).get("reste_aktiv") == "ja":
+        out["lager_aktiv"] = einst.get("lager_aktiv")
+    return out
 
 
 def txt(v):
@@ -519,26 +524,84 @@ def szenario(schl, menge, positionen):
 
 
 
+# ------------------------------------------------------------------ Prüfsumme: Kopffelder (A-2026-010, A9-01)
+# Jedes Feld des Angebotskopfs ist genau einer Gruppe zugeordnet (tests/test_staffel_pruefsumme.py prüft das gegen die
+# Spalten der Tabelle angebote): ein neues Kopffeld ohne Zuordnung zählt vorsichtshalber mit (lieber einmal zu viel
+# rechnen als ein veralteter Preis).
+KOPF_FEST = ("maschine", "stange", "fracht", "skonto", "zeitbasis")
+# Preisschicht des Angebots (Verpackung je Angebot, Neuteile, Zahlungsziel, Kundenregeln) nur, wenn gesetzt
+KOPF_PREIS = ("verpackung", "neuteile", "zahlungsziel", "kundennr", "bg_lose")
+# Frachtfelder nur, wenn gesetzt: ältere Angebote behalten ihre Prüfsumme (keine unnötigen Mengenläufe)
+KOPF_FRACHT = ("fracht_modus", "fracht_umlage", "fracht_sendung", "fracht_auto", "fracht_plz", "fracht_land",
+               "fracht_km",
+               "laengenwahl",      # übernommene Lieferlängen gelten auch in den Stufen
+               "aufschlag_blech", "aufschlag_zukauf",      # Aufschlag Bleche bzw. Zukaufteile des Angebots
+               "ruesten_abmessung_eur", "ruesten_angebot_eur",     # Rüsten als fester Betrag
+               "muster_darstellung",       # Musterkosten umlegen oder als eigene Zeile
+               # C-2026-005 Befund B1 = A9-01 (#824): liest der Rechenkern aus dem Kopf, fehlten in der Prüfsumme
+               "zeugnis_31", "wiederholt", "nesting", "radien", "rohrarten", "erp_preise",
+               *ABRUF_FELDER)              # Abruf-/Rahmenangebot: Einmalkosten auf die Jahresmenge, Lagerzins
+# Weitere Kopffelder, die der Mengenlauf liest (A-2026-010, Ergänzung zu A9-01): naht_stangen (Nahtlage der
+# Lieferstange, Prüfung der Nahtvorgabe je Position) und die Zusatzarbeiten des Kopfs außer den allgemeinen (z. B. je
+# Satz). Sie zählen nur, wenn gesetzt: ältere Angebote ohne den Wert behalten ihre Prüfsumme.
+KOPF_RECHNEN = ("naht_stangen", "zusatz")
+# datum nur mit automatisch berechneter Fracht (Tarif und Dieselzuschlag gelten nach Datum)
+KOPF_RECHNEN_FRACHT_AUTO = ("datum",)
+# Kopffelder ohne Einfluss auf den Mengenlauf: Nummern, Kunde/Ansprechpartner (Kundenregeln laufen über kundennr),
+# Texte, Lieferzeit, Status, Zeitstempel, Versand, gespeicherte Ergebnisse und Felder, die stufe_kopf ausdrücklich
+# entfernt (Stangen von Hand gelten nur für die Menge des Angebots). Ihre Änderung lässt keine Stufe veralten.
+KOPF_NICHT_RECHNEN = ("id", "uid", "nummer", "angelegt", "geaendert", "stand", "kunde", "kunde_ansprech", "kunde_ansprech_uid",
+                      "kundenreferenz", "projekt", "bearbeiter", "bemerkung", "auftragsnr", "englisch", "lieferadresse",
+                      "liefer_uid", "liefertermin", "liefertermin_frei_haus", "lieferzeit_art", "lieferzeit_wert",
+                      "lieferzeit_zusatz", "skonto_tage", "teilbestell_vorbehalt", "einmal_zeile", "material_vorgabe",
+                      "vorgang", "freigabe", "versand", "vk_am", "vk_netto", "vk_gewinn", "optimiert_am",
+                      "optimiert_erstmals", "optimiert_hand", "ergebnis", "staffelpreise", "nachkalkulation",
+                      "palettenschein", "ersetzt_durch", "fassung_basis", "fremd", "fremd_stand", "varianten",
+                      "satz_daten", "stangen_vorgabe", "stangen_hand")
+# Kalkulationswerte des Kopfs (angebot.KALKULATION, Mindestauftragswert an/aus) gehen über die Einstellungen des
+# Angebots (rechnen.einstellungen_angebot) in die Prüfsumme ein, nicht noch einmal über den Kopf.
+KOPF_UEBER_EINST = tuple(f.name for f in KALKULATION) + ("mindestpreis_anwenden",)
+# Festgeschriebene Preisbasis: das Angebot rechnet mit den Stammdaten nach rechnen.preisbasis_anwenden; diese (k,
+# tabellen) stehen schon in der Prüfsumme. Der Snapshot selbst ändert sich auch beim Versand (verschickt), das allein
+# soll keine Stufe veralten lassen.
+KOPF_UEBER_STAMM = ("preisbasis",)
+
+
+def _leer(w):
+    return w is None or w == "" or w == {} or w == [] or w == "[]" or w == "{}"
+
+
+def kopf_rechnen(kopf, bekannt=()):
+    """Kopffelder für die Prüfsumme außer den schon ausdrücklich gehashten (bekannt): KOPF_RECHNEN und jedes nicht
+    zugeordnete Feld, jeweils nur wenn gesetzt; datum nur mit automatischer Fracht; Zusatzarbeiten ohne die
+    allgemeinen (die laufen nicht in der Staffel, zusatz_global.ohne) und ohne ihre Darstellung im Kundenangebot. Felder mit „_“ vorn sind Laufzeitwerte der
+    Oberfläche und zählen nie."""
+    kopf = kopf or {}
+    out = {}
+    for n, w in kopf.items():
+        if n in bekannt or n.startswith("_") or n in KOPF_NICHT_RECHNEN or n in KOPF_UEBER_EINST \
+                or n in KOPF_UEBER_STAMM or n in KOPF_RECHNEN_FRACHT_AUTO:
+            continue
+        if n == "zusatz":           # Darstellung im Kundenangebot (zusammengefasst/detailliert …) rechnet nicht
+            w = {a: b for a, b in zusatz_global._zusatz(zusatz_global.ohne(kopf)).items()
+                 if a != zusatz_global.SCHLUESSEL_DARSTELLUNG}
+        if not _leer(w):
+            out[n] = w
+    if fracht_angebot.auto(kopf):
+        out.update({n: kopf.get(n) for n in KOPF_RECHNEN_FRACHT_AUTO})
+    return out
+
+
 # ------------------------------------------------------------------ Mengenlauf
 def _gemeinsam(kopf, positionen, k, tabellen, einst):
     """Eingaben, die für alle Stufen gleich in den Mengenlauf eingehen."""
-    felder = ("maschine", "stange", "fracht", "skonto", "zeitbasis")
-    # Preisschicht des Angebots (Verpackung je Angebot, Neuteile, Zahlungsziel, Kundenregeln) nur, wenn gesetzt
-    preis_felder = ("verpackung", "neuteile", "zahlungsziel", "kundennr", "bg_lose")
-    # Frachtfelder nur, wenn gesetzt: ältere Angebote behalten ihre Prüfsumme (keine unnötigen Mengenläufe)
-    fracht_felder = ("fracht_modus", "fracht_umlage", "fracht_sendung", "fracht_auto", "fracht_plz", "fracht_land",
-                     "fracht_km",
-                     "laengenwahl",      # übernommene Lieferlängen gelten auch in den Stufen
-                     "aufschlag_blech", "aufschlag_zukauf",      # Aufschlag Bleche bzw. Zukaufteile des Angebots
-                     "ruesten_abmessung_eur", "ruesten_angebot_eur",     # Rüsten als fester Betrag
-                     "muster_darstellung",       # Musterkosten umlegen oder als eigene Zeile
-                     # C-2026-005 Befund B1: liest der Rechenkern aus dem Kopf, fehlten in der Prüfsumme
-                     "zeugnis_31", "wiederholt", "nesting", "radien", "rohrarten", "erp_preise",
-                     *ABRUF_FELDER)              # Abruf-/Rahmenangebot: Einmalkosten auf die Jahresmenge, Lagerzins
+    felder, preis_felder, fracht_felder = KOPF_FEST, KOPF_PREIS, KOPF_FRACHT
     # Blech-Daten (Richtpreis je Stufe) nur, wenn ein Blechteil aus dem Blech-Editor im Angebot ist
     if "blech" in tabellen and not any(blech.lesen(p.get("technik")) for p in positionen):
         tabellen = {n: w for n, w in tabellen.items() if n != "blech"}
-    return [{f: kopf.get(f) for f in felder + tuple(n for n in fracht_felder + preis_felder if kopf.get(n) is not None)},
+    kopf_werte = {f: kopf.get(f) for f in felder + tuple(n for n in fracht_felder + preis_felder if kopf.get(n) is not None)}
+    kopf_werte.update(kopf_rechnen(kopf, bekannt=felder + fracht_felder + preis_felder))     # A9-01
+    return [kopf_werte,
             [{a: b for a, b in p.items() if a not in ("id", "angebot_id", "nr", "zeile")} for p in positionen],
             [k.profile, k.werkstoffe, k.maschinen, k.oberflaechen], tabellen,
             einst_rechnen(einst), VERSION]
