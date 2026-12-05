@@ -6,7 +6,7 @@
 | Grundlage | [Phase-0-Bericht mit Feldmatrix](../ANALYSEN/C-2026-005_Phase0_Bestandsaufnahme_Staffeln.md) |
 | Stand | `main` `1f88e0f`, Version 0.9.651, Schema 110 |
 | Verfasser / Datum | Claude / 04.12.2026 |
-| Status | **Entwurf zur Freigabe.** Entscheidungen E1–E6 in Kapitel 11. Keine Schema-, Nummern- oder Programmänderung vor Freigabe |
+| Status | **Freigegeben** durch Patrick am 04.12.2026 (alle Empfehlungen E1–E6). Umsetzung in Paketen P1–P8 |
 
 ## 1. Grundsätze
 

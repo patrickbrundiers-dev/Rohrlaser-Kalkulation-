@@ -5,7 +5,7 @@
 **Adressat:** Claude (Entwicklung)  
 **Ausgangsbasis:** GitHub `patrickbrundiers-dev/Rohrlaser-Kalkulation-`, aktueller Stand beim Abruf am 04.12.2026  
 **Untersuchter Code-Stand:** `fc59a322cbf9c92d895cee9cb7f08acd459ca058`  
-**Status:** Phase 0 und 1 geliefert (04.12.2026), Umsetzung (Phase 2) noch NICHT freigegeben  
+**Status:** **freigegeben** (Patrick 04.12.2026, Entscheidungskarte „Alle Empfehlungen freigeben“: Variante B+, Nummer -S1, E3–E6 nach Empfehlung); Umsetzung P1–P8 je eigener PR  
 **Priorität:** Hoch – Angebotswesen / Kalkulation
 
 ---
