@@ -5723,7 +5723,7 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
-            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.656):</b> Kettenglieder, Ketten und Schäkel "
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.657):</b> Kettenglieder, Ketten und Schäkel "
             "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
             "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
             "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
