@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.652", "<b>Fracht: keine Gitterbox mehr für Teile, die nicht hineinpassen</b>: Bei Sätzen kamen Teile in "
+    ["0.9.653", "<b>Fracht: keine Gitterbox mehr für Teile, die nicht hineinpassen</b>: Bei Sätzen kamen Teile in "
                 "Gitterboxen, obwohl sie länger als die Box waren. Ursache: Teile ohne Querschnittsmaße (z. B. aus "
                 "einem Satz ohne erkanntes Profil) und Schweißbaugruppen ohne Abmessungen wurden nur nach Gewicht "
                 "gepackt, die Länge spielte bei der Wahl des Ladungsträgers keine Rolle, und die Gitterbox war im "
@@ -29,6 +29,17 @@ NEUERUNGEN = [
                 "Einzelteil): zu lange Teile gehen auf Langgut, der Hinweis in der Packliste nennt die berücksichtigte "
                 "Länge [[packkern]]",
                 "Fracht: zu lange Teile ohne Querschnittsmaße nie mehr in der Gitterbox"],
+    ["0.9.652", "<b>Fehler aus dem Support-Paket vom 04.12. behoben</b>: Das Programm stürzte im Fenster "
+                "<i>Materialpreise aus ERP-CSV</i> ab, wenn in der Prüfliste ein Profil, Werkstoff oder eine Oberfläche "
+                "gewählt wurde (das Auswahlfeld wurde gelöscht, während es noch seine Wahl meldete); jetzt wird erst "
+                "danach gemerkt und neu gerechnet. Im Fenster <b>Satz in 3D</b> färbt ein Klick auf ein Teil oder eine "
+                "Längsnaht nur noch um: Kanten und Rundungen werden übernommen statt für den ganzen Satz neu gerechnet "
+                "(vorher bis 7 s je Klick, siehe [[satz_3d]]). <i>Ausgaben → Angebotsdokument erstellen …</i> zeichnet "
+                "die 3D-Bilder der Positionen nur einmal je geöffnetem Angebot (vorher 10–12 s und viel Speicher bei "
+                "jedem Öffnen, siehe [[angebotsakte]]). Im Fenster <i>STEP-Import prüfen</i> erscheinen der Knopf "
+                "<i>Zukaufteile …</i> und der 3D-Filter nicht mehr kurz als eigene Fenster. Der Angebots-Check nach "
+                "einer Pause zeigt im Zeitwächter jetzt jeden Teil einzeln (für das nächste Support-Paket).",
+     "Support 04.12.: Absturz ERP-Prüfliste behoben, Satz in 3D und Angebotsdokument schneller"],
     ["0.9.651", "<b>STEP-Prüfdialog als Anfrageprüfer (A-2026-006, Paket P5)</b>: Oben steht eine Zusammenfassung der "
                 "Anfragewerte (<i>12 Positionen · 9 mit sicherer Menge · 2 ohne Menge · 1 Widerspruch offen</i>), "
                 "eine Auswahl filtert die Teile nach <i>Prüfen</i>, <i>Widerspruch</i>, <i>Fehlt</i> und "

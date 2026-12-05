@@ -887,6 +887,53 @@ class Modell:
                 self._glatt_kanten, self._kanten_klassen = glatt, klassen
                 self._kanten, self._kanten_grenze = kanten, grenze
 
+    def geometrie_uebernehmen(self, alt):
+        """Supportpaket 04.12.2026 („Satz in 3D“: jeder Klick 4 s, danach 3 s Zeichnen): ein Klick färbt nur ein Teil
+        anders, das Netz bleibt dasselbe. Die aus der Geometrie gerechneten Anzeigedaten des alten Modells alt (glatte
+        Normalen je Ecke, Körperkanten, glatte Übergänge, Kantenklassen) gelten dann weiter und werden übernommen statt
+        neu gerechnet. Übernommen wird nur, wenn Punkte und Dreiecke genau gleich sind (Reihenfolge der Dreiecke darf
+        sich ändern, weil sie nach Farbe sortiert sind) und jedes Dreieck dieselbe Flächennummer sowie – bei Netzen mit
+        Innenwand – dieselbe Innen-/Außen-Zuordnung hat (davon hängen die Kantenklassen ab). Ergebnis: True = übernommen."""
+        if alt is None or alt is self or not self.dreiecke or len(alt.dreiecke) != len(self.dreiecke) \
+                or len(alt.punkte) != len(self.punkte):
+            return False
+        glatt = alt.__dict__.get("_glatt", 0)
+        kanten = alt.__dict__.get("_kanten")            # zuletzt gesetzt (_kanten_sicher): dann stehen alle drei
+        glatt_kanten, klassen = alt.__dict__.get("_glatt_kanten"), alt.__dict__.get("_kanten_klassen")
+        grenze = alt.__dict__.get("_kanten_grenze")
+        mit_kanten = kanten is not None and glatt_kanten is not None and klassen is not None
+        if glatt in (0, None) and not mit_kanten:
+            return False                # nichts gerechnet, was sich lohnt
+        if alt.punkte != self.punkte:
+            return False
+        ff_alt = alt.dreiecke_f if len(alt.dreiecke_f) == len(alt.dreiecke) else None
+        ff_neu = self.dreiecke_f if len(self.dreiecke_f) == len(self.dreiecke) else None
+        if (ff_alt is None) != (ff_neu is None):
+            return False
+        nach = {(d[0], d[1], d[2]): nr for nr, d in enumerate(alt.dreiecke)}
+        if len(nach) != len(alt.dreiecke):
+            return False                # doppelte Dreiecke: Zuordnung nicht eindeutig
+        zuordnung = []
+        dreiecke_alt = alt.dreiecke
+        # Innen/Außen zählt nur für Kanten an Innenwänden (Art I); ohne Innenwand ist jede Kante außen
+        innen = "I" in self.arten or "I" in alt.arten
+        for nr, (i, j, k, art, _n) in enumerate(self.dreiecke):
+            a = nach.get((i, j, k))
+            if a is None:
+                return False
+            art_a = dreiecke_alt[a][3]
+            if innen and ((art == "I") != (art_a == "I") or (art in AUSSEN_ARTEN) != (art_a in AUSSEN_ARTEN)):
+                return False
+            if ff_neu is not None and ff_neu[nr] != ff_alt[a]:
+                return False
+            zuordnung.append(a)
+        if glatt not in (0, None):
+            self._glatt = [glatt[a] for a in zuordnung]
+        if mit_kanten:
+            self._glatt_kanten, self._kanten_klassen = glatt_kanten, klassen
+            self._kanten, self._kanten_grenze = kanten, grenze
+        return True
+
     def _dreieck(self, i, j, k, art):
         a, b, c = self.punkte[i], self.punkte[j], self.punkte[k]
         u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
@@ -1574,7 +1621,12 @@ class Ansicht3D(QWidget):
             self.vorher_netz = self.netz            # erster Stand im Editor = „vorher“
         self._fehler = None
         try:
-            self._modell_setzen(Modell(self._gezeigt(), geprueft=True) if self.netz else None)
+            neu = Modell(self._gezeigt(), geprueft=True) if self.netz else None
+            if neu is not None and self.voll is not None:
+                from . import tempo
+                with tempo.abschnitt("3D: Kanten vom vorigen Modell übernehmen"):
+                    neu.geometrie_uebernehmen(self.voll)    # Supportpaket 04.12.2026: nur Farben neu (Klick im Satz)
+            self._modell_setzen(neu)
         except Exception as e:      # noqa: BLE001 – nie das Fenster sterben lassen: leer zeigen und melden
             self.netz, self.voll = None, None
             self._fehler = f"3D-Modell nicht darstellbar ({type(e).__name__}: {e})"
