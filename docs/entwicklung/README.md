@@ -60,9 +60,12 @@ bleibt z. B. `tests/test_mail.py` an der Meldung „STEP-Import.exe wurde nicht 
 | Workflow | Wann | Was |
 |---|---|---|
 | `paket.yml` Jobs `teil` (3×), `pruefen`, `tests` | jeder PR, sobald nicht mehr Entwurf, und jeder Push auf `main` (Stand nach dem Merge, SYS-010) | Tests gegen PostgreSQL 16, STEP-Referenz, ruff, Abnahme, Anleitung/IT-Handbuch erzeugen, „Anleitung geändert?“. `tests` ist der Pflicht-Check |
+| `paket.yml` Job `meldung` | nur wenn der Lauf nach einem Merge auf `main` rot ist | legt das Issue „Prüfung auf main rot“ an oder ergänzt es |
+| `paket.yml` Jobs `teil`, `pruefen`, `tests` (von Hand) | beim Sammel-Release | wie oben, zusätzlich die langsamen Tests (`--langsam`) |
 | `paket.yml` Job `windows` | nur von Hand (Sammel-Release) | Windows-Bau, Selbsttests, Signatur, Update-Test, Setup, Testkanal `update-test` |
-| `paket.yml` Job `produktiv` | nach Patricks Freigabe (Environment `produktiv`) | Release `aktuell`, fester Tag `v0.9.x`, Update-Datei `.rlupdate`, Update-Dateien `update-dateien`, Download |
-| `pruefung.yml` | wöchentlich, von Hand; PRs an der Datenschicht bzw. an Paketlisten | Tests aus `tests/pg_liste.txt` (Datenschicht), `pip-audit` (Paketlisten), Testabdeckung (nur wöchentlich/von Hand) |
+| `paket.yml` Job `auslastung` | nur von Hand (Sammel-Release) | Rohrlaser-Auslastung aus demselben Commit bauen und mit der Kalkulation abgleichen (ohne Veröffentlichung) |
+| `paket.yml` Job `produktiv` | nach Patricks Freigabe: Environment `produktiv` (nur solange das Repo öffentlich ist) oder Start mit `freigabe_lauf` | Release `aktuell`, fester Tag `v0.9.x`, Update-Datei `.rlupdate`, Update-Dateien `update-dateien`, Download |
+| `pruefung.yml` | wöchentlich, von Hand; PRs an Paketlisten | Tests aus `tests/pg_liste.txt` (nur wöchentlich/von Hand, C-2026-006 P1), `pip-audit` (Paketlisten), Testabdeckung (nur wöchentlich/von Hand) |
 | `dependabot.yml` | monatlich | Vorschläge für neue Versionen der GitHub Actions (PRs `dependabot/…`, Merge nur nach Freigabe) |
 | `fenster-windows.yml` | PRs an der Fensterverwaltung | Fensterprobe unter echtem Windows |
 | `auslastung.yml` | nur von Hand | Job `windows` baut und prüft; Job `veroeffentlichen` (Release Auslastung) erst nach Freigabe im Environment `produktiv` |
@@ -86,6 +89,14 @@ Ablauf nach Entscheidung E-04 (Staging vor jedem produktiven Release):
    `v0.9.x` (nie überschrieben, nicht „Latest“), Update-Datei `Rohrlaser-Update.rlupdate`, Update-Dateien
    `update-dateien` und Download `download` im Repository `Rohrlaser-Updates`. Die Programme greifen darauf nicht
    zu; die Firma holt die `.rlupdate`-Datei von Hand und legt sie in den Update-Ordner im Firmennetz.
+
+**Zweiter Freigabeweg** (C-2026-006 P2, Pflicht sobald das Repository privat ist; privat gibt es mit Free/Pro/Team
+keine Required reviewers, deshalb läuft der automatische Weg dann nicht): statt Schritt 5 startet Patrick
+Actions → Paket → Run workflow, Zweig `main`, Kanal `produktiv`, Feld `freigabe_lauf` = ID des geprüften Laufs (Zahl
+aus der Adresse `…/actions/runs/<ID>`). Der Lauf baut nichts, prüft den Bau-Lauf (Paket, von Hand, `main`, Job
+`windows` grün, Commit auf `main`), lädt dessen `Freigabe-Paket` und veröffentlicht es wie Schritt 6. Nur Patricks
+Konto darf so starten. Das Artefakt hält 14 Tage, danach neuer Bau-Lauf. Für Rohrlaser Auslastung gilt dasselbe mit
+Actions → Auslastung → Run workflow und `freigabe_lauf`.
 
 Kanal `test` (auch von anderen Zweigen) bestückt nur `update-test`, ohne Freigabe-Schritt. Solange ein Lauf auf die
 Freigabe wartet, wartet ein neu gestarteter Lauf dahinter.
