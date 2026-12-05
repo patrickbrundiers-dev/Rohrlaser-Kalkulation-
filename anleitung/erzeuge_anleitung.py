@@ -9690,7 +9690,7 @@ def kapitel_fracht(i):
             "ein beschädigter Packplan wird genannt. Bei automatischer Fracht passen der gespeicherte Text und der "
             "Betrag nach jeder Änderung zusammen. Eine <b>Kopie</b> des Angebots übernimmt den Packplan wirksam.",
             "<b>Vertrauensstatus der Fracht</b>: Unter der Fracht im Angebot, hinten in der Staffelspalte "
-            "<i>Fracht</i> (Tooltip mit Grund) und in der Angebotsakte steht, wie belastbar der Betrag ist: "
+            "<i>Fracht</i> (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie belastbar der Betrag ist: "
             "<b>Vertragspreis</b> (Kundentarif oder Rahmenvertrag), <b>Berechnet</b> (Standard- oder Sondertarif), "
             "<b>Richtwert</b> (Richtwert- oder Beispieltarif, kein Speditionsangebot), <b>Unvollständig</b> (Fehler, "
             "Gewicht oder Maße fehlen, Packplan passt nicht zu den Stückzahlen des Angebots oder ist beschädigt) und "
