@@ -23,7 +23,8 @@ ist. Ist der Runner aus oder kaputt: Variable löschen, dann läuft alles wieder
 - Eigene Linux-VM, **nicht im Firmennetz**: eigener Cloud-Server (z. B. 8 Kerne, 16 GB RAM, 100 GB SSD) oder eigenes
   VLAN ohne Route zu Firmen-PCs, Server, PROfirst/PPEASE und Netzlaufwerken.
 - Ubuntu Server 24.04, automatische Sicherheitsupdates an, kein anderer Dienst, kein Konto außer dem Admin.
-- Firewall: eingehend nichts außer SSH vom Admin; ausgehend nur HTTPS/HTTP zu `github.com`, `*.githubusercontent.com`,
+- Firewall: eingehend nichts außer SSH vom Admin; ausgehend nur HTTPS/HTTP zu `github.com`, `api.github.com` (Anmelde-Code im Skript),
+  `*.githubusercontent.com`,
   `*.actions.githubusercontent.com`, `*.blob.core.windows.net` (Artefakte/Cache), Ubuntu-Spiegel und PyPI.
 - Docker Engine aus dem Ubuntu-Paket (`sudo apt install docker.io`).
 
