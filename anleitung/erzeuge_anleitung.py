@@ -17285,6 +17285,9 @@ def kapitel_frachtkosten(i):
                           "<b>nie Rohr in Rohr.</b>"],
         ["Volle Lagen", "eine neue Lage kommt nur auf eine komplett volle Lage; eine angefangene Lage wird mit "
                         "anderen Profilen aufgefüllt, sonst bleibt sie oben"],
+        ["Teile ohne Maße", "Profil ohne Querschnittsmaße oder Schweißbaugruppe ohne Abmessungen: gepackt nur nach "
+                            "Gewicht (Hinweis), der Ladungsträger richtet sich aber nach der bekannten Länge (bei einer "
+                            "Baugruppe das längste Einzelteil): zu lang für Gitterbox oder Palette -> Langgut"],
         ["Grundwerkstoff", "je Packstück nur ein Grundwerkstoff: Stahl zu Stahl, Edelstahl zu Edelstahl, Aluminium "
                            "zu Aluminium"],
         ["Gewicht und Höhe", "Nutzlast bzw. max. Brutto und max. Gesamthöhe je Packstück; eine schwere Lage wird geteilt"],
