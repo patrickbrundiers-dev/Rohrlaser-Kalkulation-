@@ -64,7 +64,7 @@ jobs:
   # ein Job für STEP-Referenz, ruff, Abnahme und Bedienungsanleitung. Der Job „tests“ fasst zusammen: nur grün, wenn
   # alle Teile grün sind (er ist der Pflicht-Check für das Mergen).
   teil:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}   # C-2026-006 P4: eigener Runner nur im privaten Repo
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && !inputs.freigabe_lauf
     timeout-minutes: 30            # ein hängender Test soll nicht bis zu 6 Stunden Minuten verbrauchen
     strategy:
@@ -142,7 +142,7 @@ jobs:
           fi
 
   pruefen:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}   # C-2026-006 P4: eigener Runner nur im privaten Repo
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && !inputs.freigabe_lauf
     timeout-minutes: 30
     steps:
