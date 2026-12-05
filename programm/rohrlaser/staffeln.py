@@ -121,8 +121,13 @@ STUFE_KOPF_KLASSE = {f.name: NUMMER if f.name == "nummer" else GEMEINSAM if f.na
 # eigene Felder, die schon eine Spalte in staffel_stufen haben (gleiche Bedeutung wie im Angebot)
 SPALTEN_EIGEN = tuple(n for n in EINSTELLUNG_FELD if STUFE_KOPF_KLASSE.get(n) == EIGEN and n not in ("rabatt", "bemerkung"))
 KOPF_JSON = tuple(n for n, k in STUFE_KOPF_KLASSE.items() if k == EIGEN and n not in SPALTEN_EIGEN)
-# eigene Felder ohne Einfluss auf Preis und Schnittplan (nur Text im Angebot): nicht in der Prüfsumme der Mengenläufe
-OHNE_RECHNUNG = ("bemerkung", "kundenreferenz", "projekt", "lieferzeit_art", "lieferzeit_wert", "lieferzeit_zusatz",
+# Weitere Werte im JSON der Stufe, die kein Feld des Angebotskopfs sind (C-2026-005 P4, Entscheidung E6): IDs der
+# allgemeinen Zusatzarbeiten des Hauptangebots, die im Einzelangebot der Stufe NICHT stehen (leer = alle wie Hauptangebot)
+ZUSATZ_AUS = "zusatz_aus"
+JSON_FELDER = KOPF_JSON + (ZUSATZ_AUS,)
+# eigene Felder ohne Einfluss auf Preis und Schnittplan (nur Text im Angebot): nicht in der Prüfsumme der Mengenläufe.
+# Allgemeine Zusatzarbeiten laufen nicht in der Staffel (zusatz_global.ohne), nur im Einzelangebot als eigene Zeilen
+OHNE_RECHNUNG = (ZUSATZ_AUS, "bemerkung", "kundenreferenz", "projekt", "lieferzeit_art", "lieferzeit_wert", "lieferzeit_zusatz",
                  "bearbeiter", "teilbestell_vorbehalt", "englisch", "kunde_ansprech_uid", "kunde_ansprech", "liefer_uid",
                  "lieferadresse", "skonto_tage")
 # Verwaltung der Stufe als Einzelangebot (Schema 111): Werte, Vorlage, Kennung, Status, Versand. Die Sperre gegen
@@ -148,15 +153,15 @@ def kopf_werte(stufe):
             roh = {}
     if not isinstance(roh, dict):
         return {}
-    return {n: w for n, w in roh.items() if n in KOPF_JSON and w is not None and w != ""}
+    return {n: w for n, w in roh.items() if n in JSON_FELDER and w is not None and w != "" and w != []}
 
 
 def kopf_werte_text(werte):
     """{Feld: Wert} als gespeicherter JSON-Text (leere Werte weg, unbekannte Felder: KeyError); None = keine Werte."""
-    fremd = [n for n in werte or {} if n not in KOPF_JSON]
+    fremd = [n for n in werte or {} if n not in JSON_FELDER]
     if fremd:
         raise KeyError(", ".join(sorted(fremd)))
-    w = {n: v for n, v in (werte or {}).items() if v is not None and v != ""}
+    w = {n: v for n, v in (werte or {}).items() if v is not None and v != "" and v != []}
     return json.dumps(w, ensure_ascii=False, sort_keys=True) if w else None
 
 
@@ -259,7 +264,7 @@ def zuruecksetzen_werte(stufe, felder=None):
     {Feld: None}); felder=None = alle eigenen Felder."""
     alle = stufe_werte(stufe)
     wahl = set(alle) if felder is None else set(felder) & set(alle)
-    return ({n: None for n in wahl if n in SPALTEN_EIGEN}, {n: None for n in wahl if n in KOPF_JSON})
+    return ({n: None for n in wahl if n in SPALTEN_EIGEN}, {n: None for n in wahl if n in JSON_FELDER})
 
 
 def nummer_der_stufe(nummer, kennung):
@@ -671,15 +676,33 @@ def stufe_kopf(kopf, stufe):
     if isinstance(w, (int, float)) and not isinstance(w, bool) and stufe.get("schluessel") is None:
         k2["skonto"] = w
     if stufe and stufe.get("schluessel") is None:       # C-2026-005: übrige eigene Felder der Stufe (JSON)
-        k2.update(kopf_werte(stufe))
+        k2.update({n: w for n, w in kopf_werte(stufe).items() if n in KOPF_JSON})
     return k2
 
 
 def stufe_kontext(kopf, stufe):
-    """Vollständiger Angebotskopf der Stufe (C-2026-005): Hauptangebot, darüber alle individuellen Werte der Stufe
-    (Spalten und JSON); gemeinsame Felder und die Nummer bleiben die des Hauptangebots. Gleicher Rechenweg wie
-    stufe_kopf, nur unter dem Namen des Konzepts."""
-    return stufe_kopf(kopf, stufe)
+    """Vollständiger Angebotskopf der Stufe als Einzelangebot (C-2026-005): Hauptangebot, darüber alle individuellen
+    Werte der Stufe (Spalten und JSON); gemeinsame Felder und die Nummer bleiben die des Hauptangebots. Rechnet wie
+    stufe_kopf; dazu nur die allgemeinen Zusatzarbeiten, die im Einzelangebot der Stufe stehen (E6)."""
+    k2 = stufe_kopf(kopf, stufe)
+    if stufe and stufe.get("schluessel") is None and kopf_werte(stufe).get(ZUSATZ_AUS):
+        z = dict(zusatz_global._zusatz(kopf))
+        z[zusatz_global.SCHLUESSEL] = stufe_zusatz(kopf, stufe)
+        k2["zusatz"] = z
+    return k2
+
+
+def stufe_zusatz(kopf, stufe):
+    """Allgemeine Zusatzarbeiten im Einzelangebot der Stufe: die des Hauptangebots ohne die abgewählten (E6)."""
+    aus = set(kopf_werte(stufe or {}).get(ZUSATZ_AUS) or [])
+    return [e for e in zusatz_global.liste(kopf) if e.get("id") not in aus]
+
+
+def stufe_zusatz_zeilen(kopf, stufe, basis_netto):
+    """Gerechnete Zeilen der allgemeinen Zusatzarbeiten im Einzelangebot der Stufe (zusatz_global.zeilen) und ihre
+    Summe: ([Zeile], Summe €). basis_netto = Netto der Positionen der Stufe (für %-Einträge)."""
+    z = zusatz_global.zeilen(stufe_zusatz(kopf, stufe), basis_netto or 0)
+    return z, round(sum(r["gesamt"] for r in z), 2)
 
 
 def stufe_einst(kopf, stufe, einst):

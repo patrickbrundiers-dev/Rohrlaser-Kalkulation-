@@ -195,6 +195,9 @@ def eigene_werte(st):
         f = KOPF_FELD.get(name)
         if f is not None and name not in ("kunde_ansprech_uid", "liefer_uid", "fracht_sendung"):
             teile.append(f"{f.titel.split(' [')[0]}: {wert_text(f, w)}")
+    aus = staffeln.kopf_werte(st).get(staffeln.ZUSATZ_AUS)
+    if aus:
+        teile.append(f"ohne {len(aus)} allgemeine Zusatzarbeit{'en' if len(aus) > 1 else ''}")
     return ", ".join(teile)
 
 
@@ -599,6 +602,11 @@ class StufeDialog(QDialog):
                  f"Gewinn {_z(summe['gewinn'])} €", f"<b>Netto gesamt {_z(summe['netto'])} €</b>"]
         if len(werte) == 1 and len(marge) == 1:
             teile.append(f"Marge {_pct(marge[0])}")
+        # C-2026-005 P4 (E6): allgemeine Zusatzarbeiten stehen im Einzelangebot als eigene Zeilen
+        z, zs = staffeln.stufe_zusatz_zeilen(self.s.s.kopf, self.stufe, summe["netto"])
+        if z:
+            teile.append(f"Einzelangebot zzgl. {len(z)} allgemeine Zusatzarbeit{'en' if len(z) > 1 else ''} "
+                         f"{_z(zs)} € = <b>{_z(summe['netto'] + zs)} €</b>")
         if proben:
             teile.append(" · ".join(sorted(proben)))
         self.summenzeile.setText(" · ".join(teile))

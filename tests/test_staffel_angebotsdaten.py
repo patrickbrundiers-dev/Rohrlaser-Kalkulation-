@@ -71,7 +71,7 @@ kopf = s.kopf
 assert ds.felder["stange"].placeholderText() == f"{sad.wert_text(sad.KOPF_FELD['stange'], kopf['stange'])} (Hauptangebot)"
 assert ds.felder["englisch"].currentIndex() == 0 and ds.felder["englisch"].currentText().startswith("wie Hauptangebot")
 assert all(not w._beschriftung.font().bold() for w in ds.felder.values())
-assert ds.werte() == {n: None for n in sad.FELDER}
+assert ds.werte() == dict({n: None for n in sad.FELDER}, **{staffeln.ZUSATZ_AUS: None})
 ok("leere Felder: Wert des Hauptangebots grau bzw. „wie Hauptangebot: …“, nichts fett")
 
 # ------------------------------------------------------------------ 3/4 speichern, fett, Preis
