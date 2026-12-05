@@ -1,5 +1,7 @@
 # Performanceanalyse
 
+> **Historischer Bericht** (gekennzeichnet am 05.12.2026, A-2026-010, Befund A9-11): Stand 17.11.2026, `main` ba3cdc2, Version 0.9.372, Schema 93 (Nachträge bis 0.9.382). Er beschreibt nicht den aktuellen Stand; spätere Prüfungen und Korrekturen stehen in [A-2026-010 Befundregister](../entwicklung/KI_BERICHTE/ANALYSEN/A-2026-010_Befundregister.md) und den neueren Berichten dieses Ordners.
+
 Stand 17.11.2026, `main` ba3cdc2 (0.9.372). Gemessen im Linux-Container der Prüfung (4 Kerne, 15 GB, Qt offscreen,
 Python 3.13), nicht auf einem Werkstatt-PC; Werte unter Windows sind erfahrungsgemäß etwas höher. Erzeugte
 Testdaten, keine Kundendaten.
