@@ -1,7 +1,7 @@
 # K-2026-007 Alternativpositionen – Bestandsaufnahme, Architektur und Plan (C-2026-007, Phase 0)
 
 Stand: 05.12.2026, `main` = ddd1fcf (0.9.655-Reihe, Schema 110 auf `main`, 111 in #824). Nur Doku, kein Code.
-Freigabe offen: Entscheidungen E1–E10 (Abschnitt 9).
+Freigegeben 05.12.2026 18:21 UTC: alle Empfehlungen (E1a–E10a), Pakete P1–P6.
 
 ## 1. Kurzfassung
 

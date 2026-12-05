@@ -8,7 +8,7 @@
 | Erstellt von / am | Patrick (Entwicklungsauftrag im Projekt-Thread) / 05.12.2026, übertragen von Claude |
 | Verantwortlicher Entwickler | Claude |
 | Risikostufe | hoch (Datenbankschema, Kalkulation, Angebotssumme, PDF) |
-| Freigabestatus | offen – Plan und Entscheidungen E1–E10 warten auf Patricks Freigabe |
+| Freigabestatus | freigegeben von Patrick am 05.12.2026 („Alle Empfehlungen freigeben“: E1a–E10a, Pakete P1–P6) |
 
 ## 1. Ziel
 
