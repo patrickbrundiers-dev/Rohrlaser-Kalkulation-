@@ -16,17 +16,23 @@ name: Auslastung
 
 on:
   workflow_dispatch:
+    inputs:
+      freigabe_lauf:
+        description: "Nur veröffentlichen: Lauf-ID eines fertigen Auslastung-Laufs auf main (…/actions/runs/<ID>). Leer = normal bauen"
+        type: string
+        default: ""
 
 permissions:
   contents: read      # Vorgabe; nur der Job veroeffentlichen darf Releases schreiben
 
 concurrency:
-  group: auslastung-${{ github.ref }}
+  group: auslastung-${{ inputs.freigabe_lauf && 'freigabe' || github.ref }}
   cancel-in-progress: false
 
 jobs:
   windows:
     runs-on: windows-latest
+    if: inputs.freigabe_lauf == ''
     timeout-minutes: 30
     outputs:
       version: ${{ steps.paket.outputs.version }}
@@ -182,23 +188,77 @@ jobs:
             update_dateien
           retention-days: 14
 
-  # Veröffentlichen nur von main und erst nach Patricks Freigabe (Environment produktiv, Entscheidung E-04)
+  # Veröffentlichen nur von main und erst nach Patricks Freigabe (Environment produktiv, Entscheidung E-04).
+  # Zweiter Freigabeweg wie in paket.yml (C-2026-006 P2): Patrick startet den Workflow mit „freigabe_lauf“ = ID eines
+  # fertigen Laufs; dann wird nichts gebaut, sondern genau dessen Artefakt veröffentlicht. Der automatische Weg nach
+  # dem Job windows läuft nur, solange das Repository öffentlich ist (privat gibt es keine Required reviewers).
   veroeffentlichen:
     runs-on: ubuntu-24.04
     needs: [windows]
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      always() && github.ref == 'refs/heads/main'
+      && ((inputs.freigabe_lauf != '' && github.triggering_actor == github.repository_owner)
+      || (inputs.freigabe_lauf == '' && needs.windows.result == 'success' && !github.event.repository.private))
     environment: produktiv
     timeout-minutes: 20
     permissions:
       contents: write
+      actions: read           # Artefakt eines anderen Laufs laden (freigabe_lauf)
     env:
       UPDATE_REPO: patrickbrundiers-dev/Rohrlaser-Updates     # muss zu UPDATE_REPO in programm/rohrlaser/update.py passen
       UPDATE_TAG: auslastung-dateien                          # muss zu TAG in programm/rl_auslastung/aktualisierung.py passen
-      RLA_STAND: ${{ github.run_number }}
+      # RLA_STAND, RLA_COMMIT und RLA_VERSION setzt der Schritt „Stand festlegen“
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Stand festlegen (bei freigabe_lauf Bau-Lauf prüfen)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: ${{ inputs.freigabe_lauf }}
+          STARTER: ${{ github.triggering_actor }}
+          BESITZER: ${{ github.repository_owner }}
+          STAND: ${{ github.run_number }}
+          COMMIT: ${{ github.sha }}
+          VERSION: ${{ needs.windows.outputs.version }}
+        run: |
+          if (-not $env:LAUF) {
+            "RLA_STAND=$env:STAND" >> $env:GITHUB_ENV
+            "RLA_COMMIT=$env:COMMIT" >> $env:GITHUB_ENV
+            "RLA_VERSION=$env:VERSION" >> $env:GITHUB_ENV
+            exit 0
+          }
+          if ($env:STARTER -ne $env:BESITZER) { throw "Nur $env:BESITZER darf veröffentlichen (gestartet von $env:STARTER)" }
+          if ($env:LAUF -notmatch '^\d+$') { throw "freigabe_lauf muss die Lauf-ID (nur Ziffern) sein, nicht '$env:LAUF'" }
+          $lauf = gh api "repos/${{ github.repository }}/actions/runs/$env:LAUF" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $lauf) { throw "Lauf $env:LAUF nicht gefunden" }
+          if (($lauf.path -replace "@.*$", "") -ne ".github/workflows/auslastung.yml" -or $lauf.head_branch -ne "main") {
+            throw "Lauf $env:LAUF ist kein Auslastung-Lauf auf main ($($lauf.path), $($lauf.head_branch))"
+          }
+          $jobs = gh api "repos/${{ github.repository }}/actions/runs/$env:LAUF/jobs?per_page=100" | ConvertFrom-Json
+          $win = @($jobs.jobs | Where-Object { $_.name -eq "windows" })
+          if ($win.Count -ne 1 -or $win[0].conclusion -ne "success") { throw "Job windows im Lauf $env:LAUF ist nicht grün" }
+          git merge-base --is-ancestor $lauf.head_sha origin/main
+          if ($LASTEXITCODE -ne 0) { throw "Commit $($lauf.head_sha) liegt nicht auf main" }
+          $kopf = git show "$($lauf.head_sha):programm/rl_auslastung/__init__.py"
+          $version = ([regex]::Match(($kopf -join "`n"), '(?m)^VERSION = "([^"]+)"')).Groups[1].Value
+          if (-not $version) { throw "Version der Auslastung im Commit $($lauf.head_sha) nicht gefunden" }
+          "RLA_STAND=$($lauf.run_number)" >> $env:GITHUB_ENV
+          "RLA_COMMIT=$($lauf.head_sha)" >> $env:GITHUB_ENV
+          "RLA_VERSION=$version" >> $env:GITHUB_ENV
+          "Bau-Lauf $env:LAUF: Version $version, Stand $($lauf.run_number), Commit $($lauf.head_sha), Job windows grün"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: inputs.freigabe_lauf == ''
         with:
           name: Auslastung-Veroeffentlichung
+      - name: Artefakt des Bau-Laufs laden (nur freigabe_lauf)
+        if: inputs.freigabe_lauf != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Auslastung-Veroeffentlichung
+          run-id: ${{ inputs.freigabe_lauf }}
+          github-token: ${{ github.token }}
       - name: Prüfsummen der freigegebenen Dateien prüfen
         shell: pwsh
         run: |
@@ -211,9 +271,9 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: auslastung
-          name: Rohrlaser Auslastung ${{ needs.windows.outputs.version }}
+          name: Rohrlaser Auslastung ${{ env.RLA_VERSION }}
           body: |
-            Rohrlaser Auslastung ${{ needs.windows.outputs.version }}, Stand ${{ github.run_number }} (${{ github.sha }}).
+            Rohrlaser Auslastung ${{ env.RLA_VERSION }}, Stand ${{ env.RLA_STAND }} (${{ env.RLA_COMMIT }}).
             Eigenes Programm zur Maschinenauslastung, läuft ohne die Kalkulation.
             Rohrlaser-Auslastung.zip entpacken und Rohrlaser-Auslastung.exe starten. Die Datenbank legt das Programm im
             Ordner Daten daneben an; für mehrere Plätze unter Einstellungen einen gemeinsamen Ordner wählen.
