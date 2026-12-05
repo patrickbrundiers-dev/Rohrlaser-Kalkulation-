@@ -544,6 +544,12 @@ class AusgabeMixin:
                 bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))
             except Exception:       # nie am PDF scheitern: die Position fehlt dann in der Liste
                 protokoll.warnung("Kalkulations-PDF: Bearbeitungsliste einer Position übersprungen")
+        # Vertrauensstatus der Fracht wie im Angebot: mit Positionen (Gewicht, Maße, Packplan), C-2026-004 P2
+        from . import fracht_angebot
+        from .angebot import aktiv as position_aktiv
+        werte = [rechnen.position_werte(p, self.kopf, self.k, self.tabellen) if position_aktiv(p) else None
+                 for p in self.positionen]
+        summen = dict(summen, fracht_status=fracht_angebot.vertrauen(self.kopf, self.positionen, werte))
         return self._schreiben("Kalkulation", self._ziel("Kalkulation", ".pdf"),
                                lambda p: pdf.kalkulation_pdf(p, self.kopf, zeilen, summen, self.einst, aktuell,
                                                              material, muster, self.k.profile,
