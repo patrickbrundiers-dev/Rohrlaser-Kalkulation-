@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.659", "<b>Fracht: Vertrauensstatus je Betrag</b> (C-2026-004 P2, Patrick 05.12.): Unter der Fracht im "
+                "Angebot, am Ende der Staffelspalte Fracht (Tooltip mit Grund) und in der Angebotsakte steht, wie "
+                "belastbar der Betrag ist: Vertragspreis (Kundentarif, Rahmenvertrag), Berechnet (Standard- oder "
+                "Sondertarif), Richtwert (Richtwert- oder Beispieltarif), Unvollständig (Fehler, Gewicht oder Maße "
+                "fehlen, Packplan passt nicht oder ist beschädigt) oder Manuell bestätigt (Betrag von Hand, Korrektur "
+                "mit Begründung) [[pack_rechner]]",
+                "Fracht: Status Vertragspreis/Berechnet/Richtwert/Unvollständig/Manuell bestätigt"],
     ["0.9.658", "<b>Fracht: ein Weg für Angebot, Staffel, Rechner und Palettenschein</b> (C-2026-004 P1, Patrick "
                 "05.12.): Fracht berechnen …, die automatische Fracht und jede Staffelmenge nehmen den eingestellten "
                 "Standard-Ladungsträger (Betriebsstandard) vor einer günstigeren Ladung; die günstigere steht als "

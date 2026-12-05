@@ -272,6 +272,74 @@ def traeger_der_fracht(d, lht_zeilen, lg_id=None):
     return next((x.get("lht_id") for x in lht if x.get("lht_id") in ids and x.get("lht_id") != lg_id), None)
 
 
+# Vertrauensstatus eines Frachtbetrags (C-2026-004 P2, Freigabe Patrick 05.12.2026): wie belastbar ist die Zahl?
+VERTRAGSPREIS, BERECHNET_STATUS, RICHTWERT_STATUS = "Vertragspreis", "Berechnet", "Richtwert"
+UNVOLLSTAENDIG, BESTAETIGT_STATUS = "Unvollständig", "Manuell bestätigt"
+STATUS_FARBE = {VERTRAGSPREIS: "#1A7F37", BERECHNET_STATUS: "#1F4E79", RICHTWERT_STATUS: "#7A5A00",
+                UNVOLLSTAENDIG: "#B42318", BESTAETIGT_STATUS: "#5B3E99"}
+
+
+def tarif_status(snap):
+    """(Status, Grund) nach dem Tarif der Tarifkopie: Beispiel- oder Richtwerttarif -> Richtwert, Kundentarif oder
+    Rahmenvertrag -> Vertragspreis, sonst Berechnet (Sondertarif, Standardtarif)."""
+    t = (snap or {}).get("tarif") or {}
+    kennung = f"{t.get('tarif_id') or ''} {t.get('bemerkung') or ''}"
+    name = t.get("bezeichnung") or t.get("tarif_id") or "Tarif"
+    if "BEISPIEL" in kennung or "RICHTWERT" in kennung:
+        return RICHTWERT_STATUS, f"{name}: Richtwert, kein Speditionsangebot"
+    if t.get("kundennr") or t.get("tarifart") in ("Kundentarif", "Rahmenvertrag"):
+        return VERTRAGSPREIS, f"{name} ({'Kundentarif' if t.get('kundennr') else t.get('tarifart')})"
+    return BERECHNET_STATUS, f"{name} ({t.get('tarifart') or 'Standardtarif'})"
+
+
+def vertrauen(kopf, positionen=None, werte=None, stufe=False, snap=None):
+    """Vertrauensstatus der Fracht (C-2026-004 P2): dict(status, grund) oder None (keine Fracht, unfrei, im Preis).
+    Vorrang: Unvollständig (Fehler, Gewicht oder Maße fehlen, Packplan veraltet/beschädigt) vor Manuell bestätigt
+    (von Hand eingetragen oder Korrektur mit Begründung) vor dem Tarif (Richtwert, Vertragspreis, Berechnet).
+    stufe=True: eine Staffelmenge, für die der Packplan des Angebots nicht gilt, ist normal (automatische Packung).
+    snap: Tarifkopie, mit der gerechnet wurde (Staffel: ggf. die der anderen Versandart)."""
+    m = modus(kopf)
+    if m == MANUELL:
+        return dict(status=BESTAETIGT_STATUS, grund="Betrag von Hand eingetragen") if wirksam(kopf) else None
+    if m != BERECHNET:
+        return None
+    d = daten(kopf)
+    if d and not d.get("snapshot") and d.get("gesamt") == 0:       # Lieferbedingung ohne Fracht
+        return None
+    if not d or d.get("fehler") or not d.get("snapshot"):
+        return dict(status=UNVOLLSTAENDIG, grund=(d or {}).get("fehler") or "Fracht nicht berechnet")
+    fehlt = []
+    if positionen is not None and werte is not None:
+        _, _, ohne_gewicht = ware(positionen, werte)
+        if ohne_gewicht:
+            fehlt.append(f"Gewicht fehlt bei Pos. {', '.join(ohne_gewicht)}")
+        plan, _, grund_plan = packplan_der(d, positionen, werte)
+        ohne_masse = [str(x.get("pos") or "?") for x in paletten.packstuecke(positionen, werte)
+                      if not x.get("masse") and x.get("stueck")]
+        if ohne_masse and plan is None:
+            fehlt.append(f"Maße fehlen bei Pos. {', '.join(ohne_masse[:5])}"
+                         f"{' …' if len(ohne_masse) > 5 else ''}: nur nach Gewicht gepackt")
+        g = plan_nicht_genutzt(d, positionen, werte, grund_plan) if plan is None else ""
+        if g and not (stufe and g.endswith("andere Stückzahlen")):
+            fehlt.append(g)
+    if fehlt:
+        return dict(status=UNVOLLSTAENDIG, grund="; ".join(fehlt))
+    k = korrektur(d)
+    if k:
+        return dict(status=BESTAETIGT_STATUS, grund=f"Korrektur von Hand: {k['begruendung']}")
+    st, grund = tarif_status(snap or d["snapshot"])
+    return dict(status=st, grund=grund)
+
+
+def status_html(v):
+    """'<b style=…>Status: Berechnet</b> – Grund' für Anzeigen; '' ohne Status."""
+    if not v:
+        return ""
+    import html
+    return (f"<b style='color:{STATUS_FARBE.get(v['status'], '#333')}'>Status: {html.escape(v['status'])}</b>"
+            + (f" – {html.escape(v['grund'])}" if v.get("grund") else ""))
+
+
 def _baugruppen_traeger(positionen, werte):
     """Mit Schweißbaugruppe im Angebot: {Index: (Stück, Gewicht je Stück oder None, Packmaße (l, b, h) oder None)} der
     Positionen, die Fracht tragen
@@ -487,9 +555,10 @@ def sendung_der_menge(d, netto, max_laenge, positionen=None, werte=None):
 
 def stufe_details(kopf, positionen, werte):
     """Fracht einer Mengenstufe (positionen mit den Stückzahlen der Stufe) mit Angaben für die Anzeige (F3):
-    dict(betrag oder None, text, fehler, ladung z. B. '2 × EUR', versand 'Paket'/'Palette'/'', brutto kg)."""
+    dict(betrag oder None, text, fehler, ladung z. B. '2 × EUR', versand 'Paket'/'Palette'/'', brutto kg, status
+    (Vertrauensstatus dict(status, grund) oder None, C-2026-004 P2))."""
     from . import fracht
-    out = dict(betrag=None, text="", fehler="", ladung="", versand="", brutto=None)
+    out = dict(betrag=None, text="", fehler="", ladung="", versand="", brutto=None, status=None)
     if modus(kopf) != BERECHNET:
         return dict(out, betrag=wirksam(kopf))
     d = daten(kopf)
@@ -518,7 +587,8 @@ def stufe_details(kopf, positionen, werte):
     if k:                         # Korrektur von Hand mit Begründung (26.11.2026), je Sendung
         betrag = round(max(0.0, betrag + k["betrag"]), 2)
         text += f", Korrektur {fracht.euro(k['betrag'])} ({k['begruendung']})"
-    return dict(out, betrag=betrag, text=text, ladung=lht, versand=versand, brutto=g.get("brutto"))
+    return dict(out, betrag=betrag, text=text, ladung=lht, versand=versand, brutto=g.get("brutto"),
+                status=vertrauen(kopf, positionen, werte, stufe=True, snap=snap))
 
 
 def korrektur(d):
