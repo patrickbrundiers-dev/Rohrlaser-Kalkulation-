@@ -59,7 +59,7 @@ from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VO
                          beispieldaten, kategorie_raten, kontext_aus, OFFENE_PROFILE, ALTE_BEISPIEL_WERKSTOFFE)
 db_verbindung.zaehler = diagnose.db_zugriff        # Diagnose: Datenbank-Anweisungen zählen (Stabilität 18.11.2026)
 
-SCHEMA_VERSION = 111    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
+SCHEMA_VERSION = 112    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
                         # 16: Frachtkosten (Tabellen fracht_*, Historie)
                         # 17: Zukaufartikel (neue Tabellen zukauf_*, Spalte positionen.zukauf)
                         # 18: festgeschriebene Materialpreise und Schneiddaten je Angebot (Spalte angebote.preisbasis)
@@ -246,6 +246,9 @@ SCHEMA_VERSION = 111    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         # 111: Staffel als Einzelangebot (04.12.2026, C-2026-005 P1): staffel_stufen.kopf (JSON der
                         #      übrigen Angebotswerte der Stufe), kopf_vorlage, kennung, status, versand, geaendert;
                         #      nur neue Spalten, leer = wie bisher (Stufen rechnen unverändert)
+                        # 112: Alternativpositionen (05.12.2026, C-2026-007 P1): positionen.alt_gruppe, alt_kennung,
+                        #      alt_status, alt_titel, alt_protokoll, alt_ergebnis; nur neue Spalten, leer = wie bisher.
+                        #      Die Nummer verhindert, dass ältere Programme Alternativen als Positionen rechnen.
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)
 UMBENANNT_SPALTEN = (("positionen", "auftrag_id", "angebot_id"), ("step_protokoll", "auftrag_id", "angebot_id"),
@@ -2891,7 +2894,7 @@ class Datenbank:
                "a.nachkalkulation IS NOT NULL AS nachkalkuliert, a.nachkalkulation AS _nk, a.vk_netto, a.vk_gewinn, a.gewinn, a.kundenreferenz, a.stand, a.vorgang, a.vk_am, a.bearbeiter, a.fremd, a.ersetzt_durch, a.auftragsnr, a.liefertermin, a.liefertermin_frei_haus, a.versand AS _versand, a.zusatz AS _zusatz, "
                + ("(a.datum >= ? OR a.geaendert >= ?) AS _im_zeitraum, a.palettenschein AS _schein, " if zeitraum else "")
                + "COUNT(p.id) AS positionen, COALESCE(SUM(p.stueck), 0) AS teile FROM angebote a "
-               "LEFT JOIN positionen p ON p.angebot_id = a.id")
+               "LEFT JOIN positionen p ON p.angebot_id = a.id AND p.alt_kennung IS NULL")  # ohne Alternativen (C-2026-007)
         werte = [seit, seit] if zeitraum else []
         if suche:
             # ohne Groß-/Kleinschreibung (Patrick 20.11.2026; LIKE unterscheidet sie in PostgreSQL)
