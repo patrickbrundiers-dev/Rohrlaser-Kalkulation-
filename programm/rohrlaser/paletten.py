@@ -832,6 +832,35 @@ def guenstigste(positionen, werte, lht_zeilen, std_id, lg_id, einst, preis, pake
     return out
 
 
+def standard_zuerst(liste, std_id):
+    """Betriebsstandard vor der günstigsten Ladung (D-3, Patrick 05.12.2026, C-2026-004 P1). liste: Varianten wie
+    guenstigste bzw. fracht_angebot._varianten (günstigste zuerst; dict mit std_id, gesamt, paket, optional haupt und
+    zu_viele). Gibt es eine Palettenvariante mit dem eingestellten Standard-Ladungsträger (lange Teile auf Langgut),
+    kommt sie nach vorn; Paket oder Palette entscheidet weiter der Preis (F1, Patrick 17.11.2026). Ohne Standard,
+    ohne Preis oder wenn der Standard nicht tragen kann: Reihenfolge unverändert.
+    Ergebnis: (Liste mit der gewählten Variante zuerst, günstigere Variante oder None)."""
+    mit = [x for x in liste if x.get("gesamt") is not None and not x.get("zu_viele")]
+    std = [x for x in mit if not x.get("paket") and std_id and x.get("std_id") == std_id]
+    if not std:
+        return list(liste), None
+    wahl = next((x for x in std if x.get("haupt", True)), std[0])
+    paket = next((x for x in mit if x.get("paket")), None)
+    if paket is not None and round(paket["gesamt"], 2) < round(wahl["gesamt"], 2):
+        wahl = paket
+    billiger = mit[0] if mit[0] is not wahl and round(mit[0]["gesamt"], 2) < round(wahl["gesamt"], 2) else None
+    return [wahl] + [x for x in liste if x is not wahl], billiger
+
+
+def guenstiger_text(billiger, euro):
+    """Hinweis zur günstigeren, nicht gewählten Variante (D-3): z. B. 'Betriebsstandard gewählt; 1 × EUR wäre
+    155,00 € (günstiger)'. euro: Formatierer (fracht.euro)."""
+    if not billiger:
+        return ""
+    lht = ", ".join(f"{t['anzahl']} × {t['lht_id']}" for t in billiger.get("lht") or ())
+    return (f"Betriebsstandard gewählt; {'Paket ' if billiger.get('paket') else ''}{lht or billiger.get('std_id')} "
+            f"wäre {euro(billiger['gesamt'])} (günstiger)")
+
+
 def karton_varianten(positionen, werte, lht_zeilen, einst, preis):
     """Paketversand: jede Kartongröße allein, nur wenn alle Teile mit Maßen und Gewicht hineinpassen (ohne Langgut).
     preis([{lht_id, anzahl}]) -> € oder None. Ergebnis: Liste wie guenstigste (paket=True), unsortiert."""
