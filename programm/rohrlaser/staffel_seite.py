@@ -525,15 +525,17 @@ class StufeDialog(QDialog):
         return self._koppeln(None)
 
     def _alle_felder(self):
-        """Eingaben der Reiter Einstellungen und Angebotsdaten (P3), {Feld: Widget}."""
-        out = dict(self.felder)
+        """Eingaben der Reiter Einstellungen ("e") und Angebotsdaten ("d", P3) als {(Reiter, Feld): Widget}. Getrennt
+        nach Reiter, weil rabatt und bemerkung in beiden vorkommen (Spalte „Rabatt erlaubt“/Notiz der Stufe bzw.
+        Rabatt %/Angebotsbemerkung im JSON; Codex-Befund #832)."""
+        out = {("e", n): w for n, w in self.felder.items()}
         ds = getattr(self, "daten_seite", None)
         if ds is not None:
-            out.update(ds.felder)
+            out.update({("d", n): w for n, w in ds.felder.items()})
         return out
 
     def _eingaben(self):
-        """Aktuelle (auch noch nicht gespeicherte) Eingaben der Felder: {Feld: Text bzw. Auswahl}."""
+        """Aktuelle (auch noch nicht gespeicherte) Eingaben: {(Reiter, Feld): Text bzw. Auswahl}."""
         return {n: (w.currentIndex() if isinstance(w, QComboBox) else w.text()) for n, w in self._alle_felder().items()}
 
     def _eingaben_setzen(self, werte):
@@ -545,11 +547,19 @@ class StufeDialog(QDialog):
             elif w is not None:
                 w.setText(v)
 
+    @staticmethod
+    def _wird_gekoppelt(schluessel, felder):
+        """Gehört die Eingabe (Reiter, Feld) zu den gekoppelten Feldern? Im Reiter Einstellungen nur die Spalten der
+        Stufe (rabatt/bemerkung dort sind Spalten ohne Kopplung; gleichnamige Felder meinen das JSON)."""
+        reiter, n = schluessel
+        return n in felder and (reiter == "d" or n in staffeln.SPALTEN_EIGEN)
+
     def _koppeln(self, felder):
         """Felder wieder an das Hauptangebot koppeln (None = alle). Mit der Version beim Öffnen bzw. letzten Lesen:
         hat ein anderer Platz die Stufe inzwischen geändert, Meldung und nichts geändert. Noch nicht gespeicherte
         Eingaben in den übrigen Feldern bleiben stehen (Codex-Befund #827)."""
-        offen = {} if felder is None else {n: v for n, v in self._eingaben().items() if n not in felder}
+        offen = {} if felder is None else {n: v for n, v in self._eingaben().items()
+                                         if not self._wird_gekoppelt(n, felder)}
         try:
             self.s.s.db.staffel_stufe_zuruecksetzen(self.stufe["id"], felder, staffeln.vorlage_text(self.s.s.kopf),
                                                     version=self.version)
