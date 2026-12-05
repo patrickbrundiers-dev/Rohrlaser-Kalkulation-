@@ -5715,6 +5715,17 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.653):</b> Kettenglieder, Ketten und Schäkel "
+            "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
+            "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
+            "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
+            "<i>Kolbenstange</i>, <i>siłownik</i>, <i>tłoczysko</i>) sind wahrscheinliche Zukaufteile, auch wenn das "
+            "Zylinderrohr als Rundrohr gemessen wird. Splinte (<i>zawleczka</i>) und Buchsen (<i>tuleja</i>) erkennt "
+            "das Programm auch polnisch. Liegt ein Körper in einer <b>Baugruppe, die selbst ein Normteil ist</b> "
+            "(z. B. <i>DIN_82101_Shackle</i> mit Bolzen und Bügel), gehört er dazu: mit bekannter Norm sicher und "
+            "ohne Vollmessung, bei Kette oder Zylinder im Namen wahrscheinlich. Ein Rohr oder großes Teil in einer "
+            "Baugruppe, die nur <i>chain</i> im Namen trägt (<i>chain harrow section</i>), bleibt Fertigungsteil "
+            "und steht nur als Vorschlag in der Liste. <i>Kettenegge</i> und <i>Kettenrad</i> sind keine Ketten.",
             "Der Knopf <b>Zukaufteile …</b> unter der Teileliste des Prüfdialogs (mit Anzahl, z. B. <i>Zukaufteile "
             "(38 + 2 Vorschläge) …</i>) öffnet die <b>Liste der Zukaufteile</b>: gleiche Teile in einer Zeile mit "
             "Anzahl, Bezeichnung, Kategorie, Norm, Größe, Erkennung, Grund und Datei, daneben die 3D-Ansicht (in "
