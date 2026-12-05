@@ -4288,7 +4288,7 @@ def abschnitte_profirst_angebot(i):
            "Zahl geschnittener Teile, die auf einen fertigen Satz warten), <i>Maschinenzeit planabh.</i> "
            "(Stangenwechsel + Trennschnitte mit Vorschub und Einstechzeit der Schneiddaten, eine Schätzung nur für "
            "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €.")
-    i.text("<b>Rechenzeit</b> (seit 0.9.654): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
+    i.text("<b>Rechenzeit</b> (seit 0.9.655): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
            "einem Profil) brauchten im Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster-"
            "Rechnung der Zuschnitt-Variante aus 12-m-Stangen. Diese Rechnung läuft jetzt mit festen Zahlentypen "
            "rund fünf- bis neunmal so schnell (der ganze Vergleich im Beispiel 10 s statt 45 s); jede Zahl und "
@@ -17272,6 +17272,9 @@ def kapitel_frachtkosten(i):
                           "<b>nie Rohr in Rohr.</b>"],
         ["Volle Lagen", "eine neue Lage kommt nur auf eine komplett volle Lage; eine angefangene Lage wird mit "
                         "anderen Profilen aufgefüllt, sonst bleibt sie oben"],
+        ["Teile ohne Maße", "Profil ohne Querschnittsmaße oder Schweißbaugruppe ohne Abmessungen: gepackt nur nach "
+                            "Gewicht (Hinweis), der Ladungsträger richtet sich aber nach der bekannten Länge (bei einer "
+                            "Baugruppe das längste Einzelteil): zu lang für Gitterbox oder Palette -> Langgut"],
         ["Grundwerkstoff", "je Packstück nur ein Grundwerkstoff: Stahl zu Stahl, Edelstahl zu Edelstahl, Aluminium "
                            "zu Aluminium"],
         ["Gewicht und Höhe", "Nutzlast bzw. max. Brutto und max. Gesamthöhe je Packstück; eine schwere Lage wird geteilt"],
