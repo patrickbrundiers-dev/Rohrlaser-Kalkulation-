@@ -9,7 +9,7 @@ veralten; reine Oberflächen- und Textfelder lassen sie nicht veralten.
    Kopffeld ohne Zuordnung macht diesen Test rot.
 2. Nachstellung je Feld (Beispielangebot mit Satz und Naht): gespeicherter Lauf, nur dieses Feld ändern, frischer Lauf.
    Bis 0.9.652 änderten zeugnis_31, wiederholt, radien, rohrarten und erp_preise den Preis, die Prüfsumme blieb aber
-   gleich (die Stufe galt als aktuell). Jetzt ändert sich die Prüfsumme bei jedem dieser Felder; nesting,
+   gleich (die Stufe galt als aktuell; behoben mit #824). Jetzt ändert sich die Prüfsumme bei jedem dieser Felder; nesting,
    naht_stangen und die Zusatzarbeiten des Kopfs zählen vorsorglich ebenso.
 3. Einstellung lager_aktiv: mit Reststücken (reste_aktiv = ja) zählt sie, sonst bleibt die Prüfsumme wie bisher.
 4. Kalkulationswerte des Kopfs (Gewinn, Rabatt, Mindestauftragswert …) wirken über die Einstellungen des Angebots.
