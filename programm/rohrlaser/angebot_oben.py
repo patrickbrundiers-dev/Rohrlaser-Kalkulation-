@@ -1466,6 +1466,10 @@ class KopfBereich(QWidget):
                     if betrag else "Keine Frachtkosten eingetragen.")
         else:
             text = f"{m}: 0 € in der Kalkulation, Hinweis im Angebot."
+        # Vertrauensstatus der Fracht (C-2026-004 P2): wie belastbar ist der Betrag?
+        status = fracht_angebot.status_html(fracht_angebot.vertrauen(s.kopf, s.positionen, werte))
+        if status:
+            text += f"<br>{status}"
         hinweis = fracht_angebot.anteile(s.positionen, werte, betrag, u)[1] if werte is not None and betrag else ""
         if hinweis:
             text += f"<br><span style='color:#7A5A00'>{hinweis}.</span>"
