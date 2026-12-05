@@ -4005,7 +4005,7 @@ def kapitel_angebot(i):
            "Dreh-/Frästeil oder <i>Baugruppe bearbeiten</i> –, <i>Material …</i>, <i>Zusatzarbeiten …</i>, "
            "<i>Zukaufteile bearbeiten …</i>, <i>Stückzahl ändern …</i>), darunter <i>Position duplizieren</i>, dann "
            "die Untermenüs <b>Prüfen und anzeigen</b>, <b>Teil ändern</b>, <b>Kennzeichnen</b>, <b>Satz und "
-           "Baugruppe</b> und <b>Reihenfolge</b>; <b>Positionen löschen</b> steht abgesetzt ganz unten. Ein "
+           "Baugruppe</b>, <b>Alternativen</b> und <b>Reihenfolge</b>; <b>Positionen löschen</b> steht abgesetzt ganz unten. Ein "
            "Untermenü ohne passenden Eintrag fehlt ganz. Tastenkürzel stehen rechts daneben.", kurz=True)
     i.tabelle(["Wo", "Einträge"], [
         ["direkt", "Schneidweg berechnen / Blech-Editor / Richtpreis Dreh-/Frästeil / Baugruppe bearbeiten (je nach "
@@ -4021,6 +4021,7 @@ def kapitel_angebot(i):
                                "ändern, Zusatzarbeit für ganzen Satz, Als Satz zusammenfassen, Satz auflösen, Satz ↔ "
                                "Schweißbaugruppe, Alle Schweißbaugruppen nachrechnen, Baugruppe in anderes Angebot "
                                "kopieren"],
+        ["Alternativen", "Alternative erstellen, Alternativen anzeigen und vergleichen ([[alternativen]])"],
         ["Reihenfolge", "Nach oben, Nach unten, An den Anfang, Ans Ende, Positionsnummern neu vergeben"],
         ["ganz unten", "Positionen löschen (Entf): eine oder zwei Positionen sofort, ab drei Positionen oder bei einem "
                        "ganzen Satz bzw. einer ganzen Baugruppe mit Rückfrage; danach immer Rückgängig (Strg+Z)"]],
@@ -4084,6 +4085,50 @@ def kapitel_angebot(i):
             "anderes Profil zu wählen ist. Sind Positionen verschiedener Abmessungen markiert, bitte nur eine "
             "Abmessung markieren.",
             "Die Änderung ist ein Schritt für <b>Rückgängig</b> (Strg+Z).")
+    i.abschnitt("Alternativpositionen (10A, 10B …)", marke="alternativen")
+    i.text("Eine <b>Alternative</b> ist eine andere Ausführung einer Position, z. B. 10A in Edelstahl statt Stahl, "
+           "10B mit dickerer Wand oder 10C mit größerer Stückzahl. Sie ist eine vollständige Kopie der Position mit "
+           "eigener Kalkulation, steht nie in der Angebotssumme und ändert die Hauptposition nicht. Rechtsklick auf "
+           "die Position › <b>Alternativen</b> › <b>Alternative erstellen …</b>.", kurz=True)
+    i.genauer()
+    i.liste("Im Fenster <i>Alternative erstellen</i> steht je Zeile eine Ausführung: Titel (leer = Vorschlag wie "
+            "<i>1.4301</i> oder <i>500 Stück</i>), Werkstoff, Abmessung (gleiche Form und gleiches Außenmaß zuerst), "
+            "Oberfläche und Stückzahl; <i>(wie Hauptposition)</i> übernimmt den Wert. <b>Weitere Ausführung</b> legt "
+            "mehrere Alternativen in einem Schritt an (A, B, C …), <b>Zeile entfernen</b> nimmt eine Zeile wieder "
+            "heraus.",
+            "Jede Alternative rechnet so, als stünde sie im Angebot an der Stelle ihrer Hauptposition: Schnittplan, "
+            "Stangen, Rüsten, Fracht und Preisschicht wie beim Angebot; die übrigen Positionen bleiben, wie sie sind. "
+            "Der Preis wird gespeichert und neu gerechnet, sobald sich etwas am Angebot ändert (<i>veraltet</i>).",
+            "Eine andere Wandstärke bei gleichem Außenmaß rechnet an STEP-Teilen Enden und Konturen neu wie "
+            "<i>Wandstärke ändern</i> ([[wand_aendern]]); die Geometrie bleibt wie in der STEP. Ein anderes "
+            "Außenmaß an einem STEP-Teil passt nicht mehr zur 3D-Geometrie: die Alternative bekommt dann "
+            "<i>nur kalkuliert</i> ([[nur_kalkuliert]]).",
+            "Die Spalte <b>Pos.</b> zeigt Positionen mit Alternativen als <i>10 +A,B</i>; der Tooltip nennt sie. Die "
+            "Positionsliste, der Schnittplan und die Summe enthalten nur die Hauptpositionen.",
+            "Alternativen gibt es zuerst für Einzelpositionen; ganze Sätze, Schweißbaugruppen und Muster bekommen noch "
+            "keine. Die Funktion lässt sich unter Einstellungen → Funktionen (<i>Alternativpositionen</i>) "
+            "ausschalten; dann sind die Einträge nicht zu sehen.")
+    i.abschnitt("Alternativen anzeigen und vergleichen", marke="alternativen_fenster")
+    i.text("Rechtsklick › <b>Alternativen</b> › <b>Alternativen anzeigen und vergleichen …</b> öffnet das Fenster der "
+           "Position mit den Reitern <b>Übersicht</b> und <b>Vergleich</b>.", kurz=True)
+    i.genauer()
+    i.tabelle(["Reiter", "Inhalt"], [
+        ["Übersicht", "Hauptposition und Alternativen mit Werkstoff, Abmessung, Stückzahl, Preis je Stück, Differenz "
+                      "zur Hauptposition (€ und %), Angebotssumme mit dieser Alternative und Status"],
+        ["Vergleich", "Spalten Hauptposition | A | B …: Werkstoff, Abmessung, Wandstärke, Gewicht, Material-, "
+                      "Fertigungs-, Bearbeitungs- und Selbstkosten je Teil, Verkaufspreis, Preis je Stück und "
+                      "Differenz je Stück in € und % – alles aus der Kalkulation"]],
+        breiten=[30 * mm, 140 * mm])
+    i.liste("<b>Bearbeiten …</b> ändert Titel, Werkstoff, Abmessung, Oberfläche, Stückzahl, Länge, Bezeichnung und "
+            "Zusatzarbeiten; jede Änderung steht mit altem und neuem Wert, Zeit und Kürzel im Protokoll der "
+            "Alternative.",
+            "<b>Status</b>: offen, ausgewählt (Kunde hat sich dafür entschieden), abgelehnt oder inaktiv.",
+            "<b>Weitere Aktionen</b>: <i>Alternative duplizieren</i>, <i>Neu rechnen</i>, <b>Als Hauptposition übernehmen …</b> (10A wird Pos. "
+            "10, die bisherige Ausführung bleibt als <i>ersetzt</i> in der Gruppe), <b>In eigenständige Position "
+            "umwandeln</b> (zählt dann in der Summe) und <i>Alternative löschen</i>.",
+            "Ist das Angebot schon verschickt, beauftragt oder abgelehnt, legt <i>Als Hauptposition übernehmen</i> "
+            "zuerst eine neue Fassung an; die verschickte bleibt unverändert.",
+            "Eine Kopie oder neue Fassung des Angebots übernimmt die Alternativen.")
     i.abschnitt("Rohrart je Abmessung im Angebot", marke="rohrart_angebot")
     i.text("Im Fenster <b>Material …</b> legt die Spalte <b>Rohrart</b> für eine Abmessung in diesem Angebot fest, ob "
            "das Rohr <i>geschweißt</i>, <i>nahtlos</i>, <i>stranggepresst</i> oder geschweißt mit <i>Naht innen "

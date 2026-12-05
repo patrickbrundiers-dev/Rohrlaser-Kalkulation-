@@ -33,6 +33,8 @@ STRUKTUR = (
                             "Zusatzarbeit für ganzen Satz …", "Als Satz zusammenfassen …", "Satz auflösen (Einzelteile)",
                             "Satz → Schweißbaugruppe …", "Schweißbaugruppe → Satz",
                             "Alle Schweißbaugruppen nachrechnen", "Baugruppe in anderes Angebot kopieren …")),
+    # Alternativpositionen (C-2026-007): 10A, 10B … mit eigener Kalkulation, nie in der Angebotssumme
+    ("Alternativen", ("Alternative erstellen …", "Alternativen anzeigen und vergleichen …")),
     ("Reihenfolge", ("Nach oben", "Nach unten", "An den Anfang", "Ans Ende",
                      "Positionsnummern neu vergeben (10, 20, 30 …)")),
     TRENNER,

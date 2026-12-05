@@ -264,7 +264,7 @@ def _gewicht(p, kopf, k, tabellen):
 def rechnen_alternative(kopf, hauptliste, alt, k, tabellen, einst):
     """Austauschlauf einer Alternative. Ergebnis (JSON-fähig): kennung, version, am, stueck, preis (je Stück wie im
     Angebots-PDF), gesamt, preis_teil (ungerundet), netto (Angebotssumme mit der Alternative), herstell/selbst je
-    Stück, bausteine (Material, Fertigung, Rüsten …), gewicht_teil, laser_teil (Laserzeit je Teil [s]),
+    Stück, bausteine (Material, Fertigung, Rüsten …), gewicht_teil, laser_teil (Laserkosten je Teil [€]),
     nicht_eingeplant, hinweis, fehler."""
     lauf, i = austausch(hauptliste, alt)
     out = dict(kennung=kennung(kopf, lauf, k, tabellen, einst), version=VERSION, am=jetzt_text(),
@@ -369,13 +369,17 @@ def _gleiches_aussenmass(a, b, k):
     return bool(pa and pb) and all(pa.get(x) == pb.get(x) for x in ("form", "a", "b"))
 
 
-def aendern(db, angebot_id, alt_id, werte, wer=""):
+def aendern(db, angebot_id, alt_id, werte, wer="", k=None):
     """Felder einer Alternative ändern ({Feld: Wert}), mit Protokoll (alter/neuer Wert, Zeit, Benutzer) in derselben
-    Transaktion; das gespeicherte Ergebnis wird damit veraltet (Prüfsumme). Nur Alternativen."""
+    Transaktion; das gespeicherte Ergebnis wird damit veraltet (Prüfsumme). Nur Alternativen. Andere
+    Außenabmessung eines STEP-Teils: Geometrie „nur kalkuliert“ (E10)."""
     p = _position(db, angebot_id, alt_id)
     if not ist_alternative(p):
         raise AlternativeFehler("Nur Alternativen werden hier geändert.")
     werte = {f: w for f, w in werte.items() if f not in ALT_FELDER or f in ("alt_titel", "alt_status")}
+    if "profil_id" in werte and werte["profil_id"] != p.get("profil_id") and _txt(p.get("technik")) \
+            and not _gleiches_aussenmass(p.get("profil_id"), werte["profil_id"], k) and "geometrie" not in werte:
+        werte["geometrie"] = "nur kalkuliert"
     if "alt_status" in werte and werte["alt_status"] not in STATUS:
         raise AlternativeFehler(f"Unbekannter Status: {werte['alt_status']}")
     neu = {f: w for f, w in werte.items() if p.get(f) != w}
@@ -478,3 +482,63 @@ def uebernehmen(db, angebot_id, alt_id, wer=""):
     db.position_felder(p["id"], {"alt_protokoll": protokoll_mit(
         p, [("alt_kennung", p["alt_kennung"], None)], wer), "alt_ergebnis": None})
     return angebot_id, p["id"]
+
+
+# ------------------------------------------------------------------ Vergleich (P3)
+# (Titel, Schlüssel im Ergebnis bzw. Feld der Position, Art) – Art: text, zahl (Stellen), eur
+VERGLEICH_ZEILEN = (
+    ("Werkstoff", "werkstoff_id", "text"), ("Abmessung", "profil_id", "text"), ("Wandstärke [mm]", "wand", "wand"),
+    ("Oberfläche", "oberflaeche", "text"), ("Länge [mm]", "laenge", "text"), ("Stückzahl", "stueck", "text"),
+    ("Gewicht je Teil [kg]", "gewicht_teil", 3), ("Laserkosten je Teil", "laser_teil", "eur"),
+    ("Materialkosten je Teil", "material_teil", "eur"), ("Fertigungskosten je Teil", "fertigung", "eur"),
+    ("Bearbeitung (Zusatzarbeiten) je Teil", "zusatz_teil", "eur"), ("Rüsten je Teil", "ruesten_teil", "eur"),
+    ("Herstellkosten je Teil", "herstell_teil", "eur"), ("Selbstkosten je Teil", "selbst_teil", "eur"),
+    ("Preis je Stück", "preis", "eur"), ("Verkaufspreis der Position", "gesamt", "eur"),
+    ("Angebotssumme mit dieser Ausführung", "netto", "eur"))
+
+
+def _fertigung(e):
+    b = (e or {}).get("bausteine") or {}
+    menge = rechnen._n((e or {}).get("stueck")) or 1
+    return sum(rechnen._n(w) for _, w, _ in b.get("fertigung") or ()) / menge if b else None
+
+
+def vergleich(spalten, k=None):
+    """Vergleichstabelle aus den echten Kalkulationsdaten (gespeicherte Austauschläufe). spalten = [(Position,
+    Ergebnis)], erste = Hauptposition. Ergebnis: dict(titel [Nummern], zeilen [(Titel, [Text je Spalte])],
+    differenz [(€ je Stück, %) je Spalte, Hauptposition None])."""
+    def wert(p, e, schl):
+        if schl == "wand":
+            z = (k.profile.get(p.get("profil_id")) if k else None) or {}
+            return z.get("wand")
+        if schl == "fertigung":
+            return _fertigung(e)
+        if schl in ("werkstoff_id", "profil_id", "oberflaeche", "laenge", "stueck"):
+            return p.get(schl)
+        return (e or {}).get(schl)
+
+    def text(w, art):
+        if w in (None, ""):
+            return "–"
+        if art == "eur":
+            return ausgabe.euro_text(w) + " €"
+        if art == "wand":
+            return rechnen.zahl(w, 1)
+        if isinstance(art, int):
+            return rechnen.zahl(w, art)
+        return ausgabe.zahl_kurz(w) if isinstance(w, (int, float)) else str(w)
+    zeilen = [(t, [text(wert(p, e, s), a) for p, e in spalten]) for t, s, a in VERGLEICH_ZEILEN]
+    basis = (spalten[0][1] or {}).get("preis") if spalten else None
+    diff = [None]
+    for _, e in spalten[1:]:
+        pr = (e or {}).get("preis")
+        if isinstance(pr, (int, float)) and isinstance(basis, (int, float)):
+            diff.append((pr - basis, (pr - basis) / basis * 100 if basis else None))
+        else:
+            diff.append(None)
+    zeilen.append(("Differenz je Stück", [("–" if d is None else
+                                           f"{'+' if d[0] >= 0 else '−'}{ausgabe.euro_text(abs(d[0]))} €")
+                                          for d in diff]))
+    zeilen.append(("Differenz in %", [("–" if d is None or d[1] is None else
+                                       f"{'+' if d[1] >= 0 else '−'}{rechnen.zahl(abs(d[1]), 1)} %") for d in diff]))
+    return dict(titel=[nummer(p) for p, _ in spalten], zeilen=zeilen, differenz=diff)

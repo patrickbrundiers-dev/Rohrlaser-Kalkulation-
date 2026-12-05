@@ -27,7 +27,7 @@ GEPRUEFT = {
     "teilen.py": 2, "zukauf_seite.py": 1,
 }
 # Leser, die Alternativen bewusst mitnehmen (db.positionen(..., mit_alternativen=True))
-MIT_ALTERNATIVEN = {"datenbank.py": 2, "support.py": 1, "alternativen.py": 2}     # je inkl. Erwähnung im Docstring
+MIT_ALTERNATIVEN = {"datenbank.py": 2, "support.py": 1, "alternativen.py": 2, "angebot_fenster.py": 1}     # je inkl. Erwähnung im Docstring
 
 
 def zaehlen(muster):
