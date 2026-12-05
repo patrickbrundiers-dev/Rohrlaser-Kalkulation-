@@ -8,7 +8,7 @@
 | Erstellt von / am | Claude / 05.12.2026 |
 | Verantwortlicher Entwickler | Claude (Workflows, Doku); Patrick (alle Einstellungen auf GitHub, Runner-Rechner) |
 | Risikostufe | **hoch** (Release-Kette, Kosten, Sichtbarkeit) |
-| Freigabestatus | **P1 und P2 freigegeben von Patrick am 05.12.2026** (Ziel Variante C), umgesetzt im selben PR wie die Analyse; P3–P6 offen |
+| Freigabestatus | **P1 und P2 freigegeben von Patrick am 05.12.2026** (Ziel Variante C), umgesetzt im selben PR wie die Analyse (#823); **P3–P6 freigegeben am 05.12.2026** („Weiter“), Claudes Teil umgesetzt, Einstellungen klickt Patrick |
 
 ## 1. Ziel
 
@@ -104,3 +104,18 @@ unverändert (keine Programmänderung, Begründung im Commit).
 
 Offen bis zur Abnahme: P1-Messung über eine Woche; P2 einmal echt beim nächsten Sammel-Release (Weg über
 `freigabe_lauf` statt Review deployments), danach Abnahme durch Patrick.
+
+## 15. Umsetzung P3–P6, Claudes Teil (05.12.2026)
+
+| Paket | Umgesetzt | Datei |
+|---|---|---|
+| P3 | Klick-Anleitung Tarif (Pro), Zahlungsmittel, Actions-Budget 30 USD mit Stopp | `docs/entwicklung/PROZESSE/PRIVAT_STELLEN_CHECKLISTE.md` |
+| P4 | `runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) \|\| 'ubuntu-24.04' }}` für `teil`, `pruefen` (paket.yml), `postgres`, `abdeckung` (pruefung.yml). Öffentlich nie eigener Runner (Fork-PRs); ohne Variable alles wie bisher | `paket.yml`, `pruefung.yml` |
+| P4 | Runner-Anleitung neu: eigene VM außerhalb des Firmennetzes, je Job frischer Docker-Container mit `--ephemeral`, Anmelde-Token nur auf dem Host, systemd-Dienste, Abnahme und Rückfall | `docs/entwicklung/PROZESSE/RUNNER_ANLEITUNG.md` |
+| P5 | Checkliste vor und nach dem Umstellen, Rückweg | `PRIVAT_STELLEN_CHECKLISTE.md` |
+| P6 | AGENTS.md Abschnitt 7 (Runner, KI ändert keine Einstellungen), Entwickler-README Prüfungen | `AGENTS.md`, `docs/entwicklung/README.md` |
+| Tests | `tests/test_release_pruefen.py`: nur die vier Jobs nutzen `CI_RUNNER`, keiner davon sieht ein Secret, `auslastung.yml`/`fenster-windows.yml` nie (Mutationsprobe: `CI_RUNNER` im Job `tests` → rot) | – |
+
+Abweichung vom Plan P2: kein eigener `veroeffentlichen.yml`, sondern Eingabe `freigabe_lauf` in den bestehenden Jobs
+(siehe Abschnitt 14). Offen bei Patrick: P3 klicken, VM für P4 bereitstellen, P5 nach erstem Release über
+`freigabe_lauf`. Nach P5: Tarif/Budget in A-2026-009 nachtragen, Verbrauch eine Woche messen.
