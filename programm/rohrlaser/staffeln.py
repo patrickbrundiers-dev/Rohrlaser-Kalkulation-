@@ -472,7 +472,7 @@ def _leer(w):
 def kopf_rechnen(kopf, bekannt=()):
     """Kopffelder für die Prüfsumme außer den schon ausdrücklich gehashten (bekannt): KOPF_RECHNEN und jedes nicht
     zugeordnete Feld, jeweils nur wenn gesetzt; datum nur mit automatischer Fracht; Zusatzarbeiten ohne die
-    allgemeinen (die laufen nicht in der Staffel, zusatz_global.ohne). Felder mit „_“ vorn sind Laufzeitwerte der
+    allgemeinen (die laufen nicht in der Staffel, zusatz_global.ohne) und ohne ihre Darstellung im Kundenangebot. Felder mit „_“ vorn sind Laufzeitwerte der
     Oberfläche und zählen nie."""
     kopf = kopf or {}
     out = {}
@@ -480,8 +480,9 @@ def kopf_rechnen(kopf, bekannt=()):
         if n in bekannt or n.startswith("_") or n in KOPF_NICHT_RECHNEN or n in KOPF_UEBER_EINST \
                 or n in KOPF_UEBER_STAMM or n in KOPF_RECHNEN_FRACHT_AUTO:
             continue
-        if n == "zusatz":
-            w = zusatz_global.ohne(kopf).get("zusatz")
+        if n == "zusatz":           # Darstellung im Kundenangebot (zusammengefasst/detailliert …) rechnet nicht
+            w = {a: b for a, b in zusatz_global._zusatz(zusatz_global.ohne(kopf)).items()
+                 if a != zusatz_global.SCHLUESSEL_DARSTELLUNG}
         if not _leer(w):
             out[n] = w
     if fracht_angebot.auto(kopf):

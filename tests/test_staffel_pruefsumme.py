@@ -101,6 +101,19 @@ ok("Nachstellung A9-01: zeugnis_31, wiederholt, radien, rohrarten, erp_preise ä
    "Prüfsumme (bis 0.9.652 blieb sie gleich); nesting, naht_stangen, Zusatzarbeiten des Kopfs zählen ebenso; "
    "eine gespeicherte Stufe wird danach frisch gerechnet")
 
+# Darstellung der Zusatzarbeiten im Kundenangebot rechnet nicht (Codex-Befund #826), auch als JSON-Text
+Z = {"satz": {"Rahmen": [dict(name="Entgraten", menge=1, preis=3.0)]}}
+_, hz = lauf(dict(kopf0, zusatz=Z))
+for art in ("zusammengefasst", "detailliert", "nur Gesamtpreis"):
+    _, h = lauf(dict(kopf0, zusatz={"zusatz_darstellung": art}))
+    assert h == h0, f"Darstellung {art} allein lässt die Stufen veralten"
+    _, h = lauf(dict(kopf0, zusatz=dict(Z, zusatz_darstellung=art)))
+    assert h == hz, f"Darstellung {art} ändert die Prüfsumme"
+    _, h = lauf(dict(kopf0, zusatz=json.dumps(dict(Z, zusatz_darstellung=art))))
+    assert h == hz, f"Darstellung {art} (JSON) ändert die Prüfsumme"
+ok("Darstellung der Zusatzarbeiten im Kundenangebot (zusammengefasst/detailliert/nur Gesamtpreis) ändert die "
+   "Prüfsumme nicht")
+
 # ------------------------------------------------------------------ 3 lager_aktiv nur mit Reststücken
 _, h_ohne_a = lauf(kopf0, dict(reste_aktiv="nein", lager_aktiv="nein"))
 _, h_ohne_b = lauf(kopf0, dict(reste_aktiv="nein", lager_aktiv="ja"))
