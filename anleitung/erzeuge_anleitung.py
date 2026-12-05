@@ -9343,6 +9343,24 @@ def kapitel_staffeln(i):
         ["Lieferlänge je Stufe wählen", "ja = empfohlene Lieferlänge für die Mengen der Stufe (leer = Lieferlängen "
                                         "des Angebots)"],
     ], [55 * mm, 200 * mm])
+    i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
+    i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
+           "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "
+           "bleibt, bis er von Hand gelöscht wird). Die Frachtkosten sind <b>berechnet</b>, wenn die Fracht im "
+           "Angebot berechnet wird und die Stufe keinen festen Betrag hat. Im Reiter <b>Einstellungen</b> des "
+           "Fensters der Stufe stehen eigene Werte <b>fett</b>; die Zeile darüber nennt ihre Zahl. Hat sich das "
+           "Hauptangebot seit dem Anlegen bzw. der letzten Übernahme bei einem gekoppelten Feld geändert, nennt "
+           "ein roter Hinweis die Felder (die Stufe rechnet schon mit dem neuen Wert).")
+    i.liste(
+        "<b>Werte aus Hauptangebot übernehmen …</b> zeigt eine Vorschau mit den Spalten Feld, Herkunft, Stufe bisher und "
+        "Hauptangebot. Eigene Werte sind <b>nie vorgehakt</b>; vorgehakt sind geänderte Felder des Hauptangebots. "
+        "<b>Alle</b> bzw. <b>Keine</b> setzt alle Haken; <b>Übernehmen</b> koppelt die angehakten Felder wieder an das "
+        "Hauptangebot und bestätigt den Stand (der rote Hinweis verschwindet). Ohne Abweichung bestätigt der Knopf "
+        "nur den Stand.",
+        "<b>Auf Hauptangebot zurücksetzen</b> löscht nach einer Rückfrage alle eigenen Werte der Stufe. Bezeichnung, "
+        "Mengen und Materialpreise bleiben. Rückgängig ist möglich.",
+        "Ändert jemand die Stufe zur selben Zeit an einem anderen Platz, wird die Übernahme abgelehnt und gemeldet; "
+        "es wird nichts halb geändert.")
     i.abschnitt("Staffel rechnet wie das Angebot", marke="staffel_wie_angebot")
     i.text("Jede Stufe rechnet mit <b>derselben Kalkulation wie ein normales Angebot</b> mit dieser Menge: Material "
            "nach dem Schnittplan der Stufe (neu optimiert), Laserzeit, Schnittmeter, Einstiche, Rüsten, "

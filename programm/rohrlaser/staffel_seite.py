@@ -269,7 +269,26 @@ class StufeDialog(QDialog):
         lay = QVBoxLayout(einst_seite)
         lay.addWidget(hilfe.Hinweis("Einstellungen der Stufe wie im Kopf des Angebots. Leere Felder (grau) nehmen den "
                                     "Wert des Angebots. Gleiche Mengen und Werte wie im Angebot ergeben dessen Preise."))
+        # C-2026-005 P2: Herkunft der Werte, Übernehmen mit Vorschau, Zurücksetzen
+        self.herkunft_text = QLabel()
+        self.herkunft_text.setWordWrap(True)
+        self.herkunft_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        knopf_zeile = QHBoxLayout()
+        knopf_zeile.addWidget(self.herkunft_text, 1)
+        self.uebernahme_knopf = QPushButton("Werte aus Hauptangebot übernehmen …")
+        self.uebernahme_knopf.setToolTip("Vorschau: je Feld Wert der Stufe und Wert des Hauptangebots; angehakte Felder "
+                                         "folgen danach wieder dem Hauptangebot. Eigene Werte sind nie vorgehakt.")
+        self.uebernahme_knopf.clicked.connect(self.werte_uebernehmen)
+        self.zurueck_knopf = QPushButton("Auf Hauptangebot zurücksetzen")
+        self.zurueck_knopf.setToolTip("Alle eigenen Werte der Stufe löschen: alle Felder wie im Hauptangebot "
+                                      "(mit Rückfrage, Rückgängig möglich)")
+        self.zurueck_knopf.clicked.connect(self.zuruecksetzen)
+        knopf_zeile.addWidget(self.uebernahme_knopf)
+        knopf_zeile.addWidget(self.zurueck_knopf)
+        lay.addLayout(knopf_zeile)
         self.felder = {}
+        # Stand der Stufe beim Öffnen (Sperre für Übernehmen/Zurücksetzen, C-2026-005 P2)
+        self.version = seite.s.db.version("staffel_stufen", self.stufe["id"]) if self.stufe.get("id") else None
         form = QGridLayout()
         form.setHorizontalSpacing(8)
         form.setVerticalSpacing(4)
@@ -442,8 +461,105 @@ class StufeDialog(QDialog):
                 return
         self.reiter.setCurrentWidget(w)
 
+    def herkunft_zeigen(self):
+        """Herkunft der Werte (C-2026-005 P2): eigene Felder fett, Zahl der eigenen Werte, Hinweis auf geänderte
+        Werte des Hauptangebots (gekoppelte Felder rechnen schon mit dem neuen Wert)."""
+        kopf = self.s.s.kopf
+        h = staffeln.herkunft(kopf, self.stufe)
+        eigen = [n for n, (art, _, _) in h.items() if art == staffeln.INDIVIDUELL]
+        for name, w in self.felder.items():
+            lab = getattr(w, "_beschriftung", None)
+            if lab is not None:
+                f = lab.font()
+                f.setBold(name in eigen)
+                lab.setFont(f)
+                art = h.get(name, (staffeln.WIE_HAUPT,))[0] if name in staffeln.SPALTEN_EIGEN else None
+                lab.setToolTip(((TIPPS.get(name) or "") + (f"\nHerkunft: {art}" if art else "")).strip())
+        geaendert = staffeln.hauptangebot_geaendert(kopf, self.stufe)
+        text = (f"<b>{len(eigen)} eigene Werte</b> (fett), alle übrigen wie Hauptangebot." if eigen else
+                "Alle Werte wie Hauptangebot.")
+        if geaendert:
+            namen = {f.name: f.titel for f in angebot_felder()}
+            liste = ", ".join(namen.get(n, n) for n, _, _ in geaendert[:4]) + (" …" if len(geaendert) > 4 else "")
+            text += (f" <span style='color:{stil.umsetzen(stil.ROT)}'>Hauptangebot seit der letzten Übernahme geändert: "
+                     f"{liste}</span> (die Stufe rechnet schon damit; bestätigen über „Werte übernehmen …“).")
+        self.herkunft_text.setText(text)
+        self.zurueck_knopf.setEnabled(bool(eigen))
+
+    def werte_uebernehmen(self):
+        """„Werte aus Hauptangebot übernehmen …“ mit Vorschau (C-2026-005 P2)."""
+        kopf = self.s.s.kopf
+        zeilen = staffeln.uebernahme_vorschau(kopf, self.stufe)
+        if not zeilen:
+            self.s.s.db.staffel_stufe_vorlage_setzen(self.stufe["id"], staffeln.vorlage_text(kopf))
+            self._neu_lesen()
+            QMessageBox.information(self, self.windowTitle(), "Die Stufe hat keine abweichenden Werte, und das "
+                                    "Hauptangebot hat sich nicht geändert.")
+            return False
+        d = UebernahmeDialog(self, zeilen)
+        if d.exec() != QDialog.Accepted:
+            return False
+        return self._koppeln(d.gewaehlt())
+
+    def zuruecksetzen(self):
+        """Alle eigenen Werte der Stufe löschen (Rückfrage)."""
+        if not self.s.s.f.stumm and QMessageBox.question(
+                self, self.windowTitle(), "Alle eigenen Werte dieser Stufe löschen? Danach gelten überall die Werte "
+                "des Hauptangebots (Mengen und Materialpreise bleiben).") != QMessageBox.Yes:
+            return False
+        return self._koppeln(None)
+
+    def _eingaben(self):
+        """Aktuelle (auch noch nicht gespeicherte) Eingaben der Felder: {Feld: Text bzw. Auswahl}."""
+        return {n: (w.currentIndex() if isinstance(w, QComboBox) else w.text()) for n, w in self.felder.items()}
+
+    def _eingaben_setzen(self, werte):
+        for n, v in werte.items():
+            w = self.felder.get(n)
+            if isinstance(w, QComboBox):
+                w.setCurrentIndex(v)
+            elif w is not None:
+                w.setText(v)
+
+    def _koppeln(self, felder):
+        """Felder wieder an das Hauptangebot koppeln (None = alle). Mit der Version beim Öffnen bzw. letzten Lesen:
+        hat ein anderer Platz die Stufe inzwischen geändert, Meldung und nichts geändert. Noch nicht gespeicherte
+        Eingaben in den übrigen Feldern bleiben stehen (Codex-Befund #827)."""
+        offen = {} if felder is None else {n: v for n, v in self._eingaben().items() if n not in felder}
+        try:
+            self.s.s.db.staffel_stufe_zuruecksetzen(self.stufe["id"], felder, staffeln.vorlage_text(self.s.s.kopf),
+                                                    version=self.version)
+        except Exception as e:      # noqa: BLE001 – Konflikt oder Datenbankfehler: melden, nichts halb geändert
+            QMessageBox.warning(self, self.windowTitle(), fehler_text(e))
+            return False
+        self.s.s.verlauf.merken()
+        self._neu_lesen()
+        self._eingaben_setzen(offen)
+        self.herkunft_zeigen()
+        if self.s.anzahl_veraltet():
+            self.s.rechnen(alle=False)
+        self.ergebnis.neu_laden(self.stufe)
+        self.anzeigen()
+        return True
+
+    def _neu_lesen(self):
+        """Stufe aus der Datenbank neu lesen und die Felder füllen (nach Übernehmen/Zurücksetzen)."""
+        self.s.s.neu_laden()
+        neu = next((x for x in self.s.modell.daten if x.get("id") == self.stufe.get("id")), None)
+        if neu is not None:
+            self.stufe = dict(neu)
+        self.version = self.s.s.db.version("staffel_stufen", self.stufe["id"])
+        for name, w in self.felder.items():
+            if isinstance(w, QComboBox):
+                i = w.findData(self.stufe.get(name)) if self.stufe.get(name) else 0
+                w.setCurrentIndex(max(i, 0))
+            else:
+                w.setText(_feld_text(staffeln.EINSTELLUNG_FELD[name], self.stufe.get(name)))
+        self.herkunft_zeigen()
+
     def anzeigen(self):
         """Kopf, Preisspalten der Positionen, Übersicht und Summenzeile aus dem letzten Mengenlauf der Stufe."""
+        self.herkunft_zeigen()
         e = self.ergebnis
         e.werte_setzen(self)
         name = self.stufe.get("bezeichnung") or ""
@@ -480,6 +596,7 @@ class StufeDialog(QDialog):
             QMessageBox.warning(self, self.windowTitle(), str(e))
             return False
         self.s.stufe_speichern(self.stufe["id"], werte, preise, mengen)
+        self.version = self.s.s.db.version("staffel_stufen", self.stufe["id"])
         if self.s.anzahl_veraltet():
             self.s.rechnen(alle=False)
         neu = next((x for x in self.s.modell.daten if x.get("id") == self.stufe.get("id")), None)
@@ -540,6 +657,7 @@ class StufeDialog(QDialog):
         b.setToolTip(TIPPS.get(name) or "")
         raster.addWidget(b, r, c)
         raster.addWidget(w, r, c + 1)
+        w._beschriftung = b          # Herkunft (fett = eigener Wert, C-2026-005 P2)
         self.felder[name] = w
 
     def mengen_aus_angebot(self, faktor=1):
@@ -621,6 +739,72 @@ class StufeDialog(QDialog):
 # Werte der Preisschicht unter „Erweitert“: wirken erst im Staffelpreis, nicht in der Kalkulation des Mengenlaufs
 _NUR_PREISSCHICHT = ("mat_zuschlag", "verlust", "mat_grundpreis", "zuschlag_fertigung", "arbeitsgang_min",
                      "arbeitsgang_eur", "neben_einheit", "neben_pauschal")
+
+
+def angebot_felder():
+    """Felder des Angebotskopfs (für Titel)."""
+    from .angebot import KOPF
+    return KOPF
+
+
+def _wert_text(w):
+    if w is None or w == "":
+        return "–"
+    if isinstance(w, float):
+        return zahl_als_text(w, 2)
+    return str(w)
+
+
+class UebernahmeDialog(QDialog):
+    """Vorschau „Werte aus Hauptangebot übernehmen“ (C-2026-005 P2, Konzept 4.1): je Feld Wert der Stufe und Wert
+    des Hauptangebots; angehakte Felder folgen danach dem Hauptangebot. Eigene Werte sind nie vorgehakt."""
+
+    def __init__(self, parent, zeilen):
+        super().__init__(parent)
+        self.setWindowTitle("Werte aus Hauptangebot übernehmen")
+        self.zeilen = zeilen
+        lay = QVBoxLayout(self)
+        lay.addWidget(hilfe.Hinweis("Angehakte Felder übernehmen den Wert des Hauptangebots und folgen ihm danach "
+                                    "wieder. Eigene Werte der Stufe sind nicht vorgehakt und bleiben ohne Haken "
+                                    "unverändert. Vorgehakt sind Felder, die sich im Hauptangebot geändert haben."))
+        self.tabelle = QTableWidget(len(zeilen), 4)
+        self.tabelle.setHorizontalHeaderLabels(["Feld", "Herkunft", "Stufe bisher", "Hauptangebot"])
+        for r, z in enumerate(zeilen):
+            t = QTableWidgetItem(z["titel"])
+            t.setFlags(Qt.ItemIsEnabled | Qt.ItemIsUserCheckable)
+            t.setCheckState(Qt.Checked if z["haken"] else Qt.Unchecked)
+            self.tabelle.setItem(r, 0, t)
+            h = z["herkunft"] if z["herkunft"] == staffeln.INDIVIDUELL else "Hauptangebot geändert"
+            for c, text in ((1, h), (2, _wert_text(z["stufe"])), (3, _wert_text(z["haupt"]))):
+                it = QTableWidgetItem(text)
+                it.setFlags(Qt.ItemIsEnabled)
+                self.tabelle.setItem(r, c, it)
+        self.tabelle.verticalHeader().setVisible(False)
+        self.tabelle.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        for c in (1, 2, 3):
+            self.tabelle.setColumnWidth(c, 150)
+        lay.addWidget(self.tabelle, 1)
+        zeile = QHBoxLayout()
+        for text, an in (("Alle", True), ("Keine", False)):
+            b = QPushButton(text)
+            b.clicked.connect(lambda _=False, a=an: self.alle(a))
+            zeile.addWidget(b)
+        zeile.addStretch(1)
+        knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        knoepfe.button(QDialogButtonBox.Ok).setText("Übernehmen")
+        knoepfe.accepted.connect(self.accept)
+        knoepfe.rejected.connect(self.reject)
+        zeile.addWidget(knoepfe)
+        lay.addLayout(zeile)
+        self.resize(720, 420)
+
+    def alle(self, an=True):
+        for r in range(self.tabelle.rowCount()):
+            self.tabelle.item(r, 0).setCheckState(Qt.Checked if an else Qt.Unchecked)
+
+    def gewaehlt(self):
+        """Namen der angehakten Felder."""
+        return [z["feld"] for r, z in enumerate(self.zeilen) if self.tabelle.item(r, 0).checkState() == Qt.Checked]
 
 
 def zeile_name(z):
@@ -1837,6 +2021,8 @@ class StaffelSeite(QWidget):
             self.s.f.meldung("Im Angebot hat noch kein Satz und keine Position eine Stückzahl.", fehler=True)
             return None
         sid = self.s.db.staffel_stufe_neu(self.s.id)
+        # C-2026-005 P2: Stand des Hauptangebots, mit dem die Stufe startet (Hinweis „Hauptangebot geändert“)
+        self.s.db.staffel_stufe_vorlage_setzen(sid, staffeln.vorlage_text(self.s.kopf))
         for schl, menge in mengen:
             self.s.db.staffel_neu(self.s.id, dict(schluessel=schl, menge=menge * faktor, stufe_id=sid))
         self.s.neu_laden()
