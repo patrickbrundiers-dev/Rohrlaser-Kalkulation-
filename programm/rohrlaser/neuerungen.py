@@ -56,6 +56,12 @@ NEUERUNGEN = [
                 "gewählt, zählt aber nie in Schnittplan und Angebotssumme; Auftrag, Material und Auswertungen sehen "
                 "nur die Hauptpositionen. Bedienung, Vergleich und PDF folgen in den nächsten Versionen.",
      "Alternativpositionen: Datenmodell und Rechenweg (Bedienung folgt)"],
+    ["0.9.663", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
+                "Reiter Einstellungen, stehen eigene Werte der Stufe fett; alle anderen gelten wie im Hauptangebot. "
+                "Hat sich das Hauptangebot seit dem Anlegen der Stufe geändert, nennt ein roter Hinweis die Felder. "
+                "Neu: <b>Werte aus Hauptangebot übernehmen …</b> mit Vorschau (Stufe und Hauptangebot je Feld, eigene "
+                "Werte nie vorgehakt) und <b>Auf Hauptangebot zurücksetzen</b> ([[staffel_herkunft]]).",
+     "Staffeln Teil 2: eigene Werte fett, Werte aus Hauptangebot übernehmen mit Vorschau, Zurücksetzen."],
     ["0.9.662", "<b>Datenbank: nach kurzem Verbindungsabbruch beim Speichern wieder voll arbeitsfähig</b>: Fiel die "
                 "Verbindung zum Server genau während einer Änderung aus und war gleich wieder da (z. B. kurzer "
                 "Netz-Aussetzer, Neustart des Servers), konnte jede weitere Aktion mit einem Datenbankfehler "

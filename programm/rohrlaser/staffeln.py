@@ -160,6 +160,108 @@ def kopf_werte_text(werte):
     return json.dumps(w, ensure_ascii=False, sort_keys=True) if w else None
 
 
+# Herkunft eines Werts der Stufe (C-2026-005 P2, Konzept 4.1): sichtbar am Feld
+WIE_HAUPT, INDIVIDUELL, BERECHNET = "wie Hauptangebot", "individuell", "berechnet"
+
+
+def _leer(w):
+    return w is None or w == ""
+
+
+def stufe_werte(stufe):
+    """Alle individuellen Angebotswerte der Stufe: Spalten (SPALTEN_EIGEN) und JSON, {Feld: Wert}."""
+    out = {n: stufe.get(n) for n in SPALTEN_EIGEN if not _leer((stufe or {}).get(n))}
+    out.update(kopf_werte(stufe))
+    return out
+
+
+def vorlage(kopf):
+    """Werte des Hauptangebots für alle eigenen Felder ({Feld: Wert}, leere weg): Stand, gegen den eine Stufe ihre
+    gekoppelten Werte bestätigt hat (staffel_stufen.kopf_vorlage)."""
+    return {n: kopf.get(n) for n, k in STUFE_KOPF_KLASSE.items() if k == EIGEN and not _leer((kopf or {}).get(n))}
+
+
+def vorlage_text(kopf):
+    return json.dumps(vorlage(kopf), ensure_ascii=False, sort_keys=True, default=str)
+
+
+def _vorlage_lesen(stufe):
+    roh = (stufe or {}).get("kopf_vorlage")
+    if not roh:
+        return None
+    try:
+        v = json.loads(roh) if isinstance(roh, str) else roh
+    except ValueError:
+        return None
+    return v if isinstance(v, dict) else None
+
+
+def _gleich(a, b):
+    if _leer(a) and _leer(b):
+        return True
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return abs(a - b) < 1e-9
+    return json.dumps(a, sort_keys=True, default=str) == json.dumps(b, sort_keys=True, default=str)
+
+
+def herkunft(kopf, stufe):
+    """Herkunft jedes eigenen Felds der Stufe: {Feld: (Herkunft, Wert der Stufe, Wert des Hauptangebots)}.
+    Individuell = eigener Wert; Berechnet = Fracht ohne eigenen Wert, wenn das Angebot sie berechnet (Menge der
+    Stufe); sonst wie Hauptangebot (gekoppelt)."""
+    eigen = stufe_werte(stufe)
+    out = {}
+    for n, k in STUFE_KOPF_KLASSE.items():
+        if k != EIGEN:
+            continue
+        haupt = (kopf or {}).get(n)
+        if n in eigen:
+            out[n] = (INDIVIDUELL, eigen[n], haupt)
+        elif n == "fracht" and fracht_angebot.modus(kopf or {}) == fracht_angebot.BERECHNET:
+            out[n] = (BERECHNET, None, haupt)
+        else:
+            out[n] = (WIE_HAUPT, None, haupt)
+    return out
+
+
+def hauptangebot_geaendert(kopf, stufe):
+    """Gekoppelte Felder, die sich im Hauptangebot seit der letzten Bestätigung bzw. Übernahme der Stufe geändert
+    haben: [(Feld, alter Wert, neuer Wert)]. Die Stufe rechnet schon mit dem neuen Wert (gekoppelt, E3); das ist nur
+    der Hinweis darauf. Ohne gespeicherte Vorlage (ältere Stufen): keine."""
+    v = _vorlage_lesen(stufe)
+    if v is None:
+        return []
+    eigen = stufe_werte(stufe)
+    jetzt = vorlage(kopf)
+    return [(n, v.get(n), jetzt.get(n)) for n, k in STUFE_KOPF_KLASSE.items()
+            if k == EIGEN and n not in eigen and not _gleich(v.get(n), jetzt.get(n))]
+
+
+def uebernahme_vorschau(kopf, stufe):
+    """Vorschau für „Werte aus Hauptangebot übernehmen …“: je Feld mit eigenem Wert oder geändertem Hauptangebot
+    dict(feld, titel, stufe, haupt, herkunft, haken). Individuelle Werte sind nicht vorgehakt (werden nie ungefragt
+    überschrieben), geänderte gekoppelte schon (sie gelten ohnehin; der Haken bestätigt sie). Stufe = bisheriger
+    Wert der Stufe (eigener Wert bzw. Stand bei der letzten Übernahme)."""
+    titel = {f.name: f.titel for f in ANGEBOT_KOPF}
+    titel.update({n: f.titel for n, f in EINSTELLUNG_FELD.items() if n in SPALTEN_EIGEN})
+    geaendert = {n: (alt, neu) for n, alt, neu in hauptangebot_geaendert(kopf, stufe)}
+    out = []
+    for n, (h, w, haupt) in herkunft(kopf, stufe).items():
+        if h == INDIVIDUELL:            # auch bei gleichem Wert: Übernehmen koppelt ihn wieder
+            out.append(dict(feld=n, titel=titel.get(n, n), stufe=w, haupt=haupt, herkunft=h, haken=False))
+        elif n in geaendert:
+            out.append(dict(feld=n, titel=titel.get(n, n), stufe=geaendert[n][0], haupt=haupt, herkunft=h,
+                            haken=True))
+    return out
+
+
+def zuruecksetzen_werte(stufe, felder=None):
+    """Änderungen, die Felder der Stufe wieder an das Hauptangebot koppeln: (Spalten {Feld: None}, JSON-Felder
+    {Feld: None}); felder=None = alle eigenen Felder."""
+    alle = stufe_werte(stufe)
+    wahl = set(alle) if felder is None else set(felder) & set(alle)
+    return ({n: None for n in wahl if n in SPALTEN_EIGEN}, {n: None for n in wahl if n in KOPF_JSON})
+
+
 def nummer_der_stufe(nummer, kennung):
     """Nummer des Einzelangebots einer Stufe: '2026-00042' + 'S1' -> '2026-00042-S1' (Entscheidung E2)."""
     return f"{str(nummer or '').strip()}-{kennung}" if kennung else str(nummer or "").strip()
