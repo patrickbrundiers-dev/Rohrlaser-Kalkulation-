@@ -909,18 +909,26 @@ class KompatVerbindung:
             return self.v.con.total_changes
         return self._aenderungen
 
+    # COMMIT/ROLLBACK schließen die Transaktion der Hülle auch, wenn sie scheitern (Verbindung weg): die Transaktion
+    # am Server ist dann ohnehin verloren. Blieb _offen stehen, lief jede weitere Anweisung über die neu aufgebaute
+    # Verbindung als SAVEPOINT ohne Transaktion und scheiterte bis zum Neustart (A-2026-010, A9-14, Fehlerinjektion
+    # Notbetrieb: Server fällt mitten im Schreiben aus und ist gleich wieder da).
     def commit(self):
         self._sicherungspunkt = False   # COMMIT gibt einen stehenden Sicherungspunkt mit frei
-        if self.in_transaction:
-            self.v._roh("COMMIT")
-        self._offen = False
+        try:
+            if self.in_transaction:
+                self.v._roh("COMMIT")
+        finally:
+            self._offen = False
 
     def rollback(self):
         self._sicherungspunkt = False
-        if self.in_transaction:
-            self.v._roh("ROLLBACK")
-            self.rueckgaengig += 1      # Merker der Datenbank (Einstellungen) gelten danach nicht mehr (19.11.2026)
-        self._offen = False
+        try:
+            if self.in_transaction:
+                self.rueckgaengig += 1  # Merker der Datenbank (Einstellungen) gelten danach nicht mehr (19.11.2026)
+                self.v._roh("ROLLBACK")
+        finally:
+            self._offen = False
 
     rueckgaengig = 0                    # Anzahl verworfener Transaktionen dieser Verbindung
 
