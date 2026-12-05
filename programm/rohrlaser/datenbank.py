@@ -40,7 +40,7 @@ from .fracht_daten import beispieldaten as fracht_beispieldaten
 from .fracht_angebot import UMLAGE_NEU
 from .angebot import (BAUGRUPPE, KALK_PROZENT, KALKULATION, KOPF, KUNDENMATERIAL, POSITIONEN, ZAHLUNG, ZUKAUFTEIL, kuerzel_sauber,
                       lieferzeit_wert)
-from .staffeln import EINSTELLUNG_FELDER, STUFE_FELDER
+from .staffeln import EINSTELLUNG_FELDER, STUFE_FELDER, STUFE_VERWALTUNG, kopf_werte_text
 from .stammdaten import LOESCHSCHUTZ_HAND, LOESCHSCHUTZ_JEDES
 from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VORLAGEN, POSITIONSVORLAGEN, TABELLEN, TABELLE, EINSTELLUNGEN, EINSTELLUNG, VERWEISE, beispiel_zusatzarbeiten,
                          ALTE_MASCHINEN, ALTER_STANGENWECHSEL, MASCHINE_3D, MASCHINE_WERTE, alte_beispiel_schneiddaten,
@@ -51,7 +51,7 @@ from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VO
                          beispieldaten, kategorie_raten, kontext_aus, OFFENE_PROFILE, ALTE_BEISPIEL_WERKSTOFFE)
 db_verbindung.zaehler = diagnose.db_zugriff        # Diagnose: Datenbank-Anweisungen zählen (Stabilität 18.11.2026)
 
-SCHEMA_VERSION = 110    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
+SCHEMA_VERSION = 111    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
                         # 16: Frachtkosten (Tabellen fracht_*, Historie)
                         # 17: Zukaufartikel (neue Tabellen zukauf_*, Spalte positionen.zukauf)
                         # 18: festgeschriebene Materialpreise und Schneiddaten je Angebot (Spalte angebote.preisbasis)
@@ -235,6 +235,9 @@ SCHEMA_VERSION = 110    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         # 110: Normteilkatalog (03.12.2026, normteil_katalog.py, A-2026-007 P2a): Tabellen
                         #      normteil_familie, normteil_variante, normteil_alias, normteil_referenz,
                         #      normteil_verlauf; nur neue Tabellen, leer (Zukaufartikel unverändert)
+                        # 111: Staffel als Einzelangebot (04.12.2026, C-2026-005 P1): staffel_stufen.kopf (JSON der
+                        #      übrigen Angebotswerte der Stufe), kopf_vorlage, kennung, status, versand, geaendert;
+                        #      nur neue Spalten, leer = wie bisher (Stufen rechnen unverändert)
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)
 UMBENANNT_SPALTEN = (("positionen", "auftrag_id", "angebot_id"), ("step_protokoll", "auftrag_id", "angebot_id"),
@@ -662,7 +665,7 @@ class Datenbank:
             self.con.execute("CREATE TABLE IF NOT EXISTS staffeln (id INTEGER PRIMARY KEY, angebot_id INTEGER "
                              "NOT NULL REFERENCES angebote(id) ON DELETE CASCADE, nr INTEGER, schluessel TEXT, "
                              "menge INTEGER, bemerkung TEXT)")
-            stufen_sp = ", ".join(f'"{f.name}" {SQL_ART.get(f.art, "TEXT")}' for f in EINSTELLUNG_FELDER)
+            stufen_sp = ", ".join(f'"{f.name}" {SQL_ART.get(f.art, "TEXT")}' for f in EINSTELLUNG_FELDER + STUFE_VERWALTUNG)
             self.con.execute("CREATE TABLE IF NOT EXISTS staffel_stufen (id INTEGER PRIMARY KEY, angebot_id INTEGER "
                              f"NOT NULL REFERENCES angebote(id) ON DELETE CASCADE, nr INTEGER, {stufen_sp})")
             # Suche nach Angebot (Öffnen, Rückgängig, Abgleich, Löschen): ohne Index liest SQLite die ganze Tabelle,
@@ -729,7 +732,7 @@ class Datenbank:
             for tabelle, felder in [(t.name, t.felder) for t in ALLE_TABELLEN] + [("angebote", KOPF),
                                                                             ("positionen", POSITIONEN.felder),
                                                                             ("staffeln", STUFE_FELDER),
-                                                                            ("staffel_stufen", EINSTELLUNG_FELDER)]:
+                                                                            ("staffel_stufen", EINSTELLUNG_FELDER + STUFE_VERWALTUNG)]:
                 vorhanden = set(db_verbindung.spalten(self.con, tabelle))
                 for f in felder:                       # neue Felder späterer Versionen
                     if f.name not in vorhanden:
@@ -923,7 +926,7 @@ class Datenbank:
         + fertigung.TABELLEN + etiketten.TABELLEN + reklamation.TABELLEN + auftraege.TABELLEN \
         + rahmenauftrag.TABELLEN
 
-    VERSION_TABELLEN = ("angebote", "positionen")      # dazu alle Stammdaten-Tabellen (ALLE_TABELLE)
+    VERSION_TABELLEN = ("angebote", "positionen", "staffel_stufen")  # dazu alle Stammdaten-Tabellen (ALLE_TABELLE)
 
     def _stand_einrichten(self):
         """Änderungszähler der Stammdaten: TEMP-Trigger (nur diese Verbindung, nicht in der Datei) zählen jedes
@@ -3451,7 +3454,11 @@ class Datenbank:
 
     @schreibt
     def staffel_stufe_neu(self, angebot_id, werte=None):
-        werte = {f.name: (werte or {}).get(f.name) for f in EINSTELLUNG_FELDER}
+        # C-2026-005: Angebotswerte der Stufe gehen mit (Kopie, Fassung); Kennung, Status und Versand nicht (neue
+        # Nummer, neue Dokumente)
+        werte = {f.name: (werte or {}).get(f.name) for f in EINSTELLUNG_FELDER + STUFE_VERWALTUNG[:2]}
+        if isinstance(werte.get("kopf"), dict):
+            werte["kopf"] = kopf_werte_text(werte["kopf"])
         if isinstance(werte.get("meterpreise"), dict):
             werte["meterpreise"] = json.dumps(werte["meterpreise"], ensure_ascii=False)
         nr = self.con.execute("SELECT COALESCE(MAX(nr), 0) + 1 FROM staffel_stufen WHERE angebot_id=?",
@@ -3462,13 +3469,35 @@ class Datenbank:
                                     [angebot_id, nr] + list(werte.values())).lastrowid
 
     @schreibt
-    def staffel_stufe_aendern(self, stufe_id, feld, wert):
+    def staffel_stufe_aendern(self, stufe_id, feld, wert, version=None, erwartet=_OHNE):
+        """Ein Feld der Stufe ändern. version/erwartet: optimistische Sperre wie beim Angebot (_konflikt_pruefen,
+        C-2026-005); ohne beides wie bisher. Gibt die neue Versionsnummer der Stufe zurück."""
         if feld not in {f.name for f in EINSTELLUNG_FELDER}:
             raise KeyError(feld)
         if feld == "meterpreise" and isinstance(wert, dict):
             wert = json.dumps(wert, ensure_ascii=False) if wert else None
         with self.con:
-            self.con.execute(f'UPDATE staffel_stufen SET "{feld}"=? WHERE id=?', (wert, stufe_id))
+            self._konflikt_pruefen("staffel_stufen", stufe_id, feld, wert, version, erwartet)
+            self.con.execute(f'UPDATE staffel_stufen SET "{feld}"=?, geaendert=? WHERE id=?', (wert, self._jetzt(), stufe_id))
+        return self.version("staffel_stufen", stufe_id)
+
+    @schreibt
+    def staffel_stufe_kopf_setzen(self, stufe_id, werte, version=None):
+        """Angebotswerte der Stufe aus dem JSON staffel_stufen.kopf setzen (C-2026-005): werte = {Feld: Wert} nur aus
+        staffeln.KOPF_JSON, None/leer = wieder wie Hauptangebot (gekoppelt); übrige Werte bleiben. version: Stand beim
+        Anzeigen; hat ein anderer die Stufe inzwischen geändert, AenderungsKonflikt und nichts geschrieben.
+        Gibt die neue Versionsnummer zurück."""
+        from .staffeln import kopf_werte
+        with self.con:
+            r = self.con.execute("SELECT kopf FROM staffel_stufen WHERE id=?", (stufe_id,)).fetchone()
+            if r is None:
+                raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", None, werte, geloescht=True)
+            if version is not None and self.version("staffel_stufen", stufe_id) != version:
+                raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", r[0], werte)
+            neu = dict(kopf_werte({"kopf": r[0]}), **(werte or {}))
+            self.con.execute("UPDATE staffel_stufen SET kopf=?, geaendert=? WHERE id=?",
+                             (kopf_werte_text(neu), self._jetzt(), stufe_id))
+        return self.version("staffel_stufen", stufe_id)
 
     @schreibt
     def staffel_stufen_loeschen(self, ids):
