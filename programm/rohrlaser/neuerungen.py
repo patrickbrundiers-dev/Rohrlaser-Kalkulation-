@@ -21,14 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.654", "<b>Staffeln: letzte Lücken der Neuberechnung geschlossen (Audit A-2026-009, A9-01)</b>: Nach einer "
+    ["0.9.655", "<b>Staffeln: letzte Lücken der Neuberechnung geschlossen (Audit A-2026-009, A9-01)</b>: Nach einer "
                 "anderen Nahtlage der Lieferstange, nach Zusatzarbeiten je Satz im Angebotskopf, nach der Einstellung "
                 "<i>Lager aktiv</i> (mit Reststücken) und – bei automatisch berechneter Fracht – nach einem anderen "
                 "Angebotsdatum rechnen die Staffelstufen jetzt ebenfalls neu. Jedes Feld des Angebotskopfs ist fest "
                 "eingeordnet; reine Texte wie Angebotsnummer, Kunde, Lieferzeit oder Skontofrist lösen weiterhin keine "
                 "Neuberechnung aus (siehe [[staffeln_automatisch]]).",
      "Staffeln: auch Nahtlage, Satz-Zusatzarbeiten, Lager aktiv und Frachtdatum machen Stufen veraltet"],
-    ["0.9.653", "<b>Staffeln als vollständige Einzelangebote, Teil 1 (Grundlage)</b>: Jede Staffelstufe kann künftig "
+    ["0.9.654", "<b>Staffeln als vollständige Einzelangebote, Teil 1 (Grundlage)</b>: Jede Staffelstufe kann künftig "
                 "alle Werte eines normalen Angebots eigen haben (Lieferzeit, Sprache, Ansprechpartner, Maschine, "
                 "Stangenlänge, Rabatt, Fracht …); leere Werte gelten wie bisher wie im Hauptangebot. Dafür hat die "
                 "Datenbank neue, leere Felder je Stufe (Schema 111); bestehende Staffeln rechnen unverändert. "
@@ -37,6 +37,14 @@ NEUERUNGEN = [
                 "Einmalig werden betroffene Staffeln nach dem Update neu gerechnet.",
      "Staffeln Teil 1: Grundlage für Einzelangebote je Stufe; Staffeln rechnen nach Werkszeugnis-, Nesting- oder "
      "Rohrart-Änderung neu."],
+    ["0.9.653", "<b>Windows-Meldung bei offenen Anfragen nur noch einmal</b> (Patrick 04.12.): Die Meldung unten "
+                "rechts in Windows kam bei offenen Anfragen sehr oft wieder. Die Erinnerung an fällige Anfragen "
+                "verließ sich auf einen Tagesmerker, und nach einer neu aufgebauten Liste galten längst offene "
+                "Anfragen wieder als neu. Jetzt merkt sich jeder Rechner jede gezeigte Windows-Meldung je Anfrage "
+                "(neue Anfrage, Antwort des Kunden, fällig, Virusfund), auch über einen Neustart: neu und Antwort "
+                "einmal, fällig höchstens einmal am Tag. Das Feld über der Taskleiste bleibt unverändert "
+                "([[anfragen]]).",
+                "Windows-Meldung bei offenen Anfragen nur noch einmal"],
     ["0.9.652", "<b>Fehler aus dem Support-Paket vom 04.12. behoben</b>: Das Programm stürzte im Fenster "
                 "<i>Materialpreise aus ERP-CSV</i> ab, wenn in der Prüfliste ein Profil, Werkstoff oder eine Oberfläche "
                 "gewählt wurde (das Auswahlfeld wurde gelöscht, während es noch seine Wahl meldete); jetzt wird erst "
