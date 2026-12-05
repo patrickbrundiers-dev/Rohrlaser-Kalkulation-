@@ -21,12 +21,17 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.661", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
+    ["0.9.662", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
                 "Reiter Einstellungen, stehen eigene Werte der Stufe fett; alle anderen gelten wie im Hauptangebot. "
                 "Hat sich das Hauptangebot seit dem Anlegen der Stufe geändert, nennt ein roter Hinweis die Felder. "
                 "Neu: <b>Werte aus Hauptangebot übernehmen …</b> mit Vorschau (Stufe und Hauptangebot je Feld, eigene "
                 "Werte nie vorgehakt) und <b>Auf Hauptangebot zurücksetzen</b> ([[staffel_herkunft]]).",
      "Staffeln Teil 2: eigene Werte fett, Werte aus Hauptangebot übernehmen mit Vorschau, Zurücksetzen."],
+    ["0.9.661", "<b>Packvorschlag schneller</b> (C-2026-004 P5, Patrick 05.12.): Jede Änderung im Packeditor "
+                "rechnet spürbar schneller (40 Positionen etwa 55 auf 35 ms), weil Drehlagen und Kandidaten je "
+                "Packung nur einmal bestimmt werden. Das Ergebnis ist bitgleich: Ein Fingerabdruck über 400 "
+                "Packfälle bleibt unverändert und wird im Test geprüft.",
+     "Packvorschlag: Packeditor schneller, Ergebnis unverändert"],
     ["0.9.660", "<b>Fracht: Vertrauensstatus je Betrag</b> (C-2026-004 P2, Patrick 05.12.): Unter der Fracht im "
                 "Angebot, am Ende der Staffelspalte Fracht (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie "
                 "belastbar der Betrag ist: Vertragspreis (Kundentarif, Rahmenvertrag), Berechnet (Standard- oder "
