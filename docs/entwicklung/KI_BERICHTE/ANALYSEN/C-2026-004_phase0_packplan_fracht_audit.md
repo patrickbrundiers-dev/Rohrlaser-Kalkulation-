@@ -4,7 +4,7 @@
 **Phase:** 0 (Bestandsprüfung). Es gibt nur Doku und Nachstellung, keinen Programmcode.
 **Entwickler:** Claude · **Stand:** 05.12.2026
 **Geprüfter Stand:** `main` 1f88e0f0d60ad99c3ee62478d4d530441b20fa8a, Version 0.9.651, mit dem Gitterbox-Fix aus
-PR #821 (Version 0.9.653).
+PR #821 (Version 0.9.654).
 **Nachstellung:** [`C-2026-004_phase0_nachstellung.py`](C-2026-004_phase0_nachstellung.py). Sie arbeitet nur mit
 synthetischen Daten (Beispielangebot der Tests), enthält keine Kundendaten und ändert keine Programmdatei.
 **Grundlagen:** A-2026-003 (Ist-Analyse), K-2026-003 (Packplan-Konzept), T-2026-003 (Testplan), PR #785 (Packplan und
