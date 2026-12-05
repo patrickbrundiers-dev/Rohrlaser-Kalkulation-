@@ -2176,7 +2176,10 @@ def kapitel_angebote(i):
             "Rechner mit Häkchen wartet; meldet sich der abrufende 5 Minuten nicht, übernimmt er. Häkchen weg gibt "
             "den Abruf frei.",
             "<b>Neue Anfragen</b> melden sich auf jedem Rechner unten rechts in Windows, wenn das Programm nicht im "
-            "Vordergrund ist (abschaltbar wie die Meldungen beim gemeinsamen Arbeiten, [[mehrere_arbeitsplaetze]]).",
+            "Vordergrund ist (abschaltbar wie die Meldungen beim gemeinsamen Arbeiten, [[mehrere_arbeitsplaetze]]). "
+            "Jede Anfrage meldet sich dort nur <b>einmal</b> als neu, eine Antwort des Kunden einmal und eine fällige "
+            "Anfrage höchstens einmal am Tag; der Rechner merkt sich das auch über einen Neustart (seit 0.9.653). "
+            "Den laufenden Stand zeigt das Feld über der Taskleiste.",
             "Fragt Outlook beim Abruf nach dem Zugriff durch ein anderes Programm, ist meist der Virenschutz nicht "
             "aktuell; der IT-Dienstleister kann den Zugriff erlauben.",
             "<b>Viele Mails auf einmal</b> (z. B. nach dem Urlaub): je Abruf kommen höchstens 50 neue Mails, der Rest "
@@ -5715,7 +5718,7 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
-            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.653):</b> Kettenglieder, Ketten und Schäkel "
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.654):</b> Kettenglieder, Ketten und Schäkel "
             "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
             "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
             "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
