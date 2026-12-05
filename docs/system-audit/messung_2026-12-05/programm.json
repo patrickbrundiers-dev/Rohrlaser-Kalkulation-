@@ -1,0 +1,15 @@
+{
+ "angebote": 10000,
+ "postgres": {
+  "oeffnen_neu_ms": 243.0,
+  "anlegen_je_angebot_ms": 24.6,
+  "oeffnen_ms": 190.0,
+  "liste_ms": 137.2,
+  "suche_ms": 181.2,
+  "oeffnen_5_pos_ms": 1.1,
+  "oeffnen_50_pos_ms": 1.4,
+  "zelle_aendern_ms": 1.4,
+  "kopieren_50_pos_ms": 118.8,
+  "sicherung_ms": 1784.0
+ }
+}

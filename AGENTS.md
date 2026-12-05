@@ -179,6 +179,11 @@ und sie hier eingetragen ist. Freigabeverfahren: [docs/entwicklung/PROZESSE/FREI
   des geprüften Sammel-Release-Laufs; dieser Lauf baut nichts und veröffentlicht genau dessen `Freigabe-Paket`. Der
   Start durch Patrick ist die Freigabe, ein anderes Konto wird abgewiesen. Privat läuft der automatische Weg nach
   dem Job `windows` nicht mehr. Für die Auslastung gilt dasselbe in `auslastung.yml`.
+- Eigener Test-Runner (C-2026-006 P4): nur im privaten Repository und nur für Jobs ohne Secrets (`teil`, `pruefen`,
+  `postgres`, `abdeckung`), umgeschaltet über die Variable `CI_RUNNER`; Anleitung
+  [docs/entwicklung/PROZESSE/RUNNER_ANLEITUNG.md](docs/entwicklung/PROZESSE/RUNNER_ANLEITUNG.md). KI-Sitzungen legen
+  keinen Runner an, setzen keine Variable und ändern weder Tarif noch Sichtbarkeit
+  ([Checkliste für Patrick](docs/entwicklung/PROZESSE/PRIVAT_STELLEN_CHECKLISTE.md)).
 - KI-Sitzungen starten kein Sammel-Release, keinen Veröffentlichen-Lauf und geben `produktiv` nie frei; das macht nur
   Patrick.
 - Ein bereits vorhandener Tag `v0.9.x` bleibt unverändert (Warnung im Lauf): vor dem Release die Version hochzählen.
