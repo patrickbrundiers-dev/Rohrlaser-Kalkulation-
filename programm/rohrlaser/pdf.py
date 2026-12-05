@@ -1552,6 +1552,10 @@ def fracht_text(kopf, summen):
     t += f", umgelegt {summen.get('fracht_umlage') or fa.JE_STUECK}"
     if summen.get("fracht_hinweis"):
         t += f"; {summen['fracht_hinweis']}"
+    # Vertrauensstatus (C-2026-004 P2): vom Aufrufer mit Positionen gerechnet, sonst nach Tarif und Korrektur
+    v = summen["fracht_status"] if "fracht_status" in summen else fa.vertrauen(kopf)
+    if v:
+        t += f"; Status {v['status']}" + (f" ({v['grund']})" if v.get("grund") else "")
     return t
 
 

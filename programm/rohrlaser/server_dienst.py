@@ -81,10 +81,29 @@ def _jetzt():
 
 
 # ------------------------------------------------------------------------------------------------ Tabellen
+EINRICHTEN_SPERRE = 73110             # pg_advisory_xact_lock: Tabellen des Dienstes nur von einem anlegen (auch Protokoll)
+
+
+def einrichten_sperren(con):
+    """Sperre EINRICHTEN_SPERRE bis zum Ende der Transaktion. Die Programmverbindung (KompatVerbindung) führt ein
+    SELECT außerhalb einer Transaktion sofort aus (autocommit), die Sperre wäre dann gleich wieder frei; daher die
+    Transaktion vorher ausdrücklich öffnen (der Aufrufer bestätigt sie mit with … / commit). Eine psycopg-Verbindung
+    öffnet sie der Aufrufer (con.transaction())."""
+    beginnen = getattr(con, "beginnen", None)
+    if beginnen is not None:
+        beginnen()
+    con.execute(f"SELECT pg_advisory_xact_lock({EINRICHTEN_SPERRE})")
+
+
 def einrichten(con):
     """Tabellen des Dienstes (als rohrlaser_app, mehrfach aufrufbar). Leser dürfen den Zustand sehen und die
-    eigene Abmeldung lesen."""
+    eigene Abmeldung lesen.
+
+    Der Dienst und ein Verwalter (Update: vor_heben_sichern) können das gleichzeitig tun; zwei parallele CREATE TABLE
+    IF NOT EXISTS derselben Tabelle scheitern in PostgreSQL mit UniqueViolation (pg_type_typname_nsp_index). Daher
+    vorher die Sperre EINRICHTEN_SPERRE für die laufende Transaktion (Audit A-2026-010; CI-Fund 05.12.2026)."""
     from . import server_betrieb as sb
+    einrichten_sperren(con)
     con.execute(f"CREATE TABLE IF NOT EXISTS {ZUSTAND} (rechner TEXT PRIMARY KEY, zeit TIMESTAMPTZ, werte TEXT)")
     con.execute(f"CREATE TABLE IF NOT EXISTS {SCHUTZ} (art TEXT NOT NULL, wert TEXT NOT NULL, fehl INTEGER "
                 "NOT NULL DEFAULT 0, erster TIMESTAMPTZ, gesperrt_bis TIMESTAMPTZ, sperren INTEGER NOT NULL DEFAULT 0, "

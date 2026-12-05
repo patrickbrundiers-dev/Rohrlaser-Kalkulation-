@@ -21,26 +21,26 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.663", "<b>Ausführungen durchspielen (was wäre wenn)</b> (C-2026-007 Paket 6): Rechtsklick auf eine Position › "
+    ["0.9.666", "<b>Ausführungen durchspielen (was wäre wenn)</b> (C-2026-007 Paket 6): Rechtsklick auf eine Position › "
                 "<i>Alternativen</i> › <i>Ausführungen durchspielen …</i> rechnet andere Werkstoffe, Abmessungen, "
                 "Oberflächen oder Stückzahlen nur zum Ansehen durch – mit Preis je Stück, Differenz, Selbstkosten und "
                 "Angebotssumme – ohne etwas zu speichern. Markierte Ausführungen werden auf Knopfdruck zu "
                 "Alternativen mit genau demselben Preis [[was_waere_wenn]]",
      "Was wäre wenn: Ausführungen einer Position durchrechnen und als Alternativen übernehmen"],
-    ["0.9.662", "<b>Alternativpositionen im Angebots-PDF</b> (C-2026-007 Paket 5): Offene und ausgewählte Alternativen "
+    ["0.9.665", "<b>Alternativpositionen im Angebots-PDF</b> (C-2026-007 Paket 5): Offene und ausgewählte Alternativen "
                 "stehen im Angebot bei ihrer Hauptposition – Vorgabe als Zeile „Alternative 10A – Edelstahl: Werkstoff "
                 "1.4301 … 19,53 €“, wahlweise als eigene Zeilen 10A/10B (Einstellungen → Angebots-PDF) – immer mit "
                 "dem Vermerk „nicht in der Angebotssumme“; die Summe bleibt unverändert. Vor dem PDF rechnet das "
                 "Programm veraltete Alternativen neu. Die Angebotsakte zeigt sie auf der Kundenseite und intern mit "
                 "Selbstkosten, Summe damit und Prüfsumme; die Auftragsbestätigung enthält sie nicht [[alternativen_pdf]]",
      "Alternativen im Angebots-PDF und in der Angebotsakte (nie in der Summe)"],
-    ["0.9.661", "<b>Alternativpositionen kaufmännisch</b> (C-2026-007 Paket 4): Ist eine Alternative <i>ausgewählt</i>, "
+    ["0.9.664", "<b>Alternativpositionen kaufmännisch</b> (C-2026-007 Paket 4): Ist eine Alternative <i>ausgewählt</i>, "
                 "aber noch nicht als Hauptposition übernommen, nennt der Angebots-Check sie, und beim Vorgang "
                 "<i>Beauftragt</i> bzw. <i>In Auftrag übernehmen</i> erscheint ein Hinweis – der Auftrag enthält nur die "
                 "Hauptpositionen. Änderungen im Fenster <i>Alternativen</i> nimmt <i>Rückgängig</i> in einem Schritt "
                 "zurück. Verschickte Angebote bleiben beim Ansehen der Alternativen unverändert [[alternativen_fenster]]",
      "Alternativen: Hinweis bei ausgewählter, nicht übernommener Alternative; Rückgängig für das Fenster"],
-    ["0.9.660", "<b>Alternativpositionen 10A, 10B …</b> (Patrick 05.12.2026, C-2026-007 Pakete 2 und 3): Rechtsklick "
+    ["0.9.663", "<b>Alternativpositionen 10A, 10B …</b> (Patrick 05.12.2026, C-2026-007 Pakete 2 und 3): Rechtsklick "
                 "auf eine Position › <i>Alternativen</i> › <i>Alternative erstellen …</i> legt eine oder mehrere andere "
                 "Ausführungen an (Werkstoff, Abmessung/Wandstärke, Oberfläche, Stückzahl), jede mit eigener "
                 "Kalkulation und nie in der Angebotssumme. Die Spalte Pos. zeigt <i>10 +A,B</i>. Das Fenster "
@@ -50,12 +50,28 @@ NEUERUNGEN = [
                 "Hauptposition übernehmen (bei verschicktem Angebot als neue Fassung), in eigenständige Position "
                 "umwandeln und löschen [[alternativen]]",
      "Alternativpositionen erstellen, vergleichen und übernehmen (Rechtsklick › Alternativen)"],
-    ["0.9.659", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
+    ["0.9.662", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
                 "zu einer Position Alternativen 10A, 10B … speichern, jede als vollständige Kopie mit eigener "
                 "Kalkulation. Eine Alternative rechnet genau so, als hätte der Kunde sie statt der Hauptposition "
                 "gewählt, zählt aber nie in Schnittplan und Angebotssumme; Auftrag, Material und Auswertungen sehen "
                 "nur die Hauptpositionen. Bedienung, Vergleich und PDF folgen in den nächsten Versionen.",
      "Alternativpositionen: Datenmodell und Rechenweg (Bedienung folgt)"],
+    ["0.9.661", "<b>Packvorschlag schneller</b> (C-2026-004 P5, Patrick 05.12.): Jede Änderung im Packeditor "
+                "rechnet spürbar schneller (40 Positionen etwa 55 auf 35 ms), weil Drehlagen und Kandidaten je "
+                "Packung nur einmal bestimmt werden. Das Ergebnis ist bitgleich: Ein Fingerabdruck über 400 "
+                "Packfälle bleibt unverändert und wird im Test geprüft.",
+     "Packvorschlag: Packeditor schneller, Ergebnis unverändert"],
+    ["0.9.660", "<b>Fracht: Vertrauensstatus je Betrag</b> (C-2026-004 P2, Patrick 05.12.): Unter der Fracht im "
+                "Angebot, am Ende der Staffelspalte Fracht (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie "
+                "belastbar der Betrag ist: Vertragspreis (Kundentarif, Rahmenvertrag), Berechnet (Standard- oder "
+                "Sondertarif), Richtwert (Richtwert- oder Beispieltarif), Unvollständig (Fehler, Gewicht oder Maße "
+                "fehlen, Packplan passt nicht oder ist beschädigt) oder Manuell bestätigt (Betrag von Hand, Korrektur "
+                "mit Begründung) [[pack_rechner]]",
+                "Fracht: Status Vertragspreis/Berechnet/Richtwert/Unvollständig/Manuell bestätigt"],
+    ["0.9.659", "<b>Server: Einrichten der Dienst-Tabellen abgesichert</b>: Richteten der Server-Dienst und ein "
+                "Verwalter (z. B. beim Update) die Tabellen des Dienstes gleichzeitig ein, konnte das selten mit "
+                "einem Datenbankfehler abbrechen. Jetzt wartet der zweite, bis der erste fertig ist.",
+     "Server: gleichzeitiges Einrichten der Dienst-Tabellen bricht nicht mehr ab"],
     ["0.9.658", "<b>Fracht: ein Weg für Angebot, Staffel, Rechner und Palettenschein</b> (C-2026-004 P1, Patrick "
                 "05.12.): Fracht berechnen …, die automatische Fracht und jede Staffelmenge nehmen den eingestellten "
                 "Standard-Ladungsträger (Betriebsstandard) vor einer günstigeren Ladung; die günstigere steht als "
