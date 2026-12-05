@@ -3488,8 +3488,11 @@ class Datenbank:
         Anzeigen; hat ein anderer die Stufe inzwischen geändert, AenderungsKonflikt und nichts geschrieben.
         Gibt die neue Versionsnummer zurück."""
         from .staffeln import kopf_werte
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
         with self.con:
-            r = self.con.execute("SELECT kopf FROM staffel_stufen WHERE id=?", (stufe_id,)).fetchone()
+            # Zeile bis zum Ende der Transaktion sperren: sonst könnten zwei Plätze gleichzeitig dieselbe Version
+            # lesen und der spätere das JSON aus dem alten Stand zusammensetzen (Änderung des anderen ginge verloren)
+            r = self.con.execute(f"SELECT kopf FROM staffel_stufen WHERE id=?{sperre}", (stufe_id,)).fetchone()
             if r is None:
                 raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", None, werte, geloescht=True)
             if version is not None and self.version("staffel_stufen", stufe_id) != version:
