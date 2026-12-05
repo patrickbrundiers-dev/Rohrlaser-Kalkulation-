@@ -157,6 +157,33 @@ except KeyError:
     pass
 v2 = db.staffel_stufe_aendern(sid, "gewinn", 22, version=db.version("staffel_stufen", sid))
 assert v2 > v
+# Zwei Plätze mit derselben angezeigten Version gleichzeitig (Codex-Befund #824): der zweite wartet auf die Sperre
+# der Zeile und bekommt danach einen Konflikt, statt das JSON aus dem alten Stand zusammenzusetzen
+import threading  # noqa: E402
+import time  # noqa: E402
+if not db_verbindung.ist_sqlite(db.con):
+    db2 = Datenbank(tmp / "rohrlaser.db")
+    v = db.version("staffel_stufen", sid)
+    ergebnis = []
+    with db2.con:
+        db2.con.execute("SELECT kopf FROM staffel_stufen WHERE id=? FOR UPDATE", (sid,))
+        db2.con.execute("UPDATE staffel_stufen SET kopf=? WHERE id=?",
+                        (staffeln.kopf_werte_text({"rabatt": 5, "projekt": "Platz 2"}), sid))
+
+        def zweiter():
+            try:
+                ergebnis.append(db.staffel_stufe_kopf_setzen(sid, {"lieferzeit_zusatz": "2 Wochen"}, version=v))
+            except AenderungsKonflikt as e:
+                ergebnis.append(e)
+        t = threading.Thread(target=zweiter)
+        t.start()
+        time.sleep(0.8)
+        assert t.is_alive() and not ergebnis, "Zeile nicht gesperrt"
+    t.join(20)
+    assert ergebnis and isinstance(ergebnis[0], AenderungsKonflikt), ergebnis
+    assert staffeln.kopf_werte(db.staffel_stufen(aid)[-1]) == {"rabatt": 5, "projekt": "Platz 2"}
+    db2.schliessen()
+    db.staffel_stufe_kopf_setzen(sid, {"projekt": None})
 ok("Datenbank: Werte setzen und zurück auf gekoppelt, Sperre gegen Überschreiben, nur eigene Felder")
 
 db.con.execute("UPDATE staffel_stufen SET kennung='S1', status='versendet', versand='[{\"datei\": \"a.pdf\"}]', "
