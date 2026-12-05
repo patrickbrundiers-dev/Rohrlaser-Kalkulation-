@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.660", "<b>Fracht: Vertrauensstatus je Betrag</b> (C-2026-004 P2, Patrick 05.12.): Unter der Fracht im "
+                "Angebot, am Ende der Staffelspalte Fracht (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie "
+                "belastbar der Betrag ist: Vertragspreis (Kundentarif, Rahmenvertrag), Berechnet (Standard- oder "
+                "Sondertarif), Richtwert (Richtwert- oder Beispieltarif), Unvollständig (Fehler, Gewicht oder Maße "
+                "fehlen, Packplan passt nicht oder ist beschädigt) oder Manuell bestätigt (Betrag von Hand, Korrektur "
+                "mit Begründung) [[pack_rechner]]",
+                "Fracht: Status Vertragspreis/Berechnet/Richtwert/Unvollständig/Manuell bestätigt"],
     ["0.9.659", "<b>Server: Einrichten der Dienst-Tabellen abgesichert</b>: Richteten der Server-Dienst und ein "
                 "Verwalter (z. B. beim Update) die Tabellen des Dienstes gleichzeitig ein, konnte das selten mit "
                 "einem Datenbankfehler abbrechen. Jetzt wartet der zweite, bis der erste fertig ist.",
