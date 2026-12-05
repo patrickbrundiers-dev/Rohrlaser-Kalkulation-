@@ -888,6 +888,8 @@ class AngeboteSeite(QWidget):
             text += " – Palettenschein und Versand im Reiter Versand"
             self.f.versand.neu_laden()
         self.f.meldung(f"Angebot {self.db.angebot(i)['nummer']}: Vorgang {v}{text}.")
+        if v == "Beauftragt":
+            self._alternativen_auswahl_melden(i)
         if v == "Beauftragt" and schritte and not self.db.nur_lesen:
             from . import auftrag_start
             auftrag_start.ausfuehren(self.f, i, schritte)
@@ -922,7 +924,22 @@ class AngeboteSeite(QWidget):
             self.f.meldung(f"Nur beauftragte Angebote lassen sich übernehmen (nicht beauftragt: {', '.join(nicht)}).",
                            fehler=True)
             return None
+        for i in ids:
+            self._alternativen_auswahl_melden(i)
         return self.f.in_auftrag_uebernehmen(ids, dialog)
+
+    def _alternativen_auswahl_melden(self, angebot_id):
+        """C-2026-007 P4: Auftrag aus einem Angebot mit ausgewählter, aber nicht übernommener Alternative – der
+        Auftrag enthält nur die Hauptpositionen, darum ein deutlicher Hinweis (nichts wird still getauscht)."""
+        if not funktionen.an("funktion_alternativen", self.db):
+            return ""
+        try:
+            t = alternativen.auswahl_hinweis(self.db, angebot_id)
+        except Exception:           # noqa: BLE001 – Hinweis nie wichtiger als der Auftrag
+            return ""
+        if t:
+            self.f.meldung(f"Angebot {(self.db.angebot(angebot_id) or {}).get('nummer')}: {t}.", fehler=True)
+        return t
 
     def nachfassen(self, angebot_id=None, dialog=None):
         """Nachfassen beim Kunden vermerken (Plan A9, nachfassen_dialog)."""
@@ -4896,7 +4913,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("Material", self._material_punkte, ()), ("Bestellpreis", self._bestellpreis_punkte, ()),
                 ("Spiegelteile", self._spiegel_punkte, ()), ("Kalkulation mehr", self._kalk_mehr_punkte, (zeilen,)),
                 ("Angebot mehr", self._angebot_mehr_punkte, (zeilen, summen)),
-                ("Maschine je Position", self._maschine_punkte, ()), ("Verbinder", self._verbinder_punkte, ())):
+                ("Maschine je Position", self._maschine_punkte, ()), ("Verbinder", self._verbinder_punkte, ()),
+                ("Alternativen", self._alternativen_punkte, ())):
             plaus += teil(name, fn, *args)
         mindestmarge = self.db.einstellung("mindestmarge") or 0
         with tempo.abschnitt("Check: Punkte zusammenstellen", FEIN):
@@ -4940,6 +4958,19 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 out.append(("HINWEIS", f"Abweichende Maschine {m} für Pos. {', '.join(nrn[:8])}"
                             f"{' …' if len(nrn) > 8 else ''}: eigene Stangen, Schneiddaten und Stundensätze, "
                             f"Rüsten Maschine einmal mehr", "kalkulation"))
+        return out
+
+    def _alternativen_punkte(self):
+        """C-2026-007 P4: ausgewählte, aber nicht übernommene Alternativen als HINWEIS an ihrer Hauptposition."""
+        if not getattr(self, "alt_kennungen", None) or not any(
+                s == alternativen.AUSGEWAEHLT for ka in self.alt_kennungen.values() for _, s in ka):
+            return []
+        out = []
+        for a, h in alternativen.ausgewaehlt_offen(alternativen.alle(self.db, self.id)):
+            i = next((r for r, p in enumerate(self.positionen) if p.get("id") == h.get("id")), None)
+            out.append(("HINWEIS", f"Alternative {alternativen.nummer(a)} ist ausgewählt, aber nicht übernommen: "
+                        f"Summe und Schnittplan rechnen mit Pos. {alternativen.nummer(h)} (Rechtsklick › Alternativen "
+                        "› Als Hauptposition übernehmen)", i))
         return out
 
     def _verbinder_punkte(self):

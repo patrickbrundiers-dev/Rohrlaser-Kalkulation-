@@ -4128,7 +4128,14 @@ def kapitel_angebot(i):
             "umwandeln</b> (zählt dann in der Summe) und <i>Alternative löschen</i>.",
             "Ist das Angebot schon verschickt, beauftragt oder abgelehnt, legt <i>Als Hauptposition übernehmen</i> "
             "zuerst eine neue Fassung an; die verschickte bleibt unverändert.",
-            "Eine Kopie oder neue Fassung des Angebots übernimmt die Alternativen.")
+            "Eine Kopie oder neue Fassung des Angebots übernimmt die Alternativen.",
+            "Alle Änderungen in einem geöffneten Fenster <i>Alternativen</i> sind zusammen ein Schritt: nach dem "
+            "Schließen nimmt <b>Rückgängig</b> (Strg+Z) sie zurück, auch ein Übernehmen im Entwurf.",
+            "Status <i>ausgewählt</i> ändert noch keine Summe. Solange die Alternative nicht übernommen ist, nennt der "
+            "Angebots-Check sie als Hinweis an der Hauptposition, und beim Vorgang <b>Beauftragt</b> und bei "
+            "<i>In Auftrag übernehmen</i> erscheint ein Hinweis: der Auftrag enthält nur die Hauptpositionen.",
+            "In einem verschickten, beauftragten oder abgelehnten Angebot rechnet das Fenster veraltete Alternativen "
+            "nur für die Anzeige; die verschickte Fassung bleibt unverändert.")
     i.abschnitt("Rohrart je Abmessung im Angebot", marke="rohrart_angebot")
     i.text("Im Fenster <b>Material …</b> legt die Spalte <b>Rohrart</b> für eine Abmessung in diesem Angebot fest, ob "
            "das Rohr <i>geschweißt</i>, <i>nahtlos</i>, <i>stranggepresst</i> oder geschweißt mit <i>Naht innen "
