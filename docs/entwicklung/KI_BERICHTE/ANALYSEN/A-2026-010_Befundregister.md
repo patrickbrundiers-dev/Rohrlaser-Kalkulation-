@@ -32,7 +32,7 @@ Mehrplatz-/Serverbetrieb, Kunden-STEPs.
 | A9-13 | Repo öffentlich, keine Lizenz | bestätigt | GitHub-Metadaten | Entscheidungsvorlage in #823 (Thread „Repository privat stellen prüfen“) | – | Entscheidung Patrick |
 | A9-14 | Notbetrieb/Server/Update brauchen Fehler-/Windows-Abnahme | teilweise: Update-Kern geprüft (`update.sicherer_pfad`, `liste_pruefen`: `..`, Laufwerk, UNC, ADS über `:`, reservierte Namen, Punkt/Leerzeichen am Ende, Groß-/Kleinschreibung doppelt, Größen/Hash, Produkt/Komponente) – Tests vorhanden (`test_update_haertung`, `test_rlupdate_offline`) | `update.py` | keine Änderung nötig | vorhandene Tests (CI) | Junction/Reparse, Staging-Installation, Notbetrieb-Fehlerinjektion, 14-Tage-Uhr nur auf Windows/Server: Plan unten |
 | A9-15 | Keine STEP-Kundendateien ausgeführt | Prüfumgebungsgrenze; STEP-Kurzsuite (7 Dateien `tests/step`) auf 0.9.652 alle rc 0, 1,3–2,4 s, 301 MB | `step_benchmark` | – | Messung unten | Referenzsuite mit Kundendateien nur in vertraulicher Sammlung |
-| A9-16 | Baseline 0.9.629 | neue Baseline 0.9.652 gemessen | `werkzeuge/*_benchmark.py`, `programm_messung`, `last_messung` | `docs/system-audit/messung_2026-12-05/` (dieser PR) | siehe unten | Container-Messung, Einzelläufe |
+| A9-16 | Baseline 0.9.629 | neue Baseline 0.9.652 gemessen | `werkzeuge/*_benchmark.py`, `programm_messung`, `last_messung` | `docs/system-audit/messung_2026-12-05/` (dieser PR) | siehe unten | Container-Messung, Einzelläufe; Preisgegenprobe weiterer Kopfwerte in #830 (kein Fehler) |
 
 ## Neue Baseline 0.9.652 (05.12.2026, gleiche Daten/Befehle wie Messbericht 03.12.)
 
@@ -40,9 +40,9 @@ Rohdaten: [`docs/system-audit/messung_2026-12-05/`](../../../system-audit/messun
 `rechen_benchmark.py vergleich` bzw. `nesting_benchmark.py vergleich` gegen `messung_2026-12-03`.
 
 - **Kalkulation: alle Fingerabdrücke gleich (bitgleich zu 0.9.629).** S/M/L im Rahmen der Messstreuung. XL (500
-  Positionen, 5.224 Teile): Optimieren kalt 7,4 s (vorher 5,5 s), Kalkulation kalt 0,64 s (0,62 s), warm 0,08 s
-  (0,07 s). **Einschränkung:** Während des XL-Laufs liefen parallel Packplan-/Frachttests im selben Container; der
-  Optimieren-Wert ist deshalb nicht belastbar und wird beim nächsten Messlauf ohne Parallellast wiederholt.
+  Positionen, 5.224 Teile): Optimieren kalt 5,9 s (vorher 5,5 s), Kalkulation kalt 0,64 s (0,62 s), warm 0,07 s
+  (0,07 s). Ein erster Lauf unter Parallellast (Packplan-/Frachttests im selben Container) ergab 7,4 s; die
+  Wiederholung ohne Parallellast (`rechen2.json`) gilt. Abweichung im Rahmen der Container-Streuung.
 - **Nesting:** alle Fälle gleiche Stangen und gleiche eingekaufte Meter; 500 Teile 6/12 m 1,36 s (1,53 s), Baugruppe
   6 Abmessungen 6/12 m 2,44 s (2,37 s).
 - **Datenbank, 10.000 Angebote, ein Benutzer:** Liste 137 ms (118), Suche 181 ms (180), Öffnen 50 Pos. 1,4 ms,
@@ -72,7 +72,7 @@ Abschnitt 6) im Fracht-Thread C-2026-004, Repo-Sichtbarkeit (A9-13) in #823.
 3. **Notbetrieb-Fehlerinjektion** (A9-14): Tests ohne Programmänderung, die an jedem Schreib-/Sync-Schritt von
    `notbetrieb.py` abbrechen (Ausnahme injizieren) und danach Wiederholung, keine doppelten/verlorenen Datensätze und
    Konflikt mit beiden Fassungen prüfen. Fixes nur nach eigenem Plan.
-4. **Messung wiederholen** ohne Parallellast (XL Optimieren) und A10-01 profilieren.
+4. **A10-01 profilieren** (XL-Messung ohne Parallellast ist wiederholt: 5,9 s, bitgleich).
 5. **Windows-Abnahme** (A9-09, A9-14, Update Junction/Reparse, Staging-`.rlupdate`): als Checkliste für den nächsten
    Sammel-Release-Selbsttest auf Patricks PC (`docs/system-audit/WINDOWS_ABNAHME_CHECKLISTE.md` ergänzen).
 6. **Abschlussbericht** je A9-ID nach diesem Register, wenn die Pakete durch sind.
