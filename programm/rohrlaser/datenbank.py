@@ -3115,7 +3115,7 @@ class Datenbank:
             if (a.get("zusatz") or {}).get(schl):
                 self.zusatz_setzen(neu, schl, a["zusatz"][schl])
         netze = self.netze(angebot_id)
-        for p in self.positionen(angebot_id):
+        for p in self.positionen(angebot_id, mit_alternativen=True):    # Alternativen gehören zur Kopie/Fassung
             i = self.position_neu(neu, p)
             if p["id"] in netze:
                 self.netz_speichern(i, netze[p["id"]])
@@ -3314,7 +3314,7 @@ class Datenbank:
         """{Angebot-ID: {Werkstoff-ID}} der Positionen aller Angebote (Auswertung je Werkstoff-Kategorie)."""
         out = {}
         for r in self.con.execute("SELECT DISTINCT angebot_id, werkstoff_id FROM positionen "
-                                  "WHERE werkstoff_id IS NOT NULL AND werkstoff_id != ''"):
+                                  "WHERE werkstoff_id IS NOT NULL AND werkstoff_id != '' AND alt_kennung IS NULL"):
             out.setdefault(r[0], set()).add(r[1])
         return out
 
@@ -3336,7 +3336,7 @@ class Datenbank:
         """{Angebot-ID: [Position mit art, profil_id, laenge, stueck, Konturzahlen]} aller Angebote (vertrieb.merkmale)."""
         out = {}
         for r in self.con.execute("SELECT angebot_id, art, profil_id, laenge, stueck, klein_n, mittel_n, gross_n "
-                                  "FROM positionen"):
+                                  "FROM positionen WHERE alt_kennung IS NULL"):
             out.setdefault(r[0], []).append(dict(art=r[1], profil_id=r[2], laenge=r[3], stueck=r[4], klein_n=r[5],
                                                  mittel_n=r[6], gross_n=r[7]))
         return out
@@ -3512,11 +3512,15 @@ class Datenbank:
             self.con.executemany("DELETE FROM staffeln WHERE id=?", [(i,) for i in ids])
 
     @liest
-    def positionen(self, angebot_id):
+    def positionen(self, angebot_id, mit_alternativen=False):
         """Positionen eines Angebots. Text in einem Zahlenfeld (aus einer geänderten oder fremden Datei) wird als
-        leer gelesen, damit die Rechnung nicht abbricht; der Status meldet den fehlenden Wert."""
-        out = [dict(r) for r in self.con.execute("SELECT * FROM positionen WHERE angebot_id=? ORDER BY nr, id",
-                                                 (angebot_id,))]
+        leer gelesen, damit die Rechnung nicht abbricht; der Status meldet den fehlenden Wert.
+        Alternativpositionen (C-2026-007) nur mit mit_alternativen=True (Angebotsfenster, Ausgabe, Kopie/Fassung,
+        Supportpaket): alle anderen Leser (Auftrag, Fertigung, Material, Statistik …) sehen nur Hauptpositionen, und
+        der Index der Liste passt zum gespeicherten Schnittplan."""
+        sql = "SELECT * FROM positionen WHERE angebot_id=?" + ("" if mit_alternativen else
+                                                               " AND alt_kennung IS NULL")
+        out = [dict(r) for r in self.con.execute(sql + " ORDER BY nr, id", (angebot_id,))]
         for p in out:
             p.pop("uid", None)              # Kennung für den Abgleich (teilen.py), nicht für die Anzeige
             zahlen_bereinigen(p)
@@ -3585,6 +3589,59 @@ class Datenbank:
                                  (ergebnis_packen(json.dumps(ergebnis, ensure_ascii=False)) if ergebnis else None,
                                   angebot_id))
             self.con.execute("UPDATE angebote SET geaendert=? WHERE id=?", (self._jetzt(), angebot_id))
+
+    @schreibt
+    def position_felder(self, position_id, werte):
+        """Mehrere Felder einer Position in einer Transaktion setzen (Alternativpositionen: Änderung + Protokoll).
+        Gibt nichts zurück."""
+        for feld, wert in werte.items():
+            POSITIONEN.feld(feld)
+            _zahl_pruefen(feld, wert)
+        with self.con:
+            for feld, wert in werte.items():
+                if isinstance(wert, float) and math.isnan(wert):
+                    wert = None
+                self.con.execute(f'UPDATE positionen SET "{feld}"=? WHERE id=?',
+                                 (wert, position_id))
+            self.con.execute("UPDATE angebote SET geaendert=? WHERE id=(SELECT angebot_id FROM positionen WHERE id=?)",
+                             (self._jetzt(), position_id))
+
+    @schreibt
+    def alternative_anlegen(self, quelle_id, werte):
+        """Alternativposition (C-2026-007) als vollständige Kopie der Position quelle_id (Hauptposition oder eine
+        Alternative zum Duplizieren) samt 3D-Netz anlegen, alles in einer Transaktion. werte: Felder, die die Kopie
+        anders bekommt (mindestens alt_gruppe, alt_kennung). Trägt die Hauptposition noch keine Gruppe, bekommt sie
+        werte['alt_gruppe']. Ergebnis: ID der neuen Position."""
+        q = self.con.execute("SELECT * FROM positionen WHERE id=?", (quelle_id,)).fetchone()
+        if q is None:
+            raise KeyError(quelle_id)
+        q = dict(q)
+        neu = {f.name: q.get(f.name) for f in POSITIONEN.felder if q.get(f.name) is not None}
+        neu.update(werte)
+        neu = {f: w for f, w in neu.items() if w is not None}
+        with self.con:
+            if not q.get("alt_kennung") and not q.get("alt_gruppe"):
+                self.con.execute("UPDATE positionen SET alt_gruppe=? WHERE id=?",
+                                 (werte["alt_gruppe"], quelle_id))
+            i = self.position_neu(q["angebot_id"], neu)
+            self.con.execute("INSERT INTO netze (position_id, daten) SELECT ?, daten FROM netze WHERE position_id=?",
+                             (i, quelle_id))
+        return i
+
+    @schreibt
+    def alternative_tauschen(self, alt_id, haupt_id, kennung_alt):
+        """Alternative alt_id wird Hauptposition (Positionsnummer und Platz der bisherigen), die bisherige Hauptposition
+        haupt_id bleibt in der Gruppe als Alternative kennung_alt mit Status „ersetzt“ (C-2026-007, E5). Eine
+        Transaktion."""
+        with self.con:
+            a = dict(self.con.execute("SELECT pos, nr FROM positionen WHERE id=?", (alt_id,)).fetchone())
+            h = dict(self.con.execute("SELECT pos, nr FROM positionen WHERE id=?", (haupt_id,)).fetchone())
+            self.con.execute("UPDATE positionen SET alt_kennung=NULL, alt_status=NULL, pos=?, nr=? "
+                             "WHERE id=?", (h["pos"], h["nr"], alt_id))
+            self.con.execute("UPDATE positionen SET alt_kennung=?, alt_status='ersetzt', nr=? "
+                             "WHERE id=?", (kennung_alt, a["nr"], haupt_id))
+            self.con.execute("UPDATE angebote SET geaendert=? WHERE id=(SELECT angebot_id FROM positionen WHERE id=?)",
+                             (self._jetzt(), alt_id))
 
     @schreibt
     def positionen_loeschen(self, ids):
