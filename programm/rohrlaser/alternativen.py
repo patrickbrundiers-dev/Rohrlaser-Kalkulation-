@@ -369,13 +369,21 @@ def _gleiches_aussenmass(a, b, k):
     return bool(pa and pb) and all(pa.get(x) == pb.get(x) for x in ("form", "a", "b"))
 
 
-def aendern(db, angebot_id, alt_id, werte, wer=""):
+def aendern(db, angebot_id, alt_id, werte, wer="", k=None):
     """Felder einer Alternative ändern ({Feld: Wert}), mit Protokoll (alter/neuer Wert, Zeit, Benutzer) in derselben
-    Transaktion; das gespeicherte Ergebnis wird damit veraltet (Prüfsumme). Nur Alternativen."""
+    Transaktion; das gespeicherte Ergebnis wird damit veraltet (Prüfsumme). Nur Alternativen.
+    Ein anderes Außenmaß als die Hauptposition macht eine Alternative aus der STEP "nur kalkuliert" (E10, wie
+    erstellen); zurück auf das Außenmaß der Hauptposition gilt wieder deren Geometrie."""
     p = _position(db, angebot_id, alt_id)
     if not ist_alternative(p):
         raise AlternativeFehler("Nur Alternativen werden hier geändert.")
     werte = {f: w for f, w in werte.items() if f not in ALT_FELDER or f in ("alt_titel", "alt_status")}
+    if "profil_id" in werte and _txt(p.get("technik")) and "geometrie" not in werte:
+        haupt = haupt_von(p, alle(db, angebot_id)) or {}
+        if not _gleiches_aussenmass(haupt.get("profil_id", p.get("profil_id")), werte["profil_id"], k):
+            werte["geometrie"] = "nur kalkuliert"
+        elif _txt(p.get("geometrie")) == "nur kalkuliert":
+            werte["geometrie"] = haupt.get("geometrie")
     if "alt_status" in werte and werte["alt_status"] not in STATUS:
         raise AlternativeFehler(f"Unbekannter Status: {werte['alt_status']}")
     neu = {f: w for f, w in werte.items() if p.get(f) != w}

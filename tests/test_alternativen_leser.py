@@ -14,7 +14,8 @@ from pathlib import Path
 
 PROGRAMM = Path(__file__).parent.parent / "programm"
 
-# Datei -> Anzahl geprüfter Stellen "FROM positionen" (Stand C-2026-007 P1, 05.12.2026)
+# Datei -> Anzahl geprüfter Stellen "FROM positionen" / "JOIN positionen" (Stand C-2026-007 P1, 05.12.2026;
+# angebote(): Anzahl Positionen/Teile der Angebotsliste ohne Alternativen)
 GEPRUEFT = {
     # Alternativen ausgeschlossen (alt_kennung IS NULL): Auswertungen, Kataloge, Lernen, Suche ähnlicher Teile
     "aehnliche_teile.py": 1, "archiv.py": 4, "einsichten.py": 1, "ki_wissen.py": 1, "lst_vergleich.py": 1,
@@ -22,9 +23,9 @@ GEPRUEFT = {
     "vorrichtung.py": 1, "wiederholteile.py": 1,
     # einzelne Position über ID/uid, Wartung aller Zeilen, Abgleich, Export: Alternativen gehören dazu bzw. stören nicht
     "aenderungsverlauf.py": 1, "auftraege.py": 1, "auftrag_qs.py": 1, "austausch_zuordnung.py": 1,
-    "datenbank.py": 23, "lst_lernen.py": 1, "material_import.py": 1, "material_seite.py": 1,
+    "datenbank.py": 28, "lst_lernen.py": 1, "material_import.py": 1, "material_seite.py": 1,
     "nachkalk_rueckmeldung.py": 1, "onlinepreise.py": 1, "produktion_abgleich.py": 1, "server_last.py": 1,
-    "teilen.py": 2, "zukauf_seite.py": 1,
+    "reklamation.py": 1, "teilen.py": 4, "zukauf_seite.py": 1,
 }
 # Leser, die Alternativen bewusst mitnehmen (db.positionen(..., mit_alternativen=True))
 MIT_ALTERNATIVEN = {"datenbank.py": 2, "support.py": 1, "alternativen.py": 2}     # je inkl. Erwähnung im Docstring
@@ -40,10 +41,10 @@ def zaehlen(muster):
 
 
 fehler = []
-ist = zaehlen(r"FROM positionen\b")
+ist = zaehlen(r"(?:FROM|JOIN) positionen\b")
 for datei in sorted(set(ist) | set(GEPRUEFT)):
     if ist.get(datei, 0) != GEPRUEFT.get(datei, 0):
-        fehler.append(f"{datei}: {ist.get(datei, 0)} Stellen 'FROM positionen', geprüft {GEPRUEFT.get(datei, 0)} – "
+        fehler.append(f"{datei}: {ist.get(datei, 0)} Stellen 'FROM/JOIN positionen', geprüft {GEPRUEFT.get(datei, 0)} – "
                       "Stelle auf Alternativpositionen prüfen (alt_kennung IS NULL?) und GEPRUEFT anpassen")
 mit = zaehlen(r"mit_alternativen=True")
 for datei in sorted(set(mit) | set(MIT_ALTERNATIVEN)):
