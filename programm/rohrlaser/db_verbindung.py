@@ -819,7 +819,8 @@ class KompatVerbindung:
     def zusammen(self):
         """Mehrere Schritte, die je für sich mit `with con:` bzw. commit() arbeiten, als EINE Transaktion: alles oder
         nichts (C-2026-005 P6-B, Einzelangebot einer Stufe). Innerhalb bestätigen innere Blöcke nicht; ein Fehler
-        verwirft am Ende alles. Wurde innen zurückgerollt (rollback), wird am Ende nichts bestätigt (Fehler)."""
+        verwirft am Ende alles. Wurde innen zurückgerollt (rollback), wird am Ende nichts bestätigt (Fehler).
+        Reine Programmseite: Server, Dienst und Datenbankeinrichtung bleiben unverändert."""
         self.beginnen()
         if not self._halten:
             self._verworfen = False
