@@ -21,13 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.670", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
+    ["0.9.671", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
                 "Kettenegge): Kettenglieder, Schäkel, Splinte und Gleitbuchsen landeten als offenes Sonderprofil "
                 "„mehrere Teile verschmolzen“. Neu ist die Kategorie <i>Kette/Schäkel</i> (deutsch, englisch, "
                 "polnisch); Hydraulikzylinder samt Kolbenstange werden als Zukaufteil vorgeschlagen. Teile einer "
                 "Baugruppe, die selbst ein Normteil ist (<i>DIN_82101_Shackle</i>), gehören dazu und werden nicht "
                 "mehr voll gemessen – die Schäkelbolzen liefen vorher je über 100 s ins Zeitlimit.",
      "Kette, Schäkel, Zylinder als Zukaufteil"],
+    ["0.9.670", "<b>Staffeln als vollständige Einzelangebote, Teil 4 (Rechnung)</b>: Jede Stufe rechnet mit allen "
+                "eigenen Angaben (Gewinn, Zuschläge, Rüsten, Maschine, Stangenlänge, Rabatt, Mindestwert, Skonto …) "
+                "genau wie ein Angebot mit denselben Werten. Neu: Im Reiter Angebotsdaten der Stufe lassen sich die "
+                "allgemeinen Zusatzarbeiten des Hauptangebots für das Einzelangebot an- und abwählen; die Summenzeile "
+                "nennt das Einzelangebot mit Zusatzarbeiten ([[staffel_angebotsdaten]]).",
+     "Staffeln Teil 4: Stufe rechnet wie ein Angebot; allgemeine Zusatzarbeiten je Stufe wählbar."],
     ["0.9.669", "<b>Ausführungen durchspielen (was wäre wenn)</b> (C-2026-007 Paket 6): Rechtsklick auf eine Position › "
                 "<i>Alternativen</i> › <i>Ausführungen durchspielen …</i> rechnet andere Werkstoffe, Abmessungen, "
                 "Oberflächen oder Stückzahlen nur zum Ansehen durch – mit Preis je Stück, Differenz, Selbstkosten und "

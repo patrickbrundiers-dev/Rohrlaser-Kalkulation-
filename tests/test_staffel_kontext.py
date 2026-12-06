@@ -43,7 +43,7 @@ assert not set(staffeln.SPALTEN_EIGEN) & set(staffeln.KOPF_JSON)
 for n in ("rabatt", "bemerkung", "maschine", "stange", "lieferzeit_art", "englisch", "aufschlag_blech", "mindestwert",
           "fracht_plz", "zahlungsziel"):
     assert n in staffeln.KOPF_JSON, n
-assert set(staffeln.OHNE_RECHNUNG) <= set(staffeln.KOPF_JSON)
+assert set(staffeln.OHNE_RECHNUNG) <= set(staffeln.JSON_FELDER)
 assert staffeln.nummer_der_stufe("2026-00042", "S1") == "2026-00042-S1"
 ok(f"Klassentabelle: {len(alle)} Kopffelder eingeordnet, {len(staffeln.SPALTEN_EIGEN)} in Spalten, "
    f"{len(staffeln.KOPF_JSON)} im JSON")

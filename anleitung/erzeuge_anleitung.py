@@ -5808,7 +5808,7 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
-            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.670):</b> Kettenglieder, Ketten und Schäkel "
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.671):</b> Kettenglieder, Ketten und Schäkel "
             "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
             "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
             "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
@@ -9392,6 +9392,14 @@ def kapitel_staffeln(i):
     ], [45 * mm, 210 * mm])
     i.text("Kunde, Varianten und Abruf gelten für alle Stufen gemeinsam. Die Fracht je Stufe steht weiter im Reiter "
            "Einstellungen (Frachtkosten).")
+    i.text("Jede Stufe rechnet mit ihren Angaben genau wie ein Angebot mit denselben Werten (auf den Cent geprüft), "
+           "auch mit einer anderen Maschine: dann gelten deren Stundensatz, Rüstzeit und Stangenwechsel wie nach "
+           "einem Maschinenwechsel im Angebot.")
+    i.text("<b>Allgemeine Zusatzarbeiten im Einzelangebot</b>: Hat das Hauptangebot allgemeine Zusatzarbeiten "
+           "(Reiter Kalkulation → Zusatzarbeiten), stehen sie hier mit Häkchen. Angehakt erscheinen sie im "
+           "Einzelangebot der Stufe als eigene Zeilen wie im Hauptangebot; ohne Häkchen fehlen sie dort. Die "
+           "Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie. Die Summenzeile des Fensters nennt "
+           "„Einzelangebot zzgl. … allgemeine Zusatzarbeiten“ mit der Summe.")
     i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
     i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
            "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "
