@@ -588,15 +588,11 @@ class WasWaereWennFenster(QDialog):
         ausf = self.tabelle.alle()
         self.ergebnisse = alt.durchspielen(s.db.angebot(s.id), self.haupt_liste, self.haupt, ausf, s.k, s.tabellen,
                                            s.einst)
-        basis = (self.ergebnisse[0][2] or {}).get("preis")
+        basis = self.ergebnisse[0][2]
         self.ergebnis.setRowCount(len(self.ergebnisse))
         for r, (titel, _aend, e) in enumerate(self.ergebnisse):
-            pr = (e or {}).get("preis")
-            diff = ""
-            if r and isinstance(pr, (int, float)) and isinstance(basis, (int, float)) and basis:
-                diff = f"{'+' if pr >= basis else '−'}{ausgabe.euro_text(abs(pr - basis))} € " \
-                       f"({'+' if pr >= basis else '−'}{rechnen.zahl(abs(pr - basis) / basis * 100, 1)} %)"
-            werte = ["Hauptposition (heute)" if r == 0 else titel, _eur(pr), diff, _eur((e or {}).get("selbst_teil")),
+            diff = alt.differenz_text(alt.differenz(basis, e)) if r else ""
+            werte = ["Hauptposition (heute)" if r == 0 else titel, alt.preis_text(e), diff, _eur((e or {}).get("selbst_teil")),
                      _eur((e or {}).get("netto")), (e or {}).get("fehler") or (e or {}).get("hinweis") or ""]
             for c, w in enumerate(werte):
                 it = QTableWidgetItem(_txt(w))
