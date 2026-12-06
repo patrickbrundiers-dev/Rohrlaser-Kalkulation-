@@ -9408,7 +9408,7 @@ def kapitel_staffeln(i):
            "„Einzelangebot zzgl. … allgemeine Zusatzarbeiten“ mit der Summe.")
     i.abschnitt("Stufe als eigenes Angebot (…-S1, -S2)", marke="staffel_einzelangebot")
     i.text("Soll eine Stufe als <b>eigenes Angebot</b> an den Kunden gehen (eigenes PDF, eigene Mail, eigener Auftrag), "
-           "die Stufe im Reiter Staffeln markieren und <b>Als Einzelangebot erstellen</b> drücken. Es entsteht ein "
+           "die Stufe im Reiter Staffeln markieren und im Knopf <b>Einzelangebot ▾</b> den Eintrag <b>Als Einzelangebot erstellen</b> wählen (dort stehen auch Öffnen, Neue Fassung und die weiteren Schritte). Es entsteht ein "
            "normales Angebot mit der Nummer des Hauptangebots und der Kennung der Stufe, z. B. <b>2026-00042-S2</b>: "
            "Kopf mit allen Werten der Stufe (Gewinn, Zahlungsziel, Lieferzeit, Fracht …), Positionen mit den Mengen "
            "der Stufe (ein Satz mit der Satzmenge), Materialpreise und Richtpreise der Stufe, Alternativen und 3D-Daten. "
