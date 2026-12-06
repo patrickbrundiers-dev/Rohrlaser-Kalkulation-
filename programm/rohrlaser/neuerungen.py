@@ -21,13 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.664", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
+    ["0.9.665", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
                 "Kettenegge): Kettenglieder, Schäkel, Splinte und Gleitbuchsen landeten als offenes Sonderprofil "
                 "„mehrere Teile verschmolzen“. Neu ist die Kategorie <i>Kette/Schäkel</i> (deutsch, englisch, "
                 "polnisch); Hydraulikzylinder samt Kolbenstange werden als Zukaufteil vorgeschlagen. Teile einer "
                 "Baugruppe, die selbst ein Normteil ist (<i>DIN_82101_Shackle</i>), gehören dazu und werden nicht "
                 "mehr voll gemessen – die Schäkelbolzen liefen vorher je über 100 s ins Zeitlimit.",
      "Kette, Schäkel, Zylinder als Zukaufteil"],
+    ["0.9.664", "<b>Staffeln als vollständige Einzelangebote, Teil 3 (Angebotsdaten je Stufe)</b>: Das Fenster einer "
+                "Stufe hat den neuen Reiter <b>Angebotsdaten</b> mit Lieferzeit, Projekt, Zeichen, Sprache, "
+                "Ansprechpartner, Lieferadresse, Zahlungsziel, Rabatt, Mindestauftragswert, Maschine, Stangenlänge, "
+                "Aufschlägen und Optionen. Leer gilt wie im Hauptangebot, eigene Werte stehen fett und in der "
+                "Stufenliste. Rechenwirksame Angaben rechnen die Stufe neu ([[staffel_angebotsdaten]]).",
+     "Staffeln Teil 3: Reiter Angebotsdaten je Stufe (Lieferzeit, Sprache, Rabatt, Maschine …)."],
     ["0.9.663", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
                 "Reiter Einstellungen, stehen eigene Werte der Stufe fett; alle anderen gelten wie im Hauptangebot. "
                 "Hat sich das Hauptangebot seit dem Anlegen der Stufe geändert, nennt ein roter Hinweis die Felder. "
