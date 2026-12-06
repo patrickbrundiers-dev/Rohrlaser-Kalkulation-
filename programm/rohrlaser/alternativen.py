@@ -661,9 +661,12 @@ def pdf_einfuegen(ang, eintraege, hauptliste, k, kopf, einst, dezimal=","):
 
 
 # ------------------------------------------------------------------ Was wäre wenn (P6, E9)
-def szenario(haupt, aenderungen, k=None):
+def szenario(haupt, aenderungen, k=None, kopf=None, tabellen=None, messen=None):
     """Ausführung nur im Speicher: Hauptposition mit den Änderungen {Feld: Wert}, rechnet im Austauschlauf an ihrer
-    Stelle (gleiche ID, keine Kennung). Anderes Außenmaß an einem STEP-Teil: „nur kalkuliert“ wie beim Erstellen."""
+    Stelle (gleiche ID, keine Kennung). Anderes Außenmaß an einem STEP-Teil: „nur kalkuliert“ wie beim Erstellen.
+    Mit kopf (P7): Wandstärke/Werkstoff rechnen die Technik aus der STEP neu (mit_technik), wie beim Speichern."""
+    if kopf is not None:
+        return dict(sauber(haupt), **mit_technik(haupt, aenderungen, kopf, k, tabellen, messen)[0])
     aenderungen = {f: w for f, w in (aenderungen or {}).items() if f not in ALT_FELDER and f not in _OHNE}
     for f in aenderungen:
         POSITIONEN.feld(f)
@@ -674,14 +677,66 @@ def szenario(haupt, aenderungen, k=None):
     return neu
 
 
-def durchspielen(kopf, hauptliste, haupt, ausfuehrungen, k, tabellen, einst):
+def mit_technik(haupt, aenderungen, kopf, k, tabellen, messen=None):
+    """Änderungen {Feld: Wert} einer Ausführung der Hauptposition samt technisch neu gerechneter STEP-Werte (P7:
+    Enden, Konturen, Klassen, Schneidweg für Wandstärke bzw. Radius des Werkstoffs; alternativen_technik). Derselbe
+    Weg für Vorschau, Erstellen und Ändern: gleiche Eingaben, gleicher Preis, gleiche Prüfsumme.
+    Ergebnis (Änderungen inkl. technischer Felder, Ergebnis von alternativen_technik.anwenden)."""
+    from . import alternativen_technik as at
+    neu = szenario(haupt, aenderungen, k)
+    neu2, t = at.anwenden(haupt, neu, kopf, k, tabellen, messen)
+    aend = dict(aenderungen)
+    if _txt(neu.get("geometrie")) != _txt(haupt.get("geometrie")):
+        aend["geometrie"] = neu.get("geometrie")
+    aend.update(t["felder"])
+    return aend, t
+
+
+def mit_technik_aendern(haupt, a, werte, kopf, k, tabellen, messen=None):
+    """Änderungen werte {Feld: Wert} an der Alternative a samt technisch neu gerechneter STEP-Werte (P7), gerechnet
+    aus der Hauptposition wie mit_technik (ohne Änderung von Profil/Werkstoff/Länge: nur prüfen und angleichen =
+    „Technik neu berechnen“). Ergebnis (Werte inkl. technischer Felder, Ergebnis von alternativen_technik.anwenden)."""
+    from . import alternativen_technik as at
+    if not haupt:
+        return dict(werte), dict(felder={}, netz=None, zustand=at.VOLLSTAENDIG, hinweise=[], summe=None)
+    ausf = {f: werte.get(f, a.get(f)) for f in ("profil_id", "werkstoff_id", "laenge")}
+    neu = dict(a, **ausf)
+    neu["geometrie"] = "nur kalkuliert" if _txt(haupt.get("technik")) and \
+        not _gleiches_aussenmass(haupt.get("profil_id"), neu.get("profil_id"), k) else haupt.get("geometrie")
+    neu2, t = at.anwenden(haupt, neu, kopf, k, tabellen, messen)
+    out = dict(werte)
+    if _txt(neu["geometrie"]) != _txt(a.get("geometrie")):
+        out["geometrie"] = neu["geometrie"]
+    out.update({f: w for f, w in t["felder"].items() if a.get(f) != w})
+    return out, t
+
+
+def zustand_technik(haupt, a, kopf, k, tabellen):
+    """Zustand der Technik einer gespeicherten Alternative (technik_info-Form) ohne Neumessung."""
+    from . import alternativen_technik as at
+    if not haupt:
+        return technik_info(dict(zustand=at.VOLLSTAENDIG, hinweise=[]))
+    z, h = at.zustand(haupt, a, kopf, k, tabellen)
+    return technik_info(dict(zustand=z, hinweise=h))
+
+
+def technik_info(t):
+    """Zustand der Technik für Anzeige und Ergebnis (JSON-fähig)."""
+    from . import alternativen_technik as at
+    return dict(zustand=t["zustand"], text=at.ZUSTAND_TEXT[t["zustand"]], hinweise=list(t.get("hinweise") or ()))
+
+
+def durchspielen(kopf, hauptliste, haupt, ausfuehrungen, k, tabellen, einst, messen=None):
     """Was wäre wenn (E9): jede Ausführung [(Titel, {Feld: Wert})] über denselben Austauschlauf wie eine gespeicherte
-    Alternative, nichts wird gespeichert. Ergebnis: Liste (Titel, Änderungen, Ergebnis) in derselben Reihenfolge,
-    vorneweg die Hauptposition selbst (Titel None)."""
+    Alternative, nichts wird gespeichert; Wandstärke/Werkstoff rechnen die Technik aus der STEP neu (P7, messen: Neumessung
+    Winkel/U, ohne = Zustand „Neuberechnung erforderlich“). Ergebnis: Liste (Titel, Änderungen, Ergebnis) in derselben
+    Reihenfolge, vorneweg die Hauptposition selbst (Titel None); Ergebnis["technik"] = Zustand (technik_info)."""
     out = [(None, {}, rechnen_alternative(kopf, hauptliste, haupt, k, tabellen, einst))]
     for titel, aend in ausfuehrungen:
         try:
-            e = rechnen_alternative(kopf, hauptliste, szenario(haupt, aend, k), k, tabellen, einst)
+            aend2, t = mit_technik(haupt, aend, kopf, k, tabellen, messen)
+            e = rechnen_alternative(kopf, hauptliste, szenario(haupt, aend2, k), k, tabellen, einst)
+            e["technik"] = technik_info(t)
         except (AlternativeFehler, KeyError, ValueError) as ex:
             e = dict(fehler=str(ex))
         out.append((titel or titel_vorschlag(haupt, dict(haupt, **aend), k) or "wie Hauptposition", aend, e))
