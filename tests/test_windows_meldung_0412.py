@@ -35,7 +35,8 @@ def ok(text):
 tmp = Path(tempfile.mkdtemp())
 ein = tmp / "eingang"
 ein.mkdir()
-ALT = time.time() - 3 * 86400       # seit Tagen offen: Erinnerung fällig
+ALT = time.time() - 14 * 86400      # seit zwei Wochen offen: Erinnerung fällig (auch am Wochenende,
+                                    # Frist zählt Arbeitstage; 3 Tage waren sonntags noch nicht fällig)
 
 
 def mail_ablegen(name, absender, step):
