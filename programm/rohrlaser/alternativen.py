@@ -141,6 +141,23 @@ def im_angebot(p):
     return ist_alternative(p) and status(p) in IM_ANGEBOT
 
 
+def ausgewaehlt_offen(alle):
+    """[(Alternative, Hauptposition)] mit Status „ausgewählt“, die noch nicht als Hauptposition übernommen sind
+    (Kundenentscheidung steht, Summe, Schnittplan und Auftrag rechnen aber noch mit der Hauptposition; E5)."""
+    return [(a, haupt_von(a, alle)) for a in alle if ist_alternative(a) and status(a) == AUSGEWAEHLT
+            and haupt_von(a, alle) is not None]
+
+
+def auswahl_hinweis(db, angebot_id):
+    """Text für Beauftragen/Auftrag/Check, wenn eine ausgewählte Alternative nicht übernommen ist, sonst ""."""
+    offen = ausgewaehlt_offen(alle(db, angebot_id))
+    if not offen:
+        return ""
+    nrn = ", ".join(nummer(a) for a, _ in offen[:6]) + (" …" if len(offen) > 6 else "")
+    return (f"Alternative {nrn} ist ausgewählt, aber nicht als Hauptposition übernommen – Summe, Schnittplan und "
+            "Auftrag rechnen mit der bisherigen Ausführung")
+
+
 # ------------------------------------------------------------------ Protokoll (Abschnitt 8)
 def protokoll(p):
     """dict(ausgang {Feld: Wert der Hauptposition beim Erstellen}, quelle, erstellt, wer, aenderungen [...])."""

@@ -140,6 +140,8 @@ class AlternativenFenster(QDialog):
         super().__init__(seite)
         self.s, self.haupt_id, self.dialog = seite, haupt_id, dialog
         self.geaendert = False
+        self.texte = []                     # Meldungen der Änderungen (für „Rückgängig“ nach dem Schließen)
+        self.fehler_text = ""
         lay = QVBoxLayout(self)
         self.kopf = QLabel()
         self.kopf.setWordWrap(True)
@@ -211,7 +213,8 @@ class AlternativenFenster(QDialog):
             self.kopf.setText("Die Position ist nicht mehr im Angebot.")
             self._liste_fuellen()
             return
-        if not self.nur_lesen:
+        verschickt = (s.db.vorgang(s.id) or "Entwurf") in alt.VERSCHICKT
+        if not self.nur_lesen and not verschickt:      # verschickte Fassung bleibt bitgleich: nur im Speicher rechnen
             try:
                 if alt.nachrechnen(s.db, s.id, s.k, s.tabellen, s.einst, nur_veraltete=not neu):
                     alle = alt.alle(s.db, s.id)
@@ -226,6 +229,15 @@ class AlternativenFenster(QDialog):
         self.veraltet = {a["id"]: alt.status(a) != alt.ERSETZT and alt.veraltet(a, kopf, self.haupt_liste, s.k,
                                                                                  s.tabellen, s.einst)
                          for a in self.alts}
+        if verschickt:
+            for a in self.alts:
+                if self.veraltet[a["id"]]:
+                    try:
+                        self.ergebnisse[a["id"]] = alt.rechnen_alternative(kopf, self.haupt_liste, a, s.k, s.tabellen,
+                                                                           s.einst)
+                        self.veraltet[a["id"]] = False
+                    except Exception as ex:     # noqa: BLE001 – Anzeige; Fehler steht in der Zeile
+                        self.ergebnisse[a["id"]] = dict(fehler=str(ex))
         self.setWindowTitle(f"Alternativen – Pos. {alt.nummer(h)}")
         self.kopf.setText(f"<b>Pos. {alt.nummer(h)}</b> {_txt(h.get('bezeichnung') or h.get('artikel'))} · "
                           f"{_txt(h.get('profil_id'))} · {_txt(h.get('werkstoff_id'))} · {_txt(h.get('stueck'))} Stk. "
@@ -311,10 +323,16 @@ class AlternativenFenster(QDialog):
         return self.dialog(d) if self.dialog else d.exec()
 
     def _fehler(self, ex):
+        self.fehler_text = str(ex)
+        if self.dialog:                     # Tests: keine blockierende Meldung
+            if hasattr(self.s, "f"):
+                self.s.f.meldung(f"Alternativen: {ex}", fehler=True)
+            return
         QMessageBox.warning(self, "Alternativen", str(ex))
 
     def _fertig(self, text):
         self.geaendert = True
+        self.texte.append(text)
         self.laden()
         if hasattr(self.s, "f"):
             self.s.f.meldung(text)
@@ -526,5 +544,8 @@ def fenster_oeffnen(seite, haupt_id, dialog=None, erstellen=False):
             seite.f.angebot_oeffnen(ziel)
         else:
             seite.neu_laden()
+            if hasattr(seite, "rueckgaengig_anbieten") and f.texte:     # alle Änderungen im Fenster = ein Schritt
+                seite.rueckgaengig_anbieten(f.texte[-1] if len(f.texte) == 1 else
+                                            f"{f.texte[-1]} ({len(f.texte)} Änderungen an Alternativen)")
     return f
 
