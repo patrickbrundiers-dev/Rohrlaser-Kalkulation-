@@ -2707,6 +2707,7 @@ class Datenbank:
         return a, pos, werte, lambda: fracht_angebot.auto_rechnen(self.fracht_daten(), a, pos, werte,
                                                                   self.kunde(a.get("kundennr")), einst)
 
+    @liest
     def fracht_einst(self):
         """Einstellungen der automatischen Fracht (Absender, Versandart, Ladungsträger, Paletten) für
         fracht_angebot.auto_rechnen; auch für die Fracht einer Staffelstufe (C-2026-005 P5)."""
