@@ -9426,6 +9426,13 @@ def kapitel_staffeln(i):
         "Danach wird <b>im Einzelangebot</b> weitergearbeitet (<b>Einzelangebot öffnen</b>). Das Fenster der Stufe ist "
         "gesperrt und sagt es. Das Hauptangebot ändert sich durch das Erstellen nicht; sein Versandverlauf vermerkt "
         "das Einzelangebot.",
+        "Im <b>PDF</b> des Einzelangebots steht unter dem Titel „Mengenstaffel S2 zu Angebot 2026-00042 (Pos. 10: "
+        "72 Stück · 6 Sätze Rahmen)“ (englisch „Quantity break …“); eine Staffeltabelle hat es nicht. Das PDF des "
+        "Hauptangebots bleibt mit seiner Staffeltabelle unverändert.",
+        "Die <b>E-Mail</b> des Einzelangebots trägt seine Nummer im Betreff und hängt nur sein PDF an; der Versand "
+        "steht nur in seinem Versandverlauf. Die Anfrage, aus der das Hauptangebot entstand, bleibt beim "
+        "Hauptangebot und wird durch den Versand einer Stufe <b>nicht</b> erledigt; die Meldung nach dem bestätigten "
+        "Versand nennt sie.",
         "Ändert sich später das Hauptangebot, bleibt das Einzelangebot, wie es ist (ein verschicktes Angebot ändert "
         "sich nie still). <b>Neue Fassung aus Stufe</b> legt mit dem aktuellen Stand eine neue Fassung an "
         "(2026-00042-S2-2), die bisherige gilt als ersetzt.")
