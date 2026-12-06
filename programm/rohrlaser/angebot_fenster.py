@@ -888,8 +888,6 @@ class AngeboteSeite(QWidget):
             text += " – Palettenschein und Versand im Reiter Versand"
             self.f.versand.neu_laden()
         self.f.meldung(f"Angebot {self.db.angebot(i)['nummer']}: Vorgang {v}{text}.")
-        if v == "Beauftragt":
-            self._alternativen_auswahl_melden(i)
         if v == "Beauftragt" and schritte and not self.db.nur_lesen:
             from . import auftrag_start
             auftrag_start.ausfuehren(self.f, i, schritte)
@@ -906,6 +904,8 @@ class AngeboteSeite(QWidget):
                         self.f.meldung(t, fehler="nicht möglich" in t)
         from . import auslastung_austausch          # Schnittstelle zur Rohrlaser Auslastung (wirft nie)
         auslastung_austausch.abgleich(self.db, i)
+        if v == "Beauftragt":       # nach den Meldungen des Auftragsstarts, damit er nicht überdeckt wird (Codex #841)
+            self._alternativen_auswahl_melden(i)
         if (v == "Beauftragt" and not self.f.stumm and not self.db.nur_lesen and self.f.auftraege_an()
                 and self.db.einstellung("auftrag_nach_beauftragt") != "nein"):
             from . import auftraege
@@ -4963,6 +4963,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
 
     def _alternativen_punkte(self):
         """C-2026-007 P4: ausgewählte, aber nicht übernommene Alternativen als HINWEIS an ihrer Hauptposition."""
+        if not funktionen.an("funktion_alternativen", self.db):    # Funktion aus = unsichtbar (Codex #841)
+            return []
         if not getattr(self, "alt_kennungen", None) or not any(
                 s == alternativen.AUSGEWAEHLT for ka in self.alt_kennungen.values() for _, s in ka):
             return []
