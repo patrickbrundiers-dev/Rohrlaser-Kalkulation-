@@ -113,6 +113,8 @@ assert hinweise()
 db.einstellung_setzen("funktion_alternativen", "nein")
 n = len(meldungen())
 assert f.angebote._alternativen_auswahl_melden(aid2) == "" and len(meldungen()) == n
+assert not [p for p in s2.freigabe_punkte() if "ist ausgewählt, aber nicht übernommen" in p.text], \
+    "Funktion aus: auch kein Check-Hinweis (Codex #841)"
 db.einstellung_setzen("funktion_alternativen", "ja")
-ok("K5 Funktion aus: kein Hinweis beim Auftrag")
+ok("K5 Funktion aus: kein Hinweis beim Auftrag und keiner im Angebots-Check")
 print("Alle Prüfungen bestanden.")
