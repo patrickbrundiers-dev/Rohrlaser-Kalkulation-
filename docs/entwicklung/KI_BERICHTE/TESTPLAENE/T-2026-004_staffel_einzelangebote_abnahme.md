@@ -1,6 +1,6 @@
 # T-2026-004 Abnahmeliste: Staffel als eigenständiges Angebot (C-2026-005 P6)
 
-Auftrag: [C-2026-005 P6](../../KI_AUFTRAEGE/CLAUDE/C-2026-005_P6_Staffel_als_eigenstaendiges_Angebot.md),
+Auftrag: C-2026-005 P6 (Auftrag und Phase-A-Bericht im Doku-PR #820),
 Phase-A-Bericht und Plan freigegeben von Patrick am 06.12.2026 um 09:11 UTC (E7–E12, Pakete P6-A bis P6-G).
 
 ## Pakete und PRs
