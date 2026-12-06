@@ -5266,6 +5266,11 @@ class Hauptfenster(QMainWindow):
         from . import auftraege_seite
         if not self.auftraege_an() or not angebot_ids:
             return None
+        from .staffel_einzelangebot import auftrag_konflikt     # nur eine Stufe je Auftrag (C-2026-005 P6-D)
+        konflikt = auftrag_konflikt(self.db, angebot_ids)
+        if konflikt:
+            self.meldung(konflikt, fehler=True)
+            return None
         uid = auftraege_seite.uebernehmen_mit_dialog(self, angebot_ids, dialog, hinweis=hinweis)
         if uid:
             self.auftraege.neu_laden()

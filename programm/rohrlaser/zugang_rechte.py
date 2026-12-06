@@ -104,7 +104,7 @@ METHODEN = {
     "zeitbasis_speichern": A, "preisbasis_speichern": A, "laengenwahl_speichern": A,
     "stangen_vorgabe_speichern": A, "nesting_speichern": ("nesting.verwenden", A), "naht_stangen_speichern": A,
     "radien_speichern": A, "rohrarten_speichern": A, "versand_merken": A, "zusatz_setzen": A, "zusatz_aendern": A, "versand_setzen": A,
-    "nachgefasst_merken": A, "absage_merken": A, "wiedervorlage_setzen": A, "vorgang_setzen": A,
+    "nachgefasst_merken": A, "absage_merken": A, "wiedervorlage_setzen": A, "vorgang_setzen": A, "staffel_beauftragt_merken": A,
     "auftrag_setzen": A, "satz_daten_speichern": A, "staffelpreise_speichern": A, "nachkalkulation_speichern": A,
     "staffel_stufe_neu": A, "staffel_kennung_vergeben": A, "staffel_stufe_aendern": A, "staffel_stufe_kopf_setzen": A, "staffel_stufe_zuruecksetzen": A, "staffel_stufe_vorlage_setzen": A, "staffel_stufen_loeschen": A, "staffel_neu": A,
     "staffel_aendern": A, "staffeln_loeschen": A, "position_neu": A, "position_aendern": A,

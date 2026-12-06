@@ -9435,7 +9435,16 @@ def kapitel_staffeln(i):
         "Versand nennt sie.",
         "Ändert sich später das Hauptangebot, bleibt das Einzelangebot, wie es ist (ein verschicktes Angebot ändert "
         "sich nie still). <b>Neue Fassung aus Stufe</b> legt mit dem aktuellen Stand eine neue Fassung an "
-        "(2026-00042-S2-2), die bisherige gilt als ersetzt.")
+        "(2026-00042-S2-2), die bisherige gilt als ersetzt.",
+        "<b>Stufe beauftragen …</b> beauftragt nur die markierte Stufe: Hat sie noch kein Einzelangebot, wird es "
+        "zuerst erstellt (wie oben, auf den Cent geprüft); dann fragt das gewohnte Fenster nach Auftragsnummer und "
+        "Liefertermin, und das Einzelangebot bekommt den Vorgang <i>Beauftragt</i>. Hauptangebot und die anderen "
+        "Stufen bleiben unverändert (auch ihre Preise); beide Versandverläufe vermerken es („Staffel S2 beauftragt "
+        "(Auftrag …)“ bzw. „beauftragt als Staffel S2 von Angebot …“). Ein beauftragtes Einzelangebot zählt für das "
+        "eigene Hauptangebot und seine Stufen nicht als Wiederholteil.",
+        "Ist schon eine andere Stufe desselben Angebots beauftragt, fragt das Programm nach, ob wirklich zusätzlich "
+        "beauftragt werden soll (Teilauftrag), und nennt die beauftragte Stufe. Zwei Stufen oder Hauptangebot und "
+        "Stufe lassen sich nicht in <b>einen</b> Auftrag übernehmen.")
     i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
     i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
            "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "

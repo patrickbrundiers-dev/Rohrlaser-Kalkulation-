@@ -27,6 +27,8 @@ from .angebot import KOPF, POSITIONEN, aktiv as position_aktiv, ist_muster
 CENT = 0.005 + 1e-9
 STATUS = "Einzelangebot"            # staffel_stufen.status, sobald ein Einzelangebot erstellt ist
 VERSAND_ART = "stufe_einzelangebot"  # Eintrag im Versandverlauf des Hauptangebots
+BEAUFTRAGT_ART = "stufe_beauftragt"  # Hauptangebot: eine Stufe wurde beauftragt (P6-D)
+HERKUNFT_ART = "stufe_herkunft"      # Einzelangebot: beauftragt als Stufe des Hauptangebots (P6-D)
 # Spalten des Hauptangebots, die wie bei einer Kopie unverändert mitgehen (rechnen mit, sind aber nicht in KOPF)
 ROH_MIT = ("laengenwahl", "naht_stangen", "radien", "rohrarten", "erp_preise", "preisbasis")
 # Zusatzdaten des Hauptangebots, die NICHT ins Einzelangebot gehen (Verknüpfung zur Anfrage, E11)
@@ -239,10 +241,44 @@ def anfrage_hinweis(kopf):
 
 
 def versand_text(v):
-    """Zeile im Versandverlauf des Hauptangebots für den Eintrag VERSAND_ART."""
+    """Zeile im Versandverlauf für die Einträge VERSAND_ART, BEAUFTRAGT_ART (Hauptangebot) und HERKUNFT_ART
+    (Einzelangebot)."""
     from .ausgabe import datum_text
+    d = datum_text(v.get("datum"))
+    auftrag = f" (Auftrag {v['auftragsnr']})" if v.get("auftragsnr") else ""
+    if v.get("art") == BEAUFTRAGT_ART:
+        return f"{d}: Staffel {v.get('kennung') or ''} beauftragt{auftrag} – Einzelangebot {v.get('nummer') or ''}"
+    if v.get("art") == HERKUNFT_ART:
+        return f"{d}: beauftragt als Staffel {v.get('kennung') or ''} von Angebot {v.get('haupt_nummer') or ''}{auftrag}"
     was = "Neue Fassung" if v.get("fassung") else "Einzelangebot"
-    return f"{datum_text(v.get('datum'))}: {was} {v.get('nummer') or ''} aus Stufe {v.get('kennung') or ''} erstellt"
+    return f"{d}: {was} {v.get('nummer') or ''} aus Stufe {v.get('kennung') or ''} erstellt"
+
+
+def beauftragte_stufen(db, kopf):
+    """Andere schon beauftragte Einzelangebote desselben Hauptangebots (gültige Fassungen) für das Einzelangebot kopf:
+    [dict(id, nummer, kennung, auftragsnr)]; leer für jedes andere Angebot (P6-D, E11)."""
+    b = staffeln.bezug_lesen((kopf or {}).get("staffel_bezug"))
+    if not b.get("haupt_nummer"):
+        return []
+    r = db.con.execute("SELECT id FROM angebote WHERE nummer=?", (b["haupt_nummer"],)).fetchone()
+    if not r:
+        return []
+    out = []
+    for e in db.staffel_einzelangebote(r[0]):
+        if e["id"] != kopf.get("id") and e.get("vorgang") == "Beauftragt" and not e.get("ersetzt_durch") \
+                and e.get("kennung") != b.get("kennung"):
+            out.append(dict(id=e["id"], nummer=e["nummer"], kennung=e["kennung"],
+                            auftragsnr=(db.angebot(e["id"]) or {}).get("auftragsnr")))
+    return out
+
+
+def zweite_stufe_frage(kopf, andere):
+    """Rückfrage vor dem Beauftragen einer weiteren Stufe (E11: Teilauftrag möglich)."""
+    b = staffeln.bezug_lesen((kopf or {}).get("staffel_bezug"))
+    schon = ", ".join(f"{e['kennung']} ({e['nummer']}" + (f", Auftrag {e['auftragsnr']}" if e.get("auftragsnr") else "")
+                      + ")" for e in andere)
+    return (f"Vom Angebot {b.get('haupt_nummer')} ist schon die Staffel {schon} beauftragt. Wirklich zusätzlich "
+            f"{b.get('kennung')} beauftragen (Teilauftrag)?")
 
 
 def ist_einzelangebot(kopf):
@@ -303,3 +339,24 @@ def haupt_geaendert(db, einzel_id):
         return (f"Das Hauptangebot {h['nummer']} wurde nach dem Erstellen von {e.get('nummer')} geändert. Das "
                 "Einzelangebot bleibt unverändert; „Neue Fassung aus Stufe“ übernimmt den neuen Stand.")
     return None
+
+
+def auftrag_konflikt(db, angebot_ids):
+    """Schutz gegen versehentliche Übernahme mehrerer Stufen in EINEN Auftrag (P6-D): Text, wenn unter den Angeboten
+    zwei Einzelangebote desselben Hauptangebots oder ein Hauptangebot mit einem seiner Einzelangebote sind; sonst ""."""
+    je = {}
+    nummern = {}
+    for i in angebot_ids or ():
+        a = db.angebot(i) or {}
+        nummern[a.get("nummer")] = a
+        b = staffeln.bezug_lesen(a.get("staffel_bezug"))
+        if b.get("haupt_nummer"):
+            je.setdefault(b["haupt_nummer"], []).append(a.get("nummer"))
+    for haupt, liste in je.items():
+        if len(liste) > 1:
+            return (f"{', '.join(liste)} sind Stufen desselben Angebots {haupt}: je Auftrag nur eine Stufe. Bitte "
+                    "einzeln übernehmen.")
+        if haupt in nummern:
+            return (f"{liste[0]} ist eine Stufe von {haupt}: Hauptangebot und Stufe nicht im selben Auftrag "
+                    "(sonst doppelte Mengen).")
+    return ""
