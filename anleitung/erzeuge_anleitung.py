@@ -4021,7 +4021,8 @@ def kapitel_angebot(i):
                                "ändern, Zusatzarbeit für ganzen Satz, Als Satz zusammenfassen, Satz auflösen, Satz ↔ "
                                "Schweißbaugruppe, Alle Schweißbaugruppen nachrechnen, Baugruppe in anderes Angebot "
                                "kopieren"],
-        ["Alternativen", "Alternative erstellen, Alternativen anzeigen und vergleichen ([[alternativen]])"],
+        ["Alternativen", "Alternative erstellen, Alternativen anzeigen und vergleichen ([[alternativen]]), "
+                         "Ausführungen durchspielen ([[was_waere_wenn]])"],
         ["Reihenfolge", "Nach oben, Nach unten, An den Anfang, Ans Ende, Positionsnummern neu vergeben"],
         ["ganz unten", "Positionen löschen (Entf): eine oder zwei Positionen sofort, ab drei Positionen oder bei einem "
                        "ganzen Satz bzw. einer ganzen Baugruppe mit Rückfrage; danach immer Rückgängig (Strg+Z)"]],
@@ -4128,7 +4129,46 @@ def kapitel_angebot(i):
             "umwandeln</b> (zählt dann in der Summe) und <i>Alternative löschen</i>.",
             "Ist das Angebot schon verschickt, beauftragt oder abgelehnt, legt <i>Als Hauptposition übernehmen</i> "
             "zuerst eine neue Fassung an; die verschickte bleibt unverändert.",
-            "Eine Kopie oder neue Fassung des Angebots übernimmt die Alternativen.")
+            "Eine Kopie oder neue Fassung des Angebots übernimmt die Alternativen.",
+            "Alle Änderungen in einem geöffneten Fenster <i>Alternativen</i> sind zusammen ein Schritt: nach dem "
+            "Schließen nimmt <b>Rückgängig</b> (Strg+Z) sie zurück, auch ein Übernehmen im Entwurf.",
+            "Status <i>ausgewählt</i> ändert noch keine Summe. Solange die Alternative nicht übernommen ist, nennt der "
+            "Angebots-Check sie als Hinweis an der Hauptposition, und beim Vorgang <b>Beauftragt</b> und bei "
+            "<i>In Auftrag übernehmen</i> erscheint ein Hinweis: der Auftrag enthält nur die Hauptpositionen.",
+            "In einem verschickten, beauftragten oder abgelehnten Angebot rechnet das Fenster veraltete Alternativen "
+            "nur für die Anzeige; die verschickte Fassung bleibt unverändert.")
+    i.abschnitt("Ausführungen durchspielen (was wäre wenn)", marke="was_waere_wenn")
+    i.text("Rechtsklick › <b>Alternativen</b> › <b>Ausführungen durchspielen (was wäre wenn) …</b> rechnet andere "
+           "Ausführungen einer Position nur zum Ansehen durch, ohne etwas zu speichern.", kurz=True)
+    i.genauer()
+    i.liste("Je Zeile eine Ausführung wie bei <i>Alternative erstellen</i> (Werkstoff, Abmessung, Oberfläche, "
+            "Stückzahl); <b>Weitere Ausführung</b> fügt Zeilen an, <b>Durchrechnen</b> zeigt darunter Preis je "
+            "Stück, Differenz zur Hauptposition in € und %, Selbstkosten je Stück und die Angebotssumme mit dieser "
+            "Ausführung. Die erste Ergebniszeile ist die Hauptposition, wie sie heute im Angebot steht.",
+            "Gerechnet wird genau wie bei einer gespeicherten Alternative: übernimmt man eine Zeile, hat die "
+            "Alternative denselben Preis.",
+            "<b>Markierte als Alternativen übernehmen</b> legt die markierten Zeilen (ohne Markierung alle) als "
+            "Alternativen 10A, 10B … an; Rückgängig (Strg+Z) nimmt sie wieder weg.",
+            "Eine andere Wandstärke an einem STEP-Teil rechnet hier mit den Konturen der Hauptposition; beim "
+            "Übernehmen über <i>Alternative erstellen</i> rechnet das Programm Enden und Konturen aus der STEP neu.")
+    i.abschnitt("Alternativen im Angebots-PDF", marke="alternativen_pdf")
+    i.text("Alternativen mit Status <i>offen</i> oder <i>ausgewählt</i> stehen im Angebot bei ihrer Hauptposition, "
+           "mit eigenem Preis je Stück und dem Vermerk <i>Alternative – nicht in der Angebotssumme</i>. Abgelehnte, "
+           "inaktive und ersetzte Alternativen erscheinen nie.", kurz=True)
+    i.genauer()
+    i.liste("Einstellungen → Angebots-PDF → <b>Alternativpositionen im Angebot zeigen</b>: <i>unter der "
+            "Hauptposition</i> (Vorgabe, eine Zeile je Alternative mit dem Unterschied, z. B. „Alternative 10A – "
+            "Edelstahl: Werkstoff 1.4301“) oder <i>eigene Zeilen</i> (Pos. 10A mit vollem Positionstext, Menge, "
+            "Preis und dem Gesamtpreis in Klammern).",
+            "Vor dem PDF rechnet das Programm veraltete Alternativen neu; der Preis ist genau der Preis, den die "
+            "Position hätte, wenn der Kunde die Alternative wählt. Lässt sich eine Alternative nicht rechnen, fehlt "
+            "sie im PDF und eine Meldung nennt sie.",
+            "Die Auftragsbestätigung enthält keine Alternativen. In verschickten Angeboten rechnet das Programm "
+            "Alternativen für das PDF nur im Speicher.",
+            "Die Angebotsakte nennt die Alternativen auf der Kundenseite und intern auf Seite 7 (Gesamtkalkulation) "
+            "mit Preis, Selbstkosten je Stück, Angebotssumme mit der Alternative, Differenz und Prüfsumme des "
+            "Rechenlaufs.",
+            "Bei englischen Angeboten stehen die festen Texte auf Englisch.")
     i.abschnitt("Rohrart je Abmessung im Angebot", marke="rohrart_angebot")
     i.text("Im Fenster <b>Material …</b> legt die Spalte <b>Rohrart</b> für eine Abmessung in diesem Angebot fest, ob "
            "das Rohr <i>geschweißt</i>, <i>nahtlos</i>, <i>stranggepresst</i> oder geschweißt mit <i>Naht innen "
@@ -5768,6 +5808,19 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.671):</b> Kettenglieder, Ketten und Schäkel "
+            "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
+            "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
+            "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
+            "<i>Kolbenstange</i>, <i>siłownik</i>, <i>tłoczysko</i>) sind wahrscheinliche Zukaufteile, auch wenn das "
+            "Zylinderrohr als Rundrohr gemessen wird. Splinte (<i>zawleczka</i>) und Buchsen (<i>tuleja</i>) erkennt "
+            "das Programm auch polnisch. Liegt ein Körper in einer <b>Baugruppe, die selbst ein Normteil ist</b> "
+            "(z. B. <i>DIN_82101_Shackle</i> mit Bolzen und Bügel), gehört er dazu: mit bekannter Norm sicher und "
+            "ohne Vollmessung, bei Kette oder Zylinder im Namen wahrscheinlich. Ein Rohr oder großes Teil in einer "
+            "Baugruppe, die nur <i>Kette</i> oder <i>chain</i> im Namen trägt, bleibt Fertigungsteil und steht nur "
+            "als Vorschlag in der Liste. Folgt auf <i>Kette</i>/<i>chain</i> ein Wort wie Schutz, Rad, Spanner, "
+            "Gehäuse, Rahmen oder Egge (<i>chain guard</i>, <i>Kette Schutzblech</i>, <i>chain harrow</i>), ist das "
+            "keine Kette; <i>Kettenegge</i> und <i>Kettenrad</i> ebenso nicht.",
             "Der Knopf <b>Zukaufteile …</b> unter der Teileliste des Prüfdialogs (mit Anzahl, z. B. <i>Zukaufteile "
             "(38 + 2 Vorschläge) …</i>) öffnet die <b>Liste der Zukaufteile</b>: gleiche Teile in einer Zeile mit "
             "Anzahl, Bezeichnung, Kategorie, Norm, Größe, Erkennung, Grund und Datei, daneben die 3D-Ansicht (in "
