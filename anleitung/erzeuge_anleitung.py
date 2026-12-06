@@ -9436,6 +9436,13 @@ def kapitel_staffeln(i):
             "Maschine, Personal, Zusatz, Gemeinkosten, Gewinn, Fracht + Skonto, Netto gesamt und je Einheit, "
             "Deckungsbeitrag, Marge, Einsparung zur kleinsten Menge und die <b>Gegenprobe</b>: "
             "„= Angebotskalkulation“ (grün) oder „mit Sonderwerten der Stufe“.",
+            "<b>Vergleich</b> (Unterreiter im Reiter Staffeln): die Stufen als Spalten nebeneinander mit Menge, Preis "
+            "und Selbstkosten je Stück bzw. Satz, Gesamt netto, Selbstkosten, Deckungsbeitrag, Gewinn, Marge, "
+            "Material, Fertigung, Zusatzarbeiten, Gemeinkosten, Fracht, Lieferzeit, Lieferbedingungen, Zahlung, "
+            "Einzelangebot und Status. Unter jedem Betrag steht der Unterschied zur Stufe bei <b>Unterschiede zu</b> "
+            "in € und % (Marge in Prozentpunkten, „Pp.“). Gezeigt werden nur die gespeicherten Staffelergebnisse, "
+            "nichts wird neu gerechnet oder geschätzt: Hat eine Mengenzeile der Stufe keinen Preis, steht bei den "
+            "Beträgen „–“ mit dem Grund.",
             "Im Kostenbaum (Unterreiter <i>Kosten</i>) steht die <b>Preisschicht des Angebots</b> als eigene "
             "Gruppe, wenn sie etwas ausmacht: Mannlose Laufzeit, Neuteil-Zuschlag, Angebotsregeln (Zuschlag), "
             "Verpackung (Stammdaten), Finanzierung, Frachtfrei ab Warenwert, Rabatt des Angebots, Preis gerundet und "

@@ -1907,6 +1907,107 @@ class Vergleich(QWidget):
         p.drawText(QRectF(li, self.height() - 14, rechts - li, 14), Qt.AlignRight, "Menge")
 
 
+class StufenVergleich(QWidget):
+    """Reiter Vergleich (C-2026-005 P6-E): Stufen als Spalten, Kennzahlen als Zeilen, Unterschied zur Bezugsstufe in
+    € und % (Marge in Prozentpunkten). Nur gespeicherte Ergebnisse, fehlende Werte als „–“ mit Grund
+    (staffel_vergleich)."""
+
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 4, 0, 0)
+        oben = QHBoxLayout()
+        oben.addWidget(QLabel("Unterschiede zu:"))
+        self.bezug = QComboBox()
+        self.bezug.setToolTip("Bezugsstufe: die anderen Stufen zeigen ihren Unterschied dazu in € und %")
+        self.bezug.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.bezug.currentIndexChanged.connect(lambda _i: self._fuellen())
+        oben.addWidget(self.bezug)
+        self.info = QLabel("Nur gespeicherte Staffelergebnisse, nichts geschätzt: ohne Preis steht „–“ mit Grund.")
+        self.info.setStyleSheet(f"color:{stil.TEXT_GRAU}")
+        oben.addWidget(self.info, 1)
+        lay.addLayout(oben)
+        self.tabelle = QTableWidget(0, 0)
+        self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.tabelle.setAlternatingRowColors(True)
+        self.tabelle.verticalHeader().setVisible(False)
+        self.tabelle.horizontalHeader().setDefaultAlignment(Qt.AlignCenter | Qt.TextWordWrap)
+        self.tabelle.horizontalHeader().setMinimumHeight(40)
+        lay.addWidget(self.tabelle, 1)
+        self.daten = dict(spalten=[], zeilen=[])
+
+    def setzen(self, daten):
+        self.daten = daten or dict(spalten=[], zeilen=[])
+        alt = self.bezug.currentData()
+        self.bezug.blockSignals(True)
+        self.bezug.clear()
+        for sp in self.daten["spalten"]:
+            self.bezug.addItem(sp["titel"].replace("\n", " · "), sp["id"])
+        i = self.bezug.findData(alt)
+        self.bezug.setCurrentIndex(i if i >= 0 else 0)
+        self.bezug.blockSignals(False)
+        self._fuellen()
+
+    @staticmethod
+    def _text(w, art):
+        from . import staffel_vergleich as sv
+        if art == sv.PROZENT:
+            return _pct(w)
+        return _z(w) if art == sv.EURO else str(w)
+
+    def _fuellen(self):
+        from . import staffel_vergleich as sv
+        spalten, zeilen = self.daten["spalten"], self.daten["zeilen"]
+        b = max(self.bezug.currentIndex(), 0)
+        t = self.tabelle
+        t.clear()
+        t.setColumnCount(len(spalten) + 1)        # Spalte 0: Kennzahl, danach je Stufe eine Spalte
+        t.setRowCount(len(zeilen))
+        t.setHorizontalHeaderLabels(["Kennzahl"] + [sp["titel"] + ("\n(Bezug)" if c == b else "")
+                                                    for c, sp in enumerate(spalten)])
+        for r, z in enumerate(zeilen):
+            kz = QTableWidgetItem(z["titel"])
+            kz.setToolTip(z.get("tipp") or "")
+            kz.setForeground(QBrush(QColor(stil.TEXT_GRAU)))
+            t.setItem(r, 0, kz)
+            for c, w in enumerate(z["werte"]):
+                g = z["gruende"][c]
+                if z["art"] in (sv.EURO, sv.PROZENT) and sv._zahl(w) is None:
+                    it = QTableWidgetItem(sv.STRICH + (f"  {g}" if g else ""))
+                    it.setForeground(QBrush(QColor(stil.TEXT_GRAU)))
+                    it.setToolTip(g or "")
+                elif z["art"] in (sv.EURO, sv.PROZENT):
+                    text = self._text(w, z["art"])
+                    ref = z["werte"][b] if b < len(z["werte"]) else None
+                    d, rel = sv.unterschied(w, ref, z["art"]) if c != b else (None, None)
+                    if d is not None:
+                        if z["art"] == sv.PROZENT:
+                            text += f"\n{'+' if d >= 0 else '−'}{_z(abs(100 * d), 1)} Pp."
+                        else:
+                            text += f"\n{'+' if d >= 0 else '−'}{_z(abs(d))} €" + (
+                                f" · {'+' if rel >= 0 else '−'}{_z(abs(100 * rel), 1)} %" if rel is not None else "")
+                    it = QTableWidgetItem(text)
+                    it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                else:
+                    it = QTableWidgetItem(str(w))
+                if c == b:
+                    f = it.font()
+                    f.setBold(True)
+                    it.setFont(f)
+                t.setItem(r, c + 1, it)
+        t.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
+        t.setColumnWidth(0, 250)
+        for c in range(len(spalten)):
+            t.setColumnWidth(c + 1, 180)
+        t.resizeRowsToContents()
+
+    def werte(self, titel):
+        """{Spaltentitel: Zellentext} der Zeile titel (Tests, Bildschirmfotos)."""
+        r = next(i for i, z in enumerate(self.daten["zeilen"]) if z["titel"] == titel)
+        return {sp["titel"]: (self.tabelle.item(r, c + 1).text() if self.tabelle.item(r, c + 1) else "")
+                for c, sp in enumerate(self.daten["spalten"])}
+
+
 class _Bote(QObject):
     """Bringt das Ergebnis des Hintergrundlaufs in den Programmablauf zurück."""
     fertig = Signal(int, object, object)
@@ -2028,7 +2129,11 @@ class StaffelSeite(QWidget):
         # Übersicht (24.11.2026): Staffelstufen nebeneinander verglichen, mit Gegenprobe zur Angebotskalkulation
         self.uebersicht = UebersichtTabelle()
         self.ergebnis_reiter.addTab(self.uebersicht, "Übersicht")
+        # Vergleich (C-2026-005 P6-E): Stufen nebeneinander, Unterschiede zur Bezugsstufe in € und %
+        self.stufen_vergleich = StufenVergleich()
+        self.ergebnis_reiter.addTab(self.stufen_vergleich, "Vergleich")
         self.ergebnis_reiter.currentChanged.connect(lambda _: self.stangen_zeigen())
+        self.ergebnis_reiter.currentChanged.connect(lambda _: self.vergleich_zeigen())
         self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.stangen_zeigen())
         ul.addWidget(self.ergebnis_reiter, 1)
         self.teiler = QSplitter(Qt.Vertical)          # Stufen oben (wenige Zeilen), Ergebnis bekommt den Platz
@@ -2093,6 +2198,7 @@ class StaffelSeite(QWidget):
         self.uebersicht.setzen(self.zeilen)
         self.vergleich.setzen(self.zeilen)
         self.stangen_zeigen()
+        self.vergleich_zeigen()
         if not staffeln.gueltige(self.s.stufen):
             text, farbe = "Keine Mengenstufen eingetragen.", "#5F6B7A"
         elif not sp:
@@ -2110,6 +2216,24 @@ class StaffelSeite(QWidget):
             text += f" {fehler} Stufe(n) mit FEHLER – ohne Preis, nicht im Angebot."
             farbe = "#B42318" if not offen else farbe
         self.info.setText(f"<b style='color:{farbe}'>{text}</b>")
+
+    def vergleich_daten(self):
+        """Daten des Reiters Vergleich (staffel_vergleich.vergleich): nur gespeicherte Ergebnisse; Nummer und Status
+        der Einzelangebote mit einer Abfrage, und nur wenn eine Stufe schon eine Kennung hat."""
+        from . import staffel_vergleich
+        daten = list(self._daten() or [])
+        einzel = {}
+        if any(st.get("kennung") for st in daten) and getattr(self.s, "id", None):
+            einzel = {e["stufe_id"]: e for e in self.s.db.staffel_einzelangebote(self.s.id)
+                      if e.get("stufe_id") is not None and not e.get("ersetzt_durch")}
+        kontexte = {st["id"]: staffeln.stufe_kontext(self.s.kopf, st) for st in daten}
+        return staffel_vergleich.vergleich(daten, self.zeilen, kontexte, einzel)
+
+    def vergleich_zeigen(self, immer=False):
+        """Unterreiter Vergleich füllen; nur wenn er offen ist (immer=True: trotzdem, für Tests)."""
+        if not immer and self.ergebnis_reiter.currentWidget() is not self.stufen_vergleich:
+            return
+        self.stufen_vergleich.setzen(self.vergleich_daten())
 
     def stangen_zeigen(self, immer=False):
         """Unterreiter Stangen: Stangenoptimierung der markierten Stufe (sonst der ersten). Gerechnet wird nur,
