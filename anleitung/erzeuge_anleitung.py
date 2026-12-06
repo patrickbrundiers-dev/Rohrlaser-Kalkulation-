@@ -4100,10 +4100,11 @@ def kapitel_angebot(i):
             "Jede Alternative rechnet so, als stünde sie im Angebot an der Stelle ihrer Hauptposition: Schnittplan, "
             "Stangen, Rüsten, Fracht und Preisschicht wie beim Angebot; die übrigen Positionen bleiben, wie sie sind. "
             "Der Preis wird gespeichert und neu gerechnet, sobald sich etwas am Angebot ändert (<i>veraltet</i>).",
-            "Eine andere Wandstärke bei gleichem Außenmaß rechnet an STEP-Teilen Enden und Konturen neu wie "
-            "<i>Wandstärke ändern</i> ([[wand_aendern]]); die Geometrie bleibt wie in der STEP. Ein anderes "
-            "Außenmaß an einem STEP-Teil passt nicht mehr zur 3D-Geometrie: die Alternative bekommt dann "
-            "<i>nur kalkuliert</i> ([[nur_kalkuliert]]).",
+            "Eine andere Wandstärke bei gleichem Außenmaß rechnet an STEP-Teilen Enden, Konturen, Konturklassen und "
+            "Schneidweg aus der STEP-Messung neu wie <i>Wandstärke ändern</i> ([[wand_aendern]]); ebenso ein "
+            "Werkstoff mit anderem Außenradius (z. B. Aluminium scharfkantig). Lage und Form der Konturen bleiben "
+            "wie in der STEP, nichts wird verschoben oder skaliert. Ein anderes Außenmaß an einem STEP-Teil passt "
+            "nicht mehr zur 3D-Geometrie: die Alternative bekommt dann <i>nur kalkuliert</i> ([[nur_kalkuliert]]).",
             "Die Spalte <b>Pos.</b> zeigt Positionen mit Alternativen als <i>10 +A,B</i>; der Tooltip nennt sie. Die "
             "Positionsliste, der Schnittplan und die Summe enthalten nur die Hauptpositionen.",
             "Alternativen gibt es zuerst für Einzelpositionen; ganze Sätze, Schweißbaugruppen und Muster bekommen noch "
@@ -4115,7 +4116,8 @@ def kapitel_angebot(i):
     i.genauer()
     i.tabelle(["Reiter", "Inhalt"], [
         ["Übersicht", "Hauptposition und Alternativen mit Werkstoff, Abmessung, Stückzahl, Preis je Stück, Differenz "
-                      "zur Hauptposition (€ und %), Angebotssumme mit dieser Alternative und Status"],
+                      "zur Hauptposition (€ und %), Angebotssumme mit dieser Alternative, Status und "
+                      "<b>Technik (STEP)</b> ([[alternativen_technik]])"],
         ["Vergleich", "Spalten Hauptposition | A | B …: Werkstoff, Abmessung, Wandstärke, Gewicht, Material-, "
                       "Fertigungs-, Bearbeitungs- und Selbstkosten je Teil, Verkaufspreis, Preis je Stück und "
                       "Differenz je Stück in € und % – alles aus der Kalkulation"]],
@@ -4149,8 +4151,33 @@ def kapitel_angebot(i):
             "Alternative denselben Preis.",
             "<b>Markierte als Alternativen übernehmen</b> legt die markierten Zeilen (ohne Markierung alle) als "
             "Alternativen 10A, 10B … an; Rückgängig (Strg+Z) nimmt sie wieder weg.",
-            "Eine andere Wandstärke an einem STEP-Teil rechnet hier mit den Konturen der Hauptposition; beim "
-            "Übernehmen über <i>Alternative erstellen</i> rechnet das Programm Enden und Konturen aus der STEP neu.")
+            "Eine andere Wandstärke oder ein Werkstoff mit anderem Außenradius rechnet auch hier Enden, Konturen "
+            "und Schneidweg aus der STEP neu – derselbe Rechenweg wie beim Speichern: Vorschaupreis und Preis der "
+            "übernommenen Alternative sind gleich. Die Spalte <b>Technik (STEP)</b> zeigt den Zustand "
+            "([[alternativen_technik]]). Winkel und U aus einer Messung mit Schenkeln misst das Programm gleich "
+            "nach dem ersten Ergebnis neu (Messfenster); bis dahin steht dort <i>Neuberechnung erforderlich</i>.")
+    i.abschnitt("Technik der Alternativen aus der STEP", marke="alternativen_technik")
+    i.text("Alternativen und Ausführungen rechnen ihre Technik (Enden, Konturen, Konturklassen, Schneidweg, "
+           "Einstiche) aus der STEP-Messung der Hauptposition für ihre eigene Wandstärke und ihren Werkstoff – "
+           "nie skaliert, nie verschoben. Die Spalte <b>Technik (STEP)</b> nennt den Zustand.", kurz=True)
+    i.genauer()
+    i.tabelle(["Zustand", "Bedeutung"], [
+        ["Vollständig berechnet", "Die Ausführung ändert nichts an der Geometrie (z. B. Stückzahl, Oberfläche, "
+                                  "Werkstoff mit gleichem Radius); alle Werte kommen aus der Kalkulation"],
+        ["Geometrie erfolgreich neu aufgebaut", "Wand bzw. Radius anders: alle Enden und Konturen für den neuen "
+                                                "Querschnitt aus der STEP gerechnet (Winkel/U: STEP neu gemessen)"],
+        ["Mit unveränderter Geometrie kalkuliert", "Mindestens eine Kontur oder ein Ende lässt sich nicht "
+                                                  "umrechnen und behält die gemessene Länge (gelb, bitte prüfen)"],
+        ["Technisch nicht berechenbar", "Anderes Außenmaß als die STEP (<i>nur kalkuliert</i>) oder Profil "
+                                        "unbekannt: Preis nur mit den Konturen der STEP"],
+        ["Neuberechnung erforderlich", "Seit dem Speichern hat sich etwas geändert (Radius im Angebot, Profil, "
+                                       "Maschine, STEP) oder die Neumessung steht noch aus"]],
+        breiten=[55 * mm, 115 * mm])
+    i.liste("<b>Weitere Aktionen</b> › <b>Technik aus der STEP neu berechnen</b> bringt eine Alternative mit "
+            "<i>Neuberechnung erforderlich</i> auf den neuen Stand; das Programm ändert gespeicherte Alternativen "
+            "nie still.",
+            "Dichte, Gewicht, Materialpreis, Schneiddaten, Schneid- und Einstichzeit und Gas folgen immer dem "
+            "Werkstoff und der Wandstärke der Alternative (Kalkulation).")
     i.abschnitt("Alternativen im Angebots-PDF", marke="alternativen_pdf")
     i.text("Alternativen mit Status <i>offen</i> oder <i>ausgewählt</i> stehen im Angebot bei ihrer Hauptposition, "
            "mit eigenem Preis je Stück und dem Vermerk <i>Alternative – nicht in der Angebotssumme</i>. Abgelehnte, "

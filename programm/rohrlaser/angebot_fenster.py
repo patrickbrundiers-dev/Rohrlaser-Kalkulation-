@@ -3,6 +3,7 @@ import contextlib
 import copy
 import datetime
 import functools
+import hashlib
 import json
 import re
 import shutil
@@ -9368,40 +9369,56 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def profil_gewechselt(self, p):
         """Profil einer Position aus dem STEP-Import in der Tabelle geändert (Patrick 25.10.2026: Winkel 33x30x6 auf
         60x40x6): Enden, Konturen und – bei Winkel/U/C aus einem größeren Profil – die Längsschnitte zwischen den
-        Stegen 2 mm wie im Rohr-Editor neu rechnen (schneidweg.rechnen) und in die Position schreiben. Ergebnis: Text
-        für die Meldung oder None (keine STEP-Werte, Profil unbekannt, Fehler)."""
-        e = schneidweg.lesen(p.get("technik"))
-        pid = p.get("profil_id")
-        profil = self.k.profile.get(pid) or opt.profil_aus_name(pid) if pid else None
-        if not p.get("technik") or e.get("quelle") != schneidweg.QUELLE_STEP or not profil or kein_laserteil(p):
+        Stegen 2 mm wie im Rohr-Editor neu rechnen und in die Position schreiben. Rechenweg = derselbe Kern wie
+        Alternativen und „Was wäre wenn“ (alternativen_technik.technik_neu, C-2026-007 P7). Ergebnis: Text für die
+        Meldung oder None (keine STEP-Werte, Profil unbekannt, Fehler)."""
+        t = self.technik_neu(p, p)
+        if t is None or not t["felder"]:
             return None
-        profil = dict(profil, profil_id=pid)
-        neu = self._profil_neu_messen(p, e, profil)
-        if neu:
-            return neu
-        if pid in self.k.profile:
-            profil = rechnen.profil_im_angebot(profil, self.kopf, pid, p.get("werkstoff_id"), self.k)
-        m = rechnen.maschine(self.kopf, self.k)
-        e, _ = schneidweg.aus_position(e, p, profil)
-        erg = schneidweg.rechnen(e, profil, rechnen.kontur_regel(m, rechnen.wand_schneiden(profil)),
-                                 gewinde_liste(self.tabellen), m, laenge=p.get("laenge"))
-        if erg["fehler"]:
-            return None
-        for name in PROFILWECHSEL_FELDER:
-            if name in erg["felder"]:
-                self.db.position_aendern(p["id"], name, erg["felder"][name])
-        sk = next((h for h in erg["hinweise"] if "Schenkel gekürzt" in h or "aus dem Rohr" in h), None)
-        return f"Schneidweg für {pid} neu gerechnet: {rechnen.zahl(erg['schneidweg'], 1)} mm" + \
+        self.technik_schreiben(p["id"], t)
+        if t.get("text"):
+            return t["text"]
+        sk = next((h for h in t["hinweise"] if "Schenkel gekürzt" in h or "aus dem Rohr" in h), None)
+        return f"Schneidweg für {p.get('profil_id')} neu gerechnet: {rechnen.zahl(t['schneidweg'], 1)} mm" + \
             (f" ({sk})" if sk else "") + "."
 
-    def _profil_neu_messen(self, p, e, profil):
+    def technik_neu(self, quelle, neu, messen=True):
+        """Technische Felder der Ausführung neu (Profil/Werkstoff/Länge aus neu) aus der STEP-Messung von quelle
+        (alternativen_technik.technik_neu, mit Neumessung von Winkel/U über den Messprozess). None: keine STEP-Werte,
+        Profil unbekannt."""
+        from . import alternativen_technik as at
+        if not at.ist_step(quelle) or not at.profil_wirksam(neu, self.kopf, self.k):
+            return None
+        t = at.technik_neu(quelle, neu, self.kopf, self.k, self.tabellen,
+                           messen=self._neu_messen_werte if messen else None)
+        return t
+
+    def technik_schreiben(self, position_id, t):
+        """Ergebnis von technik_neu in die Position schreiben (Felder, 3D-Netz der Neumessung)."""
+        for name, wert in t["felder"].items():
+            self.db.position_aendern(position_id, name, wert)
+        if t.get("netz"):
+            self.db.netz_speichern(position_id, t["netz"])
+
+    def _neu_messen_werte(self, p, e, profil):
         """Profilwechsel einer Position mit gemessenem Winkel/U (technik step_datei, schenkel_mess): größeres Profil
-        gleicher Form -> virtuelles Bauteil mit Stegen messen, gezeichnetes Profil -> wie gezeichnet messen; Werte und
-        3D-Netz der Position ersetzen. Ergebnis: Text für die Meldung oder None (keine Datei, nicht messbar)."""
+        gleicher Form -> virtuelles Bauteil mit Stegen messen, gezeichnetes Profil -> wie gezeichnet messen. Ergebnis
+        dict(felder (Profilwechsel-Felder, technik, Stege), netz, text) oder None (keine Datei, nicht messbar).
+        Schreibt nichts; gleiche STEP-Datei + Körper + Profil + Werkstoff + Stückzahl wird im Programmlauf nur einmal
+        gemessen (Zwischenspeicher)."""
         mess = schneidweg._messprofil(e.get("schenkel_mess"))
         pfad = e.get("step_datei")
-        if not mess or not pfad or not Path(pfad).is_file() or profil.get("form") != mess["form"]:
+        if not mess or not profil or not pfad or not Path(pfad).is_file() or profil.get("form") != mess["form"]:
             return None
+        try:
+            datei = hashlib.sha256(Path(pfad).read_bytes()).hexdigest()
+        except OSError:
+            return None
+        schluessel = (datei, str(e.get("step_koerper") or 1), profil.get("profil_id"), p.get("werkstoff_id"),
+                      p.get("stueck"), bool(e.get("stege_abtrennen")), str(e.get("schenkel_mess")))
+        merker = self.__dict__.setdefault("_neu_gemessen", {})
+        if schluessel in merker:
+            return copy.deepcopy(merker[schluessel])
         m0 = dict(profilform=mess["form"], abm_a=mess["a"], abm_b=mess["b"], wandstaerke=mess["wand"],
                   laenge=e.get("l_step"))
         ziel = step.stege_ziel(m0, profil)
@@ -9427,17 +9444,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         t_neu = schneidweg.lesen(q.get("technik"))
         if e.get("stege_abtrennen") and virtuell.ist_virtuell(t_neu):     # Wahl „Stege abtrennen“ bleibt
             q["technik"] = json.dumps(dict(t_neu, stege_abtrennen=True), ensure_ascii=False)
+        felder = {name: q[name] for name in PROFILWECHSEL_FELDER + ("technik",) if name in q}
         zusatz = {}
         self._stege_eintragen(zusatz, dict(p, technik=q.get("technik")))
-        for name in PROFILWECHSEL_FELDER + ("technik",):
-            if name in q:
-                self.db.position_aendern(p["id"], name, q[name])
-        for name, wert in zusatz.items():
-            self.db.position_aendern(p["id"], name, wert)
-        if q.get("_netz"):
-            self.db.netz_speichern(p["id"], q["_netz"])
-        return (f"Schneidweg für {profil['profil_id']} neu gemessen: {rechnen.zahl(q['schneidweg'], 1)} mm"
-                + (" (Bauteil mit Stegen 2 mm)." if ziel else " (wie gezeichnet)."))
+        felder.update(zusatz)
+        out = dict(felder=felder, netz=q.get("_netz"), schneidweg=q.get("schneidweg"),
+                   text=(f"Schneidweg für {profil['profil_id']} neu gemessen: {rechnen.zahl(q['schneidweg'], 1)} mm"
+                         + (" (Bauteil mit Stegen 2 mm)." if ziel else " (wie gezeichnet).")))
+        merker[schluessel] = copy.deepcopy(out)
+        return out
 
     def _radius_uebernehmen(self, p, eingaben):
         """Außenradius aus dem Rechner (eingaben['r_aussen']) als Radius des Angebots für Profil + Werkstoff speichern

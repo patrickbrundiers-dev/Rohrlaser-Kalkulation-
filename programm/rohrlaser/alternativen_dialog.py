@@ -3,7 +3,8 @@ Position mit Übersicht, Erstellen, Bearbeiten, Duplizieren, Status, Übernehmen
 Vergleich (Hauptposition | A | B …). Alle Werte kommen aus alternativen.py (Austauschlauf mit dem Kalkulationskern);
 dieses Modul rechnet nichts selbst.
 """
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
                                QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout)
@@ -12,6 +13,9 @@ from . import alternativen as alt
 from . import ausgabe, funktionen
 
 OHNE = "(ohne Oberfläche)"
+# Farbe des Technik-Zustands (P7): grün = gerechnet, gelb = prüfen, rot = nicht berechenbar
+TECHNIK_FARBE = {"neu_aufgebaut": "#1b7f3b", "unveraendert": "#a66a00", "nicht_berechenbar": "#b3261e",
+                 "neu_noetig": "#a66a00"}
 GLEICH = "(wie Hauptposition)"
 
 
@@ -161,6 +165,7 @@ class AlternativenFenster(QDialog):
         self.mehr = QMenu(self)
         self.a_dupl = self.mehr.addAction("Alternative duplizieren", self.duplizieren)
         self.a_neu_rechnen = self.mehr.addAction("Neu rechnen", lambda: self.laden(neu=True))
+        self.a_technik = self.mehr.addAction("Technik aus der STEP neu berechnen", self.technik_neu_berechnen)
         self.mehr.addSeparator()
         self.a_uebernehmen = self.mehr.addAction("Als Hauptposition übernehmen …", self.uebernehmen)
         self.a_eigen = self.mehr.addAction("In eigenständige Position umwandeln", self.eigenstaendig)
@@ -171,9 +176,9 @@ class AlternativenFenster(QDialog):
         self.k_bearbeiten.clicked.connect(self.bearbeiten)
         self.status_wahl.activated.connect(self.status_setzen)
         self.reiter = QTabWidget()
-        self.liste = QTableWidget(0, 9)
+        self.liste = QTableWidget(0, 10)
         self.liste.setHorizontalHeaderLabels(["Pos.", "Titel", "Werkstoff", "Abmessung", "Stück", "Preis je Stück",
-                                              "Differenz", "Angebotssumme damit", "Status"])
+                                              "Differenz", "Angebotssumme damit", "Status", "Technik (STEP)"])
         self.liste.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.liste.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -226,6 +231,13 @@ class AlternativenFenster(QDialog):
         kopf = s.db.angebot(s.id)
         self.haupt_erg = alt.rechnen_alternative(kopf, self.haupt_liste, h, s.k, s.tabellen, s.einst)
         self.ergebnisse = {a["id"]: alt.ergebnis(a) for a in self.alts}
+        self.technik = {}
+        for a in self.alts:             # P7: Zustand der Technik (vollständig, neu aufgebaut, … neu erforderlich)
+            try:
+                self.technik[a["id"]] = alt.zustand_technik(h, a, kopf, s.k, s.tabellen)
+            except Exception as ex:     # noqa: BLE001 – Anzeige; die Alternative rechnet trotzdem
+                self.technik[a["id"]] = dict(zustand="nicht_berechenbar", text="Technisch nicht berechenbar",
+                                             hinweise=[str(ex)])
         self.veraltet = {a["id"]: alt.status(a) != alt.ERSETZT and alt.veraltet(a, kopf, self.haupt_liste, s.k,
                                                                                  s.tabellen, s.einst)
                          for a in self.alts}
@@ -256,9 +268,10 @@ class AlternativenFenster(QDialog):
                 stand += " · FEHLER: " + e["fehler"]
             elif r and self.veraltet.get(p["id"]):
                 stand += " · veraltet (neu rechnen)"
+            tz = getattr(self, "technik", {}).get(p["id"]) if r else None
             werte = [alt.nummer(p), _txt(p.get("alt_titel")) if r else "Grundausführung", _txt(p.get("werkstoff_id")),
                      _txt(p.get("profil_id")), _txt(p.get("stueck")), alt.preis_text(e), diff,
-                     _eur((e or {}).get("netto")), stand]
+                     _eur((e or {}).get("netto")), stand, (tz or {}).get("text") or ("STEP" if r == 0 else "")]
             for c, w in enumerate(werte):
                 it = QTableWidgetItem(w)
                 it.setData(Qt.ItemDataRole.UserRole, p["id"])
@@ -266,6 +279,11 @@ class AlternativenFenster(QDialog):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 if (e or {}).get("hinweis") and c == 5:
                     it.setToolTip(e["hinweis"])
+                if c == 9 and tz:
+                    it.setToolTip("\n".join(tz.get("hinweise") or ()) or tz["text"])
+                    farbe = TECHNIK_FARBE.get(tz["zustand"])
+                    if farbe:
+                        it.setForeground(QBrush(QColor(farbe)))
                 self.liste.setItem(r, c, it)
         if self.alts and not self.liste.selectedItems():
             self.liste.selectRow(1)
@@ -315,6 +333,7 @@ class AlternativenFenster(QDialog):
             x.setEnabled(schreiben and a is not None)
         self.a_uebernehmen.setEnabled(schreiben and a is not None and not ersetzt)
         self.a_neu_rechnen.setEnabled(schreiben)
+        self.a_technik.setEnabled(schreiben and a is not None and not ersetzt)
         self.status_wahl.setEnabled(schreiben and a is not None and not ersetzt)
         if a is not None and alt.status(a) in alt.STATUS:
             self.status_wahl.setCurrentIndex(alt.STATUS.index(alt.status(a)))
@@ -351,9 +370,11 @@ class AlternativenFenster(QDialog):
         neu = []
         try:
             for titel, aend in d.ergebnis():
-                neu.append(alt.erstellen(self.s.db, self.s.id, h["id"], aend, titel=titel, wer=self._wer(),
+                aend2, t = alt.mit_technik(h, aend, self.s.db.angebot(self.s.id), self.s.k, self.s.tabellen,
+                                           messen_von(self.s))
+                neu.append(alt.erstellen(self.s.db, self.s.id, h["id"], aend2, titel=titel, wer=self._wer(),
                                          k=self.s.k))
-                self._wand_nachrechnen(neu[-1], aend)
+                netz_setzen(self.s, neu[-1], h, t)
         except alt.AlternativeFehler as ex:
             self._fehler(ex)
         self._fertig(f"{len(neu)} Alternative(n) zu Pos. {alt.nummer(h)} erstellt.")
@@ -362,14 +383,27 @@ class AlternativenFenster(QDialog):
     def _wer(self):
         return self.s.db.einstellung("benutzer_kuerzel") or ""
 
-    def _wand_nachrechnen(self, alt_id, aend):
-        """Wandstärke bei gleichem Außenmaß an einem STEP-Teil: Enden und Konturen aus der STEP neu (wie „Wandstärke
-        ändern“, Geometrie bleibt 100 % wie STEP)."""
-        if "profil_id" not in aend or not hasattr(self.s, "profil_gewechselt"):
-            return
-        p = next((x for x in alt.alle(self.s.db, self.s.id) if x["id"] == alt_id), None)
-        if p is not None and p.get("geometrie") != "nur kalkuliert":
-            self.s.profil_gewechselt(p)
+    def technik_neu_berechnen(self):
+        """Technik der gewählten Alternative aus der STEP der Hauptposition neu berechnen (Zustand „Neuberechnung
+        erforderlich“, P7/E14: bestehende Alternativen werden nie still geändert)."""
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return False
+        a = self.gewaehlt()
+        h = self._haupt()
+        if a is None or h is None:
+            return False
+        werte, t = alt.mit_technik_aendern(h, a, {}, self.s.db.angebot(self.s.id), self.s.k, self.s.tabellen,
+                                           messen_von(self.s))
+        try:
+            if werte:
+                alt.aendern(self.s.db, self.s.id, a["id"], werte, wer=self._wer(), k=self.s.k)
+            netz_setzen(self.s, a["id"], h, t)
+        except alt.AlternativeFehler as ex:
+            self._fehler(ex)
+            return False
+        self._fertig(f"Alternative {alt.nummer(a)}: {alt.technik_info(t)['text']}.")
+        return True
 
     def bearbeiten(self):
         if not self._darf_schreiben():
@@ -382,8 +416,10 @@ class AlternativenFenster(QDialog):
         if self._zeigen(d) != QDialog.DialogCode.Accepted:
             return False
         try:
-            alt.aendern(self.s.db, self.s.id, a["id"], d.ergebnis(), wer=self._wer(), k=self.s.k)
-            self._wand_nachrechnen(a["id"], d.ergebnis())
+            werte, t = alt.mit_technik_aendern(self._haupt(), a, d.ergebnis(), self.s.db.angebot(self.s.id), self.s.k,
+                                               self.s.tabellen, messen_von(self.s))
+            alt.aendern(self.s.db, self.s.id, a["id"], werte, wer=self._wer(), k=self.s.k)
+            netz_setzen(self.s, a["id"], self._haupt(), t)
         except alt.AlternativeFehler as ex:
             self._fehler(ex)
             return False
@@ -532,7 +568,7 @@ class WasWaereWennFenster(QDialog):
     """Was wäre wenn (C-2026-007 P6, E9): Ausführungen einer Position nur im Speicher durchrechnen (derselbe
     Austauschlauf wie bei gespeicherten Alternativen) und markierte als Alternativen übernehmen."""
     ERGEBNIS = ("Ausführung", "Preis je Stück", "Differenz", "Selbstkosten je Stück", "Angebotssumme damit",
-                "Hinweis")
+                "Hinweis", "Technik (STEP)")
 
     def __init__(self, seite, haupt_id, dialog=None):
         super().__init__(seite)
@@ -583,22 +619,35 @@ class WasWaereWennFenster(QDialog):
         lay.addWidget(zu)
         self.resize(1000, 560)
 
-    def rechnen(self):
+    def rechnen(self, messen=False):
+        """Ausführungen durchrechnen. Erst ohne Neumessung (sofort); brauchen Winkel/U eine STEP-Neumessung (Zustand
+        „Neuberechnung erforderlich“), folgt sie gleich danach mit Messfenster (P7, E13a)."""
         s = self.s
         ausf = self.tabelle.alle()
         self.gerechnet = ausf       # Übernehmen nur mit genau diesen Ausführungen (Codex-Befund #846)
+        m = messen_von(s) if messen else None
         self.ergebnisse = alt.durchspielen(s.db.angebot(s.id), self.haupt_liste, self.haupt, ausf, s.k, s.tabellen,
-                                           s.einst)
+                                           s.einst, messen=m)
+        offen = any(((e or {}).get("technik") or {}).get("zustand") == "neu_noetig" for _t, _a, e in self.ergebnisse)
+        if offen and not messen and messen_von(s) is not None:
+            QTimer.singleShot(0, lambda: self.rechnen(messen=True) if self.tabelle.alle() == ausf else None)
         basis = self.ergebnisse[0][2]
         self.ergebnis.setRowCount(len(self.ergebnisse))
         for r, (titel, _aend, e) in enumerate(self.ergebnisse):
             diff = alt.differenz_text(alt.differenz(basis, e)) if r else ""
+            tz = (e or {}).get("technik") if r else None
             werte = ["Hauptposition (heute)" if r == 0 else titel, alt.preis_text(e), diff, _eur((e or {}).get("selbst_teil")),
-                     _eur((e or {}).get("netto")), (e or {}).get("fehler") or (e or {}).get("hinweis") or ""]
+                     _eur((e or {}).get("netto")), (e or {}).get("fehler") or (e or {}).get("hinweis") or "",
+                     (tz or {}).get("text") or ("STEP" if r == 0 else "")]
             for c, w in enumerate(werte):
                 it = QTableWidgetItem(_txt(w))
                 if c in (1, 2, 3, 4):
                     it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                if c == 6 and tz:
+                    it.setToolTip("\n".join(tz.get("hinweise") or ()) or tz["text"])
+                    farbe = TECHNIK_FARBE.get(tz["zustand"])
+                    if farbe:
+                        it.setForeground(QBrush(QColor(farbe)))
                 self.ergebnis.setItem(r, c, it)
         self.k_uebernehmen.setEnabled(len(self.ergebnisse) > 1)
         return self.ergebnisse
@@ -622,7 +671,9 @@ class WasWaereWennFenster(QDialog):
         try:
             for r in zeilen:
                 titel, aend = self.tabelle.aenderungen(r)
-                neu.append(alt.erstellen(s.db, s.id, self.haupt_id, aend, titel=titel, wer=wer, k=s.k))
+                aend2, t = alt.mit_technik(self.haupt, aend, s.db.angebot(s.id), s.k, s.tabellen, messen_von(s))
+                neu.append(alt.erstellen(s.db, s.id, self.haupt_id, aend2, titel=titel, wer=wer, k=s.k))
+                netz_setzen(s, neu[-1], self.haupt, t)
         except alt.AlternativeFehler as ex:
             s.f.meldung(f"Alternativen: {ex}", fehler=True)
         if neu:
@@ -630,6 +681,22 @@ class WasWaereWennFenster(QDialog):
             self.uebernommen += neu
             s.f.meldung(f"{len(neu)} Ausführung(en) als Alternative zu Pos. {alt.nummer(self.haupt)} übernommen.")
         return neu
+
+
+def messen_von(seite):
+    """Neumessung der STEP für Winkel/U (Angebotsfenster, mit Zwischenspeicher) oder None (Tests ohne Fenster)."""
+    return getattr(seite, "_neu_messen_werte", None)
+
+
+def netz_setzen(seite, position_id, haupt, t):
+    """3D-Netz zur neu gerechneten Technik: Neumessung = ihr Netz, zurück auf die Technik der Hauptposition = deren
+    Netz (P7)."""
+    if t.get("netz"):
+        seite.db.netz_speichern(position_id, t["netz"])
+    elif t.get("quelle_netz") and haupt:
+        n = seite.db.netz(haupt["id"])
+        if n:
+            seite.db.netz_speichern(position_id, n)
 
 
 def was_waere_wenn(seite, haupt_id, dialog=None):
