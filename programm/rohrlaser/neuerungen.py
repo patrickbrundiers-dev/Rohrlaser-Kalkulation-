@@ -21,13 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.673", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
+    ["0.9.674", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
                 "bei gleichem Außenmaß oder ein Werkstoff mit anderem Außenradius rechnet Enden, Konturen, "
                 "Konturklassen und Schneidweg aus der STEP-Messung neu – in <i>Ausführungen durchspielen</i> genauso "
                 "wie beim Speichern, der Vorschaupreis ist der Preis der Alternative. Konturen bleiben 100 % wie in "
                 "der STEP. Neue Spalte <i>Technik (STEP)</i> mit dem Zustand (vollständig, neu aufgebaut, mit "
                 "unveränderter Geometrie, nicht berechenbar, Neuberechnung erforderlich) [[alternativen_technik]]",
      "Alternativen: Wandstärke und Werkstoff technisch aus der STEP gerechnet, Vorschau = gespeichert"],
+    ["0.9.673", "<b>Staffeln: feste Nummer je Stufe</b> (Patrick 06.12.2026, C-2026-005 P6-A): jede Stufe kann eine "
+                "feste Kennung <i>S1</i>, <i>S2</i> … bekommen (Grundlage für das Einzelangebot 2026-00042-S2). Die "
+                "Kennung wird sicher vergeben, auch wenn mehrere Plätze gleichzeitig arbeiten, bleibt beim Umsortieren "
+                "fest und wird nach dem Löschen einer Stufe nie wieder vergeben. Auch die laufende Nummer neuer Stufen "
+                "ist jetzt gegen gleichzeitiges Anlegen gesichert. Datenbank Schema 113 (nur neue Spalte und Index).",
+     "Staffeln: feste, sicher vergebene Kennung S1, S2 … je Stufe (Schema 113)"],
     ["0.9.672", "<b>Staffeln als vollständige Einzelangebote, Teil 5 (Fracht je Stufe)</b>: Im Reiter "
                 "Angebotsdaten der Stufe stehen jetzt Frachtart, Verteilung und Ziel (PLZ, Land, Entfernung). Mit "
                 "einem anderen Ziel hält „Fracht der Stufe berechnen“ Zone, Tarif und Tarifkopie für Ziel und Menge "
