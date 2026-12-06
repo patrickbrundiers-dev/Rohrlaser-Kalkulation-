@@ -842,7 +842,7 @@ class AngeboteSeite(QWidget):
         except Exception:           # Vorschlag darf das Beauftragen nie verhindern
             return None
 
-    def vorgang_setzen(self, v, angebot_id=None, auftrag=None, absage=None, schritte=None):
+    def vorgang_setzen(self, v, angebot_id=None, auftrag=None, absage=None, schritte=None, zweite_stufe=None):
         """Vorgang des gewählten Angebots setzen (Beauftragt, Abgelehnt …). Beauftragt: Fenster für Auftragsnummer
         und Liefertermin (W8); auftrag = (Auftragsnummer, ISO-Termin) setzt beides ohne Fenster. Abgelehnt: Fenster
         für den Absagegrund (Plan 29.10.2026 1b); absage = (Grund, Bemerkung, Preis Wettbewerb) ohne Fenster.
@@ -856,6 +856,17 @@ class AngeboteSeite(QWidget):
             seite = self.f.angebot_oeffnen(i)
             if seite is None or not seite.vor_verschickt():
                 return False
+        from . import staffel_einzelangebot as se
+        stufe = v == "Beauftragt" and se.ist_einzelangebot(a) and (a.get("vorgang") or "") != "Beauftragt"
+        if stufe:       # C-2026-005 P6-D (E11): weitere Stufe desselben Hauptangebots nur nach Rückfrage
+            andere = se.beauftragte_stufen(self.db, a)
+            if andere and not zweite_stufe:
+                if self.f.stumm or zweite_stufe is False:
+                    self.f.meldung(se.zweite_stufe_frage(a, andere).replace("Wirklich", "Nicht beauftragt:"), fehler=True)
+                    return False
+                if QMessageBox.question(self, "Weitere Staffel beauftragen", se.zweite_stufe_frage(a, andere),
+                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                    return False
         if v == "Beauftragt" and auftrag is None and not self.f.stumm and not self.db.nur_lesen:
             from . import auftrag as auftrag_fenster, auftrag_start
             gewaehlt = auftrag_start.gewaehlt(self.db) if schritte is None else list(schritte)
@@ -883,6 +894,10 @@ class AngeboteSeite(QWidget):
             text = "".join((f", Auftrag {auftrag[0]}" if auftrag[0] else "",
                             f", Liefertermin ab Werk {_datum(auftrag[1])}" if auftrag[1] else "",
                             f", frei Haus {_datum(fh)}" if auftrag[1] and fh and fh != auftrag[1] else ""))
+        if stufe and not self.db.nur_lesen:      # Protokoll in Hauptangebot und Einzelangebot (P6-D)
+            self.db.staffel_beauftragt_merken(i)
+            b = a.get("staffel_bezug") or {}
+            text += f" – Staffel {b.get('kennung')} von Angebot {b.get('haupt_nummer')}"
         self.neu_laden()
         if v == "Beauftragt" and self.f.versand_an():
             text += " – Palettenschein und Versand im Reiter Versand"

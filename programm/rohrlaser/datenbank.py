@@ -3661,6 +3661,34 @@ class Datenbank:
         return neu
 
     @schreibt
+    def staffel_beauftragt_merken(self, einzel_id):
+        """Einzelangebot einer Stufe beauftragt (C-2026-005 P6-D): Eintrag im Versandverlauf des Hauptangebots
+        („Staffel S2 beauftragt (Auftrag …)“) und des Einzelangebots (Herkunft), in einer Transaktion. Hauptangebot
+        und andere Stufen bleiben sonst unverändert. Ergebnis: ID des Hauptangebots oder None."""
+        from . import staffeln
+        from .staffel_einzelangebot import BEAUFTRAGT_ART, HERKUNFT_ART
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
+        with self.con:
+            e = self.con.execute(f"SELECT nummer, auftragsnr, staffel_bezug, versand FROM angebote WHERE id=?{sperre}",
+                                 (einzel_id,)).fetchone()
+            b = staffeln.bezug_lesen(e[2]) if e else {}
+            if not b.get("haupt_nummer"):
+                return None
+            h = self.con.execute(f"SELECT id, versand FROM angebote WHERE nummer=?{sperre}",
+                                 (b["haupt_nummer"],)).fetchone()
+            jetzt = self._jetzt()
+            gemeinsam = dict(datum=jetzt[:10], am=jetzt, kennung=b.get("kennung"), auftragsnr=e[1] or "")
+            liste = json.loads(e[3]) if e[3] else []
+            liste.append(dict(gemeinsam, art=HERKUNFT_ART, haupt_nummer=b["haupt_nummer"]))
+            self.con.execute("UPDATE angebote SET versand=? WHERE id=?", (json.dumps(liste, ensure_ascii=False), einzel_id))
+            if h is None:
+                return None
+            liste = json.loads(h[1]) if h[1] else []
+            liste.append(dict(gemeinsam, art=BEAUFTRAGT_ART, nummer=e[0]))
+            self.con.execute("UPDATE angebote SET versand=? WHERE id=?", (json.dumps(liste, ensure_ascii=False), h[0]))
+        return h[0]
+
+    @schreibt
     def staffel_stufe_aendern(self, stufe_id, feld, wert, version=None, erwartet=_OHNE):
         """Ein Feld der Stufe ändern. version/erwartet: optimistische Sperre wie beim Angebot (_konflikt_pruefen,
         C-2026-005); ohne beides wie bisher. Gibt die neue Versionsnummer der Stufe zurück."""

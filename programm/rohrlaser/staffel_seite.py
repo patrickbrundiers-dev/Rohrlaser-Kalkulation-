@@ -1944,7 +1944,8 @@ class StaffelSeite(QWidget):
                            ("Schnittschema …", self.schnittschema),
                            ("Als Einzelangebot erstellen", self.einzelangebot_erstellen),
                            ("Einzelangebot öffnen", self.einzelangebot_oeffnen),
-                           ("Neue Fassung aus Stufe", lambda: self.einzelangebot_erstellen(neue_fassung=True))):
+                           ("Neue Fassung aus Stufe", lambda: self.einzelangebot_erstellen(neue_fassung=True)),
+                           ("Stufe beauftragen …", self.stufe_beauftragen)):
             b = QPushButton(text)
             b.clicked.connect(lambda _=False, ziel=ziel: ziel())
             leiste.addWidget(b)
@@ -1968,6 +1969,10 @@ class StaffelSeite(QWidget):
             "Werten der Stufe, Positionen mit ihren Mengen. Angelegt wird nur, wenn jeder Preis auf den Cent dem "
             "Staffelpreis entspricht. Danach PDF, Mail, Vorgang und Auftrag wie bei jedem Angebot.")
         self.knoepfe["Einzelangebot öffnen"].setToolTip("Das Einzelangebot der markierten Stufe öffnen")
+        self.knoepfe["Stufe beauftragen …"].setToolTip(
+            "Nur die markierte Stufe in einen Auftrag übernehmen: ihr Einzelangebot (wird bei Bedarf erst erstellt) "
+            "bekommt den Vorgang Beauftragt mit Auftragsnummer und Liefertermin. Hauptangebot und andere Stufen "
+            "bleiben unverändert; ist schon eine Stufe beauftragt, kommt eine Rückfrage.")
         self.knoepfe["Neue Fassung aus Stufe"].setToolTip(
             "Neue Fassung des Einzelangebots (…-S2-2) mit dem aktuellen Stand von Hauptangebot und Stufe; die "
             "bisherige Fassung gilt als ersetzt")
@@ -2263,6 +2268,27 @@ class StaffelSeite(QWidget):
         if oeffnen and not s.f.stumm:
             s.f.angebot_oeffnen(neu)
         return neu
+
+    def stufe_beauftragen(self, auftrag=None, zweite_stufe=None, schritte=None):
+        """„Stufe beauftragen …“ (C-2026-005 P6-D): Einzelangebot der markierten Stufe (bei Bedarf erst erstellen)
+        über den normalen Weg beauftragen (Auftragsfenster bzw. auftrag = (Nummer, ISO-Termin)). Ergebnis: True."""
+        from . import staffel_einzelangebot as se
+        st = self._markierte_stufe()
+        if st is None:
+            return False
+        e = se.aktuelles(self.s.db, self.s.id, st["id"])
+        eid = e["id"] if e else self.einzelangebot_erstellen(oeffnen=False)
+        if not eid:
+            return False
+        if (self.s.db.angebot(eid) or {}).get("vorgang") == "Beauftragt":
+            self.s.f.meldung(f"{e['nummer'] if e else 'Das Einzelangebot'} ist schon beauftragt.", fehler=True)
+            return False
+        ok = self.s.f.angebote.vorgang_setzen("Beauftragt", angebot_id=eid, auftrag=auftrag,
+                                              zweite_stufe=zweite_stufe, schritte=schritte)
+        if ok is not False:
+            self.s.neu_laden()
+            self.stand()
+        return ok is not False
 
     def einzelangebot_oeffnen(self):
         from . import staffel_einzelangebot as se

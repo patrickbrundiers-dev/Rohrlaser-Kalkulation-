@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.672", "<b>Nur eine Stufe beauftragen</b> (Patrick 06.12.2026, C-2026-005 P6-D): Reiter Staffeln › "
+                "<b>Stufe beauftragen …</b> erstellt bei Bedarf das Einzelangebot der Stufe und setzt es über das "
+                "gewohnte Auftragsfenster auf Beauftragt. Hauptangebot und andere Stufen bleiben unverändert, beide "
+                "Versandverläufe vermerken den Auftrag. Eine zweite Stufe nur nach Rückfrage (Teilauftrag); zwei "
+                "Stufen nie in einem Auftrag. Ein beauftragtes …-S1 gilt im eigenen Angebot nicht als Wiederholteil "
+                "[[staffel_einzelangebot]].",
+     "Staffeln: „Stufe beauftragen …“ beauftragt nur die gewählte Stufe"],
     ["0.9.671", "<b>Einzelangebot einer Stufe: PDF, Mail, Versandverlauf</b> (Patrick 06.12.2026, C-2026-005 P6-C): "
                 "Das PDF eines Einzelangebots 2026-00042-S2 nennt unter dem Titel „Mengenstaffel S2 zu Angebot "
                 "2026-00042“ mit den Mengen (englisch „Quantity break …“). Mail, Betreff und Versandverlauf gehören "
