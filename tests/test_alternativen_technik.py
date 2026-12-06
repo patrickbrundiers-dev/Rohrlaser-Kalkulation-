@@ -140,6 +140,14 @@ assert r4_st != r4_al and r4_al == 0.0, (r4_st, r4_al)
 aend_al, t_al = technik(p4, {"werkstoff_id": alu})
 assert t_al["zustand"] in (at.NEU_AUFGEBAUT, at.UNVERAENDERT) and aend_al.get("schneidweg") not in (None, p4["schneidweg"]), \
     (t_al, aend_al.get("schneidweg"), p4["schneidweg"])
+pr_al = sw.mit_radius(at.profil_wirksam(dict(p4, werkstoff_id=alu), kopf, s.k), json.loads(p4["technik"]))
+assert pr_al.get("r_aussen") == 0.0
+e4 = json.loads(p4["technik"])
+for seite, feld in (("a", "a_schnitt"), ("b", "b_schnitt")):     # gemessene Enden für den neuen Radius gerechnet
+    x = e4.get(seite) or {}
+    if sw._z(x.get("gemessen")):
+        soll4 = sw.ende_neu(pr_al, x)
+        assert soll4 and nah(aend_al.get(feld, p4[feld]), soll4[0], 0.06), (feld, aend_al.get(feld), soll4, p4[feld])
 ws2 = next(w for w in sorted(s.k.werkstoffe) if w != WERKSTOFF and rechnen.kategorie(w, s.k) == rechnen.kategorie(
     WERKSTOFF, s.k) and at._radius(dict(p_re, werkstoff_id=w), kopf, s.k) == r_st)
 assert not at.betroffen(p_re, dict(p_re, werkstoff_id=ws2), kopf, s.k)      # gleicher Radius: Geometrie bleibt
@@ -250,11 +258,18 @@ aufrufe = []
 
 def messen(q, e, profil):
     aufrufe.append(profil["profil_id"])
-    return dict(felder={"schneidweg": 1234.5}, netz=None, text="neu gemessen", schneidweg=1234.5)
+    t = dict(e, schenkel_mess=sw.messprofil_text("Rechteckrohr", 60, 40, 4), neu_gemessen=True)
+    return dict(felder={"schneidweg": 1234.5, "technik": json.dumps(t)}, netz=None, text="neu gemessen",
+                schneidweg=1234.5, datei_summe=at.datei_summe(DATEIEN[0]))
 
 
 t14b = at.technik_neu(p14, dict(p14, profil_id="RE 60x40x4"), kopf, s.k, s.tabellen, messen=messen)
-assert t14b["zustand"] == at.NEU_AUFGEBAUT and t14b["felder"] == {"schneidweg": 1234.5} and aufrufe == ["RE 60x40x4"]
+assert t14b["zustand"] == at.NEU_AUFGEBAUT and t14b["felder"]["schneidweg"] == 1234.5 and aufrufe == ["RE 60x40x4"]
+a14 = dict(p14, profil_id="RE 60x40x4", **t14b["felder"])
+assert at.zustand(p14, a14, kopf, s.k, s.tabellen)[0] == at.NEU_AUFGEBAUT       # Eingabestand passt
+assert at.zustand(p14, dict(a14, stueck=99), kopf, s.k, s.tabellen)[0] == at.NEU_NOETIG     # Eingabe geändert
+assert at.zustand(p14, dict(a14, technik=json.dumps(dict(json.loads(a14["technik"]), p7_eingaben=None))), kopf, s.k,
+                  s.tabellen)[0] == at.NEU_NOETIG
 ww14 = alt.durchspielen(kopf, s.positionen, p14, [("Wand 4", {"profil_id": "RE 60x40x4"})], s.k, s.tabellen, s.einst)
 assert ww14[1][2]["technik"]["zustand"] == at.NEU_NOETIG
 merker_vorher = dict(getattr(s, "_neu_gemessen", {}))

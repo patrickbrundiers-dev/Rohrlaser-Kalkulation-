@@ -133,7 +133,12 @@ def technik_neu(quelle, neu, kopf, k, tabellen, messen=None):
             return dict(out, zustand=NEU_NOETIG, hinweise=["STEP-Neumessung (Winkel/U mit Schenkeln) noch offen"])
         q = messen(quelle, e, _profil(neu.get("profil_id"), k))      # wie gezeichnet bzw. mit Stegen: Stammprofil
         if q:
-            return dict(out, felder=dict(q["felder"]), netz=q.get("netz"), zustand=NEU_AUFGEBAUT,
+            felder = dict(q["felder"])
+            if felder.get("technik") and q.get("datei_summe"):     # Eingabestand der Neumessung (Copilot-Befund #856)
+                t_neu = schneidweg.lesen(felder["technik"])
+                t_neu["p7_eingaben"] = mess_summe(summe, q["datei_summe"], neu)
+                felder["technik"] = json.dumps(t_neu, ensure_ascii=False)
+            return dict(out, felder=felder, netz=q.get("netz"), zustand=NEU_AUFGEBAUT,
                         hinweise=[q.get("text") or "STEP neu gemessen"], text=q.get("text"),
                         schneidweg=q.get("schneidweg"))
     erg = _MERKER.get(summe)
@@ -151,12 +156,48 @@ def technik_neu(quelle, neu, kopf, k, tabellen, messen=None):
                 schneidweg=erg["schneidweg"])
 
 
+def mess_summe(summe, datei_summe, neu):
+    """Eingabestand einer STEP-Neumessung: Eingaben der Neuberechnung, Prüfsumme der STEP-Datei, Stückzahl."""
+    return hashlib.sha256(json.dumps([summe, datei_summe, neu.get("stueck")], default=str).encode()).hexdigest()[:16]
+
+
+def datei_summe(pfad):
+    """SHA-256 einer STEP-Datei oder None (fehlt, nicht lesbar)."""
+    from pathlib import Path
+    try:
+        return hashlib.sha256(Path(pfad).read_bytes()).hexdigest() if pfad else None
+    except OSError:
+        return None
+
+
+def _enden_radius(e, profil, hinweise):
+    """Anderer wirksamer Außenradius bei gleichem Querschnitt (Werkstoff, Radius im Angebot; Copilot-Befund #856):
+    schneidweg.rechnen erkennt ihn an messprofil nicht (Form, Maße, Wand gleich) und behielte die gemessene Länge.
+    Gemessene Enden deshalb mit ihrer STEP-Form für den neuen Radius rechnen (ende_neu); was nicht geht, behält die
+    gemessene Länge mit Prüfhinweis."""
+    pr = schneidweg.mit_radius(profil, e)
+    for seite, titel in (("a", "Ende A"), ("b", "Ende B")):
+        x = e.get(seite) or {}
+        if not schneidweg._z(x.get("gemessen")) or schneidweg.anderes_profil(x, profil):
+            continue                # nicht gemessen bzw. anderer Querschnitt: rechnet schneidweg.rechnen selbst neu
+        neu = schneidweg.ende_neu(pr, x)
+        if neu:
+            e[seite] = dict(x, gemessen=round(neu[0], 2))
+        else:
+            hinweise.append(f"{titel}: Form {x.get('form') or '?'} für den neuen Außenradius nicht neu rechenbar: "
+                            "gemessene Länge gilt, bitte prüfen")
+    return e
+
+
 def _rechnen(quelle, neu, e, profil, kopf, k, tabellen):
     m = rechnen.maschine(kopf, k)
     e, _ = schneidweg.aus_position(e, quelle, profil)
+    hinweise_radius = []
+    if _radius(neu, kopf, k) != _radius(quelle, kopf, k):
+        e = _enden_radius(e, profil, hinweise_radius)
     erg = schneidweg.rechnen(e, profil, rechnen.kontur_regel(m, rechnen.wand_schneiden(profil)), _gewinde(tabellen), m,
                              laenge=neu.get("laenge"))
-    return dict(felder=erg["felder"], hinweise=list(erg["hinweise"]), fehler=list(erg["fehler"]),
+    return dict(felder=erg["felder"], hinweise=hinweise_radius + list(erg["hinweise"]), fehler=list(erg["fehler"]),
                 schneidweg=erg["schneidweg"])
 
 
@@ -195,10 +236,15 @@ def zustand(quelle, alt, kopf, k, tabellen):
     e = schneidweg.lesen(quelle.get("technik"))
     profil = profil_wirksam(alt, kopf, k)
     if profil and _gemessen_mit_schenkeln(e, profil):
+        # Eingabestand der Neumessung mit den aktuellen Eingaben (STEP-Datei, Profil, Maschine …) vergleichen
         t_alt = schneidweg.lesen(alt.get("technik"))
-        mess = schneidweg._messprofil(t_alt.get("schenkel_mess"))
-        gleich = _txt(alt.get("technik")) != _txt(quelle.get("technik")) and mess is not None
-        return (NEU_AUFGEBAUT, []) if gleich else (NEU_NOETIG, ["STEP-Neumessung (Winkel/U) noch offen"])
+        ds = datei_summe(e.get("step_datei"))
+        if ds is None:
+            return NEU_NOETIG, ["STEP-Datei nicht erreichbar: Neumessung (Winkel/U) nicht prüfbar"]
+        soll = mess_summe(eingabe_summe(quelle, alt, kopf, k, tabellen), ds, alt)
+        if t_alt.get("p7_eingaben") == soll:
+            return NEU_AUFGEBAUT, []
+        return NEU_NOETIG, ["STEP-Neumessung (Winkel/U) fehlt oder Eingaben geändert"]
     t = technik_neu(quelle, alt, kopf, k, tabellen)
     if t["zustand"] in (NICHT_BERECHENBAR, NEU_NOETIG):
         return t["zustand"], t["hinweise"]

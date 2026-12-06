@@ -9414,8 +9414,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             datei = hashlib.sha256(Path(pfad).read_bytes()).hexdigest()
         except OSError:
             return None
-        schluessel = (datei, str(e.get("step_koerper") or 1), profil.get("profil_id"), p.get("werkstoff_id"),
-                      p.get("stueck"), bool(e.get("stege_abtrennen")), str(e.get("schenkel_mess")))
+        # Schlüssel = alle rechenrelevanten Eingaben (Copilot-Befund #856): STEP-Datei, Körper, Profil samt
+        # Stammdaten, Werkstoff, Stückzahl, Maschine (Konturgrenzen), Gewinde, Stege
+        schluessel = hashlib.sha256(json.dumps(
+            [datei, str(e.get("step_koerper") or 1), profil, p.get("werkstoff_id"), p.get("stueck"),
+             bool(e.get("stege_abtrennen")), e.get("schenkel_mess"), rechnen.maschine(self.kopf, self.k),
+             self.tabellen.get("gewinde")], sort_keys=True, default=str).encode()).hexdigest()
         merker = self.__dict__.setdefault("_neu_gemessen", {})
         if schluessel in merker:
             return copy.deepcopy(merker[schluessel])
@@ -9448,7 +9452,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         zusatz = {}
         self._stege_eintragen(zusatz, dict(p, technik=q.get("technik")))
         felder.update(zusatz)
-        out = dict(felder=felder, netz=q.get("_netz"), schneidweg=q.get("schneidweg"),
+        out = dict(felder=felder, netz=q.get("_netz"), schneidweg=q.get("schneidweg"), datei_summe=datei,
                    text=(f"Schneidweg für {profil['profil_id']} neu gemessen: {rechnen.zahl(q['schneidweg'], 1)} mm"
                          + (" (Bauteil mit Stegen 2 mm)." if ziel else " (wie gezeichnet).")))
         merker[schluessel] = copy.deepcopy(out)

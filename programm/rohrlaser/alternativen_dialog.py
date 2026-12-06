@@ -10,12 +10,13 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QTableWidgetItem, QTabWidget, QVBoxLayout)
 
 from . import alternativen as alt
-from . import ausgabe, funktionen
+from . import ausgabe, funktionen, stil
 
 OHNE = "(ohne Oberfläche)"
 # Farbe des Technik-Zustands (P7): grün = gerechnet, gelb = prüfen, rot = nicht berechenbar
-TECHNIK_FARBE = {"neu_aufgebaut": "#1b7f3b", "unveraendert": "#a66a00", "nicht_berechenbar": "#b3261e",
-                 "neu_noetig": "#a66a00"}
+# (themeabhängig über stil.farbe_fest: im Dunkelmodus hell genug, Copilot-Befund #856)
+TECHNIK_FARBE = {"neu_aufgebaut": stil.farbe_fest("#2E7D32"), "unveraendert": stil.farbe_fest("#B35C00"),
+                 "nicht_berechenbar": stil.farbe_fest("#C62828"), "neu_noetig": stil.farbe_fest("#B35C00")}
 GLEICH = "(wie Hauptposition)"
 
 
