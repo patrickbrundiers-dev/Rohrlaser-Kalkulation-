@@ -121,8 +121,13 @@ STUFE_KOPF_KLASSE = {f.name: NUMMER if f.name == "nummer" else GEMEINSAM if f.na
 # eigene Felder, die schon eine Spalte in staffel_stufen haben (gleiche Bedeutung wie im Angebot)
 SPALTEN_EIGEN = tuple(n for n in EINSTELLUNG_FELD if STUFE_KOPF_KLASSE.get(n) == EIGEN and n not in ("rabatt", "bemerkung"))
 KOPF_JSON = tuple(n for n, k in STUFE_KOPF_KLASSE.items() if k == EIGEN and n not in SPALTEN_EIGEN)
-# eigene Felder ohne Einfluss auf Preis und Schnittplan (nur Text im Angebot): nicht in der Prüfsumme der Mengenläufe
-OHNE_RECHNUNG = ("bemerkung", "kundenreferenz", "projekt", "lieferzeit_art", "lieferzeit_wert", "lieferzeit_zusatz",
+# Weitere Werte im JSON der Stufe, die kein Feld des Angebotskopfs sind (C-2026-005 P4, Entscheidung E6): IDs der
+# allgemeinen Zusatzarbeiten des Hauptangebots, die im Einzelangebot der Stufe NICHT stehen (leer = alle wie Hauptangebot)
+ZUSATZ_AUS = "zusatz_aus"
+JSON_FELDER = KOPF_JSON + (ZUSATZ_AUS,)
+# eigene Felder ohne Einfluss auf Preis und Schnittplan (nur Text im Angebot): nicht in der Prüfsumme der Mengenläufe.
+# Allgemeine Zusatzarbeiten laufen nicht in der Staffel (zusatz_global.ohne), nur im Einzelangebot als eigene Zeilen
+OHNE_RECHNUNG = (ZUSATZ_AUS, "bemerkung", "kundenreferenz", "projekt", "lieferzeit_art", "lieferzeit_wert", "lieferzeit_zusatz",
                  "bearbeiter", "teilbestell_vorbehalt", "englisch", "kunde_ansprech_uid", "kunde_ansprech", "liefer_uid",
                  "lieferadresse", "skonto_tage")
 # Verwaltung der Stufe als Einzelangebot (Schema 111): Werte, Vorlage, Kennung, Status, Versand. Die Sperre gegen
@@ -148,16 +153,16 @@ def kopf_werte(stufe):
             roh = {}
     if not isinstance(roh, dict):
         return {}
-    return {n: w for n, w in roh.items() if n in KOPF_JSON and w is not None and w != ""}
+    return {n: w for n, w in roh.items() if n in JSON_FELDER and w is not None and w != "" and w != []}
 
 
 def kopf_werte_text(werte):
     """{Feld: Wert} als gespeicherter JSON-Text (leere Werte weg, unbekannte Felder: KeyError); None = keine Werte."""
-    fremd = [n for n in werte or {} if n not in KOPF_JSON]
+    fremd = [n for n in werte or {} if n not in JSON_FELDER]
     if fremd:
         raise KeyError(", ".join(sorted(fremd)))
-    w = {n: v for n, v in (werte or {}).items() if v is not None and v != ""}
-    return json.dumps(w, ensure_ascii=False, sort_keys=True) if w else None
+    w = {n: v for n, v in (werte or {}).items() if v is not None and v != "" and v != []}
+    return json.dumps(w, ensure_ascii=False, sort_keys=True, default=str) if w else None
 
 
 # Herkunft eines Werts der Stufe (C-2026-005 P2, Konzept 4.1): sichtbar am Feld
@@ -259,7 +264,7 @@ def zuruecksetzen_werte(stufe, felder=None):
     {Feld: None}); felder=None = alle eigenen Felder."""
     alle = stufe_werte(stufe)
     wahl = set(alle) if felder is None else set(felder) & set(alle)
-    return ({n: None for n in wahl if n in SPALTEN_EIGEN}, {n: None for n in wahl if n in KOPF_JSON})
+    return ({n: None for n in wahl if n in SPALTEN_EIGEN}, {n: None for n in wahl if n in JSON_FELDER})
 
 
 def nummer_der_stufe(nummer, kennung):
@@ -698,15 +703,105 @@ def stufe_kopf(kopf, stufe):
     if isinstance(w, (int, float)) and not isinstance(w, bool) and stufe.get("schluessel") is None:
         k2["skonto"] = w
     if stufe and stufe.get("schluessel") is None:       # C-2026-005: übrige eigene Felder der Stufe (JSON)
-        k2.update(kopf_werte(stufe))
+        eigen = kopf_werte(stufe)
+        k2.update({n: w for n, w in eigen.items() if n in KOPF_JSON})
+        if isinstance(stufe.get("fracht"), (int, float)) and not isinstance(stufe.get("fracht"), bool):
+            # fester Betrag der Stufe (Reiter Einstellungen) geht der Frachtart im JSON vor
+            k2.update(fracht=stufe["fracht"], fracht_modus=fracht_angebot.MANUELL, fracht_auto=None)
+        else:
+            k2["fracht_sendung"] = _fracht_der_stufe(kopf, eigen)
     return k2
 
 
+FRACHT_ZIEL = ("fracht_plz", "fracht_land", "fracht_km")
+FRACHT_ZIEL_FEHLT = ("Ziel der Fracht weicht vom Hauptangebot ab: im Fenster der Stufe (Reiter Angebotsdaten) "
+                     "„Fracht der Stufe berechnen“ ausführen")
+
+
+def _ziel(kopf):
+    """(PLZ, Land, km) einer Fracht wie fracht_angebot.auto_rechnen sie liest."""
+    km = kopf.get("fracht_km")
+    return ((kopf.get("fracht_plz") or "").strip(), (kopf.get("fracht_land") or "DE").upper(),
+            km if isinstance(km, (int, float)) and not isinstance(km, bool) and km > 0 else None)
+
+
+def fracht_ziel_eigen(kopf, stufe):
+    """Hat die Stufe ein eigenes Frachtziel (PLZ, Land oder km anders als das Hauptangebot)? (C-2026-005 P5)"""
+    eigen = kopf_werte(stufe or {})
+    if not any(eigen.get(n) not in (None, "") for n in FRACHT_ZIEL):
+        return False
+    return _ziel(dict(kopf, **{n: eigen.get(n) for n in FRACHT_ZIEL if eigen.get(n) not in (None, "")})) != _ziel(kopf)
+
+
+def _sendung_passt(d, ziel):
+    s = (d or {}).get("sendung") or {}
+    from . import entfernung
+    km = s.get("km") if s.get("km_quelle") == entfernung.QUELLE_HAND else None
+    return ((s.get("plz") or "").strip(), (s.get("land") or "DE").upper()) == ziel[:2] and (ziel[2] is None or
+                                                                                         km == ziel[2])
+
+
+def _fracht_der_stufe(kopf, eigen):
+    """Frachtberechnung, mit der die Stufe rechnet (P5, Konzept 4.3): die eigene der Stufe, solange ihr Ziel gilt;
+    ohne eigenes Ziel die des Hauptangebots (dessen Tarifkopie mit der Menge der Stufe, wie bisher); mit eigenem Ziel
+    und ohne passende eigene Berechnung ein Fehler (nie still mit dem Ziel des Hauptangebots rechnen)."""
+    ziel = _ziel(dict(kopf, **{n: eigen.get(n) for n in FRACHT_ZIEL if eigen.get(n) not in (None, "")}))
+    d = fracht_angebot.daten({"fracht_sendung": eigen.get("fracht_sendung")})
+    if d and _sendung_passt(d, ziel):
+        return d
+    if ziel == _ziel(kopf):
+        return kopf.get("fracht_sendung")
+    return {"fehler": FRACHT_ZIEL_FEHLT}
+
+
+def stufe_positionen(kopf, positionen, stufe, mz, k, tabellen):
+    """Positionen mit den Stückzahlen der Stufe und ihre Werte (für die Fracht der Stufe): (lauf, werte)."""
+    kopf = stufe_kopf(kopf, stufe)
+    mengen = {}
+    for z in mz:
+        mengen.update(szenario(txt(z.get("schluessel")), z["menge"], positionen)[1])
+    lauf = [dict(p, stueck=mengen.get(i), abruf_basis=p.get("stueck")) for i, p in enumerate(positionen)]
+    for i, p in enumerate(positionen):
+        if ist_muster(p):
+            lauf[i] = dict(lauf[i], muster=None) if i in mengen else dict(lauf[i], stueck=p.get("stueck"))
+    return lauf, [rechnen.position_werte(p, kopf, k, tabellen) if position_aktiv(p) else None for p in lauf]
+
+
+def stufe_fracht_berechnen(fdaten, kopf, positionen, stufe, mz, k, tabellen, kunde, einst):
+    """„Fracht der Stufe berechnen“ (P5): Zone, Tarif und Tarifkopie für das Ziel und die Menge der Stufe über
+    denselben Frachtweg wie das Angebot (fracht_angebot.auto_rechnen). Ein Packplan von Hand gilt nicht je Stufe
+    (Konzept 4.3), gewählte Zusatzleistungen schon. Ergebnis: dict für fracht_sendung der Stufe."""
+    k2 = stufe_kopf(kopf, stufe)
+    haupt = dict(fracht_angebot.daten(kopf) or {})
+    haupt.pop("packplan", None)
+    k2["fracht_sendung"] = haupt
+    lauf, werte = stufe_positionen(kopf, positionen, stufe, mz, k, tabellen)
+    return fracht_angebot.auto_rechnen(fdaten, k2, lauf, werte, kunde, einst)
+
+
 def stufe_kontext(kopf, stufe):
-    """Vollständiger Angebotskopf der Stufe (C-2026-005): Hauptangebot, darüber alle individuellen Werte der Stufe
-    (Spalten und JSON); gemeinsame Felder und die Nummer bleiben die des Hauptangebots. Gleicher Rechenweg wie
-    stufe_kopf, nur unter dem Namen des Konzepts."""
-    return stufe_kopf(kopf, stufe)
+    """Vollständiger Angebotskopf der Stufe als Einzelangebot (C-2026-005): Hauptangebot, darüber alle individuellen
+    Werte der Stufe (Spalten und JSON); gemeinsame Felder und die Nummer bleiben die des Hauptangebots. Rechnet wie
+    stufe_kopf; dazu nur die allgemeinen Zusatzarbeiten, die im Einzelangebot der Stufe stehen (E6)."""
+    k2 = stufe_kopf(kopf, stufe)
+    if stufe and stufe.get("schluessel") is None and kopf_werte(stufe).get(ZUSATZ_AUS):
+        z = dict(zusatz_global._zusatz(kopf))
+        z[zusatz_global.SCHLUESSEL] = stufe_zusatz(kopf, stufe)
+        k2["zusatz"] = z
+    return k2
+
+
+def stufe_zusatz(kopf, stufe):
+    """Allgemeine Zusatzarbeiten im Einzelangebot der Stufe: die des Hauptangebots ohne die abgewählten (E6)."""
+    aus = set(kopf_werte(stufe or {}).get(ZUSATZ_AUS) or [])
+    return [e for e in zusatz_global.liste(kopf) if e.get("id") not in aus]
+
+
+def stufe_zusatz_zeilen(kopf, stufe, basis_netto):
+    """Gerechnete Zeilen der allgemeinen Zusatzarbeiten im Einzelangebot der Stufe (zusatz_global.zeilen) und ihre
+    Summe: ([Zeile], Summe €). basis_netto = Netto der Positionen der Stufe (für %-Einträge)."""
+    z = zusatz_global.zeilen(stufe_zusatz(kopf, stufe), basis_netto or 0)
+    return z, round(sum(r["gesamt"] for r in z), 2)
 
 
 def stufe_einst(kopf, stufe, einst):

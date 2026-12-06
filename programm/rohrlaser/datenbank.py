@@ -2716,11 +2716,17 @@ class Datenbank:
         pos = self.positionen(angebot_id)
         k, tab = self.kontext(), self.tabellen()
         werte = [position_werte(p, a, k, tab) if aktiv(p) else None for p in pos]
-        einst = {n: self.einstellung(n) for n in ("absender_plz", "absender_land", "fracht_versandart",
-                                                  "fracht_lht_standard", "fracht_lht_langgut", "fracht_umwegfaktor")
-                 + fracht_angebot.PALETTEN_EINST}
+        einst = self.fracht_einst()
         return a, pos, werte, lambda: fracht_angebot.auto_rechnen(self.fracht_daten(), a, pos, werte,
                                                                   self.kunde(a.get("kundennr")), einst)
+
+    def fracht_einst(self):
+        """Einstellungen der automatischen Fracht (Absender, Versandart, Ladungsträger, Paletten) für
+        fracht_angebot.auto_rechnen; auch für die Fracht einer Staffelstufe (C-2026-005 P5)."""
+        from . import fracht_angebot
+        return {n: self.einstellung(n) for n in ("absender_plz", "absender_land", "fracht_versandart",
+                                                 "fracht_lht_standard", "fracht_lht_langgut", "fracht_umwegfaktor")
+                + fracht_angebot.PALETTEN_EINST}
 
     def _fracht_auto_speichern(self, angebot_id, d):
         from . import fracht_angebot

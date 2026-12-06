@@ -7205,7 +7205,7 @@ def _zeitlimit_rohr(solid, datei, koerper, grund, fraes=None):
     return t
 
 
-def normteil_laut_name(solid, datei, koerper, name):
+def normteil_laut_name(solid, datei, koerper, name, pfad=""):
     """Sicher erkannte Normteile werden nicht gemessen (Patrick 01.12.2026; Stufe 1 seit 21.11.2026 nur für runde
     Teile): nennt der Bauteilname eine bekannte Norm eines Verbindungselements (zukaufteile.NORMEN, z. B. DIN 933,
     DIN 125, ISO 4032 – keine Rohr-/Blechnorm) oder eine Lagerbezeichnung (6204 ZZ, UCFL204) und ist das Teil
@@ -7218,7 +7218,7 @@ def normteil_laut_name(solid, datei, koerper, name):
     Lager …) muss der Körper als Normteil, Dreh- oder Rundteil erkennbar sein, sonst wird er voll gemessen; Ergebnis
     dann der Hinweis (Text) „… Form passt nicht …“ statt None (eine Platte „DIN 933 M8x20“ ist keine Schraube)."""
     from rohrlaser import zukaufteile
-    grund, kat = zukaufteile.sicher_laut_name(name or "")
+    grund, kat = zukaufteile.sicher_laut_name(name or "", pfad)     # pfad: Baugruppe als Normteil (A-2026-007 P5)
     if not grund:
         return None
     try:
@@ -7400,7 +7400,7 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         return t
     else:
         try:
-            t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, info["bauteile"].get(i, ("",))[0])
+            t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, *(tuple(info["bauteile"].get(i, ("", "")))[:2]))
             form = t if isinstance(t, str) else ""      # Name nennt ein Normteil, die Form passt nicht (E2)
             if t is None or form:
                 t = analysiere(k, gel.name, i, netz, flach_bis, gel.info.get("aus_programm", False))

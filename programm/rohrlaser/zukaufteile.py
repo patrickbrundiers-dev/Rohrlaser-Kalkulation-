@@ -18,7 +18,11 @@ GEWINDE, HUELSE, LAGER, KUGEL, PASSFEDER, SONST = ("Gewindestange/-bolzen", "Hü
                                                    "Passfeder", "Normteil")
 EINSATZ = "Gewindeeinsatz"        # Einpress-/Nietmutter, Gewindebuchse, Drahtgewindeeinsatz (Paket 5)
 KOPFTEIL = "Schraube/Niet"      # nur aus der Form (Kopf mit Schaft): Schraube, Niet oder Bolzen mit Kopf
-KATEGORIEN = (SCHRAUBE, MUTTER, EINSATZ, SCHEIBE, RING, NIET, KOPFTEIL, STIFT, GEWINDE, HUELSE, LAGER, KUGEL, PASSFEDER, SONST)
+# A-2026-007 P5 (Kettenegge, Patrick 05.12.2026): Ketten samt Gliedern und Schäkeln, Hydraulik-/Pneumatikzylinder
+KETTE, ZYLINDER = "Kette/Schäkel", "Hydraulik-/Pneumatikzylinder"
+KATEGORIEN = (SCHRAUBE, MUTTER, EINSATZ, SCHEIBE, RING, NIET, KOPFTEIL, STIFT, GEWINDE, HUELSE, LAGER, KUGEL, PASSFEDER,
+              KETTE, ZYLINDER, SONST)
+GROSS_OK = (ZYLINDER,)    # Begriff gilt auch über KLEIN_BIS und als Rohr gemessen (Zylinderrohr, Kolbenstange)
 
 # Bekannte Normen der Verbindungselemente: Nummer -> Kategorie. DIN und ISO haben getrennte Nummernkreise.
 _DIN = {
@@ -37,6 +41,7 @@ _DIN = {
     LAGER: (615, 617, 625, 628, 630, 635, 711, 720, 1850),
     PASSFEDER: (6885, 6888),
     EINSATZ: (8140,),           # Drahtgewindeeinsätze
+    KETTE: (82101,),            # Schäkel (Kettenegge 05.12.2026: Baugruppe „DIN_82101_Shackle“)
 }
 _ISO = {
     SCHRAUBE: (1207, 1479, 1481, 1482, 1483, 1580, 2009, 2010, 4014, 4016, 4017, 4018, 4026, 4027, 4028, 4029, 4762,
@@ -86,12 +91,23 @@ _BEGRIFFE = (
               r"grub\s?screws?"),
     (SCHRAUBE, r"\w*schrauben?|(?:hex\s?|cap\s?|socket\s?|machine\s?)?screws?|bolts?"),
     (STIFT, r"(?:zylinder|pass|kegel|kerb|spann|scher)?stifte?|spannh(?:ü|ue)lsen?|splinte?|dowels?|dowel\s?pins?|"
-            r"(?:spring\s?|roll\s?|cotter\s?|split\s?|taper\s?)?pins?"),
+            r"(?:spring\s?|roll\s?|cotter\s?|split\s?|taper\s?)?pins?|zawleczk\w*"),
     (HUELSE, r"(?:distanz|abstands)?h(?:ü|ue)lsen?|distanz(?:rohr|st(?:ü|ue)ck)\w*|(?:gleit|lager|bund)?buchsen?|"
-             r"spacers?|sleeves?|bush(?:es|ing|ings)?"),
+             r"spacers?|sleeves?|bush(?:es|ing|ings)?|tulej\w*"),
     (LAGER, r"(?:kugel|rillenkugel|rollen|nadel|gleit|pendel|gelenk|flansch|steh)lager|bearings?"),
     (KUGEL, r"kugel|kugeln|balls?"),
     (PASSFEDER, r"passfedern?|feather\s?keys?|parallel\s?keys?"),
+    # A-2026-007 P5: deutsch, englisch und polnisch (Kettenegge: ogniwo łańcucha, szekla, siłownik, tłoczysko)
+    # „chain guard“, „Kette Schutzblech“, „chain harrow“ sind gefertigte Teile/Maschinen, keine Kette (Codex #825):
+    # Kette/chain gefolgt von einem Wort für Schutz, Rad, Spanner, Gehäuse, Rahmen, Egge usw. zählt nicht.
+    (KETTE, r"(?:ketten?|chains?)(?![\s_\-]+(?:guards?|covers?|cases?|housings?|boxe?s?|tension\w*|wheels?|"
+            r"sprockets?|gears?|drives?|harrows?|plates?|brackets?|rails?|guides?|frames?|sections?|"
+            r"schutz\w*|r(?:ä|ae)der|rad|spann\w*|kasten|geh(?:ä|ae)use|abdeck\w*|egge\w*|halter\w*|"
+            r"blech\w*|f(?:ü|ue)hrung\w*|rahmen|antrieb\w*|schiene\w*)(?![A-Za-zÄÖÜäöüß]))|"
+            r"kettenglied\w*|rundstahlketten?|sch(?:ä|ae)kel\w*|chain\s?links?|shackles?|"
+            r"łańcuch\w*|ogniw\w*|szekl\w*"),
+    (ZYLINDER, r"(?:hydraulik|pneumatik|arbeits|druckluft)zylinder\w*|gasdruckfedern?|kolbenstangen?|"
+               r"(?:hydraulic\s?|pneumatic\s?|air\s?)cylinders?|gas\s?springs?|piston\s?rods?|siłownik\w*|tłoczysk\w*"),
 )
 _WORT = [(k, re.compile(r"(?<![0-9A-Za-zÄÖÜäöüß])(?:" + muster + r")(?![A-Za-zÄÖÜäöüß])", re.IGNORECASE))
          for k, muster in _BEGRIFFE]
@@ -119,9 +135,10 @@ def lagerbezeichnung(name):
     return ""
 
 
-def sicher_laut_name(name):
+def sicher_laut_name(name, pfad=""):
     """(Grund, Kategorie), wenn der Bauteilname das Teil sicher als Normteil ausweist: bekannte Norm eines
-    Verbindungselements oder Lagerbezeichnung; sonst (None, None). Solche Teile misst das Messprogramm nicht
+    Verbindungselements, Lagerbezeichnung oder Kette/Schäkel (Begriff); sonst die übergeordnete Baugruppe im pfad
+    (baugruppe_normteil, A-2026-007 P5); sonst (None, None). Solche Teile misst das Messprogramm nicht
     (step_geometrie.normteil_laut_name)."""
     ntext, nkat = norm(name or "")
     if nkat:
@@ -129,7 +146,27 @@ def sicher_laut_name(name):
     lager = lagerbezeichnung(name)
     if lager:
         return f"Lagerbezeichnung {lager} im Bauteilnamen", LAGER
-    return None, None
+    wkat, wort = begriff(name)
+    if wkat == KETTE:
+        return f"Begriff „{wort}“ im Bauteilnamen", KETTE
+    bg = baugruppe_normteil(pfad)
+    return (bg[2], bg[0]) if bg else (None, None)
+
+
+def baugruppe_normteil(pfad):
+    """Übergeordnete Baugruppe eines Körpers, die selbst ein Normteil ist (Schäkel „DIN_82101_Shackle“, Kette
+    „łańcuch 10x35“, Hydraulikzylinder): (Kategorie, Name der Baugruppe, Grund) oder None. pfad wie im Messprogramm
+    („Wurzel/…/Baugruppe/Körper“); die Wurzel (ganze Datei) und der Körper selbst zählen nicht. Nur eine bekannte Norm
+    oder ein Begriff Kette/Zylinder macht die Baugruppe zum Normteil (A-2026-007 P5, Patrick 05.12.2026)."""
+    teile = [t for t in str(pfad or "").split("/") if t.strip()]
+    for bg in reversed(teile[1:-1]):
+        ntext, nkat = norm(bg)
+        if nkat:
+            return nkat, bg, f"Teil der Baugruppe „{bg}“ (Norm {ntext})"
+        wkat, wort = begriff(bg)
+        if wkat in (KETTE, ZYLINDER):
+            return wkat, bg, f"Teil der Baugruppe „{bg}“ (Begriff „{wort}“)"
+    return None
 
 
 KEIN_ROHR = (None, "", "Drehteil", "Frästeil", "Rundstahl", "Vierkantstahl", "Flachstahl", "Blech")
@@ -316,6 +353,15 @@ def einordnen(m):
         return dict(kategorie=LAGER, norm=ntext or "", groesse=lager, groesse_quelle="Name",
                     vertrauen=VORSCHLAG if passt_nicht else SICHER,
                     grund=f"Lagerbezeichnung {lager} im Bauteilnamen" + aber)
+    bg = baugruppe_normteil(m.get("pfad"))
+    if bg and not passt_nicht:
+        # Rohr/Profil oder großes Teil in einer „Ketten“-Baugruppe (chain harrow section) nur als Vorschlag
+        frei = bg[0] in GROSS_OK or norm(bg[1])[1]
+        rohr = m.get("profilform") not in KEIN_ROHR and not frei
+        gross = not frei and _groesste(m) > KLEIN_BIS and m.get("profilform") not in ("Drehteil", "Frästeil")
+        aber = ", aber als Rohr/Profil gemessen" if rohr else f", aber größer als {_mm(KLEIN_BIS)} mm" if gross else ""
+        return dict(kategorie=bg[0], norm=ntext or "", groesse=groesse, groesse_quelle=quelle,
+                    vertrauen=VORSCHLAG if aber else SICHER if norm(bg[1])[1] else WAHRSCHEINLICH, grund=bg[2] + aber)
     if geo:     # A-2026-007 B06: die Form allein ist nicht sicher (Sechskant-Distanzstück ≠ Mutter); bleibt
         #         Normteil wie bisher (Patrick 07.11.2026), sicher erst mit Katalogtreffer (normteil_abgleich)
         return dict(kategorie=_FORM_KATEGORIE.get(geo, SONST), norm=ntext or "", groesse=groesse,
@@ -323,8 +369,11 @@ def einordnen(m):
                     grund=f"an der Form erkannt ({geo}), ohne Norm und Größe")
     if wkat:
         # ein Rohr oder Profil, das „Hülse“ heißt, ist ein Rohrlaserteil: nur Vorschlag; ebenso ein großes Teil
-        rohr = m.get("profilform") not in KEIN_ROHR
-        klein = _groesste(m) <= KLEIN_BIS or m.get("profilform") in ("Drehteil", "Frästeil")
+        klein = _groesste(m) <= KLEIN_BIS or m.get("profilform") in ("Drehteil", "Frästeil") or wkat in GROSS_OK
+        # offenes Sonderprofil (kein Rohrlaserprofil, oft „mehrere Teile verschmolzen“: Splint, Buchse) zählt bei
+        # kleinen Teilen nicht als Rohr (A-2026-007 P5, Kettenegge)
+        rohr = m.get("profilform") not in KEIN_ROHR and wkat not in GROSS_OK and not (
+            m.get("profilform") == "offenes Sonderprofil" and _groesste(m) <= KLEIN_BIS)
         aber = ", aber als Rohr/Profil gemessen" if rohr else "" if klein else f", aber größer als {_mm(KLEIN_BIS)} mm"
         return dict(kategorie=wkat, norm=ntext or "", groesse=groesse, groesse_quelle=quelle,
                     vertrauen=VORSCHLAG if aber else WAHRSCHEINLICH,
@@ -374,7 +423,8 @@ def nur_als_zukauf_gemessen(m):
     """Normteil laut Bauteilname nur als Zukaufteil gemessen (Messprogramm, normteil_laut_name seit 0.9.447): ohne
     Rohr-/Blechmessung, als Fertigungsteil erst nach dem Messen mit allen Teilen (Einstellung „Normteile erkennen“
     aus)."""
-    return bool(re.fullmatch(r"(Norm|Lagerbezeichnung) .+ im Bauteilnamen", str(m.get("art_grund") or "")))
+    return bool(re.fullmatch(r"(Norm|Lagerbezeichnung) .+ im Bauteilnamen|Begriff „.+“ im Bauteilnamen|"
+                             r"Teil der Baugruppe „.+“ \((Norm|Begriff) .+\)", str(m.get("art_grund") or "")))
 
 
 def kann_fertigung(m, nachmessen=False):
