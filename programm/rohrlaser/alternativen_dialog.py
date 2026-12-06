@@ -597,7 +597,7 @@ class WasWaereWennFenster(QDialog):
         plus.clicked.connect(lambda: self.tabelle.zeile_neu())
         minus.clicked.connect(lambda: self.tabelle.removeRow(self.tabelle.currentRow())
                               if self.tabelle.rowCount() > 1 else None)
-        self.k_rechnen.clicked.connect(self.rechnen)
+        self.k_rechnen.clicked.connect(lambda: self.rechnen())       # nicht checked als messen übergeben
         self.k_uebernehmen.clicked.connect(lambda: self.uebernehmen())
         for w in (plus, minus):
             zeile.addWidget(w)
