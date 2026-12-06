@@ -9325,6 +9325,27 @@ def kapitel_staffeln(i):
         ["Lieferlänge je Stufe wählen", "ja = empfohlene Lieferlänge für die Mengen der Stufe (leer = Lieferlängen "
                                         "des Angebots)"],
     ], [55 * mm, 200 * mm])
+    i.abschnitt("Angebotsdaten der Stufe", marke="staffel_angebotsdaten")
+    i.text("Der Reiter <b>Angebotsdaten</b> (erster Reiter im Fenster der Stufe; das Fenster öffnet bei "
+           "<b>Positionen</b>) enthält die Angaben, die eine Stufe als eigenes Angebot haben kann. Leere Felder gelten "
+           "wie im Hauptangebot: grau steht dessen Wert, bei Auswahlfeldern „wie Hauptangebot: …“. Ein eigener Wert "
+           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
+           "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
+           "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
+           "nichts gespeichert und das Programm meldet es.")
+    i.tabelle(["Gruppe", "Felder"], [
+        ["Angebot", "Datum, Bearbeiter, Ihre Anfrage / Zeichen, Projekt / Bauvorhaben, Angebot auf Englisch, "
+                    "Bemerkung"],
+        ["Lieferung", "Lieferzeit als, Lieferzeit, Lieferbedingungen (Freitext), Ansprechpartner des Kunden, "
+                      "Lieferadresse, Vorbehalt bei Teilbestellung"],
+        ["Zahlung und Konditionen", "Zahlungsziel netto, Skontofrist, Rabatt [%], Mindestauftragswert des Kunden, "
+                                    "Mindestauftragswert anwenden, Frachtfrei ab Warenwert"],
+        ["Kalkulation", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
+                        "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
+                        "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
+    ], [45 * mm, 210 * mm])
+    i.text("Kunde, Varianten und Abruf gelten für alle Stufen gemeinsam. Die Fracht je Stufe steht weiter im Reiter "
+           "Einstellungen (Frachtkosten).")
     i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
     i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
            "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "
