@@ -21,20 +21,20 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.667", "<b>Alternativpositionen im Angebots-PDF</b> (C-2026-007 Paket 5): Offene und ausgewählte Alternativen "
+    ["0.9.668", "<b>Alternativpositionen im Angebots-PDF</b> (C-2026-007 Paket 5): Offene und ausgewählte Alternativen "
                 "stehen im Angebot bei ihrer Hauptposition – Vorgabe als Zeile „Alternative 10A – Edelstahl: Werkstoff "
                 "1.4301 … 19,53 €“, wahlweise als eigene Zeilen 10A/10B (Einstellungen → Angebots-PDF) – immer mit "
                 "dem Vermerk „nicht in der Angebotssumme“; die Summe bleibt unverändert. Vor dem PDF rechnet das "
                 "Programm veraltete Alternativen neu. Die Angebotsakte zeigt sie auf der Kundenseite und intern mit "
                 "Selbstkosten, Summe damit und Prüfsumme; die Auftragsbestätigung enthält sie nicht [[alternativen_pdf]]",
      "Alternativen im Angebots-PDF und in der Angebotsakte (nie in der Summe)"],
-    ["0.9.666", "<b>Alternativpositionen kaufmännisch</b> (C-2026-007 Paket 4): Ist eine Alternative <i>ausgewählt</i>, "
+    ["0.9.667", "<b>Alternativpositionen kaufmännisch</b> (C-2026-007 Paket 4): Ist eine Alternative <i>ausgewählt</i>, "
                 "aber noch nicht als Hauptposition übernommen, nennt der Angebots-Check sie, und beim Vorgang "
                 "<i>Beauftragt</i> bzw. <i>In Auftrag übernehmen</i> erscheint ein Hinweis – der Auftrag enthält nur die "
                 "Hauptpositionen. Änderungen im Fenster <i>Alternativen</i> nimmt <i>Rückgängig</i> in einem Schritt "
                 "zurück. Verschickte Angebote bleiben beim Ansehen der Alternativen unverändert [[alternativen_fenster]]",
      "Alternativen: Hinweis bei ausgewählter, nicht übernommener Alternative; Rückgängig für das Fenster"],
-    ["0.9.665", "<b>Alternativpositionen 10A, 10B …</b> (Patrick 05.12.2026, C-2026-007 Pakete 2 und 3): Rechtsklick "
+    ["0.9.666", "<b>Alternativpositionen 10A, 10B …</b> (Patrick 05.12.2026, C-2026-007 Pakete 2 und 3): Rechtsklick "
                 "auf eine Position › <i>Alternativen</i> › <i>Alternative erstellen …</i> legt eine oder mehrere andere "
                 "Ausführungen an (Werkstoff, Abmessung/Wandstärke, Oberfläche, Stückzahl), jede mit eigener "
                 "Kalkulation und nie in der Angebotssumme. Die Spalte Pos. zeigt <i>10 +A,B</i>. Das Fenster "
@@ -44,12 +44,18 @@ NEUERUNGEN = [
                 "Hauptposition übernehmen (bei verschicktem Angebot als neue Fassung), in eigenständige Position "
                 "umwandeln und löschen [[alternativen]]",
      "Alternativpositionen erstellen, vergleichen und übernehmen (Rechtsklick › Alternativen)"],
-    ["0.9.664", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
+    ["0.9.665", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
                 "zu einer Position Alternativen 10A, 10B … speichern, jede als vollständige Kopie mit eigener "
                 "Kalkulation. Eine Alternative rechnet genau so, als hätte der Kunde sie statt der Hauptposition "
                 "gewählt, zählt aber nie in Schnittplan und Angebotssumme; Auftrag, Material und Auswertungen sehen "
                 "nur die Hauptpositionen. Bedienung, Vergleich und PDF folgen in den nächsten Versionen.",
      "Alternativpositionen: Datenmodell und Rechenweg (Bedienung folgt)"],
+    ["0.9.664", "<b>Staffeln als vollständige Einzelangebote, Teil 3 (Angebotsdaten je Stufe)</b>: Das Fenster einer "
+                "Stufe hat den neuen Reiter <b>Angebotsdaten</b> mit Lieferzeit, Projekt, Zeichen, Sprache, "
+                "Ansprechpartner, Lieferadresse, Zahlungsziel, Rabatt, Mindestauftragswert, Maschine, Stangenlänge, "
+                "Aufschlägen und Optionen. Leer gilt wie im Hauptangebot, eigene Werte stehen fett und in der "
+                "Stufenliste. Rechenwirksame Angaben rechnen die Stufe neu ([[staffel_angebotsdaten]]).",
+     "Staffeln Teil 3: Reiter Angebotsdaten je Stufe (Lieferzeit, Sprache, Rabatt, Maschine …)."],
     ["0.9.663", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
                 "Reiter Einstellungen, stehen eigene Werte der Stufe fett; alle anderen gelten wie im Hauptangebot. "
                 "Hat sich das Hauptangebot seit dem Anlegen der Stufe geändert, nennt ein roter Hinweis die Felder. "
