@@ -263,7 +263,30 @@ VORGANG_FILTER = {"Alle Angebote": lambda v, ab, z: True,
                   # Plan Arbeitsabläufe W9: beauftragt, aber noch ohne Ist-Werte (eine Bemerkung allein zählt nicht)
                   "Nachkalkulation offen": lambda v, ab, z: v == "Beauftragt" and not z.get("ist_erfasst"),
                   "Abgelehnt": lambda v, ab, z: v == "Abgelehnt",
-                  "Ersetzt (alte Fassungen)": lambda v, ab, z: v == "Ersetzt"}
+                  "Ersetzt (alte Fassungen)": lambda v, ab, z: v == "Ersetzt",
+                  # C-2026-005 P6-F: Einzelangebote der Stufen (…-S1) ausblenden, sie stehen sonst unter ihrem Angebot
+                  "Ohne Staffel-Einzelangebote": lambda v, ab, z: not z.get("staffel")}
+
+
+def unter_hauptangebot(zeilen):
+    """Einzelangebote der Stufen (…-S1, Zeilen mit 'staffel') direkt unter ihr Hauptangebot stellen, wenn es in
+    der Liste steht (C-2026-005 P6-F), nach Nummer; sonst bleiben sie, wo sie sind. Ohne Einzelangebote: unverändert."""
+    if not any(z.get("staffel") for z in zeilen):
+        return zeilen
+    da = {z.get("nummer") for z in zeilen if not z.get("staffel")}
+    unter = {}
+    for z in zeilen:
+        h = (z.get("staffel") or {}).get("haupt_nummer")
+        if h in da:
+            unter.setdefault(h, []).append(z)
+    out = []
+    for z in zeilen:
+        if (z.get("staffel") or {}).get("haupt_nummer") in da:
+            continue
+        out.append(z)
+        if not z.get("staffel"):
+            out += sorted(unter.get(z.get("nummer"), ()), key=lambda e: str(e.get("nummer") or ""))
+    return out
 
 
 ERSETZT = "Ersetzt"      # alte Fassung (Plan Arbeitsabläufe W10, angebote.ersetzt_durch), kein eigener Vorgang
@@ -346,8 +369,15 @@ class AngeboteListe(Liste):
         return super().headerData(abschnitt, richtung, rolle)
 
     def data(self, index, rolle=Qt.ItemDataRole.DisplayRole):
+        if rolle == Qt.ItemDataRole.DisplayRole and index.isValid() and self.zeilen[index.row()].get("staffel") \
+                and self.spalten[index.column()][1] == "nummer":     # Einzelangebot einer Stufe: eingerückt (P6-F)
+            return "  ↳ " + str(self.zeilen[index.row()].get("nummer") or "")
         if rolle not in self.EIGENE_ROLLEN:        # schneller Weg für die übrigen Rollen (Liste.data)
             return super().data(index, rolle)
+        if rolle == Qt.ItemDataRole.ToolTipRole and index.isValid() and self.zeilen[index.row()].get("staffel") \
+                and self.spalten[index.column()][1] == "nummer":
+            st = self.zeilen[index.row()]["staffel"]
+            return f"Einzelangebot der Staffel {st.get('kennung') or ''} zu Angebot {st['haupt_nummer']}"
         if rolle == Qt.ItemDataRole.ForegroundRole and index.isValid() and self.zeilen[index.row()].get("fremd"):
             return QBrush(stil.farbe(FREMD_FARBE))          # Angebote anderer Mitarbeiter: grau, nur zum Ansehen
         if rolle == Qt.ItemDataRole.FontRole and index.isValid() and self.zeilen[index.row()].get("fremd"):
@@ -518,7 +548,7 @@ class AngeboteSeite(QWidget):
     oeffnen = Signal(int)
     KUERZEL = {"neu": "neu", "loeschen": ("loeschen", "ansicht")}     # Tastenkürzel, siehe tastatur.py
 
-    SPALTEN = [("Angebotsnummer", "nummer", None, 120),
+    SPALTEN = [("Angebotsnummer", "nummer", None, 150),
                ("Bearbeiter", lambda z: bearbeiter(z) + _offen_text(z), None, 70),
                ("Kunde", "kunde", None, 200), ("Kundennr.", "kundennr", None, 90),
                ("Anfrage-Nr.", "kundenreferenz", None, 110),       # Anfrage des Kunden (Patrick 08.11.2026)
@@ -738,6 +768,7 @@ class AngeboteSeite(QWidget):
                     or wer not in (MEINE, ALLE) and bearbeiter(z) != wer:
                 continue
             zeilen.append(z)
+        zeilen = unter_hauptangebot(zeilen)
         with tempo.abschnitt("Angebotsliste: Tabelle füllen", FEIN):
             self.modell.setzen(zeilen)
             self._leere_spalten()

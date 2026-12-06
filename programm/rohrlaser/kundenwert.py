@@ -14,11 +14,11 @@ from .zahlen import float_oder_none as _n  # Audit 26.11.2026 R-01: gemeinsame H
 def zeilen(db, jahr=None):
     """[dict(kundennr, kunde, jahr, angebote, auftraege, quote, umsatz, db_ist, db_soll, nachkalkuliert,
     db_quote)] nach Deckungsbeitrag Ist, dann Umsatz (größter zuerst). jahr = '2026' filtert."""
-    sql = ("SELECT kundennr, kunde, datum, vorgang, vk_netto, nachkalkulation FROM angebote "
+    from .staffel_einzelangebot import ein_vorgang       # Haupt- und Einzelangebote der Stufen: ein Vorgang
+    sql = ("SELECT nummer, kundennr, kunde, datum, vorgang, vk_netto, nachkalkulation, staffel_bezug FROM angebote "
            "WHERE COALESCE(fremd, '0') = '0' AND COALESCE(ersetzt_durch, '') = ''")
     je = {}
-    for r in db.con.execute(sql):
-        r = dict(r)
+    for r in ein_vorgang([dict(r) for r in db.con.execute(sql)]):
         j = str(r.get("datum") or "")[:4]
         if not j.isdigit() or (jahr and j != str(jahr)):
             continue
