@@ -1179,11 +1179,15 @@ def _seite_gesamt(a, st):
         out += _ueberschrift("Alternativpositionen (nicht in der Angebotssumme)", st,
                              "Je Alternative ein eigener Rechenlauf: Angebot mit der Alternative statt ihrer "
                              "Hauptposition")
-        daten = [["Pos.", "Ausführung", "Menge", "Preis je Stk.", "Hauptposition", "Selbstkosten je Stk.",
+        def mit_pe(w, pe):      # Kleinteile je 100/1000 Stück wie im Angebot (Codex-Befund #840)
+            return geld(w) + (f" /{pe:g}" if w is not None and (pe or 1) != 1 else "")
+
+        daten = [["Pos.", "Ausführung", "Menge", "Preis", "Hauptposition", "Selbstkosten je Stk.",
                   "Summe damit", "Differenz", "Prüfsumme"]]
         for x in alts:
-            daten.append([x.get("nummer") or "", x.get("titel") or "", menge(x.get("menge")), geld(x.get("preis")),
-                          geld(x.get("haupt_preis")), geld(x.get("selbst_teil")), geld(x.get("netto_mit"), 0),
+            daten.append([x.get("nummer") or "", x.get("titel") or "", menge(x.get("menge")),
+                          mit_pe(x.get("preis"), x.get("preiseinheit")),
+                          mit_pe(x.get("haupt_preis"), x.get("haupt_preiseinheit")), geld(x.get("selbst_teil")), geld(x.get("netto_mit"), 0),
                           ("+" if (x.get("differenz") or 0) > 0 else "") + geld(x.get("differenz"), 0), x.get("kennung") or ""])
         b = [12 * mm, None, 14 * mm, 20 * mm, 20 * mm, 22 * mm, 20 * mm, 18 * mm, 20 * mm]
         b[1] = BREITE - sum(w for w in b if w)
