@@ -21,13 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.670", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
+    ["0.9.671", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
                 "bei gleichem Außenmaß oder ein Werkstoff mit anderem Außenradius rechnet Enden, Konturen, "
                 "Konturklassen und Schneidweg aus der STEP-Messung neu – in <i>Ausführungen durchspielen</i> genauso "
                 "wie beim Speichern, der Vorschaupreis ist der Preis der Alternative. Konturen bleiben 100 % wie in "
                 "der STEP. Neue Spalte <i>Technik (STEP)</i> mit dem Zustand (vollständig, neu aufgebaut, mit "
                 "unveränderter Geometrie, nicht berechenbar, Neuberechnung erforderlich) [[alternativen_technik]]",
      "Alternativen: Wandstärke und Werkstoff technisch aus der STEP gerechnet, Vorschau = gespeichert"],
+    ["0.9.670", "<b>Staffeln als vollständige Einzelangebote, Teil 4 (Rechnung)</b>: Jede Stufe rechnet mit allen "
+                "eigenen Angaben (Gewinn, Zuschläge, Rüsten, Maschine, Stangenlänge, Rabatt, Mindestwert, Skonto …) "
+                "genau wie ein Angebot mit denselben Werten. Neu: Im Reiter Angebotsdaten der Stufe lassen sich die "
+                "allgemeinen Zusatzarbeiten des Hauptangebots für das Einzelangebot an- und abwählen; die Summenzeile "
+                "nennt das Einzelangebot mit Zusatzarbeiten ([[staffel_angebotsdaten]]).",
+     "Staffeln Teil 4: Stufe rechnet wie ein Angebot; allgemeine Zusatzarbeiten je Stufe wählbar."],
     ["0.9.669", "<b>Ausführungen durchspielen (was wäre wenn)</b> (C-2026-007 Paket 6): Rechtsklick auf eine Position › "
                 "<i>Alternativen</i> › <i>Ausführungen durchspielen …</i> rechnet andere Werkstoffe, Abmessungen, "
                 "Oberflächen oder Stückzahlen nur zum Ansehen durch – mit Preis je Stück, Differenz, Selbstkosten und "

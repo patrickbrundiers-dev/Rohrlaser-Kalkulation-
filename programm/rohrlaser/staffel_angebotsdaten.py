@@ -8,9 +8,10 @@ Werte fett. Fracht je Stufe folgt mit Paket P5 (Reiter „Fracht und Versand“)
 gemeinsam (Entscheidung E4/E5).
 """
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QGridLayout, QGroupBox, QLabel, QLineEdit, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QGroupBox, QLabel, QLineEdit, QScrollArea,
+                               QVBoxLayout, QWidget)
 
-from . import hilfe, staffeln
+from . import hilfe, staffeln, zusatz_global
 from .angebot import KOPF
 from .stammdaten import wert_aus_text, zahl_als_text
 
@@ -82,6 +83,23 @@ class AngebotsdatenSeite(QWidget):
             for i, name in enumerate(namen):
                 self._feld(g, i // 2, 2 * (i % 2), name)
             lay.addWidget(box)
+        # C-2026-005 P4 (E6): allgemeine Zusatzarbeiten des Hauptangebots im Einzelangebot der Stufe an/abwählen
+        box = QGroupBox("Allgemeine Zusatzarbeiten im Einzelangebot")
+        zl = QVBoxLayout(box)
+        self.zusatz = {}
+        eintraege = zusatz_global.liste(kopf)
+        if not eintraege:
+            zl.addWidget(QLabel("Das Hauptangebot hat keine allgemeinen Zusatzarbeiten."))
+        for e in eintraege:
+            text = f"{e['name']} – {zahl_als_text(e.get('menge') or 0)} {e.get('einheit') or ''}"
+            if e.get("einheit") != zusatz_global.PROZENT:
+                text += f" × {zahl_als_text(e.get('preis') or 0, 2)} €"
+            cb = QCheckBox(text)
+            cb.setToolTip("Angehakt: steht im Einzelangebot dieser Stufe als eigene Zeile (wie im Hauptangebot). "
+                          "Die Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie.")
+            zl.addWidget(cb)
+            self.zusatz[e.get("id")] = cb
+        lay.addWidget(box)
         lay.addStretch(1)
         rahmen = QScrollArea()
         rahmen.setWidgetResizable(True)
@@ -136,6 +154,12 @@ class AngebotsdatenSeite(QWidget):
             lab.setFont(fo)
             lab.setToolTip(f"Herkunft: {staffeln.INDIVIDUELL if name in eigen else staffeln.WIE_HAUPT}"
                            f"\nHauptangebot: {self.haupt_text(name)}")
+        aus = set(eigen.get(staffeln.ZUSATZ_AUS) or [])
+        for id_, cb in self.zusatz.items():
+            cb.setChecked(id_ not in aus)
+            fo = cb.font()
+            fo.setBold(id_ in aus)
+            cb.setFont(fo)
 
     def werte(self):
         """{Feld: Wert} aller Felder des Reiters, None = wie Hauptangebot; ValueError mit Meldung bei ungültiger
@@ -144,6 +168,7 @@ class AngebotsdatenSeite(QWidget):
         for name, w in self.felder.items():
             f = KOPF_FELD[name]
             out[name] = w.currentData() if isinstance(w, QComboBox) else wert_aus_text(f, w.text())
+        out[staffeln.ZUSATZ_AUS] = sorted(i for i, cb in self.zusatz.items() if not cb.isChecked()) or None
         return out
 
     def eigene(self):
