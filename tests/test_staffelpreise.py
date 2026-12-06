@@ -310,9 +310,10 @@ zb = st.baum.zeile("zeiten")
 assert zb is not None and st.baum.zeile("zeit_laser") is not None and zb.text(2).endswith("min")
 d = StufeDialog(st, m.daten[3])
 # Aufbau wie ein eigenes Angebot (Patrick 24.11.2026): Reiter und Unterreiter des Angebots, Kopf und Summenzeile
-assert [d.reiter.tabText(i) for i in range(d.reiter.count())] == ["Positionen", "Kalkulation", "Schnittplan",
-                                                                 "Einstellungen", "Übersicht"]
-assert d.reiter_titel() == ["Positionen", "Kalkulation › Kalkulation", "Kalkulation › Zeiten & Arbeitskosten",
+assert [d.reiter.tabText(i) for i in range(d.reiter.count())] == ["Angebotsdaten", "Positionen", "Kalkulation",
+                                                                 "Schnittplan", "Einstellungen", "Übersicht"]
+assert d.reiter.tabText(d.reiter.currentIndex()) == "Positionen"         # Fenster öffnet bei den Mengen
+assert d.reiter_titel() == ["Angebotsdaten", "Positionen", "Kalkulation › Kalkulation", "Kalkulation › Zeiten & Arbeitskosten",
                             "Schnittplan › Stangen", "Einstellungen › Einstellungen", "Einstellungen › Materialpreise",
                             "Einstellungen › Wirksame Werte", "Übersicht"], d.reiter_titel()
 assert "Stufe 4" in d.kopf.text() and "Netto gesamt" in d.summenzeile.text()
