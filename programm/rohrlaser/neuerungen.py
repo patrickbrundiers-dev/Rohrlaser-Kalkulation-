@@ -21,13 +21,48 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.665", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
+    ["0.9.670", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
                 "Kettenegge): Kettenglieder, Schäkel, Splinte und Gleitbuchsen landeten als offenes Sonderprofil "
                 "„mehrere Teile verschmolzen“. Neu ist die Kategorie <i>Kette/Schäkel</i> (deutsch, englisch, "
                 "polnisch); Hydraulikzylinder samt Kolbenstange werden als Zukaufteil vorgeschlagen. Teile einer "
                 "Baugruppe, die selbst ein Normteil ist (<i>DIN_82101_Shackle</i>), gehören dazu und werden nicht "
                 "mehr voll gemessen – die Schäkelbolzen liefen vorher je über 100 s ins Zeitlimit.",
      "Kette, Schäkel, Zylinder als Zukaufteil"],
+    ["0.9.669", "<b>Ausführungen durchspielen (was wäre wenn)</b> (C-2026-007 Paket 6): Rechtsklick auf eine Position › "
+                "<i>Alternativen</i> › <i>Ausführungen durchspielen …</i> rechnet andere Werkstoffe, Abmessungen, "
+                "Oberflächen oder Stückzahlen nur zum Ansehen durch – mit Preis je Stück, Differenz, Selbstkosten und "
+                "Angebotssumme – ohne etwas zu speichern. Markierte Ausführungen werden auf Knopfdruck zu "
+                "Alternativen mit genau demselben Preis [[was_waere_wenn]]",
+     "Was wäre wenn: Ausführungen einer Position durchrechnen und als Alternativen übernehmen"],
+    ["0.9.668", "<b>Alternativpositionen im Angebots-PDF</b> (C-2026-007 Paket 5): Offene und ausgewählte Alternativen "
+                "stehen im Angebot bei ihrer Hauptposition – Vorgabe als Zeile „Alternative 10A – Edelstahl: Werkstoff "
+                "1.4301 … 19,53 €“, wahlweise als eigene Zeilen 10A/10B (Einstellungen → Angebots-PDF) – immer mit "
+                "dem Vermerk „nicht in der Angebotssumme“; die Summe bleibt unverändert. Vor dem PDF rechnet das "
+                "Programm veraltete Alternativen neu. Die Angebotsakte zeigt sie auf der Kundenseite und intern mit "
+                "Selbstkosten, Summe damit und Prüfsumme; die Auftragsbestätigung enthält sie nicht [[alternativen_pdf]]",
+     "Alternativen im Angebots-PDF und in der Angebotsakte (nie in der Summe)"],
+    ["0.9.667", "<b>Alternativpositionen kaufmännisch</b> (C-2026-007 Paket 4): Ist eine Alternative <i>ausgewählt</i>, "
+                "aber noch nicht als Hauptposition übernommen, nennt der Angebots-Check sie, und beim Vorgang "
+                "<i>Beauftragt</i> bzw. <i>In Auftrag übernehmen</i> erscheint ein Hinweis – der Auftrag enthält nur die "
+                "Hauptpositionen. Änderungen im Fenster <i>Alternativen</i> nimmt <i>Rückgängig</i> in einem Schritt "
+                "zurück. Verschickte Angebote bleiben beim Ansehen der Alternativen unverändert [[alternativen_fenster]]",
+     "Alternativen: Hinweis bei ausgewählter, nicht übernommener Alternative; Rückgängig für das Fenster"],
+    ["0.9.666", "<b>Alternativpositionen 10A, 10B …</b> (Patrick 05.12.2026, C-2026-007 Pakete 2 und 3): Rechtsklick "
+                "auf eine Position › <i>Alternativen</i> › <i>Alternative erstellen …</i> legt eine oder mehrere andere "
+                "Ausführungen an (Werkstoff, Abmessung/Wandstärke, Oberfläche, Stückzahl), jede mit eigener "
+                "Kalkulation und nie in der Angebotssumme. Die Spalte Pos. zeigt <i>10 +A,B</i>. Das Fenster "
+                "<i>Alternativen</i> zeigt Preis je Stück, Differenz in € und % und die Angebotssumme mit der "
+                "Alternative, der Reiter <i>Vergleich</i> stellt Hauptposition und Alternativen mit Material-, "
+                "Fertigungs- und Selbstkosten nebeneinander. Bearbeiten (mit Protokoll), Status, duplizieren, als "
+                "Hauptposition übernehmen (bei verschicktem Angebot als neue Fassung), in eigenständige Position "
+                "umwandeln und löschen [[alternativen]]",
+     "Alternativpositionen erstellen, vergleichen und übernehmen (Rechtsklick › Alternativen)"],
+    ["0.9.665", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
+                "zu einer Position Alternativen 10A, 10B … speichern, jede als vollständige Kopie mit eigener "
+                "Kalkulation. Eine Alternative rechnet genau so, als hätte der Kunde sie statt der Hauptposition "
+                "gewählt, zählt aber nie in Schnittplan und Angebotssumme; Auftrag, Material und Auswertungen sehen "
+                "nur die Hauptpositionen. Bedienung, Vergleich und PDF folgen in den nächsten Versionen.",
+     "Alternativpositionen: Datenmodell und Rechenweg (Bedienung folgt)"],
     ["0.9.664", "<b>Staffeln als vollständige Einzelangebote, Teil 3 (Angebotsdaten je Stufe)</b>: Das Fenster einer "
                 "Stufe hat den neuen Reiter <b>Angebotsdaten</b> mit Lieferzeit, Projekt, Zeichen, Sprache, "
                 "Ansprechpartner, Lieferadresse, Zahlungsziel, Rabatt, Mindestauftragswert, Maschine, Stangenlänge, "
