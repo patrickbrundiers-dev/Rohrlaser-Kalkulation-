@@ -48,7 +48,8 @@ db.einstellung_setzen("benutzer_kuerzel", "PB")
 db.einstellung_setzen("ablageordner", str(tmp / "Ablage"))
 db.neu("kunden", dict(kundennr="K-6", name="Gestellbau Sechs", ansprechpartner="Frau Probe",
                       email="einkauf@sechs.example"))
-werte = ae.erkannt(db, None, TEXT_VOLL)
+HEUTE = datetime.date(2026, 11, 14)        # Liefertermin 05.12.2026 liegt in der Zukunft (fester Testtag)
+werte = ae.erkannt(db, None, TEXT_VOLL, heute=HEUTE)
 felder = {w["feld"]: w for w in werte}
 assert set(felder) == {"anfrage_nr", "termin", "werkstoff", "staffel"}, felder
 assert felder["anfrage_nr"]["wert"] == "A-4711" and felder["werkstoff"]["sicherheit"] == "sicher"
