@@ -9292,8 +9292,14 @@ def kapitel_staffeln(i):
                         "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
                         "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
     ], [45 * mm, 210 * mm])
-    i.text("Kunde, Varianten und Abruf gelten für alle Stufen gemeinsam. Die Fracht je Stufe steht weiter im Reiter "
-           "Einstellungen (Frachtkosten).")
+    i.text("Kunde, Varianten und Abruf gelten für alle Stufen gemeinsam.")
+    i.text("<b>Fracht</b> je Stufe: Frachtart, Fracht verteilen, Ziel-PLZ, Zielland und Entfernung. Leer gilt wie im "
+           "Hauptangebot: berechnet das Hauptangebot die Fracht, rechnet die Stufe mit dessen Tarifkopie und ihrer "
+           "eigenen Menge. Mit einem anderen Ziel den Knopf <b>Fracht der Stufe berechnen</b> drücken: er hält Zone, "
+           "Tarif und Tarifkopie für Ziel und Menge der Stufe fest (wie „Fracht berechnen“ im Angebot, ein Packplan "
+           "von Hand gilt dabei nicht). Solange das nicht geschehen ist oder das Ziel danach geändert wurde, zeigt die "
+           "Stufe einen Fehler statt eines Preises. Ein fester Betrag im Reiter Einstellungen (Frachtkosten) geht "
+           "Frachtart und Ziel vor. Unter den Feldern steht, womit die Stufe die Fracht gerade rechnet.")
     i.text("Jede Stufe rechnet mit ihren Angaben genau wie ein Angebot mit denselben Werten (auf den Cent geprüft), "
            "auch mit einer anderen Maschine: dann gelten deren Stundensatz, Rüstzeit und Stangenwechsel wie nach "
            "einem Maschinenwechsel im Angebot.")
