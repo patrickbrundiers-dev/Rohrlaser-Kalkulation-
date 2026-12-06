@@ -21,13 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.672", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
+    ["0.9.673", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
                 "bei gleichem Außenmaß oder ein Werkstoff mit anderem Außenradius rechnet Enden, Konturen, "
                 "Konturklassen und Schneidweg aus der STEP-Messung neu – in <i>Ausführungen durchspielen</i> genauso "
                 "wie beim Speichern, der Vorschaupreis ist der Preis der Alternative. Konturen bleiben 100 % wie in "
                 "der STEP. Neue Spalte <i>Technik (STEP)</i> mit dem Zustand (vollständig, neu aufgebaut, mit "
                 "unveränderter Geometrie, nicht berechenbar, Neuberechnung erforderlich) [[alternativen_technik]]",
      "Alternativen: Wandstärke und Werkstoff technisch aus der STEP gerechnet, Vorschau = gespeichert"],
+    ["0.9.672", "<b>Staffeln als vollständige Einzelangebote, Teil 5 (Fracht je Stufe)</b>: Im Reiter "
+                "Angebotsdaten der Stufe stehen jetzt Frachtart, Verteilung und Ziel (PLZ, Land, Entfernung). Mit "
+                "einem anderen Ziel hält „Fracht der Stufe berechnen“ Zone, Tarif und Tarifkopie für Ziel und Menge "
+                "der Stufe fest, über denselben Frachtweg wie das Angebot. Ohne diese Berechnung zeigt die Stufe einen "
+                "Fehler statt still mit dem Ziel des Hauptangebots zu rechnen ([[staffel_angebotsdaten]]).",
+     "Staffeln Teil 5: Fracht je Stufe mit eigenem Ziel."],
     ["0.9.671", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
                 "Kettenegge): Kettenglieder, Schäkel, Splinte und Gleitbuchsen landeten als offenes Sonderprofil "
                 "„mehrere Teile verschmolzen“. Neu ist die Kategorie <i>Kette/Schäkel</i> (deutsch, englisch, "

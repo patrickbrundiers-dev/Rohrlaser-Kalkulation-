@@ -4,14 +4,15 @@ Alle Angebotswerte, die eine Stufe als Einzelangebot eigen haben kann und die ni
 stehen: Angebot (Datum, Bearbeiter, Zeichen, Projekt, Sprache, Bemerkung), Lieferung, Zahlung und Konditionen,
 Kalkulation (Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen). Gespeichert als JSON in
 staffel_stufen.kopf (staffeln.KOPF_JSON). Leer = wie Hauptangebot (grau steht der Wert des Hauptangebots), eigene
-Werte fett. Fracht je Stufe folgt mit Paket P5 (Reiter „Fracht und Versand“); Kunde, Varianten und Abruf bleiben
+Werte fett. Fracht je Stufe (P5): Frachtart, Verteilung und Ziel; mit eigenem Ziel rechnet „Fracht der Stufe
+berechnen“ Zone, Tarif und Tarifkopie über denselben Frachtweg wie das Angebot. Kunde, Varianten und Abruf bleiben
 gemeinsam (Entscheidung E4/E5).
 """
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QGroupBox, QLabel, QLineEdit, QScrollArea,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QGroupBox, QLabel, QLineEdit, QPushButton,
+                               QScrollArea, QVBoxLayout, QWidget)
 
-from . import hilfe, staffeln, zusatz_global
+from . import fracht_angebot, hilfe, staffeln, zusatz_global
 from .angebot import KOPF
 from .stammdaten import wert_aus_text, zahl_als_text
 
@@ -24,14 +25,15 @@ GRUPPEN = (
                    "teilbestell_vorbehalt")),
     ("Zahlung und Konditionen", ("zahlungsziel", "skonto_tage", "rabatt", "mindestwert", "mindestpreis_anwenden",
                                  "frachtfrei_ab")),
+    ("Fracht", ("fracht_modus", "fracht_umlage", "fracht_plz", "fracht_land", "fracht_km")),
     ("Kalkulation", ("maschine", "stange", "gewinn_material", "aufschlag_blech", "aufschlag_zukauf",
                      "ruesten_abmessung_eur", "ruesten_angebot_eur", "zeugnis_31", "verpackung", "einmal_zeile",
                      "bg_lose", "muster_darstellung")),
 )
 FELDER = tuple(n for _, namen in GRUPPEN for n in namen)
-# nicht im Reiter: interne Kennungen (zur Anzeige gehört der Text daneben) und die Fracht (Paket P5)
-NICHT_IM_REITER = ("kunde_ansprech_uid", "liefer_uid", "fracht_modus", "fracht_umlage", "fracht_sendung",
-                   "fracht_auto", "fracht_plz", "fracht_land", "fracht_km")
+# nicht im Reiter: interne Kennungen (zur Anzeige gehört der Text daneben), die gespeicherte Frachtberechnung der
+# Stufe (Knopf „Fracht der Stufe berechnen“) und der Haken „automatisch“ (gilt nur im Hauptangebot)
+NICHT_IM_REITER = ("kunde_ansprech_uid", "liefer_uid", "fracht_sendung", "fracht_auto")
 assert set(FELDER) | set(NICHT_IM_REITER) == set(staffeln.KOPF_JSON) and len(FELDER) == len(set(FELDER))
 
 WIE_HAUPT_TEXT = "wie Hauptangebot"
@@ -60,6 +62,26 @@ def auswahl_werte(k, f):
         return []
 
 
+def fracht_text(kopf, stufe):
+    """Stand der Fracht der Stufe als Satz (P5)."""
+    st = stufe or {}
+    if isinstance(st.get("fracht"), (int, float)) and not isinstance(st.get("fracht"), bool):
+        return (f"Fracht von Hand {zahl_als_text(st['fracht'], 2)} € (Reiter Einstellungen); Frachtart und Ziel hier "
+                "gelten erst ohne diesen Betrag.")
+    k2 = staffeln.stufe_kopf(kopf, st)
+    m = fracht_angebot.modus(k2)
+    if m != fracht_angebot.BERECHNET:
+        return f"Frachtart der Stufe: {m}."
+    d = fracht_angebot.daten(k2) or {}
+    if d.get("fehler"):
+        return "Fracht nicht berechnet: " + d["fehler"]
+    eigen = fracht_angebot.daten({"fracht_sendung": staffeln.kopf_werte(st).get("fracht_sendung")})
+    ziel = (d.get("sendung") or {}).get("plz") or "–"
+    if eigen and d == eigen:
+        return f"Eigene Frachtberechnung der Stufe (Ziel {ziel}): {d.get('text') or ''}".strip()
+    return f"Fracht mit der Tarifkopie des Hauptangebots (Ziel {ziel}) und der Menge der Stufe."
+
+
 class AngebotsdatenSeite(QWidget):
     """Eingaben je Feld; werte() liefert {Feld: Wert oder None} (None = wie Hauptangebot)."""
 
@@ -82,6 +104,17 @@ class AngebotsdatenSeite(QWidget):
             g.setVerticalSpacing(4)
             for i, name in enumerate(namen):
                 self._feld(g, i // 2, 2 * (i % 2), name)
+            if titel == "Fracht":       # P5: Stand der Fracht der Stufe und Knopf zum Berechnen
+                self.fracht_info = QLabel()
+                self.fracht_info.setWordWrap(True)
+                self.fracht_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
+                self.fracht_knopf = QPushButton("Fracht der Stufe berechnen")
+                self.fracht_knopf.setToolTip(
+                    "Zone, Tarif und Tarifkopie für das Ziel und die Menge dieser Stufe festhalten (wie „Fracht "
+                    "berechnen“ im Angebot). Nötig, wenn das Ziel vom Hauptangebot abweicht.")
+                n = (len(namen) + 1) // 2
+                g.addWidget(self.fracht_info, n, 0, 1, 3)
+                g.addWidget(self.fracht_knopf, n, 3)
             lay.addWidget(box)
         # C-2026-005 P4 (E6): allgemeine Zusatzarbeiten des Hauptangebots im Einzelangebot der Stufe an/abwählen
         box = QGroupBox("Allgemeine Zusatzarbeiten im Einzelangebot")
@@ -154,6 +187,7 @@ class AngebotsdatenSeite(QWidget):
             lab.setFont(fo)
             lab.setToolTip(f"Herkunft: {staffeln.INDIVIDUELL if name in eigen else staffeln.WIE_HAUPT}"
                            f"\nHauptangebot: {self.haupt_text(name)}")
+        self.fracht_info.setText(fracht_text(self.kopf, stufe))
         aus = set(eigen.get(staffeln.ZUSATZ_AUS) or [])
         for id_, cb in self.zusatz.items():
             cb.setChecked(id_ not in aus)
