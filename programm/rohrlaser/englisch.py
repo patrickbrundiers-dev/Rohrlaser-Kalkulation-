@@ -140,6 +140,9 @@ def angebot(ang, einst):
         for n in ("text", "bezeichnung", "einheit"):
             if z.get(n):
                 z[n] = text(z[n], eigene)
+        if z.get("alternativen"):       # C-2026-007 P5: Texte der Alternativen ebenso (Codex-Befund #845)
+            z["alternativen"] = [dict(a, **{n: text(a[n], eigene) for n in ("kurz", "titel", "text", "bezeichnung")
+                                            if a.get(n)}) for a in z["alternativen"]]
         zeilen.append(z)
     out["zeilen"] = zeilen
     out["staffeln"] = [dict(st, text=text(st.get("text"), eigene)) for st in ang.get("staffeln") or ()]
