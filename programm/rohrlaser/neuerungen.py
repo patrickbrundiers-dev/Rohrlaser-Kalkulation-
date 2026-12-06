@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.677", "<b>Stufen vergleichen</b> (Patrick 06.12.2026, C-2026-005 P6-E): Reiter Staffeln › Unterreiter "
+                "<b>Vergleich</b> zeigt die Stufen nebeneinander (Preis und Selbstkosten je Stück, Gesamt, Gewinn, "
+                "Marge, Material, Fertigung, Fracht, Lieferzeit, Zahlung, Einzelangebot und Status) mit dem "
+                "Unterschied zur gewählten Stufe in € und %. Nur gespeicherte Ergebnisse, nie geschätzt: ohne Preis "
+                "steht „–“ mit Grund [[staffel_wie_angebot]].",
+     "Staffeln: Unterreiter „Vergleich“ mit Unterschieden in € und %"],
     ["0.9.676", "<b>Nur eine Stufe beauftragen</b> (Patrick 06.12.2026, C-2026-005 P6-D): Reiter Staffeln › "
                 "<b>Stufe beauftragen …</b> erstellt bei Bedarf das Einzelangebot der Stufe und setzt es über das "
                 "gewohnte Auftragsfenster auf Beauftragt. Hauptangebot und andere Stufen bleiben unverändert, beide "
