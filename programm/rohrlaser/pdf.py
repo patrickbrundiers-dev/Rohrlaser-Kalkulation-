@@ -493,6 +493,10 @@ def _angebot_kopf(kopf, ang, einst, ab=None):
     daten = [(_b(a), w) for a, w in daten]
     # Bearbeiter des Angebots (Benutzer und Kürzel, teilen.mitarbeiter)
     inhalt = brief_kopf(einst, kunde, daten, titel, ang.get("ansprechpartner"))
+    from .staffel_einzelangebot import pdf_zeile        # Einzelangebot einer Stufe (C-2026-005 P6-C)
+    zeile = pdf_zeile(kopf, englisch=_EN)
+    if zeile:
+        inhalt += [_p(zeile, S_A), Spacer(1, 3 * mm)]
     if ab is not None and ab.get("text"):
         inhalt += [_p(ab["text"], S_A), Spacer(1, 4 * mm)]
     return inhalt

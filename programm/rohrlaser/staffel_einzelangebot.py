@@ -29,6 +29,8 @@ STATUS = "Einzelangebot"            # staffel_stufen.status, sobald ein Einzelan
 VERSAND_ART = "stufe_einzelangebot"  # Eintrag im Versandverlauf des Hauptangebots
 # Spalten des Hauptangebots, die wie bei einer Kopie unverändert mitgehen (rechnen mit, sind aber nicht in KOPF)
 ROH_MIT = ("laengenwahl", "naht_stangen", "radien", "rohrarten", "erp_preise", "preisbasis")
+# Zusatzdaten des Hauptangebots, die NICHT ins Einzelangebot gehen (Verknüpfung zur Anfrage, E11)
+ANFRAGE_ZUSATZ = ("anfrage_akte", "uebergabe_id")
 _KOPF_NAMEN = tuple(f.name for f in KOPF)
 _POS_NAMEN = tuple(f.name for f in POSITIONEN.felder)
 
@@ -123,7 +125,10 @@ def inhalt(haupt, alle_positionen, stufe, mz, k, tabellen, zeitbasis_vorgabe=Non
         positionen.append((p["id"], w))
     kopf = {n: k2.get(n) for n in _KOPF_NAMEN}
     kopf["zeitbasis"] = _zeitbasis(haupt, kopf, zeitbasis_vorgabe)
-    kopf["zusatz"] = k2.get("zusatz") or None
+    # Verknüpfung zur Anfrage bleibt beim Hauptangebot (E11): der Versand einer Stufe erledigt sie nicht
+    z = {n: w for n, w in (k2.get("zusatz") or {}).items() if n not in ANFRAGE_ZUSATZ} \
+        if isinstance(k2.get("zusatz"), dict) else k2.get("zusatz")
+    kopf["zusatz"] = z or None
     einzel = [w for _, w in positionen if not ist_alternative(w)]
     werte = [rechnen.position_werte(p, kopf, k, tabellen) if position_aktiv(p) else None for p in einzel]
     fi = fracht_angebot.stufe_details(kopf, einzel, werte)
@@ -184,11 +189,60 @@ def abweichungen(soll, ist):
     return out
 
 
-def bezug(haupt, stufe, kennung, soll, jetzt=None):
-    """angebote.staffel_bezug des Einzelangebots (Verknüpfung über die Nummer, IDs je PC verschieden)."""
+def bezug(haupt, stufe, kennung, soll, jetzt=None, mz=(), positionen=()):
+    """angebote.staffel_bezug des Einzelangebots (Verknüpfung über die Nummer, IDs je PC verschieden): dazu Mengen
+    der Stufe [[Pos./Satz, Menge, Einheit]] (Zeile im PDF) und die Anfrage des Hauptangebots (nur Hinweis, E11)."""
+    mengen = []
+    for z in mz:
+        schl = staffeln.txt(z.get("schluessel"))
+        satz = staffeln.szenario(schl, z.get("menge") or 0, list(positionen))[0] if positionen else False
+        mengen.append([schl, z.get("menge"), "Satz" if satz else "Stück"])
+    akte = (haupt.get("zusatz") or {}).get("anfrage_akte") if isinstance(haupt.get("zusatz"), dict) else None
     return dict(haupt_nummer=haupt.get("nummer"), haupt_id=haupt.get("id"), stufe_id=stufe.get("id"),
                 kennung=kennung, erstellt_am=jetzt or datetime.datetime.now().isoformat(timespec="seconds"),
-                preis_stufe={s: p for s, (p, _h) in soll.items()})
+                preis_stufe={s: p for s, (p, _h) in soll.items()}, mengen=mengen,
+                **({"anfrage_akte": akte} if akte else {}))
+
+
+def _menge_text(schl, menge, einheit, englisch=False):
+    m = f"{int(menge):,}".replace(",", ".") if isinstance(menge, (int, float)) else str(menge or "")
+    if einheit == "Satz":
+        if englisch:
+            return f"{m} set{'' if menge == 1 else 's'} {schl}"
+        return f"{m} {'Satz' if menge == 1 else 'Sätze'} {schl}"
+    return f"item {schl}: {m} pcs" if englisch else f"Pos. {schl}: {m} Stück"
+
+
+def pdf_zeile(kopf, englisch=False):
+    """Zeile unter dem Titel im PDF des Einzelangebots (P6-C): „Mengenstaffel S2 zu Angebot 2026-00042 (Pos. 10:
+    72 Stück · 6 Sätze Rahmen)“; leer für jedes andere Angebot."""
+    b = staffeln.bezug_lesen((kopf or {}).get("staffel_bezug"))
+    if not b.get("haupt_nummer"):
+        return ""
+    mengen = " · ".join(_menge_text(*m[:3], englisch=englisch) for m in b.get("mengen") or () if len(m) >= 3)
+    if englisch:
+        t = f"Quantity break {b.get('kennung') or ''} to quotation {b['haupt_nummer']}"
+    else:
+        t = f"Mengenstaffel {b.get('kennung') or ''} zu Angebot {b['haupt_nummer']}"
+    return t.replace("  ", " ") + (f" ({mengen})" if mengen else "")
+
+
+def anfrage_hinweis(kopf):
+    """Hinweis nach dem bestätigten Versand eines Einzelangebots (E11): die Anfrage des Hauptangebots bleibt offen."""
+    b = staffeln.bezug_lesen((kopf or {}).get("staffel_bezug"))
+    akte = b.get("anfrage_akte")
+    if not b.get("haupt_nummer") or not akte:
+        return ""
+    nr = ", ".join(akte) if isinstance(akte, list) else str(akte)
+    return (f"Anfrage {nr} gehört zum Hauptangebot {b['haupt_nummer']} und bleibt offen (Einzelangebot einer Stufe "
+            "erledigt sie nicht).")
+
+
+def versand_text(v):
+    """Zeile im Versandverlauf des Hauptangebots für den Eintrag VERSAND_ART."""
+    from .ausgabe import datum_text
+    was = "Neue Fassung" if v.get("fassung") else "Einzelangebot"
+    return f"{datum_text(v.get('datum'))}: {was} {v.get('nummer') or ''} aus Stufe {v.get('kennung') or ''} erstellt"
 
 
 def ist_einzelangebot(kopf):
@@ -234,7 +288,7 @@ def erstellen(db, haupt_id, stufe_id, k, tabellen, einst, neue_fassung=False):
     if gruende:
         raise EinzelangebotFehler("Preis des Einzelangebots ≠ Staffelpreis, nichts angelegt:\n" + "\n".join(gruende))
     return db.staffel_einzelangebot_anlegen(haupt_id, stufe_id, neu["kopf"], neu["positionen"],
-                                            bezug(haupt, stufe, None, soll), ROH_MIT,
+                                            bezug(haupt, stufe, None, soll, mz=mz, positionen=hauptliste), ROH_MIT,
                                             fassung_von=alt["id"] if neue_fassung else None)
 
 

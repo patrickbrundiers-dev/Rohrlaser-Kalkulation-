@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.671", "<b>Einzelangebot einer Stufe: PDF, Mail, Versandverlauf</b> (Patrick 06.12.2026, C-2026-005 P6-C): "
+                "Das PDF eines Einzelangebots 2026-00042-S2 nennt unter dem Titel „Mengenstaffel S2 zu Angebot "
+                "2026-00042“ mit den Mengen (englisch „Quantity break …“). Mail, Betreff und Versandverlauf gehören "
+                "nur zum Einzelangebot; die Anfrage des Hauptangebots bleibt offen (Hinweis nach dem Versand). Der "
+                "Versandverlauf des Hauptangebots zeigt „Einzelangebot … aus Stufe … erstellt“ [[staffel_einzelangebot]].",
+     "Einzelangebot einer Stufe: Zeile „Mengenstaffel S2 zu Angebot …“ im PDF, eigene Mail"],
     ["0.9.670", "<b>Stufe als eigenes Angebot (…-S1, -S2)</b> (Patrick 06.12.2026, C-2026-005 P6-B): Reiter Staffeln › "
                 "Stufe markieren › <i>Als Einzelangebot erstellen</i> legt ein normales Angebot 2026-00042-S2 an – Kopf "
                 "mit allen Werten der Stufe, Positionen mit ihren Mengen, Material- und Richtpreise, Fracht, "

@@ -295,6 +295,11 @@ class AusgabeMixin:
         t = ("Versand bestätigt: " if gesendet else "Als nicht gesendet markiert: ") + angebot_mail.verlauf_text(neu)
         if gesendet and neu.get("anfragen"):
             t += f" Anfrage {', '.join(neu['anfragen'])} ist damit erledigt."
+        if gesendet:                    # Einzelangebot einer Stufe: Anfrage des Hauptangebots bleibt offen (E11)
+            from .staffel_einzelangebot import anfrage_hinweis
+            h = anfrage_hinweis(self.kopf)
+            if h:
+                t += " " + h
         self.f.meldung(t)
         self._versand_anzeigen()
         return neu

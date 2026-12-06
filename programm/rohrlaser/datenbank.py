@@ -3654,7 +3654,7 @@ class Datenbank:
                 self.con.execute("UPDATE angebote SET ersetzt_durch=? WHERE id=?", (nummer, fassung_von))
             self.con.execute("UPDATE staffel_stufen SET status=?, geaendert=? WHERE id=?", (STATUS, jetzt, stufe_id))
             versand = json.loads(h["versand"]) if h.get("versand") else []
-            versand.append(dict(art=VERSAND_ART, am=jetzt, nummer=nummer, kennung=kennung,
+            versand.append(dict(art=VERSAND_ART, datum=jetzt[:10], am=jetzt, nummer=nummer, kennung=kennung,
                                 fassung=bool(fassung_von)))
             self.con.execute("UPDATE angebote SET versand=? WHERE id=?",
                              (json.dumps(versand, ensure_ascii=False), haupt_id))
