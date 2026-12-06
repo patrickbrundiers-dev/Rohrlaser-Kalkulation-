@@ -162,7 +162,7 @@ def kopf_werte_text(werte):
     if fremd:
         raise KeyError(", ".join(sorted(fremd)))
     w = {n: v for n, v in (werte or {}).items() if v is not None and v != "" and v != []}
-    return json.dumps(w, ensure_ascii=False, sort_keys=True) if w else None
+    return json.dumps(w, ensure_ascii=False, sort_keys=True, default=str) if w else None
 
 
 # Herkunft eines Werts der Stufe (C-2026-005 P2, Konzept 4.1): sichtbar am Feld
@@ -676,8 +676,80 @@ def stufe_kopf(kopf, stufe):
     if isinstance(w, (int, float)) and not isinstance(w, bool) and stufe.get("schluessel") is None:
         k2["skonto"] = w
     if stufe and stufe.get("schluessel") is None:       # C-2026-005: übrige eigene Felder der Stufe (JSON)
-        k2.update({n: w for n, w in kopf_werte(stufe).items() if n in KOPF_JSON})
+        eigen = kopf_werte(stufe)
+        k2.update({n: w for n, w in eigen.items() if n in KOPF_JSON})
+        if isinstance(stufe.get("fracht"), (int, float)) and not isinstance(stufe.get("fracht"), bool):
+            # fester Betrag der Stufe (Reiter Einstellungen) geht der Frachtart im JSON vor
+            k2.update(fracht=stufe["fracht"], fracht_modus=fracht_angebot.MANUELL, fracht_auto=None)
+        else:
+            k2["fracht_sendung"] = _fracht_der_stufe(kopf, eigen)
     return k2
+
+
+FRACHT_ZIEL = ("fracht_plz", "fracht_land", "fracht_km")
+FRACHT_ZIEL_FEHLT = ("Ziel der Fracht weicht vom Hauptangebot ab: im Fenster der Stufe (Reiter Angebotsdaten) "
+                     "„Fracht der Stufe berechnen“ ausführen")
+
+
+def _ziel(kopf):
+    """(PLZ, Land, km) einer Fracht wie fracht_angebot.auto_rechnen sie liest."""
+    km = kopf.get("fracht_km")
+    return ((kopf.get("fracht_plz") or "").strip(), (kopf.get("fracht_land") or "DE").upper(),
+            km if isinstance(km, (int, float)) and not isinstance(km, bool) and km > 0 else None)
+
+
+def fracht_ziel_eigen(kopf, stufe):
+    """Hat die Stufe ein eigenes Frachtziel (PLZ, Land oder km anders als das Hauptangebot)? (C-2026-005 P5)"""
+    eigen = kopf_werte(stufe or {})
+    if not any(eigen.get(n) not in (None, "") for n in FRACHT_ZIEL):
+        return False
+    return _ziel(dict(kopf, **{n: eigen.get(n) for n in FRACHT_ZIEL if eigen.get(n) not in (None, "")})) != _ziel(kopf)
+
+
+def _sendung_passt(d, ziel):
+    s = (d or {}).get("sendung") or {}
+    from . import entfernung
+    km = s.get("km") if s.get("km_quelle") == entfernung.QUELLE_HAND else None
+    return ((s.get("plz") or "").strip(), (s.get("land") or "DE").upper()) == ziel[:2] and (ziel[2] is None or
+                                                                                         km == ziel[2])
+
+
+def _fracht_der_stufe(kopf, eigen):
+    """Frachtberechnung, mit der die Stufe rechnet (P5, Konzept 4.3): die eigene der Stufe, solange ihr Ziel gilt;
+    ohne eigenes Ziel die des Hauptangebots (dessen Tarifkopie mit der Menge der Stufe, wie bisher); mit eigenem Ziel
+    und ohne passende eigene Berechnung ein Fehler (nie still mit dem Ziel des Hauptangebots rechnen)."""
+    ziel = _ziel(dict(kopf, **{n: eigen.get(n) for n in FRACHT_ZIEL if eigen.get(n) not in (None, "")}))
+    d = fracht_angebot.daten({"fracht_sendung": eigen.get("fracht_sendung")})
+    if d and _sendung_passt(d, ziel):
+        return d
+    if ziel == _ziel(kopf):
+        return kopf.get("fracht_sendung")
+    return {"fehler": FRACHT_ZIEL_FEHLT}
+
+
+def stufe_positionen(kopf, positionen, stufe, mz, k, tabellen):
+    """Positionen mit den Stückzahlen der Stufe und ihre Werte (für die Fracht der Stufe): (lauf, werte)."""
+    kopf = stufe_kopf(kopf, stufe)
+    mengen = {}
+    for z in mz:
+        mengen.update(szenario(txt(z.get("schluessel")), z["menge"], positionen)[1])
+    lauf = [dict(p, stueck=mengen.get(i), abruf_basis=p.get("stueck")) for i, p in enumerate(positionen)]
+    for i, p in enumerate(positionen):
+        if ist_muster(p):
+            lauf[i] = dict(lauf[i], muster=None) if i in mengen else dict(lauf[i], stueck=p.get("stueck"))
+    return lauf, [rechnen.position_werte(p, kopf, k, tabellen) if position_aktiv(p) else None for p in lauf]
+
+
+def stufe_fracht_berechnen(fdaten, kopf, positionen, stufe, mz, k, tabellen, kunde, einst):
+    """„Fracht der Stufe berechnen“ (P5): Zone, Tarif und Tarifkopie für das Ziel und die Menge der Stufe über
+    denselben Frachtweg wie das Angebot (fracht_angebot.auto_rechnen). Ein Packplan von Hand gilt nicht je Stufe
+    (Konzept 4.3), gewählte Zusatzleistungen schon. Ergebnis: dict für fracht_sendung der Stufe."""
+    k2 = stufe_kopf(kopf, stufe)
+    haupt = dict(fracht_angebot.daten(kopf) or {})
+    haupt.pop("packplan", None)
+    k2["fracht_sendung"] = haupt
+    lauf, werte = stufe_positionen(kopf, positionen, stufe, mz, k, tabellen)
+    return fracht_angebot.auto_rechnen(fdaten, k2, lauf, werte, kunde, einst)
 
 
 def stufe_kontext(kopf, stufe):

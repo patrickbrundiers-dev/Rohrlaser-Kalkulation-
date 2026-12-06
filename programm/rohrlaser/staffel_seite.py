@@ -416,6 +416,7 @@ class StufeDialog(QDialog):
         # C-2026-005 P3: Angebotsdaten der Stufe als Einzelangebot (JSON staffel_stufen.kopf)
         from .staffel_angebotsdaten import AngebotsdatenSeite
         self.daten_seite = AngebotsdatenSeite(a.k, a.kopf, self.stufe)
+        self.daten_seite.fracht_knopf.clicked.connect(self.fracht_berechnen)
         self.reiter.addTab(self.daten_seite, "Angebotsdaten")
         self.reiter.addTab(pos_seite, "Positionen")
         self.gruppen = {}
@@ -654,6 +655,40 @@ class StufeDialog(QDialog):
         self.version = db.version("staffel_stufen", self.stufe["id"])
         return True
 
+    def fracht_berechnen(self):
+        """„Fracht der Stufe berechnen“ (C-2026-005 P5): Eingaben speichern, dann Zone, Tarif und Tarifkopie für Ziel
+        und Menge der Stufe festhalten (Frachtart danach „berechnet“) und die Stufe neu rechnen."""
+        if not self.speichern():
+            return False
+        self._neu_lesen()
+        a, db = self.s.s, self.s.s.db
+        kopf, positionen, stufen, k, tab, _ = self.s._args()
+        mz = [z for z in staffeln.gueltige(stufen) if z.get("stufe_id") == self.stufe["id"]]
+        if not mz:
+            QMessageBox.warning(self, self.windowTitle(), "Die Stufe hat keine Menge: bitte zuerst Mengen eintragen.")
+            return False
+        d = staffeln.stufe_fracht_berechnen(db.fracht_daten(), kopf, positionen, self.stufe, mz, k, tab,
+                                            db.kunde(kopf.get("kundennr")), db.fracht_einst())
+        neu = {"fracht_sendung": d}
+        if fracht_angebot.modus(staffeln.stufe_kopf(kopf, self.stufe)) != fracht_angebot.BERECHNET:
+            neu["fracht_modus"] = fracht_angebot.BERECHNET      # sonst gilt schon „berechnet“ (wie Hauptangebot)
+        try:
+            db.staffel_stufe_kopf_setzen(self.stufe["id"], neu, version=self.version)
+        except Exception as e:      # noqa: BLE001 – Konflikt oder Datenbankfehler: melden, nichts geändert
+            QMessageBox.warning(self, self.windowTitle(), fehler_text(e))
+            return False
+        a.verlauf.merken()
+        self._neu_lesen()
+        if self.s.anzahl_veraltet():
+            self.s.rechnen(alle=False)
+        self.ergebnis.neu_laden(self.stufe)
+        self.anzeigen()
+        if d.get("fehler"):
+            a.f.meldung("Fracht der Stufe nicht berechnet: " + d["fehler"], fehler=True)
+        else:
+            a.f.meldung(f"Fracht der Stufe berechnet: {d.get('text')}.")
+        return True
+
     def uebernehmen(self):
         """Wie im Angebot: Eingaben übernehmen und die Stufe sofort neu rechnen, das Fenster bleibt offen."""
         if not self.speichern():
@@ -807,6 +842,10 @@ def angebot_felder():
 def _wert_text(w):
     if w is None or w == "":
         return "–"
+    if isinstance(w, str) and w.startswith("{"):        # gespeicherte Frachtberechnung (JSON-Text im Angebot)
+        w = fracht_angebot.daten({"fracht_sendung": w}) or w
+    if isinstance(w, dict):                             # Frachtberechnung: ihr Text statt der Rohdaten (P5)
+        return w.get("text") or w.get("fehler") or "Frachtberechnung"
     if isinstance(w, float):
         return zahl_als_text(w, 2)
     return str(w)
