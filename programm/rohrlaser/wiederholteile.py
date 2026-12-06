@@ -198,7 +198,8 @@ def laden(db, angebot_id, positionen):
     sql = (f"SELECT {spalten}, a.nummer AS _nummer, a.kunde AS _kunde, a.kundennr AS _kundennr, a.datum AS _datum, "
            "a.vorgang AS _vorgang, a.fremd AS _fremd, a.staffelpreise AS _sp, a.nachkalkulation IS NOT NULL AS _nk, "
            "a.nachkalkulation AS _nkj "
-           f"FROM positionen p JOIN angebote a ON a.id = p.angebot_id WHERE p.angebot_id != ? AND ({' OR '.join(bedingung)})")
+           f"FROM positionen p JOIN angebote a ON a.id = p.angebot_id WHERE p.angebot_id != ? AND p.alt_kennung IS NULL "
+           f"AND ({' OR '.join(bedingung)})")
     return [dict(r) for r in db.con.execute(sql, [angebot_id] + werte)]
 
 

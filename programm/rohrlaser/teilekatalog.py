@@ -41,7 +41,7 @@ def katalog(db, kundennr):
     sql = ("SELECT p.id, p.angebot_id, p.pos, p.artikel, p.bezeichnung, p.profil_id, p.werkstoff_id AS werkstoff, p.laenge, p.stueck, "
            "a.nummer, a.datum, a.vorgang, a.staffelpreise, a.nachkalkulation IS NOT NULL AS nk "
            "FROM positionen p JOIN angebote a ON a.id = p.angebot_id "
-           "WHERE a.kundennr = ? AND (a.ersetzt_durch IS NULL OR a.ersetzt_durch = '')")
+           "WHERE a.kundennr = ? AND (a.ersetzt_durch IS NULL OR a.ersetzt_durch = '') AND p.alt_kennung IS NULL")
     zeilen = [dict(r) for r in db.con.execute(sql, [kundennr])]
     gruppen = {}
     for z in zeilen:
