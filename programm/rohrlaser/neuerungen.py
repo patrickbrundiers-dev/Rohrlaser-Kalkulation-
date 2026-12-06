@@ -21,13 +21,20 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.671", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
+    ["0.9.672", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
                 "bei gleichem Außenmaß oder ein Werkstoff mit anderem Außenradius rechnet Enden, Konturen, "
                 "Konturklassen und Schneidweg aus der STEP-Messung neu – in <i>Ausführungen durchspielen</i> genauso "
                 "wie beim Speichern, der Vorschaupreis ist der Preis der Alternative. Konturen bleiben 100 % wie in "
                 "der STEP. Neue Spalte <i>Technik (STEP)</i> mit dem Zustand (vollständig, neu aufgebaut, mit "
                 "unveränderter Geometrie, nicht berechenbar, Neuberechnung erforderlich) [[alternativen_technik]]",
      "Alternativen: Wandstärke und Werkstoff technisch aus der STEP gerechnet, Vorschau = gespeichert"],
+    ["0.9.671", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
+                "Kettenegge): Kettenglieder, Schäkel, Splinte und Gleitbuchsen landeten als offenes Sonderprofil "
+                "„mehrere Teile verschmolzen“. Neu ist die Kategorie <i>Kette/Schäkel</i> (deutsch, englisch, "
+                "polnisch); Hydraulikzylinder samt Kolbenstange werden als Zukaufteil vorgeschlagen. Teile einer "
+                "Baugruppe, die selbst ein Normteil ist (<i>DIN_82101_Shackle</i>), gehören dazu und werden nicht "
+                "mehr voll gemessen – die Schäkelbolzen liefen vorher je über 100 s ins Zeitlimit.",
+     "Kette, Schäkel, Zylinder als Zukaufteil"],
     ["0.9.670", "<b>Staffeln als vollständige Einzelangebote, Teil 4 (Rechnung)</b>: Jede Stufe rechnet mit allen "
                 "eigenen Angaben (Gewinn, Zuschläge, Rüsten, Maschine, Stangenlänge, Rabatt, Mindestwert, Skonto …) "
                 "genau wie ein Angebot mit denselben Werten. Neu: Im Reiter Angebotsdaten der Stufe lassen sich die "

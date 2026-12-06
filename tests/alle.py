@@ -117,6 +117,7 @@ TESTS = [
     ("test_step_lernen_v2.py", {}),
     ("test_unterarten.py", {}),
     ("test_nachmessung_klasse.py", {}),
+    ("test_normteil_baugruppe.py", {}),
     ("test_rohrimport_plan.py", QT),
     ("test_auswahl_3d.py", QT),
     ("test_ausschnitt_tiefe.py", QT),
