@@ -16,9 +16,9 @@ import threading
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QPainter
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QProgressDialog, QPushButton,
-                               QSplitter, QTabWidget, QTableView, QTableWidget, QTableWidgetItem, QTreeWidget,
-                               QTreeWidgetItem, QVBoxLayout, QWidget)
+                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox, QProgressDialog,
+                               QPushButton, QSplitter, QTabWidget, QTableView, QTableWidget, QTableWidgetItem,
+                               QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import abruf, fracht_angebot, hilfe, hintergrund, protokoll, rechnen, staffeln, stil
 from .datenbank import AenderungsKonflikt
@@ -64,6 +64,10 @@ def angebotspreise(positionen, zeilen):
 STUFEN_SPALTEN = ("Stufe", "Bezeichnung", "Mengen", "Eigene Werte", "Netto gesamt [€]", "Prüfung", "Fracht")
 PRUEFUNG, FRACHT = 5, 6
 
+
+# Aktionen für das Einzelangebot einer Stufe (C-2026-005 P6) stehen im Menü „Einzelangebot ▾“ statt als eigene Knöpfe
+EINZEL_MENUE = ("Als Einzelangebot erstellen", "Einzelangebot öffnen", "Neue Fassung aus Stufe", "PDF der Stufe",
+                "E-Mail der Stufe …", "Stufe beauftragen …")
 
 class StufenModell(QAbstractTableModel):
     """Stufen der Staffelpreise, eine Zeile je Stufe (nur Anzeige; Doppelklick öffnet das Fenster der Stufe)."""
@@ -2038,6 +2042,7 @@ class StaffelSeite(QWidget):
         self.knoepfe = {}
         from .fluss import FlussLayout      # bricht um statt dem maximierten Fenster Breite aufzuzwingen (20.11.2026)
         leiste = FlussLayout()
+        self.einzel_knopf = self.einzel_menue = None
         for text, ziel in (("Neue Stufe …", self.neu), ("Standard-Staffeln", self.standard),
                            ("Abrufstufen anlegen", self.abrufstufen),
                            ("Stufe bearbeiten …", self.bearbeiten),
@@ -2047,9 +2052,22 @@ class StaffelSeite(QWidget):
                            ("Einzelangebot öffnen", self.einzelangebot_oeffnen),
                            ("Neue Fassung aus Stufe", lambda: self.einzelangebot_erstellen(neue_fassung=True)),
                            ("Stufe beauftragen …", self.stufe_beauftragen)):
-            b = QPushButton(text)
-            b.clicked.connect(lambda _=False, ziel=ziel: ziel())
-            leiste.addWidget(b)
+            if text in EINZEL_MENUE:    # Einzelangebot der Stufe: ein Knopf mit Menü, damit die Leiste bei
+                if self.einzel_menue is None:       # Laptop-Breite nicht umbricht und das Ergebnis Platz behält
+                    self.einzel_knopf = QToolButton()
+                    self.einzel_knopf.setText("Einzelangebot ▾")
+                    self.einzel_knopf.setToolTip("Stufe als eigenes Angebot: erstellen, öffnen, neue Fassung …")
+                    self.einzel_knopf.setPopupMode(QToolButton.InstantPopup)
+                    self.einzel_menue = QMenu(self.einzel_knopf)
+                    self.einzel_menue.setToolTipsVisible(True)
+                    self.einzel_knopf.setMenu(self.einzel_menue)
+                    leiste.addWidget(self.einzel_knopf)
+                b = self.einzel_menue.addAction(text)
+                b.triggered.connect(lambda _=False, ziel=ziel: ziel())
+            else:
+                b = QPushButton(text)
+                b.clicked.connect(lambda _=False, ziel=ziel: ziel())
+                leiste.addWidget(b)
             self.knoepfe[text] = b
         self.knoepfe["Standard-Staffeln"].setToolTip(
             "Je Faktor aus Einstellungen → Angebot („Standard-Staffeln“) eine Stufe mit Menge des Angebots × Faktor. "
