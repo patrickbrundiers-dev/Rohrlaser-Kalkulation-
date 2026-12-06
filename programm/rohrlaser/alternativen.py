@@ -141,6 +141,23 @@ def im_angebot(p):
     return ist_alternative(p) and status(p) in IM_ANGEBOT
 
 
+def ausgewaehlt_offen(alle):
+    """[(Alternative, Hauptposition)] mit Status „ausgewählt“, die noch nicht als Hauptposition übernommen sind
+    (Kundenentscheidung steht, Summe, Schnittplan und Auftrag rechnen aber noch mit der Hauptposition; E5)."""
+    return [(a, haupt_von(a, alle)) for a in alle if ist_alternative(a) and status(a) == AUSGEWAEHLT
+            and haupt_von(a, alle) is not None]
+
+
+def auswahl_hinweis(db, angebot_id):
+    """Text für Beauftragen/Auftrag/Check, wenn eine ausgewählte Alternative nicht übernommen ist, sonst ""."""
+    offen = ausgewaehlt_offen(alle(db, angebot_id))
+    if not offen:
+        return ""
+    nrn = ", ".join(nummer(a) for a, _ in offen[:6]) + (" …" if len(offen) > 6 else "")
+    return (f"Alternative {nrn} ist ausgewählt, aber nicht als Hauptposition übernommen – Summe, Schnittplan und "
+            "Auftrag rechnen mit der bisherigen Ausführung")
+
+
 # ------------------------------------------------------------------ Protokoll (Abschnitt 8)
 def protokoll(p):
     """dict(ausgang {Feld: Wert der Hauptposition beim Erstellen}, quelle, erstellt, wer, aenderungen [...])."""
@@ -572,3 +589,101 @@ def vergleich(spalten, k=None):
     zeilen.append(("Differenz in %", [("–" if d is None or d[1] is None else
                                        f"{'+' if d[1] >= 0 else '−'}{rechnen.zahl(abs(d[1]), 1)} %") for d in diff]))
     return dict(titel=[nummer(p) for p, _ in spalten], zeilen=zeilen, differenz=diff)
+
+
+# ------------------------------------------------------------------ Angebots-PDF (P5, E4)
+UNTER, EIGENE = "unter der Hauptposition", "eigene Zeilen"      # Einstellung pdf_alternativen (Darstellung A/B)
+DARSTELLUNGEN = (UNTER, EIGENE)
+PDF_HINWEIS = "Alternative – nicht in der Angebotssumme"
+
+
+def darstellung(einst):
+    w = (einst or {}).get("pdf_alternativen")
+    return w if w in DARSTELLUNGEN else UNTER
+
+
+def fuer_pdf(db, angebot_id, k, tabellen, einst, speichern=True):
+    """[(Alternative, Ergebnis)] der Alternativen, die ins Angebot gehören (offen, ausgewählt), mit aktuellem Preis.
+    speichern: veraltete neu rechnen und speichern (Entwurf); sonst nur im Speicher rechnen (verschickte Fassung
+    bleibt bitgleich, fremdes Angebot, Lesemodus)."""
+    liste = alle(db, angebot_id)
+    haupt, alts = trennen(liste)
+    alts = [a for a in alts if im_angebot(a) and haupt_von(a, haupt) is not None]
+    if not alts:
+        return []
+    kopf = db.angebot(angebot_id)
+    neu = {}
+    if speichern:
+        neu = nachrechnen(db, angebot_id, k, tabellen, einst)
+    out = []
+    for a in alts:
+        e = neu.get(a["id"]) or ergebnis(a)
+        if not speichern and veraltet(a, kopf, haupt, k, tabellen, einst):
+            try:
+                e = rechnen_alternative(kopf, haupt, a, k, tabellen, einst)
+            except AlternativeFehler as ex:
+                e = dict(fehler=str(ex))
+        out.append((a, e))
+    return out
+
+
+def pdf_einfuegen(ang, eintraege, hauptliste, k, kopf, einst, dezimal=","):
+    """Alternativen in die Angebotsdaten (ausgabe.angebot): je Teilzeile der Hauptposition eine Liste
+    'alternativen' [dict(nummer, titel, kurz, text, menge, preis, preiseinheit, gesamt, fehler)]; ang['netto']
+    bleibt unverändert (nie in der Angebotssumme), ang['alternativen_darstellung'] = UNTER/EIGENE. Alternativen
+    ohne Preis (Fehler) bleiben weg und stehen in ang['alternativen_fehlen']. Ergebnis: Anzahl eingefügter."""
+    from . import ausgabe
+    n, fehlen = 0, []
+    nach_pos = {}
+    for z in ang.get("zeilen") or ():
+        if z.get("art") == "teil" and z.get("pos") is not None:
+            nach_pos.setdefault(z["pos"], z)
+    for a, e in eintraege:
+        h = haupt_von(a, hauptliste)
+        z = nach_pos.get((h or {}).get("pos"))
+        if z is None or not e or e.get("fehler") or not isinstance(e.get("preis"), (int, float)):
+            fehlen.append(nummer(a))
+            continue
+        text = ausgabe.angebotstext(a, k, dezimal, (), kopf)
+        kurz = titel_vorschlag(h, a, k) or text.partition("\n")[0]
+        z.setdefault("alternativen", []).append(dict(
+            nummer=nummer(a), titel=_txt(a.get("alt_titel")), kurz=kurz, text=text,
+            artikel=a.get("artikel"), bezeichnung=a.get("bezeichnung"), menge=a.get("stueck"), preis=e["preis"],
+            preiseinheit=e.get("preiseinheit") or 1, gesamt=e.get("gesamt"),
+            ausgewaehlt=status(a) == AUSGEWAEHLT,
+            # nur intern (Angebotsakte Seite 7): Selbstkosten, Angebotssumme mit der Alternative, Prüfsumme des Laufs
+            selbst_teil=e.get("selbst_teil"), netto_mit=e.get("netto"), kennung=e.get("kennung")))
+        n += 1
+    ang["alternativen_darstellung"] = darstellung(einst)
+    if fehlen:
+        ang["alternativen_fehlen"] = fehlen
+    return n
+
+
+# ------------------------------------------------------------------ Was wäre wenn (P6, E9)
+def szenario(haupt, aenderungen, k=None):
+    """Ausführung nur im Speicher: Hauptposition mit den Änderungen {Feld: Wert}, rechnet im Austauschlauf an ihrer
+    Stelle (gleiche ID, keine Kennung). Anderes Außenmaß an einem STEP-Teil: „nur kalkuliert“ wie beim Erstellen."""
+    aenderungen = {f: w for f, w in (aenderungen or {}).items() if f not in ALT_FELDER and f not in _OHNE}
+    for f in aenderungen:
+        POSITIONEN.feld(f)
+    neu = dict(sauber(haupt), **aenderungen)
+    if "profil_id" in aenderungen and not _gleiches_aussenmass(haupt.get("profil_id"), aenderungen["profil_id"], k) \
+            and _txt(haupt.get("technik")):
+        neu["geometrie"] = "nur kalkuliert"
+    return neu
+
+
+def durchspielen(kopf, hauptliste, haupt, ausfuehrungen, k, tabellen, einst):
+    """Was wäre wenn (E9): jede Ausführung [(Titel, {Feld: Wert})] über denselben Austauschlauf wie eine gespeicherte
+    Alternative, nichts wird gespeichert. Ergebnis: Liste (Titel, Änderungen, Ergebnis) in derselben Reihenfolge,
+    vorneweg die Hauptposition selbst (Titel None)."""
+    out = [(None, {}, rechnen_alternative(kopf, hauptliste, haupt, k, tabellen, einst))]
+    for titel, aend in ausfuehrungen:
+        try:
+            e = rechnen_alternative(kopf, hauptliste, szenario(haupt, aend, k), k, tabellen, einst)
+        except (AlternativeFehler, KeyError, ValueError) as ex:
+            e = dict(fehler=str(ex))
+        out.append((titel or titel_vorschlag(haupt, dict(haupt, **aend), k) or "wie Hauptposition", aend, e))
+    return out
+
