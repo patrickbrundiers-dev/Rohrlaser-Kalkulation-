@@ -9353,6 +9353,29 @@ def kapitel_staffeln(i):
            "Einzelangebot der Stufe als eigene Zeilen wie im Hauptangebot; ohne Häkchen fehlen sie dort. Die "
            "Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie. Die Summenzeile des Fensters nennt "
            "„Einzelangebot zzgl. … allgemeine Zusatzarbeiten“ mit der Summe.")
+    i.abschnitt("Stufe als eigenes Angebot (…-S1, -S2)", marke="staffel_einzelangebot")
+    i.text("Soll eine Stufe als <b>eigenes Angebot</b> an den Kunden gehen (eigenes PDF, eigene Mail, eigener Auftrag), "
+           "die Stufe im Reiter Staffeln markieren und <b>Als Einzelangebot erstellen</b> drücken. Es entsteht ein "
+           "normales Angebot mit der Nummer des Hauptangebots und der Kennung der Stufe, z. B. <b>2026-00042-S2</b>: "
+           "Kopf mit allen Werten der Stufe (Gewinn, Zahlungsziel, Lieferzeit, Fracht …), Positionen mit den Mengen "
+           "der Stufe (ein Satz mit der Satzmenge), Materialpreise und Richtpreise der Stufe, Alternativen und 3D-Daten. "
+           "Danach gilt dafür alles wie bei jedem Angebot: Angebots-Check, Freigabe, PDF, Mail, Vorgang und Auftrag.")
+    i.liste(
+        "Angelegt wird nur, wenn jeder Preis des Einzelangebots auf den Cent dem Staffelpreis der Stufe entspricht. "
+        "Sonst nennt eine Meldung die Zeile mit beiden Preisen, und es wird nichts angelegt.",
+        "Sonderwerte unter <i>Erweitert</i> (Materialzuschlag, Verlust, Grundpreis, Gemeinkosten, Rüsten separat, "
+        "Arbeitsgang, Nebenkosten, Staffelrabatt), ein Preis von Hand oder Zukauf-EK je Mengenzeile und "
+        "„Lieferlänge je Stufe wählen“ gibt es im Angebot nicht: die Meldung nennt sie, bitte erst in normale Werte "
+        "übertragen oder entfernen. Das Hauptangebot braucht eine endgültige Nummer; Abruf-/Rahmenangebote haben "
+        "keine Einzelangebote.",
+        "Die Kennung S1, S2 … bekommt eine Stufe einmal und behält sie; nach dem Löschen einer Stufe wird ihre "
+        "Kennung nie wieder vergeben. Die Spalte Stufe zeigt sie („Stufe 2 · -S2“).",
+        "Danach wird <b>im Einzelangebot</b> weitergearbeitet (<b>Einzelangebot öffnen</b>). Das Fenster der Stufe ist "
+        "gesperrt und sagt es. Das Hauptangebot ändert sich durch das Erstellen nicht; sein Versandverlauf vermerkt "
+        "das Einzelangebot.",
+        "Ändert sich später das Hauptangebot, bleibt das Einzelangebot, wie es ist (ein verschicktes Angebot ändert "
+        "sich nie still). <b>Neue Fassung aus Stufe</b> legt mit dem aktuellen Stand eine neue Fassung an "
+        "(2026-00042-S2-2), die bisherige gilt als ersetzt.")
     i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
     i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
            "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "

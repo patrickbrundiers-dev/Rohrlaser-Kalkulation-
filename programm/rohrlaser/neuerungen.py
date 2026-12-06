@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.670", "<b>Stufe als eigenes Angebot (…-S1, -S2)</b> (Patrick 06.12.2026, C-2026-005 P6-B): Reiter Staffeln › "
+                "Stufe markieren › <i>Als Einzelangebot erstellen</i> legt ein normales Angebot 2026-00042-S2 an – Kopf "
+                "mit allen Werten der Stufe, Positionen mit ihren Mengen, Material- und Richtpreise, Fracht, "
+                "Alternativen und 3D-Daten. Angelegt wird nur, wenn jeder Preis auf den Cent dem Staffelpreis "
+                "entspricht; Sonderwerte unter „Erweitert“ nennt eine Meldung. Danach PDF, Mail, Vorgang und Auftrag "
+                "wie bei jedem Angebot, das Fenster der Stufe ist gesperrt. <i>Neue Fassung aus Stufe</i> übernimmt "
+                "einen geänderten Stand des Hauptangebots als …-S2-2 [[staffel_einzelangebot]].",
+     "Staffeln: Stufe als eigenes Angebot 2026-00042-S2 (Preis auf den Cent geprüft)"],
     ["0.9.669", "<b>Staffeln als vollständige Einzelangebote, Teil 5 (Fracht je Stufe)</b>: Im Reiter "
                 "Angebotsdaten der Stufe stehen jetzt Frachtart, Verteilung und Ziel (PLZ, Land, Entfernung). Mit "
                 "einem anderen Ziel hält „Fracht der Stufe berechnen“ Zone, Tarif und Tarifkopie für Ziel und Menge "

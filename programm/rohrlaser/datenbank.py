@@ -3202,6 +3202,9 @@ class Datenbank:
         neu = self.angebot_kopieren(angebot_id, nummer=nummer)
         with self.con:
             self.con.execute("UPDATE angebote SET fassung_basis=? WHERE id=?", (a.get("fassung_basis") or a["nummer"], neu))
+            if (a.get("staffel_bezug") or {}).get("haupt_nummer"):     # Einzelangebot einer Stufe bleibt verknüpft
+                self.con.execute("UPDATE angebote SET staffel_bezug=? WHERE id=?",
+                                 (json.dumps(a["staffel_bezug"], ensure_ascii=False, default=str), neu))
             self.con.execute("UPDATE angebote SET ersetzt_durch=? WHERE id=?", (nummer, angebot_id))
         return neu
 
@@ -3578,6 +3581,84 @@ class Datenbank:
                 if versuch == 4:
                     raise
         return None
+
+    @liest
+    def staffel_einzelangebote(self, haupt_id):
+        """Einzelangebote der Stufen eines Hauptangebots (C-2026-005 P6-B), alle Fassungen, nach Nummer:
+        [dict(id, nummer, vorgang, ersetzt_durch, kennung, stufe_id, erstellt_am)]. Zuordnung zur Stufe über die
+        Kennung (IDs sind je PC verschieden); stufe_id None = Stufe gelöscht. Ohne Einzelangebote eine Abfrage."""
+        from . import staffeln
+        r = self.con.execute("SELECT nummer FROM angebote WHERE id=?", (haupt_id,)).fetchone()
+        if not r or not r[0]:
+            return []
+        stufen = {s["kennung"]: s["id"] for s in self.staffel_stufen(haupt_id) if s.get("kennung")}
+        out = []
+        for z in self.con.execute("SELECT id, nummer, vorgang, ersetzt_durch, staffel_bezug FROM angebote WHERE "
+                                  "nummer LIKE ? ORDER BY nummer", (staffeln.nummer_der_stufe(r[0], "S") + "%",)):
+            b = staffeln.bezug_lesen(z[4])
+            if b.get("haupt_nummer") != r[0]:
+                continue
+            out.append(dict(id=z[0], nummer=z[1], vorgang=z[2], ersetzt_durch=z[3], kennung=b.get("kennung"),
+                            stufe_id=stufen.get(b.get("kennung")), erstellt_am=b.get("erstellt_am")))
+        return out
+
+    @schreibt
+    def staffel_einzelangebot_anlegen(self, haupt_id, stufe_id, kopf, positionen, bezug, roh_mit=(),
+                                      fassung_von=None):
+        """Einzelangebot einer Stufe anlegen (C-2026-005 P6-B, Inhalt und Preisprüfung: staffel_einzelangebot.py):
+        Nummer Hauptnummer-Sn (Kennung aus staffel_kennung_vergeben) bzw. die nächste Fassung von fassung_von
+        (…-S2-2, die bisherige bekommt ersetzt_durch). kopf = Werte des Angebotskopfs (dazu zeitbasis, zusatz),
+        positionen = [(Quell-Positions-ID im Hauptangebot, Werte)], 3D-Netze der Quellen gehen mit, roh_mit =
+        Spalten des Hauptangebots, die unverändert mitgehen. Alles in EINER Transaktion; das Hauptangebot bekommt nur
+        den Eintrag im Versandverlauf, die Stufe den Status. Ergebnis: ID des neuen Angebots."""
+        from . import staffeln
+        from .staffel_einzelangebot import STATUS, VERSAND_ART
+        kennung = self.staffel_kennung_vergeben(stufe_id)      # eigene Transaktion: eine Kennung bleibt vergeben
+        h = self.con.execute("SELECT * FROM angebote WHERE id=?", (haupt_id,)).fetchone()
+        if h is None:
+            raise AenderungsKonflikt("angebote", haupt_id, "nummer", None, None, geloescht=True)
+        h = dict(h)
+        nummer = self.fassung_nummer(fassung_von) if fassung_von else staffeln.nummer_der_stufe(h["nummer"], kennung)
+        k = {n: (json.dumps(w, ensure_ascii=False, default=str) if isinstance(w, (dict, list)) else w)
+             for n, w in kopf.items() if n not in ("zeitbasis", "zusatz")}
+        k.update(nummer=nummer, zeitbasis=kopf.get("zeitbasis"), zusatz=kopf.get("zusatz") or None)
+        netze = self.netze(haupt_id)
+        satz = self.satz_daten(haupt_id)
+        with self.con.zusammen():
+            self._angebot_sperren(haupt_id)
+            if self.con.execute("SELECT 1 FROM angebote WHERE nummer=?", (nummer,)).fetchone():
+                raise ValueError(f"Angebotsnummer '{nummer}' gibt es schon.")
+            neu = self.angebot_neu(k, zaehler=False)
+            for n in roh_mit:
+                if h.get(n) not in (None, ""):
+                    self.con.execute(f'UPDATE angebote SET "{n}"=? WHERE id=?', (h[n], neu))
+            try:            # Nesting-Strategie je Abmessung gilt, Belegung von Hand nur für die Menge des Hauptangebots
+                strategie = (json.loads(h["nesting"]) or {}).get("strategie") if h.get("nesting") else None
+            except (TypeError, ValueError, AttributeError):
+                strategie = None
+            if strategie:
+                self.nesting_speichern(neu, strategie)
+            for name, d in satz.items():
+                self.satz_daten_speichern(neu, name, d)
+            for quelle, w in positionen:
+                i = self.position_neu(neu, w)
+                if quelle in netze:
+                    self.netz_speichern(i, netze[quelle])
+            jetzt = self._jetzt()
+            b = dict(bezug, kennung=kennung, erstellt_am=jetzt)
+            self.con.execute("UPDATE angebote SET staffel_bezug=? WHERE id=?",
+                             (json.dumps(b, ensure_ascii=False, default=str), neu))
+            if fassung_von:
+                alt = self.con.execute("SELECT nummer, fassung_basis FROM angebote WHERE id=?", (fassung_von,)).fetchone()
+                self.con.execute("UPDATE angebote SET fassung_basis=? WHERE id=?", (alt[1] or alt[0], neu))
+                self.con.execute("UPDATE angebote SET ersetzt_durch=? WHERE id=?", (nummer, fassung_von))
+            self.con.execute("UPDATE staffel_stufen SET status=?, geaendert=? WHERE id=?", (STATUS, jetzt, stufe_id))
+            versand = json.loads(h["versand"]) if h.get("versand") else []
+            versand.append(dict(art=VERSAND_ART, am=jetzt, nummer=nummer, kennung=kennung,
+                                fassung=bool(fassung_von)))
+            self.con.execute("UPDATE angebote SET versand=? WHERE id=?",
+                             (json.dumps(versand, ensure_ascii=False), haupt_id))
+        return neu
 
     @schreibt
     def staffel_stufe_aendern(self, stufe_id, feld, wert, version=None, erwartet=_OHNE):
