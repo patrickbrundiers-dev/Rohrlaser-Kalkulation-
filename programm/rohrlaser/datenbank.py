@@ -2910,7 +2910,7 @@ class Datenbank:
         AngeboteSeite. Mit Suche: immer alle."""
         zeitraum = bool(seit) and not suche
         sql = ("SELECT a.id, a.nummer, a.kundennr, a.kunde, a.datum, a.maschine, a.geaendert, a.optimiert_am, "
-               "a.nachkalkulation IS NOT NULL AS nachkalkuliert, a.nachkalkulation AS _nk, a.vk_netto, a.vk_gewinn, a.gewinn, a.kundenreferenz, a.stand, a.vorgang, a.vk_am, a.bearbeiter, a.fremd, a.ersetzt_durch, a.auftragsnr, a.liefertermin, a.liefertermin_frei_haus, a.versand AS _versand, a.zusatz AS _zusatz, "
+               "a.nachkalkulation IS NOT NULL AS nachkalkuliert, a.nachkalkulation AS _nk, a.vk_netto, a.vk_gewinn, a.gewinn, a.kundenreferenz, a.stand, a.vorgang, a.vk_am, a.bearbeiter, a.fremd, a.ersetzt_durch, a.auftragsnr, a.liefertermin, a.liefertermin_frei_haus, a.versand AS _versand, a.zusatz AS _zusatz, a.staffel_bezug AS _sb, "
                + ("(a.datum >= ? OR a.geaendert >= ?) AS _im_zeitraum, a.palettenschein AS _schein, " if zeitraum else "")
                + "COUNT(p.id) AS positionen, COALESCE(SUM(p.stueck), 0) AS teile FROM angebote a "
                "LEFT JOIN positionen p ON p.angebot_id = a.id AND p.alt_kennung IS NULL")  # ohne Alternativen (C-2026-007)
@@ -2942,6 +2942,12 @@ class Datenbank:
             except ValueError:
                 z["versand"] = []
             z["ppease"] = _ppease_nummer(z.pop("_zusatz"))     # Spalte PPEASE-Nr. (Patrick 30.11.2026)
+            sb = z.pop("_sb")       # Einzelangebot einer Stufe (C-2026-005 P6-F): Einrückung, Filter, Auswertungen
+            if sb and "haupt_nummer" in sb:
+                from .staffeln import bezug_lesen
+                b = bezug_lesen(sb)
+                if b.get("haupt_nummer"):
+                    z["staffel"] = dict(haupt_nummer=b["haupt_nummer"], kennung=b.get("kennung"))
             nk = z.pop("_nk")      # ist_erfasst: echte Ist-Werte (nicht nur eine Bemerkung), Filter Nachkalkulation offen
             z["ist_erfasst"] = bool(nk) and erfasst(json.loads(nk))
             if zeitraum:

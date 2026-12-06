@@ -323,9 +323,12 @@ def erstellen(db, haupt_id, stufe_id, k, tabellen, einst, neue_fassung=False):
     gruende = [ist["fehler"]] if ist["fehler"] else abweichungen(soll, ist["preise"])
     if gruende:
         raise EinzelangebotFehler("Preis des Einzelangebots ≠ Staffelpreis, nichts angelegt:\n" + "\n".join(gruende))
-    return db.staffel_einzelangebot_anlegen(haupt_id, stufe_id, neu["kopf"], neu["positionen"],
-                                            bezug(haupt, stufe, None, soll, mz=mz, positionen=hauptliste), ROH_MIT,
-                                            fassung_von=alt["id"] if neue_fassung else None)
+    neu_id = db.staffel_einzelangebot_anlegen(haupt_id, stufe_id, neu["kopf"], neu["positionen"],
+                                              bezug(haupt, stufe, None, soll, mz=mz, positionen=hauptliste), ROH_MIT,
+                                              fassung_von=alt["id"] if neue_fassung else None)
+    if isinstance(ist.get("netto"), (int, float)):   # Netto für Liste und Auswertungen (P6-F), bis es geöffnet wird
+        db.kennzahlen_merken(neu_id, round(ist["netto"], 2), "offen")
+    return neu_id
 
 
 def haupt_geaendert(db, einzel_id):
@@ -360,3 +363,47 @@ def auftrag_konflikt(db, angebot_ids):
             return (f"{liste[0]} ist eine Stufe von {haupt}: Hauptangebot und Stufe nicht im selben Auftrag "
                     "(sonst doppelte Mengen).")
     return ""
+
+
+# ------------------------------------------------------------------ Auswertungen: ein Vorgang (P6-F)
+_RANG = {"Entwurf": 0, "": 0, None: 0, "Verschickt": 1, "Beauftragt": 2}
+
+
+def _haupt_nummer(z):
+    return staffeln.bezug_lesen(z.get("staffel_bezug") or z.get("staffel")).get("haupt_nummer")
+
+
+def ein_vorgang(zeilen):
+    """Angebotszeilen für Auswertungen (Trefferquote, Auftragseingang, Pipeline): ein Hauptangebot und die
+    Einzelangebote seiner Stufen zählen als EIN Vorgang (C-2026-005 P6-F). Die Einzelangebote fallen weg, wenn ihr
+    Hauptangebot in zeilen steht; das Hauptangebot gilt dann als beauftragt, sobald eine Stufe beauftragt ist, mit
+    der Summe der beauftragten Stufen als Netto (statt des Hauptangebots), bzw. als verschickt, wenn nur eine Stufe
+    verschickt ist. Ohne Einzelangebote: dieselben Zeilen (dieselben Objekte). Zeilen ohne Nummer bleiben."""
+    haupt = {z.get("nummer"): z for z in zeilen if z.get("nummer") and not _haupt_nummer(z)}
+    einzel, out = {}, []
+    for z in zeilen:
+        h = _haupt_nummer(z)
+        if h and h in haupt:
+            einzel.setdefault(h, []).append(z)
+        else:
+            out.append(z)
+    if not einzel:
+        return list(zeilen)
+    neu = {}
+    for h, es in einzel.items():
+        H = haupt[h]
+        es = [e for e in es if not e.get("ersetzt_durch")]
+        auftrag = [e for e in es if e.get("vorgang") == "Beauftragt"]
+        if auftrag:
+            werte = dict(vorgang="Beauftragt", auftragsnr=auftrag[0].get("auftragsnr") or H.get("auftragsnr"),
+                         staffel_auftraege=len(auftrag))
+            # Netto = Summe der beauftragten Stufen; fehlt es bei einer, ist es unbekannt (nie das des Hauptangebots)
+            werte["vk_netto"] = (sum(e["vk_netto"] for e in auftrag)
+                                 if all(isinstance(e.get("vk_netto"), (int, float)) for e in auftrag) else None)
+            werte["vk_gewinn"] = auftrag[0].get("vk_gewinn") if len(auftrag) == 1 else None
+            if len(auftrag) == 1 and "nachkalkulation" in auftrag[0]:
+                werte["nachkalkulation"] = auftrag[0]["nachkalkulation"]
+            neu[id(H)] = dict(H, **werte)
+        elif _RANG.get(H.get("vorgang"), 0) < 1 and any(e.get("vorgang") == "Verschickt" for e in es):
+            neu[id(H)] = dict(H, vorgang="Verschickt")
+    return [neu.get(id(z), z) for z in out]

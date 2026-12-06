@@ -9391,7 +9391,16 @@ def kapitel_staffeln(i):
         "eigene Hauptangebot und seine Stufen nicht als Wiederholteil.",
         "Ist schon eine andere Stufe desselben Angebots beauftragt, fragt das Programm nach, ob wirklich zusätzlich "
         "beauftragt werden soll (Teilauftrag), und nennt die beauftragte Stufe. Zwei Stufen oder Hauptangebot und "
-        "Stufe lassen sich nicht in <b>einen</b> Auftrag übernehmen.")
+        "Stufe lassen sich nicht in <b>einen</b> Auftrag übernehmen.",
+        "Die Tabelle der Stufen zeigt in den Spalten <b>Einzelangebot</b> und <b>Status</b> die Nummer und den "
+        "Vorgang (Farbe wie in der Angebotsübersicht). <b>PDF der Stufe</b> und <b>E-Mail der Stufe …</b> öffnen "
+        "das Einzelangebot der markierten Stufe und erzeugen sein PDF bzw. seine Mail wie im Angebot selbst. "
+        "Beim Erstellen öffnet sich das Einzelangebot gleich optimiert.",
+        "In der <b>Angebotsübersicht</b> stehen die Einzelangebote eingerückt („↳ 2026-00042-S1“) direkt unter "
+        "ihrem Hauptangebot; der Filter <i>Ohne Staffel-Einzelangebote</i> blendet sie aus.",
+        "<b>Auswertungen</b> (Pipeline und Kennzahlen der Startseite, Monatsbericht, Kundenwert) zählen ein "
+        "Hauptangebot mit seinen Einzelangeboten als <b>einen</b> Vorgang: beauftragt, sobald eine Stufe "
+        "beauftragt ist, mit dem Netto der beauftragten Stufen; die Wiedervorlage bleibt je Angebot.")
     i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
     i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
            "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "
