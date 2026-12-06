@@ -99,7 +99,7 @@ METHODEN = {
     "fracht_kalkulation_speichern": "fracht.verwenden",
     "fracht_auto_aktualisieren": None, "fracht_auto_nachfuehren": None,      # Nachrechnen nach einer Änderung
     # Angebot
-    "angebot_neu": E, "angebot_kopieren": E, "angebot_fassung": E, "angebot_loeschen": L,
+    "angebot_neu": E, "angebot_kopieren": E, "angebot_fassung": E, "staffel_einzelangebot_anlegen": E, "angebot_loeschen": L,
     "angebot_aendern": A, "kalkulation_zuruecksetzen": A, "kunde_uebernehmen": A, "kundenvorgaben_anwenden": A,
     "zeitbasis_speichern": A, "preisbasis_speichern": A, "laengenwahl_speichern": A,
     "stangen_vorgabe_speichern": A, "nesting_speichern": ("nesting.verwenden", A), "naht_stangen_speichern": A,

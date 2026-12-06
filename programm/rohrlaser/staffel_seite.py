@@ -16,9 +16,9 @@ import threading
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QPainter
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QProgressDialog, QPushButton,
-                               QSplitter, QTabWidget, QTableView, QTableWidget, QTableWidgetItem, QTreeWidget,
-                               QTreeWidgetItem, QVBoxLayout, QWidget)
+                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox, QProgressDialog,
+                               QPushButton, QSplitter, QTabWidget, QTableView, QTableWidget, QTableWidgetItem,
+                               QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import abruf, fracht_angebot, hilfe, hintergrund, protokoll, rechnen, staffeln, stil
 from .datenbank import AenderungsKonflikt
@@ -65,6 +65,10 @@ STUFEN_SPALTEN = ("Stufe", "Bezeichnung", "Mengen", "Eigene Werte", "Netto gesam
 PRUEFUNG, FRACHT = 5, 6
 
 
+# Aktionen für das Einzelangebot einer Stufe (C-2026-005 P6) stehen im Menü „Einzelangebot ▾“ statt als eigene Knöpfe
+EINZEL_MENUE = ("Als Einzelangebot erstellen", "Einzelangebot öffnen", "Neue Fassung aus Stufe", "PDF der Stufe",
+                "E-Mail der Stufe …", "Stufe beauftragen …")
+
 class StufenModell(QAbstractTableModel):
     """Stufen der Staffelpreise, eine Zeile je Stufe (nur Anzeige; Doppelklick öffnet das Fenster der Stufe)."""
 
@@ -96,8 +100,8 @@ class StufenModell(QAbstractTableModel):
 
     def text(self, r, c):
         st = self.daten[r]
-        if c == 0:
-            return f"Stufe {r + 1}"
+        if c == 0:          # mit Kennung des Einzelangebots (C-2026-005 P6-B): „Stufe 2 · -S2“
+            return f"Stufe {r + 1}" + (f" · -{st['kennung']}" if st.get("kennung") else "")
         if c == 1:
             return st.get("bezeichnung") or ""
         if c == 2:
@@ -451,6 +455,19 @@ class StufeDialog(QDialog):
         unten.addWidget(self.summenzeile, 1)
         unten.addWidget(knoepfe)
         aussen = QVBoxLayout(self)
+        # C-2026-005 P6-B (E8): mit Einzelangebot wird dort bearbeitet; die Stufe bleibt zum Ansehen
+        from . import staffel_einzelangebot as se
+        e = se.aktuelles(a.db, a.id, self.stufe["id"]) if self.stufe.get("id") and getattr(a, "id", None) else None
+        self.gesperrt = None
+        if e:
+            self.gesperrt = (f"Einzelangebot {e['nummer']} erstellt – Änderungen dort. Neuen Stand des "
+                             "Hauptangebots übernehmen: „Neue Fassung aus Stufe“.")
+            sperre = QLabel(f"<b>{self.gesperrt}</b>")
+            sperre.setWordWrap(True)
+            sperre.setObjectName("stufe_gesperrt")
+            aussen.addWidget(sperre)
+            for w in (self.daten_seite, einst_seite, preis_seite, pos_seite, self.rechnen_knopf):
+                w.setEnabled(False)
         aussen.addWidget(self.kopf)
         aussen.addWidget(self.reiter, 1)
         aussen.addLayout(unten)
@@ -632,6 +649,8 @@ class StufeDialog(QDialog):
     def speichern(self):
         """Alle Eingaben der Stufe speichern: zuerst die Angebotsdaten mit Sperre (hat ein anderer Platz die Stufe
         seit dem Öffnen geändert: Meldung, nichts gespeichert), dann Einstellungen, Materialpreise und Mengen."""
+        if getattr(self, "gesperrt", None):     # Einzelangebot erstellt (E8): nichts speichern
+            return True
         try:
             daten = self.daten_seite.werte()
             werte, preise, mengen = self.werte()
@@ -1912,7 +1931,7 @@ class StaffelSeite(QWidget):
         self.ansicht.horizontalHeader().setStretchLastSection(True)
         self.ansicht.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.ansicht.doubleClicked.connect(lambda i: self.bearbeiten(i.row()))
-        for i, breite in enumerate((60, 160, 320, 300, 110)):
+        for i, breite in enumerate((110, 160, 320, 300, 110)):     # Stufe mit Kennung „Stufe 2 · -S2“ (P6-B)
             self.ansicht.setColumnWidth(i, breite)
         AutoGroesse(self.ansicht)        # Breite und Höhe passend zum Inhalt (spaltenbreite.py)
         self.info = QLabel()
@@ -1922,14 +1941,31 @@ class StaffelSeite(QWidget):
         self.knoepfe = {}
         from .fluss import FlussLayout      # bricht um statt dem maximierten Fenster Breite aufzuzwingen (20.11.2026)
         leiste = FlussLayout()
+        self.einzel_knopf = self.einzel_menue = None
         for text, ziel in (("Neue Stufe …", self.neu), ("Standard-Staffeln", self.standard),
                            ("Abrufstufen anlegen", self.abrufstufen),
                            ("Stufe bearbeiten …", self.bearbeiten),
                            ("Stufen löschen", self.loeschen), ("Staffelpreise rechnen", self.rechnen),
-                           ("Schnittschema …", self.schnittschema)):
-            b = QPushButton(text)
-            b.clicked.connect(lambda _=False, ziel=ziel: ziel())
-            leiste.addWidget(b)
+                           ("Schnittschema …", self.schnittschema),
+                           ("Als Einzelangebot erstellen", self.einzelangebot_erstellen),
+                           ("Einzelangebot öffnen", self.einzelangebot_oeffnen),
+                           ("Neue Fassung aus Stufe", lambda: self.einzelangebot_erstellen(neue_fassung=True))):
+            if text in EINZEL_MENUE:    # Einzelangebot der Stufe: ein Knopf mit Menü, damit die Leiste bei
+                if self.einzel_menue is None:       # Laptop-Breite nicht umbricht und das Ergebnis Platz behält
+                    self.einzel_knopf = QToolButton()
+                    self.einzel_knopf.setText("Einzelangebot ▾")
+                    self.einzel_knopf.setToolTip("Stufe als eigenes Angebot: erstellen, öffnen, neue Fassung …")
+                    self.einzel_knopf.setPopupMode(QToolButton.InstantPopup)
+                    self.einzel_menue = QMenu(self.einzel_knopf)
+                    self.einzel_menue.setToolTipsVisible(True)
+                    self.einzel_knopf.setMenu(self.einzel_menue)
+                    leiste.addWidget(self.einzel_knopf)
+                b = self.einzel_menue.addAction(text)
+                b.triggered.connect(lambda _=False, ziel=ziel: ziel())
+            else:
+                b = QPushButton(text)
+                b.clicked.connect(lambda _=False, ziel=ziel: ziel())
+                leiste.addWidget(b)
             self.knoepfe[text] = b
         self.knoepfe["Standard-Staffeln"].setToolTip(
             "Je Faktor aus Einstellungen → Angebot („Standard-Staffeln“) eine Stufe mit Menge des Angebots × Faktor. "
@@ -1945,6 +1981,14 @@ class StaffelSeite(QWidget):
             "Abruf-/Rahmenangebot: je größerem Abruf (Mitte und größter Abruf) eine Stufe mit den Mengen des Angebots "
             "× Abrufmenge ÷ kleinster Abruf, ohne Musterteile. Programmierung und Muster bleiben auf die Jahresmenge "
             "des Angebots verteilt.")
+        self.knoepfe["Als Einzelangebot erstellen"].setToolTip(
+            "Aus der markierten Stufe ein eigenes Angebot mit Nummer …-S1, -S2 … machen (C-2026-005): Kopf mit allen "
+            "Werten der Stufe, Positionen mit ihren Mengen. Angelegt wird nur, wenn jeder Preis auf den Cent dem "
+            "Staffelpreis entspricht. Danach PDF, Mail, Vorgang und Auftrag wie bei jedem Angebot.")
+        self.knoepfe["Einzelangebot öffnen"].setToolTip("Das Einzelangebot der markierten Stufe öffnen")
+        self.knoepfe["Neue Fassung aus Stufe"].setToolTip(
+            "Neue Fassung des Einzelangebots (…-S2-2) mit dem aktuellen Stand von Hauptangebot und Stufe; die "
+            "bisherige Fassung gilt als ersetzt")
         self.knoepfe["Schnittschema …"].setToolTip(
             "Schnittplan je Stufe: Stangen je Abmessung, Verschnitt, €/m und Materialkosten – daraus kommt der "
             "Materialpreis der Staffel")
@@ -2198,6 +2242,56 @@ class StaffelSeite(QWidget):
             db.staffel_aendern(z["id"], n, w)
         protokoll.info(f"Staffel Stufe {sid} {schl}: Preis von Hand {_z(ph)} € (berechnet {_z(berechnet)} €), "
                        f"Grund: {pw.get('preis_hand_grund')}, von {werte['preis_hand_von']}")
+
+    def _markierte_stufe(self):
+        i = self.ansicht.currentIndex()
+        if not i.isValid() or not 0 <= i.row() < len(self.modell.daten):
+            self.s.f.meldung("Bitte zuerst eine Stufe markieren.", fehler=True)
+            return None
+        return self.modell.daten[i.row()]
+
+    def einzelangebot_erstellen(self, neue_fassung=False, oeffnen=True):
+        """„Als Einzelangebot erstellen“ bzw. „Neue Fassung aus Stufe“ (C-2026-005 P6-B) für die markierte Stufe.
+        Ergebnis: ID des neuen Angebots oder None (Grund als Meldung)."""
+        from . import staffel_einzelangebot as se
+        st = self._markierte_stufe()
+        if st is None:
+            return None
+        s = self.s
+        _kopf, _pos, _stufen, k, tab, _e = self._args()
+        einst = rechnen.einstellungen_fest(tab, s.db.einstellungen())
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            neu = se.erstellen(s.db, s.id, st["id"], k, tab, einst, neue_fassung=neue_fassung)
+        except (se.EinzelangebotFehler, ValueError, AenderungsKonflikt) as e:
+            titel = "Neue Fassung aus Stufe" if neue_fassung else "Als Einzelangebot erstellen"
+            if s.f.stumm:
+                s.f.meldung(f"{titel}: {e}", fehler=True)
+            else:
+                QMessageBox.warning(self, titel, f"Es wurde nichts angelegt.\n\n{e}")
+            self.letzter_fehler = str(e)
+            return None
+        finally:
+            QApplication.restoreOverrideCursor()
+        s.neu_laden()
+        self.stand()
+        nummer = (s.db.angebot(neu) or {}).get("nummer")
+        protokoll.info(f"Staffel: Einzelangebot {nummer} aus Stufe {st['id']} von {s.kopf.get('nummer')} erstellt")
+        s.f.meldung(f"Einzelangebot {nummer} erstellt – Preise je Zeile = Staffelpreis.")
+        if oeffnen and not s.f.stumm:
+            s.f.angebot_oeffnen(neu)
+        return neu
+
+    def einzelangebot_oeffnen(self):
+        from . import staffel_einzelangebot as se
+        st = self._markierte_stufe()
+        if st is None:
+            return None
+        e = se.aktuelles(self.s.db, self.s.id, st["id"])
+        if e is None:
+            self.s.f.meldung("Die Stufe hat noch kein Einzelangebot („Als Einzelangebot erstellen“).", fehler=True)
+            return None
+        return self.s.f.angebot_oeffnen(e["id"])
 
     def loeschen(self):
         zeilen = sorted({i.row() for i in self.ansicht.selectionModel().selectedIndexes()})

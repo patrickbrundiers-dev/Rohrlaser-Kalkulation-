@@ -812,6 +812,32 @@ class KompatVerbindung:
         # sofort=True wie sqlite3 mit isolation_level=None (Rohrlaser Auslastung): eine Änderung außerhalb einer mit
         # beginnen() geöffneten Transaktion gilt sofort; beginnen() … with … bestätigt am Ende.
         self._sofort = bool(sofort)
+        self._halten = 0                # zusammen(): innere with-Blöcke und commit() bestätigen nicht einzeln
+        self._verworfen = False
+
+    @contextlib.contextmanager
+    def zusammen(self):
+        """Mehrere Schritte, die je für sich mit `with con:` bzw. commit() arbeiten, als EINE Transaktion: alles oder
+        nichts (C-2026-005 P6-B, Einzelangebot einer Stufe). Innerhalb bestätigen innere Blöcke nicht; ein Fehler
+        verwirft am Ende alles. Wurde innen zurückgerollt (rollback), wird am Ende nichts bestätigt (Fehler).
+        Reine Programmseite: Server, Dienst und Datenbankeinrichtung bleiben unverändert."""
+        self.beginnen()
+        if not self._halten:
+            self._verworfen = False
+        self._halten += 1
+        try:
+            yield self
+        except BaseException:
+            self._halten -= 1
+            if not self._halten:
+                self.rollback()
+            raise
+        self._halten -= 1
+        if not self._halten:
+            if self._verworfen:
+                self.rollback()
+                raise Konflikt("Transaktion wurde innen zurückgerollt – nichts gespeichert.")
+            self.commit()
 
     @property
     def art(self):
@@ -914,6 +940,8 @@ class KompatVerbindung:
     # Verbindung als SAVEPOINT ohne Transaktion und scheiterte bis zum Neustart (A-2026-010, A9-14, Fehlerinjektion
     # Notbetrieb: Server fällt mitten im Schreiben aus und ist gleich wieder da).
     def commit(self):
+        if self._halten:                # zusammen(): erst am Ende bestätigen
+            return
         self._sicherungspunkt = False   # COMMIT gibt einen stehenden Sicherungspunkt mit frei
         try:
             if self.in_transaction:
@@ -922,6 +950,8 @@ class KompatVerbindung:
             self._offen = False
 
     def rollback(self):
+        if self._halten:
+            self._verworfen = True
         self._sicherungspunkt = False
         try:
             if self.in_transaction:
@@ -936,6 +966,8 @@ class KompatVerbindung:
         return self
 
     def __exit__(self, art, wert, spur):
+        if self._halten:                # zusammen(): Ende und Fehler regelt der äußere Block
+            return False
         if art is None:
             self.commit()
         else:

@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.674", "<b>Stufe als eigenes Angebot (…-S1, -S2)</b> (Patrick 06.12.2026, C-2026-005 P6-B): Reiter Staffeln › "
+                "Stufe markieren › <i>Als Einzelangebot erstellen</i> legt ein normales Angebot 2026-00042-S2 an – Kopf "
+                "mit allen Werten der Stufe, Positionen mit ihren Mengen, Material- und Richtpreise, Fracht, "
+                "Alternativen und 3D-Daten. Angelegt wird nur, wenn jeder Preis auf den Cent dem Staffelpreis "
+                "entspricht; Sonderwerte unter „Erweitert“ nennt eine Meldung. Danach PDF, Mail, Vorgang und Auftrag "
+                "wie bei jedem Angebot, das Fenster der Stufe ist gesperrt. <i>Neue Fassung aus Stufe</i> übernimmt "
+                "einen geänderten Stand des Hauptangebots als …-S2-2 [[staffel_einzelangebot]].",
+     "Staffeln: Stufe als eigenes Angebot 2026-00042-S2 (Preis auf den Cent geprüft)"],
     ["0.9.673", "<b>Staffeln: feste Nummer je Stufe</b> (Patrick 06.12.2026, C-2026-005 P6-A): jede Stufe kann eine "
                 "feste Kennung <i>S1</i>, <i>S2</i> … bekommen (Grundlage für das Einzelangebot 2026-00042-S2). Die "
                 "Kennung wird sicher vergeben, auch wenn mehrere Plätze gleichzeitig arbeiten, bleibt beim Umsortieren "
