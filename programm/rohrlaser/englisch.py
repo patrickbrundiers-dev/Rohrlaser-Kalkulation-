@@ -13,6 +13,9 @@ FELD = "englisch"
 
 # feste Bezeichnungen im PDF (genau so, wie pdf.py sie schreibt)
 BEZEICHNUNGEN = {
+    "Alternative": "Alternative", "Alternative zu Pos.": "Alternative to item",
+    "Alternative – nicht in der Angebotssumme": "Alternative – not included in the quotation total",
+    "vom Kunden ausgewählt": "selected by the customer",
     "Angebot": "Quotation", "Auftragsbestätigung": "Order confirmation", "Angebots-Nr.": "Quotation no.",
     "Datum": "Date", "Gültig bis": "Valid until", "Kunden-Nr.": "Customer no.", "Ihre Anfrage": "Your inquiry", "Lieferanschrift": "Delivery address",
     "AB-Nr.": "Confirmation no.", "Unser Angebot": "Our quotation", "vom": "dated", "Ihre Bestellung": "Your order",
@@ -137,6 +140,9 @@ def angebot(ang, einst):
         for n in ("text", "bezeichnung", "einheit"):
             if z.get(n):
                 z[n] = text(z[n], eigene)
+        if z.get("alternativen"):       # C-2026-007 P5: Texte der Alternativen ebenso (Codex-Befund #845)
+            z["alternativen"] = [dict(a, **{n: text(a[n], eigene) for n in ("kurz", "titel", "text", "bezeichnung")
+                                            if a.get(n)}) for a in z["alternativen"]]
         zeilen.append(z)
     out["zeilen"] = zeilen
     out["staffeln"] = [dict(st, text=text(st.get("text"), eigene)) for st in ang.get("staffeln") or ()]

@@ -492,6 +492,11 @@ def _seite_kunde(a, einst, st):
                 for s in z["staffeln"]) + "</font>"
         if z.get("muster"):
             text += "<br/><font size='7.2' color='#5B6773'>Musterteil</font>"
+        for x in z.get("alternativen") or ():     # C-2026-007 P5: nie in der Angebotssumme
+            text += (f"<br/><font size='7.2' color='#5B6773'>Alternative {_esc(x.get('nummer'))}: "
+                     f"{_esc(x.get('kurz') or x.get('titel'))} – {menge(x.get('menge'))} Stk. je "
+                     f"{_esc(geld(x.get('preis')))}" + (" (vom Kunden ausgewählt)" if x.get("ausgewaehlt") else "")
+                     + " – nicht in der Angebotssumme</font>")
         daten.append([z.get("pos") or "", Paragraph(text, st["zelle"]),
                       f"{menge(z.get('menge'))} {z.get('einheit') or ''}".strip(), geld(z.get("preis")),
                       geld(z.get("gesamt"))])
@@ -1169,6 +1174,24 @@ def _seite_gesamt(a, st):
         b[1] = BREITE - sum(x for x in b if x)
         out.append(_tabelle(daten, b, rechts=(2, 3, 4, 5, 6, 7), stil=st))
     out += _pruefliste(a, st)
+    alts = a.get("alternativen") or []
+    if alts:        # C-2026-007 P5: Alternativen mit eigener Kalkulation, nicht in den Summen oben
+        out += _ueberschrift("Alternativpositionen (nicht in der Angebotssumme)", st,
+                             "Je Alternative ein eigener Rechenlauf: Angebot mit der Alternative statt ihrer "
+                             "Hauptposition")
+        def mit_pe(w, pe):      # Kleinteile je 100/1000 Stück wie im Angebot (Codex-Befund #840)
+            return geld(w) + (f" /{pe:g}" if w is not None and (pe or 1) != 1 else "")
+
+        daten = [["Pos.", "Ausführung", "Menge", "Preis", "Hauptposition", "Selbstkosten je Stk.",
+                  "Summe damit", "Differenz", "Prüfsumme"]]
+        for x in alts:
+            daten.append([x.get("nummer") or "", x.get("titel") or "", menge(x.get("menge")),
+                          mit_pe(x.get("preis"), x.get("preiseinheit")),
+                          mit_pe(x.get("haupt_preis"), x.get("haupt_preiseinheit")), geld(x.get("selbst_teil")), geld(x.get("netto_mit"), 0),
+                          ("+" if (x.get("differenz") or 0) > 0 else "") + geld(x.get("differenz"), 0), x.get("kennung") or ""])
+        b = [12 * mm, None, 14 * mm, 20 * mm, 20 * mm, 22 * mm, 20 * mm, 18 * mm, 20 * mm]
+        b[1] = BREITE - sum(w for w in b if w)
+        out.append(_tabelle(daten, b, rechts=(2, 3, 4, 5, 6, 7), stil=st, klein=True))
     return out
 
 
