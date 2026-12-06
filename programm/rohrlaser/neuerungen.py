@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.667", "<b>Staffeln: feste Nummer je Stufe</b> (Patrick 06.12.2026, C-2026-005 P6-A): jede Stufe kann eine "
+                "feste Kennung <i>S1</i>, <i>S2</i> … bekommen (Grundlage für das Einzelangebot 2026-00042-S2). Die "
+                "Kennung wird sicher vergeben, auch wenn mehrere Plätze gleichzeitig arbeiten, bleibt beim Umsortieren "
+                "fest und wird nach dem Löschen einer Stufe nie wieder vergeben. Auch die laufende Nummer neuer Stufen "
+                "ist jetzt gegen gleichzeitiges Anlegen gesichert. Datenbank Schema 113 (nur neue Spalte und Index).",
+     "Staffeln: feste, sicher vergebene Kennung S1, S2 … je Stufe (Schema 113)"],
     ["0.9.666", "<b>Alternativpositionen 10A, 10B …</b> (Patrick 05.12.2026, C-2026-007 Pakete 2 und 3): Rechtsklick "
                 "auf eine Position › <i>Alternativen</i> › <i>Alternative erstellen …</i> legt eine oder mehrere andere "
                 "Ausführungen an (Werkstoff, Abmessung/Wandstärke, Oberfläche, Stückzahl), jede mit eigener "

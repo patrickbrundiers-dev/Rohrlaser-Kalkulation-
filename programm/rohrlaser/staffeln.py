@@ -524,6 +524,32 @@ def szenario(schl, menge, positionen):
 
 
 
+# ------------------------------------------------------------------ Kennung und Nummer der Stufe (C-2026-005 P6-A)
+KENNUNG_VORN = "S"
+
+
+def kennung_text(n):
+    """Kennung der n-ten vergebenen Stufe: 1 -> 'S1'."""
+    return f"{KENNUNG_VORN}{int(n)}"
+
+
+def kennung_zahl(kennung):
+    """'S2' -> 2; alles andere (leer, 'S', 'X1') -> 0."""
+    k = str(kennung or "").strip().upper()
+    return int(k[1:]) if k.startswith(KENNUNG_VORN) and k[1:].isdigit() else 0
+
+
+def bezug_lesen(text):
+    """angebote.staffel_bezug (JSON) als dict; leer oder unlesbar = {}."""
+    if isinstance(text, dict):
+        return text
+    try:
+        d = json.loads(text) if text else {}
+    except (TypeError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
 # ------------------------------------------------------------------ Prüfsumme: Kopffelder (A-2026-010, A9-01)
 # Jedes Feld des Angebotskopfs ist genau einer Gruppe zugeordnet (tests/test_staffel_pruefsumme.py prüft das gegen die
 # Spalten der Tabelle angebote): ein neues Kopffeld ohne Zuordnung zählt vorsichtshalber mit (lieber einmal zu viel
@@ -557,7 +583,8 @@ KOPF_NICHT_RECHNEN = ("id", "uid", "nummer", "angelegt", "geaendert", "stand", "
                       "vorgang", "freigabe", "versand", "vk_am", "vk_netto", "vk_gewinn", "optimiert_am",
                       "optimiert_erstmals", "optimiert_hand", "ergebnis", "staffelpreise", "nachkalkulation",
                       "palettenschein", "ersetzt_durch", "fassung_basis", "fremd", "fremd_stand", "varianten",
-                      "satz_daten", "stangen_vorgabe", "stangen_hand")
+                      "satz_daten", "stangen_vorgabe", "stangen_hand",
+                      "staffel_bezug")     # Kennungszähler bzw. Verknüpfung des Einzelangebots (P6-A)
 # Kalkulationswerte des Kopfs (angebot.KALKULATION, Mindestauftragswert an/aus) gehen über die Einstellungen des
 # Angebots (rechnen.einstellungen_angebot) in die Prüfsumme ein, nicht noch einmal über den Kopf.
 KOPF_UEBER_EINST = tuple(f.name for f in KALKULATION) + ("mindestpreis_anwenden",)
