@@ -692,7 +692,9 @@ def _alternativen(ang):
         for x in z.get("alternativen") or ():
             mit = x.get("netto_mit")
             out.append(dict(nummer=x.get("nummer"), titel=x.get("titel") or x.get("kurz") or "", menge=x.get("menge"),
-                            preis=x.get("preis"), haupt_preis=z.get("preis"), selbst_teil=x.get("selbst_teil"),
+                            preis=x.get("preis"), preiseinheit=x.get("preiseinheit") or 1,
+                            haupt_preis=z.get("preis"), haupt_preiseinheit=z.get("preiseinheit") or 1,
+                            selbst_teil=x.get("selbst_teil"),
                             netto_mit=mit, differenz=(_n(mit) - netto) if mit is not None else None,
                             kennung=(x.get("kennung") or "")[:8]))
     return out

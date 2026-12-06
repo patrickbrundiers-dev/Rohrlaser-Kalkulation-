@@ -135,4 +135,11 @@ db.einstellung_setzen("funktion_alternativen", "nein")
 assert not any(z.get("alternativen") for z in s.angebot_daten()["zeilen"])
 db.einstellung_setzen("funktion_alternativen", "ja")
 ok("P8 Funktion aus: keine Alternativen im PDF")
+
+# Kleinteile je 100 Stück: Akte Seite 7 nennt die Preiseinheit (Codex-Befund #840)
+from rohrlaser import angebotsakte  # noqa: E402
+x = angebotsakte._alternativen(dict(netto=100.0, zeilen=[dict(preis=2.0, preiseinheit=1, alternativen=[dict(
+    nummer="10A", preis=150.0, preiseinheit=100, netto_mit=90.0)])]))[0]
+assert x["preiseinheit"] == 100 and x["haupt_preiseinheit"] == 1 and x["differenz"] == -10.0, x
+ok("Akte: Preis der Alternative mit Preiseinheit")
 print("Alle Prüfungen bestanden.")
