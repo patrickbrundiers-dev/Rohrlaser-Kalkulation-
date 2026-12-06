@@ -16,6 +16,9 @@ ZUKAUF_STAMM = "funktion_zukauf_stamm"
 SCHNELLIMPORT = "funktion_schnellimport"
 
 FUNKTIONEN = (
+    Funktion("funktion_alternativen", "Alternativpositionen",
+             "Alternativen zu einer Position (10A, 10B …) mit eigener Kalkulation, Vergleich und Übernahme; "
+             "Rechtsklick → Alternativen"),
     Funktion("funktion_blech", "Bleche und Kantteile",
              "Neue Position „Blech / Kantteil“, Blech-Richtpreis, Blech-Werkstoffe, Blechlaser und K-Faktoren",
              seiten=("e_blech", "blech_werkstoffe", "blechlaser", "blech_kfaktoren")),
