@@ -489,10 +489,13 @@ def trefferquote(db, kundennr, ohne_id=None):
     if not kundennr or not funktionen.an(funktionen.PREIS_HINWEISE, db):
         return None
     try:
-        zeilen = db.con.execute("SELECT id, vorgang, gewinn, vk_gewinn, versand, vk_netto FROM angebote WHERE kundennr=? AND "
-                                "COALESCE(ersetzt_durch, '') = '' AND id IS NOT ?", (str(kundennr), ohne_id)).fetchall()
+        zeilen = db.con.execute("SELECT id, nummer, staffel_bezug, vorgang, gewinn, vk_gewinn, versand, vk_netto FROM "
+                                "angebote WHERE kundennr=? AND COALESCE(ersetzt_durch, '') = '' AND id IS NOT ?",
+                                (str(kundennr), ohne_id)).fetchall()
     except Exception:
         return None
+    from .staffel_einzelangebot import ein_vorgang     # Hauptangebot + Stufen: ein Vorgang (C-2026-005 P6-G)
+    zeilen = ein_vorgang([dict(r) for r in zeilen])
     ja, nein, zu_teuer, abstand = [], [], 0, []
     for r in zeilen:
         v = r["vorgang"] or "Entwurf"
@@ -533,10 +536,12 @@ def trefferquote_gewinn(db, ohne_id=None):
     if not funktionen.an(funktionen.PREIS_HINWEISE, db):
         return []
     try:
-        zeilen = db.con.execute("SELECT id, vorgang, gewinn, vk_gewinn FROM angebote WHERE COALESCE(ersetzt_durch, '') "
-                                "= '' AND id IS NOT ? AND vorgang IN ('Beauftragt', 'Abgelehnt')", (ohne_id,)).fetchall()
+        zeilen = db.con.execute("SELECT id, nummer, staffel_bezug, vorgang, gewinn, vk_gewinn FROM angebote WHERE "
+                                "COALESCE(ersetzt_durch, '') = '' AND id IS NOT ?", (ohne_id,)).fetchall()
     except Exception:
         return []
+    from .staffel_einzelangebot import ein_vorgang     # Hauptangebot + Stufen: ein Vorgang (C-2026-005 P6-G)
+    zeilen = [z for z in ein_vorgang([dict(r) for r in zeilen]) if z.get("vorgang") in ("Beauftragt", "Abgelehnt")]
     je = {t: [0, 0] for _, t in absage.GEWINN_KLASSEN}
     for r in zeilen:
         g = absage.gewinn_wert(dict(gewinn=r["gewinn"], vk_gewinn=r["vk_gewinn"]))
@@ -684,9 +689,11 @@ def chancen_grund(zeilen, heute=None):
     from .absage import preisklasse
     from .cockpit import _vorgang, verlauf
     heute = heute or datetime.date.today()
+    from .staffel_einzelangebot import ein_vorgang
     eigene = [z for z in zeilen if not z.get("ersetzt_durch")]
-    ja = [z for z in eigene if _vorgang(z) == "Beauftragt"]
-    nein = [z for z in eigene if _vorgang(z) == "Abgelehnt"]
+    vorgaenge = ein_vorgang(eigene)         # Hauptangebot + Einzelangebote der Stufen: ein Vorgang (C-2026-005 P6-G)
+    ja = [z for z in vorgaenge if _vorgang(z) == "Beauftragt"]
+    nein = [z for z in vorgaenge if _vorgang(z) == "Abgelehnt"]
     if len(ja) + len(nein) < TREFFER_AB:
         return {}
     q0 = (len(ja) + 1) / (len(ja) + len(nein) + 2)

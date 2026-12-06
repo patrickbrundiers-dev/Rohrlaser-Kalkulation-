@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.675", "<b>Staffel als eigenständiges Angebot: Abschluss</b> (Patrick 06.12.2026, C-2026-005 P6-G): Auch "
+                "Trefferquote, Auftragschance und Verlustmuster lernen aus Vorgängen (Angebot und Stufen einmal). "
+                "Sicherung und Wiederherstellung behalten Einzelangebote samt Kennung; mit 20 Stufen bleibt der "
+                "Reiter Staffeln schnell [[staffel_einzelangebot]].",
+     "Staffeln: Lernen und Auswertungen je Vorgang, Abnahme P6"],
     ["0.9.674", "<b>Einzelangebote der Stufen im Blick</b> (Patrick 06.12.2026, C-2026-005 P6-F): Tabelle der "
                 "Stufen mit Spalten Einzelangebot und Status, Knöpfe <b>PDF der Stufe</b> und <b>E-Mail der Stufe …</b>. "
                 "In der Angebotsübersicht stehen …-S1, -S2 eingerückt unter ihrem Angebot (Filter <i>Ohne "

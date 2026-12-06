@@ -330,12 +330,17 @@ def nachkalk_hinweis(db, kopf, positionen, ohne_id=None):
 
 
 # ---------------------------------------------------------------------- I12 Verlustmuster
+def _ein_vorgang(zeilen):
+    from .staffel_einzelangebot import ein_vorgang      # Hauptangebot + Stufen: ein Vorgang (C-2026-005 P6-G)
+    return ein_vorgang(zeilen)
+
+
 def verlustmuster(db, heute=None):
     """Texte, wo auffällig oft verloren wird (letzte VERLUST_TAGE Tage, eigene Angebote)."""
     if not funktionen.an(funktionen.PREIS_HINWEISE, db):
         return []
     return _gemerkt(db, f"verlust{heute}", lambda: verlust_aus(
-        db.angebote(), db.angebot_werkstoffe(), {w: z.get("kategorie") for w, z in db.kontext().werkstoffe.items()},
+        _ein_vorgang(db.angebote()), db.angebot_werkstoffe(), {w: z.get("kategorie") for w, z in db.kontext().werkstoffe.items()},
         heute))
 
 

@@ -9398,7 +9398,8 @@ def kapitel_staffeln(i):
         "Beim Erstellen öffnet sich das Einzelangebot gleich optimiert.",
         "In der <b>Angebotsübersicht</b> stehen die Einzelangebote eingerückt („↳ 2026-00042-S1“) direkt unter "
         "ihrem Hauptangebot; der Filter <i>Ohne Staffel-Einzelangebote</i> blendet sie aus.",
-        "<b>Auswertungen</b> (Pipeline und Kennzahlen der Startseite, Monatsbericht, Kundenwert) zählen ein "
+        "<b>Auswertungen</b> (Pipeline und Kennzahlen der Startseite, Monatsbericht, Kundenwert, Trefferquote "
+        "des Kunden und je Gewinnhöhe, gelernte Auftragschance, Verlustmuster) zählen ein "
         "Hauptangebot mit seinen Einzelangeboten als <b>einen</b> Vorgang: beauftragt, sobald eine Stufe "
         "beauftragt ist, mit dem Netto der beauftragten Stufen; die Wiedervorlage bleibt je Angebot.")
     i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
