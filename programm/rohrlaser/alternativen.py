@@ -659,3 +659,31 @@ def pdf_einfuegen(ang, eintraege, hauptliste, k, kopf, einst, dezimal=","):
         ang["alternativen_fehlen"] = fehlen
     return n
 
+
+# ------------------------------------------------------------------ Was wäre wenn (P6, E9)
+def szenario(haupt, aenderungen, k=None):
+    """Ausführung nur im Speicher: Hauptposition mit den Änderungen {Feld: Wert}, rechnet im Austauschlauf an ihrer
+    Stelle (gleiche ID, keine Kennung). Anderes Außenmaß an einem STEP-Teil: „nur kalkuliert“ wie beim Erstellen."""
+    aenderungen = {f: w for f, w in (aenderungen or {}).items() if f not in ALT_FELDER and f not in _OHNE}
+    for f in aenderungen:
+        POSITIONEN.feld(f)
+    neu = dict(sauber(haupt), **aenderungen)
+    if "profil_id" in aenderungen and not _gleiches_aussenmass(haupt.get("profil_id"), aenderungen["profil_id"], k) \
+            and _txt(haupt.get("technik")):
+        neu["geometrie"] = "nur kalkuliert"
+    return neu
+
+
+def durchspielen(kopf, hauptliste, haupt, ausfuehrungen, k, tabellen, einst):
+    """Was wäre wenn (E9): jede Ausführung [(Titel, {Feld: Wert})] über denselben Austauschlauf wie eine gespeicherte
+    Alternative, nichts wird gespeichert. Ergebnis: Liste (Titel, Änderungen, Ergebnis) in derselben Reihenfolge,
+    vorneweg die Hauptposition selbst (Titel None)."""
+    out = [(None, {}, rechnen_alternative(kopf, hauptliste, haupt, k, tabellen, einst))]
+    for titel, aend in ausfuehrungen:
+        try:
+            e = rechnen_alternative(kopf, hauptliste, szenario(haupt, aend, k), k, tabellen, einst)
+        except (AlternativeFehler, KeyError, ValueError) as ex:
+            e = dict(fehler=str(ex))
+        out.append((titel or titel_vorschlag(haupt, dict(haupt, **aend), k) or "wie Hauptposition", aend, e))
+    return out
+

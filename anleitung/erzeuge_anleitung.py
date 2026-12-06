@@ -4021,7 +4021,8 @@ def kapitel_angebot(i):
                                "ändern, Zusatzarbeit für ganzen Satz, Als Satz zusammenfassen, Satz auflösen, Satz ↔ "
                                "Schweißbaugruppe, Alle Schweißbaugruppen nachrechnen, Baugruppe in anderes Angebot "
                                "kopieren"],
-        ["Alternativen", "Alternative erstellen, Alternativen anzeigen und vergleichen ([[alternativen]])"],
+        ["Alternativen", "Alternative erstellen, Alternativen anzeigen und vergleichen ([[alternativen]]), "
+                         "Ausführungen durchspielen ([[was_waere_wenn]])"],
         ["Reihenfolge", "Nach oben, Nach unten, An den Anfang, Ans Ende, Positionsnummern neu vergeben"],
         ["ganz unten", "Positionen löschen (Entf): eine oder zwei Positionen sofort, ab drei Positionen oder bei einem "
                        "ganzen Satz bzw. einer ganzen Baugruppe mit Rückfrage; danach immer Rückgängig (Strg+Z)"]],
@@ -4136,6 +4137,20 @@ def kapitel_angebot(i):
             "<i>In Auftrag übernehmen</i> erscheint ein Hinweis: der Auftrag enthält nur die Hauptpositionen.",
             "In einem verschickten, beauftragten oder abgelehnten Angebot rechnet das Fenster veraltete Alternativen "
             "nur für die Anzeige; die verschickte Fassung bleibt unverändert.")
+    i.abschnitt("Ausführungen durchspielen (was wäre wenn)", marke="was_waere_wenn")
+    i.text("Rechtsklick › <b>Alternativen</b> › <b>Ausführungen durchspielen (was wäre wenn) …</b> rechnet andere "
+           "Ausführungen einer Position nur zum Ansehen durch, ohne etwas zu speichern.", kurz=True)
+    i.genauer()
+    i.liste("Je Zeile eine Ausführung wie bei <i>Alternative erstellen</i> (Werkstoff, Abmessung, Oberfläche, "
+            "Stückzahl); <b>Weitere Ausführung</b> fügt Zeilen an, <b>Durchrechnen</b> zeigt darunter Preis je "
+            "Stück, Differenz zur Hauptposition in € und %, Selbstkosten je Stück und die Angebotssumme mit dieser "
+            "Ausführung. Die erste Ergebniszeile ist die Hauptposition, wie sie heute im Angebot steht.",
+            "Gerechnet wird genau wie bei einer gespeicherten Alternative: übernimmt man eine Zeile, hat die "
+            "Alternative denselben Preis.",
+            "<b>Markierte als Alternativen übernehmen</b> legt die markierten Zeilen (ohne Markierung alle) als "
+            "Alternativen 10A, 10B … an; Rückgängig (Strg+Z) nimmt sie wieder weg.",
+            "Eine andere Wandstärke an einem STEP-Teil rechnet hier mit den Konturen der Hauptposition; beim "
+            "Übernehmen über <i>Alternative erstellen</i> rechnet das Programm Enden und Konturen aus der STEP neu.")
     i.abschnitt("Alternativen im Angebots-PDF", marke="alternativen_pdf")
     i.text("Alternativen mit Status <i>offen</i> oder <i>ausgewählt</i> stehen im Angebot bei ihrer Hauptposition, "
            "mit eigenem Preis je Stück und dem Vermerk <i>Alternative – nicht in der Angebotssumme</i>. Abgelehnte, "

@@ -2984,6 +2984,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("Positionsnummern neu vergeben (10, 20, 30 …)", lambda: self.positionsnummern_vergeben(), ""),
                 ("Alternative erstellen …", lambda: self.alternativen(erstellen=True), ""),
                 ("Alternativen anzeigen und vergleichen …", lambda: self.alternativen(), ""),
+                ("Ausführungen durchspielen (was wäre wenn) …", lambda: self.was_waere_wenn(), ""),
                 ("Positionen löschen", self.positionen_loeschen, "Entf"))}
         self.pos_untermenues = {}
         for teil in positionsmenue.STRUKTUR:
@@ -7837,11 +7838,13 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 sichtbar = False
             elif text == "Zusatzarbeit hinzufügen":
                 sichtbar = bool(zeilen) and arten != {"baugruppe"}
-            elif text in ("Alternative erstellen …", "Alternativen anzeigen und vergleichen …"):     # C-2026-007
+            elif text in ("Alternative erstellen …", "Alternativen anzeigen und vergleichen …",
+                          "Ausführungen durchspielen (was wäre wenn) …"):     # C-2026-007
                 p1 = self.positionen[zeilen[0]] if len(zeilen) == 1 else None
                 sichtbar = p1 is not None and funktionen.an("funktion_alternativen", self.db) and (
                     alternativen.erlaubt(p1) is None and not self.fremd() and not self.db.nur_lesen
-                    if text == "Alternative erstellen …" else bool(self.alt_kennungen.get(p1.get("id"))))
+                    if text == "Alternative erstellen …" else alternativen.erlaubt(p1) is None
+                    if text.startswith("Ausführungen") else bool(self.alt_kennungen.get(p1.get("id"))))
             a.setVisible(sichtbar)
         for menue in self.pos_untermenues.values():        # Untermenü ohne passenden Eintrag: ganz weg (26.11.2026)
             menue.menuAction().setVisible(any(a.isVisible() for a in menue.actions() if not a.isSeparator()))
@@ -7876,6 +7879,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.f.meldung("Alternative erstellen: " + grund, fehler=True)
             return None
         return alternativen_dialog.fenster_oeffnen(self, p["id"], dialog=dialog, erstellen=erstellen)
+
+    def was_waere_wenn(self, zeile=None, dialog=None):
+        """Ausführungen der markierten Position durchspielen (C-2026-007 P6): nur im Speicher rechnen, markierte als
+        Alternativen übernehmen. dialog(d) bedient das Fenster statt exec (Tests)."""
+        from . import alternativen_dialog
+        zeilen = [zeile] if zeile is not None else self._markierte_zeilen()
+        if len(zeilen) != 1:
+            self.f.meldung("Ausführungen durchspielen: bitte genau eine Position markieren.", fehler=True)
+            return None
+        p = self.positionen[zeilen[0]]
+        grund = alternativen.erlaubt(p)
+        if grund:
+            self.f.meldung("Ausführungen durchspielen: " + grund, fehler=True)
+            return None
+        return alternativen_dialog.was_waere_wenn(self, p["id"], dialog=dialog)
 
     def wand_aendern(self, zeilen=None, wand=None, alle=False, ids=None, dialog=None):
         """Wandstärke der markierten Rohrlaserteile ändern (Patrick 31.10.2026, Plan 5a, wand_dialog.py): gleiche Form
