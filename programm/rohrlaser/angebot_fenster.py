@@ -950,6 +950,8 @@ class AngeboteSeite(QWidget):
                         self.f.meldung(t, fehler="nicht möglich" in t)
         from . import auslastung_austausch          # Schnittstelle zur Rohrlaser Auslastung (wirft nie)
         auslastung_austausch.abgleich(self.db, i)
+        if v == "Beauftragt":       # nach den Meldungen des Auftragsstarts, damit er nicht überdeckt wird (Codex #841)
+            self._alternativen_auswahl_melden(i)
         if (v == "Beauftragt" and not self.f.stumm and not self.db.nur_lesen and self.f.auftraege_an()
                 and self.db.einstellung("auftrag_nach_beauftragt") != "nein"):
             from . import auftraege
@@ -968,7 +970,22 @@ class AngeboteSeite(QWidget):
             self.f.meldung(f"Nur beauftragte Angebote lassen sich übernehmen (nicht beauftragt: {', '.join(nicht)}).",
                            fehler=True)
             return None
+        for i in ids:
+            self._alternativen_auswahl_melden(i)
         return self.f.in_auftrag_uebernehmen(ids, dialog)
+
+    def _alternativen_auswahl_melden(self, angebot_id):
+        """C-2026-007 P4: Auftrag aus einem Angebot mit ausgewählter, aber nicht übernommener Alternative – der
+        Auftrag enthält nur die Hauptpositionen, darum ein deutlicher Hinweis (nichts wird still getauscht)."""
+        if not funktionen.an("funktion_alternativen", self.db):
+            return ""
+        try:
+            t = alternativen.auswahl_hinweis(self.db, angebot_id)
+        except Exception:           # noqa: BLE001 – Hinweis nie wichtiger als der Auftrag
+            return ""
+        if t:
+            self.f.meldung(f"Angebot {(self.db.angebot(angebot_id) or {}).get('nummer')}: {t}.", fehler=True)
+        return t
 
     def nachfassen(self, angebot_id=None, dialog=None):
         """Nachfassen beim Kunden vermerken (Plan A9, nachfassen_dialog)."""
@@ -3013,6 +3030,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("Positionsnummern neu vergeben (10, 20, 30 …)", lambda: self.positionsnummern_vergeben(), ""),
                 ("Alternative erstellen …", lambda: self.alternativen(erstellen=True), ""),
                 ("Alternativen anzeigen und vergleichen …", lambda: self.alternativen(), ""),
+                ("Ausführungen durchspielen (was wäre wenn) …", lambda: self.was_waere_wenn(), ""),
                 ("Positionen löschen", self.positionen_loeschen, "Entf"))}
         self.pos_untermenues = {}
         for teil in positionsmenue.STRUKTUR:
@@ -4942,7 +4960,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("Material", self._material_punkte, ()), ("Bestellpreis", self._bestellpreis_punkte, ()),
                 ("Spiegelteile", self._spiegel_punkte, ()), ("Kalkulation mehr", self._kalk_mehr_punkte, (zeilen,)),
                 ("Angebot mehr", self._angebot_mehr_punkte, (zeilen, summen)),
-                ("Maschine je Position", self._maschine_punkte, ()), ("Verbinder", self._verbinder_punkte, ())):
+                ("Maschine je Position", self._maschine_punkte, ()), ("Verbinder", self._verbinder_punkte, ()),
+                ("Alternativen", self._alternativen_punkte, ())):
             plaus += teil(name, fn, *args)
         mindestmarge = self.db.einstellung("mindestmarge") or 0
         with tempo.abschnitt("Check: Punkte zusammenstellen", FEIN):
@@ -4986,6 +5005,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 out.append(("HINWEIS", f"Abweichende Maschine {m} für Pos. {', '.join(nrn[:8])}"
                             f"{' …' if len(nrn) > 8 else ''}: eigene Stangen, Schneiddaten und Stundensätze, "
                             f"Rüsten Maschine einmal mehr", "kalkulation"))
+        return out
+
+    def _alternativen_punkte(self):
+        """C-2026-007 P4: ausgewählte, aber nicht übernommene Alternativen als HINWEIS an ihrer Hauptposition."""
+        if not funktionen.an("funktion_alternativen", self.db):    # Funktion aus = unsichtbar (Codex #841)
+            return []
+        if not getattr(self, "alt_kennungen", None) or not any(
+                s == alternativen.AUSGEWAEHLT for ka in self.alt_kennungen.values() for _, s in ka):
+            return []
+        out = []
+        for a, h in alternativen.ausgewaehlt_offen(alternativen.alle(self.db, self.id)):
+            i = next((r for r, p in enumerate(self.positionen) if p.get("id") == h.get("id")), None)
+            out.append(("HINWEIS", f"Alternative {alternativen.nummer(a)} ist ausgewählt, aber nicht übernommen: "
+                        f"Summe und Schnittplan rechnen mit Pos. {alternativen.nummer(h)} (Rechtsklick › Alternativen "
+                        "› Als Hauptposition übernehmen)", i))
         return out
 
     def _verbinder_punkte(self):
@@ -7850,11 +7884,13 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 sichtbar = False
             elif text == "Zusatzarbeit hinzufügen":
                 sichtbar = bool(zeilen) and arten != {"baugruppe"}
-            elif text in ("Alternative erstellen …", "Alternativen anzeigen und vergleichen …"):     # C-2026-007
+            elif text in ("Alternative erstellen …", "Alternativen anzeigen und vergleichen …",
+                          "Ausführungen durchspielen (was wäre wenn) …"):     # C-2026-007
                 p1 = self.positionen[zeilen[0]] if len(zeilen) == 1 else None
                 sichtbar = p1 is not None and funktionen.an("funktion_alternativen", self.db) and (
                     alternativen.erlaubt(p1) is None and not self.fremd() and not self.db.nur_lesen
-                    if text == "Alternative erstellen …" else bool(self.alt_kennungen.get(p1.get("id"))))
+                    if text == "Alternative erstellen …" else alternativen.erlaubt(p1) is None
+                    if text.startswith("Ausführungen") else bool(self.alt_kennungen.get(p1.get("id"))))
             a.setVisible(sichtbar)
         for menue in self.pos_untermenues.values():        # Untermenü ohne passenden Eintrag: ganz weg (26.11.2026)
             menue.menuAction().setVisible(any(a.isVisible() for a in menue.actions() if not a.isSeparator()))
@@ -7889,6 +7925,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.f.meldung("Alternative erstellen: " + grund, fehler=True)
             return None
         return alternativen_dialog.fenster_oeffnen(self, p["id"], dialog=dialog, erstellen=erstellen)
+
+    def was_waere_wenn(self, zeile=None, dialog=None):
+        """Ausführungen der markierten Position durchspielen (C-2026-007 P6): nur im Speicher rechnen, markierte als
+        Alternativen übernehmen. dialog(d) bedient das Fenster statt exec (Tests)."""
+        from . import alternativen_dialog
+        zeilen = [zeile] if zeile is not None else self._markierte_zeilen()
+        if len(zeilen) != 1:
+            self.f.meldung("Ausführungen durchspielen: bitte genau eine Position markieren.", fehler=True)
+            return None
+        p = self.positionen[zeilen[0]]
+        grund = alternativen.erlaubt(p)
+        if grund:
+            self.f.meldung("Ausführungen durchspielen: " + grund, fehler=True)
+            return None
+        return alternativen_dialog.was_waere_wenn(self, p["id"], dialog=dialog)
 
     def wand_aendern(self, zeilen=None, wand=None, alle=False, ids=None, dialog=None):
         """Wandstärke der markierten Rohrlaserteile ändern (Patrick 31.10.2026, Plan 5a, wand_dialog.py): gleiche Form
