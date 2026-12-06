@@ -101,6 +101,10 @@ ziel = tmp / "angebot_en.pdf"
 pdf.angebot_pdf(str(ziel), dict(s.kopf, **{englisch.FELD: "ja"}), en, s.einst)
 t = text(ziel)
 assert "not included in the quotation total" in t, t[:1500]
+de_alt = [a for z in s.angebot_daten()["zeilen"] for a in z.get("alternativen") or ()]
+en_alt = [a for z in en["zeilen"] for a in z.get("alternativen") or ()]
+assert en_alt and all(e["text"] == englisch.text(d["text"]) and e["kurz"] == englisch.text(d["kurz"])
+                      for d, e in zip(de_alt, en_alt)), "Texte der Alternativen übersetzt (Codex #845)"
 ok("P7 englisches Angebot: Alternative – not included in the quotation total")
 
 # --- P6 Angebotsakte
