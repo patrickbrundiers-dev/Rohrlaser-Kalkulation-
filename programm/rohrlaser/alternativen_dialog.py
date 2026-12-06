@@ -586,6 +586,7 @@ class WasWaereWennFenster(QDialog):
     def rechnen(self):
         s = self.s
         ausf = self.tabelle.alle()
+        self.gerechnet = ausf       # Übernehmen nur mit genau diesen Ausführungen (Codex-Befund #846)
         self.ergebnisse = alt.durchspielen(s.db.angebot(s.id), self.haupt_liste, self.haupt, ausf, s.k, s.tabellen,
                                            s.einst)
         basis = self.ergebnisse[0][2]
@@ -606,6 +607,14 @@ class WasWaereWennFenster(QDialog):
         """Markierte Ausführungen (Zeilen der oberen Tabelle; ohne Markierung alle) als Alternativen speichern.
         Ergebnis: IDs der neuen Alternativen."""
         s = self.s
+        if not funktionen.an("funktion_alternativen", s.db) or s.db.nur_lesen:
+            self.k_uebernehmen.setEnabled(False)        # inzwischen abgeschaltet (Codex-Befund #846)
+            return []
+        if getattr(self, "gerechnet", None) != self.tabelle.alle():
+            self.k_uebernehmen.setEnabled(False)
+            s.f.meldung("Ausführungen geändert: bitte erst „Durchrechnen“, dann übernehmen (Preise passen sonst nicht).",
+                        fehler=True)
+            return []
         if zeilen is None:
             zeilen = sorted({i.row() for i in self.tabelle.selectedIndexes()}) or list(range(self.tabelle.rowCount()))
         neu = []

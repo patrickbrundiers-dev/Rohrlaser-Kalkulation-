@@ -67,6 +67,15 @@ def bedienen(d):
         assert len(erg) == 4 and d.ergebnis.rowCount() == 4
         assert db.angebot_stand(aid) == vorher, "Durchrechnen speichert nichts"
         fenster["erg"] = erg
+        # nach dem Rechnen geändert: Übernehmen erst nach erneutem Durchrechnen (Codex-Befund #846)
+        alt_wert = t.cellWidget(2, 4).value()
+        t.cellWidget(2, 4).setValue(alt_wert + 1)
+        assert d.uebernehmen() == [] and len(alt.alle(db, aid)) == n_vorher
+        t.cellWidget(2, 4).setValue(alt_wert)
+        # Funktion an einem anderen Platz abgeschaltet: nichts wird gespeichert
+        db.einstellung_setzen("funktion_alternativen", "nein")
+        assert d.uebernehmen() == [] and len(alt.alle(db, aid)) == n_vorher
+        db.einstellung_setzen("funktion_alternativen", "ja")
         d.tabelle.clearSelection()
         d.tabelle.selectRow(0)
         d.tabelle.selectRow(1)
@@ -74,6 +83,7 @@ def bedienen(d):
     return QDialog.DialogCode.Rejected
 
 
+n_vorher = len(alt.alle(db, aid))
 s.pos_ansicht.selectRow(z10)
 s.was_waere_wenn(dialog=bedienen)
 erg = fenster["erg"]
