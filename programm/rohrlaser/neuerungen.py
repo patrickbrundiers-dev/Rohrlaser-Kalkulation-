@@ -21,18 +21,40 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.666", "<b>Staffeln als vollständige Einzelangebote, Teil 5 (Fracht je Stufe)</b>: Im Reiter "
+    ["0.9.669", "<b>Staffeln als vollständige Einzelangebote, Teil 5 (Fracht je Stufe)</b>: Im Reiter "
                 "Angebotsdaten der Stufe stehen jetzt Frachtart, Verteilung und Ziel (PLZ, Land, Entfernung). Mit "
                 "einem anderen Ziel hält „Fracht der Stufe berechnen“ Zone, Tarif und Tarifkopie für Ziel und Menge "
                 "der Stufe fest, über denselben Frachtweg wie das Angebot. Ohne diese Berechnung zeigt die Stufe einen "
                 "Fehler statt still mit dem Ziel des Hauptangebots zu rechnen ([[staffel_angebotsdaten]]).",
      "Staffeln Teil 5: Fracht je Stufe mit eigenem Ziel."],
-    ["0.9.665", "<b>Staffeln als vollständige Einzelangebote, Teil 4 (Rechnung)</b>: Jede Stufe rechnet mit allen "
+    ["0.9.668", "<b>Staffeln als vollständige Einzelangebote, Teil 4 (Rechnung)</b>: Jede Stufe rechnet mit allen "
                 "eigenen Angaben (Gewinn, Zuschläge, Rüsten, Maschine, Stangenlänge, Rabatt, Mindestwert, Skonto …) "
                 "genau wie ein Angebot mit denselben Werten. Neu: Im Reiter Angebotsdaten der Stufe lassen sich die "
                 "allgemeinen Zusatzarbeiten des Hauptangebots für das Einzelangebot an- und abwählen; die Summenzeile "
                 "nennt das Einzelangebot mit Zusatzarbeiten ([[staffel_angebotsdaten]]).",
      "Staffeln Teil 4: Stufe rechnet wie ein Angebot; allgemeine Zusatzarbeiten je Stufe wählbar."],
+    ["0.9.667", "<b>Staffeln: feste Nummer je Stufe</b> (Patrick 06.12.2026, C-2026-005 P6-A): jede Stufe kann eine "
+                "feste Kennung <i>S1</i>, <i>S2</i> … bekommen (Grundlage für das Einzelangebot 2026-00042-S2). Die "
+                "Kennung wird sicher vergeben, auch wenn mehrere Plätze gleichzeitig arbeiten, bleibt beim Umsortieren "
+                "fest und wird nach dem Löschen einer Stufe nie wieder vergeben. Auch die laufende Nummer neuer Stufen "
+                "ist jetzt gegen gleichzeitiges Anlegen gesichert. Datenbank Schema 113 (nur neue Spalte und Index).",
+     "Staffeln: feste, sicher vergebene Kennung S1, S2 … je Stufe (Schema 113)"],
+    ["0.9.666", "<b>Alternativpositionen 10A, 10B …</b> (Patrick 05.12.2026, C-2026-007 Pakete 2 und 3): Rechtsklick "
+                "auf eine Position › <i>Alternativen</i> › <i>Alternative erstellen …</i> legt eine oder mehrere andere "
+                "Ausführungen an (Werkstoff, Abmessung/Wandstärke, Oberfläche, Stückzahl), jede mit eigener "
+                "Kalkulation und nie in der Angebotssumme. Die Spalte Pos. zeigt <i>10 +A,B</i>. Das Fenster "
+                "<i>Alternativen</i> zeigt Preis je Stück, Differenz in € und % und die Angebotssumme mit der "
+                "Alternative, der Reiter <i>Vergleich</i> stellt Hauptposition und Alternativen mit Material-, "
+                "Fertigungs- und Selbstkosten nebeneinander. Bearbeiten (mit Protokoll), Status, duplizieren, als "
+                "Hauptposition übernehmen (bei verschicktem Angebot als neue Fassung), in eigenständige Position "
+                "umwandeln und löschen [[alternativen]]",
+     "Alternativpositionen erstellen, vergleichen und übernehmen (Rechtsklick › Alternativen)"],
+    ["0.9.665", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
+                "zu einer Position Alternativen 10A, 10B … speichern, jede als vollständige Kopie mit eigener "
+                "Kalkulation. Eine Alternative rechnet genau so, als hätte der Kunde sie statt der Hauptposition "
+                "gewählt, zählt aber nie in Schnittplan und Angebotssumme; Auftrag, Material und Auswertungen sehen "
+                "nur die Hauptpositionen. Bedienung, Vergleich und PDF folgen in den nächsten Versionen.",
+     "Alternativpositionen: Datenmodell und Rechenweg (Bedienung folgt)"],
     ["0.9.664", "<b>Staffeln als vollständige Einzelangebote, Teil 3 (Angebotsdaten je Stufe)</b>: Das Fenster einer "
                 "Stufe hat den neuen Reiter <b>Angebotsdaten</b> mit Lieferzeit, Projekt, Zeichen, Sprache, "
                 "Ansprechpartner, Lieferadresse, Zahlungsziel, Rabatt, Mindestauftragswert, Maschine, Stangenlänge, "

@@ -59,7 +59,7 @@ from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VO
                          beispieldaten, kategorie_raten, kontext_aus, OFFENE_PROFILE, ALTE_BEISPIEL_WERKSTOFFE)
 db_verbindung.zaehler = diagnose.db_zugriff        # Diagnose: Datenbank-Anweisungen zählen (Stabilität 18.11.2026)
 
-SCHEMA_VERSION = 111    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
+SCHEMA_VERSION = 113    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
                         # 16: Frachtkosten (Tabellen fracht_*, Historie)
                         # 17: Zukaufartikel (neue Tabellen zukauf_*, Spalte positionen.zukauf)
                         # 18: festgeschriebene Materialpreise und Schneiddaten je Angebot (Spalte angebote.preisbasis)
@@ -246,6 +246,12 @@ SCHEMA_VERSION = 111    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         # 111: Staffel als Einzelangebot (04.12.2026, C-2026-005 P1): staffel_stufen.kopf (JSON der
                         #      übrigen Angebotswerte der Stufe), kopf_vorlage, kennung, status, versand, geaendert;
                         #      nur neue Spalten, leer = wie bisher (Stufen rechnen unverändert)
+                        # 112: Alternativpositionen (05.12.2026, C-2026-007 P1): positionen.alt_gruppe, alt_kennung,
+                        #      alt_status, alt_titel, alt_protokoll, alt_ergebnis; nur neue Spalten, leer = wie bisher.
+                        #      Die Nummer verhindert, dass ältere Programme Alternativen als Positionen rechnen.
+                        # 113: Staffel als eigenständiges Angebot (06.12.2026, C-2026-005 P6-A): angebote.staffel_bezug
+                        #      (JSON: Hauptangebot {"kennung_hoch": n} bzw. Einzelangebot {"haupt_nummer", "kennung", …});
+                        #      eindeutiger Index staffel_stufen(angebot_id, kennung); nur additiv, leer = wie bisher
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)
 UMBENANNT_SPALTEN = (("positionen", "auftrag_id", "angebot_id"), ("step_protokoll", "auftrag_id", "angebot_id"),
@@ -703,6 +709,8 @@ class Datenbank:
                 self.con.execute("UPDATE angebote SET vorgang='Verschickt' WHERE preisbasis IS NOT NULL")
             if "versand" not in set(db_verbindung.spalten(self.con, "angebote")):
                 self.con.execute("ALTER TABLE angebote ADD COLUMN versand TEXT")
+            if "staffel_bezug" not in set(db_verbindung.spalten(self.con, "angebote")):
+                self.con.execute("ALTER TABLE angebote ADD COLUMN staffel_bezug TEXT")   # vor Schema 113: leer
             if "naht_stangen" not in set(db_verbindung.spalten(self.con, "angebote")):
                 self.con.execute("ALTER TABLE angebote ADD COLUMN naht_stangen TEXT")    # vor Schema 40: leer
             if "radien" not in set(db_verbindung.spalten(self.con, "angebote")):
@@ -745,6 +753,14 @@ class Datenbank:
                 for f in felder:                       # neue Felder späterer Versionen
                     if f.name not in vorhanden:
                         self.con.execute(f'ALTER TABLE "{tabelle}" ADD COLUMN "{f.name}" {SQL_ART.get(f.art, "TEXT")}')
+            # Kennung S1, S2 … der Stufe je Hauptangebot eindeutig (C-2026-005 P6-A, Schema 113); leer beliebig oft.
+            # Ältere Dateien kennen keine vergebene Kennung; doppelte (nur von Hand möglich) bleiben bei der ersten Stufe.
+            if 0 < version < 113:
+                self.con.execute("UPDATE staffel_stufen SET kennung=NULL WHERE COALESCE(kennung, '') <> '' AND id NOT IN "
+                                 "(SELECT MIN(id) FROM staffel_stufen WHERE COALESCE(kennung, '') <> '' "
+                                 "GROUP BY angebot_id, kennung)")
+            self.con.execute("CREATE UNIQUE INDEX IF NOT EXISTS staffel_stufen_kennung ON staffel_stufen "
+                             "(angebot_id, kennung) WHERE kennung IS NOT NULL AND kennung <> ''")
             for t in ALLE_TABELLEN:                    # nach den neuen Spalten: Schlüssel können sie enthalten
                 if not t.schluessel:
                     continue
@@ -2897,7 +2913,7 @@ class Datenbank:
                "a.nachkalkulation IS NOT NULL AS nachkalkuliert, a.nachkalkulation AS _nk, a.vk_netto, a.vk_gewinn, a.gewinn, a.kundenreferenz, a.stand, a.vorgang, a.vk_am, a.bearbeiter, a.fremd, a.ersetzt_durch, a.auftragsnr, a.liefertermin, a.liefertermin_frei_haus, a.versand AS _versand, a.zusatz AS _zusatz, "
                + ("(a.datum >= ? OR a.geaendert >= ?) AS _im_zeitraum, a.palettenschein AS _schein, " if zeitraum else "")
                + "COUNT(p.id) AS positionen, COALESCE(SUM(p.stueck), 0) AS teile FROM angebote a "
-               "LEFT JOIN positionen p ON p.angebot_id = a.id")
+               "LEFT JOIN positionen p ON p.angebot_id = a.id AND p.alt_kennung IS NULL")  # ohne Alternativen (C-2026-007)
         werte = [seit, seit] if zeitraum else []
         if suche:
             # ohne Groß-/Kleinschreibung (Patrick 20.11.2026; LIKE unterscheidet sie in PostgreSQL)
@@ -2975,6 +2991,9 @@ class Datenbank:
         a["radien"] = json.loads(a["radien"]) if a.get("radien") else None
         a["rohrarten"] = json.loads(a["rohrarten"]) if a.get("rohrarten") else None
         a["versand"] = json.loads(a["versand"]) if a.get("versand") else []
+        if "staffel_bezug" in a:            # C-2026-005 P6-A (Schema 113)
+            from .staffeln import bezug_lesen
+            a["staffel_bezug"] = bezug_lesen(a["staffel_bezug"])
         try:
             a["zusatz"] = json.loads(a["zusatz"]) if a.get("zusatz") else {}
         except ValueError:
@@ -3138,7 +3157,7 @@ class Datenbank:
                 self.zusatz_setzen(neu, schl, a["zusatz"][schl])
         netze = self.netze(angebot_id)
         ids = {}
-        for p in self.positionen(angebot_id):
+        for p in self.positionen(angebot_id, mit_alternativen=True):    # Alternativen gehören zur Kopie/Fassung
             i = self.position_neu(neu, p)
             ids[p["id"]] = i
             if p["id"] in netze:
@@ -3350,7 +3369,7 @@ class Datenbank:
         """{Angebot-ID: {Werkstoff-ID}} der Positionen aller Angebote (Auswertung je Werkstoff-Kategorie)."""
         out = {}
         for r in self.con.execute("SELECT DISTINCT angebot_id, werkstoff_id FROM positionen "
-                                  "WHERE werkstoff_id IS NOT NULL AND werkstoff_id != ''"):
+                                  "WHERE werkstoff_id IS NOT NULL AND werkstoff_id != '' AND alt_kennung IS NULL"):
             out.setdefault(r[0], set()).add(r[1])
         return out
 
@@ -3372,7 +3391,7 @@ class Datenbank:
         """{Angebot-ID: [Position mit art, profil_id, laenge, stueck, Konturzahlen]} aller Angebote (vertrieb.merkmale)."""
         out = {}
         for r in self.con.execute("SELECT angebot_id, art, profil_id, laenge, stueck, klein_n, mittel_n, gross_n "
-                                  "FROM positionen"):
+                                  "FROM positionen WHERE alt_kennung IS NULL"):
             out.setdefault(r[0], []).append(dict(art=r[1], profil_id=r[2], laenge=r[3], stueck=r[4], klein_n=r[5],
                                                  mittel_n=r[6], gross_n=r[7]))
         return out
@@ -3502,12 +3521,63 @@ class Datenbank:
             werte["kopf"] = kopf_werte_text(werte["kopf"])
         if isinstance(werte.get("meterpreise"), dict):
             werte["meterpreise"] = json.dumps(werte["meterpreise"], ensure_ascii=False)
-        nr = self.con.execute("SELECT COALESCE(MAX(nr), 0) + 1 FROM staffel_stufen WHERE angebot_id=?",
-                              (angebot_id,)).fetchone()[0]
         with self.con:
+            # Nummer der Stufe unter Sperre des Angebots (C-2026-005 P6-A): zwei Plätze, die gleichzeitig eine Stufe
+            # anlegen, bekamen sonst dieselbe Nummer (MAX + 1 außerhalb der Transaktion)
+            self._angebot_sperren(angebot_id)
+            nr = self.con.execute("SELECT COALESCE(MAX(nr), 0) + 1 FROM staffel_stufen WHERE angebot_id=?",
+                                  (angebot_id,)).fetchone()[0]
             return self.con.execute(f'INSERT INTO staffel_stufen (angebot_id, nr, {", ".join(chr(34) + n + chr(34) for n in werte)}) '
                                     f'VALUES (?, ?, {", ".join("?" * len(werte))})',
                                     [angebot_id, nr] + list(werte.values())).lastrowid
+
+    def _angebot_sperren(self, angebot_id):
+        """Zeile des Angebots bis zum Ende der laufenden Transaktion sperren (PostgreSQL FOR UPDATE; SQLite sperrt
+        beim Schreiben die ganze Datei). Für Nummern, die aus MAX + 1 entstehen."""
+        if not db_verbindung.ist_sqlite(self.con):
+            self.con.execute("SELECT id FROM angebote WHERE id=? FOR UPDATE", (angebot_id,))
+
+    @schreibt
+    def staffel_kennung_vergeben(self, stufe_id):
+        """Feste Kennung der Stufe 'S1', 'S2' … je Hauptangebot (C-2026-005 P6-A, Nummer 2026-00042-S2 des
+        Einzelangebots). Hat die Stufe schon eine, bleibt sie. Sonst höchste je vergebene + 1, in einer Transaktion
+        unter Sperre des Hauptangebots: auch nach Umsortieren oder Löschen von Stufen wird keine Kennung zweimal
+        vergeben (Zähler angebote.staffel_bezug.kennung_hoch, dazu vorhandene Kennungen und Einzelangebote).
+        Ergebnis: Kennung. Gelöschte Stufe: AenderungsKonflikt."""
+        from . import staffeln
+        for versuch in range(5):
+            try:
+                with self.con:
+                    r = self.con.execute("SELECT angebot_id, kennung FROM staffel_stufen WHERE id=?",
+                                         (stufe_id,)).fetchone()
+                    if r is None:
+                        raise AenderungsKonflikt("staffel_stufen", stufe_id, "kennung", None, None, geloescht=True)
+                    if r[1]:
+                        return r[1]
+                    angebot_id = r[0]
+                    self._angebot_sperren(angebot_id)
+                    a = self.con.execute("SELECT nummer, staffel_bezug FROM angebote WHERE id=?",
+                                         (angebot_id,)).fetchone()
+                    bezug = staffeln.bezug_lesen(a[1])
+                    hoch = int(bezug.get("kennung_hoch") or 0)
+                    for (k,) in self.con.execute("SELECT kennung FROM staffel_stufen WHERE angebot_id=? AND "
+                                                 "COALESCE(kennung, '') <> ''", (angebot_id,)):
+                        hoch = max(hoch, staffeln.kennung_zahl(k))
+                    if a[0]:            # Einzelangebote, deren Stufe es nicht mehr gibt
+                        for (nr,) in self.con.execute("SELECT nummer FROM angebote WHERE nummer LIKE ?",
+                                                      (staffeln.nummer_der_stufe(a[0], "S") + "%",)):
+                            hoch = max(hoch, staffeln.kennung_zahl(str(nr)[len(a[0]) + 1:].split("-")[0]))
+                    kennung = staffeln.kennung_text(hoch + 1)
+                    self.con.execute("UPDATE staffel_stufen SET kennung=?, geaendert=? WHERE id=?",
+                                     (kennung, self._jetzt(), stufe_id))
+                    self.con.execute("UPDATE angebote SET staffel_bezug=? WHERE id=?",
+                                     (json.dumps(dict(bezug, kennung_hoch=hoch + 1), ensure_ascii=False), angebot_id))
+                return kennung
+            except sqlite3.IntegrityError:
+                # gleichzeitig vergeben (nur ohne Sperre denkbar, z. B. SQLite-Datei an zwei Fenstern): neu lesen
+                if versuch == 4:
+                    raise
+        return None
 
     @schreibt
     def staffel_stufe_aendern(self, stufe_id, feld, wert, version=None, erwartet=_OHNE):
@@ -3607,11 +3677,15 @@ class Datenbank:
             self.con.executemany("DELETE FROM staffeln WHERE id=?", [(i,) for i in ids])
 
     @liest
-    def positionen(self, angebot_id):
+    def positionen(self, angebot_id, mit_alternativen=False):
         """Positionen eines Angebots. Text in einem Zahlenfeld (aus einer geänderten oder fremden Datei) wird als
-        leer gelesen, damit die Rechnung nicht abbricht; der Status meldet den fehlenden Wert."""
-        out = [dict(r) for r in self.con.execute("SELECT * FROM positionen WHERE angebot_id=? ORDER BY nr, id",
-                                                 (angebot_id,))]
+        leer gelesen, damit die Rechnung nicht abbricht; der Status meldet den fehlenden Wert.
+        Alternativpositionen (C-2026-007) nur mit mit_alternativen=True (Angebotsfenster, Ausgabe, Kopie/Fassung,
+        Supportpaket): alle anderen Leser (Auftrag, Fertigung, Material, Statistik …) sehen nur Hauptpositionen, und
+        der Index der Liste passt zum gespeicherten Schnittplan."""
+        sql = "SELECT * FROM positionen WHERE angebot_id=?" + ("" if mit_alternativen else
+                                                               " AND alt_kennung IS NULL")
+        out = [dict(r) for r in self.con.execute(sql + " ORDER BY nr, id", (angebot_id,))]
         for p in out:
             p.pop("uid", None)              # Kennung für den Abgleich (teilen.py), nicht für die Anzeige
             zahlen_bereinigen(p)
@@ -3680,6 +3754,69 @@ class Datenbank:
                                  (ergebnis_packen(json.dumps(ergebnis, ensure_ascii=False)) if ergebnis else None,
                                   angebot_id))
             self.con.execute("UPDATE angebote SET geaendert=? WHERE id=?", (self._jetzt(), angebot_id))
+
+    @schreibt
+    def position_felder(self, position_id, werte):
+        """Mehrere Felder einer Position in einer Transaktion setzen (Alternativpositionen: Änderung + Protokoll).
+        Gibt nichts zurück."""
+        for feld, wert in werte.items():
+            POSITIONEN.feld(feld)
+            _zahl_pruefen(feld, wert)
+        with self.con:
+            for feld, wert in werte.items():
+                if isinstance(wert, float) and math.isnan(wert):
+                    wert = None
+                self.con.execute(f'UPDATE positionen SET "{feld}"=? WHERE id=?',
+                                 (wert, position_id))
+            self.con.execute("UPDATE angebote SET geaendert=? WHERE id=(SELECT angebot_id FROM positionen WHERE id=?)",
+                             (self._jetzt(), position_id))
+
+    @schreibt
+    def alternative_anlegen(self, quelle_id, werte):
+        """Alternativposition (C-2026-007) als vollständige Kopie der Position quelle_id (Hauptposition oder eine
+        Alternative zum Duplizieren) samt 3D-Netz anlegen, alles in einer Transaktion. werte: Felder, die die Kopie
+        anders bekommt (mindestens alt_gruppe, alt_kennung). Trägt die Hauptposition noch keine Gruppe, bekommt sie
+        werte['alt_gruppe']. Ergebnis: ID der neuen Position."""
+        q = self.con.execute("SELECT * FROM positionen WHERE id=?", (quelle_id,)).fetchone()
+        if q is None:
+            raise KeyError(quelle_id)
+        q = dict(q)
+        neu = {f.name: q.get(f.name) for f in POSITIONEN.felder if q.get(f.name) is not None}
+        neu.update(werte)
+        neu = {f: w for f, w in neu.items() if w is not None and f not in ("angebot_id", "nr")
+               and not (isinstance(w, float) and math.isnan(w))}
+        for feld, wert in neu.items():
+            _zahl_pruefen(feld, wert)
+        # eine Transaktion ohne position_neu: dessen eigenes „with self.con“ würde schon vor dem Netz festschreiben
+        with self.con:
+            self.con.execute("UPDATE angebote SET geaendert=? WHERE id=?", (self._jetzt(), q["angebot_id"]))
+            if not q.get("alt_kennung") and not q.get("alt_gruppe"):
+                self.con.execute("UPDATE positionen SET alt_gruppe=? WHERE id=?",
+                                 (werte["alt_gruppe"], quelle_id))
+            nr = self.con.execute("SELECT COALESCE(MAX(nr), 0) + 1 FROM positionen WHERE angebot_id=?",
+                                  (q["angebot_id"],)).fetchone()[0]
+            namen = ["angebot_id", "nr"] + list(neu)
+            i = self.con.execute(f'INSERT INTO positionen ({", ".join(chr(34) + n + chr(34) for n in namen)}) '
+                                 f'VALUES ({", ".join("?" * len(namen))})',
+                                 [q["angebot_id"], nr] + list(neu.values())).lastrowid
+            self.con.execute("INSERT INTO netze (position_id, daten) SELECT ?, daten FROM netze WHERE position_id=?",
+                             (i, quelle_id))
+        return i
+
+    @schreibt
+    def alternative_tauschen(self, alt_id, haupt_id, kennung_alt):
+        """Alternative alt_id wird Hauptposition (Positionsnummer und Platz der bisherigen), die bisherige Hauptposition
+        haupt_id bleibt in der Gruppe als Alternative kennung_alt mit Status „ersetzt“ (C-2026-007, E5). Eine
+        Transaktion."""
+        with self.con:
+            a = dict(self.con.execute("SELECT pos, nr FROM positionen WHERE id=?", (alt_id,)).fetchone())
+            h = dict(self.con.execute("SELECT pos, nr FROM positionen WHERE id=?", (haupt_id,)).fetchone())
+            self.con.execute("UPDATE positionen SET alt_kennung=NULL, alt_status=NULL, pos=?, nr=? "
+                             "WHERE id=?", (h["pos"], h["nr"], alt_id))
+            self.con.execute("UPDATE positionen SET alt_kennung=?, alt_status='ersetzt', nr=? "
+                             "WHERE id=?", (kennung_alt, a["nr"], haupt_id))
+            self.con.execute("UPDATE angebote SET geaendert=? WHERE id=(SELECT angebot_id FROM positionen WHERE id=?)",
+                             (self._jetzt(), alt_id))
 
     @schreibt
     def positionen_loeschen(self, ids):

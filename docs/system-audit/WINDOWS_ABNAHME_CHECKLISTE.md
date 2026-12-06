@@ -27,6 +27,19 @@ fertigen `.exe` und dem mitgelieferten PostgreSQL (`werkzeuge/server_befehle_pro
 | L4 | 3–5 echte Arbeitsplätze gleichzeitig: Angebot öffnen, ändern, speichern; Anfragen abrufen | keine Wartezeit über 2 s, keine Fehlermeldung; `--server sitzungen` zeigt alle | |
 | L5 | während L4 einen Arbeitsplatz hart vom Netz nehmen | übrige arbeiten weiter; der getrennte Platz wechselt in Lesemodus bzw. Notbetrieb | |
 
+## Arbeitsplatz (A-2026-010, Befunde A9-09 und A9-14)
+
+Was der Linux-Container der CI nicht nachweisen kann (Windows-Dateisystem, Qt unter Windows, echtes Netz).
+
+| Nr. | Prüfung | Erwartung | Ergebnis |
+|---|---|---|---|
+| A1 | ERP-Prüfliste: in zwei Zeilen kurz hintereinander eine Zuordnung wählen, Fenster sofort schließen (A9-09, #819) | kein Absturz, beide Wahlen gespeichert | |
+| A2 | Im Programmordner einen Unterordner durch eine Junction ersetzen (`mklink /J`), dann Update-Datei einspielen (A9-14) | Update bricht mit Hinweis „Verknüpfung“ ab, nichts außerhalb des Programmordners geschrieben (`update.links_pruefen`) | |
+| A3 | `.rlupdate` aus einem Netzwerkordner einspielen, während ein zweiter Platz das Programm offen hat | Update läuft durch oder sagt verständlich, warum nicht; danach Version hoch, kein Lesemodus durch Reste alter Dateien | |
+| A4 | Server aus (Dienst stoppen), Platz neu starten, Offline-Anmeldung, Notbetrieb anlegen, ein Angebot ändern, eins neu | Notbetrieb mit Daten des letzten Spiegels, vorläufige Nummer `V-<Kürzel>-n` | |
+| A5 | Server wieder an, Übertragen; während der Übertragung kurz das Netzkabel ziehen und wieder stecken (A9-14, #843) | Übertragung meldet Abbruch; erneutes Übertragen legt nichts doppelt an, kein Konflikt; danach normales Arbeiten ohne Neustart | |
+| A6 | Uhr des PCs 20 Tage vorstellen, Offline-Anmeldung; Uhr zurückstellen | abgelaufen bzw. „Uhr steht zurück“ – keine Anmeldung | |
+
 ## Eintragen
 
 Datum, Programmversion, Rechner (Windows-Version), wer geprüft hat, Abweichungen mit Foto/Protokoll

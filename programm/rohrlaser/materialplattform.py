@@ -616,6 +616,7 @@ def nutzung(db):
         for r in db.con.execute(
                 "SELECT p.profil_id, p.werkstoff_id, COUNT(DISTINCT p.angebot_id), MAX(a.geaendert) FROM positionen p "
                 "JOIN angebote a ON a.id = p.angebot_id WHERE p.profil_id IS NOT NULL AND p.werkstoff_id IS NOT NULL "
+                "AND p.alt_kennung IS NULL "
                 "GROUP BY p.profil_id, p.werkstoff_id"):
             out[(r[0], r[1])] = (int(r[2] or 0), r[3] or "")
     except Exception:           # noqa: BLE001  (ältere Datei ohne Spalten: keine Nutzung)

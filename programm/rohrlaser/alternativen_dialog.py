@@ -1,0 +1,530 @@
+"""Oberfläche der Alternativpositionen (C-2026-007 P2/P3, Patrick 05.12.2026): Fenster „Alternativen“ zu einer
+Position mit Übersicht, Erstellen, Bearbeiten, Duplizieren, Status, Übernehmen, Umwandeln, Löschen und dem direkten
+Vergleich (Hauptposition | A | B …). Alle Werte kommen aus alternativen.py (Austauschlauf mit dem Kalkulationskern);
+dieses Modul rechnet nichts selbst.
+"""
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
+                               QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QSpinBox, QTableWidget,
+                               QTableWidgetItem, QTabWidget, QVBoxLayout)
+
+from . import alternativen as alt
+from . import ausgabe, funktionen
+
+OHNE = "(ohne Oberfläche)"
+GLEICH = "(wie Hauptposition)"
+
+
+def _txt(w):
+    return "" if w is None else str(w)
+
+
+def _eur(w):
+    return (ausgabe.euro_text(w) + " €") if isinstance(w, (int, float)) else "–"
+
+
+class AusfuehrungTabelle(QTableWidget):
+    """Zeilen mit Ausführungen (Titel, Werkstoff, Abmessung, Oberfläche, Stückzahl). Leer bzw. „wie Hauptposition“ =
+    Wert der Vorlage. Wird auch vom Was-wäre-wenn-Fenster benutzt."""
+    SPALTEN = ("Titel (leer = Vorschlag)", "Werkstoff", "Abmessung", "Oberfläche", "Stückzahl")
+
+    def __init__(self, vorlage, k, parent=None):
+        super().__init__(0, len(self.SPALTEN), parent)
+        self.vorlage, self.k = vorlage, k
+        self.setHorizontalHeaderLabels(self.SPALTEN)
+        self.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.verticalHeader().setVisible(False)
+        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+
+    def _combo(self, werte, aktuell, frei=False):
+        c = QComboBox()
+        c.setEditable(frei)
+        c.addItem(GLEICH)
+        for w in werte:
+            c.addItem(w)
+        if aktuell not in (None, ""):
+            i = c.findText(aktuell)
+            if i >= 0:
+                c.setCurrentIndex(i)
+            elif frei:
+                c.setEditText(aktuell)
+        return c
+
+    def profile_sortiert(self):
+        """Profile gleicher Form und gleichen Außenmaßes (andere Wandstärke) zuerst, dann gleiche Form, dann alle."""
+        p0 = self.k.profile.get(self.vorlage.get("profil_id")) or {}
+
+        def rang(pid):
+            z = self.k.profile[pid]
+            gleich = z.get("form") == p0.get("form")
+            return (0 if gleich and z.get("a") == p0.get("a") and z.get("b") == p0.get("b") else 1 if gleich else 2,
+                    str(pid))
+        return sorted(self.k.profile, key=rang)
+
+    def zeile_neu(self, werte=None):
+        werte = werte or {}
+        r = self.rowCount()
+        self.insertRow(r)
+        self.setItem(r, 0, QTableWidgetItem(_txt(werte.get("alt_titel"))))
+        self.setCellWidget(r, 1, self._combo(sorted(self.k.werkstoffe), werte.get("werkstoff_id")))
+        self.setCellWidget(r, 2, self._combo(self.profile_sortiert(), werte.get("profil_id"), frei=True))
+        ob = self._combo([OHNE] + sorted(self.k.oberflaechen), werte.get("oberflaeche"))
+        self.setCellWidget(r, 3, ob)
+        s = QSpinBox()
+        s.setRange(0, 10_000_000)
+        s.setSpecialValueText(GLEICH)
+        s.setValue(int(werte.get("stueck") or 0))
+        self.setCellWidget(r, 4, s)
+        return r
+
+    def aenderungen(self, r):
+        """(Titel oder None, {Feld: Wert}) der Zeile r gegenüber der Vorlage."""
+        out = {}
+        for feld, c in (("werkstoff_id", 1), ("profil_id", 2), ("oberflaeche", 3)):
+            t = self.cellWidget(r, c).currentText().strip()
+            if t and t != GLEICH:
+                w = None if t == OHNE else t
+                if w != self.vorlage.get(feld):
+                    out[feld] = w
+        n = self.cellWidget(r, 4).value()
+        if n and n != self.vorlage.get("stueck"):
+            out["stueck"] = n
+        titel = (self.item(r, 0).text() if self.item(r, 0) else "").strip()
+        return titel or None, out
+
+    def alle(self):
+        return [self.aenderungen(r) for r in range(self.rowCount())]
+
+
+class ErstellenDialog(QDialog):
+    """Eine oder mehrere Alternativen auf einmal anlegen (Abschnitt 4.1): Werkstoff, Abmessung/Wandstärke,
+    Oberfläche, Stückzahl je Zeile; alles Weitere (Zusatzarbeiten, Länge …) danach unter „Bearbeiten“."""
+
+    def __init__(self, parent, haupt, k):
+        super().__init__(parent)
+        self.setWindowTitle(f"Alternative erstellen – Pos. {alt.nummer(haupt)}")
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel(
+            f"<b>Pos. {alt.nummer(haupt)}</b> {_txt(haupt.get('bezeichnung') or haupt.get('artikel'))} · "
+            f"{_txt(haupt.get('profil_id'))} · {_txt(haupt.get('werkstoff_id'))} · {_txt(haupt.get('stueck'))} Stk."
+            "<br>Je Zeile entsteht eine Alternative als vollständige Kopie mit eigener Kalkulation. Die Hauptposition "
+            "bleibt unverändert; Alternativen zählen nie in die Angebotssumme."))
+        self.tabelle = AusfuehrungTabelle(haupt, k, self)
+        self.tabelle.zeile_neu()
+        lay.addWidget(self.tabelle)
+        zeile = QHBoxLayout()
+        plus, minus = QPushButton("Weitere Ausführung"), QPushButton("Zeile entfernen")
+        plus.clicked.connect(lambda: self.tabelle.zeile_neu())
+        minus.clicked.connect(lambda: self.tabelle.removeRow(self.tabelle.currentRow())
+                              if self.tabelle.rowCount() > 1 else None)
+        zeile.addWidget(plus)
+        zeile.addWidget(minus)
+        zeile.addStretch(1)
+        lay.addLayout(zeile)
+        knoepfe = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        knoepfe.button(QDialogButtonBox.StandardButton.Ok).setText("Alternativen erstellen")
+        knoepfe.accepted.connect(self.accept)
+        knoepfe.rejected.connect(self.reject)
+        lay.addWidget(knoepfe)
+        self.resize(900, 320)
+
+    def ergebnis(self):
+        return self.tabelle.alle()
+
+
+class AlternativenFenster(QDialog):
+    """Alternativen einer Hauptposition: Übersicht und Vergleich. seite = AngebotSeite (db, id, k, tabellen, einst,
+    kopf); haupt_id = ID der Hauptposition. dialog(d) bedient Unterfenster statt exec (Tests)."""
+
+    def __init__(self, seite, haupt_id, dialog=None):
+        super().__init__(seite)
+        self.s, self.haupt_id, self.dialog = seite, haupt_id, dialog
+        self.geaendert = False
+        lay = QVBoxLayout(self)
+        self.kopf = QLabel()
+        self.kopf.setWordWrap(True)
+        lay.addWidget(self.kopf)
+        leiste = QHBoxLayout()
+        self.k_neu = QPushButton("Alternative erstellen …")
+        self.k_bearbeiten = QPushButton("Bearbeiten …")
+        self.k_mehr = QPushButton("Weitere Aktionen ▾")
+        for b in (self.k_neu, self.k_bearbeiten, self.k_mehr):
+            leiste.addWidget(b)
+        leiste.addStretch(1)
+        self.status_wahl = QComboBox()
+        self.status_wahl.addItems([alt.STATUS_NAME[s] for s in alt.STATUS])
+        leiste.addWidget(QLabel("Status:"))
+        leiste.addWidget(self.status_wahl)
+        lay.addLayout(leiste)
+        self.mehr = QMenu(self)
+        self.a_dupl = self.mehr.addAction("Alternative duplizieren", self.duplizieren)
+        self.a_neu_rechnen = self.mehr.addAction("Neu rechnen", lambda: self.laden(neu=True))
+        self.mehr.addSeparator()
+        self.a_uebernehmen = self.mehr.addAction("Als Hauptposition übernehmen …", self.uebernehmen)
+        self.a_eigen = self.mehr.addAction("In eigenständige Position umwandeln", self.eigenstaendig)
+        self.mehr.addSeparator()
+        self.a_loeschen = self.mehr.addAction("Alternative löschen", self.loeschen)
+        self.k_mehr.setMenu(self.mehr)
+        self.k_neu.clicked.connect(self.erstellen)
+        self.k_bearbeiten.clicked.connect(self.bearbeiten)
+        self.status_wahl.activated.connect(self.status_setzen)
+        self.reiter = QTabWidget()
+        self.liste = QTableWidget(0, 9)
+        self.liste.setHorizontalHeaderLabels(["Pos.", "Titel", "Werkstoff", "Abmessung", "Stück", "Preis je Stück",
+                                              "Differenz", "Angebotssumme damit", "Status"])
+        self.liste.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.liste.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.liste.verticalHeader().setVisible(False)
+        self.liste.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.liste.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.liste.itemSelectionChanged.connect(self._knoepfe)
+        self.liste.doubleClicked.connect(lambda *_: self.bearbeiten())
+        self.vergleich = QTableWidget(0, 0)
+        self.vergleich.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.reiter.addTab(self.liste, "Übersicht")
+        self.reiter.addTab(self.vergleich, "Vergleich")
+        lay.addWidget(self.reiter, 1)
+        self.hinweis = QLabel("Alternativen sind eigene Ausführungen mit eigener Kalkulation. Sie rechnen so, als "
+                              "hätte der Kunde sie statt der Hauptposition gewählt, und zählen nie in die "
+                              "Angebotssumme.")
+        self.hinweis.setWordWrap(True)
+        lay.addWidget(self.hinweis)
+        zu = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        zu.rejected.connect(self.reject)
+        lay.addWidget(zu)
+        self.resize(1100, 560)
+        self.nur_lesen = bool(seite.fremd() or seite.db.nur_lesen)
+        self.laden()
+
+    # ---------------------------------------------------------------- Daten
+    def _haupt(self):
+        return next((p for p in self.haupt_liste if p["id"] == self.haupt_id), None)
+
+    def laden(self, neu=False):
+        s = self.s
+        alle = alt.alle(s.db, s.id)
+        self.haupt_liste, _ = alt.trennen(alle)
+        h = self._haupt()
+        if h is None:                       # Hauptposition wurde getauscht oder gelöscht
+            self.alts, self.ergebnisse = [], {}
+            self.kopf.setText("Die Position ist nicht mehr im Angebot.")
+            self._liste_fuellen()
+            return
+        if not self.nur_lesen:
+            try:
+                if alt.nachrechnen(s.db, s.id, s.k, s.tabellen, s.einst, nur_veraltete=not neu):
+                    alle = alt.alle(s.db, s.id)
+                    self.haupt_liste, _ = alt.trennen(alle)
+                    h = self._haupt()
+            except Exception as ex:     # noqa: BLE001 – Fenster bleibt offen, Fehler steht im Hinweis
+                self.hinweis.setText(f"Alternativen konnten nicht gerechnet werden: {ex}")
+        self.alts = alt.von(h, alle)
+        kopf = s.db.angebot(s.id)
+        self.haupt_erg = alt.rechnen_alternative(kopf, self.haupt_liste, h, s.k, s.tabellen, s.einst)
+        self.ergebnisse = {a["id"]: alt.ergebnis(a) for a in self.alts}
+        self.veraltet = {a["id"]: alt.status(a) != alt.ERSETZT and alt.veraltet(a, kopf, self.haupt_liste, s.k,
+                                                                                 s.tabellen, s.einst)
+                         for a in self.alts}
+        self.setWindowTitle(f"Alternativen – Pos. {alt.nummer(h)}")
+        self.kopf.setText(f"<b>Pos. {alt.nummer(h)}</b> {_txt(h.get('bezeichnung') or h.get('artikel'))} · "
+                          f"{_txt(h.get('profil_id'))} · {_txt(h.get('werkstoff_id'))} · {_txt(h.get('stueck'))} Stk. "
+                          f"· {len(self.alts)} Alternative(n)")
+        self._liste_fuellen()
+        self._vergleich_fuellen()
+
+    def _liste_fuellen(self):
+        h = self._haupt()
+        zeilen = ([(h, self.haupt_erg)] if h else []) + [(a, self.ergebnisse.get(a["id"])) for a in self.alts]
+        self.liste.setRowCount(len(zeilen))
+        for r, (p, e) in enumerate(zeilen):
+            diff = alt.differenz_text(alt.differenz(self.haupt_erg, e)) if r and h else ""
+            stand = "Hauptposition" if r == 0 else alt.STATUS_NAME.get(alt.status(p), "")
+            if r and (e or {}).get("fehler"):
+                stand += " · FEHLER: " + e["fehler"]
+            elif r and self.veraltet.get(p["id"]):
+                stand += " · veraltet (neu rechnen)"
+            werte = [alt.nummer(p), _txt(p.get("alt_titel")) if r else "Grundausführung", _txt(p.get("werkstoff_id")),
+                     _txt(p.get("profil_id")), _txt(p.get("stueck")), alt.preis_text(e), diff,
+                     _eur((e or {}).get("netto")), stand]
+            for c, w in enumerate(werte):
+                it = QTableWidgetItem(w)
+                it.setData(Qt.ItemDataRole.UserRole, p["id"])
+                if c in (4, 5, 6, 7):
+                    it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                if (e or {}).get("hinweis") and c == 5:
+                    it.setToolTip(e["hinweis"])
+                self.liste.setItem(r, c, it)
+        if self.alts and not self.liste.selectedItems():
+            self.liste.selectRow(1)
+        self._knoepfe()
+
+    def _vergleich_fuellen(self):
+        h = self._haupt()
+        if h is None:
+            self.vergleich.setRowCount(0)
+            return
+        spalten = [(h, self.haupt_erg)] + [(a, self.ergebnisse.get(a["id"])) for a in self.alts
+                                            if alt.status(a) != alt.ERSETZT]
+        v = alt.vergleich(spalten, self.s.k)
+        self.vergleich.setColumnCount(len(v["titel"]))
+        self.vergleich.setHorizontalHeaderLabels(
+            [f"{t}\n{'Hauptposition' if i == 0 else _txt(spalten[i][0].get('alt_titel'))}"
+             for i, t in enumerate(v["titel"])])
+        self.vergleich.setRowCount(len(v["zeilen"]))
+        self.vergleich.setVerticalHeaderLabels([t for t, _ in v["zeilen"]])
+        for r, (_, werte) in enumerate(v["zeilen"]):
+            for c, w in enumerate(werte):
+                it = QTableWidgetItem(w)
+                it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.vergleich.setItem(r, c, it)
+        self.vergleich.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+
+    def gewaehlt(self):
+        """Gewählte Alternative (Position) oder None (nichts oder die Hauptposition gewählt)."""
+        r = self.liste.currentRow()
+        it = self.liste.item(r, 0) if r >= 0 else None
+        pid = it.data(Qt.ItemDataRole.UserRole) if it else None
+        return next((a for a in self.alts if a["id"] == pid), None)
+
+    def _darf_schreiben(self):
+        """Schreiben nur, wenn das Angebot nicht schreibgeschützt ist und die Funktion Alternativpositionen noch
+        eingeschaltet ist (kann an einem anderen Platz abgeschaltet worden sein, Codex-Befund #840)."""
+        return not self.nur_lesen and funktionen.an("funktion_alternativen", getattr(self.s, "db", None))
+
+    def _knoepfe(self):
+        a = self.gewaehlt()
+        schreiben = self._darf_schreiben()
+        ersetzt = a is not None and alt.status(a) == alt.ERSETZT
+        h = self._haupt()
+        self.k_neu.setEnabled(schreiben and h is not None and alt.erlaubt(h) is None)
+        self.k_bearbeiten.setEnabled(schreiben and a is not None and not ersetzt)
+        for x in (self.a_dupl, self.a_eigen, self.a_loeschen):
+            x.setEnabled(schreiben and a is not None)
+        self.a_uebernehmen.setEnabled(schreiben and a is not None and not ersetzt)
+        self.a_neu_rechnen.setEnabled(schreiben)
+        self.status_wahl.setEnabled(schreiben and a is not None and not ersetzt)
+        if a is not None and alt.status(a) in alt.STATUS:
+            self.status_wahl.setCurrentIndex(alt.STATUS.index(alt.status(a)))
+
+    def _zeigen(self, d):
+        return self.dialog(d) if self.dialog else d.exec()
+
+    def _fehler(self, ex):
+        QMessageBox.warning(self, "Alternativen", str(ex))
+
+    def _fertig(self, text):
+        self.geaendert = True
+        self.laden()
+        if hasattr(self.s, "f"):
+            self.s.f.meldung(text)
+
+    # ---------------------------------------------------------------- Aktionen
+    def erstellen(self):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return []
+        h = self._haupt()
+        if h is None:
+            return []
+        d = ErstellenDialog(self, h, self.s.k)
+        if self._zeigen(d) != QDialog.DialogCode.Accepted:
+            return []
+        neu = []
+        try:
+            for titel, aend in d.ergebnis():
+                neu.append(alt.erstellen(self.s.db, self.s.id, h["id"], aend, titel=titel, wer=self._wer(),
+                                         k=self.s.k))
+                self._wand_nachrechnen(neu[-1], aend)
+        except alt.AlternativeFehler as ex:
+            self._fehler(ex)
+        self._fertig(f"{len(neu)} Alternative(n) zu Pos. {alt.nummer(h)} erstellt.")
+        return neu
+
+    def _wer(self):
+        return self.s.db.einstellung("benutzer_kuerzel") or ""
+
+    def _wand_nachrechnen(self, alt_id, aend):
+        """Wandstärke bei gleichem Außenmaß an einem STEP-Teil: Enden und Konturen aus der STEP neu (wie „Wandstärke
+        ändern“, Geometrie bleibt 100 % wie STEP)."""
+        if "profil_id" not in aend or not hasattr(self.s, "profil_gewechselt"):
+            return
+        p = next((x for x in alt.alle(self.s.db, self.s.id) if x["id"] == alt_id), None)
+        if p is not None and p.get("geometrie") != "nur kalkuliert":
+            self.s.profil_gewechselt(p)
+
+    def bearbeiten(self):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return False
+        a = self.gewaehlt()
+        if a is None:
+            return False
+        d = BearbeitenDialog(self, a, self.s)
+        if self._zeigen(d) != QDialog.DialogCode.Accepted:
+            return False
+        try:
+            alt.aendern(self.s.db, self.s.id, a["id"], d.ergebnis(), wer=self._wer(), k=self.s.k)
+            self._wand_nachrechnen(a["id"], d.ergebnis())
+        except alt.AlternativeFehler as ex:
+            self._fehler(ex)
+            return False
+        self._fertig(f"Alternative {alt.nummer(a)} geändert und neu gerechnet.")
+        return True
+
+    def duplizieren(self):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return None
+        a = self.gewaehlt()
+        if a is None:
+            return None
+        try:
+            i = alt.erstellen(self.s.db, self.s.id, a["id"], wer=self._wer(), k=self.s.k)
+        except alt.AlternativeFehler as ex:
+            self._fehler(ex)
+            return None
+        self._fertig(f"Alternative {alt.nummer(a)} dupliziert.")
+        return i
+
+    def status_setzen(self, *_):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return None
+        a = self.gewaehlt()
+        if a is None:
+            return
+        alt.status_setzen(self.s.db, self.s.id, a["id"], alt.STATUS[self.status_wahl.currentIndex()], self._wer())
+        self._fertig(f"Alternative {alt.nummer(a)}: {self.status_wahl.currentText()}.")
+
+    def loeschen(self, fragen=True):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return False
+        a = self.gewaehlt()
+        if a is None:
+            return False
+        if fragen and QMessageBox.question(self, "Alternative löschen", f"Alternative {alt.nummer(a)} löschen?") \
+                != QMessageBox.StandardButton.Yes:
+            return False
+        alt.loeschen(self.s.db, self.s.id, a["id"])
+        self._fertig(f"Alternative {alt.nummer(a)} gelöscht.")
+        return True
+
+    def eigenstaendig(self):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return False
+        a = self.gewaehlt()
+        if a is None:
+            return False
+        alt.eigenstaendig(self.s.db, self.s.id, a["id"], self._wer())
+        self._fertig(f"Alternative {alt.nummer(a)} ist jetzt eine eigenständige Position und zählt in der Summe.")
+        return True
+
+    def uebernehmen(self, fragen=True):
+        """Kundenentscheidung: Alternative wird Hauptposition (E5). Verschickt → neue Fassung."""
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return None
+        a = self.gewaehlt()
+        if a is None:
+            return None
+        verschickt = (self.s.db.vorgang(self.s.id) or "Entwurf") in alt.VERSCHICKT
+        text = (f"Alternative {alt.nummer(a)} als Hauptposition übernehmen?\n\nDie bisherige Hauptposition bleibt "
+                "als „ersetzt“ in der Gruppe (nicht im Angebot)." +
+                ("\n\nDas Angebot ist schon verschickt: Es entsteht eine neue Fassung, die verschickte bleibt "
+                 "unverändert." if verschickt else ""))
+        if fragen and QMessageBox.question(self, "Alternative übernehmen", text) != QMessageBox.StandardButton.Yes:
+            return None
+        try:
+            ziel, neu = alt.uebernehmen(self.s.db, self.s.id, a["id"], self._wer())
+        except alt.AlternativeFehler as ex:
+            self._fehler(ex)
+            return None
+        self.geaendert = True
+        if ziel != self.s.id:
+            nr = self.s.db.angebot(ziel)["nummer"]
+            self.s.f.meldung(f"Neue Fassung {nr} angelegt, Alternative {alt.nummer(a)} ist dort Hauptposition.")
+            self.ziel_angebot = ziel
+            self.accept()
+            return ziel, neu
+        self.haupt_id = neu
+        self._fertig(f"Alternative {alt.nummer(a)} ist jetzt Hauptposition {alt.nummer(dict(a, alt_kennung=None))}.")
+        return ziel, neu
+
+
+class BearbeitenDialog(QDialog):
+    """Eine Alternative bearbeiten: Titel, Werkstoff, Abmessung, Oberfläche, Stückzahl, Länge, Bezeichnung und
+    Zusatzarbeiten (Fenster wie in der Positionsliste)."""
+
+    def __init__(self, parent, a, seite):
+        super().__init__(parent)
+        self.a, self.s = a, seite
+        self.zusatz = (a.get("gewinde"), a.get("zusatz"))
+        self.setWindowTitle(f"Alternative {alt.nummer(a)} bearbeiten")
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel(f"<b>Alternative {alt.nummer(a)}</b> – Änderungen gelten nur für diese Alternative und "
+                             "werden protokolliert; danach rechnet sie neu."))
+        self.tabelle = AusfuehrungTabelle(a, seite.k, self)
+        self.tabelle.zeile_neu(dict(a))
+        self.tabelle.setFixedHeight(80)
+        lay.addWidget(self.tabelle)
+        form = QHBoxLayout()
+        self.bez, self.laenge = QLineEdit(_txt(a.get("bezeichnung"))), QLineEdit(_txt(a.get("laenge")))
+        form.addWidget(QLabel("Bezeichnung"))
+        form.addWidget(self.bez, 2)
+        form.addWidget(QLabel("Länge [mm]"))
+        form.addWidget(self.laenge)
+        z = QPushButton("Zusatzarbeiten …")
+        z.clicked.connect(self.zusatzarbeiten)
+        form.addWidget(z)
+        lay.addLayout(form)
+        knoepfe = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        knoepfe.accepted.connect(self.accept)
+        knoepfe.rejected.connect(self.reject)
+        lay.addWidget(knoepfe)
+        self.resize(900, 220)
+
+    def zusatzarbeiten(self):
+        from .zusatz_dialog import ZusatzDialog
+        s = self.s
+        d = ZusatzDialog(self, dict(self.a, gewinde=self.zusatz[0], zusatz=self.zusatz[1]), 1, s.k, s.tabellen,
+                         s.db.zusatz_haeufigkeit(), {}, kopf=s.kopf, positionen=s.positionen)
+        if d.exec() == QDialog.DialogCode.Accepted:
+            self.zusatz = d.ergebnis
+
+    def ergebnis(self):
+        titel, aend = self.tabelle.aenderungen(0)
+        aend["alt_titel"] = titel
+        if self.bez.text().strip() != _txt(self.a.get("bezeichnung")):
+            aend["bezeichnung"] = self.bez.text().strip() or None
+        try:
+            lg = float(self.laenge.text().replace(",", ".")) if self.laenge.text().strip() else None
+        except ValueError:
+            lg = self.a.get("laenge")
+        if lg != self.a.get("laenge"):
+            aend["laenge"] = lg
+        if self.zusatz != (self.a.get("gewinde"), self.a.get("zusatz")):
+            aend["gewinde"], aend["zusatz"] = self.zusatz
+        return aend
+
+
+def fenster_oeffnen(seite, haupt_id, dialog=None, erstellen=False):
+    """Fenster „Alternativen“ zeigen (erstellen: zuerst „Alternative erstellen“); nach Änderungen lädt das Angebot
+    neu. Ergebnis: das Fenster."""
+    f = AlternativenFenster(seite, haupt_id, dialog=dialog)
+    if erstellen and not f.erstellen():
+        return f
+    if dialog:
+        dialog(f)
+    else:
+        f.exec()
+    if f.geaendert:
+        ziel = getattr(f, "ziel_angebot", None)
+        if ziel and hasattr(seite, "f") and hasattr(seite.f, "angebot_oeffnen"):
+            seite.f.angebot_oeffnen(ziel)
+        else:
+            seite.neu_laden()
+    return f
+
