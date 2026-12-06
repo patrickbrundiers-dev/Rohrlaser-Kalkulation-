@@ -19,7 +19,8 @@ def bericht(db, jahr, monat):
     from . import auslastung
     von = datetime.date(jahr, monat, 1)
     bis = datetime.date(jahr, monat, calendar.monthrange(jahr, monat)[1])
-    alle = [z for z in db.angebote() if not z.get("fremd") and not z.get("ersetzt_durch")
+    from .staffel_einzelangebot import ein_vorgang       # Haupt- und Einzelangebote der Stufen: ein Vorgang
+    alle = [z for z in ein_vorgang(db.angebote()) if not z.get("fremd") and not z.get("ersetzt_durch")
             and von.isoformat() <= str(z.get("datum") or "")[:10] <= bis.isoformat()]
     auftraege = [z for z in alle if z.get("vorgang") == "Beauftragt"]
     abgelehnt = [z for z in alle if z.get("vorgang") == "Abgelehnt"]

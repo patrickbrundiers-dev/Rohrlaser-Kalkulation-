@@ -61,8 +61,9 @@ def angebotspreise(positionen, zeilen):
 
 
 # ------------------------------------------------------------------ Stufentabelle (Übersicht)
-STUFEN_SPALTEN = ("Stufe", "Bezeichnung", "Mengen", "Eigene Werte", "Netto gesamt [€]", "Prüfung", "Fracht")
-PRUEFUNG, FRACHT = 5, 6
+STUFEN_SPALTEN = ("Stufe", "Bezeichnung", "Mengen", "Eigene Werte", "Netto gesamt [€]", "Prüfung", "Fracht",
+                  "Einzelangebot", "Status")
+PRUEFUNG, FRACHT, EINZEL, STATUS = 5, 6, 7, 8       # Einzelangebot und Status: C-2026-005 P6-F
 
 
 # Aktionen für das Einzelangebot einer Stufe (C-2026-005 P6) stehen im Menü „Einzelangebot ▾“ statt als eigene Knöpfe
@@ -74,11 +75,12 @@ class StufenModell(QAbstractTableModel):
 
     def __init__(self, seite):
         super().__init__()
-        self.s, self.daten = seite, []
+        self.s, self.daten, self.einzel = seite, [], {}
 
-    def setzen(self, daten):
+    def setzen(self, daten, einzel=None):
+        """daten: Stufen; einzel: {Stufen-ID: gültiges Einzelangebot (dict nummer, vorgang)} (P6-F)."""
         self.beginResetModel()
-        self.daten = daten
+        self.daten, self.einzel = daten, einzel or {}
         self.endResetModel()
 
     def rowCount(self, parent=QModelIndex()):
@@ -113,6 +115,11 @@ class StufenModell(QAbstractTableModel):
             return _z(sum(x["preis_gesamt"] for x in z)) if z and all(x.get("preis_gesamt") is not None for x in z) else ""
         if c == FRACHT:
             return fracht_text(self.zeilen(st), abruf.aktiv(self.s.s.kopf))
+        if c == EINZEL:
+            return (self.einzel.get(st.get("id")) or {}).get("nummer") or ""
+        if c == STATUS:         # Vorgang des Einzelangebots; ohne Einzelangebot ist die Stufe Teil des Angebots
+            e = self.einzel.get(st.get("id"))
+            return (e.get("vorgang") or "Entwurf") if e else ""
         return self.pruefung(st)
 
     def pruefung(self, st):
@@ -132,6 +139,9 @@ class StufenModell(QAbstractTableModel):
         r, c = index.row(), index.column()
         if rolle in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
             t = self.text(r, c)
+            if rolle == Qt.ItemDataRole.ToolTipRole and c in (EINZEL, STATUS):
+                return ("Einzelangebot der Stufe (öffnen: „Einzelangebot öffnen“) und sein Vorgang" if t else
+                        "Noch kein Einzelangebot: die Stufe ist Teil des Hauptangebots („Als Einzelangebot erstellen“)")
             if rolle == Qt.ItemDataRole.ToolTipRole and c in (0, 1, 2, 3):
                 return "Doppelklick: Stufe bearbeiten (Einstellungen, Materialpreise, Mengen)"
             if rolle == Qt.ItemDataRole.ToolTipRole and c == FRACHT:     # Grund des Vertrauensstatus (P2)
@@ -141,6 +151,10 @@ class StufenModell(QAbstractTableModel):
             return t
         if rolle == Qt.ItemDataRole.TextAlignmentRole and c == 4:
             return int(Qt.AlignRight | Qt.AlignVCenter)
+        if rolle == Qt.ItemDataRole.BackgroundRole and c == STATUS:      # Farbe wie in der Angebotsübersicht
+            from .angebot_fenster import VORGANG_FARBE
+            farbe = VORGANG_FARBE.get(self.text(r, c))
+            return QBrush(stil.farbe(farbe)) if farbe else None
         if rolle == Qt.ItemDataRole.BackgroundRole and c == PRUEFUNG:
             t = self.text(r, c)
             return QBrush(FARBE_STATUS["FEHLER"] if t.startswith("FEHLER") else FARBE_STATUS["WARNUNG"]
@@ -1911,6 +1925,107 @@ class Vergleich(QWidget):
         p.drawText(QRectF(li, self.height() - 14, rechts - li, 14), Qt.AlignRight, "Menge")
 
 
+class StufenVergleich(QWidget):
+    """Reiter Vergleich (C-2026-005 P6-E): Stufen als Spalten, Kennzahlen als Zeilen, Unterschied zur Bezugsstufe in
+    € und % (Marge in Prozentpunkten). Nur gespeicherte Ergebnisse, fehlende Werte als „–“ mit Grund
+    (staffel_vergleich)."""
+
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 4, 0, 0)
+        oben = QHBoxLayout()
+        oben.addWidget(QLabel("Unterschiede zu:"))
+        self.bezug = QComboBox()
+        self.bezug.setToolTip("Bezugsstufe: die anderen Stufen zeigen ihren Unterschied dazu in € und %")
+        self.bezug.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.bezug.currentIndexChanged.connect(lambda _i: self._fuellen())
+        oben.addWidget(self.bezug)
+        self.info = QLabel("Nur gespeicherte Staffelergebnisse, nichts geschätzt: ohne Preis steht „–“ mit Grund.")
+        self.info.setStyleSheet(f"color:{stil.TEXT_GRAU}")
+        oben.addWidget(self.info, 1)
+        lay.addLayout(oben)
+        self.tabelle = QTableWidget(0, 0)
+        self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.tabelle.setAlternatingRowColors(True)
+        self.tabelle.verticalHeader().setVisible(False)
+        self.tabelle.horizontalHeader().setDefaultAlignment(Qt.AlignCenter | Qt.TextWordWrap)
+        self.tabelle.horizontalHeader().setMinimumHeight(40)
+        lay.addWidget(self.tabelle, 1)
+        self.daten = dict(spalten=[], zeilen=[])
+
+    def setzen(self, daten):
+        self.daten = daten or dict(spalten=[], zeilen=[])
+        alt = self.bezug.currentData()
+        self.bezug.blockSignals(True)
+        self.bezug.clear()
+        for sp in self.daten["spalten"]:
+            self.bezug.addItem(sp["titel"].replace("\n", " · "), sp["id"])
+        i = self.bezug.findData(alt)
+        self.bezug.setCurrentIndex(i if i >= 0 else 0)
+        self.bezug.blockSignals(False)
+        self._fuellen()
+
+    @staticmethod
+    def _text(w, art):
+        from . import staffel_vergleich as sv
+        if art == sv.PROZENT:
+            return _pct(w)
+        return _z(w) if art == sv.EURO else str(w)
+
+    def _fuellen(self):
+        from . import staffel_vergleich as sv
+        spalten, zeilen = self.daten["spalten"], self.daten["zeilen"]
+        b = max(self.bezug.currentIndex(), 0)
+        t = self.tabelle
+        t.clear()
+        t.setColumnCount(len(spalten) + 1)        # Spalte 0: Kennzahl, danach je Stufe eine Spalte
+        t.setRowCount(len(zeilen))
+        t.setHorizontalHeaderLabels(["Kennzahl"] + [sp["titel"] + ("\n(Bezug)" if c == b else "")
+                                                    for c, sp in enumerate(spalten)])
+        for r, z in enumerate(zeilen):
+            kz = QTableWidgetItem(z["titel"])
+            kz.setToolTip(z.get("tipp") or "")
+            kz.setForeground(QBrush(QColor(stil.TEXT_GRAU)))
+            t.setItem(r, 0, kz)
+            for c, w in enumerate(z["werte"]):
+                g = z["gruende"][c]
+                if z["art"] in (sv.EURO, sv.PROZENT) and sv._zahl(w) is None:
+                    it = QTableWidgetItem(sv.STRICH + (f"  {g}" if g else ""))
+                    it.setForeground(QBrush(QColor(stil.TEXT_GRAU)))
+                    it.setToolTip(g or "")
+                elif z["art"] in (sv.EURO, sv.PROZENT):
+                    text = self._text(w, z["art"])
+                    ref = z["werte"][b] if b < len(z["werte"]) else None
+                    d, rel = sv.unterschied(w, ref, z["art"]) if c != b else (None, None)
+                    if d is not None:
+                        if z["art"] == sv.PROZENT:
+                            text += f"\n{'+' if d >= 0 else '−'}{_z(abs(100 * d), 1)} Pp."
+                        else:
+                            text += f"\n{'+' if d >= 0 else '−'}{_z(abs(d))} €" + (
+                                f" · {'+' if rel >= 0 else '−'}{_z(abs(100 * rel), 1)} %" if rel is not None else "")
+                    it = QTableWidgetItem(text)
+                    it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                else:
+                    it = QTableWidgetItem(str(w))
+                if c == b:
+                    f = it.font()
+                    f.setBold(True)
+                    it.setFont(f)
+                t.setItem(r, c + 1, it)
+        t.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
+        t.setColumnWidth(0, 250)
+        for c in range(len(spalten)):
+            t.setColumnWidth(c + 1, 180)
+        t.resizeRowsToContents()
+
+    def werte(self, titel):
+        """{Spaltentitel: Zellentext} der Zeile titel (Tests, Bildschirmfotos)."""
+        r = next(i for i, z in enumerate(self.daten["zeilen"]) if z["titel"] == titel)
+        return {sp["titel"]: (self.tabelle.item(r, c + 1).text() if self.tabelle.item(r, c + 1) else "")
+                for c, sp in enumerate(self.daten["spalten"])}
+
+
 class _Bote(QObject):
     """Bringt das Ergebnis des Hintergrundlaufs in den Programmablauf zurück."""
     fertig = Signal(int, object, object)
@@ -1931,7 +2046,7 @@ class StaffelSeite(QWidget):
         self.ansicht.horizontalHeader().setStretchLastSection(True)
         self.ansicht.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.ansicht.doubleClicked.connect(lambda i: self.bearbeiten(i.row()))
-        for i, breite in enumerate((110, 160, 320, 300, 110)):     # Stufe mit Kennung „Stufe 2 · -S2“ (P6-B)
+        for i, breite in enumerate((110, 160, 320, 300, 110, 150, 200, 130, 90)):     # Kennung „Stufe 2 · -S2“ (P6-B)
             self.ansicht.setColumnWidth(i, breite)
         AutoGroesse(self.ansicht)        # Breite und Höhe passend zum Inhalt (spaltenbreite.py)
         self.info = QLabel()
@@ -1949,7 +2064,10 @@ class StaffelSeite(QWidget):
                            ("Schnittschema …", self.schnittschema),
                            ("Als Einzelangebot erstellen", self.einzelangebot_erstellen),
                            ("Einzelangebot öffnen", self.einzelangebot_oeffnen),
-                           ("Neue Fassung aus Stufe", lambda: self.einzelangebot_erstellen(neue_fassung=True))):
+                           ("Neue Fassung aus Stufe", lambda: self.einzelangebot_erstellen(neue_fassung=True)),
+                           ("PDF der Stufe", self.einzelangebot_pdf),
+                           ("E-Mail der Stufe …", self.einzelangebot_mail),
+                           ("Stufe beauftragen …", self.stufe_beauftragen)):
             if text in EINZEL_MENUE:    # Einzelangebot der Stufe: ein Knopf mit Menü, damit die Leiste bei
                 if self.einzel_menue is None:       # Laptop-Breite nicht umbricht und das Ergebnis Platz behält
                     self.einzel_knopf = QToolButton()
@@ -1986,6 +2104,15 @@ class StaffelSeite(QWidget):
             "Werten der Stufe, Positionen mit ihren Mengen. Angelegt wird nur, wenn jeder Preis auf den Cent dem "
             "Staffelpreis entspricht. Danach PDF, Mail, Vorgang und Auftrag wie bei jedem Angebot.")
         self.knoepfe["Einzelangebot öffnen"].setToolTip("Das Einzelangebot der markierten Stufe öffnen")
+        self.knoepfe["PDF der Stufe"].setToolTip(
+            "Angebots-PDF des Einzelangebots der markierten Stufe erzeugen (öffnet das Einzelangebot; ohne "
+            "Einzelangebot erst „Als Einzelangebot erstellen“)")
+        self.knoepfe["E-Mail der Stufe …"].setToolTip(
+            "E-Mail mit dem PDF des Einzelangebots der markierten Stufe vorbereiten, wie im Angebot selbst")
+        self.knoepfe["Stufe beauftragen …"].setToolTip(
+            "Nur die markierte Stufe in einen Auftrag übernehmen: ihr Einzelangebot (wird bei Bedarf erst erstellt) "
+            "bekommt den Vorgang Beauftragt mit Auftragsnummer und Liefertermin. Hauptangebot und andere Stufen "
+            "bleiben unverändert; ist schon eine Stufe beauftragt, kommt eine Rückfrage.")
         self.knoepfe["Neue Fassung aus Stufe"].setToolTip(
             "Neue Fassung des Einzelangebots (…-S2-2) mit dem aktuellen Stand von Hauptangebot und Stufe; die "
             "bisherige Fassung gilt als ersetzt")
@@ -2041,7 +2168,11 @@ class StaffelSeite(QWidget):
         # Übersicht (24.11.2026): Staffelstufen nebeneinander verglichen, mit Gegenprobe zur Angebotskalkulation
         self.uebersicht = UebersichtTabelle()
         self.ergebnis_reiter.addTab(self.uebersicht, "Übersicht")
+        # Vergleich (C-2026-005 P6-E): Stufen nebeneinander, Unterschiede zur Bezugsstufe in € und %
+        self.stufen_vergleich = StufenVergleich()
+        self.ergebnis_reiter.addTab(self.stufen_vergleich, "Vergleich")
         self.ergebnis_reiter.currentChanged.connect(lambda _: self.stangen_zeigen())
+        self.ergebnis_reiter.currentChanged.connect(lambda _: self.vergleich_zeigen())
         self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.stangen_zeigen())
         ul.addWidget(self.ergebnis_reiter, 1)
         self.teiler = QSplitter(Qt.Vertical)          # Stufen oben (wenige Zeilen), Ergebnis bekommt den Platz
@@ -2093,7 +2224,9 @@ class StaffelSeite(QWidget):
         alt = (sp or {}).get("zeilen") or []
         self.zeilen = staffeln.rechnen_alle(*self._args(), alt=alt, ohne_lauf=True, stufen_daten=self._daten()) \
             if staffeln.gueltige(self.s.stufen) else []
-        self.modell.setzen(list(self._daten() or []))
+        daten = list(self._daten() or [])
+        self.einzel = self._einzelangebote(daten)
+        self.modell.setzen(daten, self.einzel)
         self.knoepfe["Abrufstufen anlegen"].setVisible(abruf.aktiv(self.s.kopf))
         offen = self.anzahl_veraltet()
         if speichern and sp and not offen:
@@ -2106,6 +2239,7 @@ class StaffelSeite(QWidget):
         self.uebersicht.setzen(self.zeilen)
         self.vergleich.setzen(self.zeilen)
         self.stangen_zeigen()
+        self.vergleich_zeigen()
         if not staffeln.gueltige(self.s.stufen):
             text, farbe = "Keine Mengenstufen eingetragen.", "#5F6B7A"
         elif not sp:
@@ -2123,6 +2257,29 @@ class StaffelSeite(QWidget):
             text += f" {fehler} Stufe(n) mit FEHLER – ohne Preis, nicht im Angebot."
             farbe = "#B42318" if not offen else farbe
         self.info.setText(f"<b style='color:{farbe}'>{text}</b>")
+
+    def _einzelangebote(self, daten):
+        """{Stufen-ID: gültiges Einzelangebot} mit einer Abfrage, und nur wenn eine Stufe schon eine Kennung hat
+        (Hauptangebote ohne Einzelangebote: keine zusätzliche Abfrage)."""
+        if not any(st.get("kennung") for st in daten) or not getattr(self.s, "id", None):
+            return {}
+        return {e["stufe_id"]: e for e in self.s.db.staffel_einzelangebote(self.s.id)
+                if e.get("stufe_id") is not None and not e.get("ersetzt_durch")}
+
+    def vergleich_daten(self):
+        """Daten des Reiters Vergleich (staffel_vergleich.vergleich): nur gespeicherte Ergebnisse; Nummer und Status
+        der Einzelangebote wie in der Tabelle der Stufen (eine Abfrage je Stand)."""
+        from . import staffel_vergleich
+        daten = list(self._daten() or [])
+        einzel = self._einzelangebote(daten)
+        kontexte = {st["id"]: staffeln.stufe_kontext(self.s.kopf, st) for st in daten}
+        return staffel_vergleich.vergleich(daten, self.zeilen, kontexte, einzel)
+
+    def vergleich_zeigen(self, immer=False):
+        """Unterreiter Vergleich füllen; nur wenn er offen ist (immer=True: trotzdem, für Tests)."""
+        if not immer and self.ergebnis_reiter.currentWidget() is not self.stufen_vergleich:
+            return
+        self.stufen_vergleich.setzen(self.vergleich_daten())
 
     def stangen_zeigen(self, immer=False):
         """Unterreiter Stangen: Stangenoptimierung der markierten Stufe (sonst der ersten). Gerechnet wird nur,
@@ -2279,8 +2436,41 @@ class StaffelSeite(QWidget):
         protokoll.info(f"Staffel: Einzelangebot {nummer} aus Stufe {st['id']} von {s.kopf.get('nummer')} erstellt")
         s.f.meldung(f"Einzelangebot {nummer} erstellt – Preise je Zeile = Staffelpreis.")
         if oeffnen and not s.f.stumm:
-            s.f.angebot_oeffnen(neu)
+            w = s.f.angebot_oeffnen(neu)
+            if w is not None and hasattr(w, "optimieren"):     # gleich mit Schnittplan: Preis = Staffelpreis (P6-F)
+                w.optimieren()
         return neu
+
+    def stufe_beauftragen(self, auftrag=None, zweite_stufe=None, schritte=None):
+        """„Stufe beauftragen …“ (C-2026-005 P6-D): Einzelangebot der markierten Stufe (bei Bedarf erst erstellen)
+        über den normalen Weg beauftragen (Auftragsfenster bzw. auftrag = (Nummer, ISO-Termin)). Ergebnis: True."""
+        from . import staffel_einzelangebot as se
+        st = self._markierte_stufe()
+        if st is None:
+            return False
+        e = se.aktuelles(self.s.db, self.s.id, st["id"])
+        eid = e["id"] if e else self.einzelangebot_erstellen(oeffnen=False)
+        if not eid:
+            return False
+        if (self.s.db.angebot(eid) or {}).get("vorgang") == "Beauftragt":
+            self.s.f.meldung(f"{e['nummer'] if e else 'Das Einzelangebot'} ist schon beauftragt.", fehler=True)
+            return False
+        ok = self.s.f.angebote.vorgang_setzen("Beauftragt", angebot_id=eid, auftrag=auftrag,
+                                              zweite_stufe=zweite_stufe, schritte=schritte)
+        if ok is not False:
+            self.s.neu_laden()
+            self.stand()
+        return ok is not False
+
+    def einzelangebot_pdf(self):
+        """„PDF der Stufe“ (P6-F): PDF des Einzelangebots der markierten Stufe, wie im Angebotsfenster."""
+        w = self.einzelangebot_oeffnen()
+        return w.angebot_pdf() if w is not None else None
+
+    def einzelangebot_mail(self):
+        """„E-Mail der Stufe …“ (P6-F): Mail des Einzelangebots der markierten Stufe, wie im Angebotsfenster."""
+        w = self.einzelangebot_oeffnen()
+        return w.angebot_mail() if w is not None else None
 
     def einzelangebot_oeffnen(self):
         from . import staffel_einzelangebot as se

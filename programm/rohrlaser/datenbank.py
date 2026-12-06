@@ -2911,7 +2911,7 @@ class Datenbank:
         AngeboteSeite. Mit Suche: immer alle."""
         zeitraum = bool(seit) and not suche
         sql = ("SELECT a.id, a.nummer, a.kundennr, a.kunde, a.datum, a.maschine, a.geaendert, a.optimiert_am, "
-               "a.nachkalkulation IS NOT NULL AS nachkalkuliert, a.nachkalkulation AS _nk, a.vk_netto, a.vk_gewinn, a.gewinn, a.kundenreferenz, a.stand, a.vorgang, a.vk_am, a.bearbeiter, a.fremd, a.ersetzt_durch, a.auftragsnr, a.liefertermin, a.liefertermin_frei_haus, a.versand AS _versand, a.zusatz AS _zusatz, "
+               "a.nachkalkulation IS NOT NULL AS nachkalkuliert, a.nachkalkulation AS _nk, a.vk_netto, a.vk_gewinn, a.gewinn, a.kundenreferenz, a.stand, a.vorgang, a.vk_am, a.bearbeiter, a.fremd, a.ersetzt_durch, a.auftragsnr, a.liefertermin, a.liefertermin_frei_haus, a.versand AS _versand, a.zusatz AS _zusatz, a.staffel_bezug AS _sb, "
                + ("(a.datum >= ? OR a.geaendert >= ?) AS _im_zeitraum, a.palettenschein AS _schein, " if zeitraum else "")
                + "COUNT(p.id) AS positionen, COALESCE(SUM(p.stueck), 0) AS teile FROM angebote a "
                "LEFT JOIN positionen p ON p.angebot_id = a.id AND p.alt_kennung IS NULL")  # ohne Alternativen (C-2026-007)
@@ -2943,6 +2943,12 @@ class Datenbank:
             except ValueError:
                 z["versand"] = []
             z["ppease"] = _ppease_nummer(z.pop("_zusatz"))     # Spalte PPEASE-Nr. (Patrick 30.11.2026)
+            sb = z.pop("_sb")       # Einzelangebot einer Stufe (C-2026-005 P6-F): Einrückung, Filter, Auswertungen
+            if sb and "haupt_nummer" in sb:
+                from .staffeln import bezug_lesen
+                b = bezug_lesen(sb)
+                if b.get("haupt_nummer"):
+                    z["staffel"] = dict(haupt_nummer=b["haupt_nummer"], kennung=b.get("kennung"))
             nk = z.pop("_nk")      # ist_erfasst: echte Ist-Werte (nicht nur eine Bemerkung), Filter Nachkalkulation offen
             z["ist_erfasst"] = bool(nk) and erfasst(json.loads(nk))
             if zeitraum:
@@ -3655,11 +3661,39 @@ class Datenbank:
                 self.con.execute("UPDATE angebote SET ersetzt_durch=? WHERE id=?", (nummer, fassung_von))
             self.con.execute("UPDATE staffel_stufen SET status=?, geaendert=? WHERE id=?", (STATUS, jetzt, stufe_id))
             versand = json.loads(h["versand"]) if h.get("versand") else []
-            versand.append(dict(art=VERSAND_ART, am=jetzt, nummer=nummer, kennung=kennung,
+            versand.append(dict(art=VERSAND_ART, datum=jetzt[:10], am=jetzt, nummer=nummer, kennung=kennung,
                                 fassung=bool(fassung_von)))
             self.con.execute("UPDATE angebote SET versand=? WHERE id=?",
                              (json.dumps(versand, ensure_ascii=False), haupt_id))
         return neu
+
+    @schreibt
+    def staffel_beauftragt_merken(self, einzel_id):
+        """Einzelangebot einer Stufe beauftragt (C-2026-005 P6-D): Eintrag im Versandverlauf des Hauptangebots
+        („Staffel S2 beauftragt (Auftrag …)“) und des Einzelangebots (Herkunft), in einer Transaktion. Hauptangebot
+        und andere Stufen bleiben sonst unverändert. Ergebnis: ID des Hauptangebots oder None."""
+        from . import staffeln
+        from .staffel_einzelangebot import BEAUFTRAGT_ART, HERKUNFT_ART
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
+        with self.con:
+            e = self.con.execute(f"SELECT nummer, auftragsnr, staffel_bezug, versand FROM angebote WHERE id=?{sperre}",
+                                 (einzel_id,)).fetchone()
+            b = staffeln.bezug_lesen(e[2]) if e else {}
+            if not b.get("haupt_nummer"):
+                return None
+            h = self.con.execute(f"SELECT id, versand FROM angebote WHERE nummer=?{sperre}",
+                                 (b["haupt_nummer"],)).fetchone()
+            jetzt = self._jetzt()
+            gemeinsam = dict(datum=jetzt[:10], am=jetzt, kennung=b.get("kennung"), auftragsnr=e[1] or "")
+            liste = json.loads(e[3]) if e[3] else []
+            liste.append(dict(gemeinsam, art=HERKUNFT_ART, haupt_nummer=b["haupt_nummer"]))
+            self.con.execute("UPDATE angebote SET versand=? WHERE id=?", (json.dumps(liste, ensure_ascii=False), einzel_id))
+            if h is None:
+                return None
+            liste = json.loads(h[1]) if h[1] else []
+            liste.append(dict(gemeinsam, art=BEAUFTRAGT_ART, nummer=e[0]))
+            self.con.execute("UPDATE angebote SET versand=? WHERE id=?", (json.dumps(liste, ensure_ascii=False), h[0]))
+        return h[0]
 
     @schreibt
     def staffel_stufe_aendern(self, stufe_id, feld, wert, version=None, erwartet=_OHNE):

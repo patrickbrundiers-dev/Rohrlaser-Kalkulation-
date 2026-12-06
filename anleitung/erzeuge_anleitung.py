@@ -9453,9 +9453,35 @@ def kapitel_staffeln(i):
         "Danach wird <b>im Einzelangebot</b> weitergearbeitet (<b>Einzelangebot öffnen</b>). Das Fenster der Stufe ist "
         "gesperrt und sagt es. Das Hauptangebot ändert sich durch das Erstellen nicht; sein Versandverlauf vermerkt "
         "das Einzelangebot.",
+        "Im <b>PDF</b> des Einzelangebots steht unter dem Titel „Mengenstaffel S2 zu Angebot 2026-00042 (Pos. 10: "
+        "72 Stück · 6 Sätze Rahmen)“ (englisch „Quantity break …“); eine Staffeltabelle hat es nicht. Das PDF des "
+        "Hauptangebots bleibt mit seiner Staffeltabelle unverändert.",
+        "Die <b>E-Mail</b> des Einzelangebots trägt seine Nummer im Betreff und hängt nur sein PDF an; der Versand "
+        "steht nur in seinem Versandverlauf. Die Anfrage, aus der das Hauptangebot entstand, bleibt beim "
+        "Hauptangebot und wird durch den Versand einer Stufe <b>nicht</b> erledigt; die Meldung nach dem bestätigten "
+        "Versand nennt sie.",
         "Ändert sich später das Hauptangebot, bleibt das Einzelangebot, wie es ist (ein verschicktes Angebot ändert "
         "sich nie still). <b>Neue Fassung aus Stufe</b> legt mit dem aktuellen Stand eine neue Fassung an "
-        "(2026-00042-S2-2), die bisherige gilt als ersetzt.")
+        "(2026-00042-S2-2), die bisherige gilt als ersetzt.",
+        "<b>Stufe beauftragen …</b> beauftragt nur die markierte Stufe: Hat sie noch kein Einzelangebot, wird es "
+        "zuerst erstellt (wie oben, auf den Cent geprüft); dann fragt das gewohnte Fenster nach Auftragsnummer und "
+        "Liefertermin, und das Einzelangebot bekommt den Vorgang <i>Beauftragt</i>. Hauptangebot und die anderen "
+        "Stufen bleiben unverändert (auch ihre Preise); beide Versandverläufe vermerken es („Staffel S2 beauftragt "
+        "(Auftrag …)“ bzw. „beauftragt als Staffel S2 von Angebot …“). Ein beauftragtes Einzelangebot zählt für das "
+        "eigene Hauptangebot und seine Stufen nicht als Wiederholteil.",
+        "Ist schon eine andere Stufe desselben Angebots beauftragt, fragt das Programm nach, ob wirklich zusätzlich "
+        "beauftragt werden soll (Teilauftrag), und nennt die beauftragte Stufe. Zwei Stufen oder Hauptangebot und "
+        "Stufe lassen sich nicht in <b>einen</b> Auftrag übernehmen.",
+        "Die Tabelle der Stufen zeigt in den Spalten <b>Einzelangebot</b> und <b>Status</b> die Nummer und den "
+        "Vorgang (Farbe wie in der Angebotsübersicht). <b>PDF der Stufe</b> und <b>E-Mail der Stufe …</b> öffnen "
+        "das Einzelangebot der markierten Stufe und erzeugen sein PDF bzw. seine Mail wie im Angebot selbst. "
+        "Beim Erstellen öffnet sich das Einzelangebot gleich optimiert.",
+        "In der <b>Angebotsübersicht</b> stehen die Einzelangebote eingerückt („↳ 2026-00042-S1“) direkt unter "
+        "ihrem Hauptangebot; der Filter <i>Ohne Staffel-Einzelangebote</i> blendet sie aus.",
+        "<b>Auswertungen</b> (Pipeline und Kennzahlen der Startseite, Monatsbericht, Kundenwert, Trefferquote "
+        "des Kunden und je Gewinnhöhe, gelernte Auftragschance, Verlustmuster) zählen ein "
+        "Hauptangebot mit seinen Einzelangeboten als <b>einen</b> Vorgang: beauftragt, sobald eine Stufe "
+        "beauftragt ist, mit dem Netto der beauftragten Stufen; die Wiedervorlage bleibt je Angebot.")
     i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
     i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
            "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "
@@ -9500,6 +9526,13 @@ def kapitel_staffeln(i):
             "Maschine, Personal, Zusatz, Gemeinkosten, Gewinn, Fracht + Skonto, Netto gesamt und je Einheit, "
             "Deckungsbeitrag, Marge, Einsparung zur kleinsten Menge und die <b>Gegenprobe</b>: "
             "„= Angebotskalkulation“ (grün) oder „mit Sonderwerten der Stufe“.",
+            "<b>Vergleich</b> (Unterreiter im Reiter Staffeln): die Stufen als Spalten nebeneinander mit Menge, Preis "
+            "und Selbstkosten je Stück bzw. Satz, Gesamt netto, Selbstkosten, Deckungsbeitrag, Gewinn, Marge, "
+            "Material, Fertigung, Zusatzarbeiten, Gemeinkosten, Fracht, Lieferzeit, Lieferbedingungen, Zahlung, "
+            "Einzelangebot und Status. Unter jedem Betrag steht der Unterschied zur Stufe bei <b>Unterschiede zu</b> "
+            "in € und % (Marge in Prozentpunkten, „Pp.“). Gezeigt werden nur die gespeicherten Staffelergebnisse, "
+            "nichts wird neu gerechnet oder geschätzt: Hat eine Mengenzeile der Stufe keinen Preis, steht bei den "
+            "Beträgen „–“ mit dem Grund.",
             "Im Kostenbaum (Unterreiter <i>Kosten</i>) steht die <b>Preisschicht des Angebots</b> als eigene "
             "Gruppe, wenn sie etwas ausmacht: Mannlose Laufzeit, Neuteil-Zuschlag, Angebotsregeln (Zuschlag), "
             "Verpackung (Stammdaten), Finanzierung, Frachtfrei ab Warenwert, Rabatt des Angebots, Preis gerundet und "

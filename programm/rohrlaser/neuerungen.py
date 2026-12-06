@@ -21,13 +21,43 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.675", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
+    ["0.9.680", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
                 "bei gleichem Außenmaß oder ein Werkstoff mit anderem Außenradius rechnet Enden, Konturen, "
                 "Konturklassen und Schneidweg aus der STEP-Messung neu – in <i>Ausführungen durchspielen</i> genauso "
                 "wie beim Speichern, der Vorschaupreis ist der Preis der Alternative. Konturen bleiben 100 % wie in "
                 "der STEP. Neue Spalte <i>Technik (STEP)</i> mit dem Zustand (vollständig, neu aufgebaut, mit "
                 "unveränderter Geometrie, nicht berechenbar, Neuberechnung erforderlich) [[alternativen_technik]]",
      "Alternativen: Wandstärke und Werkstoff technisch aus der STEP gerechnet, Vorschau = gespeichert"],
+    ["0.9.679", "<b>Staffel als eigenständiges Angebot: Abschluss</b> (Patrick 06.12.2026, C-2026-005 P6-G): Auch "
+                "Trefferquote, Auftragschance und Verlustmuster lernen aus Vorgängen (Angebot und Stufen einmal). "
+                "Sicherung und Wiederherstellung behalten Einzelangebote samt Kennung; mit 20 Stufen bleibt der "
+                "Reiter Staffeln schnell [[staffel_einzelangebot]].",
+     "Staffeln: Lernen und Auswertungen je Vorgang, Abnahme P6"],
+    ["0.9.678", "<b>Einzelangebote der Stufen im Blick</b> (Patrick 06.12.2026, C-2026-005 P6-F): Tabelle der "
+                "Stufen mit Spalten Einzelangebot und Status, Knöpfe <b>PDF der Stufe</b> und <b>E-Mail der Stufe …</b>. "
+                "In der Angebotsübersicht stehen …-S1, -S2 eingerückt unter ihrem Angebot (Filter <i>Ohne "
+                "Staffel-Einzelangebote</i>). Startseite, Monatsbericht und Kundenwert zählen Angebot und Stufen als "
+                "einen Vorgang [[staffel_einzelangebot]].",
+     "Staffeln: Einzelangebote eingerückt in der Übersicht, PDF/E-Mail je Stufe, ein Vorgang in Auswertungen"],
+    ["0.9.677", "<b>Stufen vergleichen</b> (Patrick 06.12.2026, C-2026-005 P6-E): Reiter Staffeln › Unterreiter "
+                "<b>Vergleich</b> zeigt die Stufen nebeneinander (Preis und Selbstkosten je Stück, Gesamt, Gewinn, "
+                "Marge, Material, Fertigung, Fracht, Lieferzeit, Zahlung, Einzelangebot und Status) mit dem "
+                "Unterschied zur gewählten Stufe in € und %. Nur gespeicherte Ergebnisse, nie geschätzt: ohne Preis "
+                "steht „–“ mit Grund [[staffel_wie_angebot]].",
+     "Staffeln: Unterreiter „Vergleich“ mit Unterschieden in € und %"],
+    ["0.9.676", "<b>Nur eine Stufe beauftragen</b> (Patrick 06.12.2026, C-2026-005 P6-D): Reiter Staffeln › "
+                "<b>Stufe beauftragen …</b> erstellt bei Bedarf das Einzelangebot der Stufe und setzt es über das "
+                "gewohnte Auftragsfenster auf Beauftragt. Hauptangebot und andere Stufen bleiben unverändert, beide "
+                "Versandverläufe vermerken den Auftrag. Eine zweite Stufe nur nach Rückfrage (Teilauftrag); zwei "
+                "Stufen nie in einem Auftrag. Ein beauftragtes …-S1 gilt im eigenen Angebot nicht als Wiederholteil "
+                "[[staffel_einzelangebot]].",
+     "Staffeln: „Stufe beauftragen …“ beauftragt nur die gewählte Stufe"],
+    ["0.9.675", "<b>Einzelangebot einer Stufe: PDF, Mail, Versandverlauf</b> (Patrick 06.12.2026, C-2026-005 P6-C): "
+                "Das PDF eines Einzelangebots 2026-00042-S2 nennt unter dem Titel „Mengenstaffel S2 zu Angebot "
+                "2026-00042“ mit den Mengen (englisch „Quantity break …“). Mail, Betreff und Versandverlauf gehören "
+                "nur zum Einzelangebot; die Anfrage des Hauptangebots bleibt offen (Hinweis nach dem Versand). Der "
+                "Versandverlauf des Hauptangebots zeigt „Einzelangebot … aus Stufe … erstellt“ [[staffel_einzelangebot]].",
+     "Einzelangebot einer Stufe: Zeile „Mengenstaffel S2 zu Angebot …“ im PDF, eigene Mail"],
     ["0.9.674", "<b>Stufe als eigenes Angebot (…-S1, -S2)</b> (Patrick 06.12.2026, C-2026-005 P6-B): Reiter Staffeln › "
                 "Stufe markieren › <i>Als Einzelangebot erstellen</i> legt ein normales Angebot 2026-00042-S2 an – Kopf "
                 "mit allen Werten der Stufe, Positionen mit ihren Mengen, Material- und Richtpreise, Fracht, "
