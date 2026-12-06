@@ -199,4 +199,22 @@ f.eigenstaendig()
 s.neu_laden()
 assert any(p["id"] == nr["id"] for p in s.positionen) and len(s.positionen) == 6
 ok("F6 übernehmen (10A wird 10) und eigenständige Position aus dem Fenster")
+
+# --- Codex-Befunde #840
+# Preiseinheit: Kleinteile je 100 Stück gegen Hauptposition je Stück -> Unterschied auf derselben Grundlage
+h_e, a_e = dict(preis=2.0, preiseinheit=1), dict(preis=150.0, preiseinheit=100)
+d = alt.differenz(h_e, a_e)
+assert abs(d[0] - (-0.5)) < 1e-9 and abs(d[1] - (-25.0)) < 1e-9 and d[2] == 1, d
+assert alt.preis_text(a_e).endswith("€ / 100 Stk.") and alt.differenz(a_e, h_e)[2] == 100
+assert alt.differenz_text(alt.differenz(a_e, h_e)).startswith("+50,00 € / 100 Stk.")
+v = alt.vergleich([(dict(werkstoff_id="S235"), h_e), (dict(werkstoff_id="S235"), a_e)])
+assert dict(v["zeilen"])["Differenz je Stück"][1] == "−0,50 €", dict(v["zeilen"])["Differenz je Stück"]
+# Funktion an einem anderen Platz abgeschaltet, Fenster noch offen: Knöpfe aus, Aktionen tun nichts
+f.liste.selectRow(1)
+vorher = len(alt.alle(db, aid))
+db.einstellung_setzen("funktion_alternativen", "nein")
+assert f.duplizieren() is None and f.loeschen(fragen=False) is False and f.uebernehmen(fragen=False) is None
+assert len(alt.alle(db, aid)) == vorher and not f.k_neu.isEnabled() and not f.status_wahl.isEnabled()
+db.einstellung_setzen("funktion_alternativen", "ja")
+ok("Preiseinheit im Vergleich (je 100/1000 Stück) und Funktion aus bei offenem Fenster (Codex #840)")
 print("Alle Prüfungen bestanden.")
