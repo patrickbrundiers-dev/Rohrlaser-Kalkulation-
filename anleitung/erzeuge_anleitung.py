@@ -4136,6 +4136,24 @@ def kapitel_angebot(i):
             "<i>In Auftrag übernehmen</i> erscheint ein Hinweis: der Auftrag enthält nur die Hauptpositionen.",
             "In einem verschickten, beauftragten oder abgelehnten Angebot rechnet das Fenster veraltete Alternativen "
             "nur für die Anzeige; die verschickte Fassung bleibt unverändert.")
+    i.abschnitt("Alternativen im Angebots-PDF", marke="alternativen_pdf")
+    i.text("Alternativen mit Status <i>offen</i> oder <i>ausgewählt</i> stehen im Angebot bei ihrer Hauptposition, "
+           "mit eigenem Preis je Stück und dem Vermerk <i>Alternative – nicht in der Angebotssumme</i>. Abgelehnte, "
+           "inaktive und ersetzte Alternativen erscheinen nie.", kurz=True)
+    i.genauer()
+    i.liste("Einstellungen → Angebots-PDF → <b>Alternativpositionen im Angebot zeigen</b>: <i>unter der "
+            "Hauptposition</i> (Vorgabe, eine Zeile je Alternative mit dem Unterschied, z. B. „Alternative 10A – "
+            "Edelstahl: Werkstoff 1.4301“) oder <i>eigene Zeilen</i> (Pos. 10A mit vollem Positionstext, Menge, "
+            "Preis und dem Gesamtpreis in Klammern).",
+            "Vor dem PDF rechnet das Programm veraltete Alternativen neu; der Preis ist genau der Preis, den die "
+            "Position hätte, wenn der Kunde die Alternative wählt. Lässt sich eine Alternative nicht rechnen, fehlt "
+            "sie im PDF und eine Meldung nennt sie.",
+            "Die Auftragsbestätigung enthält keine Alternativen. In verschickten Angeboten rechnet das Programm "
+            "Alternativen für das PDF nur im Speicher.",
+            "Die Angebotsakte nennt die Alternativen auf der Kundenseite und intern auf Seite 7 (Gesamtkalkulation) "
+            "mit Preis, Selbstkosten je Stück, Angebotssumme mit der Alternative, Differenz und Prüfsumme des "
+            "Rechenlaufs.",
+            "Bei englischen Angeboten stehen die festen Texte auf Englisch.")
     i.abschnitt("Rohrart je Abmessung im Angebot", marke="rohrart_angebot")
     i.text("Im Fenster <b>Material …</b> legt die Spalte <b>Rohrart</b> für eine Abmessung in diesem Angebot fest, ob "
            "das Rohr <i>geschweißt</i>, <i>nahtlos</i>, <i>stranggepresst</i> oder geschweißt mit <i>Naht innen "
