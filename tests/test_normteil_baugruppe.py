@@ -1,9 +1,9 @@
 """Kette, Schäkel, Zylinder und Normteil-Baugruppen (A-2026-007 P5, Kettenegge; Patrick 05.12.2026: F1-F3 beheben).
 
 - K1 Begriffe: Kette/Kettenglied/Schäkel (deutsch, englisch, polnisch), Hydraulikzylinder/Kolbenstange/siłownik,
-  Splint „zawleczka“, Buchse „tuleja“; Kettenegge, Kettenrad und Zinken „ząb“ sind keine Normteile.
+  Splint „zawleczka“, Buchse „tuleja“; Kettenegge, Kettenrad, „chain guard“/„Kette Schutzblech“ (Codex #825) und Zinken „ząb“ sind keine Normteile.
 - K2 Baugruppe als Normteil: Teile unter „DIN_82101_Shackle“ (Schäkel) sicher; unter einer Kette/einem Zylinder
-  wahrscheinlich; ein Rohr in einer Baugruppe „chain harrow“ nur Vorschlag; die Wurzel (Datei) zählt nicht.
+  wahrscheinlich; ein Rohr in einer Baugruppe „Kette 10x35“ nur Vorschlag; die Wurzel (Datei) zählt nicht.
 - K3 Messprogramm: Bolzen unter der Schäkel-Baugruppe und Kettenglied werden nicht voll gemessen (nur als Zukaufteil);
   ein Rohr unter einer Ketten-Baugruppe wird voll gemessen.
 - K4 Splint/Buchse als kleines offenes Sonderprofil: wahrscheinlich; großes Sonderprofil nur Vorschlag.
@@ -30,12 +30,13 @@ def ok(text):
 
 # ------------------------------------------------------------------ K1
 for name, kat in (("01.05.02 - ogniwo łańcucha 10x35", z.KETTE), ("Kettenglied 10x35", z.KETTE),
-                  ("Schäkel A 10", z.KETTE), ("chain link 8", z.KETTE), ("shackle bolt", z.SCHRAUBE),
+                  ("Schäkel A 10", z.KETTE), ("chain link 8", z.KETTE), ("Kette DIN 766 8x24", z.KETTE), ("shackle bolt", z.SCHRAUBE),
                   ("Hydraulikzylinder 50/30-300", z.ZYLINDER), ("Cylinder^01.04.03 - siłownik", z.ZYLINDER),
                   ("Tłoczysko^01.04.03 - siłownik", z.ZYLINDER), ("Kolbenstange", z.ZYLINDER),
                   ("01.04.05 - zawleczka sworznia", z.STIFT), ("tuleja ślizgowa TUP1 16.10", z.HUELSE)):
     assert z.begriff(name)[0] == kat, (name, z.begriff(name))
-for name in ("Kettenegge Rahmen", "Kettenrad Z18", "01.01.06 - ząb", "Zylinderrohr Gestell", "pole brony"):
+for name in ("Kettenegge Rahmen", "Kettenrad Z18", "chain guard", "chain_tensioner 2", "Kette Schutzblech",
+             "Hydraulic chain harrows", "01.01.06 - ząb", "Zylinderrohr Gestell", "pole brony"):
     assert z.begriff(name)[0] is None, (name, z.begriff(name))
 assert z.sicher_laut_name("01.05.02 - ogniwo łańcucha 10x35")[1] == z.KETTE
 assert z.sicher_laut_name("01.04.05 - zawleczka sworznia") == (None, None), "Splint nur wahrscheinlich"
@@ -59,7 +60,7 @@ assert i["kategorie"] == z.KETTE and i["vertrauen"] == z.SICHER, i
 i = z.einordnen(mw(bauteil="Hülse 30", pfad="Egge/01.04.03 - siłownik/Hülse 30"))
 assert i["kategorie"] == z.ZYLINDER and i["vertrauen"] == z.WAHRSCHEINLICH, i
 r = mw(bauteiltyp="Profil", profilform="Quadratrohr", abm_a="100", abm_b="100", laenge="1200", huelle="1200|100|100")
-i = z.einordnen(dict(r, bauteil="Rahmen", pfad="Egge/chain harrow section/Rahmen"))
+i = z.einordnen(dict(r, bauteil="Rahmen", pfad="Egge/Kette 10x35/Rahmen"))
 assert i["vertrauen"] == z.VORSCHLAG and "als Rohr" in i["grund"], i
 ok("K2 Baugruppe als Normteil: Schäkel DIN 82101 sicher, Zylinder wahrscheinlich, Rohr in Ketten-Baugruppe Vorschlag")
 
@@ -77,7 +78,7 @@ glied = ohne(quader(35, 29, 10), quader(15, 9, 12, x=10, y=10, z=-1))
 k = messen(glied, "01.05.02 - ogniwo łańcucha 10x35", "Egge/01.05.03 - łańcuch 10x35/01.05.02 - ogniwo łańcucha 10x35")
 assert z.nur_als_zukauf_gemessen(k), (k["art_grund"], k["bauteiltyp"])
 rohr = ohne(quader(40, 40, 400), quader(36, 36, 402, x=2, y=2, z=-1))
-q = messen(rohr, "Rahmen", "Egge/chain harrow section/Rahmen")
+q = messen(rohr, "Rahmen", "Egge/Kette 10x35/Rahmen")
 assert q["profilform"] == "Quadratrohr" and not z.nur_als_zukauf_gemessen(q), q["art_grund"]
 ok("K3 Messprogramm: Schäkelbolzen und Kettenglied nur als Zukaufteil, Rohr in Ketten-Baugruppe voll gemessen")
 

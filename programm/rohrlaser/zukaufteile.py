@@ -98,7 +98,13 @@ _BEGRIFFE = (
     (KUGEL, r"kugel|kugeln|balls?"),
     (PASSFEDER, r"passfedern?|feather\s?keys?|parallel\s?keys?"),
     # A-2026-007 P5: deutsch, englisch und polnisch (Kettenegge: ogniwo łańcucha, szekla, siłownik, tłoczysko)
-    (KETTE, r"ketten?|kettenglied\w*|rundstahlketten?|sch(?:ä|ae)kel\w*|chains?|chain\s?links?|shackles?|"
+    # „chain guard“, „Kette Schutzblech“, „chain harrow“ sind gefertigte Teile/Maschinen, keine Kette (Codex #825):
+    # Kette/chain gefolgt von einem Wort für Schutz, Rad, Spanner, Gehäuse, Rahmen, Egge usw. zählt nicht.
+    (KETTE, r"(?:ketten?|chains?)(?![\s_\-]+(?:guards?|covers?|cases?|housings?|boxe?s?|tension\w*|wheels?|"
+            r"sprockets?|gears?|drives?|harrows?|plates?|brackets?|rails?|guides?|frames?|sections?|"
+            r"schutz\w*|r(?:ä|ae)der|rad|spann\w*|kasten|geh(?:ä|ae)use|abdeck\w*|egge\w*|halter\w*|"
+            r"blech\w*|f(?:ü|ue)hrung\w*|rahmen|antrieb\w*|schiene\w*)(?![A-Za-zÄÖÜäöüß]))|"
+            r"kettenglied\w*|rundstahlketten?|sch(?:ä|ae)kel\w*|chain\s?links?|shackles?|"
             r"łańcuch\w*|ogniw\w*|szekl\w*"),
     (ZYLINDER, r"(?:hydraulik|pneumatik|arbeits|druckluft)zylinder\w*|gasdruckfedern?|kolbenstangen?|"
                r"(?:hydraulic\s?|pneumatic\s?|air\s?)cylinders?|gas\s?springs?|piston\s?rods?|siłownik\w*|tłoczysk\w*"),

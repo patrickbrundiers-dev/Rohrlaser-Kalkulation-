@@ -5817,8 +5817,10 @@ def kapitel_step(i):
             "das Programm auch polnisch. Liegt ein Körper in einer <b>Baugruppe, die selbst ein Normteil ist</b> "
             "(z. B. <i>DIN_82101_Shackle</i> mit Bolzen und Bügel), gehört er dazu: mit bekannter Norm sicher und "
             "ohne Vollmessung, bei Kette oder Zylinder im Namen wahrscheinlich. Ein Rohr oder großes Teil in einer "
-            "Baugruppe, die nur <i>chain</i> im Namen trägt (<i>chain harrow section</i>), bleibt Fertigungsteil "
-            "und steht nur als Vorschlag in der Liste. <i>Kettenegge</i> und <i>Kettenrad</i> sind keine Ketten.",
+            "Baugruppe, die nur <i>Kette</i> oder <i>chain</i> im Namen trägt, bleibt Fertigungsteil und steht nur "
+            "als Vorschlag in der Liste. Folgt auf <i>Kette</i>/<i>chain</i> ein Wort wie Schutz, Rad, Spanner, "
+            "Gehäuse, Rahmen oder Egge (<i>chain guard</i>, <i>Kette Schutzblech</i>, <i>chain harrow</i>), ist das "
+            "keine Kette; <i>Kettenegge</i> und <i>Kettenrad</i> ebenso nicht.",
             "Der Knopf <b>Zukaufteile …</b> unter der Teileliste des Prüfdialogs (mit Anzahl, z. B. <i>Zukaufteile "
             "(38 + 2 Vorschläge) …</i>) öffnet die <b>Liste der Zukaufteile</b>: gleiche Teile in einer Zeile mit "
             "Anzahl, Bezeichnung, Kategorie, Norm, Größe, Erkennung, Grund und Datei, daneben die 3D-Ansicht (in "
