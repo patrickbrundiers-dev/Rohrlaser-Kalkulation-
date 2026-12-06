@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QTableWidgetItem, QTabWidget, QVBoxLayout)
 
 from . import alternativen as alt
-from . import ausgabe, rechnen
+from . import ausgabe, funktionen
 
 OHNE = "(ohne Oberfläche)"
 GLEICH = "(wie Hauptposition)"
@@ -248,21 +248,16 @@ class AlternativenFenster(QDialog):
     def _liste_fuellen(self):
         h = self._haupt()
         zeilen = ([(h, self.haupt_erg)] if h else []) + [(a, self.ergebnisse.get(a["id"])) for a in self.alts]
-        basis = (self.haupt_erg or {}).get("preis") if h else None
         self.liste.setRowCount(len(zeilen))
         for r, (p, e) in enumerate(zeilen):
-            pr = (e or {}).get("preis")
-            diff = ""
-            if r and isinstance(pr, (int, float)) and isinstance(basis, (int, float)) and basis:
-                diff = f"{'+' if pr >= basis else '−'}{ausgabe.euro_text(abs(pr - basis))} € " \
-                       f"({'+' if pr >= basis else '−'}{rechnen.zahl(abs(pr - basis) / basis * 100, 1)} %)"
+            diff = alt.differenz_text(alt.differenz(self.haupt_erg, e)) if r and h else ""
             stand = "Hauptposition" if r == 0 else alt.STATUS_NAME.get(alt.status(p), "")
             if r and (e or {}).get("fehler"):
                 stand += " · FEHLER: " + e["fehler"]
             elif r and self.veraltet.get(p["id"]):
                 stand += " · veraltet (neu rechnen)"
             werte = [alt.nummer(p), _txt(p.get("alt_titel")) if r else "Grundausführung", _txt(p.get("werkstoff_id")),
-                     _txt(p.get("profil_id")), _txt(p.get("stueck")), _eur(pr), diff,
+                     _txt(p.get("profil_id")), _txt(p.get("stueck")), alt.preis_text(e), diff,
                      _eur((e or {}).get("netto")), stand]
             for c, w in enumerate(werte):
                 it = QTableWidgetItem(w)
@@ -304,9 +299,14 @@ class AlternativenFenster(QDialog):
         pid = it.data(Qt.ItemDataRole.UserRole) if it else None
         return next((a for a in self.alts if a["id"] == pid), None)
 
+    def _darf_schreiben(self):
+        """Schreiben nur, wenn das Angebot nicht schreibgeschützt ist und die Funktion Alternativpositionen noch
+        eingeschaltet ist (kann an einem anderen Platz abgeschaltet worden sein, Codex-Befund #840)."""
+        return not self.nur_lesen and funktionen.an("funktion_alternativen", getattr(self.s, "db", None))
+
     def _knoepfe(self):
         a = self.gewaehlt()
-        schreiben = not self.nur_lesen
+        schreiben = self._darf_schreiben()
         ersetzt = a is not None and alt.status(a) == alt.ERSETZT
         h = self._haupt()
         self.k_neu.setEnabled(schreiben and h is not None and alt.erlaubt(h) is None)
@@ -339,6 +339,9 @@ class AlternativenFenster(QDialog):
 
     # ---------------------------------------------------------------- Aktionen
     def erstellen(self):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return []
         h = self._haupt()
         if h is None:
             return []
@@ -369,6 +372,9 @@ class AlternativenFenster(QDialog):
             self.s.profil_gewechselt(p)
 
     def bearbeiten(self):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return False
         a = self.gewaehlt()
         if a is None:
             return False
@@ -385,6 +391,9 @@ class AlternativenFenster(QDialog):
         return True
 
     def duplizieren(self):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return None
         a = self.gewaehlt()
         if a is None:
             return None
@@ -397,6 +406,9 @@ class AlternativenFenster(QDialog):
         return i
 
     def status_setzen(self, *_):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return None
         a = self.gewaehlt()
         if a is None:
             return
@@ -404,6 +416,9 @@ class AlternativenFenster(QDialog):
         self._fertig(f"Alternative {alt.nummer(a)}: {self.status_wahl.currentText()}.")
 
     def loeschen(self, fragen=True):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return False
         a = self.gewaehlt()
         if a is None:
             return False
@@ -415,6 +430,9 @@ class AlternativenFenster(QDialog):
         return True
 
     def eigenstaendig(self):
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return False
         a = self.gewaehlt()
         if a is None:
             return False
@@ -424,6 +442,9 @@ class AlternativenFenster(QDialog):
 
     def uebernehmen(self, fragen=True):
         """Kundenentscheidung: Alternative wird Hauptposition (E5). Verschickt → neue Fassung."""
+        if not self._darf_schreiben():
+            self._knoepfe()
+            return None
         a = self.gewaehlt()
         if a is None:
             return None
