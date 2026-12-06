@@ -108,7 +108,8 @@ METHODEN = {
     "auftrag_setzen": A, "satz_daten_speichern": A, "staffelpreise_speichern": A, "nachkalkulation_speichern": A,
     "staffel_stufe_neu": A, "staffel_stufe_aendern": A, "staffel_stufe_kopf_setzen": A, "staffel_stufe_zuruecksetzen": A, "staffel_stufe_vorlage_setzen": A, "staffel_stufen_loeschen": A, "staffel_neu": A,
     "staffel_aendern": A, "staffeln_loeschen": A, "position_neu": A, "position_aendern": A,
-    "positionen_ordnen": A, "positionen_loeschen": A, "zeichnungen_entfernen": A, "angebot_stand_setzen": A,
+    "positionen_ordnen": A, "positionen_loeschen": A, "position_felder": A, "alternative_anlegen": A,
+    "alternative_tauschen": A, "zeichnungen_entfernen": A, "angebot_stand_setzen": A,
     "palettenschein_speichern": "versand.bearbeiten",
     # Systemvorgänge: Rechenergebnis, Kennzahlen, Netze und Protokoll zwischenspeichern
     "ergebnis_speichern": None, "kennzahlen_merken": None, "netz_speichern": None, "protokoll_anhaengen": None,
