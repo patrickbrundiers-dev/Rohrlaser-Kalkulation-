@@ -163,7 +163,7 @@ def _zeit_vorschlaege(db):
     marken = ",".join("?" * len(ids))
     pos = [dict(r) for r in db.con.execute(
         f"SELECT p.*, a.maschine AS _maschine FROM positionen p JOIN angebote a ON a.id = p.angebot_id WHERE "
-        f"p.angebot_id IN ({marken}) AND COALESCE(p.profil_id, '') <> ''", ids)]
+        f"p.angebot_id IN ({marken}) AND COALESCE(p.profil_id, '') <> '' AND p.alt_kennung IS NULL", ids)]
     einst = db.einstellungen()
     abgelehnt = _abgelehnt(db)
     out = []

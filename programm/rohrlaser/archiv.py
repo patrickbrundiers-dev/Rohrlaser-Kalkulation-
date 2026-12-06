@@ -228,7 +228,7 @@ def suchen(db, text="", grenze=500):
         suchtext_anmelden(con)              # Suche ohne Groß-/Kleinschreibung (20.11.2026)
         try:
             sql = ("SELECT a.id, a.nummer, a.kunde, a.kundennr, a.datum, a.vorgang, a.vk_netto, "
-                   "(SELECT COUNT(*) FROM positionen p WHERE p.angebot_id = a.id) FROM angebote a")
+                   "(SELECT COUNT(*) FROM positionen p WHERE p.angebot_id = a.id AND p.alt_kennung IS NULL) FROM angebote a")
             werte = []
             if text:
                 sql += (" WHERE " + " OR ".join(f"suchtext(a.{s}) LIKE suchtext(?)" for s in (

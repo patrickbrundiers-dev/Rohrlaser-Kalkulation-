@@ -129,7 +129,7 @@ class _Bestand:
         if self._pos is None:
             self._pos = []
             for r in self.db.con.execute("SELECT id, angebot_id, pos, artikel, profil_id, werkstoff_id, laenge, "
-                                         "schneidweg, einstiche FROM positionen WHERE profil_id IS NOT NULL"):
+                                         "schneidweg, einstiche FROM positionen WHERE profil_id IS NOT NULL AND alt_kennung IS NULL"):
                 p = dict(zip(("id", "angebot_id", "pos", "artikel", "profil_id", "werkstoff_id", "laenge",
                               "schneidweg", "einstiche"), r))
                 p["angebot"] = self.angebote.get(p["angebot_id"]) or {}
