@@ -956,6 +956,11 @@ def kapitel_start(i):
            "Startmenü- und Desktop-Verknüpfungen durch <i>NexTube</i>. Nach einem reinen Update behält eine "
            "alte Verknüpfung ihren bisherigen Namen und startet dasselbe Programm. Ab Version 3.14.0 heißt auch die "
            "Rohrlaser Auslastung <b>NexTube Auslastung</b> (gleiche Programmdatei <i>Rohrlaser-Auslastung.exe</i>, Update über den Knopf <i>Update aus .rlupdate installieren …</i>).")
+    i.text("<b>Gemeinsamer Stand mit der Auslastung:</b> Kalkulation und Rohrlaser Auslastung nutzen denselben "
+           "Auslastungskern und werden aus demselben Stand gebaut. <i>Hilfe → Über …</i> nennt deshalb neben der "
+           "Programmversion auch die Version des Auslastungskerns mit Commit und Build, z. B. <i>Auslastung 3.16.0 · "
+           "Commit 1a2b3c4</i>; dieselbe Zeile steht in der Rohrlaser Auslastung oben im Reiter <i>Hilfe</i>. Zeigen "
+           "beide Programme dieselbe Zeile, passen sie zusammen.")
     i.text("Seit 0.9.552 lässt das Programm beim ersten Start einer neuen Version Windows die Symbole neu einlesen, "
            "damit Eigenschaften der Programmdatei, Explorer und Taskleiste das Logo <i>NexTube</i> zeigen. Zeigt eine "
            "angeheftete Verknüpfung danach noch das alte Bild: einmal ab- und wieder anmelden oder die Verknüpfung "
@@ -1537,16 +1542,47 @@ def kapitel_angebote(i):
             "eine eigene <b>Akte</b> mit Nummer <i>A-2026-00042</i>. Die Akte enthält eine Kopie der Mail und aller "
             "Anhänge mit Prüfsumme. Dieselbe Mail ergibt nie zwei Akten; ein Nachtrag des Kunden kommt dazu, "
             "solange die Anfrage neu ist.",
-            "<b>Zählerleiste</b> oben: ein Klick auf Neu, In Bearbeitung, Erledigt, Meine, Keine Anfrage oder Gelöscht "
-            "zeigt diesen Ordner; jeder Knopf trägt die Anzahl, ohne Anfragen also <b>Neu 0</b>, <b>In Bearbeitung "
-            "0</b>, <b>Erledigt 0</b>, <b>Meine 0</b>, <b>Keine Anfrage 0</b> und <b>Gelöscht 0</b>. "
-            "Daneben Suche (Kunde, Betreff, Text, Dateiname, Angebotsnummer) und Filter nach Bearbeiter, Priorität "
-            "und Zeitraum (Erledigt: letzte 90 Tage, auf Wunsch länger). Die Zahl der neuen Anfragen steht auch in "
-            "der Seitenleiste.",
-            "<b>Rechts</b> die gewählte Anfrage: Absender, Eingang, Mailtext, Anhänge (ein Klick zeigt sie in der "
-            "Vorschau, [[anhang_vorschau]]), "
-            "verknüpfte Angebote mit Summe und Stand, interne Notizen und der <b>Verlauf</b> mit jeder Änderung, "
-            "wer sie wann gemacht hat.",
+            "<b>Ansichten links</b> in zwei Gruppen: <i>Arbeitsliste</i> (Neu, Meine, Prüfbedürftig, Kalkulation, "
+            "Warten, Überfällig) und <i>Ablage</i> (In Bearbeitung, Erledigt, Keine Anfrage, Gelöscht). Jede Ansicht "
+            "steht nur einmal da und trägt rechts die Anzahl, ohne Anfragen also <b>0</b>; Überfällig ist rot mit "
+            "✕. Ein Klick zeigt die Ansicht, <b>Alt+1</b> … <b>Alt+0</b> wählen sie in dieser Reihenfolge. In einem "
+            "schmalen Fenster werden die Ansichten zu einer Klappliste über der Liste. Die Zahl der neuen Anfragen "
+            "steht auch in der Seitenleiste.",
+            "<b>Über der Liste</b>: Suche (Kunde, Betreff, Text, Dateiname, Angebotsnummer; <b>Strg+F</b>), "
+            "<b>Aktualisieren</b> (<b>F5</b>) und das Menü <b>⋯</b> mit Outlook … und Auswertung …; darunter "
+            "Bearbeiter, Kunde, Priorität und die <b>Sortierung</b> (Standard oder Wichtig zuerst). <b>Filter ▾</b> "
+            "klappt die weiteren Filter auf: Daten (mit/ohne STEP, Kunde prüfen), Mail-Art, Zeitraum für Erledigt "
+            "(letzte 90 Tage, auf Wunsch länger) und die Schnellfilter. Jeder aktive Filter steht als "
+            "<b>Chip mit ✕</b> unter den Filtern; ✕ nimmt nur diesen Filter weg, <b>Alle zurücksetzen</b> alle.",
+            "<b>Liste</b>: je Anfrage ein Eintrag mit Nummer, Kunde und Eingang, darunter der Betreff und kleine "
+            "Kennzeichen für Status bzw. nächste Aktion mit Frist, Priorität ab Hoch, Bearbeiter und Dateien. Fett = "
+            "meine Anfrage. Der Mauszeiger auf einem Eintrag zeigt die nächste Aktion und die erkannte Mail-Art. "
+            "<b>Tabelle</b> schaltet auf die Spaltenansicht (eine Zeile je Anfrage). <b>Rechtsklick</b> zeigt "
+            "dieselben Aktionen wie die Knöpfe rechts, die wichtigste fett zuerst, Löschen … abgesetzt am Ende. "
+            "Ist die Liste leer, steht dort „Keine Anfragen in dieser Ansicht.“ bzw. bei aktiven Filtern „Keine "
+            "Treffer …“ mit <i>Filter zurücksetzen</i>.",
+            "<b>Rechts</b> die gewählte Anfrage. Oben der <b>Kopf</b>: Betreff groß, Nummer, Absender und Eingang, "
+            "darunter Kennzeichen für Status bzw. Phase, Priorität, Bearbeiter, Antwortfrist und „ohne STEP“. "
+            "Darunter das Band <b>Nächster Schritt</b>: nächste Aktion oder Wartezustand mit Frist, offene "
+            "Rückfrage, „Die Antwort liefert …“; rechts im Band die passenden Knöpfe <i>Rückfrage …</i>, "
+            "<i>Wartet …</i>, <i>Warten beenden</i>, <i>Wiedervorlage …</i>, <i>Antwort erhalten</i> und "
+            "<i>Erinnerung …</i>. Ohne Frist steht dort „Keine Frist gesetzt“. Die Farbe des Bands folgt der "
+            "Dringlichkeit (immer mit Zeichen und Text).",
+            "<b>Reiter</b> (mit Anzahl): <i>Übersicht</i> in Karten – <i>Kunde und Herkunft</i>, <i>Stand</i> "
+            "(Phase, Mail-Art, Bearbeitungsstand, Angebote mit Summe und Versand), <i>Hinweise</i> (Fehlt, „Gehört "
+            "vielleicht zu“, offene Angebots-Mails), <i>Anhänge</i> (ein Klick zeigt sie in der Vorschau, "
+            "[[anhang_vorschau]]), <i>Nachricht</i> und interne Notizen –; <i>E-Mails</i> (jede Mail der Anfrage "
+            "mit Absender, Datum und Text, neueste oben); <i>Dateien</i> (Dokumente und Mails mit Ablage); "
+            "<i>Technik</i> (Erkannt/Fehlt, technische Angaben mit Fundstelle, Vormessung; ein ! am Reiter heißt: "
+            "es fehlen Angaben) und <i>Verlauf</i> (Chronik und jede Änderung, wer sie wann gemacht hat). Im Kopf "
+            "steht zusätzlich die letzte Aktivität und die Mail-Art als Kennzeichen.",
+            "<b>Aktionsleiste unten</b>: links der Bearbeiter, dann die zwei, drei Aktionen, die gerade passen (Neu: "
+            "Kalkulieren, Keine Anfrage …; In Bearbeitung: Bearbeiter ändern, Erledigen), daneben "
+            "<b>Weitere Aktionen ▾</b> (Zuweisen …, Aus letztem Angebot, Notiz …, Bearbeitungsstand …, Priorität, "
+            "Zurückgeben, abgesetzt am Ende Löschen …) und ganz rechts blau die Hauptaktion (Neu: <i>Übernehmen ↵</i>, "
+            "In Bearbeitung: <i>Kalkulieren ↵</i>, Erledigt: <i>Wieder öffnen</i>, Gelöscht: <i>Wiederherstellen</i>). "
+            "Was gerade nicht geht, ist ausgegraut; der Mauszeiger darauf sagt warum (z. B. Lesemodus, nur der "
+            "Bearbeiter). <i>Abwesenheit …</i> steht im Menü ⋯ oben.",
             "<b>Übernehmen</b>: Bearbeiter wählen (Vorgabe: ich), Knopf oder Enter. Übernahmezeit und Bearbeiter "
             "werden gespeichert, die Anfrage wandert nach In Bearbeitung, die Originale im Anfrage-Ordner kommen in "
             "dessen versteckten Unterordner <i>.uebernommen</i> (nichts wird gelöscht). Übernehmen zwei Kollegen "
@@ -1559,6 +1595,16 @@ def kapitel_angebote(i):
             "Angebot ohne Positionen ([[anfragen_ohne_step]]). Die Dateien "
             "werden nicht neu geladen. Angebot und Anfrage sind danach verknüpft; eine neue Anfrage wird dabei "
             "übernommen. Auch <b>Öffnen</b> in der Karte Neue Anfragen verknüpft Anfrage und Angebot.",
+            "<b>Nur ein Angebot je Klick</b> (seit 0.9.623): Während eine Anfrage in ein Angebot übergeben wird, "
+            "meldet ein zweiter Klick (auch an einem anderen Platz) <i>Die Anfrage wird gerade von PB (BUERO1) in "
+            "ein Angebot übergeben</i> und legt nichts an. Bricht die Übergabe ab (Absturz, Netz weg), findet der "
+            "nächste Klick auf <b>Kalkulieren</b> das schon angelegte Angebot und verknüpft es, statt ein zweites "
+            "anzulegen. Brach der erste Versuch mitten im Einlesen ab, sagt die Meldung das: Angebot prüfen und "
+            "fehlende Positionen über <b>Dateien der Anfrage …</b> ergänzen. Solange der Prüfdialog offen ist, "
+            "verlängert das Programm die Übergabe selbst. Am eigenen Platz geht das sofort, an anderen Plätzen "
+            "nach 30 Minuten ohne Lebenszeichen. Ein bewusst "
+            "weiteres Angebot (Variante) zur selben Anfrage bleibt jederzeit möglich, sobald die laufende "
+            "Übergabe fertig ist.",
             "<b>Priorität</b> (Niedrig, Normal, Hoch, Eilt), <b>Notiz …</b> (sehen alle Kollegen) und "
             "<b>Bearbeitungsstand …</b> (z. B. „Rückfrage Werkstoff offen“) stehen im Verlauf.",
             "<b>Ampel</b>: In der Spalte Status und oben rechts steht die Antwortfrist wie auf der Startseite "
@@ -1673,6 +1719,13 @@ def kapitel_angebote(i):
             "entsteht keine zweite Anfrage. Die zweite Mail gehört trotzdem zur Anfrage und wird in Outlook mit ihr "
             "verschoben (nach In Bearbeitung, Erledigt …), auch wenn ihr Inhalt schon in der Anfrage steht. Antworten "
             "erkennt das Programm auch an den Kopfzeilen der Mail, ohne AW: im Betreff.",
+            "<b>Dieselbe Mail oder eine neue Anfrage?</b> (seit 0.9.622): Automatisch zusammen kommt eine Mail nur, "
+            "wenn sie technisch dieselbe ist (gleiche Message-ID, ohne sie gleicher Absender, Betreff und "
+            "Sendezeit auf die Sekunde). Schickt der Kunde kurz nacheinander zwei Mails mit "
+            "gleichem Betreff (z. B. zweimal „Anfrage“ mit verschiedenen Zeichnungen), entstehen zwei Anfragen. Beide "
+            "zeigen unter <i>Gehört vielleicht zu</i> die andere mit Begründung (gleicher Absender und Betreff, "
+            "wenige Minuten auseinander) und den Link <i>Zusammenführen …</i>; der Schnellfilter <i>Doppelt</i> "
+            "findet sie. Ob es dieselbe Anfrage ist, entscheiden Sie.",
             "<b>Interne Notizen bleiben intern</b>: Ist die Anfrage intern weitergeleitet, öffnen <i>Rückfrage</i> und "
             "<i>Angebot per E-Mail</i> eine neue Mail an den Kunden, nie eine Antwort auf die interne Mail. So geht "
             "der interne Verlauf nicht mit.")
@@ -1717,6 +1770,11 @@ def kapitel_angebote(i):
             "<b>Widerspruch</b>: Nennen Mail und PDF verschiedene Mengen, ist die Stückzahl gelb mit beiden Angaben. "
             "Unsichere Werte sind gelb, du bestätigst sie selbst. Steht zu einem Teil keine Menge in Mail oder PDF, "
             "ist das Feld rot: <i>Stückzahl nicht erkannt</i>. Das Programm erfindet keine Menge.",
+            "<b>Nie eine falsche Menge als sicher</b>: Eine Staffel in der Zeile (<i>10/25/50 Stück</i>) setzt die "
+            "erste Menge gelb ein; <i>4 x M8</i>, <i>2x Ø10</i> oder <i>4 Bohrungen</i> sind die Anzahl einer "
+            "Bearbeitung, keine Stückzahl; eine Länge direkt nach der Abmessung (<i>Ø48,3x2,6 600 10</i>) ist nie die "
+            "Menge. Steht ein Bezug auf Sätze oder Baugruppen in der Zeile (<i>10 Stk je Satz, 4 Sätze</i>), ist die "
+            "Menge gelb mit dem Hinweis <i>bitte Stückzahl je Teil prüfen (10 je Satz/BG × 4 = 40 gesamt?)</i>.",
             "<b>Artikelnummer und Revision</b>: Aus Dateinamen wie <i>123456_A</i>, <i>123456_final</i>, "
             "<i>123456_neu</i>, <i>123456_Bearbeitet</i>, <i>123456-02</i>, <i>123456_002</i>, <i>123456_REV02</i>, "
             "<i>123456 Rev_A</i> oder <i>123456_V02</i> wird die Grundnummer 123456. Die Revision bleibt als eigene "
@@ -1770,7 +1828,7 @@ def kapitel_angebote(i):
             "<b>Revision</b>: aus Namen wie Halter_RevB.pdf, Halter-v2.step, Halter_Index_c.dxf. Kommt ein höherer "
             "Stand derselben Datei, steht dort <i>neuer Stand von …</i>; die alte Datei bleibt. STEP und Zeichnung "
             "mit gleichem Namen gehören zum selben Teil.",
-            "<b>Reiter Dokumente & Mails</b>: neue Spalte <i>Rolle</i> mit Revision und ⚠ bei Hinweisen.",
+            "<b>Reiter Dateien</b> (früher Dokumente & Mails): neue Spalte <i>Rolle</i> mit Revision und ⚠ bei Hinweisen.",
             "<b>Geänderte Angaben aus Nachträgen</b>: Schreibt der Kunde später etwas anderes (z. B. 250 statt 200 "
             "Stück, neue Revision, anderer Termin), zeigt die Übersicht alt → neu mit der Zeile aus der Mail. Nichts "
             "wird automatisch übernommen. Mit <i>Gesehen</i> vermerkst du es im Verlauf; ist schon ein Angebot da, "
@@ -1803,12 +1861,13 @@ def kapitel_angebote(i):
             "Nicht relevant werden nur 90 Tage zurück gelesen (Outlook filtert selbst).")
 
     i.abschnitt("Schnellfilter, Lernen aus Korrekturen und lokale KI", marke="anfrage_lernen")
-    i.text("Über der Liste stehen <b>Schnellfilter</b>: Nicht zugeordnet, Kunde prüfen, Dringend, Angaben fehlen, "
+    i.text("Unter <i>Filter ▾</i> über der Liste stehen <b>Schnellfilter</b>: Nicht zugeordnet, Kunde prüfen, Dringend, Angaben fehlen, "
            "Unklar, Neue Anhänge, Doppelt und Überfällig. Jede Korrektur von Hand (Mail-Art, Kunde, Bearbeiter, "
            "Phase) wird gemerkt; daraus zeigt die <b>Auswertung</b>, wie gut die Erkennung ist.", kurz=True)
     i.genauer()
-    i.liste("<b>Schnellfilter</b>: Knöpfe zum Ein- und Ausschalten; mehrere zugleich zeigen nur Anfragen, auf die alle "
-            "passen. Eingeschaltete Filter sind blau. Ist ein Filter aktiv, erscheint <i>✕ Filter zurücksetzen</i>: es stellt Schnellfilter, Suche und alle Auswahlfelder wieder auf Vorgabe. Neue Anhänge = seit der letzten eigenen Bearbeitung kamen Dateien dazu. Doppelt = dieselbe Mail "
+    i.liste("<b>Schnellfilter</b>: Häkchen unter <i>Filter ▾</i> über der Liste; mehrere zugleich zeigen nur Anfragen, "
+            "auf die alle passen. Jeder eingeschaltete Filter steht als Chip mit ✕ über der Liste; <i>Alle "
+            "zurücksetzen</i> stellt Schnellfilter, Suche und alle Auswahlfelder wieder auf Vorgabe. Neue Anhänge = seit der letzten eigenen Bearbeitung kamen Dateien dazu. Doppelt = dieselbe Mail "
             "kam auf zwei Wegen.",
             "<b>Auswertung → Erkennung</b>: je Feld (Mail-Art, Kunde, Bearbeiter, Phase …) wie oft die Erkennung "
             "stimmte und was am häufigsten korrigiert wurde.",
@@ -1826,6 +1885,71 @@ def kapitel_angebote(i):
             "<b>Messwerte</b> (für die Entwicklung): <i>werkzeuge/anfrage_messung.py</i> misst die Mail-Art an festen "
             "Beispielen und liest die Kennzahlen eines Anfragen-Ordners, ohne etwas zu ändern.")
 
+    i.abschnitt("Nächste Aktion, Wartezustand und Vertretung", marke="anfrage_aufgabe")
+    i.text("Jede offene Anfrage zeigt rechts im Kopf entweder ihre <b>nächste Aktion</b> mit Zuständigem und Frist "
+           "oder ausdrücklich, <b>worauf sie wartet</b>. So bleibt keine Anfrage liegen, auch nicht bei Urlaub oder "
+           "Krankheit (seit 0.9.625).", kurz=True)
+    i.genauer()
+    i.liste("<b>Nächste Aktion</b>: <i>Übernehmen oder zuweisen</i> (neu), <i>Kalkulieren</i> (übernommen, noch "
+            "kein Angebot), <i>Angebot … senden</i> (Angebot angelegt, nicht verschickt), <i>Beim Kunden "
+            "nachfassen</i> (Rückfrage ohne Antwort) oder <i>Wiedervorlage … prüfen</i>. Dazu, wer dran ist, die Frist "
+            "und die Stufe: <i>heute fällig</i>, <i>überfällig</i> oder nach mehr als 2 Arbeitstagen <i>überfällig, "
+            "bitte Vertretung/Admin informieren</i>. Die Liste zeigt dasselbe als Tooltip der Spalte Status, der "
+            "Schnellfilter <i>Eskaliert</i> alle Anfragen der letzten Stufe.",
+            "<b>Wartet …</b> (Knopf unten und Link im Kopf): <i>wartet auf Kunde</i>, <i>wartet intern</i> oder "
+            "<i>wartet auf Lieferant</i>, mit Wiedervorlage-Datum und Grund. Fällt die Wiedervorlage auf ein "
+            "Wochenende oder einen Feiertag (Bundesland aus den Versand-Einstellungen), gilt der nächste Arbeitstag. "
+            "Am Tag steht die Anfrage wieder als nächste Aktion an. <i>Warten beenden</i> im Kopf hebt den Zustand "
+            "auf; <i>Antwort erhalten</i> beendet „wartet auf Kunde“ von selbst, <i>Als erledigt markieren</i> jeden "
+            "Wartezustand. Der Schnellfilter <i>Wartet</i> zeigt alle wartenden Anfragen, die Spalte Status die Art.",
+            "Automatisch wartend sind Anfragen mit offener <i>Rückfrage</i> und Anfragen, deren Angebot verschickt "
+            "ist: <i>Angebot versendet – Rückmeldung offen</i>, ohne Frist, nie überfällig. Eine Wiedervorlage danach "
+            "ist freiwillig: der Link <i>Wiedervorlage …</i> im Kopf (wartet auf Kunde mit Datum und Grund) setzt "
+            "sie, <i>Wartet …</i> ändert sie, <i>Warten beenden</i> löscht sie; alles steht im Verlauf. Ein weiteres "
+            "Angebot zur selben Anfrage, das noch nicht verschickt ist, steht wieder als <i>Angebot … senden</i> an.",
+            "<b>Versandstand je Angebot</b> (Angebote gehen über PPEase bzw. Outlook hinaus, das Programm sendet nie "
+            "selbst): als versendet zählt nur ein bestätigter Versand (<i>Versand bestätigen …</i> oder gefunden in "
+            "den Gesendeten Elementen von Outlook). Eine an Outlook übergebene oder als Mail-Datei gespeicherte "
+            "Angebots-Mail heißt <i>Versand von Angebot … bestätigen</i>, eine als nicht gesendet markierte erscheint "
+            "rot als <i>nicht gesendet</i> und wieder als <i>Angebot … senden</i>. Bei zwei Angeboten (Varianten) "
+            "bleibt die Anfrage offen, bis auch die zweite Mail gesendet oder als nicht gesendet markiert ist.",
+            "<b>Rückmeldung des Kunden</b>: eine Antwort aus Outlook oder <i>Antwort erhalten</i> (z. B. nach einem "
+            "Anruf) beendet „wartet auf Kunde“ und zeigt <i>Rückmeldung des Kunden vom … bearbeiten</i> (ohne Frist), "
+            "bis jemand handelt (Wartezustand, Rückfrage, neues Angebot, Erledigt). Ob und wann ein Angebot als "
+            "angenommen, abgelehnt oder abgelaufen gilt, entscheidet die Anfrageverwaltung nicht selbst.",
+            "<b>Abwesenheit …</b> (Menü ⋯ über der Liste, Fenster <i>Abwesenheit und Vertretung</i>): Mitarbeiter, Zeitraum "
+            "und Vertretung. Die Vertretung sieht die "
+            "Anfragen des Kollegen im Zeitraum unter <i>Meine</i> und im Zähler, der Kopf zeigt „MK (Vertretung für "
+            "PB)“. Ohne Vertretung steht im Kopf „PB ist abwesend und hat keine Vertretung“. <i>Abwesenheit "
+            "löschen</i> hebt sie auf. Die Angabe liegt im Anfrage-Ordner und gilt an allen Plätzen, im Serverbetrieb "
+            "und im Notbetrieb.",
+            "Gespeichert wird nur der Wartezustand im Verlauf der Anfrage und die Abwesenheit als Datei; die nächste "
+            "Aktion rechnet das Programm jedes Mal aus dem Verlauf, darum ist sie nach jedem Neustart und an jedem "
+            "Platz gleich.")
+
+    i.abschnitt("Arbeitsliste, Sicherheitszeichen und Rückstau", marke="anfrage_arbeitsliste")
+    i.text("Die Gruppe <b>Arbeitsliste</b> links neben der Liste beantwortet die täglichen Fragen mit einem Klick "
+           "und zeigt je Frage die Zahl der Anfragen. Erkannte Angaben tragen überall dieselben Zeichen ✓ ? !, und "
+           "die Outlook-Zeile zeigt, wie viele Mails noch warten (seit 0.9.629).", kurz=True)
+    i.genauer()
+    i.liste("<b>Arbeitsliste</b>: <i>Neu</i> (noch nicht übernommen), <i>Meine</i> (mir zugewiesen oder von mir "
+            "bearbeitet, auch die eines abwesenden Kollegen, den ich vertrete), <i>Prüfbedürftig</i> (Kunde nicht "
+            "sicher, Mail-Art unklar, ähnliche oder doppelte Mail, Virus-Befund), <i>Kalkulation</i> (in Bearbeitung: "
+            "kalkulieren oder Angebot senden), <i>Warten</i> (wartet auf Kunde, intern oder Lieferant), "
+            "<i>Überfällig</i> (nächste Aktion überfällig); <i>Erledigt</i> steht unter <i>Ablage</i>. Prüfbedürftig "
+            "bis Überfällig zeigen die Anfragen über alle Ordner hinweg, ein Klick auf Neu, Meine oder eine Ansicht "
+            "der Ablage führt zurück. Gelöschte und „Keine Anfrage“ zählen nie mit. Suche, Auswahlfelder und Schnellfilter wirken "
+            "zusätzlich.",
+            "<b>Sicherheitszeichen</b>: <font color='#2F7D4F'>✓ sicher</font> (auch eindeutig erkannt oder von "
+            "Hand bestätigt), <font color='#A66A00'>? prüfen</font> (wahrscheinlich), "
+            "<font color='#B42318'>! unsicher</font> (unklar, mehrdeutig, nicht erkannt). Gleich bei Kunde, "
+            "Mail-Art, technischen Angaben und erkannten Werten.",
+            "<b>Rückstau aus Outlook</b>: Je Abruf kommen höchstens 50 neue Mails. Liegen mehr im Posteingang, zeigt "
+            "die Outlook-Zeile oben „noch … Mail(s) im Posteingang (kommen mit den nächsten Abrufen)“, Mails, deren "
+            "Akte nicht angelegt werden konnte, „… warten auf erneuten Versuch (nächster 09:15)“. Die Zeile ist dann "
+            "gelb; <i>Erneut verarbeiten</i> holt sofort weiter ab. Es geht keine Mail verloren: sie bleibt in "
+            "Outlook, bis ihre Akte angelegt ist.")
+
     i.abschnitt("Rückfrage nachfassen, Wichtig zuerst und Erkennung je Woche", marke="anfrage_stufe2")
     i.text("Wartet eine <b>Rückfrage</b> an den Kunden zu lange auf Antwort, erinnert das Programm daran. "
            "<b>Wichtig zuerst</b> sortiert die Liste nach Frist, Priorität, Mail-Art, Kunde und Menge und zeigt die "
@@ -1839,7 +1963,7 @@ def kapitel_angebote(i):
             "<b>Was die Antwort liefert</b>: Die Rückfrage merkt sich, welche Angaben fehlten. Kommt die Antwort des "
             "Kunden, steht im Kopf „Die Antwort liefert: Werkstoff · fehlt weiter: Stückzahl“. Übernommen wird "
             "dabei nichts.",
-            "<b>Wichtig zuerst</b> (Knopf rechts neben den Schnellfiltern): Punkte für überfällige (+40) oder heute "
+            "<b>Wichtig zuerst</b> (Auswahl <i>Sortierung</i> über der Liste): Punkte für überfällige (+40) oder heute "
             "fällige (+25) Antworten, Priorität (Eilt +30, Hoch +15, Niedrig −10), Mail-Art (Bestellung +35, "
             "Reklamation +30, Auftragsänderung +25, Nachfrage/Änderung zum Angebot +15, Liefertermin +10, "
             "Allgemein −10, Werbung −50), den erwarteten Auftragswert des Kunden (bis +20) und große Mengen (ab 100 "
@@ -1858,7 +1982,7 @@ def kapitel_angebote(i):
 
     i.abschnitt("Anfragen sammeln, verschieben und zusammenführen", marke="anfragen_sammeln")
     i.text("Eine Anfrage ist ein Vorgang mit beliebig vielen Mails und Dokumenten. Der Reiter <b>Dokumente & "
-           "Mails</b> zeigt sie nach Kategorie, der Reiter <b>Chronik</b> alles nach Zeit. Dateien und Mails "
+           "Mails</b> zeigt sie nach Kategorie, der Reiter <b>Verlauf</b> alles nach Zeit. Dateien und Mails "
            "ziehst du einfach hinein, auch direkt aus Outlook.", kurz=True)
     i.genauer()
     i.liste("<b>Hinzufügen</b>: Dateien aus dem Explorer oder markierte Mails aus dem klassischen Outlook auf den "
@@ -1882,7 +2006,7 @@ def kapitel_angebote(i):
             "<b>Originale im Anfrage-Ordner</b>: Beim Zusammenführen legt das Programm die Originale der übernommenen "
             "Anfragen aus dem Anfrage-Ordner in dessen Unterordner .uebernommen. So erscheinen sie nach dem "
             "Kalkulieren nicht wieder als neue Anfrage. Das gilt auch für gelöschte und aussortierte Anfragen.",
-            "<b>Löschen …</b>: legt die gewählte Anfrage in den Ordner <i>Gelöscht</i> (oben in der Zählerleiste). Dort "
+            "<b>Löschen …</b>: legt die gewählte Anfrage in den Ordner <i>Gelöscht</i> (links unter <i>Ablage</i>). Dort "
             "ist sie für alle Kollegen aus den Listen, Zählern und der Auswertung heraus, und in Outlook kommt die Mail "
             "nach Erledigt. Ein Grund ist freiwillig. Eine neue Anfrage darf jeder löschen, eine übernommene nur der "
             "Bearbeiter oder der Admin. Verknüpfte Angebote bleiben erhalten. <i>Wiederherstellen</i> holt die Anfrage "
@@ -1960,7 +2084,13 @@ def kapitel_angebote(i):
            "Zeichnungen aus: Stückzahl, Werkstoff sowie Gewinde, Senkungen und weitere Bearbeitung je Teil. Alles "
            "steht gelb als Vorschlag im STEP-Prüfdialog, mit der Quelle im Tooltip.", kurz=True)
     i.genauer()
-    i.liste("<b>Word und LibreOffice</b>: Formulare als .docx/.docm und .odt werden wie ein PDF-Formular gelesen "
+    i.liste("<b>Tabellenköpfe</b>: erkannt werden u. a. <i>Pos.</i>, <i>Artikel-Nr.</i>, <i>Material-Nr.</i>, "
+            "<i>Mat.-Nr.</i>, <i>Zeichnungs-Nr.</i> (Artikel), <i>Material</i>, <i>Werkstoff</i>, <i>Werkstoff-Nr.</i>, "
+            "<i>Güte</i>, <i>Material grade</i> (Werkstoff), <i>Menge</i>, <i>Qty.</i>, <i>Menge (Stk)</i> (Menge), "
+            "<i>Rev.</i>/<i>Index</i> (Revision) und <i>Länge [mm]</i> (Länge); eine Einheit in Klammern zählt nicht. "
+            "Stehen mehrere Tabellen auf einer Seite (z. B. je Baugruppe mit eigenem Kopf), werden alle gelesen; eine "
+            "Zwischenüberschrift wie <i>Baugruppe B</i> ist keine Position.",
+            "<b>Word und LibreOffice</b>: Formulare als .docx/.docm und .odt werden wie ein PDF-Formular gelesen "
             "(Kopf- und Fußzeilen für die Anfrage-Nr., die erste Tabelle mit Kopfzeile als Positionen), .ods und "
             ".xlsm wie eine Stückliste. Alte .doc/.xls werden nicht gelesen: es kommt der Hinweis, das Formular als "
             "PDF oder .docx/.xlsx anzufordern. Makros werden nie ausgeführt.",
@@ -2046,9 +2176,16 @@ def kapitel_angebote(i):
             "Rechner mit Häkchen wartet; meldet sich der abrufende 5 Minuten nicht, übernimmt er. Häkchen weg gibt "
             "den Abruf frei.",
             "<b>Neue Anfragen</b> melden sich auf jedem Rechner unten rechts in Windows, wenn das Programm nicht im "
-            "Vordergrund ist (abschaltbar wie die Meldungen beim gemeinsamen Arbeiten, [[mehrere_arbeitsplaetze]]).",
+            "Vordergrund ist (abschaltbar wie die Meldungen beim gemeinsamen Arbeiten, [[mehrere_arbeitsplaetze]]). "
+            "Jede Anfrage meldet sich dort nur <b>einmal</b> als neu, eine Antwort des Kunden einmal und eine fällige "
+            "Anfrage höchstens einmal am Tag; der Rechner merkt sich das auch über einen Neustart (seit 0.9.653). "
+            "Den laufenden Stand zeigt das Feld über der Taskleiste.",
             "Fragt Outlook beim Abruf nach dem Zugriff durch ein anderes Programm, ist meist der Virenschutz nicht "
-            "aktuell; der IT-Dienstleister kann den Zugriff erlauben.")
+            "aktuell; der IT-Dienstleister kann den Zugriff erlauben.",
+            "<b>Viele Mails auf einmal</b> (z. B. nach dem Urlaub): je Abruf kommen höchstens 50 neue Mails, der Rest "
+            "beim nächsten Abruf. Schon angelegte Anfragen liest der Abruf nur neu, wenn sich in Outlook ihre "
+            "Mitarbeiter-Kategorie geändert hat (seit 0.9.628); so bleibt jeder Abruf auch bei tausenden Anfragen "
+            "kurz. Messwerte: Bericht <i>docs/entwicklung/KI_BERICHTE/ANALYSEN/C-2026-001_paket4_lasttest.md</i>.")
 
     i.abschnitt("Neue Anfragen aus dem Anfrage-Ordner", marke="anfragen")
     i.text("STEP-Dateien und das Anfrageformular aus der E-Mail in den <b>Anfrage-Ordner</b> legen (Einstellungen → "
@@ -2197,6 +2334,10 @@ def kapitel_angebote(i):
             "ältere bleibt als <i>Teil (alt).stp</i> liegen, wird nicht importiert und wandert mit in den "
             "Angebotsordner. Kommt ein Nachtrag erst, wenn die Anfrage schon ein Angebot ist, sagt die Startseite "
             "<i>Nachtrag zu Angebot …</i> – dann das Angebot von Hand anpassen.",
+            "<b>Änderungsmail</b> (seit 0.9.650): Ändert die neueste Nachricht über einem zitierten Verlauf die "
+            "Anfrage (<i>bitte statt 10 jetzt 12 Stück</i>, <i>neue Zeichnung</i>, <i>bitte korrigieren</i>), steht in "
+            "den Hinweisen <i>Änderung zur früheren Anfrage: „…“ – es gelten die Angaben der neuesten Nachricht, bitte "
+            "Positionen prüfen</i>.",
             "<b>Kunde</b>: Die Absenderadresse wird mit dem Feld <i>E-Mail</i> der Kunden verglichen ([[kunden]]) – "
             "erst genau, dann nur die Domain (<i>@kunde.de</i>). Bei Freemail-Adressen (gmail, web.de, gmx …) zählt "
             "nur die genaue Adresse; passt eine Domain zu mehreren Kunden, entscheidet das Programm nicht. Mails "
@@ -2910,7 +3051,9 @@ def kapitel_angebot(i):
             "Stück je Satz = Stückzahl ÷ Anzahl Sätze.",
             "Geht das nicht in ganzen Stück auf (z. B. 7 Stück bei 3 Sätzen), wird nichts gerundet: Die Stückzahl "
             "bleibt wie getippt, Stück je Satz bleibt, und ein Hinweis erscheint (z. B. für Ersatzteile). Die Prüfung "
-            "zeigt dann „unterschiedliche Anzahl Sätze“; das Angebot rechnet wie bisher mit der größten Anzahl.",
+            "zeigt dann „unterschiedliche Anzahl Sätze“. Seit 0.9.682 zeigt das Angebot (PDF, AB, CSV) die Teile "
+            "eines solchen Satzes <b>einzeln</b> mit ihren Stückpreisen statt Satzpreis × größte Anzahl – so ist die "
+            "Angebotssumme gleich dem Verkaufspreis im Fenster. Schweißbaugruppen bleiben eine Zeile.",
             "<b>Einkauf je Satz</b>: Der Betrag × Anzahl Sätze wird auf die Positionen dieser Art umgelegt, nach "
             "Gewicht (fehlt bei einem Teil das Gewicht: nach Stück). Er ersetzt den EK aus den Artikeln nur in diesem "
             "Angebot; die Artikel bleiben unverändert. Auf Zukaufteile kommt wie immer nur der Aufschlag, kein "
@@ -3062,7 +3205,10 @@ def kapitel_angebot(i):
     i.text("Jede Zusatzarbeit hat <b>Erkennungswörter</b> (Einstellungen → Zusatzarbeiten, z. B. Feuerverzinken: "
            "„verzinkt; fvz; tZn“). Steht eines davon in der <i>Bezeichnung</i>, der <i>Artikelnummer</i>, dem "
            "<i>STEP-Namen</i>, der Anfrage-Mail oder im ganzen Text der Zeichnung, zeigt die Spalte <i>Zusatzarbeiten</i> gelb "
-           "„＋ Feuerverzinken ?“. Ein Vorschlag kostet nichts, bis Sie ihn übernehmen.", kurz=True)
+           "„＋ Feuerverzinken ?“. Ein Vorschlag kostet nichts, bis Sie ihn übernehmen. Kein Vorschlag kommt aus "
+           "verneinten Angaben (<i>nicht verzinkt</i>, <i>Verzinken ist nicht erforderlich</i>, <i>Pulverbeschichtung "
+           "entfällt</i>), aus einem beschriebenen Zustand (<i>Rohre sind bereits verzinkt</i>) oder aus der Floskel "
+           "<i>Bitte richten Sie Ihr Angebot an …</i>; das gilt für Positionen und Anfrage-Mail gleich.", kurz=True)
     i.liste("Der gelbe Knopf <b>N Vorschläge</b> in der Leiste listet jede vorgeschlagene Zusatzarbeit mit Anzahl "
             "Teile und Pos.-Nummern, z. B. „Feuerverzinken · 3 Teile“, darunter <b>✓ für alle übernehmen</b> und "
             "<b>✗ für alle ablehnen</b>: so gilt die Entscheidung für alle Teile des Angebots auf einmal. Darunter "
@@ -3093,14 +3239,27 @@ def kapitel_angebot(i):
             "<b>Einnietmuttern aus der Geometrie</b>: Hat das Teil Sechskantlöcher (aus dem STEP-Import oder im "
             "Rohr- bzw. Blech-Editor als Polygon) oder Senkungen, schlägt das Programm <i>Einnietmuttern setzen</i> "
             "vor, Menge = Sechskantlöcher + Senkungen je Teil (Herkunft z. B. „Erkannt: Geometrie 4 Sechskantlöcher, "
-            "2 Senkungen“). In <i>Bohrungen prüfen</i> abgelehnte Senkungen zählen nicht. Die Zusatzarbeit (Beispiel "
+            "2 Senkungen (nicht vom Kunden gefordert)“). In <i>Bohrungen prüfen</i> abgelehnte Senkungen zählen nicht. Die Zusatzarbeit (Beispiel "
             "0,60 € je Mutter, Kategorie Montage) legt das Programm einmalig an; bitte den Preis prüfen. Gibt es eine "
             "andere aktive Zusatzarbeit mit „Nietmutter“ im Namen oder in den Erkennungswörtern, wird diese "
             "vorgeschlagen.",
             "Das Feld <i>Oberfläche</i> der Position zählt bewusst nicht: es beschreibt die gekaufte Stange und steckt "
             "schon im Materialpreis.",
             "Neue Dateien bekommen Erkennungswörter für Feuerverzinken, Galvanisch verzinken, Pulverbeschichten, "
-            "Strahlen und Entgraten; bestehende Dateien bekommen sie einmalig nur dort, wo das Feld leer ist.")
+            "Strahlen und Entgraten; bestehende Dateien bekommen sie einmalig nur dort, wo das Feld leer ist.",
+            "<b>Anforderungen aus der Anfrage</b> (seit 0.9.649): Das Programm liest jede Nennung als Anforderung. "
+            "<i>Bitte nur Pos. 2 feuerverzinken</i> wird <i>＋ Feuerverzinken (nur Pos. 2) ?</i> – die Positionsnummern "
+            "des Kunden entscheiden Sie selbst; <i>nur MG-02 strahlen</i> bekommt nur das Teil MG-02. <i>Optional</i>, "
+            "<i>alternativ</i> oder <i>bitte mit anbieten</i> ergibt <i>(optional)</i>. RAL-Farbe, Schichtdicke (µm), "
+            "Gewinde und innen/außen gehören zu dem Verfahren im selben Satzteil (<i>Pos. 1 und 3 verzinkt, Pos. 2 "
+            "pulverbeschichtet RAL 9010</i>).",
+            "<b>Anforderung nicht zugeordnet</b> (seit 0.9.649): Nennt die Anfrage ein Verfahren, für das es keine "
+            "Zusatzarbeit gibt (<i>lackiert RAL 9005</i>, <i>eloxiert</i>), schlägt das Programm nicht still eine andere "
+            "vor (<i>lackiert</i> ist kein Pulverbeschichten, auch wenn das Wort in deren Erkennungswörtern steht), "
+            "sondern meldet es im Importbericht und in den Hinweisen der Anfrage: <i>Anforderung nicht zugeordnet: "
+            "Lackieren RAL 9005 (keine Zusatzarbeit im Katalog, ähnlich: Pulverbeschichten)</i>. Ebenso, wenn mehrere "
+            "Zusatzarbeiten passen (<i>verzinken</i>: Feuerverzinken oder Galvanisch verzinken). Legen Sie eine "
+            "Zusatzarbeit mit passendem Namen an (z. B. <i>Nasslackieren</i>), wird sie künftig vorgeschlagen.")
     i.abschnitt("Verbindungselemente, Gewicht und Varianten", marke="verbindungselemente")
     i.text("Schrauben, Muttern, Bolzen und Einpressmuttern unter den <i>Zukaufteilen</i> einer Position ergeben gelbe "
            "Vorschläge für die Montage; im Satz in 3D und im Editor der Schweißbaugruppe stehen Gewicht, Schwerpunkt "
@@ -3848,7 +4007,7 @@ def kapitel_angebot(i):
            "Dreh-/Frästeil oder <i>Baugruppe bearbeiten</i> –, <i>Material …</i>, <i>Zusatzarbeiten …</i>, "
            "<i>Zukaufteile bearbeiten …</i>, <i>Stückzahl ändern …</i>), darunter <i>Position duplizieren</i>, dann "
            "die Untermenüs <b>Prüfen und anzeigen</b>, <b>Teil ändern</b>, <b>Kennzeichnen</b>, <b>Satz und "
-           "Baugruppe</b> und <b>Reihenfolge</b>; <b>Positionen löschen</b> steht abgesetzt ganz unten. Ein "
+           "Baugruppe</b>, <b>Alternativen</b> und <b>Reihenfolge</b>; <b>Positionen löschen</b> steht abgesetzt ganz unten. Ein "
            "Untermenü ohne passenden Eintrag fehlt ganz. Tastenkürzel stehen rechts daneben.", kurz=True)
     i.tabelle(["Wo", "Einträge"], [
         ["direkt", "Schneidweg berechnen / Blech-Editor / Richtpreis Dreh-/Frästeil / Baugruppe bearbeiten (je nach "
@@ -3864,6 +4023,8 @@ def kapitel_angebot(i):
                                "ändern, Zusatzarbeit für ganzen Satz, Als Satz zusammenfassen, Satz auflösen, Satz ↔ "
                                "Schweißbaugruppe, Alle Schweißbaugruppen nachrechnen, Baugruppe in anderes Angebot "
                                "kopieren"],
+        ["Alternativen", "Alternative erstellen, Alternativen anzeigen und vergleichen ([[alternativen]]), "
+                         "Ausführungen durchspielen ([[was_waere_wenn]])"],
         ["Reihenfolge", "Nach oben, Nach unten, An den Anfang, Ans Ende, Positionsnummern neu vergeben"],
         ["ganz unten", "Positionen löschen (Entf): eine oder zwei Positionen sofort, ab drei Positionen oder bei einem "
                        "ganzen Satz bzw. einer ganzen Baugruppe mit Rückfrage; danach immer Rückgängig (Strg+Z)"]],
@@ -3927,6 +4088,116 @@ def kapitel_angebot(i):
             "anderes Profil zu wählen ist. Sind Positionen verschiedener Abmessungen markiert, bitte nur eine "
             "Abmessung markieren.",
             "Die Änderung ist ein Schritt für <b>Rückgängig</b> (Strg+Z).")
+    i.abschnitt("Alternativpositionen (10A, 10B …)", marke="alternativen")
+    i.text("Eine <b>Alternative</b> ist eine andere Ausführung einer Position, z. B. 10A in Edelstahl statt Stahl, "
+           "10B mit dickerer Wand oder 10C mit größerer Stückzahl. Sie ist eine vollständige Kopie der Position mit "
+           "eigener Kalkulation, steht nie in der Angebotssumme und ändert die Hauptposition nicht. Rechtsklick auf "
+           "die Position › <b>Alternativen</b> › <b>Alternative erstellen …</b>.", kurz=True)
+    i.genauer()
+    i.liste("Im Fenster <i>Alternative erstellen</i> steht je Zeile eine Ausführung: Titel (leer = Vorschlag wie "
+            "<i>1.4301</i> oder <i>500 Stück</i>), Werkstoff, Abmessung (gleiche Form und gleiches Außenmaß zuerst), "
+            "Oberfläche und Stückzahl; <i>(wie Hauptposition)</i> übernimmt den Wert. <b>Weitere Ausführung</b> legt "
+            "mehrere Alternativen in einem Schritt an (A, B, C …), <b>Zeile entfernen</b> nimmt eine Zeile wieder "
+            "heraus.",
+            "Jede Alternative rechnet so, als stünde sie im Angebot an der Stelle ihrer Hauptposition: Schnittplan, "
+            "Stangen, Rüsten, Fracht und Preisschicht wie beim Angebot; die übrigen Positionen bleiben, wie sie sind. "
+            "Der Preis wird gespeichert und neu gerechnet, sobald sich etwas am Angebot ändert (<i>veraltet</i>).",
+            "Eine andere Wandstärke bei gleichem Außenmaß rechnet an STEP-Teilen Enden, Konturen, Konturklassen und "
+            "Schneidweg aus der STEP-Messung neu wie <i>Wandstärke ändern</i> ([[wand_aendern]]); ebenso ein "
+            "Werkstoff mit anderem Außenradius (z. B. Aluminium scharfkantig). Lage und Form der Konturen bleiben "
+            "wie in der STEP, nichts wird verschoben oder skaliert. Ein anderes Außenmaß an einem STEP-Teil passt "
+            "nicht mehr zur 3D-Geometrie: die Alternative bekommt dann <i>nur kalkuliert</i> ([[nur_kalkuliert]]).",
+            "Die Spalte <b>Pos.</b> zeigt Positionen mit Alternativen als <i>10 +A,B</i>; der Tooltip nennt sie. Die "
+            "Positionsliste, der Schnittplan und die Summe enthalten nur die Hauptpositionen.",
+            "Alternativen gibt es zuerst für Einzelpositionen; ganze Sätze, Schweißbaugruppen und Muster bekommen noch "
+            "keine. Die Funktion lässt sich unter Einstellungen → Funktionen (<i>Alternativpositionen</i>) "
+            "ausschalten; dann sind die Einträge nicht zu sehen.")
+    i.abschnitt("Alternativen anzeigen und vergleichen", marke="alternativen_fenster")
+    i.text("Rechtsklick › <b>Alternativen</b> › <b>Alternativen anzeigen und vergleichen …</b> öffnet das Fenster der "
+           "Position mit den Reitern <b>Übersicht</b> und <b>Vergleich</b>.", kurz=True)
+    i.genauer()
+    i.tabelle(["Reiter", "Inhalt"], [
+        ["Übersicht", "Hauptposition und Alternativen mit Werkstoff, Abmessung, Stückzahl, Preis je Stück, Differenz "
+                      "zur Hauptposition (€ und %), Angebotssumme mit dieser Alternative, Status und "
+                      "<b>Technik (STEP)</b> ([[alternativen_technik]])"],
+        ["Vergleich", "Spalten Hauptposition | A | B …: Werkstoff, Abmessung, Wandstärke, Gewicht, Material-, "
+                      "Fertigungs-, Bearbeitungs- und Selbstkosten je Teil, Verkaufspreis, Preis je Stück und "
+                      "Differenz je Stück in € und % – alles aus der Kalkulation"]],
+        breiten=[30 * mm, 140 * mm])
+    i.liste("<b>Bearbeiten …</b> ändert Titel, Werkstoff, Abmessung, Oberfläche, Stückzahl, Länge, Bezeichnung und "
+            "Zusatzarbeiten; jede Änderung steht mit altem und neuem Wert, Zeit und Kürzel im Protokoll der "
+            "Alternative.",
+            "<b>Status</b>: offen, ausgewählt (Kunde hat sich dafür entschieden), abgelehnt oder inaktiv.",
+            "<b>Weitere Aktionen</b>: <i>Alternative duplizieren</i>, <i>Neu rechnen</i>, <b>Als Hauptposition übernehmen …</b> (10A wird Pos. "
+            "10, die bisherige Ausführung bleibt als <i>ersetzt</i> in der Gruppe), <b>In eigenständige Position "
+            "umwandeln</b> (zählt dann in der Summe) und <i>Alternative löschen</i>.",
+            "Ist das Angebot schon verschickt, beauftragt oder abgelehnt, legt <i>Als Hauptposition übernehmen</i> "
+            "zuerst eine neue Fassung an; die verschickte bleibt unverändert.",
+            "Eine Kopie oder neue Fassung des Angebots übernimmt die Alternativen.",
+            "Alle Änderungen in einem geöffneten Fenster <i>Alternativen</i> sind zusammen ein Schritt: nach dem "
+            "Schließen nimmt <b>Rückgängig</b> (Strg+Z) sie zurück, auch ein Übernehmen im Entwurf.",
+            "Status <i>ausgewählt</i> ändert noch keine Summe. Solange die Alternative nicht übernommen ist, nennt der "
+            "Angebots-Check sie als Hinweis an der Hauptposition, und beim Vorgang <b>Beauftragt</b> und bei "
+            "<i>In Auftrag übernehmen</i> erscheint ein Hinweis: der Auftrag enthält nur die Hauptpositionen.",
+            "In einem verschickten, beauftragten oder abgelehnten Angebot rechnet das Fenster veraltete Alternativen "
+            "nur für die Anzeige; die verschickte Fassung bleibt unverändert.")
+    i.abschnitt("Ausführungen durchspielen (was wäre wenn)", marke="was_waere_wenn")
+    i.text("Rechtsklick › <b>Alternativen</b> › <b>Ausführungen durchspielen (was wäre wenn) …</b> rechnet andere "
+           "Ausführungen einer Position nur zum Ansehen durch, ohne etwas zu speichern.", kurz=True)
+    i.genauer()
+    i.liste("Je Zeile eine Ausführung wie bei <i>Alternative erstellen</i> (Werkstoff, Abmessung, Oberfläche, "
+            "Stückzahl); <b>Weitere Ausführung</b> fügt Zeilen an, <b>Durchrechnen</b> zeigt darunter Preis je "
+            "Stück, Differenz zur Hauptposition in € und %, Selbstkosten je Stück und die Angebotssumme mit dieser "
+            "Ausführung. Die erste Ergebniszeile ist die Hauptposition, wie sie heute im Angebot steht.",
+            "Gerechnet wird genau wie bei einer gespeicherten Alternative: übernimmt man eine Zeile, hat die "
+            "Alternative denselben Preis.",
+            "<b>Markierte als Alternativen übernehmen</b> legt die markierten Zeilen (ohne Markierung alle) als "
+            "Alternativen 10A, 10B … an; Rückgängig (Strg+Z) nimmt sie wieder weg.",
+            "Eine andere Wandstärke oder ein Werkstoff mit anderem Außenradius rechnet auch hier Enden, Konturen "
+            "und Schneidweg aus der STEP neu – derselbe Rechenweg wie beim Speichern: Vorschaupreis und Preis der "
+            "übernommenen Alternative sind gleich. Die Spalte <b>Technik (STEP)</b> zeigt den Zustand "
+            "([[alternativen_technik]]). Winkel und U aus einer Messung mit Schenkeln misst das Programm gleich "
+            "nach dem ersten Ergebnis neu (Messfenster); bis dahin steht dort <i>Neuberechnung erforderlich</i>.")
+    i.abschnitt("Technik der Alternativen aus der STEP", marke="alternativen_technik")
+    i.text("Alternativen und Ausführungen rechnen ihre Technik (Enden, Konturen, Konturklassen, Schneidweg, "
+           "Einstiche) aus der STEP-Messung der Hauptposition für ihre eigene Wandstärke und ihren Werkstoff – "
+           "nie skaliert, nie verschoben. Die Spalte <b>Technik (STEP)</b> nennt den Zustand.", kurz=True)
+    i.genauer()
+    i.tabelle(["Zustand", "Bedeutung"], [
+        ["Vollständig berechnet", "Die Ausführung ändert nichts an der Geometrie (z. B. Stückzahl, Oberfläche, "
+                                  "Werkstoff mit gleichem Radius); alle Werte kommen aus der Kalkulation"],
+        ["Geometrie erfolgreich neu aufgebaut", "Wand bzw. Radius anders: alle Enden und Konturen für den neuen "
+                                                "Querschnitt aus der STEP gerechnet (Winkel/U: STEP neu gemessen)"],
+        ["Mit unveränderter Geometrie kalkuliert", "Mindestens eine Kontur oder ein Ende lässt sich nicht "
+                                                  "umrechnen und behält die gemessene Länge (gelb, bitte prüfen)"],
+        ["Technisch nicht berechenbar", "Anderes Außenmaß als die STEP (<i>nur kalkuliert</i>) oder Profil "
+                                        "unbekannt: Preis nur mit den Konturen der STEP"],
+        ["Neuberechnung erforderlich", "Seit dem Speichern hat sich etwas geändert (Radius im Angebot, Profil, "
+                                       "Maschine, STEP) oder die Neumessung steht noch aus"]],
+        breiten=[55 * mm, 115 * mm])
+    i.liste("<b>Weitere Aktionen</b> › <b>Technik aus der STEP neu berechnen</b> bringt eine Alternative mit "
+            "<i>Neuberechnung erforderlich</i> auf den neuen Stand; das Programm ändert gespeicherte Alternativen "
+            "nie still.",
+            "Dichte, Gewicht, Materialpreis, Schneiddaten, Schneid- und Einstichzeit und Gas folgen immer dem "
+            "Werkstoff und der Wandstärke der Alternative (Kalkulation).")
+    i.abschnitt("Alternativen im Angebots-PDF", marke="alternativen_pdf")
+    i.text("Alternativen mit Status <i>offen</i> oder <i>ausgewählt</i> stehen im Angebot bei ihrer Hauptposition, "
+           "mit eigenem Preis je Stück und dem Vermerk <i>Alternative – nicht in der Angebotssumme</i>. Abgelehnte, "
+           "inaktive und ersetzte Alternativen erscheinen nie.", kurz=True)
+    i.genauer()
+    i.liste("Einstellungen → Angebots-PDF → <b>Alternativpositionen im Angebot zeigen</b>: <i>unter der "
+            "Hauptposition</i> (Vorgabe, eine Zeile je Alternative mit dem Unterschied, z. B. „Alternative 10A – "
+            "Edelstahl: Werkstoff 1.4301“) oder <i>eigene Zeilen</i> (Pos. 10A mit vollem Positionstext, Menge, "
+            "Preis und dem Gesamtpreis in Klammern).",
+            "Vor dem PDF rechnet das Programm veraltete Alternativen neu; der Preis ist genau der Preis, den die "
+            "Position hätte, wenn der Kunde die Alternative wählt. Lässt sich eine Alternative nicht rechnen, fehlt "
+            "sie im PDF und eine Meldung nennt sie.",
+            "Die Auftragsbestätigung enthält keine Alternativen. In verschickten Angeboten rechnet das Programm "
+            "Alternativen für das PDF nur im Speicher.",
+            "Die Angebotsakte nennt die Alternativen auf der Kundenseite und intern auf Seite 7 (Gesamtkalkulation) "
+            "mit Preis, Selbstkosten je Stück, Angebotssumme mit der Alternative, Differenz und Prüfsumme des "
+            "Rechenlaufs.",
+            "Bei englischen Angeboten stehen die festen Texte auf Englisch.")
     i.abschnitt("Rohrart je Abmessung im Angebot", marke="rohrart_angebot")
     i.text("Im Fenster <b>Material …</b> legt die Spalte <b>Rohrart</b> für eine Abmessung in diesem Angebot fest, ob "
            "das Rohr <i>geschweißt</i>, <i>nahtlos</i>, <i>stranggepresst</i> oder geschweißt mit <i>Naht innen "
@@ -4131,6 +4402,11 @@ def abschnitte_profirst_angebot(i):
            "Zahl geschnittener Teile, die auf einen fertigen Satz warten), <i>Maschinenzeit planabh.</i> "
            "(Stangenwechsel + Trennschnitte mit Vorschub und Einstechzeit der Schneiddaten, eine Schätzung nur für "
            "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €.")
+    i.text("<b>Rechenzeit</b> (seit 0.9.655): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
+           "einem Profil) brauchten im Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster-"
+           "Rechnung der Zuschnitt-Variante aus 12-m-Stangen. Diese Rechnung läuft jetzt mit festen Zahlentypen "
+           "rund fünf- bis neunmal so schnell (der ganze Vergleich im Beispiel 10 s statt 45 s); jede Zahl und "
+           "damit jeder Plan ist genau derselbe wie vorher. Davon profitieren auch Optimieren (F9) und der Lieferlängen-Vergleich.")
     i.text("<b>Konturverschachtelung</b> (seit 0.9.488): Nicht nur ebene Gehrungen, sondern beliebige Endkonturen "
            "(V, U, S, Bogen, Stufen, Freiform, Gegenrohr, gemessene Enden aus der STEP) legt die Optimierung "
            "ineinander, wenn es technisch zulässig ist. Zwei Nachbarteile rücken nur so weit zusammen, dass die "
@@ -4437,6 +4713,11 @@ def kapitel_step(i):
            "Ringflächen an Rohrenden), entsteht beim Nähen ein „Körper“ ohne Volumen: er steht mit dem Hinweis "
            "<i>Doppelfläche ohne Volumen … nicht messbar</i> in der Liste und wird nicht gemessen (spart je Fläche "
            "2–5 s).")
+    i.text("Seit 0.9.619: Viele CAD-Programme zeichnen das <b>Gewinde einer Mutter oder Gewindebohrung</b> als "
+           "einzelne Zylinderfläche ohne Volumen (eigener „Körper“ aus 1 bis 4 Flächen gleicher Achse, bis M60, "
+           "höchstens 3 × so lang wie der Durchmesser). Sie "
+           "steht grau als <i>Gewindedarstellung Ø8.0 × 13.0 mm … kein Teil</i> in der Liste und wird nicht "
+           "übernommen; bisher stand sie rot als „Flächenmodell nicht geschlossen, nicht messbar“.")
     i.text("Seit 0.9.611 näht das Programm die Flächen einer IGES-Datei <b>je IGES-Ebene</b> (Level): SolidWorks legt "
            "jedes Teil auf eine eigene Ebene. Vorher wurden alle Flächen zusammen genäht, und Teile, die sich berühren "
            "(Rohrrahmen am Gitterrost, Rohrende am Blech), wuchsen zu einem nicht messbaren Körper zusammen. Liegen "
@@ -4460,7 +4741,9 @@ def kapitel_step(i):
             "Bohrungen etwa 1 min und 1,2 GB); seit 0.9.272 ohne Rückfrage vorher, <i>Abbrechen</i> beendet die "
             "Messung ([[systemvoraussetzungen]]). Ab 20 MB "
             "lässt das Einlesen zwei Prüfungen auf sich kreuzende Kanten weg, die bei Tausenden Bohrungen sonst "
-            "Stunden dauern; die Messwerte bleiben gleich.",
+            "Stunden dauern (wirksam seit 0.9.633, vorher wurde die Einstellung beim Öffnen zurückgesetzt). Ist die "
+            "so gelesene Form ungültig, liest das Programm die Datei mit voller Heilung neu; die Messwerte bleiben "
+            "gleich. Die Kopfzeile der Geometrieprüfung zeigt, wie gelesen wurde.",
             "Während der Messung zeigt das Fenster Datei, Körper und die Restzeit, seit 0.9.451 auch den Schritt "
             "(<i>Datei gelesen</i>, <i>Körper messen</i>, <i>Baugruppe auswerten</i>) und wie viele gleiche Körper "
             "die Messung ihres Vorbilds übernehmen. Bleibt ein Körper hängen "
@@ -4468,7 +4751,10 @@ def kapitel_step(i):
             "vereinfacht gemessen (seit 0.9.274: Hüllmaß und Volumen, als Frästeil/Zukaufteil angenommen, gelb mit "
             "Hinweis <i>vereinfacht gemessen … Art prüfen</i>; seit 0.9.371 bleibt ein Rohr ein Rohr: Profil, Maße, "
             "Wandstärke und Länge aus einem Querschnitt, Konturen nicht gemessen, das Frästeil nur als Auswahl) und "
-            "die Datei weiter gemessen. Gleiche Teile einer Baugruppe (z. B. acht gleiche Stützen, im CAD nur "
+            "die Datei weiter gemessen. Meldet die ganze Messung 30 Minuten lang nichts (mindestens das Dreifache "
+            "des Zeitlimits je Körper), beendet das Programm sie seit 0.9.642 von selbst: Hinweis <i>nicht messbar "
+            "(Zeitlimit)</i> im Protokoll, schon gemessene Dateien kommen wie nach <i>Abbrechen</i> in den "
+            "Prüfdialog. Gleiche Teile einer Baugruppe (z. B. acht gleiche Stützen, im CAD nur "
             "verschoben) werden nur einmal gemessen; gleiche Bleche, Kantteile, Dreh- und Frästeile auch dann, wenn "
             "sie gedreht eingebaut sind (Rohre und Profile werden gedreht einzeln gemessen). Eine große Datei wird auf "
             "mehrere Messprozesse verteilt und dafür nur einmal eingelesen. "
@@ -4887,6 +5173,21 @@ def kapitel_step(i):
             "Profil <i>unsicher</i> (Hinweis „Material außerhalb des Profils“). In der Hinweisspalte steht immer der "
             "Grund, z. B. <i>Standard-Kantprofil U-Stahl 80x50x4</i>, <i>Winkel mit Biegeradius: immer "
             "Kantteil</i> oder <i>Blech gekantet: kein Standard-Kantprofil</i>. "
+            "<b>Halfenschienen</b> (Ankerschienen, seit 0.9.619): Ein C-Profil mit dicken, schrägen Lippen in den Maßen "
+            "einer Halfenschiene (28/15, 38/17, 40/22, 40/25, 50/30, 52/34, 54/33, 72/48, 29/20, 38/23, 41/22; Breite, "
+            "Höhe und Schlitz je ±1 mm) heißt <i>Halfenschiene 40/22</i> (Spalte Profil und Hinweis „Halfenschiene "
+            "40/22 (Ankerschiene): Profil für den Rohrlaser, kein Rechteckrohr“). Die ungleiche Wand gehört zur "
+            "Schiene und macht das Teil nicht mehr unsicher; ein offen gezeichnetes Rechteckrohr steht dafür nicht "
+            "zur Wahl. Ein Rechteckrohr mit gelasertem Schlitz (überall gleiche Wand) bleibt wie bisher. "
+            "Ausschnitte über den Schlitz (z. B. Ø24 in beiden Lippen) zählen als je ein Ausschnitt pro Lippe mit "
+            "Schnittlänge und Einstich (bis 0.9.618 fehlten sie im Schneidweg, weil ihr Rand ganz auf der "
+            "Profilkontur liegt). "
+            "<b>Laserzeit</b>: Die Lippen sind dicker als die Wand (40/22: 2,5 mm Wand, rund 4,9 mm Lippe). Seit "
+            "0.9.619 laufen die Schnitte durch die Lippen – je Ende Breite minus Schlitz (40/22: 22 mm) und alle "
+            "Konturen im Schlitz – mit Vorschub und Einstichzeit der Lippendicke (größte gemessene Wand des Profils, "
+            "Feld <i>Wandstärke max.</i>, sonst 2 × Wand), der Rest mit der Wand (bis 0.9.618 lief die ganze "
+            "Schiene mit der Lippendicke). Die Mehrzeit steht in der Spalte "
+            "<i>davon Wanddicke je Schnitt</i>. "
             "Ist ein U oder C scharfkantig gezeichnet (ohne Biegeradien), ist im Prüfdialog das Profil nur "
             "vorbelegt, wenn ein passendes Profil in den Stammdaten steht, sonst das Kantteil. Wird die Art in der "
             "Spalte Art umgestellt, zeigt die <b>3D-Ansicht</b> sie gleich mit: Bleche und Kantteile ganz "
@@ -4995,11 +5296,42 @@ def kapitel_step(i):
             "so erkannt wurde, hat das Merkmal <i>von Hand gewählt</i> (Maße aus dem Hüllquader, Richtpreis aus "
             "den Flächen). Grau und nicht wählbar ist eine Art, die sich nicht messen lässt, z. B. ein Rohr als "
             "Blech (keine Blechform) oder ein Frästeil als Profil (kein gleichbleibender Querschnitt: dann "
-            "<i>Von Hand nachtragen</i>).",
-            "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm für alle Kunden. Kommt das gleiche Teil "
-            "(gleiche Hüllmaße, Volumen, Flächen und Kanten) wieder, ist es gleich die gewählte Art; der Hinweis "
-            "sagt <i>Art wie am 07.11.2026 von Hand gewählt</i> (seit 0.9.278 mit Datum). Ist sonst alles sicher, steht "
-            "das Teil <b>grün</b>, der Hinweis nennt das Datum; zurück geht es wie immer über die Spalte <b>Art</b>.",
+            "<i>Von Hand nachtragen</i>). Hat eine Regel ein solches Teil gewählt (z. B. <i>Klotz → Frästeil</i>), "
+            "heißt das Merkmal <i>nicht erkannt, Maße aus dem Hüllquader</i>.",
+            "<b>Art ohne Messung</b> (seit 0.9.646): Lässt sich ein Teil nicht als Dreh-/Frästeil messen, steht in "
+            "der Spalte Art <i>Dreh-/Frästeil – Näherung aus dem Hüllquader</i> und ist wählbar: das Teil wird ein "
+            "Frästeil mit den Maßen des Hüllquaders, Zustand <i>Näherung (Maße aus dem Hüllquader)</i>, gelb – bitte "
+            "prüfen. Fehlt einem Teil die Messung, weil es nur als Normteil laut Name gemessen ist (oder aus einem "
+            "sehr alten Import stammt), steht bei der Art <i>wird nachgemessen</i>: das Programm misst den Körper "
+            "aus seiner STEP-Datei neu und stellt dann um. Dasselbe gilt im Fenster Klassifizierung.",
+            "<b>Hin und zurück ohne Verlust</b> (seit 0.9.646): Haken, Profil, Werkstoff und Blech-Artikel merkt sich "
+            "das Programm je Art; wechselst du zurück, sind sie wieder da. Rechtsklick → <b>Art</b> → <i>Letzte "
+            "Änderung zurücknehmen</i> bzw. <i>Automatische Erkennung wiederherstellen</i> (wieder die gemessene "
+            "Art).",
+            "<b>Fenster Klassifizierung</b> (seit 0.9.646): Rechtsklick → <b>Art</b> → <i>Klassifizierung …</i> "
+            "zeigt oben, was das Teil jetzt ist (<i>Klasse – Unterart</i>, z. B. <i>Blech – Kantteil</i>) und woher: "
+            "<i>automatisch erkannt</i>, <i>von Hand</i>, <i>wie gelernt</i>, <i>Normteil laut Name</i>, "
+            "<i>Näherung (Maße aus dem Hüllquader)</i>, <i>mehrdeutig</i> oder <i>prüfen</i>, dazu den Grund. "
+            "<b>Unterarten</b>: Drehteile heißen <i>Welle</i>, <i>Stufenwelle</i>, <i>Drehbund</i>, <i>Bundbuchse</i>, "
+            "<i>Buchse/Hülse</i> oder <i>Drehteil allgemein</i>; Frästeile <i>Fräsblock</i>, <i>Platte mit Taschen</i>, "
+            "<i>Winkelblock</i>, <i>Frästeil allgemein</i> oder <i>Frästeil (Näherung)</i>; Kantteile mit Biegungen um "
+            "mehrere Achsen <i>Sonderkantteil</i>. Eine runde Scheibe mit einer Bohrung (<i>Ring</i>) oder mit "
+            "Mittelbohrung und Lochkreis (<i>Flansch</i>) bleibt wie gemessen Blech, steht aber auf "
+            "<i>mehrdeutig</i> (Laserteil aus Blech oder Drehteil); prüfe dann die Art. Die Unterart ändert nur die "
+            "Anzeige, nie die Kalkulation. Darunter stehen alle drei "
+            "Klassen mit ihrer Messung bzw. dem Grund, warum sie nicht gemessen ist (grau, nicht wählbar), und der "
+            "Verlauf deiner Änderungen. <i>Klasse übernehmen</i> (oder Doppelklick) stellt um wie die Spalte Art, "
+            "<i>Letzte Änderung zurücknehmen</i> und <i>Automatische Erkennung wiederherstellen</i> wie im "
+            "Rechtsklick. Der Tooltip der Spalte Art nennt dieselbe Angabe.",
+            "<b>Gemerkt</b>: was du umstellst, merkt sich das Programm seit 0.9.646 <b>je Kunde</b> (vorher für alle "
+            "Kunden). Kommt das gleiche Teil beim selben Kunden wieder, ist es gleich die gewählte Art; der Hinweis "
+            "sagt <i>Art wie am 07.11.2026 von Hand gewählt (Kunde 10001)</i>. Für alle Kunden gilt es erst, wenn du "
+            "es in der Lernzentrale mit <b>Für alle Kunden freigeben</b> freigibst. „Gleiches Teil“ heißt gleicher "
+            "<b>Fingerabdruck</b>: Trägheitsradien, Volumen, Oberfläche, Flächen und Kanten, unabhängig von Lage und "
+            "Drehung in der Datei; eine Platte mit der Bohrung an anderer Stelle oder das Spiegelteil (linkes und "
+            "rechtes Teil) ist ein anderes Teil. Früher für alle Kunden Gemerktes gilt weiter (Hinweis <i>alt, alle "
+            "Kunden</i>), bis du dasselbe Teil neu entscheidest. Ist sonst alles sicher, steht das Teil <b>grün</b>, "
+            "der Hinweis nennt das Datum; zurück geht es wie immer über die Spalte <b>Art</b>.",
             "<b>Nach dem Übernehmen</b>: Rechtsklick auf die Position → <b>Art ändern (Blech / Rohr / "
             "Dreh-/Frästeil) …</b> oder der Knopf <b>Art ändern …</b> im Rohr-Editor, Blech-Editor, Richtpreis "
             "Dreh-/Frästeil, Baugruppen-Editor und Satz in 3D (dort wählst du zuerst das Teil). Das Teil wird aus "
@@ -5019,7 +5351,8 @@ def kapitel_step(i):
             "geraden Enden bleibt Vollmaterial ([[vollmaterial]]), ein Rohr mit Schrägschnitt oder Gehrung bleibt Rohr. "
             "Seit 0.9.240 auch: <b>Flansch</b> bzw. Scheibe mit Absatz und Lochkreis (Bohrungen parallel zur Achse), "
             "<b>Ring oder Buchse mit Lasche</b> (Dreh-Fräs-Teil: Rohling über die Lasche, die Lasche wird gefräst). "
-            "Eine glatte Scheibe mit Löchern bleibt Blech. Ein Bolzen mit kleiner Längsbohrung (Wand dicker als 30 % "
+            "Eine glatte Scheibe mit Löchern bleibt Blech; eine runde Scheibe mit Fase am Außendurchmesser ist gedreht "
+            "und wird Drehteil, eine Senkung an der Bohrung allein nicht (seit 0.9.619). Ein Bolzen mit kleiner Längsbohrung (Wand dicker als 30 % "
             "des Durchmessers) gilt nie als Rohr mit angeschweißtem Blech, sondern als Drehteil (seit 0.9.422).",
             "<b>Frästeil</b>: ein gedrungener Körper (höchstens dreimal so lang wie breit) überwiegend aus Ebenen, "
             "der kein Blech, Rohr oder Rundstahl ist, mit Absatz, Tasche oder Fase, oder ein L-/U-/C-/T-Profil ohne "
@@ -5056,7 +5389,10 @@ def kapitel_step(i):
             "ist ein Blech (Flachstahl bleibt als Auswahl in der Spalte Art), ebenso ein <b>Brennteil mit "
             "Schweißfasen</b> (Zuschnitt nach der größeren Hauptfläche, Hinweis <i>Kanten mit Fasen</i>) und eine "
             "<b>Platte mit Einpressmuttern/-bolzen</b> (bis 10 % des Volumens, Hinweis <i>Aufgesetzte Kleinteile</i>). "
-            "Ein <b>Klotz</b>, kürzer als breit, mit ungleicher Wand ist ein Frästeil statt Rohrstück. Die "
+            "Ein <b>Klotz</b>, kürzer als breit, mit ungleicher Wand ist ein Frästeil statt Rohrstück. Ein "
+            "<b>Vierkant mit Bohrung</b> (seit 0.9.646: innen rund statt Rohrinnenkontur, z. B. 40 × 40 × 60 mit "
+            "Ø20) ist ein Frästeil, auch wenn er länger als breit ist; Regel <i>Vierkant mit Bohrung → Frästeil</i>, "
+            "das Quadratrohr bleibt als andere Art wählbar. Die "
             "Hinweis-Spalte nennt die Regel (z. B. <i>Flachstahl → Blech</i>).",
             "<b>Mehrere Teile in einem Körper</b> (seit 0.9.271): ist ein Körper offensichtlich aus mehreren "
             "verschmolzenen Teilen (Platte mit angeschweißter Mutter, Blechkasten, dessen Biegezone an mehr als zwei "
@@ -5470,7 +5806,9 @@ def kapitel_step(i):
             "eine aus der Messung genommene Größe ist als <i>gemessen</i> bezeichnet. Ein <b>Vorschlag ändert "
             "nichts</b>: das Teil bleibt Fertigungsteil, der Hinweis lautet <i>Könnte ein Zukaufteil sein</i>. Das "
             "gilt auch für ein Rohr oder Profil, das z. B. <i>Hülse</i> heißt, und für Teile über 150 mm. Eine "
-            "Halbzeug-Norm im Namen (EN 10219, DIN 2395 …) macht aus einem Rohr kein Normteil mehr. Die eingebauten "
+            "Halbzeug-Norm im Namen (EN 10219, auch geschrieben DIN EN 10219, DIN 2395 …) macht aus einem Rohr kein "
+            "Normteil, ebenso allgemeine Normen für Toleranzen, Zeichnung, Schweißen oder Schneiden (ISO 2768, "
+            "DIN EN ISO 9013, ISO 13920 …). Die eingebauten "
             "Begriffe und Normen lassen sich unter <i>Einstellungen → STEP-Import → Zukaufteile auch an eingebauten "
             "Begriffen und Normen erkennen</i> ausschalten; dann gilt nur die eigene Begriffsliste.",
             "<b>Normteile laut Name schneller messen (seit 0.9.447):</b> Nennt der Bauteilname eine bekannte Norm "
@@ -5493,6 +5831,25 @@ def kapitel_step(i):
             "werden weiter voll gemessen. Von diesen Teilen gibt es nur Art, Hüllmaße, Volumen und die 3D-Ansicht. "
             "In einer Förderband-Baugruppe mit 870 Körpern sank die Messzeit dadurch von 23 auf 15 Minuten "
             "(261 Körper nicht mehr gemessen).",
+            "<b>Formprüfung vor dem Überspringen (seit 0.9.646):</b> Bei Schrauben, Stiften, Nieten, Scheiben, Lagern, "
+            "Gewindestangen und Gewindeeinsätzen muss der Körper auch rund sein (Normteil, Dreh- oder Rundteil). "
+            "Eine Platte, die im CAD <i>DIN 933 M8x20</i> heißt, ist keine Schraube: sie wird voll gemessen, der "
+            "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
+            "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
+            "Fertigungsteil, bis du sie annimmst).",
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.671):</b> Kettenglieder, Ketten und Schäkel "
+            "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
+            "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
+            "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
+            "<i>Kolbenstange</i>, <i>siłownik</i>, <i>tłoczysko</i>) sind wahrscheinliche Zukaufteile, auch wenn das "
+            "Zylinderrohr als Rundrohr gemessen wird. Splinte (<i>zawleczka</i>) und Buchsen (<i>tuleja</i>) erkennt "
+            "das Programm auch polnisch. Liegt ein Körper in einer <b>Baugruppe, die selbst ein Normteil ist</b> "
+            "(z. B. <i>DIN_82101_Shackle</i> mit Bolzen und Bügel), gehört er dazu: mit bekannter Norm sicher und "
+            "ohne Vollmessung, bei Kette oder Zylinder im Namen wahrscheinlich. Ein Rohr oder großes Teil in einer "
+            "Baugruppe, die nur <i>Kette</i> oder <i>chain</i> im Namen trägt, bleibt Fertigungsteil und steht nur "
+            "als Vorschlag in der Liste. Folgt auf <i>Kette</i>/<i>chain</i> ein Wort wie Schutz, Rad, Spanner, "
+            "Gehäuse, Rahmen oder Egge (<i>chain guard</i>, <i>Kette Schutzblech</i>, <i>chain harrow</i>), ist das "
+            "keine Kette; <i>Kettenegge</i> und <i>Kettenrad</i> ebenso nicht.",
             "Der Knopf <b>Zukaufteile …</b> unter der Teileliste des Prüfdialogs (mit Anzahl, z. B. <i>Zukaufteile "
             "(38 + 2 Vorschläge) …</i>) öffnet die <b>Liste der Zukaufteile</b>: gleiche Teile in einer Zeile mit "
             "Anzahl, Bezeichnung, Kategorie, Norm, Größe, Erkennung, Grund und Datei, daneben die 3D-Ansicht (in "
@@ -5503,14 +5860,17 @@ def kapitel_step(i):
             "Bohrung Ø13</i>). <b>Alle ins Angebot</b> und <b>Keine</b> gelten für die gezeigten Zeilen, "
             "<b>Doch Fertigungsteil</b> macht die Teile der Zeile wieder zu Fertigungsteilen: einen angenommenen "
             "Vorschlag und seit 0.9.450 auch ein erkanntes Normteil, das voll gemessen ist (z. B. „Blind Rivet“ im "
-            "Namen). Ein Normteil mit Norm im Bauteilnamen ist nur als Zukaufteil gemessen; als Fertigungsteil geht "
-            "es erst, wenn unter Einstellungen › STEP-Import <i>Zukaufteile auch an eingebauten Begriffen und Normen "
-            "erkennen</i> auf nein steht und die Datei neu eingelesen wird (der Knopf sagt das im Tooltip). "
-            "<b>Lernen</b>: Was du hier annimmst oder zurücknimmst, merkt sich das Programm je Bauteilname und "
-            "Geometrie (Hüllmaße, Volumen, Flächen, Kanten). Beim nächsten Import werden genau diese Teile gleich so "
-            "eingeordnet, der Grund nennt das Datum (<i>wie am 21.11.2026 von Hand bestätigt</i>). Ein Teil mit "
-            "gleichem Namen, aber anderer Geometrie bleibt wie erkannt. Die Lernzentrale zeigt die gemerkten "
-            "Entscheidungen unter <i>STEP: Zukaufteil/Fertigungsteil</i>, dort lassen sie sich vergessen; über den "
+            "Namen). Ein Normteil mit Norm im Bauteilnamen ist nur als Zukaufteil gemessen; <b>Doch Fertigungsteil</b> "
+            "misst es seit 0.9.646 aus seiner STEP-Datei <b>nach</b> (nur diesen Körper, voll, einige Sekunden mit "
+            "Fortschritt) und setzt die Messung ein, Stückzahl, Werkstoff und Artikelnummer bleiben. Ist die Datei "
+            "nicht mehr da oder misst sie nicht, bleibt das Teil Zukaufteil (Meldung <i>Nachmessung aus der "
+            "STEP-Datei nicht möglich</i>). "
+            "<b>Lernen</b>: Was du hier annimmst oder zurücknimmst, merkt sich das Programm je Kunde, Bauteilname und "
+            "Fingerabdruck der Geometrie (seit 0.9.646, vorher für alle Kunden). Beim nächsten Import für diesen "
+            "Kunden werden genau diese Teile gleich so eingeordnet, der Grund nennt Datum und Herkunft (<i>wie am "
+            "21.11.2026 (Kunde 10001) von Hand bestätigt</i>). Ein Teil mit gleichem Namen, aber anderer Geometrie "
+            "bleibt wie erkannt. Die Lernzentrale zeigt die gemerkten Entscheidungen unter <i>STEP: "
+            "Zukaufteil/Fertigungsteil</i>, dort lassen sie sich vergessen oder für alle Kunden freigeben; über den "
             "gemeinsamen Ordner gelten sie an allen Plätzen. Unter der Teileliste zeigt die Zeile "
             "<b>Kalkulation</b>, wie viele Teile in welchen Bereich gehen: Rohrlaser-Teile, Bleche/Kantteile und "
             "Dreh-/Frästeile (Zukauf), Normteile/Zukaufteile und <i>ungeklärt (Vorschlag)</i>. Ungeklärte Teile "
@@ -5586,7 +5946,7 @@ def kapitel_step(i):
            "Dreiecksnetzes (je nach Datei 2 bis 13 % der Zeit), etwa 90 % der gespeicherten 3D-Daten, Arbeitsspeicher "
            "bei großen Dateien (z. B. 440 → 354 MB) und vor allem die Zeit im Prüfdialog. Gemessene Zahlen stehen "
            "in <i>docs/performance/schnellimport_2411.md</i> (Werkzeug <i>werkzeuge/schnellimport_vergleich.py</i>).")
-    i.abschnitt("Importanalyse: Kategorien, Konfidenz, Merkmale, ZIP", marke="importanalyse")
+    i.abschnitt("Importanalyse: Kategorien, Erkennung, Merkmale, ZIP", marke="importanalyse")
     i.text("Seit 0.9.425 (Importengine nach dem Vergleich mit Laserhub) zeigt der Prüfdialog oben eine "
            "<b>Schrittleiste</b>: ① Import › ② Analyse › ③ Ergebnis › ④ Kontrolle › ⑤ Korrektur › ⑥ Kalkulation, "
            "mit Dateien, Teilen und den Zahlen der Ampel. Solange etwas gelb oder rot ist, steht der Ablauf bei "
@@ -5600,14 +5960,16 @@ def kapitel_step(i):
             "<b>Kategorie</b> je Teil: Rundrohr, Vierkantrohr, Rechteckrohr, <b>Ovalrohr</b> (Flachoval, "
             "Halbflachoval, Elliptisch – werden jetzt erkannt und dem Profil der Stammdaten zugeordnet), "
             "Sonderprofil, Offenes Profil, Rohrlaser-Baugruppe, Blechteil, Frästeil, Drehteil, Sonstiges Bauteil.",
-            "<b>Konfidenz</b> 0 … 100 %: erklärt die Ampel (grün ab 90 %, gelb 50 … 89 %, rot darunter) mit den "
+            "<b>Erkennung</b> als Wort: <i>sicher</i> (grün), <i>prüfen</i> (gelb) oder <i>unsicher</i> (rot), mit den "
             "Gründen (z. B. „Wandstärke unsicher“, „Gewinde-Vorschlag prüfen“). Unsichere Teile bleiben gelb und "
-            "werden nie unbemerkt übernommen.",
+            "werden nie unbemerkt übernommen. Seit 0.9.646 stehen dort keine Prozentzahlen mehr: die Werte sind "
+            "feste Stufen je Fall und nicht an echten Teilen geeicht, eine Zahl wie „96 %“ täuschte eine Genauigkeit "
+            "vor, die es nicht gibt.",
             "Im Infofeld unter der 3D-Ansicht steht <b>Erkennung:</b> Kategorie, Konfidenz und die erkannten "
-            "Bearbeitungen (z. B. „Vierkantrohr · 90 % sicher · 4 Runde Bohrung, 4 Gewinde (Vorschlag), 1 Gravur“).",
+            "Bearbeitungen (z. B. „Vierkantrohr · sicher · 4 Runde Bohrung, 4 Gewinde (Vorschlag), 1 Gravur“).",
             "Knopf <b>Importanalyse …</b>: Reiter <b>Bauteile</b> (jedes verschiedene Teil mit Anzahl, Kategorie, "
-            "Konfidenz, Profil, Länge, Bearbeitungen, Komplexität; darunter alle <b>Merkmale</b> des gewählten Teils "
-            "mit Lage x ab Ende A, Seite, Abmessung, Orientierung, Schnittlänge, Bearbeitung und Konfidenz), "
+            "Erkennung, Profil, Länge, Bearbeitungen, Komplexität; darunter alle <b>Merkmale</b> des gewählten Teils "
+            "mit Lage x ab Ende A, Seite, Abmessung, Orientierung, Schnittlänge, Bearbeitung und Erkennung), "
             "<b>Baugruppen</b> (Struktur der STEP, gleiche Teile mit Stückzahl, Varianten = gleiches Profil mit anderer "
             "Länge oder Bearbeitung, Schweißverbindungen mit Länge, Materialbedarf je Profil) und <b>Dateien</b> "
             "(alle Befunde des Imports). <b>Bauteilliste als CSV …</b> speichert die Liste.",
@@ -5696,7 +6058,8 @@ def kapitel_step(i):
             "Prüfwerten des Original-CAD ab.",
             "<b>grau – ausgeschlossen</b>: als Normteil/Zukaufteil erkannt, nicht als Fertigungsteil gemessen.")
     i.text("Reparaturen laufen nur an einer Kopie und werden in drei Klassen eingeteilt: <b>Klasse 1</b> automatisch "
-           "und sicher (danach gültig, Hülle ändert sich höchstens um 0,001 mm), <b>Klasse 2</b> reparierbar mit "
+           "und sicher (danach gültig, Hülle ändert sich höchstens um 0,001 mm und – ab 0.9.635 – keine einzelne Kante "
+           "verschiebt sich um mehr als 0,001 mm; eine verschobene Bohrung ändert die Hülle nicht), <b>Klasse 2</b> reparierbar mit "
            "Abweichung (nur gemeldet), <b>Klasse 3</b> nicht zuverlässig reparierbar. Die Messung rechnet immer mit "
            "dem Körper wie in der STEP-Datei. Nur wenn diese Messung scheitert und die Reparatur Klasse 1 ist, misst der "
            "Import die reparierte Kopie und sagt es im Hinweis. Toleranzen werden nie erhöht, um Fehler zu verdecken.")
@@ -5710,7 +6073,11 @@ def kapitel_step(i):
            "Toleranz, die Flächen links und rechts und die Rolle (Kontur, Schnittkante innen, Schnittflächenkante, "
            "Naht, Modellkante wie Rundung oder Fase). Das Prüfprotokoll zeigt, wie viele Kanten einen Datensatz haben "
            "(Ziel: alle), die Kurvenarten und Rollen, wie weit die 3D-Linie höchstens neben der echten Kontur liegt und "
-           "ob 3D-Kurve und Flächenkurve zusammenpassen. Oben je Datei steht die Zahl der Kanten laut STEP-Text gegen "
+           "ob 3D-Kurve und Flächenkurve zusammenpassen (ab 0.9.637 exakt gesucht statt an 23 festen Stellen: auch eine "
+           "kleine Beule zwischen zwei Stellen fällt auf; Schnittkanten immer exakt, Modellkanten bis zu 2 s je Körper, "
+           "danach an 23 Stellen mit Hinweis; bei über 5.000 Kanten werden die Schnittkanten trotzdem geprüft). Die "
+           "Abweichung der 3D-Linie sucht je Abschnitt die größte Stelle, statt drei Stellen zu messen. "
+           "Oben je Datei steht die Zahl der Kanten laut STEP-Text gegen "
            "die gelesenen Kanten; weicht sie ab, hat die Heilung beim Einlesen Kanten geteilt oder zusammengelegt. "
            "Nahtkanten geschlossener Flächen werden nie als Schnitt gezählt. Der Katalog ändert keinen Messwert und "
            "keinen Preis.")
@@ -5721,6 +6088,23 @@ def kapitel_step(i):
            "wie die Facetten; der Körper ist deshalb höchstens <i>unsicher</i> und das Teil <i>prüfen</i>. Eine reine "
            "Netzdatei ist nicht messbar (Hinweis: STEP mit Volumenkörper anfordern); vorher brach die Messung an "
            "solchen Dateien ab.")
+    i.text("<b>Prüfumfang</b> (ab 0.9.620): Neben der Farbe steht, ob <b>alle Prüfungen</b> gelaufen sind. Fehlt eine, "
+           "heißt es z. B. „korrekt erkannt · eingeschränkt geprüft“; das Prüfprotokoll nennt je Einschränkung den "
+           "Grund, etwa „3D-Kurve gegen Flächenkurve nicht geprüft“ bei Rohren mit über 5.000 Kanten, keine "
+           "Reparatur-Probe bei über 5.000 Flächen oder nur Facetten. Die Farbe und die Maße ändern sich dadurch nicht; "
+           "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
+           "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
+           "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde.")
+    i.text("<b>Herkunft</b> (ab 0.9.635): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
+           "welchem Leser und welcher Heilung gelesen wurde, die Genauigkeit laut Datei und die Toleranz danach, die "
+           "Lesevorgaben (Höchstwert 1 mm im Modus <i>Preferred</i>: OpenCascade darf ihn überschreiten, damit die "
+           "Form gültig wird), die <b>Meldungen der Heilung beim Einlesen</b> (z. B. „Flächen in der Schale falsch "
+           "orientiert, korrigiert“ – bei Dateien mit mehreren Körpern gelten sie für die ganze Datei, weil "
+           "OpenCascade sie keinem Körper zuordnet), bei Flächenmodellen das <b>Nähen</b> (Toleranz 0,01 mm, Flächen, "
+           "Schalen, Körper), bei einer Reparatur-Probe die <b>Schritte</b>, die ersetzten Teile und die größte "
+           "Verschiebung einer Kante, und ob mit dem gelesenen Körper oder der reparierten Kopie gemessen wurde. An den "
+           "Maßen ändert das nichts.")
     i.abschnitt("Plausibilität der Messung", marke="plausibilitaet")
     i.text("Seit 0.9.443 prüft der STEP-Import die <b>Messwerte</b> jedes Profils auf Ungewöhnliches, bevor "
            "kalkuliert wird. Ein Befund macht das Teil im Prüfdialog <b>gelb</b> mit dem Grund „Plausibilität: …“ "
@@ -5818,8 +6202,8 @@ def kapitel_step(i):
             "die Messwerte und Konturen aus der STEP bleiben unverändert, Anfangs- und Endschnitt rechnet das "
             "Programm für das gewählte Profil neu.",
             "Ein von Hand gewähltes Profil hat immer Vorrang. Wechselt man im Fenster den Kunden, gelten sofort "
-            "dessen Regeln. Die gewählte Art (Blech, Rohr/Profil, Dreh-/Frästeil) merkt sich das Programm wie bisher "
-            "für alle Kunden.")
+            "dessen Regeln und gemerkte Arten. Die gewählte Art (Blech, Rohr/Profil, Dreh-/Frästeil) merkt sich das "
+            "Programm seit 0.9.646 ebenfalls je Kunde.")
     i.abschnitt("Prüfstatus und Messergebnis als Datei")
     i.text("<i>plausibel</i> = Messung stimmig, <i>prüfen</i> = bitte ansehen, <i>nicht messbar</i> = kein Profil "
            "erkannt. Unsichere Teile sind nicht angehakt.")
@@ -6024,7 +6408,11 @@ def kapitel_step(i):
             "<b>Farben nach Prüfung</b> färbt die Gesamtansicht nach der Geometrieprüfung (grün korrekt, gelb "
             "unsicher, blau reparierbar, rot fehlerhaft, dunkelgrau ausgeschlossene Normteile); auffällige Körper "
             "stehen auch im Baum farbig, und beim Anklicken zeigt das Feld Erkennung Toleranz, Fehler, Reparatur-Probe "
-            "und den Abgleich mit den Prüfwerten des CAD (siehe [[geometriepruefung]]).",
+            "und den Abgleich mit den Prüfwerten des CAD (siehe [[geometriepruefung]]). <b>Farben nach Art</b> "
+            "(seit 0.9.646) färbt die Gesamtansicht nach der Klassifizierung: blau Rohr/Profil, grün Blech/Kantteil, "
+            "gelb Dreh-/Frästeil, dunkelgrau Normteile, <b>orange</b> von Hand geänderte Art, <b>violett</b> "
+            "Näherung aus dem Hüllquader; die Legende steht in der Ansicht. Es gilt immer nur eine der beiden "
+            "Färbungen.",
             "<b>Farben nach Art, Rolle oder Schneidbarkeit</b> (ab 0.9.493, Auswahlfeld neben <i>Konturen nach "
             "Art</i>, Vorgabe Rolle): <i>Rolle</i> färbt Anfangsschnitt (orange) und Endeschnitt (rot) verschieden, "
             "dazu Anschlusskontur, Innenkontur, Durchbruch, Ausschnitt, Freiformkontur und nicht eindeutige Konturen; "
@@ -6038,7 +6426,13 @@ def kapitel_step(i):
             "Kurvenart) orange; <i>Kanten mit Warnung</i> Kanten mit grober Toleranz (über 0,01 mm) oder deren "
             "3D-Linie mehr als 0,05 mm neben der Kurve liegt, rot. Ein Klick auf eine Kante zeigt im Reiter "
             "<i>Konturen</i> unten ihren Datensatz: Kurvenart, Länge, Rolle, Kontur, Flächen, Toleranz, Abweichungen "
-            "und Status (siehe [[geometriepruefung]]).",
+            "und Status (siehe [[geometriepruefung]]). Ab 0.9.638 ist die Linie jeder Kante nachweislich genau: "
+            "bis 400 Punkte wie bisher, darüber werden nur Abschnitte zusammengefasst, die höchstens die "
+            "Netzvorgabe neben der exakten Kurve liegen (Knicke bleiben), bis 2.000 Punkte; erst darüber wird "
+            "gleichmäßig reduziert und die erreichte Abweichung gemessen. Der Datensatz zeigt dann "
+            "<i>Darstellung: höchstens x mm neben der exakten Kurve</i>; ist sie gröber als die Vorgabe, steht die "
+            "Kante unter <i>Kanten mit Warnung</i>. Linien sind Darstellung, Maße und Schneidfolge kommen aus der "
+            "exakten Kurve.",
             "<b>Abwicklung unter dem 3D</b> (Einzelteil): der Mantel aufgerollt, Ende A links, Umfang senkrecht, "
             "jede Kontur in derselben Farbe wie im 3D. Ein Klick auf eine Linie wählt die Kontur in der Liste und "
             "im 3D; eine Kontur, die in der Liste oder im 3D gewählt ist, wird in der Abwicklung dick gezeichnet. "
@@ -6898,6 +7292,41 @@ def kapitel_optimieren(i):
             "vorbelegt; allgemeine Angaben wie <i>Stahl</i> oder mehrdeutige Namen stehen nur als Hinweis "
             "<i>Werkstoff laut STEP: …</i> am Teil. Eine eigene Wahl bleibt, der Vorschlag wird nicht als Korrektur "
             "gelernt.",
+            "<b>Welcher Werkstoff gilt?</b> (seit 0.9.631) Die Angabe des Kunden geht vor jeder Vorbelegung: "
+            "Anfrageformular und Zeichnung vor der E-Mail, die E-Mail vor dem Werkstoff aus der STEP und vor der "
+            "Vorwahl nach dem EK-Einkauf. Weicht eine Vorbelegung ab, ist das Feld gelb und der Tooltip zeigt "
+            "<i>Abweichend: STEP: S235 … – es gilt die Angabe des Kunden</i>; nichts wird still verworfen. Nennt "
+            "eine ältere Mail einen anderen Werkstoff, steht er in der Zeile <i>Gelesen mit Fundstelle</i> als "
+            "<i>abweichend</i>. Zwei Werkstoffe in einer Zeile (<i>S235 oder 1.4301</i>) wählt das Programm nicht. "
+            "Seit 0.9.650: ein ausgeschlossener Werkstoff zählt nicht (<i>1.4301 (nicht 1.4571!)</i>, <i>statt S235 "
+            "jetzt 1.4301</i>, <i>kein V2A</i>); steht nur die Gruppe da (<i>Material: Edelstahl</i>, <i>Alu</i>), "
+            "nennt der Hinweis <i>„Edelstahl“ nicht eindeutig (1.4301, 1.4307 …) – bitte wählen</i>.",
+            "<b>Herkunft der Werte</b> (seit 0.9.647) Für Stückzahl, Werkstoff und Revision merkt sich das Programm "
+            "alle gelesenen Angaben, nicht nur die geltende. Der Tooltip der Spalte <i>Erkennung</i> zeigt je Feld "
+            "den geltenden Wert mit Quelle, wie sicher er ist (<i>sicher</i>, <i>bitte prüfen</i>, <i>mehrdeutig</i>, "
+            "<i>Widerspruch</i>, <i>nicht erkannt</i>, <i>von Hand</i>) und darunter abweichende Angaben. Rechtsklick "
+            "auf ein Teil → <b>Herkunft der Werte …</b> öffnet ein Fenster; unter <i>Details</i> stehen alle Funde "
+            "mit Weg (Tabelle, Zeile, E-Mail, Zeichnung, STEP-Material, EK-Einkauf), Quelle, Fundstelle und Grund. "
+            "Es gilt: von Hand vor Anfrageformular-Tabelle vor Zeile/E-Mail vor Zeichnung (Stückzahl) bzw. von Hand "
+            "vor Anfrageformular vor Zeichnung vor E-Mail vor STEP vor EK-Einkauf (Werkstoff). Die Herkunft wird mit "
+            "der Position gespeichert.",
+            "<b>Anfragetabellen mit Satzbezug und Revision</b> (seit 0.9.648) Das Programm liest auch Tabellenköpfe "
+            "über zwei Zeilen (<i>Menge</i> über <i>je BG</i>, <i>Anzahl</i> über <i>BG</i>, <i>Menge</i> über "
+            "<i>gesamt</i>) und Köpfe aus getrennten Stücken (<i>Artikel</i> + <i>Nr.</i>). Menge je Satz/Baugruppe, "
+            "Anzahl Sätze und Gesamtmenge sind eigene Werte: Eine Gesamtmenge gilt (sicher); steht nur die Menge je "
+            "Satz/Baugruppe da, wird sie gelb übernommen mit dem Hinweis <i>(4 je Satz/BG × 5 = 20 gesamt?)</i>; passt "
+            "die Gesamtmenge nicht zu je Satz × Anzahl, ist die Menge gelb. Eine Spalte <i>Rev.</i>/<i>Index</i> "
+            "ordnet Zeilen derselben Artikel-Nr. der Datei mit derselben Revision zu (<i>4711_REV02</i> ↔ Index 02); "
+            "nennt die Tabelle eine andere Revision als die Datei, ist die Menge gelb mit <i>Revision laut Tabelle …, "
+            "Datei …</i>. Alle drei Werte stehen in <b>Herkunft der Werte …</b>.",
+            "<b>Anfrageprüfer</b> (seit 0.9.651) Über der Liste steht unter der Erkennung eine Zusammenfassung der "
+            "Anfragewerte, z. B. <i>Anfrage: 12 Positionen · 9 mit sicherer Menge · 2 ohne Menge · 1 Widerspruch "
+            "offen</i>. Die Auswahl rechts daneben filtert die Teile: <b>Alle</b>, <b>Prüfen</b> (gelb oder "
+            "mehrdeutig), <b>Widerspruch</b> (Quellen nennen Verschiedenes), <b>Fehlt</b> (keine Menge gefunden), "
+            "<b>Bestätigt</b> (von Hand oder mit <i>Passt</i>). Stehen bei angehakten Teilen noch Widersprüche bei "
+            "Stückzahl, Werkstoff oder Revision, übernimmt das erste <b>Übernehmen</b> nicht, sondern nennt sie oben "
+            "rot und zeigt nur diese Teile; prüfen Sie sie (oder <i>Passt</i> je Teil) – ein zweites "
+            "<b>Übernehmen</b> übernimmt sie so, wie sie stehen. Gesperrt wird nichts.",
             "<b>Importbericht je Datei</b> (seit 0.9.294): Der Bericht nach dem Übernehmen beginnt mit einer "
             "Zusammenfassung je STEP-Datei: Zahl der Körper, Arten (Rohre, Bleche, Kantteile, Zukaufteile …), "
             "übernommen und nicht übernommen, wie sicher die Erkennung war, Ergebnis der 3D-Gegenprobe, Auffälligkeiten "
@@ -7556,6 +7985,9 @@ def kapitel_optimieren(i):
            "Satzes (Klick markiert, Strg+Klick nimmt dazu), in der Mitte 3D und darunter die Reiter Teile und "
            "Steckverbindungen, rechts der Hinweis zur Bedienung, unten Kacheln (Teile, Steckverbindungen, neue "
            "Knickrahmen, Längsnähte) und die Prüfmeldungen.")
+    i.text("Ein Klick auf ein Teil oder eine Längsnaht färbt nur um: Kanten und Rundungen des Satzes rechnet das "
+           "Programm seit 0.9.652 nicht bei jedem Klick neu, sondern übernimmt sie, solange die Teile dieselben "
+           "sind (große Sätze: vorher mehrere Sekunden je Klick).")
     i.text("<b>Rückgängig und Wiederholen</b> (seit 0.9.396) vorn im Band unter <i>Bearbeiten</i>, Strg+Z und "
            "Strg+Y: jeder Schritt im Fenster einzeln zurück und wieder vor, bis 100 Schritte. Dazu gehören "
            "Steckverbindungen (anlegen, alle Stöße stecken, entfernen, tauschen), Teilen gleicher Teile, "
@@ -8556,6 +8988,16 @@ def kapitel_optimieren(i):
            "Statuszeile. Die Konturliste lässt sich auch von Hand ändern; die Klassen werden dann neu eingeteilt. "
            "Positionen aus einem STEP-Import vor Version 0.5.7 haben keine Konturliste: dort laufen Anfangs- und "
            "Endschnitt weiter mit Vorschub groß, bis das Teil neu importiert wird.")
+    i.text("<b>Wanddicke je Schnitt</b> (seit 0.9.632): Die Schneiddaten gelten für die größte Wand des Profils. "
+           "Hat ein Profil unterschiedlich dicke Stellen (Träger: Steg und Flansch, UPN, Halfenschiene, Profile mit "
+           "Verstärkung), misst der STEP-Import an jedem Ende, welcher Anteil des Schnitts durch welche Dicke geht, "
+           "und an jeder Kontur die Dicke an ihrer Stelle. Weicht eine Stelle um mehr als 0,3 mm von der Wand der "
+           "Schneiddaten ab, läuft sie mit Vorschub und Einstichzeit ihrer eigenen Dicke: dünnere Stellen schneller, "
+           "dickere langsamer. Beispiel IPE 200 (Steg 5,6 mm, Flansch 8,5 mm) 1000 mm mit zwei Stegbohrungen: "
+           "Schneidzeit 63,7 s (alles mit 8,5 mm) → 56,3 s. Bei 3D-Schnitten gilt die echte Dicke an der Stelle ÷ "
+           "cos(Winkel). Die Differenz steht in der Spalte <i>davon Wanddicke je Schnitt</i> (auch negativ). Teile "
+           "aus älteren Angeboten ohne gemessene Dicken rechnen unverändert, bis die STEP neu gemessen wird; "
+           "Rohre mit überall gleicher Wand ändern sich nicht.")
     i.text("Beispiel mit Vorschub groß 3000, mittel 2000, klein 1000 mm/min und 0,5 s je Einstich, Teil aus RE "
            "80x60 (Enden 80 mm, groß): Anfangs- und "
            "Endschnitt je 120 mm, 4 × Ø10 (125,7 mm, klein), ein Langloch 40×10 (91,4 mm, mittel), ein Ausschnitt "
@@ -8958,6 +9400,108 @@ def kapitel_staffeln(i):
         ["Lieferlänge je Stufe wählen", "ja = empfohlene Lieferlänge für die Mengen der Stufe (leer = Lieferlängen "
                                         "des Angebots)"],
     ], [55 * mm, 200 * mm])
+    i.abschnitt("Angebotsdaten der Stufe", marke="staffel_angebotsdaten")
+    i.text("Der Reiter <b>Angebotsdaten</b> (erster Reiter im Fenster der Stufe; das Fenster öffnet bei "
+           "<b>Positionen</b>) enthält die Angaben, die eine Stufe als eigenes Angebot haben kann. Leere Felder gelten "
+           "wie im Hauptangebot: grau steht dessen Wert, bei Auswahlfeldern „wie Hauptangebot: …“. Ein eigener Wert "
+           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
+           "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
+           "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
+           "nichts gespeichert und das Programm meldet es.")
+    i.tabelle(["Gruppe", "Felder"], [
+        ["Angebot", "Datum, Bearbeiter, Ihre Anfrage / Zeichen, Projekt / Bauvorhaben, Angebot auf Englisch, "
+                    "Bemerkung"],
+        ["Lieferung", "Lieferzeit als, Lieferzeit, Lieferbedingungen (Freitext), Ansprechpartner des Kunden, "
+                      "Lieferadresse, Vorbehalt bei Teilbestellung"],
+        ["Zahlung und Konditionen", "Zahlungsziel netto, Skontofrist, Rabatt [%], Mindestauftragswert des Kunden, "
+                                    "Mindestauftragswert anwenden, Frachtfrei ab Warenwert"],
+        ["Kalkulation", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
+                        "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
+                        "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
+    ], [45 * mm, 210 * mm])
+    i.text("Kunde, Varianten und Abruf gelten für alle Stufen gemeinsam.")
+    i.text("<b>Fracht</b> je Stufe: Frachtart, Fracht verteilen, Ziel-PLZ, Zielland und Entfernung. Leer gilt wie im "
+           "Hauptangebot: berechnet das Hauptangebot die Fracht, rechnet die Stufe mit dessen Tarifkopie und ihrer "
+           "eigenen Menge. Mit einem anderen Ziel den Knopf <b>Fracht der Stufe berechnen</b> drücken: er hält Zone, "
+           "Tarif und Tarifkopie für Ziel und Menge der Stufe fest (wie „Fracht berechnen“ im Angebot, ein Packplan "
+           "von Hand gilt dabei nicht). Solange das nicht geschehen ist oder das Ziel danach geändert wurde, zeigt die "
+           "Stufe einen Fehler statt eines Preises. Ein fester Betrag im Reiter Einstellungen (Frachtkosten) geht "
+           "Frachtart und Ziel vor. Unter den Feldern steht, womit die Stufe die Fracht gerade rechnet.")
+    i.text("Jede Stufe rechnet mit ihren Angaben genau wie ein Angebot mit denselben Werten (auf den Cent geprüft), "
+           "auch mit einer anderen Maschine: dann gelten deren Stundensatz, Rüstzeit und Stangenwechsel wie nach "
+           "einem Maschinenwechsel im Angebot.")
+    i.text("<b>Allgemeine Zusatzarbeiten im Einzelangebot</b>: Hat das Hauptangebot allgemeine Zusatzarbeiten "
+           "(Reiter Kalkulation → Zusatzarbeiten), stehen sie hier mit Häkchen. Angehakt erscheinen sie im "
+           "Einzelangebot der Stufe als eigene Zeilen wie im Hauptangebot; ohne Häkchen fehlen sie dort. Die "
+           "Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie. Die Summenzeile des Fensters nennt "
+           "„Einzelangebot zzgl. … allgemeine Zusatzarbeiten“ mit der Summe.")
+    i.abschnitt("Stufe als eigenes Angebot (…-S1, -S2)", marke="staffel_einzelangebot")
+    i.text("Soll eine Stufe als <b>eigenes Angebot</b> an den Kunden gehen (eigenes PDF, eigene Mail, eigener Auftrag), "
+           "die Stufe im Reiter Staffeln markieren und im Knopf <b>Einzelangebot ▾</b> den Eintrag <b>Als Einzelangebot erstellen</b> wählen (dort stehen auch Öffnen, Neue Fassung und die weiteren Schritte). Es entsteht ein "
+           "normales Angebot mit der Nummer des Hauptangebots und der Kennung der Stufe, z. B. <b>2026-00042-S2</b>: "
+           "Kopf mit allen Werten der Stufe (Gewinn, Zahlungsziel, Lieferzeit, Fracht …), Positionen mit den Mengen "
+           "der Stufe (ein Satz mit der Satzmenge), Materialpreise und Richtpreise der Stufe, Alternativen und 3D-Daten. "
+           "Danach gilt dafür alles wie bei jedem Angebot: Angebots-Check, Freigabe, PDF, Mail, Vorgang und Auftrag.")
+    i.liste(
+        "Angelegt wird nur, wenn jeder Preis des Einzelangebots auf den Cent dem Staffelpreis der Stufe entspricht. "
+        "Sonst nennt eine Meldung die Zeile mit beiden Preisen, und es wird nichts angelegt.",
+        "Sonderwerte unter <i>Erweitert</i> (Materialzuschlag, Verlust, Grundpreis, Gemeinkosten, Rüsten separat, "
+        "Arbeitsgang, Nebenkosten, Staffelrabatt), ein Preis von Hand oder Zukauf-EK je Mengenzeile und "
+        "„Lieferlänge je Stufe wählen“ gibt es im Angebot nicht: die Meldung nennt sie, bitte erst in normale Werte "
+        "übertragen oder entfernen. Das Hauptangebot braucht eine endgültige Nummer; Abruf-/Rahmenangebote haben "
+        "keine Einzelangebote.",
+        "Die Kennung S1, S2 … bekommt eine Stufe einmal und behält sie; nach dem Löschen einer Stufe wird ihre "
+        "Kennung nie wieder vergeben. Die Spalte Stufe zeigt sie („Stufe 2 · -S2“).",
+        "Danach wird <b>im Einzelangebot</b> weitergearbeitet (<b>Einzelangebot öffnen</b>). Das Fenster der Stufe ist "
+        "gesperrt und sagt es. Das Hauptangebot ändert sich durch das Erstellen nicht; sein Versandverlauf vermerkt "
+        "das Einzelangebot.",
+        "Im <b>PDF</b> des Einzelangebots steht unter dem Titel „Mengenstaffel S2 zu Angebot 2026-00042 (Pos. 10: "
+        "72 Stück · 6 Sätze Rahmen)“ (englisch „Quantity break …“); eine Staffeltabelle hat es nicht. Das PDF des "
+        "Hauptangebots bleibt mit seiner Staffeltabelle unverändert.",
+        "Die <b>E-Mail</b> des Einzelangebots trägt seine Nummer im Betreff und hängt nur sein PDF an; der Versand "
+        "steht nur in seinem Versandverlauf. Die Anfrage, aus der das Hauptangebot entstand, bleibt beim "
+        "Hauptangebot und wird durch den Versand einer Stufe <b>nicht</b> erledigt; die Meldung nach dem bestätigten "
+        "Versand nennt sie.",
+        "Ändert sich später das Hauptangebot, bleibt das Einzelangebot, wie es ist (ein verschicktes Angebot ändert "
+        "sich nie still). <b>Neue Fassung aus Stufe</b> legt mit dem aktuellen Stand eine neue Fassung an "
+        "(2026-00042-S2-2), die bisherige gilt als ersetzt.",
+        "<b>Stufe beauftragen …</b> beauftragt nur die markierte Stufe: Hat sie noch kein Einzelangebot, wird es "
+        "zuerst erstellt (wie oben, auf den Cent geprüft); dann fragt das gewohnte Fenster nach Auftragsnummer und "
+        "Liefertermin, und das Einzelangebot bekommt den Vorgang <i>Beauftragt</i>. Hauptangebot und die anderen "
+        "Stufen bleiben unverändert (auch ihre Preise); beide Versandverläufe vermerken es („Staffel S2 beauftragt "
+        "(Auftrag …)“ bzw. „beauftragt als Staffel S2 von Angebot …“). Ein beauftragtes Einzelangebot zählt für das "
+        "eigene Hauptangebot und seine Stufen nicht als Wiederholteil.",
+        "Ist schon eine andere Stufe desselben Angebots beauftragt, fragt das Programm nach, ob wirklich zusätzlich "
+        "beauftragt werden soll (Teilauftrag), und nennt die beauftragte Stufe. Zwei Stufen oder Hauptangebot und "
+        "Stufe lassen sich nicht in <b>einen</b> Auftrag übernehmen.",
+        "Die Tabelle der Stufen zeigt in den Spalten <b>Einzelangebot</b> und <b>Status</b> die Nummer und den "
+        "Vorgang (Farbe wie in der Angebotsübersicht). <b>PDF der Stufe</b> und <b>E-Mail der Stufe …</b> öffnen "
+        "das Einzelangebot der markierten Stufe und erzeugen sein PDF bzw. seine Mail wie im Angebot selbst. "
+        "Beim Erstellen öffnet sich das Einzelangebot gleich optimiert.",
+        "In der <b>Angebotsübersicht</b> stehen die Einzelangebote eingerückt („↳ 2026-00042-S1“) direkt unter "
+        "ihrem Hauptangebot; der Filter <i>Ohne Staffel-Einzelangebote</i> blendet sie aus.",
+        "<b>Auswertungen</b> (Pipeline und Kennzahlen der Startseite, Monatsbericht, Kundenwert, Trefferquote "
+        "des Kunden und je Gewinnhöhe, gelernte Auftragschance, Verlustmuster) zählen ein "
+        "Hauptangebot mit seinen Einzelangeboten als <b>einen</b> Vorgang: beauftragt, sobald eine Stufe "
+        "beauftragt ist, mit dem Netto der beauftragten Stufen; die Wiedervorlage bleibt je Angebot.")
+    i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
+    i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
+           "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "
+           "bleibt, bis er von Hand gelöscht wird). Die Frachtkosten sind <b>berechnet</b>, wenn die Fracht im "
+           "Angebot berechnet wird und die Stufe keinen festen Betrag hat. Im Reiter <b>Einstellungen</b> des "
+           "Fensters der Stufe stehen eigene Werte <b>fett</b>; die Zeile darüber nennt ihre Zahl. Hat sich das "
+           "Hauptangebot seit dem Anlegen bzw. der letzten Übernahme bei einem gekoppelten Feld geändert, nennt "
+           "ein roter Hinweis die Felder (die Stufe rechnet schon mit dem neuen Wert).")
+    i.liste(
+        "<b>Werte aus Hauptangebot übernehmen …</b> zeigt eine Vorschau mit den Spalten Feld, Herkunft, Stufe bisher und "
+        "Hauptangebot. Eigene Werte sind <b>nie vorgehakt</b>; vorgehakt sind geänderte Felder des Hauptangebots. "
+        "<b>Alle</b> bzw. <b>Keine</b> setzt alle Haken; <b>Übernehmen</b> koppelt die angehakten Felder wieder an das "
+        "Hauptangebot und bestätigt den Stand (der rote Hinweis verschwindet). Ohne Abweichung bestätigt der Knopf "
+        "nur den Stand.",
+        "<b>Auf Hauptangebot zurücksetzen</b> löscht nach einer Rückfrage alle eigenen Werte der Stufe. Bezeichnung, "
+        "Mengen und Materialpreise bleiben. Rückgängig ist möglich.",
+        "Ändert jemand die Stufe zur selben Zeit an einem anderen Platz, wird die Übernahme abgelehnt und gemeldet; "
+        "es wird nichts halb geändert.")
     i.abschnitt("Staffel rechnet wie das Angebot", marke="staffel_wie_angebot")
     i.text("Jede Stufe rechnet mit <b>derselben Kalkulation wie ein normales Angebot</b> mit dieser Menge: Material "
            "nach dem Schnittplan der Stufe (neu optimiert), Laserzeit, Schnittmeter, Einstiche, Rüsten, "
@@ -8984,6 +9528,13 @@ def kapitel_staffeln(i):
             "Maschine, Personal, Zusatz, Gemeinkosten, Gewinn, Fracht + Skonto, Netto gesamt und je Einheit, "
             "Deckungsbeitrag, Marge, Einsparung zur kleinsten Menge und die <b>Gegenprobe</b>: "
             "„= Angebotskalkulation“ (grün) oder „mit Sonderwerten der Stufe“.",
+            "<b>Vergleich</b> (Unterreiter im Reiter Staffeln): die Stufen als Spalten nebeneinander mit Menge, Preis "
+            "und Selbstkosten je Stück bzw. Satz, Gesamt netto, Selbstkosten, Deckungsbeitrag, Gewinn, Marge, "
+            "Material, Fertigung, Zusatzarbeiten, Gemeinkosten, Fracht, Lieferzeit, Lieferbedingungen, Zahlung, "
+            "Einzelangebot und Status. Unter jedem Betrag steht der Unterschied zur Stufe bei <b>Unterschiede zu</b> "
+            "in € und % (Marge in Prozentpunkten, „Pp.“). Gezeigt werden nur die gespeicherten Staffelergebnisse, "
+            "nichts wird neu gerechnet oder geschätzt: Hat eine Mengenzeile der Stufe keinen Preis, steht bei den "
+            "Beträgen „–“ mit dem Grund.",
             "Im Kostenbaum (Unterreiter <i>Kosten</i>) steht die <b>Preisschicht des Angebots</b> als eigene "
             "Gruppe, wenn sie etwas ausmacht: Mannlose Laufzeit, Neuteil-Zuschlag, Angebotsregeln (Zuschlag), "
             "Verpackung (Stammdaten), Finanzierung, Frachtfrei ab Warenwert, Rabatt des Angebots, Preis gerundet und "
@@ -9182,6 +9733,10 @@ def kapitel_staffeln(i):
             "eine Staffel sicher nennt (Formular-Mengenzelle <i>50/100/250</i> bzw. Mail <i>10 / 50 / 100 Stk</i>, "
             "[[formular_auslesen]]); sonst legt das Programm keine Stufen an.",
             "Mengen und Werte der Stufen bleiben, wie sie eingetragen sind; neu gerechnet werden nur die Preise.",
+            "Als Änderung zählt alles, was Preis oder Fertigung der Stufe ändert, auch Werte im Angebotskopf wie "
+            "<i>Werkszeugnis 3.1</i>, Wiederholteile mit Programm, Radien und Rohrart je Abmessung, gewählte "
+            "ERP-Einkaufspreise, die Verschachtelung je Abmessung und die Nahtlage der Lieferstange. Reine Texte und "
+            "Anzeigen (Angebotsnummer, Kunde, Lieferzeit, Skontofrist, Bemerkung …) lassen die Stufen nicht veralten.",
             "Vor dem Angebots-PDF rechnet das Programm noch offene Stufen sofort, damit keine Stufe fehlt.",
             "Die neuen Preise sind kein eigener Schritt für <b>Rückgängig</b>: Strg+Z nimmt Ihre letzte Änderung "
             "zurück, die Stufen passen sich wieder an.",
@@ -9325,7 +9880,8 @@ def kapitel_fracht(i):
     i.bild("fracht_schmal", "Rechner im Fenster 1024 × 700", hoehe=95 * mm)
     i.abschnitt("Packliste und günstigste Ladungsträger", marke="pack_rechner")
     i.text("Mit Ware aus einem Angebot packt der Rechner nach Maßen und Stückzahl, probiert alle Ladungsträger und "
-           "nimmt den günstigsten; die Packliste zeigt jede Palette als Skizze.", kurz=True)
+           "nimmt den eingestellten Standard-Ladungsträger; ist ein anderer günstiger, steht er als Hinweis daneben. "
+           "Die Packliste zeigt jede Palette als Skizze.", kurz=True)
     i.genauer()
     i.liste("<b>Aus Angebot laden …</b> (Bereich Gewicht) wählt eines der zuletzt geänderten Angebote. Übernommen "
             "werden Nettogewicht, längstes Teil, Kunde (mit PLZ) und die Bezeichnung „Angebot …“; danach läuft der "
@@ -9333,8 +9889,14 @@ def kapitel_fracht(i):
             "<b>Günstigste Kombination</b>: Jeder aktive Ladungsträger mit Maßen (Europalette, Einwegpalette, "
             "Industriepalette, Gitterbox, Sonderpalette …) wird als Standard durchgepackt, Teile länger als seine "
             "max. Teillänge kommen wie bisher auf Langgut. Jede Variante wird mit dem Tarif der aktuellen Eingaben "
-            "gerechnet (PLZ, Versandart, Zuschläge), die günstigste kommt in die Liste der Ladehilfsmittel. Bei "
-            "gleichem Preis gilt der eingestellte Standard-Ladungsträger, dann die kleinere Anzahl.",
+            "gerechnet (PLZ, Versandart, Zuschläge). <b>Der Betriebsstandard geht vor</b> (Einstellung "
+            "<i>Standard-Ladungsträger</i>): Kann er die Ware tragen (lange Teile auf Langgut), kommt seine Ladung "
+            "in die Liste der Ladehilfsmittel, auch wenn ein anderer Ladungsträger billiger wäre. Der Vergleich "
+            "markiert ihn mit <i>Betriebsstandard, übernommen</i>, und der Hinweis nennt die günstigere Ladung mit "
+            "Preis, z. B. „Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Wer sie nehmen will, trägt "
+            "sie von Hand ein oder legt einen Packplan an. Ohne Standard oder wenn er nicht tragen kann: die "
+            "günstigste Ladung, bei gleichem Preis die kleinere Anzahl. Paket oder Palette entscheidet weiter der "
+            "Preis.",
             "<b>Europalette mit Überstand</b>: Europalette und Einwegpalette nehmen Teile bis 3.000 mm. Lange Teile "
             "liegen längs und dürfen über die 1.200er Seite hinausragen (1 Reihe, Überstand je Seite die Hälfte), "
             "über die 800er Seite nie. Erst längere Teile kommen auf Langgut. Die Grenze steht als <i>max. "
@@ -9352,14 +9914,32 @@ def kapitel_fracht(i):
             "(rot gestrichelt), darunter der Aufbau je Position als Text. Gepackt wird wie im Palettenschein "
             "([[paletten_rechnung]]).",
             "Nach Änderungen an PLZ, Versandart oder Zuschlägen <b>Packvorschlag</b> erneut drücken, damit der "
-            "Vergleich neu rechnet. Die automatische Fracht im Angebot packt weiter mit dem eingestellten "
-            "Standard-Ladungsträger.",
+            "Vergleich neu rechnet. Die automatische Fracht im Angebot wählt genauso (gleicher Betrag, gleiche "
+            "Ladung).",
+            "<b>Zusatzleistungen bleiben</b>: Was unter <i>Zusatzleistungen</i> angekreuzt und übernommen wurde "
+            "(Avis, Hebebühne …), rechnet auch die automatische Fracht bei jeder Neuberechnung mit.",
+            "<b>Palettenschein wie die Fracht</b>: Ohne Packplan packt der Palettenschein auf den Ladungsträger, "
+            "mit dem die Fracht gerechnet wurde, nicht auf eine andere Palette.",
+            "<b>Grund, wenn der Packplan nicht gilt</b>: Weichen die Stückzahlen vom Packplan ab (Staffelmenge, "
+            "geänderte Menge im Angebot), rechnet die Fracht mit der automatischen Packung und sagt es: „automatische "
+            "Packung: Packplan gilt für andere Stückzahlen“ im Text der Stufe und in den Hinweisen der Fracht. Auch "
+            "ein beschädigter Packplan wird genannt. Bei automatischer Fracht passen der gespeicherte Text und der "
+            "Betrag nach jeder Änderung zusammen. Eine <b>Kopie</b> des Angebots übernimmt den Packplan wirksam.",
+            "<b>Vertrauensstatus der Fracht</b>: Unter der Fracht im Angebot, hinten in der Staffelspalte "
+            "<i>Fracht</i> (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie belastbar der Betrag ist: "
+            "<b>Vertragspreis</b> (Kundentarif oder Rahmenvertrag), <b>Berechnet</b> (Standard- oder Sondertarif), "
+            "<b>Richtwert</b> (Richtwert- oder Beispieltarif, kein Speditionsangebot), <b>Unvollständig</b> (Fehler, "
+            "Gewicht oder Maße fehlen, Packplan passt nicht zu den Stückzahlen des Angebots oder ist beschädigt) und "
+            "<b>Manuell bestätigt</b> (Betrag von Hand oder Korrektur mit Begründung). Unvollständig geht vor allem "
+            "anderen. Eine Staffelmenge, für die der Packplan nicht gilt, ist nicht unvollständig: dort packt die "
+            "Automatik.",
             "<b>Paket oder Palette je Staffelmenge</b>: Mit der Frachtberechnung des Angebots merkt sich das "
             "Programm auch die Tarifkopie der anderen Versandart (Paket bzw. Palette). Jede Staffelmenge rechnet "
-            "dann alle Kartongrößen und alle Standard-Ladungsträger (lange Teile auf Langgut) durch und nimmt die "
-            "günstigste Ladung; der Text der Stufe nennt den Vergleich, z. B. „Palette günstiger als Paket "
-            "815,66 €“. Bei gleichem Preis gilt die Versandart des Angebots, dann der eingestellte "
-            "Standard-Ladungsträger. Die automatische Fracht im Angebot rechnet genauso. Passen die Teile in "
+            "dann alle Kartongrößen und alle Standard-Ladungsträger (lange Teile auf Langgut) durch: Paket oder "
+            "Palette nach Preis, bei Paletten der eingestellte Standard-Ladungsträger vor einer günstigeren Ladung; "
+            "der Text der Stufe nennt den Vergleich, z. B. „Palette günstiger als Paket 815,66 €“ und "
+            "„Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Bei gleichem Preis gilt die Versandart "
+            "des Angebots. Die automatische Fracht im Angebot rechnet genauso. Passen die Teile in "
             "keinen Karton, wird als Palette gerechnet. Ältere Frachtberechnungen ohne zweite Tarifkopie "
             "vergleichen nur innerhalb ihrer Versandart – einmal <i>Fracht berechnen …</i> übernehmen, dann auch "
             "Paket gegen Palette. Abruf-Angebote: jede Stufe ist ein Abruf, die Fracht gilt je Abruf (so steht "
@@ -10985,7 +11565,8 @@ def kapitel_ausgabe(i, seiten, ablage):
     i.liste("<b>Seite 1 Kundenangebot</b>: Anschrift, Angebotsdaten, Positionen mit Menge, Stück- und Gesamtpreis, "
             "Staffelpreise, Summe mit MwSt., Lieferzeit und Konditionen. <b>Seite 2 Technische Bauteilübersicht</b>: "
             "je Position das 3D-Bild aus der 3D-Ansicht ([[step_3d_ansicht]]), Profil, Länge, Werkstoff, Oberfläche "
-            "und Bearbeitungen. Beide Seiten enthalten keine internen Werte; ein Schutztest prüft jedes Kunden-PDF "
+            "und Bearbeitungen (die 3D-Bilder zeichnet das Programm seit 0.9.652 nur einmal je geöffnetem Angebot und "
+            "neu, sobald sich das Teil ändert; das Fenster öffnet ab dem zweiten Mal deutlich schneller). Beide Seiten enthalten keine internen Werte; ein Schutztest prüft jedes Kunden-PDF "
             "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn.",
             "<b>Seite 3 Schnittschema</b> aus der echten Optimierung ([[optimieren]]): je Stangenmuster die Stange "
             "maßstäblich mit Teilen, Schnittfolge, Greiferrest und Rest, dazu Anzahl Stangen und Ausnutzung. Der "
@@ -11279,6 +11860,13 @@ def kapitel_ausgabe(i, seiten, ablage):
            "Herstellkosten und Einkauf als Summe der Teile, <i>L.</i> und <i>Artikeltext</i> leer, in der Liste der "
            "Arbeitsgänge alle Arbeitsgänge der Teile einmal. Sätze mit Schweißbaugruppe bleiben wie bisher. Satzteile "
            "einzeln wie früher: Einstellung <i>CSV-Export: jeden Satz als eine Zeile</i> = <i>nein</i>.",
+           "<b>Rüsten und Programmierung, Mindermengenzuschlag</b> (seit 0.9.681): Zeigt das Angebots-PDF sie als "
+           "eigene Zeile (Haken <i>Rüsten und Programmierung als eigene Zeile</i> bzw. Einstellung "
+           "<i>Mindermengenzuschlag als eigene Zeile</i>), stehen sie auch in der CSV als eigene Zeile: "
+           "<i>ArtikelNr.</i> <i>Rüsten/Programmierung</i> bzw. <i>Mindermengenzuschlag</i>, Menge 1, Betrag und "
+           "Text wie im PDF, Kommentar <i>einmalig je Auftrag</i>; die Stückpreise sind dann wie im PDF ohne diesen "
+           "Anteil. Vorher fehlten die Beträge bei <i>Satz als eine Zeile</i> ganz, und die Summe der Zeilen war "
+           "kleiner als das Angebot.",
            "ERP setzt den Positionstext selbst aus den Spalten zusammen: Profil aus <i>Liste der Arbeitsgänge</i> "
            "und <i>Werkstofftyp</i>, darunter <i>Länge: &lt;L.&gt;mm</i>, darunter <i>inkl.</i> und die übrigen "
            "Arbeitsgänge; den Artikeltext übernimmt es nicht. Weil ERP Sonderzeichen falsch liest (aus "
@@ -12037,7 +12625,11 @@ def kapitel_automatik(i):
             "Vorschlag mit mindestens 5 % Abweichung, meldet die Startseite das unter <i>Automatik</i>.")
     i.text("<b>Datei → Lernzentrale …</b> zeigt alles Gelernte: Bereich, Kunde, was gelernt ist und wie weit "
            "(grau = noch beobachtet, z. B. <i>1 von 3</i>). <b>Vergessen</b> nimmt einen markierten Eintrag zurück, "
-           "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag, <b>Kennwerte prüfen …</b> öffnet die "
+           "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag oder eine STEP-Entscheidung, <b>Für alle Kunden "
+           "freigeben</b> macht eine STEP-Entscheidung (Teileart, Zukauf-/Fertigungsteil), die bei einem Kunden "
+           "gelernt ist, für alle Kunden wirksam (seit 0.9.646; Spalte Kunde dann <i>alle Kunden (freigegeben)</i>, "
+           "die Entscheidung des Kunden selbst geht vor; wechseln Sie im Prüfdialog den Kunden, gilt die gelernte Teileart "
+           "des neuen Kunden, von Hand Umgestelltes bleibt), <b>Kennwerte prüfen …</b> öffnet die "
            "Vorschläge der Nachkalkulation zum Freigeben. Mit einem gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]) geht das Gelernte "
            "an alle Kollegen, auch das Vergessen.")
     i.text("<b>Weitere Hinweise aus Ihren Daten</b> (nur Hinweise, nichts ändert sich von selbst):")
@@ -12127,7 +12719,10 @@ def kapitel_automatik(i):
             "<b>Kundenvorgaben</b> (Werkszeugnis 3.1, Verpackung, Lieferbedingung, Liefertermin, Toleranz, Erstmuster, "
             "Kennzeichnung, Oberfläche) und Zusatzarbeiten aus. <b>Als Angebotsentwurf anlegen</b> legt daraus ein "
             "neues Angebot an; Vorgaben und unklare Angaben stehen in der Bemerkung, Zusatzarbeiten als gelbe "
-            "Vorschläge. Eine eingefügte lange Anfrage im Fragefeld wird ebenso ausgelesen.",
+            "Vorschläge. Eine eingefügte lange Anfrage im Fragefeld wird ebenso ausgelesen. Seit 0.9.650 prüft das "
+            "Programm jeden gelesenen Wert gegen Einheiten und Stammdaten: Länge über 12,5 m, eine nicht ganzzahlige "
+            "Menge oder eine Menge des Sprachmodells, die zugleich ein Maß der Zeile ist (<i>40</i> bei <i>QR "
+            "40x40x3</i>), wird nicht übernommen; die Bemerkung nennt <i>Bitte prüfen (…): …</i>.",
             "<b>Zeichnungen und Freitext</b>: Beim Import liest das Sprachmodell Zusatzarbeiten aus Bemerkungen und "
             "Zeichnungstext (nur Namen aus dem Katalog Zusatzarbeiten, Herkunft <i>KI: …</i>) und vergleicht Außenmaß, "
             "Wandstärke, Länge und Werkstoff der Zeichnung mit der Position. Jeder Wert des Modells muss wörtlich im "
@@ -12321,7 +12916,9 @@ def kapitel_nachkalkulation(i):
             "des Lieferanten, z. B. für Bleche), <b>Sonstige Kosten Ist</b> [€] (z. B. Nacharbeit), <b>Erlös laut "
             "Rechnung</b> [€] und eine <b>Bemerkung Nachkalkulation</b>. Grau steht im leeren Feld das Soll."),
         (3, "Vergleich je Kostenart: Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter Einzelkosten, "
-            "Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten)."),
+            "Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 die angebotene "
+            "Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne Versand der "
+            "Verkaufspreis der Kalkulation."),
         (4, "<b>Nachkalkulation (PDF)</b> speichert den Vergleich im Ordner des Angebots: oben Kacheln mit Erlös, "
             "Einzelkosten Ist, Abweichung und Deckungsbeitrag Ist/Soll, Abweichungen farbig (rot = teurer bzw. "
             "schlechter als kalkuliert, grün = günstiger bzw. besser). <b>Ist-Werte löschen</b> setzt "
@@ -12452,7 +13049,16 @@ def kapitel_auftraege(i):
             "Ordner gerade nicht erreichbar, gilt eine vorläufige Nummer (AU-V-PB-1), die endgültige kommt beim "
             "nächsten Abgleich.",
             "<b>Kein Doppelauftrag</b>: Ein Angebot gehört höchstens zu einem Auftrag. Ein zweiter Klick auf "
-            "<i>Auftrag anlegen</i> oder eine zweite Übernahme öffnet den schon angelegten Auftrag.",
+            "<i>Auftrag anlegen</i> oder eine zweite Übernahme öffnet den schon angelegten Auftrag. Übernimmt ein "
+            "Kollege dasselbe Angebot im selben Augenblick oder während Ihr Fenster offen ist, meldet das Programm "
+            "<i>Das Angebot hat inzwischen ein Kollege in den Auftrag AU-… übernommen</i> und zeigt diesen Auftrag "
+            "(seit 0.9.624).",
+            "<b>Konflikt bei getrennten Datenbanken</b> (seit 0.9.624): Arbeitet jeder Platz mit eigener Datenbank "
+            "und gemeinsamem Ordner, können zwei Plätze dasselbe Angebot je in einen eigenen Auftrag übernehmen, "
+            "bevor sie sich abgleichen. Dann behält der früher angelegte Auftrag das Angebot (bei gleicher Sekunde "
+            "entscheidet eine feste Reihenfolge, auf allen Plätzen gleich). Der andere Auftrag zeigt <i>⚠ Konflikt: "
+            "Angebot … hat ein Kollege früher in den Auftrag … übernommen</i>, der Abgleich meldet es einmal. Bitte "
+            "mit dem Kollegen klären und den überzähligen Auftrag abschließen; es geht nichts verloren.",
             "<b>Ursprünglicher Stand bleibt</b>: Das Angebot ändert sich durch den Auftrag nicht. Wird es danach "
             "geändert (z. B. Nachtrag), zeigt der Auftrag <i>⚠ Angebot geändert</i> und das Angebot oben „Im Auftrag "
             "AU-…“. <b>Änderung übernehmen …</b> zeigt die Unterschiede (neue, entfallene, geänderte Positionen) und "
@@ -13689,13 +14295,26 @@ def kapitel_einstellungen(i):
            "Beispiele: Ein Angebot mit Zukaufteilen behält Knopf und Reiter <b>Zukaufteile</b>, eine Musterposition ihr "
            "Häkchen, eingetragene Teuerungszuschläge ihre Spalten, eine Baugruppe mit Steckverbindungen ihren Reiter. "
            "Alle Funktionen sind nach dem Update eingeschaltet, nur der optionale <b>ERP-Preisimport</b> "
-           "([[erp_preise]]) ist ab Werk aus. Die schon vorhandenen Schalter (Versand, Fertigung, "
-           "Lager, Reststücke, PDF-Zeichnungen) stehen zusätzlich oben auf der Seite Funktionen; sie gelten an beiden "
-           "Stellen gleich. Die Zusammenarbeit mit Kollegen (Übergeben, Notiz) erscheint ohnehin nur mit gemeinsamem "
+           "([[erp_preise]]) ist ab Werk aus. Die Schalter der Bereiche (Aufträge und Produktion, "
+           "Rahmenaufträge, Versand, Fertigung, Lager, Reststücke, Anfrageverwaltung, Austausch, PDF-Zeichnungen) "
+           "stehen oben auf der Seite Funktionen und zusätzlich beim Thema; sie gelten an beiden Stellen gleich. Ist "
+           "ein Bereich aus, steht sein Schalter nur noch auf der Seite Funktionen. Die Zusammenarbeit mit Kollegen (Übergeben, Notiz) erscheint ohnehin nur mit gemeinsamem "
            "Ordner oder zentralem Server. Ein reiner Rohrbetrieb schaltet zum Beispiel <b>Bleche und Kantteile</b> ab; wer nie Preise "
            "durchspielt, auch <b>Preis-Simulator und Varianten</b>.")
     i.tabelle(["Funktion", "Was beim Ausschalten verschwindet"],
               [[f.titel, f.text] for f in funktionen.FUNKTIONEN], [55 * mm, BREITE - 55 * mm])
+    i.text("<b>Ausgeschaltet heißt unsichtbar</b> (Auftrag A-2026-004, Dezember 2026): Ein ausgeschalteter Bereich "
+           "oder eine ausgeschaltete Funktion erscheint nirgends mehr, auch nicht grau: nicht in der Seitenleiste, "
+           "in Menüs, in „Meine Werkzeugleiste“, in den Schnellzugriffen und Kennzahlen der Startseite, in der "
+           "Befehlssuche (Strg+K, auch keine Einstellungen des Bereichs), in den Einstellungen und beim Kunden "
+           "(Aufträge aus: kein „Aufträge des Kunden“, keine Spalte Aufträge). Tastenkürzel und Verknüpfungen auf "
+           "einen ausgeschalteten Bereich tun nichts. Rechte der Benutzer gelten zusätzlich: Ein eingeschalteter "
+           "Bereich bleibt für Benutzer ohne Recht verborgen. Daten bleiben gespeichert; Einschalten zeigt alles "
+           "wieder. Reststücke gibt es nur mit Lager. Neu auf der Seite Funktionen und beim Thema: <i>Anfrageverwaltung "
+           "verwenden</i> (Ablage und Teilen → Anfragen) und <i>Seite Rahmenaufträge verwenden</i> (Fertigung → "
+           "Aufträge).")
+    i.tabelle(["Bereich", "Was beim Ausschalten verschwindet"],
+              [[b.titel, b.text] for b in funktionen.BEREICHE], [55 * mm, BREITE - 55 * mm])
     i.abschnitt("Alle Einstellungen", marke="alle_einstellungen")
     i.text("Änderungen werden beim Verlassen des Feldes gespeichert und wirken ab der nächsten Rechnung. "
            "Ausnahme: Stundensätze und Zeitvorgaben ([[stundensaetze]]) speichert jedes Angebot beim Anlegen. "
@@ -14553,15 +15172,25 @@ def kapitel_mehrere(i):
             "Jede neue Anfrage und jede Antwort des Kunden meldet das Programm <b>genau einmal</b>, auch wenn der "
             "Anfrage-Ordner oder eine Anfrage kurz nicht lesbar war (ab 0.9.618; vorher kam dieselbe Meldung bei "
             "offenen Anfragen alle paar Minuten wieder).",
-            "<b>Offene Anfragen über der Taskleiste</b>: Solange Anfragen neu sind und das Programm nicht vorn ist, "
-            "steht unten rechts direkt über der Taskleiste ein kleines Feld, z. B. <i>„✉ 3 offene Anfragen · 1 für "
-            "Sie · 1 überfällig“</i> (Zeichen rot, wenn eine überfällig ist). Ein Klick holt das Programm nach vorn "
-            "und öffnet die Seite Anfragen (Ordner Neu); <b>×</b> blendet das Feld aus, bis eine weitere Anfrage "
-            "dazukommt. Das Feld nimmt nie den Fokus, die Arbeit in anderen Programmen läuft weiter. Ist das "
-            "Programm vorn, zeigt die Seitenleiste die Zahl.",
+            "<b>Offene Anfragen über der Taskleiste</b>: Solange Anfragen neu sind, steht unten rechts direkt über der "
+            "Taskleiste dauerhaft ein kleines Feld, immer im Vordergrund (ab 0.9.634 auch, wenn das Programm vorn ist "
+            "und nach einem Klick), z. B. <i>„✉ 3 offene Anfragen · 1 für "
+            "Sie · 1 überfällig“</i> (Zeichen und „überfällig“ rot, wenn eine überfällig ist). Ein Klick holt das "
+            "Programm nach vorn und öffnet die Seite Anfragen; das Feld bleibt stehen. Mit gedrückter Maustaste lässt es "
+            "sich an eine beliebige Stelle <b>verschieben</b>; das Programm merkt sich die Stelle für diesen "
+            "Arbeitsplatz (zurück nach unten rechts: <i>Position zurücksetzen</i> im Menü oder <i>Ansicht → "
+            "Fenstergrößen zurücksetzen</i>). Die Teile sind einzeln anklickbar (ab 0.9.634): "
+            "<i>3 offene Anfragen</i> öffnet den Ordner Neu, <i>1 für Sie</i> den Filter Meine Anfragen, "
+            "<i>1 überfällig</i> den Filter Überfällig. Der kleine Pfeil <b>▴</b> klappt eine <b>Kurzliste</b> auf: "
+            "bis zu 5 offene Anfragen (zuerst Ihre, dann überfällige, dann die neuesten) mit Kunde bzw. Absender, "
+            "Betreff und Alter; ein Klick öffnet genau diese Anfrage. Kommt eine Anfrage dazu, steht 30 Sekunden "
+            "lang <b>„+1 neu“</b> im Feld (kein Ton). <b>×</b> (oder Rechtsklick auf das Feld) bietet: ausblenden "
+            "bis zur nächsten neuen Anfrage, <i>1 Stunde Ruhe</i>, <i>Ruhe bis morgen</i> (auch neue Anfragen "
+            "bleiben dann still), <i>Position zurücksetzen (unten rechts)</i> und <i>Anzeige abschalten</i>. Das Feld "
+            "nimmt nie den Fokus, die Arbeit in anderen Programmen läuft weiter. Die Seitenleiste zeigt dieselbe Zahl.",
             "Abschalten unter <i>Einstellungen → Mein Arbeitsplatz → Gemeinsamer Ordner → Windows-Meldung bei "
             "Übergaben, Anfragen, Notizen und fälligen Wiedervorlagen</i> bzw. <i>… → Offene Anfragen dauerhaft "
-            "unten rechts über der Taskleiste anzeigen</i> (gilt nur für diesen Arbeitsplatz).")
+            "als kleines Feld anzeigen (immer im Vordergrund, verschiebbar)</i> (gilt nur für diesen Arbeitsplatz).")
 
     i.abschnitt("Verlauf: wer hat was geändert", marke="aenderungsverlauf")
     i.text("<i>Vorgang → Verlauf (wer hat was geändert) …</i> in der Angebotsliste zeigt je Angebot, wer wann welches "
@@ -15112,7 +15741,7 @@ def kapitel_stammdaten(i):
             "<b>Schneidzeit</b>: der Schnitt durch den Anschlag (Doppellage) läuft mit den Schneiddaten der "
             "doppelten Wand (bei 2 mm Blech die 4-mm-Zeile), der Rest mit der Blechdicke; bei schrägen Enden "
             "entsprechend länger. Dazu kommt je Ecke der Kontur die <i>Zeit je Ecke</i> der Schneiddaten. Beides "
-            "steht in den Spalten <i>davon Ecken</i> und <i>davon Anschlag doppelt</i>. Fehlt die Zeile für die "
+            "steht in den Spalten <i>davon Ecken</i> und <i>davon Wanddicke je Schnitt</i>. Fehlt die Zeile für die "
             "doppelte Wand, meldet die Position eine WARNUNG.",
             "<b>Maschine</b>: <i>RP-/Sonderprofile spannbar</i>, <i>Rüstzuschlag Sonderprofil</i> und "
             "<i>Mindestabstand Düse</i> in den Maschinen legen fest, ob die Maschine RP-Profile spannt, wie viel "
@@ -16529,6 +17158,43 @@ def kapitel_zukauf(i):
             "<b>Preise aus CSV …</b> ordnet über die Merkmale zu (<i>Sechskantmutter DIN 934 M10</i> = Artikel mit "
             "Norm ISO 4032, Größe M10).",
             "Festigkeit und Oberfläche zählen nur, wenn beide Seiten sie nennen; Größe und Länge müssen gleich sein.")
+    i.abschnitt("Normteilkatalog (Familien, Größen, Maße)", marke="normteilkatalog")
+    i.text("Seit 0.9.646: Knopf <b>Normteilkatalog …</b> unter Zukaufartikel → Artikel. Der Katalog ist die "
+           "<b>technische Referenz</b> der Normteile; Preis und Lieferant bleiben beim Zukaufartikel. Er ist am Anfang "
+           "leer: das Programm bringt <b>keine Normmaße</b> mit und lädt nichts aus dem Internet. Ändern, Importieren und "
+           "Aliasse pflegen dürfen nur Benutzer mit dem Recht <b>Materialstammdaten</b>.", kurz=True)
+    i.liste("<b>Familie</b> (feste ID <i>NF-000001</i>): Kategorie, Normfamilie (DIN, EN, ISO, Werk), Normnummer, "
+            "Teil/Blatt, Ausgabe, Bezeichnung und die <b>Parameter</b> (z. B. d, l, s) mit Einheit, Toleranz plus/minus "
+            "und Pflicht. Status aktiv, veraltet, ersetzt (mit <i>ersetzt durch</i>) oder gesperrt.",
+            "<b>Variante</b> (feste ID <i>NV-000001</i>): Größe, die Maße je Parameter, Werkstoff, Festigkeit, "
+            "Oberfläche und die Nummer des Zukaufartikels. <b>Maße nur mit Quelle</b> (Norm mit Ausgabe, "
+            "Referenz-STEP, Hersteller), sonst wird nicht gespeichert. Fehlt ein Pflichtmaß, steht die Variante auf "
+            "<i>Maße fehlen</i>, mit allen Pflichtmaßen auf <i>aktiv</i>.",
+            "Unter <b>Varianten der Familie</b> stehen alle Größen mit ihren Maßen; oben filtern Suche, Kategorie, "
+            "Status und <i>nur „Maße fehlen“</i>.",
+            "<b>Alias</b>: andere Schreibweisen, Handelsnamen, Kundenbezeichnungen (Feld unter den Maßen, Knopf "
+            "<i>Alias hinzufügen</i>); die Suche findet sie mit.",
+            "Jede Änderung erhöht die Version des Eintrags und steht im <b>Verlauf …</b> mit altem und neuem Stand, "
+            "Kürzel und Zeit. Der <i>Katalogstand</i> zählt alle Änderungen.",
+            "<b>Aus Zukaufartikeln …</b>: legt aus den Zukaufartikeln vom Typ Normteil Familie und Größe an (ohne "
+            "Maße); vorher eine Liste zum Prüfen.",
+            "<b>Dubletten …</b>: Familien mit gleicher oder gleichwertiger Norm (DIN 933 = ISO 4017) und Varianten "
+            "gleicher Größe. Zusammenführen = den doppelten Eintrag auf <i>ersetzt</i> bzw. <i>veraltet</i> setzen.",
+            "<b>Import …</b> (JSON = ganzer Katalog, CSV = Varianten mit einer Spalte <i>p:Name</i> je Maß): erst eine "
+            "Vorschau mit neu, ändern, gleich und Fehler, übernommen wird nach <b>Übernehmen</b>, fehlerhafte Zeilen "
+            "nie. <b>Export JSON/CSV …</b> schreibt den Katalog als Datei.",
+            "Der Katalog geht wie die Stammdaten über den gemeinsamen Ordner bzw. den Server an alle Plätze.",
+            "<b>Abgleich beim STEP-Import</b>: jedes Teil wird mit dem Katalog verglichen, getrennt nach Name (Norm, "
+            "Größe, Alias) und gemessenen Maßen mit den Toleranzen. Gemessen werden die Parameter <i>d</i> (Haupt- "
+            "bzw. Schaft-Ø), <i>s</i> (Schlüsselweite), <i>m</i> (Mutterhöhe), <i>l_gesamt</i> (Gesamtlänge) und "
+            "<i>d_innen</i> (Bohrung); benenne die Parameter der Familie so, damit sie geprüft werden. Ergebnis als "
+            "Stufe: 1 exakt, 2 geometrisch, 3 kombiniert (Teil wird sicher Normteil mit Norm und Größe aus dem "
+            "Katalog), 4 mehrdeutig oder Name widerspricht den Maßen, 5 nur Formähnlichkeit, 6 kein Treffer (nur "
+            "Hinweis). Maße aus dem Hüllquader ergeben nie 1–3. Das Fenster <i>Klassifizierung …</i> zeigt Stufe, "
+            "Eintrag und Grund.",
+            "Seit 0.9.646 gilt ein Teil, das <b>nur an der Form</b> als Mutter, Schraube oder Kugel erkannt wurde "
+            "(ohne Norm im Namen), als <i>wahrscheinlich</i> statt <i>sicher</i>: es bleibt Normteil, der Hinweis sagt "
+            "aber „ohne Norm und Größe“. Sicher wird es mit einem passenden Katalogeintrag.")
     i.abschnitt("CSV-Import und -Export", marke="zukauf_csv")
     i.liste("<b>CSV exportieren</b>: alle Artikel als Datei für Excel.",
             "<b>CSV importieren …</b>: Vorschau prüfen (grün neu, gelb geändert, rot Fehler), dann <b>Importieren</b>.",
@@ -16867,7 +17533,9 @@ def kapitel_frachtkosten(i):
                              "auch quer; hochkant nur, wenn Drehen erlaubt ist und es mehr Teile ergibt"],
         ["Überstand", "je Stirnseite der langen Seite bis zum eingestellten Überstand (Vorgabe 50 mm, also 2 × 640 mm "
                       "hintereinander); einzelne lange Teile bis zur max. Teillänge der Maschine (Vorgabe 6.500 mm) "
-                      "mittig mit Überstand. Länger: Hinweis Sonderladung"],
+                      "mittig mit Überstand. Länger: Hinweis Sonderladung. Ist ein Teil länger als die max. Teillänge des "
+                      "Ladungsträgers (Europalette 3.000 mm), bleibt es mit Überstand darauf, Packliste und Fracht "
+                      "zeigen aber deutlich <b>Überlänge … Langgut prüfen</b>"],
         ["Breite", "nie über die Palettenbreite, abzüglich Sicherheitsabstand am Rand"],
         ["Mindestabstand", "zwischen den Teilen einer Lage; Lagen liegen aufeinander (oder auf der Zwischenlage)"],
         ["Rundrohre", "versetzt in den Mulden der Lage darunter, wenn das mehr Teile ergibt"],
@@ -16876,6 +17544,9 @@ def kapitel_frachtkosten(i):
                           "<b>nie Rohr in Rohr.</b>"],
         ["Volle Lagen", "eine neue Lage kommt nur auf eine komplett volle Lage; eine angefangene Lage wird mit "
                         "anderen Profilen aufgefüllt, sonst bleibt sie oben"],
+        ["Teile ohne Maße", "Profil ohne Querschnittsmaße oder Schweißbaugruppe ohne Abmessungen: gepackt nur nach "
+                            "Gewicht (Hinweis), der Ladungsträger richtet sich aber nach der bekannten Länge (bei einer "
+                            "Baugruppe das längste Einzelteil): zu lang für Gitterbox oder Palette -> Langgut"],
         ["Grundwerkstoff", "je Packstück nur ein Grundwerkstoff: Stahl zu Stahl, Edelstahl zu Edelstahl, Aluminium "
                            "zu Aluminium"],
         ["Gewicht und Höhe", "Nutzlast bzw. max. Brutto und max. Gesamthöhe je Packstück; eine schwere Lage wird geteilt"],
@@ -16908,7 +17579,46 @@ def kapitel_frachtkosten(i):
     i.text("Von Hand (danach rechnet der Frachtrechner sofort neu und prüft): eine andere Variante wählen (Liste oder "
            "Klick in die Kennzahlen), <b>Position allein auf ein Packstück</b>, <b>Lage längs/quer drehen</b>, "
            "<b>Lage verschieben</b> nach einem anderen oder neuen Packstück (nur wenn Höhe, Gewicht und Artikel "
-           "passen) und <b>Von Hand zurücksetzen</b>. Die Änderungen werden mit der Fracht im Angebot gespeichert.")
+           "passen) und <b>Von Hand zurücksetzen</b>. Die Änderungen werden mit der Fracht im Angebot gespeichert. "
+           "Mit einem Packplan (nächster Abschnitt) sind diese Knöpfe aus: dann ändert nur der Packeditor.")
+    i.abschnitt("Packplan von Hand bearbeiten (Packeditor)", marke="packplan")
+    i.text("In der Packliste öffnet <b>Packplan bearbeiten …</b> den Packeditor: Packstücke von Hand zusammenstellen. "
+           "Das Ergebnis wird als Packplan gespeichert und gilt für Fracht, Packmittelkosten und Palettenschein.",
+           kurz=True)
+    i.genauer()
+    i.text("Der Editor startet mit der angezeigten Packung. Links stehen die Packstücke mit ihrem Inhalt je "
+           "Position (und unter <i>Offen</i> alle Teile, die noch keinem Packstück zugeordnet sind), in der Mitte die "
+           "Ladung in 2D/3D, rechts das gewählte Packstück, unten die <b>Bilanz</b> je Position (bestellt, gepackt, "
+           "offen) und die Fracht live.")
+    i.tabelle(["Knopf", "Wirkung"], [
+        ["<b>Verschieben …</b> (oder Position im Baum auf ein Packstück ziehen)", "Stückzahl einer Position auf ein "
+         "anderes Packstück, ein neues Packstück oder zu den offenen Teilen"],
+        ["<b>Neues Packstück …</b>", "leeres Packstück mit gewähltem Ladungsträger"],
+        ["<b>Teilen …</b> / <b>Zusammenführen …</b>", "Inhalt gleichmäßig auf mehrere Packstücke bzw. zwei "
+         "Packstücke gleichen Ladungsträgers zu einem"],
+        ["<b>Entfernen</b>", "Packstück weg; sein Inhalt steht danach unter <i>Offen</i> (geht nie verloren)"],
+        ["<b>Bündel …</b>", "Stück je Bündel und Umreifungen für die gewählte Position"],
+        ["<b>Offene einsortieren</b>", "offene Teile automatisch auf neue Packstücke; die bestehenden bleiben, wie "
+         "sie sind"],
+        ["<b>Rückgängig</b> / <b>Wiederholen</b>", "jede Änderung einzeln"],
+        ["<b>Vorschlag neu …</b>", "neuer automatischer Vorschlag (nach Rückfrage)"],
+        ["<b>Bestätigen und sperren</b> / <b>Entsperren</b>", "bestätigter Plan lässt sich nicht mehr ändern, bis er "
+         "entsperrt wird"]], [70, 195])
+    i.text("Rechts im Feld <b>Gewähltes Packstück</b>: <i>Ladungsträger</i>, <i>Außenmaß</i> und <i>Brutto</i> mit Haken "
+           "<b>von Hand</b> (sonst berechnet), <b>Sonderladung</b> mit Pflicht-Bemerkung und die <b>Sicherung</b> "
+           "(Knopf <b>+ Sicherung</b>, z. B. Kantenschutz mit Anzahl, € und kg je Stück; die Kosten kommen in die "
+           "Packmittelkosten); "
+           "<b>Übernehmen</b> schreibt die Werte in den Plan.")
+    i.text("<b>Prüfregeln</b>: Jede Änderung wird vorher geprüft und nur ganz oder gar nicht übernommen. Es geht nie "
+           "ein Teil verloren und keins kommt doppelt dazu (gepackt + offen = bestellt). Eine Änderung, die eine "
+           "Grenze überschreitet (Gewicht, Höhe, verschiedene Werkstoffe, passt nicht), wird mit Grund abgelehnt, es "
+           "sei denn, das Packstück ist als <i>Sonderladung</i> mit Bemerkung markiert. Nie Rohr in Rohr.")
+    i.text("<b>Packplan übernehmen</b> setzt die Ladungsträger im Frachtrechner aus dem Plan; die Packliste zeigt "
+           "„Packplan von Hand bearbeitet“ bzw. „bestätigt“. <b>Automatisch packen</b> verwirft den Plan. Im Fenster "
+           "<i>Fracht berechnen …</i> wird der Plan mit der Fracht im Angebot gespeichert. Ändert sich danach eine "
+           "Stückzahl, gilt der Plan als <b>veraltet</b>: die Fracht rechnet sichtbar mit der automatischen Packung, "
+           "bis der Plan im Editor angepasst ist (z. B. mit <i>Offene einsortieren</i>). Staffelmengen rechnen immer "
+           "automatisch.")
     i.abschnitt("Zuschläge")
     i.bild("fracht_zuschlaege", "Zuschläge, darunter Dieselpreise, Dieselstaffel und Währungen", hoehe=105 * mm,
            legende=[(1, "Unterreiter <i>Dieselpreise</i>"), (2, "Unterreiter <i>Dieselstaffel</i>"),
@@ -17237,6 +17947,10 @@ def kapitel_pflege(i):
             "<b>Auch geprüft</b> (ab 0.9.612): die Verbindung zum Datenbank-Server, die Ablage am Server und das "
             "zweite Sicherungsziel. Liegt eins davon außerhalb des Firmennetzes, verbindet sich das Programm nicht "
             "bzw. nimmt den Pfad nicht an. Der Server gibt Anmeldungen nie für „alle“ oder öffentliche Netze frei.",
+            "<b>Ordner im Netzwerk</b> (ab 0.9.641): Jeder Ordner, den Sie in den Einstellungen eintragen (gemeinsamer "
+            "Ordner, Update-Ordner, Ablage, ERP-Ordner, KI-Modelle, Übergabe-Ordner der Auslastung), muss auf einem "
+            "Rechner im Firmennetz liegen. Ein Pfad wie <i>\\\\server\\Freigabe</i> auf einen Rechner im Internet "
+            "wird mit „liegt außerhalb des Firmennetzes“ abgelehnt, ein alter Eintrag dieser Art nicht mehr benutzt.",
             "<b>Abgeschaltet</b>: Live-Frachttarife (Speditions-Schnittstelle), OCI- und Shop-Abfragen bei "
             "Lieferanten, Browser-Links ins Internet und die Online-Update-Suche. Preislisten als Datei gehen weiter.",
             "<b>Diagnose</b> (Update-Center → Diagnose → <b>Diagnose starten</b>): prüft Schreibrecht, "
@@ -17820,7 +18534,8 @@ def kapitel_admin_datenbank(i):
             "Start nicht erreichbar, Kürzel und Passwort eingeben und <i>Im Notbetrieb arbeiten …</i> wählen: Die "
             "Anmeldung gilt ohne Server <b>14 Tage</b> seit der letzten Anmeldung am Server (gemerkt wird nur ein an "
             "diesen PC gebundener Prüfwert, nie das Passwort; nach 5 Fehlversuchen kurze Sperre; ein am Server "
-            "gesperrter Benutzer wird auch offline gesperrt). Aus dem neuesten Spiegel entsteht auf diesem PC eine "
+            "gesperrter Benutzer wird auch offline gesperrt; eine zurückgestellte Uhr verlängert die 14 Tage nicht). "
+            "Aus dem neuesten Spiegel entsteht auf diesem PC eine "
             "Notbetriebs-Datenbank: STEP-Import, Abwicklung, 3D, Nesting, Kalkulation und Speichern gehen wie gewohnt; "
             "neue Angebote bekommen eine vorläufige Nummer (V-Kürzel-1). Unten rechts steht <b>NOTBETRIEB (offline) "
             "· Stand … · n nicht übertragen</b>. Nicht möglich bis zur Rückkehr des Servers: Angebote der Kollegen "

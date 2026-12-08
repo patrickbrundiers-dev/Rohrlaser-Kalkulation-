@@ -4,7 +4,7 @@ Angebote wählen ihren ERP-Preis nach dem Optimieren selbst (erp_preise.angebot_
 import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPointF, Qt, QTimer
 from PySide6.QtGui import QBrush, QPainter, QPen
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
@@ -179,6 +179,7 @@ class ErpPreiseDialog(QDialog):
     def __init__(self, parent, db, meldung="", heute=None):
         super().__init__(parent)
         self.db, self.heute = db, heute
+        self._offen = []                # Zeilen mit neuer Wahl, gemerkt nach dem Signal (zuordnung_geaendert)
         self.setWindowTitle("Materialpreise aus ERP-CSV")
         self.resize(1400, 720)
         lay = QVBoxLayout(self)
@@ -289,7 +290,10 @@ class ErpPreiseDialog(QDialog):
                                     oberflaechen else []))
         oc.setCurrentText(a["oberflaeche"] or ROH)
         for c, box in ((5, pc), (6, wc), (7, oc)):
-            box.currentTextChanged.connect(lambda _t, r=r: self.zuordnung_geaendert(r))
+            # Supportpaket 04.12.2026 (Absturz „access violation“ nach einer Wahl in der Prüfliste): neu_rechnen füllt
+            # die Tabelle neu und löscht dabei genau dieses Auswahlfeld, während es noch sein Signal sendet; deshalb
+            # erst nach dem Signal rechnen (spaeter=True)
+            box.currentTextChanged.connect(lambda _t, r=r: self.zuordnung_geaendert(r, spaeter=True))
             t.setCellWidget(r, c, box)
 
     def _artikel_filtern(self):
@@ -323,7 +327,14 @@ class ErpPreiseDialog(QDialog):
         self.reiter.setTabText(0, "Prüfliste ERP-Artikel" + (f" ({offen} offen)" if offen else ""))
 
     # ---------------------------------------------------------------- Aktionen
-    def zuordnung_geaendert(self, r):
+    def zuordnung_geaendert(self, r, spaeter=False):
+        """Wahl in der Zeile r merken und alles neu rechnen. spaeter: aus dem Signal eines Auswahlfelds – Rechnen und
+        Neufüllen erst nach dem Signal (das Feld wird dabei gelöscht)."""
+        if spaeter:
+            if r not in self._offen:
+                self._offen.append(r)
+                QTimer.singleShot(0, self._offene_merken)
+            return
         a = self.artikel[r]
         t = self.artikel_tab
         self._boxen(r)
@@ -337,12 +348,20 @@ class ErpPreiseDialog(QDialog):
             return                      # noch unvollständig: erst merken, wenn Profil und Werkstoff gewählt sind
         self.neu_rechnen()
 
+    def _offene_merken(self):
+        """Nach dem Signal: die gewählten Zeilen merken (Felder gibt es noch, gelöscht wird erst in neu_rechnen)."""
+        offen, self._offen = self._offen, []
+        for r in offen:
+            if 0 <= r < len(self.artikel) and self.artikel_tab.cellWidget(r, 5) is not None:
+                self.zuordnung_geaendert(r)
+
     def setzen(self, r, profil=None, werkstoff=None, oberflaeche=None):
-        """Für Tests: Zelle der Prüfliste wählen wie von Hand."""
+        """Für Tests: Zelle der Prüfliste wählen wie von Hand (danach gemerkt wie nach dem Signal)."""
         for c, w in ((5, profil), (6, werkstoff), (7, oberflaeche)):
             if w is not None:
                 self._boxen(r)
                 self.artikel_tab.cellWidget(r, c).setCurrentText(w)
+                self._offene_merken()
 
     def _markiert(self):
         rows = self.artikel_tab.selectionModel().selectedRows()

@@ -555,7 +555,14 @@ def kapitel_netzwerk(i):
            "ausgehenden Verkehr ist deshalb nicht nötig; wer zusätzlich absichern will, sperrt für die Programmdateien "
            "ausgehend alles außer dem Firmennetz. Ab 0.9.612 prüft das Programm auch die Ziele, die nicht über "
            "seine eigenen Netzfunktionen laufen, vor dem Verbinden: Datenbank-Server (PostgreSQL) sowie Ablage und "
-           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen.")
+           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen. Ab 0.9.641 (Systemaudit): die Verbindung "
+           "geht an die geprüfte Adresse, der Name wird nicht ein zweites Mal aufgelöst (auch PostgreSQL bekommt "
+           "die Adresse als <i>hostaddr</i>, der Name bleibt für die Zertifikatsprüfung); ein Datenbank-Server, "
+           "dessen Name sich nicht auflösen lässt, wird nicht angesprochen; jede Ordner-Einstellung (gemeinsamer "
+           "Ordner, Update-Ordner, Ablage, ERP-Ordner, KI-Modelle, Auslastung) nimmt nur UNC-Pfade im Firmennetz an, "
+           "auch mit WebDAV-Zusatz (<i>\\\\server@SSL\\…</i>) wird der Rechner geprüft; ein älterer Eintrag nach "
+           "außen wird nicht benutzt. Der STEP-Import-Prozess setzt den Netzschutz ebenfalls. 6to4-Adressen "
+           "(2002::/16) zählen nach ihrer IPv4-Adresse, Teredo (2001::/32) gilt nie als intern.")
     i.text("<b>Was der Server von selbst tut</b> (ohne Bedienung, alles nur auf diesem Rechner bzw. im Firmennetz, "
            "nichts geht nach außen): Datenbank und Server-Dienst beim Hochfahren starten (Aufgabenplanung); "
            "Lebenszeichen mit Systemwerten in die eigene Datenbank schreiben; Anmeldeschutz (Sperre nach "
@@ -683,6 +690,14 @@ def kapitel_netzwerk(i):
            "darf nur Verbindungen trennen und Abmeldungen eintragen). Rechenaufträge nimmt der Dienst gar nicht an (die "
            "Auftragstabelle lässt nur Server-Update und Übernahme zu); Dateien nur aus der Ablage, und nur, wenn der Auftrag vom Login eines Verwalters stammt "
            "(Spalte <i>login</i>, setzt die Datenbank).")
+    i.text(f"<b>Systemtabellen und Protokolle</b> (Systemaudit 03.12.2026): Die Trigger <i>rl_system</i> "
+           f"(Funktion <i>{srt.FUNKTION_SYSTEM}</i>, ALWAYS) lassen Logins <i>{sb.LOGIN_PRAEFIX}…</i> ohne "
+           f"{sb.ROLLE_VERWALTER} in <i>server_info</i> (Pflichtversion, Schema, Ablage) gar nicht schreiben; im "
+           "Nummernregister <i>server_nummern</i>, im Serverprotokoll und im Sicherheitsprotokoll <i>zg_protokoll</i> "
+           "nur neue Zeilen anfügen (im Sicherheitsprotokoll zusätzlich die ältesten Zeilen über 200.000 aufräumen). "
+           "Ändern, Löschen und Leeren lehnt der Server mit „Keine Berechtigung am Server“ ab, auch über eine eigene "
+           "Verbindung am Programm vorbei. Angebote und Positionen bearbeiten Mitarbeiter weiter wie im Programm. Der "
+           "Schutz wird bei der Datenpflege der nächsten Version eingerichtet.")
     i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Server-Dienst prüft "
            f"signierte Anmeldeanfragen im Ordner <i>{zs.ORDNER}</i> der Ablage (Entwickler-Ausweis mit dem "
            f"Lizenzschlüssel geprüft, nur für diesen Server, 2 Minuten gültig) und vergibt dem Login "
@@ -795,6 +810,15 @@ def kapitel_einrichtung(i):
     i.text("Ohne Zusatz zeigt der Befehl den Stand der Übernahme. <i>--rueckweg</i> schreibt Kopf und Verlauf aus "
            "der Datenbank in die Aktenordner zurück (nur Fehlendes, wiederholbar); danach arbeiten alle "
            "Arbeitsplätze wieder mit den Ordnern. Vorher alle Arbeitsplätze schließen.")
+    i.abschnitt("Abgebrochenes Anlegen einer Anfrage (Ordner _eingang)")
+    i.text("Eine neue Anfrage entsteht zuerst unter <i>Anfragen_Akten\\_eingang\\&lt;Kennung&gt;</i>; die Datei "
+           "<i>ziel.json</i> darin nennt die Anfrage-Nummer. Bricht das Anlegen ab (Absturz, Netz weg), stellt der "
+           "nächste Abruf eines Arbeitsplatzes die Akte daraus fertig und entfernt den Ordner erst, wenn jede Datei "
+           "mit Prüfsumme in der Akte liegt. Ein Ordner, der nie einer Anfrage zugeordnet wurde, wird nach einer "
+           "Stunde nach <i>_eingang_rest</i> verschoben (mit <i>grund.txt</i>), nicht gelöscht; die Mail wird beim "
+           "nächsten Abruf neu angelegt. Liegt in einem Ordner eine <i>diagnose.txt</i>, waren die Angaben "
+           "widersprüchlich oder beschädigt: das Programm fasst ihn nicht mehr an, das Protokoll nennt ihn. Dann "
+           "die Dateien von Hand prüfen und den Ordner erst danach entfernen.")
     i.abschnitt("Automatischen Start und Sicherung einrichten")
     i.code(f"%RL% aufgaben --ordner {SERVER_ORDNER} --uhrzeit {ss.UHRZEITEN}")
     i.text("Trägt drei Aufgaben in die Windows-Aufgabenplanung ein: Server beim Hochfahren starten, Server-Dienst "
@@ -953,7 +977,9 @@ def kapitel_sicherung(i):
             f"Zugänge (<i>.rollen.sql</i>), Prüfwerte (<i>.json</i>), Server-Einstellungen (<i>{ss.KONFIG}</i>: "
             "öffentliche Zertifikate, Zugangsdatei und die privaten Schlüssel <b>nur verschlüsselt</b> mit dem "
             f"Sicherungskennwort in <i>{Z.GEHEIM_DATEI}</i>, scrypt + AES-256-GCM) und die Liste der Ablage-Dateien. "
-            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das.",
+            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das. Ab 0.9.639 stehen mit "
+            "Sicherungskennwort auch die Zugänge (Prüfwerte der Passwörter) nur verschlüsselt da (<i>.rollen.geheim</i> "
+            "statt <i>.rollen.sql</i>), auch auf dem zweiten Ziel.",
             "Die Ablage wird nach <i>Sicherung\\Dokumente</i> gespiegelt (nur Geänderte werden kopiert, ältere und "
             "gelöschte Stände bleiben 60 Tage). Alte Ordner STEP-Cache und _Rechnen (bis 0.9.612) bleiben außen vor.",
             "Gleich danach: Einspielen in eine Probe-Datenbank und Zeile-für-Zeile-Vergleich. Nur dann gilt die "
@@ -970,7 +996,9 @@ def kapitel_sicherung(i):
     i.code(f"%RL% sicherungsziel --ordner {SERVER_ORDNER} --pfad {NAS}")
     i.liste("Nach jeder guten Sicherung kopiert der Server Abbild und Begleitdateien dorthin und prüft jede Datei per "
             "SHA-256. Die Ablage wird dort ein zweites Mal gespiegelt. Alte Stände werden dort wie am Server "
-            "aufgeräumt.",
+            "aufgeräumt. Liegt das zweite Ziel auf demselben Datenträger wie der Server-Ordner, weist der Befehl darauf "
+            "hin (schützt nicht vor einem Plattenschaden). Das Datenbank-Abbild selbst ist dort nicht verschlüsselt: "
+            "Zugriff auf die NAS-Freigabe nur für Administratoren und das Dienstkonto.",
             "Schlägt die Kopie fehl (NAS aus, voll, keine Rechte), bleibt die Sicherung am Server gut. Der Befehl "
             "endet aber mit Fehler, das Ereignisprotokoll bekommt ID 201 und die Verwalter eine Warnung.",
             "Zusätzliche Sicherung der VM oder des NAS (Band, Cloud-Backup der IT) bleibt sinnvoll, ist aber nicht "
@@ -984,7 +1012,9 @@ def kapitel_sicherung(i):
            "erst danach getauscht. Die Arbeitsplätze verbinden sich von selbst neu; die bisherige Datenbank bleibt "
            "bis zum nächsten Zurückholen erhalten. Die Ablage kommt mit zurück: fehlende Dateien zurück, "
            "abweichende ersetzt (der abweichende Stand liegt danach in <i>_vor_Wiederherstellung</i>), später "
-           "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert.")
+           "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert. Vor der ersten Änderung prüft der "
+           "Befehl, dass Abbild und Zugänge lesbar sind; scheitert das Einspielen danach, werden eben angelegte "
+           "Zugänge wieder entfernt (ab 0.9.639).")
     i.abschnitt("Notfall: Server-Rechner defekt")
     i.liste("Neue VM nach Abschnitt 2 bis 4 vorbereiten, <b>mit gleicher IP und gleichem DNS-Namen</b>.",
             "Programm in derselben Version ablegen und <i>einrichten</i> wie in 5.4, oder mit dem Server-Setup (5.1).",

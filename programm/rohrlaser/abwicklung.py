@@ -402,6 +402,6 @@ def unsichere(qs, analyse, L=None):
         elif not qs.r and m.get("seite") in qs.seiten():
             s = sk.s_lage(qs, dict(seite=m["seite"]))
         text = f"{m.get('merkmal') or m.get('art') or 'Merkmal'} {m.get('abmessung') or ''}".strip()
-        out.append(dict(x=float(x), s=s, text=f"{text} · {konf:g} % (bitte prüfen)", konfidenz=konf,
+        out.append(dict(x=float(x), s=s, text=f"{text} · {ba.stufe_wort(konf)} (bitte prüfen)", konfidenz=konf,
                         hinweis=m.get("hinweis") or ""))
     return out

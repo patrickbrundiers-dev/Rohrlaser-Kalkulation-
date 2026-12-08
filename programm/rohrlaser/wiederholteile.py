@@ -195,11 +195,28 @@ def laden(db, angebot_id, positionen):
     if not bedingung:
         return []
     spalten = ", ".join(f'p."{f}"' for f in FELDER)
+    ohne, ohne_werte = "", []
+    haupt = _staffel_haupt(db, angebot_id)
+    if haupt:                       # Hauptangebot und seine Stufen-Einzelangebote sind EIN Vorgang (C-2026-005 P6-D)
+        ohne, ohne_werte = "AND a.nummer <> ? AND a.nummer NOT LIKE ? ", [haupt, haupt + "-S%"]
     sql = (f"SELECT {spalten}, a.nummer AS _nummer, a.kunde AS _kunde, a.kundennr AS _kundennr, a.datum AS _datum, "
            "a.vorgang AS _vorgang, a.fremd AS _fremd, a.staffelpreise AS _sp, a.nachkalkulation IS NOT NULL AS _nk, "
            "a.nachkalkulation AS _nkj "
-           f"FROM positionen p JOIN angebote a ON a.id = p.angebot_id WHERE p.angebot_id != ? AND ({' OR '.join(bedingung)})")
-    return [dict(r) for r in db.con.execute(sql, [angebot_id] + werte)]
+           f"FROM positionen p JOIN angebote a ON a.id = p.angebot_id WHERE p.angebot_id != ? AND p.alt_kennung IS NULL "
+           f"{ohne}AND ({' OR '.join(bedingung)})")
+    return [dict(r) for r in db.con.execute(sql, [angebot_id] + ohne_werte + werte)]
+
+
+def _staffel_haupt(db, angebot_id):
+    """Nummer des Hauptangebots, wenn angebot_id ein Hauptangebot mit Stufen-Einzelangeboten (…-S1) oder selbst eines
+    ist, sonst None. Ein beauftragtes …-S1 ist für das eigene Hauptangebot und die anderen Stufen kein Wiederholteil:
+    sonst änderte das Beauftragen einer Stufe Programmierzeit und Preise des Hauptangebots."""
+    from .staffeln import bezug_lesen
+    z = db.con.execute("SELECT nummer, staffel_bezug FROM angebote WHERE id = ?", (angebot_id,)).fetchone()
+    if not z or not z[1]:
+        return None
+    b = bezug_lesen(z[1]) or {}
+    return b.get("haupt_nummer") or (z[0] if b.get("kennung_hoch") else None)
 
 
 def auswerten(zeilen, kundennr, positionen):

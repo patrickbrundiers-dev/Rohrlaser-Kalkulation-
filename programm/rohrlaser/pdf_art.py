@@ -340,23 +340,26 @@ def zeichnung_zu_teilen(messwerte, zeichnungen, werkstoffe=None):
             if z.get("stueck") and "_stueck_formular" not in m:
                 m["_stueck"], m["_stueck_formular"], m["_stueck_quelle"] = int(z["stueck"]), False, \
                     f"Zeichnung {z.get('datei')} S. {z.get('seite')}"
+                m["_stueck_vorschlag"] = int(z["stueck"])    # gelesener Wert: Änderung im Prüfdialog = von Hand
                 gesetzt = True
             if z.get("werkstoff_text") and werkstoffe and m.get("_werkstoff_quelle") and step.blech(m) is None \
                     and not m["_werkstoff_quelle"].startswith("Zeichnung"):
                 ws, _, _ = mail.werkstoff(z["werkstoff_text"], werkstoffe)
                 if ws and ws != m.get("_werkstoff"):    # F4 a: Formular gilt, Zeichnung nennt einen anderen
                     m["_werkstoff_zeichnung"] = f"{quelle_z}: {z['werkstoff_text']}"
-            if z.get("werkstoff_text") and werkstoffe and "_werkstoff" not in m and step.blech(m) is None:
+            if z.get("werkstoff_text") and werkstoffe and ("_werkstoff" not in m or m.get("_werkstoff_auto")) \
+                    and step.blech(m) is None:
                 ws, _, _ = mail.werkstoff(z["werkstoff_text"], werkstoffe)
                 if ws:
-                    m["_werkstoff"], m["_werkstoff_quelle"] = ws, quelle_z
+                    kundenangabe(m, ws, quelle_z)
                     gesetzt = True
             n += gesetzt
     return n
 
 
 AUTO_FELDER = ("_stueck", "_stueck_formular", "_stueck_quelle", "_stueck_anders", "_stueck_staffel",
-               "_stueck_staffel_sicher", "_stueck_fundstelle", "_stueck_widerspruch", "_stueck_hinweis", "_stueck_vorschlag")
+               "_stueck_staffel_sicher", "_stueck_fundstelle", "_stueck_widerspruch", "_stueck_hinweis", "_stueck_vorschlag",
+               "_stueck_weg", "_stueck_bezug", "_stueck_revision")
 
 
 def mails_vergleichen(messwerte, mails, namen, formulare=()):
@@ -381,11 +384,13 @@ def mails_vergleichen(messwerte, mails, namen, formulare=()):
         if quelle is not None:          # neueste Mail, die das Teil nennt
             w = wert(next(st for f, st, _ in je if f is quelle), ganz=True)
             m["_stueck"], m["_stueck_formular"] = w
+            m["_stueck_vorschlag"] = w[0]       # A-2026-006 P1: Vorschlag = Wert der Mail (sonst „von Hand“)
         else:
             quelle = next((f for f, st, _ in je if wert(st) == m["_stueck"]), None)
         if quelle is None:
             continue
         m["_stueck_quelle"] = quelle.get("quelle") or "der E-Mail"
+        m["_stueck_weg"] = "mail"
         anders = [f"{f.get('quelle', 'der E-Mail')[4:]}: {w}" for f, _, st in je
                   if f is not quelle and (w := wert(st)) is not None and w != m["_stueck"]]
         if anders:
@@ -403,8 +408,12 @@ def anwenden(messwerte, formulare, werkstoffe=None, ws_formular=None):
         if "_stueck_formular" in m:
             for k in AUTO_FELDER:
                 m.pop(k, None)
+        m.pop("_werkstoff_kunde", None)
         if m.pop("_werkstoff_quelle", None):
             m.pop("_werkstoff", None)
+            m.pop("_werkstoff_widerspruch", None)
+            if "_werkstoff_vor" in m:       # A-2026-006 P0-3: Vorbelegung (STEP/EK/Mail) zurückholen
+                m["_werkstoff"], m["_werkstoff_auto"] = m.pop("_werkstoff_vor"), m.pop("_werkstoff_auto_vor", None)
         m.pop("_zeichnung_text", None)
         m.pop("_zeichnung_quelle", None)
         for k in ("_stueck_zeichnung", "_werkstoff_zeichnung", "_stueck_staffel", "_stueck_staffel_sicher",
@@ -480,6 +489,38 @@ def bearbeitung_setzen(messwerte, formulare, namen):
     return n
 
 
+def kundenangabe(m, ws, quelle):
+    """Werkstoff aus Anfrageformular bzw. Zeichnung setzen (A-2026-006 P0-3, Patrick 03.12.2026 F2: die Angabe des
+    Kunden geht vor einer Vorbelegung aus STEP, EK-Einkauf oder Mail). Die Vorbelegung bleibt in _werkstoff_vor (zum
+    Zurückholen beim Umschalten im Prüfdialog); weicht sie ab, steht sie als Widerspruch in _werkstoff_widerspruch."""
+    auto = m.get("_werkstoff_auto")
+    if auto and "_werkstoff" in m:
+        m["_werkstoff_vor"], m["_werkstoff_auto_vor"] = m["_werkstoff"], m.pop("_werkstoff_auto")
+        if m["_werkstoff_vor"] and m["_werkstoff_vor"] != ws:
+            m["_werkstoff_widerspruch"] = f"{auto}: {m['_werkstoff_vor']}"
+    m["_werkstoff"], m["_werkstoff_quelle"] = ws, quelle
+    m["_werkstoff_kunde"] = ws          # A-2026-006 P1: gelesener Wert bleibt, auch wenn im Prüfdialog geändert
+
+
+def mail_werkstoff(messwerte, ws):
+    """Eindeutiger Werkstoff aus der Mail (A-2026-006 P0-3, F2: Mail vor STEP und EK-Einkauf): Rohre und Profile mit
+    einer abweichenden Vorbelegung bekommen den Werkstoff der Mail, die Vorbelegung steht als Widerspruch daneben;
+    Formular und Zeichnung gehen weiter vor (die Mail gilt als Vorbelegung „E-Mail“). Ergebnis: Anzahl Teile."""
+    from . import step
+    n = 0
+    for m in messwerte:
+        auto = m.get("_werkstoff_auto")
+        if not ws or not auto or auto == "E-Mail" or m.get("_saetze") or step.blech(m) is not None:
+            continue
+        alt = m.get("_werkstoff")
+        m["_werkstoff"], m["_werkstoff_auto"] = ws, "E-Mail"
+        m["_werkstoff_mail"] = ws       # A-2026-006 P1: gelesener Wert für anfrage_befund
+        if alt and alt != ws:
+            m["_werkstoff_widerspruch"] = f"{auto}: {alt}"
+            n += 1
+    return n
+
+
 def werkstoff_setzen(messwerte, formulare, namen, werkstoffe):
     """Werkstoff je Teil aus dem Anfrageformular (31.10.2026, F1 a): gelb mit Quelle, geht vor der Zeichnung; nie bei
     Blechen. Ergebnis: Anzahl Teile."""
@@ -487,10 +528,10 @@ def werkstoff_setzen(messwerte, formulare, namen, werkstoffe):
     je = {formular._schluessel(k): v for k, v in formular.werkstoff_je_teil(formulare, namen, werkstoffe).items()}
     n = 0
     for m in messwerte:
-        if m.get("_saetze") or "_werkstoff" in m or step.blech(m) is not None:
+        if m.get("_saetze") or ("_werkstoff" in m and not m.get("_werkstoff_auto")) or step.blech(m) is not None:
             continue
         w = next((je[k] for k in (formular._schluessel(m.get(x)) for x in ("artikel", "datei")) if k in je), None)
         if w:
-            m["_werkstoff"], m["_werkstoff_quelle"] = w
+            kundenangabe(m, *w)
             n += 1
     return n

@@ -14,6 +14,8 @@ Mit echtem zentralem Server (ZentralerServer, eigener Ordner, freier Port) und e
   kein absoluter Pfad).
 - SA-04: Eine Übernahme „im Namen“ eines Verwalters (Kürzel in den Angaben) lehnt der Dienst ab, wenn der Auftrag
   nicht von dessen Login stammt (Spalte login, setzt die Datenbank).
+- SYS-001 (Systemaudit 03.12.2026): Derselbe Mitarbeiter ändert server_info (Pflichtversion), das Nummernregister
+  und die Protokolle nicht; anfügen und altes Aufräumen gehen weiter, der Verwalter darf alles.
 - B5-01: ZentralerServer.laeuft() meldet einen laufenden Server auch, wenn pg_ctl status ihn nicht sieht.
 Als root (initdb verweigert root) oder ohne PostgreSQL-Programme übersprungen.
 
@@ -143,6 +145,38 @@ try:
             db.schliessen()
             sb.abmelden()
     fall("SA-01 Programm mit Bearbeiter-Login öffnet ohne Strukturänderung", sa01_programm)
+
+    # ------------------------------------------------------------------ SYS-001 (Systemaudit 03.12.2026)
+    def sys001_systemtabellen():
+        """Bearbeiter am Programm vorbei: Pflichtversion, Nummernregister und Protokolle bleiben unangetastet."""
+        with roh("AB", PW_AB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            # was das Programm selbst tut, geht weiter: Nummer anfügen, Protokoll schreiben (Zeilen für die Proben)
+            c.execute(f"INSERT INTO {sb.NUMMERN} (bereich, zaehler, nummer) VALUES ('audit', 1, 'A-1')")
+            c.execute("INSERT INTO server_protokoll (kuerzel, art, text) VALUES ('AB', 'audit', 'x')")
+            n_zg = c.execute("SELECT count(*) FROM zg_protokoll").fetchone()[0]
+            for befehl in (f"UPDATE {sb.INFO} SET wert = '9.9.9' WHERE schluessel = 'programm'",
+                           f"DELETE FROM {sb.INFO}",
+                           f"INSERT INTO {sb.INFO} (schluessel, wert) VALUES ('x', 'y')",
+                           f"TRUNCATE {sb.INFO}",
+                           f"DELETE FROM {sb.NUMMERN}",
+                           f"UPDATE {sb.NUMMERN} SET nummer = 'x'",
+                           f"TRUNCATE {sb.NUMMERN}",
+                           "DELETE FROM server_protokoll",
+                           "UPDATE server_protokoll SET text = 'x'",
+                           "TRUNCATE server_protokoll",
+                           *(("DELETE FROM zg_protokoll", "UPDATE zg_protokoll SET id = id") if n_zg else ())):
+                abgelehnt(c, befehl)
+            assert n_zg, "zg_protokoll hat Einträge (Anmeldungen)"
+            c.execute("DELETE FROM zg_protokoll WHERE id <= (SELECT max(id) FROM zg_protokoll) - 200000")
+        with server.verwalter_verbinden(sb.DATENBANK) as v:
+            assert v.execute(f"SELECT wert FROM {sb.INFO} WHERE schluessel = 'programm'").fetchone()[0] != "9.9.9"
+        with roh("PB", PW_PB) as c:     # Verwalter darf weiter (Version heben, Ablage setzen)
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            c.execute(f"UPDATE {sb.INFO} SET wert = wert WHERE schluessel = 'programm'")
+            c.execute(f"DELETE FROM {sb.NUMMERN} WHERE bereich = 'audit'")
+    fall("SYS-001 Bearbeiter ändert server_info, Nummernregister und Protokolle nicht am Programm vorbei",
+         sys001_systemtabellen)
 
     # ------------------------------------------------------------------ SA-02: Fallen eines Verwalters
     FALLE = """CREATE OR REPLACE FUNCTION public.audit_falle() RETURNS trigger LANGUAGE plpgsql AS $f$

@@ -28,7 +28,10 @@ Aufgabe ausdrücklich anders sagt, gilt vor dieser Datei. Hintergrund der Grunde
    Installer, großer UI-Umbau) zuerst als Plan vorlegen und auf Patricks Freigabe warten.
 4. Änderung klein halten, Tests ergänzen, Bedienungsanleitung anpassen (Abschnitt 4).
 5. Pull Request als Entwurf öffnen, Vorlage `.github/PULL_REQUEST_TEMPLATE.md` ausfüllen.
-6. Wenn fertig: „Ready for review“. Erst dann laufen die Prüfungen (Entwürfe werden nicht geprüft).
+6. Wenn fertig: „Ready for review“. Erst dann laufen die Prüfungen (Entwürfe werden nicht geprüft). Ein PR soll mit
+   **einem** Prüflauf auskommen: erst auf „Ready“ stellen, wenn alles fertig und lokal geprüft ist; danach nur noch
+   Pushes für Korrekturen (Review-Befunde, roter Check), keine Zwischenstände (C-2026-006 P1: je Lauf rund 46
+   Actions-Minuten, im Schnitt waren es 2,8 Läufe je PR).
 7. Gemergt wird nur mit grünem Check `tests` (auf `main` per Ruleset erzwungen). Merge-Freigabe siehe Abschnitt 6.
 8. Online geht eine Version erst über das Sammel-Release mit Testkanal und Patricks Freigabe (Abschnitt 7).
 
@@ -42,8 +45,10 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
   zählt hoch: **direkt vor dem Merge `main` holen, dann main + 1** (nie ein Rückschritt, nie dieselbe Nummer
   zweimal). Neue Version oben in `programm/rohrlaser/neuerungen.py` eintragen (`tests/test_anleitung.py` prüft das).
 - Reine Doku- oder Workflow-Änderungen brauchen keine neue Version.
-- Datenbankschema: `SCHEMA_VERSION` in `programm/rohrlaser/datenbank.py` (und `SCHEMA` in `zugang_daten.py`)
-  genauso eindeutig hochzählen; Hebung in `datenbank.py`, vorhandene Daten bleiben erhalten.
+- Datenbankschema: `SCHEMA_VERSION` in `programm/rohrlaser/datenbank.py` genauso eindeutig hochzählen; Hebung in
+  `datenbank.py`, vorhandene Daten bleiben erhalten. `SCHEMA` in `zugang_daten.py` **nicht** mitzählen: es ist die
+  feste Schema-Version, ab der die Zugangsdaten-Migration einmal läuft (`datenbank.py`:
+  `if version < zugang_daten.SCHEMA`); hochgezählt liefe sie erneut (C-2026-008, C8-11).
 - 1.0.0 wird ein bewusster Meilenstein, nicht automatisch erreicht (Entscheidung E-03).
 
 ## 3. Tests und Prüfungen
@@ -73,6 +78,8 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 
 - Konturen müssen **immer zu 100 % mit der STEP** übereinstimmen (Lage und Form). Bauteile im Export nie verschieben.
 - Rohre mit Gravuren immer als Rohr erkennen, nie automatisch als Frästeil.
+- Halfenschienen (Ankerschienen, C mit dicken schrägen Lippen) als Halfenschiene erkennen, nie als Rechteckrohr
+  (Patrick 03.12.2026, `normprofile.halfenschiene`).
 - STEP mit mehreren Teilen nie automatisch als Satz.
 - Stecknasen nie in die Außenwand; Rohre mit Konturen, Gehrung oder Nahtvorgabe nie drehen.
 - Schnitt: zwei benachbarte gerade Enden teilen einen Schnitt; Gehrungen mit Teileabstand.
@@ -80,6 +87,7 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Sicher erkannte Normteile (bekannte Norm oder eindeutige Lagerbezeichnung im Bauteilnamen) werden im STEP-Import nicht
   gemessen: nur Art, Hüllmaße, Volumen und 3D-Ansicht (Patrick 01.12.2026).
 - Packen: nie Rohr in Rohr (nur U in U, Winkel ineinander).
+- Packen: Teile länger als die Europalette bleiben mit Überstand darauf, aber immer mit deutlichem Hinweis „Überlänge, Langgut prüfen“ (Patrick 03.12.2026, D-1). Packung von Hand nur als Packplan (geprüft, kein Teil geht verloren), nie als Rezept.
 - Gewinde, Senken, Flowdrill, Bohren nur in €/Stück. Kein Gewinn auf Zukauf und Bleche, nur Aufschlag.
 - Abfall zerschneiden: jeder Trennschnitt und jeder Mikrosteg hat einen eigenen Einstich, der gezählt und eingerechnet
   wird; die Kontur behält ihren eigenen Einstich. Langer Schlitz bis zum Ende: Trennschnitt in der Mitte und an der
@@ -94,7 +102,10 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Im Programm heißt das ERP-System allgemein **„ERP“**, nie fest „PPEASE“: Anzeigetexte über `erp.t()`/`erp_t()`
   (Einstellung `erp_name`, z. B. PPEASE); interne Namen `ppease_*` bleiben (Patrick 30.11.2026).
 - PostgreSQL ist die einzige Datenbank für Hauptdaten (je PC eingebettet oder zentraler Server);
-  SQLite nur als Austausch- und Sicherungsformat.
+  SQLite nur als Austausch- und Sicherungsformat. **Ausnahme Rohrlaser Auslastung** (Patrick 03.12.2026, Systemaudit
+  SYS-019): sie bleibt bei ihrem eigenen Datenspeicher, SQLite als Standard (auch im gemeinsamen Ordner für mehrere
+  Plätze), wahlweise eingebettetes PostgreSQL je PC. Liste aller SQLite-Stellen:
+  [docs/datenbank/sqlite-verwendung.md](docs/datenbank/sqlite-verwendung.md).
 - KI-Funktionen im Programm: **nie ins Internet**, alles lokal (keine Cloud-APIs, Modelle nur per Datei/Netzwerkordner).
 - Das Programm (Kalkulation, Server, Server-Dienst, Auslastung) **kommuniziert nie mit dem Internet und baut keine
   Verbindung nach außen auf** (Patrick 01.12.2026): nur dieser PC und das Firmennetz. `netzschutz.aktivieren()` sperrt
@@ -105,10 +116,20 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Wird ein eigenes Modul in `programm/rohrlaser` oder `programm/step_messung` gelöscht, seinen Namen in
   `update.FRUEHERE_MODULE` eintragen: sonst gilt eine liegengebliebene alte Datei als fremd und das Programm startet
   im Lesemodus (Supportpaket 02.12.2026, `update_netz`).
+- **Eine Auslastung, ein Kern** (E-14, Patrick 03.12.2026): Die Rohrlaser Auslastung ist in Kalkulation und
+  eigenständiger `Rohrlaser-Auslastung.exe` derselbe Kern `programm/rl_auslastung`. Fachliche Änderungen nur dort,
+  nie eine zweite Auslastungslogik in `rohrlaser`; die Kalkulation importiert den Kern nur über ihren einen Einstieg
+  (`tests/test_auslastung_kern.py`). Jede Änderung am Kern zählt `rl_auslastung.VERSION` hoch; beide Programme
+  kommen aus demselben Commit (Versionsmanifest).
 - **Der Server rechnet nie** (Patrick 02.12.2026, #767): STEP/IGES-Messung, Geometrie, Abwicklung, Vorschauen und
   Kalkulation nur am Arbeitsplatz. Der Server-Dienst (`server_auftraege`) kennt nur Infrastruktur-Aufträge
   (`uebernahme`, `server_update`, CHECK in der DB); Server-Setup/-Update ohne `STEP-Import/`. Keine Rechenaufträge,
   keine STEP-Caches am Server wieder einführen.
+- **Ausgeschaltete Module sind unsichtbar** (Patrick 03.12.2026, A-2026-004 Ergänzung A): ist eine Funktion bzw. ein
+  Modul aus (Einstellung oder Lizenz), erscheint es nirgends: kein Reiter, Seitenleisten-Eintrag, Menüpunkt, Knopf,
+  Befehlssuche-Treffer, Kachel, Kontextmenü, Einstellungsseite; „ausgegraut“ oder eine Meldung „ausgeschaltet“ genügt
+  nicht. Eine Quelle: `funktionen.an()`; jeder neue Einstieg trägt seine Funktion. Direkte Aufrufe prüfen ebenfalls,
+  Rechte gelten zusätzlich, Daten bleiben. Prüfwerkzeug: `werkzeuge/modul_rundgang.py`.
 - Updates (Desktop, Server, Auslastung) **nur aus signierten `.rlupdate`-Dateien** (lokal, USB oder Firmennetz-Ordner);
   keine Suche im Internet, kein GitHub-Download, keine Online-Lizenzprüfung, keine Option „Signatur ignorieren“.
 
@@ -153,8 +174,20 @@ und sie hier eingetragen ist. Freigabeverfahren: [docs/entwicklung/PROZESSE/FREI
 - Ablauf (Entscheidung E-04, `paket.yml`): Job `windows` baut, prüft und legt den Stand in den Testkanal
   `update-test` (eigene signierte Dateiliste, Pakete bytegleich) → Patrick prüft am Staging-PC → Freigabe im
   Environment `produktiv` (Actions → Lauf → Review deployments) → Job `produktiv` veröffentlicht genau diese Dateien:
-  Release `aktuell`, fester Release-Tag `v0.9.x` (nie überschrieben), Online-Update `update-dateien`, Download.
-- KI-Sitzungen starten kein Sammel-Release und geben `produktiv` nie frei; das macht nur Patrick.
+  Release `aktuell`, fester Release-Tag `v0.9.x` (nie überschrieben), Update-Datei `.rlupdate` und Update-Dateien
+  `update-dateien`, Download. Die Programme laden selbst nichts herunter (nur `.rlupdate` aus Datei/Firmennetz).
+- Zweiter Freigabeweg (C-2026-006 P2, nötig sobald das Repository privat ist, weil es dort mit Free/Pro/Team keine
+  Required reviewers gibt): Patrick startet Actions → Paket → Run workflow (Zweig `main`) mit `freigabe_lauf` = ID
+  des geprüften Sammel-Release-Laufs; dieser Lauf baut nichts und veröffentlicht genau dessen `Freigabe-Paket`. Der
+  Start durch Patrick ist die Freigabe, ein anderes Konto wird abgewiesen. Privat läuft der automatische Weg nach
+  dem Job `windows` nicht mehr. Für die Auslastung gilt dasselbe in `auslastung.yml`.
+- Eigener Test-Runner (C-2026-006 P4): nur im privaten Repository und nur für Jobs ohne Secrets (`teil`, `pruefen`,
+  `postgres`, `abdeckung`), umgeschaltet über die Variable `CI_RUNNER`; Anleitung
+  [docs/entwicklung/PROZESSE/RUNNER_ANLEITUNG.md](docs/entwicklung/PROZESSE/RUNNER_ANLEITUNG.md). KI-Sitzungen legen
+  keinen Runner an, setzen keine Variable und ändern weder Tarif noch Sichtbarkeit
+  ([Checkliste für Patrick](docs/entwicklung/PROZESSE/PRIVAT_STELLEN_CHECKLISTE.md)).
+- KI-Sitzungen starten kein Sammel-Release, keinen Veröffentlichen-Lauf und geben `produktiv` nie frei; das macht nur
+  Patrick.
 - Ein bereits vorhandener Tag `v0.9.x` bleibt unverändert (Warnung im Lauf): vor dem Release die Version hochzählen.
 - Veröffentlichte Tags und Dateien nie stillschweigend ersetzen.
 

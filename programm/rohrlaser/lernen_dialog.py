@@ -6,10 +6,12 @@ Nachkalkulation. „Vergessen“ nimmt einen markierten Eintrag zurück (auch be
 „Nicht mehr lernen“ sperrt einen Zusatzarbeit-Eintrag, „Kennwerte prüfen …“ öffnet die Vorschläge der
 Nachkalkulation zum Freigeben. Vorschläge aus Handeinträgen (muster.py: Erkennungswort, Arbeitsgang-Regel) übernimmt
 „Übernehmen“ (mit Rückgängig in der Einblendung); „Vergessen“ lehnt sie ab. Ebenso die Vorschläge aus einsichten.py
-(Kundenvorgabe, Programmierzeit; der Schneidzeit-Hinweis lässt sich nur ausblenden)."""
+(Kundenvorgabe, Programmierzeit; der Schneidzeit-Hinweis lässt sich nur ausblenden). STEP-Entscheidungen (Teileart,
+Zukauf-/Fertigungsteil) gelten je Kunde; „Für alle Kunden freigeben“ macht einen markierten Eintrag für alle Kunden
+wirksam (A-2026-007 P4)."""
 from PySide6.QtGui import QBrush
 
-from . import lernen, stil
+from . import lernen, step_lernen, stil
 from .tabelle_dialog import TabellenDialog
 
 
@@ -98,6 +100,8 @@ def zeigen(f, dialog=None):
                         ("Übernehmen", uebernehmen),
                         ("Nicht mehr lernen", lambda m: ausfuehren(
                             [r for r in m if eintraege[r]["quelle"] == lernen.TABELLE], lernen.sperren)),
+                        ("Für alle Kunden freigeben", lambda m: ausfuehren(     # A-2026-007 P4 (E4)
+                            [r for r in m if eintraege[r].get("art") in step_lernen.ARTEN], step_lernen.freigeben)),
                         ("Kennwerte prüfen …", kennwerte),
                         ("LST-Ordner einlesen", lst_einlesen),
                         ("Produktionsdaten-Intelligenz …", lernsystem)],

@@ -150,7 +150,11 @@ def flaeche_berechnet(p):
 def wand_schneiden(p):
     """Wandstärke für die Schneiddaten (Schneidzeit, Vorschub, Gas): die größte Wandstärke des Profils, also die
     größere von Wandstärke und Wandstärke max.; ohne Wandstärke max. bei Normprofilen die Flanschdicke der Tabelle
-    (Träger, T, UPN). None ohne beide Werte."""
+    (Träger, T, UPN). None ohne beide Werte. Halfenschiene: die Wand (die dicken Lippen rechnet die Laserzeit
+    getrennt, rechnen.halfen_lippen, Patrick 03.12.2026)."""
+    if str(p.get("profil_id") or "").startswith(normprofile.HALFEN_NAME) and isinstance(p.get("wand"), (int, float)) \
+            and p.get("form") == "C-Profil":
+        return p["wand"]
     werte = [w for w in (p.get("wand"), p.get("wand_max")) if isinstance(w, (int, float))]
     if not isinstance(p.get("wand_max"), (int, float)):
         n = normprofile.daten(p.get("profil_id"))
@@ -1938,6 +1942,9 @@ EINSTELLUNGEN = (
     # OFFER-017 Anhebung auf den Mindestauftragswert als eigene Zeile „Mindermengenzuschlag“
     Einstellung("mindermenge_zeile", "Mindestauftragswert als eigene Zeile „Mindermengenzuschlag“ zeigen",
                 "Angebots-PDF", "auswahl", "nein", auswahl="janein"),
+    # C-2026-007 P5: Alternativpositionen (10A, 10B …) im Angebots-PDF, nie in der Angebotssumme
+    Einstellung("pdf_alternativen", "Alternativpositionen im Angebot zeigen", "Angebots-PDF", "auswahl",
+                "unter der Hauptposition", auswahl="altdarstellung"),
     # OFFER-020 Zeile „Bearbeitung: Gehrung 45°, 6 × Bohrung …“ aus den Merkmalen im Angebotstext jeder Position
     Einstellung("angebotstext_bearbeitung", "Angebotstext: Bearbeitung aus den Merkmalen nennen (Gehrung, Bohrungen, "
                 "Konturen)", "Angebots-PDF", "auswahl", "nein", auswahl="janein"),
@@ -2146,6 +2153,9 @@ EINSTELLUNGEN = (
                 "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
     Einstellung("auftrag_nach_beauftragt", "Nach „Beauftragt“ gleich in Auftrag übernehmen (Zusammenfassung zeigen)",
                 "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
+    # A-2026-004 Ergänzung A (Patrick 03.12.2026): bisher nur intern, jetzt auf der Seite Funktionen schaltbar
+    Einstellung("rahmen_aktiv", "Seite Rahmenaufträge verwenden (Rahmenaufträge und Abrufe)", "Lager und Fertigung",
+                "auswahl", "ja", auswahl="janein"),
     # Vorlage der Arbeitsgänge je Auftragsposition (Paket 3, auftrag_av.py): ein Schritt je Zeile
     Einstellung("produktionsschritte", "Produktionsschritte (Vorlage der Arbeitsgänge, ein Schritt je Zeile)",
                 "Lager und Fertigung", "mehrzeilig", "Materialbereitstellung\nRohrlaser\nEntgraten\n"
@@ -2343,11 +2353,14 @@ EINSTELLUNGEN = (
     # Austauschordner 2.0 (austausch_dateien.py, Patrick 24.11.2026)
     Einstellung("austausch_aktiv", "Seite Austausch verwenden (gemeinsame Dateien, Zuordnung, Aufgaben, Versionen)",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
+    Einstellung("anfragen_verwaltung", "Anfrageverwaltung verwenden (Seite Anfragen, Anfragen auf der Startseite)",
+                "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("teilen_meldung", "Windows-Meldung bei Übergaben, Anfragen, Notizen und fälligen Wiedervorlagen",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
     # Patrick 02.12.2026: statt wiederholter Meldungen ein kleines Feld über der Taskleiste (anfragen_anzeige.py)
-    Einstellung("anfragen_anzeige", "Offene Anfragen dauerhaft unten rechts über der Taskleiste anzeigen (wenn das "
-                "Programm nicht im Vordergrund ist)", "Benutzer", "auswahl", "ja", auswahl="janein"),
+    # 03.12.2026: dauerhaft, immer im Vordergrund, mit der Maus verschiebbar
+    Einstellung("anfragen_anzeige", "Offene Anfragen dauerhaft als kleines Feld anzeigen (immer im Vordergrund, "
+                "verschiebbar)", "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("nummern_vorrat", "Angebotsnummern im Vorrat für Arbeiten ohne gemeinsamen Ordner (0 = vorläufige "
                 "Nummer V-…)", "Benutzer", "zahl", 0, 0, 20),
     # Was zusätzlich im gemeinsamen Ordner liegt (Patrick 28.10.2026 „Alle“); gilt für alle Mitarbeiter
@@ -2562,7 +2575,7 @@ class Kontext:
         if quelle in AUSWAHL_FEST:
             return [(None, list(AUSWAHL_FEST[quelle]))]
         return [(None, {"profilform": list(self.profilformen), "preisbasis": list(PREISBASIS),
-                         "zusatzart": list(ZUSATZARTEN), "profil": sorted(n for n, z in self.profile.items() if not _archiviert(z)), "janein": ["ja", "nein"], "importmodus": ["vollständig", "Schnellkalkulation"], "stepcache": list(STEP_CACHE_WAHL), "trumpfzeit": ["ja", "ganz", "nein"], "programmeinstiche": ["enthalten", "eigen"], "nesting": list(NESTING_AUSWAHL), "kundentyp": ["Firma", "Privatkunde", "Händler", "Lieferant"], "kundenstatus": ["Aktiv", "Inaktiv", "Gesperrt"], "waehrung": ["EUR", "CHF", "USD", "GBP", "PLN", "CZK"], "csvformat": ["PROfirst", "bisher"], "ppease_ordnername": ["nur Nummer", "Nummer und Kunde", "Nummer, Kunde und Bezeichnung"], "zeugnis": ["2.2", "3.1", "3.2"], "teuerung": list(TEUERUNG_ARTEN), "hilfeart": ["aufklappbar", "nur Tooltip"],
+                         "zusatzart": list(ZUSATZARTEN), "profil": sorted(n for n, z in self.profile.items() if not _archiviert(z)), "janein": ["ja", "nein"], "altdarstellung": ["unter der Hauptposition", "eigene Zeilen"], "importmodus": ["vollständig", "Schnellkalkulation"], "stepcache": list(STEP_CACHE_WAHL), "trumpfzeit": ["ja", "ganz", "nein"], "programmeinstiche": ["enthalten", "eigen"], "nesting": list(NESTING_AUSWAHL), "kundentyp": ["Firma", "Privatkunde", "Händler", "Lieferant"], "kundenstatus": ["Aktiv", "Inaktiv", "Gesperrt"], "waehrung": ["EUR", "CHF", "USD", "GBP", "PLN", "CZK"], "csvformat": ["PROfirst", "bisher"], "ppease_ordnername": ["nur Nummer", "Nummer und Kunde", "Nummer, Kunde und Bezeichnung"], "zeugnis": ["2.2", "3.1", "3.2"], "teuerung": list(TEUERUNG_ARTEN), "hilfeart": ["aufklappbar", "nur Tooltip"],
                          "maschine": sorted(self.maschinen), "kategorie": list(self.kategorien),
                          "gas": list(GASE) + [LUFT], "gasvorgabe": list(GAS_VORGABEN), "satzart": ["von Hand", "ermittelt"], "sd_quelle": list(SD_QUELLEN),
                          "laserart": list(LASERARTEN), "rohrart": list(ROHRARTEN), "stundensatz": [SATZ_MASCHINE] + sorted(self.stundensaetze),

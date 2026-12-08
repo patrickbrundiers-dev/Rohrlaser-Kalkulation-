@@ -121,7 +121,9 @@ texte = [x.text() for x in menue.actions()]
 assert "Passt (1 gleiche)\tLeertaste" in texte, texte
 art_menue = next(x.menu() for x in menue.actions() if x.text() == "Art")
 arten = {x.text(): (x.isChecked(), x.isEnabled()) for x in art_menue.actions()}
-assert arten[step.ART_PROFIL] == (True, False) and set(arten) == set(step.ART_GRUPPEN), arten
+# seit A-2026-007 P1b/P1d stehen unter den drei Arten noch Rücknahme und „Klassifizierung …“
+assert arten[step.ART_PROFIL] == (True, False) and set(step.ART_GRUPPEN) <= set(arten), arten
+assert {"Letzte Änderung zurücknehmen", "Automatische Erkennung wiederherstellen", "Klassifizierung …"} <= set(arten)
 la = next(z for z in pd.zeilen if "Lasche" in pd.messwerte[z.liste[0]]["datei"])
 ziel = step.ART_BLECH if step.art_gruppe(pd.messwerte[la.liste[0]]) != step.ART_BLECH else step.ART_PROFIL
 pd.baum.clearSelection()
@@ -139,6 +141,13 @@ pd._kontext_teil(menue, next(z for z in pd.zeilen if 0 in z.liste))
 assert "Nur dieses Teil aufteilen" in [x.text() for x in menue.actions()]
 ok(f"K2: Rechtsklick am Teil: „Passt (1 gleiche)“, Art-Menü (aktuelle Art angehakt), Lasche → {ziel}, "
    "„Nur dieses Teil aufteilen“ bei mehreren Teilen in einem Körper")
+la = next(z for z in pd.zeilen if "Lasche" in pd.messwerte[z.liste[0]]["datei"])
+i_la = la.liste[0]
+pd.klassifizierung_oeffnen(la, dialog=lambda d: d.zuruecknehmen())      # A-2026-007 P1d
+assert step.art_gruppe(pd.messwerte[i_la]) != ziel and pd.zeile_mit(i_la) is not None
+d = pd.klassifizierung_oeffnen(pd.zeile_mit(i_la), dialog=lambda d: (d.waehlen(ziel), d.uebernehmen()))
+assert step.art_gruppe(pd.messwerte[i_la]) == ziel and d.verlauf.rowCount() == 1
+ok("P1d: Fenster Klassifizierung am Prüfdialog: Rücknahme und Klasse übernehmen über denselben Weg wie Spalte Art")
 
 # ------------------------------------------------------------------ K4 Lieferant und vorhandene Preise
 db2 = Datenbank(TMP / "n.db")

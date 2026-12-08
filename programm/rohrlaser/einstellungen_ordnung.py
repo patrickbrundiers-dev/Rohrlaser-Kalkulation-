@@ -67,7 +67,7 @@ SEITEN = (
            _a("Durchsicht", "ansicht3d_deckkraft"))),
     Seite("e_ablage", "Ablage und Teilen", ALLE_PLAETZE,
           (_a("Gemeinsamer Ordner", "teilen_anfragen teilen_ablage teilen_sicherung austausch_aktiv"),
-           _a("Anfragen", "anfragen_ohne_step anfragen_nachfassen_tage"),
+           _a("Anfragen", "anfragen_verwaltung anfragen_ohne_step anfragen_nachfassen_tage"),
            _a("ERP-Ablage (Dokumente je ERP-Angebotsnummer)", "erp_name ppease_ordner ppease_jahresordner ppease_ordnername "
                                                                     "ppease_praefix ppease_nummer_muster ppease_kategorien"),
            _a("CSV-Export", "csv_format csv_satz_zeile"),
@@ -110,7 +110,7 @@ SEITEN = (
            _a("Eilzuschlag", "eil_tage eil_zuschlag_1 eil_zuschlag_2 termin_staffel"),     # Platz für CALC-020 (Zuschläge voll)
            _a("Vergleich Sägen statt Lasern (Angebots-Check)", "saege_satz saege_s_schnitt saege_ruesten_min"))),
     Seite("e_pdf_texte", "Texte im PDF", ALLE_PLAETZE,
-          (_a("Angebot", "pdf_vorschau akte_automatisch agb_hinweis beistellung_hinweis muster_hinweis muster_frist mindermenge_zeile vorbehalt_ungeprueft angebotstext_bearbeitung preis_aufteilung"),
+          (_a("Angebot", "pdf_vorschau akte_automatisch agb_hinweis beistellung_hinweis muster_hinweis muster_frist mindermenge_zeile pdf_alternativen vorbehalt_ungeprueft angebotstext_bearbeitung preis_aufteilung"),
            _a("Abruf-/Rahmenangebot", "abruf_text abruf_text_klausel abruf_klausel abruf_text_lager abruf_text_muster"),
            _a("Teilbestellung", "teilbestell_schwelle teilbestell_text"),      # OFFER-003
            _a("Auftragsbestätigung", "ab_text"),
@@ -207,7 +207,7 @@ SEITEN = (
           (_a("Lager und Reststücke", "lager_aktiv reste_aktiv rest_min_laenge rest_min_nutz restwert_anteil"),
            _a("Füllteile (nur Vorschlag)", "fuellteile"))),
     Seite("e_fertigung", "Fertigung", ALLE_PLAETZE,
-          (_a("Aufträge", "auftraege_aktiv auftrag_nach_beauftragt produktionsschritte"),
+          (_a("Aufträge", "auftraege_aktiv auftrag_nach_beauftragt produktionsschritte rahmen_aktiv"),
            _a("Status und Rückmeldung", "fertigung_aktiv fertigung_status rueckmeldung_schritte"),
            _a("Etiketten und Reklamationen", "etikett_format reklamation_fehlerarten"),
            _a("Prüfplan und Erstmuster", "pruef_toleranz erstmuster_preis"),
@@ -261,6 +261,10 @@ EIGENE_TITEL = {
     "fertigung_aktiv": "Fertigung (Reiter Fertigung, Status beauftragter Angebote)",
     "lager_aktiv": "Lager (Reiter Lager, Materialbestand)",
     "reste_aktiv": "Reststücke lagern und wieder einplanen",
+    "auftraege_aktiv": "Aufträge (Seiten Aufträge, Produktion, Auswertungen)",
+    "rahmen_aktiv": "Rahmenaufträge (Seite Rahmenaufträge)",
+    "austausch_aktiv": "Austausch (Seite Austausch)",
+    "anfragen_verwaltung": "Anfrageverwaltung (Seite Anfragen)",
     "auto_optimieren_bis": "Automatisch optimieren: Entwürfe bis Positionen (0 = aus)",
     "ab_nummer": "Nummer der Auftragsbestätigung",
     "ab_text": "Text über den Positionen",

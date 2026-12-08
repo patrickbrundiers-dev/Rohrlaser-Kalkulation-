@@ -608,11 +608,15 @@ def _soll(akte):
     return (akte.stand.get("zugewiesen") or "") if akte.status == ak.NEU else (akte.bearbeiter or "")
 
 
+def _ma_kat(kategorien, zu, mitarbeiter):
+    """Die Mitarbeiter-Kategorien einer Mail (in Outlook-Reihenfolge)."""
+    return [k for k in kategorien if kat_kuerzel(k, zu, mitarbeiter)]
+
+
 def kategorie_folgen(abl, akte, alt, neu, zu, mitarbeiter, jetzt=None):
     """Outlook -> Programm: Mitarbeiter-Kategorie an der Mail geändert. alt/neu: Kategorien vorher/jetzt.
     Neu: zuweisen (bleibt in Neu), sonst Bearbeiter wechseln; die zuletzt gesetzte gilt. Ergebnis: Text oder ''."""
-    ma_neu = [k for k in neu if kat_kuerzel(k, zu, mitarbeiter)]
-    ma_alt = [k for k in alt if kat_kuerzel(k, zu, mitarbeiter)]
+    ma_neu, ma_alt = _ma_kat(neu, zu, mitarbeiter), _ma_kat(alt, zu, mitarbeiter)
     if ma_neu == ma_alt or akte.status == ak.ERLEDIGT:
         return ""
     dazu = [k for k in ma_neu if k not in ma_alt]
@@ -738,10 +742,15 @@ def _abrufen(abl, ordner_, kunden, ausfuehren, jetzt, pfade, zu, mitarbeiter, id
                     akten[mid] = abl.neu_lesen(ziel)
                     out["antworten"].append(akten[mid])
                     continue
+                vor, vgrund = mz.aehnlich(alle, kopf)    # Paket 1b: ähnlicher Vorgang nur als Vorschlag
+                if vor is not None:
+                    kopf["aehnlich"] = dict(nr=vor.nr, grund=vgrund)
                 akte, neu = abl.anlegen(kopf, [schoen], schluessel(mid), jetzt=jetzt)
                 if neu and akte is not None:
                     abl.zuordnung_protokollieren(akte, jetzt=jetzt)
                     akte = abl.neu_lesen(akte)
+                    if vor is not None:
+                        out.setdefault("aehnlich", []).append(akte)
             except Exception as e:      # noqa: BLE001 – Mail bleibt in Outlook (Neu) und wird nachgeholt
                 out["fehler"].append(f"Akte nicht angelegt (wird beim nächsten Abruf nachgeholt): {e}")
                 fehl_neu.append((mid, kopf.get("betreff") or "", str(e)))
@@ -772,6 +781,12 @@ def _abrufen(abl, ordner_, kunden, ausfuehren, jetzt, pfade, zu, mitarbeiter, id
     for mid, betreff, text in fehl_neu:
         fehl[mid] = _fehler_merken(fehl.get(mid), betreff, text, jetzt)
     out["wartet"] = len(fehl)
+    if fehl:                            # Paket 5 C-2026-001: wann der nächste Versuch kommt
+        out["naechster"] = min((str(f.get("naechster") or "") for f in fehl.values()), default="")
+    # Paket 5 C-2026-001: Rückstau sichtbar – Mails im Neu-Ordner von Outlook, die noch keine Akte haben und auch
+    # nicht auf einen neuen Versuch warten, kommen mit den nächsten Abrufen (je Abruf höchstens HOECHSTENS)
+    out["rest"] = len({m for e in erg["liste"] if (m := str(e.get("mid") or "")) and str(e.get("ordner") or "")
+                       == UNTER[ak.NEU] and m not in akten and m not in fehl})
     try:
         _json_schreiben(_fehler_pfad(abl), fehl)
     except OSError as e:
@@ -786,7 +801,11 @@ def _abrufen(abl, ordner_, kunden, ausfuehren, jetzt, pfade, zu, mitarbeiter, id
         neu_stand[mid] = o
         neu_kat[mid] = kat_liste(e.get("kat"))
         akte = akten.get(mid)
-        if akte is not None and akte.kopf.get("nachrichten_id") == mid and mid not in kat_gemacht:
+        # Paket 4 C-2026-001: Akte nur neu lesen, wenn sich die Mitarbeiter-Kategorien in Outlook geändert haben
+        # (sonst tut kategorie_folgen nichts). Vorher las jeder Abruf jede Akte neu: bei 10.000 Mails im Rückstau
+        # wurde jeder Abruf mit der Zahl der Akten langsamer.
+        if (akte is not None and akte.kopf.get("nachrichten_id") == mid and mid not in kat_gemacht
+                and _ma_kat(kat_liste(kat_stand.get(mid)), zu, mitarbeiter) != _ma_kat(neu_kat[mid], zu, mitarbeiter)):
             try:                        # Kategorie in Outlook geändert (beim ersten Mal: nur wenn eine gesetzt ist)
                 t = kategorie_folgen(abl, abl.neu_lesen(akte), kat_liste(kat_stand.get(mid)), neu_kat[mid], zu,
                                      mitarbeiter, jetzt=jetzt)
@@ -869,6 +888,7 @@ def status_schreiben(abl, out, beginn=None, jetzt=None):
     s = dict(zeit=jetzt_z, platz=abl.platz, kuerzel=abl.kuerzel, ok=ok, neu=len(out.get("neu") or ()),
              antworten=len(out.get("antworten") or ()), gefolgt=len(out.get("gefolgt") or ()),
              fehler=[str(f)[:300] for f in (out.get("fehler") or ())[:10]], wartet=int(out.get("wartet") or 0),
+             rest=int(out.get("rest") or 0), naechster=str(out.get("naechster") or ""),
              dauer_s=round((datetime.datetime.now() - beginn).total_seconds(), 1) if beginn else None,
              outlook_erreicht=not out.get("outlook_fehlt", False),
              letzter_erfolg=jetzt_z if ok else alt.get("letzter_erfolg", ""),
@@ -901,4 +921,11 @@ def status_text(s, jetzt=None):
         t += f", {len(s['fehler'])} Fehler"
     if s.get("wartet"):
         t += f", {s['wartet']} Mail(s) warten auf erneuten Versuch"
+        try:
+            t += f" (nächster {datetime.datetime.fromisoformat(s['naechster']):%H:%M})" if s.get("naechster") else ""
+        except ValueError:
+            pass
+    if s.get("rest"):
+        t += (f", noch {s['rest']} Mail(s) im Posteingang (kommen mit den nächsten Abrufen, je Abruf höchstens "
+              f"{HOECHSTENS})")
     return t

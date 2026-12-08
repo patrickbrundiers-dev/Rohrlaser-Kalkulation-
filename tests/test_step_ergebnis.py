@@ -32,7 +32,7 @@ KOERPER_FELDER = {"nr", "artikel_vorschlag", "koerperart", "geometrie_gueltig", 
                   "aussenmasse", "innenmasse", "querschnittsflaeche_mm2", "wandstaerke", "laenge", "laengsachse",
                   "schnittwinkel", "schneidweg", "konturen", "enden", "senkungen", "fliessloecher", "pruefstatus", "warnungen",
                   "erkennungssicherheit", "ersatzwerte", "alternative", "anbauteile", "trennung", "bauteil", "pfad",
-                  "knoten"}
+                  "knoten", "fingerabdruck_v2", "klassifizierung"}   # 1.32 (A-2026-007 P4/P3b)
 fehler = 0
 
 

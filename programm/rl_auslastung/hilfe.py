@@ -497,7 +497,8 @@ ABSCHNITTE = (
 
 
 def html():
-    teile = [f"<h2>{NAME} {VERSION}</h2>"]
+    from rohrlaser import versionsmanifest     # gemeinsamer Kern mit der Kalkulation (A-2026-005, E-14)
+    teile = [f"<h2>{NAME} {VERSION}</h2>", f"<p><i>{versionsmanifest.kurz()}</i></p>"]
     for titel, text in ABSCHNITTE:
         teile.append(f"<h3>{titel}</h3><p>{text}</p>")
     teile.append(f"<p><i>Beispiele für die Laufzeit: {laufzeit.BEISPIELE.replace('z. B. ', '')}.</i></p>")

@@ -282,6 +282,13 @@ n = zeilen["888888"]
 assert n.it.text(d.SP_ERKENNUNG) == "nicht erkannt" and n.it.text(d.SP_REVISION) == ""
 n.sp.setValue(12)               # von Hand eingetragen: nicht mehr rot
 assert n.it.text(d.SP_ERKENNUNG) == ""
+gezeigt = []                    # A-2026-006 P1: Herkunft der Werte (Rechtsklick)
+d.herkunft_zeigen(zeilen["777777"], zeigen=lambda *a: gezeigt.append(a))
+assert gezeigt[0][1] == "Herkunft der Werte" and gezeigt[0][2].startswith("Stückzahl: 10"), gezeigt
+assert "abweichend: 8" in gezeigt[0][2] and "liste.pdf" in gezeigt[0][3], gezeigt
+assert "Herkunft der Werte" in zeilen["777777"].it.toolTip(d.SP_ERKENNUNG)
+d.herkunft_zeigen(n, zeigen=lambda *a: gezeigt.append(a))
+assert gezeigt[1][2].startswith("Stückzahl: 12 (von Hand") and "von Hand" in gezeigt[1][2], gezeigt[1]
 d.close()
 ok("M12 Prüfdialog: Spalte Revision (REV02), Erkennung „sicher“ grün (Quelle im Tooltip), Widerspruch gelb, "
    "„nicht erkannt“ rot bis zur Eingabe von Hand")

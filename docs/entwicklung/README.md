@@ -48,17 +48,28 @@ Zeitordner und löscht ihn danach.
 `initdb` verweigert root. Im Cloud-Container deshalb:
 `runuser -u nobody -- env HOME=/tmp QT_QPA_PLATFORM=offscreen python3 tests/test_xyz.py`.
 
+Reproduzierbare Testumgebung unter Linux mit einem Befehl (C-2026-001 Paket 0, 03.12.2026):
+`werkzeuge/testumgebung.sh einrichten` legt ein venv mit Python 3.12 und den festen Versionen aller drei
+requirements-Dateien an und installiert fehlende Systempakete (libegl1 …, postgresql-16); `werkzeuge/testumgebung.sh
+pruefen` zeigt, was fehlt; `werkzeuge/testumgebung.sh alle --nur muster` bzw. `… test tests/test_xyz.py` startet Tests
+über `mit_pg.py` (als root automatisch als `nobody`). Ohne `olefile` sind `.msg`-Mails unlesbar, ohne `cadquery-ocp`
+bleibt z. B. `tests/test_mail.py` an der Meldung „STEP-Import.exe wurde nicht gefunden“ hängen.
+
 ## Prüfungen auf GitHub
 
 | Workflow | Wann | Was |
 |---|---|---|
-| `paket.yml` Jobs `teil` (3×), `pruefen`, `tests` | jeder PR, sobald nicht mehr Entwurf | Tests gegen PostgreSQL 16, STEP-Referenz, ruff, Abnahme, Anleitung/IT-Handbuch erzeugen, „Anleitung geändert?“. `tests` ist der Pflicht-Check |
+| `paket.yml` Jobs `teil` (3×), `pruefen`, `tests` | jeder PR, sobald nicht mehr Entwurf, und jeder Push auf `main` (Stand nach dem Merge, SYS-010) | Tests gegen PostgreSQL 16, STEP-Referenz, ruff, Abnahme, Anleitung/IT-Handbuch erzeugen, „Anleitung geändert?“. `tests` ist der Pflicht-Check |
+| `paket.yml` Job `meldung` | nur wenn der Lauf nach einem Merge auf `main` rot ist | legt das Issue „Prüfung auf main rot“ an oder ergänzt es |
+| `paket.yml` Jobs `teil`, `pruefen`, `tests` (von Hand) | beim Sammel-Release | wie oben, zusätzlich die langsamen Tests (`--langsam`) |
 | `paket.yml` Job `windows` | nur von Hand (Sammel-Release) | Windows-Bau, Selbsttests, Signatur, Update-Test, Setup, Testkanal `update-test` |
-| `paket.yml` Job `produktiv` | nach Patricks Freigabe (Environment `produktiv`) | Release `aktuell`, fester Tag `v0.9.x`, Online-Update, Download |
-| `pruefung.yml` | wöchentlich, von Hand; PRs an der Datenschicht bzw. an Paketlisten | Tests aus `tests/pg_liste.txt` (Datenschicht), `pip-audit` (Paketlisten), Testabdeckung (nur wöchentlich/von Hand) |
+| `paket.yml` Job `auslastung` | nur von Hand (Sammel-Release) | Rohrlaser-Auslastung aus demselben Commit bauen und mit der Kalkulation abgleichen (ohne Veröffentlichung) |
+| `paket.yml` Job `produktiv` | nach Patricks Freigabe: Environment `produktiv` (nur solange das Repo öffentlich ist) oder Start mit `freigabe_lauf` | Release `aktuell`, fester Tag `v0.9.x`, Update-Datei `.rlupdate`, Update-Dateien `update-dateien`, Download |
+| `pruefung.yml` | wöchentlich, von Hand; PRs an Paketlisten | Tests aus `tests/pg_liste.txt` (nur wöchentlich/von Hand, C-2026-006 P1), `pip-audit` (Paketlisten), Testabdeckung (nur wöchentlich/von Hand) |
+| Eigener Runner (C-2026-006 P4) | nur wenn das Repository privat ist und die Variable `CI_RUNNER` gesetzt ist | `teil`, `pruefen`, `postgres`, `abdeckung` laufen dann auf dem isolierten eigenen Runner ([RUNNER_ANLEITUNG.md](PROZESSE/RUNNER_ANLEITUNG.md)); Jobs mit Secrets, Windows und Veröffentlichen immer bei GitHub. Variable löschen = zurück zu GitHub |
 | `dependabot.yml` | monatlich | Vorschläge für neue Versionen der GitHub Actions (PRs `dependabot/…`, Merge nur nach Freigabe) |
 | `fenster-windows.yml` | PRs an der Fensterverwaltung | Fensterprobe unter echtem Windows |
-| `auslastung.yml` | nur von Hand | Release NexTube Auslastung |
+| `auslastung.yml` | nur von Hand | Job `windows` baut und prüft; Job `veroeffentlichen` (Release Auslastung) erst nach Freigabe im Environment `produktiv` |
 
 ## Veröffentlichen
 
@@ -68,20 +79,31 @@ Ablauf nach Entscheidung E-04 (Staging vor jedem produktiven Release):
 2. Patrick: Actions → Paket → Run workflow, Zweig `main`, Kanal `produktiv`.
 3. Job `windows` baut und prüft, legt den Stand in den Testkanal `update-test` (Dateiliste mit Adresse
    `update-test`, dieselben Pakete) und speichert alle Dateien als Artefakt `Freigabe-Paket` (14 Tage).
-4. Patrick prüft am Staging-PC. Dieser holt den Testkanal mit der Umgebungsvariable
-   `RL_UPDATE_QUELLE=https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/update-test/Update.json`
-   (Hilfe → Nach Updates suchen). Für eine Neuinstallation liegen Setup und ZIP im Artefakt am Lauf.
+4. Patrick prüft am Staging-PC. Das Programm lädt seit 01.12.2026 nichts aus dem Internet: die Test-Update-Datei
+   `Rohrlaser-Update.rlupdate` aus dem Artefakt `Freigabe-Paket` am Lauf (der Release `update-test` enthält nur
+   Dateiliste, Signatur und Pakete für das Online-Update) auf einem freigegebenen PC herunterladen und am Staging-PC unter Hilfe → Update-Center → „Update aus .rlupdate installieren …“
+   einspielen. `RL_UPDATE_QUELLE` darf nur auf einen Ordner oder eine Datei zeigen. Für eine Neuinstallation liegen
+   Setup und ZIP im Artefakt am Lauf.
 5. In Ordnung: im Lauf **Review deployments → produktiv → Approve and deploy**. Nicht in Ordnung: **Reject**, nichts
    geht online; Fehler beheben, neuer Lauf.
 6. Job `produktiv` prüft die Prüfsummen und veröffentlicht genau diese Dateien: Release `aktuell`, fester Release
-   `v0.9.x` (nie überschrieben, nicht „Latest“), Update-Dateien `update-dateien` und Download `download` im
-   öffentlichen Repository `Rohrlaser-Updates`.
+   `v0.9.x` (nie überschrieben, nicht „Latest“), Update-Datei `Rohrlaser-Update.rlupdate`, Update-Dateien
+   `update-dateien` und Download `download` im Repository `Rohrlaser-Updates`. Die Programme greifen darauf nicht
+   zu; die Firma holt die `.rlupdate`-Datei von Hand und legt sie in den Update-Ordner im Firmennetz.
+
+**Zweiter Freigabeweg** (C-2026-006 P2, Pflicht sobald das Repository privat ist; privat gibt es mit Free/Pro/Team
+keine Required reviewers, deshalb läuft der automatische Weg dann nicht): statt Schritt 5 startet Patrick
+Actions → Paket → Run workflow, Zweig `main`, Kanal `produktiv`, Feld `freigabe_lauf` = ID des geprüften Laufs (Zahl
+aus der Adresse `…/actions/runs/<ID>`). Der Lauf baut nichts, prüft den Bau-Lauf (Paket, von Hand, `main`, Job
+`windows` grün, Commit auf `main`), lädt dessen `Freigabe-Paket` und veröffentlicht es wie Schritt 6. Nur Patricks
+Konto darf so starten. Das Artefakt hält 14 Tage, danach neuer Bau-Lauf. Für Rohrlaser Auslastung gilt dasselbe mit
+Actions → Auslastung → Run workflow und `freigabe_lauf`.
 
 Kanal `test` (auch von anderen Zweigen) bestückt nur `update-test`, ohne Freigabe-Schritt. Solange ein Lauf auf die
 Freigabe wartet, wartet ein neu gestarteter Lauf dahinter.
 
 Zurück auf eine ältere Version: Setup bzw. ZIP aus dem Release `v0.9.x` installieren (Daten bleiben erhalten).
-Das Online-Update geht nie rückwärts.
+Ein Update geht nie rückwärts.
 
 ## Geheimnisse
 

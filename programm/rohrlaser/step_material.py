@@ -164,6 +164,7 @@ def anwenden(messwerte, werkstoffe, vorgabe=None):
             m["_werkstoff_vorschlag"] = wid
             if "_werkstoff" not in m and step.blech(m) is None and not m.get("_normteil"):
                 m["_werkstoff"] = wid
+                m["_werkstoff_auto"] = "STEP"   # A-2026-006 P0-3: Vorbelegung, Kundenangabe geht vor (pdf_art)
         else:
             m.pop("_werkstoff_vorschlag", None)
     return n

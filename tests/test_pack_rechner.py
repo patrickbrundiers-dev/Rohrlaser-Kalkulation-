@@ -108,13 +108,18 @@ bild = r.packliste_ansicht.grab()
 assert not bild.isNull() and bild.height() > 150
 ok("Skizze je Ladungsträger (Draufsicht, Seitenansicht, Aufbau) gezeichnet")
 
-# teurer Standard-Träger wird nicht gewählt, auch wenn er eingestellt ist
+# D-3 (Patrick 05.12.2026, C-2026-004 P1, ersetzt „teurer Standard wird nicht gewählt“): der eingestellte
+# Standard-Ladungsträger gewinnt, die günstigere Ladung steht als Hinweis daneben
 db.einstellung_setzen("fracht_lht_standard", "IND")
 r.packvorschlag()
-assert r.vergleich_liste[0]["std_id"] != "IND" or r.vergleich_liste[0]["gesamt"] == min(
-    x["gesamt"] for x in r.vergleich_liste if x["gesamt"] is not None)
+billigste = min(x["gesamt"] for x in r.vergleich_liste if x["gesamt"] is not None)
+assert r.vergleich_liste[0]["std_id"] == "IND", [x["std_id"] for x in r.vergleich_liste]
+if r.vergleich_liste[0]["gesamt"] > billigste + 0.005:
+    assert r.guenstiger and r.guenstiger["gesamt"] == billigste and "Betriebsstandard, übernommen" in r.vergleich.text()
+else:
+    assert r.guenstiger is None
 db.einstellung_setzen("fracht_lht_standard", "EUR")
-ok("Eingestellter Standard-Ladungsträger gilt nur bei gleichem Preis")
+ok("Eingestellter Standard-Ladungsträger gewinnt (D-3), die günstigere Ladung als Hinweis")
 
 # Fenster 'Fracht berechnen …' im Angebot: gleicher Vorschlag, kein Laden-Knopf
 seite = fenster.angebot_oeffnen(aid)
