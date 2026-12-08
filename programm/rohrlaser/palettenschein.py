@@ -141,8 +141,11 @@ def zusammenstellen(db, angebot_id, d=None, stamm=None):
         if d.get("max_je"):
             packliste["hinweise"].append("„Max. Stück je Palette“ gilt nicht: der Packplan legt die Packstücke fest")
     else:
-        packliste = paletten.packen(pos, werte, stamm["lht"], einst.get("fracht_lht_standard"),
-                                    einst.get("fracht_lht_langgut"), einst, d.get("max_je"))
+        # ohne Packplan derselbe Ladungsträger wie in der Fracht (C-2026-004 P1, Befund R2), sonst der Standard
+        std = fracht_angebot.traeger_der_fracht(fd, stamm["lht"], einst.get("fracht_lht_langgut")) \
+            or einst.get("fracht_lht_standard")
+        packliste = paletten.packen(pos, werte, stamm["lht"], std, einst.get("fracht_lht_langgut"), einst,
+                                    d.get("max_je"))
         if grund:
             packliste["hinweise"].insert(0, grund)
     return dict(kopf=kopf, positionen=pos, werte=werte, schein=d, packliste=packliste, gruppen=gruppen,

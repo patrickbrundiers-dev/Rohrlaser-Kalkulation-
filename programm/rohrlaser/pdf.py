@@ -493,6 +493,10 @@ def _angebot_kopf(kopf, ang, einst, ab=None):
     daten = [(_b(a), w) for a, w in daten]
     # Bearbeiter des Angebots (Benutzer und Kürzel, teilen.mitarbeiter)
     inhalt = brief_kopf(einst, kunde, daten, titel, ang.get("ansprechpartner"))
+    from .staffel_einzelangebot import pdf_zeile        # Einzelangebot einer Stufe (C-2026-005 P6-C)
+    zeile = pdf_zeile(kopf, englisch=_EN)
+    if zeile:
+        inhalt += [_p(zeile, S_A), Spacer(1, 3 * mm)]
     if ab is not None and ab.get("text"):
         inhalt += [_p(ab["text"], S_A), Spacer(1, 4 * mm)]
     return inhalt
@@ -545,6 +549,37 @@ def _angebot_positionen(ang):
             stil.append(("SPAN", (2, r), (5, r)))
             stil.extend([("BACKGROUND", (2, von), (5, r), STAFFEL_FLAECHE), ("LINEBEFORE", (2, von), (2, r), 1.5, BLAU)])
 
+    def alternativen(liste, pos, art):
+        """Alternativpositionen (C-2026-007 P5): Darstellung A (Vorgabe) als heller Kasten unter der Hauptposition
+        mit Preis je Stück, B als eigene Zeilen „10A“ mit vollem Text; die Gesamtspalte bleibt leer bzw. in
+        Klammern – Alternativen stehen nie in der Angebotssumme."""
+        nicht = _b("Alternative – nicht in der Angebotssumme")
+        if art == "eigene Zeilen":
+            for a in liste:
+                von = zeile([_p(a["nummer"]), _p(a.get("artikel"), S_A_ARTIKEL),
+                             _p(f"{_b('Alternative zu Pos.')} {_z(pos, 0)}" + (f": {a['titel']}" if a.get("titel")
+                                                                             else ""), S_A_FETT),
+                             _p(_z(a["menge"], 0), S_A_RECHTS), _p(_b("Stk.")),
+                             _p(_preis_pe(a["preis"], a.get("preiseinheit")), S_A_RECHTS),
+                             _p(f"({_z(a['gesamt'])})" if a.get("gesamt") is not None else "", S_A_STAFFEL)])
+                text_zeilen(a.get("text"))
+                r = zeile(["", "", _p(nicht + (f" · {_b('vom Kunden ausgewählt')}" if a.get("ausgewaehlt") else ""),
+                                      S_A_GRAU), "", "", "", ""])
+                stil.append(("SPAN", (2, r), (5, r)))
+                stil.extend([("BACKGROUND", (0, von), (-1, r), STAFFEL_FLAECHE),
+                             ("LINEBEFORE", (0, von), (0, r), 1.5, GRAU)])
+            return
+        von = len(daten)
+        for a in liste:
+            titel = a.get("titel") if a.get("titel") and a.get("titel") != a.get("kurz") else ""
+            text = f"{_b('Alternative')} {a['nummer']}" + (f" – {titel}" if titel else "") + \
+                f": {a['kurz']}" + (f" ({_b('vom Kunden ausgewählt')})" if a.get("ausgewaehlt") else "")
+            zeile(["", "", _p(text, S_A), _p(_z(a["menge"], 0), S_A_STAFFEL), _p(_b("Stk.")),
+                   _p(_preis_pe(a["preis"], a.get("preiseinheit")), S_A_STAFFEL), _p("–", S_A_STAFFEL)])
+        r = zeile(["", "", _p(nicht, S_A_GRAU), "", "", "", ""])
+        stil.append(("SPAN", (2, r), (5, r)))
+        stil.extend([("BACKGROUND", (2, von), (-1, r), STAFFEL_FLAECHE), ("LINEBEFORE", (2, von), (2, r), 1.5, GRAU)])
+
     def text_zeilen(text, stil_text=S_A_GRAU):
         if text:
             r = zeile(["", "", _p(text, stil_text), "", "", "", ""])
@@ -572,6 +607,8 @@ def _angebot_positionen(ang):
                _p(_z(z["gesamt"]), S_A_RECHTS)])
         staffeln(z.get("staffeln") or (), z["art"] == "satz")
         text_zeilen(rest)
+        if z.get("alternativen"):
+            alternativen(z["alternativen"], z.get("pos"), ang.get("alternativen_darstellung"))
     ohne = [st for st in ang.get("staffeln") or () if not st.get("zugeordnet", True)]
     for st in ohne:            # Stufe ohne passende Angebotszeile: mit eigener Bezeichnung anhängen
         if start is not None:
@@ -1241,7 +1278,7 @@ SCHNEID = [("Pos.", "pos", 0, 9, True), ("Artikelnummer", "artikel", None, 22, T
            ("davon Anbauteile [s]", "zeit_gravur_anbau", 1, 12, False),
            ("Einstiche", "einstiche_teil", 0, 13, True), ("Zeit Einstiche [s]", "zeit_einstiche", 1, 13, True),
            ("Mehrzeit 3D [s]", "zeit_d3", 1, 13, False), ("Ecken [s]", "zeit_ecken", 1, 12, False), ("Anfahren [s]", "zeit_anfahren", 1, 13, False),
-           ("Anschl. dopp. / Lippen [s]", "zeit_doppel", 1, 14, False), ("Nebenzeit [s]", "zeit_neben", 1, 13, False),
+           ("Wanddicke [s]", "zeit_doppel", 1, 14, False), ("Nebenzeit [s]", "zeit_neben", 1, 13, False),
            ("Drehen [s]", "zeit_drehen", 1, 12, False), ("Messen [s]", "zeit_messen", 1, 12, False),
            ("Anfahrweg [s]", "zeit_anfahrweg", 1, 13, False), ("Abfall zerteilen [s]", "zeit_abfall", 1, 14, False),
            ("Entnahme [s]", "zeit_entnahme", 1, 12, False),
@@ -1519,6 +1556,10 @@ def fracht_text(kopf, summen):
     t += f", umgelegt {summen.get('fracht_umlage') or fa.JE_STUECK}"
     if summen.get("fracht_hinweis"):
         t += f"; {summen['fracht_hinweis']}"
+    # Vertrauensstatus (C-2026-004 P2): vom Aufrufer mit Positionen gerechnet, sonst nach Tarif und Korrektur
+    v = summen["fracht_status"] if "fracht_status" in summen else fa.vertrauen(kopf)
+    if v:
+        t += f"; Status {v['status']}" + (f" ({v['grund']})" if v.get("grund") else "")
     return t
 
 

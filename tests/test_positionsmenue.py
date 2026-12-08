@@ -62,12 +62,12 @@ assert len(direkt) <= 14, direkt                                  # bisher 49 Ei
 assert oben[:3] == ["Schneidweg berechnen …", "Blech-Editor …", "Richtpreis Dreh-/Frästeil …"], oben
 assert oben[-1] == "Positionen löschen" and s.pos_menue.actions()[-2].isSeparator()
 assert set(s.pos_untermenues) == {"Prüfen und anzeigen", "Teil ändern", "Kennzeichnen", "Satz und Baugruppe",
-                                  "Reihenfolge"}
+                                  "Alternativen", "Reihenfolge"}
 for titel, menue in s.pos_untermenues.items():
     assert titel in oben and all(pm.untermenue_von(a.text().split("\t")[0]) == titel for a in menue.actions())
 assert pm.untermenue_von("Nach oben") == "Reihenfolge" and s.pos_aktionen["Nach oben"].text().endswith("\tAlt+↑")
 assert not s.pos_aktionen["Positionen löschen"].icon().isNull()
-ok("M1 49 Einträge → Hauptaktionen oben, fünf Untermenüs, Löschen abgesetzt, kein doppelter Eintrag")
+ok("M1 49 Einträge → Hauptaktionen oben, sechs Untermenüs, Löschen abgesetzt, kein doppelter Eintrag")
 
 # ------------------------------------------------------------------ M2 Dynamisch
 s.neu_laden()

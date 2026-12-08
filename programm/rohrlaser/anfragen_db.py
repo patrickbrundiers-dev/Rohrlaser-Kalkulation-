@@ -278,6 +278,14 @@ class DbAblage(ak.OrdnerAblage):
         if nr and self.lesen(nr) is not None:
             return self.lesen(nr), False
         st, k = self._vorbereiten(kopf, dateien, schluessel, jetzt)
+        self._eingang_sperren(st)
+        try:
+            return self._anlegen_db(kopf, dateien, schluessel, jetzt, _wieder, st, k)
+        finally:
+            self._eingang_freigeben(st)
+
+    def _anlegen_db(self, kopf, dateien, schluessel, jetzt, _wieder, st, k):
+        im_block = True         # Fehler im Block: sicher zurückgerollt; beim Bestätigen selbst: offen, ob bestätigt
         try:
             with self._sperre, self.con() as con:
                 gewonnen = con.execute(f"INSERT OR IGNORE INTO {SCHLUESSEL} (schluessel, nr) VALUES (?, '')",
@@ -285,6 +293,9 @@ class DbAblage(ak.OrdnerAblage):
                 if gewonnen:
                     nr = self._nummer_reservieren(con, jetzt.year)
                     k["nr"] = nr
+                    # C-2026-003 F-1: Zuordnung vor dem Bestätigen in den Vorbereitungsordner
+                    ak._json_schreiben(st / ak.ZIEL, dict(nr=nr, eingang_id=k["eingang_id"], schluessel=schluessel,
+                                                          kuerzel=self.kuerzel, platz=self.platz, zeit=ak._jetzt()))
                     ak._json_schreiben(st / ak.KOPF, k)
                     a = ak.Akte(self.ordner(nr), k, [])
                     con.execute(f"INSERT INTO {AKTEN} (nr, jahr, kopf, stand, angelegt, status, bearbeiter, kunde, "
@@ -294,9 +305,12 @@ class DbAblage(ak.OrdnerAblage):
                     con.execute(f"UPDATE {SCHLUESSEL} SET nr=? WHERE schluessel=?", (nr, schluessel))
                     self._einfuegen(con, a, self._ereignis_bauen(a, ak.EINGEGANGEN, None, k.get("quelle", ""), jetzt,
                                                                  {}))
+                im_block = False
         except BaseException:
-            shutil.rmtree(st, ignore_errors=True)
             self._cache.pop(k.get("nr"), None)
+            if im_block:
+                shutil.rmtree(st, ignore_errors=True)       # zurückgerollt: Kopie gehört zu keiner Akte
+            # sonst: Abbruch beim Bestätigen, die Akte kann stehen; eingang_aufraeumen ordnet über ziel.json zu
             raise
         if not gewonnen:
             shutil.rmtree(st, ignore_errors=True)
@@ -306,8 +320,28 @@ class DbAblage(ak.OrdnerAblage):
             if _wieder:
                 raise ak.AblageFehler("Anfrage konnte nicht angelegt werden (Reservierung belegt).")
             return self.anlegen(kopf, dateien, schluessel, jetzt=jetzt, _wieder=True)
-        self._fertigstellen(st, self.ordner(nr))      # OSError hier: Akte steht, eingang_aufraeumen stellt fertig
+        # OSError oder Prüfung fehlgeschlagen: Akte steht, Vorbereitung bleibt (Befund bzw. eingang_aufraeumen)
+        self._fertigstellen(st, self.ordner(nr), k)
         return self.neu_lesen(a), True
+
+    def _akte_zur_eingang_id(self, eid):
+        with self._sperre:
+            zeilen = self.con().execute(f"SELECT nr, kopf FROM {AKTEN} WHERE kopf LIKE ?", (f"%{eid}%",)).fetchall()
+        for nr, kopf in zeilen:
+            try:
+                if json.loads(kopf).get("eingang_id") == eid:
+                    return self.lesen(nr)
+            except (ValueError, AttributeError):
+                continue
+        return None
+
+    def _kopf_speichern(self, st, o, kopf):
+        """Kopf nach dem Zusammenführen (freie Dateinamen) in der Datenbank und als Datei nachziehen."""
+        with self._sperre, self.con() as con:
+            con.execute(f"UPDATE {AKTEN} SET kopf=? WHERE nr=?",
+                        (json.dumps(kopf, ensure_ascii=False, default=str), kopf.get("nr")))
+        self._cache.pop(kopf.get("nr"), None)
+        ak._json_schreiben(o / ak.KOPF if (o / ak.KOPF).exists() else st / ak.KOPF, kopf)
 
     # ---------------------------------------------- Verlauf
     def _ereignis_bauen(self, akte, aktion, alt, neu, jetzt, weitere):

@@ -28,6 +28,8 @@ from pathlib import Path
 
 HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
+sys.path.insert(0, str(HIER))
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 import db_roh  # noqa: E402
 from rohrlaser import db_verbindung  # noqa: E402
 
@@ -2129,7 +2131,7 @@ code = ("import sys; sys.path.insert(0, r'%s'); import rl_auslastung.fenster, rl
         "print(','.join(sorted(m for m in sys.modules if m.startswith('rohrlaser'))))" % (HIER.parent / "programm"))
 geladen = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip()
 assert geladen == ("rohrlaser,rohrlaser.auslastung_grafik,rohrlaser.datenspeicher,rohrlaser.db_verbindung,"
-                   "rohrlaser.design,rohrlaser.einlastung,rohrlaser.feiertage,rohrlaser.marke,rohrlaser.stil,"
+                   "rohrlaser.design,rohrlaser.einlastung,rohrlaser.feiertage,rohrlaser.marke,rohrlaser.netzschutz,rohrlaser.stil,"
                    "rohrlaser.update,rohrlaser.wochen"), geladen
 spec = (HIER.parent / "programm" / "auslastung.spec").read_text(encoding="utf-8")
 assert "rohrlaser.netzschutz" in spec and "rohrlaser.update_verteilen" in spec and "update_netz" not in spec
@@ -3517,7 +3519,7 @@ rechnung.einlasten(db43, HEUTE)                              # einmal warm
 t43 = time.perf_counter()
 aus43, ein43 = rechnung.einlasten(db43, HEUTE)
 dauer43 = time.perf_counter() - t43
-assert dauer43 < 1.0, dauer43
+assert unter(dauer43, 1.0), dauer43
 assert len(ein43["auftraege"]) == 2000, len(ein43["auftraege"])
 db43.schliessen()
 ok(f"R43 Plan 3.4: gleichzeitiges Bearbeiten erkannt (Rückfrage statt Überschreiben), doppelte Auftragsnummer von "

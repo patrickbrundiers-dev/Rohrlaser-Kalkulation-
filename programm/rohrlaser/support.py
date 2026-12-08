@@ -66,7 +66,7 @@ def angebot_daten(db, angebot_id):
     """Kopf und Positionen des offenen Angebots (ohne Netze) für das Paket."""
     kopf = dict(db.angebot(angebot_id) or {})
     kopf.pop("ergebnis", None)
-    return dict(kopf=kopf, positionen=[dict(p) for p in db.positionen(angebot_id)])
+    return dict(kopf=kopf, positionen=[dict(p) for p in db.positionen(angebot_id, mit_alternativen=True)])
 
 
 def erstellen(db, ziel_ordner=None, protokoll_ordner=None, lizenz_text=None, system=None, angebot_id=None,

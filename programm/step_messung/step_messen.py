@@ -84,13 +84,15 @@ SPALTEN = ["datei", "artikel", "koerper", "profilform", "abm_a", "abm_b", "wands
            "pruefstatus", "netz", "bauteiltyp", "blech", "stegdicke", "flanschdicke", "normprofil",
            "symmetrisch", "radius", "ende_a_huelle", "ende_b_huelle", "senkungen", "fliessloecher", "anbauteile",
            "trennung", "gravur_anbau", "kammern", "kontur_umfang", "verbund", "bauteil", "pfad", "knoten", "ersatz",
-           "biegerohr", "knick_schenkel", "offene_seite", "drehfraes", "art_grund", "arten", "geschlossen", "alternative", "pruefung", "pruefung_datei", "fehler"]
+           "biegerohr", "knick_schenkel", "offene_seite", "drehfraes", "art_grund", "arten", "geschlossen", "alternative", "pruefung", "pruefung_datei", "kennung", "fehler"]
 # Spalten "pruefung" / "pruefung_datei" (STEP-Messung 1.31, step_qualitaet): Geometrieprüfung des Körpers bzw. Kennzahlen der
 # Datei als JSON wie "geometriepruefung" / "genauigkeit" im JSON-Ergebnis; leer = nicht geprüft
 # Spalte "alternative": Grenzfall Flachstahl/Blech bzw. Profil/Kantteil, das Teil in der anderen Art gemessen, bzw.
 # bei abgetrennten Anbauteilen die Messung ohne Trennung, als JSON {Spalte: Wert} mit den Messwerten (ohne Datei, Artikel, Körper, Netz); leer = keine Alternative
 OHNE_ALTERNATIVE = ("datei", "artikel", "koerper", "netz", "bauteil", "pfad", "knoten", "geschlossen", "alternative",
-                    "fehler", "arten", "pruefung", "pruefung_datei")
+                    "fehler", "arten", "pruefung", "pruefung_datei", "kennung")
+# Spalte "kennung" (STEP-Messung 1.32, A-2026-007 P4): Fingerabdruck v2 des Körpers (step_geometrie.kennung_v2), lage-
+# und drehunabhängig, für das Lernen; leer = keiner (Flächenmodell, Messung vor 1.32)
 # Spalte "geschlossen": offen gezeichnetes Quadrat-/Rechteckrohr (step_offenes_rohr), das Teil als Rohr mit Stegen
 # gemessen, JSON {Spalte: Wert} wie "alternative"; leer = kein offenes Rohr
 # Spalte "offene_seite": offen gezeichnetes Rohr als Rohr gemessen (in "geschlossen" bzw. nach dem Umschalten), JSON
@@ -185,6 +187,28 @@ def messen(datei, netze=None, nr=1, flach_bis=FLACHSTAHL_BIS, einst=None, auslas
             teile = analysiere_datei(datei, netze is not None, flach_bis, auslassen, melden, gel)
     except Exception as e:  # Datei defekt o. ä.: als Fehlerzeile melden
         return _fehler_ergebnis(datei, _text(e) or type(e).__name__)
+    return _zeilen_der_teile(teile, datei, netze, nr), step_ergebnis.datei(datei.name, teile)
+
+
+def koerper_nachmessen(datei, koerper, netze=None, flach_bis=FLACHSTAHL_BIS, einst=None):
+    """A-2026-007 P1c (--koerper): nur den Körper Nr. koerper der Datei messen (Nachmessung aus dem Prüfdialog, z. B.
+    ein Normteil laut Name, das doch Fertigungsteil ist: mit einst normteile_voll). Ohne die Auswertungen über die
+    Baugruppe (Anbauteile, Nähte); Artikelnummer und Lage im Strukturbaum behält das Programm vom ersten Import.
+    Ergebnis wie messen."""
+    step_geometrie.einstellen(einst)
+    try:
+        gel = _lesen(datei)
+        if not 1 <= koerper <= len(gel.koerper):
+            raise ValueError(f"Körper {koerper} gibt es nicht (Datei hat {len(gel.koerper)})")
+        t = step_geometrie.teil_uebergeben(step_geometrie.koerper_messen(gel, koerper, netze is not None, flach_bis))
+        t.__dict__.pop("_rohr", None)
+    except Exception as e:  # Datei defekt o. ä.: als Fehlerzeile melden
+        return _fehler_ergebnis(datei, _text(e) or type(e).__name__)
+    return _zeilen_der_teile([t], datei, netze, 1), step_ergebnis.datei(datei.name, [t])
+
+
+def _zeilen_der_teile(teile, datei, netze, nr):
+    """Zeilen (SPALTEN) der gemessenen Teile einer Datei; Netze als JSON nach netze."""
     out = []
     for t in teile:
         step_geometrie.nach_bezug_drehen(t)     # Netz und Lage wie das Modell des Programms (0° = +Y)
@@ -217,7 +241,7 @@ def messen(datei, netze=None, nr=1, flach_bis=FLACHSTAHL_BIS, einst=None, auslas
         if arten:
             z[SPALTEN.index("arten")] = json.dumps(arten, ensure_ascii=False, separators=(",", ":"))
         out.append(z)
-    return out, step_ergebnis.datei(datei.name, teile)
+    return out
 
 
 def kontur_kennung(t):
@@ -268,7 +292,8 @@ def _zeile(t, name, artikel, netz):
             json.dumps(t.drehfraes, ensure_ascii=False, separators=(",", ":")) if t.drehfraes else "",
             _text(t.art_grund), "", "", "",
             json.dumps(t.qualitaet, ensure_ascii=False, separators=(",", ":")) if t.qualitaet else "",
-            json.dumps(t.pruefung_datei, ensure_ascii=False, separators=(",", ":")) if t.pruefung_datei else "", ""])
+            json.dumps(t.pruefung_datei, ensure_ascii=False, separators=(",", ":")) if t.pruefung_datei else "",
+            t.kennung or "", ""])
 
 
 def _knick_schenkel(t):
@@ -880,6 +905,8 @@ def main(argv=None):
                     "'x,y,z;x,y,z' (Koordinaten der Baugruppe); Rohr = Körper innerhalb dieser Wände")
     ap.add_argument("--aufteilen", type=int, help="Körper Nr. der (einen) Datei an Muttern/Kugeln trennen und die Teile "
                     "messen (step_aufteilen); Namen der Teile in <ausgabe>.teile.json")
+    ap.add_argument("--koerper", type=int, help="nur diesen Körper (Nr.) der (einen) Datei messen, ohne Auswertungen "
+                    "über die Baugruppe (Nachmessung aus dem Prüfdialog, A-2026-007 P1c)")
     ap.add_argument("pfade", nargs="*", help="STEP-Dateien oder Ordner")
     a = ap.parse_args(argv)
     pfade = list(a.pfade)
@@ -905,6 +932,14 @@ def main(argv=None):
                                ("abwicklungskern_stichprobe", a.abwicklungskern_stichprobe),
                                ("ende_a", a.enden),
                                ("netz_linien", a.netze_linien or None)) if v is not None}
+    if a.koerper:       # Nachmessung eines Körpers: ohne Zwischenspeicher und Aufsicht (ein Körper, im Vordergrund)
+        zs, erg = koerper_nachmessen(dateien[0], a.koerper, a.netze, a.flachstahl_bis, einst)
+        with open(a.ausgabe, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\t".join(SPALTEN) + "\n" + "".join("\t".join(z) + "\n" for z in zs))
+        if a.json:
+            Path(a.json).write_text(json.dumps(step_ergebnis.gesamt([erg]), ensure_ascii=False, indent=1),
+                                    encoding="utf-8")
+        return 1 if any(z[-1] for z in zs) else 0
     ergebnis = [None] * len(dateien)
     with open(a.ausgabe, "w", encoding="utf-8", newline="\n") as f:      # Teilergebnis wächst je Datei
         f.write("\t".join(SPALTEN) + "\n")

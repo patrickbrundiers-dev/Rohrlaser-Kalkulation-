@@ -307,6 +307,46 @@ def einmal_abziehen(positionen, kalk_zeilen, einst):
     return neu, summe
 
 
+def eigene_zeilen_abziehen(kopf, positionen, kalk_zeilen, einst):
+    """Beträge, die das Angebot als eigene Zeile zeigt, aus den Stückpreisen nehmen – genau wie das Angebots-PDF
+    (angebot), damit CSV/ERP-Export dieselben Stückpreise hat (C-2026-008, C8-01/C8-02):
+    OFFER-017 Mindermengenzuschlag (Einstellung mindermenge_zeile) und OFFER-007 Rüsten und Programmierung (Kopf
+    einmal_zeile). Ergebnis: (Kalkulationszeilen mit kleinerem preis_teil, Summe Mindermenge, Summe einmalig)."""
+    # OFFER-017 (Roadmap Phase 1): Anhebung auf den Mindestauftragswert als eigene Zeile statt in den Stückpreisen
+    mindermenge = 0.0
+    if einst.get("mindermenge_zeile") == "ja" and any(_wert((z or {}).get("mindestpreis_teil")) > 0
+                                                      for z in kalk_zeilen):
+        neu = []
+        for z, p in zip(kalk_zeilen, positionen):
+            plus = _wert((z or {}).get("mindestpreis_teil"))
+            if z and plus > 0:
+                if position_aktiv(p):
+                    mindermenge += plus * _wert(z.get("stueck", p.get("stueck")))
+                z = dict(z, preis_teil=_wert(z.get("preis_teil")) - plus, mindestpreis_teil=0.0)
+            neu.append(z)
+        kalk_zeilen = neu
+    einmal_summe = 0.0
+    if (kopf or {}).get("einmal_zeile") == "ja":       # OFFER-007: Rüsten und Programmierung als eigene Zeile
+        kalk_zeilen, einmal_summe = einmal_abziehen(positionen, kalk_zeilen, einst)
+    return kalk_zeilen, mindermenge, einmal_summe
+
+
+def saetze_einzeln(positionen, je):
+    """C-2026-008 (C8-03, Entscheidung E-03): Sätze ohne Schweißbaugruppe, deren aktive Positionen verschiedene Anzahlen
+    Sätze ergeben (Stück ÷ je Satz, z. B. 4 und 12). Das Angebot zeigt ihre Teile einzeln mit eigenen Stückpreisen
+    statt Satzpreis × größte Anzahl – sonst wäre die Summe höher als die Kalkulation. Das Fenster meldet den Fall
+    weiter (rechnen.satz_abweichung). je: Stück je Satz einer Position (mindestens 1)."""
+    anzahlen, bg = {}, set()
+    for p in positionen:
+        satz = _satz(p.get("satz"))
+        if not satz or not position_aktiv(p):
+            continue
+        if ist_baugruppe(p):
+            bg.add(satz)
+        anzahlen.setdefault(satz, set()).add(round(_wert(p.get("stueck")) / je(p), 6))
+    return {s for s, n in anzahlen.items() if len(n) > 1 and s not in bg}
+
+
 def haupt_zuerst(teile):
     """ASM-002: Einzelteile einer Schweißbaugruppe mit dem Hauptbauteil (bg_haupt = ja) zuerst, sonst wie gegeben.
     teile: [(Index, Position)] oder [Position]."""
@@ -351,22 +391,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
         return kaufm_runden(_wert(z["preis_teil"]) * pe if z else 0, 2)
 
     pe_ab = einst.get("preiseinheit_ab")
-    # OFFER-017 (Roadmap Phase 1): Anhebung auf den Mindestauftragswert als eigene Zeile statt in den Stückpreisen
-    mindermenge = 0.0
-    if einst.get("mindermenge_zeile") == "ja" and any(_wert((z or {}).get("mindestpreis_teil")) > 0
-                                                      for z in kalk_zeilen):
-        neu = []
-        for z, p in zip(kalk_zeilen, positionen):
-            plus = _wert((z or {}).get("mindestpreis_teil"))
-            if z and plus > 0:
-                if position_aktiv(p):
-                    mindermenge += plus * _wert(z.get("stueck", p.get("stueck")))
-                z = dict(z, preis_teil=_wert(z.get("preis_teil")) - plus, mindestpreis_teil=0.0)
-            neu.append(z)
-        kalk_zeilen = neu
-    einmal_summe = 0.0
-    if (kopf or {}).get("einmal_zeile") == "ja":       # OFFER-007: Rüsten und Programmierung als eigene Zeile
-        kalk_zeilen, einmal_summe = einmal_abziehen(positionen, kalk_zeilen, einst)
+    kalk_zeilen, mindermenge, einmal_summe = eigene_zeilen_abziehen(kopf, positionen, kalk_zeilen, einst)
     vorbehalt = str(einst.get("vorbehalt_ungeprueft") or "").strip()
     if einst.get("angebotstext_bearbeitung") == "ja":
         kopf = dict(kopf, _bearbeitung_text="ja")
@@ -410,6 +435,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
         return n if n >= 1 else 1
 
     zeilen, erledigt = [], set()
+    einzeln = saetze_einzeln(positionen, je)
     muster_ein = sum(_wert((z or {}).get("muster_einmal_position")) for z in kalk_zeilen)
     muster_zeile = muster_ein > 0
     muster_pos = [p.get("pos") for i, p in enumerate(positionen) if (kalk_zeilen[i] or {}).get("muster") == "ja"]
@@ -417,6 +443,8 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
         if not position_aktiv(p):
             continue
         satz = _satz(p.get("satz"))
+        if satz in einzeln:     # C-2026-008 (C8-03): ungleiche Anzahl Sätze – Teile einzeln, nie Satzpreis × Maximum
+            satz = None
         if not satz:
             # Kleinteile: Preis je 100 bzw. 1000 Stück (Plan B3); Musterteile (Preis 0) je Stück
             pe = preiseinheit(_wert((kalk_zeilen[i] or {}).get("preis_teil")), pe_ab)

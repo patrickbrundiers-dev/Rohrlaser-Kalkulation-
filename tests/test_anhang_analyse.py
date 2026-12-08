@@ -116,7 +116,7 @@ p2 = datei("nach.msg", t.msg("AW: Anfrage Halter", "Korrektur: jetzt 250 Stück,
 abl.dateien_dazu(a, [p2], jetzt=D + datetime.timedelta(hours=3), antwort=True)
 seite.neu_laden()
 seite.waehlen(a.nr)
-h = seite.inhalt.toHtml() if hasattr(seite, "inhalt") else ""
+h = seite.detail_text(html=True) if hasattr(seite, "inhalt") else ""
 teile = "".join(seite._erkannt_html(seite.akte()))
 assert "Geänderte Angaben aus Nachträgen" in teile and "200" in teile and "250" in teile, teile
 assert "nachtrag-gesehen:" in teile
@@ -130,7 +130,7 @@ assert a2.stand["nachtrag_gesehen"] >= 2 and "Stückzahl 200 → 250" in ak.verl
 seite.waehlen(a.nr)
 teile = "".join(seite._erkannt_html(seite.akte()))
 assert "nachtrag-gesehen:" not in teile and "gesehen" in teile
-seite.reiter.setCurrentIndex(1)
+seite.reiter.setCurrentWidget(seite.dokumente)
 app.processEvents()
 baum = seite.dokumente.baum
 texte = [baum.topLevelItem(i).child(j).text(1) for i in range(baum.topLevelItemCount())

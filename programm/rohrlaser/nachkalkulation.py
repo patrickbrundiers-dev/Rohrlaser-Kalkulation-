@@ -87,6 +87,20 @@ def laser_je_maschine(kopf, positionen, kalk_zeilen):
     return {m: h for m, h in out.items() if m == m0 or h}
 
 
+def erloes_soll(kopf, verkauf):
+    """Erlös-Soll der Nachkalkulation (Patrick 03.12.2026, Systemaudit SYS-022 Befund C-2): der angebotene Betrag,
+    also die Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie PDF, CSV und Auftragsbestätigung).
+    Nur verschickte Angebots-PDFs zählen (Einträge ohne „art“, wie die Abweichungsfrage beim Versand); Freigabe,
+    AB, Mail usw. nicht. Ohne Versand der Verkaufspreis der Kalkulation (ungerundet)."""
+    for v in reversed((kopf or {}).get("versand") or []):
+        if not isinstance(v, dict) or v.get("art"):
+            continue
+        netto = _n(v.get("netto"))
+        if netto is not None:
+            return netto
+    return verkauf
+
+
 def vergleich(kopf, positionen, ergebnis, k, tabellen, einst, ist, kalk=None):
     """Soll/Ist je Kostenart. Ergebnis: dict(gruppen=[… mit ist, soll_kosten, ist_kosten], zeilen=[{text, einheit,
     soll_menge, ist_menge, soll, ist, abweichung, prozent, erfasst}], summe=…, erloes=…, db=…, satz=Stundensatz)."""
@@ -151,7 +165,8 @@ def vergleich(kopf, positionen, ergebnis, k, tabellen, einst, ist, kalk=None):
     summe = zeile("Einzelkosten", "€", None, None, sum(z["soll"] for z in zeilen), sum(z["ist"] for z in zeilen),
                   all(z["erfasst"] == "ja" for z in zeilen))
     e = _n(ist.get("erloes"))
-    erloes = zeile("Erlös", "€", None, None, summen["verkauf"], e if e is not None else summen["verkauf"], e is not None)
+    soll_erloes = erloes_soll(kopf, summen["verkauf"])
+    erloes = zeile("Erlös", "€", None, None, soll_erloes, e if e is not None else soll_erloes, e is not None)
     db = zeile("Deckungsbeitrag (Erlös − Einzelkosten)", "€", None, None, erloes["soll"] - summe["soll"],
                erloes["ist"] - summe["ist"], summe["erfasst"] == "ja" and e is not None)
     return dict(gruppen=gr, zeilen=zeilen, summe=summe, erloes=erloes, db=db, satz=satz, verkauf=summen["verkauf"],

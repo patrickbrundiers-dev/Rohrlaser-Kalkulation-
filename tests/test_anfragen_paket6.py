@@ -48,7 +48,8 @@ db.einstellung_setzen("benutzer_kuerzel", "PB")
 db.einstellung_setzen("ablageordner", str(tmp / "Ablage"))
 db.neu("kunden", dict(kundennr="K-6", name="Gestellbau Sechs", ansprechpartner="Frau Probe",
                       email="einkauf@sechs.example"))
-werte = ae.erkannt(db, None, TEXT_VOLL)
+HEUTE = datetime.date(2026, 11, 14)        # Liefertermin 05.12.2026 liegt in der Zukunft (fester Testtag)
+werte = ae.erkannt(db, None, TEXT_VOLL, heute=HEUTE)
 felder = {w["feld"]: w for w in werte}
 assert set(felder) == {"anfrage_nr", "termin", "werkstoff", "staffel"}, felder
 assert felder["anfrage_nr"]["wert"] == "A-4711" and felder["werkstoff"]["sicherheit"] == "sicher"
@@ -119,7 +120,7 @@ art, _ = abl2.anlegen(dict(quelle="outlook", betreff="Bestellung RS-100", absend
 seite.neu_laden()
 seite._vormessung_pruefen(warten=True)
 seite.waehlen(neu.nr)
-text = seite.inhalt.toPlainText()
+text = seite.detail_text()
 assert "Erkannt" in text and "Fehlt: Werkstoff nicht genannt, Wunschtermin nicht genannt, Stückzahl" in text, text
 assert "Wiederholteile" in text and nummer_alt in text and f"wie Anfrage {alt.nr}" in text, text
 assert not seite.k_rueckfrage.isHidden() and not seite.k_letztes.isHidden()
@@ -133,9 +134,9 @@ assert seite.kachel_zahlen() == dict(ueberfaellig=1, heute=0, meine=0), seite.ka
 start._anfragen_kachel("ueberfaellig")
 assert fenster.reiter.currentWidget() is seite and seite.ampel_filter == "ueberfaellig"
 assert seite.tabelle.rowCount() == 1 and seite.tabelle.item(0, 0).text() == neu.nr
-assert not seite.filter_zeile.isHidden() and "überfällige" in seite.filter_hinweis.text()
+assert "ampel" in seite.chips.chips and "überfällige" in seite.chips.chips["ampel"].text.text()
 seite.filter_setzen("")
-assert seite.filter_zeile.isHidden() and seite.ordner == "neu" and seite.tabelle.rowCount() == 2
+assert "ampel" not in seite.chips.chips and seite.ordner == "neu" and seite.tabelle.rowCount() == 2
 ok("Kacheln: überfällig/heute fällig/meine auf der Startseite, Klick öffnet Anfragen mit Filter, Filter aufheben")
 
 # Rückfrage: Outlook-Antwort (nie gesendet), wartet auf Kunde
@@ -156,7 +157,7 @@ d = aufrufe[-1]
 assert d["an"] == "einkauf@sechs.example" and d["betreff"] == "AW: Anfrage Rahmen nochmal", d
 assert "Sehr geehrte Frau Probe" in d["text"] and "Welcher Werkstoff" in d["text"]
 assert seite.ampeln[neu.nr] == (None, None, "wartet auf Kunde")
-assert "wartet auf Kunde" in seite.kopf.text() and "Antwort erhalten" in seite.kopf.text()
+assert "wartet auf Kunde" in seite.kopf_text() and "Antwort erhalten" in seite.kopf_text()
 assert seite.kachel_zahlen()["ueberfaellig"] == 0
 assert seite.antwort_erhalten() is not None and not abl2.neu_lesen(neu).stand["rueckfrage"]
 ok("Rückfrage …: Antwort in Outlook mit den fehlenden Angaben, Anfrage wartet auf den Kunden, Antwort erhalten")
@@ -165,7 +166,7 @@ ok("Rückfrage …: Antwort in Outlook mit den fehlenden Angaben, Anfrage wartet
 seite.waehlen(art.nr)
 erk = seite.erkennung(seite.akte())
 assert [w["art"] for w in erk["wiederholt"]] == ["artikel"] and erk["wiederholt"][0]["menge"] == 25, erk
-assert "Artikel RS-100" in seite.inhalt.toPlainText()
+assert "Artikel RS-100" in seite.detail_text()
 i = seite.aus_letztem_angebot()
 assert i is not None
 pos = db.positionen(i)

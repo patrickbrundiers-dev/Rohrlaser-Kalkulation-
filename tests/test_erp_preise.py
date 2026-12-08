@@ -189,6 +189,21 @@ art = {a["artikelnr"]: a for a in d.artikel}
 assert art["900001"]["ignorieren"] and "offen" not in d.reiter.tabText(0)
 ok("Werkstoff gewählt (gemerkt), Profil QR 50x50x4 angelegt, Gewindestange übersprungen")
 
+# Supportpaket 04.12.2026 (Absturz nach einer Wahl in der Prüfliste): das Auswahlfeld darf nicht während seines eigenen
+# Signals gelöscht werden – gemerkt und neu gerechnet wird erst danach
+r = next(i for i, a in enumerate(d.artikel) if a["artikelnr"] == "100431")
+d.vergessen(r)
+r = next(i for i, a in enumerate(d.artikel) if a["artikelnr"] == "100431")
+assert d.artikel[r]["ampel"] == E.GELB
+d._boxen(r)
+box = d.artikel_tab.cellWidget(r, 6)
+box.setCurrentText("S235-10219")                # wie die Wahl in der aufgeklappten Liste
+assert d.artikel_tab.cellWidget(r, 6) is box and box.currentText() == "S235-10219"     # lebt nach dem Signal noch
+app.processEvents()
+art = {a["artikelnr"]: a for a in d.artikel}
+assert art["100431"]["gemerkt"] and art["100431"]["ampel"] == E.GRUEN
+ok("Wahl im Auswahlfeld: erst nach dem Signal gemerkt und neu gerechnet (kein gelöschtes Feld im Signal)")
+
 g = {(x["profil_id"], x["werkstoff_id"], x["oberflaeche"]): x for x in d.gruppen}
 rr = g[("RR 42,4x2,0", "S235-10219", "")]
 nah(rr["durchschnitt"], round((120 * 3.10 + 60 * 3.20 + 240 * 3.05) / 420, 2), "Ø nach Menge ohne Ausreißer")

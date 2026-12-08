@@ -25,6 +25,7 @@ sys.path.insert(0, str(HIER.parent / "programm" / "step_messung"))
 sys.path.insert(0, str(HIER.parent / "programm"))
 import step_geometrie as g  # noqa: E402
 import step_qualitaet as sq  # noqa: E402
+import step_ergebnis  # noqa: E402
 
 P = HIER / "step_pruefung"
 fehler = 0
@@ -197,7 +198,7 @@ def _():
         d.pop("erzeugt")
         js.append(d)
     assert js[0] == js[1], "zweimal gemessen, anderes Ergebnis"
-    assert js[0]["schema_version"] == "1.31"
+    assert js[0]["schema_version"] == step_ergebnis.SCHEMA_VERSION >= "1.31"
     d2, d5 = js[0]["dateien"]
     assert d2["genauigkeit"]["cad_abgleich"] == {"abweichung": 1} and d5["genauigkeit"]["doppelte_koerper"] == 1
     assert d5["koerper"][1]["geometriepruefung"]["doppelt_zu"] == 1
