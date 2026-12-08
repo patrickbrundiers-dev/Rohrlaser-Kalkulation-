@@ -307,6 +307,30 @@ def einmal_abziehen(positionen, kalk_zeilen, einst):
     return neu, summe
 
 
+def eigene_zeilen_abziehen(kopf, positionen, kalk_zeilen, einst):
+    """Beträge, die das Angebot als eigene Zeile zeigt, aus den Stückpreisen nehmen – genau wie das Angebots-PDF
+    (angebot), damit CSV/ERP-Export dieselben Stückpreise hat (C-2026-008, C8-01/C8-02):
+    OFFER-017 Mindermengenzuschlag (Einstellung mindermenge_zeile) und OFFER-007 Rüsten und Programmierung (Kopf
+    einmal_zeile). Ergebnis: (Kalkulationszeilen mit kleinerem preis_teil, Summe Mindermenge, Summe einmalig)."""
+    # OFFER-017 (Roadmap Phase 1): Anhebung auf den Mindestauftragswert als eigene Zeile statt in den Stückpreisen
+    mindermenge = 0.0
+    if einst.get("mindermenge_zeile") == "ja" and any(_wert((z or {}).get("mindestpreis_teil")) > 0
+                                                      for z in kalk_zeilen):
+        neu = []
+        for z, p in zip(kalk_zeilen, positionen):
+            plus = _wert((z or {}).get("mindestpreis_teil"))
+            if z and plus > 0:
+                if position_aktiv(p):
+                    mindermenge += plus * _wert(z.get("stueck", p.get("stueck")))
+                z = dict(z, preis_teil=_wert(z.get("preis_teil")) - plus, mindestpreis_teil=0.0)
+            neu.append(z)
+        kalk_zeilen = neu
+    einmal_summe = 0.0
+    if (kopf or {}).get("einmal_zeile") == "ja":       # OFFER-007: Rüsten und Programmierung als eigene Zeile
+        kalk_zeilen, einmal_summe = einmal_abziehen(positionen, kalk_zeilen, einst)
+    return kalk_zeilen, mindermenge, einmal_summe
+
+
 def haupt_zuerst(teile):
     """ASM-002: Einzelteile einer Schweißbaugruppe mit dem Hauptbauteil (bg_haupt = ja) zuerst, sonst wie gegeben.
     teile: [(Index, Position)] oder [Position]."""
@@ -351,22 +375,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
         return kaufm_runden(_wert(z["preis_teil"]) * pe if z else 0, 2)
 
     pe_ab = einst.get("preiseinheit_ab")
-    # OFFER-017 (Roadmap Phase 1): Anhebung auf den Mindestauftragswert als eigene Zeile statt in den Stückpreisen
-    mindermenge = 0.0
-    if einst.get("mindermenge_zeile") == "ja" and any(_wert((z or {}).get("mindestpreis_teil")) > 0
-                                                      for z in kalk_zeilen):
-        neu = []
-        for z, p in zip(kalk_zeilen, positionen):
-            plus = _wert((z or {}).get("mindestpreis_teil"))
-            if z and plus > 0:
-                if position_aktiv(p):
-                    mindermenge += plus * _wert(z.get("stueck", p.get("stueck")))
-                z = dict(z, preis_teil=_wert(z.get("preis_teil")) - plus, mindestpreis_teil=0.0)
-            neu.append(z)
-        kalk_zeilen = neu
-    einmal_summe = 0.0
-    if (kopf or {}).get("einmal_zeile") == "ja":       # OFFER-007: Rüsten und Programmierung als eigene Zeile
-        kalk_zeilen, einmal_summe = einmal_abziehen(positionen, kalk_zeilen, einst)
+    kalk_zeilen, mindermenge, einmal_summe = eigene_zeilen_abziehen(kopf, positionen, kalk_zeilen, einst)
     vorbehalt = str(einst.get("vorbehalt_ungeprueft") or "").strip()
     if einst.get("angebotstext_bearbeitung") == "ja":
         kopf = dict(kopf, _bearbeitung_text="ja")

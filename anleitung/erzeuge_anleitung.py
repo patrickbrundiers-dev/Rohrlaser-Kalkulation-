@@ -11858,6 +11858,13 @@ def kapitel_ausgabe(i, seiten, ablage):
            "Herstellkosten und Einkauf als Summe der Teile, <i>L.</i> und <i>Artikeltext</i> leer, in der Liste der "
            "Arbeitsgänge alle Arbeitsgänge der Teile einmal. Sätze mit Schweißbaugruppe bleiben wie bisher. Satzteile "
            "einzeln wie früher: Einstellung <i>CSV-Export: jeden Satz als eine Zeile</i> = <i>nein</i>.",
+           "<b>Rüsten und Programmierung, Mindermengenzuschlag</b> (seit 0.9.681): Zeigt das Angebots-PDF sie als "
+           "eigene Zeile (Haken <i>Rüsten und Programmierung als eigene Zeile</i> bzw. Einstellung "
+           "<i>Mindermengenzuschlag als eigene Zeile</i>), stehen sie auch in der CSV als eigene Zeile: "
+           "<i>ArtikelNr.</i> <i>Rüsten/Programmierung</i> bzw. <i>Mindermengenzuschlag</i>, Menge 1, Betrag und "
+           "Text wie im PDF, Kommentar <i>einmalig je Auftrag</i>; die Stückpreise sind dann wie im PDF ohne diesen "
+           "Anteil. Vorher fehlten die Beträge bei <i>Satz als eine Zeile</i> ganz, und die Summe der Zeilen war "
+           "kleiner als das Angebot.",
            "ERP setzt den Positionstext selbst aus den Spalten zusammen: Profil aus <i>Liste der Arbeitsgänge</i> "
            "und <i>Werkstofftyp</i>, darunter <i>Länge: &lt;L.&gt;mm</i>, darunter <i>inkl.</i> und die übrigen "
            "Arbeitsgänge; den Artikeltext übernimmt es nicht. Weil ERP Sonderzeichen falsch liest (aus "
