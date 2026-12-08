@@ -3051,7 +3051,9 @@ def kapitel_angebot(i):
             "Stück je Satz = Stückzahl ÷ Anzahl Sätze.",
             "Geht das nicht in ganzen Stück auf (z. B. 7 Stück bei 3 Sätzen), wird nichts gerundet: Die Stückzahl "
             "bleibt wie getippt, Stück je Satz bleibt, und ein Hinweis erscheint (z. B. für Ersatzteile). Die Prüfung "
-            "zeigt dann „unterschiedliche Anzahl Sätze“; das Angebot rechnet wie bisher mit der größten Anzahl.",
+            "zeigt dann „unterschiedliche Anzahl Sätze“. Seit 0.9.682 zeigt das Angebot (PDF, AB, CSV) die Teile "
+            "eines solchen Satzes <b>einzeln</b> mit ihren Stückpreisen statt Satzpreis × größte Anzahl – so ist die "
+            "Angebotssumme gleich dem Verkaufspreis im Fenster. Schweißbaugruppen bleiben eine Zeile.",
             "<b>Einkauf je Satz</b>: Der Betrag × Anzahl Sätze wird auf die Positionen dieser Art umgelegt, nach "
             "Gewicht (fehlt bei einem Teil das Gewicht: nach Stück). Er ersetzt den EK aus den Artikeln nur in diesem "
             "Angebot; die Artikel bleiben unverändert. Auf Zukaufteile kommt wie immer nur der Aufschlag, kein "

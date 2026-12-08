@@ -331,6 +331,22 @@ def eigene_zeilen_abziehen(kopf, positionen, kalk_zeilen, einst):
     return kalk_zeilen, mindermenge, einmal_summe
 
 
+def saetze_einzeln(positionen, je):
+    """C-2026-008 (C8-03, Entscheidung E-03): Sätze ohne Schweißbaugruppe, deren aktive Positionen verschiedene Anzahlen
+    Sätze ergeben (Stück ÷ je Satz, z. B. 4 und 12). Das Angebot zeigt ihre Teile einzeln mit eigenen Stückpreisen
+    statt Satzpreis × größte Anzahl – sonst wäre die Summe höher als die Kalkulation. Das Fenster meldet den Fall
+    weiter (rechnen.satz_abweichung). je: Stück je Satz einer Position (mindestens 1)."""
+    anzahlen, bg = {}, set()
+    for p in positionen:
+        satz = _satz(p.get("satz"))
+        if not satz or not position_aktiv(p):
+            continue
+        if ist_baugruppe(p):
+            bg.add(satz)
+        anzahlen.setdefault(satz, set()).add(round(_wert(p.get("stueck")) / je(p), 6))
+    return {s for s, n in anzahlen.items() if len(n) > 1 and s not in bg}
+
+
 def haupt_zuerst(teile):
     """ASM-002: Einzelteile einer Schweißbaugruppe mit dem Hauptbauteil (bg_haupt = ja) zuerst, sonst wie gegeben.
     teile: [(Index, Position)] oder [Position]."""
@@ -419,6 +435,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
         return n if n >= 1 else 1
 
     zeilen, erledigt = [], set()
+    einzeln = saetze_einzeln(positionen, je)
     muster_ein = sum(_wert((z or {}).get("muster_einmal_position")) for z in kalk_zeilen)
     muster_zeile = muster_ein > 0
     muster_pos = [p.get("pos") for i, p in enumerate(positionen) if (kalk_zeilen[i] or {}).get("muster") == "ja"]
@@ -426,6 +443,8 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
         if not position_aktiv(p):
             continue
         satz = _satz(p.get("satz"))
+        if satz in einzeln:     # C-2026-008 (C8-03): ungleiche Anzahl Sätze – Teile einzeln, nie Satzpreis × Maximum
+            satz = None
         if not satz:
             # Kleinteile: Preis je 100 bzw. 1000 Stück (Plan B3); Musterteile (Preis 0) je Stück
             pe = preiseinheit(_wert((kalk_zeilen[i] or {}).get("preis_teil")), pe_ab)
