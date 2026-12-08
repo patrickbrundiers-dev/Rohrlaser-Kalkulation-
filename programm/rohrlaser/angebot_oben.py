@@ -248,6 +248,9 @@ def _versand_text(v):
     if v.get("art") == "ab":            # Auftragsbestätigung (Plan 29.10.2026 1c)
         return (f"{datum_text(v.get('datum'))}: Auftragsbestätigung {v.get('nummer') or ''} – {_z(v.get('netto'))} € "
                 f"netto ({v.get('datei') or 'PDF'})")
+    if v.get("art") in ("stufe_einzelangebot", "stufe_beauftragt", "stufe_herkunft"):   # C-2026-005 P6-B/D
+        from .staffel_einzelangebot import versand_text
+        return versand_text(v)
     if v.get("art") == "mail":          # Angebot per E-Mail (angebot_mail.py)
         from .angebot_mail import verlauf_text
         return verlauf_text(v)
@@ -1453,7 +1456,7 @@ class KopfBereich(QWidget):
                     text += f"; Entfernung {d['km_text']}"
                 text += ". In den Staffelpreisen rechnet jede Menge ihre eigene Fracht."
             for h in d.get("hinweise") or ():
-                if "teurere" in h or "Beispieltarif" in h or "Richtwert" in h:
+                if any(t in h for t in ("teurere", "Beispieltarif", "Richtwert", "Packplan", "Betriebsstandard")):
                     text += f"<br><span style='color:#7A5A00'>{h}</span>"
         elif m == fracht_angebot.BERECHNET:
             text = f"Berechnet: {d.get('text') or _z(betrag) + ' €'}"
@@ -1466,6 +1469,10 @@ class KopfBereich(QWidget):
                     if betrag else "Keine Frachtkosten eingetragen.")
         else:
             text = f"{m}: 0 € in der Kalkulation, Hinweis im Angebot."
+        # Vertrauensstatus der Fracht (C-2026-004 P2): wie belastbar ist der Betrag?
+        status = fracht_angebot.status_html(fracht_angebot.vertrauen(s.kopf, s.positionen, werte))
+        if status:
+            text += f"<br>{status}"
         hinweis = fracht_angebot.anteile(s.positionen, werte, betrag, u)[1] if werte is not None and betrag else ""
         if hinweis:
             text += f"<br><span style='color:#7A5A00'>{hinweis}.</span>"

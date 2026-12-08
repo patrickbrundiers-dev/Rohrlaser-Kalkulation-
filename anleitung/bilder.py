@@ -1451,10 +1451,10 @@ def main(ziel):
     foto.foto("sicherung_wiederherstellen", w, [(w.tabelle, 1), (w.ok, 2)])
     w.close()
 
-    # Online-Update: Hinweis auf einen neuen Stand (Stände nur als Beispiel)
+    # Update aus .rlupdate: Prüfdialog vor dem Einspielen (Stände nur als Beispiel)
     from rohrlaser import update_fenster
     m = update_fenster.frage(f, dict(version="0.3.0", stand=64, datum="2026-10-22",
-                                     aenderung="Online-Update: nur geänderte Dateien laden"),
+                                     aenderung="Updates nur noch aus .rlupdate"),
                              dict(version="0.3.0", stand=61, datum="2026-10-20"))
     m.show()
     QApplication.processEvents()
@@ -1467,18 +1467,15 @@ def main(ziel):
     beispiel = upd.Dateiliste(dict(version="0.9.410", stand=2100, datum="2026-11-20", dateien={}, pakete={}))
     ordner_q = update_quellen.Quelle(r"\\server\Rohrlaser\Updates\Kalkulation\Update.json", r"\\server\Rohrlaser\Updates")
     ordner_q.art = "ordner"
-    netz_q = update_quellen.InternetQuelle()
     alt_suche, alt_lokal = f.updater.letzte_suche, f.updater.lokal
     f.updater.lokal = dict(version="0.9.405", stand=2080, datum="2026-11-18")
     f.updater.letzte_suche = dict(beste=(ordner_q, beispiel), ergebnisse=[
-        (ordner_q, beispiel, None),
-        (netz_q, None, "https://github.com/…/Update.json lässt sich nicht laden: HTTP Error 403: Forbidden. Der "
-                       "Download wird gesperrt, meist von einem Firmen-Proxy oder Webfilter.")])
+        (ordner_q, beispiel, None)])
     c = update_center.UpdateCenter(f)
     c.resize(900, 560)
     c.show()
     QApplication.processEvents()
-    foto.foto("update_center", c, [(c.l_verfuegbar, 1), (c.k_suchen, 2), (c.k_datei, 3), (c.k_zurueck, 4),
+    foto.foto("update_center", c, [(c.l_verfuegbar, 1), (c.k_datei, 2), (c.k_ordner, 3), (c.k_zurueck, 4),
                                     (c.reiter.tabBar(), 5)])
     c.close()
     f.updater.letzte_suche, f.updater.lokal = alt_suche, alt_lokal

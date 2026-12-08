@@ -11,10 +11,10 @@ installiert im Benutzerprofil (%LOCALAPPDATA%\\Rohrlaser Angebotskalkulation\\Da
                    das Protokoll in eine Textdatei schreiben (die .exe hat keine Konsole).
 --step DATEI …     (ohne --selbsttest) nur STEP-Dateien ohne Fenster in einer temporären Datendatei messen und
                    übernehmen; Ergebnis als JSON in --ergebnis DATEI (Positionen, Protokoll, Fehler); 0 = in Ordnung.
---update-test QUELLE  Online-Update aus QUELLE (Dateiliste Update.json, Adresse oder Pfad) bei offenem
+--update-test QUELLE  Update aus QUELLE (Pfad einer Dateiliste Update.json; Adressen lehnt update ab) bei offenem
                    Hauptfenster einspielen und beenden; --alle tauscht jede Programmdatei aus (prüft im Build,
                    dass sich die laufende .exe und alle geladenen Bibliotheken austauschen lassen).
---nach-update ERGEBNIS  Start durch das Online-Update (ok, abgebrochen, fehler): wartet, bis die alte Version
+--nach-update ERGEBNIS  Start durch das Update (ok, abgebrochen, fehler): wartet, bis die alte Version
                    die Datensperre freigegeben hat, und meldet das Ergebnis in der Statuszeile.
 Lizenz: nur der normale Start prüft sie (lizenz.py, Ordner Lizenz im Datenordner); --selbsttest und --update-test
 arbeiten mit einer temporären Datendatei und brauchen keine. --info schreibt Zustand und Rechner-ID mit aus.
@@ -463,6 +463,15 @@ def echtheit_pruefen():
     if not getattr(sys, "frozen", False):
         return ""
     start = time.perf_counter()
+    try:            # Reste früherer Module (Ordner von Hand überschrieben) wegräumen, sie zählen ohnehin nicht
+        from . import update
+        weg, bleibt = update.reste_wegraeumen(programmordner())
+        if weg or bleibt:
+            protokoll.info("Programmdateien: Reste früherer Versionen " + (f"weggeräumt: {', '.join(weg)}" if weg
+                           else "") + (f"; nicht verschiebbar (ohne Bedeutung): {', '.join(bleibt)}" if bleibt
+                                       else ""))
+    except Exception as e:      # noqa: BLE001 – Aufräumen darf den Start nie stören
+        protokoll.warnung(f"Reste früherer Versionen nicht weggeräumt ({e})")
     befund = echtheit.pruefen(programmordner())
     protokoll.info(f"Programmdateien: {'keine Dateiliste' if befund is None else befund or 'unverändert'} "
                    f"({time.perf_counter() - start:.2f} s)")
@@ -584,17 +593,27 @@ def main(argv=None):
         if not o.datei.exists():
             erster_start(o)
         from . import datenspeicher, server_betrieb
+        notbetrieb_anmeldung = None         # Plan B (02.12.2026): Offline-Anmeldung -> Notbetrieb statt Server
         while True:
             server = datenspeicher.art(o.datei) == datenspeicher.SERVER     # Serverversion: zentrale Datenbank
             try:
-                if server and not server_betrieb.angemeldet():
+                if server and notbetrieb_anmeldung is not None:
                     from . import server_dialog
-                    server_betrieb.heben_fragen = server_dialog.heben_fragen
-                    if not server_dialog.anmelden_beim_start(o.datei):
-                        protokoll.info("Anmeldung am Server abgebrochen – Programm beendet")
-                        return 0
-                with umstellung_anzeigen(o.datei):
-                    db = Datenbank(o.datei)
+                    db = server_dialog.notbetrieb_oeffnen(o.datei.parent, notbetrieb_anmeldung)
+                    server = False          # ab hier lokale Datenbank (Notbetrieb), Fehler wie lokal behandeln
+                else:
+                    if server and not server_betrieb.angemeldet():
+                        from . import server_dialog
+                        server_betrieb.heben_fragen = server_dialog.heben_fragen
+                        erg = server_dialog.anmelden_beim_start(o.datei)
+                        if not erg:
+                            protokoll.info("Anmeldung am Server abgebrochen – Programm beendet")
+                            return 0
+                        if isinstance(erg, dict):           # Server/Netz weg: Notbetrieb gewählt
+                            notbetrieb_anmeldung = erg
+                            continue
+                    with umstellung_anzeigen(o.datei):
+                        db = Datenbank(o.datei)
                 from . import dokumente_sicherung     # Schritt 4: Angebotsdokumente mit der Sicherung
                 db.dokumente_ablage = lambda d=db, v=o.ablage: dokumente_sicherung.ablage(d, v)
                 sicherung = db.sicherung_heute(hintergrund=True)     # große Datei: Start wartet nicht darauf
@@ -603,13 +622,24 @@ def main(argv=None):
                     orte.merken(o)      # damit eine neue Kopie des Programms diese Daten findet
                 break
             except Exception as e:
+                if notbetrieb_anmeldung is not None:    # Notbetrieb ließ sich nicht öffnen: zurück zur Anmeldung
+                    protokoll.info(f"Notbetrieb nicht möglich: {e}")
+                    QMessageBox.warning(None, NAME, f"Der Notbetrieb ist nicht möglich:\n\n{fehler_text(e)}")
+                    notbetrieb_anmeldung = None
+                    server_betrieb.abmelden()
+                    continue
                 if server:          # Server nicht erreichbar, Anmeldung abgelehnt, Version passt nicht
                     from . import server_dialog
                     protokoll.info(f"Server nicht bereit: {e}")
+                    k_pw = (server_betrieb._anmeldung.get("kuerzel"), server_betrieb._anmeldung.get("passwort"))
                     server_betrieb.abmelden()
                     wahl = server_dialog.fehler_beim_start(o.datei, e)
-                    if wahl == "lokal":
-                        server_betrieb.zurueck_lokal(o.datei)
+                    if wahl == "notbetrieb":
+                        from . import notbetrieb
+                        try:
+                            notbetrieb_anmeldung = server_dialog.notbetrieb_anmelden(o.datei.parent, *k_pw)
+                        except notbetrieb.NotbetriebFehler as f:
+                            QMessageBox.warning(None, NAME, fehler_text(f))
                     elif wahl != "nochmal":
                         return 1
                     continue
@@ -666,11 +696,13 @@ def main(argv=None):
         if not sitzung.erledigt:
             sperre.freigeben()
             laufwaechter.beenden(o.daten)
-    if ausstehend:          # Online-Update: erst jetzt (alles zu, Sperre frei) austauschen, dann neu starten
+    if ausstehend:          # Update: erst jetzt (alles zu, Sperre frei) austauschen, dann neu starten
         from .update_fenster import nach_beenden
         nach_beenden(programmordner(), ausstehend)
     return code
 
 
 if __name__ == "__main__":
+    from . import netzschutz        # Entwicklerstart wie start.py: Netzschutz zuerst (Audit SYS-007)
+    netzschutz.aktivieren()
     sys.exit(main())

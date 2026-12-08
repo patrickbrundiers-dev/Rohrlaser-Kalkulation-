@@ -29,6 +29,7 @@ Annahmen:
 """
 import math
 import os
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -126,6 +127,7 @@ class Teil:
     n_flaechen: int = 0
     n_kanten: int = 0
     huelle: tuple = ()          # Hüllquader in Dateilage (dx, dy, dz) [mm]
+    kennung: str = ""           # Fingerabdruck v2, lage- und drehunabhängig (kennung_v2; A-2026-007 P4), "" = keiner
     netz: dict = None           # 3D-Ansicht: {p: [x, y, z, …], t: {Art: [i, j, k, …]}, l: {Art: [[x, y, z, …], …]}}
     bauteiltyp: str = ""        # Profil, Blech oder Blech gekantet ("" = nicht erkannt)
     stegdicke: float = 0.0      # I-/H-Träger, T-Profil (Wandstärke = Stegdicke)
@@ -198,7 +200,7 @@ class Teil:
         if oval:        # Ovalrohre (Importengine 20.11.2026): Kürzel wie profil_neu/optimierung.PROFILFORM
             return f"{oval} {f(self.abm_a)}x{f(self.abm_b)}x{f(self.wandstaerke)}"
         if self.normprofil and (self.profilform in ("U-Profil", rp_profile.FORM) + TRAEGER
-                                or self.normprofil.startswith(("Kant-", "U-Stahl"))):
+                                or self.normprofil.startswith(("Kant-", "U-Stahl", normprofile.HALFEN_NAME))):
             return self.normprofil
         if self.profilform == "I-/H-Träger":
             return f"I {f(self.abm_a)}x{f(self.abm_b)}x{f(self.stegdicke)}x{f(self.flanschdicke)}"
@@ -261,27 +263,50 @@ def _konsole_mitschneiden(fn):
     return erg, re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
-GROSS_AB_MB = 20         # Performance-Update P5: ab dieser Dateigröße beim Einlesen ohne die Prüfung auf sich
-                        # kreuzende Kanten (wächst quadratisch mit den Kanten einer Fläche: Rohr mit 7.000 Bohrungen über
-                        # 80 min, ohne etwa 13 min mit Baugruppenleser). Kleinere Dateien werden wie bisher geheilt.
-SCHNELL_OHNE = ("FixShape.FixNonAdjacentIntersectingEdgesMode", "FixShape.FixSelfIntersectionMode")
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
 
 
 def _grosse_datei_einstellen(leser, pfad):
-    """leser: Reader oder Liste (STEPCAFControl und STEPControl); True, wenn die zwei Prüfungen aus sind."""
+    """leser: Reader oder Liste (STEPCAFControl und STEPControl); True, wenn die zwei Prüfungen aus sind. NACH ReadFile
+    aufrufen: vorher gesetzte Werte setzt ReadFile zurück (C-2026-002 B1-1, Paket 1b: vollständige Tabelle)."""
+    return schnell_einstellen(leser, pfad)
+
+
+# Prüfprofil des Lesers (C-2026-002 Paket 1, Prüftransparenz): was beim Einlesen tatsächlich an Heilung lief, aus dem
+# Leser zurückgelesen (nicht aus der Absicht). Ändert nichts am Lesen.
+PROFIL_PARAMETER = ("FixShape.Tolerance3d", "FixShape.MaxTolerance3d", "FixShape.MinTolerance3d")
+
+
+def leseprofil(r, pfad, leser, rueckfall=False):
+    """Prüfprofil des STEP-Lesers r nach der Übertragung: dict(leser, rueckfall, dateigroesse_mb, shapefix
+    'vollständig' | 'beschleunigt' | 'unbekannt', ausgelassen [Schalter auf 0], grund, parameter {Name: Wert}).
+    Nie eine Ausnahme."""
+    out = dict(leser=leser, rueckfall=bool(rueckfall), dateigroesse_mb=None, shapefix="unbekannt", ausgelassen=[],
+               grund="", parameter={})
     try:
-        if _Path(pfad).stat().st_size < GROSS_AB_MB * 1e6:
-            return False
+        out["dateigroesse_mb"] = round(_Path(pfad).stat().st_size / 1e6, 2)
+    except OSError:
+        pass
+    try:
         from OCP.TCollection import TCollection_AsciiString
-        from OCP.collections import DataMap_TCollection_AsciiString_TCollection_AsciiString as Werte
-        w = Werte()
-        for name in SCHNELL_OHNE:
-            w.Bind(TCollection_AsciiString(name), TCollection_AsciiString("0"))
-        for r in leser if isinstance(leser, (list, tuple)) else [leser]:
-            r.SetShapeFixParameters(w)
-        return True
-    except Exception:       # ältere OpenCascade-Version: wie bisher
-        return False
+        werte = r.GetShapeFixParameters()
+        if werte.Extent():
+            aus = []
+            for name in SCHNELL_OHNE:
+                k = TCollection_AsciiString(name)
+                if werte.IsBound(k) and werte.Find(k).ToCString().strip() == "0":
+                    aus.append(name)
+            for name in PROFIL_PARAMETER:
+                k = TCollection_AsciiString(name)
+                if werte.IsBound(k):
+                    out["parameter"][name] = werte.Find(k).ToCString().strip()
+            out["ausgelassen"] = aus
+            out["shapefix"] = "beschleunigt" if aus else "vollständig"
+            if aus:
+                out["grund"] = f"Datei ab {GROSS_AB_MB} MB: Einlesen ohne Prüfung sich kreuzender Kanten"
+    except Exception as e:  # noqa: BLE001 – Profil ist Zusatz: Grund im Profil statt still
+        out["grund"] = f"Heilung nicht zurücklesbar ({type(e).__name__})"
+    return out
 
 
 _ENDUNG_ART = {".step": "STEP", ".stp": "STEP", ".igs": "IGES", ".iges": "IGES", ".tubx": "TUBX", ".lst": "LST",
@@ -311,7 +336,7 @@ def leser_art(pfad):
     return endung or "STEP"
 
 
-def lies_step_info(pfad):
+def lies_step_info(pfad, _voll=False):
     """Liest eine STEP-Datei. Ergebnis: (Körper, Info). Körper = Liste (Art, Shape) mit Art 'Volumenkörper',
     'aus Flächenmodell genäht' (geschlossene Fläche zu Volumen gemacht) oder 'Flächenmodell offen' (nicht messbar).
     Info: einheit, meldungen (Fehler/Warnungen des Lesers), baugruppe (mehrere Körper). Nichts wird still verworfen:
@@ -337,9 +362,9 @@ def lies_step_info(pfad):
         r = caf.ChangeReader()
     except ImportError:
         caf, r = None, STEPControl_Reader()
-    _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # CAF-Leser hat eigene Werte
     uhr = time.monotonic()
     status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
+    schnell = not _voll and _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
     fehler = [z.strip(" *") for z in ausgabe.splitlines() if "ERR" in z or "Fail" in z]
     if status != IFSelect_RetDone:
@@ -360,12 +385,23 @@ def lies_step_info(pfad):
             doc = _caf_uebertragen(caf)
         except Exception:  # Struktur und Namen sind Zusatz: ohne sie wie bisher messen
             doc = None
+    rueckfall = False
     if doc is None:
         if caf is not None:         # Übertragung abgebrochen: neu lesen ohne Struktur
             r = STEPControl_Reader()
             r.ReadFile(str(pfad))
+            schnell = not _voll and _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
+            rueckfall = True
         r.TransferRoots()
     shape = r.OneShape()
+    if schnell and not form_gueltig(shape):
+        # C-2026-002 Paket 1b, Variante c: ohne die zwei Prüfungen ungültig (z. B. sich kreuzende Kontur) – dann mit
+        # voller Heilung neu lesen, damit die Messung dieselbe Form sieht wie bisher
+        koerper, info = lies_step_info(pfad, _voll=True)
+        info["pruefprofil"]["nachgelesen"] = True
+        info["pruefprofil"]["grund"] = "schnell gelesen ungültig: mit voller Heilung neu gelesen"
+        info["phasen"]["schnell_verworfen_s"] = time.monotonic() - uhr
+        return koerper, info
     phasen["uebertragen_s"] = time.monotonic() - uhr    # in Körper umwandeln und dabei heilen (ShapeFix)
     koerper = [("Volumenkörper", TopoDS.Solid(x)) for x in _liste(shape, TopAbs_SOLID)]
     # Flächen außerhalb von Volumenkörpern (Flächenmodelle): zusammennähen, geschlossene Schalen werden Volumen
@@ -376,8 +412,11 @@ def lies_step_info(pfad):
         ex.Next()
     if lose:
         uhr = time.monotonic()
-        koerper += _naehen(lose)
+        naehen = {}
+        koerper += _naehen(lose, protokoll=naehen)
         phasen["naehen_s"] = time.monotonic() - uhr
+    else:
+        naehen = None
     meldungen = list(dict.fromkeys(m for m in meldungen if m))
     fehlt = _fehlende_koerper(r, koerper)
     if fehlt:
@@ -392,6 +431,10 @@ def lies_step_info(pfad):
             pass
         phasen["struktur_s"] = time.monotonic() - uhr
     info["phasen"] = phasen
+    info["pruefprofil"] = leseprofil(r, pfad, "STEPControl" if caf is None or rueckfall else "STEPCAFControl",
+                                     rueckfall)
+    info["heilung"] = _heilmeldungen(r)         # C-2026-002 Paket 2: Heilungsprotokoll (je Datei)
+    info["naehen"] = naehen
     return koerper, info
 
 
@@ -440,16 +483,38 @@ def lies_iges_info(pfad):
     if shape is None or shape.IsNull() or not _liste(shape, TopAbs_FACE):
         raise ValueError("IGES-Datei nicht lesbar (leer oder kein IGES)" + (": " + "; ".join(fehler[:3]) if fehler else ""))
     koerper = [("Volumenkörper", _solid_analytisch(TopoDS.Solid(x))) for x in _liste(shape, TopAbs_SOLID)]
-    lose = []
+    roh = []
     ex = TopExp_Explorer(shape, TopAbs_FACE, TopAbs_SOLID)
     while ex.More():
-        lose.append(_analytisch(TopoDS.Face(ex.Current())))
+        roh.append(TopoDS.Face(ex.Current()))
         ex.Next()
-    if lose:
-        koerper += _naehen(lose)
+    for gruppe in _iges_ebenen(r, roh):
+        koerper += _naehen([_analytisch(f) for f in gruppe])
     info = dict(einheit=_iges_einheit(pfad), meldungen=list(dict.fromkeys(fehler))[:20], baugruppe=len(koerper) > 1,
                 struktur=None, bauteile={})
     return koerper, info
+
+
+def _iges_ebenen(r, flaechen):
+    """Lose Flächen nach der IGES-Ebene (Level) ihres Eintrags gruppiert, in der Reihenfolge des ersten Auftretens.
+    SolidWorks legt jedes Teil auf eine eigene Ebene (Bühler-Bühne 01.12.2026: 397 Teile auf 397 Ebenen). Alle
+    Flächen zusammen genäht ließ sich berührende Teile zu einem Körper verwachsen (Rohrrahmen mit Gitterrost, je bis
+    280 s Messung ohne Ergebnis) und Ringflächen an Rohrenden übrig. Liegen alle Flächen auf einer Ebene (oder ist
+    keine lesbar), bleibt es bei einer Gruppe – wie vorher."""
+    gruppen = {}
+    try:
+        tr = r.WS().TransferReader()
+        for f in flaechen:
+            # 1 = Fläche ist selbst Ergebnis eines Eintrags (eigene Dateien), -1 = auch innerhalb eines Ergebnisses
+            # (SolidWorks: Flächen als Teil getrimmter Flächen bzw. Untergruppen)
+            ent = tr.EntityFromShapeResult(f, 1) or tr.EntityFromShapeResult(f, -1)
+            ebene = ent.Level() if ent is not None and hasattr(ent, "Level") else None
+            gruppen.setdefault(ebene, []).append(f)
+    except Exception:  # Ebenen sind Zusatz: dann alle Flächen zusammen
+        return [flaechen] if flaechen else []
+    if len(gruppen) < 2 or None in gruppen:
+        return [flaechen] if flaechen else []
+    return list(gruppen.values())
 
 
 def _iges_einheit(pfad):
@@ -692,8 +757,32 @@ def _struktur(doc, koerper, dateiname):
     return dict(knoten=knoten, teile=teile), bauteile
 
 
-def _naehen(flaechen, tol=0.01):
-    """Lose Flächen zu Schalen nähen; geschlossene Schalen werden Volumenkörper."""
+def _heilmeldungen(r):
+    """Meldungen der Heilung beim Übertragen (C-2026-002 Paket 2, F5-Probe 03.12.2026): dict(warnungen, fehler,
+    texte {Text: Anzahl}, höchstens 10). OpenCascade hängt sie an Datei-Einträge (Kantenzug, Schale), nicht an
+    Körper; sie gelten deshalb je Datei. Nie eine Ausnahme."""
+    out = dict(warnungen=0, fehler=0, texte={})
+    zaehler = {}
+    try:
+        it = r.WS().TransferReader().TransientProcess().CheckList(False)
+        it.Start()
+        while it.More():
+            c = it.Value()
+            for art, n, text in (("warnungen", c.NbWarnings(), c.CWarning), ("fehler", c.NbFails(), c.CFail)):
+                for i in range(1, n + 1):
+                    out[art] += 1
+                    t = str(text(i)).strip()
+                    zaehler[t] = zaehler.get(t, 0) + 1
+            it.Next()
+    except Exception as e:  # noqa: BLE001 – Protokoll ist Zusatz: Grund statt still
+        out["nicht_lesbar"] = type(e).__name__
+    out["texte"] = dict(sorted(zaehler.items(), key=lambda x: -x[1])[:10])
+    return out
+
+
+def _naehen(flaechen, tol=0.01, protokoll=None):
+    """Lose Flächen zu Schalen nähen; geschlossene Schalen werden Volumenkörper. protokoll (dict, C-2026-002 Paket 2)
+    bekommt toleranz, flaechen, schalen, koerper, offen, natuerliche_grenze_entfernt."""
     from OCP.BRepBuilderAPI import BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid
     from OCP.ShapeFix import ShapeFix_Solid
     from OCP.TopAbs import TopAbs_SHELL
@@ -704,6 +793,7 @@ def _naehen(flaechen, tol=0.01):
     naht.Perform()
     erg = naht.SewedShape()
     out = []
+    grenze_weg = False
     schalen = _liste(erg, TopAbs_SHELL)
     for sh in schalen:
         sh = TopoDS.Shell(sh)
@@ -713,6 +803,9 @@ def _naehen(flaechen, tol=0.01):
                 fix = ShapeFix_Solid(ms.Solid())
                 fix.Perform()
                 sol = _liste(fix.Shape(), TopAbs_SOLID)
+                ohne = _ohne_natuerliche_grenze(ms.Solid(), sol)
+                grenze_weg = grenze_weg or ohne is not sol
+                sol = ohne
                 if sol and BRepCheck_Analyzer(sol[0]).IsValid():
                     out.append(("aus Flächenmodell genäht", TopoDS.Solid(sol[0])))
                     continue
@@ -722,7 +815,34 @@ def _naehen(flaechen, tol=0.01):
     for sh in schalen:
         TopExp.MapShapes_s(sh, TopAbs_FACE, in_schalen)
     out += [("Flächenmodell offen", f) for f in _liste(erg, TopAbs_FACE) if not in_schalen.Contains(f)]
+    if protokoll is not None:
+        protokoll.update(toleranz=tol, flaechen=len(flaechen), schalen=len(schalen),
+                         koerper=sum(a == "aus Flächenmodell genäht" for a, _ in out),
+                         offen=sum(a == "Flächenmodell offen" for a, _ in out), natuerliche_grenze_entfernt=grenze_weg)
     return out
+
+
+def _ohne_natuerliche_grenze(roh, sol, rel=0.01):
+    """Reparierter Körper (Liste wie _liste) prüfen: hat ShapeFix das Volumen deutlich verändert, war es fast immer
+    eine hinzugefügte natürliche Flächengrenze (Bühler-Bühne 01.12.2026: Rohrbogen aus IGES, Torusflächen bekamen
+    den vollen Ring als Grenze, 263.289 statt 37.613 mm³; die Messung lief danach 5-11 min ohne Maße). Dann ohne diese
+    Reparatur wiederholen und nehmen, wenn das Volumen dem genähten Körper entspricht und er gültig ist. Sonst bleibt
+    der Körper wie repariert."""
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.ShapeFix import ShapeFix_Solid
+    try:
+        v0 = abs(_volumen(roh))
+        if not sol or v0 <= 0 or abs(abs(_volumen(sol[0])) - v0) <= rel * v0:
+            return sol
+        fix = ShapeFix_Solid(TopoDS.Solid(roh))
+        fix.FixShellTool().FixFaceTool().FixAddNaturalBoundMode = 0
+        fix.Perform()
+        neu = _liste(fix.Shape(), TopAbs_SOLID)
+        if neu and abs(abs(_volumen(neu[0])) - v0) <= rel * v0 and BRepCheck_Analyzer(neu[0]).IsValid():
+            return neu
+    except Exception:  # Zusatzprüfung: im Zweifel der Körper wie repariert
+        pass
+    return sol
 
 
 def lies_step(pfad):
@@ -743,6 +863,11 @@ def _koerper_daten(t, shape, art):
         m = TopTools_IndexedMapOfShape()
         TopExp.MapShapes_s(shape, typ, m)
         setattr(t, attr, m.Extent())
+    if art != "Flächenmodell offen":
+        try:
+            t.kennung = kennung_v2(shape, p, t.oberflaeche, t.n_flaechen, t.n_kanten)
+        except Exception:       # noqa: BLE001 – der Fingerabdruck darf die Messung nie stören
+            t.kennung = ""
     box = Bnd_Box()
     BRepBndLib.AddOptimal_s(shape, box, False, False)
     if not box.IsVoid():
@@ -765,10 +890,125 @@ def _liste(shape, typ):
     return out
 
 
-def _flaeche(shape):
+# Zähler der teuren Geometrie-Operationen je Datei (Auftrag Abwicklungskern 01.12.2026, Profiling 2.2): ebene Schnitte,
+# Boolesche Operationen, Treffer der Eigenschaften-Ablage. analysiere_datei setzt sie zurück und legt sie im
+# Tempo-Protokoll ab (phasen["zaehler"]); an den Messwerten ändern sie nichts.
+ZAEHLER = {}
+
+
+def _zaehlen(name, dauer=None):
+    ZAEHLER[name] = ZAEHLER.get(name, 0) + 1
+    if dauer is not None:
+        ZAEHLER[name + "_s"] = ZAEHLER.get(name + "_s", 0.0) + dauer
+
+
+# Fläche und Volumen je Shape nur einmal rechnen (Auftrag Abwicklungskern 01.12.2026): dieselbe Fläche wurde im Mittel
+# 2,6-mal gemessen (Profilmessung, Endwertung, Arten, Kantenkatalog). Schlüssel ist das Shape selbst (gleiche
+# Topologie, Lage und Orientierung, IsEqual), der Wert ist das Ergebnis genau derselben Rechnung: bitgleich. Je Datei
+# geleert (analysiere_datei) und höchstens EIGENSCHAFTEN_MAX Einträge (dann geleert).
+EIGENSCHAFTEN_MAX = 20000
+_EIGENSCHAFTEN = {}
+
+
+def _gemerkt(art, shape, rechnen):
+    try:
+        k = (art, hash(shape))
+    except TypeError:       # kein Shape (sollte nicht vorkommen): einfach rechnen
+        return rechnen(shape)
+    liste = _EIGENSCHAFTEN.get(k)
+    if liste:
+        for s, w in liste:
+            if s.IsEqual(shape):
+                ZAEHLER["ablage_treffer"] = ZAEHLER.get("ablage_treffer", 0) + 1
+                return w
+    w = rechnen(shape)
+    if len(_EIGENSCHAFTEN) >= EIGENSCHAFTEN_MAX:
+        _EIGENSCHAFTEN.clear()
+    _EIGENSCHAFTEN.setdefault(k, []).append((shape, w))
+    return w
+
+
+KENNUNG_VERSION = 2
+KENNUNG_HAND_MAX = 5000         # mehr Flächen: Händigkeit nicht bestimmt ("?"), Tempo
+KENNUNG_SCHIEF_MIN = 1e-10      # bezogenes drittes Moment darunter: Achse symmetrisch, Händigkeit 0
+
+
+def _haendigkeit(shape, p, achsen, r_max):
+    """Händigkeit eines Körpers (A-2026-007 P4, Befund B07): +1/-1 für ein Teil und sein Spiegelbild, 0 wenn es mit
+    seinem Spiegelbild deckungsgleich sein kann (eine Hauptachse ohne Schiefe). Dritte Momente des Volumens entlang der
+    Hauptträgheitsachsen aus einem groben Netz (Satz von Gauß über die Tetraeder vom Schwerpunkt); jede Achse zeigt
+    zur positiven Schiefe, das Vorzeichen der Determinante ist die Händigkeit. Lage- und drehunabhängig."""
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.BRepTools import BRepTools
+    from OCP.TopAbs import TopAbs_REVERSED
+    c = p.CentreOfMass()
+    BRepMesh_IncrementalMesh(shape, r_max * 0.01, False, 0.3, True)
+    s, vol = [0.0, 0.0, 0.0], 0.0
+    try:
+        for f in _liste(shape, TopAbs_FACE):
+            ort = TopLoc_Location()
+            tri = BRep_Tool.Triangulation_s(TopoDS.Face(f), ort)
+            if tri is None:
+                continue
+            tr = ort.Transformation()
+            u = [None]
+            for j in range(1, tri.NbNodes() + 1):
+                q = tri.Node(j).Transformed(tr)
+                d = (q.X() - c.X(), q.Y() - c.Y(), q.Z() - c.Z())
+                u.append(tuple((d[0] * e[0] + d[1] * e[1] + d[2] * e[2]) / r_max for e in achsen))
+            umdrehen = f.Orientation() == TopAbs_REVERSED
+            for j in range(1, tri.NbTriangles() + 1):
+                i1, i2, i3 = tri.Triangle(j).Get()
+                if umdrehen:
+                    i2, i3 = i3, i2
+                a, b, k = u[i1], u[i2], u[i3]
+                v = (a[0] * (b[1] * k[2] - b[2] * k[1]) - a[1] * (b[0] * k[2] - b[2] * k[0])
+                     + a[2] * (b[0] * k[1] - b[1] * k[0])) / 6
+                vol += v
+                for n in range(3):
+                    x, y, z = a[n], b[n], k[n]
+                    s[n] += v * (x ** 3 + y ** 3 + z ** 3 + x * x * (y + z) + y * y * (x + z) + z * z * (x + y)
+                                 + x * y * z) / 20
+    finally:
+        BRepTools.Clean_s(shape)
+    if abs(vol) < 1e-12:
+        return "?"
+    s = [x / vol for x in s]        # Vorzeichen des Netzes (umgedrehter Körper) gleicht sich so aus
+    if min(abs(x) for x in s) < KENNUNG_SCHIEF_MIN:
+        return "0"
+    e = [tuple(x * (1 if s[n] > 0 else -1) for x in achsen[n]) for n in range(3)]
+    det = (e[0][0] * (e[1][1] * e[2][2] - e[1][2] * e[2][1]) - e[0][1] * (e[1][0] * e[2][2] - e[1][2] * e[2][0])
+           + e[0][2] * (e[1][0] * e[2][1] - e[1][1] * e[2][0]))
+    return "+" if det > 0 else "-"
+
+
+def kennung_v2(shape, p, oberflaeche, n_flaechen, n_kanten):
+    """Fingerabdruck v2 eines Volumenkörpers (A-2026-007 P4, Befund B07) für das Lernen: Trägheitsradien um die
+    Hauptachsen (unterscheiden die Lage von Bohrungen), Volumen, Oberfläche, Flächen- und Kantenzahl und Händigkeit
+    (unterscheidet gespiegelte Teile). Verschobene oder gedrehte Kopien bekommen denselben Text. p = Volumen-
+    eigenschaften (GProp_GProps); "" ohne Volumen."""
+    v = abs(p.Mass())
+    if v <= 1e-6:
+        return ""
+    pp = p.PrincipalProperties()
+    momente = pp.Moments()
+    roh = [pp.FirstAxisOfInertia(), pp.SecondAxisOfInertia(), pp.ThirdAxisOfInertia()]
+    r = [math.sqrt(max(m, 0.0) / v) for m in momente]
+    folge = sorted(range(3), key=lambda i: r[i])
+    achsen = [(roh[i].X(), roh[i].Y(), roh[i].Z()) for i in folge]
+    hand = "?" if n_flaechen > KENNUNG_HAND_MAX else _haendigkeit(shape, p, achsen, max(r) or 1.0)
+    return "|".join([str(KENNUNG_VERSION)] + [f"{r[i]:.2f}" for i in folge]
+                    + [f"{v / 10:.0f}", f"{oberflaeche / 10:.0f}", str(n_flaechen), str(n_kanten), hand])
+
+
+def _flaeche_rechnen(shape):
     p = GProp_GProps()
     BRepGProp.SurfaceProperties_s(shape, p)
     return p.Mass()
+
+
+def _flaeche(shape):
+    return _gemerkt("A", shape, _flaeche_rechnen)
 
 
 def _kantenlaenge(kante):
@@ -978,7 +1218,37 @@ SCHNITTE_MERKEN = True      # Querschnitt-Suche: gleiche Lagen nur einmal schnei
 
 def _schnitt(shape, z):
     """Konturen der Schnittebene Z = z, größte zuerst: Liste (Fläche, Draht, Schwerpunkt x, y)."""
+    uhr = time.perf_counter()
+    try:
+        return _schnitt_rechnen(shape, z)
+    finally:
+        _zaehlen("schnitte", time.perf_counter() - uhr)
+
+
+# G-B (Patrick 01.12.2026): an Freiformflächen (B-Spline, Extrusion, …) rechnet OpenCascade die Schnittkurve ohne
+# Approximation nur grob; der Querschnitt hing von der Lage im Raum ab (R02 bis 0,7 %). Mit Approximation ist er lageunabhängig
+# und trifft den Sollwert. Körper nur aus Ebenen/Zylindern/Kegeln/Tori bleiben unverändert (bitgleich).
+SCHNITT_FREIFORM_GENAU = True
+_FREIFORM = {}                  # id(shape) -> (shape, bool)
+_ANALYTISCH_TYPEN = (GeomAbs_Plane, GeomAbs_Cylinder, GeomAbs_Cone, GeomAbs_Torus)
+
+
+def _hat_freiform(shape):
+    e = _FREIFORM.get(id(shape))
+    if e is not None and e[0] is shape:
+        return e[1]
+    frei = any(BRepAdaptor_Surface(TopoDS.Face(f)).GetType() not in _ANALYTISCH_TYPEN
+               for f in _liste(shape, TopAbs_FACE))
+    if len(_FREIFORM) > 40:
+        _FREIFORM.clear()
+    _FREIFORM[id(shape)] = (shape, frei)
+    return frei
+
+
+def _schnitt_rechnen(shape, z):
     sec = BRepAlgoAPI_Section(_schnitt_flaechen(shape, z), gp_Pln(gp_Pnt(0, 0, z), gp_Dir(0, 0, 1)), False)
+    if SCHNITT_FREIFORM_GENAU and _hat_freiform(shape):
+        sec.Approximation(True)
     sec.SetRunParallel(True)   # Freiformflächen schneiden ist langsam
     sec.Build()
     kanten = TopTools_HSequenceOfShape()
@@ -1140,6 +1410,97 @@ def _abst_strecke(x, y, s):
     ll = dx * dx + dy * dy
     u = 0.0 if ll == 0 else max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / ll))
     return math.hypot(x - x1 - u * dx, y - y1 - u * dy)
+
+
+# --- Materialdicke je Schnitt (Patrick 03.12.2026: Vorschub nach der echten Wanddicke je Schnitt) -----------------
+DICKE_KLASSE = 0.1          # mm: Dicken im Dickenprofil auf so viel gerundet
+DICKE_ANTEIL_MIN = 0.005    # kleinere Anteile (Ecken, Übergänge) fallen weg
+DICKE_MAX_FAKTOR = 3.0      # längerer Strahl = entlang einer Wand (Stirnseite einer Lippe): keine Schnittdicke
+
+
+def _ring_links_innen(ring):
+    """True, wenn das Innere des Rings links der Strecken liegt (Ring gegen den Uhrzeigersinn)."""
+    return sum(x1 * y2 - x2 * y1 for x1, y1, x2, y2 in ring) > 0
+
+
+def _strahl_dicke(px, py, nx, ny, alle):
+    """Abstand vom Punkt (px, py) in Richtung (nx, ny) bis zur nächsten Strecke aus alle (ab 0,001 mm) oder None."""
+    best = None
+    for x1, y1, x2, y2 in alle:
+        ex, ey = x2 - x1, y2 - y1
+        den = nx * ey - ny * ex
+        if abs(den) < 1e-12:
+            continue
+        wx, wy = x1 - px, y1 - py
+        tt = (wx * ey - wy * ex) / den
+        uu = (wx * ny - wy * nx) / den
+        if tt > 1e-3 and -1e-9 <= uu <= 1 + 1e-9 and (best is None or tt < best):
+            best = tt
+    return best
+
+
+def _dicke_an_strecke(st, links, alle, f=0.5):
+    x1, y1, x2, y2 = st
+    lg = math.hypot(x2 - x1, y2 - y1)
+    if lg <= 0:
+        return None, 0.0
+    nx, ny = (-(y2 - y1) / lg, (x2 - x1) / lg) if links else ((y2 - y1) / lg, -(x2 - x1) / lg)
+    return _strahl_dicke(x1 + f * (x2 - x1), y1 + f * (y2 - y1), nx, ny, alle), lg
+
+
+def dicken_profil(ring, alle, wand):
+    """Dickenprofil eines Querschnitts: {Dicke [mm]: Anteil an der Länge des Außenumrisses}. Je Strecke des Rings ein
+    Strahl senkrecht nach innen bis zur nächsten Kante = Dicke, durch die der Laser dort schneidet. Strahlen länger
+    als DICKE_MAX_FAKTOR × Wand laufen entlang einer Wand (Stirnseite) und zählen nicht."""
+    if not ring or not wand or wand <= 0:
+        return {}
+    links = _ring_links_innen(ring)
+    summe, je = 0.0, {}
+    for st in ring:
+        d, lg = _dicke_an_strecke(st, links, alle)
+        if d is None or d > DICKE_MAX_FAKTOR * wand:
+            continue
+        k = round(round(d / DICKE_KLASSE) * DICKE_KLASSE, 2)
+        je[k] = je.get(k, 0.0) + lg
+        summe += lg
+    if summe <= 0:
+        return {}
+    je = {k: v / summe for k, v in je.items() if v / summe >= DICKE_ANTEIL_MIN}
+    s2 = sum(je.values()) or 1.0
+    return {f"{k:g}": round(v / s2, 4) for k, v in sorted(je.items())}
+
+
+def dicke_an_punkt(ring, alle, px, py, wand):
+    """Materialdicke an der Stelle des Außenumrisses, die (px, py) am nächsten liegt (Kontur am Mantel), oder None."""
+    if not ring or not wand or wand <= 0:
+        return None
+    st = min(ring, key=lambda s_: _abst_strecke(px, py, s_))
+    x1, y1, x2, y2 = st
+    ll = (x2 - x1) ** 2 + (y2 - y1) ** 2
+    f = 0.5 if ll == 0 else max(0.0, min(1.0, ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / ll))
+    f = min(max(f, 0.01), 0.99)
+    d, _ = _dicke_an_strecke(st, _ring_links_innen(ring), alle, f)
+    return round(d, 2) if d is not None and d <= DICKE_MAX_FAKTOR * wand else None
+
+
+def _dicken_setzen(t, kopf, liste, ring, alle, punkt):
+    """Dickenprofil an die Enden (dicken) und Dicke an die Konturen (dicke), nur wenn die Dicke irgendwo um mehr als
+    DICKE_KLASSE von der Wand abweicht (Teile mit gleichmäßiger Wand bleiben wie bisher). punkt(d) -> (x, y) oder None.
+    Fehler stören die Messung nie."""
+    try:
+        prof = dicken_profil(ring, alle, t.wandstaerke)
+        if not prof or all(abs(float(k) - t.wandstaerke) <= DICKE_KLASSE + 1e-9 for k in prof):
+            return
+        for e in kopf:
+            e["dicken"] = prof
+        for d in liste:
+            p = punkt(d)
+            if p is not None and d.get("art") not in ("Gravur",):
+                dk = dicke_an_punkt(ring, alle, p[0], p[1], t.wandstaerke)
+                if dk is not None:
+                    d["dicke"] = dk
+    except Exception:  # noqa: BLE001 – Zusatz für die Laserzeit, die Messung bleibt
+        return
 
 
 RASTER = 2.0          # mm, Zellgröße des Rasters für Abstände Punkt–Polygonzug
@@ -1655,6 +2016,9 @@ def _traeger(st, flaeche, x0, y0, x1, y1, waagerecht, form):
     return form, h, b, bemerkung, zusatz
 
 
+KREIS_EXAKT = True      # G-A: Rundrohr-Abwicklung exakt über den Kreis (False = Vieleck wie bis 0.9.604)
+
+
 class _Abwicklung:
     """Abwicklung der Außenkontur (konvexe Hohlprofile): Umfangswinkel und Umfangsposition eines Punkts.
 
@@ -1678,11 +2042,19 @@ class _Abwicklung:
         self.umfang = lauf + math.hypot(pts[0][1] - pts[-1][1], pts[0][2] - pts[-1][2])
         self.versatz = 0.0
         self.versatz = self._u_th(0.0)      # u = 0 genau bei 0°
+        # Rundrohr (alle Punkte der Außenkontur auf einem Kreis): exakt u = R · θ, Umfang 2πR statt über das Vieleck
+        # (bis 0,01 mm daneben, eine Bohrung genau auf 0° lag bei u = Umfang). Patrick 01.12.2026 (G-A).
+        rs = [math.hypot(x - self.cx, y - self.cy) for x, y in zip(xs, ys)]
+        self.r = sum(rs) / len(rs) if KREIS_EXAKT and rs and max(rs) - min(rs) <= 1e-6 * max(rs) else None
+        if self.r:
+            self.umfang = 2 * math.pi * self.r
 
     def theta(self, x, y):
         return (math.degrees(math.atan2(-(x - self.cx), y - self.cy)) - self.ref) % 360
 
     def u(self, x, y):
+        if self.r:
+            return math.radians(self.theta(x, y)) * self.r % self.umfang
         return self._u_th(self.theta(x, y))
 
     def _u_th(self, th):
@@ -1699,6 +2071,10 @@ class _Abwicklung:
     def punkt(self, u):
         """(Winkel, x, y) des Punkts der Außenkontur an der Umfangsposition u."""
         import bisect
+        if self.r:
+            th = math.degrees((u % self.umfang) / self.r)
+            a = math.radians(th + self.ref)
+            return th, self.cx - self.r * math.sin(a), self.cy + self.r * math.cos(a)
         u = (u + self.versatz) % self.umfang
         i = min(max(bisect.bisect_right(self.s, u), 1), len(self.s) - 1)
         s0, s1 = self.s[i - 1], self.s[i]
@@ -2458,6 +2834,8 @@ def _offen_auswerten(t, lok, aussen, passend, x0, y0, x1, y1, zmin, netz):
             t.stegdicke, t.flanschdicke = t.wandstaerke, tf
             t.hinweise = [h for h in t.hinweise if not h.startswith("Wandstärken verschieden")]
             t.sicherheit["wandstaerke"] = "sicher"
+    if t.profilform == "C-Profil" and not t.normprofil:
+        _halfenschiene(t, werte)
     if t.profilform in OFFEN_KALKULIERT:
         return _offen_konturen(t, lok, aussen, zmin, netz)
     t.sicherheit["konturen"] = "nicht ausgewertet"
@@ -2531,6 +2909,15 @@ def _zuege_xyz(kanten, cx, cy, zmin, tol=0.02):
     return out
 
 
+def bb_ausdehnung(kanten):
+    """Größte Ausdehnung der Kanten (x, y, z) in mm."""
+    bb = Bnd_Box()
+    for e in kanten:
+        BRepBndLib.AddOptimal_s(e, bb, False, False)
+    mn, mx = bb.CornerMin(), bb.CornerMax()
+    return mx.X() - mn.X(), mx.Y() - mn.Y(), mx.Z() - mn.Z()
+
+
 def _offen_konturen(t, lok, aussen, zmin, netz):
     """Schnitte an offenen Profilen (U, C, L, Flachstahl). Profil und Wand liegen auf einer einzigen Kontur; eine
     Fläche, die nicht auf ihr liegt, gehört zu einem Merkmal (Ende, Bohrung, Ausschnitt). Ein Merkmal geht durch,
@@ -2568,6 +2955,11 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
         # Wandflächen liegen auf der Kontur und laufen längs; eine Stirnfläche hat ihren Rand auch auf der Kontur
         pl = _ebene(f)
         laengs = pl is None or abs(pl.Axis().Direction().Z()) < 1e-3
+        # Zylinder quer zur Profilachse ist nie Wand, auch wenn sein Rand ganz auf der Kontur liegt (Supportpaket
+        # 03.12.2026: Ausschnitt Ø24 in den Lippen der Halfenschiene, oben Außenseite, unten Lippe, seitlich Schlitz)
+        zy = _zylinder(f) if pl is None else None
+        if zy is not None and abs(zy.Axis().Direction().Z()) < 0.99:
+            laengs = False
         art[i] = "A" if laengs and all(_nah_zug(p.X(), p.Y(), s_aussen, TOL_WAND) for p in punkte(f)) else "S"
         fl_art[art[i]] += _flaeche(f)
     if fl_art["S"] > fl_art["A"]:
@@ -2654,6 +3046,13 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
                                BRepAdaptor_Surface(TopoDS.Face(fk)).GetType() == GeomAbs_Cone):
                 andere = True
         rund = (None, round(2 * radien.pop(), 2)) if len(radien) == 1 and not andere and gleiche_achse(alle) else None
+        if rund:
+            # nur ein Teil des Kreises (Ausschnitt Ø24 über den Schlitz der Halfenschiene, je Lippe ein Bogen,
+            # Supportpaket 03.12.2026): keine Bohrung, sondern Ausschnitt mit den echten Kanten (Mitte der Bohrung
+            # läge im Schlitz, das Hüllmaß der Kanten nicht)
+            e_ = max(bb_ausdehnung(kanten))
+            if e_ < 0.9 * rund[1]:
+                rund = None
         if not durch:
             m["art"] = "G"
             t.gravur += laenge
@@ -2748,6 +3147,8 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
             e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))
     kopf[0]["querschnitt"] = querschnitt        # Umriss von Ende A aus (x, y um die Mitte), zu "querlage" der Konturen
+    _dicken_setzen(t, kopf, liste, s_aussen, s_aussen,
+                   lambda d: (d["querlage"]["x"] + qcx, d["querlage"]["y"] + qcy) if d.get("querlage") else None)
     t.konturen_liste = kopf + sorted(liste, key=lambda d: d["z"])
     _enden_sicherheit(t, kopf)
     t.bohrungen = dict(sorted(bohrungen.items()))
@@ -2821,10 +3222,24 @@ ENDE_A_SCHWERPUNKT = 1e-6   # Anteil der Länge: Schwerpunkt gilt als mittig (ei
 ENDE_WAND = 0.5         # Längsfläche über mehr als diesen Anteil der Länge: ihre Trägerfläche ist eine Wand
 
 
+_WERTUNG_ZULETZT = []      # [(lok, zmin, zmax, Ergebnis)]: Wendeprüfung und Endprüfung werten dasselbe lok
+
+
 def ende_a_wertung(lok, zmin, zmax):
     """Wertung der beiden Enden im Rohrsystem lok (Z = Achse, Ende A bei zmin): ((Klasse, Fläche) A, (…) B).
     Endmerkmal = zusammenhängende Flächen ab dem Ende, ohne Wände (Längsflächen über mehr als KURZ der Länge); eine
-    Bohrung nahe dem Ende hängt nicht daran und zählt nicht."""
+    Bohrung nahe dem Ende hängt nicht daran und zählt nicht. Dasselbe lok (gleiches Objekt, gleiche Grenzen) wird nur
+    einmal gewertet: mit Ende A = geometrie rechnete die Messung die Wertung zweimal (Wenden und Endprüfung)."""
+    for l_, a_, b_, erg in _WERTUNG_ZULETZT:
+        if l_ is lok and a_ == zmin and b_ == zmax:
+            ZAEHLER["ablage_treffer"] = ZAEHLER.get("ablage_treffer", 0) + 1
+            return erg
+    erg = _ende_a_wertung(lok, zmin, zmax)
+    _WERTUNG_ZULETZT[:] = [(lok, zmin, zmax, erg)]
+    return erg
+
+
+def _ende_a_wertung(lok, zmin, zmax):
     import step_abwicklungskern as ak
     laenge = max(zmax - zmin, 1e-9)
     z_ = gp_Dir(0, 0, 1)
@@ -3620,6 +4035,8 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören
             e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))
+    _dicken_setzen(t, kopf, liste, s_aussen, s_aussen + s_innen,
+                   lambda d: abw.punkt(d["u"])[1:] if d.get("u") is not None else None)
     t.konturen_liste = kopf + sorted(liste, key=lambda d: (d["z"] is None, d["z"] or 0, d["winkel"] or 0))
     _enden_sicherheit(t, kopf)
     # für die Anbauteile (_anbau_beschreiben): Abwicklung und Außenkontur im System ab Ende A (XY wie lok, z − zmin)
@@ -4754,6 +5171,22 @@ def _rohrmass(g):
     return all(abs(v - round(v)) <= ROHR_GANZ_TOL for v in (g.abm_a, g.abm_b))
 
 
+def _halfenschiene(t, werte):
+    """C-Profil mit dicken, schrägen Lippen in den Maßen einer Halfenschiene (normprofile.halfenschiene): Normprofil
+    'Halfenschiene 40/22', kein offen gezeichnetes Rechteckrohr (Patrick 03.12.2026). Die ungleiche Wand gehört zur
+    Schiene (Lippen dicker als Steg und Flansche): Wandstärke = Steg, sicher."""
+    lippe = next((float(m.group(1)) for h in t.hinweise for m in [re.match(r"Abkantung ([0-9.]+) mm", h)] if m), 0.0)
+    if lippe <= 0 or not werte:
+        return
+    n = normprofile.halfenschiene(t.abm_a, t.abm_b, t.abm_a - 2 * lippe, min(werte), max(werte))
+    if not n:
+        return
+    t.normprofil = n
+    t.hinweise = [h for h in t.hinweise if not h.startswith("Wandstärke nicht einheitlich")]
+    t.hinweise.append(f"{n} erkannt (Ankerschiene, Schlitz {t.abm_a - 2 * lippe:.1f} mm)")
+    t.sicherheit["wandstaerke"] = "sicher"
+
+
 C_SCHLITZ_ROHR = 20.0    # mm: ein C mit Lippen ist nur bis zu diesem Schlitz ein offen gezeichnetes Rohr
 
 
@@ -4768,6 +5201,8 @@ def rohr_grund(t):
         return "Außenmaß keine ganze Zahl (kein Rohrmaß)"
     if any(abs(x - y) > 0.5 for x, y in zip(sorted((t.abm_a, t.abm_b)), sorted((g.abm_a, g.abm_b)))):
         return f"Rohr wäre größer als das Teil ({g.abm_a:g} × {g.abm_b:g} statt {t.abm_a:g} × {t.abm_b:g})"
+    if t.normprofil.startswith(normprofile.HALFEN_NAME):
+        return f"{t.normprofil} (Ankerschiene), kein Rohr"
     if t.profilform == "C-Profil" and (g.offene_seite or {}).get("breite", 0) > C_SCHLITZ_ROHR + 1e-6:
         return f"C mit Lippen, Schlitz über {C_SCHLITZ_ROHR:g} mm"
     return ""
@@ -5067,7 +5502,9 @@ def boolesch(art, a, b, fuzzy=FUZZY):
         op.SetFuzzyValue(fuzzy)
     if BOOLESCH_PARALLEL:
         op.SetRunParallel(True)
+    uhr = time.perf_counter()
     op.Build()
+    _zaehlen("boolesch", time.perf_counter() - uhr)
     return op
 ANBAU_DICKE_MIN = 0.05       # mm, mittlere Dicke 2·V/A darunter: Rechenrest der Booleschen Operation, kein Teil
 ANBAU_KONTAKT = 0.05         # mm, ein eigener Körper gilt als aufgesetzt, wenn er das Rohr so nah berührt
@@ -5095,10 +5532,14 @@ def virtuell_ablegen(form, koerper):
         pass
 
 
-def _volumen(shape):
+def _volumen_rechnen(shape):
     p = GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, p)
     return abs(p.Mass())
+
+
+def _volumen(shape):
+    return _gemerkt("V", shape, _volumen_rechnen)
 
 
 def _flaechen_punkte(face):
@@ -5125,7 +5566,9 @@ def _boolesch(art, a, b):
     op.SetArguments(la)
     op.SetTools(lb)
     op.SetFuzzyValue(FUZZY)
+    uhr = time.perf_counter()
     op.Build()
+    _zaehlen("boolesch", time.perf_counter() - uhr)
     return op.Shape() if op.IsDone() else None
 
 
@@ -6762,7 +7205,7 @@ def _zeitlimit_rohr(solid, datei, koerper, grund, fraes=None):
     return t
 
 
-def normteil_laut_name(solid, datei, koerper, name):
+def normteil_laut_name(solid, datei, koerper, name, pfad=""):
     """Sicher erkannte Normteile werden nicht gemessen (Patrick 01.12.2026; Stufe 1 seit 21.11.2026 nur für runde
     Teile): nennt der Bauteilname eine bekannte Norm eines Verbindungselements (zukaufteile.NORMEN, z. B. DIN 933,
     DIN 125, ISO 4032 – keine Rohr-/Blechnorm) oder eine Lagerbezeichnung (6204 ZZ, UCFL204) und ist das Teil
@@ -6770,9 +7213,12 @@ def normteil_laut_name(solid, datei, koerper, name):
     (Maße, Volumen, Netz bleiben), ohne Rohr-, Blech- und Konturmessung – auch Scheiben, Sicherungsringe und
     Lagerteile, die vorher voll gemessen wurden. Das Programm ordnet es wie bisher als sicheres Zukaufteil ein; ist
     die eingebaute Erkennung aus (--normteile-voll), wird es voll gemessen. Sonst None – dann wird wie bisher voll
-    gemessen (unsichere Fälle nie hier)."""
+    gemessen (unsichere Fälle nie hier).
+    Formprüfung (A-2026-007 P1c, Freigabe E2, Befund B03): bei Kategorien runder Teile (Schraube, Stift, Scheibe,
+    Lager …) muss der Körper als Normteil, Dreh- oder Rundteil erkennbar sein, sonst wird er voll gemessen; Ergebnis
+    dann der Hinweis (Text) „… Form passt nicht …“ statt None (eine Platte „DIN 933 M8x20“ ist keine Schraube)."""
     from rohrlaser import zukaufteile
-    grund, _ = zukaufteile.sicher_laut_name(name or "")
+    grund, kat = zukaufteile.sicher_laut_name(name or "", pfad)     # pfad: Baugruppe als Normteil (A-2026-007 P5)
     if not grund:
         return None
     try:
@@ -6794,6 +7240,8 @@ def normteil_laut_name(solid, datei, koerper, name):
             rund = df.rundteil(fl)
         except Exception:  # dann die Hüllmaße des Quaders
             rund = None
+        if rund is None and kat in zukaufteile.FORM_RUND:
+            return f"{grund}, aber {zukaufteile.FORM_PASST_NICHT} ({kat}: kein runder Körper) – voll gemessen, prüfen"
         if rund is not None:
             rund["volumen"] = d.get("volumen")
             rund["fingerabdruck"] = df.fingerabdruck(rund, fl)
@@ -6848,6 +7296,59 @@ def masse_unplausibel(shape, art="Volumenkörper", einheit=""):
             "Einheit der Datei prüfen und neu exportieren")
 
 
+DOPPELFLAECHE_FLAECHEN = 4      # mehr Flächen: nicht geprüft (ein echter Körper hat Volumen)
+DOPPELFLAECHE_HINWEIS = ("Doppelfläche ohne Volumen (deckungsgleiche Flächen, z. B. Rohrende in IGES), "
+                         "nicht messbar")
+
+
+def doppelflaeche(shape, art):
+    """True, wenn ein genähter Körper aus wenigen deckungsgleichen Flächen besteht und kein Volumen hat. Die Bühler-
+    IGES (01.12.2026) enthielt 96 Ringflächen an Rohrenden doppelt: zu einer geschlossenen Schale genäht, aber ohne
+    Volumen; jede kostete 2-3 s Messung ohne Ergebnis. Solche Körper bleiben in der Liste, werden aber nicht
+    gemessen."""
+    if art != "aus Flächenmodell genäht" or not hasattr(shape, "ShapeType"):
+        return False
+    flaechen = _liste(shape, TopAbs_FACE)
+    if not flaechen or len(flaechen) > DOPPELFLAECHE_FLAECHEN:
+        return False
+    p = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, p)
+    return abs(p.Mass()) <= 1e-6 * max(_flaeche(shape), 1.0) ** 1.5
+
+
+GEWINDEFLAECHE = "Gewindedarstellung"      # wie rohrlaser.step.GEWINDEFLAECHE
+GEWINDE_LAENGE_MAX = 3.0                    # Gewindelänge höchstens so viel × Ø
+
+
+def gewindeflaeche(shape):
+    """Offene Fläche aus höchstens 4 Zylinderflächen gleicher Achse und gleichen Radius bis Ø60, höchstens
+    GEWINDE_LAENGE_MAX × Ø lang (dargestelltes Gewinde in einer Mutter oder Bohrung): (Durchmesser, Länge längs der
+    Achse) oder None. Ein langer Mantel (Außenfläche eines Rohrs als Flächenmodell) bleibt „nicht messbar“."""
+    try:
+        flaechen = _liste(shape, TopAbs_FACE)
+        if not flaechen or len(flaechen) > 4:
+            return None
+        zyl = [_zylinder(f) for f in flaechen]
+        if any(z is None for z in zyl) or not gleiche_achse(zyl):
+            return None
+        r = {round(z.Radius(), 2) for z in zyl}
+        if len(r) != 1 or not 0 < next(iter(r)) <= 30:
+            return None
+        ach = zyl[0].Axis()
+        dx, dy, dz = ach.Direction().X(), ach.Direction().Y(), ach.Direction().Z()
+        ox, oy, oz = ach.Location().X(), ach.Location().Y(), ach.Location().Z()
+        werte = []
+        for f in flaechen:
+            for v in _liste(f, TopAbs_VERTEX):
+                p = BRep_Tool.Pnt_s(TopoDS.Vertex(v))
+                werte.append((p.X() - ox) * dx + (p.Y() - oy) * dy + (p.Z() - oz) * dz)
+        h = (max(werte) - min(werte)) if werte else 0.0
+        d = 2 * next(iter(r))
+        return (d, h) if 0 < h <= GEWINDE_LAENGE_MAX * d else None     # langer Mantel: offenes Rohr (I04)
+    except Exception:  # noqa: BLE001 – Erkennung ist Zusatz, sonst bleibt es „nicht messbar“
+        return None
+
+
 def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None):
     """Körper i (ab 1) einer gelesenen Datei messen: Teil mit Importdaten, Bauteilname und Rohnetz, wenn nicht
     messbar. Das Teil lässt sich zwischen Prozessen übergeben (ohne _rahmen, siehe teil_uebergeben)."""
@@ -6867,12 +7368,23 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         if t is None:
             t = Teil(datei=gel.name, koerper=i)
             t.hinweise.append(f"nicht gemessen: {auslassen[i]}")
+    elif art == "Flächenmodell offen" and gewindeflaeche(k):
+        # Gewindedarstellung (Zylinderfläche ohne Volumen in Mutter oder Bohrung, Supportpaket 03.12.2026:
+        # A751_1241_5 8 × M8 in Muttern, A751_1203_5 M16 im Blech): kein Teil, nur gemeldet
+        d, h = gewindeflaeche(k)
+        t = Teil(datei=gel.name, koerper=i)
+        t.profilform, t.abm_a, t.laenge = GEWINDEFLAECHE, round(d, 2), round(h, 2)
+        t.hinweise.append(f"Gewindedarstellung Ø{d:.1f} × {h:.1f} mm (Fläche ohne Volumen in einer Mutter oder "
+                          "Bohrung): kein Teil")
     elif art == "Flächenmodell offen":
         t = Teil(datei=gel.name, koerper=i)
         t.hinweise.append("Flächenmodell nicht geschlossen, nicht messbar")
     elif gross:
         t = Teil(datei=gel.name, koerper=i)
         t.hinweise.append(gross)
+    elif doppelflaeche(k, art):
+        t = Teil(datei=gel.name, koerper=i)
+        t.hinweise.append(DOPPELFLAECHE_HINWEIS)
     elif nur_netz(k):
         # Netz ohne exakte Flächen (tesselliertes STEP, AP242): nichts zu messen; die Prüfungen mit OpenCascade
         # stürzten an solchen Flächen ab (Speicherzugriff), daher hier Schluss (K3, 30.11.2026)
@@ -6888,9 +7400,12 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         return t
     else:
         try:
-            t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, info["bauteile"].get(i, ("",))[0])
-            if t is None:
+            t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, *(tuple(info["bauteile"].get(i, ("", "")))[:2]))
+            form = t if isinstance(t, str) else ""      # Name nennt ein Normteil, die Form passt nicht (E2)
+            if t is None or form:
                 t = analysiere(k, gel.name, i, netz, flach_bis, gel.info.get("aus_programm", False))
+            if form:
+                t.hinweise.append(form)
         except Exception as e:  # Messung dieses Körpers gescheitert: melden, andere Körper weiter messen
             t = Teil(datei=gel.name, koerper=i)
             t.hinweise.append(f"Messung fehlgeschlagen: {e or type(e).__name__}")
@@ -6907,11 +7422,11 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         _rohnetz(t, k)
     if t.alternative is not None:       # Importdaten gelten für beide Arten
         for n in ("einheit", "meldungen", "koerperart", "gueltig", "volumen", "oberflaeche", "n_flaechen",
-                  "n_kanten", "huelle", "bauteil", "pfad", "knoten", "struktur"):
+                  "n_kanten", "huelle", "kennung", "bauteil", "pfad", "knoten", "struktur"):
             setattr(t.alternative, n, getattr(t, n))
     for a in (t.arten or {}).values():  # ebenso für die übrigen Arten (step_arten)
         for n in ("einheit", "meldungen", "koerperart", "gueltig", "volumen", "oberflaeche", "n_flaechen",
-                  "n_kanten", "huelle", "bauteil", "pfad", "knoten", "struktur"):
+                  "n_kanten", "huelle", "kennung", "bauteil", "pfad", "knoten", "struktur"):
             setattr(a, n, getattr(t, n))
     t._rohr = getattr(t, "_rahmen", None) is not None       # Hohlprofil mit Abwicklung (Anbauteile)
     return t
@@ -7133,7 +7648,19 @@ def _datei_pruefung(gel, out):
                 q["status"] = "unsicher"
             if geo["hinweis"] not in t.hinweise:
                 t.hinweise.append(geo["hinweis"])
+    profil = gel.info.get("pruefprofil")
+    for t in out:      # Prüfumfang je Körper (C-2026-002 Paket 1): Status bleibt, Einschränkungen daneben
+        q = t.qualitaet
+        if q is None:
+            continue
+        netz = bool(geo.get("netzbegrenzt")) or t.koerperart == NUR_NETZ or q.get("eingelesen") == NUR_NETZ
+        umfang, liste = step_qualitaet.pruefumfang(q, profil, netz)    # je Körper: Netzkörper auch in Mischdateien
+        hk = step_qualitaet.herkunft(q, gel.info.get("kopf"), profil, gel.info.get("heilung"),
+                                     gel.info.get("naehen"), len(gel.koerper) == 1)     # Paket 2: Herkunft
+        t.qualitaet = dict(q, pruefumfang=umfang, einschraenkungen=liste, herkunft=hk)
     zus = step_qualitaet.datei_zusammenfassung(gel.info.get("kopf"), [t.qualitaet for t in out])
+    if profil:
+        zus = dict(zus, pruefprofil=profil)
     try:        # Kanten laut Datei gegen gelesene Kanten (step_kantenkatalog, K1): nur gemeldet
         import step_kantenkatalog
         zus = dict(zus, kantenzahl=step_kantenkatalog.datei_vergleich(
@@ -7270,6 +7797,8 @@ def analysiere_datei(pfad, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None,
     uhr = time.monotonic()
     import step_abwicklungskern as ak
     n_prot = len(ak.PROTOKOLL)
+    _EIGENSCHAFTEN.clear()
+    ZAEHLER.clear()
     for i in range(1, n + 1):
         if i in gel.gleich and i not in auslassen:
             continue
@@ -7280,6 +7809,7 @@ def analysiere_datei(pfad, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None,
         teile[i] = koerper_messen(gel, i, netz, flach_bis, auslassen)
     ph = gel.info.setdefault("phasen", {})      # Dauer je Schritt (Benchmark, Master-Auftrag 21.11.2026)
     ph.update(messen_s=time.monotonic() - uhr, gemessen=len(teile))
+    ph["zaehler"] = {k: round(v, 3) if isinstance(v, float) else v for k, v in ZAEHLER.items()}
     if ak.MODUS != "aus":           # Abwicklungskern: Methode je Profilmessung (Tempo-Protokoll, Support-Paket)
         ph["abwicklungskern"] = ak.zusammenfassen(ak.PROTOKOLL[n_prot:])
         del ak.PROTOKOLL[:-ak.PROTOKOLL_MAX]        # langer Lauf: nur die letzten Einträge behalten

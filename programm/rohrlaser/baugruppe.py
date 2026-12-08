@@ -31,6 +31,7 @@ Stundensatz, gibt es keine Zeit bzw. keine Kosten und eine Warnung.
 import copy
 import json
 import math
+import re
 import uuid
 
 from .angebot import ist_baugruppe
@@ -48,6 +49,22 @@ STAMM_FELDER = (("kundenartikel", "Kundenartikelnummer"), ("zeichnung", "Zeichnu
                 # Plan 28.10.2026, Schritt 3: Serieneffekt (leer = aus) und Rüsten je Los (leer = ein Los je Auftrag)
                 ("serie", "Serieneffekt [% je Verdopplung]"), ("serie_min", "Serieneffekt höchstens bis [% der Zeit]"),
                 ("los", "Losgröße zum Rüsten [Stück]"))
+# Oberfläche strukturiert (Paket 2, 01.12.2026): Spezifikation (nur Angabe, rechnet nicht) und Beschichtungsfläche
+# (rechnet über bg_mengen.flaeche_regeln für Arbeitsgänge mit Menge aus Oberfläche). Gespeichert in bg['stamm'].
+OB_FELDER = (("ob_verfahren", "Verfahren", "z. B. Pulverbeschichtung, Feuerverzinken, KTL"),
+             ("ob_spez", "Spezifikation / Norm", "z. B. DIN EN ISO 12944 C3, Zeichnungstext"),
+             ("ob_ral", "Farbton / RAL", "z. B. RAL 7016"),
+             ("ob_glanz", "Glanzgrad / Struktur", "z. B. matt, Feinstruktur"),
+             ("ob_schicht", "Schichtdicke [µm]", "z. B. 80"),
+             ("ob_vorbeh", "Vorbehandlung", "z. B. Strahlen SA 2½, Entfetten"),
+             ("ob_nicht", "Nicht beschichten", "Gewinde, Passflächen, Dichtflächen, Kontaktflächen"),
+             ("flaeche_hand", "Beschichtungsfläche von Hand [m² je BG]",
+              "leer = Summe der Einzelteile; ersetzt die Summe für 'Menge aus Oberfläche'"),
+             ("maskier_m2", "Maskierte Fläche [m² je BG]", "wird von der Beschichtungsfläche abgezogen"))
+OB_WAHL = (("flaeche_innen", "Innenflächen der Rohre mitrechnen", "Rohrinnenseite zur Fläche (z. B. Verzinken, "
+            "Strahlen innen): innen = außen − 2π × Wand (rund) bzw. − 8 × Wand (eckig)"),
+           ("flaeche_stirn", "Stirnflächen mitrechnen", "beide Stirnflächen je Rohrlaserteil (2 × Querschnitt)"))
+OB_RECHNEN = ("flaeche_hand", "maskier_m2", "flaeche_innen", "flaeche_stirn")
 SERIE_MIN = 70.0        # Untergrenze des Serieneffekts [% der Zeit für 1 Stück], wenn nichts eingetragen ist
 
 
@@ -874,22 +891,77 @@ def _zt(w, stellen):
 
 
 # ------------------------------------------------------------------ Arbeitsgänge
+def _satz(ag, saetze, feld="satz", feld_id="satz_id"):
+    return ag.get(feld) if _zahl(ag.get(feld)) else saetze.get(ag.get(feld_id)) if ag.get(feld_id) else None
+
+
 def arbeitsgang_rechnen(ag, saetze):
     """Kosten eines Arbeitsgangs je Stück seines Knotens (laufend) und einmal je Auftrag (vor Umlage):
-    dict(satz, laufend_min, laufend, einmal_min, einmal, umlage_faktor, fremd, fehlt)."""
-    satz = ag.get("satz") if _zahl(ag.get("satz")) else saetze.get(ag.get("satz_id")) if ag.get("satz_id") else None
+    dict(satz, laufend_min, laufend, einmal_min, einmal, umlage_faktor, fremd, fehlt, ...).
+
+    Ausbau 01.12.2026 (Pakete 2 und 3, alle Felder leer = wie bisher):
+      laufend_min = Zeit je Einheit × Menge + Aufspannungen × Zeit je Aufspannung + Prüf-/Messzeit
+      laufend     = laufend_min / 60 × (Stundensatz + Personalsatz × Bedienanteil %) + Kosten je Einheit × Menge
+                    + Werkzeug/Verbrauch je Stück + Maskierstellen × € je Stelle
+      einmal      = Rüstzeit / 60 × (Stundensatz + Personalsatz) + Einmalbetrag (Programm, Vorrichtung, Gestell …)
+    Personalsatz nur, wenn der Maschinensatz den Bediener nicht enthält (sonst doppelt); Mindestbetrag und Transport je
+    Los rechnet rechnen() (brauchen Anzahl und Lose)."""
+    satz = _satz(ag, saetze)
+    personal = _satz(ag, saetze, "personal_satz", "personal_satz_id")
+    bedien = (_n(ag.get("bedien_pct")) if _zahl(ag.get("bedien_pct")) else 100.0) / 100
     menge = _n(ag.get("menge")) if _zahl(ag.get("menge")) else 1
-    laufend_min = _n(ag.get("zeit_min")) * menge
+    spann_min = _n(ag.get("aufspannungen")) * _n(ag.get("spann_min"))
+    laufend_min = _n(ag.get("zeit_min")) * menge + spann_min + _n(ag.get("pruef_min"))
     einmal_min = _n(ag.get("ruest_min"))
     umlage = ag.get("umlage") or UMLAGE_AUFTRAG
     f = {UMLAGE_WIEDER: 0.0, UMLAGE_ANTEILIG: _n(ag.get("anteil")) / 100}.get(umlage, 1.0)
     fehlt = None
     if (laufend_min or einmal_min) and not _zahl(satz):
         fehlt = f"Stundensatz fehlt ({ag.get('name') or 'Arbeitsgang'})"
-    return dict(satz=satz, laufend_min=laufend_min,
-                laufend=laufend_min / 60 * _n(satz) + _n(ag.get("kosten_einheit")) * menge,
-                einmal_min=einmal_min, einmal=einmal_min / 60 * _n(satz) + _n(ag.get("einmal_eur")),
-                umlage=umlage, umlage_faktor=f, fremd=bool(ag.get("fremd")), fehlt=fehlt)
+    satz_lauf = _n(satz) + _n(personal) * bedien
+    satz_ruest = _n(satz) + _n(personal)
+    stueck_eur = _n(ag.get("werkzeug_eur")) + _n(ag.get("maskier_stk")) * _n(ag.get("maskier_eur"))
+    out = dict(satz=satz, laufend_min=laufend_min,
+               laufend=laufend_min / 60 * satz_lauf + _n(ag.get("kosten_einheit")) * menge + stueck_eur,
+               einmal_min=einmal_min, einmal=einmal_min / 60 * satz_ruest + _n(ag.get("einmal_eur")),
+               umlage=umlage, umlage_faktor=f, fremd=bool(ag.get("fremd")), fehlt=fehlt)
+    if personal is not None:
+        out.update(personal=personal, satz_lauf=satz_lauf, satz_ruest=satz_ruest)
+    return out
+
+
+def rechenweg_ag(ag, r, menge_text=""):
+    """Rechenweg eines Arbeitsgangs als Text (Transparenz je Arbeitsgang): Menge und Herkunft, Zeiten, Satz bzw.
+    Preis je Einheit, Zuschläge je Los."""
+    z = lambda w: _zt(w, 2)     # noqa: E731
+    teile = []
+    menge = _n(ag.get("menge")) if _zahl(ag.get("menge")) else 1
+    if menge_text:
+        teile.append(menge_text)
+    if _n(ag.get("zeit_min")):
+        teile.append(f"{z(ag['zeit_min'])} min × {z(menge)}")
+    if _n(ag.get("aufspannungen")) and _n(ag.get("spann_min")):
+        teile.append(f"{z(ag['aufspannungen'])} Aufspannungen × {z(ag['spann_min'])} min")
+    if _n(ag.get("pruef_min")):
+        teile.append(f"Prüfen/Messen {z(ag['pruef_min'])} min")
+    if r.get("laufend_min"):
+        satz = f"{z(r.get('satz'))} €/h" + (f" + Personal {z(r['personal'])} €/h × {z(_n(ag.get('bedien_pct')) or 100)} %"
+                                            if r.get("personal") is not None else "")
+        teile.append(f"= {z(r['laufend_min'])} min × {satz}")
+    if _n(ag.get("kosten_einheit")):
+        teile.append(f"{z(menge)} × {z(ag['kosten_einheit'])} € je Einheit")
+    if _n(ag.get("werkzeug_eur")):
+        teile.append(f"Werkzeug/Verbrauch {z(ag['werkzeug_eur'])} €")
+    if _n(ag.get("maskier_stk")):
+        teile.append(f"Maskieren {z(ag['maskier_stk'])} × {z(ag.get('maskier_eur'))} €")
+    teile.append(f"= {z(r['laufend'])} € je Stück")
+    if r.get("einmal"):
+        teile.append(f"einmalig {z(r['einmal'])} € ({r['umlage']})")
+    if r.get("mindest_auf"):
+        teile.append(f"Mindestbetrag {z(ag.get('mindestbetrag'))} € je Los: + {z(r['mindest_auf'])} €")
+    if r.get("transport"):
+        teile.append(f"Transport/Handling {z(r['transport'])} €")
+    return " · ".join(teile)
 
 
 # ------------------------------------------------------------------ Baugruppe rechnen
@@ -942,7 +1014,7 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
     n = n if _zahl(n) and n > 0 else 0
     out = dict(eigen=0.0, fremd=0.0, einmal=0.0, einmal_fremd=0.0, einmal_gesamt=0.0, zeit_min=0.0, schweiss_min=0.0, naht_m={},
                zeilen=[], fehler=None, warnungen=[], richtwert=False, wiederverwendbar=0, verbrauch=0.0, serie=1.0,
-               lose=1, serie_text="")
+               lose=1, serie_text="", variante="", inaktiv=[], reihenfolge=[])
     if bg is None:
         out["fehler"] = "Baugruppendaten fehlen"
         return out
@@ -950,6 +1022,16 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
     if sf:
         out["fehler"] = sf
         return out
+    # Fertigungsvariante (bg_prozess, 01.12.2026): nur die Arbeitsgänge der übernommenen Variante; ohne bitgleich
+    from . import bg_prozess
+    bg, var, out["inaktiv"] = bg_prozess.anwenden(bg)
+    out["variante"] = var["name"] if var else ""
+    if var and not var.get("ob", True):          # Verputzen je Variante (01.12.2026)
+        from . import bg_auto
+        bg, t = bg_auto.ohne_oberflaeche(bg, tabellen)
+        if t:
+            out["variante_text"] = t
+    out["reihenfolge"] = [x["text"] for x in bg_prozess.reihenfolge_pruefen(bg)]
     km = knoten_map(bg)
     s, out["serie_text"] = serie_faktor(bg, n)
     n_lose = lose(bg, n)
@@ -995,26 +1077,61 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
         if f is None:
             out["warnungen"].append(f"{ag.get('name') or 'Arbeitsgang'}: Unterbaugruppe fehlt")
             continue
+        # Automatik je Arbeitsgang (01.12.2026): ohne eigene Werte rechnet er mit den automatischen Werten
+        from . import bg_auto
+        ag, auto = bg_auto.anwenden(ag, bg, tabellen, saetze, mengen)
+        if auto and not auto["hand"]:
+            out["richtwert"] |= bool(auto["richtwert"] and auto["werte"])
+        bezug_text = ""
         if mengen is not None and ag.get("bezug"):
             from . import bg_mengen
             wert, grund = bg_mengen.menge(ag, mengen.get(ag.get("knoten") or ""))
             if wert is not None:
                 ag = dict(ag, menge=wert)
+                bezug_text = grund or ""
             elif grund:         # Menge unbekannt: nicht als 1 oder alten Wert rechnen (nichts erfinden)
                 out["warnungen"].append(f"{ag.get('name') or 'Arbeitsgang'}: Menge aus {grund}")
                 ag = dict(ag, menge=0)
         r = arbeitsgang_rechnen(ag, saetze)
+        if not r["fehlt"] and not (r["laufend"] or r["einmal"]) and (r["fremd"] or bg_prozess.gruppe(ag) in PREIS_PFLICHT
+                                                                    or (auto and auto["fehlt"] and not auto["hand"])) \
+                and not (ag.get("bezug") and mengen is not None and not _n(ag.get("menge"))):
+            r = dict(r, fehlt=f"{ag.get('name') or 'Arbeitsgang'}: Zeit bzw. Preis fehlt (nicht mit 0 € gerechnet)"
+                     + (f", automatisch: {auto['fehlt']}" if auto and auto["fehlt"] else ""))
         if s != 1.0 and not r["fremd"]:
             r = dict(r, laufend_min=r["laufend_min"] * s,
-                     laufend=r["laufend"] - r["laufend_min"] * (1 - s) / 60 * _n(r["satz"]))
+                     laufend=r["laufend"] - r["laufend_min"] * (1 - s) / 60 * _n(r.get("satz_lauf", r["satz"])))
         if n_lose > 1 and r["einmal_min"]:
-            r = dict(r, einmal=r["einmal"] + r["einmal_min"] * (n_lose - 1) / 60 * _n(r["satz"]),
+            r = dict(r, einmal=r["einmal"] + r["einmal_min"] * (n_lose - 1) / 60 * _n(r.get("satz_ruest", r["satz"])),
                      einmal_min=r["einmal_min"] * n_lose)
         if r["fehlt"]:
             out["warnungen"].append(r["fehlt"])
         if r["umlage"] == UMLAGE_WIEDER and r["einmal"]:
             out["wiederverwendbar"] += 1
         einmal = r["einmal"] * r["umlage_faktor"]
+        # Mindestbetrag (Untergrenze je Los, nicht zusätzlich) und Transport/Handling je Los (01.12.2026, Paket 2)
+        extra = 0.0
+        if _n(ag.get("mindestbetrag")) and n:
+            je_los = r["laufend"] * f * n / n_lose
+            auf = max(0.0, _n(ag["mindestbetrag"]) - je_los) * n_lose
+            if auf:
+                r = dict(r, mindest_auf=auf)
+                extra += auf
+        if _n(ag.get("transport_eur")):
+            r = dict(r, transport=_n(ag["transport_eur"]) * n_lose)
+            extra += r["transport"]
+        einmal += extra
+        st_text = preis_stand_text(ag)
+        if st_text and "abgelaufen" in st_text:
+            out["warnungen"].append(f"{ag.get('name') or 'Arbeitsgang'}: {st_text}")
+        r = dict(r, rechenweg=rechenweg_ag(ag, r, bezug_text), preis_stand=st_text)
+        if auto:
+            r["auto"] = dict(text=auto["text"], fehlt=auto["fehlt"], hand=auto["hand"], richtwert=auto["richtwert"],
+                             herkunft=bg_auto.herkunft(ag, auto))
+            if not auto["hand"] and auto["text"]:
+                r["rechenweg"] = f"automatisch: {auto['text']}; " + r["rechenweg"]
+                if auto["richtwert"]:
+                    r["richtwert"] = True
         out["einmal_gesamt"] += einmal
         je = r["laufend"] * f + (einmal / n if n else 0.0)
         out["zeit_min"] += r["laufend_min"] * f + (r["einmal_min"] * r["umlage_faktor"] / n if n else 0.0)
@@ -1024,10 +1141,11 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
         out["fremd" if r["fremd"] else "eigen"] += je
         if not r["fremd"] and (r["laufend_min"] or r["einmal_min"]):
             posten.append(dict(zeile=len(out["zeilen"]), bereich=bg_vorgabe.bereich(ag, fein),
-                               stueck_min=r["laufend_min"] * f, stueck_eur=r["laufend_min"] * f / 60 * _n(r["satz"]),
+                               stueck_min=r["laufend_min"] * f,
+                               stueck_eur=r["laufend_min"] * f / 60 * _n(r.get("satz_lauf", r["satz"])),
                                ruest_min=r["einmal_min"] * r["umlage_faktor"],
-                               ruest_eur=r["einmal_min"] / 60 * _n(r["satz"]) * r["umlage_faktor"],
-                               satz_id=ag.get("satz_id"), satz=r["satz"]))
+                               ruest_eur=r["einmal_min"] / 60 * _n(r.get("satz_ruest", r["satz"])) * r["umlage_faktor"],
+                               satz_id=ag.get("satz_id"), satz=r.get("satz_lauf", r["satz"])))
         out["zeilen"].append(dict(art="Arbeitsgang", id=ag.get("id"), name=ag.get("name") or "Arbeitsgang",
                                   knoten=kname(ag.get("knoten")), faktor=f, zeit_min=r["laufend_min"] * f,
                                   kosten=r["laufend"] * f, einmal=einmal, fremd=r["fremd"], werte=r,
@@ -1036,6 +1154,40 @@ def rechnen(p, tabellen, saetze, anzahl=None, mengen=None, ohne_hand=False):
     return bg_vorgabe.anwenden(out, posten, bg, saetze, n, ohne_hand)
 
 
+PREIS_QUELLEN = ("Richtwert", "Angebot", "Ist-Wert", "von Hand")      # Herkunft eines Preises/einer Zeit (Paket 2)
+
+
+def _datum(t):
+    import datetime
+    try:
+        return datetime.datetime.strptime(str(t).strip(), "%d.%m.%Y").date()
+    except (TypeError, ValueError):
+        return None
+
+
+def preis_stand_text(ag, heute=None):
+    """Herkunft und Stand des Preises eines Arbeitsgangs als Text ('' ohne Angaben): 'Angebot Lieferant A vom
+    01.12.2026, gültig bis 31.12.2026' bzw. '… abgelaufen am …'."""
+    import datetime
+    q, lf = ag.get("preis_quelle"), str(ag.get("lieferant") or "").strip()
+    dat, bis = str(ag.get("preis_datum") or "").strip(), str(ag.get("preis_gueltig_bis") or "").strip()
+    if not (q or lf or dat or bis):
+        return ""
+    t = " ".join(x for x in (q or "Preis", lf, str(ag.get("angebot_nr") or "").strip()) if x)
+    if dat:
+        t += f" vom {dat}"
+    b = _datum(bis)
+    if b is not None and b < (heute or datetime.date.today()):
+        t += f", abgelaufen am {bis}"
+    elif bis:
+        t += f", gültig bis {bis}"
+    if ag.get("lieferzeit_tage"):
+        t += f", Lieferzeit {_text(ag['lieferzeit_tage'])} Tage"
+    return t
+
+
+# Arbeitsgänge dieser Prozessgruppen brauchen eine Zeit oder einen Preis; ohne beides Warnung statt stiller 0 €
+PREIS_PFLICHT = ("mechanik", "ob_vor", "oberflaeche")
 KOSTENTEILE = ("Schweißen", "Arbeitsgänge", "Einmalkosten (umgelegt)", "Fremdleistung", "Schweißzusatz und Gas")
 
 
@@ -1125,6 +1277,10 @@ def status(p, w, positionen=None):
         doppelt = doppelt_schweissen(p, positionen)
         if doppelt:
             return "WARNUNG: " + doppelt
+        from . import bg_prozess
+        doppelt = bg_prozess.doppelt(bg, positionen, (w or {}).get("bg_tabellen") or {})
+        if doppelt:
+            return "WARNUNG: " + doppelt
     spalt = spalt_zu_gross(bg) or nicht_erreichbar(bg)
     if spalt:
         return "WARNUNG: " + spalt
@@ -1186,7 +1342,27 @@ def zeile_angebot(p):
     for n in ("werkstoff", "oberflaeche", "beschreibung"):
         if str(st.get(n) or "").strip():
             zeilen.append(str(st[n]).strip())
+    zeilen += ausfuehrung_zeilen(bg)
     return "\n".join(zeilen)
+
+
+def ausfuehrung_zeilen(bg):
+    """Kundentext der übernommenen Fertigungsvariante (Patrick 01.12.2026): 'Ausführung: geschweißt + Oberfläche' und,
+    wenn die Variante eine Oberfläche hat, die Oberflächenangaben aus den Stammdaten in einer Zeile. Ohne Variante
+    leer (Angebotstext wie bisher)."""
+    from . import bg_prozess
+    v = bg_prozess.gewaehlt(bg)
+    if not v:
+        return []
+    out = ["Ausführung: " + re.sub(r"^[A-D] – ", "", v["name"])]
+    st = (bg or {}).get("stamm") or {}
+    if v.get("ob", True):
+        ob = [str(st.get(n) or "").strip() for n in ("ob_verfahren", "ob_ral", "ob_glanz", "ob_spez")]
+        if st.get("ob_schicht") not in (None, ""):
+            ob.append(f"{st['ob_schicht']} µm")
+        if any(ob):
+            out.append("Oberfläche: " + ", ".join(x for x in ob if x))
+    return out
 
 
 def stamm_wahl(p, n):
@@ -1202,6 +1378,7 @@ def text_angebot(p):
     zeilen = ["Schweißen und Fertigung der Baugruppe"]
     if st.get("zeichnung"):
         zeilen.append(f"Zeichnung {st['zeichnung']}" + (f" Rev. {st['revision']}" if st.get("revision") else ""))
+    zeilen += ausfuehrung_zeilen(bg)
     return "\n".join(zeilen)
 
 

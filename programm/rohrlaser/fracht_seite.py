@@ -234,10 +234,29 @@ class RechnerSeite(QWidget):
         self.vergleich.setTextFormat(Qt.RichText)
         self.packliste_ansicht = PacklisteAnsicht()
         pl.addWidget(self.vergleich)
+        # Packplan (A-2026-003, Patrick 03.12.2026): Packung von Hand als gespeichertes Ergebnis statt Rezept
+        pp = QHBoxLayout()
+        self.packplan_status = QLabel()
+        self.packplan_status.setWordWrap(True)
+        self.packplan_status.setTextFormat(Qt.RichText)
+        self.packplan_knopf = QPushButton("Packplan bearbeiten …")
+        self.packplan_knopf.setToolTip("Packstücke von Hand zusammenstellen: Teile verschieben, Packstücke teilen oder "
+                                       "zusammenführen, Ladungsträger, Maße und Gewicht von Hand, Bündel, Sicherung")
+        self.packplan_weg = QPushButton("Automatisch packen")
+        self.packplan_weg.setToolTip("Packplan von Hand verwerfen; die Fracht rechnet wieder mit dem Vorschlag")
+        pp.addWidget(self.packplan_status, 1)
+        pp.addWidget(self.packplan_knopf)
+        pp.addWidget(self.packplan_weg)
+        pl.addLayout(pp)
         pl.addWidget(self.packliste_ansicht)
         self.packliste_box.hide()
         self.packliste = None
+        self.packplan = None            # gespeicherter Packplan (dict) oder None = automatisch
+        self.packplan_grund = None      # warum ein vorhandener Plan gerade nicht gilt
+        self.packplan_knopf.clicked.connect(lambda: self.packplan_bearbeiten())
+        self.packplan_weg.clicked.connect(self.packplan_verwerfen)
         self.vergleich_liste = []
+        self.guenstiger = None        # D-3: günstigere, nicht gewählte Variante
 
         # Zusatzleistungen (Zuschläge mit Bedingung 'nur wenn gewählt')
         self.leistungen_box = QGroupBox("Zusatzleistungen")
@@ -457,8 +476,17 @@ class RechnerSeite(QWidget):
             preis = fracht.euro(x["gesamt"]) if x["gesamt"] is not None else "kein Tarif"
             lht = ", ".join(f"{t['anzahl']} × {t['lht_id']}" for t in x["lht"]) or "–"
             t = f"{'Paket ' if x.get('paket') else ''}{html.escape(x['bezeichnung'])}: {html.escape(lht)} – {preis}"
-            zeilen.append(f"<b>✓ {t} (günstigste, übernommen)</b>" if i == 0 else t)
+            wahl = "Betriebsstandard" if getattr(self, "guenstiger", None) else "günstigste"
+            zeilen.append(f"<b>✓ {t} ({wahl}, übernommen)</b>" if i == 0 else t)
         kopf = f"{paletten.kurz(self.packliste)}"
+        if self.packplan_grund:
+            self.packplan_status.setText(f"<span style='color:#B42318'>{html.escape(self.packplan_grund)}</span>")
+        elif self.packliste.get("packplan"):
+            self.packplan_status.setText(f"<b>{html.escape(self.packliste.get('packplan_text') or 'Packplan')}</b>"
+                                         " – Fracht, Packmittel und Palettenschein rechnen mit diesem Plan")
+        else:
+            self.packplan_status.setText("Automatischer Packvorschlag")
+        self.packplan_weg.setVisible(self.packplan is not None)
         self.vergleich.setText(f"<b>{html.escape(kopf)}</b>" + (
             "<br>Verglichen (Standard-Ladungsträger, lange Teile auf Langgut; Paket je Kartongröße, wenn alles "
             "hineinpasst):<br>" + "<br>".join(zeilen)
@@ -563,6 +591,7 @@ class RechnerSeite(QWidget):
         self.max_laenge.setText(zahl_als_text(laenge, 0) if laenge else "")
         self._laden = False
         self.ware = (pos, werte)
+        self.packplan, self.packplan_grund = None, None     # anderes Angebot: Packplan gilt nicht mehr
         teile = sum(int(p.get("stueck") or 0) for p, w in zip(pos, werte) if w is not None)
         self.ware_text.setText(f"Angebot {kopf.get('nummer') or ''}: {zahl_als_text(teile, 0)} Teile, "
                                f"{zahl_als_text(netto, 1)} kg" + (f"; <span style='color:#B42318'>Gewicht fehlt bei "
@@ -591,17 +620,26 @@ class RechnerSeite(QWidget):
         günstigsten Standard-Ladungsträger (paletten.guenstigste, lange Teile auf Langgut), dazu Packliste und
         Skizze; sonst aus Nettogewicht und längstem Teil."""
         std, lg = self.db.einstellung("fracht_lht_standard"), self.db.einstellung("fracht_lht_langgut")
-        if self.ware is not None:
+        self.guenstiger = None
+        plan_lht = self._packplan_anwenden() if self.ware is not None else None
+        if plan_lht is not None:
+            vorschlag, hinweise = plan_lht, []
+            self._packliste_zeigen()
+        elif self.ware is not None:
             from . import fracht_angebot, paletten
             einst = {n: self.db.einstellung(n) for n in fracht_angebot.PALETTEN_EINST}
             if self.pack_hand:
                 einst["palette_hand"] = self.pack_hand
-            self.vergleich_liste = paletten.guenstigste(*self.ware, self.daten.get("lht", []), std, lg, einst,
-                                                        self._preis_mit, self._preis_paket)
+            # D-3 (Patrick 05.12.2026, C-2026-004 P1): Betriebsstandard vor der günstigsten, wie die Automatik
+            self.vergleich_liste, self.guenstiger = paletten.standard_zuerst(
+                paletten.guenstigste(*self.ware, self.daten.get("lht", []), std, lg, einst, self._preis_mit,
+                                     self._preis_paket), std)
             if self.vergleich_liste:
                 from .fracht_richtwerte import PAKET
                 beste = self.vergleich_liste[0]
                 vorschlag, hinweise, self.packliste = beste["lht"], beste["hinweise"], beste["packliste"]
+                if self.guenstiger:
+                    hinweise = list(hinweise or []) + [paletten.guenstiger_text(self.guenstiger, fracht.euro)]
                 if beste.get("paket") or self.versandart.currentText() == PAKET:     # Paket oder Palette
                     self._laden = True
                     self.versandart.setCurrentText(PAKET if beste.get("paket") else "")
@@ -618,10 +656,70 @@ class RechnerSeite(QWidget):
         self.lht_tabelle.setRowCount(0)
         for e in vorschlag:
             self.lht_neu(e["lht_id"], e["anzahl"], extra={k: e[k] for k in ("rahmen", "brutto_je", "masse", "ladung", "kg_max") if e.get(k)})
+        if self.packplan_grund and plan_lht is None:
+            hinweise = [self.packplan_grund] + list(hinweise or [])
         if hinweise:
             self.f.meldung("; ".join(hinweise), fehler=not vorschlag)
         self.geaendert()
         return vorschlag
+
+    # -------- Packplan (A-2026-003)
+    def _pack_einst(self):
+        from . import fracht_angebot
+        return {n: self.db.einstellung(n) for n in fracht_angebot.PALETTEN_EINST}
+
+    def _packplan_anwenden(self):
+        """Gilt der Packplan für die Ware, setzt er Packliste und Ladungsträger (Rückgabe: LHT-Liste); sonst None und
+        packplan_grund sagt warum (Mengen geändert, Teile offen)."""
+        from . import packplan
+        self.packplan_grund = None
+        if not self.packplan:
+            return None
+        lht_zeilen = self.daten.get("lht", [])
+        plan, x = packplan.wirksam(self.packplan, *self.ware, lht_zeilen, self._pack_einst())
+        if plan is None:
+            self.packplan_grund = x
+            return None
+        self.packliste = packplan.als_packliste(plan, x, *self.ware, lht_zeilen, self._pack_einst())
+        self.packliste["packplan_text"] = packplan.kurztext(plan, x)
+        self.vergleich_liste = []
+        return packplan.lht_liste(plan, x, lht_zeilen)
+
+    def packplan_dialog(self, stumm=False):
+        """Packeditor für die aktuelle Ware (ohne Plan: aus der angezeigten Packliste)."""
+        from . import auftraege, packplan
+        from .packplan_editor import PackplanDialog
+        if self.ware is None:
+            return None
+        lht_zeilen, einst = self.daten.get("lht", []), self._pack_einst()
+        plan = self.packplan
+        if plan is None:
+            if self.packliste is None:
+                self.packvorschlag()
+            plan = packplan.aus_packliste(self.packliste or {}, *self.ware, einst, lht_zeilen)
+        return PackplanDialog(self, plan, self.ware, lht_zeilen, einst, self.db.einstellung("fracht_lht_standard"),
+                              self.db.einstellung("fracht_lht_langgut"), auftraege.benutzer(self.db)[0],
+                              preis=self._preis_mit, stumm=stumm)
+
+    def packplan_setzen(self, plan):
+        """Packplan übernehmen (None = wieder automatisch); das alte Rezept von Hand entfällt damit."""
+        from . import packplan
+        self.packplan = packplan.lesen(plan) if plan else None
+        if self.packplan is not None:
+            self.pack_hand = {}
+        self.packvorschlag()
+        if self.rechts_reiter.currentIndex() == 3:
+            self.pack_ansicht.setzen(self.packliste, self.pack_hand)
+
+    def packplan_bearbeiten(self):
+        dlg = self.packplan_dialog()
+        if dlg is not None and dlg.exec() == QDialog.Accepted:
+            self.packplan_setzen(dlg.plan)
+
+    def packplan_verwerfen(self):
+        if self.packplan is not None and QMessageBox.question(
+                self, "Packplan", "Packplan von Hand verwerfen und wieder automatisch packen?") == QMessageBox.Yes:
+            self.packplan_setzen(None)
 
     def sendung(self):
         kunde = self.kunde.currentText().split(" – ")[0].strip()
@@ -724,6 +822,7 @@ class RechnerSeite(QWidget):
         self.live_knopf.clicked.connect(lambda: self.live_abfragen())
         knoepfe.addWidget(self.uebernehmen_anbieter)
         knoepfe.addWidget(self.live_knopf)
+        self.live_knopf.setVisible(False)       # Live-Preise abgeschaltet (keine Verbindung nach außen, 01.12.2026)
         knoepfe.addStretch(1)
         self.vergleich_hinweis = QLabel("Richtwerte sind keine Anbieterpreise. Tariflücke = noch kein Preis bekannt: "
                                         "Angebot einholen und unter Einstellungen → Fracht → Tarifverwaltung per CSV "
@@ -833,8 +932,7 @@ class RechnerSeite(QWidget):
         else:
             self.empfehlung.setText("<span style='color:#B42318'>" + _e("; ".join(v["hinweise"]) or
                                                                       fracht_vergleich.FEHLT) + "</span>")
-        from . import fracht_api
-        self.live_knopf.setEnabled(self.db.einstellung(fracht_api.EINSTELLUNG) == "ja")
+        self.live_knopf.setEnabled(False)      # Live-Preise abgeschaltet (keine Verbindung nach außen, 01.12.2026)
 
     def empfehlung_kopf(self, e):
         """Erste Zeile über der Empfehlung: womit gerechnet (und ins Angebot übernommen) wird; ist die Empfehlung
@@ -996,6 +1094,10 @@ class FrachtDialog(QDialog):
         hand = ((alt or {}).get("paletten") or {}).get("palette_hand")
         if isinstance(hand, dict):                  # Packkern 3.0: Änderungen von Hand bleiben erhalten
             r.pack_hand = dict(hand)
+        if (alt or {}).get("packplan"):             # Packplan (A-2026-003) ersetzt das Rezept
+            from . import packplan
+            r.packplan = packplan.lesen(alt["packplan"])
+            r.pack_hand = {}
         if alt and alt.get("sendung"):
             r.setzen(alt["sendung"])
         else:
@@ -1090,10 +1192,13 @@ class FrachtDialog(QDialog):
                          lht_standard=db.einstellung("fracht_lht_standard"),
                          lht_langgut=db.einstellung("fracht_lht_langgut"),
                          paletten=dict({n: db.einstellung(n) for n in fracht_angebot.PALETTEN_EINST},
-                                       **({"palette_hand": self.rechner.pack_hand} if self.rechner.pack_hand else {})),
+                                       **({"palette_hand": self.rechner.pack_hand}
+                                          if self.rechner.pack_hand and not self.rechner.packplan else {})),
                          # Tarifkopie der anderen Versandart (Paket/Palette): jede Staffelmenge nimmt die günstigere
                          alternative=fracht_angebot.alternative(self.rechner.daten, e["eingaben"],
                                                                 db.einstellung("fracht_lht_standard")))
+            if self.rechner.packplan:
+                daten["packplan"] = self.rechner.packplan
             if self.packmittel.isChecked():
                 daten["packmittel_aktiv"] = True
         betrag = e["gesamt"]

@@ -14,7 +14,8 @@ verändert (echtheit.py), gilt dasselbe wie ohne Lizenz.
 
 Gegen eine zurückgestellte Uhr merkt sich das Programm das späteste gesehene Datum (Lizenz/zeit.json und die
 Einstellung lizenz_zuletzt in der Datendatei, es zählt der größere Wert). Die Sperrliste (Widerruf) kommt signiert
-mit dem Update-Check und wird in Lizenz/sperrliste.json gespeichert.
+mit der Update-Datei bzw. aus dem Update-Ordner (kein Internet, 01.12.2026) und wird in Lizenz/sperrliste.json
+gespeichert.
 
 Ohne Qt; alle Prüfungen sind reine Funktionen mit den Parametern jetzt/heute und schluessel, damit sie testbar sind.
 """
@@ -925,7 +926,7 @@ class LizenzStelle:
         """Zustandswechsel ins Lizenzprotokoll (nur wenn sich Stufe, Lizenz, Platz, Module oder Grund ändern)."""
         from . import module
         i = z.inhalt or {}
-        merkmal = "|".join(str(x) for x in (z.stufe, z.hauptadmin, i.get("lizenz_id", ""), i.get("aktivierung_id", ""),
+        merkmal = "|".join(str(x) for x in (z.stufe, z.hauptadmin, z.entwickler, i.get("lizenz_id", ""), i.get("aktivierung_id", ""),
                                             ",".join(i.get("funktionen") or []), z.grund if z.stufe == "lesemodus"
                                             else ""))
         stand = Path(self.ordner) / PROTOKOLL_STAND
@@ -936,8 +937,17 @@ class LizenzStelle:
             return
         if z.hauptadmin:
             text = "Zustand: Hauptadmin angemeldet"
+        elif z.entwickler:      # vorher „gueltig, Lizenz ?“ (Supportpaket 02.12.2026)
+            text = "Zustand: Entwickler-Sitzung, voller Zugriff" + (f" (Lizenz dieser Installation: {z.grund})"
+                                                                    if z.grund else "")
         elif z.stufe == "lesemodus":
             text = f"Zustand: Lesemodus ({z.grund})" if z.durchsetzung else f"Zustand: ohne gültige Lizenz ({z.grund})"
+            try:
+                if self.hauptadmin_noetig():    # Anmeldung folgt gleich: kein echter Lesemodus (Supportpaket 02.12.)
+                    text += " – Hauptadmin-Anmeldung steht aus"
+            except Exception as e:      # noqa: BLE001 – nur Protokolltext
+                from . import protokoll as fehlerprotokoll
+                fehlerprotokoll.warnung(f"Lizenzprotokoll: Hauptadmin-Anmeldung nicht prüfbar ({e})")
         else:
             text = (f"Zustand: {z.stufe}, Lizenz {i.get('lizenz_id', '?')}"
                     + (f", Platz {i['aktivierung_id']}" if i.get("aktivierung_id") else "")
@@ -986,7 +996,7 @@ class LizenzStelle:
         return False
 
     def zeit_abgleich(self, datum):
-        """Datum des Update-Servers als zusätzlicher Zeitstempel (nie zurück). Liegt die Rechneruhr danach mehr als
+        """Datum aus einer signierten Update-Datei (.rlupdate) als zusätzlicher Zeitstempel (nie zurück). Liegt die Rechneruhr danach mehr als
         UHR_TOLERANZ_TAGE davor, meldet die nächste Prüfung „Systemzeit prüfen“. Ergebnis: neuer Zustand."""
         if not datum:
             return self.zustand

@@ -141,9 +141,11 @@ class AusgabeMixin:
         finally:
             shutil.rmtree(zwischen.parent, ignore_errors=True)
 
-    def angebot_daten(self, staffeln=True, zeilen=None):
+    def angebot_daten(self, staffeln=True, zeilen=None, alternativen=True):
         """Inhalt des Angebots mit aktuellen Staffelpreisen (None = abgebrochen); staffeln=False: ohne. zeilen =
-        Kalkulationszeilen einer schon gerechneten Kalkulation (Angebotsakte: eine Rechnung für alle Seiten)."""
+        Kalkulationszeilen einer schon gerechneten Kalkulation (Angebotsakte: eine Rechnung für alle Seiten).
+        alternativen: Alternativpositionen (offen, ausgewählt) unter ihren Hauptpositionen, nie in der Summe
+        (C-2026-007 P5); die Auftragsbestätigung nimmt sie nicht."""
         sp = self.staffelpreise_aktuell() if staffeln else ()
         if sp is None:
             return None
@@ -162,7 +164,20 @@ class AusgabeMixin:
             from . import angebot_mehr
             ang["lieferzeit"] += " " + angebot_mehr.termine_text(t, preise)
         ang["ansprechpartner"] = teilen.mitarbeiter(self.db, self.kopf["bearbeiter"]) if self.kopf.get("bearbeiter") else {}
+        if alternativen:
+            self._alternativen_einfuegen(ang)
         return ang
+
+    def _alternativen_einfuegen(self, ang):
+        """Alternativen mit aktuellem Preis in die Angebotsdaten; im Entwurf werden veraltete neu gerechnet und
+        gespeichert, sonst nur im Speicher (verschickte Fassung bleibt bitgleich)."""
+        from . import alternativen as alt, funktionen
+        if not getattr(self, "alt_kennungen", None) or not funktionen.an("funktion_alternativen", self.db):
+            return 0
+        speichern = not (self.fremd() or self.db.nur_lesen
+                         or (self.db.vorgang(self.id) or "Entwurf") in alt.VERSCHICKT)
+        eintraege = alt.fuer_pdf(self.db, self.id, self.k, self.tabellen, self.einst, speichern=speichern)
+        return alt.pdf_einfuegen(ang, eintraege, self.positionen, self.k, self.kopf, self.einst)
 
     def _pdf_sprache(self, ang):
         """OFFER-015: mit Haken „Angebot auf Englisch“ die Daten des PDFs englisch (englisch.angebot)."""
@@ -185,6 +200,9 @@ class AusgabeMixin:
         ang = self.angebot_daten()
         if ang is None:
             return None
+        if ang.get("alternativen_fehlen"):     # C-2026-007 P5: nie still weglassen
+            self.f.meldung(f"Alternative {', '.join(ang['alternativen_fehlen'])} ohne Preis (Fehler im Rechenlauf): "
+                           "nicht im Angebot. Rechtsklick › Alternativen zeigt den Grund.", fehler=True)
         pfad = self._schreiben("Angebot", self._ziel("Angebot", ".pdf"),
                                lambda p: pdf.angebot_pdf(p, self.kopf, self._pdf_sprache(ang), self.einst), oeffnen,
                                vorschau=True)
@@ -246,17 +264,84 @@ class AusgabeMixin:
         if d.eintrag:
             self.db.versand_merken(self.id, d.eintrag)
             self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand") or []
-            erledigt = anfragen_akten.angebot_gemailt(self.db, self.id, self.kopf.get("nummer") or "",
-                                                      d.eintrag.get("an", ""))
-            if erledigt:            # Paket 5: Anfrage erledigt, Outlook zieht beim nächsten Abruf mit
+            # Versandstatus (02.12.2026): nur vorbereitet, die Anfrage bleibt offen bis zur Bestätigung
+            offen = anfragen_akten.angebot_vorbereitet(self.db, self.id, self.kopf.get("nummer") or "",
+                                                       d.eintrag.get("an", ""), d.eintrag.get("status", ""),
+                                                       d.eintrag.get("kennung", ""))
+            if offen:
                 d.meldung = (d.meldung + " " if d.meldung else "") + \
-                    f"Anfrage {', '.join(erledigt)} ist damit erledigt."
-                s = getattr(self.f, "anfragen_seite", None)
-                if s is not None:
-                    s.neu_laden()
+                    f"Anfrage {', '.join(offen)} wird nach dem bestätigten Versand erledigt."
+            self._versand_anzeigen()
         if d.meldung:
             self.f.meldung(d.meldung)
         return d
+
+    def _versand_anzeigen(self):
+        """Hinweis „Versand bestätigen“ im Kopfband und Anfragen-Seite nach einer Änderung des Versandstatus."""
+        band = getattr(self, "kopfband", None)
+        if band is not None and hasattr(band, "versand_setzen"):
+            band.versand_setzen(self.kopf.get("versand"))
+        s = getattr(self.f, "anfragen_seite", None)
+        if s is not None:
+            s.neu_laden()
+
+    def versand_bestaetigen(self, gesendet=True, kennung=None, frage=None):
+        """Versand der vorbereiteten Angebots-Mail bestätigen (gesendet) oder als nicht gesendet markieren. kennung:
+        Mail-Eintrag (Vorgabe: der neueste offene). frage(eintrag) -> True/False/None ersetzt die Rückfrage (Tests);
+        ohne frage und ohne kennung fragt das Programm. Ergebnis: der geänderte Eintrag oder None."""
+        from . import angebot_mail
+        if self.fremd() or self.db.nur_lesen:
+            self.f.meldung("Versand bestätigen nur für eigene Angebote.", fehler=True)
+            return None
+        offen = angebot_mail.offene((self.db.angebot(self.id) or {}).get("versand"))
+        if not offen:
+            self.f.meldung("Keine Angebots-Mail mit offenem Versandstatus.")
+            return None
+        v = next((x for x in offen if x.get("kennung") == kennung), None) if kennung else offen[-1]
+        if v is None:
+            return None
+        if frage is not None:
+            gesendet = frage(v)
+        elif kennung is None and not self.f.stumm:
+            gesendet = self._versand_frage(v)
+        if gesendet is None:
+            return None
+        neu = angebot_mail.bestaetigen(self.db, self.id, v["kennung"], bool(gesendet), wer=self._wer_kuerzel())
+        if neu is None:
+            return None
+        self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand") or []
+        t = ("Versand bestätigt: " if gesendet else "Als nicht gesendet markiert: ") + angebot_mail.verlauf_text(neu)
+        if gesendet and neu.get("anfragen"):
+            t += f" Anfrage {', '.join(neu['anfragen'])} ist damit erledigt."
+        if gesendet:                    # Einzelangebot einer Stufe: Anfrage des Hauptangebots bleibt offen (E11)
+            from .staffel_einzelangebot import anfrage_hinweis
+            h = anfrage_hinweis(self.kopf)
+            if h:
+                t += " " + h
+        self.f.meldung(t)
+        self._versand_anzeigen()
+        return neu
+
+    def _versand_frage(self, v):
+        from . import angebot_mail
+        box = QMessageBox(self)
+        box.setWindowTitle("Versand bestätigen")
+        box.setText(f"Wurde diese E-Mail in Outlook gesendet?\n\n{angebot_mail.verlauf_text(v)}"
+                    + (f"\nBetreff: {v['betreff']}" if v.get("betreff") else ""))
+        box.setInformativeText("Das Programm sendet nie selbst. Erst nach der Bestätigung zählt das Angebot als per "
+                               "E-Mail verschickt und die Anfrage wird erledigt.")
+        ja = box.addButton("Ja, gesendet", QMessageBox.AcceptRole)
+        nein = box.addButton("Nicht gesendet", QMessageBox.DestructiveRole)
+        box.addButton("Abbrechen", QMessageBox.RejectRole)
+        box.exec()
+        return True if box.clickedButton() is ja else False if box.clickedButton() is nein else None
+
+    def _wer_kuerzel(self):
+        try:
+            from . import anfragen_akten
+            return anfragen_akten.kuerzel(self.db)
+        except Exception:       # noqa: BLE001
+            return ""
 
     def auftragsbestaetigung_pdf(self, abweichung_ok=None):
         """Auftragsbestätigung als PDF (Plan 29.10.2026 1c): Layout und Preise des Angebots (festgeschrieben),
@@ -285,7 +370,7 @@ class AusgabeMixin:
             kopf = self.db.angebot(self.id) or {}
         if not self._vor_ausgabe(weiter="Auftragsbestätigung erstellen"):
             return None
-        ang = self.angebot_daten(staffeln=False)
+        ang = self.angebot_daten(staffeln=False, alternativen=False)
         if ang is None:
             return None
         verschickt = [e for e in kopf.get("versand") or () if isinstance(e, dict) and not e.get("art")
@@ -482,6 +567,12 @@ class AusgabeMixin:
                 bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))
             except Exception:       # nie am PDF scheitern: die Position fehlt dann in der Liste
                 protokoll.warnung("Kalkulations-PDF: Bearbeitungsliste einer Position übersprungen")
+        # Vertrauensstatus der Fracht wie im Angebot: mit Positionen (Gewicht, Maße, Packplan), C-2026-004 P2
+        from . import fracht_angebot
+        from .angebot import aktiv as position_aktiv
+        werte = [rechnen.position_werte(p, self.kopf, self.k, self.tabellen) if position_aktiv(p) else None
+                 for p in self.positionen]
+        summen = dict(summen, fracht_status=fracht_angebot.vertrauen(self.kopf, self.positionen, werte))
         return self._schreiben("Kalkulation", self._ziel("Kalkulation", ".pdf"),
                                lambda p: pdf.kalkulation_pdf(p, self.kopf, zeilen, summen, self.einst, aktuell,
                                                              material, muster, self.k.profile,
@@ -699,18 +790,25 @@ class AusgabeMixin:
         optimieren, 12-m-Vergleich, Materialanfrage), laufen danach (d.nachher, _material_nachher). dialog(d) bedient
         das Fenster statt exec (Tests). Ergebnis: Anzahl geänderter Abmessungen bzw. Werte oder None (nichts zu
         zeigen)."""
+        from . import tempo
         from .meterpreis_dialog import MeterpreisDialog
-        gruppen = rechnen.material_abmessungen(self.kopf, self.positionen, self.ergebnis, self.k, self.tabellen)
+        # Abschnitte für den Zeitwächter (Supportpaket 01.12.2026: einmal 51 s bis das Fenster stand, ohne Hinweis wo)
+        with tempo.abschnitt("Material: Abmessungen rechnen"):
+            gruppen = rechnen.material_abmessungen(self.kopf, self.positionen, self.ergebnis, self.k, self.tabellen)
         if not gruppen:
             self.f.meldung("Material: keine Position mit Profil und Werkstoff im Angebot.", fehler=True)
             return None
         ohne_plan = not self.ergebnis or not self.ergebnis.get("stangen")
-        d = MeterpreisDialog(self, gruppen, self.k, self.kopf,
-                             lambda g: [z["laenge"] for z in rechnen.lieferlaengen(g["profil"], g["werkstoff"], self.k,
-                                                                                   self.tabellen, auto=False)
-                                        if rechnen._n(z.get("laenge")) > 0],
-                             self.einst, veraltet=not ohne_plan and self.stand_optimierung() != "aktuell",
-                             ohne_plan=ohne_plan, seite=self)
+
+        def laengen(g):
+            with tempo.abschnitt("Material: Lieferlängen"):
+                return [z["laenge"] for z in rechnen.lieferlaengen(g["profil"], g["werkstoff"], self.k, self.tabellen,
+                                                                   auto=False) if rechnen._n(z.get("laenge")) > 0]
+        with tempo.abschnitt("Material: Stand der Optimierung"):
+            veraltet = not ohne_plan and self.stand_optimierung() != "aktuell"
+        with tempo.abschnitt("Material: Fenster aufbauen"):
+            d = MeterpreisDialog(self, gruppen, self.k, self.kopf, laengen, self.einst, veraltet=veraltet,
+                                 ohne_plan=ohne_plan, seite=self)
         if not (dialog(d) if dialog else d.exec() == QDialog.Accepted):
             return 0
         n = len(d.aenderungen) + len(d.kopf_aenderungen) + (d.vorgaben is not None)

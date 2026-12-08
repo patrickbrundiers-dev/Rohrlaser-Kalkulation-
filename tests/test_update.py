@@ -82,15 +82,21 @@ assert sorted(plan["neu"]) == ["Rohrlaser-Angebotskalkulation.exe", "_internal/P
 assert plan["weg"] == ["_internal/veraltet.pyd"]
 assert plan["groesse"] < sum(d["groesse"] for d in online["pakete"].values()) / 2, "nur ein Teil wird geladen"
 
-# Geladen wird über die Adresse aus der Dateiliste, bei einem Ordner aus diesem Ordner
-# (nur https und nur von der erwarteten Adresse, Audit H1)
+# Pakete liegen immer neben der Dateiliste (ausgepackte Update-Datei oder Update-Ordner). Eine Adresse in der
+# Dateiliste wird ignoriert, eine Internetadresse als Quelle abgelehnt (nur .rlupdate, 01.12.2026)
 p1 = "p-" + "1" * 40 + ".zip"
-offiziell = dict(l1, adresse=update.ERLAUBTE_ADRESSEN[0] + "update-dateien/")
-assert update.paket_adresse("https://x/aktuell/Update.json", offiziell, p1) == offiziell["adresse"] + p1
-assert update.paket_adresse("https://x/aktuell/Update.json", l2, p1) == "https://x/aktuell/" + p1
-for falsch in (l1, dict(l1, adresse="http://github.com/x/"), dict(l1, adresse="https://github.com.evil/")):
+ort_liste = str(tmp / "pakete2" / update.DATEILISTE)
+assert update.paket_adresse(ort_liste, l1, p1) == str(tmp / "pakete2" / p1), "adresse aus der Liste zählt nicht"
+assert update.paket_adresse(ort_liste, dict(l1, adresse="https://github.com.evil/"), p1) == str(tmp / "pakete2" / p1)
+for falsch in ("https://x/aktuell/Update.json", "http://github.com/x/Update.json", "ftp://h/Update.json"):
     try:
-        update.paket_adresse("https://x/aktuell/Update.json", falsch, p1)
+        update.paket_adresse(falsch, l2, p1)
+        raise AssertionError("Fehler erwartet")
+    except update.UpdateFehler as e:
+        assert "Internetadressen werden nicht unterstützt" in str(e), e
+for name in ("../x.zip", "p-1.zip", "p-" + "1" * 40 + ".exe"):
+    try:
+        update.paket_adresse(ort_liste, l2, name)
         raise AssertionError("Fehler erwartet")
     except update.UpdateFehler:
         pass
@@ -224,11 +230,12 @@ assert meldungen[-1].startswith("WARNUNG"), meldungen
 f.close()
 db.schliessen()
 
-# Adresse: öffentliches Repository (das Programm-Repository ist privat), Workflow veröffentlicht dorthin
-workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "paket.yml").read_text(encoding="utf-8")
-assert f"UPDATE_REPO: {update.UPDATE_REPO}" in workflow, "UPDATE_REPO in paket.yml passt nicht zu update.py"
-assert update.ADRESSE == f"https://github.com/{update.UPDATE_REPO}/releases/download/update-dateien/Update.json"
-assert "Rohrlaser-Kalkulation-" not in update.ADRESSE
+# Keine Internetadresse mehr im Programm: das Update-Modul kennt weder Repository noch Download-Adresse
+for name in ("ADRESSE", "ERLAUBTE_ADRESSEN", "UPDATE_REPO", "systemproxy", "Netzfehler"):
+    assert not hasattr(update, name), name
+quelltext = (Path(__file__).resolve().parent.parent / "programm" / "rohrlaser" / "update.py").read_text(encoding="utf-8")
+for verboten in ("urllib", "http.client", "import ssl", "import socket", "github.com"):
+    assert verboten not in quelltext, verboten
 
 shutil.rmtree(tmp, ignore_errors=True)
-print("OK: Online-Update (Pakete, nur Geändertes laden, Austausch, Zurückstellen, Aufräumen)")
+print("OK: Update aus Datei/Ordner (Pakete, nur Geändertes laden, Austausch, Zurückstellen, Aufräumen)")

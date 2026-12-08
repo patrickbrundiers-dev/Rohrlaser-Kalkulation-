@@ -154,7 +154,7 @@ zeile = next(r for r in range(seite.tabelle.rowCount()) if seite.tabelle.item(r,
 assert "überfällig" in seite.tabelle.item(zeile, 7).text()
 assert "Vormessung" in seite.tabelle.item(zeile, 2).toolTip()
 seite.waehlen(g.nr)
-assert "Vormessung:" in seite.inhalt.toPlainText() and "Antwort überfällig" in seite.kopf.text()
+assert "Vormessung:" in seite.detail_text() and "Antwort überfällig" in seite.kopf_text()
 assert not seite.k_keine.isHidden()
 ok("Seite: zuständiger Bearbeiter, Vormessung im Hintergrund, Ampel rot in der Liste und im Kopf")
 
@@ -163,7 +163,7 @@ for a in news[:2]:
     seite.waehlen(a.nr)
     assert seite.aussortieren("Werbung") is not None
 seite.waehlen(news[2].nr)
-assert "Auch diese aussortieren" in seite.inhalt.toPlainText()
+assert "Auch diese aussortieren" in seite.detail_text()
 assert seite.zaehler[ak.AUSSORTIERT].text().endswith("2")
 seite.ordner_waehlen(ak.AUSSORTIERT)
 assert seite.tabelle.rowCount() == 2 and seite.tabelle.item(0, 7).text() == "Keine Anfrage: Werbung"
@@ -217,10 +217,16 @@ assert d is not None, MELD
 assert d.ergebnis == "outlook" and gesehen["an"] == "einkauf@gestell.example", gesehen
 assert gesehen["betreff"] == "AW: Anfrage Gestell", gesehen
 g = abl3.neu_lesen(g)
-assert g.status == ak.ERLEDIGT and g.stand["versendet"][0]["angebot"] == nummer
-assert "erledigt" in d.meldung
-ok("Kalkulieren verknüpft auch Anfragen aus Outlook; Angebot per E-Mail antwortet auf die Anfrage-Mail und legt die "
-   "Anfrage nach Erledigt")
+# Versandstatus (02.12.2026): nur an Outlook übergeben – Anfrage bleibt offen, Mail als vorbereitet vermerkt
+assert g.status != ak.ERLEDIGT and not g.stand["versendet"] and g.stand["mail_offen"][0]["angebot"] == nummer
+assert "nach dem bestätigten Versand erledigt" in d.meldung, d.meldung
+v = s.versand_bestaetigen(frage=lambda e: True)
+g = abl3.neu_lesen(g)
+assert v["status"] == "bestaetigt" and g.status == ak.ERLEDIGT and g.stand["versendet"][0]["angebot"] == nummer
+assert not g.stand["mail_offen"] and g.stand["versendet"][0]["kennung"] == v["kennung"]
+assert any("erledigt" in t for t in MELD), MELD
+ok("Kalkulieren verknüpft auch Anfragen aus Outlook; Angebot per E-Mail antwortet auf die Anfrage-Mail; erst der "
+   "bestätigte Versand legt die Anfrage nach Erledigt")
 
 d = seite.mitarbeiter_zeigen()
 assert d.windowTitle() == "Auswertung der Anfragen" and d.tabelle.rowCount() >= 1 and d.wochen.rowCount() >= 12

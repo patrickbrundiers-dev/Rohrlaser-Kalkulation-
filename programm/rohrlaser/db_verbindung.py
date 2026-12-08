@@ -33,6 +33,12 @@ from pathlib import Path
 
 ANWENDUNG = "Rohrlaser-Kalkulation"
 ABFRAGE_ZEITLIMIT_MS = 30_000      # PostgreSQL statement_timeout: keine Abfrage hält den Arbeitsplatz länger fest
+# Plan B Server-/Netzausfall (Patrick 02.12.2026, Befund D4): statement_timeout wirkt nur am Server. Reißt das Netz
+# mitten in einer Abfrage, erfährt der Server nichts und der Arbeitsplatz wartet auf das Betriebssystem (Windows:
+# Minuten). TCP-Keepalives und tcp_user_timeout lassen libpq eine tote Verbindung nach rund 30 s selbst erkennen;
+# danach greift der gewohnte Weg (VerbindungWeg, neu verbinden, gemerkte Eingaben).
+NETZ_ZEITLIMITS = dict(keepalives=1, keepalives_idle=10, keepalives_interval=5, keepalives_count=3,
+                       tcp_user_timeout=30_000)
 zaehler = None      # Funktion(Dauer s) je Anweisung (Diagnose, datenbank setzt diagnose.db_zugriff), None = aus
 SQLITE_WARTEN_S = 30               # SQLite busy_timeout: so lange auf eine Schreibsperre warten
 
@@ -482,9 +488,14 @@ class PostgresVerbindung(Verbindung):
         werte = dict(host=z.get("host", "127.0.0.1"), port=int(z.get("port", 5432)), dbname=z.get("datenbank", "rohrlaser"),
                      user=z.get("benutzer"), password=pw, sslmode=z.get("sslmode", "prefer"),
                      application_name=z.get("anwendung", ANWENDUNG), connect_timeout=int(z.get("verbinden_s", 5)),
-                     options=f"-c statement_timeout={self._zeitlimit_ms}")
+                     options=f"-c statement_timeout={self._zeitlimit_ms}", **NETZ_ZEITLIMITS)
         if z.get("sslrootcert"):
             werte["sslrootcert"] = z["sslrootcert"]
+        from . import netzschutz        # libpq läuft nicht über Python-Sockets: Ziel vorher prüfen (Audit 02.12.2026)
+        try:     # geprüfte Adresse mitgeben: libpq löst den Namen nicht ein zweites Mal auf (Audit SYS-005)
+            werte["hostaddr"] = netzschutz.ziel_pruefen(werte["host"], werte["port"])
+        except (netzschutz.NachAussenGesperrt, netzschutz.ZielUnbekannt) as e:
+            raise VerbindungWeg(f"Keine Verbindung zur Datenbank auf {werte['host']}:{werte['port']} – {e}") from e
         try:
             self.con = self._psycopg.connect(autocommit=True, **{k: v for k, v in werte.items() if v is not None})
         except self._psycopg.OperationalError as e:
@@ -801,6 +812,32 @@ class KompatVerbindung:
         # sofort=True wie sqlite3 mit isolation_level=None (Rohrlaser Auslastung): eine Änderung außerhalb einer mit
         # beginnen() geöffneten Transaktion gilt sofort; beginnen() … with … bestätigt am Ende.
         self._sofort = bool(sofort)
+        self._halten = 0                # zusammen(): innere with-Blöcke und commit() bestätigen nicht einzeln
+        self._verworfen = False
+
+    @contextlib.contextmanager
+    def zusammen(self):
+        """Mehrere Schritte, die je für sich mit `with con:` bzw. commit() arbeiten, als EINE Transaktion: alles oder
+        nichts (C-2026-005 P6-B, Einzelangebot einer Stufe). Innerhalb bestätigen innere Blöcke nicht; ein Fehler
+        verwirft am Ende alles. Wurde innen zurückgerollt (rollback), wird am Ende nichts bestätigt (Fehler).
+        Reine Programmseite: Server, Dienst und Datenbankeinrichtung bleiben unverändert."""
+        self.beginnen()
+        if not self._halten:
+            self._verworfen = False
+        self._halten += 1
+        try:
+            yield self
+        except BaseException:
+            self._halten -= 1
+            if not self._halten:
+                self.rollback()
+            raise
+        self._halten -= 1
+        if not self._halten:
+            if self._verworfen:
+                self.rollback()
+                raise Konflikt("Transaktion wurde innen zurückgerollt – nichts gespeichert.")
+            self.commit()
 
     @property
     def art(self):
@@ -898,18 +935,30 @@ class KompatVerbindung:
             return self.v.con.total_changes
         return self._aenderungen
 
+    # COMMIT/ROLLBACK schließen die Transaktion der Hülle auch, wenn sie scheitern (Verbindung weg): die Transaktion
+    # am Server ist dann ohnehin verloren. Blieb _offen stehen, lief jede weitere Anweisung über die neu aufgebaute
+    # Verbindung als SAVEPOINT ohne Transaktion und scheiterte bis zum Neustart (A-2026-010, A9-14, Fehlerinjektion
+    # Notbetrieb: Server fällt mitten im Schreiben aus und ist gleich wieder da).
     def commit(self):
+        if self._halten:                # zusammen(): erst am Ende bestätigen
+            return
         self._sicherungspunkt = False   # COMMIT gibt einen stehenden Sicherungspunkt mit frei
-        if self.in_transaction:
-            self.v._roh("COMMIT")
-        self._offen = False
+        try:
+            if self.in_transaction:
+                self.v._roh("COMMIT")
+        finally:
+            self._offen = False
 
     def rollback(self):
+        if self._halten:
+            self._verworfen = True
         self._sicherungspunkt = False
-        if self.in_transaction:
-            self.v._roh("ROLLBACK")
-            self.rueckgaengig += 1      # Merker der Datenbank (Einstellungen) gelten danach nicht mehr (19.11.2026)
-        self._offen = False
+        try:
+            if self.in_transaction:
+                self.rueckgaengig += 1  # Merker der Datenbank (Einstellungen) gelten danach nicht mehr (19.11.2026)
+                self.v._roh("ROLLBACK")
+        finally:
+            self._offen = False
 
     rueckgaengig = 0                    # Anzahl verworfener Transaktionen dieser Verbindung
 
@@ -917,6 +966,8 @@ class KompatVerbindung:
         return self
 
     def __exit__(self, art, wert, spur):
+        if self._halten:                # zusammen(): Ende und Fehler regelt der äußere Block
+            return False
         if art is None:
             self.commit()
         else:

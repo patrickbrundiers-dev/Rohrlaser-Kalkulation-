@@ -15,6 +15,7 @@ Ohne Qt. Unter anderen Systemen als Windows tut es nichts.
 import json
 import os
 import sys
+import threading
 import time
 from pathlib import Path, PureWindowsPath
 
@@ -24,6 +25,47 @@ DATEI = "netzlaufwerke.json"
 _gemerkt_laufwerke = set()      # in diesem Lauf schon nachgesehen (WNetGetConnection nur einmal je Laufwerk)
 NICHT_DA_S = 60                 # UNC-Weg auch nicht erreichbar: so lange nicht noch einmal versuchen (Netz ganz weg
 _nicht_da = {}                  # dauert jeder Versuch sonst die SMB-Wartezeit doppelt); Pfad -> Zeitpunkt
+
+
+ZEITLIMIT_S = 3.0               # Plan B (02.12.2026, Befund F2): so lange darf eine Ordnerprüfung im Netz dauern
+_pruefungen = {}                # Pfad -> laufender Prüf-Faden (hängt er noch, wird kein zweiter gestartet)
+_pruef_sperre = threading.Lock()
+
+
+def ist_ordner(pfad, zeitlimit_s=None, pruefen=os.path.isdir):
+    """os.path.isdir mit Zeitlimit (Plan B Server-/Netzausfall, Patrick 02.12.2026, Befund F2).
+
+    Unter Windows wartet isdir auf eine nicht erreichbare Freigabe die SMB-Wartezeit ab (20 bis 60 s); das hielt den
+    Puls und damit die Oberfläche fest. Hier prüft ein Hilfsfaden; antwortet er nicht in zeitlimit_s, gilt der Ordner
+    als nicht erreichbar. Läuft für denselben Pfad schon eine Prüfung (anderer Faden), wartet dieser Aufruf auf deren
+    Ergebnis statt einen zweiten Faden zu starten (sonst sammeln sich bei Netzausfall hängende Fäden an); parallele
+    Aufrufe bekommen so dieselbe Antwort statt eines falschen „nicht erreichbar“ (Fix 03.12.2026, test_nummern).
+    Lokale Pfade antworten sofort, der Umweg kostet nichts."""
+    zeitlimit_s = ZEITLIMIT_S if zeitlimit_s is None else zeitlimit_s
+    schluessel = os.path.normcase(str(pfad))
+    with _pruef_sperre:
+        laufend = _pruefungen.get(schluessel)
+        if laufend is not None and laufend[0].is_alive():
+            t, erg = laufend
+        else:
+            erg = {}
+
+            def lauf():
+                try:
+                    erg["ok"] = bool(pruefen(str(pfad)))
+                except OSError:
+                    erg["ok"] = False
+
+            t = threading.Thread(target=lauf, name="Ordnerprüfung", daemon=True)
+            _pruefungen[schluessel] = (t, erg)
+            t.start()
+    t.join(zeitlimit_s)
+    if t.is_alive():
+        return False
+    with _pruef_sperre:
+        if (_pruefungen.get(schluessel) or (None,))[0] is t:
+            del _pruefungen[schluessel]
+    return erg.get("ok", False)
 
 
 def laufwerk(pfad):
@@ -84,7 +126,7 @@ def merken(pfad, umgebung=None, abfrage=unc_von_laufwerk):
     return unc
 
 
-def ersatz(pfad, umgebung=None, abfrage=unc_von_laufwerk, ist_ordner=os.path.isdir):
+def ersatz(pfad, umgebung=None, abfrage=unc_von_laufwerk, ist_ordner=ist_ordner):
     """Pfad auf dem UNC-Weg, wenn der Laufwerksbuchstabe nicht erreichbar ist, der UNC-Pfad aber schon; sonst
     None. Erst die Windows-Angabe zum Laufwerk (auch bei getrennter Verbindung), dann die gemerkte."""
     lw = laufwerk(pfad)

@@ -255,7 +255,7 @@ assert ze.geometrie(dict(technik=json.dumps(dict(konturen=[dict(art="Senkung", d
 k_ = db.zeilen("zusatzarbeiten")
 p6 = dict(s.positionen[r1], technik=technik, bohrbild=bild, zusatz=None, arbeitsgaenge=None)
 vs = [v for v in ze.offen(p6, s.kopf, s.k, s.tabellen) if v["name"] == "Einnietmuttern setzen"]
-assert len(vs) == 1 and vs[0]["menge"] == 6 and vs[0]["herkunft"] == "Erkannt: Geometrie 4 Sechskantlöcher, 2 Senkungen", vs
+assert len(vs) == 1 and vs[0]["menge"] == 6 and vs[0]["herkunft"] == "Erkannt: Geometrie 4 Sechskantlöcher, 2 Senkungen (nicht vom Kunden gefordert)", vs
 e = json.loads(ze.uebernehmen(p6, vs, s.tabellen))[-1]
 assert e["name"] == "Einnietmuttern setzen" and e["menge"] == 6 and e["stand"]["preis"] == 0.6, e
 z = next(z for z in rechnen.zusatz_werte(dict(p6, zusatz=json.dumps([e])), s.k, s.tabellen, s.kopf))

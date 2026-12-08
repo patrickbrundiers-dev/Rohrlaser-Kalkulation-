@@ -150,6 +150,60 @@ def _():
     assert nah(wa["laenge"], wb["laenge"]) and nah(wa["breite"], wb["breite"]) and wa["kantungen"] == wb["kantungen"]
 
 
+
+def _iges_ebene(pfad, ab_d, ebene):
+    """Ebene (Level, Spalten 33-40) aller Einträge im D-Abschnitt ab Zeilennummer ab_d setzen."""
+    zeilen = pfad.read_text(encoding="latin-1").splitlines(keepends=True)
+    for i, z in enumerate(zeilen):
+        if len(z) > 72 and z[72] == "D" and int(z[73:80]) >= ab_d and int(z[73:80]) % 2 == 1:
+            zeilen[i] = z[:32] + f"{ebene:8d}" + z[40:]
+    pfad.write_text("".join(zeilen), encoding="latin-1")
+
+
+def _verbund(*formen):
+    from OCP.BRep import BRep_Builder
+    from OCP.TopoDS import TopoDS_Compound
+    c, bb = TopoDS_Compound(), BRep_Builder()
+    bb.MakeCompound(c)
+    for f in formen:
+        bb.Add(c, f)
+    return c
+
+
+def volumen(form):
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    p = GProp_GProps()
+    BRepGProp.VolumeProperties_s(form, p)
+    return abs(p.Mass())
+
+
+@fall("I7 Teile auf eigenen IGES-Ebenen (SolidWorks, Bühler-Bühne 01.12.2026) werden getrennt genäht")
+def _():
+    zwei = TMP / "zwei_ebenen.igs"
+    schreibe_iges(_verbund(quader(10, 10, 10), quader(10, 10, 10, x=10)), zwei)   # berühren sich in x = 10
+    eintraege = [z for z in zwei.read_text(encoding="latin-1").splitlines() if len(z) > 72 and z[72] == "D"]
+    mitte = int(eintraege[len(eintraege) // 2][73:80]) | 1
+    _iges_ebene(zwei, 1, 1)
+    _iges_ebene(zwei, mitte, 2)
+    k, _ = lies_step_info(zwei)
+    vol = sorted(round(volumen(x)) for art, x in k if art == "aus Flächenmodell genäht")
+    assert vol == [1000, 1000], ([a for a, _ in k], vol)
+
+
+@fall("I8 Nähen: Reparatur, die das Volumen verfälscht (natürliche Grenze am Rohrbogen), wird ohne sie wiederholt")
+def _():
+    from OCP.TopAbs import TopAbs_SOLID
+    from step_geometrie import _liste, _ohne_natuerliche_grenze
+    roh = _liste(quader(10, 10, 10), TopAbs_SOLID)[0]
+    falsch = _liste(quader(20, 20, 20), TopAbs_SOLID)        # so wie ShapeFix den Bühler-Bogen aufgebläht hat
+    erg = _ohne_natuerliche_grenze(roh, falsch)
+    assert round(volumen(erg[0])) == 1000, volumen(erg[0])
+    gut = _liste(quader(10, 10, 10), TopAbs_SOLID)
+    assert _ohne_natuerliche_grenze(roh, gut) is gut                 # Volumen passt: Ergebnis bleibt unverändert
+    assert _ohne_natuerliche_grenze(roh, []) == []
+
+
 if fehler:
     print(f"{fehler} Fall/Fälle rot")
     sys.exit(1)

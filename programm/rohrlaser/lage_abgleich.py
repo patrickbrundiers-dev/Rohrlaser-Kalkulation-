@@ -153,6 +153,10 @@ def _suchen(pm, pk):
     return None, vorher, vorher
 
 
+def _weltlage(lage):
+    return lage is not None and len(lage) == 9 and all(abs(float(c) - e) < 1e-12 for c, e in zip(lage, EIGEN))
+
+
 def passende_lage(netz_muster, netz_k):
     """Lage, mit der netz_muster (Netz des ersten gleichen Körpers) dort liegt, wo netz_k (eigenes Netz des Körpers
     mit seiner 'lage') liegt. Ergebnis (Lage, mittlerer Abstand vorher, nachher); Lage unverändert, wenn sie schon
@@ -162,6 +166,12 @@ def passende_lage(netz_muster, netz_k):
     pm, pk = netz_muster.get("p") or [], netz_k.get("p") or []
     if not lage or len(lage) != 9 or len(pm) < 9 or len(pk) < 9:
         return lage, 0.0, 0.0
+    if _weltlage(lage) and _weltlage(netz_muster.get("lage")):
+        # Netze in Dateikoordinaten ohne Rohrsystem (Dreh-/Frästeile, Normteile: Lage = Einheit): Drehen um die
+        # z-Achse der Datei und Wenden können keine Kopie an ihren Platz bringen. Bisher wurden trotzdem 50 Lagen
+        # durchgerechnet (Supportpaket 03.12.2026: 8 Muttern, „Teile übernehmen“ 13,6 s); Ergebnis wie bisher
+        a = abweichung(pm, EIGEN, _Raster([tuple(pk[i:i + 3]) for i in range(0, len(pk) - 2, 3)]))
+        return lage, a, a
     schluessel = (tuple(pm), tuple(pk))
     if schluessel not in _GEFUNDEN:
         if len(_GEFUNDEN) >= GEFUNDEN_MAX:

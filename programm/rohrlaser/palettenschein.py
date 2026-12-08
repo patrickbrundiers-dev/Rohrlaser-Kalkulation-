@@ -131,8 +131,23 @@ def zusammenstellen(db, angebot_id, d=None, stamm=None):
     gruppen = schritte(einst.get("versand_schritte"))
     if d.get("arbeiten") is None:
         d["arbeiten"] = vorschlag_arbeiten(pos, tab, gruppen)
-    packliste = paletten.packen(pos, werte, stamm["lht"], einst.get("fracht_lht_standard"),
-                                einst.get("fracht_lht_langgut"), einst, d.get("max_je"))
+    # Packplan der Fracht geht vor (A-2026-003, K3): Schein und Fracht zeigen dieselben Packstücke
+    from . import fracht_angebot, packplan
+    fd = fracht_angebot.daten(kopf)
+    plan, erg, grund = fracht_angebot.packplan_der(fd, pos, werte, stamm["lht"])
+    if plan is not None:
+        packliste = packplan.als_packliste(plan, erg, pos, werte, stamm["lht"], (fd or {}).get("paletten"))
+        packliste["hinweise"].insert(0, packplan.kurztext(plan, erg) + " (aus der Frachtberechnung)")
+        if d.get("max_je"):
+            packliste["hinweise"].append("„Max. Stück je Palette“ gilt nicht: der Packplan legt die Packstücke fest")
+    else:
+        # ohne Packplan derselbe Ladungsträger wie in der Fracht (C-2026-004 P1, Befund R2), sonst der Standard
+        std = fracht_angebot.traeger_der_fracht(fd, stamm["lht"], einst.get("fracht_lht_langgut")) \
+            or einst.get("fracht_lht_standard")
+        packliste = paletten.packen(pos, werte, stamm["lht"], std, einst.get("fracht_lht_langgut"), einst,
+                                    d.get("max_je"))
+        if grund:
+            packliste["hinweise"].insert(0, grund)
     return dict(kopf=kopf, positionen=pos, werte=werte, schein=d, packliste=packliste, gruppen=gruppen,
                 einst=einst)
 

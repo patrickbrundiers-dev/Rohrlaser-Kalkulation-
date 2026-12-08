@@ -66,14 +66,15 @@ def angebot_daten(db, angebot_id):
     """Kopf und Positionen des offenen Angebots (ohne Netze) für das Paket."""
     kopf = dict(db.angebot(angebot_id) or {})
     kopf.pop("ergebnis", None)
-    return dict(kopf=kopf, positionen=[dict(p) for p in db.positionen(angebot_id)])
+    return dict(kopf=kopf, positionen=[dict(p) for p in db.positionen(angebot_id, mit_alternativen=True)])
 
 
 def erstellen(db, ziel_ordner=None, protokoll_ordner=None, lizenz_text=None, system=None, angebot_id=None,
-              jetzt=None):
+              jetzt=None, mit_step=False):
     """ZIP schreiben. ziel_ordner: Vorgabe Daten/Support neben der Datendatei; protokoll_ordner: Vorgabe
     Daten/Protokoll; system = Zeilen von systempruefung.pruefen (None = jetzt prüfen); angebot_id = offenes Angebot
-    beilegen (None = nicht). Ergebnis: dict(pfad, dateien=[Namen im ZIP], groesse [Byte])."""
+    beilegen (None = nicht); mit_step = STEP-Dateien der Problemteile aus der Prüfsammlung beilegen (Patrick
+    01.12.2026, Kundendaten: nur mit Haken). Ergebnis: dict(pfad, dateien=[Namen im ZIP], groesse [Byte])."""
     daten = Path(db.pfad).parent
     ziel_ordner = Path(ziel_ordner or daten / ORDNER)
     protokoll_ordner = Path(protokoll_ordner or daten / "Protokoll")
@@ -125,6 +126,10 @@ def erstellen(db, ziel_ordner=None, protokoll_ordner=None, lizenz_text=None, sys
         for p in art_korrekturen.dateien(art_korrekturen.ordner(db.pfad)):
             z.write(p, f"pruefsammlung/{p.name}")
             dateien.append(f"pruefsammlung/{p.name}")
+        if mit_step:
+            for p in art_korrekturen.step_dateien(art_korrekturen.ordner(db.pfad)):
+                z.write(p, f"pruefsammlung/step/{p.name}")
+                dateien.append(f"pruefsammlung/step/{p.name}")
         if angebot_id is not None:
             z.writestr("angebot.json", json.dumps(angebot_daten(db, angebot_id), ensure_ascii=False, indent=1,
                                                   default=str))
@@ -135,9 +140,14 @@ def erstellen(db, ziel_ordner=None, protokoll_ordner=None, lizenz_text=None, sys
 def text(e):
     from .stammdaten import zahl_als_text
     namen = [d for d in e["dateien"] if not d.startswith("pruefsammlung/")]
-    if len(namen) < len(e["dateien"]):
-        namen.append("Prüfsammlung (von Hand geänderte Arten, ohne STEP-Dateien)")
+    steps = [d for d in e["dateien"] if d.startswith("pruefsammlung/step/") and not d.endswith(".jsonl")]
+    if len(namen) + len(steps) < len(e["dateien"]):
+        namen.append("Prüfsammlung (von Hand geänderte Arten)")
+    if steps:
+        namen.append(f"{len(steps)} STEP-Datei(en) der Problemteile")
     return (f"Support-Paket erstellt: {Path(e['pfad']).name} ({zahl_als_text(e['groesse'] / 1024, 0)} KB) mit "
             f"{', '.join(namen)}.\n\nBitte die Datei per Mail an den Support schicken. Es sind keine Kunden, "
-            "Preise oder Passwörter enthalten" + (" (außer dem beigelegten Angebot)." if "angebot.json" in e["dateien"]
-                                                   else "."))
+            "Preise oder Passwörter enthalten" + (
+                " (außer dem beigelegten Angebot und den STEP-Dateien)." if "angebot.json" in e["dateien"] and steps
+                else " (außer dem beigelegten Angebot)." if "angebot.json" in e["dateien"]
+                else " (außer den STEP-Dateien der Problemteile)." if steps else "."))

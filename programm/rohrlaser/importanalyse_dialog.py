@@ -173,10 +173,10 @@ def datei_anforderungen(messwerte):
 
 
 class ImportanalyseDialog(QDialog):
-    BAUTEIL_SPALTEN = ("Datei", "Pos.", "Bezeichnung", "Anzahl", "Kategorie", "Konfidenz", "Profil", "Länge [mm]",
+    BAUTEIL_SPALTEN = ("Datei", "Pos.", "Bezeichnung", "Anzahl", "Kategorie", "Erkennung", "Profil", "Länge [mm]",
                        "Bearbeitungen", "Fertigbar", "Komplexität", "Unsicherheiten")
     MERKMAL_SPALTEN = ("Merkmal", "x [mm]", "Lage", "Abmessung", "Orientierung", "Schnittlänge [mm]", "Bearbeitung",
-                       "Rolle", "Schneidbarkeit", "Konfidenz", "Hinweis")
+                       "Rolle", "Schneidbarkeit", "Erkennung", "Hinweis")
     SP_SCHNEIDBAR, SP_KONFIDENZ = 8, 9
 
     def __init__(self, parent, messwerte, ampel=None):
@@ -242,7 +242,7 @@ class ImportanalyseDialog(QDialog):
             fb = self.messwerte[p["indizes"][0]].get("_fertigbarkeit")
             fertig = "nicht geprüft" if fb is None else "ja" if not fb else f"prüfen ({len(fb)})"
             kat = p["kategorie"] + (f" ({p['unterart']})" if p["unterart"] else "")
-            werte = (d["datei"], p["nr"], p["bezeichnung"], p["anzahl"], kat, f"{p['konfidenz']} % {p['stufe']}",
+            werte = (d["datei"], p["nr"], p["bezeichnung"], p["anzahl"], kat, p["stufe"],
                      p["profil"], _zahl(p["laenge"]), bearb, fertig, p["komplexitaet"],
                      "; ".join(a.get("unsicherheiten") or ()) or p["fehler"])
             for c, v in enumerate(werte):
@@ -319,7 +319,7 @@ class ImportanalyseDialog(QDialog):
             werte = (anz + x.get("merkmal", ""), _zahl(x.get("x")) if x.get("x") is not None else "", lage,
                      x.get("abmessung") or "", x.get("orientierung") or "", _zahl(x.get("schnittlaenge")),
                      x.get("bearbeitung") or "", x.get("rolle") or "",
-                     f"{sb} {x.get('schneidbar_text') or ''}" if sb else "", f"{x.get('konfidenz', 0)} %",
+                     f"{sb} {x.get('schneidbar_text') or ''}" if sb else "", stufe,
                      x.get("hinweis") or x.get("rolle_grund") or "")
             for c, v in enumerate(werte):
                 farbe = STUFE_FARBE.get(stufe) if c == self.SP_KONFIDENZ else \
@@ -363,7 +363,7 @@ class ImportanalyseDialog(QDialog):
     # ------------------------------------------------------------------ Baugruppen
     def _baugruppen_reiter(self):
         baum = QTreeWidget()
-        baum.setHeaderLabels(("Baugruppe / Teil", "Anzahl", "Kategorie", "Profil", "Länge [mm]", "Konfidenz",
+        baum.setHeaderLabels(("Baugruppe / Teil", "Anzahl", "Kategorie", "Profil", "Länge [mm]", "Erkennung",
                               "Hinweis"))
         for d in self.dateien:
             if not d["baugruppe"]:
@@ -384,7 +384,7 @@ class ImportanalyseDialog(QDialog):
                         eltern = knoten_items[pfad]
                     var = next((v for v in d["varianten"] if v["nr"] == p["nr"]), None)
                     it = QTreeWidgetItem(eltern, [f"Pos. {p['nr']} {p['bezeichnung']}", str(n), p["kategorie"],
-                                                  p["profil"], _zahl(p["laenge"]), f"{p['konfidenz']} %",
+                                                  p["profil"], _zahl(p["laenge"]), p["stufe"],
                                                   f"Variante von Pos. {var['von']}: {var['text']}" if var else ""])
                     it.setForeground(5, QBrush(stil.farbe(STUFE_FARBE.get(p["stufe"], stil.TEXT))))
             if d["verbindungen"]:
@@ -490,6 +490,7 @@ PRUEF_SPALTEN = ("Datei", "Körper", "Bauteil", "Status", "Toleranz [mm]", "Fehl
                  "Hinweise")
 STATUS_FARBE = {"korrekt": stil.GRUEN, "unsicher": "#B7791F", "reparierbar": "#2B6CB0", "fehlerhaft": stil.ROT,
                 "Zukauf": stil.TEXT_GRAU, "nicht geprüft": stil.TEXT_GRAU}
+EINGESCHRAENKT_ZUSATZ = " · eingeschränkt geprüft"
 STATUS_TEXT = {"korrekt": "korrekt erkannt", "unsicher": "unsicher", "reparierbar": "reparierbar",
                "fehlerhaft": "fehlerhaft", "Zukauf": "ausgeschlossen (Zukauf)", "nicht geprüft": "nicht geprüft"}
 FEHLER_TEXT = {
@@ -555,8 +556,11 @@ def geometrie_zeilen(messwerte):
         hinweise = list((q or {}).get("hinweise") or [])
         if m.get("fehler"):
             hinweise.insert(0, str(m["fehler"]))
+        st_text = STATUS_TEXT.get(status, status)
+        if (q or {}).get("pruefumfang") == "eingeschränkt" and status != "Zukauf":
+            st_text += EINGESCHRAENKT_ZUSATZ    # C-2026-002 Paket 1: Status bleibt, Prüfumfang daneben
         werte = (m.get("datei") or "", m.get("koerper") or "", m.get("bauteil") or m.get("artikel") or "",
-                 STATUS_TEXT.get(status, status),
+                 st_text,
                  f"{_tol(tol.get('max'))} ({tol.get('stufe')})" if tol.get("max") is not None else "", fehler,
                  rep_text, cad_text, "; ".join(hinweise))
         out.append(dict(werte=werte, status=status, pruefung=q, m=m))
@@ -602,6 +606,7 @@ def pruefung_kopf_html(dateien):
             text = f"Geometrie {geo['art']}" + (f", {geo['verweise']} externe Verweise" if geo.get("verweise") else "")
             teile.append(f"<span style='color:{stil.ORANGE}'>{text} ({html.escape(geo.get('hinweis') or '')})"
                          "</span>" if geo.get("netzbegrenzt") or geo["art"] == "gemischt" else text)
+        teile += leseprofil_teile(d)
         kz = d.get("kantenzahl") or {}
         if kz.get("datei") is not None:
             gleich = kz["datei"] == kz.get("gelesen")
@@ -613,6 +618,29 @@ def pruefung_kopf_html(dateien):
                        for k in ("korrekt", "unsicher", "reparierbar", "fehlerhaft", "Zukauf"))
     return "<br>".join(zeilen) + f"<br><small>{legende}. Die Messung rechnet immer mit dem Körper wie in der " \
         "STEP-Datei; eine Reparatur wird nur bei Klasse 1 und gescheiterter Messung verwendet.</small>"
+
+
+def leseprofil_teile(d):
+    """Einlesen und Prüfumfang einer Datei (pruefprofil, C-2026-002 Paket 1) als Textteile der Kopfzeile."""
+    out = []
+    pp = d.get("pruefprofil") or {}
+    if pp:
+        leser = pp.get("leser") or "?"
+        if pp.get("shapefix") == "beschleunigt":
+            aus = ", ".join(n.split(".")[-1] for n in pp.get("ausgelassen") or ())
+            out.append(f"<span style='color:{stil.ORANGE}'>Einlesen beschleunigt ({leser}): {html.escape(aus)} "
+                       "aus</span>")
+        elif pp.get("shapefix") == "vollständig":
+            out.append(f"Einlesen mit vollständiger Heilung ({leser})" + (
+                ", schnelles Einlesen war ungültig und wurde verworfen" if pp.get("nachgelesen") else ""))
+        else:
+            out.append(f"Einlesen: Heilung nicht feststellbar ({leser})")
+        if pp.get("rueckfall"):
+            out.append(f"<span style='color:{stil.ORANGE}'>ohne Baugruppenstruktur gelesen (Rückfall)</span>")
+    u = d.get("pruefumfang") or {}
+    if u.get("eingeschränkt"):
+        out.append(f"<span style='color:{stil.ORANGE}'>{u['eingeschränkt']} Körper eingeschränkt geprüft</span>")
+    return out
 
 
 def protokoll_html(z):
@@ -659,16 +687,110 @@ def protokoll_html(z):
     if q.get("doppelt_zu"):
         out.append(f"Liegt deckungsgleich auf Körper {q['doppelt_zu']}.")
     out += kanten_zeilen(q.get("kantenkatalog"))
+    out += umfang_zeilen(q)
+    out += herkunft_zeilen(q)
     for h in q.get("hinweise") or ():
         out.append("• " + h)
     return "<br>".join(out)
+
+
+def umfang_zeilen(q):
+    """Prüfumfang des Körpers (C-2026-002 Paket 1): vollständig oder eingeschränkt mit Grund je Einschränkung."""
+    if not q.get("pruefumfang"):
+        return []
+    liste = q.get("einschraenkungen") or []
+    if q["pruefumfang"] == "eingeschränkt":
+        out = [f"Prüfumfang: <b style='color:{stil.ORANGE}'>eingeschränkt</b> – nicht alle Prüfungen liefen (Grund "
+               "darunter); an den Messwerten ändert der Prüfumfang nichts"]
+    else:
+        out = [f"Prüfumfang: <b style='color:{stil.GRUEN}'>vollständig</b>"]
+    for e in liste:
+        out.append(f"{'⚠' if e.get('ebene') == 'Einschränkung' else 'ℹ'} {html.escape(e.get('text') or '')}")
+    return out
+
+
+def herkunft_zeilen(q):
+    """Herkunft der gemessenen Geometrie (C-2026-002 Paket 2) als Zeilen des Prüfprotokolls."""
+    z = herkunft_texte(q.get("herkunft"))
+    return ["Herkunft:"] + [f"· {html.escape(x)}" for x in z] if z else []
+
+
+def _komma(x):
+    """Zahl mit Komma, ohne Exponent (1e-07 → 0,0000001)."""
+    if not isinstance(x, (int, float)):
+        return "?"
+    t = f"{x:.10f}".rstrip("0").rstrip(".") if abs(x) < 1e-3 and x else f"{x:g}"
+    return t.replace(".", ",")
+
+
+HEILTEXT = {        # häufige Meldungen der OpenCascade-Heilung auf Deutsch (Anzeige; das Protokoll speichert das Original)
+    "Faces were incorrectly oriented in the shell, corrected": "Flächen in der Schale falsch orientiert, korrigiert",
+    "Wire was split on several wires": "Kantenzug in mehrere Kantenzüge geteilt",
+    "Shell was split on several shells": "Schale in mehrere Schalen geteilt",
+    "Face was split on several faces": "Fläche in mehrere Flächen geteilt",
+    "Edges were merged": "Kanten zusammengelegt",
+    "Wire was reordered": "Kanten im Kantenzug neu geordnet",
+}
+
+
+def herkunft_texte(h):
+    """Herkunft (step_qualitaet.herkunft, C-2026-002 Paket 2) als Textzeilen: Einlesen, Vorgaben, Heilung, Nähen,
+    Reparatur, gemessen mit."""
+    if not h:
+        return []
+    z = []
+    g = h.get("datei_genauigkeit_mm")
+    lesen = f"Eingelesen mit {h.get('leser') or '?'}, Heilung {h.get('shapefix') or 'unbekannt'}"
+    if h.get("nachgelesen"):
+        lesen += " (schnelles Einlesen verworfen)"
+    if g:
+        lesen += f", Genauigkeit laut Datei {_komma(g)} mm"
+    if h.get("toleranz_gelesen_mm") is not None:
+        lesen += f", Toleranz danach bis {_komma(h['toleranz_gelesen_mm'])} mm"
+    z.append(lesen)
+    v = h.get("vorgaben") or {}
+    if v:
+        modus = "laut Datei" if v.get("read.precision.mode") == "File" else \
+            f"{v.get('read.precision.mode', '?')} {_komma(v.get('read.precision.val'))} mm"
+        z.append(f"Lesegenauigkeit {modus}, Höchstwert {_komma(v.get('read.maxprecision.val'))} mm "
+                 f"({v.get('read.maxprecision.mode', '?')}"
+                 + (": darf zur Gültigkeit überschritten werden)" if v.get("read.maxprecision.mode") == "Preferred"
+                    else ")"))
+    hl = h.get("heilung_lesen")
+    if hl and (hl.get("warnungen") or hl.get("fehler")):
+        texte = "; ".join(f"{n}× {HEILTEXT.get(t, t)}" for t, n in list((hl.get("texte") or {}).items())[:3])
+        z.append(f"Heilung beim Einlesen ({'dieser Körper' if hl.get('bezug') == 'Körper' else 'ganze Datei'}): "
+                 f"{hl.get('warnungen', 0)} Warnung(en), {hl.get('fehler', 0)} Fehler" + (f" – {texte}" if texte else ""))
+    n = h.get("naehen")
+    if n:
+        z.append(f"Aus {n.get('flaechen')} Flächen genäht (Toleranz {_komma(n.get('toleranz'))} mm): {n.get('schalen')} "
+                 f"Schale(n), {n.get('koerper')} Volumenkörper, {n.get('offen')} offen"
+                 + (", natürliche Flächengrenze wieder entfernt" if n.get("natuerliche_grenze_entfernt") else ""))
+    r = h.get("reparatur")
+    if r:
+        teile = [f"Reparatur-Probe Klasse {r.get('klasse')}"]
+        if r.get("schritte"):
+            teile.append(", ".join(r["schritte"]))
+        e = {k: v for k, v in (r.get("ersetzt") or {}).items() if isinstance(v, int) and v}
+        if e:
+            teile.append("ersetzt: " + ", ".join(f"{v} {k}" for k, v in e.items()))
+        lok = r.get("lokal") or {}
+        if lok:
+            teile.append(f"größte Kantenverschiebung {lok['max_mm']:.4f} mm" if lok.get("bestimmt")
+                         else "Kantenverschiebung nicht bestimmt")
+            if lok.get("entfernt_lang"):
+                teile.append(f"{lok['entfernt_lang']} Kante(n) ohne Nachfolger entfernt")
+        z.append(": ".join(teile[:2]) + ("; " + "; ".join(teile[2:]) if len(teile) > 2 else ""))
+    z.append(f"Gemessen mit: {h.get('gemessen_mit')}")
+    return z
 
 
 def kanten_zeilen(k):
     """Kantenkatalog des Rohrs (step_kantenkatalog, NexTube-Recherche 30.11.2026) als Zeilen des Prüfprotokolls."""
     if not k:
         return []
-    ok = k.get("abdeckung") == 1.0 and not k.get("ausnahmen") and not k.get("schnitt_ohne_kontur")
+    ok = k.get("abdeckung") == 1.0 and not k.get("ausnahmen") and not k.get("schnitt_ohne_kontur") and \
+        k.get("pruefung_2d3d") is not False
     farbe = stil.GRUEN if ok else stil.ORANGE
     out = [f"Kanten: <b style='color:{farbe}'>{k.get('mit_datensatz', 0)} von {k.get('kanten', 0)} mit Datensatz</b>"
            + (f", {k['schnitt_ohne_kontur']} Schnittkante(n) ohne Kontur" if k.get("schnitt_ohne_kontur") else "")
@@ -680,7 +802,16 @@ def kanten_zeilen(k):
         out.append("Rollen: " + ", ".join(f"{n}× {r}" for r, n in k["rollen"].items()))
     teile = [f"größte Kantentoleranz {_tol_html(k.get('max_tol_mm'))} mm"]
     if k.get("max_abw_2d3d_mm") is not None:
-        teile.append(f"3D-Kurve zu Flächenkurve höchstens {_tol_html(k['max_abw_2d3d_mm'])} mm")
+        n = k.get("nachweis_2d3d") or {}
+        art = (f" ({n.get('exakt', 0)} exakt" + (f", {n['stichprobe'] + n.get('fehlgeschlagen', 0)} Stichprobe"
+               if n.get("stichprobe") or n.get("fehlgeschlagen") else "") + ")") if n else ""
+        teile.append(f"3D-Kurve zu Flächenkurve höchstens {_tol_html(k['max_abw_2d3d_mm'])} mm{art}")
+        if k.get("pruefung_2d3d") is False:
+            teile.append(f"<span style='color:{stil.ORANGE}'>{k.get('ungeprueft_2d3d')} Modellkante(n) nicht "
+                         f"geprüft ({k.get('kanten')} Kanten)</span>")
+    elif k.get("pruefung_2d3d") is False:
+        teile.append(f"<span style='color:{stil.ORANGE}'>3D-Kurve zu Flächenkurve nicht geprüft "
+                     f"({k.get('kanten')} Kanten)</span>")
     if k.get("ohne_flaechenkurve"):
         teile.append(f"{k['ohne_flaechenkurve']} Kante(n) ohne Flächenkurve")
     if k.get("max_abw_linie_mm") is not None:

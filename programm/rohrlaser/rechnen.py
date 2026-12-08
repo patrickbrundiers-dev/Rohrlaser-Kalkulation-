@@ -20,10 +20,11 @@ from .stammdaten import (GAS_VORGABEN, GASE, LUFT, NUR_FASER, TEUERUNG_ARTEN, TE
                          flaeche_wirksam, huellkreis, wand_schneiden)
 from . import optimierung as opt
 from . import dauermerker, diagnose, einstechen, kalk_mehr, rechenmerker, zusatz_mehr
-from .angebot import KUNDENMATERIAL, aktiv as position_aktiv, ist_baugruppe, ist_muster, ist_zukaufteil, kein_laserteil
+from .angebot import KUNDENMATERIAL, aktiv as position_aktiv, ist_alternative, ist_baugruppe, ist_muster, \
+    ist_zukaufteil, kein_laserteil
 from .stammdaten import MUSTER_ZEILE
 from . import fracht_angebot
-from . import (abruf, anbau, baugruppe, bg_mengen, dfm, dreid, dynamik, geometrie, naht, parallel, rp_profile,
+from . import (abruf, anbau, baugruppe, bg_mengen, bg_prozess, dfm, dreid, dynamik, geometrie, naht, parallel, rp_profile,
                qualitaet, stangenende, virtuell, zeit_zusatz, zeitbild, zukauf)
 from . import zusatz_formel
 from .zahlen import ist_zahl as _zahl  # Audit 26.11.2026 R-01: gemeinsame Hilfsfunktion
@@ -979,7 +980,8 @@ def gruppen_bilden(kopf, positionen, k, tabellen=None, einst=None):
         me = werte_maschine(m) if mab and m else me0
         pid, wst, laenge, stk = p.get("profil_id"), p.get("werkstoff_id"), p.get("laenge"), p.get("stueck")
         laenge = laenge if isinstance(laenge, (int, float)) else None
-        if kein_laserteil(p) or all(_leer(v) for v in (pid, wst, laenge, stk)):
+        # Alternativpositionen (C-2026-007) liegen nie auf den Stangen des Angebots, Index bleibt erhalten
+        if kein_laserteil(p) or ist_alternative(p) or all(_leer(v) for v in (pid, wst, laenge, stk)):
             continue
         name = p.get("artikel") or f"Zeile {i + 1}"
         stk_n = int(stk) if isinstance(stk, (int, float)) and stk >= 1 and int(stk) == stk else 0
@@ -3804,7 +3806,7 @@ def _schneidzeit_teile_rechnen(p, kopf, wand, tabellen, k):
         v = zeit_zusatz.vorschub_puffer(v, m, bahn)
         m = dynamik.mit_last(m, dynamik.stange_mittel_kg(p, m, k), pr)
     d3 = zeit_3d(p, kopf, wand, tabellen, k, v)
-    ez = zeit_enden(p, kopf, sd, tabellen, k, v[0])
+    ez = zeit_enden(p, kopf, sd, tabellen, k, v[0], v)
     ta = anfahrzeit(kopf, k)
     gas = (sd or {}).get("gas")
     zeit_ecke = (sd or {}).get("zeit_ecke")
@@ -4028,7 +4030,7 @@ def ecken_ende(pr):
     return ECKEN_ENDE.get(pr.get("form"), 0)
 
 
-def zeit_enden(p, kopf, sd, tabellen, k, h):
+def zeit_enden(p, kopf, sd, tabellen, k, h, v=None):
     """Zuschläge im Anfangs- und Endschnitt je Teil (Patrick 22.10.2026, RP-Profile F4 b und F10 a): Ecken × 'Zeit je
     Ecke' der Schneiddaten, und beim RP-Profil der Schnitt durch den Anschlag (Doppellage 2 × Wand) mit den Schneid-
     daten der doppelten Wand statt der einfachen (Mehrzeit = Länge × (1 / Vorschub doppelt − 1 / Vorschub einfach)).
@@ -4056,12 +4058,202 @@ def zeit_enden(p, kopf, sd, tabellen, k, h):
         elif v2 < h:
             out["doppel"] = 60 * mm * (1 / v2 - 1 / h)
             out["je_ende"] += 60 * _n(e.get("schnitt_doppel")) * (1 / v2 - 1 / h)
+    lippe = halfen_lippen(p, pr)
+    if not lippe and not (e and _n(e.get("schnitt_doppel")) > 0):
+        wd = wanddicken(p, kopf, sd, tabellen, k, v or (h, h, h), pr)
+        if wd:      # Patrick 03.12.2026: Vorschub und Einstich je Schnitt nach der Wanddicke aus der STEP
+            out["doppel"] += wd["zeit"]
+            out["doppel_mm"] += wd["mm"]
+            out["je_ende"] += wd["je_ende"]
+            out["wanddicke"] = wd
+            if wd["fehlt"]:
+                out["fehlt"] = wd["fehlt"]
+    if lippe:       # Halfenschiene (Patrick 03.12.2026): Schnitte durch die dicken Lippen mit deren Schneiddaten
+        je_ende, mm_k, n_k, dicke = lippe
+        kat = kategorie(p.get("werkstoff_id"), k)
+        sd2 = schneiddaten(kopf.get("maschine"), p.get("werkstoff_id"), dicke, tabellen, kat, werkstoff_schneiden(p, k))
+        v2 = _n((sd2 or {}).get("vorschub_gross"))
+        mm = 2 * je_ende + mm_k
+        out["doppel_mm"] += mm
+        if not v2:
+            out["fehlt"] = f"keine Schneiddaten für die Lippen der Halfenschiene ({zahl(dicke, 1)} mm)"
+        elif v2 < h:
+            out["doppel"] += 60 * mm * (1 / v2 - 1 / h)
+            out["je_ende"] += 60 * je_ende * (1 / v2 - 1 / h)
+        if n_k and sd2:     # Ausschnitte in den Lippen: Einstechen durch die dicke Lippe
+            m = maschine(kopf, k)
+            wand = _n(pr.get("wand"))
+            l1 = einstechen.zeit(m, wand, kat, _n((sd or {}).get("einstechzeit")))
+            l2 = einstechen.zeit(m, dicke, kat, _n(sd2.get("einstechzeit")))
+            out["doppel"] += n_k * max(0.0, _n(l2) - _n(l1))
     return out
+
+
+WANDDICKE_SCHWELLE = 0.3   # mm Unterschied zur Wand der Schneiddaten, ab dem ein Abschnitt eigene Schneiddaten bekommt
+
+
+def wanddicken(p, kopf, sd, tabellen, k, v, pr):
+    """Laserzeit nach der echten Wanddicke je Schnitt (Patrick 03.12.2026, „Alle Empfehlungen“): die STEP-Messung
+    liefert je Ende ein Dickenprofil ('dicken' = {Dicke: Anteil der Schnittlänge}) und je Kontur die Materialdicke an
+    der Kontur ('dicke'). Jeder Abschnitt, dessen Dicke um mehr als WANDDICKE_SCHWELLE von der Wand der Schneiddaten
+    (wand_schneiden = größte Wand) abweicht, läuft mit dem Vorschub und der Einstechzeit seiner Dicke: dickere Stellen
+    langsamer, dünnere schneller (F1a). Vorschub der Klasse × (Tabellenwert Wand ÷ Tabellenwert Dicke), so bleiben
+    Puffer und Dynamik wie beim Rest. 3D-Schnitte rechnet zeit_3d (dort Dicke ÷ cos Winkel), RP-Anschlag und
+    Halfen-Lippen ihre eigenen Regeln. Positionen ohne gemessene Dicke (alte Angebote, F2a) bleiben unverändert.
+    Ergebnis dict(zeit [s] (+ langsamer, − schneller), mm (Schnittlänge mit anderer Dicke), je_ende [s] (Anteil eines
+    geraden Endes), einstiche, fehlt) oder None."""
+    from . import schneidweg
+    if not sd or not pr or not p.get("technik"):
+        return None
+    t = schneidweg.lesen(p.get("technik"))
+
+    def gilt(e):    # Dicke nur auf dem gemessenen Querschnitt (Profil von Hand geändert: wie ohne Messung)
+        return not (e.get("messprofil") and schneidweg.anderes_profil(e, pr))
+
+    t = dict(t, a=t["a"] if gilt(t.get("a") or {}) else {}, b=t["b"] if gilt(t.get("b") or {}) else {},
+             konturen=[e for e in t.get("konturen") or [] if gilt(e)])
+    if not any(isinstance((t.get(s) or {}).get("dicken"), dict) for s in ("a", "b")) and \
+            not any(_n(e.get("dicke")) > 0 for e in t.get("konturen") or []):
+        return None
+    wand = _n(wand_schneiden(pr))
+    if wand <= 0:
+        return None
+    m = maschine(kopf, k)
+    mit_3d = dreid.aktiv(p) and dreid.kann_3d(m)
+    kat = kategorie(p.get("werkstoff_id"), k)
+    roh = [_n(sd.get(f)) for f in ("vorschub_klein", "vorschub_mittel", "vorschub_gross")]
+    roh = [roh[0] or roh[1] or roh[2], roh[1] or roh[2], roh[2]]
+    l0 = _n(einstechen.zeit(m, wand, kat, _n(sd.get("einstechzeit"))))
+    cache = {}
+
+    def daten(d):
+        if d not in cache:
+            s2 = schneiddaten(kopf.get("maschine"), p.get("werkstoff_id"), d, tabellen, kat, werkstoff_schneiden(p, k))
+            if not (s2 and _n(s2.get("vorschub_gross"))):
+                cache[d] = None
+            else:
+                r = [_n(s2.get(f)) for f in ("vorschub_klein", "vorschub_mittel", "vorschub_gross")]
+                r = [r[0] or r[1] or r[2], r[1] or r[2], r[2]]
+                cache[d] = (r, _n(einstechen.zeit(m, d, kat, _n(s2.get("einstechzeit")))))
+        return cache[d]
+
+    out = dict(zeit=0.0, mm=0.0, je_ende=0.0, einstiche=0, fehlt=None)
+
+    def mehr(lg, c, d, melden=True):
+        if abs(d - wand) <= WANDDICKE_SCHWELLE or not roh[c]:
+            return 0.0, None
+        x = daten(round(d, 1))
+        if not x:
+            if melden:      # schmale Stellen (Walzradius am Träger, < 5 % des Endes) ohne Meldung mit der Wand
+                out["fehlt"] = f"keine Schneiddaten für die Wanddicke {zahl(d, 1)} mm"
+            return 0.0, None
+        vb = _n((v[2], v[1], v[0])[c]) or _n(v[0])
+        if not vb:
+            return 0.0, None
+        vd = vb * x[0][c] / roh[c]
+        return 60 * lg * (1 / vd - 1 / vb), x[1] - l0
+
+    for s in ("a", "b"):
+        e = t.get(s) or {}
+        dk = e.get("dicken")
+        if not isinstance(dk, dict) or _n(e.get("gemessen")) <= 0 or (mit_3d and e.get("d3")):
+            continue
+        zs = 0.0
+        for d, anteil in dk.items():
+            try:
+                d, anteil = float(d), float(anteil)
+            except (TypeError, ValueError):
+                continue
+            z, _ = mehr(_n(e["gemessen"]) * anteil, 2, d, anteil >= 0.05)
+            if z:
+                zs += z
+                out["mm"] += _n(e["gemessen"]) * anteil
+        out["zeit"] += zs
+        out["je_ende"] += zs / 2      # Mittel beider Enden (Einsparung gemeinsamer Schnitte)
+    regel = kontur_regel(m, wand)
+    for e in t.get("konturen") or []:
+        d = _n(e.get("dicke"))
+        if d <= 0 or e.get("art") == "Gravur" or (mit_3d and e.get("d3")):
+            continue
+        try:
+            lg, hk, n = schneidweg.kontur(e)
+        except ValueError:
+            continue
+        c = 2 if hk is None else kontur_klasse(hk, regel)
+        z, dl = mehr(lg * n, c, d)
+        if z or dl:
+            out["zeit"] += z + n * _n(dl)
+            out["mm"] += lg * n
+            out["einstiche"] += n
+    if not out["mm"] and not out["fehlt"]:
+        return None
+    return out
+
+
+HALFEN_LIPPE_ZONE = 0.25    # Kontur im äußeren Viertel einer Flanke an der Schlitzseite: liegt in der Lippe
+
+
+def halfen_lippen(p, pr):
+    """Halfenschiene (Profil-ID „Halfenschiene 40/22“, normprofile.HALFEN): (Lippenschnitt je Ende [mm] = Breite −
+    Schlitz, Schnittlänge der Konturen in den Lippen [mm], Anzahl dieser Konturen, Lippendicke [mm]) oder None.
+    Lippendicke = größte gemessene Wand des Profils (wand_max), sonst 2 × Wand. Konturen in den Lippen: auf einer
+    Flanke an der offenen Seite (Flansch oben q < 0, Flansch unten q > 0, skizze.Querschnitt), mindestens ein
+    Viertel der Flankenhöhe von der Mitte (z. B. Ø24 über den Schlitz)."""
+    from . import normprofile, schneidweg as sw
+    pid = str((pr or {}).get("profil_id") or p.get("profil_id") or "")
+    if not pid.startswith(normprofile.HALFEN_NAME) or (pr or {}).get("form") != "C-Profil":
+        return None
+    typ = normprofile.HALFEN.get(pid[len(normprofile.HALFEN_NAME):].strip())
+    wand = _n(pr.get("wand"))
+    dicke = _n(pr.get("wand_max")) or 2 * wand
+    if not typ or wand <= 0 or dicke <= wand + 0.2:
+        return None
+    je_ende = max(0.0, _n(pr.get("a")) - typ[2])
+    mm_k, n_k = 0.0, 0
+    grenze = HALFEN_LIPPE_ZONE * _n(pr.get("b"))
+    for e in ((sw.lesen(p.get("technik")) or {}).get("konturen") or []) if p.get("technik") else []:
+        q = _n(e.get("q"))
+        if not ((e.get("seite") == "Flansch oben" and q <= -grenze) or (e.get("seite") == "Flansch unten" and q >= grenze)):
+            continue
+        try:
+            lg, _, n = sw.kontur(e)
+        except ValueError:
+            continue
+        mm_k += lg * n
+        n_k += n
+    return je_ende, mm_k, n_k, dicke
+
+
+def _dicken_3d(b, wand, pr=None):
+    """{Dicke: Anteil} einer 3D-Bearbeitung: Dickenprofil des Endes bzw. Dicke der Kontur aus der STEP (Abschnitte
+    innerhalb WANDDICKE_SCHWELLE zählen mit der Wand), sonst {Wand: 1}. Auf einem anderen Querschnitt gemessen
+    (Profil von Hand geändert, pr): {Wand: 1}."""
+    from . import schneidweg
+    if pr and b.get("messprofil") and schneidweg.anderes_profil(b, pr):
+        return {wand: 1.0}
+    d = _n(b.get("dicke"))
+    if d > 0:
+        return {d if abs(d - wand) > WANDDICKE_SCHWELLE else wand: 1.0}
+    out = {}
+    if isinstance(b.get("dicken"), dict):
+        for x, a in b["dicken"].items():
+            try:
+                x, a = float(x), float(a)
+            except (TypeError, ValueError):
+                continue
+            if x > 0 and a > 0:
+                x = x if abs(x - wand) > WANDDICKE_SCHWELLE else wand
+                out[x] = out.get(x, 0.0) + a
+    rest = 1.0 - sum(out.values())
+    if rest > 1e-9:
+        out[wand] = out.get(wand, 0.0) + rest
+    return out or {wand: 1.0}
 
 
 def zeit_3d(p, kopf, wand, tabellen, k, vorschuebe):
     """3D-Bearbeitung eines Teils (dreid.bearbeitungen; nur mit Häkchen und auf einer Maschine mit 3D), sonst None.
-    Je Bearbeitung: Schneiddaten der Maschine bei der wirksamen Dicke Wand ÷ cos(Winkel), Vorschub der Konturklasse
+    Je Bearbeitung: Schneiddaten der Maschine bei der wirksamen Dicke Wand ÷ cos(Winkel) (Wand = echte Wanddicke aus
+    der STEP je Abschnitt, _dicken_3d, Patrick 03.12.2026), Vorschub der Konturklasse
     (Gehrung = Ende: groß, Bohrung nach Hüllmaß), Einstiche mit deren Einstechzeit, × Faktor 3D der Maschine,
     + Zusatzzeit je Bearbeitung. Ergebnis dict(zeit (3D-Anteil gesamt [s]), mehr (zeit − derselbe Weg in 2D, steckt
     im Schneidweg schon drin), laenge [mm], anzahl, fehlt (Text, wenn Schneiddaten für die 3D-Dicke fehlen; mehr
@@ -4096,8 +4288,11 @@ def zeit_3d(p, kopf, wand, tabellen, k, vorschuebe):
         elif m.get("param_3d") == zeit_zusatz.JE_GEOMETRIE:     # Adige ab Werk: größter Winkel für die Geometrie
             teile = {max(teile, key=abs): 1.0}
         t3 = 0.0
-        for w_, anteil in sorted(teile.items(), reverse=True):     # größte Dicke zuerst (Meldung)
-            dicke = dreid.wirksame_dicke(wand, w_)
+        dicken = _dicken_3d(b, wand, pr)    # echte Wanddicke aus der STEP (Patrick 03.12.2026), sonst die Wand
+        stuecke = sorted(((dreid.wirksame_dicke(d, w_), w_, anteil * a_d) for w_, anteil in teile.items()
+                          for d, a_d in dicken.items()), reverse=True)     # größte Dicke zuerst (Meldung)
+        w_ein = max(dreid.wirksame_dicke(d, w_) for w_ in teile for d in dicken)
+        for dicke, w_, anteil in stuecke:
             sd = schneiddaten(m.get("maschinen_id"), p.get("werkstoff_id"), dicke, tabellen,
                               kategorie(p.get("werkstoff_id"), k), werkstoff_schneiden(p, k))
             if not (sd and _n(sd.get("vorschub_gross"))):
@@ -4107,7 +4302,7 @@ def zeit_3d(p, kopf, wand, tabellen, k, vorschuebe):
             m3 = _n(sd.get("vorschub_mittel")) or g3
             k3 = _n(sd.get("vorschub_klein")) or m3
             t3 += 60 * lg * anteil / (k3, m3, g3)[c]
-            if w_ == max(teile):        # Einstich bei der größten Schnittdicke (sichere Seite)
+            if dicke == w_ein:          # Einstich bei der größten Schnittdicke (sichere Seite)
                 ein = _n(einstechen.zeit(m, dicke, kategorie(p.get("werkstoff_id"), k), sd.get("einstechzeit")))
         ref += 60 * lg / (j, i_, h)[c] + n * _n(l)
         zeit += (t3 + n * ein) * faktor + zusatz * b["anzahl"]
@@ -5091,6 +5286,8 @@ def kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
     if any(not _leer(p.get("maschine")) and not maschine_abweichend(p, kopf) for p in positionen if p):
         positionen = [dict(p, maschine=None) if p and not _leer(p.get("maschine")) and not maschine_abweichend(p, kopf)
                       else p for p in positionen]
+    # Fertigungsvariante ohne Oberfläche (bg_prozess, 01.12.2026): Einzelteile ohne Oberflächen-Zusatzarbeiten
+    positionen = bg_prozess.teile_angleichen(positionen, tabellen)
     try:
         return _kalkulation_gemerkt(kopf, positionen, ergebnis, k, tabellen, einstellungen)
     except Exception as ex:     # noqa: BLE001 – einmal ohne Merker wiederholen, dann weitergeben

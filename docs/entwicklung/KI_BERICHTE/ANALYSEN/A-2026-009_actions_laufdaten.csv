@@ -1,0 +1,56 @@
+# A-2026-009 Actions-Laufdaten. Quelle: GitHub-API repos/.../actions/runs + jobs (filter=all), Stand 04.12.2026 13:30 UTC. zeitraum 30 = 04.11.-04.12.2026; alle = seit erstem Lauf 17.10.2026 (~48 Tage; 90 Tage nicht moeglich, Repo seit 15.10.2026). Minuten je Job auf ganze Minuten aufgerundet. Kosten = Preise privat laut GitHub-Doku 12/2026 (Linux 2-Kern 0,006 USD/min, Windows 2-Kern 0,010 USD/min) ohne Abzug des Inklusivguthabens. Heute (oeffentlich) kosten alle Laeufe 0 USD.
+zeitraum,kategorie,job,runner,laeufe_jobs,median_min,p95_min,summe_min_gerundet,summe_min_exakt,kosten_usd_privat
+30,Auslastungsbuild,windows,windows,41,3.1,5.0,151,136,1.51
+30,Copilot (Agent/Review),copilot,linux,19,1.6,12.1,96,87,0.58
+30,Copilot (Agent/Review),copilot-pull-request-reviewer,linux,2,5.7,6.5,12,11,0.07
+30,Dependabot,Dependabot,linux,4,1.1,1.3,7,4,0.04
+30,Fenster-Windows-Tests,probe,windows,20,0.8,6.6,47,40,0.47
+30,PR-Pruefung (Paket),pruefen,linux,1148,5.0,8.5,6561,5991,39.37
+30,PR-Pruefung (Paket),teil,linux,3444,12.0,22.3,43350,41674,260.1
+30,PR-Pruefung (Paket),tests,linux,1164,0.1,0.1,1596,512,9.58
+30,PR-Pruefung PostgreSQL/pip-audit (Pruefung),aenderungen,linux,26,0.3,0.5,26,8,0.16
+30,PR-Pruefung PostgreSQL/pip-audit (Pruefung),postgres,linux,269,24.2,41.6,6078,5943,36.47
+30,Push main (Paket),pruefen,linux,4,6.2,8.8,23,21,0.14
+30,Push main (Paket),teil,linux,12,15.9,27.0,170,164,1.02
+30,Push main (Paket),tests,linux,4,0.1,0.1,4,0,0.02
+30,Sammel-Release Linux-Jobs (Paket),produktiv,linux,11,8.5,90.2,174,169,1.04
+30,Sammel-Release Linux-Jobs (Paket),pruefen,linux,118,5.3,8.0,700,640,4.2
+30,Sammel-Release Linux-Jobs (Paket),teil,linux,354,12.1,22.5,4702,4520,28.21
+30,Sammel-Release Linux-Jobs (Paket),tests,linux,119,0.1,0.1,178,67,1.07
+30,Sonstige (PFX-Kennwort prüfen),pruefen,linux,1,0.1,0.1,1,0,0.01
+30,Windows-Build Sammel-Release (Paket),auslastung,windows,1,2.4,2.4,3,2,0.03
+30,Windows-Build Sammel-Release (Paket),windows,windows,107,27.7,40.6,2997,2952,29.97
+30,Woechentliche Pruefung,abdeckung,linux,2,76.0,92.8,153,152,0.92
+30,Woechentliche Pruefung,abhaengigkeiten,linux,2,0.5,0.5,2,1,0.01
+30,Woechentliche Pruefung,postgres,linux,2,34.8,40.4,71,70,0.43
+alle(~48),Auslastungsbuild,windows,windows,41,3.1,5.0,151,136,1.51
+alle(~48),Copilot (Agent/Review),copilot,linux,19,1.6,12.1,96,87,0.58
+alle(~48),Copilot (Agent/Review),copilot-pull-request-reviewer,linux,2,5.7,6.5,12,11,0.07
+alle(~48),Dependabot,Dependabot,linux,4,1.1,1.3,7,4,0.04
+alle(~48),Fenster-Windows-Tests,probe,windows,20,0.8,6.6,47,40,0.47
+alle(~48),PR-Pruefung (Paket),anleitung,linux,345,2.2,3.2,1300,1124,7.8
+alle(~48),PR-Pruefung (Paket),pruefen,linux,1148,5.0,8.5,6561,5991,39.37
+alle(~48),PR-Pruefung (Paket),teil,linux,3444,12.0,22.3,43350,41674,260.1
+alle(~48),PR-Pruefung (Paket),tests,linux,2086,0.1,26.4,13821,12277,82.93
+alle(~48),PR-Pruefung (Paket),windows,windows,138,5.5,9.3,851,779,8.51
+alle(~48),PR-Pruefung PostgreSQL/pip-audit (Pruefung),aenderungen,linux,26,0.3,0.5,26,8,0.16
+alle(~48),PR-Pruefung PostgreSQL/pip-audit (Pruefung),postgres,linux,269,24.2,41.6,6078,5943,36.47
+alle(~48),Push main (Paket),anleitung,linux,15,1.6,2.8,29,22,0.17
+alle(~48),Push main (Paket),pruefen,linux,4,6.2,8.8,23,21,0.14
+alle(~48),Push main (Paket),teil,linux,12,15.9,27.0,170,164,1.02
+alle(~48),Push main (Paket),tests,linux,198,6.8,11.9,1416,1327,8.5
+alle(~48),Push main (Paket),windows,windows,71,4.9,10.6,473,442,4.73
+alle(~48),Sammel-Release Linux-Jobs (Paket),anleitung,linux,29,2.2,3.3,80,66,0.48
+alle(~48),Sammel-Release Linux-Jobs (Paket),produktiv,linux,11,8.5,90.2,174,169,1.04
+alle(~48),Sammel-Release Linux-Jobs (Paket),pruefen,linux,118,5.3,8.0,700,640,4.2
+alle(~48),Sammel-Release Linux-Jobs (Paket),teil,linux,354,12.1,22.5,4702,4520,28.21
+alle(~48),Sammel-Release Linux-Jobs (Paket),tests,linux,186,0.1,26.8,1128,989,6.77
+alle(~48),Sonstige (Android),android,linux,7,4.1,6.0,25,20,0.15
+alle(~48),Sonstige (PFX-Kennwort prüfen),pruefen,linux,1,0.1,0.1,1,0,0.01
+alle(~48),Sonstige (Planung),tests,linux,2,0.1,0.2,2,0,0.01
+alle(~48),Sonstige (Planung),windows,windows,1,1.7,1.7,2,2,0.02
+alle(~48),Windows-Build Sammel-Release (Paket),auslastung,windows,1,2.4,2.4,3,2,0.03
+alle(~48),Windows-Build Sammel-Release (Paket),windows,windows,168,22.1,39.9,3869,3794,38.69
+alle(~48),Woechentliche Pruefung,abdeckung,linux,2,76.0,92.8,153,152,0.92
+alle(~48),Woechentliche Pruefung,abhaengigkeiten,linux,2,0.5,0.5,2,1,0.01
+alle(~48),Woechentliche Pruefung,postgres,linux,2,34.8,40.4,71,70,0.43

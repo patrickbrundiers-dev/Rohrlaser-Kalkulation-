@@ -142,8 +142,12 @@ def _():
 
 @fall("Angebot: Text aus dem Zukaufartikel, eigene Zeile bzw. Teil des Satzes")
 def _():
+    # C-2026-008 (C8-03): 10 Rohre und 4 Bleche je 1 Stück je Satz = 10 bzw. 4 Sätze – ungleich, Teile einzeln
     ang = ausgabe.angebot(KOPF, POS, Z, k, EINST)
-    assert ang["zeilen"][0]["art"] == "satz", ang["zeilen"]
+    assert [z["art"] for z in ang["zeilen"]] == ["teil", "teil"], ang["zeilen"]
+    pos_gleich = [POS[0], dict(POS[1], stueck=10)]                     # 10 Sätze: Satzzeile mit Blech als Satzteil
+    ang = ausgabe.angebot(KOPF, pos_gleich, Z, k, EINST)
+    assert ang["zeilen"][0]["art"] == "satz" and ang["zeilen"][0]["menge"] == 10, ang["zeilen"]
     texte = [z["text"] for z in ang["zeilen"]]
     assert "   1 x Blech S235-10219 500x300x5 mm" in texte, texte
     nah(ang["zeilen"][0]["preis"], ausgabe.kaufm_runden(Z[0]["preis_teil"] + 25 / 0.98, 2),       # aus ungerundeten Stückpreisen

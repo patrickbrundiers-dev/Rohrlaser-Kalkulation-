@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QGroupBox, QHBoxLayout,
                                QHeaderView,
                                QInputDialog, QLabel, QLineEdit, QListWidget, QMainWindow, QMenu, QMessageBox, QPushButton,
-                               QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTabWidget,
+                               QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QStatusBar, QTableWidget, QTableWidgetItem, QTabWidget,
                                QTextBrowser, QTimeEdit, QToolTip, QVBoxLayout, QWidget)
 from rohrlaser import einlastung, feiertage, stil
 from rohrlaser.auslastung_grafik import RISIKO_TEXT, Plantafel, WochenBalken, spalten_daten
@@ -3270,24 +3270,35 @@ class WasWaereWennDialog(QDialog):
         return True
 
 
-class Hauptfenster(QMainWindow):
-    def __init__(self, db, heute=None, platz=None, werkstatt=None, programmordner=None, lizenz=None):
+class AuslastungArbeitsbereich(QWidget):
+    """Gemeinsamer Arbeitsbereich der Rohrlaser Auslastung (A-2026-005 Paket 4, Entscheidung E-14): alle Reiter
+    (Aufträge, Auslastung, Soll und Ist, Kennzahlen, Einstellungen, Hilfe), die Werkstatt-Ansicht, die Glocke und die
+    Statuszeile als ein Widget. Die eigenständige Auslastung (Hauptfenster unten) und später das Modul in der
+    Kalkulation betten genau diesen Bereich ein; Fachlogik und Bedienung gibt es nur hier.
+
+    Die Statuszeile ist ein eigenes QStatusBar unten im Bereich; statusBar() liefert sie wie bei einem QMainWindow.
+    Vollbild und „Fenster nach vorn“ gelten dem Fenster, in dem der Bereich steckt (self.window())."""
+
+    def __init__(self, db, heute=None, platz=None, werkstatt=None, programmordner=None, lizenz=None, parent=None):
         """platz: Ordner der Auslastung.ini dieses Platzes (Vorgabe neben dem Programm); werkstatt: True startet in
         der Werkstatt-Ansicht (Vorgabe: wie an diesem Platz gemerkt); programmordner: Ordner des fertigen Programms
         für das Online-Update (None beim Start aus dem Quelltext: kein Update); lizenz: lizenzen.Stelle (Plan 2.4,
         None = voller Zugriff ohne Hinweise, z. B. in Tests)."""
-        super().__init__()
+        super().__init__(parent)
+        self._status = QStatusBar()               # Statuszeile des Bereichs (statusBar(), wie im QMainWindow)
         self.db, self.heute_fest, self.platz = db, heute, platz
         self.lizenz = lizenz
         self.updater = aktualisierung_fenster.Updater(self, programmordner)
         self.aus = self.ein = self.gem = None
         self.rueck, self.vorschlag = None, {}     # letztes Verschieben (für Rückgängig), Ausweichmaschinen
         self.woche = None                         # im Wochenbalken gewählte (Maschine, Montag)
-        self.setWindowTitle(f"{NAME} {VERSION}")
-        self.resize(1320, 820)
         self.reiter = QTabWidget()
         self.stapel = QStackedWidget()            # Planung (Reiter) oder Werkstatt-Ansicht (E4)
-        self.setCentralWidget(self.stapel)
+        rahmen = QVBoxLayout(self)
+        rahmen.setContentsMargins(0, 0, 0, 0)
+        rahmen.setSpacing(0)
+        rahmen.addWidget(self.stapel, 1)
+        rahmen.addWidget(self._status)
         self.stapel.addWidget(self.reiter)
         self.stapel.addWidget(self._seite_werkstatt())
         self.k_werkstatt = QPushButton("Werkstatt-Ansicht")
@@ -3334,6 +3345,10 @@ class Hauptfenster(QMainWindow):
         self.abgleichen()
         if werkstatt or (werkstatt is None and ort.ini_lesen(self.platz).get("werkstatt") == "1"):
             self.werkstatt_an(True)
+
+    def statusBar(self):
+        """Statuszeile des Bereichs (gleicher Name wie QMainWindow.statusBar, damit alle Meldungen unverändert sind)."""
+        return self._status
 
     def heute(self):
         return self.heute_fest or datetime.date.today()
@@ -3834,8 +3849,9 @@ class Hauptfenster(QMainWindow):
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return False
         if getattr(self, "tray", None) is None:
-            self.tray = QSystemTrayIcon(self.windowIcon(), self)
-            self.tray.messageClicked.connect(lambda: (self.showNormal(), self.activateWindow(), self.glocke_zeigen()))
+            self.tray = QSystemTrayIcon(self.window().windowIcon(), self)
+            self.tray.messageClicked.connect(lambda: (self.window().showNormal(), self.window().activateWindow(),
+                                                      self.glocke_zeigen()))
             self.tray.show()
         self.tray.showMessage(f"{NAME}: {len(neu)} neue Warnung{'en' if len(neu) != 1 else ''}",
                               "\n".join(w["text"] for w in neu[:4]), QSystemTrayIcon.Warning, 15000)
@@ -4321,7 +4337,7 @@ class Hauptfenster(QMainWindow):
         self.k_w_voll.setCheckable(True)
         self.w_immer = QCheckBox("An diesem Platz immer so starten")
         self.k_w_zurueck.clicked.connect(lambda _=False: self.werkstatt_an(False))
-        self.k_w_voll.toggled.connect(lambda an: self.showFullScreen() if an else self.showNormal())
+        self.k_w_voll.toggled.connect(lambda an: self.window().showFullScreen() if an else self.window().showNormal())
         self.w_immer.toggled.connect(lambda an: self._platz_merken("werkstatt", "1" if an else None))
         oben = QHBoxLayout()
         oben.addLayout(self.w_plaetze)
@@ -7773,9 +7789,10 @@ class Hauptfenster(QMainWindow):
         lay = QVBoxLayout(seite)
         zeile = QHBoxLayout()
         self.update_stand = QLabel(f"Installiert: {self.updater.stand()}")
-        self.k_update = QPushButton("Nach Updates suchen")
-        self.k_update.setToolTip("Sieht online nach einer neueren Version. Geladen werden nur die geänderten Dateien; "
-                                 "eingespielt wird erst nach einem Klick auf „Jetzt aktualisieren“.")
+        self.k_update = QPushButton("Update aus .rlupdate installieren …")
+        self.k_update.setToolTip("Update-Datei (Rohrlaser-Auslastung-Update.rlupdate) von USB-Stick oder Netzwerkordner "
+                                 "wählen. Das Programm prüft Signatur und Inhalt; eingespielt wird erst nach "
+                                 "„Jetzt aktualisieren“. Keine Internetverbindung.")
         self.k_update.clicked.connect(lambda _=False: self.updater.suchen())
         self.k_lizenz = QPushButton("Lizenz …")
         self.k_lizenz.setToolTip("Zustand der Lizenz, Rechner-ID kopieren, Lizenzdatei laden. Die Lizenz der "
@@ -7886,3 +7903,44 @@ def _pdf_tabelle(p, f, seite, y, kopf, zeilen, breiten, writer=None, hoehe=14):
         zeile(z, y)
         y += hoehe
     return y
+
+
+class Hauptfenster(QMainWindow):
+    """Starthülle der eigenständigen Rohrlaser-Auslastung.exe (A-2026-005 Paket 4): nur Fenster, Titel und Größe um den
+    gemeinsamen AuslastungArbeitsbereich. Keine Fachlogik hier. Namen des Bereichs (reiter, k_neu, laden, meldung …)
+    sind am Fenster weiter erreichbar und setzbar, damit Aufrufer und Tests unverändert bleiben."""
+
+    def __init__(self, db, heute=None, platz=None, werkstatt=None, programmordner=None, lizenz=None):
+        super().__init__()
+        self.__dict__["bereich"] = None           # vor dem Bereich: __getattr__ fragt nicht ins Leere
+        self.setWindowTitle(f"{NAME} {VERSION}")
+        self.resize(1320, 820)
+        bereich = AuslastungArbeitsbereich(db, heute, platz, werkstatt, programmordner, lizenz, parent=self)
+        self.__dict__["bereich"] = bereich
+        self.setCentralWidget(bereich)
+
+    def statusBar(self):
+        b = self.__dict__.get("bereich")
+        return b.statusBar() if b is not None else super().statusBar()
+
+    def __getattr__(self, name):
+        b = self.__dict__.get("bereich")
+        if b is None or name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(b, name)
+
+    def __setattr__(self, name, wert):
+        b = self.__dict__.get("bereich")
+        if b is not None and name in b.__dict__:   # Attribut des Bereichs (z. B. in Tests ersetzte Methode)
+            setattr(b, name, wert)
+        elif b is not None and not hasattr(QMainWindow, name) and hasattr(type(b), name):
+            setattr(b, name, wert)
+        else:
+            super().__setattr__(name, wert)
+
+    def __delattr__(self, name):
+        b = self.__dict__.get("bereich")
+        if b is not None and name in b.__dict__ and name not in self.__dict__:
+            delattr(b, name)
+        else:
+            super().__delattr__(name)

@@ -68,10 +68,14 @@ def platz(srv, zugang, name, kuerzel, pw):
     return db
 
 
-def cli(*args, srv=None):
+KW = "Sicherung-Kennwort-2026"       # Sicherungskennwort der Serverschlüssel (Auftrag 01.12.2026)
+
+
+def cli(*args, srv=None, kennwort=KW):
     srv = srv or server
     aus = []
-    code = sb.main([args[0], "--ordner", str(srv.daten), "--port", str(srv.port), *args[1:]], ausgabe=aus.append)
+    code = sb.main([args[0], "--ordner", str(srv.daten), "--port", str(srv.port), *args[1:]],
+                   eingabe=lambda _frage: kennwort, ausgabe=aus.append)
     return code, aus
 
 
@@ -116,18 +120,26 @@ try:
     (ablage / "STEP-Cache" / "gross.bin").write_bytes(b"x" * 1000)
     nas = tmp / "NAS" / "Rohrlaser"
     code, aus = cli("sicherungsziel", "--pfad", str(nas))
-    assert code == 0 and str(nas) in aus[-1], aus
+    assert code == 0 and any(str(nas) in z for z in aus), aus
+    code, aus = cli("sicherungskennwort")
+    assert code == 0 and "Sicherungskennwort gespeichert" in aus[-1], aus
+    assert server.sicherungskennwort() == KW
+    assert KW not in (server.daten / pg_lokal.ZUGANG).read_text(encoding="utf-8") or os.name != "nt"
     code, aus = cli("sichern")
     assert code == 0 and any("Zeile für Zeile gleich" in z for z in aus), aus
+    assert not any("kein Sicherungskennwort" in z for z in aus), aus
     aus_sichern = aus
     s1 = ss.sicherungen(server)
     assert len(s1) == 1 and s1[0]["gut"] and s1[0]["anlass"] == ss.TAEGLICH, s1
     d1 = s1[0]["datei"]
-    assert d1.parent == server.daten / "Sicherung" and d1.with_suffix(".rollen.sql").exists()
-    assert "rl_ab" in d1.with_suffix(".rollen.sql").read_text(encoding="utf-8")
+    # Systemaudit SYS-016: mit Sicherungskennwort stehen die Zugänge (Prüfwerte der Passwörter) nur verschlüsselt da
+    assert d1.parent == server.daten / "Sicherung" and not d1.with_suffix(".rollen.sql").exists()
+    geheim_rollen = ss.neben(d1, ss.ROLLEN_GEHEIM)
+    assert geheim_rollen.exists() and b"rl_ab" not in geheim_rollen.read_bytes() and b"SCRAM" not in geheim_rollen.read_bytes()
+    assert "rl_ab" in ss.rollen_text(server, d1)
     if os.name != "nt":                 # nur der Eigentümer liest Daten und Prüfwerte der Passwörter
         assert (d1.parent.stat().st_mode & 0o077) == 0
-        for endung in (".pgdump", ".rollen.sql", ".json"):
+        for endung in (".pgdump", ss.ROLLEN_GEHEIM, ".json"):
             assert (d1.with_suffix(endung).stat().st_mode & 0o077) == 0, endung
     with server.verwalter_verbinden() as con:
         assert not con.execute("SELECT datname FROM pg_database WHERE datname LIKE 'rl_probe%'").fetchall()
@@ -144,12 +156,18 @@ try:
     assert any("Ablage gesichert" in z for z in aus) and any("Zweites Ziel" in z and "SHA-256" in z for z in aus), aus
     spiegel = server.daten / "Sicherung" / "Dokumente" / "aktuell"
     assert (spiegel / "Angebote" / nr1 / "Angebot.pdf").read_bytes() == b"%PDF Stand 1"
-    assert not (spiegel / "STEP-Cache").exists(), "Zwischenspeicher des Rechners wird nicht gesichert"
+    assert not (spiegel / "STEP-Cache").exists(), "alter Zwischenspeicher (bis 0.9.612) wird nicht gesichert"
     assert ss.neben(d1, ".dokumente.json").exists()
     import zipfile
     with zipfile.ZipFile(ss.neben(d1, ss.KONFIG)) as z:
-        assert {"ca.crt", "ca.key", "server.crt", "server.key", sb.ZUGANG_DATEI} <= set(z.namelist())
-    for endung in (".pgdump", ".json", ".rollen.sql", ss.KONFIG, ".dokumente.json"):
+        from rohrlaser import zertifikate as _Z
+        namen = set(z.namelist())
+        assert {"ca.crt", "server.crt", sb.ZUGANG_DATEI, _Z.GEHEIM_DATEI} <= namen, namen
+        assert not {"ca.key", "server.key"} & namen, "private Schlüssel nie unverschlüsselt in der Sicherung"
+        geheim = z.read(_Z.GEHEIM_DATEI)
+        assert b"PRIVATE" not in geheim and KW.encode() not in geheim
+        assert set(_Z.entschluesseln(geheim, KW)) == {"ca.key", "server.key"}
+    for endung in (".pgdump", ".json", ss.ROLLEN_GEHEIM, ss.KONFIG, ".dokumente.json"):
         q, k = ss.neben(d1, endung), nas / ss.neben(d1, endung).name
         assert k.read_bytes() == q.read_bytes(), endung
     assert (nas / "Dokumente" / "aktuell" / "Angebote" / nr1 / "Angebot.pdf").exists()
@@ -259,6 +277,28 @@ try:
     neu_server.einrichten("Testfirma", "", "")      # ohne Administrator: alles kommt aus der Sicherung
     vom_nas = nas / stand.name                      # vom zweiten Ziel, als wäre der alte Server weg
     assert sb.fingerabdruck(neu_server.ca_pem()) != sb.fingerabdruck(server.ca_pem())
+    try:
+        cli("zurueckholen", "--datei", str(vom_nas), "--mit-zertifikat", srv=neu_server, kennwort="falsch-falsch-1")
+        raise AssertionError("falsches Sicherungskennwort angenommen")
+    except ss.SicherungFehler as e:
+        assert "Sicherungskennwort stimmt nicht" in str(e), e
+    assert sb.fingerabdruck(neu_server.ca_pem()) != sb.fingerabdruck(server.ca_pem()), "vor dem Prüfen nichts geändert"
+    # Systemaudit SYS-017: scheitert das Einspielen, sind die eben angelegten Zugänge wieder weg
+    echt_einspielen = ss._einspielen
+
+    def einspielen_kaputt(*_a, **_k):
+        raise ss.SicherungFehler("Einspielen simuliert kaputt")
+    ss._einspielen = einspielen_kaputt
+    try:
+        ss.zurueckholen(neu_server, vom_nas, melden=None, mit_ablage=False, kennwort=KW)
+        raise AssertionError("kaputtes Einspielen nicht gemeldet")
+    except ss.SicherungFehler as e:
+        assert "simuliert" in str(e), e
+    finally:
+        ss._einspielen = echt_einspielen
+    with neu_server.verwalter_verbinden() as con:
+        assert not con.execute("SELECT 1 FROM pg_roles WHERE rolname='rl_ab'").fetchone(), "Zugang trotz Abbruch angelegt"
+    ok("SYS-017: abgelehntes Zurückholen nimmt angelegte Zugänge zurück; SYS-016: Zugänge verschlüsselt, auch am NAS")
     code, aus = cli("zurueckholen", "--datei", str(vom_nas), "--mit-zertifikat", srv=neu_server)
     assert code == 0 and any("Zugänge aus der Sicherung" in z and "rl_ab" in z for z in aus), aus
     assert sb.fingerabdruck(neu_server.ca_pem()) == sb.fingerabdruck(server.ca_pem()), "alte CA übernommen"
@@ -273,7 +313,7 @@ try:
     assert code == 0 and any("Probe ok" in z for z in aus) and "Sicherungen in" in aus[-1], aus
     liste = ss.aufgaben(server, r"C:\Rohrlaser\Rohrlaser-Angebotskalkulation.exe", r"D:\RohrlaserServer",
                         anlegen=False, konto=r"FIRMA\pb")
-    assert [n for n, _z in liste] == ["Rohrlaser-Server starten", "Rohrlaser-Server Rechner",
+    assert [n for n, _z in liste] == ["Rohrlaser-Server starten", "Rohrlaser-Server Dienst",
                                       "Rohrlaser-Server Sicherung"]
     assert "12:30, 22:30" in liste[2][1] and "nachholen" in liste[2][1] and "sichern" in liste[2][1], liste[2]
     assert all("Konto FIRMA\\pb" in z and "SYSTEM" not in z for _n, z in liste), liste

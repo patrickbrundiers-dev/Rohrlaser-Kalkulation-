@@ -21,7 +21,7 @@ from pathlib import Path
 
 from . import fracht_angebot, masstext, rechnen
 from .angebot import ARBEITSTAGE, KALENDERWOCHE, LIEFERDATUM, WOCHEN, ist_zukaufteil
-from .ausgabe import angebot as angebot_inhalt, angebotstext, aufrunden, haupt_zuerst, kaufm_runden, profiltext
+from .ausgabe import angebot as angebot_inhalt, angebotstext, eigene_zeilen_abziehen, aufrunden, haupt_zuerst, kaufm_runden, profiltext
 from .optimierung import umfang
 from .stammdaten import zahl_als_text
 
@@ -54,7 +54,9 @@ BAUGRUPPE_SPALTEN = ("Pos", "Artikel", "Bezeichnung", "Anzahl", "Schweisszeit_mi
                      "Herstellkosten_EUR_je_BG", "Preis_EUR_je_BG", "Nahtgruppen", "Arbeitsgaenge", "Richtwerte",
                      # Rüst-/Stückzeit und Zeit von Hand (12.11.2026), hinten angehängt
                      "Stueckzeit_min_je_BG", "Ruestzeit_min_je_Auftrag", "Stueckzeit_auto_min", "Ruestzeit_auto_min",
-                     "Zeit_von_Hand", "Komplexitaet")
+                     "Zeit_von_Hand", "Komplexitaet",
+                     # Fertigungsvariante und Prozessgruppen (Patrick 01.12.2026), hinten angehängt
+                     "Variante", "Mechanik_EUR_je_BG", "Oberflaeche_EUR_je_BG")
 # Stückliste je Satz/Schweißbaugruppe (Roadmap Kalkulation Phase 1, ASM-003): eigene Datei, nur auf Wunsch
 STUECKLISTE_SPALTEN = ("Ebene", "Satz", "Pos", "Artikel", "Bezeichnung", "Menge_je_Satz", "Menge_gesamt", "Profil",
                        "Werkstoff", "Laenge_mm", "Gewicht_kg_je_Stueck", "Zukauf")
@@ -251,9 +253,10 @@ def lieferzeit_wochen(kopf):
     return max(0.0, -(-(bis - ab).days * 2 // 7) / 2)
 
 
-def positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen):
+def positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen, preis_zeilen=None):
     """Werte je Position (Liste von dict Spalte -> Text, dazu _bearbeitung_s und _gesamt_s für den Kopf), in der
-    Reihenfolge der Positionen. Positionen ohne Kalkulation (ohne Profil) fehlen."""
+    Reihenfolge der Positionen. Positionen ohne Kalkulation (ohne Profil) fehlen. preis_zeilen: Kalkulationszeilen
+    für Stückpreis und Preis (ausgabe.eigene_zeilen_abziehen, wie im Angebots-PDF); fehlt sie, kalk_zeilen."""
     nummer = _text(kopf.get("nummer"))
     # Stangengewicht je Stangengruppe (für Einsatzgewicht und Verschnitt)
     gruppen_kg = {}
@@ -276,7 +279,7 @@ def positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabelle
         pr = None if zk else k.profile.get(p.get("profil_id"))
         w = rechnen.position_werte(p, kopf, k, tabellen)
         c = _werte(z, "stueck")
-        stueckpr = _stueckpreis(z)
+        stueckpr = _stueckpreis(preis_zeilen[i] if preis_zeilen is not None else z)
         preis = kaufm_runden(stueckpr * c, 2)
         hk_teil, hk = _werte(z, "herstell_teil"), _werte(z, "herstell_position")
         einkauf = _werte(z, "material_position") + _werte(z, "zukauf_einstand_teil") * c
@@ -444,11 +447,40 @@ def daten(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen, einst, k
           als_satz=False):
     """(Kopfzeile, Positionszeilen) als Listen von Texten in der Spaltenreihenfolge. als_satz: jeder Satz eine Zeile
     (saetze_zusammenfassen, PROfirst-Vorlage)."""
-    pz = positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen)
+    # C-2026-008 (C8-01/C8-02): Stückpreise wie im Angebots-PDF; Rüsten/Programmierung und Mindermengenzuschlag, die
+    # das PDF als eigene Zeile zeigt, auch hier als eigene Zeile – sonst fehlten sie bei Satz als Zeile ganz.
+    preis_zeilen, _, _ = eigene_zeilen_abziehen(kopf, positionen, kalk_zeilen, einst)
+    pz = positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen, preis_zeilen)
     if als_satz:
         pz = saetze_zusammenfassen(kopf, positionen, kalk_zeilen, pz, k, einst)
+    pz = pz + einmal_zeilen(kopf, positionen, kalk_zeilen, k, einst, len(pz))
     kz = kopf_zeile(kopf, kalk_zeilen, summen, einst, positionen, k, kunde, ersteller, pz)
     return [kz[s] for s in KOPF_SPALTEN], [[z[s] for s in POSITION_SPALTEN] for z in pz]
+
+
+EINMAL_ARTIKEL = {"ruesten": "Rüsten/Programmierung", "mindermenge": "Mindermengenzuschlag"}
+
+
+def einmal_zeilen(kopf, positionen, kalk_zeilen, k, einst, vorher=0):
+    """Zeilen für Beträge, die das Angebots-PDF als eigene Zeile zeigt und die vorher in den Stückpreisen steckten:
+    Rüsten und Programmierung (einmal_zeile) und Mindermengenzuschlag (mindermenge_zeile). Betrag und Text genau wie
+    im PDF; Menge 1, ArtikelNr. siehe EINMAL_ARTIKEL. vorher: Anzahl Zeilen davor (Spalte Art)."""
+    out = []
+    for z in angebot_inhalt(kopf, positionen, kalk_zeilen, k, einst)["zeilen"]:
+        art = "ruesten" if z.get("ruesten") else "mindermenge" if z.get("mindermenge") else None
+        if z["art"] != "einmal" or art is None:
+            continue
+        zeile = {s: "" for s in POSITION_SPALTEN}
+        zeile.update({
+            "Angebot": _text(kopf.get("nummer")), "Art": str(vorher + len(out) + 1),
+            "ArtikelNr.": EINMAL_ARTIKEL[art], "Bestellt": "0", "Anz. Baugruppe": "1", "Menge": "1",
+            "Stückpr.": geld(z["preis"]), "Preis": geld(z["gesamt"]), "Preis geändert": "0",
+            "Date": datum(kopf.get("datum")), "Artikeltext": _einzeilig(z["text"]), "zum Schneiden": "0",
+            "Kommentar": "einmalig je Auftrag",
+            "_bearbeitung_s": None, "_gesamt_s": 0.0,
+        })
+        out.append(zeile)
+    return out
 
 
 def baugruppen_zeilen(positionen, kalk_zeilen):
@@ -469,8 +501,25 @@ def baugruppen_zeilen(positionen, kalk_zeilen):
                     "ja" if any((x.get("werte") or {}).get("richtwert") for x in bz) else "nein",
                     zahl(zt.get("stueck_min"), 2), zahl(zt.get("ruest_min"), 2), zahl(zt.get("auto_komplex_min"), 2),
                     zahl(zt.get("auto_ruest_min"), 2), "ja" if zt.get("hand") else "nein",
-                    zahl(zt.get("komplex", 1), 2)])
+                    zahl(zt.get("komplex", 1), 2)] + _bg_gruppen_spalten(p, z, bz))
     return out
+
+
+def _bg_gruppen_spalten(p, z, bz):
+    """Variante (leer = alle Arbeitsgänge) und Kosten der Prozessgruppen Mechanik und Oberfläche je Baugruppe
+    (laufend + Einmalbeträge umgelegt; Oberfläche mit Vorbehandlung)."""
+    from . import baugruppe, bg_prozess
+    bg = baugruppe.lesen(p.get("baugruppe")) or {}
+    gr = {a.get("id"): bg_prozess.gruppe(a) for a in bg.get("arbeitsgaenge") or ()}
+    c = z.get("stueck") or p.get("stueck") or 0
+    summe = {bg_prozess.MECHANIK: 0.0, bg_prozess.OBERFLAECHE: 0.0}
+    for x in bz:
+        g = gr.get(x.get("id")) if x["art"] != "Naht" else None
+        g = bg_prozess.OBERFLAECHE if g == bg_prozess.OB_VOR else g
+        if g in summe:
+            summe[g] += x["kosten"] + (x.get("einmal") or 0.0) / c if c else x["kosten"]
+    v = bg_prozess.gewaehlt(bg)
+    return [_text(v["name"]) if v else "", geld(summe[bg_prozess.MECHANIK]), geld(summe[bg_prozess.OBERFLAECHE])]
 
 
 def stueckliste_zeilen(kopf, positionen, k, tabellen):

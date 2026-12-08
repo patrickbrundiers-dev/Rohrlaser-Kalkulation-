@@ -57,8 +57,8 @@ MONATE = 12                 # und je Monat die neueste gute, so viele Monate
 WARNEN_H = 36
 UHRZEITEN = "12:30,22:30"   # Vorgabe der Aufgabenplanung
 KONFIG = ".konfiguration.zip"
-KONFIG_DATEIEN = ("ca.crt", "ca.key", "server.crt", "server.key", sb.ZUGANG_DATEI)
-NEBEN = (".json", ".rollen.sql", KONFIG, ds.LISTE)     # Begleitdateien eines Abbilds
+ROLLEN_GEHEIM = ".rollen.geheim"    # Zugänge verschlüsselt mit dem Sicherungskennwort (Systemaudit SYS-016)
+NEBEN = (".json", ".rollen.sql", ROLLEN_GEHEIM, KONFIG, ds.LISTE)     # Begleitdateien eines Abbilds
 ZIEL2 = "sicherung_ziel2"   # Serverinfo: Pfad des zweiten Ziels
 EREIGNIS_QUELLE = "Rohrlaser-Server"
 
@@ -114,53 +114,115 @@ def neben(datei, endung):
 
 def ablage_lokal(server, info=None):
     """Ablage am Server auf diesem Rechner: der eingetragene Pfad, wenn er hier erreichbar ist, sonst
-    <Server-Ordner>/Ablage (wie der Rechner am Server)."""
+    <Server-Ordner>/Ablage (wie der Server-Dienst)."""
+    from . import netzschutz
     eingetragen = str((info or {}).get("ablage") or "").strip()
+    if eingetragen and not netzschutz.pfad_intern(eingetragen):     # alter Eintrag außerhalb des Firmennetzes
+        eingetragen = ""
     return Path(eingetragen) if eingetragen and Path(eingetragen).is_dir() else server.ablage_ordner()
 
 
 def _ablage_auslassen():
-    from . import server_rechnen
-    return (server_rechnen.CACHE, server_rechnen.EINGANG)
+    """Alte Ordner des früheren Rechnens am Server (STEP-Cache, _Rechnen; bis 0.9.612): nie mitsichern."""
+    from . import server_auftraege
+    return server_auftraege.ALT_ORDNER
 
 
-def konfiguration_sichern(server, ziel):
+def _konfig_quellen(server):
+    """Öffentliche Dateien (Name im zip -> Pfad) und private Schlüssel (Name -> Pfad) des Server-Ordners."""
+    from . import zertifikate as Z
+    daten = Path(server.daten)
+    p = Z.pfade(daten)
+    if not p["ca"].is_file() and (daten / "ca.crt").is_file():      # noch nicht umgezogen
+        p = dict(p, ca=daten / "ca.crt", ca_key=daten / "ca.key", server=daten / "server.crt",
+                 server_key=daten / "server.key")
+    oeffentlich = {"ca.crt": p["ca"], "server.crt": p["server"], sb.ZUGANG_DATEI: daten / sb.ZUGANG_DATEI}
+    privat = {"ca.key": p["ca_key"], "server.key": p["server_key"]}
+    return ({n: q for n, q in oeffentlich.items() if q.is_file()}, {n: q for n, q in privat.items() if q.is_file()})
+
+
+def konfiguration_sichern(server, ziel, melden=None):
     """Zertifikate und Zugangsdatei des Server-Ordners als zip (ohne Passwörter: die Zugänge stehen in der
-    Rollen-Datei). Ergebnis: Pfad oder None (nichts da)."""
-    da = [n for n in KONFIG_DATEIEN if (Path(server.daten) / n).is_file()]
-    if not da:
+    Rollen-Datei). Die privaten Schlüssel (ca.key, server.key) kommen seit dem Auftrag 01.12.2026 nur noch
+    verschlüsselt mit dem Sicherungskennwort hinein (Z.GEHEIM_DATEI); ohne Kennwort fehlen sie und melden() warnt:
+    die Sicherung taugt dann nicht dazu, den Server mit derselben Identität auf einem neuen Rechner zurückzuholen.
+    Ergebnis: Pfad oder None (nichts da)."""
+    from . import zertifikate as Z
+    oeffentlich, privat = _konfig_quellen(server)
+    if not oeffentlich and not privat:
         return None
+    kennwort = server.sicherungskennwort() if hasattr(server, "sicherungskennwort") else None
     tmp = Path(str(ziel) + ".neu")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        for n in da:
-            z.write(Path(server.daten) / n, n)
+        for n, q in oeffentlich.items():
+            z.write(q, n)
+        if privat and kennwort:
+            z.writestr(Z.GEHEIM_DATEI, Z.verschluesseln({n: q.read_bytes() for n, q in privat.items()}, kennwort))
     os.replace(tmp, ziel)
     _schuetzen(ziel)
+    if privat and not kennwort and melden:
+        melden("Hinweis: kein Sicherungskennwort gesetzt – die privaten Serverschlüssel sind nicht in der Sicherung "
+               "(Server-Befehl „sicherungskennwort“). Ein neuer Server-Rechner bräuchte sonst neue Zertifikate und "
+               "alle Arbeitsplätze eine neue Zugangsdatei.")
     return Path(ziel)
 
 
-def konfiguration_zurueckholen(server, datei):
-    """Zertifikate und Zugangsdatei aus der Sicherung in den Server-Ordner (neuer Server-Rechner): danach gilt der
-    Fingerabdruck der alten Zugangsdatei wieder. Der Server muss danach neu starten. Ergebnis: Liste der Dateien."""
+def konfiguration_lesen(datei, kennwort=None):
+    """Inhalt der Server-Einstellungen einer Sicherung (Name -> bytes), private Schlüssel entschlüsselt. Prüft vor
+    jedem Schreiben, dass die Serveridentität vollständig darin steht (sonst SicherungFehler)."""
+    from . import zertifikate as Z
     p = neben(datei, KONFIG)
     if not p.exists():
         raise SicherungFehler(f"Zu {Path(datei).name} gibt es keine Server-Einstellungen ({p.name}).")
-    daten = Path(server.daten)
     with zipfile.ZipFile(p) as z:
-        namen = [n for n in z.namelist() if n in KONFIG_DATEIEN]
-        for n in namen:
-            ziel = daten / n
-            tmp = ziel.with_name(ziel.name + ".neu")
-            tmp.write_bytes(z.read(n))
-            os.replace(tmp, ziel)
+        namen = set(z.namelist())
+        inhalt = {n: z.read(n) for n in ("ca.crt", "server.crt", sb.ZUGANG_DATEI) if n in namen}
+        if Z.GEHEIM_DATEI in namen:
+            kw = kennwort() if callable(kennwort) else kennwort
+            if not kw:
+                raise SicherungFehler("Die Serverschlüssel in der Sicherung sind verschlüsselt: bitte das "
+                                      "Sicherungskennwort angeben.")
+            try:
+                inhalt.update(Z.entschluesseln(z.read(Z.GEHEIM_DATEI), kw))
+            except Z.ZertifikatsFehler as e:
+                raise SicherungFehler(str(e)) from None
+        else:
+            inhalt.update({n: z.read(n) for n in ("ca.key", "server.key") if n in namen})     # ältere Sicherung
+    if not {"ca.crt", "server.crt", "server.key"} <= set(inhalt):
+        raise SicherungFehler("Die Sicherung enthält die privaten Serverschlüssel nicht (beim Sichern war kein "
+                              "Sicherungskennwort gesetzt): die Serveridentität lässt sich daraus nicht zurückholen. "
+                              "Ohne --mit-zertifikat zurückholen und danach die neue Zugangsdatei an alle "
+                              "Arbeitsplätze geben.")
+    return inhalt
+
+
+def konfiguration_zurueckholen(server, datei, kennwort=None, inhalt=None):
+    """Zertifikate und Zugangsdatei aus der Sicherung in den Server-Ordner (neuer Server-Rechner, ausdrückliche
+    Admin-Aktion): danach gilt der Fingerabdruck der alten Zugangsdatei wieder. Die privaten Schlüssel liegen
+    verschlüsselt in der Sicherung (kennwort: Text oder Funktion, die das Sicherungskennwort liefert); ältere
+    Sicherungen enthalten sie noch unverschlüsselt. Ohne Schlüssel wird nichts geändert. Der Server muss danach neu
+    starten. Ergebnis: Liste der Dateien."""
+    from . import zertifikate as Z
+    inhalt = inhalt if inhalt is not None else konfiguration_lesen(datei, kennwort)
+    daten = Path(server.daten)
+    ziele = Z.pfade(daten)
+    with contextlib.suppress(OSError):
+        Z.umziehen(daten)
+    for n, ziel in (("ca.key", ziele["ca_key"]), ("server.key", ziele["server_key"]), ("server.crt", ziele["server"]),
+                    ("ca.crt", ziele["ca"]), (sb.ZUGANG_DATEI, daten / sb.ZUGANG_DATEI)):
+        if n in inhalt:
+            Z._schreiben(ziel, inhalt[n], geheim=n.endswith(".key"))
             if n.endswith(".key"):
                 _schuetzen(ziel)
-    for n in ("server.crt", "server.key"):              # PostgreSQL liest sie aus dem Datenordner
-        if n in namen and Path(server.pg).is_dir():
-            (Path(server.pg) / n).write_bytes((daten / n).read_bytes())
-            with contextlib.suppress(OSError):
-                os.chmod(Path(server.pg) / n, 0o600)
-    return namen
+        elif n == "ca.key" and ziel.is_file():
+            ziel.unlink()                       # Firmen-PKI in der Sicherung: kein eigener CA-Schlüssel
+    b = Z.pruefen(daten)
+    Z.manifest_schreiben(daten, b)
+    if b["fehler"]:
+        raise SicherungFehler("Zertifikate aus der Sicherung sind nicht stimmig: " + "; ".join(b["fehler"]))
+    if Path(server.pg).is_dir():                # PostgreSQL liest sie aus dem Datenordner
+        Z.in_pg_kopieren(daten, server.pg)
+    return sorted(inhalt)
 
 
 def _sha256(p):
@@ -176,10 +238,26 @@ def ziel2_lesen(server):
         return str(sb.info_lesen(con).get(ZIEL2) or "").strip()
 
 
+def ziel2_hinweis(server, pfad):
+    """Hinweis, wenn das zweite Ziel auf demselben Datenträger liegt wie der Server-Ordner (dann schützt es nicht vor
+    einem Plattenschaden, Systemaudit SYS-016); sonst ''."""
+    try:
+        gleich = os.stat(pfad).st_dev == os.stat(server.daten).st_dev
+    except OSError:
+        return ""
+    return ("Hinweis: Das zweite Ziel liegt auf demselben Datenträger wie der Server. Es schützt so nicht vor einem "
+            "Plattenschaden; besser ein NAS oder ein anderer Rechner im Firmennetz.") if gleich else ""
+
+
 def ziel2_setzen(server, pfad):
     """Zweites Ziel eintragen (leer = keins). Der Ordner muss erreichbar und beschreibbar sein."""
     pfad = str(pfad or "").strip()
     if pfad:
+        from . import netzschutz        # nur im Firmennetz (Audit 02.12.2026)
+        try:
+            netzschutz.pfad_pruefen(pfad)
+        except netzschutz.NachAussenGesperrt as e:
+            raise SicherungFehler(str(e)) from e
         o = Path(pfad)
         try:
             o.mkdir(parents=True, exist_ok=True)
@@ -195,7 +273,14 @@ def ziel2_setzen(server, pfad):
 
 def zweitkopie(datei, ziel2, ablage, behalten=BEHALTEN):
     """Abbild mit Begleitdateien nach ziel2 kopieren, jede Datei per SHA-256 nachprüfen, die Ablage dort spiegeln,
-    ältere Stände dort aufräumen. Ergebnis: dict(dateien, ablage, geloescht); SicherungFehler bei Abweichung."""
+    ältere Stände dort aufräumen. Ergebnis: dict(dateien, ablage, geloescht); SicherungFehler bei Abweichung.
+    Vor jeder Kopie wird das Ziel erneut geprüft: ein (alter) Eintrag außerhalb des Firmennetzes wird abgewiesen
+    (Audit 02.12.2026); das zählt wie ein Fehler des zweiten Ziels und warnt die Verwalter."""
+    from . import netzschutz
+    try:
+        netzschutz.pfad_pruefen(ziel2)
+    except netzschutz.NachAussenGesperrt as e:
+        raise SicherungFehler(str(e)) from e
     ziel2 = Path(ziel2)
     ziel2.mkdir(parents=True, exist_ok=True)
     kopiert = []
@@ -321,7 +406,8 @@ def sichern(server, anlass=TAEGLICH, behalten=BEHALTEN, melden=print):
     _lauf(server, [_programm(server, "pg_dumpall"), "-h", "127.0.0.1", "-p", str(server.port), "-U", benutzer,
                    "--roles-only", "-f", str(rollen)], pw)
     _schuetzen(rollen)
-    konfiguration_sichern(server, neben(datei, KONFIG))
+    rollen_verschluesseln(server, rollen)
+    konfiguration_sichern(server, neben(datei, KONFIG), melden)
     abweichung = probe(server, datei, soll)
     gut = not abweichung
     with server.programm_verbinden() as con:
@@ -454,13 +540,65 @@ def aufraeumen_ordner(o, behalten=BEHALTEN):
 _CREATE = re.compile(r'^CREATE ROLE "?([^";\s]+)"?;', re.M)
 
 
-def rollen_ergaenzen(server, datei):
+def rollen_verschluesseln(server, rollen):
+    """Ist ein Sicherungskennwort gesetzt, steht die Rollen-Datei (Prüfwerte der Passwörter aller Logins) nur
+    verschlüsselt neben der Sicherung (….rollen.geheim, wie die privaten Schlüssel) und so auch auf dem zweiten Ziel
+    (Systemaudit SYS-016). Ohne Kennwort bleibt sie wie bisher (nur für den Eigentümer lesbar). Ergebnis: Pfad."""
+    from . import zertifikate as Z
+    kw = server.sicherungskennwort() if hasattr(server, "sicherungskennwort") else None
+    rollen = Path(rollen)
+    if not kw or not rollen.exists():
+        return rollen
+    ziel = rollen.with_name(rollen.name[:-len(".rollen.sql")] + ROLLEN_GEHEIM)
+    tmp = ziel.with_name(ziel.name + ".neu")
+    tmp.write_bytes(Z.verschluesseln({"rollen.sql": rollen.read_bytes()}, kw))
+    os.replace(tmp, ziel)
+    _schuetzen(ziel)
+    rollen.unlink()
+    return ziel
+
+
+def rollen_text(server, datei, kennwort=None):
+    """Inhalt der Rollen-Datei einer Sicherung (Klartext oder verschlüsselt) oder None, wenn es keine gibt.
+    Verschlüsselt: erst das Sicherungskennwort dieses Servers, sonst kennwort (Text oder Aufruf ohne Argumente)."""
+    from . import zertifikate as Z
+    klar = Path(datei).with_suffix(".rollen.sql")
+    if klar.exists():
+        return klar.read_text(encoding="utf-8")
+    geheim = neben(datei, ROLLEN_GEHEIM)
+    if not geheim.exists():
+        return None
+    blob = geheim.read_bytes()
+    eigenes = server.sicherungskennwort() if hasattr(server, "sicherungskennwort") else None
+    if eigenes:
+        with contextlib.suppress(Z.ZertifikatsFehler):
+            return Z.entschluesseln(blob, eigenes)["rollen.sql"].decode("utf-8")
+    kw = kennwort() if callable(kennwort) else kennwort
+    if not kw:
+        raise SicherungFehler(f"Die Zugänge in {Path(datei).name} sind mit dem Sicherungskennwort verschlüsselt. "
+                              "Bitte das Sicherungskennwort angeben.")
+    try:
+        return Z.entschluesseln(blob, kw)["rollen.sql"].decode("utf-8")
+    except Z.ZertifikatsFehler as e:
+        raise SicherungFehler(f"Die Zugänge in {Path(datei).name} lassen sich nicht entschlüsseln: {e}") from e
+
+
+def _rollen_entfernen(server, rollen):
+    """Beim Zurückholen eben angelegte Rollen wieder entfernen, wenn das Zurückholen danach scheitert (SYS-017)."""
+    if not rollen:
+        return
+    with server.verwalter_verbinden() as con:
+        for r in rollen:
+            with contextlib.suppress(Exception):
+                con.execute(f'DROP ROLE IF EXISTS "{r}"')
+
+
+def rollen_ergaenzen(server, datei, kennwort=None):
     """Zugänge aus der Rollen-Datei anlegen, die es hier noch nicht gibt (neuer Server-Rechner); bestehende bleiben
     unverändert. Ergebnis: angelegte Rollen."""
-    p = Path(datei).with_suffix(".rollen.sql")
-    if not p.exists():
+    text = rollen_text(server, datei, kennwort)
+    if text is None:
         return []
-    text = p.read_text(encoding="utf-8")
     with server.verwalter_verbinden() as con:
         da = {r[0] for r in con.execute("SELECT rolname FROM pg_roles")}
         neu = [r for r in _CREATE.findall(text) if r not in da]
@@ -481,7 +619,7 @@ def rollen_ergaenzen(server, datei):
     return neu
 
 
-def zurueckholen(server, datei, melden=print, mit_ablage=True, mit_zertifikat=False):
+def zurueckholen(server, datei, melden=print, mit_ablage=True, mit_zertifikat=False, kennwort=None):
     """Server auf den Stand einer Sicherung setzen (siehe oben). mit_ablage: auch die Dateien der Ablage auf den Stand
     der Sicherung bringen (fehlende zurück, abweichende ersetzt, der abweichende Stand nach _vor_Wiederherstellung,
     später entstandene bleiben). mit_zertifikat: Zertifikate und Zugangsdatei aus der Sicherung (neuer
@@ -498,28 +636,46 @@ def zurueckholen(server, datei, melden=print, mit_ablage=True, mit_zertifikat=Fa
     soll = merk.get("tabellen") if isinstance(merk, dict) else None
     if not soll:
         raise SicherungFehler(f"{datei.with_suffix('.json').name} enthält keine Prüfwerte.")
+    if callable(kennwort):              # höchstens einmal fragen (Schlüssel und Zugänge)
+        frage, gemerkt = kennwort, []
+
+        def kennwort():
+            if not gemerkt:
+                gemerkt.append(frage())
+            return gemerkt[0]
+    konfig = konfiguration_lesen(datei, kennwort) if mit_zertifikat else None     # vor jeder Änderung prüfen
     if not merk.get("gut"):
         raise SicherungFehler(f"{datei.name} hat die Rücksicherungsprobe nicht bestanden; bitte eine andere "
                               "Sicherung wählen (Liste: sicherungen).")
-    neu_rollen = rollen_ergaenzen(server, datei)
+    # Vor der ersten Änderung am Server: Abbild lesbar (Inhaltsliste) und Zugänge lesbar (SYS-017)
+    _lauf(server, [_programm(server, "pg_restore"), "--list", str(datei)], None)
+    rollen_text(server, datei, kennwort)
+    neu_rollen = rollen_ergaenzen(server, datei, kennwort)
     if neu_rollen:
         melden(f"Zugänge aus der Sicherung angelegt: {', '.join(neu_rollen)}")
-    with server.verwalter_verbinden() as con:
-        da = con.execute("SELECT 1 FROM pg_database WHERE datname = %s", (sb.DATENBANK,)).fetchone()
-    vorher = None
-    if da:
-        vorher = sichern(server, anlass="vor_Zurueckholen", melden=melden)["datei"]
-    name = f"rohrlaser_neu_{secrets.token_hex(3)}"
-    with server.verwalter_verbinden() as con:
-        _neue_datenbank(con, name)
     try:
-        _einspielen(server, datei, name)
-        abweichung = _vergleich(soll, _pruefwerte_in(server, name))
-        if abweichung:
-            raise SicherungFehler("Eingespielter Stand weicht von der Sicherung ab: " + "; ".join(abweichung[:5]))
-    except BaseException:
         with server.verwalter_verbinden() as con:
-            _probe_loeschen(con, name)
+            da = con.execute("SELECT 1 FROM pg_database WHERE datname = %s", (sb.DATENBANK,)).fetchone()
+        vorher = None
+        if da:
+            vorher = sichern(server, anlass="vor_Zurueckholen", melden=melden)["datei"]
+        name = f"rohrlaser_neu_{secrets.token_hex(3)}"
+        with server.verwalter_verbinden() as con:
+            _neue_datenbank(con, name)
+        try:
+            _einspielen(server, datei, name)
+            abweichung = _vergleich(soll, _pruefwerte_in(server, name))
+            if abweichung:
+                raise SicherungFehler("Eingespielter Stand weicht von der Sicherung ab: " + "; ".join(abweichung[:5]))
+        except BaseException:
+            with server.verwalter_verbinden() as con:
+                _probe_loeschen(con, name)
+            raise
+    except BaseException:
+        # Zurückholen abgelehnt: eben angelegte Zugänge wieder weg, der Server bleibt wie vorher (Systemaudit SYS-017)
+        _rollen_entfernen(server, neu_rollen)
+        if neu_rollen:
+            melden(f"Zurückholen abgebrochen: angelegte Zugänge wieder entfernt ({', '.join(neu_rollen)})")
         raise
     alt = f"{sb.DATENBANK}_vor_{datetime.datetime.now():%Y%m%d_%H%M%S}"
     with server.verwalter_verbinden() as con:
@@ -549,7 +705,7 @@ def zurueckholen(server, datei, melden=print, mit_ablage=True, mit_zertifikat=Fa
                + (f"; nicht mehr in der Sicherung: {len(dok['fehlt'])}" if dok["fehlt"] else "") + ".")
     zert = []
     if mit_zertifikat:
-        zert = konfiguration_zurueckholen(server, datei)
+        zert = konfiguration_zurueckholen(server, datei, inhalt=konfig)
         melden(f"Server-Einstellungen aus der Sicherung: {', '.join(zert)}. Die bisherige Zugangsdatei gilt wieder; "
                "der Server startet neu.")
     return dict(vorher=vorher, alt=alt if da else None, rollen=neu_rollen, geprueft=True, ablage=dok,
@@ -685,13 +841,15 @@ def aufgabe_xml(programm, argumente, beim_start=False, uhrzeiten=(), verzoegerun
 
 def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=None, passwort=None,
              nur_angemeldet=False):
-    """Aufgaben für die Windows-Aufgabenplanung: Server beim Hochfahren starten, Rechner starten, sichern zu den
+    """Aufgaben für die Windows-Aufgabenplanung: Server beim Hochfahren starten, Server-Dienst starten, sichern zu den
     Uhrzeiten (Vorgabe mittags und abends; eine verpasste Sicherung wird nachgeholt); sie laufen unter konto
     (Vorgabe: dieses Konto, dem der Datenordner gehört), auch ohne Anmeldung (dafür das Windows-Passwort des
     Kontos). Ergebnis: Liste (Name, Beschreibung mit Befehlszeile ohne Passwort). anlegen (Vorgabe: unter Windows)
     trägt sie mit schtasks /XML ein. nur_angemeldet: ohne Passwort, laufen nur bei angemeldetem Konto (/IT)."""
     import subprocess
     import tempfile
+
+    from . import server_auftraege as sa
     konto = konto or konto_vorgabe()
     zeiten = _uhrzeiten(uhrzeit)
     basis = f'--server {{}} --ordner "{ordner_}" --port {server.port}'
@@ -699,8 +857,8 @@ def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=N
     start = "bei der Anmeldung" if nur_angemeldet else "beim Hochfahren"
     liste = [("Rohrlaser-Server starten", start, basis.format("starten"),
               aufgabe_xml(programm, basis.format("starten"), beim_start=True, **na)),
-             ("Rohrlaser-Server Rechner", f"{start} (1 min später)", basis.format("rechnen"),
-              aufgabe_xml(programm, basis.format("rechnen"), beim_start=True, verzoegerung="PT1M", **na)),
+             (sa.AUFGABE, f"{start} (1 min später)", basis.format(sa.BEFEHL),
+              aufgabe_xml(programm, basis.format(sa.BEFEHL), beim_start=True, verzoegerung="PT1M", **na)),
              ("Rohrlaser-Server Sicherung", "täglich " + ", ".join(zeiten) + ", verpasste nachholen"
               + (", nur bei Anmeldung" if nur_angemeldet else ""),
               basis.format("sichern"), aufgabe_xml(programm, basis.format("sichern"), uhrzeiten=zeiten,
@@ -722,4 +880,8 @@ def aufgaben(server, programm, ordner_, uhrzeit=UHRZEITEN, anlegen=None, konto=N
                 raise SicherungFehler(f"Aufgabe {name}: {text}" + (f" {KENNWORT_HINWEIS}" if kennwort_falsch(text)
                                                                    else ""))
         out.append((name, f"{wann}: \"{programm}\" {argumente} (Konto {konto})"))
+    if anlegen:     # 02.12.2026: erst wenn die neuen Aufgaben stehen, die alte „Rohrlaser-Server Rechner“ austragen
+        for befehl in (["schtasks", "/End", "/TN", sa.ALT_AUFGABE], ["schtasks", "/Delete", "/F", "/TN", sa.ALT_AUFGABE]):
+            with contextlib.suppress(OSError):
+                subprocess.run(befehl, capture_output=True, text=True)
     return out

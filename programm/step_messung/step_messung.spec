@@ -14,6 +14,7 @@ from versionsinfo import versionsinfo  # noqa: E402
 # OCP lädt Teilmodule aus dem C++-Code nach, das sieht die Importanalyse nicht: alles einsammeln.
 datas, binaries, hiddenimports = collect_all("OCP")
 hiddenimports = [m for m in hiddenimports if "Vtk" not in m and "vtk" not in m]
+hiddenimports += ["rohrlaser.netzschutz"]  # Netzschutz über step_netz.py (Audit SYS-007)
 hiddenimports += ["step_abwicklung"]      # Kantteil-Abwicklung, wird erst bei Bedarf importiert
 hiddenimports += ["step_tubx"]            # TRUMPF TUBX wie STEP, wird erst bei Bedarf importiert
 hiddenimports += ["step_blm"]             # BLM ArTube/BPF wie STEP, wird erst bei Bedarf importiert
@@ -21,6 +22,7 @@ hiddenimports += ["step_lst", "rohrlaser.lst_bahn"]     # TRUMPF-LST aus dem Sch
 hiddenimports += ["rohrlaser.dateiformat"]  # Format am Inhalt erkennen (Importengine 2.0), in Funktion importiert
 hiddenimports += ["step_schreiben"]       # STEP-Export (--export), wird erst bei Bedarf importiert
 hiddenimports += ["step_qualitaet"]       # Geometrieprüfung (in Funktionen importiert, Master-Auftrag 24.11.2026)
+hiddenimports += ["step_vorschau3d", "rohrlaser.vorschau_netz"]   # Sofortige 3D-Vorschau (--vorschau), bei Bedarf
 hiddenimports += ["step_kantenkatalog"]   # Kantenkatalog je Rohr (in Funktionen importiert, NexTube-Recherche 30.11.2026)
 # RP-Bibliothek (rohrlaser/rp_profile.json) für die Erkennung der RP-Profile per Fingerabdruck
 datas += [(os.path.join(os.path.dirname(SPECPATH), "rohrlaser", "rp_profile.json"), "rohrlaser")]

@@ -1642,7 +1642,7 @@ class EinstellungenSeite(QScrollArea):
                     text += " · nur dieser Arbeitsplatz"
                 titel = QLabel(text)
                 titel.setToolTip(einstellungen_extras.beschreibung(e))
-                f = funktionen.FUNKTION.get(e.name)
+                f = funktionen.SCHALTER.get(e.name)
                 if f is not None:           # Seite Funktionen: was beim Ausschalten verschwindet
                     titel.setText(f"{text}<br><span style='color:#5F6B7A'>{f.text}</span>")
                     titel.setToolTip(f.text)
@@ -1973,13 +1973,15 @@ class EinstellungenSeite(QScrollArea):
         sichtbar = {}
         for e, form, zeile, box in self.zeilen:
             ja = not suche.strip() or passt(f"{e.titel} {kurztitel(e)} {e.gruppe} {box.title()}", suche)
+            # A-2026-004 Ergänzung A: Einstellungen ausgeschalteter Bereiche sind nicht zu sehen
+            ja = ja and funktionen.einstellung_zeigen(e.name, self.schluessel)
             if ja and suche.strip() and box.isCheckable() and not box.isChecked():
                 box.setChecked(True)
             form.setRowVisible(zeile, ja and (not box.isCheckable() or box.isChecked()))
             sichtbar[id(box)] = sichtbar.get(id(box), False) or ja
         from .einstellungen_ordnung import zeigen
         for box in self.boxen:      # Ebenen (26.11.2026): die Suche findet auch Abschnitte über der Ebene
-            box.setVisible(sichtbar.get(id(box), True) and (
+            box.setVisible(sichtbar.get(id(box), False) and (
                 bool(suche.strip()) or zeigen(self._box_ebene.get(id(box), "experte"), self.ebene)))
 
     def ebene_setzen(self, ebene):
@@ -2374,7 +2376,7 @@ class EinstellungenSeite(QScrollArea):
             haupt = self.window()
             if hasattr(haupt, "lager_anwenden"):
                 haupt.lager_anwenden()
-        if e.name in funktionen.FUNKTION:          # Funktionen ein/aus: Reiter, Menüs, Seiten, offene Angebote
+        if e.name in funktionen.SCHALTER:          # Funktionen und Bereiche ein/aus: Reiter, Menüs, Seiten, Angebote
             haupt = self.window()
             if hasattr(haupt, "funktionen_anwenden"):
                 haupt.funktionen_anwenden()
@@ -3162,7 +3164,9 @@ class StartSeite(QWidget):
     def cockpit_laden(self, alle):
         from . import cockpit
         from .ausgabe import euro_text
-        self.pipeline_werte = cockpit.pipeline(alle)
+        from .staffel_einzelangebot import ein_vorgang       # Haupt- und Einzelangebote der Stufen: ein Vorgang
+        vorgaenge = ein_vorgang(alle)           # Pipeline und Kennzahlen; die Wiedervorlage bleibt je Angebot
+        self.pipeline_werte = cockpit.pipeline(vorgaenge)
         teile = [f"<a href='{v}'>{v}</a>: <b>{n}</b>" + (f" · {euro_text(summe)} €" if summe else "")
                  for v, n, summe in self.pipeline_werte]
         self.pipeline.setText("<b>Eigene Angebote</b><br>" + "<br>".join(teile))
@@ -3197,8 +3201,8 @@ class StartSeite(QWidget):
         self.wv_titel.setVisible(nachfassen)
         self.wiedervorlage.setVisible(bool(n) and nachfassen)
         self.wv_knoepfe.setVisible(bool(n) and nachfassen)
-        self.kacheln.setzen(self.pipeline_werte, cockpit.kennzahlen(alle), sum(1 for w in self.wiedervorlagen
-                                                                                if w.rest <= 0), euro_text)
+        self.kacheln.setzen(self.pipeline_werte, cockpit.kennzahlen(vorgaenge), sum(1 for w in self.wiedervorlagen
+                                                                                     if w.rest <= 0), euro_text)
         self.kacheln.kacheln["wiedervorlage"].setVisible(nachfassen)
         self.auftraege_laden()
         self.notizen_laden()
@@ -3209,7 +3213,7 @@ class StartSeite(QWidget):
         admin = bool(getattr(self.f, "bereich", None) and self.f.bereich.admin)
         self.kennzahlen.setVisible(admin)
         if admin:
-            k = cockpit.kennzahlen(alle)
+            k = cockpit.kennzahlen(vorgaenge)
             quote = f"{k['trefferquote'] * 100:.0f} %" if k["trefferquote"] is not None else "–"
             schnitt = f"{euro_text(k['durchschnitt'])} €" if k["durchschnitt"] is not None else "–"
             self.kennzahlen.setText(
@@ -3502,17 +3506,16 @@ class Hauptfenster(QMainWindow):
         self.start = StartSeite(self)
         self.reiter.addTab(self.start, "Start")
         # Anfragen: Neu · In Bearbeitung · Erledigt mit Verlauf (Anfragenverwaltung 13.11.2026, Paket 1)
-        from . import anfragen_akten
         from .anfragen_seite import AnfragenSeite
         self.anfragen_seite = AnfragenSeite(self)
         self.reiter.addTab(self.anfragen_seite, "Anfragen")
-        self.reiter.setTabVisible(self.reiter.indexOf(self.anfragen_seite), anfragen_akten.aktiv(db))
+        self.reiter.setTabVisible(self.reiter.indexOf(self.anfragen_seite), funktionen.an(funktionen.ANFRAGEN, db))
         self.anfragen_seite.neu_laden()
         # Austausch: Austauschordner 2.0 als Datei- und Projektmanager im Programm (Patrick 24.11.2026)
         from .austausch_seite import AustauschSeite
         self.austausch = AustauschSeite(self)
         self.reiter.addTab(self.austausch, self.austausch.titel)
-        self.reiter.setTabVisible(self.reiter.indexOf(self.austausch), self.db.einstellung("austausch_aktiv") != "nein")
+        self.reiter.setTabVisible(self.reiter.indexOf(self.austausch), funktionen.an(funktionen.AUSTAUSCH, db))
         # Materialanfragen an Lieferanten: Historie mit Status (Materialanfragen über Outlook, 13.11.2026)
         from .materialanfragen_seite import MaterialanfragenSeite
         self.materialanfragen = MaterialanfragenSeite(self)
@@ -3698,11 +3701,28 @@ class Hauptfenster(QMainWindow):
             self.online_uhr.timeout.connect(lambda: self.onlinepreise_auto("uhr"))
             self.online_uhr.start(3_600_000)
             self.tempo_starten()
+            # Plan B Server-/Netzausfall (02.12.2026, B4): vor vollem Laufwerk warnen, nicht erst beim Speicherfehler
+            from .notbetrieb import SpeicherMelder
+            self.speicher_melder = SpeicherMelder(self.db.pfad.parent)
+            self.speicher_uhr = QTimer(self)
+            self.speicher_uhr.timeout.connect(self.speicher_pruefen)
+            self.speicher_uhr.start(300_000)
+            QTimer.singleShot(5_000, self.speicher_pruefen)
+            from . import notbetrieb_fenster            # Statusanzeige, Spiegel, Hinweise (Plan B)
+            notbetrieb_fenster.einrichten(self)
             QTimer.singleShot(0, self._start_messen)       # Startzeit ins Tempo-Protokoll (Plan 10.11.2026)
             z = self.lizenz.zustand if self.lizenz else None
             if z is not None and z.start_hinweis and (z.hinweis or z.grund):
                 QTimer.singleShot(400, lambda: QMessageBox.warning(self, "Lizenz", f"{z.hinweis or z.grund}\n\n"
                                                                                   "Mehr unter Hilfe → Lizenz …"))
+
+    def speicher_pruefen(self):
+        """Alle 5 Minuten: freien Platz im Datenordner prüfen, bei schlechterer Stufe einmal melden."""
+        melder = getattr(self, "speicher_melder", None)
+        erg = melder.pruefen() if melder is not None else None
+        if erg:
+            self.meldung(erg[0], fehler=erg[1])
+        return erg
 
     def _start_messen(self):
         """Programmstart bis Fenster bereit (erste Ereignisrunde nach dem Zeigen) als Messung ins tempo.log."""
@@ -4083,8 +4103,8 @@ class Hauptfenster(QMainWindow):
         a = QAction("Lizenzbedingungen …", self)
         a.triggered.connect(self.lizenzbedingungen_zeigen)
         hilfe.addAction(a)
-        a = QAction("Nach Updates suchen …", self)
-        a.triggered.connect(lambda: self.updater.suchen())
+        a = QAction("Update aus .rlupdate installieren …", self)     # nur Datei, nie Internet (01.12.2026)
+        a.triggered.connect(lambda: self.update_datei_installieren())
         hilfe.addAction(a)
         a = QAction("Update-Center …", self)        # Offline, Netzwerkordner, Diagnose (19.11.2026)
         a.triggered.connect(self.update_center_zeigen)
@@ -4104,6 +4124,19 @@ class Hauptfenster(QMainWindow):
     def update_center_zeigen(self):
         from . import update_center
         return update_center.zeigen(self)
+
+    def update_datei_installieren(self, pfad=None):
+        """Hilfe → Update aus .rlupdate installieren …: Datei wählen, derselbe Prüf- und Installationsweg wie im
+        Update-Center (Updater.datei_einspielen). Kein Internet."""
+        if not pfad:
+            from PySide6.QtWidgets import QFileDialog
+
+            from . import update_quellen, update_verteilen
+            start = update_quellen.update_ordner(self.db)
+            pfad, _ = QFileDialog.getOpenFileName(self, "Update aus .rlupdate installieren",
+                                                  str(start) if start else "",
+                                                  f"Update-Datei (*{update_verteilen.ENDUNG})")
+        return bool(pfad) and bool(self.updater.datei_einspielen(pfad))
 
     # -------------------------------------------------------------- Tastenkürzel
     def _seite(self):
@@ -4126,6 +4159,8 @@ class Hauptfenster(QMainWindow):
             n = len(tastatur.kopieren(fokus).splitlines())
             self.meldung(f"{n} Zeile(n) kopiert." if n else "Nichts markiert.")
             return bool(n)
+        if name == "material" and not funktionen.an("funktion_materialanfrage"):
+            return False                # ausgeschaltet: Kürzel tut nichts (A-2026-004 Ergänzung A, direkte Aufrufe)
         if name == "schliessen":
             seite = self.reiter.currentWidget()
             for aid, s in list(self.offen.items()):
@@ -4306,33 +4341,51 @@ class Hauptfenster(QMainWindow):
         d.open()
         return erg
 
-    def support_paket(self, mit_angebot=None, oeffnen=True):
+    def support_paket(self, mit_angebot=None, oeffnen=True, mit_step=None):
         """Hilfe → Support-Paket erstellen … (Vorschlag S2a): ZIP in Daten/Support, danach den Ordner öffnen.
         mit_angebot: True/False = ohne Rückfrage (Tests); None = fragen (Haken „offenes Angebot beilegen“, Vorgabe
-        aus). Ergebnis: dict wie support.erstellen oder None (abgebrochen)."""
+        aus; Haken „STEP-Dateien der Problemteile mitsenden“, Vorgabe an, Patrick 01.12.2026). mit_step ohne Rückfrage:
+        None = nein. Ergebnis: dict wie support.erstellen oder None (abgebrochen)."""
         from PySide6.QtCore import QUrl
         from PySide6.QtGui import QDesktopServices
-        from PySide6.QtWidgets import QCheckBox
-        from . import support
+        from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QLabel, QVBoxLayout
+        from . import art_korrekturen, support
         w = self.reiter.currentWidget()
         offen = next((aid for aid, s in self.offen.items() if s is w), None)
         if mit_angebot is None:
-            m = QMessageBox(QMessageBox.Question, "Support-Paket erstellen",
-                            "ZIP mit Fehlerprotokoll, Version, Lizenzstand, Systemprüfung und Einstellungen (ohne "
-                            "Kunden, Preise und Passwörter) erstellen? Den Versand an den Support machst du selbst.",
-                            QMessageBox.Ok | QMessageBox.Cancel, self)
+            n_step = len(art_korrekturen.step_eintraege(art_korrekturen.ordner(self.db.pfad)))
+            d = QDialog(self)
+            d.setWindowTitle("Support-Paket erstellen")
+            lay = QVBoxLayout(d)
+            t = QLabel("ZIP mit Fehlerprotokoll, Version, Lizenzstand, Systemprüfung und Einstellungen (ohne Kunden, "
+                       "Preise und Passwörter) erstellen? Den Versand an den Support machst du selbst.")
+            t.setWordWrap(True)
+            lay.addWidget(t)
             haken = QCheckBox("Offenes Angebot beilegen")
             haken.setEnabled(offen is not None)
-            m.setCheckBox(haken)
-            if m.exec() != QMessageBox.Ok:
+            lay.addWidget(haken)
+            step_haken = QCheckBox(f"STEP-Dateien der Problemteile mitsenden ({n_step})" if n_step else
+                                   "STEP-Dateien der Problemteile mitsenden (noch keine abgelegt)")
+            step_haken.setToolTip("STEP-Dateien, bei denen im Prüfdialog die Art von Hand geändert wurde oder ein "
+                                  "Teil nicht messbar war (die neuesten 30). Das sind Kundendaten.")
+            step_haken.setChecked(bool(n_step))
+            step_haken.setEnabled(bool(n_step))
+            lay.addWidget(step_haken)
+            knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+            knoepfe.accepted.connect(d.accept)
+            knoepfe.rejected.connect(d.reject)
+            lay.addWidget(knoepfe)
+            self._support_dialog = d        # Tests
+            if d.exec() != QDialog.Accepted:
                 return None
-            mit_angebot = haken.isChecked()
+            mit_angebot, mit_step = haken.isChecked(), step_haken.isChecked()
         try:
             lt = self.lizenz.text() if self.lizenz is not None else "ohne Lizenzprüfung"
         except Exception as f:
             lt = f"nicht lesbar ({type(f).__name__})"
         try:
-            e = support.erstellen(self.db, lizenz_text=lt, angebot_id=offen if mit_angebot else None)
+            e = support.erstellen(self.db, lizenz_text=lt, angebot_id=offen if mit_angebot else None,
+                                  mit_step=bool(mit_step))
         except OSError as f:
             QMessageBox.warning(self, "Support-Paket", f"Das Support-Paket ließ sich nicht schreiben: {f}")
             return None
@@ -4701,7 +4754,8 @@ class Hauptfenster(QMainWindow):
             self.meldung("Admin gesperrt (15 Minuten ohne Eingabe).")
 
     def lizenz_zusatz(self, zusatz):
-        """Vom Update-Check: neue Sperrliste übernehmen und Zeit abgleichen, dann den Zustand neu anzeigen."""
+        """Aus Update-Datei bzw. Update-Ordner: neue Sperrliste übernehmen (kein Zeitabgleich übers Netz mehr,
+        01.12.2026), dann den Zustand neu anzeigen."""
         if self.lizenz is None or not zusatz:
             return
         vorher = self.lizenz.zustand.stufe if self.lizenz.zustand else None
@@ -4899,7 +4953,10 @@ class Hauptfenster(QMainWindow):
         return m
 
     def einstellung_zeigen(self, name):
-        """Seite der Einstellungen mit dieser Einstellung zeigen (Befehlspalette, Hinweise)."""
+        """Seite der Einstellungen mit dieser Einstellung zeigen (Befehlspalette, Hinweise). Einstellungen
+        ausgeschalteter Bereiche zeigt sie nicht (A-2026-004 Ergänzung A)."""
+        if not funktionen.einstellung_an(name):
+            return None
         seite = self.einstellungen.seite_von(name)
         if seite is not None:
             from . import einstellungen_ordnung
@@ -4910,8 +4967,9 @@ class Hauptfenster(QMainWindow):
 
     def ueber_zeigen(self, zeigen=True):
         """Hilfe → Über: Marke NexTube mit Icon, Version, Daten, Lizenz. Ergebnis: Text (Tests)."""
-        from . import marke
+        from . import marke, versionsmanifest
         text = (f"<b style='font-size:16pt'>{NAME}</b> {update.stand_text(self.updater.lokal)}<br>{marke.UNTERTITEL}."
+                f"<br>{versionsmanifest.kurz()}"       # gemeinsamer Auslastungskern (A-2026-005, E-14)
                 f"<br>{URHEBER}<br>Daten: {self.db.pfad}{self.datenort_text()}"
                 + (f"<br>{self.lizenz.text()}<br>Rechner-ID: {self.lizenz.rechner}" if self.lizenz else ""))
         if zeigen:
@@ -4931,7 +4989,19 @@ class Hauptfenster(QMainWindow):
         nav = self.bereich.unter
         for i in range(nav.count()):
             nav.verbergen(i, not funktionen.seite_an(einstellungen_nav.schluessel(nav.widget(i))))
+        for w in self.einstellungen.seiten:        # Einstellungen ausgeschalteter Bereiche (A-2026-004 Erg. A)
+            if w.gebaut:
+                w.filtern(w._suche)
+        if "material" in getattr(self, "kuerzel_aktionen", {}):    # Bearbeiten → Materialanfrage (E-Mail) …
+            self.kuerzel_aktionen["material"].setVisible(funktionen.an("funktion_materialanfrage"))
         self.rechte_anwenden()          # Rollen kommen wie die Funktionen mit dem Abgleich (Paket 6)
+        if not funktionen.an(funktionen.ANFRAGEN):      # Anzeige über der Taskleiste weg (A-2026-004 Erg. A)
+            from . import anfragen_anzeige
+            a = anfragen_anzeige.anzeige(self, erzeugen=False)
+            if a is not None:
+                a.hide()
+        if hasattr(getattr(self, "kunden", None), "funktionen_anwenden"):    # Aufträge beim Kunden
+            self.kunden.funktionen_anwenden()
         for s in self.seiten:
             if hasattr(s, "funktionen_anwenden"):
                 s.funktionen_anwenden()
@@ -4990,7 +5060,7 @@ class Hauptfenster(QMainWindow):
 
     def versand_an(self):
         """Reiter Versand und Palettenschein eingeschaltet (Einstellung 'versand_aktiv', Vorgabe ja)?"""
-        return self.db.einstellung("versand_aktiv") != "nein"
+        return funktionen.an(funktionen.VERSAND, self.db)
 
     # -------------------------------------------------------------- Benutzer und Rollen (Paket 6)
     def rechte_anwenden(self):
@@ -5003,24 +5073,19 @@ class Hauptfenster(QMainWindow):
             self._anmeldung.auffrischen()       # geänderte Rollen/Rechte gelten sofort (Zugangssystem Paket D)
         from . import zugang_uebersicht_fenster
         zugang_uebersicht_fenster.anwenden(self)
-        from . import anfragen_akten
-        for name, bereich, an in (
-                ("angebote", rollen.B_ANGEBOTE, True),
-                ("anfragen_seite", rollen.B_ANGEBOTE, anfragen_akten.aktiv(self.db)),
-                ("materialanfragen", rollen.B_ANGEBOTE, funktionen.an("funktion_materialanfrage")),
-                ("kunden", rollen.B_ANGEBOTE, True),
-                ("fracht", rollen.B_ANGEBOTE, funktionen.an("funktion_fracht")),
-                ("zukauf", rollen.B_ANGEBOTE, funktionen.an("funktion_zukauf")),
-                ("auftraege", rollen.B_AUFTRAEGE, self.auftraege_an()),
-                ("produktion", rollen.B_PRODUKTION, self.auftraege_an()),
-                ("auswertung", rollen.B_AUSWERTUNG, self.auftraege_an()),
-                ("versand", rollen.B_VERSAND, self.versand_an()),
-                ("fertigung", rollen.B_PRODUKTION, self.fertigung_an()),
-                ("lager", rollen.B_PRODUKTION, self.lager_an())):
+        # Schalter (funktionen.reiter_an, eine Quelle für alle Bereiche) und zusätzlich die Rechte (A-2026-004 Erg. A)
+        for name, bereich in (
+                ("angebote", rollen.B_ANGEBOTE), ("anfragen_seite", rollen.B_ANGEBOTE),
+                ("materialanfragen", rollen.B_ANGEBOTE), ("kunden", rollen.B_ANGEBOTE), ("fracht", rollen.B_ANGEBOTE),
+                ("zukauf", rollen.B_ANGEBOTE), ("auftraege", rollen.B_AUFTRAEGE), ("produktion", rollen.B_PRODUKTION),
+                ("auswertung", rollen.B_AUSWERTUNG), ("versand", rollen.B_VERSAND), ("fertigung", rollen.B_PRODUKTION),
+                ("lager", rollen.B_PRODUKTION), ("rahmen", None), ("austausch", None)):
             i = self.reiter.indexOf(getattr(self, name, None)) if hasattr(self, name) else -1
             if i >= 0:
-                self.reiter.setTabVisible(i, bool(an) and rollen.darf(self.db, bereich, rollen.SEHEN))
+                self.reiter.setTabVisible(i, funktionen.reiter_an(name, self.db) and (
+                    bereich is None or rollen.darf(self.db, bereich, rollen.SEHEN)))
         self.auftraege.rechte_anwenden()
+        self.auftraege.knopf["austausch"].setVisible(funktionen.an(funktionen.AUSTAUSCH, self.db))
         if hasattr(self, "start"):
             self.start.rolle_anwenden()
         if hasattr(self, "meine_leiste"):       # Leiste des (neu) angemeldeten Benutzers, Funktionen ein/aus
@@ -5104,6 +5169,11 @@ class Hauptfenster(QMainWindow):
                 rollen.SITZUNG.kuerzel = self.db.server.kuerzel
             self.rechte_anwenden()
             return True
+        if self.db.notbetrieb is not None:  # Notbetrieb: offline mit dem Server-Kürzel angemeldet (Plan B 02.12.2026)
+            if rollen.SITZUNG is not None:
+                rollen.SITZUNG.kuerzel = self.db.notbetrieb.get("kuerzel", "")
+            self.rechte_anwenden()
+            return True
         if self.stumm or not self.anmeldung.pflicht():
             return True
         from PySide6.QtWidgets import QDialog
@@ -5169,7 +5239,7 @@ class Hauptfenster(QMainWindow):
 
     def auftraege_an(self):
         """Seite Aufträge eingeschaltet (Einstellung 'auftraege_aktiv', Vorgabe ja)?"""
-        return self.db.einstellung("auftraege_aktiv") != "nein"
+        return funktionen.an(funktionen.AUFTRAEGE, self.db)
 
     def auftrag_zeigen(self, uid):
         """Seite Aufträge mit diesem Auftrag zeigen."""
@@ -5184,7 +5254,7 @@ class Hauptfenster(QMainWindow):
 
     def rahmen_an(self):
         """Seite Rahmenaufträge eingeschaltet (Einstellung 'rahmen_aktiv', Vorgabe ja)?"""
-        return self.db.einstellung("rahmen_aktiv") != "nein"
+        return funktionen.an(funktionen.RAHMEN, self.db)
 
     def rahmen_aus_angebot(self, angebot_id):
         """„Rahmenauftrag aus Angebot …“ (Vorgang-Menü der Angebotsliste): Rahmen anlegen und öffnen."""
@@ -5198,6 +5268,11 @@ class Hauptfenster(QMainWindow):
         from . import auftraege_seite
         if not self.auftraege_an() or not angebot_ids:
             return None
+        from .staffel_einzelangebot import auftrag_konflikt     # nur eine Stufe je Auftrag (C-2026-005 P6-D)
+        konflikt = auftrag_konflikt(self.db, angebot_ids)
+        if konflikt:
+            self.meldung(konflikt, fehler=True)
+            return None
         uid = auftraege_seite.uebernehmen_mit_dialog(self, angebot_ids, dialog, hinweis=hinweis)
         if uid:
             self.auftraege.neu_laden()
@@ -5205,7 +5280,7 @@ class Hauptfenster(QMainWindow):
 
     def fertigung_an(self):
         """Reiter Fertigung eingeschaltet (Einstellung 'fertigung_aktiv', Vorgabe ja)?"""
-        return self.db.einstellung("fertigung_aktiv") != "nein"
+        return funktionen.an(funktionen.FERTIGUNG, self.db)
 
     def fertigung_anwenden(self):
         self.reiter.setTabVisible(self.reiter.indexOf(self.fertigung), self.fertigung_an())
@@ -5227,7 +5302,7 @@ class Hauptfenster(QMainWindow):
 
     def lager_an(self):
         """Reiter Lager und „Material aus Lager …“ eingeschaltet (Einstellung 'lager_aktiv', Vorgabe nein)?"""
-        return self.db.einstellung("lager_aktiv") == "ja"
+        return funktionen.an(funktionen.LAGER, self.db)
 
     def lager_anwenden(self):
         self.reiter.setTabVisible(self.reiter.indexOf(self.lager), self.lager_an())
@@ -5343,6 +5418,8 @@ class Hauptfenster(QMainWindow):
                 return
         if getattr(self, "tempo", None) is not None:
             self.tempo.stoppen()
+        from . import anfragen_anzeige          # kleine Anzeige über der Taskleiste mit dem Programm schließen
+        anfragen_anzeige.schliessen(self)
         if self.sperr_waechter is not None:
             self.sperr_waechter.beenden()
         if self._anmeldung is not None and self._anmeldung.angemeldet():
@@ -5823,12 +5900,16 @@ class Hauptfenster(QMainWindow):
         self.meldung(text)
         if not self.stumm:
             m = QMessageBox(QMessageBox.Information, "Datenbank", text, parent=self)
-            verbinden = zurueck = ablage = verwaltung = uebertragen = None
+            verbinden = zurueck = ablage = verwaltung = uebertragen = notbetrieb_ = None
+            if self.db.server is not None or self.db.notbetrieb is not None:     # Plan B 02.12.2026
+                notbetrieb_ = m.addButton("Server, Netz und Notbetrieb …", QMessageBox.ActionRole)
             if self.db.server is not None and self.db.server.verwalter:     # Patrick 29.11.: 200+ Angebote per Knopf
                 from . import server_uebertragen
                 if server_uebertragen.lokal_vorhanden(self.db.pfad) is not None:
                     uebertragen = m.addButton("Lokale Daten auf den Server übertragen …", QMessageBox.ActionRole)
-            if self.ist_hauptadmin_oder_frei():     # Umstellen der Betriebsart (Serverversion S1)
+            if self.db.notbetrieb is not None:      # im Notbetrieb wird die Betriebsart nicht umgestellt
+                pass
+            elif self.ist_hauptadmin_oder_frei():     # Umstellen der Betriebsart (Serverversion S1)
                 if self.db.server is None:
                     verbinden = m.addButton("Mit dem Server verbinden …", QMessageBox.ActionRole)
                 else:
@@ -5841,7 +5922,10 @@ class Hauptfenster(QMainWindow):
             m.addButton(QMessageBox.Close)
             m.exec()
             from . import server_dialog
-            if uebertragen is not None and m.clickedButton() is uebertragen:
+            if notbetrieb_ is not None and m.clickedButton() is notbetrieb_:
+                from . import notbetrieb_fenster
+                notbetrieb_fenster.status_dialog(self)
+            elif uebertragen is not None and m.clickedButton() is uebertragen:
                 server_dialog.lokal_uebertragen(self)
             elif verwaltung is not None and m.clickedButton() is verwaltung:
                 self.serververwaltung()
@@ -6023,8 +6107,7 @@ class Hauptfenster(QMainWindow):
         seite = getattr(self, "austausch", None)
         if seite is None:
             return None
-        if self.db.einstellung("austausch_aktiv") == "nein":
-            self.meldung("Der Austauschordner ist ausgeschaltet (Einstellungen → Gemeinsamer Ordner).", fehler=True)
+        if not funktionen.an(funktionen.AUSTAUSCH, self.db):      # ausgeschaltet: direkter Aufruf tut nichts
             return None
         self.reiter.setCurrentWidget(seite)
         return seite.zeige_zuordnung(kundennr=kundennr, angebot=angebot, auftrag=auftrag, titel=titel)

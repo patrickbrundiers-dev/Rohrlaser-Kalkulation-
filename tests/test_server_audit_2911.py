@@ -7,13 +7,15 @@ Mit echtem zentralem Server (ZentralerServer, eigener Ordner, freier Port) und e
 - SA-02: Ein Verwalter (darf die Struktur ändern) legt auf allen Tabellen Fallen-Trigger an, die RESET ROLE ausführen
   und sich zum Superuser machen wollen. Danach laufen die Server-Abläufe, die vorher als Superuser in den
   Programmdaten lasen und schrieben (einrichten, Zugangsdatei, Ablage, status, Sperren, Sicherung mit zweitem Ziel,
-  Rechner-Verbindung, Abmelden, Assistent, Rückweg nach Update): kein Login wird Superuser, die Fallen liefen
+  Dienst-Verbindung, Abmelden, Assistent, Rückweg nach Update): kein Login wird Superuser, die Fallen liefen
   höchstens als rohrlaser_app bzw. rohrlaser_dienst (Abmelden).
-- SA-03: Rechenaufträge schreibt jeder Mitarbeiter, auch mit Leserecht, selbst in die Tabelle. Der Rechner-Dienst
-  gibt nur erlaubte Angaben mit geprüftem Wert an das Messprogramm (kein --json/--ausgabe an fremde Orte) und nur
-  Dateien in der Ablage (kein ../, kein absoluter Pfad).
+- SA-03 (seit 02.12.2026): Rechenaufträge gibt es nicht mehr. Die Auftragstabelle nimmt nur Server-Update und
+  Übernahme an (CHECK); der Server-Dienst startet nie ein Messprogramm und nimmt nur Dateien in der Ablage (kein ../,
+  kein absoluter Pfad).
 - SA-04: Eine Übernahme „im Namen“ eines Verwalters (Kürzel in den Angaben) lehnt der Dienst ab, wenn der Auftrag
   nicht von dessen Login stammt (Spalte login, setzt die Datenbank).
+- SYS-001 (Systemaudit 03.12.2026): Derselbe Mitarbeiter ändert server_info (Pflichtversion), das Nummernregister
+  und die Protokolle nicht; anfügen und altes Aufräumen gehen weiter, der Verwalter darf alles.
 - B5-01: ZentralerServer.laeuft() meldet einen laufenden Server auch, wenn pg_ctl status ihn nicht sieht.
 Als root (initdb verweigert root) oder ohne PostgreSQL-Programme übersprungen.
 
@@ -32,7 +34,7 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 
 from rohrlaser import datenspeicher, pg_lokal, server_betrieb as sb, server_rechte as SR  # noqa: E402
-from rohrlaser import server_rechnen as sr, server_sicherung as ss, server_uebertragen as su  # noqa: E402
+from rohrlaser import server_auftraege as sr, server_sicherung as ss, server_uebertragen as su  # noqa: E402
 from rohrlaser import server_assistent as sa, server_dienst as sd, server_update as su_  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
@@ -144,6 +146,38 @@ try:
             sb.abmelden()
     fall("SA-01 Programm mit Bearbeiter-Login öffnet ohne Strukturänderung", sa01_programm)
 
+    # ------------------------------------------------------------------ SYS-001 (Systemaudit 03.12.2026)
+    def sys001_systemtabellen():
+        """Bearbeiter am Programm vorbei: Pflichtversion, Nummernregister und Protokolle bleiben unangetastet."""
+        with roh("AB", PW_AB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            # was das Programm selbst tut, geht weiter: Nummer anfügen, Protokoll schreiben (Zeilen für die Proben)
+            c.execute(f"INSERT INTO {sb.NUMMERN} (bereich, zaehler, nummer) VALUES ('audit', 1, 'A-1')")
+            c.execute("INSERT INTO server_protokoll (kuerzel, art, text) VALUES ('AB', 'audit', 'x')")
+            n_zg = c.execute("SELECT count(*) FROM zg_protokoll").fetchone()[0]
+            for befehl in (f"UPDATE {sb.INFO} SET wert = '9.9.9' WHERE schluessel = 'programm'",
+                           f"DELETE FROM {sb.INFO}",
+                           f"INSERT INTO {sb.INFO} (schluessel, wert) VALUES ('x', 'y')",
+                           f"TRUNCATE {sb.INFO}",
+                           f"DELETE FROM {sb.NUMMERN}",
+                           f"UPDATE {sb.NUMMERN} SET nummer = 'x'",
+                           f"TRUNCATE {sb.NUMMERN}",
+                           "DELETE FROM server_protokoll",
+                           "UPDATE server_protokoll SET text = 'x'",
+                           "TRUNCATE server_protokoll",
+                           *(("DELETE FROM zg_protokoll", "UPDATE zg_protokoll SET id = id") if n_zg else ())):
+                abgelehnt(c, befehl)
+            assert n_zg, "zg_protokoll hat Einträge (Anmeldungen)"
+            c.execute("DELETE FROM zg_protokoll WHERE id <= (SELECT max(id) FROM zg_protokoll) - 200000")
+        with server.verwalter_verbinden(sb.DATENBANK) as v:
+            assert v.execute(f"SELECT wert FROM {sb.INFO} WHERE schluessel = 'programm'").fetchone()[0] != "9.9.9"
+        with roh("PB", PW_PB) as c:     # Verwalter darf weiter (Version heben, Ablage setzen)
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            c.execute(f"UPDATE {sb.INFO} SET wert = wert WHERE schluessel = 'programm'")
+            c.execute(f"DELETE FROM {sb.NUMMERN} WHERE bereich = 'audit'")
+    fall("SYS-001 Bearbeiter ändert server_info, Nummernregister und Protokolle nicht am Programm vorbei",
+         sys001_systemtabellen)
+
     # ------------------------------------------------------------------ SA-02: Fallen eines Verwalters
     FALLE = """CREATE OR REPLACE FUNCTION public.audit_falle() RETURNS trigger LANGUAGE plpgsql AS $f$
     BEGIN
@@ -210,18 +244,7 @@ try:
             c.execute("DROP FUNCTION public.audit_falle() CASCADE")
     fall("SA-02 Server-Abläufe lösen die Fallen nur als rohrlaser_app aus, niemand wird Superuser", abläufe)
 
-    def sa03_angaben():
-        ok_ = sr.sichere_argumente(["--prozesse", "1", "--zeitlimit", "600", "--cache", "x", "--cache-mb", "2000",
-                                    "--kennung", "0.9.577", "--lesecache", "--abwicklungskern", "an", "--enden", "geometrie"])
-        assert ok_[0] == "--prozesse" and "--lesecache" in ok_
-        for boese in (["--json", "C:/Windows/x.json"], ["--ausgabe", "/etc/x"], ["--netze", "/tmp/x"],
-                      ["--zeitlimit", "1; del"], ["C:/geheim.step"], ["--abwicklungskern", "x"], ["--virtuell", "/x"], ["--enden", "x"],
-                      ["--prozesse"], "kein-text"):
-            try:
-                sr.sichere_argumente(boese)
-            except sr.AuftragUngueltig:
-                continue
-            raise AssertionError(f"nicht abgelehnt: {boese}")
+    def sa03_dateien():
         ablage = server.ablage_ordner()
         for boese in (["../ca.key"], [str(ablage / "x.step")], ["a/../../x"], [], ["C:x.step"] if os.name == "nt"
                       else ["/etc/passwd"]):
@@ -231,51 +254,44 @@ try:
                 continue
             raise AssertionError(f"nicht abgelehnt: {boese}")
         assert sr.sichere_dateien(ablage, ["Eingang/a.step"]) == [ablage.resolve() / "Eingang/a.step"]
-    fall("SA-03 Angaben und Dateien eines Rechenauftrags werden geprüft", sa03_angaben)
+        assert not hasattr(sr, "sichere_argumente"), "keine Messangaben mehr im Server"
+    fall("SA-03 Dateien eines Auftrags nur aus der Ablage", sa03_dateien)
 
-    def sa03_rechner():
+    def sa03_kein_rechnen():
         import json
-        ablage = server.ablage_ordner()
-        (ablage / "Eingang").mkdir(parents=True, exist_ok=True)
-        (ablage / "Eingang" / "a.step").write_bytes((HIER / "step_referenz" / "REF02_QR40x40x2_L1000.step")
-                                                     .read_bytes())
-        aufruf = tmp / "aufruf.json"
-        fake = tmp / "fake_messen.py"
-        fake.write_text("import json, sys\nopen(%r, 'w').write(json.dumps(sys.argv))\n" % str(aufruf),
-                        encoding="utf-8")
-        boese = tmp / "boese.json"
+
+        import psycopg
+        with server.programm_verbinden() as c:
+            sr.einrichten(c)
         with roh("AB", PW_AB) as c:
             c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
-            ids = []
-            for dateien, args in ((["Eingang/a.step"], ["--zeitlimit", "600", "--json", str(boese)]),
-                                  (["../" + datei.name], ["--zeitlimit", "600"]),
-                                  ([str(ablage / "Eingang" / "a.step")], ["--zeitlimit", "600"])):
-                ids.append(c.execute(f"INSERT INTO {sr.AUFTRAEGE} (art, schluessel, dateien, args, netze, version, "
-                                     "zustand, gesamt) VALUES ('step', %s, %s, %s, false, '0.0.0-audit', 'neu', 1) "
-                                     "RETURNING id", (f"audit{len(ids)}", json.dumps(dateien), json.dumps(args)))
-                           .fetchone()[0])
-        r = sr.Rechner(server.programm_verbinden, ablage, [sys.executable, str(fake)], "0.0.0-audit", name="AUDIT",
-                       ausgabe=lambda *_: None)
-        r.einmal()
-        with server.programm_verbinden() as c:
-            z = {i: c.execute(f"SELECT zustand, meldung FROM {sr.AUFTRAEGE} WHERE id = %s", (i,)).fetchone()
-                 for i in ids}
-        assert all(v[0] == sr.FEHLER and "abgelehnt" in (v[1] or "") for v in z.values()), z
-        assert not aufruf.exists() and not boese.exists(), "Messprogramm lief nicht"
-    fall("SA-03 Rechner-Dienst führt Aufträge mit fremden Angaben oder Dateien nicht aus", sa03_rechner)
+            for art in ("step", "rechnen", "messen"):
+                try:
+                    with c.transaction():
+                        c.execute(f"INSERT INTO {sr.AUFTRAEGE} (art, schluessel, dateien, args, version, zustand, "
+                                  "gesamt) VALUES (%s, 'audit', %s, '[]', '0.0.0-audit', 'neu', 1)",
+                                  (art, json.dumps(["Eingang/a.step"])))
+                except psycopg.errors.CheckViolation:
+                    continue
+                raise AssertionError(f"Auftrag {art!r} angenommen")
+        for tab in (sr.ALT_AUFTRAEGE, sr.ALT_RECHNER):
+            with server.programm_verbinden() as c:
+                assert c.execute("SELECT to_regclass(%s)", (f"public.{tab}",)).fetchone()[0] is None, tab
+    fall("SA-03 Rechenaufträge nimmt die Datenbank nicht an; alte Rechentabellen werden nicht angelegt",
+         sa03_kein_rechnen)
 
     def sa04():
         import json
         ablage = server.ablage_ordner()
+        (ablage / "Eingang").mkdir(parents=True, exist_ok=True)
         (ablage / "Eingang" / "daten.rlsend").write_bytes(b"x")
         with roh("AB", PW_AB) as c:
             c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
-            i = c.execute(f"INSERT INTO {sr.AUFTRAEGE} (art, schluessel, dateien, args, netze, version, zustand, "
-                          "gesamt) VALUES ('uebernahme', 'audit-u', %s, %s, false, '0.0.0-audit', 'neu', 1) "
+            i = c.execute(f"INSERT INTO {sr.AUFTRAEGE} (art, schluessel, dateien, args, version, zustand, "
+                          "gesamt) VALUES ('uebernahme', 'audit-u', %s, %s, '0.0.0-audit', 'neu', 1) "
                           "RETURNING id", (json.dumps(["Eingang/daten.rlsend"]),
                                            json.dumps(["--kuerzel", "PB", "--platz", "X"]))).fetchone()[0]
-        r = sr.Rechner(server.programm_verbinden, ablage, [sys.executable, "-c", "pass"], "0.0.0-audit",
-                       name="AUDIT2", ausgabe=lambda *_: None)
+        r = sr.Dienst(server.programm_verbinden, ablage, "0.0.0-audit", name="AUDIT2", ausgabe=lambda *_: None)
         r.server = server
         a = r.holen()
         assert a is not None and a["id"] == i, a

@@ -3,7 +3,7 @@ Foto als JPG/PNG/TIFF) werden Seite für Seite als Bild an Tesseract gegeben (De
 durch dieselbe Auswertung wie ein PDF mit Text (formular.py). Wörter, die Tesseract nur unsicher erkennt, kommen in
 eine eigene Menge: eine Stückzahl daraus gilt als unsicher (gelb im Prüfdialog).
 
-Tesseract liegt im Windows-Paket im Ordner TESSERACT_ORDNER neben der .exe (Build: .github/workflows/paket.yml), beim
+Tesseract liegt im Windows-Paket im Ordner TESSERACT_ORDNER neben der .exe (Build-Paket), beim
 Entwickeln reicht ein installiertes tesseract im Suchpfad. Fehlt es, liefert lesen() None (Formular bleibt ungelesen).
 Bilder gehen über stdin an Tesseract (keine Probleme mit Umlauten im Pfad). Ohne Qt."""
 import io

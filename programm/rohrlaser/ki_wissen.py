@@ -76,7 +76,7 @@ def dokumente(db):
     pos_je = {}
     try:
         for r in db.con.execute("SELECT angebot_id, pos, artikel, bezeichnung, profil_id, werkstoff_id, laenge, stueck "
-                                "FROM positionen ORDER BY angebot_id, nr"):
+                                "FROM positionen WHERE alt_kennung IS NULL ORDER BY angebot_id, nr"):
             pos_je.setdefault(r[0], []).append(r[1:])
     except Exception:           # noqa: BLE001
         protokoll.warnung("ki_wissen: abgefangen")

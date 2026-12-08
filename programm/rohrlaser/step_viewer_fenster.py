@@ -213,7 +213,8 @@ class StepViewer(QMainWindow):
         self.kanten_ebene.addItems(sv.KANTEN_EBENEN)
         self.kanten_ebene.setToolTip("Einzelteil: jede Kante der STEP zeigen (Alle Kanten), nur Kanten ohne sichere "
                                      "Zuordnung (Ungeprüfte Kanten) oder Kanten mit grober Toleranz bzw. Abweichung "
-                                     "(Kanten mit Warnung). Ein Klick auf eine Kante zeigt ihren Datensatz.")
+                                     "(Kanten mit Warnung). Ein Klick auf eine Kante zeigt ihren Datensatz. Linien sind Darstellung, "
+                                     "Maße kommen aus der exakten Kurve.")
         self.kanten_ebene.currentTextChanged.connect(
             lambda _: self.zeigen(self.gezeigt) if self.ansicht_art == EINZEL and self.gezeigt is not None else None)
         leiste.addWidget(self.kanten_ebene)
@@ -222,6 +223,11 @@ class StepViewer(QMainWindow):
         aktion("pruefung", "Farben nach Prüfung", lambda: self.zeigen(None), None, "Gesamtansicht nach der "
                "Geometrieprüfung färben: grün korrekt, gelb unsicher, blau reparierbar, rot fehlerhaft, dunkelgrau "
                "ausgeschlossene Normteile (Prüfprotokoll: Körper anklicken)", check=True)
+        aktion("nach_art", "Farben nach Art", lambda: self.zeigen(None), None, "Gesamtansicht nach der Art färben: "
+               "blau Rohr/Profil, grün Blech/Kantteil, gelb Dreh-/Frästeil, dunkelgrau Normteile, orange von Hand "
+               "geändert, violett Näherung aus dem Hüllquader (Legende in der Ansicht)", check=True)
+        self.aktionen["pruefung"].toggled.connect(lambda an: an and self.aktionen["nach_art"].setChecked(False))
+        self.aktionen["nach_art"].toggled.connect(lambda an: an and self.aktionen["pruefung"].setChecked(False))
         aktion("dunkel", "Dunkel", self._dunkel, None, "Dunkler Hintergrund der 3D-Ansicht (CAD)", check=True)
         leiste.addSeparator()
         aktion("uebernehmen", "Ins Angebot übernehmen …", self.uebernehmen, None, "Die Datei wie mit „STEP "
@@ -383,11 +389,55 @@ class StepViewer(QMainWindow):
         stand = self._stand
         self._lauf = self._pool.submit(sv.messen, befehl, pfad, self._mess_args(), stufe,
                                        lambda d: stand.update(fortschritt=d), lambda: self._abbruch)
+        self._vorschau_starten(befehl, pfad)
         self.balken.setRange(0, 0)
         self.balken.setVisible(True)
         self._warten.start()
         self._knoepfe()
         return True
+
+    # -------------------------------------------------------------- sofortige 3D-Vorschau (01.12.2026, sofort3d)
+    def _vorschau_starten(self, befehl, pfad):
+        """Grobes Modell sofort zeigen, während die Messung läuft (eigener Prozess, nur Bild, Messen gesperrt)."""
+        from . import sofort3d
+        self._vorschau_beenden()
+        if befehl is None or not sofort3d.vorschau_dateien([pfad]) or (self.db is not None and not sofort3d.an(self.db)):
+            return
+        cache = None
+        args = self._mess_args() or []
+        if "--cache" in args:
+            cache = args[args.index("--cache") + 1]
+        self._vorschau = sofort3d.VorschauLauf(befehl, [pfad], cache, self)
+        self._vorschau.netz_da.connect(self._vorschau_netz)
+        self._vorschau.meldung.connect(self._vorschau_meldung)
+
+    def _vorschau_beenden(self):
+        from . import sofort3d
+        if getattr(self, "_vorschau", None) is not None:
+            self._vorschau.beenden()
+            self._vorschau = None
+        sofort3d.ende(self.ansicht)
+
+    def _vorschau_netz(self, nr, stufe, netz, kopf):
+        from . import sofort3d
+        lauf = getattr(self, "_vorschau", None)
+        if lauf is None or self.sender() is not lauf or self._lauf is None or self.mes is not None:
+            return          # alter Lauf oder Messung schon fertig: die gemessenen Teile gelten
+        behalten = self.ansicht.ansicht.nur_bild()
+        sofort3d.zeigen(self.ansicht, netz, f"Vorschau – {self.pfad.name}",
+                            f"Vorschau ({'fein' if stufe == 'fein' else 'grob'}, {kopf.get('dreiecke', 0)} Dreiecke): "
+                            "nur Darstellung, Messen gesperrt. Maße, Konturen und Schneidweg kommen aus der Messung, die "
+                            "gerade läuft.", kamera_behalten=behalten)
+        if "vorschau_s" not in self.anzeige:
+            self.anzeige["vorschau_s"] = time.perf_counter() - self._start
+        self.titel.setText(f"{self.pfad.name} – Vorschau, wird gemessen …")
+
+    def _vorschau_meldung(self, nr, stufe, text):
+        if getattr(self, "_vorschau", None) is None or self.sender() is not self._vorschau or self.mes is not None:
+            return
+        if stufe != "fein" and not self.ansicht.ansicht.nur_bild():
+            self.ansicht.setzen(None, "", f"Keine Vorschau ({text}). Die Datei wird gemessen; das Modell kommt mit "
+                                          "der Messung.")
 
     def _pruefen(self):
         if self._lauf is None:
@@ -404,6 +454,7 @@ class StepViewer(QMainWindow):
                                         else ""))
             return
         self._warten.stop()
+        self._vorschau_beenden()
         lauf, self._lauf = self._lauf, None
         try:
             mes = lauf.result()
@@ -523,10 +574,13 @@ class StepViewer(QMainWindow):
             if self.aktionen["relevant"].isChecked():
                 alle = [k for k in alle if sv.gruppe(mes.messwerte[k]) == sv.ROHR]
             nach = self.aktionen["pruefung"].isChecked()
-            netz, ohne = sv.gesamt_netz(mes, list(alle), nach_pruefung=nach)
+            nach_art = self.aktionen["nach_art"].isChecked()
+            netz, ohne = sv.gesamt_netz(mes, list(alle), nach_pruefung=nach, nach_art=nach_art)
             n = len(list(alle))
             info = (f"{n} Körper in Einbaulage, "
-                    + ("Farbe nach Geometrieprüfung (grün korrekt, gelb unsicher, blau reparierbar, rot fehlerhaft)"
+                    + ("Farbe nach Art (blau Rohr/Profil, grün Blech, gelb Dreh-/Frästeil, orange von Hand, violett "
+                       "Näherung)" if nach_art else
+                       "Farbe nach Geometrieprüfung (grün korrekt, gelb unsicher, blau reparierbar, rot fehlerhaft)"
                        if nach else "gleiche Teile in gleicher Farbe") + ", Normteile dunkelgrau. Körper anklicken "
                     "= Eigenschaften, Doppelklick im Baum = Einzelteil mit Konturen."
                     + (f" {ohne} Körper ohne Einbaulage fehlen." if ohne else ""))
@@ -777,6 +831,15 @@ class StepViewer(QMainWindow):
         if isinstance(n, int):
             self.art_aendern(n, self.art_knopf.currentText())
 
+    def _kundennr(self):
+        """Kunde des geöffneten Angebots (Lernen je Kunde, A-2026-007 P4); leer ohne Angebot bzw. Kunde."""
+        try:
+            from . import aktionen
+            seite = aktionen.angebot(self.f) if self.f is not None else None
+            return str((getattr(seite, "kopf", None) or {}).get("kundennr") or "")
+        except Exception:       # noqa: BLE001 – nur fürs Lernen
+            return ""
+
     def art_aendern(self, i, ziel):
         """Art des Körpers i von Hand ändern; mit „merken“ für künftige Importe gemerkt. True, wenn geändert."""
         m = self.mes.messwerte[i]
@@ -784,7 +847,7 @@ class StepViewer(QMainWindow):
             return False
         gemerkt = 0
         if self.merken.isChecked() and self.db is not None and not getattr(self.db, "nur_lesen", False):
-            gemerkt = sv.korrekturen_merken(self.db, [m])
+            gemerkt = sv.korrekturen_merken(self.db, [m], self._kundennr())
         self._baum_fuellen()
         self.zeigen(i if self.ansicht_art == EINZEL else None)
         self._erkennung_zeigen(i)
@@ -835,6 +898,7 @@ class StepViewer(QMainWindow):
         self._leer()
 
     def _aufraeumen(self):
+        self._vorschau_beenden()
         if self.mes is not None:
             self.mes.aufraeumen()
         self.mes, self.zeilen, self.gezeigt, self.anzeige = None, [], None, {}

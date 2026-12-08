@@ -6,7 +6,7 @@ Fingerabdruck, Programmversion und Schema. Kein Passwort, keine Benutzer, keine 
 
 Der Arbeitsplatz-Assistent fragt per Broadcast im eigenen Netz (oder gezielt eine eingegebene Adresse) und zeigt die
 Antworten. Vertrauen entsteht wie bei der Zugangsdatei erst durch den Vergleich des Fingerabdrucks mit der Anzeige am
-Server: verbunden wird danach ausschließlich mit TLS gegen genau dieses Zertifikat (sslmode verify-ca). Eine gefälschte
+Server: verbunden wird danach ausschließlich mit TLS gegen genau dieses Zertifikat (sslmode verify-full). Eine gefälschte
 Antwort bringt also höchstens einen falschen Fingerabdruck auf den Bildschirm, nie eine unverschlüsselte Verbindung.
 
 Keine Fremdbibliothek, nur socket. Die Firewall-Regel dafür legt der Einrichtungs-Assistent an (UDP SUCH_PORT, nur
@@ -19,6 +19,8 @@ import secrets
 import socket
 import threading
 import time
+
+from . import netzschutz
 
 SUCH_PORT = int(os.environ.get("ROHRLASER_SUCH_PORT") or 45434)     # Tests: eigener Port
 FRAGE = b"RLSUCHE1 "
@@ -98,6 +100,8 @@ class Antworter:
             except OSError:
                 break
             if not daten.startswith(FRAGE) or len(daten) > 200 or not self._darf():
+                continue
+            if not netzschutz.intern(absender[0]):     # nie nach außen antworten (Audit 02.12.2026)
                 continue
             nonce = daten[len(FRAGE):].decode("ascii", "replace").strip()[:64]
             try:

@@ -1,15 +1,15 @@
-"""Updates hinter Firewall und offline (Auftrag Patrick 19.11.2026): Update-Ordner (Netzwerkordner, USB-Stick),
-Update-Datei (.rlupdate), Quellen-Auswahl, Freigabe und Rückmeldung, Proxy/Zertifikat, Diagnose, vorige Version
-wiederherstellen, Schema-Prüfung. Alles mit eigenen Testschlüsseln (Signaturpflicht wie im echten Programm).
+"""Updates offline (Auftrag Patrick 19.11.2026, seit 01.12.2026 nur noch so): Update-Ordner (Netzwerkordner,
+USB-Stick), Update-Datei (.rlupdate), Quellen, Freigabe und Rückmeldung, Adressen werden abgelehnt, Migration der
+alten Internet-Einstellungen, Diagnose ohne Netz, vorige Version wiederherstellen, Schema-Prüfung. Alles mit eigenen
+Testschlüsseln (Signaturpflicht wie im echten Programm).
 
 Fehlerszenarien: manipuliertes Paket, unsignierte oder fremd signierte Liste, ältere Version (Downgrade), fremde
-Dateien und Pfade in der Update-Datei, Ordner nicht erreichbar, Proxy mit Passwort, Netz gesperrt.
+Dateien und Pfade in der Update-Datei, Ordner nicht erreichbar, Internetadresse als Quelle.
 
 Aufruf: python tests/test_update_offline.py
 """
 import json
 import shutil
-import ssl
 import sys
 import tempfile
 import zipfile
@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "programm"))
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
 
-from rohrlaser import lizenz, update, update_diagnose, update_netz, update_quellen, update_verteilen  # noqa: E402
+from rohrlaser import lizenz, update, update_diagnose, update_quellen, update_verteilen  # noqa: E402
 
 PRIVAT, FREMD = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
 update.update_schluessel = lambda: {"U1": lizenz.oeffentlich_text(PRIVAT)}
@@ -222,28 +222,28 @@ class Db:
 
 
 db = Db(tmp / "daten" / "rohrlaser.db")
-assert [x.art for x in update_quellen.quellen(db)] == ["internet"], "ohne Ordner: nur Internet (wie bisher)"
+assert update_quellen.quellen(db) == [], "ohne Ordner: keine Quelle (nie Internet)"
 db.werte["teilen_ordner"] = str(tmp / "netz")
 db.werte["benutzer_kuerzel"] = "PB"
 assert update_quellen.update_ordner(db) == tmp / "netz" / "Updates", "Vorgabe: Updates im gemeinsamen Ordner"
-assert [x.art for x in update_quellen.quellen(db)] == ["ordner", "internet"]
+assert [x.art for x in update_quellen.quellen(db)] == ["ordner"]
 update_quellen.speichern(db, quelle=update_quellen.ORDNER)
 assert [x.art for x in update_quellen.quellen(db)] == ["ordner"]
-update_quellen.speichern(db, quelle=update_quellen.INTERNET)
-assert [x.art for x in update_quellen.quellen(db)] == ["internet"]
-update_quellen.speichern(db, quelle=update_quellen.AUTOMATISCH)
+for alt in ("internet", "automatisch", "irgendwas"):
+    fehler(update_quellen.speichern, db, quelle=alt, art=ValueError)
+db.werte["update_quelle"] = "internet"          # alte Einstellung ohne Migration: wirkt trotzdem nicht
+assert [x.art for x in update_quellen.quellen(db)] == ["ordner"] and update_quellen.einstellungen(db)["quelle"] == "ordner"
+del db.werte["update_quelle"]
 update_verteilen.freigabe_schreiben(netz, stand=12, pflicht=True, pflicht_ab="2026-11-20", hinweis="Bis Freitag",
-                                    wartung="Fr ab 16 Uhr", nur_ordner=True, von="PB")
+                                    wartung="Fr ab 16 Uhr", von="PB")
 f = update_verteilen.freigabe_lesen(netz)
-assert f["pflicht"] and f["nur_ordner"] and f["hinweis"] == "Bis Freitag" and f["stand"] == 12
-assert [x.art for x in update_quellen.quellen(db)] == ["ordner"], "Admin: nur aus dem Ordner"
+assert f["pflicht"] and f["hinweis"] == "Bis Freitag" and f["stand"] == 12
 import datetime  # noqa: E402
 assert update_verteilen.pflicht_faellig(f, datetime.date(2026, 11, 20))
 assert not update_verteilen.pflicht_faellig(f, datetime.date(2026, 11, 19))
 (k / update_verteilen.FREIGABE).write_text("kaputt", encoding="utf-8")
 assert update_verteilen.freigabe_lesen(netz) == {}, "kaputte Freigabe zählt nicht"
-fehler(update_quellen.speichern, db, quelle="irgendwas", art=ValueError)
-ok("Quellen: automatisch (Ordner vor Internet), nur Ordner, nur Internet, Admin-Vorgabe nur aus dem Ordner")
+ok("Quellen: nur Update-Ordner (Vorgabe im gemeinsamen Ordner), alte Modi internet/automatisch wirken nicht mehr")
 
 # Suche über mehrere Quellen: höchster Stand gewinnt, bei Gleichstand der Ordner; Fehler je Quelle
 q_ordner = update_quellen.OrdnerQuelle(netz)
@@ -276,80 +276,60 @@ assert {x["platz"] for x in p} == {"PC-1", "PC-2"}
 assert [x["platz"] for x in update_verteilen.veraltete(p, 12)] == ["PC-2"]
 ok("Verlauf (ohne Zugangsdaten, begrenzt) und Rückmeldung je Arbeitsplatz mit Erkennung veralteter Plätze")
 
-# --- 8. Proxy und Zertifikat ---------------------------------------------------------------------------------------
-assert update_netz.proxy_pruefen("") == "system" and update_netz.proxy_pruefen("aus") == "aus"
-assert update_netz.proxy_pruefen("http://proxy.firma.local:8080/") == "proxy.firma.local:8080"
-fehler(update_netz.proxy_pruefen, "max:geheim@proxy:8080", art=update_netz.NetzFehler, text="nie gespeichert")
-fehler(update_netz.proxy_pruefen, "proxy", art=update_netz.NetzFehler)
-fehler(update_netz.proxy_pruefen, "proxy:99999", art=update_netz.NetzFehler)
-update_netz.setzen("proxy.firma.local:3128")
-assert update_netz.proxies() == {"https": "http://proxy.firma.local:3128", "http": "http://proxy.firma.local:3128"}
-assert "fest eingetragen" in update.systemproxy()
-update_netz.setzen("aus")
-assert update_netz.proxies() == {} and "abgeschaltet" in update_netz.text()
-fehler(update_netz.setzen, "system", str(tmp / "fehlt.pem"), art=update_netz.NetzFehler)
-assert update_netz.einstellung()["proxy"] == "aus", "ungültige Werte ändern nichts"
-pem = tmp / "firma.pem"
-pem.write_text("kein Zertifikat", encoding="ascii")
-update_netz.setzen("system", str(pem))
-fehler(update_netz.kontext, art=update_netz.NetzFehler, text="lässt sich nicht lesen")
-update_netz.setzen()
-k_tls = update_netz.kontext()
-assert k_tls.verify_mode == ssl.CERT_REQUIRED and k_tls.check_hostname, "Zertifikatsprüfung bleibt immer an"
-db.werte["update_proxy"] = "kaputt"
-assert update_quellen.netz_anwenden(db) and update_netz.einstellung()["proxy"] == "system"
-del db.werte["update_proxy"]
-assert update_netz.ohne_zugang("http://max:geheim@p:8080") == "http://p:8080"
-ok("Proxy: Windows, aus, fest; keine Passwörter; Firmenzertifikat zusätzlich, Prüfung nie aus")
+# --- 8. Keine Internetadressen, Migration -------------------------------------------------------------------------
+for adr in ("https://github.com/x/Update.json", "http://intern/Update.json", "HTTPS://x", "ftp://srv/u.json",
+            "file:///C:/Updates/Update.json", "https:github.com"):
+    assert update.ist_adresse(adr), adr
+    fehler(update.quelle_pruefen, adr, text="Internetadressen werden nicht unterstützt")
+    fehler(update.holen, adr, text="Internetadressen")
+    fehler(update.online_liste, adr, text="Internetadressen")
+    fehler(update_quellen.Quelle, adr, text="Internetadressen")
+    fehler(update.paket_adresse, adr, {}, "d-" + "0" * 40 + ".zip", text="Internetadressen")
+for pfad in (r"C:\Updates\Update.json", "C:/Updates/Update.json", r"\\server\Rohrlaser\Updates", "/mnt/usb/Update.json",
+             "Updates/Update.json"):
+    assert not update.ist_adresse(pfad), pfad
+    assert update.quelle_pruefen(pfad) == pfad
+fehler(update_quellen.speichern, db, ordner="https://example.com/updates", text="Internetadressen")
+ok("Adressen (http, https, ftp, file) als Quelle abgelehnt; Laufwerk, UNC- und lokale Pfade erlaubt")
 
-# --- 9. Diagnose ---------------------------------------------------------------------------------------------------
-def dns_weg(host):
-    raise OSError("Name or service not known")
+alt = Db(tmp / "alt" / "rohrlaser.db")
+alt.werte.update(update_beim_start="ja", update_quelle="automatisch", update_proxy="proxy:8080",
+                 update_zertifikat=r"C:\firma.pem", update_ordner="https://github.com/x")
+geaendert = update_quellen.migrieren(alt)
+assert set(geaendert) == {"update_beim_start", "update_quelle", "update_proxy", "update_zertifikat", "update_ordner"}
+assert alt.werte["update_beim_start"] == "nein" and alt.werte["update_quelle"] == "ordner"
+assert alt.werte["update_proxy"] == alt.werte["update_zertifikat"] == alt.werte["update_ordner"] == ""
+assert alt.werte[update_quellen.MIGRIERT] == "1"
+assert not update_quellen.einstellungen(alt)["beim_start"]
+alt.werte["update_beim_start"] = "ja"           # Admin schaltet bewusst wieder ein: zweiter Start ändert nichts
+assert update_quellen.migrieren(alt) == [] and alt.werte["update_beim_start"] == "ja"
+neu_db = Db(tmp / "neu" / "rohrlaser.db")
+assert update_quellen.migrieren(neu_db) == [] and neu_db.werte["update_beim_start"] == "nein"
+assert not update_quellen.einstellungen(Db(tmp / "leer.db"))["beim_start"], "Vorgabe: beim Start nicht suchen"
+assert update_quellen.migrieren(None) == []
+ok("Migration: beim Start aus, Quelle Ordner, Proxy/Zertifikat/Adresse leer; einmalig (idempotent)")
 
+# --- 9. Diagnose (nur lokal, kein Netz) ----------------------------------------------------------------------------
+import socket  # noqa: E402
 
-def tcp_weg(host, port):
-    raise OSError("Verbindung abgelehnt")
-
-
-def tls_firma(host):
-    raise ssl.SSLCertVerificationError(1, "certificate verify failed: self-signed certificate in chain")
-
-
-class Http407(Exception):
-    code = 407
-
-
-def abruf_407(adresse):
-    raise Http407("HTTP Error 407: Proxy Authentication Required")
-
-
-update_netz.setzen("aus")        # ohne Proxy (die Testumgebung kann HTTPS_PROXY gesetzt haben)
-befunde = update_diagnose.pruefen(inst, None, [update_quellen.OrdnerQuelle(netz), update_quellen.InternetQuelle()],
-                                  aufloesen=dns_weg, verbinden=tcp_weg, tls=tls_firma, abruf=abruf_407,
-                                  platz=50 << 20)
+_orig_gai, _orig_cc = socket.getaddrinfo, socket.create_connection
+netzaufrufe = []
+socket.getaddrinfo = lambda *a, **k: netzaufrufe.append(("dns", a)) or _orig_gai(*a, **k)
+socket.create_connection = lambda *a, **k: netzaufrufe.append(("tcp", a)) or _orig_cc(*a, **k)
+try:
+    befunde = update_diagnose.pruefen(inst, None, [update_quellen.OrdnerQuelle(netz)], platz=50 << 20)
+finally:
+    socket.getaddrinfo, socket.create_connection = _orig_gai, _orig_cc
+assert netzaufrufe == [], netzaufrufe
 namen = {b["name"]: b for b in befunde}
 assert namen["Schreibrecht Programmordner"]["stufe"] == "ok"
 assert namen["Freier Speicherplatz"]["stufe"] == "warnung"
-assert namen["DNS github.com"]["stufe"] == "fehler"
-assert namen["Verbindung github.com:443"]["stufe"] == "fehler" and "443" in namen["Verbindung github.com:443"]["tipp"]
-assert namen["Zertifikat"]["stufe"] == "fehler" and "Firmenzertifikat" in namen["Zertifikat"]["tipp"]
-assert namen["Abruf Dateiliste"]["stufe"] == "fehler" and "Anmeldung" in namen["Abruf Dateiliste"]["tipp"]
-assert any(b["gruppe"] == "Update-Ordner" and b["stufe"] == "ok" for b in befunde)
-assert update_diagnose.zusammenfassung(befunde) == "fehler"
-update_netz.setzen("max-proxy.firma.local:8080")
+assert not any(b["gruppe"] == "Netz" for b in befunde), "keine Netzprüfung mehr"
+assert any(b["gruppe"] == "Update-Ordner" for b in befunde)
 bericht = update_diagnose.bericht(befunde)
-assert "release-assets.githubusercontent.com" in bericht and "Port 443" in bericht and "geheim" not in bericht
-gut = update_diagnose.pruefen(inst, None, [update_quellen.InternetQuelle()], aufloesen=lambda h: ["140.82.121.4"],
-                              verbinden=lambda h, p: True, tls=lambda h: "Sectigo",
-                              abruf=lambda a: (200, "application/octet-stream", b"{}"), platz=5 << 30)
-assert all(b["stufe"] in ("ok", "info") for b in gut), [b for b in gut if b["stufe"] not in ("ok", "info")]
-assert any(b["name"] == "Verbindung max-proxy.firma.local:8080" for b in gut), "mit Proxy: Verbindung zum Proxy"
-sperr = update_diagnose.pruefen(None, None, [update_quellen.InternetQuelle()], aufloesen=lambda h: ["1.2.3.4"],
-                                verbinden=lambda h, p: True, tls=lambda h: "X",
-                                abruf=lambda a: (200, "text/html", b"<html>gesperrt"))
-assert any(b["name"] == "Abruf Dateiliste" and "Sperrseite" in b["text"] for b in sperr)
-update_netz.setzen()
-ok("Diagnose: DNS, Port 443, Firmenzertifikat, Proxy-Anmeldung, Sperrseite, Platz; Bericht ohne Zugangsdaten")
+assert "github" not in bericht.lower() and "443" not in bericht and "kein" in bericht.lower()
+ok("Diagnose: nur Programmordner, Update-Ordner, Datenbank; kein DNS, keine Verbindung; Bericht ohne Internet-Freigaben")
 
 shutil.rmtree(tmp, ignore_errors=True)
-print("OK: Offline-Update, Update-Ordner, Update-Datei, Quellen, Freigabe, Proxy, Diagnose, vorige Version")
+print("OK: Offline-Update, Update-Ordner, Update-Datei, Quellen, Freigabe, Adressen abgelehnt, Migration, Diagnose, "
+      "vorige Version")

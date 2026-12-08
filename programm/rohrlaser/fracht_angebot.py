@@ -117,7 +117,9 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
              plz=(kopf.get("fracht_plz") or "").strip(), absender_plz=einst.get("absender_plz"),
              absender_land=einst.get("absender_land") or "DE", versandart=einst.get("fracht_versandart") or None,
              kundennr=kopf.get("kundennr"), lieferbedingung=(kunde or {}).get("lieferbedingung"),
-             netto=netto, max_laenge=laenge or None, leistungen={}, auto=True,
+             netto=netto, max_laenge=laenge or None, auto=True,
+             # gewählte Zusatzleistungen (Avis, Hebebühne …) bleiben bei jeder Neuberechnung (C-2026-004 P1, Befund R3)
+             leistungen=dict(((daten(kopf) or {}).get("sendung") or {}).get("leistungen") or {}),
              umwegfaktor=(einst or {}).get("fracht_umwegfaktor"))
     if isinstance(kopf.get("fracht_km"), (int, float)) and kopf["fracht_km"] > 0:
         s.update(km=kopf["fracht_km"], km_quelle=entfernung.QUELLE_HAND)
@@ -134,7 +136,19 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
         return d
     d["paletten"] = paletten_einst(einst)
     zurueck = None
-    if ist_paket(s):              # Paketversand: günstigster Karton, nie Palette (ein Paket-Tarif kennt keine)
+    alt = daten(kopf) or {}
+    plan = None
+    if alt.get("packplan"):       # Packplan von Hand bleibt bei jeder Neuberechnung erhalten (A-2026-003)
+        d["packplan"] = alt["packplan"]
+        plan, erg_plan, grund_plan = packplan_der(d, positionen, werte, fdaten.get("lht", []))
+        if plan is not None:
+            from . import packplan as pp
+            s["lht"] = pp.lht_liste(plan, erg_plan, fdaten.get("lht", []))
+        elif grund_plan:
+            d["hinweis_plan"] = grund_plan
+    if plan is not None:
+        pass
+    elif ist_paket(s):              # Paketversand: günstigster Karton, nie Palette (ein Paket-Tarif kennt keine)
         k = paletten.guenstigster_karton(positionen, werte, fdaten.get("lht", []), d["paletten"],
                                          lambda lht: fracht.rechnen(fdaten, dict(s, lht=lht)).get("gesamt"))
         if k is not None and zu_viele_pakete(k["lht"], d["paletten"]):
@@ -148,9 +162,10 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
         else:                     # passt in keinen Karton: als Palette (F1), Versandart ohne Paket
             s["versandart"] = None
             d["hinweis_paket"] = "Teile passen in keinen Karton: Fracht als Palette gerechnet"
+    pack_hinweise = []
     if not s.get("lht"):
-        s["lht"], _ = paletten.ladung(positionen, werte, fdaten.get("lht", []), d["lht_standard"],
-                                      d["lht_langgut"], d["paletten"])
+        s["lht"], pack_hinweise = paletten.ladung(positionen, werte, fdaten.get("lht", []), d["lht_standard"],
+                                                  d["lht_langgut"], d["paletten"])
     e = fracht.rechnen(fdaten, s)
     if e.get("gesamt") is None and zurueck is not None:
         s["versandart"], s["lht"] = zurueck
@@ -162,7 +177,11 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
              zone=(e.get("zone_empfang") or {}).get("text"), km_text=s.get("km_text"), hinweise=e.get("hinweise", []) + e.get("warnungen", []))
     if d.get("hinweis_paket"):
         d["hinweise"].insert(0, d.pop("hinweis_paket"))
-    if e.get("snapshot") and e.get("gesamt") is not None:
+    # Patrick 03.12.2026 (A-2026-003, D-1): Überlänge auf der Palette gehört sichtbar zur Fracht
+    d["hinweise"][:0] = [h for h in pack_hinweise if paletten.UEBERLAENGE in h]
+    if d.get("hinweis_plan"):
+        d["hinweise"].insert(0, d.pop("hinweis_plan"))
+    if e.get("snapshot") and e.get("gesamt") is not None and plan is None:
         # wie jede Staffelmenge die günstigste Ladung (F1/F2), damit Feld Frachtkosten und Stufe gleich rechnen
         v = _varianten(d, s, positionen, werte)
         if v and round(v[0]["gesamt"], 2) < round(e["gesamt"], 2):
@@ -171,6 +190,10 @@ def auto_rechnen(fdaten, kopf, positionen, werte, kunde, einst):
                 if v[0]["haupt"]:
                     s["lht"] = v[0]["lht"]
                 d.update(gesamt=e2["gesamt"], text=fracht.zusammenfassung(e2))
+        if v and v[0].get("guenstiger"):       # D-3: günstigere Ladung nur als Hinweis
+            g = v[0]["guenstiger"]
+            d["guenstiger"] = dict(gesamt=g["gesamt"], lht=g["lht"], paket=g["paket"])
+            d["hinweise"].append(paletten.guenstiger_text(g, fracht.euro))
     if e.get("gesamt") is None:
         d["fehler"] = "; ".join(e.get("fehler") or ["nicht berechnet"])
         if not s["versandart"] and "Mehrere Tarife" in d["fehler"]:
@@ -196,6 +219,126 @@ def ist_paket(s, snapshot=None):
 def paletten_einst(einst):
     """Rechenwerte der Paletten (Einstellungen palette_…) für die gespeicherte Frachtberechnung."""
     return {n: (einst or {}).get(n) for n in PALETTEN_EINST}
+
+
+def packplan_der(d, positionen, werte, lht_zeilen=None):
+    """Packplan der gespeicherten Frachtberechnung d für diese Positionen (A-2026-003, Patrick 03.12.2026):
+    (Plan, Ergebnis, None), wenn er die Fracht tragen kann; (None, None, Grund), wenn er veraltet ist (Mengen
+    geändert, Teile offen); sonst (None, None, None). lht_zeilen: Ladehilfsmittel (Vorgabe: die der Tarifkopie)."""
+    from . import packplan
+    if not d or not d.get("packplan") or positionen is None or werte is None:
+        return None, None, None
+    if lht_zeilen is None:
+        lht_zeilen = (d.get("snapshot") or {}).get("lht") or []
+    plan, x = packplan.wirksam(d["packplan"], positionen, werte, lht_zeilen, d.get("paletten"))
+    return (plan, x, None) if plan else (None, None, x)
+
+
+def _pack_einst(d):
+    """Pack-Einstellungen der gespeicherten Berechnung; mit Packplan ohne das alte Rezept von Hand (palette_hand
+    galt nur für die Packung des Angebots, nie für andere Mengen – Befund H5 A-2026-003)."""
+    p = d.get("paletten")
+    if d.get("packplan") and isinstance(p, dict) and "palette_hand" in p:
+        p = {k: v for k, v in p.items() if k != "palette_hand"}
+    return p
+
+
+def plan_nicht_genutzt(d, positionen, werte, grund=None):
+    """Kurzer Grund, warum ein gespeicherter Packplan für diese Positionen nicht gilt (C-2026-004 P1, Befunde R4/R9):
+    '' ohne Plan oder wenn er gilt. Gleiche Positionen mit anderen Stückzahlen (Staffelmenge, geänderte Menge) ->
+    'automatische Packung: Packplan gilt für andere Stückzahlen', beschädigt -> eigener Text, sonst der Grund aus
+    packplan.wirksam."""
+    from . import packplan
+    if not d or not d.get("packplan") or positionen is None or werte is None:
+        return ""
+    plan = packplan.lesen(d["packplan"])
+    if not plan:
+        return "automatische Packung: Packplan beschädigt, bitte neu anlegen"
+    if plan.get("status") == packplan.VORSCHLAG:
+        return ""
+    soll_ = {k: n for k, n in packplan.soll(positionen, werte).items() if n}
+    g = packplan.gepackt(plan)
+    if set(g) == set(soll_) and g != soll_:
+        return "automatische Packung: Packplan gilt für andere Stückzahlen"
+    return "automatische Packung: " + (grund or "Packplan veraltet") if grund or g != soll_ else ""
+
+
+def traeger_der_fracht(d, lht_zeilen, lg_id=None):
+    """Standard-Ladungsträger, mit dem die gespeicherte Frachtberechnung d gerechnet hat (Palettenschein ohne Packplan
+    packt damit wie die Fracht, C-2026-004 P1, Befund R2): der erste Ladungsträger der Sendung, der weder Langgut noch
+    Karton ist und als Standard in Frage kommt. None ohne Berechnung oder bei Paketversand."""
+    lht = ((d or {}).get("sendung") or {}).get("lht") or ()
+    ids = {z["lht_id"] for z in paletten.kandidaten(lht_zeilen, lg_id)}
+    return next((x.get("lht_id") for x in lht if x.get("lht_id") in ids and x.get("lht_id") != lg_id), None)
+
+
+# Vertrauensstatus eines Frachtbetrags (C-2026-004 P2, Freigabe Patrick 05.12.2026): wie belastbar ist die Zahl?
+VERTRAGSPREIS, BERECHNET_STATUS, RICHTWERT_STATUS = "Vertragspreis", "Berechnet", "Richtwert"
+UNVOLLSTAENDIG, BESTAETIGT_STATUS = "Unvollständig", "Manuell bestätigt"
+STATUS_FARBE = {VERTRAGSPREIS: "#1A7F37", BERECHNET_STATUS: "#1F4E79", RICHTWERT_STATUS: "#7A5A00",
+                UNVOLLSTAENDIG: "#B42318", BESTAETIGT_STATUS: "#5B3E99"}
+
+
+def tarif_status(snap):
+    """(Status, Grund) nach dem Tarif der Tarifkopie: Beispiel- oder Richtwerttarif -> Richtwert, Kundentarif oder
+    Rahmenvertrag -> Vertragspreis, sonst Berechnet (Sondertarif, Standardtarif)."""
+    t = (snap or {}).get("tarif") or {}
+    kennung = f"{t.get('tarif_id') or ''} {t.get('bemerkung') or ''}"
+    name = t.get("bezeichnung") or t.get("tarif_id") or "Tarif"
+    # wie fracht_vergleich.preisart: Basis Richtwert/Schätzwert ist ein Richtwert, auch ohne Kennung im Namen
+    if "BEISPIEL" in kennung or "RICHTWERT" in kennung or t.get("basis") in ("Richtwert", "Schätzwert"):
+        return RICHTWERT_STATUS, f"{name}: Richtwert, kein Speditionsangebot"
+    if t.get("kundennr") or t.get("tarifart") in ("Kundentarif", "Rahmenvertrag"):
+        return VERTRAGSPREIS, f"{name} ({'Kundentarif' if t.get('kundennr') else t.get('tarifart')})"
+    return BERECHNET_STATUS, f"{name} ({t.get('tarifart') or 'Standardtarif'})"
+
+
+def vertrauen(kopf, positionen=None, werte=None, stufe=False, snap=None):
+    """Vertrauensstatus der Fracht (C-2026-004 P2): dict(status, grund) oder None (keine Fracht, unfrei, im Preis).
+    Vorrang: Unvollständig (Fehler, Gewicht oder Maße fehlen, Packplan veraltet/beschädigt) vor Manuell bestätigt
+    (von Hand eingetragen oder Korrektur mit Begründung) vor dem Tarif (Richtwert, Vertragspreis, Berechnet).
+    stufe=True: eine Staffelmenge, für die der Packplan des Angebots nicht gilt, ist normal (automatische Packung).
+    snap: Tarifkopie, mit der gerechnet wurde (Staffel: ggf. die der anderen Versandart)."""
+    m = modus(kopf)
+    if m == MANUELL:
+        return dict(status=BESTAETIGT_STATUS, grund="Betrag von Hand eingetragen") if wirksam(kopf) else None
+    if m != BERECHNET:
+        return None
+    d = daten(kopf)
+    if d and not d.get("snapshot") and d.get("gesamt") == 0:       # Lieferbedingung ohne Fracht
+        return None
+    if not d or d.get("fehler") or not d.get("snapshot"):
+        return dict(status=UNVOLLSTAENDIG, grund=(d or {}).get("fehler") or "Fracht nicht berechnet")
+    fehlt = []
+    if positionen is not None and werte is not None:
+        _, _, ohne_gewicht = ware(positionen, werte)
+        if ohne_gewicht:
+            fehlt.append(f"Gewicht fehlt bei Pos. {', '.join(ohne_gewicht)}")
+        plan, _, grund_plan = packplan_der(d, positionen, werte)
+        ohne_masse = [str(x.get("pos") or "?") for x in paletten.packstuecke(positionen, werte)
+                      if not x.get("masse") and x.get("stueck")]
+        if ohne_masse and plan is None:
+            fehlt.append(f"Maße fehlen bei Pos. {', '.join(ohne_masse[:5])}"
+                         f"{' …' if len(ohne_masse) > 5 else ''}: nur nach Gewicht gepackt")
+        g = plan_nicht_genutzt(d, positionen, werte, grund_plan) if plan is None else ""
+        if g and not (stufe and g.endswith("andere Stückzahlen")):
+            fehlt.append(g)
+    if fehlt:
+        return dict(status=UNVOLLSTAENDIG, grund="; ".join(fehlt))
+    k = korrektur(d)
+    if k:
+        return dict(status=BESTAETIGT_STATUS, grund=f"Korrektur von Hand: {k['begruendung']}")
+    st, grund = tarif_status(snap or d["snapshot"])
+    return dict(status=st, grund=grund)
+
+
+def status_html(v):
+    """'<b style=…>Status: Berechnet</b> – Grund' für Anzeigen; '' ohne Status."""
+    if not v:
+        return ""
+    import html
+    return (f"<b style='color:{STATUS_FARBE.get(v['status'], '#333')}'>Status: {html.escape(v['status'])}</b>"
+            + (f" – {html.escape(v['grund'])}" if v.get("grund") else ""))
 
 
 def _baugruppen_traeger(positionen, werte):
@@ -328,7 +471,8 @@ def alternative(fdaten, sendung, lht_standard=None):
 def _varianten(d, s, positionen, werte):
     """Alle Ladungen einer Mengenstufe mit Preis: je Tarifkopie (die des Angebots und ggf. die der anderen
     Versandart) jeder Standard-Ladungsträger (lange Teile auf Langgut) bzw. jede Kartongröße (F1, F2).
-    Ergebnis: Liste dict(gesamt, snapshot, sendung, paket, haupt, std_id, lht), günstigste zuerst."""
+    Ergebnis: Liste dict(gesamt, snapshot, sendung, paket, haupt, std_id, lht), die gewählte zuerst (Betriebsstandard
+    vor der günstigsten, D-3; dann mit 'guenstiger' = die günstigere Variante), sonst günstigste zuerst."""
     from . import fracht
     haupt = d["snapshot"]
     quellen = [(haupt, ist_paket(d.get("sendung"), haupt), (d.get("sendung") or {}).get("versandart"), True)]
@@ -343,10 +487,10 @@ def _varianten(d, s, positionen, werte):
             return fracht.nachrechnen(snap, dict(s2, lht=lht)).get("gesamt")
         lz = snap.get("lht", [])
         if paket:
-            liste = paletten.karton_varianten(positionen, werte, lz, d.get("paletten"), preis)
+            liste = paletten.karton_varianten(positionen, werte, lz, _pack_einst(d), preis)
         else:
             liste = paletten.guenstigste(positionen, werte, lz, d.get("lht_standard"), d.get("lht_langgut"),
-                                         d.get("paletten"), preis)
+                                         _pack_einst(d), preis)
         for x in liste:
             if x["gesamt"] is not None:
                 out.append(dict(gesamt=x["gesamt"], snapshot=snap, sendung=dict(s2, lht=x["lht"]), paket=paket,
@@ -356,6 +500,10 @@ def _varianten(d, s, positionen, werte):
     erlaubt = any(not x["zu_viele"] for x in out)
     out.sort(key=lambda x: (erlaubt and x["zu_viele"], round(x["gesamt"], 2), not x["haupt"], x["std_id"] != d.get("lht_standard"),
                             sum(t["anzahl"] for t in x["lht"]), x["std_id"]))
+    # D-3 (Patrick 05.12.2026, C-2026-004 P1): Betriebsstandard vor der günstigsten Ladung, die günstigere als Hinweis
+    out, billiger = paletten.standard_zuerst(out, d.get("lht_standard"))
+    if out and billiger:
+        out[0] = dict(out[0], guenstiger=billiger)
     return out
 
 
@@ -370,6 +518,12 @@ def sendung_der_menge(d, netto, max_laenge, positionen=None, werte=None):
     s = dict(d.get("sendung") or {})
     s.update(netto=netto, max_laenge=max_laenge or None, verpackung=None, frachtpflichtig=None)
     snap = d["snapshot"]
+    plan, erg, grund = packplan_der(d, positionen, werte, snap.get("lht", []))
+    if plan is not None:          # Packplan von Hand (A-2026-003): genau diese Packstücke, kein Vergleich
+        from . import packplan as pp
+        s["lht"] = pp.lht_liste(plan, erg, snap.get("lht", []))
+        return s, [], snap, "Packplan"
+    ohne_plan = plan_nicht_genutzt(d, positionen, werte, grund)
     if d.get("paletten") is not None and positionen is not None:
         v = _varianten(d, s, positionen, werte)
         if v:
@@ -383,11 +537,13 @@ def sendung_der_menge(d, netto, max_laenge, positionen=None, werte=None):
             elif andere:
                 vergleich = (f"{'Paket' if beste['paket'] else 'Palette'} günstiger als "
                              f"{'Paket' if andere['paket'] else 'Palette'} {fracht.euro(andere['gesamt'])}")
+            vergleich = "; ".join(t for t in (ohne_plan, vergleich, paletten.guenstiger_text(beste.get("guenstiger"),
+                                                                                             fracht.euro)) if t)
             return beste["sendung"], [], beste["snapshot"], vergleich
         if ist_paket(d.get("sendung"), snap) and not (d.get("alternative") or {}).get("snapshot"):
             return None, [KEIN_KARTON], snap, ""
         lht, hinweise = paletten.ladung(positionen, werte, snap.get("lht", []), d.get("lht_standard"),
-                                        d.get("lht_langgut"), d["paletten"])
+                                        d.get("lht_langgut"), _pack_einst(d))
     else:
         lht, hinweise = fracht.packvorschlag([(netto, max_laenge)], snap.get("lht", []),
                                              d.get("lht_standard"), d.get("lht_langgut"))
@@ -400,9 +556,10 @@ def sendung_der_menge(d, netto, max_laenge, positionen=None, werte=None):
 
 def stufe_details(kopf, positionen, werte):
     """Fracht einer Mengenstufe (positionen mit den Stückzahlen der Stufe) mit Angaben für die Anzeige (F3):
-    dict(betrag oder None, text, fehler, ladung z. B. '2 × EUR', versand 'Paket'/'Palette'/'', brutto kg)."""
+    dict(betrag oder None, text, fehler, ladung z. B. '2 × EUR', versand 'Paket'/'Palette'/'', brutto kg, status
+    (Vertrauensstatus dict(status, grund) oder None, C-2026-004 P2))."""
     from . import fracht
-    out = dict(betrag=None, text="", fehler="", ladung="", versand="", brutto=None)
+    out = dict(betrag=None, text="", fehler="", ladung="", versand="", brutto=None, status=None)
     if modus(kopf) != BERECHNET:
         return dict(out, betrag=wirksam(kopf))
     d = daten(kopf)
@@ -431,7 +588,8 @@ def stufe_details(kopf, positionen, werte):
     if k:                         # Korrektur von Hand mit Begründung (26.11.2026), je Sendung
         betrag = round(max(0.0, betrag + k["betrag"]), 2)
         text += f", Korrektur {fracht.euro(k['betrag'])} ({k['begruendung']})"
-    return dict(out, betrag=betrag, text=text, ladung=lht, versand=versand, brutto=g.get("brutto"))
+    return dict(out, betrag=betrag, text=text, ladung=lht, versand=versand, brutto=g.get("brutto"),
+                status=vertrauen(kopf, positionen, werte, stufe=True, snap=snap))
 
 
 def korrektur(d):
@@ -488,13 +646,30 @@ def packmittel(kopf, positionen, werte, satz_verpackung=0.0):
     lht = ((d.get("snapshot") or {}).get("lht")) or []
     s = d.get("sendung") or {}
     eintraege = s.get("lht") or []
-    if auto(kopf) and positionen is not None and werte is not None:
+    plan, erg, _ = packplan_der(d, positionen, werte, lht)
+    if plan is not None:          # Packplan von Hand: seine Packstücke und Sicherungsmittel (A-2026-003)
+        from . import packplan as pp
+        eintraege = pp.lht_liste(plan, erg, lht)
+    elif auto(kopf) and positionen is not None and werte is not None:
         eintraege, _ = paletten.ladung(positionen, werte, lht, d.get("lht_standard"), d.get("lht_langgut"),
-                                       d.get("paletten"))
+                                       _pack_einst(d))
     snap = d.get("snapshot") or {}
-    return paletten.packmittel_kosten(eintraege, lht, satz_verpackung, tausch=snap.get("tausch"),
-                                      dienstleister=(snap.get("tarif") or {}).get("dienstleister"),
-                                      kundennr=s.get("kundennr"), datum=s.get("datum") or snap.get("datum"))
+    pm = paletten.packmittel_kosten(eintraege, lht, satz_verpackung, tausch=snap.get("tausch"),
+                                    dienstleister=(snap.get("tarif") or {}).get("dienstleister"),
+                                    kundennr=s.get("kundennr"), datum=s.get("datum") or snap.get("datum"))
+    if plan is not None:
+        from . import packplan as pp
+        from .ausgabe import kaufm_runden
+        extra = [(t, kaufm_runden(b, 2)) for t, b in pp.sicherung_kosten(plan)]
+        if extra:
+            pm["zeilen"] = list(pm["zeilen"]) + extra
+            pm["gesamt"] = kaufm_runden(pm["gesamt"] + sum(b for _, b in extra), 2)
+            pm["mit_preis"] = True
+            if "kategorien" in pm:
+                from . import packmittel_tausch as pt
+                pm["kategorien"] = list(pm["kategorien"]) + [pt.VERPACKUNG] * len(extra)
+                pm["posten"][pt.VERPACKUNG] = round(pm["posten"].get(pt.VERPACKUNG, 0.0) + sum(b for _, b in extra), 2)
+    return pm
 
 
 def angebotstext(kopf):

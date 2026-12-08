@@ -9,7 +9,7 @@ Serverbetrieb, als Verwalter) ein Knopf unter Datei → Datenbank:
    je Arbeitsplatz und je Benutzer (Ordner, Ansicht, Signatur …) bekommen dabei ihre Namen im Serverbetrieb
    (@platz:<Platz>:…, @benutzer:<Kürzel>:…), damit sie nicht zu Firmenwerten werden. Die Datei kommt mit Prüfsumme in
    die Ablage am Server (<Ablage>/_Uebernahme) und als Auftrag „uebernahme“ in die Auftragstabelle.
-2. Server (Rechner-Dienst, ausfuehren): prüft Prüfsumme und Recht (Verwalter), sichert den Stand des Servers und
+2. Server (Server-Dienst, ausfuehren): prüft Prüfsumme und Recht (Verwalter), sichert den Stand des Servers und
    übernimmt: ist der Server leer, ALLES (server_uebernahme.uebernehmen: alle Tabellen in einer Transaktion, danach
    Zeile für Zeile verglichen, bei Abweichung zurückgerollt); sonst die eigenen Angebote dieses PCs
    (server_uebernahme.dazunehmen mit dem Kürzel: vorhandene ersetzt, neue angelegt, jedes verglichen; gleiche Nummer
@@ -32,11 +32,11 @@ import time
 from pathlib import Path
 
 from . import server_betrieb as sb
-from . import server_rechnen as sr
+from . import server_auftraege as sr
 
-ART = "uebernahme"
+ART = sr.ART_UEBERNAHME
 EINGANG = "_Uebernahme"         # Unterordner der Ablage am Server
-WARTEN_START_S = 120            # so lange darf der Auftrag auf den Rechner-Dienst warten
+WARTEN_START_S = 120            # so lange darf der Auftrag auf den Server-Dienst warten
 
 
 class UebertragenFehler(sb.ServerFehler):
@@ -131,7 +131,7 @@ def ablegen(datei, ablage, platz):
 
 
 def vorbereiten(db):
-    """Prüfungen im Hauptfenster (mit dessen Verbindung): Serverbetrieb, Verwalter, Ablage, Rechner-Dienst, lokale
+    """Prüfungen im Hauptfenster (mit dessen Verbindung): Serverbetrieb, Verwalter, Ablage, Server-Dienst, lokale
     Daten. Ergebnis: Zugang für uebertragen() (ohne Datenbank-Objekt, für einen eigenen Thread)."""
     from . import VERSION
     if db.server is None:
@@ -144,8 +144,8 @@ def vorbereiten(db):
     if z is None:
         raise UebertragenFehler("Die Ablage am Server ist von diesem PC aus nicht erreichbar (Datei → Datenbank → "
                                 "Ablage am Server …).")
-    if not sr.rechner_da(db.con.v.con, VERSION):
-        raise UebertragenFehler(f"Der Server-Dienst (Aufgabe „Rohrlaser-Server Rechner“) mit Version {VERSION} läuft "
+    if not sr.dienst_da(db.con.v.con, VERSION):
+        raise UebertragenFehler(f"Der Server-Dienst (Aufgabe „{sr.AUFGABE}“) mit Version {VERSION} läuft "
                                 "nicht. Bitte am Server starten oder den Einrichtungs-Assistenten ausführen.")
     return dict(z, merk_pfad=str(db.pfad))
 
@@ -168,8 +168,8 @@ def uebertragen(z, melden=None, fortschritt=None, abbruch=None, warten_start_s=W
         rel = ablegen(datei, z["ablage"], z["platz"])
     con = sr._pg(z)
     try:
-        auftrag = sr.einreichen(con, [rel], ["--sha256", pruef, "--kuerzel", z["kuerzel"], "--platz", z["platz"]],
-                                False, VERSION, z["kuerzel"], z["platz"], art=ART, ablage=z["ablage"])
+        auftrag = sr.einreichen(con, ART, [rel], ["--sha256", pruef, "--kuerzel", z["kuerzel"], "--platz", z["platz"]],
+                                VERSION, z["kuerzel"], z["platz"])
         melden("Übertragung an den Server übergeben; der Server sichert zuerst seinen Stand …")
         start = time.monotonic()
         while True:
@@ -252,7 +252,7 @@ def _herzschlag(rechner, auftrag):
         try:
             c = rechner.verbinden()
             while not stop.wait(sr.LEBENSZEICHEN_S):
-                c.execute(f"UPDATE {sr.RECHNER} SET zeit = now(), auftrag = %s WHERE name = %s",
+                c.execute(f"UPDATE {sr.DIENSTE} SET zeit = now(), auftrag = %s WHERE name = %s",
                           (auftrag, rechner.name))
         except Exception as e:      # noqa: BLE001 - ohne Herzschlag läuft die Übernahme trotzdem
             from . import protokoll
@@ -271,18 +271,17 @@ def _herzschlag(rechner, auftrag):
 
 
 def ausfuehren(rechner, a, server):
-    """Auftrag „uebernahme“ am Server (vom Rechner-Dienst). Ergebnis: Endzustand."""
+    """Auftrag „uebernahme“ am Server (vom Server-Dienst). Ergebnis: Endzustand."""
     from . import server_uebernahme as su
     rechner.lebenszeichen(a["id"], sofort=True)
     args = _args(a.get("args"))
     bericht = {}
     try:
         if server is None:
-            raise UebertragenFehler("Rechner-Dienst ohne Server-Ordner (nur mit „--server rechnen“ am Server).")
-        from . import server_rechnen
+            raise UebertragenFehler("Server-Dienst ohne Server-Ordner (nur mit „--server dienst-laufen“ am Server).")
         try:                            # nur eine Datei in der Ablage (Systemaudit 29.11., SA-03)
-            datei = server_rechnen.sichere_dateien(rechner.ablage, list(a.get("dateien") or [])[:1])[0]
-        except server_rechnen.AuftragUngueltig as e:
+            datei = sr.sichere_dateien(rechner.ablage, list(a.get("dateien") or [])[:1])[0]
+        except sr.AuftragUngueltig as e:
             raise UebertragenFehler(f"Auftrag abgelehnt: {e}") from None
         if not datei.is_file():
             raise UebertragenFehler(f"Übertragungsdatei fehlt am Server: {datei}")

@@ -28,6 +28,8 @@ from pathlib import Path
 
 HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
+sys.path.insert(0, str(HIER))
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 import db_roh  # noqa: E402
 from rohrlaser import db_verbindung  # noqa: E402
 
@@ -1070,7 +1072,8 @@ f10.close()
 f10b = Hauptfenster(db10, heute=HEUTE, platz=platz)                 # nächster Start: gleich Werkstatt, gleiche Maschine
 assert f10b.werkstatt_ist_an() and f10b.w_maschine == "T03" and f10b.w_immer.isChecked()
 f10b.close()
-assert not Hauptfenster(db10, heute=HEUTE, platz=platz, werkstatt=False).werkstatt_ist_an()
+f10_aus = Hauptfenster(db10, heute=HEUTE, platz=platz, werkstatt=False)   # Fenster halten (Paket 4: Bereich darin)
+assert not f10_aus.werkstatt_ist_an()
 # Rolle Werkstatt darf melden, Nur lesen sieht die Ansicht mit gesperrten Knöpfen
 db10.benutzer_speichern("chef", daten.VERWALTUNG)
 db10.benutzer_speichern("halle", daten.WERKSTATT)
@@ -2128,10 +2131,12 @@ code = ("import sys; sys.path.insert(0, r'%s'); import rl_auslastung.fenster, rl
         "print(','.join(sorted(m for m in sys.modules if m.startswith('rohrlaser'))))" % (HIER.parent / "programm"))
 geladen = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip()
 assert geladen == ("rohrlaser,rohrlaser.auslastung_grafik,rohrlaser.datenspeicher,rohrlaser.db_verbindung,"
-                   "rohrlaser.design,rohrlaser.einlastung,rohrlaser.feiertage,rohrlaser.marke,rohrlaser.stil,"
-                   "rohrlaser.update,rohrlaser.update_netz,rohrlaser.wochen"), geladen
-ok("R6 das Programm lädt aus der Kalkulation nur Rechenkern, Feiertage, Design, Grafik, das Online-Update und die "
-   "Datenbankschicht (SQLite oder PostgreSQL je PC)")
+                   "rohrlaser.design,rohrlaser.einlastung,rohrlaser.feiertage,rohrlaser.marke,rohrlaser.netzschutz,rohrlaser.stil,"
+                   "rohrlaser.update,rohrlaser.wochen"), geladen
+spec = (HIER.parent / "programm" / "auslastung.spec").read_text(encoding="utf-8")
+assert "rohrlaser.netzschutz" in spec and "rohrlaser.update_verteilen" in spec and "update_netz" not in spec
+ok("R6 das Programm lädt aus der Kalkulation nur Rechenkern, Feiertage, Design, Grafik, das Update (nur .rlupdate) "
+   "und die Datenbankschicht; Netzschutz und Update-Datei im Paket")
 
 # ---------------------------------------------------------------- R18 Mausrad ändert keine Werte (1.9)
 from PySide6.QtCore import QPoint, QPointF  # noqa: E402
@@ -2239,6 +2244,31 @@ assert "gehört nicht zu" in abgelehnt(schluessel=schl)              # Liste ein
 assert abgelehnt(schluessel=schl)                                   # Signatur fehlt
 (ziel13 / "Update.json.sig").write_bytes(sig_gut)
 ok("R13 abgelehnt: Signatur der Kalkulation, fremder Schlüssel, geänderte Liste, fremdes Programm, fehlende Signatur")
+# nur aus der Update-Datei (.rlupdate), nie aus dem Internet; Komponente muss „auslastung“ sein (01.12.2026)
+from rohrlaser import update_verteilen as UV13  # noqa: E402
+assert liste13["komponente"] == "auslastung" and liste13["produkt"] == "rohrlaser" and liste13["update_id"]
+datei13 = UV13.datei_erstellen(ziel13, u / AK.DATEINAME)
+l13d, pfad13 = AK.datei_liste(datei13, u / "arbeit13", schluessel=schl)
+assert l13d["stand"] == 2 and Path(pfad13).name == "Update.json" and not list((u / "arbeit13").glob("p-*.zip"))
+for url13 in ("https://github.com/patrickbrundiers-dev/Rohrlaser-Updates/releases/download/auslastung-dateien/Update.json",
+              "http://intern/Update.json"):
+    try:
+        AK.online_liste(url13, schluessel=schl)
+        raise AssertionError("Adresse angenommen")
+    except AK.UpdateFehler as e13:
+        assert "Internetadressen" in str(e13), e13
+os.environ["RLA_UPDATE_QUELLE"] = "https://example.invalid/Update.json"
+assert AK.quelle() is None
+del os.environ["RLA_UPDATE_QUELLE"]
+assert not hasattr(AK, "ADRESSE") and not hasattr(AK, "TAG")
+kalk13 = json.dumps(dict(liste13, komponente="kalkulation")).encode()
+(ziel13 / "Update.json").write_bytes(kalk13)
+(ziel13 / "Update.json.sig").write_text(json.dumps(AK.signieren(kalk13, privat, "T1")))
+assert "nicht für" in abgelehnt(schluessel=schl)                     # Update der Kalkulation passt nicht
+(ziel13 / "Update.json").write_bytes(roh13)
+(ziel13 / "Update.json.sig").write_bytes(sig_gut)
+ok("R13 nur Update-Datei: .rlupdate gelesen (Pakete erst beim Einspielen), Adressen und RLA_UPDATE_QUELLE mit "
+   "Adresse abgelehnt, Komponente der Kalkulation abgelehnt")
 
 # installierter alter Stand: eine Datei anders, eine veraltet, eigene Dateien (Daten, Auslastung.ini) daneben
 shutil.copytree(neu_prog, inst)
@@ -3489,7 +3519,7 @@ rechnung.einlasten(db43, HEUTE)                              # einmal warm
 t43 = time.perf_counter()
 aus43, ein43 = rechnung.einlasten(db43, HEUTE)
 dauer43 = time.perf_counter() - t43
-assert dauer43 < 1.0, dauer43
+assert unter(dauer43, 1.0), dauer43
 assert len(ein43["auftraege"]) == 2000, len(ein43["auftraege"])
 db43.schliessen()
 ok(f"R43 Plan 3.4: gleichzeitiges Bearbeiten erkannt (Rückfrage statt Überschreiben), doppelte Auftragsnummer von "
@@ -3832,6 +3862,59 @@ f51b.close()
 db51.schliessen()
 ok("R51 N5: Maschinengruppen als Filter der Plantafel (je Platz gemerkt), Gruppe bei der Maschine, Reihenfolge der "
    "Maschinen mit Pfeilen")
+# ---------------------------------------------------------------- R52 gemeinsamer Arbeitsbereich (A-2026-005 Paket 4)
+from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QWidget  # noqa: E402
+from rl_auslastung.fenster import AuslastungArbeitsbereich  # noqa: E402
+
+db52 = daten.Daten(tmp / "R52" / "Auslastung.db")
+for i, (m52, min52, t52) in enumerate((("LT7", 600, D(2026, 11, 13)), ("LT7", 900, D(2026, 11, 20)),
+                                       ("T03", 240, None), ("T11", 3000, D(2026, 11, 16)))):
+    db52.auftrag_speichern(dict(nummer=f"G-{i}", kunde="Gleich", maschine=m52, kalk_min=min52, liefertermin=t52))
+f52 = Hauptfenster(db52, heute=HEUTE)
+assert isinstance(f52.bereich, AuslastungArbeitsbereich) and not isinstance(f52.bereich, QMainWindow)
+assert f52.centralWidget() is f52.bereich and f52.statusBar() is f52.bereich.statusBar()
+assert f52.reiter is f52.bereich.reiter and f52.windowTitle().endswith(__import__('rl_auslastung').VERSION)
+# Einbetten ohne eigenes Fenster (so bindet die Kalkulation den Bereich später ein): gleiche Daten, gleiche Rechnung
+huelle52 = QWidget()
+b52 = AuslastungArbeitsbereich(db52, heute=HEUTE, parent=huelle52)
+QVBoxLayout(huelle52).addWidget(b52)
+assert b52.window() is huelle52 and b52.statusBar().parent() is b52
+f52.laden()
+b52.laden()
+assert f52.ein == b52.ein and f52.ein["maschinen"]                       # bitgleiche Einlastung in beiden Hüllen
+zeilen = [[f52.liste.item(r, c).text() if f52.liste.item(r, c) else "" for c in range(f52.liste.columnCount())]
+          for r in range(f52.liste.rowCount())]
+assert zeilen == [[b52.liste.item(r, c).text() if b52.liste.item(r, c) else "" for c in range(b52.liste.columnCount())]
+                  for r in range(b52.liste.rowCount())] and len(zeilen) == 4
+assert [f52.reiter.tabText(i) for i in range(f52.reiter.count())] == [b52.reiter.tabText(i) for i in range(b52.reiter.count())]
+# Methoden am Fenster setzen wirkt im Bereich (Aufrufer und Tests ersetzen z. B. meldung)
+gemeldet52 = []
+f52.meldung = gemeldet52.append
+f52.bereich.meldung("x")
+assert gemeldet52 == ["x"]
+del f52.meldung
+# eine Rechteprüfung (D-3): Zugangssystem der Kalkulation über rechte_quelle, sonst Rollen der Auslastung
+assert db52.darf("auftraege") and db52.darf("einstellungen")              # ohne Benutzer: alles wie bisher
+gefragt52 = []
+db52.rechte_quelle = lambda recht: (gefragt52.append(recht), recht != "auslastung_einstellungen")[1]
+assert db52.darf("auftraege") and db52.darf("melden") and not db52.darf("einstellungen")
+assert gefragt52 == ["auslastung_planen", "auslastung_melden", "auslastung_einstellungen"]
+f52.rechte_setzen()
+assert not f52.reiter.isTabEnabled(4) and b52.k_neu.isEnabled()          # beide Hüllen fragen dieselbe Stelle
+db52.rechte_quelle = lambda recht: None                                     # Quelle ohne Antwort: Rollen gelten
+assert db52.darf("einstellungen")
+db52.rechte_quelle = None
+db52.nur_ansehen = "Test"
+assert not db52.darf("melden")
+db52.nur_ansehen = ""
+assert set(daten.EINZELRECHTE) == set().union(*daten.RECHTE.values())
+assert all({daten.EINZELRECHTE[r] for r in daten.RECHTE[rolle]} | {"auslastung_ansehen"} == daten.ROLLE_EINZELRECHTE[rolle]
+           for rolle, _t in daten.ROLLEN)
+f52.close()
+huelle52.close()
+db52.schliessen()
+ok("R52 Paket 4: ein Arbeitsbereich für eigenständige Auslastung und Einbettung (gleiche Einlastung, Liste, Reiter), "
+   "Fenster nur Rahmen, eine Rechteprüfung mit Quelle Zugangssystem und Rollen-Abbildung")
 # Geordnet aufräumen: alle Fenster löschen, solange die Anwendung noch lebt (sonst zerstört Python sie beim Beenden
 # in beliebiger Reihenfolge, das kann abstürzen, nachdem alle Tests bestanden sind)
 for w13 in QApplication.topLevelWidgets():

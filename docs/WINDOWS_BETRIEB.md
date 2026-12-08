@@ -44,11 +44,11 @@ Python).
 | `icacls` | `pg_lokal._windows_zugriff` | Rechte am Datenordner für den angemeldeten Benutzer |
 | Windows PowerShell 5.1 + klassisches Outlook (COM) | `outlook_anfragen.py`, `materialanfrage(n).py` | nur die Outlook-Funktionen; Rest unberührt. **Risiko „neues Outlook“** siehe Abschnitt 7 |
 | Windows Defender (`MpCmdRun`) | `virenpruefung.py` | eigene Prüfung seit 0.9.349 aus |
-| Systemproxy (WinINet-Einstellungen) | `update.systemproxy` | nur Online-Update; TLS-Prüfung immer an |
 
 Es gibt keine Abhängigkeit von .NET, keine Windows-Dienste, keine Treiber, keine global registrierten COM-Bausteine
 des Programms selbst und keine Schreibzugriffe auf die Registry. Adminrechte sind weder für Installation noch Betrieb
-nötig. Netzwerk: nur der Update-Weg (github.com, 443) und der eingetragene gemeinsame Ordner; die KI arbeitet nur lokal.
+nötig. Netzwerk: nur das Firmennetz (Datenbank-Server, gemeinsamer Ordner, Update-Ordner); keine Verbindung nach außen
+(Netzschutz, seit 0.9.603 kein Online-Update und kein Systemproxy mehr); die KI arbeitet nur lokal.
 
 ## 3. Ordner: Programm, Daten, Einstellungen, Zwischenspeicher, Sicherungen
 

@@ -1,0 +1,442 @@
+[
+ {
+  "fall": "10 Teile",
+  "teile": 10,
+  "abmessungen": 1,
+  "laengen": "6 m",
+  "zeit_s": 0.004042117000608414,
+  "zeiten": [
+   0.00781727100002172,
+   0.003938405000553757,
+   0.004042117000608414
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 5,
+    "gekauft_mm": 30000.0,
+    "teile_mm": 22242.0,
+    "einkauf": 300.0,
+    "ausnutzung": 0.7414
+   },
+   "B": {
+    "stangen": 5,
+    "gekauft_mm": 30000.0,
+    "teile_mm": 22242.0,
+    "einkauf": 300.0,
+    "ausnutzung": 0.7414
+   },
+   "D": {
+    "stangen": 5,
+    "gekauft_mm": 30000.0,
+    "teile_mm": 22242.0,
+    "einkauf": 300.0,
+    "ausnutzung": 0.7414
+   },
+   "E": {
+    "stangen": 5,
+    "gekauft_mm": 30000.0,
+    "teile_mm": 22242.0,
+    "einkauf": 300.0,
+    "ausnutzung": 0.7414
+   }
+  },
+  "untergrenze_6m": 4,
+  "abdruck": "f073d85a50640c1e"
+ },
+ {
+  "fall": "10 Teile",
+  "teile": 10,
+  "abmessungen": 1,
+  "laengen": "6/12 m",
+  "zeit_s": 0.0028250059995116317,
+  "zeiten": [
+   0.0029812719994879444,
+   0.0028250059995116317,
+   0.002698794000025373
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 2,
+    "gekauft_mm": 24000.0,
+    "teile_mm": 22242.0,
+    "einkauf": 228.0,
+    "ausnutzung": 0.92675
+   },
+   "B": {
+    "stangen": 2,
+    "gekauft_mm": 24000.0,
+    "teile_mm": 22242.0,
+    "einkauf": 228.0,
+    "ausnutzung": 0.92675
+   },
+   "D": {
+    "stangen": 2,
+    "gekauft_mm": 24000.0,
+    "teile_mm": 22242.0,
+    "einkauf": 228.0,
+    "ausnutzung": 0.92675
+   },
+   "E": {
+    "stangen": 2,
+    "gekauft_mm": 24000.0,
+    "teile_mm": 22242.0,
+    "einkauf": 228.0,
+    "ausnutzung": 0.92675
+   }
+  },
+  "untergrenze_6m": 4,
+  "abdruck": "d1e0f04c51ed29b7"
+ },
+ {
+  "fall": "50 Teile",
+  "teile": 50,
+  "abmessungen": 1,
+  "laengen": "6 m",
+  "zeit_s": 0.009355467000204953,
+  "zeiten": [
+   0.009037667000484362,
+   0.00937920500018663,
+   0.009355467000204953
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 9,
+    "gekauft_mm": 54000.0,
+    "teile_mm": 48627.600000000006,
+    "einkauf": 540.0,
+    "ausnutzung": 0.9005111111111113
+   },
+   "B": {
+    "stangen": 9,
+    "gekauft_mm": 54000.0,
+    "teile_mm": 48627.600000000006,
+    "einkauf": 540.0,
+    "ausnutzung": 0.9005111111111113
+   },
+   "D": {
+    "stangen": 9,
+    "gekauft_mm": 54000.0,
+    "teile_mm": 48627.600000000006,
+    "einkauf": 540.0,
+    "ausnutzung": 0.9005111111111113
+   },
+   "E": {
+    "stangen": 9,
+    "gekauft_mm": 54000.0,
+    "teile_mm": 48627.600000000006,
+    "einkauf": 540.0,
+    "ausnutzung": 0.9005111111111113
+   }
+  },
+  "untergrenze_6m": 9,
+  "abdruck": "f99bb91545a00ba4"
+ },
+ {
+  "fall": "50 Teile",
+  "teile": 50,
+  "abmessungen": 1,
+  "laengen": "6/12 m",
+  "zeit_s": 0.028962831000171718,
+  "zeiten": [
+   0.028962831000171718,
+   0.03605807299936714,
+   0.027161668999724498
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 5,
+    "gekauft_mm": 54000.0,
+    "teile_mm": 48627.6,
+    "einkauf": 516.0,
+    "ausnutzung": 0.900511111111111
+   },
+   "B": {
+    "stangen": 5,
+    "gekauft_mm": 54000.0,
+    "teile_mm": 48627.6,
+    "einkauf": 516.0,
+    "ausnutzung": 0.900511111111111
+   },
+   "D": {
+    "stangen": 5,
+    "gekauft_mm": 60000.0,
+    "teile_mm": 48627.600000000006,
+    "einkauf": 570.0,
+    "ausnutzung": 0.8104600000000001
+   },
+   "E": {
+    "stangen": 5,
+    "gekauft_mm": 54000.0,
+    "teile_mm": 48627.6,
+    "einkauf": 516.0,
+    "ausnutzung": 0.900511111111111
+   }
+  },
+  "untergrenze_6m": 9,
+  "abdruck": "6031b297e9ced7b8"
+ },
+ {
+  "fall": "100 Teile",
+  "teile": 100,
+  "abmessungen": 1,
+  "laengen": "6 m",
+  "zeit_s": 0.0407991949996358,
+  "zeiten": [
+   0.039637525000216556,
+   0.0407991949996358,
+   0.042415153000547434
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 33,
+    "gekauft_mm": 198000.0,
+    "teile_mm": 179068.80000000008,
+    "einkauf": 1980.0,
+    "ausnutzung": 0.9043878787878792
+   },
+   "B": {
+    "stangen": 33,
+    "gekauft_mm": 198000.0,
+    "teile_mm": 179068.80000000008,
+    "einkauf": 1980.0,
+    "ausnutzung": 0.9043878787878792
+   },
+   "D": {
+    "stangen": 33,
+    "gekauft_mm": 198000.0,
+    "teile_mm": 179068.80000000008,
+    "einkauf": 1980.0,
+    "ausnutzung": 0.9043878787878792
+   },
+   "E": {
+    "stangen": 33,
+    "gekauft_mm": 198000.0,
+    "teile_mm": 179068.80000000008,
+    "einkauf": 1980.0,
+    "ausnutzung": 0.9043878787878792
+   }
+  },
+  "untergrenze_6m": 31,
+  "abdruck": "6a690f288903d857"
+ },
+ {
+  "fall": "100 Teile",
+  "teile": 100,
+  "abmessungen": 1,
+  "laengen": "6/12 m",
+  "zeit_s": 0.11532200199962972,
+  "zeiten": [
+   0.0974687880006968,
+   0.12124640299953171,
+   0.11532200199962972
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 16,
+    "gekauft_mm": 186000.0,
+    "teile_mm": 179068.8,
+    "einkauf": 1770.0,
+    "ausnutzung": 0.9627354838709676
+   },
+   "B": {
+    "stangen": 16,
+    "gekauft_mm": 186000.0,
+    "teile_mm": 179068.8,
+    "einkauf": 1770.0,
+    "ausnutzung": 0.9627354838709676
+   },
+   "D": {
+    "stangen": 16,
+    "gekauft_mm": 192000.0,
+    "teile_mm": 179068.80000000005,
+    "einkauf": 1824.0,
+    "ausnutzung": 0.9326500000000002
+   },
+   "E": {
+    "stangen": 16,
+    "gekauft_mm": 186000.0,
+    "teile_mm": 179068.8,
+    "einkauf": 1770.0,
+    "ausnutzung": 0.9627354838709676
+   }
+  },
+  "untergrenze_6m": 31,
+  "abdruck": "70913ee4009ee610"
+ },
+ {
+  "fall": "500 Teile",
+  "teile": 500,
+  "abmessungen": 1,
+  "laengen": "6 m",
+  "zeit_s": 0.4371501969999372,
+  "zeiten": [
+   0.4371501969999372,
+   0.5059650860002876,
+   0.4181313950002732
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 144,
+    "gekauft_mm": 864000.0,
+    "teile_mm": 837673.8999999996,
+    "einkauf": 8640.0,
+    "ausnutzung": 0.9695299768518514
+   },
+   "B": {
+    "stangen": 144,
+    "gekauft_mm": 864000.0,
+    "teile_mm": 837673.8999999996,
+    "einkauf": 8640.0,
+    "ausnutzung": 0.9695299768518514
+   },
+   "D": {
+    "stangen": 144,
+    "gekauft_mm": 864000.0,
+    "teile_mm": 837673.8999999996,
+    "einkauf": 8640.0,
+    "ausnutzung": 0.9695299768518514
+   },
+   "E": {
+    "stangen": 144,
+    "gekauft_mm": 864000.0,
+    "teile_mm": 837673.8999999996,
+    "einkauf": 8640.0,
+    "ausnutzung": 0.9695299768518514
+   }
+  },
+  "untergrenze_6m": 144,
+  "abdruck": "7eab28720de3002e"
+ },
+ {
+  "fall": "500 Teile",
+  "teile": 500,
+  "abmessungen": 1,
+  "laengen": "6/12 m",
+  "zeit_s": 1.5322207970002637,
+  "zeiten": [
+   1.7103989429997455,
+   1.5322207970002637,
+   1.2457105539997428
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 71,
+    "gekauft_mm": 852000.0,
+    "teile_mm": 837673.8999999998,
+    "einkauf": 8094.0,
+    "ausnutzung": 0.9831853286384974
+   },
+   "B": {
+    "stangen": 71,
+    "gekauft_mm": 852000.0,
+    "teile_mm": 837673.8999999998,
+    "einkauf": 8094.0,
+    "ausnutzung": 0.9831853286384974
+   },
+   "D": {
+    "stangen": 71,
+    "gekauft_mm": 852000.0,
+    "teile_mm": 837673.8999999998,
+    "einkauf": 8094.0,
+    "ausnutzung": 0.9831853286384974
+   },
+   "E": {
+    "stangen": 71,
+    "gekauft_mm": 852000.0,
+    "teile_mm": 837673.8999999998,
+    "einkauf": 8094.0,
+    "ausnutzung": 0.9831853286384974
+   }
+  },
+  "untergrenze_6m": 144,
+  "abdruck": "83eae182b3a6cfbc"
+ },
+ {
+  "fall": "Baugruppe 6 Abmessungen",
+  "teile": 1200,
+  "abmessungen": 6,
+  "laengen": "6 m",
+  "zeit_s": 0.3201401870001064,
+  "zeiten": [
+   0.30095024700040085,
+   0.36863936699955957,
+   0.3201401870001064
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 292,
+    "gekauft_mm": 1752000.0,
+    "teile_mm": 1680168.9999999995,
+    "einkauf": 17520.0,
+    "ausnutzung": 0.9590005707762554
+   },
+   "B": {
+    "stangen": 292,
+    "gekauft_mm": 1752000.0,
+    "teile_mm": 1680168.9999999995,
+    "einkauf": 17520.0,
+    "ausnutzung": 0.9590005707762554
+   },
+   "D": {
+    "stangen": 292,
+    "gekauft_mm": 1752000.0,
+    "teile_mm": 1680168.9999999998,
+    "einkauf": 17520.0,
+    "ausnutzung": 0.9590005707762556
+   },
+   "E": {
+    "stangen": 292,
+    "gekauft_mm": 1752000.0,
+    "teile_mm": 1680168.9999999998,
+    "einkauf": 17520.0,
+    "ausnutzung": 0.9590005707762556
+   }
+  },
+  "untergrenze_6m": 291,
+  "abdruck": "4db78f610f45e58a"
+ },
+ {
+  "fall": "Baugruppe 6 Abmessungen",
+  "teile": 1200,
+  "abmessungen": 6,
+  "laengen": "6/12 m",
+  "zeit_s": 2.36533838700052,
+  "zeiten": [
+   2.246470207999664,
+   2.36533838700052,
+   2.5029673689996343
+  ],
+  "strategien": {
+   "A": {
+    "stangen": 145,
+    "gekauft_mm": 1728000.0,
+    "teile_mm": 1680168.9999999998,
+    "einkauf": 16422.0,
+    "ausnutzung": 0.972320023148148
+   },
+   "B": {
+    "stangen": 145,
+    "gekauft_mm": 1728000.0,
+    "teile_mm": 1680168.9999999998,
+    "einkauf": 16422.0,
+    "ausnutzung": 0.972320023148148
+   },
+   "D": {
+    "stangen": 145,
+    "gekauft_mm": 1740000.0,
+    "teile_mm": 1680169.0,
+    "einkauf": 16530.0,
+    "ausnutzung": 0.965614367816092
+   },
+   "E": {
+    "stangen": 145,
+    "gekauft_mm": 1728000.0,
+    "teile_mm": 1680169.0,
+    "einkauf": 16422.0,
+    "ausnutzung": 0.9723200231481481
+   }
+  },
+  "untergrenze_6m": 291,
+  "abdruck": "8d0679b445881364"
+ }
+]

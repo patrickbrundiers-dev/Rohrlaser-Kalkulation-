@@ -1,0 +1,19 @@
+# A-2026-009: Abgleich der Systemaudit-Befunde (A-2026-008, PR #799) mit dem aktuellen Stand
+
+| Feld | Inhalt |
+|---|---|
+| Geprüft | `main` `d4ad1d6a` (0.9.652), Actions-Läufe bis 05.12.2026 16:00 UTC |
+| Geprüft von / am | Claude / 05.12.2026 |
+| Grundlage | Befunde aus PR #799 (`docs/system-audit/SYSTEMAUDIT_BEFUNDE_2026-12-03.md`, Zweig `claude/project-thread-k6jtve`) |
+
+Nur Prüfung, kein Code geändert. Tests lokal gegen PostgreSQL 16 (`werkzeuge/mit_pg.py`, als Benutzer `nobody`).
+
+| Befund | Status | Beleg (Commit, Datei/Funktion, Test) | Offene Punkte |
+|---|---|---|---|
+| SYS-001 Bearbeiter-Login ändert `server_info`, `server_nummern`, `server_protokoll`, `zg_protokoll` am Programm vorbei | **BEHOBEN – durch aktuellen Code und Test belegt** | Commit `3d15bf64` (03.12., 0.9.629); `programm/rohrlaser/server_rechte.py`: Funktion `rl_system_schutz`, Tabelle `SYSTEM_TABELLEN` (server_info gesperrt, Nummern/Protokolle nur anfügen, zg_protokoll Aufräumen erst ab 200.000 Zeilen Abstand). Test `tests/test_server_audit_2911.py` Fall „SYS-001 …“: echter PostgreSQL-Angriff mit Bearbeiter-Login (UPDATE/DELETE/INSERT/TRUNCATE auf alle vier Tabellen abgewiesen, Verwalter darf weiter). Lokal 05.12.: **11/11 Fälle ok**, „alle Fälle ok“ | Test läuft in CI nur im Pflicht-Check `tests` (steht in `tests/alle.py`), nicht in `pg_liste.txt` des Wochenlaufs – unkritisch |
+| SYS-002 DNS-Rebinding/TOCTOU: Netzschutz löst Hostnamen nach der Prüfung erneut auf | **BEHOBEN – durch aktuellen Code und Test belegt** | Commit `865c8301` (03.12., 0.9.630); `programm/rohrlaser/netzschutz.py`: `_geprueft()` ersetzt den Namen durch die geprüfte IP, genutzt von `_connect`, `_connect_ex`, `_sendto` (und `sendmsg`, SYS-006); libpq bekommt `hostaddr`. Test `tests/test_netzschutz_dns.py`: „connect/connect_ex/sendto verbinden mit der geprüften IP, nicht mit dem Namen (SYS-002)“, DNS-Wechsel nach außen abgewiesen. Lokal 05.12.: **ALLE OK** | – |
+| SYS-009 Repository öffentlich | **OFFEN – bestätigt** | `GET repos/…` → `visibility: public` (05.12.) | Entscheidung über A-2026-009 / C-2026-006; Patrick hat am 03.12. „vorerst öffentlich“ entschieden |
+| SYS-010 Keine Prüfung nach Merge auf `main` | **BEHOBEN – durch Workflow und Läufe belegt** | Commit `7d1b58c0` (03.12.): `paket.yml` `on.push.branches: [main]`, eigene Concurrency-Gruppe `main-push`. Läufe: `aa265381` success (04.12. 08:06), `9c40475e` success, `bd461a51` cancelled (abgelöst), `fc59a322` success, `1f88e0f0` success; `d4ad1d6a` lief bei Prüfende noch | Ein neuer Push bricht den älteren Lauf ab: bei schnellen Merge-Folgen wird nur der letzte Stand geprüft (gewollt). Ein roter `main`-Lauf sperrt nichts und meldet sich nur in Actions – Vorschlag in C-2026-006 P1: Meldung wie beim Wochenlauf |
+| SYS-011 Wöchentlicher Prüfworkflow rot | **TEILWEISE BEHOBEN** | Commit `7d1b58c0`: `tests/zeitgrenzen.py` (Zeitgrenzen unter coverage aus), Issue „Wöchentliche Prüfung rot“ bei rotem Lauf. Letzte Wochenläufe **beide rot**: 23.11. (8 rote Tests) und 30.11. (12 rote, Job `abdeckung`; `postgres` und `abhaengigkeiten` grün). Ursachen laut Protokoll: Zeitgrenzen unter coverage (`test_performance_1011`, `test_angebot_leistung`, `test_rl_auslastung` – inzwischen über `zeitgrenzen.unter`), außerdem weitere rote Tests ohne `zeitgrenzen` (`test_werkzeugleiste`, `test_layout_rundgang`, `test_kontur_erkennung`, `test_packkern`, `test_visualisierung_v2`, `test_lesemodus`) mit fachlichen Assertions im Protokoll (u. a. Abfrage „noch nicht optimiert“, Breitenprüfung 585 < 607) | Seit dem Fix gab es **noch keinen Wochenlauf** (nächster Mo 07.12. 03:17 UTC). Erst dieser Lauf belegt „grün“. Die übrigen roten Tests sind im Pflichtlauf grün, also vermutlich umgebungsabhängig (coverage/xvfb); das Protokoll wiederholte sie nicht einzeln, Ursache **nicht abschließend geklärt** |
+
+Kein Befund wurde neu implementiert.

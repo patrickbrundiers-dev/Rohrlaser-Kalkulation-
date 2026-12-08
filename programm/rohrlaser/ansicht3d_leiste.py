@@ -721,6 +721,9 @@ class Leiste3D(QWidget):
             knopf.setChecked(bool(an))
             knopf.blockSignals(False)
         self.vorher.setVisible(a.vorher_netz is not None)
+        bild = a.nur_bild() if hasattr(a, "nur_bild") else False     # sofortige 3D-Vorschau: Messen gesperrt
+        for knopf in (self.messen, self.winkel, self.teil):
+            knopf.setEnabled(not bild)
         self.darstellung.blockSignals(True)
         self.darstellung.setCurrentText(a.darstellung)
         self.darstellung.blockSignals(False)

@@ -139,8 +139,11 @@ NEU_1311 = ("Vorwärmen", "Prüfumfang", "Vorrichtung")         # Regel-Arten de
 def richtwerte(neu=True):
     """Zeilen der Tabelle schweiss_regeln mit Status 'Richtwert'. neu=False: ohne die Regeln des Plans 10.11.2026
     (Ansatz, Schweißlage, Nahtvorbereitung), also der Stand bis 0.9.277."""
+    from .bg_auto import AUTO_RICHTWERTE        # Automatik je Arbeitsgang (01.12.2026): Abschluss, Oberfläche
     return [dict(art=a, wert=w, bis=b, zahl=z, einheit=e, status="Richtwert",
-                 bemerkung="Richtwert, bitte an die eigene Fertigung anpassen") for a, w, b, z, e in RICHTWERTE
+                 bemerkung="Richtwert, bitte an die eigene Fertigung anpassen" if z is not None else
+                 "Preis aus Ihren Lieferantenangeboten eintragen (leer = Preis fehlt)")
+            for a, w, b, z, e in RICHTWERTE + (AUTO_RICHTWERTE if neu else ())
             if neu or a not in NEU_1011 + NEU_1311]
 
 

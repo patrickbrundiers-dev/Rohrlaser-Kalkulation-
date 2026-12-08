@@ -25,6 +25,7 @@ Das Protokoll steht danach in <Server-Ordner>/Einrichtung.txt.
 """
 import contextlib
 import datetime
+import ipaddress
 import json
 import os
 import re
@@ -180,6 +181,13 @@ def pruefen(a):
         f.append("Name der Freigabe: Buchstaben, Ziffern, _ und - (z. B. Rohrlaser-Ablage).")
     if a.nas and not (a.nas.startswith("\\\\") or Path(a.nas).is_absolute()):
         f.append("Zweites Sicherungsziel: vollständiger Pfad, z. B. \\\\NAS\\Backup\\Rohrlaser.")
+    if a.nas:
+        from . import netzschutz
+        try:
+            netzschutz.pfad_pruefen(a.nas)
+        except netzschutz.NachAussenGesperrt as e:
+            f.append(f"Zweites Sicherungsziel: {e}")
+    f.extend(quelle_fehler(a.firewall_quelle))
     try:
         ss._uhrzeiten(a.uhrzeiten)
     except ss.SicherungFehler as e:
@@ -187,6 +195,31 @@ def pruefen(a):
     if os.name == "nt" and not a.konto_passwort and not a.nur_angemeldet:
         f.append("Windows-Passwort des Dienstkontos fehlt (die Aufgaben laufen auch ohne Anmeldung).")
     return f
+
+
+def quelle_fehler(quelle):
+    """Fehler in der Firewall-Quelle (Komma-Liste): nur LocalSubnet oder Netze/Adressen im Firmennetz. „Any“, „alle“
+    und öffentliche Adressen würden Zugriffe aus dem Internet zulassen (Audit 02.12.2026)."""
+    from . import netzschutz
+    out = []
+    for q in [x.strip() for x in str(quelle or "LocalSubnet").split(",") if x.strip()]:
+        if q.lower() in ("localsubnet", "localsubnet4", "localsubnet6"):
+            continue
+        if q.lower() in ("any", "alle", "all", "*", "internet"):
+            out.append(f"Firewall: „{q}“ würde Zugriffe aus dem Internet erlauben. Bitte LocalSubnet oder das "
+                       "Firmennetz angeben, z. B. 192.168.1.0/24.")
+            continue
+        teile = q.split("-")            # Bereich a-b wie bei New-NetFirewallRule
+        try:
+            netze = [ipaddress.ip_network(x.strip(), strict=False) for x in teile] if len(teile) <= 2 else []
+        except ValueError:
+            netze = []
+        if not netze:
+            out.append(f"Firewall: „{q}“ ist keine Adresse und kein Netz (z. B. LocalSubnet, 192.168.1.0/24).")
+        elif not all(netzschutz.netz_intern(n) for n in netze):
+            out.append(f"Firewall: „{q}“ liegt außerhalb des Firmennetzes. Nur private Netze oder Netze aus "
+                       "Netz-intern.txt.")
+    return out
 
 
 def ps_text(s):
@@ -276,7 +309,10 @@ def braucht_konto_passwort(a, nr):
 SID_SYSTEM, SID_ADMINS, SID_DIENST = "S-1-5-18", "S-1-5-32-544", "S-1-5-20"
 SID_OFFEN = {"S-1-1-0": "Jeder", "S-1-5-11": "Authentifizierte Benutzer", "S-1-5-32-545": "Benutzer",
              "S-1-5-32-546": "Gäste"}
-GEHEIME_DATEIEN = ("ca.key", "server.key", pg_lokal.ZUGANG, "pg/server.key")
+# Seit 01.12.2026 liegen die Schlüssel unter Zertifikate\\…\\private (zertifikate.py); die alten Orte bleiben in
+# der Liste, damit ein noch nicht umgezogener Server-Ordner ebenso geschützt wird.
+GEHEIME_DATEIEN = ("Zertifikate/ca/private/ca.key", "Zertifikate/server/private/server.key", "ca.key", "server.key",
+                   pg_lokal.ZUGANG, "pg/server.key")
 
 
 def geheime_dateien(a):
@@ -376,20 +412,19 @@ def update_schritte(a):
     return s
 
 
-RECHNER_AUFGABE = "Rohrlaser-Server Rechner"
+RECHNER_AUFGABE = "Rohrlaser-Server Dienst"      # server_auftraege.AUFGABE (bis 0.9.612: „… Rechner“)
 LEBENSZEICHEN_WARTEN_S = 120
 
 
 @contextlib.contextmanager
 def admin_verbindung(a):
     """Verbindung wie ein Arbeitsplatz, angemeldet als Administrator a.admin (TLS mit Zertifikat): (merk_pfad, v)."""
-    import shutil as _sh
     import tempfile
     s = sb.ZentralerServer(a.ordner, port=a.port)
     alt = dict(sb._anmeldung)
     with tempfile.TemporaryDirectory() as tmp:
         merk_pfad = Path(tmp) / "rohrlaser.db"
-        _sh.copyfile(s.daten / "ca.crt", Path(tmp) / sb.CA_DATEI)
+        (Path(tmp) / sb.CA_DATEI).write_text(s.ca_pem(), encoding="ascii")
         merk = dict(art=sb.ART, host="127.0.0.1", port=int(a.port), datenbank=sb.DATENBANK, name=a.firma)
         sb.anmelden(a.admin, a.admin_passwort)
         v = None
@@ -406,9 +441,9 @@ def admin_verbindung(a):
 
 def programmdaten_anlegen(a, melden=print):
     """Tabellen und Grunddaten des Programms auf dem neuen Server anlegen, genau wie beim ersten Start des Programms
-    durch einen Administrator (Datenpflege; dabei entstehen auch die Server-Tabellen server_rechner,
+    durch einen Administrator (Datenpflege; dabei entstehen auch die Server-Tabellen server_auftraege,
     server_anwesenheit …). Echttest 29.11.2026: vorher fehlten sie bis zur ersten Anmeldung im Programm, und der
-    Rechner-Dienst lief in einer Fehlerschleife. Schon vorhandene Programmdaten bleiben unverändert."""
+    Server-Dienst lief in einer Fehlerschleife. Schon vorhandene Programmdaten bleiben unverändert."""
     from .datenbank import Datenbank
     s = sb.ZentralerServer(a.ordner, port=a.port)
     with s.programm_verbinden(sb.DATENBANK) as con:     # Daten nie als Superuser lesen (Systemaudit SA-02)
@@ -438,7 +473,7 @@ def lebenszeichen(a):
 
 
 def lebenszeichen_pruefen(a, windows, melden=print, warten_s=None, pause_s=5):
-    """Der Server-Dienst (Aufgabe „Rohrlaser-Server Rechner“) muss ein frisches Lebenszeichen geben; die Aufgabe
+    """Der Server-Dienst (Aufgabe „Rohrlaser-Server Dienst“) muss ein frisches Lebenszeichen geben; die Aufgabe
     startet sonst erst beim nächsten Hochfahren. Fehlt es, startet der Assistent die Aufgabe und wartet; kommt
     keins, ist das ein Fehler (Echttest 29.11.2026: „Zustand prüfen“ war trotz fehlendem Lebenszeichen gut)."""
     import time
@@ -469,13 +504,14 @@ def funktionstest(a, melden=print, windows=None):
     import time
     warn = []
     s = sb.ZentralerServer(a.ordner, port=a.port)
-    ca = s.daten / "ca.crt"
+    from . import zertifikate as Z
+    ca = Z.pfade(s.daten)["ca"] if Z.pfade(s.daten)["ca"].is_file() else s.daten / "ca.crt"
     if a.admin and a.admin_passwort:
         import psycopg
         t0 = time.monotonic()
         try:
             with psycopg.connect(host="127.0.0.1", port=int(a.port), dbname=sb.DATENBANK, user=sb.login_name(a.admin),
-                                 password=a.admin_passwort, sslmode="verify-ca", sslrootcert=str(ca),
+                                 password=a.admin_passwort, sslmode="verify-full", sslrootcert=str(ca),
                                  connect_timeout=10) as c:
                 tls = c.execute("SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()").fetchone()
                 if not tls or not tls[0]:
@@ -691,8 +727,11 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None, ab=1):
     if gut:
         erg["zugang"] = str(s.daten / sb.ZUGANG_DATEI)
         erg["fingerabdruck"] = sb.fingerabdruck(s.ca_pem())
+        from . import zertifikate as Z
+        erg["server_code"] = Z.server_code(erg["fingerabdruck"])
         m(f"\nFERTIG. Zugangsdatei für die Arbeitsplätze: {erg['zugang']}\n"
-          f"Fingerabdruck des Zertifikats (in der IT-Dokumentation notieren): {erg['fingerabdruck']}")
+          f"Fingerabdruck des Zertifikats (in der IT-Dokumentation notieren): {erg['fingerabdruck']}\n"
+          f"Server-Code (geben die Arbeitsplätze beim Verbinden ein): {erg['server_code']}")
     else:
         m(f"\nABGEBROCHEN bei Schritt {fehler_nr}. Fehler beheben und „Wiederholen“ wählen; die fertigen Schritte "
           "davor bleiben erhalten.")

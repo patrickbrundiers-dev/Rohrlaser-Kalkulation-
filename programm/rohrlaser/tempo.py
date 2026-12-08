@@ -232,6 +232,8 @@ class Waechter:
         if jetzt - getattr(self, "_ort_zeit", 0.0) >= 1.0:     # Ort für den Hänger-Schutz (Hilfsfaden) frisch halten
             self._ort_zeit = jetzt
             self._ort()
+            from . import hintergrund
+            hintergrund.nachsehen()         # Ende der Hintergrundaufgaben auf die Sekunde (Diagnose); ohne Qt/Datei
         if jetzt - self._speicher_zuletzt >= SPEICHER_TAKT_S:
             self._speicher_zuletzt = jetzt
             self.speicher_pruefen()

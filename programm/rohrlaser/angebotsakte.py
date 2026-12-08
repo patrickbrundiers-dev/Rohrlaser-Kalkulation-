@@ -169,7 +169,12 @@ def _kunde(kopf, ang, einst, positionen, k, summen=None):
                              text=z.get("text") or "", menge=z.get("menge"), einheit=z.get("einheit") or "Stk.",
                              preis=z.get("preis"), gesamt=z.get("gesamt"), muster=bool(z.get("muster")),
                              staffeln=[dict(bereich=s.get("bereich"), menge=s.get("menge"), preis=s.get("preis"),
-                                            gesamt=s.get("gesamt")) for s in z.get("staffeln") or ()])
+                                            gesamt=s.get("gesamt")) for s in z.get("staffeln") or ()],
+                             # C-2026-007 P5: Alternativen der Zeile (nie in der Summe), nur Kundenangaben
+                             alternativen=[dict(nummer=x.get("nummer"), titel=x.get("titel") or "",
+                                                kurz=x.get("kurz") or "", menge=x.get("menge"), preis=x.get("preis"),
+                                                ausgewaehlt=bool(x.get("ausgewaehlt")))
+                                           for x in z.get("alternativen") or ()])
                         for z in (ang or {}).get("zeilen") or ()],
                 netto=_n((ang or {}).get("netto")), mwst=_n((ang or {}).get("mwst")),
                 brutto=_n((ang or {}).get("brutto")), mwst_satz=_n((ang or {}).get("mwst_satz")),
@@ -536,7 +541,7 @@ KB_WEGE = (("Kontur groß und Trennschnitt", "mm_gross", "vorschub_gross", "zeit
            ("Gravur", "mm_gravur", "vorschub_gravur", "zeit_gravur"))
 # weitere Zeitanteile je Teil (rechnen.ZEITANTEILE ohne die Schneidwege)
 KB_ZEITEN = (("Anfahren und Drehen", "zeit_anfahren"), ("Mehrzeit 3D", "zeit_d3"), ("Ecken und Radien", "zeit_ecken"),
-             ("Anschlag doppelt", "zeit_doppel"), ("Nebenzeit je Teil", "zeit_neben"),
+             ("Wanddicke je Schnitt (Anschlag, Lippen, Wechsel)", "zeit_doppel"), ("Nebenzeit je Teil", "zeit_neben"),
              ("Drehen je Seitenwechsel", "zeit_drehen"), ("Messzyklen", "zeit_messen"),
              ("Anfahrweg je Innenkontur", "zeit_anfahrweg"), ("Abfall zerteilen", "zeit_abfall"),
              ("Entnahme von Hand", "zeit_entnahme"), ("Zusatzzeit", "zeit_extra"),
@@ -632,8 +637,18 @@ def _kalkblatt(kopf, positionen, zeilen, k, ang):
             laser_brutto=_n(z.get("laser_brutto")), laser_netto=_n(z.get("laser_netto")),
             einsparung=_n(z.get("einsparung")), faktor=_n(z.get("faktor_laserzeit")) or 1.0,
             kosten=kosten, herstell=herstell, selbst=selbst, preis=preis, vk_angebot=vk.get(pos_text(p.get("pos"))),
-            marge=_n(z.get("gewinn_teil")) / preis if preis else None, hinweis=z.get("hinweis") or ""))
+            marge=_n(z.get("gewinn_teil")) / preis if preis else None, hinweis=z.get("hinweis") or "",
+            variante=_variante(p) if bg else None))
     return out
+
+
+def _variante(p):
+    """Fertigungsvariante der Schweißbaugruppe (bg_prozess.akte_angaben) oder None."""
+    from . import baugruppe, bg_prozess
+    try:
+        return bg_prozess.akte_angaben(baugruppe.lesen(p.get("baugruppe")))
+    except Exception:       # Akte nie wegen der Variantenangabe abbrechen
+        return None
 
 
 # ------------------------------------------------------------------ Zusammenstellen und prüfen
@@ -661,10 +676,28 @@ def sammeln(kopf, positionen, ergebnis, k, tabellen, einst, zeilen, summen, ang,
     akte["zukauf"] = _sicher(akte, "zukauf", lambda: _zukauf(positionen, summen, akte.get("fertigung") or {}))
     akte["gesamt"] = _sicher(akte, "gesamt", lambda: _gesamt(summen, zeilen, positionen, ang, einst))
     akte["kalkblatt"] = _sicher(akte, "kalkblatt", lambda: _kalkblatt(kopf, positionen, zeilen, k, ang))
+    akte["alternativen"] = _sicher(akte, "alternativen", lambda: _alternativen(ang))
     if akte.get("gesamt") and akte.get("material"):
         akte["gesamt"]["verschnitt_eur"] = sum(g["verschnitt_eur"] for g in akte["material"]["gruppen"])
     akte["pruefung"] = pruefen(akte, summen)
     return akte
+
+
+def _alternativen(ang):
+    """Intern (C-2026-007 P5): je Alternative Preis, Selbstkosten je Stück und Angebotssumme mit ihr, dazu die
+    Prüfsumme ihres Rechenlaufs (nachvollziehbar, welcher Stand im PDF stand)."""
+    out = []
+    netto = _n((ang or {}).get("netto"))
+    for z in (ang or {}).get("zeilen") or ():
+        for x in z.get("alternativen") or ():
+            mit = x.get("netto_mit")
+            out.append(dict(nummer=x.get("nummer"), titel=x.get("titel") or x.get("kurz") or "", menge=x.get("menge"),
+                            preis=x.get("preis"), preiseinheit=x.get("preiseinheit") or 1,
+                            haupt_preis=z.get("preis"), haupt_preiseinheit=z.get("preiseinheit") or 1,
+                            selbst_teil=x.get("selbst_teil"),
+                            netto_mit=mit, differenz=(_n(mit) - netto) if mit is not None else None,
+                            kennung=(x.get("kennung") or "")[:8]))
+    return out
 
 
 def _sicher(akte, name, f):

@@ -232,7 +232,22 @@ def uebersicht(db, mit_kennwerten=True):
         zeilen = [dict(r) for r in db.con.execute("SELECT * FROM gelernt ORDER BY id")]
     except Exception:
         zeilen = []
+    from . import step_lernen
     for z in zeilen:
+        if z.get("art") in step_lernen.ARTEN:        # STEP-Entscheidungen je Kunde (A-2026-007 P4)
+            e, _, kat = str(z.get("wert") or "").partition("|")
+            ziel = (f"{e} ({kat})" if kat else e) if z.get("art") == step_lernen.ZUKAUF else e
+            gesperrt = z.get("status") == AUS
+            out.append(dict(quelle=TABELLE, schluessel=z["id"], art=z.get("art"), bereich=step_lernen.ARTEN[z["art"]],
+                            kunde="alle Kunden (freigegeben)" if z.get("kundennr") == step_lernen.ALLE else
+                            _kunde(namen, z.get("kundennr")) if z.get("kundennr") else "ohne Kunde",
+                            was=f"„{z.get('titel')}“ beim nächsten Import gleich als {ziel} ({z.get('ja') or 0}× so "
+                                "entschieden" + (f"; {z['angewendet']}× selbst angewendet" if z.get("angewendet") else "")
+                                + ")",
+                            stand="gesperrt (lernt nicht mehr)" if gesperrt else "gelernt",
+                            wann=_datum(z.get("geaendert")) + (f" ({z['kuerzel']})" if z.get("kuerzel") else ""),
+                            gelernt=not gesperrt, vergessen=True))
+            continue
         w = gelernt(z)
         n = len(_liste(z.get("angebote")))
         tat = "übernehmen" if z.get("wert") == JA else "ablehnen"
@@ -269,7 +284,7 @@ def uebersicht(db, mit_kennwerten=True):
         if g:
             gruppen[g] = gruppen.get(g, 0) + 1
     for g, n in sorted(gruppen.items()):
-        out.append(dict(quelle=STEP_ART, schluessel=g, bereich="STEP: Teileart", kunde="alle Kunden",
+        out.append(dict(quelle=STEP_ART, schluessel=g, bereich="STEP: Teileart", kunde="alle Kunden (alt)",
                         was=f"{n} Teil{'e' if n != 1 else ''} beim nächsten Import gleich als „{g}“", stand="gelernt",
                         wann="", gelernt=True, vergessen=True))
     zk = {}
@@ -279,7 +294,7 @@ def uebersicht(db, mit_kennwerten=True):
             zk[e] = zk.get(e, 0) + 1
     for (e, kat), n in sorted(zk.items()):
         out.append(dict(quelle=STEP_ZUKAUF, schluessel=[e, kat], bereich="STEP: Zukaufteil/Fertigungsteil",
-                        kunde="alle Kunden", was=f"{n} Teil{'e' if n != 1 else ''} (gleicher Name, gleiche Geometrie) "
+                        kunde="alle Kunden (alt)", was=f"{n} Teil{'e' if n != 1 else ''} (gleicher Name, gleiche Geometrie) "
                                                 f"beim nächsten Import gleich als {e}" + (f" ({kat})" if kat else ""),
                         stand="gelernt", wann="", gelernt=True, vergessen=True))
     for kundennr, regeln in (_einstellung(db, STEP_PROFIL) or {}).items():
@@ -388,9 +403,10 @@ def vergessen(db, eintrag):
 
 
 def sperren(db, eintrag):
-    """Zusatzarbeit-Eintrag sperren: das Programm lernt dafür nichts mehr (bis Vergessen). Ergebnis: Text."""
+    """Eintrag der Tabelle sperren (Zusatzarbeit-Vorschlag, STEP-Entscheidung je Kunde): das Programm lernt dafür
+    nichts mehr und wendet es nicht mehr an (bis Vergessen). Ergebnis: Text."""
     if eintrag["quelle"] != TABELLE:
-        raise ValueError("Sperren geht nur für Zusatzarbeit-Vorschläge.")
+        raise ValueError("Sperren geht nur für Zusatzarbeit-Vorschläge und STEP-Entscheidungen je Kunde.")
     with db.con:
         db.con.execute("UPDATE gelernt SET status=?, angebote='[]', geaendert=? WHERE id=?",
                        (AUS, _jetzt(), eintrag["schluessel"]))
@@ -473,10 +489,13 @@ def trefferquote(db, kundennr, ohne_id=None):
     if not kundennr or not funktionen.an(funktionen.PREIS_HINWEISE, db):
         return None
     try:
-        zeilen = db.con.execute("SELECT id, vorgang, gewinn, vk_gewinn, versand, vk_netto FROM angebote WHERE kundennr=? AND "
-                                "COALESCE(ersetzt_durch, '') = '' AND id IS NOT ?", (str(kundennr), ohne_id)).fetchall()
+        zeilen = db.con.execute("SELECT id, nummer, staffel_bezug, vorgang, gewinn, vk_gewinn, versand, vk_netto FROM "
+                                "angebote WHERE kundennr=? AND COALESCE(ersetzt_durch, '') = '' AND id IS NOT ?",
+                                (str(kundennr), ohne_id)).fetchall()
     except Exception:
         return None
+    from .staffel_einzelangebot import ein_vorgang     # Hauptangebot + Stufen: ein Vorgang (C-2026-005 P6-G)
+    zeilen = ein_vorgang([dict(r) for r in zeilen])
     ja, nein, zu_teuer, abstand = [], [], 0, []
     for r in zeilen:
         v = r["vorgang"] or "Entwurf"
@@ -517,10 +536,12 @@ def trefferquote_gewinn(db, ohne_id=None):
     if not funktionen.an(funktionen.PREIS_HINWEISE, db):
         return []
     try:
-        zeilen = db.con.execute("SELECT id, vorgang, gewinn, vk_gewinn FROM angebote WHERE COALESCE(ersetzt_durch, '') "
-                                "= '' AND id IS NOT ? AND vorgang IN ('Beauftragt', 'Abgelehnt')", (ohne_id,)).fetchall()
+        zeilen = db.con.execute("SELECT id, nummer, staffel_bezug, vorgang, gewinn, vk_gewinn FROM angebote WHERE "
+                                "COALESCE(ersetzt_durch, '') = '' AND id IS NOT ?", (ohne_id,)).fetchall()
     except Exception:
         return []
+    from .staffel_einzelangebot import ein_vorgang     # Hauptangebot + Stufen: ein Vorgang (C-2026-005 P6-G)
+    zeilen = [z for z in ein_vorgang([dict(r) for r in zeilen]) if z.get("vorgang") in ("Beauftragt", "Abgelehnt")]
     je = {t: [0, 0] for _, t in absage.GEWINN_KLASSEN}
     for r in zeilen:
         g = absage.gewinn_wert(dict(gewinn=r["gewinn"], vk_gewinn=r["vk_gewinn"]))
@@ -668,9 +689,11 @@ def chancen_grund(zeilen, heute=None):
     from .absage import preisklasse
     from .cockpit import _vorgang, verlauf
     heute = heute or datetime.date.today()
+    from .staffel_einzelangebot import ein_vorgang
     eigene = [z for z in zeilen if not z.get("ersetzt_durch")]
-    ja = [z for z in eigene if _vorgang(z) == "Beauftragt"]
-    nein = [z for z in eigene if _vorgang(z) == "Abgelehnt"]
+    vorgaenge = ein_vorgang(eigene)         # Hauptangebot + Einzelangebote der Stufen: ein Vorgang (C-2026-005 P6-G)
+    ja = [z for z in vorgaenge if _vorgang(z) == "Beauftragt"]
+    nein = [z for z in vorgaenge if _vorgang(z) == "Abgelehnt"]
     if len(ja) + len(nein) < TREFFER_AB:
         return {}
     q0 = (len(ja) + 1) / (len(ja) + len(nein) + 2)

@@ -849,7 +849,7 @@ def faellig(db, lief, anlass, heute=None):
     if weg == "Preisliste":
         if not lief.get("preisliste_ordner"):
             return False
-    elif not (weg == "OCI-Punchout" and ja(lief.get("oci_hintergrund")) and lief.get("oci_adresse")):
+    else:       # OCI und Shop gehen ins Internet: abgeschaltet (Patrick 01.12.2026, keine Verbindung nach außen)
         return False
     art = lief.get("aktualisierung") or "manuell"
     letzter = letzter_abruf(db, lief["name"], nur_ok=False)

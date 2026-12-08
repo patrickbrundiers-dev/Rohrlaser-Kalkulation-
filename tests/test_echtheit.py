@@ -135,6 +135,76 @@ try:
     assert not (alt / update.SIGNATUR).exists(), list(alt.iterdir())
     assert echtheit.pruefen(alt, SCHL) == "", echtheit.pruefen(alt, SCHL)
     ok("Update ohne Signatur: keine veraltete Update.json.sig bleibt liegen")
+
+    # ---------------------------------------------------------------- Reste früherer Module (Supportpaket 02.12.2026)
+    # 0.9.608 über den Ordner von 0.9.600 entpackt: update_netz.cp312-win_amd64.pyd (seit #752 gelöscht) blieb
+    # liegen, die Prüfung meldete „update_netz… fremd“ und das Programm lief im Lesemodus.
+    rest = alt / "_internal/rohrlaser/update_netz.cp312-win_amd64.pyd"
+    rest.write_bytes(b"alter Stand")
+    assert update.ist_rest("_internal/rohrlaser/update_netz.cp312-win_amd64.pyd")
+    assert not update.ist_rest("_internal/rohrlaser/lizenz.cp312-win_amd64.pyd")
+    assert not update.ist_rest("_internal/anderes/update_netz.cp312-win_amd64.pyd")
+    assert echtheit.pruefen(alt, SCHL) == "", echtheit.pruefen(alt, SCHL)
+    ok("Rest eines gelöschten Moduls (update_netz) ist kein Befund, also kein Lesemodus")
+    (alt / "_internal/rohrlaser/neu_unbekannt.cp312-win_amd64.pyd").write_bytes(b"x")
+    assert echtheit.pruefen(alt, SCHL) == "neu_unbekannt.cp312-win_amd64.pyd fremd"
+    (alt / "_internal/rohrlaser/neu_unbekannt.cp312-win_amd64.pyd").unlink()
+    ok("andere unbekannte Module bleiben ein Befund")
+    plan = update.planen(alt, online, update.lokale_liste(alt))
+    assert "_internal/rohrlaser/update_netz.cp312-win_amd64.pyd" in plan["weg"], plan
+    ok("Update räumt den Rest mit weg, auch wenn die alte Dateiliste ihn nicht kennt")
+    weg, bleibt = update.reste_wegraeumen(alt)
+    assert weg == ["_internal/rohrlaser/update_netz.cp312-win_amd64.pyd"] and not bleibt and not rest.exists()
+    assert update.reste(alt) == []
+    update.aufraeumen(alt)
+    assert not (alt / update.ARBEITSORDNER).exists()
+    ok("beim Start weggeräumt (nach _update/reste-…, beim nächsten Start gelöscht)")
+
+    # Früheres Paket zugang/ neben dem heutigen Modul zugang: überdeckt es beim Import, bleibt Befund, bis weggeräumt
+    (alt / "_internal/rohrlaser/zugang.cp312-win_amd64.pyd").write_bytes(b"heute")
+    liste = json.loads((alt / update.DATEILISTE).read_text(encoding="utf-8"))
+    liste["dateien"]["_internal/rohrlaser/zugang.cp312-win_amd64.pyd"] = dict(sha256=update.pruefsumme(
+        alt / "_internal/rohrlaser/zugang.cp312-win_amd64.pyd"), groesse=5, paket="p-" + "0" * 40 + ".zip")
+    (alt / update.DATEILISTE).write_text(json.dumps(liste), encoding="utf-8")
+    (alt / update.SIGNATUR).unlink(missing_ok=True)
+    (alt / "_internal/rohrlaser/zugang").mkdir()
+    (alt / "_internal/rohrlaser/zugang/__init__.cp312-win_amd64.pyd").write_bytes(b"alt")
+    (alt / "_internal/rohrlaser/nesting_3d.cp312-win_amd64.pyd").write_bytes(b"alt")
+    assert update.rest_name("_internal/rohrlaser/zugang/__init__.cp312-win_amd64.pyd") == "zugang/__init__"
+    assert echtheit.pruefen(alt, SCHL) == "__init__.cp312-win_amd64.pyd fremd", echtheit.pruefen(alt, SCHL)
+    weg, bleibt = update.reste_wegraeumen(alt)
+    assert sorted(weg) == ["_internal/rohrlaser/nesting_3d.cp312-win_amd64.pyd",
+                           "_internal/rohrlaser/zugang/__init__.cp312-win_amd64.pyd"], weg
+    assert echtheit.pruefen(alt, SCHL) == ""
+    ok("früheres Paket zugang/ (überdeckt das heutige Modul) bleibt Befund, bis es weggeräumt ist; nesting_3d harmlos")
+
+    # Kein heutiges Modul darf als „früheres“ gelten (sonst wäre eine fremde Datei dieses Namens unbemerkt)
+    heute = {p.relative_to(WURZEL / "programm/rohrlaser").with_suffix("").as_posix()
+             for p in (WURZEL / "programm/rohrlaser").rglob("*.py")}
+    quelle_namen = heute | {p.stem for p in (WURZEL / "programm/step_messung").glob("*.py")}
+    assert not (update.FRUEHERE_MODULE & quelle_namen), update.FRUEHERE_MODULE & quelle_namen
+    ok("FRUEHERE_MODULE enthält kein heutiges Modul")
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(WURZEL), "log", "--no-renames", "--diff-filter=D", "--name-only",
+                            "--format=", "--", "programm/rohrlaser", "programm/step_messung"],
+                           capture_output=True, text=True, timeout=60)
+        flach = subprocess.run(["git", "-C", str(WURZEL), "rev-parse", "--is-shallow-repository"],
+                               capture_output=True, text=True, timeout=30).stdout.strip() == "true"
+    except (OSError, subprocess.SubprocessError):
+        r, flach = None, True
+    if r is not None and r.returncode == 0 and not flach:
+        geloescht = set()
+        for z in r.stdout.split():
+            if z.endswith(".py"):
+                for basis in ("programm/rohrlaser/", "programm/step_messung/"):
+                    if z.startswith(basis):
+                        geloescht.add(z[len(basis):-3])
+        geloescht -= quelle_namen
+        assert geloescht <= update.FRUEHERE_MODULE, f"gelöschte Module fehlen in FRUEHERE_MODULE: {geloescht}"
+        ok(f"alle gelöschten Module aus der Git-Historie stehen in FRUEHERE_MODULE ({len(geloescht)})")
+    else:
+        print("SKIP   Git-Historie flach oder nicht da: Abgleich FRUEHERE_MODULE mit gelöschten Modulen übersprungen")
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 print("Alle Prüfungen bestanden.")

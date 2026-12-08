@@ -2,6 +2,11 @@
 import os
 import sys
 
+# Netzschutz zuerst (Patrick 01.12.2026): dieser Prozess verbindet sich nur mit diesem PC und dem Firmennetz
+from rohrlaser import netzschutz  # noqa: E402
+
+netzschutz.aktivieren()
+
 if len(sys.argv) == 4 and sys.argv[1] == "--optimierer":     # Hilfsprozess für Schnittpläne (rohrlaser.parallel)
     from rohrlaser.parallel import dienst
     sys.exit(dienst(sys.argv[2], sys.argv[3]))

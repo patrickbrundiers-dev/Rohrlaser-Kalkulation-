@@ -443,8 +443,8 @@ class QualitaetsKI(Agent):
             a = d.get("analyse") or {}
             if a and a.get("stufe") not in (None, "sicher"):
                 uns = "; ".join(str(x) for x in (a.get("unsicherheiten") or ())[:2])
-                out.append(self.b(HINWEIS, f"Pos. {_pos_nr(p, i)}: Bauteilart „{a.get('kategorie')}“ nur "
-                                  f"{a.get('konfidenz', 0)} % sicher" + (f" ({uns})" if uns else "") + " – im Prüfdialog "
+                out.append(self.b(HINWEIS, f"Pos. {_pos_nr(p, i)}: Bauteilart „{a.get('kategorie')}“ nicht "
+                                  "sicher erkannt" + (f" ({uns})" if uns else "") + " – im Prüfdialog "
                                   "bestätigen oder ändern.", ziel=f"pos:{i}", quelle="Importanalyse (Konfidenz)",
                                   zahlen=dict(konfidenz=a.get("konfidenz", 0))))
         return out

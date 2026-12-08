@@ -158,7 +158,8 @@ def stand():
     return dict(seit_s=time.time() - _start, leistung=leistung.stand(), rechnungen=rech, merker=merker, db=db, fehler=fehler,
                 warnungen=warnungen, speicher_mb=speicher, cache=cache, fehlgeschlagen=fehl,
                 hintergrund=hintergrund.laufend(), hintergrund_fertig=hintergrund.beendet(),
-                hintergrund_lang=hintergrund.befunde(), cache_aus=dauermerker.gestoert(), haenger=haenger)
+                hintergrund_lang=hintergrund.befunde(), cache_aus=dauermerker.gestoert(),
+                datentraeger_voll=dauermerker.voll(), haenger=haenger)
 
 
 def zuruecksetzen():
@@ -249,7 +250,12 @@ def befunde(s=None):
         out.append((GELB, f"{s['fehler']} unerwartete Fehler in diesem Lauf",
                     "Details stehen in Daten/Protokoll/fehler.log. Support-Paket senden, wenn sich ein Fehler "
                     "wiederholt."))
-    if s.get("cache_aus"):
+    if s.get("datentraeger_voll"):
+        out.append((ROT, "Datenträger voll: Daten ließen sich nicht schreiben",
+                    "Speicherplatz auf dem Laufwerk mit dem Ordner Daten freigeben (alte Sicherungen, Downloads, "
+                    "Papierkorb). Das Programm rechnet richtig weiter, aber ohne Merker langsamer; Speichern und "
+                    "Sicherungen können scheitern. Hilfe → Systemprüfung zeigt den freien Platz."))
+    elif s.get("cache_aus"):
         out.append((GELB, "Merker über den Neustart ist ausgeschaltet (Fehler beim Lesen oder Schreiben)",
                     "Das Programm rechnet ohne Merker richtig, nur langsamer. Schreibrechte im Ordner "
                     "Daten/Rechenmerker prüfen; nach einem Neustart wird er neu angelegt."))

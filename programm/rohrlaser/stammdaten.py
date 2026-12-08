@@ -150,7 +150,11 @@ def flaeche_berechnet(p):
 def wand_schneiden(p):
     """Wandstärke für die Schneiddaten (Schneidzeit, Vorschub, Gas): die größte Wandstärke des Profils, also die
     größere von Wandstärke und Wandstärke max.; ohne Wandstärke max. bei Normprofilen die Flanschdicke der Tabelle
-    (Träger, T, UPN). None ohne beide Werte."""
+    (Träger, T, UPN). None ohne beide Werte. Halfenschiene: die Wand (die dicken Lippen rechnet die Laserzeit
+    getrennt, rechnen.halfen_lippen, Patrick 03.12.2026)."""
+    if str(p.get("profil_id") or "").startswith(normprofile.HALFEN_NAME) and isinstance(p.get("wand"), (int, float)) \
+            and p.get("form") == "C-Profil":
+        return p["wand"]
     werte = [w for w in (p.get("wand"), p.get("wand_max")) if isinstance(w, (int, float))]
     if not isinstance(p.get("wand_max"), (int, float)):
         n = normprofile.daten(p.get("profil_id"))
@@ -1761,6 +1765,9 @@ EINSTELLUNGEN = (
     # Übersicht vor dem Messen (CAD-Plan Paket 5): Baugruppen, Bauteile, Zukaufteile, geschätzte Messzeit
     Einstellung("step_vorschau", "STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder 30 s Messzeit)",
                 "STEP-Import", "auswahl", "ja", auswahl="janein"),
+    # Sofortige 3D-Vorschau (Patrick 01.12.2026, sofort3d.py): grobes Modell schon während der Messung, nur Darstellung
+    Einstellung("step_3d_vorschau", "STEP-Import: 3D-Vorschau sofort zeigen, während gemessen wird (nur Darstellung, "
+                "Werte kommen aus der Messung)", "STEP-Import", "auswahl", "ja", auswahl="janein"),
     # Schnellimport (Patrick 24.11.2026 „Schneidweg & Zusatzarbeiten ohne editierbare 3D-Geometrie“, schnellimport.py)
     Einstellung("step_importmodus", "STEP-Import: Importmodus als Vorgabe (vollständig oder Schnellkalkulation)",
                 "STEP-Import", "auswahl", "vollständig", auswahl="importmodus"),
@@ -1935,6 +1942,9 @@ EINSTELLUNGEN = (
     # OFFER-017 Anhebung auf den Mindestauftragswert als eigene Zeile „Mindermengenzuschlag“
     Einstellung("mindermenge_zeile", "Mindestauftragswert als eigene Zeile „Mindermengenzuschlag“ zeigen",
                 "Angebots-PDF", "auswahl", "nein", auswahl="janein"),
+    # C-2026-007 P5: Alternativpositionen (10A, 10B …) im Angebots-PDF, nie in der Angebotssumme
+    Einstellung("pdf_alternativen", "Alternativpositionen im Angebot zeigen", "Angebots-PDF", "auswahl",
+                "unter der Hauptposition", auswahl="altdarstellung"),
     # OFFER-020 Zeile „Bearbeitung: Gehrung 45°, 6 × Bohrung …“ aus den Merkmalen im Angebotstext jeder Position
     Einstellung("angebotstext_bearbeitung", "Angebotstext: Bearbeitung aus den Merkmalen nennen (Gehrung, Bohrungen, "
                 "Konturen)", "Angebots-PDF", "auswahl", "nein", auswahl="janein"),
@@ -2113,8 +2123,9 @@ EINSTELLUNGEN = (
     # Kalkulation kommen; ohne Packmittelpreise gilt weiter die Tabelle Verpackung (nur neu berechnete Fracht).
     Einstellung("fracht_packmittel_kosten", "Verpackungskosten aus den Packmitteln der Packliste rechnen",
                 "Frachtkosten", "auswahl", "ja", auswahl="janein"),
-    Einstellung("fracht_api_aktiv", "Live-Frachtpreise über Schnittstellen abfragen (UPS, FedEx, DHL Express, "
-                "Cargoboard; nur auf Knopfdruck)", "Frachtkosten", "auswahl", "nein", auswahl="janein"),
+    # Seit 01.12.2026 ohne Wirkung: das Programm verbindet sich nicht mit dem Internet (fracht_api.GESPERRT).
+    Einstellung("fracht_api_aktiv", "Live-Frachtpreise über Schnittstellen (abgeschaltet: keine Verbindung ins "
+                "Internet)", "Frachtkosten", "auswahl", "nein", auswahl="janein"),
     # Versand und Palettenschein (Plan Palettenbegleitschein 24.10.2026): Paletten nach Gewicht und Packraum
     # (paletten.py, auch im Packvorschlag der Fracht), Feiertage für Arbeitstage, Arbeitsschritte des Scheins
     # Richtwerte Stückgut/Palettennetz (Recherche 24.10.2026): Europalette 1200 × 800, Eigenhöhe 144 mm, Nutzlast
@@ -2142,6 +2153,9 @@ EINSTELLUNGEN = (
                 "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
     Einstellung("auftrag_nach_beauftragt", "Nach „Beauftragt“ gleich in Auftrag übernehmen (Zusammenfassung zeigen)",
                 "Lager und Fertigung", "auswahl", "ja", auswahl="janein"),
+    # A-2026-004 Ergänzung A (Patrick 03.12.2026): bisher nur intern, jetzt auf der Seite Funktionen schaltbar
+    Einstellung("rahmen_aktiv", "Seite Rahmenaufträge verwenden (Rahmenaufträge und Abrufe)", "Lager und Fertigung",
+                "auswahl", "ja", auswahl="janein"),
     # Vorlage der Arbeitsgänge je Auftragsposition (Paket 3, auftrag_av.py): ein Schritt je Zeile
     Einstellung("produktionsschritte", "Produktionsschritte (Vorlage der Arbeitsgänge, ein Schritt je Zeile)",
                 "Lager und Fertigung", "mehrzeilig", "Materialbereitstellung\nRohrlaser\nEntgraten\n"
@@ -2339,8 +2353,14 @@ EINSTELLUNGEN = (
     # Austauschordner 2.0 (austausch_dateien.py, Patrick 24.11.2026)
     Einstellung("austausch_aktiv", "Seite Austausch verwenden (gemeinsame Dateien, Zuordnung, Aufgaben, Versionen)",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
+    Einstellung("anfragen_verwaltung", "Anfrageverwaltung verwenden (Seite Anfragen, Anfragen auf der Startseite)",
+                "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("teilen_meldung", "Windows-Meldung bei Übergaben, Anfragen, Notizen und fälligen Wiedervorlagen",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
+    # Patrick 02.12.2026: statt wiederholter Meldungen ein kleines Feld über der Taskleiste (anfragen_anzeige.py)
+    # 03.12.2026: dauerhaft, immer im Vordergrund, mit der Maus verschiebbar
+    Einstellung("anfragen_anzeige", "Offene Anfragen dauerhaft als kleines Feld anzeigen (immer im Vordergrund, "
+                "verschiebbar)", "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("nummern_vorrat", "Angebotsnummern im Vorrat für Arbeiten ohne gemeinsamen Ordner (0 = vorläufige "
                 "Nummer V-…)", "Benutzer", "zahl", 0, 0, 20),
     # Was zusätzlich im gemeinsamen Ordner liegt (Patrick 28.10.2026 „Alle“); gilt für alle Mitarbeiter
@@ -2350,13 +2370,15 @@ EINSTELLUNGEN = (
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
     Einstellung("teilen_sicherung", "Sicherung beim Beenden auch im gemeinsamen Ordner",
                 "Benutzer", "auswahl", "ja", auswahl="janein"),
+    # Plan B Server-/Netzausfall (Patrick 02.12.2026): Spiegel der Serverdaten für den Notbetrieb (notbetrieb.py)
+    Einstellung("notbetrieb_spiegel_std", "Serverbetrieb: Abstand der Spiegel für den Notbetrieb in Stunden (0 = aus)",
+                "Benutzer", "ganz", 2, 0, 24),
     # Serverversion S3 (26.11.2026): Pfad der Ablage am Server trägt der Verwalter ein (Fenster Server); hier nur,
     # wenn dieser Arbeitsplatz die Freigabe unter einem anderen Pfad erreicht
     Einstellung("server_ablage_hier", "Serverbetrieb: Ablage am Server von diesem Arbeitsplatz aus (leer = wie am "
                 "Server eingetragen)", "Benutzer", "ordner", ""),
-    # Serverversion S4: wo lange Rechnungen laufen (server_rechnen.ORT_WAHL, gleiche Reihenfolge)
-    Einstellung("rechnen_ort", "Serverbetrieb: lange Rechnungen (große STEP-Importe, Vormessung)", "Benutzer",
-                "auswahl", "automatisch", auswahl="rechnenort"),
+    # rechnen_ort (S4, „lange Rechnungen am Server“) gibt es seit 02.12.2026 nicht mehr: gerechnet wird nur am
+    # Arbeitsplatz. Ein gespeicherter alter Wert bleibt in der Datenbank liegen und wirkt nicht.
 ) + tuple(
     # Funktionen ein/aus (funktionen.py, Patrick 29.10.2026): ja = sichtbar, nein = ausgeblendet, Daten bleiben
     Einstellung(f.name, f.titel, "Funktionen", "auswahl", f.vorgabe, auswahl="janein") for f in funktionen.FUNKTIONEN)
@@ -2553,7 +2575,7 @@ class Kontext:
         if quelle in AUSWAHL_FEST:
             return [(None, list(AUSWAHL_FEST[quelle]))]
         return [(None, {"profilform": list(self.profilformen), "preisbasis": list(PREISBASIS),
-                         "zusatzart": list(ZUSATZARTEN), "profil": sorted(n for n, z in self.profile.items() if not _archiviert(z)), "janein": ["ja", "nein"], "importmodus": ["vollständig", "Schnellkalkulation"], "stepcache": list(STEP_CACHE_WAHL), "trumpfzeit": ["ja", "ganz", "nein"], "programmeinstiche": ["enthalten", "eigen"], "nesting": list(NESTING_AUSWAHL), "kundentyp": ["Firma", "Privatkunde", "Händler", "Lieferant"], "kundenstatus": ["Aktiv", "Inaktiv", "Gesperrt"], "waehrung": ["EUR", "CHF", "USD", "GBP", "PLN", "CZK"], "csvformat": ["PROfirst", "bisher"], "ppease_ordnername": ["nur Nummer", "Nummer und Kunde", "Nummer, Kunde und Bezeichnung"], "zeugnis": ["2.2", "3.1", "3.2"], "teuerung": list(TEUERUNG_ARTEN), "hilfeart": ["aufklappbar", "nur Tooltip"],
+                         "zusatzart": list(ZUSATZARTEN), "profil": sorted(n for n, z in self.profile.items() if not _archiviert(z)), "janein": ["ja", "nein"], "altdarstellung": ["unter der Hauptposition", "eigene Zeilen"], "importmodus": ["vollständig", "Schnellkalkulation"], "stepcache": list(STEP_CACHE_WAHL), "trumpfzeit": ["ja", "ganz", "nein"], "programmeinstiche": ["enthalten", "eigen"], "nesting": list(NESTING_AUSWAHL), "kundentyp": ["Firma", "Privatkunde", "Händler", "Lieferant"], "kundenstatus": ["Aktiv", "Inaktiv", "Gesperrt"], "waehrung": ["EUR", "CHF", "USD", "GBP", "PLN", "CZK"], "csvformat": ["PROfirst", "bisher"], "ppease_ordnername": ["nur Nummer", "Nummer und Kunde", "Nummer, Kunde und Bezeichnung"], "zeugnis": ["2.2", "3.1", "3.2"], "teuerung": list(TEUERUNG_ARTEN), "hilfeart": ["aufklappbar", "nur Tooltip"],
                          "maschine": sorted(self.maschinen), "kategorie": list(self.kategorien),
                          "gas": list(GASE) + [LUFT], "gasvorgabe": list(GAS_VORGABEN), "satzart": ["von Hand", "ermittelt"], "sd_quelle": list(SD_QUELLEN),
                          "laserart": list(LASERARTEN), "rohrart": list(ROHRARTEN), "stundensatz": [SATZ_MASCHINE] + sorted(self.stundensaetze),
@@ -2585,7 +2607,7 @@ class Kontext:
                          "regelmerkmal": list(REGEL_MERKMALE), "regelmenge": list(REGEL_MENGEN), "formelgroesse": ["L", "A", "B", "W", "Q", "U", "G", "F", "N", "I", "S"],
                          "regelzuordnung": list(REGEL_ZUORDNUNGEN), "angebotswirkung": list(ANGEBOTSREGEL_WIRKUNGEN), "anfragensortierung": ["Dringlichkeit", "Wichtigste zuerst"], "aufpreisbasis": list(AUFPREIS_BASEN),
                          "schweissregelart": list(SCHWEISSREGEL_ARTEN),
-                         "positionierhilfe": list(POSITIONIERHILFEN), "bundesland": list(feiertage.AUSWAHL), "rechnenort": ["automatisch", "am Server", "an diesem Arbeitsplatz"],
+                         "positionierhilfe": list(POSITIONIERHILFEN), "bundesland": list(feiertage.AUSWAHL),
                          "palettenmischen": ["Reste zusammenpacken", "nie", "immer"], "palettensorten": list(packkern.SORTEN), "palettenmodus": list(packkern.MODI), "abfallart": ["Mikrostege", "Zerschneiden"], "nacharbeitsstufe": list(NACHARBEIT_STUFEN)}.get(quelle, []))]
 
 

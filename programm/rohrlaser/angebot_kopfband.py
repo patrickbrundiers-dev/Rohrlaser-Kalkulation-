@@ -75,6 +75,12 @@ class Kopfband(QFrame):
         self.stand = bausteine.chip("Nicht optimiert", "warnung")
         for w in (self.nummer, self.vorgang, self.stand):
             oben.addWidget(w, 0, Qt.AlignVCenter)
+        # Versandstatus (02.12.2026): Angebots-Mail vorbereitet, aber noch nicht als gesendet bestätigt
+        self.versand = QToolButton()
+        self.versand.setObjectName("versand_offen")
+        self.versand.setCursor(Qt.PointingHandCursor)
+        self.versand.setVisible(False)
+        oben.addWidget(self.versand, 0, Qt.AlignVCenter)
         oben.addStretch(1)
         self.unter = QLabel()
         self.unter.setObjectName("nebentext")
@@ -119,6 +125,20 @@ class Kopfband(QFrame):
             self.aktionen.addWidget(w)
         zeile.addLayout(self.aktionen)
 
+    def versand_setzen(self, versand):
+        """Knopf „Versand bestätigen“, solange eine Angebots-Mail an Outlook übergeben bzw. als Datei gespeichert,
+        aber nicht als gesendet bestätigt ist."""
+        from . import angebot_mail
+        offen = angebot_mail.offene(versand)
+        self.versand.setVisible(bool(offen))
+        if offen:
+            self.versand.setText(f"✉ Versand bestätigen{f' ({len(offen)})' if len(offen) > 1 else ''}")
+            self.versand.setToolTip("Angebots-Mail vorbereitet, aber noch nicht als gesendet bestätigt:\n"
+                                    + "\n".join(angebot_mail.verlauf_text(v) for v in offen)
+                                    + "\n\nKlick: Versand bestätigen oder als nicht gesendet markieren. Mit Outlook "
+                                    "bestätigt das Programm den Versand auch selbst aus den Gesendeten Elementen.")
+        return bool(offen)
+
     def setzen(self, kopf, vk=None, stand="noch nicht optimiert", bewertung=None, deckung=None, gueltig=None,
                vorgang="Entwurf", fehler=0):
         """Werte zeigen. vk: Betrag oder Text („wird berechnet …“); deckung: Deckungsbeitrag in €. fehler = Zahl der
@@ -149,4 +169,5 @@ class Kopfband(QFrame):
                               "und Zukauf), wie in der Kachel Gewinn. " + ((bewertung or {}).get("text") or ""))
         self.db_text.setText(f"DB {_z(deckung)} €" if isinstance(deckung, (int, float)) else "")
         self.db_text.setVisible(isinstance(deckung, (int, float)))
+        self.versand_setzen(kopf.get("versand"))
         return self

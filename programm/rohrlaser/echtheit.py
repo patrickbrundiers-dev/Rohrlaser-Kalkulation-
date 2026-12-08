@@ -7,6 +7,9 @@ Update.json.sig daneben, gilt die Liste nur mit gültiger Signatur des Update-Sc
 Update beide ablegt. Geprüft werden nur die eigenen Dateien (übersetzte Module rohrlaser.*/step_* und die beiden
 Programme), nicht Qt, Python und die übrigen Bibliotheken – das hält den Start schnell.
 
+Liegengebliebene Dateien früherer, im Quelltext gelöschter Module (update.FRUEHERE_MODULE, z. B. nach dem Entpacken
+eines neuen Stands über den alten Ordner) sind kein Befund: nichts importiert sie mehr (Supportpaket 02.12.2026).
+
 Ergebnis von pruefen(): None = nicht prüfbar (Entwicklung ohne .exe, keine Dateiliste), '' = unverändert, sonst der
 Befund als kurzer Text. lizenz.ermitteln macht daraus den Lesemodus (ab Stufe 2), nie eine Sperre der Daten.
 
@@ -22,6 +25,7 @@ PROGRAMME = ("Rohrlaser-Angebotskalkulation.exe", "STEP-Import/STEP-Import.exe")
 MODUL_ENDUNGEN = (".pyd", ".so")
 FREMD_ENDUNGEN = (".py", ".pyc", ".pyd", ".so")   # zusätzliche Dateien in _internal/rohrlaser: verdächtig
 ORDNER_EIGEN = "_internal/rohrlaser"
+MESSPROGRAMM_ORDNER = "STEP-Import"
 
 
 def eigen(rel):
@@ -68,6 +72,10 @@ def pruefen(ordner, schluessel=None):
         return "Dateiliste Update.json unlesbar"
     if not eigene:
         return "Dateiliste Update.json ohne eigene Programmdateien"
+    # Server-Installation (Patrick 02.12.2026): das Messprogramm STEP-Import gehört nie auf den Server. Fehlt der
+    # Ordner ganz, ist das kein Befund (fehlt nur ein Teil davon, schon)
+    if not (ordner / MESSPROGRAMM_ORDNER).exists():
+        eigene = {rel: sha for rel, sha in eigene.items() if not rel.startswith(MESSPROGRAMM_ORDNER + "/")}
     befunde = []
     for rel, soll in sorted(eigene.items()):
         try:
@@ -78,11 +86,16 @@ def pruefen(ordner, schluessel=None):
         if ist != str(soll).lower():
             befunde.append(f"{_kurz(rel)} geändert")
     gelistet = {rel.casefold() for rel in dateien}
+    # Module der Dateiliste (oberste Ebene): ein Rest gleichen Namens (früheres Paket zugang/ neben zugang.pyd)
+    # würde beim Import vorgehen und bleibt deshalb ein Befund, solange er da ist
+    heutige = {(update.rest_name(rel) or "").split("/")[0] for rel in dateien}
     eigen_ordner = ordner / ORDNER_EIGEN
     if eigen_ordner.is_dir():
         for p in sorted(eigen_ordner.rglob("*")):
             rel = p.relative_to(ordner).as_posix()
-            if p.is_file() and p.suffix.lower() in FREMD_ENDUNGEN and rel.casefold() not in gelistet:
+            if (p.is_file() and p.suffix.lower() in FREMD_ENDUNGEN and rel.casefold() not in gelistet
+                    and not (update.ist_rest(rel) and update.rest_name(rel).split("/")[0] not in heutige)):
+                # Rest eines gelöschten Moduls: nichts importiert ihn, harmlos (Supportpaket 02.12.2026)
                 befunde.append(f"{p.name} fremd")
     if not befunde:
         return ""

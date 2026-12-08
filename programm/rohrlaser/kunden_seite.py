@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QTableView, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout,
                                QWidget)
 
-from . import protokoll
+from . import funktionen, protokoll
 from . import kunden_daten as kd
 from . import stil
 from .kacheln import KachelZeile
@@ -196,7 +196,8 @@ class KarteDelegate(QStyledItemDelegate):
         zeilen = [" · ".join(x for x in (str(z.get("kundennr") or ""), z.get("ort_anzeige") or "",
                                          z.get("kundengruppe") or "") if x),
                   " · ".join(x for x in (z.get("kontakt") or "", z.get("telefon_anzeige") or "") if x) or "–",
-                  f"{z.get('n_angebote', 0)} Angebote · {z.get('n_auftraege', 0)} Aufträge"
+                  f"{z.get('n_angebote', 0)} Angebote"
+                  + (f" · {z.get('n_auftraege', 0)} Aufträge" if funktionen.an(funktionen.AUFTRAEGE) else "")
                   + (f" · zuletzt {_datum(z['letzter_kontakt'])}" if z.get("letzter_kontakt") else "")]
         for i, t in enumerate(zeilen):
             p.drawText(QRect(innen.left(), innen.top() + 24 + i * 19, innen.width(), 18), Qt.AlignLeft | Qt.AlignVCenter,
@@ -491,7 +492,8 @@ class Profil(QWidget):
             lab.setTextFormat(Qt.RichText)
             lab.setWordWrap(True)
             lab.setTextInteractionFlags(Qt.TextBrowserInteraction)
-            lab.setOpenExternalLinks(True)
+            lab.setOpenExternalLinks(False)     # nur mailto: (Outlook), nie eine Internetseite (01.12.2026)
+            lab.linkActivated.connect(self._link)
             lab.setAlignment(Qt.AlignTop | Qt.AlignLeft)
             kl.addWidget(lab, 1)
             self.info[n] = lab
@@ -596,7 +598,10 @@ class Profil(QWidget):
                 ("Ordner öffnen", "Dokumentenordner des Kunden im Explorer", self.ordner_oeffnen, "ordner"),
                 ("Dateien im Austausch", "Alle Dateien des Kunden im Austauschordner (laut Zuordnung)",
                  self.austausch_zeigen, "ordner")):
-            zeile.addWidget(_knopf(text, tipp, aktion, sym))
+            k = _knopf(text, tipp, aktion, sym)
+            zeile.addWidget(k)
+            if aktion == self.austausch_zeigen:
+                self.knopf_austausch = k        # Austausch aus: ausgeblendet (funktionen_anwenden)
         self.dok_ort = _grau()
         zeile.addWidget(self.dok_ort, 1)
         lay.addLayout(zeile)
@@ -648,8 +653,16 @@ class Profil(QWidget):
             return False
         self.kundennr, self.k = str(kundennr), k
         self.neu_laden()
+        if not self.reiter.isTabVisible(reiter):       # z. B. Aufträge ausgeschaltet: Übersicht
+            reiter = 0
         self.reiter.setCurrentIndex(reiter)
         return True
+
+    def auftraege_anwenden(self, an):
+        """Seite Aufträge aus (A-2026-004 Ergänzung A): Reiter Aufträge und die Kacheln der Aufträge ausblenden."""
+        self.reiter.setTabVisible(REITER_ZU["auftraege"], an)
+        for k in ("auftraege", "laufend"):
+            self.kacheln.kacheln[k].setVisible(an)
 
     def neu_laden(self):
         if not self.kundennr:
@@ -699,9 +712,8 @@ class Profil(QWidget):
         e = lambda t: str(t or "").replace("&", "&amp;").replace("<", "&lt;")    # noqa: E731
         an = "<br>".join(e(x) for x in [k.get("name")] + kd.anschrift(k, "") if x)
         web = k.get("website") or ""
-        if web:
-            url = web if web.startswith("http") else "https://" + web
-            an += f"<br><a href='{e(url)}'>{e(web)}</a>"
+        if web:     # nur als Text: das Programm öffnet keine Internetseiten (Patrick 01.12.2026)
+            an += f"<br>{e(web)}"
         self.info["anschrift"].setText(an or "–")
         ps = kd.ansprechpartner(self.db, self.kundennr, nur_aktiv=True)
         p = next((x for x in ps if x.get("haupt") == "ja"), ps[0] if ps else None)
@@ -728,8 +740,8 @@ class Profil(QWidget):
         self.info["weiteres"].setText("<br>".join(x for x in wt if x) or "–")
 
     def _kachel(self, schl):
-        self.reiter.setCurrentIndex({"angebote": 3, "offen": 3, "quote": 3, "umsatz": 3, "auftraege": 4,
-                                     "laufend": 4, "letzter": 4}.get(schl, 0))
+        i = {"angebote": 3, "offen": 3, "quote": 3, "umsatz": 3, "auftraege": 4, "laufend": 4, "letzter": 4}.get(schl, 0)
+        self.reiter.setCurrentIndex(i if self.reiter.isTabVisible(i) else 3)
 
     def _stammdaten_fuellen(self):
         k, vg = self.k, kd.vorgaben(self.db, self.kundennr)
@@ -825,6 +837,13 @@ class Profil(QWidget):
         kd.person_loeschen(self.db, self.kundennr, pid)
         self.b.geaendert(self.kundennr)
         return True
+
+    def _link(self, ziel):
+        """Link in einer Karte: nur mailto: geht an das lokale Mailprogramm; Webadressen öffnet das Programm nicht."""
+        if str(ziel).lower().startswith("mailto:"):
+            return self._mail_an(str(ziel)[7:])
+        self.b.meldung("Webadressen öffnet das Programm nicht (keine Verbindung ins Internet).")
+        return None
 
     def _mail_an(self, adresse):
         if not adresse:
@@ -1414,8 +1433,28 @@ class KundenBereich(QWidget):
             return self.archiv.gewaehlt()
         return self.uebersicht.gewaehlt() or self.profil.kundennr
 
+    def funktionen_anwenden(self):
+        """Seite Aufträge aus: „Aufträge des Kunden“, Reiter, Kacheln und Spalte Aufträge ausblenden (A-2026-004
+        Ergänzung A; die Zahlen bleiben in der Datenbank)."""
+        an = funktionen.an(funktionen.AUFTRAEGE, self.db)
+        a = getattr(self.f, "kunden_aktionen", {}).get("auftraege")    # Menü KUNDEN → Aufträge des Kunden
+        if a is not None:
+            a.setVisible(an)
+        for i in range(self.nav.count()):
+            it = self.nav.item(i)
+            if it.data(Qt.UserRole) == "auftraege":
+                it.setHidden(not an)
+        self.profil.auftraege_anwenden(an)
+        self.profil.knopf_austausch.setVisible(funktionen.an(funktionen.AUSTAUSCH, self.db))
+        spalte = [n for n, _ in SPALTEN].index("n_auftraege")
+        for u in (self.uebersicht, self.archiv):
+            u.ansicht.setColumnHidden(spalte, not an)
+            u.karten.viewport().update()
+
     def aktion(self, schl):
         """Menüpunkt bzw. Unterbereich ausführen."""
+        if schl == "auftraege" and not funktionen.an(funktionen.AUFTRAEGE, self.db):
+            return None             # ausgeschaltet: direkter Aufruf tut nichts
         if schl in ("uebersicht", "archiv", "tabelle"):
             return self.zeigen(schl)
         if schl == "neu":

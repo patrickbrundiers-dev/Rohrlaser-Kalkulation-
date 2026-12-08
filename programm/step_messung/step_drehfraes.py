@@ -259,6 +259,13 @@ def _ring_voll(dreh, stirn, aussen, innen, d):
     return laenge > 0 and spann(aussen[-1], True) >= 0.95 * laenge and spann(innen[0], False) >= 0.95 * laenge
 
 
+def _aussenfase(dreh, aussen, o, d):
+    """Fase am größten Außendurchmesser (Scheibe Ø50 × 20 mit Fasen, Supportpaket 03.12.2026, als Flachstahl
+    gemessen): eine Senkung im Blech liegt innen, eine Fase am Außenrand einer runden Scheibe ist gedreht."""
+    kegel = [e for e in dreh if e["typ"] == "kegel"]
+    return bool(kegel and aussen) and _radius_max(kegel, o, d) >= aussen[-1] - ACHS_TOL
+
+
 def _gravurringe(dreh, aussen, innen):
     """Außenradien, die nur umlaufende Gravuren sind (Patrick 16.11.2026: Rundrohr mit Markierungsring wurde als
     Drehteil erkannt, weil der Ring wie ein zweiter Außendurchmesser aussah): höchstens GRAVUR_TIEFE unter dem
@@ -287,6 +294,22 @@ def _ein_rand(e):
         n += 1
         ex.Next()
     return n <= 1
+
+
+def _bohrung_laenge(dreh, r, d):
+    """Länge entlang der Achse d, die die Innenzylinder mit Radius r zusammen abdecken (überlappende Teilflächen
+    einmal gezählt)."""
+    stuecke = sorted(tuple(sorted(z if _dot(e["achse"][1], d) > 0 else -z for z in e["z"]))
+                     for e in dreh if e["typ"] == "zylinder" and not e["konvex"] and abs(e["radius"] - r) < 0.01)
+    summe, ende = 0.0, None
+    for a, b in stuecke:
+        if ende is None or a > ende:
+            summe += b - a
+            ende = b
+        elif b > ende:
+            summe += b - ende
+            ende = b
+    return summe
 
 
 def drehteil(fl, t=None, streng=False):
@@ -332,7 +355,8 @@ def drehteil(fl, t=None, streng=False):
         return None
     absatz = len(aussen) >= 2 or len(innen) >= 2
     if streng and not absatz and not any(e["typ"] == "torus" and _abstand_achse(e["achse"][0], o, d) <= ACHS_TOL
-                                         for e in dreh) and not _ring_voll(dreh, stirn, aussen, innen, d):
+                                         for e in dreh) and not _ring_voll(dreh, stirn, aussen, innen, d) \
+            and not _aussenfase(dreh, aussen, o, d):
         return None     # Blech/Flachstahl/Profil: nur mit Absatz oder Radius (eine Fase allein kann eine Senkung sein)
     if sum(e["flaeche"] for e in dreh) + (gew["flaeche"] if gew else 0.0) < 0.4 * gesamt:       # z. B. Scheibe: Stirnflächen groß, aber kein Drehteil?
         # Flansch/Scheibe mit Absatz (zwei Außen- oder Innendurchmesser) oder Anbau ist gedreht, eine glatte Scheibe
@@ -364,7 +388,15 @@ def drehteil(fl, t=None, streng=False):
     rest = [e for e in fl if e not in dreh and e not in stirn]
     if any(e["typ"] == "eben" and not _senkrecht(e["normale"], d) for e in rest):
         return None
-    sack = [e for e in dreh if e["typ"] == "zylinder" and not e["konvex"] and abs(e["z"][1] - e["z"][0]) < SACK * laenge]
+    # Sackbohrung: die Bohrung (alle Innenzylinder gleichen Radius zusammen) deckt nicht die Länge ab. Einzelne
+    # Teilflächen zählen nicht: ein Rohr mit Sattel-/Schrägschnitt hat oft neben der durchgehenden Bohrung einen kurzen
+    # Splitter derselben Bohrung (Supportpaket 01.12.2026: Rundrohr 101,6 × 2,11 mit Sattelschnitt als Drehteil
+    # „Sackbohrung“, Innenflächen 299,13 und 4,36 mm lang)
+    # Nur am dünnwandigen Rohr (Wand unter BUCHSE_WAND × Ø): ein Bolzen mit Längsbohrung, die eine Querbohrung teilt,
+    # bleibt Drehteil (Supportpaket 20.11.2026, Gelenkbolzen Ø30 mit Bohrung Ø5)
+    duenn = bool(innen) and aussen[-1] - innen[0] < BUCHSE_WAND * 2 * aussen[-1]
+    sack = [e for e in dreh if e["typ"] == "zylinder" and not e["konvex"]
+            and (_bohrung_laenge(dreh, e["radius"], d) if duenn else abs(e["z"][1] - e["z"][0])) < SACK * laenge]
     if innen and not sack and any(abs(e["flaeche"] - math.pi * innen[0] ** 2) <= BODEN_TOL * math.pi * innen[0] ** 2
                                   and _ein_rand(e) for e in stirn):
         # Bohrung mit ebenem Boden (Kreisscheibe so groß wie die Bohrung): einseitig geschlossene Hülse, kein Rohr
@@ -634,6 +666,8 @@ def fraesteil(fl, t, huelle, form=None, achse=None):
 
 
 VON_HAND = "von Hand gewählt"
+# Von einer Regel gewählter Hüllquader-Frästeil (A-2026-007 B11): das Kennzeichen bleibt, nur nicht „von Hand“
+NAEHERUNG = "nicht erkannt, Maße aus dem Hüllquader"
 
 
 def fraesteil_von_hand(fl, huelle):

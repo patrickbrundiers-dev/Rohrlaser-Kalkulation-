@@ -3,7 +3,7 @@ für die IT im Unternehmen (Patrick 27.11.2026: „ausführlich und detailliert,
 aktualisieren“).
 
 Alle technischen Werte (Ports, Verbindungen, Speicher, Zeiten, Befehle, Zertifikat, Sicherung) liest das Skript
-direkt aus dem Programm (server_betrieb, server_sicherung, server_rechnen, server_mehrplatz, pg_lokal). Ändert sich
+direkt aus dem Programm (server_betrieb, server_sicherung, server_auftraege, server_mehrplatz, pg_lokal). Ändert sich
 dort etwas, steht es beim nächsten Erzeugen automatisch im Handbuch. Neue Funktionen oder geänderte Abläufe am
 Server trägt man unten in den Kapiteln ein; tests/pruefe_anleitung_geaendert.py verlangt das bei jeder Änderung an
 den Server-Dateien (oder eine Zeile „IT-Handbuch: unverändert, weil …“ in einer Commit-Nachricht).
@@ -35,8 +35,9 @@ WURZEL = HIER.parent
 sys.path.insert(0, str(WURZEL / "programm"))
 from rohrlaser import NAME, VERSION  # noqa: E402
 from rohrlaser import server_betrieb as sb  # noqa: E402
+from rohrlaser import zertifikate as Z  # noqa: E402
 from rohrlaser import server_mehrplatz as sm  # noqa: E402
-from rohrlaser import server_rechnen as sr  # noqa: E402
+from rohrlaser import server_auftraege as sr  # noqa: E402
 from rohrlaser import server_rechte as srt  # noqa: E402
 from rohrlaser import zugang_server as zs  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
@@ -70,7 +71,7 @@ GRUPPE = "GG-Rohrlaser-Benutzer"
 NAS = r"\\NAS\Backup\Rohrlaser"
 SETUP_ORDNER = r"C:\Program Files\NexTube Server"
 
-# Größen der VM nach Platzzahl: Schätzwerte (Datenbank klein, CPU vor allem für den Rechner-Dienst), bestätigt
+# Größen der VM nach Platzzahl: Schätzwerte (Datenbank klein, der Server rechnet nicht), bestätigt
 # durch den eingebauten Lasttest auf der echten Hardware.
 GROESSEN = [
     ("bis 5", "4", "8 GB", "250 GB", "500 GB"),
@@ -303,7 +304,7 @@ class Inhalt:
 
 
 def aufbau_bild():
-    """Aufbau: Arbeitsplätze -> Server-VM (Datenbank, Ablage, Rechner-Dienst, Sicherung) -> zweites Ziel."""
+    """Aufbau: Arbeitsplätze -> Server-VM (Datenbank, Ablage, Server-Dienst, Sicherung) -> zweites Ziel."""
     b, h = BREITE, 92 * mm
     d = Drawing(b, h)
     s = b / 760.0
@@ -341,7 +342,7 @@ def aufbau_bild():
                  fillColor=BLAU))
     kasten(312, 60, 205, 95, f"PostgreSQL {pg_version()}", ["Zentrale Datenbank", f"Port {sb.PORT}, nur TLS"],
            akzent=True)
-    kasten(533, 60, 205, 95, "Rechner-Dienst", ["Große STEP-Importe", "Vormessung neuer Anfragen"])
+    kasten(533, 60, 205, 95, "Server-Dienst", ["Lebenszeichen, Anmeldeschutz", "Update, Übernahme (kein Rechnen)"])
     kasten(312, 175, 205, 95, "Ablage", ["Gemeinsame Dateien", "Windows-Freigabe, Port 445"])
     kasten(533, 175, 205, 95, "Sicherung", [f"täglich {_zeiten()} Uhr", "Datenbank + Ablage, mit Probe"])
     kasten(533, 320, 205, 70, "NAS / zweites Ziel", ["Kopie Sicherung + Ablage"], gestrichelt=True)
@@ -359,8 +360,13 @@ def kapitel_ueberblick(i):
            "für 10 bis 25 gleichzeitig arbeitende Mitarbeiter. Das Programm bleibt an jedem Arbeitsplatz installiert "
            "und verbindet sich nur mit dem Server; Oberfläche, Kalkulation und Ergebnisse sind dieselben.",
            "Auf dem Server laufen vier Bausteine: die PostgreSQL-Datenbank, die Dateiablage als Windows-Freigabe, "
-           "der Rechner-Dienst für lange Rechnungen und die tägliche Sicherung. Alle vier sind Teil des "
-           "Programmpakets; die IT installiert keine zusätzliche Software.")
+           "der Server-Dienst (Lebenszeichen, Anmeldeschutz, Updates) und die tägliche Sicherung. Alle vier sind Teil "
+           "des Programmpakets; die IT installiert keine zusätzliche Software.")
+    i.hinweis("<b>Der Server rechnet nie</b> (Patrick 02.12.2026). STEP-/IGES-Messung, Geometrie, Abwicklung, "
+              "3D-Vorschau, Schneidfolge, Zeiten, Preise und Angebote rechnet ausschließlich der Arbeitsplatz mit "
+              "seiner eigenen CPU und seinem eigenen Zwischenspeicher. Der Server speichert und verteilt nur die "
+              "Ergebnisse. Das Server-Setup enthält deshalb kein Messprogramm (STEP-Import) und keinen CAD-Kern, ein "
+              "Server-Update installiert es nicht nach.")
     i.bild(aufbau_bild())
     i.hinweis("<b>Grundregel: alles lokal im Firmennetz.</b> Der Server braucht keinen Internetzugang, keine Cloud, "
               "keine Portfreigabe nach außen und keine Fernwartung. Auch die eingebaute KI arbeitet nur lokal.")
@@ -380,9 +386,10 @@ def kapitel_ueberblick(i):
                           "Zertifikate, Zugangsdatei."],
         ["Zugangsdatei", f"<i>{sb.ZUGANG_DATEI}</i>: Adresse, Port und Zertifikat der Zertifizierungsstelle für die "
                          "Arbeitsplätze. Enthält kein Passwort."],
-        ["Ablage", "Gemeinsame Dateien (Angebotsordner, PDF, STEP, Anfragen, Austausch, Updates, Rechenergebnisse) "
+        ["Ablage", "Gemeinsame Dateien (Angebotsordner, PDF, STEP, Anfragen, Austausch, Updates) "
                    "als Windows-Freigabe."],
-        ["Rechner-Dienst", "Rechnet große STEP-Importe und die Vormessung neuer Anfragen für die Arbeitsplätze."],
+        ["Server-Dienst", "Aufgabe <i>Rohrlaser-Server Dienst</i>: Lebenszeichen, Anmeldeschutz, Netzfreigabe, "
+                           "Server-Update und Datenübernahme. Rechnet nie."],
         ["Verwalter", "Mitarbeiter mit Recht <i>verwalter</i>: legt Zugänge an, hebt die Programmversion des "
                       "Servers."],
         ["Pflichtversion", "Programmversion des Servers. Nur Arbeitsplätze mit genau dieser Version dürfen "
@@ -406,11 +413,8 @@ def kapitel_voraussetzungen(i):
             f"{pg.get('synchronous_commit', 'on')}).",
             "<b>Zwei Laufwerke</b>: C: für Windows und Programm (mindestens 80 GB), D: für Datenbank, Ablage und "
             "Sicherung. So hält ein volles Systemlaufwerk die Datenbank nicht an.",
-            "<b>Rechenleistung</b> braucht vor allem der Rechner-Dienst: große STEP-Importe (ab "
-            f"{sr.AUTO_MB:g} MB oder {sr.AUTO_DATEIEN} Dateien) und die Vormessung neuer Anfragen nutzen mehrere "
-            "Kerne gleichzeitig. Mit <i>--prozesse N</i> lässt sich das begrenzen.",
-            f"<b>Zwischenspeicher der Messung</b> in der Ablage: mindestens {sr.CACHE_MB_MIN / 1000:g} GB frei "
-            "einplanen (alle Plätze teilen ihn).")
+            "<b>Rechenleistung</b> braucht der Server kaum: er rechnet keine STEP-Importe und keine Kalkulation. "
+            "Die Kerne dienen der Datenbank und der Sicherung; Rechenleistung gehört an die Arbeitsplätze.")
     i.abschnitt("Datenbank-Einstellungen (fest, keine Anpassung nötig)")
     i.tabelle(["Einstellung", "Wert", "Bedeutung"], [
         ["port", pg.get("port", sb.PORT), "Netzwerkport der Datenbank (beim Einrichten mit --port änderbar)"],
@@ -434,7 +438,7 @@ def kapitel_voraussetzungen(i):
     i.liste("<b>Windows Server 2019, 2022 oder 2025, 64 Bit</b> (Standard-Edition genügt). Windows 10/11 Pro ist "
             "für kleine Installationen möglich.",
             "Deutsche oder englische Oberfläche, aktuelle Windows-Updates.",
-            "Kein Linux: Server, Rechner-Dienst und Sicherung sind das Windows-Programm selbst und laufen über die "
+            "Kein Linux: Server, Server-Dienst und Sicherung sind das Windows-Programm selbst und laufen über die "
             "Windows-Aufgabenplanung.",
             "Kein .NET, keine Treiber, keine Windows-Dienste und keine Schreibzugriffe auf die Registry durch das "
             "Programm.")
@@ -470,7 +474,7 @@ def kapitel_vorbereitung(i):
             "Lokale Administratorrechte auf dem Server für die Einrichtung (Aufgabenplanung). Keine "
             "Domain-Admin-Rechte nötig.",
             "Mit diesem Konto wird der Server eingerichtet: ihm gehört danach der Server-Ordner, unter ihm laufen "
-            "Server, Rechner-Dienst und Sicherung, auch ohne Anmeldung am Server.")
+            "Server, Server-Dienst und Sicherung, auch ohne Anmeldung am Server.")
     i.abschnitt("Laufwerke und Ordner")
     i.tabelle(["Pfad (Beispiel)", "Zweck", "Zugriff"], [
         [PROGRAMM_ORDNER, "Programm (portable ZIP entpackt), darin pgsql", "Dienstkonto lesen, IT ändern"],
@@ -514,7 +518,7 @@ def kapitel_vorbereitung(i):
     i.liste("Energieprofil „Höchstleistung“, Ruhezustand und Standby aus.",
             f"Windows-Updates mit Neustart nur im Wartungsfenster, z. B. Sonntag nachts, nicht während der "
             f"Sicherungen ({_zeiten()} Uhr, jeweils rund eine Stunde).",
-            "Nach jedem Neustart starten Server und Rechner-Dienst automatisch über die Aufgabenplanung.")
+            "Nach jedem Neustart starten Server und Server-Dienst automatisch über die Aufgabenplanung.")
     i.abschnitt("Zweites Sicherungsziel")
     i.text(f"Ein Ziel außerhalb der VM bereitstellen, z. B. eine Freigabe <i>{NAS}</i> auf einem NAS oder einem "
            "anderen Host. Der Server kopiert jede gute Sicherung samt Ablage selbst dorthin und prüft jede Datei per "
@@ -534,14 +538,43 @@ def kapitel_netzwerk(i):
         ["Ablage (Windows-Freigabe)", "TCP 445", "eingehend", "nur Subnetz/VLAN der Arbeitsplätze"],
         ["Serversuche (optional)", f"UDP {sf.SUCH_PORT}", "eingehend", "nur Subnetz/VLAN der Arbeitsplätze; "
          "antwortet mit Name, Adressen, Port und öffentlichem CA-Zertifikat"],
-        ["Programm-Update online (optional)", "TCP 443", "ausgehend", "github.com, objects.githubusercontent.com, "
-         "release-assets.githubusercontent.com; nur wenn Online-Update gewünscht"],
+        ["Internet (ausgehend)", "–", "ausgehend", "wird nicht gebraucht: Server, Arbeitsplätze und Updates kommen "
+         "ohne Internet aus (Updates nur als .rlupdate-Datei)"],
         ["Alles andere", "–", "–", "gesperrt"],
     ], [26, 22, 14, 38])
+    i.text("<b>Keine Verbindung nach außen</b> (ab 0.9.603): Jeder Programmprozess (Arbeitsplatz, Server-Befehle, "
+           "Server-Dienst, Auslastung) setzt beim Start einen Netzschutz: Verbindungen sind nur zu diesem Rechner, "
+           "zu privaten Netzen (10.x, 172.16–31.x, 192.168.x, fc00::/7), Link-Local, 100.64.0.0/10, Multicast und "
+           "Broadcast erlaubt. Jeder andere Versuch wird abgewiesen und mit Ziel und Adresse protokolliert "
+           "(<i>Verbindung nach außen abgewiesen</i>; Update-Center → Diagnose zeigt die Versuche). Nutzt das "
+           "Firmennetz öffentliche Adressen, trägt die IT diese Netze in die Datei <i>Netz-intern.txt</i> im "
+           "Programmordner ein (je Zeile ein Netz in CIDR-Schreibweise, # leitet einen Kommentar ein) oder in die "
+           "Umgebungsvariable <i>RL_NETZ_INTERN</i>. Die Datei bleibt bei Setup und Update erhalten. Abgeschaltet "
+           "sind Online-Update, Live-Frachttarife, OCI-/Shop-Abfragen und Links ins Internet. Outlook (über COM), "
+           "PostgreSQL und Windows selbst sind eigene Programme und davon nicht betroffen. Eine Firewallregel für "
+           "ausgehenden Verkehr ist deshalb nicht nötig; wer zusätzlich absichern will, sperrt für die Programmdateien "
+           "ausgehend alles außer dem Firmennetz. Ab 0.9.612 prüft das Programm auch die Ziele, die nicht über "
+           "seine eigenen Netzfunktionen laufen, vor dem Verbinden: Datenbank-Server (PostgreSQL) sowie Ablage und "
+           "Sicherungsziel als UNC-Pfad müssen im Firmennetz liegen. Ab 0.9.641 (Systemaudit): die Verbindung "
+           "geht an die geprüfte Adresse, der Name wird nicht ein zweites Mal aufgelöst (auch PostgreSQL bekommt "
+           "die Adresse als <i>hostaddr</i>, der Name bleibt für die Zertifikatsprüfung); ein Datenbank-Server, "
+           "dessen Name sich nicht auflösen lässt, wird nicht angesprochen; jede Ordner-Einstellung (gemeinsamer "
+           "Ordner, Update-Ordner, Ablage, ERP-Ordner, KI-Modelle, Auslastung) nimmt nur UNC-Pfade im Firmennetz an, "
+           "auch mit WebDAV-Zusatz (<i>\\\\server@SSL\\…</i>) wird der Rechner geprüft; ein älterer Eintrag nach "
+           "außen wird nicht benutzt. Der STEP-Import-Prozess setzt den Netzschutz ebenfalls. 6to4-Adressen "
+           "(2002::/16) zählen nach ihrer IPv4-Adresse, Teredo (2001::/32) gilt nie als intern.")
+    i.text("<b>Was der Server von selbst tut</b> (ohne Bedienung, alles nur auf diesem Rechner bzw. im Firmennetz, "
+           "nichts geht nach außen): Datenbank und Server-Dienst beim Hochfahren starten (Aufgabenplanung); "
+           "Lebenszeichen mit Systemwerten in die eigene Datenbank schreiben; Anmeldeschutz (Sperre nach "
+           "Fehlversuchen in pg_hba.conf); beim Start fehlende eigene Rechnernamen ins Serverzertifikat ergänzen "
+           "(gleicher Schlüssel, gleiche CA); Sicherung zu den eingetragenen Uhrzeiten mit Aufräumen alter "
+           "Sicherungen (Aufbewahrung siehe Sicherung). Es gibt keine automatischen Updates, keine Downloads und "
+           "keine Meldungen an Dritte: Updates nur über eine .rlupdate-Datei, die ein Verwalter auswählt; Aufträge an "
+           "den Server (Sicherung, Update, Übernahme, Rechnen) stößt immer ein angemeldeter Mitarbeiter an.")
     i.text("Beispiel für die Windows-Firewall (PowerShell als Administrator, Subnetz anpassen):")
     i.code(f"""New-NetFirewallRule -DisplayName "Rohrlaser PostgreSQL" -Direction Inbound -Protocol TCP `
   -LocalPort {sb.PORT} -RemoteAddress {SUBNETZ} -Action Allow -Profile Domain,Private""")
-    i.text(f"Die <b>Serversuche</b> (UDP {sf.SUCH_PORT}, Regel „{sa.SUCHE_REGEL}“) beantwortet der Rechner-Dienst. "
+    i.text(f"Die <b>Serversuche</b> (UDP {sf.SUCH_PORT}, Regel „{sa.SUCHE_REGEL}“) beantwortet der Server-Dienst. "
            "Sie verrät nichts Geheimes: Name, Adressen, Port, Programmversion und das öffentliche Zertifikat der "
            "eigenen Zertifizierungsstelle. Vertraut wird erst nach dem Vergleich des Fingerabdrucks; verbunden wird "
            "immer mit TLS gegen genau dieses Zertifikat. Wer sie nicht will, lässt die Regel weg: dann geht es über "
@@ -553,33 +586,50 @@ def kapitel_netzwerk(i):
            "Firewall-Regel. Liegen Arbeitsplätze in einem anderen VLAN oder kommen sie über VPN, das Netz "
            "freigeben (wirkt sofort, ohne Neustart):")
     i.code(f"%RL% netz --ordner {SERVER_ORDNER} --netz samenet 10.8.0.0/24")
+    i.text("<b>Nur Firmennetz</b> (ab 0.9.612): <i>alle</i>, 0.0.0.0/0 und öffentliche Netze nimmt der Befehl nicht "
+           "an; stehen sie noch in einer alten Einstellung, gibt der Server-Dienst sie nicht frei. Dasselbe gilt für "
+           "die Quelle der Firewall-Regel im Assistenten (<i>Any</i> wird abgewiesen). Netze mit öffentlichen "
+           "Adressen, die zum Firmennetz gehören, trägt die IT in <i>Netz-intern.txt</i> ein. Hat der Server-Rechner "
+           "selbst eine öffentliche Adresse, warnt die Serververwaltung, solange <i>samenet</i> freigegeben ist: dann "
+           "das Firmennetz ausdrücklich eintragen. Die Serversuche (UDP) antwortet nur Absendern im Firmennetz; "
+           "Datenbank-Verbindungen, die Ablage und das zweite Sicherungsziel werden vor dem Verbinden bzw. "
+           "Eintragen geprüft und nur im Firmennetz zugelassen.")
     i.text("Der Verwalter-Login der Datenbank (Superuser) ist aus dem Netz immer gesperrt und nur am Server-Rechner "
            "selbst nutzbar. Prüfen vom Arbeitsplatz aus:")
     i.code(f"Test-NetConnection {SERVERNAME} -Port {sb.PORT}")
     i.abschnitt("Adresse und Namen")
     i.liste(f"<b>Feste IP-Adresse</b> (statisch oder DHCP-Reservierung) und ein <b>DNS-Eintrag</b>, z. B. "
             f"<i>{SERVERNAME}</i>.",
-            "Beide werden beim Einrichten mit <i>--adresse</i> eingetragen und stehen im Zertifikat. Ändern sie sich, "
-            "mit dem Befehl <i>zugang</i> eine neue Zugangsdatei schreiben und an allen Arbeitsplätzen einlesen.",
+            "Beide werden beim Einrichten mit <i>--adresse</i> eingetragen und stehen im Zertifikat. Die Arbeitsplätze "
+            "prüfen den Namen (verify-full): eine neue Adresse mit <i>%RL% zertifikate --ordner … --adresse NAME</i> "
+            "ergänzen (gleicher Schlüssel, die Arbeitsplätze merken nichts). Rechnername und eigene IPv4-Adressen "
+            "ergänzt der Server bei jedem Start selbst. Für eine neue Adresse in der Zugangsdatei den Befehl "
+            "<i>zugang</i> ausführen und sie an den Arbeitsplätzen einlesen.",
             "Netzwerk zum Server: 1 Gbit/s kabelgebunden. WLAN geht; bricht die Verbindung ab, wird ein geöffnetes "
             f"Angebot nach {sm.FRISCH_S} Sekunden für Kollegen frei.")
     i.abschnitt("Zertifikat und Verschlüsselung")
-    i.liste(f"Beim Einrichten erzeugt der Server <b>eine eigene Zertifizierungsstelle und ein Server-Zertifikat, "
-            f"{sb.ZERT_JAHRE} Jahre gültig</b>. Kein Kauf, keine Firmen-PKI, keine Verteilung über den "
-            "Windows-Zertifikatsspeicher nötig.",
+    i.liste(f"Beim Einrichten erzeugt der Server <b>eine eigene Zertifizierungsstelle ({Z.CA_JAHRE} Jahre) und ein "
+            f"Server-Zertifikat ({Z.SERVER_JAHRE} Jahre)</b>, ECDSA P-256, mit dem Zufall des Betriebssystems. Kein "
+            "Kauf, keine Verteilung über den Windows-Zertifikatsspeicher nötig. Gibt es schon Zertifikate (Reparatur, "
+            "Neuinstallation über einen bestehenden Server-Ordner), bleiben sie: Updates, Reparatur und Neustart "
+            "ändern die Serveridentität nie.",
             "Das Zertifikat enthält die Namen und Adressen aus <i>--adresse</i>, dazu immer den eigenen Rechnernamen, "
-            "localhost und 127.0.0.1.",
-            f"Die Arbeitsplätze bekommen nur das CA-Zertifikat, über die Zugangsdatei <i>{sb.ZUGANG_DATEI}</i>. Der "
-            "Schlüssel der Zertifizierungsstelle verlässt den Server-Ordner nie.",
-            "Beim ersten Verbinden vergleicht man den <b>Fingerabdruck</b> mit der Anzeige am Server. Ein fremder "
-            "Rechner, der sich als Server ausgibt, wird danach abgewiesen.",
+            "localhost und 127.0.0.1; beim Start ergänzt der Server seinen Rechnernamen und seine IPv4-Adressen.",
+            f"Die Arbeitsplätze bekommen nur das CA-Zertifikat, über die Zugangsdatei <i>{sb.ZUGANG_DATEI}</i> oder "
+            "die Serversuche. Der Schlüssel der Zertifizierungsstelle verlässt den Server-Ordner nie.",
+            "<b>Vertrauensaufbau</b>: Beim Verbinden gibt der Arbeitsplatz den <b>Server-Code</b> ein (die ersten 12 "
+            "Zeichen des Fingerabdrucks, z. B. A1B-2C3-D4E-5F6; steht am Server, im Einrichtungsprotokoll und in der "
+            "Serververwaltung). Ohne passenden Code wird nicht verbunden, auch nicht über die Serversuche.",
+            "Geprüft wird die Kette <b>und</b> der Name bzw. die Adresse des Servers (sslmode verify-full). Es gibt "
+            "keinen Rückfall auf unverschlüsselt oder ungeprüft.",
+            "Kein mTLS: jeder Mitarbeiter meldet sich mit eigenem Kürzel und Passwort an, einzeln sperrbar.",
             f"Verbindungen nur mit <b>TLS {pg_einstellungen().get('ssl_min_protocol_version', 'TLSv1.2')[4:]} oder "
             "neuer</b>; unverschlüsselte Verbindungen lehnt der Server ab (pg_hba: hostssl, scram-sha-256).",
             "Passwörter liegen am Server nur als Prüfwert (scram-sha-256). Das Passwort des Verwalter-Logins "
             "steht verschlüsselt (Windows-DPAPI) in pg_zugang.json im Server-Ordner.")
     i.abschnitt("Anmeldeschutz und Sitzungen")
     i.liste(f"Nach <b>{sd.FEHL_GRENZE} falschen Passwörtern</b> in {sd.FENSTER_S // 60} Minuten sperrt der "
-            f"Rechner-Dienst das Kürzel, nach {sd.ADRESSE_GRENZE} Fehlversuchen die Absenderadresse: zuerst "
+            f"Server-Dienst das Kürzel, nach {sd.ADRESSE_GRENZE} Fehlversuchen die Absenderadresse: zuerst "
             f"{sd.SPERRE_S} Sekunden, bei Wiederholung doppelt so lange, höchstens {sd.SPERRE_MAX_S // 60} Minuten. "
             "Die Sperre steht vor der Passwortprüfung in pg_hba.conf; auch ein richtiges Passwort wird dann ohne "
             "Hinweis abgewiesen. Die Anmeldung am Server-Rechner selbst wird nie gesperrt.",
@@ -595,13 +645,13 @@ def kapitel_netzwerk(i):
     i.abschnitt("Serververwaltung im Programm")
     i.text("Verwalter sehen im Programm unter <i>Datei → Serververwaltung …</i> dieselben Werte wie <i>%RL% status</i>, "
            "<i>sitzungen</i> und <i>schutz</i>, ohne Anmeldung am Server-Rechner. Grundlage sind die Tabellen, die der "
-           f"Rechner-Dienst alle {sd.LEBENSZEICHEN_S} s schreibt ({sd.ZUSTAND}: Systemwerte, {sd.SCHUTZ}: Sperren, "
+           f"Server-Dienst alle {sd.LEBENSZEICHEN_S} s schreibt ({sd.ZUSTAND}: Systemwerte, {sd.SCHUTZ}: Sperren, "
            f"Serverinfo {sd.SICHERUNGEN_INFO}: Liste der Sicherungen), die Anwesenheit der Arbeitsplätze und das "
            "Serverprotokoll. Reiter: Status, Benutzer, Sitzungen, Anmeldungen, Arbeitsplätze, Protokolle, Sicherungen.")
     i.liste(f"<b>Jetzt sichern</b> legt einen Auftrag in <i>{sd.AUFTRAEGE}</i> an (nur Verwalter; ein offener Auftrag "
-            "wird nicht verdoppelt). Der Rechner-Dienst führt ihn in seiner nächsten Runde mit <i>sichern</i> samt "
+            "wird nicht verdoppelt). Der Server-Dienst führt ihn in seiner nächsten Runde mit <i>sichern</i> samt "
             "Rücksicherungsprobe aus und trägt das Ergebnis ein; misslingt die Probe, steht der Auftrag auf "
-            "<i>fehler</i>. Läuft der Rechner-Dienst nicht, bleibt der Auftrag offen: dann warnt der Status oben.",
+            "<i>fehler</i>. Läuft der Server-Dienst nicht, bleibt der Auftrag offen: dann warnt der Status oben.",
             "Warnungen im Kopf: Server-Dienst meldet sich nicht (länger als drei Runden), unter 10 % freier Platz, "
             "über 90 % Arbeitsspeicher, Sicherung zu alt oder Probe misslungen, Ablage nicht erreichbar.",
             "Arbeitsplätze: Deaktivieren nutzt die Arbeitsplatzsperre des Zugangssystems (gilt für alle PCs), "
@@ -610,7 +660,7 @@ def kapitel_netzwerk(i):
             "Konflikte, Temporärdateien) und wartende Sperren bzw. Abfragen über 5 s im Augenblick des Öffnens.")
     i.abschnitt("Rollen und Rechte")
     i.tabelle(["Ebene", "Wer", "Was"], [
-        ["Windows", "Dienstkonto", "führt Server, Rechner-Dienst und Sicherung aus; Eigentümer des Server-Ordners"],
+        ["Windows", "Dienstkonto", "führt Server, Server-Dienst und Sicherung aus; Eigentümer des Server-Ordners"],
         ["Windows", "IT-Admins", "Zugriff auf Server-Ordner und Sicherung"],
         ["Windows", f"Gruppe {GRUPPE}", "nur die Freigabe Ablage"],
         ["Programm", "verwalter", "Mitarbeiter anlegen/sperren, Programmversion des Servers heben, Ablage eintragen"],
@@ -633,18 +683,26 @@ def kapitel_netzwerk(i):
            "greifen also auch bei <i>session_replication_role = replica</i>. Der Ereignis-Trigger "
            f"<i>{srt.FUNKTION_DDL}</i> lehnt jede Strukturänderung (Tabellen, Trigger, Funktionen ändern oder löschen) "
            f"von Logins <i>{sb.LOGIN_PRAEFIX}…</i> ab, die nicht {sb.ROLLE_VERWALTER} sind; die Datenpflege macht "
-           "ohnehin ein Verwalter. Der Superuser liest und schreibt nie in den Programmdaten: Rechner-Dienst, "
+           "ohnehin ein Verwalter. Der Superuser liest und schreibt nie in den Programmdaten: Server-Dienst, "
            f"Sicherung, Übernahme und Befehle wie <i>status</i> oder <i>ablage</i> arbeiten als <i>{sb.ROLLE_APP}</i>, "
            "der Superuser nur für Rollen, Rechte und Datenbanken. Das Abmelden von Mitarbeitern (Funktion "
            "<i>rl_sitzung_beenden</i>) gehört der Rolle <i>rohrlaser_dienst</i> (ohne Anmeldung, kein Superuser, "
-           "darf nur Verbindungen trennen und Abmeldungen eintragen). Rechenaufträge führt der Dienst nur mit erlaubten "
-           "Angaben und Dateien aus der Ablage aus; Übernahmen nur, wenn der Auftrag vom Login eines Verwalters stammt "
+           "darf nur Verbindungen trennen und Abmeldungen eintragen). Rechenaufträge nimmt der Dienst gar nicht an (die "
+           "Auftragstabelle lässt nur Server-Update und Übernahme zu); Dateien nur aus der Ablage, und nur, wenn der Auftrag vom Login eines Verwalters stammt "
            "(Spalte <i>login</i>, setzt die Datenbank).")
-    i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Rechner-Dienst prüft "
+    i.text(f"<b>Systemtabellen und Protokolle</b> (Systemaudit 03.12.2026): Die Trigger <i>rl_system</i> "
+           f"(Funktion <i>{srt.FUNKTION_SYSTEM}</i>, ALWAYS) lassen Logins <i>{sb.LOGIN_PRAEFIX}…</i> ohne "
+           f"{sb.ROLLE_VERWALTER} in <i>server_info</i> (Pflichtversion, Schema, Ablage) gar nicht schreiben; im "
+           "Nummernregister <i>server_nummern</i>, im Serverprotokoll und im Sicherheitsprotokoll <i>zg_protokoll</i> "
+           "nur neue Zeilen anfügen (im Sicherheitsprotokoll zusätzlich die ältesten Zeilen über 200.000 aufräumen). "
+           "Ändern, Löschen und Leeren lehnt der Server mit „Keine Berechtigung am Server“ ab, auch über eine eigene "
+           "Verbindung am Programm vorbei. Angebote und Positionen bearbeiten Mitarbeiter weiter wie im Programm. Der "
+           "Schutz wird bei der Datenpflege der nächsten Version eingerichtet.")
+    i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Server-Dienst prüft "
            f"signierte Anmeldeanfragen im Ordner <i>{zs.ORDNER}</i> der Ablage (Entwickler-Ausweis mit dem "
            f"Lizenzschlüssel geprüft, nur für diesen Server, 2 Minuten gültig) und vergibt dem Login "
            f"<i>{sb.login_name(zs.KUERZEL)}</i> ein zufälliges Passwort mit VALID UNTIL +{zs.GUELTIG_H} h. Die "
-           "Antwort ist nur für den anfragenden Arbeitsplatz lesbar (X25519, AES-GCM). Voraussetzung: Rechner-"
+           "Antwort ist nur für den anfragenden Arbeitsplatz lesbar (X25519, AES-GCM). Voraussetzung: Server-"
            "Dienst läuft, Ablage ist vom Arbeitsplatz erreichbar. Jede Freigabe steht im Protokoll des Dienstes.")
 
 
@@ -689,13 +747,13 @@ def kapitel_einrichtung(i):
             "gespeichert, Server und Sicherung laufen aber nur, solange das Konto angemeldet ist (Start bei der "
             "Anmeldung statt beim Hochfahren). Für einen echten Server nicht verwenden.",
             "Gleich nach dem Anlegen legt der Assistent die <b>Programmdaten</b> an, genau wie der erste Start des "
-            "Programms als Administrator (Tabellen, Grunddaten, Server-Tabellen für Rechner-Dienst und Anwesenheit). "
+            "Programms als Administrator (Tabellen, Grunddaten, Server-Tabellen für Server-Dienst und Anwesenheit). "
             "Schon vorhandene Programmdaten bleiben unverändert.",
             "Als Adressen schlägt der Assistent den Windows-Rechnernamen (COMPUTERNAME) und die IP vor. Der "
             "Funktionstest prüft, ob sich jede eingetragene Adresse auflösen lässt: eine nicht auflösbare ist eine "
             "Warnung (aus der Zugangsdatei nehmen oder im DNS eintragen), keine einzige ein Fehler.",
             "Der letzte Schritt <b>Zustand prüfen</b> verlangt ein frisches Lebenszeichen des Server-Dienstes. Fehlt "
-            "es, startet der Assistent die Aufgabe <i>Rohrlaser-Server Rechner</i> und wartet bis zu zwei Minuten; "
+            "es, startet der Assistent die Aufgabe <i>Rohrlaser-Server Dienst</i> und wartet bis zu zwei Minuten; "
             "kommt keins, ist der Schritt ein Fehler (Aufgabe und fehler.log prüfen, dann Wiederholen).",
             "Vorletzter Schritt ist ein <b>Funktionstest</b> wie von einem Arbeitsplatz: Anmeldung des Administrators "
             "mit TLS und Prüfung des Zertifikats, Schreiben und Lesen (mit Umlauten), Antwort auf die Serversuche. "
@@ -733,14 +791,37 @@ def kapitel_einrichtung(i):
            f"  --adresse {SERVERNAME} {SERVER_IP}")
     i.text("Das Passwort des ersten Administrators wird abgefragt. Es entstehen Datenbank, Zertifikate, Rollen und "
            f"die Zugangsdatei <i>{SERVER_ORDNER}\\{sb.ZUGANG_DATEI}</i>.")
-    i.hinweis("<b>Fingerabdruck notieren</b> (wird angezeigt) und in der IT-Dokumentation ablegen. Die Arbeitsplätze "
-              "vergleichen ihn beim ersten Verbinden.")
+    i.hinweis("<b>Fingerabdruck und Server-Code notieren</b> (werden angezeigt) und in der IT-Dokumentation ablegen. "
+              "Die Arbeitsplätze geben den Server-Code beim Verbinden ein. Gleich danach das Sicherungskennwort "
+              "setzen (Abschnitt Zertifikate, Sicherung).")
     i.abschnitt("Ablage freigeben und eintragen")
     i.text("Freigabe wie in 3.3 anlegen, dann den Pfad eintragen, unter dem die Arbeitsplätze sie erreichen:")
     i.code(f"%RL% ablage --ordner {SERVER_ORDNER} --pfad {FREIGABE}")
+    i.abschnitt("Anfrage-Akten in der Datenbank (ab 0.9.615)")
+    i.text("Im Serverbetrieb mit eingetragener Ablage führt das Programm Status und Verlauf der Anfragen in der "
+           "Datenbank am Server (Tabellen anfrage_akten, anfrage_ereignisse, anfrage_schluessel, anfrage_sperren, "
+           "anfrage_info); die Dateien (Mails, STEP, PDF) bleiben in der Ablage unter <i>Anfragen_Akten</i>. Die "
+           "Tabellen legt die Datenpflege des Verwalters beim Anheben auf diese Version an. Danach übernimmt der "
+           "erste Arbeitsplatz mit dieser Version übernimmt die vorhandenen Aktenordner einmal (Sperre in der "
+           "Datenbank, nur ein Platz), prüft danach jede Akte und lässt die Ordner unverändert liegen. Weicht die "
+           "Prüfung ab, bleibt alles bei den Ordnern und das Protokoll nennt die Akten. Die Datenbank-Sicherung "
+           "enthält damit auch die Anfragen. Die Betriebsart ohne Server (Datenbank je PC) bleibt bei den Ordnern.")
+    i.code(f"%RL% anfragen --ordner {SERVER_ORDNER}\n%RL% anfragen --ordner {SERVER_ORDNER} --rueckweg")
+    i.text("Ohne Zusatz zeigt der Befehl den Stand der Übernahme. <i>--rueckweg</i> schreibt Kopf und Verlauf aus "
+           "der Datenbank in die Aktenordner zurück (nur Fehlendes, wiederholbar); danach arbeiten alle "
+           "Arbeitsplätze wieder mit den Ordnern. Vorher alle Arbeitsplätze schließen.")
+    i.abschnitt("Abgebrochenes Anlegen einer Anfrage (Ordner _eingang)")
+    i.text("Eine neue Anfrage entsteht zuerst unter <i>Anfragen_Akten\\_eingang\\&lt;Kennung&gt;</i>; die Datei "
+           "<i>ziel.json</i> darin nennt die Anfrage-Nummer. Bricht das Anlegen ab (Absturz, Netz weg), stellt der "
+           "nächste Abruf eines Arbeitsplatzes die Akte daraus fertig und entfernt den Ordner erst, wenn jede Datei "
+           "mit Prüfsumme in der Akte liegt. Ein Ordner, der nie einer Anfrage zugeordnet wurde, wird nach einer "
+           "Stunde nach <i>_eingang_rest</i> verschoben (mit <i>grund.txt</i>), nicht gelöscht; die Mail wird beim "
+           "nächsten Abruf neu angelegt. Liegt in einem Ordner eine <i>diagnose.txt</i>, waren die Angaben "
+           "widersprüchlich oder beschädigt: das Programm fasst ihn nicht mehr an, das Protokoll nennt ihn. Dann "
+           "die Dateien von Hand prüfen und den Ordner erst danach entfernen.")
     i.abschnitt("Automatischen Start und Sicherung einrichten")
     i.code(f"%RL% aufgaben --ordner {SERVER_ORDNER} --uhrzeit {ss.UHRZEITEN}")
-    i.text("Trägt drei Aufgaben in die Windows-Aufgabenplanung ein: Server beim Hochfahren starten, Rechner-Dienst "
+    i.text("Trägt drei Aufgaben in die Windows-Aufgabenplanung ein: Server beim Hochfahren starten, Server-Dienst "
            f"beim Hochfahren starten, sichern um {_zeiten()} Uhr. War der Server zur Sicherungszeit aus, holt "
            "Windows die Sicherung nach, sobald er wieder läuft; ein Fehlstart wird bis zu dreimal (alle 15 Minuten) "
            "wiederholt. Sie laufen unter dem Konto, das den Server eingerichtet hat, "
@@ -788,7 +869,7 @@ def kapitel_arbeitsplaetze(i):
            "auf den Server übertragen …</i>. Kein Export, kein Kopieren, keine Eingabeaufforderung. Das Programm "
            "startet die bisherige lokale Datenbank dieses PCs (Ordner <i>Daten\\pg</i>, unverändert seit dem "
            "Verbinden), schreibt eine Übertragungsdatei mit Prüfsumme in die Ablage am Server "
-           f"(<i>{su_eingang}</i>) und gibt sie dem Rechner-Dienst. Der Server sichert zuerst seinen Stand "
+           f"(<i>{su_eingang}</i>) und gibt sie dem Server-Dienst. Der Server sichert zuerst seinen Stand "
            "(<i>Sicherung</i> im Server-Ordner, Rückweg) und übernimmt dann:")
     i.liste("<b>Server noch ohne Angebote</b>: alles (Angebote, Positionen, Kunden, Stammdaten, Einstellungen, "
             "Aufträge) in einer Transaktion, danach Tabelle für Tabelle verglichen; bei einer Abweichung kommt der "
@@ -801,7 +882,7 @@ def kapitel_arbeitsplaetze(i):
             "Serverbetrieb an und ändern nie die anderer Plätze.",
             "Fortschritt je Angebot im Fenster; Abbrechen geht, solange der Server noch nicht angefangen hat. Am "
             "Ende ein Bericht (neu, ersetzt, gleich, nicht übernommen, Sicherung). Voraussetzung: Ablage am Server "
-            "erreichbar und Aufgabe <i>Rohrlaser-Server Rechner</i> läuft.")
+            "erreichbar und Aufgabe <i>Rohrlaser-Server Dienst</i> läuft.")
     i.abschnitt("Daten übernehmen von Hand (einmal beim Umstieg)")
     i.liste("Am Haupt-PC ein letztes Mal abgleichen und unter <i>Datei → Daten exportieren …</i> eine Export-Datei "
             "schreiben (oder eine Sicherung .db nehmen).",
@@ -819,19 +900,44 @@ def kapitel_arbeitsplaetze(i):
            "Angebote von Kollegen werden deren Angebote (Bearbeiter = Kürzel).")
     i.abschnitt("Arbeitsplatz verbinden")
     i.liste("Im Programm <i>Datei → Datenbank … → Mit dem Server verbinden …</i>: <b>Im Netz suchen</b> (der "
-            "Rechner-Dienst antwortet) oder die Adresse eingeben und <b>Prüfen</b>. Antwortet nichts, sagt der "
+            "Server-Dienst antwortet) oder die Adresse eingeben und <b>Prüfen</b>. Antwortet nichts, sagt der "
             "Assistent, ob wenigstens der Datenbank-Port erreichbar ist; dann die Zugangsdatei nehmen: "
             f"<i>{sb.ZUGANG_DATEI}</i> (Adresse, Port und CA-Zertifikat, kein Passwort) an den Arbeitsplatz geben "
             "und <i>Zugangsdatei wählen …</i>.",
             "Der Assistent zeigt die Programmversion des Servers: weicht sie ab, erst das Programm aktualisieren.",
             "<b>Name dieses PCs</b> vergeben (Vorgabe Rechnername); er erscheint in der Serververwaltung.",
-            "<b>Fingerabdruck mit dem notierten Wert vergleichen.</b> Stimmt er nicht, abbrechen.",
+            "<b>Server-Code eingeben</b> (notiert beim Einrichten). Passt er nicht, verbindet das Programm nicht: "
+            "dann abbrechen und die IT fragen.",
             "Mit Kürzel und Passwort anmelden (vorher ein Verbindungstest zum Datenbank-Port), Programm neu starten.",
             "Erreicht der Arbeitsplatz die Ablage unter einem anderen Pfad (Laufwerksbuchstabe), unter "
             "<i>Einstellungen → Mein Arbeitsplatz am Server</i> eintragen.", nummeriert=True)
-    i.text("Ist der Server nicht erreichbar, bietet das Programm <i>Noch einmal</i>, <i>Lokal arbeiten (eigene Daten "
-           "dieses PCs)</i> oder <i>Beenden</i>. <i>Zurück zur lokalen Datenbank …</i> stellt die alte Betriebsart "
-           "wieder her.")
+    i.text("Ist der Server nicht erreichbar, bietet das Programm <i>Noch einmal</i>, <i>Im Notbetrieb arbeiten</i> "
+           "oder <i>Beenden</i>. <i>Zurück zur lokalen Datenbank …</i> (Datei → Datenbank, mit Rückfrage) stellt die "
+           "alte Betriebsart wieder her.")
+    i.abschnitt("Notbetrieb bei Server- oder Netzausfall (Plan B)")
+    i.liste(
+        "<b>Spiegel</b>: jeder Arbeitsplatz holt im Hintergrund mit <i>pg_dump</i> ein Abbild der Serverdatenbank "
+        "(eigener Login des Mitarbeiters, TLS verify-full, nur lesend) nach <i>Daten\\Notbetrieb\\Spiegel</i>; die "
+        "letzten 2 bleiben, jeder mit SHA-256 und Angaben (.json). Abstand: Einstellung <i>notbetrieb_spiegel_std</i> "
+        "(Vorgabe 2 Stunden, 0 = aus). Last am Server: ein Lesevorgang je Arbeitsplatz und Abstand; bei vielen "
+        "Plätzen und großer Datenbank den Abstand erhöhen.",
+        "<b>Ordnerprüfung mit Zeitlimit</b>: ob gemeinsamer Ordner oder Ablage erreichbar sind, prüft ein Hilfsfaden "
+        "höchstens 3 s lang; antwortet die Freigabe nicht, gilt sie als nicht erreichbar. Prüfen mehrere Abläufe "
+        "denselben Ordner gleichzeitig, warten sie auf dieselbe Prüfung (seit 0.9.617; vorher meldete der zweite "
+        "fälschlich „nicht erreichbar“, z. B. beim Vergeben von Angebotsnummern).",
+        "<b>Offline-Anmeldung</b>: nach jeder Server-Anmeldung ein scrypt-Prüfwert in "
+        "<i>Daten\\Notbetrieb\\anmeldung.json</i> (Windows-DPAPI, an den PC gebunden), gültig <b>14 Tage</b> "
+        "(Patrick 02.12.2026). Am Server gesperrte Benutzer verlieren die Offline-Anmeldung bei ihrem nächsten "
+        "Anmeldeversuch am Server; ganz sicher sperrt man einen Benutzer offline, indem man die Datei am PC löscht.",
+        "<b>Notbetriebs-Datenbank</b>: eingebettetes PostgreSQL in <i>Daten\\Notbetrieb\\pg</i> (wie die lokale "
+        "Betriebsart, nur 127.0.0.1), entsteht aus dem Spiegel per <i>pg_restore</i>; nimmt keine Verbindung nach außen "
+        "auf. Zustand und Basis (Fingerabdruck je Angebot) in <i>notbetrieb.json</i>.",
+        "<b>Rückübertragung</b>: über die normale Verbindung des angemeldeten Mitarbeiters (Schreibrecht), je Angebot "
+        "mit Prüfung gegen den Stand des Spiegels; Konflikte nie automatisch, beide Fassungen als Datei in "
+        "<i>Konflikte</i>; Serverprotokoll-Eintrag <i>notbetrieb</i>. Danach wandert alles nach <i>Erledigt</i>.",
+        "<b>Grenzen</b>: Stammdaten/Einstellungen aus dem Notbetrieb werden nicht übertragen (gemeldet), offline "
+        "gelöschte Angebote nicht gelöscht, Dateien (PDF/Akte) bleiben lokal. Die Lizenz ist eine signierte Datei und "
+        "braucht ohnehin keinen Server.")
     i.abschnitt("Was die Mitarbeiter merken")
     i.tabelle(["Thema", "Verhalten"], [
         ["Anmelden", "Kürzel und Passwort beim Start; die Prüfung macht der Server."],
@@ -841,8 +947,8 @@ def kapitel_arbeitsplaetze(i):
         ["Live", f"Änderungen von Kollegen erscheinen innerhalb von Sekunden; Arbeitsplätze melden sich alle "
                  f"{sm.PULS_S} Sekunden."],
         ["Nummern", "Angebots-, AB-, Auftrags- und Rahmenauftragsnummern vergibt der Server, nie doppelt."],
-        ["Lange Rechnungen", f"Große STEP-Importe rechnet der Rechner-Dienst; startet er nicht binnen "
-                             f"{sr.WARTEN_START_S} Sekunden, rechnet der Arbeitsplatz selbst."],
+        ["Rechnen", "Jeder Arbeitsplatz misst und kalkuliert selbst; Serverausfall bricht keine laufende Messung "
+                    "ab. Der Server speichert nur die Ergebnisse."],
     ], [22, 78])
 
 
@@ -860,8 +966,8 @@ def kapitel_sicherung(i):
         ["Server zur Sicherungszeit aus", "Aufgabenplanung holt die Sicherung nach; Warnung nach "
                                           f"{ss.WARNEN_H} Stunden"],
         ["Platte/VM defekt, Trojaner am Server", "zweites Ziel mit SHA-256-Prüfung; dort am besten Snapshots"],
-        ["Neuer Server-Rechner", "zurueckholen --mit-zertifikat: Daten, Zugänge, Ablage und Zertifikat; alte "
-                                 "Zugangsdatei gilt weiter"],
+        ["Neuer Server-Rechner", "zurueckholen --mit-zertifikat (fragt das Sicherungskennwort): Daten, Zugänge, "
+                                 "Ablage und Zertifikat; alte Zugangsdatei gilt weiter"],
         ["Fehler bleibt unbemerkt", "Windows-Ereignisprotokoll (Quelle Rohrlaser-Server), Warnung an die Verwalter "
                                     "im Programm"],
         ["Datenverlust zwischen zwei Sicherungen", "zwei Sicherungen am Tag: höchstens ein halber Arbeitstag"],
@@ -869,9 +975,13 @@ def kapitel_sicherung(i):
     i.abschnitt("Was die Programmsicherung macht")
     i.liste(f"Sicherung mit festem Stand nach <i>{SERVER_ORDNER}\\{ss.ORDNER}</i>: Datenbank (<i>{ss.ENDUNG}</i>), "
             f"Zugänge (<i>.rollen.sql</i>), Prüfwerte (<i>.json</i>), Server-Einstellungen (<i>{ss.KONFIG}</i>: "
-            "Zertifikate, Zugangsdatei) und die Liste der Ablage-Dateien.",
+            "öffentliche Zertifikate, Zugangsdatei und die privaten Schlüssel <b>nur verschlüsselt</b> mit dem "
+            f"Sicherungskennwort in <i>{Z.GEHEIM_DATEI}</i>, scrypt + AES-256-GCM) und die Liste der Ablage-Dateien. "
+            "Ohne Sicherungskennwort fehlen die privaten Schlüssel; die Sicherung meldet das. Ab 0.9.639 stehen mit "
+            "Sicherungskennwort auch die Zugänge (Prüfwerte der Passwörter) nur verschlüsselt da (<i>.rollen.geheim</i> "
+            "statt <i>.rollen.sql</i>), auch auf dem zweiten Ziel.",
             "Die Ablage wird nach <i>Sicherung\\Dokumente</i> gespiegelt (nur Geänderte werden kopiert, ältere und "
-            "gelöschte Stände bleiben 60 Tage). Die Zwischenspeicher des Rechner-Dienstes bleiben außen vor.",
+            "gelöschte Stände bleiben 60 Tage). Alte Ordner STEP-Cache und _Rechnen (bis 0.9.612) bleiben außen vor.",
             "Gleich danach: Einspielen in eine Probe-Datenbank und Zeile-für-Zeile-Vergleich. Nur dann gilt die "
             "Sicherung als gut.",
             f"Aufbewahrung: die {ss.BEHALTEN} neuesten täglichen Stände (<i>--behalten N</i>), dazu je Woche "
@@ -886,7 +996,9 @@ def kapitel_sicherung(i):
     i.code(f"%RL% sicherungsziel --ordner {SERVER_ORDNER} --pfad {NAS}")
     i.liste("Nach jeder guten Sicherung kopiert der Server Abbild und Begleitdateien dorthin und prüft jede Datei per "
             "SHA-256. Die Ablage wird dort ein zweites Mal gespiegelt. Alte Stände werden dort wie am Server "
-            "aufgeräumt.",
+            "aufgeräumt. Liegt das zweite Ziel auf demselben Datenträger wie der Server-Ordner, weist der Befehl darauf "
+            "hin (schützt nicht vor einem Plattenschaden). Das Datenbank-Abbild selbst ist dort nicht verschlüsselt: "
+            "Zugriff auf die NAS-Freigabe nur für Administratoren und das Dienstkonto.",
             "Schlägt die Kopie fehl (NAS aus, voll, keine Rechte), bleibt die Sicherung am Server gut. Der Befehl "
             "endet aber mit Fehler, das Ereignisprotokoll bekommt ID 201 und die Verwalter eine Warnung.",
             "Zusätzliche Sicherung der VM oder des NAS (Band, Cloud-Backup der IT) bleibt sinnvoll, ist aber nicht "
@@ -900,7 +1012,9 @@ def kapitel_sicherung(i):
            "erst danach getauscht. Die Arbeitsplätze verbinden sich von selbst neu; die bisherige Datenbank bleibt "
            "bis zum nächsten Zurückholen erhalten. Die Ablage kommt mit zurück: fehlende Dateien zurück, "
            "abweichende ersetzt (der abweichende Stand liegt danach in <i>_vor_Wiederherstellung</i>), später "
-           "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert.")
+           "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert. Vor der ersten Änderung prüft der "
+           "Befehl, dass Abbild und Zugänge lesbar sind; scheitert das Einspielen danach, werden eben angelegte "
+           "Zugänge wieder entfernt (ab 0.9.639).")
     i.abschnitt("Notfall: Server-Rechner defekt")
     i.liste("Neue VM nach Abschnitt 2 bis 4 vorbereiten, <b>mit gleicher IP und gleichem DNS-Namen</b>.",
             "Programm in derselben Version ablegen und <i>einrichten</i> wie in 5.4, oder mit dem Server-Setup (5.1).",
@@ -911,8 +1025,11 @@ def kapitel_sicherung(i):
             "<i>zugang</i> eine neue Zugangsdatei schreiben und überall einlesen.",
             nummeriert=True)
     i.code(f"%RL% zurueckholen --ordner {SERVER_ORDNER} --datei {NAS}\\server_….pgdump --mit-zertifikat")
-    i.text("Während der Server ausfällt, können Mitarbeiter mit <i>Lokal arbeiten</i> auf ihren alten lokalen "
-           "Datenstand zugreifen. Diese Änderungen kommen nicht automatisch in den Server zurück.")
+    i.text("Während der Server ausfällt, arbeiten die Mitarbeiter im <i>Notbetrieb</i> mit dem letzten Spiegel "
+           "ihres PCs weiter (Offline-Anmeldung 14 Tage). Ist der Server zurück, überträgt jeder seine Änderungen mit "
+           "Konfliktprüfung (Kapitel Arbeitsplätze, Abschnitt Notbetrieb). Wurde der Server aus einer älteren "
+           "Sicherung zurückgeholt, erscheinen am Server neuere Notbetriebs-Angebote als neu bzw. ersetzen nur "
+           "unveränderte; nichts wird still überschrieben.")
 
 
 def kapitel_betrieb(i):
@@ -921,39 +1038,55 @@ def kapitel_betrieb(i):
            "anderer Version öffnet nur zum Ansehen, bei geändertem Datenbankaufbau gar nicht. Updates laufen deshalb "
            "immer in dieser Reihenfolge:")
     i.abschnitt("Server vom Arbeitsplatz aus aktualisieren (ab 0.9.576, empfohlen)")
-    i.text("Ein Verwalter (oder der Entwickler mit Ausweis) aktualisiert den Server ohne Fernzugriff auf den "
-           "Server-Rechner: <i>Datei → Serververwaltung … → Status → Server aktualisieren …</i>. Der Rechner-Dienst "
-           "am Server holt das <b>Online-Update</b> selbst (dieselbe signierte Dateiliste wie das Update-Center), "
-           "prüft Signatur und Prüfsummen, lehnt ältere Stände ab und nimmt den Auftrag nur von einem Login mit "
-           "Verwalterrecht an (die Datenbank trägt den Login selbst ein). Dann:")
+    i.text("Ein Verwalter aktualisiert den Server ohne Fernzugriff auf den Server-Rechner: <i>Datei → "
+           "Serververwaltung … → Status → Server aktualisieren …</i> und die Update-Datei "
+           "<i>Rohrlaser-Update.rlupdate</i> wählen (USB-Stick, Netzlaufwerk). Der Arbeitsplatz prüft die Datei, "
+           "zeigt Version, Signatur, Herausgeber, Erstellungsdatum, Komponente und Update-ID und legt sie mit "
+           "SHA-256 in die Ablage am Server (<i>_Update</i>). Der Server-Dienst prüft alles am Server selbst noch "
+           "einmal: Ablagepfad (nur <i>_Update\\*.rlupdate</i>, keine Verknüpfung, kein ..), SHA-256, Signatur, "
+           "Produkt und Komponente, Pfade und Größen; er lehnt ältere Stände ab und nimmt den Auftrag nur von einem "
+           "Login mit Verwalterrecht an (die Datenbank trägt den Login selbst ein). <b>Der Server lädt nichts aus dem "
+           "Internet</b>; alte Aufträge der Art <i>online</i> lehnt er ab. Zwei Updates gleichzeitig verhindert eine "
+           "Sperre (<i>_update\\server_update.sperre</i>, eine verwaiste Sperre gilt nach 6 Stunden als frei) und der "
+           "offene Auftrag in der Datenbank. Dann:")
     i.liste("Pflichtsicherung mit Rücksicherungsprobe (Anlass <i>vor-update</i>).",
-            "Pakete laden: der Arbeitsplatz zeigt geladene und gesamte MB (ab 0.9.597); Lebenszeichen und "
-            "Anmeldeschutz des Dienstes laufen dabei weiter.",
+            "Pakete aus der Update-Datei auspacken und prüfen; Lebenszeichen und Anmeldeschutz des Dienstes laufen "
+            "dabei weiter.",
             "Jede Programmdatei, die von der neuen Version abweicht, wird getauscht, egal wie viele Versionen "
             "dazwischen liegen; die alten Dateien bleiben bis zum nächsten Update in <i>_update\\alt</i>, bei einem "
-            "Fehler kommt alles zurück.",
-            "<i>_update\\Neustart.cmd</i> startet nach 5 Sekunden die Aufgabe <i>Rohrlaser-Server Rechner</i> neu, "
+            "Fehler kommt alles zurück. Seit 0.9.613 räumt das Update auch Reste gelöschter Programm-Module weg (z. B. "
+            "nach einem von Hand über den alten Ordner entpackten Stand); sie führen nie in den Lesemodus.",
+            "<i>_update\\Neustart.cmd</i> startet nach 5 Sekunden die Aufgabe <i>Rohrlaser-Server Dienst</i> neu, "
             "bei geänderten PostgreSQL-Dateien vorher den Dienst <i>Rohrlaser-Datenbank</i>. Verbundene "
             "Arbeitsplätze verlieren dabei kurz die Verbindung.",
             "Der Arbeitsplatz wartet, bis sich der Server mit der neuen Version meldet. Die Datenbank hebt danach "
             "wie unten ein Verwalter beim Start der neuen Version.", nummeriert=True)
-    i.text("<b>Entwicklermodus</b> (nur mit Entwickler-Ausweis): zusätzlich <i>Update-Datei bei GitHub holen</i> "
-           "(öffnet den Download der <i>Rohrlaser-Update.rlupdate</i> im Browser) und <i>Update-Datei wählen …</i>. Der "
-           "Arbeitsplatz legt die Datei mit Prüfsumme in die Ablage am Server (<i>_Update</i>); der Server prüft sie "
-           "genauso. Grenze: Änderungen am Setup selbst (Aufgaben, Verknüpfungen, Dienst) brauchen weiter das "
-           "Server-Setup. Voraussetzung: Server mindestens 0.9.576 (das erste Mal mit dem Setup).")
-    i.abschnitt("Programm-Update am Server-Rechner (von Hand)")
+    i.text("Jeder Versuch steht im Serverprotokoll (Art <i>update</i>) mit Update-ID, Version vorher und nachher, "
+           "SHA-256, Signatur, Benutzer und Ergebnis, bei einem Fehler mit <i>alte Dateien zurückgestellt</i>. "
+           "Grenze: Änderungen am Setup selbst (Aufgaben, Verknüpfungen, Dienst) brauchen weiter das Server-Setup. "
+           "Voraussetzung: Server mindestens 0.9.576 (das erste Mal mit dem Setup).")
+    i.abschnitt("Update direkt am Server-Rechner (USB-Stick, ohne Arbeitsplatz)")
+    i.text("Derselbe Prüf- und Installationsweg wie oben, als Befehl am Server-Rechner (Eingabeaufforderung als "
+           "Benutzer mit Schreibrecht im Server-Programmordner):")
+    i.code(f"%RL% update --ordner {SERVER_ORDNER} --datei E:\\Rohrlaser-Update.rlupdate")
+    i.liste("Prüft die Datei (Endung, Aufbau, Signatur, Komponente, Prüfsummen), sichert mit Probe, tauscht unter "
+            "der Sperre, stellt bei einem Fehler alles zurück und startet Dienst bzw. Aufgabe über "
+            "<i>_update\\Neustart.cmd</i> neu.",
+            "Die Ausgabe nennt Version vorher und nachher, Update-ID, Sicherung und Ergebnis; dasselbe steht im "
+            "Serverprotokoll (<i>lokal am Server</i>).",
+            "Läuft schon ein Update, bricht der Befehl mit einer Meldung ab und ändert nichts.")
+    i.abschnitt("Programm-Update am Server-Rechner (Setup)")
     i.liste(f"<i>%RL% sichern --ordner {SERVER_ORDNER} --anlass vor_Update</i> (oder der Assistent mit der Art "
             "<i>Update</i>, er sichert selbst).",
-            "Rechner-Dienst beenden (Aufgabenplanung), Programm am Server-Rechner aktualisieren.",
+            "Server-Dienst beenden (Aufgabenplanung), Programm am Server-Rechner aktualisieren.",
             "An einem <b>Verwalter-Arbeitsplatz</b> die neue Version starten: das Programm fragt <i>Server "
             "umstellen</i> und hebt die Pflichtversion.",
-            "Rechner-Dienst am Server neu starten.",
+            "Server-Dienst am Server neu starten.",
             "Alle Arbeitsplätze aktualisieren.", nummeriert=True)
     i.abschnitt("Pflichtsicherung, Protokoll und Rückweg")
     i.liste(f"<b>Nie ohne Sicherung</b>: bevor das Programm die Datenbank hebt, muss eine gute Sicherung mit "
             f"Rücksicherungsprobe da sein, die höchstens {su.FRISCH_MIN} Minuten alt ist. Sonst beauftragt es den "
-            f"Rechner-Dienst (Anlass <i>{su.ANLASS}</i>) und wartet bis zu {su.WARTEN_S // 60} Minuten. Ohne gute "
+            f"Server-Dienst (Anlass <i>{su.ANLASS}</i>) und wartet bis zu {su.WARTEN_S // 60} Minuten. Ohne gute "
             "Sicherung wird nicht gehoben: der Server bleibt auf der alten Version, die Meldung nennt den Befehl für "
             "die Sicherung von Hand.",
             "Nur Verwalter heben. Mitarbeiter mit neuerer Version arbeiten bis dahin nur zum Ansehen.",
@@ -967,14 +1100,27 @@ def kapitel_betrieb(i):
             "PFAD</i>. Danach die Arbeitsplätze im Update-Center auf die vorige Version zurückstellen.",
             "Arbeit, die nach dem Update gespeichert wurde, ist nach dem Rückweg nur noch in der Sicherung "
             "<i>vor-rollback</i>. Deshalb den Rückweg gleich entscheiden, nicht erst nach Tagen.")
-    i.text("<b>Woher kommt das Update?</b> Ohne Internet über eine Update-Datei (<i>.rlupdate</i>, z. B. per USB) oder "
-           "einen Netzwerkordner im Firmennetz (Update-Center). Jede Datei ist signiert und wird vor dem Einspielen "
-           "geprüft (Signatur und SHA-256); ein Rückschritt auf eine ältere Version ist nicht möglich. Online-Update "
-           "nur, wenn Port 443 zu GitHub freigegeben ist (Abschnitt 4.1). Gesperrte Lizenzen erfährt ein Rechner nur "
-           "bei der Update-Suche.")
+    i.text("<b>Woher kommt das Update?</b> Nur über eine Update-Datei (<i>.rlupdate</i>, z. B. per USB) oder einen "
+           "Update-Ordner im Firmennetz (die ausgepackte Datei, Update-Center). Das Programm sucht nie selbst im "
+           "Internet. Jede Datei ist signiert und wird vor dem Einspielen geprüft (Signatur, Produkt, Komponente, "
+           "SHA-256); ein Rückschritt auf eine ältere Version ist nicht möglich, eine Option „Signatur ignorieren“ gibt "
+           "es nicht. Gesperrte Lizenzen erfährt ein Rechner über die Sperrliste in der Update-Datei.")
+    i.abschnitt("Signatur und Schlüsselrotation")
+    i.liste("Die Update-Datei enthält die Dateiliste <i>Update.json</i> (Manifest mit Produkt, Komponente, Version, "
+            "Update-ID, Herausgeber, Erstellungszeit und SHA-256 jeder Datei) und ihre Ed25519-Signatur "
+            "<i>Update.json.sig</i> mit der Schlüssel-ID. Kalkulation/Server und Auslastung signieren mit "
+            "getrennten Kontexten; eine Datei der einen Komponente gilt nie für die andere.",
+            "Im Programm steht nur der <b>öffentliche</b> Schlüssel (<i>update_schluessel.py</i>). Der private "
+            "Schlüssel liegt nur beim Herausgeber (geschützte Build-Umgebung), nie im Programm, Repository oder Setup.",
+            "<b>Rotation</b>: neuen Schlüssel erzeugen (<i>werkzeuge/lizenz_werkzeug.py update-secret</i>), den "
+            "öffentlichen Teil mit neuer ID zusätzlich in <i>update_schluessel.py</i> eintragen und diese Version "
+            "noch mit dem alten Schlüssel signiert verteilen. Ab der nächsten Version mit dem neuen Schlüssel "
+            "signieren; den alten öffentlichen Schlüssel erst entfernen, wenn alle Plätze die Übergangsversion haben.",
+            "Ist ein privater Schlüssel kompromittiert: Übergangsversion ohne den alten öffentlichen Schlüssel mit dem "
+            "neuen signieren und an allen Plätzen und am Server einspielen.")
     i.abschnitt("Windows-Updates und Neustarts")
     i.liste(f"Im Wartungsfenster einspielen, nicht während der Sicherungen ({_zeiten()} Uhr).",
-            "Beim Herunterfahren beendet sich PostgreSQL sauber. Nach dem Neustart starten Server und Rechner-Dienst "
+            "Beim Herunterfahren beendet sich PostgreSQL sauber. Nach dem Neustart starten Server und Server-Dienst "
             f"automatisch. Empfohlen: Datenbank als Windows-Dienst <i>{sd.DIENST_NAME}</i> (Assistent oder "
             f"<i>%RL% dienst --ordner {SERVER_ORDNER}</i>): Starttyp automatisch, Konto NetworkService, Windows "
             "startet ihn nach einem Absturz nach 5, 30 und 60 Sekunden neu. Starten und Stoppen mit den Befehlen "
@@ -991,8 +1137,8 @@ def kapitel_betrieb(i):
         ["Geplante Aufgaben", "Windows-Aufgabenplanung, letztes Ergebnis", "Ergebnis ungleich 0 prüfen"],
         ["Sicherung + zweites Ziel", f"Ereignisprotokoll Anwendung, Quelle {ss.EREIGNIS_QUELLE}",
          "ID 201 = Fehler: Alarm; keine ID 200 seit 24 h: Alarm"],
-        ["Rechner-Dienst", "Programm: Datei → Datenbank … („Rechner bereit“)",
-         f"meldet sich alle {sr.LEBENSZEICHEN_S} s; fehlt er, rechnen die Plätze selbst"],
+        ["Server-Dienst", "Programm: Datei → Datenbank … („Server-Dienst bereit“)",
+         f"meldet sich alle {sr.LEBENSZEICHEN_S} s; fehlt er, gehen Server-Update und Übernahme nicht"],
         ["Systemwerte, Anmeldungen", "%RL% status (CPU, RAM, Platte, Laufzeit, angemeldete Benutzer)",
          f"Lebenszeichen alle {sd.LEBENSZEICHEN_S} s; älter als {3 * sd.LEBENSZEICHEN_S} s: Dienst prüfen"],
         ["Anmeldeschutz", "%RL% schutz, Serverprotokoll", "viele Sperren einer Adresse: Herkunft klären"],
@@ -1013,8 +1159,16 @@ def kapitel_stoerungen(i):
     i.tabelle(["Meldung / Beobachtung", "Ursache", "Was tun"], [
         ["Arbeitsplatz: Server nicht erreichbar", "Server aus, Aufgabe nicht gestartet, Firewall, falsche Adresse",
          f"%RL% status; Aufgabenplanung prüfen; Test-NetConnection {SERVERNAME} -Port {sb.PORT}"],
-        ["Fingerabdruck stimmt nicht", "anderer Rechner antwortet oder Server neu eingerichtet",
+        ["Server-Code passt nicht", "anderer Rechner antwortet oder Server neu eingerichtet",
          "nicht verbinden; Adresse prüfen; bei Neueinrichtung neue Zugangsdatei verteilen"],
+        ["Adresse steht nicht im Zertifikat", "Arbeitsplatz nutzt einen Namen/eine IP, die beim Einrichten fehlte",
+         "%RL% zertifikate --ordner … --adresse NAME (gleicher Schlüssel, nichts an den Arbeitsplätzen)"],
+        ["Zertifikat des Servers abgelaufen", "Serverzertifikat älter als seine Laufzeit (Warnung kam 90 Tage vorher)",
+         "%RL% zertifikate --ordner … --erneuern (gleiche Zertifizierungsstelle, Arbeitsplätze unverändert)"],
+        ["Zertifikat passt nicht (andere Zertifizierungsstelle)", "Server neu eingerichtet oder fremder Rechner",
+         "nicht verbinden; ist der Server neu: neue Zugangsdatei und neuen Server-Code verteilen"],
+        ["Zertifikat des Servers fehlt", "Datei server_ca.pem am Arbeitsplatz gelöscht",
+         "Zugangsdatei neu einlesen (Datei → Datenbank … → Mit dem Server verbinden …)"],
         ["Nur ansehen wegen Programmversion", "Arbeitsplatz hat eine andere Version als der Server",
          "Arbeitsplatz auf die Serverversion aktualisieren (8.1)"],
         ["Ablage nicht erreichbar", "Freigabe, NTFS-Rechte oder Pfad",
@@ -1034,25 +1188,29 @@ def kapitel_stoerungen(i):
         ["„Keine Berechtigung am Server: Datenbankstruktur ändern … dürfen nur Verwalter“",
          "eigene Verbindung oder Werkzeug eines Mitarbeiters ohne Verwalterrecht ändert Tabellen oder Trigger",
          "gewollt (Schutz der Rechte); Strukturänderungen nur als Verwalter"],
-        ["Rechenauftrag „Auftrag abgelehnt: … nicht erlaubt“",
-         "Auftrag mit Angaben oder Dateien außerhalb der Ablage (nicht vom Programm gestellt)",
+        ["Auftrag „Auftrag abgelehnt: … nicht in der Ablage“",
+         "Auftrag mit Dateien außerhalb der Ablage (nicht vom Programm gestellt)",
          "Auftrag im Programm neu stellen; im Serverprotokoll nachsehen, wer ihn gestellt hat"],
+        ["Aufgabe „Rohrlaser-Server Rechner“ meldet „--server rechnen wird nicht mehr unterstützt“",
+         "Einrichtung bis 0.9.612: die alte Aufgabe startet jetzt nur noch den Server-Dienst (ohne Rechnen)",
+         "Einrichtungs-Assistent → Aufgabenplanung erneuern: legt „Rohrlaser-Server Dienst“ an und trägt die alte "
+         "Aufgabe aus. Danach optional %RL% altlasten --ordner … (anzeigen) bzw. --loeschen (nach Sicherung)"],
         ["Sicherung vor „Daten importieren“: „permission denied for table server_zustand“",
          "Tabellen des Servers, die der Arbeitsplatz nicht lesen darf (vor 0.9.574)",
          "ab 0.9.574 lässt die Sicherung am Arbeitsplatz sie aus; der Server sichert sie selbst"],
-        ["Rechner-Dienst: „relation server_rechner does not exist“, Aufgabe Rechner Ergebnis 267011",
+        ["Server-Dienst: „Server-Tabellen fehlen noch“, Aufgabe Ergebnis 267011",
          "Server ohne Programmdaten (Einrichtung vor 0.9.574, noch kein Administrator im Programm); Aufgabe noch "
          "nie gelaufen (startet sonst erst beim Hochfahren)",
-         "Assistent ab 0.9.574 erneut ausführen (legt die Programmdaten an, startet den Rechner) oder Programm "
-         "einmal als Administrator starten; der Rechner-Dienst wartet bis dahin"],
+         "Assistent ab 0.9.574 erneut ausführen (legt die Programmdaten an, startet den Dienst) oder Programm "
+         "einmal als Administrator starten; der Server-Dienst wartet bis dahin"],
         ["Server-Setup: „DeleteFile … Code 5, Zugriff verweigert“ (pgsql\\bin)",
          "Datenbank-Dienst hielt die Dateien offen (Setup vor 0.9.574)",
          "net stop \"Rohrlaser-Datenbank\", Setup wiederholen, danach net start \"Rohrlaser-Datenbank\"; ab "
          "0.9.574 macht das Setup das selbst"],
         ["Update: „Sicherung vor dem Update nicht gemacht“, danach Lesemodus",
-         "Rechner-Dienst nahm den Auftrag nicht an (vor 0.9.578 half nur ein Neustart der Aufgabe)",
+         "Server-Dienst nahm den Auftrag nicht an (vor 0.9.578 half nur ein Neustart der Aufgabe)",
          "ab 0.9.578 sichert der Arbeitsplatz nach 2 Minuten selbst (Daten\\Sicherung, geprüft) und hebt dann; "
-         "die Aufgabe „Rohrlaser-Server Rechner“ trotzdem prüfen bzw. neu starten"],
+         "die Aufgabe „Rohrlaser-Server Dienst“ trotzdem prüfen bzw. neu starten"],
         ["Arbeitsplatz: „Unerwarteter Fehler … VerbindungWeg“ (vor 0.9.578)",
          "Datenbank-Dienst gestoppt oder Netz weg während einer Aktion",
          "ab 0.9.578 Meldung „Verbindung zum Server unterbrochen“ (Noch einmal / Weiter / Beenden); Dienst "
@@ -1070,10 +1228,15 @@ def kapitel_stoerungen(i):
          "Server-Dienst baute vor 0.9.582 je Runde zwei neue Verbindungen auf (rund 1.400 je Stunde, 15 MB Protokoll "
          "am Tag)", "ab 0.9.582 hält er eine Verbindung und verbindet nur nach einem Abbruch neu; Server aktualisieren"],
         ["„Der Server-Dienst antwortet seit N min nicht“ während „Server aktualisieren“ (0 %)",
-         "Server-Dienst vor 0.9.597 meldet sich während eines Auftrags (Pakete laden, lange Messung) nicht und zeigt "
-         "beim Laden keinen Fortschritt", "warten, im Programmordner des Servers wächst <i>_update\\pakete</i>; ab "
-         "0.9.597 meldet sich der Dienst weiter und zeigt MB und Prozent"],
-        ["Große STEP-Importe langsam", "Rechner-Dienst läuft nicht oder VM zu klein",
+         "Server-Dienst vor 0.9.597 meldet sich während eines Auftrags (lange Messung) nicht", "warten; ab 0.9.597 "
+         "meldet sich der Dienst weiter"],
+        ["Server-Update: „läuft schon ein Update“", "zweites Update gleichzeitig oder verwaiste Sperre nach Absturz",
+         "erstes Update abwarten; eine Sperre älter als 6 Stunden gilt als frei (<i>_update\\server_update.sperre</i>)"],
+        ["Server-Update: „nur noch aus einer Update-Datei“", "Arbeitsplatz mit alter Version schickt einen "
+         "Online-Auftrag", "Arbeitsplatz zuerst aktualisieren, dann die .rlupdate wählen"],
+        ["Protokoll: „Verbindung nach außen abgewiesen“", "Programmteil wollte ins Internet oder Ziel im Firmennetz "
+         "hat eine öffentliche Adresse", "Ziel prüfen; internes Netz in <i>Netz-intern.txt</i> eintragen"],
+        ["Große STEP-Importe langsam", "Server-Dienst läuft nicht oder VM zu klein",
          "Rechner-Aufgabe starten; CPU-Last prüfen, ggf. mehr vCPU"],
         ["Angebot bleibt „bearbeitet von …“", "Arbeitsplatz abgestürzt",
          f"nach {sm.FRISCH_S} Sekunden frei; sonst Übernehmen … im Programm"],
@@ -1127,13 +1290,14 @@ def kapitel_client(i):
             f"PC im Firmennetz; TCP {sb.PORT} zum Server frei (Test: <i>Test-NetConnection {SERVERNAME} -Port "
             f"{sb.PORT}</i>)",
             "Kürzel und Passwort des Mitarbeiters (legt der Verwalter an)",
-            "Fingerabdruck des Servers (steht am Server und in der IT-Dokumentation)")
+            "Server-Code des Servers (Anfang des Fingerabdrucks; steht am Server, in der Serververwaltung und in "
+            "der IT-Dokumentation)")
     i.abschnitt("Verbinden")
     i.liste("Programm starten, <i>Datei → Datenbank … → Mit dem Server verbinden …</i>.",
             f"<b>Im Netz suchen</b>: der Server antwortet über UDP {sf.SUCH_PORT}. Antwortet nichts (anderes Netz, "
             f"VPN), Adresse eingeben (z. B. {SERVERNAME}) und <b>Prüfen</b>, oder die Zugangsdatei "
             "<i>Arbeitsplatz-Zugang.rlserver</i> wählen.",
-            "<b>Fingerabdruck vergleichen</b> mit der Anzeige am Server. Weicht er ab: nicht verbinden.",
+            "<b>Server-Code eingeben</b>. Passt er nicht, verbindet das Programm nicht: IT fragen.",
             "Die Zeile <i>Version</i> sagt, ob die Programmversion passt.",
             "<b>Name dieses PCs</b> vergeben (z. B. BUERO-1). Er erscheint in der Serververwaltung.",
             "Kürzel und Passwort eingeben, <b>Verbinden</b>. Vorher prüft das Programm, ob der Server erreichbar ist.",
@@ -1149,7 +1313,8 @@ def kapitel_client(i):
         ["Im Netz suchen findet nichts", f"anderes Netz/VPN oder UDP {sf.SUCH_PORT} gesperrt: Adresse eingeben und "
          "Prüfen, oder Zugangsdatei"],
         ["Prüfen: antwortet nicht", f"Server aus, Firewall am Server (TCP {sb.PORT}), falscher Name; IT fragen"],
-        ["Fingerabdruck anders als am Server", "nicht verbinden, IT informieren (falscher Rechner antwortet)"],
+        ["Server-Code passt nicht", "nicht verbinden, IT informieren (falscher Rechner antwortet)"],
+        ["Adresse steht nicht im Zertifikat", "Verwalter ergänzt sie am Server (zertifikate --adresse)"],
         ["Nur ansehen wegen Programmversion", "Update-Center: auf die Version des Servers"],
         ["Anmeldung abgelehnt / gesperrt", "Passwort prüfen; Verwalter hebt die Sperre in der Serververwaltung auf"],
         ["Programm schließt sich: abgemeldet", "Verwalter hat abgemeldet (Wartung): neu starten und anmelden"],
@@ -1208,14 +1373,15 @@ def kapitel_notfall(i):
               "Programm den jetzigen Stand noch einmal. Nichts geht verloren, was gesichert war.", warnung=True)
     i.abschnitt("Notfallblatt (ausfüllen und ausdrucken)")
     i.tabelle(["Angabe", "Eintrag"], [
-        ["Server-Rechner (Name / IP)", ""], ["Fingerabdruck des Servers", ""],
+        ["Server-Rechner (Name / IP)", ""], ["Fingerabdruck des Servers", ""], ["Server-Code", ""],
+        ["Sicherungskennwort (im Tresor)", ""],
         ["Server-Ordner", ""], ["Zweites Sicherungsziel (NAS)", ""], ["Dienstkonto", ""],
         ["Verwalter (Kürzel, Passwort im Tresor)", ""], ["Ansprechpartner IT / Telefon", ""],
         ["Ansprechpartner Programm", "Patrick"],
     ], [45, 55])
     i.abschnitt("Was tun, wenn …")
     i.tabelle(["Lage", "Sofort", "Dann"], [
-        ["Server-Rechner defekt", "Mitarbeiter: Lokal arbeiten (alte lokale Daten)",
+        ["Server-Rechner defekt", "Mitarbeiter: Im Notbetrieb arbeiten (Spiegel des PCs, 14 Tage)",
          "neue VM mit gleichem Namen/IP, Programm in gleicher Version, zurueckholen --mit-zertifikat vom NAS "
          "(Kapitel Sicherung)"],
         ["Daten versehentlich gelöscht oder falsch", "nichts weiter ändern; Uhrzeit notieren",

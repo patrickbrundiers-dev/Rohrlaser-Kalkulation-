@@ -38,14 +38,14 @@ SEITEN = (
            _a("Ansicht", "ansicht_thema ansicht_schrift ansicht_dichte ansicht_hilfe ansicht_3d eingabe_richtung "
                          "angebote_zeitraum"),
            _a("Ordner", "ablageordner step_ordner anfrage_ordner sicherung_ordner2"),
-           _a("Gemeinsamer Ordner", "teilen_ordner teilen_takt teilen_meldung nummern_vorrat"),
+           _a("Gemeinsamer Ordner", "teilen_ordner teilen_takt teilen_meldung anfragen_anzeige nummern_vorrat"),
            _a("E-Mail-Signatur", "anfrage_outlook_signatur anfrage_signatur"),
            _a("Leistung STEP-Messung", "step_prozesse step_cache step_cache_mb"))),
     # Serverversion S4 (26.11.2026): eigene Seite, „Mein Arbeitsplatz“ wäre sonst zu lang
     Seite("e_arbeitsplatz_server", "Mein Arbeitsplatz am Server",
-          "Gilt nur für diesen Arbeitsplatz im Serverbetrieb: unter welchem Pfad er die Ablage am Server sieht und wo "
-          "lange Rechnungen laufen.",
-          (_a("Zentraler Server", "server_ablage_hier rechnen_ort"),)),
+          "Gilt nur für diesen Arbeitsplatz im Serverbetrieb: unter welchem Pfad er die Ablage am Server sieht. "
+          "Gerechnet (STEP-Messung, Kalkulation) wird immer an diesem Arbeitsplatz, nie am Server.",
+          (_a("Zentraler Server", "server_ablage_hier notbetrieb_spiegel_std"),)),
     Seite("e_navigation", "3D-Ansicht und Navigation",
           "Gilt nur für diesen Arbeitsplatz: wie die 3D-Ansichten aussehen (Material, Licht, Hintergrund, Schatten), "
           "wie sie sich mit Maus und Tasten drehen, zoomen und verschieben (freie 360°-Drehung) und was das Messen "
@@ -67,7 +67,7 @@ SEITEN = (
            _a("Durchsicht", "ansicht3d_deckkraft"))),
     Seite("e_ablage", "Ablage und Teilen", ALLE_PLAETZE,
           (_a("Gemeinsamer Ordner", "teilen_anfragen teilen_ablage teilen_sicherung austausch_aktiv"),
-           _a("Anfragen", "anfragen_ohne_step anfragen_nachfassen_tage"),
+           _a("Anfragen", "anfragen_verwaltung anfragen_ohne_step anfragen_nachfassen_tage"),
            _a("ERP-Ablage (Dokumente je ERP-Angebotsnummer)", "erp_name ppease_ordner ppease_jahresordner ppease_ordnername "
                                                                     "ppease_praefix ppease_nummer_muster ppease_kategorien"),
            _a("CSV-Export", "csv_format csv_satz_zeile"),
@@ -110,7 +110,7 @@ SEITEN = (
            _a("Eilzuschlag", "eil_tage eil_zuschlag_1 eil_zuschlag_2 termin_staffel"),     # Platz für CALC-020 (Zuschläge voll)
            _a("Vergleich Sägen statt Lasern (Angebots-Check)", "saege_satz saege_s_schnitt saege_ruesten_min"))),
     Seite("e_pdf_texte", "Texte im PDF", ALLE_PLAETZE,
-          (_a("Angebot", "pdf_vorschau akte_automatisch agb_hinweis beistellung_hinweis muster_hinweis muster_frist mindermenge_zeile vorbehalt_ungeprueft angebotstext_bearbeitung preis_aufteilung"),
+          (_a("Angebot", "pdf_vorschau akte_automatisch agb_hinweis beistellung_hinweis muster_hinweis muster_frist mindermenge_zeile pdf_alternativen vorbehalt_ungeprueft angebotstext_bearbeitung preis_aufteilung"),
            _a("Abruf-/Rahmenangebot", "abruf_text abruf_text_klausel abruf_klausel abruf_text_lager abruf_text_muster"),
            _a("Teilbestellung", "teilbestell_schwelle teilbestell_text"),      # OFFER-003
            _a("Auftragsbestätigung", "ab_text"),
@@ -189,7 +189,7 @@ SEITEN = (
     Seite("e_step", "STEP-Import", ALLE_PLAETZE,
           (_a("Erkennung", "flach_als flachstahl_bis step_naht_spalt step_normteile step_zukauf_begriffe step_benennung step_werkstoff werkstoff_gleichnamen"),
            _a("Bohrungen", "bohren_laser fliessloch_laser bohr_gewinde_gaenge bohr_flowdrill_min bohr_flowdrill_faktor"),
-           _a("Dateien", "step_kopieren step_vorschau"),
+           _a("Dateien", "step_kopieren step_vorschau step_3d_vorschau"),
            _a("TRUMPF-Programme (LST/TUBX)", "trumpf_zeit programmzeit_einstiche lst_ordner"))),
     # Messung und Toleranzen (25.11.2026, Schnitt auf 0): eigene Seite, „STEP-Import“ hatte die Höchstzahl erreicht
     Seite("e_step_messung", "STEP-Import: Messung und Toleranzen", ALLE_PLAETZE,
@@ -207,7 +207,7 @@ SEITEN = (
           (_a("Lager und Reststücke", "lager_aktiv reste_aktiv rest_min_laenge rest_min_nutz restwert_anteil"),
            _a("Füllteile (nur Vorschlag)", "fuellteile"))),
     Seite("e_fertigung", "Fertigung", ALLE_PLAETZE,
-          (_a("Aufträge", "auftraege_aktiv auftrag_nach_beauftragt produktionsschritte"),
+          (_a("Aufträge", "auftraege_aktiv auftrag_nach_beauftragt produktionsschritte rahmen_aktiv"),
            _a("Status und Rückmeldung", "fertigung_aktiv fertigung_status rueckmeldung_schritte"),
            _a("Etiketten und Reklamationen", "etikett_format reklamation_fehlerarten"),
            _a("Prüfplan und Erstmuster", "pruef_toleranz erstmuster_preis"),
@@ -261,6 +261,10 @@ EIGENE_TITEL = {
     "fertigung_aktiv": "Fertigung (Reiter Fertigung, Status beauftragter Angebote)",
     "lager_aktiv": "Lager (Reiter Lager, Materialbestand)",
     "reste_aktiv": "Reststücke lagern und wieder einplanen",
+    "auftraege_aktiv": "Aufträge (Seiten Aufträge, Produktion, Auswertungen)",
+    "rahmen_aktiv": "Rahmenaufträge (Seite Rahmenaufträge)",
+    "austausch_aktiv": "Austausch (Seite Austausch)",
+    "anfragen_verwaltung": "Anfrageverwaltung (Seite Anfragen)",
     "auto_optimieren_bis": "Automatisch optimieren: Entwürfe bis Positionen (0 = aus)",
     "ab_nummer": "Nummer der Auftragsbestätigung",
     "ab_text": "Text über den Positionen",

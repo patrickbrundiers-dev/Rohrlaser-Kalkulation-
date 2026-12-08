@@ -68,11 +68,16 @@ def arbeitsstunden(von, bis, land=None):
 
 
 def erster_versand(versand):
-    """Zeitpunkt des ersten Versands mit Uhrzeit (Angebots-PDF, „als verschickt markiert“, E-Mail) oder None."""
+    """Zeitpunkt des ersten Versands mit Uhrzeit (Angebots-PDF, „als verschickt markiert“, E-Mail) oder None. Eine
+    E-Mail zählt nur mit bestätigtem Versand (Sendezeit aus Outlook bzw. Zeit der Bestätigung, 02.12.2026)."""
+    from . import angebot_mail
     zeiten = []
     for e in versand or ():
-        if isinstance(e, dict) and e.get("art") in (None, "mail") and e.get("zeit"):
-            z = _zeit(e["zeit"])
+        if not isinstance(e, dict):
+            continue
+        t = e.get("zeit") if e.get("art") is None else angebot_mail.versandzeit(e) if e.get("art") == "mail" else ""
+        if t:
+            z = _zeit(t)
             if z:
                 zeiten.append(z)
     return min(zeiten) if zeiten else None
@@ -283,7 +288,8 @@ def letzte_artikel(db, kundennr, anzahl=5):
     out = []
     for r in db.con.execute(
             "SELECT p.artikel, p.bezeichnung, p.profil_id FROM positionen p JOIN angebote a ON a.id = p.angebot_id "
-            "WHERE a.kundennr=? AND a.vorgang='Beauftragt' ORDER BY a.datum DESC, p.nr", (str(kundennr),)):
+            "WHERE a.kundennr=? AND a.vorgang='Beauftragt' AND p.alt_kennung IS NULL ORDER BY a.datum DESC, p.nr",
+            (str(kundennr),)):
         t = " ".join(str(x) for x in (r[0], r[1]) if x) or (r[2] or "")
         if t and t not in out:
             out.append(t)

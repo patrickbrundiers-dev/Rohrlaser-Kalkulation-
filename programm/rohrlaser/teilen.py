@@ -63,7 +63,7 @@ import sqlite3
 import uuid
 from pathlib import Path
 
-from . import VERSION, aenderungsverlauf as verlauf, austausch, austausch_dateien, bg_zeitlernen, kunden_daten, lernen, lst_lernen, lst_vergleich, onlinepreise, zukauf
+from . import VERSION, aenderungsverlauf as verlauf, austausch, austausch_dateien, bg_zeitlernen, kunden_daten, lernen, lst_lernen, lst_vergleich, normteil_katalog, onlinepreise, zukauf
 from .angebot import kuerzel_sauber
 from .fracht_daten import FRACHT_TABELLEN
 from .stammdaten import BAUGRUPPEN_VORLAGEN, EINSTELLUNGEN, KONTUR_VORLAGEN, POSITIONSVORLAGEN, TABELLEN, VERWEISE
@@ -82,7 +82,8 @@ ENDUNG = austausch.ENDUNG
 GETEILT = tuple(TABELLEN) + tuple(FRACHT_TABELLEN) + tuple(zukauf.TABELLEN) + (BAUGRUPPEN_VORLAGEN, KONTUR_VORLAGEN,
                                                                              POSITIONSVORLAGEN,
                                                                              lernen.GELERNT, bg_zeitlernen.BG_ZEITEN) + onlinepreise.TABELLEN + \
-    (lst_vergleich.ZUORDNUNG, lst_lernen.ENTSCHEIDUNGEN) + kunden_daten.TABELLEN + austausch_dateien.TABELLEN  # Artikel vor Bezug
+    (lst_vergleich.ZUORDNUNG, lst_lernen.ENTSCHEIDUNGEN) + kunden_daten.TABELLEN + austausch_dateien.TABELLEN + \
+    normteil_katalog.TABELLEN  # Artikel vor Bezug
 GETEILT_NAME = {t.name: t for t in GETEILT}
 # Verweise über die Zeilen-ID: in der geteilten Datei steht statt der ID die Kennung (uid) der Zielzeile
 ID_VERWEISE = {"zukauf_bezug": {"artikel_id": "zukauf_artikel"}, "zukauf_historie": {"artikel_id": "zukauf_artikel"}}
@@ -92,13 +93,14 @@ LOKAL = {"benutzer_name", "material_favoriten", "benutzer_kuerzel", "benutzer_em
          "anfrage_signatur", "anfrage_outlook_signatur", "step_prozesse", "step_cache", "step_cache_mb", "ansicht_3d",
          "ansicht_thema", "ansicht_schrift", "ansicht_dichte", "eingabe_richtung", "csv_ordner",
          "anfrage_ordner", "teilen_takt", "nummern_vorrat", "angebote_zeitraum", "teilen_meldung",
-         "auftrag_schritte", "nav_drehart", "nav_dreh_tempo", "nav_umkehren_h", "nav_umkehren_v", "nav_zoom_tempo",
+         "anfragen_anzeige", "auftrag_schritte", "nav_drehart",
+         "nav_dreh_tempo", "nav_umkehren_h", "nav_umkehren_v", "nav_zoom_tempo",
          "nav_schiebe_tempo", "nav_drehzentrum", "nav_traegheit", "fang_kreismitte", "fang_konturmitte",
          "fang_kantenmitte", "fang_ecke", "fang_punkt", "fang_flaeche", "ansicht3d_material", "ansicht3d_licht",
          "ansicht3d_hintergrund", "ansicht3d_schatten", "nav_maus", "nav_zoom_umkehren", "nav_nachlauf",
          "ansicht3d_kanten", "ansicht3d_verdeckt", "ansicht3d_innenkanten", "ansicht3d_kantenfarbe",
          "ansicht3d_kantenstaerke", "ansicht3d_kantenwinkel", "ansicht3d_deckkraft", "server_ablage_hier",
-         "rechnen_ort"}
+         "notbetrieb_spiegel_std"}
 # dazu Gelerntes (Lernzentrale, Patrick 08.11.2026 F1a): beim Lesen je Eintrag gemischt (lernen.mischen)
 EINSTELLUNGEN_GETEILT = tuple(e.name for e in EINSTELLUNGEN if e.name not in LOKAL) + lernen.EINSTELLUNGEN_GETEILT
 EINST = "einstellungen"         # Tabellenname in teilen_basis für die gemeinsamen Einstellungen (uid = Name)
@@ -1626,6 +1628,11 @@ def lesen(db, modus=None):
     try:                                    # Aufträge der Kollegen (Ereignisse, auftraege.py)
         from . import auftraege
         bericht["auftraege"] = auftraege.ordner_lesen(db)
+        ungemeldet = auftraege.konflikte_ungemeldet(db)     # auch nach Neuaufbau ohne neue Ereignisse (Codex #780)
+        if bericht["auftraege"] or ungemeldet:      # C-2026-001 F-2: Konflikt sofort melden (beide Plätze sehen ihn)
+            for x in (auftraege.konflikte(db) if bericht["auftraege"] else ungemeldet):
+                bericht["hinweise"].append(f"Auftrag {x['nummer']}: Angebot {x['angebot_nummer']} ist schon im "
+                                           f"Auftrag {x['gewinner_nummer'] or '?'} (Kollege), bitte klären.")
     except Exception as e:
         bericht["hinweise"].append(f"Aufträge der Kollegen nicht lesbar: {e}")
     try:                                    # Rahmenaufträge der Kollegen (rahmenauftrag.py)

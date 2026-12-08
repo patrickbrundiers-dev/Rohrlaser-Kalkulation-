@@ -2,7 +2,10 @@
 
 Zeigt Empfänger, Betreff, Text und Anhang; „In Outlook öffnen“ zeigt die fertige E-Mail in Outlook (gesendet wird nur
 dort), ohne Outlook entsteht eine E-Mail-Datei. Liegt die Anfrage-Mail als .msg im Angebotsordner, ist „Als Antwort
-auf die Anfrage-Mail“ angehakt."""
+auf die Anfrage-Mail“ angehakt.
+
+Versandstatus (02.12.2026): „In Outlook öffnen“ vermerkt nur „an Outlook übergeben“, „Als E-Mail-Datei speichern“ nur
+„Entwurf“; gesendet ist das Angebot erst nach der Bestätigung (angebot_mail.bestaetigen)."""
 from pathlib import Path
 
 from PySide6.QtWidgets import (QCheckBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
@@ -100,9 +103,11 @@ class AngebotMailDialog(QDialog):
         if oeffnen:
             self.oeffnen(pfad)
         self.ergebnis = "eml"
-        self.eintrag = am.eintrag(self.an.text().strip(), datei=Path(pfad).name)
+        self.eintrag = am.eintrag(self.an.text().strip(), datei=Path(pfad).name, status=am.ENTWURF,
+                                  betreff_=self.betreff.text().strip(), pdf=self.pdf, angebot=self.kopf.get("nummer") or "")
         self.meldung = f"E-Mail-Datei gespeichert: {pfad} – " + ("im Mailprogramm prüfen und senden." if oeffnen else
-                                                                 "zum Senden die Datei öffnen (Doppelklick).")
+                                                                 "zum Senden die Datei öffnen (Doppelklick).") + \
+            " Nach dem Senden bitte „Versand bestätigen“."
         return pfad
 
     def in_outlook(self):
@@ -113,8 +118,11 @@ class AngebotMailDialog(QDialog):
                                         ausfuehren=self.ausfuehren, signatur_=aus_outlook, antwort=antwort)
         if ok:
             self.ergebnis = "outlook"
-            self.eintrag = am.eintrag(self.an.text().strip(), antwort=bool(antwort))
-            self.meldung = "Angebot in Outlook geöffnet – bitte dort prüfen und senden."
+            self.eintrag = am.eintrag(self.an.text().strip(), antwort=bool(antwort), status=am.UEBERGEBEN,
+                                      betreff_=self.betreff.text().strip(), pdf=self.pdf,
+                                      angebot=self.kopf.get("nummer") or "")
+            self.meldung = ("Angebot in Outlook geöffnet – bitte dort prüfen und senden. Der Versand gilt erst als "
+                            "erfolgt, wenn er bestätigt ist (Gesendete Elemente oder „Versand bestätigen“).")
             self.accept()
             return True
         pfad = self.als_datei()

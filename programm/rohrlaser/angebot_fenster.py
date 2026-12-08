@@ -3,6 +3,7 @@ import contextlib
 import copy
 import datetime
 import functools
+import hashlib
 import json
 import re
 import shutil
@@ -49,7 +50,7 @@ from .angebot_spalten import AUSW_SPALTEN, FEHLER_SPALTEN, KALK_SPALTEN, KOMPAKT
     kompakt_zeilen
 from .leiste import UmbruchLeiste
 from .einstellungen_nav import NurSichtbareSeite
-from . import angebot_check, angebotsordner, nummern as angebotsnummern, optimierung as opt, reihenfolge, schritte, step_ablage, \
+from . import alternativen, angebot_check, angebotsordner, nummern as angebotsnummern, optimierung as opt, reihenfolge, schritte, step_ablage, \
     step_einstellungen, stil, tabellen_eingabe, teile_editor, vorkalk
 from .schritte import Schrittanzeige
 from .stangen_ansicht import UEBERSICHT as STANGEN_UEBERSICHT, StangenSeite
@@ -263,7 +264,30 @@ VORGANG_FILTER = {"Alle Angebote": lambda v, ab, z: True,
                   # Plan Arbeitsabläufe W9: beauftragt, aber noch ohne Ist-Werte (eine Bemerkung allein zählt nicht)
                   "Nachkalkulation offen": lambda v, ab, z: v == "Beauftragt" and not z.get("ist_erfasst"),
                   "Abgelehnt": lambda v, ab, z: v == "Abgelehnt",
-                  "Ersetzt (alte Fassungen)": lambda v, ab, z: v == "Ersetzt"}
+                  "Ersetzt (alte Fassungen)": lambda v, ab, z: v == "Ersetzt",
+                  # C-2026-005 P6-F: Einzelangebote der Stufen (…-S1) ausblenden, sie stehen sonst unter ihrem Angebot
+                  "Ohne Staffel-Einzelangebote": lambda v, ab, z: not z.get("staffel")}
+
+
+def unter_hauptangebot(zeilen):
+    """Einzelangebote der Stufen (…-S1, Zeilen mit 'staffel') direkt unter ihr Hauptangebot stellen, wenn es in
+    der Liste steht (C-2026-005 P6-F), nach Nummer; sonst bleiben sie, wo sie sind. Ohne Einzelangebote: unverändert."""
+    if not any(z.get("staffel") for z in zeilen):
+        return zeilen
+    da = {z.get("nummer") for z in zeilen if not z.get("staffel")}
+    unter = {}
+    for z in zeilen:
+        h = (z.get("staffel") or {}).get("haupt_nummer")
+        if h in da:
+            unter.setdefault(h, []).append(z)
+    out = []
+    for z in zeilen:
+        if (z.get("staffel") or {}).get("haupt_nummer") in da:
+            continue
+        out.append(z)
+        if not z.get("staffel"):
+            out += sorted(unter.get(z.get("nummer"), ()), key=lambda e: str(e.get("nummer") or ""))
+    return out
 
 
 ERSETZT = "Ersetzt"      # alte Fassung (Plan Arbeitsabläufe W10, angebote.ersetzt_durch), kein eigener Vorgang
@@ -346,8 +370,15 @@ class AngeboteListe(Liste):
         return super().headerData(abschnitt, richtung, rolle)
 
     def data(self, index, rolle=Qt.ItemDataRole.DisplayRole):
+        if rolle == Qt.ItemDataRole.DisplayRole and index.isValid() and self.zeilen[index.row()].get("staffel") \
+                and self.spalten[index.column()][1] == "nummer":     # Einzelangebot einer Stufe: eingerückt (P6-F)
+            return "  ↳ " + str(self.zeilen[index.row()].get("nummer") or "")
         if rolle not in self.EIGENE_ROLLEN:        # schneller Weg für die übrigen Rollen (Liste.data)
             return super().data(index, rolle)
+        if rolle == Qt.ItemDataRole.ToolTipRole and index.isValid() and self.zeilen[index.row()].get("staffel") \
+                and self.spalten[index.column()][1] == "nummer":
+            st = self.zeilen[index.row()]["staffel"]
+            return f"Einzelangebot der Staffel {st.get('kennung') or ''} zu Angebot {st['haupt_nummer']}"
         if rolle == Qt.ItemDataRole.ForegroundRole and index.isValid() and self.zeilen[index.row()].get("fremd"):
             return QBrush(stil.farbe(FREMD_FARBE))          # Angebote anderer Mitarbeiter: grau, nur zum Ansehen
         if rolle == Qt.ItemDataRole.FontRole and index.isValid() and self.zeilen[index.row()].get("fremd"):
@@ -422,6 +453,19 @@ def step_neu_pfade(ereignis):
     return pfade if step.step_kandidaten(pfade) or mail else []
 
 
+MESSUNG_RUHE_S = 1800      # Systemaudit SYS-020: meldet die Messung so lange nichts, wird sie beendet (Zeitlimit)
+
+
+def messung_ruhe_s(befehl):
+    """Wie lange die Messung höchstens nichts melden darf: MESSUNG_RUHE_S, mindestens das Dreifache des Zeitlimits je
+    Körper (--zeitlimit), damit ein langer, aber beaufsichtigter Körper nie vorher abgebrochen wird."""
+    try:
+        je_koerper = float(befehl[befehl.index("--zeitlimit") + 1]) if "--zeitlimit" in befehl else 0.0
+    except (ValueError, IndexError):
+        je_koerper = 0.0
+    return max(MESSUNG_RUHE_S, 3 * je_koerper)
+
+
 def step_messung_protokollieren(dauer, anzahl, stand, befehl, abgebrochen=False):
     """STEP-Messung (Unterprozess, blockiert die Oberfläche nicht und fehlte darum im tempo.log) als Zeile
     „Messung STEP-Messung N s | …“ ins Tempo-Protokoll (Plan 10.11.2026): Dateien, MB, Körper, Prozesse, Lesen,
@@ -466,6 +510,8 @@ def step_messung_protokollieren(dauer, anzahl, stand, befehl, abgebrochen=False)
                                  f"Baugruppe auswerten {summe('abschluss_s'):.1f} s")
             if z.get("langsamste"):
                 teile.append("langsamste: " + "; ".join(f"{n} K{k} {s:g} s" for n, k, s in z["langsamste"][:3]))
+        if stand.get("erstes_bild_s") is not None:     # sofortige 3D-Vorschau (01.12.2026): Zeit bis zum ersten Modell
+            teile.append(f"3D-Vorschau nach {stand['erstes_bild_s']:.1f} s")
         if abgebrochen:
             teile.append("abgebrochen")
         from . import leistung      # Median/Perzentile je STEP-Schritt (Master-Auftrag 24.11.2026, Punkt 12)
@@ -503,7 +549,7 @@ class AngeboteSeite(QWidget):
     oeffnen = Signal(int)
     KUERZEL = {"neu": "neu", "loeschen": ("loeschen", "ansicht")}     # Tastenkürzel, siehe tastatur.py
 
-    SPALTEN = [("Angebotsnummer", "nummer", None, 120),
+    SPALTEN = [("Angebotsnummer", "nummer", None, 150),
                ("Bearbeiter", lambda z: bearbeiter(z) + _offen_text(z), None, 70),
                ("Kunde", "kunde", None, 200), ("Kundennr.", "kundennr", None, 90),
                ("Anfrage-Nr.", "kundenreferenz", None, 110),       # Anfrage des Kunden (Patrick 08.11.2026)
@@ -723,6 +769,7 @@ class AngeboteSeite(QWidget):
                     or wer not in (MEINE, ALLE) and bearbeiter(z) != wer:
                 continue
             zeilen.append(z)
+        zeilen = unter_hauptangebot(zeilen)
         with tempo.abschnitt("Angebotsliste: Tabelle füllen", FEIN):
             self.modell.setzen(zeilen)
             self._leere_spalten()
@@ -827,7 +874,7 @@ class AngeboteSeite(QWidget):
         except Exception:           # Vorschlag darf das Beauftragen nie verhindern
             return None
 
-    def vorgang_setzen(self, v, angebot_id=None, auftrag=None, absage=None, schritte=None):
+    def vorgang_setzen(self, v, angebot_id=None, auftrag=None, absage=None, schritte=None, zweite_stufe=None):
         """Vorgang des gewählten Angebots setzen (Beauftragt, Abgelehnt …). Beauftragt: Fenster für Auftragsnummer
         und Liefertermin (W8); auftrag = (Auftragsnummer, ISO-Termin) setzt beides ohne Fenster. Abgelehnt: Fenster
         für den Absagegrund (Plan 29.10.2026 1b); absage = (Grund, Bemerkung, Preis Wettbewerb) ohne Fenster.
@@ -841,6 +888,17 @@ class AngeboteSeite(QWidget):
             seite = self.f.angebot_oeffnen(i)
             if seite is None or not seite.vor_verschickt():
                 return False
+        from . import staffel_einzelangebot as se
+        stufe = v == "Beauftragt" and se.ist_einzelangebot(a) and (a.get("vorgang") or "") != "Beauftragt"
+        if stufe:       # C-2026-005 P6-D (E11): weitere Stufe desselben Hauptangebots nur nach Rückfrage
+            andere = se.beauftragte_stufen(self.db, a)
+            if andere and not zweite_stufe:
+                if self.f.stumm or zweite_stufe is False:
+                    self.f.meldung(se.zweite_stufe_frage(a, andere).replace("Wirklich", "Nicht beauftragt:"), fehler=True)
+                    return False
+                if QMessageBox.question(self, "Weitere Staffel beauftragen", se.zweite_stufe_frage(a, andere),
+                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                    return False
         if v == "Beauftragt" and auftrag is None and not self.f.stumm and not self.db.nur_lesen:
             from . import auftrag as auftrag_fenster, auftrag_start
             gewaehlt = auftrag_start.gewaehlt(self.db) if schritte is None else list(schritte)
@@ -868,6 +926,10 @@ class AngeboteSeite(QWidget):
             text = "".join((f", Auftrag {auftrag[0]}" if auftrag[0] else "",
                             f", Liefertermin ab Werk {_datum(auftrag[1])}" if auftrag[1] else "",
                             f", frei Haus {_datum(fh)}" if auftrag[1] and fh and fh != auftrag[1] else ""))
+        if stufe and not self.db.nur_lesen:      # Protokoll in Hauptangebot und Einzelangebot (P6-D)
+            self.db.staffel_beauftragt_merken(i)
+            b = a.get("staffel_bezug") or {}
+            text += f" – Staffel {b.get('kennung')} von Angebot {b.get('haupt_nummer')}"
         self.neu_laden()
         if v == "Beauftragt" and self.f.versand_an():
             text += " – Palettenschein und Versand im Reiter Versand"
@@ -889,6 +951,8 @@ class AngeboteSeite(QWidget):
                         self.f.meldung(t, fehler="nicht möglich" in t)
         from . import auslastung_austausch          # Schnittstelle zur Rohrlaser Auslastung (wirft nie)
         auslastung_austausch.abgleich(self.db, i)
+        if v == "Beauftragt":       # nach den Meldungen des Auftragsstarts, damit er nicht überdeckt wird (Codex #841)
+            self._alternativen_auswahl_melden(i)
         if (v == "Beauftragt" and not self.f.stumm and not self.db.nur_lesen and self.f.auftraege_an()
                 and self.db.einstellung("auftrag_nach_beauftragt") != "nein"):
             from . import auftraege
@@ -907,7 +971,22 @@ class AngeboteSeite(QWidget):
             self.f.meldung(f"Nur beauftragte Angebote lassen sich übernehmen (nicht beauftragt: {', '.join(nicht)}).",
                            fehler=True)
             return None
+        for i in ids:
+            self._alternativen_auswahl_melden(i)
         return self.f.in_auftrag_uebernehmen(ids, dialog)
+
+    def _alternativen_auswahl_melden(self, angebot_id):
+        """C-2026-007 P4: Auftrag aus einem Angebot mit ausgewählter, aber nicht übernommener Alternative – der
+        Auftrag enthält nur die Hauptpositionen, darum ein deutlicher Hinweis (nichts wird still getauscht)."""
+        if not funktionen.an("funktion_alternativen", self.db):
+            return ""
+        try:
+            t = alternativen.auswahl_hinweis(self.db, angebot_id)
+        except Exception:           # noqa: BLE001 – Hinweis nie wichtiger als der Auftrag
+            return ""
+        if t:
+            self.f.meldung(f"Angebot {(self.db.angebot(angebot_id) or {}).get('nummer')}: {t}.", fehler=True)
+        return t
 
     def nachfassen(self, angebot_id=None, dialog=None):
         """Nachfassen beim Kunden vermerken (Plan A9, nachfassen_dialog)."""
@@ -1796,6 +1875,13 @@ class PositionenModell(QAbstractTableModel):
             if art == "bohrbild" and rolle == Qt.ItemDataRole.ToolTipRole:
                 return (wert_als_text(x, w) + "\n" if w not in (None, "") else "") + \
                     "Doppelklick: Bohrungen prüfen (Gewinde, Senkungen, Flowdrill bestätigen oder ablehnen)"
+            if art == "feld" and x.name == "pos":       # Alternativen der Position (C-2026-007): „10 +A,B“
+                ka = getattr(self.s, "alt_kennungen", {}).get(self.daten[index.row()].get("id"))
+                if ka:
+                    if rolle == Qt.ItemDataRole.ToolTipRole:
+                        return (f"Alternativen: {', '.join(wert_als_text(x, w) + k for k, _ in ka)} – eigene "
+                                "Kalkulation, nicht in der Angebotssumme. Rechtsklick → Alternativen")
+                    return f"{wert_als_text(x, w)} +{','.join(k for k, _ in ka)}"
             if art in ("feld", "bohrbild"):
                 return wert_als_text(x, w)
             if art == "berechnet":
@@ -2851,6 +2937,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             a = menue.addAction(text, lambda ziel=ziel: ziel())
             if text == "Schweißnaht …":
                 fa.append((a, "funktion_schweissen"))
+            if text == "Dateien im Austausch":          # Austausch aus: Eintrag weg (A-2026-004 Ergänzung A)
+                fa.append((a, funktionen.AUSTAUSCH))
         menue.aboutToShow.connect(lambda: [a.setVisible(funktionen.an(n)) for a, n in self.funktion_aktionen])
         self.weitere.setMenu(menue)
         leiste.addWidget(self.weitere)
@@ -2941,6 +3029,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("An den Anfang", lambda: self.positionen_verschieben(reihenfolge.ANFANG), ""),
                 ("Ans Ende", lambda: self.positionen_verschieben(reihenfolge.ENDE), ""),
                 ("Positionsnummern neu vergeben (10, 20, 30 …)", lambda: self.positionsnummern_vergeben(), ""),
+                ("Alternative erstellen …", lambda: self.alternativen(erstellen=True), ""),
+                ("Alternativen anzeigen und vergleichen …", lambda: self.alternativen(), ""),
+                ("Ausführungen durchspielen (was wäre wenn) …", lambda: self.was_waere_wenn(), ""),
                 ("Positionen löschen", self.positionen_loeschen, "Entf"))}
         self.pos_untermenues = {}
         for teil in positionsmenue.STRUKTUR:
@@ -3305,6 +3396,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         from .angebot_kopfband import Kopfband
         self.kopfband = Kopfband([self.pdf_knopf], uebersicht_umschalten=self.uebersicht_zeigen)
         self.kopfband.uebersicht.setChecked(self.uebersicht_knopf.isChecked())
+        self.kopfband.versand.clicked.connect(lambda: self.versand_bestaetigen())
         # Angebot eines Kollegen (teilen.py): Hinweis mit Kopieren, Eingaben gesperrt
         self.fremd_leiste = QFrame()
         self.fremd_leiste.setStyleSheet("QFrame { background: #FFF4D6; border: 1px solid #E8C66B; border-radius: 4px; }"
@@ -3657,6 +3749,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self._fremd_anzeigen()
         self.ergebnis = a["ergebnis"]
         self.positionen = self.db.positionen(self.id)
+        self._alternativen_laden()
         if not self.db.nur_lesen and not self.server_inhaber():
             self._baugruppen_abgleichen()
         # festgeschriebene Materialpreise und Schneiddaten gehen den aktuellen Stammdaten vor
@@ -4840,27 +4933,45 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                                         mehrmenge), regelkatalog.laden(self.db))
 
     def _freigabe_roh(self, summen, zeilen, preis_abweichung, veraltet, kundennr, spaeter, mehrmenge=False):
-        return rechnen.freigabe_punkte(
-            self.kopf, self.positionen, self.pos_modell.status, self.stand_optimierung(), summen, veraltet,
-            gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")),
-                                                            self.positionen, self.k)), kalk_zeilen=zeilen,
-            kunde=(self.db.kunde(kundennr) or {}) if kundennr else None, preis_abweichung=preis_abweichung,
-            mindestmarge=self.db.einstellung("mindestmarge") or 0,
-            admin=bool(getattr(self.f, "bereich", None) and self.f.bereich.admin),
-            laser_hinweise=rechnen.laser_hinweise(self.positionen, self.k)
-            + rechnen.teuerung_hinweise(self.positionen, self.k),
-            staffel_widersprueche=self._staffel_widersprueche(zeilen),
-            plausibel=plausibel.punkte(self.positionen, zeilen, summen, self.k, self._preis_vergleich(),
-                                       getattr(self, "_preis_fein_cache", None))
-            + self._wiederholteil_punkte() + self._teure_punkte(summen, spaeter, zeilen)
-            + self._freigabe_punkte(summen)
-            + self._normteil_punkte() + self._lieferzeit_punkte() + self._einsicht_punkte()
-            + self._preisluecke_punkte() + self._preisalter_punkte() + self._mehrmenge_punkte(zeilen, mehrmenge)
-            + self._angebotsregel_punkte() + self._herkunft_punkte(zeilen) + self._gravur_kunde_punkte()
-            + self._teilbestell_punkte(zeilen, mehrmenge) + self._material_punkte() + self._bestellpreis_punkte()
-            + self._spiegel_punkte() + self._kalk_mehr_punkte(zeilen)
-            + self._angebot_mehr_punkte(zeilen, summen) + self._maschine_punkte()
-            + self._verbinder_punkte())
+        # Supportpaket 04.12.2026 (Angebots-Check nach Pause 5–9 s bei 57 Positionen, ohne erkennbaren Schritt): jeder
+        # Teil des Checks als eigener Abschnitt im Zeitwächter, damit das nächste Supportpaket den langsamen zeigt;
+        # Reihenfolge und Ergebnis wie bisher
+        def teil(name, fn, *args):
+            with tempo.abschnitt("Check: " + name, FEIN):
+                return fn(*args)
+        kunde = teil("Kunde lesen", lambda: (self.db.kunde(kundennr) or {}) if kundennr else None)
+        gueltig = teil("Gültigkeit", lambda: gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(
+            dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")), self.positionen, self.k)))
+        laser = teil("Laserhinweise", lambda: rechnen.laser_hinweise(self.positionen, self.k)
+                     + rechnen.teuerung_hinweise(self.positionen, self.k))
+        staffel = teil("Staffelpreise", self._staffel_widersprueche, zeilen)
+        plaus = teil("Plausibilität", lambda: plausibel.punkte(self.positionen, zeilen, summen, self.k,
+                                                                self._preis_vergleich(),
+                                                                getattr(self, "_preis_fein_cache", None)))
+        plaus += teil("Wiederholteile", self._wiederholteil_punkte)
+        plaus += self._teure_punkte(summen, spaeter, zeilen)
+        for name, fn, args in (
+                ("Freigabe", self._freigabe_punkte, (summen,)), ("Normteile", self._normteil_punkte, ()),
+                ("Lieferzeit", self._lieferzeit_punkte, ()), ("Einsichten", self._einsicht_punkte, ()),
+                ("Preislücke", self._preisluecke_punkte, ()), ("Preisalter", self._preisalter_punkte, ()),
+                ("Mehrmenge", self._mehrmenge_punkte, (zeilen, mehrmenge)),
+                ("Angebotsregeln", self._angebotsregel_punkte, ()), ("Herkunft", self._herkunft_punkte, (zeilen,)),
+                ("Gravur Kunde", self._gravur_kunde_punkte, ()),
+                ("Teilbestellung", self._teilbestell_punkte, (zeilen, mehrmenge)),
+                ("Material", self._material_punkte, ()), ("Bestellpreis", self._bestellpreis_punkte, ()),
+                ("Spiegelteile", self._spiegel_punkte, ()), ("Kalkulation mehr", self._kalk_mehr_punkte, (zeilen,)),
+                ("Angebot mehr", self._angebot_mehr_punkte, (zeilen, summen)),
+                ("Maschine je Position", self._maschine_punkte, ()), ("Verbinder", self._verbinder_punkte, ()),
+                ("Alternativen", self._alternativen_punkte, ())):
+            plaus += teil(name, fn, *args)
+        mindestmarge = self.db.einstellung("mindestmarge") or 0
+        with tempo.abschnitt("Check: Punkte zusammenstellen", FEIN):
+            return rechnen.freigabe_punkte(
+                self.kopf, self.positionen, self.pos_modell.status, self.stand_optimierung(), summen, veraltet,
+                gueltig, kalk_zeilen=zeilen, kunde=kunde, preis_abweichung=preis_abweichung,
+                mindestmarge=mindestmarge,
+                admin=bool(getattr(self.f, "bereich", None) and self.f.bereich.admin),
+                laser_hinweise=laser, staffel_widersprueche=staffel, plausibel=plaus)
 
     def _laserzeit_band_text(self, minuten):
         """D2 MACH-012: Bandbreite der Laserzeit aus der Nachkalkulation dieser Maschine als zweite Zeile der Kachel
@@ -4895,6 +5006,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 out.append(("HINWEIS", f"Abweichende Maschine {m} für Pos. {', '.join(nrn[:8])}"
                             f"{' …' if len(nrn) > 8 else ''}: eigene Stangen, Schneiddaten und Stundensätze, "
                             f"Rüsten Maschine einmal mehr", "kalkulation"))
+        return out
+
+    def _alternativen_punkte(self):
+        """C-2026-007 P4: ausgewählte, aber nicht übernommene Alternativen als HINWEIS an ihrer Hauptposition."""
+        if not funktionen.an("funktion_alternativen", self.db):    # Funktion aus = unsichtbar (Codex #841)
+            return []
+        if not getattr(self, "alt_kennungen", None) or not any(
+                s == alternativen.AUSGEWAEHLT for ka in self.alt_kennungen.values() for _, s in ka):
+            return []
+        out = []
+        for a, h in alternativen.ausgewaehlt_offen(alternativen.alle(self.db, self.id)):
+            i = next((r for r, p in enumerate(self.positionen) if p.get("id") == h.get("id")), None)
+            out.append(("HINWEIS", f"Alternative {alternativen.nummer(a)} ist ausgewählt, aber nicht übernommen: "
+                        f"Summe und Schnittplan rechnen mit Pos. {alternativen.nummer(h)} (Rechtsklick › Alternativen "
+                        "› Als Hauptposition übernehmen)", i))
         return out
 
     def _verbinder_punkte(self):
@@ -7759,10 +7885,62 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 sichtbar = False
             elif text == "Zusatzarbeit hinzufügen":
                 sichtbar = bool(zeilen) and arten != {"baugruppe"}
+            elif text in ("Alternative erstellen …", "Alternativen anzeigen und vergleichen …",
+                          "Ausführungen durchspielen (was wäre wenn) …"):     # C-2026-007
+                p1 = self.positionen[zeilen[0]] if len(zeilen) == 1 else None
+                sichtbar = p1 is not None and funktionen.an("funktion_alternativen", self.db) and (
+                    alternativen.erlaubt(p1) is None and not self.fremd() and not self.db.nur_lesen
+                    if text == "Alternative erstellen …" else alternativen.erlaubt(p1) is None
+                    if text.startswith("Ausführungen") else bool(self.alt_kennungen.get(p1.get("id"))))
             a.setVisible(sichtbar)
         for menue in self.pos_untermenues.values():        # Untermenü ohne passenden Eintrag: ganz weg (26.11.2026)
             menue.menuAction().setVisible(any(a.isVisible() for a in menue.actions() if not a.isSeparator()))
         return [t for t, a in self.pos_aktionen.items() if a.isVisible()]
+
+    def _alternativen_laden(self):
+        """Kennungen der Alternativen je Hauptposition für die Spalte Pos. („10 +A,B“) und das Menü (C-2026-007).
+        Die Positionsliste (self.positionen) bleibt die Hauptliste ohne Alternativen: ihr Index passt zum
+        Schnittplan."""
+        self.alt_kennungen = {}
+        haupt = {p.get("alt_gruppe"): p["id"] for p in self.positionen if p.get("alt_gruppe")}
+        if not haupt:
+            return
+        for p in self.db.positionen(self.id, mit_alternativen=True):
+            if alternativen.ist_alternative(p) and p.get("alt_gruppe") in haupt and \
+                    alternativen.status(p) != alternativen.ERSETZT:
+                self.alt_kennungen.setdefault(haupt[p["alt_gruppe"]], []).append(
+                    (p["alt_kennung"], alternativen.status(p)))
+
+    def alternativen(self, zeile=None, erstellen=False, dialog=None):
+        """Fenster „Alternativen“ der markierten Position (C-2026-007): Übersicht, Vergleich und Aktionen; erstellen =
+        gleich „Alternative erstellen“. dialog(d) bedient die Fenster statt exec (Tests). Ergebnis: das Fenster oder
+        None."""
+        from . import alternativen_dialog
+        zeilen = [zeile] if zeile is not None else self._markierte_zeilen()
+        if len(zeilen) != 1:
+            self.f.meldung("Alternativen: bitte genau eine Position markieren.", fehler=True)
+            return None
+        p = self.positionen[zeilen[0]]
+        grund = alternativen.erlaubt(p)
+        if erstellen and grund:
+            self.f.meldung("Alternative erstellen: " + grund, fehler=True)
+            return None
+        return alternativen_dialog.fenster_oeffnen(self, p["id"], dialog=dialog, erstellen=erstellen)
+
+    def was_waere_wenn(self, zeile=None, dialog=None):
+        """Ausführungen der markierten Position durchspielen (C-2026-007 P6): nur im Speicher rechnen, markierte als
+        Alternativen übernehmen. dialog(d) bedient das Fenster statt exec (Tests)."""
+        from . import alternativen_dialog
+        zeilen = [zeile] if zeile is not None else self._markierte_zeilen()
+        if len(zeilen) != 1:
+            self.f.meldung("Ausführungen durchspielen: bitte genau eine Position markieren.", fehler=True)
+            return None
+        p = self.positionen[zeilen[0]]
+        grund = alternativen.erlaubt(p)
+        if grund:
+            self.f.meldung("Ausführungen durchspielen: " + grund, fehler=True)
+            return None
+        return alternativen_dialog.was_waere_wenn(self, p["id"], dialog=dialog)
 
     def wand_aendern(self, zeilen=None, wand=None, alle=False, ids=None, dialog=None):
         """Wandstärke der markierten Rohrlaserteile ändern (Patrick 31.10.2026, Plan 5a, wand_dialog.py): gleiche Form
@@ -9237,40 +9415,60 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def profil_gewechselt(self, p):
         """Profil einer Position aus dem STEP-Import in der Tabelle geändert (Patrick 25.10.2026: Winkel 33x30x6 auf
         60x40x6): Enden, Konturen und – bei Winkel/U/C aus einem größeren Profil – die Längsschnitte zwischen den
-        Stegen 2 mm wie im Rohr-Editor neu rechnen (schneidweg.rechnen) und in die Position schreiben. Ergebnis: Text
-        für die Meldung oder None (keine STEP-Werte, Profil unbekannt, Fehler)."""
-        e = schneidweg.lesen(p.get("technik"))
-        pid = p.get("profil_id")
-        profil = self.k.profile.get(pid) or opt.profil_aus_name(pid) if pid else None
-        if not p.get("technik") or e.get("quelle") != schneidweg.QUELLE_STEP or not profil or kein_laserteil(p):
+        Stegen 2 mm wie im Rohr-Editor neu rechnen und in die Position schreiben. Rechenweg = derselbe Kern wie
+        Alternativen und „Was wäre wenn“ (alternativen_technik.technik_neu, C-2026-007 P7). Ergebnis: Text für die
+        Meldung oder None (keine STEP-Werte, Profil unbekannt, Fehler)."""
+        t = self.technik_neu(p, p)
+        if t is None or not t["felder"]:
             return None
-        profil = dict(profil, profil_id=pid)
-        neu = self._profil_neu_messen(p, e, profil)
-        if neu:
-            return neu
-        if pid in self.k.profile:
-            profil = rechnen.profil_im_angebot(profil, self.kopf, pid, p.get("werkstoff_id"), self.k)
-        m = rechnen.maschine(self.kopf, self.k)
-        e, _ = schneidweg.aus_position(e, p, profil)
-        erg = schneidweg.rechnen(e, profil, rechnen.kontur_regel(m, rechnen.wand_schneiden(profil)),
-                                 gewinde_liste(self.tabellen), m, laenge=p.get("laenge"))
-        if erg["fehler"]:
-            return None
-        for name in PROFILWECHSEL_FELDER:
-            if name in erg["felder"]:
-                self.db.position_aendern(p["id"], name, erg["felder"][name])
-        sk = next((h for h in erg["hinweise"] if "Schenkel gekürzt" in h or "aus dem Rohr" in h), None)
-        return f"Schneidweg für {pid} neu gerechnet: {rechnen.zahl(erg['schneidweg'], 1)} mm" + \
+        self.technik_schreiben(p["id"], t)
+        if t.get("text"):
+            return t["text"]
+        sk = next((h for h in t["hinweise"] if "Schenkel gekürzt" in h or "aus dem Rohr" in h), None)
+        return f"Schneidweg für {p.get('profil_id')} neu gerechnet: {rechnen.zahl(t['schneidweg'], 1)} mm" + \
             (f" ({sk})" if sk else "") + "."
 
-    def _profil_neu_messen(self, p, e, profil):
+    def technik_neu(self, quelle, neu, messen=True):
+        """Technische Felder der Ausführung neu (Profil/Werkstoff/Länge aus neu) aus der STEP-Messung von quelle
+        (alternativen_technik.technik_neu, mit Neumessung von Winkel/U über den Messprozess). None: keine STEP-Werte,
+        Profil unbekannt."""
+        from . import alternativen_technik as at
+        if not at.ist_step(quelle) or not at.profil_wirksam(neu, self.kopf, self.k):
+            return None
+        t = at.technik_neu(quelle, neu, self.kopf, self.k, self.tabellen,
+                           messen=self._neu_messen_werte if messen else None)
+        return t
+
+    def technik_schreiben(self, position_id, t):
+        """Ergebnis von technik_neu in die Position schreiben (Felder, 3D-Netz der Neumessung)."""
+        for name, wert in t["felder"].items():
+            self.db.position_aendern(position_id, name, wert)
+        if t.get("netz"):
+            self.db.netz_speichern(position_id, t["netz"])
+
+    def _neu_messen_werte(self, p, e, profil):
         """Profilwechsel einer Position mit gemessenem Winkel/U (technik step_datei, schenkel_mess): größeres Profil
-        gleicher Form -> virtuelles Bauteil mit Stegen messen, gezeichnetes Profil -> wie gezeichnet messen; Werte und
-        3D-Netz der Position ersetzen. Ergebnis: Text für die Meldung oder None (keine Datei, nicht messbar)."""
+        gleicher Form -> virtuelles Bauteil mit Stegen messen, gezeichnetes Profil -> wie gezeichnet messen. Ergebnis
+        dict(felder (Profilwechsel-Felder, technik, Stege), netz, text) oder None (keine Datei, nicht messbar).
+        Schreibt nichts; gleiche STEP-Datei + Körper + Profil + Werkstoff + Stückzahl wird im Programmlauf nur einmal
+        gemessen (Zwischenspeicher)."""
         mess = schneidweg._messprofil(e.get("schenkel_mess"))
         pfad = e.get("step_datei")
-        if not mess or not pfad or not Path(pfad).is_file() or profil.get("form") != mess["form"]:
+        if not mess or not profil or not pfad or not Path(pfad).is_file() or profil.get("form") != mess["form"]:
             return None
+        try:
+            datei = hashlib.sha256(Path(pfad).read_bytes()).hexdigest()
+        except OSError:
+            return None
+        # Schlüssel = alle rechenrelevanten Eingaben (Copilot-Befund #856): STEP-Datei, Körper, Profil samt
+        # Stammdaten, Werkstoff, Stückzahl, Maschine (Konturgrenzen), Gewinde, Stege
+        schluessel = hashlib.sha256(json.dumps(
+            [datei, str(e.get("step_koerper") or 1), profil, p.get("werkstoff_id"), p.get("stueck"),
+             bool(e.get("stege_abtrennen")), e.get("schenkel_mess"), rechnen.maschine(self.kopf, self.k),
+             self.tabellen.get("gewinde")], sort_keys=True, default=str).encode()).hexdigest()
+        merker = self.__dict__.setdefault("_neu_gemessen", {})
+        if schluessel in merker:
+            return copy.deepcopy(merker[schluessel])
         m0 = dict(profilform=mess["form"], abm_a=mess["a"], abm_b=mess["b"], wandstaerke=mess["wand"],
                   laenge=e.get("l_step"))
         ziel = step.stege_ziel(m0, profil)
@@ -9296,17 +9494,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         t_neu = schneidweg.lesen(q.get("technik"))
         if e.get("stege_abtrennen") and virtuell.ist_virtuell(t_neu):     # Wahl „Stege abtrennen“ bleibt
             q["technik"] = json.dumps(dict(t_neu, stege_abtrennen=True), ensure_ascii=False)
+        felder = {name: q[name] for name in PROFILWECHSEL_FELDER + ("technik",) if name in q}
         zusatz = {}
         self._stege_eintragen(zusatz, dict(p, technik=q.get("technik")))
-        for name in PROFILWECHSEL_FELDER + ("technik",):
-            if name in q:
-                self.db.position_aendern(p["id"], name, q[name])
-        for name, wert in zusatz.items():
-            self.db.position_aendern(p["id"], name, wert)
-        if q.get("_netz"):
-            self.db.netz_speichern(p["id"], q["_netz"])
-        return (f"Schneidweg für {profil['profil_id']} neu gemessen: {rechnen.zahl(q['schneidweg'], 1)} mm"
-                + (" (Bauteil mit Stegen 2 mm)." if ziel else " (wie gezeichnet)."))
+        felder.update(zusatz)
+        out = dict(felder=felder, netz=q.get("_netz"), schneidweg=q.get("schneidweg"), datei_summe=datei,
+                   text=(f"Schneidweg für {profil['profil_id']} neu gemessen: {rechnen.zahl(q['schneidweg'], 1)} mm"
+                         + (" (Bauteil mit Stegen 2 mm)." if ziel else " (wie gezeichnet).")))
+        merker[schluessel] = copy.deepcopy(out)
+        return out
 
     def _radius_uebernehmen(self, p, eingaben):
         """Außenradius aus dem Rechner (eingaben['r_aussen']) als Radius des Angebots für Profil + Werkstoff speichern
@@ -11080,17 +11276,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             rechnung = (["--flachstahl-bis", str(self.flach_bis())]
                         + step_einstellungen.mit_enden(step_einstellungen.mess_argumente(self.db), enden)
                         + schnellimport.mess_argumente(modus))
-            if getattr(self.db, "server", None) is not None:      # S4: lange Messung am Server vorrechnen lassen
-                from . import server_dialog
-                if server_dialog.vorrechnen(self.f, self, dateien, rechnung, netze=True) is False:
-                    return None
+            # gemessen wird nur hier am Arbeitsplatz, auch im Serverbetrieb (Patrick 02.12.2026)
             if not self._messen(befehl + ["--liste", str(liste), "--ausgabe", str(ausgabe), "--netze", str(netze),
                                           "--json", str(ergebnis)] + rechnung
                                 + (["--zwischenstand", f"{nachmessung.ZWISCHENSTAND_S:g}"] if nach is not None else []),
-                                len(dateien), ausgabe, zwischen=nach, hinweis=gross):
+                                len(dateien), ausgabe, zwischen=nach, hinweis=gross, vorschau=(befehl, dateien)):
                 return None
             if nach and nach.get("proz") is not None:       # langsame Teile laufen weiter (N4)
-                laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis)
+                laufend = self.nachmessung = nachmessung.Nachmessung(nach["proz"], tmp, ausgabe, netze, ergebnis,
+                                                                       ruhe_s=nach.get("ruhe_s"))
                 ausgabe, ergebnis = Path(str(ausgabe) + ".zwischen"), Path(str(ergebnis) + ".zwischen")
             if not ausgabe.exists():
                 QMessageBox.warning(self, "STEP-Import", "Die Messung hat keine Messwerte geschrieben.")
@@ -11266,7 +11460,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 f"Art ändern: Pos. {ersetzen.get('pos') or ''} {ersetzen.get('artikel') or ''} – in der Spalte Art "
                 "Blech, Rohr/Profil oder Dreh-/Frästeil wählen; Übernehmen ersetzt die Position"]
         # Artikel aus Bauteilnamen, Normteile abwählen, Anbauteile wie im Importprofil des Kunden
-        importprofil.anwenden(messwerte, profil, {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN})
+        from . import normteil_abgleich
+        importprofil.anwenden(messwerte, profil, self._step_einstellungen(self.kopf.get("kundennr")),
+                              normteil_abgleich.katalog_laden(self.db))
         from . import step_material         # Werkstoff aus den Material-Einträgen der STEP als Vorschlag (Paket 2)
         step_material.anwenden(messwerte, self.k.werkstoffe, werkstoff)
         if werkstoff == self.db.einstellung("step_werkstoff") and not vorgaben.get("werkstoff") \
@@ -11275,6 +11471,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             from . import erp_anlegen
             erp_anlegen.vorauswahl(messwerte, self.k.profile, erp_anlegen.werkstoff_je_profil(self.db), werkstoff,
                                    stamm=self.db.zeilen("materialstamm"), k=self.k)
+        if ws_aus_mail:                 # A-2026-006 P0-3 (F2): Werkstoff der Mail vor STEP-Material, Abweichung gelb
+            from . import pdf_art
+            pdf_art.mail_werkstoff(messwerte, werkstoff)
         if "anbau_weglassen" in vorgaben:
             for m in messwerte:
                 m.setdefault("_anbau_weglassen", vorgaben["anbau_weglassen"])
@@ -11290,7 +11489,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         formular_bericht, pdf_neu = None, None
         if formulare:                   # Stückzahlen aus dem Anfrageformular (Plan W6b/W6c, Formular gilt)
             from . import pdf_art
-            ws_zeilen = None if ws_aus_mail else self.db.zeilen("werkstoffe")
+            # A-2026-006 P0-3 (F2): Zeichnungen auch bei einem Werkstoff aus der Mail lesen (Zeichnung geht vor,
+            # Abweichung gelb)
+            ws_zeilen = self.db.zeilen("werkstoffe")
             ws_formular = self.db.zeilen("werkstoffe")      # Werkstoff je Position aus dem Formular (31.10.2026)
             wahl = {}                   # Datei -> Wahl im Prüfdialog (pdf_art.AUTO, FORMULAR, ZEICHNUNG, NICHT)
 
@@ -11325,8 +11526,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
 
             with tempo.abschnitt("STEP: Formular/Zeichnungen zuordnen"):
                 formular_bericht = anwenden()
-        # Art wie beim letzten Mal von Hand gewählt (Blech, Rohr/Profil, Dreh-/Frästeil; Patrick 04.11.2026)
-        step.arten_gelernt_anwenden(messwerte, self.db.einstellung(step.ART_GELERNT) or {})
+        # Art wie beim letzten Mal von Hand gewählt (Blech, Rohr/Profil, Dreh-/Frästeil; Patrick 04.11.2026), seit
+        # A-2026-007 P4 je Kunde (Tabelle gelernt, Fingerabdruck v2), freigegebene für alle, dann der Altbestand
+        from . import step_lernen
+        step.arten_gelernt_anwenden(messwerte, step_lernen.arten_wirksam(self.db, self.kopf.get("kundennr"),
+                                                                         self.db.einstellung(step.ART_GELERNT)))
         # Rollen der Konturen wie im STEP-Viewer von Hand gesetzt (Master-Auftrag 25.11.2026, nur Anzeige)
         from . import step_viewer
         step_viewer.rollen_gelernt_anwenden(messwerte, self.db.einstellung(step_viewer.ROLLE_GELERNT) or {})
@@ -11373,7 +11577,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                       blech_daten=blech_daten, aufteilen=self._aufteilen_messen,
                                       nachmessung=getattr(self, "nachmessung", None),
                                       profil_anlegen=None if self.fremd() or self.db.nur_lesen else self.abmessung_neu,
-                                      mail_werte=mail_werte)
+                                      mail_werte=mail_werte, nachmessen=self._koerper_nachmessen)
             if schnell:     # Schnellimport: Vorgaben des Prüfdialogs, kompakte Übersicht statt des Dialogs
                 offen = dlg._nachmessung_offen() if dlg.nachmessung is not None else []
                 if offen and dlg.nachmessung.laeuft():       # N4: langsame Teile wie beim Übernehmen abwarten
@@ -11431,15 +11635,26 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                     art_korrekturen.merken(art_korrekturen.ordner(self.db.pfad), dlg.art_korrekturen)
                 except OSError:
                     pass
-            if getattr(dlg, "art_merken", None) and not self.db.nur_lesen:     # Art von Hand: fürs nächste Mal
-                self.db.einstellung_setzen(step.ART_GELERNT, step.arten_gelernt_merken(
-                    self.db.einstellung(step.ART_GELERNT) or {}, dlg.art_merken))
-            if not self.db.nur_lesen:       # N6: Zukauf-/Fertigungsteil von Hand fürs nächste Mal (Name + Geometrie)
-                from . import zukaufteile
-                zk_alt = self.db.einstellung(zukaufteile.GELERNT) or {}
-                zk_neu = zukaufteile.entscheidungen(getattr(dlg, "messwerte", messwerte), zk_alt)
-                if zk_neu:
-                    self.db.einstellung_setzen(zukaufteile.GELERNT, zukaufteile.merken(zk_alt, zk_neu))
+            if not self.db.nur_lesen:       # STEP-Dateien der Problemteile fürs Support-Paket (Patrick 01.12.2026)
+                from . import art_korrekturen
+                try:
+                    gruende = art_korrekturen.problem_dateien(getattr(dlg, "messwerte", messwerte),
+                                                              getattr(dlg, "art_korrekturen", None))
+                    if gruende:
+                        quellen = {m["datei"]: Path(m["_pfad"]) for m in messwerte      # Pfad je Teil (oben)
+                                   if m.get("datei") and m.get("_pfad")}
+                        art_korrekturen.step_merken(art_korrekturen.ordner(self.db.pfad), quellen, gruende)
+                except Exception as e:      # noqa: BLE001 – das Ablegen darf den Import nie stören
+                    from . import protokoll
+                    protokoll.warnung(f"STEP-Dateien für die Prüfsammlung: {type(e).__name__}: {e}")
+            if not self.db.nur_lesen:       # Art und Zukauf-/Fertigungsteil von Hand fürs nächste Mal, je Kunde in
+                from . import step_lernen, zukaufteile      # der Tabelle gelernt (A-2026-007 P4, Fingerabdruck v2)
+                alle = getattr(dlg, "messwerte", messwerte)
+                zk_neu = zukaufteile.entscheidungen(alle, step_lernen.zukauf_wirksam(
+                    self.db, dlg.kundennr, self.db.einstellung(zukaufteile.GELERNT)))
+                step_lernen.merken(self.db, dlg.kundennr, arten=getattr(dlg, "art_merken", None), zukauf=zk_neu,
+                                   titel=step_lernen.titel(alle), angebot_id=self.id)
+                step_lernen.angewendet(self.db, dlg.kundennr, alle)
             kunde_nr = str(dlg.kundennr or "")
             if kunde_nr and not self.db.nur_lesen:      # C3: Profil-Korrekturen als Regel des Kunden
                 regeln = dict(self.db.einstellung(step.PROFIL_GELERNT) or {})
@@ -11525,7 +11740,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                            erg["bericht"])
             if werkstoff_text and not ist_baugruppe(p):     # Anfrage-Mail: erkannte Zusatzarbeiten als Vorschlag (2a)
                 p["arbeitsgaenge"] = zusatz_erkennung.text_merken(p.get("arbeitsgaenge"), werkstoff_text, katalog_erk,
-                                                                  "E-Mail")
+                                                                  "E-Mail", ziel=dict(artikel=p.get("artikel")))
+            for u in zusatz_erkennung.unbekannt(p):     # A-2026-006 P3: Anforderung ohne Zusatzarbeit im Katalog
+                erg["bericht"].append(f"{p.get('artikel') or p.get('bezeichnung') or ''}: Anforderung nicht "
+                                      f"zugeordnet – {u.get('text') or u.get('name')} ({u.get('quelle')}), bitte prüfen")
             verweis = p.pop("_zukauf", None)
             if verweis and not verweis.get("artikel_id") and verweis.get("neu") in neue_frei:
                 p["zukauf"] = json.dumps([copy.deepcopy(neue_frei[verweis["neu"]])], ensure_ascii=False)
@@ -11653,13 +11871,28 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return (f"Staffel aus der Anfrage angelegt ({quelle}): {len(stufen)} Stufen ({werte} Stück) – Preise unter "
                 "Staffelpreise, bitte prüfen")
 
+    def _step_einstellungen(self, kundennr):
+        """Einstellungen für importprofil.anwenden; das Gelernte Zukauf-/Fertigungsteil je Kunde, freigegeben und
+        Altbestand (step_lernen, A-2026-007 P4)."""
+        from . import importprofil, step_lernen, zukaufteile
+        e = {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN}
+        e[zukaufteile.GELERNT] = step_lernen.zukauf_wirksam(self.db, kundennr, e.get(zukaufteile.GELERNT))
+        return e
+
     def _step_kunde_gewechselt(self, kundennr, messwerte):
         """Prüfdialog (B1): Kunde gewechselt. Importprofil des neuen Kunden auf die Messwerte anwenden (Benennung,
         Normteile, Zusatzarbeiten) und (Werkstoff-Vorgabe, Zusatzarbeiten) liefern. Der Angebotskopf folgt erst beim
         Übernehmen."""
         from . import importprofil
         profil = importprofil.fuer_kunde(self.db, kundennr)
-        importprofil.anwenden(messwerte, profil, {n: self.db.einstellung(n) for n in importprofil.EINSTELLUNGEN})
+        from . import normteil_abgleich, step_lernen
+        importprofil.anwenden(messwerte, profil, self._step_einstellungen(kundennr),
+                              normteil_abgleich.katalog_laden(self.db))
+        # Art wie bei diesem Kunden von Hand gewählt (A-2026-007 P4): gelernte Arten des alten Kunden zurücknehmen,
+        # von Hand Umgestelltes bleibt
+        step.arten_gelernt_zuruecknehmen(messwerte)
+        step.arten_gelernt_anwenden([m for m in messwerte if not m.get("_art_gelernt")],
+                                    step_lernen.arten_wirksam(self.db, kundennr, self.db.einstellung(step.ART_GELERNT)))
         step.profile_gelernt_zuruecknehmen(messwerte)        # C3: Regeln des neuen Kunden statt des alten
         step.profile_gelernt_anwenden(messwerte, (self.db.einstellung(step.PROFIL_GELERNT) or {}).get(
             str(kundennr or "")) or {}, self.k.profile)
@@ -11708,6 +11941,24 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                             if punkte else [])
                          + step_einstellungen.mess_argumente(self.db), 1, ausgabe)
             return step.aufteilen_ergebnis(m, ausgabe, netze)
+
+    def _koerper_nachmessen(self, m):
+        """A-2026-007 P1c (Prüfdialog, Konzept 3.2): Körper m aus seiner STEP-Datei mit STEP-Import.exe --koerper neu
+        messen, voll (--normteile-voll: auch ein Normteil laut Name bekommt Rohr-, Blech- und Konturmessung) und mit
+        dem Pool aller Arten. Im Vordergrund mit Fortschritt wie „Aufteilen“. Ergebnis: Messwerte (dict) oder None."""
+        befehl = step.messprogramm(self.f.programmordner)
+        pfad, nr = m.get("_pfad"), str(m.get("koerper") or "").split(".")[0]
+        if befehl is None or not pfad or not Path(pfad).is_file() or not nr.isdigit():
+            return None
+        with tempfile.TemporaryDirectory() as tmp:
+            ausgabe, netze = Path(tmp) / "messwerte.txt", Path(tmp) / "netze"
+            ok = self._messen(befehl + [str(pfad), "--ausgabe", str(ausgabe), "--netze", str(netze), "--koerper", nr,
+                                        "--normteile-voll", "--flachstahl-bis", str(self.flach_bis())]
+                              + step_einstellungen.mess_argumente(self.db), 1, ausgabe)
+            if not ok or not ausgabe.exists():
+                return None
+            neu = step.lade_netze(step.lies_messwerte(ausgabe), netze)
+        return neu[0] if neu else None
 
     def _stege_messen(self, messwerte):
         """Winkel/U, für die im Prüfdialog ein größeres Profil gleicher Form gewählt ist (Patrick 26.10.2026: „ein
@@ -11895,13 +12146,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                        "(dort „Abbrechen“ verwirft sie).")
         return True
 
-    def _messen(self, befehl, anzahl, ausgabe_datei=None, zwischen=None, hinweis=None):
+    def _messen(self, befehl, anzahl, ausgabe_datei=None, zwischen=None, hinweis=None, vorschau=None):
         """Messung als eigener Prozess mit Fortschrittsanzeige (Datei, Körper, Restzeit). True = Messung beendet
         oder nach Abbruch die schon gemessenen Dateien übernehmen (stehen in ausgabe_datei). zwischen = {} (N4): meldet
-        die Messung ZWISCHENSTAND, kehrt es gleich zurück, der Prozess läuft weiter (zwischen["proz"])."""
+        die Messung ZWISCHENSTAND, kehrt es gleich zurück, der Prozess läuft weiter (zwischen["proz"]).
+        vorschau = (Messprogramm, Dateien): sofortige 3D-Vorschau im Fortschrittsfenster (sofort3d, 01.12.2026), ein
+        eigener Prozess neben der Messung; nur Bild, die Messwerte kommen weiter allein aus der Messung."""
+        from . import sofort3d
         proz = QProcess(self)
-        fortschritt = QProgressDialog("STEP-Dateien werden gemessen …" + (f"\n{hinweis}" if hinweis else ""),
-                                      "Abbrechen", 0, anzahl, self)
+        text = "STEP-Dateien werden gemessen …" + (f"\n{hinweis}" if hinweis else "")
+        if vorschau and not self.f.stumm and sofort3d.an(self.db):
+            fortschritt = sofort3d.ImportFenster(text, "Abbrechen", 0, anzahl, self)
+            cache = befehl[befehl.index("--cache") + 1] if "--cache" in befehl else None
+            fortschritt.vorschau_starten(vorschau[0], vorschau[1], cache)
+        else:
+            fortschritt = QProgressDialog(text, "Abbrechen", 0, anzahl, self)
         fortschritt.setWindowModality(Qt.WindowModal)
         fortschritt.setMinimumDuration(0 if getattr(self.f, "step_drop_laeuft", False) else 300)   # nach einem Drop gleich zeigen
         schleife = QEventLoop()
@@ -11914,7 +12173,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             s = (time.monotonic() - start) / n * (anzahl - stand["fertig"])
             return f"\nRestzeit etwa {s / 60:.0f} min" if s >= 90 else f"\nRestzeit etwa {max(5, round(s, -1)):.0f} s"
 
+        ruhe = dict(zuletzt=time.monotonic(), grenze=messung_ruhe_s(befehl))
+
         def ausgabe():
+            ruhe["zuletzt"] = time.monotonic()
             for z in bytes(proz.readAllStandardOutput()).decode("utf-8", "replace").splitlines():
                 if z.strip() == "ZWISCHENSTAND" and zwischen is not None:
                     stand["zwischen"] = True
@@ -11951,22 +12213,45 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         proz.readyReadStandardOutput.connect(ausgabe)
         proz.finished.connect(schleife.quit)
         proz.errorOccurred.connect(lambda _: schleife.quit())
-        abgebrochen = []
+        abgebrochen, zeitlimit = [], []
         fortschritt.canceled.connect(lambda: (abgebrochen.append(1), proz.kill()) if proz.state() != QProcess.NotRunning else None)
+
+        def waechter_pruefen():
+            # Systemaudit SYS-020: auch ohne Benutzer endet jede Messung (Fenster offen, niemand am Platz)
+            if proz.state() != QProcess.NotRunning and time.monotonic() - ruhe["zuletzt"] > ruhe["grenze"]:
+                zeitlimit.append(1)
+                proz.kill()
+        waechter = QTimer(self)
+        waechter.setInterval(int(min(5000, max(50, ruhe["grenze"] * 250))))
+        waechter.timeout.connect(waechter_pruefen)
+        waechter.start()
         umgebung = proz.processEnvironment()
         umgebung.insert("PYTHONIOENCODING", "utf-8")
         proz.setProcessEnvironment(umgebung)
         proz.start(befehl[0], befehl[1:])
         if proz.state() != QProcess.NotRunning or proz.waitForStarted(5000):
             schleife.exec()
+        waechter.stop()
         if stand.get("zwischen") and proz.state() != QProcess.NotRunning:     # N4: weiter im Hintergrund
             fortschritt.canceled.disconnect()
             proz.readyReadStandardOutput.disconnect()
             fortschritt.close()
             zwischen["proz"] = proz
+            zwischen["ruhe_s"] = ruhe["grenze"]     # das Zeitlimit gilt auch im Hintergrund (Nachmessung)
             return True
         fortschritt.close()     # close() meldet auch 'canceled', darum zählt nur ein Abbruch bei laufender Messung
-        step_messung_protokollieren(time.monotonic() - start, anzahl, stand, befehl, abgebrochen)
+        if getattr(fortschritt, "erstes_bild_s", None) is not None:
+            stand["erstes_bild_s"] = fortschritt.erstes_bild_s
+        step_messung_protokollieren(time.monotonic() - start, anzahl, stand, befehl, abgebrochen or zeitlimit)
+        if zeitlimit and not abgebrochen:
+            from . import protokoll
+            text = (f"STEP-Messung beendet: {ruhe['grenze'] / 60:.0f} Minuten ohne Rückmeldung – nicht messbar "
+                    "(Zeitlimit). Schon gemessene Dateien werden übernommen.")
+            protokoll.warnung(text)
+            self.messung_zeitlimit = text
+            if not self.f.stumm and QApplication.platformName() != "offscreen":
+                QMessageBox.warning(self, "STEP-Messung", text)
+            return self._teilergebnis(ausgabe_datei, anzahl)
         if abgebrochen:
             return self._teilergebnis(ausgabe_datei, anzahl)
         if proz.exitStatus() != QProcess.NormalExit or proz.exitCode() not in (0, 1):

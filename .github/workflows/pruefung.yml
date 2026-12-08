@@ -1,10 +1,18 @@
 # Zusätzliche Prüfungen aus der Systemprüfung 17.11.2026 (TEST-01, TEST-02). Kein Pflicht-Check für das Mergen
 # (das bleibt „tests“ in paket.yml), damit Actions-Minuten gespart bleiben:
 # - postgres: die Tests aus tests/pg_liste.txt gegen PostgreSQL 16 (werkzeuge/pg_testlauf.py, eingebetteter Server
-#   wie im Programm). Läuft wöchentlich, von Hand und bei Pull Requests, die die Datenschicht ändern.
+#   wie im Programm). Läuft wöchentlich und von Hand, nicht mehr bei Pull Requests (A-2026-009/C-2026-006 P1,
+#   Patrick 05.12.2026): jeder PR läuft ohnehin mit allen Tests gegen PostgreSQL durch den Pflicht-Check „tests“
+#   (paket.yml), der zusätzliche Lauf kostete rund 6.000 Minuten im Monat.
 # - abdeckung: alle Tests mit coverage, Bericht als Artefakt und in der Zusammenfassung (wöchentlich, von Hand).
+#   Zeitgrenzen gelten unter coverage nicht (tests/zeitgrenzen.py). Ist der wöchentliche Lauf rot, legt der Job ein
+#   Issue „Wöchentliche Prüfung rot“ an (oder ergänzt das offene), damit es nicht unbemerkt bleibt (Systemaudit SYS-011).
 # - abhaengigkeiten: pip-audit über requirements.txt und programm/requirements.txt (bekannte Schwachstellen in den
-#   mitgelieferten Paketen; wöchentlich, von Hand).
+#   mitgelieferten Paketen; wöchentlich, von Hand und bei Pull Requests, die eine Paketliste ändern – Patrick 02.12.2026).
+# - aenderungen: stellt bei Pull Requests fest, ob Paketlisten geändert wurden, damit pip-audit nur dann läuft.
+#   Ändert ein PR nur diese Datei, läuft nur aenderungen (Probe, dass der Workflow gültig ist).
+#   !cancelled() statt always(): ohne PR (wöchentlich, von Hand) ist aenderungen übersprungen und abhaengigkeiten
+#   läuft trotzdem; ein abgebrochener Lauf startet es nicht mehr.
 # Lieferkette wie paket.yml: nur Leserechte, Actions auf Commit-SHAs gepinnt.
 name: Pruefung
 
@@ -15,14 +23,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - "programm/rohrlaser/db_*.py"
-      - "programm/rohrlaser/datenbank.py"
-      - "programm/rohrlaser/datenspeicher.py"
-      - "programm/rohrlaser/pg_lokal.py"
-      - "programm/rohrlaser/teilen*.py"
-      - "programm/rohrlaser/archiv.py"
-      - "tests/pg_liste.txt"
-      - "werkzeuge/pg_testlauf.py"
+      - "requirements*.txt"
+      - "programm/requirements.txt"
+      - ".github/workflows/pruefung.yml"
 
 concurrency:
   group: pruefung-${{ github.event.pull_request.number || github.ref }}
@@ -32,9 +35,29 @@ permissions:
   contents: read
 
 jobs:
-  postgres:
+  aenderungen:
     runs-on: ubuntu-24.04
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    timeout-minutes: 5
+    outputs:
+      pakete: ${{ steps.pruefen.outputs.pakete }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - id: pruefen
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+        run: |
+          geaendert=$(git diff --name-only "$BASIS"...HEAD)
+          echo "$geaendert"
+          if echo "$geaendert" | grep -qE '^(requirements[^/]*\.txt|programm/requirements\.txt)$'; then
+            echo "pakete=ja" >> "$GITHUB_OUTPUT"
+          fi
+
+  postgres:
+    runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}   # C-2026-006 P4: eigener Runner nur im privaten Repo
+    if: github.event_name != 'pull_request'      # nur wöchentlich und von Hand (C-2026-006 P1)
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -64,9 +87,12 @@ jobs:
           retention-days: 30
 
   abdeckung:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}   # C-2026-006 P4: eigener Runner nur im privaten Repo
     if: github.event_name != 'pull_request'
     timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: write       # nur für die Meldung bei rotem Wochenlauf
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Python-Pakete
@@ -95,10 +121,28 @@ jobs:
             abdeckung.txt
             abdeckung_html
           retention-days: 30
+      - name: Roter Wochenlauf als Issue melden
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          titel="Wöchentliche Prüfung rot"
+          text="Der wöchentliche Lauf Pruefung/abdeckung ist rot: $LAUF (Systemaudit SYS-011). Rote Tests stehen in der Zusammenfassung des Laufs."
+          nr=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+                 --jq "[.[] | select(.pull_request == null and .title == \"$titel\")][0].number // empty")
+          if [ -n "$nr" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$nr/comments" -f body="$text" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$titel" -f body="$text" > /dev/null
+          fi
 
   abhaengigkeiten:
     runs-on: ubuntu-24.04
-    if: github.event_name != 'pull_request'
+    needs: aenderungen
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request'
+      || (!github.event.pull_request.draft && needs.aenderungen.outputs.pakete == 'ja'))
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

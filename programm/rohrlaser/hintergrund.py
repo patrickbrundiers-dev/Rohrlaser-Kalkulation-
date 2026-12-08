@@ -25,6 +25,14 @@ def melden(faden, name=None):
     return faden
 
 
+def nachsehen():
+    """Fertige Aufgaben jetzt abschließen. Der Zeitwächter ruft das jede Sekunde auf, damit die Dauer bis zum Ende
+    zählt und nicht bis zur nächsten Abfrage (Supportpaket 01.12.2026: „Sicherung 21.245 s“, weil erst das
+    Supportpaket nach fast sechs Stunden nachsah). Kostet nur einen Blick auf die wenigen gemeldeten Fäden."""
+    with _sperre:
+        _aufraeumen(time.monotonic())
+
+
 def _aufraeumen(jetzt):
     for t, (name, start) in list(_gemeldet.items()):
         if not t.is_alive():

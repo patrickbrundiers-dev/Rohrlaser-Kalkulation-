@@ -14,9 +14,14 @@ Vorher prüft gesperrte_dateien jede betroffene Datei (Umbenennen hin und zurüc
 Datei fest (z. B. die Anleitung im PDF-Betrachter, der Virenscanner), wartet warten_bis_frei bis zu SPERR_WARTEN_S.
 Nur Dateien aus der Dateiliste werden angefasst, Daten, Angebote und andere eigene Dateien nie.
 
+Seit 01.12.2026 (Auftrag Patrick „Updates nur noch über .rlupdate“): Das installierte Programm liest Updates nur
+noch aus Dateipfaden – einer Update-Datei (.rlupdate, update_verteilen) oder einem internen Update-Ordner (lokal,
+USB-Stick, Netzwerkfreigabe im Firmennetz). Jede Adresse mit Schema (http://, https://, ftp://, file://) wird
+abgelehnt (quelle_pruefen); im Updatepfad gibt es keinen Netzwerkcode mehr (keine HTTP-Bibliothek, kein Proxy, kein DNS).
+
 Prüfungen gegen eine gefälschte oder kaputte Dateiliste (Audit 24.10.2026, H1): Pfade nach Windows-Regeln
 (sicherer_pfad: Groß-/Kleinschreibung, Punkt/Leerzeichen am Ende, reservierte Namen), Prüfsummen nur als Hex,
-Pakete nur per https von der erwarteten Adresse, Größengrenzen für Dateiliste, Pakete und Dateien, freier
+Produkt und Komponente (ziel_pruefen), keine Verknüpfungen (Symlink/Junction) im Zielpfad, Größengrenzen für Dateiliste, Pakete und Dateien, freier
 Speicherplatz vor dem Laden. Absturz mitten im Austausch (H2): vor dem ersten Verschieben steht ein Journal in
 _update/journal.json; findet der nächste Start es noch, stellt nach_absturz() die alten Dateien zurück.
 
@@ -25,32 +30,30 @@ Ohne Qt, damit der Build dieselbe Paketbildung benutzt (programm/update_paket.py
 import base64
 import datetime
 import hashlib
-import http.client
 import json
 import logging
 import os
 import re
 import shutil
-import socket
-import ssl
 import time
-import urllib.error
-import urllib.request
+import uuid
 import zipfile
 import zlib
 from pathlib import Path
 
-from . import NAME, PROGRAMM_ID, VERSION, update_netz
+from . import NAME, PROGRAMM_ID, VERSION
 
 DATEILISTE = "Update.json"
-SPERRLISTE = "Sperrliste.json"      # Lizenz: signierte Sperrliste, neben Update.json im Release update-dateien
+SPERRLISTE = "Sperrliste.json"      # Lizenz: signierte Sperrliste, neben Update.json in der Update-Datei
 ARBEITSORDNER = "_update"           # im Programmordner: Download, Zwischenstand und alte Dateien
 VORIGE = "_vorige"                  # im Programmordner: Dateien der vorigen Version (vorige_version, 19.11.2026)
-# Dateiliste und Pakete liegen im Release "update-dateien" des öffentlichen Repositorys Rohrlaser-Updates: das
-# Programm-Repository ist privat, seine Release-Dateien lassen sich ohne Anmeldung nicht laden (404).
-# Die Pakete liegen unter "adresse" aus der Dateiliste (bei diesem Build derselbe Ordner).
-UPDATE_REPO = "patrickbrundiers-dev/Rohrlaser-Updates"
-ADRESSE = f"https://github.com/{UPDATE_REPO}/releases/download/update-dateien/" + DATEILISTE
+# Dateiliste und Pakete liegen zusammen in der Update-Datei (.rlupdate); "adresse" bleibt leer.
+# Manifest (Update.json, signiert): wofür die Update-Datei gilt (ziel_pruefen). Kalkulation = Desktop und Server
+# (dasselbe Programm), Auslastung hat eine eigene Komponente und einen eigenen Signatur-Kontext.
+PRODUKT = "rohrlaser"
+KOMPONENTE = "kalkulation"
+PAKETFORMAT = 2                     # 2 = Manifest mit produkt/komponente/update_id (01.12.2026); „format“ bleibt 1
+HERAUSGEBER = "NexTube Build"
 GROSS = 1 << 20                     # ab 1 MB eigenes Paket
 PAKET_MAX = 8 << 20                 # kleine Dateien eines Ordners (3 Ebenen) bis etwa 8 MB je Paket
 # nie in der Dateiliste, nie angefasst; Portabel.ini liegt nur im ZIP (installiert fehlt sie, siehe orte.py)
@@ -58,8 +61,6 @@ NIE = (DATEILISTE, DATEILISTE + ".sig", ARBEITSORDNER, VORIGE, "Daten", "Angebot
 STUECK = 1 << 16
 # Download der Pakete (Firmennetz 26.10.2026: Abbruch nach ein paar Prozent): Wartezeiten in s zwischen neuen
 # Versuchen nach einem Verbindungsabbruch (fortgesetzt an der Abbruchstelle), Zeitlimit je Lesevorgang
-WIEDERHOLEN_S = (2, 5, 10, 20, 30)
-DOWNLOAD_TIMEOUT_S = 60
 SPERR_WARTEN_S = 30                 # so lange auf eine gesperrte Datei warten, bevor das Programm nachfragt
 KURZ_WARTEN_S = 5                   # beim Austausch selbst: kurze Sperren (Virenscanner) abwarten
 _ersetzen = os.replace              # Tests setzen hier eine Sperre ein
@@ -70,8 +71,6 @@ DATEI_MAX = 1 << 30                 # eine Programmdatei
 PAKET_GROESSE_MAX = 1 << 30         # ein Paket
 DATEIEN_MAX = 20000                 # Einträge in der Dateiliste
 PLATZ_RESERVE = 100 << 20           # so viel soll nach Laden und Entpacken noch frei bleiben
-# Pakete nur von hier (bzw. aus dem Ordner der Dateiliste); nur https
-ERLAUBTE_ADRESSEN = (f"https://github.com/{UPDATE_REPO}/releases/download/",)
 SIGNATUR = DATEILISTE + ".sig"      # neben Update.json: Ed25519-Signatur der exakten Bytes (signatur_pruefen)
 SIGNATUR_KONTEXT = b"Rohrlaser-Update.json/1\n"    # vor die Bytes gesetzt: die Signatur gilt nur für Dateilisten
 SIGNATUR_MAX = 16 << 10
@@ -365,9 +364,12 @@ def _paket_schreiben(datei, eintraege):
     return dict(groesse=datei.stat().st_size, sha256=pruefsumme(datei))
 
 
-def erstellen(programm, ziel, stand, commit="", aenderung="", adresse="", datum=None, schema=None):
+def erstellen(programm, ziel, stand, commit="", aenderung="", adresse="", datum=None, schema=None,
+              komponente=KOMPONENTE, mindestversion="", herausgeber=HERAUSGEBER):
     """Dateiliste und Pakete für den Programmordner `programm` nach `ziel` schreiben. Ergebnis: Dateiliste (dict).
-    schema: Schemaversion der Datenbank dieses Programms (Prüfung der Verträglichkeit vor dem Update)."""
+    schema: Schemaversion der Datenbank dieses Programms (Prüfung der Verträglichkeit vor dem Update).
+    Manifest (01.12.2026): produkt, komponente, paketformat, update_id, herausgeber, erstellt, optional
+    mindestversion (ziel_pruefen). adresse wird nur noch zur Information mitgeschrieben, nie zum Laden benutzt."""
     ziel = Path(ziel)
     ziel.mkdir(parents=True, exist_ok=True)
     pfade = programmdateien(programm)
@@ -384,11 +386,17 @@ def erstellen(programm, ziel, stand, commit="", aenderung="", adresse="", datum=
     with ThreadPoolExecutor(max_workers=max(1, min(8, os.cpu_count() or 1))) as pool:
         fertig = dict(zip(reihe, pool.map(lambda p: _paket_schreiben(ziel / p, inhalt[p]), reihe)))
     pakete = {p: fertig[p] for p in sorted(fertig)}
-    liste = dict(format=1, programm=PROGRAMM_ID, version=VERSION, stand=int(stand), commit=commit,
-                 datum=datum or datetime.date.today().isoformat(), aenderung=aenderung, adresse=adresse,
-                 dateien={rel: dict(sha256=info[rel][0], groesse=info[rel][1], paket=zuordnung[rel])
-                          for rel in sorted(info)},
-                 pakete=pakete)
+    dateien = {rel: dict(sha256=info[rel][0], groesse=info[rel][1], paket=zuordnung[rel]) for rel in sorted(info)}
+    inhalt_sha = hashlib.sha256(json.dumps(dateien, sort_keys=True).encode("utf-8")).hexdigest()
+    liste = dict(format=1, paketformat=PAKETFORMAT, produkt=PRODUKT, komponente=komponente, programm=PROGRAMM_ID,
+                 version=VERSION, stand=int(stand), commit=commit,
+                 datum=datum or datetime.date.today().isoformat(),
+                 erstellt=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                 herausgeber=herausgeber, update_id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"{komponente}/{stand}/"
+                                                                                       f"{inhalt_sha}")),
+                 aenderung=aenderung, adresse=adresse, dateien=dateien, pakete=pakete)
+    if mindestversion:
+        liste["mindestversion"] = str(mindestversion)
     if schema is not None:
         liste["schema"] = int(schema)
     if not commit:
@@ -417,178 +425,72 @@ def stand_text(liste):
     return f"{liste.get('version') or VERSION} (Stand {liste.get('stand')}{' vom ' + datum if datum else ''})"
 
 
-def _ist_url(quelle):
-    return str(quelle).startswith(("http://", "https://"))      # http:// lehnt holen() ab
+_SCHEMA = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:(//|[^\\/]{2,})")
 
 
-def _oeffnen(quelle, timeout=30, ab=0):
-    """Adresse (https) oder Pfad öffnen. ab > 0: nur ab diesem Byte (HTTP Range, zum Fortsetzen eines Downloads).
-    Proxy und Zertifikate wie eingestellt (update_netz: Windows-Einstellung, keiner oder fest eingetragen; immer mit
-    Zertifikatsprüfung)."""
-    if _ist_url(quelle):
-        kopf = {"User-Agent": f"{NAME} {VERSION}"}
-        if ab:
-            kopf["Range"] = f"bytes={ab}-"
-        return update_netz.oeffner().open(urllib.request.Request(quelle, headers=kopf), timeout=timeout)
-    return open(quelle, "rb")
+def ist_adresse(quelle):
+    """Ist quelle eine Adresse mit Schema (http://, https://, ftp://, file://, mailto: …) statt eines Pfads? Ein
+    Laufwerk (C:\\…, C:/…) und ein UNC-Pfad (\\\\server\\freigabe) sind Pfade."""
+    q = str(quelle or "").strip()
+    return bool(_SCHEMA.match(q)) and not re.match(r"^[A-Za-z]:[\\/]", q)
 
 
-def systemproxy():
-    """Für das Protokoll: welchen Proxy urllib benutzt (Windows-Interneteinstellungen bzw. HTTPS_PROXY), sonst
-    'kein Proxy'. Zugangsdaten in der Adresse werden nicht mitgeschrieben."""
-    return update_netz.text()
+def quelle_pruefen(quelle):
+    """Nur Dateipfade sind Update-Quellen (lokal, USB-Stick, Netzwerkfreigabe im Firmennetz). Jede Adresse wird
+    abgelehnt – das installierte Programm lädt nichts aus dem Internet (Patrick 01.12.2026). Ergebnis: Pfad (str)."""
+    q = str(quelle or "").strip()
+    if not q:
+        raise UpdateFehler("Keine Update-Quelle angegeben.")
+    if ist_adresse(q):
+        raise UpdateFehler(f"{q[:120]}: Updates gibt es nur aus einer Update-Datei (.rlupdate) oder einem internen "
+                           "Update-Ordner (lokal, USB-Stick, Netzwerkordner im Firmennetz). Internetadressen werden "
+                           "nicht unterstützt.")
+    return q
 
 
-OFFLINE_HINWEIS = ("Ohne Internet geht es auch: Hilfe → Update-Center → Update-Datei einspielen bzw. "
-                   "Update-Ordner (Netzwerkordner oder USB-Stick).")
+def _oeffnen(quelle, timeout=None, ab=0):
+    """Pfad öffnen (nur Dateien, quelle_pruefen). timeout und ab gibt es nur noch aus Verträglichkeit."""
+    return open(quelle_pruefen(quelle), "rb")
 
 
-class Netzfehler(UpdateFehler):
-    """Verbindung abgebrochen, Zeitüberschreitung oder Server kurz nicht erreichbar: neuer Versuch lohnt sich."""
+OFFLINE_HINWEIS = ("Updates kommen nur aus einer Update-Datei (.rlupdate) oder einem internen Update-Ordner: "
+                   "Hilfe → Update-Center → „Update aus .rlupdate installieren …“.")
 
 
-def _netzfehler(e):
-    """Lohnt nach dieser Ausnahme ein neuer Versuch (Abbruch der Leitung) oder nicht (gesperrt, Datei fehlt,
-    Zertifikat, Platte voll)?"""
-    if isinstance(e, urllib.error.HTTPError):
-        return e.code in (408, 425, 429, 500, 502, 503, 504)
-    if isinstance(e, ssl.SSLCertVerificationError):
-        return False
-    if isinstance(e, urllib.error.URLError):
-        return not isinstance(e.reason, ssl.SSLCertVerificationError)
-    return isinstance(e, (ConnectionError, TimeoutError, socket.timeout, http.client.HTTPException, ssl.SSLError))
-
-
-def _fehlertext(quelle, e):
-    """Fehlermeldung mit der wahrscheinlichen Ursache (Firmennetz: Proxy, Webfilter, Firewall)."""
-    if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 407, 451):
-        return (f"{quelle} lässt sich nicht laden: {e}. Der Download wird gesperrt, meist von einem Firmen-Proxy "
-                "oder Webfilter. Bitte die IT bitten, github.com und *.githubusercontent.com freizugeben, oder in "
-                "einem anderen Netz aktualisieren. " + OFFLINE_HINWEIS)
-    if isinstance(e, ssl.SSLCertVerificationError) or (
-            isinstance(e, urllib.error.URLError) and isinstance(e.reason, ssl.SSLCertVerificationError)):
-        return (f"{quelle} lässt sich nicht laden: {e}. Das Zertifikat der Verbindung ist nicht vertrauenswürdig, "
-                "meist prüft ein Firmen-Proxy die verschlüsselte Verbindung mit eigenem Zertifikat. Bitte die IT "
-                "fragen oder in einem anderen Netz aktualisieren. " + OFFLINE_HINWEIS)
-    return f"{quelle} lässt sich nicht laden: {e}"
-
-
-def _warten(sekunden, fortschritt, schlafen):
-    """Vor einem neuen Versuch warten; fortschritt(0) zwischendurch, damit „Abbrechen“ wirkt."""
-    ende = time.monotonic() + sekunden
-    while True:
-        if fortschritt:
-            fortschritt(0)
-        rest = ende - time.monotonic()
-        if rest <= 0:
-            return
-        schlafen(min(0.25, rest))
-
-
-def _einmal(quelle, ziel, fortschritt, timeout, grenze, gemeldet):
-    """Ein Versuch, quelle nach ziel zu schreiben; ein vorhandener Anfang von ziel wird fortgesetzt (HTTP Range).
-    gemeldet: [Bytes, die fortschritt schon bekommen hat] – nach einem Neubeginn werden sie nicht doppelt gezählt."""
-    url = _ist_url(quelle)
-    ab = ziel.stat().st_size if url and ziel.is_file() else 0
-    if grenze is not None and ab > grenze:
-        ziel.unlink()
-        ab = 0
-    with _oeffnen(quelle, timeout, ab) as r:
-        status = getattr(r, "status", 200)
-        if url and r.headers.get_content_type() == "text/html":
-            raise UpdateFehler(
-                f"{quelle} lässt sich nicht laden: statt der Datei kam eine Webseite zurück. Meist ist das die "
-                "Sperrseite eines Firmen-Proxys oder Webfilters, der den Download von Programmdateien blockiert. "
-                "Bitte die IT bitten, github.com und *.githubusercontent.com freizugeben, oder in einem anderen "
-                "Netz aktualisieren. " + OFFLINE_HINWEIS)
-        if ab and status == 206 and str(r.headers.get("Content-Range", "")).startswith(f"bytes {ab}-"):
-            modus = "ab"
-        else:
-            ab, modus = 0, "wb"         # Server setzt nicht fort: von vorn
-        laenge = r.headers.get("Content-Length") if url else None
-        erwartet = ab + int(laenge) if laenge and laenge.isdigit() else None
-        n = ab
-        with open(ziel, modus) as f:
-            for teil in iter(lambda: r.read(STUECK), b""):
-                n += len(teil)
-                if grenze is not None and n > grenze:
-                    raise UpdateFehler(f"{quelle} ist größer als erwartet ({grenze} Byte).")
-                f.write(teil)
-                if fortschritt and n > gemeldet[0]:
-                    fortschritt(n - gemeldet[0])
-                    gemeldet[0] = n
-    if erwartet is not None and n < erwartet:
-        # urllib meldet eine vorzeitig geschlossene Verbindung nicht, die Datei wäre einfach zu kurz
-        raise Netzfehler(f"Verbindung nach {n:,} von {erwartet:,} Byte beendet".replace(",", "."))
-    return n
-
-
-def holen(quelle, ziel=None, fortschritt=None, timeout=30, grenze=None, warten=(), melden=None,
-          schlafen=time.sleep):
-    """Datei von einer Adresse (https) oder einem Pfad lesen; mit ziel dorthin schreiben, sonst Bytes zurück.
-    fortschritt(bytes) wird je Stück aufgerufen und kann mit Abbruch abbrechen. grenze: höchstens so viele Bytes,
-    sonst UpdateFehler (gegen endlose oder aufgeblähte Downloads).
-    warten: Wartezeiten in s für neue Versuche nach einem Abbruch der Verbindung (Netzfehler); ein Download nach ziel
-    wird dabei an der Abbruchstelle fortgesetzt. melden(text) zeigt, dass neu versucht wird."""
-    if str(quelle).startswith("http://"):
-        raise UpdateFehler(f"{quelle}: nur verschlüsselte Verbindungen (https) sind erlaubt.")
-    if ziel is None:
-        for versuch in range(len(warten) + 1):
-            try:
-                with _oeffnen(quelle, timeout) as r:
-                    daten = r.read() if grenze is None else r.read(grenze + 1)
-                if grenze is not None and len(daten) > grenze:
-                    raise UpdateFehler(f"{quelle} ist größer als erwartet ({grenze} Byte).")
-                return daten
-            except (Abbruch, UpdateFehler):
-                raise
-            except Exception as e:      # Netzwerk-, HTTP- und Dateifehler einheitlich melden
-                if versuch >= len(warten) or not _netzfehler(e):
-                    raise UpdateFehler(_fehlertext(quelle, e)) from e
-                _log.info("Update: %s, neuer Versuch in %s s (%s)", e, warten[versuch], quelle)
-                _warten(warten[versuch], None, schlafen)
-    ziel = Path(ziel)
-    gemeldet = [0]
-    for versuch in range(len(warten) + 1):
+def holen(quelle, ziel=None, fortschritt=None, timeout=None, grenze=None, warten=(), melden=None, schlafen=None):
+    """Datei aus einem Pfad lesen (lokal, USB-Stick, Firmennetz); mit ziel dorthin schreiben (erst ziel.teil, dann
+    umbenennen), sonst Bytes zurück. Adressen (http/https …) lehnt quelle_pruefen ab. fortschritt(bytes) wird je
+    Stück aufgerufen und kann mit Abbruch abbrechen. grenze: höchstens so viele Bytes, sonst UpdateFehler (gegen
+    aufgeblähte Dateien). timeout, warten, melden, schlafen: ohne Wirkung (früher Wiederholen nach Netzabbruch)."""
+    quelle = quelle_pruefen(quelle)
+    try:
+        if ziel is None:
+            with open(quelle, "rb") as r:
+                daten = r.read() if grenze is None else r.read(grenze + 1)
+            if grenze is not None and len(daten) > grenze:
+                raise UpdateFehler(f"{quelle} ist größer als erwartet ({grenze} Byte).")
+            return daten
+        ziel = Path(ziel)
+        teil = ziel.with_name(ziel.name + ".teil")
+        n = 0
         try:
-            try:
-                _einmal(quelle, ziel, fortschritt, timeout, grenze, gemeldet)
-            except urllib.error.HTTPError as e:
-                # Fortsetzen (HTTP Range) abgelehnt: viele Firmen-Webfilter sperren Teil-Downloads, weil sie sie nicht
-                # auf Viren prüfen können, und antworten 403 (Supportpaket 25.11.2026: Abbruch bei 442.368 von
-                # 461.276 Byte, dann 403). Dann einmal ganz von vorn laden.
-                if not (_ist_url(quelle) and e.code in (403, 416) and ziel.is_file() and ziel.stat().st_size):
-                    raise
-                _log.info("Update: Fortsetzen abgelehnt (%s), lade von vorn: %s", e, quelle)
-                ziel.unlink(missing_ok=True)
-                _einmal(quelle, ziel, fortschritt, timeout, grenze, gemeldet)
-            return ziel
-        except Abbruch:
+            with open(quelle, "rb") as r, open(teil, "wb") as f:
+                for stueck in iter(lambda: r.read(STUECK), b""):
+                    n += len(stueck)
+                    if grenze is not None and n > grenze:
+                        raise UpdateFehler(f"{quelle} ist größer als erwartet ({grenze} Byte).")
+                    f.write(stueck)
+                    if fortschritt:
+                        fortschritt(len(stueck))
+            os.replace(teil, ziel)
+        except BaseException:
+            teil.unlink(missing_ok=True)
             raise
-        except Netzfehler as e:
-            fehler = e
-        except UpdateFehler:
-            ziel.unlink(missing_ok=True)
-            raise
-        except Exception as e:      # noqa: BLE001
-            if not _netzfehler(e):
-                raise UpdateFehler(_fehlertext(quelle, e)) from e
-            fehler = e
-        if versuch >= len(warten):
-            n = ziel.stat().st_size if ziel.is_file() else 0
-            raise Netzfehler(
-                f"{quelle} lässt sich nicht laden: Die Verbindung wurde {versuch + 1}-mal unterbrochen (zuletzt: "
-                f"{fehler}). Häufige Ursache in Firmennetzen: Firewall, Proxy oder Virenscanner brechen Downloads "
-                "von Programmdateien ab. Bereits Geladenes bleibt erhalten, „Nach Updates suchen“ setzt fort. "
-                "Sonst in einem anderen Netz aktualisieren oder die IT bitten, github.com und "
-                f"*.githubusercontent.com freizugeben. {OFFLINE_HINWEIS} ({n:,} Byte geladen, Proxy: {systemproxy()})"
-                .replace(",", "."))
-        _log.info("Update: Download unterbrochen (%s), Versuch %d von %d in %s s, %s",
-                  fehler, versuch + 2, len(warten) + 1, warten[versuch], quelle)
-        if melden:
-            melden(f"Verbindung unterbrochen, neuer Versuch {versuch + 2} von {len(warten) + 1} …")
-        _warten(warten[versuch], fortschritt, schlafen)
-    return ziel
+        return ziel
+    except (Abbruch, UpdateFehler):
+        raise
+    except OSError as e:
+        raise UpdateFehler(f"{quelle} lässt sich nicht lesen: {e}") from e
 
 
 def update_schluessel():
@@ -597,10 +499,8 @@ def update_schluessel():
 
 
 def daneben(quelle, name):
-    """Adresse bzw. Pfad einer Datei im selben Ordner wie die Dateiliste (Signatur, Sperrliste)."""
-    if not _ist_url(quelle):
-        return str(Path(quelle).parent / name)
-    return str(quelle).rsplit("/", 1)[0] + "/" + name
+    """Pfad einer Datei im selben Ordner wie die Dateiliste (Signatur, Sperrliste)."""
+    return str(Path(quelle_pruefen(quelle)).parent / name)
 
 
 def signatur_erstellen(daten, privat, schluessel_id):
@@ -631,10 +531,13 @@ def signatur_pruefen(daten, signatur, schluessel):
                            "bleibt, wie es ist.") from e
 
 
-def online_liste(quelle=ADRESSE, timeout=15, schluessel=None):
-    """Dateiliste laden und prüfen. Stehen öffentliche Schlüssel in update_schluessel.py (bzw. schluessel), gilt
-    sie nur mit gültiger Signatur Update.json.sig – geprüft vor jeder Verwendung ihres Inhalts. Passen Liste und
-    Signatur nicht zusammen, wird einmal neu geladen (der Build lädt beide gerade hoch)."""
+def online_liste(quelle, timeout=15, schluessel=None, komponente=KOMPONENTE, programm=PROGRAMM_ID):
+    """Dateiliste aus einem Pfad (ausgepackte Update-Datei oder Update-Ordner) lesen und prüfen. Der Name stammt
+    aus der Zeit des Online-Updates; gelesen wird nur noch von der Platte bzw. aus dem Firmennetz.
+    Stehen öffentliche Schlüssel in update_schluessel.py (bzw. schluessel), gilt sie nur mit gültiger Signatur
+    Update.json.sig – geprüft vor jeder Verwendung ihres Inhalts. Passen Liste und Signatur nicht zusammen, wird
+    einmal neu gelesen (der Admin schreibt im Update-Ordner gerade beide). Danach Aufbau (liste_pruefen) und Ziel
+    (ziel_pruefen: Produkt, Komponente)."""
     schluessel = update_schluessel() if schluessel is None else schluessel
     signatur = None
     for versuch in range(2):
@@ -648,12 +551,13 @@ def online_liste(quelle=ADRESSE, timeout=15, schluessel=None):
         except UpdateFehler:
             if versuch:
                 raise
-            time.sleep(3 if _ist_url(quelle) else 0)
+            time.sleep(0.5)
     try:
         liste = Dateiliste(json.loads(daten))
     except (ValueError, TypeError) as e:
         raise UpdateFehler(f"Die Dateiliste {quelle} ist beschädigt: {e}") from e
     liste_pruefen(liste, quelle)
+    ziel_pruefen(liste, komponente, programm, quelle)
     liste.roh, liste.signatur = bytes(daten), signatur
     return liste
 
@@ -690,26 +594,61 @@ def liste_pruefen(liste, quelle=""):
                 or not _ganzzahl(p.get("groesse"), PAKET_GROESSE_MAX) \
                 or ("sha256" in p and not _SHA.fullmatch(str(p["sha256"]))):
             raise UpdateFehler(f"Die Dateiliste {quelle} enthält ein ungültiges Paket: {name}")
-    adresse = liste.get("adresse")
-    if adresse and not (isinstance(adresse, str) and adresse.startswith(ERLAUBTE_ADRESSEN)):
-        raise UpdateFehler(f"Die Dateiliste {quelle} verweist auf eine unbekannte Adresse: {adresse}")
+    for feld in ("produkt", "komponente", "update_id", "herausgeber", "mindestversion", "erstellt", "programm"):
+        if feld in liste and not (isinstance(liste[feld], str) and 0 < len(liste[feld]) <= 200):
+            raise UpdateFehler(f"Die Dateiliste {quelle} enthält ein ungültiges Feld: {feld}")
+    # „adresse“ (frühere Download-Adresse der Pakete) wird nicht mehr benutzt: Pakete liegen immer neben der Liste.
 
 
-def lizenz_zusatz(quelle=ADRESSE, timeout=10):
-    """Für die Lizenz beim Update-Check: Sperrliste (Bytes oder None) neben der Dateiliste und das Datum des Servers
-    (HTTP-Kopf Date, als datetime.date oder None). Fehler zählen nicht: ohne Netz bleibt alles, wie es ist."""
-    adresse = daneben(quelle, SPERRLISTE)
-    daten, datum = None, None
+def ziel_pruefen(liste, komponente=KOMPONENTE, programm=PROGRAMM_ID, quelle=""):
+    """Gilt die Update-Datei für dieses Programm? Produkt und Komponente müssen passen, wenn sie im Manifest stehen
+    (ab 01.12.2026 immer). Ältere Listen ohne diese Felder gelten nur über ihren Signatur-Kontext: Kalkulation und
+    Auslastung signieren mit verschiedenen Kontexten, eine fremde Liste scheitert schon an der Signatur. Eine
+    Mindestversion (mindestversion) muss installiert sein."""
+    if liste.get("produkt") not in (None, PRODUKT):
+        raise UpdateFehler(f"Die Update-Datei {quelle} gehört zu einem anderen Produkt ({liste.get('produkt')}).")
+    if liste.get("komponente") not in (None, komponente):
+        raise UpdateFehler(f"Die Update-Datei {quelle} ist für „{liste.get('komponente')}“, nicht für "
+                           f"„{komponente}“. Bitte die passende Update-Datei wählen.")
+    if programm and liste.get("programm") not in (None, programm):
+        raise UpdateFehler(f"Die Update-Datei {quelle} gehört zu einem anderen Programm ({liste.get('programm')}).")
+    mind = liste.get("mindestversion")
+    if mind and _versionstupel(VERSION) and _versionstupel(VERSION) < _versionstupel(mind):
+        raise UpdateFehler(f"Die Update-Datei {quelle} setzt mindestens Version {mind} voraus, installiert ist "
+                           f"{VERSION}. Bitte zuerst eine Zwischenversion einspielen.")
+
+
+def _versionstupel(v):
     try:
-        with _oeffnen(adresse, timeout) as r:
-            daten = r.read(1 << 20)
-            kopf = r.headers.get("Date") if hasattr(r, "headers") else None
-            if kopf:
-                import email.utils
-                datum = email.utils.parsedate_to_datetime(kopf).date()
-    except Exception:       # noqa: BLE001 – keine Sperrliste veröffentlicht (404), kein Netz, kaputter Kopf
-        pass
-    return dict(sperrliste=daten, datum=datum)
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return ()
+
+
+def sperrliste_lesen(quelle):
+    """Signierte Sperrliste der Lizenz (Bytes) neben der Dateiliste einer Update-Datei bzw. eines Update-Ordners,
+    sonst None. Ersetzt den früheren Abruf beim Online-Update-Check (kein Netz, kein Zeitabgleich mehr)."""
+    try:
+        return holen(daneben(quelle, SPERRLISTE), grenze=1 << 20)
+    except UpdateFehler:
+        return None
+
+
+def manifest_text(liste):
+    """Kurzbeschreibung für Prüfdialog und Protokoll: Komponente, Version, Herausgeber, Signatur, Update-ID."""
+    sig = {}
+    try:
+        sig = json.loads(liste.signatur) if getattr(liste, "signatur", None) else {}
+    except (TypeError, ValueError):
+        sig = {}
+    return dict(produkt=liste.get("produkt") or PRODUKT, komponente=liste.get("komponente") or "(ältere Datei)",
+                version=liste.get("version") or "", stand=liste.get("stand"), datum=liste.get("datum") or "",
+                erstellt=liste.get("erstellt") or "", herausgeber=liste.get("herausgeber") or "",
+                update_id=liste.get("update_id") or "",
+                signatur=(f"gültig (Schlüssel {sig.get('schluessel_id')})" if sig.get("schluessel_id")
+                          else "ohne Signatur (nur Entwicklung)"),
+                dateien=len(liste.get("dateien") or {}),
+                groesse=sum(int((p or {}).get("groesse") or 0) for p in (liste.get("pakete") or {}).values()))
 
 
 def sicherer_pfad(rel):
@@ -728,22 +667,104 @@ def sicherer_pfad(rel):
     return teile[0].casefold() not in {n.casefold() for n in NIE}
 
 
+# Eigene Module, die es in früheren Ständen gab und die im Quelltext gelöscht sind (Supportpaket 02.12.2026: nach dem
+# Entpacken von 0.9.608 über den alten Programmordner blieb update_netz.cp312-win_amd64.pyd liegen, die Echtheits-
+# prüfung meldete sie als fremd -> Lesemodus). Nichts importiert sie mehr: ein liegengebliebener Rest ist harmlos,
+# kein Befund, und wird beim Start bzw. beim Update weggeräumt. Beim Löschen eines Moduls hier eintragen
+# (tests/test_echtheit.py vergleicht mit der Git-Historie).
+FRUEHERE_MODULE = frozenset({
+    "auftrag_fenster", "auftrag_spalten", "dokumente", "dokumente_dialog", "handy_export", "mappe_import",
+    "nachfassen", "nesting_3d", "server_rechnen", "update_netz", "werkzeuge",
+    # früheres Paket zugang/ (heute Module zugang_*.py): ein liegengebliebener Ordner überdeckt das heutige Modul
+    # zugang beim Import – zählt nur als Rest, wenn er sich wegräumen ließ (echtheit.pruefen)
+    "zugang/__init__", "zugang/ausweis", "zugang/authentifizierung", "zugang/berechtigung", "zugang/protokoll",
+    "zugang/pruefstelle", "zugang/sitzungen"})
+RESTE_ORDNER = ("_internal/rohrlaser", "STEP-Import/_internal/rohrlaser")
+RESTE_ENDUNGEN = (".py", ".pyc", ".pyd", ".so")
+
+
+def rest_name(rel):
+    """Modulname eines Pfads in einem der eigenen Ordner ('zugang/ausweis' für …/zugang/ausweis.cp312-….pyd) oder
+    None (anderer Ordner, keine Moduldatei)."""
+    rel = str(rel).replace("\\", "/")
+    for o in RESTE_ORDNER:
+        if rel.casefold().startswith(o.casefold() + "/"):
+            innen = rel[len(o) + 1:]
+            if not innen.lower().endswith(RESTE_ENDUNGEN) or "__pycache__" in innen.split("/"):
+                return None
+            teile = innen.split("/")
+            return "/".join(teile[:-1] + [teile[-1].split(".")[0]])
+    return None
+
+
+def ist_rest(rel):
+    """True für eine Datei eines früheren, gelöschten eigenen Moduls (FRUEHERE_MODULE) in einem der eigenen Ordner."""
+    return rest_name(rel) in FRUEHERE_MODULE
+
+
+def reste(ordner):
+    """Liegengebliebene Dateien früherer Module im Programmordner (rel. Pfade mit /, sortiert)."""
+    ordner = Path(ordner)
+    out = []
+    for o in RESTE_ORDNER:
+        d = ordner / o
+        if not d.is_dir():
+            continue
+        for p in d.rglob("*"):
+            rel = p.relative_to(ordner).as_posix()
+            if p.is_file() and not _ist_link(p) and ist_rest(rel):
+                out.append(rel)
+    return sorted(out)
+
+
+def reste_wegraeumen(ordner):
+    """Reste früherer Module nach _update/reste-… verschieben (beim nächsten Start mit _update gelöscht).
+    Ergebnis: (weggeräumt, nicht verschiebbar) als rel. Pfade; Fehler (z. B. ohne Schreibrecht) stören nicht."""
+    ordner = Path(ordner)
+    weg, bleibt = [], []
+    ziel = ordner / ARBEITSORDNER / f"reste-{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    for rel in reste(ordner):
+        try:
+            (ziel / rel).parent.mkdir(parents=True, exist_ok=True)
+            _ersetzen(ordner / rel, ziel / rel)
+            weg.append(rel)
+        except OSError:
+            bleibt.append(rel)
+    return weg, bleibt
+
+
 def neuer(online, lokal):
     """Gibt es online einen neueren Stand als installiert?"""
     return int(online.get("stand") or 0) > int((lokal or {}).get("stand") or 0)
 
 
 def paket_adresse(quelle, online, paket):
-    """Pakete liegen unter "adresse" der Dateiliste (nur ERLAUBTE_ADRESSEN, https); ohne Angabe bzw. wenn die Liste
-    aus einem Ordner kommt, im selben Ordner wie die Liste."""
+    """Pakete liegen immer im selben Ordner wie die Dateiliste (ausgepackte Update-Datei oder Update-Ordner)."""
     if not _PAKET.fullmatch(str(paket)):
         raise UpdateFehler(f"Ungültiger Paketname: {paket}")
-    if not _ist_url(quelle):
-        return str(Path(quelle).parent / paket)
-    basis = online.get("adresse") or quelle.rpartition("/")[0] + "/"
-    if not basis.startswith("https://") or (online.get("adresse") and not basis.startswith(ERLAUBTE_ADRESSEN)):
-        raise UpdateFehler(f"Pakete nur von {ERLAUBTE_ADRESSEN[0]} (https), nicht von {basis}")
-    return basis.rstrip("/") + "/" + paket
+    return str(Path(quelle_pruefen(quelle)).parent / paket)
+
+
+def _ist_link(p):
+    try:
+        return p.is_symlink() or bool(getattr(p, "is_junction", lambda: False)())
+    except OSError:
+        return False
+
+
+def links_pruefen(ordner, rels):
+    """Kein Pfad des Updates darf durch eine Verknüpfung (Symlink, Junction) führen: sonst könnte das Update
+    außerhalb des Programmordners schreiben. Geprüft wird jeder vorhandene Teil des Zielpfads."""
+    ordner = Path(ordner)
+    for rel in rels:
+        p = ordner
+        for teil in str(rel).split("/"):
+            p = p / teil
+            if _ist_link(p):
+                raise UpdateFehler(f"{rel}: Der Zielpfad führt über eine Verknüpfung ({p.name}). Das Update wird "
+                                   "aus Sicherheitsgründen nicht eingespielt.")
+            if not p.exists():
+                break
 
 
 def planen(ordner, online, lokal=None, alle=False, fortschritt=None):
@@ -759,7 +780,10 @@ def planen(ordner, online, lokal=None, alle=False, fortschritt=None):
         if alle or not p.is_file() or p.stat().st_size != d["groesse"] or pruefsumme(p) != d["sha256"]:
             neu.append(rel)
     alt = set((lokal or {}).get("dateien") or ())
-    weg = sorted(rel for rel in alt - set(dateien) if (ordner / rel).is_file())
+    weg = sorted(rel for rel in alt - set(dateien) if sicherer_pfad(rel) and (ordner / rel).is_file())
+    # Reste früherer Module, die die alte Dateiliste nicht mehr kennt (Ordner von Hand überschrieben): mit weg
+    weg += [rel for rel in reste(ordner) if rel not in dateien and rel not in weg]
+    links_pruefen(ordner, neu + weg)
     pakete = sorted({dateien[rel]["paket"] for rel in neu})
     groesse = sum((online.get("pakete") or {}).get(p, {}).get("groesse", 0) for p in pakete)
     entpackt = sum(dateien[rel]["groesse"] for rel in neu)
@@ -803,11 +827,10 @@ def _vorhanden(pfad, sha):
         return False
 
 
-def laden(ordner, quelle, online, plan, fortschritt=None, melden=None, warten=WIEDERHOLEN_S, schlafen=time.sleep):
-    """Pakete laden und die gebrauchten Dateien nach _update/neu/<sha256> auspacken (geprüft).
-    Bricht die Verbindung ab, wird bis zu len(warten)-mal neu versucht und an der Abbruchstelle fortgesetzt. Was ein
-    früherer, abgebrochener Versuch schon geladen oder entpackt hat (verwerfen(..., download_behalten=True)), wird
-    nach Prüfung der Prüfsumme weiterverwendet."""
+def laden(ordner, quelle, online, plan, fortschritt=None, melden=None, warten=(), schlafen=time.sleep):
+    """Pakete aus dem Ordner der Dateiliste kopieren und die gebrauchten Dateien nach _update/neu/<sha256> auspacken
+    (geprüft). Was ein früherer, abgebrochener Versuch schon kopiert oder entpackt hat (verwerfen(...,
+    download_behalten=True)), wird nach Prüfung der Prüfsumme weiterverwendet. warten, schlafen: ohne Wirkung."""
     arbeit = Path(ordner) / ARBEITSORDNER
     neu_ordner = arbeit / "neu"
     schreibrecht_pruefen(ordner)
@@ -827,7 +850,7 @@ def laden(ordner, quelle, online, plan, fortschritt=None, melden=None, warten=WI
                 fortschritt(info.get("groesse", 0))
             continue
         ziel = arbeit / "pakete" / paket
-        for versuch in range(2):
+        for _versuch in range(1):
             if ziel.is_file() and ziel.stat().st_size >= info.get("groesse", PAKET_GROESSE_MAX):
                 if info.get("sha256") and _vorhanden(ziel, info["sha256"]):     # schon ganz geladen
                     if fortschritt:
@@ -835,16 +858,17 @@ def laden(ordner, quelle, online, plan, fortschritt=None, melden=None, warten=WI
                     datei = ziel
                     break
                 ziel.unlink()   # ganz da, aber falsch: neu laden
-            datei = holen(paket_adresse(quelle, online, paket), ziel, fortschritt, timeout=DOWNLOAD_TIMEOUT_S,
-                          grenze=info.get("groesse", PAKET_GROESSE_MAX), warten=warten if _ist_url(quelle) else (),
-                          melden=melden, schlafen=schlafen)
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            ort = paket_adresse(quelle, online, paket)
+            if not Path(ort).is_file():
+                raise UpdateFehler(f"Paket {paket} lässt sich nicht laden: Es fehlt in der Update-Datei bzw. im "
+                                   "Update-Ordner. Die Update-Datei ist unvollständig; bitte neu kopieren.")
+            datei = holen(ort, ziel, fortschritt, grenze=info.get("groesse", PAKET_GROESSE_MAX))
             if not info.get("sha256") or pruefsumme(datei) == info["sha256"]:
                 break
             datei.unlink()
-            if versuch or not _ist_url(quelle):
-                raise UpdateFehler(f"Prüfsumme des Pakets {paket} falsch. Kommt das wiederholt vor, verändert "
-                                   "vermutlich ein Proxy oder Virenscanner im Netz den Download.")
-            _log.info("Update: Prüfsumme des Pakets %s falsch, wird neu geladen", paket)
+            raise UpdateFehler(f"Prüfsumme des Pakets {paket} falsch: Die Update-Datei ist beschädigt oder "
+                               "unvollständig kopiert. Bitte die Update-Datei erneut kopieren.")
         try:
             with zipfile.ZipFile(datei) as z:
                 for sha, groesse in offen.items():
@@ -974,13 +998,15 @@ def einspielen(ordner, online, plan, neu_ordner):
 
     journal = ordner / ARBEITSORDNER / JOURNAL
     _journal_schreiben(journal, dict(alt=alt.name, neu=list(plan["neu"]), weg=list(plan["weg"]),
-                                     vorher={rel: (ordner / rel).exists() for rel in plan["neu"]}))
+                                     vorher={rel: (ordner / rel).exists() for rel in plan["neu"]},
+                                     liste_vorher={n: (ordner / n).is_file() for n in (DATEILISTE, SIGNATUR)}))
+    liste_vorher = {n: (ordner / n).is_file() for n in (DATEILISTE, SIGNATUR)}
     try:
         for rel in plan["neu"]:
             ziel = ordner / rel
             getan.append([ziel, wegschieben(ziel), True])
             ziel.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(neu_ordner / online["dateien"][rel]["sha256"], ziel)
+            _kopieren_fest(neu_ordner / online["dateien"][rel]["sha256"], ziel)
         for rel in plan["weg"]:
             ziel = ordner / rel
             getan.append([ziel, wegschieben(ziel), False])
@@ -990,13 +1016,13 @@ def einspielen(ordner, online, plan, neu_ordner):
                 shutil.copyfile(ordner / name, alt / name)
         tmp = ordner / (DATEILISTE + ".neu")
         roh = getattr(online, "roh", None)
-        if roh:
-            tmp.write_bytes(roh)
-        else:
-            tmp.write_text(json.dumps(online, indent=1, ensure_ascii=False), encoding="utf-8")
+        with open(tmp, "wb") as f:
+            f.write(roh if roh else json.dumps(online, indent=1, ensure_ascii=False).encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, ordner / DATEILISTE)
         _signatur_ablegen(ordner, getattr(online, "signatur", None) if roh else None)
-    except OSError as e:
+    except BaseException as e:      # jeder Abbruch (auch Strg+C, Speicher, Programmfehler) stellt zurück (SYS-018)
         fehler = []
         for ziel, b, angelegt in reversed(getan):
             try:
@@ -1006,8 +1032,14 @@ def einspielen(ordner, online, plan, neu_ordner):
                     _zurueck(b, ziel)
             except OSError as e2:
                 fehler.append(f"{ziel}: {e2}")
+        fehler += _liste_zurueck(ordner, alt, liste_vorher)     # Dateiliste + Signatur passend zu den alten Dateien
         if not fehler:
             journal.unlink(missing_ok=True)     # vollständig zurückgestellt; sonst versucht es der nächste Start
+        if not isinstance(e, OSError):
+            if fehler:
+                raise UpdateFehler(f"Update abgebrochen ({type(e).__name__}: {e}). Nicht zurückgestellt (aus {alt} "
+                                   "von Hand zurückkopieren):\n" + "\n".join(fehler)) from e
+            raise
         datei = getattr(e, "filename", "") or ""
         text = f"Die Datei {datei} lässt sich nicht austauschen: {e}"
         if fehler:
@@ -1025,6 +1057,34 @@ def einspielen(ordner, online, plan, neu_ordner):
     return alt
 
 
+def _kopieren_fest(quelle, ziel):
+    """Datei kopieren und auf den Datenträger schreiben lassen (fsync), bevor das Journal gelöscht wird: ein
+    Stromausfall kurz nach dem Update hinterlässt so keine halben Programmdateien ohne Rückweg (Systemaudit SYS-018)."""
+    shutil.copyfile(quelle, ziel)
+    with open(ziel, "rb+") as f:
+        os.fsync(f.fileno())
+
+
+def _liste_zurueck(ordner, alt, vorher):
+    """Beim Zurückstellen eines Austauschs: Dateiliste und Signatur wieder in den Stand vor dem Update (Codex-Befund
+    #806: sonst alte Programmdateien mit neuer Dateiliste und alter Signatur, die Echtheitsprüfung schlägt an). Liegt
+    eine Sicherung in alt, kommt sie zurück; gab es die Datei vorher nicht, wird die neue gelöscht; sonst ist die
+    vorhandene noch die alte. Ergebnis: Fehlerliste."""
+    fehler = []
+    for name in (DATEILISTE, SIGNATUR):
+        ziel, b = Path(ordner) / name, Path(alt) / name
+        try:
+            if b.is_file():
+                tmp = ziel.with_name(name + ".zurueck")
+                shutil.copyfile(b, tmp)
+                os.replace(tmp, ziel)
+            elif not vorher.get(name, True) and ziel.is_file():
+                ziel.unlink()
+        except OSError as e:
+            fehler.append(f"{name}: {e}")
+    return fehler
+
+
 def _journal_schreiben(pfad, daten):
     pfad.parent.mkdir(parents=True, exist_ok=True)
     tmp = pfad.with_name(pfad.name + ".neu")
@@ -1038,7 +1098,7 @@ def _journal_schreiben(pfad, daten):
 def nach_absturz(ordner):
     """Beim Start vor allem anderen: Steht noch ein Journal in _update, wurde ein Austausch unterbrochen (Absturz,
     Stromausfall, Programm beendet). Dann jede schon verschobene alte Datei zurück an ihren Platz und neu angelegte
-    Dateien weg; die Dateiliste ist noch die alte. Ergebnis: None (nichts zu tun) oder Liste der Fehler ([] = alles
+    Dateien weg, Dateiliste und Signatur wie vorher. Ergebnis: None (nichts zu tun) oder Liste der Fehler ([] = alles
     zurückgestellt). Bei Fehlern bleibt das Journal für den nächsten Start stehen."""
     ordner = Path(ordner)
     journal = ordner / ARBEITSORDNER / JOURNAL
@@ -1063,6 +1123,7 @@ def nach_absturz(ordner):
                 ziel.unlink()                           # vorher gab es sie nicht: neue Datei wieder weg
         except OSError as e:
             fehler.append(f"{rel}: {e}")
+    fehler += _liste_zurueck(ordner, alt, dict(j.get("liste_vorher") or {}))
     if not fehler:
         journal.unlink(missing_ok=True)
     return fehler
@@ -1149,7 +1210,7 @@ def neuere_liste(quelle, online):
     return frisch if frisch.get("stand") != online.get("stand") else None
 
 
-def aktualisieren(ordner, quelle=ADRESSE, alle=False, fortschritt=None, online=None):
+def aktualisieren(ordner, quelle, alle=False, fortschritt=None, online=None):
     """Prüfen, laden, einspielen in einem Zug (ohne Rückfragen). Ergebnis: (Dateiliste, Plan) bzw. Plan None,
     wenn nichts zu tun ist. Ist die Dateiliste inzwischen überholt (Paket fehlt), einmal mit der neuen."""
     online = online or online_liste(quelle)

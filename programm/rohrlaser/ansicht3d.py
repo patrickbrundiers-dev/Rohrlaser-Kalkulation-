@@ -76,6 +76,12 @@ ARTEN = (  # (Art, Bezeichnung, Farbe Fläche, Farbe Linie)
     ("QU", "Geometrie unsicher", "#F2A900", None),
     ("QR", "Geometrie reparierbar", "#2B6CB0", None),
     ("QF", "Geometrie fehlerhaft", "#C62828", None),
+    # Klassifizierung (A-2026-007 P1d, STEP-Viewer „Farben nach Art“): je Klasse, von Hand geändert, Näherung
+    ("ZR", "Rohr/Profil (Rohrlaser)", "#4E79A7", None),
+    ("ZB", "Blech/Kantteil", "#59A14F", None),
+    ("ZD", "Dreh-/Frästeil", "#C9A227", None),
+    ("ZH", "Art von Hand geändert", "#F28E2B", None),
+    ("ZN", "Näherung (Maße aus dem Hüllquader)", "#B07AA1", None),
     ("SC", "Schnittkante (nur Anzeige)", "#D81B60", "#D81B60"),     # V6: Kante an der Schnittebene
     # Kantenebenen im STEP-Viewer (Kantenkatalog, K4, 30.11.2026)
     ("KA", "alle Kanten der STEP", "#5B6B7C", "#5B6B7C"),
@@ -798,7 +804,7 @@ class Modell:
                 if x != y:
                     seiten.setdefault((x, y) if x < y else (y, x), []).append(nr)
         flaeche_nr = self.dreiecke_f if len(self.dreiecke_f) == len(self.dreiecke) else None
-        breiten = {}
+        breiten, punkte_je = {}, {}
 
         def breite(e, a, b):
             """Breite der ebenen Fläche e quer zur Kante a-b: Fläche / Ausdehnung längs der Kante."""
@@ -807,7 +813,13 @@ class Modell:
             r = tuple(c / lg for c in r)
             key = (id(e), round(r[0], 2), round(r[1], 2), round(r[2], 2))
             if key not in breiten:
-                t = [sum(p[x][q] * r[q] for q in range(3)) for d in e["dreiecke"] for x in self.dreiecke[d][:3]]
+                # je Ebene die Punkte nur einmal (Supportpaket 02.12.2026: 3D-Vorrechnen großer Baugruppen 20 s);
+                # gleiche Rechnung in gleicher Reihenfolge wie sum(p·r): Ergebnis bitgleich
+                pts = punkte_je.get(id(e))
+                if pts is None:
+                    pts = punkte_je[id(e)] = [p[x] for x in {x for d in e["dreiecke"] for x in self.dreiecke[d][:3]}]
+                r0, r1, r2 = r
+                t = [q[0] * r0 + q[1] * r1 + q[2] * r2 for q in pts]
                 breiten[key] = e["flaeche"] / max(max(t) - min(t), 1e-6)
             return breiten[key]
         for (a, b), drei in seiten.items():
@@ -874,6 +886,53 @@ class Modell:
                 kanten, glatt, klassen = self._kanten_rechnen(grenze)
                 self._glatt_kanten, self._kanten_klassen = glatt, klassen
                 self._kanten, self._kanten_grenze = kanten, grenze
+
+    def geometrie_uebernehmen(self, alt):
+        """Supportpaket 04.12.2026 („Satz in 3D“: jeder Klick 4 s, danach 3 s Zeichnen): ein Klick färbt nur ein Teil
+        anders, das Netz bleibt dasselbe. Die aus der Geometrie gerechneten Anzeigedaten des alten Modells alt (glatte
+        Normalen je Ecke, Körperkanten, glatte Übergänge, Kantenklassen) gelten dann weiter und werden übernommen statt
+        neu gerechnet. Übernommen wird nur, wenn Punkte und Dreiecke genau gleich sind (Reihenfolge der Dreiecke darf
+        sich ändern, weil sie nach Farbe sortiert sind) und jedes Dreieck dieselbe Flächennummer sowie – bei Netzen mit
+        Innenwand – dieselbe Innen-/Außen-Zuordnung hat (davon hängen die Kantenklassen ab). Ergebnis: True = übernommen."""
+        if alt is None or alt is self or not self.dreiecke or len(alt.dreiecke) != len(self.dreiecke) \
+                or len(alt.punkte) != len(self.punkte):
+            return False
+        glatt = alt.__dict__.get("_glatt", 0)
+        kanten = alt.__dict__.get("_kanten")            # zuletzt gesetzt (_kanten_sicher): dann stehen alle drei
+        glatt_kanten, klassen = alt.__dict__.get("_glatt_kanten"), alt.__dict__.get("_kanten_klassen")
+        grenze = alt.__dict__.get("_kanten_grenze")
+        mit_kanten = kanten is not None and glatt_kanten is not None and klassen is not None
+        if glatt in (0, None) and not mit_kanten:
+            return False                # nichts gerechnet, was sich lohnt
+        if alt.punkte != self.punkte:
+            return False
+        ff_alt = alt.dreiecke_f if len(alt.dreiecke_f) == len(alt.dreiecke) else None
+        ff_neu = self.dreiecke_f if len(self.dreiecke_f) == len(self.dreiecke) else None
+        if (ff_alt is None) != (ff_neu is None):
+            return False
+        nach = {(d[0], d[1], d[2]): nr for nr, d in enumerate(alt.dreiecke)}
+        if len(nach) != len(alt.dreiecke):
+            return False                # doppelte Dreiecke: Zuordnung nicht eindeutig
+        zuordnung = []
+        dreiecke_alt = alt.dreiecke
+        # Innen/Außen zählt nur für Kanten an Innenwänden (Art I); ohne Innenwand ist jede Kante außen
+        innen = "I" in self.arten or "I" in alt.arten
+        for nr, (i, j, k, art, _n) in enumerate(self.dreiecke):
+            a = nach.get((i, j, k))
+            if a is None:
+                return False
+            art_a = dreiecke_alt[a][3]
+            if innen and ((art == "I") != (art_a == "I") or (art in AUSSEN_ARTEN) != (art_a in AUSSEN_ARTEN)):
+                return False
+            if ff_neu is not None and ff_neu[nr] != ff_alt[a]:
+                return False
+            zuordnung.append(a)
+        if glatt not in (0, None):
+            self._glatt = [glatt[a] for a in zuordnung]
+        if mit_kanten:
+            self._glatt_kanten, self._kanten_klassen = glatt_kanten, klassen
+            self._kanten, self._kanten_grenze = kanten, grenze
+        return True
 
     def _dreieck(self, i, j, k, art):
         a, b, c = self.punkte[i], self.punkte[j], self.punkte[k]
@@ -1550,8 +1609,10 @@ class Ansicht3D(QWidget):
         self._eilig = False
         self.update()
 
-    def setzen(self, netz, titel=""):
-        """netz: dict, Bytes aus der Datenbank oder None (= keine 3D-Daten)."""
+    def setzen(self, netz, titel="", kamera_behalten=False):
+        """netz: dict, Bytes aus der Datenbank oder None (= keine 3D-Daten). kamera_behalten (sofortige 3D-Vorschau,
+        01.12.2026): Blick, Zoom und Versatz bleiben (feineres Netz ersetzt das grobe, das Modell springt nicht)."""
+        kamera = self.kamera() if kamera_behalten and self.modell is not None else None
         if isinstance(netz, (bytes, bytearray, memoryview)):
             netz = entpacken(bytes(netz))
         netz, self.pruef_meldung = netz_pruefen(netz)     # V1: fehlerhafte Stellen weglassen und melden
@@ -1560,7 +1621,12 @@ class Ansicht3D(QWidget):
             self.vorher_netz = self.netz            # erster Stand im Editor = „vorher“
         self._fehler = None
         try:
-            self._modell_setzen(Modell(self._gezeigt(), geprueft=True) if self.netz else None)
+            neu = Modell(self._gezeigt(), geprueft=True) if self.netz else None
+            if neu is not None and self.voll is not None:
+                from . import tempo
+                with tempo.abschnitt("3D: Kanten vom vorigen Modell übernehmen"):
+                    neu.geometrie_uebernehmen(self.voll)    # Supportpaket 04.12.2026: nur Farben neu (Klick im Satz)
+            self._modell_setzen(neu)
         except Exception as e:      # noqa: BLE001 – nie das Fenster sterben lassen: leer zeigen und melden
             self.netz, self.voll = None, None
             self._fehler = f"3D-Modell nicht darstellbar ({type(e).__name__}: {e})"
@@ -1574,6 +1640,16 @@ class Ansicht3D(QWidget):
                            "geändert (alte Werte wären falsch)."] if weg else [])
         self._maus_verfolgen()
         self.zuruecksetzen()
+        if kamera is not None:
+            self.gier, self.nick, self.roll, self.zoom = kamera["gier"], kamera["nick"], kamera["roll"], kamera["zoom"]
+            self.versatz = tuple(kamera["versatz"])
+        if self.nur_bild() and self.messen:     # Vorschau: kein Messen (Werte nie aus dem Anzeigenetz)
+            self.messen_setzen(False)
+
+    def nur_bild(self):
+        """Gezeigt wird eine Vorschau (Netz mit Schlüssel "vorschau", sofortige 3D-Vorschau 01.12.2026): reine
+        Darstellung, Messen und Teil messen sind gesperrt, weil Maße nur aus der Messung (CAD-Geometrie) kommen."""
+        return bool((self.netz or {}).get("vorschau"))
 
     def _masse_pruefen(self):
         """Feste Maße nach einem neuen Modell: bleiben nur, wenn alle ihre Punkte im neuen Modell noch genau so
@@ -2384,6 +2460,11 @@ class Ansicht3D(QWidget):
         art MESS_WINKEL: drei Punkte, Winkel am mittleren. punkte = 0: Linienzug mit beliebig vielen Punkten (Naht
         zeichnen), Signal gemessen nach jedem Punkt mit der Länge des Zugs. Fertige Messungen bleiben als Maß
         stehen (masse_loeschen)."""
+        if an and self.nur_bild():          # sofortige 3D-Vorschau: Maße nur aus der Messung
+            self.tafel.zeigen(["Messen ist in der Vorschau gesperrt: sie ist nur ein grobes Bild. Maße, Konturen und "
+                               "Preis kommen aus der Messung, die gerade läuft."])
+            self.messen_geaendert.emit()
+            return
         if an and self.explo.aktiv():       # V6: in der Explosion stimmen Abstände zwischen Teilen nicht
             self.tafel.zeigen(["Messen ist in der Explosionsansicht gesperrt (die Teile sind nur für die Anzeige "
                                "auseinandergezogen). Explosion auf 0 stellen, dann messen."])
@@ -2493,6 +2574,9 @@ class Ansicht3D(QWidget):
         return gr
 
     def teil_messen(self):
+        if self.nur_bild():
+            self.messen_setzen(True)        # zeigt den Hinweis, dass in der Vorschau nicht gemessen wird
+            return
         from . import mess_teil_dialog
         mess_teil_dialog.TeilMessung(self).exec()
 
@@ -3585,8 +3669,9 @@ class Ansicht3DMitKnoepfen(QWidget):
         self.info_rollen.setFixedHeight(0)
         lay.addWidget(self.info_rollen)
 
-    def setzen(self, netz, titel="", info=""):
-        self.ansicht.setzen(netz, titel)
+    def setzen(self, netz, titel="", info="", kamera_behalten=False):
+        self.ansicht.setzen(netz, titel, kamera_behalten)
+        self.leiste.stand()
         self.modi.setVisible(mit_anbau(self.ansicht.netz))
         self.info.setText(info)
         self._info_hoehe()

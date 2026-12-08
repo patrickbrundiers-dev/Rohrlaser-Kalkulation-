@@ -26,7 +26,8 @@ EINGABE = {4: ("stangen", True), 6: ("meterpreis", False)}   # editierbare Spalt
 BG_SPALTEN = [(None, "Baugruppe")] + [x for n, titel, e, _ in nk.BG_FELDER
                                       for x in ((None, f"{titel} Soll [{e}]"), (n, f"{titel} Ist [{e}]"))] + [
     ("grund", "Abweichungsgrund"), (None, "Schweißen Soll [min/m Naht]"), (None, "Schweißen Ist [min/m Naht]")] + [
-    x for n, titel, *_ in nk.BG_TEILE for x in ((None, f"{titel} Soll [h]"), (n, f"{titel} Ist [h]"))]
+    x for n, titel, *_ in nk.BG_TEILE for x in ((None, f"{titel} Soll [h]"), (n, f"{titel} Ist [h]"))] + [
+    x for n, titel, e, _ in nk.BG_GRUPPEN for x in ((None, f"{titel} Soll [{e}]"), (n, f"{titel} Ist [{e}]"))]
 
 
 def _z(w, stellen=2):
@@ -301,6 +302,10 @@ class NachkalkulationSeite(QWidget):
             for n, *_ in nk.BG_TEILE:       # davon Rüsten, Positionieren, Verputzen (Lernen der Vorkalkulation)
                 sw = (soll[b["id"]].get("teile") or {}).get(n)
                 texte += [_z(sw, 2), "" if e.get(n) is None else _z(e.get(n), 2)]
+                urteil[len(texte) - 1] = nk.bewertung(sw, e.get(n))
+            for n, _, _, st in nk.BG_GRUPPEN:   # davon Mechanik, Oberfläche (Prozessgruppen, nur zur Auswertung)
+                sw = (soll[b["id"]].get("gruppen") or {}).get(n)
+                texte += [_z(sw, st), "" if e.get(n) is None else _z(e.get(n), st)]
                 urteil[len(texte) - 1] = nk.bewertung(sw, e.get(n))
             verlauf = self._verlauf(vorlagen.get(b["id"]))
             for c, (feld, _) in enumerate(BG_SPALTEN):

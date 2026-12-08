@@ -166,7 +166,7 @@ def _():
         z = d.zeilen[0]
         assert mw[0]["profilform"] == "Frästeil" and z.it.parent().data(0, 0x0100) == d.DREHGRUPPE
         assert "Art von Hand: Dreh-/Frästeil statt Blech" in z.it.text(d.SP_HINWEIS), z.it.text(d.SP_HINWEIS)
-        assert d.art_merken == {step.art_schluessel(mw[0]): step.ART_DREHFRAES}, d.art_merken
+        assert d.art_merken == {step.lern_kennung(mw[0]): step.ART_DREHFRAES}, d.art_merken
         netz = {"p": [0, 0, 0, 1, 0, 0, 0, 1, 0], "t": {"A": [0, 1, 2]}, "l": {"EA": [[0, 0, 0, 1, 0, 0]]}}
         n = step.netz_der_art(dict(mw[0], _netz=netz))
         assert set(n["t"]) == {"KD"} and not n["l"], n

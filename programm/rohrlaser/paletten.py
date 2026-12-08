@@ -61,6 +61,7 @@ KARTON = "Karton"
 SONDERBEHAELTER = "Sonderbehälter"
 RAHMEN = "Palette mit Aufsetzrahmen"   # Fracht 2.0: so viele Rahmen, wie die Ladung hoch ist (rahmen_hoehe/_max)
 INNEN = (GITTERBOX, KARTON, SONDERBEHAELTER)  # Maße sind Innenmaße: die Ladung steht im Ladungsträger
+UEBERLAENGE = "Überlänge"   # Hinweis (Patrick 03.12.2026, D-1): lange Teile bleiben mit Überstand auf der Palette
 WURZEL3_2 = math.sqrt(3) / 2
 
 
@@ -234,11 +235,26 @@ def packstuecke(positionen, werte):
                 else:
                     fehlt = True
             g = summe if not fehlt else None
+        masse = packmass(p, w)
         out.append(dict(i=i, pos=p.get("pos"), artikel=p.get("artikel") or "", bezeichnung=p.get("bezeichnung") or "",
-                        stueck=int(n), gewicht=g if _zahl(g) and g > 0 else None, masse=packmass(p, w),
+                        stueck=int(n), gewicht=g if _zahl(g) and g > 0 else None, masse=masse,
+                        laenge_min=None if masse else _laenge_min(positionen, i),
                         id=p.get("id"), rund=_rund(p, w), profil=_profil(p, w), gerade=_gerade(p, w),
                         werkstoff=w.get("grundwerkstoff")))
     return out
+
+
+def _laenge_min(positionen, i):
+    """Bekannte Mindestlänge eines Packstücks ohne Packmaße [mm] oder None (Patrick 04.12.2026: Sätze landeten in
+    Gitterboxen, in die ihre Teile nicht passen): die Länge der Position, bei einer Schweißbaugruppe ohne Abmessungen
+    das längste Einzelteil. Nur für die Wahl des Ladungsträgers, die Packung bleibt „nur nach Gewicht“."""
+    p = positionen[i]
+    if ist_baugruppe(p):
+        bg = baugruppe.lesen(p.get("baugruppe"))
+        ls = [_n(positionen[j].get("laenge")) for j in (baugruppe.teile(positionen, bg["id"]) if bg else [])]
+        ls = [x for x in ls if x]
+        return max(ls) if ls else None
+    return _n(p.get("laenge")) or None
 
 
 def _gerade(p, w):
@@ -497,11 +513,18 @@ def _packen(positionen, werte, lht_zeilen, std_id, lg_id, einst=None, max_je=Non
         return leer
     gruppen = {}
     for k, s in enumerate(stuecke):
-        z, h = traeger_waehlen(s["masse"], std, lg)
-        if (v.get("kern") == 3 and std and std.get("art") not in INNEN and s["masse"]
-                and s["masse"][0] <= v["max_teil"] + EPS):     # Patrick 25.11.: Überstand bis max. Teillänge
-            z, h = std, None
+        z, h = traeger_waehlen(s["masse"] or ((s["laenge_min"],) if s.get("laenge_min") else None), std, lg)
         name = f"Pos. {s['pos'] or '?'}"
+        laenge = s["masse"][0] if s["masse"] else s.get("laenge_min")     # ohne Maße: bekannte Länge (Codex #821)
+        if (v.get("kern") == 3 and std and std.get("art") not in INNEN and laenge
+                and laenge <= v["max_teil"] + EPS):     # Patrick 25.11.: Überstand bis max. Teillänge
+            z, h = std, None
+            # Patrick 03.12.2026 (A-2026-003, D-1): bleibt auf der Palette, aber deutlich als Überlänge melden
+            if _max_laenge(std) and laenge > _max_laenge(std) + EPS:
+                s["ueberlaenge"] = laenge
+                hinweise.append(f"{name}: {UEBERLAENGE} {_mm(laenge)} mm auf "
+                                f"{std.get('bezeichnung') or std['lht_id']} (max. Teillänge {_mm(_max_laenge(std))} mm), "
+                                "mit Überstand gepackt: Langgut prüfen")
         if h:
             hinweise.append(f"{name}: {h}")
         hand = (max_je or {}).get(str(s.get("id")))
@@ -515,7 +538,9 @@ def _packen(positionen, werte, lht_zeilen, std_id, lg_id, einst=None, max_je=Non
             if h:
                 hinweise.append(f"{name}: {h}")
         else:
-            hinweise.append(f"{name}: Maße unbekannt, nur nach Gewicht gepackt")
+            hinweise.append(f"{name}: Maße unbekannt, nur nach Gewicht gepackt"
+                            + (f" (Länge {_mm(s['laenge_min'])} mm beim Ladungsträger berücksichtigt)"
+                               if s.get("laenge_min") else ""))
         if s["gewicht"] is None:
             hinweise.append(f"{name}: Gewicht fehlt, Paletten nur nach Lagen")
         last = nutzlast(z, v)
@@ -593,6 +618,9 @@ def _fertig(liste, lht_id, z, stuecke, v):
             if s["gewicht"]:
                 t += f", {zahl_als_text(s['gewicht'] * n, 0)} kg"
             aufbau.append(t)
+        lang = max((stuecke[k].get("ueberlaenge") or 0.0 for k, _ in pal["inhalt"]), default=0.0)
+        if lang:                  # Patrick 03.12.2026 (D-1): Überlänge auf der Packliste sichtbar
+            aufbau.append(f"{UEBERLAENGE} {_mm(lang)} mm: Langgut prüfen")
         hoehe = pal["hoehe"] + (_n(z.get("hoehe")) if z.get("art") not in INNEN else 0.0) if pal["hoehe"] else None
         rahmen = rahmen_anzahl(z, pal["hoehe"])
         if rahmen:                # Fracht 2.0: Palette + Rahmen; die Ladung steht in den Rahmen
@@ -601,7 +629,7 @@ def _fertig(liste, lht_id, z, stuecke, v):
         paletten.append(dict(lht_id=lht_id, bezeichnung=z.get("bezeichnung") or lht_id,
                              inhalt=[(k, n) for k, n in pal["inhalt"]], netto=netto,
                              brutto=netto + _n(z.get("eigengewicht")) + rahmen * _n(z.get("rahmen_gewicht")),
-                             hoehe=hoehe, aufbau=aufbau, rahmen=rahmen,
+                             hoehe=hoehe, aufbau=aufbau, rahmen=rahmen, ueberlaenge=lang or None,
                              aussen=aussenmass(z, hoehe, [stuecke[k] for k, _ in pal["inhalt"]]),
                              schichten=[dict(k=k, stueck=n, lagen=lagen) for k, n, lagen in pal["aufbau"]],
                              masse=(_n(z.get("laenge")), _n(z.get("breite")), _n(z.get("hoehe"))),
@@ -661,6 +689,9 @@ def lht_liste(e):
             if all(m and len(m) == 3 for m in a):
                 x["ladung"] = [max(_n(m[i]) for m in a) for i in range(3)]
             x["kg_max"] = round(max(_n(p.get("brutto")) for p in pals), 3)
+            lang = max((_n(p.get("ueberlaenge")) for p in pals), default=0.0)
+            if lang:              # Patrick 03.12.2026 (D-1): Überlänge für Fracht und Anzeige
+                x["ueberlaenge"] = lang
         out.append(x)
     return out
 
@@ -799,6 +830,35 @@ def guenstigste(positionen, werte, lht_zeilen, std_id, lg_id, einst, preis, pake
     out.sort(key=lambda x: (x["gesamt"] is None, round(x["gesamt"] or 0, 2), x["std_id"] != std_id,
                             sum(t["anzahl"] for t in x["lht"]), x["std_id"]))
     return out
+
+
+def standard_zuerst(liste, std_id):
+    """Betriebsstandard vor der günstigsten Ladung (D-3, Patrick 05.12.2026, C-2026-004 P1). liste: Varianten wie
+    guenstigste bzw. fracht_angebot._varianten (günstigste zuerst; dict mit std_id, gesamt, paket, optional haupt und
+    zu_viele). Gibt es eine Palettenvariante mit dem eingestellten Standard-Ladungsträger (lange Teile auf Langgut),
+    kommt sie nach vorn; Paket oder Palette entscheidet weiter der Preis (F1, Patrick 17.11.2026). Ohne Standard,
+    ohne Preis oder wenn der Standard nicht tragen kann: Reihenfolge unverändert.
+    Ergebnis: (Liste mit der gewählten Variante zuerst, günstigere Variante oder None)."""
+    mit = [x for x in liste if x.get("gesamt") is not None and not x.get("zu_viele")]
+    std = [x for x in mit if not x.get("paket") and std_id and x.get("std_id") == std_id]
+    if not std:
+        return list(liste), None
+    wahl = next((x for x in std if x.get("haupt", True)), std[0])
+    paket = next((x for x in mit if x.get("paket")), None)
+    if paket is not None and round(paket["gesamt"], 2) < round(wahl["gesamt"], 2):
+        wahl = paket
+    billiger = mit[0] if mit[0] is not wahl and round(mit[0]["gesamt"], 2) < round(wahl["gesamt"], 2) else None
+    return [wahl] + [x for x in liste if x is not wahl], billiger
+
+
+def guenstiger_text(billiger, euro):
+    """Hinweis zur günstigeren, nicht gewählten Variante (D-3): z. B. 'Betriebsstandard gewählt; 1 × EUR wäre
+    155,00 € (günstiger)'. euro: Formatierer (fracht.euro)."""
+    if not billiger:
+        return ""
+    lht = ", ".join(f"{t['anzahl']} × {t['lht_id']}" for t in billiger.get("lht") or ())
+    return (f"Betriebsstandard gewählt; {'Paket ' if billiger.get('paket') else ''}{lht or billiger.get('std_id')} "
+            f"wäre {euro(billiger['gesamt'])} (günstiger)")
 
 
 def karton_varianten(positionen, werte, lht_zeilen, einst, preis):

@@ -111,12 +111,10 @@ class VerwaltungDialog(QDialog):
         self.status_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.status_text.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         v.addWidget(self.status_text, 1)
-        # Server vom Arbeitsplatz aus aktualisieren (Patrick 29.11.2026): normal online, Update-Datei nur Entwickler
+        # Server vom Arbeitsplatz aus aktualisieren (Patrick 29.11.2026), seit 01.12.2026 nur aus einer
+        # Update-Datei (.rlupdate): der Server lädt nichts aus dem Internet
         from . import server_dialog
-        paare = [("Server aktualisieren …", lambda: server_dialog.server_aktualisieren(self.f, eltern=self))]
-        if server_dialog.ist_entwickler(self.f):
-            paare += [("Update-Datei bei GitHub holen", lambda: server_dialog.update_datei_holen(self.f)),
-                      ("Update-Datei wählen …", lambda: server_dialog.update_datei_waehlen(self.f, self))]
+        paare = [("Server aktualisieren …", lambda: server_dialog.update_datei_waehlen(self.f, self))]
         self.update_knoepfe = self._knoepfe(v, paare)
 
     def _benutzer_bauen(self):
@@ -237,7 +235,8 @@ class VerwaltungDialog(QDialog):
         z.append(f"<b>Online</b>: {len(zst.get('benutzer') or [])} Benutzer ({', '.join(zst.get('benutzer') or []) or '–'})"
                  f" an {len(zst.get('plaetze') or [])} Arbeitsplätzen")
         z += [u["sicherung"], u["rechner"], u["ablage"].get("text") or "Ablage am Server: keine eingetragen",
-              "Datenbank-Netz: " + (", ".join(u["netze"]) if u["netze"] else "Vorgabe (Firmennetz)"), u["verbindung"]]
+              "Datenbank-Netz: " + (", ".join(u["netze"]) if u["netze"] else "Vorgabe (Firmennetz)"), u["verbindung"],
+              V.zertifikate_text(d)]
         self.status_text.setText("<br><br>".join(str(x) for x in z if x))
 
     def _benutzer(self):

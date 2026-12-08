@@ -1,5 +1,5 @@
-"""Online-Update gegen gefälschte oder kaputte Dateilisten und Pakete (Audit 24.10.2026, H1) und Absturz mitten im
-Austausch (H2): Pfade nach Windows-Regeln, Prüfsummen nur als Hex, nur https von der erwarteten Adresse,
+"""Update gegen gefälschte oder kaputte Dateilisten und Pakete (Audit 24.10.2026, H1) und Absturz mitten im
+Austausch (H2): Pfade nach Windows-Regeln, Prüfsummen nur als Hex, keine Adressen (nur Dateien, 01.12.2026),
 Größengrenzen, ZIP-Bombe, Paket-Prüfsumme, Speicherplatz, Journal.
 
 Aufruf: python tests/test_update_haertung.py
@@ -55,7 +55,9 @@ def liste(**aenderung):
 
 
 update.liste_pruefen(liste())
-update.liste_pruefen(liste(adresse=update.ERLAUBTE_ADRESSEN[0] + "update-dateien/"))
+# „adresse“ wird seit 01.12.2026 nie mehr benutzt (Pakete liegen neben der Liste): egal was darin steht
+update.liste_pruefen(liste(adresse="https://example.invalid/"))
+update.liste_pruefen(liste(produkt="rohrlaser", komponente="kalkulation", update_id="x", herausgeber="NexTube Build"))
 falsch = [liste(format=2), liste(dateien={}), liste(stand="5"), liste(stand=True),
           liste(dateien={"x.dll": dict(sha256="../../../x", groesse=10, paket=paket)}),
           liste(dateien={"x.dll": dict(sha256=sha.upper(), groesse=10, paket=paket)}),
@@ -68,20 +70,22 @@ falsch = [liste(format=2), liste(dateien={}), liste(stand="5"), liste(stand=True
           liste(dateien={"daten/rohrlaser.db": dict(sha256=sha, groesse=10, paket=paket)}),
           liste(pakete={paket: dict(groesse="100")}),
           liste(pakete={paket: dict(groesse=100, sha256="kaputt")}),
-          liste(adresse="https://example.invalid/"), liste(adresse="http://github.com/patrickbrundiers-dev/"),
+          liste(produkt=5), liste(komponente=["kalkulation"]), liste(update_id={}), liste(herausgeber=1),
+          liste(mindestversion=0.9),
           "keine Liste"]
 for f in falsch:
     fehler_erwartet(update.liste_pruefen, f)
 ok(f"Dateiliste: {len(falsch)} gefälschte oder kaputte Varianten abgelehnt")
 
-# 3) Laden: nur https, Größengrenzen
-fehler_erwartet(update.holen, "http://example.invalid/Update.json", text="https")
+# 3) Laden: nur Dateien (keine Adresse, auch nicht https), Größengrenzen
+fehler_erwartet(update.holen, "http://example.invalid/Update.json", text="Internetadressen")
+fehler_erwartet(update.holen, "https://github.com/x/Update.json", text="Internetadressen")
 gross = tmp / "gross.json"
 gross.write_bytes(b"x" * 1000)
 assert update.holen(str(gross), grenze=1000) == b"x" * 1000
 fehler_erwartet(update.holen, str(gross), grenze=999, text="größer als erwartet")
 fehler_erwartet(update.holen, str(gross), tmp / "kopie", grenze=999, text="größer als erwartet")
-ok("Download: http abgelehnt, Grenze für Liste und Pakete")
+ok("Laden: Adressen abgelehnt, Grenze für Liste und Pakete")
 
 
 # 4) Pakete: ZIP-Bombe (Eintrag größer als angekündigt), Paket-Prüfsumme, Speicherplatz
@@ -181,16 +185,49 @@ def kopieren(von, nach):
     return echt_kopieren(von, nach)
 
 
+# a) Abbruch, den Python noch sieht (Strg+C, Speicher, Programmfehler): sofort zurückgestellt (Systemaudit SYS-018)
 shutil.copyfile = kopieren
 try:
     update.einspielen(alt, online, plan, neu_ordner)
-    raise AssertionError("Absturz erwartet")
+    raise AssertionError("Abbruch erwartet")
 except Stromausfall:
     pass
 finally:
     shutil.copyfile = echt_kopieren
+jetzt = {p.relative_to(alt).as_posix(): p.read_text() for p in alt.rglob("*")
+         if p.is_file() and not p.relative_to(alt).as_posix().startswith(update.ARBEITSORDNER + "/")}
+assert jetzt == vorher and not (alt / update.ARBEITSORDNER / update.JOURNAL).exists(), jetzt
+ok("Abbruch im Austausch (BaseException): sofort zurückgestellt, kein Journal übrig (SYS-018)")
+
+# b) echter Absturz (Zurückstellen selbst geht nicht mehr): Journal bleibt, der nächste Start stellt zurück
+kopiert.clear()
+echt_zurueck, abgestuerzt = update._zurueck, []
+
+
+def zurueck(von, nach):
+    if abgestuerzt:
+        raise OSError("Prozess beendet")
+    return echt_zurueck(von, nach)
+
+
+def kopieren_absturz(von, nach):
+    if len(kopiert) == 2:
+        abgestuerzt.append(1)
+        raise Stromausfall()
+    kopiert.append(nach)
+    return echt_kopieren(von, nach)
+
+
+shutil.copyfile, update._zurueck = kopieren_absturz, zurueck
+try:
+    update.einspielen(alt, online, plan, neu_ordner)
+    raise AssertionError("Absturz erwartet")
+except update.UpdateFehler as e:
+    assert isinstance(e.__cause__, Stromausfall) and "von Hand zurückkopieren" in str(e), e
+finally:
+    shutil.copyfile, update._zurueck = echt_kopieren, echt_zurueck
 assert (alt / update.ARBEITSORDNER / update.JOURNAL).is_file()
-assert (alt / "_internal" / "a.dll").read_text() == "neu-a"          # halb fertig
+assert not (alt / "_internal" / "a.dll").exists()                    # halb zurückgestellt, dann „abgestürzt“
 update.aufraeumen(alt)                                               # darf mit Journal nichts löschen
 assert any((alt / update.ARBEITSORDNER).glob("alt-*"))
 assert update.nach_absturz(alt) == []
@@ -206,6 +243,40 @@ assert not (alt / update.ARBEITSORDNER / update.JOURNAL).exists() and update.lok
 assert (alt / "Daten" / "rohrlaser.db").read_text() == "DATEN"
 ok("Absturz im Austausch: Journal bleibt, nächster Start stellt den alten Stand her, Daten unberührt")
 
+# c) Abbruch nach dem Tausch der Dateiliste, vor der Signatur (Codex-Befund #806): Dateiliste + Signatur zurück
+for fall in ("sofort", "absturz"):
+    ort = tmp / f"liste-{fall}"
+    for rel, text in {"Rohrlaser-Angebotskalkulation.exe": "alt-exe", update.DATEILISTE: "ALTE-LISTE",
+                      update.SIGNATUR: "ALTE-SIGNATUR"}.items():
+        (ort / rel).parent.mkdir(parents=True, exist_ok=True)
+        (ort / rel).write_text(text)
+    vorher_l = {p.relative_to(ort).as_posix(): p.read_text() for p in ort.rglob("*") if p.is_file()}
+    neu_l = tmp / f"neu-{fall}"
+    neu_l.mkdir()
+    (neu_l / online["dateien"]["Rohrlaser-Angebotskalkulation.exe"]["sha256"]).write_text("neu-exe")
+    echt_signatur, abgestuerzt = update._signatur_ablegen, []
+
+    def signatur_abbruch(*_a, **_k):
+        if fall == "absturz":
+            abgestuerzt.append(1)
+        raise Stromausfall()
+    update._signatur_ablegen, update._zurueck = signatur_abbruch, zurueck
+    try:
+        update.einspielen(ort, online, dict(neu=["Rohrlaser-Angebotskalkulation.exe"], weg=[]), neu_l)
+        raise AssertionError("Abbruch erwartet")
+    except (Stromausfall, update.UpdateFehler):
+        pass
+    finally:
+        update._signatur_ablegen, update._zurueck = echt_signatur, echt_zurueck
+    if fall == "absturz":
+        assert (ort / update.ARBEITSORDNER / update.JOURNAL).is_file()
+        assert update.nach_absturz(ort) == []
+    jetzt_l = {p.relative_to(ort).as_posix(): p.read_text() for p in ort.rglob("*")
+               if p.is_file() and not p.relative_to(ort).as_posix().startswith(update.ARBEITSORDNER + "/")}
+    assert jetzt_l == vorher_l, (fall, jetzt_l)
+    assert not (ort / update.ARBEITSORDNER / update.JOURNAL).exists()
+ok("Abbruch nach neuer Dateiliste: Dateiliste und Signatur wieder wie vorher (sofort und nach Absturz)")
+
 # 7) Journal unlesbar: wird verworfen, nichts angefasst
 (alt / update.ARBEITSORDNER).mkdir(exist_ok=True)
 (alt / update.ARBEITSORDNER / update.JOURNAL).write_text("kaputt")
@@ -213,4 +284,4 @@ assert update.nach_absturz(alt) == ["Journal unlesbar"] and not (alt / update.AR
 ok("Kaputtes Journal: verworfen, Programmordner unverändert")
 
 shutil.rmtree(tmp, ignore_errors=True)
-print("OK: Online-Update gehärtet (Pfade, Dateiliste, Grenzen, ZIP-Bombe, Speicherplatz, Absturz)")
+print("OK: Update gehärtet (Pfade, Dateiliste, Grenzen, ZIP-Bombe, Speicherplatz, Absturz)")

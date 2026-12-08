@@ -1,13 +1,13 @@
 """Lokale Daten per Knopfdruck auf den Server übertragen (Patrick 29.11.2026: über 200 Angebote am Arbeits-PC).
 
-Prüft mit echtem zentralem Server, lokalem PostgreSQL je PC und laufendem Rechner-Dienst:
+Prüft mit echtem zentralem Server, lokalem PostgreSQL je PC und laufendem Server-Dienst:
 - PC-EINS (Verwalter PB) mit 205 Angeboten und Einstellungen je Arbeitsplatz/Benutzer (Thema, Ordner) arbeitet
   lokal, wird mit dem (leeren) Server verbunden und überträgt: alles kommt an, Tabelle für Tabelle gleich, Fortschritt
   läuft, Einstellungen je Platz/Benutzer stehen unter ihrem Namen im Serverbetrieb (kein Firmenwert, Fund 9 Echttest
   29.11.), Sicherung vorher, Übertragungsdatei danach weg, lokale Daten unverändert;
 - PC-ZWEI (Verwalter CD) überträgt danach: nur eigene Angebote kommen dazu, eine am Server schon vergebene Nummer
   wird nicht überschrieben (Konflikt gemeldet), Firmenwerte und Thema von PC-EINS am Server bleiben;
-- Schutz: Mitarbeiter ohne Verwalterrecht, PC ohne lokale Daten, ohne Rechner-Dienst, Prüfsumme falsch, Abbruch.
+- Schutz: Mitarbeiter ohne Verwalterrecht, PC ohne lokale Daten, ohne Server-Dienst, Prüfsumme falsch, Abbruch.
 Als root (initdb verweigert root) oder ohne PostgreSQL-Programme übersprungen.
 
 Aufruf: python tests/test_server_uebertragen.py
@@ -27,7 +27,7 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 
 from rohrlaser import VERSION, datenspeicher, pg_lokal, server_betrieb as sb  # noqa: E402
-from rohrlaser import server_rechnen as sr  # noqa: E402
+from rohrlaser import server_auftraege as sr  # noqa: E402
 from rohrlaser import server_uebernahme as sue  # noqa: E402
 from rohrlaser import server_uebertragen as su  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
@@ -118,20 +118,19 @@ try:
     assert su.lokal_vorhanden(db1.pfad) is not None
     assert db1.con.execute("SELECT count(*) FROM angebote").fetchone()[0] == 0
     assert "Server-Dienst" in fehler(su.vorbereiten, db1)
-    ok("Voraussetzungen: Verwalter, lokale Daten vorhanden, ohne laufenden Rechner-Dienst abgelehnt")
+    ok("Voraussetzungen: Verwalter, lokale Daten vorhanden, ohne laufenden Server-Dienst abgelehnt")
 
-    # ------------------------------------------------------------------ Rechner-Dienst wie am Server
+    # ------------------------------------------------------------------ Server-Dienst wie am Server
     def rechner_verbinden():
         c = server.verwalter_verbinden(sb.DATENBANK)
         c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
         return c
-    r = sr.Rechner(rechner_verbinden, ablage, [sys.executable, "-c", "pass"], VERSION, name="SERVER-TEST",
-                   ausgabe=lambda _t: None)
+    r = sr.Dienst(rechner_verbinden, ablage, VERSION, name="SERVER-TEST", ausgabe=lambda _t: None)
     r.server = server
     t = threading.Thread(target=r.laufen, args=(stop,), daemon=True)
     t.start()
     for _ in range(100):
-        if sr.rechner_da(db1.con.v.con, VERSION):
+        if sr.dienst_da(db1.con.v.con, VERSION):
             break
         stop.wait(0.1)
 
@@ -171,8 +170,8 @@ try:
     falsch.write_bytes(b"nicht die Datei")
     pg = sr._pg(z)
     try:
-        auftrag = sr.einreichen(pg, [f"{su.EINGANG}/falsch.db"], ["--sha256", "0" * 64, "--kuerzel", "PB"], False,
-                                VERSION, "PB", "PC-EINS", art=su.ART, ablage=str(ablage))
+        auftrag = sr.einreichen(pg, su.ART, [f"{su.EINGANG}/falsch.db"], ["--sha256", "0" * 64, "--kuerzel", "PB"],
+                                VERSION, "PB", "PC-EINS")
         for _ in range(200):
             d = sr.zustand(pg, auftrag)
             if d["zustand"] in (sr.FERTIG, sr.FEHLER):

@@ -304,13 +304,13 @@ def erkennen(pfad):
     if k[:20].startswith(b"**ABCDEFGHIJKLMNOPQR") or k[:8] == b"PS\x00\x00\x00":
         f.art = PARASOLID
         return f
+    zeilen = k.split(b"\n", 2)
+    if zeilen and len(zeilen[0].rstrip(b"\r")) == 80 and zeilen[0][72:73] == b"S":
+        f.art = IGES                                # vor STL: SolidWorks-IGES beginnt mit "SolidWorks IGES file"
+        return _iges(kopf, f)
     if kopf[:5].lower() == b"solid" or (p.suffix.lower() == ".stl" and len(kopf) > 84):
         f.art = STL
         return f
-    zeilen = k.split(b"\n", 2)
-    if zeilen and len(zeilen[0].rstrip(b"\r")) == 80 and zeilen[0][72:73] == b"S":
-        f.art = IGES
-        return _iges(kopf, f)
     if k[:2] == b"BD" and (b"SET_METRIC" in kopf[:200] or b"BEGIN_" in kopf[:400]):
         return _lst(p, kopf, f)
     if re.match(rb"\d+ \d+ \d+", k[:20]) and p.suffix.lower() in (".sat", ".sab"):

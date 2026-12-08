@@ -25,7 +25,8 @@ from . import server_finden as sf
 from . import server_sicherung as ss
 
 BESTAETIGUNG = "DATEN LÖSCHEN"
-AUFGABEN = ("Rohrlaser-Server starten", "Rohrlaser-Server Rechner", "Rohrlaser-Server Sicherung")
+AUFGABEN = ("Rohrlaser-Server starten", "Rohrlaser-Server Dienst", "Rohrlaser-Server Rechner",  # Rechner: bis 0.9.612
+            "Rohrlaser-Server Sicherung")
 
 
 class EntfernenFehler(sb.ServerFehler):

@@ -174,7 +174,7 @@ kaputt = programm("paket_fehlt", alt)
 vorher = stand(kaputt)
 e = fehler_erwartet(update.aktualisieren, kaputt, str(fehlt / update.DATEILISTE), text="lässt sich nicht laden")
 assert stand(kaputt) == vorher and not (kaputt / update.ARBEITSORDNER / "neu").exists()
-fehler_erwartet(update.online_liste, str(tmp / "gibt_es_nicht" / update.DATEILISTE), text="lässt sich nicht laden")
+fehler_erwartet(update.online_liste, str(tmp / "gibt_es_nicht" / update.DATEILISTE), text="lässt sich nicht lesen")
 ok("Fall 15: fehlendes Paket oder fehlende Dateiliste: verständliche Meldung, Programm unverändert")
 
 # Fall 20: Fehler beim Austausch (Datei lässt sich nicht ersetzen) – alter Stand automatisch zurück

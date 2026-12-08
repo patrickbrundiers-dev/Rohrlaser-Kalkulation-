@@ -1,6 +1,6 @@
 """Server-Kern im Dauerbetrieb (Serverversion professionell ausbauen, Paket A, Patrick 29.11.2026). Ohne Qt.
 
-Was hier liegt, läuft auf dem Server-Rechner, meist im Server-Dienst (Befehl „--server rechnen“, eine Runde alle
+Was hier liegt, läuft auf dem Server-Rechner, meist im Server-Dienst (Befehl „--server dienst-laufen“, eine Runde alle
 paar Sekunden) und beim Start des Servers:
 
 1. Datenbank als Windows-Dienst (``--server dienst``): PostgreSQL wird mit ``pg_ctl register`` als Dienst
@@ -46,7 +46,7 @@ A_SICHERN = "sichern"
 AUFTRAG_ARTEN = (A_SICHERN,)
 NETZ_DATEI = "server_netz.json"     # im Server-Ordner: {"netze": ["samenet"]}
 NETZ_VORGABE = ("samenet",)
-NETZ_WORTE = {"samenet", "samehost", "all"}
+NETZ_WORTE = {"samenet", "samehost"}
 HBA_ANFANG = "# >>> Rohrlaser-Kalkulation: Zugang aus dem Netz (schreibt das Programm, bitte nicht von Hand ändern)"
 HBA_ENDE = "# <<< Rohrlaser-Kalkulation"
 HBA_ALT = ("# Rohrlaser-Kalkulation: Arbeitsplätze im Netz nur mit TLS und Passwort",
@@ -81,10 +81,29 @@ def _jetzt():
 
 
 # ------------------------------------------------------------------------------------------------ Tabellen
+EINRICHTEN_SPERRE = 73110             # pg_advisory_xact_lock: Tabellen des Dienstes nur von einem anlegen (auch Protokoll)
+
+
+def einrichten_sperren(con):
+    """Sperre EINRICHTEN_SPERRE bis zum Ende der Transaktion. Die Programmverbindung (KompatVerbindung) führt ein
+    SELECT außerhalb einer Transaktion sofort aus (autocommit), die Sperre wäre dann gleich wieder frei; daher die
+    Transaktion vorher ausdrücklich öffnen (der Aufrufer bestätigt sie mit with … / commit). Eine psycopg-Verbindung
+    öffnet sie der Aufrufer (con.transaction())."""
+    beginnen = getattr(con, "beginnen", None)
+    if beginnen is not None:
+        beginnen()
+    con.execute(f"SELECT pg_advisory_xact_lock({EINRICHTEN_SPERRE})")
+
+
 def einrichten(con):
     """Tabellen des Dienstes (als rohrlaser_app, mehrfach aufrufbar). Leser dürfen den Zustand sehen und die
-    eigene Abmeldung lesen."""
+    eigene Abmeldung lesen.
+
+    Der Dienst und ein Verwalter (Update: vor_heben_sichern) können das gleichzeitig tun; zwei parallele CREATE TABLE
+    IF NOT EXISTS derselben Tabelle scheitern in PostgreSQL mit UniqueViolation (pg_type_typname_nsp_index). Daher
+    vorher die Sperre EINRICHTEN_SPERRE für die laufende Transaktion (Audit A-2026-010; CI-Fund 05.12.2026)."""
     from . import server_betrieb as sb
+    einrichten_sperren(con)
     con.execute(f"CREATE TABLE IF NOT EXISTS {ZUSTAND} (rechner TEXT PRIMARY KEY, zeit TIMESTAMPTZ, werte TEXT)")
     con.execute(f"CREATE TABLE IF NOT EXISTS {SCHUTZ} (art TEXT NOT NULL, wert TEXT NOT NULL, fehl INTEGER "
                 "NOT NULL DEFAULT 0, erster TIMESTAMPTZ, gesperrt_bis TIMESTAMPTZ, sperren INTEGER NOT NULL DEFAULT 0, "
@@ -351,9 +370,11 @@ def zustand_text(z):
               f"{len(z['plaetze'])} Arbeitsplätzen"]
     d = z.get("dienst")
     if d is None:
-        zeilen.append("Server-Dienst: noch kein Lebenszeichen (läuft „Rohrlaser-Server Rechner“?)")
+        zeilen.append("Server-Dienst: noch kein Lebenszeichen (läuft „Rohrlaser-Server Dienst“?)")
     else:
         alt = d.get("alter_s") or 0
+        if netz_warnung(d):
+            zeilen.append("WARNUNG: " + netz_warnung(d))
         zeilen.append(f"Server-Dienst {'läuft' if alt < 3 * LEBENSZEICHEN_S else 'ANTWORTET NICHT'} auf "
                       f"{d.get('rechner')} (Lebenszeichen vor {alt:.0f} s, Version {d.get('version') or '–'})")
         zeilen.append(f"Rechner: CPU {'–' if d.get('cpu') is None else str(d['cpu']).replace('.', ',') + ' %'}, "
@@ -364,6 +385,27 @@ def zustand_text(z):
 
 
 # ------------------------------------------------------------------------------------------------ Netz (pg_hba)
+def oeffentliche_adressen():
+    """Öffentliche Adressen dieses Rechners (nur lokale Auflösung, kein Netzverkehr nach außen). Hat der Server eine,
+    deckt „samenet“ bzw. „LocalSubnet“ auch dieses öffentliche Netz ab: die Verwaltung warnt dann (Audit 02.12.2026)."""
+    from . import netzschutz
+    try:                                    # IPv4 und IPv6 (samenet gilt für beide)
+        ips = {str(i[4][0]).split("%", 1)[0] for i in socket.getaddrinfo(socket.gethostname(), None)}
+    except OSError:
+        return []
+    return sorted(ip for ip in ips if not netzschutz.intern(ip))
+
+
+def netz_warnung(d):
+    """Warntext aus einem Lebenszeichen d, wenn „samenet“ freigegeben ist und der Server eine öffentliche Adresse hat
+    (sonst ''): dann gäbe samenet auch dieses öffentliche Netz frei."""
+    oeff = (d or {}).get("oeffentlich") or []
+    if not oeff or not any(str(n).lower() in NETZ_WORTE for n in (d.get("netze") or [])):
+        return ""
+    return (f"Der Server-Rechner hat eine öffentliche Adresse ({', '.join(oeff)}). „samenet“ gibt dann auch dieses Netz "
+            "frei: bitte das Firmennetz ausdrücklich eintragen (--server netz --netz 192.168.1.0/24).")
+
+
 def netze_lesen(server):
     try:
         d = json.loads((Path(server.daten) / NETZ_DATEI).read_text(encoding="utf-8"))
@@ -374,19 +416,27 @@ def netze_lesen(server):
 
 
 def netz_pruefen(netz):
-    """Ein Eintrag für pg_hba.conf: samenet, samehost, alle (= jedes Netz) oder ein Netz wie 192.168.1.0/24.
-    Ergebnis: Liste der Einträge (alle -> IPv4 und IPv6). ValueError bei Unsinn."""
+    """Ein Eintrag für pg_hba.conf: samenet, samehost oder ein Netz im Firmennetz wie 192.168.1.0/24.
+    Ergebnis: Liste der Einträge. ValueError bei Unsinn und bei Netzen außerhalb des Firmennetzes: „alle“
+    (0.0.0.0/0) und öffentliche Netze gibt es nicht mehr (Audit 02.12.2026, keine Verbindung nach außen); ein
+    Firmennetz mit öffentlichen Adressen trägt die IT in Netz-intern.txt ein (netzschutz)."""
+    from . import netzschutz
     n = str(netz).strip()
     if n.lower() in ("alle", "all", "*"):
-        return ["0.0.0.0/0", "::/0"]
+        raise ValueError("„alle“ würde Anmeldungen aus dem Internet zulassen. Nur Netze im Firmennetz, z. B. samenet "
+                         "oder 192.168.1.0/24.")
     if n.lower() in NETZ_WORTE:
         return [n.lower()]
     if n.lower() == "localsubnet":          # Begriff der Windows-Firewall
         return ["samenet"]
     try:
-        return [str(ipaddress.ip_network(n, strict=False))]
+        netz_ = ipaddress.ip_network(n, strict=False)
     except ValueError:
-        raise ValueError(f"„{n}“ ist kein Netz (Beispiele: samenet, 192.168.1.0/24, alle).") from None
+        raise ValueError(f"„{n}“ ist kein Netz (Beispiele: samenet, 192.168.1.0/24).") from None
+    if not netzschutz.netz_intern(netz_):
+        raise ValueError(f"{netz_} liegt außerhalb des Firmennetzes. Nur private Netze (10.x, 172.16-31.x, 192.168.x) "
+                         "oder Netze aus Netz-intern.txt.")
+    return [str(netz_)]
 
 
 def netze_setzen(server, netze):
@@ -420,7 +470,12 @@ def hba_abschnitt(netze, verwalter, gesperrt=()):
         elif art == "kuerzel" and re.fullmatch(r"rl_[a-z0-9_]+", wert or ""):
             z.append(f'hostssl all "{wert}" all reject   # Fehlversuche, gesperrt bis {bis}')
     for n in netze:
-        for e in netz_pruefen(n):
+        try:
+            eintraege = netz_pruefen(n)
+        except ValueError:                  # z. B. altes „alle“ in server_netz.json: nie freigeben
+            z.append(f"# nicht freigegeben (außerhalb des Firmennetzes oder ungültig): {str(n)[:60]!r}")
+            continue
+        for e in eintraege:
             z.append(f"hostssl all all {e} scram-sha-256")
     z.append(HBA_ENDE)
     return "\n".join(z) + "\n"
@@ -769,6 +824,17 @@ class Waechter:
         self.ausgabe(f"Dienst-Auftrag {nr} {art}: {zustand} – {ergebnis}")
         return zustand
 
+    def zertifikate_kurz(self):
+        """Zustand der Zertifikate für die Verwaltung (Ablauf, Fehler, Server-Code), höchstens alle 10 min neu
+        gelesen (Auftrag 01.12.2026). Ohne Geheimnisse."""
+        from . import zertifikate as Z
+        jetzt = time.monotonic()
+        merk = getattr(self, "_zert", None)
+        if merk is None or jetzt - merk[0] > 600:
+            merk = (jetzt, Z.kurz(self.server.daten))
+            self._zert = merk
+        return merk[1]
+
     def runde(self, con=None):
         """Eine Runde. Aufträge der Verwaltung (Sicherung vor dem Update) laufen auch, wenn ein anderer Teil der
         Runde scheitert (Echttest 29.11.2026: Sicherung erst nach Neustart des Dienstes); der Fehler kommt danach."""
@@ -795,7 +861,9 @@ class Waechter:
                 self._tabellen = True
             if time.monotonic() - self._zuletzt >= LEBENSZEICHEN_S:
                 self.vorher = systemwerte(self.server.daten, self.vorher)
-                lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server)), self.seit, self.version)
+                lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server),
+                                        zertifikate=self.zertifikate_kurz(),
+                                        oeffentlich=oeffentliche_adressen()), self.seit, self.version)
                 self._zuletzt = time.monotonic()
                 self.sicherungen_melden(con)
             for login, adresse in fehlversuche(self.leser.neue_zeilen()):

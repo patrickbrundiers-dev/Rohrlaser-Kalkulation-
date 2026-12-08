@@ -26,14 +26,13 @@ Eine neuere Version hebt nur ein Administrator an (danach müssen alle aktualisi
 (Tabellen, Richtwerte, Ergänzungen) läuft einmal je Version, nicht bei jedem Start jedes Arbeitsplatzes.
 """
 import contextlib
-import datetime
 import hashlib
 import json
 import os
 import re
-import secrets
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -104,7 +103,8 @@ class AnmeldeFehler(ServerFehler):
 
 
 class ZertifikatFehler(ServerFehler):
-    """Der Server weist sich nicht mit dem erwarteten Zertifikat aus."""
+    """Der Server weist sich nicht mit dem erwarteten Zertifikat aus. art: abgelaufen, name, kette, datei, sonst."""
+    art = "sonst"
 
 
 # ------------------------------------------------------------------------------------------------ Hilfen
@@ -144,65 +144,12 @@ def fingerabdruck(pem):
 
 # ------------------------------------------------------------------------------------------------ Zertifikate
 def zertifikate_erzeugen(ordner, namen=()):
-    """Eigene Zertifizierungsstelle (ca.crt/ca.key im Server-Ordner) und Serverzertifikat (server.crt/server.key)
-    für die Rechnernamen und Adressen namen (dazu immer der eigene Rechnername, localhost, 127.0.0.1). Der Schlüssel
-    der Zertifizierungsstelle verlässt den Server-Ordner nie; die Arbeitsplätze bekommen nur ca.crt."""
-    import ipaddress
-    from cryptography import x509
-    from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import ec
-    from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
-    ordner = Path(ordner)
-    ordner.mkdir(parents=True, exist_ok=True)
-    jetzt = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=5)
-    bis = jetzt + datetime.timedelta(days=365 * ZERT_JAHRE)
-    ca_key = ec.generate_private_key(ec.SECP256R1())
-    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Rohrlaser-Kalkulation Server-CA"),
-                         x509.NameAttribute(NameOID.SERIAL_NUMBER, secrets.token_hex(8))])
-    ca = (x509.CertificateBuilder().subject_name(ca_name).issuer_name(ca_name).public_key(ca_key.public_key())
-          .serial_number(x509.random_serial_number()).not_valid_before(jetzt).not_valid_after(bis)
-          .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
-          .add_extension(x509.KeyUsage(digital_signature=False, content_commitment=False, key_encipherment=False,
-                                       data_encipherment=False, key_agreement=False, key_cert_sign=True,
-                                       crl_sign=True, encipher_only=False, decipher_only=False), critical=True)
-          .sign(ca_key, hashes.SHA256()))
-    alle = []
-    for n in [socket.gethostname(), "localhost", "127.0.0.1", *namen]:
-        n = str(n or "").strip()
-        if n and n.lower() not in {a.lower() for a in alle}:
-            alle.append(n)
-    san = []
-    for n in alle:
-        try:
-            san.append(x509.IPAddress(ipaddress.ip_address(n)))
-        except ValueError:
-            san.append(x509.DNSName(n))
-    key = ec.generate_private_key(ec.SECP256R1())
-    cert = (x509.CertificateBuilder()
-            .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, alle[0])]))
-            .issuer_name(ca_name).public_key(key.public_key()).serial_number(x509.random_serial_number())
-            .not_valid_before(jetzt).not_valid_after(bis)
-            .add_extension(x509.SubjectAlternativeName(san), critical=False)
-            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
-            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
-            .sign(ca_key, hashes.SHA256()))
-
-    def schreiben(name, daten, geheim=False):
-        p = ordner / name
-        tmp = p.with_suffix(p.suffix + ".neu")
-        tmp.write_bytes(daten)
-        if geheim:
-            with contextlib.suppress(OSError):
-                os.chmod(tmp, 0o600)
-        os.replace(tmp, p)
-        return p
-    pem = serialization.Encoding.PEM
-    ohne = serialization.NoEncryption()
-    schreiben("ca.crt", ca.public_bytes(pem))
-    schreiben("ca.key", ca_key.private_bytes(pem, serialization.PrivateFormat.PKCS8, ohne), geheim=True)
-    schreiben("server.crt", cert.public_bytes(pem))
-    schreiben("server.key", key.private_bytes(pem, serialization.PrivateFormat.PKCS8, ohne), geheim=True)
-    return dict(ca=ordner / "ca.crt", namen=alle, fingerabdruck=fingerabdruck(ca.public_bytes(pem)))
+    """Eigene Zertifizierungsstelle und Serverzertifikat für die Rechnernamen und Adressen namen (dazu immer der
+    eigene Rechnername, localhost, 127.0.0.1) unter <ordner>/Zertifikate (zertifikate.py). Der Schlüssel der
+    Zertifizierungsstelle verlässt den Server-Ordner nie; die Arbeitsplätze bekommen nur ca.crt. Gibt es schon
+    Zertifikate, wird nichts ersetzt (ZertifikatsFehler). Ergebnis: dict(ca=Pfad, namen, fingerabdruck)."""
+    from . import zertifikate as Z
+    return Z.erzeugen(ordner, namen)
 
 
 # ------------------------------------------------------------------------------------------------ Server-Rechner
@@ -256,12 +203,17 @@ class ZentralerServer(pg_lokal.LokalerServer):
         return self.pg.exists() and not os.access(self.pg, os.R_OK | os.X_OK) and _port_antwortet(self.port)
 
     def _nach_initdb(self):
-        info = zertifikate_erzeugen(self.daten, self.namen)
-        for n in ("server.crt", "server.key"):              # PostgreSQL liest sie aus dem Datenordner
-            ziel = self.pg / n
-            ziel.write_bytes((self.daten / n).read_bytes())
-            with contextlib.suppress(OSError):
-                os.chmod(ziel, 0o600)
+        from . import zertifikate as Z
+        # Vorhandene Zertifikate (Reparatur, Neuinstallation über einen bestehenden Server-Ordner, zurückgeholte
+        # Sicherung) bleiben: nie ein stiller Wechsel der Serveridentität (Auftrag 01.12.2026)
+        if Z.pfade(self.daten)["ca"].is_file() or (self.daten / "ca.crt").is_file():
+            Z.umziehen(self.daten)
+            b = Z.pruefen(self.daten)
+            info = dict(ca=Z.pfade(self.daten)["ca"], namen=(b.get("server") or {}).get("namen") or [],
+                        fingerabdruck=(b.get("ca") or {}).get("fingerabdruck"))
+        else:
+            info = zertifikate_erzeugen(self.daten, self.namen)
+        Z.in_pg_kopieren(self.daten, self.pg)              # PostgreSQL liest sie aus dem Datenordner
         # Zugang aus dem Netz nur verschlüsselt, mit Passwort und nur aus den freigegebenen Netzen (Paket A 29.11.);
         # ohne TLS passt keine Zeile (abgewiesen). Am Server-Rechner selbst gelten die Zeilen von initdb.
         server_dienst.hba_schreiben(self)
@@ -271,6 +223,7 @@ class ZentralerServer(pg_lokal.LokalerServer):
         """Start: pg_hba.conf auf Stand (Netze, Verwalter nur lokal), dann über den Windows-Dienst, wenn er
         eingetragen ist, sonst wie am Einzelplatz mit pg_ctl."""
         server_dienst.hba_schreiben(self)
+        self.zertifikate_vorbereiten()
         if server_dienst.dienst_da():
             server_dienst.dienst_starten(self, max(int(warten_s), 60))
             return
@@ -299,7 +252,41 @@ class ZentralerServer(pg_lokal.LokalerServer):
         return self.port
 
     def ca_pem(self):
-        return (self.daten / "ca.crt").read_text(encoding="ascii")
+        from . import zertifikate as Z
+        return Z.ca_pem(self.daten)
+
+    def zertifikate_vorbereiten(self, ausgabe=None):
+        """Vor jedem Start (Auftrag 01.12.2026): alte Dateien nach Zertifikate\\ umziehen, eigene Namen und Adressen
+        ergänzen (gleicher Schlüssel, gleiche CA), Kopie für PostgreSQL aktualisieren, Ablauf prüfen. Bricht den
+        Start nie ab (abgelaufen oder fehlerhaft: die Arbeitsplätze bekommen eine klare Meldung). Ergebnis: Befund."""
+        from . import zertifikate as Z
+        try:
+            return Z.vorbereiten(self.daten, self.pg if self.pg.is_dir() else None, self.namen, ausgabe)
+        except Exception as e:      # noqa: BLE001 – Start nie an der Prüfung scheitern lassen
+            if ausgabe:
+                ausgabe(f"Zertifikate nicht geprüft: {type(e).__name__}: {e}")
+            return None
+
+    def sicherungskennwort_setzen(self, kennwort):
+        """Kennwort für die verschlüsselten Serverschlüssel in der Sicherung; liegt in der Zugangsdatei des
+        Server-Ordners (unter Windows mit DPAPI verschlüsselt, wie die Datenbank-Passwörter)."""
+        from . import zertifikate as Z
+        if len(str(kennwort or "")) < Z.KENNWORT_MIN:
+            raise ServerFehler(f"Das Sicherungskennwort braucht mindestens {Z.KENNWORT_MIN} Zeichen.")
+        d = self._zugang_lesen() or {}
+        d["sicherung_kennwort"] = str(kennwort)
+        self._zugang_schreiben(d)
+
+    def sicherungskennwort(self):
+        return (self._zugang_lesen() or {}).get("sicherung_kennwort") or None
+
+    def zertifikate_neu_laden(self):
+        """Neues Serverzertifikat in PostgreSQL übernehmen (Kopie in den Datenordner, Konfiguration neu laden);
+        bestehende Verbindungen bleiben, neue nutzen das neue Zertifikat."""
+        from . import zertifikate as Z
+        if Z.in_pg_kopieren(self.daten, self.pg) and self.laeuft():
+            with self.verwalter_verbinden() as con:
+                con.execute("SELECT pg_reload_conf()")
 
     def verwalter_verbinden(self, datenbank="postgres"):
         """Superuser – nur für Rollen, Rechte, Serverfunktionen und Datenbanken (Katalog), nie für Programmdaten:
@@ -433,13 +420,21 @@ def ablage(db):
         o = str(info_lesen(db.con).get("ablage") or "").strip()
     except Exception:       # noqa: BLE001 - Verbindung weg: zuletzt gelesener Pfad gilt weiter
         return merk[0] if merk else ""
+    from . import netzschutz
+    if o and not netzschutz.pfad_intern(o):     # alter Eintrag außerhalb des Firmennetzes: nie benutzen
+        o = ""
     s._ablage = (o, time.monotonic())
     return o
 
 
 def ablage_setzen(con, pfad, db=None):
     """Pfad der Ablage am Server eintragen (Verwalter; Befehl „ablage“ oder Fenster Server). db: Sitzung, deren
-    Merker sofort den neuen Pfad sieht."""
+    Merker sofort den neuen Pfad sieht. Ein UNC-Pfad außerhalb des Firmennetzes wird abgewiesen (Audit 02.12.2026)."""
+    from . import netzschutz
+    try:
+        netzschutz.pfad_pruefen(pfad)
+    except netzschutz.NachAussenGesperrt as e:
+        raise ServerFehler(str(e)) from e
     info_setzen(con, ablage=str(pfad or "").strip())
     if db is not None and getattr(db, "server", None) is not None:
         db.server._ablage = None
@@ -674,7 +669,14 @@ def _probe(z, passwort):
     import psycopg
     werte = dict(host=z["host"], port=int(z["port"]), dbname=z["datenbank"], user=z["benutzer"], password=passwort,
                  sslmode=z["sslmode"], sslrootcert=z["sslrootcert"], application_name=ANWENDUNG,
-                 connect_timeout=int(z.get("verbinden_s", 8)))
+                 connect_timeout=int(z.get("verbinden_s", 8)), **db_verbindung.NETZ_ZEITLIMITS)
+    from . import netzschutz            # libpq läuft nicht über Python-Sockets: Ziel vorher prüfen (Audit 02.12.2026)
+    try:         # geprüfte Adresse mitgeben: libpq löst den Namen nicht ein zweites Mal auf (Audit SYS-005)
+        hostaddr = netzschutz.ziel_pruefen(werte["host"], werte["port"])
+    except (netzschutz.NachAussenGesperrt, netzschutz.ZielUnbekannt) as e:
+        raise ServerFehler(str(e)) from e
+    if hostaddr:
+        werte["hostaddr"] = hostaddr
     try:
         con = psycopg.connect(autocommit=True, **werte)
     except psycopg.OperationalError as e:
@@ -691,9 +693,17 @@ def _probe(z, passwort):
         if "no pg_hba.conf entry" in text or "kein pg_hba.conf-Eintrag" in text:
             raise AnmeldeFehler("Dieser Arbeitsplatz liegt nicht im freigegebenen Netz des Servers. Der Administrator "
                                 "kann das Netz freigeben (Server-Befehl „netz“).") from e
-        if "certificate" in text.lower() or "zertifikat" in text.lower() or "SSL" in text:
-            raise ZertifikatFehler("Der Server weist sich nicht mit dem erwarteten Zertifikat aus. Bitte die "
-                                   "Zugangsdatei vom Administrator neu einlesen. (" + text.splitlines()[0] + ")") from e
+        if "certificate" in text.lower() or "zertifikat" in text.lower() or "SSL" in text \
+                or "host name" in text.lower():
+            from . import zertifikate as Z
+            ursache = None
+            if "verify failed" in text.lower():     # libpq nennt den Grund oft nicht: Zertifikat selbst ansehen
+                with contextlib.suppress(Exception):
+                    ursache = Z.ursache_ermitteln(z["host"], z["port"], z.get("sslrootcert") or "")
+            art, klar = Z.verbindungsfehler_text(text, z["host"], ursache)
+            f = ZertifikatFehler(klar + " (" + text.splitlines()[0] + ")")
+            f.art = art
+            raise f from e
         raise db_verbindung.VerbindungWeg(f"Keine Verbindung zum Server {z['host']}:{z['port']} – läuft der "
                                           f"Server-Rechner, ist das Netzwerk da? ({text.splitlines()[0]})") from e
     try:
@@ -725,7 +735,7 @@ class _PsycopgHuelle:
 
 def zugang(merk_pfad, merk, kuerzel):
     return dict(art="postgres", host=merk["host"], port=int(merk.get("port") or PORT),
-                datenbank=merk.get("datenbank") or DATENBANK, benutzer=login_name(kuerzel), sslmode="verify-ca",
+                datenbank=merk.get("datenbank") or DATENBANK, benutzer=login_name(kuerzel), sslmode="verify-full",
                 sslrootcert=str(ca_pfad(merk_pfad, merk)), anwendung=ANWENDUNG)
 
 
@@ -803,13 +813,17 @@ def pflege_fertig(con, programm, schema):
     info_einrichten(con)
     from . import server_mehrplatz
     server_mehrplatz.einrichten(con)        # Anwesenheit, Reservierungen, Live-Meldungen, Protokoll (S2)
-    from . import server_rechnen
-    server_rechnen.einrichten(con)          # Rechenaufträge (S4)
+    from . import server_auftraege
+    server_auftraege.einrichten(con)        # Aufträge an den Server-Dienst (nur Infrastruktur, 02.12.2026)
     from . import server_zusammenarbeit
     server_zusammenarbeit.einrichten(con)   # Übergaben, Anfragen, Notizen (S4b)
     server_dienst.einrichten(con)           # Lebenszeichen, Anmeldeschutz, Abmeldungen (Paket A 29.11.)
+    from . import anfragen_db
+    anfragen_db.server_einrichten(con)      # Anfrage-Akten in der Datenbank (0.9.615)
     info_setzen(con, programm=programm, schema=schema, pflege=programm, gehoben=_jetzt(),
                 gehoben_von=angemeldet())
+    from . import server_rechte
+    server_rechte.system_schutz_einrichten(con)     # Systemtabellen, Protokolle (Systemaudit 03.12.2026, SYS-001)
 
 
 # ------------------------------------------------------------------------------------------------ Einstellungen
@@ -903,6 +917,43 @@ def nummer_vergeben(db, bereich_, hoechster, format_, jahr, vergeben=None, zusat
 
 
 # ------------------------------------------------------------------------------------------------ Befehle
+def _server_code(s):
+    from . import zertifikate as Z
+    return Z.server_code(fingerabdruck(s.ca_pem()))
+
+
+def _zertifikate_befehl(s, a, ausgabe):
+    """Server-Befehl „zertifikate“: ohne Zusatz Status; --adresse ergänzt Namen (gleicher Schlüssel), --erneuern
+    stellt ein neues Serverzertifikat aus (gleiche CA), --importieren spielt eine Firmen-PKI ein."""
+    from . import zertifikate as Z
+    with contextlib.suppress(OSError):
+        Z.umziehen(s.daten)
+    geaendert = False
+    if a.importieren:
+        if not (a.ca and a.zertifikat and a.schluessel):
+            raise ServerFehler("Bitte --ca CA.pem --zertifikat SERVER.pem --schluessel SERVER.key angeben.")
+        Z.importieren(s.daten, Path(a.ca).read_bytes(), Path(a.zertifikat).read_bytes(),
+                      Path(a.schluessel).read_bytes(), ersetzen=a.ersetzen)
+        ausgabe("Zertifikate der Firmen-PKI übernommen." + (" Die Zertifizierungsstelle ist neu: neue Zugangsdatei "
+                                                            "an alle Arbeitsplätze (Befehl zugang)." if a.ersetzen else ""))
+        geaendert = True
+    elif a.erneuern:
+        Z.erneuern(s.daten, a.adresse)
+        ausgabe("Serverzertifikat erneuert (neuer Schlüssel, gleiche Zertifizierungsstelle, 5 Jahre). Die "
+                "Arbeitsplätze brauchen nichts Neues.")
+        geaendert = True
+    elif a.adresse:
+        neu = Z.adressen_ergaenzen(s.daten, a.adresse)
+        ausgabe(("Ergänzt: " + ", ".join(neu)) if neu else "Alle Adressen stehen schon im Serverzertifikat.")
+        geaendert = bool(neu)
+    if geaendert:
+        try:
+            s.zertifikate_neu_laden()
+        except Exception as e:      # noqa: BLE001 – Server aus: übernimmt es beim nächsten Start
+            ausgabe(f"Der Server übernimmt das neue Zertifikat beim nächsten Start ({type(e).__name__}).")
+    ausgabe(Z.bericht(Z.pruefen(s.daten, a.adresse or ())))
+
+
 HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
 
   einrichten --ordner ORDNER --admin KÜRZEL [--name NAME] [--port 5432] [--adresse NAME_ODER_IP ...]
@@ -917,9 +968,20 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
   ablage --ordner ORDNER [--pfad \\\\SERVER\\FREIGABE]
       Ablage für die gemeinsamen Dateien (Angebotsordner, Anfrage-Akten, Austausch, Updates): ohne --pfad
       anzeigen, mit --pfad eintragen (so, wie die Arbeitsplätze den Ordner <ORDNER>\\Ablage im Netz erreichen)
-  rechnen --ordner ORDNER [--prozesse N] [--einmal]
-      Rechner für lange Rechnungen der Arbeitsplätze (STEP-Messung, Vormessung) starten, z. B. per Aufgabenplanung
-      beim Hochfahren; läuft, bis er beendet wird (--einmal: nur die wartenden Aufträge)
+  anfragen --ordner ORDNER [--rueckweg]
+      Anfrage-Akten in der Datenbank (seit 0.9.615): Stand der einmaligen Übernahme aus den Aktenordnern anzeigen;
+      --rueckweg schreibt Kopf und Verlauf aus der Datenbank in die Aktenordner zurück, danach arbeiten alle
+      Arbeitsplätze wieder mit den Ordnern
+  dienst-laufen --ordner ORDNER [--einmal]
+      Server-Dienst starten (per Aufgabenplanung „Rohrlaser-Server Dienst“ beim Hochfahren): Lebenszeichen,
+      Anmeldeschutz, Netzfreigabe, Aufträge der Verwalter (Server aktualisieren, lokale Daten übertragen); läuft,
+      bis er beendet wird (--einmal: eine Runde). Er rechnet nie: STEP-Messung und Kalkulation nur am Arbeitsplatz
+  altlasten --ordner ORDNER [--loeschen]
+      Reste des früheren Rechnens am Server (bis 0.9.612) anzeigen: Tabellen server_rechenauftraege/server_rechner,
+      Ordner STEP-Cache und _Rechnen in der Ablage; mit --loeschen nach einer Sicherung mit Rücksicherungsprobe
+      kontrolliert entfernen (nur wenn kein alter Rechner-Dienst mehr läuft)
+  rechnen   gibt es nicht mehr (Rechnen nur am Arbeitsplatz); startet zum Übergang den Server-Dienst wie
+      dienst-laufen und meldet das (alte Aufgabe „Rohrlaser-Server Rechner“ im Assistenten neu einrichten)
   uebernehmen --ordner ORDNER --datei EXPORT.zip|SICHERUNG.db [--ersetzen]
       bisherige Daten (Export oder Sicherung des Haupt-PCs nach dem letzten Abgleich) verlustfrei in den Server:
       alles in einer Transaktion, danach jede Tabelle Zeile für Zeile mit der Quelle verglichen; Kopien der
@@ -960,8 +1022,22 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       Einrichtung entfernen: erst sichern, dann Dienst, Aufgaben, Firewall-Regeln und Freigabe austragen; die Daten
       bleiben im Server-Ordner. Löschen der Daten nur mit --daten-loeschen --bestaetigung "DATEN LÖSCHEN" und einer
       Kopie der Sicherung außerhalb des Server-Ordners (--pfad)
+  update --ordner ORDNER --datei UPDATE.rlupdate
+      Server direkt am Server-Rechner aus einer Update-Datei aktualisieren (USB-Stick, lokale Platte): prüft
+      Signatur und Inhalt, sichert mit Rücksicherungsprobe, tauscht mit Journal und Rückweg, startet Dienst und
+      den Server-Dienst neu. Kein Internet; derselbe Ablauf wie „Server aktualisieren …“ am Arbeitsplatz
+  zertifikate --ordner ORDNER [--adresse NAME_ODER_IP ...] [--erneuern]
+      Zertifikate des Servers prüfen und anzeigen (gültig bis, Fingerabdruck, Server-Code, Namen, Schlüssel,
+      Rechte); --adresse ergänzt Namen oder Adressen im Serverzertifikat (gleicher Schlüssel, die Arbeitsplätze
+      merken nichts); --erneuern stellt ein neues Serverzertifikat aus (gleiche Zertifizierungsstelle, 5 Jahre)
+  zertifikate --ordner ORDNER --importieren --ca CA.pem --zertifikat SERVER.pem --schluessel SERVER.key [--ersetzen]
+      Zertifikat der Firmen-PKI einspielen (geprüft: Schlüssel, Kette, Gültigkeit); eine andere
+      Zertifizierungsstelle als bisher nur mit --ersetzen (danach neue Zugangsdatei an alle Arbeitsplätze)
+  sicherungskennwort --ordner ORDNER
+      Kennwort, mit dem die privaten Serverschlüssel in jeder Sicherung verschlüsselt werden (ohne Kennwort
+      enthält die Sicherung nur die öffentlichen Zertifikate); wird abgefragt, verschlüsselt im Server-Ordner
   aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME] [--nur-angemeldet]
-      Windows-Aufgabenplanung: Server und Rechner beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
+      Windows-Aufgabenplanung: Server und Server-Dienst beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
       abgefragt)
 """
@@ -974,10 +1050,11 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p = argparse.ArgumentParser(prog="rohrlaser-server", description=HILFE,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("befehl", choices=("einrichten", "starten", "stoppen", "status", "benutzer", "zugang", "ablage",
-                                         "rechnen", "uebernehmen", "dazunehmen", "vergleichen",
+                                         "anfragen", "rechnen", "dienst-laufen", "altlasten", "uebernehmen", "dazunehmen", "vergleichen",
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
                                          "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
-                                         "deinstallieren", "rollback"))
+                                         "deinstallieren", "rollback", "update", "zertifikate",
+                                         "sicherungskennwort"))
     p.add_argument("--ordner", required=True)
     p.add_argument("--admin")
     p.add_argument("--name", default="")
@@ -990,6 +1067,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--pfad")
     p.add_argument("--prozesse", type=int, default=0)
     p.add_argument("--einmal", action="store_true")
+    p.add_argument("--loeschen", action="store_true")
     p.add_argument("--datei")
     p.add_argument("--ersetzen", action="store_true")
     p.add_argument("--plaetze", type=int, default=25)
@@ -999,6 +1077,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--mit-zertifikat", action="store_true")
     p.add_argument("--ohne-ablage", action="store_true")
     p.add_argument("--anlass", default="taeglich")
+    p.add_argument("--rueckweg", action="store_true")
     p.add_argument("--konto")
     p.add_argument("--nur-angemeldet", action="store_true")
     p.add_argument("--entfernen", action="store_true")
@@ -1008,6 +1087,11 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--ohne-sicherung", action="store_true")
     p.add_argument("--daten-loeschen", action="store_true")
     p.add_argument("--bestaetigung", default="")
+    p.add_argument("--erneuern", action="store_true")
+    p.add_argument("--importieren", action="store_true")
+    p.add_argument("--ca")
+    p.add_argument("--zertifikat")
+    p.add_argument("--schluessel")
     a = p.parse_args(argv)
     lies = eingabe or (lambda frage: getpass.getpass(frage))
 
@@ -1024,8 +1108,19 @@ def main(argv=None, eingabe=None, ausgabe=print):
         datei = s.einrichten(a.name, a.admin, pw, a.pfad)
         ausgabe(f"Server eingerichtet in {s.daten}, Port {s.port}.\nZugangsdatei für die Arbeitsplätze: {datei}\n"
                 f"Fingerabdruck des Zertifikats: {fingerabdruck(s.ca_pem())}\n"
+                f"Server-Code für die Arbeitsplätze: {_server_code(s)}\n"
                 f"Ablage für die gemeinsamen Dateien: {s.ablage_ordner()}"
                 + ("" if a.pfad else " (im Netz freigeben, dann: ablage --pfad \\\\SERVER\\FREIGABE)"))
+    elif a.befehl == "zertifikate":         # Auftrag 01.12.2026: Status, Adressen, Erneuern, Firmen-PKI
+        _zertifikate_befehl(s, a, ausgabe)
+    elif a.befehl == "sicherungskennwort":
+        kw = lies("Sicherungskennwort für die Serverschlüssel (mindestens 10 Zeichen): ")
+        if eingabe is None and kw != lies("Noch einmal: "):
+            raise ServerFehler("Die beiden Eingaben sind verschieden.")
+        s.sicherungskennwort_setzen(kw)
+        ausgabe("Sicherungskennwort gespeichert (verschlüsselt im Server-Ordner). Ab der nächsten Sicherung stehen "
+                "die privaten Schlüssel nur damit verschlüsselt in der Sicherung. Kennwort sicher notieren: ohne "
+                "es lässt sich der Server nicht mit derselben Identität auf einem neuen Rechner zurückholen.")
     elif a.befehl == "starten":
         s.starten()
         with s.verwalter_verbinden(DATENBANK) as con:      # Rollen und Serverfunktionen auf diesen Stand
@@ -1037,6 +1132,14 @@ def main(argv=None, eingabe=None, ausgabe=print):
     elif a.befehl == "rollback":             # Paket D 29.11.: zurück auf den Stand vor dem letzten Update
         from . import server_update
         server_update.rollback(s, a.datei, melden=ausgabe, mit_ablage=not a.ohne_ablage)
+    elif a.befehl == "update":               # 01.12.2026: Update am Server aus einer .rlupdate (USB-Stick, lokal)
+        from . import server_fernupdate
+        if not a.datei:
+            raise ServerFehler("Bitte --datei UPDATE.rlupdate angeben (Update-Datei auf USB-Stick oder Platte).")
+        server_fernupdate.datei_pruefen(a.datei)
+        if not s.laeuft():
+            s.starten()
+        ausgabe(server_fernupdate.bericht_text(server_fernupdate.lokal_aktualisieren(s, a.datei, melden=ausgabe)))
     elif a.befehl == "deinstallieren":       # Paket C 29.11.: Daten bleiben, außer ausdrücklich bestätigt
         from . import server_entfernen
         erg = server_entfernen.entfernen(s, ausgabe=ausgabe, sichern=not a.ohne_sicherung, kopie_nach=a.pfad,
@@ -1120,14 +1223,33 @@ def main(argv=None, eingabe=None, ausgabe=print):
                 ablage_setzen(con, a.pfad)
             p_ = info_lesen(con).get("ablage") or ""
         ausgabe(f"Ablage am Server: {p_ or '(keine eingetragen)'}\nOrdner auf diesem Rechner: {s.ablage_ordner()}")
-    elif a.befehl == "rechnen":
-        r = rechner(s, prozesse=a.prozesse, ausgabe=ausgabe)
-        ausgabe(f"Rechner {r.name} (Version {r.version}) rechnet mit der Ablage {r.ablage}.")
+    elif a.befehl == "anfragen":
+        anfragen_befehl(s, a.rueckweg, ausgabe)
+    elif a.befehl in ("dienst-laufen", "rechnen"):
+        from . import server_auftraege as sa
+        if a.befehl == "rechnen":   # 02.12.2026: Rechnen am Server gibt es nicht mehr; alte Aufgabe startet den Dienst
+            ausgabe(f"„--server rechnen“ wird nicht mehr unterstützt. {sa.NICHT_MEHR} Zum Übergang startet jetzt der "
+                    f"Server-Dienst (ohne Rechnen). Bitte im Einrichtungs-Assistenten die Aufgabenplanung neu "
+                    f"einrichten (Aufgabe „{sa.AUFGABE}“ statt „{sa.ALT_AUFGABE}“).")
+        d = dienst(s, ausgabe=ausgabe, aufruf=sa.ALT_BEFEHL if a.befehl == "rechnen" else sa.BEFEHL)
+        ausgabe(f"Server-Dienst {d.name} (Version {d.version}) läuft mit der Ablage {d.ablage}.")
         if a.einmal:
-            ausgabe(f"{r.einmal()} Auftrag/Aufträge gerechnet.")
-            r.abmelden()
+            ausgabe(f"{d.einmal()} Auftrag/Aufträge ausgeführt.")
+            d.abmelden()
         else:
-            r.laufen()
+            d.laufen()
+    elif a.befehl == "altlasten":
+        from . import server_auftraege as sa
+        from . import server_sicherung as ss
+        if not s.laeuft():
+            s.starten()
+        with s.programm_verbinden() as con:
+            ablage_ = _ablage_hier(s, info_lesen(con), ausgabe)
+            if a.loeschen:
+                sa.altlasten_entfernen(con, ablage_, lambda: ss.sichern(s, anlass="vor-aufraeumen", melden=ausgabe),
+                                       melden=ausgabe)
+            else:
+                ausgabe(sa.altlasten_text(sa.altlasten(con, ablage_)))
     elif a.befehl in ("uebernehmen", "dazunehmen", "vergleichen"):
         from . import server_uebernahme as su
         if not a.datei:
@@ -1168,6 +1290,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
                 ss.ziel2_setzen(s, a.pfad)
             z = ss.ziel2_lesen(s)
             ausgabe(f"Zweites Ziel der Serversicherung: {z or '(keins eingetragen)'}")
+            if z and ss.ziel2_hinweis(s, z):
+                ausgabe(ss.ziel2_hinweis(s, z))
         elif a.befehl == "sicherungen":
             liste = ss.sicherungen(s)
             for x in liste:
@@ -1177,7 +1301,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
             if not a.datei:
                 raise ServerFehler("Bitte --datei SICHERUNG.pgdump angeben (Liste: sicherungen).")
             bericht = ss.zurueckholen(s, a.datei, melden=ausgabe, mit_ablage=not a.ohne_ablage,
-                                      mit_zertifikat=a.mit_zertifikat)
+                                      mit_zertifikat=a.mit_zertifikat,
+                                      kennwort=lambda: lies("Sicherungskennwort der Serverschlüssel: "))
             if bericht["zertifikat"]:
                 s.stoppen()
                 s.starten()
@@ -1193,7 +1318,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     return 0
 
 
-SERVER_TABELLEN = ("server_rechner", "server_anwesenheit")
+SERVER_TABELLEN = ("server_anwesenheit",)
 
 
 def tabellen_fehlen(con):
@@ -1202,8 +1327,8 @@ def tabellen_fehlen(con):
 
 
 def tabellen_abwarten(verbinden, ausgabe=print, pause_s=60, runden=None):
-    """Rechner-Dienst vor der Datenpflege (Echttest 29.11.2026): statt einer Fehlerschleife mit „relation
-    server_rechner does not exist“ einmal melden und warten, bis die Tabellen da sind. runden: für Tests."""
+    """Server-Dienst vor der Datenpflege (Echttest 29.11.2026): statt einer Fehlerschleife mit „relation
+    … does not exist“ einmal melden und warten, bis die Tabellen da sind. runden: für Tests."""
     import time
     gemeldet, n = False, 0
     while True:
@@ -1213,7 +1338,7 @@ def tabellen_abwarten(verbinden, ausgabe=print, pause_s=60, runden=None):
             return True
         if not gemeldet:
             ausgabe(f"Server-Tabellen fehlen noch ({', '.join(fehlt)}): Einrichtungs-Assistent zu Ende laufen lassen "
-                    "oder das Programm einmal als Administrator starten. Der Rechner-Dienst wartet.")
+                    "oder das Programm einmal als Administrator starten. Der Server-Dienst wartet.")
             gemeldet = True
         n += 1
         if runden is not None and n >= runden:
@@ -1221,12 +1346,22 @@ def tabellen_abwarten(verbinden, ausgabe=print, pause_s=60, runden=None):
         time.sleep(pause_s)
 
 
-def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
-    """Rechner für Rechenaufträge auf dem Server-Rechner (server_rechnen.Rechner) zum ZentralerServer s: Ablage wie
-    eingetragen, wenn sie hier erreichbar ist, sonst <Server-Ordner>/Ablage."""
-    import sys
+def _ablage_hier(s, info, ausgabe=print):
+    """Ablage auf dem Server-Rechner: wie eingetragen, wenn sie hier erreichbar ist und im Firmennetz liegt, sonst
+    <Server-Ordner>/Ablage."""
+    eingetragen = str(info.get("ablage") or "").strip()
+    from . import netzschutz
+    if eingetragen and not netzschutz.pfad_intern(eingetragen):     # nie außerhalb des Firmennetzes
+        ausgabe(f"Ablage {eingetragen} liegt außerhalb des Firmennetzes und wird nicht benutzt.")
+        eingetragen = ""
+    return Path(eingetragen) if eingetragen and Path(eingetragen).is_dir() else s.ablage_ordner()
 
-    from . import VERSION, server_rechnen, step
+
+def dienst(s, ausgabe=print, aufruf=None):
+    """Server-Dienst (server_auftraege.Dienst) zum ZentralerServer s: Lebenszeichen, Anmeldeschutz, Netz,
+    Entwickler-Anmeldung, Serversuche und die Aufträge der Verwalter. Reine Infrastruktur: lädt kein Messprogramm
+    und keine CAD-Bibliothek und rechnet nie (Patrick 02.12.2026)."""
+    from . import VERSION, server_auftraege
 
     def verbinden():                # Programmkonto, nie Superuser (Systemaudit 29.11., SA-02)
         return s.programm_verbinden()
@@ -1234,30 +1369,32 @@ def rechner(s, prozesse=0, ausgabe=print, programmordner=None):
     tabellen_abwarten(verbinden, ausgabe)
     with verbinden() as c:
         info = info_lesen(c)
-        eingetragen = str(info.get("ablage") or "").strip()
         kennung = zugang_server.server_kennung(c)
-    ablage_ = Path(eingetragen) if eingetragen and Path(eingetragen).is_dir() else s.ablage_ordner()
+    ablage_ = _ablage_hier(s, info, ausgabe)
     ablage_.mkdir(parents=True, exist_ok=True)
-    befehl = step.messprogramm(programmordner or Path(sys.executable).parent)
-    if befehl is None:
-        raise ServerFehler("Messprogramm STEP-Import fehlt auf diesem Rechner (Ordner STEP-Import im Programmordner).")
     gesehen = set()
+    if getattr(sys, "frozen", False):           # Messprogramm, das ein Fernupdate über den alten Dienst brachte
+        from . import server_fernupdate
+        try:
+            server_fernupdate.rechenteile_entfernen(Path(sys.executable).parent, ausgabe)
+        except OSError as e:
+            ausgabe(f"Dienst: Messprogramm nicht entfernt: {e}")
 
     waechter = server_dienst.Waechter(s, verbinden, lambda: s.verwalter_verbinden(DATENBANK), VERSION, ausgabe)
 
     def nebenbei():
         try:                        # Lebenszeichen, Anmeldeschutz, Netz (Paket A 29.11.)
             waechter.runde()
-        except Exception as e:      # noqa: BLE001 – Entwickler-Anmeldung und Rechnen gehen trotzdem weiter
+        except Exception as e:      # noqa: BLE001 – Entwickler-Anmeldung und Aufträge gehen trotzdem weiter
             ausgabe(f"Dienst: {e}")
         # Anmeldedienst für den Entwickler-Ausweis (Zugangssystem Paket E)
         zugang_server.bearbeiten(ablage_, lambda: s.verwalter_verbinden(DATENBANK), kennung,
                                  info.get("umgebung") or "produktiv", gesehen=gesehen, protokoll=ausgabe)
-    r = server_rechnen.Rechner(verbinden, ablage_, befehl, VERSION, prozesse=prozesse, ausgabe=ausgabe,
-                               nebenbei=nebenbei)
-    r.server = s                                # Übernahmen „Lokale Daten auf den Server“ (29.11.)
-    r.suche = suche_starten(s, ausgabe)         # Arbeitsplatz-Assistent findet den Server im Netz (Paket C 29.11.)
-    return r
+    d = server_auftraege.Dienst(verbinden, ablage_, VERSION, ausgabe=ausgabe, nebenbei=nebenbei,
+                                aufruf=aufruf or server_auftraege.BEFEHL)
+    d.server = s                                # Übernahmen „Lokale Daten auf den Server“ (29.11.)
+    d.suche = suche_starten(s, ausgabe)         # Arbeitsplatz-Assistent findet den Server im Netz (Paket C 29.11.)
+    return d
 
 
 def suche_starten(s, ausgabe=print, port=None):
@@ -1317,6 +1454,28 @@ def konsole_main(argv):
     with contextlib.suppress(Exception):
         sys.stdout.flush()
     return code
+
+
+def anfragen_befehl(s, rueckweg=False, ausgabe=print):
+    """Befehl „anfragen“: Stand der Anfrage-Akten in der Datenbank (anfragen_db) bzw. Rückweg in die Ordner."""
+    from . import anfragen_akten, anfragen_db, db_verbindung
+    con = db_verbindung.KompatVerbindung(db_verbindung.PostgresVerbindung(
+        dict(host="127.0.0.1", port=s.zugang()["port"], datenbank=DATENBANK, benutzer=ROLLE_APP), s.passwort()))
+    try:
+        anfragen_db.einrichten(con)
+        wurzel = s.ablage_ordner() / anfragen_akten.ORDNER
+        if rueckweg:
+            b = anfragen_db.zurueck_in_ordner(con, wurzel)
+            ausgabe(f"Rückweg: {b['akten']} Akten, {b['ereignisse']} Ereignisse in die Ordner {wurzel} geschrieben. "
+                    "Die Arbeitsplätze arbeiten nach dem nächsten Start wieder mit den Ordnern.")
+            return
+        n = con.execute(f"SELECT COUNT(*) FROM {anfragen_db.AKTEN}").fetchone()[0]
+        ausgabe(f"Anfrage-Akten: Ablage = {anfragen_db.info(con, 'ablage') or 'Ordner (noch nicht übernommen)'}, "
+                f"{n} Akten in der Datenbank, übernommen am {anfragen_db.info(con, 'uebernommen_am') or '–'} "
+                f"von {anfragen_db.info(con, 'uebernommen_von') or '–'}\nBericht: "
+                f"{anfragen_db.info(con, 'uebernahme_bericht') or '–'}")
+    finally:
+        con.close()
 
 
 def befehl_protokoll():

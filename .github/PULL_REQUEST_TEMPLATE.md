@@ -1,3 +1,6 @@
+**Entwickler:** <!-- Claude / Copilot / Codex / Patrick -->
+**Issue / Auftrag:** <!-- z. B. Closes #123, docs/entwicklung/KI_AUFTRAEGE/CLAUDE/C-2026-001_….md, oder „Auftrag Patrick 02.12.“ -->
+
 ## Ziel
 
 <!-- Was soll besser werden oder behoben sein? Auftrag von Patrick (Datum, Wortlaut) nennen. -->
@@ -45,3 +48,16 @@
 - [ ] IT-Handbuch angepasst (nur bei Server-Teilen) oder begründet
 - [ ] Version main + 1 und Eintrag in neuerungen.py (nur bei Programmänderung)
 - [ ] Vorher-Nachher-Bilder (nur bei sichtbaren Änderungen)
+
+## Unabhängige Prüfung (KI-Review)
+
+<!-- Claude-PR: Copilot prüft. Copilot-PR: Claude prüft. Ergebnis hier oder als Link auf den Prüfbericht.
+Ein KI-Review ersetzt nie Patricks Freigabe. -->
+
+- [ ] Review angefordert
+- [ ] Befunde bearbeitet (behoben oder begründet abgelehnt)
+- Gesamtbewertung: <!-- FREIGABEFÄHIG / FREIGABEFÄHIG MIT HINWEISEN / NACHBESSERUNG ERFORDERLICH / NICHT FREIGABEFÄHIG -->
+
+## Freigabe
+
+- [ ] Patrick hat diesen PR zum Merge freigegeben (Merge erst danach, AGENTS.md Abschnitt 6)
