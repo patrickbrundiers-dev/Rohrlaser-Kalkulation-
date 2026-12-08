@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.681", "<b>CSV-/ERP-Export wie das Angebots-PDF</b> (C-2026-008): Stehen Rüsten und Programmierung oder der "
+                "Mindermengenzuschlag im Angebot als eigene Zeile, stehen sie jetzt auch in der CSV als eigene Zeile, "
+                "und die Stückpreise sind dieselben wie im PDF. Vorher fehlten diese Beträge bei <i>Satz als eine "
+                "Zeile</i> (im Beispiel bis 3.738 €), und die Summe der Zeilen war kleiner als das Angebot "
+                "[[csv_export]]",
+     "CSV/ERP-Export: Rüsten/Programmierung und Mindermenge als eigene Zeile, Summe = Angebot"],
     ["0.9.680", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
                 "bei gleichem Außenmaß oder ein Werkstoff mit anderem Außenradius rechnet Enden, Konturen, "
                 "Konturklassen und Schneidweg aus der STEP-Messung neu – in <i>Ausführungen durchspielen</i> genauso "
