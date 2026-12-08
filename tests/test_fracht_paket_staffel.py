@@ -85,8 +85,13 @@ d_alt = json.loads(json.dumps(d, default=str))
 d_alt.pop("alternative")
 zs_alt = staffeln.rechnen_alle(dict(a, fracht_sendung=json.dumps(d_alt)), pos, stufen, k, tab, ein)
 nur_paket = zs_alt[-1]["preis"]["fracht"]
-assert zs_alt[-1]["fracht_info"]["versand"] == "Paket" and nur_paket > 3 * fr[-1], (nur_paket, fr[-1])
-ok(f"Vorher (nur Paket): 1.000 Stück {nur_paket:.2f} € in Kartons, jetzt {fr[-1]:.2f} € als Palette")
+# D-3 (Patrick 05.12.2026, C-2026-004 P1): 1.000 Stück auf dem Betriebsstandard (2 × EUR), die günstigere Ladung
+# (2 × GB, 155 €) nur als Hinweis; Pakete bleiben ein Vielfaches davon
+assert "Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)" in zs[-1]["hinweis"], zs[-1]["hinweis"]
+assert zs_alt[-1]["fracht_info"]["versand"] == "Paket" and nur_paket > 5 * 155.0 and nur_paket > 2 * fr[-1], \
+    (nur_paket, fr[-1])
+ok(f"Vorher (nur Paket): 1.000 Stück {nur_paket:.2f} € in Kartons, jetzt {fr[-1]:.2f} € als Palette (Standard, "
+   "2 × GB für 155,00 € als Hinweis)")
 
 # Spalte Fracht im Reiter Staffeln (F3)
 from rohrlaser.staffel_seite import fracht_text  # noqa: E402

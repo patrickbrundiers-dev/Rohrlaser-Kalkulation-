@@ -3051,7 +3051,9 @@ def kapitel_angebot(i):
             "Stück je Satz = Stückzahl ÷ Anzahl Sätze.",
             "Geht das nicht in ganzen Stück auf (z. B. 7 Stück bei 3 Sätzen), wird nichts gerundet: Die Stückzahl "
             "bleibt wie getippt, Stück je Satz bleibt, und ein Hinweis erscheint (z. B. für Ersatzteile). Die Prüfung "
-            "zeigt dann „unterschiedliche Anzahl Sätze“; das Angebot rechnet wie bisher mit der größten Anzahl.",
+            "zeigt dann „unterschiedliche Anzahl Sätze“. Seit 0.9.682 zeigt das Angebot (PDF, AB, CSV) die Teile "
+            "eines solchen Satzes <b>einzeln</b> mit ihren Stückpreisen statt Satzpreis × größte Anzahl – so ist die "
+            "Angebotssumme gleich dem Verkaufspreis im Fenster. Schweißbaugruppen bleiben eine Zeile.",
             "<b>Einkauf je Satz</b>: Der Betrag × Anzahl Sätze wird auf die Positionen dieser Art umgelegt, nach "
             "Gewicht (fehlt bei einem Teil das Gewicht: nach Stück). Er ersetzt den EK aus den Artikeln nur in diesem "
             "Angebot; die Artikel bleiben unverändert. Auf Zukaufteile kommt wie immer nur der Aufschlag, kein "
@@ -4005,7 +4007,7 @@ def kapitel_angebot(i):
            "Dreh-/Frästeil oder <i>Baugruppe bearbeiten</i> –, <i>Material …</i>, <i>Zusatzarbeiten …</i>, "
            "<i>Zukaufteile bearbeiten …</i>, <i>Stückzahl ändern …</i>), darunter <i>Position duplizieren</i>, dann "
            "die Untermenüs <b>Prüfen und anzeigen</b>, <b>Teil ändern</b>, <b>Kennzeichnen</b>, <b>Satz und "
-           "Baugruppe</b> und <b>Reihenfolge</b>; <b>Positionen löschen</b> steht abgesetzt ganz unten. Ein "
+           "Baugruppe</b>, <b>Alternativen</b> und <b>Reihenfolge</b>; <b>Positionen löschen</b> steht abgesetzt ganz unten. Ein "
            "Untermenü ohne passenden Eintrag fehlt ganz. Tastenkürzel stehen rechts daneben.", kurz=True)
     i.tabelle(["Wo", "Einträge"], [
         ["direkt", "Schneidweg berechnen / Blech-Editor / Richtpreis Dreh-/Frästeil / Baugruppe bearbeiten (je nach "
@@ -4021,6 +4023,8 @@ def kapitel_angebot(i):
                                "ändern, Zusatzarbeit für ganzen Satz, Als Satz zusammenfassen, Satz auflösen, Satz ↔ "
                                "Schweißbaugruppe, Alle Schweißbaugruppen nachrechnen, Baugruppe in anderes Angebot "
                                "kopieren"],
+        ["Alternativen", "Alternative erstellen, Alternativen anzeigen und vergleichen ([[alternativen]]), "
+                         "Ausführungen durchspielen ([[was_waere_wenn]])"],
         ["Reihenfolge", "Nach oben, Nach unten, An den Anfang, Ans Ende, Positionsnummern neu vergeben"],
         ["ganz unten", "Positionen löschen (Entf): eine oder zwei Positionen sofort, ab drei Positionen oder bei einem "
                        "ganzen Satz bzw. einer ganzen Baugruppe mit Rückfrage; danach immer Rückgängig (Strg+Z)"]],
@@ -4084,6 +4088,116 @@ def kapitel_angebot(i):
             "anderes Profil zu wählen ist. Sind Positionen verschiedener Abmessungen markiert, bitte nur eine "
             "Abmessung markieren.",
             "Die Änderung ist ein Schritt für <b>Rückgängig</b> (Strg+Z).")
+    i.abschnitt("Alternativpositionen (10A, 10B …)", marke="alternativen")
+    i.text("Eine <b>Alternative</b> ist eine andere Ausführung einer Position, z. B. 10A in Edelstahl statt Stahl, "
+           "10B mit dickerer Wand oder 10C mit größerer Stückzahl. Sie ist eine vollständige Kopie der Position mit "
+           "eigener Kalkulation, steht nie in der Angebotssumme und ändert die Hauptposition nicht. Rechtsklick auf "
+           "die Position › <b>Alternativen</b> › <b>Alternative erstellen …</b>.", kurz=True)
+    i.genauer()
+    i.liste("Im Fenster <i>Alternative erstellen</i> steht je Zeile eine Ausführung: Titel (leer = Vorschlag wie "
+            "<i>1.4301</i> oder <i>500 Stück</i>), Werkstoff, Abmessung (gleiche Form und gleiches Außenmaß zuerst), "
+            "Oberfläche und Stückzahl; <i>(wie Hauptposition)</i> übernimmt den Wert. <b>Weitere Ausführung</b> legt "
+            "mehrere Alternativen in einem Schritt an (A, B, C …), <b>Zeile entfernen</b> nimmt eine Zeile wieder "
+            "heraus.",
+            "Jede Alternative rechnet so, als stünde sie im Angebot an der Stelle ihrer Hauptposition: Schnittplan, "
+            "Stangen, Rüsten, Fracht und Preisschicht wie beim Angebot; die übrigen Positionen bleiben, wie sie sind. "
+            "Der Preis wird gespeichert und neu gerechnet, sobald sich etwas am Angebot ändert (<i>veraltet</i>).",
+            "Eine andere Wandstärke bei gleichem Außenmaß rechnet an STEP-Teilen Enden, Konturen, Konturklassen und "
+            "Schneidweg aus der STEP-Messung neu wie <i>Wandstärke ändern</i> ([[wand_aendern]]); ebenso ein "
+            "Werkstoff mit anderem Außenradius (z. B. Aluminium scharfkantig). Lage und Form der Konturen bleiben "
+            "wie in der STEP, nichts wird verschoben oder skaliert. Ein anderes Außenmaß an einem STEP-Teil passt "
+            "nicht mehr zur 3D-Geometrie: die Alternative bekommt dann <i>nur kalkuliert</i> ([[nur_kalkuliert]]).",
+            "Die Spalte <b>Pos.</b> zeigt Positionen mit Alternativen als <i>10 +A,B</i>; der Tooltip nennt sie. Die "
+            "Positionsliste, der Schnittplan und die Summe enthalten nur die Hauptpositionen.",
+            "Alternativen gibt es zuerst für Einzelpositionen; ganze Sätze, Schweißbaugruppen und Muster bekommen noch "
+            "keine. Die Funktion lässt sich unter Einstellungen → Funktionen (<i>Alternativpositionen</i>) "
+            "ausschalten; dann sind die Einträge nicht zu sehen.")
+    i.abschnitt("Alternativen anzeigen und vergleichen", marke="alternativen_fenster")
+    i.text("Rechtsklick › <b>Alternativen</b> › <b>Alternativen anzeigen und vergleichen …</b> öffnet das Fenster der "
+           "Position mit den Reitern <b>Übersicht</b> und <b>Vergleich</b>.", kurz=True)
+    i.genauer()
+    i.tabelle(["Reiter", "Inhalt"], [
+        ["Übersicht", "Hauptposition und Alternativen mit Werkstoff, Abmessung, Stückzahl, Preis je Stück, Differenz "
+                      "zur Hauptposition (€ und %), Angebotssumme mit dieser Alternative, Status und "
+                      "<b>Technik (STEP)</b> ([[alternativen_technik]])"],
+        ["Vergleich", "Spalten Hauptposition | A | B …: Werkstoff, Abmessung, Wandstärke, Gewicht, Material-, "
+                      "Fertigungs-, Bearbeitungs- und Selbstkosten je Teil, Verkaufspreis, Preis je Stück und "
+                      "Differenz je Stück in € und % – alles aus der Kalkulation"]],
+        breiten=[30 * mm, 140 * mm])
+    i.liste("<b>Bearbeiten …</b> ändert Titel, Werkstoff, Abmessung, Oberfläche, Stückzahl, Länge, Bezeichnung und "
+            "Zusatzarbeiten; jede Änderung steht mit altem und neuem Wert, Zeit und Kürzel im Protokoll der "
+            "Alternative.",
+            "<b>Status</b>: offen, ausgewählt (Kunde hat sich dafür entschieden), abgelehnt oder inaktiv.",
+            "<b>Weitere Aktionen</b>: <i>Alternative duplizieren</i>, <i>Neu rechnen</i>, <b>Als Hauptposition übernehmen …</b> (10A wird Pos. "
+            "10, die bisherige Ausführung bleibt als <i>ersetzt</i> in der Gruppe), <b>In eigenständige Position "
+            "umwandeln</b> (zählt dann in der Summe) und <i>Alternative löschen</i>.",
+            "Ist das Angebot schon verschickt, beauftragt oder abgelehnt, legt <i>Als Hauptposition übernehmen</i> "
+            "zuerst eine neue Fassung an; die verschickte bleibt unverändert.",
+            "Eine Kopie oder neue Fassung des Angebots übernimmt die Alternativen.",
+            "Alle Änderungen in einem geöffneten Fenster <i>Alternativen</i> sind zusammen ein Schritt: nach dem "
+            "Schließen nimmt <b>Rückgängig</b> (Strg+Z) sie zurück, auch ein Übernehmen im Entwurf.",
+            "Status <i>ausgewählt</i> ändert noch keine Summe. Solange die Alternative nicht übernommen ist, nennt der "
+            "Angebots-Check sie als Hinweis an der Hauptposition, und beim Vorgang <b>Beauftragt</b> und bei "
+            "<i>In Auftrag übernehmen</i> erscheint ein Hinweis: der Auftrag enthält nur die Hauptpositionen.",
+            "In einem verschickten, beauftragten oder abgelehnten Angebot rechnet das Fenster veraltete Alternativen "
+            "nur für die Anzeige; die verschickte Fassung bleibt unverändert.")
+    i.abschnitt("Ausführungen durchspielen (was wäre wenn)", marke="was_waere_wenn")
+    i.text("Rechtsklick › <b>Alternativen</b> › <b>Ausführungen durchspielen (was wäre wenn) …</b> rechnet andere "
+           "Ausführungen einer Position nur zum Ansehen durch, ohne etwas zu speichern.", kurz=True)
+    i.genauer()
+    i.liste("Je Zeile eine Ausführung wie bei <i>Alternative erstellen</i> (Werkstoff, Abmessung, Oberfläche, "
+            "Stückzahl); <b>Weitere Ausführung</b> fügt Zeilen an, <b>Durchrechnen</b> zeigt darunter Preis je "
+            "Stück, Differenz zur Hauptposition in € und %, Selbstkosten je Stück und die Angebotssumme mit dieser "
+            "Ausführung. Die erste Ergebniszeile ist die Hauptposition, wie sie heute im Angebot steht.",
+            "Gerechnet wird genau wie bei einer gespeicherten Alternative: übernimmt man eine Zeile, hat die "
+            "Alternative denselben Preis.",
+            "<b>Markierte als Alternativen übernehmen</b> legt die markierten Zeilen (ohne Markierung alle) als "
+            "Alternativen 10A, 10B … an; Rückgängig (Strg+Z) nimmt sie wieder weg.",
+            "Eine andere Wandstärke oder ein Werkstoff mit anderem Außenradius rechnet auch hier Enden, Konturen "
+            "und Schneidweg aus der STEP neu – derselbe Rechenweg wie beim Speichern: Vorschaupreis und Preis der "
+            "übernommenen Alternative sind gleich. Die Spalte <b>Technik (STEP)</b> zeigt den Zustand "
+            "([[alternativen_technik]]). Winkel und U aus einer Messung mit Schenkeln misst das Programm gleich "
+            "nach dem ersten Ergebnis neu (Messfenster); bis dahin steht dort <i>Neuberechnung erforderlich</i>.")
+    i.abschnitt("Technik der Alternativen aus der STEP", marke="alternativen_technik")
+    i.text("Alternativen und Ausführungen rechnen ihre Technik (Enden, Konturen, Konturklassen, Schneidweg, "
+           "Einstiche) aus der STEP-Messung der Hauptposition für ihre eigene Wandstärke und ihren Werkstoff – "
+           "nie skaliert, nie verschoben. Die Spalte <b>Technik (STEP)</b> nennt den Zustand.", kurz=True)
+    i.genauer()
+    i.tabelle(["Zustand", "Bedeutung"], [
+        ["Vollständig berechnet", "Die Ausführung ändert nichts an der Geometrie (z. B. Stückzahl, Oberfläche, "
+                                  "Werkstoff mit gleichem Radius); alle Werte kommen aus der Kalkulation"],
+        ["Geometrie erfolgreich neu aufgebaut", "Wand bzw. Radius anders: alle Enden und Konturen für den neuen "
+                                                "Querschnitt aus der STEP gerechnet (Winkel/U: STEP neu gemessen)"],
+        ["Mit unveränderter Geometrie kalkuliert", "Mindestens eine Kontur oder ein Ende lässt sich nicht "
+                                                  "umrechnen und behält die gemessene Länge (gelb, bitte prüfen)"],
+        ["Technisch nicht berechenbar", "Anderes Außenmaß als die STEP (<i>nur kalkuliert</i>) oder Profil "
+                                        "unbekannt: Preis nur mit den Konturen der STEP"],
+        ["Neuberechnung erforderlich", "Seit dem Speichern hat sich etwas geändert (Radius im Angebot, Profil, "
+                                       "Maschine, STEP) oder die Neumessung steht noch aus"]],
+        breiten=[55 * mm, 115 * mm])
+    i.liste("<b>Weitere Aktionen</b> › <b>Technik aus der STEP neu berechnen</b> bringt eine Alternative mit "
+            "<i>Neuberechnung erforderlich</i> auf den neuen Stand; das Programm ändert gespeicherte Alternativen "
+            "nie still.",
+            "Dichte, Gewicht, Materialpreis, Schneiddaten, Schneid- und Einstichzeit und Gas folgen immer dem "
+            "Werkstoff und der Wandstärke der Alternative (Kalkulation).")
+    i.abschnitt("Alternativen im Angebots-PDF", marke="alternativen_pdf")
+    i.text("Alternativen mit Status <i>offen</i> oder <i>ausgewählt</i> stehen im Angebot bei ihrer Hauptposition, "
+           "mit eigenem Preis je Stück und dem Vermerk <i>Alternative – nicht in der Angebotssumme</i>. Abgelehnte, "
+           "inaktive und ersetzte Alternativen erscheinen nie.", kurz=True)
+    i.genauer()
+    i.liste("Einstellungen → Angebots-PDF → <b>Alternativpositionen im Angebot zeigen</b>: <i>unter der "
+            "Hauptposition</i> (Vorgabe, eine Zeile je Alternative mit dem Unterschied, z. B. „Alternative 10A – "
+            "Edelstahl: Werkstoff 1.4301“) oder <i>eigene Zeilen</i> (Pos. 10A mit vollem Positionstext, Menge, "
+            "Preis und dem Gesamtpreis in Klammern).",
+            "Vor dem PDF rechnet das Programm veraltete Alternativen neu; der Preis ist genau der Preis, den die "
+            "Position hätte, wenn der Kunde die Alternative wählt. Lässt sich eine Alternative nicht rechnen, fehlt "
+            "sie im PDF und eine Meldung nennt sie.",
+            "Die Auftragsbestätigung enthält keine Alternativen. In verschickten Angeboten rechnet das Programm "
+            "Alternativen für das PDF nur im Speicher.",
+            "Die Angebotsakte nennt die Alternativen auf der Kundenseite und intern auf Seite 7 (Gesamtkalkulation) "
+            "mit Preis, Selbstkosten je Stück, Angebotssumme mit der Alternative, Differenz und Prüfsumme des "
+            "Rechenlaufs.",
+            "Bei englischen Angeboten stehen die festen Texte auf Englisch.")
     i.abschnitt("Rohrart je Abmessung im Angebot", marke="rohrart_angebot")
     i.text("Im Fenster <b>Material …</b> legt die Spalte <b>Rohrart</b> für eine Abmessung in diesem Angebot fest, ob "
            "das Rohr <i>geschweißt</i>, <i>nahtlos</i>, <i>stranggepresst</i> oder geschweißt mit <i>Naht innen "
@@ -4288,6 +4402,11 @@ def abschnitte_profirst_angebot(i):
            "Zahl geschnittener Teile, die auf einen fertigen Satz warten), <i>Maschinenzeit planabh.</i> "
            "(Stangenwechsel + Trennschnitte mit Vorschub und Einstechzeit der Schneiddaten, eine Schätzung nur für "
            "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €.")
+    i.text("<b>Rechenzeit</b> (seit 0.9.655): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
+           "einem Profil) brauchten im Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster-"
+           "Rechnung der Zuschnitt-Variante aus 12-m-Stangen. Diese Rechnung läuft jetzt mit festen Zahlentypen "
+           "rund fünf- bis neunmal so schnell (der ganze Vergleich im Beispiel 10 s statt 45 s); jede Zahl und "
+           "damit jeder Plan ist genau derselbe wie vorher. Davon profitieren auch Optimieren (F9) und der Lieferlängen-Vergleich.")
     i.text("<b>Konturverschachtelung</b> (seit 0.9.488): Nicht nur ebene Gehrungen, sondern beliebige Endkonturen "
            "(V, U, S, Bogen, Stufen, Freiform, Gegenrohr, gemessene Enden aus der STEP) legt die Optimierung "
            "ineinander, wenn es technisch zulässig ist. Zwei Nachbarteile rücken nur so weit zusammen, dass die "
@@ -5718,6 +5837,19 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
+            "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.671):</b> Kettenglieder, Ketten und Schäkel "
+            "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
+            "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
+            "voll gemessen. Hydraulik- und Pneumatikzylinder samt Kolbenstange (<i>Hydraulikzylinder</i>, "
+            "<i>Kolbenstange</i>, <i>siłownik</i>, <i>tłoczysko</i>) sind wahrscheinliche Zukaufteile, auch wenn das "
+            "Zylinderrohr als Rundrohr gemessen wird. Splinte (<i>zawleczka</i>) und Buchsen (<i>tuleja</i>) erkennt "
+            "das Programm auch polnisch. Liegt ein Körper in einer <b>Baugruppe, die selbst ein Normteil ist</b> "
+            "(z. B. <i>DIN_82101_Shackle</i> mit Bolzen und Bügel), gehört er dazu: mit bekannter Norm sicher und "
+            "ohne Vollmessung, bei Kette oder Zylinder im Namen wahrscheinlich. Ein Rohr oder großes Teil in einer "
+            "Baugruppe, die nur <i>Kette</i> oder <i>chain</i> im Namen trägt, bleibt Fertigungsteil und steht nur "
+            "als Vorschlag in der Liste. Folgt auf <i>Kette</i>/<i>chain</i> ein Wort wie Schutz, Rad, Spanner, "
+            "Gehäuse, Rahmen oder Egge (<i>chain guard</i>, <i>Kette Schutzblech</i>, <i>chain harrow</i>), ist das "
+            "keine Kette; <i>Kettenegge</i> und <i>Kettenrad</i> ebenso nicht.",
             "Der Knopf <b>Zukaufteile …</b> unter der Teileliste des Prüfdialogs (mit Anzahl, z. B. <i>Zukaufteile "
             "(38 + 2 Vorschläge) …</i>) öffnet die <b>Liste der Zukaufteile</b>: gleiche Teile in einer Zeile mit "
             "Anzahl, Bezeichnung, Kategorie, Norm, Größe, Erkennung, Grund und Datei, daneben die 3D-Ansicht (in "
@@ -9268,6 +9400,108 @@ def kapitel_staffeln(i):
         ["Lieferlänge je Stufe wählen", "ja = empfohlene Lieferlänge für die Mengen der Stufe (leer = Lieferlängen "
                                         "des Angebots)"],
     ], [55 * mm, 200 * mm])
+    i.abschnitt("Angebotsdaten der Stufe", marke="staffel_angebotsdaten")
+    i.text("Der Reiter <b>Angebotsdaten</b> (erster Reiter im Fenster der Stufe; das Fenster öffnet bei "
+           "<b>Positionen</b>) enthält die Angaben, die eine Stufe als eigenes Angebot haben kann. Leere Felder gelten "
+           "wie im Hauptangebot: grau steht dessen Wert, bei Auswahlfeldern „wie Hauptangebot: …“. Ein eigener Wert "
+           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
+           "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
+           "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
+           "nichts gespeichert und das Programm meldet es.")
+    i.tabelle(["Gruppe", "Felder"], [
+        ["Angebot", "Datum, Bearbeiter, Ihre Anfrage / Zeichen, Projekt / Bauvorhaben, Angebot auf Englisch, "
+                    "Bemerkung"],
+        ["Lieferung", "Lieferzeit als, Lieferzeit, Lieferbedingungen (Freitext), Ansprechpartner des Kunden, "
+                      "Lieferadresse, Vorbehalt bei Teilbestellung"],
+        ["Zahlung und Konditionen", "Zahlungsziel netto, Skontofrist, Rabatt [%], Mindestauftragswert des Kunden, "
+                                    "Mindestauftragswert anwenden, Frachtfrei ab Warenwert"],
+        ["Kalkulation", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
+                        "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
+                        "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
+    ], [45 * mm, 210 * mm])
+    i.text("Kunde, Varianten und Abruf gelten für alle Stufen gemeinsam.")
+    i.text("<b>Fracht</b> je Stufe: Frachtart, Fracht verteilen, Ziel-PLZ, Zielland und Entfernung. Leer gilt wie im "
+           "Hauptangebot: berechnet das Hauptangebot die Fracht, rechnet die Stufe mit dessen Tarifkopie und ihrer "
+           "eigenen Menge. Mit einem anderen Ziel den Knopf <b>Fracht der Stufe berechnen</b> drücken: er hält Zone, "
+           "Tarif und Tarifkopie für Ziel und Menge der Stufe fest (wie „Fracht berechnen“ im Angebot, ein Packplan "
+           "von Hand gilt dabei nicht). Solange das nicht geschehen ist oder das Ziel danach geändert wurde, zeigt die "
+           "Stufe einen Fehler statt eines Preises. Ein fester Betrag im Reiter Einstellungen (Frachtkosten) geht "
+           "Frachtart und Ziel vor. Unter den Feldern steht, womit die Stufe die Fracht gerade rechnet.")
+    i.text("Jede Stufe rechnet mit ihren Angaben genau wie ein Angebot mit denselben Werten (auf den Cent geprüft), "
+           "auch mit einer anderen Maschine: dann gelten deren Stundensatz, Rüstzeit und Stangenwechsel wie nach "
+           "einem Maschinenwechsel im Angebot.")
+    i.text("<b>Allgemeine Zusatzarbeiten im Einzelangebot</b>: Hat das Hauptangebot allgemeine Zusatzarbeiten "
+           "(Reiter Kalkulation → Zusatzarbeiten), stehen sie hier mit Häkchen. Angehakt erscheinen sie im "
+           "Einzelangebot der Stufe als eigene Zeilen wie im Hauptangebot; ohne Häkchen fehlen sie dort. Die "
+           "Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie. Die Summenzeile des Fensters nennt "
+           "„Einzelangebot zzgl. … allgemeine Zusatzarbeiten“ mit der Summe.")
+    i.abschnitt("Stufe als eigenes Angebot (…-S1, -S2)", marke="staffel_einzelangebot")
+    i.text("Soll eine Stufe als <b>eigenes Angebot</b> an den Kunden gehen (eigenes PDF, eigene Mail, eigener Auftrag), "
+           "die Stufe im Reiter Staffeln markieren und im Knopf <b>Einzelangebot ▾</b> den Eintrag <b>Als Einzelangebot erstellen</b> wählen (dort stehen auch Öffnen, Neue Fassung und die weiteren Schritte). Es entsteht ein "
+           "normales Angebot mit der Nummer des Hauptangebots und der Kennung der Stufe, z. B. <b>2026-00042-S2</b>: "
+           "Kopf mit allen Werten der Stufe (Gewinn, Zahlungsziel, Lieferzeit, Fracht …), Positionen mit den Mengen "
+           "der Stufe (ein Satz mit der Satzmenge), Materialpreise und Richtpreise der Stufe, Alternativen und 3D-Daten. "
+           "Danach gilt dafür alles wie bei jedem Angebot: Angebots-Check, Freigabe, PDF, Mail, Vorgang und Auftrag.")
+    i.liste(
+        "Angelegt wird nur, wenn jeder Preis des Einzelangebots auf den Cent dem Staffelpreis der Stufe entspricht. "
+        "Sonst nennt eine Meldung die Zeile mit beiden Preisen, und es wird nichts angelegt.",
+        "Sonderwerte unter <i>Erweitert</i> (Materialzuschlag, Verlust, Grundpreis, Gemeinkosten, Rüsten separat, "
+        "Arbeitsgang, Nebenkosten, Staffelrabatt), ein Preis von Hand oder Zukauf-EK je Mengenzeile und "
+        "„Lieferlänge je Stufe wählen“ gibt es im Angebot nicht: die Meldung nennt sie, bitte erst in normale Werte "
+        "übertragen oder entfernen. Das Hauptangebot braucht eine endgültige Nummer; Abruf-/Rahmenangebote haben "
+        "keine Einzelangebote.",
+        "Die Kennung S1, S2 … bekommt eine Stufe einmal und behält sie; nach dem Löschen einer Stufe wird ihre "
+        "Kennung nie wieder vergeben. Die Spalte Stufe zeigt sie („Stufe 2 · -S2“).",
+        "Danach wird <b>im Einzelangebot</b> weitergearbeitet (<b>Einzelangebot öffnen</b>). Das Fenster der Stufe ist "
+        "gesperrt und sagt es. Das Hauptangebot ändert sich durch das Erstellen nicht; sein Versandverlauf vermerkt "
+        "das Einzelangebot.",
+        "Im <b>PDF</b> des Einzelangebots steht unter dem Titel „Mengenstaffel S2 zu Angebot 2026-00042 (Pos. 10: "
+        "72 Stück · 6 Sätze Rahmen)“ (englisch „Quantity break …“); eine Staffeltabelle hat es nicht. Das PDF des "
+        "Hauptangebots bleibt mit seiner Staffeltabelle unverändert.",
+        "Die <b>E-Mail</b> des Einzelangebots trägt seine Nummer im Betreff und hängt nur sein PDF an; der Versand "
+        "steht nur in seinem Versandverlauf. Die Anfrage, aus der das Hauptangebot entstand, bleibt beim "
+        "Hauptangebot und wird durch den Versand einer Stufe <b>nicht</b> erledigt; die Meldung nach dem bestätigten "
+        "Versand nennt sie.",
+        "Ändert sich später das Hauptangebot, bleibt das Einzelangebot, wie es ist (ein verschicktes Angebot ändert "
+        "sich nie still). <b>Neue Fassung aus Stufe</b> legt mit dem aktuellen Stand eine neue Fassung an "
+        "(2026-00042-S2-2), die bisherige gilt als ersetzt.",
+        "<b>Stufe beauftragen …</b> beauftragt nur die markierte Stufe: Hat sie noch kein Einzelangebot, wird es "
+        "zuerst erstellt (wie oben, auf den Cent geprüft); dann fragt das gewohnte Fenster nach Auftragsnummer und "
+        "Liefertermin, und das Einzelangebot bekommt den Vorgang <i>Beauftragt</i>. Hauptangebot und die anderen "
+        "Stufen bleiben unverändert (auch ihre Preise); beide Versandverläufe vermerken es („Staffel S2 beauftragt "
+        "(Auftrag …)“ bzw. „beauftragt als Staffel S2 von Angebot …“). Ein beauftragtes Einzelangebot zählt für das "
+        "eigene Hauptangebot und seine Stufen nicht als Wiederholteil.",
+        "Ist schon eine andere Stufe desselben Angebots beauftragt, fragt das Programm nach, ob wirklich zusätzlich "
+        "beauftragt werden soll (Teilauftrag), und nennt die beauftragte Stufe. Zwei Stufen oder Hauptangebot und "
+        "Stufe lassen sich nicht in <b>einen</b> Auftrag übernehmen.",
+        "Die Tabelle der Stufen zeigt in den Spalten <b>Einzelangebot</b> und <b>Status</b> die Nummer und den "
+        "Vorgang (Farbe wie in der Angebotsübersicht). <b>PDF der Stufe</b> und <b>E-Mail der Stufe …</b> öffnen "
+        "das Einzelangebot der markierten Stufe und erzeugen sein PDF bzw. seine Mail wie im Angebot selbst. "
+        "Beim Erstellen öffnet sich das Einzelangebot gleich optimiert.",
+        "In der <b>Angebotsübersicht</b> stehen die Einzelangebote eingerückt („↳ 2026-00042-S1“) direkt unter "
+        "ihrem Hauptangebot; der Filter <i>Ohne Staffel-Einzelangebote</i> blendet sie aus.",
+        "<b>Auswertungen</b> (Pipeline und Kennzahlen der Startseite, Monatsbericht, Kundenwert, Trefferquote "
+        "des Kunden und je Gewinnhöhe, gelernte Auftragschance, Verlustmuster) zählen ein "
+        "Hauptangebot mit seinen Einzelangeboten als <b>einen</b> Vorgang: beauftragt, sobald eine Stufe "
+        "beauftragt ist, mit dem Netto der beauftragten Stufen; die Wiedervorlage bleibt je Angebot.")
+    i.abschnitt("Herkunft der Werte: eigen oder wie Hauptangebot", marke="staffel_herkunft")
+    i.text("Jedes Feld einer Stufe ist entweder <b>wie Hauptangebot</b> (leer: die Stufe rechnet immer mit dem "
+           "aktuellen Wert des Angebots, auch wenn er sich später ändert) oder <b>individuell</b> (eigener Wert, "
+           "bleibt, bis er von Hand gelöscht wird). Die Frachtkosten sind <b>berechnet</b>, wenn die Fracht im "
+           "Angebot berechnet wird und die Stufe keinen festen Betrag hat. Im Reiter <b>Einstellungen</b> des "
+           "Fensters der Stufe stehen eigene Werte <b>fett</b>; die Zeile darüber nennt ihre Zahl. Hat sich das "
+           "Hauptangebot seit dem Anlegen bzw. der letzten Übernahme bei einem gekoppelten Feld geändert, nennt "
+           "ein roter Hinweis die Felder (die Stufe rechnet schon mit dem neuen Wert).")
+    i.liste(
+        "<b>Werte aus Hauptangebot übernehmen …</b> zeigt eine Vorschau mit den Spalten Feld, Herkunft, Stufe bisher und "
+        "Hauptangebot. Eigene Werte sind <b>nie vorgehakt</b>; vorgehakt sind geänderte Felder des Hauptangebots. "
+        "<b>Alle</b> bzw. <b>Keine</b> setzt alle Haken; <b>Übernehmen</b> koppelt die angehakten Felder wieder an das "
+        "Hauptangebot und bestätigt den Stand (der rote Hinweis verschwindet). Ohne Abweichung bestätigt der Knopf "
+        "nur den Stand.",
+        "<b>Auf Hauptangebot zurücksetzen</b> löscht nach einer Rückfrage alle eigenen Werte der Stufe. Bezeichnung, "
+        "Mengen und Materialpreise bleiben. Rückgängig ist möglich.",
+        "Ändert jemand die Stufe zur selben Zeit an einem anderen Platz, wird die Übernahme abgelehnt und gemeldet; "
+        "es wird nichts halb geändert.")
     i.abschnitt("Staffel rechnet wie das Angebot", marke="staffel_wie_angebot")
     i.text("Jede Stufe rechnet mit <b>derselben Kalkulation wie ein normales Angebot</b> mit dieser Menge: Material "
            "nach dem Schnittplan der Stufe (neu optimiert), Laserzeit, Schnittmeter, Einstiche, Rüsten, "
@@ -9294,6 +9528,13 @@ def kapitel_staffeln(i):
             "Maschine, Personal, Zusatz, Gemeinkosten, Gewinn, Fracht + Skonto, Netto gesamt und je Einheit, "
             "Deckungsbeitrag, Marge, Einsparung zur kleinsten Menge und die <b>Gegenprobe</b>: "
             "„= Angebotskalkulation“ (grün) oder „mit Sonderwerten der Stufe“.",
+            "<b>Vergleich</b> (Unterreiter im Reiter Staffeln): die Stufen als Spalten nebeneinander mit Menge, Preis "
+            "und Selbstkosten je Stück bzw. Satz, Gesamt netto, Selbstkosten, Deckungsbeitrag, Gewinn, Marge, "
+            "Material, Fertigung, Zusatzarbeiten, Gemeinkosten, Fracht, Lieferzeit, Lieferbedingungen, Zahlung, "
+            "Einzelangebot und Status. Unter jedem Betrag steht der Unterschied zur Stufe bei <b>Unterschiede zu</b> "
+            "in € und % (Marge in Prozentpunkten, „Pp.“). Gezeigt werden nur die gespeicherten Staffelergebnisse, "
+            "nichts wird neu gerechnet oder geschätzt: Hat eine Mengenzeile der Stufe keinen Preis, steht bei den "
+            "Beträgen „–“ mit dem Grund.",
             "Im Kostenbaum (Unterreiter <i>Kosten</i>) steht die <b>Preisschicht des Angebots</b> als eigene "
             "Gruppe, wenn sie etwas ausmacht: Mannlose Laufzeit, Neuteil-Zuschlag, Angebotsregeln (Zuschlag), "
             "Verpackung (Stammdaten), Finanzierung, Frachtfrei ab Warenwert, Rabatt des Angebots, Preis gerundet und "
@@ -9492,6 +9733,10 @@ def kapitel_staffeln(i):
             "eine Staffel sicher nennt (Formular-Mengenzelle <i>50/100/250</i> bzw. Mail <i>10 / 50 / 100 Stk</i>, "
             "[[formular_auslesen]]); sonst legt das Programm keine Stufen an.",
             "Mengen und Werte der Stufen bleiben, wie sie eingetragen sind; neu gerechnet werden nur die Preise.",
+            "Als Änderung zählt alles, was Preis oder Fertigung der Stufe ändert, auch Werte im Angebotskopf wie "
+            "<i>Werkszeugnis 3.1</i>, Wiederholteile mit Programm, Radien und Rohrart je Abmessung, gewählte "
+            "ERP-Einkaufspreise, die Verschachtelung je Abmessung und die Nahtlage der Lieferstange. Reine Texte und "
+            "Anzeigen (Angebotsnummer, Kunde, Lieferzeit, Skontofrist, Bemerkung …) lassen die Stufen nicht veralten.",
             "Vor dem Angebots-PDF rechnet das Programm noch offene Stufen sofort, damit keine Stufe fehlt.",
             "Die neuen Preise sind kein eigener Schritt für <b>Rückgängig</b>: Strg+Z nimmt Ihre letzte Änderung "
             "zurück, die Stufen passen sich wieder an.",
@@ -9635,7 +9880,8 @@ def kapitel_fracht(i):
     i.bild("fracht_schmal", "Rechner im Fenster 1024 × 700", hoehe=95 * mm)
     i.abschnitt("Packliste und günstigste Ladungsträger", marke="pack_rechner")
     i.text("Mit Ware aus einem Angebot packt der Rechner nach Maßen und Stückzahl, probiert alle Ladungsträger und "
-           "nimmt den günstigsten; die Packliste zeigt jede Palette als Skizze.", kurz=True)
+           "nimmt den eingestellten Standard-Ladungsträger; ist ein anderer günstiger, steht er als Hinweis daneben. "
+           "Die Packliste zeigt jede Palette als Skizze.", kurz=True)
     i.genauer()
     i.liste("<b>Aus Angebot laden …</b> (Bereich Gewicht) wählt eines der zuletzt geänderten Angebote. Übernommen "
             "werden Nettogewicht, längstes Teil, Kunde (mit PLZ) und die Bezeichnung „Angebot …“; danach läuft der "
@@ -9643,8 +9889,14 @@ def kapitel_fracht(i):
             "<b>Günstigste Kombination</b>: Jeder aktive Ladungsträger mit Maßen (Europalette, Einwegpalette, "
             "Industriepalette, Gitterbox, Sonderpalette …) wird als Standard durchgepackt, Teile länger als seine "
             "max. Teillänge kommen wie bisher auf Langgut. Jede Variante wird mit dem Tarif der aktuellen Eingaben "
-            "gerechnet (PLZ, Versandart, Zuschläge), die günstigste kommt in die Liste der Ladehilfsmittel. Bei "
-            "gleichem Preis gilt der eingestellte Standard-Ladungsträger, dann die kleinere Anzahl.",
+            "gerechnet (PLZ, Versandart, Zuschläge). <b>Der Betriebsstandard geht vor</b> (Einstellung "
+            "<i>Standard-Ladungsträger</i>): Kann er die Ware tragen (lange Teile auf Langgut), kommt seine Ladung "
+            "in die Liste der Ladehilfsmittel, auch wenn ein anderer Ladungsträger billiger wäre. Der Vergleich "
+            "markiert ihn mit <i>Betriebsstandard, übernommen</i>, und der Hinweis nennt die günstigere Ladung mit "
+            "Preis, z. B. „Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Wer sie nehmen will, trägt "
+            "sie von Hand ein oder legt einen Packplan an. Ohne Standard oder wenn er nicht tragen kann: die "
+            "günstigste Ladung, bei gleichem Preis die kleinere Anzahl. Paket oder Palette entscheidet weiter der "
+            "Preis.",
             "<b>Europalette mit Überstand</b>: Europalette und Einwegpalette nehmen Teile bis 3.000 mm. Lange Teile "
             "liegen längs und dürfen über die 1.200er Seite hinausragen (1 Reihe, Überstand je Seite die Hälfte), "
             "über die 800er Seite nie. Erst längere Teile kommen auf Langgut. Die Grenze steht als <i>max. "
@@ -9662,14 +9914,32 @@ def kapitel_fracht(i):
             "(rot gestrichelt), darunter der Aufbau je Position als Text. Gepackt wird wie im Palettenschein "
             "([[paletten_rechnung]]).",
             "Nach Änderungen an PLZ, Versandart oder Zuschlägen <b>Packvorschlag</b> erneut drücken, damit der "
-            "Vergleich neu rechnet. Die automatische Fracht im Angebot packt weiter mit dem eingestellten "
-            "Standard-Ladungsträger.",
+            "Vergleich neu rechnet. Die automatische Fracht im Angebot wählt genauso (gleicher Betrag, gleiche "
+            "Ladung).",
+            "<b>Zusatzleistungen bleiben</b>: Was unter <i>Zusatzleistungen</i> angekreuzt und übernommen wurde "
+            "(Avis, Hebebühne …), rechnet auch die automatische Fracht bei jeder Neuberechnung mit.",
+            "<b>Palettenschein wie die Fracht</b>: Ohne Packplan packt der Palettenschein auf den Ladungsträger, "
+            "mit dem die Fracht gerechnet wurde, nicht auf eine andere Palette.",
+            "<b>Grund, wenn der Packplan nicht gilt</b>: Weichen die Stückzahlen vom Packplan ab (Staffelmenge, "
+            "geänderte Menge im Angebot), rechnet die Fracht mit der automatischen Packung und sagt es: „automatische "
+            "Packung: Packplan gilt für andere Stückzahlen“ im Text der Stufe und in den Hinweisen der Fracht. Auch "
+            "ein beschädigter Packplan wird genannt. Bei automatischer Fracht passen der gespeicherte Text und der "
+            "Betrag nach jeder Änderung zusammen. Eine <b>Kopie</b> des Angebots übernimmt den Packplan wirksam.",
+            "<b>Vertrauensstatus der Fracht</b>: Unter der Fracht im Angebot, hinten in der Staffelspalte "
+            "<i>Fracht</i> (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie belastbar der Betrag ist: "
+            "<b>Vertragspreis</b> (Kundentarif oder Rahmenvertrag), <b>Berechnet</b> (Standard- oder Sondertarif), "
+            "<b>Richtwert</b> (Richtwert- oder Beispieltarif, kein Speditionsangebot), <b>Unvollständig</b> (Fehler, "
+            "Gewicht oder Maße fehlen, Packplan passt nicht zu den Stückzahlen des Angebots oder ist beschädigt) und "
+            "<b>Manuell bestätigt</b> (Betrag von Hand oder Korrektur mit Begründung). Unvollständig geht vor allem "
+            "anderen. Eine Staffelmenge, für die der Packplan nicht gilt, ist nicht unvollständig: dort packt die "
+            "Automatik.",
             "<b>Paket oder Palette je Staffelmenge</b>: Mit der Frachtberechnung des Angebots merkt sich das "
             "Programm auch die Tarifkopie der anderen Versandart (Paket bzw. Palette). Jede Staffelmenge rechnet "
-            "dann alle Kartongrößen und alle Standard-Ladungsträger (lange Teile auf Langgut) durch und nimmt die "
-            "günstigste Ladung; der Text der Stufe nennt den Vergleich, z. B. „Palette günstiger als Paket "
-            "815,66 €“. Bei gleichem Preis gilt die Versandart des Angebots, dann der eingestellte "
-            "Standard-Ladungsträger. Die automatische Fracht im Angebot rechnet genauso. Passen die Teile in "
+            "dann alle Kartongrößen und alle Standard-Ladungsträger (lange Teile auf Langgut) durch: Paket oder "
+            "Palette nach Preis, bei Paletten der eingestellte Standard-Ladungsträger vor einer günstigeren Ladung; "
+            "der Text der Stufe nennt den Vergleich, z. B. „Palette günstiger als Paket 815,66 €“ und "
+            "„Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Bei gleichem Preis gilt die Versandart "
+            "des Angebots. Die automatische Fracht im Angebot rechnet genauso. Passen die Teile in "
             "keinen Karton, wird als Palette gerechnet. Ältere Frachtberechnungen ohne zweite Tarifkopie "
             "vergleichen nur innerhalb ihrer Versandart – einmal <i>Fracht berechnen …</i> übernehmen, dann auch "
             "Paket gegen Palette. Abruf-Angebote: jede Stufe ist ein Abruf, die Fracht gilt je Abruf (so steht "
@@ -11590,6 +11860,13 @@ def kapitel_ausgabe(i, seiten, ablage):
            "Herstellkosten und Einkauf als Summe der Teile, <i>L.</i> und <i>Artikeltext</i> leer, in der Liste der "
            "Arbeitsgänge alle Arbeitsgänge der Teile einmal. Sätze mit Schweißbaugruppe bleiben wie bisher. Satzteile "
            "einzeln wie früher: Einstellung <i>CSV-Export: jeden Satz als eine Zeile</i> = <i>nein</i>.",
+           "<b>Rüsten und Programmierung, Mindermengenzuschlag</b> (seit 0.9.681): Zeigt das Angebots-PDF sie als "
+           "eigene Zeile (Haken <i>Rüsten und Programmierung als eigene Zeile</i> bzw. Einstellung "
+           "<i>Mindermengenzuschlag als eigene Zeile</i>), stehen sie auch in der CSV als eigene Zeile: "
+           "<i>ArtikelNr.</i> <i>Rüsten/Programmierung</i> bzw. <i>Mindermengenzuschlag</i>, Menge 1, Betrag und "
+           "Text wie im PDF, Kommentar <i>einmalig je Auftrag</i>; die Stückpreise sind dann wie im PDF ohne diesen "
+           "Anteil. Vorher fehlten die Beträge bei <i>Satz als eine Zeile</i> ganz, und die Summe der Zeilen war "
+           "kleiner als das Angebot.",
            "ERP setzt den Positionstext selbst aus den Spalten zusammen: Profil aus <i>Liste der Arbeitsgänge</i> "
            "und <i>Werkstofftyp</i>, darunter <i>Länge: &lt;L.&gt;mm</i>, darunter <i>inkl.</i> und die übrigen "
            "Arbeitsgänge; den Artikeltext übernimmt es nicht. Weil ERP Sonderzeichen falsch liest (aus "

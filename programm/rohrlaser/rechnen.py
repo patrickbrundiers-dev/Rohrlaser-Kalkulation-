@@ -20,7 +20,8 @@ from .stammdaten import (GAS_VORGABEN, GASE, LUFT, NUR_FASER, TEUERUNG_ARTEN, TE
                          flaeche_wirksam, huellkreis, wand_schneiden)
 from . import optimierung as opt
 from . import dauermerker, diagnose, einstechen, kalk_mehr, rechenmerker, zusatz_mehr
-from .angebot import KUNDENMATERIAL, aktiv as position_aktiv, ist_baugruppe, ist_muster, ist_zukaufteil, kein_laserteil
+from .angebot import KUNDENMATERIAL, aktiv as position_aktiv, ist_alternative, ist_baugruppe, ist_muster, \
+    ist_zukaufteil, kein_laserteil
 from .stammdaten import MUSTER_ZEILE
 from . import fracht_angebot
 from . import (abruf, anbau, baugruppe, bg_mengen, bg_prozess, dfm, dreid, dynamik, geometrie, naht, parallel, rp_profile,
@@ -979,7 +980,8 @@ def gruppen_bilden(kopf, positionen, k, tabellen=None, einst=None):
         me = werte_maschine(m) if mab and m else me0
         pid, wst, laenge, stk = p.get("profil_id"), p.get("werkstoff_id"), p.get("laenge"), p.get("stueck")
         laenge = laenge if isinstance(laenge, (int, float)) else None
-        if kein_laserteil(p) or all(_leer(v) for v in (pid, wst, laenge, stk)):
+        # Alternativpositionen (C-2026-007) liegen nie auf den Stangen des Angebots, Index bleibt erhalten
+        if kein_laserteil(p) or ist_alternative(p) or all(_leer(v) for v in (pid, wst, laenge, stk)):
             continue
         name = p.get("artikel") or f"Zeile {i + 1}"
         stk_n = int(stk) if isinstance(stk, (int, float)) and stk >= 1 and int(stk) == stk else 0

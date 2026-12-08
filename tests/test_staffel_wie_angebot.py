@@ -258,7 +258,8 @@ s = fenster.angebot_oeffnen(aid)
 assert s.optimieren()
 st = s.st_seite
 assert st.rechnen() is not None and st.anzahl_veraltet() == 0
-assert [st.ergebnis_reiter.tabText(i) for i in range(st.ergebnis_reiter.count())] == ["Kosten", "Stangen", "Übersicht"]
+assert [st.ergebnis_reiter.tabText(i) for i in range(st.ergebnis_reiter.count())] == ["Kosten", "Stangen", "Übersicht",
+                                                                                          "Vergleich"]
 assert st.uebersicht.rowCount() == len(st.zeilen) == 6
 for r in range(st.uebersicht.rowCount()):
     w = st.uebersicht.werte(r)

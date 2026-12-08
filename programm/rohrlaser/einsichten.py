@@ -163,7 +163,7 @@ def _zeit_vorschlaege(db):
     marken = ",".join("?" * len(ids))
     pos = [dict(r) for r in db.con.execute(
         f"SELECT p.*, a.maschine AS _maschine FROM positionen p JOIN angebote a ON a.id = p.angebot_id WHERE "
-        f"p.angebot_id IN ({marken}) AND COALESCE(p.profil_id, '') <> ''", ids)]
+        f"p.angebot_id IN ({marken}) AND COALESCE(p.profil_id, '') <> '' AND p.alt_kennung IS NULL", ids)]
     einst = db.einstellungen()
     abgelehnt = _abgelehnt(db)
     out = []
@@ -330,12 +330,17 @@ def nachkalk_hinweis(db, kopf, positionen, ohne_id=None):
 
 
 # ---------------------------------------------------------------------- I12 Verlustmuster
+def _ein_vorgang(zeilen):
+    from .staffel_einzelangebot import ein_vorgang      # Hauptangebot + Stufen: ein Vorgang (C-2026-005 P6-G)
+    return ein_vorgang(zeilen)
+
+
 def verlustmuster(db, heute=None):
     """Texte, wo auffällig oft verloren wird (letzte VERLUST_TAGE Tage, eigene Angebote)."""
     if not funktionen.an(funktionen.PREIS_HINWEISE, db):
         return []
     return _gemerkt(db, f"verlust{heute}", lambda: verlust_aus(
-        db.angebote(), db.angebot_werkstoffe(), {w: z.get("kategorie") for w, z in db.kontext().werkstoffe.items()},
+        _ein_vorgang(db.angebote()), db.angebot_werkstoffe(), {w: z.get("kategorie") for w, z in db.kontext().werkstoffe.items()},
         heute))
 
 

@@ -21,6 +21,191 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.682", "<b>Satz mit ungleicher Anzahl Sätze im Angebot einzeln</b> (C-2026-008): Ergeben die Positionen eines "
+                "Satzes verschiedene Anzahlen Sätze (z. B. 4 und 12), zeigt das Angebot ihre Teile einzeln mit "
+                "Stückpreis statt Satzpreis × größte Anzahl. Vorher war die Angebotssumme dann höher als der "
+                "Verkaufspreis im Fenster (im Beispiel 2.313 € statt 1.738 €). Der Hinweis „unterschiedliche Anzahl "
+                "Sätze“ bleibt [[satz_bearbeiten]]",
+     "Angebot: Satz mit ungleicher Anzahl Sätze einzeln, Summe = Fenster"],
+    ["0.9.681", "<b>CSV-/ERP-Export wie das Angebots-PDF</b> (C-2026-008): Stehen Rüsten und Programmierung oder der "
+                "Mindermengenzuschlag im Angebot als eigene Zeile, stehen sie jetzt auch in der CSV als eigene Zeile, "
+                "und die Stückpreise sind dieselben wie im PDF. Vorher fehlten diese Beträge bei <i>Satz als eine "
+                "Zeile</i> (im Beispiel bis 3.738 €), und die Summe der Zeilen war kleiner als das Angebot "
+                "[[csv_export]]",
+     "CSV/ERP-Export: Rüsten/Programmierung und Mindermenge als eigene Zeile, Summe = Angebot"],
+    ["0.9.680", "<b>Alternativen rechnen die Technik aus der STEP</b> (C-2026-007 Paket 7): Eine andere Wandstärke "
+                "bei gleichem Außenmaß oder ein Werkstoff mit anderem Außenradius rechnet Enden, Konturen, "
+                "Konturklassen und Schneidweg aus der STEP-Messung neu – in <i>Ausführungen durchspielen</i> genauso "
+                "wie beim Speichern, der Vorschaupreis ist der Preis der Alternative. Konturen bleiben 100 % wie in "
+                "der STEP. Neue Spalte <i>Technik (STEP)</i> mit dem Zustand (vollständig, neu aufgebaut, mit "
+                "unveränderter Geometrie, nicht berechenbar, Neuberechnung erforderlich) [[alternativen_technik]]",
+     "Alternativen: Wandstärke und Werkstoff technisch aus der STEP gerechnet, Vorschau = gespeichert"],
+    ["0.9.679", "<b>Staffel als eigenständiges Angebot: Abschluss</b> (Patrick 06.12.2026, C-2026-005 P6-G): Auch "
+                "Trefferquote, Auftragschance und Verlustmuster lernen aus Vorgängen (Angebot und Stufen einmal). "
+                "Sicherung und Wiederherstellung behalten Einzelangebote samt Kennung; mit 20 Stufen bleibt der "
+                "Reiter Staffeln schnell [[staffel_einzelangebot]].",
+     "Staffeln: Lernen und Auswertungen je Vorgang, Abnahme P6"],
+    ["0.9.678", "<b>Einzelangebote der Stufen im Blick</b> (Patrick 06.12.2026, C-2026-005 P6-F): Tabelle der "
+                "Stufen mit Spalten Einzelangebot und Status, Knöpfe <b>PDF der Stufe</b> und <b>E-Mail der Stufe …</b>. "
+                "In der Angebotsübersicht stehen …-S1, -S2 eingerückt unter ihrem Angebot (Filter <i>Ohne "
+                "Staffel-Einzelangebote</i>). Startseite, Monatsbericht und Kundenwert zählen Angebot und Stufen als "
+                "einen Vorgang [[staffel_einzelangebot]].",
+     "Staffeln: Einzelangebote eingerückt in der Übersicht, PDF/E-Mail je Stufe, ein Vorgang in Auswertungen"],
+    ["0.9.677", "<b>Stufen vergleichen</b> (Patrick 06.12.2026, C-2026-005 P6-E): Reiter Staffeln › Unterreiter "
+                "<b>Vergleich</b> zeigt die Stufen nebeneinander (Preis und Selbstkosten je Stück, Gesamt, Gewinn, "
+                "Marge, Material, Fertigung, Fracht, Lieferzeit, Zahlung, Einzelangebot und Status) mit dem "
+                "Unterschied zur gewählten Stufe in € und %. Nur gespeicherte Ergebnisse, nie geschätzt: ohne Preis "
+                "steht „–“ mit Grund [[staffel_wie_angebot]].",
+     "Staffeln: Unterreiter „Vergleich“ mit Unterschieden in € und %"],
+    ["0.9.676", "<b>Nur eine Stufe beauftragen</b> (Patrick 06.12.2026, C-2026-005 P6-D): Reiter Staffeln › "
+                "<b>Stufe beauftragen …</b> erstellt bei Bedarf das Einzelangebot der Stufe und setzt es über das "
+                "gewohnte Auftragsfenster auf Beauftragt. Hauptangebot und andere Stufen bleiben unverändert, beide "
+                "Versandverläufe vermerken den Auftrag. Eine zweite Stufe nur nach Rückfrage (Teilauftrag); zwei "
+                "Stufen nie in einem Auftrag. Ein beauftragtes …-S1 gilt im eigenen Angebot nicht als Wiederholteil "
+                "[[staffel_einzelangebot]].",
+     "Staffeln: „Stufe beauftragen …“ beauftragt nur die gewählte Stufe"],
+    ["0.9.675", "<b>Einzelangebot einer Stufe: PDF, Mail, Versandverlauf</b> (Patrick 06.12.2026, C-2026-005 P6-C): "
+                "Das PDF eines Einzelangebots 2026-00042-S2 nennt unter dem Titel „Mengenstaffel S2 zu Angebot "
+                "2026-00042“ mit den Mengen (englisch „Quantity break …“). Mail, Betreff und Versandverlauf gehören "
+                "nur zum Einzelangebot; die Anfrage des Hauptangebots bleibt offen (Hinweis nach dem Versand). Der "
+                "Versandverlauf des Hauptangebots zeigt „Einzelangebot … aus Stufe … erstellt“ [[staffel_einzelangebot]].",
+     "Einzelangebot einer Stufe: Zeile „Mengenstaffel S2 zu Angebot …“ im PDF, eigene Mail"],
+    ["0.9.674", "<b>Stufe als eigenes Angebot (…-S1, -S2)</b> (Patrick 06.12.2026, C-2026-005 P6-B): Reiter Staffeln › "
+                "Stufe markieren › <i>Als Einzelangebot erstellen</i> legt ein normales Angebot 2026-00042-S2 an – Kopf "
+                "mit allen Werten der Stufe, Positionen mit ihren Mengen, Material- und Richtpreise, Fracht, "
+                "Alternativen und 3D-Daten. Angelegt wird nur, wenn jeder Preis auf den Cent dem Staffelpreis "
+                "entspricht; Sonderwerte unter „Erweitert“ nennt eine Meldung. Danach PDF, Mail, Vorgang und Auftrag "
+                "wie bei jedem Angebot, das Fenster der Stufe ist gesperrt. <i>Neue Fassung aus Stufe</i> übernimmt "
+                "einen geänderten Stand des Hauptangebots als …-S2-2 [[staffel_einzelangebot]].",
+     "Staffeln: Stufe als eigenes Angebot 2026-00042-S2 (Preis auf den Cent geprüft)"],
+    ["0.9.673", "<b>Staffeln: feste Nummer je Stufe</b> (Patrick 06.12.2026, C-2026-005 P6-A): jede Stufe kann eine "
+                "feste Kennung <i>S1</i>, <i>S2</i> … bekommen (Grundlage für das Einzelangebot 2026-00042-S2). Die "
+                "Kennung wird sicher vergeben, auch wenn mehrere Plätze gleichzeitig arbeiten, bleibt beim Umsortieren "
+                "fest und wird nach dem Löschen einer Stufe nie wieder vergeben. Auch die laufende Nummer neuer Stufen "
+                "ist jetzt gegen gleichzeitiges Anlegen gesichert. Datenbank Schema 113 (nur neue Spalte und Index).",
+     "Staffeln: feste, sicher vergebene Kennung S1, S2 … je Stufe (Schema 113)"],
+    ["0.9.672", "<b>Staffeln als vollständige Einzelangebote, Teil 5 (Fracht je Stufe)</b>: Im Reiter "
+                "Angebotsdaten der Stufe stehen jetzt Frachtart, Verteilung und Ziel (PLZ, Land, Entfernung). Mit "
+                "einem anderen Ziel hält „Fracht der Stufe berechnen“ Zone, Tarif und Tarifkopie für Ziel und Menge "
+                "der Stufe fest, über denselben Frachtweg wie das Angebot. Ohne diese Berechnung zeigt die Stufe einen "
+                "Fehler statt still mit dem Ziel des Hauptangebots zu rechnen ([[staffel_angebotsdaten]]).",
+     "Staffeln Teil 5: Fracht je Stufe mit eigenem Ziel."],
+    ["0.9.671", "<b>STEP-Import: Ketten, Schäkel und Hydraulikzylinder sind Zukaufteile</b> (Abnahme mit einer "
+                "Kettenegge): Kettenglieder, Schäkel, Splinte und Gleitbuchsen landeten als offenes Sonderprofil "
+                "„mehrere Teile verschmolzen“. Neu ist die Kategorie <i>Kette/Schäkel</i> (deutsch, englisch, "
+                "polnisch); Hydraulikzylinder samt Kolbenstange werden als Zukaufteil vorgeschlagen. Teile einer "
+                "Baugruppe, die selbst ein Normteil ist (<i>DIN_82101_Shackle</i>), gehören dazu und werden nicht "
+                "mehr voll gemessen – die Schäkelbolzen liefen vorher je über 100 s ins Zeitlimit.",
+     "Kette, Schäkel, Zylinder als Zukaufteil"],
+    ["0.9.670", "<b>Staffeln als vollständige Einzelangebote, Teil 4 (Rechnung)</b>: Jede Stufe rechnet mit allen "
+                "eigenen Angaben (Gewinn, Zuschläge, Rüsten, Maschine, Stangenlänge, Rabatt, Mindestwert, Skonto …) "
+                "genau wie ein Angebot mit denselben Werten. Neu: Im Reiter Angebotsdaten der Stufe lassen sich die "
+                "allgemeinen Zusatzarbeiten des Hauptangebots für das Einzelangebot an- und abwählen; die Summenzeile "
+                "nennt das Einzelangebot mit Zusatzarbeiten ([[staffel_angebotsdaten]]).",
+     "Staffeln Teil 4: Stufe rechnet wie ein Angebot; allgemeine Zusatzarbeiten je Stufe wählbar."],
+    ["0.9.669", "<b>Ausführungen durchspielen (was wäre wenn)</b> (C-2026-007 Paket 6): Rechtsklick auf eine Position › "
+                "<i>Alternativen</i> › <i>Ausführungen durchspielen …</i> rechnet andere Werkstoffe, Abmessungen, "
+                "Oberflächen oder Stückzahlen nur zum Ansehen durch – mit Preis je Stück, Differenz, Selbstkosten und "
+                "Angebotssumme – ohne etwas zu speichern. Markierte Ausführungen werden auf Knopfdruck zu "
+                "Alternativen mit genau demselben Preis [[was_waere_wenn]]",
+     "Was wäre wenn: Ausführungen einer Position durchrechnen und als Alternativen übernehmen"],
+    ["0.9.668", "<b>Alternativpositionen im Angebots-PDF</b> (C-2026-007 Paket 5): Offene und ausgewählte Alternativen "
+                "stehen im Angebot bei ihrer Hauptposition – Vorgabe als Zeile „Alternative 10A – Edelstahl: Werkstoff "
+                "1.4301 … 19,53 €“, wahlweise als eigene Zeilen 10A/10B (Einstellungen → Angebots-PDF) – immer mit "
+                "dem Vermerk „nicht in der Angebotssumme“; die Summe bleibt unverändert. Vor dem PDF rechnet das "
+                "Programm veraltete Alternativen neu. Die Angebotsakte zeigt sie auf der Kundenseite und intern mit "
+                "Selbstkosten, Summe damit und Prüfsumme; die Auftragsbestätigung enthält sie nicht [[alternativen_pdf]]",
+     "Alternativen im Angebots-PDF und in der Angebotsakte (nie in der Summe)"],
+    ["0.9.667", "<b>Alternativpositionen kaufmännisch</b> (C-2026-007 Paket 4): Ist eine Alternative <i>ausgewählt</i>, "
+                "aber noch nicht als Hauptposition übernommen, nennt der Angebots-Check sie, und beim Vorgang "
+                "<i>Beauftragt</i> bzw. <i>In Auftrag übernehmen</i> erscheint ein Hinweis – der Auftrag enthält nur die "
+                "Hauptpositionen. Änderungen im Fenster <i>Alternativen</i> nimmt <i>Rückgängig</i> in einem Schritt "
+                "zurück. Verschickte Angebote bleiben beim Ansehen der Alternativen unverändert [[alternativen_fenster]]",
+     "Alternativen: Hinweis bei ausgewählter, nicht übernommener Alternative; Rückgängig für das Fenster"],
+    ["0.9.666", "<b>Alternativpositionen 10A, 10B …</b> (Patrick 05.12.2026, C-2026-007 Pakete 2 und 3): Rechtsklick "
+                "auf eine Position › <i>Alternativen</i> › <i>Alternative erstellen …</i> legt eine oder mehrere andere "
+                "Ausführungen an (Werkstoff, Abmessung/Wandstärke, Oberfläche, Stückzahl), jede mit eigener "
+                "Kalkulation und nie in der Angebotssumme. Die Spalte Pos. zeigt <i>10 +A,B</i>. Das Fenster "
+                "<i>Alternativen</i> zeigt Preis je Stück, Differenz in € und % und die Angebotssumme mit der "
+                "Alternative, der Reiter <i>Vergleich</i> stellt Hauptposition und Alternativen mit Material-, "
+                "Fertigungs- und Selbstkosten nebeneinander. Bearbeiten (mit Protokoll), Status, duplizieren, als "
+                "Hauptposition übernehmen (bei verschicktem Angebot als neue Fassung), in eigenständige Position "
+                "umwandeln und löschen [[alternativen]]",
+     "Alternativpositionen erstellen, vergleichen und übernehmen (Rechtsklick › Alternativen)"],
+    ["0.9.665", "<b>Alternativpositionen – Grundlage</b> (Patrick 05.12.2026, C-2026-007 Paket 1): Das Programm kann "
+                "zu einer Position Alternativen 10A, 10B … speichern, jede als vollständige Kopie mit eigener "
+                "Kalkulation. Eine Alternative rechnet genau so, als hätte der Kunde sie statt der Hauptposition "
+                "gewählt, zählt aber nie in Schnittplan und Angebotssumme; Auftrag, Material und Auswertungen sehen "
+                "nur die Hauptpositionen. Bedienung, Vergleich und PDF folgen in den nächsten Versionen.",
+     "Alternativpositionen: Datenmodell und Rechenweg (Bedienung folgt)"],
+    ["0.9.664", "<b>Staffeln als vollständige Einzelangebote, Teil 3 (Angebotsdaten je Stufe)</b>: Das Fenster einer "
+                "Stufe hat den neuen Reiter <b>Angebotsdaten</b> mit Lieferzeit, Projekt, Zeichen, Sprache, "
+                "Ansprechpartner, Lieferadresse, Zahlungsziel, Rabatt, Mindestauftragswert, Maschine, Stangenlänge, "
+                "Aufschlägen und Optionen. Leer gilt wie im Hauptangebot, eigene Werte stehen fett und in der "
+                "Stufenliste. Rechenwirksame Angaben rechnen die Stufe neu ([[staffel_angebotsdaten]]).",
+     "Staffeln Teil 3: Reiter Angebotsdaten je Stufe (Lieferzeit, Sprache, Rabatt, Maschine …)."],
+    ["0.9.663", "<b>Staffeln als vollständige Einzelangebote, Teil 2 (Herkunft der Werte)</b>: Im Fenster der Stufe, "
+                "Reiter Einstellungen, stehen eigene Werte der Stufe fett; alle anderen gelten wie im Hauptangebot. "
+                "Hat sich das Hauptangebot seit dem Anlegen der Stufe geändert, nennt ein roter Hinweis die Felder. "
+                "Neu: <b>Werte aus Hauptangebot übernehmen …</b> mit Vorschau (Stufe und Hauptangebot je Feld, eigene "
+                "Werte nie vorgehakt) und <b>Auf Hauptangebot zurücksetzen</b> ([[staffel_herkunft]]).",
+     "Staffeln Teil 2: eigene Werte fett, Werte aus Hauptangebot übernehmen mit Vorschau, Zurücksetzen."],
+    ["0.9.662", "<b>Datenbank: nach kurzem Verbindungsabbruch beim Speichern wieder voll arbeitsfähig</b>: Fiel die "
+                "Verbindung zum Server genau während einer Änderung aus und war gleich wieder da (z. B. kurzer "
+                "Netz-Aussetzer, Neustart des Servers), konnte jede weitere Aktion mit einem Datenbankfehler "
+                "scheitern, bis das Programm neu gestartet wurde. Jetzt gilt die abgebrochene Änderung als verworfen "
+                "und das Programm arbeitet über die neue Verbindung normal weiter. Gefunden mit neuen Tests, die die "
+                "Rückübertragung aus dem Notbetrieb an jeder Stelle abbrechen (Audit A-2026-010).",
+     "Datenbank: nach kurzem Verbindungsabbruch beim Speichern kein Neustart mehr nötig"],
+    ["0.9.661", "<b>Packvorschlag schneller</b> (C-2026-004 P5, Patrick 05.12.): Jede Änderung im Packeditor "
+                "rechnet spürbar schneller (40 Positionen etwa 55 auf 35 ms), weil Drehlagen und Kandidaten je "
+                "Packung nur einmal bestimmt werden. Das Ergebnis ist bitgleich: Ein Fingerabdruck über 400 "
+                "Packfälle bleibt unverändert und wird im Test geprüft.",
+     "Packvorschlag: Packeditor schneller, Ergebnis unverändert"],
+    ["0.9.660", "<b>Fracht: Vertrauensstatus je Betrag</b> (C-2026-004 P2, Patrick 05.12.): Unter der Fracht im "
+                "Angebot, am Ende der Staffelspalte Fracht (Tooltip mit Grund) und in der Kalkulation (PDF) steht, wie "
+                "belastbar der Betrag ist: Vertragspreis (Kundentarif, Rahmenvertrag), Berechnet (Standard- oder "
+                "Sondertarif), Richtwert (Richtwert- oder Beispieltarif), Unvollständig (Fehler, Gewicht oder Maße "
+                "fehlen, Packplan passt nicht oder ist beschädigt) oder Manuell bestätigt (Betrag von Hand, Korrektur "
+                "mit Begründung) [[pack_rechner]]",
+                "Fracht: Status Vertragspreis/Berechnet/Richtwert/Unvollständig/Manuell bestätigt"],
+    ["0.9.659", "<b>Server: Einrichten der Dienst-Tabellen abgesichert</b>: Richteten der Server-Dienst und ein "
+                "Verwalter (z. B. beim Update) die Tabellen des Dienstes gleichzeitig ein, konnte das selten mit "
+                "einem Datenbankfehler abbrechen. Jetzt wartet der zweite, bis der erste fertig ist.",
+     "Server: gleichzeitiges Einrichten der Dienst-Tabellen bricht nicht mehr ab"],
+    ["0.9.658", "<b>Fracht: ein Weg für Angebot, Staffel, Rechner und Palettenschein</b> (C-2026-004 P1, Patrick "
+                "05.12.): Fracht berechnen …, die automatische Fracht und jede Staffelmenge nehmen den eingestellten "
+                "Standard-Ladungsträger (Betriebsstandard) vor einer günstigeren Ladung; die günstigere steht als "
+                "Hinweis daneben, z. B. „Betriebsstandard gewählt; 2 × GB wäre 155,00 € (günstiger)“. Paket oder "
+                "Palette entscheidet weiter der Preis. Gewählte Zusatzleistungen bleiben bei der automatischen "
+                "Neuberechnung, Betrag und Text der automatischen Fracht passen nach jeder Änderung zusammen. Gilt "
+                "der Packplan nicht (andere Stückzahlen, beschädigt), steht der Grund in Staffel und Fracht. Der "
+                "Palettenschein ohne Packplan packt auf den Ladungsträger der Fracht, und eine Kopie des Angebots "
+                "übernimmt den Packplan wirksam [[pack_rechner]]",
+                "Fracht: Betriebsstandard vor günstigster Ladung, günstigere als Hinweis; Zusatzleistungen bleiben"],
+    ["0.9.657", "<b>Staffeln: letzte Lücken der Neuberechnung geschlossen (Audit A-2026-009, A9-01)</b>: Nach einer "
+                "anderen Nahtlage der Lieferstange, nach Zusatzarbeiten je Satz im Angebotskopf, nach der Einstellung "
+                "<i>Lager aktiv</i> (mit Reststücken) und – bei automatisch berechneter Fracht – nach einem anderen "
+                "Angebotsdatum rechnen die Staffelstufen jetzt ebenfalls neu. Jedes Feld des Angebotskopfs ist fest "
+                "eingeordnet; reine Texte wie Angebotsnummer, Kunde, Lieferzeit oder Skontofrist lösen weiterhin keine "
+                "Neuberechnung aus (siehe [[staffeln_automatisch]]).",
+     "Staffeln: auch Nahtlage, Satz-Zusatzarbeiten, Lager aktiv und Frachtdatum machen Stufen veraltet"],
+    ["0.9.656", "<b>Staffeln als vollständige Einzelangebote, Teil 1 (Grundlage)</b>: Jede Staffelstufe kann künftig "
+                "alle Werte eines normalen Angebots eigen haben (Lieferzeit, Sprache, Ansprechpartner, Maschine, "
+                "Stangenlänge, Rabatt, Fracht …); leere Werte gelten wie bisher wie im Hauptangebot. Dafür hat die "
+                "Datenbank neue, leere Felder je Stufe (Schema 111); bestehende Staffeln rechnen unverändert. "
+                "Behoben: Wurden im Hauptangebot nur Werkszeugnis, Wiederholteile, Verschachtelung, Radien, Rohrart "
+                "oder ERP-Preise geändert, rechneten die Staffeln nicht neu und konnten einen alten Preis zeigen. "
+                "Einmalig werden betroffene Staffeln nach dem Update neu gerechnet.",
+     "Staffeln Teil 1: Grundlage für Einzelangebote je Stufe; Staffeln rechnen nach Werkszeugnis-, Nesting- oder "
+     "Rohrart-Änderung neu."],
+    ["0.9.655", "<b>Nesting-Vergleich schneller bei gleichem Ergebnis</b>: Bei vielen verschiedenen Teilen in einer "
+                "Abmessung rechnete der Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster der "
+                "Zuschnitt-Variante aus 12-m-Stangen. Die Schnittmuster-Rechnung arbeitet jetzt mit festen Zahlentypen "
+                "und ist rund fünf- bis neunmal so schnell (Beispiel 57 Positionen in einem Profil: 10 s statt 45 s); "
+                "jede Zahl und jeder Plan bleibt genau gleich. Das hilft auch "
+                "beim Optimieren (F9) großer Angebote (siehe [[nesting]]).",
+     "Nesting-Vergleich bei vielen Teilen je Abmessung deutlich schneller, gleiches Ergebnis"],
     ["0.9.654", "<b>Fracht: keine Gitterbox mehr für Teile, die nicht hineinpassen</b>: Bei Sätzen kamen Teile in "
                 "Gitterboxen, obwohl sie länger als die Box waren. Ursache: Teile ohne Querschnittsmaße (z. B. aus "
                 "einem Satz ohne erkanntes Profil) und Schweißbaugruppen ohne Abmessungen wurden nur nach Gewicht "

@@ -141,7 +141,7 @@ def frueher(db, angebot_id, kundennr, artikel, bezeichnung):
         return None
     sql = ("SELECT p.artikel, p.bezeichnung, p.baugruppe, a.id AS aid, a.nummer, a.datum FROM positionen p "
            "JOIN angebote a ON a.id = p.angebot_id WHERE p.art = ? AND a.id != ? AND a.vorgang = 'Beauftragt' "
-           "AND LOWER(TRIM(a.kundennr)) = ?")
+           "AND LOWER(TRIM(a.kundennr)) = ? AND p.alt_kennung IS NULL")
     try:
         zeilen = [dict(r) for r in db.con.execute(sql, (BAUGRUPPE, angebot_id or -1, kn))]
     except Exception:           # noqa: BLE001 – nur ein Hinweis

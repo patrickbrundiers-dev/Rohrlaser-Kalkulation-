@@ -1,0 +1,194 @@
+{
+ "angebote": 10000,
+ "vorgaenge_je_benutzer": 30,
+ "gleichzeitig": {
+  "postgres": [
+   {
+    "benutzer": 1,
+    "dauer_s": 2.39,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10005,
+    "liste": {
+     "median_ms": 146.0,
+     "p95_ms": 152.9,
+     "anzahl": 5
+    },
+    "suche": {
+     "median_ms": 268.8,
+     "p95_ms": 281.0,
+     "anzahl": 5
+    },
+    "oeffnen": {
+     "median_ms": 1.5,
+     "p95_ms": 3.5,
+     "anzahl": 8
+    },
+    "aendern": {
+     "median_ms": 4.1,
+     "p95_ms": 6.9,
+     "anzahl": 8
+    },
+    "neu": {
+     "median_ms": 54.4,
+     "p95_ms": 70.8,
+     "anzahl": 4
+    }
+   },
+   {
+    "benutzer": 5,
+    "dauer_s": 4.08,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10025,
+    "liste": {
+     "median_ms": 169.6,
+     "p95_ms": 350.6,
+     "anzahl": 25
+    },
+    "suche": {
+     "median_ms": 223.3,
+     "p95_ms": 293.4,
+     "anzahl": 25
+    },
+    "oeffnen": {
+     "median_ms": 1.8,
+     "p95_ms": 37.2,
+     "anzahl": 40
+    },
+    "aendern": {
+     "median_ms": 8.6,
+     "p95_ms": 89.0,
+     "anzahl": 40
+    },
+    "neu": {
+     "median_ms": 141.4,
+     "p95_ms": 299.8,
+     "anzahl": 20
+    }
+   },
+   {
+    "benutzer": 10,
+    "dauer_s": 9.74,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10065,
+    "liste": {
+     "median_ms": 332.9,
+     "p95_ms": 891.0,
+     "anzahl": 50
+    },
+    "suche": {
+     "median_ms": 330.6,
+     "p95_ms": 642.3,
+     "anzahl": 50
+    },
+    "oeffnen": {
+     "median_ms": 10.6,
+     "p95_ms": 71.2,
+     "anzahl": 80
+    },
+    "aendern": {
+     "median_ms": 43.9,
+     "p95_ms": 152.8,
+     "anzahl": 80
+    },
+    "neu": {
+     "median_ms": 717.2,
+     "p95_ms": 1142.6,
+     "anzahl": 40
+    }
+   },
+   {
+    "benutzer": 25,
+    "dauer_s": 24.32,
+    "fehler": 0,
+    "fehler_beispiele": [],
+    "doppelte_nummern": 0,
+    "angebote": 10165,
+    "liste": {
+     "median_ms": 330.4,
+     "p95_ms": 2416.0,
+     "anzahl": 125
+    },
+    "suche": {
+     "median_ms": 319.0,
+     "p95_ms": 1099.4,
+     "anzahl": 125
+    },
+    "oeffnen": {
+     "median_ms": 13.0,
+     "p95_ms": 243.8,
+     "anzahl": 200
+    },
+    "aendern": {
+     "median_ms": 84.0,
+     "p95_ms": 465.4,
+     "anzahl": 200
+    },
+    "neu": {
+     "median_ms": 2719.3,
+     "p95_ms": 5288.1,
+     "anzahl": 100
+    }
+   }
+  ]
+ },
+ "abgleich": [
+  {
+   "arbeitsplaetze": 1,
+   "abgleich": {
+    "median_ms": 166.9,
+    "p95_ms": 166.9,
+    "anzahl": 1
+   },
+   "gleicher_stand": true,
+   "alle_feldaenderungen": true,
+   "angebote_bei_pc0": 3,
+   "doppelte_nummern": 0,
+   "konflikte": 0
+  },
+  {
+   "arbeitsplaetze": 5,
+   "abgleich": {
+    "median_ms": 488.2,
+    "p95_ms": 521.9,
+    "anzahl": 5
+   },
+   "gleicher_stand": true,
+   "alle_feldaenderungen": true,
+   "angebote_bei_pc0": 15,
+   "doppelte_nummern": 0,
+   "konflikte": 0
+  },
+  {
+   "arbeitsplaetze": 10,
+   "abgleich": {
+    "median_ms": 544.0,
+    "p95_ms": 746.9,
+    "anzahl": 10
+   },
+   "gleicher_stand": true,
+   "alle_feldaenderungen": true,
+   "angebote_bei_pc0": 30,
+   "doppelte_nummern": 0,
+   "konflikte": 3
+  },
+  {
+   "arbeitsplaetze": 25,
+   "abgleich": {
+    "median_ms": 812.4,
+    "p95_ms": 923.9,
+    "anzahl": 25
+   },
+   "gleicher_stand": true,
+   "alle_feldaenderungen": true,
+   "angebote_bei_pc0": 75,
+   "doppelte_nummern": 0,
+   "konflikte": 18
+  }
+ ]
+}
