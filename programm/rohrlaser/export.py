@@ -21,7 +21,7 @@ from pathlib import Path
 
 from . import fracht_angebot, masstext, rechnen
 from .angebot import ARBEITSTAGE, KALENDERWOCHE, LIEFERDATUM, WOCHEN, ist_zukaufteil
-from .ausgabe import angebot as angebot_inhalt, angebotstext, aufrunden, haupt_zuerst, kaufm_runden, profiltext
+from .ausgabe import angebot as angebot_inhalt, angebotstext, eigene_zeilen_abziehen, aufrunden, haupt_zuerst, kaufm_runden, profiltext
 from .optimierung import umfang
 from .stammdaten import zahl_als_text
 
@@ -253,9 +253,10 @@ def lieferzeit_wochen(kopf):
     return max(0.0, -(-(bis - ab).days * 2 // 7) / 2)
 
 
-def positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen):
+def positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen, preis_zeilen=None):
     """Werte je Position (Liste von dict Spalte -> Text, dazu _bearbeitung_s und _gesamt_s für den Kopf), in der
-    Reihenfolge der Positionen. Positionen ohne Kalkulation (ohne Profil) fehlen."""
+    Reihenfolge der Positionen. Positionen ohne Kalkulation (ohne Profil) fehlen. preis_zeilen: Kalkulationszeilen
+    für Stückpreis und Preis (ausgabe.eigene_zeilen_abziehen, wie im Angebots-PDF); fehlt sie, kalk_zeilen."""
     nummer = _text(kopf.get("nummer"))
     # Stangengewicht je Stangengruppe (für Einsatzgewicht und Verschnitt)
     gruppen_kg = {}
@@ -278,7 +279,7 @@ def positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabelle
         pr = None if zk else k.profile.get(p.get("profil_id"))
         w = rechnen.position_werte(p, kopf, k, tabellen)
         c = _werte(z, "stueck")
-        stueckpr = _stueckpreis(z)
+        stueckpr = _stueckpreis(preis_zeilen[i] if preis_zeilen is not None else z)
         preis = kaufm_runden(stueckpr * c, 2)
         hk_teil, hk = _werte(z, "herstell_teil"), _werte(z, "herstell_position")
         einkauf = _werte(z, "material_position") + _werte(z, "zukauf_einstand_teil") * c
@@ -446,11 +447,40 @@ def daten(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen, einst, k
           als_satz=False):
     """(Kopfzeile, Positionszeilen) als Listen von Texten in der Spaltenreihenfolge. als_satz: jeder Satz eine Zeile
     (saetze_zusammenfassen, PROfirst-Vorlage)."""
-    pz = positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen)
+    # C-2026-008 (C8-01/C8-02): Stückpreise wie im Angebots-PDF; Rüsten/Programmierung und Mindermengenzuschlag, die
+    # das PDF als eigene Zeile zeigt, auch hier als eigene Zeile – sonst fehlten sie bei Satz als Zeile ganz.
+    preis_zeilen, _, _ = eigene_zeilen_abziehen(kopf, positionen, kalk_zeilen, einst)
+    pz = positions_zeilen(kopf, positionen, ergebnis, kalk_zeilen, summen, k, tabellen, preis_zeilen)
     if als_satz:
         pz = saetze_zusammenfassen(kopf, positionen, kalk_zeilen, pz, k, einst)
+    pz = pz + einmal_zeilen(kopf, positionen, kalk_zeilen, k, einst, len(pz))
     kz = kopf_zeile(kopf, kalk_zeilen, summen, einst, positionen, k, kunde, ersteller, pz)
     return [kz[s] for s in KOPF_SPALTEN], [[z[s] for s in POSITION_SPALTEN] for z in pz]
+
+
+EINMAL_ARTIKEL = {"ruesten": "Rüsten/Programmierung", "mindermenge": "Mindermengenzuschlag"}
+
+
+def einmal_zeilen(kopf, positionen, kalk_zeilen, k, einst, vorher=0):
+    """Zeilen für Beträge, die das Angebots-PDF als eigene Zeile zeigt und die vorher in den Stückpreisen steckten:
+    Rüsten und Programmierung (einmal_zeile) und Mindermengenzuschlag (mindermenge_zeile). Betrag und Text genau wie
+    im PDF; Menge 1, ArtikelNr. siehe EINMAL_ARTIKEL. vorher: Anzahl Zeilen davor (Spalte Art)."""
+    out = []
+    for z in angebot_inhalt(kopf, positionen, kalk_zeilen, k, einst)["zeilen"]:
+        art = "ruesten" if z.get("ruesten") else "mindermenge" if z.get("mindermenge") else None
+        if z["art"] != "einmal" or art is None:
+            continue
+        zeile = {s: "" for s in POSITION_SPALTEN}
+        zeile.update({
+            "Angebot": _text(kopf.get("nummer")), "Art": str(vorher + len(out) + 1),
+            "ArtikelNr.": EINMAL_ARTIKEL[art], "Bestellt": "0", "Anz. Baugruppe": "1", "Menge": "1",
+            "Stückpr.": geld(z["preis"]), "Preis": geld(z["gesamt"]), "Preis geändert": "0",
+            "Date": datum(kopf.get("datum")), "Artikeltext": _einzeilig(z["text"]), "zum Schneiden": "0",
+            "Kommentar": "einmalig je Auftrag",
+            "_bearbeitung_s": None, "_gesamt_s": 0.0,
+        })
+        out.append(zeile)
+    return out
 
 
 def baugruppen_zeilen(positionen, kalk_zeilen):
