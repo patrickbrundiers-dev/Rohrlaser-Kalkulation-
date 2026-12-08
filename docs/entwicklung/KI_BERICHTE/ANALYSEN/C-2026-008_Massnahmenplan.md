@@ -40,3 +40,15 @@ Paket 1 zuerst, weil sonst jeder weitere PR rot ist.
 
 Alle C8-Proben erneut laufen lassen, gesamte Testsuite, Messungen wie in
 [Performance](C-2026-008_Performance.md) wiederholen, Kanalvergleich PDF ↔ CSV, Bericht aktualisieren.
+
+## Umsetzungsstand
+
+Freigabe Patrick 08.12.2026 14:35 UTC „Alle Empfehlungen umsetzen“ (E-01 bis E-05 wie empfohlen).
+
+| Paket | Stand |
+|---|---|
+| 1 | PR #858 (nur Test) |
+| 2 | PR #859 (0.9.681, E-02: eigene Zeilen wie im PDF) |
+| 3 | PR #860 (0.9.682, E-03: Einzelpositionen, Hinweis bleibt) |
+| 4 | in diesem Doku-PR: AGENTS.md (Schema-Regel), `werkzeuge/testumgebung.sh` (Pakete für GL-Tests), neue Baseline `messung_2026-12-08` |
+| 5–11 | offen, je Paket eigene Freigabe (6b, 7, 8 Hochrisiko); A10-01 zurückgestellt (E-04) |
