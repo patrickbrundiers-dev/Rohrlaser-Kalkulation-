@@ -19,8 +19,10 @@ Nesting-, Server-, Lizenz-, Update- oder Installer-Datei geändert. Phase 1 erst
     −3.738,36 € im Beispielangebot).
   - **C8-04** `test_automationen.py` ist seit 07.12. rot (feste „KW 49/2026“). Das blockiert ab sofort den Check
     `tests` aller PRs und den Wochenlauf. Reiner Testfehler.
-- **3 × P2:** CSV-Stückpreise ≠ PDF bei Einmal-/Mindermengenzeile (C8-02), PDF-Netto ≠ Kopf bei Sätzen mit
-  ungleicher Satzanzahl (C8-03, wird schon als Hinweis gezeigt), STEP ohne Körper bzw. beschädigt ohne Fehlertext (C8-05).
+- **4 × P2:** CSV-Stückpreise ≠ PDF bei Einmal-/Mindermengenzeile (C8-02), PDF-Netto ≠ Kopf bei Sätzen mit
+  ungleicher Satzanzahl (C8-03, wird schon als Hinweis gezeigt), STEP ohne Körper bzw. beschädigt ohne Fehlertext (C8-05),
+  Rest von SYS-001: Mitarbeiter-Login löscht Positionen / ändert Angebote per direkter SQL (C8-17, nachgetragen nach
+  Copilot-Review).
 - **11 × P3:** u. a. A10-01 neu gemessen (25 Benutzer: Median 2,72 s statt 3,37 s, 0 Doppelte), latente
   Alternativzeile im Materialnenner, Staffelstufe ohne Versionsprüfung, optimistische Sperre nur in 2 Pfaden,
   verschluckte Ausnahmen, Doku-Regel `zugang_daten.SCHEMA`, veraltete Audit-Proben, Testrobustheit.
@@ -65,7 +67,7 @@ Register je Befund vermerkt; keiner der offenen PRs behebt einen C8-Befund.
 | F Angebote/Alternativen/Staffeln | Alternativen-Leser, Staffel-Speichern | Alternativen heute korrekt ausgeschlossen; latente Stelle | C8-07, C8-08 |
 | G Fracht/Packplan | nur vorhandene Tests (alle grün) | keine eigene Probe | – (nicht vertieft) |
 | H Datenbank/Mehrplatz | Last 1/5/10/25, Abgleich, Sperren | 0 Fehler, 0 Doppelte; Konflikte im Abgleich erkannt | C8-06, C8-09 |
-| I Server/Netz | Rechte-Probe gefüllt, Netzwege | SYS-001 behoben bestätigt; nur lokale Netzziele (KI lokal, Outlook, mailto) | C8-12 |
+| I Server/Netz | Rechte-Probe gefüllt (korrigiert), Netzwege | SYS-001 für Systemtabellen behoben, Positionen/Angebote offen (C8-17); nur lokale Netzziele (KI lokal, Outlook, mailto) | C8-12 |
 | J Update/Lizenz/Installer | Signatur, Hash, Größe, ZIP-Bombe gelesen; Schlüsseltest | keine Lücke gefunden; Windows-Teile nicht prüfbar | – |
 | K Oberfläche | Qt-Tests offscreen | grün bis auf Pixelmaßstab-Test | C8-14 |
 | L PDF/CSV/Mail | Kanalvergleich PDF ↔ CSV, 6 Optionen | Standard 0 Abweichung; Optionen weichen ab | C8-01, C8-02 |
@@ -82,8 +84,10 @@ Register je Befund vermerkt; keiner der offenen PRs behebt einen C8-Befund.
 
 ## 6. Abgleich mit früheren Prüfungen
 
-- A-2026-008: SYS-001 (Mitarbeiterrechte) mit gefüllten Tabellen 0 Befunde; SYS-005 (Netzschutz) wirksam – die alte
-  Probe bricht deshalb ab (C8-12). Keine früheren SYS-Befunde wieder offen.
+- A-2026-008: SYS-001 (Mitarbeiterrechte) für Systemtabellen, Protokolle, Nummern und Stammdaten behoben; **offen**
+  bleibt Korrekturpunkt (3): Positionen löschen/leeren und Angebote ändern per direkter SQL (C8-17). Meine erste
+  Probe meldete hier fälschlich 0 Befunde (Copilot-Review #857, korrigiert). SYS-005 (Netzschutz) wirksam – die alte
+  Probe bricht deshalb ab (C8-12).
 - A-2026-009/010: A9-07 teilweise offen (Stufenfenster, C8-08); A10-01 neu gemessen (C8-06); Windows-Abnahme A1–A6 und
   Preisgegenprobe Blech/Zukauf weiterhin offen (nicht im Container prüfbar).
 
@@ -92,7 +96,7 @@ Register je Befund vermerkt; keiner der offenen PRs behebt einen C8-Befund.
 1. P1 – ERP erhält zu niedrige Beträge bei bestimmten Ausgabeoptionen (C8-01).
 2. P1 – CI rot für alle PRs, bis der Test korrigiert ist (C8-04); Gefahr, echte Fehler zu übersehen.
 3. P2 – Dokument- und Exportpreise weichen in Sonderfällen vom Fenster ab (C8-02, C8-03).
-4. P2 – stille STEP-Fehlschläge (C8-05).
+4. P2 – stille STEP-Fehlschläge (C8-05); Positionen/Angebote am Server per direkter SQL änderbar (C8-17).
 5. P3 – Mehrplatz-Überschreiben einzelner Felder (C8-08, C8-09), unsichtbare Fehler (C8-10), Last bei Neuanlage (C8-06).
 
 ## 8. Nicht geprüft (ausdrücklich)

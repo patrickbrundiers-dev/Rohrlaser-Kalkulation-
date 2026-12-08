@@ -81,7 +81,18 @@ Einzelwerte (je ein Lauf), daher kein P95; Unterschiede in der Streuung.
 
 ## 5. STEP-Import (Referenz- und Kontur-STEPs, 28 Dateien)
 
-`python3 werkzeuge/step_benchmark.py lauf <baum> <ziel> tests/step_referenz tests/step_konturen`, zweimal
+**a) Mit den Vorgaben des Programms** (`--wie-programm`: Abwicklungskern an, Enden aus der Geometrie) – das ist die
+Produkt-Baseline (Rohdaten `step_programm_kalt.json`/`step_programm_warm.json`):
+
+| Lauf | Summe s | Median je Datei s | P95 s | Max s | RAM-Spitze |
+|---|---|---|---|---|---|
+| kalt | 43,2 | 1,3 | 2,9 | 3,2 (REF15 U50x30x3) | 286 MB |
+| warm | 42,6 | 1,3 | 3,0 | 3,1 | 286 MB |
+
+`vergleich kalt warm`: 28 gleich, 0 anders.
+
+**b) Ohne Programmvorgaben** (alter Abwicklungspfad, dateibasierte Enden; Copilot-Review #857 – nicht als
+Produkt-Baseline verwenden): `python3 werkzeuge/step_benchmark.py lauf <baum> <ziel> tests/step_referenz tests/step_konturen`, zweimal
 nacheinander („kalt“ = erster Lauf nach Start, „warm“ = zweiter Lauf, Dateicache des Systems gefüllt; das Programm
 selbst hat zwischen den Läufen keinen Ergebnis-Cache benutzt).
 
@@ -91,7 +102,7 @@ selbst hat zwischen den Läufen keinen Ergebnis-Cache benutzt).
 | warm | 89,1 | 1,5 | 16,1 | 17,3 (K08) | 299 MB |
 
 `step_benchmark vergleich kalt warm`: **28 gleich, 0 anders, 0 fehlen** (Messwerte bitgleich). Ausreißer sind die
-U-Profile K06–K08 (11–17 s gegenüber 1,5 s Median) – Kandidat für eine spätere Tempountersuchung, kein Fehler.
+U-Profile K06–K08 (11–17 s gegenüber 1,5 s Median) – nur im alten Pfad; mit den Programmvorgaben höchstens 3,2 s.
 Die RAM-Angabe ist die Spitze des Messprozesses über den ganzen Lauf.
 
 ## 6. Testsuite-Laufzeit

@@ -29,6 +29,7 @@ werden einzeln freigegeben. Merge je PR nur mit Patricks Freigabe.
 | 8 | P3 | C8-07 | `_kalkulation` zählt nur aktive Positionen bzw. wirft bei Alternativen | Kalkulationskern = **Hochrisiko** | Probe B3 gleich; `test_regression_ergebnisse` bitgleich |
 | 9 | P3 | C8-12, C8-13 | Audit-Proben aktualisieren (gefüllte Tabellen, neues Netzschutz-Verhalten); unabhängige Nesting-Prüfung als Test | Tests/Werkzeuge, gering | Proben 0 Befunde; neuer Test < 30 s |
 | 10 | P3 | C8-14, C8-15 | Pixeltest mit fester Fenstergröße; instabile Tests beobachten (Kern-Dump sichern) | Tests, gering | `test_blech_zeichnen` lokal und CI grün |
+| 12 | P2 | C8-17 | TRUNCATE/Massen-DELETE auf `positionen` nur mit Recht (Trigger wie bei `angebote`); Schreiben fremder Angebote nur nach Konzept | Server/Sicherheit = **Hochrisiko**, einzeln freigeben | korrigierte Rechteprobe 0 Befunde; Server-Tests grün |
 | 11 | P3 | C8-10, C8-09 | Verschluckte Ausnahmen schrittweise protokollieren; Sperre auf weitere Mehrfeld-Pfade | breit, je Teilpaket freigeben | ruff-Regel für neue Stellen; Zähler sinkt |
 
 ## Reihenfolge
@@ -51,4 +52,4 @@ Freigabe Patrick 08.12.2026 14:35 UTC „Alle Empfehlungen umsetzen“ (E-01 bis
 | 2 | PR #859 (0.9.681, E-02: eigene Zeilen wie im PDF) |
 | 3 | PR #860 (0.9.682, E-03: Einzelpositionen, Hinweis bleibt) |
 | 4 | in diesem Doku-PR: AGENTS.md (Schema-Regel), `werkzeuge/testumgebung.sh` (Pakete für GL-Tests), neue Baseline `messung_2026-12-08` |
-| 5–11 | offen, je Paket eigene Freigabe (6b, 7, 8 Hochrisiko); A10-01 zurückgestellt (E-04) |
+| 5–12 | offen, je Paket eigene Freigabe (6b, 7, 8 Hochrisiko); A10-01 zurückgestellt (E-04) |

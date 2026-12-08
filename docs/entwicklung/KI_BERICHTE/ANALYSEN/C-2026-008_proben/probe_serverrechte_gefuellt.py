@@ -3,7 +3,7 @@ zentralen Server mit eigener Verbindung am Programm vorbei (wie mit psql)? Eigen
 (Aufbau wie tests/test_server_audit_2911.py), keine Produktivdaten, keine Produktänderung. Jede Änderung läuft in
 einer Transaktion, die zurückgerollt wird.
 
-Aufruf (nicht als root): python docs/system-audit/proben_2026-12-03/probe_serverrechte.py
+Aufruf (nicht als root): python probe_serverrechte_gefuellt.py <Repo>
 """
 import os
 import socket
@@ -51,43 +51,66 @@ try:
     with server.verwalter_verbinden(sb.DATENBANK) as con:
         for g in SR.gruppen():
             con.execute(f'REVOKE "{g}" FROM rl_ab')
-    # C-2026-008: Tabellen vorher füllen, sonst laufen Zeilen-Trigger bei DELETE nie (leere Tabelle = Scheinbefund)
-    with roh("AB") as c:
+    # C-2026-008 (nach Copilot-Review #857): Tabellen vorher füllen, sonst laufen Zeilen-Trigger bei DELETE nie
+    # (leere Tabelle = Scheinergebnis). Angebot und Position legt PB über das Programm an; jede Probe prüft vorher als
+    # Verwalter, dass die Tabelle Zeilen hat, sonst „NICHT PRÜFBAR“ (zählt als Befund der Probe).
+    sb.anmelden("PB", PW["PB"])
+    db = Datenbank(merk)
+    aid = db.angebot_neu(dict(kunde="Probe"))
+    db.position_neu(aid, dict(pos=10, artikel="P1", stueck=1))
+    db.schliessen()
+    sb.abmelden()
+    with roh("PB") as c:
         c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
-        for sql_ in ("INSERT INTO server_protokoll (kuerzel, platz, art, objekt, text) VALUES ('AB', 'x', 'probe', '', 'probe')",
-                     "INSERT INTO positionen (angebot_id) SELECT id FROM angebote LIMIT 1",
-                     f"INSERT INTO {sb.NUMMERN} (bereich, zaehler, nummer, wer, platz, zeit) VALUES ('Nummern', 1, '2026-00001', 'PB', 'x', 'jetzt')"):
-            try:
-                c.execute(sql_)
-            except psycopg.Error as e:
-                print("Füllen:", type(e).__name__, str(e)[:150]); c.rollback()
+        c.execute("INSERT INTO server_protokoll (kuerzel, platz, art, objekt, text) VALUES ('PB', 'x', 'probe', '', 'probe')")
+        c.execute(f"INSERT INTO {sb.NUMMERN} (bereich, zaehler, nummer, wer, platz, zeit) "
+                  "VALUES ('Probe', 1, 'P-00001', 'PB', 'x', 'jetzt')")
         c.commit()
-
+    stamm = sorted(SR.tabellen_rechte())[0]
     proben = [
-        ("Versionssperre: server_info.programm ändern", f"UPDATE {sb.INFO} SET wert = '9.9.9' WHERE schluessel = 'programm'"),
-        ("Server-Protokoll löschen", "DELETE FROM server_protokoll"),
-        ("Alle Positionen löschen (DELETE)", "DELETE FROM positionen"),
-        ("Alle Positionen leeren (TRUNCATE)", "TRUNCATE positionen"),
-        ("Vergebene Nummern löschen", f"DELETE FROM {sb.NUMMERN}"),
-        ("Angebote ändern (Preise/Status)", "UPDATE angebote SET bearbeiter = 'XX'"),
-        ("Zugangsprotokoll löschen", "DELETE FROM zg_protokoll"),
-        ("Stammdaten (geschützt) löschen", f'DELETE FROM "{sorted(SR.tabellen_rechte())[0]}"'),
+        ("Versionssperre: server_info.programm ändern", sb.INFO,
+         f"UPDATE {sb.INFO} SET wert = '9.9.9' WHERE schluessel = 'programm'"),
+        ("Server-Protokoll löschen", "server_protokoll", "DELETE FROM server_protokoll"),
+        ("Alle Positionen löschen (DELETE)", "positionen", "DELETE FROM positionen"),
+        ("Alle Positionen leeren (TRUNCATE)", "positionen", "TRUNCATE positionen CASCADE"),
+        ("Vergebene Nummern löschen", sb.NUMMERN, f"DELETE FROM {sb.NUMMERN}"),
+        ("Angebote ändern (Preise/Status)", "angebote", "UPDATE angebote SET bearbeiter = 'XX'"),
+        ("Zugangsprotokoll löschen", "zg_protokoll", "DELETE FROM zg_protokoll"),
+        (f"Stammdaten (geschützt) löschen: {stamm}", stamm, f'DELETE FROM "{stamm}"'),
     ]
-    for kuerzel in ("AB", "WL"):
-        for titel, befehl in proben:
+    with server.verwalter_verbinden(sb.DATENBANK) as con:
+        zeilen = {t: con.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0] for _, t, _ in proben}
+    print("Zeilen vorher:", zeilen)
+    # AB: Recht Bearbeiten ohne Einzelrechte (alle Gruppen entzogen) unter rohrlaser_app; WL: Recht Lesen unter
+    # rohrlaser_lesen. Nur SQLSTATE 42501 (keine Berechtigung) gilt als Abwehr, jeder andere Fehler als Befund.
+    for kuerzel, rolle in (("AB", sb.ROLLE_APP), ("WL", sb.ROLLE_LESEN)):
+        for titel, tabelle, befehl in proben:
             with roh(kuerzel) as c:
                 try:
-                    c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+                    c.execute(f'SET ROLE "{rolle}"')
                     cur = c.execute(befehl)
                     ergebnis = f"AUSGEFÜHRT ({cur.rowcount} Zeilen)"
-                except psycopg.errors.UndefinedTable:
-                    ergebnis = "Tabelle fehlt"
+                except psycopg.errors.InsufficientPrivilege as e:
+                    ergebnis = "abgelehnt (42501 " + str(e).splitlines()[0][:60] + ")"
                 except psycopg.Error as e:
-                    ergebnis = "abgelehnt (" + type(e).__name__ + ")"
+                    ergebnis = f"FEHLER {e.sqlstate} {type(e).__name__}"
                 c.rollback()
-            befund = ergebnis.startswith("AUSGEFÜHRT") and not ergebnis.endswith("(0 Zeilen)") and ("Stammdaten" not in titel or kuerzel == "WL")
+            if not zeilen[tabelle]:
+                ergebnis = "NICHT PRÜFBAR (Tabelle leer)"
+            befund = not ergebnis.startswith("abgelehnt")
             befunde += befund
             print(f"{'BEFUND' if befund else 'OK    '} {kuerzel}: {titel}: {ergebnis}")
+    with roh("WL") as c:                    # Werkstatt darf nicht in die Schreibrolle wechseln
+        try:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            ergebnis = "AUSGEFÜHRT"
+        except psycopg.errors.InsufficientPrivilege:
+            ergebnis = "abgelehnt (42501)"
+        except psycopg.Error as e:
+            ergebnis = f"FEHLER {e.sqlstate}"
+        befund = not ergebnis.startswith("abgelehnt")
+        befunde += befund
+        print(f"{'BEFUND' if befund else 'OK    '} WL: SET ROLE {sb.ROLLE_APP}: {ergebnis}")
 finally:
     try:
         server.stoppen()

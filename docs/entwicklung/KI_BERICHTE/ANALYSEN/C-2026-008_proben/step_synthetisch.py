@@ -1,6 +1,7 @@
 """C-2026-008 Probe C1: synthetische STEP-Grenzfälle (keine Kundendaten). RE 60x40x3 L=1000 mit Bohrung Ø10 und 45°-
 Gehrung an Ende B, geschrieben als AP203/AP214/AP242 in mm, inch und m; dazu zwei Körper in einer Datei, leere Datei,
-Datei ohne Körper. Danach STEP-Messung wie im Programm (step_messen.py) und Vergleich der Messwerte."""
+Datei ohne Körper. Danach STEP-Messung mit den Vorgaben des Programms (Abwicklungskern an, Enden aus der
+Geometrie) und Vergleich der Messwerte. Aufruf: python step_synthetisch.py <Zielordner> <programm/step_messung/step_messen.py>"""
 import sys, subprocess, csv
 from pathlib import Path
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
@@ -22,10 +23,12 @@ def rohr(laenge=1000.0, gehrung=True):
     loch = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(300, 0, -30), gp_Dir(0, 0, 1)), 5.0, 60).Shape()
     s = BRepAlgoAPI_Cut(s, loch).Shape()
     if gehrung:   # 45°-Schnitt an Ende B: Keil abziehen
-        keil = BRepPrimAPI_MakeBox(gp_Pnt(0, -100, -100), 200, 200, 200).Shape()
-        t = gp_Trsf(); t.SetRotation(gp_Ax2(gp_Pnt(laenge, 0, 0), gp_Dir(0, 0, 1)).Axis(), 0.7853981633974483)
+        # Halbraum hinter dem Rohrende, um die Z-Achse durch (laenge, 0, 0) um 45° gedreht (Copilot-Review #857:
+        # der Keil lag vorher neben dem Rohr und schnitt nicht)
+        # Drehpunkt (laenge − 30, 0): die Schnittebene geht durch (laenge, −30) und (laenge − 60, +30) = volle Gehrung
+        keil = BRepPrimAPI_MakeBox(gp_Pnt(laenge - 30, -200, -200), 400, 400, 400).Shape()
+        t = gp_Trsf(); t.SetRotation(gp_Ax2(gp_Pnt(laenge - 30, 0, 0), gp_Dir(0, 0, 1)).Axis(), 0.7853981633974483)
         keil = BRepBuilderAPI_Transform(keil, t).Shape()
-        t2 = gp_Trsf(); t2.SetTranslation(gp_Vec(-30, 0, 0)); keil = BRepBuilderAPI_Transform(keil, t2).Shape()
         s = BRepAlgoAPI_Cut(s, keil).Shape()
     return s
 
@@ -48,7 +51,9 @@ schreiben(c, ZIEL / "zwei_koerper.step"); faelle["zwei_koerper.step"] = "2 Körp
 
 aus = ZIEL / "messwerte.txt"
 liste = ZIEL / "liste.txt"; liste.write_text("\n".join(str(ZIEL / n) for n in faelle), encoding="utf-8")
-r = subprocess.run([sys.executable, str(MESSEN), "--ausgabe", str(aus), "--json", str(ZIEL / "erg.json"), "--zeitlimit", "120", "--prozesse", "4", "--liste", str(liste)], capture_output=True, text=True, timeout=1800)
+r = subprocess.run([sys.executable, str(MESSEN), "--ausgabe", str(aus), "--json", str(ZIEL / "erg.json"), "--zeitlimit", "120", "--prozesse", "4", "--liste", str(liste),
+                    # Vorgaben des Programms (step_einstellungen.mess_argumente, Copilot-Review #857)
+                    "--abwicklungskern", "an", "--enden", "geometrie"], capture_output=True, text=True, timeout=1800)
 print("rc", r.returncode, r.stderr[-800:])
 zeilen = list(csv.DictReader(open(aus, encoding="utf-8"), delimiter="\t"))
 spalten = ["datei", "koerper", "profil", "laenge", "schneidweg", "einstiche", "einheit", "fehler", "hinweis", "art", "ende_b", "gehrung_b"]

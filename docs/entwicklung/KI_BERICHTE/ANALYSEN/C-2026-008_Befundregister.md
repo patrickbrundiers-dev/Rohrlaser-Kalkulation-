@@ -12,8 +12,9 @@ Prioritäten: P0 sofort (Datenverlust/falsche Preise ohne Hinweis im Normalfall)
 P2 geplant, P3 bei Gelegenheit.
 
 Bereits behobene Befunde aus A-2026-008 (SYS-001…024), A-2026-009 (A9-01…16) und A-2026-010 werden **nicht** erneut
-als offen gemeldet. Nachgeprüft: SYS-001 (Mitarbeiterrechte am Server) mit gefüllten Tabellen 0 Befunde, SYS-005
-(Netzschutz) wirksam, E-1 (doppelte Angebotsnummern) bei 25 Benutzern 0 Doppelte.
+als offen gemeldet. Nachgeprüft: SYS-001 (Mitarbeiterrechte am Server) für die Systemtabellen behoben, für
+Positionen/Angebote **nicht** (C8-17, nach Korrektur der Probe auf Copilot-Review); SYS-005 (Netzschutz) wirksam;
+E-1 (doppelte Angebotsnummern) bei 25 Benutzern 0 Doppelte.
 
 ## Übersicht
 
@@ -34,10 +35,12 @@ als offen gemeldet. Nachgeprüft: SYS-001 (Mitarbeiterrechte am Server) mit gef�
 | C8-13 | P3 | fehlender Test | Nesting/Staffeln | `optimierung.pruefe` und Staffel-Gegenprobe nutzen denselben Rechenkern | – |
 | C8-14 | P3 | reproduziert (lokal) | Tests | `test_blech_zeichnen.py` hängt an Pixelmaßstab (57 statt 55 mm) | – |
 | C8-15 | P3 | begründeter Verdacht | Tests | Instabil unter Parallellast: `test_satz3d.py` (rc −11), `test_rl_auslastung.py` | – |
+| C8-17 | P2 | reproduziert | Server-Rechte | Rest von SYS-001: Login „Bearbeiten“ ohne Einzelrechte löscht per direkter SQL alle Positionen (auch TRUNCATE) und ändert alle Angebote | A-2026-008 SYS-001 (3) |
 | C8-16 | P3 | Verbesserung | Messung/Doku | Rechen-Baseline „Staffeln“ nach C-2026-005 nicht mehr bitgleich vergleichbar; Container-Pakete für GL-Tests undokumentiert | – |
 
 Kein P0. Keine Hinweise auf falsche Kalkulationsformeln im Normalfall: Kostenerhaltung (40 Fälle), Nesting
-(2.000 Zufallsfälle, 221.671 Teile) und STEP-Messwerte (Formate × Einheiten) ohne Befund.
+(2.000 Zufallsfälle, 221.671 Teile) und STEP-Messwerte (3 Formate × 3 Einheiten, mit 45°-Gehrung und Bohrung,
+Programmvorgaben) ohne Befund.
 
 ---
 
@@ -124,8 +127,10 @@ Kein P0. Keine Hinweise auf falsche Kalkulationsformeln im Normalfall: Kostenerh
 - **Beschreibung:** Eine gültige STEP ohne Körper sowie beschädigte Dateien (Bytes gekippt, Zahlen unsinnig, Zeilen
   entfernt) liefern rc 0, 0 Körper, Einheit „unbekannt“ und **keinen** Fehlertext. Leere Datei liefert korrekt einen
   Fehlertext.
-- **Schritte:** `C-2026-008_proben/step_synthetisch.py`; `werkzeuge`-Robustheitsprobe auf T04/T07 (Varianten
-  bytes_kippen, zahlen_unsinn, zeilen_weg). Das Robustheitswerkzeug wertet diese Fälle als „OK“.
+- **Schritte:** `C-2026-008_proben/step_synthetisch.py` (nach Copilot-Review mit den Programmvorgaben
+  `--abwicklungskern an --enden geometrie` wiederholt: Datei ohne Körper weiter rc 0 ohne Fehlertext);
+  Robustheitsprobe auf T04/T07 (Varianten bytes_kippen, zahlen_unsinn, zeilen_weg, ohne Programmvorgaben gemessen).
+  Das Robustheitswerkzeug wertet diese Fälle als „OK“.
 - **Soll:** 0 Körper → Fehler bzw. klarer Hinweis „Datei enthält keine Volumenkörper“.
 - **Auswirkungen:** Im Programm ungeprüft (begründeter Verdacht): Anwender sieht evtl. nur „0 Teile“ ohne Grund.
   Kein falscher Preis, da keine Position entsteht.
@@ -215,11 +220,38 @@ Kein P0. Keine Hinweise auf falsche Kalkulationsformeln im Normalfall: Kostenerh
 
 ## C8-12 · P3 · fehlender Test – A-2026-008-Proben liefern Scheinbefunde / sind veraltet
 
-- **Belege:** `probe_serverrechte` (in #799) meldet 4 Befunde nur, weil die Tabellen leer sind (Zeilen-Trigger feuern
-  nie); mit gefüllten Tabellen (`C-2026-008_proben/probe_serverrechte_gefuellt.py`) 0 Befunde. `probe_netzschutz`
-  bricht ab, weil `ziel_pruefen` nicht auflösbare Namen jetzt ablehnt (SYS-005 behoben).
+- **Belege:** `probe_serverrechte` (in #799) testet die Systemtabellen leer (Zeilen-Trigger feuern nie) und wertet
+  jeden PostgreSQL-Fehler als Abwehr. Meine erste Fassung von `probe_serverrechte_gefuellt.py` hatte dieselben
+  Schwächen (Copilot-Review #857: Position wurde nicht angelegt, WL scheiterte schon am Rollenwechsel, jeder Fehler
+  galt als Abwehr, AB-Stammdaten-Ausnahme) und meldete deshalb fälschlich 0 Befunde. Korrigierte Fassung: Angebot und
+  Position über das Programm angelegt, Zeilen vorher gezählt, WL unter `rohrlaser_lesen`, nur SQLSTATE 42501 gilt als
+  Abwehr → 3 Befunde (C8-17). `probe_netzschutz` bricht ab, weil `ziel_pruefen` nicht auflösbare Namen jetzt ablehnt
+  (SYS-005 behoben).
 - **Korrektur:** Proben aktualisieren (vorher füllen; neues Verhalten erwarten) und als Abnahmeprüfung behalten.
 - **Überschneidung:** PR #799 (Doku-Entwurf, fremder Zweig – nicht geändert).
+
+## C8-17 · P2 · reproduziert – Rest von SYS-001: Positionen und Angebote per direkter SQL
+
+- **Datei/Zeile:** `programm/rohrlaser/server_rechte.py` (`SYSTEM_TABELLEN` Zeile 32: nur `server_info`,
+  `server_nummern`, `server_protokoll`, `zg_protokoll`; `angebote` nur gegen DELETE/TRUNCATE mit Recht
+  `angebot.loeschen`).
+- **Beschreibung:** Ein Mitarbeiter mit Recht „Bearbeiten“ ohne Einzelrechte kann mit eigener Verbindung am Programm
+  vorbei (`SET ROLE rohrlaser_app`) `DELETE FROM positionen` (1 von 1 Zeile), `TRUNCATE positionen CASCADE` und
+  `UPDATE angebote SET …` (1 von 1) ausführen. Systemtabellen, Protokolle, Nummern und Stammdaten lehnt der Server
+  richtig mit 42501 ab; Login „Lesen“ (WL) ist überall abgelehnt, auch der Wechsel in die Schreibrolle.
+- **Ursache:** A-2026-008 SYS-001 Korrekturpunkt (3) „Löschen von Positionen nur zusammen mit dem Angebot oder mit
+  Recht“ wurde nicht umgesetzt; Paket A schützte nur die Systemtabellen.
+- **Voraussetzungen:** Serverbetrieb, gültiger Mitarbeiter-Login, absichtliches Handeln mit psql o. ä.
+- **Schritte:** `python3 C-2026-008_proben/probe_serverrechte_gefuellt.py <Repo>` (eigener Wegwerf-Server, alles
+  zurückgerollt).
+- **Soll:** Massenlöschen/Leeren von Positionen und Ändern fremder Angebote nur mit Recht oder über das Programm.
+- **Auswirkungen:** Datenverlust ohne Spur möglich (nur absichtlich, nicht im Normalbetrieb). Das normale Bearbeiten
+  braucht Schreibrecht auf Positionen; eine vollständige Lösung ist daher Architektur (Schreiben nur über
+  Serverfunktionen) – nicht im Rahmen eines kleinen Pakets.
+- **Fehlende Tests:** die korrigierte Probe als Test in `test_server_audit_2911`.
+- **Korrektur (Vorschlag):** kleiner Schritt: TRUNCATE auf `positionen` wie bei `angebote` nur mit Recht; Statement-
+  Trigger gegen DELETE ohne WHERE auf Angebot. Größerer Schritt nur nach Konzept und Freigabe.
+- **Risiko:** hoch (Sicherheit/Server = Hochrisiko, Einzel-Freigabe). **Abnahme:** Probe 0 Befunde; alle Server-Tests grün.
 
 ## C8-13 · P3 · fehlender Test – Prüfungen nicht unabhängig
 

@@ -28,7 +28,7 @@ Volle Liste der Suite: [testlauf_alle.md](../../../system-audit/messung_2026-12-
 | F Angebote/Alternativen/Staffeln | `test_alternativen_*`, Staffel-Tests | Leser-Prüfung aller 8 `mit_alternativen`-Aufrufer, Code `stufe_speichern` | ja | C8-07 latent, C8-08 | Zwei-Platz-Bearbeitung derselben Stufe (Test fehlt) | Mehrplatz am Server |
 | G Fracht/Packplan | Fracht-/Packtests | keine | nur Suite | grün | eigene Gegenprobe; echte Frachtpreise | Patricks Frachtdaten (P3/P4 offen) |
 | H Datenbank/Mehrplatz | DB-Tests, Lasttest | `last_messung` 1/5/10/25, Abgleich 1/5/10/25 | ja | 0 Fehler, 0 Doppelte; C8-06, C8-09 | Serverbetrieb unter Last | mehrere echte PCs am Server |
-| I Server/Netz | Server-Tests, Netzschutz | `probe_serverrechte_gefuellt.py`; Lesen aller Netzwege | ja | SYS-001 behoben (0 Befunde); C8-12 | Notbetrieb-Umschaltung real | Server-PC, Firewall, TLS |
+| I Server/Netz | Server-Tests, Netzschutz | `probe_serverrechte_gefuellt.py` (korrigiert nach Review); Lesen aller Netzwege | ja | Systemtabellen geschützt; 3 Befunde Positionen/Angebote (C8-17); C8-12 | Notbetrieb-Umschaltung real | Server-PC, Firewall, TLS |
 | J Update/Lizenz/Installer | `test_update_signatur` (Schlüsselliste nicht leer), Update-Tests | Code gelesen (Signatur, Hash, Größe, ZIP-Bombe) | Lesen + Suite | keine Lücke gefunden | Austausch auf Windows, Installer, Lizenz am Gerät | Windows-Abnahme A1–A6 |
 | K Oberfläche | Qt-Tests offscreen, Rundgänge | keine | Suite | grün außer C8-14 | echte Bildschirme/DPI | Sichtprüfung am PC |
 | L PDF/CSV/Mail | `test_csv_export`, PDF-Tests | `kanal_vergleich.py` (6 Optionen × Satzzeile) | ja | Standard 0 Abweichung; C8-01, C8-02 | Outlook-Versand | Outlook-Echttest |
