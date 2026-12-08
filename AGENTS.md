@@ -45,8 +45,10 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
   zählt hoch: **direkt vor dem Merge `main` holen, dann main + 1** (nie ein Rückschritt, nie dieselbe Nummer
   zweimal). Neue Version oben in `programm/rohrlaser/neuerungen.py` eintragen (`tests/test_anleitung.py` prüft das).
 - Reine Doku- oder Workflow-Änderungen brauchen keine neue Version.
-- Datenbankschema: `SCHEMA_VERSION` in `programm/rohrlaser/datenbank.py` (und `SCHEMA` in `zugang_daten.py`)
-  genauso eindeutig hochzählen; Hebung in `datenbank.py`, vorhandene Daten bleiben erhalten.
+- Datenbankschema: `SCHEMA_VERSION` in `programm/rohrlaser/datenbank.py` genauso eindeutig hochzählen; Hebung in
+  `datenbank.py`, vorhandene Daten bleiben erhalten. `SCHEMA` in `zugang_daten.py` **nicht** mitzählen: es ist die
+  feste Schema-Version, ab der die Zugangsdaten-Migration einmal läuft (`datenbank.py`:
+  `if version < zugang_daten.SCHEMA`); hochgezählt liefe sie erneut (C-2026-008, C8-11).
 - 1.0.0 wird ein bewusster Meilenstein, nicht automatisch erreicht (Entscheidung E-03).
 
 ## 3. Tests und Prüfungen
