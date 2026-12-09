@@ -14701,6 +14701,9 @@ def kapitel_einstellungen(i):
         ["Ablage", "Zweiter Sicherungsordner", "zusätzliche Sicherung beim Beenden und mit <i>Datensicherung "
                                                "erstellen</i>, z. B. Netzlaufwerk, OneDrive oder USB-Stick; leer = "
                                                "keiner ([[datensicherung]])"],
+        ["Ablage", "Sicherungen behalten: so viele je Ordner (0 = gestaffelt: 7 Tage, 4 Wochen, 12 Monate)",
+         "Vorgabe 0 = gestaffelt; z. B. 3 = nur die letzten 3 laufenden und je Art geschützten Sicherungen, nur "
+         "dieser Arbeitsplatz ([[datensicherung]])"],
         ["Ablage", "Archiv: archivierbar ab Alter in Jahren", "Vorgabe 2; <i>Datei → Alte Angebote "
                                                                       "archivieren …</i> verschiebt Angebote aus "
                                                                       "diesen Jahren ins Archiv ([[archiv]])"],
