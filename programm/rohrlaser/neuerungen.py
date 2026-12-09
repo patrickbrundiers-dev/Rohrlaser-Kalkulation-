@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.685", "<b>Kalkulation: Alternativen nie im Materialanteil</b> (C-2026-008): Die Stangenkosten werden nur "
+                "auf kalkulierte Positionen verteilt; eine Alternativposition kann den Materialanteil der "
+                "Hauptpositionen nicht mehr verändern, auch wenn ein künftiger Programmteil sie mitgibt. Heutige "
+                "Angebote rechnen bitgleich wie bisher [[alternativen]]",
+     "Kalkulation: Alternativen nie im Materialanteil (Absicherung, Preise unverändert)"],
     ["0.9.682", "<b>Satz mit ungleicher Anzahl Sätze im Angebot einzeln</b> (C-2026-008): Ergeben die Positionen eines "
                 "Satzes verschiedene Anzahlen Sätze (z. B. 4 und 12), zeigt das Angebot ihre Teile einzeln mit "
                 "Stückpreis statt Satzpreis × größte Anzahl. Vorher war die Angebotssumme dann höher als der "
