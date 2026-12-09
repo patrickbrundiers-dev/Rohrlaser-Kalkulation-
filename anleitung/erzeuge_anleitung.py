@@ -7736,6 +7736,10 @@ def kapitel_optimieren(i):
             "Seitenwände nur teilweise wegnimmt (z. B. Trapez), bleibt eine Sonderkontur genau wie in der STEP. Knickwinkel aus der Breite des V, Schenkel so, dass die Knicke an den gezeichneten Stellen "
             "liegen; die gestreckte Länge bleibt wie gezeichnet. Bearbeiten danach im Schneidweg-Rechner "
             "([[knickrahmen]]).",
+            "<b>Stoß mitten in einer Seite</b> (seit 0.9.684): Treffen sich die Rohrenden nicht an einer Ecke, "
+            "sondern mitten in einem Schenkel (auch mit sehr kleinem Spalt, z. B. 0,02 mm in einem Blechmodell), "
+            "gilt der Rahmen als offen: der Schenkel mit dem Stoß wird erster und letzter Schenkel, die Enden "
+            "am Stoß bleiben wie in der STEP (gerade oder mit Schlitz bzw. Ausklinkung). Der Hinweis nennt den Spalt.",
             "<b>Nicht erkannt</b> werden ein räumlicher Rahmen, unterschiedliche Eckwinkel oder Ecken mit Spalt; sie "
             "bleiben ein normales Teil (meist <i>nicht messbar</i>).",
             "Die 3D-Ansicht zeigt den Körper gefaltet, wie er in der Datei steht.")

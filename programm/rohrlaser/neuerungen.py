@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.684", "<b>Knickrahmen mit Stoß mitten im Schenkel</b> (Supportpaket 09.12., Türrahmen CI170114): Treffen "
+                "sich die Rohrenden mitten in einer Seite (Spalt 1 mm oder nur 0,02 mm im Blechmodell), wird der "
+                "Rahmen jetzt offen mit den beiden halben Schenkeln übernommen (z. B. 500 / 1338 / 1000 / 1338 / 500, "
+                "vier Knicke). Bisher wurde daraus ein endloser Ring mit Stoß in der Ecke, oder eine halbe Seite "
+                "fehlte. Ein Schlitz im Rohrende am Stoß steht wie in der STEP auf dem gestreckten Rohr "
+                "[[knickrahmen_koerper]]",
+     "Knickrahmen: Stoß mitten im Schenkel wie in der STEP"],
     ["0.9.683", "<b>Supportpaket 09.12.</b>: Ein Knickrahmen, der als Blechmodell mit vielen Flächen gezeichnet ist "
                 "(Türrahmen aus Inventor, 410 ebene Flächen), wird wieder als Knickrahmen erkannt statt als "
                 "„Blech gekantet“ [[offene_rohre]]. Festplatte voll: Abgleich mit Klartext statt Fehler alle 30 "
