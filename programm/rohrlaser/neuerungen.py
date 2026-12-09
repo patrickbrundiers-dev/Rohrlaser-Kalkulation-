@@ -21,12 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.688", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
+    ["0.9.689", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
                 "Angebotsnummer sucht die Datenbank die höchste vergebene Nummer selbst, statt alle Nummern ins "
                 "Programm zu laden, und das Programm sucht sie nur noch einmal statt zweimal. Bei 25 gleichzeitigen "
                 "Benutzern und 10.000 Angeboten dauert <i>Neu</i> im Median rund ein Fünftel weniger. Die Nummern "
                 "bleiben dieselben: fortlaufend, keine doppelt, eine gelöschte nie wieder",
      "Neues Angebot: Nummernvergabe schneller bei vielen gleichzeitigen Benutzern"],
+    ["0.9.683", "<b>Supportpaket 09.12.</b>: Ein Knickrahmen, der als Blechmodell mit vielen Flächen gezeichnet ist "
+                "(Türrahmen aus Inventor, 410 ebene Flächen), wird wieder als Knickrahmen erkannt statt als "
+                "„Blech gekantet“ [[offene_rohre]]. Festplatte voll: Abgleich mit Klartext statt Fehler alle 30 "
+                "Sekunden, Hinweis bei jedem Start unter 1 GB frei. Neue Einstellung <b>Sicherungen behalten</b> "
+                "(z. B. nur die letzten 3) [[datensicherung]]. Rohr-Editor großer Teile schneller (3D und "
+                "Fertigungsprüfung, Ergebnis gleich)",
+     "Supportpaket: Knickrahmen aus Blechmodell, Festplatte voll, Sicherungen behalten"],
     ["0.9.682", "<b>Satz mit ungleicher Anzahl Sätze im Angebot einzeln</b> (C-2026-008): Ergeben die Positionen eines "
                 "Satzes verschiedene Anzahlen Sätze (z. B. 4 und 12), zeigt das Angebot ihre Teile einzeln mit "
                 "Stückpreis statt Satzpreis × größte Anzahl. Vorher war die Angebotssumme dann höher als der "

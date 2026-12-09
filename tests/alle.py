@@ -66,6 +66,7 @@ TESTS = [
     ("test_support_2411.py", QT),
     ("test_support_0112.py", QT),
     ("test_support_0212.py", QT),
+    ("test_support_0912.py", QT),
     ("test_erkennung_schlitz_naht.py", {}),
     ("test_kerbbiegen.py", {}),
     ("test_abwicklungskern.py", {}),
