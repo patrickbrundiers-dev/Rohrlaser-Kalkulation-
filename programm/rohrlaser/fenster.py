@@ -3164,7 +3164,9 @@ class StartSeite(QWidget):
     def cockpit_laden(self, alle):
         from . import cockpit
         from .ausgabe import euro_text
-        self.pipeline_werte = cockpit.pipeline(alle)
+        from .staffel_einzelangebot import ein_vorgang       # Haupt- und Einzelangebote der Stufen: ein Vorgang
+        vorgaenge = ein_vorgang(alle)           # Pipeline und Kennzahlen; die Wiedervorlage bleibt je Angebot
+        self.pipeline_werte = cockpit.pipeline(vorgaenge)
         teile = [f"<a href='{v}'>{v}</a>: <b>{n}</b>" + (f" · {euro_text(summe)} €" if summe else "")
                  for v, n, summe in self.pipeline_werte]
         self.pipeline.setText("<b>Eigene Angebote</b><br>" + "<br>".join(teile))
@@ -3199,8 +3201,8 @@ class StartSeite(QWidget):
         self.wv_titel.setVisible(nachfassen)
         self.wiedervorlage.setVisible(bool(n) and nachfassen)
         self.wv_knoepfe.setVisible(bool(n) and nachfassen)
-        self.kacheln.setzen(self.pipeline_werte, cockpit.kennzahlen(alle), sum(1 for w in self.wiedervorlagen
-                                                                                if w.rest <= 0), euro_text)
+        self.kacheln.setzen(self.pipeline_werte, cockpit.kennzahlen(vorgaenge), sum(1 for w in self.wiedervorlagen
+                                                                                     if w.rest <= 0), euro_text)
         self.kacheln.kacheln["wiedervorlage"].setVisible(nachfassen)
         self.auftraege_laden()
         self.notizen_laden()
@@ -3211,7 +3213,7 @@ class StartSeite(QWidget):
         admin = bool(getattr(self.f, "bereich", None) and self.f.bereich.admin)
         self.kennzahlen.setVisible(admin)
         if admin:
-            k = cockpit.kennzahlen(alle)
+            k = cockpit.kennzahlen(vorgaenge)
             quote = f"{k['trefferquote'] * 100:.0f} %" if k["trefferquote"] is not None else "–"
             schnitt = f"{euro_text(k['durchschnitt'])} €" if k["durchschnitt"] is not None else "–"
             self.kennzahlen.setText(
@@ -4453,6 +4455,9 @@ class Hauptfenster(QMainWindow):
         from . import systempruefung
         try:
             if not systempruefung.start_pruefung_noetig(self.db, VERSION):
+                frei = systempruefung.platz_knapp(self.db.pfad.parent)   # Speicherplatz bei jedem Start (09.12.2026)
+                if frei is not None:
+                    self.meldung(systempruefung.platz_text(frei), fehler=True)
                 return None
             zeilen = systempruefung.pruefen(self.db.pfad.parent)
         except sqlite3.ProgrammingError:        # Fenster schon geschlossen (Tests)
@@ -5265,6 +5270,11 @@ class Hauptfenster(QMainWindow):
         """„Angebot in Auftrag übernehmen“ (Angebotsliste, nach „Beauftragt“): Zusammenfassung, dann Auftrag."""
         from . import auftraege_seite
         if not self.auftraege_an() or not angebot_ids:
+            return None
+        from .staffel_einzelangebot import auftrag_konflikt     # nur eine Stufe je Auftrag (C-2026-005 P6-D)
+        konflikt = auftrag_konflikt(self.db, angebot_ids)
+        if konflikt:
+            self.meldung(konflikt, fehler=True)
             return None
         uid = auftraege_seite.uebernehmen_mit_dialog(self, angebot_ids, dialog, hinweis=hinweis)
         if uid:

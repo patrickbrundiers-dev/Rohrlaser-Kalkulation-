@@ -54,7 +54,7 @@ def daten(db):
     """Positionen der letzten Angebote mit Kundennummer und Angebots-ID (ohne Baugruppen)."""
     from .angebot import ist_baugruppe
     sql = ("SELECT p.*, a.kundennr AS _kundennr FROM positionen p JOIN angebote a ON a.id = p.angebot_id "
-           "WHERE COALESCE(a.ersetzt_durch, '') = '' ORDER BY p.id DESC LIMIT ?")
+           "WHERE COALESCE(a.ersetzt_durch, '') = '' AND p.alt_kennung IS NULL ORDER BY p.id DESC LIMIT ?")
     return [z for z in (dict(r) for r in db.con.execute(sql, (MAX_POS,))) if not ist_baugruppe(z)]
 
 

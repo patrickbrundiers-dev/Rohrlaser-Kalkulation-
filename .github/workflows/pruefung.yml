@@ -56,7 +56,7 @@ jobs:
           fi
 
   postgres:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}   # C-2026-006 P4: eigener Runner nur im privaten Repo
     if: github.event_name != 'pull_request'      # nur wöchentlich und von Hand (C-2026-006 P1)
     timeout-minutes: 90
     steps:
@@ -87,7 +87,7 @@ jobs:
           retention-days: 30
 
   abdeckung:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}   # C-2026-006 P4: eigener Runner nur im privaten Repo
     if: github.event_name != 'pull_request'
     timeout-minutes: 120
     permissions:

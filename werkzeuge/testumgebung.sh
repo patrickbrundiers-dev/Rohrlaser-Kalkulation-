@@ -22,7 +22,9 @@ VENV="${RL_VENV:-/opt/rl-venv}"
 PY="${RL_PYTHON:-python3.12}"
 export ROHRLASER_PG_BIN="${ROHRLASER_PG_BIN:-/usr/lib/postgresql/16/bin}"
 # wie paket.yml (Jobs teil/pruefen), ohne Tesseract/Xvfb: die braucht nur ein Teil der Tests
-APT_PAKETE=(libegl1 libxkbcommon0 libgl1 libfontconfig1 poppler-utils postgresql-16)
+# xvfb, Mesa und libxcb-*: OpenGL-Teile von test_ansicht_gl/test_schnittkoerper (Qt-Plattform xcb), wie in der CI
+APT_PAKETE=(libegl1 libxkbcommon0 libgl1 libfontconfig1 poppler-utils postgresql-16 xvfb libgl1-mesa-dri libglx-mesa0
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxkbcommon-x11-0)
 MODULE=(olefile PySide6 reportlab psycopg cryptography pypdfium2 OCP)
 
 fehlt_apt() {

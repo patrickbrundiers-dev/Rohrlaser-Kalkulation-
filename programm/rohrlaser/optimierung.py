@@ -36,6 +36,7 @@ import hashlib
 import itertools
 import math
 import threading
+from array import array
 from dataclasses import dataclass, field, replace
 
 from . import normprofile, ovalprofile, rp_profile
@@ -1376,9 +1377,11 @@ class SimplexVerlauf:
 
 def _simplex_schritt(tab, z, m, r, e, zeile, nz):
     """Pivotschritt: Zeile r wird zeile (schon durch das Pivotelement geteilt), alle anderen Zeilen und die
-    Zielzeile verlieren f × zeile; nur die Spalten nz (zeile dort nicht 0) ändern sich (x − f·0 = x)."""
-    tab[r] = list(zeile)
+    Zielzeile verlieren f × zeile; nur die Spalten nz (zeile dort nicht 0) ändern sich (x − f·0 = x).
+    tv/zv sind dieselben Zeilen, übersetzt als Speicheransicht (optimierung.pxd); erst nach extend festlegen."""
+    tab[r] = zeile[:]
     lz = len(zeile)
+    zv = zeile
     for i in range(m):
         if i != r:
             ti = tab[i]
@@ -1386,11 +1389,56 @@ def _simplex_schritt(tab, z, m, r, e, zeile, nz):
             if abs(f) > 1e-12:
                 if len(ti) < lz:
                     ti.extend([0.0] * (lz - len(ti)))
+                tv = ti
                 for j in nz:
-                    ti[j] = ti[j] - f * zeile[j]
-    f = z[e]
+                    tv[j] = tv[j] - f * zv[j]
+    _abziehen(z, z[e], zeile, nz)
+
+
+def _abziehen(ziel, f, zeile, nz):
+    """ziel[j] = ziel[j] − f × zeile[j] für die Spalten j in nz (ziel mindestens so lang wie zeile)."""
+    tv = ziel
+    zv = zeile
     for j in nz:
-        z[j] = z[j] - f * zeile[j]
+        tv[j] = tv[j] - f * zv[j]
+
+
+def _simplex_spalte(z, bis):
+    """Eintretende Spalte nach Bland: die erste mit negativem Wert in der Zielzeile (1 … bis − 1), sonst −1."""
+    zv = z
+    for j in range(1, bis):
+        if zv[j] < -1e-9:
+            return j
+    return -1
+
+
+def _simplex_zeile(tab, m, e, basis):
+    """Quotiententest für Spalte e: (Pivotzeile, kleinster Quotient), bei Gleichstand die Zeile mit der kleineren
+    Basisvariable (Bland); (−1, 0,0), wenn keine Zeile in Frage kommt."""
+    r, best = -1, 0.0
+    for i in range(m):
+        ti = tab[i]
+        v = ti[e] if e < len(ti) else 0.0
+        if v > 1e-9:
+            x = ti[0]
+            q = x / v
+            if r < 0 or q < best - 1e-12 or (abs(q - best) <= 1e-12 and basis[i] < basis[r]):
+                r, best = i, q
+    return r, best
+
+
+def _simplex_pivotzeile(tr, e):
+    """Pivotzeile durch das Pivotelement geteilt und ihre Spalten ungleich 0: (zeile, nz)."""
+    p = tr[e]
+    zeile = tr[:]
+    zv = zeile
+    nz = []
+    for j in range(len(zeile)):
+        y = zv[j] / p
+        zv[j] = y
+        if y != 0.0:
+            nz.append(j)
+    return zeile, nz
 
 
 def simplex_max(c, a, b, verlauf=None):
@@ -1404,9 +1452,9 @@ def simplex_max(c, a, b, verlauf=None):
     if verlauf is not None and verlauf.a is not None and m == len(verlauf.a) + 1 and verlauf.c == c \
             and verlauf.b == b[:-1] and a[:-1] == verlauf.a:
         start = _simplex_fortsetzen(verlauf, a[-1], b[-1], n, m)
-    if start is None:
-        tab = [[b[i]] + list(a[i]) + [0.0] * i + [1.0] for i in range(m)]
-        z = [0.0] + [-x for x in c] + [0.0] * m
+    if start is None:       # Zeilen als array("d"): dieselben Zahlen wie float, aber ohne Einzelobjekte
+        tab = [array("d", [b[i]] + list(a[i]) + [0.0] * i + [1.0]) for i in range(m)]
+        z = array("d", [0.0] + [-x for x in c] + [0.0] * m)
         basis = [n + i for i in range(m)]
         schritt, staende, schritte = 0, {}, []
     else:
@@ -1416,28 +1464,15 @@ def simplex_max(c, a, b, verlauf=None):
     merken = verlauf is not None
     while schritt < grenze:
         if merken and schritt % SIMPLEX_STAND_ALLE == 0 and schritt not in staende:
-            staende[schritt] = ([list(t) for t in tab], list(z), list(basis))
-        e = None
-        for j in range(1, n + m + 1):
-            if z[j] < -1e-9:
-                e = j
-                break
-        if e is None:
+            staende[schritt] = ([t[:] for t in tab], z[:], list(basis))
+        e = _simplex_spalte(z, n + m + 1)
+        if e < 0:
             geloest = True
             break
-        r, best = None, None
-        for i in range(m):
-            ti = tab[i]
-            v = ti[e] if e < len(ti) else 0.0
-            if v > 1e-9:
-                q = ti[0] / v
-                if best is None or q < best - 1e-12 or (abs(q - best) <= 1e-12 and basis[i] < basis[r]):
-                    r, best = i, q
-        if r is None:       # unbeschränkt: kommt bei Schnittmustern nicht vor (jeder Typ hat ein Muster)
+        r, best = _simplex_zeile(tab, m, e, basis)
+        if r < 0:           # unbeschränkt: kommt bei Schnittmustern nicht vor (jeder Typ hat ein Muster)
             break
-        p = tab[r][e]
-        zeile = [x / p for x in tab[r]]
-        nz = [j for j, y in enumerate(zeile) if y != 0.0]
+        zeile, nz = _simplex_pivotzeile(tab[r], e)
         _simplex_schritt(tab, z, m, r, e, zeile, nz)
         if merken:
             schritte.append((e, r, best, zeile, nz))
@@ -1451,7 +1486,7 @@ def simplex_max(c, a, b, verlauf=None):
     for i, bi in enumerate(basis):
         if bi < n:
             y[bi] = tab[i][0]
-    return y, z[0], z[1 + n:1 + n + m], geloest
+    return y, z[0], list(z[1 + n:1 + n + m]), geloest
 
 
 def _staende_ausduennen(staende):
@@ -1478,11 +1513,18 @@ def _simplex_basis(v, t, r):
     return basis[r]
 
 
+def _verlaengert(z, breite):
+    """Kopie der Zielzeile z, mit 0,0 auf die Breite breite verlängert."""
+    x = z[:]
+    x.extend([0.0] * (breite - len(x)))
+    return x
+
+
 def _simplex_fortsetzen(v, a_neu, b_neu, n, m):
     """Neue Zeile durch die Schritte des gemerkten Laufs führen, bis sie in einem Schritt Pivotzeile würde (oder der
     Lauf endete). Ergebnis: (Tableau, Zielzeile, Basis, Schritt, Zwischenstände, Schritte) zum Weiterrechnen, oder
     None (von vorn rechnen)."""
-    zeile_neu = [b_neu] + list(a_neu) + [0.0] * (m - 1) + [1.0]
+    zeile_neu = array("d", [b_neu] + list(a_neu) + [0.0] * (m - 1) + [1.0])
     b_basis = n + m - 1
     breite = 1 + n + m
     staende = {}
@@ -1490,7 +1532,7 @@ def _simplex_fortsetzen(v, a_neu, b_neu, n, m):
     for s, (e, r, best, zeile, nz) in enumerate(v.schritte):
         if s in v.staende:
             tab_s, z_s, basis_s = v.staende[s]
-            staende[s] = (tab_s + [list(zeile_neu)], z_s + [0.0] * (breite - len(z_s)), basis_s + [b_basis])
+            staende[s] = (tab_s + [zeile_neu[:]], _verlaengert(z_s, breite), basis_s + [b_basis])
         w = zeile_neu[e] if e < len(zeile_neu) else 0.0
         if w > 1e-9:            # Quotiententest wie im Lauf: die neue Zeile ist die letzte, also zuletzt geprüft
             q = zeile_neu[0] / w
@@ -1500,17 +1542,16 @@ def _simplex_fortsetzen(v, a_neu, b_neu, n, m):
         if abs(w) > 1e-12:
             if len(zeile_neu) < len(zeile):
                 zeile_neu.extend([0.0] * (len(zeile) - len(zeile_neu)))
-            for j in nz:
-                zeile_neu[j] = zeile_neu[j] - w * zeile[j]
+            _abziehen(zeile_neu, w, zeile, nz)
     if t == len(v.schritte) and t in v.staende:
         tab_s, z_s, basis_s = v.staende[t]
-        staende[t] = (tab_s + [list(zeile_neu)], z_s + [0.0] * (breite - len(z_s)), basis_s + [b_basis])
+        staende[t] = (tab_s + [zeile_neu[:]], _verlaengert(z_s, breite), basis_s + [b_basis])
     vorher = [s for s in staende if s <= t]
     if not vorher:
         return None
     k = max(vorher)             # letzter gemerkter Stand vor t, dann die bekannten Schritte bis t nachrechnen
     tab_s, z_s, basis_s = staende[k]
-    tab, z, basis = [list(x) for x in tab_s], list(z_s), list(basis_s)
+    tab, z, basis = [x[:] for x in tab_s], z_s[:], list(basis_s)
     for s in range(k, t):
         e, r, best, zeile, nz = v.schritte[s]
         _simplex_schritt(tab, z, m, r, e, zeile, nz)

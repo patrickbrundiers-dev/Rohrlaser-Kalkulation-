@@ -140,13 +140,17 @@ assert not next(z for z in db.zeilen("kunden") if z["kundennr"] == "K-1001")["te
 ok("Signatur: leere Kundenfelder ergänzt, abweichende nur als Hinweis, Rückgängig stellt her")
 
 # ------------------------------------------------------------------ 1a Bestellung
+# Wunschwoche immer in der Zukunft (C-2026-008, C8-04): eine feste „KW 49/2026“ lag ab dem 07.12.2026 in der
+# Vergangenheit, bestellung.termin lieferte dann richtig None und der Test wurde rot.
+_jahr, _kw, _ = (datetime.date.today() + datetime.timedelta(weeks=3)).isocalendar()
 text_b = (f"Betreff: Bestellung zu Ihrem Angebot {nummer}\nSehr geehrte Damen und Herren,\nhiermit bestellen wir "
           "gemäß Angebot:\nPos 10 4711-001 24 Stk\nPos 20 4711-002 60 Stk\nBestell-Nr.: PO-55821\n"
-          "Liefertermin: KW 49/2026\nMfG")
+          f"Liefertermin: KW {_kw}/{_jahr}\nMfG")
 assert bestellung.ist_bestellung(text_b)
 assert not bestellung.ist_bestellung("Betreff: Anfrage\nBitte um ein Angebot für 20 Stk 4711-001")
 er = bestellung.erkennen(db, text_b, "K-1001")
 assert er["angebot"]["id"] == aid and er["bestellnr"] == "PO-55821" and er["termin"], er
+assert er["termin"] > datetime.date.today().isoformat(), er     # Wunschtermin in der Zukunft
 abg = {z["artikel"]: z for z in bestellung.abgleich(db, aid, text_b)}
 assert abg["4711-001"]["status"] == bestellung.OK
 assert abg["4711-002"]["status"] == bestellung.ABWEICHUNG and "Menge 60 statt 55" in abg["4711-002"]["hinweis"]

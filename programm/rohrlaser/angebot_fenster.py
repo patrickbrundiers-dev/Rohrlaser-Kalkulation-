@@ -3,6 +3,7 @@ import contextlib
 import copy
 import datetime
 import functools
+import hashlib
 import json
 import re
 import shutil
@@ -49,7 +50,7 @@ from .angebot_spalten import AUSW_SPALTEN, FEHLER_SPALTEN, KALK_SPALTEN, KOMPAKT
     kompakt_zeilen
 from .leiste import UmbruchLeiste
 from .einstellungen_nav import NurSichtbareSeite
-from . import angebot_check, angebotsordner, nummern as angebotsnummern, optimierung as opt, reihenfolge, schritte, step_ablage, \
+from . import alternativen, angebot_check, angebotsordner, nummern as angebotsnummern, optimierung as opt, reihenfolge, schritte, step_ablage, \
     step_einstellungen, stil, tabellen_eingabe, teile_editor, vorkalk
 from .schritte import Schrittanzeige
 from .stangen_ansicht import UEBERSICHT as STANGEN_UEBERSICHT, StangenSeite
@@ -263,7 +264,30 @@ VORGANG_FILTER = {"Alle Angebote": lambda v, ab, z: True,
                   # Plan Arbeitsabläufe W9: beauftragt, aber noch ohne Ist-Werte (eine Bemerkung allein zählt nicht)
                   "Nachkalkulation offen": lambda v, ab, z: v == "Beauftragt" and not z.get("ist_erfasst"),
                   "Abgelehnt": lambda v, ab, z: v == "Abgelehnt",
-                  "Ersetzt (alte Fassungen)": lambda v, ab, z: v == "Ersetzt"}
+                  "Ersetzt (alte Fassungen)": lambda v, ab, z: v == "Ersetzt",
+                  # C-2026-005 P6-F: Einzelangebote der Stufen (…-S1) ausblenden, sie stehen sonst unter ihrem Angebot
+                  "Ohne Staffel-Einzelangebote": lambda v, ab, z: not z.get("staffel")}
+
+
+def unter_hauptangebot(zeilen):
+    """Einzelangebote der Stufen (…-S1, Zeilen mit 'staffel') direkt unter ihr Hauptangebot stellen, wenn es in
+    der Liste steht (C-2026-005 P6-F), nach Nummer; sonst bleiben sie, wo sie sind. Ohne Einzelangebote: unverändert."""
+    if not any(z.get("staffel") for z in zeilen):
+        return zeilen
+    da = {z.get("nummer") for z in zeilen if not z.get("staffel")}
+    unter = {}
+    for z in zeilen:
+        h = (z.get("staffel") or {}).get("haupt_nummer")
+        if h in da:
+            unter.setdefault(h, []).append(z)
+    out = []
+    for z in zeilen:
+        if (z.get("staffel") or {}).get("haupt_nummer") in da:
+            continue
+        out.append(z)
+        if not z.get("staffel"):
+            out += sorted(unter.get(z.get("nummer"), ()), key=lambda e: str(e.get("nummer") or ""))
+    return out
 
 
 ERSETZT = "Ersetzt"      # alte Fassung (Plan Arbeitsabläufe W10, angebote.ersetzt_durch), kein eigener Vorgang
@@ -346,8 +370,15 @@ class AngeboteListe(Liste):
         return super().headerData(abschnitt, richtung, rolle)
 
     def data(self, index, rolle=Qt.ItemDataRole.DisplayRole):
+        if rolle == Qt.ItemDataRole.DisplayRole and index.isValid() and self.zeilen[index.row()].get("staffel") \
+                and self.spalten[index.column()][1] == "nummer":     # Einzelangebot einer Stufe: eingerückt (P6-F)
+            return "  ↳ " + str(self.zeilen[index.row()].get("nummer") or "")
         if rolle not in self.EIGENE_ROLLEN:        # schneller Weg für die übrigen Rollen (Liste.data)
             return super().data(index, rolle)
+        if rolle == Qt.ItemDataRole.ToolTipRole and index.isValid() and self.zeilen[index.row()].get("staffel") \
+                and self.spalten[index.column()][1] == "nummer":
+            st = self.zeilen[index.row()]["staffel"]
+            return f"Einzelangebot der Staffel {st.get('kennung') or ''} zu Angebot {st['haupt_nummer']}"
         if rolle == Qt.ItemDataRole.ForegroundRole and index.isValid() and self.zeilen[index.row()].get("fremd"):
             return QBrush(stil.farbe(FREMD_FARBE))          # Angebote anderer Mitarbeiter: grau, nur zum Ansehen
         if rolle == Qt.ItemDataRole.FontRole and index.isValid() and self.zeilen[index.row()].get("fremd"):
@@ -518,7 +549,7 @@ class AngeboteSeite(QWidget):
     oeffnen = Signal(int)
     KUERZEL = {"neu": "neu", "loeschen": ("loeschen", "ansicht")}     # Tastenkürzel, siehe tastatur.py
 
-    SPALTEN = [("Angebotsnummer", "nummer", None, 120),
+    SPALTEN = [("Angebotsnummer", "nummer", None, 150),
                ("Bearbeiter", lambda z: bearbeiter(z) + _offen_text(z), None, 70),
                ("Kunde", "kunde", None, 200), ("Kundennr.", "kundennr", None, 90),
                ("Anfrage-Nr.", "kundenreferenz", None, 110),       # Anfrage des Kunden (Patrick 08.11.2026)
@@ -738,6 +769,7 @@ class AngeboteSeite(QWidget):
                     or wer not in (MEINE, ALLE) and bearbeiter(z) != wer:
                 continue
             zeilen.append(z)
+        zeilen = unter_hauptangebot(zeilen)
         with tempo.abschnitt("Angebotsliste: Tabelle füllen", FEIN):
             self.modell.setzen(zeilen)
             self._leere_spalten()
@@ -842,7 +874,7 @@ class AngeboteSeite(QWidget):
         except Exception:           # Vorschlag darf das Beauftragen nie verhindern
             return None
 
-    def vorgang_setzen(self, v, angebot_id=None, auftrag=None, absage=None, schritte=None):
+    def vorgang_setzen(self, v, angebot_id=None, auftrag=None, absage=None, schritte=None, zweite_stufe=None):
         """Vorgang des gewählten Angebots setzen (Beauftragt, Abgelehnt …). Beauftragt: Fenster für Auftragsnummer
         und Liefertermin (W8); auftrag = (Auftragsnummer, ISO-Termin) setzt beides ohne Fenster. Abgelehnt: Fenster
         für den Absagegrund (Plan 29.10.2026 1b); absage = (Grund, Bemerkung, Preis Wettbewerb) ohne Fenster.
@@ -856,6 +888,17 @@ class AngeboteSeite(QWidget):
             seite = self.f.angebot_oeffnen(i)
             if seite is None or not seite.vor_verschickt():
                 return False
+        from . import staffel_einzelangebot as se
+        stufe = v == "Beauftragt" and se.ist_einzelangebot(a) and (a.get("vorgang") or "") != "Beauftragt"
+        if stufe:       # C-2026-005 P6-D (E11): weitere Stufe desselben Hauptangebots nur nach Rückfrage
+            andere = se.beauftragte_stufen(self.db, a)
+            if andere and not zweite_stufe:
+                if self.f.stumm or zweite_stufe is False:
+                    self.f.meldung(se.zweite_stufe_frage(a, andere).replace("Wirklich", "Nicht beauftragt:"), fehler=True)
+                    return False
+                if QMessageBox.question(self, "Weitere Staffel beauftragen", se.zweite_stufe_frage(a, andere),
+                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                    return False
         if v == "Beauftragt" and auftrag is None and not self.f.stumm and not self.db.nur_lesen:
             from . import auftrag as auftrag_fenster, auftrag_start
             gewaehlt = auftrag_start.gewaehlt(self.db) if schritte is None else list(schritte)
@@ -883,6 +926,10 @@ class AngeboteSeite(QWidget):
             text = "".join((f", Auftrag {auftrag[0]}" if auftrag[0] else "",
                             f", Liefertermin ab Werk {_datum(auftrag[1])}" if auftrag[1] else "",
                             f", frei Haus {_datum(fh)}" if auftrag[1] and fh and fh != auftrag[1] else ""))
+        if stufe and not self.db.nur_lesen:      # Protokoll in Hauptangebot und Einzelangebot (P6-D)
+            self.db.staffel_beauftragt_merken(i)
+            b = a.get("staffel_bezug") or {}
+            text += f" – Staffel {b.get('kennung')} von Angebot {b.get('haupt_nummer')}"
         self.neu_laden()
         if v == "Beauftragt" and self.f.versand_an():
             text += " – Palettenschein und Versand im Reiter Versand"
@@ -904,6 +951,8 @@ class AngeboteSeite(QWidget):
                         self.f.meldung(t, fehler="nicht möglich" in t)
         from . import auslastung_austausch          # Schnittstelle zur Rohrlaser Auslastung (wirft nie)
         auslastung_austausch.abgleich(self.db, i)
+        if v == "Beauftragt":       # nach den Meldungen des Auftragsstarts, damit er nicht überdeckt wird (Codex #841)
+            self._alternativen_auswahl_melden(i)
         if (v == "Beauftragt" and not self.f.stumm and not self.db.nur_lesen and self.f.auftraege_an()
                 and self.db.einstellung("auftrag_nach_beauftragt") != "nein"):
             from . import auftraege
@@ -922,7 +971,22 @@ class AngeboteSeite(QWidget):
             self.f.meldung(f"Nur beauftragte Angebote lassen sich übernehmen (nicht beauftragt: {', '.join(nicht)}).",
                            fehler=True)
             return None
+        for i in ids:
+            self._alternativen_auswahl_melden(i)
         return self.f.in_auftrag_uebernehmen(ids, dialog)
+
+    def _alternativen_auswahl_melden(self, angebot_id):
+        """C-2026-007 P4: Auftrag aus einem Angebot mit ausgewählter, aber nicht übernommener Alternative – der
+        Auftrag enthält nur die Hauptpositionen, darum ein deutlicher Hinweis (nichts wird still getauscht)."""
+        if not funktionen.an("funktion_alternativen", self.db):
+            return ""
+        try:
+            t = alternativen.auswahl_hinweis(self.db, angebot_id)
+        except Exception:           # noqa: BLE001 – Hinweis nie wichtiger als der Auftrag
+            return ""
+        if t:
+            self.f.meldung(f"Angebot {(self.db.angebot(angebot_id) or {}).get('nummer')}: {t}.", fehler=True)
+        return t
 
     def nachfassen(self, angebot_id=None, dialog=None):
         """Nachfassen beim Kunden vermerken (Plan A9, nachfassen_dialog)."""
@@ -1811,6 +1875,13 @@ class PositionenModell(QAbstractTableModel):
             if art == "bohrbild" and rolle == Qt.ItemDataRole.ToolTipRole:
                 return (wert_als_text(x, w) + "\n" if w not in (None, "") else "") + \
                     "Doppelklick: Bohrungen prüfen (Gewinde, Senkungen, Flowdrill bestätigen oder ablehnen)"
+            if art == "feld" and x.name == "pos":       # Alternativen der Position (C-2026-007): „10 +A,B“
+                ka = getattr(self.s, "alt_kennungen", {}).get(self.daten[index.row()].get("id"))
+                if ka:
+                    if rolle == Qt.ItemDataRole.ToolTipRole:
+                        return (f"Alternativen: {', '.join(wert_als_text(x, w) + k for k, _ in ka)} – eigene "
+                                "Kalkulation, nicht in der Angebotssumme. Rechtsklick → Alternativen")
+                    return f"{wert_als_text(x, w)} +{','.join(k for k, _ in ka)}"
             if art in ("feld", "bohrbild"):
                 return wert_als_text(x, w)
             if art == "berechnet":
@@ -2958,6 +3029,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("An den Anfang", lambda: self.positionen_verschieben(reihenfolge.ANFANG), ""),
                 ("Ans Ende", lambda: self.positionen_verschieben(reihenfolge.ENDE), ""),
                 ("Positionsnummern neu vergeben (10, 20, 30 …)", lambda: self.positionsnummern_vergeben(), ""),
+                ("Alternative erstellen …", lambda: self.alternativen(erstellen=True), ""),
+                ("Alternativen anzeigen und vergleichen …", lambda: self.alternativen(), ""),
+                ("Ausführungen durchspielen (was wäre wenn) …", lambda: self.was_waere_wenn(), ""),
                 ("Positionen löschen", self.positionen_loeschen, "Entf"))}
         self.pos_untermenues = {}
         for teil in positionsmenue.STRUKTUR:
@@ -3675,6 +3749,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self._fremd_anzeigen()
         self.ergebnis = a["ergebnis"]
         self.positionen = self.db.positionen(self.id)
+        self._alternativen_laden()
         if not self.db.nur_lesen and not self.server_inhaber():
             self._baugruppen_abgleichen()
         # festgeschriebene Materialpreise und Schneiddaten gehen den aktuellen Stammdaten vor
@@ -4886,7 +4961,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("Material", self._material_punkte, ()), ("Bestellpreis", self._bestellpreis_punkte, ()),
                 ("Spiegelteile", self._spiegel_punkte, ()), ("Kalkulation mehr", self._kalk_mehr_punkte, (zeilen,)),
                 ("Angebot mehr", self._angebot_mehr_punkte, (zeilen, summen)),
-                ("Maschine je Position", self._maschine_punkte, ()), ("Verbinder", self._verbinder_punkte, ())):
+                ("Maschine je Position", self._maschine_punkte, ()), ("Verbinder", self._verbinder_punkte, ()),
+                ("Alternativen", self._alternativen_punkte, ())):
             plaus += teil(name, fn, *args)
         mindestmarge = self.db.einstellung("mindestmarge") or 0
         with tempo.abschnitt("Check: Punkte zusammenstellen", FEIN):
@@ -4930,6 +5006,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 out.append(("HINWEIS", f"Abweichende Maschine {m} für Pos. {', '.join(nrn[:8])}"
                             f"{' …' if len(nrn) > 8 else ''}: eigene Stangen, Schneiddaten und Stundensätze, "
                             f"Rüsten Maschine einmal mehr", "kalkulation"))
+        return out
+
+    def _alternativen_punkte(self):
+        """C-2026-007 P4: ausgewählte, aber nicht übernommene Alternativen als HINWEIS an ihrer Hauptposition."""
+        if not funktionen.an("funktion_alternativen", self.db):    # Funktion aus = unsichtbar (Codex #841)
+            return []
+        if not getattr(self, "alt_kennungen", None) or not any(
+                s == alternativen.AUSGEWAEHLT for ka in self.alt_kennungen.values() for _, s in ka):
+            return []
+        out = []
+        for a, h in alternativen.ausgewaehlt_offen(alternativen.alle(self.db, self.id)):
+            i = next((r for r, p in enumerate(self.positionen) if p.get("id") == h.get("id")), None)
+            out.append(("HINWEIS", f"Alternative {alternativen.nummer(a)} ist ausgewählt, aber nicht übernommen: "
+                        f"Summe und Schnittplan rechnen mit Pos. {alternativen.nummer(h)} (Rechtsklick › Alternativen "
+                        "› Als Hauptposition übernehmen)", i))
         return out
 
     def _verbinder_punkte(self):
@@ -7794,10 +7885,62 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 sichtbar = False
             elif text == "Zusatzarbeit hinzufügen":
                 sichtbar = bool(zeilen) and arten != {"baugruppe"}
+            elif text in ("Alternative erstellen …", "Alternativen anzeigen und vergleichen …",
+                          "Ausführungen durchspielen (was wäre wenn) …"):     # C-2026-007
+                p1 = self.positionen[zeilen[0]] if len(zeilen) == 1 else None
+                sichtbar = p1 is not None and funktionen.an("funktion_alternativen", self.db) and (
+                    alternativen.erlaubt(p1) is None and not self.fremd() and not self.db.nur_lesen
+                    if text == "Alternative erstellen …" else alternativen.erlaubt(p1) is None
+                    if text.startswith("Ausführungen") else bool(self.alt_kennungen.get(p1.get("id"))))
             a.setVisible(sichtbar)
         for menue in self.pos_untermenues.values():        # Untermenü ohne passenden Eintrag: ganz weg (26.11.2026)
             menue.menuAction().setVisible(any(a.isVisible() for a in menue.actions() if not a.isSeparator()))
         return [t for t, a in self.pos_aktionen.items() if a.isVisible()]
+
+    def _alternativen_laden(self):
+        """Kennungen der Alternativen je Hauptposition für die Spalte Pos. („10 +A,B“) und das Menü (C-2026-007).
+        Die Positionsliste (self.positionen) bleibt die Hauptliste ohne Alternativen: ihr Index passt zum
+        Schnittplan."""
+        self.alt_kennungen = {}
+        haupt = {p.get("alt_gruppe"): p["id"] for p in self.positionen if p.get("alt_gruppe")}
+        if not haupt:
+            return
+        for p in self.db.positionen(self.id, mit_alternativen=True):
+            if alternativen.ist_alternative(p) and p.get("alt_gruppe") in haupt and \
+                    alternativen.status(p) != alternativen.ERSETZT:
+                self.alt_kennungen.setdefault(haupt[p["alt_gruppe"]], []).append(
+                    (p["alt_kennung"], alternativen.status(p)))
+
+    def alternativen(self, zeile=None, erstellen=False, dialog=None):
+        """Fenster „Alternativen“ der markierten Position (C-2026-007): Übersicht, Vergleich und Aktionen; erstellen =
+        gleich „Alternative erstellen“. dialog(d) bedient die Fenster statt exec (Tests). Ergebnis: das Fenster oder
+        None."""
+        from . import alternativen_dialog
+        zeilen = [zeile] if zeile is not None else self._markierte_zeilen()
+        if len(zeilen) != 1:
+            self.f.meldung("Alternativen: bitte genau eine Position markieren.", fehler=True)
+            return None
+        p = self.positionen[zeilen[0]]
+        grund = alternativen.erlaubt(p)
+        if erstellen and grund:
+            self.f.meldung("Alternative erstellen: " + grund, fehler=True)
+            return None
+        return alternativen_dialog.fenster_oeffnen(self, p["id"], dialog=dialog, erstellen=erstellen)
+
+    def was_waere_wenn(self, zeile=None, dialog=None):
+        """Ausführungen der markierten Position durchspielen (C-2026-007 P6): nur im Speicher rechnen, markierte als
+        Alternativen übernehmen. dialog(d) bedient das Fenster statt exec (Tests)."""
+        from . import alternativen_dialog
+        zeilen = [zeile] if zeile is not None else self._markierte_zeilen()
+        if len(zeilen) != 1:
+            self.f.meldung("Ausführungen durchspielen: bitte genau eine Position markieren.", fehler=True)
+            return None
+        p = self.positionen[zeilen[0]]
+        grund = alternativen.erlaubt(p)
+        if grund:
+            self.f.meldung("Ausführungen durchspielen: " + grund, fehler=True)
+            return None
+        return alternativen_dialog.was_waere_wenn(self, p["id"], dialog=dialog)
 
     def wand_aendern(self, zeilen=None, wand=None, alle=False, ids=None, dialog=None):
         """Wandstärke der markierten Rohrlaserteile ändern (Patrick 31.10.2026, Plan 5a, wand_dialog.py): gleiche Form
@@ -9272,40 +9415,60 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def profil_gewechselt(self, p):
         """Profil einer Position aus dem STEP-Import in der Tabelle geändert (Patrick 25.10.2026: Winkel 33x30x6 auf
         60x40x6): Enden, Konturen und – bei Winkel/U/C aus einem größeren Profil – die Längsschnitte zwischen den
-        Stegen 2 mm wie im Rohr-Editor neu rechnen (schneidweg.rechnen) und in die Position schreiben. Ergebnis: Text
-        für die Meldung oder None (keine STEP-Werte, Profil unbekannt, Fehler)."""
-        e = schneidweg.lesen(p.get("technik"))
-        pid = p.get("profil_id")
-        profil = self.k.profile.get(pid) or opt.profil_aus_name(pid) if pid else None
-        if not p.get("technik") or e.get("quelle") != schneidweg.QUELLE_STEP or not profil or kein_laserteil(p):
+        Stegen 2 mm wie im Rohr-Editor neu rechnen und in die Position schreiben. Rechenweg = derselbe Kern wie
+        Alternativen und „Was wäre wenn“ (alternativen_technik.technik_neu, C-2026-007 P7). Ergebnis: Text für die
+        Meldung oder None (keine STEP-Werte, Profil unbekannt, Fehler)."""
+        t = self.technik_neu(p, p)
+        if t is None or not t["felder"]:
             return None
-        profil = dict(profil, profil_id=pid)
-        neu = self._profil_neu_messen(p, e, profil)
-        if neu:
-            return neu
-        if pid in self.k.profile:
-            profil = rechnen.profil_im_angebot(profil, self.kopf, pid, p.get("werkstoff_id"), self.k)
-        m = rechnen.maschine(self.kopf, self.k)
-        e, _ = schneidweg.aus_position(e, p, profil)
-        erg = schneidweg.rechnen(e, profil, rechnen.kontur_regel(m, rechnen.wand_schneiden(profil)),
-                                 gewinde_liste(self.tabellen), m, laenge=p.get("laenge"))
-        if erg["fehler"]:
-            return None
-        for name in PROFILWECHSEL_FELDER:
-            if name in erg["felder"]:
-                self.db.position_aendern(p["id"], name, erg["felder"][name])
-        sk = next((h for h in erg["hinweise"] if "Schenkel gekürzt" in h or "aus dem Rohr" in h), None)
-        return f"Schneidweg für {pid} neu gerechnet: {rechnen.zahl(erg['schneidweg'], 1)} mm" + \
+        self.technik_schreiben(p["id"], t)
+        if t.get("text"):
+            return t["text"]
+        sk = next((h for h in t["hinweise"] if "Schenkel gekürzt" in h or "aus dem Rohr" in h), None)
+        return f"Schneidweg für {p.get('profil_id')} neu gerechnet: {rechnen.zahl(t['schneidweg'], 1)} mm" + \
             (f" ({sk})" if sk else "") + "."
 
-    def _profil_neu_messen(self, p, e, profil):
+    def technik_neu(self, quelle, neu, messen=True):
+        """Technische Felder der Ausführung neu (Profil/Werkstoff/Länge aus neu) aus der STEP-Messung von quelle
+        (alternativen_technik.technik_neu, mit Neumessung von Winkel/U über den Messprozess). None: keine STEP-Werte,
+        Profil unbekannt."""
+        from . import alternativen_technik as at
+        if not at.ist_step(quelle) or not at.profil_wirksam(neu, self.kopf, self.k):
+            return None
+        t = at.technik_neu(quelle, neu, self.kopf, self.k, self.tabellen,
+                           messen=self._neu_messen_werte if messen else None)
+        return t
+
+    def technik_schreiben(self, position_id, t):
+        """Ergebnis von technik_neu in die Position schreiben (Felder, 3D-Netz der Neumessung)."""
+        for name, wert in t["felder"].items():
+            self.db.position_aendern(position_id, name, wert)
+        if t.get("netz"):
+            self.db.netz_speichern(position_id, t["netz"])
+
+    def _neu_messen_werte(self, p, e, profil):
         """Profilwechsel einer Position mit gemessenem Winkel/U (technik step_datei, schenkel_mess): größeres Profil
-        gleicher Form -> virtuelles Bauteil mit Stegen messen, gezeichnetes Profil -> wie gezeichnet messen; Werte und
-        3D-Netz der Position ersetzen. Ergebnis: Text für die Meldung oder None (keine Datei, nicht messbar)."""
+        gleicher Form -> virtuelles Bauteil mit Stegen messen, gezeichnetes Profil -> wie gezeichnet messen. Ergebnis
+        dict(felder (Profilwechsel-Felder, technik, Stege), netz, text) oder None (keine Datei, nicht messbar).
+        Schreibt nichts; gleiche STEP-Datei + Körper + Profil + Werkstoff + Stückzahl wird im Programmlauf nur einmal
+        gemessen (Zwischenspeicher)."""
         mess = schneidweg._messprofil(e.get("schenkel_mess"))
         pfad = e.get("step_datei")
-        if not mess or not pfad or not Path(pfad).is_file() or profil.get("form") != mess["form"]:
+        if not mess or not profil or not pfad or not Path(pfad).is_file() or profil.get("form") != mess["form"]:
             return None
+        try:
+            datei = hashlib.sha256(Path(pfad).read_bytes()).hexdigest()
+        except OSError:
+            return None
+        # Schlüssel = alle rechenrelevanten Eingaben (Copilot-Befund #856): STEP-Datei, Körper, Profil samt
+        # Stammdaten, Werkstoff, Stückzahl, Maschine (Konturgrenzen), Gewinde, Stege
+        schluessel = hashlib.sha256(json.dumps(
+            [datei, str(e.get("step_koerper") or 1), profil, p.get("werkstoff_id"), p.get("stueck"),
+             bool(e.get("stege_abtrennen")), e.get("schenkel_mess"), rechnen.maschine(self.kopf, self.k),
+             self.tabellen.get("gewinde")], sort_keys=True, default=str).encode()).hexdigest()
+        merker = self.__dict__.setdefault("_neu_gemessen", {})
+        if schluessel in merker:
+            return copy.deepcopy(merker[schluessel])
         m0 = dict(profilform=mess["form"], abm_a=mess["a"], abm_b=mess["b"], wandstaerke=mess["wand"],
                   laenge=e.get("l_step"))
         ziel = step.stege_ziel(m0, profil)
@@ -9331,17 +9494,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         t_neu = schneidweg.lesen(q.get("technik"))
         if e.get("stege_abtrennen") and virtuell.ist_virtuell(t_neu):     # Wahl „Stege abtrennen“ bleibt
             q["technik"] = json.dumps(dict(t_neu, stege_abtrennen=True), ensure_ascii=False)
+        felder = {name: q[name] for name in PROFILWECHSEL_FELDER + ("technik",) if name in q}
         zusatz = {}
         self._stege_eintragen(zusatz, dict(p, technik=q.get("technik")))
-        for name in PROFILWECHSEL_FELDER + ("technik",):
-            if name in q:
-                self.db.position_aendern(p["id"], name, q[name])
-        for name, wert in zusatz.items():
-            self.db.position_aendern(p["id"], name, wert)
-        if q.get("_netz"):
-            self.db.netz_speichern(p["id"], q["_netz"])
-        return (f"Schneidweg für {profil['profil_id']} neu gemessen: {rechnen.zahl(q['schneidweg'], 1)} mm"
-                + (" (Bauteil mit Stegen 2 mm)." if ziel else " (wie gezeichnet)."))
+        felder.update(zusatz)
+        out = dict(felder=felder, netz=q.get("_netz"), schneidweg=q.get("schneidweg"), datei_summe=datei,
+                   text=(f"Schneidweg für {profil['profil_id']} neu gemessen: {rechnen.zahl(q['schneidweg'], 1)} mm"
+                         + (" (Bauteil mit Stegen 2 mm)." if ziel else " (wie gezeichnet).")))
+        merker[schluessel] = copy.deepcopy(out)
+        return out
 
     def _radius_uebernehmen(self, p, eingaben):
         """Außenradius aus dem Rechner (eingaben['r_aussen']) als Radius des Angebots für Profil + Werkstoff speichern

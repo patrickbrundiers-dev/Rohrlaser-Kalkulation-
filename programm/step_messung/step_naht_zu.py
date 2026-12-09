@@ -24,7 +24,9 @@ DICKE = 0.02            # mm: die Füllung reicht so weit in das Material beider
 SPALT_MAX = 0.1         # mm: höchstens so breit ist eine Naht „ohne Spalt“
 NORMALE_COS = 0.9999    # entgegengesetzt
 FLAECHE_MIN = 1.0       # mm²: so viel gemeinsame Fläche mindestens
-EBENEN_MAX = 400        # mehr ebene Flächen: nicht prüfen (Rechenzeit)
+EBENEN_MAX = 1000       # mehr ebene Flächen: nicht prüfen (Rechenzeit). War 400: Supportpaket 09.12.2026, Türrahmen
+#                         CI170114 aus Inventor (Knickrahmen QR 45 × 45 × 2 als Blechmodell, 410 ebene Flächen) blieb
+#                         ungeschlossen und wurde „Blech gekantet“; die Hüllquader-Vorprüfung hält die Suche kurz
 
 
 def _flaeche(f):

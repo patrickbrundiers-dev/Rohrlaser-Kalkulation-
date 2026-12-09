@@ -155,6 +155,24 @@ def pruefen(datenordner=None, gl=None, bildschirm=None):
     return zeilen
 
 
+def platz_knapp(ordner, belegung=shutil.disk_usage):
+    """Freier Platz [GB] auf dem Laufwerk von ordner, wenn er unter MIN_FREI_GB liegt, sonst None (auch wenn nicht
+    feststellbar). Bei jedem Programmstart geprüft (Supportpaket 09.12.2026: 0,4 GB frei, Abgleich und Sicherung
+    scheiterten mit „database or disk is full“, die Systemprüfung meldet nur einmal je Version)."""
+    try:
+        frei = belegung(ordner).free / 1024 ** 3
+    except (OSError, ValueError):
+        return None
+    return frei if frei < MIN_FREI_GB else None
+
+
+def platz_text(frei):
+    return (f"Auf dem Laufwerk der Daten sind nur noch {_zahl(frei)} GB frei (mindestens {MIN_FREI_GB} GB nötig). "
+            "Sicherungen, Abgleich und STEP-Import können scheitern. Bitte Platz schaffen, z. B. alte Dateien löschen "
+            "oder den Ordner für die zweite Sicherung auf ein anderes Laufwerk legen bzw. weniger Sicherungen behalten "
+            "(Einstellungen → Mein Arbeitsplatz → Ordner).")
+
+
 def unter_minimum(zeilen):
     return [z for z in zeilen if z[4] == ZU_WENIG]
 

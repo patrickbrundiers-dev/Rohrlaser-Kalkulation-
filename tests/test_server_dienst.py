@@ -313,5 +313,46 @@ try:
     pb_con.close()
     ok("Sitzungen: Verwalter sieht und meldet ab (Verbindung getrennt, Abmeldung für den Puls lesbar), "
        "Mitarbeiter darf beides nicht; Befehle sitzungen/abmelden")
+
+    # ---------------------------------------------- Einrichten gleichzeitig (CI-Fund 05.12.2026, A-2026-010)
+    # Dienst und Verwalter (vor_heben_sichern) richten die Tabellen gleichzeitig ein; ohne Sperre scheiterte das in
+    # PostgreSQL mit UniqueViolation (pg_type_typname_nsp_index).
+    import threading
+    from rohrlaser import server_mehrplatz as _sm
+    for runde in range(5):
+        with server.verwalter_verbinden(sb.DATENBANK) as c:
+            c.execute(f"DROP TABLE IF EXISTS {sd.ZUSTAND}, {sd.SCHUTZ}, {sd.ABMELDEN}, {sd.AUFTRAEGE}, "
+                      f"{_sm.PROTOKOLL} CASCADE")
+        # Hälfte wie der Dienst (psycopg, con.transaction()), Hälfte wie das Programm beim Update
+        # (KompatVerbindung über autocommit, with db.con: …; Codex-Befund: dort galt die Sperre sonst nicht)
+        verbindungen = [app() for _ in range(3)] + [db_verbindung.KompatVerbindung(
+            db_verbindung.PostgresVerbindung(dict(host="127.0.0.1", port=server.port, datenbank=sb.DATENBANK,
+                                                  benutzer=sb.login_name("PB"), sslmode="disable", rolle=sb.ROLLE_APP),
+                                             passwort=PW_PB)) for _ in range(3)]
+        start = threading.Barrier(len(verbindungen))
+        fehler = []
+
+        def los(c):
+            try:
+                start.wait()
+                if isinstance(c, db_verbindung.KompatVerbindung):
+                    with c:
+                        sd.einrichten(c)
+                else:
+                    with c.transaction():
+                        sd.einrichten(c)
+            except Exception as e:  # noqa: BLE001 - jeder Fehler zählt
+                fehler.append(repr(e))
+        faeden = [threading.Thread(target=los, args=(c,)) for c in verbindungen]
+        for f in faeden:
+            f.start()
+        for f in faeden:
+            f.join(60)
+        for c in verbindungen:
+            c.close()
+        assert not fehler, (runde, fehler)
+    with app() as c:
+        assert c.execute(f"SELECT count(*) FROM {sd.AUFTRAEGE}").fetchone()[0] == 0
+    ok("Einrichten gleichzeitig: 6 Verbindungen (Dienst und Programm) × 5 Runden legen die Tabellen ohne UniqueViolation an")
 finally:
     server.stoppen("immediate")

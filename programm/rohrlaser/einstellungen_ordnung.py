@@ -37,7 +37,7 @@ SEITEN = (
           (_a("Benutzer", "benutzer_name benutzer_kuerzel benutzer_email benutzer_telefon"),
            _a("Ansicht", "ansicht_thema ansicht_schrift ansicht_dichte ansicht_hilfe ansicht_3d eingabe_richtung "
                          "angebote_zeitraum"),
-           _a("Ordner", "ablageordner step_ordner anfrage_ordner sicherung_ordner2"),
+           _a("Ordner", "ablageordner step_ordner anfrage_ordner sicherung_ordner2 sicherungen_behalten"),
            _a("Gemeinsamer Ordner", "teilen_ordner teilen_takt teilen_meldung anfragen_anzeige nummern_vorrat"),
            _a("E-Mail-Signatur", "anfrage_outlook_signatur anfrage_signatur"),
            _a("Leistung STEP-Messung", "step_prozesse step_cache step_cache_mb"))),
@@ -110,7 +110,7 @@ SEITEN = (
            _a("Eilzuschlag", "eil_tage eil_zuschlag_1 eil_zuschlag_2 termin_staffel"),     # Platz für CALC-020 (Zuschläge voll)
            _a("Vergleich Sägen statt Lasern (Angebots-Check)", "saege_satz saege_s_schnitt saege_ruesten_min"))),
     Seite("e_pdf_texte", "Texte im PDF", ALLE_PLAETZE,
-          (_a("Angebot", "pdf_vorschau akte_automatisch agb_hinweis beistellung_hinweis muster_hinweis muster_frist mindermenge_zeile vorbehalt_ungeprueft angebotstext_bearbeitung preis_aufteilung"),
+          (_a("Angebot", "pdf_vorschau akte_automatisch agb_hinweis beistellung_hinweis muster_hinweis muster_frist mindermenge_zeile pdf_alternativen vorbehalt_ungeprueft angebotstext_bearbeitung preis_aufteilung"),
            _a("Abruf-/Rahmenangebot", "abruf_text abruf_text_klausel abruf_klausel abruf_text_lager abruf_text_muster"),
            _a("Teilbestellung", "teilbestell_schwelle teilbestell_text"),      # OFFER-003
            _a("Auftragsbestätigung", "ab_text"),

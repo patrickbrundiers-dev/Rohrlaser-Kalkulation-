@@ -110,6 +110,11 @@ def verschachteln(arten, spiel=SPIEL):
     Tupel der Artikel von außen nach innen. Reproduzierbar: größere Teile zuerst, engste Passung zuerst."""
     sorten = {(k,): a["n"] for k, a in arten.items() if a["n"] > 0}
     fähig = [k for k, a in arten.items() if a.get("gerade") and a.get("profil")]
+    # C-2026-004 P5: Innenraum je Artikel einmal; ohne einen einzigen Behälter (Regel 25.11.: nie Rohr in Rohr) gibt
+    # es nichts zu verschachteln, das Ergebnis ist dann genau die Ausgangsmenge
+    innen_von = {k: _innen(arten[k]["profil"]) for k in fähig}
+    if not any(x is not None for x in innen_von.values()):
+        return {s: n for s, n in sorten.items() if n > 0}
     fähig.sort(key=lambda k: (-max(_aussen(arten[k]["profil"])[1:]), k))
     for i in fähig:                                    # i als inneres Teil, große zuerst
         ai = _aussen(arten[i]["profil"])
@@ -121,7 +126,7 @@ def verschachteln(arten, spiel=SPIEL):
             j = s[-1]
             if n <= 0 or j == i or i in s or not arten[j].get("gerade") or not arten[j].get("profil"):
                 continue
-            innen = _innen(arten[j]["profil"])
+            innen = innen_von[j]
             if arten[i]["laenge"] <= arten[j]["laenge"] + EPS and passt_hinein(innen, ai, spiel):
                 rest = innen[1] if innen[0] == "kreis" else min(innen[1:])
                 behaelter.append((rest, s))
@@ -316,6 +321,16 @@ class Packer:
             a = h(e["sorte"][0]).get("achse")
             if a in ("l", "q"):
                 self.achse_fest[i] = a
+        # C-2026-004 P5: Querschnitte und schmalste Breite je Einheit einmal statt je Versuch (gleiche Reihenfolge)
+        self._ori = [_orient(e, p["drehen"]) if e["quer"] is not None else () for e in einheiten_]
+        self._bmin = [min(b for b, _ in o) if o else 0.0 for o in self._ori]
+
+    def orient(self, e):
+        """_orient(e, drehen) mit Merker je Einheit (Querschnitt und Drehen ändern sich im Packer nicht)."""
+        i = e.get("i")
+        if i is not None and i < len(self.E) and self.E[i] is e and e["quer"] is not None:
+            return self._ori[i]
+        return _orient(e, self.p["drehen"])
 
     # -------- Kennzahlen einer Einheit
     def je_reihe(self, e, achse, b):
@@ -337,7 +352,7 @@ class Packer:
         best = None
         fest = self.achse_fest.get(e.get("i"))
         for achse in ((fest,) if fest else ("l", "q")):
-            for b, h in _orient(e, self.p["drehen"]):
+            for b, h in self.orient(e):
                 if h > self.frei + EPS:
                     continue
                 n = self.je_reihe(e, achse, b)
@@ -423,7 +438,7 @@ class Packer:
             for i, e in self._kandidaten(primaer, rest, mischen, nur_rest):
                 if e["x"] + self.a > frei + EPS:
                     continue
-                for b, h in _orient(e, self.p["drehen"]):
+                for b, h in self.orient(e):
                     if b <= rh.b + EPS and h <= lg.h + EPS and self._artikel_ok(lg, i):
                         k = min(int((frei + EPS) // (e["x"] + self.a)), rest[i],
                                 nur_rest.get(i, rest[i]) if (mischen == "rest" and nur_rest) else rest[i])
@@ -444,19 +459,38 @@ class Packer:
     def _breite_fuellen(self, lg, primaer, rest, mischen, nur_rest, platz, gewicht):
         """Restbreite (Achse längs) bzw. Restlänge (quer) mit Reihen anderer Einheiten füllen (Best Fit)."""
         laenge = self.L if lg.achse == "l" else self.W
+        m = self.p["max_artikel"]
+        rest_mischen = mischen == "rest" and nur_rest is not None
+        # C-2026-004 P5: Kandidaten einmal bestimmen (wie _kandidaten) und je Runde nur noch ausdünnen – Restbreite,
+        # Reststück und freie Artikel werden nur kleiner, wer einmal herausfällt, kommt nicht wieder. Die Wahl hängt
+        # nicht von der Reihenfolge ab (Schlüssel endet mit -i), Stück je Reihe hängt nur von Einheit und Achse ab.
+        je = {}
+        for i, e in enumerate(self.E):
+            if i == primaer or rest[i] <= 0 or e["quer"] is None or i in self.allein or e["x"] > laenge + EPS:
+                continue
+            n = self.je_reihe(e, lg.achse, None)
+            if n > 0:
+                je[i] = n
+        kand = list(je)
         while True:
             frei = platz - lg.breite(self.a) - self.a
             best = None
-            for i, e in self._kandidaten(primaer, rest, mischen, nur_rest):
-                if e["x"] > laenge + EPS or not self._artikel_ok(lg, i):
+            arts = {k for r in lg.reihen for t in r.teile for k in self.E[t[0]]["artikel"]} if m else None
+            grenze, fh, lh = frei + EPS, self.frei + EPS, lg.h
+            weiter = []
+            for i in kand:
+                if self._bmin[i] > grenze or rest[i] <= 0 or (rest_mischen and nur_rest.get(i, 0) <= 0):
                     continue
-                for b, h in _orient(e, self.p["drehen"]):
+                if m and len(arts | set(self.E[i]["artikel"])) > m:
+                    continue
+                weiter.append(i)
+                for b, h in self._ori[i]:
                     # höhere Teile dürfen die Lage füllen (sie wird so hoch wie das höchste), lieber gleich hohe
-                    if b <= frei + EPS and h <= self.frei + EPS:
-                        n = self.je_reihe(e, lg.achse, b)
-                        schl = (-max(0.0, round(h - lg.h, 3)), b, -i)
-                        if n > 0 and (best is None or schl > best[-1]):
-                            best = (i, b, h, n, schl)
+                    if b <= grenze and h <= fh:
+                        schl = (-max(0.0, round(h - lh, 3)) if h > lh else 0.0, b, -i)
+                        if best is None or schl > best[-1]:
+                            best = (i, b, h, je[i], schl)
+            kand = weiter
             if best is None:
                 return
             i, b, h, n, _ = best

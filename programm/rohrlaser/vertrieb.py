@@ -288,7 +288,8 @@ def letzte_artikel(db, kundennr, anzahl=5):
     out = []
     for r in db.con.execute(
             "SELECT p.artikel, p.bezeichnung, p.profil_id FROM positionen p JOIN angebote a ON a.id = p.angebot_id "
-            "WHERE a.kundennr=? AND a.vorgang='Beauftragt' ORDER BY a.datum DESC, p.nr", (str(kundennr),)):
+            "WHERE a.kundennr=? AND a.vorgang='Beauftragt' AND p.alt_kennung IS NULL ORDER BY a.datum DESC, p.nr",
+            (str(kundennr),)):
         t = " ".join(str(x) for x in (r[0], r[1]) if x) or (r[2] or "")
         if t and t not in out:
             out.append(t)

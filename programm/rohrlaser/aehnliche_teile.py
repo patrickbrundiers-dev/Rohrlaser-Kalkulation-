@@ -92,7 +92,7 @@ def suchen(db, angebot_id, p, k, grenze=GRENZE, n=30):
     spalten = ", ".join(f'p."{f}"' for f in FELDER)
     sql = (f"SELECT {spalten}, a.nummer AS _nummer, a.kunde AS _kunde, a.kundennr AS _kundennr, a.datum AS _datum, "
            "a.vorgang AS _vorgang, a.fremd AS _fremd, a.staffelpreise AS _sp FROM positionen p "
-           "JOIN angebote a ON a.id = p.angebot_id WHERE p.angebot_id != ? AND p.laenge BETWEEN ? AND ? "
+           "JOIN angebote a ON a.id = p.angebot_id WHERE p.angebot_id != ? AND p.alt_kennung IS NULL AND p.laenge BETWEEN ? AND ? "
            f"AND p.profil_id IN ({', '.join('?' * len(pids))})")
     zeilen = db.con.execute(sql, [angebot_id, fp["laenge"] * 0.5, fp["laenge"] * 1.5] + pids)
     out, staffeln = [], {}

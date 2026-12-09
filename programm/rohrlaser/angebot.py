@@ -174,8 +174,16 @@ def ist_muster(p):
     return (p or {}).get("muster") == "ja"
 
 
+def ist_alternative(p):
+    """True für eine Alternativposition (C-2026-007): zählt nie zum Angebot, rechnet nur im eigenen Austauschlauf."""
+    return (p or {}).get("alt_kennung") not in (None, "")
+
+
 def aktiv(p):
-    """Position, die kalkuliert wird: Rohrlaserteil mit Profil, Zukaufteil oder Schweißbaugruppe."""
+    """Position, die kalkuliert wird: Rohrlaserteil mit Profil, Zukaufteil oder Schweißbaugruppe; nie eine
+    Alternativposition (C-2026-007)."""
+    if ist_alternative(p):
+        return False
     return kein_laserteil(p) or (p or {}).get("profil_id") not in (None, "")
 
 
@@ -448,13 +456,26 @@ POSITIONEN = Tabelle(
      # Qualitätskosten aus dem Prüfplan (Plan X4, Schema 84, qualitaet.py): Name der Qualitätsstufe; leer = keine
      Feld("qualitaet", "Qualitätsstufe", "auswahl", auswahl="qualitaetsstufe", breite=110),
      # OFFER-021: offene Frage mit Antworten, z. B. „Werkstoff: 1.4301 oder 1.4404“ (rueckfrage_wirkung.py)
-     Feld("offene_frage", "Offene Frage (Antworten)", breite=180)),
+     Feld("offene_frage", "Offene Frage (Antworten)", breite=180),
+     # Alternativpositionen (C-2026-007, Patrick 05.12.2026; alternativen.py): Hauptposition und ihre Alternativen
+     # tragen dieselbe Gruppe; Kennung leer = Hauptposition, sonst „A“, „B“ … (Anzeige „10A“). Alternativen sind nie
+     # aktiv (nicht im Schnittplan, nicht in Kalkulation und Angebotssumme) und rechnen im eigenen Austauschlauf.
+     # Alle leer = normale Position (ältere Angebote unverändert), keine Spalten
+     Feld("alt_gruppe", "Alternativgruppe", breite=90),
+     Feld("alt_kennung", "Alternative", breite=60),
+     Feld("alt_status", "Status der Alternative", breite=90),
+     Feld("alt_titel", "Titel der Alternative", breite=150),
+     Feld("alt_protokoll", "Herkunft und Änderungen der Alternative", breite=120),
+     Feld("alt_ergebnis", "Kalkulation der Alternative", breite=120)),
     (),
     "Positionen eintragen oder per STEP-Import übernehmen. Die Spalte Status zeigt "
     "FEHLER, WARNUNG, HINWEIS oder OK.")
 STEP_FELDER = {"a_gerade", "a_schnitt", "b_gerade", "b_schnitt", "innen", "gravur", "bohrungen", "gewinde_vorschlag",
                "klein_n", "klein_mm", "mittel_n", "mittel_mm", "gross_n", "gross_mm", "konturen", "kontur_grenzen"}
 assert STEP_FELDER <= {f.name for f in POSITIONEN.felder}
+# Felder der Alternativpositionen (C-2026-007): gehören zur Verwaltung, nicht zur Kalkulation der Position
+ALT_FELDER = ("alt_gruppe", "alt_kennung", "alt_status", "alt_titel", "alt_protokoll", "alt_ergebnis")
+assert set(ALT_FELDER) <= {f.name for f in POSITIONEN.felder}
 
 
 def naechste_nummer(nr):
