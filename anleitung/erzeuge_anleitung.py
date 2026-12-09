@@ -5955,7 +5955,9 @@ def kapitel_step(i):
             "ZIPs werden entpackt. <b>SolidWorks (.SLDPRT/.SLDASM), CATIA (.CATPart/.CATProduct), Inventor, "
             "Creo/NX, Parasolid</b> kann das Programm nicht lesen (Herstellerformate): sie stehen als rote Zeile "
             "„nicht lesbar – bitte als STEP (AP214 oder AP242) speichern“ im Prüfdialog. Leere Dateien, Dateien "
-            "ohne STEP-Kopf und unvollständige STEP-Dateien werden gemeldet, Dateien mit gleichem Inhalt (auch unter "
+            "ohne STEP-Kopf und unvollständige STEP-Dateien werden gemeldet, seit 0.9.684 auch STEP-Dateien ohne "
+            "Körper und Flächen („Die Datei enthält keine Körper und keine Flächen (leer oder beschädigt).“ statt "
+            "nur 0 Teilen), Dateien mit gleichem Inhalt (auch unter "
             "anderem Namen) nur einmal gemessen.",
             "<b>Kategorie</b> je Teil: Rundrohr, Vierkantrohr, Rechteckrohr, <b>Ovalrohr</b> (Flachoval, "
             "Halbflachoval, Elliptisch – werden jetzt erkannt und dem Profil der Stammdaten zugeordnet), "

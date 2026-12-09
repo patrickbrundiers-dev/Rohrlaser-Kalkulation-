@@ -4,6 +4,7 @@ Erzeugt aus guten STEP-Dateien beschädigte Fassungen und misst jede mit der STE
 Prozess, mit Zeitlimit je Körper). Geprüft wird, dass nichts hängt oder abstürzt, ohne dass es gemeldet wird:
 - jede Messung endet innerhalb des Gesamtlimits,
 - es entsteht ein JSON-Ergebnis (bei unlesbaren Dateien mit Fehlertext statt leerem Ergebnis),
+- 0 Körper ohne Fehlertext gilt als Befund (C-2026-008 C8-05),
 - in einer Baugruppe mit einem beschädigten Körper werden die übrigen Körper weiter gemessen.
 
 Beschädigungen (alle reproduzierbar, fester Zufallsstartwert):
@@ -183,13 +184,15 @@ def main(argv=None):
             datei.write_bytes(neu)
             dauer, rc, haengt, d = messen(datei, ordner, x.zeitlimit, x.gesamt)
             n, gut, fehl, dfehl = auswerten(d)
-            ok = not haengt and d is not None
+            # C-2026-008 (C8-05): 0 Körper ohne Fehlertext ist ein Befund (der Anwender sähe nur „0 Teile“)
+            stumm = d is not None and n == 0 and not dfehl
+            ok = not haengt and d is not None and not stumm
             schlecht += not ok
             zeilen.append(dict(datei=q.name, art=art, dauer_s=round(dauer, 1), rc=rc, haengt=haengt,
                                ergebnis=d is not None, koerper=n, gemessen=gut, fehler=fehl, datei_fehler=dfehl,
                                urteil="ok" if ok else "FEHLER"))
             print(f"{q.name[:34]:34} {art:20} {dauer:6.1f} s rc {rc!s:4} Körper {n:3} gemessen {gut:3} "
-                  f"Fehler {fehl:3} {'OK' if ok else 'FEHLER (hängt)' if haengt else 'FEHLER (kein Ergebnis)'} "
+                  f"Fehler {fehl:3} {'OK' if ok else 'FEHLER (hängt)' if haengt else 'FEHLER (0 Körper ohne Meldung)' if stumm else 'FEHLER (kein Ergebnis)'} "
                   f"{dfehl}", flush=True)
     (aus / "robust.json").write_text(json.dumps(zeilen, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(zeilen)} Messungen, {schlecht} mit Fehler")

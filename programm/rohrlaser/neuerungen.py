@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.684", "<b>STEP ohne Körper wird gemeldet</b> (C-2026-008): Eine STEP-Datei ohne Körper und Flächen (leer "
+                "gespeichert oder beschädigt) steht jetzt mit dem Fehlertext „Die Datei enthält keine Körper und keine "
+                "Flächen“ im Prüfdialog, wie eine nicht lesbare Datei. Vorher kamen nur 0 Teile ohne Grund. Die Messung "
+                "aller anderen Dateien ist unverändert [[importanalyse]]",
+     "STEP ohne Körper: Fehlertext statt 0 Teile"],
     ["0.9.682", "<b>Satz mit ungleicher Anzahl Sätze im Angebot einzeln</b> (C-2026-008): Ergeben die Positionen eines "
                 "Satzes verschiedene Anzahlen Sätze (z. B. 4 und 12), zeigt das Angebot ihre Teile einzeln mit "
                 "Stückpreis statt Satzpreis × größte Anzahl. Vorher war die Angebotssumme dann höher als der "
