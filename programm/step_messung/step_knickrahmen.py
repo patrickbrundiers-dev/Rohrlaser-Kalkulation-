@@ -247,9 +247,11 @@ def _halbierende(d1, d2):
     return (x / lg, y / lg)
 
 
-def _stueck(solid, r, i):
+def _stueck(solid, r, i, alle=False):
     """Körper an den Winkelhalbierenden der Ecken von Schenkel i geteilt: das gerade Rohrstück mit Gehrung (in
-    Dateilage) oder None."""
+    Dateilage) oder None; alle=True: Liste aller Körper des Ausschnitts (ein Stoß im Schenkel gibt zwei). Ein freies
+    Ende am Stoß (Schenkel mit 'stoss_a'/'stoss_e' = Mitte des Spalts) wird genau dort geschnitten, sonst ragte der
+    Ausschnitt über den Spalt in das andere Rohrende."""
     sch = r["schenkel"]
     t = sch[i]
     d, n = t["d"], t["n"]
@@ -261,18 +263,20 @@ def _stueck(solid, r, i):
         k = u[0] * n[0] + u[1] * n[1]
         return ((p[0] - u[0] * rand / k, p[1] - u[1] * rand / k), (p[0] + u[0] * tief / k, p[1] + u[1] * tief / k))
 
-    def frei(p, richtung):
-        q = (p[0] + richtung * d[0] * tief, p[1] + richtung * d[1] * tief)
+    def frei(p, richtung, stoss=None):
+        weit = 0.0 if stoss is not None else tief
+        p = stoss if stoss is not None else p
+        q = (p[0] + richtung * d[0] * weit, p[1] + richtung * d[1] * weit)
         return ((q[0] - n[0] * rand, q[1] - n[1] * rand), (q[0] + n[0] * tief, q[1] + n[1] * tief))
     nr = len(sch)
     if r["geschlossen"] or i > 0:
         a_aus, a_in = ecke(t["a"], _halbierende(sch[(i - 1) % nr]["d"], d))
     else:
-        a_aus, a_in = frei(t["a"], -1)
+        a_aus, a_in = frei(t["a"], -1, t.get("stoss_a"))
     if r["geschlossen"] or i < nr - 1:
         e_aus, e_in = ecke(t["e"], _halbierende(d, sch[(i + 1) % nr]["d"]))
     else:
-        e_aus, e_in = frei(t["e"], 1)
+        e_aus, e_in = frei(t["e"], 1, t.get("stoss_e"))
     poly = BRepBuilderAPI_MakePolygon()
     z0 = r["zmin"] - 1.0
     for x, y in (a_aus, e_aus, e_in, a_in):
@@ -287,7 +291,55 @@ def _stueck(solid, r, i):
     if teil is None:
         return None
     koerper = g._liste(teil, TopAbs_SOLID)
+    if alle:
+        return koerper
     return max(koerper, key=g._volumen) if koerper else None
+
+
+STOSS_ANTEIL = 0.02     # beide Rohrenden am Stoß haben mindestens diesen Anteil am Volumen des Schenkels
+
+
+def _stoss(solid, r):
+    """Geschlossen erkannter Rahmen, dessen Rohrenden sich mitten in einem Schenkel treffen (Stoß mit Spalt, Supportpaket
+    09.12.2026, Türrahmen CI170114: unten in der Mitte, 1 mm bzw. 0,02 mm): als offener Rahmen ab dem Stoß – der
+    Schenkel mit dem Stoß wird erstes und letztes Stück, beide Enden am Stoß gerade. Ergebnis r (unverändert ohne
+    Stoß)."""
+    if not r["geschlossen"]:
+        return r
+    sch = r["schenkel"]
+    tr = gp_Trsf()
+    tr.SetTransformation(r["ax3"])
+    for i, t in enumerate(sch):
+        teile = _stueck(solid, r, i, alle=True) or []
+        gesamt = sum(g._volumen(k) for k in teile)
+        gross = [k for k in teile if g._volumen(k) >= STOSS_ANTEIL * gesamt]
+        if len(gross) != 2:
+            continue
+        d = t["d"]
+        spannen = []
+        for k in gross:     # Ausdehnung längs des Schenkels (lokal, ab dessen Anfang a)
+            us = [(v.X() - t["a"][0]) * d[0] + (v.Y() - t["a"][1]) * d[1]
+                  for v in (g.BRep_Tool.Pnt_s(g.TopoDS.Vertex(x)).Transformed(tr) for x in g._liste(k, g.TopAbs_VERTEX))]
+            spannen.append((min(us), max(us)))
+        spannen.sort()
+        ende1, anfang2 = spannen[0][1], spannen[1][0]
+        if not 0 <= anfang2 - ende1 <= 5.0 or not r["h"] < ende1 < t["laenge"] - r["h"]:
+            continue
+        def punkt(u):
+            return (t["a"][0] + d[0] * u, t["a"][1] + d[1] * u)
+        mitte = punkt((ende1 + anfang2) / 2)
+        erstes = dict(t, a=punkt(anfang2), stoss_a=mitte, laenge=t["laenge"] - anfang2)
+        letztes = dict(t, e=punkt(ende1), stoss_e=mitte, laenge=ende1)
+        neu = [erstes] + sch[i + 1:] + sch[:i] + [letztes]
+        betas = []
+        for j in range(len(neu) - 1):
+            d1, d2 = neu[j]["d"], neu[j + 1]["d"]
+            betas.append(math.degrees(math.acos(max(-1.0, min(1.0, d1[0] * d2[0] + d1[1] * d2[1])))))
+        gleich = max(betas) - min(betas) <= TOL_WINKEL
+        return dict(r, schenkel=neu, geschlossen=False, stoss=round(anfang2 - ende1, 3),
+                    beta=round(sum(betas) / len(betas), 1) if gleich else [round(x, 1) for x in betas],
+                    betas=[round(sum(betas) / len(betas), 1)] * len(betas) if gleich else [round(x, 1) for x in betas])
+    return r
 
 
 def _ecken_gehrung(t, r, i):
@@ -337,6 +389,7 @@ def messen(solid, datei="", koerper=1, netz=False):
     r = erkennen(solid)
     if r is None:
         return None
+    r = _stoss(solid, r)
     stuecke = []
     for i in range(len(r["schenkel"])):
         k = _stueck(solid, r, i)
@@ -373,7 +426,9 @@ def messen(solid, datei="", koerper=1, netz=False):
                         + " / ".join(f"{x['laenge']:.1f}".replace(".", ",") for x in r["schenkel"])
                         + (f" mm, {knicke} Ecken mit {r['beta']:.1f}°" if not isinstance(r["beta"], list) else
                            f" mm, {knicke} Ecken mit " + " / ".join(f"{x:.1f}°" for x in r["beta"])).replace(".", ",")
-                        + (", geschlossen" if r["geschlossen"] else ", offen") + " – bitte prüfen")
+                        + (", geschlossen" if r["geschlossen"] else ", offen")
+                        + (f", Stoß mitten im Schenkel ({r['stoss']:.2f} mm Spalt)".replace(".", ",")
+                           if r.get("stoss") is not None else "") + " – bitte prüfen")
     out.knick_schenkel = stuecke
     if netz:
         out.netz = _netz(solid, r)
