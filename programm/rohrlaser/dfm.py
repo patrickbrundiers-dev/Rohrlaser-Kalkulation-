@@ -159,11 +159,45 @@ def abstand(a, b):
     anderen, z. B. zwei gekreuzte schmale Rechtecke) oder einer im anderen liegt."""
     if len(a) >= 3 and _innen(b[0], a) or len(b) >= 3 and _innen(a[0], b):
         return 0.0
-    if any(_kreuzen(a[i - 1], a[i], b[j - 1], b[j]) for i in range(len(a)) for j in range(len(b))):
-        return 0.0
-    d = min(min(_abstand_punkt_strecke(p, q[i - 1], q[i]) for i in range(len(q)))
-            for p, q in ((p, b) for p in a))
-    d = min(d, min(min(_abstand_punkt_strecke(p, a[i - 1], a[i]) for i in range(len(a))) for p in b))
+    # Supportpaket 09.12.2026 (Knickrahmen 4,7 m mit 92 Konturen, Editor öffnete erst nach 9 s): Strecken mit
+    # Hüllrechteck; Paare, deren Rechtecke sich nicht berühren, können sich nicht kreuzen, und Strecken, deren
+    # Rechteck weiter weg liegt als der bisher kleinste Abstand, können ihn nicht unterbieten. Ergebnis bitgleich.
+    sa, sb = _strecken(a), _strecken(b)
+    for p1, p2, ax0, ay0, ax1, ay1 in sa:
+        for q1, q2, bx0, by0, bx1, by1 in sb:
+            if ax1 < bx0 - _RAND or bx1 < ax0 - _RAND or ay1 < by0 - _RAND or by1 < ay0 - _RAND:
+                continue
+            if _kreuzen(p1, p2, q1, q2):
+                return 0.0
+    d = _min_abstand(a, sb, math.inf)
+    return _min_abstand(b, sa, d)
+
+
+_RAND = 1e-6        # mm: Sicherheitsrand der Hüllrechtecke (Rundungsfehler der Orientierungstests)
+
+
+def _strecken(pts):
+    """Strecken (pts[i − 1], pts[i]) wie in abstand mit ihrem Hüllrechteck, in derselben Reihenfolge."""
+    out = []
+    for i in range(len(pts)):
+        p, q = pts[i - 1], pts[i]
+        out.append((p, q, min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1])))
+    return out
+
+
+def _min_abstand(punkte, strecken, d):
+    """min(d, kleinster Abstand eines Punkts zu einer Strecke); übersprungen werden nur Strecken, deren Hüllrechteck
+    weiter als d (+ Rand) vom Punkt liegt – deren Abstand kann das Minimum nicht ändern."""
+    for p in punkte:
+        x, y = p[0], p[1]
+        for a, b, x0, y0, x1, y1 in strecken:
+            dx = x0 - x if x < x0 else x - x1 if x > x1 else 0.0
+            dy = y0 - y if y < y0 else y - y1 if y > y1 else 0.0
+            if dx > d + _RAND or dy > d + _RAND:
+                continue
+            w = _abstand_punkt_strecke(p, a, b)
+            if w < d:
+                d = w
     return d
 
 

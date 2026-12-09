@@ -4248,17 +4248,30 @@ class Datenbank:
         info.update(art=zusatz or "", erstellt=jetzt.isoformat(timespec="seconds"), quelle=str(self.pfad))
         info.update(self._sicherung_zusaetze(quelle, ziel, dokumente))
         ziel.with_suffix(".json").write_text(json.dumps(info, indent=1, ensure_ascii=False), encoding="utf-8")
+        # im Hintergrund (con) liest SicherungLauf die Einstellung vorab und übergibt sie als behalten
+        fest = behalten if con is not None else self._sicherungen_fest() if behalten is None else None
+        if fest:                # Einstellung „Sicherungen behalten“ (Supportpaket 09.12.2026): feste Anzahl
+            behalten = fest
         # nach Zeit (mehrere Sicherungen in einer Sekunde heißen _1, _2 … _10 und sortieren nach Namen falsch)
         alle = sorted(ordner.glob(f"{self.pfad.stem}_*.db"), key=lambda p: (p.stat().st_mtime_ns, p.name))
         laufend = [p for p in alle if _geschuetzt(p) is None]
         weg = laufend[:max(0, len(laufend) - behalten)] if behalten is not None else _gestaffelt_weg(laufend)
         for art in {_geschuetzt(p) for p in alle} - {None}:
             gleich = [p for p in alle if _geschuetzt(p) == art]
-            weg += gleich[:max(0, len(gleich) - GESCHUETZT_JE_ART.get(art, GESCHUETZT_BEHALTEN))]
+            je_art = GESCHUETZT_JE_ART.get(art, GESCHUETZT_BEHALTEN)
+            weg += gleich[:max(0, len(gleich) - (min(je_art, fest) if fest else je_art))]
         for p in weg:
             if p != ziel:
                 _sicherung_loeschen(p)
         return ziel
+
+    def _sicherungen_fest(self):
+        """Einstellung sicherungen_behalten als Anzahl (> 0) oder None (gestaffelt bzw. nicht lesbar)."""
+        try:
+            n = int(float(self.einstellung("sicherungen_behalten") or 0))
+        except (TypeError, ValueError, sqlite3.Error):
+            return None
+        return n if n > 0 else None
 
     def _sicherung_zusaetze(self, quelle, ziel, dokumente):
         """PostgreSQL-Abbild und Angebotsdokumente zur Sicherung ziel; Ergebnis: Felder für die Beschreibung."""
@@ -4470,6 +4483,7 @@ class SicherungLauf:
         import threading
         self.pfad = self.fehler = self.pruefung = None
         self.info = {}
+        self._behalten = db._sicherungen_fest()     # Einstellung hier lesen, nicht im Faden (eigene Verbindung)
         self._thread = threading.Thread(target=self._lauf, args=(db, ordner, dokumente), name="Sicherung",
                                         daemon=True)
         self._thread.start()
@@ -4481,7 +4495,7 @@ class SicherungLauf:
         sqlite = db_verbindung.ist_sqlite(db.con)
         con = sqlite3.connect(db.pfad, timeout=30) if sqlite else db.con.zweite()
         try:
-            self.pfad = db.sicherung(ordner, con=con, dokumente=dokumente)
+            self.pfad = db.sicherung(ordner, behalten=self._behalten, con=con, dokumente=dokumente)
             try:
                 self.info = json.loads(self.pfad.with_suffix(".json").read_text(encoding="utf-8"))
             except (OSError, ValueError):
