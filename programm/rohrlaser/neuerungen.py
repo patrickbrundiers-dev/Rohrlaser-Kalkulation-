@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.687", "<b>Fehler bei Hinweisen werden protokolliert</b> (C-2026-008): Scheitert im Angebots-Check ein "
+                "Zusatzhinweis (EK-Preissprünge, Lieferlängen, Fremdleistungen) oder im Terminplan die freie "
+                "Laserzeit, steht das jetzt mit Ursache im Protokoll; der Check und das Angebot laufen wie bisher weiter",
+     "Angebots-Check: Fehler bei Zusatzhinweisen im Protokoll"],
     ["0.9.682", "<b>Satz mit ungleicher Anzahl Sätze im Angebot einzeln</b> (C-2026-008): Ergeben die Positionen eines "
                 "Satzes verschiedene Anzahlen Sätze (z. B. 4 und 12), zeigt das Angebot ihre Teile einzeln mit "
                 "Stückpreis statt Satzpreis × größte Anzahl. Vorher war die Angebotssumme dann höher als der "
