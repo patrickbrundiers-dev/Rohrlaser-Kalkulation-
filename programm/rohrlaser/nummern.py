@@ -44,9 +44,23 @@ def _vergeben(db, nr):
 
 def hoechster_lokal(db):
     """Höchster Zählerstand dieses Arbeitsplatzes: eigene Angebote, die der Kollegen und die zuletzt vergebene Nummer
-    (auch wenn das Angebot gelöscht ist)."""
-    werte = [r[0] for r in db.con.execute("SELECT nummer FROM angebote")] + [db.einstellung("letzte_angebotsnummer")]
-    return max((zaehler(n) for n in werte), default=0)
+    (auch wenn das Angebot gelöscht ist). Die Datenbank sucht das Maximum selbst (C-2026-008 C8-06: vorher wurden alle
+    Nummern gelesen – unter der Sperre der Nummernvergabe bei 25 gleichzeitigen Anlagen 2,7 s im Median); gezählt
+    werden wie bei zaehler() nur Nummern der Form Jahr-Zähler (2026-00042), keine Fassungen oder vorläufigen."""
+    return max(_hoechster_in_angeboten(db), zaehler(db.einstellung("letzte_angebotsnummer")))
+
+
+def _hoechster_in_angeboten(db):
+    if db_verbindung.ist_sqlite(db.con):
+        sql = ("SELECT MAX(CAST(SUBSTR(TRIM(nummer), 6) AS INTEGER)) FROM angebote WHERE TRIM(nummer) GLOB "
+               "'[0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9]*' AND SUBSTR(TRIM(nummer), 6) NOT GLOB '*[^0-9]*'")
+    else:
+        # = '^[0-9]{4}-[0-9]{5,}$': vier Zeichen, Strich, mindestens fünf, und außer Ziffern nur dieser eine Strich
+        # (LIKE + translate statt regulärem Ausdruck: 10.000 Angebote 6 statt 9 ms)
+        sql = ("SELECT MAX(CAST(SUBSTRING(TRIM(nummer) FROM 6) AS NUMERIC)) FROM angebote "
+               "WHERE TRIM(nummer) LIKE '____-_____%' AND translate(TRIM(nummer), '0123456789', '') = '-'")
+    r = db.con.execute(sql).fetchone()
+    return int(r[0]) if r and r[0] is not None else 0
 
 
 def _belegen(db, w, jahr, n, zusatz=""):

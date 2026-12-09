@@ -26,6 +26,30 @@ alle Feldänderungen angekommen, 0 doppelte Nummern; Konflikte 3 (10 PCs) bzw. 1
 **Bewertung:** A10-01 besteht weiter (C8-06). Korrekt, aber „Neu“ bei 25 gleichzeitigen Benutzern im Median 2,7 s.
 Unterschiede zum 05.12. von ±20 % liegen im Rahmen der Streuung (gleiche Codebasis der Nummernvergabe).
 
+### Paket 6a/6b (09.12.2026): Nummernvergabe
+
+Profil (6a, [nummern_profil.py](C-2026-008_proben/nummern_profil.py), 10.000 Angebote, ein Benutzer): `angebot_neu`
+26,6 ms im Median, davon zweimal `neue_nummer` je ~10 ms; `hoechster_lokal` las jedes Mal alle Nummern und prüfte sie in
+Python (50 Anlagen = 1 Mio. Aufrufe von `zaehler`). Unter der Sperre der Nummernvergabe warten alle anderen so lange.
+
+Änderung (6b): die Datenbank sucht das Maximum selbst (gleiche Regel wie `zaehler`, Test `test_nummern_hoechste` mit
+Fassungen, vorläufigen, alten und kaputten Nummern), und mit Sperre sucht nur noch die Transaktion die Nummer (der erste,
+umsonst gemachte Aufruf entfällt). Nach der Änderung `angebot_neu` 21 ms.
+
+Lastmessung `--nur a` alt (main 0.9.682) und neu, derselbe Container, direkt nacheinander. Median / P95 „Neu“ in ms:
+
+| Benutzer | alt | neu | Doppelte | Fehler |
+|---|---|---|---|---|
+| 1 | 37 / 43 | 23 / 29 | 0 | 0 |
+| 5 | 226 / 326 | 62 / 194 | 0 | 0 |
+| 10 | 644 / 932 | 530 / 753 | 0 | 0 |
+| 25 | 2.386 / 5.161 | **1.901 / 3.703** | 0 | 0 |
+
+**Bewertung:** besser (25 Benutzer Median −20 %, P95 −28 %), keine doppelten Nummern, aber das Ziel „Median < 1 s bei
+25“ ist **nicht erreicht**. Der Rest ist Warten auf die Sperre (jede Anlage hält sie ~10–15 ms) bei 25 Prozessen auf
+4 Kernen. Weiter ginge es nur mit einem eigenen Zähler bzw. Index für die Nummern (Schemaänderung, Hochrisiko) – das
+gehört zu A10-01, das nach E-04 bis zum Serverbetrieb mit vielen Plätzen zurückgestellt ist.
+
 ## 2. Rechnen (Optimieren, Kalkulation, Staffeln, Maschinenvergleich)
 
 `python3 werkzeuge/mit_pg.py -- python3 werkzeuge/rechen_benchmark.py lauf <baum> rechen.json`, Vergleich:

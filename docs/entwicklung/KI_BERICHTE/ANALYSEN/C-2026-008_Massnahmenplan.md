@@ -52,4 +52,4 @@ Freigabe Patrick 08.12.2026 14:35 UTC „Alle Empfehlungen umsetzen“ (E-01 bis
 | 2 | PR #859 (0.9.681, E-02: eigene Zeilen wie im PDF) |
 | 3 | PR #860 (0.9.682, E-03: Einzelpositionen, Hinweis bleibt) |
 | 4 | in diesem Doku-PR: AGENTS.md (Schema-Regel), `werkzeuge/testumgebung.sh` (Pakete für GL-Tests), neue Baseline `messung_2026-12-08` |
-| 5–12 | offen, je Paket eigene Freigabe (6b, 7, 8 Hochrisiko); A10-01 zurückgestellt (E-04) |
+| 5–12 | Freigabe Patrick 09.12.2026 20:56 UTC „Alles freigeben“: 5 = #862, 9 = #863, 10 = #864, 7 = #865, 8 = #866, 12 = #867, 11 = #868, 6a/6b = eigener PR (Neu bei 25 Benutzern 2,4 → 1,9 s, Ziel < 1 s nicht erreicht, siehe [Performance](C-2026-008_Performance.md)); A10-01 zurückgestellt (E-04) |
