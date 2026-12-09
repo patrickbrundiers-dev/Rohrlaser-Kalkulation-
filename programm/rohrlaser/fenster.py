@@ -4455,6 +4455,9 @@ class Hauptfenster(QMainWindow):
         from . import systempruefung
         try:
             if not systempruefung.start_pruefung_noetig(self.db, VERSION):
+                frei = systempruefung.platz_knapp(self.db.pfad.parent)   # Speicherplatz bei jedem Start (09.12.2026)
+                if frei is not None:
+                    self.meldung(systempruefung.platz_text(frei), fehler=True)
                 return None
             zeilen = systempruefung.pruefen(self.db.pfad.parent)
         except sqlite3.ProgrammingError:        # Fenster schon geschlossen (Tests)
