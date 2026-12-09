@@ -3753,6 +3753,67 @@ class Datenbank:
         return self.version("staffel_stufen", stufe_id)
 
     @schreibt
+    def staffel_stufe_speichern(self, stufe_id, kopf=None, werte=None, mengen=(), loeschen=(), version=None):
+        """Fenster der Stufe speichern (C-2026-008 C8-08): alles in EINER Transaktion mit Versionsprüfung – vorher
+        schrieb das Fenster jedes Feld einzeln, bei zwei Plätzen war ein Mischstand möglich.
+        kopf = {Feld: Wert} für das JSON staffel_stufen.kopf (wie staffel_stufe_kopf_setzen), werte = {Feld: Wert} aus
+        EINSTELLUNG_FELDER (meterpreise als dict erlaubt), mengen = [{Feld: Wert} aus STUFE_FELDER, mit "id" = Zeile
+        ändern, ohne = neue Mengenzeile der Stufe], loeschen = IDs von Mengenzeilen dieser Stufe.
+        version: Stand beim Öffnen; hat ein anderer die Stufe inzwischen geändert (oder gelöscht), AenderungsKonflikt
+        und nichts geschrieben. Ergebnis: (neue Version, [IDs der Mengenzeilen in der Reihenfolge von mengen])."""
+        from .staffeln import kopf_werte
+        einst = {f.name for f in EINSTELLUNG_FELDER}
+        menge_felder = {f.name for f in STUFE_FELDER}
+        werte = dict(werte or {})
+        for n in werte:
+            if n not in einst:
+                raise KeyError(n)
+        if isinstance(werte.get("meterpreise"), dict):
+            werte["meterpreise"] = json.dumps(werte["meterpreise"], ensure_ascii=False) if werte["meterpreise"] else None
+        for z in mengen:
+            for n in z:
+                if n != "id" and n not in menge_felder:
+                    raise KeyError(n)
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
+        ids = []
+        with self.con:
+            r = self.con.execute(f"SELECT angebot_id, kopf FROM staffel_stufen WHERE id=?{sperre}",
+                                 (stufe_id,)).fetchone()
+            if r is None:
+                raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", None, kopf, geloescht=True)
+            if version is not None and self.version("staffel_stufen", stufe_id) != version:
+                raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", None, kopf)
+            angebot_id = r[0]
+            if kopf:
+                werte["kopf"] = kopf_werte_text(dict(kopf_werte({"kopf": r[1]}), **kopf))
+            if werte:
+                self.con.execute(f'UPDATE staffel_stufen SET {"".join(chr(34) + n + chr(34) + "=?, " for n in werte)}'
+                                 "geaendert=? WHERE id=?", list(werte.values()) + [self._jetzt(), stufe_id])
+            if loeschen:
+                self.con.executemany("DELETE FROM staffeln WHERE id=? AND stufe_id=?",
+                                     [(i, stufe_id) for i in loeschen])
+            neu = [z for z in mengen if not z.get("id")]
+            nr = 0
+            if neu:
+                self._angebot_sperren(angebot_id)
+                nr = self.con.execute("SELECT COALESCE(MAX(nr), 0) FROM staffeln WHERE angebot_id=?",
+                                      (angebot_id,)).fetchone()[0]
+            for z in mengen:
+                felder = {n: w for n, w in z.items() if n != "id"}
+                if z.get("id"):
+                    if felder:
+                        self.con.execute(f'UPDATE staffeln SET {", ".join(chr(34) + n + chr(34) + "=?" for n in felder)} '
+                                         "WHERE id=? AND stufe_id=?", list(felder.values()) + [z["id"], stufe_id])
+                    ids.append(z["id"])
+                    continue
+                nr += 1
+                felder["stufe_id"] = stufe_id
+                ids.append(self.con.execute(
+                    f'INSERT INTO staffeln (angebot_id, nr, {", ".join(chr(34) + n + chr(34) for n in felder)}) '
+                    f'VALUES (?, ?, {", ".join("?" * len(felder))})', [angebot_id, nr] + list(felder.values())).lastrowid)
+        return self.version("staffel_stufen", stufe_id), ids
+
+    @schreibt
     def staffel_stufe_vorlage_setzen(self, stufe_id, vorlage):
         """Stand des Hauptangebots, den die Stufe bestätigt (Hinweis „Hauptangebot geändert“ gelesen bzw. neue
         Stufe angelegt)."""

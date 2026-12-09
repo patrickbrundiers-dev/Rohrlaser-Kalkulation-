@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.683", "<b>Fenster der Staffelstufe speichert alles auf einmal</b> (C-2026-008): Angebotsdaten, Einstellungen, "
+                "Materialpreise und Mengen einer Stufe werden in einem Schritt mit Versionsprüfung gespeichert. Hat "
+                "ein anderer Platz die Stufe inzwischen geändert, bleibt alles unverändert und das Programm meldet es. "
+                "Vorher konnte bei zwei Plätzen ein Mischstand aus beiden Eingaben entstehen [[staffel_angebotsdaten]]",
+     "Staffelstufe: Speichern in einem Schritt, kein Mischstand bei zwei Plätzen"],
     ["0.9.682", "<b>Satz mit ungleicher Anzahl Sätze im Angebot einzeln</b> (C-2026-008): Ergeben die Positionen eines "
                 "Satzes verschiedene Anzahlen Sätze (z. B. 4 und 12), zeigt das Angebot ihre Teile einzeln mit "
                 "Stückpreis statt Satzpreis × größte Anzahl. Vorher war die Angebotssumme dann höher als der "

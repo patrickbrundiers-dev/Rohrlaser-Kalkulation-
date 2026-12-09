@@ -9407,7 +9407,9 @@ def kapitel_staffeln(i):
            "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
            "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
            "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
-           "nichts gespeichert und das Programm meldet es.")
+           "nichts gespeichert und das Programm meldet es – weder Angebotsdaten noch Einstellungen, Materialpreise "
+           "oder Mengen (seit 0.9.683 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
+           "Plätzen).")
     i.tabelle(["Gruppe", "Felder"], [
         ["Angebot", "Datum, Bearbeiter, Ihre Anfrage / Zeichen, Projekt / Bauvorhaben, Angebot auf Englisch, "
                     "Bemerkung"],
