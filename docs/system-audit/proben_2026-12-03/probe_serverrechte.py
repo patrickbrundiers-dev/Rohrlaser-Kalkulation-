@@ -61,8 +61,9 @@ try:
     # Verwalter, dass die Tabelle Zeilen hat, sonst „NICHT PRÜFBAR“ (zählt als Befund der Probe).
     sb.anmelden("PB", PW["PB"])
     db = Datenbank(merk)
-    aid = db.angebot_neu(dict(kunde="Probe"))
-    db.position_neu(aid, dict(pos=10, artikel="P1", stueck=1))
+    for kunde in ("Probe", "Probe 2"):     # zwei Angebote: „alle Positionen löschen“ trifft mehrere (C8-17)
+        aid = db.angebot_neu(dict(kunde=kunde))
+        db.position_neu(aid, dict(pos=10, artikel="P1", stueck=1))
     db.schliessen()
     sb.abmelden()
     with roh("PB") as c:

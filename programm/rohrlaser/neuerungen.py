@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.686", "<b>Server: Positionen gegen Massenlöschen geschützt</b> (C-2026-008): Im Serverbetrieb lehnt der "
+                "Server das Leeren aller Positionen und das Löschen von Positionen mehrerer Angebote auf einmal ab, "
+                "wenn der Mitarbeiter nicht Angebote löschen darf – auch über eine eigene Verbindung am Programm "
+                "vorbei. Positionen im Angebotsfenster löschen geht wie bisher. Der Schutz wird bei der Datenpflege "
+                "am Server eingerichtet",
+     "Server: Positionen mehrerer Angebote nur mit Recht „Angebote löschen“ löschen"],
     ["0.9.682", "<b>Satz mit ungleicher Anzahl Sätze im Angebot einzeln</b> (C-2026-008): Ergeben die Positionen eines "
                 "Satzes verschiedene Anzahlen Sätze (z. B. 4 und 12), zeigt das Angebot ihre Teile einzeln mit "
                 "Stückpreis statt Satzpreis × größte Anzahl. Vorher war die Angebotssumme dann höher als der "

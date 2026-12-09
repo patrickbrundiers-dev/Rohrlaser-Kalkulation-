@@ -698,6 +698,13 @@ def kapitel_netzwerk(i):
            "Ändern, Löschen und Leeren lehnt der Server mit „Keine Berechtigung am Server“ ab, auch über eine eigene "
            "Verbindung am Programm vorbei. Angebote und Positionen bearbeiten Mitarbeiter weiter wie im Programm. Der "
            "Schutz wird bei der Datenpflege der nächsten Version eingerichtet.")
+    i.text(f"<b>Positionen</b> (C-2026-008, seit 0.9.686): <i>TRUNCATE positionen</i> und ein DELETE, das Positionen "
+           f"<b>mehrerer</b> Angebote auf einmal trifft, lehnt der Server für Logins <i>{sb.LOGIN_PRAEFIX}…</i> ohne "
+           f"das Recht „Angebote löschen“ ab (Trigger <i>rl_recht</i> und <i>rl_positionen_loeschen</i>, Funktion "
+           f"<i>{srt.FUNKTION_POSITIONEN}</i>, ALWAYS). Das Programm löscht Positionen immer nur eines Angebots je "
+           "Befehl, das normale Bearbeiten ist nicht betroffen. Offen (nur nach Konzept): Angebotsköpfe und Positionen "
+           "einzelner Angebote kann ein Bearbeiter mit eigener Verbindung weiter ändern, weil das Programm dafür "
+           "Schreibrecht braucht; die vollständige Lösung wäre Schreiben nur über Serverfunktionen.")
     i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Server-Dienst prüft "
            f"signierte Anmeldeanfragen im Ordner <i>{zs.ORDNER}</i> der Ablage (Entwickler-Ausweis mit dem "
            f"Lizenzschlüssel geprüft, nur für diesen Server, 2 Minuten gültig) und vergibt dem Login "
