@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.685", "<b>Fenster der Staffelstufe speichert alles auf einmal</b> (C-2026-008): Angebotsdaten, Einstellungen, "
+                "Materialpreise und Mengen einer Stufe werden in einem Schritt mit Versionsprüfung gespeichert. Hat "
+                "ein anderer Platz die Stufe inzwischen geändert, bleibt alles unverändert und das Programm meldet es. "
+                "Vorher konnte bei zwei Plätzen ein Mischstand aus beiden Eingaben entstehen [[staffel_angebotsdaten]]",
+     "Staffelstufe: Speichern in einem Schritt, kein Mischstand bei zwei Plätzen"],
     ["0.9.684", "<b>Knickrahmen mit Stoß mitten im Schenkel</b> (Supportpaket 09.12., Türrahmen CI170114): Treffen "
                 "sich die Rohrenden mitten in einer Seite (Spalt 1 mm oder nur 0,02 mm im Blechmodell), wird der "
                 "Rahmen jetzt offen mit den beiden halben Schenkeln übernommen (z. B. 500 / 1338 / 1000 / 1338 / 500, "
