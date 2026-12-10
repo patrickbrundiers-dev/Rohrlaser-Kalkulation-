@@ -29,8 +29,9 @@ NEUERUNGEN = [
                 "Stammdaten mit gleicher Außenabmessung. Vierkantstahl bleibt in der Spalte Art wählbar "
                 "[[bleche]]. <b>Knickrahmen aus der STEP</b> (Türrahmen CI170114): Jedes V wurde doppelt "
                 "geschnitten (halbe V der STEP als Sonderkontur plus V des Rahmens) und lag bis 8 mm verschoben, "
-                "weil die Schenkel ohne den gebogenen Steg an der Ecke gerechnet wurden. Jetzt ein V je Knick, "
-                "Schenkel = Außenmaße, Freistich-Ø aus der STEP [[knickrahmen_koerper]]",
+                "weil die Schenkel ohne den gebogenen Steg an der Ecke gerechnet wurden. Jetzt ein V je Knick in "
+                "der Form genau wie in der STEP (Spitze, Spalt, Freistich), Knicke mit dem Biegeradius der "
+                "Stegwand, Schenkel = Außenmaße [[knickrahmen_koerper]]",
      "STEP-Import: Rohr als Vollkörper wird Quadratrohr; Knickrahmen ohne doppelte V"],
     ["0.9.690", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
                 "Angebotsnummer sucht die Datenbank die höchste vergebene Nummer selbst, statt alle Nummern ins "

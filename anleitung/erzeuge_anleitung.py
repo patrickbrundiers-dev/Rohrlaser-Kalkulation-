@@ -7755,10 +7755,12 @@ def kapitel_optimieren(i):
             "am Stoß bleiben wie in der STEP (gerade oder mit Schlitz bzw. Ausklinkung). Der Hinweis nennt den Spalt.",
             "<b>V-Ausschnitte aus der STEP</b> (seit 0.9.691): Ist der Rahmen gefaltet mit seinen V-Ausschnitten "
             "gezeichnet (z. B. aus einem Blechmodell), wird jedes V nur einmal geschnitten: als V des Rahmens an der "
-            "Stelle des Knicks, nicht zusätzlich als Sonderkontur. Den Freistich-Ø an der Spitze nimmt das Programm "
-            "aus der STEP, solange in den Einstellungen kein eigener Freistich steht. Die Schenkel sind die Außenmaße "
-            "bis zur gedachten Außenecke, auch wenn die Stegwand an der Ecke mit Radius gebogen ist; so stimmen "
-            "gestreckte Länge und Lage der V. Der Hinweis nennt die ersetzten V-Hälften.",
+            "Stelle des Knicks, nicht zusätzlich als Sonderkontur. Die Form des V kommt genau aus der STEP: Die "
+            "beiden Hälften an der Ecke werden abgewickelt, mit Spitze, Spalt und Freistich wie gezeichnet "
+            "(Maße: <i>Form wie STEP</i>). Ist die Stegwand an der Ecke mit Radius gebogen, rechnen Ausgleich und "
+            "Lage der Knicke mit diesem Innenradius. Die Schenkel sind die Außenmaße bis zur gedachten Außenecke. "
+            "Fehlt eine Hälfte oder der Biegeradius, gilt das V nach Formel mit dem Freistich-Ø aus der STEP "
+            "(solange in den Einstellungen kein eigener steht). Der Hinweis nennt die V-Hälften und den Radius.",
             "<b>Nicht erkannt</b> werden ein räumlicher Rahmen, unterschiedliche Eckwinkel oder Ecken mit Spalt; sie "
             "bleiben ein normales Teil (meist <i>nicht messbar</i>).",
             "Die 3D-Ansicht zeigt den Körper gefaltet, wie er in der Datei steht.")
