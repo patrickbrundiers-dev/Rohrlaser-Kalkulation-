@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.689", "<b>Fehler bei Hinweisen werden protokolliert</b> (C-2026-008): Scheitert im Angebots-Check ein "
+                "Zusatzhinweis (EK-Preissprünge, Lieferlängen, Fremdleistungen) oder im Terminplan die freie "
+                "Laserzeit, steht das jetzt mit Ursache im Protokoll; der Check und das Angebot laufen wie bisher weiter",
+     "Angebots-Check: Fehler bei Zusatzhinweisen im Protokoll"],
     ["0.9.688", "<b>Server: Positionen gegen Massenlöschen geschützt</b> (C-2026-008): Im Serverbetrieb lehnt der "
                 "Server das Leeren aller Positionen und das Löschen von Positionen mehrerer Angebote auf einmal ab, "
                 "wenn der Mitarbeiter nicht Angebote löschen darf – auch über eine eigene Verbindung am Programm "

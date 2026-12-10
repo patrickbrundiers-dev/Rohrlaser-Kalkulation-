@@ -65,6 +65,9 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Nie behaupten, ein Test sei grün, der nicht gelaufen ist. Übersprungene und nicht ausgeführte Tests nennen.
 - Referenzwerte (Kalkulation, STEP-Messung, Abnahme) nur mit fachlicher Begründung ändern, nie damit ein Fehler grün wird.
 - Laufzeit zählt: Optimierungen müssen bitgleiche Ergebnisse liefern, sonst Patrick fragen.
+- Keine neuen verschluckten Ausnahmen (`except Exception: pass`, `suppress(Exception)`): bewusst abgefangene Fehler
+  mindestens mit `protokoll.warnung(...)` festhalten. `tests/test_ausnahmen_zaehler.py` zählt beide Muster; sinkt die
+  Zahl, die Grenze im selben PR senken (C-2026-008, C8-10).
 
 ## 4. Doku-Pflichten
 
