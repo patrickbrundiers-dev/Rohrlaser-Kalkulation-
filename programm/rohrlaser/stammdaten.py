@@ -2087,6 +2087,10 @@ EINSTELLUNGEN = (
                 auswahl="janein"),
     Einstellung("sicherung_ordner2", "Zweiter Sicherungsordner (leer = keiner, z. B. Netzlaufwerk oder USB-Stick)",
                 "Ablage", "text", ""),
+    # Supportpaket 09.12.2026 (Patrick: „Sicherungen nur die letzten 3 behalten sollte doch reichen“): 0 = gestaffelt
+    # (7 Tage, 4 Wochen, 12 Monate), sonst so viele laufende und je Art geschützte Sicherungen; nur dieser Arbeitsplatz
+    Einstellung("sicherungen_behalten", "Sicherungen behalten: so viele je Ordner (0 = gestaffelt: 7 Tage, 4 Wochen, "
+                "12 Monate)", "Ablage", "ganz", 0, 0, 100),
     # Datenbank-Auftrag 19.11.2026, Schritt 4: Angebotsdokumente (Ablage) mit jeder Sicherung spiegeln
     Einstellung("sicherung_dokumente", "Angebotsdokumente (Ablage) mit jeder Sicherung sichern", "Ablage", "auswahl",
                 "ja", auswahl="janein"),
