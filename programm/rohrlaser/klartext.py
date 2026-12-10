@@ -24,6 +24,14 @@ def _deutsch(text):
         w in t for w in ("ä", "ö", "ü", "ß", " nicht ", " bitte ", "Bitte ", " der ", " die ", " das ", " ist "))
 
 
+def platz_voll(e):
+    """True, wenn der Fehler e „kein Platz auf dem Laufwerk“ bedeutet (SQLite: „database or disk is full“, Windows
+    Fehler 112, errno ENOSPC; Supportpaket 09.12.2026)."""
+    if isinstance(e, sqlite3.OperationalError):
+        return "disk is full" in str(e) or "database is full" in str(e)
+    return isinstance(e, OSError) and (e.errno == errno.ENOSPC or getattr(e, "winerror", None) == 112)
+
+
 def fehler_text(e):
     """Fehler e (Exception oder Text) als Klartext mit Lösung."""
     if not isinstance(e, BaseException):
@@ -34,6 +42,10 @@ def fehler_text(e):
     if isinstance(e, sqlite3.OperationalError) and "locked" in roh:
         return ("Die Datenbank ist gerade belegt (ein anderer Vorgang schreibt noch). Bitte einen Moment warten und "
                 "noch einmal versuchen.")
+    if platz_voll(e):
+        return ("Auf dem Laufwerk ist kein Platz mehr (Festplatte voll). Bitte Platz schaffen, z. B. alte Dateien "
+                "im Download-Ordner löschen oder den Ordner für die zweite Sicherung auf ein anderes Laufwerk legen "
+                "(Einstellungen → Mein Arbeitsplatz → Ordner), und noch einmal versuchen.")
     if isinstance(e, sqlite3.DatabaseError) and ("malformed" in roh or "not a database" in roh):
         return ("Die Datenbank ist beschädigt. Bitte Datei → Sicherung wiederherstellen … wählen oder das "
                 "Support-Paket (Hilfe) an Patrick schicken.")

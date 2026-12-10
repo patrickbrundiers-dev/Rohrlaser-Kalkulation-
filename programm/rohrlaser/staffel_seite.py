@@ -661,8 +661,8 @@ class StufeDialog(QDialog):
         self.summenzeile.setText(" · ".join(teile))
 
     def speichern(self):
-        """Alle Eingaben der Stufe speichern: zuerst die Angebotsdaten mit Sperre (hat ein anderer Platz die Stufe
-        seit dem Öffnen geändert: Meldung, nichts gespeichert), dann Einstellungen, Materialpreise und Mengen."""
+        """Alle Eingaben der Stufe speichern (Angebotsdaten, Einstellungen, Materialpreise, Mengen) in einer
+        Transaktion mit Sperre: hat ein anderer Platz die Stufe seit dem Öffnen geändert, Meldung, nichts gespeichert."""
         if getattr(self, "gesperrt", None):     # Einzelangebot erstellt (E8): nichts speichern
             return True
         try:
@@ -671,21 +671,18 @@ class StufeDialog(QDialog):
         except ValueError as e:
             QMessageBox.warning(self, self.windowTitle(), str(e))
             return False
-        db = self.s.s.db
         bisher = staffeln.kopf_werte(self.stufe)
         geaendert = {n: w for n, w in daten.items() if not staffeln._gleich(w, bisher.get(n))}
         try:
-            if geaendert:
-                db.staffel_stufe_kopf_setzen(self.stufe["id"], geaendert, version=self.version)
-            elif self.version is not None and db.version("staffel_stufen", self.stufe["id"]) != self.version:
-                raise AenderungsKonflikt("staffel_stufen", self.stufe["id"], "kopf", None, None)
+            # C-2026-008 (C8-08): Angebotsdaten, Einstellungen, Materialpreise und Mengen in EINER Transaktion mit
+            # Versionsprüfung – nie ein Mischstand aus zwei Plätzen
+            self.version = self.s.stufe_speichern(self.stufe["id"], werte, preise, mengen, kopf=geaendert or None,
+                                                  version=self.version)
         except AenderungsKonflikt:
             QMessageBox.warning(self, self.windowTitle(), "Die Stufe wurde inzwischen an einem anderen Platz "
                                 "geändert. Bitte das Fenster schließen und die Stufe neu öffnen; es wurde nichts "
                                 "gespeichert.")
             return False
-        self.s.stufe_speichern(self.stufe["id"], werte, preise, mengen)
-        self.version = db.version("staffel_stufen", self.stufe["id"])
         return True
 
     def fracht_berechnen(self):
@@ -2342,63 +2339,68 @@ class StaffelSeite(QWidget):
         d = StufeDialog(self, self.modell.daten[zeile], neu=neu)
         return d.exec() == QDialog.Accepted
 
-    def stufe_speichern(self, sid, werte, preise, mengen):
+    def stufe_speichern(self, sid, werte, preise, mengen, kopf=None, version=None):
         """Werte, Materialpreise und Mengen einer Stufe speichern (Mengenzeilen werden angepasst, nicht neu
         angelegt, damit der Vergleich zur letzten Eingabe bleibt). mengen: (Schlüssel, ab, bis[, Preiswerte]) –
         Preiswerte = Zukauf-EK, Preis von Hand und Grund; ein neuer Preis von Hand wird mit Bearbeiter, Zeit und dem
-        berechneten Preis protokolliert (P1, Patrick 20.11.2026)."""
+        berechneten Preis protokolliert (P1, Patrick 20.11.2026). kopf: geänderte Angebotsdaten der Stufe.
+        Alles in einer Transaktion (Datenbank.staffel_stufe_speichern, C-2026-008 C8-08); version: Stand beim
+        Öffnen, sonst AenderungsKonflikt und nichts gespeichert. Ergebnis: neue Version der Stufe."""
         self.vorher = {z.get("stufe_id"): z.get("preis_einheit") for z in self.zeilen}
         db = self.s.db
-        for name, w in werte.items():
-            db.staffel_stufe_aendern(sid, name, w)
-        db.staffel_stufe_aendern(sid, "meterpreise", preise or None)
         da = {staffeln.txt(z.get("schluessel")): z for z in self.s.stufen if z.get("stufe_id") == sid}
+        zeilen, meldungen = [], []
         for schl, ab, bis, *extra in mengen:
             z = da.pop(schl, None)
+            felder = dict(menge=ab, bis=bis)
             if z is None:
-                neu_id = db.staffel_neu(self.s.id, dict(schluessel=schl, menge=ab, bis=bis, stufe_id=sid))
-                z = dict(id=neu_id)
-            else:
-                db.staffel_aendern(z["id"], "menge", ab)
-                db.staffel_aendern(z["id"], "bis", bis)
+                z, felder = {}, dict(felder, schluessel=schl)
             if extra:
-                self._preiswerte(sid, schl, z, extra[0])
-        db.staffeln_loeschen([z["id"] for z in da.values()])
+                pf, text = self._preiswerte(sid, schl, z, extra[0])
+                felder.update(pf)
+                if text:
+                    meldungen.append(text)
+            zeilen.append(dict(felder, id=z.get("id")) if z.get("id") else felder)
+        version, _ = db.staffel_stufe_speichern(sid, kopf=kopf, werte=dict(werte, meterpreise=preise or None),
+                                                mengen=zeilen, loeschen=[z["id"] for z in da.values()],
+                                                version=version)
+        for text in meldungen:          # Protokoll erst nach dem Speichern (bei Konflikt nichts protokollieren)
+            protokoll.info(text)
         self.s.neu_laden()
         self.stand(speichern=True)
         self.s.verlauf.merken()         # Schritt für Rückgängig
+        return version
 
     def _preiswerte(self, sid, schl, z, pw):
-        """Zukauf-EK und Preis von Hand einer Mengenzeile speichern; ein geänderter Preis von Hand bekommt
-        Bearbeiter, Zeit und den zuletzt berechneten Stückpreis (Protokoll), ohne Preis wird alles geleert."""
-        db = self.s.db
+        """Zukauf-EK und Preis von Hand einer Mengenzeile: (zu schreibende Felder, Protokolltext oder None). Ein
+        geänderter Preis von Hand bekommt Bearbeiter, Zeit und den zuletzt berechneten Stückpreis (Protokoll), ohne
+        Preis wird alles geleert. z: bisherige Mengenzeile ({} = neu)."""
+        felder = {}
         if pw.get("zukauf_ek") != z.get("zukauf_ek"):
-            db.staffel_aendern(z["id"], "zukauf_ek", pw.get("zukauf_ek"))
+            felder["zukauf_ek"] = pw.get("zukauf_ek")
         ph, alt = pw.get("preis_hand"), z.get("preis_hand")
         if ph is None:
             if alt is not None or z.get("preis_hand_grund"):
-                for n in staffeln.MENGE_PREIS[1:]:
-                    db.staffel_aendern(z["id"], n, None)
-                protokoll.info(f"Staffel Stufe {sid} {schl}: Preis von Hand entfernt (war {_z(alt)} €)")
-            return
+                felder.update({n: None for n in staffeln.MENGE_PREIS[1:]})
+                return felder, f"Staffel Stufe {sid} {schl}: Preis von Hand entfernt (war {_z(alt)} €)"
+            return felder, None
         if pw.get("preis_hand_grund") != z.get("preis_hand_grund"):
-            db.staffel_aendern(z["id"], "preis_hand_grund", pw.get("preis_hand_grund"))
+            felder["preis_hand_grund"] = pw.get("preis_hand_grund")
         if alt is not None and abs(float(alt) - ph) < 0.0005:
-            return
+            return felder, None
         berechnet = next((_p(x).get("preis_berechnet") for x in self.zeilen
                           if x.get("stufe") == sid and staffeln.txt(x.get("schluessel")) == schl and _p(x)), None)
         import getpass
         from . import rollen
         try:
-            von = rollen.name(db) or getpass.getuser()
+            von = rollen.name(self.s.db) or getpass.getuser()
         except Exception:       # noqa: BLE001 – ohne Benutzername: Arbeitsplatz unbekannt
             von = "unbekannt"
         werte = dict(preis_hand=ph, preis_hand_von=von, preis_hand_alt=berechnet,
                      preis_hand_am=datetime.datetime.now().isoformat(timespec="seconds"))
-        for n, w in werte.items():
-            db.staffel_aendern(z["id"], n, w)
-        protokoll.info(f"Staffel Stufe {sid} {schl}: Preis von Hand {_z(ph)} € (berechnet {_z(berechnet)} €), "
-                       f"Grund: {pw.get('preis_hand_grund')}, von {werte['preis_hand_von']}")
+        felder.update(werte)
+        return felder, (f"Staffel Stufe {sid} {schl}: Preis von Hand {_z(ph)} € (berechnet {_z(berechnet)} €), "
+                        f"Grund: {pw.get('preis_hand_grund')}, von {werte['preis_hand_von']}")
 
     def _markierte_stufe(self):
         i = self.ansicht.currentIndex()

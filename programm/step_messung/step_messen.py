@@ -187,6 +187,10 @@ def messen(datei, netze=None, nr=1, flach_bis=FLACHSTAHL_BIS, einst=None, auslas
             teile = analysiere_datei(datei, netze is not None, flach_bis, auslassen, melden, gel)
     except Exception as e:  # Datei defekt o. ä.: als Fehlerzeile melden
         return _fehler_ergebnis(datei, _text(e) or type(e).__name__)
+    if not any(t.koerper for t in teile):
+        # C-2026-008 (C8-05): keine Körper und keine Flächen (gültige Datei ohne Geometrie oder beschädigt) – vorher
+        # Rückgabe 0 ohne Fehlertext, im Programm nur „0 Teile“ ohne Grund. Messung selbst unverändert.
+        return _fehler_ergebnis(datei, KEINE_KOERPER)
     return _zeilen_der_teile(teile, datei, netze, nr), step_ergebnis.datei(datei.name, teile)
 
 
@@ -538,6 +542,9 @@ def _arbeiter(auftraege, ereignisse, wid):
         else:
             erg = messen(datei, netze, schluessel[1], flach_bis, einst, auslassen, melden, gel, zusatz)
             _senden(ereignisse, ("fertig", wid, schluessel, erg))
+
+
+KEINE_KOERPER = "Die Datei enthält keine Körper und keine Flächen (leer oder beschädigt)."
 
 
 def _fehler_ergebnis(datei, text):
