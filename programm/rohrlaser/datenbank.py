@@ -3043,20 +3043,21 @@ class Datenbank:
         kopf = dict(kopf or {})
         zusatz = kopf.pop("zusatz", None)       # Zusatzdaten gleich mit anlegen (C-2026-001 Paket 2a: uebergabe_id)
         automatisch = not kopf.get("nummer")
-        if automatisch:
-            kopf["nummer"] = nummern.neue_nummer(self, kopf.get("datum"))
-        kopf = self.neuer_kopf(kopf)
-        namen = [f.name for f in KOPF if f.name in kopf]
-        werte = [kopf[n] for n in namen]
-        if zusatz:
-            namen, werte = namen + ["zusatz"], werte + [json.dumps(zusatz, ensure_ascii=False)]
-        zb = kopf.get("zeitbasis") or self.zeitbasis_vorgabe(kopf.get("maschine"))     # Snapshot beim Anlegen
         # Systemaudit 03.12.2026 (Messbericht E-1): mehrere Fenster/Prozesse auf derselben PostgreSQL-Datenbank nahmen
         # gleichzeitig dieselbe nächste Nummer; bei 25 gleichzeitigen scheiterten bis 85 von 100 nach 50 Versuchen.
         # Lokale Nummernvergabe (kein Server, kein Notbetrieb, kein gemeinsamer Ordner) daher unter einer Zeilensperre:
         # Nummer suchen und Angebot anlegen in EINER Transaktion, die Sperre hält bis zum Bestätigen.
         sperre = automatisch and self.con.art == "postgres" and getattr(self, "server", None) is None \
             and getattr(self, "notbetrieb", None) is None and not teilen.aktiv(self)
+        if automatisch:
+            # mit Sperre sucht erst die Transaktion die Nummer (C-2026-008 C8-06: vorher zusätzlich hier, umsonst)
+            kopf["nummer"] = "" if sperre else nummern.neue_nummer(self, kopf.get("datum"))
+        kopf = self.neuer_kopf(kopf)
+        namen = [f.name for f in KOPF if f.name in kopf]
+        werte = [kopf[n] for n in namen]
+        if zusatz:
+            namen, werte = namen + ["zusatz"], werte + [json.dumps(zusatz, ensure_ascii=False)]
+        zb = kopf.get("zeitbasis") or self.zeitbasis_vorgabe(kopf.get("maschine"))     # Snapshot beim Anlegen
         for versuch in range(50):
             try:
                 with self.con:

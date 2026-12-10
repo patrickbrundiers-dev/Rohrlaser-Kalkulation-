@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.690", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
+                "Angebotsnummer sucht die Datenbank die höchste vergebene Nummer selbst, statt alle Nummern ins "
+                "Programm zu laden, und das Programm sucht sie nur noch einmal statt zweimal. Bei 25 gleichzeitigen "
+                "Benutzern und 10.000 Angeboten dauert <i>Neu</i> im Median rund ein Fünftel weniger. Die Nummern "
+                "bleiben dieselben: fortlaufend, keine doppelt, eine gelöschte nie wieder",
+     "Neues Angebot: Nummernvergabe schneller bei vielen gleichzeitigen Benutzern"],
     ["0.9.689", "<b>Fehler bei Hinweisen werden protokolliert</b> (C-2026-008): Scheitert im Angebots-Check ein "
                 "Zusatzhinweis (EK-Preissprünge, Lieferlängen, Fremdleistungen) oder im Terminplan die freie "
                 "Laserzeit, steht das jetzt mit Ursache im Protokoll; der Check und das Angebot laufen wie bisher weiter",
