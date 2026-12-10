@@ -7753,6 +7753,12 @@ def kapitel_optimieren(i):
             "sondern mitten in einem Schenkel (auch mit sehr kleinem Spalt, z. B. 0,02 mm in einem Blechmodell), "
             "gilt der Rahmen als offen: der Schenkel mit dem Stoß wird erster und letzter Schenkel, die Enden "
             "am Stoß bleiben wie in der STEP (gerade oder mit Schlitz bzw. Ausklinkung). Der Hinweis nennt den Spalt.",
+            "<b>V-Ausschnitte aus der STEP</b> (seit 0.9.691): Ist der Rahmen gefaltet mit seinen V-Ausschnitten "
+            "gezeichnet (z. B. aus einem Blechmodell), wird jedes V nur einmal geschnitten: als V des Rahmens an der "
+            "Stelle des Knicks, nicht zusätzlich als Sonderkontur. Den Freistich-Ø an der Spitze nimmt das Programm "
+            "aus der STEP, solange in den Einstellungen kein eigener Freistich steht. Die Schenkel sind die Außenmaße "
+            "bis zur gedachten Außenecke, auch wenn die Stegwand an der Ecke mit Radius gebogen ist; so stimmen "
+            "gestreckte Länge und Lage der V. Der Hinweis nennt die ersetzten V-Hälften.",
             "<b>Nicht erkannt</b> werden ein räumlicher Rahmen, unterschiedliche Eckwinkel oder Ecken mit Spalt; sie "
             "bleiben ein normales Teil (meist <i>nicht messbar</i>).",
             "Die 3D-Ansicht zeigt den Körper gefaltet, wie er in der Datei steht.")

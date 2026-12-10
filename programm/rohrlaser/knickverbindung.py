@@ -430,13 +430,23 @@ def koerper_vorbereiten(m, vorgaben=None):
                                                            wand=_z(m.get("wandstaerke"))))["laenge"], 1))
         return True
     m["_knick_schenkel"] = teile
-    v = vorgaben or {}
+    v = dict(vorgaben or {})
+    fs = step_freistich(teile)
+    if fs and not _z(v.get("freistich")):     # Freistich wie in der STEP (Supportpaket 10.12.2026)
+        v["freistich"] = fs
     try:
         erstellen(teile, kette(teile, range(len(teile))), v.get("freistich"), v.get("z"), v.get("k"), ziel=m)
     except ValueError as f:
         m["_knick_fehler"] = str(f)
         return False
     return True
+
+
+def step_freistich(teile):
+    """Freistich-Ø der V-Ausschnitte laut STEP (Rohrstücke eines Knickrahmens aus einem Körper, Spalte v_step der
+    Stücke, step_knickrahmen._ecken_v); 0 = keiner gemessen."""
+    werte = [_z(x.get("freistich")) for t in teile for x in (t.get("v_step") or ()) if isinstance(x, dict)]
+    return max(werte) if werte else 0.0
 
 
 def _quelle(messwerte, m):

@@ -27,8 +27,11 @@ NEUERUNGEN = [
                 "der Import solche Stäbe als Quadrat- bzw. Rechteckrohr mit den Enden wie in der STEP. Die Wand steht "
                 "nicht im Modell: Sie wird angenommen, die Zeile ist gelb, vorgeschlagen wird das Profil der "
                 "Stammdaten mit gleicher Außenabmessung. Vierkantstahl bleibt in der Spalte Art wählbar "
-                "[[bleche]]",
-     "STEP-Import: Rohr als Vollkörper gezeichnet wird Quadrat-/Rechteckrohr mit Gehrungen"],
+                "[[bleche]]. <b>Knickrahmen aus der STEP</b> (Türrahmen CI170114): Jedes V wurde doppelt "
+                "geschnitten (halbe V der STEP als Sonderkontur plus V des Rahmens) und lag bis 8 mm verschoben, "
+                "weil die Schenkel ohne den gebogenen Steg an der Ecke gerechnet wurden. Jetzt ein V je Knick, "
+                "Schenkel = Außenmaße, Freistich-Ø aus der STEP [[knickrahmen_koerper]]",
+     "STEP-Import: Rohr als Vollkörper wird Quadratrohr; Knickrahmen ohne doppelte V"],
     ["0.9.690", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
                 "Angebotsnummer sucht die Datenbank die höchste vergebene Nummer selbst, statt alle Nummern ins "
                 "Programm zu laden, und das Programm sucht sie nur noch einmal statt zweimal. Bei 25 gleichzeitigen "

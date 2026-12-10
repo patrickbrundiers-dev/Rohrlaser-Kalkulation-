@@ -370,6 +370,7 @@ def _ecken_gehrung(t, r, i):
     # Ecke am Schenkelanfang = Ecke i − 1 (geschlossen: die letzte), am Schenkelende = Ecke i
     winkel = {"A" if a_am_anfang else "B": betas[(i - 1) % len(betas)],
               "B" if a_am_anfang else "A": betas[i % len(betas)]}
+    t._ecke = ecke
     for d in t.konturen_liste:
         e = d.get("art", "")[-1:] if d.get("art") in ("Ende A", "Ende B") else None
         if not e or not ecke[e]:
@@ -382,6 +383,137 @@ def _ecken_gehrung(t, r, i):
             d.pop(k, None)
         t.hinweise = [h for h in t.hinweise if not (h.startswith(f"Ende {e}:") and g.FASE_HINWEIS in h)]
         setattr(t, "ende_a_gerade" if e == "A" else "ende_b_gerade", False)
+
+
+def _freistich(umriss):
+    """Freistich-Ø an den Spitzen eines V aus dem abgewickelten Umriss der STEP: kleine Kreisbögen (Radius 0,5 bis 4 mm)
+    aus mindestens fünf aufeinanderfolgenden Punkten; 0 = keiner. Auf 0,5 mm gerundet."""
+    pts = [(float(p[0]), float(p[1])) for p in umriss or () if isinstance(p, (list, tuple)) and len(p) == 2]
+    radien = []
+    for i in range(len(pts) - 4):
+        (ax, ay), (bx, by), (cx, cy) = pts[i], pts[i + 2], pts[i + 4]
+        d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+        if abs(d) < 1e-9:
+            continue
+        ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d
+        uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d
+        rad = math.hypot(ax - ux, ay - uy)
+        if 0.5 <= rad <= 4.0 and all(abs(math.hypot(x - ux, y - uy) - rad) <= 0.25 for x, y in pts[i:i + 5]):
+            radien.append(rad)
+    if not radien:
+        return 0.0
+    radien.sort()
+    return round(2 * radien[len(radien) // 2] * 2) / 2
+
+
+def _freistich_koerper(k, t, h):
+    """Freistich-Ø an den Spitzen der V aus dem Rohrstück k: Zylinderflächen (r 0,5 bis 4 mm) quer zur Rohrachse
+    innerhalb h von einem Eckende; häufigster Radius × 2, 0 = keiner."""
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.GeomAbs import GeomAbs_Cylinder
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    ecke = getattr(t, "_ecke", None) or {}
+    if not (t.achse_global and t.ende_a_global) or not any(ecke.values()):
+        return 0.0
+    ax, o = t.achse_global, t.ende_a_global
+    zaehl = {}
+    for f in g._liste(k, TopAbs_FACE):
+        f = g.TopoDS.Face(f) if hasattr(g.TopoDS, "Face") else g.TopoDS.Face_s(f)
+        s = BRepAdaptor_Surface(f)
+        if s.GetType() != GeomAbs_Cylinder:
+            continue
+        c = s.Cylinder()
+        rad, d = c.Radius(), c.Axis().Direction()
+        if not 0.5 <= rad <= 4.0 or abs(d.X() * ax[0] + d.Y() * ax[1] + d.Z() * ax[2]) > 0.05:
+            continue
+        p = GProp_GProps()
+        BRepGProp.SurfaceProperties_s(f, p)
+        m = p.CentreOfMass()
+        z = (m.X() - o[0]) * ax[0] + (m.Y() - o[1]) * ax[1] + (m.Z() - o[2]) * ax[2]
+        if ecke.get("A") and z <= h or ecke.get("B") and z >= t.laenge - h:
+            zaehl[round(rad, 2)] = zaehl.get(round(rad, 2), 0) + 1
+    if not zaehl:
+        return 0.0
+    return round(2 * max(zaehl, key=lambda r_: (zaehl[r_], r_)), 1)
+
+
+def _ecken_v(t, h, freistich=None):
+    """V-Ausschnitte der STEP an den Ecken des Stücks t (Supportpaket 10.12.2026, CI170114): Die Messung des geteilten
+    Stücks findet am Eckende eine Sonderkontur durch drei oder vier Wände – die Hälfte des V im gefalteten Rahmen samt
+    der Teilungslinie quer über die Stegwand. Das Programm setzt an jeder Ecke das V aus dem Rahmen
+    (knickverbindung/knickrahmen); die Hälften blieben zusätzlich stehen (doppelte Schnitte, gefaltet verschoben auf dem
+    gestreckten Rohr). Sie werden hier entfernt und als t.v_step gemerkt (Ende, Schnittlänge, Freistich-Ø)."""
+    ecke = getattr(t, "_ecke", None) or {}
+    weg, bleibt = [], []
+    for d in t.konturen_liste:
+        z = d.get("z")
+        ende = None
+        if d.get("art") == "Sonderkontur" and d.get("durchgehend") and len(d.get("waende") or ()) >= 3 and z is not None:
+            if ecke.get("A") and z <= h + 1.0:
+                ende = "A"
+            elif ecke.get("B") and z >= t.laenge - h - 1.0:
+                ende = "B"
+        if ende is None:
+            bleibt.append(d)
+            continue
+        sl = float(d.get("schnittlaenge") or 0.0)
+        weg.append(dict(ende=ende, schnittlaenge=round(sl, 2),
+                        freistich=freistich if freistich is not None else _freistich(d.get("umriss"))))
+        t.innen -= sl
+        t.schneidweg -= sl
+        t.konturen = max(0, t.konturen - 1)
+        t.innen_konturen = max(0, t.innen_konturen - 1)
+        hm = float(d.get("huellmass") or 0.0)
+        for j, (a, b) in enumerate(t.innen_liste):
+            if abs(a - hm) < 0.05 and abs(b - sl) < 0.05:
+                del t.innen_liste[j]
+                break
+    if weg:
+        t.konturen_liste = bleibt
+        t.v_step = weg
+    return weg
+
+
+def _bis_zur_ecke(t, soll):
+    """Rohrstück bis an die gedachte Außenecke verlängern (Supportpaket 10.12.2026, CI170114 aus einem Blechmodell):
+    Ist die Stegwand an der Ecke mit Radius gebogen, endet das an der Winkelhalbierenden geteilte Stück vor der
+    Außenecke (r 4 mm: 1,17 mm je Ecke). Die Knickverbindung rechnet die Schenkel als Außenmaße bis zur Ecke; mit den
+    kürzeren Stücken war der gestreckte Rahmen 4 × 2,3 mm zu kurz und die V lagen verschoben. Länge = Außenmaß, Lagen
+    der Konturen und Ende A um den Fehlbetrag an Ende A verschoben (die Konturen bleiben am Rohr, wo sie in der STEP
+    sind)."""
+    ecke = getattr(t, "_ecke", None) or {}
+    n = sum(1 for e in "AB" if ecke.get(e))
+    diff = soll - t.laenge
+    if not n or not 0.001 < diff < 0.5 * max(t.abm_a, t.abm_b or t.abm_a) * n:
+        return 0.0
+    off_a = diff / n if ecke.get("A") else 0.0
+
+    def schieben(d):
+        if d.get("art") == "Ende A":
+            return
+        if d.get("art") == "Ende B":
+            d["z"] = round(soll, 2)
+            return
+        if isinstance(d.get("z"), (int, float)):
+            d["z"] = round(d["z"] + off_a, 2)
+        for k in ("umriss", "umriss_innen"):
+            if isinstance(d.get(k), list):
+                d[k] = [[p[0], round(p[1] + off_a, 2)] if isinstance(p, (list, tuple)) and len(p) == 2 else p
+                        for p in d[k]]
+        if isinstance(d.get("stutzen"), dict) and isinstance(d["stutzen"].get("x"), (int, float)):
+            d["stutzen"]["x"] = round(d["stutzen"]["x"] + off_a, 3)
+    if off_a:
+        for d in t.konturen_liste:
+            schieben(d)
+    else:
+        for d in t.konturen_liste:
+            if d.get("art") == "Ende B":
+                d["z"] = round(soll, 2)
+    if off_a and t.ende_a_global and t.achse_global:
+        t.ende_a_global = tuple(p - off_a * a for p, a in zip(t.ende_a_global, t.achse_global))
+    t.laenge = soll
+    return diff
 
 
 def messen(solid, datei="", koerper=1, netz=False):
@@ -400,6 +532,12 @@ def messen(solid, datei="", koerper=1, netz=False):
             return None
         t.__dict__.pop("_rahmen", None)
         _ecken_gehrung(t, r, i)
+        try:
+            fs = _freistich_koerper(k, t, r["h"])
+        except Exception:  # Freistich aus den Flächen: sonst aus dem Umriss
+            fs = None
+        _ecken_v(t, r["h"], fs or None)
+        _bis_zur_ecke(t, r["schenkel"][i]["laenge"])
         stuecke.append(t)
     t0 = stuecke[0]
     if any(t.profilform != t0.profilform or abs(t.wandstaerke - t0.wandstaerke) > TOL
@@ -429,6 +567,13 @@ def messen(solid, datei="", koerper=1, netz=False):
                         + (", geschlossen" if r["geschlossen"] else ", offen")
                         + (f", Stoß mitten im Schenkel ({r['stoss']:.2f} mm Spalt)".replace(".", ",")
                            if r.get("stoss") is not None else "") + " – bitte prüfen")
+    v = [x for t in stuecke for x in (getattr(t, "v_step", None) or ())]
+    if v:
+        fs = sorted({x["freistich"] for x in v})
+        out.hinweise.append(f"V-Ausschnitte aus der STEP an den Ecken ({len(v)} Hälften, zusammen "
+                            f"{sum(x['schnittlaenge'] for x in v):.0f} mm, gefaltet gemessen) durch die V des Rahmens "
+                            "ersetzt" + (f", Freistich Ø {fs[-1]:g} mm wie in der STEP" if fs[-1] else "")
+                            .replace(".", ","))
     out.knick_schenkel = stuecke
     if netz:
         out.netz = _netz(solid, r)
