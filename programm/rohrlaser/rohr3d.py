@@ -308,6 +308,26 @@ def _schnitte(poly, x):
     return sorted(out, key=lambda q: q[0])
 
 
+def _kanten(poly):
+    """Kanten des Polygons für _schnitte_kanten: (a, b, kleinere, größere Höhe) in der Reihenfolge von _schnitte;
+    waagerechte Kanten schneiden keine Waagerechte und fehlen."""
+    n = len(poly)
+    out = []
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        if a[1] != b[1]:
+            out.append((a, b, a[1], b[1]) if a[1] < b[1] else (a, b, b[1], a[1]))
+    return out
+
+
+def _schnitte_kanten(kanten, x):
+    """Wie _schnitte(poly, x) mit den vorab bestimmten Kanten (rohr3d._kanten): (a[1] > x) != (b[1] > x) heißt genau
+    kleinere Höhe <= x < größere Höhe; gleiche Rechnung und Reihenfolge, daher bitgleich (Supportpaket 09.12.2026)."""
+    out = [(a[0] + (x - a[1]) * (b[0] - a[0]) / (b[1] - a[1]), (a, b)) for a, b, lo, hi in kanten if lo <= x < hi]
+    out.sort(key=lambda q: q[0])
+    return out
+
+
 def _t_bei(kante, x):
     a, b = kante
     if abs(b[1] - a[1]) < 1e-12:
@@ -327,9 +347,12 @@ def _kreuz(p, q, r, s):
     return None
 
 
-def zelle_frei(feld, loch_liste):
+def zelle_frei(feld, loch_liste, kanten=None):
     """Viereck feld [(t, x)] (Spalte zwischen den Enden) ohne die Löcher als Trapeze [(t_l0, t_r0, x0, t_l1, t_r1, x1)]
-    (unten links/rechts, oben links/rechts)."""
+    (unten links/rechts, oben links/rechts). kanten: Merker {id(Loch): _kanten(Loch)} über mehrere Aufrufe mit
+    denselben Löchern (mantel_loch: jede Spalte)."""
+    if kanten is None:
+        kanten = {}
     hoehen = {p[1] for p in feld}
     t0, t1 = min(p[0] for p in feld), max(p[0] for p in feld)
     kanten_feld = [(feld[i], feld[(i + 1) % 4]) for i in range(4)]
@@ -353,9 +376,15 @@ def zelle_frei(feld, loch_liste):
     out = []
     # Streifen aufsteigend: nur Löcher, die die Höhe des Streifens überdecken, in der Reihenfolge von loch_liste
     # (die übrigen schneiden die Waagerechte nicht; Belastungstest: Hunderte Löcher je Spalte)
-    folge = sorted(range(len(loch_liste)), key=lambda k: min(p[1] for p in loch_liste[k]))
-    hoch = [max(p[1] for p in poly) for poly in loch_liste]
-    tief = [min(p[1] for p in poly) for poly in loch_liste]
+    hoehe = []
+    for poly in loch_liste:          # (tiefste, höchste Höhe) je Loch, über die Spalten gemerkt
+        h = kanten.get(("h", id(poly)))
+        if h is None:
+            h = kanten[("h", id(poly))] = (min(p[1] for p in poly), max(p[1] for p in poly))
+        hoehe.append(h)
+    tief = [h[0] for h in hoehe]
+    hoch = [h[1] for h in hoehe]
+    folge = sorted(range(len(loch_liste)), key=lambda k: tief[k])
     naechst, aktiv = 0, set()
     for xa, xb in zip(hoehen, hoehen[1:]):
         if xb - xa < 1e-7 or xb <= x_min or xa >= x_max:
@@ -370,7 +399,11 @@ def zelle_frei(feld, loch_liste):
             continue
         frei = [(q[0][0], q[0][1], q[-1][0], q[-1][1])]       # (t links, Kante, t rechts, Kante)
         for nr in sorted(aktiv):
-            s = _schnitte(loch_liste[nr], xm)
+            poly = loch_liste[nr]
+            kn = kanten.get(id(poly))
+            if kn is None:
+                kn = kanten[id(poly)] = _kanten(poly)
+            s = _schnitte_kanten(kn, xm)
             for k in range(0, len(s) - 1, 2):
                 (la, ka), (ra, kb) = s[k], s[k + 1]
                 neu = []
@@ -688,6 +721,7 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
         # Löcher je Spalte vorab einsortieren (statt je Spalte alle Löcher zu prüfen): Reihenfolge wie in loch
         bereich = [(min(p[0] for p in q), max(p[0] for p in q)) for q in loch]
         je_spalte = [[] for _ in range(n)]
+        kanten = {}             # Kanten je Loch einmal für alle Spalten (die Löcher bleiben dieselben Listen)
         for k, (lo, hi) in enumerate(bereich):
             von = max(0, bisect.bisect_left(cum, lo) - 1)
             bis = min(n - 1, bisect.bisect_right(cum, hi))
@@ -699,7 +733,7 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
             hier = [loch[k] for k in je_spalte[i]]
             (u0, v0), (u1, v1) = poly[i], poly[(i + 1) % n]
             feld = [(t0, za(u0, v0)), (t1, za(u1, v1)), (t1, zb(u1, v1)), (t0, zb(u0, v0))]
-            zellen = zelle_frei(feld, hier)
+            zellen = zelle_frei(feld, hier, kanten)
             links = {x for tl0, _, x0, tl1, _, x1 in zellen if abs(tl0 - t0) < 1e-9 and abs(tl1 - t0) < 1e-9
                      for x in (x0, x1)}
             rechts = {x for _, tr0, x0, _, tr1, x1 in zellen if abs(tr0 - t1) < 1e-9 and abs(tr1 - t1) < 1e-9

@@ -11,6 +11,9 @@ N  Rohr als gebogenes Blech gezeichnet (tube-laser-cut-1, Profile_Cut, 17.11.202
    Querschnitt ein einziger Zug – war „Blech gekantet“; jetzt wird die Naht für die Messung geschlossen: Rechteckrohr,
    Ausschnitt als Kontur wie gezeichnet. Ein Rohr ohne Naht bleibt unverändert, ein Spalt über 0,1 mm wird nicht
    gefüllt.
+N2 Supportpaket 09.12.2026 (Türrahmen aus Inventor, Knickrahmen als Blechmodell mit 410 ebenen Flächen): die Nahtsuche
+   übersprang Körper mit mehr als 400 ebenen Flächen, der Rahmen wurde „Blech gekantet“. Jetzt wird auch ein Rohr mit
+   Naht und vielen Ausschnitten (über 400 ebene Flächen) geschlossen.
 
 Aufruf: python tests/test_erkennung_schlitz_naht.py
 """
@@ -107,9 +110,28 @@ def naht(tmp):
        "bei 0,2 mm Spalt nichts gefüllt")
 
 
+def naht_viele_flaechen():
+    import step_naht_zu as nz
+    from OCP.BRep import BRep_Builder
+    from OCP.TopoDS import TopoDS_Compound
+    re = et.kastenrohr(50, 30, 2.6, 1000, 5.2)
+    werkzeuge, bau = TopoDS_Compound(), BRep_Builder()
+    bau.MakeCompound(werkzeuge)
+    bau.Add(werkzeuge, box(-0.005, 12, -1, 0.01, 5, 1002))                    # Naht oben, 0,01 mm
+    for i in range(60):                     # Ausschnitte 4 × 4 durch beide Seitenwände: je 8 ebene Flächen mehr
+        bau.Add(werkzeuge, box(-30, -2, 20 + 15 * i, 60, 4, 4))
+    mit = et.cut(re, werkzeuge)
+    eben = len(nz._ebenen(mit))
+    assert 400 < eben <= nz.EBENEN_MAX, eben
+    zu, n = nz.schliessen(mit)
+    assert n >= 1, n
+    ok(f"N2 Naht in einem Rohr mit {eben} ebenen Flächen (über der früheren Grenze 400) geschlossen")
+
+
 if __name__ == "__main__":
     tmp = Path(tempfile.mkdtemp())
     e3(tmp)
     e4(tmp)
     naht(tmp)
+    naht_viele_flaechen()
     print("Alle Tests bestanden.")

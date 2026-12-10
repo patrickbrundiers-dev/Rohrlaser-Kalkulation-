@@ -5570,7 +5570,10 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
         kosten_gr.setdefault(g, []).append(x["kosten"])
         schrott_gr.setdefault(g, []).append(x.get("schrott") or 0.0)
         meter_gr.setdefault(g, []).append(s["stange"] / 1000)
-    for x in positionen:
+    for x in (positionen[i] for i in aktiv):
+        # C-2026-008 (C8-07): nur kalkulierte Positionen im Verteilschlüssel der Stangenkosten – eine übergebene
+        # Alternativzeile senkte sonst das Material der Hauptpositionen (heute kein solcher Aufrufer; Reihenfolge wie
+        # bisher, damit die Summen bitgleich bleiben)
         if not _leer(x.get("laenge")) and not _leer(x.get("stueck")):
             laenge_gr.setdefault(gruppe_von(x, kopf), []).append(_n(x.get("laenge")) * rohrstuecke(x))
     # Laserzeit je Teil vorab (Teil der Schleife unten): Rüsten Maschine verteilt sich nach Maschinenzeit

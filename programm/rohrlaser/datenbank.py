@@ -3753,6 +3753,67 @@ class Datenbank:
         return self.version("staffel_stufen", stufe_id)
 
     @schreibt
+    def staffel_stufe_speichern(self, stufe_id, kopf=None, werte=None, mengen=(), loeschen=(), version=None):
+        """Fenster der Stufe speichern (C-2026-008 C8-08): alles in EINER Transaktion mit Versionsprüfung – vorher
+        schrieb das Fenster jedes Feld einzeln, bei zwei Plätzen war ein Mischstand möglich.
+        kopf = {Feld: Wert} für das JSON staffel_stufen.kopf (wie staffel_stufe_kopf_setzen), werte = {Feld: Wert} aus
+        EINSTELLUNG_FELDER (meterpreise als dict erlaubt), mengen = [{Feld: Wert} aus STUFE_FELDER, mit "id" = Zeile
+        ändern, ohne = neue Mengenzeile der Stufe], loeschen = IDs von Mengenzeilen dieser Stufe.
+        version: Stand beim Öffnen; hat ein anderer die Stufe inzwischen geändert (oder gelöscht), AenderungsKonflikt
+        und nichts geschrieben. Ergebnis: (neue Version, [IDs der Mengenzeilen in der Reihenfolge von mengen])."""
+        from .staffeln import kopf_werte
+        einst = {f.name for f in EINSTELLUNG_FELDER}
+        menge_felder = {f.name for f in STUFE_FELDER}
+        werte = dict(werte or {})
+        for n in werte:
+            if n not in einst:
+                raise KeyError(n)
+        if isinstance(werte.get("meterpreise"), dict):
+            werte["meterpreise"] = json.dumps(werte["meterpreise"], ensure_ascii=False) if werte["meterpreise"] else None
+        for z in mengen:
+            for n in z:
+                if n != "id" and n not in menge_felder:
+                    raise KeyError(n)
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
+        ids = []
+        with self.con:
+            r = self.con.execute(f"SELECT angebot_id, kopf FROM staffel_stufen WHERE id=?{sperre}",
+                                 (stufe_id,)).fetchone()
+            if r is None:
+                raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", None, kopf, geloescht=True)
+            if version is not None and self.version("staffel_stufen", stufe_id) != version:
+                raise AenderungsKonflikt("staffel_stufen", stufe_id, "kopf", None, kopf)
+            angebot_id = r[0]
+            if kopf:
+                werte["kopf"] = kopf_werte_text(dict(kopf_werte({"kopf": r[1]}), **kopf))
+            if werte:
+                self.con.execute(f'UPDATE staffel_stufen SET {"".join(chr(34) + n + chr(34) + "=?, " for n in werte)}'
+                                 "geaendert=? WHERE id=?", list(werte.values()) + [self._jetzt(), stufe_id])
+            if loeschen:
+                self.con.executemany("DELETE FROM staffeln WHERE id=? AND stufe_id=?",
+                                     [(i, stufe_id) for i in loeschen])
+            neu = [z for z in mengen if not z.get("id")]
+            nr = 0
+            if neu:
+                self._angebot_sperren(angebot_id)
+                nr = self.con.execute("SELECT COALESCE(MAX(nr), 0) FROM staffeln WHERE angebot_id=?",
+                                      (angebot_id,)).fetchone()[0]
+            for z in mengen:
+                felder = {n: w for n, w in z.items() if n != "id"}
+                if z.get("id"):
+                    if felder:
+                        self.con.execute(f'UPDATE staffeln SET {", ".join(chr(34) + n + chr(34) + "=?" for n in felder)} '
+                                         "WHERE id=? AND stufe_id=?", list(felder.values()) + [z["id"], stufe_id])
+                    ids.append(z["id"])
+                    continue
+                nr += 1
+                felder["stufe_id"] = stufe_id
+                ids.append(self.con.execute(
+                    f'INSERT INTO staffeln (angebot_id, nr, {", ".join(chr(34) + n + chr(34) for n in felder)}) '
+                    f'VALUES (?, ?, {", ".join("?" * len(felder))})', [angebot_id, nr] + list(felder.values())).lastrowid)
+        return self.version("staffel_stufen", stufe_id), ids
+
+    @schreibt
     def staffel_stufe_vorlage_setzen(self, stufe_id, vorlage):
         """Stand des Hauptangebots, den die Stufe bestätigt (Hinweis „Hauptangebot geändert“ gelesen bzw. neue
         Stufe angelegt)."""
@@ -4248,17 +4309,30 @@ class Datenbank:
         info.update(art=zusatz or "", erstellt=jetzt.isoformat(timespec="seconds"), quelle=str(self.pfad))
         info.update(self._sicherung_zusaetze(quelle, ziel, dokumente))
         ziel.with_suffix(".json").write_text(json.dumps(info, indent=1, ensure_ascii=False), encoding="utf-8")
+        # im Hintergrund (con) liest SicherungLauf die Einstellung vorab und übergibt sie als behalten
+        fest = behalten if con is not None else self._sicherungen_fest() if behalten is None else None
+        if fest:                # Einstellung „Sicherungen behalten“ (Supportpaket 09.12.2026): feste Anzahl
+            behalten = fest
         # nach Zeit (mehrere Sicherungen in einer Sekunde heißen _1, _2 … _10 und sortieren nach Namen falsch)
         alle = sorted(ordner.glob(f"{self.pfad.stem}_*.db"), key=lambda p: (p.stat().st_mtime_ns, p.name))
         laufend = [p for p in alle if _geschuetzt(p) is None]
         weg = laufend[:max(0, len(laufend) - behalten)] if behalten is not None else _gestaffelt_weg(laufend)
         for art in {_geschuetzt(p) for p in alle} - {None}:
             gleich = [p for p in alle if _geschuetzt(p) == art]
-            weg += gleich[:max(0, len(gleich) - GESCHUETZT_JE_ART.get(art, GESCHUETZT_BEHALTEN))]
+            je_art = GESCHUETZT_JE_ART.get(art, GESCHUETZT_BEHALTEN)
+            weg += gleich[:max(0, len(gleich) - (min(je_art, fest) if fest else je_art))]
         for p in weg:
             if p != ziel:
                 _sicherung_loeschen(p)
         return ziel
+
+    def _sicherungen_fest(self):
+        """Einstellung sicherungen_behalten als Anzahl (> 0) oder None (gestaffelt bzw. nicht lesbar)."""
+        try:
+            n = int(float(self.einstellung("sicherungen_behalten") or 0))
+        except (TypeError, ValueError, sqlite3.Error):
+            return None
+        return n if n > 0 else None
 
     def _sicherung_zusaetze(self, quelle, ziel, dokumente):
         """PostgreSQL-Abbild und Angebotsdokumente zur Sicherung ziel; Ergebnis: Felder für die Beschreibung."""
@@ -4470,6 +4544,7 @@ class SicherungLauf:
         import threading
         self.pfad = self.fehler = self.pruefung = None
         self.info = {}
+        self._behalten = db._sicherungen_fest()     # Einstellung hier lesen, nicht im Faden (eigene Verbindung)
         self._thread = threading.Thread(target=self._lauf, args=(db, ordner, dokumente), name="Sicherung",
                                         daemon=True)
         self._thread.start()
@@ -4481,7 +4556,7 @@ class SicherungLauf:
         sqlite = db_verbindung.ist_sqlite(db.con)
         con = sqlite3.connect(db.pfad, timeout=30) if sqlite else db.con.zweite()
         try:
-            self.pfad = db.sicherung(ordner, con=con, dokumente=dokumente)
+            self.pfad = db.sicherung(ordner, behalten=self._behalten, con=con, dokumente=dokumente)
             try:
                 self.info = json.loads(self.pfad.with_suffix(".json").read_text(encoding="utf-8"))
             except (OSError, ValueError):
