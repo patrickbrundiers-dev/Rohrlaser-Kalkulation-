@@ -47,9 +47,13 @@ def kein_dns(*_a, **_k):
 
 
 N._orig["getaddrinfo"] = kein_dns
+# Stand C-2026-008 (09.12.2026): seit SYS-005 lehnt ziel_pruefen nicht auflösbare Namen ab (ZielUnbekannt) und gibt
+# libpq die geprüfte Adresse mit – das ist das erwartete Verhalten, kein Abbruch der Probe mehr
 try:
     N.ziel_pruefen("server.firma.example", 5432)
     melden("P2 ziel_pruefen ohne DNS", True, "Name ohne Auflösung wird für libpq freigegeben (libpq löst selbst auf)")
+except N.ZielUnbekannt:
+    melden("P2 ziel_pruefen ohne DNS", False, "abgelehnt (Name nicht auflösbar)")
 except N.NachAussenGesperrt:
     melden("P2 ziel_pruefen ohne DNS", False, "gesperrt")
 N._orig["getaddrinfo"] = echt_gai

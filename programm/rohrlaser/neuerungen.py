@@ -21,11 +21,25 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.683", "<b>Fenster der Staffelstufe speichert alles auf einmal</b> (C-2026-008): Angebotsdaten, Einstellungen, "
+    ["0.9.685", "<b>Fenster der Staffelstufe speichert alles auf einmal</b> (C-2026-008): Angebotsdaten, Einstellungen, "
                 "Materialpreise und Mengen einer Stufe werden in einem Schritt mit Versionsprüfung gespeichert. Hat "
                 "ein anderer Platz die Stufe inzwischen geändert, bleibt alles unverändert und das Programm meldet es. "
                 "Vorher konnte bei zwei Plätzen ein Mischstand aus beiden Eingaben entstehen [[staffel_angebotsdaten]]",
      "Staffelstufe: Speichern in einem Schritt, kein Mischstand bei zwei Plätzen"],
+    ["0.9.684", "<b>Knickrahmen mit Stoß mitten im Schenkel</b> (Supportpaket 09.12., Türrahmen CI170114): Treffen "
+                "sich die Rohrenden mitten in einer Seite (Spalt 1 mm oder nur 0,02 mm im Blechmodell), wird der "
+                "Rahmen jetzt offen mit den beiden halben Schenkeln übernommen (z. B. 500 / 1338 / 1000 / 1338 / 500, "
+                "vier Knicke). Bisher wurde daraus ein endloser Ring mit Stoß in der Ecke, oder eine halbe Seite "
+                "fehlte. Ein Schlitz im Rohrende am Stoß steht wie in der STEP auf dem gestreckten Rohr "
+                "[[knickrahmen_koerper]]",
+     "Knickrahmen: Stoß mitten im Schenkel wie in der STEP"],
+    ["0.9.683", "<b>Supportpaket 09.12.</b>: Ein Knickrahmen, der als Blechmodell mit vielen Flächen gezeichnet ist "
+                "(Türrahmen aus Inventor, 410 ebene Flächen), wird wieder als Knickrahmen erkannt statt als "
+                "„Blech gekantet“ [[offene_rohre]]. Festplatte voll: Abgleich mit Klartext statt Fehler alle 30 "
+                "Sekunden, Hinweis bei jedem Start unter 1 GB frei. Neue Einstellung <b>Sicherungen behalten</b> "
+                "(z. B. nur die letzten 3) [[datensicherung]]. Rohr-Editor großer Teile schneller (3D und "
+                "Fertigungsprüfung, Ergebnis gleich)",
+     "Supportpaket: Knickrahmen aus Blechmodell, Festplatte voll, Sicherungen behalten"],
     ["0.9.682", "<b>Satz mit ungleicher Anzahl Sätze im Angebot einzeln</b> (C-2026-008): Ergeben die Positionen eines "
                 "Satzes verschiedene Anzahlen Sätze (z. B. 4 und 12), zeigt das Angebot ihre Teile einzeln mit "
                 "Stückpreis statt Satzpreis × größte Anzahl. Vorher war die Angebotssumme dann höher als der "

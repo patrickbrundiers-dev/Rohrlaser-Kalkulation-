@@ -2,6 +2,7 @@
 Programmstart, Beenden, alle paar Minuten von selbst) mit den Rückfragen beim ersten Abgleich und bei einem schon
 belegten Kürzel; Anzeige in der Statusleiste, Angebot übergeben, Übernahme anfragen und beantworten, Konflikte."""
 import datetime
+import sqlite3
 import time
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from PySide6.QtWidgets import (QApplication, QSystemTrayIcon, QCheckBox, QComboB
                                QPushButton, QVBoxLayout, QWidget)
 
 from . import nummern, stil, teilen
-from .klartext import fehler_text
+from .klartext import fehler_text, platz_voll
 from .angebot import kuerzel_sauber
 
 
@@ -788,10 +789,16 @@ def abgleichen(fenster, lesen=True, schreiben=True, leise=False, beenden=False, 
                     fenster.meldung(str(e), fehler=True)
                     return None
                 uebernehmen, lesen = True, False
-    except (teilen.TeilenFehler, OSError) as e:
+    except (teilen.TeilenFehler, OSError, sqlite3.OperationalError) as e:
+        # sqlite3.OperationalError: Hauptdatei im gemeinsamen Ordner nicht schreibbar, z. B. „database or disk is full“
+        # (Supportpaket 09.12.2026: Festplatte voll, der Abgleich schrieb alle 30 s einen unerwarteten Fehler ins
+        # Protokoll) – wie ein Dateifehler melden statt abzustürzen
         QApplication.restoreOverrideCursor()
-        status_setzen(fenster, "⇄ nicht abgeglichen", str(e), fehler=True)
+        status_setzen(fenster, "⇄ nicht abgeglichen", fehler_text(e), fehler=True)
         if auto:
+            if platz_voll(e) and not getattr(fenster, "_platz_voll_gemeldet", False):
+                fenster._platz_voll_gemeldet = True         # einmal je Programmlauf, nicht bei jedem Takt
+                fenster.meldung(f"Abgleich nicht möglich: {fehler_text(e)}", fehler=True)
             return None
         if leise or fenster.stumm:
             fenster.meldung(f"Abgleich nicht möglich: {fehler_text(e)}", fehler=True)

@@ -5654,7 +5654,10 @@ def kapitel_step(i):
             "Blech, dessen Kanten an einer Längsnaht fast aneinanderstoßen (Spalt bis 0,1 mm). Für die Messung wird "
             "diese Naht auf einer Kopie geschlossen; es ist dann ein normales Quadrat- oder Rechteckrohr mit allen "
             "Ausschnitten als Kontur <b>genau wie in der STEP</b> (vorher <i>Blech gekantet</i>). Hinweis: "
-            "<i>Naht ohne Spalt … für die Messung geschlossen</i>.",
+            "<i>Naht ohne Spalt … für die Messung geschlossen</i>. Seit 0.9.683 auch bei Körpern mit vielen "
+            "Flächen (bis 1.000 ebene Flächen, vorher 400): ein Türrahmen aus Inventor als Blechmodell (Knickrahmen "
+            "QR 45 × 45 × 2 mit 92 Konturen) wurde vorher <i>Blech gekantet</i>, jetzt Knickrahmen wie aus "
+            "SolidWorks.",
             "<b>Eingeschnitten und gebogen (seit 0.9.383)</b>: Ein Quadrat- oder Rechteckrohr, das gerade gelasert, "
             "an jeder Biegestelle bis auf die Außenwand eingeschnitten und dann mit Radius gebogen wird (z. B. RE 50 × "
             "30 × 2,6, zwei Biegungen R150), wird <b>abgewickelt</b>: Gemessen wird das gerade Rohr, das auf die "
@@ -7733,6 +7736,10 @@ def kapitel_optimieren(i):
             "Seitenwände nur teilweise wegnimmt (z. B. Trapez), bleibt eine Sonderkontur genau wie in der STEP. Knickwinkel aus der Breite des V, Schenkel so, dass die Knicke an den gezeichneten Stellen "
             "liegen; die gestreckte Länge bleibt wie gezeichnet. Bearbeiten danach im Schneidweg-Rechner "
             "([[knickrahmen]]).",
+            "<b>Stoß mitten in einer Seite</b> (seit 0.9.684): Treffen sich die Rohrenden nicht an einer Ecke, "
+            "sondern mitten in einem Schenkel (auch mit sehr kleinem Spalt, z. B. 0,02 mm in einem Blechmodell), "
+            "gilt der Rahmen als offen: der Schenkel mit dem Stoß wird erster und letzter Schenkel, die Enden "
+            "am Stoß bleiben wie in der STEP (gerade oder mit Schlitz bzw. Ausklinkung). Der Hinweis nennt den Spalt.",
             "<b>Nicht erkannt</b> werden ein räumlicher Rahmen, unterschiedliche Eckwinkel oder Ecken mit Spalt; sie "
             "bleiben ein normales Teil (meist <i>nicht messbar</i>).",
             "Die 3D-Ansicht zeigt den Körper gefaltet, wie er in der Datei steht.")
@@ -9408,7 +9415,7 @@ def kapitel_staffeln(i):
            "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
            "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
            "nichts gespeichert und das Programm meldet es – weder Angebotsdaten noch Einstellungen, Materialpreise "
-           "oder Mengen (seit 0.9.683 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
+           "oder Mengen (seit 0.9.685 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
            "Plätzen).")
     i.tabelle(["Gruppe", "Felder"], [
         ["Angebot", "Datum, Bearbeiter, Ihre Anfrage / Zeichen, Projekt / Bauvorhaben, Angebot auf Englisch, "
@@ -14700,6 +14707,9 @@ def kapitel_einstellungen(i):
         ["Ablage", "Zweiter Sicherungsordner", "zusätzliche Sicherung beim Beenden und mit <i>Datensicherung "
                                                "erstellen</i>, z. B. Netzlaufwerk, OneDrive oder USB-Stick; leer = "
                                                "keiner ([[datensicherung]])"],
+        ["Ablage", "Sicherungen behalten: so viele je Ordner (0 = gestaffelt: 7 Tage, 4 Wochen, 12 Monate)",
+         "Vorgabe 0 = gestaffelt; z. B. 3 = nur die letzten 3 laufenden und je Art geschützten Sicherungen, nur "
+         "dieser Arbeitsplatz ([[datensicherung]])"],
         ["Ablage", "Archiv: archivierbar ab Alter in Jahren", "Vorgabe 2; <i>Datei → Alte Angebote "
                                                                       "archivieren …</i> verschiebt Angebote aus "
                                                                       "diesen Jahren ins Archiv ([[archiv]])"],
@@ -17996,6 +18006,17 @@ def kapitel_pflege(i):
            "neueste für 12 Monate; damit reicht die Sicherung ein Jahr zurück, braucht aber nur etwa 23 Dateien. Von "
            "den Sicherungen vor einem Update bleiben die letzten 3, von jeder anderen Art „vor …“ die letzten 10; "
            "sie werden nicht von den täglichen Sicherungen verdrängt. Gelöscht werden nur ältere Sicherungen, nie Angebote oder Stammdaten.",
+           "<b>Sicherungen behalten</b> (seit 0.9.683, Einstellungen → Mein Arbeitsplatz → Ordner, nur dieser "
+           "Arbeitsplatz): 0 = gestaffelt wie oben. Eine Zahl, z. B. 3, behält je Ordner nur so viele laufende "
+           "Sicherungen und von jeder Art „vor …“ höchstens so viele. Das spart Platz auf kleinen Laufwerken, "
+           "ein Fehler, der erst nach mehr Tagen auffällt, lässt sich dann aber nicht mehr aus einer Sicherung "
+           "zurückholen.",
+           "<b>Wenig Speicherplatz</b> (seit 0.9.683): Sind auf dem Laufwerk der Daten weniger als 1 GB frei, "
+           "meldet das Programm das bei jedem Start rot. Ist das Laufwerk ganz voll, scheitert der Abgleich mit dem "
+           "gemeinsamen Ordner mit dem Klartext <i>kein Platz mehr (Festplatte voll)</i> in der Statuszeile, einmal "
+           "je Programmlauf als Meldung (vorher alle 30 Sekunden ein unerwarteter Fehler im Protokoll). Abhilfe: "
+           "Platz schaffen, weniger Sicherungen behalten oder den zweiten Sicherungsordner auf ein anderes Laufwerk "
+           "legen – ein zweiter Ordner auf demselben Laufwerk verdoppelt nur den belegten Platz.",
            "<b>Zweiter Sicherungsordner</b> (Einstellungen, Gruppe Ablage): z. B. ein Netzlaufwerk, OneDrive oder ein "
            "USB-Stick. Beim Beenden, mit <i>Datensicherung erstellen</i> und vor Updates geht dann zusätzlich eine "
            "Kopie dorthin. Ist der Ordner nicht erreichbar, meldet das Programm das beim Beenden und fragt, ob "
