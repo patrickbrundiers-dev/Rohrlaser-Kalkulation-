@@ -178,6 +178,47 @@ try:
     fall("SYS-001 Bearbeiter ändert server_info, Nummernregister und Protokolle nicht am Programm vorbei",
          sys001_systemtabellen)
 
+    # ------------------------------------------------------------------ C8-17 (C-2026-008 Paket 12)
+    def c817_positionen():
+        """Bearbeiter ohne Recht „Angebote löschen“ leert die Positionen nicht am Programm vorbei; Positionen EINES
+        Angebots löschen (wie das Fenster) geht weiter."""
+        sb.anmelden("PB", PW_PB)
+        db = Datenbank(merk)
+        try:
+            ids = [db.angebot_neu(dict(kunde=f"C8-17 {n}")) for n in (1, 2)]
+            for a in ids:
+                for pos in (10, 20):
+                    db.position_neu(a, dict(pos=pos, artikel=f"P{pos}", stueck=1))
+        finally:
+            db.schliessen()
+            sb.abmelden()
+        with roh("AB", PW_AB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            n = c.execute("SELECT count(*) FROM positionen").fetchone()[0]
+            assert n >= 4, n
+            abgelehnt(c, "TRUNCATE positionen CASCADE")
+            t = abgelehnt(c, "DELETE FROM positionen")
+            assert "mehrerer Angebote" in t, t
+            abgelehnt(c, f"DELETE FROM positionen WHERE angebot_id IN ({ids[0]}, {ids[1]})")
+            c.execute("SET session_replication_role = replica")     # schaltet den Schutz nicht ab (ALWAYS)
+            abgelehnt(c, "DELETE FROM positionen")
+            c.execute("SET session_replication_role = origin")
+            assert c.execute("SELECT count(*) FROM positionen").fetchone()[0] == n
+            weg = c.execute("DELETE FROM positionen WHERE angebot_id = %s AND pos = 20", (ids[0],)).rowcount
+            assert weg == 1, weg
+        sb.anmelden("AB", PW_AB)        # Programm mit AB: Positionen eines Angebots löschen geht weiter
+        db = Datenbank(merk)
+        try:
+            db.positionen_loeschen([p["id"] for p in db.positionen(ids[1])])
+            assert db.positionen(ids[1]) == []
+        finally:
+            db.schliessen()
+            sb.abmelden()
+        with roh("PB", PW_PB) as c:     # Verwalter (alle Rechte) darf weiter mehrere Angebote auf einmal
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            c.execute(f"DELETE FROM positionen WHERE angebot_id IN ({ids[0]}, {ids[1]})")
+    fall("C8-17 Bearbeiter löscht/leert Positionen mehrerer Angebote nicht am Programm vorbei", c817_positionen)
+
     # ------------------------------------------------------------------ SA-02: Fallen eines Verwalters
     FALLE = """CREATE OR REPLACE FUNCTION public.audit_falle() RETURNS trigger LANGUAGE plpgsql AS $f$
     BEGIN

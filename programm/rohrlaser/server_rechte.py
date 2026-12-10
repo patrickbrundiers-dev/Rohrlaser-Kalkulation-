@@ -25,6 +25,7 @@ FUNKTION_EINSTELLUNG = "rl_recht_einstellung"
 FUNKTION_PFLEGEN = "rl_rechte_pflegen"
 FUNKTION_DDL = "rl_ddl_schutz"         # Ereignis-Trigger: Struktur ändern nur Verwalter (Systemaudit 29.11., SA-01)
 FUNKTION_SYSTEM = "rl_system_schutz"   # Systemtabellen und Protokolle (Systemaudit 03.12.2026, SYS-001)
+FUNKTION_POSITIONEN = "rl_positionen_schutz"   # Positionen mehrerer Angebote löschen (C-2026-008 C8-17)
 # Systemaudit A-2026-008 (SYS-001): Diese Tabellen schreibt ein Mitarbeiter-Login (rl_…, kein Verwalter) nie direkt
 # um. „gesperrt“: kein Schreiben (Pflichtversion, Schema, Ablage stehen hier; nur Verwalter und der Server selbst);
 # „anfuegen“: nur neue Zeilen, kein Ändern oder Löschen (Nummernregister, Protokolle). Ein dritter Wert erlaubt das
@@ -207,6 +208,54 @@ BEGIN
 END $f$"""
 
 
+def _positionen_sql():
+    return f"""
+CREATE OR REPLACE FUNCTION public.{FUNKTION_POSITIONEN}() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, public, pg_temp AS $f$
+DECLARE
+  g text := '{gruppe(ANGEBOT_LOESCHEN)}';
+  n bigint;
+BEGIN
+  IF left(session_user, {len(sb.LOGIN_PRAEFIX)}) <> '{sb.LOGIN_PRAEFIX}' THEN RETURN NULL; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = g) OR pg_has_role(session_user, g, 'MEMBER') THEN
+    RETURN NULL;
+  END IF;
+  SELECT count(DISTINCT angebot_id) INTO n FROM weg;
+  IF n > 1 THEN
+    RAISE EXCEPTION 'Keine Berechtigung am Server: Positionen mehrerer Angebote auf einmal löschen (% Angebote) '
+      'darf nur, wer Angebote löschen darf.', n USING ERRCODE = '42501';
+  END IF;
+  RETURN NULL;
+END $f$"""
+
+
+def positionen_schutz_einrichten(con):
+    """C-2026-008 C8-17 (Rest von SYS-001, Korrekturpunkt 3): Ein Mitarbeiter mit Recht „Bearbeiten“ ohne Recht
+    „Angebote löschen“ konnte mit eigener Verbindung am Programm vorbei alle Positionen löschen (DELETE FROM
+    positionen, TRUNCATE positionen). Das Programm löscht Positionen immer nur eines Angebots je Befehl (Fenster) oder
+    mit dem Angebot (dafür braucht es das Recht ohnehin). Daher: TRUNCATE nur mit dem Recht; ein DELETE, das
+    Positionen mehrerer Angebote trifft, ebenso (Statement-Trigger mit den gelöschten Zeilen). Als rohrlaser_app
+    (Eigentümer), mehrfach aufrufbar; ohne Tabelle positionen nichts. Ergebnis: True, wenn eingerichtet.
+    Ändern fremder Angebote und Löschen Angebot für Angebot bleiben möglich (normales Bearbeiten braucht das
+    Schreibrecht): eine vollständige Lösung ist Architektur (Schreiben nur über Serverfunktionen, Konzept)."""
+    from . import zugang_berechtigung as B
+    if not con.execute("SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() "
+                       "AND table_name = 'positionen'").fetchone():
+        return False
+    con.execute(_pruefen_sql())
+    con.execute(_positionen_sql())
+    titel = B.RECHT[ANGEBOT_LOESCHEN].titel.replace("'", "")
+    for name, sql in (
+            ("rl_recht", f"BEFORE TRUNCATE ON positionen FOR EACH STATEMENT EXECUTE FUNCTION "
+                         f"public.{FUNKTION_PRUEFEN}('{gruppe(ANGEBOT_LOESCHEN)}', '{titel}')"),
+            ("rl_positionen_loeschen", f"AFTER DELETE ON positionen REFERENCING OLD TABLE AS weg FOR EACH STATEMENT "
+                                       f"EXECUTE FUNCTION public.{FUNKTION_POSITIONEN}()")):
+        con.execute(f"DROP TRIGGER IF EXISTS {name} ON positionen")
+        con.execute(f"CREATE TRIGGER {name} {sql}")
+        con.execute(f"ALTER TABLE positionen ENABLE ALWAYS TRIGGER {name}")
+    return True
+
+
 def system_schutz_einrichten(con):
     """Systemaudit 03.12.2026 (SYS-001): Mitarbeiter-Logins arbeiten als rohrlaser_app (Eigentümer aller Tabellen)
     und konnten mit eigener Verbindung die Pflichtversion in server_info umstellen, das Nummernregister leeren und
@@ -278,6 +327,7 @@ def tabellen_einrichten(con):
                     f"EXECUTE FUNCTION public.{FUNKTION_EINSTELLUNG}()")
         con.execute('ALTER TABLE "einstellungen" ENABLE ALWAYS TRIGGER rl_recht')
         n += 1
+    n += positionen_schutz_einrichten(con)
     system_schutz_einrichten(con)
     return n
 

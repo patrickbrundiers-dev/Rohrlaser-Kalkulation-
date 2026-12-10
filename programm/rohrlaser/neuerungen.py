@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.688", "<b>Server: Positionen gegen Massenlöschen geschützt</b> (C-2026-008): Im Serverbetrieb lehnt der "
+                "Server das Leeren aller Positionen und das Löschen von Positionen mehrerer Angebote auf einmal ab, "
+                "wenn der Mitarbeiter nicht Angebote löschen darf – auch über eine eigene Verbindung am Programm "
+                "vorbei. Positionen im Angebotsfenster löschen geht wie bisher. Der Schutz wird bei der Datenpflege "
+                "am Server eingerichtet",
+     "Server: Positionen mehrerer Angebote nur mit Recht „Angebote löschen“ löschen"],
     ["0.9.687", "<b>Kalkulation: Alternativen nie im Materialanteil</b> (C-2026-008): Die Stangenkosten werden nur "
                 "auf kalkulierte Positionen verteilt; eine Alternativposition kann den Materialanteil der "
                 "Hauptpositionen nicht mehr verändern, auch wenn ein künftiger Programmteil sie mitgibt. Heutige "
