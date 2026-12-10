@@ -144,6 +144,7 @@ TESTS = [
     ("test_ansicht_gl.py", {}),
     ("test_schnittkoerper.py", {}),
     ("test_optimierung.py", {}),
+    ("test_nesting_unabhaengig.py", {}),
     ("test_gesamtpruefung_2511.py", {}),
     ("test_architektur_2611.py", {}),
     ("test_stangenende.py", QT),
