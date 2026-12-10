@@ -1839,12 +1839,23 @@ def finde_rp(m, profile):
     return treffer[0] if treffer else None
 
 
+def wand_angenommen(m):
+    """Rohr als Vollkörper gezeichnet (step_vollrohr, Supportpaket 10.12.2026): die Wandstärke steht nicht im Modell,
+    die Messung hat sie nur angenommen."""
+    return "vollkoerper=" in (m.get("sicherheit") or "")
+
+
 def finde_profil(m, profile):
     form, a, b, t = m.get("profilform"), _z(m, "abm_a"), _z(m, "abm_b"), _wand(m)
     if form in (rp_profile.FORM, "Sonderprofil"):
         pid = finde_rp(m, profile)
         if pid or form == rp_profile.FORM:
             return pid
+    if wand_angenommen(m):
+        # Wand nur angenommen: Profil mit gleicher Außenabmessung und der nächstliegenden Wand (gleich weit: die dickere)
+        passend = [(abs((p.get("wand") or 0) - t), -(p.get("wand") or 0), str(pid)) for pid, p in profile.items()
+                   if finde_profil(dict(m, sicherheit="", wandstaerke=p.get("wand") or 0), {pid: p})]
+        return min(passend)[2] if passend else None
     for pid, p in profile.items():
         if p.get("form") != form or abs((p.get("wand") or 0) - t) > TOL_MASS:
             continue

@@ -38,6 +38,7 @@ TESTS = [
     ("test_step_drop.py", QT),
     ("test_step_regression.py", {}),
     ("test_step_sammlung.py", {}),
+    ("test_vollkoerper_rohr.py", {}),
     ("test_step_wie_modell.py", {}),
     ("test_step_einlesen.py", {}),
     ("test_step_profile.py", QT),

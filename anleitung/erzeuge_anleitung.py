@@ -5271,7 +5271,18 @@ def kapitel_step(i):
             "Werkstoff, Länge, Gewicht und die Zusatzarbeit <b>Sägen</b>. Ein Bolzen, der als Anbauteil an einem "
             "Rohr erkannt ist, bleibt bei <i>Anbauteile nicht übernehmen</i> weiter außen vor. Bohrungen und "
             "Gewinde im Vollmaterial misst der Import nicht: Der Bericht sagt <i>Bohrungen/Gewinde nicht "
-            "ausgewertet, bitte prüfen</i>; sie bei Bedarf als Zusatzarbeit an der Position ergänzen.")
+            "ausgewertet, bitte prüfen</i>; sie bei Bedarf als Zusatzarbeit an der Position ergänzen.",
+            "<b>Rohr als Vollkörper gezeichnet</b> (seit 0.9.691): Manche Konstrukteure zeichnen Rahmenrohre als "
+            "vollen Stab ohne Innenraum. Hat ein solcher Vierkant- bzw. Rechteckstab gerundete Ecken wie ein Rohr "
+            "(Radius ab 1,5 mm), ist er mindestens viermal so lang wie breit und hat er nur ebene Enden (gerade, "
+            "Gehrung, schräg) ohne Bohrungen, misst der Import ihn als <b>Quadrat- bzw. Rechteckrohr</b> mit den "
+            "Enden und Gehrungen genau wie in der STEP. Die Wandstärke steht nicht im Modell: Angenommen wird die "
+            "übliche Wand zur Eckrundung (Außenradius etwa 2 × Wand, mindestens 2 mm), die Zeile ist gelb "
+            "(<i>Rohr als Vollkörper gezeichnet … Profil prüfen</i>). Als Profil-ID schlägt der Prüfdialog das "
+            "Profil der Stammdaten mit derselben Außenabmessung und der nächstliegenden Wand vor; das richtige "
+            "Profil auswählen, die Enden werden beim Übernehmen dafür neu gerechnet. War es doch Vollmaterial, in "
+            "der Spalte <b>Art</b> auf <i>Vierkantstahl</i> bzw. <i>Flachstahl</i> umstellen. Scharfkantige Stäbe, "
+            "kurze Blöcke und Stäbe mit Bohrungen bleiben Vollmaterial.")
     i.abschnitt("Art wählen: Blech, Rohr/Profil oder Dreh-/Frästeil", marke="art_auswahl")
     i.bild("art_auswahl", "Kurzer Kant-Winkel 40 × 40 × 8 mit Biegeradius: Kantteil, in der Spalte Art umstellbar",
            hoehe=80 * mm, legende=[
