@@ -4563,8 +4563,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         try:                        # freie Laserzeit bis zum Wunschtermin (Plan Maschinenauslastung 10.11.2026)
             from .auslastung_ansicht import frei_satz
             text += frei_satz(self.db, self.kopf.get("maschine"), zugesagt or (t.datum if t else None))
-        except Exception:
-            pass
+        except Exception:           # noqa: BLE001 – Zusatzsatz, nie den Terminplan verhindern (C8-10: protokolliert)
+            from . import protokoll
+            protokoll.warnung("Terminplan: freie Laserzeit nicht ermittelt")
         if t is None or t.datum is None:
             self.f.meldung(text, fehler=t is None)
             return t
@@ -5215,8 +5216,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                            if schl[0] in ids and r}           # nur die letzte Änderung je Artikel und Lieferant
                 out += [angebot_check.Punkt(angebot_check.HINWEIS, preisverlauf.sprung_text(x), None)
                         for x in preisverlauf.spruenge(verlauf, grenze)]
-        except Exception:           # nur Hinweise: nie den Check blockieren
-            pass
+        except Exception:           # noqa: BLE001 – nur Hinweise: nie den Check blockieren (C8-10: protokolliert)
+            from . import protokoll
+            protokoll.warnung("Angebots-Check: Hinweise zu EK-Preissprüngen nicht ermittelt")
         return out
 
     def termine_preise(self, summen=None):
@@ -5286,8 +5288,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                     txt = am.band_punkt(pos, w, am.band(daten, w))
                     if txt:
                         out.append(angebot_check.Punkt(H, txt, f"pos:{i}" if i is not None else None))
-        except Exception:           # nur Hinweise: nie den Check blockieren
-            pass
+        except Exception:           # noqa: BLE001 – nur Hinweise: nie den Check blockieren (C8-10: protokolliert)
+            from . import protokoll
+            protokoll.warnung("Angebots-Check: Hinweise zu Lieferlängen nicht ermittelt")
         return out
 
     def _kalk_mehr_punkte(self, zeilen):
@@ -5312,8 +5315,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 for n, andere, text in zusatz_mehr.hinweise(p, self.tabellen):
                     out.append(angebot_check.Punkt(angebot_check.HINWEIS, f"Pos. {p.get('pos')}: {text} ({n} + "
                                                    f"{andere}).", f"pos:{i}"))
-        except Exception:           # nur Hinweise: nie den Check blockieren
-            pass
+        except Exception:           # noqa: BLE001 – nur Hinweise: nie den Check blockieren (C8-10: protokolliert)
+            from . import protokoll
+            protokoll.warnung("Angebots-Check: Hinweise zu Fremdleistungen nicht ermittelt")
         return out
 
     def _mehrmenge_punkte(self, kalk_zeilen, rechnen_=True):

@@ -5958,7 +5958,9 @@ def kapitel_step(i):
             "ZIPs werden entpackt. <b>SolidWorks (.SLDPRT/.SLDASM), CATIA (.CATPart/.CATProduct), Inventor, "
             "Creo/NX, Parasolid</b> kann das Programm nicht lesen (Herstellerformate): sie stehen als rote Zeile "
             "„nicht lesbar – bitte als STEP (AP214 oder AP242) speichern“ im Prüfdialog. Leere Dateien, Dateien "
-            "ohne STEP-Kopf und unvollständige STEP-Dateien werden gemeldet, Dateien mit gleichem Inhalt (auch unter "
+            "ohne STEP-Kopf und unvollständige STEP-Dateien werden gemeldet, seit 0.9.686 auch STEP-Dateien ohne "
+            "Körper und Flächen („Die Datei enthält keine Körper und keine Flächen (leer oder beschädigt).“ statt "
+            "nur 0 Teilen), Dateien mit gleichem Inhalt (auch unter "
             "anderem Namen) nur einmal gemessen.",
             "<b>Kategorie</b> je Teil: Rundrohr, Vierkantrohr, Rechteckrohr, <b>Ovalrohr</b> (Flachoval, "
             "Halbflachoval, Elliptisch – werden jetzt erkannt und dem Profil der Stammdaten zugeordnet), "
@@ -7736,6 +7738,10 @@ def kapitel_optimieren(i):
             "Seitenwände nur teilweise wegnimmt (z. B. Trapez), bleibt eine Sonderkontur genau wie in der STEP. Knickwinkel aus der Breite des V, Schenkel so, dass die Knicke an den gezeichneten Stellen "
             "liegen; die gestreckte Länge bleibt wie gezeichnet. Bearbeiten danach im Schneidweg-Rechner "
             "([[knickrahmen]]).",
+            "<b>Stoß mitten in einer Seite</b> (seit 0.9.684): Treffen sich die Rohrenden nicht an einer Ecke, "
+            "sondern mitten in einem Schenkel (auch mit sehr kleinem Spalt, z. B. 0,02 mm in einem Blechmodell), "
+            "gilt der Rahmen als offen: der Schenkel mit dem Stoß wird erster und letzter Schenkel, die Enden "
+            "am Stoß bleiben wie in der STEP (gerade oder mit Schlitz bzw. Ausklinkung). Der Hinweis nennt den Spalt.",
             "<b>Nicht erkannt</b> werden ein räumlicher Rahmen, unterschiedliche Eckwinkel oder Ecken mit Spalt; sie "
             "bleiben ein normales Teil (meist <i>nicht messbar</i>).",
             "Die 3D-Ansicht zeigt den Körper gefaltet, wie er in der Datei steht.")
@@ -9410,7 +9416,9 @@ def kapitel_staffeln(i):
            "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
            "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
            "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
-           "nichts gespeichert und das Programm meldet es.")
+           "nichts gespeichert und das Programm meldet es – weder Angebotsdaten noch Einstellungen, Materialpreise "
+           "oder Mengen (seit 0.9.685 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
+           "Plätzen).")
     i.tabelle(["Gruppe", "Felder"], [
         ["Angebot", "Datum, Bearbeiter, Ihre Anfrage / Zeichen, Projekt / Bauvorhaben, Angebot auf Englisch, "
                     "Bemerkung"],

@@ -9,6 +9,10 @@
 - R5 gestreckt gezeichnet (gerades Rohr mit drei V-Ausschnitten, Enden 45°): Knickwinkel, Schenkel 500/300/500/300,
   geschlossen; Übernahme mit V-Ausschnitten statt Sonderkonturen und Knicken × 3; ein Schlitz ist kein V.
 - R6 Teile-Editor: Gruppe „Knicke“ mit Rahmen und je Knick einem Eintrag (Herkunft STEP), Klick wählt die V-Zeile.
+- R10 Stoß mitten im Schenkel (Supportpaket 09.12.2026, Türrahmen CI170114): Rohrenden treffen sich in der Mitte
+  der unteren Seite mit 1 mm bzw. 0,02 mm Spalt (der kleine Spalt wurde als Blechnaht geschlossen): offener Rahmen mit
+  fünf Schenkeln, gerade Enden am Stoß, vier V-Ausschnitte, Bohrung an der richtigen Stelle; Schlitz im Rohrende am
+  Stoß bleibt auf dem gestreckten Rohr (gedreht und gespiegelt).
 
 Aufruf: python tests/test_knickrahmen_koerper.py   (Oberfläche ohne Bildschirm: QT_QPA_PLATFORM=offscreen)
 """
@@ -300,3 +304,60 @@ assert gehrungen == [17.5, 17.5, 27.5, 27.5], gehrungen
 assert kv.koerper_vorbereiten(ms[0], dict(k=0.5)), ms[0].get("_knick_fehler")
 assert ms[0]["_knickrahmen"]["beta"] == [55.0, 35.0] and not ms[0]["_knickrahmen"]["geschlossen"], ms[0]["_knickrahmen"]
 ok("R9 verschiedene Knickwinkel: RE 60 × 40 × 2 mit 55° und 35° erkannt, Gehrung je Ende halbe Ecke")
+
+
+# ------------------------------------------------------------------ R10 Stoß mitten im Schenkel (Support 09.12.)
+def mit_stoss(spalt, x=250.0):
+    """RAHMEN, die untere Seite (0 … 500 entlang x) bei x mit spalt mm Spalt quer durchgeschnitten."""
+    schnitt = prisma([(x - spalt / 2, -5), (x + spalt / 2, -5), (x + spalt / 2, 50), (x - spalt / 2, 50)], -5, 50)
+    return BRepAlgoAPI_Cut(koerper(RAHMEN), schnitt).Shape()
+
+
+for spalt in (1.0, 0.02):
+    mt, _ = messen(speichern([mit_stoss(spalt)], f"stoss_{spalt}"))
+    (m10,) = mt
+    teile10 = kv.stuecke(m10)
+    assert "offen, Stoß mitten im Schenkel" in m10["hinweise"], m10["hinweise"]
+    assert len(teile10) == 5, [t["laenge"] for t in teile10]
+    lg = [round(float(t["laenge"]), 2) for t in teile10]
+    assert sorted(lg) == sorted([250 - spalt / 2, 300.0, 500.0, 300.0, 250 - spalt / 2]), lg
+    assert abs(float(m10["laenge"]) - (1600 - spalt)) < 0.01, m10["laenge"]
+    for t in (teile10[0], teile10[-1]):     # Enden am Stoß gerade, an der Ecke Gehrung
+        formen = sorted(str(d.get("form")) for d in json.loads(t["konturen_liste"]) if d.get("art") in
+                        ("Ende A", "Ende B"))
+        assert formen == ["Gehrung", "gerade"], formen
+    assert kv.koerper_vorbereiten(m10, dict(k=0.5)), m10.get("_knick_fehler")
+    blk = m10["_knickrahmen"]
+    assert not blk["geschlossen"] and len(blk["schenkel"]) == 5, blk
+    m10["_uebernehmen"] = True
+    erg = step.uebernehmen(mt, [], db.kontext(), db.zeilen("gewinde"), None, "S235-10219", 2, neue_profile=True,
+                           zusatz_katalog=db.zeilen("zusatzarbeiten"))
+    (p10,) = erg["positionen"]
+    e10 = sw.lesen(p10["technik"])
+    r10 = kn.rahmen(kn.lesen(e10), PROFIL)
+    assert sum(1 for z in e10["konturen"] if z["art"] == "V-Ausschnitt") == 4 and not e10.get("a") \
+        and not e10.get("b"), e10.get("a")
+    # Bohrung im dritten Schenkel (500er oben), 100 mm hinter der Ecke, an der er beginnt: gleicher Abstand zum Knick
+    # davor wie im geschlossenen Rahmen (R2)
+    bohr = [z for z in e10["konturen"] if z["art"] == "Bohrung"]
+    knick = [x["x"] for x in r10["knicke"]]
+    abst = sorted(round(min(abs(z["x"] - k_) for k_ in knick), 1) for z in bohr)
+    vs2 = [z for z in sw.lesen(TECHNIK_R2)["konturen"] if z["art"] == "V-Ausschnitt"]
+    soll = sorted(round(min(abs(z["x"] - v["x"]) for v in vs2), 1) for z in sw.lesen(TECHNIK_R2)["konturen"]
+                  if z["art"] == "Bohrung")
+    assert len(bohr) == 2 and all(abs(a_ - b_) <= 0.15 for a_, b_ in zip(abst, soll)), (abst, soll)
+    (zu,) = json.loads(p10["zusatz"])
+    assert zu["menge"] == 4, zu
+ok("R10 Stoß mitten im Schenkel (1 mm und 0,02 mm Spalt): offen, 5 Schenkel, Enden gerade, 4 V, Bohrung wie R2")
+
+# Ende am Stoß mit Schlitz: Umriss auf das gestreckte Rohr gedreht (Seite) und gespiegelt (Laufrichtung)
+PROFIL45 = dict(form="Quadratrohr", a=45, b=45, wand=2)
+um = [[0.0, 0.0], [84.0, 0.0], [84.0, 35.0], [97.0, 35.0], [97.0, 0.0], [180.0, 0.0]]
+assert kv._ende(dict(form="komplex", umriss=um), 90, 90, False, PROFIL45)["umriss"] == um
+gedreht = kv._ende(dict(form="komplex", umriss=um), 0, 90, False, PROFIL45)["umriss"]    # eine Seite weiter
+assert [p_ for p_ in gedreht if p_[1] == 35.0] == [[129.0, 35.0], [142.0, 35.0]], gedreht
+assert gedreht[0][0] == 0.0 and gedreht[-1][0] == 180.0
+gespiegelt = kv._ende(dict(form="komplex", umriss=um), 90, 90, True, PROFIL45)["umriss"]
+# Laufrichtung umgekehrt: Seiten wie _drehen (vorne bleibt, unten wird oben), in der Seite gespiegelt
+assert [p_ for p_ in gespiegelt if p_[1] == 35.0] == [[38.0, 35.0], [51.0, 35.0]], gespiegelt
+ok("R10 Schlitz im Rohrende am Stoß: Umriss gedreht und gespiegelt auf dem gestreckten Rohr")

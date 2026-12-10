@@ -79,7 +79,7 @@ assert blech3d.netz(e, zs)
 ok("Z2 Drehwinkel: Umriss, Abstand quer, 3D-Konturzug und DXF gedreht, Schnittlänge gleich")
 
 # ------------------------------------------------------------------ Z3 Abwicklung mit der Maus
-from PySide6.QtCore import QPoint, Qt  # noqa: E402
+from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -104,21 +104,30 @@ def pt(x, y):
 
 
 def ziehen(von, nach):
+    """Merkmal mit der Maus ziehen. Ergebnis: der Weg (dx, dy) in mm, den das Programm aus den tatsächlich benutzten
+    ganzen Pixeln rechnet (Maßstab mm ↔ px, Fangraster) – C-2026-008 C8-14: der Maßstab hängt von Fenstergröße und
+    Schrift ab (lokal 0,45 px/mm, ein Pixel = 2,2 mm), deshalb vergleicht der Test mit diesem Weg genau und prüft
+    getrennt, dass er höchstens ein Pixel plus Raster vom Sollweg abweicht."""
+    a, b = s.mm(QPointF(pt(*von))), s.mm(QPointF(pt(*nach)))
+    weg = (bz.fangen(b[0] - a[0], s.raster), bz.fangen(b[1] - a[1], s.raster))
+    toleranz = 1 / s.m + s.raster + 1e-6
+    assert all(abs(w - (n - v)) <= toleranz for w, v, n in zip(weg, von, nach)), (weg, von, nach, s.m)
     QTest.mousePress(s, Qt.LeftButton, Qt.NoModifier, pt(*von))
     QTest.mouseMove(s, pt(*nach))
     QTest.mouseRelease(s, Qt.LeftButton, Qt.NoModifier, pt(*nach))
     app.processEvents()
     s.grab()
+    return weg
 
 
 assert s.treffer(s.px(50, 50)) == ("kontur", 0)
-ziehen((50, 50), (80, 30))
+dx, dy = ziehen((50, 50), (80, 30))
 k = d.eingaben()["konturen"][0]
-assert abs(k["x"] - 80) <= 1 and abs(k["y"] - 30) <= 1, k
+assert abs(k["x"] - (50 + dx)) < 1e-6 and abs(k["y"] - (50 + dy)) < 1e-6, (k, dx, dy)
 assert ed.gewaehlt == "kontur:0" and ed.eigenschaften.mid == "kontur:0"
 assert "Drehwinkel" not in ed.eigenschaften.felder                       # Bohrung: kein Drehwinkel
-ziehen((200, 70), (240, 70))                                             # rechte Kante: Länge
-assert abs(d.eingaben()["laenge"] - 240) <= 1.5, d.eingaben()["laenge"]
+dx, _ = ziehen((200, 70), (240, 70))                                     # rechte Kante: Länge
+assert abs(d.eingaben()["laenge"] - (200 + dx)) < 1e-6, (d.eingaben()["laenge"], dx)
 ed.verlauf.undo()
 assert abs(d.eingaben()["laenge"] - 200) < 1e-6
 # Außenkontur zeichnen
@@ -159,13 +168,13 @@ ed.aktualisieren()
 s.grab()
 lage = d.ergebnis["zuschnitt"]["biegungen"][0][0]
 assert s.treffer(s.px(100, lage)) == ("biegung", 0)
-ziehen((100, lage), (100, lage + 10))
+_, dy = ziehen((100, lage), (100, lage + 10))
 sch = d.eingaben()["schenkel"]
-assert abs(sch[0]["laenge"] - 60) <= 1 and abs(sch[1]["laenge"] - 70) <= 1, sch
+assert abs(sch[0]["laenge"] - (50 + dy)) < 1e-6 and abs(sch[1]["laenge"] - (80 - dy)) < 1e-6, (sch, dy)
 assert ed.gewaehlt == "biegung:0"
 br = d.ergebnis["zuschnitt"]["breite"]
-ziehen((100, br), (100, br + 5))                                        # obere Kante: letzter Schenkel
-assert abs(d.eingaben()["schenkel"][-1]["laenge"] - 55) <= 1
+_, dy = ziehen((100, br), (100, br + 5))                                # obere Kante: letzter Schenkel
+assert abs(d.eingaben()["schenkel"][-1]["laenge"] - (50 + dy)) < 1e-6, (d.eingaben()["schenkel"], dy)
 for k_ in ("Zeichnen", "Als Polygon"):
     assert ed.band.knopf(k_) is not None
 ok("Z3 Abwicklung: Kontur und Kanten ziehen, Außenkontur zeichnen, Ecke runden, Biegelinie ziehen, Drehwinkel")

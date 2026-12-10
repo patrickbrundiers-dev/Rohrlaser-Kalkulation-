@@ -21,12 +21,44 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.689", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
+    ["0.9.690", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
                 "Angebotsnummer sucht die Datenbank die höchste vergebene Nummer selbst, statt alle Nummern ins "
                 "Programm zu laden, und das Programm sucht sie nur noch einmal statt zweimal. Bei 25 gleichzeitigen "
                 "Benutzern und 10.000 Angeboten dauert <i>Neu</i> im Median rund ein Fünftel weniger. Die Nummern "
                 "bleiben dieselben: fortlaufend, keine doppelt, eine gelöschte nie wieder",
      "Neues Angebot: Nummernvergabe schneller bei vielen gleichzeitigen Benutzern"],
+    ["0.9.689", "<b>Fehler bei Hinweisen werden protokolliert</b> (C-2026-008): Scheitert im Angebots-Check ein "
+                "Zusatzhinweis (EK-Preissprünge, Lieferlängen, Fremdleistungen) oder im Terminplan die freie "
+                "Laserzeit, steht das jetzt mit Ursache im Protokoll; der Check und das Angebot laufen wie bisher weiter",
+     "Angebots-Check: Fehler bei Zusatzhinweisen im Protokoll"],
+    ["0.9.688", "<b>Server: Positionen gegen Massenlöschen geschützt</b> (C-2026-008): Im Serverbetrieb lehnt der "
+                "Server das Leeren aller Positionen und das Löschen von Positionen mehrerer Angebote auf einmal ab, "
+                "wenn der Mitarbeiter nicht Angebote löschen darf – auch über eine eigene Verbindung am Programm "
+                "vorbei. Positionen im Angebotsfenster löschen geht wie bisher. Der Schutz wird bei der Datenpflege "
+                "am Server eingerichtet",
+     "Server: Positionen mehrerer Angebote nur mit Recht „Angebote löschen“ löschen"],
+    ["0.9.687", "<b>Kalkulation: Alternativen nie im Materialanteil</b> (C-2026-008): Die Stangenkosten werden nur "
+                "auf kalkulierte Positionen verteilt; eine Alternativposition kann den Materialanteil der "
+                "Hauptpositionen nicht mehr verändern, auch wenn ein künftiger Programmteil sie mitgibt. Heutige "
+                "Angebote rechnen bitgleich wie bisher [[alternativen]]",
+     "Kalkulation: Alternativen nie im Materialanteil (Absicherung, Preise unverändert)"],
+    ["0.9.686", "<b>STEP ohne Körper wird gemeldet</b> (C-2026-008): Eine STEP-Datei ohne Körper und Flächen (leer "
+                "gespeichert oder beschädigt) steht jetzt mit dem Fehlertext „Die Datei enthält keine Körper und keine "
+                "Flächen“ im Prüfdialog, wie eine nicht lesbare Datei. Vorher kamen nur 0 Teile ohne Grund. Die Messung "
+                "aller anderen Dateien ist unverändert [[importanalyse]]",
+     "STEP ohne Körper: Fehlertext statt 0 Teile"],
+    ["0.9.685", "<b>Fenster der Staffelstufe speichert alles auf einmal</b> (C-2026-008): Angebotsdaten, Einstellungen, "
+                "Materialpreise und Mengen einer Stufe werden in einem Schritt mit Versionsprüfung gespeichert. Hat "
+                "ein anderer Platz die Stufe inzwischen geändert, bleibt alles unverändert und das Programm meldet es. "
+                "Vorher konnte bei zwei Plätzen ein Mischstand aus beiden Eingaben entstehen [[staffel_angebotsdaten]]",
+     "Staffelstufe: Speichern in einem Schritt, kein Mischstand bei zwei Plätzen"],
+    ["0.9.684", "<b>Knickrahmen mit Stoß mitten im Schenkel</b> (Supportpaket 09.12., Türrahmen CI170114): Treffen "
+                "sich die Rohrenden mitten in einer Seite (Spalt 1 mm oder nur 0,02 mm im Blechmodell), wird der "
+                "Rahmen jetzt offen mit den beiden halben Schenkeln übernommen (z. B. 500 / 1338 / 1000 / 1338 / 500, "
+                "vier Knicke). Bisher wurde daraus ein endloser Ring mit Stoß in der Ecke, oder eine halbe Seite "
+                "fehlte. Ein Schlitz im Rohrende am Stoß steht wie in der STEP auf dem gestreckten Rohr "
+                "[[knickrahmen_koerper]]",
+     "Knickrahmen: Stoß mitten im Schenkel wie in der STEP"],
     ["0.9.683", "<b>Supportpaket 09.12.</b>: Ein Knickrahmen, der als Blechmodell mit vielen Flächen gezeichnet ist "
                 "(Türrahmen aus Inventor, 410 ebene Flächen), wird wieder als Knickrahmen erkannt statt als "
                 "„Blech gekantet“ [[offene_rohre]]. Festplatte voll: Abgleich mit Klartext statt Fehler alle 30 "
