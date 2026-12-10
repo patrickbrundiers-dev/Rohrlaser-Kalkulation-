@@ -498,7 +498,53 @@ def zeile_umsetzen(z, start, laenge, umgekehrt, von, nach):
     return neu
 
 
+def _umriss_drehen(umriss, von, nach, umgekehrt, profil):
+    """Umriss eines komplexen Endes [[s, Abstand vom Ende]] (s ab der linken Kante oben, Seiten oben, vorne, unten,
+    hinten) eines Schenkels auf das gestreckte Rohr: jede Stelle auf ihre gedrehte Seite (wie _drehen), bei
+    umgekehrter Laufrichtung läuft der Umfang andersherum (Stelle in der Seite gespiegelt)."""
+    a, b = _z(profil.get("a")), _z(profil.get("b")) or _z(profil.get("a"))
+    breit, schmal = max(a, b), min(a, b)
+    laengen = {"oben": breit, "vorne": schmal, "unten": breit, "hinten": schmal}
+    anfang, s0 = {}, 0.0
+    for n in ("oben", "vorne", "unten", "hinten"):
+        anfang[n], s0 = s0, s0 + laengen[n]
+    umfang, r = s0, -1 if umgekehrt else 1
+    out = []
+    for s, d in umriss:
+        s = float(s)
+        if not 0.0 <= s <= umfang:
+            s %= umfang
+        seite = next(n for n in ("hinten", "unten", "vorne", "oben") if s >= anfang[n] - 1e-9)
+        q = s - anfang[seite]
+        neu = _drehen(seite, von, nach, r)
+        if laengen[neu] != laengen[seite]:
+            raise ValueError("Ende am Stoß: Seite passt nach dem Drehen nicht")
+        out.append([round(anfang[neu] + (laengen[neu] - q if umgekehrt else q), 3), d])
+    if umgekehrt:
+        out.reverse()
+    # gedreht läuft der Zug über s = Umfang hinweg: ab dem Sprung beginnen, an 0 und Umfang ergänzen
+    i = next((k for k in range(1, len(out)) if out[k][0] < out[k - 1][0] - 1e-6), None)
+    if i is None:
+        return out
+    out = out[i:] + out[:i]
+    (s1, d1), (s2, d2) = out[-1], out[0]
+    weg = umfang - s1 + s2
+    rand = round(d1 + (d2 - d1) * (umfang - s1) / weg, 3) if weg > 1e-9 else d2
+    if out[0][0] > 1e-6:
+        out.insert(0, [0.0, rand])
+    if out[-1][0] < umfang - 1e-6:
+        out.append([round(umfang, 3), rand])
+    return [p for k, p in enumerate(out) if k == 0 or p != out[k - 1]]
+
+
 def _ende(e, von, nach, umgekehrt, profil):
+    if e and e.get("umriss") and not e.get("winkel"):
+        # komplexes Ende am Stoß eines offenen Knickrahmens (Supportpaket 09.12.2026, Türrahmen CI170114: Schlitz im
+        # Rohrende): Umriss wie gemessen auf das gestreckte Rohr, sonst wurde das Ende gerade
+        try:
+            return dict(e, umriss=_umriss_drehen(e["umriss"], von, nach, umgekehrt, profil))
+        except (ValueError, TypeError, StopIteration):
+            return {}
     if not e or not e.get("winkel"):
         return {}
     from . import schneidweg as sw
