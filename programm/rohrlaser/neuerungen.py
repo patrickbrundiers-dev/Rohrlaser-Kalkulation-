@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.686", "<b>STEP ohne Körper wird gemeldet</b> (C-2026-008): Eine STEP-Datei ohne Körper und Flächen (leer "
+                "gespeichert oder beschädigt) steht jetzt mit dem Fehlertext „Die Datei enthält keine Körper und keine "
+                "Flächen“ im Prüfdialog, wie eine nicht lesbare Datei. Vorher kamen nur 0 Teile ohne Grund. Die Messung "
+                "aller anderen Dateien ist unverändert [[importanalyse]]",
+     "STEP ohne Körper: Fehlertext statt 0 Teile"],
     ["0.9.685", "<b>Fenster der Staffelstufe speichert alles auf einmal</b> (C-2026-008): Angebotsdaten, Einstellungen, "
                 "Materialpreise und Mengen einer Stufe werden in einem Schritt mit Versionsprüfung gespeichert. Hat "
                 "ein anderer Platz die Stufe inzwischen geändert, bleibt alles unverändert und das Programm meldet es. "
