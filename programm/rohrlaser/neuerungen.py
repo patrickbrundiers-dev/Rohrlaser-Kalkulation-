@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.687", "<b>Kalkulation: Alternativen nie im Materialanteil</b> (C-2026-008): Die Stangenkosten werden nur "
+                "auf kalkulierte Positionen verteilt; eine Alternativposition kann den Materialanteil der "
+                "Hauptpositionen nicht mehr verändern, auch wenn ein künftiger Programmteil sie mitgibt. Heutige "
+                "Angebote rechnen bitgleich wie bisher [[alternativen]]",
+     "Kalkulation: Alternativen nie im Materialanteil (Absicherung, Preise unverändert)"],
     ["0.9.686", "<b>STEP ohne Körper wird gemeldet</b> (C-2026-008): Eine STEP-Datei ohne Körper und Flächen (leer "
                 "gespeichert oder beschädigt) steht jetzt mit dem Fehlertext „Die Datei enthält keine Körper und keine "
                 "Flächen“ im Prüfdialog, wie eine nicht lesbare Datei. Vorher kamen nur 0 Teile ohne Grund. Die Messung "
