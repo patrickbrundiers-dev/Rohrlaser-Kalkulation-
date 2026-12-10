@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QApplication, QSystemTrayIcon, QCheckBox, QComboB
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
                                QPushButton, QVBoxLayout, QWidget)
 
-from . import nummern, stil, teilen
+from . import nummern, stil, teilen, tempo
 from .klartext import fehler_text, platz_voll
 from .angebot import kuerzel_sauber
 
@@ -670,20 +670,26 @@ def auto_abgleich(fenster):
         return False
     offen = offen_nummern(fenster)
     lesen = stand != merk.get("stand")
-    schreiben = (db.con.total_changes != merk.get("aenderungen") or offen != merk.get("offen")
-                 or time.monotonic() - merk.get("geschrieben", 0) >= HERZSCHLAG_S)
+    lokal = teilen.lokal_stand(db)
+    schreiben = (lokal != merk.get("lokal") or offen != merk.get("offen")
+                 or db.con.total_changes != merk.get("aenderungen")
+                 and time.monotonic() - merk.get("geschrieben", 0) >= HERZSCHLAG_S)
     if not (lesen or schreiben):
         return None
-    bericht = abgleichen(fenster, lesen=lesen, schreiben=schreiben, leise=True, auto=True)
+    with tempo.abschnitt("Abgleich mit dem gemeinsamen Ordner"):
+        bericht = abgleichen(fenster, lesen=lesen, schreiben=schreiben, leise=True, auto=True)
     if bericht is None:
         return False
-    merk.update(stand=teilen.dateien_stand(db), offen=offen, aenderungen=db.con.total_changes)
+    merk.update(stand=teilen.dateien_stand(db), offen=offen, aenderungen=db.con.total_changes,
+                lokal=teilen.lokal_stand(db))
     if schreiben:
         merk["geschrieben"] = time.monotonic()
     return bericht
 
 
-HERZSCHLAG_S = 10 * 60      # spätestens so oft schreiben (geöffnete Angebote gelten FRISCH_MIN lang)
+# Ohne Änderung an geteilten Daten nur so oft schreiben, wenn sich sonst etwas in der Datenbank geändert hat (Sicherheit;
+# geöffnete Angebote zeigt das Lebenszeichen alle PULS_S). Vorher alle 10 min immer: Hänger 2–4 s (Supportpaket 10.12.)
+HERZSCHLAG_S = 30 * 60
 PULS_TICK_MS = 15_000       # Takt für Lebenszeichen und Sofort-Schreiben (Paket B, 31.10.2026)
 
 
@@ -707,9 +713,10 @@ def puls(fenster, jetzt_=None):
     vorher_c = db.con.total_changes
     if jetzt_ - merk.get("zeichen", -1e9) >= teilen.PULS_S - 1:
         try:
-            vorher = teilen.kollegen_offen(db)
-            erg["lebenszeichen"] = teilen.lebenszeichen_schreiben(db, offen_nummern(fenster))
-            online = teilen.lebenszeichen_lesen(db)
+            with tempo.abschnitt("Abgleich: Lebenszeichen"):
+                vorher = teilen.kollegen_offen(db)
+                erg["lebenszeichen"] = teilen.lebenszeichen_schreiben(db, offen_nummern(fenster))
+                online = teilen.lebenszeichen_lesen(db)
             merk["zeichen"] = jetzt_
             stand = {k: v["online"] for k, v in online.items()}
             if teilen.kollegen_offen(db) != vorher or stand != merk.get("online"):
@@ -721,23 +728,27 @@ def puls(fenster, jetzt_=None):
             pass
         wiedervorlagen_melden(fenster)
     eigen = db.con.total_changes - vorher_c     # nur eigene Merker (gelesene Lebenszeichen): keine Änderung
-    if eigen:
-        for d, n in ((auto, "aenderungen"), (merk, "letzter")):
-            if d.get(n) is not None:
-                d[n] += eigen
+    if eigen and auto.get("aenderungen") is not None:
+        auto["aenderungen"] += eigen
     if auto.get("aenderungen") is None:         # Ausgangsstand: was bis hier geändert war, holt der Abgleich ab
         auto["aenderungen"] = db.con.total_changes
-    # Sofort schreiben, sobald die Eingabe ruht (Dialoge nicht stören)
+    # Sofort schreiben, sobald die Eingabe ruht (Dialoge nicht stören). Maßgeblich ist nur, was in den Ordner geht
+    # (teilen.lokal_stand), nicht jeder Schreibzugriff (Merker, Zwischenspeicher): Supportpaket 10.12.2026
+    stand = teilen.lokal_stand(db)
+    if auto.get("lokal") is None:
+        auto["lokal"] = stand                   # Ausgangsstand wie oben
     if QApplication.activeModalWidget() is not None or QApplication.activePopupWidget() is not None:
-        merk["letzter"] = db.con.total_changes
+        merk["letzter"] = stand
         return erg
-    stand = db.con.total_changes
-    if stand != auto["aenderungen"] and stand == merk.get("letzter"):
-        bericht = abgleichen(fenster, lesen=False, schreiben=True, leise=True, auto=True)
+    if stand != auto["lokal"] and stand == merk.get("letzter"):
+        with tempo.abschnitt("Abgleich: eigene Daten ablegen"):
+            bericht = abgleichen(fenster, lesen=False, schreiben=True, leise=True, auto=True)
         if bericht is not None:
-            auto.update(aenderungen=db.con.total_changes, offen=offen_nummern(fenster), geschrieben=time.monotonic())
+            stand = teilen.lokal_stand(db)
+            auto.update(aenderungen=db.con.total_changes, offen=offen_nummern(fenster), geschrieben=time.monotonic(),
+                        lokal=stand)
             erg["geschrieben"] = True
-    merk["letzter"] = db.con.total_changes
+    merk["letzter"] = stand
     return erg
 
 

@@ -110,6 +110,53 @@ erg = teilen_fenster.puls(f_pb, t + 91)
 assert not erg["geschrieben"]
 ok("Takt: Lebenszeichen alle 30 s; Änderungen gleich ablegen, sobald die Eingabe ruht; Lebenszeichen zählen nicht")
 
+# Supportpaket 10.12.2026: nur lokale Schreibzugriffe (Ansicht, Merker) lösten jedes Mal ein Ablegen aus, das
+# Hauptfenster stand dabei 2–4 s. Jetzt zählt nur, was in den Ordner geht (teilen.lokal_stand)
+vorher = haupt.stat().st_mtime_ns
+s0 = teilen.lokal_stand(pb)
+pb.einstellung_setzen("ansicht_thema", "Hell")          # nur dieser Arbeitsplatz
+pb.einstellung_setzen("angebote_zeitraum", "30")
+assert teilen.lokal_stand(pb) == s0, (s0, teilen.lokal_stand(pb))
+for dt in (106, 121, 136):
+    assert not teilen_fenster.puls(f_pb, t + dt)["geschrieben"]
+assert haupt.stat().st_mtime_ns == vorher
+pb.einstellung_setzen("gewinn", 14)                      # geteilte Einstellung: wird abgelegt
+assert teilen.lokal_stand(pb) != s0
+assert not teilen_fenster.puls(f_pb, t + 151)["geschrieben"] and teilen_fenster.puls(f_pb, t + 166)["geschrieben"]
+s1 = teilen.lokal_stand(pb)
+pb.angebot_aendern(a1, "kunde", "Kunde A2")              # Angebot geändert: wird abgelegt
+assert teilen.lokal_stand(pb) != s1
+assert not teilen_fenster.puls(f_pb, t + 181)["geschrieben"] and teilen_fenster.puls(f_pb, t + 196)["geschrieben"]
+ok("Takt: nur lokale Einstellungen/Merker legen nichts ab, geteilte Einstellungen und Angebote schon (Support 10.12.)")
+
+# Schreiben ohne geänderte Stammdaten liest die geteilten Stammdaten nicht neu (lokale_zeilen kostete Sekunden)
+gelesen = []
+_lz = teilen.lokale_zeilen
+
+
+def lz_zaehlen(con):
+    gelesen.append(1)
+    return _lz(con)
+
+
+teilen.lokale_zeilen = lz_zaehlen
+try:
+    teilen.schreiben(pb)                              # Ablegen wie im Takt (ohne Lesen)
+    n0 = len(gelesen)
+    pb.angebot_aendern(a1, "kunde", "Kunde A3")      # nur ein Angebot: Stammdaten bleiben
+    teilen.schreiben(pb)
+    assert len(gelesen) == n0, "Stammdaten ohne Änderung neu gelesen"
+    pb.einstellung_setzen("gewinn", 15)               # geteilte Einstellung: neu lesen
+    teilen.schreiben(pb)
+    assert len(gelesen) == n0 + 1
+    teilen.abgleichen(mk)
+    assert mk.einstellung("gewinn") in (15, "15", 15.0), mk.einstellung("gewinn")
+    assert any(a["kunde"] == "Kunde A3" for a in mk.angebote() if a.get("nummer") == n1) if hasattr(mk, "angebote") \
+        else True
+finally:
+    teilen.lokale_zeilen = _lz
+ok("Abgleich: geteilte Stammdaten nur neu lesen, wenn sie sich geändert haben; Kollege bekommt alles (Support 10.12.)")
+
 # Support-Paket 06.11.2026: der echte Timer-Slot darf nach einem Takt nicht vom Merker überdeckt werden
 # (vorher hieß der Merker wie der Slot „_teilen_puls“: ab dem zweiten Takt alle 15 s „'dict' object is not callable“)
 f_pb._start_teilen()

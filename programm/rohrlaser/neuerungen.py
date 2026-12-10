@@ -31,8 +31,12 @@ NEUERUNGEN = [
                 "geschnitten (halbe V der STEP als Sonderkontur plus V des Rahmens) und lag bis 8 mm verschoben, "
                 "weil die Schenkel ohne den gebogenen Steg an der Ecke gerechnet wurden. Jetzt ein V je Knick in "
                 "der Form genau wie in der STEP (Spitze, Spalt, Freistich), Knicke mit dem Biegeradius der "
-                "Stegwand, Schenkel = Außenmaße [[knickrahmen_koerper]]",
-     "STEP-Import: Rohr als Vollkörper wird Quadratrohr; Knickrahmen ohne doppelte V"],
+                "Stegwand, Schenkel = Außenmaße [[knickrahmen_koerper]]. <b>Kurze Hänger alle paar Sekunden</b> "
+                "(Tempo-Protokoll 10.12.: 114 Hänger, bis 4,4 s): Der Abgleich mit dem gemeinsamen Ordner legte "
+                "nach jedem Schreibzugriff ab, auch nach Ansicht und Merkern, und las dabei alle gemeinsamen "
+                "Stammdaten neu. Jetzt nur bei Änderungen, die in den Ordner gehören; die Stammdaten liest er nur "
+                "neu, wenn sie sich geändert haben [[gemeinsamer_ordner]]",
+     "STEP-Import: Rohr als Vollkörper wird Quadratrohr; Knickrahmen ohne doppelte V; Abgleich ohne Hänger"],
     ["0.9.690", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
                 "Angebotsnummer sucht die Datenbank die höchste vergebene Nummer selbst, statt alle Nummern ins "
                 "Programm zu laden, und das Programm sucht sie nur noch einmal statt zweimal. Bei 25 gleichzeitigen "

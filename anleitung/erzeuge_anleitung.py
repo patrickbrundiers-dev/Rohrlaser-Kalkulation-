@@ -15011,7 +15011,12 @@ def kapitel_mehrere(i):
     i.tabelle(["Wann", "Was passiert"], [
         ["Programmstart", "holt Angebote und Stammdaten der Kollegen (ohne Fenster; Fehler nur in der Statuszeile)"],
         ["Nach einer Eingabe (von selbst)", "ruht die Eingabe etwa 15 Sekunden, legt das Programm die Änderungen "
-                                           "gleich in den Ordner (nur die geänderten Monate)"],
+                                           "gleich in den Ordner (nur die geänderten Monate). Seit 0.9.691 zählen "
+                                           "nur Änderungen, die in den Ordner gehören (Angebote, gemeinsame "
+                                           "Stammdaten und Einstellungen), nicht Ansicht, Merker oder "
+                                           "Zwischenspeicher; die gemeinsamen Stammdaten liest das Programm dabei "
+                                           "nur neu, wenn sie sich geändert haben. Vorher hing das Fenster bei "
+                                           "großen Stammdaten dabei immer wieder 2 bis 4 Sekunden"],
         ["Alle 30 Sekunden (von selbst)", "<b>Lebenszeichen</b>: eine kleine Datei <i>online.json</i> im eigenen "
                                           "Ordner sagt den Kollegen, dass das Programm läuft und welche Angebote "
                                           "gerade offen sind; die der Kollegen werden gelesen"],
