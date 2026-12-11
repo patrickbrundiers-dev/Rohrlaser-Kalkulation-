@@ -6,8 +6,17 @@ Regeln (für alle Tabellen gleich, damit das Layout ruhig und übersichtlich ble
 - Beim ersten Füllen werden alle Spalten eingepasst, danach wachsen sie nur noch (nie schmaler), damit die Tabelle
   beim Tippen nicht springt.
 - Eine Spalte, die der Benutzer mit der Maus breiter oder schmaler zieht, bleibt so – auch nach einem Neustart
-  (Layout-Plan L15): die Breite wird je Tabelle und Spaltentitel in der Einstellung SPEICHER_NAME gemerkt (nur
+  (Layout-Plan L15): die Breite wird je Tabelle und Spalte in der Einstellung SPEICHER_NAME gemerkt (nur
   dieser Arbeitsplatz). Rechtsklick auf den Spaltenkopf → „Spaltenbreiten zurücksetzen“ passt wieder alles an.
+- Spalten ein-/ausblenden und per Ziehen am Kopf verschieben, gemerkt unter SPALTEN_NAME (nur dieser Arbeitsplatz).
+  Kennung einer Spalte: ansicht.spalten_kennung(c), wenn die Tabelle feste Namen hat (Positionsliste: Feldnamen wie
+  „bezeichnung“), sonst der Spaltentitel. Früher unter dem Titel Gemerktes gilt weiter, wenn der Titel eindeutig ist,
+  und wird beim nächsten Merken auf die Kennung umgestellt; unbekannte und doppelte Einträge fallen dabei weg.
+  Tabellen mit eigener Sichtbarkeitsregel (Positionsliste: „Weitere Spalten“, Ansichten Erfassen/Prüfen/Preis)
+  setzen ansicht.spalte_waehlen_hook(kennung, an) und ansicht.sichtbarkeit_standard_hook(): das Menü schaltet dann
+  über deren Speicher statt über SPALTEN_NAME, es gibt nur eine Spaltenverwaltung (Angebotsspalten je Arbeitsplatz,
+  11.12.2026, C-2026-011). Speicherweg je Arbeitsplatz:
+  docs/entwicklung/KI_BERICHTE/ANALYSEN/C-2026-011_Angebotsspalten_Arbeitsplatz.md.
 - Zeilen mit langem Text werden höher (Text umgebrochen), höchstens MAX_ZEILEN Textzeilen; der Rest wird mit …
   gekürzt und steht vollständig im Tooltip. Zeilen ohne langen Text bleiben einzeilig, damit wenig gescrollt wird.
 - Bei sehr vielen Zeilen (über MAX_ANZAHL) bleiben die Zeilen einzeilig (Geschwindigkeit), nur Unterzeilen
@@ -81,6 +90,22 @@ def _spalten_setzen(schluessel, daten):
         protokoll.warnung("Gewählte Spalten nicht gemerkt")
 
 
+def schluessel_umziehen(alt, neu):
+    """Gemerkte Breiten und Spaltenwahl einer Tabelle von Schlüssel alt nach neu übernehmen (einmalig, wenn eine
+    Tabelle einen festen Namen bekommt); vorhandene Einträge unter neu bleiben."""
+    if _db is None or getattr(_db, "nur_lesen", False) or not alt or alt == neu:
+        return
+    for name, lesen in ((SPEICHER_NAME, _gemerkt), (SPALTEN_NAME, _spalten_gemerkt)):
+        alle = lesen()
+        if alt in alle and neu not in alle:
+            alle[neu] = alle.pop(alt)
+            try:
+                _db.einstellung_setzen(name, alle)
+            except Exception:       # noqa: BLE001
+                from . import protokoll
+                protokoll.warnung(f"Gemerkte Spalten nicht übernommen ({name})")
+
+
 def tabellen_schluessel(ansicht):
     """Kennung einer Tabelle fürs Merken: Name der Ansicht, sonst Modellklasse und Titel der ersten Spalte."""
     if ansicht.objectName():
@@ -92,6 +117,53 @@ def tabellen_schluessel(ansicht):
 
 def _titel(ansicht, c):
     return str(ansicht.model().headerData(c, Qt.Horizontal, Qt.DisplayRole) or "")
+
+
+def kennung(ansicht, c):
+    """Feste Kennung der Spalte c fürs Merken: ansicht.spalten_kennung(c) (z. B. Feldname), sonst der Titel."""
+    f = getattr(ansicht, "spalten_kennung", None)
+    if f is not None:
+        try:
+            k = f(c)
+        except Exception:       # noqa: BLE001  Spalte gibt es (gerade) nicht: dann wie früher der Titel
+            k = None
+        if k:
+            return str(k)
+    return _titel(ansicht, c)
+
+
+def spalten_nach_kennung(ansicht):
+    """{Kennung oder eindeutiger alter Titel: Spalte}. Titel nur, wenn genau eine Spalte ihn trägt und er keine
+    Kennung ist (alte, unter dem Titel gemerkte Einstellungen); Kennungen haben Vorrang."""
+    m = ansicht.model()
+    n = m.columnCount() if m is not None else 0
+    out = {kennung(ansicht, c): c for c in range(n)}
+    titel = {}
+    for c in range(n):
+        titel.setdefault(_titel(ansicht, c), []).append(c)
+    for t, cs in titel.items():
+        if t and len(cs) == 1 and t not in out:
+            out[t] = cs[0]
+    return out
+
+
+def reihenfolge_ziel(gemerkt, spalten, anzahl):
+    """Gemerkte Reihenfolge (Liste von Kennungen) → vollständige Folge der Spalten 0..anzahl-1. Unbekannte und
+    doppelte Kennungen fallen weg; neue (nicht gemerkte) Spalten kommen gleich hinter ihren Vorgänger in der
+    Standardfolge, damit eine neue Spalte die gespeicherte Anordnung nicht durcheinanderbringt."""
+    folge = []
+    for k in gemerkt if isinstance(gemerkt, (list, tuple)) else ():
+        c = spalten.get(k) if isinstance(k, str) else None
+        if c is not None and c < anzahl and c not in folge:
+            folge.append(c)
+    if not folge:
+        return list(range(anzahl))
+    for c in range(anzahl):
+        if c in folge:
+            continue
+        vorher = next((v for v in range(c - 1, -1, -1) if v in folge), None)
+        folge.insert(0 if vorher is None else folge.index(vorher) + 1, c)
+    return folge
 
 
 def _kopf_rand(ansicht):
@@ -206,10 +278,20 @@ class AutoGroesse(QObject):
             self.spalten_menue.aboutToShow.connect(self._spalten_menue_fuellen)
             kopf.addAction(self.spalten_menue.menuAction())
             folge = QAction("Spaltenreihenfolge zurücksetzen", kopf)
-            folge.triggered.connect(self.reihenfolge_zuruecksetzen)
+            folge.triggered.connect(lambda: self.reihenfolge_zuruecksetzen())
             kopf.addAction(folge)
+            standard = QAction("Standardansicht wiederherstellen", kopf)
+            standard.setToolTip("Reihenfolge, Sichtbarkeit und Breiten der Spalten wie vorgegeben (nur dieser "
+                                "Arbeitsplatz)")
+            standard.triggered.connect(self.standard_wiederherstellen)
+            kopf.addAction(standard)
             kopf.setSectionsMovable(True)
-            kopf.sectionMoved.connect(lambda *_: None if self._selbst else self._spalten_merken())
+            # gebündelt merken (nicht bei jedem Verschieben schreiben); beim Verbergen der Tabelle sofort
+            kopf.sectionMoved.connect(lambda *_: None if self._selbst else self._folge_timer.start())
+        self._folge_timer = QTimer(self)
+        self._folge_timer.setSingleShot(True)
+        self._folge_timer.setInterval(400)
+        self._folge_timer.timeout.connect(self._spalten_merken)
         self._merk_timer = QTimer(self)
         self._merk_timer.setSingleShot(True)
         self._merk_timer.setInterval(400)
@@ -240,15 +322,20 @@ class AutoGroesse(QObject):
         kopf_hoehe_setzen(self.ansicht)      # schmaler gezogen: Titel braucht ggf. eine Zeile mehr
 
     def merken(self):
-        """Breiten der von Hand gezogenen Spalten unter dem Spaltentitel speichern."""
+        """Breiten der von Hand gezogenen Spalten unter der Kennung der Spalte speichern (alter Titel-Eintrag weg)."""
+        self._merk_timer.stop()
         a = self.ansicht
         if a.model() is None:
             return
         schl = tabellen_schluessel(a)
-        breiten = dict(_gemerkt().get(schl) or {})
+        alt = _gemerkt().get(schl)
+        breiten = {k: b for k, b in alt.items() if isinstance(b, int) and b > 0} if isinstance(alt, dict) else {}
         for c in self.von_hand:
-            if c < a.model().columnCount() and not a.isColumnHidden(c) and _titel(a, c):
-                breiten[_titel(a, c)] = a.columnWidth(c)
+            k = kennung(a, c)
+            if c < a.model().columnCount() and not a.isColumnHidden(c) and k:
+                breiten[k] = a.columnWidth(c)
+                if _titel(a, c) != k:
+                    breiten.pop(_titel(a, c), None)
         _merken(schl, breiten)
 
     # -------------------------------------------------------------- Spalten ein/aus, Reihenfolge
@@ -257,20 +344,36 @@ class AutoGroesse(QObject):
         menue = self.spalten_menue
         menue.clear()
         sichtbar = [c for c in range(m.columnCount()) if not a.isColumnHidden(c)]
+        gruppe = getattr(a, "spalten_gruppe", None)     # lange Spaltenlisten in Untermenüs (Laptop-Höhe)
+        unter = {}
         for c in range(m.columnCount()):
             titel = _titel(a, c).replace("\n", " ")
             if not titel:
                 continue
-            x = menue.addAction(titel)
+            g = gruppe(c) if gruppe is not None else None
+            ziel = menue
+            if g:
+                if g not in unter:
+                    unter[g] = menue.addMenu(g)
+                ziel = unter[g]
+            x = ziel.addAction(titel)
             x.setCheckable(True)
             x.setChecked(not a.isColumnHidden(c))
             x.setEnabled(a.isColumnHidden(c) or len(sichtbar) > 1)     # die letzte sichtbare bleibt
             x.toggled.connect(lambda an, c=c: self.spalte_zeigen(c, an))
 
     def spalte_zeigen(self, c, an):
-        """Spalte c ein- oder ausblenden und merken."""
+        """Spalte c ein- oder ausblenden und merken. Die letzte sichtbare Spalte bleibt. Tabellen mit eigener
+        Sichtbarkeitsregel (spalte_waehlen_hook) merken die Wahl selbst und blenden selbst ein/aus."""
+        a, m = self.ansicht, self.ansicht.model()
+        if not an and sum(not a.isColumnHidden(x) for x in range(m.columnCount())) <= 1:
+            return
+        hook = getattr(a, "spalte_waehlen_hook", None)
+        if hook is not None:
+            hook(kennung(a, c), bool(an))      # blendet selbst ein/aus und passt neu gezeigte Spalten ein
+            return
         self.ansicht.setColumnHidden(c, not an)
-        t = _titel(self.ansicht, c)
+        t = kennung(self.ansicht, c)
         self._benutzer_aus = (getattr(self, "_benutzer_aus", set()) | {t}) if not an else \
             (getattr(self, "_benutzer_aus", set()) - {t})
         self._benutzer_an = (getattr(self, "_benutzer_an", set()) | {t}) if an else \
@@ -283,10 +386,12 @@ class AutoGroesse(QObject):
         a, m = self.ansicht, self.ansicht.model()
         if m is None:
             return
+        self._folge_timer.stop()
         kopf = a.horizontalHeader()
-        daten = {"aus": [_titel(a, c) for c in range(m.columnCount()) if a.isColumnHidden(c) and _titel(a, c)
-                         and _titel(a, c) in self._von_benutzer_aus()],
-                 "folge": [_titel(a, kopf.logicalIndex(v)) for v in range(kopf.count())]}
+        benutzer_aus = self._von_benutzer_aus()
+        daten = {"aus": [kennung(a, c) for c in range(m.columnCount()) if a.isColumnHidden(c) and kennung(a, c)
+                         and (kennung(a, c) in benutzer_aus or _titel(a, c) in benutzer_aus)],
+                 "folge": [kennung(a, kopf.logicalIndex(v)) for v in range(kopf.count())]}
         if not any(kopf.logicalIndex(v) != v for v in range(kopf.count())):
             daten["folge"] = []
         _spalten_setzen(tabellen_schluessel(a), daten)
@@ -294,9 +399,11 @@ class AutoGroesse(QObject):
     def _von_benutzer_aus(self):
         """Titel der vom Benutzer ausgeblendeten Spalten: gemerkte plus gerade im Menü ausgeschaltete. Vom Programm
         ausgeblendete Spalten (z. B. Funktion aus) gelten nicht als Benutzerwahl."""
-        if self.spalten_menue is None:
+        if self.spalten_menue is None or getattr(self.ansicht, "spalte_waehlen_hook", None) is not None:
             return set()
-        aus = set((_spalten_gemerkt().get(tabellen_schluessel(self.ansicht)) or {}).get("aus") or ())
+        gemerkt = _spalten_gemerkt().get(tabellen_schluessel(self.ansicht))
+        aus = gemerkt.get("aus") if isinstance(gemerkt, dict) else None
+        aus = {t for t in aus if isinstance(t, str)} if isinstance(aus, list) else set()
         return (aus | getattr(self, "_benutzer_aus", set())) - getattr(self, "_benutzer_an", set())
 
     def ohne_spaltenwahl(self):
@@ -305,7 +412,8 @@ class AutoGroesse(QObject):
             return
         kopf = self.ansicht.horizontalHeader()
         for x in list(kopf.actions()):
-            if x is self.spalten_menue.menuAction() or x.text() == "Spaltenreihenfolge zurücksetzen":
+            if x is self.spalten_menue.menuAction() or x.text() in ("Spaltenreihenfolge zurücksetzen",
+                                                                    "Standardansicht wiederherstellen"):
                 kopf.removeAction(x)
         kopf.setSectionsMovable(False)
         self.spalten_menue = None
@@ -316,24 +424,28 @@ class AutoGroesse(QObject):
         if self.spalten_menue is None or self.ansicht.model() is None:
             return
         a, m = self.ansicht, self.ansicht.model()
-        daten = _spalten_gemerkt().get(tabellen_schluessel(a)) or {}
-        if not daten:
+        daten = _spalten_gemerkt().get(tabellen_schluessel(a))
+        if not daten or not isinstance(daten, dict):     # nichts gemerkt oder kaputt: Standardansicht
             return
-        titel = {_titel(a, c): c for c in range(m.columnCount())}
+        spalten = spalten_nach_kennung(a)
         self._selbst = True
         try:
-            for t in daten.get("aus") or ():
-                if t in titel and not a.isColumnHidden(titel[t]) and \
-                        sum(not a.isColumnHidden(c) for c in range(m.columnCount())) > 1:
-                    a.setColumnHidden(titel[t], True)
+            aus = daten.get("aus") if getattr(a, "spalte_waehlen_hook", None) is None else None
+            for t in aus if isinstance(aus, list) else ():
+                c = spalten.get(t) if isinstance(t, str) else None
+                if c is not None and not a.isColumnHidden(c) and \
+                        sum(not a.isColumnHidden(x) for x in range(m.columnCount())) > 1:
+                    a.setColumnHidden(c, True)
             kopf = a.horizontalHeader()
-            for ziel, t in enumerate(daten.get("folge") or () if folge else ()):
-                if t in titel and ziel < kopf.count():
-                    kopf.moveSection(kopf.visualIndex(titel[t]), ziel)
+            if folge and daten.get("folge"):
+                for ziel, c in enumerate(reihenfolge_ziel(daten.get("folge"), spalten, kopf.count())):
+                    if kopf.visualIndex(c) != ziel:
+                        kopf.moveSection(kopf.visualIndex(c), ziel)
         finally:
             self._selbst = False
 
-    def reihenfolge_zuruecksetzen(self):
+    def reihenfolge_zuruecksetzen(self, melden=True):
+        """Spalten wieder in der Standardfolge; Sichtbarkeit und Breiten bleiben."""
         kopf = self.ansicht.horizontalHeader()
         self._selbst = True
         try:
@@ -342,18 +454,56 @@ class AutoGroesse(QObject):
         finally:
             self._selbst = False
         self._spalten_merken()
+        if melden:
+            self._melden("Spaltenreihenfolge zurückgesetzt (Standardfolge)")
+
+    def standard_wiederherstellen(self):
+        """Standardansicht: Reihenfolge, Sichtbarkeit und Breiten dieser Tabelle zurück (nur dieser Arbeitsplatz)."""
+        a, m = self.ansicht, self.ansicht.model()
+        self.reihenfolge_zuruecksetzen(melden=False)
+        hook = getattr(a, "sichtbarkeit_standard_hook", None)
+        if hook is not None:
+            hook()
+        elif m is not None:
+            self._benutzer_aus, self._benutzer_an = set(), set()
+            self._selbst = True
+            try:
+                for c in range(m.columnCount()):
+                    a.setColumnHidden(c, False)
+            finally:
+                self._selbst = False
+            _spalten_setzen(tabellen_schluessel(a), {})
+        self.zuruecksetzen(melden=False)
+        self._melden("Standardansicht wiederhergestellt: Reihenfolge, Sichtbarkeit und Breiten wie vorgegeben")
+
+    def _melden(self, text):
+        """Kurze Rückmeldung im Hauptfenster (Einblendung/Statusleiste), sonst nichts."""
+        w = self.ansicht.window()
+        f = getattr(w, "meldung", None) or getattr(getattr(w, "f", None), "meldung", None)
+        try:
+            if f is not None:
+                f(text)
+            elif hasattr(w, "statusBar"):
+                w.statusBar().showMessage(text, 6000)
+        except RuntimeError:        # Fenster schon zu
+            pass
 
     def _gemerkte_anwenden(self):
         a, m = self.ansicht, self.ansicht.model()
-        breiten = _gemerkt().get(tabellen_schluessel(a)) or {}
-        if not breiten:
+        breiten = _gemerkt().get(tabellen_schluessel(a))
+        if not breiten or not isinstance(breiten, dict):
             return
         kopf = a.horizontalHeader()
         letzte = kopf.logicalIndex(kopf.count() - 1) if kopf.stretchLastSection() else None
+        titel_zahl = {}
+        for c in range(m.columnCount()):
+            titel_zahl[_titel(a, c)] = titel_zahl.get(_titel(a, c), 0) + 1
         self._selbst = True
         try:
             for c in range(m.columnCount()):
-                b = breiten.get(_titel(a, c))
+                b = breiten.get(kennung(a, c))
+                if b is None and titel_zahl.get(_titel(a, c)) == 1:     # alt: unter dem eindeutigen Titel gemerkt
+                    b = breiten.get(_titel(a, c))
                 if isinstance(b, int) and b > 0 and c != letzte and not a.isColumnHidden(c):
                     # gemerkte Breite nie schmaler als das längste Wort des Kopfes (sonst „Programmierzei“)
                     a.setColumnWidth(c, max(b, MIN_BREITE // 2, min(wortbreite(a, c), self.max_breite)))
@@ -361,13 +511,20 @@ class AutoGroesse(QObject):
         finally:
             self._selbst = False
 
-    def zuruecksetzen(self):
-        """Gemerkte Breiten dieser Tabelle löschen und alle Spalten neu einpassen."""
+    def zuruecksetzen(self, melden=True):
+        """Gemerkte Breiten dieser Tabelle löschen und alle Spalten neu einpassen; Reihenfolge und Sichtbarkeit
+        bleiben."""
         self._merk_timer.stop()
         _merken(tabellen_schluessel(self.ansicht), {})
         self.von_hand.clear()
         self.eingepasst = False
-        self.anpassen()
+        self._nur_breiten = True        # beim Neu-Einpassen nicht die gemerkte Reihenfolge erneut anwenden
+        try:
+            self.anpassen()
+        finally:
+            self._nur_breiten = False
+        if melden:
+            self._melden("Spaltenbreiten zurückgesetzt (passend zum Inhalt)")
 
     def spaeter(self, *_):
         self._timer.start()
@@ -375,7 +532,16 @@ class AutoGroesse(QObject):
     def eventFilter(self, obj, ereignis):
         if obj is self.ansicht and ereignis.type() == QEvent.Show and self._offen:
             self.anpassen()          # vor dem ersten Zeichnen: die Tabelle erscheint gleich passend
+        elif obj is self.ansicht and ereignis.type() == QEvent.Hide:
+            self.ausstehendes_merken()     # Angebot geschlossen/Reiter gewechselt: nichts geht verloren
         return False
+
+    def ausstehendes_merken(self):
+        """Gebündelte, noch nicht geschriebene Änderungen (Breite, Reihenfolge) sofort speichern."""
+        if self._folge_timer.isActive():
+            self._spalten_merken()
+        if self._merk_timer.isActive():
+            self.merken()
 
     def neu_einpassen(self):
         """Alles neu einpassen (auch schmaler); gemerkte Breiten (merken) gelten weiter."""
@@ -407,7 +573,7 @@ class AutoGroesse(QObject):
             self._offen = True
             return
         self._offen = False
-        self._spalten_anwenden(folge=not self.eingepasst)
+        self._spalten_anwenden(folge=not self.eingepasst and not getattr(self, "_nur_breiten", False))
         if self.ansicht.model().rowCount() == 0:      # leere Tabelle: wenigstens die Spaltenköpfe ganz zeigen
             self._koepfe()
             return

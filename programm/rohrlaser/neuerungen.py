@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.693", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+                "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
+                "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
+                "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
+                "derselben Datenbank behalten ihre eigene Ansicht. Ein-/Ausblenden ist dieselbe Wahl wie unter "
+                "<i>Weitere Spalten</i> und geht vor der Automatik. <i>Standardansicht wiederherstellen</i> stellt "
+                "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. PDF, "
+                "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
+     "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
     ["0.9.692", "<b>Supportpaket 11.12.</b> (L-0906-839-07-7, Rechteckrohr 140 × 60 × 4): Die 13 Gewinde M5/M6 "
                 "standen als eigene Körper „Flächenmodell nicht geschlossen, nicht messbar“ und zusätzlich als "
                 "„Verbundkern in Körper 1“ in der Liste, weil Creo das Sacklochgewinde mit ebenem Gewindegrund "
