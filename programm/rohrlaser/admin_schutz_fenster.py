@@ -249,7 +249,7 @@ class PlaetzeSeite(QScrollArea):
         self.platz_knopf.clicked.connect(lambda: self.platz_umschalten())
         zeile.addWidget(self.platz_knopf)
         self.leer = QLabel()
-        self.leer.setStyleSheet("color: #5F6B7A;")
+        self.leer.setObjectName("nebentext")
         zeile.addWidget(self.leer, 1)
         lay.addLayout(zeile)
         from .rollen_seite import RollenTeil       # Benutzer und Rollen (Plan Auftragsworkflow, Paket 6)

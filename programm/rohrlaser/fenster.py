@@ -1585,7 +1585,7 @@ class EinstellungenSeite(QScrollArea):
         if seite is not None and seite.hinweis:
             self.hinweis = QLabel(seite.hinweis)
             self.hinweis.setWordWrap(True)
-            self.hinweis.setStyleSheet("color: #5F6B7A;")
+            self.hinweis.setObjectName("nebentext")
             aussen.addWidget(self.hinweis)
         self.kopf = None
         if seite is not None and getattr(seite, "schluessel", "") != "e_favoriten":

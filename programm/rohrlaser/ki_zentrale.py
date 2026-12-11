@@ -178,7 +178,7 @@ class KiZentrale(QDialog):
         self.aktiv_haken.toggled.connect(self._aktiv_setzen)
         v.addWidget(self.aktiv_haken)
         self.schloss = QLabel("Ändern nur als Admin: in den Einstellungen mit dem Schloss freischalten.")
-        self.schloss.setStyleSheet("color:#B45309")
+        self.schloss.setObjectName("warntext")
         v.addWidget(self.schloss)
         form = QFormLayout()
         z1 = QHBoxLayout()
@@ -616,11 +616,11 @@ class KiZentrale(QDialog):
                          "sonst nur mit Begründung. Die KI ändert sich nie selbst; Preise und Geometrie rechnet "
                          "immer das Programm.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet("color:#4B5563")
+        hinweis.setObjectName("nebentext")
         v.addWidget(hinweis)
         self.v_schloss = QLabel("Eintragen, Aktivieren und Zurücksetzen nur als Admin: in den Einstellungen mit dem "
                                 "Schloss freischalten.")
-        self.v_schloss.setStyleSheet("color:#B45309")
+        self.v_schloss.setObjectName("warntext")
         v.addWidget(self.v_schloss)
         self.versionen_tabelle = _tabelle(("Version", "Status", "Rollen", "Prüfsatz", "Lizenz", "Datensatz",
                                            "Herkunft", "Prüfsumme", "Angelegt"))

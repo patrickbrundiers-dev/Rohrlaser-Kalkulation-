@@ -190,7 +190,7 @@ class MeterpreisDialog(QDialog):
             t = QLabel("Noch nicht optimiert: Stangen, Meter und Gewicht folgen nach dem Optimieren." if ohne_plan else
                        "Der Schnittplan passt nicht mehr zu den Positionen: Materialeinsatz bitte nach dem Optimieren "
                        "prüfen.")
-            t.setStyleSheet("color: #C00000;")
+            t.setObjectName("fehlertext")
             lay.addWidget(t)
         self.tabelle = QTableWidget(len(gruppen), len(SPALTEN))
         self.tabelle.setHorizontalHeaderLabels(SPALTEN)
@@ -354,7 +354,7 @@ class MeterpreisDialog(QDialog):
         fz.setContentsMargins(0, design.ABSTAND, 0, 0)
         fz.addLayout(unten, 1)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #C00000;")
+        self.fehler.setObjectName("fehlertext")
         lay.addWidget(self.fehler)
         lay.addWidget(fuss)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)

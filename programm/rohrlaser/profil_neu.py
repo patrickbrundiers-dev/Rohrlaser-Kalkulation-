@@ -142,7 +142,7 @@ class ProfilNeuDialog(QDialog):
              "Werkstoffe/Materialpreise oder als Meterpreis im Angebot eintragen.")
         hinweis = QLabel(text)
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet("color:#5F6B7A")
+        hinweis.setObjectName("nebentext")
         lay.addWidget(hinweis)
         f = QFormLayout()
         self.form = QComboBox()

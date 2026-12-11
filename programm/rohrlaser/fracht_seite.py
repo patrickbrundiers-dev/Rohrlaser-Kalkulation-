@@ -828,7 +828,7 @@ class RechnerSeite(QWidget):
                                         "Angebot einholen und unter Einstellungen → Fracht → Tarifverwaltung per CSV "
                                         "oder von Hand eintragen.")
         self.vergleich_hinweis.setWordWrap(True)
-        self.vergleich_hinweis.setStyleSheet("color: #5F6B7A;")
+        self.vergleich_hinweis.setObjectName("nebentext")
         lay.addWidget(self.empfehlung)
         lay.addWidget(self.vergleich_tabelle, 1)
         lay.addLayout(knoepfe)
@@ -1371,7 +1371,7 @@ class TarifSeite(QWidget):
                        "enthaltenen Tarife werden ersetzt, eine Tariflücke wird Geschäftskundenangebot")
         ein.clicked.connect(lambda: self.csv_importieren())
         self.stand = QLabel()
-        self.stand.setStyleSheet("color: #5F6B7A;")
+        self.stand.setObjectName("nebentext")
         self.preis_titel = QLabel()
         self.preis_titel.setObjectName("kartentitel")
         oben = QHBoxLayout()

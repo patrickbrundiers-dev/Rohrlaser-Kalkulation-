@@ -867,7 +867,7 @@ class RahmenFenster(QDialog):
                      ("Prüftermine", self.b_termine), ("", speichern)):
             form.addRow(t, x)
         hinweis = QLabel("Preisgleitklauseln vor Vertragsschluss rechtlich prüfen lassen (Preisklauselgesetz, AGB).")
-        hinweis.setStyleSheet("color:#5B6773")
+        hinweis.setObjectName("nebentext")
         self.alt_kg = QDoubleSpinBox()
         self.alt_kg.setRange(0, 1000)
         self.alt_kg.setDecimals(3)

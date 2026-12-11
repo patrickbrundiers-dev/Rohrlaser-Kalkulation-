@@ -83,7 +83,7 @@ class ReklamationDialog(QDialog):
         self.bemerkung.setPlaceholderText("z. B. Prüfbericht, Absprache mit dem Kunden")
         form.addRow("Bemerkung", self.bemerkung)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #B42318")
+        self.fehler.setObjectName("fehlertext")
         self.fehler.setWordWrap(True)
         self.fehler.hide()
         form.addRow(self.fehler)
@@ -200,7 +200,7 @@ class ReklamationenDialog(QDialog):
             self.auswertungen[name] = t
             self.reiter.addTab(t, titel)
         hinweis = QLabel("Neue Reklamationen im beauftragten Angebot: Ausgaben → Reklamation erfassen …")
-        hinweis.setStyleSheet("color: #5f6b7a")
+        hinweis.setObjectName("nebentext")
         knoepfe = QDialogButtonBox()
         knoepfe.addButton("Schließen", QDialogButtonBox.RejectRole)
         knoepfe.rejected.connect(self.reject)

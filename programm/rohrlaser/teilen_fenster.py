@@ -57,7 +57,7 @@ class BenutzerDialog(QDialog):
         form.addRow("Gemeinsamer Ordner", zeile)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: #B42318;")
+        self.hinweis.setObjectName("fehlertext")
         form.addRow(self.hinweis)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self._ok)

@@ -108,7 +108,7 @@ class AuftragDialog(QDialog):
         form.addRow("Lieferdatum frei Haus", self.frei_haus)
         self.laufzeit_text = QLabel(frachtzeit.hinweis(self.lz))
         self.laufzeit_text.setWordWrap(True)
-        self.laufzeit_text.setStyleSheet("color: gray;")
+        self.laufzeit_text.setObjectName("nebentext")
         form.addRow("", self.laufzeit_text)
         self._freigeben(self.mit_termin.isChecked())
         lay.addLayout(form)
@@ -119,7 +119,7 @@ class AuftragDialog(QDialog):
                        f"{frachtzeit.text_datum(frachtzeit.frei_haus(frueh.datum, self.lz.tage, land))}.")
             t.setWordWrap(True)
             if vorschlag < frueh.datum:
-                t.setStyleSheet("color: #A33A00;")
+                t.setObjectName("warntext")
             uebernehmen = QPushButton(f"Frühesten Termin übernehmen (ab Werk {frueh.datum.strftime('%d.%m.%Y')})")
             uebernehmen.clicked.connect(lambda: self.frueh_uebernehmen())
             lay.addWidget(t)

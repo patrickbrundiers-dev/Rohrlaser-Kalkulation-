@@ -3208,7 +3208,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.summen.setWordWrap(True)
         self.summen.setObjectName("summenzeile")
         self.kalk_info = QLabel()
-        self.kalk_info.setStyleSheet("color: #5F6B7A;")
+        self.kalk_info.setObjectName("nebentext")
         # Kompakte Übersicht (Vorgabe): das Wichtigste je Bauteil; 'Alle Spalten' zeigt die ganze Kalkulation
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
@@ -3355,7 +3355,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                 "1250mm, 20 Stk, x20; Artikelnummer mit #. Mehrere Zeilen (z. B. aus einer E-Mail "
                                 "oder Excel) mit Strg+V einfügen: je Zeile eine Position.")
         self.schnell_vorschau = QLabel()
-        self.schnell_vorschau.setStyleSheet("color: #5F6B7A;")
+        self.schnell_vorschau.setObjectName("nebentext")
         self.schnell.textChanged.connect(self._schnell_vorschau)
         self.schnell.returnPressed.connect(lambda: self.schnellzeile())
         self.schnell.mehrzeilig.connect(lambda text: self.schnellzeile(text))
@@ -3420,7 +3420,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         el = self.pos_leiste
         from .angebot_oben import KurzZeile
         self.pos_info = KurzZeile()     # schmales Fenster: Text endet mit „…“, ganz im Tooltip (11.11.2026)
-        self.pos_info.setStyleSheet("color: #5F6B7A;")
+        self.pos_info.setObjectName("nebentext")
         self.pos_info.linkActivated.connect(lambda _l: self.naechstes_problem())
         self.spalten_knopf = QPushButton("Weitere Spalten")
         self.spalten_knopf.setToolTip("Optionale Spalten der Positionsliste ein- oder ausblenden. Spalten mit Werten "

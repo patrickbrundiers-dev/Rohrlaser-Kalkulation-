@@ -86,7 +86,7 @@ class MaterialanfragenSeite(QWidget):
         rl.addWidget(self.detail, 1)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: #7A5A00;")
+        self.hinweis.setObjectName("warntext")
         rl.addWidget(self.hinweis)
         k1, k2 = QHBoxLayout(), QHBoxLayout()
         self.oeffnen_knopf = QPushButton("Kalkulation öffnen")

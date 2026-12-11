@@ -31,7 +31,7 @@ class SchnellpreisDialog(QDialog):
         self.zeile.setPlaceholderText("Profil Werkstoff Länge Stück, z. B. QR 40x3 S235 1250 20")
         self.zeile.returnPressed.connect(lambda: self.rechnen())
         self.erkannt = QLabel()
-        self.erkannt.setStyleSheet("color: #666;")
+        self.erkannt.setObjectName("nebentext")
         self.zeile.textChanged.connect(self._vorschau)
         form.addRow("Teil", self.zeile)
         form.addRow("", self.erkannt)

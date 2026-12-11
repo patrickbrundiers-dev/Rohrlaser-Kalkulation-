@@ -468,7 +468,7 @@ class StepPruefDialog(QDialog):
             text = "✉ Aus E-Mail/Formular: " + " · ".join(hinweis)
             self.mail_hinweis = QLabel(text)
             self.mail_hinweis.setWordWrap(True)
-            self.mail_hinweis.setStyleSheet("color: #595959;")
+            self.mail_hinweis.setObjectName("nebentext")
             # höchstens zwei Zeilen hoch (MSG mit vielen Teilen 03.11.2026), ganzer Text im Tooltip
             self.mail_hinweis.setMaximumHeight(2 * self.mail_hinweis.fontMetrics().lineSpacing() + 4)
             self.mail_hinweis.setToolTip("Vorschläge aus der E-Mail im Anfrage-Ordner. Kunde, Werkstoff und Stückzahlen "
@@ -498,7 +498,7 @@ class StepPruefDialog(QDialog):
         if self.pdf_block is not None:
             kopf_lay.insertWidget(1 + (self.mail_hinweis is not None), self.pdf_block)
         self.dateien_info = QLabel()
-        self.dateien_info.setStyleSheet("color: #595959;")
+        self.dateien_info.setObjectName("nebentext")
         kl.addWidget(self.zurueck)
         kl.addWidget(self.vor)
         kl.addSpacing(6)
@@ -696,7 +696,7 @@ class StepPruefDialog(QDialog):
         kz = QHBoxLayout(self.knick_zeile)
         kz.setContentsMargins(0, 0, 0, 0)
         self.knick_info = QLabel()
-        self.knick_info.setStyleSheet("color: #7A5A00;")
+        self.knick_info.setObjectName("warntext")
         self.knick_info.setWordWrap(True)
         self.knick_knopf = QPushButton("Knickverbindung erstellen …")
         self.knick_knopf.setToolTip("Die vorgeschlagenen Rohre zu einem Knickrahmen verbinden (ein gestrecktes Rohr "
@@ -711,7 +711,7 @@ class StepPruefDialog(QDialog):
         az = QHBoxLayout(self.aufteil_zeile)
         az.setContentsMargins(0, 0, 0, 0)
         self.aufteil_info = QLabel()
-        self.aufteil_info.setStyleSheet("color: #7A5A00;")
+        self.aufteil_info.setObjectName("warntext")
         self.aufteil_info.setWordWrap(True)
         self.aufteil_knopf = QPushButton("Aufteilen")
         self.aufteil_knopf.setToolTip("Körper aus mehreren Teilen an erkennbaren Anbauten trennen (Mutter/Sechskant, "
@@ -732,7 +732,7 @@ class StepPruefDialog(QDialog):
         pz = QHBoxLayout(self.profil_zeile)
         pz.setContentsMargins(0, 0, 0, 0)
         self.profil_info = QLabel()
-        self.profil_info.setStyleSheet("color: #7A5A00;")
+        self.profil_info.setObjectName("warntext")
         self.profil_info.setWordWrap(True)
         self.profil_knopf = QPushButton("Profil anlegen")
         self.profil_knopf.setToolTip("Fehlendes Profil in den Stammdaten anlegen: Form und Maße aus der Messung "
@@ -743,7 +743,7 @@ class StepPruefDialog(QDialog):
         pz.addWidget(self.profil_knopf)
         self.profil_zeile.hide()
         self.nachmess_info = QLabel()       # N4: langsame Teile werden noch gemessen
-        self.nachmess_info.setStyleSheet("color: #7A5A00;")
+        self.nachmess_info.setObjectName("warntext")
         self.nachmess_info.setWordWrap(True)
         self.nachmess_info.hide()
         links = QWidget()
@@ -3376,7 +3376,7 @@ class ZukaufteileDialog(_Mit3D):
         kopf.addWidget(self.zurueck_knopf)
         kopf.addStretch(1)
         self.info = QLabel()
-        self.info.setStyleSheet("color: #595959;")
+        self.info.setObjectName("nebentext")
         kopf.addWidget(self.info)
         self.lay.insertLayout(0, kopf)
         hinweis = QLabel("Häkchen = als Zukaufteil-Position ins Angebot (Preis aus der Normteil-Liste, Zukaufartikel "
@@ -3385,7 +3385,7 @@ class ZukaufteileDialog(_Mit3D):
                          "Bauteilnamen steht. Was du annimmst oder mit „Doch Fertigungsteil“ zurücknimmst, gilt beim "
                          "nächsten Import für Teile mit gleichem Namen und gleicher Geometrie (Lernzentrale).")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet("color: #595959;")
+        hinweis.setObjectName("nebentext")
         self.lay.addWidget(hinweis)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
         knoepfe.button(QDialogButtonBox.Close).setText("Schließen")

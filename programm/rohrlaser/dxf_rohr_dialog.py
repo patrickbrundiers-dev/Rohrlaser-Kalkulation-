@@ -124,7 +124,7 @@ class DxfZuordnungDialog(QDialog):
         lay = QVBoxLayout(self)
         self.grund = QLabel()
         self.grund.setWordWrap(True)
-        self.grund.setStyleSheet("color: #B26A00")
+        self.grund.setObjectName("warntext")
         lay.addWidget(self.grund)
         teiler = QSplitter(Qt.Horizontal)
         lay.addWidget(teiler, 1)

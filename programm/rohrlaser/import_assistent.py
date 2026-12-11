@@ -87,7 +87,7 @@ class Assistent(QDialog):
             self.seiten.addWidget(s)
         self.meldung = QLabel()
         self.meldung.setWordWrap(True)
-        self.meldung.setStyleSheet("color:#B42318")
+        self.meldung.setObjectName("fehlertext")
         self.balken = QProgressBar()
         self.balken.setVisible(False)
         self.balken.setMaximumHeight(16)

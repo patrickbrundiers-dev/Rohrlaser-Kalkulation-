@@ -2347,7 +2347,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         rechts.addLayout(self.knick_knoepfe())
         self.knick_info = QLabel()
         self.knick_info.setWordWrap(True)
-        self.knick_info.setStyleSheet("color: #595959;")
+        self.knick_info.setObjectName("nebentext")
         rechts.addWidget(self.knick_info)
         if self.fremd:
             rechts.addWidget(QLabel(f"{self.fremd} weitere Position(en) gehören zu einer anderen Baugruppe."))

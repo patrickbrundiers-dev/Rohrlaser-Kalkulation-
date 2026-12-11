@@ -886,7 +886,7 @@ class ErfassenDialog(QDialog):
         kn.rejected.connect(self.reject)
         lay.addRow(kn)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #C00000;")
+        self.fehler.setObjectName("fehlertext")
         lay.addRow(self.fehler)
 
     def _ok(self):

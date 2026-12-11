@@ -75,7 +75,7 @@ class EkDialog(QDialog):
                 self.tabelle.setItem(r, c, it)
         lay.addWidget(self.tabelle, 1)
         self.info = QLabel()
-        self.info.setStyleSheet("color: #8C1D18;")
+        self.info.setObjectName("fehlertext")
         lay.addWidget(self.info)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self.accept)

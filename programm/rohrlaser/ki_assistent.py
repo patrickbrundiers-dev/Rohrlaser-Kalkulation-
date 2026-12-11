@@ -67,7 +67,7 @@ class KiAssistent(QDialog):
         lay.addWidget(self.befunde, 2)
         self.fuss = QLabel()
         self.fuss.setWordWrap(True)
-        self.fuss.setStyleSheet("color:#4B5563")
+        self.fuss.setObjectName("nebentext")
         lay.addWidget(self.fuss)
         z3 = QHBoxLayout()
         self.pruef_knopf = QPushButton("Vollständige Angebotsprüfung")

@@ -54,7 +54,7 @@ class SpaltenDialog(QDialog):
             form.addRow(titel + (" *" if feld in E.PFLICHT else ""), c)
         lay.addLayout(form)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color:#B42318")
+        self.fehler.setObjectName("fehlertext")
         lay.addWidget(self.fehler)
         k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         k.accepted.connect(self._ok)

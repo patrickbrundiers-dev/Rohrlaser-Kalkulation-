@@ -126,7 +126,7 @@ class ZusatzNeuDialog(QDialog):
             lay.addWidget(QLabel("<span style='color:#5F6B7A'>Gilt nur in diesem Angebot (Einstellungen ändert nur der "
                                  "Admin).</span>"))
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #B42318;")
+        self.fehler.setObjectName("fehlertext")
         lay.addWidget(self.fehler)
         unten = QHBoxLayout()
         self.vorlage = QComboBox()

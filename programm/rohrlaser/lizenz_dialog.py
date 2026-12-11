@@ -77,7 +77,7 @@ class LizenzDialog(QDialog):
         hinweis = QLabel("Lizenzdatei (.lizenz) laden oder auf dieses Fenster ziehen. Eine ungültige Datei ersetzt nie "
                          "die geladene Lizenz. Die eigenen Daten bleiben immer erhalten.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet("color: #595959;")
+        hinweis.setObjectName("nebentext")
         lay.addWidget(hinweis)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
         laden = knoepfe.addButton("Lizenzdatei laden …", QDialogButtonBox.ActionRole)

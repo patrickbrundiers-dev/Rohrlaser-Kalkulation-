@@ -58,7 +58,7 @@ class SatzDialog(QDialog):
         if len(verschieden) > 1:
             self.hinweis.setText("Die Positionen ergeben bisher unterschiedlich viele Sätze ("
                                  + " / ".join(_t(x) for x in verschieden) + "). Mit OK haben alle die Anzahl oben.")
-            self.hinweis.setStyleSheet("color: #B54708;")
+            self.hinweis.setObjectName("warntext")
         lay.addWidget(self.hinweis)
 
         self.tab = QTableWidget(len(self.teile), len(SPALTEN))
