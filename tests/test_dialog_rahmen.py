@@ -218,5 +218,19 @@ pruefe(set(eintraege) == {"In Schweißbaugruppe umwandeln …", "Satz auflösen"
 eintraege["Satz auflösen"].trigger()
 pruefe(ed.umwandeln == "auf" and ed.result() == QDialog.Accepted, "R7 Menüeintrag speichert und merkt das Ziel")
 
+# R8 Meldungen: kein Rahmen, aber Text markierbar (Kopieren für Rückfragen)
+from PySide6.QtCore import Qt as _Qt  # noqa: E402
+from PySide6.QtWidgets import QLabel as _QLabel, QMessageBox  # noqa: E402
+
+mb = QMessageBox(QMessageBox.Warning, "Prüfung", "Fehlertext zum Kopieren", QMessageBox.Ok)
+mb.setInformativeText("Weitere Angaben")
+mb.show()
+app.processEvents()
+lab = mb.findChild(_QLabel, "qt_msgbox_label")
+pruefe(lab is not None and bool(lab.textInteractionFlags() & _Qt.TextSelectableByMouse),
+       "R8 Meldungstext mit der Maus markierbar")
+pruefe(mb.findChild(QFrame, "dialogkopf") is None, "R8 Meldung bleibt ohne Dialog-Rahmen")
+mb.close()
+
 print(f"\n{len(fehler)} Fehler." if fehler else "\nAlles in Ordnung.")
 sys.exit(1 if fehler else 0)

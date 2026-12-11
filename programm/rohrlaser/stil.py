@@ -106,6 +106,8 @@ QScrollBar::add-page, QScrollBar::sub-page { background: none; }
 QLabel#seitentitel { font-size: 15pt; font-weight: bold; color: #1F2937; }
 QLabel#abschnitt { font-weight: bold; color: #1F2937; }
 QLabel#nebentext { color: #5F6B7A; }
+QMessageBox QLabel#qt_msgbox_label { min-width: 340px; }
+QMessageBox QPushButton { min-width: 88px; }
 QFrame#dialogkopf { background: #FFFFFF; border: none; border-bottom: 1px solid #E3E7EC; }
 QLabel#dialogtitel { font-size: 13pt; font-weight: bold; color: #1F2937; }
 QFrame#dialogfuss { background: #F7F9FB; border: none; border-top: 1px solid #E3E7EC; }
