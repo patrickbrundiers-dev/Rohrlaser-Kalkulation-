@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.702", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
+    ["0.9.703", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
                 "mehr</b>: es bleibt beim Entwurf, eine Hinweisleiste bietet <i>Als verschickt markieren</i> (Post, "
                 "ERP); verschickt ist das Angebot außerdem nach bestätigter E-Mail und nach Fertigstellen, ältere "
                 "Angaben bleiben [[angebote]]. <b>Angebots-PDF</b>: keine halb leere erste Seite mehr, Folgeseiten "
@@ -36,6 +36,8 @@ NEUERUNGEN = [
                 "Einzelteile und Platzhalter, Firmenfuß vollständig [[ausgabe]]. Preise und Kalkulation unverändert.",
      "Angebots-PDF setzt nicht mehr Verschickt; Schutzprüfung aller Kunden-PDFs; Kalkulations-PDF INTERN mit "
      "Stand und Hinweisen; Akte-Kundenteil wie das Angebot."],
+    ["0.9.702", "<b>Staffeln: kein doppeltes Rechnen, Abschlussprüfung</b> (Staffelberechnung 2.0, Paket F): Wenn die Staffeln schon im Hintergrund gerechnet werden und gleichzeitig ein aktueller Stand gebraucht wird (z. B. für das Angebots-PDF), wartet das Programm jetzt auf diesen Lauf, statt dieselben Stufen ein zweites Mal zu rechnen. Ein Dauerlauf mit 500 Änderungen hat bestätigt, dass die Ergebnisse gleich bleiben. Gesamt (Pakete B-F): Anzeige bei 100 Stufen 1,3 s → 0,1 s, Rechnen 5,1 s → 3,9 s, Preise bitgleich.",
+     "Staffeln: kein doppeltes Rechnen, schneller bei vielen Stufen"],
     ["0.9.701", "<b>Staffeln: zusätzliche Prüfungen der Preisschicht</b> (Staffelberechnung 2.0, Paket E): Neue automatische Prüfungen für Nebenkosten, Mindestpreis, Mindestmarge, gestaffelten Gewinn und Centrundung in den Staffeln. Am Programm und an den Preisen ändert sich nichts.",
      "Staffeln: zusätzliche Prüfungen der Preisschicht (keine Änderung)"],
     ["0.9.700", "<b>Staffeln: Stufenfenster aufgeräumt</b> (Staffelberechnung 2.0, Paket C): Die Kalkulationswerte der Stufe stehen nur noch an einer Stelle, im Reiter Einstellungen. Unten gibt es „Speichern und schließen“, „Speichern und rechnen“ und „Abbrechen“. Fehler in den Mengen (doppelt, leer, Überschneidung mit anderen Stufen) werden sofort rot markiert und erklärt. Preise ändern sich nicht.",

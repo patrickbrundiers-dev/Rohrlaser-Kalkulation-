@@ -81,7 +81,7 @@ def verlauf(z):
                 versandt = max(versandt, d) if versandt else d
         elif art in ("csv", "absage", "ab", "nachtrag", "bestellung", "bestellung_material", "pdf"):     # CSV-Export, Absagegrund,
             # Auftragsbestätigung, Nachtrag und Bestellung des Kunden (Automationen 03.11.2026), Angebots-PDF nur
-            # erstellt (seit 0.9.702, PDF und Versand getrennt): kein Versand
+            # erstellt (seit 0.9.703, PDF und Versand getrennt): kein Versand
             continue
         elif d:
             versandt = max(versandt, d) if versandt else d
