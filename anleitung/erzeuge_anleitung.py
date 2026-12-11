@@ -17069,6 +17069,8 @@ def kapitel_material(i):
              "Ein Angebot rechnet mit den Regeln aus seiner gespeicherten Zeitbasis; spätere Änderungen an der "
              "Tabelle wirken erst nach <i>Stundensätze aus Einstellungen</i> (Seite Zeiten). Ältere Angebote ohne "
              "Regeln in der Zeitbasis rechnen wie bisher.")
+    i.bild("stamm_materialvorbereitung", "Einstellungen, Materialvorbereitung: Auspacken und Schutzfolie abziehen je "
+           "Kategorie, Oberfläche und Verpackung", hoehe=55 * mm, kurz=False)
     i.abschnitt("Materialbilanz je Abmessung", marke="material_bilanz")
     i.text("Im Abmessungs-Fenster (Doppelklick im Fenster <i>Material …</i> des Angebots) steht unter der Meter- und "
            "Gewichtsbilanz der <b>theoretische Verbrauch</b> (Teilelängen × Meterpreis) gegen den <b>Einkauf</b> "
