@@ -16,13 +16,14 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout,
                                QWidget)
 
+from . import design
 from . import onlinepreise as op
 from . import onlinepreise_abruf as ab
 from . import onlinepreise_adapter as ad
 from . import spaltenbreite, stil, zugang
 from .stammdaten import zahl_als_text
 
-GRUEN, ORANGE, GRAU = stil.farbe_fest(stil.GRUEN_FLAECHE), stil.farbe_fest("#B35C00"), stil.farbe_fest("#7A8594")
+GRUEN, ORANGE, GRAU = stil.farbe_fest(stil.GRUEN_FLAECHE), stil.farbe_fest(design.ORANGE), stil.farbe_fest("#7A8594")
 FORMEN = ("", "Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachstahl", "L-Profil", "U-Profil")
 SPALTEN = ("Lieferant", "Artikelnr.", "Bezeichnung", "Güte", "Abmessung", "Länge [mm]", "€/m", "€/kg", "€/Stange",
            "Einstand €/m", "Mindestmenge", "VE", "Verfügbarkeit", "Lieferzeit [Tage]", "Gültig bis", "Abruf", "Quelle",

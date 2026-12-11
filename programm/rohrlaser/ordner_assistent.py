@@ -12,11 +12,12 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFileDialo
                                QLineEdit, QMessageBox, QProgressDialog, QPushButton, QRadioButton, QToolBar,
                                QVBoxLayout, QWidget, QWizard, QWizardPage)
 
+from . import design
 from . import admin_schutz, austausch, teilen
 from .klartext import fehler_text
 from .angebot import kuerzel_sauber
 
-ROT_HG, ROT_TEXT = "#FDECEA", "#B42318"
+ROT_HG, ROT_TEXT = design.ROT_FLAECHE, design.ROT
 UMSTELLEN_ANTWORT = None        # Tests: True (umstellen) / False (später) statt der Rückfrage
 
 

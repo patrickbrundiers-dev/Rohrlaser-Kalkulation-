@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QDialogBut
                                QHBoxLayout, QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget)
 
+from . import design
 from . import preis_simulator as ps
 from . import stil
 from .ausgabe import euro_text
@@ -132,7 +133,7 @@ class PreisSimulatorDialog(QDialog):
             text += f". {s['ohne']} Angebot(e) ohne Rechnung (z. B. nicht optimiert)"
         self.ergebnis_text.setText(text)
         self.tabelle.setRowCount(0)
-        rot = QBrush(stil.farbe("#B42318"))
+        rot = QBrush(stil.farbe(design.ROT))
         for r in self.zeilen:
             werte = [r.get("nummer") or "", r.get("kunde") or "", r.get("vorgang") or ""]
             if "vorher" in r:

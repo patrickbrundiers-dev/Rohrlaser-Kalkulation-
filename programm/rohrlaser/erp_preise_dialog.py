@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
                                QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import erp_preise as E
 from . import hilfe, stil
 from .kunden_csv_dialog import dateifehler
@@ -107,13 +108,13 @@ class VerlaufBild(QWidget):
         p.drawText(QPointF(r.left(), r.bottom() + 16), _d(ks[0]["datum"]))
         p.drawText(QPointF(r.right() - 70, r.bottom() + 16), _d(ks[-1]["datum"]))
         if self.g.get("durchschnitt"):
-            p.setPen(QPen(stil.farbe("#1F4E78"), 1, Qt.DashLine))
+            p.setPen(QPen(stil.farbe(design.AKZENT), 1, Qt.DashLine))
             y = punkt(ks[0]["datum"], self.g["durchschnitt"]).y()
             p.drawLine(QPointF(r.left(), y), QPointF(r.right(), y))
         p.setPen(QPen(grau, 1))
         p.drawPolyline([punkt(k["datum"], k["preis"]) for k in ks])
         for k in ks:
-            p.setBrush(QBrush(stil.farbe("#1F4E78" if k["gerechnet"] else "#B42318")))
+            p.setBrush(QBrush(stil.farbe(design.AKZENT if k["gerechnet"] else design.ROT)))
             p.drawEllipse(punkt(k["datum"], k["preis"]), 4, 4)
         p.end()
 
@@ -314,7 +315,7 @@ class ErpPreiseDialog(QDialog):
         for r, g in enumerate(self.gruppen):
             t.item(r, 10).setToolTip(g["herkunft"])
             if g["abweichung"] is not None and abs(g["abweichung"]) > 0.10:
-                t.item(r, 11).setForeground(QBrush(stil.farbe("#B42318")))
+                t.item(r, 11).setForeground(QBrush(stil.farbe(design.ROT)))
         auf = E.aufpreise(self.gruppen, self.k)
         self.aufpreis.setText(
             "Aufpreis aus Käufen mit Oberfläche gegenüber Rohware (nur Hinweis, zum Vergleich mit Stammdaten → "

@@ -22,6 +22,7 @@ from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPen, QPixm
 from PySide6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QToolTip, QVBoxLayout,
                                QWidget)
 
+from . import design
 from . import explosion as explo_mod, mess_kern, mess_protokoll, navigation3d, schnitt_explosion, stil, visualisierung
 from .mess_kern import winkel_bei  # noqa: F401 – auch ansicht3d.winkel_bei (Messkern, M1/M2)
 # Netzdaten ohne Qt (Audit 26.11.2026, A-01): hier weitergeführt, damit alle bisherigen Aufrufer gültig bleiben
@@ -181,10 +182,10 @@ KANTEN_WINKEL = 0.9     # cos des Knickwinkels: darüber gilt ein Übergang als 
 KANTE_AUSSEN, KANTE_INNEN = "a", "i"
 AUSSEN_ARTEN = frozenset(("A", "BL", "AN", "UO", "KB", "KD", "NT", "RS", "N", "S", "EW", "EO", "ES", "UW"))
 GLATT_MAX = 150000      # Rundungen glatt schattieren (Normale je Ecke) nur bis zu so vielen Dreiecken
-MESSEN = stil.farbe_fest("#B42318")
+MESSEN = stil.farbe_fest(design.ROT)
 FANG = stil.farbe_fest("#0070C0")            # Messen: gefangenes Element unter der Maus
 VORHER = stil.farbe_fest("#E07000")          # Vorher-Nachher: Stand beim Öffnen gestrichelt
-SCHNITT = stil.farbe_fest("#1F4E78")        # Querschnitt-Stelle (editor_schnitt)
+SCHNITT = stil.farbe_fest(design.AKZENT)        # Querschnitt-Stelle (editor_schnitt)
 PRUEFEN = stil.farbe_fest("#F2C200")        # P3.1: unsicher erkanntes Merkmal (STEP-Import)
 PRUEFEN_TEXT = stil.farbe_fest("#1F3864")
 HOVER = stil.farbe_fest("#0070C0")         # P5.2: Kontur, über der die Maus in Skizze/Abwicklung steht
@@ -2956,7 +2957,7 @@ class Ansicht3D(QWidget):
             p.end()
 
     def _fehler_zeigen(self, p):
-        p.setPen(stil.farbe("#B42318"))
+        p.setPen(stil.farbe(design.ROT))
         p.drawText(self.rect().adjusted(20, 20, -20, -20), Qt.AlignCenter | Qt.TextWordWrap,
                    f"{self._fehler}\n\nDie Ansicht lässt sich mit einem neuen Modell (z. B. Editor neu öffnen) "
                    "wiederherstellen; die Kalkulation ist davon nicht betroffen.")

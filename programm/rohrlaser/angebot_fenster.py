@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem, QTabWidget, QTextBrowser, QToolButton, QToolTip,
     QVBoxLayout, QWidget, QWidgetAction)
 
+from . import design
 from . import abmessung, anbau, profil_neu, blech, drehfraes_preis, dreid, fracht_angebot, ausgabe, naht, rechnen, schneidweg, step, tastatur, \
     teilen, virtuell, vorschau, zukauf, zukauf_ek, baugruppe, bg_mengen, blech_preis, hintergrund
 from .angebot_ausgabe import AusgabeMixin
@@ -271,9 +272,9 @@ def _breiten(ansicht, spalten):
 
 # ------------------------------------------------------------------ Übersicht der Angebote
 # Stand eines Angebots in der Liste: Text und Farbe (wie die Etiketten in der Übersicht des Angebots)
-STATUS_FARBE = {"Nachkalkuliert": "#DDEBF7", "Optimiert": "#E3F4E8", "Veraltet": "#FDECEA",
+STATUS_FARBE = {"Nachkalkuliert": design.BLAU_FLAECHE, "Optimiert": design.GRUEN_FLAECHE, "Veraltet": design.ROT_FLAECHE,
                 "Nicht optimiert": "#FFF6DB"}
-VORGANG_FARBE = {"Verschickt": "#DDEBF7", "Beauftragt": "#E3F4E8", "Abgelehnt": "#ECEEF1", "Abgelaufen": "#FDECEA",
+VORGANG_FARBE = {"Verschickt": design.BLAU_FLAECHE, "Beauftragt": design.GRUEN_FLAECHE, "Abgelehnt": "#ECEEF1", "Abgelaufen": design.ROT_FLAECHE,
                  "Ersetzt": "#ECEEF1"}
 # Filter der Angebotsliste: Titel -> Prüfung je Zeile (Vorgang, abgelaufen)
 # Filter der Angebotsliste: (Vorgang, abgelaufen, Zeile der Liste) -> zeigen
@@ -377,7 +378,7 @@ def gewinn_liste(z):
 
 
 CHANCE_SPALTE = "Chance [%]"
-CHANCE_FARBE = {"grün": "#E3F4E8", "gelb": "#FFF6DB", "rot": "#FDECEA"}
+CHANCE_FARBE = {"grün": design.GRUEN_FLAECHE, "gelb": "#FFF6DB", "rot": design.ROT_FLAECHE}
 
 
 class AngeboteListe(Liste):
@@ -1826,7 +1827,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.DisplayRole:         # Name steht im Kopfband (04.11.2026, F3a)
                 return ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else "#5F6B7A"))
+                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and s["erste"]:
                 f = QFont()
                 f.setBold(True)
@@ -1840,7 +1841,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.DisplayRole:         # Name steht im Kopfband (04.11.2026, F3a)
                 return ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else "#5F6B7A"))
+                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and s["erste"]:
                 f = QFont()
                 f.setBold(True)
@@ -1903,7 +1904,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.EditRole and w is None:
                 return _z(berechnet, 1) if berechnet is not None else ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if w is not None else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if w is not None else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and w is not None:
                 f = QFont()
                 f.setBold(True)
@@ -1920,7 +1921,7 @@ class PositionenModell(QAbstractTableModel):
                         + ("Von Hand eingetragen; leeren = wieder berechnet." if w is not None
                            else "Doppelklick zum Anpassen."))
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if w is not None else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if w is not None else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and w is not None:
                 f = QFont()
                 f.setBold(True)
@@ -1952,7 +1953,7 @@ class PositionenModell(QAbstractTableModel):
                                 "Profil, Werkstoff, Oberfläche und Stangenlänge eingetragen.")
                 return t + "Doppelklick zum Anpassen (günstiger oder teurer)."
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if eigen else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if eigen else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and (eigen or fremd):
                 f = QFont()
                 f.setBold(eigen)
@@ -2034,7 +2035,7 @@ class PositionenModell(QAbstractTableModel):
                 return QBrush(stil.farbe("#FFF2CC"))      # gelb: Vorschlag offen, wird noch nicht gerechnet
             return QBrush(FARBE_EINGABE if art in ("feld",) + EIGENE else FARBE_BERECHNET)
         if rolle == Qt.ItemDataRole.ForegroundRole and art == "status":
-            return QBrush(stil.farbe({"FEHLER": "#8C1D18", "WARNUNG": "#6B4A00"}.get(str(w).split(":")[0], "#1F2937")))
+            return QBrush(stil.farbe({"FEHLER": "#8C1D18", "WARNUNG": "#6B4A00"}.get(str(w).split(":")[0], design.TEXT)))
         return None
 
     def _data_ek_blech(self, r, rolle):
@@ -2047,7 +2048,7 @@ class PositionenModell(QAbstractTableModel):
         if rolle == Qt.ItemDataRole.ToolTipRole:
             return blech_preis.tooltip(st)
         if rolle == Qt.ItemDataRole.ForegroundRole:
-            return QBrush(stil.farbe("#000000" if st["angebot"] else "#5F6B7A"))
+            return QBrush(stil.farbe("#000000" if st["angebot"] else design.TEXT_GRAU))
         if rolle == Qt.ItemDataRole.FontRole and st["angebot"]:
             f = QFont()
             f.setBold(True)
@@ -2667,7 +2668,7 @@ class _AuswahlUnter(UnterzeilenMixin, Auswahl):
         painter.save()
         painter.fillRect(QRect(o.rect.right() + 1, k[0].top() - 1, 2 * self.KNOPF, k[0].height() + 2),
                          index.data(Qt.ItemDataRole.BackgroundRole) or stil.farbe("#FFF2CC"))
-        for r, zeichen, f in ((k[0], "✓", "#1E7B34"), (k[1], "✗", "#B42318")):
+        for r, zeichen, f in ((k[0], "✓", "#1E7B34"), (k[1], "✗", design.ROT)):
             painter.setPen(stil.farbe(f))
             painter.drawRoundedRect(r.adjusted(0, 0, -1, -1), 3, 3)
             schrift = QFont(option.font)
@@ -5097,7 +5098,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             except Exception:           # noqa: BLE001 – nur Anzeige
                 cache[m] = None
         t = kalibrierung.band_text(cache[m], minuten)
-        return (f"<br><span style='font-weight:normal;font-size:small;color:{stil.umsetzen('#5F6B7A')}'>{t}</span>"
+        return (f"<br><span style='font-weight:normal;font-size:small;color:{stil.umsetzen(design.TEXT_GRAU)}'>{t}</span>"
                 if t else "")
 
     def _maschine_punkte(self):
@@ -5779,7 +5780,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             laserzeit=rechnen.zeit_text(zs["maschine_min"]) + self._laserzeit_band_text(zs["maschine_min"]),
             arbeitszeit=rechnen.zeit_text(zs["bearbeitung_min"]),
             # Anteil in einer zweiten Zeile: die Kachel bleibt schmal (Übersicht bei 1366 px ohne Abschneiden)
-            deckung=f"{_z(e['netto'])} €" + (f"<br><span style='font-weight:normal;color:{stil.umsetzen('#5F6B7A')}'>"
+            deckung=f"{_z(e['netto'])} €" + (f"<br><span style='font-weight:normal;color:{stil.umsetzen(design.TEXT_GRAU)}'>"
                                             f"{_z(100 * e['netto_anteil'], 1)} %</span>"
                                             if e["netto_anteil"] is not None else "")))
         self._wirtschaft_setzen(summen)
@@ -11066,7 +11067,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return
         b = pl.bewertung(summen, self.einst, self.unsicher_anteil())
         self._wirtschaft = b or None        # auch fürs Kopfband; ohne Bewertung keine alte Marge stehen lassen
-        grau = stil.umsetzen("#5F6B7A")
+        grau = stil.umsetzen(design.TEXT_GRAU)
         if not b:
             kz["gewinn"].setText("–")
             kz["wirtschaft"].setText("–")

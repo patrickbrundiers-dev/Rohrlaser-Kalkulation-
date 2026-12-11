@@ -14,10 +14,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDial
                                QHeaderView, QInputDialog, QLabel, QMessageBox, QProgressBar, QPushButton,
                                QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import csv_import, stil
 
 KEINE = "– keine –"
-GRUEN, GELB, ROT, GRAU, BLAU = "#E2F0D9", "#FFF2CC", "#F8D7DA", "#EDEDED", "#DDEBF7"
+GRUEN, GELB, ROT, GRAU, BLAU = "#E2F0D9", "#FFF2CC", "#F8D7DA", "#EDEDED", design.BLAU_FLAECHE
 FARBE_SICHERHEIT = {csv_import.SICHER: GRUEN, csv_import.VORSCHLAG: GELB}
 
 

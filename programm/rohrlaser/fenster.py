@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (QFrame, QSizePolicy,
     QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
     QApplication, QFileDialog, QSpinBox, QSplitter, QStyle, QStyledItemDelegate, QStyleOptionButton, QStyleOptionViewItem, QTableView, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import admin_schutz, masstext, stil
 from .klartext import fehler_text
 from . import NAME, URHEBER, VERSION, angebotsordner, ausgabe, funktionen, hilfe, lizenzbedingungen, pdf, schneiddaten_standard, tabellen_eingabe, tastatur, teilen, update
@@ -3202,7 +3203,7 @@ class StartSeite(QWidget):
             it.setData(Qt.ItemDataRole.UserRole, z["id"])
             it.setToolTip(it.text())
             if rest < 0:
-                it.setForeground(QBrush(stil.farbe("#B42318")))
+                it.setForeground(QBrush(stil.farbe(design.ROT)))
             self.wiedervorlage.addItem(it)
         n = len(self.wiedervorlagen)
         self.wv_titel.setText(f"<b>Wiedervorlage</b> ({n})" if n else
@@ -3304,7 +3305,7 @@ class StartSeite(QWidget):
         teile = []
         for w in self.laserzeit_werte:
             p = w["prozent"]
-            farbe = "#B42318" if p >= 10 else "#1E6B34" if p <= -10 else None
+            farbe = design.ROT if p >= 10 else design.GRUEN if p <= -10 else None
             wert = f"{p:+.0f} %".replace("-", "−")
             wert = f"<b style='color:{farbe}'>{wert}</b>" if farbe else f"<b>{wert}</b>"
             teile.append(f"{html.escape(str(w['maschine']))} {wert} ({w['n']} Aufträge)")

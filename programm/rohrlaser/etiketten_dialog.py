@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                                QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from . import design
 from . import ausgabe, etiketten, stil, tastatur
 from .klartext import fehler_text
 from .angebot import aktiv as position_aktiv
@@ -175,6 +176,6 @@ class ScanDialog(QDialog):
         for c, t in enumerate((zeit, self.schritt.currentText(), text, str(code).strip())):
             it = QTableWidgetItem(t)
             if fehler:
-                it.setForeground(QBrush(stil.farbe("#B42318")))
+                it.setForeground(QBrush(stil.farbe(design.ROT)))
             self.liste.setItem(0, c, it)
         self.liste.resizeColumnsToContents()

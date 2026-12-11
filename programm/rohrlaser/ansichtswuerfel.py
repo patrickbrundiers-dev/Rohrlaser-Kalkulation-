@@ -13,6 +13,7 @@ from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QWidget
 
+from . import design
 from . import stil
 from .ansicht3d import NICK_MAX, _drehung, blick_auf  # noqa: F401 (blick_auf für Aufrufer)
 
@@ -115,7 +116,7 @@ class Ansichtswuerfel(QWidget):
         flaechen, _ = flaechen_bild(gier, nick, roll=self._roll())
         for name, n, ecken, tiefe in flaechen:
             hell = 0.55 + 0.45 * tiefe
-            farbe = QColor(stil.farbe("#DDEBF7"))
+            farbe = QColor(stil.farbe(design.BLAU_FLAECHE))
             if self._ueber == n:
                 farbe = QColor(stil.farbe("#9CC3E6"))
             farbe = farbe.darker(int(100 + (1 - hell) * 40))

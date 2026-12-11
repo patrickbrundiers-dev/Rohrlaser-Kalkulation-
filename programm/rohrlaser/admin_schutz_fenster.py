@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QGridLay
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton, QScrollArea, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import admin_schutz
 
 SCHLOSS = "🔒"
@@ -164,7 +165,7 @@ class AdminSchutzSeite(QScrollArea):
         self.vorschlag.setEnabled(not gesperrt)
 
 
-AMPEL = {"gruen": "#2E7D32", "gelb": "#7A5B00", "rot": "#B42318"}
+AMPEL = {"gruen": "#2E7D32", "gelb": "#7A5B00", "rot": design.ROT}
 
 
 def zeit_text(iso):

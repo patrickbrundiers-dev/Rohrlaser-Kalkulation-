@@ -11,6 +11,7 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QBrush, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from . import design
 from . import stil
 from .stammdaten import zahl_als_text
 
@@ -84,7 +85,7 @@ class PacklisteAnsicht(QWidget):
     # ---------------------------------------------------------- eine Palette
     def palette_zeichnen(self, p, pal, y, breite):
         stuecke = self.packliste["stuecke"]
-        text = stil.farbe("#1F2937")
+        text = stil.farbe(design.TEXT)
         f = p.font()
         f.setBold(True)
         p.setFont(f)
@@ -106,7 +107,7 @@ class PacklisteAnsicht(QWidget):
             r = fm.boundingRect(0, 0, int(breite - 8), 1000, Qt.TextWordWrap, t)
             p.drawText(QRectF(4, y, breite - 8, r.height() + 2), Qt.TextWordWrap, t)
             y += r.height() + 2
-        p.setPen(QPen(stil.farbe("#D5DBE3"), 1))
+        p.setPen(QPen(stil.farbe(design.RAHMEN), 1))
         p.drawLine(4, int(y + ABSTAND / 2), int(breite - 4), int(y + ABSTAND / 2))
         return y + ABSTAND
 
@@ -118,7 +119,7 @@ class PacklisteAnsicht(QWidget):
         """Draufsicht der untersten Lage (erste Position der Palette)."""
         L, B, _ = pal.get("masse") or (0, 0, 0)
         L, B = max(L, B), min(L, B)
-        p.setPen(stil.farbe("#5F6B7A"))
+        p.setPen(stil.farbe(design.TEXT_GRAU))
         p.drawText(QRectF(r.x(), r.y(), r.width(), 16), Qt.AlignLeft, "Draufsicht (unterste Lage)")
         if not (L and B):
             return
@@ -142,7 +143,7 @@ class PacklisteAnsicht(QWidget):
             n = min(schichten[0]["stueck"], geo["je_lage"][0])
             gx = ox + (L - min(reihen * x, gesamt_l)) / 2 * s if x <= L else ox - ueber / 2 * s
             gy = oy + (B - quer * yq) / 2 * s
-            p.setPen(QPen(stil.farbe("#1F2937"), 0.6))
+            p.setPen(QPen(stil.farbe(design.TEXT), 0.6))
             p.setBrush(self._farbe(schichten[0]["k"]))
             gezeichnet = 0
             for i in range(reihen):
@@ -154,7 +155,7 @@ class PacklisteAnsicht(QWidget):
         else:
             p.setBrush(QBrush(self._farbe(schichten[0]["k"]) if schichten else stil.farbe("#7F8A99"), Qt.BDiagPattern))
             p.drawRect(QRectF(ox, oy, L * s, B * s))
-        p.setPen(stil.farbe("#5F6B7A"))
+        p.setPen(stil.farbe(design.TEXT_GRAU))
         unten = f"{_mm(L)} × {_mm(B)} mm" + (f", Überstand {_mm(ueber)} mm" if ueber else "")
         p.drawText(QRectF(r.x(), r.bottom() - 14, r.width(), 14), Qt.AlignHCenter, unten)
 
@@ -169,7 +170,7 @@ class PacklisteAnsicht(QWidget):
         p.setPen(QPen(stil.farbe("#7A5A30"), 1.5 if pal.get("art") in INNEN else 1))
         p.setBrush(stil.farbe(HOLZ, 60 if pal.get("art") in INNEN else 140))
         p.drawRect(QRectF(ox, oy, L * s, B * s))
-        p.setPen(QPen(stil.farbe("#1F2937"), 0.6))
+        p.setPen(QPen(stil.farbe(design.TEXT), 0.6))
         for t in teile:
             p.setBrush(self._farbe(t["k"]))
             p.drawRect(QRectF(ox + t["x0"] * s, oy + (B - t["y1"]) * s, (t["x1"] - t["x0"]) * s,
@@ -178,7 +179,7 @@ class PacklisteAnsicht(QWidget):
         p.setBrush(Qt.NoBrush)
         p.drawRect(QRectF(ox, oy, L * s, B * s))
         ueber = max(0.0, -x0, x1 - L)
-        p.setPen(stil.farbe("#5F6B7A"))
+        p.setPen(stil.farbe(design.TEXT_GRAU))
         unten = f"{_mm(L)} × {_mm(B)} mm" + (f", Überstand {_mm(ueber)} mm je Seite" if ueber > 0.5 else "")
         p.drawText(QRectF(r.x(), r.bottom() - 14, r.width(), 14), Qt.AlignHCenter, unten)
 
@@ -186,7 +187,7 @@ class PacklisteAnsicht(QWidget):
         """Seitenansicht: Ladungsträger, darauf die Positionen übereinander, zulässige Höhe gestrichelt."""
         L, B, hp = pal.get("masse") or (0, 0, 0)
         L = max(L, B)
-        p.setPen(stil.farbe("#5F6B7A"))
+        p.setPen(stil.farbe(design.TEXT_GRAU))
         p.drawText(QRectF(r.x(), r.y(), r.width(), 16), Qt.AlignLeft, "Seitenansicht (Stapel)")
         if not L:
             return
@@ -205,7 +206,7 @@ class PacklisteAnsicht(QWidget):
                 p.setPen(QPen(stil.farbe("#7A5A30"), 1))
                 p.setBrush(stil.farbe(HOLZ, 160))
                 p.drawRect(QRectF(ox, grund - boden * s, L * s, boden * s))
-            p.setPen(QPen(stil.farbe("#1F2937"), 0.4))
+            p.setPen(QPen(stil.farbe(design.TEXT), 0.4))
             for t in sorted(teile, key=lambda t: -t["y0"]):
                 p.setBrush(self._farbe(t["k"]))
                 p.drawRect(QRectF(ox + t["x0"] * s, grund - (boden + t["z1"]) * s, (t["x1"] - t["x0"]) * s,
@@ -230,7 +231,7 @@ class PacklisteAnsicht(QWidget):
                 oben += zl
             laenge = min(geo["teil"][0] * geo["reihen"], L + (geo.get("ueber") or 0.0)) if geo else L
             x0 = ox + (L - laenge) / 2 * s
-            p.setPen(QPen(stil.farbe("#1F2937"), 0.6))
+            p.setPen(QPen(stil.farbe(design.TEXT), 0.6))
             p.setBrush(self._farbe(k))
             p.drawRect(QRectF(x0, grund - (oben + h) * s, laenge * s, h * s))
             if h * s >= 12:
@@ -244,9 +245,9 @@ class PacklisteAnsicht(QWidget):
             p.drawRect(QRectF(ox, grund - hp * s, L * s, hp * s))
         if pal.get("hoehe_max"):
             yh = grund - pal["hoehe_max"] * s
-            p.setPen(QPen(stil.farbe("#B42318"), 1, Qt.DashLine))
+            p.setPen(QPen(stil.farbe(design.ROT), 1, Qt.DashLine))
             p.drawLine(int(ox - 4), int(yh), int(ox + L * s + 4), int(yh))
-        p.setPen(stil.farbe("#5F6B7A"))
+        p.setPen(stil.farbe(design.TEXT_GRAU))
         frei = grund + 20
         for wert in sorted({0.0, pal.get("hoehe") or 0.0, pal.get("hoehe_max") or 0.0}):
             yh = grund - wert * s

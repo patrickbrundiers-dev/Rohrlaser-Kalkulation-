@@ -11,6 +11,7 @@ from PySide6.QtCore import QDate, Qt
 from PySide6.QtWidgets import QAbstractItemView, QCheckBox, QDateEdit, QDialog, QFormLayout, QHBoxLayout, \
     QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout
 
+from . import design
 from . import bestellung, stil
 from .klartext import fehler_text
 
@@ -57,7 +58,7 @@ class BestellungDialog(QDialog):
         tab.setHorizontalHeaderLabels(SPALTEN)
         tab.verticalHeader().setVisible(False)
         tab.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        farbe = {bestellung.ABWEICHUNG: stil.farbe("#FFF4D6"), bestellung.FEHLT: stil.farbe("#FDECEA")}
+        farbe = {bestellung.ABWEICHUNG: stil.farbe("#FFF4D6"), bestellung.FEHLT: stil.farbe(design.ROT_FLAECHE)}
         for r, z in enumerate(abgleich):
             werte = (z["pos"], z["artikel"], z["stueck"], z["bestellt"] if z["bestellt"] is not None else "–",
                      _euro(z["preis"]), _euro(z["preis_bestellt"]), z["hinweis"] or "passt")

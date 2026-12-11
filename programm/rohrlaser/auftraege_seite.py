@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                                QSplitter, QTabBar, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import auftraege as au, auftrag_av as av, auftrag_produktion as pr, leerhinweis, stil
 from .auftrag_av_seite import AMPEL_FARBE, AvReiter
 from .auftrag_qs_seite import LieferReiter, QsReiter
@@ -26,8 +27,8 @@ POS_SPALTEN = ("Pos.", "Artikel", "Bezeichnung", "Werkstoff", "Abmessung", "Län
 FORT_SPALTEN = ("Pos.", "Artikel", "Arbeitsgang", "Status", "Fortschritt", "Gut / Soll", "Ausschuss", "Soll [min]",
                 "Ist [min]", "Begonnen", "Fertig")
 HIST_SPALTEN = ("Zeit", "Benutzer", "Ereignis", "Feld", "Vorher", "Neu", "Bemerkung")
-FARBE = {au.VERZOEGERT: "#FDECEA", au.ABGESCHLOSSEN: "#ECEEF1", au.AUSGELIEFERT: "#ECEEF1",
-         au.MATERIAL_FEHLT: "#FFF6DB", au.FERTIG: "#E3F4E8"}
+FARBE = {au.VERZOEGERT: design.ROT_FLAECHE, au.ABGESCHLOSSEN: "#ECEEF1", au.AUSGELIEFERT: "#ECEEF1",
+         au.MATERIAL_FEHLT: "#FFF6DB", au.FERTIG: design.GRUEN_FLAECHE}
 FILTER = au.FILTER
 
 
@@ -515,7 +516,7 @@ class AuftraegeSeite(QWidget):
         n = au.anzahl_je_filter(alle)
         for i, f in enumerate(FILTER):
             self.status_leiste.setTabText(i, f"{f} ({n[f]})")
-            self.status_leiste.setTabTextColor(i, stil.farbe("#B42318") if f == au.VERZOEGERT and n[f] else QColor())
+            self.status_leiste.setTabTextColor(i, stil.farbe(design.ROT) if f == au.VERZOEGERT and n[f] else QColor())
         namen = sorted({z["verantwortlich"] for z in alle if z["verantwortlich"]} | set(self._kollegen()))
         jetzt = [self.wer.itemData(i) for i in range(1, self.wer.count())]
         if namen != jetzt:

@@ -10,10 +10,11 @@ from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QHBoxLayout, QHeaderView, QLabel, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from . import design
 from . import arbeitsgaenge as ag, stil
 from .rechnen import zahl
 
-FARBE = {ag.VORSCHLAG: "#FFF6DB", ag.ABGELEHNT: "#F2F2F2", ag.ZU_PRUEFEN: "#FDECEA", ag.AUTOMATISCH: "#FFF6DB"}
+FARBE = {ag.VORSCHLAG: "#FFF6DB", ag.ABGELEHNT: "#F2F2F2", ag.ZU_PRUEFEN: design.ROT_FLAECHE, ag.AUTOMATISCH: "#FFF6DB"}
 SPALTEN = ("Pos.", "Artikel", "Arbeitsgang", "Menge je Teil", "Zeit je Teil [s]", "€ je Teil", "Kostenart",
            "Status", "Herkunft")
 

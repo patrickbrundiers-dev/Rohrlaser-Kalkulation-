@@ -5,12 +5,13 @@ from PySide6.QtGui import QBrush, QFont
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QHBoxLayout, QHeaderView, QLabel, QPushButton,
                                QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import schachtelvergleich as sv, stil, varianten as va
 from .rechnen import zahl
 
 SPALTEN = ("Gruppe / Variante", "Kosten [€]", "Verschnitt [%]", "Lieferstangen (Neukauf)", "Beladungen",
            "Wechselzeit [min]", "Punkte", "Status der Optimierung", "Hinweis")
-EMPFOHLEN, GEPLANT, GRUPPE = "#E3F4E8", "#EEF4FB", "#F2F2F2"
+EMPFOHLEN, GEPLANT, GRUPPE = design.GRUEN_FLAECHE, "#EEF4FB", "#F2F2F2"
 
 
 class VariantenDialog(QDialog):

@@ -14,10 +14,11 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFileDialog, QHBoxLayout, QHeaderView, QLabel,
                                QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from . import design
 from .stammdaten import zahl_als_text
 from . import ki_agenten, ki_auslesen, ki_bericht, ki_orchestrator, ki_protokoll
 
-FARBE = {ki_agenten.FEHLER: "#B91C1C", ki_agenten.WARNUNG: "#B45309", ki_agenten.VORSCHLAG: "#1F4E78",
+FARBE = {ki_agenten.FEHLER: "#B91C1C", ki_agenten.WARNUNG: "#B45309", ki_agenten.VORSCHLAG: design.AKZENT,
          ki_agenten.HINWEIS: "#4B5563", ki_agenten.INFO: "#4B5563"}
 
 
@@ -170,7 +171,7 @@ class KiAssistent(QDialog):
             for c, w in enumerate((ki_bericht.ZEICHEN.get(b["art"], b["art"]), b["agent"], b["text"], b["quelle"])):
                 it = QTableWidgetItem(str(w or ""))
                 if c == 0:
-                    it.setForeground(QColor(FARBE.get(b["art"], "#1F2937")))
+                    it.setForeground(QColor(FARBE.get(b["art"], design.TEXT)))
                 if b.get("begruendung"):
                     it.setToolTip(b["begruendung"])
                 self.befunde.setItem(r, c, it)

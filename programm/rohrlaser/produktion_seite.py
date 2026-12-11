@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton, QSplitter, QStyledItemDelegate,
                                QTabBar, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import stil
 from . import auftraege as au, auftrag_produktion as pr, leerhinweis
 
@@ -17,7 +18,7 @@ SPALTEN = ("Auftrag", "Pos.", "Artikel", "Arbeitsgang", "Arbeitsplatz", "Mitarbe
            "Gut / Soll", "Ausschuss", "Soll [min]", "Ist [min]", "Start geplant", "Liefertermin", "Kunde")
 VERLAUF_SPALTEN = ("Zeit", "Benutzer", "Rückmeldung", "Menge", "Ausschuss", "Minuten", "Bemerkung")
 FILTER = (pr.NICHT_FERTIG,) + pr.AG_STATUS + ("Alle",)
-FARBE = {pr.LAEUFT: "#E8F0FA", pr.GESTOERT: "#FDECEA", pr.PAUSE: "#FFF6DB", pr.FERTIG: "#E3F4E8"}
+FARBE = {pr.LAEUFT: "#E8F0FA", pr.GESTOERT: design.ROT_FLAECHE, pr.PAUSE: "#FFF6DB", pr.FERTIG: design.GRUEN_FLAECHE}
 
 
 def _zahl(x):
@@ -59,12 +60,12 @@ class BalkenDelegate(QStyledItemDelegate):
         maler.save()
         maler.setRenderHint(maler.RenderHint.Antialiasing)
         maler.setPen(Qt.NoPen)
-        maler.setBrush(stil.farbe("#E3E7EC"))
+        maler.setBrush(stil.farbe(design.LINIE))
         maler.drawRoundedRect(r, 3, 3)
         if wert > 0:
             maler.setBrush(stil.farbe("#B7DFC3" if wert >= 1 else "#B9D3EA"))
             maler.drawRoundedRect(QRectF(r.x(), r.y(), max(4.0, r.width() * min(1.0, wert)), r.height()), 3, 3)
-        maler.setPen(stil.farbe("#1F2937"))
+        maler.setPen(stil.farbe(design.TEXT))
         maler.drawText(r, Qt.AlignCenter, f"{wert * 100:.0f} %")
         maler.restore()
 

@@ -11,6 +11,7 @@ from PySide6.QtGui import QFont, QPainter, QPen
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                                QVBoxLayout, QWidget)
 
+from . import design
 from . import hilfe, naht, stil
 from .stil import TEXT_GRAU as GRAU  # noqa: E402
 from .eingabe import RechenSpin
@@ -58,7 +59,7 @@ class Querschnitt(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing, True)
         r = self._rahmen()
-        p.setPen(QPen(stil.farbe("#1F2937"), 3))
+        p.setPen(QPen(stil.farbe(design.TEXT), 3))
         p.setBrush(stil.farbe("#E8EEF5"))
         if self.form == "Rundrohr":
             p.drawEllipse(r)

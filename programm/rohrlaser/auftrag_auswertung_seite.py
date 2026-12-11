@@ -6,6 +6,7 @@ Auftrag. Doppelklick auf einen Auftrag zeigt ihn auf der Seite Aufträge. Recht:
 """
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QTabWidget, QVBoxLayout, QWidget
 
+from . import design
 from . import auftrag_auswertung as aw
 from .auftrag_qs_seite import _datum, _tabelle, _zelle
 from .kacheln import KachelZeile
@@ -24,7 +25,7 @@ SPAET_SPALTEN = ("Auftrag", "Kunde", "Liefertermin", "Tage zu spät", "Status")
 AG_SPALTEN = ("Arbeitsgang", "Rückmeldungen", "Gut", "Ausschuss", "Soll [h]", "Ist [h]", "Abweichung")
 KOSTEN_SPALTEN = ("Auftrag", "Kunde", "Material kalk. €", "Material Ist €", "Fertigung kalk. €", "Fertigung Ist €",
                   "Ausschuss €", "Kalkuliert €", "Tatsächlich €", "Abweichung")
-ROT, GRUEN = "#B42318", "#1E6B34"
+ROT, GRUEN = design.ROT, design.GRUEN
 
 
 def _euro(x):

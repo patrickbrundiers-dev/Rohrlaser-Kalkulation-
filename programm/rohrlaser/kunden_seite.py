@@ -24,13 +24,14 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QTableView, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout,
                                QWidget)
 
+from . import design
 from . import bausteine, funktionen, protokoll
 from . import kunden_daten as kd
 from . import stil
 from .kacheln import KachelZeile
 
-STATUS_FARBE = {kd.AKTIV: ("#1E6B34", "#E3F4E8"), kd.INAKTIV: ("#5F6B7A", "#ECEEF1"),
-                kd.GESPERRT: ("#B42318", "#FDECEA")}
+STATUS_FARBE = {kd.AKTIV: (design.GRUEN, design.GRUEN_FLAECHE), kd.INAKTIV: (design.TEXT_GRAU, "#ECEEF1"),
+                kd.GESPERRT: (design.ROT, design.ROT_FLAECHE)}
 SPALTEN = (("kundennr", "Kundennummer"), ("name", "Firmenname"), ("kontakt", "Ansprechpartner"),
            ("ort_anzeige", "Ort"), ("telefon_anzeige", "Telefon"), ("email_anzeige", "E-Mail"),
            ("n_angebote", "Angebote"), ("n_auftraege", "Aufträge"), ("letzter_kontakt", "Letzter Kontakt"),

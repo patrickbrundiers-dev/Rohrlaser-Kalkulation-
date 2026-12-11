@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout,
                                QWidget)
 
+from . import design
 from . import anfrage_art as aa
 from . import angebot_mail
 from . import anfrage_ki_lokal as ki
@@ -62,14 +63,14 @@ STAND_TEILE = ("<p><b>Phase:", "<p><b>Mail-Art:", "<p><b>Vorschlag Bearbeiter:")
 TECHNIK_TEILE = ("<p><b>Lokale KI", "<p><b>Technische Angaben", "<p><b>Erkannt", "<p><b>Wiederholteile")
 FELDER = ("nr", "kunde", "betreff", "eingang", "anhaenge", "prioritaet", "bearbeiter", "status")
 FARBE = {ak.NEU: "#8A94A6", ak.BEARBEITUNG: "#2F6FB3", ak.ERLEDIGT: "#2F7D4F"}     # dezent: Rand/Schrift
-PRIO_FARBE = {"eilt": "#B42318", "hoch": "#A66A00"}
+PRIO_FARBE = {"eilt": design.ROT, "hoch": "#A66A00"}
 ERINNERN_AB = 7             # Erinnerung an wartende Anfragen: einmal am Tag ab 7 Uhr
 ERINNERT = "anfragen_erinnert"      # Einstellung je Arbeitsplatz: Tag der letzten Erinnerung
 GEMELDET = "anfragen_windows_gemeldet"  # Einstellung je Arbeitsplatz: {Schlüssel: Tag} schon gezeigter Windows-Meldungen
 GEMELDET_TAGE = 30                  # so lange bleibt ein Schlüssel gemerkt
 ORDNER = (("neu", "Neu"), ("in_bearbeitung", "In Bearbeitung"), ("erledigt", "Erledigt"), ("meine", "Meine"),
           (ak.AUSSORTIERT, "Keine Anfrage"), (ak.GELOESCHT, "Gelöscht"))
-AMPEL_FARBE = {"grün": "#2F7D4F", "gelb": "#A66A00", "rot": "#B42318"}
+AMPEL_FARBE = {"grün": "#2F7D4F", "gelb": "#A66A00", "rot": design.ROT}
 ERLEDIGT_TAGE = 90          # Erledigt zeigt standardmäßig die letzten 90 Tage
 
 
@@ -1807,7 +1808,7 @@ class AnfragenSeite(QWidget):
         t = html.escape(ol.status_text(s))
         if s.get("wartet") or s.get("rest") or not s.get("outlook_erreicht", True):
             t += " · <a href='erneut:'>Erneut verarbeiten</a>"
-        farbe = "#B42318" if not s.get("outlook_erreicht", True) else (
+        farbe = design.ROT if not s.get("outlook_erreicht", True) else (
             "#A66A00" if s.get("fehler") or s.get("wartet") or s.get("rest") else "#666")
         self.ol_status.setText(f"<span style='color:{stil.farbe(farbe).name()}'>{t}</span>")
         self.ol_status.setVisible(True)
@@ -2142,7 +2143,7 @@ class AnfragenSeite(QWidget):
             teile.append("<p><b>Erkannt</b> <span style='color:#666'>(wird erst beim Kalkulieren im Prüfdialog "
                          "übernommen)</span></p>" + (f"<table>{zeilen}</table>" if zeilen else ""))
             if erk["fehlt"]:
-                teile.append(f"<p style='color:{stil.farbe('#B42318').name()}'><b>Fehlt:</b> "
+                teile.append(f"<p style='color:{stil.farbe(design.ROT).name()}'><b>Fehlt:</b> "
                              + e(", ".join(ae.fehlt_text(erk["fehlt"])))
                              + ("" if a.stand.get("rueckfrage") else " · <a href='rueckfrage:'>Rückfrage …</a>")
                              + "</p>")

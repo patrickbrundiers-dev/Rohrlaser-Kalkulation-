@@ -22,7 +22,7 @@ from . import bausteine, design, erp_preise, hilfe, naht, querschnitt, rechnen, 
 from .stammdaten import (EIGENMATERIAL, KUNDENMATERIAL, MATERIAL_HERKUNFT, ROH, ROHR_FORMEN, ROHRARTEN, zahl_als_text,
                          zahl_aus_text)
 
-GRAU = "#5F6B7A"
+GRAU = design.TEXT_GRAU
 SPALTEN = ("", "Abmessung", "Werkstoff", "Oberfläche", "Lieferlänge [mm]", "Material", "Pos.", "Stangen", "Meter",
            "Gewicht [kg]", "Material [€]", "berechnet [€/m]", "Meterpreis [€/m]", "Stangen vorgegeben", "Rohrart",
            "ERP-Vorschlag [€/m]", "Lieferzeit Ø", "Lieferant (Vorschlag)")
@@ -51,7 +51,7 @@ def _z(w, stellen=2):
     return "" if w is None else zahl_als_text(w, stellen)
 
 
-def querschnitt_pixmap(profil, groesse=BILD, farbe="#1F4E78"):
+def querschnitt_pixmap(profil, groesse=BILD, farbe=design.AKZENT):
     """Querschnitt des Profils (querschnitt.kontur) als Bild groesse × groesse; leer bei unbekannter Form."""
     bild = QPixmap(groesse, groesse)
     bild.fill(Qt.transparent)

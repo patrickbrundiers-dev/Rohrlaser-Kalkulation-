@@ -16,13 +16,14 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDateEdit, QDialog,
                                QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import rahmen_kalk as rk
 from . import stil
 from . import rahmenauftrag as ra
 from .auftraege_seite import _datum, _eur, _zeit
 
-AMPEL = {rk.GRUEN: "#1E6B34", rk.GELB: "#B86E00", rk.ROT: "#B42318"}
-AMPEL_FL = {rk.GRUEN: "#E3F4E8", rk.GELB: "#FFF4CE", rk.ROT: "#FDECEA"}
+AMPEL = {rk.GRUEN: design.GRUEN, rk.GELB: "#B86E00", rk.ROT: design.ROT}
+AMPEL_FL = {rk.GRUEN: design.GRUEN_FLAECHE, rk.GELB: design.GELB_FLAECHE, rk.ROT: design.ROT_FLAECHE}
 SPALTEN = ("", "Rahmen", "Kunde", "Projekt", "Status", "Ende", "Menge", "Abgerufen", "Geliefert", "Offen",
            "Restwert €", "Abrufe offen", "Überfällig", "Marge", "Hinweis")
 ENDE_FILTER = (("Alle Laufzeiten", None), ("endet in 30 Tagen", 30), ("endet in 90 Tagen", 90),
@@ -249,7 +250,7 @@ class AbrufGrafik(QWidget):
         top = max(max(a["menge"] for a in self.abrufe), 1)
         bw = (w - links) / len(self.abrufe)
         heute = datetime.date.today().isoformat()
-        p.setPen(QPen(stil.farbe("#1F2937"), 1))
+        p.setPen(QPen(stil.farbe(design.TEXT), 1))
         p.drawLine(links, unten, w, unten)
         for i, a in enumerate(self.abrufe):
             x = links + i * bw + bw * 0.15
@@ -266,7 +267,7 @@ class AbrufGrafik(QWidget):
             if st:
                 p.drawLine(int(x), int(unten - hh), int(x + b), int(unten))
             if a.get("status") in ra.OFFEN_A and (a.get("datum") or "9") < heute:
-                p.setBrush(stil.farbe("#B42318"))
+                p.setBrush(stil.farbe(design.ROT))
                 p.setPen(Qt.NoPen)
                 p.drawEllipse(int(x + b / 2 - 4), int(unten - hh - 11), 8, 8)
             p.setPen(stil.farbe("#5B6773"))

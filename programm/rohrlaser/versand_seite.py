@@ -10,12 +10,13 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDateEdit, QDialog,
                                QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import feiertage, leerhinweis, palettenschein, palettenschein_dialog, pdf
 from .klartext import fehler_text
 
 SPALTEN = ("Angebot", "Kunde", "Bestellnummer", "Lieferdatum ab Werk", "Paletten", "Stück", "Stand", "Gedruckt",
            "Versendet am")
-FARBE = {"Überfällig": "#FDECEA", "Heute": "#FFF6DB", "Verladebereit": "#E3F4E8", "Versendet": "#ECEEF1"}
+FARBE = {"Überfällig": design.ROT_FLAECHE, "Heute": "#FFF6DB", "Verladebereit": design.GRUEN_FLAECHE, "Versendet": "#ECEEF1"}
 
 
 def _datum(iso):
