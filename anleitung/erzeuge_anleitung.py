@@ -11727,7 +11727,10 @@ def kapitel_ausgabe(i, seiten, ablage):
            "Strich), die Position in zwei Tabellen <i>Kosten je Teil</i> und <i>Preisaufbau</i> (mit Bezeichnung, "
            "Musterteile gekennzeichnet), die Zukaufteile einzeln, je Schweißbaugruppe ihre Zeiten, die Staffelpreise "
            "je Mengenstufe und die Schneidzeit je Teil mit den Schneiddaten (Gas, Wandstärke-Stufe, Zeile des "
-           "Werkstoffs bzw. der Kategorie); zum Schluss das Stangenbild wie in den Werkstattpapieren. Spalten ohne "
+           "Werkstoffs bzw. der Kategorie); zum Schluss das Stangenbild wie in den Werkstattpapieren. Bei langen Listen (seit 0.9.714) "
+           "stehen die <i>Bearbeitungen je Teil</i> auf Seiten mit zwei Spalten und das Stangenbild ab seiner zweiten "
+           "Seite mit zwei Stangen nebeneinander – bei 200 Positionen 83 statt 121 Seiten, der Inhalt bleibt gleich. "
+           "Spalten ohne "
            "Wert (z. B. Gewinde, Gravur, Mehrzeit 3D) sind ausgeblendet, bei vielen Spalten werden die Zahlen "
            "kleiner statt umgebrochen.",
            "<b>CSV-Export</b> schreibt Angebotskopf und Angebotspositionen im festen Spaltenformat "

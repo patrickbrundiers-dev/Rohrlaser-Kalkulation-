@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.714", "<b>Kalkulations-PDF kürzer bei vielen Positionen</b>: die <i>Bearbeitungen je Teil</i> stehen bei "
+                "langen Listen auf Seiten mit zwei Spalten, das Stangenbild ab seiner zweiten Seite mit zwei Stangen "
+                "nebeneinander (kleinere Beschriftung, Position und Länge bleiben lesbar). 200 Positionen: 83 statt "
+                "121 Seiten, 50 Positionen: 27 statt 35; Inhalt und Rechnung unverändert, keine zusätzliche "
+                "Berechnung [[ausgabe]].",
+     "Kalkulations-PDF: lange Listen zweispaltig, ein Drittel weniger Seiten"],
     ["0.9.713", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
                 "mehr</b>: es bleibt beim Entwurf, eine Hinweisleiste bietet <i>Als verschickt markieren</i> (Post, "
                 "ERP); verschickt ist das Angebot außerdem nach bestätigter E-Mail und nach Fertigstellen, ältere "
