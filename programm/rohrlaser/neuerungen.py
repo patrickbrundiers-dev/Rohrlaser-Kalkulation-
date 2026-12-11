@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.702", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+    ["0.9.703", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
                 "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
                 "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
                 "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
@@ -32,6 +32,8 @@ NEUERUNGEN = [
                 "leere Spalte, die du dort einblendest, bleibt sichtbar. PDF, "
                 "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
      "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
+    ["0.9.702", "<b>Staffeln: kein doppeltes Rechnen, Abschlussprüfung</b> (Staffelberechnung 2.0, Paket F): Wenn die Staffeln schon im Hintergrund gerechnet werden und gleichzeitig ein aktueller Stand gebraucht wird (z. B. für das Angebots-PDF), wartet das Programm jetzt auf diesen Lauf, statt dieselben Stufen ein zweites Mal zu rechnen. Ein Dauerlauf mit 500 Änderungen hat bestätigt, dass die Ergebnisse gleich bleiben. Gesamt (Pakete B-F): Anzeige bei 100 Stufen 1,3 s → 0,1 s, Rechnen 5,1 s → 3,9 s, Preise bitgleich.",
+     "Staffeln: kein doppeltes Rechnen, schneller bei vielen Stufen"],
     ["0.9.701", "<b>Staffeln: zusätzliche Prüfungen der Preisschicht</b> (Staffelberechnung 2.0, Paket E): Neue automatische Prüfungen für Nebenkosten, Mindestpreis, Mindestmarge, gestaffelten Gewinn und Centrundung in den Staffeln. Am Programm und an den Preisen ändert sich nichts.",
      "Staffeln: zusätzliche Prüfungen der Preisschicht (keine Änderung)"],
     ["0.9.700", "<b>Staffeln: Stufenfenster aufgeräumt</b> (Staffelberechnung 2.0, Paket C): Die Kalkulationswerte der Stufe stehen nur noch an einer Stelle, im Reiter Einstellungen. Unten gibt es „Speichern und schließen“, „Speichern und rechnen“ und „Abbrechen“. Fehler in den Mengen (doppelt, leer, Überschneidung mit anderen Stufen) werden sofort rot markiert und erklärt. Preise ändern sich nicht.",
