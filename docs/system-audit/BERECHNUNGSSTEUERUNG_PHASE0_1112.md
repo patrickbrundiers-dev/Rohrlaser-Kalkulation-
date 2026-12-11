@@ -1,6 +1,6 @@
 # C-2026-009 Intelligente Berechnungssteuerung – Phase 0 (Bestandsaufnahme)
 
-Stand 11.12.2026, gemessen auf `main` e118a42 (Version 0.9.691), Linux-Testumgebung mit 4 Kernen,
+Stand 11.12.2026, gemessen auf `main` e118a42 (Version 0.9.691, vor #875/#876), Linux-Testumgebung mit 4 Kernen,
 PostgreSQL 16, Python 3.12. **In Phase 0 wurde keine Berechnungslogik verändert.** Neu ist nur das
 Messwerkzeug `werkzeuge/berechnungs_landkarte.py` und dieser Bericht.
 
@@ -20,7 +20,7 @@ Messwerkzeug `werkzeuge/berechnungs_landkarte.py` und dieser Bericht.
 * **Protokolle** enthalten nur Funktionsnamen, Zähler, Zeiten und Prüfsummen, keine Kundendaten oder
   Geometrie.
 * **Angebote:** Testangebote S (5 Pos.), M (50), L (200) und ein echtes Angebot aus 38 Positionen
-  (33 STEP-Dateien aus dem Supportpaket vom 18.11., per STEP-Import angelegt).
+  (38 STEP-Dateien aus dem Supportpaket vom 18.11., per STEP-Import angelegt).
 * Rohdaten der Zeiten: `docs/system-audit/messung_2026-12-11_berechnung/`.
 * Zählungen stammen aus Läufen mit Zählern, Zeiten aus Läufen mit `--ohne-zaehler` (3 Wiederholungen,
   Median).
@@ -36,7 +36,7 @@ Messwerkzeug `werkzeuge/berechnungs_landkarte.py` und dieser Bericht.
 | Staffeln kalt | 0,124 | 0,387 | 1,195 | – |
 | Maschinenvergleich kalt | 0,057 | 0,394 | 2,151 | – |
 
-Speicher bis 140 MB. Fingerabdrücke der Ergebnisse sind in `baseline.json` festgehalten
+Speicher bis 140 MB. Fingerabdrücke der Ergebnisse sind in `messung_2026-12-11_berechnung/rechenkern_baseline.json` festgehalten
 (z. B. Kalkulation M c56e6451a8e36d5a, Optimieren XL f24c742c2a5a80b7); jede spätere Phase muss
 dieselben Abdrücke liefern.
 
