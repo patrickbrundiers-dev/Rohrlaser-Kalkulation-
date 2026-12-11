@@ -2306,6 +2306,10 @@ class StaffelSeite(QWidget):
         self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.stangen_zeigen())
         self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.matrix_zeigen(nur_auswahl=True))
         ul.addWidget(self.ergebnis_reiter, 1)
+        # Kennzahlenkopf (U-06) kostet Höhe: die Tabelle darf dafür im kleinsten Fenster schrumpfen, damit das
+        # maximierte Hauptfenster bei 1280×720 nicht wächst (test_fenster_maximiert); tabelle_hoehe() setzt
+        # die eigentliche Höhe.
+        self.ansicht.setMinimumHeight(12)
         self.teiler = QSplitter(Qt.Vertical)          # Stufen oben (wenige Zeilen), Ergebnis bekommt den Platz
         self.teiler.addWidget(self.ansicht)
         self.teiler.addWidget(unten)
