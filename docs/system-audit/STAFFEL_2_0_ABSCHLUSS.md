@@ -17,7 +17,7 @@ Rechenergebnis ist bitgleich wie vorher (56 von 56 Fingerabdrücken gleich).
 | B Hauptansicht | Kennzahlenkopf, Spalten € je Einheit/Selbstkosten/Gewinn/Marge, Tabelle wächst mit, Kostenmatrix ab 9 Stufen Stufe 1 + markierte, Kurve ohne Überlappung + Tooltip, ein Gewinn-Begriff, Knopf rechnet nur Veraltetes (Menü „Alle Stufen neu rechnen“), Zustand je Stufe | #884 |
 | C Stufenfenster | Kalkulationswerte an einem Ort (Reiter Einstellungen), Knöpfe „Speichern und schließen / Speichern und rechnen / Abbrechen“, Mengenfehler sofort an der Zelle | #885 |
 | E Preisschicht | nur Tests: Nebenkosten pauschal, Mindestpreis der Stufe, Mindestmarge, gestaffelter Gewinn, Cent-Gegenprobe | #886 |
-| F Last/Abschluss | PDF wartet auf laufenden Hintergrundlauf statt doppelt zu rechnen; Last-, Abbruch- und Dauertest; dieser Bericht | #887 |
+| F Last/Abschluss | PDF wartet auf laufenden Hintergrundlauf statt doppelt zu rechnen; Last-, Abbruch- und Dauertest; dieser Bericht | #889 |
 
 Vorher/Nachher-Bilder: Paket B https://claude.ai/artifact/9NoWwy2vsBWCLTatie1UWK,
 Paket C https://claude.ai/artifact/7dVBCN8VPHPMic8BCzYjGV.
