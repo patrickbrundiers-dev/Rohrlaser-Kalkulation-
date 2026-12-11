@@ -20,11 +20,11 @@ from PySide6.QtGui import QDesktopServices, QFont, QStandardItem, QStandardItemM
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
                                QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QLineEdit, QListView, QListWidget, QListWidgetItem, QMenu, QMessageBox,
-                               QPlainTextEdit, QPushButton, QSplitter, QStackedWidget, QStyle, QStyledItemDelegate,
+                               QPlainTextEdit, QPushButton, QStackedWidget, QStyle, QStyledItemDelegate,
                                QTableView, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout,
                                QWidget)
 
-from . import funktionen, protokoll
+from . import bausteine, funktionen, protokoll
 from . import kunden_daten as kd
 from . import stil
 from .kacheln import KachelZeile
@@ -43,6 +43,7 @@ BEREICHE = (("uebersicht", "Kundenübersicht", "liste"), ("neu", "Neuen Kunden a
             ("archiv", "Archivierte Kunden", "sichern"), ("tabelle", "Tabellenansicht (alle Felder)", "liste"))
 PROFIL_REITER = ("Übersicht", "Stammdaten", "Ansprechpartner", "Angebote", "Aufträge", "Dokumente", "Historie",
                  "Interne Notizen")
+ANSICHTEN = ("uebersicht", "archiv", "tabelle")      # Knöpfe oben im Bereich Kunden
 REITER_ZU = {"bearbeiten": 1, "personen": 2, "angebote": 3, "auftraege": 4, "dokumente": 5, "historie": 6}
 ROLLE = Qt.UserRole + 1
 SORT = Qt.UserRole + 2
@@ -88,7 +89,7 @@ def _titel(text, groesse=1.35):
 
 def _grau(text=""):
     t = QLabel(text)
-    t.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+    t.setObjectName("nebentext")
     t.setWordWrap(True)
     return t
 
@@ -1341,19 +1342,24 @@ class KundenBereich(QWidget):
         self.tabelle = tabelle
         self.stumm = stumm
         self.t = tabelle.t
-        lay = QHBoxLayout(self)
+        lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 6, 6, 6)
-        teiler = QSplitter(Qt.Horizontal)
-        self.nav = QListWidget()
+        # UI-Masterplan P5: statt der Liste links eine Zeile oben mit den drei Ansichten als Knöpfe;
+        # Bearbeiten, Ansprechpartner, Angebote … sind Reiter im Kundenprofil und stehen im Menü Kunden.
+        # nav bleibt unsichtbar für Aufrufe von außen (Befehlspalette, Menü, Tests).
+        self.nav = QListWidget(self)
         self.nav.setObjectName("kunden_navigation")
-        self.nav.setMaximumWidth(240)
-        self.nav.setMinimumWidth(170)
+        self.nav.hide()
         for schl, text, sym in BEREICHE:
             it = QListWidgetItem(_symbol(sym), text)
             it.setData(Qt.UserRole, schl)
             self.nav.addItem(it)
         self.nav.itemClicked.connect(lambda it: self.aktion(it.data(Qt.UserRole)))
-        teiler.addWidget(self.nav)
+        kopf = QHBoxLayout()
+        self.ansicht_wahl = bausteine.statusfilter(
+            [(k, t) for k, t, _ in BEREICHE if k in ANSICHTEN], bei_wahl=self.aktion)
+        kopf.addWidget(self.ansicht_wahl, 1)
+        lay.addLayout(kopf)
         self.stapel = QStackedWidget()
         self.uebersicht = Uebersicht(self)
         self.uebersicht.oeffnen.connect(lambda nr: self.oeffnen(nr))
@@ -1362,11 +1368,9 @@ class KundenBereich(QWidget):
         self.profil = Profil(self)
         for w in (self.uebersicht, self.profil, self.archiv, self.tabelle):
             self.stapel.addWidget(w)
-        teiler.addWidget(self.stapel)
-        teiler.setStretchFactor(1, 1)
-        teiler.setSizes([190, 1100])
-        lay.addWidget(teiler)
+        lay.addWidget(self.stapel, 1)
         self.nav.setCurrentRow(0)
+        self.ansicht_wahl.waehlen("uebersicht")
 
     # Verträglichkeit mit dem früheren Reiter (Tests, Befehlspalette, kunde_zeigen)
     @property
@@ -1413,14 +1417,15 @@ class KundenBereich(QWidget):
                 self.nav.blockSignals(True)
                 self.nav.setCurrentRow(i)
                 self.nav.blockSignals(False)
+        if getattr(self, "ansicht_wahl", None) is not None:
+            self.ansicht_wahl.waehlen(schl if schl in ANSICHTEN else "")
 
     def zeigen(self, seite):
         """uebersicht | archiv | tabelle | profil"""
         w = {"uebersicht": self.uebersicht, "archiv": self.archiv, "tabelle": self.tabelle,
              "profil": self.profil}[seite]
         self.stapel.setCurrentWidget(w)
-        if seite != "profil":
-            self._nav(seite)
+        self._nav(seite)
         if self.f is not None and self.f.reiter.currentWidget() is not self:
             self.f.reiter.setCurrentWidget(self)
         w.neu_laden()
