@@ -13119,7 +13119,12 @@ def kapitel_nachkalkulation(i):
             "Laufzeit je Teil. <b>Zusatzkosten</b> = <b>Gewinde und Zusatzarbeiten Ist</b>, <b>Zukaufteile Ist</b>, "
             "<b>Sonstige Kosten Ist</b>, Fracht, Ausschuss, <b>Erlös laut Rechnung</b> und <b>Bemerkung</b>. Grau "
             "steht im leeren Feld das Soll."),
-        (4, "Übersicht: Vergleich je Kostenart, Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter "
+        (4, "Übersicht: Vergleich je Kostenart, Menge und Betrag Soll und Ist, Abweichung in € und % mit ▲ (mehr) "
+            "bzw. ▼ (weniger); ab 10 % Abweichung grün (besser) oder rot (schlechter als kalkuliert). Nicht erfasste "
+            "Ist-Werte stehen grau und kursiv (zählen wie kalkuliert), die Spalte <b>Erfasst / Quelle</b> sagt, "
+            "woher ein Wert kommt (eingetragen, Rückmeldung, Bestellung, Laufzeit je Teil, Reklamationen). Unter der "
+            "Tabelle die drei größten Abweichungen; Doppelklick auf eine Zeile öffnet den Unterreiter zum Eintragen. "
+            "Darunter "
             "Einzelkosten, Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 "
             "die angebotene Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne "
             "Versand der Verkaufspreis der Kalkulation."),
@@ -13139,7 +13144,7 @@ def kapitel_nachkalkulation(i):
             "Zahl, wird das Feld rot und die Eingabe bleibt zum Korrigieren stehen; gespeichert wird dann nichts. "
             "Im Unterreiter <i>Zusatzkosten</i> stehen die Felder in den Karten Kosten, Ausschuss und Erlös; die "
             "Reklamationskosten kommen automatisch aus den Reklamationen und werden dort nur angezeigt.",
-            "Leere Felder zählen wie kalkuliert; die Spalte <i>Ist erfasst</i> "
+            "Leere Felder zählen wie kalkuliert; die Spalte <i>Erfasst / Quelle</i> "
             "zeigt, welche Werte wirklich eingetragen sind. Schneller geht es mit <b>Rest wie geplant</b>: zuerst die "
             "Abweichungen eintragen (z. B. eine Stange mehr), dann den Knopf drücken; alle übrigen Werte gelten als "
             "erfasst wie kalkuliert (Meterpreis bleibt kalkuliert, Sonstige Kosten 0, Erlös = Verkaufspreis).",

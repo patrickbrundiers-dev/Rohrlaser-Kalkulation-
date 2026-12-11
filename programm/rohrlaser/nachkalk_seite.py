@@ -16,7 +16,12 @@ from .stammdaten import zahl_als_text, zahl_aus_text
 VERGLEICH_SPALTEN = [("Kostenart", "text", None, 230), ("Einheit", "einheit", None, 60),
                      ("Menge Soll", "soll_menge", 2, 85), ("Menge Ist", "ist_menge", 2, 85),
                      ("Soll [€]", "soll", 2, 90), ("Ist [€]", "ist", 2, 90), ("Abweichung [€]", "abweichung", 2, 95),
-                     ("Abweichung [%]", "prozent", 1, 90), ("Ist erfasst", "erfasst", None, 70)]
+                     ("Abweichung [%]", "prozent", 1, 90), ("Erfasst / Quelle", "quelle", None, 150)]
+SUMMEN = ("Einzelkosten", "Erlös", "Deckungsbeitrag (Erlös − Einzelkosten)")   # die drei Zeilen unter den Kostenarten
+MEHR_IST_GUT = SUMMEN[1:]               # Erlös und Deckungsbeitrag: mehr Ist ist besser (Farbe umgekehrt)
+# Doppelklick auf eine Zeile des Vergleichs öffnet den Unterreiter, in dem ihr Ist eingetragen wird
+ZEILE_BEREICH = {"Material": "Material", "Laserzeit": "Fertigung", "Rüsten + Stangenwechsel": "Fertigung",
+                 "Erlös": "Zusatzkosten"}
 GRUPPEN_TITEL = ("Profil-ID", "Werkstoff-ID", "Stangenlänge [mm]", "Stangen Soll", "Stangen Ist",
                  "EK-Meterpreis Soll [€/m]", "EK-Meterpreis Ist [€/m]")
 TEILE_TITEL = ("Pos.", "Soll [s/Teil]", "Ist [s/Teil]", "Profil-ID", "Schneiddaten")
@@ -83,14 +88,101 @@ def _zeile(*knoepfe):
     return w
 
 
+def _pfeil(w):
+    """Betrag mit Richtung, damit sie nicht nur an der Farbe hängt: ▲ +1,00 / ▼ -1,00 / 0,00."""
+    if abs(w) < 0.005:
+        return _z(0.0)
+    return ("▲ +" if w > 0 else "▼ -") + _z(abs(w))
+
+
 def _z(w, stellen=2):
     return zahl_als_text(w, stellen) if isinstance(w, (int, float)) and not isinstance(w, bool) else ""
+
+
+_VERGLEICH_KLASSE = []
+
+
+def VergleichListe(spalten, seite):
+    """Vergleichstabelle (UI 2.0 Phase D). Die Klasse entsteht beim ersten Aufruf, weil Liste in angebot_fenster
+    steht und angebot_fenster dieses Modul importiert."""
+    if not _VERGLEICH_KLASSE:
+        _VERGLEICH_KLASSE.append(_vergleich_klasse())
+    return _VERGLEICH_KLASSE[0](spalten, seite)
+
+
+def _vergleich_klasse():
+    from .angebot_fenster import Liste
+
+    class VergleichListe(Liste):
+        """Vergleichstabelle (UI 2.0 Phase D): dieselben Zeilen wie nachkalkulation.vergleich, nur anders dargestellt –
+        Ist nicht erfasster Zeilen grau kursiv („wie kalkuliert“), Abweichung ab der bestehenden Grenze
+        (nk.ABWEICHUNG_GRENZE) farbig mit ▲/▼, Summenzeilen fett, Spalte „Erfasst / Quelle“."""
+
+        IST = ("ist_menge", "ist")
+
+        def __init__(self, spalten, seite):
+            super().__init__(spalten)
+            self.seite = seite
+            self.kosten = []
+
+        def wert(self, r, c):
+            if self.spalten[c][1] == "quelle":
+                return self.seite.quelle(self.zeilen[r], self.kosten)
+            return super().wert(r, c)
+
+        def _urteil(self, z):
+            if z["erfasst"] != "ja" and z["text"] not in SUMMEN:
+                return None
+            b = nk.bewertung(z["soll"], z["ist"])
+            if b is None:
+                return None
+            gut = (b == "hoch") == (z["text"] in MEHR_IST_GUT)
+            return "gut" if gut else "schlecht"
+
+        def text(self, r, c, w=None, anzeige=True):
+            z = self.zeilen[r]
+            if self.spalten[c][1] == "abweichung" and anzeige and abs(z["abweichung"]) >= 0.005:
+                return ("▲ +" if z["abweichung"] > 0 else "▼ -") + super().text(r, c, abs(z["abweichung"]), anzeige)
+            return super().text(r, c, w, anzeige)
+
+        def data(self, index, rolle=Qt.ItemDataRole.DisplayRole):
+            if not index.isValid():
+                return None
+            z = self.zeilen[index.row()]
+            schl = self.spalten[index.column()][1]
+            summe = z["text"] in SUMMEN
+            if rolle == Qt.ItemDataRole.FontRole and (summe or (schl in self.IST and z["erfasst"] != "ja")):
+                from PySide6.QtGui import QFont
+                f = QFont()
+                f.setBold(summe)
+                f.setItalic(not summe)
+                return f
+            if rolle == Qt.ItemDataRole.ForegroundRole:
+                if schl in self.IST and z["erfasst"] != "ja" and not summe:
+                    return QBrush(stil.farbe("#6B7280"))
+                u = self._urteil(z) if schl in ("abweichung", "prozent") else None
+                if u:
+                    return QBrush(stil.farbe(GRUEN if u == "gut" else ROT))
+            if rolle == Qt.ItemDataRole.BackgroundRole:
+                u = self._urteil(z) if schl in ("abweichung", "prozent") else None
+                if u:
+                    return QBrush(stil.farbe(GRUEN_FLAECHE if u == "gut" else ROT_FLAECHE))
+                if summe:
+                    return QBrush(stil.farbe("#F2F4F7"))
+            if rolle == Qt.ItemDataRole.ToolTipRole and schl in self.IST and z["erfasst"] != "ja" and not summe:
+                return "Nicht erfasst: zählt wie kalkuliert (Soll)"
+            if rolle == Qt.ItemDataRole.ToolTipRole and schl in ("abweichung", "prozent") and self._urteil(z):
+                return (f"Ist weicht um mindestens {nk.ABWEICHUNG_GRENZE:.0%} vom Soll ab: "
+                        + ("besser" if self._urteil(z) == "gut" else "schlechter") + " als kalkuliert").replace("%", " %")
+            return super().data(index, rolle)
+
+    return VergleichListe
 
 
 class NachkalkulationSeite(QWidget):
     def __init__(self, seite):
         super().__init__()
-        from .angebot_fenster import Liste, _breiten, _tabelle
+        from .angebot_fenster import _breiten, _tabelle
         self.s = seite
         self._laden = False
         self.ist = {}
@@ -192,7 +284,7 @@ class NachkalkulationSeite(QWidget):
         self.weitere.aktionen["loeschen"].setToolTip("Alle Ist-Werte dieses Angebots löschen (mit Rückgängig)")
 
         # Vergleich
-        self.vergleich = Liste(VERGLEICH_SPALTEN)
+        self.vergleich = VergleichListe(VERGLEICH_SPALTEN, self)
         ansicht = self.vergleich_ansicht = _tabelle(self.vergleich, sortieren=False)
         _breiten(ansicht, VERGLEICH_SPALTEN)
         self.ergebnis = QLabel()
@@ -234,6 +326,12 @@ class NachkalkulationSeite(QWidget):
                                           "Einzelkosten ohne Zuschläge und Gewinn; leere Ist-Werte zählen wie kalkuliert."))
         ul.addWidget(ansicht, 1)
         ul.addWidget(self.ergebnis)
+        self.treiber = QLabel()          # größte Abweichungen (nur erfasste Kostenarten)
+        self.treiber.setObjectName("nebentext")
+        self.treiber.setWordWrap(True)
+        ul.addWidget(self.treiber)
+        ansicht.doubleClicked.connect(self._zeile_oeffnen)
+        ansicht.setToolTip("Doppelklick öffnet den Bereich, in dem das Ist eingetragen wird")
         mat = QWidget()
         ml = QVBoxLayout(mat)
         ml.setContentsMargins(0, 6, 0, 0)
@@ -396,10 +494,51 @@ class NachkalkulationSeite(QWidget):
         self._platzhalter(v)
         self._laden = False
 
+    def quelle(self, z, alle=None):
+        """Text der Spalte „Erfasst / Quelle“ für eine Zeile des Vergleichs (nur Anzeige)."""
+        ist = self.ist
+        if z["text"] == SUMMEN[0] and alle is not None:
+            n = sum(x["erfasst"] == "ja" for x in alle)
+            return f"{n} von {len(alle)} erfasst"
+        if z["text"] == SUMMEN[2]:
+            return "" if z["erfasst"] == "ja" else "vorläufig"
+        if z["erfasst"] != "ja":
+            return "nicht erfasst (wie kalk.)"
+        if z["text"] == SUMMEN[1]:
+            return "laut Rechnung"
+        if z.get("feld") == "reklamation":
+            return "aus Reklamationen"
+        if z.get("bg_id") is not None:
+            return "Rückmeldung" if nr.aus_rueckmeldung(ist, z.get("bg_feld"), bg_id=z["bg_id"]) else "eingetragen"
+        if z["text"] == "Material":
+            mp = ist.get("meterpreis") or {}
+            return "eingetragen, Preis aus Bestellung" if any(
+                nr.aus_rueckmeldung(ist, "meterpreis", bg_id=g) for g in mp) else "eingetragen"
+        feld = {"Laserzeit": "laser_h", "Rüsten + Stangenwechsel": "ruest_min"}.get(z["text"], z.get("feld"))
+        if feld == "laser_h" and ist.get("laser_h") is None:
+            return "aus Laufzeit je Teil"
+        return "Rückmeldung" if feld and nr.aus_rueckmeldung(ist, feld) else "eingetragen"
+
+    def _zeile_oeffnen(self, index):
+        z = self.vergleich.zeilen[index.row()] if index.isValid() else None
+        if not z:
+            return None
+        ziel = (BEREICH_BG if z.get("bg_id") is not None else ZEILE_BEREICH.get(z["text"])
+                or ("Zusatzkosten" if z.get("feld") else None))
+        if ziel:
+            self.bereich(ziel)
+        return ziel
+
     def _rechnen(self):
         s = self.s
         v = nk.vergleich(s.kopf, s.positionen, s.ergebnis, s.k, s.tabellen, s.einst, self.ist, kalk=s._rechnung())
+        self.vergleich.kosten = v["zeilen"]
         self.vergleich.setzen(v["zeilen"] + [v["summe"], v["erloes"], v["db"]])
+        groesste = sorted((z for z in v["zeilen"] if z["erfasst"] == "ja" and abs(z["abweichung"]) >= 0.005),
+                          key=lambda z: -abs(z["abweichung"]))[:3]
+        self.treiber.setText("Größte Abweichungen: " + " · ".join(
+            f"{z['text']} {'▲ +' if z['abweichung'] > 0 else '▼ '}{_z(z['abweichung'])} €" for z in groesste)
+            if groesste else "Noch keine Abweichung erfasst.")
         db = v["db"]
         farbe = "#1E6B34" if db["abweichung"] >= 0 else "#B42318"
         self.ergebnis.setText(
@@ -413,7 +552,7 @@ class NachkalkulationSeite(QWidget):
         bausteine.chip_setzen(self.erfasst_chip, f"{n} von {len(v['zeilen'])} Kostenarten erfasst",
                               "ok" if n == len(v["zeilen"]) else "neutral")
         angebot_ui.leiste_setzen(self.leiste, dict(
-            db_soll=f"{_z(db['soll'])} €", db_ist=f"{_z(db['ist'])} €", abweichung=f"{_z(db['abweichung'])} €",
+            db_soll=f"{_z(db['soll'])} €", db_ist=f"{_z(db['ist'])} €", abweichung=_pfeil(db["abweichung"]) + " €",
             einzel_soll=f"{_z(v['summe']['soll'])} €", einzel_ist=f"{_z(v['summe']['ist'])} €",
             herstell=f"{_z(v['herstell'])} €"))
         return v
@@ -808,7 +947,9 @@ class AuswertungDialog(QDialog):
         self.tabelle.setHorizontalHeaderLabels([t for t, _, _ in AUSWERTUNG_SPALTEN])
         self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.tabelle.verticalHeader().setVisible(False)
+        angebot_ui.tabelle(self.tabelle)         # wie die Tabellen im Angebot (UI 2.0 Phase D)
         self.info = QLabel()
+        self.info.setObjectName("nebentext")
         self.info.setWordWrap(True)
         lay = QVBoxLayout(self)
         lay.addLayout(oben)
@@ -832,7 +973,7 @@ class AuswertungDialog(QDialog):
                 if name == "prozent":
                     b = nk.bewertung(z["soll"], z["ist"])
                     if b:
-                        it.setBackground(QBrush(ROT_FLAECHE if b == "hoch" else GRUEN_FLAECHE))
+                        it.setBackground(QBrush(stil.farbe(ROT_FLAECHE if b == "hoch" else GRUEN_FLAECHE)))
                 self.tabelle.setItem(r, c, it)
         self.tabelle.resizeColumnsToContents()
         a = e["ausschuss"]

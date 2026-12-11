@@ -142,6 +142,43 @@ assert not any(n.bg_tabelle.isColumnHidden(c) for c in range(len(ns.BG_SPALTEN))
 n.bg_details.setChecked(False)
 assert ns.TEILE_TITEL[ns.TEIL_IST].startswith("Ist") and ns.TEILE_TITEL[ns.TEIL_IST - 1].startswith("Soll")
 ok(f"C3 Baugruppen-Details ({len(ns.BG_SPALTEN) - ns.BG_DETAIL_AB} Spalten) nur auf Wunsch, Laufzeit je Teil Soll vor Ist")
+
+# ------------------------------------------------------------------ D1 Vergleich: Quelle, grau, Pfeile, Farben, Sprung
+from PySide6.QtCore import Qt  # noqa: E402
+
+s2 = f.angebot_oeffnen(beispiel_angebot.anlegen(db))
+assert s2.optimieren()
+m = s2.nachkalk
+v0 = nk.vergleich(s2.kopf, s2.positionen, s2.ergebnis, s2.k, s2.tabellen, s2.einst, {}, kalk=s2._rechnung())
+laser_soll = next(z for z in v0["zeilen"] if z["text"] == "Laserzeit")["soll_menge"]
+m.setzen({"laser_h": round(laser_soll * 1.5, 4), "fracht": 50.0})
+lst = m.vergleich
+zeile = {z["text"]: r for r, z in enumerate(lst.zeilen)}
+spalte = {sp[1]: c for c, sp in enumerate(lst.spalten)}
+
+
+def zelle(text, schl, rolle=Qt.DisplayRole):
+    return lst.data(lst.index(zeile[text], spalte[schl]), rolle)
+
+
+assert zelle("Laserzeit", "quelle") == "eingetragen" and zelle("Material", "quelle") == "nicht erfasst (wie kalk.)"
+assert zelle("Einzelkosten", "quelle").startswith("2 von ") and zelle("Deckungsbeitrag (Erlös − Einzelkosten)", "quelle") == "vorläufig"
+assert zelle("Laserzeit", "abweichung").startswith("▲ +") and zelle("Laserzeit", "abweichung", Qt.ForegroundRole) is not None
+assert zelle("Material", "ist", Qt.FontRole).italic() and zelle("Einzelkosten", "text", Qt.FontRole).bold()
+assert zelle("Fracht", "abweichung", Qt.BackgroundRole) is None, "Soll 0: keine Farbe (keine neue Schwelle)"
+assert zelle("Deckungsbeitrag (Erlös − Einzelkosten)", "abweichung").startswith("▼ -")
+assert m.leiste.werte["abweichung"].text().startswith("▼ -")
+assert m.treiber.text().startswith("Größte Abweichungen: ") and "Laserzeit" in m.treiber.text()
+assert m._zeile_oeffnen(lst.index(zeile["Laserzeit"], 0)) == "Fertigung" and m.bereiche.tabText(m.bereiche.currentIndex()) == "Fertigung"
+assert m._zeile_oeffnen(lst.index(zeile["Fracht"], 0)) == "Zusatzkosten"
+# Zahlen der Tabelle unverändert: Soll/Ist/Abweichung als Wert = nachkalkulation.vergleich
+v1 = nk.vergleich(s2.kopf, s2.positionen, s2.ergebnis, s2.k, s2.tabellen, s2.einst, m.ist, kalk=s2._rechnung())
+assert lst.zeilen == v1["zeilen"] + [v1["summe"], v1["erloes"], v1["db"]]
+ok("D1 Vergleich: Quelle, nicht erfasst grau kursiv, ▲/▼ mit Farbe ab 10 %, Summen fett, größte Abweichungen, Sprung")
+
+d = m.auswertung(dialog=lambda d: None)
+assert d.tabelle.property("angebot_einheitlich") and d.info.objectName() == "nebentext"
+ok("D2 Auswertungsdialog im Designsystem")
 print("test_nachkalk_ui_2_0 OK", flush=True)
 sys.stdout.flush()
 os._exit(0)
