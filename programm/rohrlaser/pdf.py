@@ -1684,7 +1684,7 @@ def _stundensatz_abschnitt(kopf, summen, einst, maschine):
     zb = kopf.get("zeitbasis") if isinstance(kopf.get("zeitbasis"), dict) else {}
     if (zb.get("maschine") or {}).get("satz_art") != "ermittelt" and (maschine or {}).get("satz_art") != "ermittelt":
         return []
-    gespeichert = (zb.get("maschine") or {}).get("rechenweg")       # seit 0.9.697 im Snapshot (rechnen.zeitbasis_aus)
+    gespeichert = (zb.get("maschine") or {}).get("rechenweg")       # seit 0.9.698 im Snapshot (rechnen.zeitbasis_aus)
     if isinstance(gespeichert, dict) and gespeichert.get("posten"):
         zeilen, h, satz = [tuple(z) for z in gespeichert["posten"]], gespeichert.get("stunden"), \
             gespeichert.get("satz")

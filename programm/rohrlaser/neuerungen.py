@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.697", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
+    ["0.9.698", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
                 "mehr</b>: es bleibt beim Entwurf, eine Hinweisleiste bietet <i>Als verschickt markieren</i> (Post, "
                 "ERP); verschickt ist das Angebot außerdem nach bestätigter E-Mail und nach Fertigstellen, ältere "
                 "Angaben bleiben [[angebote]]. <b>Angebots-PDF</b>: keine halb leere erste Seite mehr, Folgeseiten "
@@ -36,6 +36,13 @@ NEUERUNGEN = [
                 "Einzelteile und Platzhalter, Firmenfuß vollständig [[ausgabe]]. Preise und Kalkulation unverändert.",
      "Angebots-PDF setzt nicht mehr Verschickt; Schutzprüfung aller Kunden-PDFs; Kalkulations-PDF INTERN mit "
      "Stand und Hinweisen; Akte-Kundenteil wie das Angebot."],
+    ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
+                "warnte die Prüfung jede Bohrung unter 1,0 × Wand und jeden Steg unter 1,5 × Wand, obwohl die "
+                "Maschine laut Stammdaten ab 0,7 × Wand sauber schneidet. Jetzt gilt die Grenze der Maschine "
+                "(<i>Fertigbarkeit: kleinstes Loch</i> bzw. <i>schmalster Steg</i>, Vorgabe 0,7 × Wand): darunter "
+                "bleibt die Warnung, darüber bis 1,0 bzw. 1,5 × Wand kommt nur ein Hinweis „knapp“. Preise ändern "
+                "sich nicht. Alte Wirkung: bei der Maschine 1,0 bzw. 1,5 eintragen [[pruefregeln]]",
+     "Fertigungsprüfung: Loch/Steg über der Maschinengrenze nur Hinweis"],
     ["0.9.696", "<b>STEP-Import: Vieleckrohre benannt, Prüfsammlung</b> (Algorithmus 2.0, Paket 1): Sechs- und "
                 "Achtkantrohre bleiben Sonderprofil, der Hinweis nennt jetzt Seitenzahl, Schlüsselweite und Wand "
                 "statt nur „Profil nicht erkannt“; Schneidweg und Konturen wie STEP. Neue Prüfteile (Vieleckrohr, "

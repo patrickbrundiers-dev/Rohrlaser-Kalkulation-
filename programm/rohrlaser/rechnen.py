@@ -18,7 +18,7 @@ import threading
 
 from .stammdaten import (GAS_VORGABEN, GASE, LUFT, NUR_FASER, TEUERUNG_ARTEN, TEUERUNG_PROZENT, co2_maschine, OHNE_NAHT, ROH, ROHRARTEN, SATZ_MASCHINE, SCHRITT_SATZ, SCHRITTE_FEST, ZEITARTEN, ZEITEINHEITEN, ZUSATZ_EINHEIT, flaeche_berechnet,
                          flaeche_wirksam, huellkreis, wand_schneiden)
-from . import optimierung as opt
+from . import fertigungsregeln, optimierung as opt
 from . import dauermerker, diagnose, einstechen, kalk_mehr, rechenmerker, zusatz_mehr
 from .angebot import KUNDENMATERIAL, aktiv as position_aktiv, ist_alternative, ist_baugruppe, ist_muster, \
     ist_zukaufteil, kein_laserteil
@@ -3481,7 +3481,7 @@ def zahl(w, stellen=2):
 KONTUR_TOL = 0.5     # mm, STEP-Teilwerte sind je auf 0,1 mm gerundet
 KONTUR_GRENZEN = (10.0, 50.0)       # Vorgabe klein bis / mittel bis [mm], wenn die Maschine keine Werte hat
 KONTUR_FAKTOREN = (3.0, 8.0)        # Vorgabe klein bis / mittel bis [× Wandstärke] (Patrick 21.10.2026, B1a/B2a)
-KONTUR_MIN_WAND = 0.7               # Kontur ab 0,7 × Wandstärke meist schneidbar, darunter prüfen (Patrick 21.10.2026)
+KONTUR_MIN_WAND = fertigungsregeln.LOCH_MIN   # Kontur ab 0,7 × Wand meist schneidbar, darunter prüfen (21.10.2026)
 MARKIERLOCH = 0.5                   # Markierloch Ø0,5 (Fließlochbohrung): gewollt kleiner als die Wand, keine Warnung
 KONTUR_ZU_KLEIN = "Kontur kleiner als 0,7 × Wandstärke, Schneidbarkeit prüfen (ggf. nur gravieren und aufbohren)"
 KLASSEN_FELDER = ("klein_n", "klein_mm", "mittel_n", "mittel_mm", "gross_n", "gross_mm")
