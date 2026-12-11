@@ -290,4 +290,76 @@ d5.gespiegelt.setChecked(True)
 d5._ok()
 assert d5.ergebnis["gespiegelt"] is True
 ok("Stückliste als PDF (mit 3D-Bild) und „gespiegelt dazu“ im Ergebnis")
+# ------------------------------------------------------------------ einfache Bedienung (Patrick 11.12.2026)
+from PySide6.QtWidgets import QDialog  # noqa: E402
+
+d6 = KonstruktionDialog(None, P5, ["S235"], profil_id="RD 40x3", werkstoff="S235", name="PX5")
+d6.resize(1200, 760)
+d6.show()
+app.processEvents()
+assert "Vorlage wählen" in d6.hinweis.text() and d6.anh_k.isEnabled()
+
+
+def anh(richtung, laenge, mass=0):
+    def f(dlg):
+        dlg.richtung[richtung].setChecked(True)
+        dlg.laenge.setValue(laenge)
+        dlg.mass.setCurrentIndex(mass)
+        return QDialog.Accepted
+    return d6.anhaengen_dialog(f)
+
+
+for r, lg in (("rechts", 725), ("hoch", 700), ("links", 725), ("runter", 700)):
+    anh(r, lg)
+assert len(d6.k["knoten"]) == 4 and d6.rechnung["status"] == kp.GRUEN, d6.rechnung["befunde"]
+assert sorted(x["laenge"] for x in d6.rechnung["elemente"].values()) == [700.0, 700.0, 725.0, 725.0]
+assert d6._pos == 4                                                        # je Rohr ein Rückgängig-Schritt
+d6.t_el.item(2, 7).setText("60")                                           # Überstand: Ecke wird Stoß
+d6.t_el.item(3, 8).setText("60")
+art = {v["knoten"]: (v["art"], v.get("durchlauf")) for v in d6.k["verbindungen"]}
+assert art["K3"] == ("stumpf", "E3") and art["K1"] == ("stumpf", "E4"), art
+d6.waehlen({("e", "E2")})
+
+
+def punkt(abstand, ab):
+    def f(dlg):
+        dlg.abstand.setValue(abstand)
+        dlg.ab.setCurrentIndex(ab)
+        return QDialog.Accepted
+    return d6.punkt_dialog(f)
+
+
+assert punkt(490, 1) == "K5" and d6.auswahl == {("k", "K5")}
+anh("rechts", 41, 2)
+d6.waehlen({("e", "E1")})
+punkt(540, 0)
+anh("runter", 41, 2)
+r6 = d6.rechnung
+vorlage = ko.berechnen(kv.demo_px5("RD 40x3", d=40.0), P5)
+assert sorted(x["laenge"] for x in r6["elemente"].values()) == sorted(x["laenge"] for x in vorlage["elemente"].values())
+assert r6["status"] == kp.GELB and not d6.fugen_pruefen()
+d6.waehlen(set())
+assert not d6.anhaengen_dialog(lambda dlg: QDialog.Accepted) and "Ecke" in d6.status.text()   # nichts gewählt
+ok("Einfach: Rahmen mit „Rohr anhängen …“ (725 rechts, 700 hoch …, Maß außen) schließt sich, Überstand stellt die "
+   "Ecke auf Stoß, Punkt auf dem Rohr + Stutzen ab Rohrkante = gleiche Rohre wie die PX5-Vorlage")
+
+gesehen = {}
+
+
+def galerie(dlg):
+    gesehen["n"] = dlg.liste.count()
+    gesehen["text"] = dlg.liste.item(9).text()
+    dlg.liste.setCurrentRow(9)
+    return QDialog.Accepted
+
+
+assert d6.vorlagen_galerie(galerie) == 9 and gesehen["n"] == len(VORLAGEN)
+assert "Länge außen 1400" in gesehen["text"] and len(d6.k["elemente"]) == 16 and d6.reiter.currentIndex() == 2
+bedeutung = {d6.t_par.item(i, 0).text(): d6.t_par.item(i, 2).text() for i in range(d6.t_par.rowCount())}
+assert bedeutung["A"] == "Abstand mittlere Ebene über der unteren" and bedeutung["H"] == "Höhe außen", bedeutung
+assert "Fertig gerechnet" in d6.hinweis.text() or "Gelb" in d6.hinweis.text(), d6.hinweis.text()
+d6.waehlen({("k", "VL0")})
+assert "Rohr anhängen" in d6.hinweis.text()
+ok("Einfach: Vorlagen als Bildkacheln mit Maßen im Klartext, Parameter mit Bedeutung, Hinweiszeile „Nächster Schritt“")
+
 print("Konstruktions-Editor: alle Tests bestanden.")

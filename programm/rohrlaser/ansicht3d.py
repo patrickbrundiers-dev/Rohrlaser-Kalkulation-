@@ -391,6 +391,9 @@ TASTEN_BLICK = {Qt.Key_1: "Vorn", Qt.Key_2: "Hinten", Qt.Key_3: "Oben", Qt.Key_4
 NICK_MAX = math.pi / 2  # Blick genau von oben/unten (19.11.2026: die Lage ist eine Matrix, nichts bleibt unbestimmt)
 
 
+LEER_TEXT = "Keine 3D-Daten.\nDie 3D-Ansicht gibt es für Teile, die per STEP-Import übernommen wurden."
+
+
 def blick_auf(normale):
     """(gier, nick), damit die Modellrichtung normale zum Betrachter zeigt (_drehung dreht sie auf +z)."""
     nx, ny, nz = normale
@@ -2968,8 +2971,7 @@ class Ansicht3D(QWidget):
             return
         if self.modell is None:
             p.setPen(stil.farbe("#7F7F7F"))
-            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap,
-                       "Keine 3D-Daten.\nDie 3D-Ansicht gibt es für Teile, die per STEP-Import übernommen wurden.")
+            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, getattr(self, "leer_text", LEER_TEXT))
             return
         grob = self._eilig or self._maus is not None
         modell = self.grob_modell() if grob else self.modell
@@ -3002,8 +3004,7 @@ class Ansicht3D(QWidget):
         """Titel, Legende der Flächenarten und Bedienhinweis über dem Bild (QPainter und OpenGL)."""
         if self.modell is None:
             p.setPen(stil.farbe("#7F7F7F"))
-            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap,
-                       "Keine 3D-Daten.\nDie 3D-Ansicht gibt es für Teile, die per STEP-Import übernommen wurden.")
+            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, getattr(self, "leer_text", LEER_TEXT))
             return
         p.setRenderHint(QPainter.Antialiasing, False)
         y = 8

@@ -338,6 +338,8 @@ def demo_px5(profil_id, b=725.0, h=700.0, ue=60.0, d=40.0, bohrung=12.0, rand=20
     „Spiegeln“ (konstruktion.spiegeln)."""
     k = ko.neu(profil_id)
     k["parameter"] = dict(B=b, H=h, UE=ue, D=d, R=rand, BO=bohrung, ST=st, A1=a1, A2=a2)
+    k["parameter_text"] = dict(UE="Überstand oben rechts und links unten", A1="Stutzen rechts unter der oberen Bohrung",
+                               A2="Stutzen unten neben der linken Bohrung")
     k["vorlage"] = dict(name="px5")
     for i, (x, y) in enumerate((("D/2", "D/2"), ("B-D/2", "D/2"), ("B-D/2", "H-D/2"), ("D/2", "H-D/2")), 1):
         _kn(k, f"K{i}", x, y)
@@ -369,6 +371,7 @@ def demo_kasten(profil_id, l=1400.0, b=900.0, h=800.0, a=250.0, d=40.0):
     from . import konstruktion_verbindung as kvb
     k = ko.neu(profil_id)
     k["parameter"] = dict(L=l, B=b, H=h, A=a, D=d)
+    k["parameter_text"] = dict(A="Abstand mittlere Ebene über der unteren")
     for n, x, z in (("VL", "D/2", "D/2"), ("VR", "L-D/2", "D/2"), ("HL", "D/2", "B-D/2"), ("HR", "L-D/2", "B-D/2")):
         _kn(k, n + "0", x, "D/2", z)
         _kn(k, n + "1", x, "D/2+A", z)
@@ -391,6 +394,8 @@ def demo_triangel(profil_id, l=2000.0, b=1200.0, h=1800.0, q=400.0, d=40.0):
     from . import konstruktion_verbindung as kvb
     k = ko.neu(profil_id)
     k["parameter"] = dict(L=l, B=b, H=h, Q=q, D=d)
+    k["parameter_text"] = dict(L="Länge Oberrohr", B="Fußbreite eines Bocks", H="Höhe bis Oberkante",
+                               Q="Höhe Querstrebe und Unterrohr (Mitte)")
     for s, x1, x2, xm in (("L", "D/2", "D*3/2", "D"), ("R", "L-D/2", "L-D*3/2", "L-D")):
         _kn(k, s + "F1", x1, 0, 0)
         _kn(k, s + "F2", x2, 0, "B")
