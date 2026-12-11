@@ -890,6 +890,11 @@ def kapitel_start(i):
            "Positionen</i>) und die Bedienung davor (z. B. <i>Klick „Optimieren“</i>). Wirkt das Programm langsam, "
            "einfach ein <b>Support-Paket</b> erstellen ([[support_paket]]): es enthält tempo.log und eine "
            "Zusammenfassung tempo.txt mit den häufigsten langsamen Stellen.", kurz=True)
+    i.text("Seit 0.9.692 stehen auch der Abgleich mit dem gemeinsamen Ordner (beim Programmstart, im Takt und von "
+           "Hand: <i>Abgleich: gemeinsamen Stand lesen</i>, <i>… eigenen Stand schreiben</i>, <i>… Listen und "
+           "Angebote neu laden</i>), die Systemprüfung beim Start und das Öffnen des Fensters Zusatzarbeiten als "
+           "Abschnitte im tempo.log. Hängt das Programm dort, zeigt die Zeile <i>läuft: …</i>, welcher Schritt "
+           "gerade dauert.")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "
@@ -4717,7 +4722,11 @@ def kapitel_step(i):
            "einzelne Zylinderfläche ohne Volumen (eigener „Körper“ aus 1 bis 4 Flächen gleicher Achse, bis M60, "
            "höchstens 3 × so lang wie der Durchmesser). Sie "
            "steht grau als <i>Gewindedarstellung Ø8.0 × 13.0 mm … kein Teil</i> in der Liste und wird nicht "
-           "übernommen; bisher stand sie rot als „Flächenmodell nicht geschlossen, nicht messbar“.")
+           "übernommen; bisher stand sie rot als „Flächenmodell nicht geschlossen, nicht messbar“. Seit 0.9.692 "
+           "gilt das auch mit ebenem <b>Gewindegrund</b> quer zur Achse (Sacklochgewinde, so schreibt Creo "
+           "kosmetische Gewinde), und ein Gewinde in der Bohrung eines Rohrs zählt nicht mehr als Verbundkern. "
+           "Die Creo-Meldung <i>Parameter n0.1 (dimensions) not an Entity</i> (Winkeleinheit ohne Folgen für Maße "
+           "und Form) steht nicht mehr an jedem Körper.")
     i.text("Seit 0.9.611 näht das Programm die Flächen einer IGES-Datei <b>je IGES-Ebene</b> (Level): SolidWorks legt "
            "jedes Teil auf eine eigene Ebene. Vorher wurden alle Flächen zusammen genäht, und Teile, die sich berühren "
            "(Rohrrahmen am Gitterrost, Rohrende am Blech), wuchsen zu einem nicht messbaren Körper zusammen. Liegen "
@@ -19130,7 +19139,9 @@ def kapitel_fragen(i):
          "Zugangsschlüssel werden vor dem Schreiben durch *** ersetzt."],
         ["Das Programm <b>schließt sich ohne Meldung</b>", "Ein harter Absturz (z. B. in Qt oder im Grafiktreiber). "
          "Seit 0.9.349 steht dann in <i>Daten/Protokoll/absturz.log</i>, welche Programmstelle zuletzt lief; die Datei "
-         "kommt mit ins <b>Support-Paket …</b> ([[support_paket]]). So schloss sich bis 0.9.348 das Programm beim "
+         "kommt mit ins <b>Support-Paket …</b> ([[support_paket]]). Seit 0.9.692 beginnt jeder Programmlauf dort mit "
+         "einer Zeile <i>--- Lauf ab Datum Uhrzeit, Prozess, Version ---</i>, so lässt sich ein Absturz dem Tag "
+         "zuordnen. So schloss sich bis 0.9.348 das Programm beim "
          "Öffnen einer Schweißbaugruppe (behoben in 0.9.349)."],
         ["<b>Unerwarteter Fehler</b> mit <i>No module named …</i>", "Dem Programmpaket fehlt ein Baustein (so in "
          "0.9.231 beim Etiketten-PDF und beim STEP-Import mit Stutzen-Durchbruch, behoben in 0.9.232). Nach "
