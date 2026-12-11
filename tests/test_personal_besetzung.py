@@ -111,6 +111,9 @@ assert abs(k["helfer_min"] - q["gesamt_min"]) < EPS and abs(k["personen_min"] - 
 assert abs(k["durchlauf_min"] - rechnen.zeit_summen(ohne["zeiten"])["durchlauf_min"] - q["gesamt_min"]) < EPS, \
     "Durchlauf zählt die verstrichene Zeit einmal"
 assert "Personenzeit" in rechnen.zeiten_text(k)
+satz_text = rechnen.schritt_texte(q)[4]                  # Paket E: Satz der Besetzung, Bearbeiten nimmt den Einzelsatz
+assert satz_text.startswith(rechnen.zahl(q["satz"], 2) + " (1 × ") and "Qualitätskontrolle + 1 Helfer × " in satz_text
+assert rechnen.schritt_texte(schritt(ohne, "Qualitätskontrolle"))[4].endswith("(Qualitätskontrolle)")
 ok(f"B3 Angebot: ohne Angaben bitgleich (auch alter Snapshot); Qualitätskontrolle {q['gesamt_min']:.0f} min mit Helfer "
    f"= {q['personen_min']:.0f} Personenminuten, Kosten {q['kosten']:.2f} €")
 

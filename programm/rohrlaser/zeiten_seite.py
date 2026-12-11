@@ -93,7 +93,7 @@ class ZeitenModell(QAbstractTableModel):
             return t
         if rolle == Qt.ItemDataRole.EditRole:
             return {3: _z(z.get("ruest_einzeln") or 0, 1),
-                    4: _z(z["zeit_einheit_s"] or 0, 1), 6: _z(z["satz"])}.get(c, "")
+                    4: _z(z["zeit_einheit_s"] or 0, 1), 6: _z(z.get("satz_person", z["satz"]))}.get(c, "")
         if rolle == Qt.ItemDataRole.TextAlignmentRole and 2 <= c <= 7:
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if rolle == Qt.ItemDataRole.BackgroundRole:
@@ -192,7 +192,11 @@ class ZeitenSeite(QWidget):
         personen = k.get("personen_min", k["personal_min"])
         zeilen = [("Maschinenzeit", rechnen.zeit_text(k["maschine_min"]), False),
                   ("davon Rüsten Maschine", rechnen.zeit_text(k["ruest_maschine_min"]), False),
-                  ("davon mannlos", rechnen.mannlos_text(summen), False),
+                  ("davon mannlos", (rechnen.zeit_text(rechnen.mannlos_minuten(summen))
+                                     + f" ({_z(summen.get('mannlos_satz') or 0)} €/h)")
+                   if rechnen.mannlos_minuten(summen) else "", False),
+                  ("davon Laser beim Bediener", rechnen.zeit_text(60 * summen["mannlos_gebunden_h"])
+                   if rechnen.mannlos_minuten(summen) and summen.get("mannlos_gebunden_h") is not None else "", False),
                   ("Personalzeit", rechnen.zeit_text(k["personal_min"]), False),
                   ("davon parallel zur Maschine", rechnen.zeit_text(k["parallel_min"]), False),
                   ("davon Materialvorbereitung", rechnen.zeit_text(k.get("vorbereitung_min") or 0), False),

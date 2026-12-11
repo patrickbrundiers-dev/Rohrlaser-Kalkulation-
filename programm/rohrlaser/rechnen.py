@@ -6465,6 +6465,9 @@ def schritt_texte(z):
     zeit = ("–" if z["fest"] else "0 s") if z["zeit_einheit_s"] is None else f"{zahl(z['zeit_einheit_s'], 1)} s"
     gesamt = zeit_text(z["gesamt_min"]) if z["gesamt_min"] is not None else "ohne Zeit"
     satz = (zahl(z["satz"], 2) + (f" ({z['satz_id']})" if z["satz_id"] else "")) if z["satz"] is not None else "–"
+    if "personen" in z and z["satz"] is not None:     # Paket B/E: Satz der Besetzung, nicht wie ein Einzelsatz
+        satz = (f"{zahl(z['satz'], 2)} ({z['personen']} × {zahl(z['satz_person'], 2)} {z['satz_id'] or ''}".rstrip()
+                + (f" + {z['helfer']} Helfer × {zahl(z['satz_helfer'], 2)}" if z["helfer"] else "") + ")")
     return menge, ruest, zeit, gesamt, satz
 
 
