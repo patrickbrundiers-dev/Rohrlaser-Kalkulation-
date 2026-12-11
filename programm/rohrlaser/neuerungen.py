@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.701", "<b>Nesting: Wenden auch bei vielen kurzen Teilen, mehr Kennzahlen im Vergleich</b> (Algorithmus "
+                "2.0, Paket 4): Lagen über 40 Teile auf einer Stange, prüfte das Wenden nur vier Grundvarianten. "
+                "Teile mit komplexem Ende (Sattel, 3D, Ausklinkung) blieben so oft mit diesem Ende hinten liegen, "
+                "obwohl Wenden es zum Anschnitt gemacht hätte. Jetzt bekommen diese Teile auch dort den "
+                "Einzelvergleich auf ihrer Stange; die Zahl der Stangen ändert sich dadurch nicht. Der Nesting-Arbeitsplatz zeigt "
+                "je Strategie <i>Gewendet</i> und <i>Komplexes Ende hinten</i> [[nesting_wenden]]",
+     "Nesting: Wenden auch bei über 40 Teilen je Stange, neue Spalten Gewendet und Komplexes Ende hinten"],
     ["0.9.700", "<b>STEP-Import: gleiche Prüfung auf jedem PC</b> (Algorithmus 2.0, Paket 6): Die Kurvenprüfung "
                 "(3D-Kante gegen Flächenkurve) brach nach 2 Sekunden ab, die Erreichbarkeit der Nähte nach 20 bzw. "
                 "60 Sekunden. Auf einem langsamen oder ausgelasteten PC konnte dieselbe STEP so weniger geprüft "

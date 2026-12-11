@@ -447,7 +447,11 @@ ANORDNUNG_MAX = 200000      # Einträge im Zwischenspeicher von anordnen, danach
 # vermeiden (Ende B in Lage komplex kostet Gruppe.komplex_strafe mm), 4. wenig Umlegen (je gewendetes Teil
 # Gruppe.wenden_strafe mm), 5. Material (Belegung), 6. bei Gleichstand die Lage aus der STEP. Gerechnet in Schritten,
 # nie in Zeit: auf jedem Rechner gleich.
-WENDEN_MAX_TEILE = 40       # Einzelvergleich je Teil nur für Stangen bis zu so vielen Teilen
+# Einzelvergleich je Teil für Stangen bis zu so vielen Teilen; darüber (Algorithmus 2.0 Paket 4, 11.12.2026) nur für
+# die Teile, deren Ende B in Lage komplex ist (Abschnittsschnitt, Kriterium 2 vor Material): höchstens so viele
+# Vergleiche wie solche Teile, ohne sie genau wie bisher. Messung docs/system-audit/p4_2026-12-11.
+WENDEN_MAX_TEILE = 40
+WENDEN_KOMPLEX_IMMER = True     # False = wie vor Paket 4 (über WENDEN_MAX_TEILE kein Einzelvergleich), für Vergleiche
 _ZWILLING = {}              # id(Teil) -> (Teil, gewendetes Teil); hält beide fest, damit die id eindeutig bleibt
 ZWILLING_MAX = 500000
 
@@ -536,7 +540,8 @@ def _anordnen_wenden(teile, g):
 def _wenden_suchen(g, teile):
     """Beste Lage je Teil: die Anordnung ohne Wenden, mit gewendeten komplexen Abschnittsschnitten und mit
     ausgeglichenen Paaren; danach für jedes wendbare Teil einzeln, ob Wenden die Bewertung verbessert (Reihenfolge
-    fest, Drehungen neu). Bei Gleichstand bleibt die Lage aus der STEP (frühere Variante gewinnt)."""
+    fest, Drehungen neu; über WENDEN_MAX_TEILE Teilen nur Teile mit komplexem Ende B). Bei Gleichstand bleibt die
+    Lage aus der STEP (frühere Variante gewinnt)."""
     komplex = [gewendet_teil(t) if kann_wenden(t) and t.b_komplex and not t.a_komplex else t for t in teile]
     varianten = [teile, komplex, _ausgleichen(teile), _ausgleichen(komplex)]
     beste, gesehen = None, set()
@@ -550,10 +555,11 @@ def _wenden_suchen(g, teile):
         if beste is None or w < beste[0]:
             beste = (w, f)
     wert, folge = beste
-    if len(folge) <= WENDEN_MAX_TEILE:
+    alle = len(folge) <= WENDEN_MAX_TEILE
+    if alle or (WENDEN_KOMPLEX_IMMER and any(t.b_komplex and kann_wenden(t) for t, _ in folge)):
         for i in range(len(folge)):
             t = folge[i][0]
-            if not kann_wenden(t):
+            if not kann_wenden(t) or not (alle or t.b_komplex):
                 continue
             neu = [x for x, _ in folge]
             neu[i] = gewendet_teil(t)
