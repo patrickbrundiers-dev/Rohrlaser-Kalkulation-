@@ -21,6 +21,47 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.702", "<b>Staffeln: kein doppeltes Rechnen, Abschlussprüfung</b> (Staffelberechnung 2.0, Paket F): Wenn die Staffeln schon im Hintergrund gerechnet werden und gleichzeitig ein aktueller Stand gebraucht wird (z. B. für das Angebots-PDF), wartet das Programm jetzt auf diesen Lauf, statt dieselben Stufen ein zweites Mal zu rechnen. Ein Dauerlauf mit 500 Änderungen hat bestätigt, dass die Ergebnisse gleich bleiben. Gesamt (Pakete B-F): Anzeige bei 100 Stufen 1,3 s → 0,1 s, Rechnen 5,1 s → 3,9 s, Preise bitgleich.",
+     "Staffeln: kein doppeltes Rechnen, schneller bei vielen Stufen"],
+    ["0.9.701", "<b>Staffeln: zusätzliche Prüfungen der Preisschicht</b> (Staffelberechnung 2.0, Paket E): Neue automatische Prüfungen für Nebenkosten, Mindestpreis, Mindestmarge, gestaffelten Gewinn und Centrundung in den Staffeln. Am Programm und an den Preisen ändert sich nichts.",
+     "Staffeln: zusätzliche Prüfungen der Preisschicht (keine Änderung)"],
+    ["0.9.700", "<b>Staffeln: Stufenfenster aufgeräumt</b> (Staffelberechnung 2.0, Paket C): Die Kalkulationswerte der Stufe stehen nur noch an einer Stelle, im Reiter Einstellungen. Unten gibt es „Speichern und schließen“, „Speichern und rechnen“ und „Abbrechen“. Fehler in den Mengen (doppelt, leer, Überschneidung mit anderen Stufen) werden sofort rot markiert und erklärt. Preise ändern sich nicht.",
+     "Staffeln: Stufenfenster mit klaren Knöpfen und sofortiger Mengenprüfung"],
+    ["0.9.699", "<b>Staffeln: übersichtlichere Hauptansicht</b> (Staffelberechnung 2.0, Paket B): Über der Stufentabelle stehen jetzt die wichtigsten Kennzahlen. Die Tabelle zeigt je Stufe zusätzlich € je Einheit, Selbstkosten, Gewinn und Marge und einen Status (aktuell, veraltet, wird gerechnet). Ab 9 Stufen zeigt die Kostenmatrix nur Stufe 1 und die markierte Stufe (Haken „alle Stufen“). Die Preiskurve überlappt ihre Beschriftungen nicht mehr und zeigt Werte beim Darüberfahren. „Staffelpreise rechnen“ rechnet nur veraltete Stufen, über das Menü am Knopf alle. Gewinn gesamt enthält jetzt sichtbar Mindestpreis, Rabatt und Rundung. Preise ändern sich nicht.",
+     "Staffeln: Kennzahlen, mehr Spalten, Kurve ohne Überlappung"],
+    ["0.9.698", "<b>Staffeln: Anzeige bei vielen Stufen schneller</b> (Staffelberechnung 2.0, Paket D): Die Prüfung der Staffelmengen (welche Stufe wirkt bis zu welcher Menge) lief bei vielen Stufen sehr lange; bei 100 Stufen dauerte das Anzeigen 1,3 s, jetzt 0,1 s. Die Prüfsumme je Stufe wird nur noch einmal gebildet. Preise und Ergebnisse ändern sich nicht (bitgleich geprüft).",
+     "Staffeln: Anzeige bei vielen Stufen schneller"],
+    ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
+                "warnte die Prüfung jede Bohrung unter 1,0 × Wand und jeden Steg unter 1,5 × Wand, obwohl die "
+                "Maschine laut Stammdaten ab 0,7 × Wand sauber schneidet. Jetzt gilt die Grenze der Maschine "
+                "(<i>Fertigbarkeit: kleinstes Loch</i> bzw. <i>schmalster Steg</i>, Vorgabe 0,7 × Wand): darunter "
+                "bleibt die Warnung, darüber bis 1,0 bzw. 1,5 × Wand kommt nur ein Hinweis „knapp“. Preise ändern "
+                "sich nicht. Alte Wirkung: bei der Maschine 1,0 bzw. 1,5 eintragen [[pruefregeln]]",
+     "Fertigungsprüfung: Loch/Steg über der Maschinengrenze nur Hinweis"],
+    ["0.9.696", "<b>STEP-Import: Vieleckrohre benannt, Prüfsammlung</b> (Algorithmus 2.0, Paket 1): Sechs- und "
+                "Achtkantrohre bleiben Sonderprofil, der Hinweis nennt jetzt Seitenzahl, Schlüsselweite und Wand "
+                "statt nur „Profil nicht erkannt“; Schneidweg und Konturen wie STEP. Neue Prüfteile (Vieleckrohr, "
+                "Kegelrohr, Rohr 1000 km vom Ursprung, gespiegeltes Teil) laufen in jedem Test mit. Für eigene "
+                "Kundenteile gibt es das Werkzeug werkzeuge/pruefsammlung.py: misst einen Ordner außerhalb des "
+                "Programms, vergleicht mit dem letzten Stand und misst auf Wunsch die Heilungsgrenze 0,01 mm statt "
+                "1 mm (nichts geht nach außen) [[step_merkmale]]",
+     "STEP-Import: Vieleckrohr benannt, Prüfsammlung für eigene Teile"],
+    ["0.9.695", "<b>STEP-Messung prüft sich selbst</b> (Algorithmus 2.0, Paket 3): Jede Gehrung und jeder gerade "
+                "Schnitt aus der STEP wird jetzt mit der Formel des Schneidweg-Rechners gegengeprüft (Längenbilanz, "
+                "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler vor 0.9.694 sofort "
+                "aufgefallen. Das Hüllmaß schräger Rundrohr-Enden (für die Konturklasse) hing von der Lage der "
+                "Messpunkte ab (RR 42,4 Gehrung 45°: 58,92 statt 59,96 mm) und ist jetzt genau. Die 2D-Abwicklung "
+                "neben dem 3D nimmt bei Kastenrohren ohne gemessenen Radius den Norm-Radius wie die Kalkulation. "
+                "Misslingt die Berechnung der Abfallschnitte, steht das jetzt im Protokoll [[schneidweg_rechner]]",
+     "STEP-Messung: Längenbilanz gegen den Rechner, Hüllmaß Rundrohr genau"],
+    ["0.9.694", "<b>Schneidweg genauer</b> (Algorithmus 2.0, Paket 3): Steile Gehrungen am Rundrohr und Ovalrohre "
+                "aus der STEP wurden zu lang gemessen (RR 60,3 mit 80°-Gehrung: 730,27 statt 722,37 mm), weil "
+                "OpenCascade Ellipsen ohne Genauigkeitsvorgabe mit fester Stützstellenzahl misst; jetzt genau. "
+                "Endkonturen (V, U, Bogen, Stufen, Freiform …) und 3D-Enden am Quadrat-/Rechteckrohr mit "
+                "Eckradius und am Flachoval waren im Schneidweg-Rechner zu kurz (QR 40 × 3 V-Kerbe 179,74 statt "
+                "181,81 mm); jetzt wird die Kurve auf dem gerundeten Mantel gemessen wie in der STEP. Rundrohr, "
+                "scharfkantige Profile und alle anderen STEP-Werte bleiben gleich [[schneidweg_rechner]]",
+     "Schneidweg: Ellipsen und Endkonturen am Kastenrohr genau"],
     ["0.9.693", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
                 "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
                 "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "

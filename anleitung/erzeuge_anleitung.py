@@ -6155,7 +6155,10 @@ def kapitel_step(i):
             "Gewinde-Vorschlag, Anbauteile und Hinweise der Messung, je mit Status <b>sicher</b> (grün), "
             "<b>prüfen</b> (gelb: wahrscheinlich oder unsicher erkannt, Annahme wie das Gewinde aus dem Kernloch) "
             "oder <b>nicht erkannt</b> (rot: fehlt, oder kein Standardprofil – ein Sonderprofil wird nie still als "
-            "Standardprofil gerechnet) und dem Grund.",
+            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs- oder Achtkant, "
+            "seit 0.9.696) bleibt Sonderprofil, der Hinweis nennt aber Seitenzahl, Schlüsselweite, Seitenlänge und "
+            "Wand (<i>Vieleckrohr erkannt: 6-kant, Schlüsselweite 40,0 mm …</i>); Schneidweg und Konturen kommen "
+            "genau aus der STEP, das Profil in den Stammdaten anlegen bzw. wählen.",
             "Reiter <b>Korrekturen</b>: jede Änderung eines gemessenen Felds nach dem Import (Profil, Länge, "
             "Schneidweg, Einstiche, Enden, Innenkonturen, Gravur, Bohrungen, Gewinde) mit Zeitpunkt, gemessenem und "
             "neuem Wert. Die Korrekturen bleiben mit der Position gespeichert.",
@@ -7447,7 +7450,9 @@ def kapitel_optimieren(i):
             "Abwicklung (bisher grau gestrichelt, neu blau) und markiert, was nicht schneidbar ist: rot = Fehler "
             "(Schlitz schmaler als der Schnittverlust, Kontur tiefer als das Teil; OK ist dann gesperrt), gelb = "
             "Hinweis (dünne Zunge, Innenecke unter 60°). Die Teilelänge ist immer die Länge über alles (Spitze). "
-            "Schnittlänge = Länge der Kurve auf dem Mantel (exakt, mit Eckradien), im Schnittplan, in Skizze, "
+            "Schnittlänge = Länge der Kurve auf dem Mantel (exakt, mit Eckradien; seit 0.9.694 auf dem gerundeten "
+            "Mantel wie in der STEP gemessen, vorher an Quadrat-/Rechteckrohr und Flachoval bis 1,5 % bzw. 6 % zu "
+            "kurz), im Schnittplan, in Skizze, "
             "Abwicklung, 3D und DXF dieselbe Kontur. Eine Endkontur ersetzt Gehrung, Ausklinkung und Gegenrohr "
             "dieses Endes; <i>Keine Endkontur</i> bzw. <i>Endkontur entfernen</i> nimmt sie weg.",
             "<b>Innenkonturen</b> mit Anzahl je Teil: <i>Bohrung</i> (Ø: π × d; im Rundrohr etwas mehr, siehe "
@@ -9402,11 +9407,19 @@ def kapitel_staffeln(i):
             "<b>Standard-Staffeln</b> legt je Faktor aus den Einstellungen eine Stufe mit den Mengen des Angebots × "
             "Faktor an (Vorgabe 1; 2; 5). Stufen legt das Programm nie von selbst an."),
         (2, "<b>Stufe bearbeiten …</b> (oder Doppelklick auf die Stufe) öffnet das Fenster der Stufe."),
-        (3, "Je Zeile eine Stufe: Bezeichnung, Mengen, eigene Werte (oder „wie Angebot“), Netto gesamt und "
-            "Prüfung („gemeinsamer Auftrag“ bei mehreren Sätzen und Positionen, sonst der Fehler). Spalte "
+        (3, "Je Zeile eine Stufe: Bezeichnung, Mengen, eigene Werte (oder „wie Angebot“), Netto gesamt, "
+            "<b>€ je Einheit</b> (bei mehreren Sätzen/Positionen „mehrere“, die Preise im Tooltip), "
+            "<b>Selbstkosten</b>, <b>Gewinn</b> und <b>Marge</b> der Stufe – derselbe Gewinn wie im Unterreiter "
+            "Vergleich (inkl. Mindestpreis, Rabatt und Rundung) – und Prüfung („gemeinsamer Auftrag“ bei mehreren "
+            "Sätzen und Positionen, sonst der Fehler; „wird gerechnet …“ während des Laufs, „VERALTET – Berechnung "
+            "abgebrochen“ nach einem Abbruch). Spalten ein- und ausblenden: Rechtsklick auf den Spaltenkopf. Die "
+            "Tabelle wächst bis 8 Stufen mit. Darüber der <b>Kennzahlenkopf</b>: Anzahl Stufen, aktuell, veraltet, "
+            "Fehler und die Spanne von Gesamt netto, Gewinn und Marge über die Stufen. Spalte "
             "<b>Fracht</b> (bei berechneter Fracht): Betrag der Stufe, Ladung mit Versandart und Fracht je Stück, "
             "z. B. „115,00 € · 1 × EUR (Palette) · 0,57 €/Stk.“; im Abruf-Angebot „je Abruf“."),
-        (4, "<b>Staffelpreise rechnen</b> rechnet alle Stufen neu. Meist ist das nicht nötig: Sind Stufen angelegt, "
+        (4, "<b>Staffelpreise rechnen</b> rechnet die veralteten Stufen; aktuelle bleiben, wie sie sind (gleiches "
+            "Ergebnis, schneller). Der Pfeil am Knopf › <b>Alle Stufen neu rechnen</b> rechnet alle. Meist ist "
+            "beides nicht nötig: Sind Stufen angelegt, "
             "rechnet das Programm sie nach jeder Änderung am Angebot <b>selbst neu</b> (siehe unten), auch nach "
             "Änderungen an Gewinn, Zuschlägen und Einstellungen. Die Sonderwerte unter <i>Erweitert</i> wirken "
             "sofort.")])
@@ -9438,14 +9451,21 @@ def kapitel_staffeln(i):
             "angehakt; <b>Alle</b> / <b>Keine</b> haken alle an bzw. ab). Mengen in Sätzen bzw. Stück; eine Menge "
             "eintragen hakt die Zeile an. <b>Mengen des Angebots</b>, <b>× 2</b>, <b>× 5</b> und <b>× 10</b> füllen "
             "die angehakten Zeilen. <b>Menge bis</b> ist freiwillig. Rechts stehen wie in der Positionsliste des "
-            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe."),
+            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe. Fehler zeigt das Fenster sofort beim "
+            "Tippen: die Zelle wird rot (Tooltip) und unter der Tabelle steht der Grund – Menge fehlt, Menge bis "
+            "kleiner als Menge ab, Menge doppelt oder Mengenbereich überschneidet sich mit einer anderen Stufe, "
+            "Grund für den Preis von Hand fehlt."),
         (4, "<b>Summenzeile</b> wie im Angebot: Material, Herstellkosten, Gewinn, Netto gesamt, Marge und die "
             "Gegenprobe gegen die Angebotskalkulation."),
-        (5, "<b>Übernehmen und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
-            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>OK</b> speichert und "
-            "schließt.")])
+        (5, "<b>Speichern und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
+            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>Speichern und schließen</b> "
+            "speichert und schließt (veraltete Stufen rechnet das Programm danach selbst neu), <b>Abbrechen</b> "
+            "schließt ohne zu speichern.")])
     i.bild("staffel_stufe", "Fenster einer Stufe, Reiter Einstellungen", hoehe=110 * mm, legende=[
-        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots."),
+        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots. Alle "
+            "Kalkulationswerte stehen hier an einem Ort: darunter die Gruppe <b>Kalkulation wie im Angebotskopf</b> "
+            "(Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen), die bis 0.9.692 im Reiter Angebotsdaten "
+            "stand."),
         (2, "<b>Frachtkosten</b>: fester Betrag für die ganze Stufe; leer = Fracht wie im Angebot (mit der Frachtart "
             "<i>berechnet</i> für die Mengen der Stufe)."),
         (3, "<b>Erweitert</b>: Materialzuschlag, Verlust, Grundpreis, Gemeinkosten, Rüsten separat, zusätzlicher "
@@ -9506,8 +9526,9 @@ def kapitel_staffeln(i):
     i.text("Der Reiter <b>Angebotsdaten</b> (erster Reiter im Fenster der Stufe; das Fenster öffnet bei "
            "<b>Positionen</b>) enthält die Angaben, die eine Stufe als eigenes Angebot haben kann. Leere Felder gelten "
            "wie im Hauptangebot: grau steht dessen Wert, bei Auswahlfeldern „wie Hauptangebot: …“. Ein eigener Wert "
-           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
-           "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
+           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Die Gruppe Kalkulation steht im "
+           "Reiter <b>Einstellungen</b> bei den übrigen Kalkulationswerten. Gespeichert wird mit <b>Speichern und "
+           "schließen</b> oder <b>Speichern und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
            "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
            "nichts gespeichert und das Programm meldet es – weder Angebotsdaten noch Einstellungen, Materialpreise "
            "oder Mengen (seit 0.9.685 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
@@ -9519,7 +9540,7 @@ def kapitel_staffeln(i):
                       "Lieferadresse, Vorbehalt bei Teilbestellung"],
         ["Zahlung und Konditionen", "Zahlungsziel netto, Skontofrist, Rabatt [%], Mindestauftragswert des Kunden, "
                                     "Mindestauftragswert anwenden, Frachtfrei ab Warenwert"],
-        ["Kalkulation", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
+        ["Kalkulation (im Reiter Einstellungen)", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
                         "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
                         "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
     ], [45 * mm, 210 * mm])
@@ -9687,12 +9708,17 @@ def kapitel_staffeln(i):
            hoehe=95 * mm, legende=[
                (1, "Wert direkt in der Stufe ändern: der Preis rechnet sofort neu, ohne neue Optimierung."),
                (2, "Kostenpositionen in Gruppen; ▸ klappt sie auf (<b>Alle aufklappen</b> öffnet alle). Je Stufe "
-                   "zwei Spalten: € je Einheit und gesamt."),
+                   "zwei Spalten: € je Einheit und gesamt. Ab 9 Stufen zeigt die Matrix nur Stufe 1 und die oben "
+                   "markierte Stufe; <b>Alle Stufen in der Kostenmatrix</b> zeigt alle (alle auf einen Blick: "
+                   "Unterreiter Übersicht und Vergleich)."),
                (3, "<b>Selbstkosten</b>"),
-               (4, "<b>Verkaufspreis netto je Einheit</b>, darunter Gewinn und Gewinnmarge (vom Nettopreis)."),
+               (4, "<b>Verkaufspreis netto je Einheit</b>, darunter <b>Gewinn aus der Kalkulation</b> (vor "
+                   "Mindestpreis, Rabatt und Rundung), <b>Gewinn gesamt</b> (inkl. Mindestpreis, Rabatt, Rundung – "
+                   "derselbe wie in Stufentabelle und Vergleich) und die Gewinnmarge (Gewinn gesamt ÷ Warenwert)."),
                (5, "<b>Gesamtpreis netto</b>, <b>Umsatzsteuer</b> und <b>Gesamtpreis brutto</b>."),
                (6, "<b>Staffelkurve</b>: Verkaufspreis netto je Einheit über die Mengen, je Satz bzw. Position ein "
-                   "eigenes Feld mit Preis an jedem Punkt; die Achse beginnt bei 0."),
+                   "eigenes Feld mit Preis an jedem Punkt; die Achse beginnt bei 0. Bei vielen Stufen steht nur jede "
+                   "zweite, dritte … Beschriftung da; mit der Maus auf einen Punkt zeigt der Tooltip Menge und Wert."),
                (7, "Stand: aktuell, VERALTET (wird gleich automatisch neu gerechnet) oder Stufen mit FEHLER.")])
     i.text("Von den Kosten der Stufe über Materialzuschlag, Gewinn und Nebenkosten bis zum Stückpreis brutto; "
            "<b>Details</b> zeigt jeden Schritt.", kurz=True)
@@ -9788,7 +9814,7 @@ def kapitel_staffeln(i):
            "rechnet, und ob er aus der Stufe oder aus dem Angebot kommt, dazu Materialpreis €/m und Lieferlänge je "
            "Abmessung und die Stundensätze. Werte der Stufe sind gelb.")
     i.text("Gewinn und Zuschläge der Stufe rechnet das Programm wie im Angebot durch die ganze Kalkulation (die "
-           "Stufe wird dafür kurz neu gerechnet; mit <b>Übernehmen und rechnen</b> sofort). Oben steht der "
+           "Stufe wird dafür kurz neu gerechnet; mit <b>Speichern und rechnen</b> sofort). Oben steht der "
            "<b>Preis der Stufe</b> mit dem Unterschied zur Kalkulation und seinem Grund. Nur die Werte unter "
            "<i>Erweitert</i> (Materialzuschlag, Verlust, Nebenkosten …) und die Mindestmarge der Staffel wirken "
            "zusätzlich im Staffelpreis.")
@@ -16460,10 +16486,18 @@ def kapitel_stammdaten(i):
         ["Stufe", "HINWEIS, WARNUNG oder FEHLER: so erscheint der Befund im Status; FEHLER sperrt die Position "
                   "wie jeder andere Fehler"],
         ["Bemerkung", "freier Text"]], [75, 190])
-    i.liste("<b>Bohrung zu klein</b>: Bohrung oder Senkung mit Ø unter 1,0 × Wand (Vorgabe WARNUNG). Unter "
-            "0,7 × Wand bleibt zusätzlich die Warnung, dass gebohrt werden muss ([[bohrungen_pruefen]]).",
+    i.liste("<b>Bohrung zu klein</b>: Bohrung oder Senkung mit Ø unter 1,0 × Wand. Unter der Grenze der Maschine "
+            "(Vorgabe 0,7 × Wand) mit der Stufe der Regel (Vorgabe WARNUNG), darüber bis 1,0 × Wand nur als "
+            "HINWEIS „knapp“. Unter 0,7 × Wand bleibt zusätzlich die Warnung, dass gebohrt werden muss "
+            "([[bohrungen_pruefen]]).",
             "<b>Steg zu schmal</b>: zwei Konturen näher als 1,5 × Wand beieinander, auch über eine Kante des "
-            "Profils hinweg (Abwicklung).",
+            "Profils hinweg (Abwicklung). Wie bei der Bohrung: unter der Grenze der Maschine (Vorgabe 0,7 × Wand) "
+            "die Stufe der Regel, darüber nur HINWEIS.",
+            "<b>Eine Regeltabelle</b>: Die Grenze der Maschine steht je Maschine in den Stammdaten "
+            "(<i>Fertigbarkeit: kleinstes Loch/Schlitz</i> bzw. <i>schmalster Steg</i>, leer = 0,7, 0 = aus) und "
+            "gilt gleich für den STEP-Import, die Kalkulation und diese Prüfung. Der Grenzwert hier ist die "
+            "Hinweisgrenze. Wer alles unter dem Grenzwert wie früher als Warnung will, trägt bei der Maschine 1,0 "
+            "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht; Gehrungen rechnen mit dem Ende bei "
             "x = 0 bzw. x = Länge.",

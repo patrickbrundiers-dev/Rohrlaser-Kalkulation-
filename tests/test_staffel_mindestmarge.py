@@ -170,7 +170,8 @@ baum = ErgebnisBaum()
 baum.setzen(sp)
 titel = [baum.topLevelItem(i).text(0) for i in range(baum.topLevelItemCount())]
 for t in ("Anhebung auf die Mindestmarge", "Deckungsbeitrag (Warenwert − variable Kosten)",
-          "Deckungsbeitragsquote", "Einsparung je Einheit gegenüber der kleinsten Menge", "Gewinnmarge (vom Warenwert)"):
+          "Deckungsbeitragsquote", "Einsparung je Einheit gegenüber der kleinsten Menge", "Gewinnmarge (Gewinn gesamt ÷ Warenwert)",
+          "Gewinn gesamt (inkl. Mindestpreis, Rabatt, Rundung)"):
     assert t in titel, (t, titel)
 ok("Ergebnis je Staffel: Selbstkosten, Verkaufspreis, Deckungsbeitrag, Gewinn, Marge, Einsparung, Anhebung")
 

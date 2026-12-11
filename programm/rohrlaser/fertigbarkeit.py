@@ -38,8 +38,7 @@ Gründe, bauteil_analyse als Merkmale „Fertigbarkeit“.
 """
 import math
 
-LOCH_FAKTOR = 0.7
-STEG_FAKTOR = 0.7
+from .fertigungsregeln import LOCH_MIN as LOCH_FAKTOR, STEG_MIN as STEG_FAKTOR   # eine Regeltabelle (P5)
 GRAVUR_TIEFE = 0.5
 MARKIERLOCH = 0.5       # Markierloch Ø0,5 (Fließlochbohrung) ist gewollt kleiner als die Wand
 ECKE_KNICK = 30.0       # Grad: ab so viel Richtungsänderung ohne Bogen gilt eine Ecke als scharf
