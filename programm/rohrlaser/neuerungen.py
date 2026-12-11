@@ -38,13 +38,13 @@ NEUERUNGEN = [
      "STEP-Import: Vieleckrohr benannt, Prüfsammlung für eigene Teile"],
     ["0.9.695", "<b>STEP-Messung prüft sich selbst</b> (Algorithmus 2.0, Paket 3): Jede Gehrung und jeder gerade "
                 "Schnitt aus der STEP wird jetzt mit der Formel des Schneidweg-Rechners gegengeprüft (Längenbilanz, "
-                "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler von 0.9.692 sofort "
+                "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler vor 0.9.694 sofort "
                 "aufgefallen. Das Hüllmaß schräger Rundrohr-Enden (für die Konturklasse) hing von der Lage der "
                 "Messpunkte ab (RR 42,4 Gehrung 45°: 58,92 statt 59,96 mm) und ist jetzt genau. Die 2D-Abwicklung "
                 "neben dem 3D nimmt bei Kastenrohren ohne gemessenen Radius den Norm-Radius wie die Kalkulation. "
                 "Misslingt die Berechnung der Abfallschnitte, steht das jetzt im Protokoll [[schneidweg_rechner]]",
      "STEP-Messung: Längenbilanz gegen den Rechner, Hüllmaß Rundrohr genau"],
-    ["0.9.692", "<b>Schneidweg genauer</b> (Algorithmus 2.0, Paket 3): Steile Gehrungen am Rundrohr und Ovalrohre "
+    ["0.9.694", "<b>Schneidweg genauer</b> (Algorithmus 2.0, Paket 3): Steile Gehrungen am Rundrohr und Ovalrohre "
                 "aus der STEP wurden zu lang gemessen (RR 60,3 mit 80°-Gehrung: 730,27 statt 722,37 mm), weil "
                 "OpenCascade Ellipsen ohne Genauigkeitsvorgabe mit fester Stützstellenzahl misst; jetzt genau. "
                 "Endkonturen (V, U, Bogen, Stufen, Freiform …) und 3D-Enden am Quadrat-/Rechteckrohr mit "
@@ -52,6 +52,23 @@ NEUERUNGEN = [
                 "181,81 mm); jetzt wird die Kurve auf dem gerundeten Mantel gemessen wie in der STEP. Rundrohr, "
                 "scharfkantige Profile und alle anderen STEP-Werte bleiben gleich [[schneidweg_rechner]]",
      "Schneidweg: Ellipsen und Endkonturen am Kastenrohr genau"],
+    ["0.9.693", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
+                "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
+                "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "
+                "Rohrzug liefern damit dieselben Rohre. <b>Fehler behoben</b>: Rahmen-Assistent mit Rundrohr und "
+                "Gehrung legte die Gehrungen der Senkrechten quer zur Rahmenebene; jetzt liegt die lange Seite jeder "
+                "Gehrung außen an der Ecke [[rahmen_assistent]].",
+     "Rahmengenerator 2.0 Phase 1 (Rechenkern); Rahmen-Assistent: Rundrohr-Gehrung richtig ausgerichtet."],
+    ["0.9.692", "<b>Supportpaket 11.12.</b> (L-0906-839-07-7, Rechteckrohr 140 × 60 × 4): Die 13 Gewinde M5/M6 "
+                "standen als eigene Körper „Flächenmodell nicht geschlossen, nicht messbar“ und zusätzlich als "
+                "„Verbundkern in Körper 1“ in der Liste, weil Creo das Sacklochgewinde mit ebenem Gewindegrund "
+                "zeichnet. Jetzt grau <i>Gewindedarstellung … kein Teil</i> wie andere dargestellte Gewinde, ohne "
+                "Verbundkern; das Rohr selbst misst unverändert. Die Creo-Meldung zur Winkeleinheit "
+                "(„(dimensions) not an Entity“) steht nicht mehr an jedem Körper [[step_messung]]. <b>Absturz "
+                "und Hänger besser nachvollziehbar</b>: absturz.log bekommt je Programmlauf eine Zeile mit "
+                "Startzeit und Version; Abgleich mit dem gemeinsamen Ordner, Systemprüfung beim Start und das "
+                "Fenster Zusatzarbeiten stehen als Abschnitte im tempo.log [[zeitwaechter]]",
+     "STEP-Import: Creo-Gewinde mit Gewindegrund kein Teil; Absturz-/Tempo-Protokoll genauer"],
     ["0.9.691", "<b>Supportpaket 10.12.</b> (Laserteile Annahmestation): Rahmenrohre, die im CAD als voller Stab "
                 "ohne Innenraum gezeichnet sind (QR 50 × 50 mit Rohr-Ecken r 3 und Gehrungen), kamen als "
                 "Vierkantstahl ohne Konturen; nach dem Umstellen auf Quadratrohr fehlten die Gehrungen. Jetzt misst "

@@ -56,6 +56,16 @@ def _achsen(z, aussen, rund, hochkant):
     return _kreuz(aussen, z)
 
 
+def achsen_rohr(z, aussen, rund, hochkant, ecken):
+    """X-Achse eines Rahmenrohrs. Rundrohr mit Gehrung (Fehler gefunden in Phase 1 Rahmengenerator 2.0, 11.12.2026):
+    wie Quadratrohr ausrichten (Y = Außenseite), damit die lange Seite der Gehrung (Richtung 0) außen an der Ecke
+    liegt; vorher lag sie beim Rundrohr an den Senkrechten quer zur Rahmenebene und an den Waagrechten innen bzw.
+    außen je nach Rohr. Stumpf (Sattel) bleibt wie bisher."""
+    if rund and ecken in (GEHRUNG, KNICK):
+        return _achsen(z, aussen, False, False)
+    return _achsen(z, aussen, rund, hochkant)
+
+
 def _winkel(lage, richtung):
     """Winkel [°] der Richtung (Welt) im System eines Rohrs: 0 = oben (Y), 90 = vorne (−X)."""
     z, x = lage[3:6], lage[6:9]
@@ -90,7 +100,7 @@ def bauen(profil, form, b, h, t=None, ecken=GEHRUNG, hochkant=False):
     def rohr(name, laenge, enden, o, z, aussen, stecker=False):
         if stecker:     # gleiche Stecker gleich gedreht (Nasenwinkel gilt je Teil); 180° ändert den Querschnitt nicht
             aussen = tuple(abs(c) for c in aussen)
-        x = _achsen(z, aussen, rund, hochkant)
+        x = achsen_rohr(z, aussen, rund, hochkant, ecken)
         e = dict(a=dict(enden[0]), b=dict(enden[1]), konturen=[])
         koerper.append((name, round(laenge, 1), e, _lage(o, z, x)))
         return len(koerper)
