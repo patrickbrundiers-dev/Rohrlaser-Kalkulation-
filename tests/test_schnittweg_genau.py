@@ -103,10 +103,40 @@ def test_ende_3d():
     print("OK     AA-02 ende_3d: ebener Schnitt am Kastenrohr mit Radius = Integral über die gerundete Kontur")
 
 
+BILANZ = ["step_enden_grenzfaelle/E08_RR60-3x3_Gehrung80", "step_enden_grenzfaelle/E04_RR42-4x2_kurz_Gehrung45",
+          "step_enden_grenzfaelle/E02_QR40x3_Gehrung30_30-05", "step_referenz_konturen/R02_RR48-3x3_Gehrung45",
+          "step_referenz/REF09_RE60x40x2_Gehrung45", "step/T04_RE60x40x3_Gehrung", "step/T03_QR40x3_L2150_Bohrung"]
+
+
+def test_laengenbilanz():
+    import json
+    import subprocess
+    import tempfile
+    sys.path.insert(0, str(HIER.parent / "werkzeuge"))
+    import laengenbilanz as lb
+    messen = HIER.parent / "programm" / "step_messung" / "step_messen.py"
+    pfade = [HIER / f"{n}.step" for n in BILANZ]
+    with tempfile.TemporaryDirectory() as tmp:
+        erg = Path(tmp) / "messung.json"
+        r = subprocess.run([sys.executable, str(messen), "--abwicklungskern", "an", "--enden", "geometrie", "--ausgabe",
+                            str(erg.with_suffix(".txt")), "--json", str(erg), *map(str, pfade)],
+                           capture_output=True, text=True, timeout=3000)
+        pruef(r.returncode in (0, 1), f"Messung: {r.stderr[-500:]}")
+        n_dateien = len(json.loads(erg.read_text(encoding="utf-8"))["dateien"]) if erg.exists() else 0
+        liste = lb.enden(tmp)
+    pruef(n_dateien == len(pfade), f"{n_dateien} von {len(pfade)} Dateien gemessen")
+    pruef(len(liste) >= 2 * len(pfade), f"nur {len(liste)} Enden verglichen")
+    pruef(any(z[4] == 80 for z in liste), "steile Gehrung 80° fehlt in der Bilanz")
+    for z in liste:
+        pruef(abs(z[5] - z[6]) <= 0.02, f"Längenbilanz {z[0]} {z[2]} {z[3]} {z[4]:g}°: STEP {z[5]} ≠ Rechner {z[6]}")
+    print(f"OK     Längenbilanz STEP ↔ Rechner: {len(liste)} Enden aus {len(pfade)} Prüf-STEPs ± 0,02 mm")
+
+
 if __name__ == "__main__":
     test_kurvenlaenge()
     test_endkontur()
     test_ende_3d()
+    test_laengenbilanz()
     if fehler:
         print(f"{len(fehler)} Fehler")
         sys.exit(1)
