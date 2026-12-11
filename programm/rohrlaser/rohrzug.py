@@ -187,7 +187,7 @@ def bauen(profil, punkte, hochkant=False):
                 zug.append(0.0)
                 continue
             g = winkel_an[k] / 2
-            enden.append({"winkel": round(g, 3), "richtung": rahmen._winkel(lage0, aus)})
+            enden.append(rahmen.gehrung_ende(profil, round(g, 3), rahmen._winkel(lage0, aus)))
             zug.append(mass_quer(lage0, aus) / 2 * math.tan(math.radians(g)))
         mitte = _lg(_sub(b, a))
         laenge = mitte + zug[0] + zug[1]

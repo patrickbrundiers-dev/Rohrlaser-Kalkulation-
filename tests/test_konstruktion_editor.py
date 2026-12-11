@@ -154,12 +154,25 @@ vr2 = next(x for x in d.k["knoten"] if x["id"] == "VR2")
 assert isinstance(vr2["y"], float) and vr2["y"] > 880.0 and vr2["y"] % 10 == 0, vr2
 assert "war „HV-D/2“" in d.status.text(), d.status.text()
 assert len(d._verlauf) == anzahl + 1
-assert d.rechnung["status"] == kp.ROT                                  # Kopfriegel jetzt schräg
-d.befunde.itemClicked.emit(d.befunde.item(0))
-assert any(x[0] == "e" for x in d.auswahl) or any(x[0] == "k" for x in d.auswahl)
+assert d.rechnung["status"] != kp.ROT, d.rechnung["befunde"]           # Kopfriegel jetzt schräg (Gegenrohr)
+assert "gegen" in str(d.rechnung["elemente"]["KV"]["eingaben"]) and d.fugen_pruefen() == []
 d.rueckgaengig()
 assert next(x for x in d.k["knoten"] if x["id"] == "VR2")["y"] == "HV-D/2" and d.rechnung["status"] == kp.GRUEN
-ok("3D: Knoten ziehen entlang Y mit 10-mm-Fang, ein Rückgängig-Schritt, Rechnung wird Zahl (Meldung), rot bis zurück")
+ok("3D: Knoten ziehen entlang Y mit 10-mm-Fang, ein Schritt, Rechnung wird Zahl (Meldung), Kopfriegel schräg, Fugen dicht")
+
+# Befund anklicken wählt das Rohr
+d.waehlen([])
+k_ = ko.lesen(ko.text(d.k))
+k_["knoten"].append(dict(id="X1", x=600, y=80, z=-100))
+k_["knoten"].append(dict(id="X2", x=600, y=80, z=900))
+k_["elemente"].append(dict(id="QUER", von="X1", bis="X2", name="Rohr"))
+d._schritt(k_)
+assert d.rechnung["status"] == kp.ROT and not OK.isEnabled()
+zeile = next(i for i in range(d.befunde.count()) if "durchdringen" in d.befunde.item(i).text())
+d.befunde.itemClicked.emit(d.befunde.item(zeile))
+assert len(d.auswahl) == 1 and next(iter(d.auswahl))[0] == "e", d.auswahl
+d.rueckgaengig()
+ok("Kollision im Editor rot, Klick auf den Befund wählt das Rohr")
 
 # Doppelklick springt in die Tabelle, Entf löscht, Kontextmenü-Einträge
 w.doppelklick(QPointF(*w._bild["HR1"]))
@@ -179,9 +192,19 @@ app.processEvents()
 d.grab()
 zeile = next(i for i, v in enumerate(d.k["verbindungen"]) if v["knoten"] == "VL1")
 d.t_vb.cellWidget(zeile, 1).setCurrentText("(keine)")
-assert all(v["knoten"] != "VL1" for v in d.k["verbindungen"]) and d.rechnung["status"] == kp.GELB
+assert all(v["knoten"] != "VL1" for v in d.k["verbindungen"]) and d.rechnung["status"] == kp.ROT
+assert any("durchdringen" in b["text"] for b in d.rechnung["befunde"])    # Riegel steckt ohne Stoß im Pfosten
 d.rueckgaengig()
-ok("kleines Fenster 820 × 560 zeichnet; Verbindung entfernen macht gelb, Rückgängig")
+ok("kleines Fenster 820 × 560 zeichnet; T-Stoß entfernen: Riegel steckt im Pfosten = rot, Rückgängig")
+
+# Stöße stecken (Phase 3): Schalter ist ein Schritt, Ergebnis trägt stecken
+d.stecken.setChecked(True)
+assert d.k["stecken"] and d.rechnung["erg"]["stecken"] and d.rechnung["erg"]["stoesse"]
+d.rueckgaengig()
+assert not d.k.get("stecken") and not d.stecken.isChecked()
+d.wiederholen()
+assert d.stecken.isChecked()
+ok("Stöße stecken: Schalter mit Rückgängig, Ergebnis mit Stößen für Satz in 3D")
 
 # OK liefert Konstruktion und Rohre
 d.name.setText("Untergestell Test")
@@ -189,7 +212,7 @@ d.saetze.setValue(3)
 d._ok()
 e = d.ergebnis
 assert e and e["name"] == "Untergestell Test" and e["saetze"] == 3 and e["werkstoff_id"] == "S235"
-assert ko.lesen(e["konstruktion"])["elemente"] and len(e["erg"]["teile"]) >= 3
+assert ko.lesen(e["konstruktion"])["elemente"] and len(e["erg"]["teile"]) >= 3 and e["erg"]["stecken"]
 ok("OK: Ergebnis mit Konstruktion, Rohren, Werkstoff, Sätzen und Name")
 
 # Wieder öffnen mit gespeicherter Konstruktion

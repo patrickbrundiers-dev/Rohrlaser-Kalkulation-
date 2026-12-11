@@ -7908,7 +7908,9 @@ def kapitel_optimieren(i):
             "Steckverbindungen an allen Stößen ist nicht ganz steckbar; <i>Steckbarkeit prüfen</i> sagt, welches "
             "Teil ([[montagemarken]]).",
             "<b>Rechteckrohr</b>: Maß b liegt in der Rahmenebene, mit <i>Rechteckrohr hochkant (Maß a in der Rahmenebene)</i> "
-            "Maß a. Gleiche Rohre werden eine "
+            "Maß a. Die Gehrung läuft dann über die Seite in der Rahmenebene (Gehrungsachse „über Breite“ bzw. "
+            "„über Höhe“ steht im Rohr-Editor; bis 0.9.692 fehlte sie beim flachen Rechteckrohr, der Schneidweg "
+            "meldete „Richtung 0° passt nicht“). Gleiche Rohre werden eine "
             "Position mit <i>je Satz</i>; Stück = Sätze × je Satz. Der Name des Satzes ist änderbar (leer = Rahmen "
             "B×H), ein vorhandener Name bekommt eine Nummer dazu.",
             "Die Rohre haben Einbaulage und Stöße wie aus dem STEP-Import: Längsnaht, Steckverbindungen, Vorschläge, "

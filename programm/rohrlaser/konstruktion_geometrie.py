@@ -141,3 +141,45 @@ def ebene_normal(punkte, tol=0.01):
         return None
     groesste = max(range(3), key=lambda i: abs(n[i]))
     return n if n[groesste] > 0 else mal(n, -1.0)
+
+
+def abstand_strecken(p1, q1, p2, q2):
+    """Kleinster Abstand zweier Strecken p1-q1 und p2-q2 im Raum."""
+    d1, d2, r = sub(q1, p1), sub(q2, p2), sub(p1, p2)
+    a, e, f = skalar(d1, d1), skalar(d2, d2), skalar(d2, r)
+    if a <= 1e-12 and e <= 1e-12:
+        return laenge(r)
+    if a <= 1e-12:
+        s, t = 0.0, min(1.0, max(0.0, f / e))
+    else:
+        c = skalar(d1, r)
+        if e <= 1e-12:
+            s, t = min(1.0, max(0.0, -c / a)), 0.0
+        else:
+            b = skalar(d1, d2)
+            n = a * e - b * b
+            s = min(1.0, max(0.0, (b * f - c * e) / n)) if n > 1e-12 else 0.0
+            t = (b * s + f) / e
+            if t < 0.0:
+                s, t = min(1.0, max(0.0, -c / a)), 0.0
+            elif t > 1.0:
+                s, t = min(1.0, max(0.0, (b - c) / a)), 1.0
+    return laenge(sub(add(p1, mal(d1, s)), add(p2, mal(d2, t))))
+
+
+def quader_ueberlappen(m1, achsen1, halb1, m2, achsen2, halb2):
+    """Durchdringen sich zwei gedrehte Quader (Mitte, drei Einheitsachsen, halbe Maße)? Trennachsen-Test mit den
+    15 Achsen; Berühren (Abstand 0) zählt nicht."""
+    t = sub(m2, m1)
+    kandidaten = list(achsen1) + list(achsen2)
+    for a in achsen1:
+        for b in achsen2:
+            c = kreuz(a, b)
+            if laenge(c) > 1e-9:
+                kandidaten.append(norm(c))
+    for n in kandidaten:
+        r1 = sum(h * abs(skalar(a, n)) for a, h in zip(achsen1, halb1))
+        r2 = sum(h * abs(skalar(a, n)) for a, h in zip(achsen2, halb2))
+        if abs(skalar(t, n)) >= r1 + r2 - 1e-9:
+            return False
+    return True

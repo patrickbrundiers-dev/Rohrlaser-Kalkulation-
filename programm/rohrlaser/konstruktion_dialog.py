@@ -122,6 +122,12 @@ class KonstruktionDialog(QDialog):
         self.raster_feld.setToolTip("Fang beim Ziehen von Knoten; 0 = frei. Alt beim Ziehen = frei.")
         self.raster_feld.valueChanged.connect(self._raster)
         self._leiste.addWidget(self.raster_feld)
+        self.stecken = QCheckBox("Stöße stecken")
+        self.stecken.setToolTip("An allen Stößen Steckverbindungen (Nasen und Schlitze); Satz in 3D legt sie nach OK "
+                                "an, wie beim Rahmen-Assistenten")
+        self.stecken.setChecked(bool(self.k.get("stecken")))
+        self.stecken.toggled.connect(self._stecken)
+        self._leiste.addWidget(self.stecken)
         self.namen = QCheckBox("Namen")
         self.namen.setChecked(True)
         self.namen.toggled.connect(self._namen)
@@ -231,17 +237,25 @@ class KonstruktionDialog(QDialog):
             self._pos = len(self._verlauf) - 1
         self.neu_rechnen()
 
+    def _stand_laden(self):
+        self.k = ko.lesen(self._verlauf[self._pos])
+        self._still += 1
+        try:
+            self.stecken.setChecked(bool(self.k.get("stecken")))
+        finally:
+            self._still -= 1
+
     def rueckgaengig(self):
         if self._pos > 0:
             self._pos -= 1
-            self.k = ko.lesen(self._verlauf[self._pos])
+            self._stand_laden()
             self._auswahl_bereinigen()
             self.neu_rechnen()
 
     def wiederholen(self):
         if self._pos < len(self._verlauf) - 1:
             self._pos += 1
-            self.k = ko.lesen(self._verlauf[self._pos])
+            self._stand_laden()
             self._auswahl_bereinigen()
             self.neu_rechnen()
 
@@ -472,6 +486,14 @@ class KonstruktionDialog(QDialog):
         k = copy.deepcopy(self.k)
         k["werkstoff_id"] = t or None
         self._schritt(k)
+
+    def _stecken(self, an):
+        if self._still:
+            return
+        if bool(an) != bool(self.k.get("stecken")):
+            k = copy.deepcopy(self.k)
+            k["stecken"] = bool(an)
+            self._schritt(k)
 
     def _raster(self, w):
         self.raster = float(w)

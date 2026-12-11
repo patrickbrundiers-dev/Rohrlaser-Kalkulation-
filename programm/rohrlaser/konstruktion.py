@@ -32,7 +32,7 @@ import json
 
 from . import konstruktion_geometrie as kg
 from . import konstruktion_pruefung as kp
-from . import rechenformel
+from . import rahmen, rechenformel
 from . import skizze as sk
 
 VERSION = 1
@@ -185,6 +185,9 @@ def berechnen(k, profile):
         koerper.append((el, eingaben))
     if kp.status(befunde) == kp.ROT:
         return dict(erg=None, befunde=befunde, status=kp.ROT, elemente=elemente)
+    befunde += kp.fertigung(k, elemente, profile) + kp.kollision(k, elemente, profile)
+    if kp.status(befunde) == kp.ROT:
+        return dict(erg=None, befunde=befunde, status=kp.ROT, elemente=elemente)
     # Reihenfolge der Stöße: je Stecker (Körpernummer), Ende A vor Ende B (wie rahmen.bauen)
     stoss_plan.sort(key=lambda s_: (els[s_[1]].nr, s_[2]))
     stoesse = [_stoss(els[d], els[s], ende, pkt[kn]) for d, s, ende, kn in stoss_plan]
@@ -194,15 +197,15 @@ def berechnen(k, profile):
 
 
 def _rund_ausrichten(k, els):
-    """Rundrohr ohne Vorgabe zur Lage um die Achse: x in Richtung des ersten runden Gegenrohrs legen, an dem es mit
-    Sattel anstößt; so bleibt das Ende ein einfacher Sattel (am zweiten Ende ggf. Gegenrohr mit Drehung)."""
+    """Rundrohr ohne Vorgabe zur Lage um die Achse: x quer zum ersten Rohr legen, an dem es anstößt; so bleibt das
+    Ende ein einfacher Sattel bzw. ein Gegenrohr ohne Drehung (am zweiten Ende ggf. mit Drehung)."""
     for v in k.get("verbindungen") or ():
         if v.get("art") != "stumpf" or v.get("durchlauf") not in els:
             continue
         d = els[v["durchlauf"]]
         for n in v.get("anschluss") or ():
             el = els.get(n)
-            if el is None or not el.frei or not d.qs.r:
+            if el is None or not el.frei:
                 continue
             x = kg.senkrecht_teil(d.z, el.z)
             if kg.laenge(x) > 1e-6:
@@ -218,6 +221,63 @@ def _sattel(el, d):
     if dreh < 1e-3 or dreh > 180.0 - 1e-3:
         return {"sattel": round(2 * d.qs.r, 3)}
     return {"gegen": {"d": round(2 * d.qs.r, 3), "drehung": round(dreh, 3)}}
+
+
+MIN_WINKEL = 10.0      # Grad zwischen den Achsen beim Gegenrohr-Ende (durchdringung: höchstens 80° schräg)
+
+
+def _gegen_ende(el, s, d, kn):
+    """Ende des Rohrs el (Ende s am Knoten kn) auf dem durchlaufenden Rohr d als Gegenrohr-Ende (durchdringung):
+    (Eingabe des Endes, Zug [mm] = Lage der Spitze zum Knoten längs der Rohrachse, Kurve in Welt-Punkten).
+    ValueError mit Text, wenn das nicht exakt geht."""
+    from . import durchdringung as dd
+    zt = kg.mal(el.weg(s), -1.0)                       # Rohrachse zum Gegenrohr hin (z der Durchdringung)
+    quer = kg.kreuz(zt, d.z)
+    if kg.laenge(quer) < kg.math.sin(kg.math.radians(MIN_WINKEL)):
+        raise ValueError(f"{el.id} und {d.id} stehen fast parallel (unter {MIN_WINKEL:g}°).")
+    yd = kg.norm(quer)                                  # quer zu beiden Achsen (y der Durchdringung)
+    xd = kg.kreuz(yd, zt)                               # in der Ebene beider Achsen, senkrecht zur Rohrachse
+    # Lage des Gegenrohrs im Profil des Rohrs: x der Durchdringung = u (= −X des Rohrs) bzw. v (= Y)
+    ux, uy = -kg.skalar(xd, el.x), kg.skalar(xd, el.y)
+    g = {}
+    if el.qs.r:
+        dreh = kg.math.degrees(kg.math.atan2(uy, ux)) % 360.0
+        if dreh > 1e-3 and abs(dreh - 360.0) > 1e-3:
+            g["drehung"] = round(dreh, 3)
+        x_u = None
+    elif abs(abs(ux) - 1) < 1e-6:
+        x_u, vz = True, 1.0 if ux > 0 else -1.0
+    elif abs(abs(uy) - 1) < 1e-6:
+        x_u, vz = False, 1.0 if uy > 0 else -1.0
+        g["lage"] = dd.SENKRECHT
+    else:
+        raise ValueError(f"{el.id} ist zu {d.id} um die eigene Achse verdreht (Profil schräg zum Gegenrohr).")
+    if x_u is not None and vz < 0:                     # Gegenrohr-System spiegeln: x zeigt zur anderen Seite
+        xd, yd = kg.mal(xd, -1.0), kg.mal(yd, -1.0)
+    # Querschnitt des Gegenrohrs: Maß quer (in y) und tief (in der Achsenebene, senkrecht zur Gegenrohrachse)
+    if d.qs.r:
+        g["d"] = round(2 * d.qs.r, 3)
+    else:
+        if not kg.flaeche_normal(d.x, d.y, yd):
+            raise ValueError(f"{el.id} trifft {d.id} auf einer Kante (Profil von {d.id} verdreht).")
+        tief_r = kg.kreuz(d.z, yd)
+        g["d"], g["t"] = round(2 * d.halb(yd), 3), round(2 * d.halb(tief_r), 3)
+        if d.qs.radius:
+            g["r"] = round(d.qs.radius, 3)
+    # Winkel: Gegenrohrachse a mit a·x ≥ 0; alpha = Winkel zur Rohrachse; winkel = 90 − alpha
+    a = d.z if kg.skalar(d.z, xd) >= 0 else kg.mal(d.z, -1.0)
+    alpha = kg.math.degrees(kg.math.acos(max(-1.0, min(1.0, kg.skalar(a, zt)))))
+    w = round(90.0 - alpha, 6)
+    if abs(w) > 80.0 + 1e-9:
+        raise ValueError(f"{el.id} steht {abs(w):.1f}° schräg auf {d.id} (höchstens 80°).")
+    if abs(w) > 1e-6:
+        g["winkel"] = round(w, 3)
+    if el.qs.r:
+        _rund_kanonisch(g)
+    kurve = dd.ende_gegen(el.qs, g)["kurve"]
+    zug = max(p[2] for p in kurve)
+    welt = [kg.add(kg.add(kg.mal(xd, p[0]), kg.mal(yd, p[1])), kg.mal(zt, p[2])) for p in kurve]
+    return {"gegen": g}, zug, welt
 
 
 def _belegen(el, ende, kn, befunde):
@@ -258,7 +318,7 @@ def _gehrung(v, els):
         zug = el.halb(aus) * kg.math.tan(kg.math.radians(g))
         el.zug[s] += zug
         el.gehrung[s] = zug
-        el.enden[s] = {"winkel": round(g, 3), "richtung": kg.winkel_im_profil(el.x, el.y, aus)}
+        el.enden[s] = rahmen.gehrung_ende(el.profil, round(g, 3), kg.winkel_im_profil(el.x, el.y, aus))
     if len(zuege) == 2 and abs(zuege[0] - zuege[1]) > 0.01:
         out.append(kp.befund(kp.ROT, f"Gehrung an {kn}: {e1.id} und {e2.id} sind in der Knickebene verschieden "
                                      f"breit ({2 * zuege[0]:g} / {2 * zuege[1]:g} mm).", knoten=kn))
@@ -279,30 +339,29 @@ def _stumpf(v, els, pkt, stoss_plan):
         if not _belegen(el, s, kn, out):
             continue
         w = el.weg(s)                   # vom Knoten ins anschließende Rohr
-        if abs(kg.skalar(w, d.z)) > TOL_RECHT:
-            out.append(kp.befund(kp.ROT, f"Stoß an {kn}: {el.id} steht schräg auf {d.id} "
-                                         f"({kg.winkel(w, d.z):.1f}°); schräge Stöße kommen mit Phase 3.",
-                                 knoten=kn, element=el.id))
-            continue
-        if d.qs.r:
-            if not el.qs.r:
-                out.append(kp.befund(kp.ROT, f"Stoß an {kn}: eckiges Rohr {el.id} an Rundrohr {d.id} geht erst mit "
-                                             "Phase 3 (Gegenrohr-Ende).", knoten=kn, element=el.id))
-                continue
+        recht = abs(kg.skalar(w, d.z)) <= TOL_RECHT
+        einfach = recht and (el.qs.r if d.qs.r else kg.flaeche_normal(d.x, d.y, w))
+        if einfach and d.qs.r:
             if el.qs.r > d.qs.r + 1e-9:
                 out.append(kp.befund(kp.ROT, f"Stoß an {kn}: Rundrohr {el.id} ist dicker als {d.id}.", knoten=kn,
                                      element=el.id))
                 continue
             el.zug[s] -= kg.math.sqrt(max(0.0, d.qs.r ** 2 - el.qs.r ** 2))
             el.enden[s] = _sattel(el, d)
-        else:
-            if not kg.flaeche_normal(d.x, d.y, w):
-                out.append(kp.befund(kp.ROT, f"Stoß an {kn}: {el.id} trifft {d.id} auf einer Kante (Profil "
-                                             "verdreht); geht erst mit Phase 3.", knoten=kn, element=el.id))
-                continue
+            weit = el.halb(kg.mal(d.weg(sd), -1.0)) if sd else 0.0
+        elif einfach:
             el.zug[s] -= d.halb(w)
+            weit = el.halb(kg.mal(d.weg(sd), -1.0)) if sd else 0.0
+        else:
+            try:
+                el.enden[s], zug, welt = _gegen_ende(el, s, d, kn)
+            except ValueError as f:
+                out.append(kp.befund(kp.ROT, f"Stoß an {kn}: {f}", knoten=kn, element=el.id))
+                continue
+            el.zug[s] += zug
+            weit = max(kg.skalar(q, kg.mal(d.weg(sd), -1.0)) for q in welt) if sd else 0.0
         if sd:
-            buendig = max(buendig, el.halb(kg.mal(d.weg(sd), -1.0)))
+            buendig = max(buendig, weit)
         stoss_plan.append((d.id, el.id, s, kn))
     if sd:
         d.zug[sd] += buendig
@@ -320,34 +379,72 @@ def _stoss(d, el, ende, punkt):
                 seite=f"{int(round(w / 90.0) * 90) % 360}°", achswinkel=achs)
 
 
-def _gewendet(e, lage, laenge):
-    """Dasselbe Rohr von Ende B aus: Enden getauscht, Ursprung am anderen Ende, Achse und X umgekehrt (wie rohrzug)."""
+def _rund_kanonisch(g):
+    """Gegenrohr am Rundrohr eindeutig: Drehung d + 180° mit Winkel w ist dieselbe Lage wie d mit −w (am 3D-Netz
+    nachgeprüft); Drehung deshalb immer in [0°, 180°)."""
+    d = float(g.get("drehung") or 0.0) % 360.0
+    if d >= 180.0 - 1e-6:
+        d -= 180.0
+        if g.get("winkel"):
+            g["winkel"] = -g["winkel"]
+    d = round(d, 3)
+    if d > 1e-3 and abs(d - 180.0) > 1e-3:
+        g["drehung"] = d
+    else:
+        g.pop("drehung", None)
+    return g
+
+
+def _gegen_umgedreht(x, rund, art):
+    """Gegenrohr-Ende desselben Rohrs, anders beschrieben (am 3D-Netz nachgeprüft): art "wenden" (Ende A <-> B, X
+    kehrt um) oder "180" (um 180° um die Achse gedreht). Rundrohr: die Drehung wird 180° − d bzw. d + 180°, der
+    Winkel bleibt; eckiges Rohr: der Winkel wechselt das Vorzeichen, beim Wenden nur, wenn das Gegenrohr waagerecht
+    (in u) liegt."""
+    if "gegen" not in x:
+        return x
+    from .durchdringung import SENKRECHT
+    g = dict(x["gegen"])
+    if rund:
+        d = float(g.get("drehung") or 0.0)
+        g["drehung"] = (180.0 - d) if art == "wenden" else (d + 180.0)
+        _rund_kanonisch(g)
+    elif g.get("winkel") and (art != "wenden" or g.get("lage") != SENKRECHT):
+        g["winkel"] = -g["winkel"]
+    return dict(x, gegen=g)
+
+
+def _gewendet(e, lage, laenge, rund=False):
+    """Dasselbe Rohr von Ende B aus: Enden getauscht, Ursprung am anderen Ende, Achse und X umgekehrt (wie rohrzug;
+    Gegenrohr-Enden mit _gegen_umgedreht)."""
     from .rohrzug import _gewendet as gw
-    return gw(e, lage, laenge)
+    e2, lage2 = gw(e, lage, laenge)
+    return dict(e2, a=_gegen_umgedreht(e2["a"], rund, "wenden"), b=_gegen_umgedreht(e2["b"], rund, "wenden")), lage2
 
 
 def _drehungen(el, e):
     """Drehungen um die eigene Achse [Grad], unter denen das Rohr dasselbe Teil bleibt: Querschnitt symmetrisch und
-    Enden nur gerade, mit Gehrung oder (bei 180°) mit Sattel; mit Konturen nie (Konturen werden nie gedreht)."""
+    Enden nur gerade, mit Gehrung oder (bei 180°) mit Sattel bzw. Gegenrohr; mit Konturen nie (Konturen werden nie gedreht)."""
     if e.get("konturen"):
         return ()
     erlaubt = [90, 180, 270] if (el.qs.r or abs(el.qs.B - el.qs.H) < 1e-9) else [180]     # Listen: Cython
     for s in ("a", "b"):
         rest = set(e[s]) - {"winkel", "richtung"}
-        if rest == {"sattel"}:
+        if rest in ({"sattel"}, {"gegen"}):
             erlaubt = tuple(w for w in erlaubt if w == 180)
         elif rest:
             return ()
     return erlaubt
 
 
-def _gedreht(e, lage, grad):
+def _gedreht(e, lage, grad, rund=False):
     """Dasselbe Rohr um grad um die eigene Achse gedreht beschrieben: Richtungen der Enden im Profil um grad kleiner,
     x und y der Lage mitgedreht (Körper und Lage im Raum bleiben gleich)."""
     def ende(x):
         x = dict(x)
         if "richtung" in x:
             x["richtung"] = round((x["richtung"] - grad) % 360, 1)
+        if grad == 180:
+            x = _gegen_umgedreht(x, rund, "180")
         return x
     o, z, x = lage[0:3], lage[3:6], lage[6:9]
     y = kg.kreuz(z, x)
@@ -366,13 +463,15 @@ def _teile(koerper, k):
         key = basis + (json.dumps(e, sort_keys=True),)
         lage = el.lage
         if key not in schluessel:
-            e2, lage2 = _gewendet(e, lage, el.laenge)
+            e2, lage2 = _gewendet(e, lage, el.laenge, bool(el.qs.r))
             key2 = basis + (json.dumps(e2, sort_keys=True),)
             if key2 in schluessel:
                 key, lage = key2, lage2
         if key not in schluessel:
             for grad in _drehungen(el, e):
-                for e3, lage3 in (_gedreht(e, el.lage, grad), _gedreht(*_gewendet(e, el.lage, el.laenge), grad)):
+                rund = bool(el.qs.r)
+                for e3, lage3 in (_gedreht(e, el.lage, grad, rund),
+                                  _gedreht(*_gewendet(e, el.lage, el.laenge, rund), grad, rund)):
                     key3 = basis + (json.dumps(e3, sort_keys=True),)
                     if key3 in schluessel:
                         key, lage = key3, lage3
@@ -455,18 +554,21 @@ def fugen(k, profile, ergebnis):
         qs_d = sk.Querschnitt(profil_von[d])
         yd = kg.kreuz(zd, xd)
         for eid in v.get("anschluss") or ():
-            o, z, _ = achse(eid)
-            w = z if els[eid]["von"] == kn else kg.mal(z, -1.0)
             nahe = [q for q in pts(eid) if kg.laenge(kg.sub(q, p0)) < 4 * max(_gross(profil_von[d]),
                                                                               _gross(profil_von[eid]))]
-            if qs_d.r:
-                werte = [kg.laenge(kg.senkrecht_teil(kg.sub(q, od), zd)) for q in nahe]
-                grenze = qs_d.r
-            else:
-                werte = [kg.skalar(kg.sub(q, p0), w) for q in nahe]
-                grenze = kg.ausdehnung(qs_d, xd, yd, w)
-            out += _fuge_werte(werte, grenze, kn, eid, "Stoß")
+            werte = [_abstand_aussen(qs_d, kg.skalar(kg.sub(q, od), xd), kg.skalar(kg.sub(q, od), yd)) for q in nahe]
+            out += _fuge_werte(werte, 0.0, kn, eid, "Stoß")
     return out
+
+
+def _abstand_aussen(qs, u, v):
+    """Abstand eines Punkts (u längs X, v längs Y des Profils) von der Außenfläche des Rohrs: positiv außen, negativ
+    innen (gerundetes Rechteck bzw. Kreis)."""
+    if qs.r:
+        return kg.math.hypot(u, v) - qs.r
+    rr = min(float(qs.radius or 0.0), qs.B / 2, qs.H / 2)
+    qx, qy = abs(u) - (qs.B / 2 - rr), abs(v) - (qs.H / 2 - rr)
+    return kg.math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - rr
 
 
 def _gross(profil):

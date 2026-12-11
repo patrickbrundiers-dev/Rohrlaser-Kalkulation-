@@ -211,10 +211,14 @@ k["parameter"] = dict(L="1000*")
 k["knoten"][1]["x"] = "L"
 rot(k, "Parameter L")
 k = zwei()
-k["knoten"][2]["x"] = 1200                          # nicht rechtwinklig: als Gehrung gut, als Stoß rot
-assert ko.berechnen(k, PROFILE)["status"] == kp.GRUEN
+k["knoten"][2]["x"] = 1000 + 600 / 0.17             # flacher als 10° auf E1 (E2 fast parallel)
 k["verbindungen"] = [dict(knoten="B", art="stumpf", durchlauf="E1", anschluss=["E2"])]
-rot(k, "schräg")
+rot(k, "parallel")
+k = zwei()
+k["knoten"][2]["x"] = 1200
+k["elemente"][1]["drehung"] = 30                    # schräger Stoß, eckiges Rohr um die Achse verdreht
+k["verbindungen"] = [dict(knoten="B", art="stumpf", durchlauf="E1", anschluss=["E2"])]
+rot(k, "verdreht")
 k = zwei("RE")
 k["elemente"][1]["drehung"] = 90                    # E2 hochkant: in der Knickebene 60 statt 40 breit
 rot(k, "verschieden breit")
@@ -230,7 +234,103 @@ k["verbindungen"] = []
 r = ko.berechnen(k, PROFILE)
 assert r["status"] == kp.GELB and [t["laenge"] for t in r["erg"]["teile"]] == [1000.0, 600.0], r["befunde"]
 ok("Prüfung: Länge 0, doppelte Id, doppelte Knotenpaare, Überlappung, fehlender Knoten/Profil, Parameterfehler, "
-   "schräger Stoß, ungleich breite Gehrung rot; verwaister Knoten und Knoten ohne Verbindung gelb")
+   "fast paralleler oder verdrehter Stoß, ungleich breite Gehrung rot; verwaister Knoten, Knoten ohne Verbindung gelb")
+
+# 4b. Phase 3: schräge Stöße als Gegenrohr-Ende (durchdringung), Fugen dicht, gleiche Rohre ein Teil
+QK = dict(form="Quadratrohr", a=30.0, b=30.0, wand=2.0)
+PROFILE["QK"] = QK
+n = 0
+for dp, ap in (("QR", "QR"), ("QR", "QK"), ("RE", "QR"), ("RD", "RK"), ("RD", "QK"), ("QR", "RK"), ("RD", "RD")):
+    for ziel in ((600, 300), (-600, 300), (300, 600)):
+        for rev in (False, True):
+            for dreh in (0, 90):
+                k = ko.neu(dp)
+                k["knoten"] = [dict(id="A", x=0, y=0, z=0), dict(id="B", x=1000, y=0, z=0),
+                               dict(id="M", x=500, y=0, z=0), dict(id="Z", x=500 + ziel[0], y=ziel[1], z=0)]
+                e = dict(id="S", von="Z", bis="M") if rev else dict(id="S", von="M", bis="Z")
+                e.update(profil_id=ap, drehung=dreh)
+                k["elemente"] = [dict(id="D", von="A", bis="B"), e]
+                k["verbindungen"] = [dict(knoten="M", art="stumpf", durchlauf="D", anschluss=["S"])]
+                r = ko.berechnen(k, PROFILE)
+                assert r["status"] == kp.GRUEN, (dp, ap, ziel, rev, dreh, r["befunde"])
+                assert "gegen" in r["elemente"]["S"]["eingaben"]["b" if rev else "a"]
+                assert ko.fugen(k, PROFILE, r) == [], (dp, ap, ziel, rev, dreh, ko.fugen(k, PROFILE, r))
+                n += 1
+ok(f"Schräge Stöße: {n} Fälle (eckig/rund an eckig/rund, beide Laufrichtungen, gedreht) als Gegenrohr-Ende, Fugen dicht")
+
+for dp, ap in (("QR", "QR"), ("RD", "QK"), ("RD", "RK"), ("RE", "QK")):
+    for r1, r2 in ((False, False), (True, False), (False, True)):
+        k = ko.neu(dp)
+        k["knoten"] = [dict(id="A", x=0, y=0, z=0), dict(id="B", x=1000, y=0, z=0), dict(id="M", x=500, y=0, z=0),
+                       dict(id="O", x=800, y=500, z=0), dict(id="U", x=200, y=-500, z=0)]
+        k["elemente"] = [dict(id="D", von="A", bis="B"),
+                         dict(id="S1", von="O" if r1 else "M", bis="M" if r1 else "O", profil_id=ap),
+                         dict(id="S2", von="M" if r2 else "U", bis="U" if r2 else "M", profil_id=ap)]
+        k["verbindungen"] = [dict(knoten="M", art="stumpf", durchlauf="D", anschluss=["S1", "S2"])]
+        r = ko.berechnen(k, PROFILE)
+        assert [len(t["lagen"]) for t in r["erg"]["teile"]] == [1, 2], (dp, ap, r1, r2, teile_form(r["erg"]))
+        prof = {e["id"]: PROFILE[e.get("profil_id") or dp] for e in k["elemente"]}
+        einzeln = {v["nr"]: (v["laenge"], sorted(tuple(round(c, 2) for c in q)
+                                                  for q in ko._netz_punkte(v, prof[i])))
+                   for i, v in r["elemente"].items()}
+        assert je_koerper(r["erg"], lambda t: PROFILE[t.get("profil_id") or dp]) == einzeln, (dp, ap, r1, r2)
+        assert ko.fugen(k, PROFILE, r) == []
+        assert {s_["achswinkel"] for s_ in r["erg"]["stoesse"]} == {59.0}, r["erg"]["stoesse"]
+ok("Kreuzstoß schräg: beide Streben ein Teil (gewendet bzw. gedreht, 3D-Netze deckungsgleich), Achswinkel 59°")
+
+for dp, ap, ziel in (("QR", "QK", (600, 300)), ("RD", "QK", (-600, 300)), ("QR", "QR", (300, 600))):
+    k = ko.neu(dp)
+    k["knoten"] = [dict(id="A", x=0, y=0, z=0), dict(id="M", x=500, y=0, z=0),
+                   dict(id="Z", x=500 + ziel[0], y=ziel[1], z=0)]
+    k["elemente"] = [dict(id="D", von="A", bis="M"), dict(id="S", von="M", bis="Z", profil_id=ap)]
+    k["verbindungen"] = [dict(knoten="M", art="stumpf", durchlauf="D", anschluss=["S"])]
+    r = ko.berechnen(k, PROFILE)
+    assert r["status"] == kp.GRUEN and ko.fugen(k, PROFILE, r) == [] and r["elemente"]["D"]["laenge"] >= 500.0
+ok("Schräger Stoß am Ende des durchlaufenden Rohrs: bündig verlängert, Fugen dicht")
+
+import math  # noqa: E402
+for grad, gut in ((11.0, True), (9.0, False)):      # Winkel zwischen den Achsen; durchdringung bis 80° schräg
+    k = zwei()
+    k["knoten"][2]["x"] = 1000 + 600 / math.tan(math.radians(grad))
+    k["verbindungen"] = [dict(knoten="B", art="stumpf", durchlauf="E1", anschluss=["E2"])]
+    r = ko.berechnen(k, PROFILE)
+    assert (r["status"] != kp.ROT) == gut, (grad, r["befunde"])
+    if gut:
+        assert ko.fugen(k, PROFILE, r) == []
+ok("Stoß 11° zwischen den Achsen geht (Fugen dicht), 9° rot (höchstens 80° schräg)")
+
+# 4c. Fertigungsprüfung und Kollision
+for hk in (False, True):
+    r = ko.berechnen(kv.aus_rahmen("RE", RE, rahmen.RAHMEN, 1000, 600, None, rahmen.GEHRUNG, hk), PROFILE)
+    assert r["status"] == kp.GRUEN, r["befunde"]
+    assert all(t["eingaben"]["a"].get("achse") == ("über Breite" if not hk else None) for t in r["erg"]["teile"])
+ok("Rechteckrohr-Gehrung flach: Gehrungsachse „über Breite“ (Fehler Rahmen-Assistent/Rohrzug behoben), Schneidweg rechnet")
+k = zwei()
+k["knoten"][1]["x"] = k["knoten"][2]["x"] = 6500
+r = ko.berechnen(k, PROFILE)
+assert r["status"] == kp.GELB and any("Stange" in b["text"] for b in r["befunde"]), r["befunde"]
+k = zwei()
+k["knoten"][2]["z"] = 50
+r = ko.berechnen(k, PROFILE)
+assert any("Spannen" in b["text"] for b in r["befunde"]), r["befunde"]
+ok("Fertigung: Rohr über 6 m und sehr kurzes Rohr gelb")
+k = zwei()
+k["knoten"] += [dict(id="P", x=500, y=-300, z=0), dict(id="Q", x=500, y=300, z=0)]
+k["elemente"].append(dict(id="E3", von="P", bis="Q"))
+rot(k, "durchdringen sich")
+k["knoten"][3]["z"] = k["knoten"][4]["z"] = 40.0                  # 40 mm daneben: QR 40 berührt nur
+r = ko.berechnen(k, PROFILE)
+assert not any("durchdringen" in b["text"] or "nah" in b["text"] for b in r["befunde"]), r["befunde"]
+k["knoten"][3]["z"] = k["knoten"][4]["z"] = 39.0
+rot(k, "durchdringen sich")
+k = zwei("RD")
+k["knoten"] += [dict(id="P", x=500, y=-300, z=50), dict(id="Q", x=500, y=300, z=50)]
+k["elemente"].append(dict(id="E3", von="P", bis="Q", profil_id="RD"))
+r = ko.berechnen(k, PROFILE)
+assert not any("durchdringen" in b["text"] for b in r["befunde"]), r["befunde"]          # 50 > 48,3: frei
+k["knoten"][3]["z"] = k["knoten"][4]["z"] = 40.0
+rot(k, "durchdringen sich")
+ok("Kollision: kreuzende Rohre ohne Verbindung rot, berührend erlaubt, Rundrohr mit Abstand frei")
 
 # 5. Überstand, Laufrichtung, Drehung, JSON
 k = zwei()
