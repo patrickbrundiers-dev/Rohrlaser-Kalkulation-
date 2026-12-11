@@ -13881,6 +13881,12 @@ def kapitel_fertigung(i):
             "außer er ist schon gelaufen. Zurück schreibt die Auslastung Rueckmeldung.csv: Ist-Zeiten, freie "
             "Stunden je Maschine und Woche, frühester Fertig-Tag für 1, 4, 8 und 16 Stunden (abschaltbar unter "
             "Funktionen).",
+            "<b>Mannloser Betrieb</b> (Auslastung 3.18.0, Kalkulation 0.9.694): Rechnet das Angebot mannlose "
+            "Laufzeit, steht in der Auftragsdatei je Position die Spalte <i>Mannlos [min]</i>. Fehlt ein Bediener, "
+            "betreut ein schon eingeteilter Bediener die Maschine mit, wenn die Zeiten mit Bediener beider "
+            "Maschinen zusammen in seine Schicht passen; sonst läuft die Maschine nur mit dem mannlosen Teil der "
+            "offenen Arbeit weiter, und die Glocke nennt den Konflikt. Eine ältere Auslastung meldet die neue "
+            "Spalte nur als unbekannt.",
             "<b>Warnungen, Puffer, Kundenpriorität</b> (ab Version 2.7): Die Glocke oben rechts zählt die "
             "Warnungen (Liefertermin überschritten oder nicht zu halten, Material fehlt kurz vor dem Start, Maschine "
             "steht nach einem Stopp länger als 30 Minuten, Fremdarbeit nicht zurück); Klick zeigt die Liste, eine "

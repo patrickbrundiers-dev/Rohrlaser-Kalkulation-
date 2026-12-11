@@ -202,7 +202,12 @@ ABSCHNITTE = (
      "einer Maschine einen anwesenden Bediener. Fehlt er, läuft die Maschine an dem Tag entsprechend weniger, die "
      "Plantafel zeigt den Tag orange mit <i>Bediener</i>, und die Glocke warnt 5 Arbeitstage vorher (auch, wenn "
      "kein Einrichter da ist). Maschinen, bei denen niemand eingetragen ist, rechnen wie bisher. Beides lässt sich "
-     "unter Funktionen ausschalten."),
+     "unter Funktionen ausschalten.<br><br><b>Mannloser Betrieb</b> (ab 3.18.0): Schickt die Kalkulation für einen "
+     "Auftrag mannlose Minuten (Maschine dort „mannlos freigegeben“), darf die Maschine diesen Teil ohne Bediener "
+     "laufen. Fehlt der Bediener, übernimmt ein schon eingeteilter Bediener, der sie bedienen darf, sie zusätzlich, "
+     "wenn die Zeiten mit Bediener beider Maschinen zusammen in seine Schicht passen. Sonst läuft die Maschine nur "
+     "mit dem mannlosen Teil der offenen Arbeit weiter, und die Glocke nennt den Konflikt (z. B. „gebunden zusammen "
+     "130 % der Schicht“). Ohne mannlose Minuten rechnet alles wie bisher."),
     ("Schnittstelle zur Kalkulation",
      "Ab Version 2.8 schickt die Kalkulation je beauftragtem Angebot eine Auftragsdatei in den Übergabe-Ordner, "
      "mit allen Positionen, Zusatzarbeiten (Gewinde, Schweißen, Verzinken …) und deren Zeiten, Material und "

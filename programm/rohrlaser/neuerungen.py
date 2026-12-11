@@ -31,9 +31,12 @@ NEUERUNGEN = [
                 "der Freigabe des Betriebs. <b>Materialvorbereitung</b>: neue Spalte Verpackung / Schutz im "
                 "Materialstamm und Tabelle Materialvorbereitung (z. B. K240 Schutzfolie abziehen, Aluminium aus "
                 "Papier auspacken), Zeit je Bund und je Stange, nie je Teil. Ohne neue Angaben rechnet jedes Angebot "
-                "wie bisher [[stundensatz_ermitteln]] [[zeiten]] [[neuteil_mannlos]] [[materialvorbereitung]].",
+                "wie bisher. <b>Anzeige</b>: Seite Zeiten und Kalkulations-PDF zeigen davon mannlos, Besetzung, "
+                "Personenzeit und Materialvorbereitung. <b>Auslastung 3.18.0</b>: mannlose Minuten aus der "
+                "Auftragsdatei, ein Bediener betreut eine zweite Maschine mit, wenn es in die Schicht passt, sonst "
+                "Warnung [[stundensatz_ermitteln]] [[zeiten]] [[neuteil_mannlos]] [[materialvorbereitung]].",
      "Besetzung je Maschine (Bediener/Helfer), Personen und Helfer je Arbeitsschritt, mannloser Betrieb mit "
-     "Freigabe je Maschine, Materialvorbereitung je Bund und Stange."],
+     "Freigabe je Maschine, Materialvorbereitung je Bund und Stange, Auslastung 3.18.0 mit mannlosem Betrieb."],
     ["0.9.693", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
                 "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
                 "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "

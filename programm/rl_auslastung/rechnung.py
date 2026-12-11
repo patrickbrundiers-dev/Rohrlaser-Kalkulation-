@@ -34,6 +34,14 @@ def grundlage(db, heute=None, wochenzahl=8):
     teil_an = db.funktion("teillieferungen")
     prio, prio_tage = db.prioritaeten(), int(db.zahl("prio_tage", 3))
     rest_prozent, rest_min = max(0.0, db.zahl("rest_prozent", 15)), max(0.0, db.zahl("rest_min", 30))
+    mannlos = {}                                  # Paket E: {Maschine: [Rest-h × mannloser Anteil, Rest-h]}
+
+    def _mannlos(m, rest, kalk, ml):
+        x = mannlos.setdefault(m, [0.0, 0.0])
+        x[1] += rest / 60
+        if ml and kalk > 0:
+            x[0] += rest / 60 * min(1.0, float(ml) / kalk)
+
     for a in db.auftraege((D.OFFEN, D.LAEUFT)):
         termin = _datum(a["liefertermin"])
         stufe = prio.get(str(a["kunde"] or "").strip().casefold(), "B")
@@ -51,6 +59,9 @@ def grundlage(db, heute=None, wochenzahl=8):
                 kalk_g = round(int(g["kalk_min"]) * faktor.get(g["platz"], 1.0))
                 rest = 0 if fremd else _rest(kalk_g, lief, rest_prozent, rest_min,
                                              D.Daten.fortschritt(g, a))
+                if not fremd:     # mannlos: nur der erste Arbeitsgang (Laser aus der Kalkulation)
+                    _mannlos(g["platz"], rest, int(g["kalk_min"] or 0),
+                             a.get("mannlos_min") if g is a["gaenge"][0] else None)
                 auftraege.setdefault((g["platz"], ALLE), []).append(dict(
                     material=(a.get("material") or "") if mat else "", begonnen=bool(lief or g["start_am"]),
                     durchmesser=(a.get("durchmesser") or 0) if mat else 0, laenge=(a.get("laenge") or 0) if mat else 0,
@@ -67,6 +78,7 @@ def grundlage(db, heute=None, wochenzahl=8):
         rest = _rest(kalk, lief, rest_prozent, rest_min, anteil)
         if anteil is not None:
             lief = max(0, kalk - rest)            # Teillieferungen verbrauchen nach Stück, nicht nach Minuten
+        _mannlos(a["maschine"], rest, int(a["kalk_min"] or 0), a.get("mannlos_min"))
         eintrag = dict(
             id=a["id"], nummer=a["nummer"], kunde=a["kunde"], art=einlastung.AUFTRAG, maschine=a["maschine"],
             h=rest / 60, termin=a["liefertermin"], bis=bis, status=a["status"], kalk_min=a["kalk_min"], fest=fest,
@@ -106,6 +118,8 @@ def grundlage(db, heute=None, wochenzahl=8):
     aus["einfrieren"] = max(0, int(db.zahl("einfrieren_tage", 2)))   # N3: so viele Arbeitstage nicht umplanen
     aus["fremd_tage"] = db.fremd_tage()  # Plan 2.6: Fremdarbeit nur an diesen Wochentagen abholen und anliefern
     aus["kalender"] = Kalender(db)        # Schichten je Tag: Wochenwechsel, Samstag, Ausnahmen (tagesstunden)
+    # Paket E (mannloser Betrieb): Anteil der offenen Arbeit je Maschine, den sie ohne Bediener laufen darf
+    aus["mannlos"] = {m: x[0] / x[1] for m, x in mannlos.items() if x[0] > 0 and x[1] > 0}
     bes = Besetzung(db) if db.funktion("bediener") else None    # Plan 2.9: V1 Bediener, V2 Wartung
     aus["besetzung"] = None if bes is None or bes.leer() else bes
     aus["wartung"] = wartung_tage(db, aus, heute) if db.funktion("wartung") else {}
@@ -295,7 +309,14 @@ class Besetzung:
     anwesenden Bediener, der sie bedienen darf; jede Person nur eine Schicht am Tag. Zuerst die Maschinen mit den
     wenigsten möglichen Bedienern, zuerst die Personen mit den wenigsten Maschinen. Ergebnis je Maschine und Tag:
     Anteil der besetzten Schichten (fehlt jemand, läuft die Maschine entsprechend weniger). Maschinen, die keine
-    Person bedienen darf, rechnen wie bisher (z. B. Arbeitsplätze ohne eigene Bediener)."""
+    Person bedienen darf, rechnen wie bisher (z. B. Arbeitsplätze ohne eigene Bediener).
+
+    Paket E mannloser Betrieb (Kalkulation 11.12.2026), nur mit mannlosen Minuten aus der Kalkulation
+    (aus["mannlos"] = {Maschine: Anteil der offenen Arbeit ohne Bediener}, sonst alles wie bisher):
+    - Mitbetreuen: Fehlt einer Maschine ein Bediener, übernimmt ein schon eingeteilter Bediener, der sie bedienen
+      darf, sie zusätzlich, wenn die gebundenen Anteile (1 − mannlos) beider Maschinen zusammen in seine Schicht
+      passen; passt es nicht, steht der Konflikt in 'konflikt' (Warnung), die Schicht bleibt unbesetzt.
+    - Unbesetzte Schichten laufen mit dem mannlosen Anteil weiter (faktor), nie mehr."""
 
     def __init__(self, db):
         self.personen = db.personen(nur_aktive=True)
@@ -322,24 +343,58 @@ class Besetzung:
             bedarf[m] = max(1, len(namen or ()))
         frei = {p["id"] for p in da}
         out = {}
+        zu = {}                                   # Person-ID: [Maschinen] (Paket E: Mitbetreuen)
         for m in sorted(bedarf, key=lambda m: (sum(1 for p in self.darf[m] if p["id"] in frei), m)):
             moeglich = sorted((p for p in self.darf[m] if p["id"] in frei), key=lambda p: (len(p["maschinen"]),
                                                                                           p["name"]))
             nimm = moeglich[:bedarf[m]]
             for p in nimm:
                 frei.discard(p["id"])
+                zu.setdefault(p["id"], []).append(m)
             out[m] = dict(soll=bedarf[m], ist=len(nimm), namen=[p["name"] for p in nimm],
                           fehlt=[p["name"] for p in self.darf[m] if d in p["tage"]],
                           einrichter=any(p["einrichter"] for p in self.darf[m] if d not in p["tage"]),
                           einrichter_soll=any(p["einrichter"] for p in self.darf[m]))
+        anteil = aus.get("mannlos") or {}
+        if anteil:
+            self._mitbetreuen(out, zu, anteil, da)
         self.tage[d] = out
         return out
+
+    def _mitbetreuen(self, out, zu, anteil, da):
+        """Paket E: fehlende Bediener durch Mitbetreuen ersetzen, soweit die gebundenen Anteile passen."""
+        gebunden = lambda m: 1.0 - min(1.0, max(0.0, anteil.get(m, 0.0)))
+        last = {pid: sum(gebunden(m) for m in ms) for pid, ms in zu.items()}
+        name = {p["id"]: p["name"] for p in da}
+        for m, x in sorted(out.items()):
+            if anteil.get(m, 0.0) <= 0:
+                continue
+            x["mannlos"] = min(1.0, anteil[m])
+            if x["ist"] >= x["soll"]:
+                continue
+            for p in sorted((p for p in self.darf[m] if p["id"] in last and m not in zu[p["id"]]),
+                            key=lambda p: (last[p["id"]], p["name"])):
+                if x["ist"] >= x["soll"]:
+                    break
+                summe = last[p["id"]] + gebunden(m)
+                if summe <= 1.0 + 1e-9:
+                    x["ist"] += 1
+                    x.setdefault("mit", []).append(f"{name[p['id']]} (auch {', '.join(zu[p['id']])})")
+                    zu[p["id"]].append(m)
+                    last[p["id"]] = summe
+                else:
+                    x.setdefault("konflikt", []).append(
+                        f"{name[p['id']]} ({', '.join(zu[p['id']])}): gebunden zusammen {round(100 * summe)} % der "
+                        "Schicht")
 
     def faktor(self, aus, m, d, szenario=None):
         if m not in self.darf:
             return 1.0
         x = self.tag(aus, d, szenario).get(m)
-        return 1.0 if x is None else x["ist"] / x["soll"]
+        if x is None:
+            return 1.0
+        # Paket E: unbesetzte Schichten laufen nur mit dem mannlosen Anteil weiter (ohne Angabe 0 = wie bisher)
+        return (x["ist"] + (x["soll"] - x["ist"]) * x.get("mannlos", 0.0)) / x["soll"]
 
 
 def wartung_tage(db, aus, heute, horizont=einlastung.HORIZONT):
