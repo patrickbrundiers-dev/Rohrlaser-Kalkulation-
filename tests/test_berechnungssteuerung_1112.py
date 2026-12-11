@@ -8,6 +8,14 @@ Geprüft wird ohne Bildschirm:
    Änderung an Position, Kopf oder Einstellungen eine neue (kein veralteter Treffer).
 3. bearbeitung.fuer_position (Kalkulations-PDF, Angebotsakte) über den Merker: jede Bearbeitungsliste Zahl für Zahl
    gleich wie ohne Merker.
+4. Phase 2: Maschinenvergleich mit anderen Werten der Felder maschinen_vergleich.OHNE_SCHLUESSEL (Staffelpreise,
+   Versandeintrag, Vorgang, Optimierungszeitpunkte) Zahl für Zahl gleich, derselbe Schlüssel; Schnittzeiten mit
+   anderen Werten der neu ausgenommenen Kopffelder (KOPF_OHNE_SCHNITTZEIT) gleich.
+5. Phase 3: Kalkulation ohne Merker mit anderen Werten der Felder rechnen.KOPF_OHNE_KALKULATION (Preisbasis-Snapshot,
+   Versand, Staffelpreise, Vorgang, Zeitpunkte) Zahl für Zahl gleich; mit Merker ein Treffer.
+6. Phase 5: Positionswerte über die Rechenläufe nach Inhalt gemerkt – Zugriffs-Spur über Kalkulation und Staffeln
+   S/M/L und die Kontur-Angebote des Regressionstests: nie eines der Kopffelder KOPF_OHNE_POSITIONSWERTE, nie Position
+   oder Kopf als Ganzes; Staffeln mit und ohne diesen Merker Zahl für Zahl gleich und mit Merker weniger gerechnet.
 Aufruf: python tests/test_berechnungssteuerung_1112.py
 """
 import contextlib
@@ -191,4 +199,161 @@ for g, kopf, pos in angebote:
     assert repr(mit) == repr(ohne) == repr(einzeln), g
     assert sum(1 for b in ohne if b), g
 ok("Bearbeitungslisten S/M/L mit Merker Zahl für Zahl wie ohne")
+
+# ------------------------------------------------------------- 4. Phase 2: Schlüssel nur aus gelesenen Feldern
+from rohrlaser import maschinen_vergleich  # noqa: E402
+
+anders = {"staffelpreise": {"zeilen": [[1, 2.5]], "stand": "x"}, "versand": "2026-12-11 per Mail", "vorgang": "Auftrag",
+          "optimiert_am": "2026-12-11 12:00", "optimiert_erstmals": "2026-01-01 08:00"}
+assert set(anders) <= set(maschinen_vergleich.OHNE_SCHLUESSEL)
+for g, kopf, pos in angebote[:2]:                    # S, M (L: über 80 Positionen kein Vergleich im Angebot)
+    k2 = dict(kopf, **anders)
+    s1 = maschinen_vergleich.schluessel(kopf, pos, kx, tab, einst)
+    assert s1 is not None and s1 == maschinen_vergleich.schluessel(k2, pos, kx, tab, einst)
+    a = maschinen_vergleich._vergleich(kopf, pos, kx, tab, einst)
+    rechenmerker.alle_leeren()
+    rechnen._KALK_MERK.leeren()
+    b = maschinen_vergleich._vergleich(k2, pos, kx, tab, einst)
+    assert repr(a) == repr(b), g
+ok("Maschinenvergleich S/M: Staffelpreise, Versand, Vorgang, Optimierungszeit anders – gleiches Ergebnis, gleicher Schlüssel")
+
+neu_ohne = {"staffelpreise": {"zeilen": [[5, 1.0]]}, "versand": "x", "preisbasis": "2026-12-01", "angebotsaufschlag": 99.0,
+            "rabatt": 3.0, "skonto": 2.0, "skonto_tage": 10, "zahlungsziel": 30, "eilzuschlag": 15.0, "mindestwert": 500.0,
+            "mindestpreis_anwenden": 1, "gewinn": 1.4, "gewinn_material": 1.1, "bemerkung": "b", "projekt": "p",
+            "kundenreferenz": "r", "lieferzeit_art": "KW", "lieferzeit_wert": 3, "lieferzeit_zusatz": "z"}
+assert set(neu_ohne) <= set(rechnen.KOPF_OHNE_SCHNITTZEIT)
+for g, kopf, pos in angebote:
+    k2 = dict(kopf, **neu_ohne)
+    for p in pos:
+        if not p.get("profil_id"):
+            continue
+        pr = kx.profile.get(p.get("profil_id"))
+        w = rechnen.wand_schneiden(pr) if pr else rechnen.wand_position(p, kx)
+        assert repr(rechnen._schneidzeit_teile_rechnen(p, kopf, w, tab, kx)) == \
+            repr(rechnen._schneidzeit_teile_rechnen(p, k2, w, tab, kx)), (g, p.get("pos"))
+ok("Schnittzeiten S/M/L: kaufmännische Kopffelder anders – Zahl für Zahl gleich")
+
+# ------------------------------------------------- 5. Phase 3: Kalkulation liest Preisbasis-Snapshot & Co. nicht
+for g, kopf, pos in angebote:
+    e = rechnen.einstellungen_angebot(kopf, einst)
+    pb = rechnen.preisbasis_aus(kopf, pos, kx, tab)
+    k2 = dict(kopf, preisbasis=pb, versand="2026-12-11", staffelpreise={"zeilen": [[3, 9.9]]}, vorgang="Verschickt",
+              geaendert="2026-12-11 13:00", vk_am="x", vk_netto=1.0, vk_gewinn=2.0, optimiert_am="y",
+              optimiert_erstmals="z")
+    assert set(k2) - set(kopf) <= set(rechnen.KOPF_OHNE_KALKULATION) | set(kopf)
+    a = rechnen._kalkulation_messen(kopf, pos, kopf.get("ergebnis"), kx, tab, e, None)
+    b = rechnen._kalkulation_messen(k2, pos, kopf.get("ergebnis"), kx, tab, e, None)
+    assert repr(a) == repr(b), g
+    rechnen._KALK_MERK.leeren()
+    rechnen.kalkulation(kopf, pos, kopf.get("ergebnis"), kx, tab, e)
+    vorher = rechnen._KALK_MERK.treffer
+    assert repr(rechnen.kalkulation(k2, pos, kopf.get("ergebnis"), kx, tab, e)) == repr(a)
+    assert rechnen._KALK_MERK.treffer == vorher + 1, g
+ok("Kalkulation S/M/L: Preisbasis-Snapshot, Versand, Staffelpreise, Vorgang, Zeiten anders – gleich, Merker-Treffer")
+
+# ------------------------------------------------------- 6. Phase 5: Positionswerte nach Inhalt über die Läufe
+from rohrlaser import staffeln  # noqa: E402
+
+gelesen_p, gelesen_k, ganz = set(), set(), []
+
+
+class Spur(dict):
+    """Position bzw. Kopf, die jeden Feldzugriff aufschreibt (wie tests/test_rechenkern_2411.py)."""
+    def __init__(self, d, ziel):
+        super().__init__(d)
+        self._ziel = ziel
+
+    def __getitem__(self, k):
+        self._ziel.add(k)
+        return dict.__getitem__(self, k)
+
+    def get(self, k, d=None):
+        self._ziel.add(k)
+        return dict.get(self, k, d)
+
+    def __contains__(self, k):
+        self._ziel.add(k)
+        return dict.__contains__(self, k)
+
+    def items(self):
+        ganz.append("items")
+        return dict.items(self)
+
+    def keys(self):
+        ganz.append("keys")
+        return dict.keys(self)
+
+    def values(self):
+        ganz.append("values")
+        return dict.values(self)
+
+    def __iter__(self):
+        ganz.append("iter")
+        return dict.__iter__(self)
+
+    def __repr__(self):
+        ganz.append("repr")
+        return dict.__repr__(self)
+
+    def copy(self):
+        ganz.append("copy")
+        return dict.copy(self)
+
+
+pw_orig = rechnen._position_werte
+pw_anzahl = [0]
+
+
+def pw_verfolgt(p, kopf, *a):
+    pw_anzahl[0] += 1
+    return pw_orig(Spur(p, gelesen_p) if type(p) is dict else p, Spur(kopf, gelesen_k) if type(kopf) is dict else kopf,
+                   *a)
+
+
+def alles_leeren():
+    rechenmerker.alle_leeren()
+    rechnen._KALK_MERK.leeren()
+
+
+rechnen._position_werte = pw_verfolgt
+try:
+    for g, kopf, pos in angebote:
+        e = rechnen.einstellungen_angebot(kopf, einst)
+        alles_leeren()
+        staffeln.rechnen_alle(kopf, pos, db.staffeln(kopf["id"]), kx, tab, e)
+    import test_regression_ergebnisse as reg
+    for ang in reg.KONTUR_ANGEBOTE:
+        for menge in (None, 7):
+            alles_leeren()
+            reg.kontur_rechnen(ang, db, staffel=menge)
+finally:
+    rechnen._position_werte = pw_orig
+assert pw_anzahl[0] > 100, pw_anzahl
+verboten = gelesen_k & set(rechnen.KOPF_OHNE_POSITIONSWERTE)
+assert not verboten, f"Positionswerte lesen ausgenommene Kopffelder: {verboten}"
+assert not ganz, f"Positionswerte lesen Position/Kopf als Ganzes: {sorted(set(ganz))}"
+assert {"profil_id", "laenge"} <= gelesen_p and "maschine" in gelesen_k
+ok(f"Positionswerte: {pw_anzahl[0]} Rechnungen verfolgt, Kopffelder {sorted(gelesen_k)}, nie ausgenommene")
+
+for g, kopf, pos in angebote:
+    e = rechnen.einstellungen_angebot(kopf, einst)
+    aid = kopf["id"]
+    stufen = db.staffeln(aid)
+    erg = {}
+    for an in (False, True):
+        pw_anzahl[0] = 0
+        rechnen._position_werte = lambda *a: (pw_anzahl.__setitem__(0, pw_anzahl[0] + 1), pw_orig(*a))[1]
+        echt_holen = rechnen._PW_MERK.holen
+        if not an:
+            rechnen._PW_MERK.holen = lambda schl, rechne: rechne()
+        try:
+            alles_leeren()
+            erg[an] = (repr(staffeln.rechnen_alle(kopf, pos, stufen, kx, tab, e)),
+                       repr(staffeln.rechnen_alle(kopf, pos, stufen, kx, tab, e)), pw_anzahl[0])
+        finally:
+            rechnen._position_werte = pw_orig
+            rechnen._PW_MERK.holen = echt_holen
+    assert erg[True][0] == erg[False][0] and erg[True][1] == erg[False][1], g
+    assert erg[True][2] < erg[False][2] or len(stufen) < 2, (g, erg[False][2], erg[True][2])
+    ok(f"Staffeln {g} zweimal ({len(stufen)} Stufen): bitgleich, Positionswerte {erg[False][2]} → {erg[True][2]} gerechnet")
 print("Alle Prüfungen bestanden.")

@@ -306,7 +306,34 @@ def kg_je_m(profil_id, werkstoff_id, k):
 def position_werte(p, kopf, k, tabellen):
     """Berechnete Spalten einer Position (im Merker je Position einmal, jeder Aufrufer bekommt ein eigenes dict)."""
     return dict(_gemerkt(("position_werte", id(p), id(kopf), id(k), id(tabellen)), (p, kopf, k, tabellen),
-                         lambda: _position_werte(p, kopf, k, tabellen)))
+                         lambda: _position_werte_inhalt(p, kopf, k, tabellen)))
+
+
+# C-2026-009 Phase 5 (Patrick 11.12.2026, B-08): über die Rechenläufe hinweg nach Inhalt gemerkt. Jede Staffelstufe,
+# jedes Neuladen und der Maschinenvergleich rechneten dieselben Positionswerte neu (Angebot M: 4004 von 6100 Aufrufen
+# mit schon gerechneten Eingaben). Schlüssel: die ganze Position, der Kopf ohne die Felder, die die Positionswerte nie
+# lesen (Zugriffs-Spur, tests/test_berechnungssteuerung_1112.py), die Stammdaten-Objekte und der Tag.
+KOPF_OHNE_POSITIONSWERTE = ("ergebnis", "geaendert", "stand", "optimiert_am", "optimiert_erstmals", "vk_am", "vk_netto",
+                            "vk_gewinn", "vorgang", "freigabe", "bearbeiter", "id", "staffelpreise", "versand",
+                            "preisbasis")
+_PW_MERK = rechenmerker.Merker("Positionswerte (gleiche Eingaben)", 4000, gilt_s=600.0)
+
+
+def _position_werte_inhalt(p, kopf, k, tabellen):
+    if getattr(_MERKER, "werte", None) is None or type(p) is not dict or type(kopf) is not dict:
+        return _position_werte(p, kopf, k, tabellen)
+    try:
+        kt = _gemerkt(("repr_kopf_positionswerte", id(kopf)), kopf,
+                      lambda: repr({n: w for n, w in kopf.items() if n not in KOPF_OHNE_POSITIONSWERTE}))
+        pt = repr(p)
+    except Exception:           # noqa: BLE001 – ohne Darstellung: rechnen wie bisher
+        return _position_werte(p, kopf, k, tabellen)
+    if " at 0x" in pt or " at 0x" in kt:
+        return _position_werte(p, kopf, k, tabellen)
+    import datetime
+    wert = _PW_MERK.holen((pt, kt, id(k), id(tabellen), datetime.date.today().toordinal()),
+                          lambda: (k, tabellen, _position_werte(p, kopf, k, tabellen)))
+    return kopie(wert[2])
 
 
 def _position_werte(p, kopf, k, tabellen):
@@ -2173,7 +2200,7 @@ def _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neu
                                             if not v["zuschnitt"] and n <= untergrenze else "")))
         _beistellung_markieren(g, stangen[s0:] + auswertung[a0:])
     out = dict(stangen=stangen, auswertung=auswertung, fehler=fehler, neue_profile=neue_profile,
-               kennung=eingabe_kennung(kopf, positionen, k, tabellen, einst))
+               kennung=_eingabe_kennung(kopf, positionen, k, tabellen, einst))   # neue Eingaben: ohne Merker
     if laengen:
         out["laengen"] = laengen
     return out
@@ -3769,8 +3796,15 @@ def _schneidzeit_teile_einzeln(p, kopf, wand, tabellen, k):
 PREISFELDER_WERKSTOFF = ("tonnenpreis", "teuerung_art", "teuerung_stand", "teuerung_wert")
 # Kopffelder, die sich beim Bearbeiten oft ändern und die die Schnittzeit nicht liest (sie liest maschine und für
 # Gravur-Platzhalter nummer, kunde, datum): ihre Änderung rechnet die Schnittzeiten nicht neu.
+# C-2026-009 Phase 2 (Patrick 11.12.2026, B-02): auch die kaufmännischen Felder, die Staffelpreise, PDF (Preisbasis,
+# Versandeintrag) und Kopfeingaben schreiben – nachgewiesen mit der Zugriffs-Spur (tests/test_rechenkern_2411.py) und
+# tests/test_angebots_cache.py (andere Werte, gleiche Zeit). Vorher rechnete danach jede Schnittzeit neu.
 KOPF_OHNE_SCHNITTZEIT = ("ergebnis", "geaendert", "stand", "optimiert_am", "optimiert_erstmals", "optimiert_hand",
-                         "vk_am", "vk_netto", "vk_gewinn", "vorgang", "freigabe", "bearbeiter", "id")
+                         "vk_am", "vk_netto", "vk_gewinn", "vorgang", "freigabe", "bearbeiter", "id",
+                         "staffelpreise", "versand", "preisbasis", "angebotsaufschlag", "rabatt", "skonto", "skonto_tage",
+                         "zahlungsziel", "eilzuschlag", "mindestwert", "mindestpreis_anwenden", "gewinn",
+                         "gewinn_material", "bemerkung", "projekt", "kundenreferenz", "lieferzeit_art",
+                         "lieferzeit_wert", "lieferzeit_zusatz")
 # Datenbank-Nummern, die je PC verschieden sind und die die Schnittzeit nicht liest (geprüft mit allen 20
 # Regressionsangeboten, tests/test_angebots_cache.py): ohne sie passt der Schlüssel auch auf dem PC eines Kollegen,
 # der das Angebot über den gemeinsamen Ordner hat (Angebots-Cache teilen, Patrick 19.11.2026).
@@ -5334,11 +5368,27 @@ def kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
     return erg
 
 
+# C-2026-009 Phase 3 (Patrick 11.12.2026, B-03): Kopffelder, die die Kalkulation (rechnen.py und die Module, die sie
+# rechnen) nie liest – Änderungszeit, Kennzahlen der Liste, gespeicherte Staffelpreise, Versandeintrag und Vorgang
+# des Angebots-PDF, Zeitpunkte der Optimierung und der Snapshot der Preisbasis (er wirkt nur über k und tabellen,
+# die im Schlüssel stehen). Vorher rechnete das Angebots-PDF nach dem Festschreiben alles neu, obwohl die Preise
+# dieselben blieben (tests/test_berechnungssteuerung_1112.py: andere Werte, Zahl für Zahl gleich).
+KOPF_OHNE_KALKULATION = ("geaendert", "vk_am", "vk_netto", "vk_gewinn", "staffelpreise", "versand", "vorgang",
+                         "optimiert_am", "optimiert_erstmals", "preisbasis")
+
+
+def _kopf_kalkulation(kopf):
+    """Kopf für den Schlüssel der Kalkulation (ohne KOPF_OHNE_KALKULATION)."""
+    if type(kopf) is not dict:
+        return kopf
+    return {n: w for n, w in kopf.items() if n not in KOPF_OHNE_KALKULATION}
+
+
 def _kalkulation_gemerkt(kopf, positionen, ergebnis, k, tabellen, einstellungen):
     # Gleiche Eingaben (Inhalt), dieselben Stammdaten und derselbe Tag: das Ergebnis von eben als eigene Kopie
     # (Stabilität 18.11.2026: Automatik, Terminplan und Maschinenvergleich rechneten dieselbe Kalkulation erneut)
     try:
-        text = repr((kopf, positionen, ergebnis, einstellungen))
+        text = repr((_kopf_kalkulation(kopf), positionen, ergebnis, einstellungen))
     except Exception:           # noqa: BLE001 – ohne Darstellung: rechnen wie bisher
         text = None
     if text is None or " at 0x" in text:
