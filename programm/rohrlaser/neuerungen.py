@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.695", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+    ["0.9.696", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
                 "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
                 "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
                 "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
@@ -30,6 +30,14 @@ NEUERUNGEN = [
                 "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. PDF, "
                 "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
      "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
+    ["0.9.695", "<b>STEP-Messung prüft sich selbst</b> (Algorithmus 2.0, Paket 3): Jede Gehrung und jeder gerade "
+                "Schnitt aus der STEP wird jetzt mit der Formel des Schneidweg-Rechners gegengeprüft (Längenbilanz, "
+                "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler vor 0.9.694 sofort "
+                "aufgefallen. Das Hüllmaß schräger Rundrohr-Enden (für die Konturklasse) hing von der Lage der "
+                "Messpunkte ab (RR 42,4 Gehrung 45°: 58,92 statt 59,96 mm) und ist jetzt genau. Die 2D-Abwicklung "
+                "neben dem 3D nimmt bei Kastenrohren ohne gemessenen Radius den Norm-Radius wie die Kalkulation. "
+                "Misslingt die Berechnung der Abfallschnitte, steht das jetzt im Protokoll [[schneidweg_rechner]]",
+     "STEP-Messung: Längenbilanz gegen den Rechner, Hüllmaß Rundrohr genau"],
     ["0.9.694", "<b>Schneidweg genauer</b> (Algorithmus 2.0, Paket 3): Steile Gehrungen am Rundrohr und Ovalrohre "
                 "aus der STEP wurden zu lang gemessen (RR 60,3 mit 80°-Gehrung: 730,27 statt 722,37 mm), weil "
                 "OpenCascade Ellipsen ohne Genauigkeitsvorgabe mit fester Stützstellenzahl misst; jetzt genau. "
