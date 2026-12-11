@@ -54,6 +54,9 @@ k.zeigen("profil")
 assert k.ansicht_wahl.gewaehlt() is None
 k.ansicht_wahl.knoepfe["uebersicht"].click()
 assert k.stapel.currentWidget() is k.uebersicht and k.ansicht_wahl.gewaehlt() == "uebersicht"
+k.oeffnen("K-1001")
+assert k.stapel.currentWidget() is k.profil and k.ansicht_wahl.gewaehlt() is None, k.ansicht_wahl.gewaehlt()
+k.zeigen("uebersicht")
 ok("Kunden: Ansicht oben als Knöpfe (Übersicht, Archiv, Tabelle), Profil wählt keinen")
 
 # ------------------------------------------------------------------ Neuer Kunde über die Eingabemaske

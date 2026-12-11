@@ -1418,7 +1418,8 @@ class KundenBereich(QWidget):
                 self.nav.setCurrentRow(i)
                 self.nav.blockSignals(False)
         if getattr(self, "ansicht_wahl", None) is not None:
-            self.ansicht_wahl.waehlen(schl if schl in ANSICHTEN else "")
+            profil = self.stapel.currentWidget() is self.profil      # im Profil ist keine Ansicht gewählt
+            self.ansicht_wahl.waehlen(schl if schl in ANSICHTEN and not profil else "")
 
     def zeigen(self, seite):
         """uebersicht | archiv | tabelle | profil"""
