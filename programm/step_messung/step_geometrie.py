@@ -263,7 +263,7 @@ def _konsole_mitschneiden(fn):
     return erg, re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
-from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, heilgrenze_einstellen, schnell_einstellen, schnell_tabelle  # noqa: E402,F401,E501
 from step_kantenkatalog import kurvenlaenge  # noqa: E402  (AA-01: eine Längenfunktion für alle Kanten)
 
 
@@ -366,6 +366,7 @@ def lies_step_info(pfad, _voll=False):
     uhr = time.monotonic()
     status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
     schnell = not _voll and _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile
+    heilgrenze_einstellen([x for x in (caf, r) if x is not None])     # nur Messwerkzeug (RL_HEILUNG_MAX_MM, E-2)
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
     fehler = [z.strip(" *") for z in ausgabe.splitlines() if "ERR" in z or "Fail" in z]
     if status != IFSelect_RetDone:
@@ -392,6 +393,7 @@ def lies_step_info(pfad, _voll=False):
             r = STEPControl_Reader()
             r.ReadFile(str(pfad))
             schnell = not _voll and _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
+            heilgrenze_einstellen(r)
             rueckfall = True
         r.TransferRoots()
     shape = r.OneShape()
@@ -1391,6 +1393,29 @@ def _min_rechteck(pts, kanten_lage=False):
     return best[1]
 
 
+def _vieleck(draht, tol=0.05):
+    """(Seitenzahl n, Schlüsselweite, Seitenlänge) [mm], wenn die Außenkontur ein regelmäßiges Vieleck mit 5 bis 12
+    geraden, gleich langen Seiten und Ecken auf einem Kreis ist (Sechs-/Achtkantrohr, AA-08); sonst None."""
+    kanten = _liste(draht, TopAbs_EDGE)
+    if not 5 <= len(kanten) <= 12:
+        return None
+    pts, laengen = [], []
+    for e in kanten:
+        c = BRepAdaptor_Curve(TopoDS.Edge(e))
+        if c.GetType() != GeomAbs_Line:
+            return None
+        p = c.Value(c.FirstParameter())
+        pts.append((p.X(), p.Y()))
+        laengen.append(_kantenlaenge(e))
+    n = len(pts)
+    mx, my = sum(x for x, _ in pts) / n, sum(y for _, y in pts) / n
+    radien = [math.hypot(x - mx, y - my) for x, y in pts]
+    if max(laengen) - min(laengen) > tol or max(radien) - min(radien) > tol:
+        return None
+    kante = sum(laengen) / n
+    return n, round(kante / math.tan(math.pi / n), 2), round(kante, 2)
+
+
 def _strecken(draht, schritt=0.5):
     """Kontur als Polygonzug-Strecken (x1, y1, x2, y2) in der XY-Ebene, Teilung höchstens 'schritt' mm
     (Gerade: 1 mm, damit Punkte auch in der Mitte langer Seiten liegen)."""
@@ -2173,14 +2198,50 @@ def _punkte_kanten(kanten, schritt=0.5):
     return out
 
 
+HUELLE_GLEICH = 0.005   # Rechteck in Neigungsrichtung höchstens 0,5 % größer als das kleinste: gleichwertig (AA-16)
+
+
+def _rechteck_flaeche(xy, w):
+    c, s_ = math.cos(w), math.sin(w)
+    us = [x * c + y * s_ for x, y in xy]
+    vs = [-x * s_ + y * c for x, y in xy]
+    return (max(us) - min(us)) * (max(vs) - min(vs))
+
+
+def _neigung_xy(punkte):
+    """Steigung (gx, gy) der Ausgleichsebene z = gx·x + gy·y + c durch die Punkte (0, 0 ohne Neigung)."""
+    n = len(punkte)
+    mx = sum(p.X() for p in punkte) / n
+    my = sum(p.Y() for p in punkte) / n
+    mz = sum(p.Z() for p in punkte) / n
+    sxx = sum((p.X() - mx) ** 2 for p in punkte)
+    syy = sum((p.Y() - my) ** 2 for p in punkte)
+    sxy = sum((p.X() - mx) * (p.Y() - my) for p in punkte)
+    szx = sum((p.Z() - mz) * (p.X() - mx) for p in punkte)
+    szy = sum((p.Z() - mz) * (p.Y() - my) for p in punkte)
+    det = sxx * syy - sxy * sxy
+    if abs(det) <= 1e-9:
+        return 0.0, 0.0
+    return (szx * syy - szy * sxy) / det, (szy * sxx - szx * sxy) / det
+
+
 def _ende_huellmass(punkte):
     """Hüllmaß eines Anfangs- oder Endschnitts für die Konturklasse [mm]: größere Seite des kleinsten Rechtecks um die
     Schnittkontur in ihrer Ebene. Querschnitt in XY (kleinstes umschreibendes Rechteck mit den Seiten s, t), Neigung
     der Schnittebene aus der Ausgleichsebene z = a·s + b·t + c; die Seiten werden um √(1 + a²) bzw. √(1 + b²)
-    länger. Gerader Schnitt QR 40x40 = 40, RR 42,4 = 42,4, Gehrung 45° über die 60er Seite eines RE 60x40 = 84,9."""
+    länger. Gerader Schnitt QR 40x40 = 40, RR 42,4 = 42,4, Gehrung 45° über die 60er Seite eines RE 60x40 = 84,9.
+    Hat das Rechteck in Richtung der Neigung (fast) dieselbe Fläche wie das kleinste (Kreis, Quadrat), liegt es in
+    Richtung der Neigung (AA-16, Algorithmus 2.0 Paket 3: vorher hing die Lage bei Rundrohr-Gehrungen von der
+    Punktverteilung ab, E04 RR 42,4 Gehrung 45° 58,92 statt 42,4 · √2 = 59,96)."""
     if len(punkte) < 3:
         return None
-    w = _min_rechteck([(p.X(), p.Y()) for p in punkte])
+    xy = [(p.X(), p.Y()) for p in punkte]
+    w = _min_rechteck(xy)
+    gx, gy = _neigung_xy(punkte)
+    if math.hypot(gx, gy) > 1e-6:
+        w_n = math.atan2(gy, gx)
+        if _rechteck_flaeche(xy, w_n) <= _rechteck_flaeche(xy, w) * (1 + HUELLE_GLEICH):
+            w = w_n
     c, s_ = math.cos(w), math.sin(w)
     q = [(p.X() * c + p.Y() * s_, -p.X() * s_ + p.Y() * c, p.Z()) for p in punkte]
     n = len(q)
@@ -3579,8 +3640,15 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         t.abm_a, t.abm_b, t.innen_a, t.innen_b = a, b, max(ia, ibb), min(ia, ibb)
     else:
         t.profilform, t.abm_a, t.abm_b, t.innen_a, t.innen_b = "Sonderprofil", a, b, max(ia, ibb), min(ia, ibb)
-        t.hinweise.append(f"Mehrkammerprofil ({t.kammern} Kammern): Profil nicht erkannt, Fläche manuell prüfen"
-                          if t.kammern > 1 else "Profil nicht erkannt, Fläche manuell prüfen")
+        vieleck = _vieleck(aussen) if t.kammern == 1 else None
+        if vieleck:     # AA-08 (Algorithmus 2.0 Paket 1): regelmäßiges Vieleckrohr benennen, Maße/Schneidweg wie STEP
+            n, sw_, kante = vieleck
+            t.hinweise.append(f"Vieleckrohr erkannt: {n}-kant, Schlüsselweite {_mm(sw_)} mm, Seite {_mm(kante)} mm, "
+                              f"Wand {_mm(t.wandstaerke)} mm – kein Stammdatenprofil: Profil anlegen bzw. wählen und "
+                              "Fläche prüfen (Schneidweg und Konturen wie STEP)")
+        else:
+            t.hinweise.append(f"Mehrkammerprofil ({t.kammern} Kammern): Profil nicht erkannt, Fläche manuell prüfen"
+                              if t.kammern > 1 else "Profil nicht erkannt, Fläche manuell prüfen")
         t.sicherheit["profil"] = "unsicher"
 
     # Wandstärke an mehreren Stellen (je Querschnittslage mehrere Messstellen) und Gegenprobe

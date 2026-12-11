@@ -305,9 +305,13 @@ def ende_abfall(p, m, k, wand, einst=None):
     if isinstance(alt, list) and len(alt) == 3 and type(alt[0]) is int and type(alt[2]) is int \
             and type(alt[1]) in (int, float):
         return alt[0], alt[1], alt[2]
+    # Quelle: die Schnittkanten der Enden aus rohr3d.netz sind die Außenkontur des Querschnitts mit der Höhe aus
+    # den Endfunktionen za/zb (dieselbe Fertigungsgeometrie wie Skizze und Schneidweg), keine Dreiecke der Anzeige.
     try:
         netz = rohr3d.netz(e, pr, laenge)
-    except Exception:       # Netz nicht baubar: keine Abfallschnitte rechnen
+    except Exception:       # Netz nicht baubar: keine Abfallschnitte rechnen, aber nicht still (AA-03, Audit 11.12.)
+        from . import protokoll
+        protokoll.warnung(f"Abfallschnitte am Ende nicht rechenbar (Profil {p.get('profil_id')}): ohne Trennschnitte")
         return 0, 0.0, 0
     zz = sf.zuege(netz)
     n, mm, st = 0, 0.0, 0
