@@ -31,6 +31,8 @@ Gehrungen und schräge Enden rechnen mit dem Ende bei x = 0 bzw. x = Länge."""
 import functools
 import math
 
+from . import fertigungsregeln as fr
+
 HINWEIS, WARNUNG, FEHLER = "HINWEIS", "WARNUNG", "FEHLER"
 STUFEN = (HINWEIS, WARNUNG, FEHLER)
 BOHRUNG_KLEIN, STEG, RAND, KURZ, GRAVUR_KANTE, KANTBARKEIT = (
@@ -273,15 +275,33 @@ def _dauer(name, eingaben, rechne):
 
 
 @functools.lru_cache(maxsize=4096)
-def _rohr(technik, laenge, profil, wand, min_teil, r_key):
+def _rohr(technik, laenge, profil, wand, min_teil, r_key, m_key=(fr.LOCH_MIN, fr.STEG_MIN)):
     from . import dauermerker
-    return tuple(_dauer("dfm.rohr", (dauermerker.pruefsumme(technik), laenge, profil, wand, min_teil, r_key),
-                        lambda: _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key)))
+    return tuple(_dauer("dfm.rohr", (dauermerker.pruefsumme(technik), laenge, profil, wand, min_teil, r_key, m_key),
+                        lambda: _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key, m_key)))
 
 
-def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key):
+def _baender(elemente, wert, wand, m, g, stufe):
+    """Elemente unter dem Grenzwert g × Wand in die Bänder der Regeltabelle (fertigungsregeln): unter der
+    Maschinengrenze m × Wand die Stufe der Regel, darüber HINWEIS. [(Stufe, Elemente, Zusatztext)], strengste
+    zuerst; ohne Teilung (m ≥ g oder Regelstufe schon HINWEIS) ein Band ohne Zusatztext wie bisher."""
+    if not elemente:
+        return []
+    if stufe == HINWEIS or (m and m >= g):
+        return [(stufe, list(elemente), "")]
+    grenze = f"Grenze der Maschine {_zahl(m)} × Wand ({_zahl(m * wand)} mm)" if m else "Maschine ohne Grenze"
+    unter = [e for e in elemente if fr.stufe(wert(e), wand, m, stufe, HINWEIS) == stufe]
+    knapp = [e for e in elemente if e not in unter]
+    return ([(stufe, unter, f", unter der {grenze}")] if unter else []) + \
+        ([(HINWEIS, knapp, f", knapp: über der {grenze}" if m else ", knapp")] if knapp else [])
+
+
+def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key, m_key=(fr.LOCH_MIN, fr.STEG_MIN)):
+    """m_key = (Loch, Steg) Maschinengrenze × Wand (fertigungsregeln): darunter Regelstufe, darüber bis zum
+    Grenzwert der Regel nur HINWEIS."""
     from . import schneidweg as sw, skizze as sk
     r = dict((n, (g, s)) for n, g, s in r_key)
+    m_loch, m_steg = m_key
     out = []
     if KURZ in r and min_teil and laenge and laenge < min_teil - 1e-9:
         out.append(Befund(KURZ, r[KURZ][1], f"{_zahl(laenge, 0)} mm, die Maschine nimmt Teile ab "
@@ -298,14 +318,14 @@ def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key):
     konturen = e["konturen"]
     if BOHRUNG_KLEIN in r and wand:
         g, stufe = r[BOHRUNG_KLEIN]
-        nr = [i for i, z in enumerate(konturen) if z.get("art") in (sw.BOHRUNG, sw.SENKUNG)
-              and 0.5 < sw._z(z.get("d")) < g * wand - 1e-9]
-        klein = [konturen[i] for i in nr]
-        if klein:
+        alle = [i for i, z in enumerate(konturen) if z.get("art") in (sw.BOHRUNG, sw.SENKUNG)
+                and 0.5 < sw._z(z.get("d")) < g * wand - 1e-9]
+        for st, nr, band in _baender(alle, lambda i: sw._z(konturen[i].get("d")), wand, m_loch, g, stufe):
+            klein = [konturen[i] for i in nr]
             n = sum(max(int(sw._z(z.get("anzahl")) or 1), 1) for z in klein)
             d = min(sw._z(z["d"]) for z in klein)
-            out.append(Befund(BOHRUNG_KLEIN, stufe, f"{n} Bohrung(en) ab Ø {_zahl(d)} mm unter {_zahl(g)} × Wand "
-                                                    f"({_zahl(g * wand)} mm)" + _lage_rohr(klein[0]), nr))
+            out.append(Befund(BOHRUNG_KLEIN, st, f"{n} Bohrung(en) ab Ø {_zahl(d)} mm unter {_zahl(g)} × Wand "
+                                                 f"({_zahl(g * wand)} mm)" + band + _lage_rohr(klein[0]), nr))
     if GRAVUR_KANTE in r:
         nr = [i for i, z in enumerate(konturen) if z.get("art") == sw.GRAVUR and len(z.get("waende") or ()) > 1]
         if nr:
@@ -358,13 +378,12 @@ def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key):
                                            + _lage_rohr(d["eingabe"], d["x"]), _zeilen(x[1] for x in nah)))
     if STEG in r:
         g, stufe = r[STEG]
-        paare = stege(teile, g * wand)
-        if paare:
+        for st, paare, band in _baender(stege(teile, g * wand), lambda t: t[2], wand, m_steg, g, stufe):
             i, j, dmin = min(paare, key=lambda t: t[2])
             a, b = teile[i][1], teile[j][1]
-            out.append(Befund(STEG, stufe, f"{len(paare)} Steg(e) unter {_zahl(g)} × Wand ({_zahl(g * wand)} mm), "
-                                           f"schmalster {_zahl(dmin)} mm zwischen Kontur {_nr(a)} und {_nr(b)}"
-                                           + _lage_rohr(a["eingabe"], a["x"]),
+            out.append(Befund(STEG, st, f"{len(paare)} Steg(e) unter {_zahl(g)} × Wand ({_zahl(g * wand)} mm), "
+                                        f"schmalster {_zahl(dmin)} mm zwischen Kontur {_nr(a)} und {_nr(b)}" + band
+                                        + _lage_rohr(a["eingabe"], a["x"]),
                               _zeilen(teile[k][1] for i_, j_, _ in paare for k in (i_, j_))))
     return tuple(out)
 
@@ -669,7 +688,7 @@ def rohr(p, profil, maschine=None, zeilen=None, wand=None):
     pk = tuple(sorted((k, v) for k, v in (profil or {}).items() if k in ("form", "a", "b", "wand", "profil_id", "r_aussen")))
     r = regeln(zeilen)
     befunde = _rohr(p.get("technik") or "", _z(p.get("laenge")), pk, w, _z((maschine or {}).get("min_teil")),
-                    _schluessel(r))
+                    _schluessel(r), fr.maschinengrenzen(maschine))
     return _befunde_sortiert(befunde + _masse(p, profil, w, r) + _spannbereich(p, maschine, r)
                              + _entladen(p, maschine, r)
                              + _klemmt(p, r)
