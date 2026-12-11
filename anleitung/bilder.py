@@ -1156,9 +1156,10 @@ def main(ziel):
                    bemerkung="Stiele nachgeschnitten, Verzinkerei-Rechnung 4711"),
               {g["schluessel"]: g["soll"] + (1 if p == "QR 40x40x3" else 0) for p, g in gr.items()},
               {g["schluessel"]: round(g["meterpreis"] * 1.06, 2) for p, g in gr.items() if p == "QR 40x40x3"})
+    nk.bereich("Übersicht")
     bereit()
-    foto.foto("nachkalkulation", f, [(nk.gruppen, 1), (nk.felder["laser_h"].parentWidget(), 2),
-                                     (nk.vergleich_ansicht, 3), (knopf(nk, "Nachkalkulation (PDF)"), 4)],
+    foto.foto("nachkalkulation", f, [(nk.status_chip, 1), (nk.leiste, 2), (nk.bereiche.tabBar(), 3),
+                                     (nk.vergleich_ansicht, 4), (nk.weitere, 5)],
               ausschnitt=reiterflaeche(s))
 
     # 9) Ausgabe

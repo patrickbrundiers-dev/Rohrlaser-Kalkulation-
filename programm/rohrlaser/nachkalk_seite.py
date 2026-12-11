@@ -3,11 +3,11 @@ import datetime
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame,
+                               QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QTableWidget,
+                               QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
-from . import baugruppe, nachkalk_rueckmeldung as nr, reklamation, stil
+from . import angebot_ui, baugruppe, bausteine, nachkalk_rueckmeldung as nr, reklamation, stil
 from . import nachkalkulation as nk
 from .spaltenbreite import AutoGroesse
 from .stil import GRUEN, GRUEN_FLAECHE, ROT, ROT_FLAECHE
@@ -30,6 +30,34 @@ BG_SPALTEN = [(None, "Baugruppe")] + [x for n, titel, e, _ in nk.BG_FELDER
     x for n, titel, e, _ in nk.BG_GRUPPEN for x in ((None, f"{titel} Soll [{e}]"), (n, f"{titel} Ist [{e}]"))]
 
 
+FELDER_FERTIGUNG = ("laser_h", "ruest_min")     # Felder im Unterreiter Fertigung, die übrigen unter Zusatzkosten
+LEISTE_TIPPS = {
+    "db_soll": "Erlös Soll − Einzelkosten Soll (Erlös Soll = Summe netto des verschickten Angebots)",
+    "db_ist": "Erlös Ist − Einzelkosten Ist; leere Ist-Werte zählen wie kalkuliert",
+    "abweichung": "Deckungsbeitrag Ist − Soll (negativ = weniger verdient als kalkuliert)",
+    "einzel_soll": "Einzelkosten laut Schnittplan und Kalkulation, ohne Zuschläge und Gewinn",
+    "einzel_ist": "Einzelkosten mit den Ist-Werten; leere Ist-Werte zählen wie kalkuliert",
+    "herstell": "Nur zur Einordnung: Herstellkosten der Kalkulation mit Zuschlägen, nicht mit Einzelkosten vergleichen",
+}
+BEREICH_BG = "Schweißbaugruppen"
+
+
+def _rollend(w):
+    """Unterreiter, der auf kleinen Bildschirmen senkrecht rollt, statt den Angebotskopf zu verdrängen."""
+    r = QScrollArea()
+    r.setWidgetResizable(True)
+    r.setFrameShape(QFrame.NoFrame)
+    r.setWidget(w)
+    return r
+
+
+def _zeile(*knoepfe):
+    """Knöpfe linksbündig in ihrer natürlichen Breite."""
+    w = bausteine.knopfzeile(*knoepfe, rechts=False)
+    w.layout().addStretch(1)
+    return w
+
+
 def _z(w, stellen=2):
     return zahl_als_text(w, stellen) if isinstance(w, (int, float)) and not isinstance(w, bool) else ""
 
@@ -44,9 +72,8 @@ class NachkalkulationSeite(QWidget):
         self.stand = QLabel()
         self.stand.setWordWrap(True)
 
-        # Ist-Werte
-        eingabe = QGroupBox("Ist-Werte nach dem Auftrag (leer = wie kalkuliert)")
-        el = QVBoxLayout(eingabe)
+        # Nachkalkulation UI 2.0 Phase B (11.12.2026): Kopf mit Status, Kennzahlleiste, darunter Unterreiter wie
+        # Schnittplan/Staffeln; dieselben Tabellen, Felder und Knöpfe wie bisher, nur anders angeordnet
         self.gruppen = QTableWidget(0, len(GRUPPEN_TITEL))
         self.gruppen.setHorizontalHeaderLabels(GRUPPEN_TITEL)
         self.gruppen.verticalHeader().setDefaultSectionSize(22)
@@ -56,43 +83,34 @@ class NachkalkulationSeite(QWidget):
                                      | QAbstractItemView.AnyKeyPressed | QAbstractItemView.SelectedClicked)
         self.gruppen.itemChanged.connect(self._stangen_geaendert)
         AutoGroesse(self.gruppen)
-        text = QLabel("Verbrauchte Stangen und tatsächlicher EK-Meterpreis je Profil, Werkstoff und "
-                      "Stangenlänge (Meterpreis leer = kalkulierter Meterpreis):")
-        text.setWordWrap(True)          # sonst bestimmt die Zeile die Mindestbreite der ganzen Angebotsseite
-        el.addWidget(text)
-        el.addWidget(self.gruppen, 1)
-        form = QFormLayout()
         self.felder = {}
+        formulare = {"fertigung": QFormLayout(), "zusatz": QFormLayout()}
         for name, titel, _ in nk.FELDER:
             w = QLineEdit()
             w.setClearButtonEnabled(True)
+            w.setMaximumWidth(220)          # Zahlenfeld, nicht über die ganze Breite (UI 2.0)
             w.editingFinished.connect(lambda name=name, w=w: self._feld_geaendert(name, w))
             self.felder[name] = w
-            form.addRow(titel, w)
+            formulare["fertigung" if name in FELDER_FERTIGUNG else "zusatz"].addRow(titel, w)
         self.bemerkung = QLineEdit()
+        self.bemerkung.setMaximumWidth(640)
         self.bemerkung.editingFinished.connect(self._bemerkung_geaendert)
-        form.addRow("Bemerkung Nachkalkulation", self.bemerkung)
-        el.addLayout(form)
+        formulare["zusatz"].addRow("Bemerkung Nachkalkulation", self.bemerkung)
         # H4b: Laserzeit aus den Scans „Laser Start“/„Laser Ende“ als Vorschlag, übernommen nur auf Knopfdruck
-        scan = QHBoxLayout()
         self.scan_text = QLabel()
         self.scan_text.setWordWrap(True)
         self.scan_knopf = QPushButton("Scan-Zeit übernehmen")
         self.scan_knopf.clicked.connect(lambda: self.scan_uebernehmen())
-        el.addWidget(self.scan_text)
-        scan.addWidget(self.scan_knopf)
         # E2: Laufzeiten der Maschine aus einer CSV-Datei, Spalten zuordnen
         self.csv_knopf = QPushButton("Ist-Zeiten aus CSV …")
         self.csv_knopf.setToolTip("Laufzeiten aus der Maschine oder dem Leitrechner (CSV) den Laserteilen zuordnen und "
                                   "als Laufzeit je Teil eintragen")
         self.csv_knopf.clicked.connect(lambda: self.csv_uebernehmen())
-        scan.addWidget(self.csv_knopf)
         # CAM-004: verbrauchte Stangen aus der Rückmeldung der Rohrlaser Auslastung, übernommen nur auf Knopfdruck
         self.stangen_knopf = QPushButton("Verbrauchte Stangen übernehmen")
         self.stangen_knopf.setToolTip("Tatsächlich verbrauchte Stangen je Abmessung aus der Rückmeldung der "
                                       "Fertigung (Rohrlaser Auslastung) als Ist-Stangen eintragen")
         self.stangen_knopf.clicked.connect(lambda: self.stangen_uebernehmen())
-        scan.addWidget(self.stangen_knopf)
         # Plan Angebotskalkulation K1: Ist-Zeiten aus den Rückmeldungen des Auftrags (geschieht beim Abschluss auch
         # automatisch); von Hand Eingetragenes bleibt
         self.rm_knopf = QPushButton("Aus Rückmeldungen übernehmen")
@@ -100,15 +118,7 @@ class NachkalkulationSeite(QWidget):
                                  "leeren Felder übernehmen (beim Abschließen des Auftrags geschieht das automatisch). "
                                  "Von Hand eingetragene Werte bleiben.")
         self.rm_knopf.clicked.connect(lambda: self.rueckmeldungen_uebernehmen())
-        scan.addWidget(self.rm_knopf)
-        scan.addStretch(1)
-        el.addLayout(scan)
         # Laufzeit je Teil von der Maschine (Vorschlag V3b): daraus lernen die Schneiddaten je Werkstoff und Wandstärke
-        tt = QLabel("Laufzeit je Teil laut Maschine [s] (freiwillig): sind alle Teile eingetragen, ergibt sich die "
-                    "Ist-Laserzeit daraus; jede Zeile wird ein Fall für die Kennwert-Vorschläge der Schneiddaten "
-                    "(Datei → Kennwerte).")
-        tt.setWordWrap(True)
-        el.addWidget(tt)
         self.teile = QTableWidget(0, len(TEILE_TITEL))
         self.teile.setHorizontalHeaderLabels(TEILE_TITEL)
         self.teile.verticalHeader().setVisible(False)
@@ -117,13 +127,13 @@ class NachkalkulationSeite(QWidget):
                                    | QAbstractItemView.AnyKeyPressed | QAbstractItemView.SelectedClicked)
         self.teile.itemChanged.connect(self._teil_geaendert)
         AutoGroesse(self.teile)
-        el.addWidget(self.teile)
-        self.bg_rahmen = QGroupBox("Schweißbaugruppen (leer = wie kalkuliert)")
+        self.bg_rahmen = QWidget()
         bl = QVBoxLayout(self.bg_rahmen)
-        hinweis = QLabel("Tatsächliche Zeiten und Kosten je Baugruppe für den ganzen Auftrag. Die Schweißzeit je Meter "
-                         "Naht hilft, die Schweiß-Kennwerte zu prüfen; sie ändert keine Stammdaten.")
-        hinweis.setWordWrap(True)
-        bl.addWidget(hinweis)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(angebot_ui.abschnitt(
+            "Schweißbaugruppen (leer = wie kalkuliert)",
+            "Tatsächliche Zeiten und Kosten je Baugruppe für den ganzen Auftrag. Die Schweißzeit je Meter Naht hilft, "
+            "die Schweiß-Kennwerte zu prüfen; sie ändert keine Stammdaten."))
         self.bg_tabelle = QTableWidget(0, len(BG_SPALTEN))
         self.bg_tabelle.setHorizontalHeaderLabels([t for _, t in BG_SPALTEN])
         self.bg_tabelle.verticalHeader().setDefaultSectionSize(22)
@@ -131,19 +141,18 @@ class NachkalkulationSeite(QWidget):
                                         | QAbstractItemView.AnyKeyPressed | QAbstractItemView.SelectedClicked)
         self.bg_tabelle.itemChanged.connect(self._bg_geaendert)
         AutoGroesse(self.bg_tabelle)
-        bl.addWidget(self.bg_tabelle)
-        el.addWidget(self.bg_rahmen)
-        knoepfe = QHBoxLayout()
-        for text, ziel in (("Rest wie geplant", self.rest_wie_geplant), ("Ist-Werte löschen", self.loeschen),
-                           ("Nachkalkulation (PDF)", self.pdf), ("Auswertung aller Aufträge …", self.auswertung)):
-            b = QPushButton(text)
-            b.clicked.connect(lambda _=False, ziel=ziel: ziel())
-            knoepfe.addWidget(b)
-            if text == "Rest wie geplant":
-                b.setToolTip("Alle noch leeren Ist-Werte auf das Soll setzen; nur Abweichungen von Hand eintragen. "
-                             "Eingetragene Werte bleiben.")
-        knoepfe.addStretch(1)
-        el.addLayout(knoepfe)
+        bl.addWidget(self.bg_tabelle, 1)
+        # Aktionen (UI 2.0): häufige als Knopf, seltene und Löschen in „Weitere Aktionen ▾“ (Löschen abgesetzt,
+        # weiter ohne Rückfrage mit „Rückgängig“)
+        self.rest_knopf = QPushButton("Rest wie geplant")
+        self.rest_knopf.setToolTip("Nur die noch leeren Ist-Werte auf das Soll setzen; nur Abweichungen von Hand "
+                                   "eintragen. Eingetragene Werte bleiben.")
+        self.rest_knopf.clicked.connect(lambda: self.rest_wie_geplant())
+        self.weitere = bausteine.aktionsmenue([
+            ("pdf", "Nachkalkulation (PDF)", lambda: self.pdf()),
+            ("auswertung", "Auswertung aller Aufträge …", lambda: self.auswertung()),
+            ("loeschen", "Ist-Werte löschen", lambda: self.loeschen(), True)])
+        self.weitere.aktionen["loeschen"].setToolTip("Alle Ist-Werte dieses Angebots löschen (mit Rückgängig)")
 
         # Vergleich
         self.vergleich = Liste(VERGLEICH_SPALTEN)
@@ -151,37 +160,102 @@ class NachkalkulationSeite(QWidget):
         _breiten(ansicht, VERGLEICH_SPALTEN)
         self.ergebnis = QLabel()
         self.ergebnis.setWordWrap(True)
-        rechts = QWidget()
-        rl = QVBoxLayout(rechts)
-        rl.setContentsMargins(0, 0, 0, 0)
-        titel = QLabel("<b>Soll (Kalkulation) gegen Ist</b> – Einzelkosten ohne Zuschläge und Gewinn")
-        titel.setWordWrap(True)         # bricht um statt dem maximierten Fenster Breite aufzuzwingen (20.11.2026)
-        rl.addWidget(titel)
-        rl.addWidget(ansicht, 1)
-        rl.addWidget(self.ergebnis)
-        teil = QSplitter(Qt.Horizontal)
-        eingabe_rahmen = QScrollArea()      # rollt auf kleinen Bildschirmen, statt den Angebotskopf zu verdrängen
-        eingabe_rahmen.setWidgetResizable(True)
-        eingabe_rahmen.setFrameShape(QFrame.NoFrame)
-        eingabe_rahmen.setWidget(eingabe)
-        teil.addWidget(eingabe_rahmen)
-        teil.addWidget(rechts)
-        teil.setSizes([430, 870])
-        # Eingaben nicht schmaler als ihr Inhalt (bei 1366 px standen nur „lee…“ in den Feldern, 11.11.2026, L4)
-        eingabe_rahmen.setMinimumWidth(min(eingabe.minimumSizeHint().width() + 24, 380))   # Seite nicht breiter als Staffeln
-        # mehr Platz teilen sich beide Seiten (Prüfrundgang 13.11.2026): links standen Stangentabelle und Felder sonst
-        # auch auf breiten Bildschirmen abgeschnitten
-        teil.setStretchFactor(0, 2)
-        teil.setStretchFactor(1, 3)
-        from . import angebot_ui           # Einheitliches UI (30.11.2026): Kennzahlleiste oben, Hinweis als Band
+
+        # Kopf: Titel, Status, Erfassungsstand, Aktionen
+        kopf = QHBoxLayout()
+        kopf.setContentsMargins(0, 0, 0, 0)
+        titel = QLabel("Nachkalkulation")
+        titel.setObjectName("abschnitt")
+        self.status_chip = bausteine.chip("–")
+        self.status_chip.setToolTip("Stand des Schnittplans: nur mit aktuellem Schnittplan passt das Soll zum Angebot")
+        self.erfasst_chip = bausteine.chip("–")
+        self.erfasst_chip.setToolTip("Kostenarten mit eingetragenem Ist-Wert; leere zählen wie kalkuliert")
+        self.geaendert = QLabel()
+        self.geaendert.setObjectName("nebentext")
+        for w in (titel, self.status_chip, self.erfasst_chip, self.geaendert):
+            kopf.addWidget(w)
+        kopf.addStretch(1)
+        for w in (self.rm_knopf, self.rest_knopf, self.weitere):
+            kopf.addWidget(w)
+        # Kennzahlleiste (Einheitliches UI 30.11.2026); Herstellkosten klein als Zusatz, nicht mit Einzelkosten verwechseln
         self.leiste = angebot_ui.leiste((("db_soll", "Deckungsbeitrag Soll"), ("db_ist", "Deckungsbeitrag Ist"),
                                          ("abweichung", "Abweichung"), ("einzel_soll", "Einzelkosten Soll"),
-                                         ("einzel_ist", "Einzelkosten Ist"), ("herstell", "Herstellkosten (Kalkulation)")))
+                                         ("einzel_ist", "Einzelkosten Ist"),
+                                         ("herstell", "Herstellkosten Kalkulation (mit Zuschlägen)")))
+        self.leiste.werte["herstell"].setObjectName("nebentext")
+        for k, tip in LEISTE_TIPPS.items():
+            self.leiste.titel[k].setToolTip(tip)
+            self.leiste.werte[k].setToolTip(tip)
+
+        # Unterreiter
+        self.bereiche = QTabWidget()
+        self.bereiche.setDocumentMode(True)
+        ueb = QWidget()
+        ul = QVBoxLayout(ueb)
+        ul.setContentsMargins(0, 6, 0, 0)
+        ul.addWidget(angebot_ui.abschnitt("Soll (Kalkulation) gegen Ist",
+                                          "Einzelkosten ohne Zuschläge und Gewinn; leere Ist-Werte zählen wie kalkuliert."))
+        ul.addWidget(ansicht, 1)
+        ul.addWidget(self.ergebnis)
+        mat = QWidget()
+        ml = QVBoxLayout(mat)
+        ml.setContentsMargins(0, 6, 0, 0)
+        ml.addWidget(angebot_ui.abschnitt(
+            "Stangen und Meterpreis",
+            "Verbrauchte Stangen und tatsächlicher EK-Meterpreis je Profil, Werkstoff und Stangenlänge "
+            "(Meterpreis leer = kalkulierter Meterpreis)."))
+        ml.addWidget(self.gruppen, 1)
+        ml.addWidget(_zeile(self.stangen_knopf))
+        fer = QWidget()
+        fl = QVBoxLayout(fer)
+        fl.setContentsMargins(0, 6, 0, 0)
+        fl.addWidget(angebot_ui.abschnitt("Zeiten der Maschine"))
+        fl.addLayout(formulare["fertigung"])
+        fl.addWidget(self.scan_text)
+        fl.addWidget(_zeile(self.scan_knopf, self.csv_knopf))
+        fl.addWidget(angebot_ui.abschnitt(
+            "Laufzeit je Teil laut Maschine [s] (freiwillig)",
+            "Sind alle Teile eingetragen, ergibt sich die Ist-Laserzeit daraus; jede Zeile wird ein Fall für die "
+            "Kennwert-Vorschläge der Schneiddaten (Datei → Kennwerte)."))
+        fl.addWidget(self.teile, 1)
+        zus = QWidget()
+        zl = QVBoxLayout(zus)
+        zl.setContentsMargins(0, 6, 0, 0)
+        zl.addWidget(angebot_ui.abschnitt("Zusatzkosten, Ausschuss und Erlös", "Leere Felder zählen wie kalkuliert."))
+        zl.addLayout(formulare["zusatz"])
+        zl.addStretch(1)
+        for w, t in ((ueb, "Übersicht"), (mat, "Material"), (_rollend(fer), "Fertigung"),
+                     (_rollend(zus), "Zusatzkosten"), (self.bg_rahmen, "Schweißbaugruppen")):
+            self.bereiche.addTab(w, t)
         lay = QVBoxLayout(self)
+        lay.addLayout(kopf)
         lay.addWidget(self.leiste)
         lay.addWidget(self.stand)
-        lay.addWidget(teil, 1)
+        lay.addWidget(self.bereiche, 1)
         self.stand_band = angebot_ui.als_hinweis(self.stand)
+
+    def bereich(self, name):
+        """Unterreiter zeigen (Übersicht, Material, Fertigung, Zusatzkosten, Schweißbaugruppen); Ergebnis: Index."""
+        for i in range(self.bereiche.count()):
+            if self.bereiche.tabText(i) == name:
+                self.bereiche.setCurrentIndex(i)
+                return i
+        return -1
+
+    def _band_stufe(self, stufe):
+        """Stufe des Hinweisbands (info/warnung/fehler) ändern; das Label self.stand bleibt dasselbe."""
+        from . import design
+        b = self.stand_band
+        if b.objectName() == "hinweis_" + stufe:
+            return
+        b.setObjectName("hinweis_" + stufe)
+        zeichen = b.layout().itemAt(0).widget()
+        if zeichen is not None:
+            zeichen.setText(f"<b>{design.CHIPS[stufe][2] or 'i'}</b>")
+        for w in (b, zeichen, self.stand):
+            if w is not None:
+                w.style().unpolish(w)
+                w.style().polish(w)
 
     # -------------------------------------------------------------- Anzeige
     def neu_laden(self):
@@ -206,18 +280,24 @@ class NachkalkulationSeite(QWidget):
             self.ist["reklamation"] = rk
         self._scan_zeigen()
         self._laden = True
+        am = self.ist.get("am")
+        self.geaendert.setText(f"zuletzt geändert {datetime.datetime.fromisoformat(am):%d.%m.%Y %H:%M}" if am else
+                               "noch keine Ist-Werte")
         if not s.ergebnis or not s.ergebnis.get("stangen"):
-            self.stand.setText("<b style='color:#7A5A00'>Noch nicht optimiert: die Nachkalkulation vergleicht mit dem "
+            self._band_stufe("warnung")
+            bausteine.chip_setzen(self.status_chip, "Noch nicht optimiert", "warnung")
+            self.stand.setText("<b>Noch nicht optimiert: die Nachkalkulation vergleicht mit dem "
                                "Schnittplan und der Kalkulation. Bitte zuerst optimieren.</b>")
         elif s.stand_optimierung() != "aktuell":
-            self.stand.setText("<b style='color:#B42318'>Optimierung VERALTET: das Soll passt nicht mehr zum Angebot. "
+            self._band_stufe("fehler")
+            bausteine.chip_setzen(self.status_chip, "Soll veraltet", "fehler")
+            self.stand.setText("<b>Optimierung VERALTET: das Soll passt nicht mehr zum Angebot. "
                                "Neu optimieren, bevor nachkalkuliert wird.</b>")
         else:
-            am = self.ist.get("am")
+            self._band_stufe("info")
+            bausteine.chip_setzen(self.status_chip, "Soll aktuell", "ok")
             self.stand.setText("Nach dem Auftrag die tatsächlichen Werte eintragen (Stangen aus dem Lager, Laserzeit "
-                               "der Maschine, Rechnungen für Verzinken usw.). Leere Felder zählen wie kalkuliert."
-                               + (f" <i>Zuletzt geändert {datetime.datetime.fromisoformat(am):%d.%m.%Y %H:%M}.</i>"
-                                  if am else ""))
+                               "der Maschine, Rechnungen für Verzinken usw.). Leere Felder zählen wie kalkuliert.")
         v = self._rechnen()
         self.gruppen.setRowCount(len(v["gruppen"]))
         # bis zu 5 Gruppen ohne Rollen sichtbar (sonst drückt das Formular die Tabelle auf eine Zeile zusammen)
@@ -270,7 +350,9 @@ class NachkalkulationSeite(QWidget):
             + (" Soll-Laserzeit je Maschine: " + ", ".join(f"{m} {_z(h, 2)} h" for m, h in v["laser_je_maschine"].items())
                + " (Ist-Stunden mit dem mittleren Satz bewertet)" if len(v.get("laser_je_maschine") or ()) > 1 else ""))
         self.ergebnis.setVisible(len(v.get("laser_je_maschine") or ()) > 1)     # sonst steht alles in der Leiste
-        from . import angebot_ui
+        n = sum(z["erfasst"] == "ja" for z in v["zeilen"])
+        bausteine.chip_setzen(self.erfasst_chip, f"{n} von {len(v['zeilen'])} Kostenarten erfasst",
+                              "ok" if n == len(v["zeilen"]) else "neutral")
         angebot_ui.leiste_setzen(self.leiste, dict(
             db_soll=f"{_z(db['soll'])} €", db_ist=f"{_z(db['ist'])} €", abweichung=f"{_z(db['abweichung'])} €",
             einzel_soll=f"{_z(v['summe']['soll'])} €", einzel_ist=f"{_z(v['summe']['ist'])} €",
@@ -281,7 +363,7 @@ class NachkalkulationSeite(QWidget):
         s = self.s
         soll = {b["id"]: b for b in nk.baugruppen_soll(s.positionen, s._rechnung()[0])}
         info = v.get("baugruppen") or []
-        self.bg_rahmen.setVisible(bool(info))
+        self.bereiche.setTabVisible(self.bereiche.indexOf(self.bg_rahmen), bool(info))
         self.bg_tabelle.setRowCount(len(info))
         ist_bg = self.ist.get("baugruppen") or {}
         vorlagen = {}
