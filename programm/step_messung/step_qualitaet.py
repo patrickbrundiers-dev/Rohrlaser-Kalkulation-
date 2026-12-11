@@ -487,7 +487,7 @@ def lokale_verschiebung(shape, kopierer, fix):
     (Codex #793): nur entartete oder höchstens SICHER_LOKAL lange Kanten (Reparatur kleiner Kanten) bleiben ohne Folge;
     jede längere zählt in entfernt_lang, und Klasse 1 ist dann ausgeschlossen."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve
-    from OCP.GCPnts import GCPnts_AbscissaPoint
+    from step_kantenkatalog import kurvenlaenge
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.BRep import BRep_Tool
@@ -506,7 +506,7 @@ def lokale_verschiebung(shape, kopierer, fix):
             if ziel.IsNull():
                 out["entfernt"] += 1
                 if not BRep_Tool.Degenerated_s(TopoDS.Edge(e)) and \
-                        GCPnts_AbscissaPoint.Length_s(BRepAdaptor_Curve(TopoDS.Edge(e))) > SICHER_LOKAL:
+                        kurvenlaenge(BRepAdaptor_Curve(TopoDS.Edge(e))) > SICHER_LOKAL:
                     out["entfernt_lang"] += 1
                 continue
             if BRep_Tool.Degenerated_s(TopoDS.Edge(e)):     # Kante ohne Länge (Pol einer Kugel o. ä.)
