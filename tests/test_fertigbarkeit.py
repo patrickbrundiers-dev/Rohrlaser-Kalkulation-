@@ -58,6 +58,8 @@ def messen(dateien):
 
 
 I07 = messen([HIER / "step_importengine" / "I07_QR40x3_L800_Fertigbarkeit.step"])[0]
+K07, REF15 = messen([HIER / "step_konturen" / "K07_U80x40x4_Lage.step",
+                     HIER / "step_referenz" / "REF15_U50x30x3_Konturen.step"])
 # alle Messungen vor dem ersten Qt-Fenster (die Messung startet Prozesse)
 BESTAND = messen(sorted((HIER / "step").glob("*.step")) + sorted((HIER / "step_regression").glob("*.step")))
 MASCHINE = dict(maschinen_id="T11", max_stange=6500, endbeschnitt=20, greiferrest=80, min_teil=10,
@@ -194,6 +196,26 @@ def _():
     assert [x["regel"] for x in b] == [fb.NICHT_PRUEFBAR] and "Schneidbarkeit 4" in b[0]["text"], b
     # Teil mit Umriss für alle Schnittkonturen: kein Befund (I07 selbst nur mit seinen echten Regeln)
     assert fb.NICHT_PRUEFBAR not in [x["regel"] for x in fb.pruefen(I07, MASCHINE)]
+
+
+@fall("F9 Offene Profile (Algorithmus 2.0 P1b, AA-10): Konturen mit Umriss aus der Lage im Querschnitt geprüft")
+def _():
+    for m in (K07, REF15):
+        assert fb.pruefen(m, MASCHINE) == [], (m["datei"], fb.pruefen(m, MASCHINE))
+        assert all(d.get("umriss") is None for d in json.loads(m["konturen_liste"])), "Messung bleibt unverändert"
+    k = [dict(d) for d in json.loads(K07["konturen_liste"])]
+    fb.offene_umrisse(K07, k)
+    loecher = [d for d in k if d["art"] == "Bohrung"]
+    # Mitte im Umriss = Stelle der Skizze wie im Schneidweg-Rechner (Steg s = 100, Flansch unten 145, oben 25)
+    mitten = [(round((max(p[0] for p in d["umriss"]) + min(p[0] for p in d["umriss"])) / 2, 2),
+               round((max(p[1] for p in d["umriss"]) + min(p[1] for p in d["umriss"])) / 2, 2)) for d in loecher]
+    assert mitten == [(100.0, 100.0), (145.0, 250.0), (25.0, 400.0)], mitten
+    # zweite Bohrung Ø 8 bei x = 110 neben der ersten: Steg 2 mm < 0,7 × 4 = 2,8 mm
+    eng = json.loads(K07["konturen_liste"]) + [dict(loecher[0], z=110.0, umriss=None, umriss_quelle=None)]
+    for d in eng:
+        d.pop("umriss", None), d.pop("umriss_quelle", None)
+    b = fb.pruefen(dict(K07, konturen_liste=json.dumps(eng)), MASCHINE)
+    assert [x["regel"] for x in b] == [fb.STEG] and "Steg 2 mm" in b[0]["text"], b
 
 
 print("ALLE OK" if not fehler else f"{fehler} FEHLER")

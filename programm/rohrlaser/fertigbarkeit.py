@@ -216,7 +216,8 @@ def pruefen(m, maschine=None, technik=None):
         konturen = json.loads(konturen) if isinstance(konturen, str) else (konturen or [])
     except (ValueError, TypeError):
         konturen = []
-    konturen = [d for d in konturen if isinstance(d, dict)]
+    konturen = [dict(d) for d in konturen if isinstance(d, dict)]
+    offene_umrisse(m, konturen)
     out = []
     innen = [d for d in konturen if d.get("art") not in ("Ende A", "Ende B")]
     durch = [d for d in innen if d.get("durchgehend", True) and d.get("art") not in ("Gravur", "Sackbohrung")]
@@ -306,6 +307,53 @@ def pruefen(m, maschine=None, technik=None):
         rest = len(out) - MAX_BEFUNDE
         out = out[:MAX_BEFUNDE] + [dict(regel="mehr", text=f"… und {rest} weitere Befunde")]
     return out
+
+
+KREIS_PUNKTE = 48       # Bohrung ohne gemessenen Zug am offenen Profil: Kreis als Vieleck (Sehnenfehler < 0,01 mm bei Ø 20)
+
+
+def offene_umrisse(m, konturen):
+    """Offene Profile (U, C, L, T, Träger, Flachstahl; Audit AA-10): die Messung liefert die Konturen ohne Lage am
+    Umfang (u = None) und ohne Umriss in der Abwicklung, nur mit Lage im Querschnitt (querlage x, y) und ggf. den
+    gemessenen Zügen. Hier bekommen sie für die Prüfung einen Umriss [(s, x)] auf der Außenseite der Skizze
+    (step.offen_lage, wie der Schneidweg-Rechner die Kontur zeichnet): aus den Zügen (längster Lauf auf der
+    Außenseite, nur geschlossene) bzw. bei einer Bohrung ohne Züge als Kreis um die Lage. Nur für die Prüfung, die
+    Konturen des Teils bleiben unverändert (Grundregel 100 % wie STEP). Ändert die dicts in konturen."""
+    from . import step
+    form = m.get("profilform") or ""
+    if form not in step.OFFEN:
+        return
+    fehlt = [d for d in konturen if d.get("art") not in ("Ende A", "Ende B") and not _punkte(d)
+             and isinstance(d.get("querlage"), dict) and d["querlage"].get("x") is not None]
+    if not fehlt:
+        return
+    kopf = next((d for d in konturen if d.get("art") == "Ende A"), {})
+    a, b, wand = _f(m.get("abm_a")), _f(m.get("abm_b")), _f(m.get("wandstaerke"))
+    try:
+        offen = step.offen_lage(kopf.get("querschnitt"), dict(
+            form=form, a=a, b=b or None, wand=wand,
+            profil_id=m.get("normprofil") or m.get("profil_id_vorschlag")))
+    except (ValueError, TypeError, ZeroDivisionError, AttributeError):
+        offen = None
+    if offen is None:
+        return
+    for d in fehlt:
+        try:
+            umriss = None
+            laeufe = [lf for zug in d.get("zuege") or () for lf in step._offen_laeufe(offen, zug, wand)]
+            zu = [lf[:-1] for lf in laeufe if len(lf) > 3 and lf[0] == lf[-1]]
+            if zu:
+                umriss = max(zu, key=lambda lf: sum(math.dist(p, q) for p, q in zip(lf, lf[1:])))
+            elif d.get("art") in ("Bohrung", "Senkung") and not d.get("zuege") and _f(d.get("durchmesser")) > 0:
+                s0 = step.offen_s(offen, d["querlage"]["x"], d["querlage"].get("y") or 0.0)[0]
+                r, z = _f(d.get("durchmesser")) / 2, _f(d.get("z"))
+                umriss = [(s0 + r * math.cos(2 * math.pi * i / KREIS_PUNKTE),
+                           z + r * math.sin(2 * math.pi * i / KREIS_PUNKTE)) for i in range(KREIS_PUNKTE)]
+        except (ValueError, TypeError, KeyError, IndexError, ZeroDivisionError):
+            umriss = None
+        if umriss and len(umriss) >= 3:
+            d["umriss"] = [[round(u, 3), round(x, 3)] for u, x in umriss]
+            d["umriss_quelle"] = "offenes Profil (Prüfung)"
 
 
 def _nicht_pruefbar(innen, wand):
