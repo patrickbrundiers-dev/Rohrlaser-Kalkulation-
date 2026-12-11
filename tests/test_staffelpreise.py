@@ -178,7 +178,7 @@ ok("6  Fertigung und Rüsten je Stufe = Zeit × Stundensatz der Arbeitsschritte 
 
 # 9) Änderung eines Werts der Stufe: sofort neue Preise, kein neuer Mengenlauf
 from PySide6.QtCore import Qt  # noqa: E402
-from rohrlaser.staffel_seite import StufeDialog, _z, angebotspreise  # noqa: E402
+from rohrlaser.staffel_seite import PRUEFUNG, StufeDialog, _z, angebotspreise  # noqa: E402
 st = s.st_seite
 m = st.modell
 assert m.rowCount() == 6 and m.data(m.index(0, 2)) == "Satz Rahmen: 2"     # alte Aufrufe: je Menge eine Stufe
@@ -417,7 +417,7 @@ ok("Lesemodus/fremdes Angebot: kein automatischer Lauf; sonst rechnet das Angebo
 
 # Fehlerhafte Eingaben: gleiche Menge zweimal für Pos. 10 -> rot, ohne Preis, nicht im Angebot
 speichern(4, mengen=[("10", 24, None)])
-assert m.data(m.index(4, 5)).startswith("FEHLER: Menge doppelt"), m.data(m.index(4, 5))
+assert m.data(m.index(4, PRUEFUNG)).startswith("FEHLER: Menge doppelt"), m.data(m.index(4, PRUEFUNG))
 ang = s.angebot_daten()
 assert [x["menge"] for x in ang["staffeln"] if x["pos"] == "10"] == [200]      # beide doppelten Stufen fehlen
 speichern(4, mengen=[("10", 50, None)])
