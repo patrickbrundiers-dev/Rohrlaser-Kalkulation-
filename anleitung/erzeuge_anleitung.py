@@ -9381,14 +9381,21 @@ def kapitel_staffeln(i):
             "angehakt; <b>Alle</b> / <b>Keine</b> haken alle an bzw. ab). Mengen in Sätzen bzw. Stück; eine Menge "
             "eintragen hakt die Zeile an. <b>Mengen des Angebots</b>, <b>× 2</b>, <b>× 5</b> und <b>× 10</b> füllen "
             "die angehakten Zeilen. <b>Menge bis</b> ist freiwillig. Rechts stehen wie in der Positionsliste des "
-            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe."),
+            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe. Fehler zeigt das Fenster sofort beim "
+            "Tippen: die Zelle wird rot (Tooltip) und unter der Tabelle steht der Grund – Menge fehlt, Menge bis "
+            "kleiner als Menge ab, Menge doppelt oder Mengenbereich überschneidet sich mit einer anderen Stufe, "
+            "Grund für den Preis von Hand fehlt."),
         (4, "<b>Summenzeile</b> wie im Angebot: Material, Herstellkosten, Gewinn, Netto gesamt, Marge und die "
             "Gegenprobe gegen die Angebotskalkulation."),
-        (5, "<b>Übernehmen und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
-            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>OK</b> speichert und "
-            "schließt.")])
+        (5, "<b>Speichern und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
+            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>Speichern und schließen</b> "
+            "speichert und schließt (veraltete Stufen rechnet das Programm danach selbst neu), <b>Abbrechen</b> "
+            "schließt ohne zu speichern.")])
     i.bild("staffel_stufe", "Fenster einer Stufe, Reiter Einstellungen", hoehe=110 * mm, legende=[
-        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots."),
+        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots. Alle "
+            "Kalkulationswerte stehen hier an einem Ort: darunter die Gruppe <b>Kalkulation wie im Angebotskopf</b> "
+            "(Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen), die bis 0.9.692 im Reiter Angebotsdaten "
+            "stand."),
         (2, "<b>Frachtkosten</b>: fester Betrag für die ganze Stufe; leer = Fracht wie im Angebot (mit der Frachtart "
             "<i>berechnet</i> für die Mengen der Stufe)."),
         (3, "<b>Erweitert</b>: Materialzuschlag, Verlust, Grundpreis, Gemeinkosten, Rüsten separat, zusätzlicher "
@@ -9449,8 +9456,9 @@ def kapitel_staffeln(i):
     i.text("Der Reiter <b>Angebotsdaten</b> (erster Reiter im Fenster der Stufe; das Fenster öffnet bei "
            "<b>Positionen</b>) enthält die Angaben, die eine Stufe als eigenes Angebot haben kann. Leere Felder gelten "
            "wie im Hauptangebot: grau steht dessen Wert, bei Auswahlfeldern „wie Hauptangebot: …“. Ein eigener Wert "
-           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
-           "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
+           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Die Gruppe Kalkulation steht im "
+           "Reiter <b>Einstellungen</b> bei den übrigen Kalkulationswerten. Gespeichert wird mit <b>Speichern und "
+           "schließen</b> oder <b>Speichern und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
            "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
            "nichts gespeichert und das Programm meldet es – weder Angebotsdaten noch Einstellungen, Materialpreise "
            "oder Mengen (seit 0.9.685 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
@@ -9462,7 +9470,7 @@ def kapitel_staffeln(i):
                       "Lieferadresse, Vorbehalt bei Teilbestellung"],
         ["Zahlung und Konditionen", "Zahlungsziel netto, Skontofrist, Rabatt [%], Mindestauftragswert des Kunden, "
                                     "Mindestauftragswert anwenden, Frachtfrei ab Warenwert"],
-        ["Kalkulation", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
+        ["Kalkulation (im Reiter Einstellungen)", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
                         "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
                         "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
     ], [45 * mm, 210 * mm])
@@ -9736,7 +9744,7 @@ def kapitel_staffeln(i):
            "rechnet, und ob er aus der Stufe oder aus dem Angebot kommt, dazu Materialpreis €/m und Lieferlänge je "
            "Abmessung und die Stundensätze. Werte der Stufe sind gelb.")
     i.text("Gewinn und Zuschläge der Stufe rechnet das Programm wie im Angebot durch die ganze Kalkulation (die "
-           "Stufe wird dafür kurz neu gerechnet; mit <b>Übernehmen und rechnen</b> sofort). Oben steht der "
+           "Stufe wird dafür kurz neu gerechnet; mit <b>Speichern und rechnen</b> sofort). Oben steht der "
            "<b>Preis der Stufe</b> mit dem Unterschied zur Kalkulation und seinem Grund. Nur die Werte unter "
            "<i>Erweitert</i> (Materialzuschlag, Verlust, Nebenkosten …) und die Mindestmarge der Staffel wirken "
            "zusätzlich im Staffelpreis.")
