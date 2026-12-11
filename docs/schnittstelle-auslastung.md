@@ -73,8 +73,14 @@ Eine Datei mit kleinerer Freigabe als der schon gelesenen wird übergangen.
 | Nutzlänge [mm] | Stangen | | genutzte Länge über alle Stangen |
 | Material da ab | Position, Stangen | | Datum, ab dem das Material dieses Profils erwartet wird (leer = da) |
 | Termin | Lieferung | ja | Datum der Teillieferung |
+| Mannlos [min] | Position | | Teil der Laserzeit, den die Maschine ohne Bediener laufen darf (Kalkulation 0.9.699, mannlose Laufzeit); leer = alles mit Bediener. Ältere Auslastung (bis 3.17.1) meldet die Spalte als unbekannt und übergeht sie |
 
 **Was die Auslastung daraus macht:**
+
+- Ab Auslastung 3.18.0: Summe „Mannlos [min]“ der Positionen (höchstens die Laserzeit) als mannlose Minuten des
+  Auftrags. Fehlt ein Bediener, betreut ein schon eingeteilter Bediener die Maschine mit, wenn die gebundenen Anteile
+  beider Maschinen in seine Schicht passen; sonst läuft die unbesetzte Schicht nur mit dem mannlosen Anteil der
+  offenen Arbeit, und die Warnung nennt den Konflikt.
 
 - Positionen ohne Laser schreibt die Kalkulation nicht. Eine Schweißbaugruppe kommt als Position mit Laserzeit 0
   und der Zusatzarbeit „Schweißen“.

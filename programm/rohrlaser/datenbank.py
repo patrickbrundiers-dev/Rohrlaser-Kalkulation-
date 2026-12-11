@@ -53,13 +53,13 @@ from .stammdaten import LOESCHSCHUTZ_HAND, LOESCHSCHUTZ_JEDES
 from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VORLAGEN, POSITIONSVORLAGEN, TABELLEN, TABELLE, EINSTELLUNGEN, EINSTELLUNG, VERWEISE, beispiel_zusatzarbeiten,
                          ALTE_MASCHINEN, ALTER_STANGENWECHSEL, MASCHINE_3D, MASCHINE_WERTE, alte_beispiel_schneiddaten,
                          alte_richtwerte, richtwerte_2110, ALTE_GRAVUR, GRAVUR, zeit_ecke,
-                         beispiel_arbeitsschritte, beispiel_stundensaetze, bohr_zusatzarbeiten, SATZ_SCHWEISSEN,
+                         beispiel_arbeitsschritte, beispiel_stundensaetze, beispiel_materialvorbereitung, bohr_zusatzarbeiten, SATZ_SCHWEISSEN,
                          schweiss_zusatzarbeiten, biege_zusatzarbeiten, knick_zusatzarbeiten, saege_zusatzarbeiten, stege_zusatzarbeiten,
                          strahl_zusatzarbeiten, strahl_regeln,
                          beispieldaten, kategorie_raten, kontext_aus, OFFENE_PROFILE, ALTE_BEISPIEL_WERKSTOFFE)
 db_verbindung.zaehler = diagnose.db_zugriff        # Diagnose: Datenbank-Anweisungen zählen (Stabilität 18.11.2026)
 
-SCHEMA_VERSION = 113    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
+SCHEMA_VERSION = 114    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
                         # 16: Frachtkosten (Tabellen fracht_*, Historie)
                         # 17: Zukaufartikel (neue Tabellen zukauf_*, Spalte positionen.zukauf)
                         # 18: festgeschriebene Materialpreise und Schneiddaten je Angebot (Spalte angebote.preisbasis)
@@ -252,6 +252,11 @@ SCHEMA_VERSION = 113    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         # 113: Staffel als eigenständiges Angebot (06.12.2026, C-2026-005 P6-A): angebote.staffel_bezug
                         #      (JSON: Hauptangebot {"kennung_hoch": n} bzw. Einzelangebot {"haupt_nummer", "kennung", …});
                         #      eindeutiger Index staffel_stufen(angebot_id, kennung); nur additiv, leer = wie bisher
+                        # 114: Besetzung und Personal (11.12.2026, Paket B mannloser Betrieb/Personal):
+                        #      arbeitsschritte.personen/helfer/satz_helfer, maschinen.bediener/helfer/satz_bediener,
+                        #      Paket C maschinen.betriebsart/mannlos_max_h/mannlos_freigabe; Paket D Tabelle
+                        #      materialvorbereitung (Schätzwerte), materialstamm.verpackung;
+                        #      nur neue Spalten, leer = 1 Person bzw. 1 Bediener/0 Helfer = wie bisher
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)
 UMBENANNT_SPALTEN = (("positionen", "auftrag_id", "angebot_id"), ("step_protokoll", "auftrag_id", "angebot_id"),
@@ -797,6 +802,9 @@ class Datenbank:
                                  "faktor_3d=? WHERE d3 IS NULL", MASCHINE_3D)
             if 0 < version < 41:
                 self._programmierung_zeit()
+            if 0 < version < 114 and not self.anzahl("materialvorbereitung"):
+                # Paket D: Schätzwerte der Materialvorbereitung; wirken erst mit Verpackung im Materialstamm
+                self._einfuegen("materialvorbereitung", beispiel_materialvorbereitung())
             if 0 < version < 13:
                 if not self.anzahl("stundensaetze"):
                     self._einfuegen("stundensaetze", beispiel_stundensaetze())
@@ -2400,6 +2408,10 @@ class Datenbank:
                                            "schweiss_kennwerte", "schweiss_faktoren", "schweiss_regeln", "pruefregeln",
                                            "arbeitsgang_regeln", "verpackung", "angebotsregeln",
                                            "qualitaetsstufen")}
+        tab["materialvorbereitung"] = self.zeilen("materialvorbereitung")      # Paket D (11.12.2026)
+        # nur Materialien mit Verpackung bzw. Verpackungseinheit (klein halten: Prüfsumme der Stammdaten)
+        tab["material_verpackung"] = [z for z in self.zeilen("materialstamm") if z.get("verpackung")]
+        tab["material_ve"] = [z for z in self.zeilen("material_lieferanten") if z.get("ve_stangen")]
         tab["einstellungen"] = self.einstellungen()     # Händler-Mehrlänge im Materialpreis (rechnen.lieferstange_preis)
         # Artikel vom Typ Blech: Aufschlag Bleche des Angebots (zukauf.mit_angebotsaufschlag)
         # (nur die IDs lesen statt aller Artikelzeilen: gleiche Liste, Zukauf optional 23.11.2026)

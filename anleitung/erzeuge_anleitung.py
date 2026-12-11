@@ -6918,12 +6918,21 @@ def kapitel_optimieren(i):
          "[% Betreuung]</b>", "je Maschine (Dialog oder Tabelle)"],
         ["<b>Stundensatz-Ermittlung: Strompreis [€/kWh]</b>, <b>Stundensatz-Ermittlung: Raumkosten [€/m² im "
          "Monat]</b>, <b>Stundensatz-Ermittlung: Zinssatz [%]</b>, <b>Stundensatz-Ermittlung: Bedienerlohn [€/h]</b>, "
-         "<b>Stundensatz-Ermittlung: Gemeinkosten [%]</b>, <b>Stundensatz-Ermittlung: Arbeitstage je Jahr</b>, "
+         "<b>Stundensatz-Ermittlung: Helferlohn [€/h]</b>, <b>Stundensatz-Ermittlung: Gemeinkosten [%]</b>, <b>Stundensatz-Ermittlung: Arbeitstage je Jahr</b>, "
          "<b>Stundensatz-Ermittlung: Auslastung [%]</b>", "Einstellungen, Seite Kosten und Stundensatz (für alle Maschinen)"]],
         [130, 55])
     i.text("<i>Übernehmen</i> stellt die Maschine auf ermittelt und trägt den Satz ein. Neue Angebote speichern den "
            "Satz beim Anlegen; spätere Änderungen gelten nur für neue Angebote. Bisherige Maschinen bleiben von "
            "Hand, ihre Preise ändern sich nicht.")
+    i.genauer("Besetzung der Maschine: Bediener und Helfer")
+    i.text("Jede Maschine rechnet mit <b>1 Bediener</b> und <b>0 Helfern</b> (Felder <i>Besetzung: Bediener</i> und "
+           "<i>Besetzung: Helfer</i> im Maschinen-Editor, Gruppe Stundensatz; leer = Standard). Beim ermittelten "
+           "Satz zählt jede Person mit Lohn × Betreuung: Bediener mit dem Bedienerlohn, Helfer mit "
+           "<b>Stundensatz-Ermittlung: Helferlohn [€/h]</b> (Vorgabe 32 €/h). Beispiel: 114,11 €/h mit 1 Bediener "
+           "(davon 47,50 €/h Personal), mit 1 Helfer bei 100 % Betreuung 154,11 €/h. Beim Satz von Hand sagt "
+           "<i>Stundensatz von Hand: davon Bediener und Helfer [€/h]</i>, wie viel des Satzes Personal ist (leer = "
+           "unbekannt). Neue Angebote speichern Besetzung und Personalanteil mit dem Satz; der Preis ändert sich "
+           "dadurch nicht.")
     i.genauer("Preis-Plausibilität im Angebots-Check")
     i.text("Der Angebots-Check ([[angebots_check]]) prüft die Preise auf Tippfehler: ein Stückpreis unter den "
            "Materialkosten ist eine WARNUNG; ein Preis je kg, der mehr als 3-mal höher oder niedriger ist als bei "
@@ -6962,6 +6971,23 @@ def kapitel_optimieren(i):
             "„davon Rüsten“, weil sie schon in der Zeit enthalten ist. Darunter Arbeitszeit gesamt, Durchlaufzeit, "
             "Ø Arbeitszeit je Teil und Kosten ohne Zeit. Das Kalkulations-PDF enthält die Tabelle der "
             "Arbeitsschritte nach Maschine und Personal geordnet und dieselben Summen.",
+            "<b>Personen und Helfer</b> je Arbeitsschritt (Stammdaten Arbeitsschritte: <i>Personen</i>, leer = 1, "
+            "<i>Helfer</i>, leer = 0, <i>Stundensatz Helfer</i>, leer = Satz des Schritts): die Zeit bleibt die "
+            "verstrichene Zeit, die Kosten zählen jede Person mit ihrem Satz. Beispiel: 10 min Prüfen mit Bediener "
+            "(38 €/h) und Helfer (32 €/h) = 20 Personenminuten, 10 min Durchlaufzeit, 11,67 € (statt doppelter "
+            "Zeit mit 12,67 € und 20 min). Die Berechnung zeigt dann „× (1 × 38,00 + 1 Helfer × 32,00) €/h“, die "
+            "Summen zusätzlich die Personenzeit und davon Helfer. In der Spalte <i>Art</i> steht dann z. B. "
+            "„Personal, 2 Personen + 1 Helfer“.",
+            "<b>Mannlos, Besetzung, Materialvorbereitung</b> (seit 0.9.699): Rechnet das Angebot mannlose Laufzeit, "
+            "zeigen die Summen rechts und das Kalkulations-PDF „davon mannlos“ mit Satz und der Laserzeit, die beim "
+            "Bediener bleibt. Die Kennzahlen im Kalkulations-PDF nennen zusätzlich die <i>Besetzung der Maschine</i> "
+            "(nur wenn sie von 1 Bediener abweicht oder eine Betriebsart gesetzt ist), die <i>Mannlose Laufzeit</i>, "
+            "die <i>Personenzeit (alle Personen)</i> und die <i>Materialvorbereitung</i>. Ohne diese Angaben sehen "
+            "Seite und PDF aus wie bisher; das Angebots-PDF für den Kunden ändert sich nicht.",
+            "Der Angebots-Check gibt einen HINWEIS, wenn Bedienerkosten doppelt zählen könnten: der Maschinensatz "
+            "enthält schon den Bediener für die ganze Laufzeit und weitere Personalschritte laufen parallel zur "
+            "Maschine, oder <i>Materialbereitstellung</i> je Stange steht neben dem Stangenwechsel (beide enthalten "
+            "das Auflegen der Stange). Kein Preis wird geändert.",
             "Die Zeiten sind Vorgabewerte aus Schneiddaten, Maschinen und Arbeitsschritten, keine gemessenen "
             "Zeiten. Ist-Zeiten gehören in die Nachkalkulation ([[nachkalkulation]]).")
     i.abschnitt("Bearbeitungsliste: Zeit und Kosten je Bearbeitung", marke="bearbeitungsliste")
@@ -12127,6 +12153,28 @@ def kapitel_ausgabe(i, seiten, ablage):
            "<i>Mannlos: Stundensatz [€/h]</i>. Läuft ein Los länger als die Grenze, wird die Zeit darüber mit dem "
            "kleineren Satz gerechnet; der Unterschied steht als Kostenart <i>Mannlose Laufzeit</i> (negativ) im "
            "Preisaufbau.", kurz=True)
+    i.genauer("Betriebsart und mannloser Betrieb mit Freigabe")
+    i.text("<i>Mannlos: Betriebsart (leer = wie bisher)</i> je Maschine (Maschinen-Editor, Gruppe Stundensatz): leer "
+           "rechnet die mannlose Laufzeit wie oben. <b>Bediener erforderlich</b>: nie mannlos. <b>mannlos "
+           "freigegeben</b>: nur für Maschinen, deren unbeaufsichtigten Lauf der Betrieb bestätigt hat (Hersteller, "
+           "Schutzeinrichtungen, Risikobeurteilung; Eintrag in <i>Mannlos: Freigabe (wer, Datum, Bedingungen)</i>). "
+           "Das Programm behauptet keine technische Zulässigkeit und steuert keine Maschine.")
+    i.liste("Mannlos laufen nur Schneiden, Einstechen, Ecken und Verfahren; Nebenzeit (Ausschieben, Entladen, "
+            "Entnahme, Messen), Rüsten und Stangenwechsel bleiben beim Bediener. Teile mit Schneidzeit von Hand "
+            "gelten ganz als gebunden.",
+            "<i>Mannlos: ab Laufzeit je Los [h]</i> ist hier die gebundene Anlaufzeit je Lauf (Einrichten, erste "
+            "Teile prüfen); leer = nichts mannlos, 0 ist erlaubt. <i>Mannlos: höchstens unbeaufsichtigt je Lauf "
+            "[h]</i> begrenzt die mannlose Zeit (z. B. Füllung des Laders).",
+            "<i>Mannlos: Stundensatz</i> leer = Maschinensatz ohne Personalanteil (ermittelter Satz: Lohn × Betreuung "
+            "× Personen mit Gemeinkosten; Satz von Hand: <i>davon Bediener und Helfer</i>). Ist der Personalanteil "
+            "unbekannt, rechnet das Programm wie mit Bediener.",
+            "Beispiel: 60 min Laserzeit, davon 2 min Nebenzeit, 11 min Anlaufzeit, Satz 114,11 €/h mit 47,50 €/h "
+            "Personal: 47 min mannlos mit 66,61 €/h, also 37,21 € weniger Selbstkosten (vor Zuschlag und Gewinn).",
+            "Ohne Eintrag in <i>Mannlos: Freigabe (wer, Datum, Bedingungen)</i> rechnet das Programm auch bei "
+            "„mannlos freigegeben“ wie mit Bediener.",
+            "Neue Angebote speichern Betriebsart und Werte mit dem Stundensatz; spätere Änderungen an der Maschine "
+            "wirken nur auf neue Angebote. Der Preisaufbau zeigt die Kostenart <i>Mannlose Laufzeit</i> mit Stunden "
+            "und Satz.")
     i.abschnitt("Preisuntergrenze und Zielpreis", marke="zielpreis")
     i.text("Jede Kalkulation rechnet zwei Preisuntergrenzen: <b>langfristig</b> = Selbstkosten (darunter verliert "
            "der Betrieb auf Dauer Geld) und <b>kurzfristig</b> = Material, Zukauf und der variable Teil der "
@@ -13840,6 +13888,12 @@ def kapitel_fertigung(i):
             "außer er ist schon gelaufen. Zurück schreibt die Auslastung Rueckmeldung.csv: Ist-Zeiten, freie "
             "Stunden je Maschine und Woche, frühester Fertig-Tag für 1, 4, 8 und 16 Stunden (abschaltbar unter "
             "Funktionen).",
+            "<b>Mannloser Betrieb</b> (Auslastung 3.18.0, Kalkulation 0.9.699): Rechnet das Angebot mannlose "
+            "Laufzeit, steht in der Auftragsdatei je Position die Spalte <i>Mannlos [min]</i>. Fehlt ein Bediener, "
+            "betreut ein schon eingeteilter Bediener die Maschine mit, wenn die Zeiten mit Bediener beider "
+            "Maschinen zusammen in seine Schicht passen; sonst läuft die Maschine nur mit dem mannlosen Teil der "
+            "offenen Arbeit weiter, und die Glocke nennt den Konflikt. Eine ältere Auslastung meldet die neue "
+            "Spalte nur als unbekannt.",
             "<b>Warnungen, Puffer, Kundenpriorität</b> (ab Version 2.7): Die Glocke oben rechts zählt die "
             "Warnungen (Liefertermin überschritten oder nicht zu halten, Material fehlt kurz vor dem Start, Maschine "
             "steht nach einem Stopp länger als 30 Minuten, Fremdarbeit nicht zurück); Klick zeigt die Liste, eine "
@@ -16988,6 +17042,35 @@ def kapitel_material(i):
            hoehe=70 * mm, kurz=False)
     i.bild("stamm_materialstamm", "Einstellungen, Materialstamm: Abmessung × Werkstoff mit Materialnummer aus dem ERP",
            hoehe=70 * mm, kurz=False)
+    i.abschnitt("Materialvorbereitung: Auspacken, Schutzfolie abziehen", marke="materialvorbereitung")
+    i.text("Seit 0.9.699 kann die Kalkulation das <b>Auspacken und Bereitstellen des Rohmaterials</b> vor dem Laser "
+           "rechnen, z. B. bei Edelstahl K240 die vorhandene Schutzfolie abziehen (das Programm bringt nie eine Folie "
+           "auf) oder bei Aluminium die Papierverpackung entfernen. Grundlage ist die Spalte <b>Verpackung / Schutz "
+           "(leer = unbekannt)</b> im Materialstamm (Schutzfolie, Papier, Karton, ohne, sonstige). Ist sie leer, "
+           "rechnet nichts: das Programm rät keine Verpackung, alte Angebote bleiben unverändert.")
+    i.liste("<b>Tabelle Materialvorbereitung</b> (Einstellungen, Unterreiter <b>Materialvorbereitung</b>, Knopf "
+             "<b>Materialvorbereitung</b> in der Navigation, erweiterte Ansicht): je Zeile ein <b>Arbeitsschritt</b>, "
+             "für welche <b>Kategorie (leer = alle)</b>, <b>Oberfläche (leer = alle)</b> und <b>Verpackung / "
+             "Schutz</b> er gilt, der <b>Stundensatz</b>, die <b>Personen</b>, die Zeit <b>Je Verpackungseinheit</b> "
+             "[min], <b>Je Stange</b> [s] und <b>Je Meter Stange</b> [s], <b>Schätzwert</b>, <b>Aktiv</b> und "
+             "<b>Bemerkung</b>. Die genaueste passende Regel gilt (gefüllte Kategorie und Oberfläche vor leer).",
+             "<b>Zeit</b> = Je Verpackungseinheit × Anzahl Bunde + Je Stange × Stangen + Je Meter × Stangenlänge. Die "
+             "Verpackungseinheit (Stangen je Bund) kommt aus den Material-Lieferanten (bevorzugter Lieferant zuerst), "
+             "sonst gilt ein Bund je Material. Die Zeit hängt an Stangen und Bunden, <b>nie an der Teilezahl</b>.",
+             "<b>Kosten</b> = Zeit × Personen × Stundensatz, verteilt nach Länge auf die Teile des Materials "
+             "(beigestelltes Material bekommt nichts). Der Schritt steht auf der Seite Zeiten als eigene Zeile "
+             "<i>Materialvorbereitung</i>, läuft parallel zum Laser (Durchlaufzeit) und kostet trotzdem voll.",
+             "<b>Ab Werk</b> stehen zwei Schätzwerte: Edelstahl K240 mit Schutzfolie (5 min je Bund + 3 min je Stange) "
+             "und Aluminium in Papier (3 min je Bund + 1,5 min je Stange). Bitte durch eigene Zeiten ersetzen.",
+             "<b>Angebots-Check</b>: Steht zusätzlich ein Arbeitsschritt <i>Materialbereitstellung</i> im Angebot, "
+             "weist der Check darauf hin, das Auspacken nicht doppelt zu rechnen.",
+             "Auf der Seite Zeiten lassen sich Rüstzeit (je Verpackungseinheit) und Zeit je Stange der Zeile für "
+             "dieses Angebot ändern (gelbe Felder); die Tabelle in den Einstellungen bleibt dabei unverändert.",
+             "Ein Angebot rechnet mit den Regeln aus seiner gespeicherten Zeitbasis; spätere Änderungen an der "
+             "Tabelle wirken erst nach <i>Stundensätze aus Einstellungen</i> (Seite Zeiten). Ältere Angebote ohne "
+             "Regeln in der Zeitbasis rechnen wie bisher.")
+    i.bild("stamm_materialvorbereitung", "Einstellungen, Materialvorbereitung: Auspacken und Schutzfolie abziehen je "
+           "Kategorie, Oberfläche und Verpackung", hoehe=55 * mm, kurz=False)
     i.abschnitt("Materialbilanz je Abmessung", marke="material_bilanz")
     i.text("Im Abmessungs-Fenster (Doppelklick im Fenster <i>Material …</i> des Angebots) steht unter der Meter- und "
            "Gewichtsbilanz der <b>theoretische Verbrauch</b> (Teilelängen × Meterpreis) gegen den <b>Einkauf</b> "

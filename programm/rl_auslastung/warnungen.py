@@ -107,6 +107,10 @@ def liste(db, aus, ein, heute, jetzt=None):
                 if x["ist"] < x["soll"]:
                     text = (f"{m} am {_tag(d)}: kein Bediener da{fehlt}" if x["ist"] == 0 else
                             f"{m} am {_tag(d)}: nur {x['ist']} von {x['soll']} Schichten besetzt{fehlt}")
+                    if x.get("mannlos"):         # Paket E: läuft mit dem mannlosen Anteil weiter
+                        text += f"; läuft mannlos mit {round(100 * x['mannlos'])} % der offenen Arbeit weiter"
+                    if x.get("konflikt"):        # Paket E: Mitbetreuen passt nicht in die Schicht
+                        text += "; mitbetreuen geht nicht: " + "; ".join(x["konflikt"])
                     out.append(dict(art="bediener", schluessel=f"bediener:{m}:{d}:{x['ist']}", auftrag_id=None,
                                     stufe=ORANGE, maschine=m, text=text))
                 elif x["einrichter_soll"] and not x["einrichter"]:   # der Einrichter dieser Maschine fehlt

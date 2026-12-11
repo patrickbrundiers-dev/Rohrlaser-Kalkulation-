@@ -190,7 +190,7 @@ assert haupt == ["Start", "Anfragen", "Austausch", "Materialanfragen", "Angebote
 b = fenster.bereich
 from rohrlaser.einstellungen_ordnung import SEITEN as EINST_SEITEN  # noqa: E402
 assert [b.unter.tabText(i).removesuffix(" 🔒") for i in range(b.unter.count())] == [s.titel for s in EINST_SEITEN] + ["★ Favoriten", "Darstellung und Bedienoberfläche", "Profile", "Werkstoffe", "Oberflächen",
-                                                                 "Preise", "Lieferlängen", "Material-Lieferanten", "Materialstamm", "Materialindex", "Maschinen", "Schneiddaten", "Gewinde",
+                                                                 "Preise", "Lieferlängen", "Material-Lieferanten", "Materialstamm", "Materialvorbereitung", "Materialindex", "Maschinen", "Schneiddaten", "Gewinde",
                                                                  "Zusatzarbeiten", "Blech-Werkstoffe",
                                                                  "Blechlaser (Richtwerte)", "K-Faktoren (Abwicklung)", "Dreh-/Fräs-Werkstoffe",
                                                                  "Prüfregeln (Fertigung)",

@@ -61,6 +61,12 @@ ZEITEINHEITEN = {"s": 1, "min": 60, "h": 3600}
 ZUSCHLAG_ARTEN = ("%", "€")
 ZUSCHLAG_BASIS = ("Arbeit", "Material", "Arbeit und Material")
 ZUSATZ_KATEGORIEN = ("Oberfläche", "Nachbearbeitung", "Laser", "Montage", "Prüfung", "Verpackung", "Sonstiges")
+# Betriebsart je Maschine (Paket C mannloser Betrieb, Patrick 11.12.2026): leer = mannlose Laufzeit wie bisher (J3),
+# 'Bediener erforderlich' = nie mannlos, 'mannlos freigegeben' = vom Betrieb bestätigter unbeaufsichtigter Lauf
+BETRIEB_BEDIENER, BETRIEB_MANNLOS = "Bediener erforderlich", "mannlos freigegeben"
+BETRIEBSARTEN = (BETRIEB_BEDIENER, BETRIEB_MANNLOS)
+# Verpackung bzw. Schutz der Lieferstangen (Paket D Materialvorbereitung); leer = unbekannt
+VERPACKUNGSARTEN = ("Schutzfolie", "Papier", "Karton", "ohne", "sonstige")
 # Arbeitsschritte: Stundensatz 'Maschine' = Stundensatz der im Angebot gewählten Maschine (Stammdaten Maschinen)
 SATZ_MASCHINE = "Maschine"
 ZEITARTEN = ("Maschine", "Personal")
@@ -441,6 +447,8 @@ MATERIALSTAMM = Tabelle(
      Feld("bezeichnung", "Materialbezeichnung", breite=220),
      Feld("handelsname", "Handelsbezeichnung", breite=140),
      Feld("lieferant", "Hersteller / Lieferant", "auswahl", auswahl="zukauflieferant", breite=140),
+     # Paket D Materialvorbereitung (Patrick 11.12.2026): Verpackung bzw. Schutz der Lieferstangen; leer = unbekannt
+     Feld("verpackung", "Verpackung / Schutz (leer = unbekannt)", "auswahl", auswahl="verpackungsart", breite=110),
      Feld("aktiv", "Aktiv", "auswahl", auswahl="janein", breite=60),
      Feld("angelegt", "Angelegt am", "datum", breite=90),
      Feld("geaendert", "Geändert am", "datum", breite=90),
@@ -452,6 +460,33 @@ MATERIALSTAMM = Tabelle(
     "Lieferant und Aktiv. Inaktive Materialien stehen in neuen Positionen nicht zur Auswahl; bestehende Angebote "
     "rechnen unverändert. Werkstoffdaten (Werkstoff-Nr., Gruppe, Dichte, Güte) stehen in 'Werkstoffe', Maße in "
     "'Profile', Preise in 'Preise' und 'Material-Lieferanten'. Der ERP-Stammdaten-Import füllt die Tabelle.")
+
+# Materialvorbereitung (Paket D, Patrick 11.12.2026): Auspacken und Bereitstellen der Lieferstangen je Werkstoff-
+# Kategorie, Oberfläche und Verpackung (Materialstamm). Zeit je Verpackungseinheit (Bund, Material-Lieferanten) und je
+# Stange, nie je Teil; ohne Verpackungsangabe am Material kein Zeitwert (rechnen.materialvorbereitung)
+MATERIALVORBEREITUNG = Tabelle(
+    "materialvorbereitung", "Materialvorbereitung",
+    (Feld("regel", "Arbeitsschritt", pflicht=True, breite=280),
+     Feld("kategorie", "Kategorie (leer = alle)", "auswahl", auswahl="kategorie", breite=100),
+     Feld("oberflaeche", "Oberfläche (leer = alle)", "auswahl", auswahl="oberflaeche", breite=90),
+     Feld("verpackung", "Verpackung / Schutz", "auswahl", auswahl="verpackungsart", pflicht=True, breite=110),
+     Feld("satz", "Stundensatz", "auswahl", auswahl="stundensatz", pflicht=True, breite=120),
+     Feld("personen", "Personen", "ganz", 1, 20, breite=70),
+     Feld("ruestzeit", "Je Verpackungseinheit [min]", "zahl", 0, 1440, stellen=1, breite=85),
+     Feld("zeit_stange", "Je Stange [s]", "zahl", 0, 36000, stellen=1, breite=75),
+     Feld("zeit_m", "Je Meter Stange [s]", "zahl", 0, 3600, stellen=1, breite=75),
+     Feld("schaetzwert", "Schätzwert", "auswahl", auswahl="janein", breite=70),
+     Feld("aktiv", "Aktiv", "auswahl", auswahl="janein", breite=60),
+     Feld("bemerkung", "Bemerkung", breite=260)),
+    ("regel",),
+    "Auspacken und Bereitstellen des Rohmaterials vor dem Laser, je Werkstoff-Kategorie, Oberfläche und Verpackung "
+    "des Materials (Spalte 'Verpackung / Schutz' im Materialstamm). Zeit = Je Verpackungseinheit × Anzahl Bunde "
+    "(Verpackungseinheit aus 'Material-Lieferanten', sonst ein Bund je Material) + Je Stange × Stangen + Je Meter × "
+    "Stangenlänge; Kosten = Zeit × Personen × Stundensatz, auf die Teile des Materials nach Länge verteilt. Nie je "
+    "Teil. Ohne Verpackungsangabe am Material rechnet nichts (das Programm rät keine Verpackung). Die genaueste "
+    "passende Regel gilt (Kategorie und Oberfläche gefüllt vor leer). Schätzwert = ja: Richtwert, bitte durch eigene "
+    "Zeiten ersetzen. Es geht um das Entfernen vorhandener Schutzfolie bzw. Papierverpackung, nicht um das Verpacken "
+    "der Fertigteile (Tabelle Verpackung).")
 
 MATERIAL_INDEX = Tabelle(
     "material_index", "Materialindex",
@@ -514,6 +549,20 @@ MASCHINEN = Tabelle(
      # (Bundlader, Nacht) mit dem kleineren Satz; leer = aus
      Feld("mannlos_ab", "Mannlos: ab Laufzeit je Los [h] (leer = aus)", "zahl", 0, 1000, stellen=1, breite=90),
      Feld("mannlos_satz", "Mannlos: Stundensatz [€/h]", "zahl", 0, 10000, stellen=2, breite=85),
+     # Mannloser Betrieb (Paket C, Patrick 11.12.2026): Betriebsart und betriebliche Freigabe; mit 'mannlos
+     # freigegeben' gilt 'Mannlos: ab Laufzeit je Los' als gebundene Anlaufzeit je Lauf, Nebenzeit bleibt gebunden,
+     # 'Mannlos: Stundensatz' leer = Satz ohne Personalanteil. Das Programm behauptet keine technische Zulässigkeit.
+     Feld("betriebsart", "Mannlos: Betriebsart (leer = wie bisher)", "auswahl", auswahl="betriebsart", breite=130),
+     Feld("mannlos_max_h", "Mannlos: höchstens unbeaufsichtigt je Lauf [h] (leer = ohne Grenze)", "zahl", 0, 1000,
+          stellen=1, breite=95),
+     Feld("mannlos_freigabe", "Mannlos: Freigabe (wer, Datum, Bedingungen)", breite=200),
+     # Besetzung der Maschine (Paket B mannloser Betrieb/Personal, Patrick 11.12.2026): Standard 1 Bediener, 0 Helfer
+     # (leer = Standard); in der Stundensatz-Ermittlung je Person mit dem Betreuungsanteil. Beim Satz von Hand sagt
+     # 'davon Bediener', wie viel des Satzes Personal ist (leer = unbekannt; Grundlage für mannlosen Betrieb)
+     Feld("bediener", "Besetzung: Bediener [Personen] (leer = 1)", "ganz", 0, 10, breite=85),
+     Feld("helfer", "Besetzung: Helfer [Personen] (leer = 0)", "ganz", 0, 10, breite=85),
+     Feld("satz_bediener", "Stundensatz von Hand: davon Bediener und Helfer [€/h]", "zahl", 0, 10000, stellen=2,
+          breite=95),
      # Stundensatz-Ermittlung je Maschine (Patrick 29.10.2026, stundensatz.py): von Hand (leer) oder ermittelt
      Feld("satz_art", "Stundensatz von Hand/ermittelt", "auswahl", auswahl="satzart", breite=95),
      Feld("gas_zusatz", "Gas zusätzlich zum Stundensatz", "auswahl", auswahl="janein", breite=90),
@@ -827,6 +876,12 @@ ARBEITSSCHRITTE = Tabelle(
      Feld("satz", "Stundensatz", "auswahl", auswahl="stundensatz", pflicht=True, breite=130),
      Feld("art", "Art", "auswahl", auswahl="zeitart", pflicht=True, breite=75),
      Feld("parallel", "Parallel zur Maschine", "auswahl", auswahl="janein", breite=75),
+     # Personalbesetzung je Schritt (Paket B mannloser Betrieb/Personal, Patrick 11.12.2026): Personen mit dem
+     # Stundensatz des Schritts (leer = 1) und Helfer (leer = 0) mit 'Stundensatz Helfer' (leer = Satz des Schritts).
+     # Die Zeit bleibt die verstrichene Zeit; Kosten = Zeit × (Personen × Satz + Helfer × Satz Helfer)
+     Feld("personen", "Personen", "ganz", 1, 20, breite=70),
+     Feld("helfer", "Helfer [Personen]", "ganz", 0, 20, breite=70),
+     Feld("satz_helfer", "Stundensatz Helfer", "auswahl", auswahl="stundensatz", breite=120),
      Feld("ruestzeit", "Rüstzeit [min]", "zahl", 0, 100000, stellen=1, breite=70),
      Feld("ruest_bezug", "Rüstzeit je", "auswahl", auswahl="ruestbezug", breite=80),
      Feld("zeit", "Zeit je Einheit [s]", "zahl", 0, 100000, stellen=1, breite=75),
@@ -837,7 +892,10 @@ ARBEITSSCHRITTE = Tabelle(
     "+ Zeit je Einheit × Menge (je Teil = Stückzahl, je Stange, je Position); Kosten = Gesamtzeit / 60 × "
     "Stundensatz, mit Zuschlag Fertigung in die Herstellkosten. Laser schneiden, Gewinde, Rüsten Maschine, "
     "Rüsten je Abmessung und Stangenwechsel rechnet das Programm selbst; bei ihnen zählen nur Stundensatz, Art "
-    "und Parallel. Art Personal mit Parallel = ja läuft neben der Maschine und verlängert die Durchlaufzeit nicht.")
+    "und Parallel. Art Personal mit Parallel = ja läuft neben der Maschine und verlängert die Durchlaufzeit nicht (die "
+    "Kosten zählen trotzdem). Personen (leer = 1) und Helfer (leer = 0): Kosten = Gesamtzeit / 60 × (Personen × "
+    "Stundensatz + Helfer × Stundensatz Helfer), die Zeit bleibt die verstrichene Zeit (Personenminuten = Zeit × "
+    "Personen und Helfer). Stundensatz Helfer leer = Stundensatz des Schritts.")
 
 # Blech-Editor (Patrick 22.10.2026): nur Richtpreis für Blech- und Kantteile vom Blechlaser (Zukaufteil), eigene
 # Werkstoffe und Schneiddaten, getrennt von den Rohrlaser-Daten
@@ -1274,6 +1332,7 @@ POSITIONSVORLAGEN = Tabelle(
     "Positionsvorlagen = Bauteilbibliothek: im Angebot „Als Vorlage speichern“ und „Neue Position aus Vorlage …“.")
 
 TABELLEN = (KUNDEN, PROFILE, WERKSTOFFE, OBERFLAECHEN, PREISE, LIEFERLAENGEN, MATERIAL_LIEFERANTEN, MATERIALSTAMM,
+            MATERIALVORBEREITUNG,
             MATERIAL_INDEX, MASCHINEN, SCHNEIDDATEN, GEWINDE,
             ZUSATZARBEITEN, STUNDENSAETZE, ARBEITSSCHRITTE, BLECH_WERKSTOFFE, BLECHLASER, BLECH_KFAKTOREN,
             DREHFRAES_WERKSTOFFE,
@@ -1483,6 +1542,7 @@ EINSTELLUNGEN = (
                 1000),
     Einstellung("zinssatz", "Stundensatz-Ermittlung: Zinssatz [%]", "Kalkulation", "anteil", 0.06, 0, 0.5),
     Einstellung("bediener_satz", "Stundensatz-Ermittlung: Bedienerlohn [€/h]", "Kalkulation", "zahl", 38.0, 0, 1000),
+    Einstellung("helfer_satz", "Stundensatz-Ermittlung: Helferlohn [€/h]", "Kalkulation", "zahl", 32.0, 0, 1000),
     Einstellung("gemeinkosten", "Stundensatz-Ermittlung: Gemeinkosten [%]", "Kalkulation", "anteil", 0.25, 0, 5),
     Einstellung("arbeitstage", "Stundensatz-Ermittlung: Arbeitstage je Jahr", "Kalkulation", "zahl", 220.0, 0, 366),
     Einstellung("auslastung_jahr", "Stundensatz-Ermittlung: Auslastung [%]", "Kalkulation", "anteil", 0.75, 0, 1),
@@ -2581,7 +2641,8 @@ class Kontext:
         return [(None, {"profilform": list(self.profilformen), "preisbasis": list(PREISBASIS),
                          "zusatzart": list(ZUSATZARTEN), "profil": sorted(n for n, z in self.profile.items() if not _archiviert(z)), "janein": ["ja", "nein"], "altdarstellung": ["unter der Hauptposition", "eigene Zeilen"], "importmodus": ["vollständig", "Schnellkalkulation"], "stepcache": list(STEP_CACHE_WAHL), "trumpfzeit": ["ja", "ganz", "nein"], "programmeinstiche": ["enthalten", "eigen"], "nesting": list(NESTING_AUSWAHL), "kundentyp": ["Firma", "Privatkunde", "Händler", "Lieferant"], "kundenstatus": ["Aktiv", "Inaktiv", "Gesperrt"], "waehrung": ["EUR", "CHF", "USD", "GBP", "PLN", "CZK"], "csvformat": ["PROfirst", "bisher"], "ppease_ordnername": ["nur Nummer", "Nummer und Kunde", "Nummer, Kunde und Bezeichnung"], "zeugnis": ["2.2", "3.1", "3.2"], "teuerung": list(TEUERUNG_ARTEN), "hilfeart": ["aufklappbar", "nur Tooltip"],
                          "maschine": sorted(self.maschinen), "kategorie": list(self.kategorien),
-                         "gas": list(GASE) + [LUFT], "gasvorgabe": list(GAS_VORGABEN), "satzart": ["von Hand", "ermittelt"], "sd_quelle": list(SD_QUELLEN),
+                         "gas": list(GASE) + [LUFT], "gasvorgabe": list(GAS_VORGABEN), "satzart": ["von Hand", "ermittelt"], "betriebsart": list(BETRIEBSARTEN),
+                         "verpackungsart": list(VERPACKUNGSARTEN), "sd_quelle": list(SD_QUELLEN),
                          "laserart": list(LASERARTEN), "rohrart": list(ROHRARTEN), "stundensatz": [SATZ_MASCHINE] + sorted(self.stundensaetze),
                          "zeitart": list(ZEITARTEN), "dfgruppe": list(DF_GRUPPEN), "ruestbezug": list(RUESTBEZUG),
                          "ruestbezug_zusatz": list(RUESTBEZUG_ZUSATZ), "pruefanteil": list(PRUEFANTEILE),
@@ -2843,6 +2904,7 @@ def beispieldaten():
              "Beispiel: profilspezifischer Endbeschnitt/Greiferrest")]),
         "werkstoffe": zeilen(WERKSTOFFE, beispiel_werkstoffe()),
         "oberflaechen": zeilen(OBERFLAECHEN, beispiel_oberflaechen()),
+        "materialvorbereitung": beispiel_materialvorbereitung(),
         "preise": zeilen(PREISE, [
             ("RR 42,4x2,0", "S235-10219", "€/kg", 1.45, 6000, d, "Beispiel-Lieferant", "Beispiel"),
             ("RR 48,3x2,6", "S235-10219", "€/kg", 1.45, 6000, d, "Beispiel-Lieferant", "Beispiel"),
@@ -3303,8 +3365,23 @@ def beispiel_stundensaetze():
     werte = [("Programmierung", "Programmierung / CAD", 60.0), ("Rüstpersonal", "Rüsten und Materialbereitstellung", 48.0),
              ("Nachbearbeitung", "Entgraten, manuelle Nacharbeit", 45.0), ("Qualitätskontrolle", "Prüfen, Messen", 50.0),
              ("Verpackung", "Verpacken, Kommissionieren", 40.0), ("Sonstige", "Sonstige Arbeitsplätze", 45.0),
+             ("Helfer", "Helfer an Maschine und Material", 40.0),
              (SATZ_SCHWEISSEN, "Schweißen (Zusatzarbeit Schweißen)", 75.0)]
     return [dict(satz_id=i, bezeichnung=b, satz=w, bemerkung="Beispielwert, bitte anpassen") for i, b, w in werte]
+
+
+def beispiel_materialvorbereitung():
+    """Vorbelegung der Materialvorbereitung (Paket D, Schätzwerte, bitte durch eigene Zeiten ersetzen). Wirkt nur bei
+    Materialien mit Verpackungsangabe im Materialstamm."""
+    werte = [("Edelstahl K240 – Auspacken und Schutzfolie abziehen", "Edelstahl", "K240", "Schutzfolie", 5.0, 180.0,
+              "Verpackung öffnen, Rohr vorsichtig entnehmen, vorhandene Schutzfolie vollständig abziehen und "
+              "entsorgen, Oberfläche K240 prüfen, kennzeichnen, bereitstellen (Folie abziehen, nicht aufbringen)"),
+             ("Aluminiumrohr – Auspacken aus Papierverpackung", "Aluminium", None, "Papier", 3.0, 90.0,
+              "Papierverpackung öffnen und entfernen, Rohr entnehmen, Papier entsorgen, auf Druckstellen und "
+              "Kratzer prüfen, kennzeichnen, bereitstellen")]
+    return [dict(regel=r, kategorie=k, oberflaeche=o, verpackung=v, satz="Rüstpersonal", personen=None, ruestzeit=ve,
+                 zeit_stange=st, zeit_m=None, schaetzwert="ja", aktiv="ja", bemerkung=b)
+            for r, k, o, v, ve, st, b in werte]
 
 
 def beispiel_arbeitsschritte():

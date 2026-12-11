@@ -32,6 +32,14 @@ def _z(w, stellen=2):
 zeile_sichtbar = rechnen.schritt_sichtbar
 
 
+def besetzung(z):
+    """Paket E: ', 2 Personen + 1 Helfer' an der Art, nur wenn der Schritt nicht mit 1 Person rechnet."""
+    if "personen" not in z:
+        return ""
+    p, h = z.get("personen") or 1, z.get("helfer") or 0
+    return f", {p} {'Person' if p == 1 else 'Personen'}" + (f" + {h} Helfer" if h else "")
+
+
 class ZeitenModell(QAbstractTableModel):
     def __init__(self, seite):
         super().__init__()
@@ -65,7 +73,7 @@ class ZeitenModell(QAbstractTableModel):
         if c == 0:
             return z["schritt"]
         if c == 1:
-            return z["art"] + (" (parallel)" if z["parallel"] and z["art"] != "Maschine" else "")
+            return z["art"] + (" (parallel)" if z["parallel"] and z["art"] != "Maschine" else "") + besetzung(z)
         if 2 <= c <= 6:
             return rechnen.schritt_texte(z)[c - 2]
         if c == 7:
@@ -85,7 +93,7 @@ class ZeitenModell(QAbstractTableModel):
             return t
         if rolle == Qt.ItemDataRole.EditRole:
             return {3: _z(z.get("ruest_einzeln") or 0, 1),
-                    4: _z(z["zeit_einheit_s"] or 0, 1), 6: _z(z["satz"])}.get(c, "")
+                    4: _z(z["zeit_einheit_s"] or 0, 1), 6: _z(z.get("satz_person", z["satz"]))}.get(c, "")
         if rolle == Qt.ItemDataRole.TextAlignmentRole and 2 <= c <= 7:
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if rolle == Qt.ItemDataRole.BackgroundRole:
@@ -181,10 +189,20 @@ class ZeitenSeite(QWidget):
         k = rechnen.zeit_summen(zeiten, summen.get("teile"))
         wert = {n: w for (_, w, _), (_, n, _) in zip(rechnen.kostenarten(summen, self.s.einst), rechnen.KOSTENARTEN)}
         zuschlaege = wert["zuschlag_material"] + wert["zuschlag_fertigung"] + wert["zuschlag_fremdleistung"]
+        personen = k.get("personen_min", k["personal_min"])
         zeilen = [("Maschinenzeit", rechnen.zeit_text(k["maschine_min"]), False),
                   ("davon Rüsten Maschine", rechnen.zeit_text(k["ruest_maschine_min"]), False),
+                  ("davon mannlos", (rechnen.zeit_text(rechnen.mannlos_minuten(summen))
+                                     + f" ({_z(summen.get('mannlos_satz') or 0)} €/h)")
+                   if rechnen.mannlos_minuten(summen) else "", False),
+                  ("davon Laser beim Bediener", rechnen.zeit_text(60 * summen["mannlos_gebunden_h"])
+                   if rechnen.mannlos_minuten(summen) and summen.get("mannlos_gebunden_h") is not None else "", False),
                   ("Personalzeit", rechnen.zeit_text(k["personal_min"]), False),
                   ("davon parallel zur Maschine", rechnen.zeit_text(k["parallel_min"]), False),
+                  ("davon Materialvorbereitung", rechnen.zeit_text(k.get("vorbereitung_min") or 0), False),
+                  ("Personenzeit (alle Personen)", rechnen.zeit_text(personen)
+                   if abs(personen - k["personal_min"]) >= 0.005 else "", False),
+                  ("davon Helfer", rechnen.zeit_text(k.get("helfer_min") or 0), False),
                   ("Arbeitszeit gesamt", rechnen.zeit_text(k["bearbeitung_min"]), True),
                   ("Durchlaufzeit (Maschine + Personal, das nicht parallel läuft)", rechnen.zeit_text(k["durchlauf_min"]),
                    False),
@@ -208,7 +226,7 @@ class ZeitenSeite(QWidget):
                "Ø Arbeitszeit je Teil": k["je_teil_min"] or 0}
         html = "<table cellpadding='1'>"
         for t, w, fett in zeilen:
-            if t in roh and ohne_wert(roh[t]) or t.startswith("davon") and ohne_wert(w) \
+            if not w or t in roh and ohne_wert(roh[t]) or t.startswith("davon") and ohne_wert(w) \
                     or t.startswith(("Kosten ohne", "Zuschläge", "Gewinn")) and ohne_wert(w):
                 continue
             html += (f"<tr><td>{'<b>' + t + '</b>' if fett else t}</td><td width='12'></td>"
@@ -239,6 +257,15 @@ class ZeitenSeite(QWidget):
             else:
                 zb["saetze"][z["satz_id"]] = wert
             text = f"Stundensatz {z['satz_id']} für dieses Angebot gespeichert."
+        elif z.get("vorbereitung_regel"):     # Paket D/E: Regel der Materialvorbereitung im Snapshot
+            for x in zb.get("vorbereitung") or ():
+                if x.get("regel") == z["vorbereitung_regel"]:
+                    if spalte == 3:
+                        x["ruestzeit"] = wert
+                    else:                       # eingegebene Zeit gilt je Stange (ohne Anteil je Meter)
+                        x.update(zeit_stange=wert, zeit_m=None)
+            text = (f"{z['vorbereitung_regel']}: {'Zeit je Verpackungseinheit' if spalte == 3 else 'Zeit je Stange'} "
+                    "für dieses Angebot gespeichert.")
         else:
             for x in zb["schritte"]:
                 if x.get("schritt") == z["schritt"]:
