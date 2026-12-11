@@ -243,7 +243,7 @@ seite.ordner_waehlen("neu")
 seite.waehlen(nr["Anfrage Winkel"])
 assert "Nächste Aktion: Übernehmen oder zuweisen" in seite.kopf_text(), seite.kopf_text()
 assert seite.k_warten.isVisibleTo(seite) and seite.k_abwesend.isEnabled()
-seite.warten_setzen("intern", T(2026, 12, 11), "Preis Biegen klären")
+seite.warten_setzen("intern", datetime.date.today() + datetime.timedelta(days=30), "Preis Biegen klären")
 a = seite.akte(nr["Anfrage Winkel"])
 assert a.stand["warten"]["art"] == "intern" and a.stand["warten"]["von"] == "MK"
 assert "Wartet: wartet intern (Preis Biegen klären)" in seite.kopf_text() and "weiter" in seite.schritt_aktionen()
