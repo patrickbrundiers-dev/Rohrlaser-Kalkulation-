@@ -110,6 +110,7 @@ class OnlinePreiseDialog(QDialog):
         g = QGridLayout()
         self.e_abmessung = QLineEdit()
         self.e_abmessung.setPlaceholderText("z. B. RE 80x40x3 oder Rundrohr 42,4x2")
+        self.e_abmessung.setMinimumWidth(self.e_abmessung.fontMetrics().horizontalAdvance(self.e_abmessung.placeholderText()) + 24)
         self.e_abmessung.editingFinished.connect(self._abmessung_zerlegen)
         self.e_form = QComboBox()
         self.e_form.addItems(FORMEN)

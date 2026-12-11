@@ -1353,6 +1353,7 @@ class LieferantDialog(QDialog):
         self.preis = QLineEdit()
         self.laenge = QLineEdit()
         self.laenge.setPlaceholderText("leer = Stangenlänge der Preise-Zeile")
+        self.laenge.setMinimumWidth(self.laenge.fontMetrics().horizontalAdvance(self.laenge.placeholderText()) + 24)
         self.ab, self.bis = QLineEdit(), QLineEdit()
         self.ab.setPlaceholderText("TT.MM.JJJJ")
         self.bis.setPlaceholderText("TT.MM.JJJJ")
