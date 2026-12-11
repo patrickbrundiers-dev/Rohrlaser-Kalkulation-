@@ -114,7 +114,7 @@ class AkteMixin:
         if ang is None:
             return None
         bearb = []
-        with tempo.abschnitt("Akte: Bearbeitungslisten"):
+        with tempo.abschnitt("Akte: Bearbeitungslisten"), rechnen.merker():   # C-2026-009 B-05
             for p, z in zip(self.positionen, zeilen):
                 try:
                     bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))

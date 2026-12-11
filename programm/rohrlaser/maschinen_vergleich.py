@@ -55,7 +55,12 @@ def rechnen_auf(kopf, positionen, maschine, k_akt, tab_akt, einst_db, zeitbasis_
 _MERK = rechenmerker.Merker("Maschinenvergleich", 16)
 # Änderungszeit und die Kennzahlen der Angebotsliste (Datenbank.kennzahlen_merken: nur Anzeige, nach jedem Anzeigen
 # neu geschrieben) gehen in keine Rechnung ein
-OHNE_SCHLUESSEL = ("geaendert", "vk_am", "vk_netto", "stand", "vk_gewinn")
+# C-2026-009 Phase 2 (Patrick 11.12.2026, B-01): auch gespeicherte Staffelpreise, Versandeintrag und Vorgang des
+# Angebots-PDF und die Zeitpunkte der Optimierung – der Rechenkern (rechnen.py und was er rechnet) liest sie nicht;
+# vorher rechnete der Vergleich nach jedem PDF und jedem Speichern der Staffelpreise neu
+# (tests/test_berechnungssteuerung_1112.py: andere Werte, dasselbe Ergebnis).
+OHNE_SCHLUESSEL = ("geaendert", "vk_am", "vk_netto", "stand", "vk_gewinn", "staffelpreise", "versand", "vorgang",
+                   "optimiert_am", "optimiert_erstmals")
 
 
 def schluessel(kopf, positionen, k_akt, tab_akt, einst_db, zeitbasis_von=None, maschinen=None):

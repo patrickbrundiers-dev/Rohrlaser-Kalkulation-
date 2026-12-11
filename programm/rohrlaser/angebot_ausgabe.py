@@ -16,6 +16,7 @@ from .klartext import fehler_text
 from . import nummern as angebotsnummern
 from .angebot import aktiv as position_aktiv, kein_laserteil
 from . import protokoll
+from . import diagnose
 
 
 def preis_aenderung(vorher, nachher):
@@ -183,6 +184,7 @@ class AusgabeMixin:
         """OFFER-015: mit Haken „Angebot auf Englisch“ die Daten des PDFs englisch (englisch.angebot)."""
         return englisch.angebot(ang, self.einst) if englisch.aktiv(self.kopf) else ang
 
+    @diagnose.bedienschritt("Angebots-PDF")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def angebot_pdf(self, oeffnen=True, daten=None):
         """Angebots-PDF schreiben (oeffnen=False: nicht anzeigen), im Versandverlauf merken. daten = {} bekommt
         'netto'. Ergebnis: Pfad oder None."""
@@ -455,6 +457,7 @@ class AusgabeMixin:
                      "Preise wieder fest."))
         return True
 
+    @diagnose.bedienschritt("Werkstatt-PDF")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def werkstatt_pdf(self, gruppe=None):
         """Werkstattpapiere als PDF; gruppe = Abmessung aus dem Material-Fenster (rechnen.material_abmessungen): nur
         deren Stangen, Datei '<Nr> Werkstattpapiere <Profil>'."""
@@ -543,6 +546,7 @@ class AusgabeMixin:
             blatt(f"Satz {satz}", satz3d.satz_teile(self.positionen, satz), daten, daten.get("stoesse"))
         return out
 
+    @diagnose.bedienschritt("Kalkulations-PDF")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def kalkulation_pdf(self):
         if not self._vor_ausgabe():
             return None
@@ -562,11 +566,12 @@ class AusgabeMixin:
             if funktionen.an("funktion_co2", self.db) else None
         from . import bearbeitung       # Plan X1: jede Bearbeitung mit Zeit und Kosten
         bearb = []
-        for p, z in zip(self.positionen, zeilen):
-            try:
-                bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))
-            except Exception:       # nie am PDF scheitern: die Position fehlt dann in der Liste
-                protokoll.warnung("Kalkulations-PDF: Bearbeitungsliste einer Position übersprungen")
+        with rechnen.merker():      # Kopf je Liste einmal darstellen (C-2026-009 B-05)
+            for p, z in zip(self.positionen, zeilen):
+                try:
+                    bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))
+                except Exception:       # nie am PDF scheitern: die Position fehlt dann in der Liste
+                    protokoll.warnung("Kalkulations-PDF: Bearbeitungsliste einer Position übersprungen")
         # Vertrauensstatus der Fracht wie im Angebot: mit Positionen (Gewicht, Maße, Packplan), C-2026-004 P2
         from . import fracht_angebot
         from .angebot import aktiv as position_aktiv

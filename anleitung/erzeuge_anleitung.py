@@ -811,6 +811,14 @@ def kapitel_start(i):
             "15–20 % schneller). Beim STEP-Import rechnen die Booleschen Operationen (z. B. beim Schließen offen "
             "gezeichneter U-Profile) auf allen Prozessorkernen: U-Profile mit vielen Konturen etwa 1,3× schneller, "
             "die 126 Prüf-STEPs zusammen 11 %. Alle Werte bleiben auf die letzte Stelle gleich.",
+            "<b>Rechnungen je Bedienschritt (Berechnungssteuerung, 11.12.2026):</b> Ein eigener Abschnitt zeigt für "
+            "die letzten 20 Bedienschritte (Angebot neu laden, Optimieren, STEP-Import, Angebots-, Werkstatt- und "
+            "Kalkulations-PDF), welche Rechnungen sie ausgelöst haben – auch die danach im Hintergrund –, mit Anzahl, "
+            "Zeit und <i>doppelt</i>. Das Programm rechnet seither nichts mehr neu, was es mit denselben Eingaben schon "
+            "gerechnet hat: Schnittzeiten, Maschinenvergleich und Kalkulation hängen nur noch an den Feldern, die sie "
+            "wirklich lesen (Staffelpreise, Versand oder PDF-Stand lösen keine Neuberechnung mehr aus), dieselbe "
+            "Rechnung läuft nie zweimal gleichzeitig, und das Kalkulations-PDF nimmt die schon gerechneten "
+            "Schnittzeiten. Alle Ergebnisse bleiben auf die letzte Stelle gleich.",
             "<b>Ergebnisprüfung:</b> Nach jeder Kalkulation prüft das Programm das Ergebnis unabhängig von der "
             "Rechnung: jede Zahl muss gültig sein (kein NaN, nicht unendlich). Sonst zeigt der Angebots-Check einen "
             "FEHLER ([[angebots_check]]), das Protokoll eine Warnung und die Diagnose die fehlgeschlagene "
