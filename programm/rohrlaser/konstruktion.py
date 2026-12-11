@@ -6,6 +6,7 @@ Steckverbindungen, Knickrahmen und Montagefolge unverändert damit arbeiten.
 
 Datenmodell (JSON, gespeichert später in angebote.satz_daten[Satz]["konstruktion"]):
   version 1, einheit mm, nachkomma (Rundung der Rohrlänge, Vorgabe 2), profil_id / werkstoff_id (Vorgaben),
+  hoch (Achse nach oben: y im Editor wie die 3D-Ansicht, z bei den Adaptern; fehlt = z),
   parameter {Name: Zahl oder Rechnung}, knoten [{id, x, y, z}] (Zahl oder Rechnung mit Parametern, rechenformel),
   elemente [{id, von, bis, name, gruppe, profil_id, werkstoff_id, drehung, oben, ueberstand_von, ueberstand_bis,
   konturen}], verbindungen [{knoten, art, …}], stecken, knick.
@@ -20,7 +21,7 @@ Verbindungen in Phase 1 (fest angegeben; die automatische Wahl kommt in Phase 3)
 Ein Ende ohne Verbindung ist gerade und endet am Knoten; ueberstand_von/bis verlängert ein Ende über den Knoten.
 
 Lage des Profils um die Achse: oben (Richtung für Y) und drehung (Grad) am Element; sonst bei ebener Konstruktion
-Breite B quer zur Ebene (wie Rahmen-Assistent, nicht hochkant), räumlich Y nach Welt-Z. Ein Rundrohr ohne Vorgabe legt
+Breite B quer zur Ebene (wie Rahmen-Assistent, nicht hochkant), räumlich Y nach der Hochachse hoch. Ein Rundrohr ohne Vorgabe legt
 sich so, dass sein erstes Sattel-Ende ein einfacher Sattel ist (zweites Ende ggf. Gegenrohr mit Drehung).
 Gleiche Rohre (auch andersherum oder um die Achse gedreht eingebaut, wenn der Querschnitt das erlaubt und keine
 Konturen da sind) sind ein Teil mit mehreren Lagen. fugen() prüft das Ergebnis an den echten 3D-Netzen nach.
@@ -40,9 +41,10 @@ MAX_KNICK = 150.0       # Grad, wie rohrzug: größer = Gehrung über 75°
 TOL_RECHT = 1e-6        # Kosinus: rechtwinklig
 
 
-def neu(profil_id=None, werkstoff_id=None):
+def neu(profil_id=None, werkstoff_id=None, hoch="y"):
+    """Leere Konstruktion; hoch = Achse nach oben (y wie die 3D-Ansicht und Satz in 3D, z für die Adapter)."""
     return dict(version=VERSION, einheit="mm", nachkomma=NACHKOMMA, profil_id=profil_id, werkstoff_id=werkstoff_id,
-                parameter={}, knoten=[], elemente=[], verbindungen=[], stecken=False, knick=False)
+                hoch=hoch, parameter={}, knoten=[], elemente=[], verbindungen=[], stecken=False, knick=False)
 
 
 def text(k):
@@ -109,7 +111,7 @@ class _El:
         oben = e.get("oben")
         if oben is None and normal is not None and abs(kg.skalar(self.z, normal)) < 1e-6:
             oben = kg.kreuz(self.z, normal)  # ebene Konstruktion: Breite B quer zur Ebene wie rahmen (nicht hochkant)
-        self.x, self.y = kg.achsen(self.z, oben, float(e.get("drehung") or 0.0))
+        self.x, self.y = kg.achsen(self.z, oben, float(e.get("drehung") or 0.0), k.get("hoch") or "z")
         self.frei = self.qs.r and not e.get("oben") and not e.get("drehung")    # Rundrohr: Lage um die Achse frei
         self.enden = {"a": {}, "b": {}}
         self.zug = {"a": 0.0, "b": 0.0}         # Verlängerung über den Knoten hinaus (negativ = kürzer)
@@ -483,3 +485,24 @@ def _fuge_werte(werte, grenze, kn, eid, art):
         return [kp.befund(kp.ROT, f"{art} an {kn}: zwischen {eid} und dem Nachbarrohr bleibt {lo - grenze:.2f} mm "
                                   "Spalt.", knoten=kn, element=eid)]
     return []
+
+
+def geruest(k, profile):
+    """Gerade Rohre von Knoten zu Knoten ohne Verbindungen ({id: dict(nr, laenge, lage, eingaben)}), nur für die
+    Vorschau, solange die Konstruktion rot ist (der Editor nennt es „Gerüst, nicht berechnet“); nie fürs Angebot."""
+    pkt, _ = punkte(k)
+    gute = [e for e in k.get("elemente") or () if e.get("von") in pkt and e.get("bis") in pkt
+            and (e.get("profil_id") or k.get("profil_id")) in profile
+            and kg.laenge(kg.sub(pkt[e["bis"]], pkt[e["von"]])) > kp.TOL_PUNKT]
+    normal = kg.ebene_normal({pkt[n] for e in gute for n in (e["von"], e["bis"])})
+    out = {}
+    for nr, e in enumerate(k.get("elemente") or (), 1):
+        if e not in gute:
+            continue
+        try:
+            el = _El(nr, e, k, pkt, profile, normal)
+        except (ValueError, KeyError):
+            continue
+        out[e["id"]] = dict(nr=nr, laenge=round(kg.laenge(kg.sub(el.b, el.a)), 2),
+                            lage=kg.lage_zahlen(el.a, el.z, el.x), eingaben=dict(a={}, b={}, konturen=[]))
+    return out

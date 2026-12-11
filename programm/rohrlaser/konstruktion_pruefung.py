@@ -34,6 +34,8 @@ def _auf_strecke(p, a, b):
 def struktur(k, punkte, profile):
     """Befunde zur Struktur. punkte = {Knoten: (x, y, z)} (schon ausgewertet), profile = {profil_id: Profil}."""
     out = []
+    if not k.get("elemente"):
+        out.append(befund(ROT, "Noch keine Rohre: Vorlage laden oder Knoten und Rohre anlegen."))
     ids = [kn.get("id") for kn in k.get("knoten") or ()]
     for i in set(i for i in ids if ids.count(i) > 1):
         out.append(befund(ROT, f"Knoten {i} gibt es mehrmals.", knoten=i))

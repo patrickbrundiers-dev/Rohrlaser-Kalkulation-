@@ -269,6 +269,22 @@ except ValueError:
     pass
 ok("JSON: Konstruktion hin und zurück gleich, fremde Version abgelehnt")
 
+# 6. Verbindungen vorschlagen (Grundstock Phase 2): Demofälle ohne Verbindungen ergeben dieselben Rohre
+from rohrlaser import konstruktion_verbindung as kvb  # noqa: E402
+for f in (kv.demo_rechteck, kv.demo_trapez, kv.demo_untergestell):
+    k = f("QR")
+    soll = ko.berechnen(k, PROFILE)["erg"]
+    k["verbindungen"] = []
+    k["verbindungen"] = kvb.vorschlagen(k)
+    assert ko.berechnen(k, PROFILE)["erg"] == soll, f.__name__
+k = kv.demo_untergestell("QR")
+arten = {v["knoten"]: v["art"] for v in k["verbindungen"]}
+assert arten["VL1"] == "stumpf" and arten["VL2"] == "stumpf"          # Pfosten vor Riegel, T-Stoß innen
+k["verbindungen"] = kvb.art_setzen(k, "VL2", "gehrung")
+assert next(v for v in k["verbindungen"] if v["knoten"] == "VL2")["art"] == "gehrung"
+assert ko.berechnen(k, PROFILE)["status"] == kp.GRUEN
+ok("Verbindungen vorschlagen: Gehrung an Ecken gleicher Gruppe, Pfosten laufen durch, Art je Knoten umstellbar")
+
 assert "PySide6" not in sys.modules
 ok("Kern ohne Qt (PySide6 nicht geladen)")
 print("Konstruktionskern: alle Tests bestanden.")

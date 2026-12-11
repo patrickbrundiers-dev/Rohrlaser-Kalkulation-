@@ -70,24 +70,29 @@ def lage_zahlen(o, z, x):
     return [round(c, 6) for c in tuple(o) + tuple(z) + tuple(x)]
 
 
-def oben_vorgabe(z):
-    """Bezugsrichtung „oben“ (Y des Profils) ohne Drehung zur Einheitsachse z."""
-    for ref in ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)):
+HOCH = {"z": ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)), "y": ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0))}
+
+
+def oben_vorgabe(z, hoch="z"):
+    """Bezugsrichtung „oben“ (Y des Profils) ohne Drehung zur Einheitsachse z: die Hochachse der Konstruktion
+    (Vorgabe Z; der Editor baut mit Y nach oben wie die 3D-Ansicht), bei senkrechten Rohren die andere Achse."""
+    for ref in HOCH.get(hoch, HOCH["z"]):
         p = senkrecht_teil(ref, z)
         if laenge(p) > 0.1:         # Achse höchstens rund 84° gegen die Bezugsrichtung geneigt
             return norm(p)
     return norm(senkrecht_teil((1.0, 0.0, 0.0), z))
 
 
-def achsen(z, oben=None, drehung=0.0):
-    """(x, y) des Profils zur Einheitsachse z; oben = Bezugsrichtung (Y ohne Drehung) oder None (Vorgabe)."""
+def achsen(z, oben=None, drehung=0.0, hoch="z"):
+    """(x, y) des Profils zur Einheitsachse z; oben = Bezugsrichtung (Y ohne Drehung) oder None (Vorgabe zur
+    Hochachse hoch)."""
     if oben is not None:
         p = senkrecht_teil(tuple(float(c) for c in oben), z)
         if laenge(p) < 1e-6:
             raise ValueError("„oben“ liegt in der Rohrachse.")
         y = norm(p)
     else:
-        y = oben_vorgabe(z)
+        y = oben_vorgabe(z, hoch)
     if drehung:
         y = norm(senkrecht_teil(drehen(y, z, float(drehung)), z))
     x = kreuz(y, z)

@@ -34,7 +34,7 @@ def aus_rahmen(profil_id, profil, form, b, h, t=None, ecken=rahmen.GEHRUNG, hoch
     rahmen.bauen(profil, form, b, h, t, ecken, hochkant)          # gleiche Fehlermeldungen wie bisher
     d, tief, rund = rahmen.masse(profil, hochkant)
     b, h, t = float(b), float(h), float(t or 0)
-    k = ko.neu(profil_id, werkstoff_id)
+    k = ko.neu(profil_id, werkstoff_id, hoch="z")
     k["nachkomma"] = 1                  # rahmen.bauen rundet die Längen auf 0,1 mm
     k["stecken"], k["knick"] = ecken == rahmen.STECKEN, ecken == rahmen.KNICK
     k["vorlage"] = dict(name="rahmen", werte=dict(form=form, b=b, h=h, t=t, ecken=ecken, hochkant=bool(hochkant)))
@@ -100,7 +100,7 @@ def aus_rohrzug(profil_id, profil, punkte, hochkant=False, werkstoff_id=None):
     Profile wie rohrzug.bauen (Außenseite der Ecke). ValueError wie rohrzug.bauen."""
     erg = rohrzug.bauen(profil, punkte, hochkant)         # gleiche Prüfungen und Meldungen
     p, zu = erg["punkte"], erg["geschlossen"]
-    k = ko.neu(profil_id, werkstoff_id)
+    k = ko.neu(profil_id, werkstoff_id, hoch="z")
     k["vorlage"] = dict(name="rohrzug", werte=dict(punkte=[list(q) for q in punkte], hochkant=bool(hochkant)))
     for i, q in enumerate(p):
         _knoten(k, f"P{i + 1}", q)
@@ -131,7 +131,7 @@ def demo_rechteck(profil_id, b=1200.0, h=800.0):
     k = ko.neu(profil_id)
     k["parameter"] = dict(B=b, H=h, D=40.0)
     for i, (x, z) in enumerate((("D/2", "D/2"), ("B-D/2", "D/2"), ("B-D/2", "H-D/2"), ("D/2", "H-D/2")), 1):
-        k["knoten"].append(dict(id=f"K{i}", x=x, y=0, z=z))
+        k["knoten"].append(dict(id=f"K{i}", x=x, y=z, z=0))
     for i in range(4):
         k["elemente"].append(dict(id=f"E{i + 1}", von=f"K{i + 1}", bis=f"K{(i + 1) % 4 + 1}", name="Rahmen",
                                   gruppe="Rahmen"))
@@ -146,7 +146,7 @@ def demo_trapez(profil_id, unten=1200.0, oben=800.0, hoehe=900.0):
     k = ko.neu(profil_id)
     k["parameter"] = dict(U=unten, O=oben, H=hoehe)
     for i, (x, z) in enumerate(((0, 0), ("U", 0), ("U/2+O/2", "H"), ("U/2-O/2", "H")), 1):
-        k["knoten"].append(dict(id=f"K{i}", x=x, y=0, z=z))
+        k["knoten"].append(dict(id=f"K{i}", x=x, y=z, z=0))
     for i in range(4):
         k["elemente"].append(dict(id=f"E{i + 1}", von=f"K{i + 1}", bis=f"K{(i + 1) % 4 + 1}", name="Trapez"))
     for i in range(4):
@@ -164,9 +164,9 @@ def demo_untergestell(profil_id, b=1200.0, t=800.0, h_vorne=900.0, h_hinten=1400
     ecken = (("VL", "D/2", "D/2"), ("VR", "B-D/2", "D/2"), ("HL", "D/2", "T-D/2"), ("HR", "B-D/2", "T-D/2"))
     for n, x, y in ecken:
         hoch = "HV" if n[0] == "V" else "HH"
-        k["knoten"].append(dict(id=f"{n}0", x=x, y=y, z=0))
-        k["knoten"].append(dict(id=f"{n}1", x=x, y=y, z="D*2"))
-        k["knoten"].append(dict(id=f"{n}2", x=x, y=y, z=f"{hoch}-D/2"))
+        k["knoten"].append(dict(id=f"{n}0", x=x, y=0, z=y))
+        k["knoten"].append(dict(id=f"{n}1", x=x, y="D*2", z=y))
+        k["knoten"].append(dict(id=f"{n}2", x=x, y=f"{hoch}-D/2", z=y))
         k["elemente"].append(dict(id=f"P{n}", von=f"{n}0", bis=f"{n}2", name="Pfosten", gruppe="Pfosten"))
     riegel = (("RV", "VL1", "VR1"), ("RH", "HL1", "HR1"), ("RL", "VL1", "HL1"), ("RR", "VR1", "HR1"),
               ("KV", "VL2", "VR2"), ("KH", "HL2", "HR2"))
