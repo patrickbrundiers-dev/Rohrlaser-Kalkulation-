@@ -264,6 +264,7 @@ def _konsole_mitschneiden(fn):
 
 
 from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
+from step_kantenkatalog import kurvenlaenge  # noqa: E402  (AA-01: eine Längenfunktion für alle Kanten)
 
 
 def _grosse_datei_einstellen(leser, pfad):
@@ -1012,7 +1013,7 @@ def _flaeche(shape):
 
 
 def _kantenlaenge(kante):
-    return GCPnts_AbscissaPoint.Length_s(BRepAdaptor_Curve(TopoDS.Edge(kante)))
+    return kurvenlaenge(BRepAdaptor_Curve(TopoDS.Edge(kante)))
 
 
 BILANZ_TOL = 0.01      # mm: so weit darf die Summe der Konturkanten von der Summe aller Schnittkanten abweichen
@@ -2166,7 +2167,7 @@ def _punkte_kanten(kanten, schritt=0.5):
     out = []
     for e in kanten:
         c = BRepAdaptor_Curve(TopoDS.Edge(e))
-        n = max(4, min(400, int(_kantenlaenge(e) / schritt) + 1))
+        n = max(4, min(400, int(GCPnts_AbscissaPoint.Length_s(c) / schritt) + 1))   # nur Stützstellenzahl
         u0, u1 = c.FirstParameter(), c.LastParameter()
         out += [c.Value(u0 + (u1 - u0) * k / n) for k in range(n + 1)]
     return out
@@ -6364,7 +6365,7 @@ def _naht_paar(ta, ka, tb, kb, struktur, rahmen):
         lw, zug = 0.0, []
         for e in _liste(draehte.Value(w), TopAbs_EDGE):
             c = BRepAdaptor_Curve(TopoDS.Edge(e))
-            lg = GCPnts_AbscissaPoint.Length_s(c)
+            lg = kurvenlaenge(c)
             p = c.Value((c.FirstParameter() + c.LastParameter()) / 2)
             for n, v in enumerate((p.X(), p.Y(), p.Z())):
                 mitte[n] += v * lg

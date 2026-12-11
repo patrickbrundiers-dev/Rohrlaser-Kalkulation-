@@ -7445,7 +7445,9 @@ def kapitel_optimieren(i):
             "Abwicklung (bisher grau gestrichelt, neu blau) und markiert, was nicht schneidbar ist: rot = Fehler "
             "(Schlitz schmaler als der Schnittverlust, Kontur tiefer als das Teil; OK ist dann gesperrt), gelb = "
             "Hinweis (dünne Zunge, Innenecke unter 60°). Die Teilelänge ist immer die Länge über alles (Spitze). "
-            "Schnittlänge = Länge der Kurve auf dem Mantel (exakt, mit Eckradien), im Schnittplan, in Skizze, "
+            "Schnittlänge = Länge der Kurve auf dem Mantel (exakt, mit Eckradien; seit 0.9.694 auf dem gerundeten "
+            "Mantel wie in der STEP gemessen, vorher an Quadrat-/Rechteckrohr und Flachoval bis 1,5 % bzw. 6 % zu "
+            "kurz), im Schnittplan, in Skizze, "
             "Abwicklung, 3D und DXF dieselbe Kontur. Eine Endkontur ersetzt Gehrung, Ausklinkung und Gegenrohr "
             "dieses Endes; <i>Keine Endkontur</i> bzw. <i>Endkontur entfernen</i> nimmt sie weg.",
             "<b>Innenkonturen</b> mit Anzahl je Teil: <i>Bohrung</i> (Ø: π × d; im Rundrohr etwas mehr, siehe "

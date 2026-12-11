@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.694", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
+    ["0.9.695", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
                 "prüften jede Position mit der Maschine des Angebotskopfs. Ein großes Rohr auf der T11 in einem "
                 "Angebot mit der LT7 im Kopf stand deshalb auf FEHLER „Metergewicht“ und blockierte das Angebot, "
                 "obwohl Optimierung und Kalkulation es richtig auf der T11 einplanten. Jetzt kommen Status, "
@@ -30,6 +30,14 @@ NEUERUNGEN = [
                 "Stammdaten. Die Kalkulation zeigt die Maschine je Zeile und die Laserstunden je Maschine "
                 "[[maschine_position]].",
      "Maschine je Position: Liste und Angebots-Check mit der Maschine der Position, Spalte Maschine."],
+    ["0.9.694", "<b>Schneidweg genauer</b> (Algorithmus 2.0, Paket 3): Steile Gehrungen am Rundrohr und Ovalrohre "
+                "aus der STEP wurden zu lang gemessen (RR 60,3 mit 80°-Gehrung: 730,27 statt 722,37 mm), weil "
+                "OpenCascade Ellipsen ohne Genauigkeitsvorgabe mit fester Stützstellenzahl misst; jetzt genau. "
+                "Endkonturen (V, U, Bogen, Stufen, Freiform …) und 3D-Enden am Quadrat-/Rechteckrohr mit "
+                "Eckradius und am Flachoval waren im Schneidweg-Rechner zu kurz (QR 40 × 3 V-Kerbe 179,74 statt "
+                "181,81 mm); jetzt wird die Kurve auf dem gerundeten Mantel gemessen wie in der STEP. Rundrohr, "
+                "scharfkantige Profile und alle anderen STEP-Werte bleiben gleich [[schneidweg_rechner]]",
+     "Schneidweg: Ellipsen und Endkonturen am Kastenrohr genau"],
     ["0.9.693", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
                 "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
                 "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "
