@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QTabWidget, QVBoxL
 from . import auftrag_auswertung as aw
 from .auftrag_qs_seite import _datum, _tabelle, _zelle
 from .kacheln import KachelZeile
-from .stil import TEXT_GRAU
 
 KACHELN = (
     ("abgeschlossen", "Fertige Aufträge", "Aufträge, die im Zeitraum fertiggestellt bzw. ausgeliefert wurden"),
@@ -77,7 +76,7 @@ class AuswertungSeite(QWidget):
         lay.addWidget(self.kacheln)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet(f"color: {TEXT_GRAU};")
+        self.hinweis.setObjectName("nebentext")
         lay.addWidget(self.hinweis)
         self.reiter = QTabWidget()
         self.spaet = _tabelle(SPAET_SPALTEN)
@@ -85,6 +84,15 @@ class AuswertungSeite(QWidget):
         self.kosten = _tabelle(KOSTEN_SPALTEN)
         for t in (self.spaet, self.kosten):
             t.doubleClicked.connect(lambda i, t=t: self._oeffnen(t, i.row()))
+        # Leerzustand mit Erklärung statt „Keine Einträge“ (UI-Masterplan P6)
+        from . import leerhinweis
+        for t, text in ((self.spaet, "Keine verspäteten Aufträge im Zeitraum. Hier steht jeder fertige Auftrag, "
+                                     "der nach seinem Liefertermin fertig wurde."),
+                        (self.gaenge, "Noch keine Rückmeldungen im Zeitraum. Die Zeiten kommen aus den "
+                                      "Rückmeldungen der Seite Produktion (Soll gegen Ist je Arbeitsgang)."),
+                        (self.kosten, "Noch keine fertigen Aufträge im Zeitraum. Je Auftrag stehen hier die "
+                                      "Ist-Kosten gegen die Kalkulation.")):
+            leerhinweis.setzen(t, text)
         self.reiter.addTab(self.spaet, "Verspätete Aufträge")
         self.reiter.addTab(self.gaenge, "Zeit je Arbeitsgang")
         self.reiter.addTab(self.kosten, "Kosten je Auftrag")
