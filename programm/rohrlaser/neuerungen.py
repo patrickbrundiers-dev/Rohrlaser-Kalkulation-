@@ -21,13 +21,30 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.696", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
+    ["0.9.699", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
                 "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
                 "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "
                 "kleinen Fenster in eine zweite Zeile um statt abgeschnitten zu werden; das Suchfeld im Austausch "
                 "zeigt „Suchen …“ (Erklärung im Tooltip). Neue einheitliche Bausteine (Detailbereich rechts, Statusfilter, "
                 "Ergebniskarte, Aufklappbereich) für die nächsten Umbauschritte, noch ohne sichtbare Änderung.",
      "Oberfläche: Fensterregister und neue Bausteine, kleine Layoutkorrekturen"],
+    ["0.9.698", "<b>Staffeln: Anzeige bei vielen Stufen schneller</b> (Staffelberechnung 2.0, Paket D): Die Prüfung der Staffelmengen (welche Stufe wirkt bis zu welcher Menge) lief bei vielen Stufen sehr lange; bei 100 Stufen dauerte das Anzeigen 1,3 s, jetzt 0,1 s. Die Prüfsumme je Stufe wird nur noch einmal gebildet. Preise und Ergebnisse ändern sich nicht (bitgleich geprüft).",
+     "Staffeln: Anzeige bei vielen Stufen schneller"],
+    ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
+                "warnte die Prüfung jede Bohrung unter 1,0 × Wand und jeden Steg unter 1,5 × Wand, obwohl die "
+                "Maschine laut Stammdaten ab 0,7 × Wand sauber schneidet. Jetzt gilt die Grenze der Maschine "
+                "(<i>Fertigbarkeit: kleinstes Loch</i> bzw. <i>schmalster Steg</i>, Vorgabe 0,7 × Wand): darunter "
+                "bleibt die Warnung, darüber bis 1,0 bzw. 1,5 × Wand kommt nur ein Hinweis „knapp“. Preise ändern "
+                "sich nicht. Alte Wirkung: bei der Maschine 1,0 bzw. 1,5 eintragen [[pruefregeln]]",
+     "Fertigungsprüfung: Loch/Steg über der Maschinengrenze nur Hinweis"],
+    ["0.9.696", "<b>STEP-Import: Vieleckrohre benannt, Prüfsammlung</b> (Algorithmus 2.0, Paket 1): Sechs- und "
+                "Achtkantrohre bleiben Sonderprofil, der Hinweis nennt jetzt Seitenzahl, Schlüsselweite und Wand "
+                "statt nur „Profil nicht erkannt“; Schneidweg und Konturen wie STEP. Neue Prüfteile (Vieleckrohr, "
+                "Kegelrohr, Rohr 1000 km vom Ursprung, gespiegeltes Teil) laufen in jedem Test mit. Für eigene "
+                "Kundenteile gibt es das Werkzeug werkzeuge/pruefsammlung.py: misst einen Ordner außerhalb des "
+                "Programms, vergleicht mit dem letzten Stand und misst auf Wunsch die Heilungsgrenze 0,01 mm statt "
+                "1 mm (nichts geht nach außen) [[step_merkmale]]",
+     "STEP-Import: Vieleckrohr benannt, Prüfsammlung für eigene Teile"],
     ["0.9.695", "<b>STEP-Messung prüft sich selbst</b> (Algorithmus 2.0, Paket 3): Jede Gehrung und jeder gerade "
                 "Schnitt aus der STEP wird jetzt mit der Formel des Schneidweg-Rechners gegengeprüft (Längenbilanz, "
                 "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler vor 0.9.694 sofort "

@@ -263,7 +263,7 @@ def _konsole_mitschneiden(fn):
     return erg, re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
-from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, heilgrenze_einstellen, schnell_einstellen, schnell_tabelle  # noqa: E402,F401,E501
 from step_kantenkatalog import kurvenlaenge  # noqa: E402  (AA-01: eine Längenfunktion für alle Kanten)
 
 
@@ -366,6 +366,7 @@ def lies_step_info(pfad, _voll=False):
     uhr = time.monotonic()
     status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
     schnell = not _voll and _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile
+    heilgrenze_einstellen([x for x in (caf, r) if x is not None])     # nur Messwerkzeug (RL_HEILUNG_MAX_MM, E-2)
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
     fehler = [z.strip(" *") for z in ausgabe.splitlines() if "ERR" in z or "Fail" in z]
     if status != IFSelect_RetDone:
@@ -392,6 +393,7 @@ def lies_step_info(pfad, _voll=False):
             r = STEPControl_Reader()
             r.ReadFile(str(pfad))
             schnell = not _voll and _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
+            heilgrenze_einstellen(r)
             rueckfall = True
         r.TransferRoots()
     shape = r.OneShape()
@@ -1389,6 +1391,29 @@ def _min_rechteck(pts, kanten_lage=False):
         if anliegend(wahl[2]) > max(anliegend(best[2]) + 1e-6, 0.25 * umfang):
             best = wahl
     return best[1]
+
+
+def _vieleck(draht, tol=0.05):
+    """(Seitenzahl n, Schlüsselweite, Seitenlänge) [mm], wenn die Außenkontur ein regelmäßiges Vieleck mit 5 bis 12
+    geraden, gleich langen Seiten und Ecken auf einem Kreis ist (Sechs-/Achtkantrohr, AA-08); sonst None."""
+    kanten = _liste(draht, TopAbs_EDGE)
+    if not 5 <= len(kanten) <= 12:
+        return None
+    pts, laengen = [], []
+    for e in kanten:
+        c = BRepAdaptor_Curve(TopoDS.Edge(e))
+        if c.GetType() != GeomAbs_Line:
+            return None
+        p = c.Value(c.FirstParameter())
+        pts.append((p.X(), p.Y()))
+        laengen.append(_kantenlaenge(e))
+    n = len(pts)
+    mx, my = sum(x for x, _ in pts) / n, sum(y for _, y in pts) / n
+    radien = [math.hypot(x - mx, y - my) for x, y in pts]
+    if max(laengen) - min(laengen) > tol or max(radien) - min(radien) > tol:
+        return None
+    kante = sum(laengen) / n
+    return n, round(kante / math.tan(math.pi / n), 2), round(kante, 2)
 
 
 def _strecken(draht, schritt=0.5):
@@ -3615,8 +3640,15 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         t.abm_a, t.abm_b, t.innen_a, t.innen_b = a, b, max(ia, ibb), min(ia, ibb)
     else:
         t.profilform, t.abm_a, t.abm_b, t.innen_a, t.innen_b = "Sonderprofil", a, b, max(ia, ibb), min(ia, ibb)
-        t.hinweise.append(f"Mehrkammerprofil ({t.kammern} Kammern): Profil nicht erkannt, Fläche manuell prüfen"
-                          if t.kammern > 1 else "Profil nicht erkannt, Fläche manuell prüfen")
+        vieleck = _vieleck(aussen) if t.kammern == 1 else None
+        if vieleck:     # AA-08 (Algorithmus 2.0 Paket 1): regelmäßiges Vieleckrohr benennen, Maße/Schneidweg wie STEP
+            n, sw_, kante = vieleck
+            t.hinweise.append(f"Vieleckrohr erkannt: {n}-kant, Schlüsselweite {_mm(sw_)} mm, Seite {_mm(kante)} mm, "
+                              f"Wand {_mm(t.wandstaerke)} mm – kein Stammdatenprofil: Profil anlegen bzw. wählen und "
+                              "Fläche prüfen (Schneidweg und Konturen wie STEP)")
+        else:
+            t.hinweise.append(f"Mehrkammerprofil ({t.kammern} Kammern): Profil nicht erkannt, Fläche manuell prüfen"
+                              if t.kammern > 1 else "Profil nicht erkannt, Fläche manuell prüfen")
         t.sicherheit["profil"] = "unsicher"
 
     # Wandstärke an mehreren Stellen (je Querschnittslage mehrere Messstellen) und Gegenprobe
