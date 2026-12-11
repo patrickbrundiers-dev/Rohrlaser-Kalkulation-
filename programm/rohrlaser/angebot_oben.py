@@ -271,8 +271,15 @@ def _versand_text(v):
     if v.get("art") == "wiedervorlage":
         return (f"{datum_text(v.get('datum'))}: Wiedervorlage am {datum_text(v['am'])}" if v.get("am") else
                 f"{datum_text(v.get('datum'))}: Wiedervorlage entfernt")
-    t = (f"{datum_text(v.get('datum'))}: {_z(v.get('netto'))} € netto ({v.get('datei') or 'PDF'})" if v.get("datei")
-         or v.get("netto") is not None else f"{datum_text(v.get('datum'))}: als verschickt markiert (ohne PDF)")
+    wer = f" ({v['wer']})" if v.get("wer") else ""
+    if v.get("art") == "pdf":           # Angebots-PDF erstellt, noch kein Versand (PDF und Versand getrennt 11.12.2026)
+        t = f"{datum_text(v.get('datum'))}: Angebots-PDF erstellt – {_z(v.get('netto'))} € netto ({v.get('datei') or 'PDF'})"
+    elif v.get("markiert"):             # „Als verschickt markieren“ (Post, ERP)
+        t = f"{datum_text(v.get('datum'))}: als verschickt markiert{wer}" + (
+            f" – {_z(v.get('netto'))} € netto ({v.get('datei') or 'PDF'})" if v.get("netto") is not None else "")
+    else:
+        t = (f"{datum_text(v.get('datum'))}: {_z(v.get('netto'))} € netto ({v.get('datei') or 'PDF'})" if v.get("datei")
+             or v.get("netto") is not None else f"{datum_text(v.get('datum'))}: als verschickt markiert (ohne PDF)")
     c = v.get("check")
     if isinstance(c, dict) and c.get("punkte"):
         t += f" – Angebots-Check übergangen ({len(c['punkte'])} Punkte)"

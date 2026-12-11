@@ -10,7 +10,7 @@ from pathlib import Path
 from PySide6.QtCore import QItemSelectionModel, Qt
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox
 
-from . import (abmessung, angebot_check, ausgabe, baugruppe, englisch, export, funktionen, materialanfrage, pdf, plausibel,
+from . import (abmessung, angebot_check, angebot_mail, ausgabe, baugruppe, englisch, export, funktionen, materialanfrage, pdf, plausibel,
                rechnen, teilen)
 from .klartext import fehler_text
 from . import nummern as angebotsnummern
@@ -183,9 +183,10 @@ class AusgabeMixin:
         """OFFER-015: mit Haken „Angebot auf Englisch“ die Daten des PDFs englisch (englisch.angebot)."""
         return englisch.angebot(ang, self.einst) if englisch.aktiv(self.kopf) else ang
 
-    def angebot_pdf(self, oeffnen=True, daten=None):
-        """Angebots-PDF schreiben (oeffnen=False: nicht anzeigen), im Versandverlauf merken. daten = {} bekommt
-        'netto'. Ergebnis: Pfad oder None."""
+    def angebot_pdf(self, oeffnen=True, daten=None, hinweis=True):
+        """Angebots-PDF schreiben (oeffnen=False: nicht anzeigen), im Versandverlauf als „erstellt“ merken (kein
+        Versand). daten = {} bekommt 'netto'. hinweis: Hinweisleiste „Als verschickt markieren“ (nicht beim Mailweg,
+        dort zählt die Bestätigung). Ergebnis: Pfad oder None."""
         if not self.nummer_endgueltig("Angebots-PDF"):
             return None
         if not any(position_aktiv(p) for p in self.positionen):
@@ -210,18 +211,46 @@ class AusgabeMixin:
             daten["netto"] = ang.get("netto")
         if pfad is not None and not self.fremd():     # Angebot eines Kollegen: nur ansehen, nichts festschreiben
             self.preise_festschreiben()
-            eintrag = dict(datum=datetime.date.today().isoformat(), netto=ang["netto"], datei=Path(pfad).name,
-                           zeit=datetime.datetime.now().isoformat(timespec="minutes"))     # V1 Reaktionszeit
+            # PDF und Versand getrennt (Patrick 11.12.2026): Eintrag „Dokument erstellt“ (art pdf), kein Versand,
+            # der Vorgang bleibt; verschickt wird mit „Als verschickt markieren“, bestätigter Mail oder Fertigstellen
+            eintrag = dict(art=angebot_mail.PDF_ART, datum=datetime.date.today().isoformat(), netto=ang["netto"],
+                           datei=Path(pfad).name, zeit=datetime.datetime.now().isoformat(timespec="minutes"))
             zeilen, _ = self._rechnung()        # Preis je kg je Position für die Plausibilität späterer Angebote
             eintrag["kennwerte"] = plausibel.kennwerte(self.positionen, zeilen, self.k)
             if uebergangen:
                 eintrag["check"] = uebergangen
             self.db.versand_merken(self.id, eintrag)
-            if not (self.db.angebot(self.id) or {}).get("vorgang"):     # Entwurf -> Verschickt (sonst bleibt er)
-                self.db.vorgang_setzen(self.id, "Verschickt")
-                self.f.angebote.neu_laden()
+            self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand") or []
             self.akte_automatisch()     # Angebotsakte 18.11.2026: Kunden- und internes Dokument mit erneuern
+            if hinweis and (self.db.angebot(self.id) or {}).get("vorgang") in (None, "", "Entwurf"):
+                self.f.meldung(f"Angebot {self.kopf.get('nummer') or ''} als PDF erstellt, noch nicht verschickt.",
+                               aktion=("Als verschickt markieren", self.als_verschickt_markieren))
         return pfad
+
+    def als_verschickt_markieren(self, datei=None):
+        """Hinweisleiste nach dem PDF bzw. Menü: Angebot ist verschickt (Post, ERP, eigene Mail). Vorgang Entwurf ->
+        Verschickt, Eintrag ohne art mit markiert, Zeit, Kürzel und dem zuletzt erstellten PDF (Netto); zählt als
+        Versand. Schon verschickt, beauftragt oder abgelehnt: nichts (keine doppelte Buchung). Ergebnis: True."""
+        if self.fremd() or self.db.nur_lesen:
+            self.f.meldung("Als verschickt markieren nur für eigene Angebote.", fehler=True)
+            return False
+        a = self.db.angebot(self.id) or {}
+        if a.get("vorgang") not in (None, "", "Entwurf"):
+            self.f.meldung(f"Angebot {a.get('nummer') or ''} ist schon {a.get('vorgang')}.")
+            return False
+        pdfs = [v for v in a.get("versand") or () if isinstance(v, dict) and v.get("art") == angebot_mail.PDF_ART]
+        letzte = pdfs[-1] if pdfs else {}
+        jetzt = datetime.datetime.now()
+        self.db.versand_merken(self.id, dict(datum=jetzt.date().isoformat(), zeit=jetzt.isoformat(timespec="minutes"),
+                                             netto=letzte.get("netto"), datei=datei or letzte.get("datei"),
+                                             markiert=True, wer=self._wer_kuerzel()))
+        angebot_mail.vorgang_verschickt(self.db, self.id)
+        self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand") or []
+        self.kopf["vorgang"] = "Verschickt"
+        self.f.angebote.neu_laden()
+        self._versand_anzeigen()
+        self.f.meldung(f"Angebot {a.get('nummer') or ''}: als verschickt markiert.")
+        return True
 
     def angebot_mail(self, dialog=None, ausfuehren=None):
         """Angebot per E-Mail (Vorschlag V1, 31.10.2026): Angebots-PDF erstellen, dann Fenster mit Empfänger, Betreff
@@ -235,7 +264,7 @@ class AusgabeMixin:
             self.f.meldung("Angebot per E-Mail nur für eigene Angebote.", fehler=True)
             return None
         daten = {}
-        pfad = self.angebot_pdf(oeffnen=False, daten=daten)
+        pfad = self.angebot_pdf(oeffnen=False, daten=daten, hinweis=False)
         if pfad is None:
             return None
         try:
@@ -373,7 +402,7 @@ class AusgabeMixin:
         ang = self.angebot_daten(staffeln=False, alternativen=False)
         if ang is None:
             return None
-        verschickt = [e for e in kopf.get("versand") or () if isinstance(e, dict) and not e.get("art")
+        verschickt = [e for e in kopf.get("versand") or () if angebot_mail.angebots_pdf(e)
                       and e.get("netto") is not None]
         if verschickt and abs(verschickt[-1]["netto"] - ang["netto"]) > 0.005:
             frage = (f"Die Summe weicht vom zuletzt verschickten Angebot ab:\n\nAngebot "

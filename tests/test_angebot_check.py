@@ -195,7 +195,8 @@ try:
 finally:
     angebot_check_dialog.CheckDialog.exec = alt_exec
 from rohrlaser.angebot_oben import _versand_text  # noqa: E402
-assert "als verschickt markiert (ohne PDF) – Angebots-Check übergangen" in _versand_text(v), _versand_text(v)
+assert "als verschickt markiert" in _versand_text(v) and "– Angebots-Check übergangen" in _versand_text(v), _versand_text(v)
+assert v.get("markiert"), v
 f.stumm = True
 ok("vor „Verschickt“ von Hand: Check, Abbrechen lässt den Vorgang; übergangene Punkte im Versandverlauf")
 

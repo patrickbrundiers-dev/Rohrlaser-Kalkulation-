@@ -883,6 +883,7 @@ class AngeboteSeite(QWidget):
         if not i or self._fremd(i, "den Vorgang setzen"):
             return False
         a = self.db.angebot(i) or {}
+        n_versand = len(a.get("versand") or [])
         if v == "Verschickt" and (a.get("vorgang") or "Entwurf") == "Entwurf" and not self.f.stumm:
             # Angebots-Check auch vor „Verschickt“ von Hand (Plan A2): das Angebot öffnet sich dafür
             seite = self.f.angebot_oeffnen(i)
@@ -917,6 +918,18 @@ class AngeboteSeite(QWidget):
                 return False
         self.db.vorgang_setzen(i, v)
         text = ""
+        if v == "Verschickt" and (a.get("vorgang") or "Entwurf") == "Entwurf" and not self.db.nur_lesen and \
+                len((self.db.angebot(i) or {}).get("versand") or []) == n_versand:
+            # „Als verschickt markieren“ von Hand (PDF und Versand getrennt 11.12.2026): mit Zeit und Kürzel
+            from . import anfragen_akten, protokoll
+            jetzt = datetime.datetime.now()
+            try:
+                wer = anfragen_akten.kuerzel(self.db)
+            except Exception:       # noqa: BLE001 – ohne Kürzel buchen
+                protokoll.warnung("Als verschickt markieren: Kürzel nicht bestimmbar")
+                wer = ""
+            self.db.versand_merken(i, dict(datum=jetzt.date().isoformat(), zeit=jetzt.isoformat(timespec="minutes"),
+                                           netto=None, datei=None, markiert=True, wer=wer))
         if v == "Abgelehnt" and absage is not None:
             self.db.absage_merken(i, *absage)
             text = f", Grund: {absage[0]}"
@@ -5575,6 +5588,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if ok:
             self.db.versand_merken(self.id, dict(datum=datetime.date.today().isoformat(), netto=None, datei=None,
                                                  zeit=datetime.datetime.now().isoformat(timespec="minutes"),
+                                                 markiert=True, wer=self._wer_kuerzel(),
                                                  check=angebot_check.versand_eintrag(punkte, begruendung)))
         return ok
 
