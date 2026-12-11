@@ -329,7 +329,7 @@ def _drehungen(el, e):
     Enden nur gerade, mit Gehrung oder (bei 180°) mit Sattel; mit Konturen nie (Konturen werden nie gedreht)."""
     if e.get("konturen"):
         return ()
-    erlaubt = (90, 180, 270) if (el.qs.r or abs(el.qs.B - el.qs.H) < 1e-9) else (180,)
+    erlaubt = [90, 180, 270] if (el.qs.r or abs(el.qs.B - el.qs.H) < 1e-9) else [180]     # Listen: Cython
     for s in ("a", "b"):
         rest = set(e[s]) - {"winkel", "richtung"}
         if rest == {"sattel"}:
