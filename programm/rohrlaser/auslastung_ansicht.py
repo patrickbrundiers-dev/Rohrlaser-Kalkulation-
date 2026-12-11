@@ -1,5 +1,5 @@
 """Seite „Auslastung“ (Plan Maschinenauslastung, Patrick 10.11.2026, Schritte 2 bis 4): Reiter Fertigung → Auslastung und
-Datei → Maschinenauslastung.
+Analyse → Maschinenauslastung.
 
 Oben je Maschine die Wochenbalken (WochenBalken): grauer Rahmen = Kapazität der Woche, gefüllt = Laserzeit der
 Aufträge (grün, ab 80 % gelb, über 100 % rot), schraffiert = verschickte Angebote gewichtet mit der Trefferquote,
@@ -51,7 +51,7 @@ class AuslastungAnsicht(QWidget):
         self.sicht.currentIndexChanged.connect(lambda _i: self.zeigen())
         self.offene = QCheckBox("verschickte Angebote gewichtet mit der Trefferquote")
         self.offene.setToolTip("Verschickte Angebote zählen mit Maschinenzeit × Trefferquote der letzten 12 Monate "
-                               "(Datei → Angebots-Auswertung); Termin aus ihrer Lieferzeit ab heute.")
+                               "(Analyse → Angebots-Auswertung); Termin aus ihrer Lieferzeit ab heute.")
         self.offene.toggled.connect(lambda _a: self.laden())
         self.zoom = QComboBox()
         self.zoom.addItems(("Plantafel: alles", "Plantafel: Woche", "Plantafel: Monat"))

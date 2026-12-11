@@ -1,4 +1,4 @@
-"""Reklamation erfassen (im Angebot) und Datei → „Reklamationen …“ (reklamation.py, Plan 29.10.2026 2c)."""
+"""Reklamation erfassen (im Angebot) und Analyse → „Reklamationen …“ (reklamation.py, Plan 29.10.2026 2c)."""
 import datetime
 
 from PySide6.QtCore import QDate, Qt

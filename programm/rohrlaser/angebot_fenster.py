@@ -1057,7 +1057,7 @@ class AngeboteSeite(QWidget):
             a = menue.addAction("Prüfangebot aufheben" if ist else "Als Prüfangebot markieren",
                                 lambda: self.pruefangebot_umschalten(ids, not ist))
             a.setToolTip("Prüfangebote rechnet das Programm nach jedem Update neu und meldet Preisänderungen ab 2 % "
-                         "(Datei → Prüfangebote …). Nur Admin.")
+                         "(Analyse → Prüfangebote …). Nur Admin.")
             a.setEnabled(not self.db.nur_lesen)
         if zeigen and punkt is not None:
             menue.exec(self.ansicht.viewport().mapToGlobal(punkt))
@@ -12029,7 +12029,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 auto = angebot_automatik.nach_import(self, werkstoff_text)
             if auto["texte"]:
                 text += " Automatisch: " + "; ".join(auto["texte"]) + "."
-                erg["bericht"].append("Automatisch (Datei → Automatik-Protokoll): " + "; ".join(auto["texte"]))
+                erg["bericht"].append("Automatisch (Analyse → Automatik-Protokoll): " + "; ".join(auto["texte"]))
             erg["bericht"] += auto["bericht"]
             aktion = auto["aktion"]
         # ruhige Meldung statt Fenster (B1/B2); Einzelheiten hinter „Bericht …“ und im Meldungsverlauf. Offene

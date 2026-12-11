@@ -1,4 +1,4 @@
-"""Datei → „Preis-Simulator …“ (preis_simulator.py, Plan 29.10.2026 neue Idee 3).
+"""Analyse → „Preis-Simulator …“ (preis_simulator.py, Plan 29.10.2026 neue Idee 3).
 
 Oben das Szenario (Material je Kategorie in %, Maschinenstundensatz in €/h, weitere Stundensätze und Zukaufteile in
 %), darunter je offenes Angebot Verkaufspreis vorher/nachher und die Differenz, mit Admin-Rechten auch die Margen

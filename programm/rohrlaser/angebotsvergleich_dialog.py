@@ -1,4 +1,4 @@
-"""Datei → „Angebote vergleichen …“ und „Vergleichen …“ in der Angebotsliste (angebotsvergleich.py, Plan
+"""Analyse → „Angebote vergleichen …“ und „Vergleichen …“ in der Angebotsliste (angebotsvergleich.py, Plan
 CSV-Angebotsvergleich 30.10.2026).
 
 Oben je Seite (A und B) die Quelle: CSV/ZIP-Datei oder ein Angebot aus der Liste; fremde CSVs bekommen die

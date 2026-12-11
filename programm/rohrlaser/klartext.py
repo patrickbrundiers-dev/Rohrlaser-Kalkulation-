@@ -47,7 +47,7 @@ def fehler_text(e):
                 "im Download-Ordner löschen oder den Ordner für die zweite Sicherung auf ein anderes Laufwerk legen "
                 "(Einstellungen → Mein Arbeitsplatz → Ordner), und noch einmal versuchen.")
     if isinstance(e, sqlite3.DatabaseError) and ("malformed" in roh or "not a database" in roh):
-        return ("Die Datenbank ist beschädigt. Bitte Datei → Sicherung wiederherstellen … wählen oder das "
+        return ("Die Datenbank ist beschädigt. Bitte Daten und Sicherung → Sicherung wiederherstellen … wählen oder das "
                 "Support-Paket (Hilfe) an Patrick schicken.")
     if isinstance(e, UnicodeDecodeError):
         return ("Die Datei hat eine unbekannte Zeichenkodierung. Bitte als CSV (UTF-8) oder „CSV (Trennzeichen-"

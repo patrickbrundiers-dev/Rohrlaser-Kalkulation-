@@ -1,4 +1,4 @@
-"""Datei → KI-Zentrale … (KI-Plattform, Master-Prompt Patrick 20.11.2026, Punkte 2 und 6): Dashboard und Verwaltung.
+"""KI → KI-Zentrale … (KI-Plattform, Master-Prompt Patrick 20.11.2026, Punkte 2 und 6): Dashboard und Verwaltung.
 
 Reiter
   Übersicht     KI-Status, Modelle, Geschwindigkeit, CPU/GPU-Last, RAM/VRAM, analysierte Kalkulationen, erkannte

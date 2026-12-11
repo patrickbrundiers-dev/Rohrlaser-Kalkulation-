@@ -435,7 +435,7 @@ def ablage_zustand(db):
     p = server_ablage(db)
     if p is None:
         return None, False, ("Ablage am Server: keine eingetragen – Angebotsordner, Anfrage-Akten und Austausch "
-                             "bleiben auf diesem Arbeitsplatz (der Verwalter trägt sie unter Datei → Datenbank ein)")
+                             "bleiben auf diesem Arbeitsplatz (der Verwalter trägt sie unter Daten und Sicherung → Datenbank ein)")
     w = austausch.weg(p)
     ok = w.erreichbar()
     return w.pfad, ok, (f"Ablage am Server: {w.pfad} – " + ("erreichbar" if ok else
@@ -923,7 +923,7 @@ def _cache(db):
 def _weg_pruefen(db):
     w = weg(db)
     if w is None:
-        raise TeilenFehler("Kein gemeinsamer Ordner eingetragen (Datei → Benutzer und gemeinsamer Ordner …).")
+        raise TeilenFehler("Kein gemeinsamer Ordner eingetragen (Zusammenarbeit → Benutzer und gemeinsamer Ordner …).")
     if not w.erreichbar():
         u = umzug(db)
         if u:
@@ -1078,7 +1078,7 @@ def schreiben(db, uebernehmen=False, offen=None, voll=False):
     vorhanden = w.haupt(k)
     if vorhanden is None and w.archiviert(k):
         raise TeilenFehler(f"Das Kürzel {k} hat der Admin als ausgeschieden archiviert (Ordner Archiv im gemeinsamen "
-                           "Ordner). Bitte ein neues Kürzel eintragen (Datei → Benutzer und gemeinsamer Ordner …) "
+                           "Ordner). Bitte ein neues Kürzel eintragen (Zusammenarbeit → Benutzer und gemeinsamer Ordner …) "
                            "oder den Admin fragen.")
     nummern.endgueltig(db)          # vorläufige Nummern (Ordner war nicht erreichbar) jetzt endgültig vergeben
     try:                            # Aufträge: eigene Ereignisse (auftraege.py), hält den Abgleich nie auf
@@ -1727,7 +1727,7 @@ def bericht_text(b):
     if b.get("notizen"):
         teile.append(f"{len(b['notizen'])} Notiz(en) von Kollegen")
     if b.get("konflikte"):
-        teile.append(f"{len(b['konflikte'])} Konflikte (Datei → Abgleich-Konflikte …)")
+        teile.append(f"{len(b['konflikte'])} Konflikte (Zusammenarbeit → Abgleich-Konflikte …)")
     if b.get("nummern"):
         teile.append("endgültige Nummer: " + ", ".join(f"{a} → {n}" for a, n in b["nummern"]))
     if "eigene" in b:

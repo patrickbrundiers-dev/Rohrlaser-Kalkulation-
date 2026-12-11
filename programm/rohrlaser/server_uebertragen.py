@@ -2,7 +2,7 @@
 
 Bisher führte der Weg der lokalen Daten in den Server über IT-Handbuch 6.2: am PC exportieren, die Datei zum Server
 tragen, dort in der Eingabeaufforderung „uebernehmen“ bzw. „dazunehmen“. Jetzt reicht am Arbeitsplatz (im
-Serverbetrieb, als Verwalter) ein Knopf unter Datei → Datenbank:
+Serverbetrieb, als Verwalter) ein Knopf unter Daten und Sicherung → Datenbank:
 
 1. Arbeitsplatz (uebertragen): die lokalen Daten dieses PCs (PostgreSQL im Ordner Daten/pg, unverändert seit dem
    Umstellen) werden auf den Stand dieser Programmversion gebracht und in eine SQLite-Datei geschrieben. Einstellungen
@@ -142,7 +142,7 @@ def vorbereiten(db):
         raise UebertragenFehler("Auf diesem PC gibt es keine lokalen Daten aus der Zeit vor dem Serverbetrieb.")
     z = sr.zugang(db)
     if z is None:
-        raise UebertragenFehler("Die Ablage am Server ist von diesem PC aus nicht erreichbar (Datei → Datenbank → "
+        raise UebertragenFehler("Die Ablage am Server ist von diesem PC aus nicht erreichbar (Daten und Sicherung → Datenbank → "
                                 "Ablage am Server …).")
     if not sr.dienst_da(db.con.v.con, VERSION):
         raise UebertragenFehler(f"Der Server-Dienst (Aufgabe „{sr.AUFGABE}“) mit Version {VERSION} läuft "
@@ -185,7 +185,7 @@ def uebertragen(z, melden=None, fortschritt=None, abbruch=None, warten_start_s=W
                 b = bericht_lesen(d.get("meldung"))
                 raise UebertragenFehler(b.get("abbruch") or d.get("meldung") or d["zustand"])
             if d.get("verwaist"):
-                raise UebertragenFehler("Der Server-Dienst antwortet nicht mehr. Ergebnis später unter Datei → Datenbank "
+                raise UebertragenFehler("Der Server-Dienst antwortet nicht mehr. Ergebnis später unter Daten und Sicherung → Datenbank "
                                         "prüfen (Protokoll am Server); die Sicherung vor der Übernahme liegt am Server.")
             if d["zustand"] == sr.NEU:
                 if abbruch is not None and abbruch():

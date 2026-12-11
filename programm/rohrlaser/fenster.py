@@ -2767,7 +2767,7 @@ class StartSeite(QWidget):
         from .angebot_oben import Aufklapper, karte
         super().__init__()
         self.f = fenster
-        from . import bausteine
+        from . import bausteine, design
         self.version_text = f"{NAME} · Version {update.stand_text(fenster.updater.lokal)}"
 
         # Angebote: neu anlegen, Liste öffnen, zuletzt bearbeitete mit Doppelklick öffnen
@@ -2796,6 +2796,7 @@ class StartSeite(QWidget):
                                       ("Geändert am", lambda z: _zeit(z.get("geaendert")), None, 120)])
         self.zuletzt_ansicht = _tabelle(self.zuletzt, sortieren=False)
         self.zuletzt_ansicht.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        bausteine.moderne_tabelle(self.zuletzt_ansicht)      # ohne Zeilennummern und Gitter (UI-Masterplan P3)
         # die Kundenspalte bekommt die freie Breite, nicht „Geändert am“ (Prüfrundgang 13.11.2026, Punkt 5)
         self.zuletzt_ansicht.horizontalHeader().setStretchLastSection(False)
         self.zuletzt_ansicht.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
@@ -2805,17 +2806,25 @@ class StartSeite(QWidget):
         self.keine = QLabel("Noch keine Angebote. <b>Neues Angebot</b> legt das erste an, oder STEP-Dateien "
                             "hierher ziehen.")
         self.keine.setWordWrap(True)
-        self.keine.setStyleSheet("color: #5F6B7A;")
+        self.keine.setObjectName("nebentext")
         al.addWidget(self.keine)
         al.addStretch(0)                    # ohne Angebote: Knöpfe und Hinweis oben statt verteilt (L8)
         self.angebote_layout = al
 
         # Cockpit (Layout-Plan L21): Pipeline je Vorgang, Wiedervorlagen, Kennzahlen nur für Admin
-        heute, hl = karte("Heute")
-        self.pipeline = QLabel()
-        self.pipeline.setTextFormat(Qt.RichText)
+        heute, hl = karte("Heute zu tun")
+        # Vorgänge als Chips mit Zahl statt unterstrichener Links (UI-Masterplan P3, Muster Startseite): ein Klick
+        # zeigt die Angebotsliste mit diesem Filter; self.pipeline hält Titel und Chips zusammen (Rechte blenden aus)
+        self.pipeline = QWidget()
+        pv = QVBoxLayout(self.pipeline)
+        pv.setContentsMargins(0, 0, 0, 0)
+        pv.setSpacing(design.ABSTAND_KLEIN)
+        self.pipeline_titel = QLabel("<b>Eigene Angebote</b>")
+        pv.addWidget(self.pipeline_titel)
+        self.pipeline_chips = bausteine.FlussLayout()
+        self.pipeline_knoepfe = {}
+        pv.addLayout(self.pipeline_chips)
         self.pipeline.setToolTip("Klick auf einen Vorgang zeigt die Angebotsliste mit diesem Filter")
-        self.pipeline.linkActivated.connect(self.vorgang_zeigen)
         hl.addWidget(self.pipeline)
         self.wv_titel = QLabel()
         self.wv_titel.setWordWrap(True)
@@ -3148,8 +3157,10 @@ class StartSeite(QWidget):
         self.stamm.setText(f"<p>{herkunft} (Stand {stand})</p>{warnung}")
         self.stamm_tabellen.setText(f"<table cellpadding='2'>{zeilen}</table>")
         self.stamm_aufklapper.setze_titel(f"{len(tabellen)} Tabellen, {sum(n for _, n in tabellen)} Einträge")
-        self.info.setText(f"Datendatei: {db.pfad}{self.f.datenort_text()}<br><span style='color:#5F6B7A'>Täglich "
-                          f"wird automatisch gesichert; vor großen Änderungen zusätzlich eine Sicherung erstellen.</span>")
+        # kurze Statuszeile statt Dateipfad (UI-Masterplan P3); der Pfad steht im Tooltip und unter Daten und
+        # Sicherung → Datenbank
+        self.info.setText("✓ Täglich automatische Sicherung · vor großen Änderungen zusätzlich eine Sicherung erstellen")
+        self.info.setToolTip(f"Datendatei: {db.pfad}{self.f.datenort_text()}")
         self.fehler_laden()
         self.meldebestand_laden()
         self.anfragen.neu_laden()
@@ -3167,9 +3178,8 @@ class StartSeite(QWidget):
         from .staffel_einzelangebot import ein_vorgang       # Haupt- und Einzelangebote der Stufen: ein Vorgang
         vorgaenge = ein_vorgang(alle)           # Pipeline und Kennzahlen; die Wiedervorlage bleibt je Angebot
         self.pipeline_werte = cockpit.pipeline(vorgaenge)
-        teile = [f"<a href='{v}'>{v}</a>: <b>{n}</b>" + (f" · {euro_text(summe)} €" if summe else "")
-                 for v, n, summe in self.pipeline_werte]
-        self.pipeline.setText("<b>Eigene Angebote</b><br>" + "<br>".join(teile))
+        self.pipeline_setzen([(v, f"{v}  {n}" + (f" · {euro_text(summe)} €" if summe else ""))
+                              for v, n, summe in self.pipeline_werte])
         self.wiedervorlagen = cockpit.wiedervorlagen(alle, self.f.db.einstellung("gueltigkeit"),
                                                      nachfassen=self.f.db.einstellung("nachfassen_tage"))
         self.wiedervorlage.clear()
@@ -3442,6 +3452,24 @@ class StartSeite(QWidget):
         elif schluessel == "wiedervorlage" and self.wiedervorlage.count():
             self.wiedervorlage.setCurrentRow(0)
             self.wiedervorlage.setFocus()
+
+    def pipeline_setzen(self, eintraege):
+        """Chips der Vorgänge [(Vorgang, Text)] setzen; vorhandene Knöpfe werden weiterverwendet."""
+        for v, text in eintraege:
+            b = self.pipeline_knoepfe.get(v)
+            if b is None:
+                b = self.pipeline_knoepfe[v] = QPushButton()
+                b.setObjectName("statuschip")
+                b.setCursor(Qt.PointingHandCursor)
+                b.clicked.connect(lambda _=False, v=v: self.vorgang_zeigen(v))
+                self.pipeline_chips.addWidget(b)
+            b.setText(text)
+        for v, b in self.pipeline_knoepfe.items():
+            b.setVisible(any(v == e[0] for e in eintraege))
+
+    def pipeline_text(self):
+        """Text der Vorgänge wie angezeigt (Tests, Befehlssuche)."""
+        return " · ".join(b.text() for b in self.pipeline_knoepfe.values() if not b.isHidden())
 
     def vorgang_zeigen(self, v):
         """Angebotsliste mit dem Filter des Vorgangs (nur eigene Angebote wie in der Pipeline)."""
@@ -3782,7 +3810,7 @@ class Hauptfenster(QMainWindow):
             self.meldung(f"Die tägliche Sicherung ist fehlgeschlagen: {lauf.fehler}", fehler=True)
             if not self.stumm:              # Schritt 4: Benachrichtigung, nicht nur in der Statuszeile
                 QMessageBox.warning(self, "Datensicherung", "Die tägliche Sicherung ist fehlgeschlagen:\n\n"
-                                    f"{fehler_text(lauf.fehler)}\n\nBitte über Datei → Sicherung erstellen erneut "
+                                    f"{fehler_text(lauf.fehler)}\n\nBitte über Daten und Sicherung → Sicherung erstellen erneut "
                                     "versuchen; hilft das nicht, das Supportpaket schicken.")
         elif (lauf.info or {}).get("pg_abbild_fehler") or (lauf.info or {}).get("dokumente_fehler"):
             i = lauf.info
@@ -3794,7 +3822,7 @@ class Hauptfenster(QMainWindow):
             from . import protokoll
             protokoll.info(lauf.pruefung.get("text", ""))
             if not lauf.pruefung.get("ok"):
-                self.meldung(lauf.pruefung.get("text", "") + " Bitte die Sicherungen prüfen (Datei → Sicherung "
+                self.meldung(lauf.pruefung.get("text", "") + " Bitte die Sicherungen prüfen (Daten und Sicherung → Sicherung "
                              "wiederherstellen …).", fehler=True)
 
     def _start_teilen(self):
@@ -3882,27 +3910,27 @@ class Hauptfenster(QMainWindow):
         return werkzeugleiste_qt.info_umschalten(self, an)
 
     def konflikte_zeigen(self):
-        """Datei → Abgleich-Konflikte: Stammdaten, die hier und bei einem Kollegen verschieden geändert wurden."""
+        """Zusammenarbeit → Abgleich-Konflikte: Stammdaten, die hier und bei einem Kollegen verschieden geändert wurden."""
         from . import teilen_fenster
         return teilen_fenster.konflikte_zeigen(self)
 
     def kollegen_zeigen(self):
-        """Datei → Kollegen im gemeinsamen Ordner: wer ist da, Version, letzter Abgleich, geöffnete Angebote."""
+        """Zusammenarbeit → Kollegen im gemeinsamen Ordner: wer ist da, Version, letzter Abgleich, geöffnete Angebote."""
         from . import kollegen_dialog
         return kollegen_dialog.zeigen(self)
 
     def arbeitsplatz_einrichten(self):
-        """Datei → Arbeitsplatz einrichten (Assistent): Ordner, Kürzel, erster Abgleich (Paket F2)."""
+        """Zusammenarbeit → Arbeitsplatz einrichten (Assistent): Ordner, Kürzel, erster Abgleich (Paket F2)."""
         from . import ordner_assistent
         return ordner_assistent.assistent(self)
 
     def ordner_umziehen(self, ziel=None):
-        """Datei → Gemeinsamen Ordner umziehen (nur Admin, Paket F2)."""
+        """Zusammenarbeit → Gemeinsamen Ordner umziehen (nur Admin, Paket F2)."""
         from . import ordner_assistent
         return ordner_assistent.umziehen(self, ziel)
 
     def ordner_pruefen(self):
-        """Datei → Gemeinsamen Ordner prüfen: Erreichbarkeit, Uhr, Konfliktkopien, Versionen der Kollegen …"""
+        """Zusammenarbeit → Gemeinsamen Ordner prüfen: Erreichbarkeit, Uhr, Konfliktkopien, Versionen der Kollegen …"""
         from . import ordner_pruefung_dialog
         d = ordner_pruefung_dialog.zeigen(self)
         from . import teilen_fenster
@@ -5135,7 +5163,7 @@ class Hauptfenster(QMainWindow):
         return self._anmeldung
 
     def benutzer_anmelden(self, kuerzel=None, geheim=None, totp_code=None):
-        """Datei → Benutzer anmelden …: Benutzer wählen, Passwort/PIN (und Einmalcode) oder Entwickler-Ausweis
+        """Zusammenarbeit → Benutzer anmelden …: Benutzer wählen, Passwort/PIN (und Einmalcode) oder Entwickler-Ausweis
         (zugang_fenster.AnmeldeDialog). Mit kuerzel und geheim ohne Fenster. Ergebnis: ja/nein."""
         an = self.anmeldung
         if kuerzel is None:
@@ -5438,7 +5466,7 @@ class Hauptfenster(QMainWindow):
         return f" ({self.orte.art})" if self.orte else ""
 
     def archivieren(self):
-        """Datei → Alte Angebote archivieren (archiv_dialog.py, Vorschlag 5b)."""
+        """Daten und Sicherung → Alte Angebote archivieren (archiv_dialog.py, Vorschlag 5b)."""
         from . import archiv_dialog
         return archiv_dialog.archivieren(self)
 
@@ -5449,7 +5477,7 @@ class Hauptfenster(QMainWindow):
             self.angebot_oeffnen(d.zurueckgeholt)
 
     def angebots_auswertung(self):
-        """Datei → Angebots-Auswertung: Trefferquote je Kunde, Kategorie, Preisklasse, Absagegründe (nur Admin, wie
+        """Analyse → Angebots-Auswertung: Trefferquote je Kunde, Kategorie, Preisklasse, Absagegründe (nur Admin, wie
         die Kennzahlen der Startseite)."""
         if not (getattr(self, "bereich", None) and self.bereich.admin):
             self.meldung("Die Angebots-Auswertung zeigt Kennzahlen und braucht Admin-Rechte "
@@ -5508,7 +5536,7 @@ class Hauptfenster(QMainWindow):
         return pfad
 
     def onlinepreise(self, vorwahl=None, zeigen=True):
-        """Datei → Online-Preise (18.11.2026): Preisvergleich, Preisverlauf, Lieferanten, Protokoll."""
+        """Analyse → Online-Preise (18.11.2026): Preisvergleich, Preisverlauf, Lieferanten, Protokoll."""
         from .onlinepreise_dialog import OnlinePreiseDialog
         d = OnlinePreiseDialog(self.db, self, vorwahl)
         if zeigen and not self.stumm:
@@ -5524,7 +5552,7 @@ class Hauptfenster(QMainWindow):
             return []
 
     def schnellpreis(self):
-        """Datei → Schnellpreis (Vorschlag V5): Richtpreis für Telefonanfragen, nichts wird gespeichert. Ergebnis:
+        """Analyse → Schnellpreis (Vorschlag V5): Richtpreis für Telefonanfragen, nichts wird gespeichert. Ergebnis:
         der Dialog (im Selbsttest ohne exec)."""
         from .schnellpreis_dialog import SchnellpreisDialog
         d = SchnellpreisDialog(self)
@@ -5627,7 +5655,7 @@ class Hauptfenster(QMainWindow):
         return d
 
     def automatik_protokoll(self, dialog=None):
-        """Datei → Automatik-Protokoll … (Automationen 03.11.2026, 14a): was das Programm von selbst erledigt hat,
+        """Analyse → Automatik-Protokoll … (Automationen 03.11.2026, 14a): was das Programm von selbst erledigt hat,
         mit Rückgängig."""
         from . import automatik_dialog
         return automatik_dialog.zeigen(self, dialog)
@@ -5674,13 +5702,13 @@ class Hauptfenster(QMainWindow):
         return len(neue)
 
     def ki_zentrale(self, dialog=None):
-        """Datei → KI-Zentrale … (lokale KI-Plattform 20.11.2026): Status, Modelle, Empfehlungen, Lernen, Wissen,
+        """KI → KI-Zentrale … (lokale KI-Plattform 20.11.2026): Status, Modelle, Empfehlungen, Lernen, Wissen,
         Protokoll. Alles nur auf diesem PC bzw. im Firmennetz."""
         from . import ki_zentrale
         return ki_zentrale.zeigen(self, dialog)
 
     def ki_assistent(self):
-        """Datei → KI-Assistent … (Strg+Alt+K): Fragen zum offenen Angebot oder zu allen Daten; ändert nichts."""
+        """KI → KI-Assistent … (Strg+Alt+K): Fragen zum offenen Angebot oder zu allen Daten; ändert nichts."""
         from . import ki_assistent
         return ki_assistent.zeigen(self)
 
@@ -5691,7 +5719,7 @@ class Hauptfenster(QMainWindow):
         return lst_dashboard.zeigen(self, dialog)
 
     def lernzentrale(self, dialog=None):
-        """Datei → Lernzentrale … (Patrick 08.11.2026 „Programm soll lernen“): alles Gelernte, einzeln vergessen."""
+        """KI → Lernzentrale … (Patrick 08.11.2026 „Programm soll lernen“): alles Gelernte, einzeln vergessen."""
         from . import lernen_dialog
         return lernen_dialog.zeigen(self, dialog)
 
@@ -5731,7 +5759,7 @@ class Hauptfenster(QMainWindow):
         return auff
 
     def pruefangebote_zeigen(self, zeigen=True):
-        """Datei → Prüfangebote … (K4): alle Prüfangebote mit der Basis ihrer Referenz neu gerechnet. Ergebnis: der
+        """Analyse → Prüfangebote … (K4): alle Prüfangebote mit der Basis ihrer Referenz neu gerechnet. Ergebnis: der
         Dialog."""
         from . import pruefangebote
         from .tabelle_dialog import TabellenDialog
@@ -5771,7 +5799,7 @@ class Hauptfenster(QMainWindow):
         return d
 
     def offene_pruefen(self, zeigen=True):
-        """Datei → Offene Angebote prüfen … (Vorschlag H1a): verschickte, gültige Angebote mit festgeschriebenen
+        """Analyse → Offene Angebote prüfen … (Vorschlag H1a): verschickte, gültige Angebote mit festgeschriebenen
         Preisen gegen die aktuellen Stammdaten; neue Fassung für markierte. Ergebnis: der Dialog."""
         from . import sammel_preis
         from .tabelle_dialog import TabellenDialog
@@ -5807,7 +5835,7 @@ class Hauptfenster(QMainWindow):
         return d
 
     def monatsbericht(self, jahr=None, monat=None, pfad=None):
-        """Datei → Monatsbericht … (Vorschlag H3b, nur Admin): PDF eines Monats (Vorgabe: Vormonat).
+        """Analyse → Monatsbericht … (Vorschlag H3b, nur Admin): PDF eines Monats (Vorgabe: Vormonat).
         Ergebnis: Pfad oder None."""
         from PySide6.QtWidgets import QFileDialog
         from . import monatsbericht
@@ -5846,14 +5874,14 @@ class Hauptfenster(QMainWindow):
         return pfad
 
     def preis_simulator(self):
-        """Datei → Preis-Simulator: Was-wäre-wenn für die offenen Angebote (nichts wird gespeichert)."""
+        """Analyse → Preis-Simulator: Was-wäre-wenn für die offenen Angebote (nichts wird gespeichert)."""
         from .preis_simulator_dialog import PreisSimulatorDialog
         d = PreisSimulatorDialog(self)
         d.rechnen()
         d.exec()
 
     def angebote_vergleichen(self, a=None, b=None):
-        """Datei → Angebote vergleichen (angebotsvergleich_dialog): zwei Angebote aus CSV/ZIP oder der Angebotsliste
+        """Analyse → Angebote vergleichen (angebotsvergleich_dialog): zwei Angebote aus CSV/ZIP oder der Angebotsliste
         Position für Position; a, b = IDs aus der Angebotsliste (Kontextmenü „Vergleichen …“). Ergebnis: der Dialog
         (im Selbsttest ohne exec)."""
         from .angebotsvergleich_dialog import AngebotsvergleichDialog
@@ -5876,7 +5904,7 @@ class Hauptfenster(QMainWindow):
         return self.maschinenauslastung()
 
     def maschinenauslastung(self):
-        """Datei → Maschinenauslastung: Bedarf und Kapazität je Maschine und Woche (auslastung.py). Ergebnis: der
+        """Analyse → Maschinenauslastung: Bedarf und Kapazität je Maschine und Woche (auslastung.py). Ergebnis: der
         Dialog (im Selbsttest ohne exec)."""
         from .auslastung_dialog import AuslastungDialog
         d = AuslastungDialog(self)
@@ -5885,7 +5913,7 @@ class Hauptfenster(QMainWindow):
         return d
 
     def reklamationen(self):
-        """Datei → Reklamationen: offene bzw. alle Reklamationen und Quote je Fehlerart, Kunde, Werkstoff
+        """Analyse → Reklamationen: offene bzw. alle Reklamationen und Quote je Fehlerart, Kunde, Werkstoff
         (reklamation.py). Ergebnis: der Dialog (im Selbsttest ohne exec)."""
         from .reklamation_dialog import ReklamationenDialog
         d = ReklamationenDialog(self)
@@ -5900,7 +5928,7 @@ class Hauptfenster(QMainWindow):
             self.daten_ersetzen(d.gewaehlt, dokumente=d.dokumente)
 
     def datenspeicher_anzeigen(self):
-        """Datei → Datenbank: wo die Daten liegen (PostgreSQL auf diesem PC, einzige Datenbank seit dem
+        """Daten und Sicherung → Datenbank: wo die Daten liegen (PostgreSQL auf diesem PC, einzige Datenbank seit dem
         19.11.2026). Ein Wechsel zurück auf SQLite ist nicht mehr vorgesehen. Ergebnis: der Text."""
         from . import datenspeicher
         text = datenspeicher.status(self.db)
@@ -5948,7 +5976,7 @@ class Hauptfenster(QMainWindow):
         return text
 
     def serververwaltung(self):
-        """Datei → Serververwaltung (nur Verwalter am Server, Paket B 29.11.2026). Ergebnis: Dialog oder None."""
+        """Zusammenarbeit → Serververwaltung (nur Verwalter am Server, Paket B 29.11.2026). Ergebnis: Dialog oder None."""
         from . import server_verwaltung_fenster
         return server_verwaltung_fenster.oeffnen(self)
 

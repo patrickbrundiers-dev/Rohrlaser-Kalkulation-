@@ -1,4 +1,4 @@
-"""Datei → Automatik-Protokoll … (Automationen 03.11.2026, Vorschlag 14a; Logik in automatik.py).
+"""Analyse → Automatik-Protokoll … (Automationen 03.11.2026, Vorschlag 14a; Logik in automatik.py).
 
 Alles, was das Programm von selbst erledigt hat (Anfrage vorbereitet, Nachtrag einsortiert, Kundendaten ergänzt,
 Bestellung zugeordnet, Auftrag gestartet, Lieferantenantwort eingelesen, Nachkalkulation vorbelegt …) der letzten 90

@@ -307,7 +307,7 @@ class PlaetzeSeite(QScrollArea):
             self.wahl[p["kuerzel"]] = box
             t.setCellWidget(r, 6, box)
         t.resizeColumnsToContents()
-        self.leer.setText("" if self.liste else "Noch kein Arbeitsplatz im gemeinsamen Ordner (Datei → Benutzer und "
+        self.leer.setText("" if self.liste else "Noch kein Arbeitsplatz im gemeinsamen Ordner (Zusammenarbeit → Benutzer und "
                                                 "gemeinsamer Ordner …).")
         v = list(reversed(admin_schutz.verlauf(self.db)))
         self.verlauf.setRowCount(len(v))

@@ -1,4 +1,4 @@
-"""KI-Assistent (Datei → KI-Assistent …, Strg+Alt+K; Master-Prompt Patrick 20.11.2026, Punkt 5).
+"""KI-Assistent (KI → KI-Assistent …, Strg+Alt+K; Master-Prompt Patrick 20.11.2026, Punkt 5).
 
 Fragen in normaler Sprache zum offenen Angebot oder zu allen Daten. Der Orchestrator (ki_orchestrator.fragen) wählt
 die Fach-Agenten; alle Zahlen kommen aus der Programmlogik, ein lokales Sprachmodell formuliert höchstens die Antwort

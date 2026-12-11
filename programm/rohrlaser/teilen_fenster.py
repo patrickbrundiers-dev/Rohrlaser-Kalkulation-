@@ -140,7 +140,7 @@ def _belegt_frage(fenster, e):
         fenster, "Kürzel schon belegt",
         f"{e}\n\nArbeiten Sie selbst jetzt an einem neuen Rechner (oder nach einer Neuinstallation)? Dann übernimmt "
         "dieser Arbeitsplatz die Datei; Ihre Angebote von dort kommen hierher.\n\nGehört das Kürzel einem Kollegen, "
-        "bitte „Nein“ wählen und unter Datei → Benutzer und gemeinsamer Ordner ein anderes Kürzel eintragen.",
+        "bitte „Nein“ wählen und unter Zusammenarbeit → Benutzer und gemeinsamer Ordner ein anderes Kürzel eintragen.",
         QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
 
 
@@ -188,7 +188,7 @@ def _status_nach(fenster, bericht):
         warnung = []
     tipp = "Gemeinsamer Ordner: " + str(teilen.ordner(db)) + ("\n" + "\n".join(wer) if wer else "")
     if warnung:
-        tipp += "\n\n⚠ " + "\n⚠ ".join(warnung) + "\nEinzelheiten: Datei → Gemeinsamen Ordner prüfen …"
+        tipp += "\n\n⚠ " + "\n⚠ ".join(warnung) + "\nEinzelheiten: Zusammenarbeit → Gemeinsamen Ordner prüfen …"
     status_setzen(fenster, f"⇄ abgeglichen {datetime.datetime.now():%H:%M}" + (f" · {offen} Konflikte" if offen else "")
                   + (" · ⚠ " + ", ".join(warnung) if warnung else ""), tipp)
 
@@ -491,7 +491,7 @@ def uebergeben(fenster, angebot_id, an=None, notiz=""):
     db = fenster.db
     a = db.angebot(angebot_id) or {}
     if not teilen.zusammenarbeit(db):
-        fenster.meldung("Übergeben geht nur mit gemeinsamem Ordner (Datei → Benutzer und gemeinsamer Ordner …) oder "
+        fenster.meldung("Übergeben geht nur mit gemeinsamem Ordner (Zusammenarbeit → Benutzer und gemeinsamer Ordner …) oder "
                         "am zentralen Server.", fehler=True)
         return False
     if an is None:
@@ -768,7 +768,7 @@ def abgleichen(fenster, lesen=True, schreiben=True, leise=False, beenden=False, 
     db = fenster.db
     if not teilen.aktiv(db):
         if not leise:
-            fenster.meldung("Zum Abgleichen unter Datei → Benutzer und gemeinsamer Ordner Kürzel und Ordner eintragen.",
+            fenster.meldung("Zum Abgleichen unter Zusammenarbeit → Benutzer und gemeinsamer Ordner Kürzel und Ordner eintragen.",
                             fehler=True)
         return None
     modus, uebernehmen, bericht, umnummeriert = None, False, {}, []

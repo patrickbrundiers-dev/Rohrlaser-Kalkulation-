@@ -625,7 +625,7 @@ def moderne_tabelle(tabelle, zeilenhoehe=None):
     tabelle.setWordWrap(False)
     tabelle.verticalHeader().setDefaultSectionSize(zeilenhoehe or design.ZEILENHOEHE)
     tabelle.horizontalHeader().setHighlightSections(False)
-    tabelle.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+    tabelle.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter | Qt.TextWordWrap)
     tabelle.horizontalHeader().setStretchLastSection(True)     # keine leere graue Fläche rechts
     return tabelle
 

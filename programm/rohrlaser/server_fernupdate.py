@@ -4,7 +4,7 @@ Patrick 29.11.2026 (Fernupdate) und 01.12.2026 („Updates nur noch über .rlupd
 Internet kommunizieren“). Der Server lädt selbst nichts herunter, löst keine Update-Adressen auf und benutzt keinen
 Proxy. Zwei Wege, ein Installationskern (installieren):
 
-1. Vom Arbeitsplatz: Datei → Serververwaltung → „Server aktualisieren …“ (Verwalter). Der Arbeitsplatz prüft die
+1. Vom Arbeitsplatz: Zusammenarbeit → Serververwaltung → „Server aktualisieren …“ (Verwalter). Der Arbeitsplatz prüft die
    gewählte .rlupdate vollständig (Aufbau, Signatur, Produkt/Komponente, Version), bestimmt ihre SHA-256, legt sie
    über die Ablage am Server ab (<Ablage>/_Update, erst .neu, dann umbenennen) und vergleicht die Prüfsumme dort
    erneut. Dann Auftrag „server_update“ an den Server-Dienst (Tabelle server_auftraege) mit relativem
@@ -113,7 +113,7 @@ def vorbereiten(db):
         raise FernupdateFehler("Den Server aktualisieren dürfen nur Verwalter oder der Entwickler.")
     z = sr.zugang(db)
     if z is None:
-        raise FernupdateFehler("Die Ablage am Server ist von diesem PC aus nicht erreichbar (Datei → Datenbank → "
+        raise FernupdateFehler("Die Ablage am Server ist von diesem PC aus nicht erreichbar (Daten und Sicherung → Datenbank → "
                                "Ablage am Server …).")
     v, alt = sr.dienst_version(db.con.v.con)
     if v is None:

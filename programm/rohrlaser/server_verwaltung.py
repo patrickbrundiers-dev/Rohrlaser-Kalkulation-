@@ -179,7 +179,7 @@ def sitzungen(db):
 def abmelden(db, kuerzel, grund=""):
     s = pruefen(db)
     if kuerzel.upper() == s.kuerzel.upper():
-        raise ValueError("Sich selbst abmelden geht über Datei → Benutzer wechseln.")
+        raise ValueError("Sich selbst abmelden geht über Zusammenarbeit → Benutzer wechseln.")
     n = sd.abmelden_lassen(db, kuerzel, grund)
     sm.protokollieren(db, "abgemeldet", f"{kuerzel.upper()} vom Verwalter abgemeldet ({n} Verbindungen)"
                       + (f": {grund}" if grund else ""), kuerzel.upper())

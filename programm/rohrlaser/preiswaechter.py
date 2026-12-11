@@ -71,7 +71,7 @@ def text_aus(erg):
     return (f"{n} offene{'s' if n == 1 else ''} Angebot{'e' if n != 1 else ''} lieg{'t' if n == 1 else 'en'} mehr als "
             f"{round(100 * erg['schwelle'])} % unter dem aktuellen Preis ("
             + ", ".join(a["nummer"] or "?" for a in erg["angebote"][:4]) + (" …" if n > 4 else "")
-            + ") – Datei → Offene Angebote prüfen …")
+            + ") – Analyse → Offene Angebote prüfen …")
 
 
 def text(db):

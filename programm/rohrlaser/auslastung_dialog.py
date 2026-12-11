@@ -1,4 +1,4 @@
-"""Datei → „Maschinenauslastung …“ (auslastung.py, einlastung.py): dieselbe Seite wie Reiter Fertigung → Auslastung
+"""Analyse → „Maschinenauslastung …“ (auslastung.py, einlastung.py): dieselbe Seite wie Reiter Fertigung → Auslastung
 (auslastung_ansicht.AuslastungAnsicht) als eigenes Fenster, auch wenn der Reiter Fertigung ausgeschaltet ist.
 
 Wochenbalken je Maschine, Plantafel, Aufträge der gewählten Woche und die Zahlentabelle Bedarf / Kapazität (ab 80 %
