@@ -1,0 +1,138 @@
+"""Geometrie des Rahmen- und Gestellgenerators 2.0 (Phase 1, Patrick 11.12.2026), ohne Qt: Vektoren, lokales
+Koordinatensystem je Element, Profilorientierung und Ausdehnung des Querschnitts in einer Richtung.
+
+Lage eines Rohrs wie die STEP-Messung und rahmen.bauen: 9 Zahlen = Ursprung (Ende A), Rohrachse z, X-Richtung x des
+Profils; die Y-Richtung ist y = z × x. Querschnitt (skizze.Querschnitt): Maß B liegt längs x, Maß H längs y (so baut
+rohr3d das Netz; Rechteckrohr in rahmen.bauen: „Maß b in der Rahmenebene“ = H längs y = Außenseite).
+
+Orientierung eines Elements: Bezugsrichtung „oben“ = Y des Profils, ohne Drehung. Vorgabe: Welt-Z senkrecht zur Achse
+projiziert; liegt das Element senkrecht (Achse fast Welt-Z), dann Welt-Y. Dazu kommt die Drehung um die eigene Achse
+(Grad, rechtsdrehend um z, 90 = hochkant). Ein Element kann „oben“ auch als Vektor vorgeben. Dieselbe Angabe ergibt
+dasselbe Profil, egal in welcher Richtung das Element gezeichnet ist: gedreht wird um die Achse von → bis, die
+Bezugsrichtung hängt nicht von der Richtung ab."""
+import math
+
+TOL = 1e-9
+
+
+def sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def mal(a, s):
+    return (a[0] * s, a[1] * s, a[2] * s)
+
+
+def skalar(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def kreuz(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def laenge(a):
+    return math.sqrt(skalar(a, a))
+
+
+def norm(a):
+    lg = laenge(a)
+    if lg < TOL:
+        raise ValueError("Richtung der Länge 0.")
+    return (a[0] / lg, a[1] / lg, a[2] / lg)
+
+
+def senkrecht_teil(v, z):
+    """Anteil von v senkrecht zur Einheitsrichtung z."""
+    return sub(v, mal(z, skalar(v, z)))
+
+
+def winkel(a, b):
+    """Winkel [°] zwischen zwei Einheitsrichtungen."""
+    return math.degrees(math.acos(max(-1.0, min(1.0, skalar(a, b)))))
+
+
+def drehen(v, z, grad):
+    """v um die Einheitsachse z drehen (rechtsdrehend, Rodrigues)."""
+    w = math.radians(grad)
+    c, s = math.cos(w), math.sin(w)
+    k = kreuz(z, v)
+    d = skalar(z, v) * (1 - c)
+    return (v[0] * c + k[0] * s + z[0] * d, v[1] * c + k[1] * s + z[1] * d, v[2] * c + k[2] * s + z[2] * d)
+
+
+def lage_zahlen(o, z, x):
+    """Lage als Liste wie rahmen._lage (6 Nachkommastellen)."""
+    return [round(c, 6) for c in tuple(o) + tuple(z) + tuple(x)]
+
+
+def oben_vorgabe(z):
+    """Bezugsrichtung „oben“ (Y des Profils) ohne Drehung zur Einheitsachse z."""
+    for ref in ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)):
+        p = senkrecht_teil(ref, z)
+        if laenge(p) > 0.1:         # Achse höchstens rund 84° gegen die Bezugsrichtung geneigt
+            return norm(p)
+    return norm(senkrecht_teil((1.0, 0.0, 0.0), z))
+
+
+def achsen(z, oben=None, drehung=0.0):
+    """(x, y) des Profils zur Einheitsachse z; oben = Bezugsrichtung (Y ohne Drehung) oder None (Vorgabe)."""
+    if oben is not None:
+        p = senkrecht_teil(tuple(float(c) for c in oben), z)
+        if laenge(p) < 1e-6:
+            raise ValueError("„oben“ liegt in der Rohrachse.")
+        y = norm(p)
+    else:
+        y = oben_vorgabe(z)
+    if drehung:
+        y = norm(senkrecht_teil(drehen(y, z, float(drehung)), z))
+    x = kreuz(y, z)
+    return x, y
+
+
+def ausdehnung(qs, x, y, w):
+    """Halbes Außenmaß des Querschnitts in Richtung w (senkrecht zur Achse, Einheitsvektor): Rundrohr r, Rechteck
+    exakt als Stützfunktion des Rechtecks mit Eckradius (B längs x, H längs y)."""
+    if qs.r:
+        return qs.r
+    a, b = abs(skalar(w, x)), abs(skalar(w, y))
+    r = min(float(qs.radius or 0.0), qs.B / 2, qs.H / 2)
+    return a * (qs.B / 2 - r) + b * (qs.H / 2 - r) + r * math.sqrt(a * a + b * b)
+
+
+def flaeche_normal(x, y, w, tol=1e-6):
+    """True, wenn w (senkrecht zur Achse) genau auf eine Seitenfläche zeigt (längs x oder y)."""
+    a, b = abs(skalar(w, x)), abs(skalar(w, y))
+    return a < tol or b < tol
+
+
+def winkel_im_profil(x, y, richtung):
+    """Winkel [°] der Richtung im System des Rohrs: 0 = oben (Y), 90 = vorne (−X), wie rahmen._winkel."""
+    v, u = skalar(richtung, y), -skalar(richtung, x)
+    return round(math.degrees(math.atan2(u, v)) % 360, 1)
+
+
+def ebene_normal(punkte, tol=0.01):
+    """Normale der Ebene, in der alle Punkte liegen (Einheitsvektor, Vorzeichen so, dass die größte Komponente
+    positiv ist), oder None, wenn die Punkte nicht in einer Ebene liegen oder auf einer Geraden."""
+    p = [tuple(float(c) for c in q) for q in punkte]
+    if len(p) < 3:
+        return None
+    a = p[0]
+    b = max(p, key=lambda q: laenge(sub(q, a)))
+    ab = sub(b, a)
+    if laenge(ab) < 1e-9:
+        return None
+    c = max(p, key=lambda q: laenge(kreuz(ab, sub(q, a))))
+    n = kreuz(ab, sub(c, a))
+    if laenge(n) < 1e-6 * laenge(ab) ** 2:
+        return None
+    n = norm(n)
+    if any(abs(skalar(sub(q, a), n)) > tol for q in p):
+        return None
+    groesste = max(range(3), key=lambda i: abs(n[i]))
+    return n if n[groesste] > 0 else mal(n, -1.0)
