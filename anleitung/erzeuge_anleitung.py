@@ -16422,10 +16422,18 @@ def kapitel_stammdaten(i):
         ["Stufe", "HINWEIS, WARNUNG oder FEHLER: so erscheint der Befund im Status; FEHLER sperrt die Position "
                   "wie jeder andere Fehler"],
         ["Bemerkung", "freier Text"]], [75, 190])
-    i.liste("<b>Bohrung zu klein</b>: Bohrung oder Senkung mit Ø unter 1,0 × Wand (Vorgabe WARNUNG). Unter "
-            "0,7 × Wand bleibt zusätzlich die Warnung, dass gebohrt werden muss ([[bohrungen_pruefen]]).",
+    i.liste("<b>Bohrung zu klein</b>: Bohrung oder Senkung mit Ø unter 1,0 × Wand. Unter der Grenze der Maschine "
+            "(Vorgabe 0,7 × Wand) mit der Stufe der Regel (Vorgabe WARNUNG), darüber bis 1,0 × Wand nur als "
+            "HINWEIS „knapp“. Unter 0,7 × Wand bleibt zusätzlich die Warnung, dass gebohrt werden muss "
+            "([[bohrungen_pruefen]]).",
             "<b>Steg zu schmal</b>: zwei Konturen näher als 1,5 × Wand beieinander, auch über eine Kante des "
-            "Profils hinweg (Abwicklung).",
+            "Profils hinweg (Abwicklung). Wie bei der Bohrung: unter der Grenze der Maschine (Vorgabe 0,7 × Wand) "
+            "die Stufe der Regel, darüber nur HINWEIS.",
+            "<b>Eine Regeltabelle</b>: Die Grenze der Maschine steht je Maschine in den Stammdaten "
+            "(<i>Fertigbarkeit: kleinstes Loch/Schlitz</i> bzw. <i>schmalster Steg</i>, leer = 0,7, 0 = aus) und "
+            "gilt gleich für den STEP-Import, die Kalkulation und diese Prüfung. Der Grenzwert hier ist die "
+            "Hinweisgrenze. Wer alles unter dem Grenzwert wie früher als Warnung will, trägt bei der Maschine 1,0 "
+            "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht; Gehrungen rechnen mit dem Ende bei "
             "x = 0 bzw. x = Länge.",
