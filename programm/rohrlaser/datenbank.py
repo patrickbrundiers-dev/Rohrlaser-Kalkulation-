@@ -253,7 +253,8 @@ SCHEMA_VERSION = 114    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         #      (JSON: Hauptangebot {"kennung_hoch": n} bzw. Einzelangebot {"haupt_nummer", "kennung", …});
                         #      eindeutiger Index staffel_stufen(angebot_id, kennung); nur additiv, leer = wie bisher
                         # 114: Besetzung und Personal (11.12.2026, Paket B mannloser Betrieb/Personal):
-                        #      arbeitsschritte.personen/helfer/satz_helfer, maschinen.bediener/helfer/satz_bediener;
+                        #      arbeitsschritte.personen/helfer/satz_helfer, maschinen.bediener/helfer/satz_bediener,
+                        #      Paket C maschinen.betriebsart/mannlos_max_h/mannlos_freigabe;
                         #      nur neue Spalten, leer = 1 Person bzw. 1 Bediener/0 Helfer = wie bisher
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)

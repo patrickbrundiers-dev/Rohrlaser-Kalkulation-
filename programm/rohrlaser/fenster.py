@@ -421,7 +421,8 @@ class Auswahl(QStyledItemDelegate):
             return None
         if art == "feld" and f.art == "auswahl":
             cb = QComboBox(parent)
-            cb.setEditable(f.auswahl not in ("preisbasis", "profilform", "zusatzart", "janein", "satzart", "materialherkunft",
+            cb.setEditable(f.auswahl not in ("preisbasis", "profilform", "zusatzart", "janein", "satzart", "betriebsart",
+                                              "materialherkunft",
                                               "zeugnis"))
             liste_fuellen(cb, quelle.model().k, f.auswahl)
             if f.auswahl == "profil":           # „40x3“ findet „QR 40x40x3“ (Plan Arbeitsabläufe W5)

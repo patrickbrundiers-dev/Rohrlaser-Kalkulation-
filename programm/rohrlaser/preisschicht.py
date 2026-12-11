@@ -4,7 +4,8 @@ G7 Kundenkonditionen, J1 Preisuntergrenze, J3 mannlose Laufzeit, J6 Neuteil-Zusc
 rechnen.kalkulation ruft anwenden() nach der eigentlichen Rechnung auf. Jeder Baustein ist ohne Einstellung bzw.
 Angebotswert aus (0 oder leer); dann bleibt jeder Preis bitgleich wie bisher. Reihenfolge:
   1. J3 mannlose Laufzeit: Laserstunden eines Laufs über „Mannlos: ab Laufzeit je Los“ der Maschine mit dem
-     kleineren Stundensatz „Mannlos: Stundensatz“ (Unterschied mit Zuschlag Fertigung und Gewinn).
+     kleineren Stundensatz „Mannlos: Stundensatz“ (Unterschied mit Zuschlag Fertigung und Gewinn). Mit Betriebsart
+     (Paket C, 11.12.2026): „Bediener erforderlich“ = nie mannlos, „mannlos freigegeben“ = mannlos_freigegeben().
   2. J6 Neuteil-Zuschlag (Einstellung neuteil_zuschlag) auf Material und Laser der Positionen, die im Angebot als
      Neuteil vermerkt sind (Angebotsfenster: kein beauftragtes Wiederholteil), ohne Gewinn.
   2b. V4 Angebotsregeln (Vorschläge 11.11.2026): Zuschlag [%] der Regeln mit Wirkung „Zuschlag“ auf den Preis der
@@ -77,6 +78,58 @@ def _verteilen(zeilen, betrag, gewichte):
     return out
 
 
+BETRIEB_BEDIENER, BETRIEB_MANNLOS = "Bediener erforderlich", "mannlos freigegeben"   # wie stammdaten.BETRIEBSARTEN
+
+
+def betriebsart(kopf, m):
+    """Paket C: (Betriebsart, Maschinenwerte) für die mannlose Laufzeit. Gilt der Snapshot des Angebots (zeitbasis)
+    für diese Maschine und enthält er die Betriebsart, rechnet das Angebot mit ihm (spätere Änderungen an der Maschine
+    ändern es nicht); sonst mit der Maschine. Leere Betriebsart = J3 wie bisher."""
+    zb = (kopf or {}).get("zeitbasis")
+    zm = (zb.get("maschine") or {}) if isinstance(zb, dict) else {}
+    if "betriebsart" in zm and zm.get("maschinen_id") == (kopf or {}).get("maschine"):
+        return zm.get("betriebsart") or "", zm
+    return (m or {}).get("betriebsart") or "", m or {}
+
+
+def mannlos_freigegeben(q, aktiv, satz, laeufe, einst):
+    """Paket C: mannlose Laserstunden bei Betriebsart „mannlos freigegeben“, oder None. q = Maschinenwerte (Snapshot
+    oder Maschine), aktiv = Kalkulationszeilen mit Stückzahl, satz = Stundensatz Laser schneiden.
+    - Mannlos fähig sind nur Schneiden, Einstechen, Ecken und Verfahren (rechnen.bausteine); Nebenzeit, Messen und
+      Entnahme bleiben gebunden; Zeilen ohne Bausteine (Schneidzeit von Hand) gelten ganz als gebunden.
+    - 'Mannlos: ab Laufzeit je Los' ist die gebundene Anlaufzeit je Lauf (leer = keine Freigabe gerechnet, 0 erlaubt).
+    - 'Mannlos: höchstens unbeaufsichtigt je Lauf' begrenzt (leer = ohne Grenze).
+    - Satz: 'Mannlos: Stundensatz', leer = Satz − Personalanteil (Snapshot 'satz_personal' bzw. Ermittlung); ohne
+      bekannten Personalanteil None (konservativ: wie mit Bediener)."""
+    from . import rechnen, stundensatz
+    ab = q.get("mannlos_ab")
+    if not isinstance(ab, (int, float)) or isinstance(ab, bool) or ab < 0:
+        return None
+    if q.get("mannlos_satz") not in (None, ""):
+        satz_m = _n(q.get("mannlos_satz"))
+    else:
+        p_h = q.get("satz_personal") if "satz_personal" in q else stundensatz.personal_je_h(q, einst)
+        if not isinstance(p_h, (int, float)) or p_h <= 0:
+            return None
+        satz_m = max(satz - p_h, 0.0)
+    if satz <= satz_m:
+        return None
+    gewichte = {}
+    for z in aktiv:
+        b = rechnen.bausteine(z)
+        summe = sum(b.values())
+        frei = (summe - b["neben"]) / summe if summe > 0 and z.get("zeit_manuell") != "ja" else 0.0
+        gewichte[id(z)] = _n(z.get("laser_netto")) * z["stueck"] * frei
+    faehig_h = sum(gewichte.values()) / 3600
+    h = faehig_h - _n(ab) * laeufe
+    grenze = q.get("mannlos_max_h")
+    if isinstance(grenze, (int, float)) and not isinstance(grenze, bool) and grenze >= 0:
+        h = min(h, grenze * laeufe)
+    if h <= 1e-9:
+        return None
+    return dict(h=h, satz=satz_m, gewichte=gewichte)
+
+
 def anwenden(kopf, positionen, zeilen, summen, k, tabellen, einst):
     """Bausteine anwenden (zeilen und summen werden geändert). Ergebnis: summen."""
     from . import rechnen
@@ -94,7 +147,16 @@ def anwenden(kopf, positionen, zeilen, summen, k, tabellen, einst):
     satz = _n(summen.get("satz_laser"))
     laser_h = sum(_n(z.get("laser_netto")) * z["stueck"] for z in aktiv) / 3600
     laeufe = max(1, int(_n(summen.get("laeufe")) or 1))
-    if ab > 0 and satz_m not in (None, "") and satz > _n(satz_m) and laser_h / laeufe > ab:
+    art, q = betriebsart(kopf, m)
+    if art:         # Paket C: Betriebsart gesetzt (sonst J3 wie bisher)
+        r = mannlos_freigegeben(q, aktiv, satz, laeufe, einst) if art == BETRIEB_MANNLOS else None
+        if r:
+            betrag = -r["h"] * (satz - r["satz"]) * (1 + zf) * (1 + gew)
+            for i, w in _verteilen(aktiv, betrag, r["gewichte"]).items():
+                plus[i]["mannlos"] = w
+            info.update(mannlos_h=r["h"], mannlos_satz=r["satz"], mannlos_gebunden_h=laser_h - r["h"],
+                        mannlos_art=art)
+    elif ab > 0 and satz_m not in (None, "") and satz > _n(satz_m) and laser_h / laeufe > ab:
         h_mannlos = laser_h - ab * laeufe
         betrag = -h_mannlos * (satz - _n(satz_m)) * (1 + zf) * (1 + gew)
         gewichte = {id(z): _n(z.get("laser_netto")) * z["stueck"] for z in aktiv}

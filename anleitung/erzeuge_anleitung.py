@@ -12141,6 +12141,26 @@ def kapitel_ausgabe(i, seiten, ablage):
            "<i>Mannlos: Stundensatz [€/h]</i>. Läuft ein Los länger als die Grenze, wird die Zeit darüber mit dem "
            "kleineren Satz gerechnet; der Unterschied steht als Kostenart <i>Mannlose Laufzeit</i> (negativ) im "
            "Preisaufbau.", kurz=True)
+    i.genauer("Betriebsart und mannloser Betrieb mit Freigabe")
+    i.text("<i>Mannlos: Betriebsart (leer = wie bisher)</i> je Maschine (Maschinen-Editor, Gruppe Stundensatz): leer "
+           "rechnet die mannlose Laufzeit wie oben. <b>Bediener erforderlich</b>: nie mannlos. <b>mannlos "
+           "freigegeben</b>: nur für Maschinen, deren unbeaufsichtigten Lauf der Betrieb bestätigt hat (Hersteller, "
+           "Schutzeinrichtungen, Risikobeurteilung; Eintrag in <i>Mannlos: Freigabe (wer, Datum, Bedingungen)</i>). "
+           "Das Programm behauptet keine technische Zulässigkeit und steuert keine Maschine.")
+    i.liste("Mannlos laufen nur Schneiden, Einstechen, Ecken und Verfahren; Nebenzeit (Ausschieben, Entladen, "
+            "Entnahme, Messen), Rüsten und Stangenwechsel bleiben beim Bediener. Teile mit Schneidzeit von Hand "
+            "gelten ganz als gebunden.",
+            "<i>Mannlos: ab Laufzeit je Los [h]</i> ist hier die gebundene Anlaufzeit je Lauf (Einrichten, erste "
+            "Teile prüfen); leer = nichts mannlos, 0 ist erlaubt. <i>Mannlos: höchstens unbeaufsichtigt je Lauf "
+            "[h]</i> begrenzt die mannlose Zeit (z. B. Füllung des Laders).",
+            "<i>Mannlos: Stundensatz</i> leer = Maschinensatz ohne Personalanteil (ermittelter Satz: Lohn × Betreuung "
+            "× Personen mit Gemeinkosten; Satz von Hand: <i>davon Bediener und Helfer</i>). Ist der Personalanteil "
+            "unbekannt, rechnet das Programm wie mit Bediener.",
+            "Beispiel: 60 min Laserzeit, davon 2 min Nebenzeit, 11 min Anlaufzeit, Satz 114,11 €/h mit 47,50 €/h "
+            "Personal: 47 min mannlos mit 66,61 €/h, also 37,21 € weniger Selbstkosten (vor Zuschlag und Gewinn).",
+            "Neue Angebote speichern Betriebsart und Werte mit dem Stundensatz; spätere Änderungen an der Maschine "
+            "wirken nur auf neue Angebote. Der Preisaufbau zeigt die Kostenart <i>Mannlose Laufzeit</i> mit Stunden "
+            "und Satz.")
     i.abschnitt("Preisuntergrenze und Zielpreis", marke="zielpreis")
     i.text("Jede Kalkulation rechnet zwei Preisuntergrenzen: <b>langfristig</b> = Selbstkosten (darunter verliert "
            "der Betrieb auf Dauer Geld) und <b>kurzfristig</b> = Material, Zukauf und der variable Teil der "

@@ -4317,7 +4317,9 @@ MASCHINE_ZEIT = ("stundensatz", "ruestzeit", "stangenwechsel", "stangenwechsel_s
 SCHRITT_FELDER = ("schritt", "satz", "art", "parallel", "ruestzeit", "ruest_bezug", "zeit", "bezug",
                   "personen", "helfer", "satz_helfer")      # Paket B Personal (11.12.2026): ältere Snapshots ohne
 # Besetzung der Maschine (Paket B): im Snapshot nur zur Anzeige und als Grundlage des mannlosen Betriebs, ohne Preis
-MASCHINE_PERSONAL = ("bediener", "helfer")
+MASCHINE_PERSONAL = ("bediener", "helfer",
+                     # Paket C: mannloser Betrieb im Snapshot (nur mit Betriebsart; ohne sie rechnet J3 wie bisher)
+                     "betriebsart", "mannlos_ab", "mannlos_satz", "mannlos_max_h")
 
 
 def zeitbasis_aus(maschinen_id, k, tabellen):

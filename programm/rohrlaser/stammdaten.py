@@ -61,6 +61,10 @@ ZEITEINHEITEN = {"s": 1, "min": 60, "h": 3600}
 ZUSCHLAG_ARTEN = ("%", "€")
 ZUSCHLAG_BASIS = ("Arbeit", "Material", "Arbeit und Material")
 ZUSATZ_KATEGORIEN = ("Oberfläche", "Nachbearbeitung", "Laser", "Montage", "Prüfung", "Verpackung", "Sonstiges")
+# Betriebsart je Maschine (Paket C mannloser Betrieb, Patrick 11.12.2026): leer = mannlose Laufzeit wie bisher (J3),
+# 'Bediener erforderlich' = nie mannlos, 'mannlos freigegeben' = vom Betrieb bestätigter unbeaufsichtigter Lauf
+BETRIEB_BEDIENER, BETRIEB_MANNLOS = "Bediener erforderlich", "mannlos freigegeben"
+BETRIEBSARTEN = (BETRIEB_BEDIENER, BETRIEB_MANNLOS)
 # Arbeitsschritte: Stundensatz 'Maschine' = Stundensatz der im Angebot gewählten Maschine (Stammdaten Maschinen)
 SATZ_MASCHINE = "Maschine"
 ZEITARTEN = ("Maschine", "Personal")
@@ -514,6 +518,13 @@ MASCHINEN = Tabelle(
      # (Bundlader, Nacht) mit dem kleineren Satz; leer = aus
      Feld("mannlos_ab", "Mannlos: ab Laufzeit je Los [h] (leer = aus)", "zahl", 0, 1000, stellen=1, breite=90),
      Feld("mannlos_satz", "Mannlos: Stundensatz [€/h]", "zahl", 0, 10000, stellen=2, breite=85),
+     # Mannloser Betrieb (Paket C, Patrick 11.12.2026): Betriebsart und betriebliche Freigabe; mit 'mannlos
+     # freigegeben' gilt 'Mannlos: ab Laufzeit je Los' als gebundene Anlaufzeit je Lauf, Nebenzeit bleibt gebunden,
+     # 'Mannlos: Stundensatz' leer = Satz ohne Personalanteil. Das Programm behauptet keine technische Zulässigkeit.
+     Feld("betriebsart", "Mannlos: Betriebsart (leer = wie bisher)", "auswahl", auswahl="betriebsart", breite=130),
+     Feld("mannlos_max_h", "Mannlos: höchstens unbeaufsichtigt je Lauf [h] (leer = ohne Grenze)", "zahl", 0, 1000,
+          stellen=1, breite=95),
+     Feld("mannlos_freigabe", "Mannlos: Freigabe (wer, Datum, Bedingungen)", breite=200),
      # Besetzung der Maschine (Paket B mannloser Betrieb/Personal, Patrick 11.12.2026): Standard 1 Bediener, 0 Helfer
      # (leer = Standard); in der Stundensatz-Ermittlung je Person mit dem Betreuungsanteil. Beim Satz von Hand sagt
      # 'davon Bediener', wie viel des Satzes Personal ist (leer = unbekannt; Grundlage für mannlosen Betrieb)
@@ -2598,7 +2609,7 @@ class Kontext:
         return [(None, {"profilform": list(self.profilformen), "preisbasis": list(PREISBASIS),
                          "zusatzart": list(ZUSATZARTEN), "profil": sorted(n for n, z in self.profile.items() if not _archiviert(z)), "janein": ["ja", "nein"], "altdarstellung": ["unter der Hauptposition", "eigene Zeilen"], "importmodus": ["vollständig", "Schnellkalkulation"], "stepcache": list(STEP_CACHE_WAHL), "trumpfzeit": ["ja", "ganz", "nein"], "programmeinstiche": ["enthalten", "eigen"], "nesting": list(NESTING_AUSWAHL), "kundentyp": ["Firma", "Privatkunde", "Händler", "Lieferant"], "kundenstatus": ["Aktiv", "Inaktiv", "Gesperrt"], "waehrung": ["EUR", "CHF", "USD", "GBP", "PLN", "CZK"], "csvformat": ["PROfirst", "bisher"], "ppease_ordnername": ["nur Nummer", "Nummer und Kunde", "Nummer, Kunde und Bezeichnung"], "zeugnis": ["2.2", "3.1", "3.2"], "teuerung": list(TEUERUNG_ARTEN), "hilfeart": ["aufklappbar", "nur Tooltip"],
                          "maschine": sorted(self.maschinen), "kategorie": list(self.kategorien),
-                         "gas": list(GASE) + [LUFT], "gasvorgabe": list(GAS_VORGABEN), "satzart": ["von Hand", "ermittelt"], "sd_quelle": list(SD_QUELLEN),
+                         "gas": list(GASE) + [LUFT], "gasvorgabe": list(GAS_VORGABEN), "satzart": ["von Hand", "ermittelt"], "betriebsart": list(BETRIEBSARTEN), "sd_quelle": list(SD_QUELLEN),
                          "laserart": list(LASERARTEN), "rohrart": list(ROHRARTEN), "stundensatz": [SATZ_MASCHINE] + sorted(self.stundensaetze),
                          "zeitart": list(ZEITARTEN), "dfgruppe": list(DF_GRUPPEN), "ruestbezug": list(RUESTBEZUG),
                          "ruestbezug_zusatz": list(RUESTBEZUG_ZUSATZ), "pruefanteil": list(PRUEFANTEILE),
