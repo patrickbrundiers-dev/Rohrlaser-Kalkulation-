@@ -176,7 +176,7 @@ def zuruecksetzen():
         _merker_intern.clear()
         _start = time.time()
     for m in rechenmerker.alle().values():
-        m.treffer = m.neu = 0
+        m.treffer = m.neu = m.gewartet = 0
         m.dauer_s = 0.0
     from . import dauermerker, hintergrund, leistung
     dauermerker.zaehler_zuruecksetzen()
@@ -296,10 +296,11 @@ def bericht(s=None):
     zeilen += leistung.bericht_zeilen(s.get("leistung")) + [""]
     zeilen.append("Merker (vermiedene Doppelrechnungen)            Treffer      neu   Quote  Einträge")
     for m in s["merker"]:
-        alle = (m["treffer"] or 0) + (m["neu"] or 0)
-        quote = f"{100 * m['treffer'] / alle:.0f} %" if alle else "–"
+        treffer = (m["treffer"] or 0) + (m.get("gewartet") or 0)   # gewartet = dieselbe laufende Rechnung übernommen
+        alle = treffer + (m["neu"] or 0)
+        quote = f"{100 * treffer / alle:.0f} %" if alle else "–"
         eintr = f"{_z(m['eintraege'])}/{_z(m['groesse'])}" if m["eintraege"] is not None else "–"
-        zeilen.append(f"{m['name'][:46]:46} {_z(m['treffer']):>8} {_z(m['neu']):>8} {quote:>7} {eintr:>9}")
+        zeilen.append(f"{m['name'][:46]:46} {_z(treffer):>8} {_z(m['neu']):>8} {quote:>7} {eintr:>9}")
     zeilen += ["", "Angebots-Cache (über Neustart)          gesamt  aus Cache      neu   Quote  gespart s  Laden s"]
     for b, z in sorted((s.get("cache") or {}).items()):
         alle = z["treffer"] + z["neu"]

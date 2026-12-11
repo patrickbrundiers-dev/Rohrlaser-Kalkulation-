@@ -1264,9 +1264,37 @@ def laengen_eingaben(gruppen, kopf, k, tabellen, einst):
 MEHRVERSCHNITT_VORGABE = 0.0       # Plan PROfirst H1 (12.11.2026): Vorgabe aus, eingeschaltet empfohlen 2 %
 
 
+# C-2026-009 Phase 1 (Patrick 11.12.2026): Angebots-, Werkstatt- und Kalkulations-PDF fragten den Stand der Optimierung
+# bis zu 20-mal je Klick ab, jedes Mal mit allen Gruppen neu gebildet. Gleiche Eingaben (Inhalt), dieselben
+# Stammdaten-Objekte mit demselben Inhalt der gelesenen Stammdaten wie beim Kalkulations-Merker: dieselbe Kennung.
+_KENNUNG_MERK = rechenmerker.Merker("Optimierungs-Kennung (gleiche Eingaben)", 32, gilt_s=600.0)
+
+
 def eingabe_kennung(kopf, positionen, k, tabellen=None, einst=None):
     """Prüfsumme über alles, was die Optimierung verwendet. Weicht sie von der gespeicherten ab,
     ist die Optimierung veraltet."""
+    try:
+        text = repr((kopf, positionen, einst))
+        stamm = _stamm_gelesen(k, tabellen, positionen)
+    except Exception:           # noqa: BLE001 – ohne Darstellung: rechnen wie bisher
+        text = stamm = None
+    if text is None or stamm is None or " at 0x" in text:
+        return _eingabe_kennung(kopf, positionen, k, tabellen, einst)
+    import datetime
+    return _KENNUNG_MERK.holen((text, stamm, id(k), id(tabellen), datetime.date.today().toordinal()),
+                               lambda: (k, tabellen, _eingabe_kennung(kopf, positionen, k, tabellen, einst)))[2]
+
+
+def _stamm_gelesen(k, tabellen, positionen):
+    """Inhalt der Stammdaten, die Kalkulation und Optimierung aus dem Kontext lesen, und Größe jeder Tabelle (falls
+    jemand sie im selben Objekt ändert; sonst gilt die id der Objekte)."""
+    return repr((getattr(k, "maschinen", None), getattr(k, "stundensaetze", None), getattr(k, "oberflaechen", None),
+                 [(getattr(k, "profile", {}).get(p.get("profil_id")), getattr(k, "werkstoffe", {}).get(p.get("werkstoff_id")))
+                  for p in positionen if p],
+                 sorted((n, id(w), len(w) if hasattr(w, "__len__") else w) for n, w in (tabellen or {}).items())))
+
+
+def _eingabe_kennung(kopf, positionen, k, tabellen=None, einst=None):
     try:
         gruppen, fehler, neue = gruppen_bilden(kopf, positionen, k, tabellen, einst)
     except ValueError as e:
@@ -5317,11 +5345,7 @@ def _kalkulation_gemerkt(kopf, positionen, ergebnis, k, tabellen, einstellungen)
         return _kalkulation_messen(kopf, positionen, ergebnis, k, tabellen, einstellungen, text)
     import datetime
     try:            # Stammdaten, die die Rechnung liest, falls jemand sie im selben Objekt ändert (sonst nur id)
-        stamm = repr((getattr(k, "maschinen", None), getattr(k, "stundensaetze", None),
-                      getattr(k, "oberflaechen", None),
-                      [(getattr(k, "profile", {}).get(p.get("profil_id")), getattr(k, "werkstoffe", {}).get(p.get("werkstoff_id")))
-                       for p in positionen if p],
-                      sorted((n, id(w), len(w) if hasattr(w, "__len__") else w) for n, w in (tabellen or {}).items())))
+        stamm = _stamm_gelesen(k, tabellen, positionen)
     except Exception:           # noqa: BLE001 – ohne Stammdaten-Prüfung: rechnen wie bisher
         return _kalkulation_messen(kopf, positionen, ergebnis, k, tabellen, einstellungen, text)
     schl = (text, stamm, id(k), id(tabellen), datetime.date.today().toordinal())

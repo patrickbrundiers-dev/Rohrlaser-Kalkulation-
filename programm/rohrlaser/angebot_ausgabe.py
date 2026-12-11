@@ -562,11 +562,12 @@ class AusgabeMixin:
             if funktionen.an("funktion_co2", self.db) else None
         from . import bearbeitung       # Plan X1: jede Bearbeitung mit Zeit und Kosten
         bearb = []
-        for p, z in zip(self.positionen, zeilen):
-            try:
-                bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))
-            except Exception:       # nie am PDF scheitern: die Position fehlt dann in der Liste
-                protokoll.warnung("Kalkulations-PDF: Bearbeitungsliste einer Position übersprungen")
+        with rechnen.merker():      # Kopf je Liste einmal darstellen (C-2026-009 B-05)
+            for p, z in zip(self.positionen, zeilen):
+                try:
+                    bearb.append((p.get("pos"), bearbeitung.fuer_position(p, z, self.kopf, self.k, self.tabellen)))
+                except Exception:       # nie am PDF scheitern: die Position fehlt dann in der Liste
+                    protokoll.warnung("Kalkulations-PDF: Bearbeitungsliste einer Position übersprungen")
         # Vertrauensstatus der Fracht wie im Angebot: mit Positionen (Gewicht, Maße, Packplan), C-2026-004 P2
         from . import fracht_angebot
         from .angebot import aktiv as position_aktiv

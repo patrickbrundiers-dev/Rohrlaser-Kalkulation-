@@ -151,7 +151,10 @@ def fuer_position(p, z, kopf, k, tabellen):
     m = rechnen.maschine(kopf, k) if k else None
     wand = rechnen.wand_position(p, k)
     grenzen = rechnen.grenzen_lesen(p.get("kontur_grenzen")) or rechnen.kontur_regel(m, wand)
-    t = rechnen._schneidzeit_teile(p, kopf, rechnen.wand_schneiden(pr) if pr else wand, tabellen, k)
+    # über den Merker (C-2026-009 B-05): dieselben Schnittzeiten wie in der Kalkulation, aus dem Angebots-Cache statt
+    # neu gerechnet; ein äußerer Merker (ganze Liste) gilt
+    with rechnen.merker():
+        t = rechnen._schneidzeit_teile(p, kopf, rechnen.wand_schneiden(pr) if pr else wand, tabellen, k)
     netto = _n(z.get("laser_netto"))
     satz = _n(z.get("laser_schneiden_teil")) / netto * 3600 if netto else 0.0
     gas_s = _n(z.get("zeit_gas"))
