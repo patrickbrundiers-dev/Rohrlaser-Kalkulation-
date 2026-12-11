@@ -1611,11 +1611,36 @@ def kennzahlen(kopf, summen, einst, material=None):
                                                 f"{_z(summen['teile'], 0)}"))
     if summen.get("laeufe", 1) > 1:
         out.append(("Läufe an der Maschine", f"{summen['laeufe']} (Muster getrennt)"))
+    besetzung = _besetzung_text(kopf)
+    if besetzung:
+        out.append(("Besetzung der Maschine", besetzung))
+    if rechnen.mannlos_text(summen):
+        out.append(("Mannlose Laufzeit", rechnen.mannlos_text(summen)))
+    if k.get("personen_min") and abs(k["personen_min"] - k["personal_min"]) >= 0.005:
+        out.append(("Personenzeit (alle Personen)", rechnen.zeit_text(k["personen_min"])
+                    + (f", davon Helfer {rechnen.zeit_text(k['helfer_min'])}" if k.get("helfer_min") else "")))
+    if k.get("vorbereitung_min"):
+        out.append(("Materialvorbereitung", rechnen.zeit_text(k["vorbereitung_min"])))
     if summen.get("fracht") or summen.get("fracht_fehler"):
         out.append(("Fracht", fracht_text(kopf, summen) or _z(summen.get("fracht") or 0) + " €"))
     if abruf.aktiv(kopf):
         out.append(("Abruf-/Rahmenangebot", abruf.kurz(kopf)))
     return out
+
+
+def _besetzung_text(kopf):
+    """Paket E: Besetzung aus dem Snapshot der Maschine, nur wenn sie vom Standard (1 Bediener, 0 Helfer) abweicht
+    oder eine Betriebsart gesetzt ist; sonst leer (bisherige PDFs bleiben gleich)."""
+    from . import stundensatz
+    m = ((kopf or {}).get("zeitbasis") or {}).get("maschine") if isinstance((kopf or {}).get("zeitbasis"), dict) else None
+    if not isinstance(m, dict):
+        return ""
+    b, h = stundensatz.bediener(m), stundensatz.helfer(m)
+    art = m.get("betriebsart") or ""
+    if (b, h) == (stundensatz.BEDIENER_STANDARD, stundensatz.HELFER_STANDARD) and not art:
+        return ""
+    t = f"{b} Bediener" + (f" + {h} Helfer" if h else "")
+    return t + (f" · {art}" if art else "")
 
 
 def _stundensatz_abschnitt(kopf, summen, einst, maschine):
@@ -1913,7 +1938,7 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
     zt.setStyle(TableStyle(stil))
     inhalt += [CondPageBreak(40 * mm), _p("Zeiten und Arbeitskosten je Arbeitsschritt", S_H2), zt,
                Spacer(1, 1.5 * mm),
-               _p(rechnen.zeiten_text(k), ParagraphStyle("zs", parent=S_KLEIN, textColor=GRAU)),
+               _p(rechnen.zeiten_text(k, summen), ParagraphStyle("zs", parent=S_KLEIN, textColor=GRAU)),
                Spacer(1, 5 * mm)]
     liste = _zeilen_kalk(zeilen, positionen, summen)
     inhalt += [CondPageBreak(40 * mm), _p("Kalkulation je Position: Kosten je Teil", S_H2),

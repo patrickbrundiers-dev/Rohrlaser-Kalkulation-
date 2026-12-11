@@ -94,4 +94,32 @@ assert rechnung()[1]["verkauf"] == basis["verkauf"], "Snapshot gilt, nicht die g
 m.clear()
 m.update(vorher)
 ok("C5 Angebot rechnet mit seinem Snapshot, spätere Änderungen an der Maschine wirken nicht")
-print("OK: Mannloser Betrieb (Paket C)")
+
+# Paket E: Anzeige (Zeiten-Seite, internes PDF), ohne Mannlos und Besetzung unverändert
+from rohrlaser import pdf  # noqa: E402
+from rohrlaser.zeiten_seite import ZeitenSeite, besetzung  # noqa: E402
+
+k0 = rechnen.zeit_summen(basis["zeiten"], basis.get("teile"))
+assert rechnen.zeiten_text(k0, basis) == rechnen.zeiten_text(k0) and "mannlos" not in rechnen.zeiten_text(k0, basis)
+assert rechnen.mannlos_text(basis) == "" and pdf._besetzung_text(dict(s.kopf, zeitbasis=zb0)) == ""
+assert not any("annlos" in a for a, _ in pdf.kennzahlen(dict(s.kopf, zeitbasis=zb0), basis, s.einst))
+kf = rechnen.zeit_summen(frei["zeiten"], frei.get("teile"))
+assert f"davon mannlos {rechnen.zeit_text(frei['mannlos_h'] * 60)}" in rechnen.zeiten_text(kf, frei)
+assert "beim Bediener" in rechnen.mannlos_text(frei)
+mann = dict(rechnen.kostenarten(frei, s.einst)[i][::2] for i, (_, n, _) in enumerate(rechnen.KOSTENARTEN)
+            if n == "mannlos")
+assert any("h Laser beim Bediener" in t for t in mann), mann
+zb_e = copy.deepcopy(zb0)
+zb_e["maschine"].update(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, satz_personal=47.5, helfer=1)
+kz = dict(pdf.kennzahlen(dict(s.kopf, zeitbasis=zb_e), frei, s.einst))
+assert kz["Besetzung der Maschine"] == "1 Bediener + 1 Helfer · mannlos freigegeben", kz
+assert kz["Mannlose Laufzeit"] == rechnen.mannlos_text(frei)
+assert besetzung(dict(art="Personal")) == "" and besetzung(dict(personen=2, helfer=1)) == ", 2 Personen + 1 Helfer"
+zs = ZeitenSeite(s)
+zs.setzen(frei)
+assert "davon mannlos" in zs.summen.text()
+zs.setzen(basis)
+assert "davon mannlos" not in zs.summen.text() and "Personenzeit" not in zs.summen.text()
+ok("E1 Anzeige: Zeiten-Seite und internes PDF zeigen mannlose Laufzeit, Bediener-Laserzeit und Besetzung nur bei "
+   "Angaben; ohne Angaben wie bisher")
+print("OK: Mannloser Betrieb (Paket C, Anzeige Paket E)")

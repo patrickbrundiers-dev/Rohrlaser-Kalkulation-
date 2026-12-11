@@ -6973,7 +6973,14 @@ def kapitel_optimieren(i):
             "verstrichene Zeit, die Kosten zählen jede Person mit ihrem Satz. Beispiel: 10 min Prüfen mit Bediener "
             "(38 €/h) und Helfer (32 €/h) = 20 Personenminuten, 10 min Durchlaufzeit, 11,67 € (statt doppelter "
             "Zeit mit 12,67 € und 20 min). Die Berechnung zeigt dann „× (1 × 38,00 + 1 Helfer × 32,00) €/h“, die "
-            "Summen zusätzlich die Personenzeit und davon Helfer.",
+            "Summen zusätzlich die Personenzeit und davon Helfer. In der Spalte <i>Art</i> steht dann z. B. "
+            "„Personal, 2 Personen + 1 Helfer“.",
+            "<b>Mannlos, Besetzung, Materialvorbereitung</b> (seit 0.9.694): Rechnet das Angebot mannlose Laufzeit, "
+            "zeigen die Summen rechts und das Kalkulations-PDF „davon mannlos“ mit Satz und der Laserzeit, die beim "
+            "Bediener bleibt. Die Kennzahlen im Kalkulations-PDF nennen zusätzlich die <i>Besetzung der Maschine</i> "
+            "(nur wenn sie von 1 Bediener abweicht oder eine Betriebsart gesetzt ist), die <i>Mannlose Laufzeit</i>, "
+            "die <i>Personenzeit (alle Personen)</i> und die <i>Materialvorbereitung</i>. Ohne diese Angaben sehen "
+            "Seite und PDF aus wie bisher; das Angebots-PDF für den Kunden ändert sich nicht.",
             "Der Angebots-Check gibt einen HINWEIS, wenn Bedienerkosten doppelt zählen könnten: der Maschinensatz "
             "enthält schon den Bediener für die ganze Laufzeit und weitere Personalschritte laufen parallel zur "
             "Maschine, oder <i>Materialbereitstellung</i> je Stange steht neben dem Stangenwechsel (beide enthalten "
@@ -17037,7 +17044,7 @@ def kapitel_material(i):
              "<b>Angebots-Check</b>: Steht zusätzlich ein Arbeitsschritt <i>Materialbereitstellung</i> im Angebot, "
              "weist der Check darauf hin, das Auspacken nicht doppelt zu rechnen.",
              "Ein Angebot rechnet mit den Regeln aus seiner gespeicherten Zeitbasis; spätere Änderungen an der "
-             "Tabelle wirken erst, wenn die Zeitvorgaben des Angebots neu übernommen werden. Ältere Angebote ohne "
+             "Tabelle wirken erst nach <i>Stundensätze aus Einstellungen</i> (Seite Zeiten). Ältere Angebote ohne "
              "Regeln in der Zeitbasis rechnen wie bisher.")
     i.abschnitt("Materialbilanz je Abmessung", marke="material_bilanz")
     i.text("Im Abmessungs-Fenster (Doppelklick im Fenster <i>Material …</i> des Angebots) steht unter der Meter- und "

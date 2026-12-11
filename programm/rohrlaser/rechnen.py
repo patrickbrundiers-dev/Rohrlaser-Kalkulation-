@@ -6425,11 +6425,14 @@ def personal_hinweise(zb, zeiten):
     return out
 
 
-def zeiten_text(k):
-    """Zeiten in einer Zeile (Kalkulation-PDF, Reiter Zeiten): Maschine (davon Rüsten), Personal (davon parallel),
-    Arbeitszeit gesamt, Durchlaufzeit, Ø je Teil und Arbeitskosten. k = zeit_summen(...)."""
+def zeiten_text(k, summen=None):
+    """Zeiten in einer Zeile (Kalkulation-PDF, Reiter Zeiten): Maschine (davon Rüsten, mit summen auch davon
+    mannlos), Personal (davon parallel), Arbeitszeit gesamt, Durchlaufzeit, Ø je Teil und Arbeitskosten.
+    k = zeit_summen(...)."""
+    ml = mannlos_minuten(summen)
     teile = [f"Maschinenzeit {zeit_text(k['maschine_min'])}"
-             + (f" (davon Rüsten {zeit_text(k['ruest_maschine_min'])})" if k.get("ruest_maschine_min") else ""),
+             + (f" (davon Rüsten {zeit_text(k['ruest_maschine_min'])})" if k.get("ruest_maschine_min") else "")
+             + (f", davon mannlos {zeit_text(ml)}" if ml else ""),
              f"Personalzeit {zeit_text(k['personal_min'])}"
              + (f" (davon parallel {zeit_text(k['parallel_min'])})" if k.get("parallel_min") else "")
              + (f", {zeit_text(k['personen_min'])} Personenzeit" if abs(k.get("personen_min", k["personal_min"])
@@ -6437,6 +6440,8 @@ def zeiten_text(k):
              + (f" (davon Helfer {zeit_text(k['helfer_min'])})" if k.get("helfer_min") else ""),
              f"Arbeitszeit gesamt {zeit_text(k['bearbeitung_min'])}",
              f"Durchlaufzeit {zeit_text(k['durchlauf_min'])} (Maschine + Personal, das nicht parallel läuft)"]
+    if k.get("vorbereitung_min"):
+        teile.insert(2, f"Materialvorbereitung {zeit_text(k['vorbereitung_min'])}")
     if k.get("je_teil_min"):
         teile.append(f"Ø je Teil {zeit_text(k['je_teil_min'])}")
     teile.append(f"Arbeitskosten {zahl(k['arbeitskosten'])} €")
@@ -6463,6 +6468,22 @@ def schritt_texte(z):
     return menge, ruest, zeit, gesamt, satz
 
 
+def mannlos_minuten(summen):
+    """Paket E: mannlose Laserminuten aus der Preisschicht (J3 bzw. Betriebsart „mannlos freigegeben“), sonst 0."""
+    return 60 * _n((summen or {}).get("mannlos_h")) if (summen or {}).get("mannlos") else 0.0
+
+
+def mannlos_text(summen):
+    """Paket E: 'davon mannlos … (… € /h), beim Bediener …' für Zeiten-Seite und internes PDF, leer ohne mannlos."""
+    ml = mannlos_minuten(summen)
+    if not ml:
+        return ""
+    t = f"{zeit_text(ml)} mit {zahl(_n(summen.get('mannlos_satz')), 2)} €/h"
+    if summen.get("mannlos_gebunden_h") is not None:
+        t += f"; Laserzeit beim Bediener {zeit_text(60 * _n(summen.get('mannlos_gebunden_h')))}"
+    return t
+
+
 def zeit_summen(zeiten, teile=None):
     """Kennzahlen aus arbeitszeiten(): Minuten und Kosten nach Art, Durchlaufzeit (parallele Personalzeit nicht
     addiert). Dazu für die Aufschlüsselung: gruppen = [(Art, [Arbeitsschritte mit Zeit oder Kosten])] für Maschine und
@@ -6482,6 +6503,7 @@ def zeit_summen(zeiten, teile=None):
                 # Paket B: Personenminuten (Zeit × Personen und Helfer; Schritte ohne Angabe mit 1 Person), Helfer
                 personen_min=sum(z.get("personen_min", z["gesamt_min"]) for z in mit if personal(z)),
                 helfer_min=sum(z["gesamt_min"] * z.get("helfer", 0) for z in mit),
+                vorbereitung_min=m(lambda z: z.get("vorbereitung")),       # Paket D/E: Materialvorbereitung
                 arbeitskosten=k(lambda z: True), maschinenkosten=k(maschine), personalkosten=k(personal),
                 sonstige=sum(z["kosten"] for z in zeiten if z["gesamt_min"] is None),
                 gruppen=[(art, [z for z in mit if (maschine(z) if art == "Maschine" else personal(z))
@@ -6579,7 +6601,9 @@ def kostenarten(summen, einst):
                   + (f", Material {z(summen['gewinn_material_satz'])} %" if summen.get("gewinn_material_satz") is not None
                      else ""),
         "skonto": f" ({z(summen.get('skonto_satz', 0))} % eingerechnet)",
-        "mannlos": (f" ({z(summen.get('mannlos_h', 0), 1)} h mit {z(summen.get('mannlos_satz', 0), 2)} €/h)"
+        "mannlos": (f" ({z(summen.get('mannlos_h', 0), 1)} h mit {z(summen.get('mannlos_satz', 0), 2)} €/h"
+                    + (f", {z(summen['mannlos_gebunden_h'], 1)} h Laser beim Bediener"
+                       if summen.get("mannlos_gebunden_h") is not None else "") + ")"
                     if summen.get("mannlos") else ""),
         "neuteil": f" ({z(summen.get('neuteil_satz', 0))} % auf Material und Laser)" if summen.get("neuteil") else "",
         "regel": f" ({', '.join(summen.get('regel_namen') or ())})" if summen.get("regel") else "",
