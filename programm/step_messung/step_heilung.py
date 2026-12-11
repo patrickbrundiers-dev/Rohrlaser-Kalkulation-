@@ -50,6 +50,44 @@ def schnell_tabelle(gelesen):
         return None
 
 
+HEILUNG_ENV = "RL_HEILUNG_MAX_MM"     # nur Messwerkzeuge (Prüfsammlung, E-2): größte Heiltoleranz statt OCCT-Vorgabe 1 mm
+
+
+def heilgrenze():
+    """Heiltoleranz [mm] aus RL_HEILUNG_MAX_MM oder None (= Vorgabe von OpenCascade, wie im Programm). Nur für die
+    Messung der Heilungsgrenze (Algorithmus-Audit 11.12.2026, AA-14/E-2: erst an echten Dateien messen); das Programm
+    setzt die Variable nie."""
+    import os
+    try:
+        wert = float(os.environ.get(HEILUNG_ENV, "") or "nan")
+    except ValueError:
+        return None
+    return wert if wert > 0 else None
+
+
+def heilgrenze_einstellen(leser):
+    """Mit RL_HEILUNG_MAX_MM: FixShape.MaxTolerance3d der Heilungstabelle aller Leser auf diesen Wert (NACH ReadFile und
+    nach schnell_einstellen; die übrigen Werte bleiben, auch die zwei Schalter des Schnellmodus). True, wenn gesetzt.
+    Ohne Variable: nichts, wie bisher."""
+    wert = heilgrenze()
+    if wert is None:
+        return False
+    alle = list(leser) if isinstance(leser, (list, tuple)) else [leser]
+    try:
+        from OCP.TCollection import TCollection_AsciiString
+        w = alle[-1].GetShapeFixParameters()
+        if w.Extent() < 10:
+            from OCP.DE import DE_ShapeFixParameters
+            alle[-1].SetShapeFixParameters(DE_ShapeFixParameters())
+            w = alle[-1].GetShapeFixParameters()
+        w.Bind(TCollection_AsciiString("FixShape.MaxTolerance3d"), TCollection_AsciiString(repr(wert)))
+        for r in alle:
+            r.SetShapeFixParameters(w)
+        return True
+    except Exception:  # noqa: BLE001 – Messschalter: ohne Wirkung lieber gar nicht als halb
+        return False
+
+
 def form_gueltig(form):
     """True, wenn die übertragene Form gültig ist (BRepCheck_Analyzer, auch sich kreuzende Kanten einer Fläche).
     26-MB-Rohr mit 6.000 Bohrungen: etwa 9 s gegen 137 s gesparte Heilung. Fehler beim Prüfen gelten als ungültig."""
