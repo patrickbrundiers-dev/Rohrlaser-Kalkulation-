@@ -6018,7 +6018,7 @@ def kapitel_step(i):
             "Schneidbarkeit 4 „nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht "
             "mehr still als fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der "
             "Konturen.",
-            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.698): Bohrungen, Senkungen und Ausschnitte "
+            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.699): Bohrungen, Senkungen und Ausschnitte "
             "bekommen für die Prüfung einen Umriss an derselben Stelle der Abwicklung, an der sie der "
             "Schneidweg-Rechner zeichnet (aus der Lage im Querschnitt bzw. den gemessenen Kanten). Steg und Abstand "
             "zum Ende werden so auch hier geprüft; „nicht vollständig prüfbar“ bleibt nur für Konturen ohne Lage. "
@@ -16420,7 +16420,7 @@ def kapitel_stammdaten(i):
             "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
-            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.699), nicht zur "
+            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.700), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
             "Schnitt.",
             "<b>Teil zu kurz für die Maschine</b>: kürzer als <i>Kürzestes Teil</i> der Maschine (Vorgabe FEHLER).",
