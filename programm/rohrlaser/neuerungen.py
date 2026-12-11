@@ -21,6 +21,22 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.696", "<b>STEP-Import: Vieleckrohre benannt, Prüfsammlung</b> (Algorithmus 2.0, Paket 1): Sechs- und "
+                "Achtkantrohre bleiben Sonderprofil, der Hinweis nennt jetzt Seitenzahl, Schlüsselweite und Wand "
+                "statt nur „Profil nicht erkannt“; Schneidweg und Konturen wie STEP. Neue Prüfteile (Vieleckrohr, "
+                "Kegelrohr, Rohr 1000 km vom Ursprung, gespiegeltes Teil) laufen in jedem Test mit. Für eigene "
+                "Kundenteile gibt es das Werkzeug werkzeuge/pruefsammlung.py: misst einen Ordner außerhalb des "
+                "Programms, vergleicht mit dem letzten Stand und misst auf Wunsch die Heilungsgrenze 0,01 mm statt "
+                "1 mm (nichts geht nach außen) [[step_merkmale]]",
+     "STEP-Import: Vieleckrohr benannt, Prüfsammlung für eigene Teile"],
+    ["0.9.695", "<b>STEP-Messung prüft sich selbst</b> (Algorithmus 2.0, Paket 3): Jede Gehrung und jeder gerade "
+                "Schnitt aus der STEP wird jetzt mit der Formel des Schneidweg-Rechners gegengeprüft (Längenbilanz, "
+                "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler vor 0.9.694 sofort "
+                "aufgefallen. Das Hüllmaß schräger Rundrohr-Enden (für die Konturklasse) hing von der Lage der "
+                "Messpunkte ab (RR 42,4 Gehrung 45°: 58,92 statt 59,96 mm) und ist jetzt genau. Die 2D-Abwicklung "
+                "neben dem 3D nimmt bei Kastenrohren ohne gemessenen Radius den Norm-Radius wie die Kalkulation. "
+                "Misslingt die Berechnung der Abfallschnitte, steht das jetzt im Protokoll [[schneidweg_rechner]]",
+     "STEP-Messung: Längenbilanz gegen den Rechner, Hüllmaß Rundrohr genau"],
     ["0.9.694", "<b>Schneidweg genauer</b> (Algorithmus 2.0, Paket 3): Steile Gehrungen am Rundrohr und Ovalrohre "
                 "aus der STEP wurden zu lang gemessen (RR 60,3 mit 80°-Gehrung: 730,27 statt 722,37 mm), weil "
                 "OpenCascade Ellipsen ohne Genauigkeitsvorgabe mit fester Stützstellenzahl misst; jetzt genau. "
