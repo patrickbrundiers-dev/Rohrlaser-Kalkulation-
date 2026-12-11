@@ -20,7 +20,7 @@ HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER))
 from PySide6.QtWidgets import QApplication  # noqa: E402
-from pypdf import PdfReader  # noqa: E402
+import pypdfium2 as pdfium  # noqa: E402
 
 import beispiel_angebot  # noqa: E402
 from rohrlaser import akte_pdf, ausgabe, englisch, kundenschutz, pdf, rechnen  # noqa: E402
@@ -101,9 +101,11 @@ def _zaehl(*x, **k):
 
 pfad = s.angebot_pdf(oeffnen=False, hinweis=False)
 assert pfad, "Angebots-PDF ohne Fund gespeichert"
-seiten = [p.extract_text() for p in PdfReader(str(pfad)).pages]
-meta = PdfReader(str(pfad)).metadata
-assert meta.author == "Muster Rohrlaser GmbH" and s.kopf["nummer"] in (meta.subject or ""), meta
+seiten = kundenschutz.pdf_text(pfad)
+_d = pdfium.PdfDocument(str(pfad))
+meta = _d.get_metadata_dict()
+_d.close()
+assert meta.get("Author") == "Muster Rohrlaser GmbH" and s.kopf["nummer"] in meta.get("Subject", ""), meta
 assert "Die Frachtkosten sind in den Preisen enthalten." in " ".join(seiten)
 if len(seiten) > 1:
     assert all("Fortsetzung" in t for t in seiten[1:]) and "Fortsetzung" not in seiten[0]

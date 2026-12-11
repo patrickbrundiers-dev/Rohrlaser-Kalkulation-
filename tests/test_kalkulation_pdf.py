@@ -102,9 +102,10 @@ assert "Kostenart" in eins and "Herstellkosten" in eins and "Kennzahlen" in eins
 # PDF-Prüfung 11.12.2026 (Paket 2): INTERN auf jeder Seite (Kopf und Fuß), in den Metadaten, Kalkulationsstand oben
 assert all("INTERN · NICHT AN KUNDEN" in t and "INTERN · Kalkulation" in t for t, _ in seiten), "INTERN je Seite"
 assert "Kalkulationsstand: Schnittplan aktuell" in " ".join(eins.split()) and "Anhang: Einzelnachweise" in text
-from pypdf import PdfReader     # noqa: E402
-meta = PdfReader(str(ziel)).metadata
-assert "INTERN" in (meta.title or "") and "nicht an Kunden" in (meta.subject or ""), meta
+_d = pdfium.PdfDocument(str(ziel))
+meta = _d.get_metadata_dict()
+_d.close()
+assert "INTERN" in meta.get("Title", "") and "nicht an Kunden" in meta.get("Subject", ""), meta
 # M2: keine Dubletten auf Seite 1 (Stundensatz nur im Kopf, Gewinn nicht in den Kennzahlen)
 assert eins.count("€/h ermittelt") == 1, eins.count("€/h ermittelt")
 ok("Paket 2: INTERN in Kopf, Fuß und Metadaten, Kalkulationsstand, Anhang, Stundensatz nur einmal auf Seite 1")
