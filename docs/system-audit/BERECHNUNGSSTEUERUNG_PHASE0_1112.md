@@ -180,3 +180,77 @@ werkzeuge/testumgebung.sh test werkzeuge/berechnungs_landkarte.py AUSGABE.json -
   --ohne-zaehler   nur Zeiten (für Vorher/Nachher)
   --wdh N          Bedienschritte N-mal wiederholen
 ```
+
+## 9. Ergebnis Phasen 1–8 (umgesetzt 11.12.2026, Freigabe Patrick 17:43 UTC)
+
+Alle Änderungen sind reine Wiederverwendung schon gerechneter Ergebnisse: keine Formel, Toleranz, Rundung,
+Geometrie oder Preislogik wurde verändert, kein Prüfschritt übersprungen. Jeder Schlüssel enthält alle gelesenen
+Eingaben (Nachweis per Zugriffs-Spur in `tests/test_berechnungssteuerung_1112.py`), alle Merker sind in Größe und
+Lebensdauer begrenzt.
+
+| Phase | Umsetzung | Befund |
+|---|---|---|
+| 1 | `rechenmerker.Merker`: nur einmal gleichzeitig (zweiter Faden mit denselben Eingaben wartet auf das Ergebnis des ersten, höchstens 120 s; scheitert die Rechnung, rechnet er selbst; ein Faden, der selbst gerade rechnet, wartet nie – kein Verklemmen). `rechnen.eingabe_kennung` gemerkt (32 Einträge, 600 s). Kalkulations-PDF, Angebotsakte und `bearbeitung.fuer_position` rechnen Schnittzeiten über den Merker. | B-04, B-05, B-06 |
+| 2 | Schnittzeit-Schlüssel ohne Kopffelder, die die Schnittzeit nachweislich nicht liest (`KOPF_OHNE_SCHNITTZEIT`: Staffelpreise, Versand, Preisbasis, Aufschlag, Rabatt, Skonto, Texte …); Maschinenvergleich-Schlüssel zusätzlich ohne Staffelpreise, Versand, Vorgang, Optimierungszeitpunkte. | B-01, B-02 |
+| 3 | Kalkulations-Merker ohne die Felder, die das Festschreiben beim Angebots-PDF schreibt (`KOPF_OHNE_KALKULATION`: VK-Snapshot, Staffelpreise, Versand, Vorgang, Zeitpunkte, Preisbasis-Snapshot). Danach trifft das Neu laden nach dem PDF den Merker, statt neu zu rechnen. | B-03 |
+| 4 | Geprüft, keine Änderung: STEP-Import lädt dreimal, weil drei verschiedene Stände entstehen (leeres Angebot, importierte Positionen, automatisch optimiert) – nötig. 3D-Vorschaubilder entstehen nur beim ersten Öffnen über die Spaltenbreite (`spaltenbreite.PRUEF_ZEILEN`), danach gemerkt; das gehört zum Auftrag Angebotsspalten. | B-07, B-10 |
+| 5 | Positionswerte über die Rechenläufe nach Inhalt gemerkt (`KOPF_OHNE_POSITIONSWERTE`, 4000 Einträge, 600 s, nur innerhalb `rechnen.merker()`), ohne tiefe Kopie (eine Kopie kopierte ganze Stammdatentabellen und kostete +30–90 %). Staffeln S/M/L: 90→71, 900→656, 3600→2606 Positionsrechnungen, Zahl für Zahl gleich. | B-08 |
+| 6 | Plan statt Umbau: Positionsweise Neuberechnung ist mit Phase 2 und 5 faktisch erreicht – nach einer Zelländerung werden nur die Schnittzeiten und Positionswerte der geänderten Position neu gerechnet (M: 5 statt 104 Schnittzeiten), der Rest kommt aus den Inhalts-Merkern. Optimierung und Kalkulation sind von Natur aus angebotsweit (Stangenbelegung, Summen). Ein Teil-Neuladen der Oberfläche bringt nach dieser Messung zu wenig für das Risiko und wird nicht empfohlen. | B-09 |
+| 7 | Diagnose (Hauptadmin → Diagnose, `diagnose.txt` im Supportpaket): neuer Abschnitt „Rechnungen je Bedienschritt“ für die letzten 20 Schritte (Angebot neu laden, Optimieren, STEP-Import, Angebots-/Werkstatt-/Kalkulations-PDF) mit Anzahl, Zeit und Doppelrechnungen; nur Funktionsnamen, Zähler, Zeiten. | – |
+| 8 | `tests/test_berechnungslandkarte_1112.py`: Landkarte auf Angebot S mit Zählgrenzen (Kalkulations-PDF 0 Schnittzeiten, zweites PDF und Neu laden 0 Maschinenvergleiche/Kalkulationen, Aufschlag/Materialpreis 0 Schnittzeiten, Zelle nur die geänderte Position, im ganzen Lauf keine Wiederholung mit schon gerechneten Eingaben). | alle |
+
+### Rechenkern: gleich
+
+`werkzeuge/rechen_benchmark.py` S/M/L/XL vor/nach: **alle 30 Fingerabdrücke gleich**. Die Zeiten des reinen
+Rechenkerns ändern sich nicht nennenswert (Einzelläufe streuen ±20 %; Staffeln kalt L mit 5 Läufen 1,24 s → 1,31 s
+unter Last, im Profil 1,82 s → 1,75 s, Positionswerte 0,50 s → 0,35 s). Gewonnen wird nicht im Kern, sondern
+durch weggefallene Wiederholungen bei der Bedienung.
+
+### Bedienung vorher/nachher (Sekunden, Median aus 3 Durchgängen, „bis Ruhe“ = bis Hintergrund fertig)
+
+| Schritt | M vorher | M nachher | L vorher | L nachher |
+|---|---:|---:|---:|---:|
+| Zelle Stückzahl ändern, bis Ruhe | 3,94 | 2,45 | 10,00 | 3,77 |
+| Zelle Länge ändern, bis Ruhe | 4,40 | 2,35 | 11,67 | 3,90 |
+| Materialpreis ändern, bis Ruhe | 4,02 | 2,68 | 9,18 | 3,96 |
+| Kopf-Aufschlag ändern, bis bedienbar | 0,61 | 0,38 | 1,80 | 1,18 |
+| Staffelpreise rechnen | 2,17 | 0,52 | 7,27 | 1,61 |
+| Angebots-PDF, bis bedienbar | 1,85 | 1,01 | 3,34 | 3,07 |
+| Angebots-PDF, bis Ruhe | 3,33 | 2,34 | 3,64 | 3,62 |
+| Kalkulations-PDF | 0,66 | 0,72 | 2,73 | 2,54 |
+| Neu laden unverändert (Ende), bis Ruhe | 2,03 | 0,47 | 2,15 | 1,21 |
+| Angebot öffnen | 4,68 | 4,73 | 15,88 | 15,90 |
+
+Echtes Angebot (38 Positionen aus den STEP-Dateien des Supportpakets 18.11., Ruhe = bis 1,6 s nichts mehr läuft):
+
+| Schritt | vorher | nachher |
+|---|---:|---:|
+| Angebots-PDF, bis bedienbar | 2,63 | 1,83 |
+| Angebots-PDF, bis Ruhe | 7,68 | 6,40 |
+| Angebots-PDF zweimal, bis bedienbar | 1,17 | 0,39 |
+| Werkstatt-PDF | 2,15 | 1,36 |
+| Kalkulations-PDF | 2,76 | 1,49 |
+| Neu laden unverändert (Ende), bis Ruhe | 6,54 | 2,41 |
+| Zelle Stückzahl ändern, bis Ruhe | 6,17 | 5,23 |
+| Zelle Länge ändern, bis Ruhe | 6,06 | 5,45 |
+| Materialpreis ändern, bis Ruhe | 5,85 | 5,51 |
+| STEP-Import bis Ruhe (Messung dominiert) | 698 | 669 |
+
+Unverändert (im Rahmen der Streuung): Öffnen, Reiterwechsel, Optimieren, Werkstatt-PDF. Während der M-Messung
+lief eine Profilmessung parallel; kleine Abweichungen dort (Werkstatt-PDF 0,75 → 0,90 s) sind Streuung, bei L
+gleich.
+
+### Zählung je Bedienschritt (Angebot M, Landkarte mit Zählern)
+
+| Schritt | Schnittzeiten | Positionswerte | Kalkulationen | Maschinenvergleich (Maschinen) |
+|---|---|---|---|---|
+| Zelle Stückzahl / Länge | 104 → 5 | 650 → 357 | 7 → 7 (Daten geändert, je Staffelstufe eine) | 0 → 0 |
+| Materialpreis ändern | 104 → 0 | 650 → 406 | 7 → 7 | 0 → 0 |
+| Kopf Angebotsaufschlag | 154 → 0 | 700 → 406 | 8 → 7 | 0 → 0 |
+| Angebots-PDF | 354 → 254 | 850 → 506 | 11 → 9 | 2 (6) → 1 (3) |
+| Angebots-PDF zweites Mal | 150 → 0 | 150 → 0 | 4 → 0 | 1 (3) → 0 |
+| Kalkulations-PDF | 50 → 0 | 50 → 0 | 0 → 0 | 0 → 0 |
+| Neu laden unverändert (Ende) | 200 → 0 | 150 → 0 | 3 → 0 | 1 (3) → 0 |
+
+Über den ganzen Lauf rechnet keine Kalkulation, keine Schnittzeit und kein Maschinenvergleich mehr mit Eingaben,
+die schon einmal gerechnet wurden (vorher: Schnittzeiten 1572 von 1733 Folgen schon gerechnet).
