@@ -417,7 +417,7 @@ def lies_step_info(pfad, _voll=False):
         phasen["naehen_s"] = time.monotonic() - uhr
     else:
         naehen = None
-    meldungen = list(dict.fromkeys(m for m in meldungen if m))
+    meldungen = list(dict.fromkeys(m for m in meldungen if m and not leser_harmlos(m)))
     fehlt = _fehlende_koerper(r, koerper)
     if fehlt:
         meldungen.insert(0, fehlt)
@@ -2319,6 +2319,15 @@ def _ebene(face, tol=1e-4):
 
 FASE_HINWEIS = "Fase erkannt"
 LESER_HINWEIS = "STEP-Leser meldet"
+# Meldungen des STEP-Lesers ohne Folgen für die Form: Creo schreibt die Winkeleinheit DEGREE mit NAMED_UNIT(*) ohne
+# Dimensionsangabe; OpenCascade meldet das als Fehler, liest Einheiten und Körper aber richtig (Supportpaket
+# 11.12.2026, L-0906-839-07-7: „Parameter n0.1 (dimensions) not an Entity“ an jedem Körper)
+LESER_HARMLOS = ("(dimensions) not an Entity",)
+
+
+def leser_harmlos(meldung):
+    """True für eine Lesermeldung, die nichts an Einheit oder Form ändert (LESER_HARMLOS)."""
+    return any(h in meldung for h in LESER_HARMLOS)
 FASE_TIEFE = 25.0   # mm: so weit darf die Außenkante einer Fase höchstens vom Ende entfernt liegen
 
 
@@ -6899,7 +6908,9 @@ def _verbund_pruefen(teile, koerper):
         if not t.kammern:
             continue
         bi = boxen[i]
-        for j, (u, (_, kj)) in enumerate(zip(teile, koerper)):
+        for j, (u, (art_j, kj)) in enumerate(zip(teile, koerper)):
+            if art_j == "Flächenmodell offen":
+                continue    # Fläche ohne Volumen (z. B. Gewindedarstellung in einer Bohrung) ist kein Kern (11.12.2026)
             bj = boxen[j]
             if abs((u.volumen or 0) - (t.volumen or 0)) <= 1e-6 * max(t.volumen or 0, 1.0):
                 continue    # gleiches Volumen: deckungsgleiche Kopie (doppelt eingefügt), kein Kern (step_qualitaet)
@@ -7333,13 +7344,27 @@ GEWINDE_LAENGE_MAX = 3.0                    # Gewindelänge höchstens so viel �
 def gewindeflaeche(shape):
     """Offene Fläche aus höchstens 4 Zylinderflächen gleicher Achse und gleichen Radius bis Ø60, höchstens
     GEWINDE_LAENGE_MAX × Ø lang (dargestelltes Gewinde in einer Mutter oder Bohrung): (Durchmesser, Länge längs der
-    Achse) oder None. Ein langer Mantel (Außenfläche eines Rohrs als Flächenmodell) bleibt „nicht messbar“."""
+    Achse) oder None. Ein langer Mantel (Außenfläche eines Rohrs als Flächenmodell) bleibt „nicht messbar“.
+    Dazu höchstens 2 ebene Deckel quer zur Achse (Gewindegrund eines Sacklochgewindes; Creo schreibt kosmetische
+    Gewinde so, Supportpaket 11.12.2026 L-0906-839-07-7: 13 × M5/M6 mit Deckel waren „nicht messbar“)."""
     try:
         flaechen = _liste(shape, TopAbs_FACE)
-        if not flaechen or len(flaechen) > 4:
+        if not flaechen or len(flaechen) > 6:
             return None
-        zyl = [_zylinder(f) for f in flaechen]
-        if any(z is None for z in zyl) or not gleiche_achse(zyl):
+        zyl, deckel = [], []
+        for f in flaechen:
+            z = _zylinder(f)
+            if z is not None:
+                zyl.append(z)
+                continue
+            e = _ebene(f)
+            if e is None:
+                return None
+            deckel.append(e)
+        if not zyl or len(zyl) > 4 or len(deckel) > 2 or not gleiche_achse(zyl):
+            return None
+        a0 = zyl[0].Axis().Direction()
+        if any(abs(abs(e.Axis().Direction().Dot(a0)) - 1) > 1e-6 for e in deckel):
             return None
         r = {round(z.Radius(), 2) for z in zyl}
         if len(r) != 1 or not 0 < next(iter(r)) <= 30:

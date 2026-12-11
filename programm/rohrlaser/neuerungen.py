@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.692", "<b>Supportpaket 11.12.</b> (L-0906-839-07-7, Rechteckrohr 140 × 60 × 4): Die 13 Gewinde M5/M6 "
+                "standen als eigene Körper „Flächenmodell nicht geschlossen, nicht messbar“ und zusätzlich als "
+                "„Verbundkern in Körper 1“ in der Liste, weil Creo das Sacklochgewinde mit ebenem Gewindegrund "
+                "zeichnet. Jetzt grau <i>Gewindedarstellung … kein Teil</i> wie andere dargestellte Gewinde, ohne "
+                "Verbundkern; das Rohr selbst misst unverändert. Die Creo-Meldung zur Winkeleinheit "
+                "(„(dimensions) not an Entity“) steht nicht mehr an jedem Körper [[step_messung]]. <b>Absturz "
+                "und Hänger besser nachvollziehbar</b>: absturz.log bekommt je Programmlauf eine Zeile mit "
+                "Startzeit und Version; Abgleich mit dem gemeinsamen Ordner, Systemprüfung beim Start und das "
+                "Fenster Zusatzarbeiten stehen als Abschnitte im tempo.log [[zeitwaechter]]",
+     "STEP-Import: Creo-Gewinde mit Gewindegrund kein Teil; Absturz-/Tempo-Protokoll genauer"],
     ["0.9.691", "<b>Supportpaket 10.12.</b> (Laserteile Annahmestation): Rahmenrohre, die im CAD als voller Stab "
                 "ohne Innenraum gezeichnet sind (QR 50 × 50 mit Rohr-Ecken r 3 und Gehrungen), kamen als "
                 "Vierkantstahl ohne Konturen; nach dem Umstellen auf Quadratrohr fehlten die Gehrungen. Jetzt misst "

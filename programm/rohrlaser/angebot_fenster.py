@@ -7333,12 +7333,17 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             p = self.positionen[zeilen[0]]
             if vorher is not None:
                 p = dict(p, gewinde=vorher[0] or "", zusatz=json.dumps(vorher[1], ensure_ascii=False))
-            d = ZusatzDialog(self, p, len(zeilen), self.k, self.tabellen, self.db.zusatz_haeufigkeit(), weitere,
-                             gewinde_verschieden=vorher is not None and vorher[0] is None, kopf=self.kopf,
-                             kunde_haeufig=self.db.zusatz_haeufigkeit((self.kopf or {}).get("kundennr"))
-                             if (self.kopf or {}).get("kundennr") else None, positionen=self.positionen,
-                             neu=None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p),
-                             satz=self._satz_info(satz, zeilen) if satz else None)
+            # Abschnitte im tempo.log (Supportpaket 11.12.2026: Fenster öffnete nach 9–20 s ohne Abschnitt)
+            with tempo.abschnitt("Zusatzarbeiten: Häufigkeit lesen"):
+                haeufig = self.db.zusatz_haeufigkeit()
+                kunde = (self.db.zusatz_haeufigkeit((self.kopf or {}).get("kundennr"))
+                         if (self.kopf or {}).get("kundennr") else None)
+            with tempo.abschnitt("Zusatzarbeiten: Fenster aufbauen"):
+                d = ZusatzDialog(self, p, len(zeilen), self.k, self.tabellen, haeufig, weitere,
+                                 gewinde_verschieden=vorher is not None and vorher[0] is None, kopf=self.kopf,
+                                 kunde_haeufig=kunde, positionen=self.positionen,
+                                 neu=None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p),
+                                 satz=self._satz_info(satz, zeilen) if satz else None)
             if d.exec() != QDialog.Accepted:
                 return False
             werte = d.ergebnis

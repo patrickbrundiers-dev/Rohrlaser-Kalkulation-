@@ -3808,7 +3808,9 @@ class Hauptfenster(QMainWindow):
         if ohne_kuerzel:
             teilen_fenster.benutzer_bearbeiten(self, erststart=True)
         elif teilen.aktiv(self.db):
-            teilen_fenster.abgleichen(self, schreiben=False, leise=True)
+            from . import tempo
+            with tempo.abschnitt("Start: Abgleich mit dem gemeinsamen Ordner"):
+                teilen_fenster.abgleichen(self, schreiben=False, leise=True)
         # Zusammenarbeit (Patrick 28.10.2026): alle paar Minuten von selbst abgleichen (Einstellung teilen_takt)
         self.teilen_takt = QTimer(self)
         self.teilen_takt.timeout.connect(self._teilen_takt)
@@ -4459,7 +4461,9 @@ class Hauptfenster(QMainWindow):
                 if frei is not None:
                     self.meldung(systempruefung.platz_text(frei), fehler=True)
                 return None
-            zeilen = systempruefung.pruefen(self.db.pfad.parent)
+            from . import tempo
+            with tempo.abschnitt("Start: Systemprüfung"):
+                zeilen = systempruefung.pruefen(self.db.pfad.parent)
         except sqlite3.ProgrammingError:        # Fenster schon geschlossen (Tests)
             return None
         systempruefung.start_gepruft(self.db, VERSION)
