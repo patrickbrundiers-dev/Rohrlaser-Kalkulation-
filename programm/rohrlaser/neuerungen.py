@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.696", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+    ["0.9.697", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
                 "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
                 "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
                 "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
@@ -30,6 +30,14 @@ NEUERUNGEN = [
                 "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. PDF, "
                 "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
      "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
+    ["0.9.696", "<b>STEP-Import: Vieleckrohre benannt, Prüfsammlung</b> (Algorithmus 2.0, Paket 1): Sechs- und "
+                "Achtkantrohre bleiben Sonderprofil, der Hinweis nennt jetzt Seitenzahl, Schlüsselweite und Wand "
+                "statt nur „Profil nicht erkannt“; Schneidweg und Konturen wie STEP. Neue Prüfteile (Vieleckrohr, "
+                "Kegelrohr, Rohr 1000 km vom Ursprung, gespiegeltes Teil) laufen in jedem Test mit. Für eigene "
+                "Kundenteile gibt es das Werkzeug werkzeuge/pruefsammlung.py: misst einen Ordner außerhalb des "
+                "Programms, vergleicht mit dem letzten Stand und misst auf Wunsch die Heilungsgrenze 0,01 mm statt "
+                "1 mm (nichts geht nach außen) [[step_merkmale]]",
+     "STEP-Import: Vieleckrohr benannt, Prüfsammlung für eigene Teile"],
     ["0.9.695", "<b>STEP-Messung prüft sich selbst</b> (Algorithmus 2.0, Paket 3): Jede Gehrung und jeder gerade "
                 "Schnitt aus der STEP wird jetzt mit der Formel des Schneidweg-Rechners gegengeprüft (Längenbilanz, "
                 "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler vor 0.9.694 sofort "

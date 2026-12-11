@@ -6162,7 +6162,10 @@ def kapitel_step(i):
             "Gewinde-Vorschlag, Anbauteile und Hinweise der Messung, je mit Status <b>sicher</b> (grün), "
             "<b>prüfen</b> (gelb: wahrscheinlich oder unsicher erkannt, Annahme wie das Gewinde aus dem Kernloch) "
             "oder <b>nicht erkannt</b> (rot: fehlt, oder kein Standardprofil – ein Sonderprofil wird nie still als "
-            "Standardprofil gerechnet) und dem Grund.",
+            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs- oder Achtkant, "
+            "seit 0.9.696) bleibt Sonderprofil, der Hinweis nennt aber Seitenzahl, Schlüsselweite, Seitenlänge und "
+            "Wand (<i>Vieleckrohr erkannt: 6-kant, Schlüsselweite 40,0 mm …</i>); Schneidweg und Konturen kommen "
+            "genau aus der STEP, das Profil in den Stammdaten anlegen bzw. wählen.",
             "Reiter <b>Korrekturen</b>: jede Änderung eines gemessenen Felds nach dem Import (Profil, Länge, "
             "Schneidweg, Einstiche, Enden, Innenkonturen, Gravur, Bohrungen, Gewinde) mit Zeitpunkt, gemessenem und "
             "neuem Wert. Die Korrekturen bleiben mit der Position gespeichert.",
