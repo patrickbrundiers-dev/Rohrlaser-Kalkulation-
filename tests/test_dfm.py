@@ -54,8 +54,21 @@ def bl(konturen, **e):
 
 # ------------------------------------------------------------------ P1 Bohrung zu klein
 b = rohr([dict(art=sw.BOHRUNG, anzahl=2, d=2.5, x=100, abstand=50, seite="oben")])
-assert regeln_von(b) == [dfm.BOHRUNG_KLEIN] and b[0].stufe == dfm.WARNUNG
-assert b[0].text.startswith("2 Bohrung(en) ab Ø 2,5 mm unter 1 × Wand (3 mm)") and "bei x = 100 mm, oben" in b[0].text
+# Regeltabelle (Algorithmus 2.0 P5, E-4): Ø 2,5 liegt über der Maschinengrenze 0,7 × 3 = 2,1 mm -> nur Hinweis
+assert regeln_von(b) == [dfm.BOHRUNG_KLEIN] and b[0].stufe == dfm.HINWEIS, b
+assert b[0].text.startswith("2 Bohrung(en) ab Ø 2,5 mm unter 1 × Wand (3 mm), knapp: über der Grenze der Maschine "
+                            "0,7 × Wand (2,1 mm)") and "bei x = 100 mm, oben" in b[0].text, b[0].text
+b = rohr([dict(art=sw.BOHRUNG, anzahl=1, d=2, x=100, seite="oben"), dict(art=sw.BOHRUNG, anzahl=1, d=2.5, x=200)])
+assert [(x.regel, x.stufe) for x in b] == [(dfm.BOHRUNG_KLEIN, dfm.WARNUNG), (dfm.BOHRUNG_KLEIN, dfm.HINWEIS)], b
+assert "unter der Grenze der Maschine 0,7 × Wand (2,1 mm)" in b[0].text and b[0].zeilen == (0,) and b[1].zeilen == (1,)
+# Maschinengrenze je Maschine: 1,0 × Wand = alles darunter Warnung wie bisher (ohne Zusatz), 0 = aus = nur Hinweis
+b = rohr([dict(art=sw.BOHRUNG, anzahl=2, d=2.5, x=100, abstand=50, seite="oben")], maschine=dict(fb_loch_faktor=1.0))
+assert b[0].stufe == dfm.WARNUNG and b[0].text.startswith("2 Bohrung(en) ab Ø 2,5 mm unter 1 × Wand (3 mm) (bei"), b
+b = rohr([dict(art=sw.BOHRUNG, anzahl=1, d=1, x=100)], maschine=dict(fb_loch_faktor=0))
+assert b[0].stufe == dfm.HINWEIS and ", knapp (bei" in b[0].text, b
+# Regelstufe von Hand auf HINWEIS: ein Befund wie bisher
+assert len(rohr([dict(art=sw.BOHRUNG, anzahl=1, d=2, x=100), dict(art=sw.BOHRUNG, anzahl=1, d=2.5, x=200)],
+                zeilen=NEU_AUS + [dict(regel=dfm.BOHRUNG_KLEIN, aktiv="ja", stufe=dfm.HINWEIS)])) == 1
 assert rohr([dict(art=sw.BOHRUNG, anzahl=2, d=3, x=100, abstand=50)]) == []
 assert regeln_von(rohr([dict(art=sw.SENKUNG, anzahl=1, d=2, D=6)])) == [dfm.BOHRUNG_KLEIN]     # ohne Lage
 assert rohr([dict(art=sw.BOHRUNG, anzahl=1, d=0.5, x=100)]) == []                                # Markierloch
@@ -68,6 +81,12 @@ ok("P1 Bohrung zu klein (Rohr und Blech, auch ohne Lage; Markierloch und Flowdri
 # Muster Ø 10 mit Abstand 14: Steg 4 mm < 1,5 × 3 = 4,5 mm; Abstand 15: Steg 5 mm
 b = rohr([dict(art=sw.BOHRUNG, anzahl=3, d=10, x=100, abstand=14, seite="oben")])
 assert regeln_von(b) == [dfm.STEG] and "schmalster 4 mm zwischen Kontur 1.1 und 1.2" in b[0].text, b
+assert b[0].stufe == dfm.HINWEIS and "knapp: über der Grenze der Maschine 0,7 × Wand (2,1 mm)" in b[0].text, b
+# Abstand 12: Steg 2 mm unter der Maschinengrenze 2,1 mm -> Warnung
+b = rohr([dict(art=sw.BOHRUNG, anzahl=3, d=10, x=100, abstand=12, seite="oben")])
+assert [x.stufe for x in b] == [dfm.WARNUNG] and "unter der Grenze der Maschine" in b[0].text, b
+assert rohr([dict(art=sw.BOHRUNG, anzahl=3, d=10, x=100, abstand=12)], maschine=dict(fb_steg_faktor=0.5))[0].stufe \
+    == dfm.HINWEIS
 assert rohr([dict(art=sw.BOHRUNG, anzahl=3, d=10, x=100, abstand=15, seite="oben")]) == []
 # über die Kante: zwei Bohrungen Ø 10 je 7 mm neben der Kante (Abwicklung, Steg 4 mm), gegenüberliegend nicht
 kante = 20 - 5 - 2           # Mitte 13 mm von der Flächenmitte: Rand 2 mm vor der Kante oben/vorne
@@ -132,9 +151,9 @@ assert dfm.blech_position(dict(technik=blech.speichern(kant)), einst=dict(blech_
 ok("P6 Kantbarkeit als Befund (Vorgabe HINWEIS)")
 
 # ------------------------------------------------------------------ P7 Regeltabelle und Anzeige
-steg = [dict(art=sw.BOHRUNG, anzahl=3, d=10, x=100, abstand=14, seite="oben")]
+steg = [dict(art=sw.BOHRUNG, anzahl=3, d=10, x=100, abstand=12, seite="oben")]     # Steg 2 mm < 0,7 × 3
 assert rohr(steg, zeilen=[dict(regel=dfm.STEG, aktiv="nein")]) == []
-assert rohr(steg, zeilen=[dict(regel=dfm.STEG, aktiv="ja", grenzwert=1.0, stufe=dfm.WARNUNG)]) == []
+assert rohr(steg, zeilen=[dict(regel=dfm.STEG, aktiv="ja", grenzwert=0.5, stufe=dfm.WARNUNG)]) == []
 assert rohr(steg, zeilen=[dict(regel=dfm.STEG, aktiv="ja", grenzwert=None, stufe=dfm.FEHLER)])[0].stufe == dfm.FEHLER
 assert dfm.regeln([dict(regel="Unsinn", aktiv="nein")]) == dfm.regeln()
 st = dfm.status(rohr(steg + [dict(art=sw.BOHRUNG, anzahl=1, d=2, x=300)], laenge=500))
