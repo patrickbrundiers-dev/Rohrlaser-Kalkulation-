@@ -5271,7 +5271,18 @@ def kapitel_step(i):
             "Werkstoff, Länge, Gewicht und die Zusatzarbeit <b>Sägen</b>. Ein Bolzen, der als Anbauteil an einem "
             "Rohr erkannt ist, bleibt bei <i>Anbauteile nicht übernehmen</i> weiter außen vor. Bohrungen und "
             "Gewinde im Vollmaterial misst der Import nicht: Der Bericht sagt <i>Bohrungen/Gewinde nicht "
-            "ausgewertet, bitte prüfen</i>; sie bei Bedarf als Zusatzarbeit an der Position ergänzen.")
+            "ausgewertet, bitte prüfen</i>; sie bei Bedarf als Zusatzarbeit an der Position ergänzen.",
+            "<b>Rohr als Vollkörper gezeichnet</b> (seit 0.9.691): Manche Konstrukteure zeichnen Rahmenrohre als "
+            "vollen Stab ohne Innenraum. Hat ein solcher Vierkant- bzw. Rechteckstab gerundete Ecken wie ein Rohr "
+            "(Radius ab 1,5 mm), ist er mindestens viermal so lang wie breit und hat er nur ebene Enden (gerade, "
+            "Gehrung, schräg) ohne Bohrungen, misst der Import ihn als <b>Quadrat- bzw. Rechteckrohr</b> mit den "
+            "Enden und Gehrungen genau wie in der STEP. Die Wandstärke steht nicht im Modell: Angenommen wird die "
+            "übliche Wand zur Eckrundung (Außenradius etwa 2 × Wand, mindestens 2 mm), die Zeile ist gelb "
+            "(<i>Rohr als Vollkörper gezeichnet … Profil prüfen</i>). Als Profil-ID schlägt der Prüfdialog das "
+            "Profil der Stammdaten mit derselben Außenabmessung und der nächstliegenden Wand vor; das richtige "
+            "Profil auswählen, die Enden werden beim Übernehmen dafür neu gerechnet. War es doch Vollmaterial, in "
+            "der Spalte <b>Art</b> auf <i>Vierkantstahl</i> bzw. <i>Flachstahl</i> umstellen. Scharfkantige Stäbe, "
+            "kurze Blöcke und Stäbe mit Bohrungen bleiben Vollmaterial.")
     i.abschnitt("Art wählen: Blech, Rohr/Profil oder Dreh-/Frästeil", marke="art_auswahl")
     i.bild("art_auswahl", "Kurzer Kant-Winkel 40 × 40 × 8 mit Biegeradius: Kantteil, in der Spalte Art umstellbar",
            hoehe=80 * mm, legende=[
@@ -7742,6 +7753,14 @@ def kapitel_optimieren(i):
             "sondern mitten in einem Schenkel (auch mit sehr kleinem Spalt, z. B. 0,02 mm in einem Blechmodell), "
             "gilt der Rahmen als offen: der Schenkel mit dem Stoß wird erster und letzter Schenkel, die Enden "
             "am Stoß bleiben wie in der STEP (gerade oder mit Schlitz bzw. Ausklinkung). Der Hinweis nennt den Spalt.",
+            "<b>V-Ausschnitte aus der STEP</b> (seit 0.9.691): Ist der Rahmen gefaltet mit seinen V-Ausschnitten "
+            "gezeichnet (z. B. aus einem Blechmodell), wird jedes V nur einmal geschnitten: als V des Rahmens an der "
+            "Stelle des Knicks, nicht zusätzlich als Sonderkontur. Die Form des V kommt genau aus der STEP: Die "
+            "beiden Hälften an der Ecke werden abgewickelt, mit Spitze, Spalt und Freistich wie gezeichnet "
+            "(Maße: <i>Form wie STEP</i>). Ist die Stegwand an der Ecke mit Radius gebogen, rechnen Ausgleich und "
+            "Lage der Knicke mit diesem Innenradius. Die Schenkel sind die Außenmaße bis zur gedachten Außenecke. "
+            "Fehlt eine Hälfte oder der Biegeradius, gilt das V nach Formel mit dem Freistich-Ø aus der STEP "
+            "(solange in den Einstellungen kein eigener steht). Der Hinweis nennt die V-Hälften und den Radius.",
             "<b>Nicht erkannt</b> werden ein räumlicher Rahmen, unterschiedliche Eckwinkel oder Ecken mit Spalt; sie "
             "bleiben ein normales Teil (meist <i>nicht messbar</i>).",
             "Die 3D-Ansicht zeigt den Körper gefaltet, wie er in der Datei steht.")
@@ -14992,7 +15011,12 @@ def kapitel_mehrere(i):
     i.tabelle(["Wann", "Was passiert"], [
         ["Programmstart", "holt Angebote und Stammdaten der Kollegen (ohne Fenster; Fehler nur in der Statuszeile)"],
         ["Nach einer Eingabe (von selbst)", "ruht die Eingabe etwa 15 Sekunden, legt das Programm die Änderungen "
-                                           "gleich in den Ordner (nur die geänderten Monate)"],
+                                           "gleich in den Ordner (nur die geänderten Monate). Seit 0.9.691 zählen "
+                                           "nur Änderungen, die in den Ordner gehören (Angebote, gemeinsame "
+                                           "Stammdaten und Einstellungen), nicht Ansicht, Merker oder "
+                                           "Zwischenspeicher; die gemeinsamen Stammdaten liest das Programm dabei "
+                                           "nur neu, wenn sie sich geändert haben. Vorher hing das Fenster bei "
+                                           "großen Stammdaten dabei immer wieder 2 bis 4 Sekunden"],
         ["Alle 30 Sekunden (von selbst)", "<b>Lebenszeichen</b>: eine kleine Datei <i>online.json</i> im eigenen "
                                           "Ordner sagt den Kollegen, dass das Programm läuft und welche Angebote "
                                           "gerade offen sind; die der Kollegen werden gelesen"],

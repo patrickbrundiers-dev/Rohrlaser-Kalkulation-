@@ -430,13 +430,79 @@ def koerper_vorbereiten(m, vorgaben=None):
                                                            wand=_z(m.get("wandstaerke"))))["laenge"], 1))
         return True
     m["_knick_schenkel"] = teile
-    v = vorgaben or {}
+    v = dict(vorgaben or {})
+    fs = step_freistich(teile)
+    if fs and not _z(v.get("freistich")):     # Freistich wie in der STEP (Supportpaket 10.12.2026)
+        v["freistich"] = fs
     try:
-        erstellen(teile, kette(teile, range(len(teile))), v.get("freistich"), v.get("z"), v.get("k"), ziel=m)
+        k = kette(teile, range(len(teile)))
+        erstellen(teile, k, v.get("freistich"), v.get("z"), v.get("k"), ziel=m)
     except ValueError as f:
         m["_knick_fehler"] = str(f)
         return False
+    form = step_v_form(teile, k, m["_knickrahmen"], m)
+    if form:                    # V genau wie in der STEP (Patrick 10.12.2026)
+        blk = dict(m["_knickrahmen"], **form)
+        try:
+            r = kn.rahmen(blk, _profil(m))
+        except ValueError:
+            return True
+        m["_knickrahmen"], m["_knick_laenge"] = blk, round(r["laenge"], 1)
     return True
+
+
+def _profil(m):
+    return dict(form=m.get("profilform"), a=_z(m.get("abm_a")), b=_z(m.get("abm_b")) or _z(m.get("abm_a")),
+                wand=_z(m.get("wandstaerke")))
+
+
+def step_v_form(teile, k, block, m):
+    """V-Ausschnitte genau wie in der STEP (Supportpaket 10.12.2026, Türrahmen CI170114, Patrick: „V genau wie in der
+    STEP“): Aus den beiden V-Hälften an jeder Ecke (v_step der Stücke: Umriss über Abstand d von der gedachten
+    Außenecke) wird der Umriss auf dem gestreckten Rohr. Die Stegwand ist mit Innenradius ri gebogen; mit dem
+    Ausgleich v für ri liegt ein Punkt im Abstand d vom Knick bei dx = ±(d − (v − z)/2) (so liegen auch die übrigen
+    Konturen der Schenkel, eingaben). Am Umfang: Innenwandmitte = Mitte gegenüber der Stegwand (ds = b + h).
+    Ergebnis dict(ri, v_form) oder None (eine Ecke ohne Hälften, kein Biegeradius gemessen)."""
+    halb = {}
+    ris = []
+    for t in k["teile"]:
+        for x in teile[t["i"]].get("v_step") or ():
+            if isinstance(x, dict) and x.get("umriss") and x.get("u_innen") is not None:
+                halb[(t["i"], x.get("ende"))] = x
+                if _z(x.get("ri")) > 0:
+                    ris.append(_z(x["ri"]))
+    n = len(k["teile"]) - 1
+    if not ris or n < 1:
+        return None
+    ri = max(set(ris), key=ris.count)
+    b, h, s = kn.querschnitt(_profil(m), block.get("steg"))
+    c, umfang = b + h, 2 * (b + h)
+    betas = block["beta"] if isinstance(block.get("beta"), list) else [block.get("beta") or 90.0] * n
+    kf, zug = _z(block.get("k")) or kn.K_FAKTOR, _z(block.get("z"))
+
+    def zug_halb(x, vorz, netto):
+        pts = []
+        for u, d in x["umriss"]:
+            du = (float(u) - float(x["u_innen"]) + umfang / 2) % umfang - umfang / 2
+            pts.append([round(vorz * (float(d) - netto / 2), 3), round(c + du, 3)])
+        return pts if pts[0][1] <= pts[-1][1] else pts[::-1]
+    out = []
+    for j in range(n):
+        p, q = k["teile"][j], k["teile"][j + 1]
+        vor = halb.get((p["i"], "A" if p["umgekehrt"] else "B"))
+        nach = halb.get((q["i"], "B" if q["umgekehrt"] else "A"))
+        if not vor or not nach:
+            return None
+        netto = kn.ausgleich(betas[j], s, kf, None, ri) - zug
+        out.append(zug_halb(vor, -1, netto) + zug_halb(nach, 1, netto)[::-1])
+    return dict(ri=ri, v_form=out)
+
+
+def step_freistich(teile):
+    """Freistich-Ø der V-Ausschnitte laut STEP (Rohrstücke eines Knickrahmens aus einem Körper, Spalte v_step der
+    Stücke, step_knickrahmen._ecken_v); 0 = keiner gemessen."""
+    werte = [_z(x.get("freistich")) for t in teile for x in (t.get("v_step") or ()) if isinstance(x, dict)]
+    return max(werte) if werte else 0.0
 
 
 def _quelle(messwerte, m):

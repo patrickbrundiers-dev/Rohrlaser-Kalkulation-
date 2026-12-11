@@ -306,6 +306,8 @@ def _knick_schenkel(t):
     out = []
     for x in t.knick_schenkel:
         d = {k: v for k, v in zip(SPALTEN, _zeile(x, "", "", "")) if k not in OHNE_ALTERNATIVE + ("knick_schenkel",)}
+        if getattr(x, "v_step", None):      # V-Hälften der STEP an den Ecken (step_knickrahmen._ecken_v)
+            d["v_step"] = x.v_step
         if x.ende_a_global and x.achse_global and x.x_global:
             d["lage"] = [round(v, 6) for v in (*x.ende_a_global, *x.achse_global, *x.x_global)]
         out.append(d)

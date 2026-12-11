@@ -60,6 +60,7 @@ import os
 import shutil
 import socket
 import sqlite3
+import time
 import uuid
 from pathlib import Path
 
@@ -1106,11 +1107,23 @@ def schreiben(db, uebernehmen=False, offen=None, voll=False):
     except OSError:
         pass                        # beim nächsten Schreiben wieder
     uhr_merken(db, w.uhr_messen(k))     # Uhr des gemeinsamen Ordners: falsch gehende PC-Uhr herausrechnen
-    with con:
-        lokal = lokale_zeilen(con)
-        erfassen(con, jetzt(k, uhr_versatz(db)), lokal)
-        _verlauf_erfassen(con, k, lokal, uhr_versatz(db))
-        stand_basis = basis(con)
+    # Alle geteilten Stammdaten lesen und vergleichen kostet bei großen Stammdaten Sekunden (Supportpaket 10.12.2026).
+    # Hat sich über diese Verbindung keine Zeile der geteilten Tabellen (samt teilen_basis) und keine geteilte
+    # Einstellung geändert, gilt das Ergebnis des letzten Schreibens weiter.
+    merk = getattr(db, "_teilen_lokal_merk", None)
+    zeichen = _stamm_zeichen(db)
+    if (merk and zeichen is not None and merk[0] == zeichen and merk[1] == k and not uebernehmen
+            and time.monotonic() - merk[4] < STAMM_MERK_S):
+        lokal, stand_basis = merk[2], merk[3]
+    else:
+        with con:
+            lokal = lokale_zeilen(con)
+            erfassen(con, jetzt(k, uhr_versatz(db)), lokal)
+            _verlauf_erfassen(con, k, lokal, uhr_versatz(db))
+            stand_basis = basis(con)
+        zeichen = _stamm_zeichen(db)
+        if zeichen is not None:
+            db._teilen_lokal_merk = (zeichen, k, lokal, stand_basis, time.monotonic())
     spiegel = _cache(db) / ordner_name(k)
     spiegel.mkdir(parents=True, exist_ok=True)
     haupt = spiegel / HAUPT
@@ -1250,6 +1263,43 @@ def schreiben(db, uebernehmen=False, offen=None, voll=False):
         con.executemany(f"DELETE FROM {GEAENDERT} WHERE angebot_id=?", [(i,) for i in geaendert])
     db.einstellung_setzen("teilen_geschrieben", info["stand"])
     return len(eigene)
+
+
+STAMM_MERK_S = 30 * 60      # spätestens so oft alle geteilten Stammdaten neu lesen (Schreiben an der Hülle vorbei)
+
+
+def _stamm_zeichen(db):
+    """Änderungszähler der geteilten Stammdatentabellen und teilen_basis über diese Verbindung samt den geteilten
+    Einstellungen (für schreiben: lokale_zeilen nur neu, wenn sich davon etwas geändert hat); None ohne Zähler."""
+    con = db.con
+    zaehlen = getattr(con, "aenderungen_in", None)
+    if zaehlen is None:
+        return None
+    namen = tuple(EINSTELLUNGEN_GETEILT)
+    einst = con.execute(f"SELECT name, wert FROM einstellungen WHERE name IN ({','.join('?' * len(namen))}) "
+                        "ORDER BY name", namen).fetchall()
+    return (zaehlen([t.name for t in GETEILT] + ["teilen_basis"]), hash(tuple((str(a_), str(b_)) for a_, b_ in einst)),
+            id(con))
+
+
+def lokal_stand(db):
+    """Stand der Daten, die schreiben() in den gemeinsamen Ordner legt: geänderte Zeilen der geteilten Stammdaten und
+    der Angebote (über diese Verbindung), geteilte Einstellungen samt Vorgängen, als geändert gemerkte Angebote. Anders
+    als con.total_changes bleibt er bei Merkern, Zwischenspeichern, Fensterlagen und anderen nur lokalen Einstellungen
+    gleich (Supportpaket 10.12.2026: jeder solche Schreibzugriff löste im Takt ein Ablegen aus, das Hauptfenster stand
+    dabei 2 bis 4 s, über den Tag 114-mal)."""
+    con = db.con
+    zaehlen = getattr(con, "aenderungen_in", None)
+    if zaehlen is None:
+        return ("alle", con.total_changes)
+    ohne = {"teilen_basis", PROTOKOLL, HERKUNFT, GEAENDERT}
+    tabellen = [t.name for t in GETEILT] + [t for t in getattr(db, "ANGEBOTS_TABELLEN", ()) if t not in ohne]
+    namen = tuple(EINSTELLUNGEN_GETEILT) + (VORGAENGE, ERLEDIGT, "benutzer_name", "benutzer_email",
+                                            "benutzer_telefon", "letzte_angebotsnummer", "lizenz_info")
+    einst = con.execute(f"SELECT name, wert FROM einstellungen WHERE name IN ({','.join('?' * len(namen))}) "
+                        "ORDER BY name", namen).fetchall()
+    n = con.execute(f"SELECT COUNT(*) FROM {GEAENDERT}").fetchone()[0]
+    return (zaehlen(tabellen), hash(tuple((str(a_), str(b_)) for a_, b_ in einst)), n)
 
 
 GESCHRIEBEN = "geschrieben.json"     # im lokalen Spiegel: Fingerabdruck und Zeit des letzten Ablegens (Paket F3)

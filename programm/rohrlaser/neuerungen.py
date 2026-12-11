@@ -21,6 +21,22 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.691", "<b>Supportpaket 10.12.</b> (Laserteile Annahmestation): Rahmenrohre, die im CAD als voller Stab "
+                "ohne Innenraum gezeichnet sind (QR 50 × 50 mit Rohr-Ecken r 3 und Gehrungen), kamen als "
+                "Vierkantstahl ohne Konturen; nach dem Umstellen auf Quadratrohr fehlten die Gehrungen. Jetzt misst "
+                "der Import solche Stäbe als Quadrat- bzw. Rechteckrohr mit den Enden wie in der STEP. Die Wand steht "
+                "nicht im Modell: Sie wird angenommen, die Zeile ist gelb, vorgeschlagen wird das Profil der "
+                "Stammdaten mit gleicher Außenabmessung. Vierkantstahl bleibt in der Spalte Art wählbar "
+                "[[bleche]]. <b>Knickrahmen aus der STEP</b> (Türrahmen CI170114): Jedes V wurde doppelt "
+                "geschnitten (halbe V der STEP als Sonderkontur plus V des Rahmens) und lag bis 8 mm verschoben, "
+                "weil die Schenkel ohne den gebogenen Steg an der Ecke gerechnet wurden. Jetzt ein V je Knick in "
+                "der Form genau wie in der STEP (Spitze, Spalt, Freistich), Knicke mit dem Biegeradius der "
+                "Stegwand, Schenkel = Außenmaße [[knickrahmen_koerper]]. <b>Kurze Hänger alle paar Sekunden</b> "
+                "(Tempo-Protokoll 10.12.: 114 Hänger, bis 4,4 s): Der Abgleich mit dem gemeinsamen Ordner legte "
+                "nach jedem Schreibzugriff ab, auch nach Ansicht und Merkern, und las dabei alle gemeinsamen "
+                "Stammdaten neu. Jetzt nur bei Änderungen, die in den Ordner gehören; die Stammdaten liest er nur "
+                "neu, wenn sie sich geändert haben [[gemeinsamer_ordner]]",
+     "STEP-Import: Rohr als Vollkörper wird Quadratrohr; Knickrahmen ohne doppelte V; Abgleich ohne Hänger"],
     ["0.9.690", "<b>Neues Angebot schneller, wenn viele gleichzeitig anlegen</b> (C-2026-008): Für die nächste "
                 "Angebotsnummer sucht die Datenbank die höchste vergebene Nummer selbst, statt alle Nummern ins "
                 "Programm zu laden, und das Programm sucht sie nur noch einmal statt zweimal. Bei 25 gleichzeitigen "

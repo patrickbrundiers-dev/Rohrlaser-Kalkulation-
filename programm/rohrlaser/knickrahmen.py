@@ -27,6 +27,10 @@ erfundene Vorgabewerte):
                         Wandmitte bei Außenradius R; Korrektur < 0 verschiebt die Ebene nach innen); der Ausgleich
                         rechnet mit Innenradius R − s
   Radius asymmetrisch   wie symmetrisch, eine Flanke gerade (quer zur Achse), die andere um β geneigt (β < 90°)
+V wie in der STEP (Supportpaket 10.12.2026, Knickrahmen aus einem Körper): Block-Felder ri = Innenradius der
+gebogenen Stegwand (Ausgleich mit ri statt 0) und v_form = je Knick der abgewickelte Umriss des V aus der STEP
+([[dx, ds]] wie v_umriss); die V-Zeile trägt ihn als umriss_step und wird genau so geschnitten (Spitze, Spalt und
+Freistich wie gezeichnet).
 Verankerung (Breite × Höhe): Nase an der linken Flanke (in den Ausschnitt), Aussparung gleicher Größe an der rechten;
 nach dem Knicken greift die Nase in die Aussparung. Die Schnittlänge ist dann der Umfang des Umrisses."""
 import math
@@ -103,6 +107,8 @@ def schliessung_text(e):
     elif art in (RADIUS_SYM, RADIUS_ASYM):
         t = f", {art} R {zahl(_z(e.get('radius')), 2)}" + (
             f" Korrektur {zahl(_z(e.get('korrektur')), 2)}" if _z(e.get("korrektur")) else "")
+    if step_form(e):
+        t += ", Form wie STEP"
     if _z((e or {}).get("anker_b")) > 0:
         t += f", Verankerung {zahl(_z(e.get('anker_b')), 2)} × {zahl(_z(e.get('anker_h')), 2)}"
     return t
@@ -216,10 +222,27 @@ def _sonder(e):
     return (e or {}).get("schliessung") not in (None, "", SPITZ) or _z((e or {}).get("anker_b")) > 0
 
 
-def v_masse(b, h, s, beta, freistich=0.0, sl=None):
-    """dict(w = Breite an der Innenwand, laenge = Schnittlänge, huelle, tiefe = Tiefe des V (h − s))."""
+def _form_masse(um, t):
+    """Maße eines V mit festem Umriss (umriss_step): Breite, Umfang als Schnittlänge, Hüllmaß, Mitte."""
+    xs, ys = [float(p[0]) for p in um], [float(p[1]) for p in um]
+    lg = sum(math.dist(um[i], um[(i + 1) % len(um)]) for i in range(len(um)))
+    w = max(xs) - min(xs)
+    return dict(w=w, laenge=lg, huelle=max(w, max(ys) - min(ys)), tiefe=t, mitte=(max(xs) + min(xs)) / 2)
+
+
+def step_form(e):
+    """Umriss des V aus der STEP (Zeile oder Knick mit umriss_step) oder None."""
+    um = (e or {}).get("umriss_step")
+    return um if isinstance(um, list) and len(um) >= 3 else None
+
+
+def v_masse(b, h, s, beta, freistich=0.0, sl=None, umriss=None):
+    """dict(w = Breite an der Innenwand, laenge = Schnittlänge, huelle, tiefe = Tiefe des V (h − s)); umriss = fester
+    Umriss aus der STEP (step_form)."""
     beta = _beta(beta)
     t = h - s
+    if umriss:
+        return _form_masse(umriss, t)
     halb = math.radians(beta / 2)
     w = 2 * t * math.tan(halb)
     d = max(0.0, _z(freistich))
@@ -272,6 +295,8 @@ def zeile_ergaenzen(e, profil):
     """Konturzeile V-Ausschnitt mit Querschnitt (qs = [b, h, s]) und Umriss für das Profil; ValueError ohne passendes
     Profil."""
     b, h, s = querschnitt(profil, e.get("seite"))
+    if step_form(e):
+        return dict(e, qs=[b, h, s], umriss=[[round(float(x), 2), round(float(y), 2)] for x, y in step_form(e)])
     sl = schliessung(e) if _sonder(e) else None
     return dict(e, qs=[b, h, s], umriss=v_umriss(b, h, s, e.get("beta"), e.get("freistich"), sl=sl))
 
@@ -281,15 +306,16 @@ def kontur(e):
     qs = e.get("qs")
     if not qs or len(qs) != 3:
         raise ValueError("V-Ausschnitt: nur bei Quadrat- und Rechteckrohr.")
-    m = v_masse(*map(float, qs), e.get("beta"), e.get("freistich"), sl=schliessung(e) if _sonder(e) else None)
+    m = v_masse(*map(float, qs), e.get("beta"), e.get("freistich"), sl=schliessung(e) if _sonder(e) else None,
+                umriss=step_form(e))
     return m["laenge"], m["huelle"]
 
 
-def ausgleich(beta, s, k=K_FAKTOR, sl=None):
+def ausgleich(beta, s, k=K_FAKTOR, sl=None, ri=0.0):
     """Ausgleichswert v je Knick [mm] (Abzug von den Außenmaßen, DIN 6935, Innenradius 0; mit Schließung Radius
-    Innenradius R − s)."""
+    Innenradius R − s; ri = Innenradius der Stegwand aus der STEP)."""
     from .blech import ausgleich as v
-    ri = max(0.0, sl["radius"] - s) if sl and sl["art"] in (RADIUS_SYM, RADIUS_ASYM) else 0.0
+    ri = max(0.0, sl["radius"] - s) if sl and sl["art"] in (RADIUS_SYM, RADIUS_ASYM) else max(0.0, _z(ri))
     return v(_beta(beta), ri, s, k)
 
 
@@ -322,15 +348,18 @@ def rahmen(k, profil):
     if sl["art"] != SPITZ:
         fs = 0.0                # Freistich (Öse) nur bei spitzem Scheitel
     knicke, pos, enden, stoss = [], 0.0, None, None
-    vs = [ausgleich(be, s, kf, sl) for be in betas]
+    ri = _z(k.get("ri"))
+    form = k.get("v_form") if isinstance(k.get("v_form"), list) and len(k["v_form"]) == n else None
+    vs = [ausgleich(be, s, kf, sl, ri) for be in betas]
     for i, (a_, be, v) in enumerate(zip(schenkel, betas, vs), start=1):
         netto = v - zug
         pos += a_
-        m = v_masse(b, h, s, be, fs, sl=sl if _sonder(k) else None)
+        um = step_form(dict(umriss_step=form[i - 1])) if form else None
+        m = v_masse(b, h, s, be, fs, sl=sl if _sonder(k) else None, umriss=um)
         x = round(pos - netto / 2, 2)
         mi = m.get("mitte", 0.0)
         knicke.append(dict(nr=i, x=x, beta=be, w=m["w"], laenge=m["laenge"], links=x + mi - m["w"] / 2,
-                           rechts=x + mi + m["w"] / 2))
+                           rechts=x + mi + m["w"] / 2, **({"umriss_step": um} if um else {})))
         pos -= netto
     laenge = pos + schenkel[-1]
     for i in range(1, n):       # Mitte des V muss im Rohr liegen, V dürfen sich nicht überschneiden
@@ -365,6 +394,8 @@ def konturen(r, k=None):
         if r.get("schraeg"):
             z["d3"] = True
         z.update(r.get("schliessung") or {})
+        if kn.get("umriss_step"):
+            z["umriss_step"] = kn["umriss_step"]
         out.append(z)
     return out
 

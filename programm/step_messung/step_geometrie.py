@@ -5396,6 +5396,16 @@ def _analysiere(solid, datei="", koerper=1, netz=False, flach_bis=FLACHSTAHL_BIS
         t.hinweise.append(f"Material außerhalb des Profils ({volumen / (t.flaeche * t.laenge) - 1:.0%} mehr als "
                           "Querschnitt × Länge, z. B. gekantete Laschen an den Enden): kein Profil, als Kantteil "
                           "prüfen")
+    if t.profilform in ("Vierkantstahl", "Flachstahl") and not rohr:
+        # Rohr als Vollkörper gezeichnet (Rohr-Ecken, nur ebene Enden; Supportpaket 10.12.2026): als Quadrat-/
+        # Rechteckrohr mit angenommener Wand messen, Vollmaterial bleibt als Auswahl (step_vollrohr)
+        try:
+            import step_vollrohr
+            v = step_vollrohr.messen(solid, t, datei, koerper, netz, _profil_messen)
+        except Exception:  # Umrechnung darf die Messung nie verhindern
+            v = None
+        if v is not None:
+            return v
     if t.profilform:
         t.bauteiltyp = "Profil"
         t._kantradien = bool(fl and fl["art"] == "gekantet" and fl.get("biegungen", 0) > 0)
@@ -7428,6 +7438,8 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         for n in ("einheit", "meldungen", "koerperart", "gueltig", "volumen", "oberflaeche", "n_flaechen",
                   "n_kanten", "huelle", "kennung", "bauteil", "pfad", "knoten", "struktur"):
             setattr(a, n, getattr(t, n))
+    if getattr(t, "_volumen_rohr", None):  # Rohr als Vollkörper gezeichnet (step_vollrohr): Volumen des Rohrs
+        t.volumen = t._volumen_rohr
     t._rohr = getattr(t, "_rahmen", None) is not None       # Hohlprofil mit Abwicklung (Anbauteile)
     return t
 

@@ -756,6 +756,9 @@ class VerbindungsPool:
 
 # ------------------------------------------------------------------------------------------------ Übergang
 _AENDERT = re.compile(r"^\s*(INSERT|UPDATE|DELETE|REPLACE)\b", re.I)
+# Zieltabelle einer Änderung (Zähler je Tabelle, aenderungen_in)
+_ZIEL = re.compile(r'^\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+'
+                   r'"?(?:\w+\.)?"?(\w+)"?', re.I)
 _SPERRT = re.compile(r"\bFOR\s+UPDATE\s*;?\s*$", re.I)      # SELECT … FOR UPDATE sperrt nur in einer Transaktion
 _STEUERUNG = re.compile(r"^\s*(BEGIN|COMMIT|END|ROLLBACK)(?:\s+(?:IMMEDIATE|DEFERRED|EXCLUSIVE|TRANSACTION))?\s*;?\s*$", re.I)
 
@@ -809,6 +812,7 @@ class KompatVerbindung:
         self._offen = False
         self._sicherungspunkt = False   # SAVEPOINT anweisung steht noch (siehe _sicher)
         self._aenderungen = 0
+        self._je_tabelle = {}           # geänderte Zeilen je Tabelle über diese Verbindung (aenderungen_in)
         # sofort=True wie sqlite3 mit isolation_level=None (Rohrlaser Auslastung): eine Änderung außerhalb einer mit
         # beginnen() geöffneten Transaktion gilt sofort; beginnen() … with … bestätigt am Ende.
         self._sofort = bool(sofort)
@@ -914,7 +918,16 @@ class KompatVerbindung:
                 return e
         if e.rowcount and e.rowcount > 0 and _AENDERT.match(sql):
             self._aenderungen += e.rowcount
+            m = _ZIEL.match(sql)
+            if m:
+                t = m.group(1).lower()
+                self._je_tabelle[t] = self._je_tabelle.get(t, 0) + e.rowcount
         return e
+
+    def aenderungen_in(self, tabellen):
+        """Summe der über diese Verbindung geänderten Zeilen in den Tabellen (direkte INSERT/UPDATE/DELETE, ohne
+        Trigger). Für den Abgleich: ändert sich nicht durch Schreiben in Merker- oder Zwischenspeichertabellen."""
+        return sum(self._je_tabelle.get(str(t).lower(), 0) for t in tabellen)
 
     def beginnen(self):
         """Transaktion ausdrücklich beginnen (statt execute("BEGIN")); SQLite mit Schreibsperre gleich am Anfang."""

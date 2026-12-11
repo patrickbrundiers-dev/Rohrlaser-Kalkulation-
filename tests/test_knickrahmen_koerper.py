@@ -13,6 +13,8 @@
   der unteren Seite mit 1 mm bzw. 0,02 mm Spalt (der kleine Spalt wurde als Blechnaht geschlossen): offener Rahmen mit
   fünf Schenkeln, gerade Enden am Stoß, vier V-Ausschnitte, Bohrung an der richtigen Stelle; Schlitz im Rohrende am
   Stoß bleibt auf dem gestreckten Rohr (gedreht und gespiegelt).
+- R11 V-Ausschnitt aus der STEP (Supportpaket 10.12.2026, CI170114): halbe V am Eckende nicht mehr als Sonderkontur
+  (gemerkt mit Freistich), Stücke bis zur Außenecke verlängert, Schenkel = Außenmaß auch bei gerundeter Ecke.
 
 Aufruf: python tests/test_knickrahmen_koerper.py   (Oberfläche ohne Bildschirm: QT_QPA_PLATFORM=offscreen)
 """
@@ -361,3 +363,59 @@ gespiegelt = kv._ende(dict(form="komplex", umriss=um), 90, 90, True, PROFIL45)["
 # Laufrichtung umgekehrt: Seiten wie _drehen (vorne bleibt, unten wird oben), in der Seite gespiegelt
 assert [p_ for p_ in gespiegelt if p_[1] == 35.0] == [[38.0, 35.0], [51.0, 35.0]], gespiegelt
 ok("R10 Schlitz im Rohrende am Stoß: Umriss gedreht und gespiegelt auf dem gestreckten Rohr")
+
+# ------------------------------------------------------------------ R11 V-Ausschnitt aus der STEP (Support 10.12.)
+# Türrahmen CI170114: Jedes Stück trug an der Ecke die halbe V (gefaltet gemessen) als Sonderkontur, die
+# Knickverbindung setzte das Formel-V noch dazu – doppelte Schnitte an falscher Stelle. Außerdem wurden die Schenkel
+# mit der Stücklänge statt mit dem Außenmaß gerechnet (Ecke außen gerundet), die V lagen dadurch verschoben.
+assert [round(x, 1) for x in mr[0]["_knickrahmen"]["schenkel"]] == [800.0, 600.0], mr[0]["_knickrahmen"]
+# Halbe V am Eckende (gefaltet gemessen, durch drei Wände) wie im CI170114: als v_step gemerkt, nicht mehr als Kontur
+from types import SimpleNamespace  # noqa: E402
+import step_knickrahmen  # noqa: E402
+halb = dict(art="Sonderkontur", durchgehend=True, waende=["oben", "innen", "unten"], z=20.0, schnittlaenge=212.0,
+            huellmass=175.0)
+bohr = dict(art="Sonderkontur", durchgehend=True, waende=["oben", "innen", "unten"], z=400.0, schnittlaenge=60.0,
+            huellmass=20.0)
+st = SimpleNamespace(_ecke=dict(A=True, B=False), laenge=1000.0, abm_a=45.0, abm_b=45.0, innen=300.0, schneidweg=600.0, konturen=3,
+                     innen_konturen=2, innen_liste=[(175.0, 212.0), (20.0, 60.0)],
+                     konturen_liste=[dict(art="Ende A", z=0.0), halb, bohr, dict(art="Ende B", z=1000.0)])
+assert step_knickrahmen._ecken_v(st, 45.0, 3.0) == [dict(ende="A", schnittlaenge=212.0, freistich=3.0)]
+assert st.konturen_liste == [dict(art="Ende A", z=0.0), bohr, dict(art="Ende B", z=1000.0)]
+assert (st.innen, st.schneidweg, st.konturen, st.innen_konturen, st.innen_liste) == (88.0, 388.0, 2, 1, [(20.0, 60.0)])
+assert kv.step_freistich([dict(v_step=st.v_step), dict(v_step=None)]) == 3.0 and not kv.step_freistich([{}])
+# Stück 1,17 mm vor der Außenecke (Steg gebogen): bis zum Außenmaß verlängert, Konturen mitgeschoben
+st = SimpleNamespace(_ecke=dict(A=True, B=True), laenge=997.66, abm_a=45.0, abm_b=45.0, ende_a_global=(0.0, 0.0, 0.0),
+                     achse_global=(1.0, 0.0, 0.0), konturen_liste=[dict(art="Ende A", z=0.0), dict(art="Bohrung", z=100.0),
+                                                                    dict(art="Ende B", z=997.66)])
+assert abs(step_knickrahmen._bis_zur_ecke(st, 1000.0) - 2.34) < 1e-9 and st.laenge == 1000.0
+assert [d["z"] for d in st.konturen_liste] == [0.0, 101.17, 1000.0] and abs(st.ende_a_global[0] + 1.17) < 1e-9
+ok("R11 V-Ausschnitt aus der STEP: halbe V nicht doppelt (v_step, Freistich), Schenkel = Außenmaß bis zur Ecke")
+
+# V genau wie in der STEP (Patrick 10.12.): Hälften abgewickelt, Stegwand innen r 2 gebogen. Halbe V als Umlauf um das
+# Rohr mit der Naht der Abwicklung mitten in der Innenwand (wie das 1000er-Stück des CI170114)
+umlauf = [[239.6, 44.4], [199.6, 44.4], [160.6, 5.4], [158.0, 5.4], [158.0, 2.8], [106.4, 2.8], [106.4, 5.4],
+          [103.8, 5.4], [64.6, 44.4]]
+hv = step_knickrahmen._v_halb_umriss(dict(umriss=umlauf), "A", 1000.0, 45.0)
+assert hv["umriss"][0][1] < 6 and hv["umriss"][-1][1] < 6 and abs(hv["u_innen"] - 44.6) < 1e-6, hv
+assert [p_ for p_ in hv["umriss"] if p_[1] == 44.4] == [[64.6, 44.4], [24.6, 44.4]], hv     # stetig über die Naht
+halbe = dict(umriss=[[69.3, 4.5], [72.8, 7.0], [110.0, 45.6], [150.0, 45.6], [190.7, 7.0], [194.3, 4.5]],
+             u_innen=130.0, ri=2.0)
+tk = [dict(v_step=[dict(halbe, ende="B")]), dict(v_step=[dict(halbe, ende="A")])]
+kk = dict(teile=[dict(i=0, umgekehrt=False), dict(i=1, umgekehrt=False)])
+blk = dict(schenkel=[800.0, 600.0], beta=90.0, steg="unten", k=0.5)
+fm = kv.step_v_form(tk, kk, blk, dict(profilform="Quadratrohr", abm_a=45, abm_b=45, wandstaerke=2))
+assert fm and fm["ri"] == 2.0 and len(fm["v_form"]) == 1, fm
+v2 = kn.ausgleich(90, 2, 0.5, None, 2.0)
+assert abs(v2 - (8 - math.pi / 2 * 3)) < 1e-9          # 2 · Außenradius − Bogen der Wandmitte
+(um2,) = fm["v_form"]
+assert abs(max(p_[0] for p_ in um2) - (45.6 - v2 / 2)) < 1e-3 and abs(min(p_[0] for p_ in um2) + 45.6 - v2 / 2) < 1e-3
+r2 = kn.rahmen(dict(blk, **fm), dict(form="Quadratrohr", a=45, b=45, wand=2))
+assert abs(r2["laenge"] - (1400 - v2)) < 1e-6 and r2["knicke"][0]["umriss_step"] == um2
+(vz,) = kn.konturen(r2)
+assert vz["umriss_step"] == um2 and kn.kontur(dict(vz, qs=[45, 45, 2]))[0] == kn._form_masse(um2, 43)["laenge"]
+assert kn.zeile_ergaenzen(vz, dict(form="Quadratrohr", a=45, b=45, wand=2))["umriss"][0] == [round(um2[0][0], 2),
+                                                                                             round(um2[0][1], 2)]
+assert "Form wie STEP" in kn.schliessung_text(vz)
+assert kv.step_v_form([dict(v_step=[dict(halbe, ende="B", ri=0.0)]), dict(v_step=[dict(halbe, ende="A", ri=0.0)])],
+                      kk, blk, dict(profilform="Quadratrohr", abm_a=45, abm_b=45, wandstaerke=2)) is None
+ok("R11 V genau wie in der STEP: Hälften abgewickelt (Stegwand innen r 2), Knick und Ausgleich mit dem Biegeradius")
