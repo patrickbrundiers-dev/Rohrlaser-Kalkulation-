@@ -328,7 +328,7 @@ class MeterpreisDialog(QDialog):
         summe = sum(g["kosten"] for g in gruppen)
         self.summe = QLabel(f"Material gesamt laut Schnittplan: {_z(summe)} €  ·  "
                             f"{_z(sum(g['meter'] for g in gruppen), 1)} m  ·  {_z(sum(g['kg'] for g in gruppen), 1)} kg")
-        self.summe.setStyleSheet(f"color: {GRAU};")
+        self.summe.setObjectName("nebentext")
         lay.addWidget(self.summe)
         self.summe.setVisible(False)        # steht oben in den Kacheln
         unten = QFormLayout()
@@ -344,7 +344,7 @@ class MeterpreisDialog(QDialog):
                       f"  ·  Händler-Mehrlänge {_z(rechnen.einstellung_wert(e, 'haendler_mehr_kurz'), 0)} mm bis "
                       f"{_z(rechnen.einstellung_wert(e, 'haendler_mehr_grenze'), 0)} mm Stangenlänge, darüber "
                       f"{_z(rechnen.einstellung_wert(e, 'haendler_mehr_lang'), 0)} mm" + (f" ({art})" if art else ""))
-        info.setStyleSheet(f"color: {GRAU};")
+        info.setObjectName("nebentext")
         info.setToolTip("Gilt für alle Angebote; änderbar unter Einstellungen")
         unten.addRow("", info)
         # Fußleiste (Phase 4): Handling und Hinweis links, Abbrechen und Übernehmen rechts in einer Zeile
