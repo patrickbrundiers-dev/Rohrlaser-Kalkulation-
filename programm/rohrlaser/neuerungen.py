@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.692", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
+                "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
+                "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "
+                "Rohrzug liefern damit dieselben Rohre. <b>Fehler behoben</b>: Rahmen-Assistent mit Rundrohr und "
+                "Gehrung legte die Gehrungen der Senkrechten quer zur Rahmenebene; jetzt liegt die lange Seite jeder "
+                "Gehrung außen an der Ecke [[rahmen_assistent]].",
+     "Rahmengenerator 2.0 Phase 1 (Rechenkern); Rahmen-Assistent: Rundrohr-Gehrung richtig ausgerichtet."],
     ["0.9.691", "<b>Supportpaket 10.12.</b> (Laserteile Annahmestation): Rahmenrohre, die im CAD als voller Stab "
                 "ohne Innenraum gezeichnet sind (QR 50 × 50 mit Rohr-Ecken r 3 und Gehrungen), kamen als "
                 "Vierkantstahl ohne Konturen; nach dem Umstellen auf Quadratrohr fehlten die Gehrungen. Jetzt misst "
