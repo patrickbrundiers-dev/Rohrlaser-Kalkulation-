@@ -98,4 +98,23 @@ for z in zb["schritte"]:
 h = rechnung(tab, zb)[1].get("personal_hinweise") or []
 assert any("Auspacken nicht zusätzlich" in x for x in h) and not any("doppelt bezahlt" in x and "abziehen" in x for x in h)
 ok("D5 Hinweis bei Materialbereitstellung neben Materialvorbereitung; kein Bediener-Hinweis für die Vorbereitung")
+
+# Abnahme C21: eine Änderung auf der Seite Zeiten bleibt im Angebot (Snapshot), die Stammdaten bleiben
+from rohrlaser.zeiten_seite import ZeitenSeite  # noqa: E402
+
+tab6 = copy.deepcopy(s.tabellen)
+tab6["material_verpackung"] = [dict(profil_id="RR 42,4x2,0", werkstoff_id="1.4301", oberflaeche="K240",
+                                    verpackung="Schutzfolie")]
+v6 = [z for z in rechnung(tab6)[1]["zeiten"] if z.get("vorbereitung")][0]
+assert v6["vorbereitung_regel"] == k240["regel"]
+zs = ZeitenSeite(s)
+zs.aendern(v6, 4, 120.0)                                   # 2 min je Stange statt 3
+zs.aendern(dict(v6), 3, 8.0)                              # 8 min je Bund statt 5
+r6 = next(x for x in db.angebot(a)["zeitbasis"]["vorbereitung"] if x["regel"] == k240["regel"])
+assert (r6["zeit_stange"], r6["ruestzeit"]) == (120.0, 8.0), r6
+v7 = [z for z in rechnung(tab6)[1]["zeiten"] if z.get("vorbereitung")][0]
+assert abs(v7["gesamt_min"] - (8 + 2 * n)) < EPS, v7["gesamt_min"]
+assert next(x for x in db.zeilen("materialvorbereitung") if x["regel"] == k240["regel"])["zeit_stange"] == 180
+ok(f"D6 Änderung auf der Seite Zeiten bleibt im Angebot: 8 min + {n} × 2 min = {v7['gesamt_min']:.0f} min; "
+   "Stammdaten unverändert")
 print("OK: Materialvorbereitung (Paket D)")

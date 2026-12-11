@@ -39,11 +39,16 @@ for pos, profil, laenge, stueck in ((10, "QR 40x40x3", 800, 40), (20, "RR 48,3x2
 s = fenster.angebot_oeffnen(a)
 assert s.optimieren()
 zb0 = copy.deepcopy(s.kopf["zeitbasis"])
-assert {"betriebsart", "mannlos_ab", "mannlos_satz", "mannlos_max_h"} <= set(zb0["maschine"])
+assert {"betriebsart", "mannlos_ab", "mannlos_satz", "mannlos_max_h", "mannlos_freigabe"} <= set(zb0["maschine"])
 assert {"betriebsart", "mannlos_max_h", "mannlos_freigabe"} <= {f.name for f in MASCHINEN.felder}
 
 
+FREIGABE = "Betriebsleitung 10.12.2026, Lader voll, Brandschutz geprüft"
+
+
 def rechnung(**maschine):
+    if maschine.get("betriebsart") == BETRIEB_MANNLOS:
+        maschine.setdefault("mannlos_freigabe", FREIGABE)      # Abnahme A6: ohne Eintrag nie mannlos
     zb = copy.deepcopy(zb0)
     zb["maschine"].update(maschine)
     return rechnen.kalkulation(dict(s.kopf, zeitbasis=zb), s.positionen, s.ergebnis, s.k, s.tabellen, s.einst)
@@ -60,9 +65,11 @@ ok(f"C1 ohne Betriebsart bitgleich ({basis['verkauf']:.2f} €)")
 
 for w in (dict(betriebsart=BETRIEB_BEDIENER, mannlos_ab=0, mannlos_satz=10),
           dict(betriebsart=BETRIEB_MANNLOS, mannlos_ab=None, satz_personal=47.5),
-          dict(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, satz_personal=None)):
+          dict(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, satz_personal=None),
+          dict(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, satz_personal=47.5, mannlos_freigabe=" ")):
     assert rechnung(**w)[1]["verkauf"] == basis["verkauf"], w
-ok("C2 Bediener erforderlich, Freigabe ohne gebundene Zeit und Satz von Hand ohne Personalanteil: wie mit Bediener")
+ok("C2 Bediener erforderlich, Freigabe ohne gebundene Zeit, Satz von Hand ohne Personalanteil und ohne eingetragene "
+   "Freigabe (Abnahme A6): wie mit Bediener")
 
 zeilen, frei = rechnung(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, satz_personal=47.5)
 aktiv = [z for z in zeilen if z and z.get("stueck")]
@@ -89,7 +96,7 @@ ok("C4 gebundene Anlaufzeit je Lauf, Grenze je Lauf, Mannloszeit nie über der f
 
 m = s.k.maschinen[s.kopf["maschine"]]
 vorher = dict(m)
-m.update(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, mannlos_satz=1.0)     # Stammdaten später geändert
+m.update(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, mannlos_satz=1.0, mannlos_freigabe=FREIGABE)   # später geändert
 assert rechnung()[1]["verkauf"] == basis["verkauf"], "Snapshot gilt, nicht die geänderte Maschine"
 m.clear()
 m.update(vorher)
@@ -110,7 +117,8 @@ mann = dict(rechnen.kostenarten(frei, s.einst)[i][::2] for i, (_, n, _) in enume
             if n == "mannlos")
 assert any("h Laser beim Bediener" in t for t in mann), mann
 zb_e = copy.deepcopy(zb0)
-zb_e["maschine"].update(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, satz_personal=47.5, helfer=1)
+zb_e["maschine"].update(betriebsart=BETRIEB_MANNLOS, mannlos_ab=0, satz_personal=47.5, helfer=1,
+                        mannlos_freigabe=FREIGABE)
 kz = dict(pdf.kennzahlen(dict(s.kopf, zeitbasis=zb_e), frei, s.einst))
 assert kz["Besetzung der Maschine"] == "1 Bediener + 1 Helfer · mannlos freigegeben", kz
 assert kz["Mannlose Laufzeit"] == rechnen.mannlos_text(frei)

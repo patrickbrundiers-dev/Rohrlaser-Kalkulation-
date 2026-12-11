@@ -257,6 +257,15 @@ class ZeitenSeite(QWidget):
             else:
                 zb["saetze"][z["satz_id"]] = wert
             text = f"Stundensatz {z['satz_id']} für dieses Angebot gespeichert."
+        elif z.get("vorbereitung_regel"):     # Paket D/E: Regel der Materialvorbereitung im Snapshot
+            for x in zb.get("vorbereitung") or ():
+                if x.get("regel") == z["vorbereitung_regel"]:
+                    if spalte == 3:
+                        x["ruestzeit"] = wert
+                    else:                       # eingegebene Zeit gilt je Stange (ohne Anteil je Meter)
+                        x.update(zeit_stange=wert, zeit_m=None)
+            text = (f"{z['vorbereitung_regel']}: {'Zeit je Verpackungseinheit' if spalte == 3 else 'Zeit je Stange'} "
+                    "für dieses Angebot gespeichert.")
         else:
             for x in zb["schritte"]:
                 if x.get("schritt") == z["schritt"]:

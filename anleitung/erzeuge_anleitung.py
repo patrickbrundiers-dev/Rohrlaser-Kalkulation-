@@ -12170,6 +12170,8 @@ def kapitel_ausgabe(i, seiten, ablage):
             "unbekannt, rechnet das Programm wie mit Bediener.",
             "Beispiel: 60 min Laserzeit, davon 2 min Nebenzeit, 11 min Anlaufzeit, Satz 114,11 €/h mit 47,50 €/h "
             "Personal: 47 min mannlos mit 66,61 €/h, also 37,21 € weniger Selbstkosten (vor Zuschlag und Gewinn).",
+            "Ohne Eintrag in <i>Mannlos: Freigabe (wer, Datum, Bedingungen)</i> rechnet das Programm auch bei "
+            "„mannlos freigegeben“ wie mit Bediener.",
             "Neue Angebote speichern Betriebsart und Werte mit dem Stundensatz; spätere Änderungen an der Maschine "
             "wirken nur auf neue Angebote. Der Preisaufbau zeigt die Kostenart <i>Mannlose Laufzeit</i> mit Stunden "
             "und Satz.")
@@ -17054,6 +17056,8 @@ def kapitel_material(i):
              "und Aluminium in Papier (3 min je Bund + 1,5 min je Stange). Bitte durch eigene Zeiten ersetzen.",
              "<b>Angebots-Check</b>: Steht zusätzlich ein Arbeitsschritt <i>Materialbereitstellung</i> im Angebot, "
              "weist der Check darauf hin, das Auspacken nicht doppelt zu rechnen.",
+             "Auf der Seite Zeiten lassen sich Rüstzeit (je Verpackungseinheit) und Zeit je Stange der Zeile für "
+             "dieses Angebot ändern (gelbe Felder); die Tabelle in den Einstellungen bleibt dabei unverändert.",
              "Ein Angebot rechnet mit den Regeln aus seiner gespeicherten Zeitbasis; spätere Änderungen an der "
              "Tabelle wirken erst nach <i>Stundensätze aus Einstellungen</i> (Seite Zeiten). Ältere Angebote ohne "
              "Regeln in der Zeitbasis rechnen wie bisher.")

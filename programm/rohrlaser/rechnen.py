@@ -4321,7 +4321,7 @@ VORBEREITUNG_FELDER = ("regel", "kategorie", "oberflaeche", "verpackung", "satz"
 # Besetzung der Maschine (Paket B): im Snapshot nur zur Anzeige und als Grundlage des mannlosen Betriebs, ohne Preis
 MASCHINE_PERSONAL = ("bediener", "helfer",
                      # Paket C: mannloser Betrieb im Snapshot (nur mit Betriebsart; ohne sie rechnet J3 wie bisher)
-                     "betriebsart", "mannlos_ab", "mannlos_satz", "mannlos_max_h")
+                     "betriebsart", "mannlos_ab", "mannlos_satz", "mannlos_max_h", "mannlos_freigabe")
 
 
 def zeitbasis_aus(maschinen_id, k, tabellen):
@@ -6227,6 +6227,7 @@ def materialvorbereitung(zb, kopf, positionen, stangen, k, tabellen):
         out.append(dict(schritt=name, satz_id=sid, satz=satz, art="Personal", parallel=True,
                         ruest_min=ruest_min * n_ve, ruest_einzeln=ruest_min, ruest_bezug="Verpackungseinheit",
                         n_ruest=n_ve, zeit_s=zeit_s, bezug="Stange", menge=x["n"], teil=teil, vorbereitung=True,
+                        regel=r["regel"],
                         quelle="Materialvorbereitung" + (" (Schätzwert)" if r.get("schaetzwert") == "ja" else "")
                         + f", {r.get('verpackung')}" + (f", {ve} Stangen je Bund" if ve else ", ein Bund"),
                         **({"personen": n_pers, "helfer": 0, "satz_person": satz_1, "satz_helfer_id": sid,
@@ -6345,6 +6346,7 @@ def arbeitszeiten(zeilen, positionen, summen, zb, satz, weitere, n_stangen):
         out[-1].update(ruest_einzeln=e["ruest_einzeln"], n_ruest=e["n_ruest"], ruest_bezug=e["ruest_bezug"])
         if e.get("vorbereitung"):    # Paket D: Materialvorbereitung (eigene Zeile je Material)
             out[-1]["vorbereitung"] = True
+            out[-1]["vorbereitung_regel"] = e.get("regel")     # Seite Zeiten: Ändern trifft die Regel im Snapshot
         if "personen" in e:         # Paket B: Besetzung mit mehreren Personen bzw. Helfern (sonst Zeile wie bisher)
             besetzt = (f"{e['personen']} × {zahl(e['satz_person'], 2)}"
                        + (f" + {e['helfer']} Helfer × {zahl(e['satz_helfer'], 2)}" if e["helfer"] else ""))

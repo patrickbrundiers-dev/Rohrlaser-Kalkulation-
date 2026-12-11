@@ -97,11 +97,14 @@ def mannlos_freigegeben(q, aktiv, satz, laeufe, einst):
     oder Maschine), aktiv = Kalkulationszeilen mit Stückzahl, satz = Stundensatz Laser schneiden.
     - Mannlos fähig sind nur Schneiden, Einstechen, Ecken und Verfahren (rechnen.bausteine); Nebenzeit, Messen und
       Entnahme bleiben gebunden; Zeilen ohne Bausteine (Schneidzeit von Hand) gelten ganz als gebunden.
+    - 'Mannlos: Freigabe (wer, Datum, Bedingungen)' muss eingetragen sein, sonst nie mannlos (Abnahme A6).
     - 'Mannlos: ab Laufzeit je Los' ist die gebundene Anlaufzeit je Lauf (leer = keine Freigabe gerechnet, 0 erlaubt).
     - 'Mannlos: höchstens unbeaufsichtigt je Lauf' begrenzt (leer = ohne Grenze).
     - Satz: 'Mannlos: Stundensatz', leer = Satz − Personalanteil (Snapshot 'satz_personal' bzw. Ermittlung); ohne
       bekannten Personalanteil None (konservativ: wie mit Bediener)."""
     from . import rechnen, stundensatz
+    if "mannlos_freigabe" in q and not str(q.get("mannlos_freigabe") or "").strip():
+        return None             # Abnahme A6: ohne eingetragene Freigabe (wer, Datum, Bedingungen) nie mannlos
     ab = q.get("mannlos_ab")
     if not isinstance(ab, (int, float)) or isinstance(ab, bool) or ab < 0:
         return None
