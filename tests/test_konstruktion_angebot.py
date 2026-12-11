@@ -20,6 +20,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from rohrlaser import konstruktion as ko, konstruktion_ausgabe as ka, konstruktion_vorlagen as kv  # noqa: E402
+from rohrlaser import schneidweg as sw  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
 from rohrlaser.neue_position import RAHMEN3D, TYPEN  # noqa: E402
@@ -147,5 +148,69 @@ assert seite.konstruktion_generator(dialog=gesteckt, satz_dialog=steck_ansehen) 
 assert db.satz_daten(a)["Gesteckt"]["konstruktion"]["stecken"] is True
 assert db.satz_daten(a)["Gesteckt"]["konstruktion"] and gesehen["verbindungen"] > 0, gesehen
 ok(f"Stöße stecken: Konstruktion merkt es, Satz in 3D legt {gesehen['verbindungen']} Steckverbindungen an")
+
+# ------------------------------------------------------------------ Phase 5: PX5 mit gespiegelter Ausführung
+rd = sorted((p for pid, p in seite.k.profile.items() if (p or {}).get("form") == "Rundrohr"
+             and 30 <= float(p.get("a") or 0) <= 50), key=lambda p: abs(float(p["a"]) - 40))
+RD = next(pid for pid, p in seite.k.profile.items() if p is rd[0])
+
+
+def px5(d):
+    d.profil.setCurrentText(RD)
+    d.vorlage_laden(8)
+    d.saetze.setValue(2)
+    d.name.setText("PX5 rechts")
+    d.gespiegelt.setChecked(True)
+    d._ok()
+    return d.result()
+
+
+assert seite.konstruktion_generator(dialog=px5) == "PX5 rechts"
+for satz in ("PX5 rechts", "PX5 rechts gespiegelt"):
+    pos = [p for p in db.positionen(a) if p.get("satz") == satz]
+    assert len(pos) == 4 and all(p["stueck"] == 2 for p in pos), (satz, pos)
+    assert sorted(p["laenge"] for p in pos)[-2:] == [760.0, 785.0], [p["laenge"] for p in pos]
+    loecher = [k for p in pos for k in sw.lesen(p["technik"]).get("konturen") or ()]
+    assert len(loecher) == 2 and all(k["d"] == 12.0 for k in loecher), loecher
+    assert db.satz_daten(a)[satz]["konstruktion"]
+ok("PX5: Satz rechts und gespiegelt links je 2 ×, Längen 785/760, je 2 Bohrungen Ø12, beide wieder bearbeitbar")
+
+# ------------------------------------------------------------------ Phase 5: Satz aus Bauteil aus Text übernehmen
+from rohrlaser.neue_position import TEXT_BAUTEIL  # noqa: E402
+
+
+def text_fenster(d):
+    d.erstellen("Rohrrahmen 1000 x 600 aus 40 x 40 x 3 mit 2 Querstreben und 2 Befestigungsplatten")
+    d._ok()
+    return d.result()
+
+
+assert seite.position_neu(TEXT_BAUTEIL, dialog=text_fenster) == TEXT_BAUTEIL
+satz_t = next(p["satz"] for p in reversed(db.positionen(a)) if p.get("satz"))
+alt_pos = [p for p in db.positionen(a) if p.get("satz") == satz_t]
+rohre_alt = sorted((p["bezeichnung"], p["laenge"], p["stueck"]) for p in alt_pos if p.get("profil_id"))
+platten = [p["id"] for p in alt_pos if not p.get("profil_id")]
+assert platten and len(rohre_alt) >= 2
+zeile = next(r for r, x in enumerate(seite.positionen) if x.get("satz") == satz_t)
+seite.pos_ansicht.clearSelection()
+seite.pos_ansicht.selectRow(zeile)
+seite._pos_menue_anpassen()
+assert seite.pos_aktionen["Konstruktion bearbeiten …"].isVisible()
+
+
+def unveraendert(d):
+    gesehen["rot"] = d.rechnung["status"]
+    gesehen["n"] = len(d.k["elemente"])
+    d._ok()
+    return d.result()
+
+
+assert seite.konstruktion_generator(satz=satz_t, dialog=unveraendert) == satz_t, gesehen
+jetzt = [p for p in db.positionen(a) if p.get("satz") == satz_t]
+assert sorted((p["bezeichnung"], p["laenge"], p["stueck"]) for p in jetzt if p.get("profil_id")) == rohre_alt
+assert [p["id"] for p in jetzt if not p.get("profil_id")] == platten          # Platten bleiben
+assert db.satz_daten(a)[satz_t]["konstruktion"]["elemente"]
+ok(f"Bauteil aus Text → Konstruktion bearbeiten: {gesehen['n']} Rohre genau übernommen (gleiche Längen und "
+   "Stückzahlen), Befestigungsplatten bleiben im Satz")
 db.schliessen()
 print("Rahmen- und Gestellgenerator im Angebot: alle Tests bestanden.")

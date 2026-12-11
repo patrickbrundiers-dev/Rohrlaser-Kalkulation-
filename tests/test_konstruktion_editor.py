@@ -11,6 +11,7 @@ Aufruf: python tests/test_konstruktion_editor.py
 """
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -22,7 +23,8 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialogButtonBox  # noqa: E402
 
 from rohrlaser import konstruktion as ko, konstruktion_pruefung as kp  # noqa: E402
-from rohrlaser.konstruktion_dialog import KonstruktionDialog  # noqa: E402
+from rohrlaser import konstruktion_vorlagen as kv  # noqa: E402
+from rohrlaser.konstruktion_dialog import VORLAGEN, KonstruktionDialog  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 
@@ -219,4 +221,71 @@ ok("OK: Ergebnis mit Konstruktion, Rohren, Werkstoff, Sätzen und Name")
 d2 = KonstruktionDialog(None, P, ["S235"], konstruktion=ko.text(e["konstruktion"]))
 assert d2.rechnung["erg"] == e["erg"]
 ok("Wieder öffnen: gleiche Rohre aus der gespeicherten Konstruktion")
+
+# ------------------------------------------------------------------ Phase 5
+
+P5 = dict(P, **{"RD 40x3": dict(form="Rundrohr", a=40.0, wand=3.0)})
+d5 = KonstruktionDialog(None, P5, ["S235"], profil_id="RD 40x3", werkstoff="S235")
+for i in range(len(VORLAGEN)):
+    d5.vorlage_laden(i)
+    assert d5.rechnung["status"] == kp.GRUEN, (VORLAGEN[i], d5.rechnung["befunde"])
+assert "Bohrungen 1 × Ø12" in d5.stueckliste.toPlainText(), d5.stueckliste.toPlainText()
+ok(f"Vorlagen: alle {len(VORLAGEN)} laden grün (Rundrohr), PX5 mit Bohrungen in der Stückliste")
+
+lang = {e: x["laenge"] for e, x in d5.rechnung["elemente"].items()}
+d5.spiegeln()
+assert {e: x["laenge"] for e, x in d5.rechnung["elemente"].items()} == lang and d5.rechnung["status"] == kp.GRUEN
+d5.rueckgaengig()
+assert d5.k == kv.demo_px5("RD 40x3", d=40.0) | {"werkstoff_id": "S235"}
+ok("Spiegeln: gleiche Längen, grün, ein Schritt Rückgängig")
+
+d5.waehlen({("e", "UN")})
+assert d5.bohrung_k.isEnabled()
+
+
+def bohren(bd):
+    bd.d.setValue(9.0)
+    bd.x.setValue(100.0)
+    bd.anzahl.setValue(3)
+    bd.teilung.setValue(200.0)
+    bd.richtung.setCurrentText("−Z")
+    return 1
+
+
+b = d5.bohrung_dialog(dialog=bohren)
+assert b == dict(d=9.0, x=100.0, ab="von", anzahl=3, abstand=200.0, richtung=[0.0, 0.0, -1.0], durch=False), b
+un = d5.rechnung["elemente"]["UN"]["eingaben"]["konturen"]
+assert [(c["d"], c["x"], c["anzahl"], c["abstand"]) for c in un] == [(9.0, 100.0, 3, 200.0)], un
+d5.waehlen({("e", "UN")})
+assert d5.bohrung_dialog(dialog=lambda bd: (bd.anzahl.setValue(0), 1)[1]) is not None
+assert not d5.rechnung["elemente"]["UN"]["eingaben"]["konturen"]
+ok("Bohrung …: Ø, Lage, Anzahl, Teilung, Richtung im Raum; Anzahl 0 entfernt sie wieder")
+
+d5.vorlage_laden(4)                         # Portal: Querträger in 4 Stücke
+d5.waehlen({("e", "QT")})
+vorher = len(d5.k["elemente"])
+d5.element_teilen_n(4)
+assert len(d5.k["elemente"]) == vorher + 3 and d5.rechnung["status"] != kp.ROT, d5.rechnung["befunde"]
+ok("Rohr in gleiche Stücke teilen: 4 Stücke, Gehrungen und T-Stöße bleiben gültig")
+d5.vorlage_laden(4)
+d5.waehlen({("e", "QT")})
+neu = d5.knoten_verteilen(3)
+assert len(neu) == 2 and len(d5.k["elemente"]) == vorher
+d5.waehlen({("k", neu[0])})
+unten = d5.knoten_neu()
+d5.knoten_setzen(unten, dict(x=d5.pkt[neu[0]][0], y=800.0, z=0.0))
+d5.waehlen({("k", neu[0]), ("k", unten)})
+d5.element_neu()                            # Rohr nach unten ab dem ersten Knoten: T-Stoß am Querträger
+d5.verbindungen_vorschlagen()
+assert d5.rechnung["erg"] is not None and d5.rechnung["status"] != kp.ROT, d5.rechnung["befunde"]
+assert any(v["knoten"] == neu[0] and v.get("durchlauf") == "QT" for v in d5.k["verbindungen"])
+ok("Knoten gleichmäßig verteilen: 2 Knoten auf dem Querträger, neues Rohr dort wird T-Stoß")
+
+pfad = Path(tempfile.mkdtemp()) / "stueckliste.pdf"
+d5.vorlage_laden(8)
+assert d5.pdf_speichern(str(pfad)) == str(pfad) and pfad.read_bytes()[:4] == b"%PDF" and pfad.stat().st_size > 5000
+d5.gespiegelt.setChecked(True)
+d5._ok()
+assert d5.ergebnis["gespiegelt"] is True
+ok("Stückliste als PDF (mit 3D-Bild) und „gespiegelt dazu“ im Ergebnis")
 print("Konstruktions-Editor: alle Tests bestanden.")

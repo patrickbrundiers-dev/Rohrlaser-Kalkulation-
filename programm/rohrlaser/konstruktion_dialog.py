@@ -30,7 +30,12 @@ FARBE = {kp.ROT: "#C62828", kp.GELB: "#B26A00", kp.GRUEN: "#2E7D32"}
 TEXT = {kp.ROT: "Rot: nicht übernehmbar", kp.GELB: "Gelb: übernehmbar, bitte Hinweise prüfen",
         kp.GRUEN: "Grün: gerechnet ohne Befund"}
 VORLAGEN = ("Rechteckrahmen 1200 × 800 (Gehrung)", "Trapezrahmen 1200/800 × 900 (Gehrung)",
-            "Untergestell 1200 × 800, vorne 900, hinten 1400")
+            "Untergestell 1200 × 800, vorne 900, hinten 1400", "A-Gestell 1200 × 1500 mit Querträger und Mittelsteg",
+            "Portalrahmen 2000 × 1800 mit Diagonalen", "Schräges Untergestell mit Diagonalstreben",
+            "Räumliches Gestell (Böcke, zwei Ebenen, Diagonale)", "Freies Fünfeck mit Strebe",
+            "Rahmen mit Überständen und Bohrungen (Beispiel PX5 725 × 700)")
+RICHTUNGEN = {"+X": (1.0, 0.0, 0.0), "−X": (-1.0, 0.0, 0.0), "+Y": (0.0, 1.0, 0.0), "−Y": (0.0, -1.0, 0.0),
+              "+Z": (0.0, 0.0, 1.0), "−Z": (0.0, 0.0, -1.0)}
 E_SPALTEN = ("Rohr", "von", "bis", "Name", "Gruppe", "Profil", "Drehung °", "Überstand von", "Überstand bis",
              "Länge")
 K_SPALTEN = ("Knoten", "X", "Y", "Z")
@@ -113,6 +118,10 @@ class KonstruktionDialog(QDialog):
         self.vor = self._knopf("Wiederholen", self.wiederholen, "Strg+Y")
         self.pruefen_k = self._knopf("Fugen prüfen", self.fugen_pruefen,
                                      "Alle Gehrungen und Stöße an den echten 3D-Rohren nachmessen")
+        self.spiegeln_k = self._knopf("Spiegeln", self.spiegeln, "Ganze Konstruktion links/rechts spiegeln (an der "
+                                                                 "Mitte quer zu X), Bohrungen mit")
+        self.bohrung_k = self._knopf("Bohrung …", self.bohrung_dialog, "Bohrung in das gewählte Rohr (Ø, Abstand vom "
+                                                                      "Rohrende, Richtung im Raum)")
         self._leiste.addStretch(1)
         self._leiste.addWidget(QLabel("Raster"))
         self.raster_feld = QDoubleSpinBox()
@@ -164,6 +173,10 @@ class KonstruktionDialog(QDialog):
         zeile2.addWidget(self.name, 2)
         zeile2.addWidget(QLabel("Sätze"))
         zeile2.addWidget(self.saetze)
+        self.gespiegelt = QCheckBox("gespiegelt dazu")
+        self.gespiegelt.setToolTip("Beim OK zusätzlich die gespiegelte Ausführung als eigenen Satz anlegen (gleiche "
+                                   "Anzahl Sätze), z. B. 2 × rechts und 2 × links")
+        zeile2.addWidget(self.gespiegelt)
         form.addRow("Name", zeile2)
         lay.addLayout(form)
         self.reiter = QTabWidget()
@@ -180,8 +193,16 @@ class KonstruktionDialog(QDialog):
         pl.addWidget(b)
         self.stueckliste = QPlainTextEdit()
         self.stueckliste.setReadOnly(True)
+        sl = QWidget()
+        sll = QVBoxLayout(sl)
+        sll.setContentsMargins(0, 0, 0, 0)
+        sll.addWidget(self.stueckliste)
+        self.pdf_k = QPushButton("Stückliste als PDF …")
+        self.pdf_k.setToolTip("Stückliste, Zuschnitt, Verbindungen und 3D-Bild als PDF (interne Dokumentation)")
+        self.pdf_k.clicked.connect(lambda _=False: self.pdf_speichern())
+        sll.addWidget(self.pdf_k)
         for t, w in (("Rohre", self.t_el), ("Knoten", self.t_kn), ("Parameter", par), ("Verbindungen", self.t_vb),
-                     ("Stückliste", self.stueckliste)):
+                     ("Stückliste", sl)):
             self.reiter.addTab(w, t)
         lay.addWidget(self.reiter, 1)
         self.ampel = QLabel()
@@ -431,6 +452,7 @@ class KonstruktionDialog(QDialog):
         es = [x for a, x in self.auswahl if a == "e"]
         self.e_neu.setEnabled(len(ks) in (1, 2) and not es)
         self.teilen.setEnabled(len(es) == 1)
+        self.bohrung_k.setEnabled(len(es) == 1)
         self.loeschen_k.setEnabled(bool(self.auswahl))
         self.status.setText(f"{len(self.k.get('knoten') or [])} Knoten · {len(self.k.get('elemente') or [])} Rohre"
                             + (f" · gewählt: {', '.join(sorted(x for _, x in self.auswahl))}" if self.auswahl else ""))
@@ -610,8 +632,11 @@ class KonstruktionDialog(QDialog):
             k["parameter"]["D"] = d
         elif nr == 1:
             k = kv.demo_trapez(pid)
-        else:
+        elif nr == 2:
             k = kv.demo_untergestell(pid, d=d)
+        else:
+            k = (kv.demo_a_gestell, kv.demo_portal, kv.demo_untergestell_schraeg, kv.demo_raeumlich, kv.demo_frei,
+                 kv.demo_px5)[nr - 3](pid, d=d)
         k["werkstoff_id"] = self.k.get("werkstoff_id")
         self.auswahl = set()
         self._schritt(k)
@@ -644,35 +669,181 @@ class KonstruktionDialog(QDialog):
         self._schritt(k)
         return eid
 
-    def element_teilen(self):
+    def element_teilen(self, n=2):
+        """Gewähltes Rohr in n gleiche Stücke teilen (neue Knoten auf der Achse). Überstand und Bohrungen ab Ende A
+        bleiben am ersten Stück, die ab Ende B am letzten; Verbindungen am alten Ende B und T-Stöße wandern mit.
+        Ergebnis: erster neuer Knoten oder None."""
         es = [x for a, x in self.auswahl if a == "e"]
-        if len(es) != 1:
+        n = int(n)
+        if len(es) != 1 or n < 2:
             return None
         k = copy.deepcopy(self.k)
         e = next(x for x in k["elemente"] if x["id"] == es[0])
         a, b = self.pkt.get(e["von"]), self.pkt.get(e["bis"])
         if a is None or b is None:
             return None
-        kid = neue_id("K", [q["id"] for q in k["knoten"]])
-        k["knoten"].append(dict(id=kid, **{c: round((a[i] + b[i]) / 2, 3) for i, c in enumerate("xyz")}))
-        neu = dict(copy.deepcopy(e), id=neue_id("E", [x["id"] for x in k["elemente"]]), von=kid)
-        neu.pop("ueberstand_von", None)
-        e.pop("ueberstand_bis", None)
-        bis, e["bis"] = e["bis"], kid
-        k["elemente"].insert(k["elemente"].index(e) + 1, neu)
+        bis = e["bis"]
+        bohr = e.pop("bohrungen", None) or []
+        stuecke, kids = [e], []
+        for j in range(1, n):
+            kid = neue_id("K", [q["id"] for q in k["knoten"]])
+            kids.append(kid)
+            k["knoten"].append(dict(id=kid, **{c: round(a[i] + (b[i] - a[i]) * j / n, 3) for i, c in enumerate("xyz")}))
+            neu = dict(copy.deepcopy(e), id=neue_id("E", [x["id"] for x in k["elemente"]]), von=kid, bis=bis)
+            for feld in ("ueberstand_von", "konturen"):
+                neu.pop(feld, None)
+            stuecke[-1]["bis"] = kid
+            stuecke[-1].pop("ueberstand_bis", None)
+            k["elemente"].insert(k["elemente"].index(stuecke[-1]) + 1, neu)
+            stuecke.append(neu)
+        for x in bohr:
+            ziel = stuecke[0] if x.get("ab", "von") == "von" else stuecke[-1]
+            ziel.setdefault("bohrungen", []).append(x)
+        letzte = stuecke[-1]
         for v in k["verbindungen"]:
-            if v.get("knoten") == bis:          # Verbindung am alten Ende B gehört jetzt zum zweiten Stück
+            if v.get("knoten") == bis:          # Verbindung am alten Ende B gehört jetzt zum letzten Stück
                 for feld in ("elemente", "anschluss"):
                     if feld in v:
-                        v[feld] = [neu["id"] if n == e["id"] else n for n in v[feld]]
+                        v[feld] = [letzte["id"] if x == e["id"] else x for x in v[feld]]
                 if v.get("durchlauf") == e["id"]:
-                    v["durchlauf"] = neu["id"]
+                    v["durchlauf"] = letzte["id"]
             elif v.get("durchlauf") == e["id"] and v.get("knoten") in self.pkt:
-                if kp._auf_strecke(self.pkt[v["knoten"]], a, b)[1] > 0.5:     # T-Stoß auf der zweiten Hälfte
-                    v["durchlauf"] = neu["id"]
-        self.auswahl = {("k", kid)}
+                t = kp._auf_strecke(self.pkt[v["knoten"]], a, b)[1]           # T-Stoß: Stück, auf dem er liegt
+                v["durchlauf"] = stuecke[min(n - 1, int(t * n))]["id"]
+        self.auswahl = {("k", kids[0])}
         self._schritt(k)
-        return kid
+        return kids[0]
+
+    def element_teilen_n(self, n=None):
+        """Menü „Rohr in gleiche Stücke teilen …“: Anzahl abfragen (n für Tests)."""
+        if n is None:
+            from PySide6.QtWidgets import QInputDialog
+            n, ok = QInputDialog.getInt(self, "Rohr teilen", "In wie viele gleiche Stücke?", 3, 2, 50)
+            if not ok:
+                return None
+        return self.element_teilen(n)
+
+    def knoten_verteilen(self, n=None):
+        """n − 1 Knoten gleichmäßig auf die Achse des gewählten Rohrs setzen, ohne es zu teilen (Anschlusspunkte für
+        Streben in gleichen Abständen; ein dort endendes Rohr wird T-Stoß). Ergebnis: neue Knoten oder None."""
+        es = [x for a, x in self.auswahl if a == "e"]
+        if len(es) != 1:
+            return None
+        if n is None:
+            from PySide6.QtWidgets import QInputDialog
+            n, ok = QInputDialog.getInt(self, "Knoten verteilen", "In wie viele gleiche Abstände?", 4, 2, 50)
+            if not ok:
+                return None
+        e = next(x for x in self.k["elemente"] if x["id"] == es[0])
+        a, b = self.pkt.get(e["von"]), self.pkt.get(e["bis"])
+        if a is None or b is None or int(n) < 2:
+            return None
+        k = copy.deepcopy(self.k)
+        neu = []
+        for j in range(1, int(n)):
+            kid = neue_id("K", [q["id"] for q in k["knoten"]])
+            k["knoten"].append(dict(id=kid, **{c: round(a[i] + (b[i] - a[i]) * j / int(n), 3)
+                                               for i, c in enumerate("xyz")}))
+            neu.append(kid)
+        self.auswahl = {("k", x) for x in neu}
+        self._schritt(k)
+        return neu
+
+    def spiegeln(self):
+        """Ganze Konstruktion spiegeln (konstruktion.spiegeln, ein Rückgängig-Schritt)."""
+        k, hinweise = ko.spiegeln(self.k)
+        self._schritt(k)
+        self.meldung("Gespiegelt." + "".join(f" {h}" for h in hinweise))
+
+    def bohrung_setzen(self, eid, bohrungen):
+        """Bohrungen des Elements eid ersetzen (Liste wie im Datenmodell; leer = keine)."""
+        k = copy.deepcopy(self.k)
+        e = next((x for x in k["elemente"] if x["id"] == eid), None)
+        if e is None:
+            return
+        if bohrungen:
+            e["bohrungen"] = [dict(b) for b in bohrungen]
+        else:
+            e.pop("bohrungen", None)
+        self._schritt(k)
+
+    def bohrung_dialog(self, dialog=None):
+        """Fenster Bohrung für das gewählte Rohr: Ø, Abstand ab Ende (von/bis), Anzahl, Teilung, Richtung im Raum,
+        durch beide Wände. dialog(d) bedient es (Tests). Eine vorhandene erste Bohrung ist vorbelegt."""
+        es = [x for a, x in self.auswahl if a == "e"]
+        if len(es) != 1:
+            self.meldung("Bohrung: bitte genau ein Rohr wählen.")
+            return None
+        e = next(x for x in self.k["elemente"] if x["id"] == es[0])
+        alt = (e.get("bohrungen") or [{}])[0]
+        d = QDialog(self)
+        d.setWindowTitle(f"Bohrung in {e.get('name') or e['id']}")
+        f = QFormLayout(d)
+
+        def zahl(w, lo, hi, suffix=" mm"):
+            x = QDoubleSpinBox()
+            x.setRange(lo, hi)
+            x.setDecimals(1)
+            x.setSuffix(suffix)
+            x.setValue(w)
+            return x
+        d.d = zahl(float(alt.get("d") or 9.0), 0.5, 500.0)
+        d.x = zahl(float(alt.get("x") or 20.0), 0.0, 50000.0)
+        d.ab = QComboBox()
+        d.ab.addItems([f"ab Anfang ({e['von']})", f"ab Ende ({e['bis']})"])
+        d.ab.setCurrentIndex(1 if alt.get("ab") == "bis" else 0)
+        d.anzahl = RechenSpinGanz()
+        d.anzahl.setRange(0, 999)
+        d.anzahl.setValue(int(alt.get("anzahl") or 1) if alt else 1)
+        d.teilung = zahl(float(alt.get("abstand") or 0.0), 0.0, 50000.0)
+        d.richtung = QComboBox()
+        d.richtung.addItems(list(RICHTUNGEN))
+        alt_r = tuple(float(c) for c in alt.get("richtung") or (0.0, 0.0, 1.0))
+        d.richtung.setCurrentText(next((n for n, v in RICHTUNGEN.items() if v == alt_r), "+Z"))
+        d.durch = QCheckBox("durch beide Wände")
+        d.durch.setChecked(bool(alt.get("durch")))
+        f.addRow("Ø", d.d)
+        f.addRow("Lage", d.x)
+        f.addRow("gemessen", d.ab)
+        f.addRow("Anzahl (0 = keine)", d.anzahl)
+        f.addRow("Teilung", d.teilung)
+        f.addRow("Bohrachse zeigt nach", d.richtung)
+        f.addRow("", d.durch)
+        kn = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        kn.accepted.connect(d.accept)
+        kn.rejected.connect(d.reject)
+        f.addRow(kn)
+        if (dialog(d) if dialog else d.exec()) != QDialog.Accepted:
+            return None
+        b = dict(d=d.d.value(), x=d.x.value(), ab="bis" if d.ab.currentIndex() else "von", anzahl=d.anzahl.value(),
+                 abstand=d.teilung.value(), richtung=list(RICHTUNGEN[d.richtung.currentText()]),
+                 durch=d.durch.isChecked())
+        self.bohrung_setzen(e["id"], [b] if b["anzahl"] else [])
+        return b
+
+    def pdf_speichern(self, pfad=None):
+        """Stückliste als PDF (konstruktion_ausgabe.pdf) mit Bild der 3D-Ansicht; pfad für Tests, sonst Dateiauswahl.
+        Ergebnis: Pfad oder None."""
+        from pathlib import Path
+
+        from . import konstruktion_ausgabe
+        r = self.rechnung
+        if not r or r["erg"] is None:
+            self.meldung("Stückliste als PDF: Konstruktion ist rot.")
+            return None
+        if pfad is None:
+            from PySide6.QtWidgets import QFileDialog
+            pfad, _ = QFileDialog.getSaveFileName(self, "Stückliste als PDF", f"{self.satz_name()} Stückliste.pdf",
+                                                  "PDF (*.pdf)")
+            if not pfad:
+                return None
+        import tempfile
+        bild = Path(tempfile.mkdtemp()) / "ansicht.png"
+        self.ansicht.ansicht.grab().save(str(bild))
+        konstruktion_ausgabe.pdf(pfad, self.k, r["erg"], r["elemente"], self.saetze.value(), name=self.satz_name(),
+                                 bild=str(bild) if bild.exists() else None, befunde=r["befunde"])
+        self.meldung(f"Stückliste gespeichert: {pfad}")
+        return pfad
 
     def loeschen(self):
         if not self.auswahl:
@@ -714,6 +885,10 @@ class KonstruktionDialog(QDialog):
         return [("Rohr zwischen den Knoten" if len(ks) == 2 else "Rohr ab Knoten", self.element_neu,
                  len(ks) in (1, 2) and not es),
                 ("Rohr in der Mitte teilen", self.element_teilen, len(es) == 1),
+                ("Rohr in gleiche Stücke teilen …", self.element_teilen_n, len(es) == 1),
+                ("Knoten gleichmäßig auf dem Rohr verteilen …", self.knoten_verteilen, len(es) == 1),
+                ("Bohrung …", self.bohrung_dialog, len(es) == 1),
+                ("Spiegeln", self.spiegeln, bool(self.k.get("elemente"))),
                 ("Knoten +", self.knoten_neu, True),
                 ("Löschen", self.loeschen, bool(self.auswahl)),
                 ("Verbindungen vorschlagen", self.verbindungen_vorschlagen, True)]
@@ -731,5 +906,6 @@ class KonstruktionDialog(QDialog):
             return
         self.ergebnis = dict(konstruktion=copy.deepcopy(self.k), erg=r["erg"], profil_id=self.k.get("profil_id"),
                              werkstoff_id=self.k.get("werkstoff_id"), saetze=self.saetze.value(),
-                             name=self.satz_name(), befunde=r["befunde"], elemente=r["elemente"])
+                             name=self.satz_name(), befunde=r["befunde"], elemente=r["elemente"],
+                             gespiegelt=self.gespiegelt.isChecked())
         self.accept()

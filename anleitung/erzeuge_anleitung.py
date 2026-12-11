@@ -7984,13 +7984,28 @@ def kapitel_optimieren(i):
     i.text("<b>Neue Position → Rahmen- und Gestellgenerator (3D)</b> baut Rahmen und Gestelle ohne CAD aus "
            "<b>Knoten</b> (Punkte X, Y, Z) und <b>Rohren</b> zwischen zwei Knoten – in jeder Ebene und unter jedem "
            "Winkel. Y zeigt nach oben. Der Rahmen-Assistent, Rohrzug und Bauteil aus Text bleiben daneben bestehen.")
-    i.liste("<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell) oder leer beginnen. "
+    i.liste("<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
+            "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
+            "Gestell, freies Fünfeck, Rahmen mit Überständen und Bohrungen) oder leer beginnen. Jede Vorlage ist "
+            "danach frei änderbar (Parameter, Knoten, Rohre). "
             "<i>Knoten +</i> legt einen Knoten an, <i>Rohr +</i> verbindet zwei gewählte Knoten, <i>Teilen</i> teilt "
-            "ein Rohr in der Mitte, <i>Löschen</i> (Entf) entfernt Gewähltes. Jede Änderung ist ein Schritt für "
+            "ein Rohr in der Mitte, <i>Löschen</i> (Entf) entfernt Gewähltes. Rechtsklick: <i>Rohr in gleiche "
+            "Stücke teilen …</i> und <i>Knoten gleichmäßig auf dem Rohr verteilen …</i> (Anschlusspunkte für Streben "
+            "in gleichen Abständen, das Rohr bleibt ganz). Jede Änderung ist ein Schritt für "
             "<i>Rückgängig</i>/<i>Wiederholen</i>.",
+            "<b>Überstand</b>: in der Tabelle Rohre je Ende (Zahl oder Rechnung wie <i>UE</i>); das Rohr reicht so weit "
+            "über den Knoten hinaus. Wo ein Rohr über eine Ecke hinausgeht, läuft es durch und das andere stößt an.",
+            "<b>Bohrung …</b> (gewähltes Rohr): Ø, Lage ab Anfang oder ab Ende des Rohrs (mit Überstand), Anzahl, "
+            "Teilung, Richtung der Bohrachse im Raum (+X … −Z) und <i>durch beide Wände</i>. Die Seite im "
+            "Schneidweg-Rechner ergibt sich aus der Einbaulage; schräg zur Fläche oder über das Rohrende hinaus ist "
+            "rot. Rohre mit Bohrungen werden nie gewendet oder gedreht zusammengefasst.",
+            "<b>Spiegeln</b>: die ganze Konstruktion links/rechts (an der Mitte quer zu X), Bohrungen mit. Mit "
+            "<i>gespiegelt dazu</i> neben Sätze legt OK zusätzlich die gespiegelte Ausführung als eigenen Satz "
+            "„… gespiegelt“ mit derselben Anzahl Sätze an (z. B. 2 × rechts und 2 × links).",
             "<b>Tabellen links</b>: <i>Rohre</i> (Name, Gruppe, Profil je Rohr, Drehung, Überstand an beiden Enden), "
             "<i>Knoten</i> (Koordinaten als Zahl oder Rechnung mit Parametern wie <i>B-D/2</i>), <i>Parameter</i> "
-            "(z. B. B, T, H – eine Änderung verschiebt alle Knoten, die ihn nutzen) und <i>Verbindungen</i> je "
+            "(z. B. B, T, H – eine Änderung verschiebt alle Knoten, die ihn nutzen; <i>Parameter +</i> legt einen neuen "
+            "an) und <i>Verbindungen</i> je "
             "Knoten (Gehrung oder stumpf).",
             "<b>3D rechts</b>: Klick wählt Knoten bzw. Rohr (Strg = dazu), Ziehen eines Knotens verschiebt ihn entlang "
             "der passenden Achse im Raster (Alt = ohne Raster). Ein Knoten mit Rechnung wird beim Ziehen zur Zahl, "
@@ -8004,9 +8019,11 @@ def kapitel_optimieren(i):
             "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
             "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
             "Durchdringung).",
-            "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge und Enden (gerade, Gehrung, Sattel, "
-            "auf Rohr schräg), darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen (6000 mm, 3 mm "
-            "Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position.",
+            "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge, Enden (gerade, Gehrung, Sattel, "
+            "auf Rohr schräg) und Bohrungen, darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen "
+            "(6000 mm, 3 mm Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position. "
+            "<i>Stückliste als PDF …</i> speichert Stückliste, Zuschnitt, Verbindungen, Hinweise und ein Bild der "
+            "3D-Ansicht (interne Dokumentation).",
             "<b>OK</b> (nur ohne Rot): die Rohre werden ein Satz wie beim Rahmen-Assistenten – gleiche Rohre (auch "
             "gewendet oder gedreht) eine Position mit <i>je Satz</i>, Schneidweg, 3D, Einbaulage und Stößen; Satz in "
             "3D öffnet danach. Mit <i>Stöße stecken</i> sind dort die Steckverbindungen schon angelegt. Der Bericht "
@@ -8014,7 +8031,11 @@ def kapitel_optimieren(i):
             "<b>Konstruktion bearbeiten</b>: Rechtsklick auf eine Position des Satzes → <i>Konstruktion bearbeiten "
             "…</i> öffnet das Fenster mit der gespeicherten Konstruktion und der Anzahl Sätze. Nach OK ersetzen die "
             "neuen Positionen die alten (gleicher Name), <i>Rückgängig</i> holt die alten zurück. Von Hand geänderte "
-            "Werte der alten Positionen gehen dabei verloren; der Fenstertitel weist darauf hin.")
+            "Werte der alten Positionen gehen dabei verloren; der Fenstertitel weist darauf hin.",
+            "Das geht auch für Sätze aus dem Rahmen-Assistenten, aus <i>Bauteil aus Text</i> und für Rohrzüge: das "
+            "Programm baut aus den Rohren Knoten und Verbindungen und rechnet nach, dass jedes Rohr mit Länge, Lage, "
+            "Enden und Konturen genau gleich herauskommt. Sonst sagt es, welches Rohr abweicht, und ändert nichts. "
+            "Blechteile des Satzes (Befestigungsplatten) bleiben.")
     i.abschnitt("Rohrzug aus Punkten (seit 0.9.298)", marke="rohrzug")
     i.text("<b>Neue Position → Rohrzug aus Punkten</b> baut einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
            "XYZ-Punkten seiner Mittellinie ohne STEP-Datei: zwischen zwei Punkten ein gerades Rohr, an jedem Knick "

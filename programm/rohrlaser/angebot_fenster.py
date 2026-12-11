@@ -6220,30 +6220,38 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.satz_3d(satz=name, dialog=bedienen)
         return name
 
-    def _rohre_als_satz(self, w):
+    def _rohre_als_satz(self, w, name_fest=False):
         """Rohre aus rahmen.bauen bzw. rohrzug.bauen (w = Ergebnis des Fensters) als Positionen eines Satzes mit
-        Netz, Einbaulage und Stößen anlegen und den Schneidweg rechnen. Ergebnis: (Satzname, Hinweise)."""
+        Netz, Einbaulage und Stößen anlegen und den Schneidweg rechnen; name_fest: den Namen auch dann nehmen, wenn
+        es den Satz schon gibt (Konstruktion bearbeiten, Blechteile des Satzes bleiben). Ergebnis: (Satzname,
+        Hinweise)."""
         from . import rahmen
         from .ansicht3d import packen
         from .satz3d import saetze
         profil = self.k.profile[w["profil_id"]]
         name, n = w["name"], 2
-        while name in saetze(self.positionen):
+        while name in saetze(self.positionen) and not name_fest:
             name, n = f"{w['name']} {n}", n + 1
-        hinweise = []
+        hinweise, neu = [], []
+        pos_nr = self._naechste_pos()
         for t in w["erg"]["teile"]:
             je = len(t["lagen"])
             # eigenes Profil je Teil (Bauteil-Generator: Querstreben aus anderem Rohr), sonst das des Satzes
             t_pid = t.get("profil_id") or w["profil_id"]
             profil = self.k.profile[t_pid]
             pid = self.db.position_neu(self.id, dict(
-                pos=self._naechste_pos(), profil_id=t_pid, werkstoff_id=t.get("werkstoff_id") or w["werkstoff_id"],
+                pos=pos_nr, profil_id=t_pid, werkstoff_id=t.get("werkstoff_id") or w["werkstoff_id"],
                 laenge=t["laenge"], stueck=w["saetze"] * je, satz=name, je_satz=je,
                 bezeichnung=f"{name} {t['name']}", technik=schneidweg.speichern(t["eingaben"])))
+            pos_nr += 10
             netz = rahmen.netz(t, profil)
             if netz:
                 self.db.netz_speichern(pid, packen(netz))
-            self.neu_laden()
+            neu.append((pid, t))
+        # erst alle Positionen anlegen, dann einmal laden und je Rohr den Schneidweg rechnen (der lädt selbst neu);
+        # vorher wurde nach jeder Position geladen (Rahmengenerator 2.0 gemessen: PX5 22 × statt 11 × neu laden)
+        self.neu_laden()
+        for pid, t in neu:
             zeile = next(r for r, q in enumerate(self.positionen) if q["id"] == pid)
             alt_stumm, self.f.stumm = self.f.stumm, True
             try:
@@ -6384,6 +6392,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if satz:
             kons = (self.db.satz_daten(self.id).get(satz) or {}).get("konstruktion")
             alt = [p for p in self.positionen if p.get("satz") == satz]
+            if not kons and alt:        # Satz aus Rahmen-Assistent, Bauteil aus Text …: Rohre exakt übernehmen
+                kons, alt, grund = self._satz_als_konstruktion(satz)
+                if kons is None:
+                    self.f.meldung(f"Satz {satz} lässt sich nicht genau als Konstruktion übernehmen ({grund}): dafür "
+                                   "Satz in 3D bzw. die Editoren nutzen.", fehler=True)
+                    return None
             if not kons or not alt:
                 self.f.meldung(f"Satz {satz} stammt nicht aus dem Rahmen- und Gestellgenerator: dafür Satz in 3D "
                                "bzw. die Editoren nutzen.", fehler=True)
@@ -6408,16 +6422,33 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 self.db.positionen_loeschen([p["id"] for p in alt])
                 self.db.satz_daten_speichern(self.id, satz, None)
                 self.neu_laden()
-            name, hinweise = self._rohre_als_satz(w)
+            # Blechteile usw. eines übernommenen Satzes bleiben: dann denselben Namen behalten
+            name, hinweise = self._rohre_als_satz(w, name_fest=bool(alt) and w["name"] == satz)
             sd = self.db.satz_daten(self.id).get(name) or {}
             self.db.satz_daten_speichern(self.id, name, dict(sd, konstruktion=w["konstruktion"]))
+            namen = [name]
+            if w.get("gespiegelt"):     # zusätzlich die gespiegelte Ausführung als eigener Satz
+                from . import konstruktion as ko, konstruktion_pruefung as kp
+                k2, h2 = ko.spiegeln(w["konstruktion"])
+                r2 = ko.berechnen(k2, self.k.profile)
+                hinweise += h2
+                if r2["erg"] is None or r2["status"] == kp.ROT:
+                    hinweise.append("Gespiegelte Ausführung nicht angelegt: " + "; ".join(
+                        b["text"] for b in r2["befunde"] if b["stufe"] == kp.ROT))
+                else:
+                    n2, h3 = self._rohre_als_satz(dict(w, konstruktion=k2, erg=r2["erg"], name=f"{name} gespiegelt"))
+                    hinweise += h3
+                    sd = self.db.satz_daten(self.id).get(n2) or {}
+                    self.db.satz_daten_speichern(self.id, n2, dict(sd, konstruktion=k2))
+                    namen.append(n2)
         finally:
             self.verlauf.pause -= 1
         self.neu_laden()
         anzahl = sum(len(t["lagen"]) for t in w["erg"]["teile"])
         self.rueckgaengig_anbieten(
             f"Rahmen- und Gestellgenerator: Satz {name} mit {anzahl} Rohren" +
-            (f" geändert ({len(alt)} alte Positionen ersetzt)." if alt else " angelegt.")
+            (f" geändert ({len(alt)} alte Positionen ersetzt)." if alt else " angelegt.") +
+            (f" Gespiegelt: Satz {namen[1]}." if len(namen) > 1 else "")
             + "".join(f" {h}" for h in hinweise),
             bericht=("Rahmen- und Gestellgenerator (3D)", "\n".join(
                 konstruktion_ausgabe.text(w["konstruktion"], w["erg"], w.get("elemente"), w["saetze"]) +
@@ -6433,8 +6464,37 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                     sd_._ok()
                     return sd_.result()
                 return sd_.exec()
-            self.satz_3d(satz=name, dialog=bedienen)
+            for n_ in namen:
+                self.satz_3d(satz=n_, dialog=bedienen)
         return name
+
+    def _satz_als_konstruktion(self, satz):
+        """Rohre eines vorhandenen Satzes (gerade Rohre mit Einbaulage, z. B. aus Rahmen-Assistent oder Bauteil aus
+        Text) als Konstruktion: konstruktion_vorlagen.aus_koerpern rechnet nach, dass jedes Rohr genau gleich
+        herauskommt. Ergebnis (Konstruktion, Rohr-Positionen, None) oder (None, [], Grund). Andere Positionen des
+        Satzes (Blechteile) gehören nicht dazu und bleiben."""
+        from . import konstruktion_vorlagen as kv, rahmen
+        from .netz_daten import entpacken
+        netze = self.db.netze(self.id)
+        rohre, pos = [], []
+        for p in self.positionen:
+            if p.get("satz") != satz or (self.k.profile.get(p.get("profil_id")) or {}).get("form") not in \
+                    rahmen.PROFILE:
+                continue
+            netz = entpacken(netze[p["id"]]) if p["id"] in netze else {}
+            lagen = netz.get("lagen") or ([netz["lage"]] if netz.get("lage") else [])
+            if not lagen or not p.get("laenge"):
+                return None, [], f"Position {p.get('pos')} ohne Einbaulage"
+            e = schneidweg.lesen(p.get("technik"))
+            rohre.append(dict(name=(p.get("bezeichnung") or "").removeprefix(f"{satz} ").strip() or "Rohr",
+                              profil_id=p["profil_id"], werkstoff_id=p.get("werkstoff_id"), laenge=float(p["laenge"]),
+                              eingaben=dict(a=e.get("a") or {}, b=e.get("b") or {}, konturen=e.get("konturen") or []),
+                              lagen=lagen))
+            pos.append(p)
+        if not rohre:
+            return None, [], "keine Rohre"
+        k, grund = kv.aus_koerpern(rohre, self.k.profile)
+        return (k, pos, None) if k else (None, [], grund)
 
     def rohrzug_assistent(self, dialog=None, bg_dialog=None):
         """Rohrzug aus XYZ-Punkten (Plan Paket K4): gerade Rohre mit Gehrungen an den Knicken (rohrzug.py) werden
@@ -7934,10 +7994,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 satz = self._satz_der_zeile() if zeilen else None
                 sichtbar = bool(satz) and not self.fremd() and not self.db.nur_lesen and bool(
                     (self.db.satz_daten(self.id).get(satz) or {}).get("generator"))
-            elif text == "Konstruktion bearbeiten …":     # nur Sätze aus dem Rahmen- und Gestellgenerator (3D)
+            elif text == "Konstruktion bearbeiten …":     # Sätze aus Generator, Assistent, Bauteil aus Text
                 satz = self._satz_der_zeile() if zeilen else None
+                sd = (self.db.satz_daten(self.id).get(satz) or {}) if satz else {}
                 sichtbar = bool(satz) and not self.fremd() and not self.db.nur_lesen and bool(
-                    (self.db.satz_daten(self.id).get(satz) or {}).get("konstruktion"))
+                    sd.get("konstruktion") or sd.get("generator") or sd.get("stoesse"))
             elif text == "Zusatzarbeit für ganzen Satz …":
                 sichtbar = mit_satz_zusatz and not self.fremd() and not self.db.nur_lesen
             elif text == "Baugruppe in anderes Angebot kopieren …":

@@ -385,6 +385,114 @@ assert next(v for v in k["verbindungen"] if v["knoten"] == "VL2")["art"] == "geh
 assert ko.berechnen(k, PROFILE)["status"] == kp.GRUEN
 ok("Verbindungen vorschlagen: Gehrung an Ecken gleicher Gruppe, Pfosten laufen durch, Art je Knoten umstellbar")
 
+# ------------------------------------------------------------------ Phase 5: Vorlagen, Bohrungen, Spiegeln
+P5 = dict(PROFILE, D40=dict(form="Rundrohr", a=40.0, wand=3.0), Q40=dict(form="Quadratrohr", a=40.0, b=40.0, wand=3.0))
+for f in (kv.demo_a_gestell, lambda p, d=40.0: kv.demo_a_gestell(p, d=d, mittelsteg=False), kv.demo_portal,
+          kv.demo_untergestell_schraeg, kv.demo_raeumlich, kv.demo_frei, kv.demo_px5):
+    for pid in ("Q40", "D40"):
+        k = f(pid, d=40.0)
+        r = ko.berechnen(k, P5)
+        assert r["status"] == kp.GRUEN and r["erg"], (pid, r["befunde"])
+        assert not ko.fugen(k, P5, r), (pid, ko.fugen(k, P5, r))
+        assert sum(len(t["lagen"]) for t in r["erg"]["teile"]) == len(k["elemente"])
+k = kv.demo_raeumlich("Q40")
+richtungen = set()
+for e in k["elemente"]:
+    pk, _ = ko.punkte(k)
+    v = [round(pk[e["bis"]][i] - pk[e["von"]][i], 3) for i in range(3)]
+    richtungen.add(tuple(1 if abs(c) > 1e-6 else 0 for c in v))
+assert len(richtungen) >= 4 and (1, 1, 0) in richtungen and (1, 0, 1) in richtungen, richtungen
+ys = {round(p[1], 1) for p in ko.punkte(k)[0].values()}
+assert len(ys) >= 3
+ok("Vorlagen Phase 5: A-Gestell (mit/ohne Mittelsteg), Portal mit Diagonalen, schräges Untergestell mit Diagonalen, "
+   "räumliches Gestell (≥ 4 Achsrichtungen, 3 Ebenen), freies Fünfeck – je Quadrat- und Rundrohr grün, Fugen dicht")
+
+
+def loecher(k, pid):
+    """Bohrungen in Welt: (Element, Mitte auf der Außenwand, Achse) aus dem exakten 3D-Netz (rohr3d.geometrie)."""
+    from rohrlaser import konstruktion_geometrie as kg, rohr3d
+
+    def in_lage(q, lage):          # wie baugruppe_ansicht.in_lage (das Qt lädt)
+        o, z, x = lage[0:3], lage[3:6], lage[6:9]
+        y = kg.kreuz(z, x)
+        return tuple(o[i] + q[0] * x[i] + q[1] * y[i] + q[2] * z[i] for i in range(3))
+    r = ko.berechnen(k, P5)
+    out = []
+    for eid, d in sorted(r["elemente"].items()):
+        n = rohr3d.netz(d["eingaben"], P5[pid], d["laenge"])
+        o = in_lage((0, 0, 0), d["lage"])
+        for kr in n["geo"]["kreise"]:
+            m = in_lage(kr["m"], d["lage"])
+            a = in_lage(kr["n"], d["lage"])
+            out.append((eid, tuple(round(c, 3) for c in m), tuple(round(a[i] - o[i], 6) for i in range(3)), kr["d"]))
+    return r, out
+
+
+for pid, laengen in (("D40", {"UN": 705.0, "RE": 680.0, "OB": 785.0, "LI": 760.0}),
+                     ("Q40", {"UN": 685.0, "RE": 660.0, "OB": 785.0, "LI": 760.0})):
+    k = kv.demo_px5(pid)
+    r, ls = loecher(k, pid)
+    assert {e: d["laenge"] for e, d in r["elemente"].items()} == laengen, r["elemente"]
+    assert ls == [("LI", (20.0, -40.0, 20.0), (0.0, 0.0, 1.0), 12.0), ("OB", (765.0, 680.0, 20.0), (0.0, 0.0, 1.0),
+                                                                         12.0)], ls
+    k2, h = ko.spiegeln(k)
+    r2, ls2 = loecher(k2, pid)
+    assert not h and r2["status"] == kp.GRUEN and not ko.fugen(k2, P5, r2)
+    assert {e: d["laenge"] for e, d in r2["elemente"].items()} == laengen
+    assert ls2 == [("LI", (705.0, -40.0, 20.0), (0.0, 0.0, 1.0), 12.0), ("OB", (-40.0, 680.0, 20.0),
+                                                                          (0.0, 0.0, 1.0), 12.0)], ls2
+    assert ko.spiegeln(k2)[0]["knoten"] != k["knoten"]                  # Rechnung bleibt Rechnung
+    assert ko.punkte(ko.spiegeln(k2)[0])[0] == ko.punkte(k)[0]          # zweimal gespiegelt = Original
+ok("PX5 (Patrick): Rahmen 785 × 760 mit Überständen und Sattel bzw. Gehrung, Bohrung Ø12 einseitig 20 mm vom Ende genau "
+   "an der Stelle in 3D; gespiegelt: gleiche Längen, Bohrungen gespiegelt, zweimal gespiegelt = Original")
+
+k = kv.demo_px5("Q40")
+li = next(e for e in k["elemente"] if e["id"] == "LI")
+li["bohrungen"] = [dict(d=12.0, x=20.0, ab="bis", richtung=[0.0, 1.0, 0.0])]          # längs zur Achse
+assert ko.berechnen(k, P5)["status"] == kp.ROT
+li["bohrungen"] = [dict(d=12.0, x=20.0, ab="bis", richtung=[0.0, 0.0, 1.0], durch=True, anzahl=3, abstand=50.0)]
+r = ko.berechnen(k, P5)
+kont = r["elemente"]["LI"]["eingaben"]["konturen"]
+assert [(c["seite"], c["x"], c["anzahl"]) for c in kont] == [("hinten", 640.0, 3), ("vorne", 640.0, 3)], kont
+li["bohrungen"] = [dict(d=12.0, x=757.0, ab="von", richtung=[0.0, 0.0, 1.0], anzahl=1)]
+assert ko.berechnen(k, P5)["status"] == kp.ROT                                         # ragt über das Rohrende
+li["bohrungen"] = [dict(d=12.0, x=20.0, richtung=[1.0, 0.0, 1.0])]                     # schräg zur Fläche
+assert ko.berechnen(k, P5)["status"] == kp.ROT
+ok("Bohrungen: längs zur Achse, über das Ende hinaus und schräg zur Fläche rot; durch beide Wände und Teilung ab Ende B")
+
+# Rohre mit Konturen werden nie gewendet zusammengefasst (Lage der Bohrung ab Ende A)
+k = ko.neu("Q40")
+for i, (x, y) in enumerate(((0, 0), (1000, 0), (0, 300), (1000, 300)), 1):
+    k["knoten"].append(dict(id=f"K{i}", x=x, y=y, z=0))
+loch = dict(d=10.0, x=100.0, ab="von", richtung=[0.0, 0.0, 1.0])
+k["elemente"] = [dict(id="A", von="K1", bis="K2", name="Rohr", bohrungen=[loch]),
+                 dict(id="B", von="K4", bis="K3", name="Rohr", bohrungen=[dict(loch, ab="bis")])]
+r = ko.berechnen(k, P5)
+assert len(r["erg"]["teile"]) == 2, r["erg"]["teile"]
+k["elemente"][1]["bohrungen"] = [loch]
+k["elemente"][1].update(von="K3", bis="K4")
+assert len(ko.berechnen(k, P5)["erg"]["teile"]) == 1
+ok("Rohre mit Bohrungen: nur gleich eingebaute sind ein Teil (nie gewendet oder gedreht)")
+
+# vorhandene Sätze als Konstruktion (Konstruktion bearbeiten): jedes Rohr genau gleich, sonst abgelehnt
+n_ok = 0
+for pid in ("QR", "RE", "RD"):
+    for form, ecken in ((rahmen.RAHMEN, rahmen.GEHRUNG), (rahmen.RAHMEN, rahmen.STUMPF), (rahmen.QUADER, rahmen.STUMPF)):
+        erg = rahmen.bauen(PROFILE[pid], form, 1000, 600, 400, ecken)
+        k, grund = kv.aus_koerpern([dict(t, profil_id=pid) for t in erg["teile"]], PROFILE, pid)
+        assert k and not grund, (pid, form, ecken, grund)
+        n_ok += 1
+zug = rohrzug.bauen(QR, [(0, 0, 0), (800, 0, 0), (800, 600, 300), (0, 600, 300)])
+k, grund = kv.aus_koerpern([dict(t, profil_id="QR") for t in zug["teile"]], PROFILE, "QR")
+assert k and not grund, grund
+erg = rahmen.bauen(QR, rahmen.RAHMEN, 1000, 600, None, rahmen.GEHRUNG)
+falsch = [dict(t, profil_id="QR") for t in erg["teile"]]
+falsch[0] = dict(falsch[0], laenge=falsch[0]["laenge"] + 5)
+k, grund = kv.aus_koerpern(falsch, PROFILE, "QR")
+assert k is None and "käme anders heraus" in grund, grund
+ok(f"Vorhandene Sätze als Konstruktion: {n_ok} Rahmen/Quader und ein räumlicher Rohrzug genau übernommen, ein "
+   "verändertes Rohr wird abgelehnt statt angepasst")
+
 assert "PySide6" not in sys.modules
 ok("Kern ohne Qt (PySide6 nicht geladen)")
 print("Konstruktionskern: alle Tests bestanden.")

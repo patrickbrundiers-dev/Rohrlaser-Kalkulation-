@@ -9,7 +9,10 @@ Datenmodell (JSON, gespeichert später in angebote.satz_daten[Satz]["konstruktio
   hoch (Achse nach oben: y im Editor wie die 3D-Ansicht, z bei den Adaptern; fehlt = z),
   parameter {Name: Zahl oder Rechnung}, knoten [{id, x, y, z}] (Zahl oder Rechnung mit Parametern, rechenformel),
   elemente [{id, von, bis, name, gruppe, profil_id, werkstoff_id, drehung, oben, ueberstand_von, ueberstand_bis,
-  konturen}], verbindungen [{knoten, art, …}], stecken, knick.
+  konturen, bohrungen}], verbindungen [{knoten, art, …}], stecken, knick.
+  bohrungen (Phase 5) [{d, x, ab: "von"/"bis", anzahl, abstand, richtung: [x, y, z] Welt, durch}]: x ab dem
+  Rohrende (mit Überstand) an der Seite ab, Bohrachse in Weltrichtung; der Kern macht daraus Konturen des
+  Schneidweg-Rechners (Seite aus der Einbaulage), damit bleibt eine Bohrung beim Spiegeln richtig (spiegeln()).
 
 Verbindungen in Phase 1 (fest angegeben; die automatische Wahl kommt in Phase 3):
   gehrung  {knoten, art: "gehrung", elemente: [E1, E2]}: beide Enden mit halbem Knickwinkel, lange Seite außen,
@@ -18,7 +21,8 @@ Verbindungen in Phase 1 (fest angegeben; die automatische Wahl kommt in Phase 3)
            es bündig bis zur Außenseite der anderen), die anderen stoßen gerade an seine Seitenfläche (Rundrohr an
            Rundrohr: Sattel). Der Knoten darf mitten auf E1 liegen (T-Stoß). Nur rechtwinklig auf eine Seitenfläche;
            schräge Stöße und Gegenrohr-Enden kommen mit der Verbindungslogik (Phase 3) und sind bis dahin rot.
-Ein Ende ohne Verbindung ist gerade und endet am Knoten; ueberstand_von/bis verlängert ein Ende über den Knoten.
+Ein Ende ohne Verbindung ist gerade und endet am Knoten; ueberstand_von/bis (Zahl oder Rechnung) verlängert ein Ende
+über den Knoten.
 
 Lage des Profils um die Achse: oben (Richtung für Y) und drehung (Grad) am Element; sonst bei ebener Konstruktion
 Breite B quer zur Ebene (wie Rahmen-Assistent, nicht hochkant), räumlich Y nach der Hochachse hoch. Ein Rundrohr ohne Vorgabe legt
@@ -162,9 +166,14 @@ def berechnen(k, profile):
         else:
             befunde += _stumpf(v, els, pkt, stoss_plan)
     elemente, koerper = {}, []
+    werte = parameter_werte(k)
     for el in els.values():
         for ende, feld in (("a", "ueberstand_von"), ("b", "ueberstand_bis")):
-            ue = float(el.e.get(feld) or 0.0)
+            try:
+                ue = _zahl(el.e.get(feld) or 0.0, werte)
+            except ValueError as f:
+                befunde.append(kp.befund(kp.ROT, f"Element {el.id}: Überstand {f}.", element=el.id))
+                continue
             if ue < 0:
                 befunde.append(kp.befund(kp.ROT, f"Element {el.id}: Überstand kleiner 0.", element=el.id))
             el.zug[ende] += ue
@@ -179,7 +188,7 @@ def berechnen(k, profile):
         lage = kg.lage_zahlen(o, el.z, el.x)
         n = int(k.get("nachkomma", NACHKOMMA))
         eingaben = dict(a=dict(el.enden["a"]), b=dict(el.enden["b"]),
-                        konturen=copy.deepcopy(el.e.get("konturen") or []))
+                        konturen=copy.deepcopy(el.e.get("konturen") or []) + _bohrungen(el, lg, befunde))
         el.o, el.lage, el.laenge = o, lage, round(lg, n)
         elemente[el.id] = dict(nr=el.nr, laenge=el.laenge, lage=lage, eingaben=eingaben)
         koerper.append((el, eingaben))
@@ -453,6 +462,97 @@ def _gedreht(e, lage, grad, rund=False):
     return dict(e, a=ende(e["a"]), b=ende(e["b"])), kg.lage_zahlen(o, z, x2)
 
 
+SEITE_RECHTECK = {(0, 1): "oben", (1, 0): "vorne", (0, -1): "unten", (-1, 0): "hinten"}
+
+
+def bohr_seite(el_x, el_y, richtung, rund):
+    """Seite des Schneidweg-Rechners für eine Bohrachse in Weltrichtung (zeigt von der Achse zur gebohrten Wand).
+    Profil des 3D-Netzes (rohr3d): u = −X der Einbaulage, v = Y; Rundrohr: Winkel ab oben über vorne, eckig: die
+    Fläche mit dieser Normalen. Ergebnis Text oder None (Richtung nicht quer zur Achse bzw. auf keine Fläche)."""
+    r = kg.norm(richtung)
+    u, v = -kg.skalar(el_x, r), kg.skalar(el_y, r)
+    if (u * u + v * v) ** 0.5 < 1 - 1e-6:
+        return None
+    if rund:
+        w = round(kg.math.degrees(kg.math.atan2(u, v)) % 360, 3)
+        return sk.winkel_text(w) if w not in sk.RUND_SEITEN.values() else next(
+            n for n, x in sk.RUND_SEITEN.items() if x == w)
+    for (nu, nv), name in SEITE_RECHTECK.items():
+        if abs(u - nu) < 1e-6 and abs(v - nv) < 1e-6:
+            return name
+    return None
+
+
+GEGEN = {"oben": "unten", "unten": "oben", "vorne": "hinten", "hinten": "vorne"}
+
+
+def _bohrungen(el, lg, befunde):
+    """Konturen des Schneidweg-Rechners aus den Bohrungen des Elements (siehe Datenmodell)."""
+    from . import schneidweg as sw
+    out = []
+    for i, b in enumerate(el.e.get("bohrungen") or (), 1):
+        try:
+            d, x = float(b["d"]), float(b.get("x") or 0.0)
+            n, ab = max(1, int(b.get("anzahl") or 1)), float(b.get("abstand") or 0.0)
+            richtung = tuple(float(c) for c in b["richtung"])
+        except (KeyError, TypeError, ValueError):
+            befunde.append(kp.befund(kp.ROT, f"Element {el.id}: Bohrung {i} unvollständig (Ø, Lage, Richtung).",
+                                     element=el.id))
+            continue
+        seite = bohr_seite(el.x, el.y, richtung, bool(el.qs.r))
+        if seite is None:
+            befunde.append(kp.befund(kp.ROT, f"Element {el.id}: Bohrung {i} steht nicht senkrecht auf einer "
+                                             "Rohrseite.", element=el.id))
+            continue
+        x0 = x if b.get("ab", "von") == "von" else lg - x - (n - 1) * ab
+        if x0 - d / 2 < -1e-6 or x0 + (n - 1) * ab + d / 2 > lg + 1e-6:
+            befunde.append(kp.befund(kp.ROT, f"Element {el.id}: Bohrung {i} liegt nicht ganz im Rohr.",
+                                     element=el.id))
+            continue
+        seiten = [seite]
+        if b.get("durch"):
+            seiten.append(bohr_seite(el.x, el.y, kg.mal(richtung, -1.0), bool(el.qs.r)))
+        for s_ in seiten:
+            out.append(dict(art=sw.BOHRUNG, anzahl=n, d=d, x=round(x0, 3), abstand=ab if n > 1 else 0.0,
+                            seite=s_, q=0.0))
+    return out
+
+
+def _spiegel_wert(w, summe):
+    if isinstance(w, (int, float)) and not isinstance(w, bool):
+        return round(summe - float(w), 6)
+    return f"{summe:g}-({w})"
+
+
+def spiegeln(k, achse="x"):
+    """Gespiegelte Ausführung (links statt rechts): alle Knoten an der Mittelebene quer zur Achse gespiegelt (die
+    Konstruktion bleibt im selben Bereich), Vorgaben „oben“ und Bohrrichtungen mitgespiegelt, Drehungen umgekehrt.
+    Ergebnis (neue Konstruktion, Hinweise). Konturen ohne Weltrichtung (vom Rohr-Editor übernommen) lassen sich
+    nicht sicher spiegeln: Hinweis."""
+    i = "xyz".index(achse)
+    pkt, _ = punkte(k)
+    werte = [p[i] for p in pkt.values()]
+    summe = round(min(werte) + max(werte), 6) if werte else 0.0
+    neu, hinweise = copy.deepcopy(k), []
+
+    def vek(v):
+        v = list(v)
+        v[i] = -v[i]
+        return v
+    for kn in neu.get("knoten") or ():
+        kn[achse] = _spiegel_wert(kn.get(achse, 0), summe)
+    for e in neu.get("elemente") or ():
+        if e.get("oben") is not None:
+            e["oben"] = vek(e["oben"])
+        if e.get("drehung"):
+            e["drehung"] = -float(e["drehung"])
+        for b in e.get("bohrungen") or ():
+            b["richtung"] = vek(b["richtung"])
+        if e.get("konturen"):
+            hinweise.append(f"Element {e.get('id')}: Konturen aus dem Rohr-Editor nicht gespiegelt, bitte prüfen.")
+    return neu, hinweise
+
+
 def _teile(koerper, k):
     """Gleiche Rohre (Name, Profil, Werkstoff, Länge, Enden; auch andersherum eingebaut) sind ein Teil mit mehreren
     Lagen, in der Reihenfolge des ersten Vorkommens."""
@@ -462,7 +562,7 @@ def _teile(koerper, k):
         basis = (name, el.pid, el.wst, el.laenge)
         key = basis + (json.dumps(e, sort_keys=True),)
         lage = el.lage
-        if key not in schluessel:
+        if key not in schluessel and not e.get("konturen"):      # Konturen: nie gewendet (Lage ab Ende A)
             e2, lage2 = _gewendet(e, lage, el.laenge, bool(el.qs.r))
             key2 = basis + (json.dumps(e2, sort_keys=True),)
             if key2 in schluessel:
@@ -544,9 +644,9 @@ def fugen(k, profile, ergebnis):
                 o, z, _ = achse(eid)
                 u.append(z if els[eid]["von"] == kn else kg.mal(z, -1.0))
             n = kg.norm(kg.sub(u[0], u[1]))
+            nah = 4 * max(_gross(profil_von[e1]), _gross(profil_von[e2]))     # einmal je Verbindung (Tempo)
             for eid, vz in ((e1, 1.0), (e2, -1.0)):
-                werte = [vz * kg.skalar(kg.sub(q, p0), n) for q in pts(eid)
-                         if kg.laenge(kg.sub(q, p0)) < 4 * max(_gross(profil_von[e1]), _gross(profil_von[e2]))]
+                werte = [vz * kg.skalar(kg.sub(q, p0), n) for q in pts(eid) if kg.laenge(kg.sub(q, p0)) < nah]
                 out += _fuge_werte(werte, 0.0, kn, eid, "Gehrung")
             continue
         d = v["durchlauf"]
@@ -554,8 +654,8 @@ def fugen(k, profile, ergebnis):
         qs_d = sk.Querschnitt(profil_von[d])
         yd = kg.kreuz(zd, xd)
         for eid in v.get("anschluss") or ():
-            nahe = [q for q in pts(eid) if kg.laenge(kg.sub(q, p0)) < 4 * max(_gross(profil_von[d]),
-                                                                              _gross(profil_von[eid]))]
+            nah = 4 * max(_gross(profil_von[d]), _gross(profil_von[eid]))
+            nahe = [q for q in pts(eid) if kg.laenge(kg.sub(q, p0)) < nah]
             werte = [_abstand_aussen(qs_d, kg.skalar(kg.sub(q, od), xd), kg.skalar(kg.sub(q, od), yd)) for q in nahe]
             out += _fuge_werte(werte, 0.0, kn, eid, "Stoß")
     return out

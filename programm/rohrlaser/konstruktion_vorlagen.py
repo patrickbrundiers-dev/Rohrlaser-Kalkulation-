@@ -6,7 +6,12 @@ Phase 1 bildet die vorhandenen Generatoren auf den neuen Kern ab, ohne sie zu ä
   aus_rohrzug  Rohrzug aus Punkten wie rohrzug.bauen (Gehrungen an den Knicken).
 Dazu die Demonstrationsfälle des Auftrags als Daten (demo), soweit der Kern ihre Verbindungen schon rechnet.
 Die Vorlagenbibliothek mit Parametern (Trapez, n-Eck, Tisch, Portal …) baut Phase 2/5 hier aus."""
+import copy
+import json
+
 from . import konstruktion as ko, rahmen, rohrzug
+from . import konstruktion_geometrie as kg
+from . import konstruktion_pruefung as kp
 
 
 def _knoten(k, i, p):
@@ -191,3 +196,283 @@ def _mehrfach_zusammenfassen(k):
             idx[key] = len(neu)
         neu.append(dict(v, anschluss=list(v.get("anschluss") or ())) if v["art"] == "stumpf" else v)
     k["verbindungen"] = neu
+
+
+# ---------------------------------------------------------------- Phase 5: weitere Vorlagen (Auftrag Abschnitt 5/14)
+def _el(k, eid, von, bis, name, gruppe=None, **mehr):
+    k["elemente"].append(dict(id=eid, von=von, bis=bis, name=name, gruppe=gruppe or name, **mehr))
+
+
+def _kn(k, kid, x, y, z=0):
+    k["knoten"].append(dict(id=kid, x=x, y=y, z=z))
+
+
+def demo_a_gestell(profil_id, b=1200.0, h=1500.0, q=700.0, d=40.0, mittelsteg=True):
+    """Fall 3: A-Gestell aus zwei schrägen Seiten (Fußpunkte B auseinander, Spitze in Höhe H), Querträger in Höhe Q
+    als schräger T-Stoß an beiden Seiten. Mit Mittelsteg: senkrechter Steg vom Querträger bis über die Spitze, die
+    Seiten stoßen oben schräg an ihn (Überstand D, damit die Seiten ganz anliegen); ohne: Gehrung an der Spitze."""
+    from . import konstruktion_verbindung as kvb
+    k = ko.neu(profil_id)
+    k["parameter"] = dict(B=b, H=h, Q=q, D=d)
+    _kn(k, "FL", 0, 0)
+    _kn(k, "FR", "B", 0)
+    _kn(k, "S", "B/2", "H")
+    _kn(k, "QL", "B/2*Q/H", "Q")
+    _kn(k, "QR", "B-B/2*Q/H", "Q")
+    _el(k, "SL", "FL", "S", "Seite", "Pfosten")
+    _el(k, "SR", "FR", "S", "Seite", "Pfosten")
+    _el(k, "QT", "QL", "QR", "Querträger", "Riegel")
+    if mittelsteg:
+        _kn(k, "M", "B/2", "Q")
+        _el(k, "MS", "M", "S", "Mittelsteg", "Strebe", ueberstand_bis="D")
+        k["verbindungen"].append(dict(knoten="S", art="stumpf", durchlauf="MS", anschluss=["SL", "SR"]))
+    k["verbindungen"] = kvb.vorschlagen(k)
+    return k
+
+
+def demo_portal(profil_id, b=2000.0, h=1800.0, e=400.0, d=40.0):
+    """Fall 4: Portalrahmen aus zwei Pfosten und oberem Querträger (Gehrung an den oberen Ecken), dazu zwei
+    Diagonalstreben (Kopfbänder) je E vom Eck an Pfosten und Querträger als schräge T-Stöße."""
+    from . import konstruktion_verbindung as kvb
+    k = ko.neu(profil_id)
+    k["parameter"] = dict(B=b, H=h, E=e, D=d)
+    for kid, x, y in (("FL", "D/2", 0), ("OL", "D/2", "H-D/2"), ("OR", "B-D/2", "H-D/2"), ("FR", "B-D/2", 0),
+                      ("DL1", "D/2", "H-D/2-E"), ("DL2", "D/2+E", "H-D/2"), ("DR1", "B-D/2", "H-D/2-E"),
+                      ("DR2", "B-D/2-E", "H-D/2")):
+        _kn(k, kid, x, y)
+    _el(k, "PL", "FL", "OL", "Pfosten")
+    _el(k, "QT", "OL", "OR", "Querträger", "Pfosten")
+    _el(k, "PR", "OR", "FR", "Pfosten")
+    _el(k, "DL", "DL1", "DL2", "Diagonale", "Strebe")
+    _el(k, "DR", "DR1", "DR2", "Diagonale", "Strebe")
+    k["verbindungen"] = kvb.vorschlagen(k)
+    return k
+
+
+def demo_untergestell_schraeg(profil_id, b=1200.0, t=800.0, h_vorne=900.0, h_hinten=1400.0, d=40.0, a=150.0):
+    """Fall 5 vollständig: Untergestell (vorne niedriger als hinten) mit Diagonalstreben in der Rückwand und in
+    beiden Seiten; die Seitenstreben liegen in den Tiefenebenen und steigen nach hinten. Alle Streben enden als
+    schräge T-Stöße A über dem Riegelkranz bzw. A unter dem Kopfriegel an den Pfosten."""
+    from . import konstruktion_verbindung as kvb
+    k = demo_untergestell(profil_id, b, t, h_vorne, h_hinten, d)
+    k["parameter"]["A"] = a
+    for kid, x, y, z in (("DHL", "D/2", "D*2+A", "T-D/2"), ("DHR", "B-D/2", "HH-D/2-A", "T-D/2"),
+                         ("DSL1", "D/2", "D*2+A", "D/2"), ("DSL2", "D/2", "HH-D/2-A", "T-D/2"),
+                         ("DSR1", "B-D/2", "D*2+A", "D/2"), ("DSR2", "B-D/2", "HH-D/2-A", "T-D/2")):
+        _kn(k, kid, x, y, z)
+    # Knoten der Seitenstreben hinten liegen auf denselben Pfosten wie die Rückwand-Strebe: eigene Höhen
+    for kn in k["knoten"]:
+        if kn["id"] == "DSL2":
+            kn["y"] = "HH-D/2-A*2"
+        if kn["id"] == "DSR2":
+            kn["y"] = "HH-D/2-A*2"
+    _el(k, "DH", "DHL", "DHR", "Diagonale", "Strebe")
+    _el(k, "DSL", "DSL1", "DSL2", "Diagonale", "Strebe")
+    _el(k, "DSR", "DSR1", "DSR2", "Diagonale", "Strebe")
+    k["verbindungen"] = kvb.vorschlagen(k)
+    return k
+
+
+def demo_raeumlich(profil_id, b=1400.0, t=900.0, h=1200.0, s=200.0, h1=300.0, d=40.0):
+    """Fall 6: räumliches Gestell auf drei Ebenen: vorne und hinten je ein Bock mit schrägen Beinen (oben um S
+    eingezogen), unten (Höhe H1) und oben Querriegel in X, Tiefenriegel in Z auf beiden Ebenen und eine Diagonale in
+    der oberen Ebene (X-Z). Achsrichtungen: X, Z, die schrägen Beine (X-Y) und die Diagonale (X-Z)."""
+    from . import konstruktion_verbindung as kvb
+    k = ko.neu(profil_id)
+    k["parameter"] = dict(B=b, T=t, H=h, S=s, H1=h1, D=d)
+    for seite, z in (("V", "D/2"), ("H", "T-D/2")):
+        _kn(k, f"{seite}FL", "D/2", 0, z)
+        _kn(k, f"{seite}FR", "B-D/2", 0, z)
+        _kn(k, f"{seite}OL", "D/2+S", "H-D/2", z)
+        _kn(k, f"{seite}OR", "B-D/2-S", "H-D/2", z)
+        _kn(k, f"{seite}UL", "D/2+S*H1/(H-D/2)", "H1", z)
+        _kn(k, f"{seite}UR", "B-D/2-S*H1/(H-D/2)", "H1", z)
+        _el(k, f"{seite}BL", f"{seite}FL", f"{seite}OL", "Bein", "Pfosten")
+        _el(k, f"{seite}BR", f"{seite}FR", f"{seite}OR", "Bein", "Pfosten")
+        _el(k, f"{seite}QO", f"{seite}OL", f"{seite}OR", "Querriegel oben", "Pfosten", ueberstand_von="D",
+            ueberstand_bis="D")
+        _el(k, f"{seite}QU", f"{seite}UL", f"{seite}UR", "Querriegel unten", "Riegel")
+        for bein, kn in ((f"{seite}BL", f"{seite}OL"), (f"{seite}BR", f"{seite}OR")):
+            k["verbindungen"].append(dict(knoten=kn, art="stumpf", durchlauf=f"{seite}QO", anschluss=[bein]))
+    _kn(k, "TOL", "D/2+S+D*2", "H-D/2", "D/2")
+    _kn(k, "TOL2", "D/2+S+D*2", "H-D/2", "T-D/2")
+    _kn(k, "TOR", "B-D/2-S-D*2", "H-D/2", "D/2")
+    _kn(k, "TOR2", "B-D/2-S-D*2", "H-D/2", "T-D/2")
+    _kn(k, "TUL", "B/2", "H1", "D/2")
+    _kn(k, "TUL2", "B/2", "H1", "T-D/2")
+    _el(k, "ZOL", "TOL", "TOL2", "Tiefenriegel", "Riegel")
+    _el(k, "ZOR", "TOR", "TOR2", "Tiefenriegel", "Riegel")
+    _el(k, "ZU", "TUL", "TUL2", "Tiefenriegel unten", "Riegel")
+    _kn(k, "DG1", "D/2+S+D*2", "H-D/2", "T/2")
+    _kn(k, "DG2", "B-D/2-S-D*2", "H-D/2", "T-D/2-D*3")
+    _el(k, "DG", "DG1", "DG2", "Diagonale", "Strebe")
+    k["verbindungen"] = kvb.vorschlagen(k)
+    return k
+
+
+def demo_frei(profil_id, d=40.0):
+    """Fall 7: frei gesetzte Punkte ohne Vorlage: ein unregelmäßiges Fünfeck mit Gehrungen und einer schrägen Strebe
+    quer durch (T-Stöße an zwei Seiten)."""
+    from . import konstruktion_verbindung as kvb
+    k = ko.neu(profil_id)
+    k["parameter"] = dict(D=d)
+    for kid, x, y in (("P1", 0, 0), ("P2", 1100, 0), ("P3", 1300, 600), ("P4", 600, 1000), ("P5", -100, 700)):
+        _kn(k, kid, x, y)
+    for i in range(5):
+        _el(k, f"E{i + 1}", f"P{i + 1}", f"P{(i + 1) % 5 + 1}", "Rahmen")
+    _kn(k, "S1", 550, 0)
+    _kn(k, "S2", 950, 800)
+    _el(k, "ST", "S1", "S2", "Strebe")
+    k["verbindungen"] = kvb.vorschlagen(k)
+    return k
+
+
+def demo_px5(profil_id, b=725.0, h=700.0, ue=60.0, d=40.0, bohrung=12.0, rand=20.0):
+    """Beispiel Patrick 11.12.2026 (PX5 Ecke oben, Rundrohr 40 × 3): Rahmen B × H außen; das obere Rohr reicht
+    rechts um UE über das rechte Rohr hinaus (785 gesamt), das linke Rohr unten um UE unter das untere (760 gesamt).
+    Dort laufen die verlängerten Rohre durch und die anderen stoßen an (Sattel); die anderen beiden Ecken sind
+    Gehrungen. In beiden Überständen je eine Bohrung Ø 12 einseitig RAND vom Rohrende, Bohrachse quer zur
+    Rahmenebene (+Z). Die gespiegelte Ausführung (links) entsteht mit „Spiegeln“ (konstruktion.spiegeln)."""
+    k = ko.neu(profil_id)
+    k["parameter"] = dict(B=b, H=h, UE=ue, D=d, R=rand, BO=bohrung)
+    k["vorlage"] = dict(name="px5")
+    for i, (x, y) in enumerate((("D/2", "D/2"), ("B-D/2", "D/2"), ("B-D/2", "H-D/2"), ("D/2", "H-D/2")), 1):
+        _kn(k, f"K{i}", x, y)
+    loch = dict(d=float(bohrung), x=float(rand), anzahl=1, richtung=[0.0, 0.0, 1.0])
+    _el(k, "UN", "K1", "K2", "Rahmen unten", "Riegel")
+    _el(k, "RE", "K2", "K3", "Rahmen rechts", "Pfosten")
+    _el(k, "OB", "K3", "K4", "Rahmen oben", "Riegel", ueberstand_von="UE", bohrungen=[dict(loch, ab="von")])
+    _el(k, "LI", "K4", "K1", "Rahmen links", "Pfosten", ueberstand_bis="UE", bohrungen=[dict(loch, ab="bis")])
+    k["verbindungen"] = [dict(knoten="K1", art="stumpf", durchlauf="LI", anschluss=["UN"]),
+                         dict(knoten="K2", art="gehrung", elemente=["UN", "RE"]),
+                         dict(knoten="K3", art="stumpf", durchlauf="OB", anschluss=["RE"]),
+                         dict(knoten="K4", art="gehrung", elemente=["OB", "LI"])]
+    return k
+
+
+# ---------------------------------------------------------------- Phase 5: vorhandene Rohre als Konstruktion
+def _linien_schnitt(p1, d1, p2, d2):
+    """Nächste Punkte zweier Geraden (Punkt, Einheitsrichtung): (t1, t2, Abstand) oder None bei parallelen."""
+    w = kg.sub(p1, p2)
+    b = kg.skalar(d1, d2)
+    nenner = 1.0 - b * b
+    if nenner < 1e-9:
+        return None
+    dd, e = kg.skalar(d1, w), kg.skalar(d2, w)
+    t1 = (b * e - dd) / nenner
+    t2 = (e - b * dd) / nenner
+    q1, q2 = kg.add(p1, kg.mal(d1, t1)), kg.add(p2, kg.mal(d2, t2))
+    return t1, t2, kg.laenge(kg.sub(q1, q2))
+
+
+def aus_koerpern(rohre, profile, profil_id=None, werkstoff_id=None, tol=0.01):
+    """Vorhandene gerade Rohre eines Satzes (Rahmen-Assistent, Bauteil aus Text, Rohrzug) als Konstruktion zum
+    Weiterbearbeiten. rohre = [dict(name, profil_id, werkstoff_id, laenge, eingaben, lagen)] (je Lage ein Körper).
+    Knoten: wo die Achse eines Rohrs nahe seinem Ende eine andere Achse schneidet, sonst das Rohrende. Verbindungen:
+    zwei Enden mit Gehrung = Gehrung, sonst Stoß (durch läuft das Rohr, das den Knoten innen hat oder am weitesten
+    übersteht). Profillage über „oben“ wie im Original, Konturen bleiben. Danach wird nachgerechnet: jedes Rohr muss
+    mit Länge, Lage und Enden genau herauskommen, sonst (None, Grund) – nichts wird stillschweigend verändert.
+    Ergebnis (Konstruktion, None) oder (None, Grund)."""
+    from . import konstruktion_verbindung as kvb
+    from . import skizze as sk
+    koerper = []
+    for r in rohre:
+        for lage in r.get("lagen") or ():
+            o, z, x = tuple(lage[0:3]), kg.norm(tuple(lage[3:6])), tuple(lage[6:9])
+            koerper.append(dict(r, o=o, z=z, x=x, y=kg.kreuz(z, x), b=kg.add(o, kg.mal(z, float(r["laenge"])))))
+    if not koerper:
+        return None, "keine Rohre mit Einbaulage"
+    k = ko.neu(profil_id or koerper[0]["profil_id"], werkstoff_id or koerper[0].get("werkstoff_id"), hoch="z")
+    knoten = []
+
+    def knoten_bei(p):
+        for kid, q in knoten:
+            if kg.laenge(kg.sub(p, q)) <= tol:
+                return kid
+        kid = f"K{len(knoten) + 1}"
+        knoten.append((kid, p))
+        return kid
+    enden = []      # (Element, Ende, Knoten-ID)
+    for i, c in enumerate(koerper):
+        prof = profile.get(c["profil_id"]) or {}
+        qs = sk.Querschnitt(prof)
+        reich = 2.0 * max(qs.B or 0.0, qs.H or 0.0, 2 * (qs.r or 0.0))
+        for ende, p, d in (("a", c["o"], c["z"]), ("b", c["b"], kg.mal(c["z"], -1.0))):
+            best = None
+            for j, g in enumerate(koerper):
+                if j == i:
+                    continue
+                s = _linien_schnitt(p, d, g["o"], g["z"])
+                if s is None or s[2] > tol or not (-reich <= s[0] <= reich):
+                    continue
+                if not (-reich <= s[1] <= float(g["laenge"]) + reich):
+                    continue
+                if best is None or abs(s[0]) < abs(best[0]):
+                    best = s
+            q = kg.add(p, kg.mal(d, best[0])) if best else p
+            enden.append((i, ende, knoten_bei(tuple(round(v, 6) for v in q))))
+    for kid, q in knoten:
+        k["knoten"].append(dict(id=kid, x=round(q[0], 6), y=round(q[1], 6), z=round(q[2], 6)))
+    von_bis = {}
+    for i, ende, kid in enden:
+        von_bis.setdefault(i, {})[ende] = kid
+    for i, c in enumerate(koerper):
+        if von_bis[i]["a"] == von_bis[i]["b"]:
+            return None, f"Rohr {c.get('name')} ist zu kurz für einen eigenen Knoten"
+        e = dict(id=f"E{i + 1}", von=von_bis[i]["a"], bis=von_bis[i]["b"], name=c.get("name") or "Rohr",
+                 oben=[round(v, 9) for v in c["y"]])
+        if c["profil_id"] != k["profil_id"]:
+            e["profil_id"] = c["profil_id"]
+        if c.get("werkstoff_id") and c["werkstoff_id"] != k["werkstoff_id"]:
+            e["werkstoff_id"] = c["werkstoff_id"]
+        if (c["eingaben"] or {}).get("konturen"):
+            e["konturen"] = copy.deepcopy(c["eingaben"]["konturen"])
+        k["elemente"].append(e)
+    pkt = {kid: q for kid, q in knoten}
+    for kid, q in knoten:
+        hier = [(i, ende) for i, ende, kk in enden if kk == kid]
+        durch = [j for j, e in enumerate(k["elemente"]) if all(j != i for i, _ in hier)
+                 and kvb._innen(q, pkt[e["von"]], pkt[e["bis"]])]
+        if not hier:
+            continue
+        gehrung = [(i, s) for i, s in hier if (koerper[i]["eingaben"].get(s) or {}).get("winkel")]
+        if not durch and len(hier) == 2 and len(gehrung) == 2:
+            k["verbindungen"].append(dict(knoten=kid, art="gehrung", elemente=[f"E{i + 1}" for i, _ in hier]))
+            continue
+        if durch:
+            d_el = durch[0]
+            anschluss = [i for i, _ in hier]
+        else:
+            if len(hier) < 2:
+                continue
+            ueber = {i: kg.laenge(kg.sub(koerper[i]["o"] if s == "a" else koerper[i]["b"], q)) for i, s in hier}
+            d_el = max(ueber, key=ueber.get)
+            anschluss = [i for i, _ in hier if i != d_el]
+        k["verbindungen"].append(dict(knoten=kid, art="stumpf", durchlauf=f"E{d_el + 1}",
+                                      anschluss=[f"E{i + 1}" for i in anschluss]))
+    _mehrfach_zusammenfassen(k)
+    # nachrechnen: jedes Rohr genau wie vorher
+    r = ko.berechnen(k, profile)
+    if r["erg"] is None:
+        return None, "; ".join(b["text"] for b in r["befunde"] if b["stufe"] == kp.ROT) or "nicht berechenbar"
+    for i, c in enumerate(koerper):
+        d = r["elemente"].get(f"E{i + 1}")
+        lage_alt = kg.lage_zahlen(c["o"], c["z"], c["x"])
+        if d is None or abs(d["laenge"] - float(c["laenge"])) > tol or any(
+                abs(a - b) > 1e-3 for a, b in zip(d["lage"], lage_alt)) or \
+                json.dumps(_eingaben_norm(d["eingaben"]), sort_keys=True) != \
+                json.dumps(_eingaben_norm(c["eingaben"]), sort_keys=True):
+            return None, (f"Rohr {c.get('name')} käme anders heraus ({d['laenge'] if d else '–'} statt "
+                          f"{c['laenge']} mm bzw. andere Enden/Lage)")
+    return k, None
+
+
+def _eingaben_norm(e):
+    """Eingaben zum Vergleich: Enden und Konturen; Richtung 360° = 0° (gleiche Lage, nur anders geschrieben)."""
+    def ende(x):
+        x = dict(x or {})
+        if "richtung" in x:
+            x["richtung"] = round(float(x["richtung"]) % 360.0, 6)
+        return x
+    return dict(a=ende((e or {}).get("a")), b=ende((e or {}).get("b")),
+                konturen=copy.deepcopy((e or {}).get("konturen") or []))
