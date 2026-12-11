@@ -6,7 +6,8 @@ bauteil_generator_dialog, Aus anderem
 Angebot = Positionen übernehmen (position_kopie_dialog), leere
 Zeile = wie bisher alles in der Positionsliste eintragen."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFrame, QLabel, QPushButton, QScrollArea, QVBoxLayout,
+                               QWidget)
 
 ROHR, BLECH, ZUKAUF, LEER = "Rohr / Profil", "Blech / Kantteil", "Zukaufteil", "Leere Zeile"
 DXF = "Aus DXF (Blech oder Rohr)"
@@ -66,8 +67,18 @@ class TypDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Neue Position")
         self.typ = None
-        lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("<b>Welche Art von Position?</b>"))
+        aussen = QVBoxLayout(self)
+        aussen.addWidget(QLabel("<b>Welche Art von Position?</b>"))
+        # Auswahl in einem Rollbereich: auf Laptops (728 px Höhe) passt die Liste nicht ganz, ohne ihn wurden die
+        # Erklärungen gekürzt und überdeckt (Dialog-Rundgang P8)
+        rolle = QScrollArea()
+        rolle.setWidgetResizable(True)
+        rolle.setFrameShape(QFrame.NoFrame)
+        inhalt = QWidget()
+        lay = QVBoxLayout(inhalt)
+        lay.setContentsMargins(0, 0, 6, 0)
+        rolle.setWidget(inhalt)
+        aussen.addWidget(rolle, 1)
         for typ, text in TYPEN.items():
             if typ == PDF and not pdf or typ in ohne:
                 continue
@@ -78,12 +89,15 @@ class TypDialog(QDialog):
             lay.addWidget(b)
             hinweis = QLabel(text)
             hinweis.setWordWrap(True)
-            hinweis.setStyleSheet("color: #595959; margin-bottom: 6px;")
+            hinweis.setObjectName("nebentext")     # Abstand im Layout statt CSS-Rand (Rand kürzte den Text, P8)
             lay.addWidget(hinweis)
+            lay.addSpacing(6)
+        lay.addStretch(1)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Cancel)
         knoepfe.rejected.connect(self.reject)
-        lay.addWidget(knoepfe, 0, Qt.AlignRight)
-        self.setMinimumWidth(420)
+        aussen.addWidget(knoepfe, 0, Qt.AlignRight)
+        self.setMinimumWidth(520)
+        self.resize(560, min(inhalt.sizeHint().height() + 110, 900))
 
     def waehlen(self, typ):
         self.typ = typ

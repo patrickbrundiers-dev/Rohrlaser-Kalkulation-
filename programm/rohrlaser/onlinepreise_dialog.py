@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 from . import onlinepreise as op
 from . import onlinepreise_abruf as ab
 from . import onlinepreise_adapter as ad
-from . import stil, zugang
+from . import spaltenbreite, stil, zugang
 from .stammdaten import zahl_als_text
 
 GRUEN, ORANGE, GRAU = stil.farbe_fest(stil.GRUEN_FLAECHE), stil.farbe_fest("#B35C00"), stil.farbe_fest("#7A8594")
@@ -634,6 +634,7 @@ class OnlinePreiseDialog(QDialog):
                 f"{_zeit(letzt[0]['zeit'])} {letzt[0]['ergebnis']}" if letzt else "noch nie",
                 letzt[0]["meldung"] if letzt else None))
         t.blockSignals(False)
+        spaltenbreite.koepfe_ganz(t)        # „OCI-Einstiegsadresse“ & Co. waren gekürzt (Dialog-Rundgang P8)
         if hasattr(self, "k_shop"):
             self._menues_fuellen()
 

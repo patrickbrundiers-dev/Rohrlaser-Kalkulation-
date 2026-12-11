@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QHBoxLayout, QHeaderView, QLabel, QPushButton, QScrollArea, QSizePolicy, QSpinBox,
                                QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
-from . import auslastung, einlastung, stil
+from . import auslastung, einlastung, spaltenbreite, stil
 from .auslastung_grafik import BALKEN, RISIKO_TEXT, Plantafel, WochenBalken, _datum, _h, spalten_daten, stufe  # noqa: F401
 
 FARBEN = {"gruen": "#E3F4E8", "gelb": "#FFF2CC", "rot": "#F8D7DA", "grau": "#F2F2F2"}      # Zellen der Zahlentabelle
@@ -398,9 +398,7 @@ class AuslastungAnsicht(QWidget):
         kopf.setSectionResizeMode(1, QHeaderView.Stretch)
         # Spalte Kunde nie schmaler als ihr Titel (Layout-Rundgang 11.11.2026: „Kunde“ war bei 1366 px abgeschnitten)
         kopf.setMinimumSectionSize(min(kopf.minimumSectionSize(), 40))
-        if kopf.sectionSize(1) < kopf.fontMetrics().horizontalAdvance("Kunde") + 28:
-            kopf.setSectionResizeMode(1, QHeaderView.Interactive)
-            self.details.setColumnWidth(1, kopf.fontMetrics().horizontalAdvance("Kunde") + 28)
+        spaltenbreite.koepfe_ganz(self.details)     # Kopf fett: „Kunde“ war um 8 px gekürzt (Dialog-Rundgang P8)
         self.details.blockSignals(False)
 
     def _oeffnen(self, index):

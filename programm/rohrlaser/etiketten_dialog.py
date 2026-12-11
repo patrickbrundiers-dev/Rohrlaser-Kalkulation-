@@ -18,7 +18,7 @@ class EtikettenDialog(QDialog):
         self.db, self.kopf, self.positionen = db, kopf, positionen
         self.setWindowTitle((f"{schritt}: " if schritt else "")
                             + f"Etiketten mit QR-Code – {kopf.get('nummer') or ''}".strip(" –"))
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(660)        # Häkchentexte ganz (Dialog-Rundgang P8: bis 69 px gekürzt)
         form = QFormLayout(self)
         n = sum(1 for p in positionen if position_aktiv(p))
         text = (f"{n} Positionen. Je Etikett ein QR-Code für die Rückmeldung per Scan (Reiter Fertigung → "
