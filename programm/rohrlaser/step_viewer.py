@@ -819,8 +819,11 @@ def umfang(m):
     if form == "Rundrohr" and a > 0:
         return math.pi * a
     if form in ("Quadratrohr", "Rechteckrohr") and a > 0:
-        b = b or a
-        return 2 * (a + b) - (8 - 2 * math.pi) * r
+        # ohne gemessenen Radius die Norm-Vorgabe wie Kalkulation und Skizze (optimierung.umfang), nicht scharfkantig
+        # (AA-05, Algorithmus-Audit 11.12.2026); gemessener Radius (auch 0 = scharfkantig) bleibt
+        from . import optimierung as opt
+        gemessen = m.get("radius") not in (None, "")
+        return opt.umfang(form, a, b or a, _f(m, "wandstaerke") or None, r=r if gemessen else None)
     enden = [d for d in konturen_liste(m) if isinstance(d, dict) and d.get("form") == "gerade"]
     return max((float(d.get("schnittlaenge") or 0) for d in enden), default=0.0) or None
 

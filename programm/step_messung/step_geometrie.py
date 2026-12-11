@@ -2173,14 +2173,50 @@ def _punkte_kanten(kanten, schritt=0.5):
     return out
 
 
+HUELLE_GLEICH = 0.005   # Rechteck in Neigungsrichtung höchstens 0,5 % größer als das kleinste: gleichwertig (AA-16)
+
+
+def _rechteck_flaeche(xy, w):
+    c, s_ = math.cos(w), math.sin(w)
+    us = [x * c + y * s_ for x, y in xy]
+    vs = [-x * s_ + y * c for x, y in xy]
+    return (max(us) - min(us)) * (max(vs) - min(vs))
+
+
+def _neigung_xy(punkte):
+    """Steigung (gx, gy) der Ausgleichsebene z = gx·x + gy·y + c durch die Punkte (0, 0 ohne Neigung)."""
+    n = len(punkte)
+    mx = sum(p.X() for p in punkte) / n
+    my = sum(p.Y() for p in punkte) / n
+    mz = sum(p.Z() for p in punkte) / n
+    sxx = sum((p.X() - mx) ** 2 for p in punkte)
+    syy = sum((p.Y() - my) ** 2 for p in punkte)
+    sxy = sum((p.X() - mx) * (p.Y() - my) for p in punkte)
+    szx = sum((p.Z() - mz) * (p.X() - mx) for p in punkte)
+    szy = sum((p.Z() - mz) * (p.Y() - my) for p in punkte)
+    det = sxx * syy - sxy * sxy
+    if abs(det) <= 1e-9:
+        return 0.0, 0.0
+    return (szx * syy - szy * sxy) / det, (szy * sxx - szx * sxy) / det
+
+
 def _ende_huellmass(punkte):
     """Hüllmaß eines Anfangs- oder Endschnitts für die Konturklasse [mm]: größere Seite des kleinsten Rechtecks um die
     Schnittkontur in ihrer Ebene. Querschnitt in XY (kleinstes umschreibendes Rechteck mit den Seiten s, t), Neigung
     der Schnittebene aus der Ausgleichsebene z = a·s + b·t + c; die Seiten werden um √(1 + a²) bzw. √(1 + b²)
-    länger. Gerader Schnitt QR 40x40 = 40, RR 42,4 = 42,4, Gehrung 45° über die 60er Seite eines RE 60x40 = 84,9."""
+    länger. Gerader Schnitt QR 40x40 = 40, RR 42,4 = 42,4, Gehrung 45° über die 60er Seite eines RE 60x40 = 84,9.
+    Hat das Rechteck in Richtung der Neigung (fast) dieselbe Fläche wie das kleinste (Kreis, Quadrat), liegt es in
+    Richtung der Neigung (AA-16, Algorithmus 2.0 Paket 3: vorher hing die Lage bei Rundrohr-Gehrungen von der
+    Punktverteilung ab, E04 RR 42,4 Gehrung 45° 58,92 statt 42,4 · √2 = 59,96)."""
     if len(punkte) < 3:
         return None
-    w = _min_rechteck([(p.X(), p.Y()) for p in punkte])
+    xy = [(p.X(), p.Y()) for p in punkte]
+    w = _min_rechteck(xy)
+    gx, gy = _neigung_xy(punkte)
+    if math.hypot(gx, gy) > 1e-6:
+        w_n = math.atan2(gy, gx)
+        if _rechteck_flaeche(xy, w_n) <= _rechteck_flaeche(xy, w) * (1 + HUELLE_GLEICH):
+            w = w_n
     c, s_ = math.cos(w), math.sin(w)
     q = [(p.X() * c + p.Y() * s_, -p.X() * s_ + p.Y() * c, p.Z()) for p in punkte]
     n = len(q)
