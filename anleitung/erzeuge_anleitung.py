@@ -7986,7 +7986,7 @@ def kapitel_optimieren(i):
            "Winkel. Y zeigt nach oben. Der Rahmen-Assistent, Rohrzug und Bauteil aus Text bleiben daneben bestehen.")
     i.liste("<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
             "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
-            "Gestell, freies Fünfeck, Rahmen mit Überständen und Bohrungen, Kastengestell mit Zwischenebene "
+            "Gestell, freies Fünfeck, Rahmen mit Überständen, Stutzen und Bohrungen, Kastengestell mit Zwischenebene "
             "(Parameter L, B, H und A = Abstand der mittleren Ebene über der unteren), Triangel-Rahmen aus zwei "
             "A-Böcken für Rundrohr (L, B = Fußbreite, H, Q = Höhe des Unterrohrs; die zwei Beine eines Bocks liegen "
             "um D versetzt nebeneinander)) oder leer beginnen. Jede Vorlage ist "

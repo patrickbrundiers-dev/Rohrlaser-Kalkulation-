@@ -228,14 +228,15 @@ P5 = dict(P, **{"RD 40x3": dict(form="Rundrohr", a=40.0, wand=3.0)})
 d5 = KonstruktionDialog(None, P5, ["S235"], profil_id="RD 40x3", werkstoff="S235")
 for i in range(len(VORLAGEN)):
     d5.vorlage_laden(i)
-    assert d5.rechnung["status"] == kp.GRUEN, (VORLAGEN[i], d5.rechnung["befunde"])
+    kurz = [b for b in d5.rechnung["befunde"] if "Spannen" not in b["text"]]       # PX5-Stutzen nur Hinweis
+    assert d5.rechnung["status"] != kp.ROT and not kurz, (VORLAGEN[i], d5.rechnung["befunde"])
 d5.vorlage_laden(next(i for i, t in enumerate(VORLAGEN) if "PX5" in t))
 assert "Bohrungen 1 × Ø12" in d5.stueckliste.toPlainText(), d5.stueckliste.toPlainText()
-ok(f"Vorlagen: alle {len(VORLAGEN)} laden grün (Rundrohr), PX5 mit Bohrungen in der Stückliste")
+ok(f"Vorlagen: alle {len(VORLAGEN)} laden ohne Befund (Rundrohr; PX5-Stutzen kurz), PX5 mit Bohrungen in der Stückliste")
 
 lang = {e: x["laenge"] for e, x in d5.rechnung["elemente"].items()}
 d5.spiegeln()
-assert {e: x["laenge"] for e, x in d5.rechnung["elemente"].items()} == lang and d5.rechnung["status"] == kp.GRUEN
+assert {e: x["laenge"] for e, x in d5.rechnung["elemente"].items()} == lang and d5.rechnung["status"] != kp.ROT
 d5.rueckgaengig()
 assert d5.k == kv.demo_px5("RD 40x3", d=40.0) | {"werkstoff_id": "S235"}
 ok("Spiegeln: gleiche Längen, grün, ein Schritt Rückgängig")

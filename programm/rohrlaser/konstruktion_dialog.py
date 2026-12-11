@@ -33,7 +33,7 @@ VORLAGEN = ("Rechteckrahmen 1200 × 800 (Gehrung)", "Trapezrahmen 1200/800 × 90
             "Untergestell 1200 × 800, vorne 900, hinten 1400", "A-Gestell 1200 × 1500 mit Querträger und Mittelsteg",
             "Portalrahmen 2000 × 1800 mit Diagonalen", "Schräges Untergestell mit Diagonalstreben",
             "Räumliches Gestell (Böcke, zwei Ebenen, Diagonale)", "Freies Fünfeck mit Strebe",
-            "Rahmen mit Überständen und Bohrungen (Beispiel PX5 725 × 700)",
+            "Rahmen mit Überständen, Stutzen und Bohrungen (Beispiel PX5 725 × 700)",
             "Kastengestell mit Zwischenebene (Länge × Breite × Höhe, Abstand)",
             "Triangel-Rahmen aus zwei A-Böcken (Rundrohr)")
 RICHTUNGEN = {"+X": (1.0, 0.0, 0.0), "−X": (-1.0, 0.0, 0.0), "+Y": (0.0, 1.0, 0.0), "−Y": (0.0, -1.0, 0.0),

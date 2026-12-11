@@ -392,7 +392,8 @@ for f in (kv.demo_a_gestell, lambda p, d=40.0: kv.demo_a_gestell(p, d=d, mittels
     for pid in ("Q40", "D40"):
         k = f(pid, d=40.0)
         r = ko.berechnen(k, P5)
-        assert r["status"] == kp.GRUEN and r["erg"], (pid, r["befunde"])
+        kurz = [b for b in r["befunde"] if "Spannen" not in b["text"]]          # PX5-Stutzen: kurz, nur Hinweis
+        assert r["status"] != kp.ROT and not kurz and r["erg"], (pid, r["befunde"])
         assert not ko.fugen(k, P5, r), (pid, ko.fugen(k, P5, r))
         assert sum(len(t["lagen"]) for t in r["erg"]["teile"]) == len(k["elemente"])
 k = kv.demo_raeumlich("Q40")
@@ -428,22 +429,27 @@ def loecher(k, pid):
     return r, out
 
 
-for pid, laengen in (("D40", {"UN": 705.0, "RE": 680.0, "OB": 785.0, "LI": 760.0}),
-                     ("Q40", {"UN": 685.0, "RE": 660.0, "OB": 785.0, "LI": 760.0})):
+for pid, laengen in (("D40", {"UN": 705.0, "RE": 680.0, "OB": 785.0, "LI": 760.0, "SR": 61.0, "SU": 61.0}),
+                     ("Q40", {"UN": 685.0, "RE": 660.0, "OB": 785.0, "LI": 760.0, "SR": 41.0, "SU": 41.0})):
     k = kv.demo_px5(pid)
     r, ls = loecher(k, pid)
     assert {e: d["laenge"] for e, d in r["elemente"].items()} == laengen, r["elemente"]
     assert ls == [("LI", (20.0, -40.0, 20.0), (0.0, 0.0, 1.0), 12.0), ("OB", (765.0, 680.0, 20.0), (0.0, 0.0, 1.0),
-                                                                         12.0)], ls
+                                                                         12.0),
+                  ("SR", (746.0, 210.0, 20.0), (0.0, 0.0, 1.0), 12.0),               # Stutzen: 41 über Außenkante,
+                  ("SU", (540.0, -21.0, 20.0), (0.0, 0.0, 1.0), 12.0)], ls          # Bohrung 20 vom freien Ende
     k2, h = ko.spiegeln(k)
     r2, ls2 = loecher(k2, pid)
-    assert not h and r2["status"] == kp.GRUEN and not ko.fugen(k2, P5, r2)
+    assert not h and r2["status"] != kp.ROT and not ko.fugen(k2, P5, r2)
     assert {e: d["laenge"] for e, d in r2["elemente"].items()} == laengen
-    assert ls2 == [("LI", (705.0, -40.0, 20.0), (0.0, 0.0, 1.0), 12.0), ("OB", (-40.0, 680.0, 20.0),
-                                                                          (0.0, 0.0, 1.0), 12.0)], ls2
+    assert ls2 == [("LI", (766.0, -40.0, 20.0), (0.0, 0.0, 1.0), 12.0), ("OB", (21.0, 680.0, 20.0),     # um 20 … 766
+                                                                         (0.0, 0.0, 1.0), 12.0),
+                   ("SR", (40.0, 210.0, 20.0), (0.0, 0.0, 1.0), 12.0), ("SU", (246.0, -21.0, 20.0), (0.0, 0.0, 1.0),
+                                                                        12.0)], ls2
     assert ko.spiegeln(k2)[0]["knoten"] != k["knoten"]                  # Rechnung bleibt Rechnung
     assert ko.punkte(ko.spiegeln(k2)[0])[0] == ko.punkte(k)[0]          # zweimal gespiegelt = Original
-ok("PX5 (Patrick): Rahmen 785 × 760 mit Überständen und Sattel bzw. Gehrung, Bohrung Ø12 einseitig 20 mm vom Ende genau "
+ok("PX5 (Patrick): Rahmen 785 × 760 mit Überständen und Sattel bzw. Gehrung, 2 Stutzen 41 mm, 4 × Bohrung Ø12 einseitig "
+   "20 mm vom Ende genau "
    "an der Stelle in 3D; gespiegelt: gleiche Längen, Bohrungen gespiegelt, zweimal gespiegelt = Original")
 
 k = kv.demo_px5("Q40")
@@ -501,6 +507,18 @@ f = ko.fugen(k, P5, r, hinweise=True)
 assert any("LB1 und LB2 durchdringen sich" in b["text"] and b["stufe"] == kp.GELB for b in f), f
 ok("Kastengestell (16 Rohre, Ebene in Höhe A) und Triangel-Rahmen grün und dicht; zwei Anschlüsse, die sich am "
    "selben Knoten durchdringen, meldet die Fugenprüfung als Hinweis")
+
+# PX5 von Hand (Anleitung): Rechteckrahmen + Überstand an Gehrung = rot; Ecke auf Stoß -> das überstehende Rohr läuft
+k = kv.demo_rechteck("D40", b=725.0, h=700.0)
+k["elemente"][3]["ueberstand_bis"] = 60.0                  # E4 links, unten an K1
+r = ko.berechnen(k, P5)
+assert r["status"] == kp.ROT and any("Überstand an K1" in b["text"] for b in r["befunde"]), r["befunde"]
+k["verbindungen"] = kvb.art_setzen(k, "K1", "stumpf")
+v = next(v for v in k["verbindungen"] if v["knoten"] == "K1")
+assert v["durchlauf"] == "E4" and v["anschluss"] == ["E1"], v            # E4 ist kürzer, steht aber über
+r = ko.berechnen(k, P5)
+assert r["status"] == kp.GRUEN and r["elemente"]["E4"]["laenge"] == 760.0 and not ko.fugen(k, P5, r)
+ok("Überstand an einer Gehrung bzw. an einem anstoßenden Ende rot; Ecke auf Stoß: das überstehende Rohr läuft durch")
 
 # vorhandene Sätze als Konstruktion (Konstruktion bearbeiten): jedes Rohr genau gleich, sonst abgelehnt
 n_ok = 0

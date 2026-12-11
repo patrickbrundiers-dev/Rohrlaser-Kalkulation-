@@ -81,5 +81,12 @@ def _regel(k, kid, pkt, enden, durch, lg, art=None):
                   and (e1.get("gruppe") or "") == (e2.get("gruppe") or ""))
         if art == "gehrung" or (gleich and knick <= ko.MAX_KNICK and art != "stumpf"):
             return dict(knoten=kid, art="gehrung", elemente=[e1["id"], e2["id"]])
-    d = min(enden, key=lambda e: rang(e, lg[e["id"]]))
+    d = min(enden, key=lambda e: (not _steht_ueber(e, kid), rang(e, lg[e["id"]])))
     return dict(knoten=kid, art="stumpf", durchlauf=d["id"], anschluss=[e["id"] for e in enden if e is not d])
+
+
+def _steht_ueber(e, kid):
+    """Hat das Rohr an diesem Knoten einen Überstand? Dann läuft es durch (ein anstoßendes Ende kann nicht
+    überstehen)."""
+    feld = "ueberstand_von" if e.get("von") == kid else "ueberstand_bis"
+    return e.get(feld) not in (None, "", 0, 0.0, "0")

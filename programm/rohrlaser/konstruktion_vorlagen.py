@@ -327,14 +327,17 @@ def demo_frei(profil_id, d=40.0):
     return k
 
 
-def demo_px5(profil_id, b=725.0, h=700.0, ue=60.0, d=40.0, bohrung=12.0, rand=20.0):
+def demo_px5(profil_id, b=725.0, h=700.0, ue=60.0, d=40.0, bohrung=12.0, rand=20.0, st=41.0, a1=470.0, a2=520.0):
     """Beispiel Patrick 11.12.2026 (PX5 Ecke oben, Rundrohr 40 × 3): Rahmen B × H außen; das obere Rohr reicht
     rechts um UE über das rechte Rohr hinaus (785 gesamt), das linke Rohr unten um UE unter das untere (760 gesamt).
     Dort laufen die verlängerten Rohre durch und die anderen stoßen an (Sattel); die anderen beiden Ecken sind
     Gehrungen. In beiden Überständen je eine Bohrung Ø 12 einseitig RAND vom Rohrende, Bohrachse quer zur
-    Rahmenebene (+Z). Die gespiegelte Ausführung (links) entsteht mit „Spiegeln“ (konstruktion.spiegeln)."""
+    Rahmenebene (+Z). Dazu zwei kurze Rohrstutzen mit Bohrung (Patrick 11.12.: „das sind Rohre“): rechts quer am
+    rechten Rohr A1 unter der oberen Bohrung, unten senkrecht am unteren Rohr A2 neben der linken Bohrung, beide ST
+    über die Außenkante des Rahmens, Bohrung RAND vom freien Ende. Die gespiegelte Ausführung (links) entsteht mit
+    „Spiegeln“ (konstruktion.spiegeln)."""
     k = ko.neu(profil_id)
-    k["parameter"] = dict(B=b, H=h, UE=ue, D=d, R=rand, BO=bohrung)
+    k["parameter"] = dict(B=b, H=h, UE=ue, D=d, R=rand, BO=bohrung, ST=st, A1=a1, A2=a2)
     k["vorlage"] = dict(name="px5")
     for i, (x, y) in enumerate((("D/2", "D/2"), ("B-D/2", "D/2"), ("B-D/2", "H-D/2"), ("D/2", "H-D/2")), 1):
         _kn(k, f"K{i}", x, y)
@@ -343,10 +346,18 @@ def demo_px5(profil_id, b=725.0, h=700.0, ue=60.0, d=40.0, bohrung=12.0, rand=20
     _el(k, "RE", "K2", "K3", "Rahmen rechts", "Pfosten")
     _el(k, "OB", "K3", "K4", "Rahmen oben", "Riegel", ueberstand_von="UE", bohrungen=[dict(loch, ab="von")])
     _el(k, "LI", "K4", "K1", "Rahmen links", "Pfosten", ueberstand_bis="UE", bohrungen=[dict(loch, ab="bis")])
+    _kn(k, "S1", "B-D/2", "H-D/2-A1")
+    _kn(k, "S1E", "B+ST", "H-D/2-A1")
+    _kn(k, "S2", "D/2+A2", "D/2")
+    _kn(k, "S2E", "D/2+A2", "-ST")
+    _el(k, "SR", "S1", "S1E", "Stutzen rechts", "Stutzen", bohrungen=[dict(loch, ab="bis")])
+    _el(k, "SU", "S2", "S2E", "Stutzen unten", "Stutzen", bohrungen=[dict(loch, ab="bis")])
     k["verbindungen"] = [dict(knoten="K1", art="stumpf", durchlauf="LI", anschluss=["UN"]),
                          dict(knoten="K2", art="gehrung", elemente=["UN", "RE"]),
                          dict(knoten="K3", art="stumpf", durchlauf="OB", anschluss=["RE"]),
-                         dict(knoten="K4", art="gehrung", elemente=["OB", "LI"])]
+                         dict(knoten="K4", art="gehrung", elemente=["OB", "LI"]),
+                         dict(knoten="S1", art="stumpf", durchlauf="RE", anschluss=["SR"]),
+                         dict(knoten="S2", art="stumpf", durchlauf="UN", anschluss=["SU"])]
     return k
 
 

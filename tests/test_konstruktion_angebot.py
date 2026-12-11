@@ -23,6 +23,7 @@ from rohrlaser import konstruktion as ko, konstruktion_ausgabe as ka, konstrukti
 from rohrlaser import schneidweg as sw  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
+from rohrlaser.konstruktion_dialog import VORLAGEN  # noqa: E402
 from rohrlaser.neue_position import RAHMEN3D, TYPEN  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
@@ -157,7 +158,7 @@ RD = next(pid for pid, p in seite.k.profile.items() if p is rd[0])
 
 def px5(d):
     d.profil.setCurrentText(RD)
-    d.vorlage_laden(8)
+    d.vorlage_laden(next(i for i, t in enumerate(VORLAGEN) if "PX5" in t))
     d.saetze.setValue(2)
     d.name.setText("PX5 rechts")
     d.gespiegelt.setChecked(True)
@@ -168,12 +169,13 @@ def px5(d):
 assert seite.konstruktion_generator(dialog=px5) == "PX5 rechts"
 for satz in ("PX5 rechts", "PX5 rechts gespiegelt"):
     pos = [p for p in db.positionen(a) if p.get("satz") == satz]
-    assert len(pos) == 4 and all(p["stueck"] == 2 for p in pos), (satz, pos)
+    assert len(pos) in (5, 6) and all(p["stueck"] in (2, 4) for p in pos), (satz, pos)    # 4 Rahmen + Stutzen
     assert sorted(p["laenge"] for p in pos)[-2:] == [760.0, 785.0], [p["laenge"] for p in pos]
     loecher = [k for p in pos for k in sw.lesen(p["technik"]).get("konturen") or ()]
-    assert len(loecher) == 2 and all(k["d"] == 12.0 for k in loecher), loecher
+    n = sum(len(sw.lesen(p["technik"]).get("konturen") or ()) * p["stueck"] for p in pos) // 2      # je Satz
+    assert n == 4 and all(k["d"] == 12.0 for k in loecher), (n, loecher)
     assert db.satz_daten(a)[satz]["konstruktion"]
-ok("PX5: Satz rechts und gespiegelt links je 2 ×, Längen 785/760, je 2 Bohrungen Ø12, beide wieder bearbeitbar")
+ok("PX5: Satz rechts und gespiegelt links je 2 ×, Längen 785/760, Stutzen, je 4 Bohrungen Ø12, beide wieder bearbeitbar")
 
 # ------------------------------------------------------------------ Phase 5: Satz aus Bauteil aus Text übernehmen
 from rohrlaser.neue_position import TEXT_BAUTEIL  # noqa: E402

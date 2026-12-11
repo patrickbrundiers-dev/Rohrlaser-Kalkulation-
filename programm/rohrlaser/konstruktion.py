@@ -167,6 +167,10 @@ def berechnen(k, profile):
             befunde += _stumpf(v, els, pkt, stoss_plan)
     elemente, koerper = {}, []
     werte = parameter_werte(k)
+    angesetzt = set()               # (Element, Knoten): Ende ist Gehrung oder stößt an, kann nicht überstehen
+    for v in k.get("verbindungen") or ():
+        for eid in (v.get("elemente") if v.get("art") == "gehrung" else v.get("anschluss")) or ():
+            angesetzt.add((eid, v.get("knoten")))
     for el in els.values():
         for ende, feld in (("a", "ueberstand_von"), ("b", "ueberstand_bis")):
             try:
@@ -176,6 +180,11 @@ def berechnen(k, profile):
                 continue
             if ue < 0:
                 befunde.append(kp.befund(kp.ROT, f"Element {el.id}: Überstand kleiner 0.", element=el.id))
+            kn = el.e.get("von" if ende == "a" else "bis")
+            if ue > 0 and (el.id, kn) in angesetzt:
+                befunde.append(kp.befund(kp.ROT, f"Element {el.id}: Überstand an {kn} geht nur, wenn {el.id} dort "
+                                                 "durchläuft (Verbindung auf Stoß stellen).", element=el.id,
+                                         knoten=kn))
             el.zug[ende] += ue
         mitte = kg.laenge(kg.sub(el.b, el.a))
         lg = mitte + el.zug["a"] + el.zug["b"]
