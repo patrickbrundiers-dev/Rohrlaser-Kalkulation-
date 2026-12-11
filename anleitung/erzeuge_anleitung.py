@@ -1299,7 +1299,12 @@ def kapitel_angebote(i):
            "Die Auswahl links neben der Suche "
            "zeigt nur Angebote eines Vorgangs, z. B. <i>Offen (Entwurf, Verschickt)</i>, <i>Verschickt und "
            "abgelaufen</i> oder <i>Wiedervorlage fällig</i> zum Nachfassen ([[nachfassen]]), <i>Nachkalkulation offen</i> zeigt beauftragte Angebote ohne Ist-Werte "
-           "([[nachkalkulation]]). Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
+           "([[nachkalkulation]]). Die häufigen Vorgänge stehen als Knöpfe mit Zahl über der Liste (<i>Alle</i>, "
+           "<i>Offen</i>, <i>Entwurf</i>, <i>Verschickt</i>, <i>Wiedervorlage</i>, <i>Beauftragt</i>, "
+           "<i>Abgelehnt</i>); ein Klick filtert wie die Auswahl. Ab 1.500 px Fensterbreite zeigt rechts ein "
+           "<b>Detailbereich</b> das gewählte Angebot: Vorgang, Stand der Kalkulation, Verkaufspreis, Termine, "
+           "Anfrage und Auftrag, dazu <b>Öffnen</b>, <b>Kopieren</b> und <b>Ordner öffnen</b>; der Teiler lässt sich "
+           "verschieben. Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
            "Gelöschte Angebote enthält die tägliche Sicherung weiter.",
            "<b>Löschschutz</b>: Mit der Einstellung <i>Angebot → Löschschutz: optimierte Angebote nicht löschbar</i> "
            "([[vorgaben]]) lässt sich ein Angebot, das einmal optimiert wurde, nicht mehr löschen. <i>immer</i> "

@@ -660,9 +660,15 @@ def statusfilter(eintraege, bei_wahl=None):
             b.setText(w._texte[key] + (f"  {n}" if n is not None else ""))
 
     def waehlen(key):
+        """Eintrag wählen; ein unbekannter Schlüssel (z. B. seltener Filter aus einer Auswahlliste) wählt keinen."""
         b = w.knoepfe.get(key)
         if b is not None:
             b.setChecked(True)
+            return
+        gruppe.setExclusive(False)
+        for k in w.knoepfe.values():
+            k.setChecked(False)
+        gruppe.setExclusive(True)
 
     def gewaehlt():
         return next((k for k, b in w.knoepfe.items() if b.isChecked()), None)
@@ -816,14 +822,16 @@ class DetailPanel(QFrame):
 
 class ListeMitDetail(QWidget):
     """Liste links, Detailpanel rechts; unter breite_ab Pixeln steht das Panel unter der Liste (kleines Fenster,
-    1024 × 640 und Skalierung 150 %). Der Teiler bleibt verschiebbar. Ergebnis: QWidget mit .teiler (QSplitter),
-    .liste, .detail und quer() (True = nebeneinander)."""
+    1024 × 640 und Skalierung 150 %). Mit verbergen_unter (Pixel) entfällt das Panel unter dieser Breite ganz, wenn
+    die Liste selbst schon alles zeigt (breite Tabellen). Der Teiler bleibt verschiebbar. Ergebnis: QWidget mit
+    .teiler (QSplitter), .liste, .detail und quer() (True = nebeneinander)."""
 
-    def __init__(self, liste, detail, breite_ab=1100, anteil=(3, 2), parent=None):
+    def __init__(self, liste, detail, breite_ab=1100, anteil=(3, 2), verbergen_unter=None, parent=None):
         from PySide6.QtWidgets import QSplitter
         super().__init__(parent)
         self.setObjectName("listemitdetail")
         self.liste, self.detail, self.breite_ab, self.anteil = liste, detail, breite_ab, anteil
+        self.verbergen_unter = verbergen_unter
         self.teiler = QSplitter(Qt.Horizontal)
         self.teiler.setChildrenCollapsible(False)
         self.teiler.addWidget(liste)
@@ -837,8 +845,15 @@ class ListeMitDetail(QWidget):
     def quer(self):
         return self.teiler.orientation() == Qt.Horizontal
 
+    def detail_sichtbar(self):
+        return not self.detail.isHidden()
+
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
+        if self.verbergen_unter:
+            an = self.width() >= self.verbergen_unter
+            if an != self.detail_sichtbar():
+                self.detail.setVisible(an)
         soll = Qt.Horizontal if self.width() >= self.breite_ab else Qt.Vertical
         if self.teiler.orientation() != soll:
             self.teiler.setOrientation(soll)

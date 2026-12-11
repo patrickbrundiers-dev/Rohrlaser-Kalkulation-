@@ -29,8 +29,9 @@ NEUERUNGEN = [
                 "bleiben gleich; Hinweise im Programm nennen den neuen Ort. Startseite: Karte <i>Heute zu tun</i> mit "
                 "den Vorgängen als Knöpfe mit Zahl (Klick zeigt die Angebotsliste mit Filter), die Liste der zuletzt "
                 "bearbeiteten Angebote ohne Zeilennummern und Gitter, die Datensicherung als kurze Statuszeile (Pfad "
-                "im Tooltip).",
-     "Menü nach Aufgaben geteilt, Startseite „Heute zu tun“"],
+                "im Tooltip). Angebotsliste: die häufigen Vorgänge als Knöpfe mit Zahl über der Liste, ab 1.500 px rechts "
+                "ein Detailbereich mit Vorgang, Preis, Terminen und Öffnen (Paket P5).",
+     "Menü nach Aufgaben geteilt, Startseite „Heute zu tun“, Angebotsliste mit Statusknöpfen und Detailbereich"],
     ["0.9.705", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
                 "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
                 "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "

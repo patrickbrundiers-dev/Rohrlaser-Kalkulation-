@@ -292,6 +292,12 @@ VORGANG_FILTER = {"Alle Angebote": lambda v, ab, z: True,
                   "Ohne Staffel-Einzelangebote": lambda v, ab, z: not z.get("staffel")}
 
 
+# Statusfilter über der Angebotsliste (UI-Masterplan P5): Schlüssel = Eintrag in VORGANG_FILTER, Text des Chips
+STATUS_CHIPS = (("Alle Angebote", "Alle"), ("Offen (Entwurf, Verschickt)", "Offen"), ("Entwurf", "Entwurf"),
+                ("Verschickt", "Verschickt"), ("Wiedervorlage fällig", "Wiedervorlage"), ("Beauftragt", "Beauftragt"),
+                ("Abgelehnt", "Abgelehnt"))
+
+
 def unter_hauptangebot(zeilen):
     """Einzelangebote der Stufen (…-S1, Zeilen mit 'staffel') direkt unter ihr Hauptangebot stellen, wenn es in
     der Liste steht (C-2026-005 P6-F), nach Nummer; sonst bleiben sie, wo sie sind. Ohne Einzelangebote: unverändert."""
@@ -624,6 +630,12 @@ class AngeboteSeite(QWidget):
         self.vorgang_filter.addItems(list(VORGANG_FILTER))
         self.vorgang_filter.setToolTip("Angebote nach Vorgang zeigen; abgelaufen = verschickt und Gültigkeit vorbei")
         self.vorgang_filter.currentTextChanged.connect(self.neu_laden)
+        # Statusfilter als Chips mit Zahl über der Liste (UI-Masterplan P5, Muster Vorgangsliste): die häufigen
+        # Vorgänge mit einem Klick; die Auswahlliste rechts bleibt für die seltenen Filter
+        from . import bausteine
+        self.status_chips = bausteine.statusfilter(STATUS_CHIPS, lambda k: self.vorgang_filter.setCurrentText(k))
+        self.status_chips.setToolTip("Angebote nach Vorgang zeigen; die Zahl zählt die Angebote im gewählten Zeitraum "
+                                     "und für den gewählten Bearbeiter")
         # Zeitraum (Patrick 29.10.2026): ältere Angebote ausblenden, Vorgabe in den Einstellungen → Angebot
         self.zeitraum_filter = QComboBox()
         self.zeitraum_filter.addItems(list(ZEITRAUM))
@@ -719,10 +731,73 @@ class AngeboteSeite(QWidget):
         leiste.addWidget(self.suche, 1)
         lay = QVBoxLayout(self)
         lay.addWidget(self.leiste)
-        lay.addWidget(self.ansicht, 1)
+        lay.addWidget(self.status_chips)
+        # Detailbereich rechts (UI-Masterplan P5): das gewählte Angebot auf einen Blick, ab 1.500 px Breite; schmaler
+        # zeigt die Tabelle allein (sie hat alle Spalten)
+        bausteine.moderne_tabelle(self.ansicht)
+        self.detail = bausteine.DetailPanel("Ein Angebot wählen: hier stehen Vorgang, Preis, Termine und die "
+                                            "nächsten Schritte.")
+        self.detail.setMinimumWidth(300)
+        self.detail.setMaximumWidth(440)
+        self.liste_detail = bausteine.ListeMitDetail(self.ansicht, self.detail, breite_ab=0, anteil=(3, 1),
+                                                     verbergen_unter=1500)
+        lay.addWidget(self.liste_detail, 1)
         lay.addWidget(self.zeitraum_hinweis)
+        self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.detail_zeigen())
+        self.modell.modelReset.connect(self.detail_zeigen)
         self.setAcceptDrops(True)
         self.neu_laden()
+
+    def detail_zeigen(self):
+        """Detailbereich für das gewählte Angebot füllen (nur Anzeige aus der Listenzeile, keine Rechnung)."""
+        d = getattr(self, "detail", None)
+        if d is None or d.isHidden():
+            return
+        i = self.ansicht.currentIndex()
+        if not i.isValid():
+            d.leeren()
+            return
+        r = self.filter.mapToSource(i).row()
+        if not 0 <= r < len(self.modell.zeilen):
+            d.leeren()
+            return
+        z = self.modell.zeilen[r]
+        text = {sp[0]: self.modell.text(r, c) for c, sp in enumerate(self.SPALTEN)}
+        from . import bausteine
+        v = text.get("Vorgang", "")
+        stufe = {"Entwurf": "neutral", "Verschickt": "info", "Beauftragt": "ok", "Abgelehnt": "fehler"}.get(
+            v.split(" ")[0], "neutral")
+        chips = [(v, stufe)] if v else []
+        if text.get("Status"):
+            chips.append((text["Status"], "warnung" if text["Status"] in ("Veraltet", "Nicht optimiert") else "neutral"))
+        if z.get("_wv"):
+            chips.append(("Wiedervorlage fällig", "warnung"))
+        oeffnen = bausteine.knopf("Öffnen", haupt=True, klick=self.oeffnen_gewaehlt)
+        d.kopf_setzen(f"{text.get('Angebotsnummer', '')} · {z.get('kunde') or ''}", chips, [oeffnen])
+        d.inhalt_leeren()
+        glieder = [(f"Anfrage {z['kundenreferenz']}", None)] if z.get("kundenreferenz") else []
+        glieder.append((str(z.get("nummer") or ""), None))
+        if z.get("auftragsnr"):
+            glieder.append((f"Auftrag {z['auftragsnr']}", None))
+        if len(glieder) > 1:
+            d.abschnitt(bausteine.vorgangskette(glieder))
+        preis = [(t, text.get(t, "")) for t in ("Gewinn [%]", "Positionen", "Teile", "Maschine") if text.get(t)]
+        vk = text.get("Verkaufspreis netto [€]")
+        d.abschnitt(bausteine.ergebniskarte("Preis", preis, ("Verkaufspreis netto", f"{vk} €") if vk else None))
+        termine = [(t, text.get(t, "")) for t in ("Datum", "Gültig bis", "ab Werk", "frei Haus", "Geändert am",
+                                                   "Optimiert am") if text.get(t)]
+        if termine:
+            d.abschnitt(bausteine.ergebniskarte("Termine", termine))
+        kunde = [(t, text.get(t, "")) for t in ("Kundennr.", "Anfrage-Nr.", "Bearbeiter") if text.get(t)]
+        if kunde:
+            d.abschnitt(bausteine.ergebniskarte("Kunde und Vorgang", kunde))
+        weiter = QHBoxLayout()
+        for t, ziel in (("Kopieren", self.kopieren), ("Ordner öffnen", self.ordner_oeffnen)):
+            weiter.addWidget(bausteine.knopf(t, klick=ziel))
+        weiter.addStretch(1)
+        zeile = QWidget()
+        zeile.setLayout(weiter)
+        d.abschnitt(zeile)
 
     def suchen(self, text):
         """Suchtext setzen und die Liste sofort filtern (ohne Tipp-Pause), z. B. Angebote eines Kunden zeigen."""
@@ -780,18 +855,27 @@ class AngeboteSeite(QWidget):
                     in_arbeit = server_mehrplatz.angebote_in_bearbeitung(self.db)
             except Exception:       # noqa: BLE001 - nur Anzeige
                 in_arbeit = {}
+        zaehler = dict.fromkeys((k for k, _ in STATUS_CHIPS), 0)
         for z in alle:
             z["_offen"] = teilen.offen_bei(self.db, z.get("nummer")) if geteilt and z.get("fremd") else None
             if z["id"] in in_arbeit:
                 z["_offen"] = (in_arbeit[z["id"]]["kuerzel"], in_arbeit[z["id"]]["seit"])
                 z["_offen_server"] = in_arbeit[z["id"]]["kuerzel"]
             z["_gueltig"], z["_abgelaufen"] = gueltig_bis(z, tage), abgelaufen(z, tage)
-            if not passt(vorgang(z), z["_abgelaufen"], z):
-                continue
             if wer == MEINE and (z.get("fremd") or ich_server and bearbeiter(z) not in ("", ich_server)) \
                     or wer not in (MEINE, ALLE) and bearbeiter(z) != wer:
                 continue
+            v = vorgang(z)
+            for k in zaehler:
+                if VORGANG_FILTER[k](v, z["_abgelaufen"], z):
+                    zaehler[k] += 1
+            if not passt(v, z["_abgelaufen"], z):
+                continue
             zeilen.append(z)
+        for k, n in zaehler.items():
+            self.status_chips.zahl(k, n)
+        self.status_chips.zeigen("Wiedervorlage fällig", wv_an)
+        self.status_chips.waehlen(self.vorgang_filter.currentText())
         zeilen = unter_hauptangebot(zeilen)
         with tempo.abschnitt("Angebotsliste: Tabelle füllen", FEIN):
             self.modell.setzen(zeilen)
