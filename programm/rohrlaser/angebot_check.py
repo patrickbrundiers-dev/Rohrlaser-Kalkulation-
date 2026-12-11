@@ -79,6 +79,8 @@ def punkte(kopf, positionen, status, stand, summen, staffeln_veraltet=0, gueltig
         out.append(Punkt(FEHLER, rf, "kalkulation"))
     if _leer(kopf.get("kunde")):
         out.append(Punkt(WARNUNG, "kein Kunde eingetragen", "kopf:kunde"))
+    for text in summen.get("personal_hinweise") or ():      # Paket B Personal: mögliche Doppelzählung Bediener
+        out.append(Punkt(HINWEIS, text, "kalkulation"))
     if stand != "aktuell":
         out.append(Punkt(WARNUNG, "Schnittplan nicht aktuell: wird vor dem Angebot neu optimiert", "optimieren",
                          aktion="optimieren"))

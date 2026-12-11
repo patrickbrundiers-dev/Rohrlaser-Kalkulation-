@@ -4314,7 +4314,10 @@ def zeit_3d(p, kopf, wand, tabellen, k, vorschuebe):
 # ------------------------------------------------------------------ Stundensätze und Zeitvorgaben
 MASCHINE_ZEIT = ("stundensatz", "ruestzeit", "stangenwechsel", "stangenwechsel_sn", "ruest_sonder", "gas_n2", "gas_o2",
                  "ruest_form", "satz_art", "gas_zusatz", "gas_luft")
-SCHRITT_FELDER = ("schritt", "satz", "art", "parallel", "ruestzeit", "ruest_bezug", "zeit", "bezug")
+SCHRITT_FELDER = ("schritt", "satz", "art", "parallel", "ruestzeit", "ruest_bezug", "zeit", "bezug",
+                  "personen", "helfer", "satz_helfer")      # Paket B Personal (11.12.2026): ältere Snapshots ohne
+# Besetzung der Maschine (Paket B): im Snapshot nur zur Anzeige und als Grundlage des mannlosen Betriebs, ohne Preis
+MASCHINE_PERSONAL = ("bediener", "helfer")
 
 
 def zeitbasis_aus(maschinen_id, k, tabellen):
@@ -4324,6 +4327,8 @@ def zeitbasis_aus(maschinen_id, k, tabellen):
     from . import stundensatz
     # Stundensatz ermittelt (Patrick 29.10.2026): der gerechnete Satz kommt in den Snapshot
     mz = {n: m.get(n) for n in MASCHINE_ZEIT}
+    mz.update({n: m.get(n) for n in MASCHINE_PERSONAL})
+    mz["satz_personal"] = stundensatz.personal_je_h(m, tabellen.get("einstellungen")) if m else None
     sw = zeit_zusatz.stangenwechsel_berechnet(m)        # Phase 3 E5: Stangenwechsel berechnet
     if sw is not None:
         mz.update(stangenwechsel=round(sw[0]), stangenwechsel_sn=round(sw[1]))
@@ -5941,6 +5946,9 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
     if any(z and z.get("zusatz_vk_teil") for z in zeilen):      # Preis = Verkaufspreis (23.11.2026)
         summen.update(zusatz_vk=_summe("zusatz_vk_teil"), zusatz_vk_kosten=_summe("zusatz_vk_kosten_teil"))
     summen["zeiten"] = arbeitszeiten(zeilen, positionen, summen, zb, satz, weitere, n_lad)
+    ph = personal_hinweise(zb, summen["zeiten"])     # Paket B: mögliche Doppelzählung Bediener (nur wenn es eine gibt)
+    if ph:
+        summen["personal_hinweise"] = ph
     return zeilen, summen
 
 
@@ -6103,6 +6111,10 @@ def weitere_schritte(zb, teile, n_stangen, teile_abm, n_positionen):
         if name in SCHRITTE_FEST:
             continue
         sid, satz = _schritt_satz(zb, z)
+        n_pers, n_helf, sid_h, satz_h = schritt_besetzung(zb, z, sid, satz)
+        satz_1 = satz                       # Stundensatz einer Person (Anzeige)
+        if (n_pers, n_helf) != (1, 0):      # Paket B: mehrere Personen bzw. Helfer; sonst rechnet alles wie bisher
+            satz = n_pers * satz + n_helf * satz_h
         bezug = z.get("bezug") or "Teil"
         menge = {"Teil": teile, "Stange": n_stangen, "Position": n_positionen}.get(bezug, teile)
         rb = z.get("ruest_bezug") or "Angebot"
@@ -6122,7 +6134,29 @@ def weitere_schritte(zb, teile, n_stangen, teile_abm, n_positionen):
         out.append(dict(schritt=name, satz_id=sid, satz=satz, art=z.get("art") or "Personal",
                         parallel=z.get("parallel") == "ja", ruest_min=ruest_min * n_ruest, ruest_einzeln=ruest_min,
                         ruest_bezug=rb, n_ruest=n_ruest, zeit_s=zeit_s, bezug=bezug, menge=menge, teil=teil))
+        if (n_pers, n_helf) != (1, 0):
+            out[-1].update(personen=n_pers, helfer=n_helf, satz_person=satz_1, satz_helfer_id=sid_h,
+                           satz_helfer=satz_h)
     return out
+
+
+def _personen(w, vorgabe):
+    return int(w) if isinstance(w, (int, float)) and not isinstance(w, bool) and w >= 0 else vorgabe
+
+
+def schritt_besetzung(zb, z, sid, satz):
+    """Paket B (Personal, 11.12.2026): (Personen, Helfer, Stundensatz-ID Helfer, €/h Helfer) eines Arbeitsschritts.
+    Personen leer = 1 (mit dem Satz des Schritts), Helfer leer = 0; Stundensatz Helfer leer = Satz des Schritts.
+    Ältere Snapshots haben die Felder nicht und rechnen wie bisher mit einer Person."""
+    z = z or {}
+    n_pers = max(_personen(z.get("personen"), 1), 1)
+    n_helf = _personen(z.get("helfer"), 0)
+    sid_h = z.get("satz_helfer") or None
+    if not sid_h:
+        return n_pers, n_helf, sid, satz
+    if sid_h == SATZ_MASCHINE:
+        return n_pers, n_helf, sid_h, _n(zb["maschine"].get("stundensatz"))
+    return n_pers, n_helf, sid_h, _n(zb["saetze"].get(sid_h))
 
 
 def arbeitszeiten(zeilen, positionen, summen, zb, satz, weitere, n_stangen):
@@ -6214,6 +6248,13 @@ def arbeitszeiten(zeilen, positionen, summen, zb, satz, weitere, n_stangen):
                          "von Hand (Angebot)" if hand else "Vorgabe (Arbeitsschritte)", art_=e["art"],
                          sid=e["satz_id"], satz_=e["satz"], parallel=e["parallel"], fest=False))
         out[-1].update(ruest_einzeln=e["ruest_einzeln"], n_ruest=e["n_ruest"], ruest_bezug=e["ruest_bezug"])
+        if "personen" in e:         # Paket B: Besetzung mit mehreren Personen bzw. Helfern (sonst Zeile wie bisher)
+            besetzt = (f"{e['personen']} × {zahl(e['satz_person'], 2)}"
+                       + (f" + {e['helfer']} Helfer × {zahl(e['satz_helfer'], 2)}" if e["helfer"] else ""))
+            out[-1].update(personen=e["personen"], helfer=e["helfer"], satz_helfer_id=e["satz_helfer_id"],
+                           satz_helfer=e["satz_helfer"], satz_person=e["satz_person"],
+                           personen_min=ges * (e["personen"] + e["helfer"]),
+                           formel=out[-1]["formel"].replace(f"× {zahl(e['satz'], 2)} €/h", f"× ({besetzt}) €/h"))
     n_pos, prog_min = summen["positionen"], summen.get("programmierung_min")
     if prog_min is None:        # verschicktes Angebot vor 0.8.22: festgeschriebener Betrag je Position ohne Zeit
         out.append(zeile("Programmierung", n_pos, "Positionen", None, None, None, summen["programmierung"],
@@ -6262,13 +6303,38 @@ def arbeitszeiten(zeilen, positionen, summen, zb, satz, weitere, n_stangen):
     return out
 
 
+def personal_hinweise(zb, zeiten):
+    """Paket B (Personal, 11.12.2026): Hinweise auf mögliche Doppelzählung, ohne einen Preis zu ändern.
+    D1: der Maschinensatz enthält schon Personal für die ganze Laufzeit und weitere Personalschritte laufen parallel
+    zur Maschine (erledigt sie der Bediener, sind sie doppelt bezahlt). D2: 'Materialbereitstellung' je Stange und
+    der Stangenwechsel (Laden mit dem Maschinensatz) enthalten beide das Auflegen der Stange."""
+    out = []
+    p_h = _n((zb.get("maschine") or {}).get("satz_personal"))
+    parallel = [z for z in zeiten if not z["fest"] and z["art"] != "Maschine" and z["parallel"]
+                and _n(z["gesamt_min"]) >= 0.005]
+    if p_h > 0 and parallel:
+        out.append(f"{', '.join(z['schritt'] for z in parallel)} parallel zur Maschine "
+                   f"({zeit_text(sum(z['gesamt_min'] for z in parallel))}): der Maschinensatz enthält schon "
+                   f"{zahl(p_h, 2)} €/h Bediener für die ganze Laufzeit – erledigt der Bediener diese Schritte, sind "
+                   "sie doppelt bezahlt (Arbeitsschritte: Zeit nur für andere Personen eintragen)")
+    sw = next((z for z in zeiten if z["schritt"] == "Stangenwechsel"), None)
+    mb = next((z for z in zeiten if z["schritt"] == "Materialbereitstellung" and not z["fest"]), None)
+    if mb and sw and _n(mb["gesamt_min"]) >= 0.005 and _n(sw["gesamt_min"]) >= 0.005 and mb["einheit"] == "Stangen":
+        out.append("Materialbereitstellung je Stange und Stangenwechsel enthalten beide das Auflegen der Stange – "
+                   "in der Materialbereitstellung nur Holen und Bereitstellen ansetzen")
+    return out
+
+
 def zeiten_text(k):
     """Zeiten in einer Zeile (Kalkulation-PDF, Reiter Zeiten): Maschine (davon Rüsten), Personal (davon parallel),
     Arbeitszeit gesamt, Durchlaufzeit, Ø je Teil und Arbeitskosten. k = zeit_summen(...)."""
     teile = [f"Maschinenzeit {zeit_text(k['maschine_min'])}"
              + (f" (davon Rüsten {zeit_text(k['ruest_maschine_min'])})" if k.get("ruest_maschine_min") else ""),
              f"Personalzeit {zeit_text(k['personal_min'])}"
-             + (f" (davon parallel {zeit_text(k['parallel_min'])})" if k.get("parallel_min") else ""),
+             + (f" (davon parallel {zeit_text(k['parallel_min'])})" if k.get("parallel_min") else "")
+             + (f", {zeit_text(k['personen_min'])} Personenzeit" if abs(k.get("personen_min", k["personal_min"])
+                                                                         - k["personal_min"]) >= 0.005 else "")
+             + (f" (davon Helfer {zeit_text(k['helfer_min'])})" if k.get("helfer_min") else ""),
              f"Arbeitszeit gesamt {zeit_text(k['bearbeitung_min'])}",
              f"Durchlaufzeit {zeit_text(k['durchlauf_min'])} (Maschine + Personal, das nicht parallel läuft)"]
     if k.get("je_teil_min"):
@@ -6313,6 +6379,9 @@ def zeit_summen(zeiten, teile=None):
                 parallel_min=m(lambda z: personal(z) and z["parallel"]),
                 bearbeitung_min=gesamt, je_teil_min=gesamt / teile if teile else None,
                 durchlauf_min=m(maschine) + m(lambda z: personal(z) and not z["parallel"]),
+                # Paket B: Personenminuten (Zeit × Personen und Helfer; Schritte ohne Angabe mit 1 Person), Helfer
+                personen_min=sum(z.get("personen_min", z["gesamt_min"]) for z in mit if personal(z)),
+                helfer_min=sum(z["gesamt_min"] * z.get("helfer", 0) for z in mit),
                 arbeitskosten=k(lambda z: True), maschinenkosten=k(maschine), personalkosten=k(personal),
                 sonstige=sum(z["kosten"] for z in zeiten if z["gesamt_min"] is None),
                 gruppen=[(art, [z for z in mit if (maschine(z) if art == "Maschine" else personal(z))

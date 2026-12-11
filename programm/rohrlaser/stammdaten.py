@@ -514,6 +514,13 @@ MASCHINEN = Tabelle(
      # (Bundlader, Nacht) mit dem kleineren Satz; leer = aus
      Feld("mannlos_ab", "Mannlos: ab Laufzeit je Los [h] (leer = aus)", "zahl", 0, 1000, stellen=1, breite=90),
      Feld("mannlos_satz", "Mannlos: Stundensatz [€/h]", "zahl", 0, 10000, stellen=2, breite=85),
+     # Besetzung der Maschine (Paket B mannloser Betrieb/Personal, Patrick 11.12.2026): Standard 1 Bediener, 0 Helfer
+     # (leer = Standard); in der Stundensatz-Ermittlung je Person mit dem Betreuungsanteil. Beim Satz von Hand sagt
+     # 'davon Bediener', wie viel des Satzes Personal ist (leer = unbekannt; Grundlage für mannlosen Betrieb)
+     Feld("bediener", "Besetzung: Bediener [Personen] (leer = 1)", "ganz", 0, 10, breite=85),
+     Feld("helfer", "Besetzung: Helfer [Personen] (leer = 0)", "ganz", 0, 10, breite=85),
+     Feld("satz_bediener", "Stundensatz von Hand: davon Bediener und Helfer [€/h]", "zahl", 0, 10000, stellen=2,
+          breite=95),
      # Stundensatz-Ermittlung je Maschine (Patrick 29.10.2026, stundensatz.py): von Hand (leer) oder ermittelt
      Feld("satz_art", "Stundensatz von Hand/ermittelt", "auswahl", auswahl="satzart", breite=95),
      Feld("gas_zusatz", "Gas zusätzlich zum Stundensatz", "auswahl", auswahl="janein", breite=90),
@@ -827,6 +834,12 @@ ARBEITSSCHRITTE = Tabelle(
      Feld("satz", "Stundensatz", "auswahl", auswahl="stundensatz", pflicht=True, breite=130),
      Feld("art", "Art", "auswahl", auswahl="zeitart", pflicht=True, breite=75),
      Feld("parallel", "Parallel zur Maschine", "auswahl", auswahl="janein", breite=75),
+     # Personalbesetzung je Schritt (Paket B mannloser Betrieb/Personal, Patrick 11.12.2026): Personen mit dem
+     # Stundensatz des Schritts (leer = 1) und Helfer (leer = 0) mit 'Stundensatz Helfer' (leer = Satz des Schritts).
+     # Die Zeit bleibt die verstrichene Zeit; Kosten = Zeit × (Personen × Satz + Helfer × Satz Helfer)
+     Feld("personen", "Personen", "ganz", 1, 20, breite=70),
+     Feld("helfer", "Helfer [Personen]", "ganz", 0, 20, breite=70),
+     Feld("satz_helfer", "Stundensatz Helfer", "auswahl", auswahl="stundensatz", breite=120),
      Feld("ruestzeit", "Rüstzeit [min]", "zahl", 0, 100000, stellen=1, breite=70),
      Feld("ruest_bezug", "Rüstzeit je", "auswahl", auswahl="ruestbezug", breite=80),
      Feld("zeit", "Zeit je Einheit [s]", "zahl", 0, 100000, stellen=1, breite=75),
@@ -837,7 +850,10 @@ ARBEITSSCHRITTE = Tabelle(
     "+ Zeit je Einheit × Menge (je Teil = Stückzahl, je Stange, je Position); Kosten = Gesamtzeit / 60 × "
     "Stundensatz, mit Zuschlag Fertigung in die Herstellkosten. Laser schneiden, Gewinde, Rüsten Maschine, "
     "Rüsten je Abmessung und Stangenwechsel rechnet das Programm selbst; bei ihnen zählen nur Stundensatz, Art "
-    "und Parallel. Art Personal mit Parallel = ja läuft neben der Maschine und verlängert die Durchlaufzeit nicht.")
+    "und Parallel. Art Personal mit Parallel = ja läuft neben der Maschine und verlängert die Durchlaufzeit nicht (die "
+    "Kosten zählen trotzdem). Personen (leer = 1) und Helfer (leer = 0): Kosten = Gesamtzeit / 60 × (Personen × "
+    "Stundensatz + Helfer × Stundensatz Helfer), die Zeit bleibt die verstrichene Zeit (Personenminuten = Zeit × "
+    "Personen und Helfer). Stundensatz Helfer leer = Stundensatz des Schritts.")
 
 # Blech-Editor (Patrick 22.10.2026): nur Richtpreis für Blech- und Kantteile vom Blechlaser (Zukaufteil), eigene
 # Werkstoffe und Schneiddaten, getrennt von den Rohrlaser-Daten
@@ -1483,6 +1499,7 @@ EINSTELLUNGEN = (
                 1000),
     Einstellung("zinssatz", "Stundensatz-Ermittlung: Zinssatz [%]", "Kalkulation", "anteil", 0.06, 0, 0.5),
     Einstellung("bediener_satz", "Stundensatz-Ermittlung: Bedienerlohn [€/h]", "Kalkulation", "zahl", 38.0, 0, 1000),
+    Einstellung("helfer_satz", "Stundensatz-Ermittlung: Helferlohn [€/h]", "Kalkulation", "zahl", 32.0, 0, 1000),
     Einstellung("gemeinkosten", "Stundensatz-Ermittlung: Gemeinkosten [%]", "Kalkulation", "anteil", 0.25, 0, 5),
     Einstellung("arbeitstage", "Stundensatz-Ermittlung: Arbeitstage je Jahr", "Kalkulation", "zahl", 220.0, 0, 366),
     Einstellung("auslastung_jahr", "Stundensatz-Ermittlung: Auslastung [%]", "Kalkulation", "anteil", 0.75, 0, 1),
@@ -3303,6 +3320,7 @@ def beispiel_stundensaetze():
     werte = [("Programmierung", "Programmierung / CAD", 60.0), ("Rüstpersonal", "Rüsten und Materialbereitstellung", 48.0),
              ("Nachbearbeitung", "Entgraten, manuelle Nacharbeit", 45.0), ("Qualitätskontrolle", "Prüfen, Messen", 50.0),
              ("Verpackung", "Verpacken, Kommissionieren", 40.0), ("Sonstige", "Sonstige Arbeitsplätze", 45.0),
+             ("Helfer", "Helfer an Maschine und Material", 40.0),
              (SATZ_SCHWEISSEN, "Schweißen (Zusatzarbeit Schweißen)", 75.0)]
     return [dict(satz_id=i, bezeichnung=b, satz=w, bemerkung="Beispielwert, bitte anpassen") for i, b, w in werte]
 

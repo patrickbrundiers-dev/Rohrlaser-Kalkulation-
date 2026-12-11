@@ -59,7 +59,7 @@ from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VO
                          beispieldaten, kategorie_raten, kontext_aus, OFFENE_PROFILE, ALTE_BEISPIEL_WERKSTOFFE)
 db_verbindung.zaehler = diagnose.db_zugriff        # Diagnose: Datenbank-Anweisungen zählen (Stabilität 18.11.2026)
 
-SCHEMA_VERSION = 113    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
+SCHEMA_VERSION = 114    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
                         # 16: Frachtkosten (Tabellen fracht_*, Historie)
                         # 17: Zukaufartikel (neue Tabellen zukauf_*, Spalte positionen.zukauf)
                         # 18: festgeschriebene Materialpreise und Schneiddaten je Angebot (Spalte angebote.preisbasis)
@@ -252,6 +252,9 @@ SCHEMA_VERSION = 113    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         # 113: Staffel als eigenständiges Angebot (06.12.2026, C-2026-005 P6-A): angebote.staffel_bezug
                         #      (JSON: Hauptangebot {"kennung_hoch": n} bzw. Einzelangebot {"haupt_nummer", "kennung", …});
                         #      eindeutiger Index staffel_stufen(angebot_id, kennung); nur additiv, leer = wie bisher
+                        # 114: Besetzung und Personal (11.12.2026, Paket B mannloser Betrieb/Personal):
+                        #      arbeitsschritte.personen/helfer/satz_helfer, maschinen.bediener/helfer/satz_bediener;
+                        #      nur neue Spalten, leer = 1 Person bzw. 1 Bediener/0 Helfer = wie bisher
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)
 UMBENANNT_SPALTEN = (("positionen", "auftrag_id", "angebot_id"), ("step_protokoll", "auftrag_id", "angebot_id"),

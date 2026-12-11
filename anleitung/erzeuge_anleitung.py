@@ -6915,12 +6915,21 @@ def kapitel_optimieren(i):
          "[% Betreuung]</b>", "je Maschine (Dialog oder Tabelle)"],
         ["<b>Stundensatz-Ermittlung: Strompreis [€/kWh]</b>, <b>Stundensatz-Ermittlung: Raumkosten [€/m² im "
          "Monat]</b>, <b>Stundensatz-Ermittlung: Zinssatz [%]</b>, <b>Stundensatz-Ermittlung: Bedienerlohn [€/h]</b>, "
-         "<b>Stundensatz-Ermittlung: Gemeinkosten [%]</b>, <b>Stundensatz-Ermittlung: Arbeitstage je Jahr</b>, "
+         "<b>Stundensatz-Ermittlung: Helferlohn [€/h]</b>, <b>Stundensatz-Ermittlung: Gemeinkosten [%]</b>, <b>Stundensatz-Ermittlung: Arbeitstage je Jahr</b>, "
          "<b>Stundensatz-Ermittlung: Auslastung [%]</b>", "Einstellungen, Seite Kosten und Stundensatz (für alle Maschinen)"]],
         [130, 55])
     i.text("<i>Übernehmen</i> stellt die Maschine auf ermittelt und trägt den Satz ein. Neue Angebote speichern den "
            "Satz beim Anlegen; spätere Änderungen gelten nur für neue Angebote. Bisherige Maschinen bleiben von "
            "Hand, ihre Preise ändern sich nicht.")
+    i.genauer("Besetzung der Maschine: Bediener und Helfer")
+    i.text("Jede Maschine rechnet mit <b>1 Bediener</b> und <b>0 Helfern</b> (Felder <i>Besetzung: Bediener</i> und "
+           "<i>Besetzung: Helfer</i> im Maschinen-Editor, Gruppe Stundensatz; leer = Standard). Beim ermittelten "
+           "Satz zählt jede Person mit Lohn × Betreuung: Bediener mit dem Bedienerlohn, Helfer mit "
+           "<b>Stundensatz-Ermittlung: Helferlohn [€/h]</b> (Vorgabe 32 €/h). Beispiel: 114,11 €/h mit 1 Bediener "
+           "(davon 47,50 €/h Personal), mit 1 Helfer bei 100 % Betreuung 154,11 €/h. Beim Satz von Hand sagt "
+           "<i>Stundensatz von Hand: davon Bediener und Helfer [€/h]</i>, wie viel des Satzes Personal ist (leer = "
+           "unbekannt). Neue Angebote speichern Besetzung und Personalanteil mit dem Satz; der Preis ändert sich "
+           "dadurch nicht.")
     i.genauer("Preis-Plausibilität im Angebots-Check")
     i.text("Der Angebots-Check ([[angebots_check]]) prüft die Preise auf Tippfehler: ein Stückpreis unter den "
            "Materialkosten ist eine WARNUNG; ein Preis je kg, der mehr als 3-mal höher oder niedriger ist als bei "
@@ -6959,6 +6968,16 @@ def kapitel_optimieren(i):
             "„davon Rüsten“, weil sie schon in der Zeit enthalten ist. Darunter Arbeitszeit gesamt, Durchlaufzeit, "
             "Ø Arbeitszeit je Teil und Kosten ohne Zeit. Das Kalkulations-PDF enthält die Tabelle der "
             "Arbeitsschritte nach Maschine und Personal geordnet und dieselben Summen.",
+            "<b>Personen und Helfer</b> je Arbeitsschritt (Stammdaten Arbeitsschritte: <i>Personen</i>, leer = 1, "
+            "<i>Helfer</i>, leer = 0, <i>Stundensatz Helfer</i>, leer = Satz des Schritts): die Zeit bleibt die "
+            "verstrichene Zeit, die Kosten zählen jede Person mit ihrem Satz. Beispiel: 10 min Prüfen mit Bediener "
+            "(38 €/h) und Helfer (32 €/h) = 20 Personenminuten, 10 min Durchlaufzeit, 11,67 € (statt doppelter "
+            "Zeit mit 12,67 € und 20 min). Die Berechnung zeigt dann „× (1 × 38,00 + 1 Helfer × 32,00) €/h“, die "
+            "Summen zusätzlich die Personenzeit und davon Helfer.",
+            "Der Angebots-Check gibt einen HINWEIS, wenn Bedienerkosten doppelt zählen könnten: der Maschinensatz "
+            "enthält schon den Bediener für die ganze Laufzeit und weitere Personalschritte laufen parallel zur "
+            "Maschine, oder <i>Materialbereitstellung</i> je Stange steht neben dem Stangenwechsel (beide enthalten "
+            "das Auflegen der Stange). Kein Preis wird geändert.",
             "Die Zeiten sind Vorgabewerte aus Schneiddaten, Maschinen und Arbeitsschritten, keine gemessenen "
             "Zeiten. Ist-Zeiten gehören in die Nachkalkulation ([[nachkalkulation]]).")
     i.abschnitt("Bearbeitungsliste: Zeit und Kosten je Bearbeitung", marke="bearbeitungsliste")

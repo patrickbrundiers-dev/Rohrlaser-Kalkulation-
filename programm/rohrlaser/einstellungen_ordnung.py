@@ -99,7 +99,7 @@ SEITEN = (
            _a("Runden, Neuteile, Finanzierung", "runden_stueck runden_gesamt neuteil_zuschlag finanz_zins"),
            _a("Werkszeugnis", "zeugnis_preis"),          # MAT-016 (Seite Zuschläge und Preise ist voll)
            _a("Preisuntergrenze", "untergrenze_variabel", experte=True),
-           _a("Stundensatz ermitteln", "strompreis raumkosten zinssatz bediener_satz gemeinkosten arbeitstage "
+           _a("Stundensatz ermitteln", "strompreis raumkosten zinssatz bediener_satz helfer_satz gemeinkosten arbeitstage "
                                        "auslastung_jahr", experte=True))),
     Seite("e_neue_angebote", "Neue Angebote", ALLE_PLAETZE,
           (_a("Grundwerte", "standard_maschine standard_stange staffeln_standard lieferzeit_art lieferzeit_wert "
