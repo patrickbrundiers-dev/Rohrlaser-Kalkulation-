@@ -630,7 +630,8 @@ class EditorRahmen(QObject):
         g.knopf("Weitere", "mehr", menue=mehr, tipp="Weitere Konturarten")
         g.knopf("Aus Kanten", "sonderkontur", lambda: editor_kanten.aus_kanten(self), gross=False,
                 tipp=editor_kanten.TIPP_KANTEN)
-        g.knopf("Skalieren", "skalieren", lambda: editor_kanten.skalieren(self), gross=False,
+        g.knopf("Skalieren", None,  # ohne Symbol: Editor muss auf 1.366 px passen (E7)
+                lambda: editor_kanten.skalieren(self), gross=False,
                 tipp=editor_kanten.TIPP_SKALIEREN)
         g.knopf("Bearbeiten", "bearbeiten", menue=editor_konturwerkzeuge.menue(self, self.band), gross=False,
                 tipp=editor_konturwerkzeuge.TIPP)
@@ -786,8 +787,9 @@ class EditorRahmen(QObject):
                                          tipp="Querschnitt an einer Stelle längs des Rohrs: Wand mit allen "
                                               "Konturen, die dort schneiden; Stelle im 3D markiert")
         g = ans.gruppe("Kosten")             # CAD-005: Kostentreiber farbig (Rohr und Blech)
+        # Einfärben und Maße löschen ohne Symbol: Editor muss auch mit breiterer Schrift (DejaVu) auf 1.366 px passen (E7)
         from .kostenfarben import TIPP as KOSTEN_TIPP
-        self.kosten_knopf = g.knopf("Einfärben", "kostentreiber", self._kosten_umschalten, umschalter=True, gross=False,
+        self.kosten_knopf = g.knopf("Einfärben", None, self._kosten_umschalten, umschalter=True, gross=False,
                                     tipp=KOSTEN_TIPP)
         g = ans.gruppe("Messen")
         self.messen_knopf = g.knopf("Messen", "lineal", self._messen, umschalter=True, gross=False,
@@ -795,7 +797,7 @@ class EditorRahmen(QObject):
                                          "wird gefangen): Abstand in mm; das Maß bleibt stehen")
         self.winkel_knopf = g.knopf("Winkel", "winkel", self._winkel_messen, umschalter=True, gross=False,
                                     tipp="Drei Punkte anklicken, der mittlere ist der Scheitel: Winkel in Grad")
-        g.knopf("Maße löschen", "masse_weg", self._masse_loeschen, gross=False, tipp="Alle stehenden Maße im 3D entfernen")
+        g.knopf("Maße löschen", None, self._masse_loeschen, gross=False, tipp="Alle stehenden Maße im 3D entfernen")
         # Ausgabe
         g = aus.gruppe("Schneiden")          # Recherche 16.11.2026 V1: Schneidvorschau (Reiter Ausgabe, Ansicht ist voll)
         self.folge_knopf = g.knopf("Schneidvorschau", "schneidweg", self._folge_umschalten, umschalter=True, gross=False,

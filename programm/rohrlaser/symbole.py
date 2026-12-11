@@ -181,6 +181,17 @@ def menue_versehen(m):
         aktion_versehen(a)
 
 
+def _ohne_symbole(b, bis):
+    """True, wenn b in einer Leiste mit fester Breitenvorgabe sitzt (Property „symbole_aus“, z. B. Aktionsleiste der
+    Anfrageverwaltung: passt bei 125 % auf 1.366 px); dort setzt versehen() keine zusätzlichen Symbole."""
+    w = b
+    while w is not None and w is not bis:
+        if w.property("symbole_aus"):
+            return True
+        w = w.parentWidget()
+    return False
+
+
 def versehen(widget, alle_knoepfe=False, nur_auffrischen=False):
     """Allen Knöpfen und Menüpunkten unter widget ihr Symbol geben (bestehende bleiben, eigene folgen dem Theme).
     Knöpfe bekommen ihr Symbol aus KNOPF_SYMBOL; alle_knoepfe=True (Seiten ohne knappe Knopfleiste) auch nach dem
@@ -190,7 +201,7 @@ def versehen(widget, alle_knoepfe=False, nur_auffrischen=False):
         if b.property("_sym"):
             _auffrischen(b, weiss)
             continue
-        if nur_auffrischen or not b.icon().isNull():
+        if nur_auffrischen or not b.icon().isNull() or _ohne_symbole(b, widget):
             continue
         name = b.property("symbol") or KNOPF_SYMBOL.get(b.text().replace("&", ""))
         zeichen = symbol_katalog.ZEICHEN_KNOPF.get(b.text().strip()) if alle_knoepfe and b.toolTip() else None
