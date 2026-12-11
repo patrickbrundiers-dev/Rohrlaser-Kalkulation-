@@ -223,14 +223,15 @@ def _messen(name, kanten=True):
         g.einstellen({})
 
 
-@fall("TP-3.8 Zeitbudget erschöpft: Modellkanten Stichprobe (Hinweis), Schnittkanten exakt, Messwerte gleich")
+@fall("TP-3.8 Rechenschrittgrenze erschöpft (P6, statt Zeitbudget): Modellkanten Stichprobe (Hinweis), "
+      "Schnittkanten exakt, Messwerte gleich")
 def _():
-    alt = kk.BUDGET_2D3D_S
-    kk.BUDGET_2D3D_S = 0.0
+    alt = kk.ARBEIT_2D3D
+    kk.ARBEIT_2D3D = 0
     try:
         t = _messen("C01_QR50x3_Gerade")
     finally:
-        kk.BUDGET_2D3D_S = alt
+        kk.ARBEIT_2D3D = alt
     ka = [d for d in t.netz["ka"] if d["rolle"] != kk.ENTARTET]
     modell = [d for d in ka if d["rolle"] == kk.MODELL]
     assert modell and all(d["nachweis"] == kk.STICHPROBE for d in modell), modell[:2]
