@@ -21,13 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.698", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
+    ["0.9.699", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
                 "und Ausschnitte in U-, L-, T-Profilen, Trägern und Flachstahl hatten in der Messung keine Lage am "
                 "Umfang; Steg und Abstand zum Ende blieben ungeprüft und das Teil stand gelb mit „nicht vollständig "
                 "prüfbar“. Jetzt bekommen sie für die Prüfung einen Umriss an derselben Stelle der Abwicklung wie "
                 "im Schneidweg-Rechner und werden wie bei Rohren geprüft. Die Konturen selbst bleiben wie in der "
                 "STEP [[fertigbarkeit]]",
      "STEP-Import: Fertigbarkeit auch an offenen Profilen geprüft"],
+    ["0.9.698", "<b>Staffeln: Anzeige bei vielen Stufen schneller</b> (Staffelberechnung 2.0, Paket D): Die Prüfung der Staffelmengen (welche Stufe wirkt bis zu welcher Menge) lief bei vielen Stufen sehr lange; bei 100 Stufen dauerte das Anzeigen 1,3 s, jetzt 0,1 s. Die Prüfsumme je Stufe wird nur noch einmal gebildet. Preise und Ergebnisse ändern sich nicht (bitgleich geprüft).",
+     "Staffeln: Anzeige bei vielen Stufen schneller"],
     ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
                 "warnte die Prüfung jede Bohrung unter 1,0 × Wand und jeden Steg unter 1,5 × Wand, obwohl die "
                 "Maschine laut Stammdaten ab 0,7 × Wand sauber schneidet. Jetzt gilt die Grenze der Maschine "
