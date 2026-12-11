@@ -1,5 +1,5 @@
 > **Kennung:** C-2026-010 (von Patrick am 11.12.2026 als „C-2026-009“ geschickt; C-2026-009 ist bereits „Intelligente Berechnungssteuerung“).
-> **Freigabestatus:** Paket A (Audit und Baseline) beauftragt 11.12.2026; Pakete B–F noch nicht freigegeben. Bericht Paket A: [docs/system-audit/STAFFEL_2_0_PAKET_A.md](../../../system-audit/STAFFEL_2_0_PAKET_A.md).
+> **Freigabestatus:** **freigegeben** und **umgesetzt**. Paket A (Audit und Baseline) beauftragt 11.12.2026, Bericht: [docs/system-audit/STAFFEL_2_0_PAKET_A.md](../../../system-audit/STAFFEL_2_0_PAKET_A.md). Pakete B–F von Patrick am 11.12.2026 freigegeben („Alle Empfehlungen freigeben“) und gemergt: D #880 (0.9.698), B #884 (0.9.699), C #885 (0.9.700), E #886 (0.9.701), F #889 (0.9.702). Abschluss: [docs/system-audit/STAFFEL_2_0_ABSCHLUSS.md](../../../system-audit/STAFFEL_2_0_ABSCHLUSS.md).
 
 # C-2026-010 – Entwicklungsauftrag: Staffelberechnung 2.0
 ## Benutzeroberfläche modernisieren, Rechenabläufe optimieren und die Staffel fachlich robuster machen
