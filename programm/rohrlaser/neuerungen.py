@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.697", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+    ["0.9.698", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
                 "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
                 "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
                 "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
@@ -30,6 +30,13 @@ NEUERUNGEN = [
                 "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. PDF, "
                 "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
      "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
+    ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
+                "warnte die Prüfung jede Bohrung unter 1,0 × Wand und jeden Steg unter 1,5 × Wand, obwohl die "
+                "Maschine laut Stammdaten ab 0,7 × Wand sauber schneidet. Jetzt gilt die Grenze der Maschine "
+                "(<i>Fertigbarkeit: kleinstes Loch</i> bzw. <i>schmalster Steg</i>, Vorgabe 0,7 × Wand): darunter "
+                "bleibt die Warnung, darüber bis 1,0 bzw. 1,5 × Wand kommt nur ein Hinweis „knapp“. Preise ändern "
+                "sich nicht. Alte Wirkung: bei der Maschine 1,0 bzw. 1,5 eintragen [[pruefregeln]]",
+     "Fertigungsprüfung: Loch/Steg über der Maschinengrenze nur Hinweis"],
     ["0.9.696", "<b>STEP-Import: Vieleckrohre benannt, Prüfsammlung</b> (Algorithmus 2.0, Paket 1): Sechs- und "
                 "Achtkantrohre bleiben Sonderprofil, der Hinweis nennt jetzt Seitenzahl, Schlüsselweite und Wand "
                 "statt nur „Profil nicht erkannt“; Schneidweg und Konturen wie STEP. Neue Prüfteile (Vieleckrohr, "
