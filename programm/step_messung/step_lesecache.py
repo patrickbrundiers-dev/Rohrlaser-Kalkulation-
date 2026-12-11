@@ -69,7 +69,11 @@ def schluessel(pfad):
                 h.update(block)
     except OSError:
         return None
-    h.update(json.dumps([LESER_STAND, _ocp_version(), p.stem]).encode("utf-8"))
+    teile = [LESER_STAND, _ocp_version(), p.stem]
+    from step_heilung import heilgrenze
+    if heilgrenze() is not None:        # Messschalter Heilungsgrenze (E-2): eigene Einträge, ohne Schalter wie bisher
+        teile.append(f"heilung={heilgrenze()!r}")
+    h.update(json.dumps(teile).encode("utf-8"))
     return h.hexdigest()
 
 
