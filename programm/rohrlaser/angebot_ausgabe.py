@@ -288,7 +288,8 @@ class AusgabeMixin:
             if schutz.get("freigabe"):
                 eintrag["schutz"] = schutz["freigabe"]
             self.db.versand_merken(self.id, eintrag)
-            self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand") or []
+            # self.kopf bleibt wie bisher unverändert: der Versandverlauf rechnet nicht mit, ein geänderter Kopf würde
+            # nur den Merker der Kalkulation verwerfen (nächstes PDF rechnete neu, Messung 11.12.2026)
             self.akte_automatisch()     # Angebotsakte 18.11.2026: Kunden- und internes Dokument mit erneuern
             if hinweis and (self.db.angebot(self.id) or {}).get("vorgang") in (None, "", "Entwurf"):
                 self.f.meldung(f"Angebot {self.kopf.get('nummer') or ''} als PDF erstellt, noch nicht verschickt.",
