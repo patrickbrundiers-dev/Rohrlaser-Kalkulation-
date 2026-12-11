@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.696", "<b>Oberfläche: Prüfwerkzeuge für die Modernisierung</b> (UI-Masterplan, Paket P1): Jedes Fenster des "
+                "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
+                "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "
+                "kleinen Fenster in eine zweite Zeile um statt abgeschnitten zu werden; das Suchfeld im Austausch "
+                "zeigt „Suchen …“ (Erklärung im Tooltip)."],
     ["0.9.695", "<b>STEP-Messung prüft sich selbst</b> (Algorithmus 2.0, Paket 3): Jede Gehrung und jeder gerade "
                 "Schnitt aus der STEP wird jetzt mit der Formel des Schneidweg-Rechners gegengeprüft (Längenbilanz, "
                 "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler vor 0.9.694 sofort "
