@@ -13216,7 +13216,7 @@ def kapitel_auftraege(i):
             "übernimmt sie; im Auftrag von Hand geänderte Mengen, Termine und Bemerkungen bleiben.",
             "<b>Seite Aufträge</b>: links die Liste mit Auftragsnummer, Status, Fertigstellungsgrad (<i>Fertig</i>), "
             "Kunde, Liefertermin, Auftragswert, Projekt, Positionen, Auftragsdatum, Zuständig und Angeboten. Die "
-            "Reiterzeile oben filtert nach Status und zeigt je Status die Anzahl: <i>Offen</i>, <i>Alle</i>, jeder "
+            "Knopfzeile oben (Statusknöpfe, der gewählte dunkelblau) filtert nach Status und zeigt je Status die Anzahl: <i>Offen</i>, <i>Alle</i>, jeder "
             "Status von <i>Neu eingegangen</i> bis <i>Abgeschlossen</i> und <i>Verzögert</i> (Liefertermin "
             "überschritten, rot). Daneben filtern <i>Termin</i> (überfällig, diese Woche, nächste Woche, dieser "
             "Monat, später, ohne Termin) und <i>Mitarbeiter</i> (Zuständig); die Suche findet Auftrags-, Angebots- "
@@ -13525,7 +13525,7 @@ def kapitel_versand(i):
            "<b>Palettenbegleitschein</b> (A4 quer) und führt den Stand bis <i>Versendet</i>. Das bisherige "
            "Palettenschein-Tool (HTML) wird damit nicht mehr gebraucht.", kurz=True)
     i.liste("<b>Reiter Versand</b>: alle beauftragten Aufträge mit Auftrag (Angebotsnummer), Kunde, Bestellnummer, "
-            "Lieferdatum, Paletten, Stück, Stand, gedruckt und versendet. Der Filter oben zeigt <i>Aktuell</i>, "
+            "Lieferdatum, Paletten, Stück, Stand, gedruckt und versendet. Die Statusknöpfe oben (mit Anzahl) zeigen <i>Aktuell</i>, "
             "<i>Überfällig</i>, <i>Heute fällig</i>, <i>Morgen</i>, <i>Diese Woche</i>, <i>In Bearbeitung</i>, "
             "<i>Verladebereit</i>, <i>Versendet</i>, <i>Alle</i> oder <i>Archiviert</i>, jeweils mit Anzahl. "
             "Überfällige Termine sind rot, heute fällige gelb, verladebereite grün hinterlegt. Fällt ein Lieferdatum "

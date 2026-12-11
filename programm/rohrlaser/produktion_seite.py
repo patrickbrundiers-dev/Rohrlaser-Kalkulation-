@@ -132,6 +132,7 @@ class ProduktionSeite(QWidget):
         self.f, self.db = fenster, fenster.db
         self.alle, self.zeilen = [], []
         self.leiste = QTabBar()
+        self.leiste.setObjectName("statusreiter")     # als Statusknöpfe gezeichnet (UI-Masterplan P5)
         self.leiste.setExpanding(False)
         self.leiste.setDrawBase(False)
         self.leiste.setUsesScrollButtons(True)

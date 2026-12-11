@@ -193,7 +193,9 @@ class MaterialanfragenSeite(QWidget):
         self.hinweis.setText(f"Angebot von {e['fremd']}: nur ansehen, ändern kann es der Bearbeiter."
                              if e and e.get("fremd") else "")
         if not e:
-            self.detail.setHtml("")
+            # Leerzustand statt weißer Fläche (UI-Masterplan P5)
+            self.detail.setHtml("<p style='margin-top:40px' align='center'>Links eine Materialanfrage wählen: hier "
+                                "stehen Lieferant, Positionen, Antworten und Verlauf.</p>")
             return
         h = html.escape
         teile = [f"<h3>{h(e.get('kennung') or '')} · {h(e.get('status') or '')}</h3>",

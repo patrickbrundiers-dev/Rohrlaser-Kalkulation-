@@ -150,7 +150,7 @@ class UebernahmeDialog(QDialog):
         self.hinweise.setWordWrap(True)
         if not self.z["hinweise"]:  # nur ausblenden (geister.py)
             self.hinweise.hide()
-        self.hinweise.setStyleSheet("background:#FFF6DB; padding:6px; border-radius:4px;")
+        self.hinweise.setObjectName("hinweis_warnung")
         info = QLabel("Der Stand der Angebote wird eingefroren: die Kalkulation bleibt unverändert, Ergänzungen "
                       "macht man im Auftrag (mit Historie).")
         info.setWordWrap(True)
@@ -304,6 +304,7 @@ class AuftraegeSeite(QWidget):
         self._migriert = False
         # Status als Reiterzeile mit Anzahl (ein Klick, wenig Platz); Termin und Zuständig als Auswahl daneben
         self.status_leiste = QTabBar()
+        self.status_leiste.setObjectName("statusreiter")     # als Statusknöpfe gezeichnet (UI-Masterplan P5)
         self.status_leiste.setExpanding(False)
         self.status_leiste.setUsesScrollButtons(True)
         self.status_leiste.setDrawBase(False)
@@ -353,6 +354,8 @@ class AuftraegeSeite(QWidget):
             knoepfe.addWidget(b)
         knoepfe.addStretch(1)
         self.tabelle = _tabelle(SPALTEN, 1)
+        from . import bausteine
+        bausteine.moderne_tabelle(self.tabelle)             # ruhige Liste ohne Gitter (UI-Masterplan P5)
         self.tabelle.setSelectionMode(QAbstractItemView.SingleSelection)
         self.tabelle.itemSelectionChanged.connect(self.detail_zeigen)
         self.tabelle.doubleClicked.connect(lambda _: self.bearbeiten())
@@ -364,7 +367,7 @@ class AuftraegeSeite(QWidget):
         self.kopf_text.setTextFormat(Qt.RichText)
         self.warnung = QLabel()
         self.warnung.setWordWrap(True)
-        self.warnung.setStyleSheet("background:#FFF6DB; padding:6px; border-radius:4px;")
+        self.warnung.setObjectName("hinweis_warnung")
         self.warnung.setVisible(False)
         self.reiter = QTabWidget()
         self.pos = _tabelle(POS_SPALTEN, 2)

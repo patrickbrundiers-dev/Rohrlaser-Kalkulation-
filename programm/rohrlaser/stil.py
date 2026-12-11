@@ -170,6 +170,12 @@ QPushButton#statuschip:hover { border-color: #1F4E78; }
 QPushButton#statuschip:checked { background: #1F4E78; border-color: #1F4E78; color: #FFFFFF; font-weight: bold; }
 QTableView[modern="true"], QTableWidget[modern="true"] { gridline-color: transparent; border: 1px solid #E3E7EC;
     border-radius: 8px; }
+QTabBar#statusreiter::tab { border: 1px solid #C5CCD6; border-radius: 12px; padding: 3px 12px;
+    margin: 0px 6px 4px 0px; background: #FFFFFF; color: #1F2937; }
+QTabBar#statusreiter::tab:selected { background: #1F4E78; border-color: #1F4E78; color: #FFFFFF; font-weight: bold; }
+QTabBar#statusreiter::tab:hover:!selected { border-color: #1F4E78; background: #FFFFFF; }
+QLabel#warntext { color: #7A5A00; }
+QLabel#hinweis_warnung { color: #7A5A00; padding: 6px; }
 """
 
 

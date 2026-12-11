@@ -39,9 +39,15 @@ class VersandSeite(QWidget):
         self.suche.setPlaceholderText("Suchen nach Angebot, Kunde, Bestellnummer …")
         self.suche.setClearButtonEnabled(True)
         self.suche.textChanged.connect(self.neu_laden)
+        # Statusknöpfe mit Zahl statt Auswahlliste (UI-Masterplan P5); die Auswahl bleibt unsichtbar als Merker
+        from . import bausteine
+        self.status_chips = bausteine.statusfilter(
+            [(x, x) for x in palettenschein.FILTER],
+            lambda k: self.filter.setCurrentIndex(max(0, self.filter.findData(k))))
+        self.status_chips.setToolTip("Aufträge nach Lieferdatum und Stand zeigen")
+        self.filter.setParent(self)
+        self.filter.hide()
         oben = QHBoxLayout()
-        oben.addWidget(QLabel("Zeigen:"))
-        oben.addWidget(self.filter)
         oben.addWidget(self.suche, 1)
         knoepfe = QHBoxLayout()
         alle = {}
@@ -85,6 +91,7 @@ class VersandSeite(QWidget):
         self.info = QLabel()
         self.info.setWordWrap(True)
         lay = QVBoxLayout(self)
+        lay.addWidget(self.status_chips)
         lay.addLayout(oben)
         lay.addLayout(knoepfe)
         lay.addWidget(self.tabelle, 1)
@@ -128,6 +135,9 @@ class VersandSeite(QWidget):
             self.filter.addItem(f"{f} ({zaehler[f]})", f)
         self.filter.setCurrentIndex(max(0, list(palettenschein.FILTER).index(alt)))
         self.filter.blockSignals(False)
+        for f in palettenschein.FILTER:
+            self.status_chips.zahl(f, zaehler[f])
+        self.status_chips.waehlen(alt)
         zeilen = sorted((z for z in alle if palettenschein.passt(z, z["schein"], alt, heute)),
                         key=lambda z: palettenschein.reihenfolge(z, z["schein"], heute))
         self.zeilen = zeilen

@@ -124,15 +124,18 @@ class RahmenSeite(QWidget):
         for name, text, ziel in (("neu", "Neuer Rahmenauftrag …", self.neu), ("angebot", "Aus Angebot …", self.aus_angebot),
                                  ("oeffnen", "Öffnen", self.oeffnen)):
             b = QPushButton(text)
+            if name == "neu":
+                b.setObjectName("primaer")
             b.clicked.connect(ziel)
             knoepfe.addWidget(b)
             self.knopf[name] = b
         knoepfe.addStretch(1)
         lay = QVBoxLayout(self)
         lay.addWidget(self.kacheln)
+        # Aktionen über der Liste wie auf den übrigen Vorgangsseiten (UI-Masterplan P5), Hauptaktion blau
+        lay.addLayout(knoepfe)
         lay.addLayout(oben)
         lay.addWidget(self.tabelle, 1)
-        lay.addLayout(knoepfe)
         self.neu_laden()
 
     def marge_min(self):
