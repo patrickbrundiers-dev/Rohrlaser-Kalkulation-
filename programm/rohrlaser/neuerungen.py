@@ -28,10 +28,12 @@ NEUERUNGEN = [
                 "mögliche Doppelzählung des Bedieners hin. <b>Mannloser Betrieb</b>: neue Betriebsart je Maschine; mit „mannlos "
                 "freigegeben“ laufen nur Schneiden, Einstechen, Ecken und Verfahren mannlos (Nebenzeit und Anlaufzeit "
                 "bleiben beim Bediener), der Satz ist der Maschinensatz ohne Personalanteil, mit Grenze je Lauf und "
-                "der Freigabe des Betriebs. Ohne neue Angaben rechnet jedes Angebot wie bisher "
-                "[[stundensatz_ermitteln]] [[zeiten]] [[neuteil_mannlos]].",
+                "der Freigabe des Betriebs. <b>Materialvorbereitung</b>: neue Spalte Verpackung / Schutz im "
+                "Materialstamm und Tabelle Materialvorbereitung (z. B. K240 Schutzfolie abziehen, Aluminium aus "
+                "Papier auspacken), Zeit je Bund und je Stange, nie je Teil. Ohne neue Angaben rechnet jedes Angebot "
+                "wie bisher [[stundensatz_ermitteln]] [[zeiten]] [[neuteil_mannlos]] [[materialvorbereitung]].",
      "Besetzung je Maschine (Bediener/Helfer), Personen und Helfer je Arbeitsschritt, mannloser Betrieb mit "
-     "Freigabe je Maschine."],
+     "Freigabe je Maschine, Materialvorbereitung je Bund und Stange."],
     ["0.9.693", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
                 "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
                 "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "

@@ -17014,6 +17014,31 @@ def kapitel_material(i):
            hoehe=70 * mm, kurz=False)
     i.bild("stamm_materialstamm", "Einstellungen, Materialstamm: Abmessung × Werkstoff mit Materialnummer aus dem ERP",
            hoehe=70 * mm, kurz=False)
+    i.abschnitt("Materialvorbereitung: Auspacken, Schutzfolie abziehen", marke="materialvorbereitung")
+    i.text("Seit 0.9.694 kann die Kalkulation das <b>Auspacken und Bereitstellen des Rohmaterials</b> vor dem Laser "
+           "rechnen, z. B. bei Edelstahl K240 die vorhandene Schutzfolie abziehen (das Programm bringt nie eine Folie "
+           "auf) oder bei Aluminium die Papierverpackung entfernen. Grundlage ist die Spalte <b>Verpackung / Schutz "
+           "(leer = unbekannt)</b> im Materialstamm (Schutzfolie, Papier, Karton, ohne, sonstige). Ist sie leer, "
+           "rechnet nichts: das Programm rät keine Verpackung, alte Angebote bleiben unverändert.")
+    i.liste("<b>Tabelle Materialvorbereitung</b> (Einstellungen, Unterreiter <b>Materialvorbereitung</b>, Knopf "
+             "<b>Materialvorbereitung</b> in der Navigation, erweiterte Ansicht): je Zeile ein <b>Arbeitsschritt</b>, "
+             "für welche <b>Kategorie (leer = alle)</b>, <b>Oberfläche (leer = alle)</b> und <b>Verpackung / "
+             "Schutz</b> er gilt, der <b>Stundensatz</b>, die <b>Personen</b>, die Zeit <b>Je Verpackungseinheit</b> "
+             "[min], <b>Je Stange</b> [s] und <b>Je Meter Stange</b> [s], <b>Schätzwert</b>, <b>Aktiv</b> und "
+             "<b>Bemerkung</b>. Die genaueste passende Regel gilt (gefüllte Kategorie und Oberfläche vor leer).",
+             "<b>Zeit</b> = Je Verpackungseinheit × Anzahl Bunde + Je Stange × Stangen + Je Meter × Stangenlänge. Die "
+             "Verpackungseinheit (Stangen je Bund) kommt aus den Material-Lieferanten (bevorzugter Lieferant zuerst), "
+             "sonst gilt ein Bund je Material. Die Zeit hängt an Stangen und Bunden, <b>nie an der Teilezahl</b>.",
+             "<b>Kosten</b> = Zeit × Personen × Stundensatz, verteilt nach Länge auf die Teile des Materials "
+             "(beigestelltes Material bekommt nichts). Der Schritt steht auf der Seite Zeiten als eigene Zeile "
+             "<i>Materialvorbereitung</i>, läuft parallel zum Laser (Durchlaufzeit) und kostet trotzdem voll.",
+             "<b>Ab Werk</b> stehen zwei Schätzwerte: Edelstahl K240 mit Schutzfolie (5 min je Bund + 3 min je Stange) "
+             "und Aluminium in Papier (3 min je Bund + 1,5 min je Stange). Bitte durch eigene Zeiten ersetzen.",
+             "<b>Angebots-Check</b>: Steht zusätzlich ein Arbeitsschritt <i>Materialbereitstellung</i> im Angebot, "
+             "weist der Check darauf hin, das Auspacken nicht doppelt zu rechnen.",
+             "Ein Angebot rechnet mit den Regeln aus seiner gespeicherten Zeitbasis; spätere Änderungen an der "
+             "Tabelle wirken erst, wenn die Zeitvorgaben des Angebots neu übernommen werden. Ältere Angebote ohne "
+             "Regeln in der Zeitbasis rechnen wie bisher.")
     i.abschnitt("Materialbilanz je Abmessung", marke="material_bilanz")
     i.text("Im Abmessungs-Fenster (Doppelklick im Fenster <i>Material …</i> des Angebots) steht unter der Meter- und "
            "Gewichtsbilanz der <b>theoretische Verbrauch</b> (Teilelängen × Meterpreis) gegen den <b>Einkauf</b> "
