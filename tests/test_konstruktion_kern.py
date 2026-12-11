@@ -554,6 +554,28 @@ assert ke.punkt_auf_rohr(k, P5, "E1", 1500)[0] is None
 assert "Vorlage wählen" in ke.naechster_schritt(ko.neu("D40"), None)
 ok("Einfach (Kern): Rohr anhängen außen/Mitte, Fehler bei zu kurz oder ohne Ecke, Punkt ab Außenkante, Hinweis")
 
+# ------------------------------------------------------------------ Ablösung Rahmen-Assistent: Quader und Hochkant
+for pid, hk in (("QR", False), ("RD", False), ("RE", False), ("RE", True)):
+    a_, b_ = PROFILE[pid]["a"], PROFILE[pid].get("b") or PROFILE[pid]["a"]
+    k = kv.demo_quader(pid, 1200, 800, 600, d=a_ if hk else b_, t=b_ if hk else a_)
+    k["hochkant"] = hk
+    r = ko.berechnen(k, PROFILE)
+    alt = rahmen.bauen(PROFILE[pid], rahmen.QUADER, 1200, 600, 800, rahmen.STUMPF, hk)
+    assert r["status"] != kp.ROT, (pid, hk, r["befunde"])
+    neu_l = sorted((round(t["laenge"], 1), len(t["lagen"])) for t in r["erg"]["teile"])
+    alt_l = sorted((round(t["laenge"], 1), len(t["lagen"])) for t in alt["teile"])
+    assert neu_l == alt_l, (pid, hk, neu_l, alt_l)
+    assert not [b for b in ko.fugen(k, PROFILE, r) if b["stufe"] == kp.ROT], (pid, hk)
+k = kv.demo_rechteck("RE")
+k["parameter"]["D"] = 60.0
+k["hochkant"] = True
+r = ko.berechnen(k, PROFILE)
+alt = rahmen.bauen(RE, rahmen.RAHMEN, 1200, 800, ecken=rahmen.GEHRUNG, hochkant=True)
+assert sorted(round(t["laenge"], 1) for t in r["erg"]["teile"]) == sorted(round(t["laenge"], 1) for t in alt["teile"])
+assert ko.fugen(k, PROFILE, r) == []
+ok("Quader-Vorlage = Quader des Rahmen-Assistenten (Quadrat, Rund, Rechteck flach/hochkant gleiche Längen); "
+   "Schalter Hochkant dreht Rechteckrohre wie der Assistent")
+
 assert "PySide6" not in sys.modules
 ok("Kern ohne Qt (PySide6 nicht geladen)")
 print("Konstruktionskern: alle Tests bestanden.")

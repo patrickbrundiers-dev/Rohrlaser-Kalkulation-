@@ -37,7 +37,8 @@ VORLAGEN = ("Rechteckrahmen 1200 × 800 (Gehrung)", "Trapezrahmen 1200/800 × 90
             "Räumliches Gestell (Böcke, zwei Ebenen, Diagonale)", "Freies Fünfeck mit Strebe",
             "Rahmen mit Überständen, Stutzen und Bohrungen (Beispiel PX5 725 × 700)",
             "Kastengestell mit Zwischenebene (Länge × Breite × Höhe, Abstand)",
-            "Triangel-Rahmen aus zwei A-Böcken (Rundrohr)")
+            "Triangel-Rahmen aus zwei A-Böcken (Rundrohr)",
+            "Quader 1200 × 800 × 600 (Rahmen vorne und hinten, Querrohre)")
 RICHTUNGEN = {"+X": (1.0, 0.0, 0.0), "−X": (-1.0, 0.0, 0.0), "+Y": (0.0, 1.0, 0.0), "−Y": (0.0, -1.0, 0.0),
               "+Z": (0.0, 0.0, 1.0), "−Z": (0.0, 0.0, -1.0)}
 E_SPALTEN = ("Rohr", "von", "bis", "Name", "Gruppe", "Profil", "Drehung °", "Überstand von", "Überstand bis",
@@ -172,6 +173,18 @@ class KonstruktionDialog(QDialog):
         self.stecken.setChecked(bool(self.k.get("stecken")))
         self.stecken.toggled.connect(self._stecken)
         self._leiste.addWidget(self.stecken)
+        self.knick = QCheckBox("Knickrahmen")
+        self.knick.setToolTip("Ein Rohr, an den Gehrungen geknickt statt getrennt: Satz in 3D erstellt nach OK den "
+                              "Knickrahmen aus allen Rohren (wie beim Rahmen-Assistenten); nicht zusammen mit Stöße stecken")
+        self.knick.setChecked(bool(self.k.get("knick")))
+        self.knick.toggled.connect(self._knick)
+        self._leiste.addWidget(self.knick)
+        self.hochkant = QCheckBox("Hochkant")
+        self.hochkant.setToolTip("Rechteckrohre um 90° gedreht einbauen (die lange Seite in der Rahmenebene); "
+                                 "einzelne Rohre drehen: Spalte Drehung °")
+        self.hochkant.setChecked(bool(self.k.get("hochkant")))
+        self.hochkant.toggled.connect(self._hochkant)
+        self._leiste.addWidget(self.hochkant)
         self.namen = QCheckBox("Namen")
         self.namen.setChecked(True)
         self.namen.toggled.connect(self._namen)
@@ -302,13 +315,20 @@ class KonstruktionDialog(QDialog):
             if len(self._verlauf) > MAX_VERLAUF:
                 del self._verlauf[0]
             self._pos = len(self._verlauf) - 1
+        self._schalter_zeigen()
         self.neu_rechnen()
 
     def _stand_laden(self):
         self.k = ko.lesen(self._verlauf[self._pos])
+        self._schalter_zeigen()
+
+    def _schalter_zeigen(self):
+        """Schalter Stöße stecken / Knickrahmen / Hochkant nach dem Stand der Konstruktion (ohne neuen Schritt)."""
         self._still += 1
         try:
             self.stecken.setChecked(bool(self.k.get("stecken")))
+            self.knick.setChecked(bool(self.k.get("knick")))
+            self.hochkant.setChecked(bool(self.k.get("hochkant")))
         finally:
             self._still -= 1
 
@@ -592,6 +612,26 @@ class KonstruktionDialog(QDialog):
         if bool(an) != bool(self.k.get("stecken")):
             k = copy.deepcopy(self.k)
             k["stecken"] = bool(an)
+            if an:
+                k["knick"] = False      # Knickrahmen und Steckverbindungen schließen sich aus
+            self._schritt(k)
+
+    def _knick(self, an):
+        if self._still:
+            return
+        if bool(an) != bool(self.k.get("knick")):
+            k = copy.deepcopy(self.k)
+            k["knick"] = bool(an)
+            if an:
+                k["stecken"] = False
+            self._schritt(k)
+
+    def _hochkant(self, an):
+        if self._still:
+            return
+        if bool(an) != bool(self.k.get("hochkant")):
+            k = copy.deepcopy(self.k)
+            k["hochkant"] = bool(an)
             self._schritt(k)
 
     def _raster(self, w):
@@ -812,7 +852,12 @@ class KonstruktionDialog(QDialog):
             k = kv.demo_untergestell(pid, d=d)
         else:
             k = (kv.demo_a_gestell, kv.demo_portal, kv.demo_untergestell_schraeg, kv.demo_raeumlich, kv.demo_frei,
-                 kv.demo_px5, kv.demo_kasten, kv.demo_triangel)[nr - 3](pid, d=d)
+                 kv.demo_px5, kv.demo_kasten, kv.demo_triangel)[nr - 3](pid, d=d) if nr < 11 else None
+        if nr == 11:            # Quader: Rechteckrohr flach (Maß b in der Rahmenebene) bzw. hochkant (Maß a)
+            a_, b_ = float(prof.get("a") or 40.0), float(prof.get("b") or prof.get("a") or 40.0)
+            k = kv.demo_quader(pid, d=a_ if self.k.get("hochkant") else b_, t=b_ if self.k.get("hochkant") else a_)
+        if self.k.get("hochkant"):
+            k["hochkant"] = True        # Schalter Hochkant gilt für die neue Vorlage weiter
         k["werkstoff_id"] = self.k.get("werkstoff_id")
         return k
 

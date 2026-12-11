@@ -208,6 +208,21 @@ d.wiederholen()
 assert d.stecken.isChecked()
 ok("Stöße stecken: Schalter mit Rückgängig, Ergebnis mit Stößen für Satz in 3D")
 
+d.knick.setChecked(True)
+assert d.k["knick"] and not d.k["stecken"] and not d.stecken.isChecked() and d.rechnung["erg"]["knick"]
+d.stecken.setChecked(True)
+assert d.k["stecken"] and not d.k["knick"] and not d.knick.isChecked()
+d.rueckgaengig()
+assert d.knick.isChecked() and not d.stecken.isChecked()
+d.rueckgaengig()
+assert not d.knick.isChecked() and d.stecken.isChecked()
+laengen = sorted(round(t["laenge"], 1) for t in d.rechnung["erg"]["teile"])
+d.hochkant.setChecked(True)
+assert d.k["hochkant"] and d.rechnung["status"] != kp.ROT
+d.rueckgaengig()
+assert not d.hochkant.isChecked() and sorted(round(t["laenge"], 1) for t in d.rechnung["erg"]["teile"]) == laengen
+ok("Knickrahmen und Stöße stecken schließen sich aus, Hochkant ist ein Schritt; alle mit Rückgängig")
+
 # OK liefert Konstruktion und Rohre
 d.name.setText("Untergestell Test")
 d.saetze.setValue(3)

@@ -19,7 +19,7 @@ Arten
 Jede Änderung kommt in den Verlauf.
 
 Grenzen (bewusst, siehe docs/system-audit/WETTBEWERB_247TAILORSTEEL_2011.md): keine Freiformen, keine Rohrbögen,
-kein Knickrahmen (dafür Rahmen-Assistent), Streben aus Vierkant an Rundrohr nicht. Geometrie ohne Qt."""
+kein Knickrahmen (dafür Rahmengenerator 3D), Streben aus Vierkant an Rundrohr nicht. Geometrie ohne Qt."""
 import json
 import math
 import re
@@ -796,7 +796,8 @@ def bauen(werte, profile=None, stange=6000.0):
                        [(profil_text(q), vor + _profil_satz(q)) for q in nahe])
     ecken = w["ecken"]
     if ecken == rahmen.KNICK:
-        plan["fehler"].append("Knickrahmen bitte über den Rahmen-Assistenten anlegen.")
+        plan["fehler"].append("Knickrahmen bitte über den Rahmen- und Gestellgenerator (3D) anlegen (Schalter "
+                              "Knickrahmen).")
         return plan
     try:
         erg = rahmen.bauen(w["profil"], w["form"], w["b"], w["h"], w["t"], ecken=ecken, hochkant=bool(w["hochkant"]))

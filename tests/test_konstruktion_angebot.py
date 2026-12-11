@@ -150,6 +150,33 @@ assert db.satz_daten(a)["Gesteckt"]["konstruktion"]["stecken"] is True
 assert db.satz_daten(a)["Gesteckt"]["konstruktion"] and gesehen["verbindungen"] > 0, gesehen
 ok(f"Stöße stecken: Konstruktion merkt es, Satz in 3D legt {gesehen['verbindungen']} Steckverbindungen an")
 
+
+def geknickt(d):
+    d.profil.setCurrentText(PID)
+    d.vorlage_laden(0)
+    d.stecken.setChecked(True)
+    d.knick.setChecked(True)            # schließt Stöße stecken aus
+    assert d.k["knick"] and not d.k["stecken"] and not d.stecken.isChecked()
+    d.name.setText("Geknickt")
+    d._ok()
+    return d.result()
+
+
+def knick_ansehen(sd):
+    gesehen["knicke"] = len(sd.knicke)
+    sd._ok()
+    return sd.result()
+
+
+vorher_ids = {p["id"] for p in db.positionen(a)}
+assert seite.konstruktion_generator(dialog=geknickt, satz_dialog=knick_ansehen) == "Geknickt"
+neu_pos = [p for p in db.positionen(a) if p["id"] not in vorher_ids]
+kr = [p for p in neu_pos if sw.lesen(p["technik"]).get("knickrahmen")]
+assert gesehen["knicke"] == 1 and len(kr) == 1 and len(neu_pos) == 1, [(p["bezeichnung"], p["laenge"]) for p in neu_pos]
+assert kr[0]["laenge"] > 2 * (1200 + 800) - 200 and db.satz_daten(a)["Geknickt"]["konstruktion"]["knick"] is True
+ok("Knickrahmen (ersetzt die Ecke Knickrahmen des Rahmen-Assistenten): Satz in 3D erstellt den Knickrahmen, eine "
+   "Position mit V-Ausschnitten statt der Einzelrohre")
+
 # ------------------------------------------------------------------ Phase 5: PX5 mit gespiegelter Ausführung
 rd = sorted((p for pid, p in seite.k.profile.items() if (p or {}).get("form") == "Rundrohr"
              and 30 <= float(p.get("a") or 0) <= 50), key=lambda p: abs(float(p["a"]) - 40))
