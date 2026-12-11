@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.698", "<b>Bediener und Helfer</b>: Jede Maschine hat eine Besetzung (Standard 1 Bediener, 0 Helfer); der "
+    ["0.9.699", "<b>Bediener und Helfer</b>: Jede Maschine hat eine Besetzung (Standard 1 Bediener, 0 Helfer); der "
                 "ermittelte Stundensatz zählt jede Person mit Lohn × Betreuung, neu mit Helferlohn. Arbeitsschritte "
                 "können mehrere Personen und Helfer haben: die Zeit bleibt die verstrichene Zeit, die Kosten zählen "
                 "jede Person mit ihrem Satz, die Zeiten zeigen die Personenzeit. Der Angebots-Check weist auf "
@@ -37,6 +37,8 @@ NEUERUNGEN = [
                 "Warnung [[stundensatz_ermitteln]] [[zeiten]] [[neuteil_mannlos]] [[materialvorbereitung]].",
      "Besetzung je Maschine (Bediener/Helfer), Personen und Helfer je Arbeitsschritt, mannloser Betrieb mit "
      "Freigabe je Maschine, Materialvorbereitung je Bund und Stange, Auslastung 3.18.0 mit mannlosem Betrieb."],
+    ["0.9.698", "<b>Staffeln: Anzeige bei vielen Stufen schneller</b> (Staffelberechnung 2.0, Paket D): Die Prüfung der Staffelmengen (welche Stufe wirkt bis zu welcher Menge) lief bei vielen Stufen sehr lange; bei 100 Stufen dauerte das Anzeigen 1,3 s, jetzt 0,1 s. Die Prüfsumme je Stufe wird nur noch einmal gebildet. Preise und Ergebnisse ändern sich nicht (bitgleich geprüft).",
+     "Staffeln: Anzeige bei vielen Stufen schneller"],
     ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
                 "warnte die Prüfung jede Bohrung unter 1,0 × Wand und jeden Steg unter 1,5 × Wand, obwohl die "
                 "Maschine laut Stammdaten ab 0,7 × Wand sauber schneidet. Jetzt gilt die Grenze der Maschine "
