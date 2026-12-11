@@ -6018,7 +6018,7 @@ def kapitel_step(i):
             "Schneidbarkeit 4 „nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht "
             "mehr still als fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der "
             "Konturen.",
-            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.698): Bohrungen, Senkungen und Ausschnitte "
+            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.699): Bohrungen, Senkungen und Ausschnitte "
             "bekommen für die Prüfung einen Umriss an derselben Stelle der Abwicklung, an der sie der "
             "Schneidweg-Rechner zeichnet (aus der Lage im Querschnitt bzw. den gemessenen Kanten). Steg und Abstand "
             "zum Ende werden so auch hier geprüft; „nicht vollständig prüfbar“ bleibt nur für Konturen ohne Lage. "
@@ -6125,7 +6125,7 @@ def kapitel_step(i):
            "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
            "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
            "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
-           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.700 begrenzt "
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.701 begrenzt "
            "diese Prüfung eine feste Zahl Rechenschritte statt 2 Sekunden: ob sie vollständig läuft, ist auf jedem "
            "PC gleich (alle Prüfdateien laufen vollständig).")
     i.text("<b>Herkunft</b> (ab 0.9.635): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
@@ -11398,7 +11398,7 @@ def kapitel_baugruppen(i):
            "Verputzen) und aus den Lagen, in denen jede Naht von oben oder seitlich erreichbar ist, die "
            "<b>Wendevorgänge je Baugruppe</b> (kleinste Zahl Lagen − 1; das Feld neben den Arbeitsgängen wird gelb, "
            "der Tooltip nennt die Lagen).", kurz=True)
-    i.text("Seit 0.9.700 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
+    i.text("Seit 0.9.701 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
            "dieselbe STEP ergibt auf jedem PC dieselbe Zugänglichkeit. Die größte Prüfdatei braucht rund 5.600.")
     i.tabelle(["Ergebnis", "Bedeutung"], [
         ["gut", "an jedem Punkt der Naht genug freie Richtungen für den Brennerwinkel"],
@@ -16424,7 +16424,7 @@ def kapitel_stammdaten(i):
             "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
-            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.699), nicht zur "
+            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.700), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
             "Schnitt.",
             "<b>Teil zu kurz für die Maschine</b>: kürzer als <i>Kürzestes Teil</i> der Maschine (Vorgabe FEHLER).",
