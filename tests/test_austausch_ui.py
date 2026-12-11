@@ -72,7 +72,7 @@ def datei(name, inhalt="x", alt=False):
 f = Hauptfenster(db, stumm=True)
 s = f.austausch
 assert isinstance(s, AustauschSeite) and f.reiter.indexOf(s) >= 0
-assert navigation.GRUPPE["Austausch"] == "Arbeiten" and navigation.SYMBOL["Austausch"] == "ordner"
+assert navigation.GRUPPE["Austausch"] == "Arbeiten" and navigation.SYMBOL["Austausch"] == "austausch"
 f.reiter.setCurrentWidget(s)
 s.neu_laden(einlesen=True)
 texte = []

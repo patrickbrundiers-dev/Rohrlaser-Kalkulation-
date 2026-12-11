@@ -523,7 +523,7 @@ class EditorRahmen(QObject):
                          "speichern oder eine Vorlage einsetzen; auf Wunsch nur für den Kunden des Angebots")
         k.setEnabled(getattr(self.d, "db", None) is not None)
         # Teilefamilie (CAD-010, Plan N4 16.11.2026): mit OK des Editors weitere Positionen aus einer Wertetabelle
-        self.familie_knopf = (familie_gruppe or g).knopf("Teilefamilie", "kopieren", lambda: self.teilefamilie(), gross=False,
+        self.familie_knopf = (familie_gruppe or g).knopf("Teilefamilie", "teilefamilie", lambda: self.teilefamilie(), gross=False,
                                      tipp="Aus diesem Teil mehrere Teile mit anderer Länge, Anzahl der Löcher, Profil "
                                           "oder Werkstoff: Wertetabelle füllen (auch aus Excel), mit OK werden alle "
                                           "als neue Positionen angelegt")
@@ -608,7 +608,7 @@ class EditorRahmen(QObject):
         self.ursprung_knopf = g.knopf("Zurücksetzen", "wiederherstellen", menue=menue,
                                       tipp="Ganzes Teil auf den Ursprung zurücksetzen: wie beim Öffnen oder wie aus "
                                            "STEP/DXF importiert (Strg+Z holt es wieder)")
-        self.zurueck_knopf = g.knopf("Auf STEP-Wert", "wiederherstellen", lambda: self.zuruecksetzen(), gross=False,
+        self.zurueck_knopf = g.knopf("Auf STEP-Wert", "rueckgaengig", lambda: self.zuruecksetzen(), gross=False,
                                      tipp="Das gewählte Merkmal wieder so setzen, wie es im STEP-Import gemessen wurde")
         g.knopf("Duplizieren", "duplizieren", lambda: self._gewaehlte_zeile() is not None and
                 self.duplizieren(self._gewaehlte_zeile()), gross=False, tipp="Gewählte Kontur kopieren",
@@ -630,9 +630,9 @@ class EditorRahmen(QObject):
         g.knopf("Weitere", "mehr", menue=mehr, tipp="Weitere Konturarten")
         g.knopf("Aus Kanten", "sonderkontur", lambda: editor_kanten.aus_kanten(self), gross=False,
                 tipp=editor_kanten.TIPP_KANTEN)
-        g.knopf("Skalieren", None, lambda: editor_kanten.skalieren(self), gross=False,
+        g.knopf("Skalieren", "skalieren", lambda: editor_kanten.skalieren(self), gross=False,
                 tipp=editor_kanten.TIPP_SKALIEREN)
-        g.knopf("Bearbeiten", "mehr", menue=editor_konturwerkzeuge.menue(self, self.band), gross=False,
+        g.knopf("Bearbeiten", "bearbeiten", menue=editor_konturwerkzeuge.menue(self, self.band), gross=False,
                 tipp=editor_konturwerkzeuge.TIPP)
         if rohr:
             g = kon.gruppe("Rohr")
@@ -672,15 +672,15 @@ class EditorRahmen(QObject):
             g.knopf(editor_ausschnitt.TITEL, "ausklinkung", lambda: editor_ausschnitt.einfuegen(self), menue=am,
                     tipp=editor_ausschnitt.TIPP_ROHR)
             g = kon.gruppe("Übernehmen")
-            k = g.knopf("Aus Position", "kopieren", lambda: d._kopieren_waehlen(), gross=False,
+            k = g.knopf("Aus Position", "import", lambda: d._kopieren_waehlen(), gross=False,
                         tipp="Konturen einer anderen Position dieses Angebots anhängen")
-            g.knopf(nachzeichnen_dialog.TITEL, "oeffnen", lambda: nachzeichnen_dialog.aus_bild(self), gross=False,
+            g.knopf(nachzeichnen_dialog.TITEL, "bild", lambda: nachzeichnen_dialog.aus_bild(self), gross=False,
                     tipp=nachzeichnen_dialog.TIPP)
             k.setEnabled(bool(d.positionen))
             k = g.knopf("Teil-Vorlagen", "vorlage", menue=d.vorlagen_knopf.menu(), gross=False,
                         tipp=d.vorlagen_knopf.toolTip())
             k.setEnabled(d.vorlagen_knopf.isEnabled())
-            g.knopf("DXF importieren", "oeffnen", lambda: d.dxf_importieren(), gross=False,
+            g.knopf("DXF importieren", "dxf_import", lambda: d.dxf_importieren(), gross=False,
                     tipp="Rohrteil aus einer DXF-Zeichnung mit Ansichten (Vorderansicht, Draufsicht, Schnitt) "
                          "übernehmen: Profil, Länge, Gehrungen, Bohrungen und Ausschnitte auf der richtigen Seite")
             self._vorlagen_knopf_bauen(g)
@@ -692,14 +692,14 @@ class EditorRahmen(QObject):
                          "Rechtsklick auf eine Ecke rundet oder fast sie")
             g.knopf(editor_ausschnitt.TITEL, "ausklinkung", lambda: editor_ausschnitt.blech_dialog(self),
                     tipp=editor_ausschnitt.TIPP_BLECH)
-            g.knopf("Als Polygon", None, lambda: d.skizze.als_polygon(), gross=False,
+            g.knopf("Als Polygon", "polygon", lambda: d.skizze.als_polygon(), gross=False,
                     tipp="Rechteck bzw. Abwicklung als Polygon mit vier Ecken übernehmen (z. B. zum Abrunden einer "
                          "Ecke oder für eine Ausklinkung)")
             g_aussen, g = g, kon.gruppe("Übernehmen")
-            g.knopf("DXF importieren", "oeffnen", lambda: d.dxf_importieren(), gross=False,
+            g.knopf("DXF importieren", "dxf_import", lambda: d.dxf_importieren(), gross=False,
                     tipp="Abwicklung aus einer DXF-Datei übernehmen: genaue Außenkontur mit Bögen, Innenkonturen, "
                          "Gravur und Biegelinien; Werkstoff und Dicke werden vorgeschlagen")
-            g.knopf(nachzeichnen_dialog.TITEL, "oeffnen", lambda: nachzeichnen_dialog.aus_bild(self), gross=False,
+            g.knopf(nachzeichnen_dialog.TITEL, "bild", lambda: nachzeichnen_dialog.aus_bild(self), gross=False,
                     tipp=nachzeichnen_dialog.TIPP)
             # Teilefamilie unter „Als Polygon“ (freier Platz; das Band passt sonst nicht mehr auf 1366 Pixel)
             self._vorlagen_knopf_bauen(g, familie_gruppe=g_aussen)
@@ -714,7 +714,7 @@ class EditorRahmen(QObject):
                                  (BEIDES, "Beides", "beides")):
             self.modus_knoepfe[modus] = g.knopf(text, sym, lambda an, m=modus: an and self.modus_setzen(m),
                                                 umschalter=True, tipp=f"Mitte: {text}")
-        self.tabelle_knopf = g.knopf("Tabelle", "liste", self.tabelle_zeigen, umschalter=True,
+        self.tabelle_knopf = g.knopf("Tabelle", "tabelle", self.tabelle_zeigen, umschalter=True,
                                      tipp="Eingaben als Tabelle zeigen (zum schnellen Durchtippen vieler Zeilen)")
         g = ans.gruppe("3D-Darstellung")
         self.darstellung_wahl = QComboBox()
@@ -766,7 +766,7 @@ class EditorRahmen(QObject):
                      "(Strg + Pfeiltasten), Perspektivisch (oder den Ansichtswürfel anklicken)")
         # Auswahl Körper/Fläche/Kante/Punkt wie in allen 3D-Fenstern (CAD-Entwicklungsplan Paket 3)
         auswahl = ansicht3d_leiste.auswahl_menue(QMenu(self.band), self.ansicht, vorher=self._3d_zeigen)
-        self.auswahl_knopf = g.knopf(ansicht3d_leiste.AUSWAHL, None, self._auswahl_3d, umschalter=True, menue=auswahl,
+        self.auswahl_knopf = g.knopf(ansicht3d_leiste.AUSWAHL, "auswahl", self._auswahl_3d, umschalter=True, menue=auswahl,
                                      tipp=ansicht3d_leiste.AUSWAHL_TIPP)
         # V2/V6 (19.11.2026): Aussehen, Schnitt, Explosion wie in allen 3D-Fenstern – hier im Menü „Blick“ (eine
         # weitere Spalte passt nicht mehr auf 1366 px)
@@ -781,33 +781,35 @@ class EditorRahmen(QObject):
                                            "Eingaben (das zeigt jede Änderung sofort)")
             g = ans.gruppe("Skizze")
             g.widget(d.ansicht_wahl)
-            g.knopf("Einpassen", None, lambda: d.skizze.einpassen(), gross=False)
-            self.schnitt_knopf = g.knopf("Querschnitt", None, self._schnitt, umschalter=True, gross=False,
+            g.knopf("Einpassen", "einpassen", lambda: d.skizze.einpassen(), gross=False)
+            self.schnitt_knopf = g.knopf("Querschnitt", "schnitt", self._schnitt, umschalter=True, gross=False,
                                          tipp="Querschnitt an einer Stelle längs des Rohrs: Wand mit allen "
                                               "Konturen, die dort schneiden; Stelle im 3D markiert")
         g = ans.gruppe("Kosten")             # CAD-005: Kostentreiber farbig (Rohr und Blech)
         from .kostenfarben import TIPP as KOSTEN_TIPP
-        self.kosten_knopf = g.knopf("Einfärben", None, self._kosten_umschalten, umschalter=True, gross=False,
+        self.kosten_knopf = g.knopf("Einfärben", "kostentreiber", self._kosten_umschalten, umschalter=True, gross=False,
                                     tipp=KOSTEN_TIPP)
         g = ans.gruppe("Messen")
-        self.messen_knopf = g.knopf("Messen", "messen", self._messen, umschalter=True, gross=False,
+        self.messen_knopf = g.knopf("Messen", "lineal", self._messen, umschalter=True, gross=False,
                                     tipp="In der 3D-Ansicht zwei Punkte anklicken (die nächste Ecke oder Konturmitte "
                                          "wird gefangen): Abstand in mm; das Maß bleibt stehen")
-        self.winkel_knopf = g.knopf("Winkel", None, self._winkel_messen, umschalter=True, gross=False,
+        self.winkel_knopf = g.knopf("Winkel", "winkel", self._winkel_messen, umschalter=True, gross=False,
                                     tipp="Drei Punkte anklicken, der mittlere ist der Scheitel: Winkel in Grad")
-        g.knopf("Maße löschen", None, self._masse_loeschen, gross=False, tipp="Alle stehenden Maße im 3D entfernen")
+        g.knopf("Maße löschen", "masse_weg", self._masse_loeschen, gross=False, tipp="Alle stehenden Maße im 3D entfernen")
         # Ausgabe
         g = aus.gruppe("Schneiden")          # Recherche 16.11.2026 V1: Schneidvorschau (Reiter Ausgabe, Ansicht ist voll)
-        self.folge_knopf = g.knopf("Schneidvorschau", None, self._folge_umschalten, umschalter=True, gross=False,
+        self.folge_knopf = g.knopf("Schneidvorschau", "schneidweg", self._folge_umschalten, umschalter=True, gross=False,
                                    tipp="Im 3D zeigen, in welcher Reihenfolge der Laser schneidet: Nummer je Kontur, "
                                         "Einstich (grün), Mikrostege (gelb), Leerweg des Kopfs (gestrichelt) und Zeit "
                                         "je Schritt; Schneidfolge, Anschnitt und Mikrostege in den Eigenschaften "
                                         "der Kontur")
-        self.folge_zurueck = g.knopf("◀", None, lambda: self._folge_schritt(-1), gross=False,
+        self.folge_zurueck = g.knopf("Zurück", "schritt_zurueck", lambda: self._folge_schritt(-1), gross=False,
                                      tipp="Schneidvorschau: einen Schritt zurück")
-        self.folge_vor = g.knopf("▶", None, lambda: self._folge_schritt(1), gross=False,
+        self.folge_vor = g.knopf("Weiter", "schritt_vor", lambda: self._folge_schritt(1), gross=False,
                                  tipp="Schneidvorschau: nächster Schritt")
-        self.folge_ablauf = g.knopf("Abspielen", None, self._folge_abspielen, umschalter=True, gross=False,
+        for k in (self.folge_zurueck, self.folge_vor):            # nur Symbol (früher ◀ ▶), Tooltip nennt es
+            k.setToolButtonStyle(Qt.ToolButtonIconOnly)
+        self.folge_ablauf = g.knopf("Abspielen", "beginnen", self._folge_abspielen, umschalter=True, gross=False,
                                     tipp="Schneidvorschau als Ablauf: ein Schritt je Sekunde, am Ende von vorn")
         self.folge_an, self.folge_i, self.folge_liste = False, None, []
         self.folge_takt = QTimer(self)
@@ -817,8 +819,8 @@ class EditorRahmen(QObject):
             k.setEnabled(False)
         g = aus.gruppe("Ausgabe")
         if rohr:
-            g.knopf("Zeichnung als PDF", "pdf", lambda: d.zeichnung_pdf(), tipp=d.zeichnung_knopf.toolTip())
-            k = g.knopf("STEP neu einlesen", "step", lambda: d.step_einlesen(), tipp=d.step_knopf.toolTip())
+            g.knopf("Zeichnung als PDF", "abwicklung", lambda: d.zeichnung_pdf(), tipp=d.zeichnung_knopf.toolTip())
+            k = g.knopf("STEP neu einlesen", "step_import", lambda: d.step_einlesen(), tipp=d.step_knopf.toolTip())
             k.setEnabled(d.step_knopf.isEnabled())
             # Ende A/B dieses Teils (Patrick 29.11.2026): Menü mit den Einträgen der Auswahl im Rechner
             if hasattr(d, "ende_a_wahl"):
@@ -836,17 +838,17 @@ class EditorRahmen(QObject):
                     akt.setCheckable(True)
                     akt.triggered.connect(lambda _an=False, i=i: waehlen(i))
                 menue.aboutToShow.connect(haken)
-                self.ende_a_knopf = g.knopf("Ende A/B", "step", None, tipp=d.ende_a_wahl.toolTip(), menue=menue)
+                self.ende_a_knopf = g.knopf("Ende A/B", "art_aendern", None, tipp=d.ende_a_wahl.toolTip(), menue=menue)
                 self.ende_a_knopf.setEnabled(d.ende_a_wahl.isEnabled())
         else:
-            g.knopf("Zeichnung als PDF", "pdf", lambda: d.zeichnung_pdf(), tipp=d.zeichnung_knopf.toolTip())
-            g.knopf("DXF speichern", "dxf", lambda: d.dxf_speichern(), tipp=d.dxf_knopf.toolTip())
+            g.knopf("Zeichnung als PDF", "abwicklung", lambda: d.zeichnung_pdf(), tipp=d.zeichnung_knopf.toolTip())
+            g.knopf("DXF speichern", "export", lambda: d.dxf_speichern(), tipp=d.dxf_knopf.toolTip())
         self.step_export_knopf = g.knopf(
-            "STEP speichern", "step", lambda: d.step_speichern(),
+            "STEP speichern", "step_export", lambda: d.step_speichern(),
             tipp="Das Teil als STEP-Datei mit echtem Volumenkörper speichern (für CAD und Kunden): " +
                  ("Gehrungen, Ausklinkungen, Konturen, Nasen und Gravuren wie im 3D-Modell" if rohr else
                   "Außen- und Innenkonturen mit echten Bögen, Gravuren als Rille 0,1 mm tief; nur ebene Bleche"))
-        self.stl_export_knopf = g.knopf("STL speichern", "step", self.stl_speichern, tipp=TIPP_STL)
+        self.stl_export_knopf = g.knopf("STL speichern", "step_export", self.stl_speichern, tipp=TIPP_STL)
         # oben rechts, auf jedem Reiter: Abwicklung im eigenen Fenster (Esc schließt nur das Fenster)
         self.abwicklung_knopf = QToolButton()
         self.abwicklung_knopf.setText("Abwicklung")

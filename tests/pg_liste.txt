@@ -360,6 +360,7 @@ test_step_struktur.py
 test_step_wie_modell.py
 test_stundensatz.py
 test_symbole.py
+test_symbol_katalog.py
 test_tabellen_eingabe.py
 test_tastatur.py
 test_teil_laenger_stange.py

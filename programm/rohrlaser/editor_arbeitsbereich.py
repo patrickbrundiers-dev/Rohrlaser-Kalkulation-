@@ -13,7 +13,7 @@ Ergänzt den Rahmen (teile_editor.EditorRahmen) um, ohne die Rechnung anzufassen
 Alles nur Anzeige und Bedienung: Ebenen blenden nur im Bild aus, die Statuszeile liest nur.
 """
 from PySide6.QtCore import QObject, QSize, Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence, QShortcut
+from PySide6.QtGui import QAction, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QTabWidget, QToolBar,
                                QToolButton, QUndoView, QVBoxLayout, QWidget)
 
@@ -117,7 +117,7 @@ class Werkzeugleiste(QToolBar):
         self.aktionen = {}
 
     def werkzeug(self, name, sym, ziel, taste=None, tipp="", umschalter=False):
-        a = QAction(symbole.symbol(sym) if sym in symbole.PFADE else symbole.symbol("einpassen"), name, self)
+        a = QAction(symbole.symbol(sym) if sym in symbole.PFADE else QIcon(), name, self)  # nie ein fremdes Ersatzsymbol
         a.setCheckable(umschalter)
         a.setToolTip(f"<b>{name}</b>" + (f" ({taste})" if taste else "") + (f"<br>{tipp}" if tipp else ""))
         a.triggered.connect(ziel)

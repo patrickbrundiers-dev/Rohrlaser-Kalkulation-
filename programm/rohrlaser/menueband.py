@@ -20,11 +20,11 @@ from . import stil, symbole
 
 GROSS, KLEIN = 26, 16
 _CACHE = {}
-# Editor-Symbole (Raster 24 × 24 wie symbole.PFADE)
+# Editor-Symbole (Raster 24 × 24 wie symbole.PFADE). bohrung/schnitt stehen nur in symbole.PFADE (bis 11.12.2026 gab
+# es hier abweichende Fassungen, die nur „Meine Werkzeugleiste“ zeigte)
 EDITOR_PFADE = {
     "rueckgaengig": "<path d='M9 14L4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/>",
     "wiederholen": "<path d='M15 14l5-5-5-5'/><path d='M20 9H10a6 6 0 0 0 0 12h3'/>",
-    "bohrung": "<circle cx='12' cy='12' r='6'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3'/>",
     "langloch": "<rect x='3' y='8' width='18' height='8' rx='4'/>",
     "rechteck": "<rect x='4' y='6' width='16' height='12' rx='2'/>",
     "ausklinkung": "<path d='M3 6h10v12H3'/><path d='M13 6v12'/><path d='M17 4v16'/>",
@@ -44,7 +44,6 @@ EDITOR_PFADE = {
     "spiegeln": "<path d='M12 3v18'/><path d='M9 7L4 12l5 5z'/><path d='M15 7l5 5-5 5z'/>",
     "duplizieren": "<rect x='8' y='8' width='12' height='12' rx='2'/><path d='M4 16V5a1 1 0 0 1 1-1h11'/>",
     "messen": "<path d='M3 17L17 3l4 4L7 21z'/><path d='M7 13l2 2M10 10l2 2M13 7l2 2'/>",
-    "schnitt": "<path d='M4 4l16 16'/><rect x='4' y='8' width='12' height='12' rx='1' stroke-dasharray='2 2'/>",
     "abwicklung": "<path d='M3 6h18v12H3z'/><path d='M9 6v12M15 6v12'/>",
     "beides": "<rect x='3' y='5' width='8' height='14' rx='1'/><rect x='13' y='5' width='8' height='14' rx='1'/>",
     "wuerfel": "<path d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/><path d='M12 12l8-4.5M12 12L4 7.5M12 12v9'/>",

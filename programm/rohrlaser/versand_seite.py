@@ -51,9 +51,9 @@ class VersandSeite(QWidget):
                 ("Für den Kunden", self.kunde_drucken, "Palettenscheine für den Kunden (ohne Arbeitsschritte, "
                                                        "Status, Hinweis, Bearbeiter) aller markierten Aufträge"),
                 ("Verladeliste", self.verladeliste, "Liste der markierten Aufträge mit Paletten und Gewicht (PDF)"),
-                ("✓ Verladebereit", lambda: self.status_alle(palettenschein.VERLADEBEREIT),
+                ("Verladebereit", lambda: self.status_alle(palettenschein.VERLADEBEREIT),
                  "Markierte Aufträge: Fertig zur Verladung"),
-                ("✓ Versendet", lambda: self.status_alle(palettenschein.VERSENDET),
+                ("Versendet", lambda: self.status_alle(palettenschein.VERSENDET),
                  "Markierte Aufträge als versendet abschließen (mit Datum)"),
                 ("Lieferdatum …", self.lieferdatum, "Lieferdatum der markierten Aufträge setzen"),
                 ("Archivieren", self.archivieren, "Markierte Aufträge aus der Übersicht nehmen (Archiviert: "
