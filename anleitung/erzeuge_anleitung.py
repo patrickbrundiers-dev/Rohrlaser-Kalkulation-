@@ -6018,7 +6018,7 @@ def kapitel_step(i):
             "Schneidbarkeit 4 „nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht "
             "mehr still als fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der "
             "Konturen.",
-            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.698): Bohrungen, Senkungen und Ausschnitte "
+            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.699): Bohrungen, Senkungen und Ausschnitte "
             "bekommen für die Prüfung einen Umriss an derselben Stelle der Abwicklung, an der sie der "
             "Schneidweg-Rechner zeichnet (aus der Lage im Querschnitt bzw. den gemessenen Kanten). Steg und Abstand "
             "zum Ende werden so auch hier geprüft; „nicht vollständig prüfbar“ bleibt nur für Konturen ohne Lage. "
