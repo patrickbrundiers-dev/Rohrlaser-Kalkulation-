@@ -7,13 +7,14 @@ Aktionen (Vorlage, Knoten, Rohr, Teilen, Löschen, Verbindungen vorschlagen, Rü
 unten Ampel und Prüfliste; ein Klick auf einen Befund wählt das Element bzw. den Knoten.
 Jede Änderung ist genau ein Rückgängig-Schritt und rechnet die Konstruktion neu (konstruktion.berechnen). Solange sie
 rot ist, zeigt die Vorschau nur das Gerüst aus geraden Rohren und OK ist gesperrt.
-Nach OK steht in self.ergebnis dict(konstruktion, erg, profil_id, werkstoff_id, saetze, name)."""
+Reiter Stückliste: Stück- und Zuschnittliste (konstruktion_ausgabe).
+Nach OK steht in self.ergebnis dict(konstruktion, erg, profil_id, werkstoff_id, saetze, name, befunde, elemente)."""
 import copy
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QMenu, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
+                               QMenu, QPlainTextEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
 from . import konstruktion as ko
@@ -177,7 +178,10 @@ class KonstruktionDialog(QDialog):
         b = QPushButton("Parameter +")
         b.clicked.connect(lambda _=False: self.parameter_neu())
         pl.addWidget(b)
-        for t, w in (("Rohre", self.t_el), ("Knoten", self.t_kn), ("Parameter", par), ("Verbindungen", self.t_vb)):
+        self.stueckliste = QPlainTextEdit()
+        self.stueckliste.setReadOnly(True)
+        for t, w in (("Rohre", self.t_el), ("Knoten", self.t_kn), ("Parameter", par), ("Verbindungen", self.t_vb),
+                     ("Stückliste", self.stueckliste)):
             self.reiter.addTab(w, t)
         lay.addWidget(self.reiter, 1)
         self.ampel = QLabel()
@@ -207,6 +211,7 @@ class KonstruktionDialog(QDialog):
         self.knoepfe.accepted.connect(self._ok)
         self.knoepfe.rejected.connect(self.reject)
         aussen.addWidget(self.knoepfe)
+        self.saetze.valueChanged.connect(lambda _=0: self._stueckliste_zeigen())
         self.t_el.cellChanged.connect(self._el_geaendert)
         self.t_kn.cellChanged.connect(self._kn_geaendert)
         self.t_par.cellChanged.connect(self._par_geaendert)
@@ -324,6 +329,17 @@ class KonstruktionDialog(QDialog):
                 f"{len(t['lagen'])} × {t['name']} {zahl(t['laenge'], 1)} mm" for t in r["erg"]["teile"]))
         else:
             self.rohre.setText("")
+        self._stueckliste_zeigen()
+
+    def _stueckliste_zeigen(self):
+        """Reiter Stückliste: Stückliste je Satz und Zuschnitt für die Anzahl Sätze (konstruktion_ausgabe)."""
+        from . import konstruktion_ausgabe
+        r = self.rechnung
+        if not r or r["erg"] is None:
+            self.stueckliste.setPlainText("Konstruktion rot: noch keine Stückliste.")
+            return
+        self.stueckliste.setPlainText("\n".join(konstruktion_ausgabe.text(
+            self.k, r["erg"], r["elemente"], self.saetze.value())))
 
     def _knoten_netz(self):
         """Ohne Rohre: kleine Würfel an den Knoten, damit die Ansicht einen Maßstab hat (Knoten anklickbar)."""
@@ -715,5 +731,5 @@ class KonstruktionDialog(QDialog):
             return
         self.ergebnis = dict(konstruktion=copy.deepcopy(self.k), erg=r["erg"], profil_id=self.k.get("profil_id"),
                              werkstoff_id=self.k.get("werkstoff_id"), saetze=self.saetze.value(),
-                             name=self.satz_name(), befunde=r["befunde"])
+                             name=self.satz_name(), befunde=r["befunde"], elemente=r["elemente"])
         self.accept()
