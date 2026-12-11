@@ -4327,8 +4327,16 @@ def zeitbasis_aus(maschinen_id, k, tabellen):
     sw = zeit_zusatz.stangenwechsel_berechnet(m)        # Phase 3 E5: Stangenwechsel berechnet
     if sw is not None:
         mz.update(stangenwechsel=round(sw[0]), stangenwechsel_sn=round(sw[1]))
+    # PDF-Prüfung 11.12.2026 (Paket 2): Rechenweg des ermittelten Satzes mit festschreiben, nur zur Anzeige im
+    # Kalkulations-PDF (spätere Änderungen der Maschinendaten verfälschen ihn dann nicht); rechnet nicht mit
+    rw = None
+    if stundensatz.ermittelt(m):
+        zeilen_rw, h_rw, satz_rw = stundensatz.posten(m, tabellen.get("einstellungen"))
+        if satz_rw is not None:
+            rw = dict(posten=[list(z) for z in zeilen_rw], stunden=h_rw, satz=satz_rw)
     return dict(maschine=dict(mz, maschinen_id=maschinen_id if m else None,
-                              stundensatz=stundensatz.wirksam(m, tabellen.get("einstellungen"))),
+                              stundensatz=stundensatz.wirksam(m, tabellen.get("einstellungen")),
+                              **({"rechenweg": rw} if rw else {})),
                 saetze={z["satz_id"]: z.get("satz") for z in (tabellen.get("stundensaetze") or []) if z.get("satz_id")},
                 schritte=[{n: z.get(n) for n in SCHRITT_FELDER} for z in (tabellen.get("arbeitsschritte") or [])
                           if z.get("schritt")])

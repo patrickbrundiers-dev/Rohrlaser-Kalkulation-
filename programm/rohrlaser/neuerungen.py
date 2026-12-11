@@ -21,6 +21,21 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.695", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
+                "mehr</b>: es bleibt beim Entwurf, eine Hinweisleiste bietet <i>Als verschickt markieren</i> (Post, "
+                "ERP); verschickt ist das Angebot außerdem nach bestätigter E-Mail und nach Fertigstellen, ältere "
+                "Angaben bleiben [[angebote]]. <b>Angebots-PDF</b>: keine halb leere erste Seite mehr, Folgeseiten "
+                "mit „Angebot … · Fortsetzung“, Frachthinweis auch bei manueller Fracht, englisch ohne halb "
+                "übersetzte Kundentexte, Bezeichnung „Muster“ sichtbar, Firma und Betreff in den Dateieigenschaften. "
+                "<b>Schutzprüfung</b> für alle Kunden-PDFs (Angebot, AB, Staffel-Einzelangebot, Angebotsakte): "
+                "interne Begriffe deutsch und englisch und interne Beträge (Selbst-, Herstell-, Einkaufskosten) "
+                "werden mit Seite und Umfeld gezeigt; speichern nur mit Begründung. <b>Kalkulations-PDF</b>: jede "
+                "Seite „INTERN · NICHT AN KUNDEN“, Kalkulationsstand, Hinweise nach Dringlichkeit mit Position und "
+                "nächstem Schritt, keine Wiederholungen, Einzelnachweise als Anhang; Rechenweg des Stundensatzes mit "
+                "dem Stand des Angebots. <b>Angebotsakte</b>: Kundenteil wie das Angebot, Technikseite ohne interne "
+                "Einzelteile und Platzhalter, Firmenfuß vollständig [[ausgabe]]. Preise und Kalkulation unverändert.",
+     "Angebots-PDF setzt nicht mehr Verschickt; Schutzprüfung aller Kunden-PDFs; Kalkulations-PDF INTERN mit "
+     "Stand und Hinweisen; Akte-Kundenteil wie das Angebot."],
     ["0.9.693", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
                 "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
                 "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "

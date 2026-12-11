@@ -16,10 +16,10 @@ wirklich auf „Senden“ gedrückt wurde. Darum steht im Versandverlauf (art 'm
 Nur BESTAETIGT zählt als Versand per E-Mail (Nachfassen, Reaktionszeit, Anfrage erledigt). Ältere Einträge ohne Status
 (bis 0.9.614) gelten als „Versand nicht bestätigt“, nicht rückwirkend als sicher versendet.
 
-PDF und Versand getrennt (Patrick 11.12.2026, „Trennen, mit Hinweisleiste“): das Angebots-PDF schreibt seit 0.9.694
+PDF und Versand getrennt (Patrick 11.12.2026, „Trennen, mit Hinweisleiste“): das Angebots-PDF schreibt seit 0.9.695
 einen Eintrag art 'pdf' (Dokument erstellt, KEIN Versand, Vorgang bleibt Entwurf). Verschickt wird ein Angebot durch
 den bestätigten Mail-Versand, „Fertigstellen …“ oder „Als verschickt markieren“ (Post, ERP: Eintrag ohne art mit
-markiert=True, Zeit und Kürzel). Ältere Einträge ohne art (Angebots-PDF bis 0.9.693) zählen unverändert als Versand."""
+markiert=True, Zeit und Kürzel). Ältere Einträge ohne art (Angebots-PDF bis 0.9.694) zählen unverändert als Versand."""
 import datetime
 import hashlib
 import json
@@ -187,12 +187,12 @@ def versandzeit(v):
     return (v.get("gesendet_am") or v.get("bestaetigt_am") or "") if gesendet(v) else ""
 
 
-PDF_ART = "pdf"        # Angebots-PDF erstellt (seit 0.9.694): Dokument, kein Versand
+PDF_ART = "pdf"        # Angebots-PDF erstellt (seit 0.9.695): Dokument, kein Versand
 
 
 def angebots_pdf(v):
     """Eintrag eines Angebots-PDFs bzw. eines als verschickt markierten Angebots (mit Netto): art 'pdf' (seit
-    0.9.694) oder ohne art (bis 0.9.693 und „Als verschickt markieren“). Für den angebotenen Betrag (AB-Abweichung,
+    0.9.695) oder ohne art (bis 0.9.694 und „Als verschickt markieren“). Für den angebotenen Betrag (AB-Abweichung,
     Erlös-Soll der Nachkalkulation)."""
     return isinstance(v, dict) and v.get("art") in (None, "", PDF_ART)
 

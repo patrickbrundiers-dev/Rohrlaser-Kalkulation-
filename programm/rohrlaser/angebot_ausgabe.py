@@ -10,8 +10,8 @@ from pathlib import Path
 from PySide6.QtCore import QItemSelectionModel, Qt
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox
 
-from . import (abmessung, angebot_check, angebot_mail, ausgabe, baugruppe, englisch, export, funktionen, materialanfrage, pdf, plausibel,
-               rechnen, teilen)
+from . import (abmessung, angebot_check, angebot_mail, ausgabe, baugruppe, englisch, export, funktionen, kundenschutz,
+               materialanfrage, pdf, plausibel, rechnen, teilen)
 from .klartext import fehler_text
 from . import nummern as angebotsnummern
 from .angebot import aktiv as position_aktiv, kein_laserteil
@@ -33,7 +33,61 @@ def ausweich_pfad(pfad, bis=20):
             return neu
     return None
 
+class SchutzAbbruch(Exception):
+    """Schutzprüfung des Kunden-PDFs hat Funde, der Benutzer hat nicht freigegeben: nichts gespeichert."""
+
+
 class AusgabeMixin:
+    schutz_frage = None     # Tests: schutz_frage(funde) -> (ok, begruendung) statt der Rückfrage
+
+    def _geschuetzt(self, art, schreiben, ang, zeilen=None, summen=None):
+        """Schreibfunktion für ein Kunden-PDF mit Schutzprüfung (PDF-Prüfung 11.12.2026, Paket 4, kundenschutz):
+        erst in eine Zwischendatei schreiben und prüfen; mit Funden nur nach Freigabe mit Begründung ablegen, sonst
+        SchutzAbbruch. Ergebnis: (schreiben, zustand); zustand['freigabe'] = Vermerk, wenn freigegeben."""
+        import shutil
+        import tempfile
+        zustand = {}
+
+        def neu(pfad):
+            zw = Path(tempfile.mkdtemp()) / Path(pfad).name
+            try:
+                schreiben(zw)
+                funde = kundenschutz.pruefen(zw, ang, self.einst, zeilen or (), summen)
+                zustand["funde"] = funde
+                if funde and "freigabe" not in zustand:
+                    ok, grund = self._schutz_freigabe(art, funde)
+                    if not ok:
+                        raise SchutzAbbruch()
+                    zustand["freigabe"] = kundenschutz.eintrag(funde, grund)
+                    protokoll.warnung(f"{art}: Schutzprüfung mit {len(funde)} Fund(en) freigegeben – {grund}")
+                shutil.copyfile(zw, pfad)
+            finally:
+                shutil.rmtree(zw.parent, ignore_errors=True)
+        return neu, zustand
+
+    def _schutz_freigabe(self, art, funde):
+        """Funde der Schutzprüfung zeigen; speichern nur mit Begründung. Ohne Fenster (stumm): nicht freigeben.
+        Ergebnis: (ok, begruendung)."""
+        if self.schutz_frage is not None:
+            return self.schutz_frage(funde)
+        liste = kundenschutz.text_kurz(funde)
+        if self.f.stumm or QApplication.platformName() == "offscreen":
+            self.f.meldung(f"{art}: interne Angaben im Kunden-PDF, nicht gespeichert ({liste.splitlines()[0]})",
+                           fehler=True)
+            return False, ""
+        from PySide6.QtWidgets import QInputDialog, QLineEdit
+        while True:
+            grund, ok = QInputDialog.getText(
+                self, f"{art}: Schutzprüfung",
+                f"Im Kunden-PDF stehen Angaben, die nach interner Kalkulation aussehen:\n\n{liste}\n\n"
+                "Ohne Freigabe wird nichts gespeichert. Trotzdem speichern? Dann bitte kurz begründen "
+                "(z. B. „Kunde hat Aufschlüsselung angefordert“):", QLineEdit.Normal, "")
+            if not ok:
+                return False, ""
+            if grund.strip():
+                return True, grund.strip()
+
+
     # -------------------------------------------------------------- Ausgabe (PDF, CSV)
     def _vor_ausgabe(self, pruefen=False, weiter="Weiter"):
         """Vor einer Ausgabe (Plan W7, eine Sammelrückfrage): veralteten Schnittplan ohne Rückfrage neu optimieren
@@ -41,10 +95,12 @@ class AusgabeMixin:
         Rückfrage. pruefen = ganzer Angebots-Check (Angebots-PDF, Verschickt), sonst nur die Fracht. Ergebnis: True =
         weiter; die Begründung beim Übergehen eines FEHLERS steht danach in self.check_uebergangen."""
         self.check_uebergangen = None
+        self._check_punkte = []
         if self.stand_optimierung() != "aktuell":
             if not self.optimieren(automatisch=self.f.stumm):
                 return False
         punkte = self.freigabe_punkte()
+        self._check_punkte = list(punkte)       # Kalkulations-PDF: Hinweise oben nach Dringlichkeit (Paket 2)
         if not pruefen:
             punkte = [p for p in punkte if p.ziel == "fracht"]
         if not angebot_check.offen(punkte):
@@ -79,6 +135,10 @@ class AusgabeMixin:
         try:
             try:
                 schreiben(pfad)
+            except SchutzAbbruch:
+                QApplication.restoreOverrideCursor()
+                self.f.meldung(f"{art}: Schutzprüfung nicht freigegeben, nichts gespeichert.", fehler=True)
+                return None
             except PermissionError:
                 # Funktionstest 29.11.2026: Werkstattpapiere noch im PDF-Betrachter offen -> Beauftragen brach ab.
                 # Jetzt unter dem nächsten freien Namen „… (2).pdf“ speichern und das sagen.
@@ -110,6 +170,10 @@ class AusgabeMixin:
         try:
             schreiben(zwischen)
             d = pdf_vorschau.PdfVorschau(self, zwischen, f"{art} {Path(pfad).stem}")
+        except SchutzAbbruch:
+            shutil.rmtree(zwischen.parent, ignore_errors=True)
+            self.f.meldung(f"{art}: Schutzprüfung nicht freigegeben, nichts gespeichert.", fehler=True)
+            return None
         finally:
             QApplication.restoreOverrideCursor()
         (dialog(d) if dialog else d.exec())
@@ -204,9 +268,11 @@ class AusgabeMixin:
         if ang.get("alternativen_fehlen"):     # C-2026-007 P5: nie still weglassen
             self.f.meldung(f"Alternative {', '.join(ang['alternativen_fehlen'])} ohne Preis (Fehler im Rechenlauf): "
                            "nicht im Angebot. Rechtsklick › Alternativen zeigt den Grund.", fehler=True)
-        pfad = self._schreiben("Angebot", self._ziel("Angebot", ".pdf"),
-                               lambda p: pdf.angebot_pdf(p, self.kopf, self._pdf_sprache(ang), self.einst), oeffnen,
-                               vorschau=True)
+        ang_pdf = self._pdf_sprache(ang)
+        k_zeilen, k_summen = self._rechnung()       # schon gerechnet (angebot_daten), nur für die Schutzprüfung
+        schreiben, schutz = self._geschuetzt("Angebot", lambda p: pdf.angebot_pdf(p, self.kopf, ang_pdf, self.einst),
+                                             ang_pdf, k_zeilen, k_summen)
+        pfad = self._schreiben("Angebot", self._ziel("Angebot", ".pdf"), schreiben, oeffnen, vorschau=True)
         if daten is not None:
             daten["netto"] = ang.get("netto")
         if pfad is not None and not self.fremd():     # Angebot eines Kollegen: nur ansehen, nichts festschreiben
@@ -219,6 +285,8 @@ class AusgabeMixin:
             eintrag["kennwerte"] = plausibel.kennwerte(self.positionen, zeilen, self.k)
             if uebergangen:
                 eintrag["check"] = uebergangen
+            if schutz.get("freigabe"):
+                eintrag["schutz"] = schutz["freigabe"]
             self.db.versand_merken(self.id, eintrag)
             self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand") or []
             self.akte_automatisch()     # Angebotsakte 18.11.2026: Kunden- und internes Dokument mit erneuern
@@ -428,13 +496,17 @@ class AusgabeMixin:
                   text=self.einst.get("ab_text") or "")
         if englisch.aktiv(self.kopf):           # OFFER-015: englischer AB-Text, leer = der deutsche
             ab["text"] = str(self.einst.get("ab_text_en") or "").strip() or ab["text"]
-        pfad = self._schreiben("Auftragsbestätigung", self._ziel("Auftragsbestätigung", ".pdf"),
-                               lambda p: pdf.auftragsbestaetigung_pdf(p, self.kopf, self._pdf_sprache(ang), self.einst,
-                                                                      ab),
+        ang_pdf = self._pdf_sprache(ang)
+        k_zeilen, k_summen = self._rechnung()       # schon gerechnet (angebot_daten), nur für die Schutzprüfung
+        schreiben, schutz = self._geschuetzt(
+            "Auftragsbestätigung", lambda p: pdf.auftragsbestaetigung_pdf(p, self.kopf, ang_pdf, self.einst, ab),
+            dict(ang_pdf, ab_text=ab.get("text")), k_zeilen, k_summen)
+        pfad = self._schreiben("Auftragsbestätigung", self._ziel("Auftragsbestätigung", ".pdf"), schreiben,
                                vorschau=True)
         if pfad is not None:
             self.db.versand_merken(self.id, dict(art="ab", datum=ab["datum"], nummer=nr, netto=ang["netto"],
-                                                 datei=Path(pfad).name))
+                                                 datei=Path(pfad).name,
+                                                 **({"schutz": schutz["freigabe"]} if schutz.get("freigabe") else {})))
             self.kopf["versand"] = (self.db.angebot(self.id) or {}).get("versand")
             self.f.meldung(f"Auftragsbestätigung {nr} erstellt.")
         return pfad
@@ -608,7 +680,8 @@ class AusgabeMixin:
                                                              rechnen.laser_hinweise(self.positionen, self.k),
                                                              positionen=self.positionen, staffel=staffel,
                                                              plausi=plausi, maschine=maschine, co2=bilanz,
-                                                             bearbeitungen=bearb))
+                                                             bearbeitungen=bearb,
+                                                             punkte=getattr(self, "_check_punkte", None)))
 
     def pruefplan_pdf(self, erstmuster=None):
         """Prüfplan / Messprotokoll (Vorschlag S1): je Rohrlaserteil die Sollmaße aus der STEP bzw. dem Schneidweg-
