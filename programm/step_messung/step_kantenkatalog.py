@@ -55,6 +55,17 @@ KURVEN = {GeomAbs_Line: "Gerade", GeomAbs_Circle: "Kreis", GeomAbs_Ellipse: "Ell
           GeomAbs_OffsetCurve: "Offset"}
 ANDERE = "andere"
 FREIFORM = ("Bézier", "B-Spline", "Offset", ANDERE)
+LAENGE_TOL_ELLIPSE = 1e-9   # Toleranz der Längenintegration für Ellipsen (AA-01, Algorithmus-Audit 11.12.2026)
+
+
+def kurvenlaenge(c):
+    """Länge einer Kante (BRepAdaptor_Curve) für Schneidweg, Konturumfang und Bilanz – überall dieselbe Funktion.
+    Ellipsen werden mit Toleranz integriert: ohne Toleranz rechnet OpenCascade mit fester Stützstellenzahl, das ist
+    für Ellipsen mit großem Achsenverhältnis zu lang (RR 60,3 Gehrung 80°: +7,9 mm je Kante, AA-01). Alle anderen
+    Kurvenarten bleiben unverändert (dort genau, Abweichung ≤ 0,001 mm über alle Prüf-STEPs)."""
+    if c.GetType() == GeomAbs_Ellipse:
+        return GCPnts_AbscissaPoint.Length_s(c, LAENGE_TOL_ELLIPSE)
+    return GCPnts_AbscissaPoint.Length_s(c)
 
 KONTUR, SCHNITT_FEHLT, SCHNITT_INNEN, SCHNITTFLAECHE = "Kontur", "Schnittkante ohne Kontur", "Schnittkante innen", \
     "Schnittflächenkante"
@@ -379,7 +390,7 @@ def _kante(nr, e, fi, faces, art, kennung, abw, pruefung, detail, winkel, zmin):
     entartet = BRep_Tool.Degenerated_s(e)
     c = BRepAdaptor_Curve(e)
     kurve = kurvenart(c)
-    laenge = 0.0 if entartet else GCPnts_AbscissaPoint.Length_s(c)
+    laenge = 0.0 if entartet else kurvenlaenge(c)
     naht = any(BRep_Tool.IsClosed_s(e, f) for f in flaechen)
     k_nr = None if kennung is None or entartet else kennung(e)
     if entartet:
