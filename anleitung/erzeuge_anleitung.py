@@ -1248,7 +1248,7 @@ def kapitel_angebote(i):
         ["Kalkulation", "Stand der Kalkulation (nicht der Vorgang): <i>Nicht optimiert</i> gelb · <i>Optimiert</i> "
                         "grün · <i>Veraltet</i> rot (neu optimieren) · <i>Nachkalkuliert</i> blau. Bis 0.9.568 hieß die "
                         "Spalte <i>Status</i>; ob ein Angebot verschickt ist, steht in der Spalte <i>Vorgang</i>"],
-        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.700 nicht mehr durch das Angebots-PDF, "
+        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.701 nicht mehr durch das Angebots-PDF, "
                     "sondern durch die bestätigte E-Mail, <i>Fertigstellen</i> oder <i>Als verschickt markieren</i>) · "
                     "<i>Beauftragt</i> grün "
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
@@ -1291,7 +1291,7 @@ def kapitel_angebote(i):
            "zeigt nur Angebote eines Vorgangs, z. B. <i>Offen (Entwurf, Verschickt)</i>, <i>Verschickt und "
            "abgelaufen</i> oder <i>Wiedervorlage fällig</i> zum Nachfassen ([[nachfassen]]), <i>Nachkalkulation offen</i> zeigt beauftragte Angebote ohne Ist-Werte "
            "([[nachkalkulation]]). Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
-           "<b>Seit 0.9.700 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
+           "<b>Seit 0.9.701 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
            "Versandverlauf merkt „Angebots-PDF erstellt“. Eine Hinweisleiste bietet <b>Als verschickt markieren</b> "
            "(Post, ERP, eigene Mail; auch im Menü bzw. in der Befehlssuche); verschickt ist das Angebot außerdem "
            "nach der bestätigten Angebots-E-Mail und nach <i>Fertigstellen</i>. Ältere Angaben bleiben unverändert. "
@@ -9394,14 +9394,21 @@ def kapitel_staffeln(i):
             "angehakt; <b>Alle</b> / <b>Keine</b> haken alle an bzw. ab). Mengen in Sätzen bzw. Stück; eine Menge "
             "eintragen hakt die Zeile an. <b>Mengen des Angebots</b>, <b>× 2</b>, <b>× 5</b> und <b>× 10</b> füllen "
             "die angehakten Zeilen. <b>Menge bis</b> ist freiwillig. Rechts stehen wie in der Positionsliste des "
-            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe."),
+            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe. Fehler zeigt das Fenster sofort beim "
+            "Tippen: die Zelle wird rot (Tooltip) und unter der Tabelle steht der Grund – Menge fehlt, Menge bis "
+            "kleiner als Menge ab, Menge doppelt oder Mengenbereich überschneidet sich mit einer anderen Stufe, "
+            "Grund für den Preis von Hand fehlt."),
         (4, "<b>Summenzeile</b> wie im Angebot: Material, Herstellkosten, Gewinn, Netto gesamt, Marge und die "
             "Gegenprobe gegen die Angebotskalkulation."),
-        (5, "<b>Übernehmen und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
-            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>OK</b> speichert und "
-            "schließt.")])
+        (5, "<b>Speichern und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
+            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>Speichern und schließen</b> "
+            "speichert und schließt (veraltete Stufen rechnet das Programm danach selbst neu), <b>Abbrechen</b> "
+            "schließt ohne zu speichern.")])
     i.bild("staffel_stufe", "Fenster einer Stufe, Reiter Einstellungen", hoehe=110 * mm, legende=[
-        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots."),
+        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots. Alle "
+            "Kalkulationswerte stehen hier an einem Ort: darunter die Gruppe <b>Kalkulation wie im Angebotskopf</b> "
+            "(Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen), die bis 0.9.692 im Reiter Angebotsdaten "
+            "stand."),
         (2, "<b>Frachtkosten</b>: fester Betrag für die ganze Stufe; leer = Fracht wie im Angebot (mit der Frachtart "
             "<i>berechnet</i> für die Mengen der Stufe)."),
         (3, "<b>Erweitert</b>: Materialzuschlag, Verlust, Grundpreis, Gemeinkosten, Rüsten separat, zusätzlicher "
@@ -9462,8 +9469,9 @@ def kapitel_staffeln(i):
     i.text("Der Reiter <b>Angebotsdaten</b> (erster Reiter im Fenster der Stufe; das Fenster öffnet bei "
            "<b>Positionen</b>) enthält die Angaben, die eine Stufe als eigenes Angebot haben kann. Leere Felder gelten "
            "wie im Hauptangebot: grau steht dessen Wert, bei Auswahlfeldern „wie Hauptangebot: …“. Ein eigener Wert "
-           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
-           "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
+           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Die Gruppe Kalkulation steht im "
+           "Reiter <b>Einstellungen</b> bei den übrigen Kalkulationswerten. Gespeichert wird mit <b>Speichern und "
+           "schließen</b> oder <b>Speichern und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
            "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
            "nichts gespeichert und das Programm meldet es – weder Angebotsdaten noch Einstellungen, Materialpreise "
            "oder Mengen (seit 0.9.685 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
@@ -9475,7 +9483,7 @@ def kapitel_staffeln(i):
                       "Lieferadresse, Vorbehalt bei Teilbestellung"],
         ["Zahlung und Konditionen", "Zahlungsziel netto, Skontofrist, Rabatt [%], Mindestauftragswert des Kunden, "
                                     "Mindestauftragswert anwenden, Frachtfrei ab Warenwert"],
-        ["Kalkulation", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
+        ["Kalkulation (im Reiter Einstellungen)", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
                         "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
                         "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
     ], [45 * mm, 210 * mm])
@@ -9749,7 +9757,7 @@ def kapitel_staffeln(i):
            "rechnet, und ob er aus der Stufe oder aus dem Angebot kommt, dazu Materialpreis €/m und Lieferlänge je "
            "Abmessung und die Stundensätze. Werte der Stufe sind gelb.")
     i.text("Gewinn und Zuschläge der Stufe rechnet das Programm wie im Angebot durch die ganze Kalkulation (die "
-           "Stufe wird dafür kurz neu gerechnet; mit <b>Übernehmen und rechnen</b> sofort). Oben steht der "
+           "Stufe wird dafür kurz neu gerechnet; mit <b>Speichern und rechnen</b> sofort). Oben steht der "
            "<b>Preis der Stufe</b> mit dem Unterschied zur Kalkulation und seinem Grund. Nur die Werte unter "
            "<i>Erweitert</i> (Materialzuschlag, Verlust, Nebenkosten …) und die Mindestmarge der Staffel wirken "
            "zusätzlich im Staffelpreis.")
@@ -11569,12 +11577,12 @@ def kapitel_ausgabe(i, seiten, ablage):
            "10 Tagen mit 2 % Skonto oder innerhalb 30 Tagen netto.“), ggf. „Mindestauftragswert 200,00 € netto.“ "
            "([[mindestpreis]]) und Bedingungen, jede Angabe in einer eigenen Zeile. Stückpreise sind kaufmännisch "
            "auf den Cent gerundet (2,675 € → 2,68 €); der Gesamtpreis jeder Zeile ist Stückpreis × Menge, die Summe "
-           "genau die Summe der Zeilen. Seit 0.9.700: nur die Summe bleibt mit Überschrift und erster Zeile der "
+           "genau die Summe der Zeilen. Seit 0.9.701: nur die Summe bleibt mit Überschrift und erster Zeile der "
            "Konditionen zusammen (keine halb leere erste Seite mehr), Folgeseiten tragen oben <i>Angebot … · "
            "Fortsetzung</i>, bei manueller Fracht in den Stückpreisen steht „Die Frachtkosten sind in den Preisen "
            "enthalten.“; im englischen Angebot bleiben Bezeichnungen des Kunden unübersetzt, eingestellte Sätze "
            "werden ganz oder gar nicht übersetzt.",
-           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.700): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
+           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.701): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
            "und Kundenteil der Angebotsakte werden nach dem Schreiben gelesen. Stehen dort interne Begriffe "
            "(deutsch oder englisch, z. B. Selbstkosten, Stundensatz, Marge, Lieferant, cost price, supplier) oder "
            "Beträge, die genau den Selbst-, Herstell- oder Einkaufskosten der Kalkulation entsprechen, zeigt das "
@@ -11593,7 +11601,7 @@ def kapitel_ausgabe(i, seiten, ablage):
            "Kostenarten mit Anteil am Verkaufspreis (Gewinn mit der greifenden Gewinnstufe, Schneidgas in m³, Fracht "
            "mit Art und Umlage) und daneben die <b>Kennzahlen</b> (Zeitbasis, Materialgewicht, "
            "Preis je kg, Ertrag je Maschinenstunde, Positionen/Stangen/Teile, Abruf) ohne Wiederholungen. Danach – nur "
-           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.700 mit dem Stand des Angebots "
+           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.701 mit dem Stand des Angebots "
            "festgeschrieben; bei älteren Angeboten ausdrücklich als „heutige Maschinendaten – Vergleich, nicht "
            "Grundlage dieses Angebots“) und der Abschnitt Abruf-/Rahmenangebot. Auf einer neuen Seite folgt der "
            "<b>Anhang: Einzelnachweise</b> mit dem Materialeinsatz je Abmessung mit "
@@ -11650,9 +11658,9 @@ def kapitel_ausgabe(i, seiten, ablage):
             "je Position das 3D-Bild aus der 3D-Ansicht ([[step_3d_ansicht]]), Profil, Länge, Werkstoff, Oberfläche "
             "und Bearbeitungen (die 3D-Bilder zeichnet das Programm seit 0.9.652 nur einmal je geöffnetem Angebot und "
             "neu, sobald sich das Teil ändert; das Fenster öffnet ab dem zweiten Mal deutlich schneller). Beide Seiten enthalten keine internen Werte; ein Schutztest prüft jedes Kunden-PDF "
-            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.700 dieselbe "
+            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.701 dieselbe "
             "Prüfung wie beim Angebots-PDF, deutsch und englisch, mit Betragsabgleich; von Hand nur mit Begründung "
-            "speicherbar, [[ausgabe]]). Seit 0.9.700 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
+            "speicherbar, [[ausgabe]]). Seit 0.9.701 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
             "Position fett, Versand mit derselben Aussage wie die Konditionen, AGB-Hinweis nicht doppelt, Längen "
             "gerundet wie im Angebotstext; die Technikseite zeigt nur Positionen, die der Kunde im Angebot sieht "
             "(keine Einzelteile einer Schweißbaugruppe, kein „Zukaufteil“, ohne 3D-Daten keine Platzhalterfläche), "
