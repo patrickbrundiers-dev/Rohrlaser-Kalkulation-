@@ -383,6 +383,18 @@ class MaterialBereich(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self.bereiche, 1)
         self._spalten_lesen()
+        self._kopf_breiten()
+
+    def _kopf_breiten(self):
+        """Keine Spalte schmaler als ihr Kopf (höchstens zweizeilig, kein Wort abgeschnitten): bei 2560 px stand
+        „Lieferzeit Ø [Tage]“ um 8 px gekürzt (Layout-Matrix UI-Masterplan P1/P7)."""
+        from . import spaltenbreite
+        kopf = self.tabelle.horizontalHeader()
+        for c in range(self.modell.columnCount()):
+            soll = spaltenbreite.kopfbreite(self.tabelle, c)
+            if kopf.sectionSize(c) < soll:
+                kopf.resizeSection(c, soll)
+        spaltenbreite.kopf_hoehe_setzen(self.tabelle)
 
     # ------------------------------------------------------------------ Daten
     def neu_laden(self, erzwingen=False):
