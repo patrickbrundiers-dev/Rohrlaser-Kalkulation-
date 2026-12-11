@@ -1354,6 +1354,24 @@ VORSCHAU_FELDER = ("technik", "laenge", "profil_id", "art", "konturen", "a_ende"
 BOHRBILD_SPALTEN = ("gewinde", "bohrungen", "gewinde_vorschlag")     # Doppelklick: Bohrungen prüfen
 
 
+def maschinen_uebersicht(positionen, zeilen, summen, kopf):
+    """MACH-006: „T03: 2 Positionen · 1,4 h Laser · LT7: 3 Positionen · 0,8 h Laser“ bei mehreren eingesetzten
+    Maschinen (Laserzeit netto aus der Kalkulation), sonst ''."""
+    masch = summen.get("maschinen") or ()
+    if len(masch) < 2:
+        return ""
+    je = {m: [0, 0.0] for m in masch}
+    for p, z in zip(positionen, zeilen):
+        if z is None or kein_laserteil(p) or not position_aktiv(p) or alternativen.ist_alternative(p):
+            continue
+        m = rechnen.maschine_abweichend(p, kopf) or kopf.get("maschine")
+        if m in je:
+            je[m][0] += 1
+            je[m][1] += rechnen._n(z.get("laser_netto")) * rechnen._n(z.get("stueck"))
+    return "Maschinen: " + " · ".join(f"{m}: {n} Position{'en' if n != 1 else ''} · {_z(s / 3600, 2)} h Laser"
+                                      for m, (n, s) in je.items())
+
+
 def bohrbild_moeglich(p):
     """Bohrungen prüfen für Laserteile und Bleche (Gewinde in Blechen, Patrick 03.11.2026), nicht für andere
     Zukaufteile und Schweißbaugruppen."""
@@ -1396,6 +1414,7 @@ STATUS_ZIELE = (
     ("nur kalkuliert", "geometrie_umschalten", "Geometrie als geprüft markieren"),
     ("Qualitätsstufe", "feld:qualitaet", "Qualitätsstufe wählen"),
     ("Stundensatz QS", "feld:qualitaet", "Qualitätsstufe prüfen"),
+    ("Maschine", "feld:maschine", "Maschine der Position wählen"),      # MACH-006: unbekannt oder Grenze
 )
 
 
@@ -1550,10 +1569,15 @@ class PositionenModell(QAbstractTableModel):
         self._ag, self._ag_regeln = {}, None
         # offene Vorschläge je Position (Erkennungswörter, Regeln mit Zuordnung Vorschlag; Plan 03.11.2026)
         self.vorschlaege = [zusatz_erkennung.offen(p, s.kopf, s.k, s.tabellen) for p in self.daten]
+        # Maschine je Position (MACH-006): Werte, Schneidzeit und Status (Maschinengrenzen) mit der Maschine der
+        # Position wie der Rechenkern (rechnen.kopf_von), sonst zeigten Liste und Angebots-Check die Grenzen der
+        # Kopfmaschine (Fehleranalyse 11.12.2026). Ein Kopf je Maschine, damit der Positionswerte-Merker trifft.
+        koepfe = {}
         for i, p in enumerate(self.daten):
-            w = rechnen.position_werte(p, s.kopf, s.k, s.tabellen)
+            kp = koepfe.setdefault(rechnen.maschine_abweichend(p, s.kopf), rechnen.kopf_von(p, s.kopf))
+            w = rechnen.position_werte(p, kp, s.k, s.tabellen)
             self.meterpreise.append(rechnen.meterpreis(p, s.kopf, self.daten, s.k, s.tabellen))  # (berechnet, wirksam, fehlt)
-            self.zeiten.append(rechnen.schneidzeit(p, s.kopf, w.get("wand_schneiden"), s.tabellen, s.k)[2])   # berechnet [s]
+            self.zeiten.append(rechnen.schneidzeit(p, kp, w.get("wand_schneiden"), s.tabellen, s.k)[2])   # berechnet [s]
             # Programmierzeit ohne Eintrag von Hand: Grundzeit + Zeit je Innenkontur [min] (Zukaufteile: keine)
             self.prog_zeiten.append(None if kein_laserteil(p) else
                                     rechnen.programmier_zeit(dict(p, prog_zeit=None), s.einst,
@@ -1565,7 +1589,7 @@ class PositionenModell(QAbstractTableModel):
             w["nicht_eingeplant"] = (rechnen.rohrstuecke(p) - ein) if ein is not None and p.get("stueck") is not None \
                 else None
             self.werte.append(w)
-            self.status.append(rechnen.status(p, w, s.kopf, s.k, ein, self.daten))
+            self.status.append(rechnen.status(p, w, kp, s.k, ein, self.daten))
         daten = getattr(s, "blech_daten", None)
         self.blech_ek = [blech_preis.stand(p, daten) if blech.lesen(p.get("technik")) else None for p in self.daten]
         self.endResetModel()
@@ -1698,6 +1722,9 @@ class PositionenModell(QAbstractTableModel):
     # Spalten mit Material-/Profilabmessungen: Anzeige in der einheitlichen kompakten Schreibweise ('QR 40x40x3',
     # masstext, Patrick 25.11.2026); gespeichert bleibt der Wert, wie er ist (Bearbeiten zeigt ihn unverändert)
     MASS_SPALTEN = frozenset(("profil_id", "bezeichnung", "material"))
+    # Felder, deren Auswahlliste nicht frei beschreibbar ist: Maschine je Position nur aus den Stammdaten (ein
+    # getipptes „lt7“ wäre eine unbekannte Maschine, Fehleranalyse MACH-006 11.12.2026)
+    NUR_LISTE = frozenset(("maschine",))
 
     def _anzeige(self, index, rolle, w):
         if rolle not in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole) or not isinstance(w, str) or not w:
@@ -1814,6 +1841,31 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.ForegroundRole:
                 return QBrush(stil.farbe("#000000" if w is not None else "#5F6B7A"))
             if rolle == Qt.ItemDataRole.FontRole and w is not None:
+                f = QFont()
+                f.setBold(True)
+                return f
+        if art == "feld" and x.name == "maschine":          # MACH-006: wirksame Maschine der Position
+            p = self.daten[index.row()]
+            kopf_m = self.s.kopf.get("maschine") or ""
+            laser = not kein_laserteil(p) and not alternativen.ist_alternative(p)
+            abw = rechnen.maschine_abweichend(p, self.s.kopf)
+            if rolle == Qt.ItemDataRole.DisplayRole and not w and laser:
+                return kopf_m           # nur Anzeige: leer = Maschine des Angebotskopfs, gespeichert bleibt leer
+            if rolle == Qt.ItemDataRole.ToolTipRole:
+                if not laser:
+                    return "Keine Rohrlaser-Position: keine Maschine (Zukaufteil, Schweißbaugruppe oder Alternative)."
+                if abw and abw not in self.k.maschinen:
+                    return f"Maschine {abw} ist nicht in den Stammdaten: Position wird nicht eingeplant (FEHLER)."
+                if abw:
+                    return (f"Läuft auf {abw} statt {kopf_m} (Angebotskopf): eigene Stangen, Schneiddaten, "
+                            "Maschinengrenzen und Stundensätze dieser Maschine, Rüsten Maschine einmal mehr. "
+                            "Leeren = wieder Maschine des Angebotskopfs.")
+                return (f"Maschine des Angebotskopfs ({kopf_m}). Eine andere Maschine wählen, wenn nur diese "
+                        "Position dort laufen soll (nicht „Maschinen vergleichen“: das stellt das ganze Angebot um).")
+            if rolle == Qt.ItemDataRole.ForegroundRole:
+                return QBrush(stil.farbe("#B42318" if abw and abw not in self.k.maschinen else
+                                         "#000000" if abw else "#5F6B7A"))
+            if rolle == Qt.ItemDataRole.FontRole and abw:
                 f = QFont()
                 f.setBold(True)
                 return f
@@ -4128,8 +4180,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         m = rechnen.maschine(self.kopf, self.k)
         if m is None:
             return
+        # Maschine je Position (MACH-006): Grenzen der Maschine der Position; eine unbekannte abweichende Maschine
+        # teilt nicht neu ein (FEHLER im Status, nie still mit der Kopfmaschine)
         neu = [(p, z) for p in self.positionen
-               if (z := rechnen.konturklassen_neu(p, m, rechnen.wand_position(p, self.k)))]
+               if (mp := rechnen.maschine(rechnen.kopf_von(p, self.kopf), self.k)) is not None
+               and (z := rechnen.konturklassen_neu(p, mp, rechnen.wand_position(p, self.k)))]
         for p, z in neu:
             for feld, wert in z.items():
                 self.db.position_aendern(p["id"], feld, wert)
@@ -5623,8 +5678,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             rechnen.verschickt_abweichung(self.kopf.get("preisbasis"), summen.get("verkauf")),
             self.kopf.get("versand"))
         markiert = satzgruppen.zeilen_markieren(self.positionen, zeilen)      # Sätze getönt (27.10.2026)
+        if len(summen.get("maschinen") or ()) > 1:      # MACH-006: Maschine je Zeile (nur Anzeige, Kopien)
+            markiert = [dict(z, maschine=rechnen.maschine_abweichend(p, self.kopf) or self.kopf.get("maschine"))
+                        if z is not None and not kein_laserteil(p) else z for p, z in zip(self.positionen, markiert)]
+        self._maschinen_text = maschinen_uebersicht(self.positionen, zeilen, summen, self.kopf)
         folge = satzgruppen.anzeige_folge(self.positionen)                    # wie die Positionsliste (03.11.2026)
         self.kalk.setzen([markiert[i] for i in folge if i < len(markiert) and markiert[i]])
+        if self._maschinen_text or "Maschinen:" in self.kalk_info.text():
+            self._kalk_info_setzen()        # Laserstunden je Maschine gleich mit der Kalkulation (MACH-006)
         self._kalk_zeilen = zeilen
         if self.pos_modell.sicherheit_setzen(zeilen):      # A3: Spalte Sicherheit (zeigt sich mit Werten)
             self._spalten_zeigen()
@@ -8748,8 +8809,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 eingaben = schneidweg.aus_position(schneidweg.lesen(q.get("technik")), q, profil)[0]
             except (ValueError, TypeError, KeyError) as f:
                 return None, str(f)
+        kp = rechnen.kopf_von(q, self.kopf)         # Maschine der Position (MACH-006)
         profil = rechnen.profil_im_angebot(profil, self.kopf, q.get("profil_id"), q.get("werkstoff_id"), self.k)
-        m = rechnen.maschine(self.kopf, self.k)
+        m = rechnen.maschine(kp, self.k)
         erg = schneidweg.rechnen(eingaben, profil, rechnen.kontur_regel(m, rechnen.wand_schneiden(profil)),
                                  gewinde_liste(self.tabellen), m, laenge=laenge or q.get("laenge"))
         if erg["fehler"]:
@@ -8757,8 +8819,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         p = dict(q, **erg["felder"])
         if laenge:
             p["laenge"] = laenge
-        _, _, zeit = rechnen.schneidzeit(p, self.kopf, rechnen.wand_position(p, self.k), self.tabellen, self.k)
-        satz = (rechnen.zeitbasis(self.kopf, self.k, self.tabellen).get("maschine") or {}).get("stundensatz")
+        _, _, zeit = rechnen.schneidzeit(p, kp, rechnen.wand_position(p, self.k), self.tabellen, self.k)
+        satz = (rechnen.zeitbasis(kp, self.k, self.tabellen).get("maschine") or {}).get("stundensatz")
         if zeit is None:
             return None, "keine Schneiddaten für Maschine und Werkstoff"
         if not isinstance(satz, (int, float)) or satz <= 0:
@@ -10596,7 +10658,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         else:
             n = leere_ausblenden(self.kalk_ansicht, self.kalk, KALK_IMMER)
             text = "Beträge auf 2 Stellen (genauer Wert im Tooltip)" + (f" · {n} Spalten ohne Werte ausgeblendet" if n else "")
-        self.kalk_info.setText(f"{len(self.kalk.zeilen)} Positionen · {text}")
+        m = getattr(self, "_maschinen_text", "")
+        self.kalk_info.setText(f"{len(self.kalk.zeilen)} Positionen · {text}" + (f"\n{m}" if m else ""))
 
     def _kompakt_umschalten(self, an, merken=True):
         self.kompakt_ansicht.setVisible(an)

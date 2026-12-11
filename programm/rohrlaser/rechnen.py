@@ -789,8 +789,9 @@ def status(p, w, kopf, k, eingeplant=None, positionen=None):
     negativ = wert_negativ(p)
     if negativ:
         return f"FEHLER: {negativ} darf nicht negativ sein"
-    if m is None:
-        return "FEHLER: Maschine fehlt/unbekannt"
+    if m is None:       # mit dem Namen (MACH-006: Maschine der Position, nicht nur die des Kopfs)
+        return f"FEHLER: Maschine {kopf['maschine']} unbekannt" if not _leer(kopf.get("maschine")) \
+            else "FEHLER: Maschine fehlt/unbekannt"
     if m.get("max_stange") and w["stange"] is not None and w["stange"] > m["max_stange"]:
         return "FEHLER: Stange länger als Maschine zulässt"
     grenze = grenze_ueberschritten(m, k.profile.get(p.get("profil_id")), w["kg_m"], w.get("stange"))

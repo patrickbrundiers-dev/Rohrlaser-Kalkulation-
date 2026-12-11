@@ -12,6 +12,7 @@ def _position(z, schluessel):
 
 KALK_SPALTEN = [("Pos.", "pos", 0, 50), ("Artikelnummer", "artikel", None, 130), ("Satz", "satz", None, 120),
                 ("Stückzahl", "stueck", 0, 60),
+                ("Maschine", "maschine", None, 60),       # MACH-006: nur bei mehreren Maschinen gefüllt (sonst ausgeblendet)
                 ("Kundenmaterial", "kundenmaterial", None, 70),
                 ("Material je Teil [€]", "material_teil", 3, 80), ("Laserzeit netto je Teil [s]", "laser_netto", 1, 80),
                 ("Gewindezeit je Teil [s]", "gewindezeit", 1, 75),

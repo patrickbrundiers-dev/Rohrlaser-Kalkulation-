@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.694", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
+                "prüften jede Position mit der Maschine des Angebotskopfs. Ein großes Rohr auf der T11 in einem "
+                "Angebot mit der LT7 im Kopf stand deshalb auf FEHLER „Metergewicht“ und blockierte das Angebot, "
+                "obwohl Optimierung und Kalkulation es richtig auf der T11 einplanten. Jetzt kommen Status, "
+                "Schneidzeit, Nutzlänge und Konturklassen von der Maschine der Position. Die Spalte heißt "
+                "<b>Maschine</b>, zeigt grau die Kopf-Maschine und fett eine abweichende; gewählt wird nur aus den "
+                "Stammdaten. Die Kalkulation zeigt die Maschine je Zeile und die Laserstunden je Maschine "
+                "[[maschine_position]].",
+     "Maschine je Position: Liste und Angebots-Check mit der Maschine der Position, Spalte Maschine."],
     ["0.9.693", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
                 "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
                 "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "
