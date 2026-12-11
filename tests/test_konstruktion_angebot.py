@@ -214,5 +214,43 @@ assert [p["id"] for p in jetzt if not p.get("profil_id")] == platten          # 
 assert db.satz_daten(a)[satz_t]["konstruktion"]["elemente"]
 ok(f"Bauteil aus Text → Konstruktion bearbeiten: {gesehen['n']} Rohre genau übernommen (gleiche Längen und "
    "Stückzahlen), Befestigungsplatten bleiben im Satz")
+# ------------------------------------------------------------------ eigene Vorlagen (Patrick 11.12.2026)
+import json  # noqa: E402
+
+from PySide6.QtWidgets import QDialog  # noqa: E402
+
+from rohrlaser import konstruktion_einfach as ke, lernen  # noqa: E402
+
+gesehen = {}
+
+
+def eigene(d):
+    assert d.db is db and d.eigen_k.isVisibleTo(d)
+    d.vorlage_laden(next(i for i, t in enumerate(VORLAGEN) if "Kasten" in t))
+    r = next(i for i in range(d.t_par.rowCount()) if d.t_par.item(i, 0).text() == "A")
+    d.t_par.item(r, 2).setText("Abstand Regalboden")                      # Bedeutung selbst ändern
+    assert d.als_vorlage_speichern("Regal 3 Böden") == "Regal 3 Böden"
+    d.vorlage_laden(0)
+
+    def galerie(g):
+        gesehen["namen"] = list(g.namen)
+        g.liste.setCurrentRow(len(g.namen) - 1)
+        return QDialog.Accepted
+    assert d.vorlagen_galerie(galerie) == "Regal 3 Böden"
+    assert len(d.k["elemente"]) == 16 and d.k["parameter_text"]["A"] == "Abstand Regalboden"
+    return QDialog.Rejected
+
+
+seite.konstruktion_generator(dialog=eigene)
+assert gesehen["namen"][-1] == "Regal 3 Böden" and list(ke.eigene_lesen(db)) == ["Regal 3 Böden"]
+assert ke.EIGENE in lernen.EINSTELLUNGEN_GETEILT
+dort = json.dumps({"Tisch": dict(konstruktion=ko.neu("x"), geaendert="2026-12-11T18:00:00")})
+gemischt = json.loads(lernen.mischen(ke.EIGENE, json.dumps(db.einstellung(ke.EIGENE)), dort))
+assert set(gemischt) == {"Regal 3 Böden", "Tisch"}                        # Kollege: beide bleiben
+ke.eigene_loeschen(db, "Regal 3 Böden")
+assert ke.eigene_lesen(db) == {} and db.einstellung(ke.EIGENE)["Regal 3 Böden"]["geloescht"]
+ok("Eigene Vorlagen: speichern mit eigener Bedeutung, in der Bildauswahl laden, über den gemeinsamen Ordner gemischt, "
+   "Löschen als Eintrag (kommt nicht vom Kollegen zurück)")
+
 db.schliessen()
 print("Rahmen- und Gestellgenerator im Angebot: alle Tests bestanden.")

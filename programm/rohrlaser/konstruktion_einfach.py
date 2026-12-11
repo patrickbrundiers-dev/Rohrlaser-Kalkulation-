@@ -6,8 +6,12 @@ und sofort versteht, was er machen muss“). Ohne Qt.
   neue Ende einen vorhandenen Knoten, wird er verwendet (Rahmen schließt sich). Verbindungen an beiden Enden werden
   nach den üblichen Regeln vorgeschlagen.
 - naechster_schritt: ein Satz, was als Nächstes zu tun ist, abhängig vom Stand (leer, offene Knoten, rot, grün).
-- parameter_text: Klartext für Parameter (Breite außen statt B) aus der Konstruktion oder einer Grundliste."""
+- parameter_text: Klartext für Parameter (Breite außen statt B) aus der Konstruktion oder einer Grundliste.
+- eigene Vorlagen (Patrick 11.12.2026 „Eigene Vorlagen erstellen?“): in der Einstellung konstruktion_vorlagen
+  {Name: {konstruktion, geaendert, kuerzel} bzw. {geloescht, geaendert}}; sie geht wie die gelernten Einstellungen
+  über den gemeinsamen Ordner (lernen.EINSTELLUNGEN_GETEILT, je Name gemischt, Löschen als Eintrag)."""
 import copy
+import datetime
 import math
 
 from . import konstruktion as ko
@@ -143,3 +147,43 @@ def naechster_schritt(k, rechnung, auswahl=()):
     if st == kp.GELB:
         return "Gelb: geht, bitte Hinweise unten lesen. Dann Name und Sätze eintragen und OK."
     return "Fertig gerechnet: Maße im Reiter Parameter ändern oder Name und Sätze eintragen und OK drücken."
+
+
+EIGENE = "konstruktion_vorlagen"
+
+
+def _eigene_roh(db):
+    w = db.einstellung(EIGENE)
+    return w if isinstance(w, dict) else {}
+
+
+def eigene_lesen(db):
+    """{Name: Konstruktion} der eigenen Vorlagen, nach Namen sortiert (gelöschte nicht)."""
+    if db is None:
+        return {}
+    out = {}
+    for name, e in sorted(_eigene_roh(db).items(), key=lambda x: x[0].lower()):
+        if isinstance(e, dict) and not e.get("geloescht") and isinstance(e.get("konstruktion"), dict):
+            out[name] = copy.deepcopy(e["konstruktion"])
+    return out
+
+
+def eigene_speichern(db, name, k, kuerzel=""):
+    """Konstruktion als eigene Vorlage (ohne Werkstoff, Sätze bleiben außen vor); gleicher Name ersetzt."""
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Bitte einen Namen eingeben.")
+    alle = dict(_eigene_roh(db))
+    v = copy.deepcopy(k)
+    v.pop("werkstoff_id", None)
+    alle[name] = dict(konstruktion=v, geaendert=datetime.datetime.now().isoformat(timespec="seconds"),
+                      kuerzel=kuerzel or "")
+    db.einstellung_setzen(EIGENE, alle)
+    return name
+
+
+def eigene_loeschen(db, name):
+    alle = dict(_eigene_roh(db))
+    if name in alle:
+        alle[name] = dict(geloescht=True, geaendert=datetime.datetime.now().isoformat(timespec="seconds"))
+        db.einstellung_setzen(EIGENE, alle)

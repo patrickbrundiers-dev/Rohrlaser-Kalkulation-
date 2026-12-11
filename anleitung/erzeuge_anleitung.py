@@ -8000,6 +8000,11 @@ def kapitel_optimieren(i):
             "mit Abstand von der Außenkante, daran hängt man Streben oder Stutzen. Ein Überstand im Reiter Rohre "
             "stellt die Ecke selbst auf Stoß (das überstehende Rohr läuft durch). Die 3D-Ansicht zeigt am Anfang "
             "von vorne: rechts ist rechts, oben ist oben.",
+            "<b>Eigene Vorlagen</b>: <i>Als Vorlage speichern …</i> merkt den aktuellen Rahmen mit Maßen und "
+            "Bedeutungen (die Spalte Bedeutung im Reiter Parameter ist frei änderbar) unter einem Namen. Er steht "
+            "danach in <i>Vorlage …</i> als Bild mit „(eigene)“, auf allen PCs über den gemeinsamen Ordner; beim "
+            "Laden gelten das gewählte Profil und der Werkstoff. <i>Eigene Vorlage löschen</i> in der Auswahl entfernt "
+            "sie wieder.",
             "<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
             "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
             "Gestell, freies Fünfeck, Rahmen mit Überständen, Stutzen und Bohrungen, Kastengestell mit Zwischenebene "

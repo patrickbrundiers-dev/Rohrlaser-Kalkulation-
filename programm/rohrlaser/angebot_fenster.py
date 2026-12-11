@@ -6404,7 +6404,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                "bzw. die Editoren nutzen.", fehler=True)
                 return None
         d = KonstruktionDialog(self, self.k.profile, self.k.werkstoffe, konstruktion=kons,
-                               profil_id=letzte.get("profil_id"), werkstoff=werkstoff, name=satz or "")
+                               profil_id=letzte.get("profil_id"), werkstoff=werkstoff, name=satz or "", db=self.db)
         if not d.profile:
             self.f.meldung("Rahmen- und Gestellgenerator: In den Profilen gibt es kein Quadrat-, Rechteck- oder "
                            "Rundrohr.", fehler=True)

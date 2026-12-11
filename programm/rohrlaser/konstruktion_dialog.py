@@ -97,8 +97,10 @@ def neue_id(praefix, vorhanden):
 
 
 class KonstruktionDialog(QDialog):
-    def __init__(self, parent, profile, werkstoffe, konstruktion=None, profil_id=None, werkstoff=None, name=""):
+    def __init__(self, parent, profile, werkstoffe, konstruktion=None, profil_id=None, werkstoff=None, name="",
+                 db=None):
         super().__init__(parent)
+        self.db = db                    # für eigene Vorlagen (konstruktion_einfach.eigene_*), sonst None
         self.setWindowTitle("Rahmen- und Gestellgenerator (3D)")
         self.profile = {pid: p for pid, p in (profile or {}).items() if (p or {}).get("form") in rahmen.PROFILE}
         self.ergebnis = None
@@ -136,6 +138,9 @@ class KonstruktionDialog(QDialog):
         self.k_neu = self._knopf("Knoten +", self.knoten_neu, "Neuer Knoten neben dem gewählten (bzw. im Nullpunkt)")
         self.e_neu = self._knopf("Rohr +", self.element_neu, "Rohr zwischen zwei gewählten Knoten; bei einem gewählten "
                                                              "Knoten mit neuem Knoten 500 mm daneben")
+        self.eigen_k = self._knopf("Als Vorlage speichern …", self.als_vorlage_speichern,
+                                   "Diesen Rahmen mit Maßen und Bedeutungen als eigene Vorlage merken; sie steht dann "
+                                   "in „Vorlage …“ mit Bild (auch auf den anderen PCs)")
         self.anh_k = self._knopf("Rohr anhängen …", self.anhaengen_dialog,
                                  "Nächstes Rohr an die gewählte Ecke: Richtung (rechts, hoch …) und Länge wie auf der "
                                  "Zeichnung – ohne Koordinaten")
@@ -271,6 +276,7 @@ class KonstruktionDialog(QDialog):
         self.t_el.cellChanged.connect(self._el_geaendert)
         self.t_kn.cellChanged.connect(self._kn_geaendert)
         self.t_par.cellChanged.connect(self._par_geaendert)
+        self.eigen_k.setVisible(self.db is not None)
         for t in (self.t_el, self.t_kn):
             t.itemSelectionChanged.connect(self._tabelle_gewaehlt)
         self.resize(1200, 760)
@@ -466,7 +472,7 @@ class KonstruktionDialog(QDialog):
                 self.t_par.setItem(i, 0, QTableWidgetItem(n))
                 self.t_par.setItem(i, 1, QTableWidgetItem(_wert_text(w)))
                 it = QTableWidgetItem(ke.parameter_text(self.k, n))
-                it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+                it.setToolTip("Bedeutung frei änderbar, z. B. „Abstand Strebe von links“")
                 self.t_par.setItem(i, 2, it)
             vb = self.k.get("verbindungen") or []
             self.t_vb.setRowCount(len(vb))
@@ -665,6 +671,12 @@ class KonstruktionDialog(QDialog):
     def _par_geaendert(self, r, c):
         if self._still:
             return
+        if c == 2:
+            name = self.t_par.item(r, 0).text().strip() if self.t_par.item(r, 0) else ""
+            k = copy.deepcopy(self.k)
+            k.setdefault("parameter_text", {})[name] = self.t_par.item(r, 2).text().strip()
+            self._schritt(k)
+            return
         alt = list((self.k.get("parameter") or {}).items())
         name = self.t_par.item(r, 0).text().strip() if self.t_par.item(r, 0) else ""
         wert = _wert_lesen(self.t_par.item(r, 1).text() if self.t_par.item(r, 1) else "")
@@ -818,8 +830,12 @@ class KonstruktionDialog(QDialog):
         d.liste.setIconSize(QSize(200, 140))
         d.liste.setGridSize(QSize(300, 230))
         d.liste.setWordWrap(True)
-        for i, t in enumerate(VORLAGEN):
-            k = self._vorlage_k(i)
+        eigene = ke.eigene_lesen(self.db)
+        d.namen = list(VORLAGEN) + list(eigene)
+        for i, t in enumerate(d.namen):
+            k = self._vorlage_k(i) if i < len(VORLAGEN) else self._eigene_k(eigene[t])
+            if i >= len(VORLAGEN):
+                t = f"{t} (eigene)"
             masse = " · ".join(f"{ke.parameter_text(k, n) or n} {_wert_text(w)}" for n, w in
                                (k.get("parameter") or {}).items() if n not in ("D", "R", "BO"))
             it = QListWidgetItem(QIcon(vorlage_bild(k)), f"{t}\n{masse}")
@@ -827,6 +843,22 @@ class KonstruktionDialog(QDialog):
             d.liste.addItem(it)
         d.liste.setCurrentRow(0)
         v.addWidget(d.liste, 1)
+        d.loeschen = QPushButton("Eigene Vorlage löschen")
+        d.loeschen.setEnabled(False)
+
+        def eigen_gewaehlt(nr):
+            d.loeschen.setEnabled(nr >= len(VORLAGEN))
+        d.liste.currentRowChanged.connect(eigen_gewaehlt)
+
+        def loeschen():
+            nr = d.liste.currentRow()
+            if nr >= len(VORLAGEN):
+                ke.eigene_loeschen(self.db, d.namen[nr])
+                d.liste.takeItem(nr)
+                del d.namen[nr]
+        d.loeschen.clicked.connect(loeschen)
+        d.loeschen.setVisible(bool(eigene))
+        v.addWidget(d.loeschen)
         kn = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         kn.accepted.connect(d.accept)
         kn.rejected.connect(d.reject)
@@ -835,9 +867,43 @@ class KonstruktionDialog(QDialog):
         if (dialog(d) if dialog else d.exec()) != QDialog.Accepted or d.liste.currentRow() < 0:
             return None
         nr = d.liste.currentRow()
-        self.vorlage_laden(nr)
+        if nr < len(VORLAGEN):
+            self.vorlage_laden(nr)
+        else:
+            self.auswahl = set()
+            self._schritt(self._eigene_k(ke.eigene_lesen(self.db)[d.namen[nr]]))
         self.reiter.setCurrentIndex(2)
-        return nr
+        return d.namen[nr] if nr >= len(VORLAGEN) else nr
+
+    def _eigene_k(self, k):
+        """Eigene Vorlage mit dem gewählten Profil und Werkstoff (D folgt dem Profil, wenn die Vorlage es nutzt)."""
+        k = copy.deepcopy(k)
+        pid = self.profil.currentText() or self.k.get("profil_id")
+        k["profil_id"] = pid
+        k["werkstoff_id"] = self.k.get("werkstoff_id")
+        if "D" in (k.get("parameter") or {}):
+            k["parameter"]["D"] = float((self.profile.get(pid) or {}).get("a") or k["parameter"]["D"])
+        return k
+
+    def als_vorlage_speichern(self, name=None):
+        """Aktuellen Rahmen als eigene Vorlage speichern (Name abfragen, wenn keiner übergeben)."""
+        if self.db is None or not self.k.get("elemente"):
+            self.meldung("Als Vorlage speichern: erst Rohre anlegen.")
+            return None
+        if name is None:
+            from PySide6.QtWidgets import QInputDialog
+            name, ok = QInputDialog.getText(self, "Als Vorlage speichern", "Name der Vorlage:",
+                                            text=self.name.text().strip())
+            if not ok:
+                return None
+        from .lernen import _kuerzel
+        try:
+            name = ke.eigene_speichern(self.db, name, self.k, _kuerzel(self.db))
+        except ValueError as f:
+            self.meldung(str(f))
+            return None
+        self.meldung(f"Vorlage „{name}“ gespeichert – sie steht jetzt in „Vorlage …“.")
+        return name
 
     def knoten_neu(self):
         k = copy.deepcopy(self.k)
