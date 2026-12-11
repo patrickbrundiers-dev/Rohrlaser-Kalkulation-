@@ -7900,7 +7900,9 @@ def kapitel_optimieren(i):
            "([[satz_3d]]).", kurz=True)
     i.genauer()
     i.liste("<b>Gehrung</b> (nur Rechteckrahmen): vier Rohre mit 45°-Gehrung, Länge außen B bzw. H. Satz in 3D "
-            "schlägt dann den Knickrahmen vor ([[vorschlaege]]).",
+            "schlägt dann den Knickrahmen vor ([[vorschlaege]]). Beim Rundrohr liegt die lange Seite jeder "
+            "Gehrung außen an der Ecke, alle vier Rohre in der Rahmenebene (bis 0.9.692 lagen die Gehrungen der "
+            "Senkrechten quer zur Rahmenebene).",
             "<b>Knickrahmen (ein Rohr, geknickt)</b> (nur Rechteckrahmen aus Quadrat- oder Rechteckrohr): wie "
             "Gehrung, danach öffnet Satz in 3D gleich <i>Knickrahmen erstellen</i> für alle vier Rohre (erster "
             "Schenkel, Freistich, Knickzugabe, K-Faktor, [[satz_3d]]). Mit OK wird der Rahmen eine Position: das "
