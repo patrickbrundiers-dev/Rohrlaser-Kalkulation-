@@ -9344,11 +9344,19 @@ def kapitel_staffeln(i):
             "<b>Standard-Staffeln</b> legt je Faktor aus den Einstellungen eine Stufe mit den Mengen des Angebots × "
             "Faktor an (Vorgabe 1; 2; 5). Stufen legt das Programm nie von selbst an."),
         (2, "<b>Stufe bearbeiten …</b> (oder Doppelklick auf die Stufe) öffnet das Fenster der Stufe."),
-        (3, "Je Zeile eine Stufe: Bezeichnung, Mengen, eigene Werte (oder „wie Angebot“), Netto gesamt und "
-            "Prüfung („gemeinsamer Auftrag“ bei mehreren Sätzen und Positionen, sonst der Fehler). Spalte "
+        (3, "Je Zeile eine Stufe: Bezeichnung, Mengen, eigene Werte (oder „wie Angebot“), Netto gesamt, "
+            "<b>€ je Einheit</b> (bei mehreren Sätzen/Positionen „mehrere“, die Preise im Tooltip), "
+            "<b>Selbstkosten</b>, <b>Gewinn</b> und <b>Marge</b> der Stufe – derselbe Gewinn wie im Unterreiter "
+            "Vergleich (inkl. Mindestpreis, Rabatt und Rundung) – und Prüfung („gemeinsamer Auftrag“ bei mehreren "
+            "Sätzen und Positionen, sonst der Fehler; „wird gerechnet …“ während des Laufs, „VERALTET – Berechnung "
+            "abgebrochen“ nach einem Abbruch). Spalten ein- und ausblenden: Rechtsklick auf den Spaltenkopf. Die "
+            "Tabelle wächst bis 8 Stufen mit. Darüber der <b>Kennzahlenkopf</b>: Anzahl Stufen, aktuell, veraltet, "
+            "Fehler und die Spanne von Gesamt netto, Gewinn und Marge über die Stufen. Spalte "
             "<b>Fracht</b> (bei berechneter Fracht): Betrag der Stufe, Ladung mit Versandart und Fracht je Stück, "
             "z. B. „115,00 € · 1 × EUR (Palette) · 0,57 €/Stk.“; im Abruf-Angebot „je Abruf“."),
-        (4, "<b>Staffelpreise rechnen</b> rechnet alle Stufen neu. Meist ist das nicht nötig: Sind Stufen angelegt, "
+        (4, "<b>Staffelpreise rechnen</b> rechnet die veralteten Stufen; aktuelle bleiben, wie sie sind (gleiches "
+            "Ergebnis, schneller). Der Pfeil am Knopf › <b>Alle Stufen neu rechnen</b> rechnet alle. Meist ist "
+            "beides nicht nötig: Sind Stufen angelegt, "
             "rechnet das Programm sie nach jeder Änderung am Angebot <b>selbst neu</b> (siehe unten), auch nach "
             "Änderungen an Gewinn, Zuschlägen und Einstellungen. Die Sonderwerte unter <i>Erweitert</i> wirken "
             "sofort.")])
@@ -9629,12 +9637,17 @@ def kapitel_staffeln(i):
            hoehe=95 * mm, legende=[
                (1, "Wert direkt in der Stufe ändern: der Preis rechnet sofort neu, ohne neue Optimierung."),
                (2, "Kostenpositionen in Gruppen; ▸ klappt sie auf (<b>Alle aufklappen</b> öffnet alle). Je Stufe "
-                   "zwei Spalten: € je Einheit und gesamt."),
+                   "zwei Spalten: € je Einheit und gesamt. Ab 9 Stufen zeigt die Matrix nur Stufe 1 und die oben "
+                   "markierte Stufe; <b>Alle Stufen in der Kostenmatrix</b> zeigt alle (alle auf einen Blick: "
+                   "Unterreiter Übersicht und Vergleich)."),
                (3, "<b>Selbstkosten</b>"),
-               (4, "<b>Verkaufspreis netto je Einheit</b>, darunter Gewinn und Gewinnmarge (vom Nettopreis)."),
+               (4, "<b>Verkaufspreis netto je Einheit</b>, darunter <b>Gewinn aus der Kalkulation</b> (vor "
+                   "Mindestpreis, Rabatt und Rundung), <b>Gewinn gesamt</b> (inkl. Mindestpreis, Rabatt, Rundung – "
+                   "derselbe wie in Stufentabelle und Vergleich) und die Gewinnmarge (Gewinn gesamt ÷ Warenwert)."),
                (5, "<b>Gesamtpreis netto</b>, <b>Umsatzsteuer</b> und <b>Gesamtpreis brutto</b>."),
                (6, "<b>Staffelkurve</b>: Verkaufspreis netto je Einheit über die Mengen, je Satz bzw. Position ein "
-                   "eigenes Feld mit Preis an jedem Punkt; die Achse beginnt bei 0."),
+                   "eigenes Feld mit Preis an jedem Punkt; die Achse beginnt bei 0. Bei vielen Stufen steht nur jede "
+                   "zweite, dritte … Beschriftung da; mit der Maus auf einen Punkt zeigt der Tooltip Menge und Wert."),
                (7, "Stand: aktuell, VERALTET (wird gleich automatisch neu gerechnet) oder Stufen mit FEHLER.")])
     i.text("Von den Kosten der Stufe über Materialzuschlag, Gewinn und Nebenkosten bis zum Stückpreis brutto; "
            "<b>Details</b> zeigt jeden Schritt.", kurz=True)
