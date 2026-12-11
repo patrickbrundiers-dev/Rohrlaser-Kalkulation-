@@ -2953,6 +2953,8 @@ class StaffelSeite(QWidget):
         None = abgebrochen."""
         if not staffeln.gueltige(self.s.stufen):
             return []
+        if self.automatisch():
+            self.hintergrund_abwarten()
         if self.automatisch() and self.anzahl_veraltet():
             return self.rechnen(alle=False)
         self.stand()
@@ -2960,6 +2962,7 @@ class StaffelSeite(QWidget):
 
     # -------------------------------------------------------------- automatisch neu rechnen
     PAUSE_MS = 1500         # so lange nach der letzten Änderung warten: Tippen und Klicken bündeln
+    WARTEN_S = 300          # vor dem PDF höchstens so lange auf einen laufenden Hintergrundlauf warten
 
     def automatisch(self):
         """Dürfen die Stufen dieses Angebots selbst neu gerechnet werden? Nicht im Lesemodus, nicht bei Angeboten
@@ -3039,6 +3042,23 @@ class StaffelSeite(QWidget):
             self.stand()
         else:
             fuellen("st_seite", self.setzen)
+
+    def hintergrund_abwarten(self, sekunden=None):
+        """Vor dem PDF (aktuell): rechnet der Hintergrund gerade, auf ihn warten statt dieselben Stufen im Vordergrund
+        ein zweites Mal parallel zu rechnen (C-2026-010 F, Messung Berechnungslandkarte: kalkulation 5×, optimieren
+        4× doppelt). Er übernimmt sein Ergebnis selbst; passt es nicht mehr, rechnet aktuell danach wie bisher. Ein
+        nur geplanter Lauf (Pause nach der letzten Änderung) wird nicht gestartet – aktuell rechnet gleich selbst.
+        True = kein Lauf mehr offen."""
+        self._timer.stop()
+        if not self._laeuft:
+            return True
+        self.s.f.meldung("Staffelpreise werden gerade im Hintergrund gerechnet – kurz warten …")
+        ende = datetime.datetime.now() + datetime.timedelta(seconds=self.WARTEN_S if sekunden is None else sekunden)
+        while self._laeuft and datetime.datetime.now() < ende:
+            QApplication.processEvents()
+            threading.Event().wait(0.02)
+        self._timer.stop()          # neu geplant (Eingaben inzwischen geändert): aktuell rechnet selbst
+        return not self._laeuft
 
     def warten(self, sekunden=120):
         """Auf den Hintergrundlauf warten (Tests). True = fertig."""
