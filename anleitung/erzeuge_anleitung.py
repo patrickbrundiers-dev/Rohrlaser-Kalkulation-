@@ -6978,7 +6978,7 @@ def kapitel_optimieren(i):
             "Zeit mit 12,67 € und 20 min). Die Berechnung zeigt dann „× (1 × 38,00 + 1 Helfer × 32,00) €/h“, die "
             "Summen zusätzlich die Personenzeit und davon Helfer. In der Spalte <i>Art</i> steht dann z. B. "
             "„Personal, 2 Personen + 1 Helfer“.",
-            "<b>Mannlos, Besetzung, Materialvorbereitung</b> (seit 0.9.697): Rechnet das Angebot mannlose Laufzeit, "
+            "<b>Mannlos, Besetzung, Materialvorbereitung</b> (seit 0.9.698): Rechnet das Angebot mannlose Laufzeit, "
             "zeigen die Summen rechts und das Kalkulations-PDF „davon mannlos“ mit Satz und der Laserzeit, die beim "
             "Bediener bleibt. Die Kennzahlen im Kalkulations-PDF nennen zusätzlich die <i>Besetzung der Maschine</i> "
             "(nur wenn sie von 1 Bediener abweicht oder eine Betriebsart gesetzt ist), die <i>Mannlose Laufzeit</i>, "
@@ -13888,7 +13888,7 @@ def kapitel_fertigung(i):
             "außer er ist schon gelaufen. Zurück schreibt die Auslastung Rueckmeldung.csv: Ist-Zeiten, freie "
             "Stunden je Maschine und Woche, frühester Fertig-Tag für 1, 4, 8 und 16 Stunden (abschaltbar unter "
             "Funktionen).",
-            "<b>Mannloser Betrieb</b> (Auslastung 3.18.0, Kalkulation 0.9.697): Rechnet das Angebot mannlose "
+            "<b>Mannloser Betrieb</b> (Auslastung 3.18.0, Kalkulation 0.9.698): Rechnet das Angebot mannlose "
             "Laufzeit, steht in der Auftragsdatei je Position die Spalte <i>Mannlos [min]</i>. Fehlt ein Bediener, "
             "betreut ein schon eingeteilter Bediener die Maschine mit, wenn die Zeiten mit Bediener beider "
             "Maschinen zusammen in seine Schicht passen; sonst läuft die Maschine nur mit dem mannlosen Teil der "
@@ -16455,10 +16455,18 @@ def kapitel_stammdaten(i):
         ["Stufe", "HINWEIS, WARNUNG oder FEHLER: so erscheint der Befund im Status; FEHLER sperrt die Position "
                   "wie jeder andere Fehler"],
         ["Bemerkung", "freier Text"]], [75, 190])
-    i.liste("<b>Bohrung zu klein</b>: Bohrung oder Senkung mit Ø unter 1,0 × Wand (Vorgabe WARNUNG). Unter "
-            "0,7 × Wand bleibt zusätzlich die Warnung, dass gebohrt werden muss ([[bohrungen_pruefen]]).",
+    i.liste("<b>Bohrung zu klein</b>: Bohrung oder Senkung mit Ø unter 1,0 × Wand. Unter der Grenze der Maschine "
+            "(Vorgabe 0,7 × Wand) mit der Stufe der Regel (Vorgabe WARNUNG), darüber bis 1,0 × Wand nur als "
+            "HINWEIS „knapp“. Unter 0,7 × Wand bleibt zusätzlich die Warnung, dass gebohrt werden muss "
+            "([[bohrungen_pruefen]]).",
             "<b>Steg zu schmal</b>: zwei Konturen näher als 1,5 × Wand beieinander, auch über eine Kante des "
-            "Profils hinweg (Abwicklung).",
+            "Profils hinweg (Abwicklung). Wie bei der Bohrung: unter der Grenze der Maschine (Vorgabe 0,7 × Wand) "
+            "die Stufe der Regel, darüber nur HINWEIS.",
+            "<b>Eine Regeltabelle</b>: Die Grenze der Maschine steht je Maschine in den Stammdaten "
+            "(<i>Fertigbarkeit: kleinstes Loch/Schlitz</i> bzw. <i>schmalster Steg</i>, leer = 0,7, 0 = aus) und "
+            "gilt gleich für den STEP-Import, die Kalkulation und diese Prüfung. Der Grenzwert hier ist die "
+            "Hinweisgrenze. Wer alles unter dem Grenzwert wie früher als Warnung will, trägt bei der Maschine 1,0 "
+            "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht; Gehrungen rechnen mit dem Ende bei "
             "x = 0 bzw. x = Länge.",
@@ -17035,7 +17043,7 @@ def kapitel_material(i):
     i.bild("stamm_materialstamm", "Einstellungen, Materialstamm: Abmessung × Werkstoff mit Materialnummer aus dem ERP",
            hoehe=70 * mm, kurz=False)
     i.abschnitt("Materialvorbereitung: Auspacken, Schutzfolie abziehen", marke="materialvorbereitung")
-    i.text("Seit 0.9.697 kann die Kalkulation das <b>Auspacken und Bereitstellen des Rohmaterials</b> vor dem Laser "
+    i.text("Seit 0.9.698 kann die Kalkulation das <b>Auspacken und Bereitstellen des Rohmaterials</b> vor dem Laser "
            "rechnen, z. B. bei Edelstahl K240 die vorhandene Schutzfolie abziehen (das Programm bringt nie eine Folie "
            "auf) oder bei Aluminium die Papierverpackung entfernen. Grundlage ist die Spalte <b>Verpackung / Schutz "
            "(leer = unbekannt)</b> im Materialstamm (Schutzfolie, Papier, Karton, ohne, sonstige). Ist sie leer, "
