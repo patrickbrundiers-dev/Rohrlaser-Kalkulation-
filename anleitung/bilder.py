@@ -27,7 +27,7 @@ sys.path.insert(0, str(WURZEL / "tests"))
 
 from PySide6.QtCore import QLocale, QPoint, QRect, QRectF, Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QColor, QFont, QPainter, QPen  # noqa: E402
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog, QPushButton  # noqa: E402
+from PySide6.QtWidgets import QAbstractButton, QAbstractItemView, QApplication, QDialog, QPushButton  # noqa: E402
 
 from abnahme_angebote import ANGEBOTE  # noqa: E402
 
@@ -107,7 +107,7 @@ def tab_rect(reiter, text):
 
 
 def knopf(wurzel, text):
-    for b in wurzel.findChildren(QPushButton):
+    for b in wurzel.findChildren(QAbstractButton):
         if b.text() == text:
             return b
     raise KeyError(text)
