@@ -12108,7 +12108,8 @@ def kapitel_ausgabe(i, seiten, ablage):
             "(bis 80 Positionen, sonst zu langsam) ([[angebots_check]]). Nach einer Änderung rechnet er dafür im "
             "Hintergrund; der Hinweis erscheint, sobald der Vergleich fertig ist ([[tempo_0411]]).",
             "Sperrtage je Maschine ([[sperrtage]]) gehen in den Liefertermin des Vergleichs ein.",
-            "<b>Maschinenvergleich automatisch</b> (Einstellungen → Funktionen, seit 0.9.401, Vorgabe ja): auf "
+            "<b>Maschinenvergleich automatisch</b> (Einstellungen → Funktionen, seit 0.9.401; Vorgabe seit dem "
+            "Rahmengenerator 2.0 <i>nein</i>, wer ihn eingeschaltet gespeichert hat, behält ihn): auf "
             "<i>nein</i> rechnet das Programm den Vergleich nicht mehr von selbst – kein Hinweis im Angebots-Check, "
             "kein Wechsel auf die günstigste Maschine in der Automatik nach dem Import, kein Maschinen-Vorschlag im "
             "Reiter Optimierung. Das spart bei großen Angeboten viel Rechenzeit; der Knopf <b>Maschinen "

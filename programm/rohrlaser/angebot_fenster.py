@@ -6248,14 +6248,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if netz:
                 self.db.netz_speichern(pid, packen(netz))
             neu.append((pid, t))
-        # erst alle Positionen anlegen, dann einmal laden und je Rohr den Schneidweg rechnen (der lädt selbst neu);
-        # vorher wurde nach jeder Position geladen (Rahmengenerator 2.0 gemessen: PX5 22 × statt 11 × neu laden)
+        # erst alle Positionen anlegen, einmal laden, je Rohr den Schneidweg rechnen (ohne neu zu laden) und am Ende
+        # einmal laden: vorher wurde je Position zweimal geladen (Patrick 11.12.2026 „prüfen, ob bei jeder Position
+        # neu geladen werden muss“: nein – der Schneidweg braucht nur die neue Position selbst)
         self.neu_laden()
         for pid, t in neu:
             zeile = next(r for r, q in enumerate(self.positionen) if q["id"] == pid)
             alt_stumm, self.f.stumm = self.f.stumm, True
             try:
-                if not self.schneidweg_berechnen(zeile, t["eingaben"], ueberschreiben=True):
+                if not self.schneidweg_berechnen(zeile, t["eingaben"], ueberschreiben=True, laden=False):
                     hinweise.append(f"{t['name']}: Schneidweg nicht gerechnet")
             finally:
                 self.f.stumm = alt_stumm
@@ -9478,11 +9479,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return felder, erg
 
     @blaetterbar()
-    def schneidweg_berechnen(self, zeile=None, eingaben=None, dialog=None, ueberschreiben=None):
+    def schneidweg_berechnen(self, zeile=None, eingaben=None, dialog=None, ueberschreiben=None, laden=True):
         """Schneidweg-Rechner für die markierte Position (Dialog): Enden, Konturen und Gravur eingeben, Werte in die
         Position übernehmen. eingaben = dict setzt sie ohne Dialog, dialog(d) bedient den Dialog statt exec,
-        ueberschreiben = False lässt Werte aus dem STEP-Import stehen (sonst ersetzt, mit „Rückgängig“, B3). Ergebnis:
-        True = gespeichert."""
+        ueberschreiben = False lässt Werte aus dem STEP-Import stehen (sonst ersetzt, mit „Rückgängig“, B3).
+        laden = False (nur mit eingaben): danach nicht neu laden – der Aufrufer lädt einmal für viele Positionen
+        (_rohre_als_satz). Ergebnis: True = gespeichert."""
         if zeile is None:
             zeilen = sorted({i.row() for i in self.pos_ansicht.selectionModel().selectedIndexes()})
             if len(zeilen) != 1:
@@ -9535,7 +9537,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 + (" (statt der Werte aus dem STEP-Import)." if step_werte else ".")
                 + (f" Außenradius auch für {weitere} weitere Position(en) neu gerechnet." if weitere else ""))
         text += self.zusatz_3d_anwenden(p["id"], zusatz_neu)
-        self.neu_laden()
+        if laden or d is not None:
+            self.neu_laden()
         if d is not None:           # Teilefamilie im Editor gefüllt (CAD-010)
             text += self.familie_aus_editor(d, next((x for x in self.positionen if x.get("id") == p["id"]), None))
         if step_werte:
