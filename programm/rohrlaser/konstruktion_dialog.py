@@ -33,7 +33,9 @@ VORLAGEN = ("Rechteckrahmen 1200 × 800 (Gehrung)", "Trapezrahmen 1200/800 × 90
             "Untergestell 1200 × 800, vorne 900, hinten 1400", "A-Gestell 1200 × 1500 mit Querträger und Mittelsteg",
             "Portalrahmen 2000 × 1800 mit Diagonalen", "Schräges Untergestell mit Diagonalstreben",
             "Räumliches Gestell (Böcke, zwei Ebenen, Diagonale)", "Freies Fünfeck mit Strebe",
-            "Rahmen mit Überständen und Bohrungen (Beispiel PX5 725 × 700)")
+            "Rahmen mit Überständen und Bohrungen (Beispiel PX5 725 × 700)",
+            "Kastengestell mit Zwischenebene (Länge × Breite × Höhe, Abstand)",
+            "Triangel-Rahmen aus zwei A-Böcken (Rundrohr)")
 RICHTUNGEN = {"+X": (1.0, 0.0, 0.0), "−X": (-1.0, 0.0, 0.0), "+Y": (0.0, 1.0, 0.0), "−Y": (0.0, -1.0, 0.0),
               "+Z": (0.0, 0.0, 1.0), "−Z": (0.0, 0.0, -1.0)}
 E_SPALTEN = ("Rohr", "von", "bis", "Name", "Gruppe", "Profil", "Drehung °", "Überstand von", "Überstand bis",
@@ -636,7 +638,7 @@ class KonstruktionDialog(QDialog):
             k = kv.demo_untergestell(pid, d=d)
         else:
             k = (kv.demo_a_gestell, kv.demo_portal, kv.demo_untergestell_schraeg, kv.demo_raeumlich, kv.demo_frei,
-                 kv.demo_px5)[nr - 3](pid, d=d)
+                 kv.demo_px5, kv.demo_kasten, kv.demo_triangel)[nr - 3](pid, d=d)
         k["werkstoff_id"] = self.k.get("werkstoff_id")
         self.auswahl = set()
         self._schritt(k)
@@ -873,9 +875,10 @@ class KonstruktionDialog(QDialog):
         if r["erg"] is None:
             self.meldung("Erst die roten Befunde beheben, dann die Fugen prüfen.")
             return []
-        f = ko.fugen(self.k, self.profile, r)
-        self._befunde_zeigen(r["befunde"] + f, "Fugen an den 3D-Rohren geprüft" + ("" if f else ": alle dicht"))
-        if f:
+        f = ko.fugen(self.k, self.profile, r, hinweise=True)
+        rot = [b for b in f if b["stufe"] == kp.ROT]
+        self._befunde_zeigen(r["befunde"] + f, "Fugen an den 3D-Rohren geprüft" + ("" if rot else ": alle dicht"))
+        if rot:
             self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(False)
         return f
 

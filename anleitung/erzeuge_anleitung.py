@@ -7986,7 +7986,10 @@ def kapitel_optimieren(i):
            "Winkel. Y zeigt nach oben. Der Rahmen-Assistent, Rohrzug und Bauteil aus Text bleiben daneben bestehen.")
     i.liste("<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
             "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
-            "Gestell, freies Fünfeck, Rahmen mit Überständen und Bohrungen) oder leer beginnen. Jede Vorlage ist "
+            "Gestell, freies Fünfeck, Rahmen mit Überständen und Bohrungen, Kastengestell mit Zwischenebene "
+            "(Parameter L, B, H und A = Abstand der mittleren Ebene über der unteren), Triangel-Rahmen aus zwei "
+            "A-Böcken für Rundrohr (L, B = Fußbreite, H, Q = Höhe des Unterrohrs; die zwei Beine eines Bocks liegen "
+            "um D versetzt nebeneinander)) oder leer beginnen. Jede Vorlage ist "
             "danach frei änderbar (Parameter, Knoten, Rohre). "
             "<i>Knoten +</i> legt einen Knoten an, <i>Rohr +</i> verbindet zwei gewählte Knoten, <i>Teilen</i> teilt "
             "ein Rohr in der Mitte, <i>Löschen</i> (Entf) entfernt Gewähltes. Rechtsklick: <i>Rohr in gleiche "
@@ -8018,7 +8021,7 @@ def kapitel_optimieren(i):
             "Rechteckrohr, Rohre durchdringen sich, Kontur nicht schneidbar), Gelb = übernehmbar mit Hinweis (länger "
             "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
             "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
-            "Durchdringung).",
+            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen).",
             "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge, Enden (gerade, Gehrung, Sattel, "
             "auf Rohr schräg) und Bohrungen, darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen "
             "(6000 mm, 3 mm Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position. "

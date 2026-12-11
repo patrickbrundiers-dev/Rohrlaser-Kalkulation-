@@ -229,6 +229,7 @@ d5 = KonstruktionDialog(None, P5, ["S235"], profil_id="RD 40x3", werkstoff="S235
 for i in range(len(VORLAGEN)):
     d5.vorlage_laden(i)
     assert d5.rechnung["status"] == kp.GRUEN, (VORLAGEN[i], d5.rechnung["befunde"])
+d5.vorlage_laden(next(i for i, t in enumerate(VORLAGEN) if "PX5" in t))
 assert "Bohrungen 1 × Ø12" in d5.stueckliste.toPlainText(), d5.stueckliste.toPlainText()
 ok(f"Vorlagen: alle {len(VORLAGEN)} laden grün (Rundrohr), PX5 mit Bohrungen in der Stückliste")
 

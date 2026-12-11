@@ -474,6 +474,34 @@ k["elemente"][1].update(von="K3", bis="K4")
 assert len(ko.berechnen(k, P5)["erg"]["teile"]) == 1
 ok("Rohre mit Bohrungen: nur gleich eingebaute sind ein Teil (nie gewendet oder gedreht)")
 
+# Kastengestell und Triangel-Rahmen (Beispiele Patrick 11.12.2026); Fugen: zwei Anschlüsse am selben Knoten
+k = kv.demo_kasten("Q40", l=1500, b=1000, h=800, a=300)
+r = ko.berechnen(k, P5)
+assert r["status"] == kp.GRUEN and not ko.fugen(k, P5, r), (r["befunde"], ko.fugen(k, P5, r))
+lg = sorted(round(r["elemente"][e["id"]]["laenge"], 3) for e in k["elemente"])
+assert lg == [800.0] * 4 + [920.0] * 6 + [1420.0] * 6, lg
+pk = ko.punkte(k)[0]
+assert abs(pk["VL1"][1] - pk["VL0"][1] - 300) < 1e-9
+k = kv.demo_kasten("D40")
+r = ko.berechnen(k, P5)
+f = ko.fugen(k, P5, r, hinweise=True)
+assert not ko.fugen(k, P5, r) and len(f) == 12, f               # Rundrohr: zwei Riegel je Ecke, nur Hinweis
+assert all(b["stufe"] == kp.GELB and "durchdringen sich" in b["text"] for b in f), f
+k = kv.demo_triangel("D40")
+r = ko.berechnen(k, P5)
+assert r["status"] == kp.GRUEN and not ko.fugen(k, P5, r), (r["befunde"], ko.fugen(k, P5, r))
+assert round(r["elemente"]["OB"]["laenge"], 3) == 2000.0 and len(r["elemente"]) == 8
+for kn in k["knoten"]:                                    # beide Beine eines Bocks auf denselben Knoten: rot
+    if kn["id"] in ("LS2", "LF2", "LQ2"):
+        kn["x"] = "D/2"
+k["elemente"] = [dict(e, bis="LS1") if e["id"] == "LB2" else e for e in k["elemente"]]
+k["verbindungen"] = kvb.vorschlagen(dict(k, verbindungen=[]))
+r = ko.berechnen(k, P5)
+f = ko.fugen(k, P5, r, hinweise=True)
+assert any("LB1 und LB2 durchdringen sich" in b["text"] and b["stufe"] == kp.GELB for b in f), f
+ok("Kastengestell (16 Rohre, Ebene in Höhe A) und Triangel-Rahmen grün und dicht; zwei Anschlüsse, die sich am "
+   "selben Knoten durchdringen, meldet die Fugenprüfung als Hinweis")
+
 # vorhandene Sätze als Konstruktion (Konstruktion bearbeiten): jedes Rohr genau gleich, sonst abgelehnt
 n_ok = 0
 for pid in ("QR", "RE", "RD"):

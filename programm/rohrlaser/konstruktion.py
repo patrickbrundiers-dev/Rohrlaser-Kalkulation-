@@ -613,10 +613,11 @@ def _netz_punkte(el_daten, profil):
             for i in range(0, len(p) - 2, 3) if aussen(p[i], p[i + 1])]
 
 
-def fugen(k, profile, ergebnis):
+def fugen(k, profile, ergebnis, hinweise=False):
     """Gegenprüfung an den echten 3D-Netzen (rohr3d): an jeder Gehrung liegen beide Rohre ganz auf ihrer Seite der
     Gehrungsebene und berühren sie; an jedem Stoß reicht das anschließende Rohr genau bis an die Seitenfläche
-    (Rundrohr: bis an den Mantel) des durchlaufenden, ohne einzudringen und ohne Spalt. Ergebnis: Befunde (rot)."""
+    (Rundrohr: bis an den Mantel) des durchlaufenden, ohne einzudringen und ohne Spalt. Ergebnis: Befunde (rot).
+    hinweise=True: dazu gelbe Hinweise, wo zwei am selben Knoten anstoßende Rohre einander durchdringen."""
     if not ergebnis.get("elemente"):
         return []
     pkt, _ = punkte(k)
@@ -658,6 +659,35 @@ def fugen(k, profile, ergebnis):
             nahe = [q for q in pts(eid) if kg.laenge(kg.sub(q, p0)) < nah]
             werte = [_abstand_aussen(qs_d, kg.skalar(kg.sub(q, od), xd), kg.skalar(kg.sub(q, od), yd)) for q in nahe]
             out += _fuge_werte(werte, 0.0, kn, eid, "Stoß")
+        if hinweise:
+            out += _anschluesse_frei(kn, p0, list(v.get("anschluss") or ()), pts, achse, daten, profil_von)
+    return out
+
+
+def _anschluesse_frei(kn, p0, anschluss, pts, achse, daten, profil_von):
+    """Hinweis (gelb), wo mehrere Rohre, die an einem Knoten auf dasselbe durchlaufende Rohr stoßen, einander
+    durchdringen (z. B. zwei steile Beine eines A-Bocks unter einem Querrohr oder zwei Rundrohr-Riegel an einem
+    Eckpfosten): die Enden schneiden nur gegen das durchlaufende Rohr, beim Schweißen muss eines nachgearbeitet oder
+    versetzt werden. Geprüft an den Netzpunkten des einen gegen den Körper des anderen (Querschnitt über die Länge)."""
+    out = []
+    for i, e1 in enumerate(anschluss):
+        for e2 in anschluss[i + 1:]:
+            o, z, x = achse(e2)
+            y = kg.kreuz(z, x)
+            qs = sk.Querschnitt(profil_von[e2])
+            lg = float(daten[e2]["laenge"])
+            nah = 4 * max(_gross(profil_von[e1]), _gross(profil_von[e2]))
+            tief = 0.0
+            for q in pts(e1):
+                if kg.laenge(kg.sub(q, p0)) >= nah:
+                    continue
+                r = kg.sub(q, o)
+                t = kg.skalar(r, z)
+                if TOL_FUGE < t < lg - TOL_FUGE:
+                    tief = max(tief, -_abstand_aussen(qs, kg.skalar(r, x), kg.skalar(r, y)))
+            if tief > TOL_FUGE:
+                out.append(kp.befund(kp.GELB, f"Stoß an {kn}: {e1} und {e2} durchdringen sich ({tief:.2f} mm), "
+                                               "eines nacharbeiten oder versetzen.", knoten=kn, element=e1))
     return out
 
 

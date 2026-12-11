@@ -350,6 +350,53 @@ def demo_px5(profil_id, b=725.0, h=700.0, ue=60.0, d=40.0, bohrung=12.0, rand=20
     return k
 
 
+def demo_kasten(profil_id, l=1400.0, b=900.0, h=800.0, a=250.0, d=40.0):
+    """Kastengestell (Beispiel Patrick 11.12.2026): vier Pfosten über die volle Höhe H, je ein Riegelkranz unten, in
+    Höhe A über dem unteren (Achse zu Achse, gleich Unterkante zu Unterkante) und oben. Länge L in X, Breite B in Z.
+    Die Pfosten laufen durch, alle Riegel stoßen gerade an (bei Rundrohr treffen sich zwei Riegel an einer Ecke:
+    das meldet die Fugenprüfung rot, dann Riegel in der Höhe versetzen)."""
+    from . import konstruktion_verbindung as kvb
+    k = ko.neu(profil_id)
+    k["parameter"] = dict(L=l, B=b, H=h, A=a, D=d)
+    for n, x, z in (("VL", "D/2", "D/2"), ("VR", "L-D/2", "D/2"), ("HL", "D/2", "B-D/2"), ("HR", "L-D/2", "B-D/2")):
+        _kn(k, n + "0", x, "D/2", z)
+        _kn(k, n + "1", x, "D/2+A", z)
+        _kn(k, n + "2", x, "H-D/2", z)
+        _el(k, "P" + n, n + "0", n + "2", "Pfosten")
+    for e, ebene in (("0", "unten"), ("1", "Mitte"), ("2", "oben")):
+        for a_, b_, art in (("VL", "VR", "Längsriegel"), ("HL", "HR", "Längsriegel"), ("VL", "HL", "Querriegel"),
+                            ("VR", "HR", "Querriegel")):
+            _el(k, f"{a_}{b_}{e}", a_ + e, b_ + e, f"{art} {ebene}", art)
+    k["verbindungen"] = kvb.vorschlagen(k)
+    return k
+
+
+def demo_triangel(profil_id, l=2000.0, b=1200.0, h=1800.0, q=400.0, d=40.0):
+    """Triangel-Rohrrahmen (Beispiel Patrick 11.12.2026, für Planen/Schilder): an beiden Enden ein A-Bock aus zwei
+    Beinen (Fußbreite B in Z, Höhe H), dazwischen oben ein durchlaufendes Oberrohr (Länge L, bündig mit den äußeren
+    Beinen) und in Achshöhe Q ein Unterrohr. Die beiden Beine eines Bocks liegen nebeneinander (um D versetzt in X), damit sie
+    sich unter dem Oberrohr nicht durchdringen; jede Querstrebe verbindet die beiden Beine, das Unterrohr stößt auf
+    ihre Mitte. Für Rundrohr gedacht; Fußplatten sind Blechteile und gehören nicht zum Generator."""
+    from . import konstruktion_verbindung as kvb
+    k = ko.neu(profil_id)
+    k["parameter"] = dict(L=l, B=b, H=h, Q=q, D=d)
+    for s, x1, x2, xm in (("L", "D/2", "D*3/2", "D"), ("R", "L-D/2", "L-D*3/2", "L-D")):
+        _kn(k, s + "F1", x1, 0, 0)
+        _kn(k, s + "F2", x2, 0, "B")
+        _kn(k, s + "S1", x1, "H-D/2", "B/2")
+        _kn(k, s + "S2", x2, "H-D/2", "B/2")
+        _kn(k, s + "Q1", x1, "Q", "B/2*Q/(H-D/2)")
+        _kn(k, s + "Q2", x2, "Q", "B-B/2*Q/(H-D/2)")
+        _kn(k, s + "M", xm, "Q", "B/2")
+        _el(k, s + "B1", s + "F1", s + "S1", "Bein")
+        _el(k, s + "B2", s + "F2", s + "S2", "Bein")
+        _el(k, s + "QT", s + "Q1", s + "Q2", "Querstrebe", "Strebe")
+    _el(k, "OB", "LS1", "RS1", "Oberrohr", "Längsrohr")
+    _el(k, "UN", "LM", "RM", "Unterrohr", "Längsrohr")
+    k["verbindungen"] = kvb.vorschlagen(k)
+    return k
+
+
 # ---------------------------------------------------------------- Phase 5: vorhandene Rohre als Konstruktion
 def _linien_schnitt(p1, d1, p2, d2):
     """Nächste Punkte zweier Geraden (Punkt, Einheitsrichtung): (t1, t2, Abstand) oder None bei parallelen."""
