@@ -87,7 +87,9 @@ def _farbe_status(text):
     return FARBE_STATUS.get(str(text).split(":")[0])
 
 
-def _tabelle(modell, sortieren=True):
+def _tabelle(modell, sortieren=True, name=None):
+    """Tabelle mit AutoGroesse. name: fester Name fürs Merken der Spaltenansicht je Arbeitsplatz (sonst
+    Modellklasse + Titel der 1. Spalte, den sich mehrere Tabellen teilen können); Spaltenkennung aus modell.kennung."""
     v = QTableView()
     if sortieren and not isinstance(modell, Sortierung):
         proxy = Sortierung(v)
@@ -102,6 +104,14 @@ def _tabelle(modell, sortieren=True):
     kopf.setMinimumHeight(48)
     v.verticalHeader().setDefaultSectionSize(22)
     AutoGroesse(v)                  # Breite und Höhe passend zum Inhalt (spaltenbreite.py)
+    if name:
+        quelle = modell.sourceModel() if hasattr(modell, "sourceModel") else modell
+        if hasattr(quelle, "kennung"):
+            v.spalten_kennung = quelle.kennung
+        v.benutzer_an_merken = True     # leere/gleiche Spalten blendet das Programm nur vorübergehend aus
+        alt = spaltenbreite.tabellen_schluessel(v)
+        v.setObjectName(name)
+        spaltenbreite.schluessel_umziehen(alt, name, behalten=True)    # alter Schlüssel ggf. von mehreren genutzt
     return v
 
 
@@ -146,6 +156,18 @@ class Liste(QAbstractTableModel):
         self.beginResetModel()
         self.zeilen = list(zeilen)
         self.endResetModel()
+
+    def kennung(self, c):
+        """Feste Kennung der Spalte c fürs Merken der Spaltenansicht (C-2026-011): Schlüssel, bei berechneten Spalten
+        die Kennung der Funktion (angebot_spalten._k); sonst None (dann gilt der Titel). Doppelte Schlüssel: #2, #3."""
+        if not 0 <= c < len(self.spalten):
+            return None
+        q = self.spalten[c][1]
+        k = q if isinstance(q, str) else getattr(q, "kennung", None)
+        if not k:
+            return None
+        n = sum(1 for sp in self.spalten[:c] if (sp[1] if isinstance(sp[1], str) else getattr(sp[1], "kennung", None)) == k)
+        return f"{k}#{n + 1}" if n else k
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.zeilen)
@@ -3095,7 +3117,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.fehler = Liste(FEHLER_SPALTEN)
         self.prot = Liste(PROT_SPALTEN)
         self.zukauf = Liste(ZUKAUF_SPALTEN)
-        kalk_ansicht = self.kalk_ansicht = _tabelle(self.kalk)
+        kalk_ansicht = self.kalk_ansicht = _tabelle(self.kalk, name="angebot_kalkulation")
         _breiten(kalk_ansicht, KALK_SPALTEN)
         self.summen = QLabel()
         self.summen.setWordWrap(True)
@@ -3105,7 +3127,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Kompakte Übersicht (Vorgabe): das Wichtigste je Bauteil; 'Alle Spalten' zeigt die ganze Kalkulation
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
-        self.kompakt_ansicht = _tabelle(self.kompakt)
+        self.kompakt_ansicht = _tabelle(self.kompakt, name="angebot_kalk_kompakt")
         _breiten(self.kompakt_ansicht, KOMPAKT_SPALTEN)
         self.kompakt_ansicht.setItemDelegate(UnterzeilenDelegat(self.kompakt_ansicht))
         self.kompakt_unter = Unterzeilen(self.kompakt_ansicht, self._kompakt_unter_texte, 1, an=unter_an,
@@ -3143,10 +3165,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         kl.addWidget(self.kompakt_ansicht, 1)
         kl.addWidget(kalk_ansicht, 1)
         self._kompakt_umschalten(self.kalk_kompakt.isChecked(), merken=False)
-        self.stangen_ansicht = _tabelle(self.stangen, sortieren=False)
+        self.stangen_ansicht = _tabelle(self.stangen, sortieren=False, name="angebot_stangen")
         _breiten(self.stangen_ansicht, STANGEN_SPALTEN)
         self.stangen_ansicht.selectionModel().currentRowChanged.connect(self._stange_gewaehlt)
-        teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False)
+        teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False, name="angebot_teile")
         from .stangen_ui import tabelle_einheitlich       # Einheitliches UI (Vorschlag 30.11.2026)
         for _t in (self.stangen_ansicht, teile_ansicht):
             tabelle_einheitlich(_t)
@@ -3187,10 +3209,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                               ("ausnutzung", "Ausnutzung"), ("ersparnis", "Ersparnis gegen manuell"),
                                               ("gemeinsam", "Gemeinsame Schnitte")))
         al.addWidget(self.ausw_leiste)
-        ausw_ansicht = _tabelle(self.ausw)
+        ausw_ansicht = _tabelle(self.ausw, name="angebot_auswertung")
         _breiten(ausw_ansicht, AUSW_SPALTEN)
         ausw_ansicht.verticalHeader().setSectionResizeMode(ausw_ansicht.verticalHeader().ResizeMode.Fixed)     # alle Zeilen gleich hoch (Klar)
-        fehler_ansicht = _tabelle(self.fehler)
+        fehler_ansicht = _tabelle(self.fehler, name="angebot_fehler")
         _breiten(fehler_ansicht, FEHLER_SPALTEN)
         al.addWidget(ausw_ansicht, 2)
         self.fehler_titel = QLabel()
@@ -3217,10 +3239,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.zukauf_info = QLabel()
         self.zukauf_info.setWordWrap(True)
         zl.addWidget(self.zukauf_info)
-        self.zukauf_ansicht = _tabelle(self.zukauf)
+        self.zukauf_ansicht = _tabelle(self.zukauf, name="angebot_zukauf")
         _breiten(self.zukauf_ansicht, ZUKAUF_SPALTEN)
         zl.addWidget(self.zukauf_ansicht, 1)
-        prot_ansicht = _tabelle(self.prot)
+        prot_ansicht = _tabelle(self.prot, name="angebot_step_protokoll")
         _breiten(prot_ansicht, PROT_SPALTEN)
         prot_ansicht.setToolTip("Doppelklick auf eine Zeile: zur Position")
         prot_ansicht.doubleClicked.connect(lambda i: self.protokoll_zur_position(prot_ansicht.model().mapToSource(i).row()))

@@ -127,12 +127,23 @@ Schreiben nur gebündelt.
 - Die Ansichten Erfassen/Prüfen/Preis bleiben bei „Standardansicht“ stehen (eigene Knöpfe über der Liste).
 - Spalte „Status“ und „Pos.“ sind wie jede andere verschieb- und ausblendbar.
 
-## Phase 4 – Empfehlung (nicht umgesetzt)
+## Phase 4 – weitere Angebotstabellen (umgesetzt nach Patricks Dauerfreigabe 11.12.2026 19:08)
 
-Kalkulation, Schnittplan (Stangen, Teile), Fehler, Zukauf, Zeiten und Staffeln laufen ebenfalls über `_tabelle` →
-`AutoGroesse` **ohne** Sonderbehandlung: Verschieben, Ein-/Ausblenden und Breiten je Arbeitsplatz gibt es dort
-schon, gemerkt unter Spaltentitel und Tabellenschlüssel „Modellklasse:Titel der 1. Spalte“. Empfehlung als kleines
-Folgepaket: (a) diesen Tabellen feste Namen (`setObjectName`) und als Kennung die Spaltenschlüssel der `Liste`
-geben (gleicher Umzug alter Einträge wie hier), (b) bei Teile/Stangen (`leere_ausblenden`) eine vom Benutzer
-eingeblendete leere Spalte als Benutzerwahl merken, (c) „Standardansicht wiederherstellen“ dort ist mit diesem PR
-bereits im Kopfmenü. Aufwand gering, Risiko gering; keine Tabelle mit eigener Bedienlogik wird pauschal umgebaut.
+Kalkulation, Kompakt, Schnittplan (Stangen, Teile), Auswertung, Fehler, Zukauf, STEP-Protokoll und in den Staffeln
+Kompakt/Kalkulation liefen schon über `_tabelle` → `AutoGroesse` (Verschieben, Ein-/Ausblenden, Breiten je
+Arbeitsplatz), gemerkt aber unter Spaltentitel und dem Schlüssel „Liste:Pos.“, den sich mehrere Tabellen teilten.
+
+- `_tabelle(…, name=…)`: feste Namen (`angebot_kalkulation`, `angebot_kalk_kompakt`, `angebot_stangen`,
+  `angebot_teile`, `angebot_auswertung`, `angebot_fehler`, `angebot_zukauf`, `angebot_step_protokoll`,
+  `staffel_kalk_kompakt`, `staffel_kalkulation`); alte Einträge werden kopiert (der alte Schlüssel bleibt, weil er
+  mehreren Tabellen gehören konnte).
+- `Liste.kennung(c)`: Spaltenschlüssel; berechnete Spalten tragen eine feste Kennung über `angebot_spalten._k`
+  (z. B. `ertrag_einkauf_anteil`); doppelte Schlüssel `#2`. STEP-Protokoll: Titel aus `step.PROTOKOLL` (keine
+  Schlüssel), dort gilt weiter der Titel.
+- Benannte Tabellen merken zusätzlich vom Benutzer **eingeblendete** Spalten (`an`): `leere_ausblenden` und
+  `gleiche_ausblenden` blenden nur vorübergehend aus, die Benutzerwahl geht vor. In diesen Tabellen blendet das
+  Programm sonst keine Spalten fachlich aus (geprüft: nur leer/gleich und „Satz“ ohne Sätze im Kompakt).
+- Test: Kennungen aller Spaltenlisten vollständig und eindeutig; Kalkulation: verschieben, berechnete Spalte
+  ausblenden, leere Spalte einblenden – bleibt nach Neuladen und Neustart; Standardansicht.
+
+Nicht umgestellt: Tabellen außerhalb des Angebots (Kunden, Stammdaten, Anfragen …) behalten Titel als Kennung.

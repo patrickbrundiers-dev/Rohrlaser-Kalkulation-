@@ -1020,11 +1020,11 @@ class StufeErgebnis:
         kl.addLayout(zeile)
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
-        self.kompakt_ansicht = _tabelle(self.kompakt)
+        self.kompakt_ansicht = _tabelle(self.kompakt, name="staffel_kalk_kompakt")
         _breiten(self.kompakt_ansicht, KOMPAKT_SPALTEN)
         self.alle = Liste(KALK_SPALTEN, max_stellen=3)
         self.alle.ohne_nummer = True
-        self.alle_ansicht = _tabelle(self.alle)
+        self.alle_ansicht = _tabelle(self.alle, name="staffel_kalkulation")
         _breiten(self.alle_ansicht, KALK_SPALTEN)
         kl.addWidget(self.kompakt_ansicht, 1)
         kl.addWidget(self.alle_ansicht, 1)

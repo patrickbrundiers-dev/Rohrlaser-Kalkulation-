@@ -27,7 +27,9 @@ NEUERUNGEN = [
                 "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
                 "derselben Datenbank behalten ihre eigene Ansicht. Ein-/Ausblenden ist dieselbe Wahl wie unter "
                 "<i>Weitere Spalten</i> und geht vor der Automatik. <i>Standardansicht wiederherstellen</i> stellt "
-                "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. PDF, "
+                "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. "
+                "Kalkulation, Schnittplan, Zukauf und Staffeln merken ihre Spalten jetzt je Tabelle getrennt; eine "
+                "leere Spalte, die du dort einblendest, bleibt sichtbar. PDF, "
                 "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
      "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
     ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "

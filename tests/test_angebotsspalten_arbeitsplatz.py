@@ -372,4 +372,66 @@ dba.schliessen()
 dbb.schliessen()
 ok("Arbeitsplatz A/B mit derselben Angebotsdatenbank: jeder stellt nach Neustart genau seine Ansicht wieder her, "
    "keiner überschreibt den anderen, Angebotsdaten unverändert")
+
+# ------------------------------------------------------------------ Phase 4: weitere Angebotstabellen
+from rohrlaser import angebot_spalten as asp  # noqa: E402
+for name in ("KALK_SPALTEN", "STANGEN_SPALTEN", "TEIL_SPALTEN", "AUSW_SPALTEN", "FEHLER_SPALTEN", "KOMPAKT_SPALTEN"):
+    liste = af.Liste(getattr(asp, name))
+    ks = [liste.kennung(c) for c in range(liste.columnCount())]
+    assert all(ks), (name, [sp[0] for sp, k in zip(liste.spalten, ks) if not k])      # jede Spalte, auch berechnete
+    assert len(set(ks)) == len(ks), name
+liste = af.Liste(af.ZUKAUF_SPALTEN)
+assert len({liste.kennung(c) for c in range(liste.columnCount())}) == liste.columnCount()
+ok("Kalkulation, Kompakt, Schnittplan, Teile, Auswertung, Fehler, Zukauf: jede Spalte mit fester Kennung, "
+   "berechnete über angebot_spalten._k")
+
+db = Datenbank(tmp / "A" / "rohrlaser.db")
+db.einstellung_setzen(spaltenbreite.SPALTEN_NAME, {"Liste:Pos.": {"aus": [], "folge": []}})
+db.einstellung_setzen(spaltenbreite.SPEICHER_NAME, {"Liste:Pos.": {"Artikelnummer": 199}})
+db.einstellung_setzen(af.KOMPAKT_EINSTELLUNG, False)            # Kalkulation mit allen Spalten
+f, s = oeffnen(db, aid)
+assert s.optimieren()
+app.processEvents()
+namen = {getattr(s, n).objectName() for n in ("kalk_ansicht", "kompakt_ansicht", "stangen_ansicht", "teile_ansicht",
+                                              "fehler_ansicht", "zukauf_ansicht")}
+assert namen == {"angebot_kalkulation", "angebot_kalk_kompakt", "angebot_stangen", "angebot_teile", "angebot_fehler",
+                 "angebot_zukauf"}, namen
+gem = db.einstellung(spaltenbreite.SPEICHER_NAME)
+assert gem.get("angebot_kalkulation") == {"Artikelnummer": 199} and "Liste:Pos." in gem    # übernommen, alt bleibt
+f.reiter.setCurrentWidget(s)
+s.reiter.setCurrentWidget(s.reiter.widget(next(i for i in range(s.reiter.count()) if s.reiter.tabText(i) == "Kalkulation")))
+app.processEvents()
+kv, km = s.kalk_ansicht, s.kalk
+kv.auto_groesse.anpassen()
+leer = next(c for c in range(km.columnCount()) if kv.isColumnHidden(c))     # von leere_ausblenden versteckt
+k_leer = km.kennung(c := leer)
+kv.auto_groesse.spalte_zeigen(leer, True)
+ertrag = next(c for c in range(km.columnCount()) if km.kennung(c) == "ertrag_einkauf_anteil")
+kv.auto_groesse.spalte_zeigen(ertrag, False)
+kh = kv.horizontalHeader()
+kh.moveSection(kh.visualIndex(next(c for c in range(km.columnCount()) if km.kennung(c) == "stueck")), 1)
+kv.auto_groesse.ausstehendes_merken()
+g = db.einstellung(spaltenbreite.SPALTEN_NAME)["angebot_kalkulation"]
+assert k_leer in g["an"] and "ertrag_einkauf_anteil" in g["aus"] and g["folge"][1] == "stueck", g
+s.neu_laden()
+s._kalk_info_setzen()                                        # Programm blendet leere Spalten wieder aus …
+app.processEvents()
+kv.auto_groesse.anpassen()
+assert not kv.isColumnHidden(leer) and kv.isColumnHidden(ertrag)     # … die Benutzerwahl gilt weiter
+zu(f)
+db.schliessen()
+db = Datenbank(tmp / "A" / "rohrlaser.db")
+f, s = oeffnen(db, aid)
+s.reiter.setCurrentWidget(s.reiter.widget(next(i for i in range(s.reiter.count()) if s.reiter.tabText(i) == "Kalkulation")))
+app.processEvents()
+kv, km = s.kalk_ansicht, s.kalk
+kv.auto_groesse.anpassen()
+assert not kv.isColumnHidden(leer) and kv.isColumnHidden(ertrag)
+assert km.kennung(kv.horizontalHeader().logicalIndex(1)) == "stueck"
+kv.auto_groesse.standard_wiederherstellen()
+assert "angebot_kalkulation" not in (db.einstellung(spaltenbreite.SPALTEN_NAME) or {})
+zu(f)
+db.schliessen()
+ok("Kalkulation: Spalten verschieben, berechnete Spalte ausblenden, leere (vom Programm versteckte) Spalte "
+   "einblenden – bleibt beim Neuladen und nach Neustart; alte Einstellungen übernommen; Standardansicht")
 print(f"Alle Prüfungen bestanden ({time.perf_counter() - t0:.1f} s).")

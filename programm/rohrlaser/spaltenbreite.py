@@ -79,7 +79,7 @@ def _spalten_setzen(schluessel, daten):
     if _db is None or getattr(_db, "nur_lesen", False):
         return
     alle = _spalten_gemerkt()
-    if daten.get("aus") or daten.get("folge"):
+    if daten.get("aus") or daten.get("folge") or daten.get("an"):
         alle[schluessel] = daten
     else:
         alle.pop(schluessel, None)
@@ -90,15 +90,16 @@ def _spalten_setzen(schluessel, daten):
         protokoll.warnung("Gewählte Spalten nicht gemerkt")
 
 
-def schluessel_umziehen(alt, neu):
+def schluessel_umziehen(alt, neu, behalten=False):
     """Gemerkte Breiten und Spaltenwahl einer Tabelle von Schlüssel alt nach neu übernehmen (einmalig, wenn eine
-    Tabelle einen festen Namen bekommt); vorhandene Einträge unter neu bleiben."""
+    Tabelle einen festen Namen bekommt); vorhandene Einträge unter neu bleiben. behalten: alt nicht löschen (der
+    alte Schlüssel „Modell:Titel“ kann mehreren Tabellen gehört haben)."""
     if _db is None or getattr(_db, "nur_lesen", False) or not alt or alt == neu:
         return
     for name, lesen in ((SPEICHER_NAME, _gemerkt), (SPALTEN_NAME, _spalten_gemerkt)):
         alle = lesen()
         if alt in alle and neu not in alle:
-            alle[neu] = alle.pop(alt)
+            alle[neu] = alle[alt] if behalten else alle.pop(alt)
             try:
                 _db.einstellung_setzen(name, alle)
             except Exception:       # noqa: BLE001
@@ -394,7 +395,19 @@ class AutoGroesse(QObject):
                  "folge": [kennung(a, kopf.logicalIndex(v)) for v in range(kopf.count())]}
         if not any(kopf.logicalIndex(v) != v for v in range(kopf.count())):
             daten["folge"] = []
+        if getattr(a, "benutzer_an_merken", False):     # vom Programm leer/gleich ausgeblendet, vom Benutzer gezeigt
+            an = self._von_benutzer_an()
+            daten["an"] = [kennung(a, c) for c in range(m.columnCount()) if not a.isColumnHidden(c)
+                           and (kennung(a, c) in an or _titel(a, c) in an)]
         _spalten_setzen(tabellen_schluessel(a), daten)
+
+    def _von_benutzer_an(self):
+        """Kennungen der Spalten, die der Benutzer ausdrücklich eingeblendet hat (nur Tabellen mit
+        benutzer_an_merken: dort blendet das Programm leere oder gleiche Spalten nur vorübergehend aus)."""
+        gemerkt = _spalten_gemerkt().get(tabellen_schluessel(self.ansicht))
+        an = gemerkt.get("an") if isinstance(gemerkt, dict) else None
+        an = {t for t in an if isinstance(t, str)} if isinstance(an, list) else set()
+        return (an | getattr(self, "_benutzer_an", set())) - getattr(self, "_benutzer_aus", set())
 
     def _von_benutzer_aus(self):
         """Titel der vom Benutzer ausgeblendeten Spalten: gemerkte plus gerade im Menü ausgeschaltete. Vom Programm
@@ -430,6 +443,11 @@ class AutoGroesse(QObject):
         spalten = spalten_nach_kennung(a)
         self._selbst = True
         try:
+            an = daten.get("an") if getattr(a, "benutzer_an_merken", False) else None
+            for t in an if isinstance(an, list) else ():      # Benutzerwahl vor vorübergehender Automatik
+                c = spalten.get(t) if isinstance(t, str) else None
+                if c is not None and a.isColumnHidden(c):
+                    a.setColumnHidden(c, False)
             aus = daten.get("aus") if getattr(a, "spalte_waehlen_hook", None) is None else None
             for t in aus if isinstance(aus, list) else ():
                 c = spalten.get(t) if isinstance(t, str) else None
