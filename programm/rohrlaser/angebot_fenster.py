@@ -61,6 +61,7 @@ from .step_ablage import AblageFeld
 from .fenster import FARBE_BERECHNET, FARBE_EINGABE, FARBE_STATUS, Auswahl, Sortierung
 from .spaltenbreite import AutoGroesse
 from . import position_kopie, positionsmenue, satzgruppen, umwandeln, unterzeilen
+from . import diagnose
 from .unterzeilen import Unterzeilen, UnterzeilenDelegat, UnterzeilenMixin
 from .verlauf import Verlauf
 from .stammdaten import ZEITRAUM, ZEITRAUM_ALLE, wert_aus_text, wert_als_text, zahl_als_text, zahl_aus_text
@@ -3612,6 +3613,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.f.meldung(f"Kopie {self.db.angebot(neu)['nummer']} von Angebot {self.kopf.get('nummer')} angelegt.")
         return neu
 
+    @diagnose.bedienschritt("Angebot neu laden")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def neu_laden(self, *_):
         # Kalkulation nur einmal je Neuladen rechnen (Übersicht, Staffeln, Nachkalkulation; Performance-Audit 22.10.2026)
         self._kalk_merken = {}
@@ -10401,6 +10403,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             raise ende["fehler"]
         return ende["erg"]
 
+    @diagnose.bedienschritt("Optimieren")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def optimieren(self, automatisch=False):
         """Optimieren und speichern. automatisch=True (W1): Fehler nur in der Statuszeile, Meldung „automatisch“."""
         QApplication.setOverrideCursor(Qt.WaitCursor)
@@ -11392,6 +11395,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                     continue
         self.neu_laden()
 
+    @diagnose.bedienschritt("STEP-Import")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def step_importieren(self, dateien=None, werkstoff=None, stueck=None, als_satz=None, kunde_waehlen=False,
                          formulare=None, referenz=None, hinweis=None, werkstoff_text=None, ersetzen=None,
                          fundstellen=None, modus=None):

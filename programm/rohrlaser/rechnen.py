@@ -333,7 +333,9 @@ def _position_werte_inhalt(p, kopf, k, tabellen):
     import datetime
     wert = _PW_MERK.holen((pt, kt, id(k), id(tabellen), datetime.date.today().toordinal()),
                           lambda: (k, tabellen, _position_werte(p, kopf, k, tabellen)))
-    return kopie(wert[2])
+    # ohne tiefe Kopie: die Werte enthalten ganze Stammdaten-Tabellen (Zusatzarbeiten, Gewinde, Einstellungen), die
+    # wie bisher geteilt und nie verändert werden; position_werte gibt jedem Aufrufer ein eigenes dict
+    return wert[2]
 
 
 def _position_werte(p, kopf, k, tabellen):

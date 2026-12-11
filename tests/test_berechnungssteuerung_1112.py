@@ -16,6 +16,8 @@ Geprüft wird ohne Bildschirm:
 6. Phase 5: Positionswerte über die Rechenläufe nach Inhalt gemerkt – Zugriffs-Spur über Kalkulation und Staffeln
    S/M/L und die Kontur-Angebote des Regressionstests: nie eines der Kopffelder KOPF_OHNE_POSITIONSWERTE, nie Position
    oder Kopf als Ganzes; Staffeln mit und ohne diesen Merker Zahl für Zahl gleich und mit Merker weniger gerechnet.
+7. Phase 7: diagnose.bedienschritt ordnet jede Rechnung (auch aus dem Hintergrund, bis zum nächsten Schritt) und jede
+   Doppelrechnung dem Bedienschritt zu; verschachtelt gilt der äußere; Bericht mit Abschnitt je Bedienschritt.
 Aufruf: python tests/test_berechnungssteuerung_1112.py
 """
 import contextlib
@@ -29,7 +31,7 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER))
 import testangebote_gross  # noqa: E402
-from rohrlaser import bearbeitung, rechenmerker, rechnen  # noqa: E402
+from rohrlaser import bearbeitung, diagnose, rechenmerker, rechnen  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 
@@ -356,4 +358,42 @@ for g, kopf, pos in angebote:
     assert erg[True][0] == erg[False][0] and erg[True][1] == erg[False][1], g
     assert erg[True][2] < erg[False][2] or len(stufen) < 2, (g, erg[False][2], erg[True][2])
     ok(f"Staffeln {g} zweimal ({len(stufen)} Stufen): bitgleich, Positionswerte {erg[False][2]} → {erg[True][2]} gerechnet")
+
+# ---------------------------------------------------------------- 7. Phase 7: Rechnungen je Bedienschritt
+diagnose.zuruecksetzen()
+
+
+@diagnose.bedienschritt("Test: innen")
+def innen():
+    with diagnose.messen("Test-Rechnung", ("gleich",)):
+        pass
+
+
+@diagnose.bedienschritt("Test: PDF")
+def pdf():
+    innen()                                  # verschachtelt: zählt zum PDF
+    with diagnose.messen("Test-Rechnung", ("gleich",)):     # dieselben Eingaben: doppelt
+        pass
+
+
+pdf()
+t = threading.Thread(target=lambda: diagnose.zaehlen("Test-Hintergrund", 0.25))    # Hintergrund danach
+t.start()
+t.join(5)
+st = diagnose.stand()["schritte"]
+assert [e["name"] for e in st] == ["Test: PDF"], st
+r = st[0]["rechnungen"]
+assert r["Test-Rechnung"]["anzahl"] == 2 and r["Test-Rechnung"]["doppelt"] == 1, r
+assert r["Test-Hintergrund"]["anzahl"] == 1 and abs(r["Test-Hintergrund"]["summe_s"] - 0.25) < 1e-9, r
+innen()
+st = diagnose.stand()["schritte"]
+assert [e["name"] for e in st] == ["Test: PDF", "Test: innen"] and st[1]["rechnungen"]["Test-Rechnung"]["doppelt"] == 1
+text = diagnose.bericht()
+assert "Rechnungen je Bedienschritt" in text and "Test: PDF" in text and "1 doppelt" in text, text
+for _ in range(diagnose.SCHRITTE + 5):
+    innen()
+assert len(diagnose.stand()["schritte"]) == diagnose.SCHRITTE
+diagnose.zuruecksetzen()
+assert diagnose.stand()["schritte"] == []
+ok("Rechnungen je Bedienschritt: verschachtelt der äußere, Hintergrund danach, doppelt, begrenzt, im Bericht")
 print("Alle Prüfungen bestanden.")
