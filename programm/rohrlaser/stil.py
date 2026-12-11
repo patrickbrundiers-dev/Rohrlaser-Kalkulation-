@@ -128,6 +128,7 @@ QFrame#hinweis_warnung QLabel { color: #7A5A00; }
 QFrame#hinweis_fehler QLabel { color: #B42318; }
 QFrame#hinweis_info QLabel { color: #1F4E78; }
 QFrame#hinweis_ok QLabel { color: #1E6B34; }
+QLineEdit[ungueltig="true"] { border: 1px solid #B42318; background: #FDECEA; }
 QFrame#seitenkopf { background: transparent; }
 QLabel#abschnitt_gross { font-size: 13pt; font-weight: bold; color: #1F2937; padding: 2px 0px 4px 2px; }
 QTreeWidget#einstnav { border: 1px solid #E3E7EC; border-radius: 8px; background: #FFFFFF; padding: 4px; }

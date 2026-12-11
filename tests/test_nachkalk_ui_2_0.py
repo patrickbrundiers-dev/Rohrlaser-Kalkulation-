@@ -110,6 +110,38 @@ n.neu_laden()
 assert "Soll veraltet" in n.status_chip.text() and n.stand_band.objectName() == "hinweis_fehler"
 assert "VERALTET" in n.stand.text()
 ok("U7 Optimierung veraltet: Chip 'Soll veraltet' und Band als Fehler")
+
+# ------------------------------------------------------------------ C1 Fehler am Feld, Eingabe bleibt stehen
+from rohrlaser import nachkalk_seite as ns  # noqa: E402
+
+vorher = dict(n.ist)
+fe = n.felder["sonstiges"]
+fe.setText("abc")
+n._feld_geaendert("sonstiges", fe)
+assert fe.property("ungueltig") and "keine Zahl" in fe.toolTip() and fe.text() == "abc"
+assert n.ist.get("sonstiges") == vorher.get("sonstiges"), "Ungültiges wird nicht gespeichert"
+fe.setText("12,5")
+n._feld_geaendert("sonstiges", fe)
+assert not fe.property("ungueltig") and n.ist["sonstiges"] == 12.5
+ok("C1 ungültige Eingabe rot markiert, bleibt zum Korrigieren stehen, nichts gespeichert")
+
+# ------------------------------------------------------------------ C2 Knopf ohne Auftrag nennt den Grund, Karten
+assert not n.rm_knopf.isEnabled() and "keinen Auftrag" in n.rm_knopf.toolTip()
+assert n.reklamation.text() == "keine"
+karten = {k.titel.text(): k for k in n.findChildren(type(n.stand_band)) if k.objectName() == "karte"}
+assert {"Zeiten der Maschine", "Kosten", "Ausschuss", "Erlös"} <= set(karten), set(karten)
+assert karten["Kosten"].isAncestorOf(n.felder["fracht"]) and karten["Erlös"].isAncestorOf(n.bemerkung)
+assert karten["Ausschuss"].isAncestorOf(n.felder["ausschuss_stk"])
+ok("C2 'Aus Rückmeldungen' nennt den Grund, Felder in Karten Kosten/Ausschuss/Erlös, Reklamationen angezeigt")
+
+# ------------------------------------------------------------------ C3 Baugruppen: Details ein/aus, Soll vor Ist
+assert all(n.bg_tabelle.isColumnHidden(c) for c in range(ns.BG_DETAIL_AB, len(ns.BG_SPALTEN)))
+assert not any(n.bg_tabelle.isColumnHidden(c) for c in range(ns.BG_DETAIL_AB))
+n.bg_details.setChecked(True)
+assert not any(n.bg_tabelle.isColumnHidden(c) for c in range(len(ns.BG_SPALTEN)))
+n.bg_details.setChecked(False)
+assert ns.TEILE_TITEL[ns.TEIL_IST].startswith("Ist") and ns.TEILE_TITEL[ns.TEIL_IST - 1].startswith("Soll")
+ok(f"C3 Baugruppen-Details ({len(ns.BG_SPALTEN) - ns.BG_DETAIL_AB} Spalten) nur auf Wunsch, Laufzeit je Teil Soll vor Ist")
 print("test_nachkalk_ui_2_0 OK", flush=True)
 sys.stdout.flush()
 os._exit(0)

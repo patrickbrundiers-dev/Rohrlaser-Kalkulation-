@@ -46,7 +46,8 @@ ok(f"L1 {len(teile)} Laserteile mit Soll je Teil und Schneiddaten-Zeile")
 # ------------------------------------------------------------------ L2 Ist-Laserzeit aus den Teilen
 v0 = nk.vergleich(s.kopf, s.positionen, s.ergebnis, s.k, s.tabellen, s.einst, {}, kalk=s._rechnung())
 laser0 = next(z for z in v0["zeilen"] if z["text"] == "Laserzeit")
-it = s.nachkalk.teile.item(0, 1)
+from rohrlaser.nachkalk_seite import TEIL_IST  # noqa: E402
+it = s.nachkalk.teile.item(0, TEIL_IST)
 it.setText("1")                                         # nur ein Teil: Laserzeit bleibt wie geplant
 v = nk.vergleich(s.kopf, s.positionen, s.ergebnis, s.k, s.tabellen, s.einst, s.nachkalk.ist, kalk=s._rechnung())
 assert next(z for z in v["zeilen"] if z["text"] == "Laserzeit")["erfasst"] == "nein"

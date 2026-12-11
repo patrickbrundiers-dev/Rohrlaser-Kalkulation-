@@ -3,7 +3,7 @@ import datetime
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame,
                                QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
@@ -19,7 +19,8 @@ VERGLEICH_SPALTEN = [("Kostenart", "text", None, 230), ("Einheit", "einheit", No
                      ("Abweichung [%]", "prozent", 1, 90), ("Ist erfasst", "erfasst", None, 70)]
 GRUPPEN_TITEL = ("Profil-ID", "Werkstoff-ID", "Stangenlänge [mm]", "Stangen Soll", "Stangen Ist",
                  "EK-Meterpreis Soll [€/m]", "EK-Meterpreis Ist [€/m]")
-TEILE_TITEL = ("Pos.", "Ist [s/Teil]", "Soll [s/Teil]", "Profil-ID", "Schneiddaten")
+TEILE_TITEL = ("Pos.", "Soll [s/Teil]", "Ist [s/Teil]", "Profil-ID", "Schneiddaten")
+TEIL_IST = 2            # editierbare Spalte der Laufzeit je Teil (UI 2.0: Soll vor Ist wie überall)
 RUECK_FLAECHE = "#E8F0FA"     # Ist-Wert aus den Rückmeldungen des Auftrags (K1)
 EINGABE = {4: ("stangen", True), 6: ("meterpreis", False)}   # editierbare Spalten: (Schlüssel in ist, ganze Zahl)
 # Schweißbaugruppen: Spalte -> (Feld in ist['baugruppen'][ID] oder None, Titel); Ist-Spalten und Grund editierbar
@@ -28,9 +29,14 @@ BG_SPALTEN = [(None, "Baugruppe")] + [x for n, titel, e, _ in nk.BG_FELDER
     ("grund", "Abweichungsgrund"), (None, "Schweißen Soll [min/m Naht]"), (None, "Schweißen Ist [min/m Naht]")] + [
     x for n, titel, *_ in nk.BG_TEILE for x in ((None, f"{titel} Soll [h]"), (n, f"{titel} Ist [h]"))] + [
     x for n, titel, e, _ in nk.BG_GRUPPEN for x in ((None, f"{titel} Soll [{e}]"), (n, f"{titel} Ist [{e}]"))]
+# Unterteilung (davon Rüsten/Positionieren/Verputzen, Mechanik/Oberfläche) nur mit „Details“ (UI 2.0 Phase C)
+BG_DETAIL_AB = len(BG_SPALTEN) - 2 * (len(nk.BG_TEILE) + len(nk.BG_GRUPPEN))
 
 
 FELDER_FERTIGUNG = ("laser_h", "ruest_min")     # Felder im Unterreiter Fertigung, die übrigen unter Zusatzkosten
+# Karten im Unterreiter Zusatzkosten (UI 2.0 Phase C): Titel -> Felder aus nk.FELDER
+KARTEN_ZUSATZ = (("Kosten", ("zusatz", "zukauf", "sonstiges", "fracht")), ("Ausschuss", ("ausschuss", "ausschuss_stk")),
+                 ("Erlös", ("erloes",)))
 LEISTE_TIPPS = {
     "db_soll": "Erlös Soll − Einzelkosten Soll (Erlös Soll = Summe netto des verschickten Angebots)",
     "db_ist": "Erlös Ist − Einzelkosten Ist; leere Ist-Werte zählen wie kalkuliert",
@@ -40,6 +46,8 @@ LEISTE_TIPPS = {
     "herstell": "Nur zur Einordnung: Herstellkosten der Kalkulation mit Zuschlägen, nicht mit Einzelkosten vergleichen",
 }
 BEREICH_BG = "Schweißbaugruppen"
+RM_TIPP = ("Ist-Zeiten je Arbeitsgang und Ausschuss aus den Rückmeldungen des Auftrags in die leeren Felder übernehmen "
+           "(beim Abschließen des Auftrags geschieht das automatisch). Von Hand eingetragene Werte bleiben.")
 
 
 def _rollend(w):
@@ -49,6 +57,23 @@ def _rollend(w):
     r.setFrameShape(QFrame.NoFrame)
     r.setWidget(w)
     return r
+
+
+def _ungueltig(w, meldung):
+    """Eingabefeld als ungültig markieren (meldung) bzw. die Markierung aufheben (None)."""
+    if bool(w.property("ungueltig")) == bool(meldung):
+        return
+    w.setProperty("ungueltig", bool(meldung))
+    w.setToolTip(meldung or "")
+    w.style().unpolish(w)
+    w.style().polish(w)
+
+
+def _nebentext(text):
+    n = QLabel(text)
+    n.setObjectName("nebentext")
+    n.setWordWrap(True)
+    return n
 
 
 def _zeile(*knoepfe):
@@ -84,18 +109,25 @@ class NachkalkulationSeite(QWidget):
         self.gruppen.itemChanged.connect(self._stangen_geaendert)
         AutoGroesse(self.gruppen)
         self.felder = {}
-        formulare = {"fertigung": QFormLayout(), "zusatz": QFormLayout()}
+        formulare = {"fertigung": QFormLayout(), **{k: QFormLayout() for k, _ in KARTEN_ZUSATZ}}
+        karte_von = {n: k for k, namen in KARTEN_ZUSATZ for n in namen}
         for name, titel, _ in nk.FELDER:
             w = QLineEdit()
             w.setClearButtonEnabled(True)
             w.setMaximumWidth(220)          # Zahlenfeld, nicht über die ganze Breite (UI 2.0)
             w.editingFinished.connect(lambda name=name, w=w: self._feld_geaendert(name, w))
             self.felder[name] = w
-            formulare["fertigung" if name in FELDER_FERTIGUNG else "zusatz"].addRow(titel, w)
+            formulare["fertigung" if name in FELDER_FERTIGUNG else karte_von.get(name, "Kosten")].addRow(titel, w)
         self.bemerkung = QLineEdit()
         self.bemerkung.setMaximumWidth(640)
         self.bemerkung.editingFinished.connect(self._bemerkung_geaendert)
-        formulare["zusatz"].addRow("Bemerkung Nachkalkulation", self.bemerkung)
+        formulare["Erlös"].addRow("Bemerkung Nachkalkulation", self.bemerkung)
+        # Reklamationskosten kommen automatisch aus den Reklamationen (Plan 29.10.2026 2c), hier nur angezeigt
+        self.reklamation = QLabel()
+        self.reklamation.setObjectName("nebentext")
+        self.reklamation.setToolTip("Summe der Reklamationskosten dieses Auftrags (Ausgaben → Reklamation erfassen …); "
+                                    "wird nicht hier eingetragen")
+        formulare["Kosten"].addRow("Reklamationen (automatisch)", self.reklamation)
         # H4b: Laserzeit aus den Scans „Laser Start“/„Laser Ende“ als Vorschlag, übernommen nur auf Knopfdruck
         self.scan_text = QLabel()
         self.scan_text.setWordWrap(True)
@@ -114,9 +146,7 @@ class NachkalkulationSeite(QWidget):
         # Plan Angebotskalkulation K1: Ist-Zeiten aus den Rückmeldungen des Auftrags (geschieht beim Abschluss auch
         # automatisch); von Hand Eingetragenes bleibt
         self.rm_knopf = QPushButton("Aus Rückmeldungen übernehmen")
-        self.rm_knopf.setToolTip("Ist-Zeiten je Arbeitsgang und Ausschuss aus den Rückmeldungen des Auftrags in die "
-                                 "leeren Felder übernehmen (beim Abschließen des Auftrags geschieht das automatisch). "
-                                 "Von Hand eingetragene Werte bleiben.")
+        self.rm_knopf.setToolTip(RM_TIPP)
         self.rm_knopf.clicked.connect(lambda: self.rueckmeldungen_uebernehmen())
         # Laufzeit je Teil von der Maschine (Vorschlag V3b): daraus lernen die Schneiddaten je Werkstoff und Wandstärke
         self.teile = QTableWidget(0, len(TEILE_TITEL))
@@ -141,7 +171,14 @@ class NachkalkulationSeite(QWidget):
                                         | QAbstractItemView.AnyKeyPressed | QAbstractItemView.SelectedClicked)
         self.bg_tabelle.itemChanged.connect(self._bg_geaendert)
         AutoGroesse(self.bg_tabelle)
+        self.bg_details = QCheckBox("Details zeigen (" + ", ".join(
+            [x[1] for x in nk.BG_TEILE] + [x[1] for x in nk.BG_GRUPPEN]) + ")")
+        self.bg_details.setToolTip("Unterteilung der Arbeitsgänge und Prozessgruppen je Baugruppe (freiwillig, zählt "
+                                   "nicht extra zu den Kosten)")
+        self.bg_details.toggled.connect(self._bg_spalten)
+        bl.addWidget(self.bg_details)
         bl.addWidget(self.bg_tabelle, 1)
+        self._bg_spalten()
         # Aktionen (UI 2.0): häufige als Knopf, seltene und Löschen in „Weitere Aktionen ▾“ (Löschen abgesetzt,
         # weiter ohne Rückfrage mit „Rückgängig“)
         self.rest_knopf = QPushButton("Rest wie geplant")
@@ -209,20 +246,32 @@ class NachkalkulationSeite(QWidget):
         fer = QWidget()
         fl = QVBoxLayout(fer)
         fl.setContentsMargins(0, 6, 0, 0)
-        fl.addWidget(angebot_ui.abschnitt("Zeiten der Maschine"))
-        fl.addLayout(formulare["fertigung"])
-        fl.addWidget(self.scan_text)
-        fl.addWidget(_zeile(self.scan_knopf, self.csv_knopf))
-        fl.addWidget(angebot_ui.abschnitt(
-            "Laufzeit je Teil laut Maschine [s] (freiwillig)",
+        k_zeit = bausteine.karte("Zeiten der Maschine")
+        k_zeit.inhalt.addLayout(formulare["fertigung"])
+        k_zeit.inhalt.addWidget(self.scan_text)
+        k_zeit.inhalt.addWidget(_zeile(self.scan_knopf, self.csv_knopf))
+        fl.addWidget(k_zeit)
+        k_teile = bausteine.karte("Laufzeit je Teil laut Maschine [s] (freiwillig)")
+        k_teile.inhalt.addWidget(_nebentext(
             "Sind alle Teile eingetragen, ergibt sich die Ist-Laserzeit daraus; jede Zeile wird ein Fall für die "
             "Kennwert-Vorschläge der Schneiddaten (Datei → Kennwerte)."))
-        fl.addWidget(self.teile, 1)
+        k_teile.inhalt.addWidget(self.teile, 1)
+        fl.addWidget(k_teile, 1)
         zus = QWidget()
         zl = QVBoxLayout(zus)
         zl.setContentsMargins(0, 6, 0, 0)
-        zl.addWidget(angebot_ui.abschnitt("Zusatzkosten, Ausschuss und Erlös", "Leere Felder zählen wie kalkuliert."))
-        zl.addLayout(formulare["zusatz"])
+        zl.addWidget(_nebentext("Leere Felder zählen wie kalkuliert; grau im Feld steht das Soll."))
+        spalten = QHBoxLayout()
+        links, rechts = QVBoxLayout(), QVBoxLayout()
+        for titel, _ in KARTEN_ZUSATZ:
+            k = bausteine.karte(titel)
+            k.inhalt.addLayout(formulare[titel])
+            (links if titel == "Kosten" else rechts).addWidget(k)
+        links.addStretch(1)
+        rechts.addStretch(1)
+        spalten.addLayout(links, 1)
+        spalten.addLayout(rechts, 1)
+        zl.addLayout(spalten)
         zl.addStretch(1)
         for w, t in ((ueb, "Übersicht"), (mat, "Material"), (_rollend(fer), "Fertigung"),
                      (_rollend(zus), "Zusatzkosten"), (self.bg_rahmen, "Schweißbaugruppen")):
@@ -233,6 +282,10 @@ class NachkalkulationSeite(QWidget):
         lay.addWidget(self.stand)
         lay.addWidget(self.bereiche, 1)
         self.stand_band = angebot_ui.als_hinweis(self.stand)
+
+    def _bg_spalten(self, *_):
+        for c in range(BG_DETAIL_AB, len(BG_SPALTEN)):
+            self.bg_tabelle.setColumnHidden(c, not self.bg_details.isChecked())
 
     def bereich(self, name):
         """Unterreiter zeigen (Übersicht, Material, Fertigung, Zusatzkosten, Schweißbaugruppen); Ergebnis: Index."""
@@ -326,11 +379,17 @@ class NachkalkulationSeite(QWidget):
         for name, _, stellen in nk.FELDER:
             w = self.ist.get(name)
             self.felder[name].setText(_z(w, stellen) if w is not None else "")
+            _ungueltig(self.felder[name], None)
             rm = nr.aus_rueckmeldung(self.ist, name)
             self.felder[name].setToolTip(f"Aus den Rückmeldungen von Auftrag {self.ist.get('aus_auftrag') or ''}"
                                          " (von Hand ändern: geht dann vor)" if rm else "")
             self.felder[name].setStyleSheet(f"background: {RUECK_FLAECHE};" if rm else "")
-        self.rm_knopf.setEnabled(self._auftrag() is not None and not self.s.db.nur_lesen)
+        auftrag = self._auftrag()
+        self.rm_knopf.setEnabled(auftrag is not None and not self.s.db.nur_lesen)
+        self.rm_knopf.setToolTip(RM_TIPP + ("" if self.rm_knopf.isEnabled() else "\n\nGerade nicht möglich: " + (
+            "nur lesen" if self.s.db.nur_lesen else "zu diesem Angebot gibt es noch keinen Auftrag") + "."))
+        rk = self.ist.get("reklamation")
+        self.reklamation.setText("keine" if rk is None else f"{_z(rk)} €")
         self.bemerkung.setText(self.ist.get("bemerkung") or "")
         self._teile_zeigen()
         self._bg_zeigen(v)
@@ -491,13 +550,13 @@ class NachkalkulationSeite(QWidget):
         for r, t in enumerate(teile):
             m, wer, wand, gas = t["schluessel"]
             sd = f"{str(wer).removeprefix('Kategorie ')} ≤ {_z(wand, 1)} mm{' ' + gas if gas else ''}"
-            for c, w in enumerate((str(t["pos"] or ""), _z(je.get(str(t["id"])), 1), _z(t["soll_s"], 1), t["profil"],
+            for c, w in enumerate((str(t["pos"] or ""), _z(t["soll_s"], 1), _z(je.get(str(t["id"])), 1), t["profil"],
                                    sd)):
                 it = QTableWidgetItem(w)
                 it.setData(Qt.UserRole, t["id"])
                 it.setToolTip(f"{t['artikel']} · Schneiddaten {wer}, Wandstärke bis {_z(wand, 1)} mm"
                               + (f", {gas}" if gas else ""))
-                if c == 1:
+                if c == TEIL_IST:
                     rm = nr.aus_rueckmeldung(self.ist, "", position_id=t["id"])
                     it.setBackground(QBrush(stil.farbe(RUECK_FLAECHE if rm else "#FFF9E5")))
                     if rm:
@@ -514,7 +573,7 @@ class NachkalkulationSeite(QWidget):
         self.teile.setVisible(bool(teile))
 
     def _teil_geaendert(self, it):
-        if self._laden or it.column() != 1:
+        if self._laden or it.column() != TEIL_IST:
             return
         try:
             w = self._zahl(it.text())
@@ -628,8 +687,11 @@ class NachkalkulationSeite(QWidget):
         try:
             wert = self._zahl(w.text())
         except ValueError as e:
+            # UI 2.0 Phase C: Feld rot markieren, Eingabe bleibt zum Korrigieren stehen (gespeichert wird nichts)
+            _ungueltig(w, str(e))
             self.s.f.meldung(str(e), fehler=True)
             return
+        _ungueltig(w, None)
         if wert == self.ist.get(name):
             return
         self.ist[name] = wert
