@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.697", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
+    ["0.9.698", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
                 "prüften jede Position mit der Maschine des Angebotskopfs. Ein großes Rohr auf der T11 in einem "
                 "Angebot mit der LT7 im Kopf stand deshalb auf FEHLER „Metergewicht“ und blockierte das Angebot, "
                 "obwohl Optimierung und Kalkulation es richtig auf der T11 einplanten. Jetzt kommen Status, "
@@ -30,6 +30,13 @@ NEUERUNGEN = [
                 "Stammdaten. Die Kalkulation zeigt die Maschine je Zeile und die Laserstunden je Maschine "
                 "[[maschine_position]].",
      "Maschine je Position: Liste und Angebots-Check mit der Maschine der Position, Spalte Maschine."],
+    ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
+                "warnte die Prüfung jede Bohrung unter 1,0 × Wand und jeden Steg unter 1,5 × Wand, obwohl die "
+                "Maschine laut Stammdaten ab 0,7 × Wand sauber schneidet. Jetzt gilt die Grenze der Maschine "
+                "(<i>Fertigbarkeit: kleinstes Loch</i> bzw. <i>schmalster Steg</i>, Vorgabe 0,7 × Wand): darunter "
+                "bleibt die Warnung, darüber bis 1,0 bzw. 1,5 × Wand kommt nur ein Hinweis „knapp“. Preise ändern "
+                "sich nicht. Alte Wirkung: bei der Maschine 1,0 bzw. 1,5 eintragen [[pruefregeln]]",
+     "Fertigungsprüfung: Loch/Steg über der Maschinengrenze nur Hinweis"],
     ["0.9.696", "<b>STEP-Import: Vieleckrohre benannt, Prüfsammlung</b> (Algorithmus 2.0, Paket 1): Sechs- und "
                 "Achtkantrohre bleiben Sonderprofil, der Hinweis nennt jetzt Seitenzahl, Schlüsselweite und Wand "
                 "statt nur „Profil nicht erkannt“; Schneidweg und Konturen wie STEP. Neue Prüfteile (Vieleckrohr, "
