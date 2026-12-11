@@ -21,13 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.699", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
+    ["0.9.700", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
                 "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
                 "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "
                 "kleinen Fenster in eine zweite Zeile um statt abgeschnitten zu werden; das Suchfeld im Austausch "
                 "zeigt „Suchen …“ (Erklärung im Tooltip). Neue einheitliche Bausteine (Detailbereich rechts, Statusfilter, "
                 "Ergebniskarte, Aufklappbereich) für die nächsten Umbauschritte, noch ohne sichtbare Änderung.",
      "Oberfläche: Fensterregister und neue Bausteine, kleine Layoutkorrekturen"],
+    ["0.9.699", "<b>Staffeln: übersichtlichere Hauptansicht</b> (Staffelberechnung 2.0, Paket B): Über der Stufentabelle stehen jetzt die wichtigsten Kennzahlen. Die Tabelle zeigt je Stufe zusätzlich € je Einheit, Selbstkosten, Gewinn und Marge und einen Status (aktuell, veraltet, wird gerechnet). Ab 9 Stufen zeigt die Kostenmatrix nur Stufe 1 und die markierte Stufe (Haken „alle Stufen“). Die Preiskurve überlappt ihre Beschriftungen nicht mehr und zeigt Werte beim Darüberfahren. „Staffelpreise rechnen“ rechnet nur veraltete Stufen, über das Menü am Knopf alle. Gewinn gesamt enthält jetzt sichtbar Mindestpreis, Rabatt und Rundung. Preise ändern sich nicht.",
+     "Staffeln: Kennzahlen, mehr Spalten, Kurve ohne Überlappung"],
     ["0.9.698", "<b>Staffeln: Anzeige bei vielen Stufen schneller</b> (Staffelberechnung 2.0, Paket D): Die Prüfung der Staffelmengen (welche Stufe wirkt bis zu welcher Menge) lief bei vielen Stufen sehr lange; bei 100 Stufen dauerte das Anzeigen 1,3 s, jetzt 0,1 s. Die Prüfsumme je Stufe wird nur noch einmal gebildet. Preise und Ergebnisse ändern sich nicht (bitgleich geprüft).",
      "Staffeln: Anzeige bei vielen Stufen schneller"],
     ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
