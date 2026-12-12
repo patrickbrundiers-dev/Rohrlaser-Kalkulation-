@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.705", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
+    ["0.9.706", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
                 "mehr</b>: es bleibt beim Entwurf, eine Hinweisleiste bietet <i>Als verschickt markieren</i> (Post, "
                 "ERP); verschickt ist das Angebot außerdem nach bestätigter E-Mail und nach Fertigstellen, ältere "
                 "Angaben bleiben [[angebote]]. <b>Angebots-PDF</b>: keine halb leere erste Seite mehr, Folgeseiten "
@@ -36,6 +36,13 @@ NEUERUNGEN = [
                 "Einzelteile und Platzhalter, Firmenfuß vollständig [[ausgabe]]. Preise und Kalkulation unverändert.",
      "Angebots-PDF setzt nicht mehr Verschickt; Schutzprüfung aller Kunden-PDFs; Kalkulations-PDF INTERN mit "
      "Stand und Hinweisen; Akte-Kundenteil wie das Angebot."],
+    ["0.9.705", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
+                "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
+                "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "
+                "kleinen Fenster in eine zweite Zeile um statt abgeschnitten zu werden; das Suchfeld im Austausch "
+                "zeigt „Suchen …“ (Erklärung im Tooltip). Neue einheitliche Bausteine (Detailbereich rechts, Statusfilter, "
+                "Ergebniskarte, Aufklappbereich) für die nächsten Umbauschritte, noch ohne sichtbare Änderung.",
+     "Oberfläche: Fensterregister und neue Bausteine, kleine Layoutkorrekturen"],
     ["0.9.704", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
                 "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
                 "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "

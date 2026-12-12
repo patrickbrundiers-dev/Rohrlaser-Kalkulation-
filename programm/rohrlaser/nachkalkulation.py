@@ -90,7 +90,7 @@ def laser_je_maschine(kopf, positionen, kalk_zeilen):
 def erloes_soll(kopf, verkauf):
     """Erlös-Soll der Nachkalkulation (Patrick 03.12.2026, Systemaudit SYS-022 Befund C-2): der angebotene Betrag,
     also die Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie PDF, CSV und Auftragsbestätigung).
-    Nur Angebots-PDFs zählen (ohne „art“ bzw. seit 0.9.705 art „pdf“, wie die Abweichungsfrage der AB); Freigabe,
+    Nur Angebots-PDFs zählen (ohne „art“ bzw. seit 0.9.706 art „pdf“, wie die Abweichungsfrage der AB); Freigabe,
     AB, Mail usw. nicht. Ohne PDF der Verkaufspreis der Kalkulation (ungerundet)."""
     from .angebot_mail import angebots_pdf
     for v in reversed((kopf or {}).get("versand") or []):

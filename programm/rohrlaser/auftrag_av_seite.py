@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QHeade
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import stil
+from .fluss import FlussLayout
 from . import auftraege as au, auftrag_av as av
 
 AMPEL_FARBE = {av.GRUEN: "#1E8E3E", av.GELB: "#B7791F", av.ROT: "#B42318"}
@@ -81,7 +82,7 @@ class AvReiter(QWidget):
         leiste = QHBoxLayout()
         leiste.addWidget(QLabel("Arbeitsgänge der Position"))
         leiste.addWidget(self.position, 1)
-        ak = QHBoxLayout()
+        ak = FlussLayout()           # bricht bei schmalem Fenster um (UI-Masterplan P1, 1024 × 640)
         for name, text, ziel, tip in (
                 ("hoch", "▲ Nach oben", lambda: self.verschieben(-1), "Gewählten Arbeitsgang früher"),
                 ("runter", "▼ Nach unten", lambda: self.verschieben(1), "Gewählten Arbeitsgang später"),
