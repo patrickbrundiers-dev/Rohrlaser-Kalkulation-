@@ -152,13 +152,13 @@ class ProduktionSeite(QWidget):
         knoepfe = QHBoxLayout()
         self.knopf = {}
         for name, text, ziel, tip in (
-                ("beginnen", "▶ Beginnen", lambda: self.melden(pr.BEGONNEN), "Arbeitsgang beginnen (Ist-Start)"),
-                ("unterbrechen", "⏸ Unterbrechen", lambda: self.melden(pr.UNTERBROCHEN), "Pause, Schichtende"),
-                ("fortsetzen", "⏵ Fortsetzen", lambda: self.melden(pr.FORTGESETZT), "Weiterarbeiten"),
+                ("beginnen", "Beginnen", lambda: self.melden(pr.BEGONNEN), "Arbeitsgang beginnen (Ist-Start)"),
+                ("unterbrechen", "Unterbrechen", lambda: self.melden(pr.UNTERBROCHEN), "Pause, Schichtende"),
+                ("fortsetzen", "Fortsetzen", lambda: self.melden(pr.FORTGESETZT), "Weiterarbeiten"),
                 ("teilmenge", "Teilmenge …", lambda: self.mit_menge(pr.TEILMENGE), "Fertige Teilmenge melden"),
-                ("abschliessen", "✓ Abschließen …", lambda: self.mit_menge(pr.ABGESCHLOSSEN),
+                ("abschliessen", "Abschließen …", lambda: self.mit_menge(pr.ABGESCHLOSSEN),
                  "Arbeitsgang fertig (Restmenge, Ausschuss, Minuten)"),
-                ("problem", "⚠ Problem melden …", self.problem,
+                ("problem", "Problem melden …", self.problem,
                  "Maschinenstillstand, Material fehlt, Zeichnungsproblem …"),
                 ("geloest", "Problem gelöst", lambda: self.melden(pr.GELOEST), "Problem erledigt, weiter wie vorher"),
                 ("ausschuss", "Ausschuss / Nacharbeit …", lambda: self.mit_menge(pr.AUSSCHUSS),

@@ -11,6 +11,8 @@ W4 Ohne Freigabe bzw. Gruppe ohne Wenden: kein Teil gewendet, Ergebnis wie bishe
 W5 Gewendetes Teil: zweimal gewendet = dasselbe Objekt, Merker liefert dieselbe Lage.
 W6 Kein komplexes Ende als Abschnittsschnitt nur für Material (Gewicht komplex_strafe).
 W7 Angebot: Schnittplan „gewendet (Ende B vorn)“, Bewertung mit Ersparnis, Schalter und Position „Wenden nein“.
+W8 Über 40 Teile je Stange (Algorithmus 2.0 Paket 4): Teile mit komplexem Ende B bekommen weiter den Einzelvergleich;
+   Kennzahlen gewendet / komplex_hinten.
 
 Aufruf: python tests/test_nesting_wenden.py
 """
@@ -130,6 +132,40 @@ g = gruppe(komplex_strafe=0.0)
 g.teile = [komplex_vorn(i) for i in range(1, 9)]
 assert gewendet(o.optimiere(g)) > 0
 ok("W6 komplexes Ende wird nie Abschnittsschnitt nur für Material (Gewicht 500 mm; mit Gewicht 0 schon)")
+
+# ------------------------------------------------------------------ W8
+def komplex_hinten(n):     # 80 kurze Teile, komplexes Ende B, Ende A gerade: zwei Stangen mit je über 40 Teilen
+    return o.Teil(8, 80, "KH", n, 130, True, False, 50, 50, wendbar=True, b_komplex=True)
+
+
+def strafe(g, folgen):
+    return round(sum(o.wende_kosten(g, f)[1] for f in folgen), 3)
+
+
+g8 = o.Gruppe("QR40", "S235", 6000, 10, 100, 2, 5, querschnitt=("Kasten", 40, 40), wenden=True)
+g8.teile = [komplex_hinten(i) for i in range(80)]
+mit = o.optimiere(g8)
+o.pruefe([g8], [mit])
+assert max(len(f) for f in mit) > o.WENDEN_MAX_TEILE, [len(f) for f in mit]
+hinten = sum(1 for f in mit for t, _ in f if t.b_komplex)
+try:        # Vergleich: wie vor Paket 4 (über 40 Teilen kein Einzelvergleich)
+    o.WENDEN_KOMPLEX_IMMER = False
+    o.merker_leeren()
+    o._ANORDNUNG.clear()
+    g8b = replace(g8, teile=[komplex_hinten(i) for i in range(80)])
+    vorher = o.optimiere(g8b)
+    hinten_vorher = sum(1 for f in vorher for t, _ in f if t.b_komplex)
+finally:
+    o.WENDEN_KOMPLEX_IMMER = True
+    o.merker_leeren()
+    o._ANORDNUNG.clear()
+assert len(mit) == len(vorher) and hinten < hinten_vorher and strafe(g8, mit) < strafe(g8b, vorher), \
+    (hinten, hinten_vorher, strafe(g8, mit), strafe(g8b, vorher))
+from rohrlaser import nesting as ne  # noqa: E402
+k = ne.kennzahlen(g8, [(6000, f, "") for f in mit], [], [ne.Laenge(6000, 50.0)])
+assert k["gewendet"] == gewendet(mit) and k["komplex_hinten"] == hinten, (k["gewendet"], k["komplex_hinten"])
+ok(f"W8 über 40 Teile je Stange: komplexes Ende hinten {hinten_vorher} → {hinten} Teile, gleiche Stangenzahl "
+   f"{len(mit)}; Kennzahlen gewendet {k['gewendet']}, komplex hinten {k['komplex_hinten']}")
 
 # ------------------------------------------------------------------ W7
 from rohrlaser import rechnen  # noqa: E402

@@ -657,6 +657,14 @@ def kapitel_ueberblick(i):
            "<i>Ansicht → Seitenleiste</i> (Automatisch, Mit Beschriftung, Nur Symbole) legt die Breite fest; die Wahl "
            "merkt sich das Programm. Ausgeschaltete Bereiche (z. B. Versand, Lager unter <i>Einstellungen → "
            "Funktionen</i>) fehlen auch in der Leiste.")
+    i.text("<b>Symbole:</b> Jede Funktion hat ihr eigenes schlichtes Linien-Symbol, in Menüs, Kontextmenüs (rechte "
+           "Maustaste), Knöpfen, der Seitenleiste, <i>Meine Werkzeugleiste</i> und im Menüband des 3D-Editors; "
+           "dieselbe Funktion sieht überall gleich aus. Beispiele: Dokument mit Plus = neues Angebot, Rohrstück mit "
+           "Plus = neue Position, Dokument mit €-Zeichen = Angebots-PDF, Dokument mit Taschenrechner = Kalkulation "
+           "(PDF), Dokument mit Schraubenschlüssel = Werkstattpapiere, Papierflieger = per E-Mail senden, Waage = "
+           "vergleichen, Lupe mit Haken = prüfen, Datenbank mit Plus = Datensicherung, LKW = Frachtkosten, Paket = "
+           "Versand. Der Text bleibt immer stehen. Ohne Symbol bleiben bewusst Umschalter mit Häkchen (z. B. "
+           "Spaltenauswahl, Ansicht), Filter mit Zähler und Gruppentitel. Die Symbole folgen Hell und Dunkel sofort.")
     i.text("Das Programm öffnet sich maximiert im Reiter <i>Angebote</i>. Die Einstellungen enthalten die Vorgaben "
            "und die übrigen Stammdaten als Seiten in der Navigation links. Zahlen mit Komma eingeben (1385,5). Jede Änderung wird sofort "
            "gespeichert, einen Speichern-Knopf gibt es nicht. Strg+C/Strg+V kopieren und fügen Zellen ein (auch Blöcke "
@@ -1263,7 +1271,9 @@ def kapitel_angebote(i):
         ["Kalkulation", "Stand der Kalkulation (nicht der Vorgang): <i>Nicht optimiert</i> gelb · <i>Optimiert</i> "
                         "grün · <i>Veraltet</i> rot (neu optimieren) · <i>Nachkalkuliert</i> blau. Bis 0.9.568 hieß die "
                         "Spalte <i>Status</i>; ob ein Angebot verschickt ist, steht in der Spalte <i>Vorgang</i>"],
-        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (setzt das Angebots-PDF) · <i>Beauftragt</i> grün "
+        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.713 nicht mehr durch das Angebots-PDF, "
+                    "sondern durch die bestätigte E-Mail, <i>Fertigstellen</i> oder <i>Als verschickt markieren</i>) · "
+                    "<i>Beauftragt</i> grün "
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
                     "„Verschickt (abgelaufen)“ rot"],
         ["Anfrage-Nr.", "Anfrage des Kunden aus dem Angebotskopf (<i>Ihre Anfrage / Zeichen</i>), seit 0.9.273"],
@@ -1304,6 +1314,10 @@ def kapitel_angebote(i):
            "zeigt nur Angebote eines Vorgangs, z. B. <i>Offen (Entwurf, Verschickt)</i>, <i>Verschickt und "
            "abgelaufen</i> oder <i>Wiedervorlage fällig</i> zum Nachfassen ([[nachfassen]]), <i>Nachkalkulation offen</i> zeigt beauftragte Angebote ohne Ist-Werte "
            "([[nachkalkulation]]). Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
+           "<b>Seit 0.9.713 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
+           "Versandverlauf merkt „Angebots-PDF erstellt“. Eine Hinweisleiste bietet <b>Als verschickt markieren</b> "
+           "(Post, ERP, eigene Mail; auch im Menü bzw. in der Befehlssuche); verschickt ist das Angebot außerdem "
+           "nach der bestätigten Angebots-E-Mail und nach <i>Fertigstellen</i>. Ältere Angaben bleiben unverändert. "
            "Gelöschte Angebote enthält die tägliche Sicherung weiter.",
            "<b>Löschschutz</b>: Mit der Einstellung <i>Angebot → Löschschutz: optimierte Angebote nicht löschbar</i> "
            "([[vorgaben]]) lässt sich ein Angebot, das einmal optimiert wurde, nicht mehr löschen. <i>immer</i> "
@@ -2512,7 +2526,7 @@ def kapitel_angebot(i):
            "Arbeitsplatz); Doppelklick auf die Trennlinie passt sie einmal an, Rechtsklick auf den Spaltenkopf → "
            "<b>Spaltenbreiten zurücksetzen</b> vergisst die gemerkten Breiten der Tabelle. Ab 500 Zeilen bleiben "
            "die Zeilen einzeilig. Die Hauptknöpfe tragen ein schlichtes Symbol vor dem Text (z. B. Blitz für "
-           "Optimieren, Würfel für STEP).")
+           "Optimieren, Würfel mit Pfeil für STEP importieren; [[ueberblick]]).")
     i.abschnitt("Neue Position: erst der Typ", marke="neue_position")
     i.text("<b>Neue Position</b> (Strg+N) fragt zuerst: <i>Welche Art von Position?</i>", kurz=True)
     i.tabelle(["Typ", "öffnet"], [
@@ -3744,7 +3758,12 @@ def kapitel_angebot(i):
             "<b>Nicht gewendet</b> werden Positionen mit <i>Wenden erlaubt = nein</i>, das gewendete Duplikat, Teile "
             "mit gleichen Enden und Teile, deren Endkonturen als Verlauf verschachtelt werden. Die Stückzahl bleibt; "
             "anders als beim Duplikat geht das auch bei Einzelteilen und Teilen aus Sätzen.",
-            "Mit dem Schalter aus rechnet die Optimierung genau wie bisher.")
+            "Mit dem Schalter aus rechnet die Optimierung genau wie bisher.",
+            "<b>Viele kurze Teile</b> (über 40 Teile auf einer Stange): Den Einzelvergleich je Teil (lohnt Wenden "
+            "für dieses eine Teil?) gibt es dort seit 0.9.711 für die Teile, deren komplexes Ende hinten liegt; "
+            "für alle anderen nur die vier Grundvarianten (wie aus der STEP, komplexe Enden nach vorn, gerade "
+            "Enden paarweise, beides). Der Nesting-Arbeitsplatz zeigt je Strategie die Spalten <i>Gewendet</i> "
+            "und <i>Komplexes Ende hinten</i>.")
     i.abschnitt("Ovale Profile: Flachoval, Halbflachoval, Elliptisch", marke="ovalprofile")
     i.text("Drei weitere Profilformen in den Stammdaten Profile, Maße wie beim Rechteckrohr: A = Breite (lange "
            "Achse, waagrecht), B = Höhe, Wandstärke. Profil-ID <i>FO 60x30x2</i> (Flachoval: gerade Seiten oben und "
@@ -4426,7 +4445,9 @@ def abschnitte_profirst_angebot(i):
            "<i>Artikelwechsel</i> (wie oft sich das Teil in der Schnittfolge ändert), <i>Zwischenlager</i> (höchste "
            "Zahl geschnittener Teile, die auf einen fertigen Satz warten), <i>Maschinenzeit planabh.</i> "
            "(Stangenwechsel + Trennschnitte mit Vorschub und Einstechzeit der Schneiddaten, eine Schätzung nur für "
-           "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €.")
+           "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €. Seit 0.9.711 "
+           "zusätzlich <i>Gewendet</i> (Teile mit Ende B vorn, also umlegen) und <i>Komplexes Ende hinten</i> "
+           "(Teile, deren Sattel- oder 3D-Ende als Abschnittsschnitt geschnitten wird).")
     i.text("<b>Rechenzeit</b> (seit 0.9.655): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
            "einem Profil) brauchten im Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster-"
            "Rechnung der Zuschnitt-Variante aus 12-m-Stangen. Diese Rechnung läuft jetzt mit festen Zahlentypen "
@@ -6145,7 +6166,9 @@ def kapitel_step(i):
            "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
            "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
            "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
-           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde.")
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.710 begrenzt "
+           "diese Prüfung eine feste Zahl Rechenschritte statt 2 Sekunden: ob sie vollständig läuft, ist auf jedem "
+           "PC gleich (alle Prüfdateien laufen vollständig).")
     i.text("<b>Herkunft</b> (ab 0.9.635): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
            "welchem Leser und welcher Heilung gelesen wurde, die Genauigkeit laut Datei und die Toleranz danach, die "
            "Lesevorgaben (Höchstwert 1 mm im Modus <i>Preferred</i>: OpenCascade darf ihn überschreiten, damit die "
@@ -6943,12 +6966,21 @@ def kapitel_optimieren(i):
          "[% Betreuung]</b>", "je Maschine (Dialog oder Tabelle)"],
         ["<b>Stundensatz-Ermittlung: Strompreis [€/kWh]</b>, <b>Stundensatz-Ermittlung: Raumkosten [€/m² im "
          "Monat]</b>, <b>Stundensatz-Ermittlung: Zinssatz [%]</b>, <b>Stundensatz-Ermittlung: Bedienerlohn [€/h]</b>, "
-         "<b>Stundensatz-Ermittlung: Gemeinkosten [%]</b>, <b>Stundensatz-Ermittlung: Arbeitstage je Jahr</b>, "
+         "<b>Stundensatz-Ermittlung: Helferlohn [€/h]</b>, <b>Stundensatz-Ermittlung: Gemeinkosten [%]</b>, <b>Stundensatz-Ermittlung: Arbeitstage je Jahr</b>, "
          "<b>Stundensatz-Ermittlung: Auslastung [%]</b>", "Einstellungen, Seite Kosten und Stundensatz (für alle Maschinen)"]],
         [130, 55])
     i.text("<i>Übernehmen</i> stellt die Maschine auf ermittelt und trägt den Satz ein. Neue Angebote speichern den "
            "Satz beim Anlegen; spätere Änderungen gelten nur für neue Angebote. Bisherige Maschinen bleiben von "
            "Hand, ihre Preise ändern sich nicht.")
+    i.genauer("Besetzung der Maschine: Bediener und Helfer")
+    i.text("Jede Maschine rechnet mit <b>1 Bediener</b> und <b>0 Helfern</b> (Felder <i>Besetzung: Bediener</i> und "
+           "<i>Besetzung: Helfer</i> im Maschinen-Editor, Gruppe Stundensatz; leer = Standard). Beim ermittelten "
+           "Satz zählt jede Person mit Lohn × Betreuung: Bediener mit dem Bedienerlohn, Helfer mit "
+           "<b>Stundensatz-Ermittlung: Helferlohn [€/h]</b> (Vorgabe 32 €/h). Beispiel: 114,11 €/h mit 1 Bediener "
+           "(davon 47,50 €/h Personal), mit 1 Helfer bei 100 % Betreuung 154,11 €/h. Beim Satz von Hand sagt "
+           "<i>Stundensatz von Hand: davon Bediener und Helfer [€/h]</i>, wie viel des Satzes Personal ist (leer = "
+           "unbekannt). Neue Angebote speichern Besetzung und Personalanteil mit dem Satz; der Preis ändert sich "
+           "dadurch nicht.")
     i.genauer("Preis-Plausibilität im Angebots-Check")
     i.text("Der Angebots-Check ([[angebots_check]]) prüft die Preise auf Tippfehler: ein Stückpreis unter den "
            "Materialkosten ist eine WARNUNG; ein Preis je kg, der mehr als 3-mal höher oder niedriger ist als bei "
@@ -6987,6 +7019,23 @@ def kapitel_optimieren(i):
             "„davon Rüsten“, weil sie schon in der Zeit enthalten ist. Darunter Arbeitszeit gesamt, Durchlaufzeit, "
             "Ø Arbeitszeit je Teil und Kosten ohne Zeit. Das Kalkulations-PDF enthält die Tabelle der "
             "Arbeitsschritte nach Maschine und Personal geordnet und dieselben Summen.",
+            "<b>Personen und Helfer</b> je Arbeitsschritt (Stammdaten Arbeitsschritte: <i>Personen</i>, leer = 1, "
+            "<i>Helfer</i>, leer = 0, <i>Stundensatz Helfer</i>, leer = Satz des Schritts): die Zeit bleibt die "
+            "verstrichene Zeit, die Kosten zählen jede Person mit ihrem Satz. Beispiel: 10 min Prüfen mit Bediener "
+            "(38 €/h) und Helfer (32 €/h) = 20 Personenminuten, 10 min Durchlaufzeit, 11,67 € (statt doppelter "
+            "Zeit mit 12,67 € und 20 min). Die Berechnung zeigt dann „× (1 × 38,00 + 1 Helfer × 32,00) €/h“, die "
+            "Summen zusätzlich die Personenzeit und davon Helfer. In der Spalte <i>Art</i> steht dann z. B. "
+            "„Personal, 2 Personen + 1 Helfer“.",
+            "<b>Mannlos, Besetzung, Materialvorbereitung</b> (seit 0.9.715): Rechnet das Angebot mannlose Laufzeit, "
+            "zeigen die Summen rechts und das Kalkulations-PDF „davon mannlos“ mit Satz und der Laserzeit, die beim "
+            "Bediener bleibt. Die Kennzahlen im Kalkulations-PDF nennen zusätzlich die <i>Besetzung der Maschine</i> "
+            "(nur wenn sie von 1 Bediener abweicht oder eine Betriebsart gesetzt ist), die <i>Mannlose Laufzeit</i>, "
+            "die <i>Personenzeit (alle Personen)</i> und die <i>Materialvorbereitung</i>. Ohne diese Angaben sehen "
+            "Seite und PDF aus wie bisher; das Angebots-PDF für den Kunden ändert sich nicht.",
+            "Der Angebots-Check gibt einen HINWEIS, wenn Bedienerkosten doppelt zählen könnten: der Maschinensatz "
+            "enthält schon den Bediener für die ganze Laufzeit und weitere Personalschritte laufen parallel zur "
+            "Maschine, oder <i>Materialbereitstellung</i> je Stange steht neben dem Stangenwechsel (beide enthalten "
+            "das Auflegen der Stange). Kein Preis wird geändert.",
             "Die Zeiten sind Vorgabewerte aus Schneiddaten, Maschinen und Arbeitsschritten, keine gemessenen "
             "Zeiten. Ist-Zeiten gehören in die Nachkalkulation ([[nachkalkulation]]).")
     i.abschnitt("Bearbeitungsliste: Zeit und Kosten je Bearbeitung", marke="bearbeitungsliste")
@@ -11527,6 +11576,8 @@ def kapitel_baugruppen(i):
            "Verputzen) und aus den Lagen, in denen jede Naht von oben oder seitlich erreichbar ist, die "
            "<b>Wendevorgänge je Baugruppe</b> (kleinste Zahl Lagen − 1; das Feld neben den Arbeitsgängen wird gelb, "
            "der Tooltip nennt die Lagen).", kurz=True)
+    i.text("Seit 0.9.710 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
+           "dieselbe STEP ergibt auf jedem PC dieselbe Zugänglichkeit. Die größte Prüfdatei braucht rund 5.600.")
     i.tabelle(["Ergebnis", "Bedeutung"], [
         ["gut", "an jedem Punkt der Naht genug freie Richtungen für den Brennerwinkel"],
         ["eingeschränkt", "überall erreichbar, aber eng (wenige freie Richtungen, z. B. Blech auf dem Eckradius)"],
@@ -11686,16 +11737,34 @@ def kapitel_ausgabe(i, seiten, ablage):
            "10 Tagen mit 2 % Skonto oder innerhalb 30 Tagen netto.“), ggf. „Mindestauftragswert 200,00 € netto.“ "
            "([[mindestpreis]]) und Bedingungen, jede Angabe in einer eigenen Zeile. Stückpreise sind kaufmännisch "
            "auf den Cent gerundet (2,675 € → 2,68 €); der Gesamtpreis jeder Zeile ist Stückpreis × Menge, die Summe "
-           "genau die Summe der Zeilen.",
+           "genau die Summe der Zeilen. Seit 0.9.713: nur die Summe bleibt mit Überschrift und erster Zeile der "
+           "Konditionen zusammen (keine halb leere erste Seite mehr), Folgeseiten tragen oben <i>Angebot … · "
+           "Fortsetzung</i>, bei manueller Fracht in den Stückpreisen steht „Die Frachtkosten sind in den Preisen "
+           "enthalten.“; im englischen Angebot bleiben Bezeichnungen des Kunden unübersetzt, eingestellte Sätze "
+           "werden ganz oder gar nicht übersetzt.",
+           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.713): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
+           "und Kundenteil der Angebotsakte werden nach dem Schreiben gelesen. Stehen dort interne Begriffe "
+           "(deutsch oder englisch, z. B. Selbstkosten, Stundensatz, Marge, Lieferant, cost price, supplier) oder "
+           "Beträge, die genau den Selbst-, Herstell- oder Einkaufskosten der Kalkulation entsprechen, zeigt das "
+           "Programm die Fundstellen mit Seite und Umfeld. Gespeichert wird dann nur mit einer kurzen Begründung "
+           "(steht im Versandverlauf); automatische Akten werden nie abgelegt. Begriffe, die Sie selbst in "
+           "Bezeichnungen, Positionstexte oder Bedingungen geschrieben haben, gelten als gewollt.",
            "<b>Werkstattpapiere (PDF)</b>: Materialliste und je Stangenmuster der Schnittplan mit Kästchen zum "
            "Abhaken, danach das Stangenbild.",
-           "<b>Kalkulation (PDF)</b>: Kopf mit Datum, Kunden-Nr., Maschine und Stundensatz (von Hand oder "
-           "ermittelt); rot darunter die Warnungen der Preis-Gegenprobe, wenn es welche gibt. Kacheln Verkaufspreis, "
-           "Selbstkosten, Herstellkosten, Gewinn (€ und %), Material, Maschinenzeit, Stangen/Teile; darunter die "
+           "<b>Kalkulation (PDF)</b>: jede Seite oben und im Fuß als <b>INTERN · NICHT AN KUNDEN</b> gekennzeichnet "
+           "(auch in den Dateieigenschaften). Kopf mit Datum, Kunden-Nr., Maschine und Stundensatz (von Hand oder "
+           "ermittelt), darunter der <b>Kalkulationsstand</b> (Schnittplan aktuell/veraltet, Preise festgeschrieben "
+           "am …, Stundensätze festgeschrieben, Vorgang, Fassung) und eine Tabelle der <b>Hinweise</b> nach "
+           "Dringlichkeit (Fehler, Warnung, Hinweis) mit Position und nächstem Schritt – aus Preis-Gegenprobe und "
+           "Angebots-Check. Kacheln Verkaufspreis, "
+           "Selbstkosten, Herstellkosten, Gewinn (€ und %), Material, Maschinenzeit; darunter die "
            "Kostenarten mit Anteil am Verkaufspreis (Gewinn mit der greifenden Gewinnstufe, Schneidgas in m³, Fracht "
-           "mit Art und Umlage) und daneben die <b>Kennzahlen</b> (Stundensatz, Zeitbasis, Gewinn, Materialgewicht, "
-           "Preis je kg, Ertrag je Maschinenstunde, Fracht, Abruf). Danach – nur wenn vorhanden – der Rechenweg des "
-           "ermittelten Stundensatzes und der Abschnitt Abruf-/Rahmenangebot, der Materialeinsatz je Abmessung mit "
+           "mit Art und Umlage) und daneben die <b>Kennzahlen</b> (Zeitbasis, Materialgewicht, "
+           "Preis je kg, Ertrag je Maschinenstunde, Positionen/Stangen/Teile, Abruf) ohne Wiederholungen. Danach – nur "
+           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.713 mit dem Stand des Angebots "
+           "festgeschrieben; bei älteren Angeboten ausdrücklich als „heutige Maschinendaten – Vergleich, nicht "
+           "Grundlage dieses Angebots“) und der Abschnitt Abruf-/Rahmenangebot. Auf einer neuen Seite folgt der "
+           "<b>Anhang: Einzelnachweise</b> mit dem Materialeinsatz je Abmessung mit "
            "Querschnitt ([[material_fenster]]), Zeiten je Arbeitsschritt (Schritte ohne Zeit grau unter einem "
            "Strich), die Position in zwei Tabellen <i>Kosten je Teil</i> und <i>Preisaufbau</i> (mit Bezeichnung, "
            "Musterteile gekennzeichnet), die Zukaufteile einzeln, je Schweißbaugruppe ihre Zeiten, die Staffelpreise "
@@ -11749,7 +11818,13 @@ def kapitel_ausgabe(i, seiten, ablage):
             "je Position das 3D-Bild aus der 3D-Ansicht ([[step_3d_ansicht]]), Profil, Länge, Werkstoff, Oberfläche "
             "und Bearbeitungen (die 3D-Bilder zeichnet das Programm seit 0.9.652 nur einmal je geöffnetem Angebot und "
             "neu, sobald sich das Teil ändert; das Fenster öffnet ab dem zweiten Mal deutlich schneller). Beide Seiten enthalten keine internen Werte; ein Schutztest prüft jedes Kunden-PDF "
-            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn.",
+            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.713 dieselbe "
+            "Prüfung wie beim Angebots-PDF, deutsch und englisch, mit Betragsabgleich; von Hand nur mit Begründung "
+            "speicherbar, [[ausgabe]]). Seit 0.9.713 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
+            "Position fett, Versand mit derselben Aussage wie die Konditionen, AGB-Hinweis nicht doppelt, Längen "
+            "gerundet wie im Angebotstext; die Technikseite zeigt nur Positionen, die der Kunde im Angebot sieht "
+            "(keine Einzelteile einer Schweißbaugruppe, kein „Zukaufteil“, ohne 3D-Daten keine Platzhalterfläche), "
+            "und der Firmenfuß wird nicht mehr abgeschnitten.",
             "<b>Seite 3 Schnittschema</b> aus der echten Optimierung ([[optimieren]]): je Stangenmuster die Stange "
             "maßstäblich mit Teilen, Schnittfolge, Greiferrest und Rest, dazu Anzahl Stangen und Ausnutzung. Der "
             "Verschnitt wird nur gemeldet (kein Restelager), der Restwert ist nur eine Information.",
@@ -12277,6 +12352,28 @@ def kapitel_ausgabe(i, seiten, ablage):
            "<i>Mannlos: Stundensatz [€/h]</i>. Läuft ein Los länger als die Grenze, wird die Zeit darüber mit dem "
            "kleineren Satz gerechnet; der Unterschied steht als Kostenart <i>Mannlose Laufzeit</i> (negativ) im "
            "Preisaufbau.", kurz=True)
+    i.genauer("Betriebsart und mannloser Betrieb mit Freigabe")
+    i.text("<i>Mannlos: Betriebsart (leer = wie bisher)</i> je Maschine (Maschinen-Editor, Gruppe Stundensatz): leer "
+           "rechnet die mannlose Laufzeit wie oben. <b>Bediener erforderlich</b>: nie mannlos. <b>mannlos "
+           "freigegeben</b>: nur für Maschinen, deren unbeaufsichtigten Lauf der Betrieb bestätigt hat (Hersteller, "
+           "Schutzeinrichtungen, Risikobeurteilung; Eintrag in <i>Mannlos: Freigabe (wer, Datum, Bedingungen)</i>). "
+           "Das Programm behauptet keine technische Zulässigkeit und steuert keine Maschine.")
+    i.liste("Mannlos laufen nur Schneiden, Einstechen, Ecken und Verfahren; Nebenzeit (Ausschieben, Entladen, "
+            "Entnahme, Messen), Rüsten und Stangenwechsel bleiben beim Bediener. Teile mit Schneidzeit von Hand "
+            "gelten ganz als gebunden.",
+            "<i>Mannlos: ab Laufzeit je Los [h]</i> ist hier die gebundene Anlaufzeit je Lauf (Einrichten, erste "
+            "Teile prüfen); leer = nichts mannlos, 0 ist erlaubt. <i>Mannlos: höchstens unbeaufsichtigt je Lauf "
+            "[h]</i> begrenzt die mannlose Zeit (z. B. Füllung des Laders).",
+            "<i>Mannlos: Stundensatz</i> leer = Maschinensatz ohne Personalanteil (ermittelter Satz: Lohn × Betreuung "
+            "× Personen mit Gemeinkosten; Satz von Hand: <i>davon Bediener und Helfer</i>). Ist der Personalanteil "
+            "unbekannt, rechnet das Programm wie mit Bediener.",
+            "Beispiel: 60 min Laserzeit, davon 2 min Nebenzeit, 11 min Anlaufzeit, Satz 114,11 €/h mit 47,50 €/h "
+            "Personal: 47 min mannlos mit 66,61 €/h, also 37,21 € weniger Selbstkosten (vor Zuschlag und Gewinn).",
+            "Ohne Eintrag in <i>Mannlos: Freigabe (wer, Datum, Bedingungen)</i> rechnet das Programm auch bei "
+            "„mannlos freigegeben“ wie mit Bediener.",
+            "Neue Angebote speichern Betriebsart und Werte mit dem Stundensatz; spätere Änderungen an der Maschine "
+            "wirken nur auf neue Angebote. Der Preisaufbau zeigt die Kostenart <i>Mannlose Laufzeit</i> mit Stunden "
+            "und Satz.")
     i.abschnitt("Preisuntergrenze und Zielpreis", marke="zielpreis")
     i.text("Jede Kalkulation rechnet zwei Preisuntergrenzen: <b>langfristig</b> = Selbstkosten (darunter verliert "
            "der Betrieb auf Dauer Geld) und <b>kurzfristig</b> = Material, Zukauf und der variable Teil der "
@@ -13098,33 +13195,38 @@ def kapitel_nachkalkulation(i):
             "<i>Online-Preise: veraltet nach</i> (Vorgabe 7 Tage) ist der Stand orange.",
             "Abschalten: Einstellungen → Funktionen → <i>Online-Preise der Lieferanten</i>.")
     i.kapitel("Nachkalkulation", marke="nachkalkulation")
-    i.text("Oben steht eine <b>Kennzahlleiste</b> (seit 0.9.600): Deckungsbeitrag Soll und Ist, Abweichung, "
-           "Einzelkosten Soll und Ist, Herstellkosten laut Kalkulation; darunter der Hinweis als Band. Mit mehreren "
-           "Maschinen steht die Soll-Laserzeit je Maschine unter dem Vergleich.")
+    i.text("Seit Nachkalkulation 2.0 stehen oben der <b>Status</b> und die <b>Kennzahlen</b>, darunter die Bereiche "
+           "als Unterreiter: <i>Übersicht</i>, <i>Material</i>, <i>Fertigung</i>, <i>Zusatzkosten</i> und (nur mit "
+           "Schweißbaugruppen) <i>Schweißbaugruppen</i>. Mit mehreren Maschinen steht die Soll-Laserzeit je Maschine "
+           "unter dem Vergleich.")
     i.bild("nachkalkulation", "Reiter Nachkalkulation nach dem Auftrag", hoehe=95 * mm, legende=[
-        (1, "<b>Stangen Ist</b> je Profil, Werkstoff und Stangenlänge: tatsächlich verbrauchte Stangen. Daneben "
-            "<b>EK-Meterpreis Soll</b> (kalkuliert laut Schnittplan) und <b>EK-Meterpreis Ist</b> [€/m] zum "
-            "Eintragen, z. B. laut Lieferantenrechnung; leer = kalkulierter Meterpreis. Material Ist = Stangen Ist "
-            "× Meterpreis × Stangenlänge."),
-        (2, "<b>Laserzeit Ist</b> [h] (z. B. aus dem Maschinenprotokoll), <b>Rüsten + Stangenwechsel Ist</b> "
-            "[min], beide mit dem Stundensatz der Maschine bewertet; <b>Gewinde und Zusatzarbeiten Ist</b> [€] "
-            "(z. B. Rechnung der Verzinkerei), <b>Zukaufteile Ist (Einkauf + Bezugskosten)</b> [€] (Rechnung "
-            "des Lieferanten, z. B. für Bleche), <b>Sonstige Kosten Ist</b> [€] (z. B. Nacharbeit), <b>Erlös laut "
-            "Rechnung</b> [€] und eine <b>Bemerkung Nachkalkulation</b>. Grau steht im leeren Feld das Soll."),
-        (3, "Vergleich je Kostenart: Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter Einzelkosten, "
-            "Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 die angebotene "
-            "Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne Versand der "
-            "Verkaufspreis der Kalkulation."),
-        (4, "<b>Nachkalkulation (PDF)</b> speichert den Vergleich im Ordner des Angebots: oben Kacheln mit Erlös, "
-            "Einzelkosten Ist, Abweichung und Deckungsbeitrag Ist/Soll, Abweichungen farbig (rot = teurer bzw. "
-            "schlechter als kalkuliert, grün = günstiger bzw. besser). <b>Ist-Werte löschen</b> setzt "
-            "alles zurück. <b>Rest wie geplant</b> setzt alle noch leeren Ist-Werte auf das Soll, so dass nur die "
-            "Abweichungen eingetragen werden müssen.")])
-    i.text("Nach dem Auftrag die tatsächlichen Werte in <b>Ist-Werte nach dem Auftrag</b> eintragen (leer = wie "
-           "kalkuliert). Das Programm vergleicht sie mit der Kalkulation.", kurz=True)
+        (1, "Kopf: <b>Soll aktuell</b>, <b>Soll veraltet</b> (rot, dann erst neu optimieren) oder <b>Noch nicht "
+            "optimiert</b>; daneben, wie viele Kostenarten schon ein Ist haben, und wann zuletzt geändert. Rechts "
+            "<b>Aus Rückmeldungen übernehmen</b> und <b>Rest wie geplant</b>."),
+        (2, "Kennzahlleiste: Deckungsbeitrag Soll und Ist, Abweichung, Einzelkosten Soll und Ist; klein daneben die "
+            "Herstellkosten der Kalkulation (mit Zuschlägen, nur zur Einordnung, nicht mit den Einzelkosten "
+            "vergleichen)."),
+        (3, "Unterreiter: <b>Material</b> = <b>Stangen Ist</b> je Profil, Werkstoff und Stangenlänge, "
+            "<b>EK-Meterpreis Soll</b> und <b>EK-Meterpreis Ist</b> [€/m] (leer = kalkulierter Meterpreis; Material "
+            "Ist = Stangen Ist × Meterpreis × Stangenlänge). <b>Fertigung</b> = <b>Laserzeit Ist</b> [h] und "
+            "<b>Rüsten + Stangenwechsel Ist</b> [min] (mit dem Stundensatz der Maschine bewertet), Scan-Zeit, CSV und "
+            "Laufzeit je Teil. <b>Zusatzkosten</b> = <b>Gewinde und Zusatzarbeiten Ist</b>, <b>Zukaufteile Ist</b>, "
+            "<b>Sonstige Kosten Ist</b>, Fracht, Ausschuss, <b>Erlös laut Rechnung</b> und <b>Bemerkung</b>. Grau "
+            "steht im leeren Feld das Soll."),
+        (4, "Übersicht: Vergleich je Kostenart, Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter "
+            "Einzelkosten, Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 "
+            "die angebotene Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne "
+            "Versand der Verkaufspreis der Kalkulation."),
+        (5, "<b>Weitere Aktionen ▾</b>: <b>Nachkalkulation (PDF)</b> speichert den Vergleich im Ordner des Angebots "
+            "(oben Kacheln mit Erlös, Einzelkosten Ist, Abweichung und Deckungsbeitrag, Abweichungen farbig); "
+            "<b>Auswertung aller Aufträge …</b>; abgesetzt <b>Ist-Werte löschen</b> (setzt alles zurück, mit "
+            "Rückgängig).")])
+    i.text("Nach dem Auftrag die tatsächlichen Werte in den Unterreitern Material, Fertigung und Zusatzkosten "
+           "eintragen (leer = wie kalkuliert). Das Programm vergleicht sie in der Übersicht mit der Kalkulation.",
+           kurz=True)
     i.genauer()
     i.text("Nach dem Auftrag zeigt der Reiter <i>Nachkalkulation</i>, ob die Kalkulation gestimmt hat. Eingetragen "
-           "werden die tatsächlichen Werte im Feld <b>Ist-Werte nach dem Auftrag</b> (leer = wie kalkuliert); das Programm stellt sie den Werten aus Schnittplan und Kalkulation (Soll) "
+           "werden die tatsächlichen Werte in den Unterreitern (leer = wie kalkuliert); das Programm stellt sie den Werten aus Schnittplan und Kalkulation (Soll) "
            "gegenüber. Verglichen werden die <b>Einzelkosten</b> ohne Zuschläge und Gewinn, denn nur sie lassen sich "
            "in der Fertigung messen. Voraussetzung ist ein aktueller Schnittplan (vorher optimieren).")
     i.liste("Jede Eingabe wird sofort gespeichert. Leere Felder zählen wie kalkuliert; die Spalte <i>Ist erfasst</i> "
@@ -13178,7 +13280,7 @@ def kapitel_nachkalkulation(i):
             "der beauftragten Angebote. Reiter <b>Je Fehlerart</b>, <b>Je Kunde</b> und <b>Je Werkstoff</b> zeigen, "
             "wo es sich häuft.")
     i.abschnitt("Schweißbaugruppen nachkalkulieren")
-    i.text("Hat das Angebot Schweißbaugruppen ([[schweissbaugruppe]]), erscheint unter den Ist-Werten die Tabelle "
+    i.text("Hat das Angebot Schweißbaugruppen ([[schweissbaugruppe]]), erscheint der Unterreiter "
            "<b>Schweißbaugruppen (leer = wie kalkuliert)</b>: je Baugruppe Soll und Ist für den ganzen Auftrag.",
            kurz=True)
     i.liste("<b>Schweißen</b> [h]: Schweißzeit aller Nahtgruppen; Ist mit dem Stundensatz des Solls bewertet.",
@@ -13990,6 +14092,12 @@ def kapitel_fertigung(i):
             "außer er ist schon gelaufen. Zurück schreibt die Auslastung Rueckmeldung.csv: Ist-Zeiten, freie "
             "Stunden je Maschine und Woche, frühester Fertig-Tag für 1, 4, 8 und 16 Stunden (abschaltbar unter "
             "Funktionen).",
+            "<b>Mannloser Betrieb</b> (Auslastung 3.18.0, Kalkulation 0.9.715): Rechnet das Angebot mannlose "
+            "Laufzeit, steht in der Auftragsdatei je Position die Spalte <i>Mannlos [min]</i>. Fehlt ein Bediener, "
+            "betreut ein schon eingeteilter Bediener die Maschine mit, wenn die Zeiten mit Bediener beider "
+            "Maschinen zusammen in seine Schicht passen; sonst läuft die Maschine nur mit dem mannlosen Teil der "
+            "offenen Arbeit weiter, und die Glocke nennt den Konflikt. Eine ältere Auslastung meldet die neue "
+            "Spalte nur als unbekannt.",
             "<b>Warnungen, Puffer, Kundenpriorität</b> (ab Version 2.7): Die Glocke oben rechts zählt die "
             "Warnungen (Liefertermin überschritten oder nicht zu halten, Material fehlt kurz vor dem Start, Maschine "
             "steht nach einem Stopp länger als 30 Minuten, Fremdarbeit nicht zurück); Klick zeigt die Liste, eine "
@@ -16564,8 +16672,10 @@ def kapitel_stammdaten(i):
             "Hinweisgrenze. Wer alles unter dem Grenzwert wie früher als Warnung will, trägt bei der Maschine 1,0 "
             "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
-            "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht; Gehrungen rechnen mit dem Ende bei "
-            "x = 0 bzw. x = Länge.",
+            "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
+            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.709), nicht zur "
+            "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
+            "Schnitt.",
             "<b>Teil zu kurz für die Maschine</b>: kürzer als <i>Kürzestes Teil</i> der Maschine (Vorgabe FEHLER).",
             "<b>Bauteilprüfung</b> (seit 0.9.402, alle Vorgabe WARNUNG): <i>Doppelte Kontur</i> (zwei Konturen "
             "deckungsgleich, würde doppelt geschnitten), <i>Konturen überlappen</i> (zwei Schnittkonturen schneiden "
@@ -17138,6 +17248,35 @@ def kapitel_material(i):
            hoehe=70 * mm, kurz=False)
     i.bild("stamm_materialstamm", "Einstellungen, Materialstamm: Abmessung × Werkstoff mit Materialnummer aus dem ERP",
            hoehe=70 * mm, kurz=False)
+    i.abschnitt("Materialvorbereitung: Auspacken, Schutzfolie abziehen", marke="materialvorbereitung")
+    i.text("Seit 0.9.715 kann die Kalkulation das <b>Auspacken und Bereitstellen des Rohmaterials</b> vor dem Laser "
+           "rechnen, z. B. bei Edelstahl K240 die vorhandene Schutzfolie abziehen (das Programm bringt nie eine Folie "
+           "auf) oder bei Aluminium die Papierverpackung entfernen. Grundlage ist die Spalte <b>Verpackung / Schutz "
+           "(leer = unbekannt)</b> im Materialstamm (Schutzfolie, Papier, Karton, ohne, sonstige). Ist sie leer, "
+           "rechnet nichts: das Programm rät keine Verpackung, alte Angebote bleiben unverändert.")
+    i.liste("<b>Tabelle Materialvorbereitung</b> (Einstellungen, Unterreiter <b>Materialvorbereitung</b>, Knopf "
+             "<b>Materialvorbereitung</b> in der Navigation, erweiterte Ansicht): je Zeile ein <b>Arbeitsschritt</b>, "
+             "für welche <b>Kategorie (leer = alle)</b>, <b>Oberfläche (leer = alle)</b> und <b>Verpackung / "
+             "Schutz</b> er gilt, der <b>Stundensatz</b>, die <b>Personen</b>, die Zeit <b>Je Verpackungseinheit</b> "
+             "[min], <b>Je Stange</b> [s] und <b>Je Meter Stange</b> [s], <b>Schätzwert</b>, <b>Aktiv</b> und "
+             "<b>Bemerkung</b>. Die genaueste passende Regel gilt (gefüllte Kategorie und Oberfläche vor leer).",
+             "<b>Zeit</b> = Je Verpackungseinheit × Anzahl Bunde + Je Stange × Stangen + Je Meter × Stangenlänge. Die "
+             "Verpackungseinheit (Stangen je Bund) kommt aus den Material-Lieferanten (bevorzugter Lieferant zuerst), "
+             "sonst gilt ein Bund je Material. Die Zeit hängt an Stangen und Bunden, <b>nie an der Teilezahl</b>.",
+             "<b>Kosten</b> = Zeit × Personen × Stundensatz, verteilt nach Länge auf die Teile des Materials "
+             "(beigestelltes Material bekommt nichts). Der Schritt steht auf der Seite Zeiten als eigene Zeile "
+             "<i>Materialvorbereitung</i>, läuft parallel zum Laser (Durchlaufzeit) und kostet trotzdem voll.",
+             "<b>Ab Werk</b> stehen zwei Schätzwerte: Edelstahl K240 mit Schutzfolie (5 min je Bund + 3 min je Stange) "
+             "und Aluminium in Papier (3 min je Bund + 1,5 min je Stange). Bitte durch eigene Zeiten ersetzen.",
+             "<b>Angebots-Check</b>: Steht zusätzlich ein Arbeitsschritt <i>Materialbereitstellung</i> im Angebot, "
+             "weist der Check darauf hin, das Auspacken nicht doppelt zu rechnen.",
+             "Auf der Seite Zeiten lassen sich Rüstzeit (je Verpackungseinheit) und Zeit je Stange der Zeile für "
+             "dieses Angebot ändern (gelbe Felder); die Tabelle in den Einstellungen bleibt dabei unverändert.",
+             "Ein Angebot rechnet mit den Regeln aus seiner gespeicherten Zeitbasis; spätere Änderungen an der "
+             "Tabelle wirken erst nach <i>Stundensätze aus Einstellungen</i> (Seite Zeiten). Ältere Angebote ohne "
+             "Regeln in der Zeitbasis rechnen wie bisher.")
+    i.bild("stamm_materialvorbereitung", "Einstellungen, Materialvorbereitung: Auspacken und Schutzfolie abziehen je "
+           "Kategorie, Oberfläche und Verpackung", hoehe=55 * mm, kurz=False)
     i.abschnitt("Materialbilanz je Abmessung", marke="material_bilanz")
     i.text("Im Abmessungs-Fenster (Doppelklick im Fenster <i>Material …</i> des Angebots) steht unter der Meter- und "
            "Gewichtsbilanz der <b>theoretische Verbrauch</b> (Teilelängen × Meterpreis) gegen den <b>Einkauf</b> "

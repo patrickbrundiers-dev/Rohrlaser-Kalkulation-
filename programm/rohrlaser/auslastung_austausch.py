@@ -7,7 +7,9 @@ schaltet alles ab). Bis zum Modul (A-2026-005 Paket 5) nur das Dateiformat; dana
 Richtung 1 (hier geschrieben): je Auftrag eine Datei Auftrag-<Nr>-<JJJJMMTT-HHMMSS>.csv, automatisch beim
 Beauftragen, bei jeder Änderung danach (neue Freigabe, nur wenn sich der Inhalt geändert hat) und über den Knopf
 „Übergabe …“ (Nachzügler). Zeilen Position / Zusatzarbeit / Stangen, bei Storno nur eine Zeile Storno.
-Laserzeit [min] + Rüstzeit [min] über alle Positionen = kalkulierte Maschinenzeit (auslastung.maschinenzeit):
+Laserzeit [min] + Rüstzeit [min] über alle Positionen = kalkulierte Maschinenzeit (auslastung.maschinenzeit);
+„Mannlos [min]“ (Paket E, 11.12.2026) = der Teil der Laserzeit, den die Maschine ohne Bediener laufen darf (nur bei
+mannloser Laufzeit in der Kalkulation, sonst leer):
 „Rüsten Maschine“ auf der ersten Position, „Rüsten je Abmessung“ auf der ersten Position jeder Abmessung,
 Stangenwechsel anteilig in der Laserzeit. Positionen ohne Laser (Zukauf, Bleche) fehlen, eine Schweißbaugruppe kommt
 mit Laserzeit 0 und der Zusatzarbeit „Schweißen“.
@@ -32,7 +34,7 @@ SPALTEN = ("Format", "Art", "Auftragsnummer", "Freigabe", "Kundenauftrag", "Kund
            "Liefertermin", "Pos", "Artikel", "Bezeichnung", "Stückzahl", "Profilform", "Maß a [mm]", "Maß b [mm]",
            "Wand [mm]", "Werkstoff", "Teilelänge [mm]", "Material", "Laserzeit [min]", "Rüstzeit [min]", "Arbeit",
            "Anzahl je Teil", "Zeit [min]", "Fremdleistung", "Arbeitstage", "Stangen", "Stangenlänge [mm]",
-           "Nutzlänge [mm]", "Material da ab", "Termin")
+           "Nutzlänge [mm]", "Material da ab", "Termin", "Mannlos [min]")
 POSITION, ZUSATZ, STANGEN, LIEFERUNG, STORNO = "Position", "Zusatzarbeit", "Stangen", "Lieferung", "Storno"
 UNTERORDNER = "Auslastung"
 RUECKMELDUNG = "Rueckmeldung.csv"
@@ -125,6 +127,21 @@ def _material_da(db, angebot_id):
         return {}
 
 
+def _mannlos_min(summen, zeilen):
+    """Paket E (mannloser Betrieb, 11.12.2026): {id(Zeile): mannlose Laserminuten der Position}. Die Preisschicht
+    verteilt den Mannlos-Betrag nach den mannlos fähigen Minuten je Zeile (preisschicht.anwenden Schritt 1), also
+    ergibt Betrag der Zeile ÷ Betrag gesamt × mannlose Stunden genau die Minuten je Position. Leer ohne mannlos."""
+    ges, h = _n(summen.get("mannlos")), _n(summen.get("mannlos_h"))
+    if not ges or h <= 0:
+        return {}
+    out = {}
+    for z in zeilen:
+        w = _n(z.get("mannlos_teil")) * _n(z.get("stueck"))
+        if w:
+            out[id(z)] = w / ges * h * 60
+    return out
+
+
 def inhalt(db, a, aktuell=None):
     """Zeilen (ohne Kopf) eines beauftragten Angebots: [dict(Spalte: Text)]; leer ohne Schnittplan."""
     from . import arbeitsgaenge, auslastung, preis_simulator, rechnen
@@ -161,6 +178,7 @@ def inhalt(db, a, aktuell=None):
         je = zeiten.get("Rüsten je Abmessung", 0.0) / len(erste_abm) if erste_abm else 0.0
         for i in erste_abm.values():
             ruest[i] = ruest.get(i, 0.0) + je
+    mannlos = _mannlos_min(summen, [z for _i, _p, z in teile])
     out = []
     regeln = [r for r in tab.get("arbeitsgang_regeln") or ()]
     for i, p, z in teile:
@@ -181,6 +199,7 @@ def inhalt(db, a, aktuell=None):
                     "Teilelänge [mm]": "" if bg else zahl(p.get("laenge")),
                     "Material": "Kunde" if rechnen.beigestellt(p) else "eigen", "Laserzeit [min]": zahl(lz),
                     "Rüstzeit [min]": zahl(ruest.get(i, 0.0)), "Material da ab": datum(da.get(p.get("profil_id"))),
+                    **({"Mannlos [min]": zahl(mannlos[id(z)])} if mannlos.get(id(z)) else {}),
                     **({MASCHINE_INTERN: mp[i]} if mehrere else {})})
         if bg:
             bz = _n(z.get("bg_zeit_min")) * stueck
