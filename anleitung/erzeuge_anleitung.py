@@ -1255,7 +1255,7 @@ def kapitel_angebote(i):
         ["Kalkulation", "Stand der Kalkulation (nicht der Vorgang): <i>Nicht optimiert</i> gelb · <i>Optimiert</i> "
                         "grün · <i>Veraltet</i> rot (neu optimieren) · <i>Nachkalkuliert</i> blau. Bis 0.9.568 hieß die "
                         "Spalte <i>Status</i>; ob ein Angebot verschickt ist, steht in der Spalte <i>Vorgang</i>"],
-        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.707 nicht mehr durch das Angebots-PDF, "
+        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.708 nicht mehr durch das Angebots-PDF, "
                     "sondern durch die bestätigte E-Mail, <i>Fertigstellen</i> oder <i>Als verschickt markieren</i>) · "
                     "<i>Beauftragt</i> grün "
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
@@ -1298,7 +1298,7 @@ def kapitel_angebote(i):
            "zeigt nur Angebote eines Vorgangs, z. B. <i>Offen (Entwurf, Verschickt)</i>, <i>Verschickt und "
            "abgelaufen</i> oder <i>Wiedervorlage fällig</i> zum Nachfassen ([[nachfassen]]), <i>Nachkalkulation offen</i> zeigt beauftragte Angebote ohne Ist-Werte "
            "([[nachkalkulation]]). Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
-           "<b>Seit 0.9.707 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
+           "<b>Seit 0.9.708 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
            "Versandverlauf merkt „Angebots-PDF erstellt“. Eine Hinweisleiste bietet <b>Als verschickt markieren</b> "
            "(Post, ERP, eigene Mail; auch im Menü bzw. in der Befehlssuche); verschickt ist das Angebot außerdem "
            "nach der bestätigten Angebots-E-Mail und nach <i>Fertigstellen</i>. Ältere Angaben bleiben unverändert. "
@@ -6033,10 +6033,15 @@ def kapitel_step(i):
             "<b>Innenecken ohne Radius</b>: nur, wenn ein kleinster Eckradius eingetragen ist (Vorgabe aus).",
             "<b>Länge</b> über max. Stangenlänge − Endbeschnitt − Greiferrest oder unter <i>Kürzestes Teil</i>, "
             "<b>Hüllkreis</b> außerhalb max./min. Hüllkreis-Ø der Maschine.",
-            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung (bisher "
-            "Bohrungen und Ausschnitte in offenen Profilen wie U, L, T, Flachstahl, Träger) oder mit Schneidbarkeit 4 "
-            "„nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht mehr still als "
-            "fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der Konturen.",
+            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung oder mit "
+            "Schneidbarkeit 4 „nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht "
+            "mehr still als fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der "
+            "Konturen.",
+            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.707): Bohrungen, Senkungen und Ausschnitte "
+            "bekommen für die Prüfung einen Umriss an derselben Stelle der Abwicklung, an der sie der "
+            "Schneidweg-Rechner zeichnet (aus der Lage im Querschnitt bzw. den gemessenen Kanten). Steg und Abstand "
+            "zum Ende werden so auch hier geprüft; „nicht vollständig prüfbar“ bleibt nur für Konturen ohne Lage. "
+            "Die Konturen selbst bleiben unverändert wie in der STEP.",
             "Die Grenzwerte stehen je Maschine unter Stammdaten → Maschinen, Gruppe <b>Fertigbarkeit beim Import</b>: "
             "leer = Vorgabe, 0 = Prüfung aus.",
             "In der <b>Importanalyse</b> zeigt die Spalte <b>Fertigbar</b> „ja“ oder „prüfen (Anzahl)“, die Merkmale "
@@ -11651,12 +11656,12 @@ def kapitel_ausgabe(i, seiten, ablage):
            "10 Tagen mit 2 % Skonto oder innerhalb 30 Tagen netto.“), ggf. „Mindestauftragswert 200,00 € netto.“ "
            "([[mindestpreis]]) und Bedingungen, jede Angabe in einer eigenen Zeile. Stückpreise sind kaufmännisch "
            "auf den Cent gerundet (2,675 € → 2,68 €); der Gesamtpreis jeder Zeile ist Stückpreis × Menge, die Summe "
-           "genau die Summe der Zeilen. Seit 0.9.707: nur die Summe bleibt mit Überschrift und erster Zeile der "
+           "genau die Summe der Zeilen. Seit 0.9.708: nur die Summe bleibt mit Überschrift und erster Zeile der "
            "Konditionen zusammen (keine halb leere erste Seite mehr), Folgeseiten tragen oben <i>Angebot … · "
            "Fortsetzung</i>, bei manueller Fracht in den Stückpreisen steht „Die Frachtkosten sind in den Preisen "
            "enthalten.“; im englischen Angebot bleiben Bezeichnungen des Kunden unübersetzt, eingestellte Sätze "
            "werden ganz oder gar nicht übersetzt.",
-           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.707): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
+           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.708): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
            "und Kundenteil der Angebotsakte werden nach dem Schreiben gelesen. Stehen dort interne Begriffe "
            "(deutsch oder englisch, z. B. Selbstkosten, Stundensatz, Marge, Lieferant, cost price, supplier) oder "
            "Beträge, die genau den Selbst-, Herstell- oder Einkaufskosten der Kalkulation entsprechen, zeigt das "
@@ -11675,7 +11680,7 @@ def kapitel_ausgabe(i, seiten, ablage):
            "Kostenarten mit Anteil am Verkaufspreis (Gewinn mit der greifenden Gewinnstufe, Schneidgas in m³, Fracht "
            "mit Art und Umlage) und daneben die <b>Kennzahlen</b> (Zeitbasis, Materialgewicht, "
            "Preis je kg, Ertrag je Maschinenstunde, Positionen/Stangen/Teile, Abruf) ohne Wiederholungen. Danach – nur "
-           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.707 mit dem Stand des Angebots "
+           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.708 mit dem Stand des Angebots "
            "festgeschrieben; bei älteren Angeboten ausdrücklich als „heutige Maschinendaten – Vergleich, nicht "
            "Grundlage dieses Angebots“) und der Abschnitt Abruf-/Rahmenangebot. Auf einer neuen Seite folgt der "
            "<b>Anhang: Einzelnachweise</b> mit dem Materialeinsatz je Abmessung mit "
@@ -11732,9 +11737,9 @@ def kapitel_ausgabe(i, seiten, ablage):
             "je Position das 3D-Bild aus der 3D-Ansicht ([[step_3d_ansicht]]), Profil, Länge, Werkstoff, Oberfläche "
             "und Bearbeitungen (die 3D-Bilder zeichnet das Programm seit 0.9.652 nur einmal je geöffnetem Angebot und "
             "neu, sobald sich das Teil ändert; das Fenster öffnet ab dem zweiten Mal deutlich schneller). Beide Seiten enthalten keine internen Werte; ein Schutztest prüft jedes Kunden-PDF "
-            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.707 dieselbe "
+            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.708 dieselbe "
             "Prüfung wie beim Angebots-PDF, deutsch und englisch, mit Betragsabgleich; von Hand nur mit Begründung "
-            "speicherbar, [[ausgabe]]). Seit 0.9.707 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
+            "speicherbar, [[ausgabe]]). Seit 0.9.708 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
             "Position fett, Versand mit derselben Aussage wie die Konditionen, AGB-Hinweis nicht doppelt, Längen "
             "gerundet wie im Angebotstext; die Technikseite zeigt nur Positionen, die der Kunde im Angebot sieht "
             "(keine Einzelteile einer Schweißbaugruppe, kein „Zukaufteil“, ohne 3D-Daten keine Platzhalterfläche), "
