@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.709", "<b>Fertigungsprüfung: Abstand zum schrägen Ende genau</b> (Algorithmus 2.0, Paket 2): „Kontur zu "
+                "nah am Rand“ maß bei Gehrung, Sattel, Gegenrohr und Endkontur den Abstand zur Spitze des Endes. Eine "
+                "Bohrung auf der kurzen Seite einer 45°-Gehrung, die 2 mm neben dem Schnitt liegt oder sogar im "
+                "Abfall, blieb so unbemerkt. Jetzt zählt die echte Schnittlinie an der Stelle der Kontur; gerade "
+                "Enden wie bisher [[pruefregeln]]",
+     "Fertigungsprüfung: Abstand zum schrägen Ende an der echten Schnittlinie"],
     ["0.9.708", "<b>Rahmengenerator einfach bedienen, eigene Vorlagen, löst Rahmen-Assistent und Rohrzug ab</b> "
                 "(Rahmengenerator 2.0): Ohne Koordinaten bauen: <i>Rohr anhängen …</i> setzt das nächste Rohr an die "
                 "gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, auch schräg) und Länge "

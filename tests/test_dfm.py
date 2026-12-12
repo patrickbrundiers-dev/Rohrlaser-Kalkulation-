@@ -117,7 +117,19 @@ assert regeln_von(bl([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=50, y=-10)])) == [d
 poly = dict(form=blech.POLYGON, punkte="100,100; 300,100; 300,200; 100,200")
 assert regeln_von(bl([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=150, y=106)], **poly)) == [dfm.RAND]
 assert bl([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=150, y=150)], **poly) == []
-ok("P3 Kontur zu nah am Rand: Enden des Rohrs (Schlitz offen), Blechkante und Polygon")
+# Algorithmus 2.0 P2b: Abstand zur echten Schnittlinie des Endes (Gehrung 45° an A: unten läuft der Schnitt bis
+# x = 40), nicht zur Spitze bei x = 0
+def gehrung(konturen):
+    p = dict(laenge=500, technik=json.dumps(dict(quelle=sw.QUELLE, a=dict(winkel=45), konturen=konturen)))
+    return dfm.rohr(p, QR, None, NEU_AUS)
+
+
+b = gehrung([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=47, seite="unten")])
+assert regeln_von(b) == [dfm.RAND] and "kleinster Abstand 2 mm" in b[0].text, b
+assert gehrung([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=60, seite="unten")]) == []
+assert gehrung([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=30, seite="oben")]) == []       # oben die Spitze: weit weg
+assert regeln_von(gehrung([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=30, seite="unten")])) == [dfm.RAND]  # im Abfall
+ok("P3 Kontur zu nah am Rand: Enden des Rohrs (Schlitz offen), Blechkante und Polygon; Gehrung mit Schnittlinie")
 
 # ------------------------------------------------------------------ P4 Teil zu kurz
 b = rohr([], laenge=40, maschine=dict(min_teil=50))
