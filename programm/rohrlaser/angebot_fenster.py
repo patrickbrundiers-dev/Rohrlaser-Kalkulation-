@@ -4513,28 +4513,30 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     )
 
     def _ausgaben_gruppieren(self, menue):
-        oben = [a for a in menue.actions()]
-        nach_text = {a.text().replace("&", ""): a for a in oben if a.text()}
-        erstes = next((a for a in oben if a.text() and a is not self.check_aktion), None)
+        nach_text = {a.text().replace("&", ""): a for a in menue.actions() if a.text()}
         self.ausgaben_gruppen = {}
+        gruppen = []
         for titel, texte in self.AUSGABEN_GRUPPEN:
             sub = QMenu(titel, menue)
             sub.setToolTipsVisible(True)
             for t in texte:
                 a = nach_text.pop(erp_t(t) if "PPEASE" in t else t, None)
-                if a is None:
-                    continue
-                menue.removeAction(a)
-                sub.addAction(a)
+                if a is not None:
+                    menue.removeAction(a)
+                    sub.addAction(a)
             if sub.actions():
-                menue.insertMenu(erstes, sub)
                 self.ausgaben_gruppen[titel] = sub
-        for a in menue.actions():           # leere Trenner, die nach dem Umräumen übrig sind
-            if a.isSeparator():
+                gruppen.append(sub)
+        rest = [a for a in menue.actions() if a is not self.check_aktion and not a.isSeparator()]
+        for a in menue.actions():
+            if a is not self.check_aktion:
                 menue.removeAction(a)
-        nach = next((a for a in menue.actions() if a.text() in ("Ordner öffnen", "Schweißnaht …")), None)
-        if nach is not None:
-            menue.insertSeparator(nach)
+        for sub in gruppen:                 # Reihenfolge: Angebots-Check, Gruppen, Trennstrich, Ordner/Austausch
+            menue.addMenu(sub)
+        if rest:
+            menue.addSeparator()
+            for a in rest:
+                menue.addAction(a)
 
         def leere_ausblenden():
             for sub in self.ausgaben_gruppen.values():
