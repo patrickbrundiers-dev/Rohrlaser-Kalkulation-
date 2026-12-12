@@ -59,6 +59,7 @@ from .geometrie import wenden_erlaubt
 from . import funktionen, geometrie, muster_haken, stangen_abwicklung, tempo, vollmaterial
 from .step_ablage import AblageFeld
 from .fenster import FARBE_BERECHNET, FARBE_EINGABE, FARBE_STATUS, Auswahl, Sortierung
+from . import spaltenbreite
 from .spaltenbreite import AutoGroesse
 from . import position_kopie, positionsmenue, satzgruppen, umwandeln, unterzeilen
 from .unterzeilen import Unterzeilen, UnterzeilenDelegat, UnterzeilenMixin
@@ -86,7 +87,9 @@ def _farbe_status(text):
     return FARBE_STATUS.get(str(text).split(":")[0])
 
 
-def _tabelle(modell, sortieren=True):
+def _tabelle(modell, sortieren=True, name=None):
+    """Tabelle mit AutoGroesse. name: fester Name fürs Merken der Spaltenansicht je Arbeitsplatz (sonst
+    Modellklasse + Titel der 1. Spalte, den sich mehrere Tabellen teilen können); Spaltenkennung aus modell.kennung."""
     v = QTableView()
     if sortieren and not isinstance(modell, Sortierung):
         proxy = Sortierung(v)
@@ -101,6 +104,14 @@ def _tabelle(modell, sortieren=True):
     kopf.setMinimumHeight(48)
     v.verticalHeader().setDefaultSectionSize(22)
     AutoGroesse(v)                  # Breite und Höhe passend zum Inhalt (spaltenbreite.py)
+    if name:
+        quelle = modell.sourceModel() if hasattr(modell, "sourceModel") else modell
+        if hasattr(quelle, "kennung"):
+            v.spalten_kennung = quelle.kennung
+        v.benutzer_an_merken = True     # leere/gleiche Spalten blendet das Programm nur vorübergehend aus
+        alt = spaltenbreite.tabellen_schluessel(v)
+        v.setObjectName(name)
+        spaltenbreite.schluessel_umziehen(alt, name, behalten=True)    # alter Schlüssel ggf. von mehreren genutzt
     return v
 
 
@@ -145,6 +156,18 @@ class Liste(QAbstractTableModel):
         self.beginResetModel()
         self.zeilen = list(zeilen)
         self.endResetModel()
+
+    def kennung(self, c):
+        """Feste Kennung der Spalte c fürs Merken der Spaltenansicht (C-2026-011): Schlüssel, bei berechneten Spalten
+        die Kennung der Funktion (angebot_spalten._k); sonst None (dann gilt der Titel). Doppelte Schlüssel: #2, #3."""
+        if not 0 <= c < len(self.spalten):
+            return None
+        q = self.spalten[c][1]
+        k = q if isinstance(q, str) else getattr(q, "kennung", None)
+        if not k:
+            return None
+        n = sum(1 for sp in self.spalten[:c] if (sp[1] if isinstance(sp[1], str) else getattr(sp[1], "kennung", None)) == k)
+        return f"{k}#{n + 1}" if n else k
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.zeilen)
@@ -1405,6 +1428,7 @@ def status_ziel(status):
 
 
 SPALTEN_EINSTELLUNG = "ansicht_positionsspalten"     # gemerkte Wahl {Spalte: True/False}; fehlt = automatisch
+POS_TABELLE = "angebot_positionen"     # Name der Positionsliste fürs Merken von Breiten/Reihenfolge (spaltenbreite)
 # Spalten-Ansichten der Positionsliste (Optimierungsplan 04.11.2026, B3): feste Auswahl je Arbeitsschritt statt
 # vieler Einzelhäkchen. „Alle“ = bisherige Automatik (Standardspalten + optionale mit Werten). Eigene Wahl unter
 # „Weitere Spalten“ und die Häkchen STEP-Werte / Berechnete Werte gelten in jeder Ansicht zusätzlich.
@@ -2947,7 +2971,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.pos_modell = PositionenModell(self)
         self.pos_modell.geaendert.connect(self.neu_laden)
         self.pos_ansicht = _tabelle(self.pos_modell, sortieren=False)
-        self.pos_ansicht.auto_groesse.ohne_spaltenwahl()     # eigene Spaltenwahl „Weitere Spalten“
+        self._spalten_einrichten()
         self.pos_modell.modelReset.connect(lambda: hasattr(self, "pos_info") and self._pos_info_zeigen())
         self.pos_ansicht.setItemDelegate(_AuswahlUnter(self.pos_modell, self.pos_ansicht))
         # ✓/✗ in der Zelle: Vorschläge dieser Position übernehmen bzw. ablehnen (Patrick 04.11.2026)
@@ -3001,6 +3025,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("Zukaufteile bearbeiten …", lambda: self.zukaufteile(), ""),
                 ("Satz in 3D …", lambda: self.satz_3d(), ""),
                 ("Satz per Text ändern …", lambda: self.bauteil_aus_text(satz=self._satz_der_zeile()), ""),
+                ("Konstruktion bearbeiten …", lambda: self.konstruktion_generator(satz=self._satz_der_zeile()), ""),
                 ("Satz bearbeiten (Anzahl Sätze) …", lambda: self.satz_bearbeiten(), ""),
                 ("Zusatzarbeit für ganzen Satz …", lambda: self.zusatz_satz(), ""),
                 # Einzelteile ↔ Satz ↔ Schweißbaugruppe umwandeln (umwandeln.py, Patrick 06.11.2026)
@@ -3093,7 +3118,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.fehler = Liste(FEHLER_SPALTEN)
         self.prot = Liste(PROT_SPALTEN)
         self.zukauf = Liste(ZUKAUF_SPALTEN)
-        kalk_ansicht = self.kalk_ansicht = _tabelle(self.kalk)
+        kalk_ansicht = self.kalk_ansicht = _tabelle(self.kalk, name="angebot_kalkulation")
         _breiten(kalk_ansicht, KALK_SPALTEN)
         self.summen = QLabel()
         self.summen.setWordWrap(True)
@@ -3103,7 +3128,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Kompakte Übersicht (Vorgabe): das Wichtigste je Bauteil; 'Alle Spalten' zeigt die ganze Kalkulation
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
-        self.kompakt_ansicht = _tabelle(self.kompakt)
+        self.kompakt_ansicht = _tabelle(self.kompakt, name="angebot_kalk_kompakt")
         _breiten(self.kompakt_ansicht, KOMPAKT_SPALTEN)
         self.kompakt_ansicht.setItemDelegate(UnterzeilenDelegat(self.kompakt_ansicht))
         self.kompakt_unter = Unterzeilen(self.kompakt_ansicht, self._kompakt_unter_texte, 1, an=unter_an,
@@ -3141,10 +3166,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         kl.addWidget(self.kompakt_ansicht, 1)
         kl.addWidget(kalk_ansicht, 1)
         self._kompakt_umschalten(self.kalk_kompakt.isChecked(), merken=False)
-        self.stangen_ansicht = _tabelle(self.stangen, sortieren=False)
+        self.stangen_ansicht = _tabelle(self.stangen, sortieren=False, name="angebot_stangen")
         _breiten(self.stangen_ansicht, STANGEN_SPALTEN)
         self.stangen_ansicht.selectionModel().currentRowChanged.connect(self._stange_gewaehlt)
-        teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False)
+        teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False, name="angebot_teile")
         from .stangen_ui import tabelle_einheitlich       # Einheitliches UI (Vorschlag 30.11.2026)
         for _t in (self.stangen_ansicht, teile_ansicht):
             tabelle_einheitlich(_t)
@@ -3185,10 +3210,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                               ("ausnutzung", "Ausnutzung"), ("ersparnis", "Ersparnis gegen manuell"),
                                               ("gemeinsam", "Gemeinsame Schnitte")))
         al.addWidget(self.ausw_leiste)
-        ausw_ansicht = _tabelle(self.ausw)
+        ausw_ansicht = _tabelle(self.ausw, name="angebot_auswertung")
         _breiten(ausw_ansicht, AUSW_SPALTEN)
         ausw_ansicht.verticalHeader().setSectionResizeMode(ausw_ansicht.verticalHeader().ResizeMode.Fixed)     # alle Zeilen gleich hoch (Klar)
-        fehler_ansicht = _tabelle(self.fehler)
+        fehler_ansicht = _tabelle(self.fehler, name="angebot_fehler")
         _breiten(fehler_ansicht, FEHLER_SPALTEN)
         al.addWidget(ausw_ansicht, 2)
         self.fehler_titel = QLabel()
@@ -3215,10 +3240,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.zukauf_info = QLabel()
         self.zukauf_info.setWordWrap(True)
         zl.addWidget(self.zukauf_info)
-        self.zukauf_ansicht = _tabelle(self.zukauf)
+        self.zukauf_ansicht = _tabelle(self.zukauf, name="angebot_zukauf")
         _breiten(self.zukauf_ansicht, ZUKAUF_SPALTEN)
         zl.addWidget(self.zukauf_ansicht, 1)
-        prot_ansicht = _tabelle(self.prot)
+        prot_ansicht = _tabelle(self.prot, name="angebot_step_protokoll")
         _breiten(prot_ansicht, PROT_SPALTEN)
         prot_ansicht.setToolTip("Doppelklick auf eine Zeile: zur Position")
         prot_ansicht.doubleClicked.connect(lambda i: self.protokoll_zur_position(prot_ansicht.model().mapToSource(i).row()))
@@ -5863,7 +5888,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         auswahl = SPALTEN_ANSICHTEN.get(getattr(self, "spalten_ansicht", "Alle"))
         for i, (art, x) in enumerate(m.spalten):
             name = m.name(i)
-            if auswahl is not None and name not in ("satz", "je_satz", "art"):
+            # Vorrang: 1. fachlich nicht verfügbar (gibt es in der Positionsliste derzeit nicht, jede Spalte hat
+            # immer ein Feld), 2. Wahl des Benutzers (Weitere Spalten / Rechtsklick auf den Kopf, je Arbeitsplatz),
+            # 3. Ansicht Erfassen/Prüfen/Preis, Häkchen STEP-/berechnete Werte, leere optionale Spalten ausblenden
+            if isinstance(self.spalten_wahl.get(name), bool):
+                zeigen = self.spalten_wahl[name]
+            elif auswahl is not None and name not in ("satz", "je_satz", "art"):
                 # feste Ansicht: ihre Spalten (leere optionale nicht), dazu eigene Wahl und die beiden Schalter
                 if name in self.spalten_wahl:
                     zeigen = self.spalten_wahl[name]
@@ -5958,6 +5988,33 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def _spalte_hat_werte(self, c):
         return spalte_sichtbar([self.pos_modell.roh(r, c) for r in range(self.pos_modell.rowCount())])
 
+    def _spalten_einrichten(self):
+        """Positionsliste an die gemeinsame Spaltenverwaltung (spaltenbreite.AutoGroesse) anbinden (Angebotsspalten je
+        Arbeitsplatz, 11.12.2026): Spalten am Kopf verschieben, Rechtsklick → ein-/ausblenden, Breite ziehen,
+        Standardansicht. Kennung jeder Spalte ist ihr fester Name (pos_modell.name: Feldname, 'status',
+        'berechnet:…'), nie Titel oder Nummer. Ein-/Ausblenden geht über dieselbe Wahl wie „Weitere Spalten“
+        (spalten_wahl, Einstellung SPALTEN_EINSTELLUNG), es gibt nur eine Spaltenverwaltung."""
+        v = self.pos_ansicht
+        alt = spaltenbreite.tabellen_schluessel(v)          # bisher „PositionenModell:Pos.“ (Titel der 1. Spalte)
+        v.setObjectName(POS_TABELLE)
+        spaltenbreite.schluessel_umziehen(alt, POS_TABELLE)
+        v.spalten_kennung = self.pos_modell.name
+        v.spalte_waehlen_hook = self.spalte_waehlen
+        v.sichtbarkeit_standard_hook = lambda: self.spalte_waehlen(None, None)
+        v.spalten_gruppe = self._spalten_gruppe
+
+    def _spalten_gruppe(self, c):
+        art, x = self.pos_modell.spalten[c]
+        if art == "berechnet":
+            return "Berechnete Werte (Programm)"
+        if art == "abweichung" or (art == "feld" and x.name in STEP_FELDER):
+            return "STEP-Werte (aus CAD)"
+        return None
+
+    def spalten_standard(self):
+        """Standardansicht der Positionsliste: Reihenfolge, Sichtbarkeit (automatisch) und Breiten zurück."""
+        self.pos_ansicht.auto_groesse.standard_wiederherstellen()
+
     def _spalten_menue_fuellen(self):
         m, menue = self.pos_modell, self.spalten_menue
         menue.clear()
@@ -5978,6 +6035,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             a.toggled.connect(haken.setChecked)
         menue.addSeparator()
         menue.addAction("Automatisch: Spalten mit Werten zeigen", lambda: self.spalte_waehlen(None, None))
+        # Alle Spalten, Reihenfolge und Breiten: Rechtsklick auf den Spaltenkopf (gleiche Wahl, nur dieser Platz)
+        standard = menue.addAction("Standardansicht wiederherstellen", self.spalten_standard)
+        standard.setToolTip("Reihenfolge, Sichtbarkeit und Breiten der Spalten wie vorgegeben (nur dieser "
+                            "Arbeitsplatz). Spalten verschieben: Spaltenkopf ziehen; alle Spalten ein-/ausblenden: "
+                            "Rechtsklick auf den Spaltenkopf.")
+        menue.setToolTipsVisible(True)
 
     def ansicht_waehlen(self, name):
         """Spalten-Ansicht Alle / Erfassen / Prüfen / Preis (B3) wählen, gemerkt für alle Angebote (Arbeitsplatz)."""
@@ -6006,8 +6069,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         Kopfzeile, Blech / Kantteil = Blech-Editor (Richtpreis als EK), Zukaufteil = Schnellanlage Zukaufartikel, leere
         Zeile = wie bisher. Ohne Rückfragen (stumm) und ohne typ:
         leere Zeile. dialog(d) bedient den Rechner statt exec (Tests). Ergebnis: Typ oder None (abgebrochen)."""
-        from .neue_position import (BLECH, BLM, DXF, LEER, PDF, RAHMEN, ROHR, ROHRZUG, SCHWEISS, TEXT_BAUTEIL,
-                                    TRUMPF, UEBERNEHMEN, VORLAGE, ZUKAUF, TypDialog)
+        from .neue_position import (BLECH, BLM, DXF, LEER, PDF, RAHMEN, RAHMEN3D, ROHR, ROHRZUG, SCHWEISS,
+                                    TEXT_BAUTEIL, TRUMPF, UEBERNEHMEN, VORLAGE, ZUKAUF, TypDialog)
         if typ is None:
             if self.f.stumm:
                 typ = LEER
@@ -6038,6 +6101,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return typ if self.rahmen_assistent(dialog=dialog) else None
         if typ == ROHRZUG:
             return typ if self.rohrzug_assistent(dialog=dialog) else None
+        if typ == RAHMEN3D:
+            return typ if self.konstruktion_generator(dialog=dialog) else None
         if typ == TEXT_BAUTEIL:
             return typ if self.bauteil_aus_text(dialog=dialog) else None
         if typ == UEBERNEHMEN:
@@ -6217,34 +6282,43 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.satz_3d(satz=name, dialog=bedienen)
         return name
 
-    def _rohre_als_satz(self, w):
+    def _rohre_als_satz(self, w, name_fest=False):
         """Rohre aus rahmen.bauen bzw. rohrzug.bauen (w = Ergebnis des Fensters) als Positionen eines Satzes mit
-        Netz, Einbaulage und Stößen anlegen und den Schneidweg rechnen. Ergebnis: (Satzname, Hinweise)."""
+        Netz, Einbaulage und Stößen anlegen und den Schneidweg rechnen; name_fest: den Namen auch dann nehmen, wenn
+        es den Satz schon gibt (Konstruktion bearbeiten, Blechteile des Satzes bleiben). Ergebnis: (Satzname,
+        Hinweise)."""
         from . import rahmen
         from .ansicht3d import packen
         from .satz3d import saetze
         profil = self.k.profile[w["profil_id"]]
         name, n = w["name"], 2
-        while name in saetze(self.positionen):
+        while name in saetze(self.positionen) and not name_fest:
             name, n = f"{w['name']} {n}", n + 1
-        hinweise = []
+        hinweise, neu = [], []
+        pos_nr = self._naechste_pos()
         for t in w["erg"]["teile"]:
             je = len(t["lagen"])
             # eigenes Profil je Teil (Bauteil-Generator: Querstreben aus anderem Rohr), sonst das des Satzes
             t_pid = t.get("profil_id") or w["profil_id"]
             profil = self.k.profile[t_pid]
             pid = self.db.position_neu(self.id, dict(
-                pos=self._naechste_pos(), profil_id=t_pid, werkstoff_id=w["werkstoff_id"],
+                pos=pos_nr, profil_id=t_pid, werkstoff_id=t.get("werkstoff_id") or w["werkstoff_id"],
                 laenge=t["laenge"], stueck=w["saetze"] * je, satz=name, je_satz=je,
                 bezeichnung=f"{name} {t['name']}", technik=schneidweg.speichern(t["eingaben"])))
+            pos_nr += 10
             netz = rahmen.netz(t, profil)
             if netz:
                 self.db.netz_speichern(pid, packen(netz))
-            self.neu_laden()
+            neu.append((pid, t))
+        # erst alle Positionen anlegen, einmal laden, je Rohr den Schneidweg rechnen (ohne neu zu laden) und am Ende
+        # einmal laden: vorher wurde je Position zweimal geladen (Patrick 11.12.2026 „prüfen, ob bei jeder Position
+        # neu geladen werden muss“: nein – der Schneidweg braucht nur die neue Position selbst)
+        self.neu_laden()
+        for pid, t in neu:
             zeile = next(r for r, q in enumerate(self.positionen) if q["id"] == pid)
             alt_stumm, self.f.stumm = self.f.stumm, True
             try:
-                if not self.schneidweg_berechnen(zeile, t["eingaben"], ueberschreiben=True):
+                if not self.schneidweg_berechnen(zeile, t["eingaben"], ueberschreiben=True, laden=False):
                     hinweise.append(f"{t['name']}: Schneidweg nicht gerechnet")
             finally:
                 self.f.stumm = alt_stumm
@@ -6361,6 +6435,129 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 return sd_.exec()
             self.satz_3d(satz=name, dialog=bedienen)
         return name
+
+    def konstruktion_generator(self, dialog=None, satz_dialog=None, satz=None):
+        """Rahmen- und Gestellgenerator (3D) (Rahmengenerator 2.0, Phase 4): Knoten und Rohre in beliebigen Ebenen und
+        Winkeln im Konstruktionsfenster (konstruktion_dialog). Die Rohre werden ein Satz wie beim Rahmen-Assistenten
+        (Positionen mit Schneidweg, Netz, Einbaulage, Stößen), die Konstruktion steht in den Daten des Satzes
+        („konstruktion“); danach öffnet Satz in 3D (mit „Stöße stecken“ sind die Steckverbindungen schon angelegt).
+        satz = gespeicherter Satz („Konstruktion bearbeiten“): das Fenster öffnet mit der Konstruktion, nach OK
+        ersetzen die neuen Positionen die alten des Satzes (gleicher Name, ein Schritt Rückgängig). dialog(d) bzw.
+        satz_dialog(d) bedienen die Fenster (Tests). Ergebnis: Name des Satzes oder None."""
+        from . import konstruktion_ausgabe
+        from .konstruktion_dialog import KonstruktionDialog
+        if self.fremd() or self.db.nur_lesen:
+            self.f.meldung("Dieses Angebot lässt sich nur ansehen.", fehler=True)
+            return None
+        letzte = next((p for p in reversed(self.positionen) if p.get("werkstoff_id")), {})
+        werkstoff = letzte.get("werkstoff_id") or self.db.einstellung("step_werkstoff")
+        alt, kons = [], None
+        if satz:
+            kons = (self.db.satz_daten(self.id).get(satz) or {}).get("konstruktion")
+            alt = [p for p in self.positionen if p.get("satz") == satz]
+            if not kons and alt:        # Satz aus Rahmen-Assistent, Bauteil aus Text …: Rohre exakt übernehmen
+                kons, alt, grund = self._satz_als_konstruktion(satz)
+                if kons is None:
+                    self.f.meldung(f"Satz {satz} lässt sich nicht genau als Konstruktion übernehmen ({grund}): dafür "
+                                   "Satz in 3D bzw. die Editoren nutzen.", fehler=True)
+                    return None
+            if not kons or not alt:
+                self.f.meldung(f"Satz {satz} stammt nicht aus dem Rahmen- und Gestellgenerator: dafür Satz in 3D "
+                               "bzw. die Editoren nutzen.", fehler=True)
+                return None
+        d = KonstruktionDialog(self, self.k.profile, self.k.werkstoffe, konstruktion=kons,
+                               profil_id=letzte.get("profil_id"), werkstoff=werkstoff, name=satz or "")
+        if not d.profile:
+            self.f.meldung("Rahmen- und Gestellgenerator: In den Profilen gibt es kein Quadrat-, Rechteck- oder "
+                           "Rundrohr.", fehler=True)
+            return None
+        if alt:
+            d.setWindowTitle(f"Konstruktion {satz} bearbeiten – OK legt den Satz neu an (Rückgängig möglich)")
+            rohr = next((p for p in alt if p.get("je_satz")), alt[0])
+            if rohr.get("je_satz"):
+                d.saetze.setValue(max(1, round(float(rohr.get("stueck") or 0) / float(rohr["je_satz"]))))
+        if (dialog(d) if dialog else d.exec()) != QDialog.Accepted or not d.ergebnis:
+            return None
+        w = d.ergebnis
+        self.verlauf.pause += 1
+        try:
+            if alt:                     # alte Positionen des Satzes ersetzen (Rückgängig stellt sie wieder her)
+                self.db.positionen_loeschen([p["id"] for p in alt])
+                self.db.satz_daten_speichern(self.id, satz, None)
+                self.neu_laden()
+            # Blechteile usw. eines übernommenen Satzes bleiben: dann denselben Namen behalten
+            name, hinweise = self._rohre_als_satz(w, name_fest=bool(alt) and w["name"] == satz)
+            sd = self.db.satz_daten(self.id).get(name) or {}
+            self.db.satz_daten_speichern(self.id, name, dict(sd, konstruktion=w["konstruktion"]))
+            namen = [name]
+            if w.get("gespiegelt"):     # zusätzlich die gespiegelte Ausführung als eigener Satz
+                from . import konstruktion as ko, konstruktion_pruefung as kp
+                k2, h2 = ko.spiegeln(w["konstruktion"])
+                r2 = ko.berechnen(k2, self.k.profile)
+                hinweise += h2
+                if r2["erg"] is None or r2["status"] == kp.ROT:
+                    hinweise.append("Gespiegelte Ausführung nicht angelegt: " + "; ".join(
+                        b["text"] for b in r2["befunde"] if b["stufe"] == kp.ROT))
+                else:
+                    n2, h3 = self._rohre_als_satz(dict(w, konstruktion=k2, erg=r2["erg"], name=f"{name} gespiegelt"))
+                    hinweise += h3
+                    sd = self.db.satz_daten(self.id).get(n2) or {}
+                    self.db.satz_daten_speichern(self.id, n2, dict(sd, konstruktion=k2))
+                    namen.append(n2)
+        finally:
+            self.verlauf.pause -= 1
+        self.neu_laden()
+        anzahl = sum(len(t["lagen"]) for t in w["erg"]["teile"])
+        self.rueckgaengig_anbieten(
+            f"Rahmen- und Gestellgenerator: Satz {name} mit {anzahl} Rohren" +
+            (f" geändert ({len(alt)} alte Positionen ersetzt)." if alt else " angelegt.") +
+            (f" Gespiegelt: Satz {namen[1]}." if len(namen) > 1 else "")
+            + "".join(f" {h}" for h in hinweise),
+            bericht=("Rahmen- und Gestellgenerator (3D)", "\n".join(
+                konstruktion_ausgabe.text(w["konstruktion"], w["erg"], w.get("elemente"), w["saetze"]) +
+                [f"Hinweis: {b['text']}" for b in w.get("befunde") or ()] + [f"Hinweis: {h}" for h in hinweise])))
+        stecken = w["erg"]["stecken"]
+        if satz_dialog is not None or not self.f.stumm or stecken:
+            def bedienen(sd_):
+                if stecken:
+                    sd_.steck_alle(melden=False)
+                if satz_dialog is not None:
+                    return satz_dialog(sd_)
+                if self.f.stumm:
+                    sd_._ok()
+                    return sd_.result()
+                return sd_.exec()
+            for n_ in namen:
+                self.satz_3d(satz=n_, dialog=bedienen)
+        return name
+
+    def _satz_als_konstruktion(self, satz):
+        """Rohre eines vorhandenen Satzes (gerade Rohre mit Einbaulage, z. B. aus Rahmen-Assistent oder Bauteil aus
+        Text) als Konstruktion: konstruktion_vorlagen.aus_koerpern rechnet nach, dass jedes Rohr genau gleich
+        herauskommt. Ergebnis (Konstruktion, Rohr-Positionen, None) oder (None, [], Grund). Andere Positionen des
+        Satzes (Blechteile) gehören nicht dazu und bleiben."""
+        from . import konstruktion_vorlagen as kv, rahmen
+        from .netz_daten import entpacken
+        netze = self.db.netze(self.id)
+        rohre, pos = [], []
+        for p in self.positionen:
+            if p.get("satz") != satz or (self.k.profile.get(p.get("profil_id")) or {}).get("form") not in \
+                    rahmen.PROFILE:
+                continue
+            netz = entpacken(netze[p["id"]]) if p["id"] in netze else {}
+            lagen = netz.get("lagen") or ([netz["lage"]] if netz.get("lage") else [])
+            if not lagen or not p.get("laenge"):
+                return None, [], f"Position {p.get('pos')} ohne Einbaulage"
+            e = schneidweg.lesen(p.get("technik"))
+            rohre.append(dict(name=(p.get("bezeichnung") or "").removeprefix(f"{satz} ").strip() or "Rohr",
+                              profil_id=p["profil_id"], werkstoff_id=p.get("werkstoff_id"), laenge=float(p["laenge"]),
+                              eingaben=dict(a=e.get("a") or {}, b=e.get("b") or {}, konturen=e.get("konturen") or []),
+                              lagen=lagen))
+            pos.append(p)
+        if not rohre:
+            return None, [], "keine Rohre"
+        k, grund = kv.aus_koerpern(rohre, self.k.profile)
+        return (k, pos, None) if k else (None, [], grund)
 
     def rohrzug_assistent(self, dialog=None, bg_dialog=None):
         """Rohrzug aus XYZ-Punkten (Plan Paket K4): gerade Rohre mit Gehrungen an den Knicken (rohrzug.py) werden
@@ -7860,6 +8057,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 satz = self._satz_der_zeile() if zeilen else None
                 sichtbar = bool(satz) and not self.fremd() and not self.db.nur_lesen and bool(
                     (self.db.satz_daten(self.id).get(satz) or {}).get("generator"))
+            elif text == "Konstruktion bearbeiten …":     # Sätze aus Generator, Assistent, Bauteil aus Text
+                satz = self._satz_der_zeile() if zeilen else None
+                sd = (self.db.satz_daten(self.id).get(satz) or {}) if satz else {}
+                sichtbar = bool(satz) and not self.fremd() and not self.db.nur_lesen and bool(
+                    sd.get("konstruktion") or sd.get("generator") or sd.get("stoesse"))
             elif text == "Zusatzarbeit für ganzen Satz …":
                 sichtbar = mit_satz_zusatz and not self.fremd() and not self.db.nur_lesen
             elif text == "Baugruppe in anderes Angebot kopieren …":
@@ -9011,7 +9213,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if c is None:
             return False
         if self.pos_ansicht.isColumnHidden(c):
-            if name in OPTIONALE_SPALTEN:
+            if name in OPTIONALE_SPALTEN or self.spalten_wahl.get(name) is False:
                 self.spalte_waehlen(name, True)
             else:
                 self.pos_ansicht.setColumnHidden(c, False)
@@ -9339,11 +9541,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return felder, erg
 
     @blaetterbar()
-    def schneidweg_berechnen(self, zeile=None, eingaben=None, dialog=None, ueberschreiben=None):
+    def schneidweg_berechnen(self, zeile=None, eingaben=None, dialog=None, ueberschreiben=None, laden=True):
         """Schneidweg-Rechner für die markierte Position (Dialog): Enden, Konturen und Gravur eingeben, Werte in die
         Position übernehmen. eingaben = dict setzt sie ohne Dialog, dialog(d) bedient den Dialog statt exec,
-        ueberschreiben = False lässt Werte aus dem STEP-Import stehen (sonst ersetzt, mit „Rückgängig“, B3). Ergebnis:
-        True = gespeichert."""
+        ueberschreiben = False lässt Werte aus dem STEP-Import stehen (sonst ersetzt, mit „Rückgängig“, B3).
+        laden = False (nur mit eingaben): danach nicht neu laden – der Aufrufer lädt einmal für viele Positionen
+        (_rohre_als_satz). Ergebnis: True = gespeichert."""
         if zeile is None:
             zeilen = sorted({i.row() for i in self.pos_ansicht.selectionModel().selectedIndexes()})
             if len(zeilen) != 1:
@@ -9396,7 +9599,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 + (" (statt der Werte aus dem STEP-Import)." if step_werte else ".")
                 + (f" Außenradius auch für {weitere} weitere Position(en) neu gerechnet." if weitere else ""))
         text += self.zusatz_3d_anwenden(p["id"], zusatz_neu)
-        self.neu_laden()
+        if laden or d is not None:
+            self.neu_laden()
         if d is not None:           # Teilefamilie im Editor gefüllt (CAD-010)
             text += self.familie_aus_editor(d, next((x for x in self.positionen if x.get("id") == p["id"]), None))
         if step_werte:
@@ -12118,8 +12322,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             for q in teile:
                 self.db.position_aendern(q["id"], "muster", d.ergebnis["muster"])
         # Beschreibung des Bauteil-Generators bleibt (Satz per Text ändern), alles andere kommt aus dem Fenster
-        gen = (self.db.satz_daten(self.id).get(satz) or {}).get("generator")
-        self.db.satz_daten_speichern(self.id, satz, dict(d.ergebnis["daten"], **({"generator": gen} if gen else {})))
+        # ebenso die Konstruktion des Rahmen- und Gestellgenerators (Konstruktion bearbeiten)
+        alt_sd = self.db.satz_daten(self.id).get(satz) or {}
+        self.db.satz_daten_speichern(self.id, satz, dict(d.ergebnis["daten"], **{
+            k: alt_sd[k] for k in ("generator", "konstruktion") if alt_sd.get(k)}))
         hinweise = vorab + self.stecken_anwenden(d.ergebnis["stecken"]) + self.knicke_anwenden(d.ergebnis.get("knicke"))
         hinweise += self.familien_aus_baugruppe(d.ergebnis.get("familien"))
         if d.ergebnis.get("saetze"):        # Anzahl Sätze geändert (31.10.2026): Stückzahlen folgen
