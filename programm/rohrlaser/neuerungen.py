@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.708", "<b>Fertigungsprüfung: Abstand zum schrägen Ende genau</b> (Algorithmus 2.0, Paket 2): „Kontur zu "
+                "nah am Rand“ maß bei Gehrung, Sattel, Gegenrohr und Endkontur den Abstand zur Spitze des Endes. Eine "
+                "Bohrung auf der kurzen Seite einer 45°-Gehrung, die 2 mm neben dem Schnitt liegt oder sogar im "
+                "Abfall, blieb so unbemerkt. Jetzt zählt die echte Schnittlinie an der Stelle der Kontur; gerade "
+                "Enden wie bisher [[pruefregeln]]",
+     "Fertigungsprüfung: Abstand zum schrägen Ende an der echten Schnittlinie"],
     ["0.9.707", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
                 "und Ausschnitte in U-, L-, T-Profilen, Trägern und Flachstahl hatten in der Messung keine Lage am "
                 "Umfang; Steg und Abstand zum Ende blieben ungeprüft und das Teil stand gelb mit „nicht vollständig "

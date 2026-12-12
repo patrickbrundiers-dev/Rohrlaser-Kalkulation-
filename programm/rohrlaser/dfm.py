@@ -27,7 +27,8 @@ Regeln (Vorgaben sind Startwerte, bitte an die eigene Fertigung anpassen):
 Geometrie: jede Kontur mit Lage als Linienzug (skizze.umriss_kontur) auf der Abwicklung des Rohrs (x längs,
 s am Umfang, skizze.s_lage) bzw. im Zuschnitt (x, y); Steg = kleinster Abstand zweier Linienzüge, Rand = Abstand
 zu x = 0 und x = Länge bzw. zur Außenkontur des Zuschnitts. Konturen ohne Lage zählen nur bei 'Bohrung zu klein'.
-Gehrungen und schräge Enden rechnen mit dem Ende bei x = 0 bzw. x = Länge."""
+Kontur zu nah am Rand: Abstand zur Schnittlinie der Enden an der Stelle der Kontur (Gehrung, Sattel, Endkontur;
+Algorithmus 2.0 Paket 2b), gerade Enden bei x = 0 bzw. x = Länge."""
 import functools
 import math
 
@@ -296,6 +297,51 @@ def _baender(elemente, wert, wand, m, g, stufe):
         ([(HINWEIS, knapp, f", knapp: über der {grenze}" if m else ", knapp")] if knapp else [])
 
 
+RAND_SCHRITT = 0.5      # mm: Umriss einer Kontur für den Abstand zur Schnittlinie des Endes so fein unterteilt
+
+
+def _endlinien(qs, e):
+    """Schnittlinien der Enden in der Abwicklung (skizze.ende_abwicklung, [(s, Abstand von der Spitze)]) für A und
+    B; None für ein gerades Ende (Abstand überall 0) oder wenn sie sich nicht rechnen lässt."""
+    from . import skizze as sk
+    out = []
+    for k in ("a", "b"):
+        try:
+            linie = sk.ende_abwicklung(qs, (e or {}).get(k) or {})
+        except (ValueError, TypeError, ZeroDivisionError, KeyError):
+            linie = None
+        out.append(linie if linie and max(d for _, d in linie) > 1e-9 else None)
+    return out
+
+
+def _linie_bei(linie, s):
+    for (s0, d0), (s1, d1) in zip(linie, linie[1:]):
+        if s0 <= s <= s1:
+            return d0 + (d1 - d0) * ((s - s0) / (s1 - s0) if s1 > s0 else 0.0)
+    return linie[-1][1]
+
+
+def _rest_zum_ende(pts, laenge, qs, enden):
+    """Kleinster Abstand einer Kontur [(x, s)] zur Schnittlinie der Enden (Algorithmus 2.0 Paket 2b, Restwand je
+    Verschneidung): bei Gehrung, Sattel, Durchdringung und Endkontur der echte Verlauf an der Stelle s statt der
+    Spitze bei x = 0 bzw. Länge (die Kontur kann neben der Spitze viel näher am Schnitt liegen). Gerade Enden wie
+    bisher min(x0, Länge − x1)."""
+    la, lb = enden
+    x0, x1 = min(x for x, _ in pts), max(x for x, _ in pts)
+    if la is None and lb is None:
+        return min(x0, laenge - x1)
+    from . import skizze as sk
+    U = qs.umfang
+    rest = min(x0, laenge - x1)
+    for x, s in sk._dicht(pts, RAND_SCHRITT) if len(pts) > 1 else pts:
+        s_ = s % U if U else s
+        if la is not None:
+            rest = min(rest, x - _linie_bei(la, s_))
+        if lb is not None:
+            rest = min(rest, laenge - _linie_bei(lb, s_) - x)
+    return rest
+
+
 def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key, m_key=(fr.LOCH_MIN, fr.STEG_MIN)):
     """m_key = (Loch, Steg) Maschinengrenze × Wand (fertigungsregeln): darunter Regelstufe, darüber bis zum
     Grenzwert der Regel nur HINWEIS."""
@@ -364,11 +410,11 @@ def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key, m_key=(fr.LOCH
     if RAND in r:
         g, stufe = r[RAND]
         nah = []
+        enden = _endlinien(qs, e)
         for pts, d in teile:
             if d["art"] in (sw.SCHLITZ, sw.AUSKLINKUNG):
                 continue
-            x0, x1 = min(x for x, _ in pts), max(x for x, _ in pts)
-            rest = min(x0, laenge - x1)
+            rest = _rest_zum_ende(pts, laenge, qs, enden)
             if rest < g * wand - 1e-9:
                 nah.append((rest, d))
         if nah:
