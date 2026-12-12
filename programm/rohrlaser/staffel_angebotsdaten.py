@@ -2,7 +2,8 @@
 
 Alle Angebotswerte, die eine Stufe als Einzelangebot eigen haben kann und die nicht schon im Reiter Einstellungen
 stehen: Angebot (Datum, Bearbeiter, Zeichen, Projekt, Sprache, Bemerkung), Lieferung, Zahlung und Konditionen,
-Kalkulation (Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen). Gespeichert als JSON in
+Kalkulation (Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen; im Fenster der Stufe steht diese Gruppe seit
+C-2026-010 U-07 im Reiter Einstellungen bei den übrigen Kalkulationswerten). Gespeichert als JSON in
 staffel_stufen.kopf (staffeln.KOPF_JSON). Leer = wie Hauptangebot (grau steht der Wert des Hauptangebots), eigene
 Werte fett. Fracht je Stufe (P5): Frachtart, Verteilung und Ziel; mit eigenem Ziel rechnet „Fracht der Stufe
 berechnen“ Zone, Tarif und Tarifkopie über denselben Frachtweg wie das Angebot. Kunde, Varianten und Abruf bleiben
@@ -88,7 +89,7 @@ class AngebotsdatenSeite(QWidget):
     def __init__(self, k, kopf, stufe):
         super().__init__()
         self.k, self.kopf = k, kopf
-        self.felder = {}
+        self.felder, self.boxen = {}, {}
         aussen = QVBoxLayout(self)
         aussen.setContentsMargins(0, 0, 0, 0)
         aussen.addWidget(hilfe.Hinweis(
@@ -99,6 +100,7 @@ class AngebotsdatenSeite(QWidget):
         lay = QVBoxLayout(inhalt)
         for titel, namen in GRUPPEN:
             box = QGroupBox(titel)
+            self.boxen[titel] = box
             g = QGridLayout(box)
             g.setHorizontalSpacing(8)
             g.setVerticalSpacing(4)
