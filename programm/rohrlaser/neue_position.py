@@ -14,11 +14,16 @@ TRUMPF = "Aus TRUMPF-Programm (LST/TUBX)"     # trumpf_programm.py, Patrick 20.1
 BLM = "Aus BLM-Programm (ARTUBE/BPF)"       # step_messung/step_blm.py, Patrick 24.11.2026
 SCHWEISS = "Schweißbaugruppe"
 RAHMEN = "Rahmen-Assistent"
+RAHMEN3D = "Rahmen- und Gestellgenerator (3D)"   # Rahmengenerator 2.0 (konstruktion*.py, 11.12.2026)
 ROHRZUG = "Rohrzug aus Punkten"         # Plan Paket K4 (rohrzug.py)
 TEXT_BAUTEIL = "Bauteil aus Text"       # Bauteil-Generator (bauteil_generator.py, 20.11.2026)
 UEBERNEHMEN = "Aus anderem Angebot"
 VORLAGE = "Aus Vorlage"                # Positionsvorlagen (Vorschlag H6a, positionsvorlagen.py)
 PDF = "Aus PDF-Zeichnung (Test)"       # nur mit Einstellung pdf_zeichnung = ja (Plan W7 Stufe 1)
+# Patrick 11.12.2026 „Erst übernehmen, dann ausblenden“: Rahmen-Assistent und Rohrzug kann der Rahmen- und
+# Gestellgenerator (3D) jetzt auch (Quader, Hochkant, Knickrahmen, Stöße stecken, Rohr anhängen); sie stehen nicht mehr
+# in der Auswahl, ihre Sätze bleiben über „Konstruktion bearbeiten …“ änderbar.
+AUSGEBLENDET = (RAHMEN, ROHRZUG)
 TYPEN = {ROHR: "Laserteil aus Rohr oder Profil: Profil, Werkstoff, Länge und Stückzahl, dazu Enden, Bohrungen und "
                "Konturen im Schneidweg-Rechner mit Skizze.",
          BLECH: "Blech- oder Kantteil (vom Blechlaser, als Zukaufteil): Bezeichnung, Lieferant (Technik "
@@ -39,6 +44,10 @@ TYPEN = {ROHR: "Laserteil aus Rohr oder Profil: Profil, Werkstoff, Länge und St
                    "Vorrichtungen. Markierte Positionen sind als Einzelteile vorgewählt.",
          RAHMEN: "Rechteckrahmen oder Quader aus Quadrat-, Rechteck- oder Rundrohr ohne STEP-Datei: Maße, Profil "
                  "und Ecken (Gehrung, stumpf, gesteckt) eingeben, die Rohre werden ein Satz mit 3D.",
+         RAHMEN3D: "Rahmen, Quader und Gestelle in beliebigen Ebenen und Winkeln: Vorlage als Bild wählen oder Rohr "
+                   "für Rohr anhängen (Richtung und Länge), auch hochkant, als Knickrahmen oder gesteckt. Gehrung, T-, "
+                   "Kreuz- und Sattelstoß werden gerechnet und geprüft (Ampel), die Rohre werden ein Satz mit 3D; "
+                   "später per Rechtsklick „Konstruktion bearbeiten …“.",
          ROHRZUG: "Rohrzug aus XYZ-Punkten der Mittellinie (Geländer, Gestell): gerade Rohre mit Gehrungen an den "
                   "Knicken, als Schweißbaugruppe mit 3D.",
          TEXT_BAUTEIL: "Bauteil in eigenen Worten beschreiben (Rohrrahmen, Gestell, Querstreben, Befestigungsplatten, "
@@ -53,8 +62,8 @@ TYPEN = {ROHR: "Laserteil aus Rohr oder Profil: Profil, Werkstoff, Länge und St
 
 
 class TypDialog(QDialog):
-    """Auswahl des Typs; nach OK steht er in self.typ (ROHR, BLECH, DXF, PDF, ZUKAUF, SCHWEISS, RAHMEN,
-    UEBERNEHMEN oder LEER);
+    """Auswahl des Typs; nach OK steht er in self.typ (ROHR, BLECH, DXF, PDF, ZUKAUF, SCHWEISS, RAHMEN3D,
+    UEBERNEHMEN oder LEER; AUSGEBLENDET nicht mehr angeboten);
     pdf: Typ PDF anbieten (Einstellung pdf_zeichnung); ohne: diese Typen nicht anbieten (Funktion ausgeschaltet)."""
 
     def __init__(self, parent=None, pdf=False, ohne=()):
@@ -64,7 +73,7 @@ class TypDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.addWidget(QLabel("<b>Welche Art von Position?</b>"))
         for typ, text in TYPEN.items():
-            if typ == PDF and not pdf or typ in ohne:
+            if typ == PDF and not pdf or typ in ohne or typ in AUSGEBLENDET:
                 continue
             b = QPushButton(typ)
             b.setMinimumHeight(40)

@@ -30,6 +30,7 @@ STRUKTUR = (
                      "3D aus STEP nachladen …", "Virtuelles Bauteil als STEP …", "Stege abtrennen an/aus")),
     ("Kennzeichnen", ("Muster an/aus", "Geometrie geprüft / nur kalkuliert", "Wenden erlaubt / nicht wenden")),
     ("Satz und Baugruppe", ("Satz in 3D …", "Satz bearbeiten (Anzahl Sätze) …", "Satz per Text ändern …",
+                            "Konstruktion bearbeiten …",
                             "Zusatzarbeit für ganzen Satz …", "Als Satz zusammenfassen …", "Satz auflösen (Einzelteile)",
                             "Satz → Schweißbaugruppe …", "Schweißbaugruppe → Satz",
                             "Alle Schweißbaugruppen nachrechnen", "Baugruppe in anderes Angebot kopieren …")),

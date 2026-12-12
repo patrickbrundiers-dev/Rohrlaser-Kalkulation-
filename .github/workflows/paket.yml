@@ -66,7 +66,7 @@ jobs:
   teil:
     runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}   # C-2026-006 P4: eigener Runner nur im privaten Repo
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && !inputs.freigabe_lauf
-    timeout-minutes: 30            # ein hängender Test soll nicht bis zu 6 Stunden Minuten verbrauchen
+    timeout-minutes: 45            # ein hängender Test soll nicht bis zu 6 Stunden Minuten verbrauchen (45 statt 30: Teil 3 riss im Sammel-Release unter Last wiederholt das Limit, 12.12.)
     strategy:
       fail-fast: false
       matrix:

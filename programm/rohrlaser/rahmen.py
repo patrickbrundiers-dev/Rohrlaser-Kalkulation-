@@ -56,6 +56,19 @@ def _achsen(z, aussen, rund, hochkant):
     return _kreuz(aussen, z)
 
 
+def gehrung_ende(profil, winkel, richtung):
+    """Eingabe eines Gehrungsendes. Rechteckrohr: dazu die Gehrungsachse passend zur Richtung (0°/180° kippt über die
+    kürzere Seite = „über Breite“). Fehler gefunden in Phase 1 Rahmengenerator 2.0 (11.12.2026): ohne Achse rechnete
+    der Schneidweg die Gehrung über die falsche Seite und meldete „Richtung 0° passt nicht zur Gehrung über Höhe“."""
+    from . import schneidweg as sw
+    e = {"winkel": winkel, "richtung": richtung}
+    if (profil or {}).get("form") == "Rechteckrohr":
+        achse = sw.achse_zu_richtung(profil, richtung)
+        if achse != sw.ACHSEN[0]:
+            e["achse"] = achse
+    return e
+
+
 def achsen_rohr(z, aussen, rund, hochkant, ecken):
     """X-Achse eines Rahmenrohrs. Rundrohr mit Gehrung (Fehler gefunden in Phase 1 Rahmengenerator 2.0, 11.12.2026):
     wie Quadratrohr ausrichten (Y = Außenseite), damit die lange Seite der Gehrung (Richtung 0) außen an der Ecke
@@ -120,7 +133,7 @@ def bauen(profil, form, b, h, t=None, ecken=GEHRUNG, hochkant=False):
     else:
         sattel = gerade
         senk_l, senk_z0 = h - 2 * d, d
-    gehrung = ({"winkel": 45.0, "richtung": richtung}, {"winkel": 45.0, "richtung": richtung})
+    gehrung = (gehrung_ende(profil, 45.0, richtung), gehrung_ende(profil, 45.0, richtung))
 
     def rahmen(yc):
         """Ein Rahmen in der Ebene y = yc; Ergebnis {unten, oben, links, rechts: Körpernummer}."""

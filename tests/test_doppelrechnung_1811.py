@@ -100,6 +100,7 @@ ok("D3: Konturen mit Lage gleich wie neu gerechnet, eigene Liste, 40 Zugriffe le
 # ------------------------------------------------------------------ D2 Laserzeit je Position
 tmp = Path(tempfile.mkdtemp())
 db = Datenbank(tmp / "r.db")
+db.einstellung_setzen("funktion_maschinenvergleich", "ja")     # Test braucht den automatischen Vergleich (Vorgabe seit 11.12.2026 aus)
 k, tab = db.kontext(), db.tabellen()
 assert len(k.maschinen) >= 2, sorted(k.maschinen)
 kopf = dict(maschine="T11", stange=6000)
