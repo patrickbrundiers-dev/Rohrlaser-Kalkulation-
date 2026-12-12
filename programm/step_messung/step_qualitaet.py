@@ -642,7 +642,7 @@ def pruefumfang(q, profil=None, netzbegrenzt=False):
         if k.get("stichprobe_modell"):
             dazu("kurve_2d3d_stichprobe_modell", k["stichprobe_modell"],
                  f"3D-Kurve gegen Flächenkurve an {k['stichprobe_modell']} Modellkante(n) nur an 23 Stellen geprüft "
-                 "(Zeitbudget oder exakte Suche nicht möglich)")
+                 "(Rechenschrittgrenze oder exakte Suche nicht möglich)")
         if k.get("ausnahmen") or (k.get("mit_datensatz") or 0) < (k.get("kanten") or 0):
             dazu("kanten_ohne_datensatz", (k.get("kanten") or 0) - (k.get("mit_datensatz") or 0))
     elif q.get("eingelesen") != "Flächenmodell offen":

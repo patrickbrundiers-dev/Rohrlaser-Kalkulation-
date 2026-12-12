@@ -6138,7 +6138,9 @@ def kapitel_step(i):
            "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
            "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
            "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
-           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde.")
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.709 begrenzt "
+           "diese Prüfung eine feste Zahl Rechenschritte statt 2 Sekunden: ob sie vollständig läuft, ist auf jedem "
+           "PC gleich (alle Prüfdateien laufen vollständig).")
     i.text("<b>Herkunft</b> (ab 0.9.635): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
            "welchem Leser und welcher Heilung gelesen wurde, die Genauigkeit laut Datei und die Toleranz danach, die "
            "Lesevorgaben (Höchstwert 1 mm im Modus <i>Preferred</i>: OpenCascade darf ihn überschreiten, damit die "
@@ -11491,6 +11493,8 @@ def kapitel_baugruppen(i):
            "Verputzen) und aus den Lagen, in denen jede Naht von oben oder seitlich erreichbar ist, die "
            "<b>Wendevorgänge je Baugruppe</b> (kleinste Zahl Lagen − 1; das Feld neben den Arbeitsgängen wird gelb, "
            "der Tooltip nennt die Lagen).", kurz=True)
+    i.text("Seit 0.9.709 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
+           "dieselbe STEP ergibt auf jedem PC dieselbe Zugänglichkeit. Die größte Prüfdatei braucht rund 5.600.")
     i.tabelle(["Ergebnis", "Bedeutung"], [
         ["gut", "an jedem Punkt der Naht genug freie Richtungen für den Brennerwinkel"],
         ["eingeschränkt", "überall erreichbar, aber eng (wenige freie Richtungen, z. B. Blech auf dem Eckradius)"],
