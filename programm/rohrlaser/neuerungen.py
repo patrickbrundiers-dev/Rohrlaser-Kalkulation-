@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.709", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
+    ["0.9.710", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "
                 "meisten Menüpunkte keins und z. B. neun verschiedene Ausgaben dasselbe PDF-Symbol; jetzt haben Angebot, "
@@ -29,6 +29,12 @@ NEUERUNGEN = [
                 "Symbole, Farbe folgt Hell/Dunkel sofort. Zeichen wie ▶ ✓ ⚠ an Knöpfen wurden zu Symbolen, der Text "
                 "bleibt. Keine Rechnung geändert [[ueberblick]]",
      "Eigenes Symbol für jede Funktion in Menüs, Knöpfen und Editor"],
+    ["0.9.709", "<b>Fertigungsprüfung: Abstand zum schrägen Ende genau</b> (Algorithmus 2.0, Paket 2): „Kontur zu "
+                "nah am Rand“ maß bei Gehrung, Sattel, Gegenrohr und Endkontur den Abstand zur Spitze des Endes. Eine "
+                "Bohrung auf der kurzen Seite einer 45°-Gehrung, die 2 mm neben dem Schnitt liegt oder sogar im "
+                "Abfall, blieb so unbemerkt. Jetzt zählt die echte Schnittlinie an der Stelle der Kontur; gerade "
+                "Enden wie bisher [[pruefregeln]]",
+     "Fertigungsprüfung: Abstand zum schrägen Ende an der echten Schnittlinie"],
     ["0.9.708", "<b>Rahmengenerator einfach bedienen, eigene Vorlagen, löst Rahmen-Assistent und Rohrzug ab</b> "
                 "(Rahmengenerator 2.0): Ohne Koordinaten bauen: <i>Rohr anhängen …</i> setzt das nächste Rohr an die "
                 "gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, auch schräg) und Länge "
