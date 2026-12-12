@@ -698,8 +698,9 @@ def kapitel_ueberblick(i):
     i.text("Die Spalte <b>Arbeitsgänge</b> hinter der Stückzahl zeigt je Position kurze Kürzel: <b>P</b> "
            "Programmieren, <b>L</b> Laser, <b>G</b> Gewinde, <b>E</b> Entgraten und die Anfangsbuchstaben weiterer "
            "Zusatzarbeiten. Blau wird gerechnet, gelb ist nur vorgeschlagen oder zu prüfen; der Tooltip nennt alle "
-           "Namen, ein Doppelklick wählt Gewinde und Zusatzarbeiten. Darunter steht für die gewählte Position der "
-           "<b>Detailbereich</b>: die Arbeitsgänge ausgeschrieben (mit „+ Arbeitsgang“), das Material (Profil, "
+           "Namen, ein Doppelklick wählt Gewinde und Zusatzarbeiten. Für die gewählte Position steht der "
+           "<b>Detailbereich</b> auf breiten Bildschirmen (Positionsliste ab 1.400 Pixel breit) als Spalte rechts "
+           "neben der Liste, sonst darunter: die Arbeitsgänge ausgeschrieben (mit „+ Arbeitsgang“), das Material (Profil, "
            "Werkstoff, Meterpreis, Länge, Gewicht je Teil) und der Preis je Teil (Material, Laser + Rüsten, "
            "Herstellkosten, Verkauf, dieselben Zahlen wie im Reiter <i>Kalkulation</i>) sowie die <b>Zeit je "
            "Teil</b> offen gelegt: Schneiden (groß, mittel, klein, Gravur …), Einstechen (Einstiche × Einstechzeit), "
@@ -708,7 +709,7 @@ def kapitel_ueberblick(i):
            "der Tooltip nennt die Rechenwege. <i>Ansicht → Detailbereich "
            "unter den Positionen</i> blendet ihn aus (seit 0.9.312). Nach dem Öffnen eines Angebots zeigt er die erste "
            "Position, ohne sie zu markieren; auf niedrigen Bildschirmen (Laptop) erst, wenn eine Zeile gewählt ist "
-           "(seit 0.9.320).", kurz=True)
+           "(seit 0.9.320), rechts neben der Liste immer.", kurz=True)
     i.abschnitt("Schreibweise der Abmessungen", marke="massschreibweise")
     i.text("Material- und Profilabmessungen stehen im ganzen Programm in einer einheitlichen, kompakten "
            "Schreibweise ohne Leerzeichen: <b>50x50x3</b>, <b>100x50x4</b>, <b>Ø60x3</b>, <b>40x20x2,5</b>. Das "

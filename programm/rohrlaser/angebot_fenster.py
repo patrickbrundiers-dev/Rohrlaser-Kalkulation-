@@ -3364,13 +3364,19 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.schnell_vorschau.setMaximumWidth(280)
         self.pos_leiste.addWidget(self.schnell, 1)
         self.pos_leiste.addWidget(self.schnell_vorschau)
-        pl.addWidget(self.pos_ansicht, 1)
+        # Liste und Detailpanel (UI-Masterplan P4b): breit rechts neben der Liste, schmal darunter (U4)
+        self.pos_mitte = QHBoxLayout()
+        self.pos_mitte.setContentsMargins(0, 0, 0, 0)
+        self.pos_mitte.setSpacing(6)
+        self.pos_mitte.addWidget(self.pos_ansicht, 1)
+        pl.addLayout(self.pos_mitte, 1)
         # Detailbereich der gewählten Position (U4): Arbeitsgänge, Material, Preis je Teil
         from .positions_detail import PositionsDetail
         self.pos_detail = PositionsDetail()
         self.pos_detail.arbeitsgang_neu.connect(lambda: self._detail_zusatz())
         self.pos_detail.hide()
         pl.addWidget(self.pos_detail)
+        self.pos_seite.installEventFilter(self)
         self.pos_ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.detail_zeigen())
         # leeres Angebot: großes Ablagefeld statt der leeren Positionsliste
         self.ablage_gross = AblageFeld(gross=True)
@@ -4335,7 +4341,27 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def eventFilter(self, objekt, e):
         if objekt is self.kopf_bereich and e.type() == QEvent.LayoutRequest:
             QTimer.singleShot(0, self, self.links_einpassen)
+        elif objekt is getattr(self, "pos_seite", None) and e.type() == QEvent.Resize:
+            self.detail_lage(e.size().width())
         return super().eventFilter(objekt, e)
+
+    def detail_lage(self, breite):
+        """Detailpanel rechts neben der Positionsliste ab DETAIL_RECHTS_AB px Breite, sonst darunter (P4b)."""
+        from .positions_detail import DETAIL_RECHTS_AB
+        d = self.pos_detail
+        rechts = breite >= DETAIL_RECHTS_AB
+        if rechts == d.rechts:
+            return
+        sichtbar = not d.isHidden()
+        self.pos_seite.layout().removeWidget(d)
+        self.pos_mitte.removeWidget(d)
+        d.lage_setzen(rechts)
+        if rechts:
+            self.pos_mitte.addWidget(d)
+        else:
+            self.pos_seite.layout().insertWidget(self.pos_seite.layout().indexOf(self.ablage_gross), d)
+        d.setVisible(sichtbar)
+        QTimer.singleShot(0, self, self.detail_zeigen)
 
     def spalten_anwenden(self, breite=None):
         """Kopf, Kalkulation und Fracht als linke Spalte (dreispaltig) oder über den Positionen (zweispaltig)."""
@@ -6106,7 +6132,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         m = self.pos_modell
         r = i.row() if i.isValid() else -1
         modell = self.pos_ansicht.model()
-        if r < 0 and modell is not None and modell.rowCount() and self.height() >= DETAIL_ERSTE_AB:
+        if r < 0 and modell is not None and modell.rowCount() and (self.height() >= DETAIL_ERSTE_AB or d.rechts):
             # ohne aktuelle Zeile zeigt der Detailbereich die erste Position (Prüfrundgang 13.11.2026, Punkt 3); die
             # Tabelle bekommt dafür keine aktuelle Zeile, sonst würde Entf o. Ä. ohne Auswahl die erste Position treffen.
             # Auf niedrigen Bildschirmen (Laptop 1366 × 768) bleibt die Höhe der Positionsliste, bis eine Zeile gewählt ist
