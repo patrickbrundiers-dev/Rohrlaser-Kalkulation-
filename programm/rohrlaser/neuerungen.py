@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.712", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
+    ["0.9.713", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "
                 "meisten Menüpunkte keins und z. B. neun verschiedene Ausgaben dasselbe PDF-Symbol; jetzt haben Angebot, "
@@ -29,6 +29,12 @@ NEUERUNGEN = [
                 "Symbole, Farbe folgt Hell/Dunkel sofort. Zeichen wie ▶ ✓ ⚠ an Knöpfen wurden zu Symbolen, der Text "
                 "bleibt. Keine Rechnung geändert [[ueberblick]]",
      "Eigenes Symbol für jede Funktion in Menüs, Knöpfen und Editor"],
+    ["0.9.712", "<b>Nachkalkulation übersichtlicher</b> (UI 2.0, Phase B): Oben stehen jetzt der Status "
+                "(Soll aktuell, Soll veraltet oder noch nicht optimiert) und wie viele Kostenarten erfasst sind. "
+                "Rückmeldung, Rest wie geplant und <i>Weitere Aktionen</i> (PDF, Auswertung, Löschen) liegen im Kopf. "
+                "Die Eingaben sind auf die Unterreiter Übersicht, Material, Fertigung, Zusatzkosten und "
+                "Schweißbaugruppen verteilt. Ein veraltetes Soll wird rot gemeldet. Die Zahlen bleiben unverändert",
+     "Nachkalkulation: Status im Kopf, Unterreiter, Weitere Aktionen"],
     ["0.9.711", "<b>Nesting: Wenden auch bei vielen kurzen Teilen, mehr Kennzahlen im Vergleich</b> (Algorithmus "
                 "2.0, Paket 4): Lagen über 40 Teile auf einer Stange, prüfte das Wenden nur vier Grundvarianten. "
                 "Teile mit komplexem Ende (Sattel, 3D, Ausklinkung) blieben so oft mit diesem Ende hinten liegen, "
