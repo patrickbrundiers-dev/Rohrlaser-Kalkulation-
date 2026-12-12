@@ -157,6 +157,19 @@ QPushButton#verweisknopf { border: none; background: transparent; color: #1F4E78
 QPushButton#verweisknopf:hover { text-decoration: underline; }
 QFrame#leerzustand { background: transparent; border: none; }
 QLabel#detailtitel { font-size: 13pt; font-weight: bold; color: #1F2937; }
+QFrame#detailpanel { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
+QFrame#detailkopf { background: transparent; border: none; border-bottom: 1px solid #E3E7EC; }
+QScrollArea#detailrolle, QWidget#detailkoerper { background: #F5F7FA; border: none; }
+QToolButton#aufklapp_knopf { border: none; color: #1F4E78; font-weight: bold; padding: 2px 0px; }
+QLabel#hilfetext { color: #5F6B7A; font-size: 8pt; }
+QLabel#fehlertext { color: #B42318; }
+QFrame#trennlinie { background: #E3E7EC; border: none; }
+QPushButton#statuschip { border: 1px solid #C5CCD6; border-radius: 12px; padding: 3px 12px; background: #FFFFFF;
+    color: #1F2937; }
+QPushButton#statuschip:hover { border-color: #1F4E78; }
+QPushButton#statuschip:checked { background: #1F4E78; border-color: #1F4E78; color: #FFFFFF; font-weight: bold; }
+QTableView[modern="true"], QTableWidget[modern="true"] { gridline-color: transparent; border: 1px solid #E3E7EC;
+    border-radius: 8px; }
 """
 
 
