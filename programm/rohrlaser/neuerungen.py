@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.708", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
+    ["0.9.709", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "
                 "meisten Menüpunkte keins und z. B. neun verschiedene Ausgaben dasselbe PDF-Symbol; jetzt haben Angebot, "
@@ -29,6 +29,16 @@ NEUERUNGEN = [
                 "Symbole, Farbe folgt Hell/Dunkel sofort. Zeichen wie ▶ ✓ ⚠ an Knöpfen wurden zu Symbolen, der Text "
                 "bleibt. Keine Rechnung geändert [[ueberblick]]",
      "Eigenes Symbol für jede Funktion in Menüs, Knöpfen und Editor"],
+    ["0.9.708", "<b>Rahmengenerator einfach bedienen, eigene Vorlagen, löst Rahmen-Assistent und Rohrzug ab</b> "
+                "(Rahmengenerator 2.0): Ohne Koordinaten bauen: <i>Rohr anhängen …</i> setzt das nächste Rohr an die "
+                "gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, auch schräg) und Länge "
+                "(außen, Mitte zu Mitte oder ab Rohrkante); Rechtsklick → <i>Punkt auf dem Rohr setzen (Abstand) …</i>; "
+                "die blaue Zeile <b>Nächster Schritt</b> sagt, was zu tun ist. Vorlagen erscheinen als Bilder mit "
+                "Maßen, jedes Maß hat eine Bedeutung. <i>Als Vorlage speichern …</i> legt eigene Vorlagen an (auf allen "
+                "PCs). Neu: Vorlage <b>Quader</b> (gleiche Rohre wie beim Rahmen-Assistenten), Schalter <b>Hochkant</b> "
+                "und <b>Knickrahmen</b>. Rahmen-Assistent und Rohrzug aus Punkten stehen deshalb nicht mehr unter Neue "
+                "Position; ihre Sätze bleiben über „Konstruktion bearbeiten …“ änderbar [[rahmengenerator_3d]].",
+     "Rahmengenerator: Rohr anhängen, eigene Vorlagen, Quader/Hochkant/Knickrahmen; ersetzt Rahmen-Assistent"],
     ["0.9.707", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
                 "und Ausschnitte in U-, L-, T-Profilen, Trägern und Flachstahl hatten in der Messung keine Lage am "
                 "Umfang; Steg und Abstand zum Ende blieben ungeprüft und das Teil stand gelb mit „nicht vollständig "
