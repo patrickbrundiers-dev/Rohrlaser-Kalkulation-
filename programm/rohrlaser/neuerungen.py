@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.707", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
+                "und Ausschnitte in U-, L-, T-Profilen, Trägern und Flachstahl hatten in der Messung keine Lage am "
+                "Umfang; Steg und Abstand zum Ende blieben ungeprüft und das Teil stand gelb mit „nicht vollständig "
+                "prüfbar“. Jetzt bekommen sie für die Prüfung einen Umriss an derselben Stelle der Abwicklung wie "
+                "im Schneidweg-Rechner und werden wie bei Rohren geprüft. Die Konturen selbst bleiben wie in der "
+                "STEP [[fertigbarkeit]]",
+     "STEP-Import: Fertigbarkeit auch an offenen Profilen geprüft"],
     ["0.9.706", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
                 "prüften jede Position mit der Maschine des Angebotskopfs. Ein großes Rohr auf der T11 in einem "
                 "Angebot mit der LT7 im Kopf stand deshalb auf FEHLER „Metergewicht“ und blockierte das Angebot, "
