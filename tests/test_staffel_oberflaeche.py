@@ -91,9 +91,9 @@ vorher = db.angebot_stand(aid)["positionen"]
 markieren(s1)
 pfad = seite.einzelangebot_pdf()
 assert pfad and Path(pfad).exists() and "2026-00042-S1" in Path(pfad).name, pfad
-assert db.angebot(e1)["vorgang"] == "Verschickt"
+assert not db.angebot(e1).get("vorgang"), "PDF und Versand getrennt (11.12.2026): das PDF allein verschickt nichts"
 assert not (db.angebot(aid).get("vorgang") or "") and db.angebot_stand(aid)["positionen"] == vorher
-ok("„PDF der Stufe“: PDF des Einzelangebots, Vorgang Verschickt; Hauptangebot unverändert")
+ok("„PDF der Stufe“: PDF des Einzelangebots, Vorgang bleibt Entwurf; Hauptangebot unverändert")
 
 # ------------------------------------------------------------------ 3 Angebotsübersicht
 anderes = beispiel_angebot.anlegen(db, dict(nummer="2026-00050", datum=heute))

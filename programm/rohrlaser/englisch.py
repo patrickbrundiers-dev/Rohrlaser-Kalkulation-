@@ -29,6 +29,12 @@ BEZEICHNUNGEN = {
 
 # Sätze und Wörter der Texte, in dieser Reihenfolge (längere zuerst); Regex, Groß/klein wie geschrieben
 SAETZE = (
+    # Hinweis zu Musterteilen (Einstellung muster_hinweis, Vorgabetext) als ganzer Satz, vor 'bis …' (PDF-Prüfung
+    # 11.12.2026 H3: vorher „Wird by …“)
+    (r"Die Muster \(Pos\. (.+?)\) sind im Serienpreis enthalten\. Wird bis (\S+) keine Serie bestellt, berechnen wir "
+     r"die Muster mit ([\d.,]+) € netto\.",
+     r"The samples (item \1) are included in the series price. If no series order is placed by \2, the samples will "
+     r"be invoiced at \3 € net."),
     (r"Lieferzeit: ", "Delivery time: "),
     (r"ca\. (\S+) Arbeitstag(e)? nach Auftragseingang",
      lambda m: f"approx. {m[1]} working day{'s' if m[2] else ''} after receipt of order"),
@@ -118,6 +124,29 @@ def text(t, eigene=()):
     return zahlen(s)
 
 
+def nur_eigene(t, eigene=()):
+    """Nur die eigenen Wörter (Einstellung englisch_woerter) ersetzen, z. B. in Bezeichnungen des Kunden."""
+    s = str(t)
+    for de, en in eigene:
+        s = re.sub(r"(?<!\w)" + re.escape(de) + r"(?!\w)", en.replace("\\", r"\\"), s)
+    return s
+
+
+def satz_ganz(t, eigene=()):
+    """Ein eingestellter Hinweissatz: englisch, wenn der ganze Satz bekannt ist (Vorgabetext bzw. als ganzer Eintrag
+    unter den eigenen Wörtern), sonst unverändert deutsch – nie halb übersetzt ('Wird by …')."""
+    if not t:
+        return t
+    s = str(t).strip()
+    for de, en in eigene:
+        if de == s:
+            return en
+    for m, n in _SAETZE[:1]:
+        if m.fullmatch(s):
+            return zahlen(m.sub(n, s))
+    return t
+
+
 def bezeichnung(t):
     """Feste Bezeichnung im PDF (BEZEICHNUNGEN) auf Englisch; Unbekanntes wie es ist."""
     return BEZEICHNUNGEN.get(t, t)
@@ -128,21 +157,27 @@ def angebot(ang, einst):
     einst = einst or {}
     eigene = woerter(einst.get("englisch_woerter"))
     out = dict(ang, englisch=True)
-    for n in ("lieferzeit", "zahlung", "fracht", "mindestpreis", "muster", "beistellung", "rahmen"):
+    for n in ("lieferzeit", "zahlung", "fracht", "mindestpreis", "beistellung", "rahmen"):
         if out.get(n):
             out[n] = text(out[n], eigene)
+    if out.get("muster"):       # eigener Hinweistext (Einstellung): ganz übersetzt oder deutsch, nie gemischt
+        out["muster"] = satz_ganz(out["muster"], eigene)
     bed = str(einst.get("bedingungen_en") or "").strip()
     if bed:
         out["bedingungen"] = bed
     zeilen = []
     for z in ang.get("zeilen") or ():
         z = dict(z)
-        for n in ("text", "bezeichnung", "einheit"):
+        # Bezeichnungen und Titel schreibt der Kunde bzw. Bearbeiter: sie bleiben, wie sie sind (PDF-Prüfung
+        # 11.12.2026 H3, vorher „beidseitiger mitre und slot … ground Korn 240“); eigene Wörter gelten auch dort
+        for n in ("text", "einheit"):
             if z.get(n):
                 z[n] = text(z[n], eigene)
+        if z.get("bezeichnung") and eigene:
+            z["bezeichnung"] = nur_eigene(z["bezeichnung"], eigene)
         if z.get("alternativen"):       # C-2026-007 P5: Texte der Alternativen ebenso (Codex-Befund #845)
-            z["alternativen"] = [dict(a, **{n: text(a[n], eigene) for n in ("kurz", "titel", "text", "bezeichnung")
-                                            if a.get(n)}) for a in z["alternativen"]]
+            z["alternativen"] = [dict(a, **{n: text(a[n], eigene) for n in ("kurz", "text") if a.get(n)})
+                                 for a in z["alternativen"]]
         zeilen.append(z)
     out["zeilen"] = zeilen
     out["staffeln"] = [dict(st, text=text(st.get("text"), eigene)) for st in ang.get("staffeln") or ()]

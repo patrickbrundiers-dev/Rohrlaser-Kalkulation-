@@ -47,16 +47,27 @@ assert all(z.get("vorgang") is None for z in au.modell.zeilen)
 assert {au.modell.wert(r, spalte["Vorgang"]) for r in range(au.modell.rowCount())} == {"Entwurf"}
 ok("Neue Angebote: Vorgang Entwurf, Gültig bis = Datum + 30 Tage")
 
-# Angebots-PDF: Entwurf -> Verschickt
+# Angebots-PDF: bleibt Entwurf (PDF und Versand getrennt, Patrick 11.12.2026); „Als verschickt markieren“ -> Verschickt
 s = fenster.angebot_oeffnen(ids[1])
 assert s.optimieren() and s.angebot_pdf()
+assert not db.angebot(ids[1]).get("vorgang"), "das PDF allein verschickt nichts"
+assert db.angebot(ids[1])["versand"][-1]["art"] == "pdf"
+assert fenster.letzte_aktion and fenster.letzte_aktion[0] == "Als verschickt markieren"
+assert s.angebot_pdf() and not db.angebot(ids[1]).get("vorgang"), "erneut erstellt: weiter Entwurf"
+assert fenster.letzte_aktion[1]()            # Knopf der Hinweisleiste
 assert db.angebot(ids[1])["vorgang"] == "Verschickt"
+e = db.angebot(ids[1])["versand"][-1]
+assert e.get("markiert") and not e.get("art") and e["datei"].endswith(".pdf") and e["netto"] is not None and e["zeit"]
+assert not s.als_verschickt_markieren(), "keine doppelte Buchung"
+assert sum(1 for x in db.angebot(ids[1])["versand"] if x.get("markiert")) == 1
+au.neu_laden()
 z = next(z for z in au.modell.zeilen if z["id"] == ids[1])
 assert z["_abgelaufen"] and gueltig_bis(z, 30) == heute - datetime.timedelta(days=10)
 r = au.modell.zeilen.index(z)
 assert au.modell.wert(r, spalte["Vorgang"]) == "Verschickt (abgelaufen)"
 assert "Stand vom" in au.modell.data(au.modell.index(r, spalte["Verkaufspreis netto [€]"]), Qt.ToolTipRole)
-ok("Angebots-PDF setzt Verschickt; 40 Tage alt = abgelaufen; Verkaufspreis mit 'Stand vom' im Tooltip")
+ok("Angebots-PDF bleibt Entwurf, Hinweisleiste „Als verschickt markieren“ setzt Verschickt (einmal); 40 Tage alt = "
+   "abgelaufen; Verkaufspreis mit 'Stand vom' im Tooltip")
 
 # Beauftragt / Abgelehnt von Hand; Angebots-PDF ändert Beauftragt nicht mehr
 assert au.vorgang_setzen("Beauftragt", ids[1]) and au.vorgang_setzen("Abgelehnt", ids[2])
@@ -75,7 +86,8 @@ except ValueError:
 kopie = db.angebot_kopieren(ids[1])
 assert db.angebot(kopie)["vorgang"] is None
 v = db.angebot(ids[1])["versand"]
-assert len(v) == 2 and v[0]["netto"] > 0 and v[0]["datei"].endswith(".pdf"), v
+assert [x.get("art") or ("markiert" if x.get("markiert") else "") for x in v] == ["pdf", "pdf", "markiert", "pdf"], v
+assert v[0]["netto"] > 0 and v[0]["datei"].endswith(".pdf"), v
 s.neu_laden()
 assert "Versandverlauf:" in s.uebersicht_bereich.preisstand.toolTip()
 assert db.angebot(kopie)["versand"] == []

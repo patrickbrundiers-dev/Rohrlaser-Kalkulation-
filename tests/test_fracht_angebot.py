@@ -104,8 +104,14 @@ for m, text in ((fracht_angebot.KEINE, "ab Werk"), (fracht_angebot.ENTHALTEN, "i
     ang = ausgabe.angebot(a, pos, zeilen, db.kontext(), rechnen.einstellungen_angebot(a, db.einstellungen()), None)
     assert text in ang["fracht"]
 db.angebot_aendern(aid, "fracht_modus", None)
-assert fracht_angebot.angebotstext(db.angebot(aid)) == ""        # manuell: Angebot wie bisher
-ok("keine Fracht / im Artikelpreis enthalten: 0 € Fracht, Hinweis im Angebot; manuell ohne Hinweis wie bisher")
+# PDF-Prüfung 11.12.2026 (M1): manuell mit Betrag, verteilt in die Stückpreise -> derselbe Hinweis wie „enthalten“;
+# manuell ohne Betrag weiter ohne Hinweis
+a_m = db.angebot(aid)
+assert fracht_angebot.wirksam(a_m) > 0 and \
+    fracht_angebot.angebotstext(a_m) == "Die Frachtkosten sind in den Preisen enthalten.", a_m.get("fracht")
+assert fracht_angebot.angebotstext(dict(a_m, fracht=0)) == ""
+ok("keine Fracht / im Artikelpreis enthalten: 0 € Fracht, Hinweis im Angebot; manuell mit Betrag: Hinweis "
+   "„in den Preisen enthalten“, ohne Betrag keiner")
 
 # --- Kopie eines älteren Angebots behält 'je Stück'; Prüfsumme älterer Staffeln ohne Frachtfelder unverändert
 db.angebot_aendern(aid, "fracht_umlage", None)

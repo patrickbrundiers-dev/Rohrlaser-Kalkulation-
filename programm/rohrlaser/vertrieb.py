@@ -69,13 +69,15 @@ def arbeitsstunden(von, bis, land=None):
 
 def erster_versand(versand):
     """Zeitpunkt des ersten Versands mit Uhrzeit (Angebots-PDF, „als verschickt markiert“, E-Mail) oder None. Eine
-    E-Mail zählt nur mit bestätigtem Versand (Sendezeit aus Outlook bzw. Zeit der Bestätigung, 02.12.2026)."""
+    E-Mail zählt nur mit bestätigtem Versand (Sendezeit aus Outlook bzw. Zeit der Bestätigung, 02.12.2026). Das
+    Angebots-PDF (seit 0.9.708 art „pdf“, kein Versand mehr) zählt hier weiter: die Reaktionszeit misst, wann das
+    Angebot fertig war, wie bisher."""
     from . import angebot_mail
     zeiten = []
     for e in versand or ():
         if not isinstance(e, dict):
             continue
-        t = e.get("zeit") if e.get("art") is None else angebot_mail.versandzeit(e) if e.get("art") == "mail" else ""
+        t = e.get("zeit") if e.get("art") in (None, angebot_mail.PDF_ART) else angebot_mail.versandzeit(e) if e.get("art") == "mail" else ""
         if t:
             z = _zeit(t)
             if z:

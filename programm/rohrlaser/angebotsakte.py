@@ -146,9 +146,21 @@ def versand_text(kopf, summen):
     m = fa.modus(kopf)
     if m == fa.KEINE:
         return "ab Werk, Fracht nicht enthalten"
-    if m in (fa.ENTHALTEN, fa.BERECHNET) or _n((summen or {}).get("fracht")) > 0:
+    # PDF-Prüfung 11.12.2026 (H5): dieselbe Aussage wie das Angebots-PDF (fracht_angebot.angebotstext); „frei Haus“
+    # nur bei berechneter Sendung, eigene Frachtposition nicht als „im Preis“
+    if fa.umlage(kopf) == fa.EIGENE and m in (fa.MANUELL, fa.BERECHNET) and fa.wirksam(kopf):
+        return "als eigene Position im Angebot"
+    if m == fa.BERECHNET and fa.wirksam(kopf):
         return "frei Haus, im Preis enthalten"
+    if m in (fa.ENTHALTEN, fa.BERECHNET) or _n((summen or {}).get("fracht")) > 0:
+        return "im Preis enthalten"
     return "nach Absprache"
+
+
+def _bezeichnung(z):
+    """Bezeichnung der Zeile wie im Angebots-PDF (pdf.bezeichnung_zeile), leer wenn sie schon im Text steht."""
+    from .pdf import bezeichnung_zeile
+    return bezeichnung_zeile(z)
 
 
 def _kunde(kopf, ang, einst, positionen, k, summen=None):
@@ -156,8 +168,8 @@ def _kunde(kopf, ang, einst, positionen, k, summen=None):
     summen = summen or {}
     bis = ausgabe.gueltig_bis(kopf, einst, positionen, k)
     ap = (ang or {}).get("ansprechpartner") or {}
-    texte = [t for t in ((ang or {}).get(n) for n in ("rahmen", "beistellung", "muster", "mindestpreis", "fracht"))
-             if t]
+    # die Fracht steht im Feld Versand (versand_text), nicht noch einmal als Satz (H5)
+    texte = [t for t in ((ang or {}).get(n) for n in ("rahmen", "beistellung", "muster", "mindestpreis")) if t]
     return dict(nummer=kopf.get("nummer") or "", datum=kopf.get("datum"), gueltig_bis=bis.isoformat() if bis else None,
                 gueltig_tage=(ang or {}).get("gueltig_tage"), kundennr=kopf.get("kundennr") or "",
                 kunde=kopf.get("kunde") or "", anschrift=list((ang or {}).get("anschrift") or ()),
@@ -166,7 +178,7 @@ def _kunde(kopf, ang, einst, positionen, k, summen=None):
                                      email=ap.get("email") or ""),
                 kundenreferenz=(ang or {}).get("kundenreferenz") or kopf.get("kundenreferenz") or "",
                 zeilen=[dict(art=z.get("art"), pos=pos_text(z.get("pos")), artikel=z.get("artikel") or "",
-                             text=z.get("text") or "", menge=z.get("menge"), einheit=z.get("einheit") or "Stk.",
+                             bezeichnung=_bezeichnung(z), text=z.get("text") or "", menge=z.get("menge"), einheit=z.get("einheit") or "Stk.",
                              preis=z.get("preis"), gesamt=z.get("gesamt"), muster=bool(z.get("muster")),
                              staffeln=[dict(bereich=s.get("bereich"), menge=s.get("menge"), preis=s.get("preis"),
                                             gesamt=s.get("gesamt")) for s in z.get("staffeln") or ()],

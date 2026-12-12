@@ -14,8 +14,12 @@ wirklich auf „Senden“ gedrückt wurde. Darum steht im Versandverlauf (art 'm
   (Betreff mit der Angebotsnummer, gesendet nach der Übergabe),
 - NICHT_GESENDET: von Hand als „nicht gesendet“ markiert.
 Nur BESTAETIGT zählt als Versand per E-Mail (Nachfassen, Reaktionszeit, Anfrage erledigt). Ältere Einträge ohne Status
-(bis 0.9.614) gelten als „Versand nicht bestätigt“, nicht rückwirkend als sicher versendet. Das Angebots-PDF selbst
-(Eintrag ohne art) zählt wie bisher als verschickt: Angebote gehen auch per Post oder über das ERP hinaus."""
+(bis 0.9.614) gelten als „Versand nicht bestätigt“, nicht rückwirkend als sicher versendet.
+
+PDF und Versand getrennt (Patrick 11.12.2026, „Trennen, mit Hinweisleiste“): das Angebots-PDF schreibt seit 0.9.708
+einen Eintrag art 'pdf' (Dokument erstellt, KEIN Versand, Vorgang bleibt Entwurf). Verschickt wird ein Angebot durch
+den bestätigten Mail-Versand, „Fertigstellen …“ oder „Als verschickt markieren“ (Post, ERP: Eintrag ohne art mit
+markiert=True, Zeit und Kürzel). Ältere Einträge ohne art (Angebots-PDF bis 0.9.694) zählen unverändert als Versand."""
 import datetime
 import hashlib
 import json
@@ -183,6 +187,31 @@ def versandzeit(v):
     return (v.get("gesendet_am") or v.get("bestaetigt_am") or "") if gesendet(v) else ""
 
 
+PDF_ART = "pdf"        # Angebots-PDF erstellt (seit 0.9.708): Dokument, kein Versand
+
+
+def angebots_pdf(v):
+    """Eintrag eines Angebots-PDFs bzw. eines als verschickt markierten Angebots (mit Netto): art 'pdf' (seit
+    0.9.708) oder ohne art (bis 0.9.707 und „Als verschickt markieren“). Für den angebotenen Betrag (AB-Abweichung,
+    Erlös-Soll der Nachkalkulation)."""
+    return isinstance(v, dict) and v.get("art") in (None, "", PDF_ART)
+
+
+def zaehlt_als_versand(v):
+    """Eintrag, der als Versand zählt: ohne art (älteres Angebots-PDF, „als verschickt markiert“) oder bestätigte
+    Mail. Ein Angebots-PDF (art 'pdf') ist nur erstellt, nicht verschickt."""
+    return isinstance(v, dict) and (not v.get("art") or gesendet(v))
+
+
+def vorgang_verschickt(db, angebot_id):
+    """Vorgang Entwurf -> Verschickt nach einem tatsächlichen Versand (bestätigte Mail, von Hand markiert). Andere
+    Vorgänge (Verschickt, Beauftragt, Abgelehnt) bleiben. Ergebnis: True, wenn gesetzt."""
+    if (db.angebot(angebot_id) or {}).get("vorgang") in (None, "", "Entwurf"):
+        db.vorgang_setzen(angebot_id, "Verschickt")
+        return True
+    return False
+
+
 def offene(versand):
     """Mail-Einträge, deren Versand noch nicht bestätigt ist (übergeben oder als Datei gespeichert)."""
     return [v for v in versand or () if isinstance(v, dict) and v.get("art") == "mail" and v.get("status") in OFFEN]
@@ -207,6 +236,7 @@ def bestaetigen(db, angebot_id, kennung, gesendet_=True, wer="", wie=VON_HAND, g
             from . import anfragen_akten
             nummer = v.get("angebot") or (db.angebot(angebot_id) or {}).get("nummer") or ""
             if gesendet_:       # erst jetzt: Anfrage(n) vermerken und nach Erledigt (wie bisher nach dem Versand)
+                vorgang_verschickt(db, angebot_id)      # PDF und Versand getrennt (11.12.2026)
                 akten = anfragen_akten.angebot_gemailt(db, angebot_id, nummer, v.get("an", ""), kennung=kennung,
                                                        wie=wie, gesendet_am=v.get("gesendet_am", ""))
             else:

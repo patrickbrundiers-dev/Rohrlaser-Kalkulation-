@@ -673,7 +673,8 @@ def packmittel(kopf, positionen, werte, satz_verpackung=0.0):
 
 
 def angebotstext(kopf):
-    """Hinweis zur Fracht im Angebots-PDF (leer im Modus manuell: wie bisher)."""
+    """Hinweis zur Fracht im Angebots-PDF. Manuell: mit Betrag, der in die Stückpreise verteilt ist, derselbe Satz wie
+    'im Artikelpreis enthalten' (PDF-Prüfung 11.12.2026 M1, wie die Angebotsakte); ohne Betrag kein Hinweis."""
     m = modus(kopf)
     if m == KEINE:
         return "Lieferung ab Werk; Frachtkosten sind nicht enthalten."
@@ -685,4 +686,6 @@ def angebotstext(kopf):
         s = (daten(kopf) or {}).get("sendung") or {}
         ziel = " ".join(x for x in ((s.get("land") or "DE"), s.get("plz") or "") if x)
         return f"Die Preise enthalten die Fracht frei Haus{(' nach ' + ziel) if s.get('plz') else ''}."
+    if m == MANUELL and wirksam(kopf) > 0:
+        return "Die Frachtkosten sind in den Preisen enthalten."
     return ""

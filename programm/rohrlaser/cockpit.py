@@ -61,7 +61,7 @@ class Wiedervorlage(tuple):
 
 def verlauf(z):
     """Aus dem Versandverlauf (angebote.versand): (zuletzt verschickt, zuletzt nachgefasst, Wiedervorlage von Hand)
-    als Datum oder None. Einträge: Angebots-PDF bzw. „als verschickt markiert“ (ohne art), art 'nachgefasst',
+    als Datum oder None. Einträge: älteres Angebots-PDF bzw. „als verschickt markiert“ (ohne art), art 'nachgefasst',
     art 'wiedervorlage' mit am (None = entfernt)."""
     versandt = nachgefasst = wv = None
     for e in z.get("versand") or ():
@@ -79,8 +79,9 @@ def verlauf(z):
             d = _datum(e.get("gesendet_am") or e.get("bestaetigt_am")) or d     # Vorbereitung
             if d:
                 versandt = max(versandt, d) if versandt else d
-        elif art in ("csv", "absage", "ab", "nachtrag", "bestellung", "bestellung_material"):     # CSV-Export, Absagegrund, Auftrags-
-            # bestätigung, Nachtrag und Bestellung des Kunden (Automationen 03.11.2026): kein Versand
+        elif art in ("csv", "absage", "ab", "nachtrag", "bestellung", "bestellung_material", "pdf"):     # CSV-Export, Absagegrund,
+            # Auftragsbestätigung, Nachtrag und Bestellung des Kunden (Automationen 03.11.2026), Angebots-PDF nur
+            # erstellt (seit 0.9.708, PDF und Versand getrennt): kein Versand
             continue
         elif d:
             versandt = max(versandt, d) if versandt else d
