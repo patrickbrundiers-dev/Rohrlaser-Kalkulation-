@@ -2983,8 +2983,8 @@ def kapitel_angebot(i):
         ["Programmierzeit [min]", "grau = Grundzeit je Position + Zeit je Innenkontur × Innenkonturen; anpassen "
                                   "(fett) ersetzt sie für diese Position, leeren = wieder berechnet ([[stundensaetze]])"],
         ["Stangenlänge abweichend", "nur wenn diese Position aus einer anderen Stangenlänge geschnitten wird"],
-        ["Maschine abweichend", "nur wenn diese Position auf einer anderen Maschine als im Angebotskopf läuft "
-                                "([[maschine_position]])"],
+        ["Maschine", "grau = Maschine des Angebotskopfs (Feld leer); fett = diese Position läuft auf einer anderen "
+                     "Maschine ([[maschine_position]])"],
         ["Satz, Stück je Satz", "Zusammengehörige Teile (z. B. ein Gestell) für Staffelpreise je Satz ([[staffeln]]); "
                                 "die Positionen eines Satzes stehen zusammen und farbig unter einem Kopfband mit dem "
                                 "Namen ([[saetze_abheben]]). Die Spalte <i>Satz</i> ist deshalb ausgeblendet; zum "
@@ -3003,7 +3003,7 @@ def kapitel_angebot(i):
                                                "geändert wurde: eingetragener Schneidweg minus Anfangsschnitt + "
                                                "Endschnitt + Innenkonturen aus STEP (gelb)"]],
         [75, 190])
-    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine abweichend, Satz, Stück je Satz, Gewinde geprüft, "
+    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine, Satz, Stück je Satz, Gewinde geprüft, "
            "Zusatzarbeiten und "
            "Zukaufteile erscheinen von selbst, sobald eine Position dort einen "
            "Wert hat. Mit <b>Weitere Spalten</b> (in der Zeile über der Tabelle) lässt sich jede dieser Spalten fest ein- "
@@ -12164,9 +12164,22 @@ def kapitel_ausgabe(i, seiten, ablage):
             "vergleichen …</b> rechnet weiter, wenn man ihn drückt.")
     i.abschnitt("Maschine je Position", marke="maschine_position")
     i.text("Läuft eine Position auf einer anderen Maschine als der Rest (z. B. ein großes Profil, das nicht in die "
-           "Standardmaschine passt), die Spalte <b>Maschine abweichend</b> einblenden (<b>Weitere Spalten</b>) und "
-           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs. Das Angebot bleibt ein Angebot.",
+           "Standardmaschine passt), die Spalte <b>Maschine</b> einblenden (<b>Weitere Spalten</b>) und "
+           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs; die Zelle zeigt sie dann grau, eine "
+           "abweichende Maschine steht fett. Gewählt wird nur aus den Maschinen der Stammdaten. Das Angebot bleibt "
+           "ein Angebot. Nicht verwechseln mit <b>Maschinen vergleichen …</b>: das rechnet das ganze Angebot auf "
+           "anderen Maschinen und stellt den Angebotskopf um.",
            kurz=True)
+    i.liste("Positionsliste und Angebots-Check: Status, Schneidzeit je Teil und Nutzlänge jeder Position kommen von "
+            "ihrer Maschine (Grenzen wie Hüllkreis, Metergewicht, Stangengewicht und Stangenlänge, Schneiddaten, "
+            "Greiferrest). Ein großes Rohr auf der T11 in einem Angebot mit der LT7 im Kopf ist also kein FEHLER "
+            "mehr, nur weil die LT7 es nicht kann. Eine Maschine, die es in den Stammdaten nicht gibt, ist ein "
+            "FEHLER mit ihrem Namen (Doppelklick auf den Status öffnet die Spalte Maschine); nie rechnet das "
+            "Programm dann still mit der Kopf-Maschine.",
+            "Konturklassen (klein/mittel/groß) teilt das Programm mit den Grenzen der Maschine der Position ein.",
+            "Kalkulation: mit mehreren Maschinen zeigt die Spalte <b>Maschine</b> je Zeile die Maschine, darüber "
+            "steht z. B. „Maschinen: T03: 2 Positionen · 1,40 h Laser · LT7: 1 Position · 0,80 h Laser“; die "
+            "Kalkulation als PDF nennt im Kopf „T03 · LT7: Pos. 20“.")
     i.liste("Schnittplan: Teile einer anderen Maschine kommen nie mit Teilen der Kopf-Maschine auf eine Stange; "
             "Endbeschnitt, Greiferrest, Schnittverlust und Grenzen sind die dieser Maschine.",
             "Kalkulation: Schneiddaten, Stundensätze, Schneidgas und Stangenwechsel der gewählten Maschine (aktuelle "
