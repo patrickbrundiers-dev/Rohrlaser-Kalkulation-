@@ -150,6 +150,33 @@ assert db.satz_daten(a)["Gesteckt"]["konstruktion"]["stecken"] is True
 assert db.satz_daten(a)["Gesteckt"]["konstruktion"] and gesehen["verbindungen"] > 0, gesehen
 ok(f"Stöße stecken: Konstruktion merkt es, Satz in 3D legt {gesehen['verbindungen']} Steckverbindungen an")
 
+
+def geknickt(d):
+    d.profil.setCurrentText(PID)
+    d.vorlage_laden(0)
+    d.stecken.setChecked(True)
+    d.knick.setChecked(True)            # schließt Stöße stecken aus
+    assert d.k["knick"] and not d.k["stecken"] and not d.stecken.isChecked()
+    d.name.setText("Geknickt")
+    d._ok()
+    return d.result()
+
+
+def knick_ansehen(sd):
+    gesehen["knicke"] = len(sd.knicke)
+    sd._ok()
+    return sd.result()
+
+
+vorher_ids = {p["id"] for p in db.positionen(a)}
+assert seite.konstruktion_generator(dialog=geknickt, satz_dialog=knick_ansehen) == "Geknickt"
+neu_pos = [p for p in db.positionen(a) if p["id"] not in vorher_ids]
+kr = [p for p in neu_pos if sw.lesen(p["technik"]).get("knickrahmen")]
+assert gesehen["knicke"] == 1 and len(kr) == 1 and len(neu_pos) == 1, [(p["bezeichnung"], p["laenge"]) for p in neu_pos]
+assert kr[0]["laenge"] > 2 * (1200 + 800) - 200 and db.satz_daten(a)["Geknickt"]["konstruktion"]["knick"] is True
+ok("Knickrahmen (ersetzt die Ecke Knickrahmen des Rahmen-Assistenten): Satz in 3D erstellt den Knickrahmen, eine "
+   "Position mit V-Ausschnitten statt der Einzelrohre")
+
 # ------------------------------------------------------------------ Phase 5: PX5 mit gespiegelter Ausführung
 rd = sorted((p for pid, p in seite.k.profile.items() if (p or {}).get("form") == "Rundrohr"
              and 30 <= float(p.get("a") or 0) <= 50), key=lambda p: abs(float(p["a"]) - 40))
@@ -214,5 +241,43 @@ assert [p["id"] for p in jetzt if not p.get("profil_id")] == platten          # 
 assert db.satz_daten(a)[satz_t]["konstruktion"]["elemente"]
 ok(f"Bauteil aus Text → Konstruktion bearbeiten: {gesehen['n']} Rohre genau übernommen (gleiche Längen und "
    "Stückzahlen), Befestigungsplatten bleiben im Satz")
+# ------------------------------------------------------------------ eigene Vorlagen (Patrick 11.12.2026)
+import json  # noqa: E402
+
+from PySide6.QtWidgets import QDialog  # noqa: E402
+
+from rohrlaser import konstruktion_einfach as ke, lernen  # noqa: E402
+
+gesehen = {}
+
+
+def eigene(d):
+    assert d.db is db and d.eigen_k.isVisibleTo(d)
+    d.vorlage_laden(next(i for i, t in enumerate(VORLAGEN) if "Kasten" in t))
+    r = next(i for i in range(d.t_par.rowCount()) if d.t_par.item(i, 0).text() == "A")
+    d.t_par.item(r, 2).setText("Abstand Regalboden")                      # Bedeutung selbst ändern
+    assert d.als_vorlage_speichern("Regal 3 Böden") == "Regal 3 Böden"
+    d.vorlage_laden(0)
+
+    def galerie(g):
+        gesehen["namen"] = list(g.namen)
+        g.liste.setCurrentRow(len(g.namen) - 1)
+        return QDialog.Accepted
+    assert d.vorlagen_galerie(galerie) == "Regal 3 Böden"
+    assert len(d.k["elemente"]) == 16 and d.k["parameter_text"]["A"] == "Abstand Regalboden"
+    return QDialog.Rejected
+
+
+seite.konstruktion_generator(dialog=eigene)
+assert gesehen["namen"][-1] == "Regal 3 Böden" and list(ke.eigene_lesen(db)) == ["Regal 3 Böden"]
+assert ke.EIGENE in lernen.EINSTELLUNGEN_GETEILT
+dort = json.dumps({"Tisch": dict(konstruktion=ko.neu("x"), geaendert="2026-12-11T18:00:00")})
+gemischt = json.loads(lernen.mischen(ke.EIGENE, json.dumps(db.einstellung(ke.EIGENE)), dort))
+assert set(gemischt) == {"Regal 3 Böden", "Tisch"}                        # Kollege: beide bleiben
+ke.eigene_loeschen(db, "Regal 3 Böden")
+assert ke.eigene_lesen(db) == {} and db.einstellung(ke.EIGENE)["Regal 3 Böden"]["geloescht"]
+ok("Eigene Vorlagen: speichern mit eigener Bedeutung, in der Bildauswahl laden, über den gemeinsamen Ordner gemischt, "
+   "Löschen als Eintrag (kommt nicht vom Kollegen zurück)")
+
 db.schliessen()
 print("Rahmen- und Gestellgenerator im Angebot: alle Tests bestanden.")

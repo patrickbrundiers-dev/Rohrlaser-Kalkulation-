@@ -11,13 +11,15 @@ Reiter Stückliste: Stück- und Zuschnittliste (konstruktion_ausgabe).
 Nach OK steht in self.ergebnis dict(konstruktion, erg, profil_id, werkstoff_id, saetze, name, befunde, elemente)."""
 import copy
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
+from PySide6.QtCore import QPointF, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QMenu, QPlainTextEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
+                               QPlainTextEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
 from . import konstruktion as ko
+from . import konstruktion_einfach as ke
 from . import konstruktion_pruefung as kp
 from . import konstruktion_verbindung as kvb
 from . import konstruktion_vorlagen as kv
@@ -35,7 +37,8 @@ VORLAGEN = ("Rechteckrahmen 1200 × 800 (Gehrung)", "Trapezrahmen 1200/800 × 90
             "Räumliches Gestell (Böcke, zwei Ebenen, Diagonale)", "Freies Fünfeck mit Strebe",
             "Rahmen mit Überständen, Stutzen und Bohrungen (Beispiel PX5 725 × 700)",
             "Kastengestell mit Zwischenebene (Länge × Breite × Höhe, Abstand)",
-            "Triangel-Rahmen aus zwei A-Böcken (Rundrohr)")
+            "Triangel-Rahmen aus zwei A-Böcken (Rundrohr)",
+            "Quader 1200 × 800 × 600 (Rahmen vorne und hinten, Querrohre)")
 RICHTUNGEN = {"+X": (1.0, 0.0, 0.0), "−X": (-1.0, 0.0, 0.0), "+Y": (0.0, 1.0, 0.0), "−Y": (0.0, -1.0, 0.0),
               "+Z": (0.0, 0.0, 1.0), "−Z": (0.0, 0.0, -1.0)}
 E_SPALTEN = ("Rohr", "von", "bis", "Name", "Gruppe", "Profil", "Drehung °", "Überstand von", "Überstand bis",
@@ -62,6 +65,30 @@ def _wert_lesen(text):
         return (text or "").strip()
 
 
+def vorlage_bild(k, b=200, h=140):
+    """Skizze einer Konstruktion als Bild (schräg von vorne, Rohre als Linien) für die Vorlagen-Kacheln."""
+    pkt, _ = ko.punkte(k)
+    bild = QPixmap(b, h)
+    bild.fill(QColor("#FFFFFF"))  # fest: Skizze wie eine Zeichnung immer hell
+    if not pkt:
+        return bild
+    proj = {kid: (p[0] + 0.45 * p[2], -(p[1] + 0.3 * p[2])) for kid, p in pkt.items()}
+    xs = [q[0] for q in proj.values()]
+    ys = [q[1] for q in proj.values()]
+    s = min((b - 20) / max(max(xs) - min(xs), 1.0), (h - 20) / max(max(ys) - min(ys), 1.0))
+    ox = (b - s * (max(xs) - min(xs))) / 2 - s * min(xs)
+    oy = (h - s * (max(ys) - min(ys))) / 2 - s * min(ys)
+    m = QPainter(bild)
+    m.setRenderHint(QPainter.Antialiasing)
+    m.setPen(QPen(QColor("#2B6CB0"), 4, Qt.SolidLine, Qt.RoundCap))  # fest: Skizze immer hell
+    for e in k.get("elemente") or ():
+        if e.get("von") in proj and e.get("bis") in proj:
+            a, z = proj[e["von"]], proj[e["bis"]]
+            m.drawLine(QPointF(ox + s * a[0], oy + s * a[1]), QPointF(ox + s * z[0], oy + s * z[1]))
+    m.end()
+    return bild
+
+
 def neue_id(praefix, vorhanden):
     vorhanden = set(vorhanden)
     i = 1
@@ -71,8 +98,10 @@ def neue_id(praefix, vorhanden):
 
 
 class KonstruktionDialog(QDialog):
-    def __init__(self, parent, profile, werkstoffe, konstruktion=None, profil_id=None, werkstoff=None, name=""):
+    def __init__(self, parent, profile, werkstoffe, konstruktion=None, profil_id=None, werkstoff=None, name="",
+                 db=None):
         super().__init__(parent)
+        self.db = db                    # für eigene Vorlagen (konstruktion_einfach.eigene_*), sonst None
         self.setWindowTitle("Rahmen- und Gestellgenerator (3D)")
         self.profile = {pid: p for pid, p in (profile or {}).items() if (p or {}).get("form") in rahmen.PROFILE}
         self.ergebnis = None
@@ -104,14 +133,18 @@ class KonstruktionDialog(QDialog):
         self._leiste = QHBoxLayout(oben)
         self._leiste.setContentsMargins(0, 0, 0, 0)
         self.vorlage = QPushButton("Vorlage …")
-        menue = QMenu(self.vorlage)
-        for i, t in enumerate(VORLAGEN):
-            menue.addAction(t).triggered.connect(lambda _=False, n=i: self.vorlage_laden(n))
-        self.vorlage.setMenu(menue)
+        self.vorlage.setToolTip("Grundform als Bild mit Maßen wählen; danach nur noch die Maße eintragen")
+        self.vorlage.clicked.connect(lambda _=False: self.vorlagen_galerie())
         self._leiste.addWidget(self.vorlage)
         self.k_neu = self._knopf("Knoten +", self.knoten_neu, "Neuer Knoten neben dem gewählten (bzw. im Nullpunkt)")
         self.e_neu = self._knopf("Rohr +", self.element_neu, "Rohr zwischen zwei gewählten Knoten; bei einem gewählten "
                                                              "Knoten mit neuem Knoten 500 mm daneben")
+        self.eigen_k = self._knopf("Als Vorlage speichern …", self.als_vorlage_speichern,
+                                   "Diesen Rahmen mit Maßen und Bedeutungen als eigene Vorlage merken; sie steht dann "
+                                   "in „Vorlage …“ mit Bild (auch auf den anderen PCs)")
+        self.anh_k = self._knopf("Rohr anhängen …", self.anhaengen_dialog,
+                                 "Nächstes Rohr an die gewählte Ecke: Richtung (rechts, hoch …) und Länge wie auf der "
+                                 "Zeichnung – ohne Koordinaten")
         self.teilen = self._knopf("Teilen", self.element_teilen, "Gewähltes Rohr in der Mitte teilen (neuer Knoten)")
         self.loeschen_k = self._knopf("Löschen", self.loeschen, "Gewählte Rohre und Knoten löschen (Entf)")
         self.vorschlag = self._knopf("Verbindungen vorschlagen", self.verbindungen_vorschlagen,
@@ -140,6 +173,18 @@ class KonstruktionDialog(QDialog):
         self.stecken.setChecked(bool(self.k.get("stecken")))
         self.stecken.toggled.connect(self._stecken)
         self._leiste.addWidget(self.stecken)
+        self.knick = QCheckBox("Knickrahmen")
+        self.knick.setToolTip("Ein Rohr, an den Gehrungen geknickt statt getrennt: Satz in 3D erstellt nach OK den "
+                              "Knickrahmen aus allen Rohren (wie beim Rahmen-Assistenten); nicht zusammen mit Stöße stecken")
+        self.knick.setChecked(bool(self.k.get("knick")))
+        self.knick.toggled.connect(self._knick)
+        self._leiste.addWidget(self.knick)
+        self.hochkant = QCheckBox("Hochkant")
+        self.hochkant.setToolTip("Rechteckrohre um 90° gedreht einbauen (die lange Seite in der Rahmenebene); "
+                                 "einzelne Rohre drehen: Spalte Drehung °")
+        self.hochkant.setChecked(bool(self.k.get("hochkant")))
+        self.hochkant.toggled.connect(self._hochkant)
+        self._leiste.addWidget(self.hochkant)
         self.namen = QCheckBox("Namen")
         self.namen.setChecked(True)
         self.namen.toggled.connect(self._namen)
@@ -181,10 +226,15 @@ class KonstruktionDialog(QDialog):
         zeile2.addWidget(self.gespiegelt)
         form.addRow("Name", zeile2)
         lay.addLayout(form)
+        self.hinweis = QLabel()
+        self.hinweis.setWordWrap(True)
+        self.hinweis.setStyleSheet(f"QLabel{{background:{stil.farbe(stil.BLAU_FLAECHE).name()};"
+                                   f"border:1px solid {stil.farbe(stil.LINIE).name()};border-radius:4px;padding:6px;}}")
+        lay.addWidget(self.hinweis)
         self.reiter = QTabWidget()
         self.t_el = self._tabelle(E_SPALTEN)
         self.t_kn = self._tabelle(K_SPALTEN)
-        self.t_par = self._tabelle(("Parameter", "Wert"))
+        self.t_par = self._tabelle(("Parameter", "Wert", "Bedeutung"))
         self.t_vb = self._tabelle(("Knoten", "Verbindung", "Rohre"))
         par = QWidget()
         pl = QVBoxLayout(par)
@@ -228,6 +278,8 @@ class KonstruktionDialog(QDialog):
         aussen.addWidget(teiler, 1)
         self.werkzeug = Werkzeug(self)
         self.ansicht.ansicht.werkzeug_setzen(self.werkzeug)
+        self.ansicht.ansicht.leer_text = ("Noch leer.\nOben „Vorlage …“ wählen oder mit „Rohr anhängen …“ das erste "
+                                          "Rohr setzen, z. B. 1000 nach rechts.")
         self.status = QLabel()
         aussen.addWidget(self.status)
         self.knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -238,6 +290,7 @@ class KonstruktionDialog(QDialog):
         self.t_el.cellChanged.connect(self._el_geaendert)
         self.t_kn.cellChanged.connect(self._kn_geaendert)
         self.t_par.cellChanged.connect(self._par_geaendert)
+        self.eigen_k.setVisible(self.db is not None)
         for t in (self.t_el, self.t_kn):
             t.itemSelectionChanged.connect(self._tabelle_gewaehlt)
         self.resize(1200, 760)
@@ -263,13 +316,20 @@ class KonstruktionDialog(QDialog):
             if len(self._verlauf) > MAX_VERLAUF:
                 del self._verlauf[0]
             self._pos = len(self._verlauf) - 1
+        self._schalter_zeigen()
         self.neu_rechnen()
 
     def _stand_laden(self):
         self.k = ko.lesen(self._verlauf[self._pos])
+        self._schalter_zeigen()
+
+    def _schalter_zeigen(self):
+        """Schalter Stöße stecken / Knickrahmen / Hochkant nach dem Stand der Konstruktion (ohne neuen Schritt)."""
         self._still += 1
         try:
             self.stecken.setChecked(bool(self.k.get("stecken")))
+            self.knick.setChecked(bool(self.k.get("knick")))
+            self.hochkant.setChecked(bool(self.k.get("hochkant")))
         finally:
             self._still -= 1
 
@@ -340,11 +400,15 @@ class KonstruktionDialog(QDialog):
             farben.append(gruppen.setdefault(e.get("gruppe") or e.get("name") or "", len(gruppen)))
         netz = baugruppe(netze, hervor, farben)[0] if netze else None
         titel = self.name.text().strip() or "Gestell"
-        hinweis = "" if r["erg"] is not None else "Gerüst aus geraden Rohren (nicht berechnet, Konstruktion rot)"
+        hinweis = ("" if r["erg"] is not None or not self.k.get("elemente") else
+                   "Gerüst aus geraden Rohren (nicht berechnet, Konstruktion rot)")
         a = self.ansicht.ansicht
         if netz is None and self.pkt:
             netz = self._knoten_netz()
-        a.setzen(netz, titel, kamera_behalten=a.modell is not None)
+        erst = a.modell is None
+        a.setzen(netz, titel, kamera_behalten=not erst)
+        if erst and netz is not None:
+            self._blick_vorne()
         self.ansicht.info.setText(hinweis)
         if r["erg"] is not None:
             from .rechnen import zahl
@@ -363,6 +427,16 @@ class KonstruktionDialog(QDialog):
             return
         self.stueckliste.setPlainText("\n".join(konstruktion_ausgabe.text(
             self.k, r["erg"], r["elemente"], self.saetze.value())))
+
+    def _blick_vorne(self):
+        """Startblick wie auf einer Zeichnung: rechts = +X (Richtung „rechts“), oben = +Y, leicht von vorne oben
+        (Einsteiger finden „725 nach rechts“ so auf dem Bildschirm wieder)."""
+        import math
+        from .ansicht3d import blick_auf
+        a = self.ansicht.ansicht
+        a.ansicht(*blick_auf((0, 0, 1)))
+        a.drehen(schritte_gier=1, winkel=math.radians(-18))
+        a.drehen(schritte_nick=1, winkel=math.radians(15))
 
     def _knoten_netz(self):
         """Ohne Rohre: kleine Würfel an den Knoten, damit die Ansicht einen Maßstab hat (Knoten anklickbar)."""
@@ -383,6 +457,7 @@ class KonstruktionDialog(QDialog):
         try:
             els = self.k.get("elemente") or []
             lg = (self.rechnung or {}).get("elemente") or {}
+            self.t_el.setRowCount(0)          # alte Auswahlfelder ganz weg (sonst bleibt eines kurz in Zeile 1 stehen)
             self.t_el.setRowCount(len(els))
             for i, e in enumerate(els):
                 werte = (e["id"], e.get("von"), e.get("bis"), e.get("name") or "", e.get("gruppe") or "", None,
@@ -417,6 +492,9 @@ class KonstruktionDialog(QDialog):
             for i, (n, w) in enumerate(par):
                 self.t_par.setItem(i, 0, QTableWidgetItem(n))
                 self.t_par.setItem(i, 1, QTableWidgetItem(_wert_text(w)))
+                it = QTableWidgetItem(ke.parameter_text(self.k, n))
+                it.setToolTip("Bedeutung frei änderbar, z. B. „Abstand Strebe von links“")
+                self.t_par.setItem(i, 2, it)
             vb = self.k.get("verbindungen") or []
             self.t_vb.setRowCount(len(vb))
             for i, v in enumerate(vb):
@@ -453,6 +531,8 @@ class KonstruktionDialog(QDialog):
         ks = [x for a, x in self.auswahl if a == "k"]
         es = [x for a, x in self.auswahl if a == "e"]
         self.e_neu.setEnabled(len(ks) in (1, 2) and not es)
+        self.anh_k.setEnabled((len(ks) == 1 and not es) or not self.k.get("knoten"))
+        self.hinweis.setText("<b>Nächster Schritt:</b> " + ke.naechster_schritt(self.k, self.rechnung, self.auswahl))
         self.teilen.setEnabled(len(es) == 1)
         self.bohrung_k.setEnabled(len(es) == 1)
         self.loeschen_k.setEnabled(bool(self.auswahl))
@@ -533,6 +613,26 @@ class KonstruktionDialog(QDialog):
         if bool(an) != bool(self.k.get("stecken")):
             k = copy.deepcopy(self.k)
             k["stecken"] = bool(an)
+            if an:
+                k["knick"] = False      # Knickrahmen und Steckverbindungen schließen sich aus
+            self._schritt(k)
+
+    def _knick(self, an):
+        if self._still:
+            return
+        if bool(an) != bool(self.k.get("knick")):
+            k = copy.deepcopy(self.k)
+            k["knick"] = bool(an)
+            if an:
+                k["stecken"] = False
+            self._schritt(k)
+
+    def _hochkant(self, an):
+        if self._still:
+            return
+        if bool(an) != bool(self.k.get("hochkant")):
+            k = copy.deepcopy(self.k)
+            k["hochkant"] = bool(an)
             self._schritt(k)
 
     def _raster(self, w):
@@ -569,6 +669,13 @@ class KonstruktionDialog(QDialog):
                         e.pop(n, None)
                     else:
                         e[n] = w
+                # Überstand an einer Gehrung/einem Anschluss: Ecke gleich auf Stoß stellen, das Rohr läuft durch
+                for n, ende in (("ueberstand_von", "von"), ("ueberstand_bis", "bis")):
+                    kid = e.get(ende)
+                    v = next((v for v in k.get("verbindungen") or () if v.get("knoten") == kid), None)
+                    if n in werte and e.get(n) and v and v.get("durchlauf") != eid:
+                        k["verbindungen"] = kvb.art_setzen(k, kid, "stumpf")
+                        self.meldung(f"Überstand: Ecke {kid} ist jetzt ein Stoß, {eid} läuft durch.")
         self._schritt(k)
 
     def verbindung_setzen(self, kid, art):
@@ -605,6 +712,12 @@ class KonstruktionDialog(QDialog):
     def _par_geaendert(self, r, c):
         if self._still:
             return
+        if c == 2:
+            name = self.t_par.item(r, 0).text().strip() if self.t_par.item(r, 0) else ""
+            k = copy.deepcopy(self.k)
+            k.setdefault("parameter_text", {})[name] = self.t_par.item(r, 2).text().strip()
+            self._schritt(k)
+            return
         alt = list((self.k.get("parameter") or {}).items())
         name = self.t_par.item(r, 0).text().strip() if self.t_par.item(r, 0) else ""
         wert = _wert_lesen(self.t_par.item(r, 1).text() if self.t_par.item(r, 1) else "")
@@ -626,6 +739,108 @@ class KonstruktionDialog(QDialog):
         self._schritt(k)
 
     def vorlage_laden(self, nr):
+        k = self._vorlage_k(nr)
+        self.auswahl = set()
+        self._schritt(k)
+
+    # ------------------------------------------------------------------ einfache Bedienung (Patrick 11.12.2026)
+    def anhaengen(self, richtung, laenge, mass=ke.MASS[0]):
+        ks = [x for a, x in self.auswahl if a == "k"]
+        k, ergebnis = ke.anhaengen(self.k, self.profile, ks[0] if len(ks) == 1 else None, richtung, laenge, mass)
+        if k is None:
+            self.meldung(ergebnis)
+            return None
+        self.auswahl = {("k", ergebnis)}
+        self._schritt(k)
+        return ergebnis
+
+    def anhaengen_dialog(self, dialog=None):
+        """Fenster Rohr anhängen: Richtung als Knöpfe mit Pfeil, Länge und wie gemessen. Nach OK ist das neue Ende
+        gewählt, das nächste Rohr hängt sich dort an (Rahmen Stück für Stück)."""
+        ks = [x for a, x in self.auswahl if a == "k"]
+        if self.k.get("knoten") and len(ks) != 1:
+            self.meldung("Rohr anhängen: erst eine Ecke (Knoten) anklicken.")
+            return None
+        d = QDialog(self)
+        d.setWindowTitle("Rohr anhängen" + (f" an {ks[0]}" if ks else " (erstes Rohr)"))
+        f = QFormLayout(d)
+        zeile = QHBoxLayout()
+        d.richtung = {}
+        gruppe = QButtonGroup(d)
+        for name, pfeil in (("rechts", "→"), ("links", "←"), ("hoch", "↑"), ("runter", "↓"), ("nach hinten", "↗"),
+                            ("nach vorne", "↙")):
+            b = QPushButton(f"{pfeil} {name}")
+            b.setCheckable(True)
+            gruppe.addButton(b)
+            zeile.addWidget(b)
+            d.richtung[name] = b
+        d.richtung["rechts"].setChecked(True)
+        f.addRow("Richtung", zeile)
+        d.schraeg = QDoubleSpinBox()
+        d.schraeg.setRange(-180.0, 180.0)
+        d.schraeg.setDecimals(1)
+        d.schraeg.setSuffix(" °")
+        d.schraeg.setToolTip("0 = gerade in die gewählte Richtung; sonst schräg: Winkel von rechts nach oben gedreht")
+        f.addRow("schräg (0 = gerade)", d.schraeg)
+        d.laenge = QDoubleSpinBox()
+        d.laenge.setRange(0.0, 100000.0)
+        d.laenge.setDecimals(1)
+        d.laenge.setSuffix(" mm")
+        d.laenge.setValue(1000.0)
+        f.addRow("Länge", d.laenge)
+        d.mass = QComboBox()
+        d.mass.addItems(list(ke.MASS))
+        d.mass.setToolTip("außen = wie auf der Zeichnung von Außenkante zu Außenkante; Mitte zu Mitte = Rohrachsen; "
+                          "ab Rohrkante = wie weit das Rohr übersteht (z. B. Stutzen)")
+        f.addRow("gemessen", d.mass)
+        kn = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        kn.accepted.connect(d.accept)
+        kn.rejected.connect(d.reject)
+        f.addRow(kn)
+        if (dialog(d) if dialog else d.exec()) != QDialog.Accepted:
+            return None
+        name = next(n for n, b in d.richtung.items() if b.isChecked())
+        richtung = ke.RICHTUNG[name]
+        if d.schraeg.value():
+            richtung = ke.richtung_schraeg(d.schraeg.value(), "xy" if richtung[2] == 0 else "xz")
+        return self.anhaengen(richtung, d.laenge.value(), d.mass.currentText())
+
+    def punkt_dialog(self, dialog=None):
+        """Punkt auf das gewählte Rohr setzen: Abstand von der Außenkante am Anfang bzw. Ende (wie auf der
+        Zeichnung). Der Punkt ist danach gewählt (für „Rohr anhängen …“, z. B. Stutzen oder Strebe)."""
+        es = [x for a, x in self.auswahl if a == "e"]
+        if len(es) != 1:
+            self.meldung("Punkt auf dem Rohr: bitte genau ein Rohr wählen.")
+            return None
+        e = next(x for x in self.k["elemente"] if x["id"] == es[0])
+        d = QDialog(self)
+        d.setWindowTitle(f"Punkt auf {e.get('name') or e['id']}")
+        f = QFormLayout(d)
+        d.abstand = QDoubleSpinBox()
+        d.abstand.setRange(0.0, 100000.0)
+        d.abstand.setDecimals(1)
+        d.abstand.setSuffix(" mm")
+        d.abstand.setValue(500.0)
+        f.addRow("Abstand bis Mitte Punkt", d.abstand)
+        d.ab = QComboBox()
+        d.ab.addItems([f"von Außenkante bei {e['von']}", f"von Außenkante bei {e['bis']}"])
+        f.addRow("gemessen", d.ab)
+        kn = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        kn.accepted.connect(d.accept)
+        kn.rejected.connect(d.reject)
+        f.addRow(kn)
+        if (dialog(d) if dialog else d.exec()) != QDialog.Accepted:
+            return None
+        k, ergebnis = ke.punkt_auf_rohr(self.k, self.profile, e["id"], d.abstand.value(),
+                                        "bis" if d.ab.currentIndex() else "von")
+        if k is None:
+            self.meldung(ergebnis)
+            return None
+        self.auswahl = {("k", ergebnis)}
+        self._schritt(k)
+        return ergebnis
+
+    def _vorlage_k(self, nr):
         pid = self.profil.currentText() or self.k.get("profil_id")
         prof = self.profile.get(pid) or {}
         d = float(prof.get("a") or 40.0)
@@ -638,10 +853,103 @@ class KonstruktionDialog(QDialog):
             k = kv.demo_untergestell(pid, d=d)
         else:
             k = (kv.demo_a_gestell, kv.demo_portal, kv.demo_untergestell_schraeg, kv.demo_raeumlich, kv.demo_frei,
-                 kv.demo_px5, kv.demo_kasten, kv.demo_triangel)[nr - 3](pid, d=d)
+                 kv.demo_px5, kv.demo_kasten, kv.demo_triangel)[nr - 3](pid, d=d) if nr < 11 else None
+        if nr == 11:            # Quader: Rechteckrohr flach (Maß b in der Rahmenebene) bzw. hochkant (Maß a)
+            a_, b_ = float(prof.get("a") or 40.0), float(prof.get("b") or prof.get("a") or 40.0)
+            k = kv.demo_quader(pid, d=a_ if self.k.get("hochkant") else b_, t=b_ if self.k.get("hochkant") else a_)
+        if self.k.get("hochkant"):
+            k["hochkant"] = True        # Schalter Hochkant gilt für die neue Vorlage weiter
         k["werkstoff_id"] = self.k.get("werkstoff_id")
-        self.auswahl = set()
-        self._schritt(k)
+        return k
+
+    def vorlagen_galerie(self, dialog=None):
+        """Vorlagen als Bildkacheln (Skizze und Maße); Doppelklick oder OK lädt. Ergebnis: Nummer oder None."""
+        d = QDialog(self)
+        d.setWindowTitle("Vorlage wählen")
+        d.resize(980, 640)
+        v = QVBoxLayout(d)
+        v.addWidget(QLabel("Grundform anklicken. Danach im Reiter Parameter nur noch die Maße eintragen."))
+        d.liste = QListWidget()
+        d.liste.setViewMode(QListWidget.IconMode)
+        d.liste.setResizeMode(QListWidget.Adjust)
+        d.liste.setMovement(QListWidget.Static)
+        d.liste.setIconSize(QSize(200, 140))
+        d.liste.setGridSize(QSize(300, 230))
+        d.liste.setWordWrap(True)
+        eigene = ke.eigene_lesen(self.db)
+        d.namen = list(VORLAGEN) + list(eigene)
+        for i, t in enumerate(d.namen):
+            k = self._vorlage_k(i) if i < len(VORLAGEN) else self._eigene_k(eigene[t])
+            if i >= len(VORLAGEN):
+                t = f"{t} (eigene)"
+            masse = " · ".join(f"{ke.parameter_text(k, n) or n} {_wert_text(w)}" for n, w in
+                               (k.get("parameter") or {}).items() if n not in ("D", "R", "BO"))
+            it = QListWidgetItem(QIcon(vorlage_bild(k)), f"{t}\n{masse}")
+            it.setToolTip(masse)
+            d.liste.addItem(it)
+        d.liste.setCurrentRow(0)
+        v.addWidget(d.liste, 1)
+        d.loeschen = QPushButton("Eigene Vorlage löschen")
+        d.loeschen.setEnabled(False)
+
+        def eigen_gewaehlt(nr):
+            d.loeschen.setEnabled(nr >= len(VORLAGEN))
+        d.liste.currentRowChanged.connect(eigen_gewaehlt)
+
+        def loeschen():
+            nr = d.liste.currentRow()
+            if nr >= len(VORLAGEN):
+                ke.eigene_loeschen(self.db, d.namen[nr])
+                d.liste.takeItem(nr)
+                del d.namen[nr]
+        d.loeschen.clicked.connect(loeschen)
+        v.addWidget(d.loeschen)
+        d.loeschen.setVisible(bool(eigene))
+        kn = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        kn.accepted.connect(d.accept)
+        kn.rejected.connect(d.reject)
+        d.liste.itemDoubleClicked.connect(lambda _it: d.accept())
+        v.addWidget(kn)
+        if (dialog(d) if dialog else d.exec()) != QDialog.Accepted or d.liste.currentRow() < 0:
+            return None
+        nr = d.liste.currentRow()
+        if nr < len(VORLAGEN):
+            self.vorlage_laden(nr)
+        else:
+            self.auswahl = set()
+            self._schritt(self._eigene_k(ke.eigene_lesen(self.db)[d.namen[nr]]))
+        self.reiter.setCurrentIndex(2)
+        return d.namen[nr] if nr >= len(VORLAGEN) else nr
+
+    def _eigene_k(self, k):
+        """Eigene Vorlage mit dem gewählten Profil und Werkstoff (D folgt dem Profil, wenn die Vorlage es nutzt)."""
+        k = copy.deepcopy(k)
+        pid = self.profil.currentText() or self.k.get("profil_id")
+        k["profil_id"] = pid
+        k["werkstoff_id"] = self.k.get("werkstoff_id")
+        if "D" in (k.get("parameter") or {}):
+            k["parameter"]["D"] = float((self.profile.get(pid) or {}).get("a") or k["parameter"]["D"])
+        return k
+
+    def als_vorlage_speichern(self, name=None):
+        """Aktuellen Rahmen als eigene Vorlage speichern (Name abfragen, wenn keiner übergeben)."""
+        if self.db is None or not self.k.get("elemente"):
+            self.meldung("Als Vorlage speichern: erst Rohre anlegen.")
+            return None
+        if name is None:
+            from PySide6.QtWidgets import QInputDialog
+            name, ok = QInputDialog.getText(self, "Als Vorlage speichern", "Name der Vorlage:",
+                                            text=self.name.text().strip())
+            if not ok:
+                return None
+        from .lernen import _kuerzel
+        try:
+            name = ke.eigene_speichern(self.db, name, self.k, _kuerzel(self.db))
+        except ValueError as f:
+            self.meldung(str(f))
+            return None
+        self.meldung(f"Vorlage „{name}“ gespeichert – sie steht jetzt in „Vorlage …“.")
+        return name
 
     def knoten_neu(self):
         k = copy.deepcopy(self.k)
@@ -890,6 +1198,8 @@ class KonstruktionDialog(QDialog):
                 ("Rohr in der Mitte teilen", self.element_teilen, len(es) == 1),
                 ("Rohr in gleiche Stücke teilen …", self.element_teilen_n, len(es) == 1),
                 ("Knoten gleichmäßig auf dem Rohr verteilen …", self.knoten_verteilen, len(es) == 1),
+                ("Punkt auf dem Rohr setzen (Abstand) …", self.punkt_dialog, len(es) == 1),
+                ("Rohr anhängen …", self.anhaengen_dialog, len(ks) == 1 and not es),
                 ("Bohrung …", self.bohrung_dialog, len(es) == 1),
                 ("Spiegeln", self.spiegeln, bool(self.k.get("elemente"))),
                 ("Knoten +", self.knoten_neu, True),

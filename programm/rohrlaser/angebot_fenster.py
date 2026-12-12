@@ -6404,7 +6404,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                "bzw. die Editoren nutzen.", fehler=True)
                 return None
         d = KonstruktionDialog(self, self.k.profile, self.k.werkstoffe, konstruktion=kons,
-                               profil_id=letzte.get("profil_id"), werkstoff=werkstoff, name=satz or "")
+                               profil_id=letzte.get("profil_id"), werkstoff=werkstoff, name=satz or "", db=self.db)
         if not d.profile:
             self.f.meldung("Rahmen- und Gestellgenerator: In den Profilen gibt es kein Quadrat-, Rechteck- oder "
                            "Rundrohr.", fehler=True)
@@ -6454,11 +6454,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             bericht=("Rahmen- und Gestellgenerator (3D)", "\n".join(
                 konstruktion_ausgabe.text(w["konstruktion"], w["erg"], w.get("elemente"), w["saetze"]) +
                 [f"Hinweis: {b['text']}" for b in w.get("befunde") or ()] + [f"Hinweis: {h}" for h in hinweise])))
-        stecken = w["erg"]["stecken"]
-        if satz_dialog is not None or not self.f.stumm or stecken:
+        stecken, knick = w["erg"]["stecken"], w["erg"].get("knick")
+        if satz_dialog is not None or not self.f.stumm or stecken or knick:
             def bedienen(sd_):
                 if stecken:
                     sd_.steck_alle(melden=False)
+                if knick:           # Schalter Knickrahmen: alle Rohre markiert, Knickrahmen-Fenster (stumm: Vorgaben)
+                    sd_.teile_tab.selectAll()
+                    sd_.knick_erstellen(dialog=(lambda kd: QDialog.Accepted) if self.f.stumm else None,
+                                        melden=not self.f.stumm)
                 if satz_dialog is not None:
                     return satz_dialog(sd_)
                 if self.f.stumm:

@@ -338,6 +338,8 @@ def demo_px5(profil_id, b=725.0, h=700.0, ue=60.0, d=40.0, bohrung=12.0, rand=20
     „Spiegeln“ (konstruktion.spiegeln)."""
     k = ko.neu(profil_id)
     k["parameter"] = dict(B=b, H=h, UE=ue, D=d, R=rand, BO=bohrung, ST=st, A1=a1, A2=a2)
+    k["parameter_text"] = dict(UE="Überstand oben rechts und links unten", A1="Stutzen rechts unter der oberen Bohrung",
+                               A2="Stutzen unten neben der linken Bohrung")
     k["vorlage"] = dict(name="px5")
     for i, (x, y) in enumerate((("D/2", "D/2"), ("B-D/2", "D/2"), ("B-D/2", "H-D/2"), ("D/2", "H-D/2")), 1):
         _kn(k, f"K{i}", x, y)
@@ -361,6 +363,49 @@ def demo_px5(profil_id, b=725.0, h=700.0, ue=60.0, d=40.0, bohrung=12.0, rand=20
     return k
 
 
+def demo_quader(profil_id, l=1200.0, b=800.0, h=600.0, d=40.0, t=None):
+    """Quader (ersetzt den Quader des alten Rahmen-Assistenten): je ein Rahmen vorne und hinten (Länge L in X, Höhe H
+    in Y), dazu vier Querrohre in Z (Breite B außen). Wie beim Rahmen-Assistenten laufen die waagrechten Rahmenrohre
+    durch (Länge L), Senkrechte und Querrohre stoßen gerade an (an einer Ecke gibt es keine Gehrung mit drei Rohren).
+    D = Profilmaß in der Rahmenebene; Rechteckrohr mit anderem Maß T quer zur Ebene: die Querrohre sitzen dann bündig
+    außen um T/2 von der Seite (wie beim Rahmen-Assistenten); die Waagrechten reichen bis zum äußeren der beiden
+    Knoten, das andere Rohr stößt als T an."""
+    k = ko.neu(profil_id)
+    rechteck = t is not None and abs(float(t) - float(d)) > 1e-9
+    k["parameter"] = dict(L=l, B=b, H=h, D=d)
+    k["parameter_text"] = dict(L="Länge außen", B="Breite (Tiefe) außen", H="Höhe außen")
+    tief = "D"
+    if rechteck:
+        k["parameter"]["T"] = t
+        k["parameter_text"]["T"] = "Profilmaß quer zum Rahmen (Rechteckrohr)"
+        tief = "T"
+    ecken = (("UL", "D/2", "D/2"), ("UR", "L-D/2", "D/2"), ("OR", "L-D/2", "H-D/2"), ("OL", "D/2", "H-D/2"))
+    quer = {"UL": f"{tief}/2", "UR": f"L-{tief}/2", "OR": f"L-{tief}/2", "OL": f"{tief}/2"}
+    for e, z in (("V", f"{tief}/2"), ("H", f"B-{tief}/2")):
+        for n, x, y in ecken:
+            _kn(k, e + n, x, y, z)
+            if rechteck:
+                _kn(k, e + "Q" + n, quer[n], y, z)
+        aussen = e + ("Q" if rechteck and float(t) < float(d) else "")    # Waagrechte bis zum äußeren Knoten
+        _el(k, e + "U", aussen + "UL", aussen + "UR", "Rahmen waagrecht", oben=[0, 1, 0])
+        _el(k, e + "O", aussen + "OL", aussen + "OR", "Rahmen waagrecht", oben=[0, 1, 0])
+        _el(k, e + "L", e + "UL", e + "OL", "Rahmen senkrecht", oben=[1, 0, 0])
+        _el(k, e + "R", e + "UR", e + "OR", "Rahmen senkrecht", oben=[1, 0, 0])
+    for n in ("UL", "UR", "OR", "OL"):
+        q = "Q" if rechteck else ""
+        _el(k, "Q" + n, "V" + q + n, "H" + q + n, "Querrohr", oben=[0, 1, 0])
+    for e in ("V", "H"):
+        for n in ("UL", "UR", "OR", "OL"):
+            if rechteck:
+                k["verbindungen"].append(dict(knoten=e + n, art="stumpf", durchlauf=e + n[0], anschluss=[e + n[1]]))
+                k["verbindungen"].append(dict(knoten=e + "Q" + n, art="stumpf", durchlauf=e + n[0],
+                                              anschluss=["Q" + n]))
+            else:
+                k["verbindungen"].append(dict(knoten=e + n, art="stumpf", durchlauf=e + n[0],
+                                              anschluss=[e + n[1], "Q" + n]))
+    return k
+
+
 def demo_kasten(profil_id, l=1400.0, b=900.0, h=800.0, a=250.0, d=40.0):
     """Kastengestell (Beispiel Patrick 11.12.2026): vier Pfosten über die volle Höhe H, je ein Riegelkranz unten, in
     Höhe A über dem unteren (Achse zu Achse, gleich Unterkante zu Unterkante) und oben. Länge L in X, Breite B in Z.
@@ -369,6 +414,7 @@ def demo_kasten(profil_id, l=1400.0, b=900.0, h=800.0, a=250.0, d=40.0):
     from . import konstruktion_verbindung as kvb
     k = ko.neu(profil_id)
     k["parameter"] = dict(L=l, B=b, H=h, A=a, D=d)
+    k["parameter_text"] = dict(A="Abstand mittlere Ebene über der unteren")
     for n, x, z in (("VL", "D/2", "D/2"), ("VR", "L-D/2", "D/2"), ("HL", "D/2", "B-D/2"), ("HR", "L-D/2", "B-D/2")):
         _kn(k, n + "0", x, "D/2", z)
         _kn(k, n + "1", x, "D/2+A", z)
@@ -391,6 +437,8 @@ def demo_triangel(profil_id, l=2000.0, b=1200.0, h=1800.0, q=400.0, d=40.0):
     from . import konstruktion_verbindung as kvb
     k = ko.neu(profil_id)
     k["parameter"] = dict(L=l, B=b, H=h, Q=q, D=d)
+    k["parameter_text"] = dict(L="Länge Oberrohr", B="Fußbreite eines Bocks", H="Höhe bis Oberkante",
+                               Q="Höhe Querstrebe und Unterrohr (Mitte)")
     for s, x1, x2, xm in (("L", "D/2", "D*3/2", "D"), ("R", "L-D/2", "L-D*3/2", "L-D")):
         _kn(k, s + "F1", x1, 0, 0)
         _kn(k, s + "F2", x2, 0, "B")
