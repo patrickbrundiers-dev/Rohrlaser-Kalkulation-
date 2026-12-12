@@ -12,7 +12,9 @@ def wrap(naehte,teile,koerper,stand=None,strahlen=g.ERREICH_STRAHLEN):
 g._erreichbarkeit=wrap
 for f in sorted(glob.glob(str(WURZEL / "tests") + "/**/*.st*p",recursive=True)):
     n=len(log)
-    try: g.analysiere_datei(f, True)
-    except Exception: pass
+    try:
+        g.analysiere_datei(f, True)
+    except Exception as e:      # fehlgeschlagene Datei sichtbar melden, nicht still auslassen
+        print(json.dumps([f.split("/")[-1], "FEHLER", repr(e)]), flush=True)
     for x in log[n:]:
         print(json.dumps([f.split("/")[-1]]+list(x)), flush=True)
