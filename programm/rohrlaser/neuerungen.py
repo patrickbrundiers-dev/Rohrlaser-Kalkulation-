@@ -21,6 +21,22 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.715", "<b>Bediener und Helfer</b>: Jede Maschine hat eine Besetzung (Standard 1 Bediener, 0 Helfer); der "
+                "ermittelte Stundensatz zählt jede Person mit Lohn × Betreuung, neu mit Helferlohn. Arbeitsschritte "
+                "können mehrere Personen und Helfer haben: die Zeit bleibt die verstrichene Zeit, die Kosten zählen "
+                "jede Person mit ihrem Satz, die Zeiten zeigen die Personenzeit. Der Angebots-Check weist auf "
+                "mögliche Doppelzählung des Bedieners hin. <b>Mannloser Betrieb</b>: neue Betriebsart je Maschine; mit „mannlos "
+                "freigegeben“ laufen nur Schneiden, Einstechen, Ecken und Verfahren mannlos (Nebenzeit und Anlaufzeit "
+                "bleiben beim Bediener), der Satz ist der Maschinensatz ohne Personalanteil, mit Grenze je Lauf und "
+                "der Freigabe des Betriebs. <b>Materialvorbereitung</b>: neue Spalte Verpackung / Schutz im "
+                "Materialstamm und Tabelle Materialvorbereitung (z. B. K240 Schutzfolie abziehen, Aluminium aus "
+                "Papier auspacken), Zeit je Bund und je Stange, nie je Teil. Ohne neue Angaben rechnet jedes Angebot "
+                "wie bisher. <b>Anzeige</b>: Seite Zeiten und Kalkulations-PDF zeigen davon mannlos, Besetzung, "
+                "Personenzeit und Materialvorbereitung. <b>Auslastung 3.18.0</b>: mannlose Minuten aus der "
+                "Auftragsdatei, ein Bediener betreut eine zweite Maschine mit, wenn es in die Schicht passt, sonst "
+                "Warnung [[stundensatz_ermitteln]] [[zeiten]] [[neuteil_mannlos]] [[materialvorbereitung]].",
+     "Besetzung je Maschine (Bediener/Helfer), Personen und Helfer je Arbeitsschritt, mannloser Betrieb mit "
+     "Freigabe je Maschine, Materialvorbereitung je Bund und Stange, Auslastung 3.18.0 mit mannlosem Betrieb."],
     ["0.9.714", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "

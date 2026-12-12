@@ -421,7 +421,8 @@ class Auswahl(QStyledItemDelegate):
             return None
         if art == "feld" and f.art == "auswahl":
             cb = QComboBox(parent)
-            cb.setEditable(f.auswahl not in ("preisbasis", "profilform", "zusatzart", "janein", "satzart", "materialherkunft",
+            cb.setEditable(f.auswahl not in ("preisbasis", "profilform", "zusatzart", "janein", "satzart", "betriebsart", "verpackungsart",
+                                              "materialherkunft",
                                               "zeugnis")
                            and f.name not in getattr(quelle.model(), "NUR_LISTE", ()))
             liste_fuellen(cb, quelle.model().k, f.auswahl)

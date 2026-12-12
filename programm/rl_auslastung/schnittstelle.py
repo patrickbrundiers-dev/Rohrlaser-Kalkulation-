@@ -33,7 +33,7 @@ SPALTEN = ("Format", "Art", "Auftragsnummer", "Freigabe", "Kundenauftrag", "Kund
            "Liefertermin", "Pos", "Artikel", "Bezeichnung", "Stückzahl", "Profilform", "Maß a [mm]", "Maß b [mm]",
            "Wand [mm]", "Werkstoff", "Teilelänge [mm]", "Material", "Laserzeit [min]", "Rüstzeit [min]", "Arbeit",
            "Anzahl je Teil", "Zeit [min]", "Fremdleistung", "Arbeitstage", "Stangen", "Stangenlänge [mm]",
-           "Nutzlänge [mm]", "Material da ab", "Termin")
+           "Nutzlänge [mm]", "Material da ab", "Termin", "Mannlos [min]")
 FREIGABEN = "schnittstelle_freigabe"      # Einstellung: {Auftragsnummer: [Freigabe, Zeitstempel der Datei]}
 FREMD_TAGE = 5                            # Fremdleistung ohne Arbeitstage und ohne Richtzeit
 _STEMPEL = re.compile(r"(\d{8}-\d{6})")
@@ -182,8 +182,8 @@ def _auftrag(db, nummer, reihe, stand, gemerkt, maschinen, felder, out):
         raise D.Fehler("Maschine fehlt.")
     if " + " in maschine or " → " in maschine:
         raise D.Fehler("bitte genau eine Maschine angeben.")
-    laser = ruest = 0.0
-    ruest_da = False
+    laser = ruest = mannlos = 0.0
+    ruest_da = mannlos_da = False
     stueck_pos, profile, mat_ab, durchm, laenge, abm = {}, [], [], 0.0, 0.0, []
     for nr, w in arten[POSITION]:
         pos = w("Pos") or str(nr)
@@ -192,6 +192,9 @@ def _auftrag(db, nummer, reihe, stand, gemerkt, maschinen, felder, out):
         r = _zahl(w("Rüstzeit [min]"), f"Pos {pos}: Rüstzeit")
         if r is not None:
             ruest_da, ruest = True, ruest + r
+        ml = _zahl(w("Mannlos [min]"), f"Pos {pos}: Mannlos")    # Paket E: Teil der Laserzeit ohne Bediener
+        if ml:
+            mannlos_da, mannlos = True, mannlos + ml
         stueck_pos[pos] = stueck_pos.get(pos, 0) + int(stk)
         a, b, s = (_zahl(w(n), f"Pos {pos}: {n}") for n in ("Maß a [mm]", "Maß b [mm]", "Wand [mm]"))
         if w("Profilform") or a:
@@ -221,6 +224,7 @@ def _auftrag(db, nummer, reihe, stand, gemerkt, maschinen, felder, out):
                kunde=w0("Kunde"), stueckzahl=max(1, sum(stueck_pos.values())),
                zusatz={felder[t.casefold()]: w0(t) for t in SPALTEN + tuple(felder.values())
                        if t.casefold() in felder and w0(t)})
+    neu["mannlos_min"] = round(min(mannlos, laser), 1) if mannlos_da else None   # nie mehr als die Laserzeit
     if db.funktion("material"):
         neu["material"] = profile[0] if profile and len(set(profile)) == 1 else ""
         einzeln = abm[0] if abm and len(set(abm)) == 1 else ("", 0.0, 0.0, 0.0, "")   # Plan 3.2: fürs Bündeln
