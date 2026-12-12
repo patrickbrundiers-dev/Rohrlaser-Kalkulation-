@@ -23,7 +23,7 @@ Befund: In 9 von 213 Prüf-STEPs (K06–K10, REF15–REF17, TR09) hatten Konture
 Umsetzung: `fertigbarkeit.offene_umrisse(m, konturen)` legt für die Prüfung (auf Kopien, Messung unverändert)
 einen Umriss `(s, x)` auf die Außenseite der Skizze – mit derselben Lage wie der Schneidweg-Rechner
 (`step.offen_lage`, `offen_s`, `_offen_laeufe`): aus den gemessenen Zügen (längster geschlossener Lauf) bzw. bei
-Bohrung/Senkung ohne Züge als Kreis (48 Punkte) um die Lage im Querschnitt.
+Bohrung/Senkung ohne Züge als umschriebenes Vieleck um die Lage im Querschnitt (höchstens 0,002 mm über dem Kreis, Stege also nie zu breit; nach Review auf #894, vorher 48 Punkte einbeschrieben bis 0,021 mm bei Ø 20).
 
 Vorher/Nachher (`/tmp`-Lauf über die 193 Benchmark-Messungen, alle offenen Profile):
 9 Teile vorher „nicht vollständig prüfbar“, nachher ohne Befund (K06, K07, K08, K09, K10, REF15, REF16, REF17,

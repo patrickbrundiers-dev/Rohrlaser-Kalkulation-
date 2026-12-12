@@ -2522,10 +2522,9 @@ def kapitel_angebot(i):
                ["<b>Zukaufteil</b>", "die Schnellanlage für Normteile, Schrauben, Handelsware"],
                ["<b>Schweißbaugruppe</b>", "den Editor der Baugruppe; markierte Positionen sind als Einzelteile "
                 "vorgewählt ([[schweissbaugruppe]])"],
-               ["<b>Rahmen-Assistent</b>", "Rechteckrahmen oder Quader aus Rohr ohne STEP-Datei als Satz "
-                "([[rahmen_assistent]])"],
-               ["<b>Rahmen- und Gestellgenerator (3D)</b>", "Rahmen und Gestelle in beliebigen Ebenen und Winkeln "
-                "aus Knoten und Rohren, mit Prüfung und Stückliste ([[rahmengenerator_3d]])"],
+               ["<b>Rahmen- und Gestellgenerator (3D)</b>", "Rahmen, Quader und Gestelle in beliebigen Ebenen und "
+                "Winkeln aus Vorlagen oder Rohr für Rohr, mit Prüfung und Stückliste; er ersetzt Rahmen-Assistent "
+                "und Rohrzug aus Punkten ([[rahmengenerator_3d]])"],
                ["<b>Bauteil aus Text</b>", "Rohrrahmen, Gestell, Streben, Platten, Laschen, L-Winkel oder "
                 "Flanschring in eigenen Worten beschreiben ([[bauteil_aus_text]])"],
                ["<b>Leere Zeile</b>", "eine leere Zeile, alle Werte von Hand"]], [38, 132], kurz=True)
@@ -6138,7 +6137,7 @@ def kapitel_step(i):
            "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
            "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
            "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
-           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.709 begrenzt "
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.710 begrenzt "
            "diese Prüfung eine feste Zahl Rechenschritte statt 2 Sekunden: ob sie vollständig läuft, ist auf jedem "
            "PC gleich (alle Prüfdateien laufen vollständig).")
     i.text("<b>Herkunft</b> (ab 0.9.635): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
@@ -7910,10 +7909,13 @@ def kapitel_optimieren(i):
             "Außerdem meldet die Prüfung Schlitze, die eine andere Kontur überschneiden, und feste Längsnähte, die auf "
             "einem Schlitz oder einer Nase liegen.")
     i.abschnitt("Rahmen-Assistent", marke="rahmen_assistent")
-    i.text("<b>Neue Position → Rahmen-Assistent</b> baut einen <b>Rechteckrahmen</b> oder <b>Quader</b> aus Quadrat-, "
-           "Rechteck- oder Rundrohr ohne STEP-Datei: Profil, Werkstoff, Außenmaße und Ecken eingeben, die Vorschau "
-           "nennt die Rohre und zeigt sie rechts im 3D. Mit OK werden sie Positionen eines Satzes mit 3D, danach öffnet Satz in 3D "
-           "([[satz_3d]]).", kurz=True)
+    i.text("Der <b>Rahmen-Assistent</b> stand bis zum Rahmengenerator 2.0 unter <i>Neue Position</i>. Jetzt macht das "
+           "der <b>Rahmen- und Gestellgenerator (3D)</b> ([[rahmengenerator_3d]]): Vorlage Rechteckrahmen bzw. Quader, "
+           "Schalter <i>Hochkant</i>, <i>Knickrahmen</i> und <i>Stöße stecken</i> – mit denselben Rohren. Sätze aus "
+           "dem Assistenten bleiben: Rechtsklick → <i>Konstruktion bearbeiten …</i>. Der Assistent baute einen "
+           "<b>Rechteckrahmen</b> oder <b>Quader</b> aus Quadrat-, Rechteck- oder Rundrohr ohne STEP-Datei: Profil, "
+           "Werkstoff, Außenmaße und Ecken eingeben; mit OK wurden die Rohre Positionen eines Satzes mit 3D, danach "
+           "öffnete Satz in 3D ([[satz_3d]]).", kurz=True)
     i.genauer()
     i.liste("<b>Gehrung</b> (nur Rechteckrahmen): vier Rohre mit 45°-Gehrung, Länge außen B bzw. H. Satz in 3D "
             "schlägt dann den Knickrahmen vor ([[vorschlaege]]). Beim Rundrohr liegt die lange Seite jeder "
@@ -8000,14 +8002,38 @@ def kapitel_optimieren(i):
             "<b>Übernehmen</b> ersetzen die neuen Positionen die alten des Satzes (gleicher Name); <i>Rückgängig</i> "
             "holt die alten zurück. Von Hand im Editor geänderte Werte der alten Positionen gehen dabei verloren – "
             "das Fenster weist im Titel darauf hin, dass der Satz neu entsteht.",
-            "<b>Grenzen</b>: keine Freiformen, keine Rohrbögen, kein Knickrahmen (dafür Rahmen-Assistent), keine "
+            "<b>Grenzen</b>: keine Freiformen, keine Rohrbögen, kein Knickrahmen (dafür Rahmengenerator 3D), keine "
             "Gehrung am Gestell, Bohrungen in Rohren nur gleichmäßig verteilt (genaue Lage im Rohr-Editor). Die "
             "Kalkulation rechnet die neuen Positionen wie jede andere; der Generator setzt keine Preise.")
     i.abschnitt("Rahmen- und Gestellgenerator (3D)", marke="rahmengenerator_3d")
     i.text("<b>Neue Position → Rahmen- und Gestellgenerator (3D)</b> baut Rahmen und Gestelle ohne CAD aus "
            "<b>Knoten</b> (Punkte X, Y, Z) und <b>Rohren</b> zwischen zwei Knoten – in jeder Ebene und unter jedem "
-           "Winkel. Y zeigt nach oben. Der Rahmen-Assistent, Rohrzug und Bauteil aus Text bleiben daneben bestehen.")
-    i.liste("<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
+           "Winkel. Y zeigt nach oben. Er ersetzt den Rahmen-Assistenten und den Rohrzug aus Punkten (beide stehen nicht "
+           "mehr unter Neue Position, ihre Sätze bleiben änderbar); Bauteil aus Text bleibt.")
+    i.liste("<b>Was vom Rahmen-Assistenten kommt</b>: Vorlage <i>Quader</i> (Rahmen vorne und hinten, vier "
+            "Querrohre, gleiche Rohre wie der Quader des Assistenten, auch Rechteckrohr flach oder hochkant; Maß T = "
+            "Profilmaß quer zum Rahmen). Schalter <b>Hochkant</b>: alle Rechteckrohre um 90° gedreht (lange Seite in "
+            "der Rahmenebene; einzelne Rohre über die Spalte Drehung °), er bleibt beim Wechsel der Vorlage. Schalter "
+            "<b>Knickrahmen</b>: ein Rohr statt vier, mit OK erstellt Satz in 3D den Knickrahmen aus allen Rohren "
+            "(Fenster <i>Knickrahmen erstellen</i>, eine Position mit V-Ausschnitten); er schließt <b>Stöße stecken</b> "
+            "aus. Statt Punktliste wie beim Rohrzug: <i>Rohr anhängen …</i> Rohr für Rohr.",
+            "<b>Einfach ohne Koordinaten</b>: Die blaue Zeile <b>Nächster Schritt</b> sagt immer, was als Nächstes "
+            "zu tun ist. <i>Vorlage …</i> zeigt die Grundformen als Bilder mit ihren Maßen; im Reiter Parameter steht "
+            "bei jedem Maß die <b>Bedeutung</b> (z. B. Breite außen). Eigene Formen: <i>Rohr anhängen …</i> setzt das "
+            "nächste Rohr an die gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, "
+            "auch schräg) und Länge – gemessen außen (Ecke bis Ecke wie auf der Zeichnung), Mitte zu Mitte oder ab "
+            "Rohrkante (Stutzen). Das neue Ende ist danach gewählt, so wächst der Rahmen Stück für Stück, z. B. 725 "
+            "rechts, 700 hoch, 725 links, 700 runter; trifft das Ende die erste Ecke, schließt sich der Rahmen mit "
+            "Gehrungen. Rechtsklick auf ein Rohr → <i>Punkt auf dem Rohr setzen (Abstand) …</i> setzt einen Punkt "
+            "mit Abstand von der Außenkante, daran hängt man Streben oder Stutzen. Ein Überstand im Reiter Rohre "
+            "stellt die Ecke selbst auf Stoß (das überstehende Rohr läuft durch). Die 3D-Ansicht zeigt am Anfang "
+            "von vorne: rechts ist rechts, oben ist oben.",
+            "<b>Eigene Vorlagen</b>: <i>Als Vorlage speichern …</i> merkt den aktuellen Rahmen mit Maßen und "
+            "Bedeutungen (die Spalte Bedeutung im Reiter Parameter ist frei änderbar) unter einem Namen. Er steht "
+            "danach in <i>Vorlage …</i> als Bild mit „(eigene)“, auf allen PCs über den gemeinsamen Ordner; beim "
+            "Laden gelten das gewählte Profil und der Werkstoff. <i>Eigene Vorlage löschen</i> in der Auswahl entfernt "
+            "sie wieder.",
+            "<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
             "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
             "Gestell, freies Fünfeck, Rahmen mit Überständen, Stutzen und Bohrungen, Kastengestell mit Zwischenebene "
             "(Parameter L, B, H und A = Abstand der mittleren Ebene über der unteren), Triangel-Rahmen aus zwei "
@@ -8063,7 +8089,9 @@ def kapitel_optimieren(i):
             "Enden und Konturen genau gleich herauskommt. Sonst sagt es, welches Rohr abweicht, und ändert nichts. "
             "Blechteile des Satzes (Befestigungsplatten) bleiben.")
     i.abschnitt("Rohrzug aus Punkten (seit 0.9.298)", marke="rohrzug")
-    i.text("<b>Neue Position → Rohrzug aus Punkten</b> baut einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
+    i.text("Seit dem Rahmengenerator 2.0 nicht mehr unter <i>Neue Position</i>: Rohrzüge baut man im Rahmen- und "
+           "Gestellgenerator (3D) mit <i>Rohr anhängen …</i> ([[rahmengenerator_3d]]); vorhandene Rohrzüge bleiben "
+           "über <i>Konstruktion bearbeiten …</i> änderbar. <b>Rohrzug aus Punkten</b> baute einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
            "XYZ-Punkten seiner Mittellinie ohne STEP-Datei: zwischen zwei Punkten ein gerades Rohr, an jedem Knick "
            "eine Gehrung (je Rohr der halbe Knickwinkel). Mit OK werden die Rohre Positionen mit 3D und danach eine "
            "<b>Schweißbaugruppe</b> (Editor öffnet, [[schweissbaugruppe]]).", kurz=True)
@@ -11493,7 +11521,7 @@ def kapitel_baugruppen(i):
            "Verputzen) und aus den Lagen, in denen jede Naht von oben oder seitlich erreichbar ist, die "
            "<b>Wendevorgänge je Baugruppe</b> (kleinste Zahl Lagen − 1; das Feld neben den Arbeitsgängen wird gelb, "
            "der Tooltip nennt die Lagen).", kurz=True)
-    i.text("Seit 0.9.709 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
+    i.text("Seit 0.9.710 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
            "dieselbe STEP ergibt auf jedem PC dieselbe Zugänglichkeit. Die größte Prüfdatei braucht rund 5.600.")
     i.tabelle(["Ergebnis", "Bedeutung"], [
         ["gut", "an jedem Punkt der Naht genug freie Richtungen für den Brennerwinkel"],
@@ -16533,7 +16561,7 @@ def kapitel_stammdaten(i):
             "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
-            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.708), nicht zur "
+            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.709), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
             "Schnitt.",
             "<b>Teil zu kurz für die Maschine</b>: kürzer als <i>Kürzestes Teil</i> der Maschine (Vorgabe FEHLER).",
