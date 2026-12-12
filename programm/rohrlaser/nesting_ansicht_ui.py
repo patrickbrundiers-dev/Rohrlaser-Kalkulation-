@@ -110,7 +110,7 @@ class AnteilBalken(QWidget):
             return
         p = QPainter(self)
         r = QRectF(0, 3, self.width() - 1, 10)
-        p.fillRect(r, stil.farbe("#E3E7EC"))
+        p.fillRect(r, stil.farbe(design.LINIE))
         a = max(0.0, min(1.0, self.anteil))
         p.fillRect(QRectF(r.left(), r.top(), r.width() * a, r.height()),
                    stil.farbe(design.GRUEN if a >= 0.85 else "#B7791F" if a >= 0.6 else design.ROT))

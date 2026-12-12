@@ -3,9 +3,10 @@ from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QPushButton,
                                QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout)
 
+from . import design
 from . import step_pruefung, stil
 
-FARBE = {step_pruefung.SICHER: "#E3F4E8", step_pruefung.PRUEFEN: "#FFF6DB", step_pruefung.NICHT: "#FDECEA"}
+FARBE = {step_pruefung.SICHER: design.GRUEN_FLAECHE, step_pruefung.PRUEFEN: "#FFF6DB", step_pruefung.NICHT: design.ROT_FLAECHE}
 
 
 def _tabelle(titel, zeilen):

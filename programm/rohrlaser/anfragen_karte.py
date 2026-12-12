@@ -434,7 +434,7 @@ class AnfragenKarte:
                               "übernehmen …</a>")
         if neu_verschoben:
             self.f.meldung(f"Nachtrag zu Angebot {', '.join(neu_verschoben)} in den Angebotsordner gelegt; Änderungen "
-                           "zeigt das Angebot beim Öffnen (Rückgängig: Datei → Automatik-Protokoll).")
+                           "zeigt das Angebot beim Öffnen (Rückgängig: Analyse → Automatik-Protokoll).")
         return zeilen, verschoben
 
     def _link(self, href):

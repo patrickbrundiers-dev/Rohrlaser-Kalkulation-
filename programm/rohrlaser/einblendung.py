@@ -10,6 +10,7 @@ import datetime
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox, QPushButton, QToolButton
 
+from . import design
 from . import stil
 
 VERLAUF = 20            # so viele Meldungen merkt der Verlauf
@@ -54,9 +55,9 @@ class Einblendung(QFrame):
         """aktion = (Knopftext, Funktion): Knopf in der Einblendung, ein Klick führt sie aus und schließt."""
         stufe = "FEHLER" if fehler else "OK"
         self.setStyleSheet(
-            f"QFrame#einblendung {{ background: {'#FDECEA' if fehler else '#FFFFFF'}; border: 1px solid "
+            f"QFrame#einblendung {{ background: {design.ROT_FLAECHE if fehler else '#FFFFFF'}; border: 1px solid "
             f"{'#F3B8B2' if fehler else '#C5CCD6'}; border-radius: 6px; }} QLabel {{ color: "
-            f"{'#8C1D18' if fehler else '#1F2937'}; background: transparent; border: none; }}")
+            f"{'#8C1D18' if fehler else design.TEXT}; background: transparent; border: none; }}")
         self.symbol.setPixmap(stil.status_symbol(stufe, 16).pixmap(16, 16))
         self.text.setText(text)
         self.aktion = aktion[1] if aktion else None

@@ -135,6 +135,8 @@ class _Seitenzahlen(rl_canvas.Canvas):
     fuss = ""
     linie = None        # Farbe einer feinen Linie über der Fußzeile, None = keine
     spalten = ()        # Geschäftsbrief (Angebot, AB, Lieferschein): Firmenangaben in Spalten statt einer Fußzeile
+    folge = ""          # Kopfzeile ab Seite 2 ('Angebot 2026-00001 · Fortsetzung'), leer = keine
+    band = ""           # Kennzeichnung oben rechts auf jeder Seite ('INTERN · NICHT AN KUNDEN'), leer = keine
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -152,9 +154,13 @@ class _Seitenzahlen(rl_canvas.Canvas):
             seite = f"Page {i} of {n}" if _EN else f"Seite {i} von {n}"
             platz = breite - 24 * mm - stringWidth(seite, SCHRIFT, 7.5) - 5 * mm
             if self.spalten:
+                if self.folge and i > 1:
+                    self._folge_kopf(breite)
                 self._brief_fuss(breite, seite)
                 super().showPage()
                 continue
+            if self.band:
+                self._band(breite)
             groesse, zeilen = fuss_zeilen(self.fuss, platz)
             if self.linie is not None:          # bei drei Fußzeilen etwas höher, damit die Linie frei bleibt
                 hoehe = (12.3 if len(zeilen) == 3 else 11.5) * mm
@@ -182,6 +188,29 @@ class _Seitenzahlen(rl_canvas.Canvas):
             super().showPage()
         super().save()
 
+
+    def _band(self, breite):
+        """Bernsteinfarbene Kennzeichnung oben rechts (interne Dokumente, PDF-Prüfung 11.12.2026 Paket 2)."""
+        gr = design.PDF_KLEIN
+        w = stringWidth(self.band, FETT, gr) + 6 * mm
+        y = self._pagesize[1] - 9.5 * mm
+        self.saveState()
+        self.setFillColor(INTERN_FLAECHE)
+        self.rect(breite - 12 * mm - w, y - 1.6 * mm, w, 5 * mm, stroke=0, fill=1)
+        self.setFillColor(INTERN_TEXT)
+        self.setFont(FETT, gr)
+        self.drawRightString(breite - 15 * mm, y, self.band)
+        self.restoreState()
+
+    def _folge_kopf(self, breite):
+        """Kopf der Folgeseiten eines Briefs: Dokument und Nummer mit 'Fortsetzung', feine Linie darunter."""
+        y = self._pagesize[1] - 12 * mm
+        self.setFillColor(GRAU)
+        self.setFont(SCHRIFT, design.PDF_KLEIN)
+        self.drawString(12 * mm, y, _kuerzen(self.folge, SCHRIFT, design.PDF_KLEIN, breite - 24 * mm))
+        self.setStrokeColor(LINIE)
+        self.setLineWidth(0.5)
+        self.line(12 * mm, y - 2.5 * mm, breite - 12 * mm, y - 2.5 * mm)
 
     def _brief_fuss(self, breite, seite):
         """Fuß eines Geschäftsbriefs: feine Linie, darunter bis zu drei Spalten Firmenangaben, rechts 'Seite x von y'."""
@@ -234,21 +263,50 @@ def brief_spalten(einst):
 OHNE_RAND = dict(leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
 
 
-def _dokument(pfad, titel, fuss, quer=False, auch_quer=False, spalten=()):
+INTERN_BAND = "INTERN · NICHT AN KUNDEN"
+INTERN_FLAECHE = colors.HexColor(design.GELB_FLAECHE)     # Hinweisfarbe wie die interne Angebotsakte
+INTERN_TEXT = colors.HexColor(design.GELB_TEXT)
+
+
+def _dokument(pfad, titel, fuss, quer=False, auch_quer=False, spalten=(), folge="", autor=None, betreff="",
+              band="", zweispaltig=False):
+    """folge: Kopfzeile der Folgeseiten eines Geschäftsbriefs ('Angebot 2026-00001 · Fortsetzung', PDF-Prüfung
+    11.12.2026 H2), die Folgeseiten beginnen dafür etwas tiefer. autor/betreff: Metadaten des PDFs (M4); ohne autor
+    der Programmname. zweispaltig: zusätzliche Vorlage 'zwei' mit zwei Spalten (lange schmale Listen, H7)."""
     hoch = landscape(A4) if quer else A4
     unten = 22 * mm if spalten else 15 * mm
-    doc = BaseDocTemplate(str(pfad), pagesize=hoch, title=titel, author=NAME,
-                          leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm, bottomMargin=unten)
-    vorlagen = [PageTemplate(id="hoch", pagesize=hoch,
-                             frames=[Frame(12 * mm, unten, hoch[0] - 24 * mm, hoch[1] - 12 * mm - unten, id="f1",
+    doc = BaseDocTemplate(str(pfad), pagesize=hoch, title=titel, author=autor or NAME, subject=betreff or "",
+                          creator=NAME, leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm, bottomMargin=unten)
+    oben = 12 * mm
+    vorlagen = [PageTemplate(id="hoch", pagesize=hoch, autoNextPageTemplate="folge" if folge else None,
+                             frames=[Frame(12 * mm, unten, hoch[0] - 24 * mm, hoch[1] - oben - unten, id="f1",
                                            **OHNE_RAND)])]
+    if folge:
+        oben = FOLGE_OBEN
+        vorlagen.append(PageTemplate(id="folge", pagesize=hoch, autoNextPageTemplate="folge",
+                                     frames=[Frame(12 * mm, unten, hoch[0] - 24 * mm, hoch[1] - oben - unten, id="f3",
+                                                   **OHNE_RAND)]))
+    if zweispaltig:
+        b2 = (hoch[0] - 24 * mm - ZWEI_LUECKE) / 2
+        vorlagen.append(PageTemplate(id="zwei", pagesize=hoch, autoNextPageTemplate="zwei", frames=[
+            Frame(12 * mm + i * (b2 + ZWEI_LUECKE), unten, b2, hoch[1] - oben - unten, id=f"z{i}", **OHNE_RAND)
+            for i in (0, 1)]))
     if auch_quer:
         q = landscape(A4)
         vorlagen.append(PageTemplate(id="quer", pagesize=q,
                                      frames=[Frame(12 * mm, 15 * mm, q[0] - 24 * mm, q[1] - 27 * mm, id="f2", **OHNE_RAND)]))
     doc.addPageTemplates(vorlagen)
-    leinwand = type("Leinwand", (_Seitenzahlen,), {"fuss": fuss, "linie": LINIE, "spalten": spalten})
+    if band:
+        doc.keywords = band
+    leinwand = type("Leinwand", (_Seitenzahlen,), {"fuss": fuss, "linie": LINIE, "spalten": spalten, "folge": folge,
+                                                   "band": band})
     return doc, leinwand
+
+
+ZWEI_LUECKE = 8 * mm     # Abstand der Spalten der Vorlage 'zwei'
+ZWEI_STANGEN_AB = 6      # Stangenbild im Kalkulations-PDF ab so vielen Stangenmustern ab Seite 2 zweispaltig
+ZWEI_AB = 60             # Bearbeitungen im Kalkulations-PDF ab so vielen Zeilen (gut eine Seite) zweispaltig
+FOLGE_OBEN = 20 * mm     # oberer Rand der Folgeseiten eines Briefs mit Folgekopf (Platz für die Kopfzeile)
 
 
 def _tabelle(daten, breiten, kopfzeilen=1, rechts=(), fett_zeilen=(), wiederholen=True, zebra=False, groesse=8.5):
@@ -619,7 +677,7 @@ def _angebot_positionen(ang):
     if start is not None:
         gruppen.append((start, len(daten) - 1))
     for i, (von, bis) in enumerate(gruppen):
-        stil += [("TOPPADDING", (0, von), (-1, von), 4), ("BOTTOMPADDING", (0, bis), (-1, bis), 3.5)]
+        stil += [("TOPPADDING", (0, von), (-1, von), 3), ("BOTTOMPADDING", (0, bis), (-1, bis), 2.5)]
         if i < len(gruppen) - 1:
             stil.append(("LINEBELOW", (0, bis), (-1, bis), 0.5, LINIE))
     stil.append(("LINEBELOW", (0, -1), (-1, -1), 1, BLAU))
@@ -640,8 +698,10 @@ def bezeichnung_zeile(z):
     bez = " ".join(str(z.get("bezeichnung") or "").split())
     if not bez:
         return ""
-    text = (z.get("text") or "").lower()
-    return "" if bez.lower() in text else bez
+    # als ganzes Wort im Positionstext, ohne die Vermerke 'Muster – …' (PDF-Prüfung 11.12.2026 N1: Bezeichnung
+    # 'Muster' fehlte, 'Rohr' verschwand in 'Rundrohr')
+    text = "\n".join(t for t in str(z.get("text") or "").split("\n") if not t.startswith(("Muster – ", "Sample – ")))
+    return "" if re.search(r"(?<!\w)" + re.escape(bez) + r"(?!\w)", text, re.IGNORECASE) else bez
 
 
 def _zeilen_hoehen(daten, breiten, stil, rand=3, oben_unten=7):
@@ -684,7 +744,11 @@ def _angebot_pdf(pfad, kopf, ang, einst, ab=None):
     firma = " · ".join(t for t in (einst.get(f"briefkopf_{i}") or "" for i in range(1, 5)) if t)
     titel = f"{_b('Auftragsbestätigung')} {ab.get('nummer') or ''}" if ab else f"{_b('Angebot')} {kopf.get('nummer') or ''}"
     fuss = "   |   ".join(t for t in (firma, titel.strip()) if t)
-    doc, leinwand = _dokument(pfad, titel, fuss, spalten=brief_spalten(einst))
+    sp = brief_spalten(einst)
+    folge = f"{titel.strip()} · {'continued' if _EN else 'Fortsetzung'}"
+    autor = (sp[0][0] if sp else "") or (einst.get("briefkopf_1") or "").split(" · ")[0].strip() or None
+    betreff = " – ".join(t for t in (titel.strip(), kopf.get("kunde") or "") if t)
+    doc, leinwand = _dokument(pfad, titel, fuss, spalten=sp, folge=folge, autor=autor, betreff=betreff)
     inhalt = _angebot_kopf(kopf, ang, einst, ab)
     inhalt.append(_angebot_positionen(ang))
 
@@ -708,11 +772,20 @@ def _angebot_pdf(pfad, kopf, ang, einst, ab=None):
         liefer = f"{_b('Liefertermin')}: {ab_termin_text(ab['liefertermin'], ab.get('lieferart'))}."
     texte = [t for t in (liefer, ang.get("beistellung"), ang.get("muster"), ang.get("fracht"),
                          ang.get("zahlung"), ang.get("mindestpreis"), bed) if t]
+    # PDF-Prüfung 11.12.2026 (H1): nur die Summe mit dem Anfang des folgenden Blocks (Überschrift und erste Zeile)
+    # bleibt zusammen; der Rest der Konditionen darf auf die nächste Seite fließen. Vorher blieb der ganze Block
+    # zusammen, Seite 1 blieb zu einem Drittel leer und die Summe stand allein auf Seite 2.
+    rest = []
     if ang.get("rahmen"):       # Abruf-/Rahmenangebot (Patrick 30.10.2026, 6a): eigener Block vor den Konditionen
-        schluss += [Spacer(1, 8 * mm), _p(_b("Rahmenbedingungen"), S_A_KOPF), Spacer(1, 1.5 * mm), _p(ang["rahmen"], S_A_GRAU)]
-    if texte:
-        schluss += [Spacer(1, 8 * mm), _p(_b("Konditionen"), S_A_KOPF), Spacer(1, 1.5 * mm)] + [_p(t, S_A) for t in texte]
-    inhalt += [Spacer(1, 3 * mm), KeepTogether(schluss)]
+        schluss += [Spacer(1, 8 * mm), KeepTogether([_p(_b("Rahmenbedingungen"), S_A_KOPF), Spacer(1, 1.5 * mm),
+                                                      _p(ang["rahmen"], S_A_GRAU)])]
+        if texte:
+            rest += [Spacer(1, 8 * mm), KeepTogether([_p(_b("Konditionen"), S_A_KOPF), Spacer(1, 1.5 * mm),
+                                                      _p(texte[0], S_A)])] + [_p(t, S_A) for t in texte[1:]]
+    elif texte:
+        schluss += [Spacer(1, 8 * mm), _p(_b("Konditionen"), S_A_KOPF), Spacer(1, 1.5 * mm), _p(texte[0], S_A)]
+        rest += [_p(t, S_A) for t in texte[1:]]
+    inhalt += [Spacer(1, 3 * mm), KeepTogether(schluss)] + rest
     doc.build(inhalt, canvasmaker=leinwand)
 
 
@@ -760,27 +833,34 @@ class StangenBalken(Flowable):
         c, m, s = self.canv, self.m, self.m["stange"]
         lang = s["stange"] or 1
         f = self.breite / lang
-        y, h = 5 * mm, 11 * mm
-        c.setFont(FETT, 9)
+        y, h = (4 * mm, 10 * mm) if self.breite < 200 * mm else (5 * mm, 11 * mm)
+        # schmal (zweispaltige Seiten im Kalkulations-PDF, H7): Stangendaten in einer zweiten Zeile unter dem Titel
+        schmal = self.breite < 200 * mm
+        c.setFont(FETT, 8 if schmal else 9)
         c.setFillColor(BLAU)
         titel = ausgabe.muster_titel(m)
         c.drawString(0, 21.5 * mm, titel)
-        c.setFont(SCHRIFT, 8.5)
-        c.setFillColor(colors.black)
         gespart = m.get("gespart") or 0
         zeile = (f"{s['profil']}  ·  {rechnen.material_text(s['werkstoff'], s.get('oberflaeche'))}  ·  "
                      f"{_z(lang, 0)} mm  ·  {len(m['teile'])} Teile  ·  Rest {_z(m['rest'], 1)} mm  ·  "
                      f"Ausnutzung {_z(100 * m['ausnutzung'], 1)} %"
                      + (f"  ·  Gehrungen ineinander {_z(gespart, 1)} mm gespart" if gespart > 0 else ""))
-        x = c.stringWidth(titel, FETT, 9) + 4 * mm
-        c.drawString(x, 21.5 * mm, zeile)
         lage, q, zeichen = rechnen.stange_zeichen(s)
+        if schmal:
+            x, yz = 0, 18 * mm
+            platz = self.breite - (8 * mm + c.stringWidth(zeichen, SCHRIFT, 7) if zeichen else 0)
+            gr = max(5.5, min(7.5, 7.5 * platz / max(c.stringWidth(zeile, SCHRIFT, 7.5), 1)))
+        else:
+            x, yz, gr = c.stringWidth(titel, FETT, 9) + 4 * mm, 21.5 * mm, 8.5
+        c.setFont(SCHRIFT, gr)
+        c.setFillColor(colors.black)
+        c.drawString(x, yz, zeile)
         if zeichen:                         # Naht und Drehung einmal je Stange
-            x += c.stringWidth(zeile, SCHRIFT, 8.5) + 4 * mm
-            self._symbol(q, lage, x, 21 * mm)
-            c.setFont(SCHRIFT, 8.5)
+            x += c.stringWidth(zeile, SCHRIFT, gr) + 4 * mm
+            self._symbol(q, lage, x, yz - 0.5 * mm)
+            c.setFont(SCHRIFT, gr)
             c.setFillColor(colors.black)
-            c.drawString(x + 4.2 * mm, 21.5 * mm, zeichen)
+            c.drawString(x + 4.2 * mm, yz, zeichen)
 
         def rechteck(von, bis, farbe, rand=0.3):
             c.setFillColor(farbe)
@@ -837,11 +917,16 @@ class StangenBalken(Flowable):
             breite = (t["bis"] - t["von"]) * f
             c.setFillColor(colors.black)
             pos = "" if t["pos"] is None else _z(t["pos"], 0)
-            if breite > 16 * mm:
-                c.setFont(SCHRIFT, 7)
+            gross = 6 if schmal else 7          # schmal: kleinere Schrift, damit Pos. und Länge weiter passen
+            if breite > (11 if schmal else 16) * mm:
+                c.setFont(SCHRIFT, gross)
                 c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 + 0.5, f"Pos {pos}")
-                c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - 7, f"{_z(t['laenge'], 1)}")
-            elif breite > 5 * mm:
+                c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - gross, f"{_z(t['laenge'], 1)}")
+            elif schmal and breite > 7 * mm:   # schmal: Nummer und Länge ohne „Pos“
+                c.setFont(SCHRIFT, 5.5)
+                c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 + 0.5, pos)
+                c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - 5.5, f"{_z(t['laenge'], 1)}")
+            elif breite > (4 if schmal else 5) * mm and c.stringWidth(pos, SCHRIFT, 6.5) < breite - 0.6 * mm:
                 c.setFont(SCHRIFT, 6.5)
                 c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - 2, pos)
             vorher = t
@@ -942,7 +1027,7 @@ class StangenAbwicklung(Flowable):
             c.drawString(self.LINKS, 1 * mm, "Ohne Daten (nicht gezeichnet): Pos. " + ", ".join(str(x) for x in d["fehlt"]))
 
 
-def _stangenbild(kopf, einst, muster, warnung=None, abwicklung=False):
+def _stangenbild(kopf, einst, muster, warnung=None, abwicklung=False, zweispaltig=False):
     """Seite(n) 'Stangenbild' (A4 quer, 273 mm breit) für Werkstattpapiere und Kalkulation: Kopf, Legende und je
     Stangenmuster ein maßstäblicher Balken (StangenBalken); Farbe je Position über alle Stangen gleich. abwicklung:
     unter jedem Balken die Abwicklung der Stange (Werkstattpapiere, F4a)."""
@@ -965,7 +1050,11 @@ def _stangenbild(kopf, einst, muster, warnung=None, abwicklung=False):
                      "(SN)." if abwicklung else ""),
                   ParagraphStyle("le", parent=S_KLEIN, textColor=GRAU)), Spacer(1, 3 * mm)]
     if not abwicklung:
-        return inhalt + [StangenBalken(m, farben) for m in muster]
+        # Kalkulation (H7): ab der zweiten Seite zwei Stangen nebeneinander (Vorlage 'zwei'), wenn es mehr als eine
+        # Seite wird; die erste Seite mit Kopf und Legende bleibt einspaltig
+        mehr = [NextPageTemplate("zwei")] if zweispaltig and len(muster) > ZWEI_STANGEN_AB else []
+        return inhalt + mehr + [StangenBalken(m, farben) for m in muster] + (
+            [NextPageTemplate("hoch")] if mehr else [])
     for m in muster:
         teile = [StangenBalken(m, farben)]
         if m.get("abwicklung"):
@@ -1586,18 +1675,13 @@ def kennzahlen(kopf, summen, einst, material=None):
     verkauf = summen.get("verkauf") or 0
     skonto = (summen.get("skonto_satz") or 0) / 100
     out = []
-    satz = _satz_text(kopf, summen)
-    if satz:
-        out.append(("Stundensatz Maschine", satz))
+    # PDF-Prüfung 11.12.2026 (M2): Stundensatz Maschine steht im Kopf, Gewinn in Kachel und Kostenart, Fracht in der
+    # Kostenart, Stangen/Teile nur hier – keine Wiederholungen mehr
     if summen.get("satz_laser") and summen.get("satz_maschine") and \
             round(summen["satz_laser"], 2) != round(summen["satz_maschine"], 2):
         out.append(("Stundensatz Laser", f"{_z(summen['satz_laser'])} €/h"))
     out.append(("Zeitbasis", "im Angebot festgeschrieben" if summen.get("zeitbasis_gespeichert") else
                 "aktuelle Stammdaten"))
-    satz_g = summen["gewinn_satz"] if summen.get("gewinn_gestaffelt") else _f(einst.get("gewinn"))
-    out.append(("Gewinn", f"{_z(100 * satz_g, 1)} % " + ("gestaffelt" if summen.get("gewinn_gestaffelt") else "fest")
-                + " auf " + ("Herstellkosten" if summen.get("gewinn_basis") == rechnen.GEWINN_HERSTELL
-                             else "Selbstkosten")))
     kg = sum(_f(g.get("kg")) for g in material or ())
     if kg > 0:
         out.append(("Materialgewicht Rohr", f"{_z(kg, 1)} kg"))
@@ -1611,11 +1695,36 @@ def kennzahlen(kopf, summen, einst, material=None):
                                                 f"{_z(summen['teile'], 0)}"))
     if summen.get("laeufe", 1) > 1:
         out.append(("Läufe an der Maschine", f"{summen['laeufe']} (Muster getrennt)"))
-    if summen.get("fracht") or summen.get("fracht_fehler"):
-        out.append(("Fracht", fracht_text(kopf, summen) or _z(summen.get("fracht") or 0) + " €"))
+    besetzung = _besetzung_text(kopf)
+    if besetzung:
+        out.append(("Besetzung der Maschine", besetzung))
+    if rechnen.mannlos_text(summen):
+        out.append(("Mannlose Laufzeit", rechnen.mannlos_text(summen)))
+    if k.get("personen_min") and abs(k["personen_min"] - k["personal_min"]) >= 0.005:
+        out.append(("Personenzeit (alle Personen)", rechnen.zeit_text(k["personen_min"])
+                    + (f", davon Helfer {rechnen.zeit_text(k['helfer_min'])}" if k.get("helfer_min") else "")))
+    if k.get("vorbereitung_min"):
+        out.append(("Materialvorbereitung", rechnen.zeit_text(k["vorbereitung_min"])))
+    if summen.get("fracht_fehler"):     # sonst steht die Fracht mit Herkunft unter den Kostenarten
+        out.append(("Fracht", fracht_text(kopf, summen)))
     if abruf.aktiv(kopf):
         out.append(("Abruf-/Rahmenangebot", abruf.kurz(kopf)))
     return out
+
+
+def _besetzung_text(kopf):
+    """Paket E: Besetzung aus dem Snapshot der Maschine, nur wenn sie vom Standard (1 Bediener, 0 Helfer) abweicht
+    oder eine Betriebsart gesetzt ist; sonst leer (bisherige PDFs bleiben gleich)."""
+    from . import stundensatz
+    m = ((kopf or {}).get("zeitbasis") or {}).get("maschine") if isinstance((kopf or {}).get("zeitbasis"), dict) else None
+    if not isinstance(m, dict):
+        return ""
+    b, h = stundensatz.bediener(m), stundensatz.helfer(m)
+    art = m.get("betriebsart") or ""
+    if (b, h) == (stundensatz.BEDIENER_STANDARD, stundensatz.HELFER_STANDARD) and not art:
+        return ""
+    t = f"{b} Bediener" + (f" + {h} Helfer" if h else "")
+    return t + (f" · {art}" if art else "")
 
 
 def _stundensatz_abschnitt(kopf, summen, einst, maschine):
@@ -1624,7 +1733,16 @@ def _stundensatz_abschnitt(kopf, summen, einst, maschine):
     zb = kopf.get("zeitbasis") if isinstance(kopf.get("zeitbasis"), dict) else {}
     if (zb.get("maschine") or {}).get("satz_art") != "ermittelt" and (maschine or {}).get("satz_art") != "ermittelt":
         return []
-    zeilen, h, satz = stundensatz.posten(maschine or {}, einst or {})
+    gespeichert = (zb.get("maschine") or {}).get("rechenweg")       # seit 0.9.713 im Snapshot (rechnen.zeitbasis_aus)
+    if isinstance(gespeichert, dict) and gespeichert.get("posten"):
+        zeilen, h, satz = [tuple(z) for z in gespeichert["posten"]], gespeichert.get("stunden"), \
+            gespeichert.get("satz")
+        titel = "Stundensatz Maschine: Rechenweg (Stand dieses Angebots)"
+    else:
+        zeilen, h, satz = stundensatz.posten(maschine or {}, einst or {})
+        titel = "Stundensatz Maschine: Rechenweg"
+        if zb.get("maschine"):          # älteres Angebot mit festem Satz, aber ohne gespeicherten Rechenweg
+            titel += " – heutige Maschinendaten, Vergleich, nicht Grundlage dieses Angebots"
     if satz is None:
         return []
     daten, fett = [_kopfzeile(["Posten", "Eingabe", "€ je Jahr", "€ je Stunde"])], []
@@ -1632,14 +1750,96 @@ def _stundensatz_abschnitt(kopf, summen, einst, maschine):
         if e is None:
             fett.append(len(daten))
         daten.append([_p(t, S_FETT if e is None else S), _p(e or "", S_KLEIN), _z(j) if j is not None else "", _z(s)])
-    hinweis = f"Stunden je Jahr: {_z(h, 0)} h (Arbeitstage × Schichtstunden × Auslastung)."
+    hinweis = f"Stunden je Jahr: {_z(h or 0, 0)} h (Arbeitstage × Schichtstunden × Auslastung)."
     if summen.get("satz_maschine") is not None and round(summen["satz_maschine"], 2) != round(satz, 2):
         hinweis += (f" Das Angebot rechnet mit dem festgeschriebenen Satz {_z(summen['satz_maschine'])} €/h; der "
                     "Rechenweg zeigt die heutigen Maschinendaten.")
     tab = _tabelle(daten, [w * mm for w in (60, 110, 30, 30)], rechts=(2, 3), fett_zeilen=fett, zebra=False)
     tab.hAlign = "LEFT"
-    return [CondPageBreak(50 * mm), _p("Stundensatz Maschine: Rechenweg", S_H2), tab,
+    return [CondPageBreak(50 * mm), _p(titel, S_H2), tab,
             Spacer(1, 1.5 * mm), _p(hinweis, ParagraphStyle("sth", parent=S_KLEIN, textColor=GRAU)), Spacer(1, 5 * mm)]
+
+
+def kalkulationsstand(kopf, summen, aktuell=True):
+    """Stand der Kalkulation in einer Zeile: Optimierung, Preis- und Zeitbasis, Vorgang und Fassung (PDF-Prüfung
+    11.12.2026 M6: 'erstellt' allein ist nur die Druckzeit)."""
+    teile = ["Schnittplan aktuell" if aktuell else "Schnittplan veraltet (neu optimieren)"]
+    pb = kopf.get("preisbasis") if isinstance(kopf.get("preisbasis"), dict) else None
+    teile.append(f"Preise festgeschrieben am {_datum_text(pb.get('datum'))}" if pb and pb.get("datum") else
+                 "Preise aus den aktuellen Stammdaten")
+    teile.append("Stundensätze und Zeiten im Angebot festgeschrieben" if (summen or {}).get("zeitbasis_gespeichert")
+                 or isinstance(kopf.get("zeitbasis"), dict) else "Stundensätze und Zeiten aus den aktuellen Stammdaten")
+    if kopf.get("vorgang"):
+        teile.append(f"Vorgang {kopf['vorgang']}")
+    basis = str(kopf.get("fassung_basis") or "").strip()
+    if basis and basis != str(kopf.get("nummer") or ""):
+        teile.append(f"Fassung {kopf.get('nummer')} (Grundlage {basis})")
+    return " · ".join(teile)
+
+
+HINWEIS_REIHE = {"FEHLER": 0, "WARNUNG": 1, "HINWEIS": 2}
+NAECHSTER_SCHRITT = {"optimieren": "neu optimieren", "staffeln_rechnen": "Staffelpreise neu rechnen",
+                     "preise": "Preise auf aktuelle Stammdaten setzen"}
+
+
+def hinweis_liste(plausi=None, punkte=None, zeilen=None):
+    """[(Stufe, Pos., Text, nächster Schritt)] aus Preis-Gegenprobe (plausibel.punkte: (Art, Text, Zeile)) und
+    Angebots-Check (Punkt mit art, text, aktion, details), ohne doppelte Texte, Fehler vor Warnung vor Hinweis."""
+    out, gesehen = [], set()
+    for art, text, i in plausi or ():
+        pos = (zeilen[i] or {}).get("pos") if isinstance(i, int) and zeilen and 0 <= i < len(zeilen) else None
+        if text not in gesehen:
+            gesehen.add(text)
+            out.append((art, pos, text, "Preis prüfen (Preis-Gegenprobe)"))
+    for p in punkte or ():
+        art, text = (p[0], p[1]) if isinstance(p, tuple) else (getattr(p, "art", ""), getattr(p, "text", ""))
+        if text in gesehen:
+            continue
+        gesehen.add(text)
+        m = re.search(r"\bPos\. ?([\w./-]+)", str(text))
+        details = str(getattr(p, "details", "") or "").split("\n")[0]
+        schritt = NAECHSTER_SCHRITT.get(getattr(p, "aktion", None)) or (details if 0 < len(details) <= 60 else "")
+        out.append((art, m.group(1) if m else None, text, schritt or "im Angebots-Check prüfen"))
+    return sorted(out, key=lambda x: HINWEIS_REIHE.get(x[0], 3))
+
+
+HINWEIS_ZEICHEN = 115    # längere Texte gekürzt (der Angebots-Check im Programm zeigt sie ganz)
+
+
+def _kurz(text, n=HINWEIS_ZEICHEN):
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + " …"
+
+
+def _hinweise_tabelle(liste, breite):
+    """Hinweise oben auf Seite 1, nach Dringlichkeit: Fehler und Warnungen als Tabelle (Stufe farbig, Pos., Text,
+    nächster Schritt), reine Hinweise kurz in einer Zeile darunter – Seite 1 bleibt die Übersicht mit Kostenarten
+    und Kennzahlen. Leer ohne Hinweise."""
+    if not liste:
+        return []
+    wichtig = [x for x in liste if x[0] != "HINWEIS"]
+    rest = [x for x in liste if x[0] == "HINWEIS"]
+    out = []
+    if wichtig:
+        farbe = {"FEHLER": ROT, "WARNUNG": colors.HexColor(design.ORANGE)}
+        daten = [_kopfzeile(["Stufe", "Pos.", "Hinweis", "Nächster Schritt"])]
+        for art, pos, text, schritt in wichtig:
+            daten.append([_p(art.capitalize(), ParagraphStyle("hs" + art, parent=S_FETT, fontSize=8,
+                                                               textColor=farbe.get(art, GRAU))),
+                          _p("" if pos is None else _z(pos, 0) if isinstance(pos, (int, float)) else str(pos),
+                             S_KLEIN), _p(_kurz(text), S_KLEIN), _p(_kurz(schritt, 60), S_KLEIN)])
+        schritt_b = min(55 * mm, breite * 0.25)
+        t = _tabelle(daten, [16 * mm, 12 * mm, breite - 28 * mm - schritt_b, schritt_b], zebra=False, groesse=7.5)
+        t.setStyle(TableStyle([("TOPPADDING", (0, 1), (-1, -1), 0.8), ("BOTTOMPADDING", (0, 1), (-1, -1), 0.8)]))
+        t.hAlign = "LEFT"
+        out += [t, Spacer(1, 2 * mm)]
+    if rest:
+        teile = [_kurz(x[2], 70) for x in rest[:3]]
+        from xml.sax.saxutils import escape
+        out.append(Paragraph(f"<b>Hinweise ({len(rest)})</b>: " + " · ".join(escape(t) for t in teile)
+                             + (" · …" if len(rest) > 3 else "") + " – vollständig im Angebots-Check",
+                             ParagraphStyle("hz", parent=S_KLEIN, textColor=GRAU)))
+    return out + [Spacer(1, 3 * mm)]
 
 
 def _abruf_abschnitt(kopf, summen):
@@ -1797,27 +1997,37 @@ def _maschinen_text(kopf, summen, positionen):
 
 def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=None, muster=None, profile=None,
                     hinweise=None, positionen=None, staffel=None, plausi=None, maschine=None, co2=None,
-                    bearbeitungen=None):
+                    bearbeitungen=None, punkte=None):
     """Kalkulation A4 quer. material = rechnen.material_abmessungen(...) (Materialeinsatz je Abmessung), muster =
     ausgabe.werkstatt(...)['muster'] (Stangenbild am Ende), profile = Stammdaten Profile {ID: Zeile} für die
     Querschnitte, hinweise = rechnen.laser_hinweise (Laser-Hinweise der Werkstoffe), positionen = Positionen des
     Angebots (Bezeichnung, Muster), staffel = gespeicherte Staffelzeilen, plausi = plausibel.punkte (Warnungen),
     maschine = Stammdaten der Maschine (Rechenweg des ermittelten Stundensatzes), co2 = co2.angebot(...) (CO₂-Bilanz,
-    nur mit Funktion „CO₂-Bilanz“)."""
+    nur mit Funktion „CO₂-Bilanz“), punkte = offene Punkte des Angebots-Checks (angebot_check.Punkt).
+    PDF-Prüfung 11.12.2026 (Paket 2): jede Seite trägt „INTERN · NICHT AN KUNDEN“ (Kopf, Fuß, Metadaten), oben der
+    Kalkulationsstand und die Hinweise nach Dringlichkeit, die Einzelnachweise folgen als Anhang."""
     einst = einst or {}
     nr = kopf.get("nummer") or ""
-    doc, leinwand = _dokument(pfad, f"Kalkulation {nr}", _fuss(einst, f"Kalkulation {nr}"), quer=True)
+    firma = (einst.get("briefkopf_1") or "").split(" · ")[0].strip()
+    doc, leinwand = _dokument(pfad, f"Kalkulation {nr} – INTERN", _fuss(einst, f"INTERN · Kalkulation {nr}"),
+                              quer=True, autor=firma or None, zweispaltig=True,
+                              betreff=f"Interne Kalkulation {nr} – nicht an Kunden weitergeben", band=INTERN_BAND)
     breite = 273 * mm
     achtung = "ACHTUNG: Kalkulation passt nicht zum aktuellen Angebot (Optimierung veraltet)."
     angaben = [("Angebot", nr), ("Datum", _datum_text(kopf.get("datum"))), ("Kunde", kopf.get("kunde")),
                ("Kunden-Nr.", kopf.get("kundennr")), ("Maschine", _maschinen_text(kopf, summen, positionen)),
                ("Stundensatz", _satz_text(kopf, summen)), ("erstellt", _erstellt())]
     inhalt = _dok_kopf("Kalkulation", kopf, einst, breite, angaben, warnung=None if aktuell else achtung)
-    for art, text, _ in plausi or ():       # Preis-Gegenprobe (Plan M10): nur wenn sie etwas meldet
-        inhalt += [_p(f"{art}: {text}", S_ROT if art == "WARNUNG" else
-                      ParagraphStyle("pl", parent=S_FETT, textColor=colors.HexColor("#8A5A00"))), Spacer(1, 1 * mm)]
-    if plausi:
-        inhalt.append(Spacer(1, 2 * mm))
+    # Kalkulationsstand, Preis-Gegenprobe (Plan M10) und Angebots-Check nach Dringlichkeit, mit Position und nächstem
+    # Schritt: oben rechts über den Kennzahlen (neben den langen Kostenarten kostet das keinen Platz), passt Seite 1
+    # nicht, über der Kostentabelle
+    hl = hinweis_liste(plausi, punkte, zeilen)
+
+    def oben(w):
+        from xml.sax.saxutils import escape
+        return [Paragraph("<b>Kalkulationsstand</b>: " + escape(kalkulationsstand(kopf, summen, aktuell)),
+                          ParagraphStyle("ks", parent=S_KLEIN, textColor=GRAU)), Spacer(1, 2 * mm)] + \
+            _hinweise_tabelle(hl, w)
     k = rechnen.zeit_summen(summen["zeiten"], summen.get("teile"))
     verkauf, herstell = summen.get("verkauf") or 0, summen.get("herstell") or 0
     satz_g = summen["gewinn_satz"] if summen.get("gewinn_gestaffelt") else _f(einst.get("gewinn"))
@@ -1825,8 +2035,7 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
                          ("Herstellkosten", _z(herstell) + " €"),
                          (f"Gewinn · {_z(100 * satz_g, 1)} %", _z(summen.get("gewinn") or 0) + " €"),
                          ("Material", _z(summen.get("material") or 0) + " €"),
-                         ("Maschinenzeit", rechnen.zeit_text(k["maschine_min"])),
-                         ("Stangen / Teile", f"{_z(summen['stangen'], 0)} / {_z(summen['teile'], 0)}")], breite),
+                         ("Maschinenzeit", rechnen.zeit_text(k["maschine_min"]))], breite),
                Spacer(1, 5 * mm)]
     # Kostenarten ohne 0,00 € (Summenzeilen immer), Anteil am Verkaufspreis als Zahl und Balken, Summen hellblau
     daten, fett = [_kopfzeile(["Kostenart", "Betrag [€]", "Anteil", ""])], []
@@ -1848,7 +2057,7 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
             [("TOPPADDING", (0, 1), (-1, -1), 1.2), ("BOTTOMPADDING", (0, 1), (-1, -1), 1.2)] if kompakt else [])))
         kasten = _tabelle([list(z) for z in kz], [42 * mm, 58 * mm], zebra=False)
         kosten.hAlign = kasten.hAlign = "LEFT"
-        t = Table([[kosten, "", kasten]], colWidths=[167 * mm, 6 * mm, 100 * mm], hAlign="LEFT")
+        t = Table([[kosten, "", oben(100 * mm) + [kasten]]], colWidths=[167 * mm, 6 * mm, 100 * mm], hAlign="LEFT")
         t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
         return kosten, kasten, t
@@ -1862,9 +2071,16 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
             inhalt += [t, Spacer(1, 5 * mm)]
             break
     else:
-        inhalt += [kosten, Spacer(1, 4 * mm), CondPageBreak(30 * mm), kasten, Spacer(1, 5 * mm)]
+        inhalt += oben(breite) + [kosten, Spacer(1, 4 * mm), CondPageBreak(30 * mm), kasten, Spacer(1, 5 * mm)]
     inhalt += _stundensatz_abschnitt(kopf, summen, einst, maschine)
     inhalt += _abruf_abschnitt(kopf, summen)
+    # Anhang mit den Einzelnachweisen auf eigener Seite (PDF-Prüfung 11.12.2026 H7): Seite 1 bis hier ist die
+    # Übersicht, dahinter Nachweise je Arbeitsschritt und Position zum Nachschlagen
+    inhalt += [PageBreak(), _p("Anhang: Einzelnachweise", S_TITEL),
+               _p("Nachschlageteil zur Übersicht vorn: CO₂-Bilanz, Materialeinsatz je Abmessung, Laser-Hinweise, "
+                  "Zeiten je Arbeitsschritt, Kosten und Preisaufbau je Position, Zukaufteile, Baugruppen, Staffeln, "
+                  "Schneidzeit, Zeitbild, Bearbeitungen und Stangenbild – soweit vorhanden.",
+                  ParagraphStyle("anh", parent=S_KLEIN, textColor=GRAU)), Spacer(1, 4 * mm)]
     if co2 and co2.get("positionen"):        # CO₂-Bilanz (Vorschlag K3, intern)
         daten_c = [_kopfzeile(["Pos.", "Bezeichnung", "Werkstoff", "Stück", "Gewicht je Teil [kg]",
                                "CO₂ je Teil [kg]", "CO₂ Position [kg]"])]
@@ -1926,7 +2142,7 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
     zt.setStyle(TableStyle(stil))
     inhalt += [CondPageBreak(40 * mm), _p("Zeiten und Arbeitskosten je Arbeitsschritt", S_H2), zt,
                Spacer(1, 1.5 * mm),
-               _p(rechnen.zeiten_text(k), ParagraphStyle("zs", parent=S_KLEIN, textColor=GRAU)),
+               _p(rechnen.zeiten_text(k, summen), ParagraphStyle("zs", parent=S_KLEIN, textColor=GRAU)),
                Spacer(1, 5 * mm)]
     liste = _zeilen_kalk(zeilen, positionen, summen)
     inhalt += [CondPageBreak(40 * mm), _p("Kalkulation je Position: Kosten je Teil", S_H2),
@@ -1969,14 +2185,14 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
                       + (" Nicht berücksichtigt, weil das Feld leer ist: "
                          + ", ".join(f"{n} ({f})" for n, f in fehlt) + "." if fehlt else ""),
                       ParagraphStyle("zbh", parent=S_KLEIN, textColor=GRAU))]
-    inhalt += _bearbeitungen_abschnitt(bearbeitungen, breite)
+    inhalt += _bearbeitungen_abschnitt(bearbeitungen, breite, zweispaltig=True)
     if muster:              # Stangenbild wie in den Werkstattpapieren, auf neuer Seite
         inhalt += [PageBreak()] + _stangenbild(kopf, einst, muster, None if aktuell else
-                                               achtung.replace("Kalkulation", "Stangenbild"))
+                                               achtung.replace("Kalkulation", "Stangenbild"), zweispaltig=True)
     doc.build(inhalt, canvasmaker=leinwand)
 
 
-def _bearbeitungen_abschnitt(bearbeitungen, breite):
+def _bearbeitungen_abschnitt(bearbeitungen, breite, zweispaltig=False):
     """Bearbeitungsliste je Position (Plan X1): jede Kontur mit Klasse, Schnittlänge, Einstichen, Zeit und Kosten
     je Teil, Zeiten ohne eigene Kontur einzeln; Summe = Laserzeit netto bzw. Laser schneiden + Gas je Teil."""
     if not any(liste for _, liste in bearbeitungen or ()):
@@ -1996,20 +2212,32 @@ def _bearbeitungen_abschnitt(bearbeitungen, breite):
             daten.append(["", Paragraph(f"<b>Summe Pos. {_z(pos, 0)}</b>", S_KLEIN), "", "", "",
                           Paragraph(f"<b>{_z(sum(x['s'] for x in liste), 2)}</b>", S_KLEIN),
                           Paragraph(f"<b>{_z(sum(x['eur'] for x in liste), 4)}</b>", S_KLEIN)])
-    w = [12 * mm, None, 16 * mm, 24 * mm, 16 * mm, 22 * mm, 24 * mm]
-    w[1] = breite - sum(x for x in w if x)
+    # quer (Kalkulation): auf Seiten mit zwei Spalten, die Liste fließt erst links, dann rechts (PDF-Prüfung
+    # 11.12.2026 H7: bei 200 Positionen rund 25 Seiten weniger, Inhalt unverändert)
+    zwei = zweispaltig and len(daten) > ZWEI_AB      # kurze Listen bleiben wie bisher unter dem Vorigen
+    spalte = (breite - ZWEI_LUECKE) / 2 if zwei else breite
+    w = [10 * mm, None, 13 * mm, 15 * mm, 11 * mm, 13 * mm, 15 * mm] if zwei else \
+        [12 * mm, None, 16 * mm, 24 * mm, 16 * mm, 22 * mm, 24 * mm]
+    w[1] = spalte - sum(x for x in w if x)
+    if zwei:                # Zeit und Kosten je Teil steht in der Überschrift
+        daten[0] = [Paragraph(f"<b>{t}</b>", ParagraphStyle("kopf7z", parent=S_KOPF7, fontSize=6.5)) for t in
+                    ("Pos.", "Bearbeitung", "Klasse", "Schnitt [mm]", "Einst.", "Zeit [s]", "Kosten [€]")]
     t = Table(daten, colWidths=w, repeatRows=1)
     t.setStyle(TableStyle([("FONTSIZE", (0, 0), (-1, -1), 7), ("FONTNAME", (0, 0), (-1, -1), SCHRIFT),
                            ("ALIGN", (3, 0), (-1, -1), "RIGHT"), ("VALIGN", (0, 0), (-1, -1), "TOP"),
                            ("LINEBELOW", (0, 0), (-1, 0), 0.5, GRAU), ("TOPPADDING", (0, 0), (-1, -1), 1),
                            ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]
                           + [("LINEABOVE", (1, r), (-1, r), 0.3, GRAU) for r in summen]))
-    return [Spacer(1, 5 * mm), CondPageBreak(40 * mm), _p("Bearbeitungen je Teil", S_H2), t, Spacer(1, 1.5 * mm),
+    titel = _p("Bearbeitungen je Teil" + (" (Zeit und Kosten je Teil)" if zwei else ""), S_H2)
+    vor = [NextPageTemplate("zwei"), PageBreak(), titel] if zwei else [Spacer(1, 5 * mm), CondPageBreak(40 * mm),
+                                                                       titel]
+    return vor + [t, Spacer(1, 1.5 * mm),
             _p("Zeit einer Kontur = 60 × Schnittlänge / Vorschub ihrer Klasse + Einstiche × (Einstechzeit + Zeit je "
                "Kontur). Zeiten ohne eigene Kontur (Gravur, Ecken, Nebenzeit …) stehen einzeln; „Abgleich“ ist der "
                "Rest gegenüber der Laserzeit (Active Tilt, Rand ohne Einstich, Schneidweg von Hand), nie verteilt. "
                "Summe je Position = Laserzeit netto je Teil. Gewinde, Senken, Flowdrill und Bohren sind "
-               "Zusatzarbeiten (€/Stück) und stehen hier nicht.", ParagraphStyle("bh", parent=S_KLEIN, textColor=GRAU))]
+               "Zusatzarbeiten (€/Stück) und stehen hier nicht.", ParagraphStyle("bh", parent=S_KLEIN, textColor=GRAU))] + \
+        ([NextPageTemplate("hoch")] if zwei else [])
 
 
 # ------------------------------------------------------------------ Nachkalkulation

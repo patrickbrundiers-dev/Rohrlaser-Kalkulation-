@@ -10,12 +10,15 @@ from html import escape
 
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
-from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QStyle, QStyledItemDelegate, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget
 
+from . import design
 from . import arbeitsgaenge as ag
 from . import stil
 
 GERECHNET, VORSCHLAG, PRUEFEN = "gerechnet", "vorschlag", "pruefen"
+DETAIL_RECHTS_AB = 1400         # Breite der Positionsseite (px), ab der das Detailpanel rechts neben der Liste steht
+DETAIL_RECHTS_BREITE = 340
 
 # (Wortanfang klein, Kürzel); sonst der erste Buchstabe des Namens
 KUERZEL = (("programm", "P"), ("laser", "L"), ("gewinde", "G"), ("entgrat", "E"), ("säg", "S"), ("saeg", "S"),
@@ -24,7 +27,7 @@ KUERZEL = (("programm", "P"), ("laser", "L"), ("gewinde", "G"), ("entgrat", "E")
            ("richt", "R"), ("wasch", "Wa"), ("verpack", "Vp"))
 
 # Farben (Text, Fläche) je Art; Dunkelmodus über stil.farbe
-FARBEN = {GERECHNET: ("#1F4E78", "#DDEBF7"), VORSCHLAG: ("#7A5A00", "#FFF4CE"), PRUEFEN: ("#7A5A00", "#FFF4CE")}
+FARBEN = {GERECHNET: (design.AKZENT, design.BLAU_FLAECHE), VORSCHLAG: (design.GELB_TEXT, design.GELB_FLAECHE), PRUEFEN: (design.GELB_TEXT, design.GELB_FLAECHE)}
 
 
 def kuerzel(name):
@@ -120,7 +123,7 @@ class ArbeitsgangDelegate(QStyledItemDelegate):
         for e in liste:
             w = max(h, fm.horizontalAdvance(e["kuerzel"]) + 8)
             if x + w > option.rect.right() - 2:
-                painter.setPen(QColor(stil.farbe("#5F6B7A")))
+                painter.setPen(QColor(stil.farbe(design.TEXT_GRAU)))
                 painter.drawText(QRect(x, y, 14, h), Qt.AlignCenter, "…")
                 break
             text, flaeche = FARBEN[e["art"]]
@@ -237,23 +240,53 @@ class PositionsDetail(QFrame):
         for i, t in enumerate(("Material", "Preis je Teil", "Zeit je Teil")):
             kopf[i] = QLabel(t.upper())
             kopf[i].setObjectName("kennzahltitel")
-        lay.addWidget(self.titel, 0, 0)
-        lay.addWidget(kopf[0], 0, 1)
-        lay.addWidget(kopf[1], 0, 2)
-        lay.addWidget(kopf[2], 0, 3)
+        self.kopf = kopf
         self.zeit_titel = kopf[2]
-        spalte = QVBoxLayout()
+        self.ag_box = QWidget()
+        spalte = QVBoxLayout(self.ag_box)
+        spalte.setContentsMargins(0, 0, 0, 0)
         spalte.addWidget(self.ag)
         spalte.addStretch(1)
-        lay.addLayout(spalte, 1, 0)
-        lay.addWidget(self.material, 1, 1)
-        lay.addWidget(self.preis, 1, 2)
-        lay.addWidget(self.zeit, 1, 3)
-        lay.setColumnStretch(0, 3)
-        lay.setColumnStretch(1, 2)
-        lay.setColumnStretch(2, 2)
-        lay.setColumnStretch(3, 2)
         self.titel.setObjectName("kennzahltitel")
+        self.rechts = None
+        self.lage_setzen(False)
+
+    def lage_setzen(self, rechts):
+        """rechts=True: Detailpanel rechts neben der Liste (breite Fenster ab DETAIL_RECHTS_AB, UI-Masterplan P4b),
+        alles untereinander in einer Spalte; sonst unter der Liste mit vier Spalten nebeneinander."""
+        if rechts == self.rechts:
+            return
+        self.rechts = rechts
+        lay = self.layout()
+        for w in (self.titel, self.ag_box, self.material, self.preis, self.zeit, *self.kopf.values()):
+            lay.removeWidget(w)
+        for c in range(4):
+            lay.setColumnStretch(c, 0)
+        if rechts:
+            folge = (self.titel, self.ag_box, self.kopf[0], self.material, self.kopf[1], self.preis, self.kopf[2],
+                     self.zeit)
+            for i, w in enumerate(folge):
+                lay.addWidget(w, i, 0)
+                lay.setRowStretch(i, 0)
+            lay.setRowStretch(len(folge), 1)
+            lay.setVerticalSpacing(6)
+            lay.setColumnStretch(0, 1)
+            self.setFixedWidth(DETAIL_RECHTS_BREITE)
+        else:
+            lay.addWidget(self.titel, 0, 0)
+            for i in range(3):
+                lay.addWidget(self.kopf[i], 0, i + 1)
+            lay.addWidget(self.ag_box, 1, 0)
+            lay.addWidget(self.material, 1, 1)
+            lay.addWidget(self.preis, 1, 2)
+            lay.addWidget(self.zeit, 1, 3)
+            for i in range(10):
+                lay.setRowStretch(i, 0)
+            lay.setVerticalSpacing(2)
+            for c, st in enumerate((3, 2, 2, 2)):
+                lay.setColumnStretch(c, st)
+            self.setMinimumWidth(0)
+            self.setMaximumWidth(16777215)
 
     @staticmethod
     def _tabelle(zeilen):
@@ -261,7 +294,7 @@ class PositionsDetail(QFrame):
         for t, w, fett in zeilen:
             a, b = ("<b>", "</b>") if fett else ("", "")
             if t.startswith("   "):     # Unterzeile (Anteil eines Bausteins): eingerückt und grau
-                grau = stil.umsetzen("#5F6B7A")
+                grau = stil.umsetzen(design.TEXT_GRAU)
                 html += (f"<tr><td style='color:{grau}'>&nbsp;&nbsp;&nbsp;&nbsp;{escape(t.strip())}</td>"
                          f"<td align='right' style='color:{grau}'>&nbsp;&nbsp;{escape(w)}</td></tr>")
                 continue
@@ -279,7 +312,7 @@ class PositionsDetail(QFrame):
             text, flaeche = (stil.umsetzen(c) for c in FARBEN[e["art"]])
             chips.append(f"<span style='color:{text};background-color:{flaeche}'>&nbsp;{zeichen[e['art']]} "
                          f"{escape(e['text'])}&nbsp;</span>")
-        chips.append(f"<a href='neu' style='color:{stil.umsetzen('#1F4E78')}'>+ Arbeitsgang</a>")
+        chips.append(f"<a href='neu' style='color:{stil.umsetzen(design.AKZENT)}'>+ Arbeitsgang</a>")
         self.ag.setText(" &nbsp;".join(chips))
         mat = [(" · ".join(x for x in (p.get("profil_id"), p.get("werkstoff_id")) if x) or "–", "", False)]
         if meterpreis:

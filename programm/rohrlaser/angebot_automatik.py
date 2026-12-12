@@ -284,7 +284,7 @@ def fertigstellen(seite, dialog=None, ausfuehren=None, heute=None):
         return False
     heute = heute or datetime.date.today()
     if (seite.db.angebot(seite.id) or {}).get("vorgang") in (None, "", "Entwurf"):
-        seite.db.vorgang_setzen(seite.id, "Verschickt")
+        seite.als_verschickt_markieren()    # bewusster Sammelschritt: zählt als Versand (mit Zeit und Kürzel)
     wv = ""
     if funktionen.an(funktionen.WIEDERVORLAGE, seite.db):      # Wiedervorlage ausgeschaltet: keine setzen
         am = feiertage.arbeitstage_spaeter(heute, wiedervorlage_tage(seite.db),

@@ -208,7 +208,7 @@ def offen(con, art, alt=False):
 
 
 def status_text(db):
-    """Eine Zeile für Datei → Datenbank und die Serververwaltung: Dienst, offene Aufträge, Hinweis auf die alte
+    """Eine Zeile für Daten und Sicherung → Datenbank und die Serververwaltung: Dienst, offene Aufträge, Hinweis auf die alte
     Aufgabe."""
     from . import VERSION
     try:

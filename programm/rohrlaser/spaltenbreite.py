@@ -238,6 +238,25 @@ def kopf_hoehe_setzen(ansicht):
         kopf.setMinimumHeight(h)
 
 
+def koepfe_ganz(ansicht):
+    """Keine sichtbare Spalte schmaler als ihr Kopf (höchstens zweizeilig, kein Wort abgeschnitten), Kopfhöhe passend
+    (UI-Masterplan P1/P7: Layout-Matrix und Dialog-Rundgang fanden gekürzte Spaltenköpfe)."""
+    from PySide6.QtWidgets import QHeaderView
+    m = ansicht.model()
+    if m is None:
+        return
+    kopf = ansicht.horizontalHeader()
+    for c in range(m.columnCount()):
+        if ansicht.isColumnHidden(c):
+            continue
+        soll = int(kopfbreite(ansicht, c)) + 1
+        if kopf.sectionSize(c) < soll:
+            if kopf.sectionResizeMode(c) in (QHeaderView.Stretch, QHeaderView.ResizeToContents):
+                kopf.setSectionResizeMode(c, QHeaderView.Interactive)    # sonst greift resizeSection nicht
+            kopf.resizeSection(c, soll)
+    kopf_hoehe_setzen(ansicht)
+
+
 def passende_breite(ansicht, c, max_breite=MAX_BREITE):
     inhalt = ansicht.sizeHintForColumn(c) + 8
     return int(min(max(kopfbreite(ansicht, c), inhalt, MIN_BREITE), max_breite))

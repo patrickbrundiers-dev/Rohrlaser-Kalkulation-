@@ -207,7 +207,7 @@ class ImportFenster(QDialog):
         lay.addWidget(self.ansicht, 1)
         self.hinweis = QLabel(HINWEIS)
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: #8A5A00;")
+        self.hinweis.setObjectName("warntext")
         lay.addWidget(self.hinweis)
         unten = QHBoxLayout()
         unten.addStretch(1)

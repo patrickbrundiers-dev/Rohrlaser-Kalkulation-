@@ -1,0 +1,409 @@
+{
+ "info": {
+  "stand": "",
+  "angebot": "Testangebot M, 50 Positionen",
+  "geaenderte_felder": {
+   "Neu laden unverändert": {
+    "kopf": [
+     "staffelpreise"
+    ],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Reiterwechsel 3× (Hauptreiter)": {
+    "kopf": [],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Unterreiter durchklicken": {
+    "kopf": [],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Zelle Bezeichnung ändern": {
+    "kopf": [
+     "geaendert",
+     "staffelpreise"
+    ],
+    "positionen": [
+     "bezeichnung"
+    ],
+    "einstellungen": []
+   },
+   "Zelle Stückzahl ändern": {
+    "kopf": [
+     "geaendert",
+     "staffelpreise",
+     "vk_am",
+     "vk_netto"
+    ],
+    "positionen": [
+     "stueck"
+    ],
+    "einstellungen": []
+   },
+   "Zelle Länge ändern": {
+    "kopf": [
+     "geaendert",
+     "staffelpreise"
+    ],
+    "positionen": [
+     "laenge"
+    ],
+    "einstellungen": []
+   },
+   "Kopf Angebotsaufschlag ändern": {
+    "kopf": [
+     "angebotsaufschlag",
+     "geaendert",
+     "staffelpreise",
+     "vk_am",
+     "vk_netto"
+    ],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Materialpreis (Stammdaten) ändern": {
+    "kopf": [
+     "staffelpreise"
+    ],
+    "positionen": [],
+    "einstellungen": [
+     "(Stammdaten-Stand)"
+    ]
+   },
+   "Optimieren (Knopf)": {
+    "kopf": [
+     "ergebnis",
+     "optimiert_am",
+     "optimiert_erstmals",
+     "optimiert_hand",
+     "stand",
+     "vk_am",
+     "vk_netto"
+    ],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Maschinenvergleich (Knopf)": {
+    "kopf": [],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Staffelpreise rechnen": {
+    "kopf": [
+     "staffelpreise"
+    ],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Angebots-PDF": {
+    "kopf": [
+     "geaendert",
+     "preisbasis",
+     "staffelpreise",
+     "versand",
+     "vorgang"
+    ],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Angebots-PDF zweimal": {
+    "kopf": [
+     "versand"
+    ],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Werkstatt-PDF": {
+    "kopf": [],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Kalkulation-PDF": {
+    "kopf": [],
+    "positionen": [],
+    "einstellungen": []
+   },
+   "Neu laden unverändert (Ende)": {
+    "kopf": [],
+    "positionen": [],
+    "einstellungen": []
+   }
+  }
+ },
+ "zeiten": {
+  "Angebot öffnen (bis bedienbar)": {
+   "median_s": 0.002,
+   "werte": [
+    4.549,
+    0.001,
+    0.002
+   ]
+  },
+  "Angebot öffnen (bis Ruhe, mit Check/Auto)": {
+   "median_s": 1.62,
+   "werte": [
+    6.162,
+    1.62,
+    1.619
+   ]
+  },
+  "Neu laden unverändert (bis bedienbar)": {
+   "median_s": 0.429,
+   "werte": [
+    0.373,
+    0.429,
+    0.457
+   ]
+  },
+  "Neu laden unverändert (bis Ruhe)": {
+   "median_s": 2.057,
+   "werte": [
+    3.67,
+    2.036,
+    2.057
+   ]
+  },
+  "Reiterwechsel 3× (Hauptreiter) (bis bedienbar)": {
+   "median_s": 0.454,
+   "werte": [
+    0.724,
+    0.379,
+    0.454
+   ]
+  },
+  "Reiterwechsel 3× (Hauptreiter) (bis Ruhe)": {
+   "median_s": 2.067,
+   "werte": [
+    2.344,
+    1.981,
+    2.067
+   ]
+  },
+  "Unterreiter durchklicken (bis bedienbar)": {
+   "median_s": 0.556,
+   "werte": [
+    0.405,
+    0.556,
+    0.581
+   ]
+  },
+  "Unterreiter durchklicken (bis Ruhe)": {
+   "median_s": 2.157,
+   "werte": [
+    2.024,
+    2.157,
+    2.19
+   ]
+  },
+  "Zelle Bezeichnung ändern (bis bedienbar)": {
+   "median_s": 0.0,
+   "werte": [
+    0.433,
+    0.0,
+    0.0
+   ]
+  },
+  "Zelle Bezeichnung ändern (bis Ruhe)": {
+   "median_s": 1.614,
+   "werte": [
+    4.928,
+    1.611,
+    1.614
+   ]
+  },
+  "Zelle Stückzahl ändern (bis bedienbar)": {
+   "median_s": 0.553,
+   "werte": [
+    0.51,
+    0.553,
+    0.566
+   ]
+  },
+  "Zelle Stückzahl ändern (bis Ruhe)": {
+   "median_s": 5.253,
+   "werte": [
+    4.903,
+    5.253,
+    5.666
+   ]
+  },
+  "Zelle Länge ändern (bis bedienbar)": {
+   "median_s": 0.638,
+   "werte": [
+    0.482,
+    0.638,
+    0.721
+   ]
+  },
+  "Zelle Länge ändern (bis Ruhe)": {
+   "median_s": 5.922,
+   "werte": [
+    4.775,
+    6.027,
+    5.922
+   ]
+  },
+  "Kopf Angebotsaufschlag ändern (bis bedienbar)": {
+   "median_s": 0.0,
+   "werte": [
+    0.547,
+    0.0,
+    0.0
+   ]
+  },
+  "Kopf Angebotsaufschlag ändern (bis Ruhe)": {
+   "median_s": 1.615,
+   "werte": [
+    4.808,
+    1.611,
+    1.615
+   ]
+  },
+  "Materialpreis (Stammdaten) ändern (bis bedienbar)": {
+   "median_s": 1.116,
+   "werte": [
+    1.034,
+    1.151,
+    1.116
+   ]
+  },
+  "Materialpreis (Stammdaten) ändern (bis Ruhe)": {
+   "median_s": 5.381,
+   "werte": [
+    5.381,
+    6.18,
+    4.166
+   ]
+  },
+  "Optimieren (Knopf) (bis bedienbar)": {
+   "median_s": 0.611,
+   "werte": [
+    0.617,
+    0.611,
+    0.556
+   ]
+  },
+  "Optimieren (Knopf) (bis Ruhe)": {
+   "median_s": 3.482,
+   "werte": [
+    3.482,
+    3.698,
+    3.429
+   ]
+  },
+  "Maschinenvergleich (Knopf) (bis bedienbar)": {
+   "median_s": 0.05,
+   "werte": [
+    0.049,
+    0.088,
+    0.05
+   ]
+  },
+  "Maschinenvergleich (Knopf) (bis Ruhe)": {
+   "median_s": 1.661,
+   "werte": [
+    1.661,
+    1.694,
+    1.66
+   ]
+  },
+  "Staffelpreise rechnen (bis bedienbar)": {
+   "median_s": 1.987,
+   "werte": [
+    1.763,
+    1.987,
+    2.161
+   ]
+  },
+  "Staffelpreise rechnen (bis Ruhe)": {
+   "median_s": 3.594,
+   "werte": [
+    3.377,
+    3.594,
+    3.773
+   ]
+  },
+  "Angebots-PDF (bis bedienbar)": {
+   "median_s": 1.68,
+   "werte": [
+    1.516,
+    1.68,
+    1.693
+   ]
+  },
+  "Angebots-PDF (bis Ruhe)": {
+   "median_s": 4.526,
+   "werte": [
+    6.139,
+    4.504,
+    4.526
+   ]
+  },
+  "Angebots-PDF zweimal (bis bedienbar)": {
+   "median_s": 0.387,
+   "werte": [
+    0.786,
+    0.387,
+    0.378
+   ]
+  },
+  "Angebots-PDF zweimal (bis Ruhe)": {
+   "median_s": 2.007,
+   "werte": [
+    2.69,
+    2.007,
+    1.993
+   ]
+  },
+  "Werkstatt-PDF (bis bedienbar)": {
+   "median_s": 0.774,
+   "werte": [
+    0.653,
+    0.774,
+    0.824
+   ]
+  },
+  "Werkstatt-PDF (bis Ruhe)": {
+   "median_s": 2.384,
+   "werte": [
+    2.268,
+    2.384,
+    2.439
+   ]
+  },
+  "Kalkulation-PDF (bis bedienbar)": {
+   "median_s": 0.668,
+   "werte": [
+    0.668,
+    0.668,
+    0.581
+   ]
+  },
+  "Kalkulation-PDF (bis Ruhe)": {
+   "median_s": 2.282,
+   "werte": [
+    2.287,
+    2.282,
+    2.192
+   ]
+  },
+  "Neu laden unverändert (Ende) (bis bedienbar)": {
+   "median_s": 0.528,
+   "werte": [
+    0.591,
+    0.528,
+    0.527
+   ]
+  },
+  "Neu laden unverändert (Ende) (bis Ruhe)": {
+   "median_s": 3.512,
+   "werte": [
+    3.488,
+    3.512,
+    3.778
+   ]
+  }
+ }
+}

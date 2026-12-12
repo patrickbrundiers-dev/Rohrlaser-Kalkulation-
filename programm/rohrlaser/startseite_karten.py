@@ -10,6 +10,7 @@ zuletzt verwendeten Funktionen.
 from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtWidgets import QGridLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
+from . import design
 from . import aktionen, stil
 from . import werkzeugleiste as wl
 
@@ -145,7 +146,7 @@ class SchnellKarte(QWidget):
             b.setEnabled(not warum)
             b.setToolTip(a.tipp + (f"\n{warum}" if warum else ""))
         letzte = [aid for aid in wl.zuletzt(self.f.db) if aktionen.AKTION[aid].menue is None][:6]
-        grau = stil.umsetzen("#5F6B7A")
+        grau = stil.umsetzen(design.TEXT_GRAU)
         if letzte:
             links = " · ".join(f"<a href='{aid}'>{aktionen.AKTION[aid].titel}</a>" for aid in letzte)
             self.zuletzt.setText(f"<span style='color:{grau}'>Zuletzt verwendet:</span> {links}")

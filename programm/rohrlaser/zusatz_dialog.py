@@ -179,7 +179,7 @@ class ZusatzDialog(QDialog):
                                         if gewinde_verschieden else "z. B. 4xM6; 2xM8")
         self.gewinde.textChanged.connect(self._gewinde_info)
         self.gewinde_info = QLabel()
-        self.gewinde_info.setStyleSheet("color: #5F6B7A;")
+        self.gewinde_info.setObjectName("nebentext")
         # Gewinde aus der Liste der Stammdaten hinzufügen statt frei tippen: Anzahl × Größe
         zeile = QHBoxLayout()
         zeile.addWidget(self.gewinde, 1)
@@ -322,7 +322,7 @@ class ZusatzDialog(QDialog):
         hinweis = hilfe.Hinweis(text, schluessel="zusatz_dialog")
         lay.addWidget(hinweis)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #B42318;")
+        self.fehler.setObjectName("fehlertext")
         lay.addWidget(self.fehler)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self._ok)

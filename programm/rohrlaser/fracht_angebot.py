@@ -18,6 +18,7 @@ Fracht mit dem gespeicherten Tarif-Snapshot neu; in den übrigen Modi gilt der B
 """
 import json
 
+from . import design
 from . import entfernung, paletten
 from .angebot import ist_baugruppe
 
@@ -275,8 +276,8 @@ def traeger_der_fracht(d, lht_zeilen, lg_id=None):
 # Vertrauensstatus eines Frachtbetrags (C-2026-004 P2, Freigabe Patrick 05.12.2026): wie belastbar ist die Zahl?
 VERTRAGSPREIS, BERECHNET_STATUS, RICHTWERT_STATUS = "Vertragspreis", "Berechnet", "Richtwert"
 UNVOLLSTAENDIG, BESTAETIGT_STATUS = "Unvollständig", "Manuell bestätigt"
-STATUS_FARBE = {VERTRAGSPREIS: "#1A7F37", BERECHNET_STATUS: "#1F4E79", RICHTWERT_STATUS: "#7A5A00",
-                UNVOLLSTAENDIG: "#B42318", BESTAETIGT_STATUS: "#5B3E99"}
+STATUS_FARBE = {VERTRAGSPREIS: "#1A7F37", BERECHNET_STATUS: "#1F4E79", RICHTWERT_STATUS: design.GELB_TEXT,
+                UNVOLLSTAENDIG: design.ROT, BESTAETIGT_STATUS: "#5B3E99"}
 
 
 def tarif_status(snap):
@@ -673,7 +674,8 @@ def packmittel(kopf, positionen, werte, satz_verpackung=0.0):
 
 
 def angebotstext(kopf):
-    """Hinweis zur Fracht im Angebots-PDF (leer im Modus manuell: wie bisher)."""
+    """Hinweis zur Fracht im Angebots-PDF. Manuell: mit Betrag, der in die Stückpreise verteilt ist, derselbe Satz wie
+    'im Artikelpreis enthalten' (PDF-Prüfung 11.12.2026 M1, wie die Angebotsakte); ohne Betrag kein Hinweis."""
     m = modus(kopf)
     if m == KEINE:
         return "Lieferung ab Werk; Frachtkosten sind nicht enthalten."
@@ -685,4 +687,6 @@ def angebotstext(kopf):
         s = (daten(kopf) or {}).get("sendung") or {}
         ziel = " ".join(x for x in ((s.get("land") or "DE"), s.get("plz") or "") if x)
         return f"Die Preise enthalten die Fracht frei Haus{(' nach ' + ziel) if s.get('plz') else ''}."
+    if m == MANUELL and wirksam(kopf) > 0:
+        return "Die Frachtkosten sind in den Preisen enthalten."
     return ""

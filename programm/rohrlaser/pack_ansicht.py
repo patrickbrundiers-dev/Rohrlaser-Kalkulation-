@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QHBox
                                QPushButton, QSizePolicy, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout,
                                QWidget)
 
+from . import design
 from . import packkern, stil
 from .stammdaten import zahl_als_text
 
@@ -159,7 +160,7 @@ class Leinwand(QWidget):
         p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
         self._treffer = []
         if not self.pal or self.pal.get("teile") is None:
-            p.setPen(stil.farbe("#5F6B7A"))
+            p.setPen(stil.farbe(design.TEXT_GRAU))
             p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap,
                        "Keine Ladung mit Packkern 3.0 – Fracht neu berechnen (Ware aus dem Angebot)")
             p.end()
@@ -184,7 +185,7 @@ class Leinwand(QWidget):
 
         def R(a, b, c, d):
             return QRectF(ox + a * s, oy + (B - d) * s, (b - a) * s, (d - c) * s)      # y nach oben
-        p.setPen(stil.farbe("#1F2937"))
+        p.setPen(stil.farbe(design.TEXT))
         titel = "Draufsicht " + (f"Lage {self.lage}" if self.lage else "alle Lagen (oberste sichtbar)")
         p.drawText(QRectF(8, 6, self.width() - 16, 20), Qt.AlignLeft | Qt.AlignVCenter, titel)
         # Überstandszonen
@@ -198,7 +199,7 @@ class Leinwand(QWidget):
         p.setBrush(stil.farbe("#59A14F", 45))
         p.drawRect(R(0, L, 0, B))
         if rand:
-            p.setPen(QPen(stil.farbe("#B42318"), 1, Qt.DashLine))
+            p.setPen(QPen(stil.farbe(design.ROT), 1, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
             p.drawRect(R(-u, L + u, rand, B - rand))
         gew = self._artikel_gewaehlt()
@@ -211,7 +212,7 @@ class Leinwand(QWidget):
             if gew is not None and t["k"] != gew:
                 c.setAlpha(70)
             p.setBrush(c)
-            p.setPen(QPen(stil.farbe("#111827" if i == self.wahl else "#1F2937"), 2.2 if i == self.wahl else 0.5))
+            p.setPen(QPen(stil.farbe("#111827" if i == self.wahl else design.TEXT), 2.2 if i == self.wahl else 0.5))
             if t["rund"] and not t["quer"] and rect.height() > rect.width() * 0.9 and rect.width() < 6:
                 p.drawEllipse(rect)
             else:
@@ -225,7 +226,7 @@ class Leinwand(QWidget):
         p.setBrush(Qt.NoBrush)
         p.drawRect(R(0, L, 0, B))
         # Maße
-        p.setPen(stil.farbe("#5F6B7A"))
+        p.setPen(stil.farbe(design.TEXT_GRAU))
         unten = oy + B * s + 6
         p.drawLine(QPointF(ox, unten), QPointF(ox + L * s, unten))
         p.drawText(QRectF(ox, unten + 2, L * s, 16), Qt.AlignHCenter, f"{_mm(L)} mm")
@@ -259,7 +260,7 @@ class Leinwand(QWidget):
         gew = self._artikel_gewaehlt()
         stuecke = self.packliste["stuecke"]
 
-        def quader(a, b, c, d, e, f, farbe, idx=None, rand="#1F2937"):
+        def quader(a, b, c, d, e, f, farbe, idx=None, rand=design.TEXT):
             P = [(a, c, e), (b, c, e), (b, d, e), (a, d, e), (a, c, f), (b, c, f), (b, d, f), (a, d, f)]
             for ecken in ((4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 3, 2, 1)):
                 flaechen.append(([P[q] for q in ecken], farbe, idx, rand, gruppe[0]))
@@ -308,17 +309,17 @@ class Leinwand(QWidget):
                 else:
                     vorne = [(t["x0"], t["y0"] + q, z0 + r) for q, r in poly]
                     hinten = [(t["x1"], t["y0"] + q, z0 + r) for q, r in poly]
-                flaechen.append((vorne, c, i, "#1F2937", gruppe[0]))
-                flaechen.append((hinten, c, i, "#1F2937", gruppe[0]))
+                flaechen.append((vorne, c, i, design.TEXT, gruppe[0]))
+                flaechen.append((hinten, c, i, design.TEXT, gruppe[0]))
                 n = len(poly)
                 for j in range(n):
                     flaechen.append(([vorne[j], vorne[(j + 1) % n], hinten[(j + 1) % n], hinten[j]],
-                                     c.darker(115) if j % 2 else c, i, None if n > 8 else "#1F2937", gruppe[0]))
+                                     c.darker(115) if j % 2 else c, i, None if n > 8 else design.TEXT, gruppe[0]))
         if art == "Gitterbox":
             hg = float((self.pal.get("masse") or (0, 0, 0))[2] or 800)
             for a_, b_, c_, d_ in ((0, L, 0, 0), (0, L, B, B), (0, 0, 0, B), (L, L, 0, B)):
                 flaechen.append(([(a_, c_, 0), (b_, d_, 0), (b_, d_, hg), (a_, c_, hg)],
-                                 stil.farbe("#7F8A99", 35), None, "#5F6B7A", (10 ** 6, 0.0, 0)))
+                                 stil.farbe("#7F8A99", 35), None, design.TEXT_GRAU, (10 ** 6, 0.0, 0)))
         # projizieren
         proj = []
         for pts, c, i, rand, gr in flaechen:
@@ -340,7 +341,7 @@ class Leinwand(QWidget):
             p.drawPolygon(poly)
             if i is not None:
                 self._treffer.append((poly, i))
-        p.setPen(stil.farbe("#5F6B7A"))
+        p.setPen(stil.farbe(design.TEXT_GRAU))
         p.drawText(QRectF(8, 6, self.width() - 16, 20), Qt.AlignLeft | Qt.AlignVCenter,
                    "3D – ziehen zum Drehen, Mausrad zum Zoomen" + (" (vereinfacht: viele Teile)" if einfach else ""))
 
@@ -449,7 +450,7 @@ class PackAnsicht(QWidget):
                         f.setBold(True)
                         it.setFont(f)
                     if v["fehler"] and c == 6:
-                        it.setForeground(stil.farbe("#B42318"))
+                        it.setForeground(stil.farbe(design.ROT))
                         it.setToolTip("\n".join(v["fehler"][:10]))
                     self.kennzahlen.setItem(r, c, it)
             self.variante.setCurrentIndex(self.variante.findData(self.packliste["variante"]))

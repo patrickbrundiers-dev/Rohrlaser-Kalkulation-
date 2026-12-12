@@ -4,9 +4,10 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QGroupBox, QLabel,
                                QListWidget, QListWidgetItem, QRadioButton, QVBoxLayout)
 
+from . import design
 from . import angebotsakte as akte_
 
-FARBEN = {akte_.OK: "#1E6B34", akte_.HINWEIS: "#5B6773", akte_.WARNUNG: "#B86E00", akte_.FEHLER: "#B42318"}
+FARBEN = {akte_.OK: design.GRUEN, akte_.HINWEIS: "#5B6773", akte_.WARNUNG: "#B86E00", akte_.FEHLER: design.ROT}
 ZEICHEN = {akte_.OK: "✓", akte_.HINWEIS: "i", akte_.WARNUNG: "!", akte_.FEHLER: "✕"}
 
 

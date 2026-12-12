@@ -116,7 +116,7 @@ class PalettenscheinDialog(QDialog):
             zeile.addWidget(b)
         fa.addRow("Lieferdatum", zeile)
         self.termin_hinweis = QLabel()
-        self.termin_hinweis.setStyleSheet("color:#B54708")
+        self.termin_hinweis.setObjectName("warntext")
         fa.addRow("", self.termin_hinweis)
 
         # ------------------------------------------------ Paletten

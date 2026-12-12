@@ -48,7 +48,7 @@ def pruefen(db, geschwindigkeit=True):
     ordner, k = teilen.ordner(db), teilen.kuerzel(db)
     if ordner is None:
         return [_befund(FEHLER, "Gemeinsamer Ordner", "Es ist kein gemeinsamer Ordner eingetragen.",
-                        "Datei → Benutzer und gemeinsamer Ordner …")]
+                        "Zusammenarbeit → Benutzer und gemeinsamer Ordner …")]
     w = teilen.weg(db)
     u = teilen.umzug(db)
     if u:
@@ -61,7 +61,7 @@ def pruefen(db, geschwindigkeit=True):
                         "Netzlaufwerk verbinden bzw. OneDrive starten, dann erneut prüfen.")]
     out.append(_befund(OK, "Gemeinsamer Ordner", f"Erreichbar: {ordner}"))
     if not k:
-        out.append(_befund(FEHLER, "Kürzel", "Kein Kürzel eingetragen.", "Datei → Benutzer und gemeinsamer Ordner …"))
+        out.append(_befund(FEHLER, "Kürzel", "Kein Kürzel eingetragen.", "Zusammenarbeit → Benutzer und gemeinsamer Ordner …"))
         return out
 
     # ---- Schreiben, Lesen, Geschwindigkeit
@@ -104,12 +104,12 @@ def pruefen(db, geschwindigkeit=True):
         if info and info.get("installation") not in (None, teilen.installation(db)):
             wer = ", ".join(x for x in (info.get("name"), info.get("rechner")) if x) or "unbekannt"
             out.append(_befund(FEHLER, "Kürzel", f"Das Kürzel {k} benutzt auch ein anderer Arbeitsplatz ({wer}).",
-                               "Jeder Arbeitsplatz braucht ein eigenes Kürzel (Datei → Benutzer …)."))
+                               "Jeder Arbeitsplatz braucht ein eigenes Kürzel (Zusammenarbeit → Benutzer …)."))
         else:
             out.append(_befund(OK, "Kürzel", f"Das Kürzel {k} gehört diesem Arbeitsplatz."))
     else:
         out.append(_befund(HINWEIS, "Kürzel", f"Im Ordner liegen noch keine Daten von {k}.",
-                           "Datei → Mit den Kollegen abgleichen."))
+                           "Zusammenarbeit → Mit den Kollegen abgleichen."))
 
     # ---- Kollegen
     try:

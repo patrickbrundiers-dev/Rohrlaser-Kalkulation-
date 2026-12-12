@@ -55,7 +55,7 @@ class VorgabeDialog(QDialog):
         self.summe = QLabel()
         lay.addWidget(self.summe)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #C00000;")
+        self.fehler.setObjectName("fehlertext")
         self.fehler.setWordWrap(True)
         lay.addWidget(self.fehler)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
