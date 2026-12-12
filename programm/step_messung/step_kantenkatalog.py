@@ -21,7 +21,7 @@ schreibt je Kante:
             geprüft; nicht geprüft (über MAX_KANTEN_2D3D Kanten) steht als pruefung_2d3d = False an der Kante
             (C-2026-002 Paket 1)
   nachweis  wie abw_2d3d bestimmt wurde (C-2026-002 Paket 3): exakt (BRepLib_ValidateEdge, globale Suche), stichprobe
-            (23 Stellen: Modellkante nach dem Zeitbudget), fehlgeschlagen (exakte Suche ging nicht, Wert aus den
+            (23 Stellen: Modellkante nach der Rechenschrittgrenze), fehlgeschlagen (exakte Suche ging nicht, Wert aus den
             Stellen), keine (nicht geprüft oder keine Flächenkurve). Schnittkanten (alle Rollen außer Modellkante)
             immer exakt, auch über MAX_KANTEN_2D3D Kanten (Paket 3b)
   abw_linie Konturkanten: größte Abweichung des Linienzugs im 3D-Netz von der exakten Kurve [mm], mit Maximumsuche je
@@ -39,7 +39,6 @@ Ohne Qt, ohne Programmteile: nur OpenCascade (OCP).
 import hashlib
 import math
 import re
-import time
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve
@@ -74,7 +73,14 @@ ROLLEN = (KONTUR, SCHNITT_FEHLT, SCHNITT_INNEN, SCHNITTFLAECHE, NAHT, MODELL, EN
 
 PROBEN_2D3D = 23            # wie BRepCheck / ShapeAnalysis_Edge.CheckSameParameter
 MAX_KANTEN_2D3D = 5000      # darüber nur Schnittkanten 3D/2D prüfen (C-2026-002 P3b), Modellkanten pruefung_2d3d = False
-BUDGET_2D3D_S = 2.0         # Zeitbudget je Körper für die exakte Prüfung der Modellkanten (danach Stichprobe, gemeldet)
+# Rechenschrittgrenze statt Zeitbudget (Algorithmus 2.0 Paket 6, AA-06: bisher 2 s je Körper, Ergebnis hing an der
+# Rechnerlast): Modellkanten exakt, bis ARBEIT_2D3D Arbeitseinheiten verbraucht sind, danach Stichprobe (gemeldet).
+# Gewicht je Kurvenart aus der Messung über alle Prüf-STEPs (11.12.2026, je Kante: Gerade/Kreis 0,026 ms, Ellipse
+# 0,094 ms, B-Spline 1,17 ms im Mittel, bis 13 ms): 50.000 Einheiten ≈ 1,3 s auf dem Messrechner, größte Prüfdatei
+# hat höchstens 333 Modellkanten je Körper (RP04, ≤ 16.650 Einheiten) – alle Prüf-STEPs bleiben voll exakt.
+ARBEIT_2D3D = 50_000
+GEWICHT_2D3D = {"Gerade": 1, "Kreis": 1, "Ellipse": 4}
+GEWICHT_2D3D_SONST = 50     # B-Spline, Bézier, Offset, Hyperbel, Parabel, andere
 EXAKT, STICHPROBE, KEINE, FEHLGESCHLAGEN = "exakt", "stichprobe", "keine", "fehlgeschlagen"
 SUCHE_SCHRITTE = 24         # Goldener Schnitt je Abschnitt für abw_linie (Intervall danach < 1e-5 der Abschnittslänge)
 MAX_PUNKTE_ANZEIGE = 400    # Linienzug je Kante in der Ebene „Alle Kanten“: bis hier unverändert (weiche Grenze)
@@ -371,9 +377,9 @@ def katalog(kanten_info, faces, art, kennung=None, abw=0.1, winkel=0.35, detail=
     zusätzlich "z" = Linienzug für die Anzeige."""
     kanten, fehler = [], []
     # C-2026-002 Paket 3/3b: Schnittkanten (Kontur, Schnitt, Naht) immer exakt, auch über MAX_KANTEN_2D3D Kanten;
-    # Modellkanten exakt bis zum Zeitbudget, danach Stichprobe; über MAX_KANTEN_2D3D Modellkanten nicht geprüft
+    # Modellkanten exakt bis zur Rechenschrittgrenze ARBEIT_2D3D, danach Stichprobe; über MAX_KANTEN_2D3D nicht geprüft
     pruefen_2d3d = len(kanten_info) <= MAX_KANTEN_2D3D
-    pruefung = dict(alle_modell=pruefen_2d3d, ende=time.monotonic() + BUDGET_2D3D_S)
+    pruefung = dict(alle_modell=pruefen_2d3d, rest=ARBEIT_2D3D)
     for nr, (e, fi) in enumerate(kanten_info):
         try:
             kanten.append(_kante(nr, TopoDS.Edge(e), fi, faces, art, kennung, abw, pruefung, detail, winkel,
@@ -413,10 +419,12 @@ def _kante(nr, e, fi, faces, art, kennung, abw, pruefung, detail, winkel, zmin):
              naht=naht, tol=BRep_Tool.Tolerance_s(e), abw_2d3d=None, ohne_flaechenkurve=0, abw_linie=None,
              sig=signatur(kurve, laenge, (mitte[0], mitte[1], mitte[2] - zmin)))
     if isinstance(pruefung, bool):      # Aufruf wie vor Paket 3: alle oder keine
-        pruefung = dict(alle_modell=pruefung, ende=math.inf)
+        pruefung = dict(alle_modell=pruefung, rest=math.inf)
     schnitt = rolle != MODELL
     if not entartet and (schnitt or pruefung["alle_modell"]):
-        exakt = schnitt or time.monotonic() < pruefung["ende"]
+        exakt = schnitt or pruefung["rest"] > 0
+        if not schnitt and exakt:
+            pruefung["rest"] -= GEWICHT_2D3D.get(kurve, GEWICHT_2D3D_SONST)
         m, ohne, nachweis = _abw_2d3d(e, flaechen, exakt)
         d["abw_2d3d"] = None if m is None else round(m, 6)
         d["ohne_flaechenkurve"] = ohne
