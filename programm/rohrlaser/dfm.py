@@ -333,8 +333,9 @@ def _rest_zum_ende(pts, laenge, qs, enden):
     from . import skizze as sk
     U = qs.umfang
     rest = min(x0, laenge - x1)
+    offen = sk._offen(qs)       # offenes Profil: s = 0 und s = Umfang sind zwei Schenkelenden, keine Naht
     for x, s in sk._dicht(pts, RAND_SCHRITT) if len(pts) > 1 else pts:
-        s_ = s % U if U else s
+        s_ = (min(max(s, 0.0), U) if offen else s % U) if U else s
         if la is not None:
             rest = min(rest, x - _linie_bei(la, s_))
         if lb is not None:
