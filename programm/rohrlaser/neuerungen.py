@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.712", "<b>Nachkalkulation übersichtlicher</b> (UI 2.0, Phase B): Oben stehen jetzt der Status "
+                "(Soll aktuell, Soll veraltet oder noch nicht optimiert) und wie viele Kostenarten erfasst sind. "
+                "Rückmeldung, Rest wie geplant und <i>Weitere Aktionen</i> (PDF, Auswertung, Löschen) liegen im Kopf. "
+                "Die Eingaben sind auf die Unterreiter Übersicht, Material, Fertigung, Zusatzkosten und "
+                "Schweißbaugruppen verteilt. Ein veraltetes Soll wird rot gemeldet. Die Zahlen bleiben unverändert",
+     "Nachkalkulation: Status im Kopf, Unterreiter, Weitere Aktionen"],
     ["0.9.711", "<b>Nesting: Wenden auch bei vielen kurzen Teilen, mehr Kennzahlen im Vergleich</b> (Algorithmus "
                 "2.0, Paket 4): Lagen über 40 Teile auf einer Stange, prüfte das Wenden nur vier Grundvarianten. "
                 "Teile mit komplexem Ende (Sattel, 3D, Ausklinkung) blieben so oft mit diesem Ende hinten liegen, "

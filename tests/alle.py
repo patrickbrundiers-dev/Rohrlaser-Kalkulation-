@@ -189,6 +189,7 @@ TESTS = [
     ("test_fracht_test_2911.py", QT),
     ("test_rahmenauftrag.py", QT),
     ("test_nachkalk_rueckmeldung.py", QT),
+    ("test_nachkalk_ui_2_0.py", QT),
     ("test_zeit_vorschlaege.py", QT),
     ("test_bestellpreis.py", QT),
     ("test_onlinepreise.py", QT),
