@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.715", "<b>Menü nach Aufgaben und ruhigere Startseite</b> (UI-Masterplan, Paket P3): Im Knopf <i>☰ Menü</i> ist "
+    ["0.9.717", "<b>Menü nach Aufgaben und ruhigere Startseite</b> (UI-Masterplan, Paket P3): Im Knopf <i>☰ Menü</i> ist "
                 "das lange Menü Datei jetzt nach Aufgaben geteilt: <i>Datei</i> (neues Angebot, STEP-Viewer, neue "
                 "Fassung, Export/Import, Ordner, Beenden), <i>Zusammenarbeit</i> (Benutzer, Abgleich, gemeinsamer "
                 "Ordner, Server), <i>Daten und Sicherung</i> (Sicherung, Datenbank, Archiv), <i>Analyse</i> "
@@ -39,6 +39,32 @@ NEUERUNGEN = [
                 "Spalte rechts neben der Liste. Die Unterreiter von Kalkulation und Schnittplan sind Knopfgruppen, die "
                 "Spaltenköpfe im Schnittplan stehen ganz da.",
      "Menü nach Aufgaben geteilt, Startseite „Heute zu tun“, Angebotsliste mit Statusknöpfen und Detailbereich"],
+    ["0.9.716", "<b>Weniger unnötige Berechnungen</b>: Das Programm rechnet nichts mehr neu, was es mit denselben "
+                "Eingaben schon gerechnet hat. Schnittzeiten, Maschinenvergleich und Kalkulation hängen nur noch an "
+                "den Feldern, die sie wirklich lesen (Staffelpreise, Versand, PDF-Stand oder Aufschlag lösen keine "
+                "neue Schnittzeit aus), dieselbe Rechnung läuft nie zweimal gleichzeitig (Hintergrund und PDF), das "
+                "Kalkulations-PDF nimmt die schon gerechneten Schnittzeiten, und Positionswerte werden über die "
+                "Staffelstufen wiederverwendet. Beispiel 200 Positionen: Zelle ändern 10,0 s → 3,8 s, Staffelpreise "
+                "7,3 s → 1,6 s. Alle Ergebnisse bleiben auf die letzte Stelle gleich. Diagnose: neuer Abschnitt "
+                "„Rechnungen je Bedienschritt“ ([[diagnose]]).",
+     "Weniger unnötige Berechnungen (Zelle ändern bei 200 Positionen 10 s → 3,8 s), Ergebnisse gleich; Diagnose je "
+     "Bedienschritt."],
+    ["0.9.715", "<b>Bediener und Helfer</b>: Jede Maschine hat eine Besetzung (Standard 1 Bediener, 0 Helfer); der "
+                "ermittelte Stundensatz zählt jede Person mit Lohn × Betreuung, neu mit Helferlohn. Arbeitsschritte "
+                "können mehrere Personen und Helfer haben: die Zeit bleibt die verstrichene Zeit, die Kosten zählen "
+                "jede Person mit ihrem Satz, die Zeiten zeigen die Personenzeit. Der Angebots-Check weist auf "
+                "mögliche Doppelzählung des Bedieners hin. <b>Mannloser Betrieb</b>: neue Betriebsart je Maschine; mit „mannlos "
+                "freigegeben“ laufen nur Schneiden, Einstechen, Ecken und Verfahren mannlos (Nebenzeit und Anlaufzeit "
+                "bleiben beim Bediener), der Satz ist der Maschinensatz ohne Personalanteil, mit Grenze je Lauf und "
+                "der Freigabe des Betriebs. <b>Materialvorbereitung</b>: neue Spalte Verpackung / Schutz im "
+                "Materialstamm und Tabelle Materialvorbereitung (z. B. K240 Schutzfolie abziehen, Aluminium aus "
+                "Papier auspacken), Zeit je Bund und je Stange, nie je Teil. Ohne neue Angaben rechnet jedes Angebot "
+                "wie bisher. <b>Anzeige</b>: Seite Zeiten und Kalkulations-PDF zeigen davon mannlos, Besetzung, "
+                "Personenzeit und Materialvorbereitung. <b>Auslastung 3.18.0</b>: mannlose Minuten aus der "
+                "Auftragsdatei, ein Bediener betreut eine zweite Maschine mit, wenn es in die Schicht passt, sonst "
+                "Warnung [[stundensatz_ermitteln]] [[zeiten]] [[neuteil_mannlos]] [[materialvorbereitung]].",
+     "Besetzung je Maschine (Bediener/Helfer), Personen und Helfer je Arbeitsschritt, mannloser Betrieb mit "
+     "Freigabe je Maschine, Materialvorbereitung je Bund und Stange, Auslastung 3.18.0 mit mannlosem Betrieb."],
     ["0.9.714", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "

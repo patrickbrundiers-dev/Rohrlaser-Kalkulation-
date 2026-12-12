@@ -52,10 +52,13 @@ GRUPPEN = (
     ("d3", "3D-Bearbeitung", "Schwenkkopf: Winkelbereich, Greifmaß und Zuschläge.",
      ("d3", "schwenk_min", "schwenk_max", "schwenk_ueber", "greif_3d", "zeit_3d", "faktor_3d", "param_3d")),
     ("kosten", "Stundensatz, Gas und Schicht",
-     "Stundensatz von Hand oder ermittelt, Schneidgas, Rüsten, Schicht und mannlose Fertigung.",
-     ("stundensatz", "satz_art", "gas_zusatz", "anschaffung", "nutzungsdauer", "flaeche", "instandhaltung",
+     "Stundensatz von Hand oder ermittelt, Schneidgas, Rüsten, Schicht, Besetzung (Bediener, Helfer) und mannlose "
+     "Fertigung.",
+     ("stundensatz", "satz_art", "gas_zusatz", "bediener", "helfer", "satz_bediener", "anschaffung", "nutzungsdauer",
+      "flaeche", "instandhaltung",
       "wartung", "leistung_kw", "last_anteil", "verschleiss", "bediener_anteil", "gas_n2", "gas_o2", "gas_luft",
-      "ruestzeit", "ruest_form", "ruest_sonder", "schicht_stunden", "sperrtage", "mannlos_ab", "mannlos_satz")),
+      "ruestzeit", "ruest_form", "ruest_sonder", "schicht_stunden", "sperrtage", "mannlos_ab", "mannlos_satz",
+      "betriebsart", "mannlos_max_h", "mannlos_freigabe")),
     ("fertigbarkeit", "Fertigbarkeit beim Import",
      "Konstruktionsregeln, die der STEP-Import prüft: kleinstes Loch und schmalster Steg als Vielfaches der Wand, "
      "Innen-Eckradius, tiefste Lasergravur und ihr Abstand zur Schnittlinie, offener Umfang (Teil spannt nicht "
@@ -156,8 +159,12 @@ def nicht_wirksam(feld, m):
     if feld in ("anschaffung", "nutzungsdauer", "flaeche", "instandhaltung", "wartung", "leistung_kw", "last_anteil",
                 "verschleiss", "bediener_anteil") and m.get("satz_art") != "ermittelt":
         return "gilt nur bei Stundensatz „ermittelt“"
+    if feld == "satz_bediener" and m.get("satz_art") == "ermittelt":
+        return "beim ermittelten Satz aus Bedienerlohn, Helferlohn und Betreuung gerechnet"
     if feld in ("stangenende_min", "stangenende_max") and m.get("stangenende") != "ja":
         return "gilt nur mit „Teil am Stangenende“"
+    if feld in ("mannlos_max_h", "mannlos_freigabe") and m.get("betriebsart") != stammdaten.BETRIEB_MANNLOS:
+        return "gilt nur mit Betriebsart „mannlos freigegeben“"
     if feld == "mannlos_satz" and _leer(m.get("mannlos_ab")):
         return "gilt erst mit „ab Laufzeit je Los“"
     if feld == "zeit_schwer" and _leer(m.get("schwer_ab_kg")):
