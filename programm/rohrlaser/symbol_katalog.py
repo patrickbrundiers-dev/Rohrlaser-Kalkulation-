@@ -479,7 +479,7 @@ MENUE_SYMBOL = {
     "Stufe beauftragen": "auftraege", "Stufen löschen": "loeschen", "Aus Rückmeldungen übernehmen": "import",
     "Auswertung aller Aufträge": "auswertung", "Ist-Werte löschen": "loeschen", "Ist-Zeiten aus CSV": "import",
     "Nachkalkulation (PDF)": "nachkalkulation", "Zur Position": "naechster_punkt", "Öffnen": "oeffnen",
-    "Angebot öffnen": "oeffnen", "An Kollegen übergeben": "uebergeben", "Übernahme anfragen": "uebergeben",
+    "Als verschickt markieren": "status", "Angebot öffnen": "oeffnen", "An Kollegen übergeben": "uebergeben", "Übernahme anfragen": "uebergeben",
     "In Auftrag übernehmen": "auftraege", "In Auftrag umwandeln (beauftragt)": "auftraege",
     "Auftrag übergeben": "auftraege", "Rahmenauftrag aus Angebot": "rahmenauftrag", "Notiz an Kollegen": "notiz",
     "Verlauf (wer hat was geändert)": "protokoll", "Absage mit Grund": "deaktivieren",

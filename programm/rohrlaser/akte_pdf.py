@@ -11,6 +11,7 @@ kunde_pruefen(pfad) liest das fertige Kunden-PDF und sucht interne Begriffe (Sch
 import base64
 import datetime
 import io
+import re
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -295,19 +296,29 @@ class _Leinwand(rl_canvas.Canvas):
         spalten = self.spalten or ()
         if not spalten:
             return
+        # Spaltenbreite nach Bedarf (PDF-Prüfung 11.12.2026 H5: die Bankspalte wurde bei gleich breiten Spalten
+        # mit „IBAN DE…“ abgeschnitten); was dann noch nicht passt, wird bis 5,6 pt kleiner, erst danach gekürzt
         platz = BREITE - 30 * mm
-        w = platz / len(spalten)
-        for j, spalte in enumerate(spalten):
+        bedarf = [max(stringWidth(z, st["semi"], 6.8) for z in sp[:3]) + 3 * mm for sp in spalten]
+        breiten = [b * min(1.0, platz / sum(bedarf)) for b in bedarf]
+        if sum(bedarf) < platz:         # Rest gleichmäßig verteilen
+            breiten = [b + (platz - sum(bedarf)) / len(bedarf) for b in bedarf]
+        x = RAND_L
+        for j, (spalte, w) in enumerate(zip(spalten, breiten)):
             for z, zeile in enumerate(spalte[:3]):
                 f = st["semi"] if (j == 0 and z == 0) else st["sans"]
-                self.setFont(f, 6.8)
+                gr = 6.8
+                while gr > 5.6 and stringWidth(zeile, f, gr) > w - 3 * mm:
+                    gr -= 0.2
+                self.setFont(f, gr)
                 self.setFillColor(TINTE if (j == 0 and z == 0) else STAHL)
                 text = zeile
-                while text and stringWidth(text, f, 6.8) > w - 3 * mm:
+                while text and stringWidth(text, f, gr) > w - 3 * mm:
                     text = text[:-2] + "…" if len(text) > 2 else ""
                     if text.endswith("……"):
                         text = text[:-1]
-                self.drawString(RAND_L + j * w, (13.4 - 3.1 * z) * mm, text)
+                self.drawString(x, (13.4 - 3.1 * z) * mm, text)
+            x += w
 
 
 def _erstes_blatt_merken(canv, doc):
@@ -484,6 +495,8 @@ def _seite_kunde(a, einst, st):
     daten = [["Pos.", "Bauteil", "Menge", "Einzelpreis", "Gesamtpreis"]]
     for z in k.get("zeilen") or ():
         text = f"<font name='{st['semi']}'>{_esc(z.get('artikel'))}</font>" if z.get("artikel") else ""
+        if z.get("bezeichnung"):        # wie im Angebots-PDF: Bezeichnung fett über dem Positionstext (H5)
+            text += ("<br/>" if text else "") + f"<font name='{st['semi']}'>{_esc(z['bezeichnung'])}</font>"
         rest = _esc(z.get("text") or "").replace("\n", "<br/>")
         text = text + ("<br/>" if text and rest else "") + rest
         if z.get("staffeln"):
@@ -550,7 +563,9 @@ def _seite_kunde(a, einst, st):
         b[0] = BREITE - sum(x for x in b if x)
         schluss += [KeepTogether([_p("Preis nach Liefertermin", st["h3"]),
                                   _tabelle(daten, b, rechts=(1, 2), stil=st, wiederholen=False)]), Spacer(1, 3 * mm)]
-    for t in [k.get("bedingungen")] + list(k.get("texte") or ()) + [k.get("agb")]:
+    # AGB-Hinweis nicht zusätzlich, wenn die Bedingungen schon auf AGB bzw. Liefer-/Geschäftsbedingungen verweisen (H5)
+    agb = k.get("agb") if not re.search(r"(?i)bedingungen\b|\bAGB\b", str(k.get("bedingungen") or "")) else ""
+    for t in [k.get("bedingungen")] + list(k.get("texte") or ()) + [agb]:
         if t:
             schluss.append(_p(t, st["text"]))
             schluss.append(Spacer(1, 1.2 * mm))
@@ -562,33 +577,6 @@ def _seite_kunde(a, einst, st):
 
 
 # ------------------------------------------------------------------ Seite 2: Technik
-class _OhneBild(Flowable):
-    """Platzhalter ohne 3D-Daten: Querschnitt angedeutet und Hinweis."""
-    def __init__(self, w, h, profil, st):
-        super().__init__()
-        self.w, self.h, self.profil, self.st = w, h, profil, st
-
-    def wrap(self, *a):
-        return self.w, self.h
-
-    def draw(self):
-        c = self.canv
-        c.setFillColor(FLAECHE)
-        c.roundRect(0, 0, self.w, self.h, 1.5 * mm, stroke=0, fill=1)
-        c.setStrokeColor(STAHL)
-        c.setLineWidth(1.2)
-        x, y, r = self.w / 2, self.h / 2 + 3 * mm, 6 * mm
-        if str(self.profil or "").upper().startswith(("RR", "Ø", "ROHR")):
-            c.circle(x, y, r, stroke=1, fill=0)
-            c.circle(x, y, r - 1.2 * mm, stroke=1, fill=0)
-        else:
-            c.rect(x - r, y - r * 0.75, 2 * r, 1.5 * r, stroke=1, fill=0)
-            c.rect(x - r + 1.2 * mm, y - r * 0.75 + 1.2 * mm, 2 * r - 2.4 * mm, 1.5 * r - 2.4 * mm, stroke=1, fill=0)
-        c.setFillColor(STAHL)
-        c.setFont(self.st["sans"], 6.8)
-        c.drawCentredString(x, 4 * mm, "keine 3D-Daten")
-
-
 def _bild(png, w, h):
     try:
         roh = io.BytesIO(png)
@@ -600,20 +588,32 @@ def _bild(png, w, h):
         return None
 
 
-def _seite_technik(a, st):
+def kunden_technik(a):
+    """Technikkarten für den Kunden (H5): nur Positionen, die im Kundenangebot als Zeile stehen (Einzelteile einer
+    Schweißbaugruppe sind intern), ohne Akten ohne Kundenteil zu verändern."""
     teile = a.get("technik") or []
+    zeilen = (a.get("kunde") or {}).get("zeilen")
+    if not zeilen:
+        return teile
+    sichtbar = {str(z.get("pos")) for z in zeilen if z.get("pos") not in (None, "")}
+    return [t for t in teile if str(t.get("pos")) in sichtbar]
+
+
+def _seite_technik(a, st):
+    from .ausgabe import kaufm_runden
+    teile = kunden_technik(a)
     out = _seiten_titel(2, "Technische Bauteilübersicht", akte_.KUNDE, st,
                         f"{len(teile)} Position(en) · Abbildungen aus dem 3D-Modell, nicht maßstäblich")
     bw, bh = 64 * mm, 44 * mm
     for t in teile:
         bild = _bild(t["bild"], bw, bh) if t.get("bild") else None
-        if bild is None:
-            bild = _OhneBild(bw, bh, t.get("profil"), st)
-        kopf = f"Pos. {t['pos']}  ·  {t['artikel'] or t['bezeichnung'] or t['art']}"
+        zukauf = t.get("art") == "Zukaufteil"
+        kopf = f"Pos. {t['pos']}  ·  {t['artikel'] or t['bezeichnung'] or ('' if zukauf else t['art'])}"
         werte = []
         if t.get("bezeichnung") and t.get("artikel"):
             werte.append(("Bezeichnung", t["bezeichnung"]))
-        werte.append(("Art", t.get("art")))
+        if not zukauf:          # „Zukaufteil“ verrät die Beschaffung, nicht ins Kunden-PDF (H5)
+            werte.append(("Art", t.get("art")))
         if t.get("material"):
             werte.append(("Material", t["material"] + (f" ({t['werkstoff']})" if t.get("werkstoff") else "")))
         if t.get("guete"):
@@ -622,8 +622,8 @@ def _seite_technik(a, st):
             werte.append(("Profil", " ".join(x for x in (t.get("form"), t["profil"]) if x)))
         if t.get("wand"):
             werte.append(("Wandstärke", mm_(t["wand"])))
-        if t.get("laenge"):
-            werte.append(("Bauteillänge", mm_(t["laenge"])))
+        if t.get("laenge"):     # gerundet wie im Angebotstext („L = 1796 mm“)
+            werte.append(("Bauteillänge", mm_(kaufm_runden(t["laenge"], 0))))
         werte.append(("Stückzahl", menge(t.get("stueck"))))
         if t.get("oberflaeche"):
             werte.append(("Oberfläche", t["oberflaeche"]))
@@ -631,8 +631,12 @@ def _seite_technik(a, st):
             werte.append(("Bearbeitung", t["bearbeitung"]))
         if t.get("hinweise"):
             werte.append(("Hinweise", " · ".join(t["hinweise"])))
-        rechts = [_p(kopf, st["h3"]), _kv(werte, st, (26 * mm, BREITE - bw - 6 * mm - 26 * mm))]
-        karte = Table([[bild, rechts]], colWidths=[bw + 4 * mm, BREITE - bw - 4 * mm])
+        if bild is None:        # ohne 3D-Daten keine Platzhalterfläche, die Angaben nehmen die ganze Breite (H5)
+            rechts = [_p(kopf, st["h3"]), _kv(werte, st, (26 * mm, BREITE - 26 * mm))]
+            karte = Table([[rechts]], colWidths=[BREITE])
+        else:
+            rechts = [_p(kopf, st["h3"]), _kv(werte, st, (26 * mm, BREITE - bw - 6 * mm - 26 * mm))]
+            karte = Table([[bild, rechts]], colWidths=[bw + 4 * mm, BREITE - bw - 4 * mm])
         karte.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                    ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 3 * mm),
                                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3 * mm),
@@ -1356,12 +1360,6 @@ class _KeinBrief(Flowable):
         self.canv._akte_erstes = -1
 
 
-# Begriffe, die im Kunden-PDF nie stehen dürfen (Schutztest)
-INTERNE_BEGRIFFE = ("INTERN", "Selbstkosten", "Stundensatz", "Einkaufspreis", "Einstand", "Gewinn", "Marge",
-                    "Deckungsbeitrag", "€/h", "Verschnitt", "Schnittschema", "Lieferant", "Aufschlag", "Kalkulation",
-                    "Rüstzeit", "Schneidzeit", "Maschinenlaufzeit", "Preisuntergrenze", "Kalkulationsstand")
-
-
 def text_der_seiten(pfad):
     import pypdfium2 as pdfium
     d = pdfium.PdfDocument(str(pfad))
@@ -1373,10 +1371,6 @@ def text_der_seiten(pfad):
 
 def kunde_pruefen(pfad, erlaubt=()):
     """Interne Begriffe im fertigen Kunden-PDF: [(Seite, Begriff)], leer = sauber. erlaubt: Begriffe, die der
-    Benutzer selbst in Texte des Angebots geschrieben hat (z. B. „Lieferant“ im Freitext)."""
-    funde = []
-    for i, t in enumerate(text_der_seiten(pfad), start=1):
-        for b in INTERNE_BEGRIFFE:
-            if b in t and b not in erlaubt:
-                funde.append((i, b))
-    return funde
+    Benutzer selbst in Texte des Angebots geschrieben hat (z. B. „Lieferant“ im Freitext). Prüfung: kundenschutz."""
+    from . import kundenschutz
+    return [(f.seite, f.was) for f in kundenschutz.seiten_pruefen(text_der_seiten(pfad), erlaubt)]

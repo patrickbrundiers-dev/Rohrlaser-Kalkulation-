@@ -99,6 +99,16 @@ seiten = seiten_text(ziel)
 text = " ".join(t for t, _ in seiten)
 eins = seiten[0][0]
 assert "Kostenart" in eins and "Herstellkosten" in eins and "Kennzahlen" in eins, eins[:600]
+# PDF-Prüfung 11.12.2026 (Paket 2): INTERN auf jeder Seite (Kopf und Fuß), in den Metadaten, Kalkulationsstand oben
+assert all("INTERN · NICHT AN KUNDEN" in t and "INTERN · Kalkulation" in t for t, _ in seiten), "INTERN je Seite"
+assert "Kalkulationsstand: Schnittplan aktuell" in " ".join(eins.split()) and "Anhang: Einzelnachweise" in text
+_d = pdfium.PdfDocument(str(ziel))
+meta = _d.get_metadata_dict()
+_d.close()
+assert "INTERN" in meta.get("Title", "") and "nicht an Kunden" in meta.get("Subject", ""), meta
+# M2: keine Dubletten auf Seite 1 (Stundensatz nur im Kopf, Gewinn nicht in den Kennzahlen)
+assert eins.count("€/h ermittelt") == 1, eins.count("€/h ermittelt")
+ok("Paket 2: INTERN in Kopf, Fuß und Metadaten, Kalkulationsstand, Anhang, Stundensatz nur einmal auf Seite 1")
 assert all(a == 0 for _, a in seiten), [a for _, a in seiten]
 ok("F1 Kostenarten und Kennzahlen auf Seite 1; F2 nichts ragt aus dem Blatt")
 assert "Rüsten und Mengen" not in text
@@ -148,8 +158,21 @@ ok("F2 Positionstabellen in zwei Teilen, keine Zahl umgebrochen, in der Breite")
 p2 = tmp / "warnung.pdf"
 pdf.kalkulation_pdf(p2, s.kopf, zeilen, summen, s.einst,
                     plausi=[("WARNUNG", "Preis unter den Materialkosten (z. B. Pos. 10)", 1)])
-assert "WARNUNG: Preis unter den Materialkosten" in seiten_text(p2)[0][0]
-ok("M10 Warnungen der Preis-Gegenprobe stehen auf Seite 1")
+eins = seiten_text(p2)[0][0]
+assert "Warnung" in eins and "Preis unter den Materialkosten" in eins and "Nächster Schritt" in eins, eins[:800]
+ok("M10 Warnungen der Preis-Gegenprobe stehen auf Seite 1 (Tabelle mit Stufe und nächstem Schritt)")
+
+# PDF-Prüfung 11.12.2026 (Paket 2): Hinweise nach Dringlichkeit, Pos. aus dem Text bzw. der Zeile, ohne Dubletten
+from rohrlaser import angebot_check     # noqa: E402
+liste = pdf.hinweis_liste([("HINWEIS", "Preis je kg auffällig", 0), ("WARNUNG", "Preis unter Material", None)],
+                          [angebot_check.Punkt("FEHLER", "Pos. 220: Länge fehlt"),
+                           angebot_check.Punkt("WARNUNG", "Preis unter Material"),
+                           angebot_check.Punkt("WARNUNG", "Schnittplan veraltet", aktion="optimieren")],
+                          [dict(pos=200)])
+assert [x[0] for x in liste] == ["FEHLER", "WARNUNG", "WARNUNG", "HINWEIS"], liste
+assert liste[0][1] == "220" and liste[-1][1] == 200 and liste[2][3] == "neu optimieren", liste
+assert sum(1 for x in liste if x[2] == "Preis unter Material") == 1
+ok("Hinweise: Fehler vor Warnung vor Hinweis, Position, nächster Schritt, keine Dubletten")
 
 # ------------------------------------------------------------------ Abruf, Stundensatz von Hand, fester Gewinn
 s, tmp = angebot(dict(abruf="ja", abruf_jahr_von=4000, abruf_jahr_bis=6000, abruf_von=400, abruf_bis=600,

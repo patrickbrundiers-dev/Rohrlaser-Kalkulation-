@@ -113,6 +113,7 @@ class AkteMixin:
             ang = self.angebot_daten(zeilen=zeilen)
         if ang is None:
             return None
+        self._akte_schutz = (zeilen, summen, ang)       # Schutzprüfung des Kundendokuments (kundenschutz)
         bearb = []
         with tempo.abschnitt("Akte: Bearbeitungslisten"):
             for p, z in zip(self.positionen, zeilen):
@@ -200,15 +201,24 @@ class AkteMixin:
                                                               f"{fehler_text(e)}")
                 return None
             QApplication.restoreOverrideCursor()
-            if "kunde" in dokumente:        # Schutztest: keine internen Werte im Kunden-PDF
-                funde = akte_pdf.kunde_pruefen(dokumente["kunde"], erlaubt=self._akte_eigene_begriffe(akte))
+            schutz = None
+            if "kunde" in dokumente:        # Schutztest: keine internen Begriffe und Beträge im Kunden-PDF
+                from . import kundenschutz
+                zeilen, summen, ang = getattr(self, "_akte_schutz", None) or ((), None, None)
+                funde = kundenschutz.seiten_pruefen(
+                    akte_pdf.text_der_seiten(dokumente["kunde"]), self._akte_eigene_begriffe(akte),
+                    kundenschutz.interne_betraege(zeilen, summen), kundenschutz.kunden_betraege(ang))
                 if funde:
-                    text = ", ".join(sorted({b for _, b in funde}))
-                    protokoll.warnung(f"Angebotsakte: interne Begriffe im Kunden-PDF ({text})")
-                    if not still:
-                        QMessageBox.warning(self, "Angebotsakte", "Das Kundenangebot enthält interne Begriffe "
-                                                                  f"({text}) und wird nicht gespeichert.")
-                    return None
+                    text = ", ".join(sorted({f.was for f in funde}))
+                    protokoll.warnung(f"Angebotsakte: interne Angaben im Kunden-PDF ({text})")
+                    # automatisch (still): nie ablegen; von Hand: nur mit Begründung (PDF-Prüfung 11.12.2026 P4)
+                    ok, grund = (False, "") if still else self._schutz_freigabe("Angebotsakte", funde)
+                    if not ok:
+                        if not still:
+                            self.f.meldung("Angebotsakte: Schutzprüfung nicht freigegeben, nichts gespeichert.",
+                                           fehler=True)
+                        return None
+                    schutz = kundenschutz.eintrag(funde, grund)
             zeigen = dokumente[art]
             drucken = False
             if vorschau and not still and not self.f.stumm and QApplication.platformName() != "offscreen" \
@@ -229,7 +239,8 @@ class AkteMixin:
                            fingerabdruck=akte.get("fingerabdruck"), netto=(akte.get("kunde") or {}).get("netto"),
                            verkauf=(akte.get("gesamt") or {}).get("verkauf"), art=art,
                            seiten={a: s for a, s in gesetzt.items()},
-                           pruefung=angebotsakte.schlimmste(akte.get("pruefung")))
+                           pruefung=angebotsakte.schlimmste(akte.get("pruefung")),
+                           **({"schutz": schutz} if schutz else {}))
             try:
                 bericht = akte_ablage.ablegen(o, akte["nummer"], dokumente, angebotsakte.als_json(akte), bilder,
                                               schnitt, eintrag)
@@ -261,7 +272,8 @@ class AkteMixin:
                                                                 for t in akte.get("technik") or ()]),
                          ensure_ascii=False, default=str)
         roh += " ".join(" ".join(z for z in sp) for sp in akte_pdf.firmen_spalten(self.einst))
-        return tuple(b for b in akte_pdf.INTERNE_BEGRIFFE if b in roh)
+        from . import kundenschutz
+        return tuple(sorted(kundenschutz.begriffe_in(roh)))
 
     def akte_automatisch(self):
         """Nach dem Angebots-PDF: Akte still erneuern, wenn sich die Kalkulation seit der letzten Akte geändert hat

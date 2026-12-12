@@ -482,7 +482,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
             satz_muster = any((kalk_zeilen[j] or {}).get("muster") == "ja" for j, _ in teile)
             vermerk = ("\n" + (MUSTER_VERMERK_ZEILE if muster_zeile else MUSTER_VERMERK)) if satz_muster else ""
             if bg is None:
-                zeilen.append(dict(art="satz", pos=None, artikel=None, satz=satz, text=f"Satz {satz}" + vermerk,
+                zeilen.append(dict(art="satz", pos=None, artikel=None, satz=satz, text=satz_titel(satz) + vermerk,
                                    menge=saetze, preis=satzpreis, gesamt=kaufm_runden(satzpreis * saetze, 2),
                                    muster=satz_muster, roh=roh * saetze + einmal))
             else:               # Schweißbaugruppe: eine Zeile, Einzelteile nur mit Häkchen 'Stückliste'
@@ -563,7 +563,7 @@ def angebot(kopf, positionen, kalk_zeilen, k, einst, staffelpreise=(), dezimal="
         if z.get("einheit") == "Satz":
             bez = z.get("bezeichnung") or ""
             staffeln.append(dict(art="satz", pos=None, satz=str(z["schluessel"]),
-                                 text=f"Satz {z['schluessel']}" + (f" ({bez})" if bez else ""), **eintrag))
+                                 text=satz_titel(z['schluessel']) + (f" ({bez})" if bez else ""), **eintrag))
         else:
             staffeln.append(dict(art="teil", pos=z["schluessel"], text=z.get("bezeichnung") or "", **eintrag))
     _staffeln_zuordnen(zeilen, staffeln)
@@ -617,6 +617,13 @@ def muster_hinweis(kopf, einst, nummern, betrag):
         return vorlage.format(**werte)
     except (KeyError, IndexError, ValueError):      # Platzhalter falsch geschrieben: Text wie eingegeben
         return vorlage
+
+
+def satz_titel(satz):
+    """'Satz Rahmen'; ein Satzname, der schon mit 'Satz' beginnt, ohne doppeltes 'Satz Satz 0' (PDF-Prüfung 11.12.2026
+    N2)."""
+    t = str(satz if satz is not None else "").strip()
+    return t if t.lower().startswith("satz") else f"Satz {t}".strip()
 
 
 def _staffeln_zuordnen(zeilen, staffeln):
