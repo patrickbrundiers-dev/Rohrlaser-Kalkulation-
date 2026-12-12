@@ -903,8 +903,8 @@ class KonstruktionDialog(QDialog):
                 d.liste.takeItem(nr)
                 del d.namen[nr]
         d.loeschen.clicked.connect(loeschen)
-        d.loeschen.setVisible(bool(eigene))
         v.addWidget(d.loeschen)
+        d.loeschen.setVisible(bool(eigene))
         kn = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         kn.accepted.connect(d.accept)
         kn.rejected.connect(d.reject)
