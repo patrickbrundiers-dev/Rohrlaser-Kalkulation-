@@ -3049,6 +3049,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if text == "Dateien im Austausch":          # Austausch aus: Eintrag weg (A-2026-004 Ergänzung A)
                 fa.append((a, funktionen.AUSTAUSCH))
         menue.aboutToShow.connect(lambda: [a.setVisible(funktionen.an(n)) for a, n in self.funktion_aktionen])
+        self._ausgaben_gruppieren(menue)
         self.weitere.setMenu(menue)
         leiste.addWidget(self.weitere)
 
@@ -4489,6 +4490,66 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             meldung += " Achtung: Das Lieferdatum liegt vor dem Angebotsdatum."
         self.neu_laden()
         self.f.meldung(meldung)
+
+    # UI-Masterplan P4a: 44 Einträge unter „Ausgaben“ in Gruppen statt einer langen Liste. Dieselben QAction-Objekte
+    # (Kürzel, Sichtbarkeit, Befehlssuche bleiben); oben bleiben Angebots-Check, Ordner und Austausch.
+    AUSGABEN_GRUPPEN = (
+        ("Versenden und Abschluss", ("Angebot per E-Mail …", "Fertigstellen (PDF, E-Mail, Verschickt) …",
+                                     "Angebotsdokument erstellen …", "Auftragsbestätigung (PDF)", "Freigeben (Admin) …",
+                                     "Rückfrage an Kunden …", "Nachfassen vermerken …", "Wiedervorlage …",
+                                     "Dokumentenablage / PPEASE-Verknüpfung …")),
+        ("Dokumente und Export", ("Kalkulation (PDF)", "Werkstattpapiere (PDF)", "Prüfplan / Messprotokoll (PDF) …",
+                                  "Lieferschein …", "Etiketten mit QR-Code (PDF) …", "Palettenbegleitschein …",
+                                  "Teilebilder je Position (PNG) …", "Übergabe an CAM (Ordner) …", "CSV-Export")),
+        ("Material und Einkauf", ("Materialanfrage (E-Mail)", "Lieferantenangebote …",
+                                  "Verlauf der Lieferanten-Anfragen …", "Material aus Lager …")),
+        ("Prüfen und Vergleichen", ("Mit voriger Fassung vergleichen …", "Warum teurer? Positionen vergleichen …",
+                                    "Angebotsvarianten A–E …", "Preisleiter …", "Varianten vergleichen …",
+                                    "Als Referenzangebot festhalten")),
+        ("Positionen und Fertigung", ("Position als Vorlage speichern …", "Bauteilbibliothek …",
+                                      "Teilefamilie aus Position …", "Füllteile vorschlagen …",
+                                      "Arbeitsgänge vorschlagen …", "Schneidweg berechnen …", "Schweißnaht …",
+                                      "Fertigungsstatus …", "Reklamation erfassen …")),
+    )
+
+    def _ausgaben_gruppieren(self, menue):
+        oben = [a for a in menue.actions()]
+        nach_text = {a.text().replace("&", ""): a for a in oben if a.text()}
+        erstes = next((a for a in oben if a.text() and a is not self.check_aktion), None)
+        self.ausgaben_gruppen = {}
+        for titel, texte in self.AUSGABEN_GRUPPEN:
+            sub = QMenu(titel, menue)
+            sub.setToolTipsVisible(True)
+            for t in texte:
+                a = nach_text.pop(erp_t(t) if "PPEASE" in t else t, None)
+                if a is None:
+                    continue
+                menue.removeAction(a)
+                sub.addAction(a)
+            if sub.actions():
+                menue.insertMenu(erstes, sub)
+                self.ausgaben_gruppen[titel] = sub
+        for a in menue.actions():           # leere Trenner, die nach dem Umräumen übrig sind
+            if a.isSeparator():
+                menue.removeAction(a)
+        nach = next((a for a in menue.actions() if a.text() in ("Ordner öffnen", "Schweißnaht …")), None)
+        if nach is not None:
+            menue.insertSeparator(nach)
+
+        def leere_ausblenden():
+            for sub in self.ausgaben_gruppen.values():
+                sub.menuAction().setVisible(any(a.isVisible() for a in sub.actions()))
+        menue.aboutToShow.connect(leere_ausblenden)
+
+    def ausgaben_aktionen(self):
+        """Alle Einträge unter „Ausgaben“, auch die in den Gruppen (für Befehlssuche und Tests)."""
+        def flach(m):
+            for a in m.actions():
+                if a.menu() is not None and a.menu() in self.ausgaben_gruppen.values():
+                    yield from flach(a.menu())
+                else:
+                    yield a
+        return list(flach(self.weitere.menu()))
 
     def _vorige_fassung(self):
         from . import fassung_vergleich

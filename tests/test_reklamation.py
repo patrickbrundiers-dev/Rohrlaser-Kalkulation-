@@ -107,7 +107,7 @@ assert aw["fehlerart"][0]["name"] == "Transportschaden", aw["fehlerart"]
 ok("R3 Quote je Fehlerart, Kunde, Werkstoff")
 
 # R4 Oberfläche
-texte = [x.text() for x in s.weitere.menu().actions()]
+texte = [x.text() for x in s.ausgaben_aktionen()]
 assert "Reklamation erfassen …" in texte, texte
 from rohrlaser.reklamation_dialog import ReklamationDialog, ReklamationenDialog  # noqa: E402
 d = ReklamationDialog(s, db, a)

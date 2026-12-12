@@ -131,7 +131,7 @@ ok("E4 erster Scan -> In Fertigung, letzter Schritt vollständig -> Hinweis fert
 
 # E5 Oberfläche
 s = f.angebot_oeffnen(a)
-texte = [x.text() for x in s.weitere.menu().actions()]
+texte = [x.text() for x in s.ausgaben_aktionen()]
 assert "Etiketten mit QR-Code (PDF) …" in texte, texte
 from rohrlaser.etiketten_dialog import EtikettenDialog, ScanDialog  # noqa: E402
 d = EtikettenDialog(f, db, db.angebot(a), db.positionen(a))

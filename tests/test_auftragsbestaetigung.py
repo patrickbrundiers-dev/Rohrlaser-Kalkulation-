@@ -123,7 +123,7 @@ finally:
 ok("B4 Nummer wie Angebot oder eigener Nummernkreis, reserviert im gemeinsamen Ordner")
 
 # B5
-texte = [x.text() for x in s.weitere.menu().actions()]
+texte = [x.text() for x in s.ausgaben_aktionen()]
 assert "Auftragsbestätigung (PDF)" in texte, texte
 assert EINSTELLUNG["ab_nummer"].vorgabe == nummern.AB_WIE_ANGEBOT and EINSTELLUNG["ab_text"].vorgabe
 ok("B5 Menü Ausgaben und Einstellungen")
