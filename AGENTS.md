@@ -69,6 +69,12 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
   mindestens mit `protokoll.warnung(...)` festhalten. `tests/test_ausnahmen_zaehler.py` zählt beide Muster; sinkt die
   Zahl, die Grenze im selben PR senken (C-2026-008, C8-10).
 
+- Oberfläche (UI-Masterplan, Patrick 11.12.2026): Jedes Fenster (Dialogklasse, direkt erzeugter Dialog, Menü) steht
+  in `tests/ui_fensterregister.json` mit Paket und Stand; ein neues Fenster ohne Eintrag macht den Lauf rot
+  (`python werkzeuge/fenster_inventar.py --register-ergaenzen`). Feste Farben, eigene Stylesheets und
+  QMessageBox-Aufrufe dürfen nicht mehr werden (`tests/test_ui_obergrenzen.py`): Bausteine aus `bausteine.py`
+  und Werte aus `design.py` benutzen. Plan: [docs/entwicklung/UI_MASTERPLAN.md](docs/entwicklung/UI_MASTERPLAN.md).
+
 ## 4. Doku-Pflichten
 
 - Jede Programmänderung passt die Bedienungsanleitung an (`anleitung/erzeuge_anleitung.py`), sonst eine

@@ -4,6 +4,12 @@ from . import ertrag, satzgruppen
 from .stammdaten import zahl_als_text
 
 
+def _k(kennung, funktion):
+    """Berechnete Spalte mit fester Kennung (Spaltenansicht je Arbeitsplatz merkt sie darunter, C-2026-011)."""
+    funktion.kennung = kennung
+    return funktion
+
+
 def _position(z, schluessel):
     """Betrag je Teil × Stückzahl (leer, wenn der Betrag fehlt)."""
     w = z.get(schluessel)
@@ -39,7 +45,7 @@ KALK_SPALTEN = [("Pos.", "pos", 0, 50), ("Artikelnummer", "artikel", None, 130),
                 ("Verkaufspreis je Teil [€]", "preis_teil", 3, 85),
                 ("Verkaufspreis Position [€]", "preis_position", 2, 95), ("Herstellkosten Position [€]", "herstell_position", 2, 95),
                 ("Hinweis", "hinweis", None, 190),
-                ("Materialkosten Gruppe [€]", "material_gruppe", 2, 90), ("Längenanteil an Gruppe", lambda z: 100 * z["anteil"], 1, 75),
+                ("Materialkosten Gruppe [€]", "material_gruppe", 2, 90), ("Längenanteil an Gruppe", _k("anteil_gruppe", lambda z: 100 * z["anteil"]), 1, 75),
                 ("Wandstärke-Stufe [mm]", "wand_stufe", 1, 85), ("Schneidgas", "gas", None, 60),
                 ("Vorschub groß [mm/min]", "vorschub_gross", 0, 75),
                 ("Vorschub mittel [mm/min]", "vorschub_mittel", 0, 75), ("Vorschub klein [mm/min]", "vorschub_klein", 0, 75),
@@ -71,24 +77,24 @@ KALK_SPALTEN = [("Pos.", "pos", 0, 50), ("Artikelnummer", "artikel", None, 130),
                 ("Prüfzeit Anbauteile je Teil [s]", "zeit_pruefung", 1, 85),
                 ("Gewinde Festpreis je Teil [€]", "gewinde_preis", 3, 85),
                 ("Zusatzarbeiten (Menge je Teil)", "zusatz_text", None, 220),
-                ("Material Position [€]", "material_position", 2, 85), ("Laser schneiden Position [€]", lambda z: _position(z, "laser_schneiden_teil"), 2, 85),
-                ("Gewinde Position [€]", lambda z: _position(z, "gewinde_teil"), 2, 80),
-                ("Schneidgas Position [€]", lambda z: _position(z, "schneidgas_teil"), 2, 85),
+                ("Material Position [€]", "material_position", 2, 85), ("Laser schneiden Position [€]", _k("laser_schneiden_position", lambda z: _position(z, "laser_schneiden_teil")), 2, 85),
+                ("Gewinde Position [€]", _k("gewinde_position", lambda z: _position(z, "gewinde_teil")), 2, 80),
+                ("Schneidgas Position [€]", _k("schneidgas_position", lambda z: _position(z, "schneidgas_teil")), 2, 85),
                 ("Gasverbrauch [m³/h]", "gas_m3h", 1, 75), ("Gas je Teil [m³]", "gas_m3_teil", 4, 75),
-                ("Ausschuss Position [€]", lambda z: _position(z, "ausschuss_teil"), 2, 85),
-                ("Schrotterlös Position [€]", lambda z: _position(z, "schrott_teil"), 2, 85),
+                ("Ausschuss Position [€]", _k("ausschuss_position", lambda z: _position(z, "ausschuss_teil")), 2, 85),
+                ("Schrotterlös Position [€]", _k("schrott_position", lambda z: _position(z, "schrott_teil")), 2, 85),
                 ("Zusatzarbeiten Position [€]", "zusatz_position", 2, 85),
                 # Plan PROfirst G2 (12.11.2026): Ertrag nach Einkauf und nach Herstellkosten (ertrag.py)
-                ("Ertrag nach Einkauf Position [€]", lambda z: ertrag.position_brutto(z), 2, 95),
-                ("Ertrag nach Einkauf [%]", lambda z: ertrag.position_anteil(z, ertrag.position_brutto(z)), 1, 75),
-                ("Ertrag nach Herstellkosten Position [€]", lambda z: ertrag.position_netto(z), 2, 105),
-                ("Ertrag nach Herstellkosten [%]", lambda z: ertrag.position_anteil(z, ertrag.position_netto(z)), 1, 85)]
+                ("Ertrag nach Einkauf Position [€]", _k("ertrag_einkauf_position", lambda z: ertrag.position_brutto(z)), 2, 95),
+                ("Ertrag nach Einkauf [%]", _k("ertrag_einkauf_anteil", lambda z: ertrag.position_anteil(z, ertrag.position_brutto(z))), 1, 75),
+                ("Ertrag nach Herstellkosten Position [€]", _k("ertrag_herstell_position", lambda z: ertrag.position_netto(z)), 2, 105),
+                ("Ertrag nach Herstellkosten [%]", _k("ertrag_herstell_anteil", lambda z: ertrag.position_anteil(z, ertrag.position_netto(z))), 1, 85)]
 STANGEN_SPALTEN = [("Stange Nr.", "nr", 0, 55), ("Profil-ID", "profil", None, 110), ("Werkstoff-ID", "werkstoff", None, 100),
-                   ("Oberfläche", lambda z: z.get("oberflaeche") or "roh", None, 75),
+                   ("Oberfläche", _k("oberflaeche", lambda z: z.get("oberflaeche") or "roh"), None, 75),
                    ("Stangenlänge [mm]", "stange", 0, 90), ("Endbeschnitt [mm]", "end", 0, 90), ("Greiferrest [mm]", "greif", 0, 70),
                    ("Teile [Stk]", "teile", 0, 50), ("Summe Teilelängen [mm]", "summe", 1, 85),
                    ("Schnittverluste + Abstände [mm]", "verlust", 1, 90), ("Belegt bis [mm]", "belegt", 1, 75),
-                   ("Rest / Verschnitt inkl. Greiferrest [mm]", "rest", 1, 100), ("Ausnutzung [%]", lambda z: 100 * z["ausnutzung"], 1, 75),
+                   ("Rest / Verschnitt inkl. Greiferrest [mm]", "rest", 1, 100), ("Ausnutzung [%]", _k("ausnutzung_prozent", lambda z: 100 * z["ausnutzung"]), 1, 75),
                    ("Prüfung", "pruefung", None, 85), ("Trennungen [Stk]", "trennungen", 0, 85),
                    ("davon gemeinsamer Schnitt", "gemeinsam", 0, 95), ("Stangengewicht [kg]", "gewicht", 2, 100),
                    ("Materialkosten Stange [€]", "kosten", 2, 105), ("Belegung (Pos. × Länge)", "belegung", None, 400)]
@@ -97,16 +103,16 @@ TEIL_SPALTEN = [("Platz", "platz", 0, 45), ("Pos.", "pos", 0, 50), ("Artikelnumm
                 ("Lage", "lage", None, 70), ("Schweißnaht", "naht_text", None, 120),
                 ("Trennung zum Vorgänger", "trennung", None, 140),
                 ("Eingesparter Schneidweg [mm]", "eingespart_mm", 1, 90), ("Eingesparte Einstiche", "eingespart_e", 0, 80),
-                ("Eingespartes Material [mm]", lambda z: z.get("material_gespart") or None, 1, 90)]
+                ("Eingespartes Material [mm]", _k("material_gespart", lambda z: z.get("material_gespart") or None), 1, 90)]
 AUSW_SPALTEN = [("Profil-ID", "profil", None, 110), ("Werkstoff-ID", "werkstoff", None, 100),
-                ("Oberfläche", lambda z: z.get("oberflaeche") or "roh", None, 75), ("Stangenlänge [mm]", "stange", 0, 90),
+                ("Oberfläche", _k("oberflaeche", lambda z: z.get("oberflaeche") or "roh"), None, 75), ("Stangenlänge [mm]", "stange", 0, 90),
                 ("Teile [Stk]", "teile", 0, 55), ("Stangen optimiert", "stangen", 0, 70), ("Stangen manuell", "manuell", 0, 70),
-                ("Untergrenze Stangen", "untergrenze", 0, 75), ("Ersparnis Stangen", lambda z: z["manuell"] - z["stangen"], 0, 70),
+                ("Untergrenze Stangen", "untergrenze", 0, 75), ("Ersparnis Stangen", _k("ersparnis_stangen", lambda z: z["manuell"] - z["stangen"]), 0, 70),
                 ("Materialbedarf [m]", "bedarf", 2, 90), ("Teilelänge [m]", "laenge", 2, 75), ("Verschnitt [m]", "verschnitt", 2, 75),
-                ("Ausnutzung optimiert [%]", lambda z: 100 * z["ausnutzung"], 1, 80),
-                ("Ausnutzung manuell [%]", lambda z: 100 * z["ausnutzung_manuell"], 1, 80),
+                ("Ausnutzung optimiert [%]", _k("ausnutzung_prozent", lambda z: 100 * z["ausnutzung"]), 1, 80),
+                ("Ausnutzung manuell [%]", _k("ausnutzung_manuell_prozent", lambda z: 100 * z["ausnutzung_manuell"]), 1, 80),
                 ("Gemeinsame Schnitte", "gemeinsam", 0, 85), ("Stangen ohne Drehen", "ohne_drehung", 0, 75),
-                ("Gehrungen ineinander [mm]", "gehrung_mm", 1, 85), ("Über Untergrenze [Stangen]", lambda z: z["stangen"] - z["untergrenze"], 0, 80),
+                ("Gehrungen ineinander [mm]", "gehrung_mm", 1, 85), ("Über Untergrenze [Stangen]", _k("ueber_untergrenze", lambda z: z["stangen"] - z["untergrenze"]), 0, 80),
                 ("Bewertung", "bewertung", None, 230)]
 FEHLER_SPALTEN = [("Pos.", "pos", 0, 50), ("Artikelnummer", "artikel", None, 150), ("Anzahl", "anzahl", 0, 60),
                   ("Grund", "grund", None, 300)]

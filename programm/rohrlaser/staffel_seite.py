@@ -324,7 +324,7 @@ class StufeDialog(QDialog):
     Stufe mit dem Stand, darunter die Reiter des Angebots – Positionen (Mengen je Satz bzw. Position, Häkchen = in
     dieser Stufe, neue Stufe: alle angehakt, dazu der Preis der Stufe), Kalkulation (Kalkulation, Zeiten &
     Arbeitskosten), Schnittplan (Stangen), Einstellungen (wie im Angebotskopf, leer = Wert des Angebots grau;
-    Erweitert, Materialpreise, Wirksame Werte) und Übersicht – unten die Summenzeile. „Übernehmen und rechnen“
+    Erweitert, Materialpreise, Wirksame Werte) und Übersicht – unten die Summenzeile. „Speichern und rechnen“
     speichert und rechnet die Stufe sofort neu, ohne das Fenster zu schließen. Die ganze Stufe wird als ein
     Auftrag gerechnet."""
 
@@ -468,6 +468,10 @@ class StufeDialog(QDialog):
             zeile.addWidget(b)
         pos_lay.addLayout(zeile)
         pos_lay.addWidget(self.mengen, 1)
+        self.mengen_fehler = QLabel()       # U-09: Fehler der Mengen sofort, nicht erst beim Speichern
+        self.mengen_fehler.setWordWrap(True)
+        self.mengen_fehler.setObjectName("mengen_fehler")
+        pos_lay.addWidget(self.mengen_fehler)
         self.ergebnis = e = StufeErgebnis(seite, stufe)
         self.uebersicht = UebersichtTabelle()
         ue_seite = QWidget()
@@ -479,6 +483,11 @@ class StufeDialog(QDialog):
         from .staffel_angebotsdaten import AngebotsdatenSeite
         self.daten_seite = AngebotsdatenSeite(a.k, a.kopf, self.stufe)
         self.daten_seite.fracht_knopf.clicked.connect(self.fracht_berechnen)
+        # U-07 (C-2026-010): alle Kalkulationswerte an einem Ort – die Gruppe Kalkulation der Angebotsdaten (Maschine,
+        # Stangenlänge, Aufschläge …) steht im Reiter Einstellungen; gespeichert wird sie weiter mit den Angebotsdaten
+        kalk_box = self.daten_seite.boxen["Kalkulation"]
+        kalk_box.setTitle("Kalkulation wie im Angebotskopf (Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen)")
+        lay.insertWidget(lay.count() - 1, kalk_box)         # vor dem Abstand am Ende
         self.reiter.addTab(self.daten_seite, "Angebotsdaten")
         self.reiter.addTab(pos_seite, "Positionen")
         self.gruppen = {}
@@ -502,10 +511,17 @@ class StufeDialog(QDialog):
         self.summenzeile.setObjectName("summenzeile")
         self.summenzeile.setWordWrap(True)
         self.summenzeile.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        # U-08 (C-2026-010): drei Knöpfe mit eindeutigem Text statt OK/Übernehmen
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        self.rechnen_knopf = knoepfe.addButton("Übernehmen und rechnen", QDialogButtonBox.ApplyRole)
+        knoepfe.button(QDialogButtonBox.Ok).setText("Speichern und schließen")
+        knoepfe.button(QDialogButtonBox.Ok).setToolTip(
+            "Eingaben speichern und das Fenster schließen; veraltete Stufen rechnet das Programm danach selbst neu")
+        knoepfe.button(QDialogButtonBox.Cancel).setText("Abbrechen")
+        knoepfe.button(QDialogButtonBox.Cancel).setToolTip("Fenster schließen, nichts speichern")
+        self.rechnen_knopf = knoepfe.addButton("Speichern und rechnen", QDialogButtonBox.ApplyRole)
         self.rechnen_knopf.setToolTip("Eingaben speichern und die Stufe sofort neu rechnen – das Fenster bleibt offen, "
                                       "Kalkulation, Schnittplan und Übersicht zeigen danach den neuen Stand")
+        self.knoepfe = knoepfe
         self.rechnen_knopf.clicked.connect(self.uebernehmen)
         knoepfe.accepted.connect(self.accept)
         knoepfe.rejected.connect(self.reject)
@@ -524,12 +540,13 @@ class StufeDialog(QDialog):
             sperre.setWordWrap(True)
             sperre.setObjectName("stufe_gesperrt")
             aussen.addWidget(sperre)
-            for w in (self.daten_seite, einst_seite, preis_seite, pos_seite, self.rechnen_knopf):
+            for w in (self.daten_seite, einst_seite, preis_seite, pos_seite, self.rechnen_knopf, kalk_box):
                 w.setEnabled(False)
         aussen.addWidget(self.kopf)
         aussen.addWidget(self.reiter, 1)
         aussen.addLayout(unten)
         self.anzeigen()
+        self.mengen_pruefen()
         self.resize(1200, 800)
 
     def reiter_titel(self):
@@ -845,7 +862,7 @@ class StufeDialog(QDialog):
             self.mengen.item(r, 0).setCheckState(Qt.Checked if an else Qt.Unchecked)
 
     def _menge_geaendert(self, it):
-        """Eine Menge eintragen hakt die Zeile an; abgehakte Zeilen grau."""
+        """Eine Menge eintragen hakt die Zeile an; abgehakte Zeilen grau; Fehler sofort an der Zelle (U-09)."""
         r = it.row()
         if it.column() == 2 and it.text().strip() and not self.drin(r):
             self.mengen.item(r, 0).setCheckState(Qt.Checked)
@@ -854,6 +871,54 @@ class StufeDialog(QDialog):
             for c in (2, 3, 4, 5, 6):
                 self.mengen.item(r, c).setData(Qt.ItemDataRole.ForegroundRole, None if self.drin(r) else QBrush(GRAU))
             self.mengen.blockSignals(False)
+        if it.column() in (0, 2, 3, 5, 6):
+            self.mengen_pruefen()
+
+    def zeile_fehler(self, r):
+        """(Spalte, Text) des ersten Fehlers der Mengenzeile r, sonst None. Dieselben Regeln wie beim Speichern
+        (werte) und in der Prüfspalte der Stufen (staffeln.fehler: Menge doppelt, Bereiche überschneiden sich mit
+        einer anderen Stufe) – nur früher sichtbar; gespeichert wird wie bisher."""
+        if not self.drin(r):
+            return None
+        schl, text, _ = self.auswahl[r]
+        ab_f, bis_f = staffeln.STUFE_FELD["menge"], staffeln.STUFE_FELD["bis"]
+        try:
+            ab = wert_aus_text(ab_f, self.mengen.item(r, 2).text())
+        except ValueError as e:
+            return 2, f"{text}: {e}"
+        try:
+            bis = wert_aus_text(bis_f, self.mengen.item(r, 3).text())
+        except ValueError as e:
+            return 3, f"{text}: {e}"
+        if ab is None:
+            return 2, f"{text}: Menge ab eintragen oder das Häkchen entfernen."
+        if bis is not None and bis < ab:
+            return 3, f"{text}: Menge bis kleiner als Menge ab."
+        if self.mengen.item(r, 5).text().strip() and not self.mengen.item(r, 6).text().strip():
+            return 6, f"{text}: Bitte einen Grund für den Preis von Hand eintragen."
+        sid = self.stufe.get("id")
+        andere = [z for z in self.s.s.stufen if z.get("stufe_id") != sid]
+        ich = dict(schluessel=schl, menge=ab, bis=bis, stufe_id=sid)
+        for feld, t in staffeln.fehler(ich, self.s.s.positionen, andere + [ich]):
+            if feld in ("menge", "bis"):
+                return (2 if feld == "menge" else 3), f"{text}: {t}"
+        return None
+
+    def mengen_pruefen(self):
+        """Alle Mengenzeilen prüfen, fehlerhafte Zellen rot mit Tooltip, erster Fehler unter der Tabelle."""
+        erste = None
+        self.mengen.blockSignals(True)
+        for r in range(self.mengen.rowCount()):
+            f = self.zeile_fehler(r)
+            for c in (2, 3, 6):
+                it = self.mengen.item(r, c)
+                rot = f is not None and f[0] == c
+                it.setBackground(QBrush(FARBE_STATUS["FEHLER"]) if rot else QBrush())
+                it.setToolTip(f[1] if rot else "")
+            erste = erste or (f[1] if f else None)
+        self.mengen.blockSignals(False)
+        self.mengen_fehler.setText(f"<b style='color:{stil.ROT}'>{erste}</b>" if erste else "")
+        return erste
 
     def werte(self):
         """Eingaben prüfen. Ergebnis: (Einstellungen, {Abmessung: €/m}, [(Schlüssel, Menge ab, Menge bis)]);
@@ -1064,11 +1129,11 @@ class StufeErgebnis:
         kl.addLayout(zeile)
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
-        self.kompakt_ansicht = _tabelle(self.kompakt)
+        self.kompakt_ansicht = _tabelle(self.kompakt, name="staffel_kalk_kompakt")
         _breiten(self.kompakt_ansicht, KOMPAKT_SPALTEN)
         self.alle = Liste(KALK_SPALTEN, max_stellen=3)
         self.alle.ohne_nummer = True
-        self.alle_ansicht = _tabelle(self.alle)
+        self.alle_ansicht = _tabelle(self.alle, name="staffel_kalkulation")
         _breiten(self.alle_ansicht, KALK_SPALTEN)
         kl.addWidget(self.kompakt_ansicht, 1)
         kl.addWidget(self.alle_ansicht, 1)
@@ -1122,7 +1187,7 @@ class StufeErgebnis:
                            None)
 
     def neu_laden(self, stufe):
-        """Nach „Übernehmen und rechnen“: Mengenlauf der Stufe neu holen und alle Seiten neu füllen."""
+        """Nach „Speichern und rechnen“: Mengenlauf der Stufe neu holen und alle Seiten neu füllen."""
         self.stufe = stufe
         self._daten_holen()
         stand = self._stand()
@@ -2892,6 +2957,8 @@ class StaffelSeite(QWidget):
         None = abgebrochen."""
         if not staffeln.gueltige(self.s.stufen):
             return []
+        if self.automatisch():
+            self.hintergrund_abwarten()
         if self.automatisch() and self.anzahl_veraltet():
             return self.rechnen(alle=False)
         self.stand()
@@ -2899,6 +2966,7 @@ class StaffelSeite(QWidget):
 
     # -------------------------------------------------------------- automatisch neu rechnen
     PAUSE_MS = 1500         # so lange nach der letzten Änderung warten: Tippen und Klicken bündeln
+    WARTEN_S = 300          # vor dem PDF höchstens so lange auf einen laufenden Hintergrundlauf warten
 
     def automatisch(self):
         """Dürfen die Stufen dieses Angebots selbst neu gerechnet werden? Nicht im Lesemodus, nicht bei Angeboten
@@ -2978,6 +3046,23 @@ class StaffelSeite(QWidget):
             self.stand()
         else:
             fuellen("st_seite", self.setzen)
+
+    def hintergrund_abwarten(self, sekunden=None):
+        """Vor dem PDF (aktuell): rechnet der Hintergrund gerade, auf ihn warten statt dieselben Stufen im Vordergrund
+        ein zweites Mal parallel zu rechnen (C-2026-010 F, Messung Berechnungslandkarte: kalkulation 5×, optimieren
+        4× doppelt). Er übernimmt sein Ergebnis selbst; passt es nicht mehr, rechnet aktuell danach wie bisher. Ein
+        nur geplanter Lauf (Pause nach der letzten Änderung) wird nicht gestartet – aktuell rechnet gleich selbst.
+        True = kein Lauf mehr offen."""
+        self._timer.stop()
+        if not self._laeuft:
+            return True
+        self.s.f.meldung("Staffelpreise werden gerade im Hintergrund gerechnet – kurz warten …")
+        ende = datetime.datetime.now() + datetime.timedelta(seconds=self.WARTEN_S if sekunden is None else sekunden)
+        while self._laeuft and datetime.datetime.now() < ende:
+            QApplication.processEvents()
+            threading.Event().wait(0.02)
+        self._timer.stop()          # neu geplant (Eingaben inzwischen geändert): aktuell rechnet selbst
+        return not self._laeuft
 
     def warten(self, sekunden=120):
         """Auf den Hintergrundlauf warten (Tests). True = fertig."""
