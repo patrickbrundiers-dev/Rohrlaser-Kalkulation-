@@ -264,8 +264,8 @@ OHNE_RAND = dict(leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
 
 
 INTERN_BAND = "INTERN · NICHT AN KUNDEN"
-INTERN_FLAECHE = colors.HexColor("#F6E3B4")      # Bernstein wie die Angebotsakte (intern)
-INTERN_TEXT = colors.HexColor("#7A4B00")
+INTERN_FLAECHE = colors.HexColor(design.GELB_FLAECHE)     # Hinweisfarbe wie die interne Angebotsakte
+INTERN_TEXT = colors.HexColor(design.GELB_TEXT)
 
 
 def _dokument(pfad, titel, fuss, quer=False, auch_quer=False, spalten=(), folge="", autor=None, betreff="",
@@ -1772,7 +1772,7 @@ def _hinweise_tabelle(liste, breite):
     rest = [x for x in liste if x[0] == "HINWEIS"]
     out = []
     if wichtig:
-        farbe = {"FEHLER": ROT, "WARNUNG": colors.HexColor("#B54708")}
+        farbe = {"FEHLER": ROT, "WARNUNG": colors.HexColor(design.ORANGE)}
         daten = [_kopfzeile(["Stufe", "Pos.", "Hinweis", "Nächster Schritt"])]
         for art, pos, text, schritt in wichtig:
             daten.append([_p(art.capitalize(), ParagraphStyle("hs" + art, parent=S_FETT, fontSize=8,
