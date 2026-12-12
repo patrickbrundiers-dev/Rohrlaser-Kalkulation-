@@ -1255,7 +1255,7 @@ def kapitel_angebote(i):
         ["Kalkulation", "Stand der Kalkulation (nicht der Vorgang): <i>Nicht optimiert</i> gelb · <i>Optimiert</i> "
                         "grün · <i>Veraltet</i> rot (neu optimieren) · <i>Nachkalkuliert</i> blau. Bis 0.9.568 hieß die "
                         "Spalte <i>Status</i>; ob ein Angebot verschickt ist, steht in der Spalte <i>Vorgang</i>"],
-        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.706 nicht mehr durch das Angebots-PDF, "
+        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.707 nicht mehr durch das Angebots-PDF, "
                     "sondern durch die bestätigte E-Mail, <i>Fertigstellen</i> oder <i>Als verschickt markieren</i>) · "
                     "<i>Beauftragt</i> grün "
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
@@ -1298,7 +1298,7 @@ def kapitel_angebote(i):
            "zeigt nur Angebote eines Vorgangs, z. B. <i>Offen (Entwurf, Verschickt)</i>, <i>Verschickt und "
            "abgelaufen</i> oder <i>Wiedervorlage fällig</i> zum Nachfassen ([[nachfassen]]), <i>Nachkalkulation offen</i> zeigt beauftragte Angebote ohne Ist-Werte "
            "([[nachkalkulation]]). Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
-           "<b>Seit 0.9.706 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
+           "<b>Seit 0.9.707 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
            "Versandverlauf merkt „Angebots-PDF erstellt“. Eine Hinweisleiste bietet <b>Als verschickt markieren</b> "
            "(Post, ERP, eigene Mail; auch im Menü bzw. in der Befehlssuche); verschickt ist das Angebot außerdem "
            "nach der bestätigten Angebots-E-Mail und nach <i>Fertigstellen</i>. Ältere Angaben bleiben unverändert. "
@@ -2981,8 +2981,8 @@ def kapitel_angebot(i):
         ["Programmierzeit [min]", "grau = Grundzeit je Position + Zeit je Innenkontur × Innenkonturen; anpassen "
                                   "(fett) ersetzt sie für diese Position, leeren = wieder berechnet ([[stundensaetze]])"],
         ["Stangenlänge abweichend", "nur wenn diese Position aus einer anderen Stangenlänge geschnitten wird"],
-        ["Maschine abweichend", "nur wenn diese Position auf einer anderen Maschine als im Angebotskopf läuft "
-                                "([[maschine_position]])"],
+        ["Maschine", "grau = Maschine des Angebotskopfs (Feld leer); fett = diese Position läuft auf einer anderen "
+                     "Maschine ([[maschine_position]])"],
         ["Satz, Stück je Satz", "Zusammengehörige Teile (z. B. ein Gestell) für Staffelpreise je Satz ([[staffeln]]); "
                                 "die Positionen eines Satzes stehen zusammen und farbig unter einem Kopfband mit dem "
                                 "Namen ([[saetze_abheben]]). Die Spalte <i>Satz</i> ist deshalb ausgeblendet; zum "
@@ -3001,7 +3001,7 @@ def kapitel_angebot(i):
                                                "geändert wurde: eingetragener Schneidweg minus Anfangsschnitt + "
                                                "Endschnitt + Innenkonturen aus STEP (gelb)"]],
         [75, 190])
-    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine abweichend, Satz, Stück je Satz, Gewinde geprüft, "
+    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine, Satz, Stück je Satz, Gewinde geprüft, "
            "Zusatzarbeiten und "
            "Zukaufteile erscheinen von selbst, sobald eine Position dort einen "
            "Wert hat. Mit <b>Weitere Spalten</b> (in der Zeile über der Tabelle) lässt sich jede dieser Spalten fest ein- "
@@ -11651,12 +11651,12 @@ def kapitel_ausgabe(i, seiten, ablage):
            "10 Tagen mit 2 % Skonto oder innerhalb 30 Tagen netto.“), ggf. „Mindestauftragswert 200,00 € netto.“ "
            "([[mindestpreis]]) und Bedingungen, jede Angabe in einer eigenen Zeile. Stückpreise sind kaufmännisch "
            "auf den Cent gerundet (2,675 € → 2,68 €); der Gesamtpreis jeder Zeile ist Stückpreis × Menge, die Summe "
-           "genau die Summe der Zeilen. Seit 0.9.706: nur die Summe bleibt mit Überschrift und erster Zeile der "
+           "genau die Summe der Zeilen. Seit 0.9.707: nur die Summe bleibt mit Überschrift und erster Zeile der "
            "Konditionen zusammen (keine halb leere erste Seite mehr), Folgeseiten tragen oben <i>Angebot … · "
            "Fortsetzung</i>, bei manueller Fracht in den Stückpreisen steht „Die Frachtkosten sind in den Preisen "
            "enthalten.“; im englischen Angebot bleiben Bezeichnungen des Kunden unübersetzt, eingestellte Sätze "
            "werden ganz oder gar nicht übersetzt.",
-           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.706): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
+           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.707): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
            "und Kundenteil der Angebotsakte werden nach dem Schreiben gelesen. Stehen dort interne Begriffe "
            "(deutsch oder englisch, z. B. Selbstkosten, Stundensatz, Marge, Lieferant, cost price, supplier) oder "
            "Beträge, die genau den Selbst-, Herstell- oder Einkaufskosten der Kalkulation entsprechen, zeigt das "
@@ -11675,7 +11675,7 @@ def kapitel_ausgabe(i, seiten, ablage):
            "Kostenarten mit Anteil am Verkaufspreis (Gewinn mit der greifenden Gewinnstufe, Schneidgas in m³, Fracht "
            "mit Art und Umlage) und daneben die <b>Kennzahlen</b> (Zeitbasis, Materialgewicht, "
            "Preis je kg, Ertrag je Maschinenstunde, Positionen/Stangen/Teile, Abruf) ohne Wiederholungen. Danach – nur "
-           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.706 mit dem Stand des Angebots "
+           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.707 mit dem Stand des Angebots "
            "festgeschrieben; bei älteren Angeboten ausdrücklich als „heutige Maschinendaten – Vergleich, nicht "
            "Grundlage dieses Angebots“) und der Abschnitt Abruf-/Rahmenangebot. Auf einer neuen Seite folgt der "
            "<b>Anhang: Einzelnachweise</b> mit dem Materialeinsatz je Abmessung mit "
@@ -11732,9 +11732,9 @@ def kapitel_ausgabe(i, seiten, ablage):
             "je Position das 3D-Bild aus der 3D-Ansicht ([[step_3d_ansicht]]), Profil, Länge, Werkstoff, Oberfläche "
             "und Bearbeitungen (die 3D-Bilder zeichnet das Programm seit 0.9.652 nur einmal je geöffnetem Angebot und "
             "neu, sobald sich das Teil ändert; das Fenster öffnet ab dem zweiten Mal deutlich schneller). Beide Seiten enthalten keine internen Werte; ein Schutztest prüft jedes Kunden-PDF "
-            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.706 dieselbe "
+            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.707 dieselbe "
             "Prüfung wie beim Angebots-PDF, deutsch und englisch, mit Betragsabgleich; von Hand nur mit Begründung "
-            "speicherbar, [[ausgabe]]). Seit 0.9.706 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
+            "speicherbar, [[ausgabe]]). Seit 0.9.707 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
             "Position fett, Versand mit derselben Aussage wie die Konditionen, AGB-Hinweis nicht doppelt, Längen "
             "gerundet wie im Angebotstext; die Technikseite zeigt nur Positionen, die der Kunde im Angebot sieht "
             "(keine Einzelteile einer Schweißbaugruppe, kein „Zukaufteil“, ohne 3D-Daten keine Platzhalterfläche), "
@@ -12186,9 +12186,22 @@ def kapitel_ausgabe(i, seiten, ablage):
             "vergleichen …</b> rechnet weiter, wenn man ihn drückt.")
     i.abschnitt("Maschine je Position", marke="maschine_position")
     i.text("Läuft eine Position auf einer anderen Maschine als der Rest (z. B. ein großes Profil, das nicht in die "
-           "Standardmaschine passt), die Spalte <b>Maschine abweichend</b> einblenden (<b>Weitere Spalten</b>) und "
-           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs. Das Angebot bleibt ein Angebot.",
+           "Standardmaschine passt), die Spalte <b>Maschine</b> einblenden (<b>Weitere Spalten</b>) und "
+           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs; die Zelle zeigt sie dann grau, eine "
+           "abweichende Maschine steht fett. Gewählt wird nur aus den Maschinen der Stammdaten. Das Angebot bleibt "
+           "ein Angebot. Nicht verwechseln mit <b>Maschinen vergleichen …</b>: das rechnet das ganze Angebot auf "
+           "anderen Maschinen und stellt den Angebotskopf um.",
            kurz=True)
+    i.liste("Positionsliste und Angebots-Check: Status, Schneidzeit je Teil und Nutzlänge jeder Position kommen von "
+            "ihrer Maschine (Grenzen wie Hüllkreis, Metergewicht, Stangengewicht und Stangenlänge, Schneiddaten, "
+            "Greiferrest). Ein großes Rohr auf der T11 in einem Angebot mit der LT7 im Kopf ist also kein FEHLER "
+            "mehr, nur weil die LT7 es nicht kann. Eine Maschine, die es in den Stammdaten nicht gibt, ist ein "
+            "FEHLER mit ihrem Namen (Doppelklick auf den Status öffnet die Spalte Maschine); nie rechnet das "
+            "Programm dann still mit der Kopf-Maschine.",
+            "Konturklassen (klein/mittel/groß) teilt das Programm mit den Grenzen der Maschine der Position ein.",
+            "Kalkulation: mit mehreren Maschinen zeigt die Spalte <b>Maschine</b> je Zeile die Maschine, darüber "
+            "steht z. B. „Maschinen: T03: 2 Positionen · 1,40 h Laser · LT7: 1 Position · 0,80 h Laser“; die "
+            "Kalkulation als PDF nennt im Kopf „T03 · LT7: Pos. 20“.")
     i.liste("Schnittplan: Teile einer anderen Maschine kommen nie mit Teilen der Kopf-Maschine auf eine Stange; "
             "Endbeschnitt, Greiferrest, Schnittverlust und Grenzen sind die dieser Maschine.",
             "Kalkulation: Schneiddaten, Stundensätze, Schneidgas und Stangenwechsel der gewählten Maschine (aktuelle "

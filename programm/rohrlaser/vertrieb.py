@@ -70,7 +70,7 @@ def arbeitsstunden(von, bis, land=None):
 def erster_versand(versand):
     """Zeitpunkt des ersten Versands mit Uhrzeit (Angebots-PDF, „als verschickt markiert“, E-Mail) oder None. Eine
     E-Mail zählt nur mit bestätigtem Versand (Sendezeit aus Outlook bzw. Zeit der Bestätigung, 02.12.2026). Das
-    Angebots-PDF (seit 0.9.706 art „pdf“, kein Versand mehr) zählt hier weiter: die Reaktionszeit misst, wann das
+    Angebots-PDF (seit 0.9.707 art „pdf“, kein Versand mehr) zählt hier weiter: die Reaktionszeit misst, wann das
     Angebot fertig war, wie bisher."""
     from . import angebot_mail
     zeiten = []
