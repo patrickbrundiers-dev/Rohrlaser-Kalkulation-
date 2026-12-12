@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.711", "<b>Rahmengenerator einfach bedienen, eigene Vorlagen, löst Rahmen-Assistent und Rohrzug ab</b> "
+    ["0.9.708", "<b>Rahmengenerator einfach bedienen, eigene Vorlagen, löst Rahmen-Assistent und Rohrzug ab</b> "
                 "(Rahmengenerator 2.0): Ohne Koordinaten bauen: <i>Rohr anhängen …</i> setzt das nächste Rohr an die "
                 "gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, auch schräg) und Länge "
                 "(außen, Mitte zu Mitte oder ab Rohrkante); Rechtsklick → <i>Punkt auf dem Rohr setzen (Abstand) …</i>; "
