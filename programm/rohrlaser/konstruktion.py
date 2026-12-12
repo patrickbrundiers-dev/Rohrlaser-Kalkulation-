@@ -9,7 +9,7 @@ Datenmodell (JSON, gespeichert später in angebote.satz_daten[Satz]["konstruktio
   hoch (Achse nach oben: y im Editor wie die 3D-Ansicht, z bei den Adaptern; fehlt = z),
   parameter {Name: Zahl oder Rechnung}, knoten [{id, x, y, z}] (Zahl oder Rechnung mit Parametern, rechenformel),
   elemente [{id, von, bis, name, gruppe, profil_id, werkstoff_id, drehung, oben, ueberstand_von, ueberstand_bis,
-  konturen, bohrungen}], verbindungen [{knoten, art, …}], stecken, knick.
+  konturen, bohrungen}], verbindungen [{knoten, art, …}], stecken, knick, hochkant (alle Profile um 90° gedreht).
   bohrungen (Phase 5) [{d, x, ab: "von"/"bis", anzahl, abstand, richtung: [x, y, z] Welt, durch}]: x ab dem
   Rohrende (mit Überstand) an der Seite ab, Bohrachse in Weltrichtung; der Kern macht daraus Konturen des
   Schneidweg-Rechners (Seite aus der Einbaulage), damit bleibt eine Bohrung beim Spiegeln richtig (spiegeln()).
@@ -115,7 +115,10 @@ class _El:
         oben = e.get("oben")
         if oben is None and normal is not None and abs(kg.skalar(self.z, normal)) < 1e-6:
             oben = kg.kreuz(self.z, normal)  # ebene Konstruktion: Breite B quer zur Ebene wie rahmen (nicht hochkant)
-        self.x, self.y = kg.achsen(self.z, oben, float(e.get("drehung") or 0.0), k.get("hoch") or "z")
+        dreh = float(e.get("drehung") or 0.0)
+        if k.get("hochkant") and not self.qs.r:
+            dreh += 90.0                # Schalter „Hochkant“: alle Profile um 90° gedreht (wie Rahmen-Assistent)
+        self.x, self.y = kg.achsen(self.z, oben, dreh, k.get("hoch") or "z")
         self.frei = self.qs.r and not e.get("oben") and not e.get("drehung")    # Rundrohr: Lage um die Achse frei
         self.enden = {"a": {}, "b": {}}
         self.zug = {"a": 0.0, "b": 0.0}         # Verlängerung über den Knoten hinaus (negativ = kürzer)
