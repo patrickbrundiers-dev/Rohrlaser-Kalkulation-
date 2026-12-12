@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.703", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+    ["0.9.704", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
                 "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
                 "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
                 "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
@@ -32,6 +32,17 @@ NEUERUNGEN = [
                 "leere Spalte, die du dort einblendest, bleibt sichtbar. PDF, "
                 "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
      "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
+    ["0.9.703", "<b>Rahmen- und Gestellgenerator (3D)</b> (Rahmengenerator 2.0, Phasen 2-5): Neue Position → "
+                "<i>Rahmen- und Gestellgenerator (3D)</i> baut Rahmen und Gestelle ohne CAD aus Knoten und Rohren, in "
+                "jeder Ebene und unter jedem Winkel: Vorlagen (Rechteck, Trapez, Untergestell, A-Gestell, Portal, "
+                "räumliches Gestell, Kastengestell, Triangel, Beispiel PX5 mit Überständen, Rohrstutzen und Bohrungen), "
+                "Tabelle oder direkt in 3D ziehen. Gehrung, T-, Kreuz- und Sattelstoß werden gerechnet und an den "
+                "echten 3D-Rohren geprüft (Ampel rot/gelb/grün, Fugenprüfung), gespiegelte Ausführung als zweiter Satz, "
+                "Stöße stecken. Mit OK werden die Rohre ein Satz mit 3D; Rechtsklick „Konstruktion bearbeiten …“ öffnet "
+                "ihn wieder, auch Sätze aus Rahmen-Assistent, Rohrzug und Bauteil aus Text [[rahmengenerator_3d]]. "
+                "Außerdem: <b>Maschinenvergleich automatisch</b> ist jetzt standardmäßig aus (wer ihn eingeschaltet "
+                "gespeichert hat, behält ihn); Übernahme vieler Rohre ins Angebot lädt nur noch einmal.",
+     "Rahmen- und Gestellgenerator (3D); Maschinenvergleich standardmäßig aus"],
     ["0.9.702", "<b>Staffeln: kein doppeltes Rechnen, Abschlussprüfung</b> (Staffelberechnung 2.0, Paket F): Wenn die Staffeln schon im Hintergrund gerechnet werden und gleichzeitig ein aktueller Stand gebraucht wird (z. B. für das Angebots-PDF), wartet das Programm jetzt auf diesen Lauf, statt dieselben Stufen ein zweites Mal zu rechnen. Ein Dauerlauf mit 500 Änderungen hat bestätigt, dass die Ergebnisse gleich bleiben. Gesamt (Pakete B-F): Anzeige bei 100 Stufen 1,3 s → 0,1 s, Rechnen 5,1 s → 3,9 s, Preise bitgleich.",
      "Staffeln: kein doppeltes Rechnen, schneller bei vielen Stufen"],
     ["0.9.701", "<b>Staffeln: zusätzliche Prüfungen der Preisschicht</b> (Staffelberechnung 2.0, Paket E): Neue automatische Prüfungen für Nebenkosten, Mindestpreis, Mindestmarge, gestaffelten Gewinn und Centrundung in den Staffeln. Am Programm und an den Preisen ändert sich nichts.",
