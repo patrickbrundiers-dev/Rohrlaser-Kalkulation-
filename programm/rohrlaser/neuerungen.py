@@ -21,25 +21,35 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.710", "<b>Nesting: Wenden auch bei vielen kurzen Teilen, mehr Kennzahlen im Vergleich</b> (Algorithmus "
+    ["0.9.711", "<b>Nesting: Wenden auch bei vielen kurzen Teilen, mehr Kennzahlen im Vergleich</b> (Algorithmus "
                 "2.0, Paket 4): Lagen über 40 Teile auf einer Stange, prüfte das Wenden nur vier Grundvarianten. "
                 "Teile mit komplexem Ende (Sattel, 3D, Ausklinkung) blieben so oft mit diesem Ende hinten liegen, "
                 "obwohl Wenden es zum Anschnitt gemacht hätte. Jetzt bekommen diese Teile auch dort den "
                 "Einzelvergleich auf ihrer Stange; die Zahl der Stangen ändert sich dadurch nicht. Der Nesting-Arbeitsplatz zeigt "
                 "je Strategie <i>Gewendet</i> und <i>Komplexes Ende hinten</i> [[nesting_wenden]]",
      "Nesting: Wenden auch bei über 40 Teilen je Stange, neue Spalten Gewendet und Komplexes Ende hinten"],
-    ["0.9.709", "<b>STEP-Import: gleiche Prüfung auf jedem PC</b> (Algorithmus 2.0, Paket 6): Die Kurvenprüfung "
+    ["0.9.710", "<b>STEP-Import: gleiche Prüfung auf jedem PC</b> (Algorithmus 2.0, Paket 6): Die Kurvenprüfung "
                 "(3D-Kante gegen Flächenkurve) brach nach 2 Sekunden ab, die Erreichbarkeit der Nähte nach 20 bzw. "
                 "60 Sekunden. Auf einem langsamen oder ausgelasteten PC konnte dieselbe STEP so weniger geprüft "
                 "werden. Jetzt zählen die Grenzen Rechenschritte statt Sekunden; alle Prüfdateien laufen wie "
                 "bisher vollständig, die Ergebnisse sind unverändert [[baugruppe_erreichbar]]",
      "STEP-Import: Prüfgrenzen in Rechenschritten statt Sekunden"],
-    ["0.9.708", "<b>Fertigungsprüfung: Abstand zum schrägen Ende genau</b> (Algorithmus 2.0, Paket 2): „Kontur zu "
+    ["0.9.709", "<b>Fertigungsprüfung: Abstand zum schrägen Ende genau</b> (Algorithmus 2.0, Paket 2): „Kontur zu "
                 "nah am Rand“ maß bei Gehrung, Sattel, Gegenrohr und Endkontur den Abstand zur Spitze des Endes. Eine "
                 "Bohrung auf der kurzen Seite einer 45°-Gehrung, die 2 mm neben dem Schnitt liegt oder sogar im "
                 "Abfall, blieb so unbemerkt. Jetzt zählt die echte Schnittlinie an der Stelle der Kontur; gerade "
                 "Enden wie bisher [[pruefregeln]]",
      "Fertigungsprüfung: Abstand zum schrägen Ende an der echten Schnittlinie"],
+    ["0.9.708", "<b>Rahmengenerator einfach bedienen, eigene Vorlagen, löst Rahmen-Assistent und Rohrzug ab</b> "
+                "(Rahmengenerator 2.0): Ohne Koordinaten bauen: <i>Rohr anhängen …</i> setzt das nächste Rohr an die "
+                "gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, auch schräg) und Länge "
+                "(außen, Mitte zu Mitte oder ab Rohrkante); Rechtsklick → <i>Punkt auf dem Rohr setzen (Abstand) …</i>; "
+                "die blaue Zeile <b>Nächster Schritt</b> sagt, was zu tun ist. Vorlagen erscheinen als Bilder mit "
+                "Maßen, jedes Maß hat eine Bedeutung. <i>Als Vorlage speichern …</i> legt eigene Vorlagen an (auf allen "
+                "PCs). Neu: Vorlage <b>Quader</b> (gleiche Rohre wie beim Rahmen-Assistenten), Schalter <b>Hochkant</b> "
+                "und <b>Knickrahmen</b>. Rahmen-Assistent und Rohrzug aus Punkten stehen deshalb nicht mehr unter Neue "
+                "Position; ihre Sätze bleiben über „Konstruktion bearbeiten …“ änderbar [[rahmengenerator_3d]].",
+     "Rahmengenerator: Rohr anhängen, eigene Vorlagen, Quader/Hochkant/Knickrahmen; ersetzt Rahmen-Assistent"],
     ["0.9.707", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
                 "und Ausschnitte in U-, L-, T-Profilen, Trägern und Flachstahl hatten in der Messung keine Lage am "
                 "Umfang; Steg und Abstand zum Ende blieben ungeprüft und das Teil stand gelb mit „nicht vollständig "
