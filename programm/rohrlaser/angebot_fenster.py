@@ -2721,6 +2721,8 @@ class AngebotReiter(QTabWidget):
     def gruppe(self, text, seiten):
         g = QTabWidget()
         g.setDocumentMode(True)
+        g.tabBar().setObjectName("unterreiter")     # Unterreiter als Segmentknöpfe (UI-Masterplan P4c, stil.py)
+        g.tabBar().setDrawBase(False)
         g.gruppe_von = self              # Strg+Bild↓/↑ blättert in den Reitern des Angebots, nicht hier
         g._nur_sichtbar = NurSichtbareSeite(g)
         for w, t in seiten:
@@ -3260,6 +3262,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         for _t in (self.stangen_ansicht, teile_ansicht):
             tabelle_einheitlich(_t)
         _breiten(teile_ansicht, TEIL_SPALTEN)
+        for _t in (self.stangen_ansicht, teile_ansicht):     # kein Spaltenkopf gekürzt (UI-Masterplan P4c): Kopf
+            _t.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter | Qt.TextWordWrap)    # zweizeilig
+            spaltenbreite.koepfe_ganz(_t)
         plan = QSplitter(Qt.Vertical)
         plan_oben = QWidget()
         po = QVBoxLayout(plan_oben)

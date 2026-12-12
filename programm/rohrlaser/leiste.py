@@ -43,7 +43,7 @@ class UmbruchLeiste(QWidget):
         self._aussen_layout.setContentsMargins(0, 0, 0, 0)
         self._aussen_layout.setSpacing(self.ABSTAND)
         self._aussen_layout.addStretch(1)       # ohne Infozeile steht die Ausgabe rechtsbündig
-        self._aussen_layout.addWidget(self.rechts)
+        self._aussen_layout.addWidget(self.rechts, 0, Qt.AlignRight)     # auch bei ausgeblendeter Infozeile
         self.mitte = None
         self.zweizeilig = None
         self._anordnen(False)

@@ -6527,7 +6527,7 @@ def kapitel_optimieren(i):
            "<i>Kalkulation</i> und <i>Zeiten & Arbeitskosten</i>), <i>Zukaufteile</i>, <i>Schnittplan</i> (mit den "
            "Unterreitern <i>Schnittplan</i>, <i>Stangenbild</i> und <i>Auswertung</i>), <i>Staffeln</i>, "
            "<i>Nachkalkulation</i> und <i>STEP-Protokoll</i>. Strg+Bild↓/↑ blättert durch die sieben Reiter, die "
-           "Unterreiter wählt ein Klick. Reiter und Knopf <i>Zukaufteile</i> erscheinen nur, wenn das Angebot "
+           "Unterreiter stehen als Knopfgruppe darunter (gewählter dunkelblau) und werden per Klick gewählt. Reiter und Knopf <i>Zukaufteile</i> erscheinen nur, wenn das Angebot "
            "Zukaufteile oder Bleche enthält; das erste kommt über <i>Neue Position → Zukaufteil</i> bzw. <i>Blech / "
            "Kantteil</i> hinein.")
     i.abschnitt("Automatisch optimieren")

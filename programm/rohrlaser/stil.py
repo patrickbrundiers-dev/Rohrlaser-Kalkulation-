@@ -176,6 +176,12 @@ QTabBar#statusreiter::tab { border: 1px solid #C5CCD6; border-radius: 12px; padd
     margin: 0px 6px 4px 0px; background: #FFFFFF; color: #1F2937; }
 QTabBar#statusreiter::tab:selected { background: #1F4E78; border-color: #1F4E78; color: #FFFFFF; font-weight: bold; }
 QTabBar#statusreiter::tab:hover:!selected { border-color: #1F4E78; background: #FFFFFF; }
+QTabBar#unterreiter::tab { border: 1px solid #C5CCD6; padding: 3px 12px; margin: 4px -1px 4px 0px;
+    background: #FFFFFF; color: #1F2937; border-radius: 0px; }
+QTabBar#unterreiter::tab:first { border-top-left-radius: 6px; border-bottom-left-radius: 6px; margin-left: 4px; }
+QTabBar#unterreiter::tab:last { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+QTabBar#unterreiter::tab:selected { background: #1F4E78; border-color: #1F4E78; color: #FFFFFF; }
+QTabBar#unterreiter::tab:hover:!selected { background: #EEF3F9; }
 QLabel#warntext { color: #7A5A00; }
 QLabel#hinweis_warnung { color: #7A5A00; padding: 6px; }
 """
