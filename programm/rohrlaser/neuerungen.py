@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.719", "<b>Nachkalkulation: Soll/Ist klarer</b> (UI 2.0, Phasen C und D): Der Vergleich zeigt bei jeder "
+                "Kostenart, woher das Ist kommt (Rückmeldung, von Hand oder wie kalkuliert). Nicht erfasste Werte "
+                "stehen grau und kursiv, Summenzeilen fett. Abweichungen haben ▲/▼ und sind grün oder rot. Ein "
+                "Doppelklick öffnet den passenden Unterreiter, und darüber stehen die größten Abweichungen. Eingaben "
+                "sind in Karten gruppiert, eine ungültige Eingabe wird rot am Feld markiert, und die Teile-Tabelle "
+                "zeigt Soll vor Ist. Bei Schweißbaugruppen erscheinen die Details erst mit dem Haken. Die Zahlen "
+                "bleiben unverändert",
+     "Nachkalkulation: Quelle, Richtung und Farbe im Vergleich, Karten, Fehler am Feld"],
     ["0.9.718", "<b>Kalkulations-PDF kürzer bei vielen Positionen</b>: die <i>Bearbeitungen je Teil</i> stehen bei "
                 "langen Listen auf Seiten mit zwei Spalten, das Stangenbild ab seiner zweiten Seite mit zwei Stangen "
                 "nebeneinander (kleinere Beschriftung, Position und Länge bleiben lesbar). 200 Positionen: 83 statt "
