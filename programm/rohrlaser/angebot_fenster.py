@@ -32,7 +32,7 @@ from .familie_mixin import FamilieMixin
 from .anfrage_ohne_step_dialog import OhneStepMixin
 from .nachkalk_seite import NachkalkulationSeite
 from .staffel_seite import StaffelSeite
-from . import design, masstext, plausibel, satz_flaeche, satz_menge, zusatz_dialog, zusatz_erkennung
+from . import masstext, plausibel, satz_flaeche, satz_menge, zusatz_dialog, zusatz_erkennung
 from .zusatz_dialog import ZusatzDialog
 from .schneidweg_dialog import SchneidwegDialog, gewinde_liste
 from .naht_dialog import NahtDialog
