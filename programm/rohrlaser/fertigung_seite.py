@@ -7,6 +7,7 @@ from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import etiketten, fertigung, lager, leerhinweis, stil
 from .klartext import fehler_text
 from .lager_seite import _fuellen, _tabelle
@@ -264,7 +265,7 @@ class FertigungSeite(QWidget):
         t.setHorizontalHeaderLabels(["Pos.", "Artikel", "Stück", *schritte, "zuletzt"])
         stand = etiketten.stand_je_position(self.db, z["id"]) if z else []
         t.setRowCount(len(stand))
-        gruen = QBrush(stil.farbe("#E3F4E8"))
+        gruen = QBrush(stil.farbe(design.GRUEN_FLAECHE))
         for r, p in enumerate(stand):
             werte = [p["pos"], p["artikel"] or "", etiketten._z(p["stueck"] or 0)]
             werte += [f"{etiketten._z(p['schritte'].get(s, 0))} / {etiketten._z(p['stueck'] or 0)}"

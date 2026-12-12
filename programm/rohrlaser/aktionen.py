@@ -277,7 +277,7 @@ AKTIONEN = (
     _A("angebot_fassung", "Neue Fassung", "Angebote", "fassung", "Neue Fassung des geöffneten Angebots anlegen",
        lambda f: f.neue_fassung(), "angebot"),
     _A("angebot_archivieren", "Angebote archivieren …", "Angebote", "archiv",
-       "Alte Angebote ins Archiv verschieben (Datei → Alte Angebote archivieren)", lambda f: f.archivieren()),
+       "Alte Angebote ins Archiv verschieben (Daten und Sicherung → Alte Angebote archivieren)", lambda f: f.archivieren()),
     _A("angebot_exportieren", "Angebot exportieren (CSV) …", "Angebote", "export",
        "Angebotskopf und Positionen als CSV-Dateien", _mit_angebot("csv_export"), "angebot", stichworte=("export",)),
     _A("angebote_vergleichen", "Angebotsvergleich …", "Angebote", "vergleich", "Zwei Angebote gegenüberstellen",

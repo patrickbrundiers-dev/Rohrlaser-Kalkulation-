@@ -36,8 +36,25 @@ class UmbruchLeiste(QWidget):
         self._gitter.setContentsMargins(0, 0, 0, 0)
         self._gitter.setHorizontalSpacing(self.ABSTAND)
         self._gitter.setVerticalSpacing(4)
+        # rechter Block: optional eine Infozeile (mitte_setzen) vor der Ausgabe; die Infozeile kürzt sich selbst und
+        # zählt nicht zur benötigten Breite (UI-Masterplan P4a: Hinweiszeile der Positionsliste spart eine Leiste)
+        self.rechts_aussen = QWidget()
+        self._aussen_layout = QHBoxLayout(self.rechts_aussen)
+        self._aussen_layout.setContentsMargins(0, 0, 0, 0)
+        self._aussen_layout.setSpacing(self.ABSTAND)
+        self._aussen_layout.addStretch(1)       # ohne Infozeile steht die Ausgabe rechtsbündig
+        self._aussen_layout.addWidget(self.rechts, 0, Qt.AlignRight)     # auch bei ausgeblendeter Infozeile
+        self.mitte = None
         self.zweizeilig = None
         self._anordnen(False)
+
+    def mitte_setzen(self, w):
+        """Infozeile zwischen Arbeitsknöpfen und Ausgabe (nimmt den freien Platz, gekürzt mit Tooltip)."""
+        self.mitte = w
+        self._aussen_layout.takeAt(0)
+        self._aussen_layout.insertWidget(0, w, 1)
+        if self.zweizeilig:
+            self._unten_layout.setStretchFactor(self.rechts_aussen, 1)
 
     def _bedarf(self):
         return self.links.sizeHint().width() + self.ABSTAND + self.rechts.sizeHint().width()
@@ -47,16 +64,16 @@ class UmbruchLeiste(QWidget):
             return
         self.zweizeilig = zweizeilig
         self._gitter.removeWidget(self.links)
-        self._gitter.removeWidget(self.rechts)
+        self._gitter.removeWidget(self.rechts_aussen)
         self._gitter.removeWidget(self.unten)
         self._gitter.addWidget(self.links, 0, 0, Qt.AlignLeft)
         if zweizeilig:
-            self._unten_layout.addWidget(self.rechts)
+            self._unten_layout.addWidget(self.rechts_aussen, 1 if self.mitte is not None else 0)
             self._gitter.addWidget(self.unten, 1, 0)
             self.unten.show()
             self._gitter.setColumnStretch(1, 0)
         else:
-            self._gitter.addWidget(self.rechts, 0, 1, Qt.AlignRight)
+            self._gitter.addWidget(self.rechts_aussen, 0, 1)
             self.unten.hide()
             self._gitter.setColumnStretch(1, 1)
         self.updateGeometry()

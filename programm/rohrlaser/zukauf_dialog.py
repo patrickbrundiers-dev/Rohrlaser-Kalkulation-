@@ -180,12 +180,12 @@ class ZukaufDialog(QDialog):
         lay.addWidget(self.summe)
         self.info = QLabel()
         self.info.setWordWrap(True)
-        self.info.setStyleSheet("color: #5F6B7A;")
+        self.info.setObjectName("nebentext")
         lay.addWidget(self.info)
         if anzahl > 1:
             hinweis = QLabel(f"Die Liste gilt nach OK für alle {anzahl} markierten Positionen (ersetzt deren "
                              "Zukaufteile).")
-            hinweis.setStyleSheet("color: #8C1D18;")
+            hinweis.setObjectName("fehlertext")
             lay.addWidget(hinweis)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self.accept)

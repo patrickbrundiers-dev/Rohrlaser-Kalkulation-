@@ -143,7 +143,7 @@ def auskunft_pdf(pfad, a, einst):
     inhalt.append(p_._p("Weitere Daten", p_.S_H2))
     inhalt.append(p_._p("Mail-Adressen im Versandverlauf: " + (", ".join(a["mails"]) or "keine") + ". "
                         f"Kundenvorgaben: {a['vorgaben']}, Importprofile: {a['importprofile']}. "
-                        "Angebote im Archiv (Datei → Archiv durchsuchen) sind hier nicht enthalten.", p_.S))
+                        "Angebote im Archiv (Daten und Sicherung → Archiv durchsuchen) sind hier nicht enthalten.", p_.S))
     doc.build(inhalt, canvasmaker=leinwand)
     return pfad
 

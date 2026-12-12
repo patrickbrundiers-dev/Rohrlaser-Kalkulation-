@@ -79,7 +79,7 @@ class ZugangDialog(QDialog):
                          ("Bemerkung", self.bemerkung)):
             form.addRow(titel, w)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #B42318;")
+        self.fehler.setObjectName("fehlertext")
         form.addRow(self.fehler)
         kn = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         kn.accepted.connect(self.speichern)

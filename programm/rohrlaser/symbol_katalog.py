@@ -363,6 +363,11 @@ NEU = {
 
 # Normalisierter Menü-/Knopftext → Symbol-ID (siehe schluessel)
 MENUE_SYMBOL = {
+    # Menü nach Aufgaben und Gruppen im Menü „Ausgaben“ (UI-Masterplan P3/P4)
+    "Zusammenarbeit": "kollegen", "Daten und Sicherung": "datensicherung", "Analyse": "kostentreiber",
+    "Versenden und Abschluss": "angebot_versenden", "Dokumente und Export": "angebot_pdf",
+    "Material und Einkauf": "materialanfrage", "Prüfen und Vergleichen": "vergleich",
+    "Positionen und Fertigung": "position_bearbeiten",
     "Neues Angebot": "angebot_neu", "Neues Angebot aus STEP": "angebot_aus_step", "Aus STEP": "angebot_aus_step",
     "STEP-Viewer (Datei ansehen und prüfen)": "step_viewer", "STEP-Viewer": "step_viewer",
     "Neue Fassung des Angebots": "fassung", "Neue Fassung": "fassung", "Benutzer und gemeinsamer Ordner": "kollegen",

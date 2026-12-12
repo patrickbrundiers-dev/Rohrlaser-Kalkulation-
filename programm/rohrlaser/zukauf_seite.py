@@ -186,7 +186,7 @@ class ZukaufFormular(QWidget):
         self.werkstoff.lineEdit().setPlaceholderText("offen (wird nie angenommen)")
         self.blech_info = QLabel()
         self.blech_info.setWordWrap(True)
-        self.blech_info.setStyleSheet(f"color: {GRAU};")
+        self.blech_info.setObjectName("nebentext")
         self._blech_extra = {}
         # Vollmaterial (Rund-, Vierkantstahl; vollmaterial.py): Ø bzw. Kante, Zuschnittlänge, Preis je kg -> EK je Stück
         self.v_abm, self.v_laenge = self._zahl("Ø bzw. Kante"), self._zahl("Länge")
@@ -194,7 +194,7 @@ class ZukaufFormular(QWidget):
         self.v_preis_kg.setToolTip("Preis je kg; leer = Tonnenpreis des Werkstoffs (Stammdaten Werkstoffe)")
         self.voll_info = QLabel()
         self.voll_info.setWordWrap(True)
-        self.voll_info.setStyleSheet(f"color: {GRAU};")
+        self.voll_info.setObjectName("nebentext")
         self._werkstoffe = {}
         # PART-004 Normteil: Norm, Größe, Länge, Festigkeit, Oberfläche (leer = aus der Bezeichnung, normteil.py)
         self.n_norm, self.n_groesse, self.n_laenge = QLineEdit(), QLineEdit(), self._zahl("Länge")
@@ -204,7 +204,7 @@ class ZukaufFormular(QWidget):
             w.setPlaceholderText(t)
         self.n_info = QLabel()
         self.n_info.setWordWrap(True)
-        self.n_info.setStyleSheet(f"color: {GRAU};")
+        self.n_info.setObjectName("nebentext")
         # B Einkauf
         self.lieferanten = QListWidget()
         self.lieferanten.setMaximumHeight(62)
@@ -236,7 +236,7 @@ class ZukaufFormular(QWidget):
             self.quelle.addItem(QUELLE_TEXT[q], q)
         self.quelle_info = QLabel()
         self.quelle_info.setWordWrap(True)
-        self.quelle_info.setStyleSheet(f"color: {GRAU};")
+        self.quelle_info.setObjectName("nebentext")
         self.methode = QComboBox()
         for m in zukauf.METHODEN:
             self.methode.addItem(m, m)
@@ -246,7 +246,7 @@ class ZukaufFormular(QWidget):
         self.kombiniert = QCheckBox("zusätzlich zum Kategorieaufschlag (beide Aufschläge addieren)")
         self.methode_info = QLabel()
         self.methode_info.setWordWrap(True)
-        self.methode_info.setStyleSheet(f"color: {GRAU};")
+        self.methode_info.setObjectName("nebentext")
         # Vorschau
         self.verbrauch = self._zahl("1")
         self.verbrauch.setText("1")
@@ -258,7 +258,7 @@ class ZukaufFormular(QWidget):
         self.ergebnis_zeilen = []
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet(f"color: {GRAU};")
+        self.hinweis.setObjectName("nebentext")
         self.fehler = QLabel()
         self.fehler.setWordWrap(True)
         self.fehler.setStyleSheet(f"color: {ROT}; font-weight: bold;")
@@ -460,7 +460,7 @@ class ZukaufFormular(QWidget):
             knopf.setToolButtonStyle(Qt.ToolButtonTextOnly)
             knopf.toggled.connect(lambda offen, t=titel: self.abschnitt_aufklappen(t, offen, merken=True))
             kurz = QLabel()
-            kurz.setStyleSheet(f"color: {GRAU};")
+            kurz.setObjectName("nebentext")
             kurz.setMinimumWidth(1)
             kopf.addWidget(knopf, 0, Qt.AlignLeft)
             kopf.addWidget(kurz, 1)
@@ -915,7 +915,7 @@ class ArtikelSeite(QWidget):
         for cb in (self.kat_filter, self.lief_filter, self.status_filter, self.sortierung):
             cb.currentIndexChanged.connect(self.anzeigen)
         self.anzahl = QLabel()
-        self.anzahl.setStyleSheet(f"color: {GRAU};")
+        self.anzahl.setObjectName("nebentext")
         leiste = QGridLayout()
         leiste.addWidget(neu, 0, 0)
         leiste.addWidget(self.suche, 0, 1, 1, 4)

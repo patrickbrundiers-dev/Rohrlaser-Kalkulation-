@@ -122,7 +122,7 @@ assert not f.datei_aktionen["Preis-Simulator …"].isVisible() and f.datei_aktio
 assert not s.zukauf_knopf.isVisibleTo(s) and not s.kopf_bereich.fracht_knopf.isVisibleTo(s)
 assert not s.reiter.isTabVisible(s.reiter.indexOf(s._nachkalk))
 s.weitere.menu().aboutToShow.emit()
-aktionen = {a.text(): a.isVisible() for a in s.weitere.menu().actions()}
+aktionen = {a.text(): a.isVisible() for a in s.ausgaben_aktionen()}
 assert not aktionen["Auftragsbestätigung (PDF)"] and not aktionen["Varianten vergleichen …"]
 assert aktionen["Werkstattpapiere (PDF)"] and aktionen["Etiketten mit QR-Code (PDF) …"]
 d = TypDialog(s, ohne=[BLECH, ZUKAUF, SCHWEISS])
@@ -172,7 +172,7 @@ f.angebote.vorgang_knopf.menu().aboutToShow.emit()
 sicht = {a.text(): a.isVisible() for a in f.angebote.vorgang_knopf.menu().actions()}
 assert sicht["Nachfassen vermerken …"] and not sicht["Wiedervorlage …"]
 s.weitere.menu().aboutToShow.emit()
-sicht = {a.text(): a.isVisible() for a in s.weitere.menu().actions()}
+sicht = {a.text(): a.isVisible() for a in s.ausgaben_aktionen()}
 assert sicht["Nachfassen vermerken …"] and not sicht["Wiedervorlage …"]
 assert teilen_fenster.wiedervorlagen_melden(f) == 0
 schalten("funktion_wiedervorlage", True)

@@ -21,6 +21,24 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.717", "<b>Menü nach Aufgaben und ruhigere Startseite</b> (UI-Masterplan, Paket P3): Im Knopf <i>☰ Menü</i> ist "
+                "das lange Menü Datei jetzt nach Aufgaben geteilt: <i>Datei</i> (neues Angebot, STEP-Viewer, neue "
+                "Fassung, Export/Import, Ordner, Beenden), <i>Zusammenarbeit</i> (Benutzer, Abgleich, gemeinsamer "
+                "Ordner, Server), <i>Daten und Sicherung</i> (Sicherung, Datenbank, Archiv), <i>Analyse</i> "
+                "(Schnellpreis, Auswertungen, Prüfungen, Berichte) und <i>KI</i>. Tastenkürzel und die Suche (Strg+K) "
+                "bleiben gleich; Hinweise im Programm nennen den neuen Ort. Startseite: Karte <i>Heute zu tun</i> mit "
+                "den Vorgängen als Knöpfe mit Zahl (Klick zeigt die Angebotsliste mit Filter), die Liste der zuletzt "
+                "bearbeiteten Angebote ohne Zeilennummern und Gitter, die Datensicherung als kurze Statuszeile (Pfad "
+                "im Tooltip). Angebotsliste: die häufigen Vorgänge als Knöpfe mit Zahl über der Liste, ab 1.500 px rechts "
+                "ein Detailbereich mit Vorgang, Preis, Terminen und Öffnen (Paket P5). Aufträge, Produktion und Versand "
+                "filtern mit Statusknöpfen mit Anzahl statt Reiterzeile bzw. Auswahlliste; Rahmenaufträge mit den "
+                "Knöpfen über der Liste. Der Text von Meldungen lässt sich mit der Maus markieren und kopieren. Im Angebot sind die rund 40 Einträge unter "
+                "<i>Ausgaben</i> in fünf Gruppen geordnet (Versenden und Abschluss, Dokumente und Export, Material und Einkauf, "
+                "Prüfen und Vergleichen, Positionen und Fertigung). Über der Positionsliste ist eine Leiste weniger: die "
+                "Schnellzeile steht neben den Spalten-Ansichten, die offenen Punkte in der Knopfleiste. Auf breiten Bildschirmen steht der Detailbereich der Position als "
+                "Spalte rechts neben der Liste. Die Unterreiter von Kalkulation und Schnittplan sind Knopfgruppen, die "
+                "Spaltenköpfe im Schnittplan stehen ganz da.",
+     "Menü nach Aufgaben geteilt, Startseite „Heute zu tun“, Angebotsliste mit Statusknöpfen und Detailbereich"],
     ["0.9.716", "<b>Weniger unnötige Berechnungen</b>: Das Programm rechnet nichts mehr neu, was es mit denselben "
                 "Eingaben schon gerechnet hat. Schnittzeiten, Maschinenvergleich und Kalkulation hängen nur noch an "
                 "den Feldern, die sie wirklich lesen (Staffelpreise, Versand, PDF-Stand oder Aufschlag lösen keine "

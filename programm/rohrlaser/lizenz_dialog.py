@@ -13,13 +13,14 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QFi
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                                QVBoxLayout)
 
+from . import design
 from . import NAME, lizenz
 from .module import text as modul_text
 from .klartext import fehler_text
 
 STUFEN = dict(admin="Admin-Lizenz – voller Zugriff", gueltig="Lizenz gültig", bald="Lizenz läuft bald ab",
               kulanz="Lizenz abgelaufen – Kulanzzeit", lesemodus="Keine gültige Lizenz")
-FARBEN = {"": ("#E8F5E9", "#2E7D32"), "gelb": ("#FFF4D6", "#E8C66B"), "rot": ("#FDECEA", "#B42318")}
+FARBEN = {"": ("#E8F5E9", "#2E7D32"), "gelb": ("#FFF4D6", "#E8C66B"), "rot": (design.ROT_FLAECHE, design.ROT)}
 LESEMODUS_TIPP = "Lesemodus: Ändern ist erst mit gültiger Lizenz möglich (Hilfe → Lizenz …)."
 # Knöpfe, die auch im Lesemodus gehen: ansehen, blättern, Daten exportieren
 FREI = {"Öffnen", "Angebot öffnen", "Ablage öffnen", "Ordner öffnen", "3D-Ansicht …", "Kalkulation anzeigen", "Alle aufklappen",
@@ -77,7 +78,7 @@ class LizenzDialog(QDialog):
         hinweis = QLabel("Lizenzdatei (.lizenz) laden oder auf dieses Fenster ziehen. Eine ungültige Datei ersetzt nie "
                          "die geladene Lizenz. Die eigenen Daten bleiben immer erhalten.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet("color: #595959;")
+        hinweis.setObjectName("nebentext")
         lay.addWidget(hinweis)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
         laden = knoepfe.addButton("Lizenzdatei laden …", QDialogButtonBox.ActionRole)

@@ -15,7 +15,7 @@ Eigenschaft dialog_rahmen = True erzwingt, = False verhindert den Rahmen. Die ze
 Signale, Tastenkürzel und Aktivierung (setEnabled) gelten weiter, versteckte Knöpfe stehen im Menü mit ihrem Zustand.
 Farben stehen im Stylesheet des Themes (stil.STIL), Dunkel und Hoher Kontrast setzen sie um.
 """
-from PySide6.QtCore import SIGNAL, QEvent, QObject
+from PySide6.QtCore import SIGNAL, QEvent, QObject, Qt
 from PySide6.QtWidgets import (QAbstractItemView, QColorDialog, QDialog, QDialogButtonBox, QFileDialog, QFontDialog,
                                QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QMenu, QMessageBox,
                                QProgressDialog, QPushButton, QVBoxLayout, QWidget)
@@ -222,6 +222,15 @@ def anwenden(d):
     return True
 
 
+def meldung_einrichten(m):
+    """Meldungen einheitlich: Text mit der Maus markierbar (zum Kopieren in Mails/Tickets), Links bleiben klickbar."""
+    for name in ("qt_msgbox_label", "qt_msgbox_informativelabel"):
+        lab = m.findChild(QLabel, name)
+        if lab is not None:
+            lab.setTextInteractionFlags(lab.textInteractionFlags() | Qt.TextSelectableByMouse)
+    return True
+
+
 class _Waechter(QObject):
     """Setzt den Rahmen beim ersten Zeigen eines passenden Dialogs (ein Filter für die ganze Anwendung)."""
 
@@ -229,7 +238,9 @@ class _Waechter(QObject):
         if e.type() == QEvent.Show and isinstance(w, QDialog) and not w.property("_dialog_rahmen_geprueft"):
             w.setProperty("_dialog_rahmen_geprueft", True)
             try:
-                if passt(w):
+                if isinstance(w, QMessageBox):
+                    meldung_einrichten(w)
+                elif passt(w):
                     anwenden(w)
             except Exception as ex:   # noqa: BLE001 – der Rahmen darf keinen Dialog verhindern
                 from . import protokoll

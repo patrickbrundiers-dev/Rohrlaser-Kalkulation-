@@ -98,7 +98,7 @@ assert cockpit.verlauf(db.angebot(b))[2] is None and [x["id"] for x in liste.mod
 ok("Wiedervorlage von Hand (auch Entwurf): fällig am Tag, „Keine Wiedervorlage“ entfernt sie")
 
 s = f.angebot_oeffnen(a)
-assert {"Nachfassen vermerken …", "Wiedervorlage …"} <= {x.text() for x in s.weitere.menu().actions()}
+assert {"Nachfassen vermerken …", "Wiedervorlage …"} <= {x.text() for x in s.ausgaben_aktionen()}
 assert {"Nachfassen vermerken …", "Wiedervorlage …"} <= {x.text() for x in liste.vorgang_knopf.menu().actions()}
 liste.wiedervorlage_setzen(a, dialog=lambda d: d._ok())
 assert "Wiedervorlage am" in s.uebersicht_bereich.preisstand.toolTip() or not s.kopf.get("preisbasis")

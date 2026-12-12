@@ -22,6 +22,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QFont, QPen, QPolygonF
 from PySide6.QtWidgets import QMenu
 
+from . import design
 from . import durchdringung as dd, rechnen, schneidweg as sw, skizze as sk, stil
 from .ansicht3d import DARSTELLUNGEN
 from .rechenfeld import RechenFeld
@@ -30,9 +31,9 @@ RASTER, RASTER_WINKEL = 5.0, 15.0   # Vorgaben Fangen (Einstellungen editor_rast
 WINKEL_FANG = 15.0                  # Schnittebene: Vielfache davon fangen auf ±2°
 GRIFF_PX, FANG_PX = 44, 9           # Pfeillänge und Fangabstand der Griffe [Bildpunkte]
 MASS_PX = 16                        # Maßlinie so weit über der Oberfläche [Bildpunkte]
-LAENGS, QUER, EBENE = "#1565C0", "#00838F", "#B35C00"
+LAENGS, QUER, EBENE = "#1565C0", "#00838F", design.ORANGE
 EBENE_FARBE = {"a": QColor(242, 142, 43, 55), "b": QColor(176, 122, 161, 55)}     # wie Anfangs-/Endschnitt
-MASS = stil.farbe_fest("#1F2937")
+MASS = stil.farbe_fest(design.TEXT)
 GEGENSEITE = {"oben": "unten", "unten": "oben", "vorne": "hinten", "hinten": "vorne"}
 
 
@@ -442,7 +443,7 @@ class Werkzeug:
             p.setPen(QPen(MASS, 1.0))
             p.drawLine(a, b)
             for xx in (x0, x1):         # Hilfslinien von der Oberfläche
-                p.setPen(QPen(stil.farbe("#1F2937", 120), 0.8, Qt.DashLine))
+                p.setPen(QPen(stil.farbe(design.TEXT, 120), 0.8, Qt.DashLine))
                 p.drawLine(self._punkt(bild, xx, u, v), self._punkt(bild, xx, ua + n[0] * hoch * 0.3,
                                                                     va + n[1] * hoch * 0.3))
             p.setPen(QPen(MASS, 1.0))
