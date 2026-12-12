@@ -309,7 +309,19 @@ def pruefen(m, maschine=None, technik=None):
     return out
 
 
-KREIS_PUNKTE = 48       # Bohrung ohne gemessenen Zug am offenen Profil: Kreis als Vieleck (Sehnenfehler < 0,01 mm bei Ø 20)
+# Bohrung ohne gemessenen Zug am offenen Profil: Kreis als umschriebenes Vieleck (enthält den Kreis, Stege also nie
+# zu breit), Punktzahl je Radius so, dass es höchstens KREIS_FEHLER mm über dem Kreis liegt (bis Ø 380; Review #894)
+KREIS_FEHLER = 0.002
+KREIS_PUNKTE_MIN, KREIS_PUNKTE_MAX = 16, 720
+
+
+def kreis_umriss(s0, z, r):
+    """Umschriebenes Vieleck um den Kreis (s0, z, r) mit Abweichung ≤ KREIS_FEHLER mm."""
+    n = KREIS_PUNKTE_MIN
+    if r > KREIS_FEHLER:
+        n = max(n, min(KREIS_PUNKTE_MAX, math.ceil(math.pi / math.acos(r / (r + KREIS_FEHLER)))))
+    ra = r / math.cos(math.pi / n)
+    return [(s0 + ra * math.cos(2 * math.pi * i / n), z + ra * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def offene_umrisse(m, konturen):
@@ -347,8 +359,7 @@ def offene_umrisse(m, konturen):
             elif d.get("art") in ("Bohrung", "Senkung") and not d.get("zuege") and _f(d.get("durchmesser")) > 0:
                 s0 = step.offen_s(offen, d["querlage"]["x"], d["querlage"].get("y") or 0.0)[0]
                 r, z = _f(d.get("durchmesser")) / 2, _f(d.get("z"))
-                umriss = [(s0 + r * math.cos(2 * math.pi * i / KREIS_PUNKTE),
-                           z + r * math.sin(2 * math.pi * i / KREIS_PUNKTE)) for i in range(KREIS_PUNKTE)]
+                umriss = kreis_umriss(s0, z, r)
         except (ValueError, TypeError, KeyError, IndexError, ZeroDivisionError):
             umriss = None
         if umriss and len(umriss) >= 3:
