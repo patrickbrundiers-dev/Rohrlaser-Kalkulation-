@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.704", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
+    ["0.9.705", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
                 "mehr</b>: es bleibt beim Entwurf, eine Hinweisleiste bietet <i>Als verschickt markieren</i> (Post, "
                 "ERP); verschickt ist das Angebot außerdem nach bestätigter E-Mail und nach Fertigstellen, ältere "
                 "Angaben bleiben [[angebote]]. <b>Angebots-PDF</b>: keine halb leere erste Seite mehr, Folgeseiten "
@@ -36,6 +36,17 @@ NEUERUNGEN = [
                 "Einzelteile und Platzhalter, Firmenfuß vollständig [[ausgabe]]. Preise und Kalkulation unverändert.",
      "Angebots-PDF setzt nicht mehr Verschickt; Schutzprüfung aller Kunden-PDFs; Kalkulations-PDF INTERN mit "
      "Stand und Hinweisen; Akte-Kundenteil wie das Angebot."],
+    ["0.9.704", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+                "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
+                "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
+                "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
+                "derselben Datenbank behalten ihre eigene Ansicht. Ein-/Ausblenden ist dieselbe Wahl wie unter "
+                "<i>Weitere Spalten</i> und geht vor der Automatik. <i>Standardansicht wiederherstellen</i> stellt "
+                "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. "
+                "Kalkulation, Schnittplan, Zukauf und Staffeln merken ihre Spalten jetzt je Tabelle getrennt; eine "
+                "leere Spalte, die du dort einblendest, bleibt sichtbar. PDF, "
+                "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
+     "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
     ["0.9.703", "<b>Rahmen- und Gestellgenerator (3D)</b> (Rahmengenerator 2.0, Phasen 2-5): Neue Position → "
                 "<i>Rahmen- und Gestellgenerator (3D)</i> baut Rahmen und Gestelle ohne CAD aus Knoten und Rohren, in "
                 "jeder Ebene und unter jedem Winkel: Vorlagen (Rechteck, Trapez, Untergestell, A-Gestell, Portal, "

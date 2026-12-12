@@ -59,6 +59,7 @@ from .geometrie import wenden_erlaubt
 from . import funktionen, geometrie, muster_haken, stangen_abwicklung, tempo, vollmaterial
 from .step_ablage import AblageFeld
 from .fenster import FARBE_BERECHNET, FARBE_EINGABE, FARBE_STATUS, Auswahl, Sortierung
+from . import spaltenbreite
 from .spaltenbreite import AutoGroesse
 from . import position_kopie, positionsmenue, satzgruppen, umwandeln, unterzeilen
 from .unterzeilen import Unterzeilen, UnterzeilenDelegat, UnterzeilenMixin
@@ -86,7 +87,9 @@ def _farbe_status(text):
     return FARBE_STATUS.get(str(text).split(":")[0])
 
 
-def _tabelle(modell, sortieren=True):
+def _tabelle(modell, sortieren=True, name=None):
+    """Tabelle mit AutoGroesse. name: fester Name fürs Merken der Spaltenansicht je Arbeitsplatz (sonst
+    Modellklasse + Titel der 1. Spalte, den sich mehrere Tabellen teilen können); Spaltenkennung aus modell.kennung."""
     v = QTableView()
     if sortieren and not isinstance(modell, Sortierung):
         proxy = Sortierung(v)
@@ -101,6 +104,14 @@ def _tabelle(modell, sortieren=True):
     kopf.setMinimumHeight(48)
     v.verticalHeader().setDefaultSectionSize(22)
     AutoGroesse(v)                  # Breite und Höhe passend zum Inhalt (spaltenbreite.py)
+    if name:
+        quelle = modell.sourceModel() if hasattr(modell, "sourceModel") else modell
+        if hasattr(quelle, "kennung"):
+            v.spalten_kennung = quelle.kennung
+        v.benutzer_an_merken = True     # leere/gleiche Spalten blendet das Programm nur vorübergehend aus
+        alt = spaltenbreite.tabellen_schluessel(v)
+        v.setObjectName(name)
+        spaltenbreite.schluessel_umziehen(alt, name, behalten=True)    # alter Schlüssel ggf. von mehreren genutzt
     return v
 
 
@@ -145,6 +156,18 @@ class Liste(QAbstractTableModel):
         self.beginResetModel()
         self.zeilen = list(zeilen)
         self.endResetModel()
+
+    def kennung(self, c):
+        """Feste Kennung der Spalte c fürs Merken der Spaltenansicht (C-2026-011): Schlüssel, bei berechneten Spalten
+        die Kennung der Funktion (angebot_spalten._k); sonst None (dann gilt der Titel). Doppelte Schlüssel: #2, #3."""
+        if not 0 <= c < len(self.spalten):
+            return None
+        q = self.spalten[c][1]
+        k = q if isinstance(q, str) else getattr(q, "kennung", None)
+        if not k:
+            return None
+        n = sum(1 for sp in self.spalten[:c] if (sp[1] if isinstance(sp[1], str) else getattr(sp[1], "kennung", None)) == k)
+        return f"{k}#{n + 1}" if n else k
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.zeilen)
@@ -1418,6 +1441,7 @@ def status_ziel(status):
 
 
 SPALTEN_EINSTELLUNG = "ansicht_positionsspalten"     # gemerkte Wahl {Spalte: True/False}; fehlt = automatisch
+POS_TABELLE = "angebot_positionen"     # Name der Positionsliste fürs Merken von Breiten/Reihenfolge (spaltenbreite)
 # Spalten-Ansichten der Positionsliste (Optimierungsplan 04.11.2026, B3): feste Auswahl je Arbeitsschritt statt
 # vieler Einzelhäkchen. „Alle“ = bisherige Automatik (Standardspalten + optionale mit Werten). Eigene Wahl unter
 # „Weitere Spalten“ und die Häkchen STEP-Werte / Berechnete Werte gelten in jeder Ansicht zusätzlich.
@@ -2960,7 +2984,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.pos_modell = PositionenModell(self)
         self.pos_modell.geaendert.connect(self.neu_laden)
         self.pos_ansicht = _tabelle(self.pos_modell, sortieren=False)
-        self.pos_ansicht.auto_groesse.ohne_spaltenwahl()     # eigene Spaltenwahl „Weitere Spalten“
+        self._spalten_einrichten()
         self.pos_modell.modelReset.connect(lambda: hasattr(self, "pos_info") and self._pos_info_zeigen())
         self.pos_ansicht.setItemDelegate(_AuswahlUnter(self.pos_modell, self.pos_ansicht))
         # ✓/✗ in der Zelle: Vorschläge dieser Position übernehmen bzw. ablehnen (Patrick 04.11.2026)
@@ -3107,7 +3131,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.fehler = Liste(FEHLER_SPALTEN)
         self.prot = Liste(PROT_SPALTEN)
         self.zukauf = Liste(ZUKAUF_SPALTEN)
-        kalk_ansicht = self.kalk_ansicht = _tabelle(self.kalk)
+        kalk_ansicht = self.kalk_ansicht = _tabelle(self.kalk, name="angebot_kalkulation")
         _breiten(kalk_ansicht, KALK_SPALTEN)
         self.summen = QLabel()
         self.summen.setWordWrap(True)
@@ -3117,7 +3141,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Kompakte Übersicht (Vorgabe): das Wichtigste je Bauteil; 'Alle Spalten' zeigt die ganze Kalkulation
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
-        self.kompakt_ansicht = _tabelle(self.kompakt)
+        self.kompakt_ansicht = _tabelle(self.kompakt, name="angebot_kalk_kompakt")
         _breiten(self.kompakt_ansicht, KOMPAKT_SPALTEN)
         self.kompakt_ansicht.setItemDelegate(UnterzeilenDelegat(self.kompakt_ansicht))
         self.kompakt_unter = Unterzeilen(self.kompakt_ansicht, self._kompakt_unter_texte, 1, an=unter_an,
@@ -3155,10 +3179,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         kl.addWidget(self.kompakt_ansicht, 1)
         kl.addWidget(kalk_ansicht, 1)
         self._kompakt_umschalten(self.kalk_kompakt.isChecked(), merken=False)
-        self.stangen_ansicht = _tabelle(self.stangen, sortieren=False)
+        self.stangen_ansicht = _tabelle(self.stangen, sortieren=False, name="angebot_stangen")
         _breiten(self.stangen_ansicht, STANGEN_SPALTEN)
         self.stangen_ansicht.selectionModel().currentRowChanged.connect(self._stange_gewaehlt)
-        teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False)
+        teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False, name="angebot_teile")
         from .stangen_ui import tabelle_einheitlich       # Einheitliches UI (Vorschlag 30.11.2026)
         for _t in (self.stangen_ansicht, teile_ansicht):
             tabelle_einheitlich(_t)
@@ -3199,10 +3223,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                               ("ausnutzung", "Ausnutzung"), ("ersparnis", "Ersparnis gegen manuell"),
                                               ("gemeinsam", "Gemeinsame Schnitte")))
         al.addWidget(self.ausw_leiste)
-        ausw_ansicht = _tabelle(self.ausw)
+        ausw_ansicht = _tabelle(self.ausw, name="angebot_auswertung")
         _breiten(ausw_ansicht, AUSW_SPALTEN)
         ausw_ansicht.verticalHeader().setSectionResizeMode(ausw_ansicht.verticalHeader().ResizeMode.Fixed)     # alle Zeilen gleich hoch (Klar)
-        fehler_ansicht = _tabelle(self.fehler)
+        fehler_ansicht = _tabelle(self.fehler, name="angebot_fehler")
         _breiten(fehler_ansicht, FEHLER_SPALTEN)
         al.addWidget(ausw_ansicht, 2)
         self.fehler_titel = QLabel()
@@ -3229,10 +3253,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.zukauf_info = QLabel()
         self.zukauf_info.setWordWrap(True)
         zl.addWidget(self.zukauf_info)
-        self.zukauf_ansicht = _tabelle(self.zukauf)
+        self.zukauf_ansicht = _tabelle(self.zukauf, name="angebot_zukauf")
         _breiten(self.zukauf_ansicht, ZUKAUF_SPALTEN)
         zl.addWidget(self.zukauf_ansicht, 1)
-        prot_ansicht = _tabelle(self.prot)
+        prot_ansicht = _tabelle(self.prot, name="angebot_step_protokoll")
         _breiten(prot_ansicht, PROT_SPALTEN)
         prot_ansicht.setToolTip("Doppelklick auf eine Zeile: zur Position")
         prot_ansicht.doubleClicked.connect(lambda i: self.protokoll_zur_position(prot_ansicht.model().mapToSource(i).row()))
@@ -5878,7 +5902,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         auswahl = SPALTEN_ANSICHTEN.get(getattr(self, "spalten_ansicht", "Alle"))
         for i, (art, x) in enumerate(m.spalten):
             name = m.name(i)
-            if auswahl is not None and name not in ("satz", "je_satz", "art"):
+            # Vorrang: 1. fachlich nicht verfügbar (gibt es in der Positionsliste derzeit nicht, jede Spalte hat
+            # immer ein Feld), 2. Wahl des Benutzers (Weitere Spalten / Rechtsklick auf den Kopf, je Arbeitsplatz),
+            # 3. Ansicht Erfassen/Prüfen/Preis, Häkchen STEP-/berechnete Werte, leere optionale Spalten ausblenden
+            if isinstance(self.spalten_wahl.get(name), bool):
+                zeigen = self.spalten_wahl[name]
+            elif auswahl is not None and name not in ("satz", "je_satz", "art"):
                 # feste Ansicht: ihre Spalten (leere optionale nicht), dazu eigene Wahl und die beiden Schalter
                 if name in self.spalten_wahl:
                     zeigen = self.spalten_wahl[name]
@@ -5973,6 +6002,33 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def _spalte_hat_werte(self, c):
         return spalte_sichtbar([self.pos_modell.roh(r, c) for r in range(self.pos_modell.rowCount())])
 
+    def _spalten_einrichten(self):
+        """Positionsliste an die gemeinsame Spaltenverwaltung (spaltenbreite.AutoGroesse) anbinden (Angebotsspalten je
+        Arbeitsplatz, 11.12.2026): Spalten am Kopf verschieben, Rechtsklick → ein-/ausblenden, Breite ziehen,
+        Standardansicht. Kennung jeder Spalte ist ihr fester Name (pos_modell.name: Feldname, 'status',
+        'berechnet:…'), nie Titel oder Nummer. Ein-/Ausblenden geht über dieselbe Wahl wie „Weitere Spalten“
+        (spalten_wahl, Einstellung SPALTEN_EINSTELLUNG), es gibt nur eine Spaltenverwaltung."""
+        v = self.pos_ansicht
+        alt = spaltenbreite.tabellen_schluessel(v)          # bisher „PositionenModell:Pos.“ (Titel der 1. Spalte)
+        v.setObjectName(POS_TABELLE)
+        spaltenbreite.schluessel_umziehen(alt, POS_TABELLE)
+        v.spalten_kennung = self.pos_modell.name
+        v.spalte_waehlen_hook = self.spalte_waehlen
+        v.sichtbarkeit_standard_hook = lambda: self.spalte_waehlen(None, None)
+        v.spalten_gruppe = self._spalten_gruppe
+
+    def _spalten_gruppe(self, c):
+        art, x = self.pos_modell.spalten[c]
+        if art == "berechnet":
+            return "Berechnete Werte (Programm)"
+        if art == "abweichung" or (art == "feld" and x.name in STEP_FELDER):
+            return "STEP-Werte (aus CAD)"
+        return None
+
+    def spalten_standard(self):
+        """Standardansicht der Positionsliste: Reihenfolge, Sichtbarkeit (automatisch) und Breiten zurück."""
+        self.pos_ansicht.auto_groesse.standard_wiederherstellen()
+
     def _spalten_menue_fuellen(self):
         m, menue = self.pos_modell, self.spalten_menue
         menue.clear()
@@ -5993,6 +6049,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             a.toggled.connect(haken.setChecked)
         menue.addSeparator()
         menue.addAction("Automatisch: Spalten mit Werten zeigen", lambda: self.spalte_waehlen(None, None))
+        # Alle Spalten, Reihenfolge und Breiten: Rechtsklick auf den Spaltenkopf (gleiche Wahl, nur dieser Platz)
+        standard = menue.addAction("Standardansicht wiederherstellen", self.spalten_standard)
+        standard.setToolTip("Reihenfolge, Sichtbarkeit und Breiten der Spalten wie vorgegeben (nur dieser "
+                            "Arbeitsplatz). Spalten verschieben: Spaltenkopf ziehen; alle Spalten ein-/ausblenden: "
+                            "Rechtsklick auf den Spaltenkopf.")
+        menue.setToolTipsVisible(True)
 
     def ansicht_waehlen(self, name):
         """Spalten-Ansicht Alle / Erfassen / Prüfen / Preis (B3) wählen, gemerkt für alle Angebote (Arbeitsplatz)."""
@@ -9165,7 +9227,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if c is None:
             return False
         if self.pos_ansicht.isColumnHidden(c):
-            if name in OPTIONALE_SPALTEN:
+            if name in OPTIONALE_SPALTEN or self.spalten_wahl.get(name) is False:
                 self.spalte_waehlen(name, True)
             else:
                 self.pos_ansicht.setColumnHidden(c, False)
