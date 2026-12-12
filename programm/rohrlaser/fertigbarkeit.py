@@ -310,7 +310,7 @@ def pruefen(m, maschine=None, technik=None):
 
 
 # Bohrung ohne gemessenen Zug am offenen Profil: Kreis als umschriebenes Vieleck (enthält den Kreis, Stege also nie
-# zu breit), Punktzahl je Radius so, dass es höchstens KREIS_FEHLER mm über dem Kreis liegt (bis Ø 380; Review #894)
+# zu breit), Punktzahl je Radius so, dass es höchstens KREIS_FEHLER mm über dem Kreis liegt (bis Ø 380; Review zu PR 894)
 KREIS_FEHLER = 0.002
 KREIS_PUNKTE_MIN, KREIS_PUNKTE_MAX = 16, 720
 
