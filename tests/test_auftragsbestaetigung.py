@@ -82,7 +82,7 @@ e = db.angebot(a)["versand"][-1]
 assert e["art"] == "ab" and e["nummer"] == nr and abs(e["netto"] - netto) < 0.005
 assert _versand_text(e).startswith(f"{heute.strftime('%d.%m.%Y')}: Auftragsbestätigung {nr} – "), _versand_text(e)
 versandt, _, _ = cockpit.verlauf(db.angebot(a))
-assert versandt == heute
+assert versandt is None, "weder Angebots-PDF (nur erstellt, 11.12.2026) noch AB zählen als Versand"
 assert nummern.ab_vorhanden(db.angebot(a)) == nr
 ok("B2 Vermerk im Versandverlauf, zählt nicht als Versand")
 

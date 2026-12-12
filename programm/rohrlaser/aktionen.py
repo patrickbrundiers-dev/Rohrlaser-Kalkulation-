@@ -286,6 +286,9 @@ AKTIONEN = (
        _mit_angebot("angebot_mail"), "angebot", "funktion_angebot_mail"),
     _A("angebot_fertigstellen", "Fertigstellen …", "Angebote", "pdf", "PDF, E-Mail und Vorgang „Verschickt“ in einem Schritt",
        _mit_angebot("fertigstellen"), "angebot"),
+    _A("angebot_verschickt", "Als verschickt markieren", "Angebote", "pdf",
+       "Angebot ist raus (Post, ERP, eigene Mail): Vorgang „Verschickt“ mit Zeit und Kürzel; das PDF allein verschickt nichts",
+       _mit_angebot("als_verschickt_markieren"), "angebot", stichworte=("verschickt", "versendet", "status")),
     _A("angebot_schliessen", "Angebot schließen", "Angebote", "", "Geöffnetes Angebot schließen (Strg+W)",
        _kuerzel("schliessen"), "angebot"),
     # Kalkulation
@@ -311,7 +314,7 @@ AKTIONEN = (
        _mit_angebot("zusatzarbeiten"), "angebot"),
     _A("kalk_gesamt", "Gesamtkalkulation (PDF)", "Kalkulation", "pdf", "Interne Kalkulation als PDF (Strg+Umschalt+K)",
        _mit_angebot("kalkulation_pdf"), "angebot"),
-    _A("pdf_angebot", "Angebot (PDF) erstellen", "Kalkulation", "pdf", "Angebots-PDF für den Kunden (Strg+P)",
+    _A("pdf_angebot", "Angebot (PDF) erstellen", "Kalkulation", "pdf", "Angebots-PDF für den Kunden erstellen (Strg+P); verschickt ist es erst nach Versand bzw. „Als verschickt markieren“",
        _mit_angebot("angebot_pdf"), "angebot", stichworte=("pdf erstellen", "dokumente")),
     # Bauteile
     _A("teil_importieren", "Bauteile importieren (STEP, DXF) …", "Bauteile", "step",
