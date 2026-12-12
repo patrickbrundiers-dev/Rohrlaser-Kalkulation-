@@ -565,7 +565,7 @@ assert len(v3["zeilen"]) == 8 and v3["baugruppen"] == []      # 6 + Fracht + Aus
 # Reiter Nachkalkulation: Tabelle der Baugruppen, Ist-Werte gespeichert
 nk_s = seite.nachkalk
 nk_s.neu_laden()
-assert not nk_s.bg_rahmen.isHidden() and nk_s.bg_tabelle.rowCount() == 1
+assert nk_s.bereiche.isTabVisible(nk_s.bereiche.indexOf(nk_s.bg_rahmen)) and nk_s.bg_tabelle.rowCount() == 1
 nk_s.setzen_baugruppe(bg3["id"], schweiss_h=0.1, grund="Heftpunkte nachgesetzt")
 assert db.angebot(a3)["nachkalkulation"]["baugruppen"][bg3["id"]]["schweiss_h"] == 0.1
 assert nk_s.bg_tabelle.item(0, 2).text() == "0,10" and nk_s.bg_tabelle.item(0, 11).text() == "Heftpunkte nachgesetzt"

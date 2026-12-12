@@ -13057,33 +13057,38 @@ def kapitel_nachkalkulation(i):
             "<i>Online-Preise: veraltet nach</i> (Vorgabe 7 Tage) ist der Stand orange.",
             "Abschalten: Einstellungen → Funktionen → <i>Online-Preise der Lieferanten</i>.")
     i.kapitel("Nachkalkulation", marke="nachkalkulation")
-    i.text("Oben steht eine <b>Kennzahlleiste</b> (seit 0.9.600): Deckungsbeitrag Soll und Ist, Abweichung, "
-           "Einzelkosten Soll und Ist, Herstellkosten laut Kalkulation; darunter der Hinweis als Band. Mit mehreren "
-           "Maschinen steht die Soll-Laserzeit je Maschine unter dem Vergleich.")
+    i.text("Seit Nachkalkulation 2.0 stehen oben der <b>Status</b> und die <b>Kennzahlen</b>, darunter die Bereiche "
+           "als Unterreiter: <i>Übersicht</i>, <i>Material</i>, <i>Fertigung</i>, <i>Zusatzkosten</i> und (nur mit "
+           "Schweißbaugruppen) <i>Schweißbaugruppen</i>. Mit mehreren Maschinen steht die Soll-Laserzeit je Maschine "
+           "unter dem Vergleich.")
     i.bild("nachkalkulation", "Reiter Nachkalkulation nach dem Auftrag", hoehe=95 * mm, legende=[
-        (1, "<b>Stangen Ist</b> je Profil, Werkstoff und Stangenlänge: tatsächlich verbrauchte Stangen. Daneben "
-            "<b>EK-Meterpreis Soll</b> (kalkuliert laut Schnittplan) und <b>EK-Meterpreis Ist</b> [€/m] zum "
-            "Eintragen, z. B. laut Lieferantenrechnung; leer = kalkulierter Meterpreis. Material Ist = Stangen Ist "
-            "× Meterpreis × Stangenlänge."),
-        (2, "<b>Laserzeit Ist</b> [h] (z. B. aus dem Maschinenprotokoll), <b>Rüsten + Stangenwechsel Ist</b> "
-            "[min], beide mit dem Stundensatz der Maschine bewertet; <b>Gewinde und Zusatzarbeiten Ist</b> [€] "
-            "(z. B. Rechnung der Verzinkerei), <b>Zukaufteile Ist (Einkauf + Bezugskosten)</b> [€] (Rechnung "
-            "des Lieferanten, z. B. für Bleche), <b>Sonstige Kosten Ist</b> [€] (z. B. Nacharbeit), <b>Erlös laut "
-            "Rechnung</b> [€] und eine <b>Bemerkung Nachkalkulation</b>. Grau steht im leeren Feld das Soll."),
-        (3, "Vergleich je Kostenart: Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter Einzelkosten, "
-            "Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 die angebotene "
-            "Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne Versand der "
-            "Verkaufspreis der Kalkulation."),
-        (4, "<b>Nachkalkulation (PDF)</b> speichert den Vergleich im Ordner des Angebots: oben Kacheln mit Erlös, "
-            "Einzelkosten Ist, Abweichung und Deckungsbeitrag Ist/Soll, Abweichungen farbig (rot = teurer bzw. "
-            "schlechter als kalkuliert, grün = günstiger bzw. besser). <b>Ist-Werte löschen</b> setzt "
-            "alles zurück. <b>Rest wie geplant</b> setzt alle noch leeren Ist-Werte auf das Soll, so dass nur die "
-            "Abweichungen eingetragen werden müssen.")])
-    i.text("Nach dem Auftrag die tatsächlichen Werte in <b>Ist-Werte nach dem Auftrag</b> eintragen (leer = wie "
-           "kalkuliert). Das Programm vergleicht sie mit der Kalkulation.", kurz=True)
+        (1, "Kopf: <b>Soll aktuell</b>, <b>Soll veraltet</b> (rot, dann erst neu optimieren) oder <b>Noch nicht "
+            "optimiert</b>; daneben, wie viele Kostenarten schon ein Ist haben, und wann zuletzt geändert. Rechts "
+            "<b>Aus Rückmeldungen übernehmen</b> und <b>Rest wie geplant</b>."),
+        (2, "Kennzahlleiste: Deckungsbeitrag Soll und Ist, Abweichung, Einzelkosten Soll und Ist; klein daneben die "
+            "Herstellkosten der Kalkulation (mit Zuschlägen, nur zur Einordnung, nicht mit den Einzelkosten "
+            "vergleichen)."),
+        (3, "Unterreiter: <b>Material</b> = <b>Stangen Ist</b> je Profil, Werkstoff und Stangenlänge, "
+            "<b>EK-Meterpreis Soll</b> und <b>EK-Meterpreis Ist</b> [€/m] (leer = kalkulierter Meterpreis; Material "
+            "Ist = Stangen Ist × Meterpreis × Stangenlänge). <b>Fertigung</b> = <b>Laserzeit Ist</b> [h] und "
+            "<b>Rüsten + Stangenwechsel Ist</b> [min] (mit dem Stundensatz der Maschine bewertet), Scan-Zeit, CSV und "
+            "Laufzeit je Teil. <b>Zusatzkosten</b> = <b>Gewinde und Zusatzarbeiten Ist</b>, <b>Zukaufteile Ist</b>, "
+            "<b>Sonstige Kosten Ist</b>, Fracht, Ausschuss, <b>Erlös laut Rechnung</b> und <b>Bemerkung</b>. Grau "
+            "steht im leeren Feld das Soll."),
+        (4, "Übersicht: Vergleich je Kostenart, Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter "
+            "Einzelkosten, Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 "
+            "die angebotene Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne "
+            "Versand der Verkaufspreis der Kalkulation."),
+        (5, "<b>Weitere Aktionen ▾</b>: <b>Nachkalkulation (PDF)</b> speichert den Vergleich im Ordner des Angebots "
+            "(oben Kacheln mit Erlös, Einzelkosten Ist, Abweichung und Deckungsbeitrag, Abweichungen farbig); "
+            "<b>Auswertung aller Aufträge …</b>; abgesetzt <b>Ist-Werte löschen</b> (setzt alles zurück, mit "
+            "Rückgängig).")])
+    i.text("Nach dem Auftrag die tatsächlichen Werte in den Unterreitern Material, Fertigung und Zusatzkosten "
+           "eintragen (leer = wie kalkuliert). Das Programm vergleicht sie in der Übersicht mit der Kalkulation.",
+           kurz=True)
     i.genauer()
     i.text("Nach dem Auftrag zeigt der Reiter <i>Nachkalkulation</i>, ob die Kalkulation gestimmt hat. Eingetragen "
-           "werden die tatsächlichen Werte im Feld <b>Ist-Werte nach dem Auftrag</b> (leer = wie kalkuliert); das Programm stellt sie den Werten aus Schnittplan und Kalkulation (Soll) "
+           "werden die tatsächlichen Werte in den Unterreitern (leer = wie kalkuliert); das Programm stellt sie den Werten aus Schnittplan und Kalkulation (Soll) "
            "gegenüber. Verglichen werden die <b>Einzelkosten</b> ohne Zuschläge und Gewinn, denn nur sie lassen sich "
            "in der Fertigung messen. Voraussetzung ist ein aktueller Schnittplan (vorher optimieren).")
     i.liste("Jede Eingabe wird sofort gespeichert. Leere Felder zählen wie kalkuliert; die Spalte <i>Ist erfasst</i> "
@@ -13137,7 +13142,7 @@ def kapitel_nachkalkulation(i):
             "der beauftragten Angebote. Reiter <b>Je Fehlerart</b>, <b>Je Kunde</b> und <b>Je Werkstoff</b> zeigen, "
             "wo es sich häuft.")
     i.abschnitt("Schweißbaugruppen nachkalkulieren")
-    i.text("Hat das Angebot Schweißbaugruppen ([[schweissbaugruppe]]), erscheint unter den Ist-Werten die Tabelle "
+    i.text("Hat das Angebot Schweißbaugruppen ([[schweissbaugruppe]]), erscheint der Unterreiter "
            "<b>Schweißbaugruppen (leer = wie kalkuliert)</b>: je Baugruppe Soll und Ist für den ganzen Auftrag.",
            kurz=True)
     i.liste("<b>Schweißen</b> [h]: Schweißzeit aller Nahtgruppen; Ist mit dem Stundensatz des Solls bewertet.",
