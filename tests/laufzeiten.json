@@ -261,6 +261,7 @@
 "test_step_wie_modell.py": 14,
 "test_stundensatz.py": 4,
 "test_symbole.py": 3,
+"test_symbol_katalog.py": 60,
 "test_tabellen_eingabe.py": 2,
 "test_tastatur.py": 6,
 "test_teil_laenger_stange.py": 0,

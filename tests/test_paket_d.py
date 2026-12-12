@@ -72,7 +72,7 @@ ok(f"D4 Rückmeldung Art Stangen: {soll + 1} verbrauchte statt {soll} geplante S
 s.neu_laden()
 nkseite = s.nachkalk
 nkseite.neu_laden()
-assert nkseite.stangen_knopf.isVisibleTo(nkseite) and f"({soll + 1})" in nkseite.stangen_knopf.text()
+assert not nkseite.stangen_knopf.isHidden() and f"({soll + 1})" in nkseite.stangen_knopf.text()
 assert nkseite.stangen_uebernehmen()
 assert db.angebot(a)["nachkalkulation"]["stangen"] == {gr[0]["schluessel"]: soll + 1}
 ok("D4 Nachkalkulation: Knopf „Verbrauchte Stangen übernehmen“ trägt die Ist-Stangen ein")

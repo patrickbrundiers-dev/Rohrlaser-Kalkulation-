@@ -6579,8 +6579,11 @@ ERREICH_RICHTUNGEN = 48     # Brennerrichtungen je Nahtpunkt (gleichmäßig auf 
 ERREICH_PUNKTE = 6          # Nahtpunkte je Kandidat (entlang des Nahtverlaufs)
 ERREICH_GUT = 6             # freie Richtungen je Punkt ab hier: Zugänglichkeit gut (Raum für den Brennerwinkel)
 ERREICH_SEITE = 0.1         # Richtung zählt für eine Lage, wenn sie etwas von oben kommt (unten liegt der Tisch)
-ERREICH_ZEIT = 20.0         # s: danach keine weiteren Kandidaten prüfen (große Baugruppen), Feld fehlt dann
-ERREICH_STUFE_MAX = 60.0    # s: Auswertungen über die Baugruppe samt Erreichbarkeit (Zeitlimit je Körper 120 s)
+# Rechenschrittgrenze statt Zeitbudget (Algorithmus 2.0 Paket 6, AA-06: bisher 20 s bzw. 60 s je Baugruppe, das
+# Ergebnis hing an der Rechnerlast): höchstens so viele Strahltests je Baugruppe, danach keine weiteren Kandidaten
+# (Feld fehlt dann, stand["erreichbar_vollstaendig"] = False). Gemessen 11.12.2026: 0,16 ms je Strahltest, 120.000
+# ≈ 19 s wie die alten 20 s; größte Prüfdatei (S04 Gestell, 14 Nähte) braucht 5.634 – alle Prüf-STEPs vollständig.
+ERREICH_STRAHLEN = 120_000
 SEITEN = (("+Z", (0, 0, 1)), ("-Z", (0, 0, -1)), ("+X", (1, 0, 0)), ("-X", (-1, 0, 0)), ("+Y", (0, 1, 0)),
           ("-Y", (0, -1, 0)))
 
@@ -6616,7 +6619,7 @@ def _naht_punkte(linien, n=ERREICH_PUNKTE):
     return out
 
 
-def _erreichbarkeit(naehte, teile, koerper, stand=None, zeit=ERREICH_ZEIT):
+def _erreichbarkeit(naehte, teile, koerper, stand=None, strahlen=ERREICH_STRAHLEN):
     """Erreichbarkeit je Nahtkandidat für den Schweißbrenner (Plan Schweißbaugruppen 28.10.2026, Schritt 4 = V3):
     an ERREICH_PUNKTE Punkten des Nahtverlaufs je ERREICH_RICHTUNGEN Strahlen bis ERREICH_WEG gegen alle Körper der
     Baugruppe. Die beiden Teile der Naht sperren eine Richtung erst ab ERREICH_NAH (dort darf der Strahl nicht in
@@ -6626,8 +6629,8 @@ def _erreichbarkeit(naehte, teile, koerper, stand=None, zeit=ERREICH_ZEIT):
     "erreichbar" (Anteil freier Punkte) und "seiten" = je freiem Punkt die Lagen (+Z, -Z, +X …: diese Achse zeigt
     nach oben), in denen er eine freie Richtung von oben oder seitlich hat (nicht von unten, dort liegt der Tisch);
     daraus rechnet das Programm die Wendevorgänge (baugruppe.wenden_aus_step). Nur Vorschlag;
-    nach zeit Sekunden (höchstens ERREICH_ZEIT) fehlen die Felder bei den übrigen Kandidaten
-    (stand["erreichbar_vollstaendig"] = False)."""
+    nach strahlen Strahltests (Rechenschrittgrenze ERREICH_STRAHLEN) fehlen die Felder bei den übrigen Kandidaten
+    (stand["erreichbar_vollstaendig"] = False); stand["erreich_strahlen"] = verbrauchte Strahltests."""
     from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
     from OCP.gp import gp_Lin
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
@@ -6642,8 +6645,10 @@ def _erreichbarkeit(naehte, teile, koerper, stand=None, zeit=ERREICH_ZEIT):
     if not naehte or len(koerper_) < 2:
         return
     schnitt, lage = {}, {}
+    zaehler = [0]
 
     def frei(i, p, d, eigen):
+        zaehler[0] += 1
         k, b = koerper_[i]
         lin = gp_Lin(gp_Pnt(*p), gp_Dir(*d))
         if b.IsOut(lin):
@@ -6662,9 +6667,11 @@ def _erreichbarkeit(naehte, teile, koerper, stand=None, zeit=ERREICH_ZEIT):
         x.PerformNearest(lin, ERREICH_NAH if eigen else ERREICH_START, ERREICH_WEG)
         return not (x.IsDone() and x.NbPnt() > 0)
 
-    richtungen, start = _kugel_richtungen(), time.monotonic()
+    richtungen = _kugel_richtungen()
     for k_ in naehte:
-        if time.monotonic() - start > min(zeit, ERREICH_ZEIT):
+        if stand is not None:
+            stand["erreich_strahlen"] = zaehler[0]
+        if zaehler[0] >= strahlen:
             if stand is not None:
                 stand["erreichbar_vollstaendig"] = False
             return
@@ -7830,7 +7837,6 @@ def datei_abschliessen(gel, teile, netz=False, flach_bis=FLACHSTAHL_BIS, auslass
         # Rohr als Verbundkern im anderen erkannt (Importengine 2.0, 2026-44094_1: P30 in P10)
         naehte = []
     else:
-        beginn = time.monotonic()
         import step_gravurkoerper
         try:        # Schrift/Markierung als eigener Körper: Gravur des Rohrs, kein Teil (Patrick 29.10.2026)
             weg = step_gravurkoerper.zuordnen(out, koerper, netz, rahmen)
@@ -7863,7 +7869,7 @@ def datei_abschliessen(gel, teile, netz=False, flach_bis=FLACHSTAHL_BIS, auslass
             out[0].hinweise.append(f"Nahtkandidaten unvollständig: mehr als {NAHT_PAARE_MAX} Teilepaare, Nähte im "
                                    "Editor prüfen")
         try:
-            _erreichbarkeit(naehte, teile_, koerper_, stand, ERREICH_STUFE_MAX - (time.monotonic() - beginn))
+            _erreichbarkeit(naehte, teile_, koerper_, stand)
         except Exception:  # Erreichbarkeit ist ein Vorschlag: nie die Messung verhindern
             pass
         if stand["vollstaendig"] and teile_:
