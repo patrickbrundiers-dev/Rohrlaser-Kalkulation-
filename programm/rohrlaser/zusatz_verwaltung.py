@@ -254,14 +254,14 @@ class ZusatzFormular(QWidget):
         self.satz_id = QComboBox()
         self.satz = self._zahl("0,00")
         self.arbeit = QLabel()
-        self.arbeit.setStyleSheet(f"color: {GRAU};")
+        self.arbeit.setObjectName("nebentext")
         # Bereich 3: Material und Zuschläge
         self.material = self._zahl("0,00")
         self.zuschlag_material = self._zahl("0")
         self.zuschlag_material_art = QComboBox()
         self.zuschlag_material_art.addItems(list(ZUSCHLAG_ARTEN))
         self.material_inkl = QLabel()
-        self.material_inkl.setStyleSheet(f"color: {GRAU};")
+        self.material_inkl.setObjectName("nebentext")
         # weitere Optionen
         self.zuschlag_weitere = self._zahl("0")
         self.zuschlag_weitere_basis = QComboBox()
@@ -288,7 +288,7 @@ class ZusatzFormular(QWidget):
                                 "Zuordnung)")
         self.regeln_text = QLabel()
         self.regeln_text.setWordWrap(True)
-        self.regeln_text.setStyleSheet(f"color: {GRAU};")
+        self.regeln_text.setObjectName("nebentext")
         self.fremd = QCheckBox("Fremdleistung (Zuschlag Fremdleistung statt Fertigung)")
         self.angebotstext = QLineEdit()
         self.angebotstext.setPlaceholderText("leer = Name")
@@ -300,7 +300,7 @@ class ZusatzFormular(QWidget):
         self.ergebnis_zeilen = []
         self.grundlage = QLabel()
         self.grundlage.setWordWrap(True)
-        self.grundlage.setStyleSheet(f"color: {GRAU};")
+        self.grundlage.setObjectName("nebentext")
         self.fehler = QLabel()
         self.fehler.setWordWrap(True)
         self.fehler.setStyleSheet(f"color: {ROT}; font-weight: bold;")
@@ -684,7 +684,7 @@ class ZusatzVerwaltung(QWidget):
         for cb in (self.kat_filter, self.status_filter, self.sortierung):
             cb.currentIndexChanged.connect(self.anzeigen)
         self.anzahl = QLabel()
-        self.anzahl.setStyleSheet(f"color: {GRAU};")
+        self.anzahl.setObjectName("nebentext")
         # Plan Zusatzarbeiten erkennen 03.11.2026: Vorlagen typischer Zusatzarbeiten (5a) und Zusatzarbeiten, die im
         # Angebot nur für dieses Angebot angelegt wurden (3c), mit einem Klick übernehmen
         self.uebernehmen_knopf = QPushButton("Übernehmen …")

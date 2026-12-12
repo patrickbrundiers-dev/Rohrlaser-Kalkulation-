@@ -23,7 +23,9 @@ GRUPPEN = ("Arbeiten", "Auftrag", "Pflege")
 GRUPPE = {"Start": "Arbeiten", "Anfragen": "Arbeiten", "Austausch": "Arbeiten", "Materialanfragen": "Arbeiten", "Angebote": "Arbeiten", "Kunden": "Arbeiten",
           "Aufträge": "Auftrag", "Rahmenaufträge": "Auftrag", "Produktion": "Auftrag", "Auswertung": "Auftrag", "Versand": "Auftrag", "Fertigung": "Auftrag", "Lager": "Auftrag",
           "Material": "Pflege", "Zukaufartikel": "Pflege", "Frachtkosten": "Pflege", "Einstellungen": None}
-SYMBOL = {"Start": "start", "Anfragen": "mail", "Austausch": "ordner", "Materialanfragen": "material", "Angebote": "angebote", "Kunden": "kunden", "Aufträge": "auftraege", "Rahmenaufträge": "auftraege", "Produktion": "produktion", "Auswertung": "auswertung", "Versand": "versand", "Fertigung": "fertigung",
+SYMBOL = {"Start": "start", "Anfragen": "anfragen", "Austausch": "austausch", "Materialanfragen": "materialanfrage",
+          "Angebote": "angebote", "Kunden": "kunden", "Aufträge": "auftraege", "Rahmenaufträge": "rahmenauftrag",
+          "Produktion": "produktion", "Auswertung": "auswertung", "Versand": "versand", "Fertigung": "fertigung",
           "Lager": "lager", "Material": "materialstamm", "Zukaufartikel": "zukauf", "Frachtkosten": "fracht", "Einstellungen": "einstellungen"}
 TIPP = {"Start": "Übersicht: Kennzahlen, zuletzt bearbeitete Angebote, Datensicherung",
         "Anfragen": "Kundenanfragen: Neu, In Bearbeitung, Erledigt; übernehmen, zuweisen, kalkulieren",

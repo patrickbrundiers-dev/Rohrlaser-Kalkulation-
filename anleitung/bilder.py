@@ -180,7 +180,7 @@ def kunden_bilder(f, db, foto):
     k.zeigen("uebersicht")
     for _ in range(3):
         QApplication.processEvents()
-    foto.foto("kunden_uebersicht", f, [(k.nav, 1), (k.uebersicht.suche, 2), (k.uebersicht.status, 3),
+    foto.foto("kunden_uebersicht", f, [(k.ansicht_wahl, 1), (k.uebersicht.suche, 2), (k.uebersicht.status, 3),
                                        (k.uebersicht.knopf["neu"], 4), (k.uebersicht.als_karten, 5),
                                        (k.uebersicht.ansicht, 6)])
     if vorhanden:

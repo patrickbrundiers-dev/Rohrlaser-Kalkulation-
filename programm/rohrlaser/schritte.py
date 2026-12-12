@@ -65,7 +65,7 @@ class Schrittanzeige(QWidget):
         for i, text in enumerate(SCHRITTE):
             if i:
                 pfeil = QLabel("→")
-                pfeil.setStyleSheet("color: #9AA3AF;")
+                pfeil.setObjectName("nebentext")
                 lay.addWidget(pfeil)
             m = _Marke(f"{NUMMERN[i]} {text}")
             m.setAlignment(Qt.AlignVCenter)

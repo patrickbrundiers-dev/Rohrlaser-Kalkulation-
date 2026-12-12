@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem, QTabWidget, QTextBrowser, QToolButton, QToolTip,
     QVBoxLayout, QWidget, QWidgetAction)
 
+from . import design
 from . import abmessung, anbau, profil_neu, blech, drehfraes_preis, dreid, fracht_angebot, ausgabe, naht, rechnen, schneidweg, step, tastatur, \
     teilen, virtuell, vorschau, zukauf, zukauf_ek, baugruppe, bg_mengen, blech_preis, hintergrund
 from .angebot_ausgabe import AusgabeMixin
@@ -31,7 +32,7 @@ from .familie_mixin import FamilieMixin
 from .anfrage_ohne_step_dialog import OhneStepMixin
 from .nachkalk_seite import NachkalkulationSeite
 from .staffel_seite import StaffelSeite
-from . import design, masstext, plausibel, satz_flaeche, satz_menge, zusatz_dialog, zusatz_erkennung
+from . import masstext, plausibel, satz_flaeche, satz_menge, zusatz_dialog, zusatz_erkennung
 from .zusatz_dialog import ZusatzDialog
 from .schneidweg_dialog import SchneidwegDialog, gewinde_liste
 from .naht_dialog import NahtDialog
@@ -62,6 +63,7 @@ from .fenster import FARBE_BERECHNET, FARBE_EINGABE, FARBE_STATUS, Auswahl, Sort
 from . import spaltenbreite
 from .spaltenbreite import AutoGroesse
 from . import position_kopie, positionsmenue, satzgruppen, umwandeln, unterzeilen
+from . import diagnose
 from .unterzeilen import Unterzeilen, UnterzeilenDelegat, UnterzeilenMixin
 from .verlauf import Verlauf
 from .stammdaten import ZEITRAUM, ZEITRAUM_ALLE, wert_aus_text, wert_als_text, zahl_als_text, zahl_aus_text
@@ -271,9 +273,9 @@ def _breiten(ansicht, spalten):
 
 # ------------------------------------------------------------------ Übersicht der Angebote
 # Stand eines Angebots in der Liste: Text und Farbe (wie die Etiketten in der Übersicht des Angebots)
-STATUS_FARBE = {"Nachkalkuliert": "#DDEBF7", "Optimiert": "#E3F4E8", "Veraltet": "#FDECEA",
+STATUS_FARBE = {"Nachkalkuliert": design.BLAU_FLAECHE, "Optimiert": design.GRUEN_FLAECHE, "Veraltet": design.ROT_FLAECHE,
                 "Nicht optimiert": "#FFF6DB"}
-VORGANG_FARBE = {"Verschickt": "#DDEBF7", "Beauftragt": "#E3F4E8", "Abgelehnt": "#ECEEF1", "Abgelaufen": "#FDECEA",
+VORGANG_FARBE = {"Verschickt": design.BLAU_FLAECHE, "Beauftragt": design.GRUEN_FLAECHE, "Abgelehnt": "#ECEEF1", "Abgelaufen": design.ROT_FLAECHE,
                  "Ersetzt": "#ECEEF1"}
 # Filter der Angebotsliste: Titel -> Prüfung je Zeile (Vorgang, abgelaufen)
 # Filter der Angebotsliste: (Vorgang, abgelaufen, Zeile der Liste) -> zeigen
@@ -290,6 +292,12 @@ VORGANG_FILTER = {"Alle Angebote": lambda v, ab, z: True,
                   "Ersetzt (alte Fassungen)": lambda v, ab, z: v == "Ersetzt",
                   # C-2026-005 P6-F: Einzelangebote der Stufen (…-S1) ausblenden, sie stehen sonst unter ihrem Angebot
                   "Ohne Staffel-Einzelangebote": lambda v, ab, z: not z.get("staffel")}
+
+
+# Statusfilter über der Angebotsliste (UI-Masterplan P5): Schlüssel = Eintrag in VORGANG_FILTER, Text des Chips
+STATUS_CHIPS = (("Alle Angebote", "Alle"), ("Offen (Entwurf, Verschickt)", "Offen"), ("Entwurf", "Entwurf"),
+                ("Verschickt", "Verschickt"), ("Wiedervorlage fällig", "Wiedervorlage"), ("Beauftragt", "Beauftragt"),
+                ("Abgelehnt", "Abgelehnt"))
 
 
 def unter_hauptangebot(zeilen):
@@ -371,7 +379,7 @@ def gewinn_liste(z):
 
 
 CHANCE_SPALTE = "Chance [%]"
-CHANCE_FARBE = {"grün": "#E3F4E8", "gelb": "#FFF6DB", "rot": "#FDECEA"}
+CHANCE_FARBE = {"grün": design.GRUEN_FLAECHE, "gelb": "#FFF6DB", "rot": design.ROT_FLAECHE}
 
 
 class AngeboteListe(Liste):
@@ -624,6 +632,12 @@ class AngeboteSeite(QWidget):
         self.vorgang_filter.addItems(list(VORGANG_FILTER))
         self.vorgang_filter.setToolTip("Angebote nach Vorgang zeigen; abgelaufen = verschickt und Gültigkeit vorbei")
         self.vorgang_filter.currentTextChanged.connect(self.neu_laden)
+        # Statusfilter als Chips mit Zahl über der Liste (UI-Masterplan P5, Muster Vorgangsliste): die häufigen
+        # Vorgänge mit einem Klick; die Auswahlliste rechts bleibt für die seltenen Filter
+        from . import bausteine
+        self.status_chips = bausteine.statusfilter(STATUS_CHIPS, lambda k: self.vorgang_filter.setCurrentText(k))
+        self.status_chips.setToolTip("Angebote nach Vorgang zeigen; die Zahl zählt die Angebote im gewählten Zeitraum "
+                                     "und für den gewählten Bearbeiter")
         # Zeitraum (Patrick 29.10.2026): ältere Angebote ausblenden, Vorgabe in den Einstellungen → Angebot
         self.zeitraum_filter = QComboBox()
         self.zeitraum_filter.addItems(list(ZEITRAUM))
@@ -719,10 +733,73 @@ class AngeboteSeite(QWidget):
         leiste.addWidget(self.suche, 1)
         lay = QVBoxLayout(self)
         lay.addWidget(self.leiste)
-        lay.addWidget(self.ansicht, 1)
+        lay.addWidget(self.status_chips)
+        # Detailbereich rechts (UI-Masterplan P5): das gewählte Angebot auf einen Blick, ab 1.500 px Breite; schmaler
+        # zeigt die Tabelle allein (sie hat alle Spalten)
+        bausteine.moderne_tabelle(self.ansicht)
+        self.detail = bausteine.DetailPanel("Ein Angebot wählen: hier stehen Vorgang, Preis, Termine und die "
+                                            "nächsten Schritte.")
+        self.detail.setMinimumWidth(300)
+        self.detail.setMaximumWidth(440)
+        self.liste_detail = bausteine.ListeMitDetail(self.ansicht, self.detail, breite_ab=0, anteil=(3, 1),
+                                                     verbergen_unter=1500)
+        lay.addWidget(self.liste_detail, 1)
         lay.addWidget(self.zeitraum_hinweis)
+        self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.detail_zeigen())
+        self.modell.modelReset.connect(self.detail_zeigen)
         self.setAcceptDrops(True)
         self.neu_laden()
+
+    def detail_zeigen(self):
+        """Detailbereich für das gewählte Angebot füllen (nur Anzeige aus der Listenzeile, keine Rechnung)."""
+        d = getattr(self, "detail", None)
+        if d is None or d.isHidden():
+            return
+        i = self.ansicht.currentIndex()
+        if not i.isValid():
+            d.leeren()
+            return
+        r = self.filter.mapToSource(i).row()
+        if not 0 <= r < len(self.modell.zeilen):
+            d.leeren()
+            return
+        z = self.modell.zeilen[r]
+        text = {sp[0]: self.modell.text(r, c) for c, sp in enumerate(self.SPALTEN)}
+        from . import bausteine
+        v = text.get("Vorgang", "")
+        stufe = {"Entwurf": "neutral", "Verschickt": "info", "Beauftragt": "ok", "Abgelehnt": "fehler"}.get(
+            v.split(" ")[0], "neutral")
+        chips = [(v, stufe)] if v else []
+        if text.get("Status"):
+            chips.append((text["Status"], "warnung" if text["Status"] in ("Veraltet", "Nicht optimiert") else "neutral"))
+        if z.get("_wv"):
+            chips.append(("Wiedervorlage fällig", "warnung"))
+        oeffnen = bausteine.knopf("Öffnen", haupt=True, klick=self.oeffnen_gewaehlt)
+        d.kopf_setzen(f"{text.get('Angebotsnummer', '')} · {z.get('kunde') or ''}", chips, [oeffnen])
+        d.inhalt_leeren()
+        glieder = [(f"Anfrage {z['kundenreferenz']}", None)] if z.get("kundenreferenz") else []
+        glieder.append((str(z.get("nummer") or ""), None))
+        if z.get("auftragsnr"):
+            glieder.append((f"Auftrag {z['auftragsnr']}", None))
+        if len(glieder) > 1:
+            d.abschnitt(bausteine.vorgangskette(glieder))
+        preis = [(t, text.get(t, "")) for t in ("Gewinn [%]", "Positionen", "Teile", "Maschine") if text.get(t)]
+        vk = text.get("Verkaufspreis netto [€]")
+        d.abschnitt(bausteine.ergebniskarte("Preis", preis, ("Verkaufspreis netto", f"{vk} €") if vk else None))
+        termine = [(t, text.get(t, "")) for t in ("Datum", "Gültig bis", "ab Werk", "frei Haus", "Geändert am",
+                                                   "Optimiert am") if text.get(t)]
+        if termine:
+            d.abschnitt(bausteine.ergebniskarte("Termine", termine))
+        kunde = [(t, text.get(t, "")) for t in ("Kundennr.", "Anfrage-Nr.", "Bearbeiter") if text.get(t)]
+        if kunde:
+            d.abschnitt(bausteine.ergebniskarte("Kunde und Vorgang", kunde))
+        weiter = QHBoxLayout()
+        for t, ziel in (("Kopieren", self.kopieren), ("Ordner öffnen", self.ordner_oeffnen)):
+            weiter.addWidget(bausteine.knopf(t, klick=ziel))
+        weiter.addStretch(1)
+        zeile = QWidget()
+        zeile.setLayout(weiter)
+        d.abschnitt(zeile)
 
     def suchen(self, text):
         """Suchtext setzen und die Liste sofort filtern (ohne Tipp-Pause), z. B. Angebote eines Kunden zeigen."""
@@ -780,18 +857,27 @@ class AngeboteSeite(QWidget):
                     in_arbeit = server_mehrplatz.angebote_in_bearbeitung(self.db)
             except Exception:       # noqa: BLE001 - nur Anzeige
                 in_arbeit = {}
+        zaehler = dict.fromkeys((k for k, _ in STATUS_CHIPS), 0)
         for z in alle:
             z["_offen"] = teilen.offen_bei(self.db, z.get("nummer")) if geteilt and z.get("fremd") else None
             if z["id"] in in_arbeit:
                 z["_offen"] = (in_arbeit[z["id"]]["kuerzel"], in_arbeit[z["id"]]["seit"])
                 z["_offen_server"] = in_arbeit[z["id"]]["kuerzel"]
             z["_gueltig"], z["_abgelaufen"] = gueltig_bis(z, tage), abgelaufen(z, tage)
-            if not passt(vorgang(z), z["_abgelaufen"], z):
-                continue
             if wer == MEINE and (z.get("fremd") or ich_server and bearbeiter(z) not in ("", ich_server)) \
                     or wer not in (MEINE, ALLE) and bearbeiter(z) != wer:
                 continue
+            v = vorgang(z)
+            for k in zaehler:
+                if VORGANG_FILTER[k](v, z["_abgelaufen"], z):
+                    zaehler[k] += 1
+            if not passt(v, z["_abgelaufen"], z):
+                continue
             zeilen.append(z)
+        for k, n in zaehler.items():
+            self.status_chips.zahl(k, n)
+        self.status_chips.zeigen("Wiedervorlage fällig", wv_an)
+        self.status_chips.waehlen(self.vorgang_filter.currentText())
         zeilen = unter_hauptangebot(zeilen)
         with tempo.abschnitt("Angebotsliste: Tabelle füllen", FEIN):
             self.modell.setzen(zeilen)
@@ -1070,7 +1156,7 @@ class AngeboteSeite(QWidget):
             a = menue.addAction("Prüfangebot aufheben" if ist else "Als Prüfangebot markieren",
                                 lambda: self.pruefangebot_umschalten(ids, not ist))
             a.setToolTip("Prüfangebote rechnet das Programm nach jedem Update neu und meldet Preisänderungen ab 2 % "
-                         "(Datei → Prüfangebote …). Nur Admin.")
+                         "(Analyse → Prüfangebote …). Nur Admin.")
             a.setEnabled(not self.db.nur_lesen)
         if zeigen and punkt is not None:
             menue.exec(self.ansicht.viewport().mapToGlobal(punkt))
@@ -1782,7 +1868,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.DisplayRole:         # Name steht im Kopfband (04.11.2026, F3a)
                 return ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else "#5F6B7A"))
+                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and s["erste"]:
                 f = QFont()
                 f.setBold(True)
@@ -1796,7 +1882,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.DisplayRole:         # Name steht im Kopfband (04.11.2026, F3a)
                 return ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else "#5F6B7A"))
+                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and s["erste"]:
                 f = QFont()
                 f.setBold(True)
@@ -1859,7 +1945,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.EditRole and w is None:
                 return _z(berechnet, 1) if berechnet is not None else ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if w is not None else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if w is not None else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and w is not None:
                 f = QFont()
                 f.setBold(True)
@@ -1876,7 +1962,7 @@ class PositionenModell(QAbstractTableModel):
                         + ("Von Hand eingetragen; leeren = wieder berechnet." if w is not None
                            else "Doppelklick zum Anpassen."))
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if w is not None else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if w is not None else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and w is not None:
                 f = QFont()
                 f.setBold(True)
@@ -1933,7 +2019,7 @@ class PositionenModell(QAbstractTableModel):
                                 "Profil, Werkstoff, Oberfläche und Stangenlänge eingetragen.")
                 return t + "Doppelklick zum Anpassen (günstiger oder teurer)."
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if eigen else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if eigen else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and (eigen or fremd):
                 f = QFont()
                 f.setBold(eigen)
@@ -2015,7 +2101,7 @@ class PositionenModell(QAbstractTableModel):
                 return QBrush(stil.farbe("#FFF2CC"))      # gelb: Vorschlag offen, wird noch nicht gerechnet
             return QBrush(FARBE_EINGABE if art in ("feld",) + EIGENE else FARBE_BERECHNET)
         if rolle == Qt.ItemDataRole.ForegroundRole and art == "status":
-            return QBrush(stil.farbe({"FEHLER": "#8C1D18", "WARNUNG": "#6B4A00"}.get(str(w).split(":")[0], "#1F2937")))
+            return QBrush(stil.farbe({"FEHLER": "#8C1D18", "WARNUNG": "#6B4A00"}.get(str(w).split(":")[0], design.TEXT)))
         return None
 
     def _data_ek_blech(self, r, rolle):
@@ -2028,7 +2114,7 @@ class PositionenModell(QAbstractTableModel):
         if rolle == Qt.ItemDataRole.ToolTipRole:
             return blech_preis.tooltip(st)
         if rolle == Qt.ItemDataRole.ForegroundRole:
-            return QBrush(stil.farbe("#000000" if st["angebot"] else "#5F6B7A"))
+            return QBrush(stil.farbe("#000000" if st["angebot"] else design.TEXT_GRAU))
         if rolle == Qt.ItemDataRole.FontRole and st["angebot"]:
             f = QFont()
             f.setBold(True)
@@ -2648,7 +2734,7 @@ class _AuswahlUnter(UnterzeilenMixin, Auswahl):
         painter.save()
         painter.fillRect(QRect(o.rect.right() + 1, k[0].top() - 1, 2 * self.KNOPF, k[0].height() + 2),
                          index.data(Qt.ItemDataRole.BackgroundRole) or stil.farbe("#FFF2CC"))
-        for r, zeichen, f in ((k[0], "✓", "#1E7B34"), (k[1], "✗", "#B42318")):
+        for r, zeichen, f in ((k[0], "✓", "#1E7B34"), (k[1], "✗", design.ROT)):
             painter.setPen(stil.farbe(f))
             painter.drawRoundedRect(r.adjusted(0, 0, -1, -1), 3, 3)
             schrift = QFont(option.font)
@@ -2701,6 +2787,8 @@ class AngebotReiter(QTabWidget):
     def gruppe(self, text, seiten):
         g = QTabWidget()
         g.setDocumentMode(True)
+        g.tabBar().setObjectName("unterreiter")     # Unterreiter als Segmentknöpfe (UI-Masterplan P4c, stil.py)
+        g.tabBar().setDrawBase(False)
         g.gruppe_von = self              # Strg+Bild↓/↑ blättert in den Reitern des Angebots, nicht hier
         g._nur_sichtbar = NurSichtbareSeite(g)
         for w, t in seiten:
@@ -3029,6 +3117,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if text == "Dateien im Austausch":          # Austausch aus: Eintrag weg (A-2026-004 Ergänzung A)
                 fa.append((a, funktionen.AUSTAUSCH))
         menue.aboutToShow.connect(lambda: [a.setVisible(funktionen.an(n)) for a, n in self.funktion_aktionen])
+        self._ausgaben_gruppieren(menue)
         self.weitere.setMenu(menue)
         leiste.addWidget(self.weitere)
 
@@ -3189,7 +3278,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.summen.setWordWrap(True)
         self.summen.setObjectName("summenzeile")
         self.kalk_info = QLabel()
-        self.kalk_info.setStyleSheet("color: #5F6B7A;")
+        self.kalk_info.setObjectName("nebentext")
         # Kompakte Übersicht (Vorgabe): das Wichtigste je Bauteil; 'Alle Spalten' zeigt die ganze Kalkulation
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
@@ -3239,6 +3328,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         for _t in (self.stangen_ansicht, teile_ansicht):
             tabelle_einheitlich(_t)
         _breiten(teile_ansicht, TEIL_SPALTEN)
+        for _t in (self.stangen_ansicht, teile_ansicht):     # kein Spaltenkopf gekürzt (UI-Masterplan P4c): Kopf
+            _t.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter | Qt.TextWordWrap)    # zweizeilig
+            spaltenbreite.koepfe_ganz(_t)
         plan = QSplitter(Qt.Vertical)
         plan_oben = QWidget()
         po = QVBoxLayout(plan_oben)
@@ -3336,22 +3428,26 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                 "1250mm, 20 Stk, x20; Artikelnummer mit #. Mehrere Zeilen (z. B. aus einer E-Mail "
                                 "oder Excel) mit Strg+V einfügen: je Zeile eine Position.")
         self.schnell_vorschau = QLabel()
-        self.schnell_vorschau.setStyleSheet("color: #5F6B7A;")
+        self.schnell_vorschau.setObjectName("nebentext")
         self.schnell.textChanged.connect(self._schnell_vorschau)
         self.schnell.returnPressed.connect(lambda: self.schnellzeile())
         self.schnell.mehrzeilig.connect(lambda text: self.schnellzeile(text))
-        sz = QHBoxLayout()
-        sz.setContentsMargins(0, 0, 0, 0)
-        sz.addWidget(self.schnell, 3)
-        sz.addWidget(self.schnell_vorschau, 2)
-        pl.addLayout(sz)
-        pl.addWidget(self.pos_ansicht, 1)
+        self.schnell_vorschau.setMaximumWidth(280)
+        self.pos_leiste.addWidget(self.schnell, 1)
+        self.pos_leiste.addWidget(self.schnell_vorschau)
+        # Liste und Detailpanel (UI-Masterplan P4b): breit rechts neben der Liste, schmal darunter (U4)
+        self.pos_mitte = QHBoxLayout()
+        self.pos_mitte.setContentsMargins(0, 0, 0, 0)
+        self.pos_mitte.setSpacing(6)
+        self.pos_mitte.addWidget(self.pos_ansicht, 1)
+        pl.addLayout(self.pos_mitte, 1)
         # Detailbereich der gewählten Position (U4): Arbeitsgänge, Material, Preis je Teil
         from .positions_detail import PositionsDetail
         self.pos_detail = PositionsDetail()
         self.pos_detail.arbeitsgang_neu.connect(lambda: self._detail_zusatz())
         self.pos_detail.hide()
         pl.addWidget(self.pos_detail)
+        self.pos_seite.installEventFilter(self)
         self.pos_ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.detail_zeigen())
         # leeres Angebot: großes Ablagefeld statt der leeren Positionsliste
         self.ablage_gross = AblageFeld(gross=True)
@@ -3395,13 +3491,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self._st_seite = st_seite
         self.reiter.currentChanged.connect(lambda _: self._verdeckte_fuellen(self.reiter.currentWidget()))
         self.reiter.currentChanged.connect(lambda _: self._links_nach_reiter())
+        self.reiter.currentChanged.connect(lambda _: self.pos_info.setVisible(self.reiter.currentWidget() is self.pos_seite))
         self.reiter.currentChanged.connect(lambda _: QTimer.singleShot(0, self, self.detail_zeigen))
 
         # Spaltenauswahl der Positionsliste (Zeile über der Liste, Reiter behalten die volle Breite)
         el = self.pos_leiste
         from .angebot_oben import KurzZeile
         self.pos_info = KurzZeile()     # schmales Fenster: Text endet mit „…“, ganz im Tooltip (11.11.2026)
-        self.pos_info.setStyleSheet("color: #5F6B7A;")
+        self.pos_info.setObjectName("nebentext")
         self.pos_info.linkActivated.connect(lambda _l: self.naechstes_problem())
         self.spalten_knopf = QPushButton("Weitere Spalten")
         self.spalten_knopf.setToolTip("Optionale Spalten der Positionsliste ein- oder ausblenden. Spalten mit Werten "
@@ -3415,7 +3512,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.zeige_berechnet = QCheckBox("Berechnete Werte (Programm)")
         self.zeige_berechnet.setToolTip("Vom Programm ermittelte Werte: Profilform, Gewicht, wirksame Stangenlänge, "
                                         "Vorschub, eingeplante Teile usw.")
-        el.addWidget(self.pos_info, 1)
+        # Hinweiszeile (offene Punkte, Anzahl Positionen) steht in der Knopfleiste, Schnellzeile und Spalten-Ansichten
+        # teilen sich eine Zeile (UI-Masterplan P4a: eine Leiste weniger über der Positionsliste)
+        self.leiste.mitte_setzen(self.pos_info)
         self.unter_haken_pos = self._unter_haken(self.pos_unter.an)
         # Ansichten Alle / Erfassen / Prüfen / Preis (B3); STEP-Werte und Berechnete Werte stehen im Menü „Weitere
         # Spalten“ (die Häkchen bleiben als Schalter dahinter, sichtbar sind sie nicht mehr)
@@ -3702,6 +3801,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.f.meldung(f"Kopie {self.db.angebot(neu)['nummer']} von Angebot {self.kopf.get('nummer')} angelegt.")
         return neu
 
+    @diagnose.bedienschritt("Angebot neu laden")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def neu_laden(self, *_):
         # Kalkulation nur einmal je Neuladen rechnen (Übersicht, Staffeln, Nachkalkulation; Performance-Audit 22.10.2026)
         self._kalk_merken = {}
@@ -4316,7 +4416,27 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def eventFilter(self, objekt, e):
         if objekt is self.kopf_bereich and e.type() == QEvent.LayoutRequest:
             QTimer.singleShot(0, self, self.links_einpassen)
+        elif objekt is getattr(self, "pos_seite", None) and e.type() == QEvent.Resize:
+            self.detail_lage(e.size().width())
         return super().eventFilter(objekt, e)
+
+    def detail_lage(self, breite):
+        """Detailpanel rechts neben der Positionsliste ab DETAIL_RECHTS_AB px Breite, sonst darunter (P4b)."""
+        from .positions_detail import DETAIL_RECHTS_AB
+        d = self.pos_detail
+        rechts = breite >= DETAIL_RECHTS_AB
+        if rechts == d.rechts:
+            return
+        sichtbar = not d.isHidden()
+        self.pos_seite.layout().removeWidget(d)
+        self.pos_mitte.removeWidget(d)
+        d.lage_setzen(rechts)
+        if rechts:
+            self.pos_mitte.addWidget(d)
+        else:
+            self.pos_seite.layout().insertWidget(self.pos_seite.layout().indexOf(self.ablage_gross), d)
+        d.setVisible(sichtbar)
+        QTimer.singleShot(0, self, self.detail_zeigen)
 
     def spalten_anwenden(self, breite=None):
         """Kopf, Kalkulation und Fracht als linke Spalte (dreispaltig) oder über den Positionen (zweispaltig)."""
@@ -4472,6 +4592,68 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             meldung += " Achtung: Das Lieferdatum liegt vor dem Angebotsdatum."
         self.neu_laden()
         self.f.meldung(meldung)
+
+    # UI-Masterplan P4a: 44 Einträge unter „Ausgaben“ in Gruppen statt einer langen Liste. Dieselben QAction-Objekte
+    # (Kürzel, Sichtbarkeit, Befehlssuche bleiben); oben bleiben Angebots-Check, Ordner und Austausch.
+    AUSGABEN_GRUPPEN = (
+        ("Versenden und Abschluss", ("Angebot per E-Mail …", "Fertigstellen (PDF, E-Mail, Verschickt) …",
+                                     "Angebotsdokument erstellen …", "Auftragsbestätigung (PDF)", "Freigeben (Admin) …",
+                                     "Rückfrage an Kunden …", "Nachfassen vermerken …", "Wiedervorlage …",
+                                     "Dokumentenablage / PPEASE-Verknüpfung …")),
+        ("Dokumente und Export", ("Kalkulation (PDF)", "Werkstattpapiere (PDF)", "Prüfplan / Messprotokoll (PDF) …",
+                                  "Lieferschein …", "Etiketten mit QR-Code (PDF) …", "Palettenbegleitschein …",
+                                  "Teilebilder je Position (PNG) …", "Übergabe an CAM (Ordner) …", "CSV-Export")),
+        ("Material und Einkauf", ("Materialanfrage (E-Mail)", "Lieferantenangebote …",
+                                  "Verlauf der Lieferanten-Anfragen …", "Material aus Lager …")),
+        ("Prüfen und Vergleichen", ("Mit voriger Fassung vergleichen …", "Warum teurer? Positionen vergleichen …",
+                                    "Angebotsvarianten A–E …", "Preisleiter …", "Varianten vergleichen …",
+                                    "Als Referenzangebot festhalten")),
+        ("Positionen und Fertigung", ("Position als Vorlage speichern …", "Bauteilbibliothek …",
+                                      "Teilefamilie aus Position …", "Füllteile vorschlagen …",
+                                      "Arbeitsgänge vorschlagen …", "Schneidweg berechnen …", "Schweißnaht …",
+                                      "Fertigungsstatus …", "Reklamation erfassen …")),
+    )
+
+    def _ausgaben_gruppieren(self, menue):
+        nach_text = {a.text().replace("&", ""): a for a in menue.actions() if a.text()}
+        self.ausgaben_gruppen = {}
+        gruppen = []
+        for titel, texte in self.AUSGABEN_GRUPPEN:
+            sub = QMenu(titel, menue)
+            sub.setToolTipsVisible(True)
+            for t in texte:
+                a = nach_text.pop(erp_t(t) if "PPEASE" in t else t, None)
+                if a is not None:
+                    menue.removeAction(a)
+                    sub.addAction(a)
+            if sub.actions():
+                self.ausgaben_gruppen[titel] = sub
+                gruppen.append(sub)
+        rest = [a for a in menue.actions() if a is not self.check_aktion and not a.isSeparator()]
+        for a in menue.actions():
+            if a is not self.check_aktion:
+                menue.removeAction(a)
+        for sub in gruppen:                 # Reihenfolge: Angebots-Check, Gruppen, Trennstrich, Ordner/Austausch
+            menue.addMenu(sub)
+        if rest:
+            menue.addSeparator()
+            for a in rest:
+                menue.addAction(a)
+
+        def leere_ausblenden():
+            for sub in self.ausgaben_gruppen.values():
+                sub.menuAction().setVisible(any(a.isVisible() for a in sub.actions()))
+        menue.aboutToShow.connect(leere_ausblenden)
+
+    def ausgaben_aktionen(self):
+        """Alle Einträge unter „Ausgaben“, auch die in den Gruppen (für Befehlssuche und Tests)."""
+        def flach(m):
+            for a in m.actions():
+                if a.menu() is not None and a.menu() in self.ausgaben_gruppen.values():
+                    yield from flach(a.menu())
+                else:
+                    yield a
+        return list(flach(self.weitere.menu()))
 
     def _vorige_fassung(self):
         from . import fassung_vergleich
@@ -5081,7 +5263,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             except Exception:           # noqa: BLE001 – nur Anzeige
                 cache[m] = None
         t = kalibrierung.band_text(cache[m], minuten)
-        return (f"<br><span style='font-weight:normal;font-size:small;color:{stil.umsetzen('#5F6B7A')}'>{t}</span>"
+        return (f"<br><span style='font-weight:normal;font-size:small;color:{stil.umsetzen(design.TEXT_GRAU)}'>{t}</span>"
                 if t else "")
 
     def _maschine_punkte(self):
@@ -5770,7 +5952,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             laserzeit=rechnen.zeit_text(zs["maschine_min"]) + self._laserzeit_band_text(zs["maschine_min"]),
             arbeitszeit=rechnen.zeit_text(zs["bearbeitung_min"]),
             # Anteil in einer zweiten Zeile: die Kachel bleibt schmal (Übersicht bei 1366 px ohne Abschneiden)
-            deckung=f"{_z(e['netto'])} €" + (f"<br><span style='font-weight:normal;color:{stil.umsetzen('#5F6B7A')}'>"
+            deckung=f"{_z(e['netto'])} €" + (f"<br><span style='font-weight:normal;color:{stil.umsetzen(design.TEXT_GRAU)}'>"
                                             f"{_z(100 * e['netto_anteil'], 1)} %</span>"
                                             if e["netto_anteil"] is not None else "")))
         self._wirtschaft_setzen(summen)
@@ -6032,7 +6214,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         m = self.pos_modell
         r = i.row() if i.isValid() else -1
         modell = self.pos_ansicht.model()
-        if r < 0 and modell is not None and modell.rowCount() and self.height() >= DETAIL_ERSTE_AB:
+        if r < 0 and modell is not None and modell.rowCount() and (self.height() >= DETAIL_ERSTE_AB or d.rechts):
             # ohne aktuelle Zeile zeigt der Detailbereich die erste Position (Prüfrundgang 13.11.2026, Punkt 3); die
             # Tabelle bekommt dafür keine aktuelle Zeile, sonst würde Entf o. Ä. ohne Auswahl die erste Position treffen.
             # Auf niedrigen Bildschirmen (Laptop 1366 × 768) bleibt die Höhe der Positionsliste, bis eine Zeile gewählt ist
@@ -10685,6 +10867,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             raise ende["fehler"]
         return ende["erg"]
 
+    @diagnose.bedienschritt("Optimieren")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def optimieren(self, automatisch=False):
         """Optimieren und speichern. automatisch=True (W1): Fehler nur in der Statuszeile, Meldung „automatisch“."""
         QApplication.setOverrideCursor(Qt.WaitCursor)
@@ -11063,7 +11246,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return
         b = pl.bewertung(summen, self.einst, self.unsicher_anteil())
         self._wirtschaft = b or None        # auch fürs Kopfband; ohne Bewertung keine alte Marge stehen lassen
-        grau = stil.umsetzen("#5F6B7A")
+        grau = stil.umsetzen(design.TEXT_GRAU)
         if not b:
             kz["gewinn"].setText("–")
             kz["wirtschaft"].setText("–")
@@ -11677,6 +11860,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                     continue
         self.neu_laden()
 
+    @diagnose.bedienschritt("STEP-Import")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def step_importieren(self, dateien=None, werkstoff=None, stueck=None, als_satz=None, kunde_waehlen=False,
                          formulare=None, referenz=None, hinweis=None, werkstoff_text=None, ersetzen=None,
                          fundstellen=None, modus=None):
@@ -12110,7 +12294,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 auto = angebot_automatik.nach_import(self, werkstoff_text)
             if auto["texte"]:
                 text += " Automatisch: " + "; ".join(auto["texte"]) + "."
-                erg["bericht"].append("Automatisch (Datei → Automatik-Protokoll): " + "; ".join(auto["texte"]))
+                erg["bericht"].append("Automatisch (Analyse → Automatik-Protokoll): " + "; ".join(auto["texte"]))
             erg["bericht"] += auto["bericht"]
             aktion = auto["aktion"]
         # ruhige Meldung statt Fenster (B1/B2); Einzelheiten hinter „Bericht …“ und im Meldungsverlauf. Offene

@@ -16,13 +16,14 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout,
                                QWidget)
 
+from . import design
 from . import onlinepreise as op
 from . import onlinepreise_abruf as ab
 from . import onlinepreise_adapter as ad
-from . import stil, zugang
+from . import spaltenbreite, stil, zugang
 from .stammdaten import zahl_als_text
 
-GRUEN, ORANGE, GRAU = stil.farbe_fest(stil.GRUEN_FLAECHE), stil.farbe_fest("#B35C00"), stil.farbe_fest("#7A8594")
+GRUEN, ORANGE, GRAU = stil.farbe_fest(stil.GRUEN_FLAECHE), stil.farbe_fest(design.ORANGE), stil.farbe_fest("#7A8594")
 FORMEN = ("", "Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachstahl", "L-Profil", "U-Profil")
 SPALTEN = ("Lieferant", "Artikelnr.", "Bezeichnung", "Güte", "Abmessung", "Länge [mm]", "€/m", "€/kg", "€/Stange",
            "Einstand €/m", "Mindestmenge", "VE", "Verfügbarkeit", "Lieferzeit [Tage]", "Gültig bis", "Abruf", "Quelle",
@@ -110,6 +111,7 @@ class OnlinePreiseDialog(QDialog):
         g = QGridLayout()
         self.e_abmessung = QLineEdit()
         self.e_abmessung.setPlaceholderText("z. B. RE 80x40x3 oder Rundrohr 42,4x2")
+        self.e_abmessung.setMinimumWidth(self.e_abmessung.fontMetrics().horizontalAdvance(self.e_abmessung.placeholderText()) + 24)
         self.e_abmessung.editingFinished.connect(self._abmessung_zerlegen)
         self.e_form = QComboBox()
         self.e_form.addItems(FORMEN)
@@ -633,6 +635,7 @@ class OnlinePreiseDialog(QDialog):
                 f"{_zeit(letzt[0]['zeit'])} {letzt[0]['ergebnis']}" if letzt else "noch nie",
                 letzt[0]["meldung"] if letzt else None))
         t.blockSignals(False)
+        spaltenbreite.koepfe_ganz(t)        # „OCI-Einstiegsadresse“ & Co. waren gekürzt (Dialog-Rundgang P8)
         if hasattr(self, "k_shop"):
             self._menues_fuellen()
 
@@ -886,7 +889,7 @@ class ErfassenDialog(QDialog):
         kn.rejected.connect(self.reject)
         lay.addRow(kn)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #C00000;")
+        self.fehler.setObjectName("fehlertext")
         lay.addRow(self.fehler)
 
     def _ok(self):

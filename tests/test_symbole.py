@@ -41,6 +41,6 @@ for text in ("Neue Position", "Optimieren", "Angebot (PDF)", "Ausgaben"):
     assert not knoepfe[text].icon().isNull(), text
 start = {b.text(): b for b in f.start.findChildren(QPushButton)}
 assert not start["Neues Angebot"].icon().isNull() and not start["Datensicherung erstellen"].icon().isNull()
-assert any(not a.icon().isNull() for a in s.weitere.menu().actions() if a.text() == "Kalkulation (PDF)")
+assert any(not a.icon().isNull() for a in s.ausgaben_aktionen() if a.text() == "Kalkulation (PDF)")
 ok("Angebot, Startseite und Menü Ausgaben mit Symbolen")
 print("OK: Symbole")

@@ -201,6 +201,6 @@ f.stumm = True
 ok("vor „Verschickt“ von Hand: Check, Abbrechen lässt den Vorgang; übergangene Punkte im Versandverlauf")
 
 assert any(e.titel == "Angebots-Check …" for e in __import__("rohrlaser.befehlspalette", fromlist=["x"]).eintraege(f))
-assert any(x.text() == "Angebots-Check …" for x in s.weitere.menu().actions())
+assert any(x.text() == "Angebots-Check …" for x in s.ausgaben_aktionen())
 ok("Angebots-Check jederzeit: Menü Ausgaben und Strg+K")
 print("OK: Angebots-Check")

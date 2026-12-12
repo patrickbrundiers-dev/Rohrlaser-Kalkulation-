@@ -1,4 +1,4 @@
-"""Datei → „Alte Angebote archivieren …“ und „Archiv durchsuchen …“ (archiv.py, Vorschlag 5b 28.10.2026).
+"""Daten und Sicherung → „Alte Angebote archivieren …“ und „Archiv durchsuchen …“ (archiv.py, Vorschlag 5b 28.10.2026).
 
 Archivieren: Anzahl je Jahr zeigen, nach Rückfrage erst eine geschützte Sicherung (vor_Archiv), dann verschieben.
 Archiv durchsuchen: Suche über alle Archivdateien, gewähltes Angebot zurückholen (es öffnet sich danach)."""
@@ -29,7 +29,7 @@ def archivieren(fenster, heute=None, rueckfrage=True):
                 fenster, "Alte Angebote archivieren",
                 f"{n} Angebote bis einschließlich {archiv.bis_jahr(db, heute)} ins Archiv verschieben?\n\n{liste}\n\n"
                 "Vorher wird eine Sicherung erstellt. Archivierte Angebote stehen nicht mehr in der Angebotsliste, "
-                "in den Wiederholteilen und in der Nachkalkulation; Datei → Archiv durchsuchen findet sie und holt "
+                "in den Wiederholteilen und in der Nachkalkulation; Daten und Sicherung → Archiv durchsuchen findet sie und holt "
                 "sie bei Bedarf zurück.") != QMessageBox.Yes:
             return None
     _, fehler = db.sicherungen(zusatz="vor_Archiv")

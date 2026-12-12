@@ -6,11 +6,14 @@ Laufzeit; dazu frei anlegbare Zusatzfelder. Eigene Datenbankdatei (daten.py), Re
 wochen, feiertage, stil (mit design), auslastung_grafik und mausrad gebraucht, für das Update aus der .rlupdate-Datei
 (aktualisierung.py) zusätzlich update, update_verteilen, zahlen und update_schluessel, für den Datenspeicher je PC (speicher.py: SQLite-Datei oder PostgreSQL auf
 diesem PC) db_verbindung, datenspeicher, pg_lokal und db_kopie."""
-VERSION = "3.17.1"
+VERSION = "3.18.0"
 from rohrlaser.marke import NAME_AUSLASTUNG as NAME  # noqa: E402,F401  (Marke NexTube, B-1)
 from rohrlaser.marke import PROGRAMM_ID_AUSLASTUNG as PROGRAMM_ID  # noqa: E402,F401  Update.json, nie ändern
 # Kurztext „Neu darin“ für den Hinweis des Online-Updates (steht in der Dateiliste Update.json)
-NEU = ("Vorbereitet für das Modul in der Kalkulation: dieselbe Oberfläche als ein Arbeitsbereich, Bedienung unverändert. "
+NEU = ("Mannloser Betrieb: mannlose Minuten aus der Kalkulation, ein Bediener betreut eine zweite Maschine mit, "
+       "wenn die Zeiten mit Bediener zusammen in seine Schicht passen, sonst Warnung; ohne Bediener läuft nur der "
+       "mannlose Teil weiter. "
+       "Vorbereitet für das Modul in der Kalkulation: dieselbe Oberfläche als ein Arbeitsbereich, Bedienung unverändert. "
        "Gemeinsamer Stand mit der Kalkulation: Hilfe zeigt die Auslastungsversion mit Commit und Build (Versionsmanifest), dieselbe Angabe steht in der Kalkulation unter Hilfe → Über. "
        "Keine Verbindung ins Internet: Updates nur noch aus der Update-Datei (Update aus .rlupdate installieren …), "
        "das Programm sucht nicht mehr selbst online und verbindet sich nur mit diesem PC und dem Firmennetz. "

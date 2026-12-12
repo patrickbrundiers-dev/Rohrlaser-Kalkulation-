@@ -681,7 +681,7 @@ class Leiste3D(QWidget):
         from . import symbole
         for knopf, name in ((self.blick_knopf, "blick"), (self.perspektive, "perspektive"), (self.koerper, "koerper"),
                             (self.messen, "lineal"), (self.winkel, "winkel"), (loeschen, "masse_weg"),
-                            (self.teil, "lineal")):
+                            (self.teil, "pruefplan")):
             knopf.setIcon(symbole.symbol(name))
         self.blick_knopf.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.blick_knopf.setToolTip(self.blick_knopf.toolTip() + ". Tasten in der 3D-Ansicht: 1 Vorn, 2 Hinten, "

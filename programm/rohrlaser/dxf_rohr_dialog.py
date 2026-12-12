@@ -13,6 +13,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QFont, QPainter, QPen
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import dxf_import as di, dxf_rohr, stil
 from .eingabe import RechenSpinGanz
 
@@ -85,7 +86,7 @@ class Vorschau(QWidget):
         xs = [a["bb"][i] for a in self.ansichten for i in (0, 2)] or [c for z in self.linien for c in (z[0], z[2])]
         ys = [a["bb"][i] for a in self.ansichten for i in (1, 3)] or [c for z in self.linien for c in (z[1], z[3])]
         if not xs:
-            p.setPen(stil.farbe("#5F6B7A"))
+            p.setPen(stil.farbe(design.TEXT_GRAU))
             p.drawText(self.rect(), Qt.AlignCenter, "Keine sichtbaren Kanten in der Zeichnung.")
             return
         x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
@@ -97,7 +98,7 @@ class Vorschau(QWidget):
 
         def pkt(x, y):
             return QPointF(ox + (x - x0) * m, self.height() - oy - (y - y0) * m)
-        p.setPen(QPen(stil.farbe("#1F2937"), 1.0))
+        p.setPen(QPen(stil.farbe(design.TEXT), 1.0))
         for z in self.linien:
             p.drawLine(pkt(z[0], z[1]), pkt(z[2], z[3]))
         p.setFont(QFont(self.font().family(), 9, QFont.Bold))
@@ -124,7 +125,7 @@ class DxfZuordnungDialog(QDialog):
         lay = QVBoxLayout(self)
         self.grund = QLabel()
         self.grund.setWordWrap(True)
-        self.grund.setStyleSheet("color: #B26A00")
+        self.grund.setObjectName("warntext")
         lay.addWidget(self.grund)
         teiler = QSplitter(Qt.Horizontal)
         lay.addWidget(teiler, 1)

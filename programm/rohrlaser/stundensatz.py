@@ -6,7 +6,8 @@ und der Gemeinkostenzuschlag:
   Anschaffungswert), Raum (m² × €/m² im Monat × 12), Instandhaltung (% vom Anschaffungswert), Wartung/Versicherung;
 - je Stunde: Strom (kW × mittlere Last × €/kWh, Frage 1a: im Satz; Last leer = 100 %), Verschleiß (Düsen,
   Schutzgläser);
-- Bediener (Frage 3a): Stundenlohn × Anteil der Betreuung;
+- Bediener (Frage 3a): Stundenlohn × Anteil der Betreuung, je Person der Besetzung (Maschine 'Bediener', leer = 1;
+  Paket B mannloser Betrieb/Personal 11.12.2026), dazu Helfer (Maschine 'Helfer', leer = 0) mit dem Helferlohn;
 - Gemeinkosten: Zuschlag in % auf die Summe.
 Stunden je Jahr = Stunden je Arbeitstag (Maschine 'Schicht', sonst Einstellung) × Arbeitstage × Auslastung.
 Strompreis, Raumkosten, Zinssatz, Bedienerlohn, Gemeinkosten, Arbeitstage und Auslastung stehen einmal in den
@@ -24,7 +25,9 @@ SATZARTEN = (SATZ_HAND, SATZ_ERMITTELT)
 FELDER = ("anschaffung", "nutzungsdauer", "flaeche", "instandhaltung", "wartung", "leistung_kw", "verschleiss",
           "bediener_anteil", "last_anteil")
 # Einstellungen der Ermittlung (für alle Maschinen gleich)
-EINST = ("strompreis", "raumkosten", "zinssatz", "bediener_satz", "gemeinkosten", "arbeitstage", "auslastung_jahr")
+EINST = ("strompreis", "raumkosten", "zinssatz", "bediener_satz", "helfer_satz", "gemeinkosten", "arbeitstage",
+         "auslastung_jahr")
+BEDIENER_STANDARD, HELFER_STANDARD = 1, 0     # Besetzung je Maschine, wenn das Feld leer ist
 
 
 def _e(einst, name):
@@ -76,8 +79,16 @@ def posten(m, einst):
     maschine = zeilen[5][3] + strom + _n(m.get("verschleiss"))
     zeilen.append(("Maschinenkosten", None, None, maschine))
     bed = _e(einst, "bediener_satz") * _n(m.get("bediener_anteil")) / 100
+    n_b, n_h = bediener(m), helfer(m)
+    if n_b != 1:            # Besetzung mit mehr oder ohne Bediener (leer = 1: Satz wie bisher)
+        bed *= n_b
     zeilen.append(("Bediener", f"{z(_e(einst, 'bediener_satz'), 2)} €/h × {z(_n(m.get('bediener_anteil')), 0)} % "
-                               "Betreuung", None, bed))
+                               "Betreuung" + (f" × {n_b} Personen" if n_b != 1 else ""), None, bed))
+    if n_h:                 # Helfer an der Maschine (leer = 0: keine Zeile, Satz wie bisher)
+        hel = _e(einst, "helfer_satz") * _n(m.get("bediener_anteil")) / 100 * n_h
+        zeilen.append(("Helfer", f"{z(_e(einst, 'helfer_satz'), 2)} €/h × {z(_n(m.get('bediener_anteil')), 0)} % "
+                                 f"Betreuung × {n_h} Personen", None, hel))
+        bed += hel
     gk = _e(einst, "gemeinkosten")
     gem = (maschine + bed) * gk
     zeilen.append(("Gemeinkosten", f"{z(100 * gk, 1)} % Zuschlag", None, gem))
@@ -100,3 +111,32 @@ def wirksam(m, einst):
         if s is not None:
             return round(s, 2)
     return (m or {}).get("stundensatz")
+
+
+def _anzahl(m, feld, vorgabe):
+    w = (m or {}).get(feld)
+    return int(w) if isinstance(w, (int, float)) and not isinstance(w, bool) and w >= 0 else vorgabe
+
+
+def bediener(m):
+    """Bediener an der Maschine (Besetzung, Standard 1; Paket B mannloser Betrieb/Personal)."""
+    return _anzahl(m, "bediener", BEDIENER_STANDARD)
+
+
+def helfer(m):
+    """Helfer an der Maschine (Besetzung, Standard 0)."""
+    return _anzahl(m, "helfer", HELFER_STANDARD)
+
+
+def personal_je_h(m, einst):
+    """Personalanteil des wirksamen Maschinenstundensatzes [€/h] (Bediener und Helfer mit Gemeinkosten) oder None,
+    wenn er nicht bekannt ist: beim ermittelten Satz aus Lohn × Betreuung × Personen × (1 + Gemeinkosten), beim Satz
+    von Hand das Feld 'davon Bediener und Helfer' (leer = unbekannt). Grundlage für den mannlosen Betrieb (Paket C);
+    ändert keinen Preis."""
+    m = m or {}
+    if ermittelt(m) and ermitteln(m, einst) is not None:
+        zeilen = posten(m, einst)[0]
+        p = sum(w for t, e, _, w in zeilen if t in ("Bediener", "Helfer") and e is not None)
+        return p * (1 + _e(einst, "gemeinkosten"))
+    w = m.get("satz_bediener")
+    return float(w) if isinstance(w, (int, float)) and not isinstance(w, bool) and w >= 0 else None

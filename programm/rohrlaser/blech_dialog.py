@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QPushButton, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QToolButton,
                                QVBoxLayout, QWidget)
 
+from . import design
 from . import einblendung, hilfe, stil
 from . import blech, blech3d, blech_zeichnen as bz, dfm, dxf, gravur_text, schneidweg as sw, zukauf
 from .muster_haken import MusterHaken
@@ -24,7 +25,7 @@ from .stammdaten import zahl_als_text, zahl_aus_text
 from .schneidfolge import FELDER as SCHNEID_FELDER
 from .eingabe import RechenSpin, RechenSpinGanz
 
-FARBE_BLECH, FARBE_LINIE, FARBE_KONTUR, FARBE_BIEGUNG = "#EAF1F8", "#1F4E78", "#B42318", "#2E7D32"
+FARBE_BLECH, FARBE_LINIE, FARBE_KONTUR, FARBE_BIEGUNG = "#EAF1F8", design.AKZENT, design.ROT, "#2E7D32"
 FARBE_MARKIERT = "#2E75B6"      # gewähltes Merkmal (Teile-Editor), wie in der 3D-Ansicht
 KONTUR_SPALTEN = ("Art", "Anzahl", "Maß 1", "Maß 2", "Maß 3", "Mitte x [mm]", "Mitte y [mm]")
 SCHENKEL_SPALTEN = ("Schenkel außen [mm]", "Biegewinkel danach [°]", "Innenradius [mm]")
@@ -99,7 +100,7 @@ class BlechSkizze(QWidget):
             p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
         zs = self.zuschnitt
         if not zs:
-            p.setPen(stil.farbe("#5F6B7A"))
+            p.setPen(stil.farbe(design.TEXT_GRAU))
             p.drawText(self.rect(), Qt.AlignCenter, "Maße eingeben, dann erscheint hier die Abwicklung.")
             return
         kant = self.eingaben.get("art") == blech.KANTTEIL and not self.mini
@@ -587,7 +588,7 @@ class TafelBild(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
-        p.setPen(stil.farbe("#1F2937"))
+        p.setPen(stil.farbe(design.TEXT))
         p.drawText(QRectF(6, 2, self.width() - 12, 18), Qt.AlignLeft | Qt.AlignVCenter, self.text)
         t = self.belegung
         if not t or not t.get("bilder"):
@@ -600,21 +601,21 @@ class TafelBild(QWidget):
         m = min(feld_b / l, (self.height() - 44) / b)
         for i, bild in enumerate(t["bilder"]):
             ox, oy = 6 + i * (feld_b + 10), 24
-            p.setPen(QPen(stil.farbe("#5F6B7A"), 1))
+            p.setPen(QPen(stil.farbe(design.TEXT_GRAU), 1))
             p.setBrush(stil.farbe("#EEF1F4"))
             p.drawRect(QRectF(ox, oy, l * m, b * m))
             for x, y, tl, tb, gedreht, *text in bild["teile"]:
                 self._teil(p, ox + x * m, oy + (b - y - tb) * m, tl * m, tb * m, text[0] if text else None)
                 if text and text[0] and min(tl, tb) * m >= 9:     # gemeinsame Tafel: Pos. im Teil
-                    p.setPen(stil.farbe("#1F2937"))
+                    p.setPen(stil.farbe(design.TEXT))
                     p.drawText(QRectF(ox + x * m, oy + (b - y - tb) * m, tl * m, tb * m), Qt.AlignCenter,
                                str(text[0]))
             if bild.get("rest"):
                 rl, rb = bild["rest"]
-                p.setPen(QPen(stil.farbe("#B42318"), 1.2, Qt.DashLine))
+                p.setPen(QPen(stil.farbe(design.ROT), 1.2, Qt.DashLine))
                 p.setBrush(Qt.NoBrush)
                 p.drawRect(QRectF(ox, oy + (b - rb) * m, rl * m, rb * m))
-            p.setPen(stil.farbe("#1F2937"))
+            p.setPen(stil.farbe(design.TEXT))
             beschr = (bild.get("titel") or f"{bild['anzahl']} × Tafel, {len(bild['teile'])} Teile"
                       if not bild.get("rest") else
                       f"letzte Tafel: {len(bild['teile'])} Teile, gerechnet {bild['rest'][0]:.0f} × "
@@ -749,7 +750,7 @@ class RichtwerteTabelle(QTableWidget):
                 w = rw.get(n)
                 t = zahl_als_text(float(w), stellen) if isinstance(w, (int, float)) else "–"
                 self.item(r, 1).setText(t)
-                self.item(r, 1).setForeground(stil.farbe("#1F4E78" if n in step_ else "#5F6B7A"))
+                self.item(r, 1).setForeground(stil.farbe(design.AKZENT if n in step_ else design.TEXT_GRAU))
                 f = self.item(r, 1).font()
                 f.setBold(n in step_)
                 self.item(r, 1).setFont(f)
@@ -1226,7 +1227,7 @@ class BlechDialog(QDialog):
             self.summe.setText("<span style='color:#B42318'>" + "<br>".join(erg["fehler"]) + "</span>")
             return erg
         warn = "".join(f"<br><span style='color:#B26A00'>Hinweis: {h}</span>" for h in erg.get("hinweise") or ())
-        farbe = {dfm.FEHLER: "#B42318", dfm.WARNUNG: "#B26A00", dfm.HINWEIS: "#7A5A00"}
+        farbe = {dfm.FEHLER: design.ROT, dfm.WARNUNG: "#B26A00", dfm.HINWEIS: design.GELB_TEXT}
         warn += "".join(f"<br><span style='color:{farbe[b.stufe]}'>Prüfung {b.stufe}: {b.zeile()}</span>"
                         for b in self.pruefung(e, erg["zuschnitt"]))
         zs, k = erg["zuschnitt"], erg["kosten"]

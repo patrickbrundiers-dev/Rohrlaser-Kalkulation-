@@ -9,7 +9,6 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
-from .stil import TEXT_GRAU
 
 # (Schlüssel, Titel, Tooltip)
 KACHELN = (
@@ -36,14 +35,14 @@ class Kachel(QFrame):
         lay.setContentsMargins(12, 6, 12, 8)
         lay.setSpacing(0)
         self.titel = QLabel(titel)
-        self.titel.setStyleSheet(f"color: {TEXT_GRAU};")
+        self.titel.setObjectName("nebentext")
         self.wert = QLabel("–")
         f = QFont(self.wert.font())
         f.setPointSizeF(f.pointSizeF() * 1.8)
         f.setBold(True)
         self.wert.setFont(f)
         self.unter = QLabel("")
-        self.unter.setStyleSheet(f"color: {TEXT_GRAU};")
+        self.unter.setObjectName("nebentext")
         for w in (self.titel, self.wert, self.unter):
             lay.addWidget(w)
 

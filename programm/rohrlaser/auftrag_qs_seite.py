@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDateEdi
                                QFileDialog, QFormLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                                QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import stil
 from .fluss import FlussLayout
 from . import auftraege as au, auftrag_qs as qs
@@ -325,7 +326,7 @@ class QsReiter(_Basis):
         for r, p in enumerate(a["positionen"]):
             st = qs.qs_stand(p)
             offen = qs.produktion_offen(p)
-            farbe = {qs.QS_FERTIG: "#1E8E3E", qs.QS_SONDER: "#1E8E3E", qs.QS_NACHARBEIT: "#B42318",
+            farbe = {qs.QS_FERTIG: "#1E8E3E", qs.QS_SONDER: "#1E8E3E", qs.QS_NACHARBEIT: design.ROT,
                      qs.QS_TEIL: "#B7791F"}.get(st["status"])
             _zelle(self.tabelle, r, 0, p["nr"], daten=p["uid"])
             _zelle(self.tabelle, r, 1, " ".join(x for x in (p.get("artikel") or "", p.get("bezeichnung") or "") if x))

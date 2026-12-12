@@ -1,4 +1,4 @@
-"""Datei → Lernzentrale … (Plan „Programm soll lernen“, Patrick 08.11.2026; Logik in lernen.py).
+"""KI → Lernzentrale … (Plan „Programm soll lernen“, Patrick 08.11.2026; Logik in lernen.py).
 
 Alles, was das Programm gelernt hat: Zusatzarbeit-Vorschläge je Kunde (gleich übernehmen bzw. ablehnen), Nacharbeit
 nach dem Import, Teileart und Profil aus dem STEP-Prüfdialog, Kennwert-Vorschläge und -Freigaben aus der

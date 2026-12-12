@@ -243,7 +243,7 @@ def fehler_beim_start(merk_pfad, fehler):
     Plan B (Patrick 02.12.2026): früher stand hier „Lokal arbeiten (eigene Daten dieses PCs)“. Das stellte den PC
     dauerhaft auf die lokalen Daten von VOR der Umstellung zurück (alter Stand, Änderungen kamen nie zum Server).
     Jetzt geht es ohne Server nur in den Notbetrieb (Spiegel der Serverdaten, Rückübertragung mit Konfliktprüfung).
-    Bewusst zurück zur lokalen Datenbank geht es weiter über Datei → Datenbank (mit Rückfrage)."""
+    Bewusst zurück zur lokalen Datenbank geht es weiter über Daten und Sicherung → Datenbank (mit Rückfrage)."""
     from . import notbetrieb
     daten = Path(merk_pfad).parent
     netz = isinstance(fehler, db_verbindung.VerbindungWeg)
@@ -445,20 +445,20 @@ class VerbindenDialog(QDialog):
 
 
 def verbinden(fenster, merk_pfad):
-    """Datei → Datenbank → Mit dem Server verbinden. Ergebnis: True, wenn umgestellt (Neustart nötig)."""
+    """Daten und Sicherung → Datenbank → Mit dem Server verbinden. Ergebnis: True, wenn umgestellt (Neustart nötig)."""
     d = VerbindenDialog(fenster, merk_pfad)
     if d.exec() != QDialog.Accepted:
         return False
     QMessageBox.information(fenster, NAME, f"Dieser Arbeitsplatz ist jetzt mit „{d.zugang.get('name')}“ verbunden "
                                            f"(Recht: {d.ergebnis['recht']}).\n\nBitte das Programm neu starten.\n\nDie lokalen "
                                            "Daten dieses PCs bleiben unverändert. Als Verwalter bringt sie danach "
-                                           "Datei → Datenbank → „Lokale Daten auf den Server übertragen …“ in einem "
+                                           "Daten und Sicherung → Datenbank → „Lokale Daten auf den Server übertragen …“ in einem "
                                            "Schritt auf den Server.")
     return True
 
 
 def zurueck(fenster, merk_pfad):
-    """Datei → Datenbank → Zurück zur lokalen Datenbank. Ergebnis: True, wenn umgestellt (Neustart nötig)."""
+    """Daten und Sicherung → Datenbank → Zurück zur lokalen Datenbank. Ergebnis: True, wenn umgestellt (Neustart nötig)."""
     if QMessageBox.question(fenster, NAME, "Wieder mit der lokalen Datenbank dieses PCs arbeiten? Die Daten am "
                                            "Server bleiben unverändert, die lokalen Daten sind auf dem Stand vor dem "
                                            "Umstellen.") != QMessageBox.Yes:
@@ -727,7 +727,7 @@ def _liste_neu(fenster):
 
 
 def ablage_einstellen(fenster, pfad=None):
-    """Datei → Datenbank → Ablage am Server … (Verwalter, S3): Pfad der Freigabe für die gemeinsamen Dateien
+    """Daten und Sicherung → Datenbank → Ablage am Server … (Verwalter, S3): Pfad der Freigabe für die gemeinsamen Dateien
     eintragen und prüfen. pfad: ohne Rückfrage (Tests). Ergebnis: (Pfad oder None, erreichbar) oder None."""
     from PySide6.QtWidgets import QInputDialog
 
@@ -901,7 +901,7 @@ def im_hintergrund(fenster, titel, arbeit):
 
 
 def lokal_uebertragen(fenster):
-    """Datei → Datenbank → „Lokale Daten auf den Server übertragen …“ (Patrick 29.11.2026: über 200 Angebote per
+    """Daten und Sicherung → Datenbank → „Lokale Daten auf den Server übertragen …“ (Patrick 29.11.2026: über 200 Angebote per
     Knopf). Läuft in einem eigenen Thread mit Fortschritt; Abbrechen, solange der Server noch nicht übernimmt.
     Ergebnis: Bericht (dict) oder None."""
     from . import server_uebertragen as su

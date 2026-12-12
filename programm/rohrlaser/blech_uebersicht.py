@@ -10,6 +10,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QGroupBox, QHeaderView, QLabel,
                                QScrollArea, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import blech, blech_preis, stil
 from .blech_dialog import TafelBild
 from .stammdaten import zahl_als_text, zahl_aus_text
@@ -121,7 +122,7 @@ class BlecheDialog(QDialog):
                 if c == 6 and "gewicht" in (erg.get("aus_step") or ()):
                     it.setToolTip("Gewicht aus dem Volumen der STEP")
                 if c == 9:
-                    it.setForeground(stil.farbe("#5F6B7A" if st["angebot"] else "#000000"))
+                    it.setForeground(stil.farbe(design.TEXT_GRAU if st["angebot"] else "#000000"))
                     it.setToolTip("Berechneter Richtpreis je Stück (EK-Vorschlag)")
                 if c == PREIS:
                     it.setToolTip("Angebotspreis des Lieferanten je Stück; leer = Richtpreis")

@@ -34,6 +34,7 @@ def aufbauen(seite, alte):
         w.setVisible(True)               # logisch sichtbar (die Ablage selbst bleibt verborgen); _knoepfe setzt um
     s.leiste = QFrame()
     s.leiste.setObjectName("aktionsleiste")
+    s.leiste.setProperty("symbole_aus", True)   # feste Breitenvorgabe (Paket 7): keine Zusatzsymbole (Icon-Design)
     zeile = QHBoxLayout(s.leiste)
     zeile.setContentsMargins(0, design.ABSTAND_KLEIN, 0, 0)
     zeile.setSpacing(design.ABSTAND_KLEIN)

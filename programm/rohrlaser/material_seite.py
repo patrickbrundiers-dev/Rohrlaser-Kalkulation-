@@ -158,7 +158,7 @@ class MaterialBereich(QWidget):
 
         # ---- Kopfzeile
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen: 40x40x2, 60x40x3 Edelstahl, Rundrohr 42,4x2, S235, 1.4301 …")
+        self.suche.setPlaceholderText("Suchen: 40x40x2, Edelstahl, Rundrohr 42,4x2, 1.4301 …")
         self.suche.setClearButtonEnabled(True)
         self.suche.setToolTip("Live-Suche über Abmessung, Werkstoff, Werkstoff-Nr., Gleichnamen (V2A, AISI 304), "
                               "Materialgruppe und Lieferant; „42x2“ findet auch 42,4 × 2")
@@ -383,6 +383,13 @@ class MaterialBereich(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self.bereiche, 1)
         self._spalten_lesen()
+        self._kopf_breiten()
+
+    def _kopf_breiten(self):
+        """Keine Spalte schmaler als ihr Kopf (höchstens zweizeilig, kein Wort abgeschnitten): bei 2560 px stand
+        „Lieferzeit Ø [Tage]“ um 8 px gekürzt (Layout-Matrix UI-Masterplan P1/P7)."""
+        from . import spaltenbreite
+        spaltenbreite.koepfe_ganz(self.tabelle)
 
     # ------------------------------------------------------------------ Daten
     def neu_laden(self, erzwingen=False):
@@ -1341,6 +1348,7 @@ class LieferantDialog(QDialog):
         self.preis = QLineEdit()
         self.laenge = QLineEdit()
         self.laenge.setPlaceholderText("leer = Stangenlänge der Preise-Zeile")
+        self.laenge.setMinimumWidth(self.laenge.fontMetrics().horizontalAdvance(self.laenge.placeholderText()) + 24)
         self.ab, self.bis = QLineEdit(), QLineEdit()
         self.ab.setPlaceholderText("TT.MM.JJJJ")
         self.bis.setPlaceholderText("TT.MM.JJJJ")

@@ -153,6 +153,8 @@ def einrichten(seite):
     seite.leer.setParent(t.viewport())
     seite.leer.setAttribute(Qt.WA_TransparentForMouseEvents, False)
     seite.leer.hide()
+    from . import leerhinweis       # eigener Leerzustand: kein zweiter Satz „Keine Einträge“ darüber (UI-Masterplan P6)
+    leerhinweis.setzen(t, "")
     t.setContextMenuPolicy(Qt.CustomContextMenu)
     t.customContextMenuRequested.connect(lambda pos: kontextmenue(seite, pos))
     seite.k_dichte.toggled.connect(lambda an: dichte_setzen(seite, an))

@@ -426,7 +426,7 @@ class Updater:
         from .datenbank import SCHEMA_VERSION
         schema = vorige.get("schema")
         warnung = ("\n\nAchtung: Die vorige Version kennt ein älteres Datenbank-Schema. Danach bitte die Sicherung "
-                   "„vor_update“ wiederherstellen (Datei → Sicherung wiederherstellen …); Eingaben seit dem Update "
+                   "„vor_update“ wiederherstellen (Daten und Sicherung → Sicherung wiederherstellen …); Eingaben seit dem Update "
                    "gehen dabei verloren." if isinstance(schema, int) and schema < SCHEMA_VERSION else "")
         antwort = QMessageBox.question(
             self.f, "Vorige Version", f"Installiert: {update.stand_text(self.lokal)}\nZurück auf: "

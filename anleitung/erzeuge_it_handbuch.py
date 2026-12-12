@@ -643,7 +643,7 @@ def kapitel_netzwerk(i):
             f"(höchstens {sm.PULS_S} s) und schließt sich; gespeicherte Eingaben bleiben. Zum dauerhaften Aussperren "
             "zusätzlich den Zugang sperren.")
     i.abschnitt("Serververwaltung im Programm")
-    i.text("Verwalter sehen im Programm unter <i>Datei → Serververwaltung …</i> dieselben Werte wie <i>%RL% status</i>, "
+    i.text("Verwalter sehen im Programm unter <i>Zusammenarbeit → Serververwaltung …</i> dieselben Werte wie <i>%RL% status</i>, "
            "<i>sitzungen</i> und <i>schutz</i>, ohne Anmeldung am Server-Rechner. Grundlage sind die Tabellen, die der "
            f"Server-Dienst alle {sd.LEBENSZEICHEN_S} s schreibt ({sd.ZUSTAND}: Systemwerte, {sd.SCHUTZ}: Sperren, "
            f"Serverinfo {sd.SICHERUNGEN_INFO}: Liste der Sicherungen), die Anwesenheit der Arbeitsplätze und das "
@@ -872,7 +872,7 @@ def kapitel_arbeitsplaetze(i):
             "Server verbinden …</i> genau das. Die bisherige lokale Datenbank des Arbeitsplatzes bleibt als Rückweg "
             "erhalten.")
     i.abschnitt("Lokale Daten per Knopf übertragen (empfohlen, ab 0.9.575)")
-    i.text("Am Arbeitsplatz nach dem Verbinden, als <b>Verwalter</b> angemeldet: <i>Datei → Datenbank … → Lokale Daten "
+    i.text("Am Arbeitsplatz nach dem Verbinden, als <b>Verwalter</b> angemeldet: <i>Daten und Sicherung → Datenbank … → Lokale Daten "
            "auf den Server übertragen …</i>. Kein Export, kein Kopieren, keine Eingabeaufforderung. Das Programm "
            "startet die bisherige lokale Datenbank dieses PCs (Ordner <i>Daten\\pg</i>, unverändert seit dem "
            "Verbinden), schreibt eine Übertragungsdatei mit Prüfsumme in die Ablage am Server "
@@ -906,7 +906,7 @@ def kapitel_arbeitsplaetze(i):
            "geht <i>uebernehmen</i> nur mit <i>--ersetzen</i>; vorher sichert der Server seinen Stand. Kopien der "
            "Angebote von Kollegen werden deren Angebote (Bearbeiter = Kürzel).")
     i.abschnitt("Arbeitsplatz verbinden")
-    i.liste("Im Programm <i>Datei → Datenbank … → Mit dem Server verbinden …</i>: <b>Im Netz suchen</b> (der "
+    i.liste("Im Programm <i>Daten und Sicherung → Datenbank … → Mit dem Server verbinden …</i>: <b>Im Netz suchen</b> (der "
             "Server-Dienst antwortet) oder die Adresse eingeben und <b>Prüfen</b>. Antwortet nichts, sagt der "
             "Assistent, ob wenigstens der Datenbank-Port erreichbar ist; dann die Zugangsdatei nehmen: "
             f"<i>{sb.ZUGANG_DATEI}</i> (Adresse, Port und CA-Zertifikat, kein Passwort) an den Arbeitsplatz geben "
@@ -919,7 +919,7 @@ def kapitel_arbeitsplaetze(i):
             "Erreicht der Arbeitsplatz die Ablage unter einem anderen Pfad (Laufwerksbuchstabe), unter "
             "<i>Einstellungen → Mein Arbeitsplatz am Server</i> eintragen.", nummeriert=True)
     i.text("Ist der Server nicht erreichbar, bietet das Programm <i>Noch einmal</i>, <i>Im Notbetrieb arbeiten</i> "
-           "oder <i>Beenden</i>. <i>Zurück zur lokalen Datenbank …</i> (Datei → Datenbank, mit Rückfrage) stellt die "
+           "oder <i>Beenden</i>. <i>Zurück zur lokalen Datenbank …</i> (Daten und Sicherung → Datenbank, mit Rückfrage) stellt die "
            "alte Betriebsart wieder her.")
     i.abschnitt("Notbetrieb bei Server- oder Netzausfall (Plan B)")
     i.liste(
@@ -1137,20 +1137,20 @@ def kapitel_betrieb(i):
     i.abschnitt("Überwachung")
     i.tabelle(["Was", "Wie", "Schwelle / Hinweis"], [
         ["Server läuft", f"%RL% status oder Port-Check TCP {sb.PORT}", "Alarm, wenn nicht erreichbar"],
-        ["Letzte Sicherung", "Programm: Datei → Datenbank … oder %RL% sicherungen",
+        ["Letzte Sicherung", "Programm: Daten und Sicherung → Datenbank … oder %RL% sicherungen",
          f"Warnung ab {ss.WARNEN_H} Stunden"],
         ["Freier Plattenplatz D:", "Monitoring der VM", "Warnung unter 20 %"],
         ["CPU / RAM der VM", "Monitoring der VM", "dauerhaft über 80 %: VM vergrößern"],
         ["Geplante Aufgaben", "Windows-Aufgabenplanung, letztes Ergebnis", "Ergebnis ungleich 0 prüfen"],
         ["Sicherung + zweites Ziel", f"Ereignisprotokoll Anwendung, Quelle {ss.EREIGNIS_QUELLE}",
          "ID 201 = Fehler: Alarm; keine ID 200 seit 24 h: Alarm"],
-        ["Server-Dienst", "Programm: Datei → Datenbank … („Server-Dienst bereit“)",
+        ["Server-Dienst", "Programm: Daten und Sicherung → Datenbank … („Server-Dienst bereit“)",
          f"meldet sich alle {sr.LEBENSZEICHEN_S} s; fehlt er, gehen Server-Update und Übernahme nicht"],
         ["Systemwerte, Anmeldungen", "%RL% status (CPU, RAM, Platte, Laufzeit, angemeldete Benutzer)",
          f"Lebenszeichen alle {sd.LEBENSZEICHEN_S} s; älter als {3 * sd.LEBENSZEICHEN_S} s: Dienst prüfen"],
         ["Anmeldeschutz", "%RL% schutz, Serverprotokoll", "viele Sperren einer Adresse: Herkunft klären"],
     ], [24, 40, 36])
-    i.text("Im Programm zeigt <i>Datei → Datenbank …</i> außerdem die PostgreSQL-Version, die Größe der Datenbank, "
+    i.text("Im Programm zeigt <i>Daten und Sicherung → Datenbank …</i> außerdem die PostgreSQL-Version, die Größe der Datenbank, "
            "die Verbindungen, wartende Sperren, Abfragen über 5 Sekunden und die letzten langsamen Abfragen. Das "
            "Fenster <i>Kollegen am Server</i> zeigt, wer mit welcher Version an welchem Arbeitsplatz angemeldet ist.")
     i.abschnitt("Regelmäßige Aufgaben der IT")
@@ -1175,7 +1175,7 @@ def kapitel_stoerungen(i):
         ["Zertifikat passt nicht (andere Zertifizierungsstelle)", "Server neu eingerichtet oder fremder Rechner",
          "nicht verbinden; ist der Server neu: neue Zugangsdatei und neuen Server-Code verteilen"],
         ["Zertifikat des Servers fehlt", "Datei server_ca.pem am Arbeitsplatz gelöscht",
-         "Zugangsdatei neu einlesen (Datei → Datenbank … → Mit dem Server verbinden …)"],
+         "Zugangsdatei neu einlesen (Daten und Sicherung → Datenbank … → Mit dem Server verbinden …)"],
         ["Nur ansehen wegen Programmversion", "Arbeitsplatz hat eine andere Version als der Server",
          "Arbeitsplatz auf die Serverversion aktualisieren (8.1)"],
         ["Ablage nicht erreichbar", "Freigabe, NTFS-Rechte oder Pfad",
@@ -1300,7 +1300,7 @@ def kapitel_client(i):
             "Server-Code des Servers (Anfang des Fingerabdrucks; steht am Server, in der Serververwaltung und in "
             "der IT-Dokumentation)")
     i.abschnitt("Verbinden")
-    i.liste("Programm starten, <i>Datei → Datenbank … → Mit dem Server verbinden …</i>.",
+    i.liste("Programm starten, <i>Daten und Sicherung → Datenbank … → Mit dem Server verbinden …</i>.",
             f"<b>Im Netz suchen</b>: der Server antwortet über UDP {sf.SUCH_PORT}. Antwortet nichts (anderes Netz, "
             f"VPN), Adresse eingeben (z. B. {SERVERNAME}) und <b>Prüfen</b>, oder die Zugangsdatei "
             "<i>Arbeitsplatz-Zugang.rlserver</i> wählen.",
@@ -1314,7 +1314,7 @@ def kapitel_client(i):
     i.liste("Nach einem Server-Update: <i>Hilfe → Update-Center …</i> auf die Version des Servers bringen. Bis dahin "
             "öffnet das Programm nur zum Ansehen.",
             "Rückweg nach einem Server-Rollback: im Update-Center <i>Vorige Version</i>.",
-            "Zurück auf die lokalen Daten dieses PCs: <i>Datei → Datenbank … → Zurück zur lokalen Datenbank …</i>.")
+            "Zurück auf die lokalen Daten dieses PCs: <i>Daten und Sicherung → Datenbank … → Zurück zur lokalen Datenbank …</i>.")
     i.abschnitt("Typische Probleme am Arbeitsplatz")
     i.tabelle(["Beobachtung", "Was tun"], [
         ["Im Netz suchen findet nichts", f"anderes Netz/VPN oder UDP {sf.SUCH_PORT} gesperrt: Adresse eingeben und "
@@ -1330,7 +1330,7 @@ def kapitel_client(i):
 
 def kapitel_verwaltung_alltag(i):
     i.kapitel("Administration im Alltag")
-    i.text("Alles hier geht im Programm unter <i>Datei → Serververwaltung …</i> (nur Verwalter) oder am "
+    i.text("Alles hier geht im Programm unter <i>Zusammenarbeit → Serververwaltung …</i> (nur Verwalter) oder am "
            f"Server-Rechner mit <i>%RL% &lt;befehl&gt; --ordner {SERVER_ORDNER}</i>. Die Reiter: Status, Benutzer, "
            "Sitzungen, Anmeldungen, Arbeitsplätze, Protokolle, Sicherungen; Stand alle 30 Sekunden.")
     i.tabelle(["Aufgabe", "Im Programm", "Am Server-Rechner"], [

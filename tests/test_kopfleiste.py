@@ -52,16 +52,18 @@ sichtbar = [a for a in f.menuBar().actions() if a.isVisible()]
 pruefe(sichtbar == [k.knopf], f"K1 nur der Knopf Menü sichtbar {[a.text() for a in sichtbar]}")
 m = k.aufbauen()
 namen = [a.text() for a in m.actions() if not a.isSeparator() and a.isVisible()]
-pruefe(namen == ["Datei", "Bearbeiten", "Kunden", "Daten und Abgleich", "Auswertung und Prüfung", "KI", "Ansicht",
-                 "Hilfe"], f"K1 Reihenfolge {namen}")
+pruefe(namen == ["Datei", "Bearbeiten", "Kunden", "Zusammenarbeit", "Daten und Sicherung", "Analyse", "KI",
+                 "Ansicht", "Hilfe"], f"K1 Reihenfolge {namen}")
 datei = next(a.menu() for n, a in k.originale() if n == "Datei")
 alt = [a for a in datei.actions() if not a.isSeparator()]
-neu = [x for a in m.actions() if a.menu() is not None and a.text() in kopfleiste.REIHENFOLGE[:1] + kopfleiste.REIHENFOLGE[3:6]
+neu = [x for a in m.actions() if a.menu() is not None and a.text() in kopfleiste.REIHENFOLGE[:1] + kopfleiste.REIHENFOLGE[3:7]
        for x in a.menu().actions() if not x.isSeparator()]
 pruefe(len(alt) == len(neu) and set(map(id, alt)) == set(map(id, neu)),
        f"K1 Datei-Punkte vollständig und dieselben Objekte ({len(alt)} / {len(neu)})")
-pruefe(kopfleiste.thema("Mit den Kollegen abgleichen") == "Daten und Abgleich"
-       and kopfleiste.thema("KI-Zentrale …") == "KI" and kopfleiste.thema("Kostentreiber …") == "Auswertung und Prüfung"
+pruefe(kopfleiste.thema("Mit den Kollegen abgleichen") == "Zusammenarbeit"
+       and kopfleiste.thema("KI-Zentrale …") == "KI" and kopfleiste.thema("Kostentreiber …") == "Analyse"
+       and kopfleiste.thema("Datensicherung erstellen") == "Daten und Sicherung"
+       and kopfleiste.thema("Schnellpreis …") == "Analyse" and kopfleiste.thema("Daten exportieren …") == "Datei"
        and kopfleiste.thema("STEP-Viewer (Datei ansehen und prüfen) …") == "Datei"
        and kopfleiste.thema("Beenden") == "Datei", "K1 Themen")
 bearbeiten = next(a for a in m.actions() if a.text() == "Bearbeiten")
@@ -141,7 +143,7 @@ s._neu_laden()
 beispiel = (db.einstellung("stammdaten_herkunft") or "") == "Beispieldaten"
 pruefe(s.beispiel_band.isVisibleTo(s) == beispiel, f"K6 Hinweisband bei Beispieldaten ({beispiel})")
 eintraege = befehlspalette._menue_befehle(f)
-pruefe(any(n == "Daten und Abgleich" and b.text() == "Mit den Kollegen abgleichen" for n, b in eintraege)
+pruefe(any(n == "Zusammenarbeit" and b.text() == "Mit den Kollegen abgleichen" for n, b in eintraege)
        and not any(n == "Datei" and b.text().startswith("KI-") for n, b in eintraege), "K6 Befehlssuche nennt das Thema")
 
 f.close()
