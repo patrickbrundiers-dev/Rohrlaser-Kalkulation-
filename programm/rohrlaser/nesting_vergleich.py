@@ -64,7 +64,7 @@ def zeile(name, werte, bisher=None, zs=None, zeit=None):
             teile.append(ne.laengen_text(zs["plan"].werte["je_laenge"]))
         laengen = " + ".join(teile)
         for n in ("kalkulatorisch", "teile_mm", "schnitt_mm", "rest_verwertbar_mm", "verschnitt_mm", "ausnutzung",
-                  "eur_teil", "belegungen"):
+                  "eur_teil", "belegungen", "gewendet", "komplex_hinten"):
             w[n] = None
         w["kalkulatorisch"] = w["einkauf"]
     ersparnis = None
