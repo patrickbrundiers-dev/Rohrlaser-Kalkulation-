@@ -3737,7 +3737,12 @@ def kapitel_angebot(i):
             "<b>Nicht gewendet</b> werden Positionen mit <i>Wenden erlaubt = nein</i>, das gewendete Duplikat, Teile "
             "mit gleichen Enden und Teile, deren Endkonturen als Verlauf verschachtelt werden. Die Stückzahl bleibt; "
             "anders als beim Duplikat geht das auch bei Einzelteilen und Teilen aus Sätzen.",
-            "Mit dem Schalter aus rechnet die Optimierung genau wie bisher.")
+            "Mit dem Schalter aus rechnet die Optimierung genau wie bisher.",
+            "<b>Viele kurze Teile</b> (über 40 Teile auf einer Stange): Den Einzelvergleich je Teil (lohnt Wenden "
+            "für dieses eine Teil?) gibt es dort seit 0.9.710 für die Teile, deren komplexes Ende hinten liegt; "
+            "für alle anderen nur die vier Grundvarianten (wie aus der STEP, komplexe Enden nach vorn, gerade "
+            "Enden paarweise, beides). Der Nesting-Arbeitsplatz zeigt je Strategie die Spalten <i>Gewendet</i> "
+            "und <i>Komplexes Ende hinten</i>.")
     i.abschnitt("Ovale Profile: Flachoval, Halbflachoval, Elliptisch", marke="ovalprofile")
     i.text("Drei weitere Profilformen in den Stammdaten Profile, Maße wie beim Rechteckrohr: A = Breite (lange "
            "Achse, waagrecht), B = Höhe, Wandstärke. Profil-ID <i>FO 60x30x2</i> (Flachoval: gerade Seiten oben und "
@@ -4419,7 +4424,9 @@ def abschnitte_profirst_angebot(i):
            "<i>Artikelwechsel</i> (wie oft sich das Teil in der Schnittfolge ändert), <i>Zwischenlager</i> (höchste "
            "Zahl geschnittener Teile, die auf einen fertigen Satz warten), <i>Maschinenzeit planabh.</i> "
            "(Stangenwechsel + Trennschnitte mit Vorschub und Einstechzeit der Schneiddaten, eine Schätzung nur für "
-           "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €.")
+           "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €. Seit 0.9.710 "
+           "zusätzlich <i>Gewendet</i> (Teile mit Ende B vorn, also umlegen) und <i>Komplexes Ende hinten</i> "
+           "(Teile, deren Sattel- oder 3D-Ende als Abschnittsschnitt geschnitten wird).")
     i.text("<b>Rechenzeit</b> (seit 0.9.655): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
            "einem Profil) brauchten im Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster-"
            "Rechnung der Zuschnitt-Variante aus 12-m-Stangen. Diese Rechnung läuft jetzt mit festen Zahlentypen "

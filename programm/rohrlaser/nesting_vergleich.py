@@ -26,7 +26,7 @@ SPALTEN = (("name", "Strategie"), ("laengen", "Stangen"), ("gekauft_m", "Eingeka
            ("verschnitt_mm", "Verschnitt [mm]"), ("ausnutzung", "Ausnutzung"), ("eur_teil", "€ je Teil"),
            ("beladungen", "Beladungen"), ("belegungen", "Belegungen"), ("ersparnis", "Einkauf ggü. bisher [€]"),
            ("ineinander", "Enden ineinander"), ("konturen", "davon Endkonturen"), ("trennschnitte", "Trennschnitte"),
-           ("schnitte", "Schnitte"), ("artikelwechsel", "Artikelwechsel"), ("zwischenlager", "Zwischenlager [Teile]"),
+           ("gewendet", "Gewendet [Teile]"), ("komplex_hinten", "Komplexes Ende hinten [Teile]"), ("schnitte", "Schnitte"), ("artikelwechsel", "Artikelwechsel"), ("zwischenlager", "Zwischenlager [Teile]"),
            ("maschine_min", "Maschinenzeit planabh. [min]"), ("punkte", "Bewertung X [€]"),
            ("machbar", "Machbarkeit"), ("zeit", "Rechenzeit [s]"))
 EIGENE = (BISHER, AKTUELL, OHNE_KONTUR)
@@ -77,6 +77,7 @@ def zeile(name, werte, bisher=None, zs=None, zeit=None):
                 verschnitt_mm=w.get("verschnitt_mm"), ausnutzung=w.get("ausnutzung"), eur_teil=w.get("eur_teil"),
                 beladungen=w["beladungen"], belegungen=w.get("belegungen"), ersparnis=ersparnis, zeit=zeit,
                 ineinander=w.get("ineinander"), konturen=w.get("konturen"), trennschnitte=w.get("trennschnitte"),
+                gewendet=w.get("gewendet"), komplex_hinten=w.get("komplex_hinten"),
                 schnitte=w.get("schnitte"), artikelwechsel=w.get("artikelwechsel"),
                 zwischenlager=w.get("zwischenlager"), zuschnitt=bool(zs), machbar="zulässig", zulaessig=True)
 
