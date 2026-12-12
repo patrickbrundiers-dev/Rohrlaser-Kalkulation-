@@ -1782,6 +1782,19 @@ def _zeilen_kalk(zeilen, positionen, summen):
 
 
 @leistung.gemessen("PDF: Kalkulation")
+def _maschinen_text(kopf, summen, positionen):
+    """Maschine im Kopf der Kalkulation; mit abweichenden Maschinen je Position (MACH-006) „T03 · LT7: Pos. 20, 40“."""
+    m = kopf.get("maschine")
+    if len((summen or {}).get("maschinen") or ()) < 2 or not positionen:
+        return m
+    je = {}
+    for p in positionen:
+        a = rechnen.maschine_abweichend(p, kopf)
+        if a and rechnen.position_aktiv(p) and not rechnen.kein_laserteil(p):
+            je.setdefault(a, []).append(str(p.get("pos") or p.get("artikel") or "?"))
+    return " · ".join([str(m or "")] + [f"{a}: Pos. {', '.join(n)}" for a, n in je.items()])
+
+
 def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=None, muster=None, profile=None,
                     hinweise=None, positionen=None, staffel=None, plausi=None, maschine=None, co2=None,
                     bearbeitungen=None):
@@ -1797,7 +1810,7 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
     breite = 273 * mm
     achtung = "ACHTUNG: Kalkulation passt nicht zum aktuellen Angebot (Optimierung veraltet)."
     angaben = [("Angebot", nr), ("Datum", _datum_text(kopf.get("datum"))), ("Kunde", kopf.get("kunde")),
-               ("Kunden-Nr.", kopf.get("kundennr")), ("Maschine", kopf.get("maschine")),
+               ("Kunden-Nr.", kopf.get("kundennr")), ("Maschine", _maschinen_text(kopf, summen, positionen)),
                ("Stundensatz", _satz_text(kopf, summen)), ("erstellt", _erstellt())]
     inhalt = _dok_kopf("Kalkulation", kopf, einst, breite, angaben, warnung=None if aktuell else achtung)
     for art, text, _ in plausi or ():       # Preis-Gegenprobe (Plan M10): nur wenn sie etwas meldet

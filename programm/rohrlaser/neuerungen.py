@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.706", "<b>Menü nach Aufgaben und ruhigere Startseite</b> (UI-Masterplan, Paket P3): Im Knopf <i>☰ Menü</i> ist "
+    ["0.9.708", "<b>Menü nach Aufgaben und ruhigere Startseite</b> (UI-Masterplan, Paket P3): Im Knopf <i>☰ Menü</i> ist "
                 "das lange Menü Datei jetzt nach Aufgaben geteilt: <i>Datei</i> (neues Angebot, STEP-Viewer, neue "
                 "Fassung, Export/Import, Ordner, Beenden), <i>Zusammenarbeit</i> (Benutzer, Abgleich, gemeinsamer "
                 "Ordner, Server), <i>Daten und Sicherung</i> (Sicherung, Datenbank, Archiv), <i>Analyse</i> "
@@ -39,6 +39,22 @@ NEUERUNGEN = [
                 "Spalte rechts neben der Liste. Die Unterreiter von Kalkulation und Schnittplan sind Knopfgruppen, die "
                 "Spaltenköpfe im Schnittplan stehen ganz da.",
      "Menü nach Aufgaben geteilt, Startseite „Heute zu tun“, Angebotsliste mit Statusknöpfen und Detailbereich"],
+    ["0.9.707", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
+                "und Ausschnitte in U-, L-, T-Profilen, Trägern und Flachstahl hatten in der Messung keine Lage am "
+                "Umfang; Steg und Abstand zum Ende blieben ungeprüft und das Teil stand gelb mit „nicht vollständig "
+                "prüfbar“. Jetzt bekommen sie für die Prüfung einen Umriss an derselben Stelle der Abwicklung wie "
+                "im Schneidweg-Rechner und werden wie bei Rohren geprüft. Die Konturen selbst bleiben wie in der "
+                "STEP [[fertigbarkeit]]",
+     "STEP-Import: Fertigbarkeit auch an offenen Profilen geprüft"],
+    ["0.9.706", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
+                "prüften jede Position mit der Maschine des Angebotskopfs. Ein großes Rohr auf der T11 in einem "
+                "Angebot mit der LT7 im Kopf stand deshalb auf FEHLER „Metergewicht“ und blockierte das Angebot, "
+                "obwohl Optimierung und Kalkulation es richtig auf der T11 einplanten. Jetzt kommen Status, "
+                "Schneidzeit, Nutzlänge und Konturklassen von der Maschine der Position. Die Spalte heißt "
+                "<b>Maschine</b>, zeigt grau die Kopf-Maschine und fett eine abweichende; gewählt wird nur aus den "
+                "Stammdaten. Die Kalkulation zeigt die Maschine je Zeile und die Laserstunden je Maschine "
+                "[[maschine_position]].",
+     "Maschine je Position: Liste und Angebots-Check mit der Maschine der Position, Spalte Maschine."],
     ["0.9.705", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
                 "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
                 "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "

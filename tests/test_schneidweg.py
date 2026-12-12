@@ -26,7 +26,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 import db_roh  # noqa: E402
 from rohrlaser import db_verbindung  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel  # noqa: E402
+from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QPushButton  # noqa: E402
 from rohrlaser import optimierung as opt, rechnen, schneidweg as sw  # noqa: E402
 from rohrlaser.datenbank import SCHEMA_VERSION, Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
@@ -596,6 +596,8 @@ assert list(np_.TYPEN) == ["Rohr / Profil", "Blech / Kantteil", "Aus DXF (Blech 
                           "Rahmen-Assistent", "Rahmen- und Gestellgenerator (3D)", "Rohrzug aus Punkten",
                           "Bauteil aus Text", "Aus anderem Angebot", "Aus Vorlage",
                           "Leere Zeile"]
+knoepfe = {b.text() for b in td.findChildren(QPushButton)}
+assert np_.RAHMEN3D in knoepfe and not {np_.RAHMEN, np_.ROHRZUG} & knoepfe, knoepfe  # abgelöst (11.12.2026)
 td.waehlen(np_.BLECH)
 assert td.typ == np_.BLECH and td.result() == QDialog.Accepted
 vorher = len(db.positionen(a))

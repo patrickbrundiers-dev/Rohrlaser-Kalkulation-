@@ -2534,10 +2534,9 @@ def kapitel_angebot(i):
                ["<b>Zukaufteil</b>", "die Schnellanlage für Normteile, Schrauben, Handelsware"],
                ["<b>Schweißbaugruppe</b>", "den Editor der Baugruppe; markierte Positionen sind als Einzelteile "
                 "vorgewählt ([[schweissbaugruppe]])"],
-               ["<b>Rahmen-Assistent</b>", "Rechteckrahmen oder Quader aus Rohr ohne STEP-Datei als Satz "
-                "([[rahmen_assistent]])"],
-               ["<b>Rahmen- und Gestellgenerator (3D)</b>", "Rahmen und Gestelle in beliebigen Ebenen und Winkeln "
-                "aus Knoten und Rohren, mit Prüfung und Stückliste ([[rahmengenerator_3d]])"],
+               ["<b>Rahmen- und Gestellgenerator (3D)</b>", "Rahmen, Quader und Gestelle in beliebigen Ebenen und "
+                "Winkeln aus Vorlagen oder Rohr für Rohr, mit Prüfung und Stückliste; er ersetzt Rahmen-Assistent "
+                "und Rohrzug aus Punkten ([[rahmengenerator_3d]])"],
                ["<b>Bauteil aus Text</b>", "Rohrrahmen, Gestell, Streben, Platten, Laschen, L-Winkel oder "
                 "Flanschring in eigenen Worten beschreiben ([[bauteil_aus_text]])"],
                ["<b>Leere Zeile</b>", "eine leere Zeile, alle Werte von Hand"]], [38, 132], kurz=True)
@@ -2987,8 +2986,8 @@ def kapitel_angebot(i):
         ["Programmierzeit [min]", "grau = Grundzeit je Position + Zeit je Innenkontur × Innenkonturen; anpassen "
                                   "(fett) ersetzt sie für diese Position, leeren = wieder berechnet ([[stundensaetze]])"],
         ["Stangenlänge abweichend", "nur wenn diese Position aus einer anderen Stangenlänge geschnitten wird"],
-        ["Maschine abweichend", "nur wenn diese Position auf einer anderen Maschine als im Angebotskopf läuft "
-                                "([[maschine_position]])"],
+        ["Maschine", "grau = Maschine des Angebotskopfs (Feld leer); fett = diese Position läuft auf einer anderen "
+                     "Maschine ([[maschine_position]])"],
         ["Satz, Stück je Satz", "Zusammengehörige Teile (z. B. ein Gestell) für Staffelpreise je Satz ([[staffeln]]); "
                                 "die Positionen eines Satzes stehen zusammen und farbig unter einem Kopfband mit dem "
                                 "Namen ([[saetze_abheben]]). Die Spalte <i>Satz</i> ist deshalb ausgeblendet; zum "
@@ -3007,7 +3006,7 @@ def kapitel_angebot(i):
                                                "geändert wurde: eingetragener Schneidweg minus Anfangsschnitt + "
                                                "Endschnitt + Innenkonturen aus STEP (gelb)"]],
         [75, 190])
-    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine abweichend, Satz, Stück je Satz, Gewinde geprüft, "
+    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine, Satz, Stück je Satz, Gewinde geprüft, "
            "Zusatzarbeiten und "
            "Zukaufteile erscheinen von selbst, sobald eine Position dort einen "
            "Wert hat. Mit <b>Weitere Spalten</b> (in der Zeile über der Tabelle) lässt sich jede dieser Spalten fest ein- "
@@ -6039,10 +6038,15 @@ def kapitel_step(i):
             "<b>Innenecken ohne Radius</b>: nur, wenn ein kleinster Eckradius eingetragen ist (Vorgabe aus).",
             "<b>Länge</b> über max. Stangenlänge − Endbeschnitt − Greiferrest oder unter <i>Kürzestes Teil</i>, "
             "<b>Hüllkreis</b> außerhalb max./min. Hüllkreis-Ø der Maschine.",
-            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung (bisher "
-            "Bohrungen und Ausschnitte in offenen Profilen wie U, L, T, Flachstahl, Träger) oder mit Schneidbarkeit 4 "
-            "„nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht mehr still als "
-            "fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der Konturen.",
+            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung oder mit "
+            "Schneidbarkeit 4 „nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht "
+            "mehr still als fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der "
+            "Konturen.",
+            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.707): Bohrungen, Senkungen und Ausschnitte "
+            "bekommen für die Prüfung einen Umriss an derselben Stelle der Abwicklung, an der sie der "
+            "Schneidweg-Rechner zeichnet (aus der Lage im Querschnitt bzw. den gemessenen Kanten). Steg und Abstand "
+            "zum Ende werden so auch hier geprüft; „nicht vollständig prüfbar“ bleibt nur für Konturen ohne Lage. "
+            "Die Konturen selbst bleiben unverändert wie in der STEP.",
             "Die Grenzwerte stehen je Maschine unter Stammdaten → Maschinen, Gruppe <b>Fertigbarkeit beim Import</b>: "
             "leer = Vorgabe, 0 = Prüfung aus.",
             "In der <b>Importanalyse</b> zeigt die Spalte <b>Fertigbar</b> „ja“ oder „prüfen (Anzahl)“, die Merkmale "
@@ -7915,10 +7919,13 @@ def kapitel_optimieren(i):
             "Außerdem meldet die Prüfung Schlitze, die eine andere Kontur überschneiden, und feste Längsnähte, die auf "
             "einem Schlitz oder einer Nase liegen.")
     i.abschnitt("Rahmen-Assistent", marke="rahmen_assistent")
-    i.text("<b>Neue Position → Rahmen-Assistent</b> baut einen <b>Rechteckrahmen</b> oder <b>Quader</b> aus Quadrat-, "
-           "Rechteck- oder Rundrohr ohne STEP-Datei: Profil, Werkstoff, Außenmaße und Ecken eingeben, die Vorschau "
-           "nennt die Rohre und zeigt sie rechts im 3D. Mit OK werden sie Positionen eines Satzes mit 3D, danach öffnet Satz in 3D "
-           "([[satz_3d]]).", kurz=True)
+    i.text("Der <b>Rahmen-Assistent</b> stand bis zum Rahmengenerator 2.0 unter <i>Neue Position</i>. Jetzt macht das "
+           "der <b>Rahmen- und Gestellgenerator (3D)</b> ([[rahmengenerator_3d]]): Vorlage Rechteckrahmen bzw. Quader, "
+           "Schalter <i>Hochkant</i>, <i>Knickrahmen</i> und <i>Stöße stecken</i> – mit denselben Rohren. Sätze aus "
+           "dem Assistenten bleiben: Rechtsklick → <i>Konstruktion bearbeiten …</i>. Der Assistent baute einen "
+           "<b>Rechteckrahmen</b> oder <b>Quader</b> aus Quadrat-, Rechteck- oder Rundrohr ohne STEP-Datei: Profil, "
+           "Werkstoff, Außenmaße und Ecken eingeben; mit OK wurden die Rohre Positionen eines Satzes mit 3D, danach "
+           "öffnete Satz in 3D ([[satz_3d]]).", kurz=True)
     i.genauer()
     i.liste("<b>Gehrung</b> (nur Rechteckrahmen): vier Rohre mit 45°-Gehrung, Länge außen B bzw. H. Satz in 3D "
             "schlägt dann den Knickrahmen vor ([[vorschlaege]]). Beim Rundrohr liegt die lange Seite jeder "
@@ -8005,14 +8012,38 @@ def kapitel_optimieren(i):
             "<b>Übernehmen</b> ersetzen die neuen Positionen die alten des Satzes (gleicher Name); <i>Rückgängig</i> "
             "holt die alten zurück. Von Hand im Editor geänderte Werte der alten Positionen gehen dabei verloren – "
             "das Fenster weist im Titel darauf hin, dass der Satz neu entsteht.",
-            "<b>Grenzen</b>: keine Freiformen, keine Rohrbögen, kein Knickrahmen (dafür Rahmen-Assistent), keine "
+            "<b>Grenzen</b>: keine Freiformen, keine Rohrbögen, kein Knickrahmen (dafür Rahmengenerator 3D), keine "
             "Gehrung am Gestell, Bohrungen in Rohren nur gleichmäßig verteilt (genaue Lage im Rohr-Editor). Die "
             "Kalkulation rechnet die neuen Positionen wie jede andere; der Generator setzt keine Preise.")
     i.abschnitt("Rahmen- und Gestellgenerator (3D)", marke="rahmengenerator_3d")
     i.text("<b>Neue Position → Rahmen- und Gestellgenerator (3D)</b> baut Rahmen und Gestelle ohne CAD aus "
            "<b>Knoten</b> (Punkte X, Y, Z) und <b>Rohren</b> zwischen zwei Knoten – in jeder Ebene und unter jedem "
-           "Winkel. Y zeigt nach oben. Der Rahmen-Assistent, Rohrzug und Bauteil aus Text bleiben daneben bestehen.")
-    i.liste("<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
+           "Winkel. Y zeigt nach oben. Er ersetzt den Rahmen-Assistenten und den Rohrzug aus Punkten (beide stehen nicht "
+           "mehr unter Neue Position, ihre Sätze bleiben änderbar); Bauteil aus Text bleibt.")
+    i.liste("<b>Was vom Rahmen-Assistenten kommt</b>: Vorlage <i>Quader</i> (Rahmen vorne und hinten, vier "
+            "Querrohre, gleiche Rohre wie der Quader des Assistenten, auch Rechteckrohr flach oder hochkant; Maß T = "
+            "Profilmaß quer zum Rahmen). Schalter <b>Hochkant</b>: alle Rechteckrohre um 90° gedreht (lange Seite in "
+            "der Rahmenebene; einzelne Rohre über die Spalte Drehung °), er bleibt beim Wechsel der Vorlage. Schalter "
+            "<b>Knickrahmen</b>: ein Rohr statt vier, mit OK erstellt Satz in 3D den Knickrahmen aus allen Rohren "
+            "(Fenster <i>Knickrahmen erstellen</i>, eine Position mit V-Ausschnitten); er schließt <b>Stöße stecken</b> "
+            "aus. Statt Punktliste wie beim Rohrzug: <i>Rohr anhängen …</i> Rohr für Rohr.",
+            "<b>Einfach ohne Koordinaten</b>: Die blaue Zeile <b>Nächster Schritt</b> sagt immer, was als Nächstes "
+            "zu tun ist. <i>Vorlage …</i> zeigt die Grundformen als Bilder mit ihren Maßen; im Reiter Parameter steht "
+            "bei jedem Maß die <b>Bedeutung</b> (z. B. Breite außen). Eigene Formen: <i>Rohr anhängen …</i> setzt das "
+            "nächste Rohr an die gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, "
+            "auch schräg) und Länge – gemessen außen (Ecke bis Ecke wie auf der Zeichnung), Mitte zu Mitte oder ab "
+            "Rohrkante (Stutzen). Das neue Ende ist danach gewählt, so wächst der Rahmen Stück für Stück, z. B. 725 "
+            "rechts, 700 hoch, 725 links, 700 runter; trifft das Ende die erste Ecke, schließt sich der Rahmen mit "
+            "Gehrungen. Rechtsklick auf ein Rohr → <i>Punkt auf dem Rohr setzen (Abstand) …</i> setzt einen Punkt "
+            "mit Abstand von der Außenkante, daran hängt man Streben oder Stutzen. Ein Überstand im Reiter Rohre "
+            "stellt die Ecke selbst auf Stoß (das überstehende Rohr läuft durch). Die 3D-Ansicht zeigt am Anfang "
+            "von vorne: rechts ist rechts, oben ist oben.",
+            "<b>Eigene Vorlagen</b>: <i>Als Vorlage speichern …</i> merkt den aktuellen Rahmen mit Maßen und "
+            "Bedeutungen (die Spalte Bedeutung im Reiter Parameter ist frei änderbar) unter einem Namen. Er steht "
+            "danach in <i>Vorlage …</i> als Bild mit „(eigene)“, auf allen PCs über den gemeinsamen Ordner; beim "
+            "Laden gelten das gewählte Profil und der Werkstoff. <i>Eigene Vorlage löschen</i> in der Auswahl entfernt "
+            "sie wieder.",
+            "<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
             "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
             "Gestell, freies Fünfeck, Rahmen mit Überständen, Stutzen und Bohrungen, Kastengestell mit Zwischenebene "
             "(Parameter L, B, H und A = Abstand der mittleren Ebene über der unteren), Triangel-Rahmen aus zwei "
@@ -8068,7 +8099,9 @@ def kapitel_optimieren(i):
             "Enden und Konturen genau gleich herauskommt. Sonst sagt es, welches Rohr abweicht, und ändert nichts. "
             "Blechteile des Satzes (Befestigungsplatten) bleiben.")
     i.abschnitt("Rohrzug aus Punkten (seit 0.9.298)", marke="rohrzug")
-    i.text("<b>Neue Position → Rohrzug aus Punkten</b> baut einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
+    i.text("Seit dem Rahmengenerator 2.0 nicht mehr unter <i>Neue Position</i>: Rohrzüge baut man im Rahmen- und "
+           "Gestellgenerator (3D) mit <i>Rohr anhängen …</i> ([[rahmengenerator_3d]]); vorhandene Rohrzüge bleiben "
+           "über <i>Konstruktion bearbeiten …</i> änderbar. <b>Rohrzug aus Punkten</b> baute einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
            "XYZ-Punkten seiner Mittellinie ohne STEP-Datei: zwischen zwei Punkten ein gerades Rohr, an jedem Knick "
            "eine Gehrung (je Rohr der halbe Knickwinkel). Mit OK werden die Rohre Positionen mit 3D und danach eine "
            "<b>Schweißbaugruppe</b> (Editor öffnet, [[schweissbaugruppe]]).", kurz=True)
@@ -12171,9 +12204,22 @@ def kapitel_ausgabe(i, seiten, ablage):
             "vergleichen …</b> rechnet weiter, wenn man ihn drückt.")
     i.abschnitt("Maschine je Position", marke="maschine_position")
     i.text("Läuft eine Position auf einer anderen Maschine als der Rest (z. B. ein großes Profil, das nicht in die "
-           "Standardmaschine passt), die Spalte <b>Maschine abweichend</b> einblenden (<b>Weitere Spalten</b>) und "
-           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs. Das Angebot bleibt ein Angebot.",
+           "Standardmaschine passt), die Spalte <b>Maschine</b> einblenden (<b>Weitere Spalten</b>) und "
+           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs; die Zelle zeigt sie dann grau, eine "
+           "abweichende Maschine steht fett. Gewählt wird nur aus den Maschinen der Stammdaten. Das Angebot bleibt "
+           "ein Angebot. Nicht verwechseln mit <b>Maschinen vergleichen …</b>: das rechnet das ganze Angebot auf "
+           "anderen Maschinen und stellt den Angebotskopf um.",
            kurz=True)
+    i.liste("Positionsliste und Angebots-Check: Status, Schneidzeit je Teil und Nutzlänge jeder Position kommen von "
+            "ihrer Maschine (Grenzen wie Hüllkreis, Metergewicht, Stangengewicht und Stangenlänge, Schneiddaten, "
+            "Greiferrest). Ein großes Rohr auf der T11 in einem Angebot mit der LT7 im Kopf ist also kein FEHLER "
+            "mehr, nur weil die LT7 es nicht kann. Eine Maschine, die es in den Stammdaten nicht gibt, ist ein "
+            "FEHLER mit ihrem Namen (Doppelklick auf den Status öffnet die Spalte Maschine); nie rechnet das "
+            "Programm dann still mit der Kopf-Maschine.",
+            "Konturklassen (klein/mittel/groß) teilt das Programm mit den Grenzen der Maschine der Position ein.",
+            "Kalkulation: mit mehreren Maschinen zeigt die Spalte <b>Maschine</b> je Zeile die Maschine, darüber "
+            "steht z. B. „Maschinen: T03: 2 Positionen · 1,40 h Laser · LT7: 1 Position · 0,80 h Laser“; die "
+            "Kalkulation als PDF nennt im Kopf „T03 · LT7: Pos. 20“.")
     i.liste("Schnittplan: Teile einer anderen Maschine kommen nie mit Teilen der Kopf-Maschine auf eine Stange; "
             "Endbeschnitt, Greiferrest, Schnittverlust und Grenzen sind die dieser Maschine.",
             "Kalkulation: Schneiddaten, Stundensätze, Schneidgas und Stangenwechsel der gewählten Maschine (aktuelle "
