@@ -6035,10 +6035,15 @@ def kapitel_step(i):
             "<b>Innenecken ohne Radius</b>: nur, wenn ein kleinster Eckradius eingetragen ist (Vorgabe aus).",
             "<b>Länge</b> über max. Stangenlänge − Endbeschnitt − Greiferrest oder unter <i>Kürzestes Teil</i>, "
             "<b>Hüllkreis</b> außerhalb max./min. Hüllkreis-Ø der Maschine.",
-            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung (bisher "
-            "Bohrungen und Ausschnitte in offenen Profilen wie U, L, T, Flachstahl, Träger) oder mit Schneidbarkeit 4 "
-            "„nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht mehr still als "
-            "fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der Konturen.",
+            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung oder mit "
+            "Schneidbarkeit 4 „nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht "
+            "mehr still als fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der "
+            "Konturen.",
+            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.707): Bohrungen, Senkungen und Ausschnitte "
+            "bekommen für die Prüfung einen Umriss an derselben Stelle der Abwicklung, an der sie der "
+            "Schneidweg-Rechner zeichnet (aus der Lage im Querschnitt bzw. den gemessenen Kanten). Steg und Abstand "
+            "zum Ende werden so auch hier geprüft; „nicht vollständig prüfbar“ bleibt nur für Konturen ohne Lage. "
+            "Die Konturen selbst bleiben unverändert wie in der STEP.",
             "Die Grenzwerte stehen je Maschine unter Stammdaten → Maschinen, Gruppe <b>Fertigbarkeit beim Import</b>: "
             "leer = Vorgabe, 0 = Prüfung aus.",
             "In der <b>Importanalyse</b> zeigt die Spalte <b>Fertigbar</b> „ja“ oder „prüfen (Anzahl)“, die Merkmale "

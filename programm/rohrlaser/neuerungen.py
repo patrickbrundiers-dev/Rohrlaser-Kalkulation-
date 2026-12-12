@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.707", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
+    ["0.9.708", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "
                 "meisten Menüpunkte keins und z. B. neun verschiedene Ausgaben dasselbe PDF-Symbol; jetzt haben Angebot, "
@@ -29,6 +29,13 @@ NEUERUNGEN = [
                 "Symbole, Farbe folgt Hell/Dunkel sofort. Zeichen wie ▶ ✓ ⚠ an Knöpfen wurden zu Symbolen, der Text "
                 "bleibt. Keine Rechnung geändert [[ueberblick]]",
      "Eigenes Symbol für jede Funktion in Menüs, Knöpfen und Editor"],
+    ["0.9.707", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
+                "und Ausschnitte in U-, L-, T-Profilen, Trägern und Flachstahl hatten in der Messung keine Lage am "
+                "Umfang; Steg und Abstand zum Ende blieben ungeprüft und das Teil stand gelb mit „nicht vollständig "
+                "prüfbar“. Jetzt bekommen sie für die Prüfung einen Umriss an derselben Stelle der Abwicklung wie "
+                "im Schneidweg-Rechner und werden wie bei Rohren geprüft. Die Konturen selbst bleiben wie in der "
+                "STEP [[fertigbarkeit]]",
+     "STEP-Import: Fertigbarkeit auch an offenen Profilen geprüft"],
     ["0.9.706", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
                 "prüften jede Position mit der Maschine des Angebotskopfs. Ein großes Rohr auf der T11 in einem "
                 "Angebot mit der LT7 im Kopf stand deshalb auf FEHLER „Metergewicht“ und blockierte das Angebot, "
