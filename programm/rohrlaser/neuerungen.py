@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.705", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
+                "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
+                "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "
+                "kleinen Fenster in eine zweite Zeile um statt abgeschnitten zu werden; das Suchfeld im Austausch "
+                "zeigt „Suchen …“ (Erklärung im Tooltip). Neue einheitliche Bausteine (Detailbereich rechts, Statusfilter, "
+                "Ergebniskarte, Aufklappbereich) für die nächsten Umbauschritte, noch ohne sichtbare Änderung.",
+     "Oberfläche: Fensterregister und neue Bausteine, kleine Layoutkorrekturen"],
     ["0.9.704", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
                 "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
                 "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "

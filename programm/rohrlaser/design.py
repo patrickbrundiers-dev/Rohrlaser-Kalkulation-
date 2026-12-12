@@ -31,6 +31,7 @@ NAVIGATION_TEXT = "#C8D2DE"         # Symbole und Text auf der dunklen Leiste
 NAVIGATION_GRUPPE = "#8593A4"       # Gruppentitel (Arbeiten, Auftrag, Pflege)
 HAUPTKNOPF_DUNKEL = "#2F6CA8"       # Hauptknöpfe im Dunkelmodus
 ABSTAND_KLEIN, ABSTAND, ABSTAND_GROSS = 6, 10, 16       # px zwischen Feldern, Karten, Abschnitten
+ZEILENHOEHE = 26                                        # px je Tabellenzeile (bausteine.moderne_tabelle)
 
 # Designsystem „Klar“ (UI/UX Next Level, Freigabe Patrick 26.11.2026, Variante A): eine Stelle für Flächen, Ecken,
 # Größen und Schriftstufen der Oberfläche. stil.py baut daraus das Stylesheet, bausteine.py die Bausteine (Seitenkopf,
