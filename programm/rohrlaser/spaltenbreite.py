@@ -265,7 +265,7 @@ class AutoGroesse(QObject):
         kopf.sectionResized.connect(self._gezogen)
         kopf.setResizeContentsPrecision(PRUEF_ZEILEN)      # sizeHintForColumn: sichtbare + bis zu so viele Zeilen
         zuruecksetzen = QAction("Spaltenbreiten zurücksetzen", kopf)
-        zuruecksetzen.triggered.connect(self.zuruecksetzen)
+        zuruecksetzen.triggered.connect(lambda: self.zuruecksetzen())
         kopf.addAction(zuruecksetzen)
         if kopf.contextMenuPolicy() == Qt.DefaultContextMenu:
             kopf.setContextMenuPolicy(Qt.ActionsContextMenu)
