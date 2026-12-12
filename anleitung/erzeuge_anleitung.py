@@ -1207,8 +1207,15 @@ def kapitel_start(i):
            "Lager, Stammdaten) <i>Spalten ein-/ausblenden</i> mit einem Haken je Spalte. Spalten lassen sich am Kopf "
            "<b>ziehen</b>, um die Reihenfolge zu ändern; <i>Spaltenreihenfolge zurücksetzen</i> stellt sie wieder her. "
            "Sortieren (Klick auf den Kopf) und Filtern wie bisher. Ausgeblendete Spalten, Reihenfolge und Breiten "
-           "merkt sich das Programm je Tabelle. Die Positionsliste im Angebot hat dafür ihr eigenes Menü "
-           "<i>Weitere Spalten</i> ([[spalten_ansichten]]). Eine <b>leere Tabelle</b> zeigt in der Mitte einen "
+           "merkt sich das Programm je Tabelle, <b>nur an diesem Arbeitsplatz</b>: andere PCs behalten ihre eigene "
+           "Ansicht, auch mit derselben Datenbank (Serverbetrieb) oder gemeinsamem Ordner. <i>Standardansicht "
+           "wiederherstellen</i> stellt Reihenfolge, Sichtbarkeit und Breiten auf einmal zurück, <i>Spaltenbreiten "
+           "zurücksetzen</i> nur die Breiten. Das gilt auch für die <b>Positionsliste im Angebot</b>: Spalten am Kopf "
+           "ziehen, Rechtsklick auf den Kopf blendet jede Spalte ein oder aus (STEP-Werte und berechnete Werte als "
+           "Untermenü); die Wahl ist dieselbe wie unter <i>Weitere Spalten</i> ([[spalten_ansichten]]) und gilt für "
+           "alle Angebote dieses Arbeitsplatzes. Ebenso in Kalkulation, Schnittplan, Zukauf und Staffeln: eine Spalte, "
+           "die das Programm ausblendet, weil sie leer ist, bleibt sichtbar, wenn sie dort von Hand eingeblendet "
+           "wurde. PDF und Exporte bleiben davon unberührt. Eine <b>leere Tabelle</b> zeigt in der Mitte einen "
            "grauen Hinweis (z. B. <i>Keine Einträge</i> oder einen Satz, was hier erscheinen wird) statt einer weißen "
            "Fläche – so ist zu sehen, dass nichts fehlt, sondern die Auswahl oder der Filter leer ist.")
     i.abschnitt("Erste Schritte", marke="erste_schritte")
@@ -2517,6 +2524,8 @@ def kapitel_angebot(i):
                 "vorgewählt ([[schweissbaugruppe]])"],
                ["<b>Rahmen-Assistent</b>", "Rechteckrahmen oder Quader aus Rohr ohne STEP-Datei als Satz "
                 "([[rahmen_assistent]])"],
+               ["<b>Rahmen- und Gestellgenerator (3D)</b>", "Rahmen und Gestelle in beliebigen Ebenen und Winkeln "
+                "aus Knoten und Rohren, mit Prüfung und Stückliste ([[rahmengenerator_3d]])"],
                ["<b>Bauteil aus Text</b>", "Rohrrahmen, Gestell, Streben, Platten, Laschen, L-Winkel oder "
                 "Flanschring in eigenen Worten beschreiben ([[bauteil_aus_text]])"],
                ["<b>Leere Zeile</b>", "eine leere Zeile, alle Werte von Hand"]], [38, 132], kurz=True)
@@ -2966,8 +2975,8 @@ def kapitel_angebot(i):
         ["Programmierzeit [min]", "grau = Grundzeit je Position + Zeit je Innenkontur × Innenkonturen; anpassen "
                                   "(fett) ersetzt sie für diese Position, leeren = wieder berechnet ([[stundensaetze]])"],
         ["Stangenlänge abweichend", "nur wenn diese Position aus einer anderen Stangenlänge geschnitten wird"],
-        ["Maschine abweichend", "nur wenn diese Position auf einer anderen Maschine als im Angebotskopf läuft "
-                                "([[maschine_position]])"],
+        ["Maschine", "grau = Maschine des Angebotskopfs (Feld leer); fett = diese Position läuft auf einer anderen "
+                     "Maschine ([[maschine_position]])"],
         ["Satz, Stück je Satz", "Zusammengehörige Teile (z. B. ein Gestell) für Staffelpreise je Satz ([[staffeln]]); "
                                 "die Positionen eines Satzes stehen zusammen und farbig unter einem Kopfband mit dem "
                                 "Namen ([[saetze_abheben]]). Die Spalte <i>Satz</i> ist deshalb ausgeblendet; zum "
@@ -2986,13 +2995,17 @@ def kapitel_angebot(i):
                                                "geändert wurde: eingetragener Schneidweg minus Anfangsschnitt + "
                                                "Endschnitt + Innenkonturen aus STEP (gelb)"]],
         [75, 190])
-    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine abweichend, Satz, Stück je Satz, Gewinde geprüft, "
+    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine, Satz, Stück je Satz, Gewinde geprüft, "
            "Zusatzarbeiten und "
            "Zukaufteile erscheinen von selbst, sobald eine Position dort einen "
            "Wert hat. Mit <b>Weitere Spalten</b> (in der Zeile über der Tabelle) lässt sich jede dieser Spalten fest ein- "
            "oder ausblenden, z. B. um bei einem neuen Angebot gleich Sätze einzutragen; leere Spalten sind dort mit "
-           "„(leer)“ markiert. Die Wahl gilt für alle Angebote, bis <i>Automatisch: Spalten mit Werten zeigen</i> sie "
-           "zurücksetzt. Ausgeblendete Spalten verlieren keine Werte.")
+           "„(leer)“ markiert. Die Wahl gilt für alle Angebote dieses Arbeitsplatzes, bis <i>Automatisch: Spalten "
+           "mit Werten zeigen</i> sie zurücksetzt, und geht vor der Automatik und den Ansichten Erfassen/Prüfen/Preis. "
+           "Ausgeblendete Spalten verlieren keine Werte. Jede Spalte (auch Standardspalten wie Werkstoff) lässt sich "
+           "per <b>Rechtsklick auf den Spaltenkopf</b> ausblenden, am Kopf an eine andere Stelle <b>ziehen</b> und in "
+           "der Breite ändern; <i>Standardansicht wiederherstellen</i> (Rechtsklick oder unter <b>Weitere Spalten</b>) "
+           "stellt alles zurück ([[spalten_waehlen]]).")
     i.abschnitt("Sätze in Positionsliste und Kalkulation", marke="saetze_abheben")
     i.bild("satz_abheben", "Zwei Sätze und Einzelteile in der Positionsliste", hoehe=62 * mm, legende=[
         (1, "<b>Kopfband</b> über jedem Satz: Name fett in der Farbe des Satzes, dahinter Anzahl Sätze, "
@@ -6018,7 +6031,7 @@ def kapitel_step(i):
             "Schneidbarkeit 4 „nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht "
             "mehr still als fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der "
             "Konturen.",
-            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.699): Bohrungen, Senkungen und Ausschnitte "
+            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.707): Bohrungen, Senkungen und Ausschnitte "
             "bekommen für die Prüfung einen Umriss an derselben Stelle der Abwicklung, an der sie der "
             "Schneidweg-Rechner zeichnet (aus der Lage im Querschnitt bzw. den gemessenen Kanten). Steg und Abstand "
             "zum Ende werden so auch hier geprüft; „nicht vollständig prüfbar“ bleibt nur für Konturen ohne Lage. "
@@ -6125,7 +6138,7 @@ def kapitel_step(i):
            "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
            "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
            "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
-           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.701 begrenzt "
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.709 begrenzt "
            "diese Prüfung eine feste Zahl Rechenschritte statt 2 Sekunden: ob sie vollständig läuft, ist auf jedem "
            "PC gleich (alle Prüfdateien laufen vollständig).")
     i.text("<b>Herkunft</b> (ab 0.9.635): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
@@ -7920,7 +7933,9 @@ def kapitel_optimieren(i):
             "Steckverbindungen an allen Stößen ist nicht ganz steckbar; <i>Steckbarkeit prüfen</i> sagt, welches "
             "Teil ([[montagemarken]]).",
             "<b>Rechteckrohr</b>: Maß b liegt in der Rahmenebene, mit <i>Rechteckrohr hochkant (Maß a in der Rahmenebene)</i> "
-            "Maß a. Gleiche Rohre werden eine "
+            "Maß a. Die Gehrung läuft dann über die Seite in der Rahmenebene (Gehrungsachse „über Breite“ bzw. "
+            "„über Höhe“ steht im Rohr-Editor; bis 0.9.692 fehlte sie beim flachen Rechteckrohr, der Schneidweg "
+            "meldete „Richtung 0° passt nicht“). Gleiche Rohre werden eine "
             "Position mit <i>je Satz</i>; Stück = Sätze × je Satz. Der Name des Satzes ist änderbar (leer = Rahmen "
             "B×H), ein vorhandener Name bekommt eine Nummer dazu.",
             "Die Rohre haben Einbaulage und Stöße wie aus dem STEP-Import: Längsnaht, Steckverbindungen, Vorschläge, "
@@ -7988,6 +8003,65 @@ def kapitel_optimieren(i):
             "<b>Grenzen</b>: keine Freiformen, keine Rohrbögen, kein Knickrahmen (dafür Rahmen-Assistent), keine "
             "Gehrung am Gestell, Bohrungen in Rohren nur gleichmäßig verteilt (genaue Lage im Rohr-Editor). Die "
             "Kalkulation rechnet die neuen Positionen wie jede andere; der Generator setzt keine Preise.")
+    i.abschnitt("Rahmen- und Gestellgenerator (3D)", marke="rahmengenerator_3d")
+    i.text("<b>Neue Position → Rahmen- und Gestellgenerator (3D)</b> baut Rahmen und Gestelle ohne CAD aus "
+           "<b>Knoten</b> (Punkte X, Y, Z) und <b>Rohren</b> zwischen zwei Knoten – in jeder Ebene und unter jedem "
+           "Winkel. Y zeigt nach oben. Der Rahmen-Assistent, Rohrzug und Bauteil aus Text bleiben daneben bestehen.")
+    i.liste("<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
+            "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
+            "Gestell, freies Fünfeck, Rahmen mit Überständen, Stutzen und Bohrungen, Kastengestell mit Zwischenebene "
+            "(Parameter L, B, H und A = Abstand der mittleren Ebene über der unteren), Triangel-Rahmen aus zwei "
+            "A-Böcken für Rundrohr (L, B = Fußbreite, H, Q = Höhe des Unterrohrs; die zwei Beine eines Bocks liegen "
+            "um D versetzt nebeneinander)) oder leer beginnen. Jede Vorlage ist "
+            "danach frei änderbar (Parameter, Knoten, Rohre). "
+            "<i>Knoten +</i> legt einen Knoten an, <i>Rohr +</i> verbindet zwei gewählte Knoten, <i>Teilen</i> teilt "
+            "ein Rohr in der Mitte, <i>Löschen</i> (Entf) entfernt Gewähltes. Rechtsklick: <i>Rohr in gleiche "
+            "Stücke teilen …</i> und <i>Knoten gleichmäßig auf dem Rohr verteilen …</i> (Anschlusspunkte für Streben "
+            "in gleichen Abständen, das Rohr bleibt ganz). Jede Änderung ist ein Schritt für "
+            "<i>Rückgängig</i>/<i>Wiederholen</i>.",
+            "<b>Überstand</b>: in der Tabelle Rohre je Ende (Zahl oder Rechnung wie <i>UE</i>); das Rohr reicht so weit "
+            "über den Knoten hinaus. Wo ein Rohr über eine Ecke hinausgeht, läuft es durch und das andere stößt an.",
+            "<b>Bohrung …</b> (gewähltes Rohr): Ø, Lage ab Anfang oder ab Ende des Rohrs (mit Überstand), Anzahl, "
+            "Teilung, Richtung der Bohrachse im Raum (+X … −Z) und <i>durch beide Wände</i>. Die Seite im "
+            "Schneidweg-Rechner ergibt sich aus der Einbaulage; schräg zur Fläche oder über das Rohrende hinaus ist "
+            "rot. Rohre mit Bohrungen werden nie gewendet oder gedreht zusammengefasst.",
+            "<b>Spiegeln</b>: die ganze Konstruktion links/rechts (an der Mitte quer zu X), Bohrungen mit. Mit "
+            "<i>gespiegelt dazu</i> neben Sätze legt OK zusätzlich die gespiegelte Ausführung als eigenen Satz "
+            "„… gespiegelt“ mit derselben Anzahl Sätze an (z. B. 2 × rechts und 2 × links).",
+            "<b>Tabellen links</b>: <i>Rohre</i> (Name, Gruppe, Profil je Rohr, Drehung, Überstand an beiden Enden), "
+            "<i>Knoten</i> (Koordinaten als Zahl oder Rechnung mit Parametern wie <i>B-D/2</i>), <i>Parameter</i> "
+            "(z. B. B, T, H – eine Änderung verschiebt alle Knoten, die ihn nutzen; <i>Parameter +</i> legt einen neuen "
+            "an) und <i>Verbindungen</i> je "
+            "Knoten (Gehrung oder stumpf).",
+            "<b>3D rechts</b>: Klick wählt Knoten bzw. Rohr (Strg = dazu), Ziehen eines Knotens verschiebt ihn entlang "
+            "der passenden Achse im Raster (Alt = ohne Raster). Ein Knoten mit Rechnung wird beim Ziehen zur Zahl, "
+            "die Statuszeile sagt es. Doppelklick springt in die Tabelle, Rechtsklick zeigt die Aktionen.",
+            "<b>Verbindungen vorschlagen</b>: liegt ein Knoten in einem Rohr, läuft dieses durch (T-Stoß); zwei "
+            "gleiche Rohre mit Knick bekommen eine Gehrung; sonst stumpf, das durchlaufende Rohr nach Rang Pfosten > "
+            "Riegel > Strebe, dann das längste. Schräge Stöße, Kreuzstöße und Rundrohr auf Rundrohr (Sattel) "
+            "rechnet das Programm exakt als Kontur auf dem Gegenrohr.",
+            "<b>Ampel</b>: Rot = nicht übernehmbar (z. B. Rohre zu flach aneinander unter 10°, verdrehtes "
+            "Rechteckrohr, Rohre durchdringen sich, Kontur nicht schneidbar), Gelb = übernehmbar mit Hinweis (länger "
+            "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
+            "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
+            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen).",
+            "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge, Enden (gerade, Gehrung, Sattel, "
+            "auf Rohr schräg) und Bohrungen, darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen "
+            "(6000 mm, 3 mm Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position. "
+            "<i>Stückliste als PDF …</i> speichert Stückliste, Zuschnitt, Verbindungen, Hinweise und ein Bild der "
+            "3D-Ansicht (interne Dokumentation).",
+            "<b>OK</b> (nur ohne Rot): die Rohre werden ein Satz wie beim Rahmen-Assistenten – gleiche Rohre (auch "
+            "gewendet oder gedreht) eine Position mit <i>je Satz</i>, Schneidweg, 3D, Einbaulage und Stößen; Satz in "
+            "3D öffnet danach. Mit <i>Stöße stecken</i> sind dort die Steckverbindungen schon angelegt. Der Bericht "
+            "enthält die Stückliste.",
+            "<b>Konstruktion bearbeiten</b>: Rechtsklick auf eine Position des Satzes → <i>Konstruktion bearbeiten "
+            "…</i> öffnet das Fenster mit der gespeicherten Konstruktion und der Anzahl Sätze. Nach OK ersetzen die "
+            "neuen Positionen die alten (gleicher Name), <i>Rückgängig</i> holt die alten zurück. Von Hand geänderte "
+            "Werte der alten Positionen gehen dabei verloren; der Fenstertitel weist darauf hin.",
+            "Das geht auch für Sätze aus dem Rahmen-Assistenten, aus <i>Bauteil aus Text</i> und für Rohrzüge: das "
+            "Programm baut aus den Rohren Knoten und Verbindungen und rechnet nach, dass jedes Rohr mit Länge, Lage, "
+            "Enden und Konturen genau gleich herauskommt. Sonst sagt es, welches Rohr abweicht, und ändert nichts. "
+            "Blechteile des Satzes (Befestigungsplatten) bleiben.")
     i.abschnitt("Rohrzug aus Punkten (seit 0.9.298)", marke="rohrzug")
     i.text("<b>Neue Position → Rohrzug aus Punkten</b> baut einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
            "XYZ-Punkten seiner Mittellinie ohne STEP-Datei: zwischen zwei Punkten ein gerades Rohr, an jedem Knick "
@@ -9351,11 +9425,19 @@ def kapitel_staffeln(i):
             "<b>Standard-Staffeln</b> legt je Faktor aus den Einstellungen eine Stufe mit den Mengen des Angebots × "
             "Faktor an (Vorgabe 1; 2; 5). Stufen legt das Programm nie von selbst an."),
         (2, "<b>Stufe bearbeiten …</b> (oder Doppelklick auf die Stufe) öffnet das Fenster der Stufe."),
-        (3, "Je Zeile eine Stufe: Bezeichnung, Mengen, eigene Werte (oder „wie Angebot“), Netto gesamt und "
-            "Prüfung („gemeinsamer Auftrag“ bei mehreren Sätzen und Positionen, sonst der Fehler). Spalte "
+        (3, "Je Zeile eine Stufe: Bezeichnung, Mengen, eigene Werte (oder „wie Angebot“), Netto gesamt, "
+            "<b>€ je Einheit</b> (bei mehreren Sätzen/Positionen „mehrere“, die Preise im Tooltip), "
+            "<b>Selbstkosten</b>, <b>Gewinn</b> und <b>Marge</b> der Stufe – derselbe Gewinn wie im Unterreiter "
+            "Vergleich (inkl. Mindestpreis, Rabatt und Rundung) – und Prüfung („gemeinsamer Auftrag“ bei mehreren "
+            "Sätzen und Positionen, sonst der Fehler; „wird gerechnet …“ während des Laufs, „VERALTET – Berechnung "
+            "abgebrochen“ nach einem Abbruch). Spalten ein- und ausblenden: Rechtsklick auf den Spaltenkopf. Die "
+            "Tabelle wächst bis 8 Stufen mit. Darüber der <b>Kennzahlenkopf</b>: Anzahl Stufen, aktuell, veraltet, "
+            "Fehler und die Spanne von Gesamt netto, Gewinn und Marge über die Stufen. Spalte "
             "<b>Fracht</b> (bei berechneter Fracht): Betrag der Stufe, Ladung mit Versandart und Fracht je Stück, "
             "z. B. „115,00 € · 1 × EUR (Palette) · 0,57 €/Stk.“; im Abruf-Angebot „je Abruf“."),
-        (4, "<b>Staffelpreise rechnen</b> rechnet alle Stufen neu. Meist ist das nicht nötig: Sind Stufen angelegt, "
+        (4, "<b>Staffelpreise rechnen</b> rechnet die veralteten Stufen; aktuelle bleiben, wie sie sind (gleiches "
+            "Ergebnis, schneller). Der Pfeil am Knopf › <b>Alle Stufen neu rechnen</b> rechnet alle. Meist ist "
+            "beides nicht nötig: Sind Stufen angelegt, "
             "rechnet das Programm sie nach jeder Änderung am Angebot <b>selbst neu</b> (siehe unten), auch nach "
             "Änderungen an Gewinn, Zuschlägen und Einstellungen. Die Sonderwerte unter <i>Erweitert</i> wirken "
             "sofort.")])
@@ -9387,14 +9469,21 @@ def kapitel_staffeln(i):
             "angehakt; <b>Alle</b> / <b>Keine</b> haken alle an bzw. ab). Mengen in Sätzen bzw. Stück; eine Menge "
             "eintragen hakt die Zeile an. <b>Mengen des Angebots</b>, <b>× 2</b>, <b>× 5</b> und <b>× 10</b> füllen "
             "die angehakten Zeilen. <b>Menge bis</b> ist freiwillig. Rechts stehen wie in der Positionsliste des "
-            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe."),
+            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe. Fehler zeigt das Fenster sofort beim "
+            "Tippen: die Zelle wird rot (Tooltip) und unter der Tabelle steht der Grund – Menge fehlt, Menge bis "
+            "kleiner als Menge ab, Menge doppelt oder Mengenbereich überschneidet sich mit einer anderen Stufe, "
+            "Grund für den Preis von Hand fehlt."),
         (4, "<b>Summenzeile</b> wie im Angebot: Material, Herstellkosten, Gewinn, Netto gesamt, Marge und die "
             "Gegenprobe gegen die Angebotskalkulation."),
-        (5, "<b>Übernehmen und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
-            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>OK</b> speichert und "
-            "schließt.")])
+        (5, "<b>Speichern und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
+            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>Speichern und schließen</b> "
+            "speichert und schließt (veraltete Stufen rechnet das Programm danach selbst neu), <b>Abbrechen</b> "
+            "schließt ohne zu speichern.")])
     i.bild("staffel_stufe", "Fenster einer Stufe, Reiter Einstellungen", hoehe=110 * mm, legende=[
-        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots."),
+        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots. Alle "
+            "Kalkulationswerte stehen hier an einem Ort: darunter die Gruppe <b>Kalkulation wie im Angebotskopf</b> "
+            "(Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen), die bis 0.9.692 im Reiter Angebotsdaten "
+            "stand."),
         (2, "<b>Frachtkosten</b>: fester Betrag für die ganze Stufe; leer = Fracht wie im Angebot (mit der Frachtart "
             "<i>berechnet</i> für die Mengen der Stufe)."),
         (3, "<b>Erweitert</b>: Materialzuschlag, Verlust, Grundpreis, Gemeinkosten, Rüsten separat, zusätzlicher "
@@ -9455,8 +9544,9 @@ def kapitel_staffeln(i):
     i.text("Der Reiter <b>Angebotsdaten</b> (erster Reiter im Fenster der Stufe; das Fenster öffnet bei "
            "<b>Positionen</b>) enthält die Angaben, die eine Stufe als eigenes Angebot haben kann. Leere Felder gelten "
            "wie im Hauptangebot: grau steht dessen Wert, bei Auswahlfeldern „wie Hauptangebot: …“. Ein eigener Wert "
-           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
-           "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
+           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Die Gruppe Kalkulation steht im "
+           "Reiter <b>Einstellungen</b> bei den übrigen Kalkulationswerten. Gespeichert wird mit <b>Speichern und "
+           "schließen</b> oder <b>Speichern und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
            "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
            "nichts gespeichert und das Programm meldet es – weder Angebotsdaten noch Einstellungen, Materialpreise "
            "oder Mengen (seit 0.9.685 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
@@ -9468,7 +9558,7 @@ def kapitel_staffeln(i):
                       "Lieferadresse, Vorbehalt bei Teilbestellung"],
         ["Zahlung und Konditionen", "Zahlungsziel netto, Skontofrist, Rabatt [%], Mindestauftragswert des Kunden, "
                                     "Mindestauftragswert anwenden, Frachtfrei ab Warenwert"],
-        ["Kalkulation", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
+        ["Kalkulation (im Reiter Einstellungen)", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
                         "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
                         "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
     ], [45 * mm, 210 * mm])
@@ -9636,12 +9726,17 @@ def kapitel_staffeln(i):
            hoehe=95 * mm, legende=[
                (1, "Wert direkt in der Stufe ändern: der Preis rechnet sofort neu, ohne neue Optimierung."),
                (2, "Kostenpositionen in Gruppen; ▸ klappt sie auf (<b>Alle aufklappen</b> öffnet alle). Je Stufe "
-                   "zwei Spalten: € je Einheit und gesamt."),
+                   "zwei Spalten: € je Einheit und gesamt. Ab 9 Stufen zeigt die Matrix nur Stufe 1 und die oben "
+                   "markierte Stufe; <b>Alle Stufen in der Kostenmatrix</b> zeigt alle (alle auf einen Blick: "
+                   "Unterreiter Übersicht und Vergleich)."),
                (3, "<b>Selbstkosten</b>"),
-               (4, "<b>Verkaufspreis netto je Einheit</b>, darunter Gewinn und Gewinnmarge (vom Nettopreis)."),
+               (4, "<b>Verkaufspreis netto je Einheit</b>, darunter <b>Gewinn aus der Kalkulation</b> (vor "
+                   "Mindestpreis, Rabatt und Rundung), <b>Gewinn gesamt</b> (inkl. Mindestpreis, Rabatt, Rundung – "
+                   "derselbe wie in Stufentabelle und Vergleich) und die Gewinnmarge (Gewinn gesamt ÷ Warenwert)."),
                (5, "<b>Gesamtpreis netto</b>, <b>Umsatzsteuer</b> und <b>Gesamtpreis brutto</b>."),
                (6, "<b>Staffelkurve</b>: Verkaufspreis netto je Einheit über die Mengen, je Satz bzw. Position ein "
-                   "eigenes Feld mit Preis an jedem Punkt; die Achse beginnt bei 0."),
+                   "eigenes Feld mit Preis an jedem Punkt; die Achse beginnt bei 0. Bei vielen Stufen steht nur jede "
+                   "zweite, dritte … Beschriftung da; mit der Maus auf einen Punkt zeigt der Tooltip Menge und Wert."),
                (7, "Stand: aktuell, VERALTET (wird gleich automatisch neu gerechnet) oder Stufen mit FEHLER.")])
     i.text("Von den Kosten der Stufe über Materialzuschlag, Gewinn und Nebenkosten bis zum Stückpreis brutto; "
            "<b>Details</b> zeigt jeden Schritt.", kurz=True)
@@ -9737,7 +9832,7 @@ def kapitel_staffeln(i):
            "rechnet, und ob er aus der Stufe oder aus dem Angebot kommt, dazu Materialpreis €/m und Lieferlänge je "
            "Abmessung und die Stundensätze. Werte der Stufe sind gelb.")
     i.text("Gewinn und Zuschläge der Stufe rechnet das Programm wie im Angebot durch die ganze Kalkulation (die "
-           "Stufe wird dafür kurz neu gerechnet; mit <b>Übernehmen und rechnen</b> sofort). Oben steht der "
+           "Stufe wird dafür kurz neu gerechnet; mit <b>Speichern und rechnen</b> sofort). Oben steht der "
            "<b>Preis der Stufe</b> mit dem Unterschied zur Kalkulation und seinem Grund. Nur die Werte unter "
            "<i>Erweitert</i> (Materialzuschlag, Verlust, Nebenkosten …) und die Mindestmarge der Staffel wirken "
            "zusätzlich im Staffelpreis.")
@@ -11398,7 +11493,7 @@ def kapitel_baugruppen(i):
            "Verputzen) und aus den Lagen, in denen jede Naht von oben oder seitlich erreichbar ist, die "
            "<b>Wendevorgänge je Baugruppe</b> (kleinste Zahl Lagen − 1; das Feld neben den Arbeitsgängen wird gelb, "
            "der Tooltip nennt die Lagen).", kurz=True)
-    i.text("Seit 0.9.701 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
+    i.text("Seit 0.9.709 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
            "dieselbe STEP ergibt auf jedem PC dieselbe Zugänglichkeit. Die größte Prüfdatei braucht rund 5.600.")
     i.tabelle(["Ergebnis", "Bedeutung"], [
         ["gut", "an jedem Punkt der Naht genug freie Richtungen für den Brennerwinkel"],
@@ -12062,16 +12157,30 @@ def kapitel_ausgabe(i, seiten, ablage):
             "(bis 80 Positionen, sonst zu langsam) ([[angebots_check]]). Nach einer Änderung rechnet er dafür im "
             "Hintergrund; der Hinweis erscheint, sobald der Vergleich fertig ist ([[tempo_0411]]).",
             "Sperrtage je Maschine ([[sperrtage]]) gehen in den Liefertermin des Vergleichs ein.",
-            "<b>Maschinenvergleich automatisch</b> (Einstellungen → Funktionen, seit 0.9.401, Vorgabe ja): auf "
+            "<b>Maschinenvergleich automatisch</b> (Einstellungen → Funktionen, seit 0.9.401; Vorgabe seit dem "
+            "Rahmengenerator 2.0 <i>nein</i>, wer ihn eingeschaltet gespeichert hat, behält ihn): auf "
             "<i>nein</i> rechnet das Programm den Vergleich nicht mehr von selbst – kein Hinweis im Angebots-Check, "
             "kein Wechsel auf die günstigste Maschine in der Automatik nach dem Import, kein Maschinen-Vorschlag im "
             "Reiter Optimierung. Das spart bei großen Angeboten viel Rechenzeit; der Knopf <b>Maschinen "
             "vergleichen …</b> rechnet weiter, wenn man ihn drückt.")
     i.abschnitt("Maschine je Position", marke="maschine_position")
     i.text("Läuft eine Position auf einer anderen Maschine als der Rest (z. B. ein großes Profil, das nicht in die "
-           "Standardmaschine passt), die Spalte <b>Maschine abweichend</b> einblenden (<b>Weitere Spalten</b>) und "
-           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs. Das Angebot bleibt ein Angebot.",
+           "Standardmaschine passt), die Spalte <b>Maschine</b> einblenden (<b>Weitere Spalten</b>) und "
+           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs; die Zelle zeigt sie dann grau, eine "
+           "abweichende Maschine steht fett. Gewählt wird nur aus den Maschinen der Stammdaten. Das Angebot bleibt "
+           "ein Angebot. Nicht verwechseln mit <b>Maschinen vergleichen …</b>: das rechnet das ganze Angebot auf "
+           "anderen Maschinen und stellt den Angebotskopf um.",
            kurz=True)
+    i.liste("Positionsliste und Angebots-Check: Status, Schneidzeit je Teil und Nutzlänge jeder Position kommen von "
+            "ihrer Maschine (Grenzen wie Hüllkreis, Metergewicht, Stangengewicht und Stangenlänge, Schneiddaten, "
+            "Greiferrest). Ein großes Rohr auf der T11 in einem Angebot mit der LT7 im Kopf ist also kein FEHLER "
+            "mehr, nur weil die LT7 es nicht kann. Eine Maschine, die es in den Stammdaten nicht gibt, ist ein "
+            "FEHLER mit ihrem Namen (Doppelklick auf den Status öffnet die Spalte Maschine); nie rechnet das "
+            "Programm dann still mit der Kopf-Maschine.",
+            "Konturklassen (klein/mittel/groß) teilt das Programm mit den Grenzen der Maschine der Position ein.",
+            "Kalkulation: mit mehreren Maschinen zeigt die Spalte <b>Maschine</b> je Zeile die Maschine, darüber "
+            "steht z. B. „Maschinen: T03: 2 Positionen · 1,40 h Laser · LT7: 1 Position · 0,80 h Laser“; die "
+            "Kalkulation als PDF nennt im Kopf „T03 · LT7: Pos. 20“.")
     i.liste("Schnittplan: Teile einer anderen Maschine kommen nie mit Teilen der Kopf-Maschine auf eine Stange; "
             "Endbeschnitt, Greiferrest, Schnittverlust und Grenzen sind die dieser Maschine.",
             "Kalkulation: Schneiddaten, Stundensätze, Schneidgas und Stangenwechsel der gewählten Maschine (aktuelle "
@@ -16424,7 +16533,7 @@ def kapitel_stammdaten(i):
             "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
-            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.700), nicht zur "
+            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.708), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
             "Schnitt.",
             "<b>Teil zu kurz für die Maschine</b>: kürzer als <i>Kürzestes Teil</i> der Maschine (Vorgabe FEHLER).",
