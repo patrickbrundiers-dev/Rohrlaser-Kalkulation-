@@ -94,6 +94,10 @@ ok("E1 Hilfetext eingeklappt mit „…“ (text() ganz), 3D-Leiste bricht um st
 # ------------------------------------------------------------------ Hauptfenster
 tmp = Path(tempfile.mkdtemp())
 db = Datenbank(tmp / "rohrlaser.db")
+# B2 prüft den Ablauf „noch nicht optimiert → Weiter: Optimieren“: mit Maschinenvergleich (seit 11.12.2026 Vorgabe
+# aus) wechselt das Angebot beim Öffnen die Maschine und ist danach zu optimieren; ohne ist die Rechnung beim Öffnen
+# schon aktuell
+db.einstellung_setzen("funktion_maschinenvergleich", "ja")
 f = Hauptfenster(db, tmp, stumm=True)
 f.resize(1366, 768)
 f.show()

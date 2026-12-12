@@ -335,15 +335,37 @@ def tiefe(qs, k):
 
 
 def schnittlaenge(qs, k, gerade=None):
-    """Länge der Schnittkurve auf dem Außenmantel [mm]: Kurve auf dem abgewickelten Mantel; gerade = gerade
-    Schnittlänge des Profils (optimierung.schnittlaenge): das Verhältnis Kurve / Umfang wird darauf angewendet (wie
-    schneidweg.ende_3d), damit Eckradien und offene Profile wie beim geraden Schnitt zählen."""
+    """Länge der Schnittkurve auf dem Außenmantel [mm]; gerade = gerade Schnittlänge des Profils
+    (optimierung.schnittlaenge).
+    - Kastenprofil mit Eckradius (skizze.rund_ort wirkt): Kurve auf dem gerundeten Mantel, wie STEP und 3D-Ansicht –
+      gerade Schnittlänge + Mehrlänge der Kontur gegenüber dem geraden Schnitt, beide über dieselben Punkte der
+      gerundeten Außenkontur gemessen (AA-02, Algorithmus-Audit 11.12.2026; vorher wurde die ganze Kurve mit
+      gerade / scharfkantigem Umfang skaliert und war um bis zu 6 % der Mehrlänge zu kurz).
+    - sonst (Rundrohr, scharfkantige und offene Profile): Kurve auf dem abgewickelten Mantel, das Verhältnis
+      Kurve / Umfang auf die gerade Schnittlänge angewendet (wie schneidweg.ende_3d), damit offene Profile wie beim
+      geraden Schnitt zählen."""
     pk = umriss(qs, k)
     if not pk:
         return gerade or qs.umfang
     ring = pk + [[pk[0][0] + qs.umfang, pk[0][1]]]
+    if _mit_eckradius(qs):
+        from . import skizze as sk
+        pts = []
+        for s, d in ring:
+            (u, v), _ = qs.s_zu_uv(min(s % qs.umfang, qs.umfang - 1e-9))
+            ur, vr, _ = sk.rund_ort(qs, u, v)
+            pts.append((ur, vr, d))
+        kurve = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+        flach = sum(math.dist(a[:2], b[:2]) for a, b in zip(pts, pts[1:]))
+        return (gerade or flach) + kurve - flach
     lg = sum(math.hypot(s1 - s0, d1 - d0) for (s0, d0), (s1, d1) in zip(ring, ring[1:]))
     return (gerade or qs.umfang) * lg / qs.umfang if qs.umfang else lg
+
+
+def _mit_eckradius(qs):
+    """True, wenn die Außenkontur Eckradien hat, die skizze.rund_ort abbildet (Quadrat-/Rechteckrohr, Flachoval)."""
+    from . import skizze as sk
+    return bool(not qs.r and qs.form in sk.BOGEN_FORMEN and qs.radius)
 
 
 # ------------------------------------------------------------------ Prüfung: schneidbar?

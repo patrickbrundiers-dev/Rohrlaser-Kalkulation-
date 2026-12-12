@@ -422,7 +422,8 @@ class Auswahl(QStyledItemDelegate):
         if art == "feld" and f.art == "auswahl":
             cb = QComboBox(parent)
             cb.setEditable(f.auswahl not in ("preisbasis", "profilform", "zusatzart", "janein", "satzart", "materialherkunft",
-                                              "zeugnis"))
+                                              "zeugnis")
+                           and f.name not in getattr(quelle.model(), "NUR_LISTE", ()))
             liste_fuellen(cb, quelle.model().k, f.auswahl)
             if f.auswahl == "profil":           # „40x3“ findet „QR 40x40x3“ (Plan Arbeitsabläufe W5)
                 tabellen_eingabe.profil_vervollstaendigen(cb)

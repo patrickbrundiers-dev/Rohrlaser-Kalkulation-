@@ -413,6 +413,10 @@ def kennzahlen(g, plan_stangen, uebrig, laengen, reste=(), je_beladung=0.0, min_
         konturen=sum(opt.konturen_ineinander(g, f) for f in folgen),
         trennschnitte=sum(sum(1 if opt.lage(t1, r1)[1] and opt.lage(t2, r2)[0] else 2
                               for (t1, r1), (t2, r2) in zip(f, f[1:])) for f in folgen),
+        # Wenden (Algorithmus 2.0 Paket 4, Auftrag 8.3 Umspannungen): Teile mit Ende B vorn (umlegen) und Teile, deren
+        # komplexes Ende (Sattel, 3D, Ausklinkung) als Abschnittsschnitt hinten liegt
+        gewendet=sum(1 for f in folgen for t, _ in f if t.gewendet),
+        komplex_hinten=sum(1 for f in folgen for t, _ in f if t.b_komplex),
         **fertigung_kennzahlen(g, folgen))
 
 

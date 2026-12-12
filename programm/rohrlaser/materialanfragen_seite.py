@@ -75,6 +75,7 @@ class MaterialanfragenSeite(QWidget):
             if b:
                 self.tabelle.setColumnWidth(i, b)
         self.tabelle.horizontalHeader().setSectionResizeMode(5, QHeaderView.Stretch)
+        self.tabelle.horizontalHeader().setMinimumSectionSize(72)   # „Material“ nie abgeschnitten (UI-Masterplan P1)
         self.tabelle.itemSelectionChanged.connect(self._detail)
         self.tabelle.cellDoubleClicked.connect(lambda *_: self.kalkulation_oeffnen())
         teiler.addWidget(self.tabelle)

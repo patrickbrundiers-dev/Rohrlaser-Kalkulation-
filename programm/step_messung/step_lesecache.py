@@ -37,7 +37,7 @@ import pickle
 import time
 from pathlib import Path
 
-LESER_STAND = 9                 # 9: harmlose Creo-Lesermeldung ausgeblendet (Supportpaket 11.12.); 8: Heilungsprotokoll + lokale Reparaturprüfung (Paket 2/2b); 7: Schnellmodus ab 20 MB wirkt (C-2026-002 Paket 1b); 6: Prüfprofil (Paket 1)
+LESER_STAND = 10                # 10: Heilungsgrenze per RL_HEILUNG_MAX_MM (Algorithmus 2.0 P1, nur Messwerkzeuge); 9: harmlose Creo-Lesermeldung ausgeblendet (Supportpaket 11.12.); 8: Heilungsprotokoll + lokale Reparaturprüfung (Paket 2/2b); 7: Schnellmodus ab 20 MB wirkt (C-2026-002 Paket 1b); 6: Prüfprofil (Paket 1)
 AB_S = 0.0                  # s: erst ab dieser Lesedauer merken (0 = immer, siehe Bitgleichheit)
 UMGEBUNG = "STEP_LESECACHE"     # Ordner (vom Messprogramm gesetzt, gilt so auch in den Messprozessen)
 ENDUNGEN = (".step", ".stp", ".igs", ".iges")
@@ -69,7 +69,11 @@ def schluessel(pfad):
                 h.update(block)
     except OSError:
         return None
-    h.update(json.dumps([LESER_STAND, _ocp_version(), p.stem]).encode("utf-8"))
+    teile = [LESER_STAND, _ocp_version(), p.stem]
+    from step_heilung import heilgrenze
+    if heilgrenze() is not None:        # Messschalter Heilungsgrenze (E-2): eigene Einträge, ohne Schalter wie bisher
+        teile.append(f"heilung={heilgrenze()!r}")
+    h.update(json.dumps(teile).encode("utf-8"))
     return h.hexdigest()
 
 

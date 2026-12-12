@@ -27,9 +27,12 @@ Regeln (Vorgaben sind Startwerte, bitte an die eigene Fertigung anpassen):
 Geometrie: jede Kontur mit Lage als Linienzug (skizze.umriss_kontur) auf der Abwicklung des Rohrs (x längs,
 s am Umfang, skizze.s_lage) bzw. im Zuschnitt (x, y); Steg = kleinster Abstand zweier Linienzüge, Rand = Abstand
 zu x = 0 und x = Länge bzw. zur Außenkontur des Zuschnitts. Konturen ohne Lage zählen nur bei 'Bohrung zu klein'.
-Gehrungen und schräge Enden rechnen mit dem Ende bei x = 0 bzw. x = Länge."""
+Kontur zu nah am Rand: Abstand zur Schnittlinie der Enden an der Stelle der Kontur (Gehrung, Sattel, Endkontur;
+Algorithmus 2.0 Paket 2b), gerade Enden bei x = 0 bzw. x = Länge."""
 import functools
 import math
+
+from . import fertigungsregeln as fr
 
 HINWEIS, WARNUNG, FEHLER = "HINWEIS", "WARNUNG", "FEHLER"
 STUFEN = (HINWEIS, WARNUNG, FEHLER)
@@ -273,15 +276,79 @@ def _dauer(name, eingaben, rechne):
 
 
 @functools.lru_cache(maxsize=4096)
-def _rohr(technik, laenge, profil, wand, min_teil, r_key):
+def _rohr(technik, laenge, profil, wand, min_teil, r_key, m_key=(fr.LOCH_MIN, fr.STEG_MIN)):
     from . import dauermerker
-    return tuple(_dauer("dfm.rohr", (dauermerker.pruefsumme(technik), laenge, profil, wand, min_teil, r_key),
-                        lambda: _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key)))
+    return tuple(_dauer("dfm.rohr", (dauermerker.pruefsumme(technik), laenge, profil, wand, min_teil, r_key, m_key),
+                        lambda: _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key, m_key)))
 
 
-def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key):
+def _baender(elemente, wert, wand, m, g, stufe):
+    """Elemente unter dem Grenzwert g × Wand in die Bänder der Regeltabelle (fertigungsregeln): unter der
+    Maschinengrenze m × Wand die Stufe der Regel, darüber HINWEIS. [(Stufe, Elemente, Zusatztext)], strengste
+    zuerst; ohne Teilung (m ≥ g oder Regelstufe schon HINWEIS) ein Band ohne Zusatztext wie bisher."""
+    if not elemente:
+        return []
+    if stufe == HINWEIS or (m and m >= g):
+        return [(stufe, list(elemente), "")]
+    grenze = f"Grenze der Maschine {_zahl(m)} × Wand ({_zahl(m * wand)} mm)" if m else "Maschine ohne Grenze"
+    unter = [e for e in elemente if fr.stufe(wert(e), wand, m, stufe, HINWEIS) == stufe]
+    knapp = [e for e in elemente if e not in unter]
+    return ([(stufe, unter, f", unter der {grenze}")] if unter else []) + \
+        ([(HINWEIS, knapp, f", knapp: über der {grenze}" if m else ", knapp")] if knapp else [])
+
+
+RAND_SCHRITT = 0.5      # mm: Umriss einer Kontur für den Abstand zur Schnittlinie des Endes so fein unterteilt
+
+
+def _endlinien(qs, e):
+    """Schnittlinien der Enden in der Abwicklung (skizze.ende_abwicklung, [(s, Abstand von der Spitze)]) für A und
+    B; None für ein gerades Ende (Abstand überall 0) oder wenn sie sich nicht rechnen lässt."""
+    from . import skizze as sk
+    out = []
+    for k in ("a", "b"):
+        try:
+            linie = sk.ende_abwicklung(qs, (e or {}).get(k) or {})
+        except (ValueError, TypeError, ZeroDivisionError, KeyError):
+            linie = None
+        out.append(linie if linie and max(d for _, d in linie) > 1e-9 else None)
+    return out
+
+
+def _linie_bei(linie, s):
+    for (s0, d0), (s1, d1) in zip(linie, linie[1:]):
+        if s0 <= s <= s1:
+            return d0 + (d1 - d0) * ((s - s0) / (s1 - s0) if s1 > s0 else 0.0)
+    return linie[-1][1]
+
+
+def _rest_zum_ende(pts, laenge, qs, enden):
+    """Kleinster Abstand einer Kontur [(x, s)] zur Schnittlinie der Enden (Algorithmus 2.0 Paket 2b, Restwand je
+    Verschneidung): bei Gehrung, Sattel, Durchdringung und Endkontur der echte Verlauf an der Stelle s statt der
+    Spitze bei x = 0 bzw. Länge (die Kontur kann neben der Spitze viel näher am Schnitt liegen). Gerade Enden wie
+    bisher min(x0, Länge − x1)."""
+    la, lb = enden
+    x0, x1 = min(x for x, _ in pts), max(x for x, _ in pts)
+    if la is None and lb is None:
+        return min(x0, laenge - x1)
+    from . import skizze as sk
+    U = qs.umfang
+    rest = min(x0, laenge - x1)
+    offen = sk._offen(qs)       # offenes Profil: s = 0 und s = Umfang sind zwei Schenkelenden, keine Naht
+    for x, s in sk._dicht(pts, RAND_SCHRITT) if len(pts) > 1 else pts:
+        s_ = (min(max(s, 0.0), U) if offen else s % U) if U else s
+        if la is not None:
+            rest = min(rest, x - _linie_bei(la, s_))
+        if lb is not None:
+            rest = min(rest, laenge - _linie_bei(lb, s_) - x)
+    return rest
+
+
+def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key, m_key=(fr.LOCH_MIN, fr.STEG_MIN)):
+    """m_key = (Loch, Steg) Maschinengrenze × Wand (fertigungsregeln): darunter Regelstufe, darüber bis zum
+    Grenzwert der Regel nur HINWEIS."""
     from . import schneidweg as sw, skizze as sk
     r = dict((n, (g, s)) for n, g, s in r_key)
+    m_loch, m_steg = m_key
     out = []
     if KURZ in r and min_teil and laenge and laenge < min_teil - 1e-9:
         out.append(Befund(KURZ, r[KURZ][1], f"{_zahl(laenge, 0)} mm, die Maschine nimmt Teile ab "
@@ -298,14 +365,14 @@ def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key):
     konturen = e["konturen"]
     if BOHRUNG_KLEIN in r and wand:
         g, stufe = r[BOHRUNG_KLEIN]
-        nr = [i for i, z in enumerate(konturen) if z.get("art") in (sw.BOHRUNG, sw.SENKUNG)
-              and 0.5 < sw._z(z.get("d")) < g * wand - 1e-9]
-        klein = [konturen[i] for i in nr]
-        if klein:
+        alle = [i for i, z in enumerate(konturen) if z.get("art") in (sw.BOHRUNG, sw.SENKUNG)
+                and 0.5 < sw._z(z.get("d")) < g * wand - 1e-9]
+        for st, nr, band in _baender(alle, lambda i: sw._z(konturen[i].get("d")), wand, m_loch, g, stufe):
+            klein = [konturen[i] for i in nr]
             n = sum(max(int(sw._z(z.get("anzahl")) or 1), 1) for z in klein)
             d = min(sw._z(z["d"]) for z in klein)
-            out.append(Befund(BOHRUNG_KLEIN, stufe, f"{n} Bohrung(en) ab Ø {_zahl(d)} mm unter {_zahl(g)} × Wand "
-                                                    f"({_zahl(g * wand)} mm)" + _lage_rohr(klein[0]), nr))
+            out.append(Befund(BOHRUNG_KLEIN, st, f"{n} Bohrung(en) ab Ø {_zahl(d)} mm unter {_zahl(g)} × Wand "
+                                                 f"({_zahl(g * wand)} mm)" + band + _lage_rohr(klein[0]), nr))
     if GRAVUR_KANTE in r:
         nr = [i for i, z in enumerate(konturen) if z.get("art") == sw.GRAVUR and len(z.get("waende") or ()) > 1]
         if nr:
@@ -344,11 +411,11 @@ def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key):
     if RAND in r:
         g, stufe = r[RAND]
         nah = []
+        enden = _endlinien(qs, e)
         for pts, d in teile:
             if d["art"] in (sw.SCHLITZ, sw.AUSKLINKUNG):
                 continue
-            x0, x1 = min(x for x, _ in pts), max(x for x, _ in pts)
-            rest = min(x0, laenge - x1)
+            rest = _rest_zum_ende(pts, laenge, qs, enden)
             if rest < g * wand - 1e-9:
                 nah.append((rest, d))
         if nah:
@@ -358,13 +425,12 @@ def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key):
                                            + _lage_rohr(d["eingabe"], d["x"]), _zeilen(x[1] for x in nah)))
     if STEG in r:
         g, stufe = r[STEG]
-        paare = stege(teile, g * wand)
-        if paare:
+        for st, paare, band in _baender(stege(teile, g * wand), lambda t: t[2], wand, m_steg, g, stufe):
             i, j, dmin = min(paare, key=lambda t: t[2])
             a, b = teile[i][1], teile[j][1]
-            out.append(Befund(STEG, stufe, f"{len(paare)} Steg(e) unter {_zahl(g)} × Wand ({_zahl(g * wand)} mm), "
-                                           f"schmalster {_zahl(dmin)} mm zwischen Kontur {_nr(a)} und {_nr(b)}"
-                                           + _lage_rohr(a["eingabe"], a["x"]),
+            out.append(Befund(STEG, st, f"{len(paare)} Steg(e) unter {_zahl(g)} × Wand ({_zahl(g * wand)} mm), "
+                                        f"schmalster {_zahl(dmin)} mm zwischen Kontur {_nr(a)} und {_nr(b)}" + band
+                                        + _lage_rohr(a["eingabe"], a["x"]),
                               _zeilen(teile[k][1] for i_, j_, _ in paare for k in (i_, j_))))
     return tuple(out)
 
@@ -669,7 +735,7 @@ def rohr(p, profil, maschine=None, zeilen=None, wand=None):
     pk = tuple(sorted((k, v) for k, v in (profil or {}).items() if k in ("form", "a", "b", "wand", "profil_id", "r_aussen")))
     r = regeln(zeilen)
     befunde = _rohr(p.get("technik") or "", _z(p.get("laenge")), pk, w, _z((maschine or {}).get("min_teil")),
-                    _schluessel(r))
+                    _schluessel(r), fr.maschinengrenzen(maschine))
     return _befunde_sortiert(befunde + _masse(p, profil, w, r) + _spannbereich(p, maschine, r)
                              + _entladen(p, maschine, r)
                              + _klemmt(p, r)

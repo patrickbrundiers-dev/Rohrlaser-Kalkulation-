@@ -35,6 +35,7 @@ gilt der EK aus dem Einkauf (Staffelzeile des Preisstands ab ≤ Stückzahl, nic
 Richtpreis für die Stückzahl der Stufe neu gerechnet (Rüsten verteilt sich auf mehr oder weniger Teile; blech_stand).
 Dreh-/Frästeile mit Richtpreis (drehfraes_preis, 03.11.2026) genauso (drehfraes_stand).
 """
+import bisect
 import hashlib
 import json
 
@@ -365,14 +366,33 @@ def _wert(stufe, name):
     return None if w is None or w == "" else w
 
 
-def bis_wirksam(stufe, alle):
-    """Höchstmenge der Stufe: eingetragen oder (leer) nächste Menge ab desselben Schlüssels − 1; None = offen."""
+def mengen_je_schluessel(alle):
+    """{Schlüssel: Mengen ab aufsteigend} aller Stufen (für bis_wirksam). Gleiche Mengen behalten ihre Reihenfolge
+    (stabil sortiert), damit die erste gefundene Menge dieselbe ist wie mit min() über die ganze Liste. NaN fällt weg
+    (war mit '>' nie 'nächste Menge')."""
+    out = {}
+    for s in alle or ():
+        m = _zahl(s.get("menge"))
+        out.setdefault(txt(s.get("schluessel")), [])
+        if m == m:
+            out[txt(s.get("schluessel"))].append(m)
+    for m in out.values():
+        m.sort()
+    return out
+
+
+def bis_wirksam(stufe, alle, mengen=None):
+    """Höchstmenge der Stufe: eingetragen oder (leer) nächste Menge ab desselben Schlüssels − 1; None = offen.
+    mengen: mengen_je_schluessel(alle), wenn schon vorhanden (C-2026-010 R-01: sonst durchsucht jeder Aufruf alle
+    Stufen, und fehler() ruft bis_wirksam für jede andere Stufe – bei 100 Stufen 50.500 Suchen je Anzeige)."""
     if isinstance(_wert(stufe, "bis"), (int, float)):
         return stufe["bis"]
     schl, ab = txt(stufe.get("schluessel")), _zahl(stufe.get("menge"))
-    naechste = [_zahl(s.get("menge")) for s in alle or () if txt(s.get("schluessel")) == schl
-                and _zahl(s.get("menge")) > ab]
-    return min(naechste) - 1 if naechste else None
+    if ab != ab:                    # NaN: kein Vergleich trifft zu
+        return None
+    m = (mengen if mengen is not None else mengen_je_schluessel(alle)).get(schl) or ()
+    i = bisect.bisect_right(m, ab)
+    return m[i] - 1 if i < len(m) else None
 
 
 def fehler(stufe, positionen, alle=None):
@@ -411,9 +431,10 @@ def fehler(stufe, positionen, alle=None):
         if any(s["menge"] == ab for s in gleich):
             out.append(("menge", "Menge doppelt"))
         else:
-            ende = bis_wirksam(stufe, alle)
+            mengen = mengen_je_schluessel(alle)
+            ende = bis_wirksam(stufe, alle, mengen)
             for s in gleich:
-                s_ende = bis_wirksam(s, alle)
+                s_ende = bis_wirksam(s, alle, mengen)
                 if (s["menge"] > ab and ende is not None and ende >= s["menge"]) \
                         or (s["menge"] < ab and s_ende is not None and s_ende >= ab):
                     out.append(("bis", "Mengenbereich überschneidet sich mit einer anderen Stufe"))
@@ -859,17 +880,18 @@ def _rechnen_alle(kopf, positionen, stufen, k, tabellen, einst, fortschritt=None
     gruppen = gruppieren(stufen, stufen_daten)
     nummer = stufe_nummern(stufen_daten)
 
-    def da(st, mz):
-        kenn = lauf_kennung(g, st, mz)
-        return all((kenn, txt(z["schluessel"]), z["menge"]) in vorher for z in mz)
-    neu = [x for x in gruppen if not da(*x)]
+    # Prüfsumme je Stufe einmal (C-2026-010 R-03: vorher dreimal je Stufe und Lauf)
+    kennungen = [lauf_kennung(g, st, mz) for st, mz in gruppen]
+    da = [all((kenn, txt(z["schluessel"]), z["menge"]) in vorher for z in mz)
+          for kenn, (_, mz) in zip(kennungen, gruppen)]
+    neu = [x for x, d in zip(gruppen, da) if not d]
     # doppelte Mengen und Mengenbereiche nur unter Stufen mit denselben Sätzen und Positionen vergleichen
     art = {id(st): frozenset(txt(z["schluessel"]) for z in mz) for st, mz in gruppen}
     vergleich = {a: [z for st, mz in gruppen if art[id(st)] == a for z in mz] for a in set(art.values())}
     zeilen, n = [], 0
     for lfd, (st, mz) in enumerate(gruppen, 1):
-        kenn = lauf_kennung(g, st, mz)
-        if da(st, mz):
+        kenn = kennungen[lfd - 1]
+        if da[lfd - 1]:
             lz = [dict(vorher[(kenn, txt(z["schluessel"]), z["menge"])]) for z in mz]
         elif ohne_lauf:
             lz = []

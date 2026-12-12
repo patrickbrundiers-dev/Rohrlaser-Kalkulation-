@@ -263,7 +263,8 @@ def _konsole_mitschneiden(fn):
     return erg, re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
-from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einstellen, schnell_tabelle  # noqa: E402,F401
+from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, heilgrenze_einstellen, schnell_einstellen, schnell_tabelle  # noqa: E402,F401,E501
+from step_kantenkatalog import kurvenlaenge  # noqa: E402  (AA-01: eine Längenfunktion für alle Kanten)
 
 
 def _grosse_datei_einstellen(leser, pfad):
@@ -365,6 +366,7 @@ def lies_step_info(pfad, _voll=False):
     uhr = time.monotonic()
     status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
     schnell = not _voll and _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile
+    heilgrenze_einstellen([x for x in (caf, r) if x is not None])     # nur Messwerkzeug (RL_HEILUNG_MAX_MM, E-2)
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
     fehler = [z.strip(" *") for z in ausgabe.splitlines() if "ERR" in z or "Fail" in z]
     if status != IFSelect_RetDone:
@@ -391,6 +393,7 @@ def lies_step_info(pfad, _voll=False):
             r = STEPControl_Reader()
             r.ReadFile(str(pfad))
             schnell = not _voll and _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
+            heilgrenze_einstellen(r)
             rueckfall = True
         r.TransferRoots()
     shape = r.OneShape()
@@ -1012,7 +1015,7 @@ def _flaeche(shape):
 
 
 def _kantenlaenge(kante):
-    return GCPnts_AbscissaPoint.Length_s(BRepAdaptor_Curve(TopoDS.Edge(kante)))
+    return kurvenlaenge(BRepAdaptor_Curve(TopoDS.Edge(kante)))
 
 
 BILANZ_TOL = 0.01      # mm: so weit darf die Summe der Konturkanten von der Summe aller Schnittkanten abweichen
@@ -1388,6 +1391,29 @@ def _min_rechteck(pts, kanten_lage=False):
         if anliegend(wahl[2]) > max(anliegend(best[2]) + 1e-6, 0.25 * umfang):
             best = wahl
     return best[1]
+
+
+def _vieleck(draht, tol=0.05):
+    """(Seitenzahl n, Schlüsselweite, Seitenlänge) [mm], wenn die Außenkontur ein regelmäßiges Vieleck mit 5 bis 12
+    geraden, gleich langen Seiten und Ecken auf einem Kreis ist (Sechs-/Achtkantrohr, AA-08); sonst None."""
+    kanten = _liste(draht, TopAbs_EDGE)
+    if not 5 <= len(kanten) <= 12:
+        return None
+    pts, laengen = [], []
+    for e in kanten:
+        c = BRepAdaptor_Curve(TopoDS.Edge(e))
+        if c.GetType() != GeomAbs_Line:
+            return None
+        p = c.Value(c.FirstParameter())
+        pts.append((p.X(), p.Y()))
+        laengen.append(_kantenlaenge(e))
+    n = len(pts)
+    mx, my = sum(x for x, _ in pts) / n, sum(y for _, y in pts) / n
+    radien = [math.hypot(x - mx, y - my) for x, y in pts]
+    if max(laengen) - min(laengen) > tol or max(radien) - min(radien) > tol:
+        return None
+    kante = sum(laengen) / n
+    return n, round(kante / math.tan(math.pi / n), 2), round(kante, 2)
 
 
 def _strecken(draht, schritt=0.5):
@@ -2166,20 +2192,56 @@ def _punkte_kanten(kanten, schritt=0.5):
     out = []
     for e in kanten:
         c = BRepAdaptor_Curve(TopoDS.Edge(e))
-        n = max(4, min(400, int(_kantenlaenge(e) / schritt) + 1))
+        n = max(4, min(400, int(GCPnts_AbscissaPoint.Length_s(c) / schritt) + 1))   # nur Stützstellenzahl
         u0, u1 = c.FirstParameter(), c.LastParameter()
         out += [c.Value(u0 + (u1 - u0) * k / n) for k in range(n + 1)]
     return out
+
+
+HUELLE_GLEICH = 0.005   # Rechteck in Neigungsrichtung höchstens 0,5 % größer als das kleinste: gleichwertig (AA-16)
+
+
+def _rechteck_flaeche(xy, w):
+    c, s_ = math.cos(w), math.sin(w)
+    us = [x * c + y * s_ for x, y in xy]
+    vs = [-x * s_ + y * c for x, y in xy]
+    return (max(us) - min(us)) * (max(vs) - min(vs))
+
+
+def _neigung_xy(punkte):
+    """Steigung (gx, gy) der Ausgleichsebene z = gx·x + gy·y + c durch die Punkte (0, 0 ohne Neigung)."""
+    n = len(punkte)
+    mx = sum(p.X() for p in punkte) / n
+    my = sum(p.Y() for p in punkte) / n
+    mz = sum(p.Z() for p in punkte) / n
+    sxx = sum((p.X() - mx) ** 2 for p in punkte)
+    syy = sum((p.Y() - my) ** 2 for p in punkte)
+    sxy = sum((p.X() - mx) * (p.Y() - my) for p in punkte)
+    szx = sum((p.Z() - mz) * (p.X() - mx) for p in punkte)
+    szy = sum((p.Z() - mz) * (p.Y() - my) for p in punkte)
+    det = sxx * syy - sxy * sxy
+    if abs(det) <= 1e-9:
+        return 0.0, 0.0
+    return (szx * syy - szy * sxy) / det, (szy * sxx - szx * sxy) / det
 
 
 def _ende_huellmass(punkte):
     """Hüllmaß eines Anfangs- oder Endschnitts für die Konturklasse [mm]: größere Seite des kleinsten Rechtecks um die
     Schnittkontur in ihrer Ebene. Querschnitt in XY (kleinstes umschreibendes Rechteck mit den Seiten s, t), Neigung
     der Schnittebene aus der Ausgleichsebene z = a·s + b·t + c; die Seiten werden um √(1 + a²) bzw. √(1 + b²)
-    länger. Gerader Schnitt QR 40x40 = 40, RR 42,4 = 42,4, Gehrung 45° über die 60er Seite eines RE 60x40 = 84,9."""
+    länger. Gerader Schnitt QR 40x40 = 40, RR 42,4 = 42,4, Gehrung 45° über die 60er Seite eines RE 60x40 = 84,9.
+    Hat das Rechteck in Richtung der Neigung (fast) dieselbe Fläche wie das kleinste (Kreis, Quadrat), liegt es in
+    Richtung der Neigung (AA-16, Algorithmus 2.0 Paket 3: vorher hing die Lage bei Rundrohr-Gehrungen von der
+    Punktverteilung ab, E04 RR 42,4 Gehrung 45° 58,92 statt 42,4 · √2 = 59,96)."""
     if len(punkte) < 3:
         return None
-    w = _min_rechteck([(p.X(), p.Y()) for p in punkte])
+    xy = [(p.X(), p.Y()) for p in punkte]
+    w = _min_rechteck(xy)
+    gx, gy = _neigung_xy(punkte)
+    if math.hypot(gx, gy) > 1e-6:
+        w_n = math.atan2(gy, gx)
+        if _rechteck_flaeche(xy, w_n) <= _rechteck_flaeche(xy, w) * (1 + HUELLE_GLEICH):
+            w = w_n
     c, s_ = math.cos(w), math.sin(w)
     q = [(p.X() * c + p.Y() * s_, -p.X() * s_ + p.Y() * c, p.Z()) for p in punkte]
     n = len(q)
@@ -3578,8 +3640,15 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         t.abm_a, t.abm_b, t.innen_a, t.innen_b = a, b, max(ia, ibb), min(ia, ibb)
     else:
         t.profilform, t.abm_a, t.abm_b, t.innen_a, t.innen_b = "Sonderprofil", a, b, max(ia, ibb), min(ia, ibb)
-        t.hinweise.append(f"Mehrkammerprofil ({t.kammern} Kammern): Profil nicht erkannt, Fläche manuell prüfen"
-                          if t.kammern > 1 else "Profil nicht erkannt, Fläche manuell prüfen")
+        vieleck = _vieleck(aussen) if t.kammern == 1 else None
+        if vieleck:     # AA-08 (Algorithmus 2.0 Paket 1): regelmäßiges Vieleckrohr benennen, Maße/Schneidweg wie STEP
+            n, sw_, kante = vieleck
+            t.hinweise.append(f"Vieleckrohr erkannt: {n}-kant, Schlüsselweite {_mm(sw_)} mm, Seite {_mm(kante)} mm, "
+                              f"Wand {_mm(t.wandstaerke)} mm – kein Stammdatenprofil: Profil anlegen bzw. wählen und "
+                              "Fläche prüfen (Schneidweg und Konturen wie STEP)")
+        else:
+            t.hinweise.append(f"Mehrkammerprofil ({t.kammern} Kammern): Profil nicht erkannt, Fläche manuell prüfen"
+                              if t.kammern > 1 else "Profil nicht erkannt, Fläche manuell prüfen")
         t.sicherheit["profil"] = "unsicher"
 
     # Wandstärke an mehreren Stellen (je Querschnittslage mehrere Messstellen) und Gegenprobe
@@ -6364,7 +6433,7 @@ def _naht_paar(ta, ka, tb, kb, struktur, rahmen):
         lw, zug = 0.0, []
         for e in _liste(draehte.Value(w), TopAbs_EDGE):
             c = BRepAdaptor_Curve(TopoDS.Edge(e))
-            lg = GCPnts_AbscissaPoint.Length_s(c)
+            lg = kurvenlaenge(c)
             p = c.Value((c.FirstParameter() + c.LastParameter()) / 2)
             for n, v in enumerate((p.X(), p.Y(), p.Z())):
                 mitte[n] += v * lg
@@ -6510,8 +6579,11 @@ ERREICH_RICHTUNGEN = 48     # Brennerrichtungen je Nahtpunkt (gleichmäßig auf 
 ERREICH_PUNKTE = 6          # Nahtpunkte je Kandidat (entlang des Nahtverlaufs)
 ERREICH_GUT = 6             # freie Richtungen je Punkt ab hier: Zugänglichkeit gut (Raum für den Brennerwinkel)
 ERREICH_SEITE = 0.1         # Richtung zählt für eine Lage, wenn sie etwas von oben kommt (unten liegt der Tisch)
-ERREICH_ZEIT = 20.0         # s: danach keine weiteren Kandidaten prüfen (große Baugruppen), Feld fehlt dann
-ERREICH_STUFE_MAX = 60.0    # s: Auswertungen über die Baugruppe samt Erreichbarkeit (Zeitlimit je Körper 120 s)
+# Rechenschrittgrenze statt Zeitbudget (Algorithmus 2.0 Paket 6, AA-06: bisher 20 s bzw. 60 s je Baugruppe, das
+# Ergebnis hing an der Rechnerlast): höchstens so viele Strahltests je Baugruppe, danach keine weiteren Kandidaten
+# (Feld fehlt dann, stand["erreichbar_vollstaendig"] = False). Gemessen 11.12.2026: 0,16 ms je Strahltest, 120.000
+# ≈ 19 s wie die alten 20 s; größte Prüfdatei (S04 Gestell, 14 Nähte) braucht 5.634 – alle Prüf-STEPs vollständig.
+ERREICH_STRAHLEN = 120_000
 SEITEN = (("+Z", (0, 0, 1)), ("-Z", (0, 0, -1)), ("+X", (1, 0, 0)), ("-X", (-1, 0, 0)), ("+Y", (0, 1, 0)),
           ("-Y", (0, -1, 0)))
 
@@ -6547,7 +6619,7 @@ def _naht_punkte(linien, n=ERREICH_PUNKTE):
     return out
 
 
-def _erreichbarkeit(naehte, teile, koerper, stand=None, zeit=ERREICH_ZEIT):
+def _erreichbarkeit(naehte, teile, koerper, stand=None, strahlen=ERREICH_STRAHLEN):
     """Erreichbarkeit je Nahtkandidat für den Schweißbrenner (Plan Schweißbaugruppen 28.10.2026, Schritt 4 = V3):
     an ERREICH_PUNKTE Punkten des Nahtverlaufs je ERREICH_RICHTUNGEN Strahlen bis ERREICH_WEG gegen alle Körper der
     Baugruppe. Die beiden Teile der Naht sperren eine Richtung erst ab ERREICH_NAH (dort darf der Strahl nicht in
@@ -6557,8 +6629,8 @@ def _erreichbarkeit(naehte, teile, koerper, stand=None, zeit=ERREICH_ZEIT):
     "erreichbar" (Anteil freier Punkte) und "seiten" = je freiem Punkt die Lagen (+Z, -Z, +X …: diese Achse zeigt
     nach oben), in denen er eine freie Richtung von oben oder seitlich hat (nicht von unten, dort liegt der Tisch);
     daraus rechnet das Programm die Wendevorgänge (baugruppe.wenden_aus_step). Nur Vorschlag;
-    nach zeit Sekunden (höchstens ERREICH_ZEIT) fehlen die Felder bei den übrigen Kandidaten
-    (stand["erreichbar_vollstaendig"] = False)."""
+    nach strahlen Strahltests (Rechenschrittgrenze ERREICH_STRAHLEN) fehlen die Felder bei den übrigen Kandidaten
+    (stand["erreichbar_vollstaendig"] = False); stand["erreich_strahlen"] = verbrauchte Strahltests."""
     from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
     from OCP.gp import gp_Lin
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
@@ -6573,8 +6645,10 @@ def _erreichbarkeit(naehte, teile, koerper, stand=None, zeit=ERREICH_ZEIT):
     if not naehte or len(koerper_) < 2:
         return
     schnitt, lage = {}, {}
+    zaehler = [0]
 
     def frei(i, p, d, eigen):
+        zaehler[0] += 1
         k, b = koerper_[i]
         lin = gp_Lin(gp_Pnt(*p), gp_Dir(*d))
         if b.IsOut(lin):
@@ -6593,9 +6667,11 @@ def _erreichbarkeit(naehte, teile, koerper, stand=None, zeit=ERREICH_ZEIT):
         x.PerformNearest(lin, ERREICH_NAH if eigen else ERREICH_START, ERREICH_WEG)
         return not (x.IsDone() and x.NbPnt() > 0)
 
-    richtungen, start = _kugel_richtungen(), time.monotonic()
+    richtungen = _kugel_richtungen()
     for k_ in naehte:
-        if time.monotonic() - start > min(zeit, ERREICH_ZEIT):
+        if stand is not None:
+            stand["erreich_strahlen"] = zaehler[0]
+        if zaehler[0] >= strahlen:
             if stand is not None:
                 stand["erreichbar_vollstaendig"] = False
             return
@@ -7761,7 +7837,6 @@ def datei_abschliessen(gel, teile, netz=False, flach_bis=FLACHSTAHL_BIS, auslass
         # Rohr als Verbundkern im anderen erkannt (Importengine 2.0, 2026-44094_1: P30 in P10)
         naehte = []
     else:
-        beginn = time.monotonic()
         import step_gravurkoerper
         try:        # Schrift/Markierung als eigener Körper: Gravur des Rohrs, kein Teil (Patrick 29.10.2026)
             weg = step_gravurkoerper.zuordnen(out, koerper, netz, rahmen)
@@ -7794,7 +7869,7 @@ def datei_abschliessen(gel, teile, netz=False, flach_bis=FLACHSTAHL_BIS, auslass
             out[0].hinweise.append(f"Nahtkandidaten unvollständig: mehr als {NAHT_PAARE_MAX} Teilepaare, Nähte im "
                                    "Editor prüfen")
         try:
-            _erreichbarkeit(naehte, teile_, koerper_, stand, ERREICH_STUFE_MAX - (time.monotonic() - beginn))
+            _erreichbarkeit(naehte, teile_, koerper_, stand)
         except Exception:  # Erreichbarkeit ist ein Vorschlag: nie die Messung verhindern
             pass
         if stand["vollstaendig"] and teile_:

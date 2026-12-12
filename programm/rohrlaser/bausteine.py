@@ -449,8 +449,8 @@ def leerzustand(text, knopf_text="", klick=None):
     rahmen.text.setWordWrap(True)
     v.addWidget(rahmen.text)
     rahmen.knopf = knopf(knopf_text or " ", klick=klick)
-    rahmen.knopf.setVisible(bool(knopf_text))
     v.addWidget(rahmen.knopf, 0, Qt.AlignHCenter)
+    rahmen.knopf.setVisible(bool(knopf_text))         # erst im Layout einblenden, sonst kurz eigenes Fenster
     v.addStretch(2)
 
     def setzen(text_, knopf_text_=""):
@@ -491,3 +491,357 @@ def aktionsmenue(eintraege, text="Weitere Aktionen"):
         k.setVisible(any(a.isVisible() for a in k.aktionen.values()))
     k.aktualisieren = aktualisieren
     return k
+
+
+# ---------------------------------------------------------------- UI-Masterplan P2 (Freigabe Patrick 11.12.2026)
+# Bausteine für die drei Seitenmuster (Arbeitsplatz, Startseite als Arbeitsliste, Vorgangsliste mit Detailpanel).
+# Wie oben: nur Objektnamen, Aussehen aus stil.py; keine Rechnung in der Darstellung.
+
+def aufklappbereich(titel, offen=False, inhalt=None):
+    """Bereich mit Titelzeile ▸/▾, der Details erst bei Bedarf zeigt (progressive Offenlegung, z. B. Rechenweg).
+    inhalt = Widget (optional); weitere Widgets mit .inhalt.addWidget. Ergebnis: QFrame (Objektname aufklappbereich)
+    mit .knopf (QToolButton), .koerper (QWidget), .inhalt (QVBoxLayout), aufklappen(bool) und offen()."""
+    from PySide6.QtWidgets import QToolButton
+    rahmen = QFrame()
+    rahmen.setObjectName("aufklappbereich")
+    v = QVBoxLayout(rahmen)
+    v.setContentsMargins(0, 0, 0, 0)
+    v.setSpacing(design.ABSTAND_KLEIN)
+    rahmen.knopf = QToolButton()
+    rahmen.knopf.setObjectName("aufklapp_knopf")
+    rahmen.knopf.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+    rahmen.knopf.setCheckable(True)
+    rahmen.knopf.setAutoRaise(True)
+    rahmen.koerper = QWidget()
+    rahmen.inhalt = QVBoxLayout(rahmen.koerper)
+    rahmen.inhalt.setContentsMargins(design.ABSTAND + 4, 0, 0, 0)
+    rahmen.inhalt.setSpacing(design.ABSTAND_KLEIN)
+    if inhalt is not None:
+        rahmen.inhalt.addWidget(inhalt)
+    v.addWidget(rahmen.knopf, 0, Qt.AlignLeft)
+    v.addWidget(rahmen.koerper)
+
+    def aufklappen(an):
+        rahmen.knopf.setChecked(bool(an))
+        rahmen.knopf.setText(f"{'▾' if an else '▸'} {titel}")
+        rahmen.knopf.setAccessibleName(f"{titel} {'zuklappen' if an else 'aufklappen'}")
+        rahmen.koerper.setVisible(bool(an))
+    rahmen.knopf.toggled.connect(aufklappen)
+    rahmen.aufklappen = aufklappen
+    rahmen.offen = lambda: rahmen.knopf.isChecked()
+    aufklappen(offen)
+    return rahmen
+
+
+def eingabegruppe(titel, felder=(), hilfe=""):
+    """Zusammengehörige Eingaben als Karte mit Beschriftung links und Feld rechts (statt langer Formulare).
+    felder = [(Schlüssel, Beschriftung, Widget, Hilfetext)]; der Hilfetext steht klein unter dem Feld.
+    Ergebnis: Karte mit .felder {Schlüssel: Widget}, .form (QFormLayout) und feld(schluessel, text, widget, hilfe)."""
+    from PySide6.QtWidgets import QFormLayout
+    k = karte(titel)
+    k.setObjectName("eingabegruppe")
+    if hilfe:
+        h = QLabel(hilfe)
+        h.setObjectName("nebentext")
+        h.setWordWrap(True)
+        k.inhalt.addWidget(h)
+    k.form = QFormLayout()
+    k.form.setHorizontalSpacing(design.ABSTAND)
+    k.form.setVerticalSpacing(design.ABSTAND_KLEIN)
+    k.form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+    k.form.setRowWrapPolicy(QFormLayout.WrapLongRows)
+    k.inhalt.addLayout(k.form)
+    k.felder = {}
+
+    def feld(key, text, widget, hilfe_=""):
+        if hilfe_:
+            box = QWidget()
+            bv = QVBoxLayout(box)
+            bv.setContentsMargins(0, 0, 0, 0)
+            bv.setSpacing(1)
+            bv.addWidget(widget)
+            hl = QLabel(hilfe_)
+            hl.setObjectName("hilfetext")
+            hl.setWordWrap(True)
+            bv.addWidget(hl)
+            k.form.addRow(text, box)
+        else:
+            k.form.addRow(text, widget)
+        k.felder[key] = widget
+        return widget
+    k.feld = feld
+    for e in felder:
+        feld(e[0], e[1], e[2], e[3] if len(e) > 3 else "")
+    return k
+
+
+def ergebniskarte(titel, zeilen=(), summe=None, rechts=()):
+    """Ergebnis einer Rechnung als Karte: Zeilen „Bezeichnung … Wert“ und darunter abgesetzt die Summe (fett).
+    zeilen = [(Text, Wert)], summe = (Text, Wert) oder None. Werte kommen fertig formatiert aus dem Rechenkern.
+    Ergebnis: Karte mit setzen(zeilen, summe), .werte {Text: QLabel} und .summe (QLabel-Paar oder None)."""
+    k = karte(titel, rechts)
+    k.setObjectName("ergebniskarte")
+    k.koerper = QWidget()
+    k.inhalt.addWidget(k.koerper)
+    QVBoxLayout(k.koerper).setContentsMargins(0, 0, 0, 0)
+
+    def setzen(zeilen_, summe_=None):
+        lay = k.koerper.layout()
+        while lay.count():
+            w = lay.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        tab = wertzeilen(list(zeilen_))
+        lay.addWidget(tab)
+        k.werte = dict(tab.werte)
+        k.summe = None
+        if summe_ is not None:
+            linie = QFrame()
+            linie.setObjectName("trennlinie")
+            linie.setFixedHeight(1)
+            lay.addWidget(linie)
+            s = wertzeilen([summe_])
+            s.setObjectName("ergebnissumme")
+            lay.addWidget(s)
+            k.summe = s.werte[summe_[0]]
+            k.werte[summe_[0]] = k.summe
+    k.setzen = setzen
+    setzen(zeilen, summe)
+    return k
+
+
+def moderne_tabelle(tabelle, zeilenhoehe=None):
+    """Ruhige Tabelle statt Excel-Anmutung: keine Zeilennummern, keine Gitterlinien, ganze Zeile wählen, Zebra,
+    gleichmäßige Zeilenhöhe. Gilt für QTableWidget/QTableView; Rückgabe: dieselbe Tabelle (Objektname bleibt, wenn
+    gesetzt; sonst moderne_tabelle)."""
+    from PySide6.QtWidgets import QAbstractItemView
+    if not tabelle.objectName():
+        tabelle.setObjectName("moderne_tabelle")
+    tabelle.setProperty("modern", True)
+    tabelle.verticalHeader().setVisible(False)
+    tabelle.setShowGrid(False)
+    tabelle.setAlternatingRowColors(True)
+    tabelle.setSelectionBehavior(QAbstractItemView.SelectRows)
+    tabelle.setWordWrap(False)
+    tabelle.verticalHeader().setDefaultSectionSize(zeilenhoehe or design.ZEILENHOEHE)
+    tabelle.horizontalHeader().setHighlightSections(False)
+    tabelle.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+    tabelle.horizontalHeader().setStretchLastSection(True)     # keine leere graue Fläche rechts
+    return tabelle
+
+
+def statusfilter(eintraege, bei_wahl=None):
+    """Statusfilter als Chips mit Zähler über einer Liste (statt vieler Reiter), genau einer gewählt.
+    eintraege = [(Schlüssel, Text)]; bei_wahl(schluessel) bei Klick. Bricht bei schmalem Fenster um.
+    Ergebnis: QWidget (Objektname statusfilter) mit zahl(schluessel, n), waehlen(schluessel), gewaehlt(),
+    knoepfe {Schlüssel: QPushButton} und zeigen(schluessel, an) (ausgeschaltete Module ganz ausblenden)."""
+    from PySide6.QtWidgets import QButtonGroup
+
+    from .fluss import FlussLayout
+    w = QWidget()
+    w.setObjectName("statusfilter")
+    lay = FlussLayout(w, abstand=design.ABSTAND_KLEIN)
+    gruppe = QButtonGroup(w)
+    gruppe.setExclusive(True)
+    w.knoepfe, w._texte = {}, {}
+    for key, text in eintraege:
+        b = QPushButton(text)
+        b.setObjectName("statuschip")
+        b.setCheckable(True)
+        b.setCursor(Qt.PointingHandCursor)
+        gruppe.addButton(b)
+        lay.addWidget(b)
+        w.knoepfe[key], w._texte[key] = b, text
+        b.clicked.connect(lambda _=False, k=key: bei_wahl(k) if bei_wahl is not None else None)
+
+    def zahl(key, n):
+        b = w.knoepfe.get(key)
+        if b is not None:
+            b.setText(w._texte[key] + (f"  {n}" if n is not None else ""))
+
+    def waehlen(key):
+        b = w.knoepfe.get(key)
+        if b is not None:
+            b.setChecked(True)
+
+    def gewaehlt():
+        return next((k for k, b in w.knoepfe.items() if b.isChecked()), None)
+
+    def zeigen(key, an):
+        b = w.knoepfe.get(key)
+        if b is not None:
+            b.setVisible(bool(an))
+    w.zahl, w.waehlen, w.gewaehlt, w.zeigen = zahl, waehlen, gewaehlt, zeigen
+    if eintraege:
+        waehlen(eintraege[0][0])
+    return w
+
+
+def vorgangskette(glieder=()):
+    """Kette eines Vorgangs, z. B. Anfrage 2026-118 → A-2026-02 → AU-2026-017; jedes Glied mit Klick springt dorthin.
+    glieder = [(Text, klick oder None)]; das letzte Glied ist das aktuelle (fett, ohne Klick).
+    Ergebnis: QWidget (Objektname vorgangskette) mit setzen(glieder)."""
+    w = QWidget()
+    w.setObjectName("vorgangskette")
+    zeile = QHBoxLayout(w)
+    zeile.setContentsMargins(0, 0, 0, 0)
+    zeile.setSpacing(design.ABSTAND_KLEIN)
+
+    def setzen(glieder_):
+        while zeile.count():
+            x = zeile.takeAt(0).widget()
+            if x is not None:
+                x.deleteLater()
+        glieder_ = list(glieder_)
+        for i, (text, klick) in enumerate(glieder_):
+            if i:
+                pfeil = QLabel("→")
+                pfeil.setObjectName("nebentext")
+                zeile.addWidget(pfeil)
+            if i == len(glieder_) - 1 or klick is None:
+                t = QLabel(f"<b>{text}</b>" if i == len(glieder_) - 1 else text)
+                zeile.addWidget(t)
+            else:
+                b = QPushButton(text)
+                b.setObjectName("verweisknopf")
+                b.setFlat(True)
+                b.setCursor(Qt.PointingHandCursor)
+                b.clicked.connect(lambda _=False, f=klick: f())
+                zeile.addWidget(b)
+        zeile.addStretch(1)
+        w.setVisible(bool(glieder_))
+    w.setzen = setzen
+    setzen(glieder)
+    return w
+
+
+def zustand(art, text, knopf_text="", klick=None):
+    """Lade- oder Fehlerzustand einer Ansicht (art = "laden" oder "fehler"); wie leerzustand, aber mit Zeichen und
+    Farbe der Stufe. Ergebnis: leerzustand-Rahmen (Objektname ladezustand/fehlerzustand)."""
+    r = leerzustand(("⏳ " if art == "laden" else "✕ ") + text, knopf_text, klick)
+    r.setObjectName("ladezustand" if art == "laden" else "fehlerzustand")
+    r.text.setObjectName("nebentext" if art == "laden" else "fehlertext")
+    return r
+
+
+class DetailPanel(QFrame):
+    """Detailpanel rechts neben einer Liste (Seitenmuster Arbeitsplatz und Vorgangsliste): Kopf mit Titel, Chips und
+    Aktionen, darunter rollbarer Inhalt aus Karten. Ohne Auswahl zeigt es einen Leerzustand.
+    - kopf_setzen(titel, chips=[(text, stufe)], aktionen=[QWidget]); leeren(text)
+    - karte(titel) -> neue Karte im Inhalt (Rückgabe karte()); abschnitt(widget) fügt ein beliebiges Widget an
+    - inhalt_leeren(): alle Karten entfernen (vor dem Füllen für eine neue Auswahl)"""
+
+    def __init__(self, leer_text="Links einen Eintrag wählen.", parent=None):
+        from PySide6.QtWidgets import QScrollArea
+        super().__init__(parent)
+        self.setObjectName("detailpanel")
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+        self.kopf = QFrame()
+        self.kopf.setObjectName("detailkopf")
+        kz = QVBoxLayout(self.kopf)
+        kz.setContentsMargins(design.ABSTAND_GROSS, design.ABSTAND, design.ABSTAND_GROSS, design.ABSTAND)
+        kz.setSpacing(design.ABSTAND_KLEIN)
+        zeile = QHBoxLayout()
+        self.titel = QLabel()
+        self.titel.setObjectName("detailtitel")
+        self.titel.setWordWrap(True)
+        zeile.addWidget(self.titel, 1)
+        self.aktionen = QHBoxLayout()
+        self.aktionen.setSpacing(design.ABSTAND_KLEIN)
+        zeile.addLayout(self.aktionen)
+        kz.addLayout(zeile)
+        self.chips = QWidget()
+        from .fluss import FlussLayout
+        self._chips = FlussLayout(self.chips, abstand=design.ABSTAND_KLEIN)
+        kz.addWidget(self.chips)
+        v.addWidget(self.kopf)
+        self.rolle = QScrollArea()
+        self.rolle.setObjectName("detailrolle")
+        self.rolle.setWidgetResizable(True)
+        self.rolle.setFrameShape(QFrame.NoFrame)
+        self.koerper = QWidget()
+        self.koerper.setObjectName("detailkoerper")
+        self.inhalt = QVBoxLayout(self.koerper)
+        self.inhalt.setContentsMargins(design.ABSTAND, design.ABSTAND, design.ABSTAND, design.ABSTAND)
+        self.inhalt.setSpacing(design.ABSTAND)
+        self.inhalt.addStretch(1)
+        self.rolle.setWidget(self.koerper)
+        v.addWidget(self.rolle, 1)
+        self.leer = leerzustand(leer_text)
+        v.addWidget(self.leer, 1)
+        self.leeren(leer_text)
+
+    def kopf_setzen(self, titel, chips=(), aktionen=()):
+        self.titel.setText(titel)
+        while self._chips.count():
+            w = self._chips.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        for text, stufe in chips:
+            self._chips.addWidget(chip(text, stufe))
+        self.chips.setVisible(bool(chips))
+        while self.aktionen.count():
+            w = self.aktionen.takeAt(0).widget()
+            if w is not None:
+                w.setParent(None)
+        for a in aktionen:
+            self.aktionen.addWidget(a)
+        self.kopf.show()
+        self.rolle.show()
+        self.leer.hide()
+
+    def leeren(self, text=None):
+        self.inhalt_leeren()
+        if text:
+            self.leer.setzen(text)
+        self.kopf.hide()
+        self.rolle.hide()
+        self.leer.show()
+
+    def inhalt_leeren(self):
+        while self.inhalt.count() > 1:
+            w = self.inhalt.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+
+    def abschnitt(self, widget):
+        self.inhalt.insertWidget(self.inhalt.count() - 1, widget)
+        return widget
+
+    def karte(self, titel="", rechts=()):
+        return self.abschnitt(karte(titel, rechts))
+
+
+class ListeMitDetail(QWidget):
+    """Liste links, Detailpanel rechts; unter breite_ab Pixeln steht das Panel unter der Liste (kleines Fenster,
+    1024 × 640 und Skalierung 150 %). Der Teiler bleibt verschiebbar. Ergebnis: QWidget mit .teiler (QSplitter),
+    .liste, .detail und quer() (True = nebeneinander)."""
+
+    def __init__(self, liste, detail, breite_ab=1100, anteil=(3, 2), parent=None):
+        from PySide6.QtWidgets import QSplitter
+        super().__init__(parent)
+        self.setObjectName("listemitdetail")
+        self.liste, self.detail, self.breite_ab, self.anteil = liste, detail, breite_ab, anteil
+        self.teiler = QSplitter(Qt.Horizontal)
+        self.teiler.setChildrenCollapsible(False)
+        self.teiler.addWidget(liste)
+        self.teiler.addWidget(detail)
+        self.teiler.setStretchFactor(0, anteil[0])
+        self.teiler.setStretchFactor(1, anteil[1])
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.addWidget(self.teiler)
+
+    def quer(self):
+        return self.teiler.orientation() == Qt.Horizontal
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        soll = Qt.Horizontal if self.width() >= self.breite_ab else Qt.Vertical
+        if self.teiler.orientation() != soll:
+            self.teiler.setOrientation(soll)
+            ganz = self.width() if soll == Qt.Horizontal else self.height()
+            a, b = self.anteil
+            self.teiler.setSizes([ganz * a // (a + b), ganz * b // (a + b)])

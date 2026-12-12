@@ -322,13 +322,16 @@ def ende_3d(profil, flaechen, huelle, schritt=0.5):
     """Schnittlänge eines 3D-Endes (mehrere Ebenen, Zylinder; aus der STEP-Messung, Felder flaechen und huelle) am
     Profil profil: die Außenkontur des Querschnitts (skizze.Querschnitt, Blick von Ende A: u = −x, v = y der Messung)
     wird fein unterteilt, jeder Punkt bekommt die Höhe der Schnittfläche (Hülle 'min' bzw. 'max' über alle Flächen),
-    und die gerade Schnittlänge des Profils wird im Verhältnis Länge der Raumkurve / Länge der Kontur gestreckt.
+    und die gerade Schnittlänge des Profils wird im Verhältnis Länge der Raumkurve / Länge der Kontur gestreckt;
+    bei Eckradien (endkontur._mit_eckradius) liegen die Punkte auf der gerundeten Kontur und die Mehrlänge der
+    Raumkurve kommt zur geraden Schnittlänge hinzu (AA-02).
     Nur geschlossene Profile (GESCHLOSSEN_3D); None, wenn das nicht geht (Fläche über einem Punkt nicht definiert)."""
     from . import skizze as sk
     if profil.get("form") not in GESCHLOSSEN_3D or not flaechen or huelle not in ("min", "max"):
         return None
     try:
-        um = sk.Querschnitt(profil).umriss[0]
+        qs = sk.Querschnitt(profil)
+        um = qs.umriss[0]
     except (ValueError, TypeError, ZeroDivisionError, IndexError):
         return None
     wahl = min if huelle == "min" else max
@@ -336,6 +339,10 @@ def ende_3d(profil, flaechen, huelle, schritt=0.5):
     for (u0, v0), (u1, v1) in zip(um, um[1:] + um[:1]):
         n = max(1, int(math.hypot(u1 - u0, v1 - v0) / schritt))
         pts += [(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * i / n) for i in range(n)]
+    from . import endkontur
+    rund = endkontur._mit_eckradius(qs)
+    if rund:        # Punkte auf der gerundeten Außenkontur wie STEP und 3D (AA-02, Algorithmus-Audit 11.12.2026)
+        pts = [sk.rund_ort(qs, u, v)[:2] for u, v in pts]
     hoehen = []
     for u, v in pts:
         z = [h for h in (_hoehe(f, -u, v) for f in flaechen) if h is not None]
@@ -349,7 +356,11 @@ def ende_3d(profil, flaechen, huelle, schritt=0.5):
         eben += d
         raum += math.sqrt(d * d + (hoehen[(i + 1) % len(pts)] - hoehen[i]) ** 2)
     gerade = ende(profil)[0]
-    return gerade * raum / eben if eben > 0 and gerade > 0 else None
+    if eben <= 0 or gerade <= 0:
+        return None
+    if rund:        # gerade Schnittlänge + Mehrlänge auf dem gerundeten Mantel (nicht gestreckt, sonst zu kurz)
+        return gerade + raum - eben
+    return gerade * raum / eben
 
 
 def messprofil_text(form, a, b, wand):
