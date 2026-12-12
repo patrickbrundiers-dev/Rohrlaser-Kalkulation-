@@ -52,8 +52,9 @@ ok("Titel ohne Vorsilbe, die der Abschnitt schon sagt (voller Titel bleibt Toolt
 
 assert all(EINSTELLUNG[f.name].vorgabe == f.vorgabe and EINSTELLUNG[f.name].gruppe == "Funktionen"
            for f in funktionen.FUNKTIONEN) and len(funktionen.FUNKTIONEN) == 31     # + Alternativpositionen (C-2026-007)
-assert [f.name for f in funktionen.FUNKTIONEN if f.vorgabe != "ja"] == ["funktion_zukauf_stamm", "funktion_erp_preise", "funktion_schnellimport",
-                                                                     "funktion_co2"]   # optional: aus
+assert [f.name for f in funktionen.FUNKTIONEN if f.vorgabe != "ja"] == ["funktion_zukauf_stamm", "funktion_erp_preise",
+                                                                     "funktion_maschinenvergleich",  # Patrick 11.12.
+                                                                     "funktion_schnellimport", "funktion_co2"]  # aus
 assert funktionen.an("funktion_blech", None) and funktionen.seite_an("e_blech")       # ohne Datenbank: alles an
 ok("20 Funktionsschalter (seit 0.9.241 mit Angebotsvergleich), Vorgabe ja außer ERP-Preisimport und CO₂ (nach dem Update ändert sich nichts)")
 
