@@ -14,6 +14,7 @@ TRUMPF = "Aus TRUMPF-Programm (LST/TUBX)"     # trumpf_programm.py, Patrick 20.1
 BLM = "Aus BLM-Programm (ARTUBE/BPF)"       # step_messung/step_blm.py, Patrick 24.11.2026
 SCHWEISS = "Schweißbaugruppe"
 RAHMEN = "Rahmen-Assistent"
+RAHMEN3D = "Rahmen- und Gestellgenerator (3D)"   # Rahmengenerator 2.0 (konstruktion*.py, 11.12.2026)
 ROHRZUG = "Rohrzug aus Punkten"         # Plan Paket K4 (rohrzug.py)
 TEXT_BAUTEIL = "Bauteil aus Text"       # Bauteil-Generator (bauteil_generator.py, 20.11.2026)
 UEBERNEHMEN = "Aus anderem Angebot"
@@ -39,6 +40,10 @@ TYPEN = {ROHR: "Laserteil aus Rohr oder Profil: Profil, Werkstoff, Länge und St
                    "Vorrichtungen. Markierte Positionen sind als Einzelteile vorgewählt.",
          RAHMEN: "Rechteckrahmen oder Quader aus Quadrat-, Rechteck- oder Rundrohr ohne STEP-Datei: Maße, Profil "
                  "und Ecken (Gehrung, stumpf, gesteckt) eingeben, die Rohre werden ein Satz mit 3D.",
+         RAHMEN3D: "Rahmen und Gestelle in beliebigen Ebenen und Winkeln aus Knoten und Rohren aufbauen (Vorlage, "
+                   "Tabelle oder direkt in 3D ziehen): Gehrung, T-, Kreuz- und Sattelstoß werden gerechnet und "
+                   "geprüft (Ampel), die Rohre werden ein Satz mit 3D; später per Rechtsklick „Konstruktion "
+                   "bearbeiten …“.",
          ROHRZUG: "Rohrzug aus XYZ-Punkten der Mittellinie (Geländer, Gestell): gerade Rohre mit Gehrungen an den "
                   "Knicken, als Schweißbaugruppe mit 3D.",
          TEXT_BAUTEIL: "Bauteil in eigenen Worten beschreiben (Rohrrahmen, Gestell, Querstreben, Befestigungsplatten, "

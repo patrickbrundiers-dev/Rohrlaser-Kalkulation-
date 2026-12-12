@@ -1248,7 +1248,7 @@ def kapitel_angebote(i):
         ["Kalkulation", "Stand der Kalkulation (nicht der Vorgang): <i>Nicht optimiert</i> gelb · <i>Optimiert</i> "
                         "grün · <i>Veraltet</i> rot (neu optimieren) · <i>Nachkalkuliert</i> blau. Bis 0.9.568 hieß die "
                         "Spalte <i>Status</i>; ob ein Angebot verschickt ist, steht in der Spalte <i>Vorgang</i>"],
-        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.703 nicht mehr durch das Angebots-PDF, "
+        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.704 nicht mehr durch das Angebots-PDF, "
                     "sondern durch die bestätigte E-Mail, <i>Fertigstellen</i> oder <i>Als verschickt markieren</i>) · "
                     "<i>Beauftragt</i> grün "
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
@@ -1291,7 +1291,7 @@ def kapitel_angebote(i):
            "zeigt nur Angebote eines Vorgangs, z. B. <i>Offen (Entwurf, Verschickt)</i>, <i>Verschickt und "
            "abgelaufen</i> oder <i>Wiedervorlage fällig</i> zum Nachfassen ([[nachfassen]]), <i>Nachkalkulation offen</i> zeigt beauftragte Angebote ohne Ist-Werte "
            "([[nachkalkulation]]). Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
-           "<b>Seit 0.9.703 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
+           "<b>Seit 0.9.704 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
            "Versandverlauf merkt „Angebots-PDF erstellt“. Eine Hinweisleiste bietet <b>Als verschickt markieren</b> "
            "(Post, ERP, eigene Mail; auch im Menü bzw. in der Befehlssuche); verschickt ist das Angebot außerdem "
            "nach der bestätigten Angebots-E-Mail und nach <i>Fertigstellen</i>. Ältere Angaben bleiben unverändert. "
@@ -2523,6 +2523,8 @@ def kapitel_angebot(i):
                 "vorgewählt ([[schweissbaugruppe]])"],
                ["<b>Rahmen-Assistent</b>", "Rechteckrahmen oder Quader aus Rohr ohne STEP-Datei als Satz "
                 "([[rahmen_assistent]])"],
+               ["<b>Rahmen- und Gestellgenerator (3D)</b>", "Rahmen und Gestelle in beliebigen Ebenen und Winkeln "
+                "aus Knoten und Rohren, mit Prüfung und Stückliste ([[rahmengenerator_3d]])"],
                ["<b>Bauteil aus Text</b>", "Rohrrahmen, Gestell, Streben, Platten, Laschen, L-Winkel oder "
                 "Flanschring in eigenen Worten beschreiben ([[bauteil_aus_text]])"],
                ["<b>Leere Zeile</b>", "eine leere Zeile, alle Werte von Hand"]], [38, 132], kurz=True)
@@ -7919,7 +7921,9 @@ def kapitel_optimieren(i):
             "Steckverbindungen an allen Stößen ist nicht ganz steckbar; <i>Steckbarkeit prüfen</i> sagt, welches "
             "Teil ([[montagemarken]]).",
             "<b>Rechteckrohr</b>: Maß b liegt in der Rahmenebene, mit <i>Rechteckrohr hochkant (Maß a in der Rahmenebene)</i> "
-            "Maß a. Gleiche Rohre werden eine "
+            "Maß a. Die Gehrung läuft dann über die Seite in der Rahmenebene (Gehrungsachse „über Breite“ bzw. "
+            "„über Höhe“ steht im Rohr-Editor; bis 0.9.692 fehlte sie beim flachen Rechteckrohr, der Schneidweg "
+            "meldete „Richtung 0° passt nicht“). Gleiche Rohre werden eine "
             "Position mit <i>je Satz</i>; Stück = Sätze × je Satz. Der Name des Satzes ist änderbar (leer = Rahmen "
             "B×H), ein vorhandener Name bekommt eine Nummer dazu.",
             "Die Rohre haben Einbaulage und Stöße wie aus dem STEP-Import: Längsnaht, Steckverbindungen, Vorschläge, "
@@ -7987,6 +7991,65 @@ def kapitel_optimieren(i):
             "<b>Grenzen</b>: keine Freiformen, keine Rohrbögen, kein Knickrahmen (dafür Rahmen-Assistent), keine "
             "Gehrung am Gestell, Bohrungen in Rohren nur gleichmäßig verteilt (genaue Lage im Rohr-Editor). Die "
             "Kalkulation rechnet die neuen Positionen wie jede andere; der Generator setzt keine Preise.")
+    i.abschnitt("Rahmen- und Gestellgenerator (3D)", marke="rahmengenerator_3d")
+    i.text("<b>Neue Position → Rahmen- und Gestellgenerator (3D)</b> baut Rahmen und Gestelle ohne CAD aus "
+           "<b>Knoten</b> (Punkte X, Y, Z) und <b>Rohren</b> zwischen zwei Knoten – in jeder Ebene und unter jedem "
+           "Winkel. Y zeigt nach oben. Der Rahmen-Assistent, Rohrzug und Bauteil aus Text bleiben daneben bestehen.")
+    i.liste("<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
+            "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
+            "Gestell, freies Fünfeck, Rahmen mit Überständen, Stutzen und Bohrungen, Kastengestell mit Zwischenebene "
+            "(Parameter L, B, H und A = Abstand der mittleren Ebene über der unteren), Triangel-Rahmen aus zwei "
+            "A-Böcken für Rundrohr (L, B = Fußbreite, H, Q = Höhe des Unterrohrs; die zwei Beine eines Bocks liegen "
+            "um D versetzt nebeneinander)) oder leer beginnen. Jede Vorlage ist "
+            "danach frei änderbar (Parameter, Knoten, Rohre). "
+            "<i>Knoten +</i> legt einen Knoten an, <i>Rohr +</i> verbindet zwei gewählte Knoten, <i>Teilen</i> teilt "
+            "ein Rohr in der Mitte, <i>Löschen</i> (Entf) entfernt Gewähltes. Rechtsklick: <i>Rohr in gleiche "
+            "Stücke teilen …</i> und <i>Knoten gleichmäßig auf dem Rohr verteilen …</i> (Anschlusspunkte für Streben "
+            "in gleichen Abständen, das Rohr bleibt ganz). Jede Änderung ist ein Schritt für "
+            "<i>Rückgängig</i>/<i>Wiederholen</i>.",
+            "<b>Überstand</b>: in der Tabelle Rohre je Ende (Zahl oder Rechnung wie <i>UE</i>); das Rohr reicht so weit "
+            "über den Knoten hinaus. Wo ein Rohr über eine Ecke hinausgeht, läuft es durch und das andere stößt an.",
+            "<b>Bohrung …</b> (gewähltes Rohr): Ø, Lage ab Anfang oder ab Ende des Rohrs (mit Überstand), Anzahl, "
+            "Teilung, Richtung der Bohrachse im Raum (+X … −Z) und <i>durch beide Wände</i>. Die Seite im "
+            "Schneidweg-Rechner ergibt sich aus der Einbaulage; schräg zur Fläche oder über das Rohrende hinaus ist "
+            "rot. Rohre mit Bohrungen werden nie gewendet oder gedreht zusammengefasst.",
+            "<b>Spiegeln</b>: die ganze Konstruktion links/rechts (an der Mitte quer zu X), Bohrungen mit. Mit "
+            "<i>gespiegelt dazu</i> neben Sätze legt OK zusätzlich die gespiegelte Ausführung als eigenen Satz "
+            "„… gespiegelt“ mit derselben Anzahl Sätze an (z. B. 2 × rechts und 2 × links).",
+            "<b>Tabellen links</b>: <i>Rohre</i> (Name, Gruppe, Profil je Rohr, Drehung, Überstand an beiden Enden), "
+            "<i>Knoten</i> (Koordinaten als Zahl oder Rechnung mit Parametern wie <i>B-D/2</i>), <i>Parameter</i> "
+            "(z. B. B, T, H – eine Änderung verschiebt alle Knoten, die ihn nutzen; <i>Parameter +</i> legt einen neuen "
+            "an) und <i>Verbindungen</i> je "
+            "Knoten (Gehrung oder stumpf).",
+            "<b>3D rechts</b>: Klick wählt Knoten bzw. Rohr (Strg = dazu), Ziehen eines Knotens verschiebt ihn entlang "
+            "der passenden Achse im Raster (Alt = ohne Raster). Ein Knoten mit Rechnung wird beim Ziehen zur Zahl, "
+            "die Statuszeile sagt es. Doppelklick springt in die Tabelle, Rechtsklick zeigt die Aktionen.",
+            "<b>Verbindungen vorschlagen</b>: liegt ein Knoten in einem Rohr, läuft dieses durch (T-Stoß); zwei "
+            "gleiche Rohre mit Knick bekommen eine Gehrung; sonst stumpf, das durchlaufende Rohr nach Rang Pfosten > "
+            "Riegel > Strebe, dann das längste. Schräge Stöße, Kreuzstöße und Rundrohr auf Rundrohr (Sattel) "
+            "rechnet das Programm exakt als Kontur auf dem Gegenrohr.",
+            "<b>Ampel</b>: Rot = nicht übernehmbar (z. B. Rohre zu flach aneinander unter 10°, verdrehtes "
+            "Rechteckrohr, Rohre durchdringen sich, Kontur nicht schneidbar), Gelb = übernehmbar mit Hinweis (länger "
+            "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
+            "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
+            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen).",
+            "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge, Enden (gerade, Gehrung, Sattel, "
+            "auf Rohr schräg) und Bohrungen, darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen "
+            "(6000 mm, 3 mm Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position. "
+            "<i>Stückliste als PDF …</i> speichert Stückliste, Zuschnitt, Verbindungen, Hinweise und ein Bild der "
+            "3D-Ansicht (interne Dokumentation).",
+            "<b>OK</b> (nur ohne Rot): die Rohre werden ein Satz wie beim Rahmen-Assistenten – gleiche Rohre (auch "
+            "gewendet oder gedreht) eine Position mit <i>je Satz</i>, Schneidweg, 3D, Einbaulage und Stößen; Satz in "
+            "3D öffnet danach. Mit <i>Stöße stecken</i> sind dort die Steckverbindungen schon angelegt. Der Bericht "
+            "enthält die Stückliste.",
+            "<b>Konstruktion bearbeiten</b>: Rechtsklick auf eine Position des Satzes → <i>Konstruktion bearbeiten "
+            "…</i> öffnet das Fenster mit der gespeicherten Konstruktion und der Anzahl Sätze. Nach OK ersetzen die "
+            "neuen Positionen die alten (gleicher Name), <i>Rückgängig</i> holt die alten zurück. Von Hand geänderte "
+            "Werte der alten Positionen gehen dabei verloren; der Fenstertitel weist darauf hin.",
+            "Das geht auch für Sätze aus dem Rahmen-Assistenten, aus <i>Bauteil aus Text</i> und für Rohrzüge: das "
+            "Programm baut aus den Rohren Knoten und Verbindungen und rechnet nach, dass jedes Rohr mit Länge, Lage, "
+            "Enden und Konturen genau gleich herauskommt. Sonst sagt es, welches Rohr abweicht, und ändert nichts. "
+            "Blechteile des Satzes (Befestigungsplatten) bleiben.")
     i.abschnitt("Rohrzug aus Punkten (seit 0.9.298)", marke="rohrzug")
     i.text("<b>Neue Position → Rohrzug aus Punkten</b> baut einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
            "XYZ-Punkten seiner Mittellinie ohne STEP-Datei: zwischen zwei Punkten ein gerades Rohr, an jedem Knick "
@@ -11577,12 +11640,12 @@ def kapitel_ausgabe(i, seiten, ablage):
            "10 Tagen mit 2 % Skonto oder innerhalb 30 Tagen netto.“), ggf. „Mindestauftragswert 200,00 € netto.“ "
            "([[mindestpreis]]) und Bedingungen, jede Angabe in einer eigenen Zeile. Stückpreise sind kaufmännisch "
            "auf den Cent gerundet (2,675 € → 2,68 €); der Gesamtpreis jeder Zeile ist Stückpreis × Menge, die Summe "
-           "genau die Summe der Zeilen. Seit 0.9.703: nur die Summe bleibt mit Überschrift und erster Zeile der "
+           "genau die Summe der Zeilen. Seit 0.9.704: nur die Summe bleibt mit Überschrift und erster Zeile der "
            "Konditionen zusammen (keine halb leere erste Seite mehr), Folgeseiten tragen oben <i>Angebot … · "
            "Fortsetzung</i>, bei manueller Fracht in den Stückpreisen steht „Die Frachtkosten sind in den Preisen "
            "enthalten.“; im englischen Angebot bleiben Bezeichnungen des Kunden unübersetzt, eingestellte Sätze "
            "werden ganz oder gar nicht übersetzt.",
-           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.703): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
+           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.704): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
            "und Kundenteil der Angebotsakte werden nach dem Schreiben gelesen. Stehen dort interne Begriffe "
            "(deutsch oder englisch, z. B. Selbstkosten, Stundensatz, Marge, Lieferant, cost price, supplier) oder "
            "Beträge, die genau den Selbst-, Herstell- oder Einkaufskosten der Kalkulation entsprechen, zeigt das "
@@ -11601,7 +11664,7 @@ def kapitel_ausgabe(i, seiten, ablage):
            "Kostenarten mit Anteil am Verkaufspreis (Gewinn mit der greifenden Gewinnstufe, Schneidgas in m³, Fracht "
            "mit Art und Umlage) und daneben die <b>Kennzahlen</b> (Zeitbasis, Materialgewicht, "
            "Preis je kg, Ertrag je Maschinenstunde, Positionen/Stangen/Teile, Abruf) ohne Wiederholungen. Danach – nur "
-           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.703 mit dem Stand des Angebots "
+           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.704 mit dem Stand des Angebots "
            "festgeschrieben; bei älteren Angeboten ausdrücklich als „heutige Maschinendaten – Vergleich, nicht "
            "Grundlage dieses Angebots“) und der Abschnitt Abruf-/Rahmenangebot. Auf einer neuen Seite folgt der "
            "<b>Anhang: Einzelnachweise</b> mit dem Materialeinsatz je Abmessung mit "
@@ -11658,9 +11721,9 @@ def kapitel_ausgabe(i, seiten, ablage):
             "je Position das 3D-Bild aus der 3D-Ansicht ([[step_3d_ansicht]]), Profil, Länge, Werkstoff, Oberfläche "
             "und Bearbeitungen (die 3D-Bilder zeichnet das Programm seit 0.9.652 nur einmal je geöffnetem Angebot und "
             "neu, sobald sich das Teil ändert; das Fenster öffnet ab dem zweiten Mal deutlich schneller). Beide Seiten enthalten keine internen Werte; ein Schutztest prüft jedes Kunden-PDF "
-            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.703 dieselbe "
+            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.704 dieselbe "
             "Prüfung wie beim Angebots-PDF, deutsch und englisch, mit Betragsabgleich; von Hand nur mit Begründung "
-            "speicherbar, [[ausgabe]]). Seit 0.9.703 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
+            "speicherbar, [[ausgabe]]). Seit 0.9.704 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
             "Position fett, Versand mit derselben Aussage wie die Konditionen, AGB-Hinweis nicht doppelt, Längen "
             "gerundet wie im Angebotstext; die Technikseite zeigt nur Positionen, die der Kunde im Angebot sieht "
             "(keine Einzelteile einer Schweißbaugruppe, kein „Zukaufteil“, ohne 3D-Daten keine Platzhalterfläche), "
@@ -12104,7 +12167,8 @@ def kapitel_ausgabe(i, seiten, ablage):
             "(bis 80 Positionen, sonst zu langsam) ([[angebots_check]]). Nach einer Änderung rechnet er dafür im "
             "Hintergrund; der Hinweis erscheint, sobald der Vergleich fertig ist ([[tempo_0411]]).",
             "Sperrtage je Maschine ([[sperrtage]]) gehen in den Liefertermin des Vergleichs ein.",
-            "<b>Maschinenvergleich automatisch</b> (Einstellungen → Funktionen, seit 0.9.401, Vorgabe ja): auf "
+            "<b>Maschinenvergleich automatisch</b> (Einstellungen → Funktionen, seit 0.9.401; Vorgabe seit dem "
+            "Rahmengenerator 2.0 <i>nein</i>, wer ihn eingeschaltet gespeichert hat, behält ihn): auf "
             "<i>nein</i> rechnet das Programm den Vergleich nicht mehr von selbst – kein Hinweis im Angebots-Check, "
             "kein Wechsel auf die günstigste Maschine in der Automatik nach dem Import, kein Maschinen-Vorschlag im "
             "Reiter Optimierung. Das spart bei großen Angeboten viel Rechenzeit; der Knopf <b>Maschinen "
