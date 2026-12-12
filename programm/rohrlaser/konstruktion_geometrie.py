@@ -70,24 +70,29 @@ def lage_zahlen(o, z, x):
     return [round(c, 6) for c in tuple(o) + tuple(z) + tuple(x)]
 
 
-def oben_vorgabe(z):
-    """Bezugsrichtung „oben“ (Y des Profils) ohne Drehung zur Einheitsachse z."""
-    for ref in ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)):
+HOCH = {"z": ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)), "y": ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0))}
+
+
+def oben_vorgabe(z, hoch="z"):
+    """Bezugsrichtung „oben“ (Y des Profils) ohne Drehung zur Einheitsachse z: die Hochachse der Konstruktion
+    (Vorgabe Z; der Editor baut mit Y nach oben wie die 3D-Ansicht), bei senkrechten Rohren die andere Achse."""
+    for ref in HOCH.get(hoch, HOCH["z"]):
         p = senkrecht_teil(ref, z)
         if laenge(p) > 0.1:         # Achse höchstens rund 84° gegen die Bezugsrichtung geneigt
             return norm(p)
     return norm(senkrecht_teil((1.0, 0.0, 0.0), z))
 
 
-def achsen(z, oben=None, drehung=0.0):
-    """(x, y) des Profils zur Einheitsachse z; oben = Bezugsrichtung (Y ohne Drehung) oder None (Vorgabe)."""
+def achsen(z, oben=None, drehung=0.0, hoch="z"):
+    """(x, y) des Profils zur Einheitsachse z; oben = Bezugsrichtung (Y ohne Drehung) oder None (Vorgabe zur
+    Hochachse hoch)."""
     if oben is not None:
         p = senkrecht_teil(tuple(float(c) for c in oben), z)
         if laenge(p) < 1e-6:
             raise ValueError("„oben“ liegt in der Rohrachse.")
         y = norm(p)
     else:
-        y = oben_vorgabe(z)
+        y = oben_vorgabe(z, hoch)
     if drehung:
         y = norm(senkrecht_teil(drehen(y, z, float(drehung)), z))
     x = kreuz(y, z)
@@ -136,3 +141,45 @@ def ebene_normal(punkte, tol=0.01):
         return None
     groesste = max(range(3), key=lambda i: abs(n[i]))
     return n if n[groesste] > 0 else mal(n, -1.0)
+
+
+def abstand_strecken(p1, q1, p2, q2):
+    """Kleinster Abstand zweier Strecken p1-q1 und p2-q2 im Raum."""
+    d1, d2, r = sub(q1, p1), sub(q2, p2), sub(p1, p2)
+    a, e, f = skalar(d1, d1), skalar(d2, d2), skalar(d2, r)
+    if a <= 1e-12 and e <= 1e-12:
+        return laenge(r)
+    if a <= 1e-12:
+        s, t = 0.0, min(1.0, max(0.0, f / e))
+    else:
+        c = skalar(d1, r)
+        if e <= 1e-12:
+            s, t = min(1.0, max(0.0, -c / a)), 0.0
+        else:
+            b = skalar(d1, d2)
+            n = a * e - b * b
+            s = min(1.0, max(0.0, (b * f - c * e) / n)) if n > 1e-12 else 0.0
+            t = (b * s + f) / e
+            if t < 0.0:
+                s, t = min(1.0, max(0.0, -c / a)), 0.0
+            elif t > 1.0:
+                s, t = min(1.0, max(0.0, (b - c) / a)), 1.0
+    return laenge(sub(add(p1, mal(d1, s)), add(p2, mal(d2, t))))
+
+
+def quader_ueberlappen(m1, achsen1, halb1, m2, achsen2, halb2):
+    """Durchdringen sich zwei gedrehte Quader (Mitte, drei Einheitsachsen, halbe Maße)? Trennachsen-Test mit den
+    15 Achsen; Berühren (Abstand 0) zählt nicht."""
+    t = sub(m2, m1)
+    kandidaten = list(achsen1) + list(achsen2)
+    for a in achsen1:
+        for b in achsen2:
+            c = kreuz(a, b)
+            if laenge(c) > 1e-9:
+                kandidaten.append(norm(c))
+    for n in kandidaten:
+        r1 = sum(h * abs(skalar(a, n)) for a, h in zip(achsen1, halb1))
+        r2 = sum(h * abs(skalar(a, n)) for a, h in zip(achsen2, halb2))
+        if abs(skalar(t, n)) >= r1 + r2 - 1e-9:
+            return False
+    return True

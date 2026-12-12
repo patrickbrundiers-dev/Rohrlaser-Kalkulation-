@@ -34,6 +34,8 @@ def _auf_strecke(p, a, b):
 def struktur(k, punkte, profile):
     """Befunde zur Struktur. punkte = {Knoten: (x, y, z)} (schon ausgewertet), profile = {profil_id: Profil}."""
     out = []
+    if not k.get("elemente"):
+        out.append(befund(ROT, "Noch keine Rohre: Vorlage laden oder Knoten und Rohre anlegen."))
     ids = [kn.get("id") for kn in k.get("knoten") or ()]
     for i in set(i for i in ids if ids.count(i) > 1):
         out.append(befund(ROT, f"Knoten {i} gibt es mehrmals.", knoten=i))
@@ -140,3 +142,81 @@ def knoten_ohne_verbindung(k):
     return [befund(GELB, f"An Knoten {kn} treffen {', '.join(els)} ohne festgelegte Verbindung zusammen (Enden "
                          "gerade, nicht geprüft).", knoten=kn)
             for kn, els in zahl.items() if len(els) > 1 and kn not in mit]
+
+
+STANGE = 6000.0         # mm: übliche Stangenlänge; längere Rohre gelb
+TOL_KOLLISION = 0.05    # mm: so weit dürfen sich Rohre ohne Verbindung berühren
+
+
+def fertigung(k, elemente, profile):
+    """Fertigungsprüfung je Rohr nach der Rechnung: jedes Ende muss der Schneidweg-Rechner rechnen können (sonst rot),
+    Rohre über einer Stange (6 m) und sehr kurze Rohre (kürzer als zweimal das Profil, Spannen prüfen) gelb."""
+    from . import rechnen, schneidweg as sw
+    out = []
+    els = {e.get("id"): e for e in k.get("elemente") or ()}
+    for eid, d in elemente.items():
+        prof = profile[els[eid].get("profil_id") or k.get("profil_id")]
+        try:
+            r = sw.rechnen(d["eingaben"], prof, rechnen.kontur_regel(None, prof.get("wand")), laenge=d["laenge"])
+        except (ValueError, ZeroDivisionError, TypeError, KeyError) as f:
+            out.append(befund(ROT, f"Rohr {eid}: Schneidweg nicht rechenbar ({f}).", element=eid))
+            continue
+        for t in r.get("fehler") or ():
+            out.append(befund(ROT, f"Rohr {eid}: {t}", element=eid))
+        if d["laenge"] > STANGE:
+            out.append(befund(GELB, f"Rohr {eid} ist {d['laenge']:g} mm lang (länger als eine {STANGE:g}-mm-Stange).",
+                              element=eid))
+        gross = max(float(prof.get("a") or 0), float(prof.get("b") or 0))
+        if d["laenge"] < 2 * gross:
+            out.append(befund(GELB, f"Rohr {eid} ist nur {d['laenge']:g} mm lang: Spannen in der Maschine prüfen.",
+                              element=eid))
+    return out
+
+
+def kollision(k, elemente, profile):
+    """Rohre, die sich durchdringen, ohne an einem Knoten verbunden zu sein. Eckige Rohre als Quader, um TOL_KOLLISION
+    verkleinert (Berühren ist erlaubt): Durchdringung rot. Mit Rundrohr: sicher (die Kapseln innen, an den Enden um
+    den Radius gekürzt, schneiden sich) rot, möglich (die umschreibenden Quader schneiden sich) gelb. Rohre mit
+    gemeinsamem Knoten oder gemeinsamer Verbindung prüft die Fugenprüfung."""
+    from . import skizze as sk
+    els = {e.get("id"): e for e in k.get("elemente") or ()}
+    verbunden = set()
+    for v in k.get("verbindungen") or ():
+        namen = list(v.get("elemente") or []) + list(v.get("anschluss") or []) + [v.get("durchlauf")]
+        for a in namen:
+            for b in namen:
+                verbunden.add((a, b))
+    info = []
+    for eid, d in elemente.items():
+        qs = sk.Querschnitt(profile[els[eid].get("profil_id") or k.get("profil_id")])
+        o, z, x = d["lage"][0:3], d["lage"][3:6], d["lage"][6:9]
+        y = kg.kreuz(z, x)
+        lg = float(d["laenge"])
+        bx, hy = (2 * qs.r, 2 * qs.r) if qs.r else (qs.B, qs.H)
+        r_in = qs.r if qs.r else min(qs.B, qs.H) / 2
+        info.append(dict(id=eid, o=o, z=z, ax=(x, y, z), halb=(bx / 2, hy / 2, lg / 2), m=kg.add(o, kg.mal(z, lg / 2)),
+                         lg=lg, rund=bool(qs.r), r_in=r_in, knoten={els[eid].get("von"), els[eid].get("bis")}))
+    out = []
+    for i, a in enumerate(info):
+        for b in info[i + 1:]:
+            if a["knoten"] & b["knoten"] or (a["id"], b["id"]) in verbunden:
+                continue
+            klein = [tuple(max(h - TOL_KOLLISION, 0.0) for h in q["halb"]) for q in (a, b)]
+            if not kg.quader_ueberlappen(a["m"], a["ax"], klein[0], b["m"], b["ax"], klein[1]):
+                continue
+            if not (a["rund"] or b["rund"]):
+                sicher = True
+            else:
+                seg = []
+                for q in (a, b):
+                    kurz = min(q["r_in"], q["lg"] / 2)
+                    seg.append((kg.add(q["o"], kg.mal(q["z"], kurz)), kg.add(q["o"], kg.mal(q["z"], q["lg"] - kurz))))
+                ab = kg.abstand_strecken(seg[0][0], seg[0][1], seg[1][0], seg[1][1])
+                sicher = ab < a["r_in"] + b["r_in"] - TOL_KOLLISION
+            if sicher:
+                out.append(befund(ROT, f"Rohre {a['id']} und {b['id']} durchdringen sich ohne Verbindung.",
+                                  element=b["id"]))
+            else:
+                out.append(befund(GELB, f"Rohre {a['id']} und {b['id']} kommen sich sehr nah: Kollision prüfen.",
+                                  element=b["id"]))
+    return out

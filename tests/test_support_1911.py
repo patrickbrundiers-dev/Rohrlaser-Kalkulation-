@@ -85,7 +85,7 @@ def s1():
 def s4(s):
     """Patrick 19.11.2026: Maschinenvergleich über die Funktion „Maschinenvergleich automatisch“ ausschaltbar."""
     from rohrlaser import angebot_automatik, funktionen, maschinen_vergleich
-    assert funktionen.FUNKTION[funktionen.MASCHINENVERGLEICH].vorgabe == "ja"
+    assert funktionen.FUNKTION[funktionen.MASCHINENVERGLEICH].vorgabe == "nein"     # Patrick 11.12.2026: aus
     if len(s.k_aktuell.maschinen) < 2:
         print("nur eine Maschine: S4 übersprungen")
         return

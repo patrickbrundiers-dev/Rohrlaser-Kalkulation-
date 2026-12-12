@@ -59,6 +59,7 @@ ok("E7: Zuständiger aus dem Kundenstamm, sonst wer am wenigsten offen hat; zuge
 app = QApplication.instance() or QApplication([])
 tmp = Path(tempfile.mkdtemp())
 db = Datenbank(tmp / "rohrlaser.db")
+db.einstellung_setzen("funktion_maschinenvergleich", "ja")     # Test braucht den automatischen Vergleich (Vorgabe seit 11.12.2026 aus)
 assert "zustaendig" in set(db_verbindung.spalten(db.con, "kunden"))
 fenster = Hauptfenster(db, tmp, stumm=True)
 aid = beispiel_angebot.anlegen(db, dict(kundennr="K-1001", kunde="Beispiel Metallbau GmbH"))
