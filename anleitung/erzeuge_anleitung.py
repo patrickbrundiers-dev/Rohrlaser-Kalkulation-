@@ -657,6 +657,14 @@ def kapitel_ueberblick(i):
            "<i>Ansicht → Seitenleiste</i> (Automatisch, Mit Beschriftung, Nur Symbole) legt die Breite fest; die Wahl "
            "merkt sich das Programm. Ausgeschaltete Bereiche (z. B. Versand, Lager unter <i>Einstellungen → "
            "Funktionen</i>) fehlen auch in der Leiste.")
+    i.text("<b>Symbole:</b> Jede Funktion hat ihr eigenes schlichtes Linien-Symbol, in Menüs, Kontextmenüs (rechte "
+           "Maustaste), Knöpfen, der Seitenleiste, <i>Meine Werkzeugleiste</i> und im Menüband des 3D-Editors; "
+           "dieselbe Funktion sieht überall gleich aus. Beispiele: Dokument mit Plus = neues Angebot, Rohrstück mit "
+           "Plus = neue Position, Dokument mit €-Zeichen = Angebots-PDF, Dokument mit Taschenrechner = Kalkulation "
+           "(PDF), Dokument mit Schraubenschlüssel = Werkstattpapiere, Papierflieger = per E-Mail senden, Waage = "
+           "vergleichen, Lupe mit Haken = prüfen, Datenbank mit Plus = Datensicherung, LKW = Frachtkosten, Paket = "
+           "Versand. Der Text bleibt immer stehen. Ohne Symbol bleiben bewusst Umschalter mit Häkchen (z. B. "
+           "Spaltenauswahl, Ansicht), Filter mit Zähler und Gruppentitel. Die Symbole folgen Hell und Dunkel sofort.")
     i.text("Das Programm öffnet sich maximiert im Reiter <i>Angebote</i>. Die Einstellungen enthalten die Vorgaben "
            "und die übrigen Stammdaten als Seiten in der Navigation links. Zahlen mit Komma eingeben (1385,5). Jede Änderung wird sofort "
            "gespeichert, einen Speichern-Knopf gibt es nicht. Strg+C/Strg+V kopieren und fügen Zellen ein (auch Blöcke "
@@ -2504,7 +2512,7 @@ def kapitel_angebot(i):
            "Arbeitsplatz); Doppelklick auf die Trennlinie passt sie einmal an, Rechtsklick auf den Spaltenkopf → "
            "<b>Spaltenbreiten zurücksetzen</b> vergisst die gemerkten Breiten der Tabelle. Ab 500 Zeilen bleiben "
            "die Zeilen einzeilig. Die Hauptknöpfe tragen ein schlichtes Symbol vor dem Text (z. B. Blitz für "
-           "Optimieren, Würfel für STEP).")
+           "Optimieren, Würfel mit Pfeil für STEP importieren; [[ueberblick]]).")
     i.abschnitt("Neue Position: erst der Typ", marke="neue_position")
     i.text("<b>Neue Position</b> (Strg+N) fragt zuerst: <i>Welche Art von Position?</i>", kurz=True)
     i.tabelle(["Typ", "öffnet"], [

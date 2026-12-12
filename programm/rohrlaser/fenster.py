@@ -1738,7 +1738,7 @@ class EinstellungenSeite(QScrollArea):
         kopf.setSpacing(6)
         self.kopf = {}
         for name, text, tipp, tun in (
-                ("standard", "↺ Seite auf Standard …", "Alle Werte dieser Seite auf den Standard (Passwort, Nummern, "
+                ("standard", "Seite auf Standard …", "Alle Werte dieser Seite auf den Standard (Passwort, Nummern, "
                  "Kürzel, Ordner und gesperrte Werte bleiben; vorher eine Datensicherung)", self.seite_zuruecksetzen),
                 ("verlauf", "Änderungsverlauf …", "Wer hat wann welche Einstellung geändert (dieser Arbeitsplatz)",
                  self.verlauf_zeigen)):
@@ -3652,7 +3652,8 @@ class Hauptfenster(QMainWindow):
         self.statusBar().addPermanentWidget(self.verlauf)
         self.statusBar().showMessage("Bereit")
         from . import symbole
-        symbole.versehen(self)          # Symbole an Hauptaktionen und Menüpunkten (Layout-Plan L19)
+        symbole.versehen(self, alle_knoepfe=True)   # Symbole an Knöpfen und Menüpunkten (L19, Icons 11.12.)
+        symbole.einrichten(QApplication.instance())     # jedes Menü beim Öffnen (Icon-Design 11.12.2026)
         self.lizenz_anwenden()
         from . import fenster_wache         # geschlossene Dialoge freigeben (Speicherleck, Auftrag 27.11.2026)
         fenster_wache.einrichten()
@@ -5344,6 +5345,8 @@ class Hauptfenster(QMainWindow):
         from PySide6.QtWidgets import QApplication
         stil.ansicht_wechseln(QApplication.instance(), self, self.db.einstellung("ansicht_thema"),
                               self.db.einstellung("ansicht_schrift"), self.db.einstellung("ansicht_dichte"))
+        from . import symbole
+        symbole.versehen(self, nur_auffrischen=True)    # gesetzte Symbole in der neuen Theme-Farbe
         if hasattr(self, "meine_leiste"):       # Symbole der eigenen Leiste und Schnellzugriffe in Theme-Farbe
             from . import werkzeugleiste_qt
             werkzeugleiste_qt.aendern(self)
