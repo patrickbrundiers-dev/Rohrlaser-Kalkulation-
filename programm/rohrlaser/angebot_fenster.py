@@ -31,7 +31,7 @@ from .familie_mixin import FamilieMixin
 from .anfrage_ohne_step_dialog import OhneStepMixin
 from .nachkalk_seite import NachkalkulationSeite
 from .staffel_seite import StaffelSeite
-from . import masstext, plausibel, satz_flaeche, satz_menge, zusatz_dialog, zusatz_erkennung
+from . import design, masstext, plausibel, satz_flaeche, satz_menge, zusatz_dialog, zusatz_erkennung
 from .zusatz_dialog import ZusatzDialog
 from .schneidweg_dialog import SchneidwegDialog, gewinde_liste
 from .naht_dialog import NahtDialog
@@ -1887,8 +1887,8 @@ class PositionenModell(QAbstractTableModel):
                 return (f"Maschine des Angebotskopfs ({kopf_m}). Eine andere Maschine wählen, wenn nur diese "
                         "Position dort laufen soll (nicht „Maschinen vergleichen“: das stellt das ganze Angebot um).")
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#B42318" if abw and abw not in self.k.maschinen else
-                                         "#000000" if abw else "#5F6B7A"))
+                return QBrush(stil.farbe(design.ROT if abw and abw not in self.k.maschinen else
+                                         design.TEXT if abw else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and abw:
                 f = QFont()
                 f.setBold(True)
