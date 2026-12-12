@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.705", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
+    ["0.9.706", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "
                 "meisten Menüpunkte keins und z. B. neun verschiedene Ausgaben dasselbe PDF-Symbol; jetzt haben Angebot, "
@@ -29,6 +29,13 @@ NEUERUNGEN = [
                 "Symbole, Farbe folgt Hell/Dunkel sofort. Zeichen wie ▶ ✓ ⚠ an Knöpfen wurden zu Symbolen, der Text "
                 "bleibt. Keine Rechnung geändert [[ueberblick]]",
      "Eigenes Symbol für jede Funktion in Menüs, Knöpfen und Editor"],
+    ["0.9.705", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
+                "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
+                "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "
+                "kleinen Fenster in eine zweite Zeile um statt abgeschnitten zu werden; das Suchfeld im Austausch "
+                "zeigt „Suchen …“ (Erklärung im Tooltip). Neue einheitliche Bausteine (Detailbereich rechts, Statusfilter, "
+                "Ergebniskarte, Aufklappbereich) für die nächsten Umbauschritte, noch ohne sichtbare Änderung.",
+     "Oberfläche: Fensterregister und neue Bausteine, kleine Layoutkorrekturen"],
     ["0.9.704", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
                 "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
                 "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "

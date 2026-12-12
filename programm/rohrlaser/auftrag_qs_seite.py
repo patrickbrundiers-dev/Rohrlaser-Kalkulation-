@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDateEdi
                                QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import stil
+from .fluss import FlussLayout
 from . import auftraege as au, auftrag_qs as qs
 
 QS_SPALTEN = ("Pos.", "Artikel", "Menge", "Produktion", "Geprüft", "Gut", "Ausschuss", "Nacharbeit", "QS-Stand",
@@ -68,7 +69,7 @@ def _zelle(t, r, c, text, rechts=False, farbe=None, daten=None, durch=False):
 
 
 def _knoepfe(eltern, liste):
-    lay, knopf = QHBoxLayout(), {}
+    lay, knopf = FlussLayout(), {}   # bricht im kleinen Fenster um (UI-Masterplan P1, 1024 × 640)
     for name, text, ziel, tip in liste:
         b = QPushButton(text)
         b.setToolTip(tip)
