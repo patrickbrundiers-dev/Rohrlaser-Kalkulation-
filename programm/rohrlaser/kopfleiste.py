@@ -1,7 +1,7 @@
 """Kopfleiste „Klar“ (UI/UX Next Level Phase 2, Freigabe Patrick 26.11.2026, Variante A mit F2).
 
 Die Menüleiste zeigt statt fünf und mehr Menüs nur noch einen Knopf „☰ Menü“. Darin stehen alle Menüs, das lange
-Menü Datei (rund 40 Einträge) nach Themen geteilt: Datei, Daten und Abgleich, Auswertung und Prüfung, KI. Rechts
+Menü Datei (rund 40 Einträge) nach Aufgaben geteilt: Datei, Zusammenarbeit, Daten und Sicherung, Analyse, KI. Rechts
 daneben bleiben die geöffneten Angebote und die Befehlssuche (Strg+K findet jeden Menüpunkt).
 
 Nichts geht verloren und nichts wird doppelt angelegt:
@@ -22,18 +22,19 @@ KOMPAKT, KLASSISCH = "kompakt", "klassisch"
 MENUE_TEXT = "☰  &Menü"
 
 # Themen des Menüs Datei: erster passender Begriff im Text des Menüpunkts entscheidet (Reihenfolge der Prüfung KI,
-# Daten, Auswertung); alles Übrige bleibt unter „Datei“ (Neues Angebot aus STEP, STEP-Viewer, Ablage, Beenden …)
+# Zusammenarbeit, Daten und Sicherung, Analyse); alles Übrige bleibt unter „Datei“ (Neues Angebot aus STEP,
+# STEP-Viewer, Neue Fassung, Export/Import, Ordner öffnen, Ablage, Beenden …). Nach Aufgabe statt nach Entstehung
+# geordnet (UI-Masterplan P3, 11.12.2026): Zusammenarbeit und Analyse sind eigene Menüs.
 THEMEN = (
     ("KI", ("KI-", "Lernzentrale", "Intelligenz")),
-    ("Daten und Abgleich", ("Benutzer", "abgleich", "Abgleich", "Ordner prüfen", "Kollegen", "Arbeitsplatz einrichten",
-                            "umziehen", "Sicherung", "Datenbank", "rchiv", "exportieren", "importieren", "Datenordner",
-                            "Update")),
-    ("Auswertung und Prüfung", ("Auswertung", "Simulator", "Online-Preise", "vergleichen", "prüfen", "Prüf",
-                                "Protokoll", "Kostentreiber", "Monatsbericht", "auslastung", "Reklamation", "Schnellpreis",
-                                "Referenz")),
+    ("Zusammenarbeit", ("Benutzer", "Abmelden", "abgleich", "Abgleich", "Ordner prüfen", "Kollegen",
+                        "Arbeitsplatz einrichten", "umziehen", "Server")),
+    ("Daten und Sicherung", ("Sicherung", "sicherung", "Datenbank", "rchiv")),
+    ("Analyse", ("Schnellpreis", "Auswertung", "Simulator", "Online-Preise", "vergleichen", "prüfen", "Prüf",
+                 "Protokoll", "Kostentreiber", "Monatsbericht", "auslastung", "Reklamation", "Referenz")),
 )
-DATEI_ZUERST = ("STEP-Viewer", "Schnellpreis", "Datensicherung")   # bleiben unter Datei, obwohl ein Begriff passt
-REIHENFOLGE = ("Datei", "Bearbeiten", "Kunden", "Daten und Abgleich", "Auswertung und Prüfung", "KI", "Ansicht")
+DATEI_ZUERST = ("STEP-Viewer",)   # bleibt unter Datei, obwohl ein Begriff passt („prüfen“)
+REIHENFOLGE = ("Datei", "Bearbeiten", "Kunden", "Zusammenarbeit", "Daten und Sicherung", "Analyse", "KI", "Ansicht")
 
 
 def thema(text):

@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                                QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from . import design
 from . import ausgabe, etiketten, stil, tastatur
 from .klartext import fehler_text
 from .angebot import aktiv as position_aktiv
@@ -18,7 +19,7 @@ class EtikettenDialog(QDialog):
         self.db, self.kopf, self.positionen = db, kopf, positionen
         self.setWindowTitle((f"{schritt}: " if schritt else "")
                             + f"Etiketten mit QR-Code – {kopf.get('nummer') or ''}".strip(" –"))
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(660)        # Häkchentexte ganz (Dialog-Rundgang P8: bis 69 px gekürzt)
         form = QFormLayout(self)
         n = sum(1 for p in positionen if position_aktiv(p))
         text = (f"{n} Positionen. Je Etikett ein QR-Code für die Rückmeldung per Scan (Reiter Fertigung → "
@@ -175,6 +176,6 @@ class ScanDialog(QDialog):
         for c, t in enumerate((zeit, self.schritt.currentText(), text, str(code).strip())):
             it = QTableWidgetItem(t)
             if fehler:
-                it.setForeground(QBrush(stil.farbe("#B42318")))
+                it.setForeground(QBrush(stil.farbe(design.ROT)))
             self.liste.setItem(0, c, it)
         self.liste.resizeColumnsToContents()

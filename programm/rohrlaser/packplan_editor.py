@@ -15,11 +15,12 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QPushButton, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import packplan, stil
 from .packplan import PlanFehler
 from .stammdaten import zahl_als_text
 
-ROT, GELB, GRUEN = "#B42318", "#B54708", "#1E6B34"
+ROT, GELB, GRUEN = design.ROT, "#B54708", design.GRUEN
 ZIEL_NEU, ZIEL_OFFEN = "__neu__", "__offen__"
 
 

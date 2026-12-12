@@ -21,6 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.706", "<b>Menü nach Aufgaben und ruhigere Startseite</b> (UI-Masterplan, Paket P3): Im Knopf <i>☰ Menü</i> ist "
+                "das lange Menü Datei jetzt nach Aufgaben geteilt: <i>Datei</i> (neues Angebot, STEP-Viewer, neue "
+                "Fassung, Export/Import, Ordner, Beenden), <i>Zusammenarbeit</i> (Benutzer, Abgleich, gemeinsamer "
+                "Ordner, Server), <i>Daten und Sicherung</i> (Sicherung, Datenbank, Archiv), <i>Analyse</i> "
+                "(Schnellpreis, Auswertungen, Prüfungen, Berichte) und <i>KI</i>. Tastenkürzel und die Suche (Strg+K) "
+                "bleiben gleich; Hinweise im Programm nennen den neuen Ort. Startseite: Karte <i>Heute zu tun</i> mit "
+                "den Vorgängen als Knöpfe mit Zahl (Klick zeigt die Angebotsliste mit Filter), die Liste der zuletzt "
+                "bearbeiteten Angebote ohne Zeilennummern und Gitter, die Datensicherung als kurze Statuszeile (Pfad "
+                "im Tooltip). Angebotsliste: die häufigen Vorgänge als Knöpfe mit Zahl über der Liste, ab 1.500 px rechts "
+                "ein Detailbereich mit Vorgang, Preis, Terminen und Öffnen (Paket P5). Aufträge, Produktion und Versand "
+                "filtern mit Statusknöpfen mit Anzahl statt Reiterzeile bzw. Auswahlliste; Rahmenaufträge mit den "
+                "Knöpfen über der Liste. Der Text von Meldungen lässt sich mit der Maus markieren und kopieren.",
+     "Menü nach Aufgaben geteilt, Startseite „Heute zu tun“, Angebotsliste mit Statusknöpfen und Detailbereich"],
     ["0.9.705", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
                 "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
                 "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
     QTextBrowser, QVBoxLayout, QWidget)
 
+from . import design
 from . import fracht, fracht_richtwerte, hilfe, stil
 from .angebot import aktiv as position_aktiv
 from .angebot_oben import Aufklapper
@@ -29,7 +30,7 @@ from .stammdaten import zahl_als_text, zahl_aus_text
 from .eingabe import RechenSpin, RechenSpinGanz
 
 SCHMAL = 1100          # darunter steht das Ergebnis unter der Eingabe
-FARBE = {"ok": "#1E6B34", "warnung": "#7A5A00", "fehler": "#B42318", "auswahl": "#7A5A00"}
+FARBE = {"ok": design.GRUEN, "warnung": design.GELB_TEXT, "fehler": design.ROT, "auswahl": design.GELB_TEXT}
 STATUS_TEXT = {"ok": "berechnet", "warnung": "berechnet, mit Warnung", "fehler": "nicht berechnet",
                "auswahl": "Tarif wählen"}
 
@@ -91,9 +92,9 @@ def ergebnis_html(erg):
         teile.append("<table cellspacing='0' cellpadding='3' style='margin-top:6px'><tr style='background:#F1F3F6'>"
                      "<th align='left'>Position</th><th align='right'>Betrag</th><th align='left'>Rechnung</th></tr>"
                      + zeilen + summe + "</table>")
-    for titel, schl, farbe in (("Fehler und fehlende Tarifdaten", "fehler", "#B42318"),
-                               ("Warnungen", "warnungen", "#7A5A00"), ("Hinweise", "hinweise", "#3A4656"),
-                               ("Nicht angewendete Zuschläge", "nicht_angewendet", "#5F6B7A")):
+    for titel, schl, farbe in (("Fehler und fehlende Tarifdaten", "fehler", design.ROT),
+                               ("Warnungen", "warnungen", design.GELB_TEXT), ("Hinweise", "hinweise", "#3A4656"),
+                               ("Nicht angewendete Zuschläge", "nicht_angewendet", design.TEXT_GRAU)):
         if erg.get(schl):
             teile.append(f"<p style='margin-bottom:0; color:{farbe}'><b>{titel}</b></p><ul style='margin-top:0'>"
                          + "".join(f"<li>{_e(x)}</li>" for x in erg[schl]) + "</ul>")
@@ -777,7 +778,7 @@ class RechnerSeite(QWidget):
         self.km.setPlaceholderText(f"leer = aus den PLZ ({ein['km']:g} km)" if ein.get("km_quelle") == "PLZ"
                                    else "leer = aus den PLZ")
         ze = e["zone_empfang"]
-        farbe = {"ok": "#1E6B34", "standard": "#7A5A00"}.get(ze["status"], "#B42318")
+        farbe = {"ok": design.GRUEN, "standard": design.GELB_TEXT}.get(ze["status"], design.ROT)
         self.zone.setText(f"<span style='color:{farbe}'>{_e(ze['text'] or 'PLZ eingeben')}</span>")
         lw = e.get("lht") or fracht.lht_werte(s["lht"], self.daten.get("lht", []))
         g = e.get("gewicht") or fracht.gewicht(s, lw)
@@ -828,7 +829,7 @@ class RechnerSeite(QWidget):
                                         "Angebot einholen und unter Einstellungen → Fracht → Tarifverwaltung per CSV "
                                         "oder von Hand eintragen.")
         self.vergleich_hinweis.setWordWrap(True)
-        self.vergleich_hinweis.setStyleSheet("color: #5F6B7A;")
+        self.vergleich_hinweis.setObjectName("nebentext")
         lay.addWidget(self.empfehlung)
         lay.addWidget(self.vergleich_tabelle, 1)
         lay.addLayout(knoepfe)
@@ -907,9 +908,9 @@ class RechnerSeite(QWidget):
                 if z["status"] == "lücke":
                     it.setForeground(stil.farbe("#7F8A99"))
                 elif z["status"] == fracht_vergleich.BEDINGUNG:
-                    it.setForeground(stil.farbe("#B42318"))
+                    it.setForeground(stil.farbe(design.ROT))
                 elif z["preisart"] == "Richtwert":
-                    it.setForeground(stil.farbe("#7A5A00"))
+                    it.setForeground(stil.farbe(design.GELB_TEXT))
                 elif z.get("tarif_id") and z["tarif_id"] == auto:
                     f = it.font()
                     f.setBold(True)
@@ -1276,7 +1277,7 @@ class ZonenSeite(QWidget):
             self.test_ergebnis.setText("")
             return None
         z = fracht.zone_finden(self.db.fracht_daten(), self.test_land.text() or "DE", self.test_plz.text())
-        farbe = {"ok": "#1E6B34", "standard": "#7A5A00"}.get(z["status"], "#B42318")
+        farbe = {"ok": design.GRUEN, "standard": design.GELB_TEXT}.get(z["status"], design.ROT)
         self.test_ergebnis.setText(f"<span style='color:{farbe}'>{_e(z['text'])}</span>")
         return z
 
@@ -1371,7 +1372,7 @@ class TarifSeite(QWidget):
                        "enthaltenen Tarife werden ersetzt, eine Tariflücke wird Geschäftskundenangebot")
         ein.clicked.connect(lambda: self.csv_importieren())
         self.stand = QLabel()
-        self.stand.setStyleSheet("color: #5F6B7A;")
+        self.stand.setObjectName("nebentext")
         self.preis_titel = QLabel()
         self.preis_titel.setObjectName("kartentitel")
         oben = QHBoxLayout()

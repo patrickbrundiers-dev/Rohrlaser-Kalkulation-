@@ -17,6 +17,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QMenu, QSizePolicy, QToolTip, QWidget
 
+from . import design
 from . import rechnen, stil, stangen_abwicklung as sa
 
 EBENEN = (("bemassung", "Bemaßung"), ("schnitte", "Schnittpositionen"), ("konturen", "Konturen"),
@@ -34,8 +35,8 @@ def ruhig(farbe, anteil=0.55):
                   int(c.blue() + (255 - c.blue()) * anteil))
 
 
-LEGENDE = (("Teil", "#A9BCD3", None), ("Kontur", "#F8D7DA", "#B42318"), ("Gravur", None, "#2E7D32"),
-           ("Schnittfuge", "#3C4650", None), ("Verschnitt zw. Teilen", "#F3B8B2", "#C62828"), ("Rest verwertbar", "#A5D6A7", None), ("Verschnitt", "#FDECEA", "#E15759"),
+LEGENDE = (("Teil", "#A9BCD3", None), ("Kontur", "#F8D7DA", design.ROT), ("Gravur", None, "#2E7D32"),
+           ("Schnittfuge", "#3C4650", None), ("Verschnitt zw. Teilen", "#F3B8B2", "#C62828"), ("Rest verwertbar", "#A5D6A7", None), ("Verschnitt", design.ROT_FLAECHE, "#E15759"),
            ("Endbeschnitt", "#A6A6A6", None), ("Greiferrest", "#E06666", None))
 
 
@@ -200,7 +201,7 @@ class AbwicklungAnsicht(QWidget):
                 if self.rest_ok:
                     p.fillRect(r, stil.farbe("#A5D6A7"))
                 else:
-                    p.fillRect(r, stil.farbe("#FDECEA"))
+                    p.fillRect(r, stil.farbe(design.ROT_FLAECHE))
                     p.fillRect(r, QBrush(stil.farbe("#E15759"), Qt.BDiagPattern))
         # Verschnitt zwischen den Teilen: Fläche zwischen den Schnittkanten (Gehrungsdreiecke, Fugen)
         p.setRenderHint(QPainter.Antialiasing, True)
@@ -245,7 +246,7 @@ class AbwicklungAnsicht(QWidget):
             belegt = []         # Beschriftungen der technischen Ansicht: keine überdeckt eine andere (Zoom zeigt alle)
             for i, t in enumerate(d["teile"]):
                 for k in t["konturen"]:
-                    farbe = stil.farbe("#2E7D32") if k["gravur"] else stil.farbe("#B42318")
+                    farbe = stil.farbe("#2E7D32") if k["gravur"] else stil.farbe(design.ROT)
                     p.setPen(QPen(farbe, 1.5 if self.auswahl == i else 1.2,
                                   Qt.DashLine if k["gravur"] else Qt.SolidLine))
                     p.setBrush(Qt.NoBrush if k["gravur"] or not k["geschlossen"] else stil.farbe("#F8D7DA"))
@@ -264,7 +265,7 @@ class AbwicklungAnsicht(QWidget):
                         r = QRectF(q.x() + 4, q.y() - 14, p.fontMetrics().horizontalAdvance(txt) + 4, 13)
                         if not any(r.intersects(b) for b in belegt):
                             belegt.append(r)
-                            p.setPen(stil.farbe("#B42318"))
+                            p.setPen(stil.farbe(design.ROT))
                             p.drawText(r, Qt.AlignLeft | Qt.AlignVCenter, txt)
         p.setBrush(Qt.NoBrush)
         p.setRenderHint(QPainter.Antialiasing, False)
@@ -286,7 +287,7 @@ class AbwicklungAnsicht(QWidget):
             for t_, art in d["kanten"]:
                 if t_ <= 1e-6:
                     continue
-                p.setPen(QPen(stil.farbe("#5F6B7A" if art == "kante" else "#9AA4AF"), 0.8,
+                p.setPen(QPen(stil.farbe(design.TEXT_GRAU if art == "kante" else "#9AA4AF"), 0.8,
                               Qt.DashLine if art == "kante" else Qt.DotLine))
                 p.drawLine(self.pkt(0, t_), self.pkt(L, t_))
         if d["naht"] is not None:
@@ -316,7 +317,7 @@ class AbwicklungAnsicht(QWidget):
             p.setBrush(Qt.NoBrush)
             p.setPen(stil.farbe(stil.TEXT))
             p.drawText(r, Qt.AlignCenter, txt)
-        p.setPen(QPen(stil.farbe("#5F6B7A"), 1))
+        p.setPen(QPen(stil.farbe(design.TEXT_GRAU), 1))
         p.drawRect(band)
         # markierte Stelle (Zeile der Koordinatentabelle)
         if self.punkt_markiert is not None:
@@ -328,7 +329,7 @@ class AbwicklungAnsicht(QWidget):
             p.drawLine(q - QPointF(0, 14), q + QPointF(0, 14))
         # Messen
         if self.messpunkte:
-            p.setPen(QPen(stil.farbe("#B42318"), 1.6, Qt.DashLine))
+            p.setPen(QPen(stil.farbe(design.ROT), 1.6, Qt.DashLine))
             pts = [self.pkt(x, t) for x, t in self.messpunkte]
             for q in pts:
                 p.drawEllipse(q, 3, 3)

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                                QSplitter, QTabBar, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import auftraege as au, auftrag_av as av, auftrag_produktion as pr, leerhinweis, stil
 from .auftrag_av_seite import AMPEL_FARBE, AvReiter
 from .auftrag_qs_seite import LieferReiter, QsReiter
@@ -26,8 +27,8 @@ POS_SPALTEN = ("Pos.", "Artikel", "Bezeichnung", "Werkstoff", "Abmessung", "Län
 FORT_SPALTEN = ("Pos.", "Artikel", "Arbeitsgang", "Status", "Fortschritt", "Gut / Soll", "Ausschuss", "Soll [min]",
                 "Ist [min]", "Begonnen", "Fertig")
 HIST_SPALTEN = ("Zeit", "Benutzer", "Ereignis", "Feld", "Vorher", "Neu", "Bemerkung")
-FARBE = {au.VERZOEGERT: "#FDECEA", au.ABGESCHLOSSEN: "#ECEEF1", au.AUSGELIEFERT: "#ECEEF1",
-         au.MATERIAL_FEHLT: "#FFF6DB", au.FERTIG: "#E3F4E8"}
+FARBE = {au.VERZOEGERT: design.ROT_FLAECHE, au.ABGESCHLOSSEN: "#ECEEF1", au.AUSGELIEFERT: "#ECEEF1",
+         au.MATERIAL_FEHLT: "#FFF6DB", au.FERTIG: design.GRUEN_FLAECHE}
 FILTER = au.FILTER
 
 
@@ -150,7 +151,7 @@ class UebernahmeDialog(QDialog):
         self.hinweise.setWordWrap(True)
         if not self.z["hinweise"]:  # nur ausblenden (geister.py)
             self.hinweise.hide()
-        self.hinweise.setStyleSheet("background:#FFF6DB; padding:6px; border-radius:4px;")
+        self.hinweise.setObjectName("hinweis_warnung")
         info = QLabel("Der Stand der Angebote wird eingefroren: die Kalkulation bleibt unverändert, Ergänzungen "
                       "macht man im Auftrag (mit Historie).")
         info.setWordWrap(True)
@@ -304,6 +305,7 @@ class AuftraegeSeite(QWidget):
         self._migriert = False
         # Status als Reiterzeile mit Anzahl (ein Klick, wenig Platz); Termin und Zuständig als Auswahl daneben
         self.status_leiste = QTabBar()
+        self.status_leiste.setObjectName("statusreiter")     # als Statusknöpfe gezeichnet (UI-Masterplan P5)
         self.status_leiste.setExpanding(False)
         self.status_leiste.setUsesScrollButtons(True)
         self.status_leiste.setDrawBase(False)
@@ -353,6 +355,8 @@ class AuftraegeSeite(QWidget):
             knoepfe.addWidget(b)
         knoepfe.addStretch(1)
         self.tabelle = _tabelle(SPALTEN, 1)
+        from . import bausteine
+        bausteine.moderne_tabelle(self.tabelle)             # ruhige Liste ohne Gitter (UI-Masterplan P5)
         self.tabelle.setSelectionMode(QAbstractItemView.SingleSelection)
         self.tabelle.itemSelectionChanged.connect(self.detail_zeigen)
         self.tabelle.doubleClicked.connect(lambda _: self.bearbeiten())
@@ -364,7 +368,7 @@ class AuftraegeSeite(QWidget):
         self.kopf_text.setTextFormat(Qt.RichText)
         self.warnung = QLabel()
         self.warnung.setWordWrap(True)
-        self.warnung.setStyleSheet("background:#FFF6DB; padding:6px; border-radius:4px;")
+        self.warnung.setObjectName("hinweis_warnung")
         self.warnung.setVisible(False)
         self.reiter = QTabWidget()
         self.pos = _tabelle(POS_SPALTEN, 2)
@@ -512,7 +516,7 @@ class AuftraegeSeite(QWidget):
         n = au.anzahl_je_filter(alle)
         for i, f in enumerate(FILTER):
             self.status_leiste.setTabText(i, f"{f} ({n[f]})")
-            self.status_leiste.setTabTextColor(i, stil.farbe("#B42318") if f == au.VERZOEGERT and n[f] else QColor())
+            self.status_leiste.setTabTextColor(i, stil.farbe(design.ROT) if f == au.VERZOEGERT and n[f] else QColor())
         namen = sorted({z["verantwortlich"] for z in alle if z["verantwortlich"]} | set(self._kollegen()))
         jetzt = [self.wer.itemData(i) for i in range(1, self.wer.count())]
         if namen != jetzt:

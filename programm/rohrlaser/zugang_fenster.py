@@ -31,7 +31,7 @@ class AnmeldeDialog(QDialog):
         form = self.form = QFormLayout(self)
         kopf, test, lizenz_hinweis, farbe = anmeldung.kopfzeile()
         self.kopf = QLabel(kopf)                    # Paket E: Installation, Arbeitsplatz, Lizenzstand
-        self.kopf.setStyleSheet("color: #5F6B7A;")
+        self.kopf.setObjectName("nebentext")
         form.addRow(self.kopf)
         self.test = test
         if test:                                    # Testinstallation: oranger Rahmen, nicht zu verwechseln

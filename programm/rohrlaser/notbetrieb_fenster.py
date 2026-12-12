@@ -15,9 +15,10 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QLabel, QMessageBox, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from . import design
 from . import NAME, notbetrieb
 
-GRUEN, GELB, ORANGE, ROT = "#067647", "#B54708", "#C4320A", "#B42318"
+GRUEN, GELB, ORANGE, ROT = "#067647", "#B54708", "#C4320A", design.ROT
 STATUS_MS = 30_000
 ERSTER_SPIEGEL_MS = 60_000
 

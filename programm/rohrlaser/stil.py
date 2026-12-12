@@ -106,6 +106,8 @@ QScrollBar::add-page, QScrollBar::sub-page { background: none; }
 QLabel#seitentitel { font-size: 15pt; font-weight: bold; color: #1F2937; }
 QLabel#abschnitt { font-weight: bold; color: #1F2937; }
 QLabel#nebentext { color: #5F6B7A; }
+QMessageBox QLabel#qt_msgbox_label { min-width: 340px; }
+QMessageBox QPushButton { min-width: 88px; }
 QFrame#dialogkopf { background: #FFFFFF; border: none; border-bottom: 1px solid #E3E7EC; }
 QLabel#dialogtitel { font-size: 13pt; font-weight: bold; color: #1F2937; }
 QFrame#dialogfuss { background: #F7F9FB; border: none; border-top: 1px solid #E3E7EC; }
@@ -167,9 +169,15 @@ QFrame#trennlinie { background: #E3E7EC; border: none; }
 QPushButton#statuschip { border: 1px solid #C5CCD6; border-radius: 12px; padding: 3px 12px; background: #FFFFFF;
     color: #1F2937; }
 QPushButton#statuschip:hover { border-color: #1F4E78; }
-QPushButton#statuschip:checked { background: #1F4E78; border-color: #1F4E78; color: #FFFFFF; font-weight: bold; }
+QPushButton#statuschip:checked { background: #1F4E78; border-color: #1F4E78; color: #FFFFFF; }
 QTableView[modern="true"], QTableWidget[modern="true"] { gridline-color: transparent; border: 1px solid #E3E7EC;
     border-radius: 8px; }
+QTabBar#statusreiter::tab { border: 1px solid #C5CCD6; border-radius: 12px; padding: 3px 12px;
+    margin: 0px 6px 4px 0px; background: #FFFFFF; color: #1F2937; }
+QTabBar#statusreiter::tab:selected { background: #1F4E78; border-color: #1F4E78; color: #FFFFFF; font-weight: bold; }
+QTabBar#statusreiter::tab:hover:!selected { border-color: #1F4E78; background: #FFFFFF; }
+QLabel#warntext { color: #7A5A00; }
+QLabel#hinweis_warnung { color: #7A5A00; padding: 6px; }
 """
 
 

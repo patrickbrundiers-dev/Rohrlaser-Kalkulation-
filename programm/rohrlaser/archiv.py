@@ -5,7 +5,7 @@ mit Positionen, 3D-Modellen, Staffeln, STEP-Protokoll und Fertigungsstatus in Da
 Die Datendatei bleibt so klein und schnell (Angebotsliste, Wiederholteile, Sicherung, Abgleich); das Archiv wird nur
 bei Bedarf gelesen: suchen() über alle Jahre, zurueckholen() legt ein Angebot wieder in die Datendatei (neue IDs,
 gleiche Nummer). Nicht archiviert werden Angebote der Kollegen (die archiviert der Kollege selbst) und Angebote mit
-Lagerauftrag oder Reservierung. Archivieren startet nur von Hand (Datei → Alte Angebote archivieren …), nach einer
+Lagerauftrag oder Reservierung. Archivieren startet nur von Hand (Daten und Sicherung → Alte Angebote archivieren …), nach einer
 Sicherung; die Archivdateien gehören in die Sicherung des Datenordners.
 """
 import datetime

@@ -177,9 +177,9 @@ def zurueckgenommen(db, art, kundennr, schluessel_liste):
 def text_gelernt(name, wert, kundennr):
     if wert == JA:
         return (f"Gelernt: „{name}“ haben Sie bei Kunde {kundennr} {SCHWELLE}-mal übernommen – beim nächsten "
-                "STEP-Import übernimmt das Programm den Vorschlag gleich (Datei → Lernzentrale …).")
+                "STEP-Import übernimmt das Programm den Vorschlag gleich (KI → Lernzentrale …).")
     return (f"Gelernt: „{name}“ haben Sie bei Kunde {kundennr} {SCHWELLE}-mal abgelehnt – beim nächsten STEP-Import "
-            "lehnt das Programm den Vorschlag gleich ab (Datei → Lernzentrale …).")
+            "lehnt das Programm den Vorschlag gleich ab (KI → Lernzentrale …).")
 
 
 # ---------------------------------------------------------------------- gelernte Einstellungen teilen (F1a)

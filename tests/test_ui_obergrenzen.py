@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 P = Path(__file__).resolve().parent.parent / "programm" / "rohrlaser"
-GRENZE = {"FARBEN": 1385, "STYLESHEETS": 319, "MELDUNGEN": 229}
+GRENZE = {"FARBEN": 1110, "STYLESHEETS": 227, "MELDUNGEN": 229}
 ZENTRAL = {"design.py", "stil.py"}
 
 farben = stylesheets = meldungen = 0

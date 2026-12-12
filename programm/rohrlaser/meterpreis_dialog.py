@@ -22,7 +22,7 @@ from . import bausteine, design, erp_preise, hilfe, naht, querschnitt, rechnen, 
 from .stammdaten import (EIGENMATERIAL, KUNDENMATERIAL, MATERIAL_HERKUNFT, ROH, ROHR_FORMEN, ROHRARTEN, zahl_als_text,
                          zahl_aus_text)
 
-GRAU = "#5F6B7A"
+GRAU = design.TEXT_GRAU
 SPALTEN = ("", "Abmessung", "Werkstoff", "Oberfläche", "Lieferlänge [mm]", "Material", "Pos.", "Stangen", "Meter",
            "Gewicht [kg]", "Material [€]", "berechnet [€/m]", "Meterpreis [€/m]", "Stangen vorgegeben", "Rohrart",
            "ERP-Vorschlag [€/m]", "Lieferzeit Ø", "Lieferant (Vorschlag)")
@@ -51,7 +51,7 @@ def _z(w, stellen=2):
     return "" if w is None else zahl_als_text(w, stellen)
 
 
-def querschnitt_pixmap(profil, groesse=BILD, farbe="#1F4E78"):
+def querschnitt_pixmap(profil, groesse=BILD, farbe=design.AKZENT):
     """Querschnitt des Profils (querschnitt.kontur) als Bild groesse × groesse; leer bei unbekannter Form."""
     bild = QPixmap(groesse, groesse)
     bild.fill(Qt.transparent)
@@ -190,7 +190,7 @@ class MeterpreisDialog(QDialog):
             t = QLabel("Noch nicht optimiert: Stangen, Meter und Gewicht folgen nach dem Optimieren." if ohne_plan else
                        "Der Schnittplan passt nicht mehr zu den Positionen: Materialeinsatz bitte nach dem Optimieren "
                        "prüfen.")
-            t.setStyleSheet("color: #C00000;")
+            t.setObjectName("fehlertext")
             lay.addWidget(t)
         self.tabelle = QTableWidget(len(gruppen), len(SPALTEN))
         self.tabelle.setHorizontalHeaderLabels(SPALTEN)
@@ -328,7 +328,7 @@ class MeterpreisDialog(QDialog):
         summe = sum(g["kosten"] for g in gruppen)
         self.summe = QLabel(f"Material gesamt laut Schnittplan: {_z(summe)} €  ·  "
                             f"{_z(sum(g['meter'] for g in gruppen), 1)} m  ·  {_z(sum(g['kg'] for g in gruppen), 1)} kg")
-        self.summe.setStyleSheet(f"color: {GRAU};")
+        self.summe.setObjectName("nebentext")
         lay.addWidget(self.summe)
         self.summe.setVisible(False)        # steht oben in den Kacheln
         unten = QFormLayout()
@@ -344,7 +344,7 @@ class MeterpreisDialog(QDialog):
                       f"  ·  Händler-Mehrlänge {_z(rechnen.einstellung_wert(e, 'haendler_mehr_kurz'), 0)} mm bis "
                       f"{_z(rechnen.einstellung_wert(e, 'haendler_mehr_grenze'), 0)} mm Stangenlänge, darüber "
                       f"{_z(rechnen.einstellung_wert(e, 'haendler_mehr_lang'), 0)} mm" + (f" ({art})" if art else ""))
-        info.setStyleSheet(f"color: {GRAU};")
+        info.setObjectName("nebentext")
         info.setToolTip("Gilt für alle Angebote; änderbar unter Einstellungen")
         unten.addRow("", info)
         # Fußleiste (Phase 4): Handling und Hinweis links, Abbrechen und Übernehmen rechts in einer Zeile
@@ -354,7 +354,7 @@ class MeterpreisDialog(QDialog):
         fz.setContentsMargins(0, design.ABSTAND, 0, 0)
         fz.addLayout(unten, 1)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #C00000;")
+        self.fehler.setObjectName("fehlertext")
         lay.addWidget(self.fehler)
         lay.addWidget(fuss)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)

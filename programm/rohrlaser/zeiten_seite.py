@@ -11,6 +11,7 @@ from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QSplitter, QTableView, QVBoxLayout, QWidget)
 
+from . import design
 from . import stil
 from . import rechnen
 from .fenster import FARBE_BERECHNET, FARBE_EINGABE
@@ -91,7 +92,7 @@ class ZeitenModell(QAbstractTableModel):
         if rolle == Qt.ItemDataRole.BackgroundRole:
             return QBrush(FARBE_EINGABE if self.bearbeitbar(r, c) else FARBE_BERECHNET)
         if rolle == Qt.ItemDataRole.ForegroundRole and z["gesamt_min"] is None and c in (5, 6):
-            return QBrush(stil.farbe("#5F6B7A"))
+            return QBrush(stil.farbe(design.TEXT_GRAU))
         return None
 
     def flags(self, index):

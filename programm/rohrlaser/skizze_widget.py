@@ -11,6 +11,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
+from . import design
 from . import abwicklung as abw, biegerohr, rechnen, schnittflaeche as sf, skizze as sk, stil
 from . import schneidweg as sw
 from .schneidweg import GRAVUREN, MASSE, POLYGON, _z
@@ -23,7 +24,7 @@ EINSATZ = 180                                   # Ansicht von A [px]
 
 # Farben im Theme (stil.farbe_fest: im Dunkelmodus umgefärbt, für die Zeichnung im PDF stil.druckfarben)
 FARBE_TEIL, FARBE_FLAECHE, FARBE_SCHNITT = (stil.farbe_fest(f) for f in ("#1F3864", "#F4F7FB", "#DCE6F2"))
-FARBE_KONTUR, FARBE_WAHL, FARBE_MASS = (stil.farbe_fest(f) for f in ("#B42318", "#E67E00", "#595959"))
+FARBE_KONTUR, FARBE_WAHL, FARBE_MASS = (stil.farbe_fest(f) for f in (design.ROT, "#E67E00", "#595959"))
 FARBE_NAHT = stil.farbe_fest("#C0392B")
 FARBE_BEGRENZT = stil.farbe_fest("#F2C200")     # 3D über der Schwenkgrenze (gelb wie im 3D)
 FARBE_GRAVUR = stil.farbe_fest("#2E7D32")       # Gravur grün wie in der 3D-Ansicht

@@ -106,7 +106,7 @@ class RollenTeil(QWidget):
         lay.addLayout(zeile)
         self.pflicht = QCheckBox("Beim Start anmelden (Kürzel und Passwort oder PIN)")
         self.pflicht.setToolTip("Gilt, sobald Benutzer mit Rollen und Passwort/PIN angelegt sind. Aus: es gilt das "
-                                "Kürzel des Arbeitsplatzes; „Datei → Benutzer anmelden …“ wechselt den Benutzer.")
+                                "Kürzel des Arbeitsplatzes; „Zusammenarbeit → Benutzer anmelden …“ wechselt den Benutzer.")
         self.pflicht.toggled.connect(self._pflicht_gesetzt)
         lay.addWidget(self.pflicht)
         lay.addWidget(QLabel("<b>Rechtetabelle</b>: je Rolle und Bereich – (kein Zugriff), sehen oder bearbeiten"))

@@ -120,5 +120,5 @@ class KalkKopf(QWidget):
             farbe = self.balken.farbe(i, t).name()
             punkte.append(f"<span style='color:{farbe}'>■</span>&nbsp;{t}&nbsp;{_z(b)}&nbsp;€")
         self.legende.setText("&nbsp;&nbsp; ".join(punkte) if punkte else
-                             f"<span style='color:{stil.umsetzen('#5F6B7A')}'>Noch keine Kosten</span>")
+                             f"<span style='color:{stil.umsetzen(design.TEXT_GRAU)}'>Noch keine Kosten</span>")
         return self

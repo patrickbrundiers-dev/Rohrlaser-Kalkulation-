@@ -13,6 +13,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
+from . import design
 from . import blech, bohrbild, massbild, optimierung as opt, rechenfeld as rf, schneidweg as sw, skizze as sk, stil
 
 BEZUG = {"mitte_a": "Mitte ab Ende A", "kante_a": "Kante ab Ende A", "mitte_b": "Mitte ab Ende B",
@@ -488,13 +489,13 @@ class Eigenschaften(QWidget):
         if z.get("art") != sw.AUSSCHNITT:
             return
         if z.get("fehler_as"):
-            text, farbe = z["fehler_as"].replace("Ausschnitt mit Tiefe: ", ""), "#B42318"
+            text, farbe = z["fehler_as"].replace("Ausschnitt mit Tiefe: ", ""), design.ROT
         elif z.get("laenge_as"):
             text = (("Vollständiger Durchbruch durch beide Wände" if z.get("wand") == "beide" else
                      f"Erreichte Tiefe {rf.zahl_text(z.get('tiefe_ist') or 0, 2)} mm")
                     + f", Schnittlänge {rf.zahl_text(z['laenge_as'], 1)} mm")
             text = " ".join([text + "."] + list(z.get("hinweis_as") or ()))
-            farbe = "#1E6B34" if not z.get("hinweis_as") else "#7A5A00"
+            farbe = design.GRUEN if not z.get("hinweis_as") else design.GELB_TEXT
         else:
             return
         info = QLabel(text)

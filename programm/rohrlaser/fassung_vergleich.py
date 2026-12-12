@@ -5,6 +5,7 @@ was sich geändert hat: neu, entfällt, Menge, Länge, Profil, Werkstoff, Schnei
 dazu die Summe netto alt/neu. Positionen gehören zusammen über die Artikelnummer, ohne Artikelnummer über die
 Positionsnummer. Gerechnet wird jede Fassung wie im Angebotsfenster (eigene festgeschriebene Preise, eigener
 Schnittplan; ohne Schnittplan wird für den Vergleich optimiert, nichts gespeichert). Ohne Qt."""
+from . import design
 from . import preis_simulator, rechnen
 from .angebot import aktiv
 
@@ -117,7 +118,7 @@ def html(v, nur_aenderungen=False):
     """Tabelle für das Fenster."""
     from html import escape
     from .stammdaten import zahl_als_text as zahl
-    farbe = {"neu": "#1E6B34", "entfällt": "#B42318", "geändert": "#7A5A00", "gleich": "#5B6573"}
+    farbe = {"neu": design.GRUEN, "entfällt": design.ROT, "geändert": design.GELB_TEXT, "gleich": "#5B6573"}
     reihen = ""
     for z in v["zeilen"]:
         if nur_aenderungen and z["art"] == "gleich":

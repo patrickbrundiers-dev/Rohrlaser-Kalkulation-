@@ -23,7 +23,7 @@ class BedienmodusSeite(QWidget):
         lay.addWidget(kopf)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: #5F6B7A;")
+        self.hinweis.setObjectName("nebentext")
         lay.addWidget(self.hinweis)
         self.gruppe = QButtonGroup(self)
         self.wahl = {}
@@ -43,7 +43,7 @@ class BedienmodusSeite(QWidget):
             v.addWidget(knopf)
             beschr = QLabel(text)
             beschr.setWordWrap(True)
-            beschr.setStyleSheet("color: #5F6B7A;")
+            beschr.setObjectName("nebentext")
             v.addWidget(beschr)
             v.addStretch(1)
             reihe.addWidget(karte, 1)

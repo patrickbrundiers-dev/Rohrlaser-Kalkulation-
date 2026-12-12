@@ -44,7 +44,7 @@ class StueckDialog(QDialog):
         form.addRow(self.mal, self.faktor_feld)
         form.addRow(self.gleich, self.wert_feld)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #B42318;")
+        self.fehler.setObjectName("fehlertext")
         form.addRow(self.fehler)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self.accept)

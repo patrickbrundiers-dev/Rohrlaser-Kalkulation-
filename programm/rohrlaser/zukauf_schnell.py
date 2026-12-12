@@ -123,7 +123,7 @@ class SchnellDialog(QDialog):
         if hinweis:
             h = QLabel(hinweis)
             h.setWordWrap(True)
-            h.setStyleSheet("color: #5F6B7A;")
+            h.setObjectName("nebentext")
             lay.addWidget(h)
         self.info = QLabel()
         self.info.setWordWrap(True)

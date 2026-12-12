@@ -95,7 +95,7 @@ class WandDialog(QDialog):
         form.addRow("", self.alle_knopf)
         lay.addLayout(form)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #C00000;")
+        self.fehler.setObjectName("fehlertext")
         lay.addWidget(self.fehler)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.button(QDialogButtonBox.Ok).setText("Ändern")

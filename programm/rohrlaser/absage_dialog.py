@@ -1,4 +1,4 @@
-"""Absagegrund beim Vorgang „Abgelehnt“ und Datei → „Angebots-Auswertung …“ (absage.py, Plan 29.10.2026 1b)."""
+"""Absagegrund beim Vorgang „Abgelehnt“ und Analyse → „Angebots-Auswertung …“ (absage.py, Plan 29.10.2026 1b)."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QTableWidget,
@@ -18,7 +18,7 @@ class AbsageDialog(QDialog):
         self.setMinimumWidth(480)
         form = QFormLayout(self)
         info = QLabel(f"Kunde: {kopf.get('kunde') or '–'}. Warum hat der Kunde abgelehnt? Der Grund steht im "
-                      "Versandverlauf und in der Angebots-Auswertung (Datei → Angebots-Auswertung …).")
+                      "Versandverlauf und in der Angebots-Auswertung (Analyse → Angebots-Auswertung …).")
         info.setWordWrap(True)
         form.addRow(info)
         self.grund = QComboBox()

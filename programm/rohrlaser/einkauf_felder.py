@@ -28,7 +28,7 @@ class EinkaufFelder(QWidget):
             leer = bg and not satz_kosten.indizes(positionen, bg=bg)
             hinweis = QLabel("erst nach dem Speichern der Baugruppe (die Teile sind ihr noch nicht zugeordnet)" if leer
                              else OHNE_TEXT.format(wer=self.wer))
-            hinweis.setStyleSheet(f"color: {GRAU};")
+            hinweis.setObjectName("nebentext")
             hinweis.setWordWrap(True)
             lay.addWidget(hinweis, 1)
             self.hinweis = hinweis

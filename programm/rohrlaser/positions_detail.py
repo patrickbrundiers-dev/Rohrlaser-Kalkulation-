@@ -12,6 +12,7 @@ from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QStyle, QStyledItemDelegate, QVBoxLayout
 
+from . import design
 from . import arbeitsgaenge as ag
 from . import stil
 
@@ -24,7 +25,7 @@ KUERZEL = (("programm", "P"), ("laser", "L"), ("gewinde", "G"), ("entgrat", "E")
            ("richt", "R"), ("wasch", "Wa"), ("verpack", "Vp"))
 
 # Farben (Text, Fläche) je Art; Dunkelmodus über stil.farbe
-FARBEN = {GERECHNET: ("#1F4E78", "#DDEBF7"), VORSCHLAG: ("#7A5A00", "#FFF4CE"), PRUEFEN: ("#7A5A00", "#FFF4CE")}
+FARBEN = {GERECHNET: (design.AKZENT, design.BLAU_FLAECHE), VORSCHLAG: (design.GELB_TEXT, design.GELB_FLAECHE), PRUEFEN: (design.GELB_TEXT, design.GELB_FLAECHE)}
 
 
 def kuerzel(name):
@@ -120,7 +121,7 @@ class ArbeitsgangDelegate(QStyledItemDelegate):
         for e in liste:
             w = max(h, fm.horizontalAdvance(e["kuerzel"]) + 8)
             if x + w > option.rect.right() - 2:
-                painter.setPen(QColor(stil.farbe("#5F6B7A")))
+                painter.setPen(QColor(stil.farbe(design.TEXT_GRAU)))
                 painter.drawText(QRect(x, y, 14, h), Qt.AlignCenter, "…")
                 break
             text, flaeche = FARBEN[e["art"]]
@@ -261,7 +262,7 @@ class PositionsDetail(QFrame):
         for t, w, fett in zeilen:
             a, b = ("<b>", "</b>") if fett else ("", "")
             if t.startswith("   "):     # Unterzeile (Anteil eines Bausteins): eingerückt und grau
-                grau = stil.umsetzen("#5F6B7A")
+                grau = stil.umsetzen(design.TEXT_GRAU)
                 html += (f"<tr><td style='color:{grau}'>&nbsp;&nbsp;&nbsp;&nbsp;{escape(t.strip())}</td>"
                          f"<td align='right' style='color:{grau}'>&nbsp;&nbsp;{escape(w)}</td></tr>")
                 continue
@@ -279,7 +280,7 @@ class PositionsDetail(QFrame):
             text, flaeche = (stil.umsetzen(c) for c in FARBEN[e["art"]])
             chips.append(f"<span style='color:{text};background-color:{flaeche}'>&nbsp;{zeichen[e['art']]} "
                          f"{escape(e['text'])}&nbsp;</span>")
-        chips.append(f"<a href='neu' style='color:{stil.umsetzen('#1F4E78')}'>+ Arbeitsgang</a>")
+        chips.append(f"<a href='neu' style='color:{stil.umsetzen(design.AKZENT)}'>+ Arbeitsgang</a>")
         self.ag.setText(" &nbsp;".join(chips))
         mat = [(" · ".join(x for x in (p.get("profil_id"), p.get("werkstoff_id")) if x) or "–", "", False)]
         if meterpreis:

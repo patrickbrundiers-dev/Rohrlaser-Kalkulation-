@@ -90,6 +90,7 @@ assert not uebrig, f"STECKBRIEFE für unbekannte Kapitel: {uebrig}"
 
 def kern(text):
     """'Schneidzeit manuell je Teil [s]' -> 'Schneidzeit manuell je Teil'; 'Zusatzarbeiten …' -> 'Zusatzarbeiten'."""
+    text = re.sub(r"\s{2,}\d+$", "", text)         # Statusknöpfe mit Anzahl: 'Offen  3' -> 'Offen'
     t = re.sub(r"\s*[\[(].*?[\])]", "", text).replace("…", "").replace("&", "").strip()
     return re.sub(r"\s+", " ", t)
 

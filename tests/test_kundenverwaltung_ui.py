@@ -45,6 +45,19 @@ for t in ("Kundenübersicht", "Neuen Kunden anlegen …", "Kunden bearbeiten", "
 f.kunden_aktionen["uebersicht"].trigger()
 assert f.reiter.currentWidget() is k and k.stapel.currentWidget() is k.uebersicht
 ok("Menü KUNDEN mit neun Unterbereichen, Kundenübersicht öffnet den Reiter")
+# UI-Masterplan P5: keine Liste links, oben drei Ansichtsknöpfe, die der gezeigten Seite folgen
+assert not k.nav.isVisible() and set(k.ansicht_wahl.knoepfe) == {"uebersicht", "archiv", "tabelle"}
+assert k.ansicht_wahl.gewaehlt() == "uebersicht"
+k.ansicht_wahl.knoepfe["archiv"].click()
+assert k.stapel.currentWidget() is k.archiv and k.ansicht_wahl.gewaehlt() == "archiv"
+k.zeigen("profil")
+assert k.ansicht_wahl.gewaehlt() is None
+k.ansicht_wahl.knoepfe["uebersicht"].click()
+assert k.stapel.currentWidget() is k.uebersicht and k.ansicht_wahl.gewaehlt() == "uebersicht"
+k.oeffnen("K-1001")
+assert k.stapel.currentWidget() is k.profil and k.ansicht_wahl.gewaehlt() is None, k.ansicht_wahl.gewaehlt()
+k.zeigen("uebersicht")
+ok("Kunden: Ansicht oben als Knöpfe (Übersicht, Archiv, Tabelle), Profil wählt keinen")
 
 # ------------------------------------------------------------------ Neuer Kunde über die Eingabemaske
 assert k.neuer_kunde(stumm=True, werte=dict(name="Ohne Nummer GmbH")) is None and "Kundennummer" in f.letzte_meldung

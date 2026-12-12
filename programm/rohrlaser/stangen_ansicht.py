@@ -15,6 +15,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy,
                                QStackedWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import abmessung, rechnen, stil, stangen_abwicklung as sa
 from .stammdaten import zahl_als_text
 # Abschnitte einer Stange ohne Qt (Audit 26.11.2026, A-01): hier weitergeführt
@@ -153,7 +154,7 @@ def stange_zeichnen(p, s, x0, yb, hb, m, farben, markiert=None, rest_verwertbar=
             rechteck(rest_von, rest_bis, stil.farbe("#A5D6A7"))
         elif rest_verwertbar is False:
             r = QRectF(x0 + rest_von * m, yb, max(1.0, (rest_bis - rest_von) * m), hb)
-            p.fillRect(r, stil.farbe("#FDECEA"))
+            p.fillRect(r, stil.farbe(design.ROT_FLAECHE))
             p.fillRect(r, QBrush(stil.farbe("#E15759"), Qt.BDiagPattern))
     rechteck(0, s["end"], stil.farbe("#A6A6A6"))
     greif = rechteck(rest_bis, s["stange"], stil.farbe("#E06666"))
@@ -224,12 +225,12 @@ def stange_zeichnen(p, s, x0, yb, hb, m, farben, markiert=None, rest_verwertbar=
             p.drawText(r, Qt.AlignCenter, str(pos))
         flaechen.append((QRectF(r), t, platz))
         vorher = t
-    p.setPen(QPen(stil.farbe("#5F6B7A"), 1))
+    p.setPen(QPen(stil.farbe(design.TEXT_GRAU), 1))
     p.setBrush(Qt.NoBrush)
     p.drawRect(ganz)
     y = yb + hb + 2
     if mass:                                # Maßkette: Grenzen als Striche, Längen dazwischen
-        p.setPen(QPen(stil.farbe("#5F6B7A"), 1))
+        p.setPen(QPen(stil.farbe(design.TEXT_GRAU), 1))
         grenzen = [0.0, float(s["end"])] + [x for t in s["teile"] for x in (t["von"], t["bis"])] + \
             [rest_bis, float(s["stange"])]
         grenzen = sorted({round(g, 2) for g in grenzen})
@@ -339,7 +340,7 @@ class AbwicklungBild(QWidget):
         p.setClipRect(band)
         for t in d["teile"]:
             for k in t["konturen"]:
-                farbe = stil.farbe("#2E7D32") if k["gravur"] else stil.farbe("#B42318")
+                farbe = stil.farbe("#2E7D32") if k["gravur"] else stil.farbe(design.ROT)
                 p.setPen(QPen(farbe, 1.2, Qt.DashLine if k["verteilt"] else Qt.SolidLine))
                 for stueck in sa.kontur_teile(k["punkte"], d["umfang"]):
                     poly = QPolygonF([pkt(x, s) for x, s in stueck])
@@ -362,7 +363,7 @@ class AbwicklungBild(QWidget):
             p.setPen(QPen(stil.farbe("#D0021B"), 1.6, Qt.DashDotLine))
             p.drawLine(pkt(0, d["naht"]), pkt(d["laenge"], d["naht"]))
             p.drawText(QRectF(x0 + 4, y0 + d["naht"] * my - 14, 40, 13), Qt.AlignLeft | Qt.AlignVCenter, "SN")
-        p.setPen(QPen(stil.farbe("#5F6B7A"), 1))
+        p.setPen(QPen(stil.farbe(design.TEXT_GRAU), 1))
         p.drawRect(band)
         p.setPen(stil.farbe(stil.TEXT_GRAU))
         p.drawText(QRectF(x0, 0, breite, self.OBEN - 2), Qt.AlignLeft | Qt.AlignVCenter,

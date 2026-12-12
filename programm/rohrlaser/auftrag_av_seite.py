@@ -9,12 +9,13 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import stil
 from .fluss import FlussLayout
 from . import auftraege as au, auftrag_av as av
 
-AMPEL_FARBE = {av.GRUEN: "#1E8E3E", av.GELB: "#B7791F", av.ROT: "#B42318"}
-AMPEL_GRUND = {av.GRUEN: "#E3F4E8", av.GELB: "#FFF6DB", av.ROT: "#FDECEA"}
+AMPEL_FARBE = {av.GRUEN: "#1E8E3E", av.GELB: "#B7791F", av.ROT: design.ROT}
+AMPEL_GRUND = {av.GRUEN: design.GRUEN_FLAECHE, av.GELB: "#FFF6DB", av.ROT: design.ROT_FLAECHE}
 PRUEF_SPALTEN = ("Ampel", "Prüfpunkt", "Stand", "Bestätigt")
 AG_SPALTEN = ("Aktiv", "Arbeitsgang", "Maschine", "Mitarbeiter", "Sollzeit [min]", "Sollmenge", "Start geplant",
               "Ende geplant", "Bemerkung")

@@ -173,7 +173,7 @@ class Befehlspalette(QDialog):
         self.liste = QListWidget()
         self.liste.itemActivated.connect(self.ausfuehren)
         hinweis = QLabel("↑/↓ wählen · Enter ausführen · Esc schließen")
-        hinweis.setStyleSheet("color: #5F6B7A;")
+        hinweis.setObjectName("nebentext")
         lay.addWidget(self.suche)
         lay.addWidget(self.liste, 1)
         lay.addWidget(hinweis)

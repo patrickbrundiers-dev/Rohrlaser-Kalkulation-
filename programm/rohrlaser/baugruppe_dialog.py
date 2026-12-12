@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPlainTextEdit, QPushButton, QGroupBox, QInputDialog, QMessageBox, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import baugruppe, baugruppe_vorschlaege as bv, bg_mengen, blech, einblendung, hilfe, naht, schneidweg, skizze, steckverbindung, stil, \
     tastatur, vorkalk
 from . import bg_prozess, bg_stueckliste, bg_vorgabe, funktionen, tempo
@@ -36,8 +37,8 @@ from .stammdaten import KATEGORIEN, NACHARBEIT_STUFEN, NAHTARTEN, POSITIONIERHIL
 from .stil import BLAU_FLAECHE, GELB_FLAECHE, GELB_TEXT
 from . import geister  # noqa: E402
 
-FEHLER_FARBE = "#B42318"
-GRAU = "#5F6B7A"
+FEHLER_FARBE = design.ROT
+GRAU = design.TEXT_GRAU
 WARNUNG = "warnung"         # Anzeige (Text, WARNUNG): Zeile gelb hinterlegt (D4)
 VORLAGEN = "baugruppen_vorlagen"
 RICHTWERT = (f"<span style='background: {BLAU_FLAECHE}; color: #1F4E78; border-radius: 3px;'>&nbsp;Richtwert&nbsp;"
@@ -1110,7 +1111,7 @@ class KnickEditor:
         if hasattr(self, "vorschlag_knopf"):        # Vorschläge (P1) in derselben Leiste
             zeile.addWidget(self.vorschlag_knopf())
             self.vorschlag_info = QLabel()
-            self.vorschlag_info.setStyleSheet(f"color: {GRAU};")
+            self.vorschlag_info.setObjectName("nebentext")
             zeile.addWidget(self.vorschlag_info, 1)
         zeile.addStretch(1)
         return zeile
@@ -2011,11 +2012,11 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         lay.addWidget(self.summe)
         self.vk_info = QLabel()
         self.vk_info.setWordWrap(True)
-        self.vk_info.setStyleSheet(f"color: {GRAU};")
+        self.vk_info.setObjectName("nebentext")
         lay.addWidget(self.vk_info)
         self.fehler = QLabel()
         self.fehler.setWordWrap(True)
-        self.fehler.setStyleSheet(f"color: {FEHLER_FARBE};")
+        self.fehler.setObjectName("fehlertext")
         lay.addWidget(self.fehler)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self._ok)
@@ -2347,7 +2348,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         rechts.addLayout(self.knick_knoepfe())
         self.knick_info = QLabel()
         self.knick_info.setWordWrap(True)
-        self.knick_info.setStyleSheet("color: #595959;")
+        self.knick_info.setObjectName("nebentext")
         rechts.addWidget(self.knick_info)
         if self.fremd:
             rechts.addWidget(QLabel(f"{self.fremd} weitere Position(en) gehören zu einer anderen Baugruppe."))
@@ -2525,7 +2526,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         self.naht_alle.setChecked(bool(BaugruppeDialog.NAHT_ALLE_SPALTEN))
         self.naht_alle.toggled.connect(self._naht_spalten)
         self.naht_spalten_info = QLabel()
-        self.naht_spalten_info.setStyleSheet(f"color: {GRAU};")
+        self.naht_spalten_info.setObjectName("nebentext")
         kopf.addWidget(self.naht_alle)
         kopf.addWidget(self.naht_spalten_info, 1)
         lay.addLayout(kopf)
@@ -2826,7 +2827,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
                    anzeige=lambda z, r: self._zeile_wert("Arbeitsgang", z, "hinweis"))],
             self.bg["arbeitsgaenge"], self.aktualisieren, self._ag_herkunft)
         self.mengen_info = QLabel()
-        self.mengen_info.setStyleSheet(f"color: {GRAU};")
+        self.mengen_info.setObjectName("nebentext")
         self.mengen_info.setToolTip("Mengen je Baugruppe aus den Einzelteilen (Gewicht, Außenfläche, Nahtlänge, Teile); "
                                     "Arbeitsgänge mit „Menge aus“ rechnen damit")
         lay.addWidget(self.mengen_info)
@@ -2889,7 +2890,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         self.vorrichtung_info_text = QLabel()
         self.vorrichtung_info_text.setWordWrap(True)
         self.vorrichtung_info_text.setMinimumWidth(10)
-        self.vorrichtung_info_text.setStyleSheet(f"color: {GRAU};")
+        self.vorrichtung_info_text.setObjectName("nebentext")
         zeile.addWidget(self.vorrichtung_info_text, 1)
         box.addLayout(zeile)
         zeile = QHBoxLayout()
@@ -3810,7 +3811,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         al = QHBoxLayout(self.auswahl_leiste)
         al.setContentsMargins(0, 0, 0, 0)
         self.auswahl_text = QLabel()
-        self.auswahl_text.setStyleSheet(f"color: {GRAU};")
+        self.auswahl_text.setObjectName("nebentext")
         self.auswahl_knick = QPushButton("Knickrahmen erstellen …")
         self.auswahl_knick.setToolTip("Die im 3D gewählten Rohre (Strg+Klick), die mit Gehrung aneinanderstoßen, werden "
                                       "ein Knickrahmen")

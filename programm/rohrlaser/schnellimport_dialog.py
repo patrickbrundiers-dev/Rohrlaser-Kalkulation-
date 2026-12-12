@@ -103,7 +103,7 @@ class UebersichtDialog(QDialog):
               "„3D aus STEP nachladen“ (Rechtsklick auf die Position) holt den Körper später."
             + (f" Messung {_z(dauer_s, 1)} s." if dauer_s else ""))
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: gray;")
+        self.hinweis.setObjectName("nebentext")
         lay.addWidget(self.hinweis)
         knoepfe = QHBoxLayout()
         self.voll_knopf = QPushButton("Vollständig importieren (mit 3D) …")

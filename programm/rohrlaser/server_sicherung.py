@@ -714,7 +714,7 @@ def zurueckholen(server, datei, melden=print, mit_ablage=True, mit_zertifikat=Fa
 
 # ------------------------------------------------------------------------------------------------ Anzeige
 def zustand(info, jetzt=None):
-    """(Text, warnen) aus der Serverinfo für Datei → Datenbank und die Warnung an Verwalter."""
+    """(Text, warnen) aus der Serverinfo für Daten und Sicherung → Datenbank und die Warnung an Verwalter."""
     jetzt = jetzt or datetime.datetime.now()
     gut = info.get("sicherung_gut")
     probe_ = info.get("sicherung_probe") or ""

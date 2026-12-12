@@ -1,5 +1,5 @@
 """Seite „Auslastung“ (Plan Maschinenauslastung, Patrick 10.11.2026, Schritte 2 bis 4): Reiter Fertigung → Auslastung und
-Datei → Maschinenauslastung.
+Analyse → Maschinenauslastung.
 
 Oben je Maschine die Wochenbalken (WochenBalken): grauer Rahmen = Kapazität der Woche, gefüllt = Laserzeit der
 Aufträge (grün, ab 80 % gelb, über 100 % rot), schraffiert = verschickte Angebote gewichtet mit der Trefferquote,
@@ -16,10 +16,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QHBoxLayout, QHeaderView, QLabel, QPushButton, QScrollArea, QSizePolicy, QSpinBox,
                                QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
-from . import auslastung, einlastung, stil
+from . import design
+from . import auslastung, einlastung, spaltenbreite, stil
 from .auslastung_grafik import BALKEN, RISIKO_TEXT, Plantafel, WochenBalken, _datum, _h, spalten_daten, stufe  # noqa: F401
 
-FARBEN = {"gruen": "#E3F4E8", "gelb": "#FFF2CC", "rot": "#F8D7DA", "grau": "#F2F2F2"}      # Zellen der Zahlentabelle
+FARBEN = {"gruen": design.GRUEN_FLAECHE, "gelb": "#FFF2CC", "rot": "#F8D7DA", "grau": "#F2F2F2"}      # Zellen der Zahlentabelle
 SICHT_EIN, SICHT_TERMIN = "eingelastet (Überlast rutscht weiter)", "Terminwoche (Liefertermin minus Vorlauf)"
 IST_WOCHEN = 4
 MERKER = {}                    # Laserzeit je Angebot über mehrere Aufrufe (auslastung.berechnen, merker)
@@ -51,7 +52,7 @@ class AuslastungAnsicht(QWidget):
         self.sicht.currentIndexChanged.connect(lambda _i: self.zeigen())
         self.offene = QCheckBox("verschickte Angebote gewichtet mit der Trefferquote")
         self.offene.setToolTip("Verschickte Angebote zählen mit Maschinenzeit × Trefferquote der letzten 12 Monate "
-                               "(Datei → Angebots-Auswertung); Termin aus ihrer Lieferzeit ab heute.")
+                               "(Analyse → Angebots-Auswertung); Termin aus ihrer Lieferzeit ab heute.")
         self.offene.toggled.connect(lambda _a: self.laden())
         self.zoom = QComboBox()
         self.zoom.addItems(("Plantafel: alles", "Plantafel: Woche", "Plantafel: Monat"))
@@ -398,9 +399,7 @@ class AuslastungAnsicht(QWidget):
         kopf.setSectionResizeMode(1, QHeaderView.Stretch)
         # Spalte Kunde nie schmaler als ihr Titel (Layout-Rundgang 11.11.2026: „Kunde“ war bei 1366 px abgeschnitten)
         kopf.setMinimumSectionSize(min(kopf.minimumSectionSize(), 40))
-        if kopf.sectionSize(1) < kopf.fontMetrics().horizontalAdvance("Kunde") + 28:
-            kopf.setSectionResizeMode(1, QHeaderView.Interactive)
-            self.details.setColumnWidth(1, kopf.fontMetrics().horizontalAdvance("Kunde") + 28)
+        spaltenbreite.koepfe_ganz(self.details)     # Kopf fett: „Kunde“ war um 8 px gekürzt (Dialog-Rundgang P8)
         self.details.blockSignals(False)
 
     def _oeffnen(self, index):
@@ -511,7 +510,7 @@ class AuslastungAnsicht(QWidget):
             f.setPointSizeF(13)
             f.setBold(True)
             p.setFont(f)
-            p.setPen(QColor("#1F2937"))          # fest: PDF, immer dunkle Schrift auf Weiß
+            p.setPen(QColor(design.TEXT))          # fest: PDF, immer dunkle Schrift auf Weiß
             heute = self.daten["heute"]
             p.drawText(QRectF(0, 0, breite, 24), Qt.AlignLeft | Qt.AlignVCenter,
                        f"Maschinenauslastung, Stand {heute.strftime('%d.%m.%Y')} – "

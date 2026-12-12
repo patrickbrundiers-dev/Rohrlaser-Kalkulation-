@@ -3,7 +3,7 @@
 Erfasst im Angebot (Ausgaben → „Reklamation erfassen …“, nur beauftragte Angebote): Position, Datum, Menge, Fehlerart
 (Einstellung 'reklamation_fehlerarten'), Ursache, Maßnahme, Kosten und Status. Die Kosten aller Reklamationen eines
 Auftrags gehen als Kostenart „Reklamationen“ (Soll 0) in die Nachkalkulation und damit in Deckungsbeitrag und
-Auswertung über alle Aufträge. Datei → „Reklamationen …“ zeigt alle offenen bzw. alle Reklamationen und die Quote
+Auswertung über alle Aufträge. Analyse → „Reklamationen …“ zeigt alle offenen bzw. alle Reklamationen und die Quote
 (reklamierte Stück ÷ gelieferte Stück der beauftragten Angebote) je Fehlerart, Kunde und Werkstoff.
 Tabelle reklamationen: id, angebot_id, position_id, pos, datum, menge, fehlerart, ursache, massnahme, kosten, status,
 bemerkung, wer, erledigt_am."""

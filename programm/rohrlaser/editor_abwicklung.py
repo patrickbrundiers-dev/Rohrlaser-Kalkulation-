@@ -40,7 +40,7 @@ class AbwicklungFenster(QDialog):
         lay.addWidget(self.bild, 1)
         unten = QHBoxLayout()
         hinweis = QLabel("Esc schließt dieses Fenster, der Editor bleibt offen.")
-        hinweis.setStyleSheet("color: #5F6B7A;")
+        hinweis.setObjectName("nebentext")
         unten.addWidget(hinweis, 1)
         self.gegenprobe = QLabel("")
         self.gegenprobe.setWordWrap(True)
@@ -103,7 +103,7 @@ class AbwicklungFenster(QDialog):
                  f"{rechnen.zahl(g['abwicklung'], 1)} mm ({'+' if g['prozent'] > 0 else ''}"
                  f"{rechnen.zahl(g['prozent'], 1)} %)" for g in abw]
         self.gegenprobe.setText("Gegenprobe Konturlänge (nur Hinweis, Preis unverändert): " + "; ".join(teile))
-        self.gegenprobe.setStyleSheet("color: #7F6000;")
+        self.gegenprobe.setObjectName("warntext")
         self.gegenprobe.show()
 
     def _name(self):

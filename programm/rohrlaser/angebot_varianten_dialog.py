@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QHBoxLayout
                                QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import angebot_varianten as av
-from . import stil
+from . import spaltenbreite, stil
 from .stammdaten import zahl_als_text, zahl_aus_text
 
 GRAU = stil.farbe_fest(stil.TEXT_GRAU)
@@ -56,6 +56,7 @@ class VariantenDialog(QDialog):
                     it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.eingabe.setItem(r, c, it)
         self.eingabe.resizeColumnsToContents()
+        spaltenbreite.koepfe_ganz(self.eingabe)
         lay.addWidget(self.eingabe, 3)
         knoepfe = QHBoxLayout()
         rechnen_k = QPushButton("Vergleichen")
@@ -150,6 +151,7 @@ class VariantenDialog(QDialog):
                         it.setToolTip("Unter der Mindestmarge")
                 self.ergebnis.setItem(r, c, it)
         self.ergebnis.resizeColumnsToContents()
+        spaltenbreite.koepfe_ganz(self.ergebnis)
         return self.zeilen
 
     def speichern(self):

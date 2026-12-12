@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QGridLay
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton, QScrollArea, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import admin_schutz
 
 SCHLOSS = "🔒"
@@ -164,7 +165,7 @@ class AdminSchutzSeite(QScrollArea):
         self.vorschlag.setEnabled(not gesperrt)
 
 
-AMPEL = {"gruen": "#2E7D32", "gelb": "#7A5B00", "rot": "#B42318"}
+AMPEL = {"gruen": "#2E7D32", "gelb": "#7A5B00", "rot": design.ROT}
 
 
 def zeit_text(iso):
@@ -249,7 +250,7 @@ class PlaetzeSeite(QScrollArea):
         self.platz_knopf.clicked.connect(lambda: self.platz_umschalten())
         zeile.addWidget(self.platz_knopf)
         self.leer = QLabel()
-        self.leer.setStyleSheet("color: #5F6B7A;")
+        self.leer.setObjectName("nebentext")
         zeile.addWidget(self.leer, 1)
         lay.addLayout(zeile)
         from .rollen_seite import RollenTeil       # Benutzer und Rollen (Plan Auftragsworkflow, Paket 6)
@@ -307,7 +308,7 @@ class PlaetzeSeite(QScrollArea):
             self.wahl[p["kuerzel"]] = box
             t.setCellWidget(r, 6, box)
         t.resizeColumnsToContents()
-        self.leer.setText("" if self.liste else "Noch kein Arbeitsplatz im gemeinsamen Ordner (Datei → Benutzer und "
+        self.leer.setText("" if self.liste else "Noch kein Arbeitsplatz im gemeinsamen Ordner (Zusammenarbeit → Benutzer und "
                                                 "gemeinsamer Ordner …).")
         v = list(reversed(admin_schutz.verlauf(self.db)))
         self.verlauf.setRowCount(len(v))

@@ -639,10 +639,12 @@ def kapitel_ueberblick(i):
            "Einblendung unten (Fehler in Rot); alle Meldungen stehen unter <i>Meldungen (n)</i> rechts in der "
            "Statusleiste. Wo die Anleitung „die Statuszeile meldet“ schreibt, ist diese Einblendung gemeint.", kurz=True)
     i.text("<b>Knopf ☰ Menü</b> (seit 0.9.536): Oben links steht statt fünf Menüs nebeneinander ein Knopf <i>Menü</i>. "
-           "Darin stehen alle Menüs; das lange Menü Datei ist nach Themen geteilt: <i>Datei</i> (neues Angebot, "
-           "STEP-Viewer, Schnellpreis, Ablage, Beenden), <i>Bearbeiten</i>, <i>Kunden</i>, <i>Daten und Abgleich</i> "
-           "(Benutzer, gemeinsamer Ordner, Sicherung, Datenbank, Archiv, Export und Import), <i>Auswertung und "
-           "Prüfung</i> (Auswertung, Simulator, Prüfangebote, Kostentreiber, Reklamationen …), <i>KI</i>, "
+           "Darin stehen alle Menüs; das lange Menü Datei ist seit 0.9.697 nach Aufgaben geteilt: <i>Datei</i> (neues "
+           "Angebot aus STEP, STEP-Viewer, neue Fassung, Export und Import, Ordner öffnen, Ablage, Beenden), "
+           "<i>Bearbeiten</i>, <i>Kunden</i>, <i>Zusammenarbeit</i> (Benutzer, Anmelden und Wechseln, Abgleich mit den "
+           "Kollegen, gemeinsamer Ordner, Serververwaltung), <i>Daten und Sicherung</i> (Sicherung erstellen und "
+           "wiederherstellen, Datenbank, Archiv), <i>Analyse</i> (Schnellpreis, Angebots-Auswertung, Simulator, "
+           "Prüfangebote, Kostentreiber, Monatsbericht, Reklamationen …), <i>KI</i>, "
            "<i>Ansicht</i> und <i>Hilfe</i>. Alle Tastenkürzel gelten weiter, Alt+D, Alt+B, Alt+K, Alt+A und Alt+H "
            "öffnen die Menüs wie bisher. Schneller geht es mit der Suche rechts oben (Strg+K): sie findet jeden "
            "Menüpunkt. Wer die alte Leiste lieber hat: <i>Ansicht → Klassische Menüleiste</i> (gilt nur an diesem "
@@ -675,7 +677,8 @@ def kapitel_ueberblick(i):
            "oder die Hauptaktion (dunkelblau, z. B. <i>Zurückholen</i>). Es stehen höchstens drei Aktionen sichtbar "
            "da. Seltene und folgenreiche Aktionen (Löschen, Vergessen, Neu aufbauen) stehen unter <b>Weitere "
            "Aktionen</b>, die folgenreichen abgesetzt am Ende. Es fällt keine Aktion weg, Tastenkürzel gelten weiter. Seit 0.9.561 gilt das für alle Dialoge mit "
-           "Inhalt; kurze Rückfragen und Meldungen bleiben, wie sie sind.")
+           "Inhalt; kurze Rückfragen und Meldungen bleiben, wie sie sind. Den Text einer Meldung kann man mit der Maus "
+           "markieren und kopieren (z. B. für eine Rückfrage per Mail).")
     i.text("Seit 0.9.562 gilt dasselbe in den Hauptbereichen <i>Versand</i> und <i>Fertigung</i> und in den "
            "Editoren (Rohr, Blech, Satz in 3D, Satz bearbeiten, Schweißbaugruppe): die Hauptaktion ist blau, "
            "seltene Aktionen wie Umwandeln, Auflösen, DXF oder Verladeliste stehen unter <b>Weitere Aktionen</b>.")
@@ -1088,11 +1091,13 @@ def kapitel_start(i):
            "Ordner Neu.")
     i.text("Vier Karten: <b>Angebote</b> (<b>Neues Angebot</b>, <b>Aus STEP …</b> "
            "([[angebot_aus_step]]), <b>Alle Angebote</b>, die zuletzt bearbeiteten; "
-           "Doppelklick öffnet), <b>Heute</b> (eigene Angebote je Vorgang, Wiedervorlage), <b>Stammdaten</b> (Stand, "
+           "Doppelklick öffnet), <b>Heute zu tun</b> (eigene Angebote je Vorgang, Wiedervorlage), <b>Stammdaten</b> (Stand, "
            "Hinweis auf Beispielwerte, aufklappbar die Anzahl je Tabelle, <b>Einstellungen öffnen</b>) "
-           "und <b>Daten und Sicherung</b>.", kurz=True)
-    i.liste("<b>Heute, Eigene Angebote</b>: Anzahl und Verkaufspreis netto der eigenen Angebote je Vorgang (Entwurf, "
-            "Verschickt, Beauftragt, Abgelehnt), dieselben Summen wie in der Angebotsliste. Ein Klick auf den Vorgang "
+           "und <b>Daten und Sicherung</b> (kurze Statuszeile zur täglichen Sicherung, der Pfad der Datendatei steht im "
+           "Tooltip).", kurz=True)
+    i.liste("<b>Heute zu tun, Eigene Angebote</b>: je Vorgang ein Knopf mit Anzahl und Verkaufspreis netto der "
+            "eigenen Angebote (Entwurf, Verschickt, Beauftragt, Abgelehnt), dieselben Summen wie in der "
+            "Angebotsliste. Ein Klick auf den Knopf "
             "öffnet die Angebotsliste mit diesem Filter ([[angebote]]).",
             "<b>Wiedervorlage</b>: eigene Angebote zum Nachfassen, mit Grund: verschickt und seit einigen Tagen ohne "
             "Antwort, Gültigkeit ([[vorgaben]], <i>Gültigkeit</i>) endet in den nächsten 7 Tagen oder ist vorbei, "
@@ -1101,7 +1106,7 @@ def kapitel_start(i):
             "([[nachfassen]]).",
             "<b>Letzte 90 Tage</b> (nur mit Admin-Lizenz): Zahl und Summe der Angebote, Durchschnittswert, beauftragte "
             "Angebote mit Auftragswert und die Trefferquote (beauftragt geteilt durch beauftragt + abgelehnt).",
-            "<b>Laserzeit Ist gegen Soll</b> (unter <i>Heute</i>, sobald je Maschine mindestens 3 nachkalkulierte "
+            "<b>Laserzeit Ist gegen Soll</b> (unter <i>Heute zu tun</i>, sobald je Maschine mindestens 3 nachkalkulierte "
             "Aufträge mit erfasster Laserzeit da sind): z. B. <i>T11 +8 % (5 Aufträge)</i>. Plus heißt, die Maschine "
             "hat länger gebraucht als geplant; ab 10 % rot (länger) bzw. grün (kürzer). Anpassen lassen sich die "
             "Vorschübe über die Kennwerte der Nachkalkulation ([[nachkalkulation]]).",
@@ -1295,7 +1300,12 @@ def kapitel_angebote(i):
            "Die Auswahl links neben der Suche "
            "zeigt nur Angebote eines Vorgangs, z. B. <i>Offen (Entwurf, Verschickt)</i>, <i>Verschickt und "
            "abgelaufen</i> oder <i>Wiedervorlage fällig</i> zum Nachfassen ([[nachfassen]]), <i>Nachkalkulation offen</i> zeigt beauftragte Angebote ohne Ist-Werte "
-           "([[nachkalkulation]]). Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
+           "([[nachkalkulation]]). Die häufigen Vorgänge stehen als Knöpfe mit Zahl über der Liste (<i>Alle</i>, "
+           "<i>Offen</i>, <i>Entwurf</i>, <i>Verschickt</i>, <i>Wiedervorlage</i>, <i>Beauftragt</i>, "
+           "<i>Abgelehnt</i>); ein Klick filtert wie die Auswahl. Ab 1.500 px Fensterbreite zeigt rechts ein "
+           "<b>Detailbereich</b> das gewählte Angebot: Vorgang, Stand der Kalkulation, Verkaufspreis, Termine, "
+           "Anfrage und Auftrag, dazu <b>Öffnen</b>, <b>Kopieren</b> und <b>Ordner öffnen</b>; der Teiler lässt sich "
+           "verschieben. Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
            "Gelöschte Angebote enthält die tägliche Sicherung weiter.",
            "<b>Löschschutz</b>: Mit der Einstellung <i>Angebot → Löschschutz: optimierte Angebote nicht löschbar</i> "
            "([[vorgaben]]) lässt sich ein Angebot, das einmal optimiert wurde, nicht mehr löschen. <i>immer</i> "
@@ -1371,7 +1381,7 @@ def kapitel_angebote(i):
             "Bei Angeboten von Kollegen, im Nur-Lesen-Betrieb und bei ersetzten Fassungen sind die Einträge gesperrt.")
     i.abschnitt("Absagegrund und Angebots-Auswertung", marke="absage")
     i.text("Wer ein Angebot auf <i>Abgelehnt</i> setzt, trägt den <b>Grund</b> ein (Preis zu hoch, Lieferzeit zu lang, "
-           "Kunde fertigt selbst …), wenn bekannt auch den Preis des Wettbewerbs. <i>Datei → Angebots-Auswertung …</i> "
+           "Kunde fertigt selbst …), wenn bekannt auch den Preis des Wettbewerbs. <i>Analyse → Angebots-Auswertung …</i> "
            "zeigt daraus die Trefferquote je Kunde, Werkstoff-Kategorie und Preisklasse.", kurz=True)
     i.genauer()
     i.liste("Grund, Preis Wettbewerb und Bemerkung stehen mit Datum im Versandverlauf (Mauszeiger auf <i>Preise "
@@ -1414,7 +1424,7 @@ def kapitel_angebote(i):
            "Nachkalkulation). Der Angebots-Check nutzt dieselbe Rechnung für den Hinweis „Ertrag je Laserstunde unter "
            "dem Stundensatz“.", kurz=True)
     i.abschnitt("Schnellpreis für Telefonanfragen", marke="schnellpreis")
-    i.text("<i>Datei → Schnellpreis …</i> (Strg+Alt+P) gibt in wenigen Sekunden einen Richtpreis je Stück, ohne ein "
+    i.text("<i>Analyse → Schnellpreis …</i> (Strg+Alt+P) gibt in wenigen Sekunden einen Richtpreis je Stück, ohne ein "
            "Angebot anzulegen.", kurz=True)
     i.liste("Oben eine Zeile wie in der Schnellzeile, z. B. „QR 40x3 S235 1250 20“ = Profil, Werkstoff, Länge, "
             "Stückzahl; darunter Bohrungen (Anzahl und Ø), weitere Konturen (Anzahl und Schnittlänge zusammen), "
@@ -1432,7 +1442,7 @@ def kapitel_angebote(i):
            hoehe=105 * mm, legende=[(1, "Änderung der Materialpreise je Werkstoff-Kategorie"),
                                     (2, "Stundensatz der Maschine"), (3, "Rechnen"),
                                     (4, "Verkaufspreis vorher, nachher und Differenz je Angebot, unten die Summe")])
-    i.text("<i>Datei → Preis-Simulator …</i> rechnet alle offenen Angebote (Entwurf und Verschickt) einmal wie sie "
+    i.text("<i>Analyse → Preis-Simulator …</i> rechnet alle offenen Angebote (Entwurf und Verschickt) einmal wie sie "
            "sind und einmal mit geänderten Preisen, z. B. Edelstahl +8 % oder Stundensatz der Maschine +10 €/h. "
            "Es wird nichts gespeichert.", kurz=True)
     i.genauer("Eingaben und Ergebnis")
@@ -1459,7 +1469,7 @@ def kapitel_angebote(i):
            "Verkaufspreis, die Kostenarten und die Preise und Zeiten, mit denen das Angebot rechnet. Nach jedem Update "
            "rechnet es alle Prüfangebote einmal mit genau diesen Preisen und Zeiten neu; weicht eines um mindestens "
            "2 % ab, kommt eine Meldung mit <i>Anzeigen</i>.", kurz=True)
-    i.liste("<i>Datei → Prüfangebote …</i> zeigt je Prüfangebot alter und neuer Preis, Abweichung in € und %, seit "
+    i.liste("<i>Analyse → Prüfangebote …</i> zeigt je Prüfangebot alter und neuer Preis, Abweichung in € und %, seit "
             "wann und mit welcher Version die Referenz gilt, und die drei Kostenarten, die sich am meisten bewegt "
             "haben (z. B. „Zusatzarbeiten 20,00 → 40,00 €“).",
             "Am Angebot selbst ändert sich dabei nichts; festgeschriebene Angebote bleiben, wie sie sind.",
@@ -1474,7 +1484,7 @@ def kapitel_angebote(i):
                                     (3, "Ergebnis: Differenz B − A in € und %, wie viele Positionen teurer/günstiger"),
                                     (4, "Vergleich je Position, gelb = Abweichung über der Schwelle, grau = nur in "
                                         "einem Angebot"), (5, "Vergleich als PDF oder CSV speichern")])
-    i.text("<i>Datei → Angebote vergleichen …</i> stellt zwei Angebote Position für Position gegenüber: zwei eigene "
+    i.text("<i>Analyse → Angebote vergleichen …</i> stellt zwei Angebote Position für Position gegenüber: zwei eigene "
            "Angebote oder Fassungen, ein eigenes gegen ein Konkurrenz- oder Lieferantenangebot als CSV. In der "
            "Angebotsliste geht es auch mit zwei markierten Angeboten (Strg+Klick) und der rechten Maustaste → "
            "<i>Vergleichen …</i>. Es wird nichts gespeichert.", kurz=True)
@@ -2158,7 +2168,7 @@ def kapitel_angebote(i):
             "gleichen Namens im Eingang. Denselben Ordner "
             "für zwei Zwecke lehnt das Fenster ab. Seit 0.9.369 merkt sich das Programm zu jedem gewählten Ordner "
             "auch dessen feste Outlook-Kennung: so klappen auch Ordner eines anderen Postfachs, die nur unter "
-            "<i>Freigegebene Ordner</i> stehen (Datei → Ordner eines anderen Benutzers öffnen). Für Verschieben und "
+            "<i>Freigegebene Ordner</i> stehen (Zusammenarbeit → Ordner eines anderen Benutzers öffnen). Für Verschieben und "
             "Kategorien braucht dein Outlook-Konto in diesem Postfach Schreibrechte. Meldet der Abruf „Outlook-Ordner "
             "… nicht gefunden“, den Ordner einmal neu wählen.",
             "<b>Keine Mail geht verloren</b> (seit 0.9.374): Das Programm löscht in Outlook nie etwas, es verschiebt "
@@ -10566,7 +10576,7 @@ def kapitel_zukauf_angebot(i):
            "die Position wie bei STEP aus der Einstellung bzw. dem Prüfdialog; Laserzeiten rechnet das Programm wie "
            "immer selbst.")
     i.abschnitt("Produktionsdaten-Intelligenz (LST und BPF)", marke="lernsystem")
-    i.text("<i>Datei → Produktionsdaten-Intelligenz …</i> (auch aus der Lernzentrale, seit 0.9.471): die Kalkulation "
+    i.text("<i>KI → Produktionsdaten-Intelligenz …</i> (auch aus der Lernzentrale, seit 0.9.471): die Kalkulation "
            "lernt aus den Maschinendaten. Gelesen werden TRUMPF-<b>LST</b> und BLM-<b>BPF</b> aus dem eingestellten "
            "Ordner (<b>LST-Ordner einlesen</b>) oder über <b>Dateien importieren …</b> (mehrere Dateien auf einmal). "
            "Alles läuft im Hintergrund, "
@@ -11807,7 +11817,7 @@ def kapitel_ausgabe(i, seiten, ablage):
             "<b>Lernen aus Annahme und Ablehnung</b>: Neben dem Gewinn steht, wie oft Angebote mit dieser Gewinnhöhe "
             "bei allen Kunden beauftragt wurden (ab 5 entschiedenen Angeboten je Gewinnklasse) und bei welcher "
             "Gewinnhöhe die Quote deutlich höher war. Das ist nur ein Hinweis; das Programm ändert keinen Wert.",
-            "<b>Angebots-Auswertung</b> (Datei → Angebots-Auswertung, Admin): neuer Reiter <i>Je Gewinnhöhe</i>; der "
+            "<b>Angebots-Auswertung</b> (Analyse → Angebots-Auswertung, Admin): neuer Reiter <i>Je Gewinnhöhe</i>; der "
             "Kopf nennt Ø Auftragswert, Ø Gewinn mit Marge, verlorenes Volumen und das <i>Umsatzpotenzial</i> der "
             "offenen Angebote (offener Wert × Trefferquote). Die Kennzahlen der Startseite zeigen dazu verloren, "
             "Ø Gewinn und Umsatzpotenzial.")
@@ -12765,7 +12775,7 @@ def kapitel_automatik(i):
             "allein.",
             "<b>Kennwerte</b> ([[nachkalkulation]]): Gibt es aus der Nachkalkulation genug Aufträge für einen Kennwert-"
             "Vorschlag mit mindestens 5 % Abweichung, meldet die Startseite das unter <i>Automatik</i>.")
-    i.text("<b>Datei → Lernzentrale …</b> zeigt alles Gelernte: Bereich, Kunde, was gelernt ist und wie weit "
+    i.text("<b>KI → Lernzentrale …</b> zeigt alles Gelernte: Bereich, Kunde, was gelernt ist und wie weit "
            "(grau = noch beobachtet, z. B. <i>1 von 3</i>). <b>Vergessen</b> nimmt einen markierten Eintrag zurück, "
            "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag oder eine STEP-Entscheidung, <b>Für alle Kunden "
            "freigeben</b> macht eine STEP-Entscheidung (Teileart, Zukauf-/Fertigungsteil), die bei einem Kunden "
@@ -12828,7 +12838,7 @@ def kapitel_automatik(i):
             "<b>Auftragschance</b>: Chance und Sortierung in der Wiedervorlage.")
     i.text("Ausgeschaltet zeigt das Programm dazu nichts mehr und lernt nichts dazu. Was es schon gelernt hat, bleibt "
            "gespeichert und gilt wieder, sobald Sie den Schalter einschalten. Sind die ersten beiden Schalter aus, "
-           "verschwindet auch Datei → Lernzentrale.")
+           "verschwindet auch KI → Lernzentrale.")
     i.abschnitt("Lokale KI: KI-Zentrale, KI-Assistent und KI-Prüfung", marke="ki")
     i.text("Die KI-Plattform bündelt alles, was das Programm aus Ihren Daten prüft und lernt, in zehn Fach-Agenten "
            "(Kalkulation, Rohrlaser, Material, Schweißen, Einkauf, Angebot, Qualität, Produktion, "
@@ -12840,12 +12850,12 @@ def kapitel_automatik(i):
             "(Fehler, Warnungen, Vorschläge, Kennzahlen) mit Quelle. Doppelklick auf einen Befund springt zur Stelle im "
             "Angebot; <b>Bericht speichern (PDF)</b> legt die Prüfung als PDF ab. Im Assistenten startet der Knopf "
             "<b>Vollständige Angebotsprüfung</b> dieselbe Prüfung.",
-            "<b>KI-Assistent</b> (Datei → KI-Assistent …, <b>Strg+Alt+K</b>): Fragen in normaler Sprache, z. B. "
+            "<b>KI-Assistent</b> (KI → KI-Assistent …, <b>Strg+Alt+K</b>): Fragen in normaler Sprache, z. B. "
             "<i>Warum ist dieses Angebot so teuer?</i>, <i>Welche Kalkulationspositionen fehlen?</i>, <i>Erstelle eine "
             "Mengenstaffel für 10, 25, 50 und 100 Stück</i> oder <i>Wo verlieren wir aktuell am meisten Zeit?</i> "
             "(Beispielfragen in der Liste oben). Mit offenem Angebot bezieht sich die Frage auf dieses Angebot, sonst "
             "auf alle Daten. Unter der Antwort stehen Quellen und Datenstand.",
-            "<b>KI-Zentrale</b> (Datei → KI-Zentrale …): Reiter <i>Übersicht</i> (KI-Status, geladene Modelle, passende Modellgröße, "
+            "<b>KI-Zentrale</b> (KI → KI-Zentrale …): Reiter <i>Übersicht</i> (KI-Status, geladene Modelle, passende Modellgröße, "
             "Geschwindigkeit, CPU/RAM/GPU, analysierte Kalkulationen, offene Empfehlungen, Lernfortschritt, "
             "Datenqualität), <i>Modelle</i>, <i>Empfehlungen</i> (Öffnen, Erledigt, Ablehnen), <i>Lernen</i> "
             "(Lernhistorie mit Version, <b>Zurücknehmen</b>, reife Vorschläge mit <b>Vergleich alt/neu</b> an den "
@@ -12977,7 +12987,7 @@ def kapitel_nachkalkulation(i):
             "Die Spalte <i>Bewertung</i> fasst alle Angebote zusammen: mittlerer Preisrang, Termintreue (Wareneingang "
             "bis Antwortdatum + Lieferzeit) und Reklamationen mit Ursache Material.")
     i.abschnitt("Online-Preise der Lieferanten", marke="onlinepreise")
-    i.bild("onlinepreise", "Datei → Online-Preise …: Preisvergleich für RE 60x40x3 S235JRH (Beispiel-Händler, "
+    i.bild("onlinepreise", "Analyse → Online-Preise …: Preisvergleich für RE 60x40x3 S235JRH (Beispiel-Händler, "
            "Beispielpreise)", hoehe=80 * mm, legende=[
                (1, "<b>Abmessung</b> eintippen (z. B. <i>RE 80x40x3</i>) oder Profilart, Maße, Güte, Länge, "
                    "Oberfläche, Hersteller und Artikelnummer wählen; <b>Menge [m]</b> für den Einstand."),
@@ -13101,12 +13111,12 @@ def kapitel_nachkalkulation(i):
             "zugeordnet, mehrere Zeilen eines Teils gemittelt; das Ergebnis steht in <i>Laufzeit je Teil laut "
             "Maschine</i>. Die Vorschau zeigt vorher, wie viele Teile getroffen werden.")
     i.abschnitt("Reklamationen", marke="reklamation")
-    i.bild("reklamationen", "Datei → Reklamationen: offene Reklamationen mit Kosten und Quote", hoehe=100 * mm,
+    i.bild("reklamationen", "Analyse → Reklamationen: offene Reklamationen mit Kosten und Quote", hoehe=100 * mm,
            legende=[(1, "offene oder alle"), (2, "je Reklamation Position, Fehlerart, Ursache, Maßnahme, Kosten; "
                                                 "Doppelklick bearbeitet")])
     i.text("Reklamiert der Kunde Teile eines Auftrags, erfassen Sie das im beauftragten Angebot unter <i>Ausgaben → "
            "Reklamation erfassen …</i>. Die Kosten erscheinen in der Nachkalkulation als eigene Kostenart "
-           "<b>Reklamationen</b>; <i>Datei → Reklamationen …</i> zeigt alle offenen und die Quote.", kurz=True)
+           "<b>Reklamationen</b>; <i>Analyse → Reklamationen …</i> zeigt alle offenen und die Quote.", kurz=True)
     i.liste("Im Fenster <i>Reklamation</i>: <b>Position</b> (oder <i>ganzer Auftrag</i>, z. B. bei einem "
             "Transportschaden), <b>Datum</b>, <b>Menge reklamiert</b> (bei einer Position Pflicht), <b>Fehlerart</b> "
             "(Einstellung <i>Reklamationen: Fehlerarten</i>), <b>Ursache</b> (intern: Fertigung, intern: "
@@ -13118,7 +13128,7 @@ def kapitel_nachkalkulation(i):
             "Soll 0 und der Summe der Kosten als Ist; sie senkt den Deckungsbeitrag und zählt in der Auswertung "
             "über alle Aufträge. Eine gespeicherte Nachkalkulation wird beim Erfassen gleich aktualisiert. Ohne "
             "Reklamation bleibt die Nachkalkulation wie bisher.",
-            "<i>Datei → Reklamationen …</i>: Reiter <b>Liste</b> mit offenen bzw. allen Reklamationen (offene gelb), "
+            "<i>Analyse → Reklamationen …</i>: Reiter <b>Liste</b> mit offenen bzw. allen Reklamationen (offene gelb), "
             "<b>Bearbeiten …</b> (auch Doppelklick), <b>Erledigt</b> und <b>Angebot öffnen</b>. Oben die offenen und "
             "für die letzten 12 Monate Anzahl, Stück, Kosten und die <b>Quote</b> = reklamierte ÷ gelieferte Stück "
             "der beauftragten Angebote. Reiter <b>Je Fehlerart</b>, <b>Je Kunde</b> und <b>Je Werkstoff</b> zeigen, "
@@ -13207,7 +13217,7 @@ def kapitel_auftraege(i):
             "übernimmt sie; im Auftrag von Hand geänderte Mengen, Termine und Bemerkungen bleiben.",
             "<b>Seite Aufträge</b>: links die Liste mit Auftragsnummer, Status, Fertigstellungsgrad (<i>Fertig</i>), "
             "Kunde, Liefertermin, Auftragswert, Projekt, Positionen, Auftragsdatum, Zuständig und Angeboten. Die "
-            "Reiterzeile oben filtert nach Status und zeigt je Status die Anzahl: <i>Offen</i>, <i>Alle</i>, jeder "
+            "Knopfzeile oben (Statusknöpfe, der gewählte dunkelblau) filtert nach Status und zeigt je Status die Anzahl: <i>Offen</i>, <i>Alle</i>, jeder "
             "Status von <i>Neu eingegangen</i> bis <i>Abgeschlossen</i> und <i>Verzögert</i> (Liefertermin "
             "überschritten, rot). Daneben filtern <i>Termin</i> (überfällig, diese Woche, nächste Woche, dieser "
             "Monat, später, ohne Termin) und <i>Mitarbeiter</i> (Zuständig); die Suche findet Auftrags-, Angebots- "
@@ -13516,7 +13526,7 @@ def kapitel_versand(i):
            "<b>Palettenbegleitschein</b> (A4 quer) und führt den Stand bis <i>Versendet</i>. Das bisherige "
            "Palettenschein-Tool (HTML) wird damit nicht mehr gebraucht.", kurz=True)
     i.liste("<b>Reiter Versand</b>: alle beauftragten Aufträge mit Auftrag (Angebotsnummer), Kunde, Bestellnummer, "
-            "Lieferdatum, Paletten, Stück, Stand, gedruckt und versendet. Der Filter oben zeigt <i>Aktuell</i>, "
+            "Lieferdatum, Paletten, Stück, Stand, gedruckt und versendet. Die Statusknöpfe oben (mit Anzahl) zeigen <i>Aktuell</i>, "
             "<i>Überfällig</i>, <i>Heute fällig</i>, <i>Morgen</i>, <i>Diese Woche</i>, <i>In Bearbeitung</i>, "
             "<i>Verladebereit</i>, <i>Versendet</i>, <i>Alle</i> oder <i>Archiviert</i>, jeweils mit Anzahl. "
             "Überfällige Termine sind rot, heute fällige gelb, verladebereite grün hinterlegt. Fällt ein Lieferdatum "
@@ -13743,7 +13753,7 @@ def kapitel_fertigung(i):
             "selbst dorthin, [[schnittstelle_auslastung]]). Ist der Austausch ausgeschaltet, fragt der Knopf nach "
             "einer CSV-Datei im alten Format (Maschine, restliche Laserzeit, Liefertermin). An den Daten der "
             "Kalkulation ändert sich nichts.",
-            "Die Kachel <b>Auslastung</b> auf der Startseite (Karte <i>Heute</i>) zeigt je Maschine diese und die "
+            "Die Kachel <b>Auslastung</b> auf der Startseite (Karte <i>Heute zu tun</i>) zeigt je Maschine diese und die "
             "nächste Woche in % mit kleinem Verlauf über acht Wochen und die Zahl der Aufträge mit Terminrisiko. "
             "<b>Termin prüfen …</b> im Angebot nennt zusätzlich die freie Laserzeit der Maschine bis zum Termin.")
     i.text("<b>Eigenes Programm Rohrlaser Auslastung</b>: Die Auslastung gibt es zusätzlich als eigenes Programm "
@@ -15057,14 +15067,14 @@ def kapitel_mehrere(i):
     i.hinweis("Seit November 2026 liegen die Daten auf jedem PC in einer eigenen PostgreSQL-Datenbank "
               "([[datenspeicher]]). Der Abgleich über den gemeinsamen Ordner bleibt wie in diesem Kapitel beschrieben "
               "und führt Stammdaten feldweise zusammen.", titel="Datenbank")
-    i.bild("benutzer_dialog", "Datei → Benutzer und gemeinsamer Ordner …", hoehe=80 * mm)
+    i.bild("benutzer_dialog", "Zusammenarbeit → Benutzer und gemeinsamer Ordner …", hoehe=80 * mm)
     i.liste("<b>Kürzel</b> eintragen (z. B. PB): es zeigt, wer ein Angebot bearbeitet.",
             "<b>Gemeinsamer Ordner</b>: bei allen derselbe (Netzlaufwerk, NAS oder OneDrive).",
             "Abgeglichen wird von selbst (jede Minute, nach jeder Eingabe, beim Start und Beenden); <b>Abgleichen</b> "
             "im Reiter Angebote tut es sofort.", nummeriert=True, kurz=True)
     i.abschnitt("Benutzer und Kürzel")
     i.genauer()
-    i.liste("<b>Datei → Benutzer und gemeinsamer Ordner …</b> (beim ersten Start von selbst): Name, Kürzel, E-Mail "
+    i.liste("<b>Zusammenarbeit → Benutzer und gemeinsamer Ordner …</b> (beim ersten Start von selbst): Name, Kürzel, E-Mail "
             "und Telefon eintragen. Dieselben Felder stehen in den Einstellungen in der Gruppe <i>Benutzer</i>.",
             "Das <b>Kürzel</b> (Buchstaben und Ziffern, höchstens 5, z. B. PB) steht in der Spalte "
             "<b>Bearbeiter</b> und im Angebotskopf (Kürzel und Name), im Angebots-PDF rechts oben als "
@@ -15136,7 +15146,7 @@ def kapitel_mehrere(i):
                                         "sich etwas geändert hat, nicht während ein Dialog offen ist. Der Abstand "
                                         "steht in den Einstellungen, Gruppe Benutzer: <i>Automatischer Abgleich alle [min] "
                                         "(0 = aus)</i>"],
-        ["Knopf <b>Abgleichen</b> (Reiter Angebote) oder <i>Datei → Mit den Kollegen abgleichen</i> (Strg+Umschalt+A)",
+        ["Knopf <b>Abgleichen</b> (Reiter Angebote) oder <i>Zusammenarbeit → Mit den Kollegen abgleichen</i> (Strg+Umschalt+A)",
          "holt den Stand der Kollegen und legt den eigenen in den Ordner"],
         ["Beenden", "legt die eigenen Angebote und Stammdaten in den Ordner; ist er nicht erreichbar, fragt das "
                     "Programm, ob trotzdem beendet werden soll"]],
@@ -15225,7 +15235,7 @@ def kapitel_mehrere(i):
             "Doppelklick öffnet das Angebot, <b>Antworten …</b> schickt eine Notiz zurück, <b>Erledigt</b> nimmt "
             "sie aus der Liste.")
     i.abschnitt("Konflikte beim Abgleich", marke="abgleich_konflikte")
-    i.text("Haben zwei dasselbe Feld einer Stammdatenzeile verschieden geändert, zeigt <i>Datei → Abgleich-Konflikte "
+    i.text("Haben zwei dasselbe Feld einer Stammdatenzeile verschieden geändert, zeigt <i>Zusammenarbeit → Abgleich-Konflikte "
            "…</i>, wessen Änderung gilt; die andere lässt sich wiederherstellen.", kurz=True)
     i.genauer()
     i.liste("<b>Feldweise</b> (seit 0.9.344): Ändert der eine beim Kunden die Bemerkung und der andere PLZ/Ort, "
@@ -15234,7 +15244,7 @@ def kapitel_mehrere(i):
             "Programm werden wie bisher zeilenweise abgeglichen.",
             "Es gilt die jüngere Änderung. Die andere Fassung merkt sich das Programm. Die Meldung nach dem Abgleich "
             "hat dann den Knopf <b>Konflikte …</b>, die Statusleiste zeigt <i>· 1 Konflikte</i>.",
-            "<i>Datei → Abgleich-Konflikte …</i> listet sie: welche Zeile (z. B. <i>Kunden: 10042 Muster GmbH</i>), "
+            "<i>Zusammenarbeit → Abgleich-Konflikte …</i> listet sie: welche Zeile (z. B. <i>Kunden: 10042 Muster GmbH</i>), "
             "wessen Änderung gilt und wessen verloren ging; der Tipp zeigt die abweichenden Werte.",
             "<b>Andere Fassung wiederherstellen</b> trägt die verlorene Fassung wieder ein; sie geht beim nächsten "
             "Abgleich an alle. <b>So lassen (gesehen)</b> markiert den Konflikt als erledigt.",
@@ -15260,7 +15270,7 @@ def kapitel_mehrere(i):
               "sehen sie nach höchstens 30 Sekunden.")
 
     i.abschnitt("Kollegen im gemeinsamen Ordner", marke="kollegen_uebersicht")
-    i.text("<i>Datei → Kollegen im gemeinsamen Ordner …</i> zeigt, wer gerade da ist und woran er arbeitet.", kurz=True)
+    i.text("<i>Zusammenarbeit → Kollegen im gemeinsamen Ordner …</i> zeigt, wer gerade da ist und woran er arbeitet.", kurz=True)
     i.genauer()
     i.tabelle(["Spalte", "Bedeutung"], [
         ["Status", "<b>● da</b>: das Programm läuft dort und hat sich in den letzten 2 Minuten gemeldet; sonst "
@@ -15279,7 +15289,7 @@ def kapitel_mehrere(i):
             "letzten Abgleichs, geöffnete Angebote wie bisher bis 20 Minuten danach.")
 
     i.abschnitt("Arbeitsplatz einrichten, Ordner weg, Ordner umziehen", marke="ordner_einrichten")
-    i.text("<i>Datei → Arbeitsplatz einrichten (Assistent) …</i> richtet einen neuen Arbeitsplatz in drei Schritten "
+    i.text("<i>Zusammenarbeit → Arbeitsplatz einrichten (Assistent) …</i> richtet einen neuen Arbeitsplatz in drei Schritten "
            "ein: gemeinsamer Ordner, Benutzer und Kürzel, erster Abgleich.", kurz=True)
     i.genauer()
     i.liste("<b>1. Gemeinsamer Ordner</b>: Ordner wählen; der Assistent prüft, ob er erreichbar ist, und zeigt, wer "
@@ -15294,13 +15304,13 @@ def kapitel_mehrere(i):
             "neue Angebote bekommen vorläufige Nummern (V-PB-1). Ist der Ordner wieder da (spätestens nach 15 "
             "Sekunden geprüft, sofort mit <b>Erneut versuchen</b>), verschwindet die Leiste, das Programm gleicht ab "
             "und meldet die endgültigen Nummern.",
-            "<b>Gemeinsamen Ordner umziehen</b> (nur Admin, [[passwort]]): <i>Datei → Gemeinsamen Ordner umziehen "
+            "<b>Gemeinsamen Ordner umziehen</b> (nur Admin, [[passwort]]): <i>Zusammenarbeit → Gemeinsamen Ordner umziehen "
             "…</i>, neuen leeren Ordner wählen. Das Programm legt zuerst einen Hinweis in den alten Ordner (ab da "
             "schreibt niemand mehr hinein), kopiert alles, prüft Anzahl und Größe der Dateien und stellt diesen "
             "Arbeitsplatz um. Die Kollegen sehen die Leiste <i>„umgezogen nach …“</i> und die Frage <i>Gemeinsamer "
             "Ordner umgezogen</i>: <b>Jetzt umstellen</b>, <b>Anderen Pfad wählen …</b> (anderer Laufwerksbuchstabe) "
             "oder <b>Später</b> (dann über <b>Auf neuen Ordner umstellen …</b> in der Leiste). Der alte Ordner bleibt "
-            "zur Sicherheit liegen und kann gelöscht werden, wenn alle umgestellt sind (Datei → Kollegen im "
+            "zur Sicherheit liegen und kann gelöscht werden, wenn alle umgestellt sind (Zusammenarbeit → Kollegen im "
             "gemeinsamen Ordner zeigt, wer schon im neuen arbeitet).",
             "Schneller: Hat sich nichts geändert, bleibt die eigene Datei im Ordner liegen (spätestens alle 10 Minuten "
             "wird sie neu abgelegt); sonst werden nur geänderte Stammdaten-Zeilen neu geschrieben.")
@@ -15344,7 +15354,7 @@ def kapitel_mehrere(i):
 
     i.abschnitt("Verlauf: wer hat was geändert", marke="aenderungsverlauf")
     i.text("<i>Vorgang → Verlauf (wer hat was geändert) …</i> in der Angebotsliste zeigt je Angebot, wer wann welches "
-           "Feld von welchem auf welchen Wert geändert hat; <i>Datei → Kollegen im gemeinsamen Ordner … → Verlauf "
+           "Feld von welchem auf welchen Wert geändert hat; <i>Zusammenarbeit → Kollegen im gemeinsamen Ordner … → Verlauf "
            "Stammdaten …</i> öffnet das Fenster <i>Verlauf Stammdaten und Einstellungen</i>: dasselbe für "
            "Kunden, Material, Preise und gemeinsame Einstellungen.", kurz=True)
     i.genauer()
@@ -15360,7 +15370,7 @@ def kapitel_mehrere(i):
             "Admin-Schutz nur als Admin ([[passwort]]). Das Zurückholen erscheint selbst wieder im Verlauf.")
 
     i.abschnitt("Mitarbeiter ausgeschieden", marke="mitarbeiter_ausgeschieden")
-    i.text("Der Admin markiert den Kollegen in <i>Datei → Kollegen im gemeinsamen Ordner …</i> und klickt "
+    i.text("Der Admin markiert den Kollegen in <i>Zusammenarbeit → Kollegen im gemeinsamen Ordner …</i> und klickt "
            "<b>Ausgeschieden …</b>: seine Angebote bekommt ein neuer Bearbeiter, sein Ordner kommt ins Archiv.",
            kurz=True)
     i.genauer()
@@ -15383,7 +15393,7 @@ def kapitel_mehrere(i):
            "Statusleiste. Plätze mit einem Programm vor 0.9.212 melden ihre Lizenz nicht und fehlen in der Prüfung.")
 
     i.abschnitt("Gemeinsamen Ordner prüfen", marke="ordner_pruefen")
-    i.text("<i>Datei → Gemeinsamen Ordner prüfen …</i> zeigt in einer Liste, ob der gemeinsame Ordner richtig "
+    i.text("<i>Zusammenarbeit → Gemeinsamen Ordner prüfen …</i> zeigt in einer Liste, ob der gemeinsame Ordner richtig "
            "arbeitet, und in der Spalte <i>Was tun</i>, wie es weitergeht.", kurz=True)
     i.genauer()
     i.tabelle(["Prüfung", "Was das Programm prüft"], [
@@ -15427,7 +15437,7 @@ def kapitel_mehrere(i):
     i.text("Die Daten liegen auf jedem PC in einer eigenen <b>PostgreSQL</b>-Datenbank. Sie wird mit dem Programm "
            "mitgeliefert (Ordner <i>pgsql</i>), läuft nur, solange das Programm offen ist, und ist nur auf diesem PC "
            "erreichbar. Mehrere PCs gleichen wie bisher über den gemeinsamen Ordner ab ([[mehrere_arbeitsplaetze]]). "
-           "<i>Datei → Datenbank (PostgreSQL) …</i> zeigt, wo die Daten liegen.", kurz=True)
+           "<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i> zeigt, wo die Daten liegen.", kurz=True)
     i.genauer()
     i.text("Bis zum Update im November 2026 lagen die Daten in einer SQLite-Datendatei. Beim ersten Start nach dem "
            "Update stellt das Programm sie einmalig und automatisch um; ein kleines Fenster zeigt das an:")
@@ -15534,8 +15544,10 @@ def kapitel_stammdaten(i):
          "Welcher Arbeitsschritt mit welchem Stundensatz und welcher Zeitvorgabe gerechnet wird ([[stundensaetze]])."]],
         [30, 95, 140])
     i.abschnitt("Kunden", marke="kunden")
-    i.bild("kunden_uebersicht", "Reiter Kunden: Unterbereiche links, Kundenübersicht rechts", hoehe=100 * mm)
-    i.liste("Unterbereiche (auch im Menü <i>Kunden</i>)", "Live-Suche über Nummer, Firma, Ort, Ansprechpartner, Telefon, "
+    i.bild("kunden_uebersicht", "Reiter Kunden: Ansicht oben, darunter die Kundenübersicht", hoehe=100 * mm)
+    i.liste("Ansicht: Kundenübersicht, Archivierte Kunden oder Tabellenansicht (alle Felder); Bearbeiten, "
+        "Ansprechpartner, Angebote, Aufträge, Dokumente und Historie sind Reiter im Kundenprofil und stehen im Menü "
+        "<i>Kunden</i>", "Live-Suche über Nummer, Firma, Ort, Ansprechpartner, Telefon, "
         "E-Mail und Gruppe", "Filter Status (und Gruppe daneben)", "Neuen Kunden anlegen", "Tabelle oder Karten",
         "Übersicht: Doppelklick öffnet das Kundenprofil")
     i.text("Der Reiter <i>Kunden</i> und das Menü <b>Kunden</b> sind die Kundenverwaltung: <b>Kundenübersicht</b>, "
@@ -18138,7 +18150,7 @@ def kapitel_pflege(i):
     i.text("<b>Prüfung beim Start</b> (seit 0.9.280): An Tagen, an denen die Sicherung schon geschrieben ist, prüft "
            "das Programm die Datendatei 30 Sekunden nach dem Start kurz im Hintergrund (bis 300 MB; größere prüft die "
            "tägliche Sicherung). Ist sie beschädigt, erscheint eine rote Meldung: dann nichts mehr ändern und über "
-           "<i>Datei → Sicherung wiederherstellen …</i> die letzte gute Sicherung zurückholen.")
+           "<i>Daten und Sicherung → Sicherung wiederherstellen …</i> die letzte gute Sicherung zurückholen.")
     i.text("<b>Probe-Wiederherstellung</b> (seit 0.9.342): Einmal je Woche holt das Programm nach der täglichen "
            "Sicherung die neue Sicherung im Hintergrund probeweise zurück, auf demselben Weg wie <i>Sicherung "
            "wiederherstellen …</i>, aber in einen Probeordner statt über die Daten: öffnen, Anzahl Angebote und "
@@ -18209,7 +18221,7 @@ def kapitel_pflege(i):
            "Hintergrund), der Platz für die Sicherungen und beim Teilen die Datei im gemeinsamen Ordner. Alte "
            "Angebote lassen sich deshalb ins Archiv verschieben, siehe [[archiv]].")
     i.abschnitt("Alte Angebote archivieren", marke="archiv")
-    i.text("<b>Datei → Alte Angebote archivieren …</b> verschiebt eigene Angebote, deren Angebotsdatum mehr als "
+    i.text("<b>Daten und Sicherung → Alte Angebote archivieren …</b> verschiebt eigene Angebote, deren Angebotsdatum mehr als "
            "<b>2 Jahre</b> zurückliegt (genauer: aus Jahren bis einschließlich heute minus 2; einstellbar unter "
            "Einstellungen → Ablage → <i>Archiv</i>), in eine Archivdatei je Jahr (Datenordner, Ordner <i>Archiv</i>, "
            "z. B. <i>Rohrlaser_Archiv_2023.db</i>). Die Datendatei wird kleiner, Start, Sicherung und Abgleich "
@@ -18222,7 +18234,7 @@ def kapitel_pflege(i):
             "und Angebote der Kollegen (die archiviert jeder selbst).",
             "Archivierte Angebote stehen nicht mehr in der Angebotsliste, in den Wiederholteilen, in der "
             "Nachkalkulation und in den Auswertungen. Beim Teilen sehen auch die Kollegen sie nicht mehr.",
-            "<b>Datei → Archiv durchsuchen …</b> sucht in allen Archivdateien nach Nummer, Kunde, Kundennummer, "
+            "<b>Daten und Sicherung → Archiv durchsuchen …</b> sucht in allen Archivdateien nach Nummer, Kunde, Kundennummer, "
             "Bemerkung, Artikelnummer oder Bezeichnung. <b>Zurückholen</b> (oder Doppelklick) legt das Angebot "
             "wieder in die Angebotsliste, mit gleicher Nummer, und öffnet es.",
             "Die Archivdateien werden nach jedem Archivieren und Zurückholen nach <i>Sicherung/Archiv</i> und in "
@@ -18599,7 +18611,7 @@ def kapitel_admin_datenbank(i):
             "Jede Anmeldung und Abmeldung steht im Server-Protokoll <i>Daten\\pg_server.log</i> (Benutzer, "
             "Datenbank, Programm, Dauer).",
             "PCs mit älterem Datenordner stellen beim ersten Start einmal um: neues Programmkonto, alle Tabellen "
-            "wechseln den Eigentümer, die Daten bleiben unverändert. <i>Datei → Datenbank (PostgreSQL) …</i> zeigt "
+            "wechseln den Eigentümer, die Daten bleiben unverändert. <i>Daten und Sicherung → Datenbank (PostgreSQL) …</i> zeigt "
             "das Konto; steht dort „mit Superuser-Rechten“, hat die Umstellung nicht geklappt (Protokoll an den "
             "Support).")
     i.abschnitt("Nichts still überschreiben", marke="admin_db_versionen")
@@ -18614,7 +18626,7 @@ def kapitel_admin_datenbank(i):
             "speichern</i> überschreibt bewusst.",
             "Zeile inzwischen gelöscht: Hinweis, die Eingabe wird nicht gespeichert.")
     i.abschnitt("Verbindung und Statusanzeige", marke="admin_db_status")
-    i.liste("<i>Datei → Datenbank (PostgreSQL) …</i> zeigt den Zustand: Verbindung (seit wann, Abbrüche, neu "
+    i.liste("<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i> zeigt den Zustand: Verbindung (seit wann, Abbrüche, neu "
             "verbunden), PostgreSQL-Version, Größe der Datenbank, Anzahl Verbindungen, wartende Sperren, laufende "
             "Abfragen über 5 Sekunden, die letzten langsamen Abfragen (ab 1 Sekunde), die letzte Sicherung mit "
             "Abbild und Angebotsdokumenten und die letzte Probe-Wiederherstellung.",
@@ -18665,7 +18677,7 @@ def kapitel_admin_datenbank(i):
             "bearbeiten --name \"Anna Becker\"</i> (Recht <i>bearbeiten</i>, <i>lesen</i> für die Werkstatt oder "
             "<i>verwalter</i>). <i>--sperren</i> sperrt einen Zugang, <i>status</i> zeigt Version, Verbindungen und "
             "Benutzer. Firewall: Port 5432 im Firmennetz freigeben.",
-            "<b>Arbeitsplatz verbinden</b>: <i>Datei → Datenbank … → Mit dem Server verbinden …</i>. Seit 0.9.567 "
+            "<b>Arbeitsplatz verbinden</b>: <i>Daten und Sicherung → Datenbank … → Mit dem Server verbinden …</i>. Seit 0.9.567 "
             "<i>Im Netz suchen</i> (findet den Server, wenn dort der Rechner-Dienst läuft) oder Adresse eingeben und "
             "<i>Prüfen</i>; sonst die Zugangsdatei wählen. Den <b>Server-Code</b> vom Administrator eingeben (steht "
             "am Server, im Einrichtungsprotokoll und in der Serververwaltung unter <i>Status</i>): ohne passenden Code "
@@ -18688,7 +18700,7 @@ def kapitel_admin_datenbank(i):
             "um, wenn vorher eine gute Sicherung gemacht wurde (höchstens 15 Minuten alt, sonst macht der Server-Dienst "
             "sie gleich); jedes Update steht im Serverprotokoll. Zurück auf den Stand vor dem Update geht es am "
             "Server mit <i>rollback</i> (IT-Handbuch). Seit 0.9.576 aktualisiert ein Verwalter den Server vom Arbeitsplatz "
-            "aus: <i>Datei → Serververwaltung … → Status → Server aktualisieren …</i>: Update-Datei (.rlupdate) wählen; "
+            "aus: <i>Zusammenarbeit → Serververwaltung … → Status → Server aktualisieren …</i>: Update-Datei (.rlupdate) wählen; "
             "der Server prüft sie selbst noch einmal (Signatur, Komponente, Prüfsumme), sichert vorher, tauscht die "
             "Programmdateien unter einer Sperre (nie zwei Updates gleichzeitig), stellt bei einem Fehler alles "
             "zurück und startet seinen Dienst neu; der Arbeitsplatz wartet auf die neue Version. Der Server lädt "
@@ -18711,7 +18723,7 @@ def kapitel_admin_datenbank(i):
             "live, endgültige Nummern, Benutzer und Rechte, Übergaben und Notizen. Ein Notbetrieb gehört einem "
             "Kürzel; er wird beim nächsten Start wieder geöffnet, nie durch einen neueren Spiegel ersetzt. "
             "Ist der Server wieder da, fragt das Programm nach der Anmeldung <i>Änderungen übertragen?</i> (auch "
-            "über die Statusanzeige unten rechts oder <i>Datei → Datenbank … → Server, Netz und Notbetrieb …</i>). "
+            "über die Statusanzeige unten rechts oder <i>Daten und Sicherung → Datenbank … → Server, Netz und Notbetrieb …</i>). "
             "Übertragen wird je Angebot: neue bekommen die endgültige Nummer vom Server, geänderte ersetzen das "
             "Angebot am Server nur, wenn es dort seit dem Spiegel unverändert ist. Wurde es auch am Server geändert "
             "oder ist es dort gerade geöffnet, entsteht ein <b>Konflikt</b>: nichts wird überschrieben, beide "
@@ -18724,13 +18736,13 @@ def kapitel_admin_datenbank(i):
             "(nichts gelöscht). Dateien (PDF, Akte), die im Notbetrieb entstehen, liegen auf diesem PC und kommen "
             "nicht von selbst in die Ablage am Server. Der frühere Knopf <i>Lokal arbeiten</i> beim Start entfällt: "
             "er öffnete die alten Daten von vor dem Umstellen, und was dort entstand, kam nie zum Server. Bewusst "
-            "zurück zur lokalen Datenbank geht es weiter unter <i>Datei → Datenbank …</i>. Außerdem warnt das "
+            "zurück zur lokalen Datenbank geht es weiter unter <i>Daten und Sicherung → Datenbank …</i>. Außerdem warnt das "
             "Programm, bevor das Laufwerk der Daten voll ist (unter 2 GB Hinweis, unter 1 GB Warnung), und wartet "
             "bei einem Netzriss höchstens rund 30 Sekunden statt Minuten.",
             "<b>Ablage am Server</b> (gemeinsame Dateien): Beim Einrichten entsteht im Server-Ordner der Ordner "
             "<i>Ablage</i>. Ihn im Netz freigeben (Lesen und Schreiben für alle Mitarbeiter) und den Pfad der "
             "Freigabe eintragen: am Server <i>… --server ablage --ordner D:\\RohrlaserServer --pfad "
-            "\\\\SERVERNAME\\Rohrlaser-Ablage</i> oder im Programm als Verwalter unter <i>Datei → Datenbank … → "
+            "\\\\SERVERNAME\\Rohrlaser-Ablage</i> oder im Programm als Verwalter unter <i>Daten und Sicherung → Datenbank … → "
             "Ablage am Server …</i>. Ein Arbeitsplatz, der die Freigabe unter einem anderen Pfad erreicht "
             "(Laufwerksbuchstabe), trägt ihn unter <i>Einstellungen → Mein Arbeitsplatz am Server → Serverbetrieb: Ablage am Server von "
             "diesem Arbeitsplatz aus</i> ein.",
@@ -18765,8 +18777,8 @@ def kapitel_admin_datenbank(i):
             "<i>… --server status</i> zeigt zusätzlich CPU, Arbeitsspeicher, freien Plattenplatz und Laufzeit des "
             "Server-Rechners. Mit <i>… --server dienst</i> läuft die Datenbank als Windows-Dienst, der nach einem "
             "Absturz von selbst neu startet (macht der Einrichtungs-Assistent mit).",
-            "<b>Serververwaltung</b> (seit 0.9.566, nur Verwalter): <i>Datei → Serververwaltung …</i> (oder unter "
-            "<i>Datei → Datenbank (PostgreSQL) …</i>) zeigt alles in einem Fenster, ohne an den Server-Rechner zu "
+            "<b>Serververwaltung</b> (seit 0.9.566, nur Verwalter): <i>Zusammenarbeit → Serververwaltung …</i> (oder unter "
+            "<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i>) zeigt alles in einem Fenster, ohne an den Server-Rechner zu "
             "gehen. <b>Status</b>: CPU, Arbeitsspeicher, Plattenplatz und Laufzeit des Servers, Größe der Datenbank, "
             "wer online ist, letzte Sicherung, Server-Dienst, Ablage und Netz; Warnungen stehen rot oben. "
             "<b>Benutzer</b>: Recht, an welchem Platz online, letzte Anmeldung, Sperre nach Fehlversuchen "
@@ -18787,7 +18799,7 @@ def kapitel_admin_datenbank(i):
             "mit <i>--ersetzen</i>; vorher sichert der Server seinen Stand in <i>D:\\RohrlaserServer\\Sicherung</i>. "
             "Die Datei muss von derselben Programmversion sein wie der Server.",
             "<b>Lokale Daten per Knopf auf den Server</b> (ab 0.9.575, empfohlen): nach dem Verbinden als Verwalter "
-            "<i>Datei → Datenbank … → Lokale Daten auf den Server übertragen …</i>. Alle Angebote dieses PCs (auch "
+            "<i>Daten und Sicherung → Datenbank … → Lokale Daten auf den Server übertragen …</i>. Alle Angebote dieses PCs (auch "
             "200 und mehr) kommen ohne Export und ohne Befehl auf den Server: ist er leer, alles samt Kunden und "
             "Stammdaten, sonst die eigenen Angebote dazu. Der Server sichert vorher seinen Stand, zeigt den "
             "Fortschritt je Angebot und vergleicht danach; eine schon vergebene Nummer wird nie überschrieben, "
@@ -18869,7 +18881,7 @@ def kapitel_admin_datenbank(i):
         ["Dateien", "Angebotsordner (PDF, CSV, STEP), Anfragen und Anfrage-Akten, die Seite <i>Austausch</i> "
          "(Dateien, persönliche Ordner, Versionen, Papierkorb), Updates, Admin- und Oberflächen-Vorgaben sowie "
          "fertige Rechenergebnisse liegen in der Ablage am Server: Was ein Kollege ablegt, ist sofort bei allen da. "
-         "Ohne eingetragene Ablage bleiben die Dateien auf dem jeweiligen Arbeitsplatz. <i>Datei → Datenbank …</i> "
+         "Ohne eingetragene Ablage bleiben die Dateien auf dem jeweiligen Arbeitsplatz. <i>Daten und Sicherung → Datenbank …</i> "
          "zeigt, ob die Ablage erreichbar ist; ist sie es nicht, meldet das Programm das beim Speichern, statt "
          "Dateien woanders abzulegen. Rechte: wer am Server nur <i>lesen</i> darf, sieht die Dateien auf der Seite "
          "<i>Austausch</i> nur an."],
@@ -18895,7 +18907,7 @@ def kapitel_admin_datenbank(i):
         ["Live", "Ändert ein Kollege ein Angebot, aktualisieren sich die Angebotsliste und ein hier nur angesehenes "
          "Angebot innerhalb von Sekunden. In der Liste steht beim Bearbeiter <i>● geöffnet</i> bzw. "
          "<i>● XY bearbeitet</i>."],
-        ["Kollegen", "<i>Datei → Kollegen im gemeinsamen Ordner …</i> öffnet im Serverbetrieb das Fenster <i>Kollegen am "
+        ["Kollegen", "<i>Zusammenarbeit → Kollegen im gemeinsamen Ordner …</i> öffnet im Serverbetrieb das Fenster <i>Kollegen am "
          "Server</i> mit allen Mitarbeitern: wer gerade da ist, an welchem Arbeitsplatz, mit welcher Version und welche Angebote er bearbeitet."],
         ["Benutzer", "Die Benutzer unter <i>Einstellungen → Benutzer und Rollen</i> sind zugleich die Zugänge am "
          "Server (nur ein Administrator ändert sie): Ein neuer Benutzer braucht gleich ein Passwort (mindestens 8 "
@@ -18922,28 +18934,28 @@ def kapitel_admin_datenbank(i):
     i.hinweis("Ausbaustand: Datenbank, Anmeldung, Rechte, Nummern, Einstellungen, die Zusammenarbeit "
               "(Reservierung, Live, Benutzer, Übergaben, Notizen, Zuweisen), und die Dateiablage arbeiten "
               "zentral (gerechnet wird nur am Arbeitsplatz); die bisherigen Daten lassen sich verlustfrei übernehmen, der Server mit 25 Plätzen "
-              "prüfen und täglich mit Rücksicherungsprobe sichern. Datei → Datenbank … zeigt an jedem Arbeitsplatz "
+              "prüfen und täglich mit Rücksicherungsprobe sichern. Daten und Sicherung → Datenbank … zeigt an jedem Arbeitsplatz "
               "die letzte Serversicherung; Verwalter werden gewarnt, wenn sie älter als 36 Stunden ist.")
     i.abschnitt("Mehrere PCs: Abgleich")
     i.liste("Jeder PC speichert immer zuerst bei sich, auch ohne Netz. Abgeglichen wird über den gemeinsamen Ordner "
             "([[mehrere_arbeitsplaetze]]), automatisch alle paar Minuten.",
             "Stammdaten werden <b>feldweise</b> zusammengeführt: verschiedene Felder derselben Zeile kommen beide an. "
             "Nur wenn zwei dasselbe Feld verschieden geändert haben, gilt die jüngere Änderung und es gibt einen "
-            "Eintrag unter <i>Datei → Abgleich-Konflikte …</i> ([[abgleich_konflikte]]).",
+            "Eintrag unter <i>Zusammenarbeit → Abgleich-Konflikte …</i> ([[abgleich_konflikte]]).",
             "Angebote gehören ihrem Bearbeiter; die anderen sehen sie nur und können sie kopieren oder übernehmen.",
             "Angebotsnummern kommen aus einem gemeinsamen Nummernkreis. Für Laptops, die oft ohne Netz arbeiten, die "
             "Einstellung <i>Angebotsnummern im Vorrat</i> setzen (z. B. 3).")
     i.abschnitt("Sicherung und Probe-Wiederherstellung")
     i.liste("Das Programm sichert täglich beim Start und hält mehrere Stände ([[datensicherung]]).",
             "Einmal je Woche liest es die neueste Sicherung probeweise ein und vergleicht die Anzahlen; mit "
-            "PostgreSQL zusätzlich in eine Probe-Datenbank. Das Ergebnis steht in <i>Datei → Sicherung "
+            "PostgreSQL zusätzlich in eine Probe-Datenbank. Das Ergebnis steht in <i>Daten und Sicherung → Sicherung "
             "wiederherstellen …</i>; misslingt die Probe, kommt eine rote Meldung.",
             "Empfehlung: den zweiten Sicherungsordner auf ein anderes Laufwerk oder ein NAS legen.")
     i.abschnitt("Was eine Sicherung enthält", marke="admin_sicherung_inhalt")
     i.liste("<b>Datendatei</b> <i>rohrlaser_&lt;Datum&gt;.db</i>: alle Daten als Datei, auf jedem PC lesbar und "
             "geprüft (Anzahlen, Prüfsumme in der <i>.json</i> daneben).",
             "<b>PostgreSQL-Abbild</b> <i>.pgdump</i> daneben: dieselben Daten im eigenen Format von PostgreSQL, "
-            "gleich nach dem Schreiben geprüft. Ist die Datendatei beschädigt, lässt sich über <i>Datei → Sicherung "
+            "gleich nach dem Schreiben geprüft. Ist die Datendatei beschädigt, lässt sich über <i>Daten und Sicherung → Sicherung "
             "wiederherstellen … → Andere Datei …</i> auch das Abbild wählen.",
             "<b>Angebotsdokumente</b>: Die Ablage (PDFs, Angebotsakte, STEP-Kopien) wird nach "
             "<i>Sicherung\\Dokumente</i> gespiegelt, nur geänderte Dateien werden kopiert. Ältere Stände geänderter "
@@ -18987,8 +18999,8 @@ def kapitel_admin_datenbank(i):
         ["Im PostgreSQL-Ordner liegen schon Daten", "Kommt beim Umstellen, wenn eine alte Datendatei zurückkopiert "
          "wurde. Den Ordner <i>Daten\\pg</i> umbenennen (z. B. pg_alt), dann neu starten."],
         ["Probe-Wiederherstellung misslungen", "Sicherungsordner prüfen (voll, nicht erreichbar?), von Hand "
-         "<i>Datei → Sicherung jetzt</i> und die Probe im Dialog ansehen."],
-        ["Konflikte nach dem Abgleich", "<i>Datei → Abgleich-Konflikte …</i>: je Feld die verlorene Fassung "
+         "<i>Daten und Sicherung → Sicherung jetzt</i> und die Probe im Dialog ansehen."],
+        ["Konflikte nach dem Abgleich", "<i>Zusammenarbeit → Abgleich-Konflikte …</i>: je Feld die verlorene Fassung "
          "wiederherstellen oder so lassen."],
         ["Vorläufige Nummer (V-PB-1)", "Gemeinsamer Ordner war nicht erreichbar; die endgültige Nummer kommt beim "
          "nächsten Abgleich von selbst."],
@@ -19623,7 +19635,7 @@ STECKBRIEFE = {
                         "Im Angebot Reiter <i>Nachkalkulation</i>"),
     "automatik": ("Was das Programm von selbst erledigt: Anfragen vorbereiten, Nachträge und Bestellungen zuordnen, "
                   "Auftrag starten, Angebote fertigstellen – sichtbar und zurücknehmbar.",
-                  "Startseite, <i>Datei → Automatik-Protokoll …</i>, Einstellungen → <i>Automationen</i>"),
+                  "Startseite, <i>Analyse → Automatik-Protokoll …</i>, Einstellungen → <i>Automationen</i>"),
     "einstellungen": ("Funktionen ein/aus, Zuschläge, Briefkopf, Ablage, Vorgaben für neue Angebote, Stundensätze.",
                       "Reiter <i>Einstellungen</i> (Passwort) → Seite nach Thema"),
     "stammdaten": ("Kunden (auch per CSV), Profile, Werkstoffe, Preise, Maschinen, Schneiddaten und weitere Tabellen "
@@ -19640,12 +19652,12 @@ STECKBRIEFE = {
     "mehrere_arbeitsplaetze": ("Kürzel als Bearbeiter, gemeinsamer Nummernkreis 2026-00001; Angebote und Stammdaten "
                                "mit den Kollegen über einen gemeinsamen Ordner teilen, Angebote übergeben, sehen wer "
                                "woran arbeitet.",
-                               "<i>Datei → Benutzer und gemeinsamer Ordner …</i>; Knopf <i>Abgleichen</i> im Reiter "
+                               "<i>Zusammenarbeit → Benutzer und gemeinsamer Ordner …</i>; Knopf <i>Abgleichen</i> im Reiter "
                                "Angebote"),
     "pflege": ("Updates einspielen, Daten sichern, wiederherstellen und umziehen.",
                "<i>Hilfe → Update aus .rlupdate installieren …</i>, <i>Hilfe → Update-Center …</i>"),
     "admin_datenbank": ("Handbuch für den Hauptadmin: Datenspeicher, Abgleich mehrerer PCs, Sicherung, Störungen.",
-                        "<i>Datei → Datenbank (PostgreSQL) …</i>"),
+                        "<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i>"),
     "lizenz": ("Lizenz bekommen und laden, Ablauf, Lesemodus.",
                "<i>Hilfe → Lizenz …</i>; Hinweis unten rechts in der Statusleiste"),
     "step_messung": ("Für Fachleute: wie die STEP-Messung Rohr, Schnitte und Konturen erkennt.",

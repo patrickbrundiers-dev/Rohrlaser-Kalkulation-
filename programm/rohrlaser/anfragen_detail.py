@@ -156,8 +156,8 @@ def karte(titel, inhalt, voll=False):
 def karten_html(karten):
     """Karten als Tabelle (QTextBrowser kann kein Grid): halbe Karten paarweise nebeneinander, volle über die ganze
     Breite. Rahmen und Titelfarbe passend zum Theme."""
-    rand = stil.farbe("#D5DBE3").name()
-    grau = stil.farbe("#5F6B7A").name()
+    rand = stil.farbe(design.RAHMEN).name()
+    grau = stil.farbe(design.TEXT_GRAU).name()
     zeilen, halb = [], []
 
     def zelle(k, spalten=1):
@@ -193,7 +193,7 @@ def mails_html(akte, lesen):
     """Reiter E-Mails: jede Mail der Anfrage mit Von, Datum, Betreff und Text (neueste zuerst). lesen(pfad) -> Mail
     oder None. Ergebnis (HTML, Anzahl)."""
     e = html.escape
-    grau = stil.farbe("#5F6B7A").name()
+    grau = stil.farbe(design.TEXT_GRAU).name()
     teile = []
     mails = [d for d in akte.dateien() if d["art"] == "mail" and not d.get("gesperrt")]
     gelesen = []
