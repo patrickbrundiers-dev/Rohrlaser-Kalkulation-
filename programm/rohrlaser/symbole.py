@@ -1,14 +1,18 @@
-"""Symbole für Hauptaktionen (Layout-Plan L19): schlichte Linien-Symbole (SVG, 24 × 24, eine Strichstärke), der Text
-bleibt am Knopf. Die Farbe folgt dem Theme (stil.umsetzen); auf Hauptknöpfen (objectName "primaer") weiß.
+"""Symbole für alle Aktionen (Layout-Plan L19, Icon-Design 11.12.2026): schlichte Linien-Symbole (SVG, 24 × 24, eine
+Strichstärke), der Text bleibt am Knopf. Die Farbe folgt dem Theme (stil.umsetzen); auf Hauptknöpfen (objectName
+"primaer") weiß. Motive und Menüzuordnung: symbol_katalog.py.
 
-versehen(widget) gibt allen Knöpfen und Menüpunkten darin, deren Text in KNOPF_SYMBOL steht, ihr Symbol; so
-braucht keine Seite eigene Aufrufe. Ohne QtSvg (z. B. beschnittene Installation) bleiben die Knöpfe ohne Symbol.
+versehen(widget) gibt allen Knöpfen und Menüpunkten darin ihr Symbol: zuerst die Eigenschaft "symbol" (Aktions-ID-
+Zuordnung, z. B. aus aktionen.py), sonst der Text (KNOPF_SYMBOL für Knöpfe, symbol_katalog.MENUE_SYMBOL für Menüs).
+einrichten(app) versieht jedes Menü beim Öffnen (auch Kontext- und dynamische Menüs) und frischt nach einem
+Themewechsel die Farbe auf. Umschalter mit Häkchen bekommen kein Symbol (das Häkchen bleibt sichtbar). Ohne QtSvg (z. B.
+beschnittene Installation) bleiben die Knöpfe ohne Symbol.
 """
-from PySide6.QtCore import QByteArray, QRectF, QSize, Qt
+from PySide6.QtCore import QByteArray, QEvent, QObject, QRectF, QSize, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QMenu
 
-from . import stil
+from . import stil, symbol_katalog
 
 GROESSE = 16
 WEISS = "#FFFFFF"
@@ -74,19 +78,34 @@ PFADE = {
     "ausschnitt": "<rect x='5' y='7' width='14' height='10' rx='1'/><path d='M9 12h6'/>",
     "vorher": "<path d='M12 4a8 8 0 1 0 8 8'/><path d='M12 8v4l3 2'/><path d='M17 3l3 3-3 3'/>",
 }
+# Icon-Design 11.12.2026: eigene Motive je Funktion (ersetzt u. a. produktion, versand, fracht; Motive im Katalog)
+PFADE.update({name: pfad for name, (_motiv, pfad) in symbol_katalog.NEU.items()})
 
-# Knopf- bzw. Menütext → Symbol (Text ohne „&“). Nur Hauptaktionen: Zusatzarbeiten, Zukaufteile und Material
-# bleiben ohne, sonst passt die Knopfleiste des Angebots nicht mehr in 1366 px (test_ansicht)
+# Knopftext → Symbol (Text ohne „&“). Nur Hauptaktionen: Zusatzarbeiten, Zukaufteile und Material bleiben ohne,
+# sonst passt die Knopfleiste des Angebots nicht mehr in 1366 px (test_ansicht). Menüs: symbol_katalog.MENUE_SYMBOL
 KNOPF_SYMBOL = {
-    "Neues Angebot": "neu", "Neue Position": "neu", "Öffnen": "oeffnen", "Kopieren": "kopieren", "Löschen": "loeschen",
-    "Ablage öffnen": "ordner", "Ordner öffnen": "ordner", "Abgleichen": "abgleich", "STEP importieren …": "step", "Optimieren": "optimieren",
-    "3D-Ansicht …": "ansicht3d",
-    "Angebot (PDF)": "pdf", "Ausgaben": "ausgaben", "Werkstattpapiere (PDF)": "pdf", "Kalkulation (PDF)": "pdf",
-    "Auftragsbestätigung (PDF)": "pdf", "Etiketten mit QR-Code (PDF) …": "pdf",
-    "Materialanfrage (E-Mail)": "mail", "Alle Angebote": "liste", "Datensicherung erstellen": "sichern",
+    "Neues Angebot": "angebot_neu", "Neue Position": "position_neu", "Öffnen": "oeffnen", "Kopieren": "kopieren",
+    "Löschen": "loeschen", "Ablage öffnen": "ablage", "Ordner öffnen": "ordner", "Abgleichen": "abgleich",
+    "STEP importieren …": "step_import", "Optimieren": "optimieren", "3D-Ansicht …": "ansicht3d",
+    "Angebot (PDF)": "angebot_pdf", "Ausgaben": "ausgaben", "Werkstattpapiere (PDF)": "werkstatt_pdf",
+    "Kalkulation (PDF)": "kalkulation_pdf", "Auftragsbestätigung (PDF)": "auftragsbestaetigung",
+    "Etiketten mit QR-Code (PDF) …": "etikett", "Materialanfrage (E-Mail)": "materialanfrage",
+    "Alle Angebote": "angebote", "Datensicherung erstellen": "datensicherung",
     "Sicherung wiederherstellen …": "wiederherstellen", "Datenordner öffnen": "ordner",
-    "Einstellungen öffnen": "einstellungen", "Staffelpreise rechnen": "staffel", "Neue Stufe …": "neu",
+    "Einstellungen öffnen": "einstellungen", "Staffelpreise rechnen": "staffel", "Neue Stufe …": "staffel_neu",
     "Suchen und ausführen …": "suche",
+    # Seiten ohne Breitenproblem (Icon-Design 11.12.2026, Paket E)
+    "Beginnen": "beginnen", "Unterbrechen": "unterbrechen", "Fortsetzen": "beginnen", "Teilmenge …": "teilmenge",
+    "Abschließen …": "abschliessen", "Problem melden …": "problem", "Problem gelöst": "abschliessen",
+    "Ausschuss / Nacharbeit …": "ausschuss", "Verladebereit": "palette", "Versendet": "versand",
+    "Neuer Kunde …": "kunde_neu", "Neuer Rahmenauftrag …": "rahmenauftrag", "Neue Abmessung …": "materialstamm",
+    "Hochladen …": "hochladen", "Neuer Ordner": "ordner", "Material suchen": "suche",
+    "Materialpreise aktualisieren …": "preis_aktualisieren", "Neue Kalkulation (Schnellpreis) …": "schnellpreis",
+    "Meine Werkzeugleiste konfigurieren …": "werkzeugleiste", "Dashboard anpassen …": "dashboard",
+    "Aus STEP …": "angebot_aus_step", "Neues Angebot aus STEP …": "angebot_aus_step",
+    "Dokumentenablage öffnen …": "ablage", "Packvorschlag": "nesting", "Scannen …": "scannen",
+    "Auslastung …": "auslastung", "Palettenschein …": "palette", "Palettenscheine drucken": "palette",
+    "Lieferdatum …": "kalender", "Archivieren": "archiv", "Angebot öffnen": "oeffnen",
 }
 
 _cache = {}
@@ -120,15 +139,111 @@ def symbol(name, farbe=None):
     return _cache[schl]
 
 
-def versehen(widget):
-    """Allen Knöpfen und Menüpunkten unter widget mit bekanntem Text ihr Symbol geben (bestehende bleiben)."""
+def menue_symbol(text):
+    """Symbol-ID eines Menüpunkts nach seinem Text ('' = keins oder bewusste Ausnahme)."""
+    return symbol_katalog.MENUE_SYMBOL.get(symbol_katalog.schluessel(text), "")
+
+
+def _setzen(ziel, name, weiss=False):
+    farbe = WEISS if weiss else stil.umsetzen(stil.TEXT)
+    ziel.setIcon(symbol(name, farbe))
+    ziel.setProperty("_sym", f"{name}|{farbe}")
+
+
+def _auffrischen(ziel, weiss=False):
+    """Von uns gesetztes Symbol nach einem Themewechsel in der neuen Farbe zeichnen."""
+    alt = ziel.property("_sym")
+    if not alt:
+        return
+    name, farbe = str(alt).split("|", 1)
+    neu = WEISS if weiss else stil.umsetzen(stil.TEXT)
+    if farbe != neu and name in PFADE:
+        _setzen(ziel, name, weiss)
+
+
+def aktion_versehen(a):
+    """Symbol an eine QAction: Eigenschaft "symbol" (Aktions-ID-Zuordnung) vor dem Text; Umschalter (Häkchen) und
+    Trenner ohne Symbol; vorhandene fremde Symbole bleiben."""
+    if a.isSeparator() or a.isCheckable():
+        return
+    if a.property("_sym"):
+        _auffrischen(a)
+        return
+    if not a.icon().isNull():
+        return
+    name = a.property("symbol") or menue_symbol(a.text())
+    if name and name in PFADE:
+        _setzen(a, name)
+
+
+def menue_versehen(m):
+    for a in m.actions():
+        aktion_versehen(a)
+
+
+def _ohne_symbole(b, bis):
+    """True, wenn b in einer Leiste mit fester Breitenvorgabe sitzt (Property „symbole_aus“, z. B. Aktionsleiste der
+    Anfrageverwaltung: passt bei 125 % auf 1.366 px); dort setzt versehen() keine zusätzlichen Symbole."""
+    w = b
+    while w is not None and w is not bis:
+        if w.property("symbole_aus"):
+            return True
+        w = w.parentWidget()
+    return False
+
+
+def versehen(widget, alle_knoepfe=False, nur_auffrischen=False):
+    """Allen Knöpfen und Menüpunkten unter widget ihr Symbol geben (bestehende bleiben, eigene folgen dem Theme).
+    Knöpfe bekommen ihr Symbol aus KNOPF_SYMBOL; alle_knoepfe=True (Seiten ohne knappe Knopfleiste) auch nach dem
+    Menütext. Umschaltknöpfe (Filter, Ansichten) bleiben ohne. nur_auffrischen: nur die Farbe gesetzter Symbole."""
     for b in widget.findChildren(QAbstractButton):
-        name = KNOPF_SYMBOL.get(b.text().replace("&", ""))
-        if name and b.icon().isNull():
-            b.setIcon(symbol(name, WEISS if b.objectName() == "primaer" else None))
+        weiss = b.objectName() == "primaer"
+        if b.property("_sym"):
+            _auffrischen(b, weiss)
+            continue
+        if nur_auffrischen or not b.icon().isNull() or _ohne_symbole(b, widget):
+            continue
+        name = b.property("symbol") or KNOPF_SYMBOL.get(b.text().replace("&", ""))
+        zeichen = symbol_katalog.ZEICHEN_KNOPF.get(b.text().strip()) if alle_knoepfe and b.toolTip() else None
+        if zeichen:
+            _setzen(b, zeichen, weiss)
+            b.setText("")
+            continue
+        if not name:
+            schl = symbol_katalog.schluessel(b.text())
+            name = KNOPF_SYMBOL.get(schl) or KNOPF_SYMBOL.get(schl + " …")
+            if not name and alle_knoepfe and schl and not b.isCheckable():
+                name = symbol_katalog.MENUE_SYMBOL.get(schl, "")
+        if name and name in PFADE:
+            _setzen(b, name, weiss)
             b.setIconSize(QSize(GROESSE, GROESSE))
     for m in widget.findChildren(QMenu):
-        for a in m.actions():
-            name = KNOPF_SYMBOL.get(a.text().replace("&", ""))
-            if name and a.icon().isNull():
-                a.setIcon(symbol(name))
+        if nur_auffrischen:
+            for a in m.actions():
+                _auffrischen(a)
+        else:
+            menue_versehen(m)
+
+
+class _MenueWache(QObject):
+    """Versieht jedes Menü kurz vor dem Zeigen (Kontextmenüs, dynamisch gefüllte Menüs, Knopfmenüs)."""
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Show and isinstance(obj, QMenu):
+            try:
+                menue_versehen(obj)
+            except RuntimeError:            # Menü schon gelöscht
+                pass
+        return False
+
+
+_wache = None
+
+
+def einrichten(app):
+    """Menü-Wache einmal an der Anwendung anmelden (Hauptfenster); weitere Aufrufe tun nichts."""
+    global _wache
+    if _wache is None and app is not None:
+        _wache = _MenueWache(app)
+        app.installEventFilter(_wache)
+    return _wache
