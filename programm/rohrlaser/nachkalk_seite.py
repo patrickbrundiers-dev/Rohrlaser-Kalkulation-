@@ -263,10 +263,10 @@ class NachkalkulationSeite(QWidget):
                                         | QAbstractItemView.AnyKeyPressed | QAbstractItemView.SelectedClicked)
         self.bg_tabelle.itemChanged.connect(self._bg_geaendert)
         AutoGroesse(self.bg_tabelle)
-        self.bg_details = QCheckBox("Details zeigen (" + ", ".join(
-            [x[1] for x in nk.BG_TEILE] + [x[1] for x in nk.BG_GRUPPEN]) + ")")
-        self.bg_details.setToolTip("Unterteilung der Arbeitsgänge und Prozessgruppen je Baugruppe (freiwillig, zählt "
-                                   "nicht extra zu den Kosten)")
+        self.bg_details = QCheckBox("Details zeigen")
+        self.bg_details.setToolTip("Unterteilung der Arbeitsgänge und Prozessgruppen je Baugruppe: " + ", ".join(
+            [x[1] for x in nk.BG_TEILE] + [x[1] for x in nk.BG_GRUPPEN]) + " (freiwillig, zählt nicht extra zu "
+                                   "den Kosten)")
         self.bg_details.toggled.connect(self._bg_spalten)
         bl.addWidget(self.bg_details)
         bl.addWidget(self.bg_tabelle, 1)
