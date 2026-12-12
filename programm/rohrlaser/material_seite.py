@@ -158,7 +158,7 @@ class MaterialBereich(QWidget):
 
         # ---- Kopfzeile
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen: 40x40x2, 60x40x3 Edelstahl, Rundrohr 42,4x2, S235, 1.4301 …")
+        self.suche.setPlaceholderText("Suchen: 40x40x2, Edelstahl, Rundrohr 42,4x2, 1.4301 …")
         self.suche.setClearButtonEnabled(True)
         self.suche.setToolTip("Live-Suche über Abmessung, Werkstoff, Werkstoff-Nr., Gleichnamen (V2A, AISI 304), "
                               "Materialgruppe und Lieferant; „42x2“ findet auch 42,4 × 2")
