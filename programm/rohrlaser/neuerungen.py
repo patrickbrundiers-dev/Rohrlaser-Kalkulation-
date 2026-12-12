@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.718", "<b>Kalkulations-PDF kürzer bei vielen Positionen</b>: die <i>Bearbeitungen je Teil</i> stehen bei "
+                "langen Listen auf Seiten mit zwei Spalten, das Stangenbild ab seiner zweiten Seite mit zwei Stangen "
+                "nebeneinander (kleinere Beschriftung, Position und Länge bleiben lesbar). 200 Positionen: 83 statt "
+                "121 Seiten, 50 Positionen: 27 statt 35; Inhalt und Rechnung unverändert, keine zusätzliche "
+                "Berechnung [[ausgabe]].",
+     "Kalkulations-PDF: lange Listen zweispaltig, ein Drittel weniger Seiten"],
     ["0.9.717", "<b>Menü nach Aufgaben und ruhigere Startseite</b> (UI-Masterplan, Paket P3): Im Knopf <i>☰ Menü</i> ist "
                 "das lange Menü Datei jetzt nach Aufgaben geteilt: <i>Datei</i> (neues Angebot, STEP-Viewer, neue "
                 "Fassung, Export/Import, Ordner, Beenden), <i>Zusammenarbeit</i> (Benutzer, Abgleich, gemeinsamer "

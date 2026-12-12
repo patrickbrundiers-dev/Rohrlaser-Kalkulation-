@@ -164,4 +164,34 @@ for z in k["zeilen"]:
         assert z["bezeichnung"] in text, z["bezeichnung"]
 assert akte_pdf.kunde_pruefen(pk) == [], akte_pdf.kunde_pruefen(pk)
 ok("Akte-Kunde: Versand wie Angebot, AGB einmal, Bezeichnung, Technik nur sichtbare Positionen, Fuß vollständig")
+# ------------------------------------------------------------------ H7: lange Listen im Kalkulations-PDF zweispaltig
+from reportlab.lib.units import mm  # noqa: E402
+
+bearb = [(10 * (i + 1), [dict(text=f"Kontur {k}", art="Kontur", klasse="groß", laenge=100.0 + k, einstiche=1, s=1.0,
+                             eur=0.04) for k in range(4)]) for i in range(40)]
+
+
+def _bearb_pdf(name, zwei):
+    ziel = tmp / name
+    doc, leinwand = pdf._dokument(ziel, "Probe", "Probe", quer=True, zweispaltig=zwei)
+    doc.build(pdf._bearbeitungen_abschnitt(bearb, 273 * mm, zweispaltig=zwei), canvasmaker=leinwand)
+    return kundenschutz.pdf_text(ziel)
+
+
+eins, zwei = _bearb_pdf("bearb1.pdf", False), _bearb_pdf("bearb2.pdf", True)
+assert len(zwei) < len(eins), (len(eins), len(zwei))
+alles = " ".join(zwei)
+assert all(f"Summe Pos. {p}" in alles for p, _ in bearb), "jede Position im zweispaltigen Satz"
+kurz = pdf._bearbeitungen_abschnitt(bearb[:3], 273 * mm, zweispaltig=True)
+assert not any(type(x).__name__ == "NextPageTemplate" for x in kurz), "kurze Liste bleibt einspaltig"
+wp = ausgabe.werkstatt(s.kopf, s.positionen, s.ergebnis, s.k, s.tabellen)
+muster = wp["muster"] * 8
+teile = pdf._stangenbild(s.kopf, s.einst, muster, zweispaltig=True)
+assert sum(type(x).__name__ == "NextPageTemplate" for x in teile) == 2
+ziel = tmp / "stangen.pdf"
+doc, leinwand = pdf._dokument(ziel, "Probe", "Probe", quer=True, zweispaltig=True)
+doc.build(teile, canvasmaker=leinwand)
+assert len(kundenschutz.pdf_text(ziel)) >= 2
+ok(f"H7: Bearbeitungen {len(eins)} -> {len(zwei)} Seiten zweispaltig, alle Positionen; Stangenbild ab Seite 2 "
+   "zweispaltig, kurze Listen einspaltig")
 print("OK: PDF-Prüfung 11.12.2026")

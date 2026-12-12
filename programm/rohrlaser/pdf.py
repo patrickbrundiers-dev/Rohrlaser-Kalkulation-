@@ -269,10 +269,10 @@ INTERN_TEXT = colors.HexColor(design.GELB_TEXT)
 
 
 def _dokument(pfad, titel, fuss, quer=False, auch_quer=False, spalten=(), folge="", autor=None, betreff="",
-              band=""):
+              band="", zweispaltig=False):
     """folge: Kopfzeile der Folgeseiten eines Geschäftsbriefs ('Angebot 2026-00001 · Fortsetzung', PDF-Prüfung
     11.12.2026 H2), die Folgeseiten beginnen dafür etwas tiefer. autor/betreff: Metadaten des PDFs (M4); ohne autor
-    der Programmname."""
+    der Programmname. zweispaltig: zusätzliche Vorlage 'zwei' mit zwei Spalten (lange schmale Listen, H7)."""
     hoch = landscape(A4) if quer else A4
     unten = 22 * mm if spalten else 15 * mm
     doc = BaseDocTemplate(str(pfad), pagesize=hoch, title=titel, author=autor or NAME, subject=betreff or "",
@@ -286,6 +286,11 @@ def _dokument(pfad, titel, fuss, quer=False, auch_quer=False, spalten=(), folge=
         vorlagen.append(PageTemplate(id="folge", pagesize=hoch, autoNextPageTemplate="folge",
                                      frames=[Frame(12 * mm, unten, hoch[0] - 24 * mm, hoch[1] - oben - unten, id="f3",
                                                    **OHNE_RAND)]))
+    if zweispaltig:
+        b2 = (hoch[0] - 24 * mm - ZWEI_LUECKE) / 2
+        vorlagen.append(PageTemplate(id="zwei", pagesize=hoch, autoNextPageTemplate="zwei", frames=[
+            Frame(12 * mm + i * (b2 + ZWEI_LUECKE), unten, b2, hoch[1] - oben - unten, id=f"z{i}", **OHNE_RAND)
+            for i in (0, 1)]))
     if auch_quer:
         q = landscape(A4)
         vorlagen.append(PageTemplate(id="quer", pagesize=q,
@@ -298,6 +303,9 @@ def _dokument(pfad, titel, fuss, quer=False, auch_quer=False, spalten=(), folge=
     return doc, leinwand
 
 
+ZWEI_LUECKE = 8 * mm     # Abstand der Spalten der Vorlage 'zwei'
+ZWEI_STANGEN_AB = 6      # Stangenbild im Kalkulations-PDF ab so vielen Stangenmustern ab Seite 2 zweispaltig
+ZWEI_AB = 60             # Bearbeitungen im Kalkulations-PDF ab so vielen Zeilen (gut eine Seite) zweispaltig
 FOLGE_OBEN = 20 * mm     # oberer Rand der Folgeseiten eines Briefs mit Folgekopf (Platz für die Kopfzeile)
 
 
@@ -825,27 +833,34 @@ class StangenBalken(Flowable):
         c, m, s = self.canv, self.m, self.m["stange"]
         lang = s["stange"] or 1
         f = self.breite / lang
-        y, h = 5 * mm, 11 * mm
-        c.setFont(FETT, 9)
+        y, h = (4 * mm, 10 * mm) if self.breite < 200 * mm else (5 * mm, 11 * mm)
+        # schmal (zweispaltige Seiten im Kalkulations-PDF, H7): Stangendaten in einer zweiten Zeile unter dem Titel
+        schmal = self.breite < 200 * mm
+        c.setFont(FETT, 8 if schmal else 9)
         c.setFillColor(BLAU)
         titel = ausgabe.muster_titel(m)
         c.drawString(0, 21.5 * mm, titel)
-        c.setFont(SCHRIFT, 8.5)
-        c.setFillColor(colors.black)
         gespart = m.get("gespart") or 0
         zeile = (f"{s['profil']}  ·  {rechnen.material_text(s['werkstoff'], s.get('oberflaeche'))}  ·  "
                      f"{_z(lang, 0)} mm  ·  {len(m['teile'])} Teile  ·  Rest {_z(m['rest'], 1)} mm  ·  "
                      f"Ausnutzung {_z(100 * m['ausnutzung'], 1)} %"
                      + (f"  ·  Gehrungen ineinander {_z(gespart, 1)} mm gespart" if gespart > 0 else ""))
-        x = c.stringWidth(titel, FETT, 9) + 4 * mm
-        c.drawString(x, 21.5 * mm, zeile)
         lage, q, zeichen = rechnen.stange_zeichen(s)
+        if schmal:
+            x, yz = 0, 18 * mm
+            platz = self.breite - (8 * mm + c.stringWidth(zeichen, SCHRIFT, 7) if zeichen else 0)
+            gr = max(5.5, min(7.5, 7.5 * platz / max(c.stringWidth(zeile, SCHRIFT, 7.5), 1)))
+        else:
+            x, yz, gr = c.stringWidth(titel, FETT, 9) + 4 * mm, 21.5 * mm, 8.5
+        c.setFont(SCHRIFT, gr)
+        c.setFillColor(colors.black)
+        c.drawString(x, yz, zeile)
         if zeichen:                         # Naht und Drehung einmal je Stange
-            x += c.stringWidth(zeile, SCHRIFT, 8.5) + 4 * mm
-            self._symbol(q, lage, x, 21 * mm)
-            c.setFont(SCHRIFT, 8.5)
+            x += c.stringWidth(zeile, SCHRIFT, gr) + 4 * mm
+            self._symbol(q, lage, x, yz - 0.5 * mm)
+            c.setFont(SCHRIFT, gr)
             c.setFillColor(colors.black)
-            c.drawString(x + 4.2 * mm, 21.5 * mm, zeichen)
+            c.drawString(x + 4.2 * mm, yz, zeichen)
 
         def rechteck(von, bis, farbe, rand=0.3):
             c.setFillColor(farbe)
@@ -902,11 +917,16 @@ class StangenBalken(Flowable):
             breite = (t["bis"] - t["von"]) * f
             c.setFillColor(colors.black)
             pos = "" if t["pos"] is None else _z(t["pos"], 0)
-            if breite > 16 * mm:
-                c.setFont(SCHRIFT, 7)
+            gross = 6 if schmal else 7          # schmal: kleinere Schrift, damit Pos. und Länge weiter passen
+            if breite > (11 if schmal else 16) * mm:
+                c.setFont(SCHRIFT, gross)
                 c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 + 0.5, f"Pos {pos}")
-                c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - 7, f"{_z(t['laenge'], 1)}")
-            elif breite > 5 * mm:
+                c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - gross, f"{_z(t['laenge'], 1)}")
+            elif schmal and breite > 7 * mm:   # schmal: Nummer und Länge ohne „Pos“
+                c.setFont(SCHRIFT, 5.5)
+                c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 + 0.5, pos)
+                c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - 5.5, f"{_z(t['laenge'], 1)}")
+            elif breite > (4 if schmal else 5) * mm and c.stringWidth(pos, SCHRIFT, 6.5) < breite - 0.6 * mm:
                 c.setFont(SCHRIFT, 6.5)
                 c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - 2, pos)
             vorher = t
@@ -1007,7 +1027,7 @@ class StangenAbwicklung(Flowable):
             c.drawString(self.LINKS, 1 * mm, "Ohne Daten (nicht gezeichnet): Pos. " + ", ".join(str(x) for x in d["fehlt"]))
 
 
-def _stangenbild(kopf, einst, muster, warnung=None, abwicklung=False):
+def _stangenbild(kopf, einst, muster, warnung=None, abwicklung=False, zweispaltig=False):
     """Seite(n) 'Stangenbild' (A4 quer, 273 mm breit) für Werkstattpapiere und Kalkulation: Kopf, Legende und je
     Stangenmuster ein maßstäblicher Balken (StangenBalken); Farbe je Position über alle Stangen gleich. abwicklung:
     unter jedem Balken die Abwicklung der Stange (Werkstattpapiere, F4a)."""
@@ -1030,7 +1050,11 @@ def _stangenbild(kopf, einst, muster, warnung=None, abwicklung=False):
                      "(SN)." if abwicklung else ""),
                   ParagraphStyle("le", parent=S_KLEIN, textColor=GRAU)), Spacer(1, 3 * mm)]
     if not abwicklung:
-        return inhalt + [StangenBalken(m, farben) for m in muster]
+        # Kalkulation (H7): ab der zweiten Seite zwei Stangen nebeneinander (Vorlage 'zwei'), wenn es mehr als eine
+        # Seite wird; die erste Seite mit Kopf und Legende bleibt einspaltig
+        mehr = [NextPageTemplate("zwei")] if zweispaltig and len(muster) > ZWEI_STANGEN_AB else []
+        return inhalt + mehr + [StangenBalken(m, farben) for m in muster] + (
+            [NextPageTemplate("hoch")] if mehr else [])
     for m in muster:
         teile = [StangenBalken(m, farben)]
         if m.get("abwicklung"):
@@ -1986,7 +2010,7 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
     nr = kopf.get("nummer") or ""
     firma = (einst.get("briefkopf_1") or "").split(" · ")[0].strip()
     doc, leinwand = _dokument(pfad, f"Kalkulation {nr} – INTERN", _fuss(einst, f"INTERN · Kalkulation {nr}"),
-                              quer=True, autor=firma or None,
+                              quer=True, autor=firma or None, zweispaltig=True,
                               betreff=f"Interne Kalkulation {nr} – nicht an Kunden weitergeben", band=INTERN_BAND)
     breite = 273 * mm
     achtung = "ACHTUNG: Kalkulation passt nicht zum aktuellen Angebot (Optimierung veraltet)."
@@ -2161,14 +2185,14 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
                       + (" Nicht berücksichtigt, weil das Feld leer ist: "
                          + ", ".join(f"{n} ({f})" for n, f in fehlt) + "." if fehlt else ""),
                       ParagraphStyle("zbh", parent=S_KLEIN, textColor=GRAU))]
-    inhalt += _bearbeitungen_abschnitt(bearbeitungen, breite)
+    inhalt += _bearbeitungen_abschnitt(bearbeitungen, breite, zweispaltig=True)
     if muster:              # Stangenbild wie in den Werkstattpapieren, auf neuer Seite
         inhalt += [PageBreak()] + _stangenbild(kopf, einst, muster, None if aktuell else
-                                               achtung.replace("Kalkulation", "Stangenbild"))
+                                               achtung.replace("Kalkulation", "Stangenbild"), zweispaltig=True)
     doc.build(inhalt, canvasmaker=leinwand)
 
 
-def _bearbeitungen_abschnitt(bearbeitungen, breite):
+def _bearbeitungen_abschnitt(bearbeitungen, breite, zweispaltig=False):
     """Bearbeitungsliste je Position (Plan X1): jede Kontur mit Klasse, Schnittlänge, Einstichen, Zeit und Kosten
     je Teil, Zeiten ohne eigene Kontur einzeln; Summe = Laserzeit netto bzw. Laser schneiden + Gas je Teil."""
     if not any(liste for _, liste in bearbeitungen or ()):
@@ -2188,20 +2212,32 @@ def _bearbeitungen_abschnitt(bearbeitungen, breite):
             daten.append(["", Paragraph(f"<b>Summe Pos. {_z(pos, 0)}</b>", S_KLEIN), "", "", "",
                           Paragraph(f"<b>{_z(sum(x['s'] for x in liste), 2)}</b>", S_KLEIN),
                           Paragraph(f"<b>{_z(sum(x['eur'] for x in liste), 4)}</b>", S_KLEIN)])
-    w = [12 * mm, None, 16 * mm, 24 * mm, 16 * mm, 22 * mm, 24 * mm]
-    w[1] = breite - sum(x for x in w if x)
+    # quer (Kalkulation): auf Seiten mit zwei Spalten, die Liste fließt erst links, dann rechts (PDF-Prüfung
+    # 11.12.2026 H7: bei 200 Positionen rund 25 Seiten weniger, Inhalt unverändert)
+    zwei = zweispaltig and len(daten) > ZWEI_AB      # kurze Listen bleiben wie bisher unter dem Vorigen
+    spalte = (breite - ZWEI_LUECKE) / 2 if zwei else breite
+    w = [10 * mm, None, 13 * mm, 15 * mm, 11 * mm, 13 * mm, 15 * mm] if zwei else \
+        [12 * mm, None, 16 * mm, 24 * mm, 16 * mm, 22 * mm, 24 * mm]
+    w[1] = spalte - sum(x for x in w if x)
+    if zwei:                # Zeit und Kosten je Teil steht in der Überschrift
+        daten[0] = [Paragraph(f"<b>{t}</b>", ParagraphStyle("kopf7z", parent=S_KOPF7, fontSize=6.5)) for t in
+                    ("Pos.", "Bearbeitung", "Klasse", "Schnitt [mm]", "Einst.", "Zeit [s]", "Kosten [€]")]
     t = Table(daten, colWidths=w, repeatRows=1)
     t.setStyle(TableStyle([("FONTSIZE", (0, 0), (-1, -1), 7), ("FONTNAME", (0, 0), (-1, -1), SCHRIFT),
                            ("ALIGN", (3, 0), (-1, -1), "RIGHT"), ("VALIGN", (0, 0), (-1, -1), "TOP"),
                            ("LINEBELOW", (0, 0), (-1, 0), 0.5, GRAU), ("TOPPADDING", (0, 0), (-1, -1), 1),
                            ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]
                           + [("LINEABOVE", (1, r), (-1, r), 0.3, GRAU) for r in summen]))
-    return [Spacer(1, 5 * mm), CondPageBreak(40 * mm), _p("Bearbeitungen je Teil", S_H2), t, Spacer(1, 1.5 * mm),
+    titel = _p("Bearbeitungen je Teil" + (" (Zeit und Kosten je Teil)" if zwei else ""), S_H2)
+    vor = [NextPageTemplate("zwei"), PageBreak(), titel] if zwei else [Spacer(1, 5 * mm), CondPageBreak(40 * mm),
+                                                                       titel]
+    return vor + [t, Spacer(1, 1.5 * mm),
             _p("Zeit einer Kontur = 60 × Schnittlänge / Vorschub ihrer Klasse + Einstiche × (Einstechzeit + Zeit je "
                "Kontur). Zeiten ohne eigene Kontur (Gravur, Ecken, Nebenzeit …) stehen einzeln; „Abgleich“ ist der "
                "Rest gegenüber der Laserzeit (Active Tilt, Rand ohne Einstich, Schneidweg von Hand), nie verteilt. "
                "Summe je Position = Laserzeit netto je Teil. Gewinde, Senken, Flowdrill und Bohren sind "
-               "Zusatzarbeiten (€/Stück) und stehen hier nicht.", ParagraphStyle("bh", parent=S_KLEIN, textColor=GRAU))]
+               "Zusatzarbeiten (€/Stück) und stehen hier nicht.", ParagraphStyle("bh", parent=S_KLEIN, textColor=GRAU))] + \
+        ([NextPageTemplate("hoch")] if zwei else [])
 
 
 # ------------------------------------------------------------------ Nachkalkulation
