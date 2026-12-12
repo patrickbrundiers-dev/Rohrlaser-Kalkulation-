@@ -30,6 +30,8 @@ from .staffeln import EURO, PROZENT, UMLEGEN
 from .stammdaten import Feld, wert_aus_text, zahl_als_text
 
 GRAU = stil.farbe_fest(stil.TEXT_GRAU)
+MATRIX_MAX = 8              # bis zu so vielen Stufen zeigt die Kostenmatrix alle nebeneinander (U-03)
+MAX_ZEILEN_TABELLE = 8      # Stufentabelle wächst bis zu so vielen Zeilen mit (U-01)
 FARBE_SUMME = stil.farbe_fest("#DDEBF7")
 ZEILENHOEHE = 20
 
@@ -61,9 +63,14 @@ def angebotspreise(positionen, zeilen):
 
 
 # ------------------------------------------------------------------ Stufentabelle (Übersicht)
-STUFEN_SPALTEN = ("Stufe", "Bezeichnung", "Mengen", "Eigene Werte", "Netto gesamt [€]", "Prüfung", "Fracht",
-                  "Einzelangebot", "Status")
-PRUEFUNG, FRACHT, EINZEL, STATUS = 5, 6, 7, 8       # Einzelangebot und Status: C-2026-005 P6-F
+# Kennzahlen je Stufe (C-2026-010 Paket B, U-02): Preis je Einheit, Selbstkosten, Gewinn und Marge aus
+# staffel_vergleich.betraege – derselbe Gewinn (inkl. Mindestpreis, Rabatt, Rundung) wie im Reiter Vergleich (U-05).
+# Ein-/ausblenden: Rechtsklick auf den Spaltenkopf (spaltenbreite.AutoGroesse).
+STUFEN_SPALTEN = ("Stufe", "Bezeichnung", "Mengen", "Eigene Werte", "Netto gesamt [€]", "€ je Einheit",
+                  "Selbstkosten [€]", "Gewinn [€]", "Marge", "Prüfung", "Fracht", "Einzelangebot", "Status")
+NETTO, JE_EINHEIT, SELBST, GEWINN, MARGE = 4, 5, 6, 7, 8
+PRUEFUNG, FRACHT, EINZEL, STATUS = 9, 10, 11, 12       # Einzelangebot und Status: C-2026-005 P6-F
+ZAHLEN_SPALTEN = (NETTO, JE_EINHEIT, SELBST, GEWINN, MARGE)
 
 
 # Aktionen für das Einzelangebot einer Stufe (C-2026-005 P6) stehen im Menü „Einzelangebot ▾“ statt als eigene Knöpfe
@@ -75,13 +82,18 @@ class StufenModell(QAbstractTableModel):
 
     def __init__(self, seite):
         super().__init__()
-        self.s, self.daten, self.einzel = seite, [], {}
+        self.s, self.daten, self.einzel, self._betraege = seite, [], {}, {}
 
     def setzen(self, daten, einzel=None):
         """daten: Stufen; einzel: {Stufen-ID: gültiges Einzelangebot (dict nummer, vorgang)} (P6-F)."""
         self.beginResetModel()
-        self.daten, self.einzel = daten, einzel or {}
+        self.daten, self.einzel, self._betraege = daten, einzel or {}, {}
         self.endResetModel()
+
+    def status_neu(self):
+        """Nur die Spalte Prüfung neu zeichnen (Hintergrundlauf beginnt/endet, U-10)."""
+        if self.daten:
+            self.dataChanged.emit(self.index(0, PRUEFUNG), self.index(len(self.daten) - 1, PRUEFUNG))
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.daten)
@@ -100,6 +112,13 @@ class StufenModell(QAbstractTableModel):
     def zeilen(self, st):
         return [z for z in self.s.zeilen if z.get("stufe") == st["id"]]
 
+    def betraege(self, st):
+        """(Summen der Stufe, Grund) aus staffel_vergleich.betraege; je Anzeige einmal je Stufe (gemerkt)."""
+        from . import staffel_vergleich
+        if st["id"] not in self._betraege:
+            self._betraege[st["id"]] = staffel_vergleich.betraege(self.zeilen(st))
+        return self._betraege[st["id"]]
+
     def text(self, r, c):
         st = self.daten[r]
         if c == 0:          # mit Kennung des Einzelangebots (C-2026-005 P6-B): „Stufe 2 · -S2“
@@ -110,9 +129,20 @@ class StufenModell(QAbstractTableModel):
             return mengen_text(self.mengen(st), self.s.s.positionen) or "keine Mengen"
         if c == 3:
             return eigene_werte(st) or "wie Angebot"
-        if c == 4:
+        if c == NETTO:
             z = self.zeilen(st)
             return _z(sum(x["preis_gesamt"] for x in z)) if z and all(x.get("preis_gesamt") is not None for x in z) else ""
+        if c == JE_EINHEIT:     # eine Mengenzeile: ihr Preis; mehrere: Tooltip mit allen
+            z = self.zeilen(st)
+            if len(z) == 1 and isinstance(z[0].get("preis_einheit"), (int, float)):
+                return _z(z[0]["preis_einheit"], 3 if abs(z[0]["preis_einheit"]) < 1 else 2)
+            return "mehrere" if len(z) > 1 and all(isinstance(x.get("preis_einheit"), (int, float)) for x in z) else ""
+        if c in (SELBST, GEWINN, MARGE):
+            b, _ = self.betraege(st)
+            if b is None:
+                return ""
+            w = b[{SELBST: "herstell", GEWINN: "gewinn", MARGE: "marge"}[c]]
+            return "" if w is None else _pct(w) if c == MARGE else _z(w)
         if c == FRACHT:
             return fracht_text(self.zeilen(st), abruf.aktiv(self.s.s.kopf))
         if c == EINZEL:
@@ -130,8 +160,12 @@ class StufenModell(QAbstractTableModel):
         fehler = next((h for h in hinweise if h.startswith("FEHLER")), None)
         if fehler:
             return fehler
-        return next((h for h in hinweise if h.startswith("VERALTET")), "") or \
-            ("gemeinsamer Auftrag" if len(mz) > 1 else "eine Position")
+        veraltet = next((h for h in hinweise if h.startswith("VERALTET")), "")
+        if veraltet and self.s.laeuft():                # Zustand je Stufe (U-10)
+            return "wird gerechnet …"
+        if veraltet and self.s.abgebrochen:
+            return "VERALTET – Berechnung abgebrochen"
+        return veraltet or ("gemeinsamer Auftrag" if len(mz) > 1 else "eine Position")
 
     def data(self, index, rolle=Qt.ItemDataRole.DisplayRole):
         if not index.isValid():
@@ -144,12 +178,22 @@ class StufenModell(QAbstractTableModel):
                         "Noch kein Einzelangebot: die Stufe ist Teil des Hauptangebots („Als Einzelangebot erstellen“)")
             if rolle == Qt.ItemDataRole.ToolTipRole and c in (0, 1, 2, 3):
                 return "Doppelklick: Stufe bearbeiten (Einstellungen, Materialpreise, Mengen)"
+            if rolle == Qt.ItemDataRole.ToolTipRole and c == JE_EINHEIT:
+                return "\n".join(f"{zeile_name(z)}: {_z(z['preis_einheit'])} € je {z.get('einheit') or 'Einheit'}"
+                                  for z in self.zeilen(self.daten[r])
+                                  if isinstance(z.get("preis_einheit"), (int, float))) or t
+            if rolle == Qt.ItemDataRole.ToolTipRole and c in (SELBST, GEWINN, MARGE):
+                b, grund = self.betraege(self.daten[r])
+                return grund if b is None else {
+                    SELBST: "Material, Fertigung, Zusatz und Gemeinkosten (ohne Gewinn, Fracht, Skonto)",
+                    GEWINN: "Gewinn inkl. Mindestpreis, Rabatt und Rundung (wie im Reiter Vergleich)",
+                    MARGE: "Gewinn ÷ Warenwert (Selbstkosten + Gewinn)"}[c]
             if rolle == Qt.ItemDataRole.ToolTipRole and c == FRACHT:     # Grund des Vertrauensstatus (P2)
                 info = next((z.get("fracht_info") for z in self.zeilen(self.daten[r]) if z.get("fracht_info")), None)
                 st = (info or {}).get("status")
                 return t + (f"\nStatus {st['status']}: {st['grund']}" if st and st.get("grund") else "")
             return t
-        if rolle == Qt.ItemDataRole.TextAlignmentRole and c == 4:
+        if rolle == Qt.ItemDataRole.TextAlignmentRole and c in ZAHLEN_SPALTEN:
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if rolle == Qt.ItemDataRole.BackgroundRole and c == STATUS:      # Farbe wie in der Angebotsübersicht
             from .angebot_fenster import VORGANG_FARBE
@@ -158,7 +202,7 @@ class StufenModell(QAbstractTableModel):
         if rolle == Qt.ItemDataRole.BackgroundRole and c == PRUEFUNG:
             t = self.text(r, c)
             return QBrush(FARBE_STATUS["FEHLER"] if t.startswith("FEHLER") else FARBE_STATUS["WARNUNG"]
-                          if t.startswith("VERALTET") else FARBE_BERECHNET)
+                          if t.startswith(("VERALTET", "wird gerechnet")) else FARBE_BERECHNET)
         return None
 
     def flags(self, index):
@@ -280,7 +324,7 @@ class StufeDialog(QDialog):
     Stufe mit dem Stand, darunter die Reiter des Angebots – Positionen (Mengen je Satz bzw. Position, Häkchen = in
     dieser Stufe, neue Stufe: alle angehakt, dazu der Preis der Stufe), Kalkulation (Kalkulation, Zeiten &
     Arbeitskosten), Schnittplan (Stangen), Einstellungen (wie im Angebotskopf, leer = Wert des Angebots grau;
-    Erweitert, Materialpreise, Wirksame Werte) und Übersicht – unten die Summenzeile. „Übernehmen und rechnen“
+    Erweitert, Materialpreise, Wirksame Werte) und Übersicht – unten die Summenzeile. „Speichern und rechnen“
     speichert und rechnet die Stufe sofort neu, ohne das Fenster zu schließen. Die ganze Stufe wird als ein
     Auftrag gerechnet."""
 
@@ -424,6 +468,10 @@ class StufeDialog(QDialog):
             zeile.addWidget(b)
         pos_lay.addLayout(zeile)
         pos_lay.addWidget(self.mengen, 1)
+        self.mengen_fehler = QLabel()       # U-09: Fehler der Mengen sofort, nicht erst beim Speichern
+        self.mengen_fehler.setWordWrap(True)
+        self.mengen_fehler.setObjectName("mengen_fehler")
+        pos_lay.addWidget(self.mengen_fehler)
         self.ergebnis = e = StufeErgebnis(seite, stufe)
         self.uebersicht = UebersichtTabelle()
         ue_seite = QWidget()
@@ -435,6 +483,11 @@ class StufeDialog(QDialog):
         from .staffel_angebotsdaten import AngebotsdatenSeite
         self.daten_seite = AngebotsdatenSeite(a.k, a.kopf, self.stufe)
         self.daten_seite.fracht_knopf.clicked.connect(self.fracht_berechnen)
+        # U-07 (C-2026-010): alle Kalkulationswerte an einem Ort – die Gruppe Kalkulation der Angebotsdaten (Maschine,
+        # Stangenlänge, Aufschläge …) steht im Reiter Einstellungen; gespeichert wird sie weiter mit den Angebotsdaten
+        kalk_box = self.daten_seite.boxen["Kalkulation"]
+        kalk_box.setTitle("Kalkulation wie im Angebotskopf (Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen)")
+        lay.insertWidget(lay.count() - 1, kalk_box)         # vor dem Abstand am Ende
         self.reiter.addTab(self.daten_seite, "Angebotsdaten")
         self.reiter.addTab(pos_seite, "Positionen")
         self.gruppen = {}
@@ -458,10 +511,17 @@ class StufeDialog(QDialog):
         self.summenzeile.setObjectName("summenzeile")
         self.summenzeile.setWordWrap(True)
         self.summenzeile.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        # U-08 (C-2026-010): drei Knöpfe mit eindeutigem Text statt OK/Übernehmen
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        self.rechnen_knopf = knoepfe.addButton("Übernehmen und rechnen", QDialogButtonBox.ApplyRole)
+        knoepfe.button(QDialogButtonBox.Ok).setText("Speichern und schließen")
+        knoepfe.button(QDialogButtonBox.Ok).setToolTip(
+            "Eingaben speichern und das Fenster schließen; veraltete Stufen rechnet das Programm danach selbst neu")
+        knoepfe.button(QDialogButtonBox.Cancel).setText("Abbrechen")
+        knoepfe.button(QDialogButtonBox.Cancel).setToolTip("Fenster schließen, nichts speichern")
+        self.rechnen_knopf = knoepfe.addButton("Speichern und rechnen", QDialogButtonBox.ApplyRole)
         self.rechnen_knopf.setToolTip("Eingaben speichern und die Stufe sofort neu rechnen – das Fenster bleibt offen, "
                                       "Kalkulation, Schnittplan und Übersicht zeigen danach den neuen Stand")
+        self.knoepfe = knoepfe
         self.rechnen_knopf.clicked.connect(self.uebernehmen)
         knoepfe.accepted.connect(self.accept)
         knoepfe.rejected.connect(self.reject)
@@ -480,12 +540,13 @@ class StufeDialog(QDialog):
             sperre.setWordWrap(True)
             sperre.setObjectName("stufe_gesperrt")
             aussen.addWidget(sperre)
-            for w in (self.daten_seite, einst_seite, preis_seite, pos_seite, self.rechnen_knopf):
+            for w in (self.daten_seite, einst_seite, preis_seite, pos_seite, self.rechnen_knopf, kalk_box):
                 w.setEnabled(False)
         aussen.addWidget(self.kopf)
         aussen.addWidget(self.reiter, 1)
         aussen.addLayout(unten)
         self.anzeigen()
+        self.mengen_pruefen()
         self.resize(1200, 800)
 
     def reiter_titel(self):
@@ -801,7 +862,7 @@ class StufeDialog(QDialog):
             self.mengen.item(r, 0).setCheckState(Qt.Checked if an else Qt.Unchecked)
 
     def _menge_geaendert(self, it):
-        """Eine Menge eintragen hakt die Zeile an; abgehakte Zeilen grau."""
+        """Eine Menge eintragen hakt die Zeile an; abgehakte Zeilen grau; Fehler sofort an der Zelle (U-09)."""
         r = it.row()
         if it.column() == 2 and it.text().strip() and not self.drin(r):
             self.mengen.item(r, 0).setCheckState(Qt.Checked)
@@ -810,6 +871,54 @@ class StufeDialog(QDialog):
             for c in (2, 3, 4, 5, 6):
                 self.mengen.item(r, c).setData(Qt.ItemDataRole.ForegroundRole, None if self.drin(r) else QBrush(GRAU))
             self.mengen.blockSignals(False)
+        if it.column() in (0, 2, 3, 5, 6):
+            self.mengen_pruefen()
+
+    def zeile_fehler(self, r):
+        """(Spalte, Text) des ersten Fehlers der Mengenzeile r, sonst None. Dieselben Regeln wie beim Speichern
+        (werte) und in der Prüfspalte der Stufen (staffeln.fehler: Menge doppelt, Bereiche überschneiden sich mit
+        einer anderen Stufe) – nur früher sichtbar; gespeichert wird wie bisher."""
+        if not self.drin(r):
+            return None
+        schl, text, _ = self.auswahl[r]
+        ab_f, bis_f = staffeln.STUFE_FELD["menge"], staffeln.STUFE_FELD["bis"]
+        try:
+            ab = wert_aus_text(ab_f, self.mengen.item(r, 2).text())
+        except ValueError as e:
+            return 2, f"{text}: {e}"
+        try:
+            bis = wert_aus_text(bis_f, self.mengen.item(r, 3).text())
+        except ValueError as e:
+            return 3, f"{text}: {e}"
+        if ab is None:
+            return 2, f"{text}: Menge ab eintragen oder das Häkchen entfernen."
+        if bis is not None and bis < ab:
+            return 3, f"{text}: Menge bis kleiner als Menge ab."
+        if self.mengen.item(r, 5).text().strip() and not self.mengen.item(r, 6).text().strip():
+            return 6, f"{text}: Bitte einen Grund für den Preis von Hand eintragen."
+        sid = self.stufe.get("id")
+        andere = [z for z in self.s.s.stufen if z.get("stufe_id") != sid]
+        ich = dict(schluessel=schl, menge=ab, bis=bis, stufe_id=sid)
+        for feld, t in staffeln.fehler(ich, self.s.s.positionen, andere + [ich]):
+            if feld in ("menge", "bis"):
+                return (2 if feld == "menge" else 3), f"{text}: {t}"
+        return None
+
+    def mengen_pruefen(self):
+        """Alle Mengenzeilen prüfen, fehlerhafte Zellen rot mit Tooltip, erster Fehler unter der Tabelle."""
+        erste = None
+        self.mengen.blockSignals(True)
+        for r in range(self.mengen.rowCount()):
+            f = self.zeile_fehler(r)
+            for c in (2, 3, 6):
+                it = self.mengen.item(r, c)
+                rot = f is not None and f[0] == c
+                it.setBackground(QBrush(FARBE_STATUS["FEHLER"]) if rot else QBrush())
+                it.setToolTip(f[1] if rot else "")
+            erste = erste or (f[1] if f else None)
+        self.mengen.blockSignals(False)
+        self.mengen_fehler.setText(f"<b style='color:{stil.ROT}'>{erste}</b>" if erste else "")
+        return erste
 
     def werte(self):
         """Eingaben prüfen. Ergebnis: (Einstellungen, {Abmessung: €/m}, [(Schlüssel, Menge ab, Menge bis)]);
@@ -1020,11 +1129,11 @@ class StufeErgebnis:
         kl.addLayout(zeile)
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
-        self.kompakt_ansicht = _tabelle(self.kompakt)
+        self.kompakt_ansicht = _tabelle(self.kompakt, name="staffel_kalk_kompakt")
         _breiten(self.kompakt_ansicht, KOMPAKT_SPALTEN)
         self.alle = Liste(KALK_SPALTEN, max_stellen=3)
         self.alle.ohne_nummer = True
-        self.alle_ansicht = _tabelle(self.alle)
+        self.alle_ansicht = _tabelle(self.alle, name="staffel_kalkulation")
         _breiten(self.alle_ansicht, KALK_SPALTEN)
         kl.addWidget(self.kompakt_ansicht, 1)
         kl.addWidget(self.alle_ansicht, 1)
@@ -1078,7 +1187,7 @@ class StufeErgebnis:
                            None)
 
     def neu_laden(self, stufe):
-        """Nach „Übernehmen und rechnen“: Mengenlauf der Stufe neu holen und alle Seiten neu füllen."""
+        """Nach „Speichern und rechnen“: Mengenlauf der Stufe neu holen und alle Seiten neu füllen."""
         self.stufe = stufe
         self._daten_holen()
         stand = self._stand()
@@ -1280,7 +1389,7 @@ ERGEBNIS = (
     ("zukauf_einstand", "Einstand Zukaufteile (Einkauf + Bezugskosten)", lambda z: _p(z).get("zukauf_einstand"), "kind"),
     ("zukauf_aufschlag", "Aufschlag Zukaufteile", lambda z: _p(z).get("zukauf_aufschlag"), "kind"),
     ("selbst", "Selbstkosten", lambda z: _p(z).get("selbst"), "summe"),
-    ("gewinn", "Gewinn", lambda z: _p(z).get("gewinn"), "gruppe"),
+    ("gewinn", "Gewinn aus der Kalkulation (vor Mindestpreis, Rabatt, Rundung)", lambda z: _p(z).get("gewinn"), "gruppe"),
     ("staffelrabatt", "Staffelrabatt (auf die Ware)", lambda z: -_p(z)["staffelrabatt"] if _p(z).get("staffelrabatt")
      else None, "gruppe"),
     ("mindestmarge_anhebung", "Anhebung auf die Mindestmarge", lambda z: _p(z).get("mindestmarge_anhebung") or None,
@@ -1293,7 +1402,10 @@ ERGEBNIS = (
      lambda z: _p(z).get("preisschicht_summe") or None, "gruppe"),
     *((f"ps_{n}", staffeln.PREISSCHICHT_NAME[n], lambda z, n=n: (_p(z).get("preisschicht") or {}).get(n), "kind")
       for n in staffeln.PREISSCHICHT),
-    ("marge", "Gewinnmarge (vom Warenwert)", lambda z: _p(z).get("marge"), "prozent"),
+    # ein Gewinn-Begriff für die Stufe (C-2026-010 U-05): derselbe wie Marge, Stufentabelle und Reiter Vergleich
+    ("gewinn_gesamt", "Gewinn gesamt (inkl. Mindestpreis, Rabatt, Rundung)", lambda z: _p(z).get("gewinn_gesamt"),
+     "summe"),
+    ("marge", "Gewinnmarge (Gewinn gesamt ÷ Warenwert)", lambda z: _p(z).get("marge"), "prozent"),
     ("deckungsbeitrag", "Deckungsbeitrag (Warenwert − variable Kosten)", lambda z: _p(z).get("deckungsbeitrag"),
      "gruppe"),
     ("db_quote", "Deckungsbeitragsquote", lambda z: _p(z).get("db_quote"), "prozent"),
@@ -1306,8 +1418,8 @@ ERGEBNIS = (
     ("mwst", "Umsatzsteuer", lambda z: _p(z).get("mwst"), "gruppe"),
     ("brutto", "Gesamtpreis brutto", lambda z: _p(z).get("brutto"), "summe"),
 )
-IMMER = {"material", "fertigung", "ruesten", "herstell", "selbst", "gewinn", "vk", "netto", "mwst", "brutto",
-         "deckungsbeitrag"}
+IMMER = {"material", "fertigung", "ruesten", "herstell", "selbst", "gewinn", "gewinn_gesamt", "vk", "netto", "mwst",
+         "brutto", "deckungsbeitrag"}
 
 
 class UebersichtTabelle(QTableWidget):
@@ -1588,9 +1700,10 @@ class ErgebnisBaum(QTreeWidget):
         self.header().setMinimumHeight(52)
         self.offen = {"material", "fertigung", "zeiten"}
 
-    def setzen(self, zeilen, vorher=None, angebot=None):
+    def setzen(self, zeilen, vorher=None, angebot=None, einsparung=True):
         """zeilen: bepreiste Zeilen aus staffeln.rechnen_alle; vorher: {stufe_id: Preis je Einheit vorher};
-        angebot: {Schlüssel: Preis je Einheit im Angebot} (angebotspreise) für die Zeile 'Δ zum Angebotspreis'."""
+        angebot: {Schlüssel: Preis je Einheit im Angebot} (angebotspreise) für die Zeile 'Δ zum Angebotspreis';
+        einsparung=False: Einsparung schon über alle Stufen gesetzt (Matrix zeigt nur einen Teil, U-03)."""
         for i in range(self.topLevelItemCount()):
             it = self.topLevelItem(i)
             if it.data(0, Qt.ItemDataRole.UserRole):
@@ -1611,7 +1724,8 @@ class ErgebnisBaum(QTreeWidget):
             self.setColumnWidth(i, 105)
         if not zeilen:
             return
-        staffeln.einsparung(zeilen)
+        if einsparung:
+            staffeln.einsparung(zeilen)
 
         def zelle(it, z, j, w, art):
             m = z["menge"]
@@ -1802,10 +1916,41 @@ class Vergleich(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.reihen, self.mengen, self._zeilen = [], [], []
+        self.reihen, self.mengen, self._zeilen, self._tipp_alle = [], [], [], ""
         self.groesse = "preis_einheit"
         self.mindestmarge = None
         self.setMinimumWidth(260)
+        self.setMouseTracking(True)         # Wert des nächsten Punkts als Tooltip (U-04)
+
+    @staticmethod
+    def jeder(abstand, breite):
+        """Bei engen Punkten nur jede k-te Beschriftung (U-04: ab ~10 Stufen überlappten Mengen und Preise)."""
+        return max(1, int(-(-(breite + 4) // max(abstand, 1))))
+
+    def punkt_bei(self, x, y, radius=12):
+        """(Kennung, Menge, Wert) des Punkts nahe (x, y) oder None."""
+        best = None
+        for k, _, pk in self.punkte(self.width(), self.height()):
+            for px, py, m, w in pk:
+                d = (px - x) ** 2 + (py - y) ** 2
+                if d <= radius ** 2 and (best is None or d < best[0]):
+                    best = (d, k, m, w)
+        return best[1:] if best else None
+
+    def tipp(self, x, y):
+        """Tooltip-Text am Punkt (x, y): Satz/Position, Menge und Wert, sonst die Übersicht aller Punkte."""
+        p = self.punkt_bei(x, y)
+        if p is None:
+            return self._tipp_alle
+        k, m, w = p
+        return f"{self.name(k)} · {_z(m, 0)}: " + (f"{_z(w, 1)} %" if self.groesse == "marge" else f"{_z(w)} €")
+
+    def mouseMoveEvent(self, e):
+        from PySide6.QtWidgets import QToolTip
+        pos = e.position() if hasattr(e, "position") else e.pos()
+        QToolTip.showText(e.globalPosition().toPoint() if hasattr(e, "globalPosition") else e.globalPos(),
+                          self.tipp(pos.x(), pos.y()), self)
+        super().mouseMoveEvent(e)
 
     @staticmethod
     def wert(z, groesse):
@@ -1838,8 +1983,9 @@ class Vergleich(QWidget):
         self.mindestmarge = 100 * max(mm) if self.groesse == "marge" and mm else None
         self.reihen = [(k, sorted(v)) for k, v in reihen.items()]
         self.mengen = sorted({m for _, punkte in self.reihen for m, _ in punkte})
-        self.setToolTip("\n".join(f"{self.name(k)}: " + ", ".join(f"{_z(m, 0)} × {_z(w)} €" for m, w in punkte)
-                                   for k, punkte in self.reihen))
+        self._tipp_alle = "\n".join(f"{self.name(k)}: " + ", ".join(f"{_z(m, 0)} × {_z(w)} €" for m, w in punkte)
+                                     for k, punkte in self.reihen)
+        self.setToolTip(self._tipp_alle)
         self.update()
 
     @staticmethod
@@ -1891,8 +2037,12 @@ class Vergleich(QWidget):
             p.drawLine(int(li), int(y_max), int(rechts), int(y_max))
             p.setPen(grau)
             p.drawText(QRectF(0, y_max - 9, li - 6, 18), Qt.AlignRight | Qt.AlignVCenter, _z(maxp, 0))
-            for px, _, m, _ in pk:
-                p.drawText(QRectF(px - 30, y1 + 2, 60, 14), Qt.AlignHCenter, _z(m, 0))
+            fm = p.fontMetrics()
+            abstand = (pk[1][0] - pk[0][0]) if len(pk) > 1 else self.width()
+            k_menge = self.jeder(abstand, max(fm.horizontalAdvance(_z(m, 0)) for _, _, m, _ in pk))
+            for j, (px, _, m, _) in enumerate(pk):
+                if (len(pk) - 1 - j) % k_menge == 0:     # vom letzten Punkt aus jede k-te Menge
+                    p.drawText(QRectF(px - 30, y1 + 2, 60, 14), Qt.AlignHCenter, _z(m, 0))
             if self.mindestmarge:          # Mindestmarge als rote gestrichelte Linie
                 y_mm = y1 - (y1 - y0) * self.mindestmarge / (maxp * 1.15)
                 p.setPen(QPen(stil.farbe(stil.ROT), 1, Qt.DashLine))
@@ -1905,14 +2055,22 @@ class Vergleich(QWidget):
             p.setPen(Qt.NoPen)
             for px, py, _, _ in pk:
                 p.drawEllipse(QRectF(px - 3, py - 3, 6, 6))
-            fm = p.fontMetrics()
-            for j, (px, py, _, w) in enumerate(pk):     # Preis über jedem Punkt, auf hellem Grund über der Linie
-                t = f"{_z(w, 1 if einheit == ' %' else 2)}{einheit}"
+            schilder = [f"{_z(w, 1 if einheit == ' %' else 2)}{einheit}" for _, _, _, w in pk]
+            k_wert = self.jeder(abstand, max(fm.horizontalAdvance(t) + 6 for t in schilder))
+            belegt = []                 # vom letzten Punkt aus: kein Schild über einem schon gezeichneten
+            for j in range(len(pk) - 1, -1, -1):    # Preis über dem Punkt, auf hellem Grund über der Linie
+                if (len(pk) - 1 - j) % k_wert:         # eng: nur jeder k-te (ab dem letzten), Rest im Tooltip
+                    continue
+                px, py, _, w = pk[j]
+                t = schilder[j]
                 b = fm.horizontalAdvance(t) + 6
                 # nach rechts fallende Linie: Schild rechts oberhalb des Punkts, sonst mittig darüber
                 x = px + 4 if j + 1 < len(pk) and pk[j + 1][1] > py else px - b / 2
                 x = min(max(x, 2), self.width() - b - 2)
                 r = QRectF(x, py - 19, b, 15)
+                if any(r.intersects(q) for q in belegt):
+                    continue
+                belegt.append(r)
                 p.setPen(Qt.NoPen)
                 p.setBrush(stil.farbe("#FFFFFF"))
                 p.drawRoundedRect(r, 3, 3)
@@ -2023,6 +2181,27 @@ class StufenVergleich(QWidget):
                 for c, sp in enumerate(self.daten["spalten"])}
 
 
+def Kennzahlen():
+    """Kennzahlenkopf über der Stufentabelle (C-2026-010 Paket B, U-06): Stufen, aktuell, veraltet, Fehler und die
+    Spannen von Gesamt netto, Gewinn und Marge über die Stufen. Ergebnis: kennzahlleiste mit setzen([(Titel, Wert,
+    Art)]); Art ok/warnung/fehler färbt den Wert."""
+    from .bausteine import kennzahlleiste
+    titel = ("Stufen", "Aktuell", "Veraltet", "Fehler", "Gesamt netto", "Gewinn", "Marge")
+    leiste = kennzahlleiste([(t, t, "–") for t in titel])
+    leiste.setToolTip("Gewinn inkl. Mindestpreis, Rabatt und Rundung (wie im Reiter Vergleich); Spannen von der "
+                      "kleinsten bis zur größten Stufe, nur aktuelle Stufen")
+    farben = {"ok": stil.GRUEN, "warnung": stil.GELB_TEXT, "fehler": stil.ROT}
+
+    def setzen(werte):
+        leiste.stand = {t: w for t, w, _ in werte}
+        for t, w, art in werte:
+            lbl = leiste.werte[t]
+            lbl.setText(w)
+            lbl.setStyleSheet(f"color: {stil.umsetzen(farben[art])};" if art in farben else "")
+    leiste.setzen, leiste.stand = setzen, {}
+    return leiste
+
+
 class _Bote(QObject):
     """Bringt das Ergebnis des Hintergrundlaufs in den Programmablauf zurück."""
     fertig = Signal(int, object, object)
@@ -2043,7 +2222,7 @@ class StaffelSeite(QWidget):
         self.ansicht.horizontalHeader().setStretchLastSection(True)
         self.ansicht.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.ansicht.doubleClicked.connect(lambda i: self.bearbeiten(i.row()))
-        for i, breite in enumerate((110, 160, 320, 300, 110, 150, 200, 130, 90)):     # Kennung „Stufe 2 · -S2“ (P6-B)
+        for i, breite in enumerate((110, 150, 260, 220, 100, 85, 100, 90, 65, 150, 200, 130, 90)):     # „Stufe 2 · -S2“
             self.ansicht.setColumnWidth(i, breite)
         AutoGroesse(self.ansicht)        # Breite und Höhe passend zum Inhalt (spaltenbreite.py)
         self.info = QLabel()
@@ -2057,7 +2236,7 @@ class StaffelSeite(QWidget):
         for text, ziel in (("Neue Stufe …", self.neu), ("Standard-Staffeln", self.standard),
                            ("Abrufstufen anlegen", self.abrufstufen),
                            ("Stufe bearbeiten …", self.bearbeiten),
-                           ("Stufen löschen", self.loeschen), ("Staffelpreise rechnen", self.rechnen),
+                           ("Stufen löschen", self.loeschen), ("Staffelpreise rechnen", self._rechnen_knopf),
                            ("Schnittschema …", self.schnittschema),
                            ("Als Einzelangebot erstellen", self.einzelangebot_erstellen),
                            ("Einzelangebot öffnen", self.einzelangebot_oeffnen),
@@ -2077,6 +2256,18 @@ class StaffelSeite(QWidget):
                     leiste.addWidget(self.einzel_knopf)
                 b = self.einzel_menue.addAction(text)
                 b.triggered.connect(lambda _=False, ziel=ziel: ziel())
+            elif text == "Staffelpreise rechnen":     # U-08: Klick rechnet nur Veraltetes, Menü alle neu
+                b = QToolButton()
+                b.setText(text)
+                b.setPopupMode(QToolButton.MenuButtonPopup)
+                b.setToolButtonStyle(Qt.ToolButtonTextOnly)
+                b.clicked.connect(lambda _=False, ziel=ziel: ziel())
+                m = QMenu(b)
+                m.addAction("Alle Stufen neu rechnen").triggered.connect(lambda _=False: self.rechnen(alle=True))
+                b.setMenu(m)
+                b.setToolTip("Rechnet die Stufen, die nicht mehr zu Angebot, Mengen oder Stammdaten passen (aktuelle "
+                             "bleiben, wie sie sind – gleiches Ergebnis, schneller). Pfeil: „Alle Stufen neu rechnen“.")
+                leiste.addWidget(b)
             else:
                 b = QPushButton(text)
                 b.clicked.connect(lambda _=False, ziel=ziel: ziel())
@@ -2125,11 +2316,18 @@ class StaffelSeite(QWidget):
                                      getattr(self.s, "db", None), "staffeln")
         aufklappen = QPushButton("Alle aufklappen")
         aufklappen.clicked.connect(lambda: self.baum.expandAll())
+        # U-03: bei vielen Stufen zeigt die Kostenmatrix nur Stufe 1 (Bezug) und die markierte Stufe
+        self.matrix_alle = QCheckBox("Alle Stufen in der Kostenmatrix")
+        self.matrix_alle.setToolTip(f"Ab {MATRIX_MAX + 1} Stufen zeigt die Kostenmatrix nur Stufe 1 und die oben "
+                                    "markierte Stufe; mit Haken alle nebeneinander. Alle Stufen auf einen Blick: "
+                                    "Unterreiter Übersicht und Vergleich.")
+        self.matrix_alle.toggled.connect(lambda _: self.matrix_zeigen())
         unten = QWidget()
         ul = QVBoxLayout(unten)
         ul.setContentsMargins(0, 0, 0, 0)
         zeile = QHBoxLayout()
         zeile.addWidget(self.info, 1)
+        zeile.addWidget(self.matrix_alle)
         zeile.addWidget(self.knoepfe["Sinnvolle Stufen …"])
         zeile.addWidget(aufklappen)
         ul.addLayout(zeile)
@@ -2171,19 +2369,27 @@ class StaffelSeite(QWidget):
         self.ergebnis_reiter.currentChanged.connect(lambda _: self.stangen_zeigen())
         self.ergebnis_reiter.currentChanged.connect(lambda _: self.vergleich_zeigen())
         self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.stangen_zeigen())
+        self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.matrix_zeigen(nur_auswahl=True))
         ul.addWidget(self.ergebnis_reiter, 1)
+        # Kennzahlenkopf (U-06) kostet Höhe: die Tabelle darf dafür im kleinsten Fenster schrumpfen, damit das
+        # maximierte Hauptfenster bei 1280×720 nicht wächst (test_fenster_maximiert); tabelle_hoehe() setzt
+        # die eigentliche Höhe.
+        self.ansicht.setMinimumHeight(12)
         self.teiler = QSplitter(Qt.Vertical)          # Stufen oben (wenige Zeilen), Ergebnis bekommt den Platz
         self.teiler.addWidget(self.ansicht)
         self.teiler.addWidget(unten)
         self.teiler.setStretchFactor(0, 0)
         self.teiler.setStretchFactor(1, 1)
         self.teiler.setSizes([150, 600])
+        self.kennzahlen = Kennzahlen()          # U-06: Zustand und Spannen auf einen Blick
         lay = QVBoxLayout(self)
         lay.addWidget(self.hinweis)
         lay.addLayout(leiste)
+        lay.addWidget(self.kennzahlen)
         lay.addWidget(self.teiler, 1)
-        self.zeilen, self.vorher = [], {}
+        self.zeilen, self.vorher, self._angebot, self._hoehe_zeilen = [], {}, None, None
         self._lauf, self._laeuft = 0, False
+        self.abgebrochen = False        # letzte Berechnung abgebrochen (Zustand je Stufe, U-10)
         self.im_stummen = False         # Tests: Hintergrundlauf auch ohne Fenster (stummer Modus)
         self._bote = _Bote()
         self._bote.fertig.connect(self._hintergrund_fertig)
@@ -2232,7 +2438,9 @@ class StaffelSeite(QWidget):
             angebot = angebotspreise(self.s.positionen, self.s._rechnung()[0]) if self.zeilen else None
         except (ValueError, TypeError, KeyError):         # unvollständiges Angebot: ohne Vergleich
             angebot = None
-        self.baum.setzen(self.zeilen, self.vorher, angebot)
+        self._angebot = angebot
+        self.matrix_zeigen()
+        self.tabelle_hoehe()
         self.uebersicht.setzen(self.zeilen)
         self.vergleich.setzen(self.zeilen)
         self.stangen_zeigen()
@@ -2254,6 +2462,58 @@ class StaffelSeite(QWidget):
             text += f" {fehler} Stufe(n) mit FEHLER – ohne Preis, nicht im Angebot."
             farbe = "#B42318" if not offen else farbe
         self.info.setText(f"<b style='color:{farbe}'>{text}</b>")
+        self.kennzahlen.setzen(self.kennzahlen_werte(offen, fehler))
+
+    def kennzahlen_werte(self, offen, fehler):
+        """Kopfzeile (U-06): [(Titel, Wert, Art)] – Art farbe: ok, warnung, fehler oder ''."""
+        daten = self.modell.daten
+        b = [self.modell.betraege(st)[0] for st in daten]
+        b = [x for x in b if x]
+
+        def spanne(werte, f):
+            werte = [w for w in werte if w is not None]
+            if not werte:
+                return "–"
+            lo, hi = min(werte), max(werte)
+            return f(lo) if abs(hi - lo) < 5e-7 else f"{f(lo)} – {f(hi)}"
+        laeuft = offen and self.laeuft()
+        return [("Stufen", str(len(daten)), ""),
+                ("Aktuell", str(len(b)), "ok" if daten and len(b) == len(daten) else ""),
+                ("Veraltet", "wird gerechnet …" if laeuft else str(offen), "warnung" if offen else ""),
+                ("Fehler", str(fehler), "fehler" if fehler else ""),
+                ("Gesamt netto", spanne([x["netto"] for x in b], lambda w: f"{_z(w)} €"), ""),
+                ("Gewinn", spanne([x["gewinn"] for x in b], lambda w: f"{_z(w)} €"), ""),
+                ("Marge", spanne([x["marge"] for x in b], _pct), "")]
+
+    def matrix_zeigen(self, nur_auswahl=False):
+        """Kostenmatrix füllen: bis MATRIX_MAX Stufen alle, darüber Stufe 1 und die markierte (U-03).
+        nur_auswahl: Aufruf beim Markieren – nur nötig, wenn die Matrix gerade gefiltert ist."""
+        ids = list(dict.fromkeys(z.get("stufe") for z in self.zeilen))
+        viele = len(ids) > MATRIX_MAX
+        self.matrix_alle.setVisible(viele)
+        if nur_auswahl and (not viele or self.matrix_alle.isChecked()):
+            return
+        zeilen = self.zeilen
+        if viele and not self.matrix_alle.isChecked():
+            staffeln.einsparung(self.zeilen)            # Einsparung gegenüber der kleinsten Menge aller Stufen
+            i = self.ansicht.currentIndex()
+            daten = self.modell.daten
+            markiert = daten[i.row()].get("id") if i.isValid() and 0 <= i.row() < len(daten) else None
+            zeige = {ids[0], markiert}
+            zeilen = [z for z in self.zeilen if z.get("stufe") in zeige]
+        self.baum.setzen(zeilen, self.vorher, self._angebot, einsparung=zeilen is self.zeilen)
+
+    def tabelle_hoehe(self):
+        """Stufentabelle so hoch wie ihre Zeilen, höchstens MAX_ZEILEN_TABELLE (U-01); nur wenn sich die Anzahl
+        ändert, damit ein von Hand gezogener Teiler bleibt."""
+        n = min(max(len(self.modell.daten), 3), MAX_ZEILEN_TABELLE)
+        if n == self._hoehe_zeilen:
+            return
+        self._hoehe_zeilen = n
+        kopf = self.ansicht.horizontalHeader().sizeHint().height()
+        hoehe = kopf + n * self.ansicht.verticalHeader().defaultSectionSize() + 2 * self.ansicht.frameWidth() + 18
+        gesamt = sum(self.teiler.sizes()) or 750
+        self.teiler.setSizes([hoehe, max(gesamt - hoehe, 300)])
 
     def _einzelangebote(self, daten):
         """{Stufen-ID: gültiges Einzelangebot} mit einer Abfrage, und nur wenn eine Stufe schon eine Kennung hat
@@ -2641,6 +2901,15 @@ class StaffelSeite(QWidget):
         self.s.db.staffelpreise_speichern(self.s.id, sp)
         self.s.kopf["staffelpreise"] = sp
 
+    def _rechnen_knopf(self):
+        """Knopf „Staffelpreise rechnen“: nur veraltete Stufen (U-08); sind alle aktuell, sagt er das."""
+        if staffeln.gueltige(self.s.stufen) and self.s.kopf.get("staffelpreise") and not self.anzahl_veraltet():
+            self.stand()
+            self.s.f.meldung("Alle Staffelpreise sind aktuell – neu rechnen: Pfeil am Knopf › „Alle Stufen neu "
+                             "rechnen“.")
+            return self.zeilen
+        return self.rechnen(alle=False)
+
     def rechnen(self, alle=True):
         """Mengenläufe rechnen (alle=True: alle Stufen neu, sonst nur veraltete) und speichern.
         Ergebnis: bepreiste Zeilen oder None (abgebrochen)."""
@@ -2666,12 +2935,17 @@ class StaffelSeite(QWidget):
             zeilen = staffeln.rechnen_alle(*self._args(), fortschritt=weiter, alt=alt, stufen_daten=self._daten())
         except (ValueError, AssertionError) as e:
             fortschritt.close()
+            self.abgebrochen = True
             QMessageBox.warning(self, "Staffelpreise", f"Staffelpreise abgebrochen:\n{fehler_text(e)}")
+            self.modell.status_neu()
             return None
         fortschritt.close()
         if zeilen is None:
+            self.abgebrochen = True
             self.s.f.meldung("Staffelpreise abgebrochen.", fehler=True)
+            self.modell.status_neu()
             return None
+        self.abgebrochen = False
         self.speichern(zeilen)
         self.stand()
         self.s.f.meldung(f"{len(zeilen)} Mengenstufe(n) gerechnet.")
@@ -2683,6 +2957,8 @@ class StaffelSeite(QWidget):
         None = abgebrochen."""
         if not staffeln.gueltige(self.s.stufen):
             return []
+        if self.automatisch():
+            self.hintergrund_abwarten()
         if self.automatisch() and self.anzahl_veraltet():
             return self.rechnen(alle=False)
         self.stand()
@@ -2690,6 +2966,7 @@ class StaffelSeite(QWidget):
 
     # -------------------------------------------------------------- automatisch neu rechnen
     PAUSE_MS = 1500         # so lange nach der letzten Änderung warten: Tippen und Klicken bündeln
+    WARTEN_S = 300          # vor dem PDF höchstens so lange auf einen laufenden Hintergrundlauf warten
 
     def automatisch(self):
         """Dürfen die Stufen dieses Angebots selbst neu gerechnet werden? Nicht im Lesemodus, nicht bei Angeboten
@@ -2733,6 +3010,7 @@ class StaffelSeite(QWidget):
         t = threading.Thread(target=lauf, name="Staffelpreise", daemon=True)     # Name: update_fenster
         t.start()
         hintergrund.melden(t)
+        self.modell.status_neu()        # „wird gerechnet …“ je Stufe sofort (U-10)
         self._anzeigen()
 
     def _hintergrund_fertig(self, nr, zeilen, kenn):
@@ -2744,6 +3022,7 @@ class StaffelSeite(QWidget):
 
     def _uebernehmen(self, nr, zeilen, kenn):
         if zeilen is None:
+            self.abgebrochen = True
             self.s.f.meldung(f"Staffelpreise: automatische Neuberechnung abgebrochen ({kenn}).", fehler=True)
             self._anzeigen()
             return
@@ -2755,6 +3034,7 @@ class StaffelSeite(QWidget):
         self.speichern(zeilen)
         if gemerkt:                     # neue Preise gehören zum selben Schritt, kein eigener Rückgängig-Schritt
             v.stand = v._lesen()
+        self.abgebrochen = False
         n = sum(1 for z in zeilen if z.get("preis_einheit"))
         self.s.f.meldung(f"Staffelpreise automatisch neu gerechnet ({n} Stufe(n)).")
         self._anzeigen()
@@ -2766,6 +3046,23 @@ class StaffelSeite(QWidget):
             self.stand()
         else:
             fuellen("st_seite", self.setzen)
+
+    def hintergrund_abwarten(self, sekunden=None):
+        """Vor dem PDF (aktuell): rechnet der Hintergrund gerade, auf ihn warten statt dieselben Stufen im Vordergrund
+        ein zweites Mal parallel zu rechnen (C-2026-010 F, Messung Berechnungslandkarte: kalkulation 5×, optimieren
+        4× doppelt). Er übernimmt sein Ergebnis selbst; passt es nicht mehr, rechnet aktuell danach wie bisher. Ein
+        nur geplanter Lauf (Pause nach der letzten Änderung) wird nicht gestartet – aktuell rechnet gleich selbst.
+        True = kein Lauf mehr offen."""
+        self._timer.stop()
+        if not self._laeuft:
+            return True
+        self.s.f.meldung("Staffelpreise werden gerade im Hintergrund gerechnet – kurz warten …")
+        ende = datetime.datetime.now() + datetime.timedelta(seconds=self.WARTEN_S if sekunden is None else sekunden)
+        while self._laeuft and datetime.datetime.now() < ende:
+            QApplication.processEvents()
+            threading.Event().wait(0.02)
+        self._timer.stop()          # neu geplant (Eingaben inzwischen geändert): aktuell rechnet selbst
+        return not self._laeuft
 
     def warten(self, sekunden=120):
         """Auf den Hintergrundlauf warten (Tests). True = fertig."""
