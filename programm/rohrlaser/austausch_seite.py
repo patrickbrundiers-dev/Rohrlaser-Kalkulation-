@@ -633,7 +633,7 @@ class AustauschSeite(QWidget):
         self.suche = QLineEdit()
         self.suche.setObjectName("austausch_suche")
         self.suche.setClearButtonEnabled(True)
-        self.suche.setPlaceholderText("Suchen in allen Bereichen …")
+        self.suche.setPlaceholderText("Suchen …")
         self.suche.setToolTip("Sucht in Name, Kunde, Nummern, Mitarbeiter, Kommentaren und Dateiinhalt (TXT, CSV, LST, PDF)")
         self.suche.textChanged.connect(lambda _: self._suche_timer.start(250))
         self._suche_timer = QTimer(self)

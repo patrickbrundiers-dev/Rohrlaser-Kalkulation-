@@ -54,6 +54,7 @@ ok("Zähler: Anzahl, langsam, gleiche Eingaben erneut = doppelt, andere Eingaben
 # ------------------------------------------------------------------ im Angebot
 tmp = Path(tempfile.mkdtemp())
 db = Datenbank(tmp / "r.db")
+db.einstellung_setzen("funktion_maschinenvergleich", "ja")     # Test braucht den automatischen Vergleich (Vorgabe seit 11.12.2026 aus)
 AngebotSeite.CHECK_SOFORT = False
 f = Hauptfenster(db, tmp, stumm=True)
 aid = db.angebot_neu(dict(kunde="Diagnose", kundennr="K-2", maschine="T11", stange=6000))

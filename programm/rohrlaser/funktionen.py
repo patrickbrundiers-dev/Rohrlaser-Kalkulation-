@@ -87,12 +87,13 @@ FUNKTIONEN = (
              seiten=("e_erp_preise",), vorgabe="nein"),
     # Patrick 19.11.2026: „Muss der Maschinenvergleich immer laufen? … über die Option ausschaltbar machen“. Aus =
     # kein Vergleich von selbst (Angebots-Check, Automatik nach dem Import, Reiter Optimierung); der Knopf
-    # „Maschinen vergleichen …“ rechnet weiter, wenn man ihn drückt
+    # „Maschinen vergleichen …“ rechnet weiter, wenn man ihn drückt. Patrick 11.12.2026: standardmäßig aus (Vorgabe
+    # nein; wer ihn eingeschaltet gespeichert hat, behält ihn)
     Funktion("funktion_maschinenvergleich", "Maschinenvergleich automatisch",
              "Das Angebot wird von selbst auf jeder Maschine gerechnet: Hinweis im Angebots-Check, wenn eine andere "
              "Maschine günstiger ist, Wechsel auf die günstigste Maschine nach dem STEP-Import und der Vorschlag im "
              "Reiter Optimierung. Aus spart bei großen Angeboten viel Rechenzeit; der Knopf „Maschinen vergleichen …“ "
-             "bleibt"),
+             "bleibt", vorgabe="nein"),
     # Patrick 24.11.2026 „den Schnellimport in den Einstellungen optional machen, wenn es nicht so viel Zeit bringt“:
     # Vorgabe aus. Aus = jeder STEP-Import vollständig ohne Frage nach dem Importmodus, Seite „STEP-Import:
     # Schnellimport“ und Rechtsklick „3D aus STEP nachladen …“ ausgeblendet; Positionen aus dem Schnellimport bleiben.
