@@ -69,7 +69,7 @@ def vorlage_bild(k, b=200, h=140):
     """Skizze einer Konstruktion als Bild (schräg von vorne, Rohre als Linien) für die Vorlagen-Kacheln."""
     pkt, _ = ko.punkte(k)
     bild = QPixmap(b, h)
-    bild.fill(QColor("#FFFFFF"))
+    bild.fill(QColor("#FFFFFF"))  # fest: Skizze wie eine Zeichnung immer hell
     if not pkt:
         return bild
     proj = {kid: (p[0] + 0.45 * p[2], -(p[1] + 0.3 * p[2])) for kid, p in pkt.items()}
@@ -80,7 +80,7 @@ def vorlage_bild(k, b=200, h=140):
     oy = (h - s * (max(ys) - min(ys))) / 2 - s * min(ys)
     m = QPainter(bild)
     m.setRenderHint(QPainter.Antialiasing)
-    m.setPen(QPen(QColor("#2B6CB0"), 4, Qt.SolidLine, Qt.RoundCap))
+    m.setPen(QPen(QColor("#2B6CB0"), 4, Qt.SolidLine, Qt.RoundCap))  # fest: Skizze immer hell
     for e in k.get("elemente") or ():
         if e.get("von") in proj and e.get("bis") in proj:
             a, z = proj[e["von"]], proj[e["bis"]]
@@ -228,7 +228,8 @@ class KonstruktionDialog(QDialog):
         lay.addLayout(form)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("QLabel{background:#E8F1FB;border:1px solid #9CC3EA;border-radius:4px;padding:6px;}")
+        self.hinweis.setStyleSheet(f"QLabel{{background:{stil.farbe(stil.BLAU_FLAECHE).name()};"
+                                   f"border:1px solid {stil.farbe(stil.LINIE).name()};border-radius:4px;padding:6px;}}")
         lay.addWidget(self.hinweis)
         self.reiter = QTabWidget()
         self.t_el = self._tabelle(E_SPALTEN)
