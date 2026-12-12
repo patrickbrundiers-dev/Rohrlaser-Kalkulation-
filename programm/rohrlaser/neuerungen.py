@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.716", "<b>Weniger unnötige Berechnungen</b>: Das Programm rechnet nichts mehr neu, was es mit denselben "
+                "Eingaben schon gerechnet hat. Schnittzeiten, Maschinenvergleich und Kalkulation hängen nur noch an "
+                "den Feldern, die sie wirklich lesen (Staffelpreise, Versand, PDF-Stand oder Aufschlag lösen keine "
+                "neue Schnittzeit aus), dieselbe Rechnung läuft nie zweimal gleichzeitig (Hintergrund und PDF), das "
+                "Kalkulations-PDF nimmt die schon gerechneten Schnittzeiten, und Positionswerte werden über die "
+                "Staffelstufen wiederverwendet. Beispiel 200 Positionen: Zelle ändern 10,0 s → 3,8 s, Staffelpreise "
+                "7,3 s → 1,6 s. Alle Ergebnisse bleiben auf die letzte Stelle gleich. Diagnose: neuer Abschnitt "
+                "„Rechnungen je Bedienschritt“ ([[diagnose]]).",
+     "Weniger unnötige Berechnungen (Zelle ändern bei 200 Positionen 10 s → 3,8 s), Ergebnisse gleich; Diagnose je "
+     "Bedienschritt."],
     ["0.9.715", "<b>Bediener und Helfer</b>: Jede Maschine hat eine Besetzung (Standard 1 Bediener, 0 Helfer); der "
                 "ermittelte Stundensatz zählt jede Person mit Lohn × Betreuung, neu mit Helferlohn. Arbeitsschritte "
                 "können mehrere Personen und Helfer haben: die Zeit bleibt die verstrichene Zeit, die Kosten zählen "
