@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.711", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
+    ["0.9.712", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "
                 "meisten Menüpunkte keins und z. B. neun verschiedene Ausgaben dasselbe PDF-Symbol; jetzt haben Angebot, "
@@ -29,6 +29,13 @@ NEUERUNGEN = [
                 "Symbole, Farbe folgt Hell/Dunkel sofort. Zeichen wie ▶ ✓ ⚠ an Knöpfen wurden zu Symbolen, der Text "
                 "bleibt. Keine Rechnung geändert [[ueberblick]]",
      "Eigenes Symbol für jede Funktion in Menüs, Knöpfen und Editor"],
+    ["0.9.711", "<b>Nesting: Wenden auch bei vielen kurzen Teilen, mehr Kennzahlen im Vergleich</b> (Algorithmus "
+                "2.0, Paket 4): Lagen über 40 Teile auf einer Stange, prüfte das Wenden nur vier Grundvarianten. "
+                "Teile mit komplexem Ende (Sattel, 3D, Ausklinkung) blieben so oft mit diesem Ende hinten liegen, "
+                "obwohl Wenden es zum Anschnitt gemacht hätte. Jetzt bekommen diese Teile auch dort den "
+                "Einzelvergleich auf ihrer Stange; die Zahl der Stangen ändert sich dadurch nicht. Der Nesting-Arbeitsplatz zeigt "
+                "je Strategie <i>Gewendet</i> und <i>Komplexes Ende hinten</i> [[nesting_wenden]]",
+     "Nesting: Wenden auch bei über 40 Teilen je Stange, neue Spalten Gewendet und Komplexes Ende hinten"],
     ["0.9.710", "<b>STEP-Import: gleiche Prüfung auf jedem PC</b> (Algorithmus 2.0, Paket 6): Die Kurvenprüfung "
                 "(3D-Kante gegen Flächenkurve) brach nach 2 Sekunden ab, die Erreichbarkeit der Nähte nach 20 bzw. "
                 "60 Sekunden. Auf einem langsamen oder ausgelasteten PC konnte dieselbe STEP so weniger geprüft "
