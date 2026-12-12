@@ -34,7 +34,8 @@ NEUERUNGEN = [
                 "filtern mit Statusknöpfen mit Anzahl statt Reiterzeile bzw. Auswahlliste; Rahmenaufträge mit den "
                 "Knöpfen über der Liste. Der Text von Meldungen lässt sich mit der Maus markieren und kopieren. Im Angebot sind die rund 40 Einträge unter "
                 "<i>Ausgaben</i> in fünf Gruppen geordnet (Versenden und Abschluss, Dokumente und Export, Material und Einkauf, "
-                "Prüfen und Vergleichen, Positionen und Fertigung).",
+                "Prüfen und Vergleichen, Positionen und Fertigung). Über der Positionsliste ist eine Leiste weniger: die "
+                "Schnellzeile steht neben den Spalten-Ansichten, die offenen Punkte in der Knopfleiste.",
      "Menü nach Aufgaben geteilt, Startseite „Heute zu tun“, Angebotsliste mit Statusknöpfen und Detailbereich"],
     ["0.9.705", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
                 "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "

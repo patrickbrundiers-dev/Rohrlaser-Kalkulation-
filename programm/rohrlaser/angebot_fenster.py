@@ -3361,11 +3361,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.schnell.textChanged.connect(self._schnell_vorschau)
         self.schnell.returnPressed.connect(lambda: self.schnellzeile())
         self.schnell.mehrzeilig.connect(lambda text: self.schnellzeile(text))
-        sz = QHBoxLayout()
-        sz.setContentsMargins(0, 0, 0, 0)
-        sz.addWidget(self.schnell, 3)
-        sz.addWidget(self.schnell_vorschau, 2)
-        pl.addLayout(sz)
+        self.schnell_vorschau.setMaximumWidth(280)
+        self.pos_leiste.addWidget(self.schnell, 1)
+        self.pos_leiste.addWidget(self.schnell_vorschau)
         pl.addWidget(self.pos_ansicht, 1)
         # Detailbereich der gewählten Position (U4): Arbeitsgänge, Material, Preis je Teil
         from .positions_detail import PositionsDetail
@@ -3416,6 +3414,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self._st_seite = st_seite
         self.reiter.currentChanged.connect(lambda _: self._verdeckte_fuellen(self.reiter.currentWidget()))
         self.reiter.currentChanged.connect(lambda _: self._links_nach_reiter())
+        self.reiter.currentChanged.connect(lambda _: self.pos_info.setVisible(self.reiter.currentWidget() is self.pos_seite))
         self.reiter.currentChanged.connect(lambda _: QTimer.singleShot(0, self, self.detail_zeigen))
 
         # Spaltenauswahl der Positionsliste (Zeile über der Liste, Reiter behalten die volle Breite)
@@ -3436,7 +3435,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.zeige_berechnet = QCheckBox("Berechnete Werte (Programm)")
         self.zeige_berechnet.setToolTip("Vom Programm ermittelte Werte: Profilform, Gewicht, wirksame Stangenlänge, "
                                         "Vorschub, eingeplante Teile usw.")
-        el.addWidget(self.pos_info, 1)
+        # Hinweiszeile (offene Punkte, Anzahl Positionen) steht in der Knopfleiste, Schnellzeile und Spalten-Ansichten
+        # teilen sich eine Zeile (UI-Masterplan P4a: eine Leiste weniger über der Positionsliste)
+        self.leiste.mitte_setzen(self.pos_info)
         self.unter_haken_pos = self._unter_haken(self.pos_unter.an)
         # Ansichten Alle / Erfassen / Prüfen / Preis (B3); STEP-Werte und Berechnete Werte stehen im Menü „Weitere
         # Spalten“ (die Häkchen bleiben als Schalter dahinter, sichtbar sind sie nicht mehr)

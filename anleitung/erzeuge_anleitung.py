@@ -690,7 +690,8 @@ def kapitel_ueberblick(i):
         ["gelb <b>WARNUNG / HINWEIS</b>", "Wird gerechnet, sollte aber geprüft werden."],
         ["rot <b>FEHLER</b>", "Wird nicht gerechnet, der Text sagt, was fehlt. <b>Doppelklick auf den Status</b> "
                               "führt zur Lösung."]], [60, 205], kurz=True)
-    i.text("Über der Positionsliste steht, wie viele <b>offene Punkte</b> (FEHLER, WARNUNG, HINWEIS) das Angebot "
+    i.text("In der Knopfleiste über den Reitern (rechts neben <i>3D-Ansicht …</i>) steht, wie viele <b>offene Punkte</b> "
+           "(FEHLER, WARNUNG, HINWEIS) das Angebot "
            "hat, z. B. „6 Positionen · 2 offene Punkte (F7)“. Ein Klick darauf oder <b>F7</b> springt zur nächsten "
            "Position mit offenem Punkt, <b>Umschalt+F7</b> zur vorherigen (seit 0.9.309, Menü <i>Bearbeiten</i>).",
            kurz=True)
@@ -4066,7 +4067,7 @@ def kapitel_angebot(i):
            "<i>Satz in 3D</i> erscheint nur bei Positionen eines Satzes, <i>Baugruppe in anderes Angebot "
            "kopieren</i> nur bei Schweißbaugruppen und ihren Teilen.")
     i.abschnitt("Schnellzeile: Position in einer Zeile", marke="schnellzeile")
-    i.text("Über der Positionsliste steht die <b>Schnellzeile</b>: z. B. <i>QR 40x3 S235 1250 20</i> tippen und "
+    i.text("Über der Positionsliste steht links die <b>Schnellzeile</b> (rechts daneben die Spalten-Ansichten): z. B. <i>QR 40x3 S235 1250 20</i> tippen und "
            "Eingabe, schon steht die Position da (Profil, Werkstoff, Länge in mm, Stückzahl). Daneben zeigt eine "
            "Vorschau, was erkannt wurde.", kurz=True)
     i.liste("Das Profil wird gesucht wie in der Profilspalte: <i>40x3</i> findet <i>QR 40x40x3</i>.",
