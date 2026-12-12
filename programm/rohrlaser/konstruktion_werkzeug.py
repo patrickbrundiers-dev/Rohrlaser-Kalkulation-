@@ -101,8 +101,8 @@ class Werkzeug:
                 continue
             an = ("e", e["id"]) in gewaehlt
             zieht = self._zug and self._zug["knoten"] in (e["von"], e["bis"])
-            farbe = "#E65100" if zieht else "#1565C0" if an else "#37474F"
-            stift = QPen(stil.farbe_fest(farbe), 3 if an or zieht else 1.2)
+            farbe = stil.farbe_fest("#E65100" if zieht else "#1565C0") if zieht or an else stil.farbe("#1F2937")
+            stift = QPen(farbe, 3 if an or zieht else 1.2)     # Rohr ungewählt: Schriftfarbe (hell im Dunkelmodus)
             if ("e", e["id"]) == self._ueber:
                 stift.setWidthF(2.5)
             p.setPen(stift)
@@ -112,12 +112,12 @@ class Werkzeug:
         p.setFont(f)
         for kid, q in self._bild.items():
             an = ("k", kid) in gewaehlt or (self._zug and self._zug["knoten"] == kid)
-            p.setPen(QPen(stil.farbe_fest("#263238"), 1.2))
+            p.setPen(QPen(stil.farbe("#1F2937"), 1.2))
             p.setBrush(QBrush(stil.farbe_fest("#FB8C00" if an else "#FFFFFF")))
             r = KNOTEN_PX + (2 if ("k", kid) == self._ueber else 0)
             p.drawEllipse(QPointF(*q), r, r)
             if self.ed.namen_zeigen:
-                p.setPen(stil.farbe_fest("#263238"))
+                p.setPen(stil.farbe("#1F2937"))
                 p.drawText(QPointF(q[0] + r + 2, q[1] - r), kid)
         z = self._zug
         if z and z.get("achse") is not None:
