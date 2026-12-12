@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.704", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
+    ["0.9.705", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
                 "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
                 "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "
                 "meisten Menüpunkte keins und z. B. neun verschiedene Ausgaben dasselbe PDF-Symbol; jetzt haben Angebot, "
@@ -29,6 +29,17 @@ NEUERUNGEN = [
                 "Symbole, Farbe folgt Hell/Dunkel sofort. Zeichen wie ▶ ✓ ⚠ an Knöpfen wurden zu Symbolen, der Text "
                 "bleibt. Keine Rechnung geändert [[ueberblick]]",
      "Eigenes Symbol für jede Funktion in Menüs, Knöpfen und Editor"],
+    ["0.9.704", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+                "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
+                "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
+                "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
+                "derselben Datenbank behalten ihre eigene Ansicht. Ein-/Ausblenden ist dieselbe Wahl wie unter "
+                "<i>Weitere Spalten</i> und geht vor der Automatik. <i>Standardansicht wiederherstellen</i> stellt "
+                "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. "
+                "Kalkulation, Schnittplan, Zukauf und Staffeln merken ihre Spalten jetzt je Tabelle getrennt; eine "
+                "leere Spalte, die du dort einblendest, bleibt sichtbar. PDF, "
+                "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
+     "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
     ["0.9.703", "<b>Rahmen- und Gestellgenerator (3D)</b> (Rahmengenerator 2.0, Phasen 2-5): Neue Position → "
                 "<i>Rahmen- und Gestellgenerator (3D)</i> baut Rahmen und Gestelle ohne CAD aus Knoten und Rohren, in "
                 "jeder Ebene und unter jedem Winkel: Vorlagen (Rechteck, Trapez, Untergestell, A-Gestell, Portal, "

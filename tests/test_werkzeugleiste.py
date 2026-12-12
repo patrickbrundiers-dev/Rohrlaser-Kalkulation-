@@ -341,7 +341,7 @@ assert v3.isColumnHidden(1) and v3.horizontalHeader().logicalIndex(0) == 2
 v3.auto_groesse.reihenfolge_zuruecksetzen()
 v3.auto_groesse.spalte_zeigen(1, True)
 assert not v3.isColumnHidden(1) and v3.horizontalHeader().logicalIndex(0) == 0
-assert not f.offen[aid].pos_ansicht.horizontalHeader().sectionsMovable()
+assert f.offen[aid].pos_ansicht.horizontalHeader().sectionsMovable()      # Positionen: verschiebbar (11.12.2026)
 f3.close()
 ok("Tabellen: Spalten per Rechtsklick auf den Kopf ein-/ausblenden und per Ziehen verschieben, nach Neustart gleich; "
    "Positionsliste behält ihre eigene Spaltenwahl")

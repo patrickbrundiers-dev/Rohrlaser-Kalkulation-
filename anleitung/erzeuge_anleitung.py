@@ -1215,8 +1215,15 @@ def kapitel_start(i):
            "Lager, Stammdaten) <i>Spalten ein-/ausblenden</i> mit einem Haken je Spalte. Spalten lassen sich am Kopf "
            "<b>ziehen</b>, um die Reihenfolge zu ändern; <i>Spaltenreihenfolge zurücksetzen</i> stellt sie wieder her. "
            "Sortieren (Klick auf den Kopf) und Filtern wie bisher. Ausgeblendete Spalten, Reihenfolge und Breiten "
-           "merkt sich das Programm je Tabelle. Die Positionsliste im Angebot hat dafür ihr eigenes Menü "
-           "<i>Weitere Spalten</i> ([[spalten_ansichten]]). Eine <b>leere Tabelle</b> zeigt in der Mitte einen "
+           "merkt sich das Programm je Tabelle, <b>nur an diesem Arbeitsplatz</b>: andere PCs behalten ihre eigene "
+           "Ansicht, auch mit derselben Datenbank (Serverbetrieb) oder gemeinsamem Ordner. <i>Standardansicht "
+           "wiederherstellen</i> stellt Reihenfolge, Sichtbarkeit und Breiten auf einmal zurück, <i>Spaltenbreiten "
+           "zurücksetzen</i> nur die Breiten. Das gilt auch für die <b>Positionsliste im Angebot</b>: Spalten am Kopf "
+           "ziehen, Rechtsklick auf den Kopf blendet jede Spalte ein oder aus (STEP-Werte und berechnete Werte als "
+           "Untermenü); die Wahl ist dieselbe wie unter <i>Weitere Spalten</i> ([[spalten_ansichten]]) und gilt für "
+           "alle Angebote dieses Arbeitsplatzes. Ebenso in Kalkulation, Schnittplan, Zukauf und Staffeln: eine Spalte, "
+           "die das Programm ausblendet, weil sie leer ist, bleibt sichtbar, wenn sie dort von Hand eingeblendet "
+           "wurde. PDF und Exporte bleiben davon unberührt. Eine <b>leere Tabelle</b> zeigt in der Mitte einen "
            "grauen Hinweis (z. B. <i>Keine Einträge</i> oder einen Satz, was hier erscheinen wird) statt einer weißen "
            "Fläche – so ist zu sehen, dass nichts fehlt, sondern die Auswahl oder der Filter leer ist.")
     i.abschnitt("Erste Schritte", marke="erste_schritte")
@@ -3001,8 +3008,12 @@ def kapitel_angebot(i):
            "Zukaufteile erscheinen von selbst, sobald eine Position dort einen "
            "Wert hat. Mit <b>Weitere Spalten</b> (in der Zeile über der Tabelle) lässt sich jede dieser Spalten fest ein- "
            "oder ausblenden, z. B. um bei einem neuen Angebot gleich Sätze einzutragen; leere Spalten sind dort mit "
-           "„(leer)“ markiert. Die Wahl gilt für alle Angebote, bis <i>Automatisch: Spalten mit Werten zeigen</i> sie "
-           "zurücksetzt. Ausgeblendete Spalten verlieren keine Werte.")
+           "„(leer)“ markiert. Die Wahl gilt für alle Angebote dieses Arbeitsplatzes, bis <i>Automatisch: Spalten "
+           "mit Werten zeigen</i> sie zurücksetzt, und geht vor der Automatik und den Ansichten Erfassen/Prüfen/Preis. "
+           "Ausgeblendete Spalten verlieren keine Werte. Jede Spalte (auch Standardspalten wie Werkstoff) lässt sich "
+           "per <b>Rechtsklick auf den Spaltenkopf</b> ausblenden, am Kopf an eine andere Stelle <b>ziehen</b> und in "
+           "der Breite ändern; <i>Standardansicht wiederherstellen</i> (Rechtsklick oder unter <b>Weitere Spalten</b>) "
+           "stellt alles zurück ([[spalten_waehlen]]).")
     i.abschnitt("Sätze in Positionsliste und Kalkulation", marke="saetze_abheben")
     i.bild("satz_abheben", "Zwei Sätze und Einzelteile in der Positionsliste", hoehe=62 * mm, legende=[
         (1, "<b>Kopfband</b> über jedem Satz: Name fett in der Farbe des Satzes, dahinter Anzahl Sätze, "
