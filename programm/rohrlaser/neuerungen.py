@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.720", "<b>Oberfläche geprüft: passt auf kleine Bildschirme, gibt Speicher frei</b> (UI-Funktionsprüfung): "
+                "Produktion, Aufträge, Zukaufartikel, Material und die Stammdaten-Tabellen passen jetzt auch bei 1024 "
+                "Pixel Breite; Knopfzeilen brechen in eine zweite Zeile um, statt rechts abgeschnitten zu werden. Der "
+                "Rahmen- und Gestellgenerator, die PPEASE-Ablage und der Normteilkatalog passen auf einen 1366 × 768-"
+                "Bildschirm, die Knöpfe unten bleiben sichtbar. Gekürzte Spaltenköpfe und Hinweistexte in mehreren "
+                "Fenstern sind ganz lesbar. Der Rahmen- und Gestellgenerator bleibt nach dem Schließen nicht mehr im "
+                "Speicher. Ab 1280 Pixel Breite sieht alles aus wie vorher; Berechnungen sind unverändert",
+     "Oberfläche passt auf 1024 px und Laptop-Bildschirme, Rahmengenerator gibt Speicher frei"],
     ["0.9.719", "<b>Nachkalkulation: Soll/Ist klarer</b> (UI 2.0, Phasen C und D): Der Vergleich zeigt bei jeder "
                 "Kostenart, woher das Ist kommt (Rückmeldung, von Hand oder wie kalkuliert). Nicht erfasste Werte "
                 "stehen grau und kursiv, Summenzeilen fett. Abweichungen haben ▲/▼ und sind grün oder rot. Ein "
