@@ -158,10 +158,13 @@ class MaterialBereich(QWidget):
 
         # ---- Kopfzeile
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen: 40x40x2, Edelstahl, Rundrohr 42,4x2, 1.4301 …")
+        # kurzer Platzhalter: bei 1024 px bleibt neben den Knöpfen nur Platz für den Anfang (UI-Funktionsprüfung B-02);
+        # alle Beispiele stehen im Tooltip
+        self.suche.setPlaceholderText("Suchen: 40x40x2, Edelstahl …")
         self.suche.setClearButtonEnabled(True)
         self.suche.setToolTip("Live-Suche über Abmessung, Werkstoff, Werkstoff-Nr., Gleichnamen (V2A, AISI 304), "
-                              "Materialgruppe und Lieferant; „42x2“ findet auch 42,4 × 2")
+                              "Materialgruppe und Lieferant, z. B. 40x40x2, Edelstahl, Rundrohr 42,4x2, 1.4301; „42x2“ findet auch "
+                              "42,4 × 2")
         self._takt = QTimer(self)
         self._takt.setSingleShot(True)
         self._takt.setInterval(150)
@@ -366,6 +369,8 @@ class MaterialBereich(QWidget):
         self.matrix_seite.setVisible(False)
         self.fuss = QLabel()
         self.fuss.setObjectName("grau")
+        # langer Filtertext („· nur Materialien mit Preis …“) umbrechen statt die Seite 1.154 px breit zu machen (B-02)
+        self.fuss.setWordWrap(True)
         ml2.addWidget(self.fuss)
         self.stapel.addWidget(mitte)
         self.stapel.addWidget(self.detail)

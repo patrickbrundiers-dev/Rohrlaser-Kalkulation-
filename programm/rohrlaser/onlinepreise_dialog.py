@@ -21,6 +21,7 @@ from . import onlinepreise as op
 from . import onlinepreise_abruf as ab
 from . import onlinepreise_adapter as ad
 from . import spaltenbreite, stil, zugang
+from .bausteine import FlussLayout
 from .stammdaten import zahl_als_text
 
 GRUEN, ORANGE, GRAU = stil.farbe_fest(stil.GRUEN_FLAECHE), stil.farbe_fest(design.ORANGE), stil.farbe_fest("#7A8594")
@@ -153,7 +154,9 @@ class OnlinePreiseDialog(QDialog):
         self.info.setWordWrap(True)
         self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
         lay.addWidget(self.info)
-        knoepfe = QHBoxLayout()
+        # Knopfzeile bricht um statt das Fenster breiter als 1366 px zu machen (UI-Funktionsprüfung 13.12.2026:
+        # Mindestbreite 1411 px mit der Schrift der Prüfumgebung)
+        knoepfe = FlussLayout()
         self.k_uebernehmen = QPushButton("Übernehmen")
         self.k_uebernehmen.setToolTip("Markierten (sonst den günstigsten) Preis in die Stammdaten Preise übernehmen; "
                                       "vorher Datensicherung. Gilt für neue Kalkulationen.")
@@ -177,7 +180,6 @@ class OnlinePreiseDialog(QDialog):
         for k in (self.k_uebernehmen, self.einstand, self.k_zuordnung, self.k_shop, self.k_oci, self.k_erfassen,
                   self.k_abrufen, self.k_details):
             knoepfe.addWidget(k)
-        knoepfe.addStretch(1)
         lay.addLayout(knoepfe)
         self._menues_fuellen()
         for k in (self.k_uebernehmen, self.k_zuordnung, self.k_erfassen, self.k_abrufen, self.k_oci):

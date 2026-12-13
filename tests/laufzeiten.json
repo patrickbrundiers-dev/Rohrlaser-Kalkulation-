@@ -312,5 +312,8 @@
 "test_zusatz_erkennung.py": 4,
 "test_zusatz_verwaltung.py": 19,
 "test_zusatzarbeiten.py": 4,
-"test_zwischenspeicher.py": 3
+"test_zwischenspeicher.py": 3,
+"test_ui_funktionspruefung.py": 74,
+"test_dialog_direkt.py": 23,
+"test_editoren_wiederholung.py": 88
 }

@@ -99,6 +99,15 @@ class FlussLayout(QLayout):
         return y + zeile - rect.y() + m.bottom()
 
 
+def platzhalter_lesbar(feld):
+    """Eingabefeld mindestens so breit, dass sein Platzhalter ganz lesbar ist, plus Platz für den Löschknopf; nach der
+    Schrift gerechnet, nicht in festen Pixeln (UI-Funktionsprüfung 13.12.2026, F-02: Platzhalter in Formularen
+    abgeschnitten, weil das Feld nur seine Standardbreite bekam). Ergebnis: das Feld."""
+    fm = feld.fontMetrics()
+    feld.setMinimumWidth(max(feld.minimumWidth(), fm.horizontalAdvance(feld.placeholderText()) + 3 * fm.height()))
+    return feld
+
+
 def chip(text, stufe="neutral", zeichen=True):
     """Status-Chip. Das Zeichen der Stufe (✓ ! ✕ i) steht vor dem Text, damit der Status nie nur an der Farbe hängt.
     stufe unbekannt = neutral. Ergebnis: QLabel mit Objektname chip_<stufe>."""

@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QTableWidgetItem, QTabWidget, QVBoxLayout)
 
 from . import absage
+from . import spaltenbreite
 from .ausgabe import euro_text
 
 
@@ -216,6 +217,7 @@ class AuswertungDialog(QDialog):
                     it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 t.setItem(r, c, it)
         t.resizeColumnsToContents()
+        spaltenbreite.koepfe_ganz(t)  # kein Spaltenkopf gekürzt (UI-Funktionsprüfung F-02)
 
     def _ertrag(self, name):
         g = (getattr(self, "ertrag", None) or {}).get(name)
@@ -241,3 +243,4 @@ class AuswertungDialog(QDialog):
                 t.setItem(r, c, it)
         t.resizeColumnsToContents()
         t.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        spaltenbreite.koepfe_ganz(t)  # kein Spaltenkopf gekürzt (UI-Funktionsprüfung F-02)

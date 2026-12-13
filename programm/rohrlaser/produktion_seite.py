@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QTabBar, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
+from .bausteine import FlussLayout
 from . import stil
 from . import auftraege as au, auftrag_produktion as pr, leerhinweis
 
@@ -151,7 +152,9 @@ class ProduktionSeite(QWidget):
         oben = QHBoxLayout()
         oben.addWidget(self.suche, 1)
         oben.addWidget(self.platz)
-        knoepfe = QHBoxLayout()
+        # acht Meldeknöpfe brauchen mit Symbolen gut 1.100 px; bei der kleinsten unterstützten Breite (1024 px) bricht
+        # die Zeile um, statt das Hauptfenster breiter zu erzwingen oder Knöpfe abzuschneiden (UI-Funktionsprüfung B-02)
+        knoepfe = FlussLayout()
         self.knopf = {}
         for name, text, ziel, tip in (
                 ("beginnen", "Beginnen", lambda: self.melden(pr.BEGONNEN), "Arbeitsgang beginnen (Ist-Start)"),
@@ -173,7 +176,6 @@ class ProduktionSeite(QWidget):
                 b.setObjectName("primaer")
             self.knopf[name] = b
             knoepfe.addWidget(b)
-        knoepfe.addStretch(1)
         self.tabelle = _tabelle(SPALTEN)
         self.tabelle.itemSelectionChanged.connect(self.detail_zeigen)
         self.tabelle.doubleClicked.connect(lambda _: self.auftrag_zeigen())

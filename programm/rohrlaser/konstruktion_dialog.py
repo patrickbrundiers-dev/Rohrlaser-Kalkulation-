@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComb
                                QPlainTextEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
+from .bausteine import FlussLayout
 from . import konstruktion as ko
 from . import konstruktion_einfach as ke
 from . import konstruktion_pruefung as kp
@@ -130,8 +131,9 @@ class KonstruktionDialog(QDialog):
     def _bauen(self, werkstoffe, werkstoff, name):
         aussen = QVBoxLayout(self)
         oben = QWidget()
-        self._leiste = QHBoxLayout(oben)
-        self._leiste.setContentsMargins(0, 0, 0, 0)
+        # Werkzeugzeile bricht um: in einer festen Zeile verlangten 12 Knöpfe und 4 Schalter 1.714 px Mindestbreite,
+        # breiter als ein 1366er Bildschirm (UI-Funktionsprüfung 13.12.2026, Befund F-01)
+        self._leiste = FlussLayout(oben)
         self.vorlage = QPushButton("Vorlage …")
         self.vorlage.setToolTip("Grundform als Bild mit Maßen wählen; danach nur noch die Maße eintragen")
         self.vorlage.clicked.connect(lambda _=False: self.vorlagen_galerie())
@@ -157,7 +159,6 @@ class KonstruktionDialog(QDialog):
                                                                  "Mitte quer zu X), Bohrungen mit")
         self.bohrung_k = self._knopf("Bohrung …", self.bohrung_dialog, "Bohrung in das gewählte Rohr (Ø, Abstand vom "
                                                                       "Rohrende, Richtung im Raum)")
-        self._leiste.addStretch(1)
         self._leiste.addWidget(QLabel("Raster"))
         self.raster_feld = QDoubleSpinBox()
         self.raster_feld.setRange(0.0, 1000.0)
