@@ -52,7 +52,10 @@ def _sichtbarkeit(w):
     fenster = w.window()
     r0 = QRect(w.mapTo(fenster, QPoint(0, 0)), w.size())
     r, rollen = QRect(r0), False
-    p = w.parentWidget()
+    # ein eigenes Fenster (z. B. Menü oder Tooltip als Kind eines Dialogs) wird nicht an seinen Eltern gemessen: sie
+    # liegen nicht in seiner Fensterhierarchie (sonst Qt-Warnung „mapTo(): parent must be in parent hierarchy“,
+    # Befund A-01 der UI-Funktionsprüfung 13.12.2026)
+    p = None if w is fenster else w.parentWidget()
     while p is not None:
         pr = QRect(p.mapTo(fenster, QPoint(0, 0)) if p is not fenster else QPoint(0, 0), p.size())
         neu = r.intersected(pr)

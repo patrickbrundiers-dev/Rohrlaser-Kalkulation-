@@ -1,6 +1,6 @@
 """Layout-Rundgang (Patrick 11.11.2026: „Layout test – alles sichtbar, nichts überschnitten“).
 
-Das Hauptfenster läuft ohne Bildschirm bei Laptop-Größen (1280 × 680 und 1366 × 728) in Hell und Dunkel, mit einem
+Das Hauptfenster läuft ohne Bildschirm bei der kleinsten Breite (1024 × 640) und Laptop-Größen (1280 × 680, 1366 × 728) in Hell und Dunkel, mit einem
 optimierten Testangebot (erfundene Daten). Besucht werden alle Hauptreiter mit ihren Unterreitern, alle Reiter des
 Angebots, alle Einstellungsseiten und jeder Menübefehl, der ein Fenster öffnet. Geprüft wird je Ansicht:
 - keine abgeschnittenen Texte (texte_pruefen: Beschriftungen, Knöpfe, Platzhalter, Auswahlen, Spaltenköpfe),
@@ -219,7 +219,9 @@ def rundgang(thema, breite, hoehe):
 
 
 angebot_fenster.AngebotSeite.CHECK_SOFORT = False
-MATRIX = (("Hell", 1280, 680), ("Hell", 1366, 728), ("Dunkel", 1366, 728), ("Hell", 1920, 1000))
+# 1024 × 640 = kleinste unterstützte Breite: deckt auf, wenn eine Seite das Fenster breiter zwingt und rechts Inhalt
+# abgeschnitten wird (UI-Funktionsprüfung 13.12.2026, Befund B-02)
+MATRIX = (("Hell", 1024, 640), ("Hell", 1280, 680), ("Hell", 1366, 728), ("Dunkel", 1366, 728), ("Hell", 1920, 1000))
 if os.environ.get("RUNDGANG_MATRIX"):
     MATRIX = tuple((t, *(int(x) for x in g.split("x"))) for t, g in
                    (e.split(":") for e in os.environ["RUNDGANG_MATRIX"].split(",")))

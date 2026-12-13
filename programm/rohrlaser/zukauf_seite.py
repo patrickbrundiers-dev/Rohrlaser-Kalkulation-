@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter, QTableWidget, QTableWidgetItem,
                                QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
+from .bausteine import FlussLayout
 from . import funktionen, hilfe, stil, tastatur, vollmaterial, zukauf
 from .stammdaten import ZUKAUF_TYPEN
 from .klartext import fehler_text
@@ -959,13 +960,13 @@ class ArtikelSeite(QWidget):
         self.k_angebot = QPushButton("In Angebot übernehmen …")
         self.k_angebot.setToolTip("Artikel mit aktuellem Preisstand als Zukaufteil in eine Position eines Angebots "
                                   "übernehmen")
-        self.aktionen = QHBoxLayout()
+        # bricht bei schmalem Fenster um, statt das Hauptfenster über 1024 px zu zwingen (UI-Funktionsprüfung B-02)
+        self.aktionen = FlussLayout()
         for k, f in ((self.k_bearbeiten, self.bearbeiten), (self.k_duplizieren, self.duplizieren),
                      (self.k_archiv, self.archiv_umschalten), (self.k_ek, self.ek_eintragen),
                      (self.k_angebot, self.in_angebot)):
             k.clicked.connect(lambda _=False, f=f: f())
             self.aktionen.addWidget(k)
-        self.aktionen.addStretch(1)
         from .zukauf_preise import csv_exportieren, csv_importieren
         self.k_export = QPushButton("CSV exportieren")
         self.k_import = QPushButton("CSV importieren …")

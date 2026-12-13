@@ -37,6 +37,11 @@ def main(argv):
         datei = tmp / "zugang.json"
         datei.write_text(json.dumps(dict(server.zugang(), passwort=server.passwort())), encoding="utf-8")
         umg = dict(os.environ, **{db_verbindung.PG_TEST: str(datei)})
+        # Temp-Dateien des Aufrufs (Tests legen Arbeitsordner mit tempfile an) landen hier und werden mit dem Prüfserver
+        # weggeräumt (UI-Funktionsprüfung 13.12.2026, Paket G); ein schon gesetzter Temp-Ordner (tests/alle.py) bleibt
+        if "TMPDIR" not in os.environ:
+            (tmp / "tmp").mkdir()
+            umg.update(TMPDIR=str(tmp / "tmp"), TEMP=str(tmp / "tmp"), TMP=str(tmp / "tmp"))
         return subprocess.run(argv, env=umg).returncode
     finally:
         server.stoppen()

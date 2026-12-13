@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (QFrame, QSizePolicy,
 
 from . import design
 from . import admin_schutz, masstext, stil
+from .leiste import UmbruchLeiste
 from .klartext import fehler_text
 from . import NAME, URHEBER, VERSION, angebotsordner, ausgabe, funktionen, hilfe, lizenzbedingungen, pdf, schneiddaten_standard, tabellen_eingabe, tastatur, teilen, update
 from .angebot import kuerzel_sauber
@@ -481,7 +482,11 @@ class StammdatenSeite(QWidget):
         self.nur_fehler.toggled.connect(self.fehler_filtern)
         if self.pruefspalte is None:  # nur ausblenden (geister.py)
             self.nur_fehler.hide()
-        leiste = QHBoxLayout()
+        # Knöpfe links, Suche dazwischen, Filter und Anzahl rechts; reicht die Breite nicht (1024 px, Tabelle „Preise“
+        # im Bereich Material), rücken Suche, Filter und Anzahl in eine zweite Zeile, statt gequetscht zu werden
+        # (UI-Funktionsprüfung B-02)
+        self.leiste = UmbruchLeiste()
+        leiste = self.leiste.links_layout
         for w in (neu, weg):
             leiste.addWidget(w)
         if tabelle.name == "schneiddaten":
@@ -629,10 +634,11 @@ class StammdatenSeite(QWidget):
             quer.clicked.connect(lambda: self.rp_querschnitt())
             leiste.addWidget(rp)
             leiste.addWidget(quer)
-        leiste.addSpacing(20)
-        leiste.addWidget(self.suche, 1)
-        leiste.addWidget(self.nur_fehler)
-        leiste.addWidget(self.anzahl)
+        fm = self.suche.fontMetrics()       # Platzhalter ganz lesbar, dazu Platz für den Löschknopf (schriftabhängig)
+        self.suche.setMinimumWidth(fm.horizontalAdvance(self.suche.placeholderText()) + 3 * fm.height())
+        self.leiste.mitte_setzen(self.suche)
+        self.leiste.rechts_layout.addWidget(self.nur_fehler)
+        self.leiste.rechts_layout.addWidget(self.anzahl)
 
         self.ansicht = QTableView()
         self.ansicht.setModel(self.filter)
@@ -654,7 +660,7 @@ class StammdatenSeite(QWidget):
 
         lay = QVBoxLayout(self)
         lay.addWidget(self.hinweis)
-        lay.addLayout(leiste)
+        lay.addWidget(self.leiste)
         if tabelle.name in ("kunden", "maschinen"):
             lay.addLayout(zweite)
         if tabelle.name == "maschinen":

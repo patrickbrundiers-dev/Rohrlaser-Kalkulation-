@@ -56,8 +56,15 @@ class UmbruchLeiste(QWidget):
         if self.zweizeilig:
             self._unten_layout.setStretchFactor(self.rechts_aussen, 1)
 
+    def _mitte_mindest(self):
+        """Ausdrücklich gesetzte Mindestbreite der Infozeile (z. B. Suchfeld, dessen Platzhalter lesbar bleiben soll);
+        eine sich selbst kürzende Infozeile setzt keine und zählt weiter nicht mit."""
+        if self.mitte is None or self.mitte.isHidden() or self.mitte.minimumWidth() <= 0:
+            return 0
+        return self.mitte.minimumWidth() + self.ABSTAND
+
     def _bedarf(self):
-        return self.links.sizeHint().width() + self.ABSTAND + self.rechts.sizeHint().width()
+        return self.links.sizeHint().width() + self.ABSTAND + self._mitte_mindest() + self.rechts.sizeHint().width()
 
     def _anordnen(self, zweizeilig):
         if zweizeilig == self.zweizeilig:
@@ -115,7 +122,7 @@ class UmbruchLeiste(QWidget):
         """Breitester Knopf links neben dem rechten Teil: mehr braucht die Leiste nicht, der Rest bricht um."""
         knoepfe = [w.minimumSizeHint().width() for w in self.links.findChildren(QWidget) + self.ueberlauf.findChildren(QWidget)
                    if w.parentWidget() in (self.links, self.ueberlauf) and not w.isHidden()]
-        breite = max(knoepfe, default=0) + self.ABSTAND + self.rechts.minimumSizeHint().width()
+        breite = max(knoepfe, default=0) + self.ABSTAND + self._mitte_mindest() + self.rechts.minimumSizeHint().width()
         return QSize(breite, super().minimumSizeHint().height())
 
     def resizeEvent(self, e):

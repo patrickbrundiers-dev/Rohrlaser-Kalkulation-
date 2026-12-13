@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QSplitter, QTabBar, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import design
+from .bausteine import FlussLayout
 from . import auftraege as au, auftrag_av as av, auftrag_produktion as pr, leerhinweis, stil
 from .auftrag_av_seite import AMPEL_FARBE, AvReiter
 from .auftrag_qs_seite import LieferReiter, QsReiter
@@ -330,7 +331,8 @@ class AuftraegeSeite(QWidget):
         oben.addWidget(self.suche, 1)
         oben.addWidget(self.termin)
         oben.addWidget(self.wer)
-        knoepfe = QHBoxLayout()
+        # bricht bei schmalem Fenster um, statt das Hauptfenster über 1024 px zu zwingen (UI-Funktionsprüfung B-02)
+        knoepfe = FlussLayout()
         self.knopf = {}
         for name, text, ziel, tip in (
                 ("uebernehmen", "Angebot übernehmen …", self.angebot_uebernehmen,
@@ -353,7 +355,6 @@ class AuftraegeSeite(QWidget):
                 b.setObjectName("primaer")
             self.knopf[name] = b
             knoepfe.addWidget(b)
-        knoepfe.addStretch(1)
         self.tabelle = _tabelle(SPALTEN, 1)
         from . import bausteine
         bausteine.moderne_tabelle(self.tabelle)             # ruhige Liste ohne Gitter (UI-Masterplan P5)
