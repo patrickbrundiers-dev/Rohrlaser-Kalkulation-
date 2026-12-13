@@ -183,6 +183,10 @@ Server. Belegt durch C2/C4 (Preis 408,96 € und Kalkulationstabelle bitgleich n
 
 ## 14. PR und Commits
 
-PR [#906](https://github.com/patrickbrundiers-dev/Rohrlaser-Kalkulation-/pull/906) (Entwurf): 691b97f (A),
-d1709d6 (B/G), 0809b5f (F), 9e3553c (D), 8c2c2f2 (E/G), Bericht + Register (H). Version und Neuerungen-Eintrag
-werden erst beim Merge gesetzt (main + 1).
+PR [#906](https://github.com/patrickbrundiers-dev/Rohrlaser-Kalkulation-/pull/906): 691b97f (A),
+d1709d6 (B/G), 0809b5f (F), 9e3553c (D), 8c2c2f2 (E/G), faf58dc Bericht + Register (H), ee228e9 Version 0.9.720 +
+Neuerungen, af1d889 Codex-Review (fremde QObject-Halter von Hilfsobjekten zählen in fenster_wache als außen;
+dialog_direkt ohne SIGALRM unter Windows lauffähig). Merge von Patrick am 13.12.2026 freigegeben (ohne Update).
+
+Server-Teile: nur `server_verwaltung_fenster.py` (ganze Spaltenköpfe der Tabellen, F-02); Abläufe, Voraussetzungen
+und Hinweise des IT-Handbuchs ändern sich dadurch nicht.
