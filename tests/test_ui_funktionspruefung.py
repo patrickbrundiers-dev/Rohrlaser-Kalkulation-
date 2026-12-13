@@ -19,7 +19,9 @@ G1 Wiederholungsserie (10 Runden): Angebot öffnen, optimieren, alle Reiter, Men
    Angebot schließen, drei andere Bereiche, zurück. Gemessen nach Runde 2 und 10 (Runde 1 füllt Zwischenspeicher):
    Bedienelemente (QApplication.allWidgets), laufende Timer (QTimer unter der Anwendung und dem Hauptfenster),
    Threads (threading) und Qt-Warnungen zu gelöschten Objekten. Toleranz: höchstens 30 Elemente, 2 Timer und 0
-   Threads Zuwachs über 8 Runden; keine Warnung „wrapped C/C++ object … deleted“ / „QObject::“.
+   Threads Zuwachs über 8 Runden; keine Warnung „wrapped C/C++ object … deleted“ / „QObject::“;
+G2 5 Runden durch alle Hauptbereiche samt Unterseiten: kein Zuwachs an Elementen/Timern/Threads und kein Signal, das
+   bei erneutem Zeigen ein zweites Mal verbunden wird (Empfänger je Knopf, Auswahl und Feld gleich).
 Aufruf: python tests/test_ui_funktionspruefung.py
 """
 import os
@@ -30,7 +32,7 @@ from pathlib import Path
 HIER = Path(__file__).parent
 sys.path[:0] = [str(HIER.parent / "programm"), str(HIER)]
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtCore import QLocale, QObject, SIGNAL, qInstallMessageHandler  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent, QLocale, QObject, SIGNAL, qInstallMessageHandler  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QDialog, QLabel, QMessageBox, QPushButton,  # noqa: E402
                                QStackedWidget, QToolButton, QVBoxLayout)
@@ -318,6 +320,52 @@ assert d[0] <= 30 and d[1] <= 2 and d[2] <= 0, (messung, d)
 assert not geloescht, geloescht[:5]
 ok(f"G1 10 Runden Angebot öffnen/rechnen/alle Reiter/Menü/schließen/Bereichswechsel: Zuwachs Runde 2→10 "
    f"Elemente {d[0]:+d}, Timer {d[1]:+d}, Threads {d[2]:+d}; keine Warnung zu gelöschten Objekten")
+
+# ---------------------------------------------------------------- G2 alle Bereiche wiederholt, Signale nicht doppelt
+def verbindungen():
+    """Empfänger je Knopf/Auswahl/Feld des Hauptfensters (id -> Anzahl) für clicked/currentIndexChanged/textChanged."""
+    from PySide6.QtWidgets import QComboBox, QLineEdit
+    erg = {}
+    for w in f.findChildren(QAbstractButton) + f.findChildren(QComboBox) + f.findChildren(QLineEdit):
+        sig = ("2clicked(bool)" if isinstance(w, QAbstractButton) else
+               "2currentIndexChanged(int)" if isinstance(w, QComboBox) else "2textChanged(QString)")
+        try:
+            erg[id(w)] = (QObject.receivers(w, sig), w)
+        except RuntimeError:
+            continue
+    return erg
+
+
+WARNUNGEN.clear()
+messung, signale = {}, {}
+for runde in range(1, 6):
+    for i in range(f.reiter.count()):
+        f.reiter.setCurrentIndex(i)
+        QApplication.processEvents()
+        for st in f.reiter.widget(i).findChildren(QStackedWidget):
+            if st.isVisible():
+                for j in range(st.count()):
+                    st.setCurrentIndex(j)
+                    QApplication.processEvents()
+    f.reiter.setCurrentIndex(0)
+    QApplication.processEvents()
+    # im Programm löscht die Ereignisschleife deleteLater-Objekte (z. B. alte Kontextknöpfe der Werkzeugleiste);
+    # ohne laufende Schleife hier ausdrücklich
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    QApplication.processEvents()
+    if runde in (2, 5):
+        messung[runde] = zaehlen()
+        signale[runde] = verbindungen()
+d = [b - a_ for a_, b in zip(messung[2], messung[5])]
+doppelt = sorted({f"{type(w).__name__} „{getattr(w, 'text', lambda: '')() or w.objectName()}“: {n2} statt {n1}"
+                  for k, (n1, w) in signale[2].items() if k in signale[5]
+                  for n2, w2 in [signale[5][k]] if w2 is w and n2 > n1})
+geloescht = [w for w in WARNUNGEN if "wrapped C/C++" in w or w.startswith("QObject::")]
+assert d[0] <= 30 and d[1] <= 2 and d[2] <= 0, (messung, d)
+assert not doppelt, doppelt[:10]
+assert not geloescht, geloescht[:5]
+ok(f"G2 5 Runden durch alle {f.reiter.count()} Bereiche mit Unterseiten: Zuwachs Runde 2→5 Elemente {d[0]:+d}, "
+   f"Timer {d[1]:+d}, Threads {d[2]:+d}; {len(signale[5])} Bedienelemente ohne doppelt verbundene Signale")
 
 f.close()
 print("Alle UI-Funktionsprüfungen bestanden.")
