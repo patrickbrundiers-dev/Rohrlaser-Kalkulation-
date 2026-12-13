@@ -87,6 +87,10 @@ class Belegung:
         raise LookupError(name)
 
 
+# signal.alarm gibt es nur unter POSIX; unter Windows läuft der Bau ohne Zeitgrenze (Codex-Review #906)
+_MIT_ALARM = hasattr(signal, "SIGALRM") and hasattr(signal, "alarm")
+
+
 def bauen(k, belegung):
     """Fenster bauen; Ergebnis (fenster, None) oder (None, Grund)."""
     try:
@@ -106,7 +110,8 @@ def bauen(k, belegung):
             kw = {n: belegung.wert(n, eltern_seite) for n in eltern}
         except LookupError as e:
             return None, f"Argument „{e.args[0]}“ ohne Testwert"
-        signal.alarm(GRENZE_S)
+        if _MIT_ALARM:
+            signal.alarm(GRENZE_S)
         try:
             return k(*args, **kw), None
         except _Zeit:
@@ -114,7 +119,8 @@ def bauen(k, belegung):
         except Exception as e:  # noqa: BLE001 – Grund in den Bericht, nächste Belegung versuchen
             letzter = f"{type(e).__name__}: {e}"[:300]
         finally:
-            signal.alarm(0)
+            if _MIT_ALARM:
+                signal.alarm(0)
     return None, letzter
 
 
@@ -151,7 +157,8 @@ def main():
     QTest.qWait(1500)
     seite = f.reiter.currentWidget()
     belegung = Belegung(f, db, seite, a)
-    signal.signal(signal.SIGALRM, _alarm)
+    if _MIT_ALARM:
+        signal.signal(signal.SIGALRM, _alarm)
     alt = QDialog.exec, QMessageBox.exec, QMenu.exec
     QDialog.exec = lambda d, *x, **y: 0
     QMessageBox.exec = lambda d, *x, **y: QMessageBox.No
