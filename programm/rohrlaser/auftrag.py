@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QCheckBox, QDateEdit, QDialog, QDialogButtonBox, Q
     QLineEdit, QPushButton, QVBoxLayout
 
 from . import feiertage
+from . import bausteine
 from .stammdaten import ARBEITSTAGE, KALENDERWOCHE, LIEFERDATUM, WOCHEN
 
 OHNE_LIEFERZEIT_TAGE = 14        # Vorschlag für den Termin, wenn das Angebot keine auswertbare Lieferzeit hat
@@ -86,6 +87,7 @@ class AuftragDialog(QDialog):
         form = QFormLayout()
         self.nummer = QLineEdit(angebot.get("auftragsnr") or "")
         self.nummer.setPlaceholderText("z. B. Bestellnummer des Kunden")
+        bausteine.platzhalter_lesbar(self.nummer)
         form.addRow("Auftragsnummer des Kunden", self.nummer)
         self.mit_termin = QCheckBox()
         self.mit_termin.setChecked(bool(angebot.get("liefertermin")) or not angebot.get("auftragsnr"))

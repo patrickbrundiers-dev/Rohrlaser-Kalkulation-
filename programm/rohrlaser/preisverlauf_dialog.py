@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QSizePolicy, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import preisverlauf as pv
+from . import spaltenbreite
 from .stammdaten import zahl_als_text as zahl
 
 
@@ -98,6 +99,7 @@ def _fuellen(t, zeilen):
     for r, z in enumerate(zeilen):
         for c, w in enumerate(z):
             t.setItem(r, c, QTableWidgetItem("" if w is None else str(w)))
+    spaltenbreite.koepfe_ganz(t)        # kein Spaltenkopf gekürzt (UI-Funktionsprüfung F-02)
 
 
 def _datum(t):

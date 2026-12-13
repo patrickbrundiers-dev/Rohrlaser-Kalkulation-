@@ -7,10 +7,11 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
-                               QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton,
+                               QFormLayout, QFrame, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QScrollArea,
                                QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import normteil_katalog as nk
+from . import bausteine
 from . import stil
 from .tabelle_dialog import TabellenDialog
 
@@ -82,7 +83,13 @@ class NormteilKatalogDialog(QDialog):
         rl.setContentsMargins(0, 0, 0, 0)
         rl.addWidget(self._familie_bereich())
         rl.addWidget(self._varianten_bereich(), 1)
-        teiler.addWidget(rechts)
+        # Familie und Varianten untereinander brauchen 716 px Höhe: im Rollbereich passt das Fenster auch auf einen
+        # 1366 × 768-Bildschirm (vorher 828 px Mindesthöhe, UI-Funktionsprüfung 13.12.2026, Befund F-01)
+        rollen = QScrollArea()
+        rollen.setWidgetResizable(True)
+        rollen.setFrameShape(QFrame.NoFrame)
+        rollen.setWidget(rechts)
+        teiler.addWidget(rollen)
         teiler.setSizes([380, 870])
         lay.addWidget(teiler, 1)
 
@@ -165,6 +172,7 @@ class NormteilKatalogDialog(QDialog):
         al = QHBoxLayout()
         self.alias_text = QLineEdit()
         self.alias_text.setPlaceholderText("Alias (andere Schreibweise, Kundenbezeichnung …)")
+        bausteine.platzhalter_lesbar(self.alias_text)
         self.alias_art = _combo(nk.ALIAS_ARTEN)
         self.alias_art.setCurrentText(nk.ALIAS_ARTEN[0])
         k = QPushButton("Alias hinzufügen")

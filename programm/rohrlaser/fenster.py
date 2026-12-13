@@ -634,8 +634,8 @@ class StammdatenSeite(QWidget):
             quer.clicked.connect(lambda: self.rp_querschnitt())
             leiste.addWidget(rp)
             leiste.addWidget(quer)
-        fm = self.suche.fontMetrics()       # Platzhalter ganz lesbar, dazu Platz für den Löschknopf (schriftabhängig)
-        self.suche.setMinimumWidth(fm.horizontalAdvance(self.suche.placeholderText()) + 3 * fm.height())
+        from .bausteine import platzhalter_lesbar
+        platzhalter_lesbar(self.suche)
         self.leiste.mitte_setzen(self.suche)
         self.leiste.rechts_layout.addWidget(self.nur_fehler)
         self.leiste.rechts_layout.addWidget(self.anzahl)

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import server_verwaltung as V
+from . import spaltenbreite
 
 AUFFRISCHEN_MS = 30_000
 ROT, GELB, GRUEN = "#c62828", "#b26a00", "#2e7d32"
@@ -24,6 +25,7 @@ def _tabelle(spalten):
     t.verticalHeader().setVisible(False)
     t.setAlternatingRowColors(True)
     t.horizontalHeader().setSectionResizeMode(len(spalten) - 1, QHeaderView.Stretch)
+    spaltenbreite.koepfe_ganz(t)        # auch leer (ohne Server) kein Spaltenkopf gekürzt (F-02)
     return t
 
 
@@ -37,6 +39,7 @@ def _fuellen(t, zeilen, farben=None):
             t.setItem(r, c, it)
     t.resizeColumnsToContents()
     t.horizontalHeader().setSectionResizeMode(t.columnCount() - 1, QHeaderView.Stretch)
+    spaltenbreite.koepfe_ganz(t)  # kein Spaltenkopf gekürzt (UI-Funktionsprüfung F-02)
 
 
 def _gewaehlt(t, spalte=0):

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFil
 
 from . import ppease_ablage as pa
 from . import protokoll, stil
+from .leiste import UmbruchLeiste
 from .klartext import fehler_text
 from .erp import t as erp_t
 
@@ -127,7 +128,9 @@ class PpeaseDialog(QDialog):
         lr.setContentsMargins(0, 0, 0, 0)
         self.vorschau = QLabel("Keine Datei gewählt")
         self.vorschau.setAlignment(Qt.AlignCenter)
-        self.vorschau.setMinimumSize(220, 220)
+        # Mindesthöhe nach Schrift (sechs Zeilen) statt 220 px: sonst passt das Fenster mit 802 px Mindesthöhe nicht auf
+        # einen 1366 × 768-Bildschirm und die Knöpfe unten liegen außerhalb (F-01)
+        self.vorschau.setMinimumSize(220, 6 * self.vorschau.fontMetrics().lineSpacing())
         self.vorschau.setWordWrap(True)
         self.vorschau.setStyleSheet(f"border: 1px solid {stil.LINIE}; color: {stil.TEXT_GRAU};")
         lr.addWidget(self.vorschau, 1)
@@ -172,7 +175,11 @@ class PpeaseDialog(QDialog):
         lay.addWidget(teiler, 1)
         # Bereich 4
         b4 = QGroupBox("4  Aktionen")
-        l4 = QHBoxLayout(b4)
+        # Arbeitsknöpfe links, Schließen/Speichern rechts; bei schmalem Fenster zweizeilig statt 1.115 px Mindestbreite
+        # (UI-Funktionsprüfung 13.12.2026, Befund F-01)
+        b4_leiste = UmbruchLeiste()
+        QHBoxLayout(b4).addWidget(b4_leiste)
+        l4 = b4_leiste.links_layout
         self.knopf_ordner = QPushButton("Ordner öffnen")
         self.knopf_dazu = QPushButton("Weitere Dokumente hinzufügen …")
         self.knopf_pfad = QPushButton("Speicherpfad ändern …")
@@ -215,9 +222,8 @@ class PpeaseDialog(QDialog):
                                        "sie erscheint danach in der Liste.")
             self.knopf_akte.clicked.connect(lambda: self._akte())
             l4.addWidget(self.knopf_akte)
-        l4.addStretch(1)
-        l4.addWidget(self.knopf_schliessen)
-        l4.addWidget(self.knopf_speichern)
+        b4_leiste.rechts_layout.addWidget(self.knopf_schliessen)
+        b4_leiste.rechts_layout.addWidget(self.knopf_speichern)
         lay.addWidget(b4)
         self._knopf_text()
 

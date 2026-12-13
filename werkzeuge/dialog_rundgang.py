@@ -122,6 +122,29 @@ def fenster_pruefen(d):
     return sorted(set(funde))
 
 
+def lebenszyklus(d, f):
+    """Bedienregeln eines Fensters (UI-Funktionsprüfung 13.12.2026, Paket F): hat ein Elternfenster (liegt nie hinter
+    dem Hauptfenster, wird mit ihm zu), passt auf den Bildschirm des Hauptfensters, Escape schließt einen Dialog (bzw.
+    fragt nach, dann bleibt er offen und das steht im Bericht). Ergebnis: Liste der Abweichungen (Text)."""
+    from PySide6.QtCore import Qt
+    abw = []
+    if d.parentWidget() is None:
+        abw.append("ohne Elternfenster")
+    bild = f.size()         # Größe des Hauptfensters = angenommener Bildschirm (ohne Bildschirm ist er 800 × 800)
+    m = d.minimumSize().expandedTo(d.minimumSizeHint())
+    if m.width() > bild.width() or m.height() > bild.height():
+        abw.append(f"Mindestgröße {m.width()}×{m.height()} größer als das Hauptfenster {bild.width()}×{bild.height()}")
+    if isinstance(d, QDialog) and d.isVisible():
+        try:
+            QTest.keyClick(d, Qt.Key_Escape)
+            QApplication.processEvents()
+            if d.isVisible():
+                abw.append("Escape schließt nicht")
+        except RuntimeError:
+            pass
+    return abw
+
+
 class Rundgang:
     def __init__(self, f):
         self.f = f
@@ -130,6 +153,7 @@ class Rundgang:
         self.ausgeloest = 0
         self.gesehen = set()
         self.gedrueckt = set()
+        self.stapel_gesehen = set()
 
     def merken(self, d, weg):
         if isinstance(d, QMessageBox) or d is self.f:
@@ -143,6 +167,7 @@ class Rundgang:
             d.show()
             QApplication.processEvents()
             e["funde"] = fenster_pruefen(d)
+            e["lebenszyklus"] = lebenszyklus(d, self.f)
 
     def ausloesen(self, weg, tun):
         vorher = set(QApplication.topLevelWidgets())
@@ -229,6 +254,22 @@ class Rundgang:
                 and t is not self.f.reiter]
         tabs = [t for t in tabs if not any(o is not t and o.isAncestorOf(t) for o in tabs)]
         self.knoepfe(w, pfad, ausser=tabs if tiefe <= 2 else ())
+        # Seiten in Seitenstapeln mit Seitenleiste (Einstellungen, Bereiche mit Unterseiten): jede Seite einmal zeigen
+        from rohrlaser.einstellungen_nav import SeitenStapel
+        if tiefe <= 2:
+            stapel = [st for st in w.findChildren(SeitenStapel) if st.isVisible() and st.window() is self.f
+                      and not any(t.isAncestorOf(st) for t in tabs)]
+            for st in stapel:
+                for j in range(st.count()):
+                    try:
+                        if id(st.widget(j)) in self.stapel_gesehen:
+                            continue
+                        self.stapel_gesehen.add(id(st.widget(j)))
+                        st.setCurrentIndex(j)
+                        QApplication.processEvents()
+                        self.seite(st.widget(j), f"{pfad}/Seite {j + 1}", tiefe + 1)
+                    except RuntimeError:
+                        break
         if not tabs or tiefe > 2:
             return
         for t in tabs:
@@ -271,6 +312,20 @@ def main():
         db.position_neu(a, dict(pos=p["pos"], artikel=p["artikel"], bezeichnung=p["bezeichnung"],
                                 profil_id=p["profil"], werkstoff_id=p["werkstoff"], laenge=p["laenge"],
                                 stueck=p["stueck"]))
+    # zweites Angebot als Auftrag, freigegeben für die Produktion: Listen in Aufträge/Produktion/Versand sind nicht
+    # leer, Knöpfe wie „Bearbeiten …“ werden frei (Paket F, mehr erreichte Fenster)
+    from rohrlaser import auftraege as au, auftrag_av as av
+    a2 = db.angebot_neu(dict(nummer="A-2026-0101", kunde="Metallbau Beispiel (erfunden)", kundennr="10417",
+                             maschine=v["maschine"], stange=v["stange"]))
+    for p in v["positionen"][:2]:
+        db.position_neu(a2, dict(pos=p["pos"], artikel=p["artikel"], bezeichnung=p["bezeichnung"],
+                                 profil_id=p["profil"], werkstoff_id=p["werkstoff"], laenge=p["laenge"],
+                                 stueck=p["stueck"]))
+    db.vorgang_setzen(a2, "Beauftragt")
+    try:
+        av.freigeben(db, au.uebernehmen(db, [a2]), "Prüflauf (erfundene Daten)")
+    except Exception as e:  # noqa: BLE001 – ohne Auftrag läuft der Rundgang mit leeren Listen weiter
+        print("Auftrag für den Rundgang nicht angelegt:", e, flush=True)
     f.alles_neu_laden()
     f.angebot_oeffnen(a)
     QTest.qWait(1500)
@@ -297,6 +352,10 @@ def main():
                    fehler=r.fehler)
     Path(arg.ausgabe).write_text(json.dumps(bericht, ensure_ascii=False, indent=1), encoding="utf-8")
     ohne = sorted(k for k, e in r.klassen.items() if not e["funde"])
+    abw = {k: e["lebenszyklus"] for k, e in r.klassen.items() if e.get("lebenszyklus")}
+    print(f"Lebenszyklus: {len(abw)} Fensterklassen mit Abweichung", flush=True)
+    for k, x in sorted(abw.items()):
+        print(f"  {k}: {'; '.join(x)}", flush=True)
     print(f"{r.ausgeloest} Auslöser, {len(r.klassen)} Fensterklassen, davon {len(ohne)} ohne Funde, "
           f"{len(r.fehler)} Fehler beim Auslösen")
     if arg.register:

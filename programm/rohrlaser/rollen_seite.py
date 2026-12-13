@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import rollen
+from . import bausteine
 
 SPALTEN = ("Kürzel", "Name", "Rollen", "Anmeldung", "Aktiv")
 
@@ -53,9 +54,11 @@ class BenutzerDialog(QDialog):
         self.passwort = QLineEdit()
         self.passwort.setEchoMode(QLineEdit.Password)
         self.passwort.setPlaceholderText(f"leer = unverändert, mindestens {rollen.PASSWORT_MIN} Zeichen")
+        bausteine.platzhalter_lesbar(self.passwort)
         self.pin = QLineEdit()
         self.pin.setEchoMode(QLineEdit.Password)
         self.pin.setPlaceholderText(f"leer = unverändert, {rollen.PIN_MIN}–{rollen.PIN_MAX} Ziffern (Werkstatt)")
+        bausteine.platzhalter_lesbar(self.pin)
         form.addRow("Passwort", self.passwort)
         form.addRow("PIN", self.pin)
         k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHeaderV
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import zugang_uebersicht as U
+from . import spaltenbreite
 
 TASTE = "Ctrl+Alt+E"
 
@@ -67,6 +68,7 @@ class UebersichtDialog(QDialog):
                 tab.setItem(r, c, QTableWidgetItem("" if wert is None else str(wert)))
         tab.resizeColumnsToContents()
         tab.horizontalHeader().setSectionResizeMode(len(t.spalten) - 1, QHeaderView.Stretch)
+        spaltenbreite.koepfe_ganz(tab)  # kein Spaltenkopf gekürzt (UI-Funktionsprüfung F-02)
         lay.addWidget(tab, 1)
         w.tabelle = tab
         return w
