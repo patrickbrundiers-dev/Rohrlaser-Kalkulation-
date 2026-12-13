@@ -82,7 +82,7 @@ e = db.angebot(a)["versand"][-1]
 assert e["art"] == "ab" and e["nummer"] == nr and abs(e["netto"] - netto) < 0.005
 assert _versand_text(e).startswith(f"{heute.strftime('%d.%m.%Y')}: Auftragsbestätigung {nr} – "), _versand_text(e)
 versandt, _, _ = cockpit.verlauf(db.angebot(a))
-assert versandt == heute
+assert versandt is None, "weder Angebots-PDF (nur erstellt, 11.12.2026) noch AB zählen als Versand"
 assert nummern.ab_vorhanden(db.angebot(a)) == nr
 ok("B2 Vermerk im Versandverlauf, zählt nicht als Versand")
 
@@ -123,7 +123,7 @@ finally:
 ok("B4 Nummer wie Angebot oder eigener Nummernkreis, reserviert im gemeinsamen Ordner")
 
 # B5
-texte = [x.text() for x in s.weitere.menu().actions()]
+texte = [x.text() for x in s.ausgaben_aktionen()]
 assert "Auftragsbestätigung (PDF)" in texte, texte
 assert EINSTELLUNG["ab_nummer"].vorgabe == nummern.AB_WIE_ANGEBOT and EINSTELLUNG["ab_text"].vorgabe
 ok("B5 Menü Ausgaben und Einstellungen")

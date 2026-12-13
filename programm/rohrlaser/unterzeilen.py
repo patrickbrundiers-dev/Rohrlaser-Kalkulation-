@@ -19,6 +19,7 @@ from PySide6.QtCore import QEvent, QObject, QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette
 from PySide6.QtWidgets import QStyledItemDelegate, QStyleOptionViewItem, QWidget
 
+from . import design
 from . import rechnen, zukauf
 from .stammdaten import ZUSATZ_EINHEIT, zahl_als_text
 from .stil import GELB_FLAECHE, GELB_TEXT, farbe
@@ -430,7 +431,7 @@ class Unterzeilen(QObject):
 
     def _knopf_zeichnen(self, p, ja, nein, aktion):
         """✓ grün (bestätigt: gefüllt) und ✗ rot."""
-        gruen, rot = farbe("#1E7B34"), farbe("#B42318")
+        gruen, rot = farbe("#1E7B34"), farbe(design.ROT)
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
         if aktion.get("ok"):

@@ -27,7 +27,7 @@ sys.path.insert(0, str(WURZEL / "tests"))
 
 from PySide6.QtCore import QLocale, QPoint, QRect, QRectF, Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QColor, QFont, QPainter, QPen  # noqa: E402
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog, QPushButton  # noqa: E402
+from PySide6.QtWidgets import QAbstractButton, QAbstractItemView, QApplication, QDialog, QPushButton  # noqa: E402
 
 from abnahme_angebote import ANGEBOTE  # noqa: E402
 
@@ -107,7 +107,7 @@ def tab_rect(reiter, text):
 
 
 def knopf(wurzel, text):
-    for b in wurzel.findChildren(QPushButton):
+    for b in wurzel.findChildren(QAbstractButton):
         if b.text() == text:
             return b
     raise KeyError(text)
@@ -180,7 +180,7 @@ def kunden_bilder(f, db, foto):
     k.zeigen("uebersicht")
     for _ in range(3):
         QApplication.processEvents()
-    foto.foto("kunden_uebersicht", f, [(k.nav, 1), (k.uebersicht.suche, 2), (k.uebersicht.status, 3),
+    foto.foto("kunden_uebersicht", f, [(k.ansicht_wahl, 1), (k.uebersicht.suche, 2), (k.uebersicht.status, 3),
                                        (k.uebersicht.knopf["neu"], 4), (k.uebersicht.als_karten, 5),
                                        (k.uebersicht.ansicht, 6)])
     if vorhanden:
@@ -1156,9 +1156,10 @@ def main(ziel):
                    bemerkung="Stiele nachgeschnitten, Verzinkerei-Rechnung 4711"),
               {g["schluessel"]: g["soll"] + (1 if p == "QR 40x40x3" else 0) for p, g in gr.items()},
               {g["schluessel"]: round(g["meterpreis"] * 1.06, 2) for p, g in gr.items() if p == "QR 40x40x3"})
+    nk.bereich("Übersicht")
     bereit()
-    foto.foto("nachkalkulation", f, [(nk.gruppen, 1), (nk.felder["laser_h"].parentWidget(), 2),
-                                     (nk.vergleich_ansicht, 3), (knopf(nk, "Nachkalkulation (PDF)"), 4)],
+    foto.foto("nachkalkulation", f, [(nk.status_chip, 1), (nk.leiste, 2), (nk.bereiche.tabBar(), 3),
+                                     (nk.vergleich_ansicht, 4), (nk.weitere, 5)],
               ausschnitt=reiterflaeche(s))
 
     # 9) Ausgabe

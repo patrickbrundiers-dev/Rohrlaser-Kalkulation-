@@ -95,12 +95,15 @@ assert daten["antwort"] == "" and len(daten["anhaenge"]) == 1 and daten["anhaeng
 assert Path(daten["anhaenge"][0]).exists() and not geoeffnet          # PDF erstellt, aber nicht angezeigt
 v = db.angebot(a)["versand"]
 assert v[-1]["art"] == "mail" and v[-1]["an"] == "einkauf@schulz.example" and not v[-1].get("antwort")
-assert any(not e.get("art") and e.get("datei", "").endswith(".pdf") for e in v)       # PDF wie bisher vermerkt
+assert any(e.get("art") == "pdf" and e.get("datei", "").endswith(".pdf") for e in v)       # PDF als erstellt vermerkt
 assert "per E-Mail an einkauf@schulz.example" in _versand_text(v[-1])
+# PDF und Versand getrennt (11.12.2026): übergeben ist noch nicht verschickt, erst die Bestätigung zählt
+assert not db.angebot(a).get("vorgang") and cockpit.verlauf(db.angebot(a))[0] is None
+assert am.bestaetigen(db, a, v[-1]["kennung"], True, wer="PB")
 assert db.angebot(a)["vorgang"] == "Verschickt"
 assert cockpit.verlauf(db.angebot(a))[0] == datetime.date.today()
 ok("E2 ohne Anfrage-Mail: PDF erstellt (nicht angezeigt), neue E-Mail an den Kunden mit PDF, nur Display; "
-   "Verlauf 'mail', Verschickt, zählt fürs Nachfassen")
+   "Verlauf 'mail', Entwurf bis zur Bestätigung, dann Verschickt und zählt fürs Nachfassen")
 
 # ------------------------------------------------------------------ E3 Antwort auf die Anfrage-Mail (.msg)
 ordner = fenster.angebot_ordner(db.angebot(a)) / "Anfrage"

@@ -1,0 +1,312 @@
+{
+ "angebote": 10000,
+ "runden": 6,
+ "stufen": [
+  {
+   "plaetze": 1,
+   "dauer_s": 0.49,
+   "aktionen": 72,
+   "fehler": 0,
+   "fehler_beispiele": [],
+   "nummern": 6,
+   "doppelt": 0,
+   "verbindungen_max": 2,
+   "je_aktion": {
+    "angebot_neu": {
+     "anzahl": 6,
+     "median_ms": 33.3,
+     "p95_ms": 46.0,
+     "max_ms": 46.0
+    },
+    "angebotsliste": {
+     "anzahl": 6,
+     "median_ms": 10.8,
+     "p95_ms": 13.4,
+     "max_ms": 13.4
+    },
+    "einstellung": {
+     "anzahl": 6,
+     "median_ms": 0.4,
+     "p95_ms": 0.7,
+     "max_ms": 0.7
+    },
+    "freigeben": {
+     "anzahl": 12,
+     "median_ms": 0.9,
+     "p95_ms": 2.9,
+     "max_ms": 2.9
+    },
+    "gemeinsam_reservieren": {
+     "anzahl": 6,
+     "median_ms": 0.9,
+     "p95_ms": 1.0,
+     "max_ms": 1.0
+    },
+    "nummer_vergeben (Lock 73101)": {
+     "anzahl": 6,
+     "median_ms": 2.6,
+     "p95_ms": 6.2,
+     "max_ms": 6.2
+    },
+    "position_neu": {
+     "anzahl": 18,
+     "median_ms": 2.8,
+     "p95_ms": 8.6,
+     "max_ms": 8.6
+    },
+    "puls": {
+     "anzahl": 6,
+     "median_ms": 2.3,
+     "p95_ms": 4.9,
+     "max_ms": 4.9
+    },
+    "reservieren": {
+     "anzahl": 6,
+     "median_ms": 1.2,
+     "p95_ms": 1.9,
+     "max_ms": 1.9
+    },
+    "vorgaenge": {
+     "anzahl": 6,
+     "median_ms": 1.2,
+     "p95_ms": 2.2,
+     "max_ms": 2.2
+    }
+   }
+  },
+  {
+   "plaetze": 5,
+   "dauer_s": 1.57,
+   "aktionen": 367,
+   "fehler": 0,
+   "fehler_beispiele": [],
+   "nummern": 30,
+   "doppelt": 0,
+   "verbindungen_max": 6,
+   "je_aktion": {
+    "angebot_neu": {
+     "anzahl": 30,
+     "median_ms": 143.4,
+     "p95_ms": 196.3,
+     "max_ms": 211.3
+    },
+    "angebotsliste": {
+     "anzahl": 30,
+     "median_ms": 10.6,
+     "p95_ms": 19.0,
+     "max_ms": 19.1
+    },
+    "einstellung": {
+     "anzahl": 30,
+     "median_ms": 3.0,
+     "p95_ms": 5.0,
+     "max_ms": 5.1
+    },
+    "freigeben": {
+     "anzahl": 37,
+     "median_ms": 2.8,
+     "p95_ms": 7.9,
+     "max_ms": 9.0
+    },
+    "gemeinsam_reservieren": {
+     "anzahl": 30,
+     "median_ms": 7.2,
+     "p95_ms": 11.1,
+     "max_ms": 16.9
+    },
+    "notiz": {
+     "anzahl": 30,
+     "median_ms": 6.0,
+     "p95_ms": 8.6,
+     "max_ms": 9.0
+    },
+    "nummer_vergeben (Lock 73101)": {
+     "anzahl": 30,
+     "median_ms": 14.5,
+     "p95_ms": 37.0,
+     "max_ms": 43.1
+    },
+    "position_neu": {
+     "anzahl": 90,
+     "median_ms": 10.1,
+     "p95_ms": 21.6,
+     "max_ms": 34.2
+    },
+    "puls": {
+     "anzahl": 30,
+     "median_ms": 12.9,
+     "p95_ms": 22.2,
+     "max_ms": 23.5
+    },
+    "reservieren": {
+     "anzahl": 30,
+     "median_ms": 5.5,
+     "p95_ms": 10.8,
+     "max_ms": 14.1
+    },
+    "vorgaenge": {
+     "anzahl": 30,
+     "median_ms": 5.2,
+     "p95_ms": 8.9,
+     "max_ms": 9.6
+    }
+   }
+  },
+  {
+   "plaetze": 10,
+   "dauer_s": 3.43,
+   "aktionen": 730,
+   "fehler": 0,
+   "fehler_beispiele": [],
+   "nummern": 60,
+   "doppelt": 0,
+   "verbindungen_max": 11,
+   "je_aktion": {
+    "angebot_neu": {
+     "anzahl": 60,
+     "median_ms": 305.6,
+     "p95_ms": 464.9,
+     "max_ms": 501.9
+    },
+    "angebotsliste": {
+     "anzahl": 60,
+     "median_ms": 17.7,
+     "p95_ms": 36.5,
+     "max_ms": 40.1
+    },
+    "einstellung": {
+     "anzahl": 60,
+     "median_ms": 5.1,
+     "p95_ms": 10.1,
+     "max_ms": 13.9
+    },
+    "freigeben": {
+     "anzahl": 70,
+     "median_ms": 7.8,
+     "p95_ms": 20.8,
+     "max_ms": 22.6
+    },
+    "gemeinsam_reservieren": {
+     "anzahl": 60,
+     "median_ms": 16.5,
+     "p95_ms": 43.1,
+     "max_ms": 43.7
+    },
+    "notiz": {
+     "anzahl": 60,
+     "median_ms": 10.5,
+     "p95_ms": 18.4,
+     "max_ms": 19.8
+    },
+    "nummer_vergeben (Lock 73101)": {
+     "anzahl": 60,
+     "median_ms": 48.5,
+     "p95_ms": 158.6,
+     "max_ms": 182.0
+    },
+    "position_neu": {
+     "anzahl": 180,
+     "median_ms": 27.1,
+     "p95_ms": 44.7,
+     "max_ms": 56.0
+    },
+    "puls": {
+     "anzahl": 60,
+     "median_ms": 39.4,
+     "p95_ms": 71.2,
+     "max_ms": 78.8
+    },
+    "reservieren": {
+     "anzahl": 60,
+     "median_ms": 12.0,
+     "p95_ms": 20.0,
+     "max_ms": 24.3
+    },
+    "vorgaenge": {
+     "anzahl": 60,
+     "median_ms": 8.8,
+     "p95_ms": 18.6,
+     "max_ms": 28.9
+    }
+   }
+  },
+  {
+   "plaetze": 25,
+   "dauer_s": 9.57,
+   "aktionen": 1810,
+   "fehler": 0,
+   "fehler_beispiele": [],
+   "nummern": 150,
+   "doppelt": 0,
+   "verbindungen_max": 26,
+   "je_aktion": {
+    "angebot_neu": {
+     "anzahl": 150,
+     "median_ms": 766.8,
+     "p95_ms": 1249.5,
+     "max_ms": 1374.3
+    },
+    "angebotsliste": {
+     "anzahl": 150,
+     "median_ms": 28.6,
+     "p95_ms": 58.1,
+     "max_ms": 79.8
+    },
+    "einstellung": {
+     "anzahl": 150,
+     "median_ms": 7.4,
+     "p95_ms": 16.6,
+     "max_ms": 21.6
+    },
+    "freigeben": {
+     "anzahl": 160,
+     "median_ms": 18.4,
+     "p95_ms": 38.5,
+     "max_ms": 117.3
+    },
+    "gemeinsam_reservieren": {
+     "anzahl": 150,
+     "median_ms": 56.0,
+     "p95_ms": 116.4,
+     "max_ms": 141.8
+    },
+    "notiz": {
+     "anzahl": 150,
+     "median_ms": 17.3,
+     "p95_ms": 26.7,
+     "max_ms": 31.7
+    },
+    "nummer_vergeben (Lock 73101)": {
+     "anzahl": 150,
+     "median_ms": 333.3,
+     "p95_ms": 880.2,
+     "max_ms": 1042.1
+    },
+    "position_neu": {
+     "anzahl": 450,
+     "median_ms": 47.2,
+     "p95_ms": 84.6,
+     "max_ms": 125.9
+    },
+    "puls": {
+     "anzahl": 150,
+     "median_ms": 116.6,
+     "p95_ms": 164.0,
+     "max_ms": 190.9
+    },
+    "reservieren": {
+     "anzahl": 150,
+     "median_ms": 19.7,
+     "p95_ms": 32.3,
+     "max_ms": 81.7
+    },
+    "vorgaenge": {
+     "anzahl": 150,
+     "median_ms": 15.7,
+     "p95_ms": 34.5,
+     "max_ms": 53.2
+    }
+   }
+  }
+ ]
+}

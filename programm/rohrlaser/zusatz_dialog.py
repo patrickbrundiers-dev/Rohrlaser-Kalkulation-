@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSplitter,
                                QTableWidget, QVBoxLayout, QWidget)
 
-from . import hilfe, rechnen, stil, zusatz_erkennung
+from . import hilfe, rechnen, stil, tempo, zusatz_erkennung
 from .angebot import POSITIONEN
 from .stammdaten import ZUSATZ_EINHEIT, wert_aus_text, zahl_als_text, zahl_aus_text
 from .eingabe import RechenSpinGanz
@@ -165,7 +165,8 @@ class ZusatzDialog(QDialog):
         self.quelle = {}        # Auswahlfeld -> Herkunft des Eintrags (bohrbild.QUELLE, Erkannt …) oder None
         self.kosten = {}        # Auswahlfeld -> interne Kosten je Einheit (aus allgemeinen Zusatzarbeiten übertragen)
         self.gewinde_tab = tabellen.get("gewinde") or []
-        self.vorschlaege = zusatz_erkennung.offen(p, kopf, k, tabellen) if anzahl == 1 and k is not None else []
+        with tempo.abschnitt("Zusatzarbeiten: Vorschläge erkennen"):
+            self.vorschlaege = zusatz_erkennung.offen(p, kopf, k, tabellen) if anzahl == 1 and k is not None else []
         self._sync = False
         self.setWindowTitle(f"Zusatzarbeiten für {satz.get('art') or 'Satz'} {satz['name']} ({anzahl} Positionen)" if satz else
                             "Zusatzarbeiten" + (f" für {anzahl} Positionen" if anzahl > 1 else
@@ -178,7 +179,7 @@ class ZusatzDialog(QDialog):
                                         if gewinde_verschieden else "z. B. 4xM6; 2xM8")
         self.gewinde.textChanged.connect(self._gewinde_info)
         self.gewinde_info = QLabel()
-        self.gewinde_info.setStyleSheet("color: #5F6B7A;")
+        self.gewinde_info.setObjectName("nebentext")
         # Gewinde aus der Liste der Stammdaten hinzufügen statt frei tippen: Anzahl × Größe
         zeile = QHBoxLayout()
         zeile.addWidget(self.gewinde, 1)
@@ -297,7 +298,8 @@ class ZusatzDialog(QDialog):
                 self.weitere_knoepfe[text] = b
         lay.addLayout(leiste)
         # automatische Zusatzarbeiten aus den Arbeitsgang-Regeln (Plan Abrechnungsregeln): gelb, nur Anzeige
-        self.automatisch = QLabel(automatisch_text(p, k, tabellen, kopf) if anzahl == 1 else "")
+        with tempo.abschnitt("Zusatzarbeiten: automatische Arbeitsgänge"):
+            self.automatisch = QLabel(automatisch_text(p, k, tabellen, kopf) if anzahl == 1 else "")
         self.automatisch.setWordWrap(True)
         self.automatisch.setStyleSheet(f"background: {GELB_FLAECHE}; color: {GELB_TEXT}; padding: 4px;")
         if not self.automatisch.text():  # nur ausblenden (geister.py)
@@ -320,7 +322,7 @@ class ZusatzDialog(QDialog):
         hinweis = hilfe.Hinweis(text, schluessel="zusatz_dialog")
         lay.addWidget(hinweis)
         self.fehler = QLabel()
-        self.fehler.setStyleSheet("color: #B42318;")
+        self.fehler.setObjectName("fehlertext")
         lay.addWidget(self.fehler)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self._ok)

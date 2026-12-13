@@ -226,6 +226,11 @@ SCHRITTE = (
     """
     ALTER TABLE maschinen ADD COLUMN gruppe TEXT NOT NULL DEFAULT '';
     """,
+    # 23: mannloser Betrieb (Kalkulation Paket E, 11.12.2026): Teil der Laserzeit, den die Maschine ohne Bediener
+    # laufen darf (aus der Kalkulation, Spalte „Mannlos [min]“; NULL = alles mit Bediener)
+    """
+    ALTER TABLE auftraege ADD COLUMN mannlos_min REAL;
+    """,
 )
 # Plan 3.4: Tabellen im Protokoll: {Tabelle: (Bereich, Schlüsselspalte, Spalten für den Namen)}
 PROTOKOLL = {"maschinen": ("Maschine", "id", ("name",)), "wartungen": ("Wartung", "id", ("maschine", "name")),
@@ -1099,6 +1104,9 @@ class Daten:
             mehr["durchmesser"] = _zahl(a["durchmesser"], "Durchmesser")
         if "laenge" in a:
             mehr["laenge"] = _zahl(a["laenge"], "Rohrlänge")
+        if "mannlos_min" in a:                    # Paket E: mannlose Minuten aus der Kalkulation (None = keine)
+            mehr["mannlos_min"] = (None if a["mannlos_min"] in (None, "") else
+                                   _zahl(a["mannlos_min"], "Mannlose Laufzeit") or None)
         if "stueckzahl" in a:                     # Plan 2.6: für die Zeit der Zusatzschritte
             mehr["stueckzahl"] = max(1, _zahl(a["stueckzahl"] or 1, "Stückzahl", 10 ** 7, ganz=True))
         nach = self._nach_pruefen(a.get("id"), a["nach"]) if "nach" in a else None
@@ -1180,14 +1188,15 @@ class Daten:
                 alt_w = self.con.execute(f"SELECT {', '.join(mehr)} FROM auftraege WHERE id = ?", (aid,)).fetchone()
                 namen = dict(ruest_min="Rüstzeit", material="Material", durchmesser="Durchmesser", laenge="Rohrlänge",
                              stueckzahl="Stückzahl", profil="Profilform", mass_a="Maß a", mass_b="Maß b",
-                             wand="Wandstärke", werkstoff="Werkstoff")
+                             wand="Wandstärke", werkstoff="Werkstoff", mannlos_min="Davon mannlos")
                 einheit = dict(ruest_min=" min", material="", durchmesser=" mm", laenge=" mm", stueckzahl=" Stück",
-                               profil="", mass_a=" mm", mass_b=" mm", wand=" mm", werkstoff="")
+                               profil="", mass_a=" mm", mass_b=" mm", wand=" mm", werkstoff="", mannlos_min=" min")
                 anders = []
                 for (spalte, neu), war in zip(mehr.items(), alt_w):
                     if (war or None) != (neu or None) or (spalte == "ruest_min" and war != neu):
                         self.con.execute(f"UPDATE auftraege SET {spalte} = ? WHERE id = ?", (neu, aid))
                         zeigen = ("wie Maschine" if spalte == "ruest_min" and neu is None else
+                                  "keine" if spalte == "mannlos_min" and neu is None else
                                   "leer" if neu in ("", 0, 0.0) and spalte != "ruest_min" else
                                   (neu if spalte in ("material", "profil", "werkstoff") else mm_text(neu))
                                   + einheit[spalte])

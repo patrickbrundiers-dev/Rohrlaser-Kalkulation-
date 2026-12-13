@@ -52,8 +52,9 @@ ok("Titel ohne Vorsilbe, die der Abschnitt schon sagt (voller Titel bleibt Toolt
 
 assert all(EINSTELLUNG[f.name].vorgabe == f.vorgabe and EINSTELLUNG[f.name].gruppe == "Funktionen"
            for f in funktionen.FUNKTIONEN) and len(funktionen.FUNKTIONEN) == 31     # + Alternativpositionen (C-2026-007)
-assert [f.name for f in funktionen.FUNKTIONEN if f.vorgabe != "ja"] == ["funktion_zukauf_stamm", "funktion_erp_preise", "funktion_schnellimport",
-                                                                     "funktion_co2"]   # optional: aus
+assert [f.name for f in funktionen.FUNKTIONEN if f.vorgabe != "ja"] == ["funktion_zukauf_stamm", "funktion_erp_preise",
+                                                                     "funktion_maschinenvergleich",  # Patrick 11.12.
+                                                                     "funktion_schnellimport", "funktion_co2"]  # aus
 assert funktionen.an("funktion_blech", None) and funktionen.seite_an("e_blech")       # ohne Datenbank: alles an
 ok("20 Funktionsschalter (seit 0.9.241 mit Angebotsvergleich), Vorgabe ja außer ERP-Preisimport und CO₂ (nach dem Update ändert sich nichts)")
 
@@ -121,7 +122,7 @@ assert not f.datei_aktionen["Preis-Simulator …"].isVisible() and f.datei_aktio
 assert not s.zukauf_knopf.isVisibleTo(s) and not s.kopf_bereich.fracht_knopf.isVisibleTo(s)
 assert not s.reiter.isTabVisible(s.reiter.indexOf(s._nachkalk))
 s.weitere.menu().aboutToShow.emit()
-aktionen = {a.text(): a.isVisible() for a in s.weitere.menu().actions()}
+aktionen = {a.text(): a.isVisible() for a in s.ausgaben_aktionen()}
 assert not aktionen["Auftragsbestätigung (PDF)"] and not aktionen["Varianten vergleichen …"]
 assert aktionen["Werkstattpapiere (PDF)"] and aktionen["Etiketten mit QR-Code (PDF) …"]
 d = TypDialog(s, ohne=[BLECH, ZUKAUF, SCHWEISS])
@@ -171,7 +172,7 @@ f.angebote.vorgang_knopf.menu().aboutToShow.emit()
 sicht = {a.text(): a.isVisible() for a in f.angebote.vorgang_knopf.menu().actions()}
 assert sicht["Nachfassen vermerken …"] and not sicht["Wiedervorlage …"]
 s.weitere.menu().aboutToShow.emit()
-sicht = {a.text(): a.isVisible() for a in s.weitere.menu().actions()}
+sicht = {a.text(): a.isVisible() for a in s.ausgaben_aktionen()}
 assert sicht["Nachfassen vermerken …"] and not sicht["Wiedervorlage …"]
 assert teilen_fenster.wiedervorlagen_melden(f) == 0
 schalten("funktion_wiedervorlage", True)

@@ -75,6 +75,7 @@ class MaterialanfragenSeite(QWidget):
             if b:
                 self.tabelle.setColumnWidth(i, b)
         self.tabelle.horizontalHeader().setSectionResizeMode(5, QHeaderView.Stretch)
+        self.tabelle.horizontalHeader().setMinimumSectionSize(72)   # „Material“ nie abgeschnitten (UI-Masterplan P1)
         self.tabelle.itemSelectionChanged.connect(self._detail)
         self.tabelle.cellDoubleClicked.connect(lambda *_: self.kalkulation_oeffnen())
         teiler.addWidget(self.tabelle)
@@ -85,7 +86,7 @@ class MaterialanfragenSeite(QWidget):
         rl.addWidget(self.detail, 1)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: #7A5A00;")
+        self.hinweis.setObjectName("warntext")
         rl.addWidget(self.hinweis)
         k1, k2 = QHBoxLayout(), QHBoxLayout()
         self.oeffnen_knopf = QPushButton("Kalkulation öffnen")
@@ -192,7 +193,9 @@ class MaterialanfragenSeite(QWidget):
         self.hinweis.setText(f"Angebot von {e['fremd']}: nur ansehen, ändern kann es der Bearbeiter."
                              if e and e.get("fremd") else "")
         if not e:
-            self.detail.setHtml("")
+            # Leerzustand statt weißer Fläche (UI-Masterplan P5)
+            self.detail.setHtml("<p style='margin-top:40px' align='center'>Links eine Materialanfrage wählen: hier "
+                                "stehen Lieferant, Positionen, Antworten und Verlauf.</p>")
             return
         h = html.escape
         teile = [f"<h3>{h(e.get('kennung') or '')} · {h(e.get('status') or '')}</h3>",

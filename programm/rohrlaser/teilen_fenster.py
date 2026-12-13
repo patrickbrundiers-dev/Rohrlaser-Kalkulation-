@@ -57,7 +57,7 @@ class BenutzerDialog(QDialog):
         form.addRow("Gemeinsamer Ordner", zeile)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: #B42318;")
+        self.hinweis.setObjectName("fehlertext")
         form.addRow(self.hinweis)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self._ok)
@@ -140,7 +140,7 @@ def _belegt_frage(fenster, e):
         fenster, "Kürzel schon belegt",
         f"{e}\n\nArbeiten Sie selbst jetzt an einem neuen Rechner (oder nach einer Neuinstallation)? Dann übernimmt "
         "dieser Arbeitsplatz die Datei; Ihre Angebote von dort kommen hierher.\n\nGehört das Kürzel einem Kollegen, "
-        "bitte „Nein“ wählen und unter Datei → Benutzer und gemeinsamer Ordner ein anderes Kürzel eintragen.",
+        "bitte „Nein“ wählen und unter Zusammenarbeit → Benutzer und gemeinsamer Ordner ein anderes Kürzel eintragen.",
         QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
 
 
@@ -188,7 +188,7 @@ def _status_nach(fenster, bericht):
         warnung = []
     tipp = "Gemeinsamer Ordner: " + str(teilen.ordner(db)) + ("\n" + "\n".join(wer) if wer else "")
     if warnung:
-        tipp += "\n\n⚠ " + "\n⚠ ".join(warnung) + "\nEinzelheiten: Datei → Gemeinsamen Ordner prüfen …"
+        tipp += "\n\n⚠ " + "\n⚠ ".join(warnung) + "\nEinzelheiten: Zusammenarbeit → Gemeinsamen Ordner prüfen …"
     status_setzen(fenster, f"⇄ abgeglichen {datetime.datetime.now():%H:%M}" + (f" · {offen} Konflikte" if offen else "")
                   + (" · ⚠ " + ", ".join(warnung) if warnung else ""), tipp)
 
@@ -491,7 +491,7 @@ def uebergeben(fenster, angebot_id, an=None, notiz=""):
     db = fenster.db
     a = db.angebot(angebot_id) or {}
     if not teilen.zusammenarbeit(db):
-        fenster.meldung("Übergeben geht nur mit gemeinsamem Ordner (Datei → Benutzer und gemeinsamer Ordner …) oder "
+        fenster.meldung("Übergeben geht nur mit gemeinsamem Ordner (Zusammenarbeit → Benutzer und gemeinsamer Ordner …) oder "
                         "am zentralen Server.", fehler=True)
         return False
     if an is None:
@@ -768,21 +768,26 @@ def abgleichen(fenster, lesen=True, schreiben=True, leise=False, beenden=False, 
     db = fenster.db
     if not teilen.aktiv(db):
         if not leise:
-            fenster.meldung("Zum Abgleichen unter Datei → Benutzer und gemeinsamer Ordner Kürzel und Ordner eintragen.",
+            fenster.meldung("Zum Abgleichen unter Zusammenarbeit → Benutzer und gemeinsamer Ordner Kürzel und Ordner eintragen.",
                             fehler=True)
         return None
     modus, uebernehmen, bericht, umnummeriert = None, False, {}, []
     QApplication.setOverrideCursor(Qt.WaitCursor)
     try:
-        umnummeriert = nummern.endgueltig(db)
+        with tempo.abschnitt("Abgleich: Nummern endgültig"):
+            umnummeriert = nummern.endgueltig(db)
         for _ in range(3):
             try:
                 if lesen:
                     if modus == teilen.UEBERNEHMEN and not bericht:
                         db.sicherung(zusatz="vor_Uebernahme")
-                    bericht = teilen.lesen(db, modus)
+                    # Abschnitte auch beim Abgleich zum Programmstart und von Hand (Supportpaket 11.12.2026: nach
+                    # jedem Start 10–47 s Hänger ohne Abschnitt im tempo.log)
+                    with tempo.abschnitt("Abgleich: gemeinsamen Stand lesen"):
+                        bericht = teilen.lesen(db, modus)
                 if schreiben:
-                    bericht["eigene"] = teilen.schreiben(db, uebernehmen, offen=offen_nummern(fenster, beenden))
+                    with tempo.abschnitt("Abgleich: eigenen Stand schreiben"):
+                        bericht["eigene"] = teilen.schreiben(db, uebernehmen, offen=offen_nummern(fenster, beenden))
                 break
             except teilen.ErstAbgleich as e:
                 QApplication.restoreOverrideCursor()
@@ -821,7 +826,8 @@ def abgleichen(fenster, lesen=True, schreiben=True, leise=False, beenden=False, 
             QApplication.restoreOverrideCursor()
     bericht["nummern"] = umnummeriert
     if lesen or uebernehmen or umnummeriert:
-        _neu_laden(fenster, bericht, voll=not auto)
+        with tempo.abschnitt("Abgleich: Listen und Angebote neu laden"):
+            _neu_laden(fenster, bericht, voll=not auto)
     neues = any(bericht.get(n) for n in ("angebote_neu", "angebote_geaendert", "angebote_weg", "stammdaten", "admin_vorgaben",
                                          "uebernommen", "konflikte", "nummern", "notizen"))
     if not auto or neues:

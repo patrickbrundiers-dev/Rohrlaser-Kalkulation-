@@ -51,7 +51,8 @@ GELERNT = Tabelle(
 NACHARBEIT, STEP_ART, STEP_PROFIL = "nacharbeit_gelernt", "step_art_gelernt", "step_profil_gelernt"
 MUSTER_AB = "muster_abgelehnt"          # muster.ABGELEHNT (I3/I4 nicht übernommen)
 STEP_ZUKAUF = "step_zukauf_gelernt"     # zukaufteile.GELERNT: Zukauf-/Fertigungsteil je Name + Geometrie (N6)
-EINSTELLUNGEN_GETEILT = (NACHARBEIT, STEP_ART, STEP_PROFIL, MUSTER_AB, STEP_ZUKAUF)
+KONSTRUKTION_VORLAGEN = "konstruktion_vorlagen"   # konstruktion_einfach: eigene Vorlagen des Rahmengenerators
+EINSTELLUNGEN_GETEILT = (NACHARBEIT, STEP_ART, STEP_PROFIL, MUSTER_AB, STEP_ZUKAUF, KONSTRUKTION_VORLAGEN)
 KENNWERT_AB = 0.05              # Startseite: Kennwert-Vorschlag erst ab 5 % Abweichung Ist ÷ Soll
 TREFFER_AB = 3                  # Trefferquote erst ab 3 entschiedenen Angeboten des Kunden
 VERLERNEN_AB = 2                # I10: nach so vielen Rücknahmen von selbst Angewendetem ist es verlernt
@@ -177,9 +178,9 @@ def zurueckgenommen(db, art, kundennr, schluessel_liste):
 def text_gelernt(name, wert, kundennr):
     if wert == JA:
         return (f"Gelernt: „{name}“ haben Sie bei Kunde {kundennr} {SCHWELLE}-mal übernommen – beim nächsten "
-                "STEP-Import übernimmt das Programm den Vorschlag gleich (Datei → Lernzentrale …).")
+                "STEP-Import übernimmt das Programm den Vorschlag gleich (KI → Lernzentrale …).")
     return (f"Gelernt: „{name}“ haben Sie bei Kunde {kundennr} {SCHWELLE}-mal abgelehnt – beim nächsten STEP-Import "
-            "lehnt das Programm den Vorschlag gleich ab (Datei → Lernzentrale …).")
+            "lehnt das Programm den Vorschlag gleich ab (KI → Lernzentrale …).")
 
 
 # ---------------------------------------------------------------------- gelernte Einstellungen teilen (F1a)

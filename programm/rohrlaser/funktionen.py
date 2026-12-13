@@ -57,21 +57,21 @@ FUNKTIONEN = (
     Funktion("funktion_nachkalkulation", "Nachkalkulation",
              "Reiter Nachkalkulation im Angebot und „Kennwerte aus Nachkalkulation …“"),
     Funktion("funktion_auslastung", "Maschinenauslastung",
-             "Datei → Maschinenauslastung und die Seite mit Schichten und Betriebsruhe",
+             "Analyse → Maschinenauslastung und die Seite mit Schichten und Betriebsruhe",
              seiten=("e_auslastung",), datei=("Maschinenauslastung …",)),
     Funktion("funktion_reklamation", "Reklamationen",
-             "„Reklamation erfassen …“ und Datei → Reklamationen", datei=("Reklamationen …",)),
+             "„Reklamation erfassen …“ und Analyse → Reklamationen", datei=("Reklamationen …",)),
     Funktion("funktion_etiketten", "Etiketten mit QR-Code", "„Etiketten mit QR-Code (PDF) …“ unter Ausgaben"),
     Funktion("funktion_ab", "Auftragsbestätigung", "„Auftragsbestätigung (PDF)“ unter Ausgaben"),
-    Funktion("funktion_schnellpreis", "Schnellpreis", "Datei → Schnellpreis (Richtpreis für Telefonanfragen)",
+    Funktion("funktion_schnellpreis", "Schnellpreis", "Analyse → Schnellpreis (Richtpreis für Telefonanfragen)",
              datei=("Schnellpreis …",)),
     Funktion("funktion_simulator", "Preis-Simulator und Varianten",
-             "Datei → Preis-Simulator und „Varianten vergleichen …“", datei=("Preis-Simulator …",)),
+             "Analyse → Preis-Simulator und „Varianten vergleichen …“", datei=("Preis-Simulator …",)),
     Funktion("funktion_vergleich", "Angebotsvergleich",
-             "Datei → Angebote vergleichen … und „Vergleichen …“ in der Angebotsliste (zwei Angebote, auch aus CSV)",
+             "Analyse → Angebote vergleichen … und „Vergleichen …“ in der Angebotsliste (zwei Angebote, auch aus CSV)",
              datei=("Angebote vergleichen …",)),
     Funktion("funktion_onlinepreise", "Online-Preise der Lieferanten",
-             "Datei → Online-Preise (Preisvergleich, Preislisten, OCI-Punchout, Shop-Suche), „Online-Preise …“ in den "
+             "Analyse → Online-Preise (Preisvergleich, Preislisten, OCI-Punchout, Shop-Suche), „Online-Preise …“ in den "
              "Stammdaten Preise und im Material-Fenster, automatischer Abruf nach Einstellung je Lieferant",
              datei=("Online-Preise …",)),
     Funktion("funktion_teuerung", "Teuerungszuschlag",
@@ -87,12 +87,13 @@ FUNKTIONEN = (
              seiten=("e_erp_preise",), vorgabe="nein"),
     # Patrick 19.11.2026: „Muss der Maschinenvergleich immer laufen? … über die Option ausschaltbar machen“. Aus =
     # kein Vergleich von selbst (Angebots-Check, Automatik nach dem Import, Reiter Optimierung); der Knopf
-    # „Maschinen vergleichen …“ rechnet weiter, wenn man ihn drückt
+    # „Maschinen vergleichen …“ rechnet weiter, wenn man ihn drückt. Patrick 11.12.2026: standardmäßig aus (Vorgabe
+    # nein; wer ihn eingeschaltet gespeichert hat, behält ihn)
     Funktion("funktion_maschinenvergleich", "Maschinenvergleich automatisch",
              "Das Angebot wird von selbst auf jeder Maschine gerechnet: Hinweis im Angebots-Check, wenn eine andere "
              "Maschine günstiger ist, Wechsel auf die günstigste Maschine nach dem STEP-Import und der Vorschlag im "
              "Reiter Optimierung. Aus spart bei großen Angeboten viel Rechenzeit; der Knopf „Maschinen vergleichen …“ "
-             "bleibt"),
+             "bleibt", vorgabe="nein"),
     # Patrick 24.11.2026 „den Schnellimport in den Einstellungen optional machen, wenn es nicht so viel Zeit bringt“:
     # Vorgabe aus. Aus = jeder STEP-Import vollständig ohne Frage nach dem Importmodus, Seite „STEP-Import:
     # Schnellimport“ und Rechtsklick „3D aus STEP nachladen …“ ausgeblendet; Positionen aus dem Schnellimport bleiben.

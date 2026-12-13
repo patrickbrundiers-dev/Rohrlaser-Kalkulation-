@@ -35,6 +35,12 @@ def qs_von(profil):
     return sk.Querschnitt(sw.mit_radius(profil, {}))
 
 
+def umfang_mantel(qs):
+    """Umfang der Außenkontur, wie endkontur.schnittlaenge ohne gerade Schnittlänge rechnet: mit Eckradius (Bögen)
+    bzw. scharfkantig/rund."""
+    return ek.schnittlaenge(qs, dict(typ=ek.SCHRAEG, tiefe=0)) if ek._mit_eckradius(qs) else qs.umfang
+
+
 def ende(k):
     return {"kontur": k}
 
@@ -61,7 +67,8 @@ def test_arten():
             pruef(um and abs(min(ds)) < 1e-6, f"{profil['form']} {k['typ']}: Spitze nicht bei 0")
             pruef(ek.tiefe(qs, k) > 0, f"{profil['form']} {k['typ']}: Tiefe 0")
             sl = ek.schnittlaenge(qs, k)
-            pruef(sl > qs.umfang - 1e-6, f"{profil['form']} {k['typ']}: Schnittlänge {sl} < Umfang {qs.umfang}")
+            u_ref = umfang_mantel(qs)     # Mantel mit Eckradius (AA-02): nie kürzer als der gerade Schnitt
+            pruef(sl > u_ref - 1e-6, f"{profil['form']} {k['typ']}: Schnittlänge {sl} < Umfang {u_ref}")
             # Darstellung: skizze liest denselben Verlauf
             s = ek.text(k)
             pruef(bool(s), f"{k['typ']}: kein Text")
@@ -70,9 +77,11 @@ def test_arten():
     qs = qs_von(QR60)
     k = dict(typ=ek.SCHRAEG, tiefe=60)
     pruef(abs(ek.tiefe(qs, k) - 60) < 0.6, f"Schräg Tiefe {ek.tiefe(qs, k)}")
-    # V-Kerbe auf dem Quadratrohr: Schnittlänge = 2 Seiten + 2 × schräge Flanken (Wände links/rechts gerade)
+    # V-Kerbe auf dem Quadratrohr: Schnittlänge = gerader Schnitt + 2 Wände × (2 schräge Flanken − Kerbbreite), genau
+    # (bis 11.12.2026 nur Untergrenze × 1,8: dadurch fiel AA-02 nicht auf)
     sl = ek.schnittlaenge(qs, V_K)
-    pruef(sl > qs.umfang + 2 * (math.hypot(20, 25) - 20) * 1.8, f"V-Kerbe Schnittlänge {sl} zu kurz")
+    soll = umfang_mantel(qs) + 2 * (2 * math.hypot(20, 25) - 40)
+    pruef(abs(sl - soll) < 0.01, f"V-Kerbe Schnittlänge {sl} statt {soll}")
     # Stufen von beiden Seiten richtig (Fehler vom 25.11.: d = 0 auf der Oberseite)
     st = ek.umriss(qs, dict(typ=ek.STUFEN, stufen=[[30, 0], [30, 15]]))
     pruef(max(d for _, d in st) > 14, "Stufe fehlt im Verlauf")

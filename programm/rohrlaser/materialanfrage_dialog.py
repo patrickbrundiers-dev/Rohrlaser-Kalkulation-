@@ -229,7 +229,7 @@ class AnfrageDialog(QDialog):
         lay.addWidget(self.signatur)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: #7A5A00;")
+        self.hinweis.setObjectName("warntext")
         lay.addWidget(self.hinweis)
         knoepfe = QHBoxLayout()
         self.outlook_knopf = QPushButton("In Outlook öffnen")

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem, QTabWidget, QTextBrowser, QToolButton, QToolTip,
     QVBoxLayout, QWidget, QWidgetAction)
 
+from . import design
 from . import abmessung, anbau, profil_neu, blech, drehfraes_preis, dreid, fracht_angebot, ausgabe, naht, rechnen, schneidweg, step, tastatur, \
     teilen, virtuell, vorschau, zukauf, zukauf_ek, baugruppe, bg_mengen, blech_preis, hintergrund
 from .angebot_ausgabe import AusgabeMixin
@@ -59,8 +60,10 @@ from .geometrie import wenden_erlaubt
 from . import funktionen, geometrie, muster_haken, stangen_abwicklung, tempo, vollmaterial
 from .step_ablage import AblageFeld
 from .fenster import FARBE_BERECHNET, FARBE_EINGABE, FARBE_STATUS, Auswahl, Sortierung
+from . import spaltenbreite
 from .spaltenbreite import AutoGroesse
 from . import position_kopie, positionsmenue, satzgruppen, umwandeln, unterzeilen
+from . import diagnose
 from .unterzeilen import Unterzeilen, UnterzeilenDelegat, UnterzeilenMixin
 from .verlauf import Verlauf
 from .stammdaten import ZEITRAUM, ZEITRAUM_ALLE, wert_aus_text, wert_als_text, zahl_als_text, zahl_aus_text
@@ -86,7 +89,9 @@ def _farbe_status(text):
     return FARBE_STATUS.get(str(text).split(":")[0])
 
 
-def _tabelle(modell, sortieren=True):
+def _tabelle(modell, sortieren=True, name=None):
+    """Tabelle mit AutoGroesse. name: fester Name fürs Merken der Spaltenansicht je Arbeitsplatz (sonst
+    Modellklasse + Titel der 1. Spalte, den sich mehrere Tabellen teilen können); Spaltenkennung aus modell.kennung."""
     v = QTableView()
     if sortieren and not isinstance(modell, Sortierung):
         proxy = Sortierung(v)
@@ -101,6 +106,14 @@ def _tabelle(modell, sortieren=True):
     kopf.setMinimumHeight(48)
     v.verticalHeader().setDefaultSectionSize(22)
     AutoGroesse(v)                  # Breite und Höhe passend zum Inhalt (spaltenbreite.py)
+    if name:
+        quelle = modell.sourceModel() if hasattr(modell, "sourceModel") else modell
+        if hasattr(quelle, "kennung"):
+            v.spalten_kennung = quelle.kennung
+        v.benutzer_an_merken = True     # leere/gleiche Spalten blendet das Programm nur vorübergehend aus
+        alt = spaltenbreite.tabellen_schluessel(v)
+        v.setObjectName(name)
+        spaltenbreite.schluessel_umziehen(alt, name, behalten=True)    # alter Schlüssel ggf. von mehreren genutzt
     return v
 
 
@@ -145,6 +158,18 @@ class Liste(QAbstractTableModel):
         self.beginResetModel()
         self.zeilen = list(zeilen)
         self.endResetModel()
+
+    def kennung(self, c):
+        """Feste Kennung der Spalte c fürs Merken der Spaltenansicht (C-2026-011): Schlüssel, bei berechneten Spalten
+        die Kennung der Funktion (angebot_spalten._k); sonst None (dann gilt der Titel). Doppelte Schlüssel: #2, #3."""
+        if not 0 <= c < len(self.spalten):
+            return None
+        q = self.spalten[c][1]
+        k = q if isinstance(q, str) else getattr(q, "kennung", None)
+        if not k:
+            return None
+        n = sum(1 for sp in self.spalten[:c] if (sp[1] if isinstance(sp[1], str) else getattr(sp[1], "kennung", None)) == k)
+        return f"{k}#{n + 1}" if n else k
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.zeilen)
@@ -248,9 +273,9 @@ def _breiten(ansicht, spalten):
 
 # ------------------------------------------------------------------ Übersicht der Angebote
 # Stand eines Angebots in der Liste: Text und Farbe (wie die Etiketten in der Übersicht des Angebots)
-STATUS_FARBE = {"Nachkalkuliert": "#DDEBF7", "Optimiert": "#E3F4E8", "Veraltet": "#FDECEA",
+STATUS_FARBE = {"Nachkalkuliert": design.BLAU_FLAECHE, "Optimiert": design.GRUEN_FLAECHE, "Veraltet": design.ROT_FLAECHE,
                 "Nicht optimiert": "#FFF6DB"}
-VORGANG_FARBE = {"Verschickt": "#DDEBF7", "Beauftragt": "#E3F4E8", "Abgelehnt": "#ECEEF1", "Abgelaufen": "#FDECEA",
+VORGANG_FARBE = {"Verschickt": design.BLAU_FLAECHE, "Beauftragt": design.GRUEN_FLAECHE, "Abgelehnt": "#ECEEF1", "Abgelaufen": design.ROT_FLAECHE,
                  "Ersetzt": "#ECEEF1"}
 # Filter der Angebotsliste: Titel -> Prüfung je Zeile (Vorgang, abgelaufen)
 # Filter der Angebotsliste: (Vorgang, abgelaufen, Zeile der Liste) -> zeigen
@@ -267,6 +292,12 @@ VORGANG_FILTER = {"Alle Angebote": lambda v, ab, z: True,
                   "Ersetzt (alte Fassungen)": lambda v, ab, z: v == "Ersetzt",
                   # C-2026-005 P6-F: Einzelangebote der Stufen (…-S1) ausblenden, sie stehen sonst unter ihrem Angebot
                   "Ohne Staffel-Einzelangebote": lambda v, ab, z: not z.get("staffel")}
+
+
+# Statusfilter über der Angebotsliste (UI-Masterplan P5): Schlüssel = Eintrag in VORGANG_FILTER, Text des Chips
+STATUS_CHIPS = (("Alle Angebote", "Alle"), ("Offen (Entwurf, Verschickt)", "Offen"), ("Entwurf", "Entwurf"),
+                ("Verschickt", "Verschickt"), ("Wiedervorlage fällig", "Wiedervorlage"), ("Beauftragt", "Beauftragt"),
+                ("Abgelehnt", "Abgelehnt"))
 
 
 def unter_hauptangebot(zeilen):
@@ -348,7 +379,7 @@ def gewinn_liste(z):
 
 
 CHANCE_SPALTE = "Chance [%]"
-CHANCE_FARBE = {"grün": "#E3F4E8", "gelb": "#FFF6DB", "rot": "#FDECEA"}
+CHANCE_FARBE = {"grün": design.GRUEN_FLAECHE, "gelb": "#FFF6DB", "rot": design.ROT_FLAECHE}
 
 
 class AngeboteListe(Liste):
@@ -601,6 +632,12 @@ class AngeboteSeite(QWidget):
         self.vorgang_filter.addItems(list(VORGANG_FILTER))
         self.vorgang_filter.setToolTip("Angebote nach Vorgang zeigen; abgelaufen = verschickt und Gültigkeit vorbei")
         self.vorgang_filter.currentTextChanged.connect(self.neu_laden)
+        # Statusfilter als Chips mit Zahl über der Liste (UI-Masterplan P5, Muster Vorgangsliste): die häufigen
+        # Vorgänge mit einem Klick; die Auswahlliste rechts bleibt für die seltenen Filter
+        from . import bausteine
+        self.status_chips = bausteine.statusfilter(STATUS_CHIPS, lambda k: self.vorgang_filter.setCurrentText(k))
+        self.status_chips.setToolTip("Angebote nach Vorgang zeigen; die Zahl zählt die Angebote im gewählten Zeitraum "
+                                     "und für den gewählten Bearbeiter")
         # Zeitraum (Patrick 29.10.2026): ältere Angebote ausblenden, Vorgabe in den Einstellungen → Angebot
         self.zeitraum_filter = QComboBox()
         self.zeitraum_filter.addItems(list(ZEITRAUM))
@@ -696,10 +733,73 @@ class AngeboteSeite(QWidget):
         leiste.addWidget(self.suche, 1)
         lay = QVBoxLayout(self)
         lay.addWidget(self.leiste)
-        lay.addWidget(self.ansicht, 1)
+        lay.addWidget(self.status_chips)
+        # Detailbereich rechts (UI-Masterplan P5): das gewählte Angebot auf einen Blick, ab 1.500 px Breite; schmaler
+        # zeigt die Tabelle allein (sie hat alle Spalten)
+        bausteine.moderne_tabelle(self.ansicht)
+        self.detail = bausteine.DetailPanel("Ein Angebot wählen: hier stehen Vorgang, Preis, Termine und die "
+                                            "nächsten Schritte.")
+        self.detail.setMinimumWidth(300)
+        self.detail.setMaximumWidth(440)
+        self.liste_detail = bausteine.ListeMitDetail(self.ansicht, self.detail, breite_ab=0, anteil=(3, 1),
+                                                     verbergen_unter=1500)
+        lay.addWidget(self.liste_detail, 1)
         lay.addWidget(self.zeitraum_hinweis)
+        self.ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.detail_zeigen())
+        self.modell.modelReset.connect(self.detail_zeigen)
         self.setAcceptDrops(True)
         self.neu_laden()
+
+    def detail_zeigen(self):
+        """Detailbereich für das gewählte Angebot füllen (nur Anzeige aus der Listenzeile, keine Rechnung)."""
+        d = getattr(self, "detail", None)
+        if d is None or d.isHidden():
+            return
+        i = self.ansicht.currentIndex()
+        if not i.isValid():
+            d.leeren()
+            return
+        r = self.filter.mapToSource(i).row()
+        if not 0 <= r < len(self.modell.zeilen):
+            d.leeren()
+            return
+        z = self.modell.zeilen[r]
+        text = {sp[0]: self.modell.text(r, c) for c, sp in enumerate(self.SPALTEN)}
+        from . import bausteine
+        v = text.get("Vorgang", "")
+        stufe = {"Entwurf": "neutral", "Verschickt": "info", "Beauftragt": "ok", "Abgelehnt": "fehler"}.get(
+            v.split(" ")[0], "neutral")
+        chips = [(v, stufe)] if v else []
+        if text.get("Status"):
+            chips.append((text["Status"], "warnung" if text["Status"] in ("Veraltet", "Nicht optimiert") else "neutral"))
+        if z.get("_wv"):
+            chips.append(("Wiedervorlage fällig", "warnung"))
+        oeffnen = bausteine.knopf("Öffnen", haupt=True, klick=self.oeffnen_gewaehlt)
+        d.kopf_setzen(f"{text.get('Angebotsnummer', '')} · {z.get('kunde') or ''}", chips, [oeffnen])
+        d.inhalt_leeren()
+        glieder = [(f"Anfrage {z['kundenreferenz']}", None)] if z.get("kundenreferenz") else []
+        glieder.append((str(z.get("nummer") or ""), None))
+        if z.get("auftragsnr"):
+            glieder.append((f"Auftrag {z['auftragsnr']}", None))
+        if len(glieder) > 1:
+            d.abschnitt(bausteine.vorgangskette(glieder))
+        preis = [(t, text.get(t, "")) for t in ("Gewinn [%]", "Positionen", "Teile", "Maschine") if text.get(t)]
+        vk = text.get("Verkaufspreis netto [€]")
+        d.abschnitt(bausteine.ergebniskarte("Preis", preis, ("Verkaufspreis netto", f"{vk} €") if vk else None))
+        termine = [(t, text.get(t, "")) for t in ("Datum", "Gültig bis", "ab Werk", "frei Haus", "Geändert am",
+                                                   "Optimiert am") if text.get(t)]
+        if termine:
+            d.abschnitt(bausteine.ergebniskarte("Termine", termine))
+        kunde = [(t, text.get(t, "")) for t in ("Kundennr.", "Anfrage-Nr.", "Bearbeiter") if text.get(t)]
+        if kunde:
+            d.abschnitt(bausteine.ergebniskarte("Kunde und Vorgang", kunde))
+        weiter = QHBoxLayout()
+        for t, ziel in (("Kopieren", self.kopieren), ("Ordner öffnen", self.ordner_oeffnen)):
+            weiter.addWidget(bausteine.knopf(t, klick=ziel))
+        weiter.addStretch(1)
+        zeile = QWidget()
+        zeile.setLayout(weiter)
+        d.abschnitt(zeile)
 
     def suchen(self, text):
         """Suchtext setzen und die Liste sofort filtern (ohne Tipp-Pause), z. B. Angebote eines Kunden zeigen."""
@@ -757,18 +857,27 @@ class AngeboteSeite(QWidget):
                     in_arbeit = server_mehrplatz.angebote_in_bearbeitung(self.db)
             except Exception:       # noqa: BLE001 - nur Anzeige
                 in_arbeit = {}
+        zaehler = dict.fromkeys((k for k, _ in STATUS_CHIPS), 0)
         for z in alle:
             z["_offen"] = teilen.offen_bei(self.db, z.get("nummer")) if geteilt and z.get("fremd") else None
             if z["id"] in in_arbeit:
                 z["_offen"] = (in_arbeit[z["id"]]["kuerzel"], in_arbeit[z["id"]]["seit"])
                 z["_offen_server"] = in_arbeit[z["id"]]["kuerzel"]
             z["_gueltig"], z["_abgelaufen"] = gueltig_bis(z, tage), abgelaufen(z, tage)
-            if not passt(vorgang(z), z["_abgelaufen"], z):
-                continue
             if wer == MEINE and (z.get("fremd") or ich_server and bearbeiter(z) not in ("", ich_server)) \
                     or wer not in (MEINE, ALLE) and bearbeiter(z) != wer:
                 continue
+            v = vorgang(z)
+            for k in zaehler:
+                if VORGANG_FILTER[k](v, z["_abgelaufen"], z):
+                    zaehler[k] += 1
+            if not passt(v, z["_abgelaufen"], z):
+                continue
             zeilen.append(z)
+        for k, n in zaehler.items():
+            self.status_chips.zahl(k, n)
+        self.status_chips.zeigen("Wiedervorlage fällig", wv_an)
+        self.status_chips.waehlen(self.vorgang_filter.currentText())
         zeilen = unter_hauptangebot(zeilen)
         with tempo.abschnitt("Angebotsliste: Tabelle füllen", FEIN):
             self.modell.setzen(zeilen)
@@ -883,6 +992,7 @@ class AngeboteSeite(QWidget):
         if not i or self._fremd(i, "den Vorgang setzen"):
             return False
         a = self.db.angebot(i) or {}
+        n_versand = len(a.get("versand") or [])
         if v == "Verschickt" and (a.get("vorgang") or "Entwurf") == "Entwurf" and not self.f.stumm:
             # Angebots-Check auch vor „Verschickt“ von Hand (Plan A2): das Angebot öffnet sich dafür
             seite = self.f.angebot_oeffnen(i)
@@ -917,6 +1027,18 @@ class AngeboteSeite(QWidget):
                 return False
         self.db.vorgang_setzen(i, v)
         text = ""
+        if v == "Verschickt" and (a.get("vorgang") or "Entwurf") == "Entwurf" and not self.db.nur_lesen and \
+                len((self.db.angebot(i) or {}).get("versand") or []) == n_versand:
+            # „Als verschickt markieren“ von Hand (PDF und Versand getrennt 11.12.2026): mit Zeit und Kürzel
+            from . import anfragen_akten, protokoll
+            jetzt = datetime.datetime.now()
+            try:
+                wer = anfragen_akten.kuerzel(self.db)
+            except Exception:       # noqa: BLE001 – ohne Kürzel buchen
+                protokoll.warnung("Als verschickt markieren: Kürzel nicht bestimmbar")
+                wer = ""
+            self.db.versand_merken(i, dict(datum=jetzt.date().isoformat(), zeit=jetzt.isoformat(timespec="minutes"),
+                                           netto=None, datei=None, markiert=True, wer=wer))
         if v == "Abgelehnt" and absage is not None:
             self.db.absage_merken(i, *absage)
             text = f", Grund: {absage[0]}"
@@ -1034,7 +1156,7 @@ class AngeboteSeite(QWidget):
             a = menue.addAction("Prüfangebot aufheben" if ist else "Als Prüfangebot markieren",
                                 lambda: self.pruefangebot_umschalten(ids, not ist))
             a.setToolTip("Prüfangebote rechnet das Programm nach jedem Update neu und meldet Preisänderungen ab 2 % "
-                         "(Datei → Prüfangebote …). Nur Admin.")
+                         "(Analyse → Prüfangebote …). Nur Admin.")
             a.setEnabled(not self.db.nur_lesen)
         if zeigen and punkt is not None:
             menue.exec(self.ansicht.viewport().mapToGlobal(punkt))
@@ -1354,6 +1476,24 @@ VORSCHAU_FELDER = ("technik", "laenge", "profil_id", "art", "konturen", "a_ende"
 BOHRBILD_SPALTEN = ("gewinde", "bohrungen", "gewinde_vorschlag")     # Doppelklick: Bohrungen prüfen
 
 
+def maschinen_uebersicht(positionen, zeilen, summen, kopf):
+    """MACH-006: „T03: 2 Positionen · 1,4 h Laser · LT7: 3 Positionen · 0,8 h Laser“ bei mehreren eingesetzten
+    Maschinen (Laserzeit netto aus der Kalkulation), sonst ''."""
+    masch = summen.get("maschinen") or ()
+    if len(masch) < 2:
+        return ""
+    je = {m: [0, 0.0] for m in masch}
+    for p, z in zip(positionen, zeilen):
+        if z is None or kein_laserteil(p) or not position_aktiv(p) or alternativen.ist_alternative(p):
+            continue
+        m = rechnen.maschine_abweichend(p, kopf) or kopf.get("maschine")
+        if m in je:
+            je[m][0] += 1
+            je[m][1] += rechnen._n(z.get("laser_netto")) * rechnen._n(z.get("stueck"))
+    return "Maschinen: " + " · ".join(f"{m}: {n} Position{'en' if n != 1 else ''} · {_z(s / 3600, 2)} h Laser"
+                                      for m, (n, s) in je.items())
+
+
 def bohrbild_moeglich(p):
     """Bohrungen prüfen für Laserteile und Bleche (Gewinde in Blechen, Patrick 03.11.2026), nicht für andere
     Zukaufteile und Schweißbaugruppen."""
@@ -1396,6 +1536,7 @@ STATUS_ZIELE = (
     ("nur kalkuliert", "geometrie_umschalten", "Geometrie als geprüft markieren"),
     ("Qualitätsstufe", "feld:qualitaet", "Qualitätsstufe wählen"),
     ("Stundensatz QS", "feld:qualitaet", "Qualitätsstufe prüfen"),
+    ("Maschine", "feld:maschine", "Maschine der Position wählen"),      # MACH-006: unbekannt oder Grenze
 )
 
 
@@ -1405,6 +1546,7 @@ def status_ziel(status):
 
 
 SPALTEN_EINSTELLUNG = "ansicht_positionsspalten"     # gemerkte Wahl {Spalte: True/False}; fehlt = automatisch
+POS_TABELLE = "angebot_positionen"     # Name der Positionsliste fürs Merken von Breiten/Reihenfolge (spaltenbreite)
 # Spalten-Ansichten der Positionsliste (Optimierungsplan 04.11.2026, B3): feste Auswahl je Arbeitsschritt statt
 # vieler Einzelhäkchen. „Alle“ = bisherige Automatik (Standardspalten + optionale mit Werten). Eigene Wahl unter
 # „Weitere Spalten“ und die Häkchen STEP-Werte / Berechnete Werte gelten in jeder Ansicht zusätzlich.
@@ -1550,10 +1692,15 @@ class PositionenModell(QAbstractTableModel):
         self._ag, self._ag_regeln = {}, None
         # offene Vorschläge je Position (Erkennungswörter, Regeln mit Zuordnung Vorschlag; Plan 03.11.2026)
         self.vorschlaege = [zusatz_erkennung.offen(p, s.kopf, s.k, s.tabellen) for p in self.daten]
+        # Maschine je Position (MACH-006): Werte, Schneidzeit und Status (Maschinengrenzen) mit der Maschine der
+        # Position wie der Rechenkern (rechnen.kopf_von), sonst zeigten Liste und Angebots-Check die Grenzen der
+        # Kopfmaschine (Fehleranalyse 11.12.2026). Ein Kopf je Maschine, damit der Positionswerte-Merker trifft.
+        koepfe = {}
         for i, p in enumerate(self.daten):
-            w = rechnen.position_werte(p, s.kopf, s.k, s.tabellen)
+            kp = koepfe.setdefault(rechnen.maschine_abweichend(p, s.kopf), rechnen.kopf_von(p, s.kopf))
+            w = rechnen.position_werte(p, kp, s.k, s.tabellen)
             self.meterpreise.append(rechnen.meterpreis(p, s.kopf, self.daten, s.k, s.tabellen))  # (berechnet, wirksam, fehlt)
-            self.zeiten.append(rechnen.schneidzeit(p, s.kopf, w.get("wand_schneiden"), s.tabellen, s.k)[2])   # berechnet [s]
+            self.zeiten.append(rechnen.schneidzeit(p, kp, w.get("wand_schneiden"), s.tabellen, s.k)[2])   # berechnet [s]
             # Programmierzeit ohne Eintrag von Hand: Grundzeit + Zeit je Innenkontur [min] (Zukaufteile: keine)
             self.prog_zeiten.append(None if kein_laserteil(p) else
                                     rechnen.programmier_zeit(dict(p, prog_zeit=None), s.einst,
@@ -1565,7 +1712,7 @@ class PositionenModell(QAbstractTableModel):
             w["nicht_eingeplant"] = (rechnen.rohrstuecke(p) - ein) if ein is not None and p.get("stueck") is not None \
                 else None
             self.werte.append(w)
-            self.status.append(rechnen.status(p, w, s.kopf, s.k, ein, self.daten))
+            self.status.append(rechnen.status(p, w, kp, s.k, ein, self.daten))
         daten = getattr(s, "blech_daten", None)
         self.blech_ek = [blech_preis.stand(p, daten) if blech.lesen(p.get("technik")) else None for p in self.daten]
         self.endResetModel()
@@ -1698,6 +1845,9 @@ class PositionenModell(QAbstractTableModel):
     # Spalten mit Material-/Profilabmessungen: Anzeige in der einheitlichen kompakten Schreibweise ('QR 40x40x3',
     # masstext, Patrick 25.11.2026); gespeichert bleibt der Wert, wie er ist (Bearbeiten zeigt ihn unverändert)
     MASS_SPALTEN = frozenset(("profil_id", "bezeichnung", "material"))
+    # Felder, deren Auswahlliste nicht frei beschreibbar ist: Maschine je Position nur aus den Stammdaten (ein
+    # getipptes „lt7“ wäre eine unbekannte Maschine, Fehleranalyse MACH-006 11.12.2026)
+    NUR_LISTE = frozenset(("maschine",))
 
     def _anzeige(self, index, rolle, w):
         if rolle not in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole) or not isinstance(w, str) or not w:
@@ -1718,7 +1868,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.DisplayRole:         # Name steht im Kopfband (04.11.2026, F3a)
                 return ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else "#5F6B7A"))
+                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and s["erste"]:
                 f = QFont()
                 f.setBold(True)
@@ -1732,7 +1882,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.DisplayRole:         # Name steht im Kopfband (04.11.2026, F3a)
                 return ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else "#5F6B7A"))
+                return QBrush(stil.farbe(satzgruppen.TEXTE[s["ton"]] if s["erste"] else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and s["erste"]:
                 f = QFont()
                 f.setBold(True)
@@ -1795,7 +1945,7 @@ class PositionenModell(QAbstractTableModel):
             if rolle == Qt.ItemDataRole.EditRole and w is None:
                 return _z(berechnet, 1) if berechnet is not None else ""
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if w is not None else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if w is not None else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and w is not None:
                 f = QFont()
                 f.setBold(True)
@@ -1812,8 +1962,33 @@ class PositionenModell(QAbstractTableModel):
                         + ("Von Hand eingetragen; leeren = wieder berechnet." if w is not None
                            else "Doppelklick zum Anpassen."))
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if w is not None else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if w is not None else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and w is not None:
+                f = QFont()
+                f.setBold(True)
+                return f
+        if art == "feld" and x.name == "maschine":          # MACH-006: wirksame Maschine der Position
+            p = self.daten[index.row()]
+            kopf_m = self.s.kopf.get("maschine") or ""
+            laser = not kein_laserteil(p) and not alternativen.ist_alternative(p)
+            abw = rechnen.maschine_abweichend(p, self.s.kopf)
+            if rolle == Qt.ItemDataRole.DisplayRole and not w and laser:
+                return kopf_m           # nur Anzeige: leer = Maschine des Angebotskopfs, gespeichert bleibt leer
+            if rolle == Qt.ItemDataRole.ToolTipRole:
+                if not laser:
+                    return "Keine Rohrlaser-Position: keine Maschine (Zukaufteil, Schweißbaugruppe oder Alternative)."
+                if abw and abw not in self.k.maschinen:
+                    return f"Maschine {abw} ist nicht in den Stammdaten: Position wird nicht eingeplant (FEHLER)."
+                if abw:
+                    return (f"Läuft auf {abw} statt {kopf_m} (Angebotskopf): eigene Stangen, Schneiddaten, "
+                            "Maschinengrenzen und Stundensätze dieser Maschine, Rüsten Maschine einmal mehr. "
+                            "Leeren = wieder Maschine des Angebotskopfs.")
+                return (f"Maschine des Angebotskopfs ({kopf_m}). Eine andere Maschine wählen, wenn nur diese "
+                        "Position dort laufen soll (nicht „Maschinen vergleichen“: das stellt das ganze Angebot um).")
+            if rolle == Qt.ItemDataRole.ForegroundRole:
+                return QBrush(stil.farbe(design.ROT if abw and abw not in self.k.maschinen else
+                                         design.TEXT if abw else design.TEXT_GRAU))
+            if rolle == Qt.ItemDataRole.FontRole and abw:
                 f = QFont()
                 f.setBold(True)
                 return f
@@ -1844,7 +2019,7 @@ class PositionenModell(QAbstractTableModel):
                                 "Profil, Werkstoff, Oberfläche und Stangenlänge eingetragen.")
                 return t + "Doppelklick zum Anpassen (günstiger oder teurer)."
             if rolle == Qt.ItemDataRole.ForegroundRole:
-                return QBrush(stil.farbe("#000000" if eigen else "#5F6B7A"))
+                return QBrush(stil.farbe("#000000" if eigen else design.TEXT_GRAU))
             if rolle == Qt.ItemDataRole.FontRole and (eigen or fremd):
                 f = QFont()
                 f.setBold(eigen)
@@ -1926,7 +2101,7 @@ class PositionenModell(QAbstractTableModel):
                 return QBrush(stil.farbe("#FFF2CC"))      # gelb: Vorschlag offen, wird noch nicht gerechnet
             return QBrush(FARBE_EINGABE if art in ("feld",) + EIGENE else FARBE_BERECHNET)
         if rolle == Qt.ItemDataRole.ForegroundRole and art == "status":
-            return QBrush(stil.farbe({"FEHLER": "#8C1D18", "WARNUNG": "#6B4A00"}.get(str(w).split(":")[0], "#1F2937")))
+            return QBrush(stil.farbe({"FEHLER": "#8C1D18", "WARNUNG": "#6B4A00"}.get(str(w).split(":")[0], design.TEXT)))
         return None
 
     def _data_ek_blech(self, r, rolle):
@@ -1939,7 +2114,7 @@ class PositionenModell(QAbstractTableModel):
         if rolle == Qt.ItemDataRole.ToolTipRole:
             return blech_preis.tooltip(st)
         if rolle == Qt.ItemDataRole.ForegroundRole:
-            return QBrush(stil.farbe("#000000" if st["angebot"] else "#5F6B7A"))
+            return QBrush(stil.farbe("#000000" if st["angebot"] else design.TEXT_GRAU))
         if rolle == Qt.ItemDataRole.FontRole and st["angebot"]:
             f = QFont()
             f.setBold(True)
@@ -2559,7 +2734,7 @@ class _AuswahlUnter(UnterzeilenMixin, Auswahl):
         painter.save()
         painter.fillRect(QRect(o.rect.right() + 1, k[0].top() - 1, 2 * self.KNOPF, k[0].height() + 2),
                          index.data(Qt.ItemDataRole.BackgroundRole) or stil.farbe("#FFF2CC"))
-        for r, zeichen, f in ((k[0], "✓", "#1E7B34"), (k[1], "✗", "#B42318")):
+        for r, zeichen, f in ((k[0], "✓", "#1E7B34"), (k[1], "✗", design.ROT)):
             painter.setPen(stil.farbe(f))
             painter.drawRoundedRect(r.adjusted(0, 0, -1, -1), 3, 3)
             schrift = QFont(option.font)
@@ -2612,6 +2787,8 @@ class AngebotReiter(QTabWidget):
     def gruppe(self, text, seiten):
         g = QTabWidget()
         g.setDocumentMode(True)
+        g.tabBar().setObjectName("unterreiter")     # Unterreiter als Segmentknöpfe (UI-Masterplan P4c, stil.py)
+        g.tabBar().setDrawBase(False)
         g.gruppe_von = self              # Strg+Bild↓/↑ blättert in den Reitern des Angebots, nicht hier
         g._nur_sichtbar = NurSichtbareSeite(g)
         for w, t in seiten:
@@ -2940,6 +3117,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if text == "Dateien im Austausch":          # Austausch aus: Eintrag weg (A-2026-004 Ergänzung A)
                 fa.append((a, funktionen.AUSTAUSCH))
         menue.aboutToShow.connect(lambda: [a.setVisible(funktionen.an(n)) for a, n in self.funktion_aktionen])
+        self._ausgaben_gruppieren(menue)
         self.weitere.setMenu(menue)
         leiste.addWidget(self.weitere)
 
@@ -2947,7 +3125,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.pos_modell = PositionenModell(self)
         self.pos_modell.geaendert.connect(self.neu_laden)
         self.pos_ansicht = _tabelle(self.pos_modell, sortieren=False)
-        self.pos_ansicht.auto_groesse.ohne_spaltenwahl()     # eigene Spaltenwahl „Weitere Spalten“
+        self._spalten_einrichten()
         self.pos_modell.modelReset.connect(lambda: hasattr(self, "pos_info") and self._pos_info_zeigen())
         self.pos_ansicht.setItemDelegate(_AuswahlUnter(self.pos_modell, self.pos_ansicht))
         # ✓/✗ in der Zelle: Vorschläge dieser Position übernehmen bzw. ablehnen (Patrick 04.11.2026)
@@ -3001,6 +3179,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 ("Zukaufteile bearbeiten …", lambda: self.zukaufteile(), ""),
                 ("Satz in 3D …", lambda: self.satz_3d(), ""),
                 ("Satz per Text ändern …", lambda: self.bauteil_aus_text(satz=self._satz_der_zeile()), ""),
+                ("Konstruktion bearbeiten …", lambda: self.konstruktion_generator(satz=self._satz_der_zeile()), ""),
                 ("Satz bearbeiten (Anzahl Sätze) …", lambda: self.satz_bearbeiten(), ""),
                 ("Zusatzarbeit für ganzen Satz …", lambda: self.zusatz_satz(), ""),
                 # Einzelteile ↔ Satz ↔ Schweißbaugruppe umwandeln (umwandeln.py, Patrick 06.11.2026)
@@ -3093,17 +3272,17 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.fehler = Liste(FEHLER_SPALTEN)
         self.prot = Liste(PROT_SPALTEN)
         self.zukauf = Liste(ZUKAUF_SPALTEN)
-        kalk_ansicht = self.kalk_ansicht = _tabelle(self.kalk)
+        kalk_ansicht = self.kalk_ansicht = _tabelle(self.kalk, name="angebot_kalkulation")
         _breiten(kalk_ansicht, KALK_SPALTEN)
         self.summen = QLabel()
         self.summen.setWordWrap(True)
         self.summen.setObjectName("summenzeile")
         self.kalk_info = QLabel()
-        self.kalk_info.setStyleSheet("color: #5F6B7A;")
+        self.kalk_info.setObjectName("nebentext")
         # Kompakte Übersicht (Vorgabe): das Wichtigste je Bauteil; 'Alle Spalten' zeigt die ganze Kalkulation
         self.kompakt = Liste(KOMPAKT_SPALTEN, max_stellen=2)
         self.kompakt.ohne_nummer = True
-        self.kompakt_ansicht = _tabelle(self.kompakt)
+        self.kompakt_ansicht = _tabelle(self.kompakt, name="angebot_kalk_kompakt")
         _breiten(self.kompakt_ansicht, KOMPAKT_SPALTEN)
         self.kompakt_ansicht.setItemDelegate(UnterzeilenDelegat(self.kompakt_ansicht))
         self.kompakt_unter = Unterzeilen(self.kompakt_ansicht, self._kompakt_unter_texte, 1, an=unter_an,
@@ -3141,14 +3320,17 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         kl.addWidget(self.kompakt_ansicht, 1)
         kl.addWidget(kalk_ansicht, 1)
         self._kompakt_umschalten(self.kalk_kompakt.isChecked(), merken=False)
-        self.stangen_ansicht = _tabelle(self.stangen, sortieren=False)
+        self.stangen_ansicht = _tabelle(self.stangen, sortieren=False, name="angebot_stangen")
         _breiten(self.stangen_ansicht, STANGEN_SPALTEN)
         self.stangen_ansicht.selectionModel().currentRowChanged.connect(self._stange_gewaehlt)
-        teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False)
+        teile_ansicht = self.teile_ansicht = _tabelle(self.teile, sortieren=False, name="angebot_teile")
         from .stangen_ui import tabelle_einheitlich       # Einheitliches UI (Vorschlag 30.11.2026)
         for _t in (self.stangen_ansicht, teile_ansicht):
             tabelle_einheitlich(_t)
         _breiten(teile_ansicht, TEIL_SPALTEN)
+        for _t in (self.stangen_ansicht, teile_ansicht):     # kein Spaltenkopf gekürzt (UI-Masterplan P4c): Kopf
+            _t.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter | Qt.TextWordWrap)    # zweizeilig
+            spaltenbreite.koepfe_ganz(_t)
         plan = QSplitter(Qt.Vertical)
         plan_oben = QWidget()
         po = QVBoxLayout(plan_oben)
@@ -3185,10 +3367,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                               ("ausnutzung", "Ausnutzung"), ("ersparnis", "Ersparnis gegen manuell"),
                                               ("gemeinsam", "Gemeinsame Schnitte")))
         al.addWidget(self.ausw_leiste)
-        ausw_ansicht = _tabelle(self.ausw)
+        ausw_ansicht = _tabelle(self.ausw, name="angebot_auswertung")
         _breiten(ausw_ansicht, AUSW_SPALTEN)
         ausw_ansicht.verticalHeader().setSectionResizeMode(ausw_ansicht.verticalHeader().ResizeMode.Fixed)     # alle Zeilen gleich hoch (Klar)
-        fehler_ansicht = _tabelle(self.fehler)
+        fehler_ansicht = _tabelle(self.fehler, name="angebot_fehler")
         _breiten(fehler_ansicht, FEHLER_SPALTEN)
         al.addWidget(ausw_ansicht, 2)
         self.fehler_titel = QLabel()
@@ -3215,10 +3397,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.zukauf_info = QLabel()
         self.zukauf_info.setWordWrap(True)
         zl.addWidget(self.zukauf_info)
-        self.zukauf_ansicht = _tabelle(self.zukauf)
+        self.zukauf_ansicht = _tabelle(self.zukauf, name="angebot_zukauf")
         _breiten(self.zukauf_ansicht, ZUKAUF_SPALTEN)
         zl.addWidget(self.zukauf_ansicht, 1)
-        prot_ansicht = _tabelle(self.prot)
+        prot_ansicht = _tabelle(self.prot, name="angebot_step_protokoll")
         _breiten(prot_ansicht, PROT_SPALTEN)
         prot_ansicht.setToolTip("Doppelklick auf eine Zeile: zur Position")
         prot_ansicht.doubleClicked.connect(lambda i: self.protokoll_zur_position(prot_ansicht.model().mapToSource(i).row()))
@@ -3246,22 +3428,26 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                 "1250mm, 20 Stk, x20; Artikelnummer mit #. Mehrere Zeilen (z. B. aus einer E-Mail "
                                 "oder Excel) mit Strg+V einfügen: je Zeile eine Position.")
         self.schnell_vorschau = QLabel()
-        self.schnell_vorschau.setStyleSheet("color: #5F6B7A;")
+        self.schnell_vorschau.setObjectName("nebentext")
         self.schnell.textChanged.connect(self._schnell_vorschau)
         self.schnell.returnPressed.connect(lambda: self.schnellzeile())
         self.schnell.mehrzeilig.connect(lambda text: self.schnellzeile(text))
-        sz = QHBoxLayout()
-        sz.setContentsMargins(0, 0, 0, 0)
-        sz.addWidget(self.schnell, 3)
-        sz.addWidget(self.schnell_vorschau, 2)
-        pl.addLayout(sz)
-        pl.addWidget(self.pos_ansicht, 1)
+        self.schnell_vorschau.setMaximumWidth(280)
+        self.pos_leiste.addWidget(self.schnell, 1)
+        self.pos_leiste.addWidget(self.schnell_vorschau)
+        # Liste und Detailpanel (UI-Masterplan P4b): breit rechts neben der Liste, schmal darunter (U4)
+        self.pos_mitte = QHBoxLayout()
+        self.pos_mitte.setContentsMargins(0, 0, 0, 0)
+        self.pos_mitte.setSpacing(6)
+        self.pos_mitte.addWidget(self.pos_ansicht, 1)
+        pl.addLayout(self.pos_mitte, 1)
         # Detailbereich der gewählten Position (U4): Arbeitsgänge, Material, Preis je Teil
         from .positions_detail import PositionsDetail
         self.pos_detail = PositionsDetail()
         self.pos_detail.arbeitsgang_neu.connect(lambda: self._detail_zusatz())
         self.pos_detail.hide()
         pl.addWidget(self.pos_detail)
+        self.pos_seite.installEventFilter(self)
         self.pos_ansicht.selectionModel().currentRowChanged.connect(lambda *_: self.detail_zeigen())
         # leeres Angebot: großes Ablagefeld statt der leeren Positionsliste
         self.ablage_gross = AblageFeld(gross=True)
@@ -3305,13 +3491,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self._st_seite = st_seite
         self.reiter.currentChanged.connect(lambda _: self._verdeckte_fuellen(self.reiter.currentWidget()))
         self.reiter.currentChanged.connect(lambda _: self._links_nach_reiter())
+        self.reiter.currentChanged.connect(lambda _: self.pos_info.setVisible(self.reiter.currentWidget() is self.pos_seite))
         self.reiter.currentChanged.connect(lambda _: QTimer.singleShot(0, self, self.detail_zeigen))
 
         # Spaltenauswahl der Positionsliste (Zeile über der Liste, Reiter behalten die volle Breite)
         el = self.pos_leiste
         from .angebot_oben import KurzZeile
         self.pos_info = KurzZeile()     # schmales Fenster: Text endet mit „…“, ganz im Tooltip (11.11.2026)
-        self.pos_info.setStyleSheet("color: #5F6B7A;")
+        self.pos_info.setObjectName("nebentext")
         self.pos_info.linkActivated.connect(lambda _l: self.naechstes_problem())
         self.spalten_knopf = QPushButton("Weitere Spalten")
         self.spalten_knopf.setToolTip("Optionale Spalten der Positionsliste ein- oder ausblenden. Spalten mit Werten "
@@ -3325,7 +3512,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.zeige_berechnet = QCheckBox("Berechnete Werte (Programm)")
         self.zeige_berechnet.setToolTip("Vom Programm ermittelte Werte: Profilform, Gewicht, wirksame Stangenlänge, "
                                         "Vorschub, eingeplante Teile usw.")
-        el.addWidget(self.pos_info, 1)
+        # Hinweiszeile (offene Punkte, Anzahl Positionen) steht in der Knopfleiste, Schnellzeile und Spalten-Ansichten
+        # teilen sich eine Zeile (UI-Masterplan P4a: eine Leiste weniger über der Positionsliste)
+        self.leiste.mitte_setzen(self.pos_info)
         self.unter_haken_pos = self._unter_haken(self.pos_unter.an)
         # Ansichten Alle / Erfassen / Prüfen / Preis (B3); STEP-Werte und Berechnete Werte stehen im Menü „Weitere
         # Spalten“ (die Häkchen bleiben als Schalter dahinter, sichtbar sind sie nicht mehr)
@@ -3612,6 +3801,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.f.meldung(f"Kopie {self.db.angebot(neu)['nummer']} von Angebot {self.kopf.get('nummer')} angelegt.")
         return neu
 
+    @diagnose.bedienschritt("Angebot neu laden")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def neu_laden(self, *_):
         # Kalkulation nur einmal je Neuladen rechnen (Übersicht, Staffeln, Nachkalkulation; Performance-Audit 22.10.2026)
         self._kalk_merken = {}
@@ -4128,8 +4318,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         m = rechnen.maschine(self.kopf, self.k)
         if m is None:
             return
+        # Maschine je Position (MACH-006): Grenzen der Maschine der Position; eine unbekannte abweichende Maschine
+        # teilt nicht neu ein (FEHLER im Status, nie still mit der Kopfmaschine)
         neu = [(p, z) for p in self.positionen
-               if (z := rechnen.konturklassen_neu(p, m, rechnen.wand_position(p, self.k)))]
+               if (mp := rechnen.maschine(rechnen.kopf_von(p, self.kopf), self.k)) is not None
+               and (z := rechnen.konturklassen_neu(p, mp, rechnen.wand_position(p, self.k)))]
         for p, z in neu:
             for feld, wert in z.items():
                 self.db.position_aendern(p["id"], feld, wert)
@@ -4223,7 +4416,27 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def eventFilter(self, objekt, e):
         if objekt is self.kopf_bereich and e.type() == QEvent.LayoutRequest:
             QTimer.singleShot(0, self, self.links_einpassen)
+        elif objekt is getattr(self, "pos_seite", None) and e.type() == QEvent.Resize:
+            self.detail_lage(e.size().width())
         return super().eventFilter(objekt, e)
+
+    def detail_lage(self, breite):
+        """Detailpanel rechts neben der Positionsliste ab DETAIL_RECHTS_AB px Breite, sonst darunter (P4b)."""
+        from .positions_detail import DETAIL_RECHTS_AB
+        d = self.pos_detail
+        rechts = breite >= DETAIL_RECHTS_AB
+        if rechts == d.rechts:
+            return
+        sichtbar = not d.isHidden()
+        self.pos_seite.layout().removeWidget(d)
+        self.pos_mitte.removeWidget(d)
+        d.lage_setzen(rechts)
+        if rechts:
+            self.pos_mitte.addWidget(d)
+        else:
+            self.pos_seite.layout().insertWidget(self.pos_seite.layout().indexOf(self.ablage_gross), d)
+        d.setVisible(sichtbar)
+        QTimer.singleShot(0, self, self.detail_zeigen)
 
     def spalten_anwenden(self, breite=None):
         """Kopf, Kalkulation und Fracht als linke Spalte (dreispaltig) oder über den Positionen (zweispaltig)."""
@@ -4379,6 +4592,68 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             meldung += " Achtung: Das Lieferdatum liegt vor dem Angebotsdatum."
         self.neu_laden()
         self.f.meldung(meldung)
+
+    # UI-Masterplan P4a: 44 Einträge unter „Ausgaben“ in Gruppen statt einer langen Liste. Dieselben QAction-Objekte
+    # (Kürzel, Sichtbarkeit, Befehlssuche bleiben); oben bleiben Angebots-Check, Ordner und Austausch.
+    AUSGABEN_GRUPPEN = (
+        ("Versenden und Abschluss", ("Angebot per E-Mail …", "Fertigstellen (PDF, E-Mail, Verschickt) …",
+                                     "Angebotsdokument erstellen …", "Auftragsbestätigung (PDF)", "Freigeben (Admin) …",
+                                     "Rückfrage an Kunden …", "Nachfassen vermerken …", "Wiedervorlage …",
+                                     "Dokumentenablage / PPEASE-Verknüpfung …")),
+        ("Dokumente und Export", ("Kalkulation (PDF)", "Werkstattpapiere (PDF)", "Prüfplan / Messprotokoll (PDF) …",
+                                  "Lieferschein …", "Etiketten mit QR-Code (PDF) …", "Palettenbegleitschein …",
+                                  "Teilebilder je Position (PNG) …", "Übergabe an CAM (Ordner) …", "CSV-Export")),
+        ("Material und Einkauf", ("Materialanfrage (E-Mail)", "Lieferantenangebote …",
+                                  "Verlauf der Lieferanten-Anfragen …", "Material aus Lager …")),
+        ("Prüfen und Vergleichen", ("Mit voriger Fassung vergleichen …", "Warum teurer? Positionen vergleichen …",
+                                    "Angebotsvarianten A–E …", "Preisleiter …", "Varianten vergleichen …",
+                                    "Als Referenzangebot festhalten")),
+        ("Positionen und Fertigung", ("Position als Vorlage speichern …", "Bauteilbibliothek …",
+                                      "Teilefamilie aus Position …", "Füllteile vorschlagen …",
+                                      "Arbeitsgänge vorschlagen …", "Schneidweg berechnen …", "Schweißnaht …",
+                                      "Fertigungsstatus …", "Reklamation erfassen …")),
+    )
+
+    def _ausgaben_gruppieren(self, menue):
+        nach_text = {a.text().replace("&", ""): a for a in menue.actions() if a.text()}
+        self.ausgaben_gruppen = {}
+        gruppen = []
+        for titel, texte in self.AUSGABEN_GRUPPEN:
+            sub = QMenu(titel, menue)
+            sub.setToolTipsVisible(True)
+            for t in texte:
+                a = nach_text.pop(erp_t(t) if "PPEASE" in t else t, None)
+                if a is not None:
+                    menue.removeAction(a)
+                    sub.addAction(a)
+            if sub.actions():
+                self.ausgaben_gruppen[titel] = sub
+                gruppen.append(sub)
+        rest = [a for a in menue.actions() if a is not self.check_aktion and not a.isSeparator()]
+        for a in menue.actions():
+            if a is not self.check_aktion:
+                menue.removeAction(a)
+        for sub in gruppen:                 # Reihenfolge: Angebots-Check, Gruppen, Trennstrich, Ordner/Austausch
+            menue.addMenu(sub)
+        if rest:
+            menue.addSeparator()
+            for a in rest:
+                menue.addAction(a)
+
+        def leere_ausblenden():
+            for sub in self.ausgaben_gruppen.values():
+                sub.menuAction().setVisible(any(a.isVisible() for a in sub.actions()))
+        menue.aboutToShow.connect(leere_ausblenden)
+
+    def ausgaben_aktionen(self):
+        """Alle Einträge unter „Ausgaben“, auch die in den Gruppen (für Befehlssuche und Tests)."""
+        def flach(m):
+            for a in m.actions():
+                if a.menu() is not None and a.menu() in self.ausgaben_gruppen.values():
+                    yield from flach(a.menu())
+                else:
+                    yield a
+        return list(flach(self.weitere.menu()))
 
     def _vorige_fassung(self):
         from . import fassung_vergleich
@@ -4988,7 +5263,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             except Exception:           # noqa: BLE001 – nur Anzeige
                 cache[m] = None
         t = kalibrierung.band_text(cache[m], minuten)
-        return (f"<br><span style='font-weight:normal;font-size:small;color:{stil.umsetzen('#5F6B7A')}'>{t}</span>"
+        return (f"<br><span style='font-weight:normal;font-size:small;color:{stil.umsetzen(design.TEXT_GRAU)}'>{t}</span>"
                 if t else "")
 
     def _maschine_punkte(self):
@@ -5575,6 +5850,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if ok:
             self.db.versand_merken(self.id, dict(datum=datetime.date.today().isoformat(), netto=None, datei=None,
                                                  zeit=datetime.datetime.now().isoformat(timespec="minutes"),
+                                                 markiert=True, wer=self._wer_kuerzel(),
                                                  check=angebot_check.versand_eintrag(punkte, begruendung)))
         return ok
 
@@ -5623,8 +5899,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             rechnen.verschickt_abweichung(self.kopf.get("preisbasis"), summen.get("verkauf")),
             self.kopf.get("versand"))
         markiert = satzgruppen.zeilen_markieren(self.positionen, zeilen)      # Sätze getönt (27.10.2026)
+        if len(summen.get("maschinen") or ()) > 1:      # MACH-006: Maschine je Zeile (nur Anzeige, Kopien)
+            markiert = [dict(z, maschine=rechnen.maschine_abweichend(p, self.kopf) or self.kopf.get("maschine"))
+                        if z is not None and not kein_laserteil(p) else z for p, z in zip(self.positionen, markiert)]
+        self._maschinen_text = maschinen_uebersicht(self.positionen, zeilen, summen, self.kopf)
         folge = satzgruppen.anzeige_folge(self.positionen)                    # wie die Positionsliste (03.11.2026)
         self.kalk.setzen([markiert[i] for i in folge if i < len(markiert) and markiert[i]])
+        if self._maschinen_text or "Maschinen:" in self.kalk_info.text():
+            self._kalk_info_setzen()        # Laserstunden je Maschine gleich mit der Kalkulation (MACH-006)
         self._kalk_zeilen = zeilen
         if self.pos_modell.sicherheit_setzen(zeilen):      # A3: Spalte Sicherheit (zeigt sich mit Werten)
             self._spalten_zeigen()
@@ -5670,7 +5952,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             laserzeit=rechnen.zeit_text(zs["maschine_min"]) + self._laserzeit_band_text(zs["maschine_min"]),
             arbeitszeit=rechnen.zeit_text(zs["bearbeitung_min"]),
             # Anteil in einer zweiten Zeile: die Kachel bleibt schmal (Übersicht bei 1366 px ohne Abschneiden)
-            deckung=f"{_z(e['netto'])} €" + (f"<br><span style='font-weight:normal;color:{stil.umsetzen('#5F6B7A')}'>"
+            deckung=f"{_z(e['netto'])} €" + (f"<br><span style='font-weight:normal;color:{stil.umsetzen(design.TEXT_GRAU)}'>"
                                             f"{_z(100 * e['netto_anteil'], 1)} %</span>"
                                             if e["netto_anteil"] is not None else "")))
         self._wirtschaft_setzen(summen)
@@ -5863,7 +6145,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         auswahl = SPALTEN_ANSICHTEN.get(getattr(self, "spalten_ansicht", "Alle"))
         for i, (art, x) in enumerate(m.spalten):
             name = m.name(i)
-            if auswahl is not None and name not in ("satz", "je_satz", "art"):
+            # Vorrang: 1. fachlich nicht verfügbar (gibt es in der Positionsliste derzeit nicht, jede Spalte hat
+            # immer ein Feld), 2. Wahl des Benutzers (Weitere Spalten / Rechtsklick auf den Kopf, je Arbeitsplatz),
+            # 3. Ansicht Erfassen/Prüfen/Preis, Häkchen STEP-/berechnete Werte, leere optionale Spalten ausblenden
+            if isinstance(self.spalten_wahl.get(name), bool):
+                zeigen = self.spalten_wahl[name]
+            elif auswahl is not None and name not in ("satz", "je_satz", "art"):
                 # feste Ansicht: ihre Spalten (leere optionale nicht), dazu eigene Wahl und die beiden Schalter
                 if name in self.spalten_wahl:
                     zeigen = self.spalten_wahl[name]
@@ -5927,7 +6214,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         m = self.pos_modell
         r = i.row() if i.isValid() else -1
         modell = self.pos_ansicht.model()
-        if r < 0 and modell is not None and modell.rowCount() and self.height() >= DETAIL_ERSTE_AB:
+        if r < 0 and modell is not None and modell.rowCount() and (self.height() >= DETAIL_ERSTE_AB or d.rechts):
             # ohne aktuelle Zeile zeigt der Detailbereich die erste Position (Prüfrundgang 13.11.2026, Punkt 3); die
             # Tabelle bekommt dafür keine aktuelle Zeile, sonst würde Entf o. Ä. ohne Auswahl die erste Position treffen.
             # Auf niedrigen Bildschirmen (Laptop 1366 × 768) bleibt die Höhe der Positionsliste, bis eine Zeile gewählt ist
@@ -5958,6 +6245,33 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def _spalte_hat_werte(self, c):
         return spalte_sichtbar([self.pos_modell.roh(r, c) for r in range(self.pos_modell.rowCount())])
 
+    def _spalten_einrichten(self):
+        """Positionsliste an die gemeinsame Spaltenverwaltung (spaltenbreite.AutoGroesse) anbinden (Angebotsspalten je
+        Arbeitsplatz, 11.12.2026): Spalten am Kopf verschieben, Rechtsklick → ein-/ausblenden, Breite ziehen,
+        Standardansicht. Kennung jeder Spalte ist ihr fester Name (pos_modell.name: Feldname, 'status',
+        'berechnet:…'), nie Titel oder Nummer. Ein-/Ausblenden geht über dieselbe Wahl wie „Weitere Spalten“
+        (spalten_wahl, Einstellung SPALTEN_EINSTELLUNG), es gibt nur eine Spaltenverwaltung."""
+        v = self.pos_ansicht
+        alt = spaltenbreite.tabellen_schluessel(v)          # bisher „PositionenModell:Pos.“ (Titel der 1. Spalte)
+        v.setObjectName(POS_TABELLE)
+        spaltenbreite.schluessel_umziehen(alt, POS_TABELLE)
+        v.spalten_kennung = self.pos_modell.name
+        v.spalte_waehlen_hook = self.spalte_waehlen
+        v.sichtbarkeit_standard_hook = lambda: self.spalte_waehlen(None, None)
+        v.spalten_gruppe = self._spalten_gruppe
+
+    def _spalten_gruppe(self, c):
+        art, x = self.pos_modell.spalten[c]
+        if art == "berechnet":
+            return "Berechnete Werte (Programm)"
+        if art == "abweichung" or (art == "feld" and x.name in STEP_FELDER):
+            return "STEP-Werte (aus CAD)"
+        return None
+
+    def spalten_standard(self):
+        """Standardansicht der Positionsliste: Reihenfolge, Sichtbarkeit (automatisch) und Breiten zurück."""
+        self.pos_ansicht.auto_groesse.standard_wiederherstellen()
+
     def _spalten_menue_fuellen(self):
         m, menue = self.pos_modell, self.spalten_menue
         menue.clear()
@@ -5978,6 +6292,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             a.toggled.connect(haken.setChecked)
         menue.addSeparator()
         menue.addAction("Automatisch: Spalten mit Werten zeigen", lambda: self.spalte_waehlen(None, None))
+        # Alle Spalten, Reihenfolge und Breiten: Rechtsklick auf den Spaltenkopf (gleiche Wahl, nur dieser Platz)
+        standard = menue.addAction("Standardansicht wiederherstellen", self.spalten_standard)
+        standard.setToolTip("Reihenfolge, Sichtbarkeit und Breiten der Spalten wie vorgegeben (nur dieser "
+                            "Arbeitsplatz). Spalten verschieben: Spaltenkopf ziehen; alle Spalten ein-/ausblenden: "
+                            "Rechtsklick auf den Spaltenkopf.")
+        menue.setToolTipsVisible(True)
 
     def ansicht_waehlen(self, name):
         """Spalten-Ansicht Alle / Erfassen / Prüfen / Preis (B3) wählen, gemerkt für alle Angebote (Arbeitsplatz)."""
@@ -6006,8 +6326,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         Kopfzeile, Blech / Kantteil = Blech-Editor (Richtpreis als EK), Zukaufteil = Schnellanlage Zukaufartikel, leere
         Zeile = wie bisher. Ohne Rückfragen (stumm) und ohne typ:
         leere Zeile. dialog(d) bedient den Rechner statt exec (Tests). Ergebnis: Typ oder None (abgebrochen)."""
-        from .neue_position import (BLECH, BLM, DXF, LEER, PDF, RAHMEN, ROHR, ROHRZUG, SCHWEISS, TEXT_BAUTEIL,
-                                    TRUMPF, UEBERNEHMEN, VORLAGE, ZUKAUF, TypDialog)
+        from .neue_position import (BLECH, BLM, DXF, LEER, PDF, RAHMEN, RAHMEN3D, ROHR, ROHRZUG, SCHWEISS,
+                                    TEXT_BAUTEIL, TRUMPF, UEBERNEHMEN, VORLAGE, ZUKAUF, TypDialog)
         if typ is None:
             if self.f.stumm:
                 typ = LEER
@@ -6038,6 +6358,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return typ if self.rahmen_assistent(dialog=dialog) else None
         if typ == ROHRZUG:
             return typ if self.rohrzug_assistent(dialog=dialog) else None
+        if typ == RAHMEN3D:
+            return typ if self.konstruktion_generator(dialog=dialog) else None
         if typ == TEXT_BAUTEIL:
             return typ if self.bauteil_aus_text(dialog=dialog) else None
         if typ == UEBERNEHMEN:
@@ -6217,34 +6539,43 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.satz_3d(satz=name, dialog=bedienen)
         return name
 
-    def _rohre_als_satz(self, w):
+    def _rohre_als_satz(self, w, name_fest=False):
         """Rohre aus rahmen.bauen bzw. rohrzug.bauen (w = Ergebnis des Fensters) als Positionen eines Satzes mit
-        Netz, Einbaulage und Stößen anlegen und den Schneidweg rechnen. Ergebnis: (Satzname, Hinweise)."""
+        Netz, Einbaulage und Stößen anlegen und den Schneidweg rechnen; name_fest: den Namen auch dann nehmen, wenn
+        es den Satz schon gibt (Konstruktion bearbeiten, Blechteile des Satzes bleiben). Ergebnis: (Satzname,
+        Hinweise)."""
         from . import rahmen
         from .ansicht3d import packen
         from .satz3d import saetze
         profil = self.k.profile[w["profil_id"]]
         name, n = w["name"], 2
-        while name in saetze(self.positionen):
+        while name in saetze(self.positionen) and not name_fest:
             name, n = f"{w['name']} {n}", n + 1
-        hinweise = []
+        hinweise, neu = [], []
+        pos_nr = self._naechste_pos()
         for t in w["erg"]["teile"]:
             je = len(t["lagen"])
             # eigenes Profil je Teil (Bauteil-Generator: Querstreben aus anderem Rohr), sonst das des Satzes
             t_pid = t.get("profil_id") or w["profil_id"]
             profil = self.k.profile[t_pid]
             pid = self.db.position_neu(self.id, dict(
-                pos=self._naechste_pos(), profil_id=t_pid, werkstoff_id=w["werkstoff_id"],
+                pos=pos_nr, profil_id=t_pid, werkstoff_id=t.get("werkstoff_id") or w["werkstoff_id"],
                 laenge=t["laenge"], stueck=w["saetze"] * je, satz=name, je_satz=je,
                 bezeichnung=f"{name} {t['name']}", technik=schneidweg.speichern(t["eingaben"])))
+            pos_nr += 10
             netz = rahmen.netz(t, profil)
             if netz:
                 self.db.netz_speichern(pid, packen(netz))
-            self.neu_laden()
+            neu.append((pid, t))
+        # erst alle Positionen anlegen, einmal laden, je Rohr den Schneidweg rechnen (ohne neu zu laden) und am Ende
+        # einmal laden: vorher wurde je Position zweimal geladen (Patrick 11.12.2026 „prüfen, ob bei jeder Position
+        # neu geladen werden muss“: nein – der Schneidweg braucht nur die neue Position selbst)
+        self.neu_laden()
+        for pid, t in neu:
             zeile = next(r for r, q in enumerate(self.positionen) if q["id"] == pid)
             alt_stumm, self.f.stumm = self.f.stumm, True
             try:
-                if not self.schneidweg_berechnen(zeile, t["eingaben"], ueberschreiben=True):
+                if not self.schneidweg_berechnen(zeile, t["eingaben"], ueberschreiben=True, laden=False):
                     hinweise.append(f"{t['name']}: Schneidweg nicht gerechnet")
             finally:
                 self.f.stumm = alt_stumm
@@ -6361,6 +6692,133 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 return sd_.exec()
             self.satz_3d(satz=name, dialog=bedienen)
         return name
+
+    def konstruktion_generator(self, dialog=None, satz_dialog=None, satz=None):
+        """Rahmen- und Gestellgenerator (3D) (Rahmengenerator 2.0, Phase 4): Knoten und Rohre in beliebigen Ebenen und
+        Winkeln im Konstruktionsfenster (konstruktion_dialog). Die Rohre werden ein Satz wie beim Rahmen-Assistenten
+        (Positionen mit Schneidweg, Netz, Einbaulage, Stößen), die Konstruktion steht in den Daten des Satzes
+        („konstruktion“); danach öffnet Satz in 3D (mit „Stöße stecken“ sind die Steckverbindungen schon angelegt).
+        satz = gespeicherter Satz („Konstruktion bearbeiten“): das Fenster öffnet mit der Konstruktion, nach OK
+        ersetzen die neuen Positionen die alten des Satzes (gleicher Name, ein Schritt Rückgängig). dialog(d) bzw.
+        satz_dialog(d) bedienen die Fenster (Tests). Ergebnis: Name des Satzes oder None."""
+        from . import konstruktion_ausgabe
+        from .konstruktion_dialog import KonstruktionDialog
+        if self.fremd() or self.db.nur_lesen:
+            self.f.meldung("Dieses Angebot lässt sich nur ansehen.", fehler=True)
+            return None
+        letzte = next((p for p in reversed(self.positionen) if p.get("werkstoff_id")), {})
+        werkstoff = letzte.get("werkstoff_id") or self.db.einstellung("step_werkstoff")
+        alt, kons = [], None
+        if satz:
+            kons = (self.db.satz_daten(self.id).get(satz) or {}).get("konstruktion")
+            alt = [p for p in self.positionen if p.get("satz") == satz]
+            if not kons and alt:        # Satz aus Rahmen-Assistent, Bauteil aus Text …: Rohre exakt übernehmen
+                kons, alt, grund = self._satz_als_konstruktion(satz)
+                if kons is None:
+                    self.f.meldung(f"Satz {satz} lässt sich nicht genau als Konstruktion übernehmen ({grund}): dafür "
+                                   "Satz in 3D bzw. die Editoren nutzen.", fehler=True)
+                    return None
+            if not kons or not alt:
+                self.f.meldung(f"Satz {satz} stammt nicht aus dem Rahmen- und Gestellgenerator: dafür Satz in 3D "
+                               "bzw. die Editoren nutzen.", fehler=True)
+                return None
+        d = KonstruktionDialog(self, self.k.profile, self.k.werkstoffe, konstruktion=kons,
+                               profil_id=letzte.get("profil_id"), werkstoff=werkstoff, name=satz or "", db=self.db)
+        if not d.profile:
+            self.f.meldung("Rahmen- und Gestellgenerator: In den Profilen gibt es kein Quadrat-, Rechteck- oder "
+                           "Rundrohr.", fehler=True)
+            return None
+        if alt:
+            d.setWindowTitle(f"Konstruktion {satz} bearbeiten – OK legt den Satz neu an (Rückgängig möglich)")
+            rohr = next((p for p in alt if p.get("je_satz")), alt[0])
+            if rohr.get("je_satz"):
+                d.saetze.setValue(max(1, round(float(rohr.get("stueck") or 0) / float(rohr["je_satz"]))))
+        if (dialog(d) if dialog else d.exec()) != QDialog.Accepted or not d.ergebnis:
+            return None
+        w = d.ergebnis
+        self.verlauf.pause += 1
+        try:
+            if alt:                     # alte Positionen des Satzes ersetzen (Rückgängig stellt sie wieder her)
+                self.db.positionen_loeschen([p["id"] for p in alt])
+                self.db.satz_daten_speichern(self.id, satz, None)
+                self.neu_laden()
+            # Blechteile usw. eines übernommenen Satzes bleiben: dann denselben Namen behalten
+            name, hinweise = self._rohre_als_satz(w, name_fest=bool(alt) and w["name"] == satz)
+            sd = self.db.satz_daten(self.id).get(name) or {}
+            self.db.satz_daten_speichern(self.id, name, dict(sd, konstruktion=w["konstruktion"]))
+            namen = [name]
+            if w.get("gespiegelt"):     # zusätzlich die gespiegelte Ausführung als eigener Satz
+                from . import konstruktion as ko, konstruktion_pruefung as kp
+                k2, h2 = ko.spiegeln(w["konstruktion"])
+                r2 = ko.berechnen(k2, self.k.profile)
+                hinweise += h2
+                if r2["erg"] is None or r2["status"] == kp.ROT:
+                    hinweise.append("Gespiegelte Ausführung nicht angelegt: " + "; ".join(
+                        b["text"] for b in r2["befunde"] if b["stufe"] == kp.ROT))
+                else:
+                    n2, h3 = self._rohre_als_satz(dict(w, konstruktion=k2, erg=r2["erg"], name=f"{name} gespiegelt"))
+                    hinweise += h3
+                    sd = self.db.satz_daten(self.id).get(n2) or {}
+                    self.db.satz_daten_speichern(self.id, n2, dict(sd, konstruktion=k2))
+                    namen.append(n2)
+        finally:
+            self.verlauf.pause -= 1
+        self.neu_laden()
+        anzahl = sum(len(t["lagen"]) for t in w["erg"]["teile"])
+        self.rueckgaengig_anbieten(
+            f"Rahmen- und Gestellgenerator: Satz {name} mit {anzahl} Rohren" +
+            (f" geändert ({len(alt)} alte Positionen ersetzt)." if alt else " angelegt.") +
+            (f" Gespiegelt: Satz {namen[1]}." if len(namen) > 1 else "")
+            + "".join(f" {h}" for h in hinweise),
+            bericht=("Rahmen- und Gestellgenerator (3D)", "\n".join(
+                konstruktion_ausgabe.text(w["konstruktion"], w["erg"], w.get("elemente"), w["saetze"]) +
+                [f"Hinweis: {b['text']}" for b in w.get("befunde") or ()] + [f"Hinweis: {h}" for h in hinweise])))
+        stecken, knick = w["erg"]["stecken"], w["erg"].get("knick")
+        if satz_dialog is not None or not self.f.stumm or stecken or knick:
+            def bedienen(sd_):
+                if stecken:
+                    sd_.steck_alle(melden=False)
+                if knick:           # Schalter Knickrahmen: alle Rohre markiert, Knickrahmen-Fenster (stumm: Vorgaben)
+                    sd_.teile_tab.selectAll()
+                    sd_.knick_erstellen(dialog=(lambda kd: QDialog.Accepted) if self.f.stumm else None,
+                                        melden=not self.f.stumm)
+                if satz_dialog is not None:
+                    return satz_dialog(sd_)
+                if self.f.stumm:
+                    sd_._ok()
+                    return sd_.result()
+                return sd_.exec()
+            for n_ in namen:
+                self.satz_3d(satz=n_, dialog=bedienen)
+        return name
+
+    def _satz_als_konstruktion(self, satz):
+        """Rohre eines vorhandenen Satzes (gerade Rohre mit Einbaulage, z. B. aus Rahmen-Assistent oder Bauteil aus
+        Text) als Konstruktion: konstruktion_vorlagen.aus_koerpern rechnet nach, dass jedes Rohr genau gleich
+        herauskommt. Ergebnis (Konstruktion, Rohr-Positionen, None) oder (None, [], Grund). Andere Positionen des
+        Satzes (Blechteile) gehören nicht dazu und bleiben."""
+        from . import konstruktion_vorlagen as kv, rahmen
+        from .netz_daten import entpacken
+        netze = self.db.netze(self.id)
+        rohre, pos = [], []
+        for p in self.positionen:
+            if p.get("satz") != satz or (self.k.profile.get(p.get("profil_id")) or {}).get("form") not in \
+                    rahmen.PROFILE:
+                continue
+            netz = entpacken(netze[p["id"]]) if p["id"] in netze else {}
+            lagen = netz.get("lagen") or ([netz["lage"]] if netz.get("lage") else [])
+            if not lagen or not p.get("laenge"):
+                return None, [], f"Position {p.get('pos')} ohne Einbaulage"
+            e = schneidweg.lesen(p.get("technik"))
+            rohre.append(dict(name=(p.get("bezeichnung") or "").removeprefix(f"{satz} ").strip() or "Rohr",
+                              profil_id=p["profil_id"], werkstoff_id=p.get("werkstoff_id"), laenge=float(p["laenge"]),
+                              eingaben=dict(a=e.get("a") or {}, b=e.get("b") or {}, konturen=e.get("konturen") or []),
+                              lagen=lagen))
+            pos.append(p)
+        if not rohre:
+            return None, [], "keine Rohre"
+        k, grund = kv.aus_koerpern(rohre, self.k.profile)
+        return (k, pos, None) if k else (None, [], grund)
 
     def rohrzug_assistent(self, dialog=None, bg_dialog=None):
         """Rohrzug aus XYZ-Punkten (Plan Paket K4): gerade Rohre mit Gehrungen an den Knicken (rohrzug.py) werden
@@ -7333,12 +7791,17 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             p = self.positionen[zeilen[0]]
             if vorher is not None:
                 p = dict(p, gewinde=vorher[0] or "", zusatz=json.dumps(vorher[1], ensure_ascii=False))
-            d = ZusatzDialog(self, p, len(zeilen), self.k, self.tabellen, self.db.zusatz_haeufigkeit(), weitere,
-                             gewinde_verschieden=vorher is not None and vorher[0] is None, kopf=self.kopf,
-                             kunde_haeufig=self.db.zusatz_haeufigkeit((self.kopf or {}).get("kundennr"))
-                             if (self.kopf or {}).get("kundennr") else None, positionen=self.positionen,
-                             neu=None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p),
-                             satz=self._satz_info(satz, zeilen) if satz else None)
+            # Abschnitte im tempo.log (Supportpaket 11.12.2026: Fenster öffnete nach 9–20 s ohne Abschnitt)
+            with tempo.abschnitt("Zusatzarbeiten: Häufigkeit lesen"):
+                haeufig = self.db.zusatz_haeufigkeit()
+                kunde = (self.db.zusatz_haeufigkeit((self.kopf or {}).get("kundennr"))
+                         if (self.kopf or {}).get("kundennr") else None)
+            with tempo.abschnitt("Zusatzarbeiten: Fenster aufbauen"):
+                d = ZusatzDialog(self, p, len(zeilen), self.k, self.tabellen, haeufig, weitere,
+                                 gewinde_verschieden=vorher is not None and vorher[0] is None, kopf=self.kopf,
+                                 kunde_haeufig=kunde, positionen=self.positionen,
+                                 neu=None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p),
+                                 satz=self._satz_info(satz, zeilen) if satz else None)
             if d.exec() != QDialog.Accepted:
                 return False
             werte = d.ergebnis
@@ -7855,6 +8318,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 satz = self._satz_der_zeile() if zeilen else None
                 sichtbar = bool(satz) and not self.fremd() and not self.db.nur_lesen and bool(
                     (self.db.satz_daten(self.id).get(satz) or {}).get("generator"))
+            elif text == "Konstruktion bearbeiten …":     # Sätze aus Generator, Assistent, Bauteil aus Text
+                satz = self._satz_der_zeile() if zeilen else None
+                sd = (self.db.satz_daten(self.id).get(satz) or {}) if satz else {}
+                sichtbar = bool(satz) and not self.fremd() and not self.db.nur_lesen and bool(
+                    sd.get("konstruktion") or sd.get("generator") or sd.get("stoesse"))
             elif text == "Zusatzarbeit für ganzen Satz …":
                 sichtbar = mit_satz_zusatz and not self.fremd() and not self.db.nur_lesen
             elif text == "Baugruppe in anderes Angebot kopieren …":
@@ -8743,8 +9211,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 eingaben = schneidweg.aus_position(schneidweg.lesen(q.get("technik")), q, profil)[0]
             except (ValueError, TypeError, KeyError) as f:
                 return None, str(f)
+        kp = rechnen.kopf_von(q, self.kopf)         # Maschine der Position (MACH-006)
         profil = rechnen.profil_im_angebot(profil, self.kopf, q.get("profil_id"), q.get("werkstoff_id"), self.k)
-        m = rechnen.maschine(self.kopf, self.k)
+        m = rechnen.maschine(kp, self.k)
         erg = schneidweg.rechnen(eingaben, profil, rechnen.kontur_regel(m, rechnen.wand_schneiden(profil)),
                                  gewinde_liste(self.tabellen), m, laenge=laenge or q.get("laenge"))
         if erg["fehler"]:
@@ -8752,8 +9221,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         p = dict(q, **erg["felder"])
         if laenge:
             p["laenge"] = laenge
-        _, _, zeit = rechnen.schneidzeit(p, self.kopf, rechnen.wand_position(p, self.k), self.tabellen, self.k)
-        satz = (rechnen.zeitbasis(self.kopf, self.k, self.tabellen).get("maschine") or {}).get("stundensatz")
+        _, _, zeit = rechnen.schneidzeit(p, kp, rechnen.wand_position(p, self.k), self.tabellen, self.k)
+        satz = (rechnen.zeitbasis(kp, self.k, self.tabellen).get("maschine") or {}).get("stundensatz")
         if zeit is None:
             return None, "keine Schneiddaten für Maschine und Werkstoff"
         if not isinstance(satz, (int, float)) or satz <= 0:
@@ -9006,7 +9475,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if c is None:
             return False
         if self.pos_ansicht.isColumnHidden(c):
-            if name in OPTIONALE_SPALTEN:
+            if name in OPTIONALE_SPALTEN or self.spalten_wahl.get(name) is False:
                 self.spalte_waehlen(name, True)
             else:
                 self.pos_ansicht.setColumnHidden(c, False)
@@ -9334,11 +9803,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return felder, erg
 
     @blaetterbar()
-    def schneidweg_berechnen(self, zeile=None, eingaben=None, dialog=None, ueberschreiben=None):
+    def schneidweg_berechnen(self, zeile=None, eingaben=None, dialog=None, ueberschreiben=None, laden=True):
         """Schneidweg-Rechner für die markierte Position (Dialog): Enden, Konturen und Gravur eingeben, Werte in die
         Position übernehmen. eingaben = dict setzt sie ohne Dialog, dialog(d) bedient den Dialog statt exec,
-        ueberschreiben = False lässt Werte aus dem STEP-Import stehen (sonst ersetzt, mit „Rückgängig“, B3). Ergebnis:
-        True = gespeichert."""
+        ueberschreiben = False lässt Werte aus dem STEP-Import stehen (sonst ersetzt, mit „Rückgängig“, B3).
+        laden = False (nur mit eingaben): danach nicht neu laden – der Aufrufer lädt einmal für viele Positionen
+        (_rohre_als_satz). Ergebnis: True = gespeichert."""
         if zeile is None:
             zeilen = sorted({i.row() for i in self.pos_ansicht.selectionModel().selectedIndexes()})
             if len(zeilen) != 1:
@@ -9391,7 +9861,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 + (" (statt der Werte aus dem STEP-Import)." if step_werte else ".")
                 + (f" Außenradius auch für {weitere} weitere Position(en) neu gerechnet." if weitere else ""))
         text += self.zusatz_3d_anwenden(p["id"], zusatz_neu)
-        self.neu_laden()
+        if laden or d is not None:
+            self.neu_laden()
         if d is not None:           # Teilefamilie im Editor gefüllt (CAD-010)
             text += self.familie_aus_editor(d, next((x for x in self.positionen if x.get("id") == p["id"]), None))
         if step_werte:
@@ -10396,6 +10867,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             raise ende["fehler"]
         return ende["erg"]
 
+    @diagnose.bedienschritt("Optimieren")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def optimieren(self, automatisch=False):
         """Optimieren und speichern. automatisch=True (W1): Fehler nur in der Statuszeile, Meldung „automatisch“."""
         QApplication.setOverrideCursor(Qt.WaitCursor)
@@ -10591,7 +11063,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         else:
             n = leere_ausblenden(self.kalk_ansicht, self.kalk, KALK_IMMER)
             text = "Beträge auf 2 Stellen (genauer Wert im Tooltip)" + (f" · {n} Spalten ohne Werte ausgeblendet" if n else "")
-        self.kalk_info.setText(f"{len(self.kalk.zeilen)} Positionen · {text}")
+        m = getattr(self, "_maschinen_text", "")
+        self.kalk_info.setText(f"{len(self.kalk.zeilen)} Positionen · {text}" + (f"\n{m}" if m else ""))
 
     def _kompakt_umschalten(self, an, merken=True):
         self.kompakt_ansicht.setVisible(an)
@@ -10773,7 +11246,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return
         b = pl.bewertung(summen, self.einst, self.unsicher_anteil())
         self._wirtschaft = b or None        # auch fürs Kopfband; ohne Bewertung keine alte Marge stehen lassen
-        grau = stil.umsetzen("#5F6B7A")
+        grau = stil.umsetzen(design.TEXT_GRAU)
         if not b:
             kz["gewinn"].setText("–")
             kz["wirtschaft"].setText("–")
@@ -11387,6 +11860,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                     continue
         self.neu_laden()
 
+    @diagnose.bedienschritt("STEP-Import")    # C-2026-009 Phase 7: Rechnungen je Bedienschritt
     def step_importieren(self, dateien=None, werkstoff=None, stueck=None, als_satz=None, kunde_waehlen=False,
                          formulare=None, referenz=None, hinweis=None, werkstoff_text=None, ersetzen=None,
                          fundstellen=None, modus=None):
@@ -11820,7 +12294,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 auto = angebot_automatik.nach_import(self, werkstoff_text)
             if auto["texte"]:
                 text += " Automatisch: " + "; ".join(auto["texte"]) + "."
-                erg["bericht"].append("Automatisch (Datei → Automatik-Protokoll): " + "; ".join(auto["texte"]))
+                erg["bericht"].append("Automatisch (Analyse → Automatik-Protokoll): " + "; ".join(auto["texte"]))
             erg["bericht"] += auto["bericht"]
             aktion = auto["aktion"]
         # ruhige Meldung statt Fenster (B1/B2); Einzelheiten hinter „Bericht …“ und im Meldungsverlauf. Offene
@@ -12113,8 +12587,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             for q in teile:
                 self.db.position_aendern(q["id"], "muster", d.ergebnis["muster"])
         # Beschreibung des Bauteil-Generators bleibt (Satz per Text ändern), alles andere kommt aus dem Fenster
-        gen = (self.db.satz_daten(self.id).get(satz) or {}).get("generator")
-        self.db.satz_daten_speichern(self.id, satz, dict(d.ergebnis["daten"], **({"generator": gen} if gen else {})))
+        # ebenso die Konstruktion des Rahmen- und Gestellgenerators (Konstruktion bearbeiten)
+        alt_sd = self.db.satz_daten(self.id).get(satz) or {}
+        self.db.satz_daten_speichern(self.id, satz, dict(d.ergebnis["daten"], **{
+            k: alt_sd[k] for k in ("generator", "konstruktion") if alt_sd.get(k)}))
         hinweise = vorab + self.stecken_anwenden(d.ergebnis["stecken"]) + self.knicke_anwenden(d.ergebnis.get("knicke"))
         hinweise += self.familien_aus_baugruppe(d.ergebnis.get("familien"))
         if d.ergebnis.get("saetze"):        # Anzahl Sätze geändert (31.10.2026): Stückzahlen folgen

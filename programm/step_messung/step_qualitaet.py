@@ -487,7 +487,7 @@ def lokale_verschiebung(shape, kopierer, fix):
     (Codex #793): nur entartete oder höchstens SICHER_LOKAL lange Kanten (Reparatur kleiner Kanten) bleiben ohne Folge;
     jede längere zählt in entfernt_lang, und Klasse 1 ist dann ausgeschlossen."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve
-    from OCP.GCPnts import GCPnts_AbscissaPoint
+    from step_kantenkatalog import kurvenlaenge
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.BRep import BRep_Tool
@@ -506,7 +506,7 @@ def lokale_verschiebung(shape, kopierer, fix):
             if ziel.IsNull():
                 out["entfernt"] += 1
                 if not BRep_Tool.Degenerated_s(TopoDS.Edge(e)) and \
-                        GCPnts_AbscissaPoint.Length_s(BRepAdaptor_Curve(TopoDS.Edge(e))) > SICHER_LOKAL:
+                        kurvenlaenge(BRepAdaptor_Curve(TopoDS.Edge(e))) > SICHER_LOKAL:
                     out["entfernt_lang"] += 1
                 continue
             if BRep_Tool.Degenerated_s(TopoDS.Edge(e)):     # Kante ohne Länge (Pol einer Kugel o. ä.)
@@ -642,7 +642,7 @@ def pruefumfang(q, profil=None, netzbegrenzt=False):
         if k.get("stichprobe_modell"):
             dazu("kurve_2d3d_stichprobe_modell", k["stichprobe_modell"],
                  f"3D-Kurve gegen Flächenkurve an {k['stichprobe_modell']} Modellkante(n) nur an 23 Stellen geprüft "
-                 "(Zeitbudget oder exakte Suche nicht möglich)")
+                 "(Rechenschrittgrenze oder exakte Suche nicht möglich)")
         if k.get("ausnahmen") or (k.get("mit_datensatz") or 0) < (k.get("kanten") or 0):
             dazu("kanten_ohne_datensatz", (k.get("kanten") or 0) - (k.get("mit_datensatz") or 0))
     elif q.get("eingelesen") != "Flächenmodell offen":

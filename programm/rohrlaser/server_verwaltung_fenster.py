@@ -2,7 +2,7 @@
 
 Reiter Status, Benutzer, Sitzungen, Anmeldungen, Arbeitsplätze, Protokolle, Sicherungen. Die Daten liefert
 server_verwaltung.py; Benutzer anlegen, Rollen und Einzelrechte bleiben auf der Seite „Arbeitsplätze, Benutzer und
-Rechte“ des Zugangssystems (Knopf springt dorthin). Aufruf: Datei → Serververwaltung … bzw. Datei → Datenbank.
+Rechte“ des Zugangssystems (Knopf springt dorthin). Aufruf: Zusammenarbeit → Serververwaltung … bzw. Datei → Datenbank.
 """
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
@@ -398,7 +398,7 @@ class VerwaltungDialog(QDialog):
 
 
 def oeffnen(f):
-    """Datei → Serververwaltung. Ergebnis: Dialog oder None (ohne Verwalter-Recht: Meldung)."""
+    """Zusammenarbeit → Serververwaltung. Ergebnis: Dialog oder None (ohne Verwalter-Recht: Meldung)."""
     try:
         V.pruefen(f.db)
     except V.KeinVerwalter as e:

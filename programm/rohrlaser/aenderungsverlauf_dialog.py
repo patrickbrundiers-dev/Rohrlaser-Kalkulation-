@@ -1,5 +1,5 @@
 """Fenster „Verlauf“ (Patrick 01.11.2026, Paket D): wer hat wann was geändert – je Angebot (Angebotsliste → Vorgang →
-Verlauf …) oder für Stammdaten und Einstellungen (Datei → Kollegen im gemeinsamen Ordner → Verlauf Stammdaten …).
+Verlauf …) oder für Stammdaten und Einstellungen (Zusammenarbeit → Kollegen im gemeinsamen Ordner → Verlauf Stammdaten …).
 Ein geändertes Feld lässt sich auf den alten Wert zurücksetzen (verlauf.darf_zurueckholen sagt, wer das darf)."""
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)

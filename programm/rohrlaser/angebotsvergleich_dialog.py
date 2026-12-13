@@ -1,4 +1,4 @@
-"""Datei → „Angebote vergleichen …“ und „Vergleichen …“ in der Angebotsliste (angebotsvergleich.py, Plan
+"""Analyse → „Angebote vergleichen …“ und „Vergleichen …“ in der Angebotsliste (angebotsvergleich.py, Plan
 CSV-Angebotsvergleich 30.10.2026).
 
 Oben je Seite (A und B) die Quelle: CSV/ZIP-Datei oder ein Angebot aus der Liste; fremde CSVs bekommen die
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                                QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from . import design
 from . import angebotsvergleich as av
 from . import stil
 
@@ -21,7 +22,7 @@ SPALTEN = ("Pos. A", "Pos. B", "Artikel / Bezeichnung", "Zuordnung", "Menge A", 
            "Differenz\nGesamt [€]", "Hinweise")
 RECHTS = range(4, 13)
 MARKIERT, NUR_EINE = "#FFF2CC", "#EDEDED"
-TEURER, GUENSTIGER = "#B42318", "#1E7B34"
+TEURER, GUENSTIGER = design.ROT, "#1E7B34"
 DATEIFILTER = "Angebote (*.csv *.zip *.txt);;Alle Dateien (*)"
 
 

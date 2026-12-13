@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDial
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import hilfe
 from . import bohrbild, rechnen, stil
 from .stammdaten import zahl_als_text
@@ -20,7 +21,7 @@ from .stammdaten import zahl_als_text
 KEIN_GEWINDE = "kein Gewinde"
 OHNE_GRAVUR, MIT_GRAVUR = "Senk-Ø nicht gravieren", "Senk-Ø gravieren"
 ART_TEXT = {"Bohrung": "Bohrung (Kernloch)", "Fließloch": "Flowdrill", bohrbild.BOHREN: "Bohren (< 0,7 × Wand)"}
-ROT, GELB, GRUEN = "#B42318", "#7A5A00", "#1B6E2E"
+ROT, GELB, GRUEN = design.ROT, design.GELB_TEXT, "#1B6E2E"
 
 
 class _Zeile:

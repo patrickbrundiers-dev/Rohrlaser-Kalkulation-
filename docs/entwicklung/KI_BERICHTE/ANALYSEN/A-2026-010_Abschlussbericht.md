@@ -57,7 +57,8 @@ zu laden, und die Suche vor der Sperre entfallen lassen. Nachweis: gleicher Last
 
 - Windows-Abnahme A1–A6 (Arbeitsplatz) und W1–W7/L1–L5 (Server) beim nächsten Sammel-Release auf Patricks PC.
 - Preisgegenprobe für Aufschläge auf Blech/Zukauf fehlt (Beispielangebot nur Rohre; Hinweis aus #830).
-- A10-01: Plan wie oben, Freigabe nötig.
+- A10-01: SQL-Maximum umgesetzt in C-2026-008 6b (0.9.688). Messung im Serverbetrieb 11.12.2026: 25 Plätze Median
+  0,78 s, P95 1,25 s, 0 Doppelte – im Betrieb nicht relevant, geschlossen ([Plan A10-01](A-2026-010_Plan_A10-01.md)).
 - A9-02/03/07 (Nutzung im Stufenfenster) im Thread C-2026-005, A9-13 Entscheidung Patrick.
 
 ## PRs dieses Auftrags

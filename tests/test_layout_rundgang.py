@@ -10,6 +10,12 @@ Angebots, alle Einstellungsseiten und jeder Menübefehl, der ein Fenster öffnet
 Außerdem: Zahlen, die auf 0 gerundet werden, ohne Minus („-0,00“ in der Nachkalkulation, L4).
 
 Aufruf: python tests/test_layout_rundgang.py
+
+Prüfmatrix des UI-Masterplans (11.12.2026, P1), nur Entwicklung: mit RUNDGANG_MATRIX andere Themen und Größen, z. B.
+  RUNDGANG_MATRIX="Hell:1024x640,Hell:1600x900,Dunkel:1920x1040,Hell:2560x1400" RUNDGANG_BERICHT=funde.json
+  Windows-Skalierung = kleinere logische Fläche: 1920 × 1080 bei 125 % = 1536x864, bei 150 % = 1280x720 (QT_SCALE_FACTOR
+  ändert offscreen nur die Pixeldichte, nicht das Layout). Mit RUNDGANG_BERICHT werden alle Funde je Lauf als JSON
+  geschrieben (Ansicht, Widgetpfad, fehlende Pixel), statt beim ersten Lauf mit Funden abzubrechen.
 """
 import os
 import sys
@@ -204,19 +210,31 @@ def rundgang(thema, breite, hoehe):
     finally:
         QDialog.exec, QMessageBox.exec = exec_alt, mb_alt
     assert geprueft >= 5, geprueft
-    assert not FUNDE, "\n".join(f"{k}: {x}" for k, v in FUNDE.items() for x in v)
+    if BERICHT is not None:
+        BERICHT[f"{thema} {breite}x{hoehe} Skalierung {os.environ.get('QT_SCALE_FACTOR', '1')}"] = dict(FUNDE)
+    else:
+        assert not FUNDE, "\n".join(f"{k}: {x}" for k, v in FUNDE.items() for x in v)
     f.close()
     return stufe, len(aktionen)
 
 
 angebot_fenster.AngebotSeite.CHECK_SOFORT = False
-for thema, breite, hoehe in (("Hell", 1280, 680), ("Hell", 1366, 728), ("Dunkel", 1366, 728), ("Hell", 1920, 1000)):
+MATRIX = (("Hell", 1280, 680), ("Hell", 1366, 728), ("Dunkel", 1366, 728), ("Hell", 1920, 1000))
+if os.environ.get("RUNDGANG_MATRIX"):
+    MATRIX = tuple((t, *(int(x) for x in g.split("x"))) for t, g in
+                   (e.split(":") for e in os.environ["RUNDGANG_MATRIX"].split(",")))
+BERICHT = {} if os.environ.get("RUNDGANG_BERICHT") else None
+for thema, breite, hoehe in MATRIX:
     stufe, n = rundgang(thema, breite, hoehe)
     ok(f"{thema} {breite} × {hoehe}: alle Reiter, Einstellungsseiten und {n} Menübefehle ohne abgeschnittene oder "
        f"überlappende Elemente; Angebotsreiter ohne Blätterpfeile (Schrittanzeige Stufe {stufe})")
     if breite == 1920:
         assert stufe <= 1, stufe            # dreispaltig (U3): Schrittanzeige voll oder erledigte nur ✓
 
+if BERICHT is not None:
+    import json
+    Path(os.environ["RUNDGANG_BERICHT"]).write_text(json.dumps(BERICHT, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("Bericht:", {k: sum(len(x) for x in v.values()) for k, v in BERICHT.items()})
 assert zahl_als_text(-0.001, 2) == "0,00" and zahl_als_text(-0.04, 1) == "0,0" and zahl_als_text(-0.4, 0) == "0"
 assert zahl_als_text(-1.5, 2) == "-1,50" and zahl_als_text(-1000.0, 2) == "-1.000,00"
 ok("L4 auf 0 gerundete Zahlen ohne Minus („0,00“ statt „-0,00“), echte negative Werte unverändert")

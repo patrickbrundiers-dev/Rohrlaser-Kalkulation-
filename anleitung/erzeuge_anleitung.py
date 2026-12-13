@@ -639,10 +639,12 @@ def kapitel_ueberblick(i):
            "Einblendung unten (Fehler in Rot); alle Meldungen stehen unter <i>Meldungen (n)</i> rechts in der "
            "Statusleiste. Wo die Anleitung „die Statuszeile meldet“ schreibt, ist diese Einblendung gemeint.", kurz=True)
     i.text("<b>Knopf ☰ Menü</b> (seit 0.9.536): Oben links steht statt fünf Menüs nebeneinander ein Knopf <i>Menü</i>. "
-           "Darin stehen alle Menüs; das lange Menü Datei ist nach Themen geteilt: <i>Datei</i> (neues Angebot, "
-           "STEP-Viewer, Schnellpreis, Ablage, Beenden), <i>Bearbeiten</i>, <i>Kunden</i>, <i>Daten und Abgleich</i> "
-           "(Benutzer, gemeinsamer Ordner, Sicherung, Datenbank, Archiv, Export und Import), <i>Auswertung und "
-           "Prüfung</i> (Auswertung, Simulator, Prüfangebote, Kostentreiber, Reklamationen …), <i>KI</i>, "
+           "Darin stehen alle Menüs; das lange Menü Datei ist seit 0.9.697 nach Aufgaben geteilt: <i>Datei</i> (neues "
+           "Angebot aus STEP, STEP-Viewer, neue Fassung, Export und Import, Ordner öffnen, Ablage, Beenden), "
+           "<i>Bearbeiten</i>, <i>Kunden</i>, <i>Zusammenarbeit</i> (Benutzer, Anmelden und Wechseln, Abgleich mit den "
+           "Kollegen, gemeinsamer Ordner, Serververwaltung), <i>Daten und Sicherung</i> (Sicherung erstellen und "
+           "wiederherstellen, Datenbank, Archiv), <i>Analyse</i> (Schnellpreis, Angebots-Auswertung, Simulator, "
+           "Prüfangebote, Kostentreiber, Monatsbericht, Reklamationen …), <i>KI</i>, "
            "<i>Ansicht</i> und <i>Hilfe</i>. Alle Tastenkürzel gelten weiter, Alt+D, Alt+B, Alt+K, Alt+A und Alt+H "
            "öffnen die Menüs wie bisher. Schneller geht es mit der Suche rechts oben (Strg+K): sie findet jeden "
            "Menüpunkt. Wer die alte Leiste lieber hat: <i>Ansicht → Klassische Menüleiste</i> (gilt nur an diesem "
@@ -657,6 +659,14 @@ def kapitel_ueberblick(i):
            "<i>Ansicht → Seitenleiste</i> (Automatisch, Mit Beschriftung, Nur Symbole) legt die Breite fest; die Wahl "
            "merkt sich das Programm. Ausgeschaltete Bereiche (z. B. Versand, Lager unter <i>Einstellungen → "
            "Funktionen</i>) fehlen auch in der Leiste.")
+    i.text("<b>Symbole:</b> Jede Funktion hat ihr eigenes schlichtes Linien-Symbol, in Menüs, Kontextmenüs (rechte "
+           "Maustaste), Knöpfen, der Seitenleiste, <i>Meine Werkzeugleiste</i> und im Menüband des 3D-Editors; "
+           "dieselbe Funktion sieht überall gleich aus. Beispiele: Dokument mit Plus = neues Angebot, Rohrstück mit "
+           "Plus = neue Position, Dokument mit €-Zeichen = Angebots-PDF, Dokument mit Taschenrechner = Kalkulation "
+           "(PDF), Dokument mit Schraubenschlüssel = Werkstattpapiere, Papierflieger = per E-Mail senden, Waage = "
+           "vergleichen, Lupe mit Haken = prüfen, Datenbank mit Plus = Datensicherung, LKW = Frachtkosten, Paket = "
+           "Versand. Der Text bleibt immer stehen. Ohne Symbol bleiben bewusst Umschalter mit Häkchen (z. B. "
+           "Spaltenauswahl, Ansicht), Filter mit Zähler und Gruppentitel. Die Symbole folgen Hell und Dunkel sofort.")
     i.text("Das Programm öffnet sich maximiert im Reiter <i>Angebote</i>. Die Einstellungen enthalten die Vorgaben "
            "und die übrigen Stammdaten als Seiten in der Navigation links. Zahlen mit Komma eingeben (1385,5). Jede Änderung wird sofort "
            "gespeichert, einen Speichern-Knopf gibt es nicht. Strg+C/Strg+V kopieren und fügen Zellen ein (auch Blöcke "
@@ -675,7 +685,8 @@ def kapitel_ueberblick(i):
            "oder die Hauptaktion (dunkelblau, z. B. <i>Zurückholen</i>). Es stehen höchstens drei Aktionen sichtbar "
            "da. Seltene und folgenreiche Aktionen (Löschen, Vergessen, Neu aufbauen) stehen unter <b>Weitere "
            "Aktionen</b>, die folgenreichen abgesetzt am Ende. Es fällt keine Aktion weg, Tastenkürzel gelten weiter. Seit 0.9.561 gilt das für alle Dialoge mit "
-           "Inhalt; kurze Rückfragen und Meldungen bleiben, wie sie sind.")
+           "Inhalt; kurze Rückfragen und Meldungen bleiben, wie sie sind. Den Text einer Meldung kann man mit der Maus "
+           "markieren und kopieren (z. B. für eine Rückfrage per Mail).")
     i.text("Seit 0.9.562 gilt dasselbe in den Hauptbereichen <i>Versand</i> und <i>Fertigung</i> und in den "
            "Editoren (Rohr, Blech, Satz in 3D, Satz bearbeiten, Schweißbaugruppe): die Hauptaktion ist blau, "
            "seltene Aktionen wie Umwandeln, Auflösen, DXF oder Verladeliste stehen unter <b>Weitere Aktionen</b>.")
@@ -687,15 +698,17 @@ def kapitel_ueberblick(i):
         ["gelb <b>WARNUNG / HINWEIS</b>", "Wird gerechnet, sollte aber geprüft werden."],
         ["rot <b>FEHLER</b>", "Wird nicht gerechnet, der Text sagt, was fehlt. <b>Doppelklick auf den Status</b> "
                               "führt zur Lösung."]], [60, 205], kurz=True)
-    i.text("Über der Positionsliste steht, wie viele <b>offene Punkte</b> (FEHLER, WARNUNG, HINWEIS) das Angebot "
+    i.text("In der Knopfleiste über den Reitern (rechts neben <i>3D-Ansicht …</i>) steht, wie viele <b>offene Punkte</b> "
+           "(FEHLER, WARNUNG, HINWEIS) das Angebot "
            "hat, z. B. „6 Positionen · 2 offene Punkte (F7)“. Ein Klick darauf oder <b>F7</b> springt zur nächsten "
            "Position mit offenem Punkt, <b>Umschalt+F7</b> zur vorherigen (seit 0.9.309, Menü <i>Bearbeiten</i>).",
            kurz=True)
     i.text("Die Spalte <b>Arbeitsgänge</b> hinter der Stückzahl zeigt je Position kurze Kürzel: <b>P</b> "
            "Programmieren, <b>L</b> Laser, <b>G</b> Gewinde, <b>E</b> Entgraten und die Anfangsbuchstaben weiterer "
            "Zusatzarbeiten. Blau wird gerechnet, gelb ist nur vorgeschlagen oder zu prüfen; der Tooltip nennt alle "
-           "Namen, ein Doppelklick wählt Gewinde und Zusatzarbeiten. Darunter steht für die gewählte Position der "
-           "<b>Detailbereich</b>: die Arbeitsgänge ausgeschrieben (mit „+ Arbeitsgang“), das Material (Profil, "
+           "Namen, ein Doppelklick wählt Gewinde und Zusatzarbeiten. Für die gewählte Position steht der "
+           "<b>Detailbereich</b> auf breiten Bildschirmen (Positionsliste ab 1.400 Pixel breit) als Spalte rechts "
+           "neben der Liste, sonst darunter: die Arbeitsgänge ausgeschrieben (mit „+ Arbeitsgang“), das Material (Profil, "
            "Werkstoff, Meterpreis, Länge, Gewicht je Teil) und der Preis je Teil (Material, Laser + Rüsten, "
            "Herstellkosten, Verkauf, dieselben Zahlen wie im Reiter <i>Kalkulation</i>) sowie die <b>Zeit je "
            "Teil</b> offen gelegt: Schneiden (groß, mittel, klein, Gravur …), Einstechen (Einstiche × Einstechzeit), "
@@ -704,7 +717,7 @@ def kapitel_ueberblick(i):
            "der Tooltip nennt die Rechenwege. <i>Ansicht → Detailbereich "
            "unter den Positionen</i> blendet ihn aus (seit 0.9.312). Nach dem Öffnen eines Angebots zeigt er die erste "
            "Position, ohne sie zu markieren; auf niedrigen Bildschirmen (Laptop) erst, wenn eine Zeile gewählt ist "
-           "(seit 0.9.320).", kurz=True)
+           "(seit 0.9.320), rechts neben der Liste immer.", kurz=True)
     i.abschnitt("Schreibweise der Abmessungen", marke="massschreibweise")
     i.text("Material- und Profilabmessungen stehen im ganzen Programm in einer einheitlichen, kompakten "
            "Schreibweise ohne Leerzeichen: <b>50x50x3</b>, <b>100x50x4</b>, <b>Ø60x3</b>, <b>40x20x2,5</b>. Das "
@@ -811,6 +824,14 @@ def kapitel_start(i):
             "15–20 % schneller). Beim STEP-Import rechnen die Booleschen Operationen (z. B. beim Schließen offen "
             "gezeichneter U-Profile) auf allen Prozessorkernen: U-Profile mit vielen Konturen etwa 1,3× schneller, "
             "die 126 Prüf-STEPs zusammen 11 %. Alle Werte bleiben auf die letzte Stelle gleich.",
+            "<b>Rechnungen je Bedienschritt (Berechnungssteuerung, 11.12.2026):</b> Ein eigener Abschnitt zeigt für "
+            "die letzten 20 Bedienschritte (Angebot neu laden, Optimieren, STEP-Import, Angebots-, Werkstatt- und "
+            "Kalkulations-PDF), welche Rechnungen sie ausgelöst haben – auch die danach im Hintergrund –, mit Anzahl, "
+            "Zeit und <i>doppelt</i>. Das Programm rechnet seither nichts mehr neu, was es mit denselben Eingaben schon "
+            "gerechnet hat: Schnittzeiten, Maschinenvergleich und Kalkulation hängen nur noch an den Feldern, die sie "
+            "wirklich lesen (Staffelpreise, Versand oder PDF-Stand lösen keine Neuberechnung mehr aus), dieselbe "
+            "Rechnung läuft nie zweimal gleichzeitig, und das Kalkulations-PDF nimmt die schon gerechneten "
+            "Schnittzeiten. Alle Ergebnisse bleiben auf die letzte Stelle gleich.",
             "<b>Ergebnisprüfung:</b> Nach jeder Kalkulation prüft das Programm das Ergebnis unabhängig von der "
             "Rechnung: jede Zahl muss gültig sein (kein NaN, nicht unendlich). Sonst zeigt der Angebots-Check einen "
             "FEHLER ([[angebots_check]]), das Protokoll eine Warnung und die Diagnose die fehlgeschlagene "
@@ -890,6 +911,11 @@ def kapitel_start(i):
            "Positionen</i>) und die Bedienung davor (z. B. <i>Klick „Optimieren“</i>). Wirkt das Programm langsam, "
            "einfach ein <b>Support-Paket</b> erstellen ([[support_paket]]): es enthält tempo.log und eine "
            "Zusammenfassung tempo.txt mit den häufigsten langsamen Stellen.", kurz=True)
+    i.text("Seit 0.9.692 stehen auch der Abgleich mit dem gemeinsamen Ordner (beim Programmstart, im Takt und von "
+           "Hand: <i>Abgleich: gemeinsamen Stand lesen</i>, <i>… eigenen Stand schreiben</i>, <i>… Listen und "
+           "Angebote neu laden</i>), die Systemprüfung beim Start und das Öffnen des Fensters Zusatzarbeiten als "
+           "Abschnitte im tempo.log. Hängt das Programm dort, zeigt die Zeile <i>läuft: …</i>, welcher Schritt "
+           "gerade dauert.")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "
@@ -1083,11 +1109,13 @@ def kapitel_start(i):
            "Ordner Neu.")
     i.text("Vier Karten: <b>Angebote</b> (<b>Neues Angebot</b>, <b>Aus STEP …</b> "
            "([[angebot_aus_step]]), <b>Alle Angebote</b>, die zuletzt bearbeiteten; "
-           "Doppelklick öffnet), <b>Heute</b> (eigene Angebote je Vorgang, Wiedervorlage), <b>Stammdaten</b> (Stand, "
+           "Doppelklick öffnet), <b>Heute zu tun</b> (eigene Angebote je Vorgang, Wiedervorlage), <b>Stammdaten</b> (Stand, "
            "Hinweis auf Beispielwerte, aufklappbar die Anzahl je Tabelle, <b>Einstellungen öffnen</b>) "
-           "und <b>Daten und Sicherung</b>.", kurz=True)
-    i.liste("<b>Heute, Eigene Angebote</b>: Anzahl und Verkaufspreis netto der eigenen Angebote je Vorgang (Entwurf, "
-            "Verschickt, Beauftragt, Abgelehnt), dieselben Summen wie in der Angebotsliste. Ein Klick auf den Vorgang "
+           "und <b>Daten und Sicherung</b> (kurze Statuszeile zur täglichen Sicherung, der Pfad der Datendatei steht im "
+           "Tooltip).", kurz=True)
+    i.liste("<b>Heute zu tun, Eigene Angebote</b>: je Vorgang ein Knopf mit Anzahl und Verkaufspreis netto der "
+            "eigenen Angebote (Entwurf, Verschickt, Beauftragt, Abgelehnt), dieselben Summen wie in der "
+            "Angebotsliste. Ein Klick auf den Knopf "
             "öffnet die Angebotsliste mit diesem Filter ([[angebote]]).",
             "<b>Wiedervorlage</b>: eigene Angebote zum Nachfassen, mit Grund: verschickt und seit einigen Tagen ohne "
             "Antwort, Gültigkeit ([[vorgaben]], <i>Gültigkeit</i>) endet in den nächsten 7 Tagen oder ist vorbei, "
@@ -1096,7 +1124,7 @@ def kapitel_start(i):
             "([[nachfassen]]).",
             "<b>Letzte 90 Tage</b> (nur mit Admin-Lizenz): Zahl und Summe der Angebote, Durchschnittswert, beauftragte "
             "Angebote mit Auftragswert und die Trefferquote (beauftragt geteilt durch beauftragt + abgelehnt).",
-            "<b>Laserzeit Ist gegen Soll</b> (unter <i>Heute</i>, sobald je Maschine mindestens 3 nachkalkulierte "
+            "<b>Laserzeit Ist gegen Soll</b> (unter <i>Heute zu tun</i>, sobald je Maschine mindestens 3 nachkalkulierte "
             "Aufträge mit erfasster Laserzeit da sind): z. B. <i>T11 +8 % (5 Aufträge)</i>. Plus heißt, die Maschine "
             "hat länger gebraucht als geplant; ab 10 % rot (länger) bzw. grün (kürzer). Anpassen lassen sich die "
             "Vorschübe über die Kennwerte der Nachkalkulation ([[nachkalkulation]]).",
@@ -1202,8 +1230,15 @@ def kapitel_start(i):
            "Lager, Stammdaten) <i>Spalten ein-/ausblenden</i> mit einem Haken je Spalte. Spalten lassen sich am Kopf "
            "<b>ziehen</b>, um die Reihenfolge zu ändern; <i>Spaltenreihenfolge zurücksetzen</i> stellt sie wieder her. "
            "Sortieren (Klick auf den Kopf) und Filtern wie bisher. Ausgeblendete Spalten, Reihenfolge und Breiten "
-           "merkt sich das Programm je Tabelle. Die Positionsliste im Angebot hat dafür ihr eigenes Menü "
-           "<i>Weitere Spalten</i> ([[spalten_ansichten]]). Eine <b>leere Tabelle</b> zeigt in der Mitte einen "
+           "merkt sich das Programm je Tabelle, <b>nur an diesem Arbeitsplatz</b>: andere PCs behalten ihre eigene "
+           "Ansicht, auch mit derselben Datenbank (Serverbetrieb) oder gemeinsamem Ordner. <i>Standardansicht "
+           "wiederherstellen</i> stellt Reihenfolge, Sichtbarkeit und Breiten auf einmal zurück, <i>Spaltenbreiten "
+           "zurücksetzen</i> nur die Breiten. Das gilt auch für die <b>Positionsliste im Angebot</b>: Spalten am Kopf "
+           "ziehen, Rechtsklick auf den Kopf blendet jede Spalte ein oder aus (STEP-Werte und berechnete Werte als "
+           "Untermenü); die Wahl ist dieselbe wie unter <i>Weitere Spalten</i> ([[spalten_ansichten]]) und gilt für "
+           "alle Angebote dieses Arbeitsplatzes. Ebenso in Kalkulation, Schnittplan, Zukauf und Staffeln: eine Spalte, "
+           "die das Programm ausblendet, weil sie leer ist, bleibt sichtbar, wenn sie dort von Hand eingeblendet "
+           "wurde. PDF und Exporte bleiben davon unberührt. Eine <b>leere Tabelle</b> zeigt in der Mitte einen "
            "grauen Hinweis (z. B. <i>Keine Einträge</i> oder einen Satz, was hier erscheinen wird) statt einer weißen "
            "Fläche – so ist zu sehen, dass nichts fehlt, sondern die Auswahl oder der Filter leer ist.")
     i.abschnitt("Erste Schritte", marke="erste_schritte")
@@ -1243,7 +1278,9 @@ def kapitel_angebote(i):
         ["Kalkulation", "Stand der Kalkulation (nicht der Vorgang): <i>Nicht optimiert</i> gelb · <i>Optimiert</i> "
                         "grün · <i>Veraltet</i> rot (neu optimieren) · <i>Nachkalkuliert</i> blau. Bis 0.9.568 hieß die "
                         "Spalte <i>Status</i>; ob ein Angebot verschickt ist, steht in der Spalte <i>Vorgang</i>"],
-        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (setzt das Angebots-PDF) · <i>Beauftragt</i> grün "
+        ["Vorgang", "<i>Entwurf</i> · <i>Verschickt</i> blau (seit 0.9.713 nicht mehr durch das Angebots-PDF, "
+                    "sondern durch die bestätigte E-Mail, <i>Fertigstellen</i> oder <i>Als verschickt markieren</i>) · "
+                    "<i>Beauftragt</i> grün "
                     "(fragt Auftragsnummer und Liefertermin) · <i>Abgelehnt</i> grau (fragt den Absagegrund, [[absage]]) · "
                     "„Verschickt (abgelaufen)“ rot"],
         ["Anfrage-Nr.", "Anfrage des Kunden aus dem Angebotskopf (<i>Ihre Anfrage / Zeichen</i>), seit 0.9.273"],
@@ -1283,7 +1320,16 @@ def kapitel_angebote(i):
            "Die Auswahl links neben der Suche "
            "zeigt nur Angebote eines Vorgangs, z. B. <i>Offen (Entwurf, Verschickt)</i>, <i>Verschickt und "
            "abgelaufen</i> oder <i>Wiedervorlage fällig</i> zum Nachfassen ([[nachfassen]]), <i>Nachkalkulation offen</i> zeigt beauftragte Angebote ohne Ist-Werte "
-           "([[nachkalkulation]]). Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
+           "([[nachkalkulation]]). Die häufigen Vorgänge stehen als Knöpfe mit Zahl über der Liste (<i>Alle</i>, "
+           "<i>Offen</i>, <i>Entwurf</i>, <i>Verschickt</i>, <i>Wiedervorlage</i>, <i>Beauftragt</i>, "
+           "<i>Abgelehnt</i>); ein Klick filtert wie die Auswahl. Ab 1.500 px Fensterbreite zeigt rechts ein "
+           "<b>Detailbereich</b> das gewählte Angebot: Vorgang, Stand der Kalkulation, Verkaufspreis, Termine, "
+           "Anfrage und Auftrag, dazu <b>Öffnen</b>, <b>Kopieren</b> und <b>Ordner öffnen</b>; der Teiler lässt sich "
+           "verschieben. Ältere Angebote mit Angebots-PDF stehen nach dem Update auf Verschickt. "
+           "<b>Seit 0.9.713 verschickt das Angebots-PDF nicht mehr</b>: es bleibt beim <i>Entwurf</i>, der "
+           "Versandverlauf merkt „Angebots-PDF erstellt“. Eine Hinweisleiste bietet <b>Als verschickt markieren</b> "
+           "(Post, ERP, eigene Mail; auch im Menü bzw. in der Befehlssuche); verschickt ist das Angebot außerdem "
+           "nach der bestätigten Angebots-E-Mail und nach <i>Fertigstellen</i>. Ältere Angaben bleiben unverändert. "
            "Gelöschte Angebote enthält die tägliche Sicherung weiter.",
            "<b>Löschschutz</b>: Mit der Einstellung <i>Angebot → Löschschutz: optimierte Angebote nicht löschbar</i> "
            "([[vorgaben]]) lässt sich ein Angebot, das einmal optimiert wurde, nicht mehr löschen. <i>immer</i> "
@@ -1359,7 +1405,7 @@ def kapitel_angebote(i):
             "Bei Angeboten von Kollegen, im Nur-Lesen-Betrieb und bei ersetzten Fassungen sind die Einträge gesperrt.")
     i.abschnitt("Absagegrund und Angebots-Auswertung", marke="absage")
     i.text("Wer ein Angebot auf <i>Abgelehnt</i> setzt, trägt den <b>Grund</b> ein (Preis zu hoch, Lieferzeit zu lang, "
-           "Kunde fertigt selbst …), wenn bekannt auch den Preis des Wettbewerbs. <i>Datei → Angebots-Auswertung …</i> "
+           "Kunde fertigt selbst …), wenn bekannt auch den Preis des Wettbewerbs. <i>Analyse → Angebots-Auswertung …</i> "
            "zeigt daraus die Trefferquote je Kunde, Werkstoff-Kategorie und Preisklasse.", kurz=True)
     i.genauer()
     i.liste("Grund, Preis Wettbewerb und Bemerkung stehen mit Datum im Versandverlauf (Mauszeiger auf <i>Preise "
@@ -1402,7 +1448,7 @@ def kapitel_angebote(i):
            "Nachkalkulation). Der Angebots-Check nutzt dieselbe Rechnung für den Hinweis „Ertrag je Laserstunde unter "
            "dem Stundensatz“.", kurz=True)
     i.abschnitt("Schnellpreis für Telefonanfragen", marke="schnellpreis")
-    i.text("<i>Datei → Schnellpreis …</i> (Strg+Alt+P) gibt in wenigen Sekunden einen Richtpreis je Stück, ohne ein "
+    i.text("<i>Analyse → Schnellpreis …</i> (Strg+Alt+P) gibt in wenigen Sekunden einen Richtpreis je Stück, ohne ein "
            "Angebot anzulegen.", kurz=True)
     i.liste("Oben eine Zeile wie in der Schnellzeile, z. B. „QR 40x3 S235 1250 20“ = Profil, Werkstoff, Länge, "
             "Stückzahl; darunter Bohrungen (Anzahl und Ø), weitere Konturen (Anzahl und Schnittlänge zusammen), "
@@ -1420,7 +1466,7 @@ def kapitel_angebote(i):
            hoehe=105 * mm, legende=[(1, "Änderung der Materialpreise je Werkstoff-Kategorie"),
                                     (2, "Stundensatz der Maschine"), (3, "Rechnen"),
                                     (4, "Verkaufspreis vorher, nachher und Differenz je Angebot, unten die Summe")])
-    i.text("<i>Datei → Preis-Simulator …</i> rechnet alle offenen Angebote (Entwurf und Verschickt) einmal wie sie "
+    i.text("<i>Analyse → Preis-Simulator …</i> rechnet alle offenen Angebote (Entwurf und Verschickt) einmal wie sie "
            "sind und einmal mit geänderten Preisen, z. B. Edelstahl +8 % oder Stundensatz der Maschine +10 €/h. "
            "Es wird nichts gespeichert.", kurz=True)
     i.genauer("Eingaben und Ergebnis")
@@ -1447,7 +1493,7 @@ def kapitel_angebote(i):
            "Verkaufspreis, die Kostenarten und die Preise und Zeiten, mit denen das Angebot rechnet. Nach jedem Update "
            "rechnet es alle Prüfangebote einmal mit genau diesen Preisen und Zeiten neu; weicht eines um mindestens "
            "2 % ab, kommt eine Meldung mit <i>Anzeigen</i>.", kurz=True)
-    i.liste("<i>Datei → Prüfangebote …</i> zeigt je Prüfangebot alter und neuer Preis, Abweichung in € und %, seit "
+    i.liste("<i>Analyse → Prüfangebote …</i> zeigt je Prüfangebot alter und neuer Preis, Abweichung in € und %, seit "
             "wann und mit welcher Version die Referenz gilt, und die drei Kostenarten, die sich am meisten bewegt "
             "haben (z. B. „Zusatzarbeiten 20,00 → 40,00 €“).",
             "Am Angebot selbst ändert sich dabei nichts; festgeschriebene Angebote bleiben, wie sie sind.",
@@ -1462,7 +1508,7 @@ def kapitel_angebote(i):
                                     (3, "Ergebnis: Differenz B − A in € und %, wie viele Positionen teurer/günstiger"),
                                     (4, "Vergleich je Position, gelb = Abweichung über der Schwelle, grau = nur in "
                                         "einem Angebot"), (5, "Vergleich als PDF oder CSV speichern")])
-    i.text("<i>Datei → Angebote vergleichen …</i> stellt zwei Angebote Position für Position gegenüber: zwei eigene "
+    i.text("<i>Analyse → Angebote vergleichen …</i> stellt zwei Angebote Position für Position gegenüber: zwei eigene "
            "Angebote oder Fassungen, ein eigenes gegen ein Konkurrenz- oder Lieferantenangebot als CSV. In der "
            "Angebotsliste geht es auch mit zwei markierten Angeboten (Strg+Klick) und der rechten Maustaste → "
            "<i>Vergleichen …</i>. Es wird nichts gespeichert.", kurz=True)
@@ -2146,7 +2192,7 @@ def kapitel_angebote(i):
             "gleichen Namens im Eingang. Denselben Ordner "
             "für zwei Zwecke lehnt das Fenster ab. Seit 0.9.369 merkt sich das Programm zu jedem gewählten Ordner "
             "auch dessen feste Outlook-Kennung: so klappen auch Ordner eines anderen Postfachs, die nur unter "
-            "<i>Freigegebene Ordner</i> stehen (Datei → Ordner eines anderen Benutzers öffnen). Für Verschieben und "
+            "<i>Freigegebene Ordner</i> stehen (Zusammenarbeit → Ordner eines anderen Benutzers öffnen). Für Verschieben und "
             "Kategorien braucht dein Outlook-Konto in diesem Postfach Schreibrechte. Meldet der Abruf „Outlook-Ordner "
             "… nicht gefunden“, den Ordner einmal neu wählen.",
             "<b>Keine Mail geht verloren</b> (seit 0.9.374): Das Programm löscht in Outlook nie etwas, es verschiebt "
@@ -2492,7 +2538,7 @@ def kapitel_angebot(i):
            "Arbeitsplatz); Doppelklick auf die Trennlinie passt sie einmal an, Rechtsklick auf den Spaltenkopf → "
            "<b>Spaltenbreiten zurücksetzen</b> vergisst die gemerkten Breiten der Tabelle. Ab 500 Zeilen bleiben "
            "die Zeilen einzeilig. Die Hauptknöpfe tragen ein schlichtes Symbol vor dem Text (z. B. Blitz für "
-           "Optimieren, Würfel für STEP).")
+           "Optimieren, Würfel mit Pfeil für STEP importieren; [[ueberblick]]).")
     i.abschnitt("Neue Position: erst der Typ", marke="neue_position")
     i.text("<b>Neue Position</b> (Strg+N) fragt zuerst: <i>Welche Art von Position?</i>", kurz=True)
     i.tabelle(["Typ", "öffnet"], [
@@ -2510,8 +2556,9 @@ def kapitel_angebot(i):
                ["<b>Zukaufteil</b>", "die Schnellanlage für Normteile, Schrauben, Handelsware"],
                ["<b>Schweißbaugruppe</b>", "den Editor der Baugruppe; markierte Positionen sind als Einzelteile "
                 "vorgewählt ([[schweissbaugruppe]])"],
-               ["<b>Rahmen-Assistent</b>", "Rechteckrahmen oder Quader aus Rohr ohne STEP-Datei als Satz "
-                "([[rahmen_assistent]])"],
+               ["<b>Rahmen- und Gestellgenerator (3D)</b>", "Rahmen, Quader und Gestelle in beliebigen Ebenen und "
+                "Winkeln aus Vorlagen oder Rohr für Rohr, mit Prüfung und Stückliste; er ersetzt Rahmen-Assistent "
+                "und Rohrzug aus Punkten ([[rahmengenerator_3d]])"],
                ["<b>Bauteil aus Text</b>", "Rohrrahmen, Gestell, Streben, Platten, Laschen, L-Winkel oder "
                 "Flanschring in eigenen Worten beschreiben ([[bauteil_aus_text]])"],
                ["<b>Leere Zeile</b>", "eine leere Zeile, alle Werte von Hand"]], [38, 132], kurz=True)
@@ -2961,8 +3008,8 @@ def kapitel_angebot(i):
         ["Programmierzeit [min]", "grau = Grundzeit je Position + Zeit je Innenkontur × Innenkonturen; anpassen "
                                   "(fett) ersetzt sie für diese Position, leeren = wieder berechnet ([[stundensaetze]])"],
         ["Stangenlänge abweichend", "nur wenn diese Position aus einer anderen Stangenlänge geschnitten wird"],
-        ["Maschine abweichend", "nur wenn diese Position auf einer anderen Maschine als im Angebotskopf läuft "
-                                "([[maschine_position]])"],
+        ["Maschine", "grau = Maschine des Angebotskopfs (Feld leer); fett = diese Position läuft auf einer anderen "
+                     "Maschine ([[maschine_position]])"],
         ["Satz, Stück je Satz", "Zusammengehörige Teile (z. B. ein Gestell) für Staffelpreise je Satz ([[staffeln]]); "
                                 "die Positionen eines Satzes stehen zusammen und farbig unter einem Kopfband mit dem "
                                 "Namen ([[saetze_abheben]]). Die Spalte <i>Satz</i> ist deshalb ausgeblendet; zum "
@@ -2981,13 +3028,17 @@ def kapitel_angebot(i):
                                                "geändert wurde: eingetragener Schneidweg minus Anfangsschnitt + "
                                                "Endschnitt + Innenkonturen aus STEP (gelb)"]],
         [75, 190])
-    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine abweichend, Satz, Stück je Satz, Gewinde geprüft, "
+    i.text("Die Spalten Oberfläche, Stangenlänge abweichend, Maschine, Satz, Stück je Satz, Gewinde geprüft, "
            "Zusatzarbeiten und "
            "Zukaufteile erscheinen von selbst, sobald eine Position dort einen "
            "Wert hat. Mit <b>Weitere Spalten</b> (in der Zeile über der Tabelle) lässt sich jede dieser Spalten fest ein- "
            "oder ausblenden, z. B. um bei einem neuen Angebot gleich Sätze einzutragen; leere Spalten sind dort mit "
-           "„(leer)“ markiert. Die Wahl gilt für alle Angebote, bis <i>Automatisch: Spalten mit Werten zeigen</i> sie "
-           "zurücksetzt. Ausgeblendete Spalten verlieren keine Werte.")
+           "„(leer)“ markiert. Die Wahl gilt für alle Angebote dieses Arbeitsplatzes, bis <i>Automatisch: Spalten "
+           "mit Werten zeigen</i> sie zurücksetzt, und geht vor der Automatik und den Ansichten Erfassen/Prüfen/Preis. "
+           "Ausgeblendete Spalten verlieren keine Werte. Jede Spalte (auch Standardspalten wie Werkstoff) lässt sich "
+           "per <b>Rechtsklick auf den Spaltenkopf</b> ausblenden, am Kopf an eine andere Stelle <b>ziehen</b> und in "
+           "der Breite ändern; <i>Standardansicht wiederherstellen</i> (Rechtsklick oder unter <b>Weitere Spalten</b>) "
+           "stellt alles zurück ([[spalten_waehlen]]).")
     i.abschnitt("Sätze in Positionsliste und Kalkulation", marke="saetze_abheben")
     i.bild("satz_abheben", "Zwei Sätze und Einzelteile in der Positionsliste", hoehe=62 * mm, legende=[
         (1, "<b>Kopfband</b> über jedem Satz: Name fett in der Farbe des Satzes, dahinter Anzahl Sätze, "
@@ -3719,7 +3770,12 @@ def kapitel_angebot(i):
             "<b>Nicht gewendet</b> werden Positionen mit <i>Wenden erlaubt = nein</i>, das gewendete Duplikat, Teile "
             "mit gleichen Enden und Teile, deren Endkonturen als Verlauf verschachtelt werden. Die Stückzahl bleibt; "
             "anders als beim Duplikat geht das auch bei Einzelteilen und Teilen aus Sätzen.",
-            "Mit dem Schalter aus rechnet die Optimierung genau wie bisher.")
+            "Mit dem Schalter aus rechnet die Optimierung genau wie bisher.",
+            "<b>Viele kurze Teile</b> (über 40 Teile auf einer Stange): Den Einzelvergleich je Teil (lohnt Wenden "
+            "für dieses eine Teil?) gibt es dort seit 0.9.711 für die Teile, deren komplexes Ende hinten liegt; "
+            "für alle anderen nur die vier Grundvarianten (wie aus der STEP, komplexe Enden nach vorn, gerade "
+            "Enden paarweise, beides). Der Nesting-Arbeitsplatz zeigt je Strategie die Spalten <i>Gewendet</i> "
+            "und <i>Komplexes Ende hinten</i>.")
     i.abschnitt("Ovale Profile: Flachoval, Halbflachoval, Elliptisch", marke="ovalprofile")
     i.text("Drei weitere Profilformen in den Stammdaten Profile, Maße wie beim Rechteckrohr: A = Breite (lange "
            "Achse, waagrecht), B = Höhe, Wandstärke. Profil-ID <i>FO 60x30x2</i> (Flachoval: gerade Seiten oben und "
@@ -4038,7 +4094,7 @@ def kapitel_angebot(i):
            "<i>Satz in 3D</i> erscheint nur bei Positionen eines Satzes, <i>Baugruppe in anderes Angebot "
            "kopieren</i> nur bei Schweißbaugruppen und ihren Teilen.")
     i.abschnitt("Schnellzeile: Position in einer Zeile", marke="schnellzeile")
-    i.text("Über der Positionsliste steht die <b>Schnellzeile</b>: z. B. <i>QR 40x3 S235 1250 20</i> tippen und "
+    i.text("Über der Positionsliste steht links die <b>Schnellzeile</b> (rechts daneben die Spalten-Ansichten): z. B. <i>QR 40x3 S235 1250 20</i> tippen und "
            "Eingabe, schon steht die Position da (Profil, Werkstoff, Länge in mm, Stückzahl). Daneben zeigt eine "
            "Vorschau, was erkannt wurde.", kurz=True)
     i.liste("Das Profil wird gesucht wie in der Profilspalte: <i>40x3</i> findet <i>QR 40x40x3</i>.",
@@ -4401,7 +4457,9 @@ def abschnitte_profirst_angebot(i):
            "<i>Artikelwechsel</i> (wie oft sich das Teil in der Schnittfolge ändert), <i>Zwischenlager</i> (höchste "
            "Zahl geschnittener Teile, die auf einen fertigen Satz warten), <i>Maschinenzeit planabh.</i> "
            "(Stangenwechsel + Trennschnitte mit Vorschub und Einstechzeit der Schneiddaten, eine Schätzung nur für "
-           "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €.")
+           "den Vergleich; die Laserzeit im Angebot rechnet wie bisher) und <i>Bewertung X</i> in €. Seit 0.9.711 "
+           "zusätzlich <i>Gewendet</i> (Teile mit Ende B vorn, also umlegen) und <i>Komplexes Ende hinten</i> "
+           "(Teile, deren Sattel- oder 3D-Ende als Abschnittsschnitt geschnitten wird).")
     i.text("<b>Rechenzeit</b> (seit 0.9.655): Viele verschiedene Teile in einer Abmessung (z. B. 57 Positionen in "
            "einem Profil) brauchten im Nesting-Vergleich 45 s und mehr, fast alles für die Schnittmuster-"
            "Rechnung der Zuschnitt-Variante aus 12-m-Stangen. Diese Rechnung läuft jetzt mit festen Zahlentypen "
@@ -4717,7 +4775,11 @@ def kapitel_step(i):
            "einzelne Zylinderfläche ohne Volumen (eigener „Körper“ aus 1 bis 4 Flächen gleicher Achse, bis M60, "
            "höchstens 3 × so lang wie der Durchmesser). Sie "
            "steht grau als <i>Gewindedarstellung Ø8.0 × 13.0 mm … kein Teil</i> in der Liste und wird nicht "
-           "übernommen; bisher stand sie rot als „Flächenmodell nicht geschlossen, nicht messbar“.")
+           "übernommen; bisher stand sie rot als „Flächenmodell nicht geschlossen, nicht messbar“. Seit 0.9.692 "
+           "gilt das auch mit ebenem <b>Gewindegrund</b> quer zur Achse (Sacklochgewinde, so schreibt Creo "
+           "kosmetische Gewinde), und ein Gewinde in der Bohrung eines Rohrs zählt nicht mehr als Verbundkern. "
+           "Die Creo-Meldung <i>Parameter n0.1 (dimensions) not an Entity</i> (Winkeleinheit ohne Folgen für Maße "
+           "und Form) steht nicht mehr an jedem Körper.")
     i.text("Seit 0.9.611 näht das Programm die Flächen einer IGES-Datei <b>je IGES-Ebene</b> (Level): SolidWorks legt "
            "jedes Teil auf eine eigene Ebene. Vorher wurden alle Flächen zusammen genäht, und Teile, die sich berühren "
            "(Rohrrahmen am Gitterrost, Rohrende am Blech), wuchsen zu einem nicht messbaren Körper zusammen. Liegen "
@@ -6005,10 +6067,15 @@ def kapitel_step(i):
             "<b>Innenecken ohne Radius</b>: nur, wenn ein kleinster Eckradius eingetragen ist (Vorgabe aus).",
             "<b>Länge</b> über max. Stangenlänge − Endbeschnitt − Greiferrest oder unter <i>Kürzestes Teil</i>, "
             "<b>Hüllkreis</b> außerhalb max./min. Hüllkreis-Ø der Maschine.",
-            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung (bisher "
-            "Bohrungen und Ausschnitte in offenen Profilen wie U, L, T, Flachstahl, Träger) oder mit Schneidbarkeit 4 "
-            "„nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht mehr still als "
-            "fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der Konturen.",
+            "<b>Nicht vollständig prüfbar</b> (ab 0.9.594): Schnittkonturen ohne Umriss in der Abwicklung oder mit "
+            "Schneidbarkeit 4 „nicht sicher“ konnten für Steg und Innenecke nicht geprüft werden. Sie gelten nicht "
+            "mehr still als fertigbar: das Teil wird gelb mit „nicht vollständig prüfbar: …“ und der Zahl der "
+            "Konturen.",
+            "<b>Offene Profile</b> (U, C, L, T, Träger, Flachstahl; ab 0.9.707): Bohrungen, Senkungen und Ausschnitte "
+            "bekommen für die Prüfung einen Umriss an derselben Stelle der Abwicklung, an der sie der "
+            "Schneidweg-Rechner zeichnet (aus der Lage im Querschnitt bzw. den gemessenen Kanten). Steg und Abstand "
+            "zum Ende werden so auch hier geprüft; „nicht vollständig prüfbar“ bleibt nur für Konturen ohne Lage. "
+            "Die Konturen selbst bleiben unverändert wie in der STEP.",
             "Die Grenzwerte stehen je Maschine unter Stammdaten → Maschinen, Gruppe <b>Fertigbarkeit beim Import</b>: "
             "leer = Vorgabe, 0 = Prüfung aus.",
             "In der <b>Importanalyse</b> zeigt die Spalte <b>Fertigbar</b> „ja“ oder „prüfen (Anzahl)“, die Merkmale "
@@ -6111,7 +6178,9 @@ def kapitel_step(i):
            "die Anzeige sagt nur ehrlich, was geprüft wurde. Oben je Datei steht, wie gelesen wurde: <i>Einlesen mit "
            "vollständiger Heilung</i> (Normalfall), <i>beschleunigt</i> (Prüfungen beim Einlesen ausgelassen, mit "
            "Namen) und ob die Datei ohne Baugruppenstruktur gelesen werden musste. Im STEP-Viewer zeigt die Ebene "
-           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde.")
+           "<b>Ungeprüfte Kanten</b> auch Kanten, deren Kurvenprüfung ausgelassen wurde. Seit 0.9.710 begrenzt "
+           "diese Prüfung eine feste Zahl Rechenschritte statt 2 Sekunden: ob sie vollständig läuft, ist auf jedem "
+           "PC gleich (alle Prüfdateien laufen vollständig).")
     i.text("<b>Herkunft</b> (ab 0.9.635): Das Prüfprotokoll sagt je Körper, woher die gemessene Geometrie kommt: mit "
            "welchem Leser und welcher Heilung gelesen wurde, die Genauigkeit laut Datei und die Toleranz danach, die "
            "Lesevorgaben (Höchstwert 1 mm im Modus <i>Preferred</i>: OpenCascade darf ihn überschreiten, damit die "
@@ -6144,7 +6213,10 @@ def kapitel_step(i):
             "Gewinde-Vorschlag, Anbauteile und Hinweise der Messung, je mit Status <b>sicher</b> (grün), "
             "<b>prüfen</b> (gelb: wahrscheinlich oder unsicher erkannt, Annahme wie das Gewinde aus dem Kernloch) "
             "oder <b>nicht erkannt</b> (rot: fehlt, oder kein Standardprofil – ein Sonderprofil wird nie still als "
-            "Standardprofil gerechnet) und dem Grund.",
+            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs- oder Achtkant, "
+            "seit 0.9.696) bleibt Sonderprofil, der Hinweis nennt aber Seitenzahl, Schlüsselweite, Seitenlänge und "
+            "Wand (<i>Vieleckrohr erkannt: 6-kant, Schlüsselweite 40,0 mm …</i>); Schneidweg und Konturen kommen "
+            "genau aus der STEP, das Profil in den Stammdaten anlegen bzw. wählen.",
             "Reiter <b>Korrekturen</b>: jede Änderung eines gemessenen Felds nach dem Import (Profil, Länge, "
             "Schneidweg, Einstiche, Enden, Innenkonturen, Gravur, Bohrungen, Gewinde) mit Zeitpunkt, gemessenem und "
             "neuem Wert. Die Korrekturen bleiben mit der Position gespeichert.",
@@ -6490,7 +6562,7 @@ def kapitel_optimieren(i):
            "<i>Kalkulation</i> und <i>Zeiten & Arbeitskosten</i>), <i>Zukaufteile</i>, <i>Schnittplan</i> (mit den "
            "Unterreitern <i>Schnittplan</i>, <i>Stangenbild</i> und <i>Auswertung</i>), <i>Staffeln</i>, "
            "<i>Nachkalkulation</i> und <i>STEP-Protokoll</i>. Strg+Bild↓/↑ blättert durch die sieben Reiter, die "
-           "Unterreiter wählt ein Klick. Reiter und Knopf <i>Zukaufteile</i> erscheinen nur, wenn das Angebot "
+           "Unterreiter stehen als Knopfgruppe darunter (gewählter dunkelblau) und werden per Klick gewählt. Reiter und Knopf <i>Zukaufteile</i> erscheinen nur, wenn das Angebot "
            "Zukaufteile oder Bleche enthält; das erste kommt über <i>Neue Position → Zukaufteil</i> bzw. <i>Blech / "
            "Kantteil</i> hinein.")
     i.abschnitt("Automatisch optimieren")
@@ -6906,12 +6978,21 @@ def kapitel_optimieren(i):
          "[% Betreuung]</b>", "je Maschine (Dialog oder Tabelle)"],
         ["<b>Stundensatz-Ermittlung: Strompreis [€/kWh]</b>, <b>Stundensatz-Ermittlung: Raumkosten [€/m² im "
          "Monat]</b>, <b>Stundensatz-Ermittlung: Zinssatz [%]</b>, <b>Stundensatz-Ermittlung: Bedienerlohn [€/h]</b>, "
-         "<b>Stundensatz-Ermittlung: Gemeinkosten [%]</b>, <b>Stundensatz-Ermittlung: Arbeitstage je Jahr</b>, "
+         "<b>Stundensatz-Ermittlung: Helferlohn [€/h]</b>, <b>Stundensatz-Ermittlung: Gemeinkosten [%]</b>, <b>Stundensatz-Ermittlung: Arbeitstage je Jahr</b>, "
          "<b>Stundensatz-Ermittlung: Auslastung [%]</b>", "Einstellungen, Seite Kosten und Stundensatz (für alle Maschinen)"]],
         [130, 55])
     i.text("<i>Übernehmen</i> stellt die Maschine auf ermittelt und trägt den Satz ein. Neue Angebote speichern den "
            "Satz beim Anlegen; spätere Änderungen gelten nur für neue Angebote. Bisherige Maschinen bleiben von "
            "Hand, ihre Preise ändern sich nicht.")
+    i.genauer("Besetzung der Maschine: Bediener und Helfer")
+    i.text("Jede Maschine rechnet mit <b>1 Bediener</b> und <b>0 Helfern</b> (Felder <i>Besetzung: Bediener</i> und "
+           "<i>Besetzung: Helfer</i> im Maschinen-Editor, Gruppe Stundensatz; leer = Standard). Beim ermittelten "
+           "Satz zählt jede Person mit Lohn × Betreuung: Bediener mit dem Bedienerlohn, Helfer mit "
+           "<b>Stundensatz-Ermittlung: Helferlohn [€/h]</b> (Vorgabe 32 €/h). Beispiel: 114,11 €/h mit 1 Bediener "
+           "(davon 47,50 €/h Personal), mit 1 Helfer bei 100 % Betreuung 154,11 €/h. Beim Satz von Hand sagt "
+           "<i>Stundensatz von Hand: davon Bediener und Helfer [€/h]</i>, wie viel des Satzes Personal ist (leer = "
+           "unbekannt). Neue Angebote speichern Besetzung und Personalanteil mit dem Satz; der Preis ändert sich "
+           "dadurch nicht.")
     i.genauer("Preis-Plausibilität im Angebots-Check")
     i.text("Der Angebots-Check ([[angebots_check]]) prüft die Preise auf Tippfehler: ein Stückpreis unter den "
            "Materialkosten ist eine WARNUNG; ein Preis je kg, der mehr als 3-mal höher oder niedriger ist als bei "
@@ -6950,6 +7031,23 @@ def kapitel_optimieren(i):
             "„davon Rüsten“, weil sie schon in der Zeit enthalten ist. Darunter Arbeitszeit gesamt, Durchlaufzeit, "
             "Ø Arbeitszeit je Teil und Kosten ohne Zeit. Das Kalkulations-PDF enthält die Tabelle der "
             "Arbeitsschritte nach Maschine und Personal geordnet und dieselben Summen.",
+            "<b>Personen und Helfer</b> je Arbeitsschritt (Stammdaten Arbeitsschritte: <i>Personen</i>, leer = 1, "
+            "<i>Helfer</i>, leer = 0, <i>Stundensatz Helfer</i>, leer = Satz des Schritts): die Zeit bleibt die "
+            "verstrichene Zeit, die Kosten zählen jede Person mit ihrem Satz. Beispiel: 10 min Prüfen mit Bediener "
+            "(38 €/h) und Helfer (32 €/h) = 20 Personenminuten, 10 min Durchlaufzeit, 11,67 € (statt doppelter "
+            "Zeit mit 12,67 € und 20 min). Die Berechnung zeigt dann „× (1 × 38,00 + 1 Helfer × 32,00) €/h“, die "
+            "Summen zusätzlich die Personenzeit und davon Helfer. In der Spalte <i>Art</i> steht dann z. B. "
+            "„Personal, 2 Personen + 1 Helfer“.",
+            "<b>Mannlos, Besetzung, Materialvorbereitung</b> (seit 0.9.715): Rechnet das Angebot mannlose Laufzeit, "
+            "zeigen die Summen rechts und das Kalkulations-PDF „davon mannlos“ mit Satz und der Laserzeit, die beim "
+            "Bediener bleibt. Die Kennzahlen im Kalkulations-PDF nennen zusätzlich die <i>Besetzung der Maschine</i> "
+            "(nur wenn sie von 1 Bediener abweicht oder eine Betriebsart gesetzt ist), die <i>Mannlose Laufzeit</i>, "
+            "die <i>Personenzeit (alle Personen)</i> und die <i>Materialvorbereitung</i>. Ohne diese Angaben sehen "
+            "Seite und PDF aus wie bisher; das Angebots-PDF für den Kunden ändert sich nicht.",
+            "Der Angebots-Check gibt einen HINWEIS, wenn Bedienerkosten doppelt zählen könnten: der Maschinensatz "
+            "enthält schon den Bediener für die ganze Laufzeit und weitere Personalschritte laufen parallel zur "
+            "Maschine, oder <i>Materialbereitstellung</i> je Stange steht neben dem Stangenwechsel (beide enthalten "
+            "das Auflegen der Stange). Kein Preis wird geändert.",
             "Die Zeiten sind Vorgabewerte aus Schneiddaten, Maschinen und Arbeitsschritten, keine gemessenen "
             "Zeiten. Ist-Zeiten gehören in die Nachkalkulation ([[nachkalkulation]]).")
     i.abschnitt("Bearbeitungsliste: Zeit und Kosten je Bearbeitung", marke="bearbeitungsliste")
@@ -7436,7 +7534,9 @@ def kapitel_optimieren(i):
             "Abwicklung (bisher grau gestrichelt, neu blau) und markiert, was nicht schneidbar ist: rot = Fehler "
             "(Schlitz schmaler als der Schnittverlust, Kontur tiefer als das Teil; OK ist dann gesperrt), gelb = "
             "Hinweis (dünne Zunge, Innenecke unter 60°). Die Teilelänge ist immer die Länge über alles (Spitze). "
-            "Schnittlänge = Länge der Kurve auf dem Mantel (exakt, mit Eckradien), im Schnittplan, in Skizze, "
+            "Schnittlänge = Länge der Kurve auf dem Mantel (exakt, mit Eckradien; seit 0.9.694 auf dem gerundeten "
+            "Mantel wie in der STEP gemessen, vorher an Quadrat-/Rechteckrohr und Flachoval bis 1,5 % bzw. 6 % zu "
+            "kurz), im Schnittplan, in Skizze, "
             "Abwicklung, 3D und DXF dieselbe Kontur. Eine Endkontur ersetzt Gehrung, Ausklinkung und Gegenrohr "
             "dieses Endes; <i>Keine Endkontur</i> bzw. <i>Endkontur entfernen</i> nimmt sie weg.",
             "<b>Innenkonturen</b> mit Anzahl je Teil: <i>Bohrung</i> (Ø: π × d; im Rundrohr etwas mehr, siehe "
@@ -7876,13 +7976,18 @@ def kapitel_optimieren(i):
             "Außerdem meldet die Prüfung Schlitze, die eine andere Kontur überschneiden, und feste Längsnähte, die auf "
             "einem Schlitz oder einer Nase liegen.")
     i.abschnitt("Rahmen-Assistent", marke="rahmen_assistent")
-    i.text("<b>Neue Position → Rahmen-Assistent</b> baut einen <b>Rechteckrahmen</b> oder <b>Quader</b> aus Quadrat-, "
-           "Rechteck- oder Rundrohr ohne STEP-Datei: Profil, Werkstoff, Außenmaße und Ecken eingeben, die Vorschau "
-           "nennt die Rohre und zeigt sie rechts im 3D. Mit OK werden sie Positionen eines Satzes mit 3D, danach öffnet Satz in 3D "
-           "([[satz_3d]]).", kurz=True)
+    i.text("Der <b>Rahmen-Assistent</b> stand bis zum Rahmengenerator 2.0 unter <i>Neue Position</i>. Jetzt macht das "
+           "der <b>Rahmen- und Gestellgenerator (3D)</b> ([[rahmengenerator_3d]]): Vorlage Rechteckrahmen bzw. Quader, "
+           "Schalter <i>Hochkant</i>, <i>Knickrahmen</i> und <i>Stöße stecken</i> – mit denselben Rohren. Sätze aus "
+           "dem Assistenten bleiben: Rechtsklick → <i>Konstruktion bearbeiten …</i>. Der Assistent baute einen "
+           "<b>Rechteckrahmen</b> oder <b>Quader</b> aus Quadrat-, Rechteck- oder Rundrohr ohne STEP-Datei: Profil, "
+           "Werkstoff, Außenmaße und Ecken eingeben; mit OK wurden die Rohre Positionen eines Satzes mit 3D, danach "
+           "öffnete Satz in 3D ([[satz_3d]]).", kurz=True)
     i.genauer()
     i.liste("<b>Gehrung</b> (nur Rechteckrahmen): vier Rohre mit 45°-Gehrung, Länge außen B bzw. H. Satz in 3D "
-            "schlägt dann den Knickrahmen vor ([[vorschlaege]]).",
+            "schlägt dann den Knickrahmen vor ([[vorschlaege]]). Beim Rundrohr liegt die lange Seite jeder "
+            "Gehrung außen an der Ecke, alle vier Rohre in der Rahmenebene (bis 0.9.692 lagen die Gehrungen der "
+            "Senkrechten quer zur Rahmenebene).",
             "<b>Knickrahmen (ein Rohr, geknickt)</b> (nur Rechteckrahmen aus Quadrat- oder Rechteckrohr): wie "
             "Gehrung, danach öffnet Satz in 3D gleich <i>Knickrahmen erstellen</i> für alle vier Rohre (erster "
             "Schenkel, Freistich, Knickzugabe, K-Faktor, [[satz_3d]]). Mit OK wird der Rahmen eine Position: das "
@@ -7897,7 +8002,9 @@ def kapitel_optimieren(i):
             "Steckverbindungen an allen Stößen ist nicht ganz steckbar; <i>Steckbarkeit prüfen</i> sagt, welches "
             "Teil ([[montagemarken]]).",
             "<b>Rechteckrohr</b>: Maß b liegt in der Rahmenebene, mit <i>Rechteckrohr hochkant (Maß a in der Rahmenebene)</i> "
-            "Maß a. Gleiche Rohre werden eine "
+            "Maß a. Die Gehrung läuft dann über die Seite in der Rahmenebene (Gehrungsachse „über Breite“ bzw. "
+            "„über Höhe“ steht im Rohr-Editor; bis 0.9.692 fehlte sie beim flachen Rechteckrohr, der Schneidweg "
+            "meldete „Richtung 0° passt nicht“). Gleiche Rohre werden eine "
             "Position mit <i>je Satz</i>; Stück = Sätze × je Satz. Der Name des Satzes ist änderbar (leer = Rahmen "
             "B×H), ein vorhandener Name bekommt eine Nummer dazu.",
             "Die Rohre haben Einbaulage und Stöße wie aus dem STEP-Import: Längsnaht, Steckverbindungen, Vorschläge, "
@@ -7962,11 +8069,96 @@ def kapitel_optimieren(i):
             "<b>Übernehmen</b> ersetzen die neuen Positionen die alten des Satzes (gleicher Name); <i>Rückgängig</i> "
             "holt die alten zurück. Von Hand im Editor geänderte Werte der alten Positionen gehen dabei verloren – "
             "das Fenster weist im Titel darauf hin, dass der Satz neu entsteht.",
-            "<b>Grenzen</b>: keine Freiformen, keine Rohrbögen, kein Knickrahmen (dafür Rahmen-Assistent), keine "
+            "<b>Grenzen</b>: keine Freiformen, keine Rohrbögen, kein Knickrahmen (dafür Rahmengenerator 3D), keine "
             "Gehrung am Gestell, Bohrungen in Rohren nur gleichmäßig verteilt (genaue Lage im Rohr-Editor). Die "
             "Kalkulation rechnet die neuen Positionen wie jede andere; der Generator setzt keine Preise.")
+    i.abschnitt("Rahmen- und Gestellgenerator (3D)", marke="rahmengenerator_3d")
+    i.text("<b>Neue Position → Rahmen- und Gestellgenerator (3D)</b> baut Rahmen und Gestelle ohne CAD aus "
+           "<b>Knoten</b> (Punkte X, Y, Z) und <b>Rohren</b> zwischen zwei Knoten – in jeder Ebene und unter jedem "
+           "Winkel. Y zeigt nach oben. Er ersetzt den Rahmen-Assistenten und den Rohrzug aus Punkten (beide stehen nicht "
+           "mehr unter Neue Position, ihre Sätze bleiben änderbar); Bauteil aus Text bleibt.")
+    i.liste("<b>Was vom Rahmen-Assistenten kommt</b>: Vorlage <i>Quader</i> (Rahmen vorne und hinten, vier "
+            "Querrohre, gleiche Rohre wie der Quader des Assistenten, auch Rechteckrohr flach oder hochkant; Maß T = "
+            "Profilmaß quer zum Rahmen). Schalter <b>Hochkant</b>: alle Rechteckrohre um 90° gedreht (lange Seite in "
+            "der Rahmenebene; einzelne Rohre über die Spalte Drehung °), er bleibt beim Wechsel der Vorlage. Schalter "
+            "<b>Knickrahmen</b>: ein Rohr statt vier, mit OK erstellt Satz in 3D den Knickrahmen aus allen Rohren "
+            "(Fenster <i>Knickrahmen erstellen</i>, eine Position mit V-Ausschnitten); er schließt <b>Stöße stecken</b> "
+            "aus. Statt Punktliste wie beim Rohrzug: <i>Rohr anhängen …</i> Rohr für Rohr.",
+            "<b>Einfach ohne Koordinaten</b>: Die blaue Zeile <b>Nächster Schritt</b> sagt immer, was als Nächstes "
+            "zu tun ist. <i>Vorlage …</i> zeigt die Grundformen als Bilder mit ihren Maßen; im Reiter Parameter steht "
+            "bei jedem Maß die <b>Bedeutung</b> (z. B. Breite außen). Eigene Formen: <i>Rohr anhängen …</i> setzt das "
+            "nächste Rohr an die gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, "
+            "auch schräg) und Länge – gemessen außen (Ecke bis Ecke wie auf der Zeichnung), Mitte zu Mitte oder ab "
+            "Rohrkante (Stutzen). Das neue Ende ist danach gewählt, so wächst der Rahmen Stück für Stück, z. B. 725 "
+            "rechts, 700 hoch, 725 links, 700 runter; trifft das Ende die erste Ecke, schließt sich der Rahmen mit "
+            "Gehrungen. Rechtsklick auf ein Rohr → <i>Punkt auf dem Rohr setzen (Abstand) …</i> setzt einen Punkt "
+            "mit Abstand von der Außenkante, daran hängt man Streben oder Stutzen. Ein Überstand im Reiter Rohre "
+            "stellt die Ecke selbst auf Stoß (das überstehende Rohr läuft durch). Die 3D-Ansicht zeigt am Anfang "
+            "von vorne: rechts ist rechts, oben ist oben.",
+            "<b>Eigene Vorlagen</b>: <i>Als Vorlage speichern …</i> merkt den aktuellen Rahmen mit Maßen und "
+            "Bedeutungen (die Spalte Bedeutung im Reiter Parameter ist frei änderbar) unter einem Namen. Er steht "
+            "danach in <i>Vorlage …</i> als Bild mit „(eigene)“, auf allen PCs über den gemeinsamen Ordner; beim "
+            "Laden gelten das gewählte Profil und der Werkstoff. <i>Eigene Vorlage löschen</i> in der Auswahl entfernt "
+            "sie wieder.",
+            "<b>Aufbauen</b>: <i>Vorlage …</i> (Rechteckrahmen, Trapezrahmen, Untergestell, A-Gestell mit Querträger "
+            "und Mittelsteg, Portalrahmen mit Diagonalen, schräges Untergestell mit Diagonalstreben, räumliches "
+            "Gestell, freies Fünfeck, Rahmen mit Überständen, Stutzen und Bohrungen, Kastengestell mit Zwischenebene "
+            "(Parameter L, B, H und A = Abstand der mittleren Ebene über der unteren), Triangel-Rahmen aus zwei "
+            "A-Böcken für Rundrohr (L, B = Fußbreite, H, Q = Höhe des Unterrohrs; die zwei Beine eines Bocks liegen "
+            "um D versetzt nebeneinander)) oder leer beginnen. Jede Vorlage ist "
+            "danach frei änderbar (Parameter, Knoten, Rohre). "
+            "<i>Knoten +</i> legt einen Knoten an, <i>Rohr +</i> verbindet zwei gewählte Knoten, <i>Teilen</i> teilt "
+            "ein Rohr in der Mitte, <i>Löschen</i> (Entf) entfernt Gewähltes. Rechtsklick: <i>Rohr in gleiche "
+            "Stücke teilen …</i> und <i>Knoten gleichmäßig auf dem Rohr verteilen …</i> (Anschlusspunkte für Streben "
+            "in gleichen Abständen, das Rohr bleibt ganz). Jede Änderung ist ein Schritt für "
+            "<i>Rückgängig</i>/<i>Wiederholen</i>.",
+            "<b>Überstand</b>: in der Tabelle Rohre je Ende (Zahl oder Rechnung wie <i>UE</i>); das Rohr reicht so weit "
+            "über den Knoten hinaus. Wo ein Rohr über eine Ecke hinausgeht, läuft es durch und das andere stößt an.",
+            "<b>Bohrung …</b> (gewähltes Rohr): Ø, Lage ab Anfang oder ab Ende des Rohrs (mit Überstand), Anzahl, "
+            "Teilung, Richtung der Bohrachse im Raum (+X … −Z) und <i>durch beide Wände</i>. Die Seite im "
+            "Schneidweg-Rechner ergibt sich aus der Einbaulage; schräg zur Fläche oder über das Rohrende hinaus ist "
+            "rot. Rohre mit Bohrungen werden nie gewendet oder gedreht zusammengefasst.",
+            "<b>Spiegeln</b>: die ganze Konstruktion links/rechts (an der Mitte quer zu X), Bohrungen mit. Mit "
+            "<i>gespiegelt dazu</i> neben Sätze legt OK zusätzlich die gespiegelte Ausführung als eigenen Satz "
+            "„… gespiegelt“ mit derselben Anzahl Sätze an (z. B. 2 × rechts und 2 × links).",
+            "<b>Tabellen links</b>: <i>Rohre</i> (Name, Gruppe, Profil je Rohr, Drehung, Überstand an beiden Enden), "
+            "<i>Knoten</i> (Koordinaten als Zahl oder Rechnung mit Parametern wie <i>B-D/2</i>), <i>Parameter</i> "
+            "(z. B. B, T, H – eine Änderung verschiebt alle Knoten, die ihn nutzen; <i>Parameter +</i> legt einen neuen "
+            "an) und <i>Verbindungen</i> je "
+            "Knoten (Gehrung oder stumpf).",
+            "<b>3D rechts</b>: Klick wählt Knoten bzw. Rohr (Strg = dazu), Ziehen eines Knotens verschiebt ihn entlang "
+            "der passenden Achse im Raster (Alt = ohne Raster). Ein Knoten mit Rechnung wird beim Ziehen zur Zahl, "
+            "die Statuszeile sagt es. Doppelklick springt in die Tabelle, Rechtsklick zeigt die Aktionen.",
+            "<b>Verbindungen vorschlagen</b>: liegt ein Knoten in einem Rohr, läuft dieses durch (T-Stoß); zwei "
+            "gleiche Rohre mit Knick bekommen eine Gehrung; sonst stumpf, das durchlaufende Rohr nach Rang Pfosten > "
+            "Riegel > Strebe, dann das längste. Schräge Stöße, Kreuzstöße und Rundrohr auf Rundrohr (Sattel) "
+            "rechnet das Programm exakt als Kontur auf dem Gegenrohr.",
+            "<b>Ampel</b>: Rot = nicht übernehmbar (z. B. Rohre zu flach aneinander unter 10°, verdrehtes "
+            "Rechteckrohr, Rohre durchdringen sich, Kontur nicht schneidbar), Gelb = übernehmbar mit Hinweis (länger "
+            "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
+            "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
+            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen).",
+            "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge, Enden (gerade, Gehrung, Sattel, "
+            "auf Rohr schräg) und Bohrungen, darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen "
+            "(6000 mm, 3 mm Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position. "
+            "<i>Stückliste als PDF …</i> speichert Stückliste, Zuschnitt, Verbindungen, Hinweise und ein Bild der "
+            "3D-Ansicht (interne Dokumentation).",
+            "<b>OK</b> (nur ohne Rot): die Rohre werden ein Satz wie beim Rahmen-Assistenten – gleiche Rohre (auch "
+            "gewendet oder gedreht) eine Position mit <i>je Satz</i>, Schneidweg, 3D, Einbaulage und Stößen; Satz in "
+            "3D öffnet danach. Mit <i>Stöße stecken</i> sind dort die Steckverbindungen schon angelegt. Der Bericht "
+            "enthält die Stückliste.",
+            "<b>Konstruktion bearbeiten</b>: Rechtsklick auf eine Position des Satzes → <i>Konstruktion bearbeiten "
+            "…</i> öffnet das Fenster mit der gespeicherten Konstruktion und der Anzahl Sätze. Nach OK ersetzen die "
+            "neuen Positionen die alten (gleicher Name), <i>Rückgängig</i> holt die alten zurück. Von Hand geänderte "
+            "Werte der alten Positionen gehen dabei verloren; der Fenstertitel weist darauf hin.",
+            "Das geht auch für Sätze aus dem Rahmen-Assistenten, aus <i>Bauteil aus Text</i> und für Rohrzüge: das "
+            "Programm baut aus den Rohren Knoten und Verbindungen und rechnet nach, dass jedes Rohr mit Länge, Lage, "
+            "Enden und Konturen genau gleich herauskommt. Sonst sagt es, welches Rohr abweicht, und ändert nichts. "
+            "Blechteile des Satzes (Befestigungsplatten) bleiben.")
     i.abschnitt("Rohrzug aus Punkten (seit 0.9.298)", marke="rohrzug")
-    i.text("<b>Neue Position → Rohrzug aus Punkten</b> baut einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
+    i.text("Seit dem Rahmengenerator 2.0 nicht mehr unter <i>Neue Position</i>: Rohrzüge baut man im Rahmen- und "
+           "Gestellgenerator (3D) mit <i>Rohr anhängen …</i> ([[rahmengenerator_3d]]); vorhandene Rohrzüge bleiben "
+           "über <i>Konstruktion bearbeiten …</i> änderbar. <b>Rohrzug aus Punkten</b> baute einen Rohrzug (Geländer, Gestell, Rahmen) aus den "
            "XYZ-Punkten seiner Mittellinie ohne STEP-Datei: zwischen zwei Punkten ein gerades Rohr, an jedem Knick "
            "eine Gehrung (je Rohr der halbe Knickwinkel). Mit OK werden die Rohre Positionen mit 3D und danach eine "
            "<b>Schweißbaugruppe</b> (Editor öffnet, [[schweissbaugruppe]]).", kurz=True)
@@ -9328,11 +9520,19 @@ def kapitel_staffeln(i):
             "<b>Standard-Staffeln</b> legt je Faktor aus den Einstellungen eine Stufe mit den Mengen des Angebots × "
             "Faktor an (Vorgabe 1; 2; 5). Stufen legt das Programm nie von selbst an."),
         (2, "<b>Stufe bearbeiten …</b> (oder Doppelklick auf die Stufe) öffnet das Fenster der Stufe."),
-        (3, "Je Zeile eine Stufe: Bezeichnung, Mengen, eigene Werte (oder „wie Angebot“), Netto gesamt und "
-            "Prüfung („gemeinsamer Auftrag“ bei mehreren Sätzen und Positionen, sonst der Fehler). Spalte "
+        (3, "Je Zeile eine Stufe: Bezeichnung, Mengen, eigene Werte (oder „wie Angebot“), Netto gesamt, "
+            "<b>€ je Einheit</b> (bei mehreren Sätzen/Positionen „mehrere“, die Preise im Tooltip), "
+            "<b>Selbstkosten</b>, <b>Gewinn</b> und <b>Marge</b> der Stufe – derselbe Gewinn wie im Unterreiter "
+            "Vergleich (inkl. Mindestpreis, Rabatt und Rundung) – und Prüfung („gemeinsamer Auftrag“ bei mehreren "
+            "Sätzen und Positionen, sonst der Fehler; „wird gerechnet …“ während des Laufs, „VERALTET – Berechnung "
+            "abgebrochen“ nach einem Abbruch). Spalten ein- und ausblenden: Rechtsklick auf den Spaltenkopf. Die "
+            "Tabelle wächst bis 8 Stufen mit. Darüber der <b>Kennzahlenkopf</b>: Anzahl Stufen, aktuell, veraltet, "
+            "Fehler und die Spanne von Gesamt netto, Gewinn und Marge über die Stufen. Spalte "
             "<b>Fracht</b> (bei berechneter Fracht): Betrag der Stufe, Ladung mit Versandart und Fracht je Stück, "
             "z. B. „115,00 € · 1 × EUR (Palette) · 0,57 €/Stk.“; im Abruf-Angebot „je Abruf“."),
-        (4, "<b>Staffelpreise rechnen</b> rechnet alle Stufen neu. Meist ist das nicht nötig: Sind Stufen angelegt, "
+        (4, "<b>Staffelpreise rechnen</b> rechnet die veralteten Stufen; aktuelle bleiben, wie sie sind (gleiches "
+            "Ergebnis, schneller). Der Pfeil am Knopf › <b>Alle Stufen neu rechnen</b> rechnet alle. Meist ist "
+            "beides nicht nötig: Sind Stufen angelegt, "
             "rechnet das Programm sie nach jeder Änderung am Angebot <b>selbst neu</b> (siehe unten), auch nach "
             "Änderungen an Gewinn, Zuschlägen und Einstellungen. Die Sonderwerte unter <i>Erweitert</i> wirken "
             "sofort.")])
@@ -9364,14 +9564,21 @@ def kapitel_staffeln(i):
             "angehakt; <b>Alle</b> / <b>Keine</b> haken alle an bzw. ab). Mengen in Sätzen bzw. Stück; eine Menge "
             "eintragen hakt die Zeile an. <b>Mengen des Angebots</b>, <b>× 2</b>, <b>× 5</b> und <b>× 10</b> füllen "
             "die angehakten Zeilen. <b>Menge bis</b> ist freiwillig. Rechts stehen wie in der Positionsliste des "
-            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe."),
+            "Angebots <b>Preis je Einheit</b> und <b>Gesamt</b> der Stufe. Fehler zeigt das Fenster sofort beim "
+            "Tippen: die Zelle wird rot (Tooltip) und unter der Tabelle steht der Grund – Menge fehlt, Menge bis "
+            "kleiner als Menge ab, Menge doppelt oder Mengenbereich überschneidet sich mit einer anderen Stufe, "
+            "Grund für den Preis von Hand fehlt."),
         (4, "<b>Summenzeile</b> wie im Angebot: Material, Herstellkosten, Gewinn, Netto gesamt, Marge und die "
             "Gegenprobe gegen die Angebotskalkulation."),
-        (5, "<b>Übernehmen und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
-            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>OK</b> speichert und "
-            "schließt.")])
+        (5, "<b>Speichern und rechnen</b>: Eingaben speichern und die Stufe sofort neu rechnen; das Fenster bleibt "
+            "offen und zeigt den neuen Stand – wie das Angebot nach einer Änderung. <b>Speichern und schließen</b> "
+            "speichert und schließt (veraltete Stufen rechnet das Programm danach selbst neu), <b>Abbrechen</b> "
+            "schließt ohne zu speichern.")])
     i.bild("staffel_stufe", "Fenster einer Stufe, Reiter Einstellungen", hoehe=110 * mm, legende=[
-        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots."),
+        (1, "Einstellungen wie im Kopf des Angebots. Leere Felder zeigen grau den Wert des Angebots. Alle "
+            "Kalkulationswerte stehen hier an einem Ort: darunter die Gruppe <b>Kalkulation wie im Angebotskopf</b> "
+            "(Maschine, Stangenlänge, Aufschläge, Rüsten in €, Optionen), die bis 0.9.692 im Reiter Angebotsdaten "
+            "stand."),
         (2, "<b>Frachtkosten</b>: fester Betrag für die ganze Stufe; leer = Fracht wie im Angebot (mit der Frachtart "
             "<i>berechnet</i> für die Mengen der Stufe)."),
         (3, "<b>Erweitert</b>: Materialzuschlag, Verlust, Grundpreis, Gemeinkosten, Rüsten separat, zusätzlicher "
@@ -9432,8 +9639,9 @@ def kapitel_staffeln(i):
     i.text("Der Reiter <b>Angebotsdaten</b> (erster Reiter im Fenster der Stufe; das Fenster öffnet bei "
            "<b>Positionen</b>) enthält die Angaben, die eine Stufe als eigenes Angebot haben kann. Leere Felder gelten "
            "wie im Hauptangebot: grau steht dessen Wert, bei Auswahlfeldern „wie Hauptangebot: …“. Ein eigener Wert "
-           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Gespeichert wird mit <b>OK</b> "
-           "oder <b>Übernehmen und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
+           "steht fett und erscheint in der Stufenliste unter <b>Eigene Werte</b>. Die Gruppe Kalkulation steht im "
+           "Reiter <b>Einstellungen</b> bei den übrigen Kalkulationswerten. Gespeichert wird mit <b>Speichern und "
+           "schließen</b> oder <b>Speichern und rechnen</b>; rechenwirksame Angaben (z. B. Rabatt, Maschine, Stangenlänge) rechnen "
            "die Stufe neu, reine Texte nicht. Hat jemand die Stufe inzwischen an einem anderen Platz geändert, wird "
            "nichts gespeichert und das Programm meldet es – weder Angebotsdaten noch Einstellungen, Materialpreise "
            "oder Mengen (seit 0.9.685 wird das ganze Fenster auf einmal gespeichert, nie ein Mischstand aus zwei "
@@ -9445,7 +9653,7 @@ def kapitel_staffeln(i):
                       "Lieferadresse, Vorbehalt bei Teilbestellung"],
         ["Zahlung und Konditionen", "Zahlungsziel netto, Skontofrist, Rabatt [%], Mindestauftragswert des Kunden, "
                                     "Mindestauftragswert anwenden, Frachtfrei ab Warenwert"],
-        ["Kalkulation", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
+        ["Kalkulation (im Reiter Einstellungen)", "Maschine, Standard-Stangenlänge, Gewinn auf Material, Aufschlag Bleche, Aufschlag "
                         "Zukaufteile, Rüsten je Abmessung [€], Rüsten je Angebot [€], Werkszeugnis 3.1, Verpackung "
                         "berechnen, Rüsten und Programmierung als eigene Zeile, Preis lose Einzelteile, Musterkosten"],
     ], [45 * mm, 210 * mm])
@@ -9613,12 +9821,17 @@ def kapitel_staffeln(i):
            hoehe=95 * mm, legende=[
                (1, "Wert direkt in der Stufe ändern: der Preis rechnet sofort neu, ohne neue Optimierung."),
                (2, "Kostenpositionen in Gruppen; ▸ klappt sie auf (<b>Alle aufklappen</b> öffnet alle). Je Stufe "
-                   "zwei Spalten: € je Einheit und gesamt."),
+                   "zwei Spalten: € je Einheit und gesamt. Ab 9 Stufen zeigt die Matrix nur Stufe 1 und die oben "
+                   "markierte Stufe; <b>Alle Stufen in der Kostenmatrix</b> zeigt alle (alle auf einen Blick: "
+                   "Unterreiter Übersicht und Vergleich)."),
                (3, "<b>Selbstkosten</b>"),
-               (4, "<b>Verkaufspreis netto je Einheit</b>, darunter Gewinn und Gewinnmarge (vom Nettopreis)."),
+               (4, "<b>Verkaufspreis netto je Einheit</b>, darunter <b>Gewinn aus der Kalkulation</b> (vor "
+                   "Mindestpreis, Rabatt und Rundung), <b>Gewinn gesamt</b> (inkl. Mindestpreis, Rabatt, Rundung – "
+                   "derselbe wie in Stufentabelle und Vergleich) und die Gewinnmarge (Gewinn gesamt ÷ Warenwert)."),
                (5, "<b>Gesamtpreis netto</b>, <b>Umsatzsteuer</b> und <b>Gesamtpreis brutto</b>."),
                (6, "<b>Staffelkurve</b>: Verkaufspreis netto je Einheit über die Mengen, je Satz bzw. Position ein "
-                   "eigenes Feld mit Preis an jedem Punkt; die Achse beginnt bei 0."),
+                   "eigenes Feld mit Preis an jedem Punkt; die Achse beginnt bei 0. Bei vielen Stufen steht nur jede "
+                   "zweite, dritte … Beschriftung da; mit der Maus auf einen Punkt zeigt der Tooltip Menge und Wert."),
                (7, "Stand: aktuell, VERALTET (wird gleich automatisch neu gerechnet) oder Stufen mit FEHLER.")])
     i.text("Von den Kosten der Stufe über Materialzuschlag, Gewinn und Nebenkosten bis zum Stückpreis brutto; "
            "<b>Details</b> zeigt jeden Schritt.", kurz=True)
@@ -9714,7 +9927,7 @@ def kapitel_staffeln(i):
            "rechnet, und ob er aus der Stufe oder aus dem Angebot kommt, dazu Materialpreis €/m und Lieferlänge je "
            "Abmessung und die Stundensätze. Werte der Stufe sind gelb.")
     i.text("Gewinn und Zuschläge der Stufe rechnet das Programm wie im Angebot durch die ganze Kalkulation (die "
-           "Stufe wird dafür kurz neu gerechnet; mit <b>Übernehmen und rechnen</b> sofort). Oben steht der "
+           "Stufe wird dafür kurz neu gerechnet; mit <b>Speichern und rechnen</b> sofort). Oben steht der "
            "<b>Preis der Stufe</b> mit dem Unterschied zur Kalkulation und seinem Grund. Nur die Werte unter "
            "<i>Erweitert</i> (Materialzuschlag, Verlust, Nebenkosten …) und die Mindestmarge der Staffel wirken "
            "zusätzlich im Staffelpreis.")
@@ -10455,7 +10668,7 @@ def kapitel_zukauf_angebot(i):
            "die Position wie bei STEP aus der Einstellung bzw. dem Prüfdialog; Laserzeiten rechnet das Programm wie "
            "immer selbst.")
     i.abschnitt("Produktionsdaten-Intelligenz (LST und BPF)", marke="lernsystem")
-    i.text("<i>Datei → Produktionsdaten-Intelligenz …</i> (auch aus der Lernzentrale, seit 0.9.471): die Kalkulation "
+    i.text("<i>KI → Produktionsdaten-Intelligenz …</i> (auch aus der Lernzentrale, seit 0.9.471): die Kalkulation "
            "lernt aus den Maschinendaten. Gelesen werden TRUMPF-<b>LST</b> und BLM-<b>BPF</b> aus dem eingestellten "
            "Ordner (<b>LST-Ordner einlesen</b>) oder über <b>Dateien importieren …</b> (mehrere Dateien auf einmal). "
            "Alles läuft im Hintergrund, "
@@ -11375,6 +11588,8 @@ def kapitel_baugruppen(i):
            "Verputzen) und aus den Lagen, in denen jede Naht von oben oder seitlich erreichbar ist, die "
            "<b>Wendevorgänge je Baugruppe</b> (kleinste Zahl Lagen − 1; das Feld neben den Arbeitsgängen wird gelb, "
            "der Tooltip nennt die Lagen).", kurz=True)
+    i.text("Seit 0.9.710 begrenzt die Prüfung eine feste Zahl Strahltests (120.000, etwa 20 s) statt der Uhr: "
+           "dieselbe STEP ergibt auf jedem PC dieselbe Zugänglichkeit. Die größte Prüfdatei braucht rund 5.600.")
     i.tabelle(["Ergebnis", "Bedeutung"], [
         ["gut", "an jedem Punkt der Naht genug freie Richtungen für den Brennerwinkel"],
         ["eingeschränkt", "überall erreichbar, aber eng (wenige freie Richtungen, z. B. Blech auf dem Eckradius)"],
@@ -11509,7 +11724,10 @@ def kapitel_ausgabe(i, seiten, ablage):
     i.kapitel("Ausgabe: Angebot, Werkstattpapiere, Kalkulation", marke="ausgabe")
     i.bild("ausgabe_leiste", hoehe=60 * mm, legende=[
         (1, "<b>Angebot (PDF)</b> (Strg+P) für den Kunden, mit Staffelpreisen und Konditionen."),
-        (2, "Menü <b>Ausgaben</b>: <b>Werkstattpapiere (PDF)</b> (Materialliste und Schnittpläne zum Abhaken, "
+        (2, "Menü <b>Ausgaben</b>, nach Aufgaben in fünf Gruppen: <b>Versenden und Abschluss</b>, <b>Dokumente und "
+            "Export</b>, <b>Material und Einkauf</b>, <b>Prüfen und Vergleichen</b>, <b>Positionen und Fertigung</b> "
+            "(oben bleibt <i>Angebots-Check …</i>, unten <i>Ordner öffnen</i>; die Befehlssuche Strg+K findet jeden "
+            "Eintrag direkt). Darin u. a.: <b>Werkstattpapiere (PDF)</b> (Materialliste und Schnittpläne zum Abhaken, "
             "Stangenbild), <b>Auftragsbestätigung (PDF)</b> ([[auftragsbestaetigung]]), <b>Kalkulation (PDF)</b> (alle Kosten und Zeiten für die interne Ablage), "
             "<b>Angebotsdokument erstellen …</b> (Kundenangebot, interne Kalkulation oder beides, [[angebotsakte]]), "
             "<b>Materialanfrage (E-Mail)</b> (Stangenbedarf beim Lieferanten anfragen, [[materialanfrage]]), "
@@ -11534,21 +11752,42 @@ def kapitel_ausgabe(i, seiten, ablage):
            "10 Tagen mit 2 % Skonto oder innerhalb 30 Tagen netto.“), ggf. „Mindestauftragswert 200,00 € netto.“ "
            "([[mindestpreis]]) und Bedingungen, jede Angabe in einer eigenen Zeile. Stückpreise sind kaufmännisch "
            "auf den Cent gerundet (2,675 € → 2,68 €); der Gesamtpreis jeder Zeile ist Stückpreis × Menge, die Summe "
-           "genau die Summe der Zeilen.",
+           "genau die Summe der Zeilen. Seit 0.9.713: nur die Summe bleibt mit Überschrift und erster Zeile der "
+           "Konditionen zusammen (keine halb leere erste Seite mehr), Folgeseiten tragen oben <i>Angebot … · "
+           "Fortsetzung</i>, bei manueller Fracht in den Stückpreisen steht „Die Frachtkosten sind in den Preisen "
+           "enthalten.“; im englischen Angebot bleiben Bezeichnungen des Kunden unübersetzt, eingestellte Sätze "
+           "werden ganz oder gar nicht übersetzt.",
+           "<b>Schutzprüfung der Kunden-PDFs</b> (seit 0.9.713): Angebot, Auftragsbestätigung, Staffel-Einzelangebot "
+           "und Kundenteil der Angebotsakte werden nach dem Schreiben gelesen. Stehen dort interne Begriffe "
+           "(deutsch oder englisch, z. B. Selbstkosten, Stundensatz, Marge, Lieferant, cost price, supplier) oder "
+           "Beträge, die genau den Selbst-, Herstell- oder Einkaufskosten der Kalkulation entsprechen, zeigt das "
+           "Programm die Fundstellen mit Seite und Umfeld. Gespeichert wird dann nur mit einer kurzen Begründung "
+           "(steht im Versandverlauf); automatische Akten werden nie abgelegt. Begriffe, die Sie selbst in "
+           "Bezeichnungen, Positionstexte oder Bedingungen geschrieben haben, gelten als gewollt.",
            "<b>Werkstattpapiere (PDF)</b>: Materialliste und je Stangenmuster der Schnittplan mit Kästchen zum "
            "Abhaken, danach das Stangenbild.",
-           "<b>Kalkulation (PDF)</b>: Kopf mit Datum, Kunden-Nr., Maschine und Stundensatz (von Hand oder "
-           "ermittelt); rot darunter die Warnungen der Preis-Gegenprobe, wenn es welche gibt. Kacheln Verkaufspreis, "
-           "Selbstkosten, Herstellkosten, Gewinn (€ und %), Material, Maschinenzeit, Stangen/Teile; darunter die "
+           "<b>Kalkulation (PDF)</b>: jede Seite oben und im Fuß als <b>INTERN · NICHT AN KUNDEN</b> gekennzeichnet "
+           "(auch in den Dateieigenschaften). Kopf mit Datum, Kunden-Nr., Maschine und Stundensatz (von Hand oder "
+           "ermittelt), darunter der <b>Kalkulationsstand</b> (Schnittplan aktuell/veraltet, Preise festgeschrieben "
+           "am …, Stundensätze festgeschrieben, Vorgang, Fassung) und eine Tabelle der <b>Hinweise</b> nach "
+           "Dringlichkeit (Fehler, Warnung, Hinweis) mit Position und nächstem Schritt – aus Preis-Gegenprobe und "
+           "Angebots-Check. Kacheln Verkaufspreis, "
+           "Selbstkosten, Herstellkosten, Gewinn (€ und %), Material, Maschinenzeit; darunter die "
            "Kostenarten mit Anteil am Verkaufspreis (Gewinn mit der greifenden Gewinnstufe, Schneidgas in m³, Fracht "
-           "mit Art und Umlage) und daneben die <b>Kennzahlen</b> (Stundensatz, Zeitbasis, Gewinn, Materialgewicht, "
-           "Preis je kg, Ertrag je Maschinenstunde, Fracht, Abruf). Danach – nur wenn vorhanden – der Rechenweg des "
-           "ermittelten Stundensatzes und der Abschnitt Abruf-/Rahmenangebot, der Materialeinsatz je Abmessung mit "
+           "mit Art und Umlage) und daneben die <b>Kennzahlen</b> (Zeitbasis, Materialgewicht, "
+           "Preis je kg, Ertrag je Maschinenstunde, Positionen/Stangen/Teile, Abruf) ohne Wiederholungen. Danach – nur "
+           "wenn vorhanden – der Rechenweg des ermittelten Stundensatzes (seit 0.9.713 mit dem Stand des Angebots "
+           "festgeschrieben; bei älteren Angeboten ausdrücklich als „heutige Maschinendaten – Vergleich, nicht "
+           "Grundlage dieses Angebots“) und der Abschnitt Abruf-/Rahmenangebot. Auf einer neuen Seite folgt der "
+           "<b>Anhang: Einzelnachweise</b> mit dem Materialeinsatz je Abmessung mit "
            "Querschnitt ([[material_fenster]]), Zeiten je Arbeitsschritt (Schritte ohne Zeit grau unter einem "
            "Strich), die Position in zwei Tabellen <i>Kosten je Teil</i> und <i>Preisaufbau</i> (mit Bezeichnung, "
            "Musterteile gekennzeichnet), die Zukaufteile einzeln, je Schweißbaugruppe ihre Zeiten, die Staffelpreise "
            "je Mengenstufe und die Schneidzeit je Teil mit den Schneiddaten (Gas, Wandstärke-Stufe, Zeile des "
-           "Werkstoffs bzw. der Kategorie); zum Schluss das Stangenbild wie in den Werkstattpapieren. Spalten ohne "
+           "Werkstoffs bzw. der Kategorie); zum Schluss das Stangenbild wie in den Werkstattpapieren. Bei langen Listen (seit 0.9.718) "
+           "stehen die <i>Bearbeitungen je Teil</i> auf Seiten mit zwei Spalten und das Stangenbild ab seiner zweiten "
+           "Seite mit zwei Stangen nebeneinander – bei 200 Positionen 83 statt 121 Seiten, der Inhalt bleibt gleich. "
+           "Spalten ohne "
            "Wert (z. B. Gewinde, Gravur, Mehrzeit 3D) sind ausgeblendet, bei vielen Spalten werden die Zahlen "
            "kleiner statt umgebrochen.",
            "<b>CSV-Export</b> schreibt Angebotskopf und Angebotspositionen im festen Spaltenformat "
@@ -11597,7 +11836,13 @@ def kapitel_ausgabe(i, seiten, ablage):
             "je Position das 3D-Bild aus der 3D-Ansicht ([[step_3d_ansicht]]), Profil, Länge, Werkstoff, Oberfläche "
             "und Bearbeitungen (die 3D-Bilder zeichnet das Programm seit 0.9.652 nur einmal je geöffnetem Angebot und "
             "neu, sobald sich das Teil ändert; das Fenster öffnet ab dem zweiten Mal deutlich schneller). Beide Seiten enthalten keine internen Werte; ein Schutztest prüft jedes Kunden-PDF "
-            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn.",
+            "vor dem Speichern auf Kosten, Zeiten, Stundensätze, Einkaufspreise und Gewinn (seit 0.9.713 dieselbe "
+            "Prüfung wie beim Angebots-PDF, deutsch und englisch, mit Betragsabgleich; von Hand nur mit Begründung "
+            "speicherbar, [[ausgabe]]). Seit 0.9.713 entspricht der Kundenteil dem Angebots-PDF: Bezeichnung der "
+            "Position fett, Versand mit derselben Aussage wie die Konditionen, AGB-Hinweis nicht doppelt, Längen "
+            "gerundet wie im Angebotstext; die Technikseite zeigt nur Positionen, die der Kunde im Angebot sieht "
+            "(keine Einzelteile einer Schweißbaugruppe, kein „Zukaufteil“, ohne 3D-Daten keine Platzhalterfläche), "
+            "und der Firmenfuß wird nicht mehr abgeschnitten.",
             "<b>Seite 3 Schnittschema</b> aus der echten Optimierung ([[optimieren]]): je Stangenmuster die Stange "
             "maßstäblich mit Teilen, Schnittfolge, Greiferrest und Rest, dazu Anzahl Stangen und Ausnutzung. Der "
             "Verschnitt wird nur gemeldet (kein Restelager), der Restwert ist nur eine Information.",
@@ -11696,7 +11941,7 @@ def kapitel_ausgabe(i, seiten, ablage):
             "<b>Lernen aus Annahme und Ablehnung</b>: Neben dem Gewinn steht, wie oft Angebote mit dieser Gewinnhöhe "
             "bei allen Kunden beauftragt wurden (ab 5 entschiedenen Angeboten je Gewinnklasse) und bei welcher "
             "Gewinnhöhe die Quote deutlich höher war. Das ist nur ein Hinweis; das Programm ändert keinen Wert.",
-            "<b>Angebots-Auswertung</b> (Datei → Angebots-Auswertung, Admin): neuer Reiter <i>Je Gewinnhöhe</i>; der "
+            "<b>Angebots-Auswertung</b> (Analyse → Angebots-Auswertung, Admin): neuer Reiter <i>Je Gewinnhöhe</i>; der "
             "Kopf nennt Ø Auftragswert, Ø Gewinn mit Marge, verlorenes Volumen und das <i>Umsatzpotenzial</i> der "
             "offenen Angebote (offener Wert × Trefferquote). Die Kennzahlen der Startseite zeigen dazu verloren, "
             "Ø Gewinn und Umsatzpotenzial.")
@@ -12037,16 +12282,30 @@ def kapitel_ausgabe(i, seiten, ablage):
             "(bis 80 Positionen, sonst zu langsam) ([[angebots_check]]). Nach einer Änderung rechnet er dafür im "
             "Hintergrund; der Hinweis erscheint, sobald der Vergleich fertig ist ([[tempo_0411]]).",
             "Sperrtage je Maschine ([[sperrtage]]) gehen in den Liefertermin des Vergleichs ein.",
-            "<b>Maschinenvergleich automatisch</b> (Einstellungen → Funktionen, seit 0.9.401, Vorgabe ja): auf "
+            "<b>Maschinenvergleich automatisch</b> (Einstellungen → Funktionen, seit 0.9.401; Vorgabe seit dem "
+            "Rahmengenerator 2.0 <i>nein</i>, wer ihn eingeschaltet gespeichert hat, behält ihn): auf "
             "<i>nein</i> rechnet das Programm den Vergleich nicht mehr von selbst – kein Hinweis im Angebots-Check, "
             "kein Wechsel auf die günstigste Maschine in der Automatik nach dem Import, kein Maschinen-Vorschlag im "
             "Reiter Optimierung. Das spart bei großen Angeboten viel Rechenzeit; der Knopf <b>Maschinen "
             "vergleichen …</b> rechnet weiter, wenn man ihn drückt.")
     i.abschnitt("Maschine je Position", marke="maschine_position")
     i.text("Läuft eine Position auf einer anderen Maschine als der Rest (z. B. ein großes Profil, das nicht in die "
-           "Standardmaschine passt), die Spalte <b>Maschine abweichend</b> einblenden (<b>Weitere Spalten</b>) und "
-           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs. Das Angebot bleibt ein Angebot.",
+           "Standardmaschine passt), die Spalte <b>Maschine</b> einblenden (<b>Weitere Spalten</b>) und "
+           "dort die Maschine wählen. Leer heißt: Maschine des Angebotskopfs; die Zelle zeigt sie dann grau, eine "
+           "abweichende Maschine steht fett. Gewählt wird nur aus den Maschinen der Stammdaten. Das Angebot bleibt "
+           "ein Angebot. Nicht verwechseln mit <b>Maschinen vergleichen …</b>: das rechnet das ganze Angebot auf "
+           "anderen Maschinen und stellt den Angebotskopf um.",
            kurz=True)
+    i.liste("Positionsliste und Angebots-Check: Status, Schneidzeit je Teil und Nutzlänge jeder Position kommen von "
+            "ihrer Maschine (Grenzen wie Hüllkreis, Metergewicht, Stangengewicht und Stangenlänge, Schneiddaten, "
+            "Greiferrest). Ein großes Rohr auf der T11 in einem Angebot mit der LT7 im Kopf ist also kein FEHLER "
+            "mehr, nur weil die LT7 es nicht kann. Eine Maschine, die es in den Stammdaten nicht gibt, ist ein "
+            "FEHLER mit ihrem Namen (Doppelklick auf den Status öffnet die Spalte Maschine); nie rechnet das "
+            "Programm dann still mit der Kopf-Maschine.",
+            "Konturklassen (klein/mittel/groß) teilt das Programm mit den Grenzen der Maschine der Position ein.",
+            "Kalkulation: mit mehreren Maschinen zeigt die Spalte <b>Maschine</b> je Zeile die Maschine, darüber "
+            "steht z. B. „Maschinen: T03: 2 Positionen · 1,40 h Laser · LT7: 1 Position · 0,80 h Laser“; die "
+            "Kalkulation als PDF nennt im Kopf „T03 · LT7: Pos. 20“.")
     i.liste("Schnittplan: Teile einer anderen Maschine kommen nie mit Teilen der Kopf-Maschine auf eine Stange; "
             "Endbeschnitt, Greiferrest, Schnittverlust und Grenzen sind die dieser Maschine.",
             "Kalkulation: Schneiddaten, Stundensätze, Schneidgas und Stangenwechsel der gewählten Maschine (aktuelle "
@@ -12111,6 +12370,28 @@ def kapitel_ausgabe(i, seiten, ablage):
            "<i>Mannlos: Stundensatz [€/h]</i>. Läuft ein Los länger als die Grenze, wird die Zeit darüber mit dem "
            "kleineren Satz gerechnet; der Unterschied steht als Kostenart <i>Mannlose Laufzeit</i> (negativ) im "
            "Preisaufbau.", kurz=True)
+    i.genauer("Betriebsart und mannloser Betrieb mit Freigabe")
+    i.text("<i>Mannlos: Betriebsart (leer = wie bisher)</i> je Maschine (Maschinen-Editor, Gruppe Stundensatz): leer "
+           "rechnet die mannlose Laufzeit wie oben. <b>Bediener erforderlich</b>: nie mannlos. <b>mannlos "
+           "freigegeben</b>: nur für Maschinen, deren unbeaufsichtigten Lauf der Betrieb bestätigt hat (Hersteller, "
+           "Schutzeinrichtungen, Risikobeurteilung; Eintrag in <i>Mannlos: Freigabe (wer, Datum, Bedingungen)</i>). "
+           "Das Programm behauptet keine technische Zulässigkeit und steuert keine Maschine.")
+    i.liste("Mannlos laufen nur Schneiden, Einstechen, Ecken und Verfahren; Nebenzeit (Ausschieben, Entladen, "
+            "Entnahme, Messen), Rüsten und Stangenwechsel bleiben beim Bediener. Teile mit Schneidzeit von Hand "
+            "gelten ganz als gebunden.",
+            "<i>Mannlos: ab Laufzeit je Los [h]</i> ist hier die gebundene Anlaufzeit je Lauf (Einrichten, erste "
+            "Teile prüfen); leer = nichts mannlos, 0 ist erlaubt. <i>Mannlos: höchstens unbeaufsichtigt je Lauf "
+            "[h]</i> begrenzt die mannlose Zeit (z. B. Füllung des Laders).",
+            "<i>Mannlos: Stundensatz</i> leer = Maschinensatz ohne Personalanteil (ermittelter Satz: Lohn × Betreuung "
+            "× Personen mit Gemeinkosten; Satz von Hand: <i>davon Bediener und Helfer</i>). Ist der Personalanteil "
+            "unbekannt, rechnet das Programm wie mit Bediener.",
+            "Beispiel: 60 min Laserzeit, davon 2 min Nebenzeit, 11 min Anlaufzeit, Satz 114,11 €/h mit 47,50 €/h "
+            "Personal: 47 min mannlos mit 66,61 €/h, also 37,21 € weniger Selbstkosten (vor Zuschlag und Gewinn).",
+            "Ohne Eintrag in <i>Mannlos: Freigabe (wer, Datum, Bedingungen)</i> rechnet das Programm auch bei "
+            "„mannlos freigegeben“ wie mit Bediener.",
+            "Neue Angebote speichern Betriebsart und Werte mit dem Stundensatz; spätere Änderungen an der Maschine "
+            "wirken nur auf neue Angebote. Der Preisaufbau zeigt die Kostenart <i>Mannlose Laufzeit</i> mit Stunden "
+            "und Satz.")
     i.abschnitt("Preisuntergrenze und Zielpreis", marke="zielpreis")
     i.text("Jede Kalkulation rechnet zwei Preisuntergrenzen: <b>langfristig</b> = Selbstkosten (darunter verliert "
            "der Betrieb auf Dauer Geld) und <b>kurzfristig</b> = Material, Zukauf und der variable Teil der "
@@ -12653,7 +12934,7 @@ def kapitel_automatik(i):
             "allein.",
             "<b>Kennwerte</b> ([[nachkalkulation]]): Gibt es aus der Nachkalkulation genug Aufträge für einen Kennwert-"
             "Vorschlag mit mindestens 5 % Abweichung, meldet die Startseite das unter <i>Automatik</i>.")
-    i.text("<b>Datei → Lernzentrale …</b> zeigt alles Gelernte: Bereich, Kunde, was gelernt ist und wie weit "
+    i.text("<b>KI → Lernzentrale …</b> zeigt alles Gelernte: Bereich, Kunde, was gelernt ist und wie weit "
            "(grau = noch beobachtet, z. B. <i>1 von 3</i>). <b>Vergessen</b> nimmt einen markierten Eintrag zurück, "
            "<b>Nicht mehr lernen</b> sperrt einen Zusatzarbeit-Eintrag oder eine STEP-Entscheidung, <b>Für alle Kunden "
            "freigeben</b> macht eine STEP-Entscheidung (Teileart, Zukauf-/Fertigungsteil), die bei einem Kunden "
@@ -12716,7 +12997,7 @@ def kapitel_automatik(i):
             "<b>Auftragschance</b>: Chance und Sortierung in der Wiedervorlage.")
     i.text("Ausgeschaltet zeigt das Programm dazu nichts mehr und lernt nichts dazu. Was es schon gelernt hat, bleibt "
            "gespeichert und gilt wieder, sobald Sie den Schalter einschalten. Sind die ersten beiden Schalter aus, "
-           "verschwindet auch Datei → Lernzentrale.")
+           "verschwindet auch KI → Lernzentrale.")
     i.abschnitt("Lokale KI: KI-Zentrale, KI-Assistent und KI-Prüfung", marke="ki")
     i.text("Die KI-Plattform bündelt alles, was das Programm aus Ihren Daten prüft und lernt, in zehn Fach-Agenten "
            "(Kalkulation, Rohrlaser, Material, Schweißen, Einkauf, Angebot, Qualität, Produktion, "
@@ -12728,12 +13009,12 @@ def kapitel_automatik(i):
             "(Fehler, Warnungen, Vorschläge, Kennzahlen) mit Quelle. Doppelklick auf einen Befund springt zur Stelle im "
             "Angebot; <b>Bericht speichern (PDF)</b> legt die Prüfung als PDF ab. Im Assistenten startet der Knopf "
             "<b>Vollständige Angebotsprüfung</b> dieselbe Prüfung.",
-            "<b>KI-Assistent</b> (Datei → KI-Assistent …, <b>Strg+Alt+K</b>): Fragen in normaler Sprache, z. B. "
+            "<b>KI-Assistent</b> (KI → KI-Assistent …, <b>Strg+Alt+K</b>): Fragen in normaler Sprache, z. B. "
             "<i>Warum ist dieses Angebot so teuer?</i>, <i>Welche Kalkulationspositionen fehlen?</i>, <i>Erstelle eine "
             "Mengenstaffel für 10, 25, 50 und 100 Stück</i> oder <i>Wo verlieren wir aktuell am meisten Zeit?</i> "
             "(Beispielfragen in der Liste oben). Mit offenem Angebot bezieht sich die Frage auf dieses Angebot, sonst "
             "auf alle Daten. Unter der Antwort stehen Quellen und Datenstand.",
-            "<b>KI-Zentrale</b> (Datei → KI-Zentrale …): Reiter <i>Übersicht</i> (KI-Status, geladene Modelle, passende Modellgröße, "
+            "<b>KI-Zentrale</b> (KI → KI-Zentrale …): Reiter <i>Übersicht</i> (KI-Status, geladene Modelle, passende Modellgröße, "
             "Geschwindigkeit, CPU/RAM/GPU, analysierte Kalkulationen, offene Empfehlungen, Lernfortschritt, "
             "Datenqualität), <i>Modelle</i>, <i>Empfehlungen</i> (Öffnen, Erledigt, Ablehnen), <i>Lernen</i> "
             "(Lernhistorie mit Version, <b>Zurücknehmen</b>, reife Vorschläge mit <b>Vergleich alt/neu</b> an den "
@@ -12865,7 +13146,7 @@ def kapitel_nachkalkulation(i):
             "Die Spalte <i>Bewertung</i> fasst alle Angebote zusammen: mittlerer Preisrang, Termintreue (Wareneingang "
             "bis Antwortdatum + Lieferzeit) und Reklamationen mit Ursache Material.")
     i.abschnitt("Online-Preise der Lieferanten", marke="onlinepreise")
-    i.bild("onlinepreise", "Datei → Online-Preise …: Preisvergleich für RE 60x40x3 S235JRH (Beispiel-Händler, "
+    i.bild("onlinepreise", "Analyse → Online-Preise …: Preisvergleich für RE 60x40x3 S235JRH (Beispiel-Händler, "
            "Beispielpreise)", hoehe=80 * mm, legende=[
                (1, "<b>Abmessung</b> eintippen (z. B. <i>RE 80x40x3</i>) oder Profilart, Maße, Güte, Länge, "
                    "Oberfläche, Hersteller und Artikelnummer wählen; <b>Menge [m]</b> für den Einstand."),
@@ -12932,36 +13213,50 @@ def kapitel_nachkalkulation(i):
             "<i>Online-Preise: veraltet nach</i> (Vorgabe 7 Tage) ist der Stand orange.",
             "Abschalten: Einstellungen → Funktionen → <i>Online-Preise der Lieferanten</i>.")
     i.kapitel("Nachkalkulation", marke="nachkalkulation")
-    i.text("Oben steht eine <b>Kennzahlleiste</b> (seit 0.9.600): Deckungsbeitrag Soll und Ist, Abweichung, "
-           "Einzelkosten Soll und Ist, Herstellkosten laut Kalkulation; darunter der Hinweis als Band. Mit mehreren "
-           "Maschinen steht die Soll-Laserzeit je Maschine unter dem Vergleich.")
+    i.text("Seit Nachkalkulation 2.0 stehen oben der <b>Status</b> und die <b>Kennzahlen</b>, darunter die Bereiche "
+           "als Unterreiter: <i>Übersicht</i>, <i>Material</i>, <i>Fertigung</i>, <i>Zusatzkosten</i> und (nur mit "
+           "Schweißbaugruppen) <i>Schweißbaugruppen</i>. Mit mehreren Maschinen steht die Soll-Laserzeit je Maschine "
+           "unter dem Vergleich.")
     i.bild("nachkalkulation", "Reiter Nachkalkulation nach dem Auftrag", hoehe=95 * mm, legende=[
-        (1, "<b>Stangen Ist</b> je Profil, Werkstoff und Stangenlänge: tatsächlich verbrauchte Stangen. Daneben "
-            "<b>EK-Meterpreis Soll</b> (kalkuliert laut Schnittplan) und <b>EK-Meterpreis Ist</b> [€/m] zum "
-            "Eintragen, z. B. laut Lieferantenrechnung; leer = kalkulierter Meterpreis. Material Ist = Stangen Ist "
-            "× Meterpreis × Stangenlänge."),
-        (2, "<b>Laserzeit Ist</b> [h] (z. B. aus dem Maschinenprotokoll), <b>Rüsten + Stangenwechsel Ist</b> "
-            "[min], beide mit dem Stundensatz der Maschine bewertet; <b>Gewinde und Zusatzarbeiten Ist</b> [€] "
-            "(z. B. Rechnung der Verzinkerei), <b>Zukaufteile Ist (Einkauf + Bezugskosten)</b> [€] (Rechnung "
-            "des Lieferanten, z. B. für Bleche), <b>Sonstige Kosten Ist</b> [€] (z. B. Nacharbeit), <b>Erlös laut "
-            "Rechnung</b> [€] und eine <b>Bemerkung Nachkalkulation</b>. Grau steht im leeren Feld das Soll."),
-        (3, "Vergleich je Kostenart: Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter Einzelkosten, "
-            "Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 die angebotene "
-            "Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne Versand der "
-            "Verkaufspreis der Kalkulation."),
-        (4, "<b>Nachkalkulation (PDF)</b> speichert den Vergleich im Ordner des Angebots: oben Kacheln mit Erlös, "
-            "Einzelkosten Ist, Abweichung und Deckungsbeitrag Ist/Soll, Abweichungen farbig (rot = teurer bzw. "
-            "schlechter als kalkuliert, grün = günstiger bzw. besser). <b>Ist-Werte löschen</b> setzt "
-            "alles zurück. <b>Rest wie geplant</b> setzt alle noch leeren Ist-Werte auf das Soll, so dass nur die "
-            "Abweichungen eingetragen werden müssen.")])
-    i.text("Nach dem Auftrag die tatsächlichen Werte in <b>Ist-Werte nach dem Auftrag</b> eintragen (leer = wie "
-           "kalkuliert). Das Programm vergleicht sie mit der Kalkulation.", kurz=True)
+        (1, "Kopf: <b>Soll aktuell</b>, <b>Soll veraltet</b> (rot, dann erst neu optimieren) oder <b>Noch nicht "
+            "optimiert</b>; daneben, wie viele Kostenarten schon ein Ist haben, und wann zuletzt geändert. Rechts "
+            "<b>Aus Rückmeldungen übernehmen</b> und <b>Rest wie geplant</b>."),
+        (2, "Kennzahlleiste: Deckungsbeitrag Soll und Ist, Abweichung, Einzelkosten Soll und Ist; klein daneben die "
+            "Herstellkosten der Kalkulation (mit Zuschlägen, nur zur Einordnung, nicht mit den Einzelkosten "
+            "vergleichen)."),
+        (3, "Unterreiter: <b>Material</b> = <b>Stangen Ist</b> je Profil, Werkstoff und Stangenlänge, "
+            "<b>EK-Meterpreis Soll</b> und <b>EK-Meterpreis Ist</b> [€/m] (leer = kalkulierter Meterpreis; Material "
+            "Ist = Stangen Ist × Meterpreis × Stangenlänge). <b>Fertigung</b> = <b>Laserzeit Ist</b> [h] und "
+            "<b>Rüsten + Stangenwechsel Ist</b> [min] (mit dem Stundensatz der Maschine bewertet), Scan-Zeit, CSV und "
+            "Laufzeit je Teil. <b>Zusatzkosten</b> = <b>Gewinde und Zusatzarbeiten Ist</b>, <b>Zukaufteile Ist</b>, "
+            "<b>Sonstige Kosten Ist</b>, Fracht, Ausschuss, <b>Erlös laut Rechnung</b> und <b>Bemerkung</b>. Grau "
+            "steht im leeren Feld das Soll."),
+        (4, "Übersicht: Vergleich je Kostenart, Menge und Betrag Soll und Ist, Abweichung in € und % mit ▲ (mehr) "
+            "bzw. ▼ (weniger); ab 10 % Abweichung grün (besser) oder rot (schlechter als kalkuliert). Nicht erfasste "
+            "Ist-Werte stehen grau und kursiv (zählen wie kalkuliert), die Spalte <b>Erfasst / Quelle</b> sagt, "
+            "woher ein Wert kommt (eingetragen, Rückmeldung, Bestellung, Laufzeit je Teil, Reklamationen). Unter der "
+            "Tabelle die drei größten Abweichungen; Doppelklick auf eine Zeile öffnet den Unterreiter zum Eintragen. "
+            "Darunter "
+            "Einzelkosten, Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 "
+            "die angebotene Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne "
+            "Versand der Verkaufspreis der Kalkulation."),
+        (5, "<b>Weitere Aktionen ▾</b>: <b>Nachkalkulation (PDF)</b> speichert den Vergleich im Ordner des Angebots "
+            "(oben Kacheln mit Erlös, Einzelkosten Ist, Abweichung und Deckungsbeitrag, Abweichungen farbig); "
+            "<b>Auswertung aller Aufträge …</b>; abgesetzt <b>Ist-Werte löschen</b> (setzt alles zurück, mit "
+            "Rückgängig).")])
+    i.text("Nach dem Auftrag die tatsächlichen Werte in den Unterreitern Material, Fertigung und Zusatzkosten "
+           "eintragen (leer = wie kalkuliert). Das Programm vergleicht sie in der Übersicht mit der Kalkulation.",
+           kurz=True)
     i.genauer()
     i.text("Nach dem Auftrag zeigt der Reiter <i>Nachkalkulation</i>, ob die Kalkulation gestimmt hat. Eingetragen "
-           "werden die tatsächlichen Werte im Feld <b>Ist-Werte nach dem Auftrag</b> (leer = wie kalkuliert); das Programm stellt sie den Werten aus Schnittplan und Kalkulation (Soll) "
+           "werden die tatsächlichen Werte in den Unterreitern (leer = wie kalkuliert); das Programm stellt sie den Werten aus Schnittplan und Kalkulation (Soll) "
            "gegenüber. Verglichen werden die <b>Einzelkosten</b> ohne Zuschläge und Gewinn, denn nur sie lassen sich "
            "in der Fertigung messen. Voraussetzung ist ein aktueller Schnittplan (vorher optimieren).")
-    i.liste("Jede Eingabe wird sofort gespeichert. Leere Felder zählen wie kalkuliert; die Spalte <i>Ist erfasst</i> "
+    i.liste("Jede Eingabe wird sofort gespeichert, auch beim Wechsel des Unterreiters. Ist eine Eingabe keine gültige "
+            "Zahl, wird das Feld rot und die Eingabe bleibt zum Korrigieren stehen; gespeichert wird dann nichts. "
+            "Im Unterreiter <i>Zusatzkosten</i> stehen die Felder in den Karten Kosten, Ausschuss und Erlös; die "
+            "Reklamationskosten kommen automatisch aus den Reklamationen und werden dort nur angezeigt.",
+            "Leere Felder zählen wie kalkuliert; die Spalte <i>Erfasst / Quelle</i> "
             "zeigt, welche Werte wirklich eingetragen sind. Schneller geht es mit <b>Rest wie geplant</b>: zuerst die "
             "Abweichungen eintragen (z. B. eine Stange mehr), dann den Knopf drücken; alle übrigen Werte gelten als "
             "erfasst wie kalkuliert (Meterpreis bleibt kalkuliert, Sonstige Kosten 0, Erlös = Verkaufspreis).",
@@ -12989,12 +13284,12 @@ def kapitel_nachkalkulation(i):
             "zugeordnet, mehrere Zeilen eines Teils gemittelt; das Ergebnis steht in <i>Laufzeit je Teil laut "
             "Maschine</i>. Die Vorschau zeigt vorher, wie viele Teile getroffen werden.")
     i.abschnitt("Reklamationen", marke="reklamation")
-    i.bild("reklamationen", "Datei → Reklamationen: offene Reklamationen mit Kosten und Quote", hoehe=100 * mm,
+    i.bild("reklamationen", "Analyse → Reklamationen: offene Reklamationen mit Kosten und Quote", hoehe=100 * mm,
            legende=[(1, "offene oder alle"), (2, "je Reklamation Position, Fehlerart, Ursache, Maßnahme, Kosten; "
                                                 "Doppelklick bearbeitet")])
     i.text("Reklamiert der Kunde Teile eines Auftrags, erfassen Sie das im beauftragten Angebot unter <i>Ausgaben → "
            "Reklamation erfassen …</i>. Die Kosten erscheinen in der Nachkalkulation als eigene Kostenart "
-           "<b>Reklamationen</b>; <i>Datei → Reklamationen …</i> zeigt alle offenen und die Quote.", kurz=True)
+           "<b>Reklamationen</b>; <i>Analyse → Reklamationen …</i> zeigt alle offenen und die Quote.", kurz=True)
     i.liste("Im Fenster <i>Reklamation</i>: <b>Position</b> (oder <i>ganzer Auftrag</i>, z. B. bei einem "
             "Transportschaden), <b>Datum</b>, <b>Menge reklamiert</b> (bei einer Position Pflicht), <b>Fehlerart</b> "
             "(Einstellung <i>Reklamationen: Fehlerarten</i>), <b>Ursache</b> (intern: Fertigung, intern: "
@@ -13006,13 +13301,13 @@ def kapitel_nachkalkulation(i):
             "Soll 0 und der Summe der Kosten als Ist; sie senkt den Deckungsbeitrag und zählt in der Auswertung "
             "über alle Aufträge. Eine gespeicherte Nachkalkulation wird beim Erfassen gleich aktualisiert. Ohne "
             "Reklamation bleibt die Nachkalkulation wie bisher.",
-            "<i>Datei → Reklamationen …</i>: Reiter <b>Liste</b> mit offenen bzw. allen Reklamationen (offene gelb), "
+            "<i>Analyse → Reklamationen …</i>: Reiter <b>Liste</b> mit offenen bzw. allen Reklamationen (offene gelb), "
             "<b>Bearbeiten …</b> (auch Doppelklick), <b>Erledigt</b> und <b>Angebot öffnen</b>. Oben die offenen und "
             "für die letzten 12 Monate Anzahl, Stück, Kosten und die <b>Quote</b> = reklamierte ÷ gelieferte Stück "
             "der beauftragten Angebote. Reiter <b>Je Fehlerart</b>, <b>Je Kunde</b> und <b>Je Werkstoff</b> zeigen, "
             "wo es sich häuft.")
     i.abschnitt("Schweißbaugruppen nachkalkulieren")
-    i.text("Hat das Angebot Schweißbaugruppen ([[schweissbaugruppe]]), erscheint unter den Ist-Werten die Tabelle "
+    i.text("Hat das Angebot Schweißbaugruppen ([[schweissbaugruppe]]), erscheint der Unterreiter "
            "<b>Schweißbaugruppen (leer = wie kalkuliert)</b>: je Baugruppe Soll und Ist für den ganzen Auftrag.",
            kurz=True)
     i.liste("<b>Schweißen</b> [h]: Schweißzeit aller Nahtgruppen; Ist mit dem Stundensatz des Solls bewertet.",
@@ -13023,7 +13318,8 @@ def kapitel_nachkalkulation(i):
             "<b>Schweißen Soll/Ist [min/m Naht]</b>: Schweißzeit je Meter Naht. Weicht das Ist bei mehreren "
             "Aufträgen in dieselbe Richtung ab, die Schweiß-Kennwerte ([[schweiss_stammdaten]]) prüfen und von Hand "
             "anpassen; die Nachkalkulation ändert keine Stammdaten und keine Angebote.",
-            "<b>davon Rüsten / Positionieren / Verputzen</b> [h] (freiwillig): wie viel der Arbeitsgänge darauf "
+            "<b>davon Rüsten / Positionieren / Verputzen</b> [h] (freiwillig, sichtbar mit dem Haken <i>Details "
+            "zeigen</i> über der Tabelle): wie viel der Arbeitsgänge darauf "
             "entfiel. Soll sind die Arbeitsgänge der Vorkalkulation ([[vorkalkulation_baugruppe]]). Die Werte zählen "
             "nicht extra zu den Kosten (sie stecken in den Arbeitsgängen), aus ihnen lernen die Regeln der "
             "Vorkalkulation.")
@@ -13095,7 +13391,7 @@ def kapitel_auftraege(i):
             "übernimmt sie; im Auftrag von Hand geänderte Mengen, Termine und Bemerkungen bleiben.",
             "<b>Seite Aufträge</b>: links die Liste mit Auftragsnummer, Status, Fertigstellungsgrad (<i>Fertig</i>), "
             "Kunde, Liefertermin, Auftragswert, Projekt, Positionen, Auftragsdatum, Zuständig und Angeboten. Die "
-            "Reiterzeile oben filtert nach Status und zeigt je Status die Anzahl: <i>Offen</i>, <i>Alle</i>, jeder "
+            "Knopfzeile oben (Statusknöpfe, der gewählte dunkelblau) filtert nach Status und zeigt je Status die Anzahl: <i>Offen</i>, <i>Alle</i>, jeder "
             "Status von <i>Neu eingegangen</i> bis <i>Abgeschlossen</i> und <i>Verzögert</i> (Liefertermin "
             "überschritten, rot). Daneben filtern <i>Termin</i> (überfällig, diese Woche, nächste Woche, dieser "
             "Monat, später, ohne Termin) und <i>Mitarbeiter</i> (Zuständig); die Suche findet Auftrags-, Angebots- "
@@ -13404,7 +13700,7 @@ def kapitel_versand(i):
            "<b>Palettenbegleitschein</b> (A4 quer) und führt den Stand bis <i>Versendet</i>. Das bisherige "
            "Palettenschein-Tool (HTML) wird damit nicht mehr gebraucht.", kurz=True)
     i.liste("<b>Reiter Versand</b>: alle beauftragten Aufträge mit Auftrag (Angebotsnummer), Kunde, Bestellnummer, "
-            "Lieferdatum, Paletten, Stück, Stand, gedruckt und versendet. Der Filter oben zeigt <i>Aktuell</i>, "
+            "Lieferdatum, Paletten, Stück, Stand, gedruckt und versendet. Die Statusknöpfe oben (mit Anzahl) zeigen <i>Aktuell</i>, "
             "<i>Überfällig</i>, <i>Heute fällig</i>, <i>Morgen</i>, <i>Diese Woche</i>, <i>In Bearbeitung</i>, "
             "<i>Verladebereit</i>, <i>Versendet</i>, <i>Alle</i> oder <i>Archiviert</i>, jeweils mit Anzahl. "
             "Überfällige Termine sind rot, heute fällige gelb, verladebereite grün hinterlegt. Fällt ein Lieferdatum "
@@ -13631,7 +13927,7 @@ def kapitel_fertigung(i):
             "selbst dorthin, [[schnittstelle_auslastung]]). Ist der Austausch ausgeschaltet, fragt der Knopf nach "
             "einer CSV-Datei im alten Format (Maschine, restliche Laserzeit, Liefertermin). An den Daten der "
             "Kalkulation ändert sich nichts.",
-            "Die Kachel <b>Auslastung</b> auf der Startseite (Karte <i>Heute</i>) zeigt je Maschine diese und die "
+            "Die Kachel <b>Auslastung</b> auf der Startseite (Karte <i>Heute zu tun</i>) zeigt je Maschine diese und die "
             "nächste Woche in % mit kleinem Verlauf über acht Wochen und die Zahl der Aufträge mit Terminrisiko. "
             "<b>Termin prüfen …</b> im Angebot nennt zusätzlich die freie Laserzeit der Maschine bis zum Termin.")
     i.text("<b>Eigenes Programm Rohrlaser Auslastung</b>: Die Auslastung gibt es zusätzlich als eigenes Programm "
@@ -13824,6 +14120,12 @@ def kapitel_fertigung(i):
             "außer er ist schon gelaufen. Zurück schreibt die Auslastung Rueckmeldung.csv: Ist-Zeiten, freie "
             "Stunden je Maschine und Woche, frühester Fertig-Tag für 1, 4, 8 und 16 Stunden (abschaltbar unter "
             "Funktionen).",
+            "<b>Mannloser Betrieb</b> (Auslastung 3.18.0, Kalkulation 0.9.715): Rechnet das Angebot mannlose "
+            "Laufzeit, steht in der Auftragsdatei je Position die Spalte <i>Mannlos [min]</i>. Fehlt ein Bediener, "
+            "betreut ein schon eingeteilter Bediener die Maschine mit, wenn die Zeiten mit Bediener beider "
+            "Maschinen zusammen in seine Schicht passen; sonst läuft die Maschine nur mit dem mannlosen Teil der "
+            "offenen Arbeit weiter, und die Glocke nennt den Konflikt. Eine ältere Auslastung meldet die neue "
+            "Spalte nur als unbekannt.",
             "<b>Warnungen, Puffer, Kundenpriorität</b> (ab Version 2.7): Die Glocke oben rechts zählt die "
             "Warnungen (Liefertermin überschritten oder nicht zu halten, Material fehlt kurz vor dem Start, Maschine "
             "steht nach einem Stopp länger als 30 Minuten, Fremdarbeit nicht zurück); Klick zeigt die Liste, eine "
@@ -14945,14 +15247,14 @@ def kapitel_mehrere(i):
     i.hinweis("Seit November 2026 liegen die Daten auf jedem PC in einer eigenen PostgreSQL-Datenbank "
               "([[datenspeicher]]). Der Abgleich über den gemeinsamen Ordner bleibt wie in diesem Kapitel beschrieben "
               "und führt Stammdaten feldweise zusammen.", titel="Datenbank")
-    i.bild("benutzer_dialog", "Datei → Benutzer und gemeinsamer Ordner …", hoehe=80 * mm)
+    i.bild("benutzer_dialog", "Zusammenarbeit → Benutzer und gemeinsamer Ordner …", hoehe=80 * mm)
     i.liste("<b>Kürzel</b> eintragen (z. B. PB): es zeigt, wer ein Angebot bearbeitet.",
             "<b>Gemeinsamer Ordner</b>: bei allen derselbe (Netzlaufwerk, NAS oder OneDrive).",
             "Abgeglichen wird von selbst (jede Minute, nach jeder Eingabe, beim Start und Beenden); <b>Abgleichen</b> "
             "im Reiter Angebote tut es sofort.", nummeriert=True, kurz=True)
     i.abschnitt("Benutzer und Kürzel")
     i.genauer()
-    i.liste("<b>Datei → Benutzer und gemeinsamer Ordner …</b> (beim ersten Start von selbst): Name, Kürzel, E-Mail "
+    i.liste("<b>Zusammenarbeit → Benutzer und gemeinsamer Ordner …</b> (beim ersten Start von selbst): Name, Kürzel, E-Mail "
             "und Telefon eintragen. Dieselben Felder stehen in den Einstellungen in der Gruppe <i>Benutzer</i>.",
             "Das <b>Kürzel</b> (Buchstaben und Ziffern, höchstens 5, z. B. PB) steht in der Spalte "
             "<b>Bearbeiter</b> und im Angebotskopf (Kürzel und Name), im Angebots-PDF rechts oben als "
@@ -15024,7 +15326,7 @@ def kapitel_mehrere(i):
                                         "sich etwas geändert hat, nicht während ein Dialog offen ist. Der Abstand "
                                         "steht in den Einstellungen, Gruppe Benutzer: <i>Automatischer Abgleich alle [min] "
                                         "(0 = aus)</i>"],
-        ["Knopf <b>Abgleichen</b> (Reiter Angebote) oder <i>Datei → Mit den Kollegen abgleichen</i> (Strg+Umschalt+A)",
+        ["Knopf <b>Abgleichen</b> (Reiter Angebote) oder <i>Zusammenarbeit → Mit den Kollegen abgleichen</i> (Strg+Umschalt+A)",
          "holt den Stand der Kollegen und legt den eigenen in den Ordner"],
         ["Beenden", "legt die eigenen Angebote und Stammdaten in den Ordner; ist er nicht erreichbar, fragt das "
                     "Programm, ob trotzdem beendet werden soll"]],
@@ -15113,7 +15415,7 @@ def kapitel_mehrere(i):
             "Doppelklick öffnet das Angebot, <b>Antworten …</b> schickt eine Notiz zurück, <b>Erledigt</b> nimmt "
             "sie aus der Liste.")
     i.abschnitt("Konflikte beim Abgleich", marke="abgleich_konflikte")
-    i.text("Haben zwei dasselbe Feld einer Stammdatenzeile verschieden geändert, zeigt <i>Datei → Abgleich-Konflikte "
+    i.text("Haben zwei dasselbe Feld einer Stammdatenzeile verschieden geändert, zeigt <i>Zusammenarbeit → Abgleich-Konflikte "
            "…</i>, wessen Änderung gilt; die andere lässt sich wiederherstellen.", kurz=True)
     i.genauer()
     i.liste("<b>Feldweise</b> (seit 0.9.344): Ändert der eine beim Kunden die Bemerkung und der andere PLZ/Ort, "
@@ -15122,7 +15424,7 @@ def kapitel_mehrere(i):
             "Programm werden wie bisher zeilenweise abgeglichen.",
             "Es gilt die jüngere Änderung. Die andere Fassung merkt sich das Programm. Die Meldung nach dem Abgleich "
             "hat dann den Knopf <b>Konflikte …</b>, die Statusleiste zeigt <i>· 1 Konflikte</i>.",
-            "<i>Datei → Abgleich-Konflikte …</i> listet sie: welche Zeile (z. B. <i>Kunden: 10042 Muster GmbH</i>), "
+            "<i>Zusammenarbeit → Abgleich-Konflikte …</i> listet sie: welche Zeile (z. B. <i>Kunden: 10042 Muster GmbH</i>), "
             "wessen Änderung gilt und wessen verloren ging; der Tipp zeigt die abweichenden Werte.",
             "<b>Andere Fassung wiederherstellen</b> trägt die verlorene Fassung wieder ein; sie geht beim nächsten "
             "Abgleich an alle. <b>So lassen (gesehen)</b> markiert den Konflikt als erledigt.",
@@ -15148,7 +15450,7 @@ def kapitel_mehrere(i):
               "sehen sie nach höchstens 30 Sekunden.")
 
     i.abschnitt("Kollegen im gemeinsamen Ordner", marke="kollegen_uebersicht")
-    i.text("<i>Datei → Kollegen im gemeinsamen Ordner …</i> zeigt, wer gerade da ist und woran er arbeitet.", kurz=True)
+    i.text("<i>Zusammenarbeit → Kollegen im gemeinsamen Ordner …</i> zeigt, wer gerade da ist und woran er arbeitet.", kurz=True)
     i.genauer()
     i.tabelle(["Spalte", "Bedeutung"], [
         ["Status", "<b>● da</b>: das Programm läuft dort und hat sich in den letzten 2 Minuten gemeldet; sonst "
@@ -15167,7 +15469,7 @@ def kapitel_mehrere(i):
             "letzten Abgleichs, geöffnete Angebote wie bisher bis 20 Minuten danach.")
 
     i.abschnitt("Arbeitsplatz einrichten, Ordner weg, Ordner umziehen", marke="ordner_einrichten")
-    i.text("<i>Datei → Arbeitsplatz einrichten (Assistent) …</i> richtet einen neuen Arbeitsplatz in drei Schritten "
+    i.text("<i>Zusammenarbeit → Arbeitsplatz einrichten (Assistent) …</i> richtet einen neuen Arbeitsplatz in drei Schritten "
            "ein: gemeinsamer Ordner, Benutzer und Kürzel, erster Abgleich.", kurz=True)
     i.genauer()
     i.liste("<b>1. Gemeinsamer Ordner</b>: Ordner wählen; der Assistent prüft, ob er erreichbar ist, und zeigt, wer "
@@ -15182,13 +15484,13 @@ def kapitel_mehrere(i):
             "neue Angebote bekommen vorläufige Nummern (V-PB-1). Ist der Ordner wieder da (spätestens nach 15 "
             "Sekunden geprüft, sofort mit <b>Erneut versuchen</b>), verschwindet die Leiste, das Programm gleicht ab "
             "und meldet die endgültigen Nummern.",
-            "<b>Gemeinsamen Ordner umziehen</b> (nur Admin, [[passwort]]): <i>Datei → Gemeinsamen Ordner umziehen "
+            "<b>Gemeinsamen Ordner umziehen</b> (nur Admin, [[passwort]]): <i>Zusammenarbeit → Gemeinsamen Ordner umziehen "
             "…</i>, neuen leeren Ordner wählen. Das Programm legt zuerst einen Hinweis in den alten Ordner (ab da "
             "schreibt niemand mehr hinein), kopiert alles, prüft Anzahl und Größe der Dateien und stellt diesen "
             "Arbeitsplatz um. Die Kollegen sehen die Leiste <i>„umgezogen nach …“</i> und die Frage <i>Gemeinsamer "
             "Ordner umgezogen</i>: <b>Jetzt umstellen</b>, <b>Anderen Pfad wählen …</b> (anderer Laufwerksbuchstabe) "
             "oder <b>Später</b> (dann über <b>Auf neuen Ordner umstellen …</b> in der Leiste). Der alte Ordner bleibt "
-            "zur Sicherheit liegen und kann gelöscht werden, wenn alle umgestellt sind (Datei → Kollegen im "
+            "zur Sicherheit liegen und kann gelöscht werden, wenn alle umgestellt sind (Zusammenarbeit → Kollegen im "
             "gemeinsamen Ordner zeigt, wer schon im neuen arbeitet).",
             "Schneller: Hat sich nichts geändert, bleibt die eigene Datei im Ordner liegen (spätestens alle 10 Minuten "
             "wird sie neu abgelegt); sonst werden nur geänderte Stammdaten-Zeilen neu geschrieben.")
@@ -15232,7 +15534,7 @@ def kapitel_mehrere(i):
 
     i.abschnitt("Verlauf: wer hat was geändert", marke="aenderungsverlauf")
     i.text("<i>Vorgang → Verlauf (wer hat was geändert) …</i> in der Angebotsliste zeigt je Angebot, wer wann welches "
-           "Feld von welchem auf welchen Wert geändert hat; <i>Datei → Kollegen im gemeinsamen Ordner … → Verlauf "
+           "Feld von welchem auf welchen Wert geändert hat; <i>Zusammenarbeit → Kollegen im gemeinsamen Ordner … → Verlauf "
            "Stammdaten …</i> öffnet das Fenster <i>Verlauf Stammdaten und Einstellungen</i>: dasselbe für "
            "Kunden, Material, Preise und gemeinsame Einstellungen.", kurz=True)
     i.genauer()
@@ -15248,7 +15550,7 @@ def kapitel_mehrere(i):
             "Admin-Schutz nur als Admin ([[passwort]]). Das Zurückholen erscheint selbst wieder im Verlauf.")
 
     i.abschnitt("Mitarbeiter ausgeschieden", marke="mitarbeiter_ausgeschieden")
-    i.text("Der Admin markiert den Kollegen in <i>Datei → Kollegen im gemeinsamen Ordner …</i> und klickt "
+    i.text("Der Admin markiert den Kollegen in <i>Zusammenarbeit → Kollegen im gemeinsamen Ordner …</i> und klickt "
            "<b>Ausgeschieden …</b>: seine Angebote bekommt ein neuer Bearbeiter, sein Ordner kommt ins Archiv.",
            kurz=True)
     i.genauer()
@@ -15271,7 +15573,7 @@ def kapitel_mehrere(i):
            "Statusleiste. Plätze mit einem Programm vor 0.9.212 melden ihre Lizenz nicht und fehlen in der Prüfung.")
 
     i.abschnitt("Gemeinsamen Ordner prüfen", marke="ordner_pruefen")
-    i.text("<i>Datei → Gemeinsamen Ordner prüfen …</i> zeigt in einer Liste, ob der gemeinsame Ordner richtig "
+    i.text("<i>Zusammenarbeit → Gemeinsamen Ordner prüfen …</i> zeigt in einer Liste, ob der gemeinsame Ordner richtig "
            "arbeitet, und in der Spalte <i>Was tun</i>, wie es weitergeht.", kurz=True)
     i.genauer()
     i.tabelle(["Prüfung", "Was das Programm prüft"], [
@@ -15315,7 +15617,7 @@ def kapitel_mehrere(i):
     i.text("Die Daten liegen auf jedem PC in einer eigenen <b>PostgreSQL</b>-Datenbank. Sie wird mit dem Programm "
            "mitgeliefert (Ordner <i>pgsql</i>), läuft nur, solange das Programm offen ist, und ist nur auf diesem PC "
            "erreichbar. Mehrere PCs gleichen wie bisher über den gemeinsamen Ordner ab ([[mehrere_arbeitsplaetze]]). "
-           "<i>Datei → Datenbank (PostgreSQL) …</i> zeigt, wo die Daten liegen.", kurz=True)
+           "<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i> zeigt, wo die Daten liegen.", kurz=True)
     i.genauer()
     i.text("Bis zum Update im November 2026 lagen die Daten in einer SQLite-Datendatei. Beim ersten Start nach dem "
            "Update stellt das Programm sie einmalig und automatisch um; ein kleines Fenster zeigt das an:")
@@ -15422,8 +15724,10 @@ def kapitel_stammdaten(i):
          "Welcher Arbeitsschritt mit welchem Stundensatz und welcher Zeitvorgabe gerechnet wird ([[stundensaetze]])."]],
         [30, 95, 140])
     i.abschnitt("Kunden", marke="kunden")
-    i.bild("kunden_uebersicht", "Reiter Kunden: Unterbereiche links, Kundenübersicht rechts", hoehe=100 * mm)
-    i.liste("Unterbereiche (auch im Menü <i>Kunden</i>)", "Live-Suche über Nummer, Firma, Ort, Ansprechpartner, Telefon, "
+    i.bild("kunden_uebersicht", "Reiter Kunden: Ansicht oben, darunter die Kundenübersicht", hoehe=100 * mm)
+    i.liste("Ansicht: Kundenübersicht, Archivierte Kunden oder Tabellenansicht (alle Felder); Bearbeiten, "
+        "Ansprechpartner, Angebote, Aufträge, Dokumente und Historie sind Reiter im Kundenprofil und stehen im Menü "
+        "<i>Kunden</i>", "Live-Suche über Nummer, Firma, Ort, Ansprechpartner, Telefon, "
         "E-Mail und Gruppe", "Filter Status (und Gruppe daneben)", "Neuen Kunden anlegen", "Tabelle oder Karten",
         "Übersicht: Doppelklick öffnet das Kundenprofil")
     i.text("Der Reiter <i>Kunden</i> und das Menü <b>Kunden</b> sind die Kundenverwaltung: <b>Kundenübersicht</b>, "
@@ -16385,13 +16689,23 @@ def kapitel_stammdaten(i):
         ["Stufe", "HINWEIS, WARNUNG oder FEHLER: so erscheint der Befund im Status; FEHLER sperrt die Position "
                   "wie jeder andere Fehler"],
         ["Bemerkung", "freier Text"]], [75, 190])
-    i.liste("<b>Bohrung zu klein</b>: Bohrung oder Senkung mit Ø unter 1,0 × Wand (Vorgabe WARNUNG). Unter "
-            "0,7 × Wand bleibt zusätzlich die Warnung, dass gebohrt werden muss ([[bohrungen_pruefen]]).",
+    i.liste("<b>Bohrung zu klein</b>: Bohrung oder Senkung mit Ø unter 1,0 × Wand. Unter der Grenze der Maschine "
+            "(Vorgabe 0,7 × Wand) mit der Stufe der Regel (Vorgabe WARNUNG), darüber bis 1,0 × Wand nur als "
+            "HINWEIS „knapp“. Unter 0,7 × Wand bleibt zusätzlich die Warnung, dass gebohrt werden muss "
+            "([[bohrungen_pruefen]]).",
             "<b>Steg zu schmal</b>: zwei Konturen näher als 1,5 × Wand beieinander, auch über eine Kante des "
-            "Profils hinweg (Abwicklung).",
+            "Profils hinweg (Abwicklung). Wie bei der Bohrung: unter der Grenze der Maschine (Vorgabe 0,7 × Wand) "
+            "die Stufe der Regel, darüber nur HINWEIS.",
+            "<b>Eine Regeltabelle</b>: Die Grenze der Maschine steht je Maschine in den Stammdaten "
+            "(<i>Fertigbarkeit: kleinstes Loch/Schlitz</i> bzw. <i>schmalster Steg</i>, leer = 0,7, 0 = aus) und "
+            "gilt gleich für den STEP-Import, die Kalkulation und diese Prüfung. Der Grenzwert hier ist die "
+            "Hinweisgrenze. Wer alles unter dem Grenzwert wie früher als Warnung will, trägt bei der Maschine 1,0 "
+            "bzw. 1,5 ein. Bleche rechnen ohne Maschinengrenze wie bisher.",
             "<b>Kontur zu nah am Rand</b>: Kontur näher als 1,0 × Wand am Ende des Teils bzw. an der Blechkante. "
-            "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht; Gehrungen rechnen mit dem Ende bei "
-            "x = 0 bzw. x = Länge.",
+            "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
+            "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.709), nicht zur "
+            "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
+            "Schnitt.",
             "<b>Teil zu kurz für die Maschine</b>: kürzer als <i>Kürzestes Teil</i> der Maschine (Vorgabe FEHLER).",
             "<b>Bauteilprüfung</b> (seit 0.9.402, alle Vorgabe WARNUNG): <i>Doppelte Kontur</i> (zwei Konturen "
             "deckungsgleich, würde doppelt geschnitten), <i>Konturen überlappen</i> (zwei Schnittkonturen schneiden "
@@ -16964,6 +17278,35 @@ def kapitel_material(i):
            hoehe=70 * mm, kurz=False)
     i.bild("stamm_materialstamm", "Einstellungen, Materialstamm: Abmessung × Werkstoff mit Materialnummer aus dem ERP",
            hoehe=70 * mm, kurz=False)
+    i.abschnitt("Materialvorbereitung: Auspacken, Schutzfolie abziehen", marke="materialvorbereitung")
+    i.text("Seit 0.9.715 kann die Kalkulation das <b>Auspacken und Bereitstellen des Rohmaterials</b> vor dem Laser "
+           "rechnen, z. B. bei Edelstahl K240 die vorhandene Schutzfolie abziehen (das Programm bringt nie eine Folie "
+           "auf) oder bei Aluminium die Papierverpackung entfernen. Grundlage ist die Spalte <b>Verpackung / Schutz "
+           "(leer = unbekannt)</b> im Materialstamm (Schutzfolie, Papier, Karton, ohne, sonstige). Ist sie leer, "
+           "rechnet nichts: das Programm rät keine Verpackung, alte Angebote bleiben unverändert.")
+    i.liste("<b>Tabelle Materialvorbereitung</b> (Einstellungen, Unterreiter <b>Materialvorbereitung</b>, Knopf "
+             "<b>Materialvorbereitung</b> in der Navigation, erweiterte Ansicht): je Zeile ein <b>Arbeitsschritt</b>, "
+             "für welche <b>Kategorie (leer = alle)</b>, <b>Oberfläche (leer = alle)</b> und <b>Verpackung / "
+             "Schutz</b> er gilt, der <b>Stundensatz</b>, die <b>Personen</b>, die Zeit <b>Je Verpackungseinheit</b> "
+             "[min], <b>Je Stange</b> [s] und <b>Je Meter Stange</b> [s], <b>Schätzwert</b>, <b>Aktiv</b> und "
+             "<b>Bemerkung</b>. Die genaueste passende Regel gilt (gefüllte Kategorie und Oberfläche vor leer).",
+             "<b>Zeit</b> = Je Verpackungseinheit × Anzahl Bunde + Je Stange × Stangen + Je Meter × Stangenlänge. Die "
+             "Verpackungseinheit (Stangen je Bund) kommt aus den Material-Lieferanten (bevorzugter Lieferant zuerst), "
+             "sonst gilt ein Bund je Material. Die Zeit hängt an Stangen und Bunden, <b>nie an der Teilezahl</b>.",
+             "<b>Kosten</b> = Zeit × Personen × Stundensatz, verteilt nach Länge auf die Teile des Materials "
+             "(beigestelltes Material bekommt nichts). Der Schritt steht auf der Seite Zeiten als eigene Zeile "
+             "<i>Materialvorbereitung</i>, läuft parallel zum Laser (Durchlaufzeit) und kostet trotzdem voll.",
+             "<b>Ab Werk</b> stehen zwei Schätzwerte: Edelstahl K240 mit Schutzfolie (5 min je Bund + 3 min je Stange) "
+             "und Aluminium in Papier (3 min je Bund + 1,5 min je Stange). Bitte durch eigene Zeiten ersetzen.",
+             "<b>Angebots-Check</b>: Steht zusätzlich ein Arbeitsschritt <i>Materialbereitstellung</i> im Angebot, "
+             "weist der Check darauf hin, das Auspacken nicht doppelt zu rechnen.",
+             "Auf der Seite Zeiten lassen sich Rüstzeit (je Verpackungseinheit) und Zeit je Stange der Zeile für "
+             "dieses Angebot ändern (gelbe Felder); die Tabelle in den Einstellungen bleibt dabei unverändert.",
+             "Ein Angebot rechnet mit den Regeln aus seiner gespeicherten Zeitbasis; spätere Änderungen an der "
+             "Tabelle wirken erst nach <i>Stundensätze aus Einstellungen</i> (Seite Zeiten). Ältere Angebote ohne "
+             "Regeln in der Zeitbasis rechnen wie bisher.")
+    i.bild("stamm_materialvorbereitung", "Einstellungen, Materialvorbereitung: Auspacken und Schutzfolie abziehen je "
+           "Kategorie, Oberfläche und Verpackung", hoehe=55 * mm, kurz=False)
     i.abschnitt("Materialbilanz je Abmessung", marke="material_bilanz")
     i.text("Im Abmessungs-Fenster (Doppelklick im Fenster <i>Material …</i> des Angebots) steht unter der Meter- und "
            "Gewichtsbilanz der <b>theoretische Verbrauch</b> (Teilelängen × Meterpreis) gegen den <b>Einkauf</b> "
@@ -18018,7 +18361,7 @@ def kapitel_pflege(i):
     i.text("<b>Prüfung beim Start</b> (seit 0.9.280): An Tagen, an denen die Sicherung schon geschrieben ist, prüft "
            "das Programm die Datendatei 30 Sekunden nach dem Start kurz im Hintergrund (bis 300 MB; größere prüft die "
            "tägliche Sicherung). Ist sie beschädigt, erscheint eine rote Meldung: dann nichts mehr ändern und über "
-           "<i>Datei → Sicherung wiederherstellen …</i> die letzte gute Sicherung zurückholen.")
+           "<i>Daten und Sicherung → Sicherung wiederherstellen …</i> die letzte gute Sicherung zurückholen.")
     i.text("<b>Probe-Wiederherstellung</b> (seit 0.9.342): Einmal je Woche holt das Programm nach der täglichen "
            "Sicherung die neue Sicherung im Hintergrund probeweise zurück, auf demselben Weg wie <i>Sicherung "
            "wiederherstellen …</i>, aber in einen Probeordner statt über die Daten: öffnen, Anzahl Angebote und "
@@ -18089,7 +18432,7 @@ def kapitel_pflege(i):
            "Hintergrund), der Platz für die Sicherungen und beim Teilen die Datei im gemeinsamen Ordner. Alte "
            "Angebote lassen sich deshalb ins Archiv verschieben, siehe [[archiv]].")
     i.abschnitt("Alte Angebote archivieren", marke="archiv")
-    i.text("<b>Datei → Alte Angebote archivieren …</b> verschiebt eigene Angebote, deren Angebotsdatum mehr als "
+    i.text("<b>Daten und Sicherung → Alte Angebote archivieren …</b> verschiebt eigene Angebote, deren Angebotsdatum mehr als "
            "<b>2 Jahre</b> zurückliegt (genauer: aus Jahren bis einschließlich heute minus 2; einstellbar unter "
            "Einstellungen → Ablage → <i>Archiv</i>), in eine Archivdatei je Jahr (Datenordner, Ordner <i>Archiv</i>, "
            "z. B. <i>Rohrlaser_Archiv_2023.db</i>). Die Datendatei wird kleiner, Start, Sicherung und Abgleich "
@@ -18102,7 +18445,7 @@ def kapitel_pflege(i):
             "und Angebote der Kollegen (die archiviert jeder selbst).",
             "Archivierte Angebote stehen nicht mehr in der Angebotsliste, in den Wiederholteilen, in der "
             "Nachkalkulation und in den Auswertungen. Beim Teilen sehen auch die Kollegen sie nicht mehr.",
-            "<b>Datei → Archiv durchsuchen …</b> sucht in allen Archivdateien nach Nummer, Kunde, Kundennummer, "
+            "<b>Daten und Sicherung → Archiv durchsuchen …</b> sucht in allen Archivdateien nach Nummer, Kunde, Kundennummer, "
             "Bemerkung, Artikelnummer oder Bezeichnung. <b>Zurückholen</b> (oder Doppelklick) legt das Angebot "
             "wieder in die Angebotsliste, mit gleicher Nummer, und öffnet es.",
             "Die Archivdateien werden nach jedem Archivieren und Zurückholen nach <i>Sicherung/Archiv</i> und in "
@@ -18479,7 +18822,7 @@ def kapitel_admin_datenbank(i):
             "Jede Anmeldung und Abmeldung steht im Server-Protokoll <i>Daten\\pg_server.log</i> (Benutzer, "
             "Datenbank, Programm, Dauer).",
             "PCs mit älterem Datenordner stellen beim ersten Start einmal um: neues Programmkonto, alle Tabellen "
-            "wechseln den Eigentümer, die Daten bleiben unverändert. <i>Datei → Datenbank (PostgreSQL) …</i> zeigt "
+            "wechseln den Eigentümer, die Daten bleiben unverändert. <i>Daten und Sicherung → Datenbank (PostgreSQL) …</i> zeigt "
             "das Konto; steht dort „mit Superuser-Rechten“, hat die Umstellung nicht geklappt (Protokoll an den "
             "Support).")
     i.abschnitt("Nichts still überschreiben", marke="admin_db_versionen")
@@ -18494,7 +18837,7 @@ def kapitel_admin_datenbank(i):
             "speichern</i> überschreibt bewusst.",
             "Zeile inzwischen gelöscht: Hinweis, die Eingabe wird nicht gespeichert.")
     i.abschnitt("Verbindung und Statusanzeige", marke="admin_db_status")
-    i.liste("<i>Datei → Datenbank (PostgreSQL) …</i> zeigt den Zustand: Verbindung (seit wann, Abbrüche, neu "
+    i.liste("<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i> zeigt den Zustand: Verbindung (seit wann, Abbrüche, neu "
             "verbunden), PostgreSQL-Version, Größe der Datenbank, Anzahl Verbindungen, wartende Sperren, laufende "
             "Abfragen über 5 Sekunden, die letzten langsamen Abfragen (ab 1 Sekunde), die letzte Sicherung mit "
             "Abbild und Angebotsdokumenten und die letzte Probe-Wiederherstellung.",
@@ -18545,7 +18888,7 @@ def kapitel_admin_datenbank(i):
             "bearbeiten --name \"Anna Becker\"</i> (Recht <i>bearbeiten</i>, <i>lesen</i> für die Werkstatt oder "
             "<i>verwalter</i>). <i>--sperren</i> sperrt einen Zugang, <i>status</i> zeigt Version, Verbindungen und "
             "Benutzer. Firewall: Port 5432 im Firmennetz freigeben.",
-            "<b>Arbeitsplatz verbinden</b>: <i>Datei → Datenbank … → Mit dem Server verbinden …</i>. Seit 0.9.567 "
+            "<b>Arbeitsplatz verbinden</b>: <i>Daten und Sicherung → Datenbank … → Mit dem Server verbinden …</i>. Seit 0.9.567 "
             "<i>Im Netz suchen</i> (findet den Server, wenn dort der Rechner-Dienst läuft) oder Adresse eingeben und "
             "<i>Prüfen</i>; sonst die Zugangsdatei wählen. Den <b>Server-Code</b> vom Administrator eingeben (steht "
             "am Server, im Einrichtungsprotokoll und in der Serververwaltung unter <i>Status</i>): ohne passenden Code "
@@ -18568,7 +18911,7 @@ def kapitel_admin_datenbank(i):
             "um, wenn vorher eine gute Sicherung gemacht wurde (höchstens 15 Minuten alt, sonst macht der Server-Dienst "
             "sie gleich); jedes Update steht im Serverprotokoll. Zurück auf den Stand vor dem Update geht es am "
             "Server mit <i>rollback</i> (IT-Handbuch). Seit 0.9.576 aktualisiert ein Verwalter den Server vom Arbeitsplatz "
-            "aus: <i>Datei → Serververwaltung … → Status → Server aktualisieren …</i>: Update-Datei (.rlupdate) wählen; "
+            "aus: <i>Zusammenarbeit → Serververwaltung … → Status → Server aktualisieren …</i>: Update-Datei (.rlupdate) wählen; "
             "der Server prüft sie selbst noch einmal (Signatur, Komponente, Prüfsumme), sichert vorher, tauscht die "
             "Programmdateien unter einer Sperre (nie zwei Updates gleichzeitig), stellt bei einem Fehler alles "
             "zurück und startet seinen Dienst neu; der Arbeitsplatz wartet auf die neue Version. Der Server lädt "
@@ -18591,7 +18934,7 @@ def kapitel_admin_datenbank(i):
             "live, endgültige Nummern, Benutzer und Rechte, Übergaben und Notizen. Ein Notbetrieb gehört einem "
             "Kürzel; er wird beim nächsten Start wieder geöffnet, nie durch einen neueren Spiegel ersetzt. "
             "Ist der Server wieder da, fragt das Programm nach der Anmeldung <i>Änderungen übertragen?</i> (auch "
-            "über die Statusanzeige unten rechts oder <i>Datei → Datenbank … → Server, Netz und Notbetrieb …</i>). "
+            "über die Statusanzeige unten rechts oder <i>Daten und Sicherung → Datenbank … → Server, Netz und Notbetrieb …</i>). "
             "Übertragen wird je Angebot: neue bekommen die endgültige Nummer vom Server, geänderte ersetzen das "
             "Angebot am Server nur, wenn es dort seit dem Spiegel unverändert ist. Wurde es auch am Server geändert "
             "oder ist es dort gerade geöffnet, entsteht ein <b>Konflikt</b>: nichts wird überschrieben, beide "
@@ -18604,13 +18947,13 @@ def kapitel_admin_datenbank(i):
             "(nichts gelöscht). Dateien (PDF, Akte), die im Notbetrieb entstehen, liegen auf diesem PC und kommen "
             "nicht von selbst in die Ablage am Server. Der frühere Knopf <i>Lokal arbeiten</i> beim Start entfällt: "
             "er öffnete die alten Daten von vor dem Umstellen, und was dort entstand, kam nie zum Server. Bewusst "
-            "zurück zur lokalen Datenbank geht es weiter unter <i>Datei → Datenbank …</i>. Außerdem warnt das "
+            "zurück zur lokalen Datenbank geht es weiter unter <i>Daten und Sicherung → Datenbank …</i>. Außerdem warnt das "
             "Programm, bevor das Laufwerk der Daten voll ist (unter 2 GB Hinweis, unter 1 GB Warnung), und wartet "
             "bei einem Netzriss höchstens rund 30 Sekunden statt Minuten.",
             "<b>Ablage am Server</b> (gemeinsame Dateien): Beim Einrichten entsteht im Server-Ordner der Ordner "
             "<i>Ablage</i>. Ihn im Netz freigeben (Lesen und Schreiben für alle Mitarbeiter) und den Pfad der "
             "Freigabe eintragen: am Server <i>… --server ablage --ordner D:\\RohrlaserServer --pfad "
-            "\\\\SERVERNAME\\Rohrlaser-Ablage</i> oder im Programm als Verwalter unter <i>Datei → Datenbank … → "
+            "\\\\SERVERNAME\\Rohrlaser-Ablage</i> oder im Programm als Verwalter unter <i>Daten und Sicherung → Datenbank … → "
             "Ablage am Server …</i>. Ein Arbeitsplatz, der die Freigabe unter einem anderen Pfad erreicht "
             "(Laufwerksbuchstabe), trägt ihn unter <i>Einstellungen → Mein Arbeitsplatz am Server → Serverbetrieb: Ablage am Server von "
             "diesem Arbeitsplatz aus</i> ein.",
@@ -18645,8 +18988,8 @@ def kapitel_admin_datenbank(i):
             "<i>… --server status</i> zeigt zusätzlich CPU, Arbeitsspeicher, freien Plattenplatz und Laufzeit des "
             "Server-Rechners. Mit <i>… --server dienst</i> läuft die Datenbank als Windows-Dienst, der nach einem "
             "Absturz von selbst neu startet (macht der Einrichtungs-Assistent mit).",
-            "<b>Serververwaltung</b> (seit 0.9.566, nur Verwalter): <i>Datei → Serververwaltung …</i> (oder unter "
-            "<i>Datei → Datenbank (PostgreSQL) …</i>) zeigt alles in einem Fenster, ohne an den Server-Rechner zu "
+            "<b>Serververwaltung</b> (seit 0.9.566, nur Verwalter): <i>Zusammenarbeit → Serververwaltung …</i> (oder unter "
+            "<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i>) zeigt alles in einem Fenster, ohne an den Server-Rechner zu "
             "gehen. <b>Status</b>: CPU, Arbeitsspeicher, Plattenplatz und Laufzeit des Servers, Größe der Datenbank, "
             "wer online ist, letzte Sicherung, Server-Dienst, Ablage und Netz; Warnungen stehen rot oben. "
             "<b>Benutzer</b>: Recht, an welchem Platz online, letzte Anmeldung, Sperre nach Fehlversuchen "
@@ -18667,7 +19010,7 @@ def kapitel_admin_datenbank(i):
             "mit <i>--ersetzen</i>; vorher sichert der Server seinen Stand in <i>D:\\RohrlaserServer\\Sicherung</i>. "
             "Die Datei muss von derselben Programmversion sein wie der Server.",
             "<b>Lokale Daten per Knopf auf den Server</b> (ab 0.9.575, empfohlen): nach dem Verbinden als Verwalter "
-            "<i>Datei → Datenbank … → Lokale Daten auf den Server übertragen …</i>. Alle Angebote dieses PCs (auch "
+            "<i>Daten und Sicherung → Datenbank … → Lokale Daten auf den Server übertragen …</i>. Alle Angebote dieses PCs (auch "
             "200 und mehr) kommen ohne Export und ohne Befehl auf den Server: ist er leer, alles samt Kunden und "
             "Stammdaten, sonst die eigenen Angebote dazu. Der Server sichert vorher seinen Stand, zeigt den "
             "Fortschritt je Angebot und vergleicht danach; eine schon vergebene Nummer wird nie überschrieben, "
@@ -18749,7 +19092,7 @@ def kapitel_admin_datenbank(i):
         ["Dateien", "Angebotsordner (PDF, CSV, STEP), Anfragen und Anfrage-Akten, die Seite <i>Austausch</i> "
          "(Dateien, persönliche Ordner, Versionen, Papierkorb), Updates, Admin- und Oberflächen-Vorgaben sowie "
          "fertige Rechenergebnisse liegen in der Ablage am Server: Was ein Kollege ablegt, ist sofort bei allen da. "
-         "Ohne eingetragene Ablage bleiben die Dateien auf dem jeweiligen Arbeitsplatz. <i>Datei → Datenbank …</i> "
+         "Ohne eingetragene Ablage bleiben die Dateien auf dem jeweiligen Arbeitsplatz. <i>Daten und Sicherung → Datenbank …</i> "
          "zeigt, ob die Ablage erreichbar ist; ist sie es nicht, meldet das Programm das beim Speichern, statt "
          "Dateien woanders abzulegen. Rechte: wer am Server nur <i>lesen</i> darf, sieht die Dateien auf der Seite "
          "<i>Austausch</i> nur an."],
@@ -18775,7 +19118,7 @@ def kapitel_admin_datenbank(i):
         ["Live", "Ändert ein Kollege ein Angebot, aktualisieren sich die Angebotsliste und ein hier nur angesehenes "
          "Angebot innerhalb von Sekunden. In der Liste steht beim Bearbeiter <i>● geöffnet</i> bzw. "
          "<i>● XY bearbeitet</i>."],
-        ["Kollegen", "<i>Datei → Kollegen im gemeinsamen Ordner …</i> öffnet im Serverbetrieb das Fenster <i>Kollegen am "
+        ["Kollegen", "<i>Zusammenarbeit → Kollegen im gemeinsamen Ordner …</i> öffnet im Serverbetrieb das Fenster <i>Kollegen am "
          "Server</i> mit allen Mitarbeitern: wer gerade da ist, an welchem Arbeitsplatz, mit welcher Version und welche Angebote er bearbeitet."],
         ["Benutzer", "Die Benutzer unter <i>Einstellungen → Benutzer und Rollen</i> sind zugleich die Zugänge am "
          "Server (nur ein Administrator ändert sie): Ein neuer Benutzer braucht gleich ein Passwort (mindestens 8 "
@@ -18802,28 +19145,28 @@ def kapitel_admin_datenbank(i):
     i.hinweis("Ausbaustand: Datenbank, Anmeldung, Rechte, Nummern, Einstellungen, die Zusammenarbeit "
               "(Reservierung, Live, Benutzer, Übergaben, Notizen, Zuweisen), und die Dateiablage arbeiten "
               "zentral (gerechnet wird nur am Arbeitsplatz); die bisherigen Daten lassen sich verlustfrei übernehmen, der Server mit 25 Plätzen "
-              "prüfen und täglich mit Rücksicherungsprobe sichern. Datei → Datenbank … zeigt an jedem Arbeitsplatz "
+              "prüfen und täglich mit Rücksicherungsprobe sichern. Daten und Sicherung → Datenbank … zeigt an jedem Arbeitsplatz "
               "die letzte Serversicherung; Verwalter werden gewarnt, wenn sie älter als 36 Stunden ist.")
     i.abschnitt("Mehrere PCs: Abgleich")
     i.liste("Jeder PC speichert immer zuerst bei sich, auch ohne Netz. Abgeglichen wird über den gemeinsamen Ordner "
             "([[mehrere_arbeitsplaetze]]), automatisch alle paar Minuten.",
             "Stammdaten werden <b>feldweise</b> zusammengeführt: verschiedene Felder derselben Zeile kommen beide an. "
             "Nur wenn zwei dasselbe Feld verschieden geändert haben, gilt die jüngere Änderung und es gibt einen "
-            "Eintrag unter <i>Datei → Abgleich-Konflikte …</i> ([[abgleich_konflikte]]).",
+            "Eintrag unter <i>Zusammenarbeit → Abgleich-Konflikte …</i> ([[abgleich_konflikte]]).",
             "Angebote gehören ihrem Bearbeiter; die anderen sehen sie nur und können sie kopieren oder übernehmen.",
             "Angebotsnummern kommen aus einem gemeinsamen Nummernkreis. Für Laptops, die oft ohne Netz arbeiten, die "
             "Einstellung <i>Angebotsnummern im Vorrat</i> setzen (z. B. 3).")
     i.abschnitt("Sicherung und Probe-Wiederherstellung")
     i.liste("Das Programm sichert täglich beim Start und hält mehrere Stände ([[datensicherung]]).",
             "Einmal je Woche liest es die neueste Sicherung probeweise ein und vergleicht die Anzahlen; mit "
-            "PostgreSQL zusätzlich in eine Probe-Datenbank. Das Ergebnis steht in <i>Datei → Sicherung "
+            "PostgreSQL zusätzlich in eine Probe-Datenbank. Das Ergebnis steht in <i>Daten und Sicherung → Sicherung "
             "wiederherstellen …</i>; misslingt die Probe, kommt eine rote Meldung.",
             "Empfehlung: den zweiten Sicherungsordner auf ein anderes Laufwerk oder ein NAS legen.")
     i.abschnitt("Was eine Sicherung enthält", marke="admin_sicherung_inhalt")
     i.liste("<b>Datendatei</b> <i>rohrlaser_&lt;Datum&gt;.db</i>: alle Daten als Datei, auf jedem PC lesbar und "
             "geprüft (Anzahlen, Prüfsumme in der <i>.json</i> daneben).",
             "<b>PostgreSQL-Abbild</b> <i>.pgdump</i> daneben: dieselben Daten im eigenen Format von PostgreSQL, "
-            "gleich nach dem Schreiben geprüft. Ist die Datendatei beschädigt, lässt sich über <i>Datei → Sicherung "
+            "gleich nach dem Schreiben geprüft. Ist die Datendatei beschädigt, lässt sich über <i>Daten und Sicherung → Sicherung "
             "wiederherstellen … → Andere Datei …</i> auch das Abbild wählen.",
             "<b>Angebotsdokumente</b>: Die Ablage (PDFs, Angebotsakte, STEP-Kopien) wird nach "
             "<i>Sicherung\\Dokumente</i> gespiegelt, nur geänderte Dateien werden kopiert. Ältere Stände geänderter "
@@ -18867,8 +19210,8 @@ def kapitel_admin_datenbank(i):
         ["Im PostgreSQL-Ordner liegen schon Daten", "Kommt beim Umstellen, wenn eine alte Datendatei zurückkopiert "
          "wurde. Den Ordner <i>Daten\\pg</i> umbenennen (z. B. pg_alt), dann neu starten."],
         ["Probe-Wiederherstellung misslungen", "Sicherungsordner prüfen (voll, nicht erreichbar?), von Hand "
-         "<i>Datei → Sicherung jetzt</i> und die Probe im Dialog ansehen."],
-        ["Konflikte nach dem Abgleich", "<i>Datei → Abgleich-Konflikte …</i>: je Feld die verlorene Fassung "
+         "<i>Daten und Sicherung → Sicherung jetzt</i> und die Probe im Dialog ansehen."],
+        ["Konflikte nach dem Abgleich", "<i>Zusammenarbeit → Abgleich-Konflikte …</i>: je Feld die verlorene Fassung "
          "wiederherstellen oder so lassen."],
         ["Vorläufige Nummer (V-PB-1)", "Gemeinsamer Ordner war nicht erreichbar; die endgültige Nummer kommt beim "
          "nächsten Abgleich von selbst."],
@@ -19130,7 +19473,9 @@ def kapitel_fragen(i):
          "Zugangsschlüssel werden vor dem Schreiben durch *** ersetzt."],
         ["Das Programm <b>schließt sich ohne Meldung</b>", "Ein harter Absturz (z. B. in Qt oder im Grafiktreiber). "
          "Seit 0.9.349 steht dann in <i>Daten/Protokoll/absturz.log</i>, welche Programmstelle zuletzt lief; die Datei "
-         "kommt mit ins <b>Support-Paket …</b> ([[support_paket]]). So schloss sich bis 0.9.348 das Programm beim "
+         "kommt mit ins <b>Support-Paket …</b> ([[support_paket]]). Seit 0.9.692 beginnt jeder Programmlauf dort mit "
+         "einer Zeile <i>--- Lauf ab Datum Uhrzeit, Prozess, Version ---</i>, so lässt sich ein Absturz dem Tag "
+         "zuordnen. So schloss sich bis 0.9.348 das Programm beim "
          "Öffnen einer Schweißbaugruppe (behoben in 0.9.349)."],
         ["<b>Unerwarteter Fehler</b> mit <i>No module named …</i>", "Dem Programmpaket fehlt ein Baustein (so in "
          "0.9.231 beim Etiketten-PDF und beim STEP-Import mit Stutzen-Durchbruch, behoben in 0.9.232). Nach "
@@ -19501,7 +19846,7 @@ STECKBRIEFE = {
                         "Im Angebot Reiter <i>Nachkalkulation</i>"),
     "automatik": ("Was das Programm von selbst erledigt: Anfragen vorbereiten, Nachträge und Bestellungen zuordnen, "
                   "Auftrag starten, Angebote fertigstellen – sichtbar und zurücknehmbar.",
-                  "Startseite, <i>Datei → Automatik-Protokoll …</i>, Einstellungen → <i>Automationen</i>"),
+                  "Startseite, <i>Analyse → Automatik-Protokoll …</i>, Einstellungen → <i>Automationen</i>"),
     "einstellungen": ("Funktionen ein/aus, Zuschläge, Briefkopf, Ablage, Vorgaben für neue Angebote, Stundensätze.",
                       "Reiter <i>Einstellungen</i> (Passwort) → Seite nach Thema"),
     "stammdaten": ("Kunden (auch per CSV), Profile, Werkstoffe, Preise, Maschinen, Schneiddaten und weitere Tabellen "
@@ -19518,12 +19863,12 @@ STECKBRIEFE = {
     "mehrere_arbeitsplaetze": ("Kürzel als Bearbeiter, gemeinsamer Nummernkreis 2026-00001; Angebote und Stammdaten "
                                "mit den Kollegen über einen gemeinsamen Ordner teilen, Angebote übergeben, sehen wer "
                                "woran arbeitet.",
-                               "<i>Datei → Benutzer und gemeinsamer Ordner …</i>; Knopf <i>Abgleichen</i> im Reiter "
+                               "<i>Zusammenarbeit → Benutzer und gemeinsamer Ordner …</i>; Knopf <i>Abgleichen</i> im Reiter "
                                "Angebote"),
     "pflege": ("Updates einspielen, Daten sichern, wiederherstellen und umziehen.",
                "<i>Hilfe → Update aus .rlupdate installieren …</i>, <i>Hilfe → Update-Center …</i>"),
     "admin_datenbank": ("Handbuch für den Hauptadmin: Datenspeicher, Abgleich mehrerer PCs, Sicherung, Störungen.",
-                        "<i>Datei → Datenbank (PostgreSQL) …</i>"),
+                        "<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i>"),
     "lizenz": ("Lizenz bekommen und laden, Ablauf, Lesemodus.",
                "<i>Hilfe → Lizenz …</i>; Hinweis unten rechts in der Statusleiste"),
     "step_messung": ("Für Fachleute: wie die STEP-Messung Rohr, Schnitte und Konturen erkennt.",

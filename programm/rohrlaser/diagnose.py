@@ -20,10 +20,17 @@ Erweitert 21.11.2026 (Master-Prompt Rechenkerne und Systemstabilität, Punkte 7 
 - befunde(): selbständige Erkennung ungewöhnlicher Zustände (lange Rechenzeiten, viele Doppelrechnungen, hoher
   Speicher, langsame Datenbank, Fehler, ausgeschalteter Cache, lange laufende Hintergrundaufgaben, Hänger der
   Oberfläche) mit Stufe, technischer Angabe und konkreter Handlungsempfehlung; stehen oben im Bericht.
+
+Erweitert 11.12.2026 (C-2026-009 Phase 7, intelligente Berechnungssteuerung):
+- Rechnungen je Bedienschritt (bedienschritt): welche Rechnungen ein Bedienschritt (Angebot neu laden, Optimieren,
+  Angebots-, Werkstatt- und Kalkulations-PDF, STEP-Import) und die Hintergrundläufe danach ausgelöst haben – Anzahl,
+  Zeit und „doppelt“ je Schritt, die letzten SCHRITTE Schritte.
 """
 import collections
 import contextlib
+import functools
 import hashlib
+import itertools
 import threading
 import time
 
@@ -40,6 +47,49 @@ _db_stufen = [0] * (len(DB_STUFEN) + 1)
 _db_max = [0.0]
 _fehlgeschlagen = {}        # Name -> [Anzahl, letzte Texte]
 _merker_intern = collections.Counter()      # rechnen.merker: (Art, "treffer"|"neu") -> Anzahl
+SCHRITTE = 20               # so viele Bedienschritte zeigt der Bericht (die neuesten)
+_schritte = collections.deque(maxlen=SCHRITTE)  # dict(nr, name, beginn, dauer_s, rechnungen={Name: [Anzahl, s, doppelt]})
+_schritt_nr = itertools.count(1)
+_schritt_jetzt = [None]     # zuletzt begonnener Bedienschritt: ihm zählen auch die Hintergrundläufe danach
+_schritt_faden = threading.local()
+
+
+def bedienschritt(name):
+    """Dekorator für eine Bedienhandlung: alle Rechnungen bis zum nächsten Bedienschritt zählen für sie (auch im
+    Hintergrund). Verschachtelt (das PDF lädt das Angebot neu) gilt der äußere Schritt."""
+    def deko(f):
+        @functools.wraps(f)
+        def innen(*a, **kw):
+            if getattr(_schritt_faden, "aktiv", False):
+                return f(*a, **kw)
+            e = dict(nr=next(_schritt_nr), name=name, beginn=time.time(), dauer_s=None, rechnungen={})
+            with _sperre:
+                _schritte.append(e)
+                _schritt_jetzt[0] = e
+            _schritt_faden.aktiv = True
+            t = time.perf_counter()
+            try:
+                return f(*a, **kw)
+            finally:
+                _schritt_faden.aktiv = False
+                e["dauer_s"] = time.perf_counter() - t
+        return innen
+    return deko
+
+
+def _schritt_zaehlen(name, dauer=None, doppelt=False):
+    """Unter _sperre aufrufen."""
+    e = _schritt_jetzt[0]
+    if e is None:
+        return
+    z = e["rechnungen"].get(name)
+    if z is None:
+        z = e["rechnungen"][name] = [0, 0.0, 0]
+    if doppelt:
+        z[2] += 1
+    else:
+        z[0] += 1
+        z[1] += dauer or 0.0
 
 
 def _eintrag(name):
@@ -57,6 +107,7 @@ def zaehlen(name, dauer):
         e[2] = max(e[2], dauer)
         if dauer > LANGSAM_S:
             e[3] += 1
+        _schritt_zaehlen(name, dauer)
 
 
 @contextlib.contextmanager
@@ -89,6 +140,7 @@ def doppelt_pruefen(name, eingaben):
             reihe = _letzte[name] = collections.deque(maxlen=LETZTE)
         if summe in reihe:
             _eintrag(name)[4] += 1
+            _schritt_zaehlen(name, doppelt=True)
             return True
         reihe.append(summe)
     return False
@@ -129,6 +181,9 @@ def stand():
         db = dict(anweisungen=_db[0], summe_s=_db[1], stufen=list(_db_stufen), max_s=_db_max[0])
         intern = dict(_merker_intern)
         fehl = {n: dict(anzahl=e[0], letzte=list(e[1])) for n, e in _fehlgeschlagen.items()}
+        schritte = [dict(nr=e["nr"], name=e["name"], beginn=e["beginn"], dauer_s=e["dauer_s"],
+                         rechnungen={n: dict(anzahl=z[0], summe_s=z[1], doppelt=z[2]) for n, z in e["rechnungen"].items()})
+                    for e in _schritte]
     arten = sorted({a for a, _ in intern})
     merker = rechenmerker.stand() + [dict(name=f"Rechenlauf: {a}", eintraege=None, groesse=None,
                                           treffer=intern.get((a, "treffer"), 0), neu=intern.get((a, "neu"), 0),
@@ -159,7 +214,7 @@ def stand():
                 warnungen=warnungen, speicher_mb=speicher, cache=cache, fehlgeschlagen=fehl,
                 hintergrund=hintergrund.laufend(), hintergrund_fertig=hintergrund.beendet(),
                 hintergrund_lang=hintergrund.befunde(), cache_aus=dauermerker.gestoert(),
-                datentraeger_voll=dauermerker.voll(), haenger=haenger)
+                datentraeger_voll=dauermerker.voll(), haenger=haenger, schritte=schritte)
 
 
 def zuruecksetzen():
@@ -174,9 +229,11 @@ def zuruecksetzen():
         _db_max[0] = 0.0
         _fehlgeschlagen.clear()
         _merker_intern.clear()
+        _schritte.clear()
+        _schritt_jetzt[0] = None
         _start = time.time()
     for m in rechenmerker.alle().values():
-        m.treffer = m.neu = 0
+        m.treffer = m.neu = m.gewartet = 0
         m.dauer_s = 0.0
     from . import dauermerker, hintergrund, leistung
     dauermerker.zaehler_zuruecksetzen()
@@ -270,6 +327,23 @@ def befunde(s=None):
     return out
 
 
+def schritte_zeilen(schritte):
+    """Abschnitt „Rechnungen je Bedienschritt“ des Berichts (neueste zuerst)."""
+    zeilen = ["Rechnungen je Bedienschritt (neueste zuerst; mit den Hintergrundläufen bis zum nächsten Schritt)"]
+    if not schritte:
+        return zeilen + ["  (noch kein Bedienschritt)", ""]
+    for e in reversed(schritte):
+        uhr = time.strftime("%H:%M:%S", time.localtime(e["beginn"]))
+        dauer = f"{_z(e['dauer_s'], 2)} s" if e["dauer_s"] is not None else "läuft"
+        zeilen.append(f"  {uhr} {e['name']} ({dauer})")
+        for n, z in sorted(e["rechnungen"].items(), key=lambda x: -x[1]["summe_s"]):
+            d = f", {_z(z['doppelt'])} doppelt" if z["doppelt"] else ""
+            zeilen.append(f"      {n[:40]:40} {_z(z['anzahl']):>5} × {_z(z['summe_s'], 2):>8} s{d}")
+        if not e["rechnungen"]:
+            zeilen.append("      keine Rechnung")
+    return zeilen + [""]
+
+
 def bericht(s=None):
     """Lesbarer Bericht (Text, feste Spaltenbreite)."""
     s = s or stand()
@@ -292,14 +366,16 @@ def bericht(s=None):
         zeilen.append("(noch nichts gerechnet)")
     zeilen += ["", "„doppelt“ = gleiche Rechnung mit genau denselben Eingaben noch einmal (unnötig);",
                f"„langsam“ = länger als {_z(LANGSAM_S, 1)} s.", ""]
+    zeilen += schritte_zeilen(s.get("schritte"))
     from . import leistung      # Entwickleransicht (Master-Auftrag 24.11.2026, Punkt 12)
     zeilen += leistung.bericht_zeilen(s.get("leistung")) + [""]
     zeilen.append("Merker (vermiedene Doppelrechnungen)            Treffer      neu   Quote  Einträge")
     for m in s["merker"]:
-        alle = (m["treffer"] or 0) + (m["neu"] or 0)
-        quote = f"{100 * m['treffer'] / alle:.0f} %" if alle else "–"
+        treffer = (m["treffer"] or 0) + (m.get("gewartet") or 0)   # gewartet = dieselbe laufende Rechnung übernommen
+        alle = treffer + (m["neu"] or 0)
+        quote = f"{100 * treffer / alle:.0f} %" if alle else "–"
         eintr = f"{_z(m['eintraege'])}/{_z(m['groesse'])}" if m["eintraege"] is not None else "–"
-        zeilen.append(f"{m['name'][:46]:46} {_z(m['treffer']):>8} {_z(m['neu']):>8} {quote:>7} {eintr:>9}")
+        zeilen.append(f"{m['name'][:46]:46} {_z(treffer):>8} {_z(m['neu']):>8} {quote:>7} {eintr:>9}")
     zeilen += ["", "Angebots-Cache (über Neustart)          gesamt  aus Cache      neu   Quote  gespart s  Laden s"]
     for b, z in sorted((s.get("cache") or {}).items()):
         alle = z["treffer"] + z["neu"]

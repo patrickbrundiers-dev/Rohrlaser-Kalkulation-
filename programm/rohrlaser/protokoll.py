@@ -15,6 +15,7 @@ höchstens WARNUNG_JE_STELLE-mal je Programmstelle und Programmlauf.
 import faulthandler
 import logging
 import logging.handlers
+import os
 import re
 import sys
 import threading
@@ -73,6 +74,22 @@ def einrichten(ordner, zeigen=None):
     return pfad
 
 
+def _lauf_kopf(datei):
+    """Eine Zeile je Programmlauf vor die Absturzdaten: Startzeit, Prozess und Version. faulthandler selbst schreibt
+    keine Zeit; ohne die Zeile ließ sich ein Absturz keinem Lauf zuordnen (Supportpaket 11.12.2026: 26 Einträge
+    ohne Datum, Absturz zwischen 13:10 und 13:11 nur über tempo.log zu finden)."""
+    try:
+        from rohrlaser import VERSION
+    except ImportError:
+        VERSION = "?"
+    try:
+        datei.write(f"--- Lauf ab {time.strftime('%Y-%m-%d %H:%M:%S')}, Prozess {os.getpid()}, "
+                    f"Version {VERSION} ---\n")
+        datei.flush()
+    except (OSError, ValueError):
+        pass
+
+
 def absturz_einrichten(ordner):
     """Harte Abstürze nach ordner/absturz.log (angehängt, höchstens 1 MB, dann neu). Ergebnis: Pfad oder None."""
     global _absturz_datei
@@ -80,6 +97,7 @@ def absturz_einrichten(ordner):
         pfad = Path(ordner) / ABSTURZ
         modus = "w" if pfad.exists() and pfad.stat().st_size > 1_000_000 else "a"
         datei = open(pfad, modus, encoding="utf-8")      # noqa: SIM115 – bleibt bis zum Programmende offen
+        _lauf_kopf(datei)
         faulthandler.enable(datei, all_threads=True)
     except (OSError, ValueError, RuntimeError):
         return None

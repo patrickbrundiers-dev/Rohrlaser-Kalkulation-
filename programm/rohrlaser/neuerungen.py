@@ -21,6 +21,225 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.719", "<b>Nachkalkulation: Soll/Ist klarer</b> (UI 2.0, Phasen C und D): Der Vergleich zeigt bei jeder "
+                "Kostenart, woher das Ist kommt (Rückmeldung, von Hand oder wie kalkuliert). Nicht erfasste Werte "
+                "stehen grau und kursiv, Summenzeilen fett. Abweichungen haben ▲/▼ und sind grün oder rot. Ein "
+                "Doppelklick öffnet den passenden Unterreiter, und darüber stehen die größten Abweichungen. Eingaben "
+                "sind in Karten gruppiert, eine ungültige Eingabe wird rot am Feld markiert, und die Teile-Tabelle "
+                "zeigt Soll vor Ist. Bei Schweißbaugruppen erscheinen die Details erst mit dem Haken. Die Zahlen "
+                "bleiben unverändert",
+     "Nachkalkulation: Quelle, Richtung und Farbe im Vergleich, Karten, Fehler am Feld"],
+    ["0.9.718", "<b>Kalkulations-PDF kürzer bei vielen Positionen</b>: die <i>Bearbeitungen je Teil</i> stehen bei "
+                "langen Listen auf Seiten mit zwei Spalten, das Stangenbild ab seiner zweiten Seite mit zwei Stangen "
+                "nebeneinander (kleinere Beschriftung, Position und Länge bleiben lesbar). 200 Positionen: 83 statt "
+                "121 Seiten, 50 Positionen: 27 statt 35; Inhalt und Rechnung unverändert, keine zusätzliche "
+                "Berechnung [[ausgabe]].",
+     "Kalkulations-PDF: lange Listen zweispaltig, ein Drittel weniger Seiten"],
+    ["0.9.717", "<b>Menü nach Aufgaben und ruhigere Startseite</b> (UI-Masterplan, Paket P3): Im Knopf <i>☰ Menü</i> ist "
+                "das lange Menü Datei jetzt nach Aufgaben geteilt: <i>Datei</i> (neues Angebot, STEP-Viewer, neue "
+                "Fassung, Export/Import, Ordner, Beenden), <i>Zusammenarbeit</i> (Benutzer, Abgleich, gemeinsamer "
+                "Ordner, Server), <i>Daten und Sicherung</i> (Sicherung, Datenbank, Archiv), <i>Analyse</i> "
+                "(Schnellpreis, Auswertungen, Prüfungen, Berichte) und <i>KI</i>. Tastenkürzel und die Suche (Strg+K) "
+                "bleiben gleich; Hinweise im Programm nennen den neuen Ort. Startseite: Karte <i>Heute zu tun</i> mit "
+                "den Vorgängen als Knöpfe mit Zahl (Klick zeigt die Angebotsliste mit Filter), die Liste der zuletzt "
+                "bearbeiteten Angebote ohne Zeilennummern und Gitter, die Datensicherung als kurze Statuszeile (Pfad "
+                "im Tooltip). Angebotsliste: die häufigen Vorgänge als Knöpfe mit Zahl über der Liste, ab 1.500 px rechts "
+                "ein Detailbereich mit Vorgang, Preis, Terminen und Öffnen (Paket P5). Aufträge, Produktion und Versand "
+                "filtern mit Statusknöpfen mit Anzahl statt Reiterzeile bzw. Auswahlliste; Rahmenaufträge mit den "
+                "Knöpfen über der Liste. Der Text von Meldungen lässt sich mit der Maus markieren und kopieren. Im Angebot sind die rund 40 Einträge unter "
+                "<i>Ausgaben</i> in fünf Gruppen geordnet (Versenden und Abschluss, Dokumente und Export, Material und Einkauf, "
+                "Prüfen und Vergleichen, Positionen und Fertigung). Über der Positionsliste ist eine Leiste weniger: die "
+                "Schnellzeile steht neben den Spalten-Ansichten, die offenen Punkte in der Knopfleiste. Auf breiten Bildschirmen steht der Detailbereich der Position als "
+                "Spalte rechts neben der Liste. Die Unterreiter von Kalkulation und Schnittplan sind Knopfgruppen, die "
+                "Spaltenköpfe im Schnittplan stehen ganz da.",
+     "Menü nach Aufgaben geteilt, Startseite „Heute zu tun“, Angebotsliste mit Statusknöpfen und Detailbereich"],
+    ["0.9.716", "<b>Weniger unnötige Berechnungen</b>: Das Programm rechnet nichts mehr neu, was es mit denselben "
+                "Eingaben schon gerechnet hat. Schnittzeiten, Maschinenvergleich und Kalkulation hängen nur noch an "
+                "den Feldern, die sie wirklich lesen (Staffelpreise, Versand, PDF-Stand oder Aufschlag lösen keine "
+                "neue Schnittzeit aus), dieselbe Rechnung läuft nie zweimal gleichzeitig (Hintergrund und PDF), das "
+                "Kalkulations-PDF nimmt die schon gerechneten Schnittzeiten, und Positionswerte werden über die "
+                "Staffelstufen wiederverwendet. Beispiel 200 Positionen: Zelle ändern 10,0 s → 3,8 s, Staffelpreise "
+                "7,3 s → 1,6 s. Alle Ergebnisse bleiben auf die letzte Stelle gleich. Diagnose: neuer Abschnitt "
+                "„Rechnungen je Bedienschritt“ ([[diagnose]]).",
+     "Weniger unnötige Berechnungen (Zelle ändern bei 200 Positionen 10 s → 3,8 s), Ergebnisse gleich; Diagnose je "
+     "Bedienschritt."],
+    ["0.9.715", "<b>Bediener und Helfer</b>: Jede Maschine hat eine Besetzung (Standard 1 Bediener, 0 Helfer); der "
+                "ermittelte Stundensatz zählt jede Person mit Lohn × Betreuung, neu mit Helferlohn. Arbeitsschritte "
+                "können mehrere Personen und Helfer haben: die Zeit bleibt die verstrichene Zeit, die Kosten zählen "
+                "jede Person mit ihrem Satz, die Zeiten zeigen die Personenzeit. Der Angebots-Check weist auf "
+                "mögliche Doppelzählung des Bedieners hin. <b>Mannloser Betrieb</b>: neue Betriebsart je Maschine; mit „mannlos "
+                "freigegeben“ laufen nur Schneiden, Einstechen, Ecken und Verfahren mannlos (Nebenzeit und Anlaufzeit "
+                "bleiben beim Bediener), der Satz ist der Maschinensatz ohne Personalanteil, mit Grenze je Lauf und "
+                "der Freigabe des Betriebs. <b>Materialvorbereitung</b>: neue Spalte Verpackung / Schutz im "
+                "Materialstamm und Tabelle Materialvorbereitung (z. B. K240 Schutzfolie abziehen, Aluminium aus "
+                "Papier auspacken), Zeit je Bund und je Stange, nie je Teil. Ohne neue Angaben rechnet jedes Angebot "
+                "wie bisher. <b>Anzeige</b>: Seite Zeiten und Kalkulations-PDF zeigen davon mannlos, Besetzung, "
+                "Personenzeit und Materialvorbereitung. <b>Auslastung 3.18.0</b>: mannlose Minuten aus der "
+                "Auftragsdatei, ein Bediener betreut eine zweite Maschine mit, wenn es in die Schicht passt, sonst "
+                "Warnung [[stundensatz_ermitteln]] [[zeiten]] [[neuteil_mannlos]] [[materialvorbereitung]].",
+     "Besetzung je Maschine (Bediener/Helfer), Personen und Helfer je Arbeitsschritt, mannloser Betrieb mit "
+     "Freigabe je Maschine, Materialvorbereitung je Bund und Stange, Auslastung 3.18.0 mit mannlosem Betrieb."],
+    ["0.9.714", "<b>Eigenes Symbol für jede Funktion</b> (Icon-Design): Menüs, Kontextmenüs (rechte Maustaste), "
+                "Knöpfe, Seitenleiste, <i>Meine Werkzeugleiste</i> und das Menüband des 3D-Editors zeigen jetzt zu jeder "
+                "Funktion ein passendes Linien-Symbol; dieselbe Funktion sieht überall gleich aus. Vorher hatten die "
+                "meisten Menüpunkte keins und z. B. neun verschiedene Ausgaben dasselbe PDF-Symbol; jetzt haben Angebot, "
+                "Kalkulation, Werkstattpapiere, Etiketten, Prüfplan je ein eigenes. 135 neue, selbst gezeichnete "
+                "Symbole, Farbe folgt Hell/Dunkel sofort. Zeichen wie ▶ ✓ ⚠ an Knöpfen wurden zu Symbolen, der Text "
+                "bleibt. Keine Rechnung geändert [[ueberblick]]",
+     "Eigenes Symbol für jede Funktion in Menüs, Knöpfen und Editor"],
+    ["0.9.713", "<b>Angebots- und Kalkulations-PDF geprüft und verschlankt</b>. <b>Angebots-PDF verschickt nicht "
+                "mehr</b>: es bleibt beim Entwurf, eine Hinweisleiste bietet <i>Als verschickt markieren</i> (Post, "
+                "ERP); verschickt ist das Angebot außerdem nach bestätigter E-Mail und nach Fertigstellen, ältere "
+                "Angaben bleiben [[angebote]]. <b>Angebots-PDF</b>: keine halb leere erste Seite mehr, Folgeseiten "
+                "mit „Angebot … · Fortsetzung“, Frachthinweis auch bei manueller Fracht, englisch ohne halb "
+                "übersetzte Kundentexte, Bezeichnung „Muster“ sichtbar, Firma und Betreff in den Dateieigenschaften. "
+                "<b>Schutzprüfung</b> für alle Kunden-PDFs (Angebot, AB, Staffel-Einzelangebot, Angebotsakte): "
+                "interne Begriffe deutsch und englisch und interne Beträge (Selbst-, Herstell-, Einkaufskosten) "
+                "werden mit Seite und Umfeld gezeigt; speichern nur mit Begründung. <b>Kalkulations-PDF</b>: jede "
+                "Seite „INTERN · NICHT AN KUNDEN“, Kalkulationsstand, Hinweise nach Dringlichkeit mit Position und "
+                "nächstem Schritt, keine Wiederholungen, Einzelnachweise als Anhang; Rechenweg des Stundensatzes mit "
+                "dem Stand des Angebots. <b>Angebotsakte</b>: Kundenteil wie das Angebot, Technikseite ohne interne "
+                "Einzelteile und Platzhalter, Firmenfuß vollständig [[ausgabe]]. Preise und Kalkulation unverändert.",
+     "Angebots-PDF setzt nicht mehr Verschickt; Schutzprüfung aller Kunden-PDFs; Kalkulations-PDF INTERN mit "
+     "Stand und Hinweisen; Akte-Kundenteil wie das Angebot."],
+    ["0.9.712", "<b>Nachkalkulation übersichtlicher</b> (UI 2.0, Phase B): Oben stehen jetzt der Status "
+                "(Soll aktuell, Soll veraltet oder noch nicht optimiert) und wie viele Kostenarten erfasst sind. "
+                "Rückmeldung, Rest wie geplant und <i>Weitere Aktionen</i> (PDF, Auswertung, Löschen) liegen im Kopf. "
+                "Die Eingaben sind auf die Unterreiter Übersicht, Material, Fertigung, Zusatzkosten und "
+                "Schweißbaugruppen verteilt. Ein veraltetes Soll wird rot gemeldet. Die Zahlen bleiben unverändert",
+     "Nachkalkulation: Status im Kopf, Unterreiter, Weitere Aktionen"],
+    ["0.9.711", "<b>Nesting: Wenden auch bei vielen kurzen Teilen, mehr Kennzahlen im Vergleich</b> (Algorithmus "
+                "2.0, Paket 4): Lagen über 40 Teile auf einer Stange, prüfte das Wenden nur vier Grundvarianten. "
+                "Teile mit komplexem Ende (Sattel, 3D, Ausklinkung) blieben so oft mit diesem Ende hinten liegen, "
+                "obwohl Wenden es zum Anschnitt gemacht hätte. Jetzt bekommen diese Teile auch dort den "
+                "Einzelvergleich auf ihrer Stange; die Zahl der Stangen ändert sich dadurch nicht. Der Nesting-Arbeitsplatz zeigt "
+                "je Strategie <i>Gewendet</i> und <i>Komplexes Ende hinten</i> [[nesting_wenden]]",
+     "Nesting: Wenden auch bei über 40 Teilen je Stange, neue Spalten Gewendet und Komplexes Ende hinten"],
+    ["0.9.710", "<b>STEP-Import: gleiche Prüfung auf jedem PC</b> (Algorithmus 2.0, Paket 6): Die Kurvenprüfung "
+                "(3D-Kante gegen Flächenkurve) brach nach 2 Sekunden ab, die Erreichbarkeit der Nähte nach 20 bzw. "
+                "60 Sekunden. Auf einem langsamen oder ausgelasteten PC konnte dieselbe STEP so weniger geprüft "
+                "werden. Jetzt zählen die Grenzen Rechenschritte statt Sekunden; alle Prüfdateien laufen wie "
+                "bisher vollständig, die Ergebnisse sind unverändert [[baugruppe_erreichbar]]",
+     "STEP-Import: Prüfgrenzen in Rechenschritten statt Sekunden"],
+    ["0.9.709", "<b>Fertigungsprüfung: Abstand zum schrägen Ende genau</b> (Algorithmus 2.0, Paket 2): „Kontur zu "
+                "nah am Rand“ maß bei Gehrung, Sattel, Gegenrohr und Endkontur den Abstand zur Spitze des Endes. Eine "
+                "Bohrung auf der kurzen Seite einer 45°-Gehrung, die 2 mm neben dem Schnitt liegt oder sogar im "
+                "Abfall, blieb so unbemerkt. Jetzt zählt die echte Schnittlinie an der Stelle der Kontur; gerade "
+                "Enden wie bisher [[pruefregeln]]",
+     "Fertigungsprüfung: Abstand zum schrägen Ende an der echten Schnittlinie"],
+    ["0.9.708", "<b>Rahmengenerator einfach bedienen, eigene Vorlagen, löst Rahmen-Assistent und Rohrzug ab</b> "
+                "(Rahmengenerator 2.0): Ohne Koordinaten bauen: <i>Rohr anhängen …</i> setzt das nächste Rohr an die "
+                "gewählte Ecke mit Richtung (rechts, links, hoch, runter, nach hinten, nach vorne, auch schräg) und Länge "
+                "(außen, Mitte zu Mitte oder ab Rohrkante); Rechtsklick → <i>Punkt auf dem Rohr setzen (Abstand) …</i>; "
+                "die blaue Zeile <b>Nächster Schritt</b> sagt, was zu tun ist. Vorlagen erscheinen als Bilder mit "
+                "Maßen, jedes Maß hat eine Bedeutung. <i>Als Vorlage speichern …</i> legt eigene Vorlagen an (auf allen "
+                "PCs). Neu: Vorlage <b>Quader</b> (gleiche Rohre wie beim Rahmen-Assistenten), Schalter <b>Hochkant</b> "
+                "und <b>Knickrahmen</b>. Rahmen-Assistent und Rohrzug aus Punkten stehen deshalb nicht mehr unter Neue "
+                "Position; ihre Sätze bleiben über „Konstruktion bearbeiten …“ änderbar [[rahmengenerator_3d]].",
+     "Rahmengenerator: Rohr anhängen, eigene Vorlagen, Quader/Hochkant/Knickrahmen; ersetzt Rahmen-Assistent"],
+    ["0.9.707", "<b>STEP-Import: Fertigbarkeit auch an offenen Profilen</b> (Algorithmus 2.0, Paket 1): Bohrungen "
+                "und Ausschnitte in U-, L-, T-Profilen, Trägern und Flachstahl hatten in der Messung keine Lage am "
+                "Umfang; Steg und Abstand zum Ende blieben ungeprüft und das Teil stand gelb mit „nicht vollständig "
+                "prüfbar“. Jetzt bekommen sie für die Prüfung einen Umriss an derselben Stelle der Abwicklung wie "
+                "im Schneidweg-Rechner und werden wie bei Rohren geprüft. Die Konturen selbst bleiben wie in der "
+                "STEP [[fertigbarkeit]]",
+     "STEP-Import: Fertigbarkeit auch an offenen Profilen geprüft"],
+    ["0.9.706", "<b>Maschine je Position repariert</b> (Fehleranalyse MACH-006): Positionsliste und Angebots-Check "
+                "prüften jede Position mit der Maschine des Angebotskopfs. Ein großes Rohr auf der T11 in einem "
+                "Angebot mit der LT7 im Kopf stand deshalb auf FEHLER „Metergewicht“ und blockierte das Angebot, "
+                "obwohl Optimierung und Kalkulation es richtig auf der T11 einplanten. Jetzt kommen Status, "
+                "Schneidzeit, Nutzlänge und Konturklassen von der Maschine der Position. Die Spalte heißt "
+                "<b>Maschine</b>, zeigt grau die Kopf-Maschine und fett eine abweichende; gewählt wird nur aus den "
+                "Stammdaten. Die Kalkulation zeigt die Maschine je Zeile und die Laserstunden je Maschine "
+                "[[maschine_position]].",
+     "Maschine je Position: Liste und Angebots-Check mit der Maschine der Position, Spalte Maschine."],
+    ["0.9.705", "<b>Oberfläche: Prüfwerkzeuge und Bausteine für die Modernisierung</b> (UI-Masterplan, Pakete P1 und P2): Jedes Fenster des "
+                "Programms steht in einem Register mit seinem Umbaupaket, damit beim Umbau keines vergessen wird. "
+                "Kleine Korrekturen: Die Knöpfe unter den Arbeitsgängen (Aufträge → Arbeitsvorbereitung) brechen im "
+                "kleinen Fenster in eine zweite Zeile um statt abgeschnitten zu werden; das Suchfeld im Austausch "
+                "zeigt „Suchen …“ (Erklärung im Tooltip). Neue einheitliche Bausteine (Detailbereich rechts, Statusfilter, "
+                "Ergebniskarte, Aufklappbereich) für die nächsten Umbauschritte, noch ohne sichtbare Änderung.",
+     "Oberfläche: Fensterregister und neue Bausteine, kleine Layoutkorrekturen"],
+    ["0.9.704", "<b>Angebotsspalten je Arbeitsplatz</b>: In der Positionsliste lassen sich die Spalten jetzt am Kopf "
+                "an eine andere Stelle ziehen, per Rechtsklick auf den Spaltenkopf jede Spalte ein- oder ausblenden "
+                "(STEP-Werte und berechnete Werte als Untermenü) und in der Breite ändern. Reihenfolge, Sichtbarkeit "
+                "und Breiten merkt sich das Programm für alle Angebote, nur an diesem Arbeitsplatz: Kollegen mit "
+                "derselben Datenbank behalten ihre eigene Ansicht. Ein-/Ausblenden ist dieselbe Wahl wie unter "
+                "<i>Weitere Spalten</i> und geht vor der Automatik. <i>Standardansicht wiederherstellen</i> stellt "
+                "alles zurück, <i>Spaltenreihenfolge</i> bzw. <i>Spaltenbreiten zurücksetzen</i> nur das eine. "
+                "Kalkulation, Schnittplan, Zukauf und Staffeln merken ihre Spalten jetzt je Tabelle getrennt; eine "
+                "leere Spalte, die du dort einblendest, bleibt sichtbar. PDF, "
+                "Exporte und Angebotsdaten bleiben unverändert [[spalten_waehlen]]",
+     "Positionsliste: Spalten verschieben, ein-/ausblenden, Breite – je Arbeitsplatz gemerkt"],
+    ["0.9.703", "<b>Rahmen- und Gestellgenerator (3D)</b> (Rahmengenerator 2.0, Phasen 2-5): Neue Position → "
+                "<i>Rahmen- und Gestellgenerator (3D)</i> baut Rahmen und Gestelle ohne CAD aus Knoten und Rohren, in "
+                "jeder Ebene und unter jedem Winkel: Vorlagen (Rechteck, Trapez, Untergestell, A-Gestell, Portal, "
+                "räumliches Gestell, Kastengestell, Triangel, Beispiel PX5 mit Überständen, Rohrstutzen und Bohrungen), "
+                "Tabelle oder direkt in 3D ziehen. Gehrung, T-, Kreuz- und Sattelstoß werden gerechnet und an den "
+                "echten 3D-Rohren geprüft (Ampel rot/gelb/grün, Fugenprüfung), gespiegelte Ausführung als zweiter Satz, "
+                "Stöße stecken. Mit OK werden die Rohre ein Satz mit 3D; Rechtsklick „Konstruktion bearbeiten …“ öffnet "
+                "ihn wieder, auch Sätze aus Rahmen-Assistent, Rohrzug und Bauteil aus Text [[rahmengenerator_3d]]. "
+                "Außerdem: <b>Maschinenvergleich automatisch</b> ist jetzt standardmäßig aus (wer ihn eingeschaltet "
+                "gespeichert hat, behält ihn); Übernahme vieler Rohre ins Angebot lädt nur noch einmal.",
+     "Rahmen- und Gestellgenerator (3D); Maschinenvergleich standardmäßig aus"],
+    ["0.9.702", "<b>Staffeln: kein doppeltes Rechnen, Abschlussprüfung</b> (Staffelberechnung 2.0, Paket F): Wenn die Staffeln schon im Hintergrund gerechnet werden und gleichzeitig ein aktueller Stand gebraucht wird (z. B. für das Angebots-PDF), wartet das Programm jetzt auf diesen Lauf, statt dieselben Stufen ein zweites Mal zu rechnen. Ein Dauerlauf mit 500 Änderungen hat bestätigt, dass die Ergebnisse gleich bleiben. Gesamt (Pakete B-F): Anzeige bei 100 Stufen 1,3 s → 0,1 s, Rechnen 5,1 s → 3,9 s, Preise bitgleich.",
+     "Staffeln: kein doppeltes Rechnen, schneller bei vielen Stufen"],
+    ["0.9.701", "<b>Staffeln: zusätzliche Prüfungen der Preisschicht</b> (Staffelberechnung 2.0, Paket E): Neue automatische Prüfungen für Nebenkosten, Mindestpreis, Mindestmarge, gestaffelten Gewinn und Centrundung in den Staffeln. Am Programm und an den Preisen ändert sich nichts.",
+     "Staffeln: zusätzliche Prüfungen der Preisschicht (keine Änderung)"],
+    ["0.9.700", "<b>Staffeln: Stufenfenster aufgeräumt</b> (Staffelberechnung 2.0, Paket C): Die Kalkulationswerte der Stufe stehen nur noch an einer Stelle, im Reiter Einstellungen. Unten gibt es „Speichern und schließen“, „Speichern und rechnen“ und „Abbrechen“. Fehler in den Mengen (doppelt, leer, Überschneidung mit anderen Stufen) werden sofort rot markiert und erklärt. Preise ändern sich nicht.",
+     "Staffeln: Stufenfenster mit klaren Knöpfen und sofortiger Mengenprüfung"],
+    ["0.9.699", "<b>Staffeln: übersichtlichere Hauptansicht</b> (Staffelberechnung 2.0, Paket B): Über der Stufentabelle stehen jetzt die wichtigsten Kennzahlen. Die Tabelle zeigt je Stufe zusätzlich € je Einheit, Selbstkosten, Gewinn und Marge und einen Status (aktuell, veraltet, wird gerechnet). Ab 9 Stufen zeigt die Kostenmatrix nur Stufe 1 und die markierte Stufe (Haken „alle Stufen“). Die Preiskurve überlappt ihre Beschriftungen nicht mehr und zeigt Werte beim Darüberfahren. „Staffelpreise rechnen“ rechnet nur veraltete Stufen, über das Menü am Knopf alle. Gewinn gesamt enthält jetzt sichtbar Mindestpreis, Rabatt und Rundung. Preise ändern sich nicht.",
+     "Staffeln: Kennzahlen, mehr Spalten, Kurve ohne Überlappung"],
+    ["0.9.698", "<b>Staffeln: Anzeige bei vielen Stufen schneller</b> (Staffelberechnung 2.0, Paket D): Die Prüfung der Staffelmengen (welche Stufe wirkt bis zu welcher Menge) lief bei vielen Stufen sehr lange; bei 100 Stufen dauerte das Anzeigen 1,3 s, jetzt 0,1 s. Die Prüfsumme je Stufe wird nur noch einmal gebildet. Preise und Ergebnisse ändern sich nicht (bitgleich geprüft).",
+     "Staffeln: Anzeige bei vielen Stufen schneller"],
+    ["0.9.697", "<b>Fertigungsprüfung: eine Regeltabelle für Loch und Steg</b> (Algorithmus 2.0, Paket 5): Bisher "
+                "warnte die Prüfung jede Bohrung unter 1,0 × Wand und jeden Steg unter 1,5 × Wand, obwohl die "
+                "Maschine laut Stammdaten ab 0,7 × Wand sauber schneidet. Jetzt gilt die Grenze der Maschine "
+                "(<i>Fertigbarkeit: kleinstes Loch</i> bzw. <i>schmalster Steg</i>, Vorgabe 0,7 × Wand): darunter "
+                "bleibt die Warnung, darüber bis 1,0 bzw. 1,5 × Wand kommt nur ein Hinweis „knapp“. Preise ändern "
+                "sich nicht. Alte Wirkung: bei der Maschine 1,0 bzw. 1,5 eintragen [[pruefregeln]]",
+     "Fertigungsprüfung: Loch/Steg über der Maschinengrenze nur Hinweis"],
+    ["0.9.696", "<b>STEP-Import: Vieleckrohre benannt, Prüfsammlung</b> (Algorithmus 2.0, Paket 1): Sechs- und "
+                "Achtkantrohre bleiben Sonderprofil, der Hinweis nennt jetzt Seitenzahl, Schlüsselweite und Wand "
+                "statt nur „Profil nicht erkannt“; Schneidweg und Konturen wie STEP. Neue Prüfteile (Vieleckrohr, "
+                "Kegelrohr, Rohr 1000 km vom Ursprung, gespiegeltes Teil) laufen in jedem Test mit. Für eigene "
+                "Kundenteile gibt es das Werkzeug werkzeuge/pruefsammlung.py: misst einen Ordner außerhalb des "
+                "Programms, vergleicht mit dem letzten Stand und misst auf Wunsch die Heilungsgrenze 0,01 mm statt "
+                "1 mm (nichts geht nach außen) [[step_merkmale]]",
+     "STEP-Import: Vieleckrohr benannt, Prüfsammlung für eigene Teile"],
+    ["0.9.695", "<b>STEP-Messung prüft sich selbst</b> (Algorithmus 2.0, Paket 3): Jede Gehrung und jeder gerade "
+                "Schnitt aus der STEP wird jetzt mit der Formel des Schneidweg-Rechners gegengeprüft (Längenbilanz, "
+                "Werkzeug werkzeuge/laengenbilanz.py und Test); so wäre der Ellipsenfehler vor 0.9.694 sofort "
+                "aufgefallen. Das Hüllmaß schräger Rundrohr-Enden (für die Konturklasse) hing von der Lage der "
+                "Messpunkte ab (RR 42,4 Gehrung 45°: 58,92 statt 59,96 mm) und ist jetzt genau. Die 2D-Abwicklung "
+                "neben dem 3D nimmt bei Kastenrohren ohne gemessenen Radius den Norm-Radius wie die Kalkulation. "
+                "Misslingt die Berechnung der Abfallschnitte, steht das jetzt im Protokoll [[schneidweg_rechner]]",
+     "STEP-Messung: Längenbilanz gegen den Rechner, Hüllmaß Rundrohr genau"],
+    ["0.9.694", "<b>Schneidweg genauer</b> (Algorithmus 2.0, Paket 3): Steile Gehrungen am Rundrohr und Ovalrohre "
+                "aus der STEP wurden zu lang gemessen (RR 60,3 mit 80°-Gehrung: 730,27 statt 722,37 mm), weil "
+                "OpenCascade Ellipsen ohne Genauigkeitsvorgabe mit fester Stützstellenzahl misst; jetzt genau. "
+                "Endkonturen (V, U, Bogen, Stufen, Freiform …) und 3D-Enden am Quadrat-/Rechteckrohr mit "
+                "Eckradius und am Flachoval waren im Schneidweg-Rechner zu kurz (QR 40 × 3 V-Kerbe 179,74 statt "
+                "181,81 mm); jetzt wird die Kurve auf dem gerundeten Mantel gemessen wie in der STEP. Rundrohr, "
+                "scharfkantige Profile und alle anderen STEP-Werte bleiben gleich [[schneidweg_rechner]]",
+     "Schneidweg: Ellipsen und Endkonturen am Kastenrohr genau"],
+    ["0.9.693", "<b>Rahmen- und Gestellgenerator 2.0, Phase 1</b> (Rechenkern, noch ohne eigenes Fenster): Rahmen "
+                "und Gestelle werden intern als Gerüst aus Knoten und Rohren mit Gehrungen und Stößen gerechnet und "
+                "an den echten 3D-Rohren nachgeprüft (Fugen dicht, nichts dringt ein). Der Rahmen-Assistent und der "
+                "Rohrzug liefern damit dieselben Rohre. <b>Fehler behoben</b>: Rahmen-Assistent mit Rundrohr und "
+                "Gehrung legte die Gehrungen der Senkrechten quer zur Rahmenebene; jetzt liegt die lange Seite jeder "
+                "Gehrung außen an der Ecke [[rahmen_assistent]].",
+     "Rahmengenerator 2.0 Phase 1 (Rechenkern); Rahmen-Assistent: Rundrohr-Gehrung richtig ausgerichtet."],
+    ["0.9.692", "<b>Supportpaket 11.12.</b> (L-0906-839-07-7, Rechteckrohr 140 × 60 × 4): Die 13 Gewinde M5/M6 "
+                "standen als eigene Körper „Flächenmodell nicht geschlossen, nicht messbar“ und zusätzlich als "
+                "„Verbundkern in Körper 1“ in der Liste, weil Creo das Sacklochgewinde mit ebenem Gewindegrund "
+                "zeichnet. Jetzt grau <i>Gewindedarstellung … kein Teil</i> wie andere dargestellte Gewinde, ohne "
+                "Verbundkern; das Rohr selbst misst unverändert. Die Creo-Meldung zur Winkeleinheit "
+                "(„(dimensions) not an Entity“) steht nicht mehr an jedem Körper [[step_messung]]. <b>Absturz "
+                "und Hänger besser nachvollziehbar</b>: absturz.log bekommt je Programmlauf eine Zeile mit "
+                "Startzeit und Version; Abgleich mit dem gemeinsamen Ordner, Systemprüfung beim Start und das "
+                "Fenster Zusatzarbeiten stehen als Abschnitte im tempo.log [[zeitwaechter]]",
+     "STEP-Import: Creo-Gewinde mit Gewindegrund kein Teil; Absturz-/Tempo-Protokoll genauer"],
     ["0.9.691", "<b>Supportpaket 10.12.</b> (Laserteile Annahmestation): Rahmenrohre, die im CAD als voller Stab "
                 "ohne Innenraum gezeichnet sind (QR 50 × 50 mit Rohr-Ecken r 3 und Gehrungen), kamen als "
                 "Vierkantstahl ohne Konturen; nach dem Umstellen auf Quadratrohr fehlten die Gehrungen. Jetzt misst "

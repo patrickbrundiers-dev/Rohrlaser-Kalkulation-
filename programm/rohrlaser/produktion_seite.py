@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton, QSplitter, QStyledItemDelegate,
                                QTabBar, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import stil
 from . import auftraege as au, auftrag_produktion as pr, leerhinweis
 
@@ -17,7 +18,7 @@ SPALTEN = ("Auftrag", "Pos.", "Artikel", "Arbeitsgang", "Arbeitsplatz", "Mitarbe
            "Gut / Soll", "Ausschuss", "Soll [min]", "Ist [min]", "Start geplant", "Liefertermin", "Kunde")
 VERLAUF_SPALTEN = ("Zeit", "Benutzer", "Rückmeldung", "Menge", "Ausschuss", "Minuten", "Bemerkung")
 FILTER = (pr.NICHT_FERTIG,) + pr.AG_STATUS + ("Alle",)
-FARBE = {pr.LAEUFT: "#E8F0FA", pr.GESTOERT: "#FDECEA", pr.PAUSE: "#FFF6DB", pr.FERTIG: "#E3F4E8"}
+FARBE = {pr.LAEUFT: "#E8F0FA", pr.GESTOERT: design.ROT_FLAECHE, pr.PAUSE: "#FFF6DB", pr.FERTIG: design.GRUEN_FLAECHE}
 
 
 def _zahl(x):
@@ -59,12 +60,12 @@ class BalkenDelegate(QStyledItemDelegate):
         maler.save()
         maler.setRenderHint(maler.RenderHint.Antialiasing)
         maler.setPen(Qt.NoPen)
-        maler.setBrush(stil.farbe("#E3E7EC"))
+        maler.setBrush(stil.farbe(design.LINIE))
         maler.drawRoundedRect(r, 3, 3)
         if wert > 0:
             maler.setBrush(stil.farbe("#B7DFC3" if wert >= 1 else "#B9D3EA"))
             maler.drawRoundedRect(QRectF(r.x(), r.y(), max(4.0, r.width() * min(1.0, wert)), r.height()), 3, 3)
-        maler.setPen(stil.farbe("#1F2937"))
+        maler.setPen(stil.farbe(design.TEXT))
         maler.drawText(r, Qt.AlignCenter, f"{wert * 100:.0f} %")
         maler.restore()
 
@@ -132,6 +133,7 @@ class ProduktionSeite(QWidget):
         self.f, self.db = fenster, fenster.db
         self.alle, self.zeilen = [], []
         self.leiste = QTabBar()
+        self.leiste.setObjectName("statusreiter")     # als Statusknöpfe gezeichnet (UI-Masterplan P5)
         self.leiste.setExpanding(False)
         self.leiste.setDrawBase(False)
         self.leiste.setUsesScrollButtons(True)
@@ -152,13 +154,13 @@ class ProduktionSeite(QWidget):
         knoepfe = QHBoxLayout()
         self.knopf = {}
         for name, text, ziel, tip in (
-                ("beginnen", "▶ Beginnen", lambda: self.melden(pr.BEGONNEN), "Arbeitsgang beginnen (Ist-Start)"),
-                ("unterbrechen", "⏸ Unterbrechen", lambda: self.melden(pr.UNTERBROCHEN), "Pause, Schichtende"),
-                ("fortsetzen", "⏵ Fortsetzen", lambda: self.melden(pr.FORTGESETZT), "Weiterarbeiten"),
+                ("beginnen", "Beginnen", lambda: self.melden(pr.BEGONNEN), "Arbeitsgang beginnen (Ist-Start)"),
+                ("unterbrechen", "Unterbrechen", lambda: self.melden(pr.UNTERBROCHEN), "Pause, Schichtende"),
+                ("fortsetzen", "Fortsetzen", lambda: self.melden(pr.FORTGESETZT), "Weiterarbeiten"),
                 ("teilmenge", "Teilmenge …", lambda: self.mit_menge(pr.TEILMENGE), "Fertige Teilmenge melden"),
-                ("abschliessen", "✓ Abschließen …", lambda: self.mit_menge(pr.ABGESCHLOSSEN),
+                ("abschliessen", "Abschließen …", lambda: self.mit_menge(pr.ABGESCHLOSSEN),
                  "Arbeitsgang fertig (Restmenge, Ausschuss, Minuten)"),
-                ("problem", "⚠ Problem melden …", self.problem,
+                ("problem", "Problem melden …", self.problem,
                  "Maschinenstillstand, Material fehlt, Zeichnungsproblem …"),
                 ("geloest", "Problem gelöst", lambda: self.melden(pr.GELOEST), "Problem erledigt, weiter wie vorher"),
                 ("ausschuss", "Ausschuss / Nacharbeit …", lambda: self.mit_menge(pr.AUSSCHUSS),

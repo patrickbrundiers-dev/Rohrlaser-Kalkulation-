@@ -25,7 +25,7 @@ _LOKAL = threading.local()
 TABELLEN = {
     **dict.fromkeys(("kunden", "kundenvorgaben", "kunden_ansprechpartner", "kunden_adressen", "kunden_historie",
                      "baugruppen_vorlagen", "kontur_vorlagen", "positionsvorlagen"), "angebot.bearbeiten"),
-    **dict.fromkeys(("profile", "werkstoffe", "oberflaechen", "preise", "lieferlaengen", "materialstamm",
+    **dict.fromkeys(("profile", "werkstoffe", "oberflaechen", "preise", "lieferlaengen", "materialstamm", "materialvorbereitung",
                      "material_index", "materialgruppen", "blech_werkstoffe", "drehfraes_werkstoffe"),
                     "stamm.material"),
     **dict.fromkeys(("material_lieferanten", "online_lieferanten", "online_zuordnung"), "stamm.lieferanten"),

@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QComplet
                                QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import einblendung, funktionen, stil, tempo
 from . import (biegerohr, dfm, dreid, durchdringung as dd, hilfe, knickrahmen, naht, profil_neu, rechnen,
                schneidweg as sw, skizze as sk, tabellen_eingabe, virtuell)
@@ -1461,7 +1462,7 @@ class SchneidwegDialog(QDialog):
         return dfm.rohr(p, self.profil, self.maschine, (self.tabellen or {}).get("pruefregeln"))
 
     def _pruefung_zeigen(self, eingaben):
-        farbe = {dfm.FEHLER: "#B42318", dfm.WARNUNG: "#B26A00", dfm.HINWEIS: "#7A5A00"}
+        farbe = {dfm.FEHLER: design.ROT, dfm.WARNUNG: "#B26A00", dfm.HINWEIS: design.GELB_TEXT}
         return [f"<span style='color:{farbe[b.stufe]}'>Prüfung {b.stufe}: {b.zeile()}</span>"
                 for b in self.pruefung(eingaben)]
 
@@ -1854,7 +1855,7 @@ class SchneidwegDialog(QDialog):
         m = self.maschine or {}
         lo, hi = dreid.grenzen(m)
         if not dreid.kann_3d(m):
-            self.d3_info.setText(f"<span style='color:{'#B42318' if an else '#595959'}'>Maschine "
+            self.d3_info.setText(f"<span style='color:{design.ROT if an else '#595959'}'>Maschine "
                                  f"{m.get('maschinen_id') or '–'} kann keine 3D-Bearbeitung (Einstellungen › Stammdaten › "
                                  "Maschinen: 3D: Bearbeitung verfügbar)</span>")
         else:
@@ -1865,7 +1866,7 @@ class SchneidwegDialog(QDialog):
             return []
         p = dict(self.p, **(self.ergebnis or {}).get("felder", {}), technik=sw.speichern(eingaben))
         st = dreid.pruefen(p, m, profil=self.profil)
-        return [f"<span style='color:{'#B42318' if st.startswith('FEHLER') else '#7A5A00'}'>3D: {st}</span>"] \
+        return [f"<span style='color:{design.ROT if st.startswith('FEHLER') else design.GELB_TEXT}'>3D: {st}</span>"] \
             if st else []
 
     def schwenk_grenze(self):
@@ -2043,7 +2044,7 @@ class TeilWahlDialog(QDialog):
 class NeuEinlesenVorschau(QDialog):
     """Vorschau „STEP neu einlesen“ (Plan Teil C): was sich gegenüber dem Stand im Editor ändert, vor dem
     Überschreiben. antwort(): None = abbrechen, True = übernehmen und Handwerte behalten, False = ohne Handwerte."""
-    FARBE = {"neu": "#067647", "weg": "#B42318", "geaendert": "#B54708", "hinweis": "#B54708", "gleich": "#475467"}
+    FARBE = {"neu": "#067647", "weg": design.ROT, "geaendert": "#B54708", "hinweis": "#B54708", "gleich": "#475467"}
     ZEICHEN = {"neu": "＋", "weg": "－", "geaendert": "≠", "hinweis": "⚠", "gleich": "＝"}
 
     def __init__(self, parent, zeilen, behalten, m=None, profil_datei=None):

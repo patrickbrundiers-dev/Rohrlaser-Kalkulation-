@@ -22,6 +22,7 @@ from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPen, QPixm
 from PySide6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QToolTip, QVBoxLayout,
                                QWidget)
 
+from . import design
 from . import explosion as explo_mod, mess_kern, mess_protokoll, navigation3d, schnitt_explosion, stil, visualisierung
 from .mess_kern import winkel_bei  # noqa: F401 – auch ansicht3d.winkel_bei (Messkern, M1/M2)
 # Netzdaten ohne Qt (Audit 26.11.2026, A-01): hier weitergeführt, damit alle bisherigen Aufrufer gültig bleiben
@@ -181,10 +182,10 @@ KANTEN_WINKEL = 0.9     # cos des Knickwinkels: darüber gilt ein Übergang als 
 KANTE_AUSSEN, KANTE_INNEN = "a", "i"
 AUSSEN_ARTEN = frozenset(("A", "BL", "AN", "UO", "KB", "KD", "NT", "RS", "N", "S", "EW", "EO", "ES", "UW"))
 GLATT_MAX = 150000      # Rundungen glatt schattieren (Normale je Ecke) nur bis zu so vielen Dreiecken
-MESSEN = stil.farbe_fest("#B42318")
+MESSEN = stil.farbe_fest(design.ROT)
 FANG = stil.farbe_fest("#0070C0")            # Messen: gefangenes Element unter der Maus
 VORHER = stil.farbe_fest("#E07000")          # Vorher-Nachher: Stand beim Öffnen gestrichelt
-SCHNITT = stil.farbe_fest("#1F4E78")        # Querschnitt-Stelle (editor_schnitt)
+SCHNITT = stil.farbe_fest(design.AKZENT)        # Querschnitt-Stelle (editor_schnitt)
 PRUEFEN = stil.farbe_fest("#F2C200")        # P3.1: unsicher erkanntes Merkmal (STEP-Import)
 PRUEFEN_TEXT = stil.farbe_fest("#1F3864")
 HOVER = stil.farbe_fest("#0070C0")         # P5.2: Kontur, über der die Maus in Skizze/Abwicklung steht
@@ -389,6 +390,9 @@ BLICKE = (("Vorn", (-1, 0, 0)), ("Hinten", (1, 0, 0)), ("Oben", (0, 1, 0)), ("Un
 TASTEN_BLICK = {Qt.Key_1: "Vorn", Qt.Key_2: "Hinten", Qt.Key_3: "Oben", Qt.Key_4: "Unten", Qt.Key_5: "Ende A",
                 Qt.Key_6: "Ende B", Qt.Key_0: ISOMETRIE, Qt.Key_F: "einpassen", Qt.Key_V: "vorher"}
 NICK_MAX = math.pi / 2  # Blick genau von oben/unten (19.11.2026: die Lage ist eine Matrix, nichts bleibt unbestimmt)
+
+
+LEER_TEXT = "Keine 3D-Daten.\nDie 3D-Ansicht gibt es für Teile, die per STEP-Import übernommen wurden."
 
 
 def blick_auf(normale):
@@ -2956,7 +2960,7 @@ class Ansicht3D(QWidget):
             p.end()
 
     def _fehler_zeigen(self, p):
-        p.setPen(stil.farbe("#B42318"))
+        p.setPen(stil.farbe(design.ROT))
         p.drawText(self.rect().adjusted(20, 20, -20, -20), Qt.AlignCenter | Qt.TextWordWrap,
                    f"{self._fehler}\n\nDie Ansicht lässt sich mit einem neuen Modell (z. B. Editor neu öffnen) "
                    "wiederherstellen; die Kalkulation ist davon nicht betroffen.")
@@ -2968,8 +2972,7 @@ class Ansicht3D(QWidget):
             return
         if self.modell is None:
             p.setPen(stil.farbe("#7F7F7F"))
-            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap,
-                       "Keine 3D-Daten.\nDie 3D-Ansicht gibt es für Teile, die per STEP-Import übernommen wurden.")
+            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, getattr(self, "leer_text", LEER_TEXT))
             return
         grob = self._eilig or self._maus is not None
         modell = self.grob_modell() if grob else self.modell
@@ -3002,8 +3005,7 @@ class Ansicht3D(QWidget):
         """Titel, Legende der Flächenarten und Bedienhinweis über dem Bild (QPainter und OpenGL)."""
         if self.modell is None:
             p.setPen(stil.farbe("#7F7F7F"))
-            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap,
-                       "Keine 3D-Daten.\nDie 3D-Ansicht gibt es für Teile, die per STEP-Import übernommen wurden.")
+            p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, getattr(self, "leer_text", LEER_TEXT))
             return
         p.setRenderHint(QPainter.Antialiasing, False)
         y = 8

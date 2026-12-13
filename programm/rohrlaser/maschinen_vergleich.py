@@ -15,11 +15,14 @@ from . import diagnose, rechenmerker, rechnen, tempo
 HINWEIS_AB = 0.05          # andere Maschine mindestens 5 % günstiger: Hinweis im Angebots-Check
 
 
-def _konturen(positionen, m, k):
-    """Positionen mit den Konturklassen der Maschine m (Kopien, nichts gespeichert)."""
+def _konturen(positionen, m, k, kopf=None):
+    """Positionen mit den Konturklassen der Maschine m (Kopien, nichts gespeichert). kopf = Kopf auf der Maschine m:
+    eine Position mit abweichender Maschine (MACH-006) bleibt auf ihr und bekommt deren Grenzen."""
     out = []
     for p in positionen:
-        z = rechnen.konturklassen_neu(p, m, rechnen.wand_position(p, k)) if m is not None else None
+        mp = rechnen.maschine(rechnen.kopf_von(p, kopf), k) if kopf is not None and \
+            rechnen.maschine_abweichend(p, kopf) else m
+        z = rechnen.konturklassen_neu(p, mp, rechnen.wand_position(p, k)) if mp is not None else None
         out.append(dict(p, **z) if z else p)
     return out
 
@@ -33,7 +36,7 @@ def rechnen_auf(kopf, positionen, maschine, k_akt, tab_akt, einst_db, zeitbasis_
         kopf_m["zeitbasis"] = dict(kopf["zeitbasis"], maschine=zeitbasis_von(maschine)["maschine"])
     k, tab = rechnen.preisbasis_anwenden(kopf_m, k_akt, tab_akt)
     m = rechnen.maschine(kopf_m, k)
-    pos = _konturen(positionen, m, k)
+    pos = _konturen(positionen, m, k, kopf_m)
     einst = rechnen.einstellungen_angebot(kopf_m, rechnen.einstellungen_fest(tab, einst_db))
     try:
         erg = rechnen.optimieren(kopf_m, pos, k, tab, einst)
@@ -55,7 +58,12 @@ def rechnen_auf(kopf, positionen, maschine, k_akt, tab_akt, einst_db, zeitbasis_
 _MERK = rechenmerker.Merker("Maschinenvergleich", 16)
 # Änderungszeit und die Kennzahlen der Angebotsliste (Datenbank.kennzahlen_merken: nur Anzeige, nach jedem Anzeigen
 # neu geschrieben) gehen in keine Rechnung ein
-OHNE_SCHLUESSEL = ("geaendert", "vk_am", "vk_netto", "stand", "vk_gewinn")
+# C-2026-009 Phase 2 (Patrick 11.12.2026, B-01): auch gespeicherte Staffelpreise, Versandeintrag und Vorgang des
+# Angebots-PDF und die Zeitpunkte der Optimierung – der Rechenkern (rechnen.py und was er rechnet) liest sie nicht;
+# vorher rechnete der Vergleich nach jedem PDF und jedem Speichern der Staffelpreise neu
+# (tests/test_berechnungssteuerung_1112.py: andere Werte, dasselbe Ergebnis).
+OHNE_SCHLUESSEL = ("geaendert", "vk_am", "vk_netto", "stand", "vk_gewinn", "staffelpreise", "versand", "vorgang",
+                   "optimiert_am", "optimiert_erstmals")
 
 
 def schluessel(kopf, positionen, k_akt, tab_akt, einst_db, zeitbasis_von=None, maschinen=None):

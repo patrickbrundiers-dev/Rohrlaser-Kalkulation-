@@ -20,6 +20,7 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView, QLabel, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import rechnen, schneidweg as sw, skizze as sk, stil
 from .kanten_kontur import selbstschnitt
 
@@ -158,18 +159,18 @@ class Form(QWidget):
         stift = QPen(stil.farbe("#E07000"), 1.2, Qt.DashLine)
         p.setPen(stift)
         p.drawPolygon(QPolygonF([self.bild(x, y) for x, y in zug(self.vorher)]))
-        p.setPen(QPen(stil.farbe("#B42318"), 2))
+        p.setPen(QPen(stil.farbe(design.ROT), 2))
         p.setBrush(QBrush(QColor(180, 35, 24, 30)))
         p.drawPolygon(QPolygonF([self.bild(x, y) for x, y in zug(self.pk)]))
         for i, (x, y, _) in enumerate(self.pk):
             q = self.bild(x, y)
-            p.setPen(QPen(stil.farbe("#1F4E78"), 1.5))
+            p.setPen(QPen(stil.farbe(design.AKZENT), 1.5))
             p.setBrush(stil.farbe("#E67E00") if i == self.wahl else stil.farbe("#FFFFFF"))
             p.drawRect(int(q.x()) - GRIFF_PX // 2, int(q.y()) - GRIFF_PX // 2, GRIFF_PX, GRIFF_PX)
             p.drawText(q + QPointF(6, -6), str(i + 1))
         if self.fehler_punkt is not None:
             q = self.bild(*self.fehler_punkt)
-            p.setPen(QPen(stil.farbe("#B42318"), 2))
+            p.setPen(QPen(stil.farbe(design.ROT), 2))
             p.drawEllipse(q, 8, 8)
         p.setPen(stil.farbe("#595959"))
         p.drawText(8, self.height() - 8, "Griff ziehen · Doppelklick auf Kante: einfügen · Entf: löschen · "
