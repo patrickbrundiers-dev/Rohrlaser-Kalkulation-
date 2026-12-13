@@ -8,6 +8,14 @@ Performanceoptimierung ohne Messung, keine Geometrieübernahme ohne Prüfung; lo
 außen, keine Cloud oder externe KI. Dazu die bestehenden Projektregeln: Optimierungen nur bitgleich, sonst
 Ergebnisänderung mit Vorher/Nachher zur Freigabe; Konturen immer 100 % wie die STEP; Kunden-STEPs nie einchecken.
 
+> **Stand 12.12.2026 – umgesetzt.** Dieser Bericht beschreibt den Stand `e118a424` (0.9.691) vor der Umsetzung.
+> Patrick hat P1–P6 und E-1..E-5 am 11.12. nach Empfehlung freigegeben; alle Befunde sind inzwischen behoben und
+> gemergt: AA-01/AA-02 mit P3a/b (PR 875, 0.9.694), AA-16/AA-03/AA-05 mit P3c (PR 876, 0.9.695), P1a (PR 879, 0.9.696),
+> AA-04 mit P5 (PR 882, 0.9.697), AA-10 mit P1b (PR 894, 0.9.707), P2a (PR 895), P2b (PR 896, 0.9.709),
+> AA-06 mit P6 (PR 897, 0.9.710) und P4 (PR 898, 0.9.711). Die Fehlerbeschreibungen und die Reihenfolge in
+> Abschnitt 13 sind deshalb historisch und **kein offener Auftrag** mehr. Offen ist nur E-2, die Heilungsgrenze, die
+> mit Patricks Lauf `werkzeuge/pruefsammlung.py heilung` an Kunden-STEPs gemessen wird.
+
 ## 1. Kurzfassung
 
 - **Untersucht:** `main` = `e118a424` (0.9.691, Schema 113), Zweig `claude/project-thread-8uvr42`. Rund 50.000 Zeilen
@@ -377,6 +385,8 @@ Threads in der Messung, GPU, Simplex-Warmstart anderer Pivotregel, Übernahme gl
 - **C-2026-008 Gesamtprüfung:** deren Performance-Baseline `messung_2026-12-08` ist hier der Vergleich (Abschnitt 7.4).
 
 ## 13. Priorisierte Empfehlungen und Umsetzungsreihenfolge
+
+_Stand 12.12.2026: vollständig umgesetzt (siehe Hinweis am Anfang), nur E-2 offen._
 
 Jedes Paket in kleinen PRs, jede Ergebnisänderung mit Vorher/Nachher zur Freigabe, bitgleiche Teile getrennt von
 Ergebnisänderungen, Messung vor und nach jeder Optimierung.
