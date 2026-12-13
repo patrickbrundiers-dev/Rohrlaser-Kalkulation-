@@ -110,6 +110,75 @@ n.neu_laden()
 assert "Soll veraltet" in n.status_chip.text() and n.stand_band.objectName() == "hinweis_fehler"
 assert "VERALTET" in n.stand.text()
 ok("U7 Optimierung veraltet: Chip 'Soll veraltet' und Band als Fehler")
+
+# ------------------------------------------------------------------ C1 Fehler am Feld, Eingabe bleibt stehen
+from rohrlaser import nachkalk_seite as ns  # noqa: E402
+
+vorher = dict(n.ist)
+fe = n.felder["sonstiges"]
+fe.setText("abc")
+n._feld_geaendert("sonstiges", fe)
+assert fe.property("ungueltig") and "keine Zahl" in fe.toolTip() and fe.text() == "abc"
+assert n.ist.get("sonstiges") == vorher.get("sonstiges"), "Ungültiges wird nicht gespeichert"
+fe.setText("12,5")
+n._feld_geaendert("sonstiges", fe)
+assert not fe.property("ungueltig") and n.ist["sonstiges"] == 12.5
+ok("C1 ungültige Eingabe rot markiert, bleibt zum Korrigieren stehen, nichts gespeichert")
+
+# ------------------------------------------------------------------ C2 Knopf ohne Auftrag nennt den Grund, Karten
+assert not n.rm_knopf.isEnabled() and "keinen Auftrag" in n.rm_knopf.toolTip()
+assert n.reklamation.text() == "keine"
+karten = {k.titel.text(): k for k in n.findChildren(type(n.stand_band)) if k.objectName() == "karte"}
+assert {"Zeiten der Maschine", "Kosten", "Ausschuss", "Erlös"} <= set(karten), set(karten)
+assert karten["Kosten"].isAncestorOf(n.felder["fracht"]) and karten["Erlös"].isAncestorOf(n.bemerkung)
+assert karten["Ausschuss"].isAncestorOf(n.felder["ausschuss_stk"])
+ok("C2 'Aus Rückmeldungen' nennt den Grund, Felder in Karten Kosten/Ausschuss/Erlös, Reklamationen angezeigt")
+
+# ------------------------------------------------------------------ C3 Baugruppen: Details ein/aus, Soll vor Ist
+assert all(n.bg_tabelle.isColumnHidden(c) for c in range(ns.BG_DETAIL_AB, len(ns.BG_SPALTEN)))
+assert not any(n.bg_tabelle.isColumnHidden(c) for c in range(ns.BG_DETAIL_AB))
+n.bg_details.setChecked(True)
+assert not any(n.bg_tabelle.isColumnHidden(c) for c in range(len(ns.BG_SPALTEN)))
+n.bg_details.setChecked(False)
+assert ns.TEILE_TITEL[ns.TEIL_IST].startswith("Ist") and ns.TEILE_TITEL[ns.TEIL_IST - 1].startswith("Soll")
+ok(f"C3 Baugruppen-Details ({len(ns.BG_SPALTEN) - ns.BG_DETAIL_AB} Spalten) nur auf Wunsch, Laufzeit je Teil Soll vor Ist")
+
+# ------------------------------------------------------------------ D1 Vergleich: Quelle, grau, Pfeile, Farben, Sprung
+from PySide6.QtCore import Qt  # noqa: E402
+
+s2 = f.angebot_oeffnen(beispiel_angebot.anlegen(db))
+assert s2.optimieren()
+m = s2.nachkalk
+v0 = nk.vergleich(s2.kopf, s2.positionen, s2.ergebnis, s2.k, s2.tabellen, s2.einst, {}, kalk=s2._rechnung())
+laser_soll = next(z for z in v0["zeilen"] if z["text"] == "Laserzeit")["soll_menge"]
+m.setzen({"laser_h": round(laser_soll * 1.5, 4), "fracht": 50.0})
+lst = m.vergleich
+zeile = {z["text"]: r for r, z in enumerate(lst.zeilen)}
+spalte = {sp[1]: c for c, sp in enumerate(lst.spalten)}
+
+
+def zelle(text, schl, rolle=Qt.DisplayRole):
+    return lst.data(lst.index(zeile[text], spalte[schl]), rolle)
+
+
+assert zelle("Laserzeit", "quelle") == "eingetragen" and zelle("Material", "quelle") == "nicht erfasst (wie kalk.)"
+assert zelle("Einzelkosten", "quelle").startswith("2 von ") and zelle("Deckungsbeitrag (Erlös − Einzelkosten)", "quelle") == "vorläufig"
+assert zelle("Laserzeit", "abweichung").startswith("▲ +") and zelle("Laserzeit", "abweichung", Qt.ForegroundRole) is not None
+assert zelle("Material", "ist", Qt.FontRole).italic() and zelle("Einzelkosten", "text", Qt.FontRole).bold()
+assert zelle("Fracht", "abweichung", Qt.BackgroundRole) is None, "Soll 0: keine Farbe (keine neue Schwelle)"
+assert zelle("Deckungsbeitrag (Erlös − Einzelkosten)", "abweichung").startswith("▼ -")
+assert m.leiste.werte["abweichung"].text().startswith("▼ -")
+assert m.treiber.text().startswith("Größte Abweichungen: ") and "Laserzeit" in m.treiber.text()
+assert m._zeile_oeffnen(lst.index(zeile["Laserzeit"], 0)) == "Fertigung" and m.bereiche.tabText(m.bereiche.currentIndex()) == "Fertigung"
+assert m._zeile_oeffnen(lst.index(zeile["Fracht"], 0)) == "Zusatzkosten"
+# Zahlen der Tabelle unverändert: Soll/Ist/Abweichung als Wert = nachkalkulation.vergleich
+v1 = nk.vergleich(s2.kopf, s2.positionen, s2.ergebnis, s2.k, s2.tabellen, s2.einst, m.ist, kalk=s2._rechnung())
+assert lst.zeilen == v1["zeilen"] + [v1["summe"], v1["erloes"], v1["db"]]
+ok("D1 Vergleich: Quelle, nicht erfasst grau kursiv, ▲/▼ mit Farbe ab 10 %, Summen fett, größte Abweichungen, Sprung")
+
+d = m.auswertung(dialog=lambda d: None)
+assert d.tabelle.property("angebot_einheitlich") and d.info.objectName() == "nebentext"
+ok("D2 Auswertungsdialog im Designsystem")
 print("test_nachkalk_ui_2_0 OK", flush=True)
 sys.stdout.flush()
 os._exit(0)

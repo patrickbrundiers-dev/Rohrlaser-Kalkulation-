@@ -13231,7 +13231,12 @@ def kapitel_nachkalkulation(i):
             "Laufzeit je Teil. <b>Zusatzkosten</b> = <b>Gewinde und Zusatzarbeiten Ist</b>, <b>Zukaufteile Ist</b>, "
             "<b>Sonstige Kosten Ist</b>, Fracht, Ausschuss, <b>Erlös laut Rechnung</b> und <b>Bemerkung</b>. Grau "
             "steht im leeren Feld das Soll."),
-        (4, "Übersicht: Vergleich je Kostenart, Menge und Betrag Soll und Ist, Abweichung in € und %. Darunter "
+        (4, "Übersicht: Vergleich je Kostenart, Menge und Betrag Soll und Ist, Abweichung in € und % mit ▲ (mehr) "
+            "bzw. ▼ (weniger); ab 10 % Abweichung grün (besser) oder rot (schlechter als kalkuliert). Nicht erfasste "
+            "Ist-Werte stehen grau und kursiv (zählen wie kalkuliert), die Spalte <b>Erfasst / Quelle</b> sagt, "
+            "woher ein Wert kommt (eingetragen, Rückmeldung, Bestellung, Laufzeit je Teil, Reklamationen). Unter der "
+            "Tabelle die drei größten Abweichungen; Doppelklick auf eine Zeile öffnet den Unterreiter zum Eintragen. "
+            "Darunter "
             "Einzelkosten, Erlös und <b>Deckungsbeitrag</b> (Erlös − Einzelkosten). Das Erlös-Soll ist seit 0.9.643 "
             "die angebotene Summe netto des zuletzt verschickten Angebots (je Zeile gerundet wie im PDF); ohne "
             "Versand der Verkaufspreis der Kalkulation."),
@@ -13247,7 +13252,11 @@ def kapitel_nachkalkulation(i):
            "werden die tatsächlichen Werte in den Unterreitern (leer = wie kalkuliert); das Programm stellt sie den Werten aus Schnittplan und Kalkulation (Soll) "
            "gegenüber. Verglichen werden die <b>Einzelkosten</b> ohne Zuschläge und Gewinn, denn nur sie lassen sich "
            "in der Fertigung messen. Voraussetzung ist ein aktueller Schnittplan (vorher optimieren).")
-    i.liste("Jede Eingabe wird sofort gespeichert. Leere Felder zählen wie kalkuliert; die Spalte <i>Ist erfasst</i> "
+    i.liste("Jede Eingabe wird sofort gespeichert, auch beim Wechsel des Unterreiters. Ist eine Eingabe keine gültige "
+            "Zahl, wird das Feld rot und die Eingabe bleibt zum Korrigieren stehen; gespeichert wird dann nichts. "
+            "Im Unterreiter <i>Zusatzkosten</i> stehen die Felder in den Karten Kosten, Ausschuss und Erlös; die "
+            "Reklamationskosten kommen automatisch aus den Reklamationen und werden dort nur angezeigt.",
+            "Leere Felder zählen wie kalkuliert; die Spalte <i>Erfasst / Quelle</i> "
             "zeigt, welche Werte wirklich eingetragen sind. Schneller geht es mit <b>Rest wie geplant</b>: zuerst die "
             "Abweichungen eintragen (z. B. eine Stange mehr), dann den Knopf drücken; alle übrigen Werte gelten als "
             "erfasst wie kalkuliert (Meterpreis bleibt kalkuliert, Sonstige Kosten 0, Erlös = Verkaufspreis).",
@@ -13309,7 +13318,8 @@ def kapitel_nachkalkulation(i):
             "<b>Schweißen Soll/Ist [min/m Naht]</b>: Schweißzeit je Meter Naht. Weicht das Ist bei mehreren "
             "Aufträgen in dieselbe Richtung ab, die Schweiß-Kennwerte ([[schweiss_stammdaten]]) prüfen und von Hand "
             "anpassen; die Nachkalkulation ändert keine Stammdaten und keine Angebote.",
-            "<b>davon Rüsten / Positionieren / Verputzen</b> [h] (freiwillig): wie viel der Arbeitsgänge darauf "
+            "<b>davon Rüsten / Positionieren / Verputzen</b> [h] (freiwillig, sichtbar mit dem Haken <i>Details "
+            "zeigen</i> über der Tabelle): wie viel der Arbeitsgänge darauf "
             "entfiel. Soll sind die Arbeitsgänge der Vorkalkulation ([[vorkalkulation_baugruppe]]). Die Werte zählen "
             "nicht extra zu den Kosten (sie stecken in den Arbeitsgängen), aus ihnen lernen die Regeln der "
             "Vorkalkulation.")
