@@ -96,6 +96,13 @@ def _intern(r, d, tiefe=0, besucht=None):
     if isinstance(r, (types.CellType, tuple, list)):     # Closure einer Funktion, Liste in einem Attribut
         weiter = _verweise(r)
         return bool(weiter) and all(_intern(x, d, tiefe + 1, besucht) for x in weiter)
+    if hasattr(r, "__dict__") and not isinstance(r, (type, types.ModuleType)):
+        # Hilfsobjekt mit Attributen (z. B. Werkzeug des Konstruktionsfensters, self.werkzeug = Werkzeug(self)):
+        # ab Python 3.11 nennt gc das Objekt selbst statt seines Attribut-Wörterbuchs. Innen, wenn nur der Dialog
+        # (bzw. Innenliegendes) es hält (UI-Funktionsprüfung 13.12.2026, Paket D: jedes Öffnen des Rahmen- und
+        # Gestellgenerators ließ rund 220 Bedienelemente samt 3D-Ansicht zurück)
+        weiter = _verweise(r)
+        return bool(weiter) and all(_intern(x, d, tiefe + 1, besucht) for x in weiter)
     return False
 
 
