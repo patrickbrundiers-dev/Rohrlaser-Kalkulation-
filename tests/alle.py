@@ -48,6 +48,7 @@ TESTS = [
     ("test_step_anbau.py", {}),
     ("test_anbau_pruefen.py", {}),
     ("test_step_rahmengestell.py", QT),
+    ("test_speicheranalyse.py", {}),
     ("test_step_ergebnis.py", QT),
     ("test_3d_step.py", QT),
     ("test_step_viewer.py", QT),
