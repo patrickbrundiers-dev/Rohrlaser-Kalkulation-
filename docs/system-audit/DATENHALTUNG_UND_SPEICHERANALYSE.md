@@ -292,3 +292,26 @@ Entscheidung, M9/M10 als eigene Freigaben (Phase D/E), Migration nur auf einer T
   und Pfade, Vergleich zweier Läufe); läuft mit Python 3.11 und 3.13, Syntax geprüft für 3.9.
 - `ruff check werkzeuge tests`: ohne Befund.
 - Keine Programmänderung, daher keine neue Version und keine Anleitungsänderung.
+
+## 10. Phase B: Plan mit Empfehlungen (14.12.2026, zur Entscheidung)
+
+Patrick hat am 14.12. „Weiter“ geschrieben. Umgesetzt sind seitdem nur Schritte, die nichts löschen (Phase C, 0.9.722):
+M1 Speicherübersicht im Programm (Hauptadmin → „Speicher und Sicherungen …“, nur lesend, Bericht speichern), M4
+Hinweis bei zweitem Sicherungsordner auf demselben Laufwerk bzw. fast voller Platte, M5 `pg_server.log` beim Start
+ab 10 MB neu (eine alte Datei bleibt), M8 Rechenmerker-Dateien schrumpfen nach dem Aufräumen (VACUUM). Alles, was
+Aufbewahrung ändert oder Dateien entfernt, wartet auf Patricks Entscheidung zu den Fragen aus Abschnitt 8:
+
+| Frage | Empfehlung | Begründung | Wirkung (geschätzt, Messung offen) |
+|---|---|---|---|
+| 1 Sicherungen | Gestaffelt bleibt (7 Tage, 4 Wochen, 12 Monate). Geschützte Arten „vor …“ **zusammen** höchstens 10 statt 10 **je** Art; „vor Update“ bleibt 3. „Sicherungen behalten“ = Zahl laufender Sicherungen (wie heute). | Ein Jahr Rückweg bleibt; heute können bis ~200 geschützte Kopien zusammenkommen. | bis ~170 Kopien weniger je Ordner |
+| 2 Vollformate (M2) | Sicherungen der letzten 7 Tage behalten SQLite-Kopie **und** `.pgdump`; ältere nur `.pgdump` (PostgreSQL ist die produktive Datenbank, `wiederherstellen` liest `.pgdump`). Vorher Probe-Wiederherstellung aus `.pgdump` automatisch prüfen. | Zwei Vollformate je alter Sicherung sind doppelt; Rückweg bleibt. | Sicherungsordner etwa −40 % |
+| 3 Zweiter Ordner | Nicht abschalten. Hinweis (gebaut) zeigt dasselbe Laufwerk an; Ziel NAS oder USB-Platte. | Abschalten wäre Datenverlust-Risiko bei Plattendefekt. | – |
+| 4 Angebotsakte (M6) | Alle **versendeten** Fassungen bleiben vollständig. Von nicht versendeten Zwischenständen je Angebot die letzten 3. Die Akte wird nur noch neu geschrieben, wenn sich der Inhalt geändert hat (Prüfsumme). | Rechtlich relevant ist, was beim Kunden ist; Zwischenstände sind reproduzierbar. | stärkster Hebel je Angebot |
+| 5 Spiegel | Ersetzte Dokumente 30 statt 60 Tage im Spiegel `alt/`. | Tägliche Sicherung + zweiter Ordner decken den Rest ab. | Spiegel `alt/` etwa −50 % |
+| 6 Anhänge (M7) | Erst nach Patricks Messung entscheiden. Vorschlag: Mail bleibt Original, ausgepackte Anhänge bleiben; Kopie in den Angebotsordner nur noch, wenn sie dort fehlt (gleiche Prüfsumme = keine zweite Kopie). | Größe der Doppelungen ist ohne Messung unbekannt. | offen |
+
+Reihenfolge nach Freigabe (jeweils eigener PR, Vorschau „was würde entfernt“ und Bestätigung, nichts ohne Rückweg):
+B1 Sicherungen (Fragen 1+2, mit automatischer Probe aus `.pgdump`), B2 Angebotsakte (Frage 4), B3 Spiegel (Frage 5),
+B4 Anhänge/Doppelungen (Frage 6, M7/M9) erst nach Messung, B5 Manifest/Wiederherstellung und Aufräumregeln
+für `Erledigt` und `_Versionen` (M10/M11). Jeder Schritt zeigt in „Speicher und Sicherungen …“ vorher, was er
+entfernen würde; erst die Bestätigung führt ihn aus.

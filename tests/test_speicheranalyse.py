@@ -1,4 +1,4 @@
-"""Speicheranalyse (werkzeuge/speicheranalyse.py, Arbeitsauftrag Datenhaltung Phase A, 14.12.2026): nur lesend,
+"""Speicheranalyse (programm/rohrlaser/speicheranalyse.py + werkzeuge/speicheranalyse.py, Arbeitsauftrag Datenhaltung Phase A, 14.12.2026): nur lesend,
 Einordnung der Speicherorte, Duplikate, Angebote, Sicherungen, Einstellungen aus der Sicherungskopie, anonymer Bericht
 und Vergleich zweier Läufe. Baut einen künstlichen Bestand wie eine Installation (keine echten Daten).
 
@@ -13,8 +13,8 @@ import tempfile
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(WURZEL / "werkzeuge"))
-import speicheranalyse as sa  # noqa: E402
+sys.path.insert(0, str(WURZEL / "programm"))
+from rohrlaser import speicheranalyse as sa  # noqa: E402
 
 
 def ok(text):
@@ -122,7 +122,7 @@ erwartet = ("Sicherung: Datenbank-Kopien (SQLite)", "Sicherung: PostgreSQL-Abbil
             "Sicherung: Spiegel Angebotsdokumente, aktueller Stand",
             "Sicherung: Spiegel Angebotsdokumente, ältere Stände (60 Tage)",
             "Datenbank: Transaktionsprotokoll (pg_wal)", "Datenbank: PostgreSQL-Daten (pg)",
-            "Datenbank: Server-Protokoll (pg_server.log, wächst ohne Grenze)",
+            "Datenbank: Server-Protokoll (pg_server.log)",
             "Zwischenspeicher: Angebots-Cache (Rechenmerker)", "Zwischenspeicher: STEP-Messung (STEP-Cache)",
             "Notbetrieb: erledigte Notbetriebs-Datenbanken (werden nie gelöscht)", "Protokolle (Daten/Protokoll)",
             "Zwischendateien (Reste abgebrochener Vorgänge)", "Zweiter Sicherungsordner: Datenbank-Kopien (SQLite)",

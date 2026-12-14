@@ -1360,7 +1360,8 @@ def kapitel_diagnose(i):
             "201 Fehler).",
             f"<b>Netz</b>: vom Arbeitsplatz <i>Test-NetConnection {SERVERNAME} -Port {sb.PORT}</i>; Serversuche "
             f"braucht UDP {sf.SUCH_PORT} im selben Netz.",
-            f"<b>Dateien</b> im Server-Ordner: <i>pg_server.log</i> und <i>pg\\log</i> (PostgreSQL), "
+            f"<b>Dateien</b> im Server-Ordner: <i>pg_server.log</i> (seit 0.9.722 beim Start ab 10 MB "
+            f"neu begonnen, die vorige bleibt als <i>pg_server.alt.log</i>) und <i>pg\\log</i> (PostgreSQL), "
             f"<i>{sa.PROTOKOLL}</i> (Assistent), <i>Sicherung</i> (Sicherungen mit Probe-Ergebnis).",
             "<b>Support-Paket</b>: im Programm <i>Hilfe → Support-Paket erstellen …</i> und an Patrick senden. Es "
             "enthält keine Passwörter.", nummeriert=True)
