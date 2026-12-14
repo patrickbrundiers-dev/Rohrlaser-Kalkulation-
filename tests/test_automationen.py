@@ -94,10 +94,12 @@ fenster = Hauptfenster(db, tmp, stumm=True)
 aid = beispiel_angebot.anlegen(db, dict(kundennr="K-1001", kunde="Beispiel Metallbau GmbH", kundenreferenz="ANF-7781"))
 kopf = db.angebot(aid)
 nummer = kopf["nummer"]
+_KW = (datetime.date.today() + datetime.timedelta(weeks=3)).isocalendar()   # Termin nie in der Vergangenheit (KW 50 fest war ab KW 51 rot)
+KW_WERT = f"{_KW[1]}/{_KW[0]}"
 
 # ------------------------------------------------------------------ 5a Nachtrag
 m_nachtrag = mail_testdateien.eml("AW: Anfrage ANF-7781", "Hallo,\nbitte 4711-002 doch 55 Stk statt 40.\n"
-                                  "Liefertermin bis KW 50/2026.\nGruß", "Max Muster", "max@beispiel-metallbau.de",
+                                  f"Liefertermin bis KW {KW_WERT}.\nGruß", "Max Muster", "max@beispiel-metallbau.de",
                                   datetime.datetime(2026, 11, 3, 10, 0))
 o = tmp / "Anfragen"
 (o / "nachtrag.eml").write_bytes(m_nachtrag)
@@ -106,7 +108,7 @@ m = mail.lesen(o / "nachtrag.eml")
 a_ = nachtrag.aenderungen(db, aid, m)
 p2 = next(p for p in db.positionen(aid) if p["artikel"] == "4711-002")
 assert a_["stueck"] == {str(p2["id"]): [40, 55, "4711-002"]}, a_
-assert a_["lieferzeit"][:2] == ["Kalenderwoche", "50/2026"], a_
+assert a_["lieferzeit"][:2] == ["Kalenderwoche", KW_WERT], a_
 eintrag = nachtrag.einsortieren(db, aid, o / "nachtrag.eml", tmp / "Ablage" / nummer, m)
 assert not (o / "nachtrag.eml").exists() and Path(eintrag["datei"]).parent.name == "Anfrage"
 assert eintrag["status"] == nachtrag.OFFEN and len(nachtrag.offene(db, aid)) == 1
@@ -115,7 +117,7 @@ seite = fenster.angebot_oeffnen(aid)
 assert not seite.nachtrag_leiste.isHidden() and "55" in seite.nachtrag_text.text()
 assert seite.nachtrag_entscheiden(True)
 assert next(p for p in db.positionen(aid) if p["artikel"] == "4711-002")["stueck"] == 55
-assert db.angebot(aid)["lieferzeit_wert"] == "50/2026" and seite.nachtrag_leiste.isHidden()
+assert db.angebot(aid)["lieferzeit_wert"] == KW_WERT and seite.nachtrag_leiste.isHidden()
 assert not nachtrag.offene(db, aid)
 ok("Nachtrag: Mail im Angebotsordner, Änderungen (Stück, KW) als Leiste, Übernehmen schreibt sie ins Angebot")
 
