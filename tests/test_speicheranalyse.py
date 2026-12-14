@@ -173,13 +173,16 @@ assert (ausgabe / "dateien.csv").read_text(encoding="utf-8-sig").startswith("Art
 ok("Bericht (Markdown) und Dateiliste (CSV)")
 
 anonym = tmp / "anonym"
-assert sa.main(["--daten", str(daten), "--ablage", str(ablage), "--gemeinsam", str(gemeinsam), "--ausgabe",
+datei(daten / "Sicherung" / "Kunde A Export.db", (daten / "Sicherung" / "rohrlaser_2026-12-13_beenden.db").read_bytes())
+assert sa.main(["--daten", str(daten), "--ordner", f"Ablage={ablage}", "--gemeinsam", str(gemeinsam), "--ausgabe",
                 str(anonym), "--anonym", "--csv"]) == 0
 for n in ("bericht.md", "ergebnis.json", "dateien.csv"):
     t = (anonym / n).read_text(encoding="utf-8-sig")
     assert "Kunde A" not in t and str(tmp) not in t and "teil.stp" not in t, n
 assert "2026-00001_n" in (anonym / "bericht.md").read_text(encoding="utf-8"), "Angebotsnummer bleibt erkennbar"
-ok("--anonym: keine Kunden-, Datei- oder Ordnernamen und keine Pfade in Bericht, JSON und CSV")
+assert json.loads((anonym / "ergebnis.json").read_text(encoding="utf-8"))["angebote"]["anzahl"] == 3, \
+    "--ordner Ablage=… wird wie --ablage eingeordnet"
+ok("--anonym: keine Kunden-, Datei-, Sicherungs- oder Ordnernamen und keine Pfade; --ordner Ablage=… wie --ablage")
 
 datei(ablage / "2026-00004 Kunde D" / "Angebot.pdf", os.urandom(50_000))
 zweiter = tmp / "zweiter"

@@ -40,6 +40,7 @@ import time
 from pathlib import Path
 
 FORMAT = 1                      # Aufbau von ergebnis.json
+ARTEN = ("daten", "ablage", "gemeinsam", "sicherung2", "ppease", "programm")
 PROGRAMM_ORDNER = "Rohrlaser Angebotskalkulation"
 ZULETZT = "zuletzt_benutzt.json"
 DUP_MIN = 64 * 1024             # kleinere Dateien nicht auf Duplikate prüfen (Vorgabe, --dup-min)
@@ -572,7 +573,10 @@ def auswerten(args):
     for zusatz in args.ordner or []:
         name, _, pfad = zusatz.partition("=")
         if pfad and Path(pfad).is_dir():
-            wurzeln.append((name.strip() or "frei", str(Path(pfad).resolve())))
+            art = name.strip() or "frei"
+            if art.lower() in ARTEN:        # --ordner Ablage=… wie --ablage einordnen (Codex-Review #908)
+                art = art.lower()
+            wurzeln.append((art, str(Path(pfad).resolve())))
     if not wurzeln:
         raise SystemExit("Kein Ordner zum Untersuchen gefunden (--auto oder --daten/--ablage … angeben).")
     # eindeutig: dieselbe Wurzel nur einmal (die erste Art gewinnt)
@@ -862,7 +866,10 @@ def main(argv=None):
                                 for k, v in erg["einstellungen"].items()}
         erg["top_dateien"] = [dict(x, pfad="", rel=A.pfad(x["rel"])) for x in erg["top_dateien"]]
         erg["angebote"]["liste"] = [[A.name(k), v] for k, v in erg["angebote"]["liste"]]
-        erg["sicherungen"] = [dict(x, ordner=Path(x["ordner"]).name, pfad="") for x in erg["sicherungen"]]
+        erg["sicherungen"] = [dict(x, ordner=A.name(Path(x["ordner"]).name), name=A.name(x["name"]), pfad="")
+                              for x in erg["sicherungen"]]
+        if erg.get("tabellen_quelle"):
+            erg["tabellen_quelle"] = A.name(erg["tabellen_quelle"])
         for g in erg["duplikate"]["top"]:
             g["orte"] = [dict(o, rel=A.pfad(o["rel"])) for o in g["orte"]]
         erg["namensvarianten"] = [[dict(x, rel=A.pfad(x["rel"])) for x in g] for g in erg["namensvarianten"]]
