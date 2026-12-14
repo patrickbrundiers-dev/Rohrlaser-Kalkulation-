@@ -45,6 +45,8 @@ ANBAU_MIN = 1.0         # mm: so weit muss ein Anbau über den größten Außend
 BOHR_VOLL = 0.6         # Innenzylinder ab so viel des vollen Umfangs ist eine Bohrung (auch angeschnitten durch eine
                         # Querbohrung); weniger: Hohlkehle/Taschenecke
 GRAVURRING_BREITE = 5.0  # mm: so breit darf ein umlaufender Gravurring am Rohr sein (sonst Einstich/Absatz)
+ENDE_SCHLANK = 10.0     # Rohr länger als so viel × Ø mit nur an den Enden aufgebohrter Bohrung bleibt Rohr
+ENDE_AUFBOHRUNG = 2.0   # so lang (× Ø) darf eine Aufbohrung am Rohrende höchstens sein
 SACK = 0.8              # Bohrung auf der Achse kürzer als so viel × Länge: Sackbohrung
 BODEN_TOL = 0.05        # Boden einer Sackbohrung: Kreisscheibe mit dieser Flächentoleranz
 BLOCK_DICKE = 20.0      # mm: „Blech“ ab dieser Dicke mit Bohrungen aus mehreren Richtungen (auch in den Seitenflächen)
@@ -312,6 +314,26 @@ def _bohrung_laenge(dreh, r, d):
     return summe
 
 
+def _rohr_enden_aufgebohrt(dreh, aussen, innen, d, z0, z1):
+    """Langes Rohr, dessen Bohrung durchgeht und das nur an den Enden kurz innen aufgebohrt ist (Supportpaket
+    14.12.2026: Rundrohr Ø25 × 4, 1790 mm lang, Enden innen Ø18,63 × 25,4 mm, wurde Drehteil „2 Innendurchmesser“;
+    Patrick wählte Rundrohr). Ein Außendurchmesser, Länge über ENDE_SCHLANK × Ø, kleinste Bohrung über SACK × Länge,
+    jede größere Bohrung beginnt an einem Ende und ist höchstens ENDE_AUFBOHRUNG × Ø lang."""
+    if len(aussen) != 1 or len(innen) < 2:
+        return False
+    da, laenge = 2 * aussen[0], z1 - z0
+    if laenge <= ENDE_SCHLANK * da or _bohrung_laenge(dreh, innen[0], d) < SACK * laenge:
+        return False
+    tol = 0.1 * da
+    for e in dreh:
+        if e["typ"] != "zylinder" or e["konvex"] or abs(e["radius"] - innen[0]) < 0.01:
+            continue
+        a, b = sorted(z if _dot(e["achse"][1], d) > 0 else -z for z in e["z"])
+        if b - a > ENDE_AUFBOHRUNG * da or not (a - z0 <= tol or z1 - b <= tol):
+            return False
+    return True
+
+
 def drehteil(fl, t=None, streng=False):
     """Merkmale eines Drehteils (dict) oder None. fl = flaechen(solid), t = bisherige Messung (für das Glatt-Rohr).
     streng: gemessen als Blech, Flachstahl oder Profil (Drehteil nur mit Absatz oder Radius)."""
@@ -378,6 +400,8 @@ def drehteil(fl, t=None, streng=False):
         if anteil < DREH_ANTEIL:
             return None
         anbau = False
+    if not anbau and gew is None and _rohr_enden_aufgebohrt(dreh, aussen, innen, d, z0, z1):
+        return None
     if anbau:
         merkmale.append("Lasche/Anbau außerhalb Ø (gefräst)")
     if len(aussen) >= 2:
