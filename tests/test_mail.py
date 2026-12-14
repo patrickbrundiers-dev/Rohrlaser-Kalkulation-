@@ -314,9 +314,9 @@ assert mail.neue_kundennr(["10417", "10500", "K-0099"]) == "10501" and mail.neue
 assert mail.neue_kundennr(["K-0099"]) == "K-0100"
 ok("neuer Kunde: Firma, Ansprechpartner, Straße, PLZ/Ort, Telefon aus Signatur; nächste Kundennummer")
 
-_, _, wf = anfragen.werte(db, [dict(text="Anfrage-Nr. 4711\nLiefertermin KW 50\nMengen 10/20/50 Stk", ocr=False,
+_, _, wf = anfragen.werte(db, [dict(text=f"Anfrage-Nr. 4711\nLiefertermin KW {KW_IN3[1]}\nMengen 10/20/50 Stk", ocr=False,
                                     unsicher=set())], [], "10417")
-assert wf["kopf"]["lieferzeit_wert"] == f"50/{HEUTE.year}" or wf["kopf"]["lieferzeit_art"] == KALENDERWOCHE, wf
+assert wf["kopf"].get("lieferzeit_wert") == f"{KW_IN3[1]}/{KW_IN3[0]}" and wf["kopf"].get("lieferzeit_art") == KALENDERWOCHE, wf
 assert any("10 / 20 / 50" in h for h in wf["hinweis"]), wf["hinweis"]
 assert any("A-4711" in h and "gibt es schon" in h for h in anfragen.werte(db, [], [m])[2]["hinweis"])
 kaputt = mail.Mail(absender="x@y.de")
