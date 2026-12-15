@@ -189,3 +189,5 @@ assert aakt.zustand_von(erl) == aakt.ERLEDIGT and aakt.hauptaktion(erl) == "wied
 assert aakt.zustand_von(None) is None and aakt.hauptaktion(None) is None
 ok("Lesemodus sperrt mit Grund, gesperrte Aktion wird nicht ausgeführt; Erledigen über das Register")
 print("Alle Tests bestanden.")
+sys.stdout.flush()
+os._exit(0)                     # Qt-Abbau beim Beenden stürzt im Container sonst manchmal ab (Segfault nach „Alle Tests bestanden“)
