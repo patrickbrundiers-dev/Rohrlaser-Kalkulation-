@@ -32,10 +32,6 @@ FARBE_BIEGUNG = stil.farbe_fest("#7F6000")      # Biegezone (Biegerohr)
 FARBE_PRUEFEN = stil.farbe_fest("#F2C200")      # P3.1: unsicheres Merkmal (gelb wie im 3D)
 FARBE_ORIGINAL = stil.farbe_fest("#7A7A7A")     # P6.3: Konturen wie importiert (gestrichelt)
 FARBE_HOVER = stil.farbe_fest("#0070C0")        # P5.2: Kontur unter der Maus (hier oder im 3D), blau wie im 3D
-# P4 Schneidfolge in der Abwicklung: dieselben Farben wie die Schneidvorschau im 3D (ansicht3d.FOLGE_*)
-FOLGE_AKTUELL, FOLGE_FERTIG, FOLGE_OFFEN = (stil.farbe_fest(f) for f in ("#E07000", "#9AA3AD", "#2F6FB0"))
-FOLGE_START, FOLGE_LEER, FOLGE_HUB = (stil.farbe_fest(f) for f in ("#00A040", "#5A6470", "#8E44AD"))
-FOLGE_STEG, FOLGE_ZERTEILT = stil.farbe_fest("#F2C200"), stil.farbe_fest("#C0392B")
 NUR_MARKE = GRAVUREN + (sw.FLOWDRILL,)           # in der Abwicklung nicht ausgeschnitten (nur Laser-Marke)
 
 
@@ -435,6 +431,8 @@ class Skizze(QWidget):
         """P4: Schneidfolge über der Abwicklung wie im 3D: geschnittene Schritte grau, der aktuelle dick orange, die
         übrigen blau; Einstich grüner Punkt, Anfahrweg, Mikrostege gelb, Abfallschnitte rot gestrichelt, Leerweg
         gestrichelt (violett, wenn der Kopf hebt), Nummer im Kreis. Konturen und Enden genau wie gezeichnet."""
+        from .ansicht3d import (FOLGE_AKTUELL, FOLGE_FERTIG, FOLGE_HUB, FOLGE_LEER, FOLGE_OFFEN, FOLGE_START,
+                                FOLGE_STEG, FOLGE_ZERTEILT)    # dieselben Farben wie die Schneidvorschau im 3D
         qs, akt, lagen = self.qs, self.folge_akt, self.lagen()
         e_a, e_b = self.eingaben.get("a") or {}, self.eingaben.get("b") or {}
         enden = {"ende:a": [[(d, s) for s, d in sk.ende_abwicklung(qs, e_a)]],
@@ -456,7 +454,7 @@ class Skizze(QWidget):
             rand = None if x["trenn"] else enden.get(x["mid"]) or None
             xs = self._folge_kontur(x, lagen)
             if xs:
-                for k_ in ((-1, 0, 1) if not sk._offen(qs) else (0,)):
+                for k_ in ([-1, 0, 1] if not sk._offen(qs) else [0]):
                     g.drawPolygon(QPolygonF([self._bild(a, x_, s_ + k_ * qs.umfang) for x_, s_ in xs]))
             else:
                 for z in rand or x["zuege"]:
@@ -476,7 +474,7 @@ class Skizze(QWidget):
                 g.setPen(QPen(FOLGE_STEG, 6.0, Qt.SolidLine, Qt.FlatCap))
                 g.drawPolyline(QPolygonF(q))
                 m = q[len(q) // 2]
-                g.setPen(QPen(stil.farbe_fest("#5A4A00"), 1.0))
+                g.setPen(QPen(FOLGE_STEG.darker(170), 1.0))
                 g.setBrush(QBrush(FOLGE_STEG))
                 g.drawPolygon(QPolygonF([QPointF(m.x(), m.y() - 5), QPointF(m.x() + 5, m.y()),
                                          QPointF(m.x(), m.y() + 5), QPointF(m.x() - 5, m.y())]))
@@ -494,7 +492,7 @@ class Skizze(QWidget):
                 for z in abw.leerweg_2d(qs, x["anfahrt"][0], x["anfahrt"][1]):
                     g.drawLine(self._bild(a, *z[0]), self._bild(a, *z[1]))
                 g.drawEllipse(pa, 3.5, 3.5)
-            g.setPen(QPen(stil.farbe_fest("#FFFFFF"), 1.5))
+            g.setPen(QPen(QColor(Qt.white), 1.5))
             g.setBrush(QBrush(FOLGE_ZERTEILT if x["trenn"] else FOLGE_START))
             g.drawEllipse(s0, 4.5, 4.5)
             if akt is None or i == akt or len(self.folge) <= 30:
@@ -502,7 +500,7 @@ class Skizze(QWidget):
                 r = max(8.0, fm.horizontalAdvance(t) / 2 + 4)
                 m = QPointF(s0.x() + 8 + r, s0.y() - 8 - r)
                 g.setPen(QPen(FOLGE_AKTUELL if i == akt else FOLGE_OFFEN, 1.2))
-                g.setBrush(QBrush(stil.farbe_fest("#FFFFFF")))
+                g.setBrush(QBrush(QColor(Qt.white)))
                 g.drawEllipse(m, r, r)
                 g.drawText(QRectF(m.x() - r, m.y() - r, 2 * r, 2 * r), Qt.AlignCenter, t)
             g.setBrush(Qt.NoBrush)
