@@ -152,8 +152,18 @@ class SpeicherFenster(QDialog):
 
     # ------------------------------------------------------------------ Anzeige
     def aktualisieren(self):
-        """Erneutes Öffnen (fenster_wache): Orte und Hinweise neu, Messergebnis bleibt."""
-        self.orte = orte(self.f)
+        """Erneutes Öffnen (fenster_wache): Orte und Hinweise neu. Haben sich die Ordner geändert, gilt die alte
+        Messung nicht mehr (Codex-Review #910): Tabellen leeren, Bericht erst nach neuer Messung."""
+        neu = orte(self.f)
+        if neu != self.orte and self.erg is not None and (self.faden is None or not self.faden.is_alive()):
+            self.erg = self.dateien = None
+            for t in (self.bereiche, self.angebote, self.sicherungen):
+                t.setRowCount(0)
+            for w in self.leiste.werte.values():
+                w.setText("–")
+            self.knoepfe["Bericht speichern …"].setEnabled(False)
+            self.meldung.setText("Die Ordner haben sich geändert: bitte neu messen.")
+        self.orte = neu
         self._orte_zeigen()
         self._hinweise_zeigen()
 

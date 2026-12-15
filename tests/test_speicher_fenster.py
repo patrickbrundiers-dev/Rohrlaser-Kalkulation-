@@ -7,7 +7,9 @@ S2 das Fenster hat keinen Knopf, der löscht; „Bericht speichern …“ schrei
    anonym ohne Kundennamen;
 S3 Hinweis, wenn der zweite Sicherungsordner auf demselben Laufwerk liegt, keiner bei anderem Laufwerk;
 S4 pg_server.log über 10 MB wird beim Start zu pg_server.alt.log, kleinere bleiben;
-S5 Rechenmerker-Datei wird nach dem Entfernen veralteter Einträge kleiner (VACUUM), gültige Einträge bleiben.
+S5 Rechenmerker-Datei wird nach dem Entfernen veralteter Einträge kleiner (VACUUM), gültige Einträge bleiben;
+   scheitert das Verkleinern, steht es im Protokoll;
+S6 geänderte Ordner verwerfen eine alte Messung.
 Aufruf: python tests/test_speicher_fenster.py
 """
 import hashlib
@@ -118,6 +120,13 @@ else:
 assert not [t for s, t in sf.hinweise({"daten": str(daten)}) if "demselben Laufwerk" in t]
 assert not sa.gleiches_laufwerk(daten, None)
 ok("S3 Hinweis bei zweitem Sicherungsordner auf demselben Laufwerk, sonst keiner")
+w.aktualisieren()                                   # gleiche Orte: Messung bleibt
+assert w.erg is not None and w.knoepfe["Bericht speichern …"].isEnabled()
+Db.werte["sicherung_ordner2"] = ""
+w.aktualisieren()                                   # Orte geändert: alte Messung gilt nicht mehr
+assert w.erg is None and w.bereiche.rowCount() == 0 and not w.knoepfe["Bericht speichern …"].isEnabled()
+assert w.bericht_speichern(tmp / "Berichte2") is None and "neu messen" in w.meldung.text()
+ok("S6 geänderte Ordner verwerfen die alte Messung (kein Bericht mit alten Zahlen)")
 w.close()
 
 # ---------------------------------------------------------------- S4 pg_server.log
@@ -150,6 +159,12 @@ klein = pfad.stat().st_size
 assert weg["eintraege"] == 400, weg
 assert klein < gross / 4, (gross, klein)
 assert dauermerker.holen("test", dauermerker.schluessel("bleibt"), angebot=7) == "gültig"
+roh = sqlite3.connect(tmp / "x.db", isolation_level=None)
+roh.execute("CREATE TABLE t (a)")
+roh.execute("BEGIN")
+assert dauermerker.schrumpfen(roh) is False         # VACUUM in offener Transaktion: gemeldet, nicht verschluckt
+roh.execute("ROLLBACK")
+roh.close()
 dauermerker.einrichten(None)
 ok(f"S5 Angebots-Cache nach dem Aufräumen {gross // 1024} KB -> {klein // 1024} KB, gültiger Eintrag bleibt")
 print("Alle Prüfungen Speicherübersicht/Datenhaltung Phase C bestanden.")
