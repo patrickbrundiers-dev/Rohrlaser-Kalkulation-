@@ -1,0 +1,849 @@
+{
+ "stand": "2026-12-15",
+ "quelle": "Plan https://claude.ai/artifact/J6Y6GE2a4XjN8qaWnYjv94 (Patrick 15.12.2026), Paket G0",
+ "status": [
+  "erkannt und dargestellt",
+  "teilweise",
+  "Lücke",
+  "Grenze, wird gemeldet"
+ ],
+ "grenzen": {
+  "lage_mm": 0.01,
+  "schnitt_mm": 0.05,
+  "schnitt_rel": 0.001,
+  "linie_mm": 0.02,
+  "linie_bild_mm": 0.12
+ },
+ "eintraege": [
+  {
+   "id": "A01",
+   "gruppe": "Profilarten",
+   "name": "Rundrohr",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step/T01_RR42-4x2_L1250",
+    "step_referenz/REF03_RR42-4x2_L1000",
+    "step_kurven/C11_RR60-3x3_Naht"
+   ],
+   "treffer": {
+    "profil": [
+     "Rundrohr"
+    ]
+   }
+  },
+  {
+   "id": "A02",
+   "gruppe": "Profilarten",
+   "name": "Quadrat- und Rechteckrohr mit Eckradius",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_referenz/REF01_RE60x40x2_L1000",
+    "step_referenz/REF02_QR40x40x2_L1000",
+    "step_referenz_konturen/R11_QR100x3_viele_Merkmale"
+   ],
+   "treffer": {
+    "profil": [
+     "Quadratrohr",
+     "Rechteckrohr"
+    ]
+   }
+  },
+  {
+   "id": "A03",
+   "gruppe": "Profilarten",
+   "name": "Flachoval, Halbflachoval, Elliptisch",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_importengine/I01_FO60x30x2_L800_2xBohrung8",
+    "step_importengine/I02_EO60x30x2_L800",
+    "step_importengine/I03_HFO80x30x2_L600",
+    "step_enden_grenzfaelle/E14_Flachoval80x40x3_Gehrung30"
+   ],
+   "treffer": {
+    "profil": [
+     "Flachoval",
+     "Halbflachoval",
+     "Elliptisch"
+    ]
+   },
+   "notiz": "Editor: nur Flachoval geprüft (#734)",
+   "paket": "G1/G2"
+  },
+  {
+   "id": "A04",
+   "gruppe": "Profilarten",
+   "name": "Vieleckrohr 6- oder 8-kant",
+   "plan_status": "teilweise",
+   "erwartet": "meldung",
+   "pruefteile": [
+    "step_algorithmus/V6_Vieleckrohr6_SW40x2_L1000",
+    "step_algorithmus/V8_Vieleckrohr8_SW60x3_L1000"
+   ],
+   "treffer": {
+    "hinweis": "Vieleckrohr erkannt"
+   },
+   "notiz": "kein Stammdatenprofil, keine Editor-Abwicklung",
+   "paket": "G3 (nur bei echten Teilen)"
+  },
+  {
+   "id": "A05",
+   "gruppe": "Profilarten",
+   "name": "Kegelrohr (Konus)",
+   "plan_status": "Lücke",
+   "erwartet": "meldung",
+   "pruefteile": [
+    "step_algorithmus/K1_Kegelrohr_D60-40x2_L500",
+    "step_kurven/T13_Kegelrohr_60_40"
+   ],
+   "treffer": {
+    "hinweis": "Erkennung unsicher"
+   },
+   "paket": "G3 (nur bei echten Teilen)"
+  },
+  {
+   "id": "A06",
+   "gruppe": "Profilarten",
+   "name": "Mehrkammerprofil",
+   "plan_status": "Lücke",
+   "erwartet": "meldung",
+   "pruefteile": [
+    "step_rp/RP05_0106-35_Zwischensteg_L500"
+   ],
+   "treffer": {
+    "hinweis": "Mehrkammerprofil"
+   },
+   "paket": "G3 (nur bei echten Teilen)"
+  },
+  {
+   "id": "A07",
+   "gruppe": "Profilarten",
+   "name": "RP-Profil mit Anschlag",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_rp/RP01_0106-35_L1000",
+    "step_rp/RP02_0103-50_schraeg_L800",
+    "step_rp/RP03_0142-34_Gehrung45_L600",
+    "step_rp/RP04_0106-35_2xD8_L700"
+   ],
+   "treffer": {
+    "profil": [
+     "RP-Profil"
+    ]
+   },
+   "notiz": "Editor-3D nur Querschnittslinien",
+   "paket": "G3"
+  },
+  {
+   "id": "A08",
+   "gruppe": "Profilarten",
+   "name": "Offene Profile U, C, L, T, I/H, Flachstahl",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_profile/P01_U50x30x3_L800",
+    "step_profile/P04_L40x40x4_L800",
+    "step_profile/P07_C100x50x20x3_L700",
+    "step_profile/P08_FL40x5_L800",
+    "step_referenz/REF13_T50x40x5_L600",
+    "step_traeger/TR01_IPE200_L1000",
+    "step_konturen/K07_U80x40x4_Lage"
+   ],
+   "treffer": {
+    "profil": [
+     "U-Profil",
+     "C-Profil",
+     "L-Profil",
+     "T-Profil",
+     "I-/H-Träger",
+     "Flachstahl"
+    ]
+   },
+   "notiz": "keine Schnittlängen-Bilanz bei offenen Profilen",
+   "paket": "G1"
+  },
+  {
+   "id": "A09",
+   "gruppe": "Profilarten",
+   "name": "Halfenschiene",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "tests/test_halfenschiene.py"
+  },
+  {
+   "id": "A10",
+   "gruppe": "Profilarten",
+   "name": "Vollmaterial Rundstahl, Vierkant",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_anbau/A08_RE60x40x3_Anbau_eigene_Koerper"
+   ],
+   "treffer": {
+    "profil": [
+     "Rundstahl",
+     "Vierkantstahl"
+    ]
+   }
+  },
+  {
+   "id": "A11",
+   "gruppe": "Profilarten",
+   "name": "Freier Sonderquerschnitt",
+   "plan_status": "Grenze, wird gemeldet",
+   "erwartet": "meldung",
+   "pruefteile": [
+    "step_offen/OR4_Halbschale_RR40x2"
+   ],
+   "treffer": {
+    "hinweis": "nicht erkannt"
+   }
+  },
+  {
+   "id": "B01",
+   "gruppe": "Enden",
+   "name": "Gerade, Gehrung, Schrägschnitt zweiachsig",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_enden_grenzfaelle/E01_QR40x3_Gehrung30_symmetrisch",
+    "step_enden_grenzfaelle/E08_RR60-3x3_Gehrung80",
+    "step_referenz_konturen/R03_QR50x3_schraeg_20_10",
+    "step_konturen/K03_RR42-4x2_Konturen",
+    "step_referenz/REF09_RE60x40x2_Gehrung45"
+   ],
+   "treffer": {
+    "ende_form": [
+     "Gehrung",
+     "Schrägschnitt zweiachsig"
+    ]
+   },
+   "extern": "werkzeuge/laengenbilanz.py"
+  },
+  {
+   "id": "B02",
+   "gruppe": "Enden",
+   "name": "Sattel / Fischmaul an Rund- oder Kastenrohr",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_referenz_konturen/R07_RR42-4x2_Sattel60-3",
+    "step_enden_grenzfaelle/E03_RR42-4x2_Sattel_R30_Fischmaul_R24",
+    "step_sonderkonturen/S06_RR60-3x3_Abzweig45"
+   ],
+   "treffer": {
+    "ende_gegenrohr": true
+   }
+  },
+  {
+   "id": "B03",
+   "gruppe": "Enden",
+   "name": "Endkonturen V, U, S, Bogen, Stufen, Freiform",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_sonderkonturen/S04_QR50x3_V_Kerbe",
+    "step_sonderkonturen/S02_RE60x40x3_Stufe",
+    "step_sonderkonturen/S09_RE60x40x3_Halbkreis",
+    "step_enden_grenzfaelle/E09_QR40x3_Stufen_0-03_0-08"
+   ],
+   "treffer": {
+    "ende_form": [
+     "komplex"
+    ]
+   },
+   "extern": "werkzeuge/kontur_erkennung.py --pruefsatz (25/25)"
+  },
+  {
+   "id": "B04",
+   "gruppe": "Enden",
+   "name": "Ausklinkung, Freimachung",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_enden_grenzfaelle/E05_QR40x3_Ausklinkung_2mm",
+    "step_sonderkonturen/S10_QR60x3_Ausklinkung_Sattel",
+    "step_profilwechsel/PW03_RR42-4x2_Ausklinkung60_L530"
+   ],
+   "treffer": {
+    "ende_form": [
+     "komplex"
+    ]
+   },
+   "extern": "tests/test_kontur_erkennung.py (Freimachung)"
+  },
+  {
+   "id": "B05",
+   "gruppe": "Enden",
+   "name": "Fase am Ende",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_kurven/T09_QR50x3_Fase_Ende"
+   ],
+   "treffer": {
+    "hinweis": "Fase erkannt"
+   }
+  },
+  {
+   "id": "B06",
+   "gruppe": "Enden",
+   "name": "Mehrflächen- oder Freiform-Ende",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_referenz_konturen/R09_RE60x40x3_Ende_mehrfach",
+    "step_regression/R05_QR40x3_L1000_Merkmale_Freiform"
+   ],
+   "treffer": {
+    "ende_form": [
+     "komplex"
+    ]
+   },
+   "notiz": "Umriss wie STEP, Enden nur „wahrscheinlich“ (AA-11)",
+   "paket": "G2"
+  },
+  {
+   "id": "B07",
+   "gruppe": "Enden",
+   "name": "Ende an zwei Rohren (Y- oder K-Knoten)",
+   "plan_status": "Lücke",
+   "erwartet": "luecke",
+   "pruefteile": [
+    "step_katalog/GK01_RR42-4x2_Ende_an_zwei_Rohren"
+   ],
+   "treffer": {
+    "hinweis": "zwei Rohre"
+   },
+   "soll_schnitt": {
+    "ende": "Ende B",
+    "laenge": 137.9,
+    "quelle": "Integral Schnittkurve Zylinder ∩ zwei Gurte"
+   },
+   "notiz": "Schnittlänge stimmt, aber keine eigene Rolle, im Editor nicht baubar",
+   "paket": "G2"
+  },
+  {
+   "id": "B08",
+   "gruppe": "Enden",
+   "name": "Ende an Ovalrohr, Vieleck oder offenem Profil",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_katalog/GK06_FO60x30x2_Sattel_an_RR88-9"
+   ],
+   "treffer": {
+    "ende_form": [
+     "komplex"
+    ]
+   },
+   "soll_schnitt": {
+    "ende": "Ende B",
+    "laenge": 162.93,
+    "quelle": "Integral Flachoval ∩ Zylinder Ø88,9"
+   },
+   "notiz": "STEP exakt; Editor-Durchdringung nur rund/rechteckig",
+   "paket": "G2"
+  },
+  {
+   "id": "B09",
+   "gruppe": "Enden",
+   "name": "Aufgebohrte Enden",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_katalog/GK08_RR25x4_Enden_aufgebohrt"
+   ],
+   "treffer": {
+    "profil": [
+     "Rundrohr"
+    ]
+   },
+   "soll_schnitt": {
+    "ende": "Ende A",
+    "laenge": 78.54,
+    "quelle": "π · 25"
+   },
+   "notiz": "Endform heißt „komplex“ statt gerade"
+  },
+  {
+   "id": "B10",
+   "gruppe": "Enden",
+   "name": "Abgeflachte oder gequetschte Enden",
+   "plan_status": "Lücke",
+   "erwartet": "luecke",
+   "pruefteile": [
+    "step_katalog/GK03_RR42-4x2_Ende_abgeflacht"
+   ],
+   "treffer": {
+    "hinweis": "abgeflacht"
+   },
+   "notiz": "heute: Rohr mit „Kopfplatte“, Ende B gerade 133,2 mm – still falsch",
+   "paket": "G5"
+  },
+  {
+   "id": "B11",
+   "gruppe": "Enden",
+   "name": "Eingezogene oder aufgeweitete Enden",
+   "plan_status": "Lücke",
+   "erwartet": "luecke",
+   "pruefteile": [
+    "step_katalog/GK02_RR42-4x2_Ende_eingezogen"
+   ],
+   "treffer": {
+    "hinweis": "eingezogen"
+   },
+   "soll_schnitt": {
+    "ende": "Ende B",
+    "laenge": 94.25,
+    "quelle": "π · 30"
+   },
+   "notiz": "heute: Rohr mit „Kopfplatte“, Ende B 133,2 statt 94,25 mm – still falsch",
+   "paket": "G5"
+  },
+  {
+   "id": "C01",
+   "gruppe": "Konturen in der Wand",
+   "name": "Bohrung, auch schräg (3D)",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step/T02_RR42-4x2_L860_Bohrung",
+    "step_referenz_konturen/R04_RR60-3x3_Seitenloch20",
+    "step_sonderkonturen/S07_QR40x3_schraeg_Bohrung"
+   ],
+   "treffer": {
+    "kontur": [
+     "Bohrung"
+    ]
+   },
+   "extern": "werkzeuge/merkmal_quote.py"
+  },
+  {
+   "id": "C02",
+   "gruppe": "Konturen in der Wand",
+   "name": "Langloch, Rechteck, Vieleck-Ausschnitt",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_referenz_konturen/R05_RE80x40x3_Langloch40x10",
+    "step_referenz_konturen/R06_QR60x3_Durchbrueche",
+    "step/T06_QR40x3_L1000_Langloch"
+   ],
+   "treffer": {
+    "kontur": [
+     "Langloch",
+     "Rechteckausschnitt"
+    ]
+   },
+   "extern": "werkzeuge/merkmal_quote.py"
+  },
+  {
+   "id": "C03",
+   "gruppe": "Konturen in der Wand",
+   "name": "Schlitz, Steckverbindung Nase/Schlitz",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_referenz_konturen/R11_QR100x3_viele_Merkmale"
+   ],
+   "treffer": {
+    "kontur": [
+     "Rechteckausschnitt"
+    ]
+   },
+   "extern": "werkzeuge/merkmal_quote.py (13/13 Schlitze)"
+  },
+  {
+   "id": "C04",
+   "gruppe": "Konturen in der Wand",
+   "name": "Durchbruch gegenüber, Stutzenloch",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_selbsttest/S01_RR88-9x3_L600_Stutzen",
+    "step_referenz_konturen/R06_QR60x3_Durchbrueche"
+   ],
+   "treffer": {
+    "kontur": [
+     "Bohrung"
+    ]
+   }
+  },
+  {
+   "id": "C05",
+   "gruppe": "Konturen in der Wand",
+   "name": "Sonderkontur, Freiform",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_kurven/C03_QR50x3_Ellipse",
+    "step_kurven/C06_QR50x3_BSpline",
+    "step_kurven/C07_QR50x3_Bezier",
+    "step_kurven/C10_QR50x3_Gemischt"
+   ],
+   "treffer": {
+    "kontur": [
+     "Sonderkontur"
+    ]
+   },
+   "notiz": "echte Dateien ungeprüft",
+   "paket": "G6"
+  },
+  {
+   "id": "C06",
+   "gruppe": "Konturen in der Wand",
+   "name": "Kontur über Eckradius",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "tests/test_konturen_matrix.py"
+  },
+  {
+   "id": "C07",
+   "gruppe": "Konturen in der Wand",
+   "name": "Kontur über die Naht",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_kurven/C11_RR60-3x3_Naht"
+   ],
+   "treffer": {
+    "kontur": [
+     "Bohrung"
+    ]
+   }
+  },
+  {
+   "id": "C08",
+   "gruppe": "Konturen in der Wand",
+   "name": "Kontur über mehrere Wände",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_katalog/GK04_QR40x3_Ausschnitt_ueber_Ecke"
+   ],
+   "treffer": {
+    "kontur": [
+     "Sonderkontur"
+    ]
+   },
+   "soll_schnitt": {
+    "kontur": "Sonderkontur",
+    "laenge": 94.85,
+    "quelle": "2 × (4 + 3π + 4) + 2 × 30"
+   },
+   "paket": "G4"
+  },
+  {
+   "id": "C09",
+   "gruppe": "Konturen in der Wand",
+   "name": "Lochbild, Muster",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_referenz_konturen/R11_QR100x3_viele_Merkmale"
+   ],
+   "treffer": {
+    "kontur": [
+     "Bohrung"
+    ]
+   },
+   "extern": "tests/test_konturen_matrix.py"
+  },
+  {
+   "id": "C10",
+   "gruppe": "Konturen in der Wand",
+   "name": "Kerben für Kerbbiegen",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "tests/test_kerbbiegen.py"
+  },
+  {
+   "id": "C11",
+   "gruppe": "Konturen in der Wand",
+   "name": "Schräge Schnittkante an Kontur (Schweißfase)",
+   "plan_status": "teilweise",
+   "erwartet": "luecke",
+   "pruefteile": [
+    "step_katalog/GK05_RE60x40x3_Bohrung_Schweissfase"
+   ],
+   "treffer": {
+    "kontur": [
+     "Bohrung"
+    ]
+   },
+   "notiz": "heute: „Senkung“ (nicht gelasert) – Durchgangsloch fehlt im Schneidweg",
+   "paket": "G4"
+  },
+  {
+   "id": "D01",
+   "gruppe": "Merkmale ohne Durchschnitt",
+   "name": "Gravur Linie und Text",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step/T07_QR40x3_L1000_Gewinde_Gravur",
+    "step_importengine/I08_QR40x3_L600_Gravur_Nietmutter",
+    "step_regression/R05_QR40x3_L1000_Merkmale_Freiform"
+   ],
+   "treffer": {
+    "kontur": [
+     "Gravur"
+    ]
+   },
+   "notiz": "3D nur als Linie",
+   "paket": "G1"
+  },
+  {
+   "id": "D02",
+   "gruppe": "Merkmale ohne Durchschnitt",
+   "name": "Gewinde modelliert, kosmetisch, Creo",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "tests/test_gewinde_modelliert.py"
+  },
+  {
+   "id": "D03",
+   "gruppe": "Merkmale ohne Durchschnitt",
+   "name": "Senkung, Flowdrill, Sackbohrung, Einnietmutter",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_konturen/K04_RE60x40x3_Senkung_Flowdrill",
+    "step_konturen/K05_RR48-3x4_Senkung_Flowdrill",
+    "step_konturen/K01_RE60x40x3_Konturen"
+   ],
+   "treffer": {
+    "kontur": [
+     "Senkung",
+     "Fließloch",
+     "Sackbohrung"
+    ]
+   }
+  },
+  {
+   "id": "D04",
+   "gruppe": "Merkmale ohne Durchschnitt",
+   "name": "Sicke, Prägung, Körnung",
+   "plan_status": "Lücke",
+   "erwartet": "luecke",
+   "pruefteile": [
+    "step_katalog/GK07_RR42-4x2_Sicke",
+    "step_referenz/REF12_QR40x2_Sicke"
+   ],
+   "treffer": {
+    "hinweis": "Sicke"
+   },
+   "notiz": "heute: Rundrohr mit Sicke = „Drehteil“, Quadratrohr nur „Wandstärke nicht einheitlich“",
+   "paket": "G4"
+  },
+  {
+   "id": "E01",
+   "gruppe": "Umgeformte Rohre",
+   "name": "Gebogen RE/QR, auch mehrere Ebenen",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_referenz/REF11_RR42-4x2_Bogen90"
+   ],
+   "treffer": {
+    "attr": "biegerohr"
+   },
+   "extern": "tests/test_kerbbiegen.py"
+  },
+  {
+   "id": "E02",
+   "gruppe": "Umgeformte Rohre",
+   "name": "Eingeschnitten und gebogen (RE)",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "tests/test_kerbbiegen.py"
+  },
+  {
+   "id": "E03",
+   "gruppe": "Umgeformte Rohre",
+   "name": "Radius und Knick gemischt",
+   "plan_status": "Lücke",
+   "erwartet": "luecke",
+   "pruefteile": [],
+   "notiz": "nur Hinweis (B2); Prüfteil braucht echte STEP",
+   "paket": "G5"
+  },
+  {
+   "id": "E04",
+   "gruppe": "Umgeformte Rohre",
+   "name": "Rundrohr eingeschnitten und gebogen",
+   "plan_status": "Lücke",
+   "erwartet": "luecke",
+   "pruefteile": [],
+   "notiz": "nur Hinweis (B4); Prüfteil braucht echte STEP",
+   "paket": "G5"
+  },
+  {
+   "id": "E05",
+   "gruppe": "Umgeformte Rohre",
+   "name": "Knickrahmen aus Blechmodell",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "tests/test_knickrahmen.py"
+  },
+  {
+   "id": "E06",
+   "gruppe": "Umgeformte Rohre",
+   "name": "Aufgeschnitten oder offen gezeichnet",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_offen/OR1_U_offen_RE60x40x3"
+   ],
+   "treffer": {
+    "hinweis": "Offenes Rohr"
+   }
+  },
+  {
+   "id": "F01",
+   "gruppe": "Dateiqualität",
+   "name": "Alle Kurvenarten (Spline, Ellipse, Hyperbel …)",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_kurven/C01_QR50x3_Gerade",
+    "step_kurven/C02_QR50x3_Kreisbogen",
+    "step_kurven/C04_QR50x3_Hyperbel",
+    "step_kurven/C05_QR50x3_Parabel",
+    "step_kurven/C09_QR50x3_Beschnitten"
+   ],
+   "treffer": {
+    "profil": [
+     "Quadratrohr"
+    ]
+   },
+   "extern": "tests/test_kantenkatalog.py"
+  },
+  {
+   "id": "F02",
+   "gruppe": "Dateiqualität",
+   "name": "Facettierte STEP",
+   "plan_status": "Grenze, wird gemeldet",
+   "erwartet": "meldung",
+   "pruefteile": [
+    "step_kurven/G01_RR60x3_facettiert"
+   ],
+   "treffer": {
+    "hinweis": "netzbegrenzt"
+   }
+  },
+  {
+   "id": "F03",
+   "gruppe": "Dateiqualität",
+   "name": "Reines Netz",
+   "plan_status": "Grenze, wird gemeldet",
+   "erwartet": "meldung",
+   "pruefteile": [
+    "step_kurven/G02_RR60x3_Netz"
+   ],
+   "treffer": {
+    "hinweis": "nur Netz"
+   }
+  },
+  {
+   "id": "F04",
+   "gruppe": "Dateiqualität",
+   "name": "Große Koordinaten, gespiegelt",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_algorithmus/W3_RR42-4x2_L1000_1000km",
+    "step_algorithmus/S2_QR40x3_Gehrung30_Bohrung_gespiegelt"
+   ],
+   "treffer": {
+    "profil": [
+     "Rundrohr",
+     "Quadratrohr"
+    ]
+   }
+  },
+  {
+   "id": "F05",
+   "gruppe": "Dateiqualität",
+   "name": "Grobe Toleranzen aus fremdem CAD",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_referenz/REF07_RE60x40x2_Toleranz",
+    "step_pruefung/P04_RE60x40x2_Genauigkeit_005"
+   ],
+   "treffer": {
+    "profil": [
+     "Rechteckrohr"
+    ]
+   },
+   "notiz": "Heilungsgrenze E-2 offen",
+   "paket": "G6"
+  },
+  {
+   "id": "G01",
+   "gruppe": "Darstellung",
+   "name": "3D-Netz aus der STEP",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "Netz-Sehnenabweichung 0,02–0,5 mm (step_netz, Kantenkatalog K1)"
+  },
+  {
+   "id": "G02",
+   "gruppe": "Darstellung",
+   "name": "Konturlinien im 3D",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "*"
+   ],
+   "treffer": {
+    "typ": [
+     "Profil"
+    ]
+   },
+   "notiz": "Grenze 0,02 mm",
+   "paket": "G1"
+  },
+  {
+   "id": "G03",
+   "gruppe": "Darstellung",
+   "name": "2D-Abwicklung",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "G1: Rückwickel-Prüfung",
+   "paket": "G1"
+  },
+  {
+   "id": "G04",
+   "gruppe": "Darstellung",
+   "name": "Editor-3D gegen STEP",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "G1: tests/test_step_editor_wie_step.py nur Einzelteile",
+   "paket": "G1"
+  },
+  {
+   "id": "G05",
+   "gruppe": "Darstellung",
+   "name": "STEP-Export gegen Mutter-STEP",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [],
+   "extern": "tests/test_step_mutter.py"
+  }
+ ]
+}
