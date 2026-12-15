@@ -462,6 +462,9 @@ class Skizze(QWidget):
         """Griff unter dem Mauszeiger (P1) oder None: (Bildpunkt, Griff, Lage, Mitte, Faktor quer)."""
         for x in self._griffe:
             if abs(x[0].x() - pos.x()) <= 7 and abs(x[0].y() - pos.y()) <= 7:
+                p, m = x[0], x[3]
+                if (pos.x() - m.x()) ** 2 + (pos.y() - m.y()) ** 2 < (pos.x() - p.x()) ** 2 + (pos.y() - p.y()) ** 2:
+                    continue            # kleine Kontur: an der Mitte gilt Verschieben, nicht der Griff
                 return x
         return None
 

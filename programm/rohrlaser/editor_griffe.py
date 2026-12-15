@@ -247,6 +247,12 @@ def _pfeil(p, a, b, farbe, breite=2.4):
     p.setBrush(Qt.NoBrush)
 
 
+def _naeher_mitte(pos, griff, mitte):
+    """Mauszeiger liegt näher an der Mitte der Kontur als am Griff (Bildpunkte)."""
+    return (math.hypot(pos.x() - mitte.x(), pos.y() - mitte.y())
+            < math.hypot(pos.x() - griff.x(), pos.y() - griff.y()))
+
+
 def _abstand_strecke(pos, a, b):
     dx, dy = b.x() - a.x(), b.y() - a.y()
     lg = dx * dx + dy * dy
@@ -412,7 +418,7 @@ class Werkzeug:
             _pfeil(p, qa, qb, stil.farbe(QUER))
             self._griffe.append(dict(art="quer", a=qa, b=qb, richtung=(qb - qa) / (2 * lg), zeile=r))
         self._griffe.append(dict(art="laengs", a=la, b=lb, richtung=(lb - la) / (2 * lg), zeile=r))
-        p.setPen(QPen(QColor("#FFFFFF"), 1.5))     # fest: weißer Rand um den farbigen Griff
+        p.setPen(QPen(QColor(Qt.white), 1.5))     # fest: weißer Rand um den farbigen Griff
         p.setBrush(QBrush(stil.farbe(LAENGS)))
         p.drawEllipse(pm, 4.5, 4.5)
         p.setBrush(Qt.NoBrush)
@@ -444,11 +450,11 @@ class Werkzeug:
                 richtung = q1 - q
             else:
                 richtung = QPointF(0, 0)
-            p.setPen(QPen(QColor("#FFFFFF"), 1.5))
+            p.setPen(QPen(QColor(Qt.white), 1.5))
             if gr["feld"] == "drehung":
                 p.setPen(QPen(stil.farbe(EBENE), 1.0, Qt.DashLine))
                 p.drawLine(pm, q)
-                p.setPen(QPen(QColor("#FFFFFF"), 1.5))
+                p.setPen(QPen(QColor(Qt.white), 1.5))
                 p.setBrush(QBrush(stil.farbe(EBENE)))
                 p.drawEllipse(q, 5.5, 5.5)
             elif gr["feld"] == "abstand":
@@ -516,6 +522,8 @@ class Werkzeug:
                 if math.hypot(pos.x() - g["punkt"].x(), pos.y() - g["punkt"].y()) <= g["rad"] + 3:
                     return g
             elif _abstand_strecke(pos, g["a"], g["b"]) <= FANG_PX:
+                if g["art"] == "mass" and _naeher_mitte(pos, g["punkt"], g["mitte"]):
+                    continue            # kleine Kontur: an der Mitte gilt der Pfeil (Verschieben), nicht das Maß
                 return g
         return None
 
