@@ -4403,18 +4403,36 @@ class Datenbank:
         pfade = [self.sicherung(zusatz=zusatz)]
         fehler = None
         ordner2 = (self.einstellung("sicherung_ordner2") or "").strip()
+        if ordner2 and not self.andere_platte(ordner2):
+            ordner2 = ""                     # Patrick 15.12.2026: keine zweite Kopie auf derselben Platte
         if ordner2:
             try:
                 pfade.append(self.sicherung(ordner2, zusatz=zusatz))
             except OSError as e:
                 fehler = f"Zweiter Sicherungsordner nicht erreichbar ({ordner2}): {e}"
         gemeinsam = self.sicherung_gemeinsam() if zusatz == "beenden" else None
+        if gemeinsam is not None and not self.andere_platte(gemeinsam):
+            gemeinsam = None
         if gemeinsam is not None:            # Beenden: auch in den gemeinsamen Ordner (Patrick 28.10.2026)
             try:
                 pfade.append(self.sicherung(gemeinsam, behalten=SICHERUNGEN_GEMEINSAM, zusatz=zusatz, dokumente=None))
             except OSError as e:
                 fehler = fehler or f"Gemeinsamer Ordner nicht erreichbar ({gemeinsam}): {e}"
         return pfade, fehler
+
+    def andere_platte(self, ordner):
+        """True, wenn `ordner` auf einem anderen Laufwerk liegt als die Datendatei. Nur dann wird dorthin eine
+        weitere Sicherung geschrieben: eine zweite Kopie auf derselben Platte schützt weder vor einer vollen noch vor
+        einer defekten Platte und ist nur doppelt belegter Platz (Patrick 15.12.2026: „Nur zweiter Ordner, wenn
+        andere Platte“). Wird ein Ordner deshalb übergangen, steht das einmal je Lauf im Protokoll."""
+        from . import protokoll
+        if not gleiches_laufwerk(self.pfad.parent, ordner):
+            return True
+        if str(ordner) not in _GLEICHE_PLATTE_GEMELDET:
+            _GLEICHE_PLATTE_GEMELDET.add(str(ordner))
+            protokoll.warnung(f"Sicherung: {ordner} liegt auf derselben Platte wie die Daten und wird nicht "
+                              f"beschrieben (eine Kopie genügt; Speicher und Sicherungen …, Hinweis M4)")
+        return False
 
     @liest
     def sicherung_gemeinsam(self):
@@ -4539,6 +4557,15 @@ def _nur_lesen(pfad):
     if not Path(pfad).is_file():
         raise SicherungFehler(f"{pfad} gibt es nicht.")
     return sqlite3.connect(Path(pfad))
+
+
+_GLEICHE_PLATTE_GEMELDET = set()
+
+
+def gleiches_laufwerk(a, b):
+    """True, wenn beide Ordner auf demselben Laufwerk liegen (eigener Name, damit Tests es ersetzen können)."""
+    from . import speicheranalyse
+    return speicheranalyse.gleiches_laufwerk(a, b)
 
 
 def _abbilder_doppelt_weg(ordner, stamm):

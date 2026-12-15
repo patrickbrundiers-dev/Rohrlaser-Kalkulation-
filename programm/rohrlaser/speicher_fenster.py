@@ -58,9 +58,10 @@ def hinweise(o, erg=None):
     h = []
     daten, zweit = o.get("daten"), o.get("sicherung2")
     if zweit and daten and sa.gleiches_laufwerk(daten, zweit):
-        h.append(("warnung", "Der zweite Sicherungsordner liegt auf demselben Laufwerk wie der Datenordner. Er schützt "
-                             "dann weder vor einer vollen noch vor einer defekten Festplatte und belegt den Platz doppelt. "
-                             "Besser: Netzlaufwerk oder USB-Platte (Mein Arbeitsplatz → Ordner)."))
+        h.append(("warnung", "Der zweite Sicherungsordner liegt auf demselben Laufwerk wie der Datenordner und wird "
+                             "deshalb nicht beschrieben (seit 0.9.723): eine zweite Kopie auf derselben Platte schützt "
+                             "weder vor einer vollen noch vor einer defekten Festplatte. Für eine zweite Sicherung ein "
+                             "Netzlaufwerk oder eine USB-Platte wählen (Mein Arbeitsplatz → Ordner)."))
     if daten:
         try:
             frei = shutil.disk_usage(daten).free

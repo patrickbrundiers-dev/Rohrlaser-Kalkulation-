@@ -52,7 +52,7 @@ SCHEMA = 2                      # Aufbau der Dateien und der Ablage; höher = al
 GROESSE = 50_000                # Einträge höchstens in rechenmerker.db
 GROESSE_ANGEBOT = 20_000        # Einträge höchstens je Angebot
 GESAMT_MB = 1024                # alle Angebotsdateien zusammen höchstens (die am längsten unbenutzten fallen weg)
-UNBENUTZT_TAGE = 180            # Angebotsdatei so lange nicht benutzt: weg (rechnet beim nächsten Öffnen neu)
+UNBENUTZT_TAGE = 30             # Angebotsdatei so lange nicht benutzt: weg (Patrick 15.12.2026; vorher 180)
 KOMPRIMIEREN_AB = 2048          # Zeichen JSON; darüber zlib
 OFFEN_HOECHSTENS = 12           # so viele Angebotsdateien gleichzeitig offen
 BEREICH_HOECHSTENS = {"Kalkulation": 40}    # große Einträge: je Datei nur die neuesten (Staffeln, Maschinen …)

@@ -893,7 +893,7 @@ def kapitel_start(i):
             "löschen, offene Angebote gleich neu rechnen); <i>Löschen</i>; <i>Exportieren …</i> (ZIP für den "
             "Support); <i>Aufräumen</i>; <i>Mit Kollegen abgleichen</i>.",
             "<b>Aufräumen</b> läuft auch bei jedem Start im Hintergrund: weg kommen nur Dateien gelöschter Angebote, "
-            "Einträge alter Programmversionen, seit 180 Tagen unbenutzte Angebote und über 1 GB die am längsten "
+            "Einträge alter Programmversionen, seit 30 Tagen unbenutzte Angebote (bis 0.9.722: 180 Tage) und über 1 GB die am längsten "
             "unbenutzten. Seit 0.9.722 wird eine Datei nach dem Entfernen alter Einträge auch verkleinert (vorher "
             "blieb sie gleich groß).",
             "Die Rechenzähler ([[diagnose]]) zeigen die Treffer je Bereich unter <i>Angebots-Cache</i>.")
@@ -18388,23 +18388,43 @@ def kapitel_pflege(i):
            "gemeinsamen Ordner mit dem Klartext <i>kein Platz mehr (Festplatte voll)</i> in der Statuszeile, einmal "
            "je Programmlauf als Meldung (vorher alle 30 Sekunden ein unerwarteter Fehler im Protokoll). Abhilfe: "
            "Platz schaffen, weniger Sicherungen behalten oder den zweiten Sicherungsordner auf ein anderes Laufwerk "
-           "legen – ein zweiter Ordner auf demselben Laufwerk verdoppelt nur den belegten Platz.",
+           "legen – ein zweiter Ordner auf demselben Laufwerk wird seit 0.9.723 gar nicht mehr beschrieben.",
            "<b>Speicher und Sicherungen …</b> (seit 0.9.722, Hauptadmin-Menü): zeigt nach <i>Messen</i>, wo der "
            "Platz auf diesem Arbeitsplatz belegt ist – je Bereich (Datenbank, Sicherungen, Dokumentenspiegel, "
            "Angebotsablage, Anfrage-Akten, Angebots-Cache, Protokolle, Update-Reste), je Angebot (Größe, PDFs, "
-           "PDF-Versionen, STEPs, Mails, Kopien in Spiegel und Sicherungen) und je Sicherung (Kopie und Abbild, "
+           "PDF-Versionen, STEPs, Mails, Kopien in Spiegel und Sicherungen) und je Sicherung (Datendatei, altes Abbild, "
            "Version, Schema), dazu die Orte mit freiem Platz und wie viel mehrfach gespeichert ist. Oben stehen "
            "Hinweise, z. B. wenn der zweite Sicherungsordner auf demselben Laufwerk liegt oder das Datenlaufwerk fast "
-           "voll ist. Das Fenster ist <b>nur lesend</b>: es löscht, verschiebt und ändert nichts. Die Messung läuft im "
+           "voll ist. Messen und Bericht ändern nichts. Die Messung läuft im "
            "Hintergrund (bei vielen Angeboten einige Minuten). <i>Bericht speichern …</i> legt einen Ordner mit "
            "<i>bericht.md</i>, <i>ergebnis.json</i> und <i>dateien.csv</i> an; mit dem Haken <i>Bericht anonym "
            "(ohne Kunden-, Datei- und Ordnernamen)</i> stehen darin keine Namen, z. B. für den Support.",
+           "<b>Doppelte Dateien zusammenlegen …</b> (seit 0.9.723, im Fenster <i>Speicher und Sicherungen …</i>): "
+           "Liegt dieselbe Kundendatei (z. B. eine STEP aus der Anfrage-Mail und im Angebotsordner) mehrfach auf "
+           "derselben Platte, sucht der erste Klick im Hintergrund alle inhaltsgleichen Dateien in Ablage und "
+           "Anfrage-Akten und zeigt, wie viele es sind und wie viel Platz frei würde; dabei ändert sich nichts. Der "
+           "Knopf heißt dann <i>Jetzt zusammenlegen</i> mit Anzahl und Größe. Erst dieser zweite Klick legt jede Kopie "
+           "als Verweis auf die älteste Datei (das Original) ab: Name und Ort bleiben, die Datei öffnet sich wie "
+           "vorher, der Platz wird nur einmal belegt. Vor jedem Ersetzen prüft das Programm, dass Kopie und Original "
+           "noch inhaltsgleich sind; geänderte Dateien bleiben. Sicherungen, Dokumentenspiegel, Notbetrieb und "
+           "Datenbank werden nie zusammengelegt. Neue Arbeitskopien aus der Anfrage-Akte legt das Programm gleich "
+           "als Verweis an, wenn sie auf derselben Platte liegen.",
+           "<b>Nach 30 Tagen nur Kopien und Zwischenstände weg</b> (seit 0.9.723, Vorgabe Patrick): einmal am Tag "
+           "im Hintergrund entfernt das Programm ältere Fassungen der Angebotsakte (<i>PDF\\Versionen</i>: Gesamt, "
+           "Intern, Technik) und alte Schnittschemata, ältere Fassungen im Austausch (<i>_Versionen</i>) und im "
+           "Dokumentenspiegel ersetzte Stände, jeweils wenn sie älter als 30 Tage sind und die aktuelle Datei noch "
+           "da ist (das wird direkt vor dem Löschen noch einmal geprüft). Fassungen an den Kunden "
+           "(<i>…_Kunde_V…</i>), aktuelle Dokumente, Angebote in der Datenbank und die PPEASE-Ablage bleiben immer. "
+           "Jede Löschung steht im Protokoll.",
            "<b>Server-Protokoll</b> (seit 0.9.722): Die Datei <i>pg_server.log</i> im Datenordner wird beim Start der "
            "Datenbank auf 10 MB begrenzt; ist sie größer, wird sie zu <i>pg_server.alt.log</i> (eine ältere wird "
            "dabei ersetzt).",
            "<b>Zweiter Sicherungsordner</b> (Einstellungen, Gruppe Ablage): z. B. ein Netzlaufwerk, OneDrive oder ein "
            "USB-Stick. Beim Beenden, mit <i>Datensicherung erstellen</i> und vor Updates geht dann zusätzlich eine "
-           "Kopie dorthin. Ist der Ordner nicht erreichbar, meldet das Programm das beim Beenden und fragt, ob "
+           "Kopie dorthin, aber nur, wenn der Ordner auf einer anderen Platte liegt als die Daten (seit 0.9.723, "
+           "Vorgabe Patrick: keine doppelte Sicherung auf derselben Platte; dasselbe gilt für die Sicherung im "
+           "gemeinsamen Ordner beim Beenden). Ein Ordner auf derselben Platte wird übergangen; das steht einmal je "
+           "Programmlauf im Protokoll und als Hinweis unter <i>Speicher und Sicherungen …</i>. Ist der Ordner nicht erreichbar, meldet das Programm das beim Beenden und fragt, ob "
            "trotzdem beendet werden soll; die Sicherung im Datenordner ist dann trotzdem angelegt. Für die "
            "installierte Version ist ein zweiter Ordner besonders zu empfehlen.")
     i.liste("<b>Sicherung wiederherstellen …</b> (Startseite oder Menü <i>Datei</i>): Das Programm prüft die "
@@ -19177,7 +19197,8 @@ def kapitel_admin_datenbank(i):
             "Einmal je Woche liest es die neueste Sicherung probeweise ein und vergleicht die Anzahlen; mit "
             "PostgreSQL zusätzlich in eine Probe-Datenbank. Das Ergebnis steht in <i>Daten und Sicherung → Sicherung "
             "wiederherstellen …</i>; misslingt die Probe, kommt eine rote Meldung.",
-            "Empfehlung: den zweiten Sicherungsordner auf ein anderes Laufwerk oder ein NAS legen.")
+            "Empfehlung: den zweiten Sicherungsordner auf ein anderes Laufwerk oder ein NAS legen; auf demselben Laufwerk "
+            "wird er seit 0.9.723 nicht beschrieben.")
     i.abschnitt("Was eine Sicherung enthält", marke="admin_sicherung_inhalt")
     i.liste("<b>Datendatei</b> <i>rohrlaser_&lt;Datum&gt;.db</i>: alle Daten als Datei, auf jedem PC lesbar und "
             "geprüft (Anzahlen, Prüfsumme in der <i>.json</i> daneben).",
@@ -19189,7 +19210,8 @@ def kapitel_admin_datenbank(i):
             "Sicherung wiederherstellen … → Andere Datei …</i> wählen.",
             "<b>Angebotsdokumente</b>: Die Ablage (PDFs, Angebotsakte, STEP-Kopien) wird nach "
             "<i>Sicherung\\Dokumente</i> gespiegelt, nur geänderte Dateien werden kopiert. Ältere Stände geänderter "
-            "oder gelöschter Dateien bleiben 60 Tage unter <i>Dokumente\\alt</i>. Auch Dateien mit sehr langem Pfad (über 260 "
+            "Dateien bleiben 30 Tage unter <i>Dokumente\\alt</i> (seit 0.9.723, nur solange die Datei in der Ablage "
+            "noch da ist), Stände gelöschter Dateien 60 Tage. Auch Dateien mit sehr langem Pfad (über 260 "
             "Zeichen, z. B. Mails mit langem Betreff im Anfrage-Ordner) werden mitgesichert (seit 0.9.453). Abschalten unter <i>Einstellungen → "
             "Ablage und Teilen → Datensicherung</i> (Angebotsdokumente mit jeder Sicherung sichern).",
             "Beim Wiederherstellen bringt der Haken <i>Angebotsdokumente auf den Stand dieser Sicherung bringen</i> "

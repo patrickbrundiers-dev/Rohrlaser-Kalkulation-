@@ -21,6 +21,18 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.723", "<b>Weniger Speicher, keine doppelten Sicherungen</b> (Datenhaltung, Phase B, Vorgabe Patrick): Eine "
+                "Sicherung besteht nur noch aus der geprüften Datendatei (<i>.db</i>); das zusätzliche "
+                "PostgreSQL-Abbild <i>.pgdump</i> entfällt, alte Abbilder neben einer geprüften Datendatei entfernt "
+                "das Programm. Der zweite Sicherungsordner und der Sicherungsordner im gemeinsamen Ordner werden nur "
+                "noch beschrieben, wenn sie auf einer anderen Platte liegen als die Daten. Nach 30 Tagen fallen nur "
+                "Kopien und Zwischenstände weg: ältere Fassungen der Angebotsakte (außer denen an den Kunden), alte "
+                "Schnittschemata, ältere Fassungen im Austausch, ersetzte Stände im Dokumentenspiegel und lange "
+                "unbenutzte Angebotsdateien im Angebots-Cache – jeweils nur, wenn das Original noch da ist. Angebote, "
+                "aktuelle und versendete Dokumente und die PPEASE-Ablage bleiben. Neu unter <i>Speicher und "
+                "Sicherungen …</i>: <i>Doppelte Dateien zusammenlegen …</i> legt gleiche Kundendateien auf derselben "
+                "Platte als Verweis auf das Original ab, mit Vorschau vor dem Zusammenlegen ([[datensicherung]])",
+     "Sicherung nur ein Format, zweite Kopie nur auf anderer Platte, Zwischenstände nach 30 Tagen weg"],
     ["0.9.722", "<b>Neu: Speicher und Sicherungen auf einen Blick</b> (Datenhaltung, Phase C): Im Hauptadmin-Menü zeigt "
                 "<i>Speicher und Sicherungen …</i>, wo der Platz belegt ist – je Bereich (Datenbank, Sicherungen, "
                 "Spiegel, Ablage, Anfrage-Akten, Cache, Protokolle), je Angebot und je Sicherung, dazu mehrfach "

@@ -315,3 +315,24 @@ B1 Sicherungen (Fragen 1+2, mit automatischer Probe aus `.pgdump`), B2 Angebotsa
 B4 Anhänge/Doppelungen (Frage 6, M7/M9) erst nach Messung, B5 Manifest/Wiederherstellung und Aufräumregeln
 für `Erledigt` und `_Versionen` (M10/M11). Jeder Schritt zeigt in „Speicher und Sicherungen …“ vorher, was er
 entfernen würde; erst die Bestätigung führt ihn aus.
+
+## 11. Phase B umgesetzt (15.12.2026, 0.9.723)
+
+Patrick, 15.12. (Projekt-Chat): „Speichernutzung reduzieren, doppelte Absicherungen und Datenspeicherungen sind
+unzulässig. Angebotsdaten nach 30 Tagen entfernen wenn welche vorhanden sind.“ Auf Rückfrage: „Nur Kopien und
+Zwischenstände“ und „Nur zweiter Ordner, wenn andere Platte“. Das ersetzt die Empfehlungen aus Abschnitt 10.
+
+| Regel | Umsetzung | Was bleibt immer |
+|---|---|---|
+| Ein Sicherungsformat | Arbeitsplatz-Sicherung = geprüfte SQLite-Datendatei (`.db` + `.json`); kein `.pgdump` mehr. Alte `.pgdump` neben einer geprüften `.db` entfernt `_abbilder_doppelt_weg` beim nächsten Sichern. Behalten wurde die `.db`, weil Prüfung, Probe-Wiederherstellung (auch nach PostgreSQL über `sqlite_nach_pg`), Aufbewahrung und Sicherungsdialog darauf bauen. | Ein `.pgdump` ohne `.db` bzw. neben einer ungeprüften `.db`; Server-Sicherungen (unverändert `.pgdump`). |
+| Zweite Kopie nur auf anderer Platte | `Datenbank.sicherungen` beschreibt `sicherung_ordner2` und `Sicherungen/<Kürzel>` im gemeinsamen Ordner nur, wenn `andere_platte` (Laufwerk ≠ Datenordner). Übergangen = einmal je Lauf Protokoll + Hinweis im Speicherfenster. | Sicherung im Datenordner. |
+| Doppelte Dateien | „Doppelte Dateien zusammenlegen …“ (Vorschau, dann Bestätigung): inhaltsgleiche Dateien in Ablage und Anfrage-Akten werden Hardlinks auf die älteste Datei; neue Arbeitskopien der Anfrage-Akte gleich als Verweis. Speicheranalyse zählt Verweise einmal. | Sicherungen, Spiegel, Notbetrieb, PG-Daten, Cache werden nie verknüpft. |
+| 30 Tage: Angebotsakte | `aufbewahrung.py`, einmal am Tag im Hintergrund: `PDF/Versionen` (Gesamt/Intern/Technik) und alte Schnittschemata > 30 Tage, nur wenn die aktuelle Datei derselben Art da ist (vor dem Löschen erneut geprüft). | Kunden-Fassungen (können versendet sein), aktuelle Dateien, `Kalkulationsdaten`, PPEASE-Ablage. |
+| 30 Tage: Austausch | `_Versionen` in gemeinsamen Dateien, eigenem Ordner, Anfragen, Angebotsablage > 30 Tage, nur mit Original. | PPEASE-Bereich. |
+| 30 Tage: Spiegel | `Dokumente\alt\<Tag>`: Stände > 30 Tage weg, wenn die Datei in der Ablage noch da ist. | Stände gelöschter Dateien (einzige Kopie) bis 60 Tage. |
+| 30 Tage: Angebots-Cache | `dauermerker.UNBENUTZT_TAGE` 180 → 30. | Rechnet beim nächsten Öffnen neu, Ergebnis gleich. |
+
+Nicht geändert: Angebote in der Datenbank, Kalkulation, Preise, Geometrie, Server, Update/Signatur/Lizenz. Offen:
+Messung durch Patrick mit „Speicher und Sicherungen …“ nach dem Update (Vorher/Nachher), M7 (Anhänge) nach Messung.
+Tests: `tests/test_aufbewahrung.py` (A1–A6), `tests/test_speicher_fenster.py` S7, `tests/test_sicherung_abbild.py`,
+`tests/test_programm.py` / `tests/test_teilen_ordner.py` (zweiter Ordner).

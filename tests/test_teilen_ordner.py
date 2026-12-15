@@ -51,8 +51,12 @@ teilen_fenster.abgleichen(f_mk)
 teilen_fenster.abgleichen(f_pb)
 
 # ---------------------------------------------------------------- d Sicherung
-pfade, fehler = pb.sicherungen(zusatz="beenden")
+import rohrlaser.datenbank as _dbmod  # noqa: E402
 ziel = gemeinsam / "Sicherungen" / "PB"
+pfade, fehler = pb.sicherungen(zusatz="beenden")     # gemeinsamer Ordner auf derselben Platte: nicht beschrieben
+assert fehler is None and len(pfade) == 1 and not list(ziel.glob("*.db")), pfade
+_dbmod.gleiches_laufwerk = lambda a, b: False        # gemeinsamer Ordner auf dem Server
+pfade, fehler = pb.sicherungen(zusatz="beenden")
 assert fehler is None and any(Path(p).parent == ziel for p in pfade), pfade
 assert len(list(ziel.glob("*.db"))) == 1 and ziel in pb.sicherungsordner()
 pb.sicherungen()                                 # Knopf „Datensicherung erstellen“: nur lokal

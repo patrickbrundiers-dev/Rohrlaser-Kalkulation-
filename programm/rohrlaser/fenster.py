@@ -3525,6 +3525,7 @@ class Hauptfenster(QMainWindow):
         from . import dauermerker           # Rechenergebnisse über den Programmstart hinaus (19.11.2026)
         dauermerker.einrichten(Path(db.pfad).parent / dauermerker.ORDNER if getattr(db, "pfad", None) else None)
         self._cache_aufraeumen()
+        self._aufbewahrung_starten()
         self._cache_abgleich_starten()
         from . import ansicht3d
         ansicht3d.renderer_setzen(db.einstellung("ansicht_3d"))     # OpenGL oder QPainter
@@ -4527,6 +4528,36 @@ class Hauptfenster(QMainWindow):
         if not self.stumm:
             d.exec()
         return d
+
+    def _aufbewahrung_starten(self):
+        """Einmal am Tag im Hintergrund: Kopien und Zwischenstände älter als 30 Tage entfernen (aufbewahrung.py,
+        Patrick 15.12.2026), nur wenn das Original noch da ist. Nie in der PPEASE-Ablage."""
+        if self.stumm or getattr(self.db, "nur_lesen", False) or not getattr(self.db, "pfad", None):
+            return None
+        from . import aufbewahrung, protokoll
+        daten = Path(self.db.pfad).parent
+        if not aufbewahrung.faellig(daten):
+            return None
+        try:
+            wurzeln = list(dict.fromkeys(str(p) for p in (self.ablage_lokal(), self.ablage()) if p))
+            austausch = aufbewahrung.austausch_wurzeln(self.db)
+            from . import ppease_ablage
+            sperre = [ppease_ablage.vorgaben(self.db).ordner or None, austausch.get("ppease")]
+        except Exception as e:      # noqa: BLE001 – Aufräumen darf den Start nie stören
+            protokoll.warnung(f"Aufbewahrung: Ordner nicht lesbar ({e})")
+            return None
+        if not sperre[0] and not sperre[1] and (self.db.einstellung("ppease_ordner") or "").strip():
+            return None             # PPEASE eingerichtet, Ordner aber unklar: lieber nichts löschen
+
+        def lauf():
+            try:
+                aufbewahrung.taeglich(daten, wurzeln, austausch, sperre=[x for x in sperre if x])
+            except Exception as e:  # noqa: BLE001 – Hintergrund darf nie abstürzen
+                protokoll.warnung(f"Aufbewahrung: {type(e).__name__}: {e}")
+        import threading
+        t = threading.Thread(target=lauf, name="Aufbewahrung", daemon=True)
+        t.start()
+        return t
 
     def _cache_aufraeumen(self):
         """Angebots-Cache beim Start im Hintergrund aufräumen: Dateien gelöschter Angebote, alte Programmversionen,
