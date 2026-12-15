@@ -75,6 +75,12 @@ def teil_auszug(t):
     }
 
 
+def datei(name):
+    """Pfad eines Prüfteils (relativ zu tests/, ohne .step) oder einer echten Datei (absoluter Pfad, G6)."""
+    p = Path(name)
+    return p if p.is_absolute() else TESTS / f"{name}.step"
+
+
 def messen_eins(name):
     for p in (WURZEL / "programm", WURZEL / "programm" / "step_messung"):
         if str(p) not in sys.path:
@@ -82,7 +88,7 @@ def messen_eins(name):
     from step_geometrie import analysiere_datei
     t0 = time.time()
     try:
-        teile = analysiere_datei(str(TESTS / f"{name}.step"))
+        teile = analysiere_datei(str(datei(name)))
     except Exception as ex:   # noqa: BLE001 – ein Prüfteil, das nicht lesbar ist, ist ein Ergebnis, kein Abbruch
         return name, {"fehler": f"{type(ex).__name__}: {ex}", "teile": [], "s": round(time.time() - t0, 1)}
     return name, {"teile": [teil_auszug(t) for t in teile], "s": round(time.time() - t0, 1)}

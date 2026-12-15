@@ -147,6 +147,39 @@ def _():
     assert "| Ed |" in gk.markdown(dict(k, stand="x", status=[gk.OK]), [dict(r, status=gk.OK)], {"a": {}}, 1.0)
 
 
+@fall("Echte Dateien (G6): Zuordnung zu Katalogeinträgen, Kandidaten, andere Teile, Ordner im Repo abgelehnt")
+def _():
+    import geometrie_sammlung as gs
+    import pruefsammlung
+    assert gs.zaehlbar({"gruppe": "Profilarten", "treffer": {"profil": ["Rundrohr"]}})
+    assert not gs.zaehlbar({"gruppe": "Enden", "treffer": {"profil": ["Rundrohr"]}})     # B09: nur über das Prüfteil
+    assert not gs.zaehlbar({"gruppe": "Darstellung", "treffer": {"typ": ["Profil"]}})
+    gerade = {"art": "Ende A", "form": "gerade"}, {"art": "Ende B", "form": "gerade"}
+    rr = {"typ": "Profil", "profil": "Rundrohr", "konturen": list(gerade), "kk": {"max_abw_linie_genau_mm": 0.01}}
+    loch = dict(rr, konturen=list(gerade) + [{"art": "Bohrung"}])
+    stern = dict(rr, konturen=list(gerade) + [{"art": "Stern"}], kk={"max_abw_linie_genau_mm": 0.05})
+    m = {"/x/a.step": {"teile": [rr, loch]}, "/x/b.step": {"teile": [stern, {"typ": "Drehteil"}]},
+         "/x/c.step": {"fehler": "kaputt", "teile": []}}
+    erg = gs.auswerten(K, m, {"/x/a.step": [{"ed": 0.5}]})
+    z = {"/".join(r["ids"]): r for r in erg["zeilen"]}
+    assert z["A01"]["teile"] == 3 and z["A01"]["dateien"] == 2, z["A01"]
+    c01 = next(r for k, r in z.items() if k.startswith("C01"))
+    assert c01["teile"] == 1 and c01["auffaellig"] == 1, c01           # Ed 0,5 mm über der Grenze
+    assert erg["anzahl"] == {"dateien": 3, "rohre": 3, "kein_rohr": 1, "unlesbar": 1, "gerade_ohne_kontur": 1}, erg
+    assert list(erg["ohne_eintrag"]) == ["Rundrohr · Enden gerade/gerade · Stern"], erg["ohne_eintrag"]
+    assert erg["kein_rohr"] == {"Drehteil": 1}
+    assert any("3D-Linie 0.050" in a for _, _, a in erg["auffaellig"]), erg["auffaellig"]
+    text = gs.markdown("x", erg, True)
+    assert "| A01 | Rundrohr | 3 | 2 |" in text and "Drehteil: 1" in text and "c.step: kaputt" in text, text
+    assert len(erg["auffaellig"]) == 3, erg["auffaellig"]     # a.step beide Rohre (Ed), b.step Stern (3D-Linie)
+    try:
+        pruefsammlung.ordner_pruefen(str(Path(gk.WURZEL) / "tests"))
+    except SystemExit as ex:
+        assert "Repository" in str(ex)
+    else:
+        raise AssertionError("Ordner im Repository muss abgelehnt werden")
+
+
 @fall("Messung: Katalogteile mit richtigem Ergebnis treffen den unabhängigen Sollwert")
 def _():
     ids = {"B07", "B08", "B09", "C08"}

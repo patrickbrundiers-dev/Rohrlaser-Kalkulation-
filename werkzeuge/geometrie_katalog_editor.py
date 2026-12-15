@@ -26,7 +26,7 @@ TESTS = WURZEL / "tests"
 
 
 def _pfade():
-    for p in (WURZEL / "programm", WURZEL / "programm" / "step_messung"):
+    for p in (HIER, WURZEL / "programm", WURZEL / "programm" / "step_messung"):
         if str(p) not in sys.path:
             sys.path.insert(0, str(p))
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -36,6 +36,7 @@ def pruefen(namen, melden=print):
     """{Prüfteil: [dict(artikel, profil, ed)]} für die Prüfteile namen (relativ zu tests/, ohne .step); ed in mm
     oder None (nicht vergleichbar, z. B. Biegerohr, Knickrahmen, Blech)."""
     _pfade()
+    import geometrie_katalog as gk
     import step_messen
     from rohrlaser import step
     from rohrlaser.datenbank import Datenbank
@@ -43,7 +44,7 @@ def pruefen(namen, melden=print):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         db = Datenbank(tmp / "rohrlaser.db")
-        dateien = [str(TESTS / f"{n}.step") for n in namen]
+        dateien = [str(gk.datei(n)) for n in namen]
         step_messen.main(["--ausgabe", str(tmp / "r.csv"), "--netze", str(tmp)] + dateien)
         ms = step.lade_netze(step.lies_messwerte(tmp / "r.csv"), tmp)
         datei_zu_name = {Path(d).name: n for d, n in zip(dateien, namen)}
