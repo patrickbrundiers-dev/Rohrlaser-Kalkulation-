@@ -347,7 +347,18 @@ def schnittlaenge(qs, k, gerade=None):
     pk = umriss(qs, k)
     if not pk:
         return gerade or qs.umfang
-    ring = pk + [[pk[0][0] + qs.umfang, pk[0][1]]]
+    from . import skizze as sk
+    if sk._offen(qs) and qs.form != "Flachstahl":
+        # offener Linienzug (U, C, L, T, I): der Verlauf endet am freien Schenkelrand, dort wird nicht zurück zum
+        # Anfang geschnitten (vorher zählte die Rückstrecke mit, bis 15 mm je Ende; Prüfung 2D-Schnittweg
+        # 15.12.2026, Befund B3, Patrick E1). Letztes Stück bis zum Rand s = Umfang mit dem Verlauf selbst.
+        fn, _ = _verlauf_fn(qs, lesen(k))
+        s_l = pk[-1][0]
+        ende = [qs.umfang, pk[-1][1] + fn(qs.umfang, *qs.s_zu_uv(qs.umfang - 1e-9)[0])
+                - fn(s_l, *qs.s_zu_uv(min(s_l, qs.umfang - 1e-9))[0])]
+        ring = pk + [ende]
+    else:
+        ring = pk + [[pk[0][0] + qs.umfang, pk[0][1]]]
     if _mit_eckradius(qs):
         from . import skizze as sk
         pts = []

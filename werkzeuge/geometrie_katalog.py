@@ -67,7 +67,8 @@ def teil_auszug(t):
         "profil": t.profilform or "", "typ": t.bauteiltyp or "", "hinweise": list(t.hinweise or ()),
         "bilanz": dict(t.bilanz) if t.bilanz else None, "gravur": bool(t.gravur), "biegerohr": bool(t.biegerohr),
         "sicherheit": dict(t.sicherheit or {}),
-        "kk": {k: kk.get(k) for k in ("abdeckung", "schnitt_ohne_kontur", "max_abw_linie_mm")},
+        "kk": {k: kk.get(k) for k in ("abdeckung", "schnitt_ohne_kontur", "max_abw_linie_mm",
+                                     "max_abw_linie_genau_mm")},
         "konturen": [{k: d.get(k) for k in ("art", "form", "schnittlaenge") if d.get(k) is not None}
                      | ({"gegenrohr": True} if d.get("gegenrohr") else {}) for d in t.konturen_liste or ()],
     }
@@ -197,7 +198,7 @@ def bewerten(eintrag, messungen, grenzen):
     elif bil:
         r["S"] = "ok (Bilanz)" if all(abs(b.get("laenge_kanten", 0) - b.get("laenge_konturen", 0)) <= grenzen["schnitt_mm"]
                                       for b in bil) else "nein (Bilanz)"
-    linien = [(t.get("kk") or {}).get("max_abw_linie_mm") for t in flach]
+    linien = [_linie_anzeige(t.get("kk") or {}) for t in flach]
     linien = [x for x in linien if isinstance(x, (int, float))]
     if linien:
         m = max(linien)
@@ -212,6 +213,12 @@ def bewerten(eintrag, messungen, grenzen):
     return r
 
 
+def _linie_anzeige(kk):
+    """Abweichung der angezeigten Konturlinie: die genaue Linie (netz["lg"], G1), bei älteren Messungen die Netz-Linie."""
+    g = kk.get("max_abw_linie_genau_mm")
+    return g if isinstance(g, (int, float)) else kk.get("max_abw_linie_mm")
+
+
 def _status(eintrag, r):
     erwartet = eintrag.get("erwartet", "erkannt")
     gut = lambda x: x == "–" or str(x).startswith("ok")   # noqa: E731
@@ -221,6 +228,8 @@ def _status(eintrag, r):
         if r["E"] == "ok" and gut(r["L"]) and gut(r["S"]):
             return TEIL                       # Lücke inzwischen erkannt; Darstellung/Editor noch offen
         return LUECKE
+    if eintrag.get("pruefe_3d") and not gut(r["D3"]):
+        return TEIL                           # Darstellungseintrag (G02): hier zählt die 3D-Linie (seit G1)
     if r["E"] == "ok" and gut(r["L"]) and gut(r["S"]):
         # die Konturlinie im 3D (Spalte 3D) ist Paket G1 und zählt hier nicht; was der Katalog nur teilweise führt
         # (z. B. Editor nicht gemessen), bleibt teilweise
@@ -253,8 +262,8 @@ def markdown(katalog, ergebnisse, messungen, dauer):
          f"Stand {katalog['stand']}, {len(messungen)} Prüf-STEPs gemessen in {dauer:.0f} s, "
          f"{len(ergebnisse)} Geometriearten. Erzeugt mit `python werkzeuge/geometrie_katalog.py --bericht …`.", "",
          "Gemessen: " + ", ".join(f"{v} {k}" for k, v in zahl.items()) + ". Spalten: E Erkennung, L Lage/Abdeckung "
-         "der Schnittkanten, S Schnittlänge, 3D Konturlinie gegen exakte Kante (Ziel 0,02 mm, Paket G1, zählt nicht "
-         "in den Status). 2D-Abwicklung und Export kommen mit Paket G1.", ""]
+         "der Schnittkanten, S Schnittlänge, 3D angezeigte Konturlinie gegen exakte Kante (Ziel 0,02 mm, seit G1 die "
+         "genaue Anzeige-Linie, zählt nicht in den Status).", ""]
     gruppe = None
     for r in ergebnisse:
         e = ein[r["id"]]

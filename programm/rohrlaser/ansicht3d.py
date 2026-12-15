@@ -27,7 +27,7 @@ from . import explosion as explo_mod, mess_kern, mess_protokoll, navigation3d, s
 from .mess_kern import winkel_bei  # noqa: F401 – auch ansicht3d.winkel_bei (Messkern, M1/M2)
 # Netzdaten ohne Qt (Audit 26.11.2026, A-01): hier weitergeführt, damit alle bisherigen Aufrufer gültig bleiben
 from .netz_daten import (LAGE_MERKEN, TEILFARBEN, _in_lage, _katalog_ok, _lage_merker, baugruppe,  # noqa: F401
-                         entpacken, mit_anbau, packen)
+                         entpacken, genaue_linien, mit_anbau, packen)
 
 ARTEN = (  # (Art, Bezeichnung, Farbe Fläche, Farbe Linie)
     ("A", "Außenwand", "#B9C3CD", None),
@@ -614,6 +614,8 @@ class Modell:
 
     def __init__(self, netz, geprueft=False):
         """geprueft: das Netz kam schon durch netz_pruefen (Ansicht3D.setzen) – nicht ein zweites Mal prüfen (A2)."""
+        if isinstance(netz, dict):
+            netz = genaue_linien(netz)    # G1: auch Vorschaubild und Vorher-Modell zeigen die genaue Linie (Codex-Befund)
         if geprueft:
             self.pruef_meldung = ""
         else:
@@ -1619,6 +1621,7 @@ class Ansicht3D(QWidget):
         kamera = self.kamera() if kamera_behalten and self.modell is not None else None
         if isinstance(netz, (bytes, bytearray, memoryview)):
             netz = entpacken(bytes(netz))
+        netz = genaue_linien(netz)          # G1: Konturlinien höchstens 0,02 mm neben der STEP-Kante (netz 'lg')
         netz, self.pruef_meldung = netz_pruefen(netz)     # V1: fehlerhafte Stellen weglassen und melden
         self.netz = netz if netz and netz.get("p") else None
         if self.vorher_auto and self.vorher_netz is None and self.netz is not None:

@@ -33,6 +33,28 @@ def mit_anbau(netz):
     return bool(netz) and ("AN" in (netz.get("t") or {}) or "GA" in (netz.get("l") or {}))
 
 
+def genaue_linien(netz):
+    """Kopie des Netzes für die Anzeige, in der jeder Linienzug mit genauer Fassung (netz 'lg', Geometrie-Katalog G1:
+    höchstens 0,02 mm neben der exakten STEP-Kante) durch diese ersetzt ist; 'lg' fällt dabei weg, damit spätere
+    Filter (Konturen ausblenden, Ebenen) keine Nummern mehr zuordnen müssen. Ohne 'lg' kommt das Netz unverändert
+    zurück. Nur Anzeige: Gegenprobe, Schneidfolge und Abwicklung rechnen mit netz 'l'."""
+    lg = (netz or {}).get("lg")
+    if not isinstance(lg, dict) or not lg:
+        return netz
+    out = dict(netz)
+    out.pop("lg")
+    neu = {}
+    for art, zuege in (netz.get("l") or {}).items():
+        ersatz = lg.get(art)
+        if not isinstance(ersatz, dict) or not isinstance(zuege, list):
+            neu[art] = zuege
+            continue
+        neu[art] = [ersatz[str(i)] if isinstance(ersatz.get(str(i)), list) and len(ersatz[str(i)]) % 3 == 0
+                    and len(ersatz[str(i)]) >= 6 else z for i, z in enumerate(zuege)]
+    out["l"] = neu
+    return out
+
+
 def packen(netz):
     """Netz (dict) -> Bytes für die Datenbank."""
     return zlib.compress(json.dumps(netz, separators=(",", ":")).encode("utf-8"), 6)
