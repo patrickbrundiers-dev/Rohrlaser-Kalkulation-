@@ -70,11 +70,12 @@ def angebot_daten(db, angebot_id):
 
 
 def erstellen(db, ziel_ordner=None, protokoll_ordner=None, lizenz_text=None, system=None, angebot_id=None,
-              jetzt=None, mit_step=False):
+              jetzt=None, mit_step=False, rechenprobe=None):
     """ZIP schreiben. ziel_ordner: Vorgabe Daten/Support neben der Datendatei; protokoll_ordner: Vorgabe
     Daten/Protokoll; system = Zeilen von systempruefung.pruefen (None = jetzt prüfen); angebot_id = offenes Angebot
     beilegen (None = nicht); mit_step = STEP-Dateien der Problemteile aus der Prüfsammlung beilegen (Patrick
-    01.12.2026, Kundendaten: nur mit Haken). Ergebnis: dict(pfad, dateien=[Namen im ZIP], groesse [Byte])."""
+    01.12.2026, Kundendaten: nur mit Haken); rechenprobe = Rechenprobe des beigelegten Angebots (rechenprobe.py,
+    Performance-Plan P0) als rechenprobe.json. Ergebnis: dict(pfad, dateien=[Namen im ZIP], groesse [Byte])."""
     daten = Path(db.pfad).parent
     ziel_ordner = Path(ziel_ordner or daten / ORDNER)
     protokoll_ordner = Path(protokoll_ordner or daten / "Protokoll")
@@ -134,12 +135,17 @@ def erstellen(db, ziel_ordner=None, protokoll_ordner=None, lizenz_text=None, sys
             z.writestr("angebot.json", json.dumps(angebot_daten(db, angebot_id), ensure_ascii=False, indent=1,
                                                   default=str))
             dateien.append("angebot.json")
+        if rechenprobe is not None:
+            from . import rechenprobe as rp
+            z.writestr(rp.DATEI, rp.text(rechenprobe))
+            dateien.append(rp.DATEI)
     return dict(pfad=str(pfad), dateien=dateien, groesse=pfad.stat().st_size)
 
 
 def text(e):
     from .stammdaten import zahl_als_text
-    namen = [d for d in e["dateien"] if not d.startswith("pruefsammlung/")]
+    namen = [("Rechenprobe des Angebots" if d == "rechenprobe.json" else d) for d in e["dateien"]
+             if not d.startswith("pruefsammlung/")]
     steps = [d for d in e["dateien"] if d.startswith("pruefsammlung/step/") and not d.endswith(".jsonl")]
     if len(namen) + len(steps) < len(e["dateien"]):
         namen.append("Prüfsammlung (von Hand geänderte Arten)")
@@ -150,4 +156,6 @@ def text(e):
             "Preise oder Passwörter enthalten" + (
                 " (außer dem beigelegten Angebot und den STEP-Dateien)." if "angebot.json" in e["dateien"] and steps
                 else " (außer dem beigelegten Angebot)." if "angebot.json" in e["dateien"]
-                else " (außer den STEP-Dateien der Problemteile)." if steps else "."))
+                else " (außer den STEP-Dateien der Problemteile)." if steps else ".") + (
+                "\n\nDie Rechenprobe enthält das Angebot mit den Preisen und Stammdaten, die zum Nachrechnen nötig "
+                "sind (Kundenname ersetzt, keine Passwörter)." if "rechenprobe.json" in e["dateien"] else ""))
