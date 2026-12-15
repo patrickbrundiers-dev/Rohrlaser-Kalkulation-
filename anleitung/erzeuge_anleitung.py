@@ -765,7 +765,12 @@ def kapitel_start(i):
            "Fenster nach vorn. Geschlossene Dialoge gibt das Programm wieder frei, der Speicher wächst beim häufigen "
            "Öffnen und Schließen nicht mehr.")
     i.liste("Haken <i>Offenes Angebot beilegen</i> (Vorgabe aus): Kopf und Positionen des gerade offenen Angebots "
-            "kommen als angebot.json dazu, wenn der Fehler nur bei diesem Angebot auftritt.",
+            "kommen als angebot.json dazu, wenn der Fehler nur bei diesem Angebot auftritt. Seit 0.9.724 liegt "
+            "zusätzlich die <b>Rechenprobe</b> bei (<i>rechenprobe.json</i>): das Angebot mit allen Stammdaten, die "
+            "zum Nachrechnen nötig sind (Profile, Werkstoffe, Maschinen, Preise, Einstellungen), der Kundenname "
+            "ersetzt, ohne Passwörter, Adressen und Mailvorlagen. Damit lassen sich Optimieren und Kalkulation beim "
+            "Entwickler genau so nachrechnen und messen wie am eigenen Rechner. Langsames Angebot: Angebot öffnen, "
+            "Haken setzen, Paket erstellen.",
             "<b>Prüfsammlung (seit 0.9.272):</b> stellt man im STEP-Prüfdialog die Art eines Teils von Hand um (z. B. "
             "Blech → Flachstahl, Rundstahl → Drehteil), merkt sich das Programm das in <i>Daten/Prüfsammlung</i>: "
             "die Kennwerte der Messung (Hüllmaße, Volumen, Flächenzahl, erkannte Regel und Merkmale) und ein kleines "
@@ -917,6 +922,12 @@ def kapitel_start(i):
            "Angebote neu laden</i>), die Systemprüfung beim Start und das Öffnen des Fensters Zusatzarbeiten als "
            "Abschnitte im tempo.log. Hängt das Programm dort, zeigt die Zeile <i>läuft: …</i>, welcher Schritt "
            "gerade dauert.")
+    i.text("Seit 0.9.724 misst der Wächter auch, was im <b>Hintergrund</b> rechnet (Optimieren großer Angebote, "
+           "Staffelpreise): ab einer Sekunde steht eine Zeile <i>Messung Hintergrund Optimieren … | Abschnitte: …</i> "
+           "mit den einzelnen Schritten (Gruppen, Schnittpläne je Profil, Lieferlängen, Kontrolle) im tempo.log. "
+           "Wartet die Oberfläche auf den Hintergrund, steht das als Abschnitt <i>Optimieren: auf Hintergrund "
+           "warten</i> da. Der <b>Programmstart</b> nennt seine Schritte (Programm laden, Datenbank öffnen, "
+           "Hauptfenster, zuletzt offene Angebote, Dienste, erste Anzeige) mit ihrer Dauer.")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "

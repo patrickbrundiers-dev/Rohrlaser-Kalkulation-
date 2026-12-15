@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.724", "<b>Abwicklung wie die STEP</b> (Prüfung 2D-Schnittweg, Patrick 15.12.2026): Skizze und Abwicklung "
+    ["0.9.725", "<b>Abwicklung wie die STEP</b> (Prüfung 2D-Schnittweg, Patrick 15.12.2026): Skizze und Abwicklung "
                 "nutzen den gemessenen Eckradius der STEP wie das 3D (vorher Normradius: Enden bis 6 % und Konturen "
                 "bis 3 mm am Umfang daneben). Kastenrohr mit Radius unter der Wanddicke: Konturen auf der ebenen Wand "
                 "in 2D und 3D nicht mehr zu breit gezeichnet. Offene Profile (U, L, T, I) mit schräger oder gestufter "
@@ -29,6 +29,13 @@ NEUERUNGEN = [
                 "Ende weniger). Ausklinkung mit zu kleinem Gegenrohr wird wie gerechnet gerade gezeichnet "
                 "([[abwicklung_exakt]]).",
                 "Abwicklung wie die STEP (Eckradius), offene Profile mit Endkontur genauer"],
+    ["0.9.724", "<b>Langsame Stellen genauer messen</b> (Performance-Plan, Paket 0): Der Zeitwächter schreibt jetzt "
+                "auch Rechnungen im Hintergrund mit ihren Schritten ins tempo.log (Optimieren großer Angebote je "
+                "Profil, Staffelpreise) und zerlegt den Programmstart in Schritte ([[zeitwaechter]]). Das "
+                "Support-Paket legt beim Haken <i>Offenes Angebot beilegen</i> eine <b>Rechenprobe</b> bei: das "
+                "Angebot mit den nötigen Stammdaten, Kundenname ersetzt, damit sich langsame Angebote beim Entwickler "
+                "genau nachrechnen lassen ([[support_paket]]). Rechenergebnisse unverändert.",
+                "Zeitwächter misst Hintergrund und Programmstart, Rechenprobe im Support-Paket"],
     ["0.9.723", "<b>Weniger Speicher, keine doppelten Sicherungen</b> (Datenhaltung, Phase B, Vorgabe Patrick): Eine "
                 "Sicherung besteht nur noch aus der geprüften Datendatei (<i>.db</i>); das zusätzliche "
                 "PostgreSQL-Abbild <i>.pgdump</i> entfällt, alte Abbilder neben einer geprüften Datendatei entfernt "
