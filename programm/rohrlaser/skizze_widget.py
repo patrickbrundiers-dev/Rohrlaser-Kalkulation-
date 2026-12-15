@@ -12,7 +12,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, Q
 from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from . import design
-from . import abwicklung as abw, biegerohr, rechnen, schnittflaeche as sf, skizze as sk, stil
+from . import abwicklung as abw, biegerohr, griff_kern as gk, rechnen, schnittflaeche as sf, skizze as sk, stil
 from . import schneidweg as sw
 from .schneidweg import GRAVUREN, MASSE, POLYGON, _z
 
@@ -58,6 +58,9 @@ class Skizze(QWidget):
         self.druck = False          # True: ohne Bedienhinweise und Markierung (Zeichnung als PDF)
         self.treffer = []           # [(QPolygonF Bildschirm, Lage-dict, Ansicht)] der letzten Zeichnung
         self._ziehen = None         # dict beim Ziehen einer Kontur bzw. des Bildes
+        self._griffe = []           # P1: [(QPointF, Griff (griff_kern), Lage-dict, Mitte QPointF)] der Auswahl
+        self.live = ""              # P1: Maß beim Ziehen eines Griffs (am Mauszeiger, Tests)
+        self._feld = None           # P1: Eingabefeld nach Doppelklick auf einen Griff
         self.setMinimumHeight(260)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.setMouseTracking(True)
@@ -170,6 +173,8 @@ class Skizze(QWidget):
                 self._pruefen_zeichnen(g, a)
             if a[0] == "abw" and self.folge and not self.druck:
                 self._folge_zeichnen(g, a)
+            if a[0] == "abw" and not self.druck:
+                self._griffe_zeichnen(g, a)
             g.setPen(FARBE_MASS)
             g.drawText(QRectF(4, a[2] - 2, LINKS - 10, 18), Qt.AlignLeft, a[1])
         self._bemassung(g, ansichten, lagen)
@@ -390,6 +395,124 @@ class Skizze(QWidget):
             if linie is not None and abs(linie[0].x() - pos.x()) <= 4 and linie[0].y() <= pos.y() <= linie[1].y():
                 return m
         return None
+
+    # ------------------------------------------------------------------ P1 Griffe für Maße und Drehung
+    def _griff_ort(self, a, d, g, wert=None):
+        """Bildpunkt eines Griffs der Kontur d (erste der Zeile) in der Abwicklung und Mitte der Kontur."""
+        e = d["eingabe"]
+        qs = self.qs
+        s0 = sk.s_lage(qs, e)
+        if s0 > qs.umfang:
+            s0 -= qs.umfang
+        k = 1.0 if g.get("laengs") else self._faktor_aussen(e)
+        dx, dq = g["punkt"]
+        # quer der Kontur (dq) läuft in der Abwicklung mit s (skizze.s_lage, abwicklung.kontur_s)
+        return self._bild(a, d["x"] + dx, s0 + dq * k), self._bild(a, d["x"], s0), k
+
+    def _griffe_zeichnen(self, g, a):
+        """P1: Griffe der gewählten Kontur (griff_kern): Quadrat je Maß, Kreis für die Drehung, Raute für die Teilung;
+        beim Ziehen das Maß am Mauszeiger."""
+        self._griffe = []
+        if self.markiert is None or (self._ziehen and self._ziehen.get("art") == "kontur"):
+            return
+        lg = [d for d in self.lagen() if d["zeile"] == self.markiert]
+        if not lg:
+            return
+        d = min(lg, key=lambda x: x["nr"])
+        try:
+            liste = gk.griffe(d["eingabe"])
+        except (ValueError, TypeError, ZeroDivisionError):
+            return
+        g.save()
+        for gr in liste:
+            p, m, k = self._griff_ort(a, d, gr)
+            self._griffe.append((p, gr, d, m, k))
+            if gr["feld"] == "drehung":
+                g.setPen(QPen(FARBE_WAHL, 1.0, Qt.DashLine))
+                g.drawLine(m, p)
+                g.setPen(QPen(QColor(Qt.white), 1.5))
+                g.setBrush(QBrush(FARBE_WAHL))
+                g.drawEllipse(p, 5.5, 5.5)
+            elif gr["feld"] == "abstand":
+                g.setPen(QPen(QColor(Qt.white), 1.5))
+                g.setBrush(QBrush(FARBE_HOVER))
+                g.drawPolygon(QPolygonF([QPointF(p.x(), p.y() - 6), QPointF(p.x() + 6, p.y()),
+                                         QPointF(p.x(), p.y() + 6), QPointF(p.x() - 6, p.y())]))
+            else:
+                g.setPen(QPen(QColor(Qt.white), 1.5))
+                g.setBrush(QBrush(FARBE_WAHL))
+                g.drawRect(QRectF(p.x() - 4.5, p.y() - 4.5, 9, 9))
+        z = self._ziehen
+        if z and z.get("art") == "griff" and self.live:
+            g.setPen(FARBE_MASS)
+            g.setBrush(QBrush(QColor(Qt.white)))
+            fm = g.fontMetrics()
+            r = QRectF(z["jetzt"].x() + 14, z["jetzt"].y() + 10, fm.horizontalAdvance(self.live) + 10, 18)
+            g.drawRect(r)
+            g.drawText(r, Qt.AlignCenter, self.live)
+        g.restore()
+
+    def griff_bei(self, pos):
+        """Griff unter dem Mauszeiger (P1) oder None: (Bildpunkt, Griff, Lage, Mitte, Faktor quer)."""
+        for x in self._griffe:
+            if abs(x[0].x() - pos.x()) <= 7 and abs(x[0].y() - pos.y()) <= 7:
+                return x
+        return None
+
+    def _griff_wert(self, z, pos, an=True):
+        """Neuer Wert des gezogenen Griffs aus der Mausposition."""
+        gr, d = z["griff"], z["lage"]
+        if gr["feld"] == "drehung":
+            s = self.massstab()
+            dx = (pos.x() - z["mitte"].x()) / s
+            dq = (pos.y() - z["mitte"].y()) / s / (z["k"] or 1.0)      # s (= quer der Kontur) nach unten
+            return gk.drehung_neu(d["eingabe"], (dx, dq), an)
+        a = self._ansichten()[0]
+        ux, uq = gr["richtung"]
+        p0, _, k = self._griff_ort(a, d, gr)
+        e_ = dict(gr, punkt=(gr["punkt"][0] + ux, gr["punkt"][1] + uq))
+        p1, _, _ = self._griff_ort(a, d, e_)
+        rx, ry = p1.x() - p0.x(), p1.y() - p0.y()
+        lg2 = rx * rx + ry * ry
+        dm = pos - z["start"]
+        mm = 0.0 if lg2 < 1e-9 else (dm.x() * rx + dm.y() * ry) / lg2
+        return gk.wert_neu(gr, mm, an)
+
+    def _griff_anwenden(self, z, wert):
+        zeile = z["lage"]["zeile"]
+        neu = gk.aenderung(z["griff"], wert)
+        z["neu"] = neu
+        e = self.eingaben["konturen"][zeile]
+        for k_, v in neu.items():
+            if v is None:
+                e.pop(k_, None)
+            else:
+                e[k_] = v
+        self.live = gk.text(z["griff"], wert)
+
+    def griff_bearbeiten(self, x):
+        """Doppelklick auf einen Griff: Eingabefeld an der Stelle (Enter übernimmt, Esc bricht ab, Rechnungen gehen)."""
+        from .rechenfeld import RechenFeld
+        p, gr, d = x[0], x[1], x[2]
+        f = RechenFeld(gr["wert"], dict(L=self.L), einheit="°" if gr["feld"] == "drehung" else "mm", parent=self)
+        f.setFixedWidth(90)
+        f.setToolTip(f"{gr['name']} der Kontur (Zeile {d['zeile'] + 1}); Enter übernimmt, Esc bricht ab")
+        f.move(int(p.x() + 8), int(p.y() - 10))
+        f.selectAll()
+        f.show()
+        f.setFocus()
+        self._feld = f
+
+        def fertig(wert):
+            if wert is not None:
+                w = float(wert) % 360.0 if gr["feld"] == "drehung" else max(float(wert), gr.get("lo") or 0.0)
+                if gr["feld"] != "drehung" and gr.get("hi") is not None:
+                    w = min(w, gr["hi"])
+                self.verschoben.emit(d["zeile"], gk.aenderung(gr, round(w, 3)))
+            f.deleteLater()
+            self._feld = None
+        f.wert_geaendert.connect(fertig)
+        return f
 
     def folge_setzen(self, schritte=None, aktuell=None):
         """P4: Schneidfolge in der Abwicklung zeigen (schritte = abwicklung.folge_2d, aktuell = Index des Schritts,
@@ -761,6 +884,10 @@ class Skizze(QWidget):
 
     def mousePressEvent(self, ereignis):
         pos = ereignis.position()
+        gr = self.griff_bei(pos) if ereignis.button() == Qt.LeftButton and self.modus == ABWICKLUNG else None
+        if gr:                          # P1: Griff einer Maßes bzw. der Drehung
+            self._ziehen = dict(art="griff", start=pos, jetzt=pos, griff=gr[1], lage=gr[2], mitte=gr[3], k=gr[4])
+            return
         t = self.treffer_bei(pos) if ereignis.button() == Qt.LeftButton else None
         if t:
             d, a = t
@@ -773,6 +900,17 @@ class Skizze(QWidget):
     def mouseMoveEvent(self, ereignis):
         pos = ereignis.position()
         z = self._ziehen
+        if z is None and self.griff_bei(pos):
+            gr = self.griff_bei(pos)[1]
+            self.setCursor(Qt.SizeAllCursor)
+            QToolTip.showText(ereignis.globalPosition().toPoint(), f"{gr['name']} ziehen (Alt = ohne Fangen), "
+                              "Doppelklick = Wert eingeben", self)
+            return
+        if z is not None and z["art"] == "griff":
+            z["jetzt"] = pos
+            self._griff_anwenden(z, self._griff_wert(z, pos, not (ereignis.modifiers() & Qt.AltModifier)))
+            self.update()
+            return
         if z is None:
             t = self.treffer_bei(pos)
             zeile = t[0]["zeile"] if t else None
@@ -804,8 +942,9 @@ class Skizze(QWidget):
 
     def mouseReleaseEvent(self, ereignis):
         z, self._ziehen = self._ziehen, None
-        if z and z["art"] == "kontur" and z.get("neu"):
-            self.verschoben.emit(z["lage"]["zeile"], z["neu"])
+        self.live = ""
+        if z and z["art"] in ("kontur", "griff") and z.get("neu"):
+            self.verschoben.emit(z["lage"]["zeile"], z["neu"])     # ein Rückgängig-Schritt für den ganzen Zug
         self.update()
 
     def hover_setzen(self, zeile):
@@ -820,7 +959,11 @@ class Skizze(QWidget):
             self.ueber.emit(None)
         super().leaveEvent(e)
 
-    def mouseDoubleClickEvent(self, _):
+    def mouseDoubleClickEvent(self, ereignis):
+        gr = self.griff_bei(ereignis.position()) if self.modus == ABWICKLUNG else None
+        if gr:
+            self.griff_bearbeiten(gr)
+            return
         self.einpassen()
 
     def wheelEvent(self, ereignis):
