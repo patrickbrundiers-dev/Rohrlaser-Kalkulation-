@@ -2320,7 +2320,7 @@ def ende_pruefen(e, kanten, klasse_topologie):
         gruende.append(f"Endkontur offen ({offen} offene Punkte)")
     if doppelt:
         gruende.append(f"{doppelt} doppelte Schnittsegmente")
-    if not e.get("fase") and klasse is not None:
+    if not e.get("fase") and not e.get("aufgebohrt") and klasse is not None:
         # nur die gefährliche Richtung: Flächen am Ende aufwändiger als die Messung (Kontur könnte fehlen). Misst die
         # Messung mehr (z. B. Anbauteil, Stufe am Ende), schneidet sie trotzdem genau nach der STEP (29.11.2026).
         if klasse_topologie is not None and klasse_topologie > klasse:
@@ -2380,6 +2380,8 @@ def _ebene(face, tol=1e-4):
 
 
 FASE_HINWEIS = "Fase erkannt"
+AUFGEBOHRT_HINWEIS = "innen aufgebohrt, die Bohrung wird nicht gelasert"
+AUFBOHRUNG_TIEFE = 2.0      # Aufbohrung am Ende höchstens 2 × Bohrungs-Ø tief (vgl. step_drehfraes, Supportpaket 14.12.2026)
 LESER_HINWEIS = "STEP-Leser meldet"
 # Meldungen des STEP-Lesers ohne Folgen für die Form: Creo schreibt die Winkeleinheit DEGREE mit NAMED_UNIT(*) ohne
 # Dimensionsangabe; OpenCascade meldet das als Fehler, liest Einheiten und Körper aber richtig (Supportpaket
@@ -2810,6 +2812,18 @@ def _stutzen(ax, d, abw, ref, zmin):
                 versatz=round(versatz, 3) + 0.0, x=round(x, 3))
 
 
+def _laengs_zylinder(f):
+    """Kurze Zylinderfläche mit Achse längs der Rohrachse (z im lokalen System): eine Aufbohrung am Ende, höchstens
+    AUFBOHRUNG_TIEFE × Ø tief (wie step_drehfraes._rohr_enden_aufgebohrt). Radien, die längs durchlaufen (z. B. innen im
+    U-Profil), zählen nicht."""
+    z = _zylinder(f)
+    if z is None or abs(z.Axis().Direction().Z()) <= 1 - 1e-6:
+        return False
+    b = Bnd_Box()
+    BRepBndLib.Add_s(f, b, False)
+    return not b.IsVoid() and b.CornerMax().Z() - b.CornerMin().Z() <= AUFBOHRUNG_TIEFE * 2 * z.Radius()
+
+
 def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False):
     """Form eines Endes aus seinen Schnittflächen: gerade, Gehrung (Neigung um eine Querachse), Schrägschnitt zwei-
     achsig oder komplex (mehrere Ebenen, gekrümmt: Ausklinkung, Sattel …). Winkel in Grad gegen den geraden Schnitt:
@@ -2818,6 +2832,14 @@ def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False):
     richtung (nur ebene schräge Enden): Umfangswinkel (Zählung wie _Abwicklung.theta: von Ende A gesehen 0° oben,
     90° rechts), in dem das Teil an diesem Ende am längsten ist; ende = 'A' oder 'B'."""
     normalen = []
+    if rund and any(_ebene(f) is not None for f in flaechen):
+        # aufgebohrtes Rundrohr-Ende (G2, Katalog B09): die Bohrungswand innen läuft längs der Rohrachse und wird
+        # nicht gelasert; sie bestimmt die Form des Schnitts nicht (vorher „komplex“ statt gerade). Nur Rundrohr:
+        # bei Profilen mit Eckradien liegen kurze Radiusstücke am Ende, die keine Bohrung sind (U-Profil P01).
+        ohne = [f for f in flaechen if not _laengs_zylinder(f)]
+        aufgebohrt, flaechen = len(ohne) < len(flaechen), ohne
+    else:
+        aufgebohrt = False
     for f in flaechen:
         pl = _ebene(f)
         if pl is None:
@@ -2844,8 +2866,11 @@ def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False):
     if form != "gerade":
         dx, dy = (-nx0, -ny0) if ende == "B" else (nx0, ny0)
         richtung = round((math.degrees(math.atan2(-dx, dy)) - ref) % 360, 1) % 360
-    return dict(form=form, gehrung=round(ges, 2), um_x=round(um_x, 2), um_y=round(um_y, 2), richtung=richtung,
-                schnittlaenge=round(laenge, 2))
+    e = dict(form=form, gehrung=round(ges, 2), um_x=round(um_x, 2), um_y=round(um_y, 2), richtung=richtung,
+             schnittlaenge=round(laenge, 2))
+    if aufgebohrt:
+        e["aufgebohrt"] = True
+    return e
 
 
 def _offen_auswerten(t, lok, aussen, passend, x0, y0, x1, y1, zmin, netz):
@@ -4096,6 +4121,8 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             e.update(_fase_mass(fasen_lage.get(art_[1]) or (), art_[1], zmin, zmax, t.wandstaerke, s_aussen))
 
 
+        if e.get("aufgebohrt"):
+            t.hinweise.append(f"{name}: {AUFGEBOHRT_HINWEIS}")
         if e["form"] == "komplex" and kt:
             e.update(_ende_flaechen(fl, kt, abw.cx, abw.cy, ref, zmin + z) or {})
             gg = _gegenrohr(fl, abw.cx, abw.cy, ref, art_[1], t.abm_a / 2 if t.profilform == "Rundrohr" else 0.0)

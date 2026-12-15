@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.727", "<b>Aufgebohrte Rohrenden</b> (Plan „Jede Rohrgeometrie“, G2): Ist ein Rundrohr am Ende innen "
+                "aufgebohrt, erkennt der STEP-Import das Ende als geraden Schnitt statt „komplex“ und meldet „innen "
+                "aufgebohrt, die Bohrung wird nicht gelasert“. Schnittlänge und Preis bleiben gleich "
+                "([[step]]).",
+                "Aufgebohrte Rohrenden: gerader Schnitt mit Hinweis statt „komplex“."],
     ["0.9.723", "<b>Weniger Speicher, keine doppelten Sicherungen</b> (Datenhaltung, Phase B, Vorgabe Patrick): Eine "
                 "Sicherung besteht nur noch aus der geprüften Datendatei (<i>.db</i>); das zusätzliche "
                 "PostgreSQL-Abbild <i>.pgdump</i> entfällt, alte Abbilder neben einer geprüften Datendatei entfernt "
