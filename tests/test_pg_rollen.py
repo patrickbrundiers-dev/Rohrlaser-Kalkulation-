@@ -64,10 +64,13 @@ try:
        "Eigentümer der Datenbank")
 
     from rohrlaser import pg_abbild  # noqa: E402
-    gesichert = db.sicherung()                      # Schritt 4: Abbild und Rückweg auch ohne Superuser
-    assert pg_abbild.pfad(gesichert).is_file()
+    gesichert = db.sicherung()                      # Sicherung (ein Format, 0.9.723) und Rückweg ohne Superuser
+    abbild = pg_abbild.erstellen(db.con, gesichert)     # Abbild wie vor einem Server-Update, auch ohne Superuser
     db.angebot_aendern(aid, "kunde", "Zwischendurch GmbH")
-    db.wiederherstellen(pg_abbild.pfad(gesichert))
+    db.wiederherstellen(abbild)
+    assert db.angebot(aid)["kunde"] == "Rollen GmbH"
+    db.angebot_aendern(aid, "kunde", "Zwischendurch GmbH")
+    db.wiederherstellen(gesichert)                  # aus der SQLite-Kopie zurück nach PostgreSQL
     assert db.angebot(aid)["kunde"] == "Rollen GmbH"
     ok("Sicherung mit PostgreSQL-Abbild und Wiederherstellen daraus mit dem Programmkonto (ohne Superuser)")
 

@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QFileDialo
 from . import bausteine, hintergrund
 from . import speicheranalyse as sa
 
+DOPPELT = "Doppelte Dateien zusammenlegen …"
 FREI_WARNUNG = 5 * 1024 ** 3        # weniger frei auf dem Datenlaufwerk: Hinweis (4 GB Wachstum bei ~200 Angeboten)
 LOG_HINWEIS = 50 * 1024 ** 2        # Server-Protokoll größer: Hinweis (wird ab 0.9.722 beim Start begrenzt)
 
@@ -136,13 +137,15 @@ class SpeicherFenster(QDialog):
         self.anonym = QCheckBox("Bericht anonym (ohne Kunden-, Datei- und Ordnernamen)")
         self.knoepfe = {}
         for name, tun, haupt in (("Messen", self.messen, True), ("Bericht speichern …", self.bericht_speichern, False),
-                                 ("Datenordner öffnen", self.datenordner_oeffnen, False)):
+                                 ("Datenordner öffnen", self.datenordner_oeffnen, False),
+                                 (DOPPELT, self.doppelte, False)):
             self.knoepfe[name] = bausteine.knopf(name, haupt=haupt, klick=lambda _=False, t=tun: t())
         schliessen = QPushButton("Schließen")
         schliessen.clicked.connect(self.close)
         self.knoepfe["Bericht speichern …"].setEnabled(False)
         self.knoepfe["Messen"].setDefault(True)
-        lay.addWidget(bausteine.knopfzeile(self.anonym, self.knoepfe["Datenordner öffnen"],
+        self.plan = self.doppelt_faden = self._doppelt = None
+        lay.addWidget(bausteine.knopfzeile(self.anonym, self.knoepfe["Datenordner öffnen"], self.knoepfe[DOPPELT],
                                            self.knoepfe["Bericht speichern …"], self.knoepfe["Messen"], schliessen))
         self.uhr = QTimer(self)
         self.uhr.setInterval(250)
@@ -241,21 +244,92 @@ class SpeicherFenster(QDialog):
         return self.faden
 
     def _nachsehen(self):
-        if self.faden is not None and self.faden.is_alive():
+        if self.doppelt_faden is not None and not self.doppelt_faden.is_alive() and self._doppelt is not None:
+            self._doppelt_fertig()
+        if any(t is not None and t.is_alive() for t in (self.faden, self.doppelt_faden)):
             return
         self.uhr.stop()
+        if self.faden is None or self._ergebnis is None:
+            return
         self.knoepfe["Messen"].setEnabled(True)
         e = self._ergebnis
         if not isinstance(e, tuple):
             self.meldung.setText(f"Messung nicht möglich: {e}")
             return
         self.erg, self.dateien = e
+        self._ergebnis = None
         self._ergebnis_zeigen()
         self.knoepfe["Bericht speichern …"].setEnabled(True)
         fehler = f", {self.erg['fehler_anzahl']} Datei(en) nicht lesbar" if self.erg["fehler_anzahl"] else ""
         zeit = datetime.datetime.fromisoformat(self.erg["erstellt"]).strftime("%d.%m.%Y %H:%M")
         self.meldung.setText(f"Gemessen {zeit} in "
                              f"{self.erg['dauer_s']:.0f} s{fehler}. Es wurde nichts verändert.".replace(".0 s", " s"))
+
+    # ------------------------------------------------------------------ doppelte Dateien (15.12.2026)
+    def doppelt_wurzeln(self):
+        """Ablage und Anfrage-Akten: dort liegen Kundendateien mehrfach (nie Sicherungen oder Spiegel)."""
+        w = [self.orte.get("ablage")]
+        db = getattr(self.f, "db", None)
+        if db is not None:
+            from . import anfragen_akten
+            try:
+                w.append(str(anfragen_akten.wurzel(db)))
+            except (OSError, AttributeError, TypeError):
+                pass
+        return [x for x in dict.fromkeys(w) if x]
+
+    def doppelte(self, warten=False):
+        """1. Klick: im Hintergrund suchen und zeigen, was frei würde (Vorschau, ändert nichts). 2. Klick (Knopf
+        „Jetzt zusammenlegen …“): Doppelungen durch Verweise auf das Original ersetzen. warten=True für Tests."""
+        from . import doppelte_dateien as dd
+        if self.doppelt_faden is not None and self.doppelt_faden.is_alive():
+            return self.doppelt_faden
+        plan = self.plan
+        self._doppelt = None
+
+        def lauf():
+            try:
+                self._doppelt = dd.zusammenlegen(plan) if plan else dd.planen(self.doppelt_wurzeln())
+            except OSError as e:
+                self._doppelt = e
+        self.doppelt_faden = threading.Thread(target=lauf, name="Doppelte Dateien", daemon=True)
+        self.doppelt_faden.start()
+        hintergrund.melden(self.doppelt_faden)
+        self.knoepfe[DOPPELT].setEnabled(False)
+        self.meldung.setText("Doppelte Dateien werden zusammengelegt …" if plan else
+                             "Suche doppelte Dateien in Ablage und Anfrage-Akten … (ändert nichts)")
+        if warten:
+            self.doppelt_faden.join()
+            self._doppelt_fertig()
+        else:
+            self.uhr.start()
+        return self.doppelt_faden
+
+    def _doppelt_fertig(self):
+        k = self.knoepfe[DOPPELT]
+        k.setEnabled(True)
+        e = self._doppelt
+        if isinstance(e, OSError):
+            self.plan = None
+            k.setText(DOPPELT)
+            self.meldung.setText(f"Doppelte Dateien: nicht möglich ({e})")
+        elif "gruppen" in e:            # Vorschau
+            self.plan = e if e["dateien"] else None
+            if e["dateien"]:
+                k.setText(f"Jetzt zusammenlegen ({e['dateien']} Dateien, {sa.groesse(e['frei'])})")
+                self.meldung.setText(f"{e['dateien']} Dateien liegen inhaltsgleich ein zweites Mal in Ablage oder "
+                                     f"Anfrage-Akten; zusammengelegt würden {sa.groesse(e['frei'])} frei. Jeder "
+                                     f"Ordner behält seine Datei (Verweis auf das Original), kein Inhalt geht "
+                                     f"verloren. Noch nichts geändert – zum Ausführen den Knopf erneut drücken.")
+            else:
+                self.meldung.setText("Keine doppelten Dateien in Ablage und Anfrage-Akten.")
+        else:
+            self.plan = None
+            k.setText(DOPPELT)
+            rest = f"; {len(e['fehler'])} blieben (geändert oder gesperrt, siehe Protokoll)" if e["fehler"] else ""
+            self.meldung.setText(f"{e['ersetzt']} doppelte Dateien zusammengelegt, {sa.groesse(e['frei'])} frei{rest}. "
+                                 f"Bitte neu messen.")
+        self._doppelt = None
 
     # ------------------------------------------------------------------ Knöpfe
     def bericht_speichern(self, ziel=None):

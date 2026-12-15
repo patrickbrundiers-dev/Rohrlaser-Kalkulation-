@@ -18856,7 +18856,7 @@ def kapitel_admin_datenbank(i):
     i.liste("<i>Daten und Sicherung → Datenbank (PostgreSQL) …</i> zeigt den Zustand: Verbindung (seit wann, Abbrüche, neu "
             "verbunden), PostgreSQL-Version, Größe der Datenbank, Anzahl Verbindungen, wartende Sperren, laufende "
             "Abfragen über 5 Sekunden, die letzten langsamen Abfragen (ab 1 Sekunde), die letzte Sicherung mit "
-            "Abbild und Angebotsdokumenten und die letzte Probe-Wiederherstellung.",
+            "Angebotsdokumenten und die letzte Probe-Wiederherstellung.",
             "Bricht die Verbindung ab (z. B. nach dem Ruhezustand), verbindet das Programm von selbst neu und startet "
             "die Datenbank dieses PCs bei Bedarf neu. Die Statuszeile meldet den Abbruch und die Wiederkehr.",
             "Eine Eingabe, die gerade nicht gespeichert werden kann, geht nicht verloren: Sie bleibt sichtbar, wird "
@@ -19181,9 +19181,12 @@ def kapitel_admin_datenbank(i):
     i.abschnitt("Was eine Sicherung enthält", marke="admin_sicherung_inhalt")
     i.liste("<b>Datendatei</b> <i>rohrlaser_&lt;Datum&gt;.db</i>: alle Daten als Datei, auf jedem PC lesbar und "
             "geprüft (Anzahlen, Prüfsumme in der <i>.json</i> daneben).",
-            "<b>PostgreSQL-Abbild</b> <i>.pgdump</i> daneben: dieselben Daten im eigenen Format von PostgreSQL, "
-            "gleich nach dem Schreiben geprüft. Ist die Datendatei beschädigt, lässt sich über <i>Daten und Sicherung → Sicherung "
-            "wiederherstellen … → Andere Datei …</i> auch das Abbild wählen.",
+            "<b>Nur ein Format</b> (seit 0.9.723): Bis 0.9.722 lag neben jeder Datendatei zusätzlich ein "
+            "PostgreSQL-Abbild <i>.pgdump</i> mit denselben Daten. Doppelte Sicherungen gibt es nicht mehr: die "
+            "geprüfte Datendatei lässt sich auch in PostgreSQL zurückholen (das prüft die wöchentliche "
+            "Probe-Wiederherstellung). Alte Abbilder neben einer geprüften Datendatei entfernt das Programm beim "
+            "nächsten Sichern; ein Abbild ohne Datendatei bleibt und lässt sich weiter über <i>Daten und Sicherung → "
+            "Sicherung wiederherstellen … → Andere Datei …</i> wählen.",
             "<b>Angebotsdokumente</b>: Die Ablage (PDFs, Angebotsakte, STEP-Kopien) wird nach "
             "<i>Sicherung\\Dokumente</i> gespiegelt, nur geänderte Dateien werden kopiert. Ältere Stände geänderter "
             "oder gelöschter Dateien bleiben 60 Tage unter <i>Dokumente\\alt</i>. Auch Dateien mit sehr langem Pfad (über 260 "
@@ -19192,7 +19195,7 @@ def kapitel_admin_datenbank(i):
             "Beim Wiederherstellen bringt der Haken <i>Angebotsdokumente auf den Stand dieser Sicherung bringen</i> "
             "auch die Ablage zurück: fehlende Dateien kommen zurück, abweichende werden ersetzt (der abweichende "
             "Stand liegt danach in <i>_vor_Wiederherstellung</i> der Ablage), später entstandene Dateien bleiben.",
-            "Schlägt die tägliche Sicherung fehl, erscheint ein Hinweisfenster; fehlt nur das Abbild oder sind "
+            "Schlägt die tägliche Sicherung fehl, erscheint ein Hinweisfenster; sind "
             "einzelne Dokumente nicht lesbar (z. B. gerade geöffnet), steht es rot in der Statuszeile und im "
             "Protokoll.")
     i.abschnitt("Rohrlaser Auslastung: Datenspeicher", marke="auslastung_datenspeicher")

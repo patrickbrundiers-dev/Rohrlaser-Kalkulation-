@@ -42,7 +42,7 @@ from pathlib import Path
 
 from . import aenderungsverlauf, auftraege, automatik, erp_preise, etiketten, fertigung, kennwerte, lager, nummern, passwort, rahmenauftrag, reklamation, step_pruefung
 from . import austausch_dateien, kunden_daten, netzschutz, normteil_katalog, zugang_daten, zugang_rechte
-from . import datenspeicher, db_trigger, db_verbindung, diagnose, lernen, bg_zeitlernen, ki_protokoll, material_import, lst_lernen, lst_vergleich, onlinepreise, pg_lokal, produktion_lst, teilen, vollmaterial, zukauf
+from . import datenspeicher, db_trigger, db_verbindung, diagnose, lernen, bg_zeitlernen, ki_protokoll, material_import, lst_lernen, lst_vergleich, onlinepreise, produktion_lst, teilen, vollmaterial, zukauf
 from .fracht_daten import FRACHT_TABELLEN, FRACHT_TABELLE, FRACHT_VERWEISE, KURZ, listen_aus
 from .fracht_daten import beispieldaten as fracht_beispieldaten
 from .fracht_angebot import UMLAGE_NEU
@@ -4282,11 +4282,14 @@ class Datenbank:
         con: eigene Verbindung zur Datendatei (Sicherung im Hintergrund, sicherung_heute): kopiert in kleinen
         Schritten, damit das Programm weiter speichern kann; ändert sich dabei die Anzahl Angebote, wird einmal neu
         kopiert. Ergebnis: Pfad der Sicherung.
-        Schritt 4 (Datenbank-Auftrag 19.11.2026): bei PostgreSQL zusätzlich ein geprüftes Abbild <name>.pgdump
-        (pg_abbild) und, wenn eine Ablage bekannt ist (dokumente: Pfad, None = keine; Vorgabe
-        dokumente_fuer_sicherung()), der Spiegel der Angebotsdokumente mit Liste <name>.dokumente.json
-        (dokumente_sicherung). Beides bricht die Sicherung nicht ab; Fehler stehen in der Beschreibung und im
-        Protokoll."""
+        Wenn eine Ablage bekannt ist (dokumente: Pfad, None = keine; Vorgabe dokumente_fuer_sicherung()), kommt der
+        Spiegel der Angebotsdokumente mit Liste <name>.dokumente.json dazu (dokumente_sicherung); das bricht die
+        Sicherung nicht ab, Fehler stehen in der Beschreibung und im Protokoll.
+        Nur EIN Format je Sicherung (Patrick 15.12.2026: „doppelte Absicherungen und Datenspeicherungen sind
+        unzulässig“): seit 0.9.723 kein zusätzliches PostgreSQL-Abbild (.pgdump) mehr. Die geprüfte SQLite-Kopie
+        lässt sich auch in PostgreSQL zurückholen (db_kopie.sqlite_nach_pg, wöchentliche Probe). Abbilder älterer
+        Versionen neben einer geprüften Kopie (mit Beschreibung) werden beim Aufräumen entfernt
+        (_abbilder_doppelt_weg)."""
         if dokumente is _OHNE:
             dokumente = self.dokumente_fuer_sicherung() if con is None else None
         ordner = Path(ordner) if ordner else self.pfad.parent / "Sicherung"
@@ -4337,6 +4340,7 @@ class Datenbank:
         for p in weg:
             if p != ziel:
                 _sicherung_loeschen(p)
+        _abbilder_doppelt_weg(ordner, self.pfad.stem)
         return ziel
 
     def _sicherungen_fest(self):
@@ -4348,15 +4352,9 @@ class Datenbank:
         return n if n > 0 else None
 
     def _sicherung_zusaetze(self, quelle, ziel, dokumente):
-        """PostgreSQL-Abbild und Angebotsdokumente zur Sicherung ziel; Ergebnis: Felder für die Beschreibung."""
-        from . import dokumente_sicherung, pg_abbild, protokoll
+        """Angebotsdokumente und Anfrage-Akten zur Sicherung ziel; Ergebnis: Felder für die Beschreibung."""
+        from . import dokumente_sicherung, protokoll
         info = {}
-        if not db_verbindung.ist_sqlite(quelle):
-            try:
-                info["pg_abbild"] = pg_abbild.erstellen(quelle, ziel).name
-            except (OSError, pg_lokal.PgFehlt, db_verbindung.DbFehler) as e:
-                info["pg_abbild_fehler"] = str(e)
-                protokoll.warnung(f"Sicherung {ziel.name}: kein PostgreSQL-Abbild ({e})")
         if dokumente is not None:
             try:
                 z = dokumente_sicherung.spiegeln(dokumente, ziel.parent, liste_fuer=ziel)
@@ -4541,6 +4539,25 @@ def _nur_lesen(pfad):
     if not Path(pfad).is_file():
         raise SicherungFehler(f"{pfad} gibt es nicht.")
     return sqlite3.connect(Path(pfad))
+
+
+def _abbilder_doppelt_weg(ordner, stamm):
+    """PostgreSQL-Abbilder (.pgdump) älterer Versionen entfernen, wenn daneben die geprüfte SQLite-Kopie derselben
+    Sicherung liegt (Datei nicht leer und Beschreibung .json vorhanden, die erst nach bestandener Prüfung entsteht).
+    Ein Abbild ohne solche Kopie bleibt (es ist dann die einzige Sicherung). Ergebnis: Anzahl entfernter Abbilder."""
+    from . import protokoll
+    n = 0
+    for abbild in Path(ordner).glob(f"{stamm}_*.pgdump"):
+        kopie = abbild.with_suffix(".db")
+        try:
+            if kopie.stat().st_size > 0 and kopie.with_suffix(".json").is_file():
+                abbild.unlink()
+                n += 1
+        except FileNotFoundError:
+            continue
+        except OSError as e:
+            protokoll.warnung(f"Sicherung: doppeltes Abbild {abbild.name} nicht entfernt ({e})")
+    return n
 
 
 def _sicherung_loeschen(pfad):

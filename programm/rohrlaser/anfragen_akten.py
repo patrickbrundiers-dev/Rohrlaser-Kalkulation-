@@ -2531,8 +2531,10 @@ def akte_zu(abl, anfrage):
 def arbeitskopie(akte, jetzt=None):
     """Dateien der Akte in einen neuen Arbeitsordner der Akte kopieren (für „Kalkulieren“: das Programm packt dort aus
     und verschiebt danach in den Angebotsordner, die Akte selbst bleibt vollständig). Gefährliche Dateien bleiben
-    draußen. Ergebnis: anfragen.Anfrage über dem Arbeitsordner."""
-    from . import anfragen
+    draußen. Gleiches Laufwerk: Verweis auf die Datei der Akte statt einer Kopie (doppelte_dateien, Patrick
+    15.12.2026: keine doppelte Datenspeicherung); der Angebotsordner bekommt sie beim Verschieben als eigenen Namen.
+    Ergebnis: anfragen.Anfrage über dem Arbeitsordner."""
+    from . import anfragen, doppelte_dateien
     if akte.virus():
         raise AblageFehler("Der Virenschutz hat in dieser Anfrage einen Virus gefunden; bitte erst klären, dann die "
                            "Dateien von Hand prüfen.")
@@ -2545,7 +2547,7 @@ def arbeitskopie(akte, jetzt=None):
                 or not d["pfad"].exists():
             continue        # Anhänge packt das Programm aus der Mail selbst aus
         z = _frei(o / d["name"])
-        shutil.copy2(d["pfad"], z)
+        doppelte_dateien.verknuepfen_oder_kopieren(d["pfad"], z)    # 15.12.2026: Verweis statt zweiter Kopie
         neu.append(z)
     anf = anfragen.Anfrage(akte.betreff, o, neu, akte.kunde or None)
     # von Hand bzw. bestätigt, seit 25.11.2026 auch automatisch eindeutig erkannt (kundenbindung): im Prüfdialog nicht
