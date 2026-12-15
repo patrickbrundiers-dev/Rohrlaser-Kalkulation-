@@ -57,6 +57,30 @@ def _():
     assert all(e["form"] == "gerade" and not e.get("aufgebohrt") for e in _enden(t)), _enden(t)
 
 
+@fall("Absatz außen (abgedrehtes Ende) ist keine Aufbohrung, die Bohrung innen schon (Codex-Befund)")
+def _():
+    sys.path.insert(0, str(HIER))
+    import erzeuge_testteile as et
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+
+    def zylinder_mit_radius(form, r):
+        ex = TopExp_Explorer(form, TopAbs_FACE)
+        while ex.More():
+            z = sg._zylinder(ex.Current())
+            if z is not None and abs(z.Radius() - r) < 1e-6:
+                return ex.Current()
+            ex.Next()
+        raise AssertionError(f"kein Zylinder r={r}")
+    rr = et.rundrohr(25.0, 4.0, 300.0)
+    ring = et.cut(et.zylinder((0, 0, -1), (0, 0, 1), 30.0, 11.0), et.zylinder((0, 0, -2), (0, 0, 1), 22.0, 13.0))
+    abgedreht = et.cut(rr, ring)
+    assert not sg._laengs_zylinder(zylinder_mit_radius(abgedreht, 11.0), 12.5)
+    gebohrt = et.cut(rr, et.zylinder((0, 0, -1), (0, 0, 1), 18.63, 26.4))
+    assert sg._laengs_zylinder(zylinder_mit_radius(gebohrt, 9.315), 12.5)
+    assert not sg._laengs_zylinder(zylinder_mit_radius(gebohrt, 9.315), None)     # ohne Außenradius nie
+
+
 if __name__ == "__main__":
     print(f"\n{fehler} Fehler" if fehler else "\nAlle Prüfungen bestanden")
     sys.exit(1 if fehler else 0)

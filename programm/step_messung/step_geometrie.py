@@ -2812,31 +2812,50 @@ def _stutzen(ax, d, abw, ref, zmin):
                 versatz=round(versatz, 3) + 0.0, x=round(x, 3))
 
 
-def _laengs_zylinder(f):
-    """Kurze Zylinderfläche mit Achse längs der Rohrachse (z im lokalen System): eine Aufbohrung am Ende, höchstens
-    AUFBOHRUNG_TIEFE × Ø tief (wie step_drehfraes._rohr_enden_aufgebohrt). Radien, die längs durchlaufen (z. B. innen im
-    U-Profil), zählen nicht."""
+def _zylinder_innen(f, z):
+    """True, wenn die Zylinderfläche eine Bohrungswand ist: ihre Normale (aus dem Material heraus, Orientierung der
+    Fläche beachtet) zeigt zur Zylinderachse hin. Ein abgedrehter Absatz außen zeigt von der Achse weg."""
+    from OCP.BRepGProp import BRepGProp_Face
+    sf = BRepAdaptor_Surface(TopoDS.Face(f))
+    u = (sf.FirstUParameter() + sf.LastUParameter()) / 2
+    v = (sf.FirstVParameter() + sf.LastVParameter()) / 2
+    p, n = gp_Pnt(), gp_Vec()
+    BRepGProp_Face(TopoDS.Face(f)).Normal(u, v, p, n)
+    a, q = z.Axis().Direction(), z.Axis().Location()
+    w = gp_Vec(q, p)
+    radial = w - gp_Vec(a) * w.Dot(gp_Vec(a))      # vom Achspunkt zur Fläche, quer zur Achse
+    return radial.Magnitude() > 1e-9 and n.Dot(radial) < 0
+
+
+def _laengs_zylinder(f, r_aussen):
+    """Kurze Zylinderfläche INNEN mit Achse längs der Rohrachse (z im lokalen System): eine Aufbohrung am Ende,
+    höchstens AUFBOHRUNG_TIEFE × Ø tief (wie step_drehfraes._rohr_enden_aufgebohrt). Radien, die längs durchlaufen
+    (z. B. innen im U-Profil), zählen nicht; ein Absatz außen (abgedrehtes Ende, Normale von der Achse weg) auch nicht,
+    den kann der Laser nicht machen (Codex-Befund)."""
     z = _zylinder(f)
     if z is None or abs(z.Axis().Direction().Z()) <= 1 - 1e-6:
+        return False
+    if not r_aussen or z.Radius() >= r_aussen - 0.01 or not _zylinder_innen(f, z):
         return False
     b = Bnd_Box()
     BRepBndLib.Add_s(f, b, False)
     return not b.IsVoid() and b.CornerMax().Z() - b.CornerMin().Z() <= AUFBOHRUNG_TIEFE * 2 * z.Radius()
 
 
-def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False):
+def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False, r_aussen=None):
     """Form eines Endes aus seinen Schnittflächen: gerade, Gehrung (Neigung um eine Querachse), Schrägschnitt zwei-
     achsig oder komplex (mehrere Ebenen, gekrümmt: Ausklinkung, Sattel …). Winkel in Grad gegen den geraden Schnitt:
     gehrung = Gesamtneigung, um_x = Neigung zur 0°-Richtung hin (Drehung um die Querachse 270°–90°), um_y = Neigung
     zur 270°-Richtung hin (Drehung um die Querachse 0°–180°). ref: Bezugsrichtung 0° (siehe _bezug).
     richtung (nur ebene schräge Enden): Umfangswinkel (Zählung wie _Abwicklung.theta: von Ende A gesehen 0° oben,
-    90° rechts), in dem das Teil an diesem Ende am längsten ist; ende = 'A' oder 'B'."""
+    90° rechts), in dem das Teil an diesem Ende am längsten ist; ende = 'A' oder 'B'. r_aussen: Außenradius des
+    Rundrohrs (Aufbohrung innen erkennen)."""
     normalen = []
     if rund and any(_ebene(f) is not None for f in flaechen):
         # aufgebohrtes Rundrohr-Ende (G2, Katalog B09): die Bohrungswand innen läuft längs der Rohrachse und wird
         # nicht gelasert; sie bestimmt die Form des Schnitts nicht (vorher „komplex“ statt gerade). Nur Rundrohr:
         # bei Profilen mit Eckradien liegen kurze Radiusstücke am Ende, die keine Bohrung sind (U-Profil P01).
-        ohne = [f for f in flaechen if not _laengs_zylinder(f)]
+        ohne = [f for f in flaechen if not _laengs_zylinder(f, r_aussen)]
         aufgebohrt, flaechen = len(ohne) < len(flaechen), ohne
     else:
         aufgebohrt = False
@@ -4109,7 +4128,8 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         topologie = None
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
-        e = _endform(fl, lg, ref, art_[1], t.profilform == "Rundrohr") if fl else dict(form="nicht erkannt", gehrung=None, um_x=None,
+        rund = t.profilform == "Rundrohr"
+        e = _endform(fl, lg, ref, art_[1], rund, (t.abm_a or 0) / 2 if rund else None) if fl else dict(form="nicht erkannt", gehrung=None, um_x=None,
                                                           um_y=None, richtung=None, schnittlaenge=0.0)
         if art_[1] in fasen:
             gerade = fasen[art_[1]] and abs(lg - enden[art_][1]) < 1e-9
