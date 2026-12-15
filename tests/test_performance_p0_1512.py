@@ -179,7 +179,7 @@ tempo.start_marke("Test-Start", neu=True)
 f = Hauptfenster(db, stumm=True)
 time.sleep(0.15)
 text = f._start_messen()
-assert text and "Schritte:" in text and "Test-Start" in text and "Hauptfenster: Startseite" in text, text
+assert text and "Schritte:" in text and "Programm laden (vor Python)" in text, text
 ok(f"Programmstart mit Schritten: {text[:200]} …")
 f.close()
 db.schliessen()

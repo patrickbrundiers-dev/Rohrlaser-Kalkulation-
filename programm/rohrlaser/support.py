@@ -64,7 +64,7 @@ def system_text(zeilen):
 
 def angebot_daten(db, angebot_id):
     """Kopf und Positionen des offenen Angebots (ohne Netze) für das Paket, Kundenname und Ansprechpartner ersetzt
-    wie in der Rechenprobe (Codex-Befund #915: der Haken verspricht „ohne Kundenname“)."""
+    wie in der Rechenprobe (Codex-Befund zu PR 915: der Haken verspricht „ohne Kundenname“)."""
     from .rechenprobe import kopf_ohne_kunde
     kopf = kopf_ohne_kunde(db.angebot(angebot_id) or {})
     kopf.pop("ergebnis", None)
