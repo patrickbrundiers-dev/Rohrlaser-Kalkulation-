@@ -1,5 +1,6 @@
 """Rohrenden aus Paket G2 (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“): aufgebohrte Enden (Katalog
-B09) und Enden an zwei Rohren (Y-/K-Knoten, Katalog B07); dazu aus Paket G4 die Schweißfase an einer Bohrung (C11).
+B09) und Enden an zwei Rohren (Y-/K-Knoten, Katalog B07); dazu aus Paket G4 die Schweißfase an einer Bohrung (C11)
+und das Rundrohr mit Sicke (D02).
 
 Ein Rundrohr, das an den Enden innen aufgebohrt ist (Supportpaket 14.12.2026: Ø25 × 4, Enden innen Ø18,63 × 25,4 mm),
 hat einen geraden Endschnitt: die Bohrungswand läuft längs der Achse und wird nicht gelasert. Vorher hieß die
@@ -110,6 +111,22 @@ def _():
     assert k["durchmesser"] == 18.0 and abs(k["schnittlaenge"] - 56.55) < 0.01, k
     t, = sg.analysiere_datei(str(HIER / "step_konturen" / "K04_RE60x40x3_Senkung_Flowdrill.step"))
     assert not any(k.get("schweissfase") for k in t.konturen_liste), "Senkung mit Bohrung ist keine Schweißfase"
+
+
+@fall("G4: Rundrohr mit Sicke bleibt Rohr in voller Länge, Sicke gemeldet und in 3D, kein Anbauteil")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step_katalog" / "GK07_RR42-4x2_Sicke.step"), netz=True)
+    assert t.bauteiltyp == "Profil" and t.profilform == "Rundrohr", (t.bauteiltyp, t.profilform)
+    assert abs(t.laenge - 300) < 0.01 and abs(t.abm_a - 42.4) < 0.01 and abs(t.wandstaerke - 2) < 0.01, t.laenge
+    assert [k.get("form") for k in _enden(t)] == ["gerade", "gerade"], _enden(t)
+    assert not t.anbauteile and not t.gravur, (t.anbauteile, t.gravur)
+    h, = [h for h in t.hinweise if sg.SICKE_HINWEIS in h]
+    assert "Wulst 2 mm, 10 mm breit" in h and "z = 150 mm" in h, h
+    p = t.netz["p"]
+    r = max((p[i] ** 2 + p[i + 1] ** 2) ** 0.5 for i in range(0, len(p), 3))
+    assert abs(r - 23.2) < 0.05, f"3D ohne Wulst: r max {r}"
+    t, = sg.analysiere_datei(str(HIER / "step_katalog" / "GK08_RR25x4_Enden_aufgebohrt.step"))
+    assert not getattr(t, "sicken", None), "aufgebohrte Enden sind keine Sicke"
 
 
 if __name__ == "__main__":
