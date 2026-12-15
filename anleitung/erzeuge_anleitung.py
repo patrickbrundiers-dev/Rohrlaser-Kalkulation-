@@ -6523,7 +6523,12 @@ def kapitel_step(i):
             "gleichmäßig reduziert und die erreichte Abweichung gemessen. Der Datensatz zeigt dann "
             "<i>Darstellung: höchstens x mm neben der exakten Kurve</i>; ist sie gröber als die Vorgabe, steht die "
             "Kante unter <i>Kanten mit Warnung</i>. Linien sind Darstellung, Maße und Schneidfolge kommen aus der "
-            "exakten Kurve.",
+            "exakten Kurve. Ab 0.9.724 liegt auch jede <b>Konturlinie</b> im 3D höchstens 0,02 mm neben der "
+            "STEP-Kante (vorher bei großen Teilen und langen Ellipsen bis 0,16 mm): wo die Rechenpunkte des Netzes "
+            "dafür zu grob sind, zeichnet die Ansicht eine feinere Linie mit zusätzlichen Punkten. Der Datensatz "
+            "zeigt <i>3D-Linie zur Kurve</i> für die gezeichnete Linie und, wenn sie abweicht, <i>Netz-Linie zur "
+            "Kurve</i> für die unveränderten Rechenpunkte. Messwerte, Schneidfolge, Abwicklung und Preise bleiben "
+            "gleich.",
             "<b>Abwicklung unter dem 3D</b> (Einzelteil): der Mantel aufgerollt, Ende A links, Umfang senkrecht, "
             "jede Kontur in derselben Farbe wie im 3D. Ein Klick auf eine Linie wählt die Kontur in der Liste und "
             "im 3D; eine Kontur, die in der Liste oder im 3D gewählt ist, wird in der Abwicklung dick gezeichnet. "

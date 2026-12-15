@@ -26,6 +26,8 @@ schreibt je Kante:
             immer exakt, auch über MAX_KANTEN_2D3D Kanten (Paket 3b)
   abw_linie Konturkanten: größte Abweichung des Linienzugs im 3D-Netz von der exakten Kurve [mm], mit Maximumsuche je
             Abschnitt
+  abw_linie_genau  Konturkanten: dasselbe für die genaue Anzeige-Linie (netz["lg"], Geometrie-Katalog G1), Ziel
+            höchstens LINIE_GENAU_MM
   sig       geometrische Kennung (Kurvenart, Länge, Mitte), bleibt beim Neu-Einlesen gleich
 
 Zusammenfassung je Körper (zusammenfassung, im Prüfprotokoll unter "kantenkatalog"): Zahl der Kanten, davon mit
@@ -86,6 +88,12 @@ SUCHE_SCHRITTE = 24         # Goldener Schnitt je Abschnitt für abw_linie (Inte
 MAX_PUNKTE_ANZEIGE = 400    # Linienzug je Kante in der Ebene „Alle Kanten“: bis hier unverändert (weiche Grenze)
 MAX_PUNKTE_HART = 2000      # C-2026-002 Paket 4 (F4): darüber gleichmäßig reduziert, erreichte Abweichung gemessen
 RUNDUNG_NETZ = 0.005 * math.sqrt(3)     # Koordinaten auf 0,01 mm: höchstens 0,0087 mm
+# Genaue Konturlinie für die Anzeige (Geometrie-Katalog G1, 15.12.2026): höchstens 0,02 mm neben der exakten Kante,
+# Koordinaten auf 0,001 mm; je Kante höchstens MAX_PUNKTE_GENAU Punkte, je Abschnitt höchstens GENAU_TIEFE Halbierungen
+LINIE_GENAU_MM = 0.02
+RUNDUNG_GENAU = 0.0005 * math.sqrt(3)
+MAX_PUNKTE_GENAU = 4000
+GENAU_TIEFE = 20
 
 
 def kurvenart(c):
@@ -127,15 +135,43 @@ def linien_abweichung(e, abw):
     knoten = _knoten(c)
     m = 0.0
     for i in range(len(us) - 1):
-        a, b = us[i], us[i + 1]
+        m = max(m, _abschnitt_max(c, us[i], us[i + 1], pk[i], pk[i + 1], knoten))
+    return m + RUNDUNG_NETZ
 
-        def f(u, i=i):
-            return _abstand_strecke(_xyz(c.Value(u)), pk[i], pk[i + 1])
-        stellen = [a + (b - a) * t for t in (0.25, 0.5, 0.75)] + [k for k in knoten if a < k < b]
-        werte = [(f(u), u) for u in stellen]
-        m = max(m, max(w for w, _ in werte))
-        m = max(m, _maximum(f, a, b, sorted(stellen), max(werte)[1]))
-    return m + 0.005 * math.sqrt(3)
+
+def _abschnitt_max(c, a, b, pa, pb, knoten):
+    """Größter Abstand der Kurve c zwischen den Parametern a und b von der Strecke pa–pb (Punkte der Kurve bei a und b):
+    Stellen 25/50/75 % und Kurvenknoten im Abschnitt, dann Goldener Schnitt um die größte Stelle."""
+    def f(u):
+        return _abstand_strecke(_xyz(c.Value(u)), pa, pb)
+    stellen = [a + (b - a) * t for t in (0.25, 0.5, 0.75)] + [k for k in knoten if a < k < b]
+    werte = [(f(u), u) for u in stellen]
+    return max(max(w for w, _ in werte), _maximum(f, a, b, sorted(stellen), max(werte)[1]))
+
+
+def genaue_parameter(c, us, ziel=LINIE_GENAU_MM, rundung=RUNDUNG_GENAU):
+    """Stützpunkte einer genauen Konturlinie für die Anzeige (Geometrie-Katalog G1, 15.12.2026): ausgehend von den
+    Netz-Parametern us (linien_parameter, bleiben alle erhalten) wird jeder Abschnitt halbiert, bis die Sehne samt
+    Rundung der Koordinaten (rundung) höchstens ziel neben der exakten Kurve liegt; höchstens MAX_PUNKTE_GENAU Punkte.
+    Ergebnis: (Parameter, erreichte Abweichung samt Rundung [mm], Abweichung der Netz-Stützpunkte ohne Rundung [mm]).
+    Ändert netz["l"] (Schneidfolge) nicht; die Netz-Stützpunkte sind Teil der genauen Linie."""
+    knoten = _knoten(c)
+    grenze = ziel - rundung
+    out, erreicht, netz_max = [us[0]], 0.0, 0.0
+    for i in range(len(us) - 1):
+        offen = [(us[i], us[i + 1], 0)]
+        while offen:
+            a, b, tiefe = offen.pop()
+            m = _abschnitt_max(c, a, b, _xyz(c.Value(a)), _xyz(c.Value(b)), knoten)
+            if tiefe == 0:
+                netz_max = max(netz_max, m)
+            if m > grenze and tiefe < GENAU_TIEFE and len(out) + len(offen) < MAX_PUNKTE_GENAU:
+                mitte = (a + b) / 2
+                offen += [(mitte, b, tiefe + 1), (a, mitte, tiefe + 1)]     # vorne zuerst (Stapel)
+                continue
+            out.append(b)
+            erreicht = max(erreicht, m)
+    return out, erreicht + rundung, netz_max
 
 
 def _knoten(c):
@@ -433,7 +469,12 @@ def _kante(nr, e, fi, faces, art, kennung, abw, pruefung, detail, winkel, zmin):
         d["pruefung_2d3d"] = False      # nicht geprüft, nicht „ohne Abweichung“ (C-2026-002 Paket 1)
         d["nachweis"] = KEINE
     if rolle == KONTUR:
-        d["abw_linie"] = round(linien_abweichung(e, abw), 4)
+        # Netz-Linie (Schneidfolge) wie linien_abweichung, dazu die genaue Anzeige-Linie (G1) aus denselben Stützpunkten
+        c_l, us = linien_parameter(e, abw)
+        _, genau, netz_max = genaue_parameter(c_l, us)
+        d["abw_linie"] = round(netz_max + RUNDUNG_NETZ, 4)
+        # angezeigt wird die Netz-Linie, solange sie genau genug ist (step_geometrie._genaue_linie), sonst die genaue
+        d["abw_linie_genau"] = d["abw_linie"] if d["abw_linie"] <= LINIE_GENAU_MM else round(genau, 4)
     if detail and not entartet:
         d["z"] = anzeige_linie(e, abw, winkel, zmin, d)     # über MAX_PUNKTE_ANZEIGE: abw_anzeige usw. an d
     return d
@@ -453,6 +494,7 @@ def zusammenfassung(kanten, anzahl, fehler=(), pruefen_2d3d=True):
     abw = [d["abw_2d3d"] for d in kanten if d["abw_2d3d"] is not None]
     lin = [d for d in kanten if d["abw_linie"] is not None]
     lin_max = max(lin, key=lambda d: d["abw_linie"]) if lin else None
+    genau = [d["abw_linie_genau"] for d in kanten if d.get("abw_linie_genau") is not None]
     nachweise = {}
     for d in kanten:
         if d.get("nachweis"):
@@ -470,6 +512,7 @@ def zusammenfassung(kanten, anzahl, fehler=(), pruefen_2d3d=True):
         max_abw_linie_mm=lin_max["abw_linie"] if lin_max else None,
         max_abw_linie_kante=lin_max["nr"] if lin_max else None,
         max_abw_linie_kurve=lin_max["kurve"] if lin_max else None,
+        max_abw_linie_genau_mm=max(genau) if genau else None,
         pruefung_2d3d=bool(pruefen_2d3d),
         nachweis_2d3d=nachweise, stichprobe_schnitt=stich_schnitt,
         ungeprueft_2d3d=sum(1 for d in kanten if d.get("pruefung_2d3d") is False),

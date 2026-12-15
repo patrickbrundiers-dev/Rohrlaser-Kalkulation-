@@ -8,8 +8,11 @@ freigeben“). G0 misst nur, es ändert keinen Rechenweg und keinen Preis.
 - 53 Geometriearten im Katalog `tests/daten/geometrie_katalog.json`, gemessen über 201 Prüf-STEPs (193 bisherige und 8
   neue Katalogteile `tests/step_katalog/`, erzeugt mit `tests/erzeuge_katalog_teile.py`), Laufzeit rund 80 s.
 - Erkennung, Lage und Schnittlänge (E/L/S): 28 belegt, 12 teilweise, 7 Lücken, 6 bewusste Grenzen mit Meldung.
-- Konturlinie im 3D: 129 von 246 gemessenen Rohren liegen mehr als 0,02 mm neben der exakten Kante, höchstens
-  0,161 mm (R11, QR 100). Das ist nur das Bild; Schnittlänge und Messung rechnen mit der exakten Kurve. Ziel von G1.
+- Konturlinie im 3D: 129 von 246 gemessenen Rohren lagen mehr als 0,02 mm neben der exakten Kante, höchstens
+  0,161 mm (R11, QR 100). Das ist nur das Bild; Schnittlänge und Messung rechnen mit der exakten Kurve.
+  **G1 (0.9.724):** die Anzeige zeichnet eine genaue Linie (`netz["lg"]`), jetzt 0 von 246 über 0,02 mm (höchstens
+  0,0199 mm); alle Messwerte, `netz["l"]` (Schneidfolge, Abwicklung), Konturen und Bilanzen über 201 Prüf-STEPs
+  bitgleich, Laufzeit +1,5 % (im Rauschen).
 - Wo es einen unabhängigen Sollwert gibt (Integral der Schnittkurve, Formel), trifft die Messung ihn auf 0,00 mm:
   Ende an zwei Rohren 137,90, Flachoval-Sattel an Ø88,9 162,93, Ausschnitt über die Ecke 94,85, aufgebohrte Enden
   78,54 mm.
@@ -41,37 +44,37 @@ Die ersten vier sind still falsch oder fehlen im Schneidweg und haben deshalb Vo
 - `tests/test_geometrie_katalog.py` (Pflichtlauf, rund 3 s) prüft den Katalog, die Bewertung und die vier Sollwerte.
 - Die Spalten 2D-Abwicklung und Export kommen mit G1, echte Dateien je Eintrag mit G6 (`pruefsammlung.py --katalog`).
 
-## Messmatrix (mit dem Werkzeug erzeugt)
+## Messmatrix (mit dem Werkzeug erzeugt, Stand G1)
 
-Gemessen: 28 erkannt und dargestellt, 12 teilweise, 7 Lücke, 6 Grenze, wird gemeldet. Spalten: E Erkennung, L Lage/Abdeckung der Schnittkanten, S Schnittlänge, 3D Konturlinie gegen exakte Kante (Ziel 0,02 mm, Paket G1, zählt nicht in den Status). 2D-Abwicklung und Export kommen mit Paket G1.
+Gemessen: 29 erkannt und dargestellt, 11 teilweise, 7 Lücke, 6 Grenze, wird gemeldet. Spalten: E Erkennung, L Lage/Abdeckung der Schnittkanten, S Schnittlänge, 3D angezeigte Konturlinie gegen exakte Kante (Ziel 0,02 mm, seit G1 die genaue Anzeige-Linie, zählt nicht in den Status).
 
 
 ### Profilarten
 
 | Nr. | Geometrie | Plan | gemessen | E | L | S | 3D | Beobachtet / Notiz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A01 | Rundrohr | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.026 mm | Rundrohr · Enden A gerade 133.2, B gerade 133.2 |
-| A02 | Quadrat- und Rechteckrohr mit Eckradius | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nein 0.161 mm | Rechteckrohr · Enden A gerade 193.13, B gerade 193.13 |
-| A03 | Flachoval, Halbflachoval, Elliptisch | teilweise | teilweise | ok | ok | ok (Bilanz) | nur Bild 0.036 mm | Flachoval · Enden A gerade 154.25, B gerade 154.25 · Konturen Bohrung – Editor: nur Flachoval geprüft (#734) |
-| A04 | Vieleckrohr 6- oder 8-kant | teilweise | Grenze, wird gemeldet | ok | ok | ok (Bilanz) | nur Bild 0.031 mm | Sonderprofil · Enden A gerade 138.56, B gerade 138.56 · Konturen Bohrung · Hinweis: Vieleckrohr erkannt: 6-kant, Schlüsselweite 40,0 mm, Seite 2 – kein Stammdatenprofil, keine Editor-Abwicklung |
+| A01 | Rundrohr | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rundrohr · Enden A gerade 133.2, B gerade 133.2 |
+| A02 | Quadrat- und Rechteckrohr mit Eckradius | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rechteckrohr · Enden A gerade 193.13, B gerade 193.13 |
+| A03 | Flachoval, Halbflachoval, Elliptisch | teilweise | teilweise | ok | ok | ok (Bilanz) | ok | Flachoval · Enden A gerade 154.25, B gerade 154.25 · Konturen Bohrung – Editor: nur Flachoval geprüft (#734) |
+| A04 | Vieleckrohr 6- oder 8-kant | teilweise | Grenze, wird gemeldet | ok | ok | ok (Bilanz) | ok | Sonderprofil · Enden A gerade 138.56, B gerade 138.56 · Konturen Bohrung · Hinweis: Vieleckrohr erkannt: 6-kant, Schlüsselweite 40,0 mm, Seite 2 – kein Stammdatenprofil, keine Editor-Abwicklung |
 | A05 | Kegelrohr (Konus) | Lücke | Grenze, wird gemeldet | ok | – | – | – | ? · Hinweis: Erkennung unsicher: Schnittflächen größer als der Außenmante |
 | A06 | Mehrkammerprofil | Lücke | Grenze, wird gemeldet | ok | ok | ok (Bilanz) | ok | Sonderprofil · Enden A gerade 161.99, B gerade 161.99 · Hinweis: Mehrkammerprofil (2 Kammern): Profil nicht erkannt, Fläche m; Wandstärke nicht einheitlich: 2.00 bis 4.00 mm an 40 Messste |
-| A07 | RP-Profil mit Anschlag | teilweise | teilweise | ok | ok | ok (Bilanz) | nur Bild 0.025 mm | RP-Profil · Enden A gerade 161.99, B gerade 161.99 · Hinweis: RP-Profil RP 0106-35 erkannt, gleicher Querschnitt: RP 0143- – Editor-3D nur Querschnittslinien |
-| A08 | Offene Profile U, C, L, T, I/H, Flachstahl | teilweise | teilweise | ok | – | – | nur Bild 0.111 mm | U-Profil · Enden A gerade 107.0, B gerade 107.0 – keine Schnittlängen-Bilanz bei offenen Profilen |
+| A07 | RP-Profil mit Anschlag | teilweise | teilweise | ok | ok | ok (Bilanz) | ok | RP-Profil · Enden A gerade 161.99, B gerade 161.99 · Hinweis: RP-Profil RP 0106-35 erkannt, gleicher Querschnitt: RP 0143- – Editor-3D nur Querschnittslinien |
+| A08 | Offene Profile U, C, L, T, I/H, Flachstahl | teilweise | teilweise | ok | – | – | ok | U-Profil · Enden A gerade 107.0, B gerade 107.0 – keine Schnittlängen-Bilanz bei offenen Profilen |
 | A09 | Halfenschiene | erkannt und dargestellt | erkannt und dargestellt | – | – | – | – | extern: tests/test_halfenschiene.py |
-| A10 | Vollmaterial Rundstahl, Vierkant | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.034 mm | Rechteckrohr · Enden A gerade 193.13, B gerade 193.13 |
+| A10 | Vollmaterial Rundstahl, Vierkant | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rechteckrohr · Enden A gerade 193.13, B gerade 193.13 |
 | A11 | Freier Sonderquerschnitt | Grenze, wird gemeldet | Grenze, wird gemeldet | ok | – | – | – | offenes Sonderprofil · Hinweis: Offenes Profil nicht erkannt, Fläche manuell prüfen; offenes Sonderprofil: wird noch nicht kalkuliert, Konturen n |
 
 ### Enden
 
 | Nr. | Geometrie | Plan | gemessen | E | L | S | 3D | Beobachtet / Notiz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B01 | Gerade, Gehrung, Schrägschnitt zweiachsig | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.068 mm | Quadratrohr · Enden A Gehrung 165.01, B Gehrung 165.01 |
-| B02 | Sattel / Fischmaul an Rund- oder Kastenrohr | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.072 mm | Rundrohr · Enden A gerade 133.2, B komplex 138.66 |
-| B03 | Endkonturen V, U, S, Bogen, Stufen, Freiform | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.027 mm | Quadratrohr · Enden A gerade 200.0, B komplex 242.81 |
-| B04 | Ausklinkung, Freimachung | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.023 mm | Quadratrohr · Enden A komplex 157.13, B gerade 153.13 |
-| B05 | Fase am Ende | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.021 mm | Quadratrohr · Enden A gerade 189.7, B gerade 189.7 · Hinweis: Ende B: Fase erkannt, wird nicht gelasert; Länge und Schneid |
-| B06 | Mehrflächen- oder Freiform-Ende | teilweise | teilweise | ok | ok | ok (Bilanz) | nur Bild 0.036 mm | Rechteckrohr · Enden A gerade 200.0, B komplex 240.0 · Konturen Bohrung – Umriss wie STEP, Enden nur „wahrscheinlich“ (AA-11) |
+| B01 | Gerade, Gehrung, Schrägschnitt zweiachsig | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A Gehrung 165.01, B Gehrung 165.01 |
+| B02 | Sattel / Fischmaul an Rund- oder Kastenrohr | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rundrohr · Enden A gerade 133.2, B komplex 138.66 |
+| B03 | Endkonturen V, U, S, Bogen, Stufen, Freiform | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A gerade 200.0, B komplex 242.81 |
+| B04 | Ausklinkung, Freimachung | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A komplex 157.13, B gerade 153.13 |
+| B05 | Fase am Ende | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A gerade 189.7, B gerade 189.7 · Hinweis: Ende B: Fase erkannt, wird nicht gelasert; Länge und Schneid |
+| B06 | Mehrflächen- oder Freiform-Ende | teilweise | teilweise | ok | ok | ok (Bilanz) | ok | Rechteckrohr · Enden A gerade 200.0, B komplex 240.0 · Konturen Bohrung – Umriss wie STEP, Enden nur „wahrscheinlich“ (AA-11) |
 | B07 | Ende an zwei Rohren (Y- oder K-Knoten) | Lücke | Lücke | nein | ok | ok 137.90 gegen Soll 137.90 mm (0.00) | ok | Rundrohr · Enden A gerade 133.2, B komplex 137.9 – Schnittlänge stimmt, aber keine eigene Rolle, im Editor nicht baubar |
 | B08 | Ende an Ovalrohr, Vieleck oder offenem Profil | teilweise | teilweise | ok | ok | ok 162.93 gegen Soll 162.93 mm (0.00) | ok | Flachoval · Enden A gerade 154.25, B komplex 162.93 – STEP exakt; Editor-Durchdringung nur rund/rechteckig |
 | B09 | Aufgebohrte Enden | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok 78.54 gegen Soll 78.54 mm (0.00) | ok | Rundrohr · Enden A komplex 78.54, B komplex 78.54 – Endform heißt „komplex“ statt gerade |
@@ -82,25 +85,25 @@ Gemessen: 28 erkannt und dargestellt, 12 teilweise, 7 Lücke, 6 Grenze, wird gem
 
 | Nr. | Geometrie | Plan | gemessen | E | L | S | 3D | Beobachtet / Notiz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C01 | Bohrung, auch schräg (3D) | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.027 mm | Rundrohr · Enden A gerade 133.2, B gerade 133.2 · Konturen Bohrung |
-| C02 | Langloch, Rechteck, Vieleck-Ausschnitt | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.045 mm | Rechteckrohr · Enden A gerade 240.0, B gerade 240.0 · Konturen Langloch |
-| C03 | Schlitz, Steckverbindung Nase/Schlitz | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nein 0.161 mm | Quadratrohr · Enden A gerade 400.0, B gerade 400.0 · Konturen Bohrung, Langloch, Rechteckausschnitt |
-| C04 | Durchbruch gegenüber, Stutzenloch | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.033 mm | Rundrohr · Enden A gerade 279.29, B gerade 279.29 · Konturen Bohrung |
-| C05 | Sonderkontur, Freiform | teilweise | teilweise | ok | ok | ok (Bilanz) | nur Bild 0.029 mm | Quadratrohr · Enden A gerade 189.7, B gerade 189.7 · Konturen Sonderkontur – echte Dateien ungeprüft |
+| C01 | Bohrung, auch schräg (3D) | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rundrohr · Enden A gerade 133.2, B gerade 133.2 · Konturen Bohrung |
+| C02 | Langloch, Rechteck, Vieleck-Ausschnitt | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rechteckrohr · Enden A gerade 240.0, B gerade 240.0 · Konturen Langloch |
+| C03 | Schlitz, Steckverbindung Nase/Schlitz | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A gerade 400.0, B gerade 400.0 · Konturen Bohrung, Langloch, Rechteckausschnitt |
+| C04 | Durchbruch gegenüber, Stutzenloch | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rundrohr · Enden A gerade 279.29, B gerade 279.29 · Konturen Bohrung |
+| C05 | Sonderkontur, Freiform | teilweise | teilweise | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A gerade 189.7, B gerade 189.7 · Konturen Sonderkontur – echte Dateien ungeprüft |
 | C06 | Kontur über Eckradius | erkannt und dargestellt | erkannt und dargestellt | – | – | – | – | extern: tests/test_konturen_matrix.py |
-| C07 | Kontur über die Naht | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.026 mm | Rundrohr · Enden A gerade 189.44, B gerade 189.44 · Konturen Bohrung |
+| C07 | Kontur über die Naht | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rundrohr · Enden A gerade 189.44, B gerade 189.44 · Konturen Bohrung |
 | C08 | Kontur über mehrere Wände | teilweise | teilweise | ok | ok | ok 94.85 gegen Soll 94.85 mm (0.00) | ok | Quadratrohr · Enden A gerade 149.7, B gerade 149.7 · Konturen Sonderkontur |
-| C09 | Lochbild, Muster | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nein 0.161 mm | Quadratrohr · Enden A gerade 400.0, B gerade 400.0 · Konturen Bohrung, Langloch, Rechteckausschnitt |
+| C09 | Lochbild, Muster | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A gerade 400.0, B gerade 400.0 · Konturen Bohrung, Langloch, Rechteckausschnitt |
 | C10 | Kerben für Kerbbiegen | erkannt und dargestellt | erkannt und dargestellt | – | – | – | – | extern: tests/test_kerbbiegen.py |
-| C11 | Schräge Schnittkante an Kontur (Schweißfase) | teilweise | Lücke | nein | ok | ok (Bilanz) | nur Bild 0.028 mm | Rechteckrohr · Enden A gerade 191.42, B gerade 191.42 · Konturen Senkung – heute: „Senkung“ (nicht gelasert) – Durchgangsloch fehlt im Schneidweg |
+| C11 | Schräge Schnittkante an Kontur (Schweißfase) | teilweise | Lücke | nein | ok | ok (Bilanz) | ok | Rechteckrohr · Enden A gerade 191.42, B gerade 191.42 · Konturen Senkung – heute: „Senkung“ (nicht gelasert) – Durchgangsloch fehlt im Schneidweg |
 
 ### Merkmale ohne Durchschnitt
 
 | Nr. | Geometrie | Plan | gemessen | E | L | S | 3D | Beobachtet / Notiz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D01 | Gravur Linie und Text | teilweise | teilweise | ok | ok | ok (Bilanz) | nur Bild 0.033 mm | Quadratrohr · Enden A gerade 149.7, B komplex 179.7 · Konturen Bohrung, Gravur, Rechteckausschnitt – 3D nur als Linie |
+| D01 | Gravur Linie und Text | teilweise | teilweise | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A gerade 149.7, B komplex 179.7 · Konturen Bohrung, Gravur, Rechteckausschnitt – 3D nur als Linie |
 | D02 | Gewinde modelliert, kosmetisch, Creo | erkannt und dargestellt | erkannt und dargestellt | – | – | – | – | extern: tests/test_gewinde_modelliert.py |
-| D03 | Senkung, Flowdrill, Sackbohrung, Einnietmutter | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.047 mm | Rechteckrohr · Enden A gerade 200.0, B gerade 200.0 · Konturen Bohrung, Fließloch, Senkung |
+| D03 | Senkung, Flowdrill, Sackbohrung, Einnietmutter | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rechteckrohr · Enden A gerade 200.0, B gerade 200.0 · Konturen Bohrung, Fließloch, Senkung |
 | D04 | Sicke, Prägung, Körnung | Lücke | Lücke | nein | ok | ok (Bilanz) | ok | Drehteil – heute: Rundrohr mit Sicke = „Drehteil“, Quadratrohr nur „Wandstärke nicht einheitlich“ |
 
 ### Umgeformte Rohre
@@ -118,18 +121,18 @@ Gemessen: 28 erkannt und dargestellt, 12 teilweise, 7 Lücke, 6 Grenze, wird gem
 
 | Nr. | Geometrie | Plan | gemessen | E | L | S | 3D | Beobachtet / Notiz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F01 | Alle Kurvenarten (Spline, Ellipse, Hyperbel …) | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.030 mm | Quadratrohr · Enden A gerade 189.7, B gerade 189.7 · Konturen Rechteckausschnitt |
+| F01 | Alle Kurvenarten (Spline, Ellipse, Hyperbel …) | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Quadratrohr · Enden A gerade 189.7, B gerade 189.7 · Konturen Rechteckausschnitt |
 | F02 | Facettierte STEP | Grenze, wird gemeldet | Grenze, wird gemeldet | ok | ok | ok (Bilanz) | ok | Rundrohr · Enden A gerade 188.36, B gerade 188.36 · Hinweis: Maße netzbegrenzt: die Datei enthält nur Facetten/Netz ohne  |
 | F03 | Reines Netz | Grenze, wird gemeldet | Grenze, wird gemeldet | ok | – | – | – | ? · Hinweis: nur Netz ohne exakte Flächen (Maße netzbegrenzt): nicht mess |
-| F04 | Große Koordinaten, gespiegelt | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | nur Bild 0.026 mm | Rundrohr · Enden A gerade 133.2, B gerade 133.2 · Konturen Bohrung |
-| F05 | Grobe Toleranzen aus fremdem CAD | teilweise | teilweise | ok | ok | ok (Bilanz) | nur Bild 0.034 mm | Rechteckrohr · Enden A gerade 200.02, B gerade 200.02 – Heilungsgrenze E-2 offen |
+| F04 | Große Koordinaten, gespiegelt | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok | Rundrohr · Enden A gerade 133.2, B gerade 133.2 · Konturen Bohrung |
+| F05 | Grobe Toleranzen aus fremdem CAD | teilweise | teilweise | ok | ok | ok (Bilanz) | ok | Rechteckrohr · Enden A gerade 200.02, B gerade 200.02 – Heilungsgrenze E-2 offen |
 
 ### Darstellung
 
 | Nr. | Geometrie | Plan | gemessen | E | L | S | 3D | Beobachtet / Notiz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | G01 | 3D-Netz aus der STEP | erkannt und dargestellt | erkannt und dargestellt | – | – | – | – | extern: Netz-Sehnenabweichung 0,02–0,5 mm (step_netz, Kantenkatalog K1) |
-| G02 | Konturlinien im 3D | teilweise | teilweise | ok | ok | ok (Bilanz) | nein 0.161 mm (129 von 246 über 0,02) | Rundrohr · Enden A gerade 133.2, B gerade 133.2 – Grenze 0,02 mm |
+| G02 | Konturlinien im 3D | erkannt und dargestellt | erkannt und dargestellt | ok | ok | ok (Bilanz) | ok (0 von 246 über 0,02) | Rundrohr · Enden A gerade 133.2, B gerade 133.2 – Grenze 0,02 mm; seit G1 genaue Anzeige-Linie (netz lg), alle Prüfteile darunter |
 | G03 | 2D-Abwicklung | teilweise | teilweise | – | – | – | – | extern: G1: Rückwickel-Prüfung |
 | G04 | Editor-3D gegen STEP | teilweise | teilweise | – | – | – | – | extern: G1: tests/test_step_editor_wie_step.py nur Einzelteile |
 | G05 | STEP-Export gegen Mutter-STEP | erkannt und dargestellt | erkannt und dargestellt | – | – | – | – | extern: tests/test_step_mutter.py |

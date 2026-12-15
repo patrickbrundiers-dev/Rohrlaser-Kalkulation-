@@ -35,6 +35,7 @@ import time
 from pathlib import Path
 
 from . import konturrolle as kr
+from .netz_daten import genaue_linien
 
 STANDARD, EXPERTE = "Standard", "Experte"
 STUFEN = (STANDARD, EXPERTE)
@@ -618,7 +619,9 @@ def kontur_info(z, m):
 # ------------------------------------------------------------------ Netze für die Anzeige
 def mit_konturkennung(netz):
     """Kopie des Netzes, in der jeder Linienzug die Kennung seiner Kontur trägt (netz 'li' = 'kontur:<Nr>'), damit
-    Anklicken und Hervorheben in der Ansicht gehen. Nur für den Viewer: das gespeicherte Netz behält 'lk'."""
+    Anklicken und Hervorheben in der Ansicht gehen. Nur für den Viewer: das gespeicherte Netz behält 'lk'. Konturlinien
+    mit genauer Fassung ('lg', Geometrie-Katalog G1) werden dabei durch diese ersetzt (netz_daten.genaue_linien)."""
+    netz = genaue_linien(netz)
     if not netz or not netz.get("lk"):
         return netz
     out = dict(netz)
@@ -642,6 +645,13 @@ def kante_ungeprueft(d):
     return ""
 
 
+def linie_angezeigt(d):
+    """Abweichung der angezeigten Konturlinie einer Kante [mm]: die genaue Linie (abw_linie_genau, netz 'lg',
+    Geometrie-Katalog G1), bei älteren Messungen die Netz-Linie (abw_linie); None ohne Wert."""
+    g = d.get("abw_linie_genau")
+    return g if g is not None else d.get("abw_linie")
+
+
 def kante_warnungen(d):
     """Warnungen einer Kante (Liste Texte, leer = keine)."""
     out = []
@@ -649,8 +659,8 @@ def kante_warnungen(d):
         out.append(f"Toleranz {_dez(d['tol'], 4)} mm (gröber als {_dez(WARN_TOL, 2)} mm)")
     if (d.get("abw_2d3d") or 0) > WARN_2D3D:
         out.append(f"3D-Kurve {_dez(d['abw_2d3d'], 4)} mm neben der Flächenkurve")
-    if (d.get("abw_linie") or 0) > WARN_LINIE:
-        out.append(f"3D-Linie {_dez(d['abw_linie'], 3)} mm neben der Kontur")
+    if (linie_angezeigt(d) or 0) > WARN_LINIE:
+        out.append(f"3D-Linie {_dez(linie_angezeigt(d), 3)} mm neben der Kontur")
     if darstellung_grob(d):
         out.append(f"Darstellung bis {_dez(d['abw_anzeige'], 4)} mm neben der Kurve (auf 2.000 "
                    "Punkte vereinfacht)" if d["abw_anzeige"] is not None else "Darstellung nur als Gerade (Fehler)")
@@ -734,8 +744,11 @@ def kante_info(roh, nr, m=None):
                        "fehlgeschlagen": " (23 Stellen, exakte Suche ging nicht)"}.get(d.get("nachweis"), "")))
     elif d.get("pruefung_2d3d") is False:
         out.append(("3D zu Flächenkurve", "nicht geprüft (zu viele Kanten, nur Schnittkanten geprüft)"))
-    if d.get("abw_linie") is not None:
-        out.append(("3D-Linie zur Kurve", f"{_dez(d['abw_linie'], 4)} mm"))
+    if linie_angezeigt(d) is not None:
+        out.append(("3D-Linie zur Kurve", f"{_dez(linie_angezeigt(d), 4)} mm"))
+    if d.get("abw_linie_genau") is not None and d.get("abw_linie") is not None \
+            and d["abw_linie"] != d["abw_linie_genau"]:      # G1: Netz-Linie (Schneidfolge, Abwicklung) gröber
+        out.append(("Netz-Linie zur Kurve", f"{_dez(d['abw_linie'], 4)} mm (nur Rechenpunkte, nicht angezeigt)"))
     if d.get("abw_anzeige") is not None:        # C-2026-002 Paket 4: vereinfachter Linienzug, Abweichung gemessen
         out.append(("Darstellung", f"höchstens {_dez(d['abw_anzeige'], 4)} mm neben der exakten Kurve "
                     f"({'gleichmäßig reduziert' if d.get('reduziert') else 'vereinfacht'}, "

@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.724", "<b>Konturlinien im 3D genau wie die STEP</b> (Geometrie-Katalog, Paket G1): Jede Konturlinie im 3D "
+                "liegt jetzt höchstens 0,02 mm neben der Kante der STEP-Datei. Vorher wurde sie aus den Rechenpunkten "
+                "des Netzes gezeichnet und lag bei großen Teilen und langen Ellipsen bis 0,16 mm daneben (129 von 247 "
+                "Prüfteilen über 0,02 mm). Wo die Rechenpunkte zu grob sind, zeichnet die Ansicht eine feinere Linie; "
+                "der Kantendatensatz zeigt beide Abweichungen. Messwerte, Schneidfolge, Abwicklung und Preise bleiben "
+                "unverändert (alle Prüf-STEPs gleich) ([[step_viewer]])",
+     "Konturlinien im 3D höchstens 0,02 mm neben der STEP-Kante"],
     ["0.9.723", "<b>Weniger Speicher, keine doppelten Sicherungen</b> (Datenhaltung, Phase B, Vorgabe Patrick): Eine "
                 "Sicherung besteht nur noch aus der geprüften Datendatei (<i>.db</i>); das zusätzliche "
                 "PostgreSQL-Abbild <i>.pgdump</i> entfällt, alte Abbilder neben einer geprüften Datendatei entfernt "
