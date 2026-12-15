@@ -110,5 +110,5 @@ assert uebersicht.index("Phase:") > uebersicht.index("Stand"), uebersicht[:600]
 assert "letzte Aktivität" in seite.kopf_text() and "Nächster Schritt" in seite.kopf_text(), seite.kopf_text()
 ok("Reiter mit Zählern: Übersicht als Karten, E-Mails, Dateien, Technik, Verlauf; Kopf mit letzter Aktivität")
 print("Alle Tests bestanden.")
-sys.stdout.flush()
-os._exit(0)                     # Qt-Abbau beim Beenden stürzt im Container sonst manchmal ab (Segfault nach „Alle Tests bestanden“)
+from testende import beenden  # noqa: E402
+beenden()                       # Qt-Abbau beim Beenden stürzt im Container sonst manchmal ab (Segfault nach „Alle Tests bestanden“)
