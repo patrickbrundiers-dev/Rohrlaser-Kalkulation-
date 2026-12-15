@@ -4685,6 +4685,10 @@ def abschnitte_profirst_angebot(i):
             "<b>Bohrung im Rundrohr</b> (2D): innen hat sie den Ø der Konstruktion in der Draufsicht, ein Bolzen mit "
             "diesem Ø passt durch; außen ist sie am Umfang breiter. Abwicklung und 3D zeichnen sie genau so, wie die "
             "Rechnung sie zählt (Ø 30 im Rohr Ø 42,4 × 2: 105,3 mm Schnittlänge).",
+            "<b>Eckradius aus der STEP</b>: Skizze und Abwicklung nehmen denselben Eckradius wie das 3D, also den in "
+            "der STEP gemessenen (bzw. den Radius je Teil), nicht den Normradius. Umfang, Enden und die Lage der "
+            "Konturen am Umfang stimmen damit mit der STEP überein. Bei kleinem Radius (unter der Wanddicke, auch "
+            "scharfkantig) bleiben Konturen auf der ebenen Wand so breit wie gezeichnet.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",

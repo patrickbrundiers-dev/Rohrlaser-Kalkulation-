@@ -69,16 +69,17 @@ class Skizze(QWidget):
 
     def zeigen(self, eingaben, ergebnis=None):
         self.eingaben, self.ergebnis = eingaben, ergebnis
-        if (self.profil or {}).get("form") == "C-Profil":     # Abkantung aus der STEP wie im 3D (mit_radius)
-            lippe = sw.mit_radius(self.profil, eingaben).get("lippe")
-            if lippe != getattr(self, "_lippe", None):
-                self.qs = sk.Querschnitt(dict(self.profil, lippe=lippe) if lippe else self.profil)
-                self._lippe = lippe
-        elif (self.profil or {}).get("form") == "Flachstahl":   # Längsfasen der STEP wie im 3D (mit_radius)
-            um = sw.mit_radius(self.profil, eingaben).get("umriss_step")
-            if um != getattr(self, "_umriss_step", None):
-                self.qs = sk.Querschnitt(dict(self.profil, umriss_step=um) if um else self.profil)
-                self._umriss_step = um
+        # Querschnitt wie im 3D (rohr3d: sw.mit_radius): gemessener Eckradius der STEP (r_step) bzw. Radius je Teil
+        # (r_aussen), Abkantung des C-Profils und Längsfasen des Flachstahls aus der STEP. Vorher nutzte die Skizze
+        # (und damit die Abwicklung) beim Kastenrohr den Normradius: Enden und Konturlage am Umfang lagen neben der
+        # STEP (Prüfung 2D-Schnittweg 15.12.2026, Befund B1).
+        prof = sw.mit_radius(self.profil, eingaben) if self.profil else self.profil
+        schluessel = (id(self.profil), (prof or {}).get("r_aussen"), (prof or {}).get("lippe"),
+                      repr((prof or {}).get("umriss_step")))
+        if prof and schluessel != getattr(self, "_qs_schluessel", None):
+            if getattr(self, "_qs_schluessel", None) is not None or prof is not self.profil:
+                self.qs = sk.Querschnitt(prof)
+            self._qs_schluessel = schluessel
         if self._ziehen is None or self._ziehen.get("art") != "kontur":
             self.update()
 

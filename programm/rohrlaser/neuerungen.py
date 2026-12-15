@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.724", "<b>Abwicklung wie die STEP</b> (Prüfung 2D-Schnittweg, Patrick 15.12.2026): Skizze und Abwicklung "
+                "nutzen den gemessenen Eckradius der STEP wie das 3D (vorher Normradius: Enden bis 6 % und Konturen "
+                "bis 3 mm am Umfang daneben). Kastenrohr mit Radius unter der Wanddicke: Konturen auf der ebenen Wand "
+                "in 2D und 3D nicht mehr zu breit gezeichnet. Offene Profile (U, L, T, I) mit schräger oder gestufter "
+                "Endkontur: der Schneidweg zählt die Strecke am freien Schenkelrand nicht mehr mit (bis 15 mm je "
+                "Ende weniger). Ausklinkung mit zu kleinem Gegenrohr wird wie gerechnet gerade gezeichnet "
+                "([[abwicklung_exakt]]).",
+                "Abwicklung wie die STEP (Eckradius), offene Profile mit Endkontur genauer"],
     ["0.9.723", "<b>Weniger Speicher, keine doppelten Sicherungen</b> (Datenhaltung, Phase B, Vorgabe Patrick): Eine "
                 "Sicherung besteht nur noch aus der geprüften Datendatei (<i>.db</i>); das zusätzliche "
                 "PostgreSQL-Abbild <i>.pgdump</i> entfällt, alte Abbilder neben einer geprüften Datendatei entfernt "
