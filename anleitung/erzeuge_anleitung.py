@@ -18395,8 +18395,8 @@ def kapitel_pflege(i):
            "Hinweise, z. B. wenn der zweite Sicherungsordner auf demselben Laufwerk liegt oder das Datenlaufwerk fast "
            "voll ist. Das Fenster ist <b>nur lesend</b>: es löscht, verschiebt und ändert nichts. Die Messung läuft im "
            "Hintergrund (bei vielen Angeboten einige Minuten). <i>Bericht speichern …</i> legt einen Ordner mit "
-           "<i>bericht.md</i>, <i>ergebnis.json</i> und <i>dateien.csv</i> an, auf Wunsch anonym (ohne Kunden-, Datei- "
-           "und Ordnernamen), z. B. für den Support.",
+           "<i>bericht.md</i>, <i>ergebnis.json</i> und <i>dateien.csv</i> an; mit dem Haken <i>Bericht anonym "
+           "(ohne Kunden-, Datei- und Ordnernamen)</i> stehen darin keine Namen, z. B. für den Support.",
            "<b>Server-Protokoll</b> (seit 0.9.722): Die Datei <i>pg_server.log</i> im Datenordner wird beim Start der "
            "Datenbank auf 10 MB begrenzt; ist sie größer, wird sie zu <i>pg_server.alt.log</i> (eine ältere wird "
            "dabei ersetzt).",
