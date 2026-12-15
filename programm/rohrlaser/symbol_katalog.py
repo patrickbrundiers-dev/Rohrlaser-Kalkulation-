@@ -414,6 +414,7 @@ MENUE_SYMBOL = {
     "Update aus .rlupdate installieren": "update", "Update-Center": "update", "Was ist neu": "neuigkeiten",
     "Über": "info", "Admin-Schutz der Einstellungen": "rechte", "Arbeitsplätze und Rechte": "rechte",
     "Arbeitsplätze, Benutzer und Rechte": "rechte", "Angebots-Cache": "datenbank",
+    "Speicher und Sicherungen": "datensicherung",
     "Diagnose: Rechenzähler": "systempruefung", "Einstellungen auf Vorgabe zurücksetzen": "wiederherstellen",
     "Einstellungen sichern": "sichern", "Einstellungen wiederherstellen": "wiederherstellen",
     "Funktionen ein/aus": "schalter", "Hauptadmin-Datei für weitere Rechner speichern": "export",
