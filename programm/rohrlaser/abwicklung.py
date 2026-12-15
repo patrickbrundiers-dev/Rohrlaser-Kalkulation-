@@ -448,17 +448,35 @@ def folge_2d(qs, schritte):
     out = []
     for x in schritte or ():
         zuege = [z for pk in x.get("punkte") or () for z in zug_2d(qs, pk)]
-        pts = [p for z in zuege for p in z]
-        mitte = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)) if pts else None
+        roh = [punkt_2d(qs, p) for pk in x.get("punkte") or () for p in pk]
+        mitte = _mitte_2d(qs, roh)
+        start = punkt_2d(qs, x["start"]) if x.get("start") is not None else None
+        # Kopf danach: offener Abfallschnitt am Ende des Schnitts (schneidfolge: vorher = zug[-1]), sonst am Einstich
+        weiter = roh[-1] if x.get("trenn") and roh else start
         out.append(dict(
             nr=x.get("nr"), mid=x.get("mid") or "", text=x.get("text") or "", trenn=bool(x.get("trenn")),
-            gravur=bool(x.get("gravur")), zuege=zuege, mitte=mitte,
-            start=punkt_2d(qs, x["start"]) if x.get("start") is not None else None,
+            gravur=bool(x.get("gravur")), zuege=zuege, mitte=mitte, start=start, weiter=weiter,
             anfahrt=[punkt_2d(qs, p) for p in x["anfahrt"]] if x.get("anfahrt") else None,
             stege=[z for st in x.get("stege") or () for z in zug_2d(qs, st)],
             schnitte=[z for st in x.get("schnitte") or () for z in zug_2d(qs, st)],
             hub=x.get("hub")))
     return out
+
+
+def _mitte_2d(qs, pts):
+    """Mitte von Punkten (x, s); bei geschlossenen Querschnitten s als Kreismittel über den Umfang (eine Kontur an
+    der Naht hat ihre Mitte an der Naht, nicht bei U/2). None ohne Punkte."""
+    if not pts:
+        return None
+    mx = sum(p[0] for p in pts) / len(pts)
+    if sk._offen(qs) or not qs.umfang:
+        return (mx, sum(p[1] for p in pts) / len(pts))
+    w = 2 * math.pi / qs.umfang
+    c = sum(math.cos(p[1] * w) for p in pts)
+    s_ = sum(math.sin(p[1] * w) for p in pts)
+    if abs(c) < 1e-12 and abs(s_) < 1e-12:
+        return (mx, sum(p[1] for p in pts) / len(pts))
+    return (mx, (math.atan2(s_, c) / w) % qs.umfang)
 
 
 def leerweg_2d(qs, a, b):

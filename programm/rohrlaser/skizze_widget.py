@@ -465,7 +465,7 @@ class Skizze(QWidget):
         for v, n in zip(self.folge[:bis], self.folge[1:bis]):    # Leerweg von Einstich zu Einstich
             hub = n.get("hub") in ("sprung", "drehen")
             g.setPen(QPen(FOLGE_HUB if hub else FOLGE_LEER, 2.0 if hub else 1.3, Qt.DashLine))
-            for z in abw.leerweg_2d(qs, v["start"], n["start"]):
+            for z in abw.leerweg_2d(qs, v.get("weiter") or v["start"], n["start"]):
                 g.drawLine(self._bild(a, *z[0]), self._bild(a, *z[1]))
         fm = g.fontMetrics()
         for i, x in enumerate(self.folge):
@@ -487,11 +487,12 @@ class Skizze(QWidget):
             if x["start"] is None:
                 continue
             s0 = self._bild(a, *x["start"])
-            if x["anfahrt"]:
+            if x["anfahrt"]:            # über die Naht geteilt wie der Leerweg
                 pa = self._bild(a, *x["anfahrt"][0])
                 g.setPen(QPen(FOLGE_START, 2.0))
                 g.setBrush(Qt.NoBrush)
-                g.drawLine(pa, s0)
+                for z in abw.leerweg_2d(qs, x["anfahrt"][0], x["anfahrt"][1]):
+                    g.drawLine(self._bild(a, *z[0]), self._bild(a, *z[1]))
                 g.drawEllipse(pa, 3.5, 3.5)
             g.setPen(QPen(stil.farbe_fest("#FFFFFF"), 1.5))
             g.setBrush(QBrush(FOLGE_ZERTEILT if x["trenn"] else FOLGE_START))

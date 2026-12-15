@@ -76,7 +76,14 @@ assert ab.leerweg_2d(qs, (0.0, 20.0), (100.0, 60.0)) == [[(0.0, 20.0), (100.0, 6
 qu = sk.Querschnitt(PROFILE["U 80x45x6"])
 assert ab.leerweg_2d(qu, (0.0, 5.0), (100.0, 160.0)) == [[(0.0, 5.0), (100.0, 160.0)]]
 assert ab.leerweg_2d(qs, None, (1.0, 1.0)) == []
-ok("F2 Leerweg auf dem kürzeren Weg um das Rohr, über die Naht geteilt; offenes Profil gerade")
+m = ab._mitte_2d(qs, [(10.0, 198.0), (10.0, 2.0), (12.0, 196.0), (12.0, 4.0)])     # Kontur an der Naht
+assert min(m[1], qs.umfang - m[1]) < 0.01, m
+# nach einem offenen Abfallschnitt fährt der Kopf vom Ende des Schnitts weiter (schneidfolge: vorher = zug[-1])
+f = ab.folge_2d(qs, [dict(nr=1, mid="kontur:0", trenn=True, punkte=[[(-30.4, 0.0, 100.0), (-30.4, 10.0, 100.0)]],
+                          start=(-30.4, 0.0, 100.0))])
+assert f[0]["weiter"] == f[0]["zuege"][-1][-1] != f[0]["start"], f[0]
+ok("F2 Leerweg auf dem kürzeren Weg um das Rohr, über die Naht geteilt (auch Anfahrweg), nach Abfallschnitt ab "
+   "dessen Ende; Mitte einer Kontur an der Naht an der Naht; offenes Profil gerade")
 
 # ------------------------------------------------------------------ F3 Editor
 from PySide6.QtWidgets import QApplication  # noqa: E402
