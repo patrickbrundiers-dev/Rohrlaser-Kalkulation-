@@ -90,6 +90,7 @@ KANTE = "kante:"             # Kennung einer Kante im Netz (Ebenen K4): kante:<N
 WARN_TOL = 0.01              # mm: Kantentoleranz darüber = gröber als die Messgenauigkeit
 WARN_2D3D = 0.01             # mm: 3D-Kurve und Flächenkurve weiter auseinander
 WARN_LINIE = 0.05            # mm: 3D-Linie weiter neben der Kurve (wie Test K1)
+LINIE_GENAU = 0.02           # mm: genaue Anzeige-Linie (step_kantenkatalog.LINIE_GENAU_MM, Geometrie-Katalog G1)
 
 _SCHEMA = (("AP242", "AP242 (ISO 10303-242)"), ("MANAGED_MODEL_BASED_3D_ENGINEERING", "AP242 (ISO 10303-242)"),
            ("AP203_CONFIGURATION_CONTROLLED_3D_DESIGN", "AP203 2. Ausgabe (ISO 10303-203)"),
@@ -659,7 +660,10 @@ def kante_warnungen(d):
         out.append(f"Toleranz {_dez(d['tol'], 4)} mm (gröber als {_dez(WARN_TOL, 2)} mm)")
     if (d.get("abw_2d3d") or 0) > WARN_2D3D:
         out.append(f"3D-Kurve {_dez(d['abw_2d3d'], 4)} mm neben der Flächenkurve")
-    if (linie_angezeigt(d) or 0) > WARN_LINIE:
+    # die genaue Linie (G1) muss LINIE_GENAU halten; reicht die Unterteilung (Punkt-/Tiefengrenze) nicht, wird das
+    # gemeldet (Codex-Befund). Ältere Messungen ohne genaue Linie: Grenze der Netz-Linie wie bisher
+    grenze = LINIE_GENAU if d.get("abw_linie_genau") is not None else WARN_LINIE
+    if (linie_angezeigt(d) or 0) > grenze + 1e-9:
         out.append(f"3D-Linie {_dez(linie_angezeigt(d), 3)} mm neben der Kontur")
     if darstellung_grob(d):
         out.append(f"Darstellung bis {_dez(d['abw_anzeige'], 4)} mm neben der Kurve (auf 2.000 "

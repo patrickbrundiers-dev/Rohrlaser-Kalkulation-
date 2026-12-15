@@ -68,9 +68,10 @@ _log.propagate = False
 @contextlib.contextmanager
 def abschnitt(name, min_s=None):
     """Schritt eines Ablaufs für den Zeitwächter (Dauer ab min_s, Vorgabe ABSCHNITT_MIN_S, steht im nächsten
-    Eintrag). Abschnitte außerhalb des Oberflächen-Ablaufs (Hintergrund) zählen nicht."""
+    Eintrag). Außerhalb des Oberflächen-Ablaufs (Hintergrund-Faden) siehe _hintergrund_abschnitt."""
     if threading.get_ident() != _HAUPT[0]:
-        yield
+        with _hintergrund_abschnitt(name, min_s):
+            yield
         return
     t0 = time.perf_counter()
     _offen.append(name)
@@ -86,6 +87,57 @@ def abschnitt(name, min_s=None):
 
 
 _HAUPT = [threading.get_ident()]        # Oberflächen-Ablauf (Waechter.starten setzt ihn)
+
+
+def notieren(name, dauer, min_s=None):
+    """Fertig gemessenen Abschnitt eintragen (wie abschnitt, für Schleifen mit vielen Ausgängen, siehe weiter)."""
+    if dauer < (ABSCHNITT_MIN_S if min_s is None else min_s):
+        return
+    if threading.get_ident() == _HAUPT[0]:
+        _abschnitte.append((name, dauer))
+        del _abschnitte[:-50]
+        return
+    liste = getattr(_faden, "liste", None)
+    if liste is not None:
+        liste.append((name, dauer))
+        del liste[:-200]
+
+
+def weiter(uhr, name):
+    """Schritt in einer Schleife wechseln: den laufenden (uhr = (Name, Start) oder None) eintragen, den nächsten
+    beginnen. name=None beendet nur. Ergebnis: neue uhr."""
+    jetzt = time.perf_counter()
+    if uhr is not None:
+        notieren(uhr[0], jetzt - uhr[1])
+    return (name, jetzt) if name else None
+
+HINTERGRUND_MIN_S = 1.0   # so lange muss ein Hintergrund-Ablauf dauern, damit er im tempo.log steht
+_faden = threading.local()
+
+
+@contextlib.contextmanager
+def _hintergrund_abschnitt(name, min_s=None):
+    """Abschnitt in einem Hintergrund-Faden (Performance-Plan 15.12.2026, P0): Optimieren ab 150 Teilen,
+    Maschinenvergleich und Staffeln rechnen in eigenen Fäden; ihre Schritte fehlten bisher im tempo.log (Angebot mit
+    2.152 Teilen: 74 s Optimieren ohne einen Abschnitt). Der äußerste Abschnitt eines Fadens sammelt die inneren und
+    schreibt ab HINTERGRUND_MIN_S eine Zeile „Messung Hintergrund <Name> N s | Abschnitte: …“. Nur Zeitmessung, an
+    der Rechnung ändert sich nichts."""
+    liste = getattr(_faden, "liste", None)
+    aussen = liste is None
+    if aussen:
+        liste = _faden.liste = []
+    t0 = time.perf_counter()
+    try:
+        yield
+    finally:
+        d = time.perf_counter() - t0
+        if aussen:
+            _faden.liste = None
+            if d >= HINTERGRUND_MIN_S:
+                messung(f"Hintergrund {name}", d, ("Abschnitte: " + _abschnitte_text(liste)) if liste else "")
+        elif d >= (ABSCHNITT_MIN_S if min_s is None else min_s):
+            liste.append((name, d))
+            del liste[:-200]
 
 
 def gemessen(name, min_s=0.05):
@@ -453,6 +505,36 @@ class Warten:
 
 start_warten = None     # Warten seit dem Start (__main__), Hauptfenster._start_messen zieht es ab
 
+_start_marken = []      # (Name, perf_counter) – Beginn je Startschritt (Performance-Plan 15.12.2026, P0)
+
+
+def start_marke(name, neu=False):
+    """Beginn eines Schritts beim Programmstart merken (endet mit der nächsten Marke bzw. mit start_schritte). neu=True:
+    vorige Marken verwerfen (Anfang von __main__.main). Nur Zeitmessung."""
+    if neu:
+        _start_marken.clear()
+    _start_marken.append((name, time.perf_counter()))
+    del _start_marken[:-100]
+
+
+def start_schritte(ende=None, min_s=0.1):
+    """Dauer der Startschritte bis ende (Vorgabe jetzt): Liste (Name, Sekunden) in Startreihenfolge, gleiche Namen
+    zusammengezählt, kürzere als min_s weggelassen; leert die Marken. Dazu „vor Python“: Zeit vom Prozessstart bis zur
+    ersten Marke (Entpacken/Laden der .exe, Virenscanner), wenn das Prozessalter lesbar ist."""
+    ende = time.perf_counter() if ende is None else ende
+    marken, _start_marken[:] = list(_start_marken), []
+    if not marken:
+        return []
+    summe = collections.OrderedDict()
+    alter = prozess_alter()
+    if alter is not None:
+        vorher = alter - (time.perf_counter() - marken[0][1])
+        if vorher >= min_s:
+            summe["Programm laden (vor Python)"] = vorher
+    for (name, t), (_, t2) in zip(marken, marken[1:] + [(None, ende)]):
+        summe[name] = summe.get(name, 0.0) + max(t2 - t, 0.0)
+    return [(n, d) for n, d in summe.items() if d >= min_s]
+
 
 def prozess_alter():
     """Sekunden seit dem Start dieses Prozesses (auch die Zeit vor Python: Entpacken/Laden der .exe), None = nicht
@@ -505,6 +587,10 @@ def _messungen_text(ordner):
         zeilen.append(f"  {art}: {len(d)} ×, Ø {sum(d) / len(d):.1f} s, bis {max(d):.1f} s")
     zeilen += ["", "Letzte Messungen:"] + [f"  {zeit} {art} {sek:.1f} s" + (f" – {det}" if det else "")
                                          for zeit, art, sek, det in liste[-10:]]
+    hinten = sorted((m for m in liste if m[1].startswith("Hintergrund ") and m[3]), key=lambda m: -m[2])[:5]
+    if hinten:      # P0 15.12.2026: Schritte der längsten Rechnungen im Hintergrund
+        zeilen += ["", "Längste im Hintergrund mit Abschnitten:"] + [
+            f"  {sek:.1f} s {art[len('Hintergrund '):]} ({zeit}): {det}" for zeit, art, sek, det in hinten]
     return "\n".join(zeilen)
 
 

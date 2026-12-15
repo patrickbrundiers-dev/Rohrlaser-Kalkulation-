@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QPushButton, QSplitter, QTabWidget, QTableView, QTableWidget, QTableWidgetItem,
                                QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import abruf, fracht_angebot, hilfe, hintergrund, protokoll, rechnen, staffeln, stil
+from . import abruf, fracht_angebot, hilfe, hintergrund, protokoll, rechnen, staffeln, stil, tempo
 from .datenbank import AenderungsKonflikt
 from .klartext import fehler_text
 from .fenster import FARBE_BERECHNET, FARBE_STATUS
@@ -3003,7 +3003,8 @@ class StaffelSeite(QWidget):
 
         def lauf():
             try:
-                zeilen = staffeln.rechnen_alle(*args, alt=alt, stufen_daten=daten)
+                with tempo.abschnitt("Staffelpreise"):      # Zeitwächter, Hintergrund (P0 15.12.2026)
+                    zeilen = staffeln.rechnen_alle(*args, alt=alt, stufen_daten=daten)
                 self._bote.fertig.emit(nr, zeilen, kenn)
             except Exception as e:          # noqa: BLE001 – Fehler im Programmablauf melden
                 self._bote.fertig.emit(nr, None, str(e))
