@@ -19,7 +19,7 @@ import threading
 from .stammdaten import (GAS_VORGABEN, GASE, LUFT, NUR_FASER, TEUERUNG_ARTEN, TEUERUNG_PROZENT, co2_maschine, OHNE_NAHT, ROH, ROHRARTEN, SATZ_MASCHINE, SCHRITT_SATZ, SCHRITTE_FEST, ZEITARTEN, ZEITEINHEITEN, ZUSATZ_EINHEIT, flaeche_berechnet,
                          flaeche_wirksam, huellkreis, wand_schneiden)
 from . import fertigungsregeln, optimierung as opt
-from . import dauermerker, diagnose, einstechen, kalk_mehr, rechenmerker, zusatz_mehr
+from . import dauermerker, diagnose, einstechen, kalk_mehr, rechenmerker, tempo, zusatz_mehr
 from .angebot import KUNDENMATERIAL, aktiv as position_aktiv, ist_alternative, ist_baugruppe, ist_muster, \
     ist_zukaufteil, kein_laserteil
 from .stammdaten import MUSTER_ZEILE
@@ -1991,7 +1991,9 @@ class Abbruch(Exception):
 
 
 def optimieren(kopf, positionen, k, tabellen=None, einst=None, auto=False, fortschritt=None, frueher=None):
-    with diagnose.messen("Optimieren", (kopf, positionen, einst, auto, frueher, id(k), id(tabellen))):
+    # Zeitwächter (Performance-Plan 15.12.2026, P0): Schritte auch im Hintergrund-Faden; misst nur
+    with tempo.abschnitt("Optimieren"), \
+            diagnose.messen("Optimieren", (kopf, positionen, einst, auto, frueher, id(k), id(tabellen))):
         return _optimieren_ganz(kopf, positionen, k, tabellen, einst, auto, fortschritt, frueher)
 
 
@@ -2013,7 +2015,8 @@ def _optimieren_ganz(kopf, positionen, k, tabellen=None, einst=None, auto=False,
     aus, endet die Optimierung ohne Ergebnis. Die Rechnung selbst ist dieselbe.
     frueher: bisheriges Ergebnis des Angebots (CAM-006 stabile Stangenpläne, optimierung.stabil): bei leicht
     geänderter Menge bleiben die Stangen so weit wie möglich belegt wie bisher, nie mit mehr Stangen; None = neu."""
-    gruppen, fehler, neue_profile = gruppen_bilden(kopf, positionen, k, tabellen, einst)
+    with tempo.abschnitt("Optimieren: Gruppen bilden"):
+        gruppen, fehler, neue_profile = gruppen_bilden(kopf, positionen, k, tabellen, einst)
     melden = fortschritt or (lambda *_: None)
     schritte = 2 * len(gruppen)
     m = maschine(kopf, k)
@@ -2022,13 +2025,15 @@ def _optimieren_ganz(kopf, positionen, k, tabellen=None, einst=None, auto=False,
     vorraete = [stangen_vorgabe(kopf, gruppe_schluessel(g), (maschine_gruppe(g, m, k) or {}).get("max_stange"))
                 for g in gruppen]
     # Kundenmaterial: kommt in der Stangenlänge des Angebots, kein Vergleich der Lieferlängen
-    infos = [laengen_info(g, k, tabellen, maschine_gruppe(g, m, k), einst) if tabellen and not g.beistellung and not g.muster and not v else None
-             for g, v in zip(gruppen, vorraete)]
+    with tempo.abschnitt("Optimieren: Lieferlängen vorbereiten"):
+        infos = [laengen_info(g, k, tabellen, maschine_gruppe(g, m, k), einst) if tabellen and not g.beistellung and not g.muster and not v else None
+                 for g, v in zip(gruppen, vorraete)]
     # Große Angebote: alle Schnittpläne vorab auf Hilfsprozessen (parallel.py, gleiches Ergebnis)
-    opt.vorgerechnet.gruppen = parallel.vorrechnen(
-        _auftraege([g for g, v in zip(gruppen, vorraete) if not v], [i for i, v in zip(infos, vorraete) if not v], m,
-                   saege, einst, k),
-        lambda fertig, alle: melden(fertig * len(gruppen) // alle, schritte, f"Schnittpläne: {fertig} von {alle} gerechnet"))
+    with tempo.abschnitt("Optimieren: Schnittpläne vorrechnen (Hilfsprozesse)"):
+        opt.vorgerechnet.gruppen = parallel.vorrechnen(
+            _auftraege([g for g, v in zip(gruppen, vorraete) if not v], [i for i, v in zip(infos, vorraete) if not v], m,
+                       saege, einst, k),
+            lambda fertig, alle: melden(fertig * len(gruppen) // alle, schritte, f"Schnittpläne: {fertig} von {alle} gerechnet"))
     try:
         return _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neue_profile, melden, m, saege,
                            infos, vorraete, frueher)
@@ -2083,20 +2088,24 @@ def _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neu
         return schluessel(positionen[t.zeile - ZEILE0], t.zeile - ZEILE0), round(t.laenge, 2)
     for n, (g, i, v) in enumerate(zip(gruppen, infos, vorraete)):
         melden(n, schritte, f"Schnittplan {g.profil} / {g.werkstoff}")
-        if v:
-            plan = opt.vorrat_planen(g, v)
-            opt.pruefe_vorrat(g, v, *plan)
-            folgen_je_gruppe.append(plan)
-            continue
-        folgen = opt.optimiere(g) if i is None or i["basis_lieferbar"] else None
-        alt = bisher.get(gruppe_schluessel(g)) if folgen else None
-        if alt:
-            folgen, stabil[n] = opt.stabil(g, folgen, alt, kennung)
-        folgen_je_gruppe.append(folgen)
+        with tempo.abschnitt(f"Optimieren: Schnittplan {g.profil} / {g.werkstoff} ({len(g.teile)} Teile)"):
+            if v:
+                plan = opt.vorrat_planen(g, v)
+                opt.pruefe_vorrat(g, v, *plan)
+                folgen_je_gruppe.append(plan)
+                continue
+            folgen = opt.optimiere(g) if i is None or i["basis_lieferbar"] else None
+            alt = bisher.get(gruppe_schluessel(g)) if folgen else None
+            if alt:
+                folgen, stabil[n] = opt.stabil(g, folgen, alt, kennung)
+            folgen_je_gruppe.append(folgen)
     mit = [(g, f) for g, f, v in zip(gruppen, folgen_je_gruppe, vorraete) if f is not None and not v]
-    opt.pruefe([g for g, _ in mit], [f for _, f in mit])
+    with tempo.abschnitt("Optimieren: Kontrolle"):
+        opt.pruefe([g for g, _ in mit], [f for _, f in mit])
     stangen, auswertung, laengen, nr = [], [], [], 0
+    uhr = None          # Zeitwächter: Dauer je Gruppe (P0 15.12.2026), misst nur
     for n, (g, folgen, vorrat, info) in enumerate(zip(gruppen, folgen_je_gruppe, vorraete, infos)):
+        uhr = tempo.weiter(uhr, f"Optimieren: Lieferlängen und Auswertung {g.profil} / {g.werkstoff}")
         melden(len(gruppen) + n, schritte, f"Lieferlängen und Auswertung {g.profil} / {g.werkstoff}")
         s0, a0 = len(stangen), len(auswertung)
         if vorrat:
@@ -2202,6 +2211,7 @@ def _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neu
                                          + (", optimal (Untergrenze erreicht)"
                                             if not v["zuschnitt"] and n <= untergrenze else "")))
         _beistellung_markieren(g, stangen[s0:] + auswertung[a0:])
+    tempo.weiter(uhr, None)
     out = dict(stangen=stangen, auswertung=auswertung, fehler=fehler, neue_profile=neue_profile,
                kennung=_eingabe_kennung(kopf, positionen, k, tabellen, einst))   # neue Eingaben: ohne Merker
     if laengen:

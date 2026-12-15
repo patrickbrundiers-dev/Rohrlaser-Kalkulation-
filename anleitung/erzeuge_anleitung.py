@@ -765,7 +765,12 @@ def kapitel_start(i):
            "Fenster nach vorn. Geschlossene Dialoge gibt das Programm wieder frei, der Speicher wächst beim häufigen "
            "Öffnen und Schließen nicht mehr.")
     i.liste("Haken <i>Offenes Angebot beilegen</i> (Vorgabe aus): Kopf und Positionen des gerade offenen Angebots "
-            "kommen als angebot.json dazu, wenn der Fehler nur bei diesem Angebot auftritt.",
+            "kommen als angebot.json dazu, wenn der Fehler nur bei diesem Angebot auftritt. Seit 0.9.724 liegt "
+            "zusätzlich die <b>Rechenprobe</b> bei (<i>rechenprobe.json</i>): das Angebot mit allen Stammdaten, die "
+            "zum Nachrechnen nötig sind (Profile, Werkstoffe, Maschinen, Preise, Einstellungen), der Kundenname "
+            "ersetzt, ohne Passwörter, Adressen und Mailvorlagen. Damit lassen sich Optimieren und Kalkulation beim "
+            "Entwickler genau so nachrechnen und messen wie am eigenen Rechner. Langsames Angebot: Angebot öffnen, "
+            "Haken setzen, Paket erstellen.",
             "<b>Prüfsammlung (seit 0.9.272):</b> stellt man im STEP-Prüfdialog die Art eines Teils von Hand um (z. B. "
             "Blech → Flachstahl, Rundstahl → Drehteil), merkt sich das Programm das in <i>Daten/Prüfsammlung</i>: "
             "die Kennwerte der Messung (Hüllmaße, Volumen, Flächenzahl, erkannte Regel und Merkmale) und ein kleines "
@@ -917,6 +922,12 @@ def kapitel_start(i):
            "Angebote neu laden</i>), die Systemprüfung beim Start und das Öffnen des Fensters Zusatzarbeiten als "
            "Abschnitte im tempo.log. Hängt das Programm dort, zeigt die Zeile <i>läuft: …</i>, welcher Schritt "
            "gerade dauert.")
+    i.text("Seit 0.9.724 misst der Wächter auch, was im <b>Hintergrund</b> rechnet (Optimieren großer Angebote, "
+           "Staffelpreise): ab einer Sekunde steht eine Zeile <i>Messung Hintergrund Optimieren … | Abschnitte: …</i> "
+           "mit den einzelnen Schritten (Gruppen, Schnittpläne je Profil, Lieferlängen, Kontrolle) im tempo.log. "
+           "Wartet die Oberfläche auf den Hintergrund, steht das als Abschnitt <i>Optimieren: auf Hintergrund "
+           "warten</i> da. Der <b>Programmstart</b> nennt seine Schritte (Programm laden, Datenbank öffnen, "
+           "Hauptfenster, zuletzt offene Angebote, Dienste, erste Anzeige) mit ihrer Dauer.")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "
@@ -4685,6 +4696,10 @@ def abschnitte_profirst_angebot(i):
             "<b>Bohrung im Rundrohr</b> (2D): innen hat sie den Ø der Konstruktion in der Draufsicht, ein Bolzen mit "
             "diesem Ø passt durch; außen ist sie am Umfang breiter. Abwicklung und 3D zeichnen sie genau so, wie die "
             "Rechnung sie zählt (Ø 30 im Rohr Ø 42,4 × 2: 105,3 mm Schnittlänge).",
+            "<b>Eckradius aus der STEP</b>: Skizze und Abwicklung nehmen denselben Eckradius wie das 3D, also den in "
+            "der STEP gemessenen (bzw. den Radius je Teil), nicht den Normradius. Umfang, Enden und die Lage der "
+            "Konturen am Umfang stimmen damit mit der STEP überein. Bei kleinem Radius (unter der Wanddicke, auch "
+            "scharfkantig) bleiben Konturen auf der ebenen Wand so breit wie gezeichnet.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",
@@ -6527,7 +6542,12 @@ def kapitel_step(i):
             "gleichmäßig reduziert und die erreichte Abweichung gemessen. Der Datensatz zeigt dann "
             "<i>Darstellung: höchstens x mm neben der exakten Kurve</i>; ist sie gröber als die Vorgabe, steht die "
             "Kante unter <i>Kanten mit Warnung</i>. Linien sind Darstellung, Maße und Schneidfolge kommen aus der "
-            "exakten Kurve.",
+            "exakten Kurve. Ab 0.9.727 liegt auch jede <b>Konturlinie</b> im 3D höchstens 0,02 mm neben der "
+            "STEP-Kante (vorher bei großen Teilen und langen Ellipsen bis 0,16 mm): wo die Rechenpunkte des Netzes "
+            "dafür zu grob sind, zeichnet die Ansicht eine feinere Linie mit zusätzlichen Punkten. Der Datensatz "
+            "zeigt <i>3D-Linie zur Kurve</i> für die gezeichnete Linie und, wenn sie abweicht, <i>Netz-Linie zur "
+            "Kurve</i> für die unveränderten Rechenpunkte. Messwerte, Schneidfolge, Abwicklung und Preise bleiben "
+            "gleich.",
             "<b>Abwicklung unter dem 3D</b> (Einzelteil): der Mantel aufgerollt, Ende A links, Umfang senkrecht, "
             "jede Kontur in derselben Farbe wie im 3D. Ein Klick auf eine Linie wählt die Kontur in der Liste und "
             "im 3D; eine Kontur, die in der Liste oder im 3D gewählt ist, wird in der Abwicklung dick gezeichnet. "
@@ -7097,6 +7117,12 @@ def kapitel_optimieren(i):
             "(kürzester Leerweg).",
             "Die Vorschau gibt es am Modell aus den Eingaben; mit eingeschaltetem STEP-Modell (Rohr) sagt die "
             "Zeile unten, dass sie dort fehlt.",
+            "<b>Schneidfolge in der Abwicklung</b> (Rohr, seit 0.9.726): Im Fenster <b>Abwicklung</b> schaltet das "
+            "Häkchen <b>Schneidfolge</b> dieselbe Vorschau ein (der Knopf im Menüband schaltet mit). Nummern, "
+            "Einstich, Mikrostege, Abfallschnitte und Leerweg stehen auf der aufgerollten Außenhaut; jede Kontur "
+            "leuchtet genau dort, wo die Abwicklung sie zeichnet. Ein Leerweg über die Naht der Abwicklung geht "
+            "oben hinaus und unten wieder hinein (kürzerer Weg um das Rohr). Mit ◀ und ▶ im Fenster geht es Schritt "
+            "für Schritt, im 3D gleichzeitig. Die Abwicklung als DXF oder PDF bleibt ohne Schneidfolge.",
             "<b>Kürzeste Leerwege</b> (seit 0.9.358): Die Konturen zwischen Anfangs- und Endschnitt (bzw. vor der "
             "Außenkontur) folgen so, dass Kopf und Drehachse möglichst wenig leer fahren, z. B. erst alle Löcher oben, "
             "dann alle unten statt bei jedem Loch umzudrehen. Mit eingetragener Dynamik der Maschine rechnet die "

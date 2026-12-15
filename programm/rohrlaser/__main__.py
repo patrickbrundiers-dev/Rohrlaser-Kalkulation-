@@ -531,11 +531,13 @@ def main(argv=None):
     ap.add_argument("--nach-update", choices=("ok", "abgebrochen", "fehler"))
     a = ap.parse_args(argv)
 
-    from . import orte, update
+    from . import orte, tempo, update
+    tempo.start_marke("Update-Reste prüfen", neu=True)     # Startschritte im tempo.log (Performance-Plan P0)
     absturz = update.nach_absturz(programmordner())   # unterbrochener Austausch: alte Dateien zurück
     update.nachholen(programmordner())         # beim Update gesperrte Anleitungen jetzt tauschen
     update.aufraeumen(programmordner())        # Reste eines Updates (alte Dateien sind jetzt frei)
 
+    tempo.start_marke("Qt starten")
     from PySide6.QtCore import QLocale, QStandardPaths
     from PySide6.QtWidgets import QApplication, QMessageBox
     QLocale.setDefault(QLocale(QLocale.German, QLocale.Germany))   # Komma als Dezimalzeichen
@@ -565,9 +567,11 @@ def main(argv=None):
     if a.info:
         return info(o, a.ergebnis)
 
+    tempo.start_marke("Programmteile laden")
     from . import protokoll
     from .datenbank import Datenbank
     from .fenster import Hauptfenster
+    tempo.start_marke("Datenordner sperren, Laufwächter")
     protokoll.einrichten(o.daten / "Protokoll")
     protokoll.info(f"Start {NAME} {VERSION} ({o.art}, Daten {o.daten})")
     try:
@@ -589,6 +593,7 @@ def main(argv=None):
     db = sicherung = ausstehend = None
     sitzung = sitzungsende.einrichten(app, _sitzung_schritte(lambda: db, lambda: sicherung, sperre, o.daten),
                                       melden=protokoll.info)
+    tempo.start_marke("Datenbank öffnen (mit Anmeldung am Server)")
     try:
         if not o.datei.exists():
             erster_start(o)
@@ -649,10 +654,12 @@ def main(argv=None):
             protokoll.info(db.server.text())
             if db.server.meldung:       # nur lesen (andere Programmversion, Leserecht) oder gerade umgestellt
                 QMessageBox.information(None, NAME, db.server.meldung)
+        tempo.start_marke("Stil und Lizenz")
         from . import stil
         stil.anwenden(app, db.einstellung("ansicht_thema"), db.einstellung("ansicht_schrift"),
                       db.einstellung("ansicht_dichte"))
         stelle = lizenz_pruefen(o, db)
+        tempo.start_marke("Anmeldung Hauptadmin/Admin")
         from .anmelde_fenster import hauptadmin_beim_start
         if not hauptadmin_beim_start(stelle, protokoll=protokoll.info):   # Hauptadmin-Lizenz: erst anmelden
             protokoll.info("Hauptadmin-Anmeldung abgebrochen – Programm beendet")
@@ -666,7 +673,9 @@ def main(argv=None):
         except Exception:       # noqa: BLE001
             from . import protokoll
             protokoll.info("Admin-Passwort-Abfrage fehlgeschlagen (ohne Admin-Rechte weiter):\n" + traceback.format_exc())
+        tempo.start_marke("Hauptfenster: Grundaufbau")
         f = Hauptfenster(db, programmordner(), orte=o, lizenz=stelle)
+        tempo.start_marke("Benutzer-Anmeldung")
         if not f.anmeldung_beim_start():         # Benutzer und Rollen (Paket 6): Anmeldung, wenn eingeschaltet
             protokoll.info("Benutzer-Anmeldung abgebrochen – Programm beendet")
             if sicherung is not None:

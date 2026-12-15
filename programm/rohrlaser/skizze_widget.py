@@ -54,6 +54,7 @@ class Skizze(QWidget):
         self.original = None        # P6.3: Eingaben wie importiert (STEP/DXF), in der Abwicklung gestrichelt darüber
         self.hover = None           # P5.2: Zeile, die hervorgehoben ist (Maus hier oder über derselben Kontur im 3D)
         self.naht = None            # Winkel der Schweißnaht (Bezug Breitseite oben) oder None
+        self.folge, self.folge_akt = [], None   # P4: Schneidfolge in der Abwicklung (abwicklung.folge_2d), Schritt
         self.druck = False          # True: ohne Bedienhinweise und Markierung (Zeichnung als PDF)
         self.treffer = []           # [(QPolygonF Bildschirm, Lage-dict, Ansicht)] der letzten Zeichnung
         self._ziehen = None         # dict beim Ziehen einer Kontur bzw. des Bildes
@@ -69,16 +70,17 @@ class Skizze(QWidget):
 
     def zeigen(self, eingaben, ergebnis=None):
         self.eingaben, self.ergebnis = eingaben, ergebnis
-        if (self.profil or {}).get("form") == "C-Profil":     # Abkantung aus der STEP wie im 3D (mit_radius)
-            lippe = sw.mit_radius(self.profil, eingaben).get("lippe")
-            if lippe != getattr(self, "_lippe", None):
-                self.qs = sk.Querschnitt(dict(self.profil, lippe=lippe) if lippe else self.profil)
-                self._lippe = lippe
-        elif (self.profil or {}).get("form") == "Flachstahl":   # Längsfasen der STEP wie im 3D (mit_radius)
-            um = sw.mit_radius(self.profil, eingaben).get("umriss_step")
-            if um != getattr(self, "_umriss_step", None):
-                self.qs = sk.Querschnitt(dict(self.profil, umriss_step=um) if um else self.profil)
-                self._umriss_step = um
+        # Querschnitt wie im 3D (rohr3d: sw.mit_radius): gemessener Eckradius der STEP (r_step) bzw. Radius je Teil
+        # (r_aussen), Abkantung des C-Profils und Längsfasen des Flachstahls aus der STEP. Vorher nutzte die Skizze
+        # (und damit die Abwicklung) beim Kastenrohr den Normradius: Enden und Konturlage am Umfang lagen neben der
+        # STEP (Prüfung 2D-Schnittweg 15.12.2026, Befund B1).
+        prof = sw.mit_radius(self.profil, eingaben) if self.profil else self.profil
+        schluessel = (id(self.profil), (prof or {}).get("r_aussen"), (prof or {}).get("lippe"),
+                      repr((prof or {}).get("umriss_step")))
+        if prof and schluessel != getattr(self, "_qs_schluessel", None):
+            if getattr(self, "_qs_schluessel", None) is not None or prof is not self.profil:
+                self.qs = sk.Querschnitt(prof)
+            self._qs_schluessel = schluessel
         if self._ziehen is None or self._ziehen.get("art") != "kontur":
             self.update()
 
@@ -166,6 +168,8 @@ class Skizze(QWidget):
                 self._original_zeichnen(g, a)
             if a[0] == "abw" and self.pruefen and not self.druck:
                 self._pruefen_zeichnen(g, a)
+            if a[0] == "abw" and self.folge and not self.druck:
+                self._folge_zeichnen(g, a)
             g.setPen(FARBE_MASS)
             g.drawText(QRectF(4, a[2] - 2, LINKS - 10, 18), Qt.AlignLeft, a[1])
         self._bemassung(g, ansichten, lagen)
@@ -386,6 +390,121 @@ class Skizze(QWidget):
             if linie is not None and abs(linie[0].x() - pos.x()) <= 4 and linie[0].y() <= pos.y() <= linie[1].y():
                 return m
         return None
+
+    def folge_setzen(self, schritte=None, aktuell=None):
+        """P4: Schneidfolge in der Abwicklung zeigen (schritte = abwicklung.folge_2d, aktuell = Index des Schritts,
+        None = alle mit Nummern); ohne Argumente aus. Nur Anzeige."""
+        schritte = list(schritte or ())
+        if schritte != self.folge or aktuell != self.folge_akt:
+            self.folge, self.folge_akt = schritte, aktuell
+            self.update()
+
+    def _folge_kontur(self, x, lagen):
+        """Rand der Kontur eines Schritts genau wie in der Abwicklung gezeichnet ([(x, s)] oder None): die Lage mit
+        derselben Zeile, deren Mitte der Mitte des Schritts am nächsten liegt (Anzahl > 1: jede Kontur einzeln)."""
+        mid = x["mid"]
+        if x["trenn"] or not mid.startswith("kontur:") or x["mitte"] is None:
+            return None
+        try:
+            zeile = int(mid.split(":")[1])
+        except ValueError:
+            return None
+        u, beste = self.qs.umfang or 1.0, None
+        for d in lagen:
+            if d["zeile"] != zeile:
+                continue
+            try:
+                xs = self._abw_kontur(d)
+            except (ValueError, TypeError, ZeroDivisionError, KeyError):
+                continue
+            if len(xs) < 2:
+                continue
+            mx, ms = sum(p[0] for p in xs) / len(xs), sum(p[1] for p in xs) / len(xs)
+            ds = abs(ms - x["mitte"][1])
+            ds = min(ds, abs(u - ds)) if not sk._offen(self.qs) else ds
+            ab_ = math.hypot(mx - x["mitte"][0], ds)
+            if beste is None or ab_ < beste[0]:
+                beste = (ab_, xs)
+        return beste[1] if beste else None
+
+    def _folge_zeichnen(self, g, a):
+        """P4: Schneidfolge über der Abwicklung wie im 3D: geschnittene Schritte grau, der aktuelle dick orange, die
+        übrigen blau; Einstich grüner Punkt, Anfahrweg, Mikrostege gelb, Abfallschnitte rot gestrichelt, Leerweg
+        gestrichelt (violett, wenn der Kopf hebt), Nummer im Kreis. Konturen und Enden genau wie gezeichnet."""
+        from .ansicht3d import (FOLGE_AKTUELL, FOLGE_FERTIG, FOLGE_HUB, FOLGE_LEER, FOLGE_OFFEN, FOLGE_START,
+                                FOLGE_STEG, FOLGE_ZERTEILT)    # dieselben Farben wie die Schneidvorschau im 3D
+        qs, akt, lagen = self.qs, self.folge_akt, self.lagen()
+        e_a, e_b = self.eingaben.get("a") or {}, self.eingaben.get("b") or {}
+        enden = {"ende:a": [[(d, s) for s, d in sk.ende_abwicklung(qs, e_a)]],
+                 "ende:b": [[(self.L - d, s) for s, d in sk.ende_abwicklung(qs, e_b)]]}
+        oben_, unten_ = self._bild(a, 0, 0), self._bild(a, self.L, qs.umfang)
+        g.save()
+        g.setClipRect(QRectF(0, oben_.y() - 1, self.width(), unten_.y() - oben_.y() + 2))
+        g.setBrush(Qt.NoBrush)
+        for i, x in enumerate(self.folge):
+            if akt is None:
+                f, w = FOLGE_OFFEN, 2.5
+            elif i < akt:
+                f, w = FOLGE_FERTIG, 2.5
+            elif i == akt:
+                f, w = FOLGE_AKTUELL, 4.5
+            else:
+                f, w = FOLGE_OFFEN, 1.5
+            g.setPen(QPen(f, w, Qt.SolidLine, Qt.RoundCap))
+            rand = None if x["trenn"] else enden.get(x["mid"]) or None
+            xs = self._folge_kontur(x, lagen)
+            if xs:
+                for k_ in ([-1, 0, 1] if not sk._offen(qs) else [0]):
+                    g.drawPolygon(QPolygonF([self._bild(a, x_, s_ + k_ * qs.umfang) for x_, s_ in xs]))
+            else:
+                for z in rand or x["zuege"]:
+                    g.drawPolyline(QPolygonF([self._bild(a, x_, s_) for x_, s_ in z]))
+        bis = len(self.folge) if akt is None else akt + 1
+        for v, n in zip(self.folge[:bis], self.folge[1:bis]):    # Leerweg von Einstich zu Einstich
+            hub = n.get("hub") in ("sprung", "drehen")
+            g.setPen(QPen(FOLGE_HUB if hub else FOLGE_LEER, 2.0 if hub else 1.3, Qt.DashLine))
+            for z in abw.leerweg_2d(qs, v.get("weiter") or v["start"], n["start"]):
+                g.drawLine(self._bild(a, *z[0]), self._bild(a, *z[1]))
+        fm = g.fontMetrics()
+        for i, x in enumerate(self.folge):
+            if akt is not None and i > akt:
+                continue
+            for st in x["stege"]:           # Steg: gelber Balken, Raute in der Mitte (sichtbar, auch wenn schmal)
+                q = [self._bild(a, x_, s_) for x_, s_ in st]
+                g.setPen(QPen(FOLGE_STEG, 6.0, Qt.SolidLine, Qt.FlatCap))
+                g.drawPolyline(QPolygonF(q))
+                m = q[len(q) // 2]
+                g.setPen(QPen(FOLGE_STEG.darker(170), 1.0))
+                g.setBrush(QBrush(FOLGE_STEG))
+                g.drawPolygon(QPolygonF([QPointF(m.x(), m.y() - 5), QPointF(m.x() + 5, m.y()),
+                                         QPointF(m.x(), m.y() + 5), QPointF(m.x() - 5, m.y())]))
+                g.setBrush(Qt.NoBrush)
+            for z in x["schnitte"] if not x["trenn"] else ():
+                g.setPen(QPen(FOLGE_ZERTEILT, 2.5, Qt.DashLine))
+                g.drawPolyline(QPolygonF([self._bild(a, x_, s_) for x_, s_ in z]))
+            if x["start"] is None:
+                continue
+            s0 = self._bild(a, *x["start"])
+            if x["anfahrt"]:            # über die Naht geteilt wie der Leerweg
+                pa = self._bild(a, *x["anfahrt"][0])
+                g.setPen(QPen(FOLGE_START, 2.0))
+                g.setBrush(Qt.NoBrush)
+                for z in abw.leerweg_2d(qs, x["anfahrt"][0], x["anfahrt"][1]):
+                    g.drawLine(self._bild(a, *z[0]), self._bild(a, *z[1]))
+                g.drawEllipse(pa, 3.5, 3.5)
+            g.setPen(QPen(QColor(Qt.white), 1.5))
+            g.setBrush(QBrush(FOLGE_ZERTEILT if x["trenn"] else FOLGE_START))
+            g.drawEllipse(s0, 4.5, 4.5)
+            if akt is None or i == akt or len(self.folge) <= 30:
+                t = str(x["nr"])
+                r = max(8.0, fm.horizontalAdvance(t) / 2 + 4)
+                m = QPointF(s0.x() + 8 + r, s0.y() - 8 - r)
+                g.setPen(QPen(FOLGE_AKTUELL if i == akt else FOLGE_OFFEN, 1.2))
+                g.setBrush(QBrush(QColor(Qt.white)))
+                g.drawEllipse(m, r, r)
+                g.drawText(QRectF(m.x() - r, m.y() - r, 2 * r, 2 * r), Qt.AlignCenter, t)
+            g.setBrush(Qt.NoBrush)
+        g.restore()
 
     def _original_zeichnen(self, g, a):
         """P6.3 Original gegen bearbeitet: Konturen wie importiert gestrichelt grau über der Abwicklung."""

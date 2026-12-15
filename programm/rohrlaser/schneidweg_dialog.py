@@ -1653,6 +1653,7 @@ class SchneidwegDialog(QDialog):
         if hasattr(self, "skizze"):
             self.skizze.naht = self._naht_anzeigen()
             self.skizze.zeigen(sw.mit_angenommener_richtung(ohne_3d(eingaben), self.profil), erg)
+            self.qs = self.skizze.qs        # Querschnitt wie im 3D (Eckradius der STEP), auch für Griffe und Lage
             self._auswahl_tabelle()
         if hasattr(self, "ok_knopf"):
             self.ok_knopf.setEnabled(not fehler)

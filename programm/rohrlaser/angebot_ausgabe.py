@@ -119,7 +119,11 @@ class AusgabeMixin:
         try:
             return self.f.angebot_ordner(self.kopf) / (ausgabe.dateiname(self.kopf, zusatz, mit_kunde) + endung)
         except OSError as e:
-            QMessageBox.warning(self, "Ablage", f"Der Ordner des Angebots lässt sich nicht anlegen:\n{fehler_text(e)}")
+            text = f"Der Ordner des Angebots lässt sich nicht anlegen:\n{fehler_text(e)}"
+            if self.f.stumm:                    # ohne Bediener (Tests, Systemcheck): melden statt auf einen Klick warten
+                self.f.meldung(text.replace("\n", " "), fehler=True)
+            else:
+                QMessageBox.warning(self, "Ablage", text)
             return None
 
     def _schreiben(self, art, pfad, schreiben, oeffnen=True, vorschau=False):
