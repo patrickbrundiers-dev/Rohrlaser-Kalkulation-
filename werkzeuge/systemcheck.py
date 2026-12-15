@@ -166,6 +166,8 @@ def main():
     import tempfile
     datei = Path(tempfile.mkdtemp()) / "systemcheck.db"
     db = vorgang("Datendatei öffnen", lambda: Datenbank(datei))
+    # Ablage im Arbeitsordner: der Programmordner ist oft nicht beschreibbar (PDF-Hänger 15.12.2026, Container)
+    db.einstellung_setzen("ablageordner", str(datei.parent / "Ablage"))
     f = vorgang("Hauptfenster mit Startseite aufbauen", lambda: Hauptfenster(db, R / "programm", stumm=True))
     f.automatik_testen = True
     aid = db.angebot_neu(dict(kunde="Systemcheck", kundennr="4711"))

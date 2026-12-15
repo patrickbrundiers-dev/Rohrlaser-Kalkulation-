@@ -9,7 +9,7 @@ Daten/Support eine Datei „Support_JJJJ-MM-TT_HHMM.zip“ an mit:
 - verweise.json: Anzahl der Zeilen, deren Verweis auf Angebot/Position ins Leere zeigt (db_verweise, keine Inhalte),
 - einstellungen.json: die Einstellungen OHNE Passwörter, Bilder (Logo) und Kundendaten (es stehen keine Kunden,
   Angebote oder Preise darin),
-- optional (Haken, Vorgabe aus) das gerade offene Angebot als angebot.json (Kopf + Positionen, ohne 3D-Netze),
+- optional (Haken, Vorgabe aus) das gerade offene Angebot als angebot.json (Kopf ohne Kundenname + Positionen, ohne 3D-Netze),
 - pruefsammlung/: im STEP-Prüfdialog von Hand geänderte Arten (art_korrekturen: Kennwerte und Vorschaubild, keine
   STEP-Dateien und keine Datei-/Artikelnamen; Vorschlag N5).
 Ohne Qt, damit Tests es nutzen können."""
@@ -63,18 +63,21 @@ def system_text(zeilen):
 
 
 def angebot_daten(db, angebot_id):
-    """Kopf und Positionen des offenen Angebots (ohne Netze) für das Paket."""
-    kopf = dict(db.angebot(angebot_id) or {})
+    """Kopf und Positionen des offenen Angebots (ohne Netze) für das Paket, Kundenname und Ansprechpartner ersetzt
+    wie in der Rechenprobe (Codex-Befund zu PR 915: der Haken verspricht „ohne Kundenname“)."""
+    from .rechenprobe import kopf_ohne_kunde
+    kopf = kopf_ohne_kunde(db.angebot(angebot_id) or {})
     kopf.pop("ergebnis", None)
     return dict(kopf=kopf, positionen=[dict(p) for p in db.positionen(angebot_id, mit_alternativen=True)])
 
 
 def erstellen(db, ziel_ordner=None, protokoll_ordner=None, lizenz_text=None, system=None, angebot_id=None,
-              jetzt=None, mit_step=False):
+              jetzt=None, mit_step=False, rechenprobe=None):
     """ZIP schreiben. ziel_ordner: Vorgabe Daten/Support neben der Datendatei; protokoll_ordner: Vorgabe
     Daten/Protokoll; system = Zeilen von systempruefung.pruefen (None = jetzt prüfen); angebot_id = offenes Angebot
     beilegen (None = nicht); mit_step = STEP-Dateien der Problemteile aus der Prüfsammlung beilegen (Patrick
-    01.12.2026, Kundendaten: nur mit Haken). Ergebnis: dict(pfad, dateien=[Namen im ZIP], groesse [Byte])."""
+    01.12.2026, Kundendaten: nur mit Haken); rechenprobe = Rechenprobe des beigelegten Angebots (rechenprobe.py,
+    Performance-Plan P0) als rechenprobe.json. Ergebnis: dict(pfad, dateien=[Namen im ZIP], groesse [Byte])."""
     daten = Path(db.pfad).parent
     ziel_ordner = Path(ziel_ordner or daten / ORDNER)
     protokoll_ordner = Path(protokoll_ordner or daten / "Protokoll")
@@ -134,12 +137,17 @@ def erstellen(db, ziel_ordner=None, protokoll_ordner=None, lizenz_text=None, sys
             z.writestr("angebot.json", json.dumps(angebot_daten(db, angebot_id), ensure_ascii=False, indent=1,
                                                   default=str))
             dateien.append("angebot.json")
+        if rechenprobe is not None:
+            from . import rechenprobe as rp
+            z.writestr(rp.DATEI, rp.text(rechenprobe))
+            dateien.append(rp.DATEI)
     return dict(pfad=str(pfad), dateien=dateien, groesse=pfad.stat().st_size)
 
 
 def text(e):
     from .stammdaten import zahl_als_text
-    namen = [d for d in e["dateien"] if not d.startswith("pruefsammlung/")]
+    namen = [("Rechenprobe des Angebots" if d == "rechenprobe.json" else d) for d in e["dateien"]
+             if not d.startswith("pruefsammlung/")]
     steps = [d for d in e["dateien"] if d.startswith("pruefsammlung/step/") and not d.endswith(".jsonl")]
     if len(namen) + len(steps) < len(e["dateien"]):
         namen.append("Prüfsammlung (von Hand geänderte Arten)")
@@ -150,4 +158,6 @@ def text(e):
             "Preise oder Passwörter enthalten" + (
                 " (außer dem beigelegten Angebot und den STEP-Dateien)." if "angebot.json" in e["dateien"] and steps
                 else " (außer dem beigelegten Angebot)." if "angebot.json" in e["dateien"]
-                else " (außer den STEP-Dateien der Problemteile)." if steps else "."))
+                else " (außer den STEP-Dateien der Problemteile)." if steps else ".") + (
+                "\n\nDie Rechenprobe enthält das Angebot mit den Preisen und Stammdaten, die zum Nachrechnen nötig "
+                "sind (Kundenname ersetzt, keine Passwörter)." if "rechenprobe.json" in e["dateien"] else ""))

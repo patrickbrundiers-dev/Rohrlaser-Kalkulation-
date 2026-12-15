@@ -62,8 +62,28 @@ class AbwicklungFenster(QDialog):
             self.original.setToolTip("Konturen wie aus STEP/DXF importiert gestrichelt grau über die bearbeitete "
                                      "Abwicklung legen (Vergleich Original gegen bearbeitet)")
             self.original.toggled.connect(lambda _a: self.auffrischen())
-            for w in (self.original, self.mit_mass, k_dxf, k_pdf):
+            # P4 (15.12.2026): Schneidfolge auch hier, dieselben Schritte wie die Schneidvorschau im 3D
+            self.folge = QCheckBox("Schneidfolge")
+            self.folge.setToolTip("Reihenfolge des Lasers in der Abwicklung zeigen, wie die Schneidvorschau im 3D: "
+                                  "Nummer je Schritt, Einstich (grün), Mikrostege (gelb), Abfallschnitte (rot) und "
+                                  "Leerweg (gestrichelt); schaltet die Schneidvorschau im Editor mit")
+            self.folge.toggled.connect(self._folge_umschalten)
+            self.folge_zurueck = QPushButton("◀")
+            self.folge_zurueck.setToolTip("Schneidfolge: einen Schritt zurück")
+            self.folge_zurueck.clicked.connect(lambda: self._folge_schritt(-1))
+            self.folge_vor = QPushButton("▶")
+            self.folge_vor.setToolTip("Schneidfolge: nächster Schritt")
+            self.folge_vor.clicked.connect(lambda: self._folge_schritt(1))
+            for k in (self.folge_zurueck, self.folge_vor):
+                k.setMaximumWidth(36)
+                k.setEnabled(False)
+            for w in (self.folge, self.folge_zurueck, self.folge_vor, self.original, self.mit_mass, k_dxf, k_pdf):
                 unten.addWidget(w)
+            self.folge_text = QLabel("")
+            self.folge_text.setObjectName("nebentext")
+            self.folge_text.setWordWrap(True)
+            self.folge_text.hide()
+            lay.addWidget(self.folge_text)
         lay.addLayout(unten)
         g = d.geometry()
         self.resize(max(700, int(g.width() * 0.8)), max(420, int(g.height() * 0.6)))
@@ -87,6 +107,44 @@ class AbwicklungFenster(QDialog):
         else:
             b.markiert = quelle.markiert
             b.setzen(quelle.eingaben, quelle.zuschnitt)
+
+    def _folge_umschalten(self, an):
+        """Schneidfolge ein/aus: schaltet die Schneidvorschau des Editors (Knopf im Reiter Ausgabe) mit."""
+        k = getattr(self.r, "folge_knopf", None)
+        if k is not None and k.isChecked() != bool(an):
+            k.setChecked(bool(an))          # löst EditorRahmen._folge_umschalten aus (auch die Abwicklung hier)
+        elif k is None:
+            self.folge_anzeigen()
+
+    def _folge_schritt(self, richtung):
+        if hasattr(self.r, "_folge_schritt"):
+            self.r._folge_schritt(richtung)
+
+    def folge_anzeigen(self):
+        """Häkchen, Knöpfe und Textzeile zur Schneidfolge nach dem Stand des Editors."""
+        if self.r.art != "rohr":
+            return
+        from . import schneidfolge as sf
+        an = bool(getattr(self.r, "folge_an", False))
+        liste = getattr(self.r, "folge_liste", None) or []
+        self.folge.blockSignals(True)
+        self.folge.setChecked(an)
+        self.folge.blockSignals(False)
+        for k in (self.folge_zurueck, self.folge_vor):
+            k.setEnabled(an and bool(liste))
+        if not an:
+            self.folge_text.hide()
+            return
+        if liste and self.bild.folge:
+            text = sf.text_schritt(liste, getattr(self.r, "folge_i", None)).replace(" – ◀ ▶ Schritt, ▶▶ Ablauf", "")
+        elif liste and hasattr(self.r, "_modell_aus_eingaben") and not self.r._modell_aus_eingaben():
+            text = "Schneidfolge: in der Abwicklung nur mit dem 3D-Modell aus den Eingaben (STEP-Modell aus)"
+        elif liste:
+            text = "Schneidfolge: in der Abwicklung nicht darstellbar"
+        else:
+            text = getattr(getattr(self.r, "mass", None), "text", lambda: "")() or "Schneidfolge: keine Konturen"
+        self.folge_text.setText(text)
+        self.folge_text.show()
 
     def _gegenprobe(self):
         """P6.1: Konturlänge der Rechnung gegen die Abwicklung (nur Hinweis, rechnet nichts neu)."""

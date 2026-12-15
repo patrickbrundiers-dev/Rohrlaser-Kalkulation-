@@ -814,7 +814,9 @@ def kanten_zeilen(k):
                      f"({k.get('kanten')} Kanten)</span>")
     if k.get("ohne_flaechenkurve"):
         teile.append(f"{k['ohne_flaechenkurve']} Kante(n) ohne Flächenkurve")
-    if k.get("max_abw_linie_mm") is not None:
+    if k.get("max_abw_linie_genau_mm") is not None:     # G1: angezeigt wird die genaue Linie (netz 'lg')
+        teile.append(f"3D-Linie höchstens {_mm(k['max_abw_linie_genau_mm'])} mm neben der Kontur")
+    elif k.get("max_abw_linie_mm") is not None:
         teile.append(f"3D-Linie höchstens {_mm(k['max_abw_linie_mm'])} mm neben der Kontur "
                      f"({k.get('max_abw_linie_kurve')})")
     out.append(", ".join(teile))

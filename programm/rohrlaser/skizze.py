@@ -348,12 +348,15 @@ def schnitt_x(qs, e, u, v, aussen=False):
     e = e or {}
     g = dd.gegen_lesen(e)
     if g and (qs.r or e.get("gegen")):      # Gegenrohr (auch die alte Ausklinkung auf Rundrohr)
+        if not e.get("gegen") and qs.r and _z(e.get("sattel")) < 2 * qs.r - 1e-9:
+            return 0.0      # wie die Rechnung (schneidweg.ende): Gegenrohr kleiner als das Rohr = gerade (Befund B6)
         try:
             return dd.schnitt_x(qs, g, u, v)
         except (ValueError, ZeroDivisionError):
             return 0.0
     w = abs(_z(e.get("winkel")))
-    if not w and (e.get("umriss") or e.get("kontur")):
+    if (not w or w >= 80) and (e.get("umriss") or e.get("kontur")):
+        # ab 80° rechnet schneidweg mit dem gemessenen Verlauf weiter, die Skizze zeichnet ihn auch (Befund B6, E08)
         # komplexes Ende aus dem STEP-Import (gemessener Verlauf) bzw. Endkontur (endkontur.py, konstruiert)
         liste = ende_umriss_von(qs, e)
         um = _ende_umriss_merken(qs, liste) if liste else None

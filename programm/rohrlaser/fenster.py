@@ -3534,6 +3534,8 @@ class Hauptfenster(QMainWindow):
         visualisierung.lesen(db)            # V2: Material, Licht, Hintergrund, Schatten (dieser Arbeitsplatz)
         from . import spaltenbreite
         spaltenbreite.speicher_setzen(db)        # von Hand gezogene Spaltenbreiten merken (Layout-Plan L15)
+        from . import tempo
+        tempo.start_marke("Hauptfenster: Update-Prüfung")
         from .update_fenster import Updater
         self.updater = Updater(self, os.environ.get("RL_UPDATE_QUELLE"))   # Quellen: update_quellen
         self.setWindowTitle(f"{NAME} {update.stand_text(self.updater.lokal)}")
@@ -3541,15 +3543,18 @@ class Hauptfenster(QMainWindow):
         self.resize(1400, 800)
         self.reiter = HauptReiter()     # feste Reiter oben, geöffnete Angebote in eigener Zeile (Layout-Plan L13)
         self.reiter.tabCloseRequested.connect(self._reiter_schliessen)
+        tempo.start_marke("Hauptfenster: Startseite")
         self.start = StartSeite(self)
         self.reiter.addTab(self.start, "Start")
         # Anfragen: Neu · In Bearbeitung · Erledigt mit Verlauf (Anfragenverwaltung 13.11.2026, Paket 1)
+        tempo.start_marke("Hauptfenster: Anfragen")
         from .anfragen_seite import AnfragenSeite
         self.anfragen_seite = AnfragenSeite(self)
         self.reiter.addTab(self.anfragen_seite, "Anfragen")
         self.reiter.setTabVisible(self.reiter.indexOf(self.anfragen_seite), funktionen.an(funktionen.ANFRAGEN, db))
         self.anfragen_seite.neu_laden()
         # Austausch: Austauschordner 2.0 als Datei- und Projektmanager im Programm (Patrick 24.11.2026)
+        tempo.start_marke("Hauptfenster: Austausch bis Lager")
         from .austausch_seite import AustauschSeite
         self.austausch = AustauschSeite(self)
         self.reiter.addTab(self.austausch, self.austausch.titel)
@@ -3597,6 +3602,7 @@ class Hauptfenster(QMainWindow):
         self.lager = LagerSeite(self)
         self.reiter.addTab(self.lager, "Lager")
         self.reiter.setTabVisible(self.reiter.indexOf(self.lager), self.lager_an())
+        tempo.start_marke("Hauptfenster: Stammdaten und Kunden")
         self.seiten = [StammdatenSeite(db, t, self.meldung) for t in TABELLEN]
         for s in self.seiten:           # Kunden als eigener Reiter, die übrigen Stammdaten unter Einstellungen
             if s.t.name == "kunden":
@@ -3608,6 +3614,7 @@ class Hauptfenster(QMainWindow):
                 self.kunden = KundenBereich(self, s, stumm=stumm)
                 self.reiter.addTab(self.kunden, s.t.titel)
         # Einstellungen nach Themen (Plan „Einstellungen aufräumen“, 29.10.2026): je Seite der Ordnung ein Formular
+        tempo.start_marke("Hauptfenster: Einstellungen, Menüs, Leisten")
         from .einstellungen_ordnung import SEITEN as EINSTELLUNGS_SEITEN
         funktionen.db_setzen(db)
         self.einstellungen = EinstellungenSammlung(EinstellungenSeite(db, self.meldung, seite=s, spaet=True)
@@ -3718,12 +3725,16 @@ class Hauptfenster(QMainWindow):
     def starten(self):
         """Programmstart: Fenster maximiert (mit Taskleiste) und gleich im Reiter Angebote; danach Benutzer (beim
         ersten Start) und Angebote der anderen Mitarbeiter holen."""
+        from . import tempo
+        tempo.start_marke("Fenster zeigen")
         self.reiter.setCurrentWidget(self.angebote)
         self.showMaximized()
         self.lose_dateien_verschieben()
         if not self.stumm:
             from . import fenster_merken            # zuletzt offene Angebote wieder öffnen (B4, Freigabe F2a)
+            tempo.start_marke("Zuletzt offene Angebote öffnen")
             fenster_merken.sitzung_wiederherstellen(self)
+            tempo.start_marke("Dienste einrichten")
             QTimer.singleShot(200, self._start_teilen)
             QTimer.singleShot(800, self._start_systempruefung)
             QTimer.singleShot(1500, self._start_datenschutz)
@@ -3749,6 +3760,7 @@ class Hauptfenster(QMainWindow):
             QTimer.singleShot(5_000, self.speicher_pruefen)
             from . import notbetrieb_fenster            # Statusanzeige, Spiegel, Hinweise (Plan B)
             notbetrieb_fenster.einrichten(self)
+            tempo.start_marke("Erste Anzeige")
             QTimer.singleShot(0, self._start_messen)       # Startzeit ins Tempo-Protokoll (Plan 10.11.2026)
             z = self.lizenz.zustand if self.lizenz else None
             if z is not None and z.start_hinweis and (z.hinweis or z.grund):
@@ -3777,6 +3789,9 @@ class Hauptfenster(QMainWindow):
             teile = [f"{n} Angebote"] if n is not None else []
             if warten >= 0.5:           # P-05 (29.11.2026): Wartezeit auf Anmeldung und Rückfragen nicht mitzählen
                 teile.append(f"ohne {warten:.0f} s Warten auf Eingaben (gesamt {alter:.0f} s)")
+            schritte = tempo.start_schritte()       # P0 15.12.2026: welcher Startschritt wie lange (mit Warten)
+            if schritte:
+                teile.append("Schritte: " + "; ".join(f"{name} {d:.1f} s" for name, d in schritte))
             return tempo.messung("Programmstart", max(alter - warten, 0.0), ", ".join(teile))
         return None
 
@@ -4402,7 +4417,10 @@ class Hauptfenster(QMainWindow):
                        "Preise und Passwörter) erstellen? Den Versand an den Support machst du selbst.")
             t.setWordWrap(True)
             lay.addWidget(t)
-            haken = QCheckBox("Offenes Angebot beilegen")
+            haken = QCheckBox("Offenes Angebot beilegen (mit Rechenprobe zum Nachrechnen, ohne Kundenname)")
+            haken.setToolTip("Kopf, Positionen und die Stammdaten, die das Angebot zum Rechnen braucht (Preise, "
+                             "Maschinen, Schneiddaten). Damit lassen sich langsame Rechnungen beim Entwickler genau "
+                             "nachmessen. Kundenname, Ansprechpartner und Passwörter sind nicht enthalten.")
             haken.setEnabled(offen is not None)
             lay.addWidget(haken)
             step_haken = QCheckBox(f"STEP-Dateien der Problemteile mitsenden ({n_step})" if n_step else
@@ -4424,9 +4442,12 @@ class Hauptfenster(QMainWindow):
             lt = self.lizenz.text() if self.lizenz is not None else "ohne Lizenzprüfung"
         except Exception as f:
             lt = f"nicht lesbar ({type(f).__name__})"
+        probe = None
+        if mit_angebot and offen is not None:       # Performance-Plan P0: Angebot zum Nachrechnen und Messen
+            probe = self._rechenprobe(self.offen[offen])
         try:
             e = support.erstellen(self.db, lizenz_text=lt, angebot_id=offen if mit_angebot else None,
-                                  mit_step=bool(mit_step))
+                                  mit_step=bool(mit_step), rechenprobe=probe)
         except OSError as f:
             QMessageBox.warning(self, "Support-Paket", f"Das Support-Paket ließ sich nicht schreiben: {f}")
             return None
@@ -4434,6 +4455,20 @@ class Hauptfenster(QMainWindow):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(e["pfad"]).parent)))
             QMessageBox.information(self, "Support-Paket", support.text(e))
         return e
+
+    def _rechenprobe(self, seite):
+        """Rechenprobe des offenen Angebots (rechenprobe.py) mit dessen Eingaben; Fehler: None (Paket geht vor)."""
+        from . import protokoll, rechenprobe, tempo
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            with tempo.abschnitt("Support: Rechenprobe"):
+                return rechenprobe.erstellen(self.db, seite.id, kopf=seite.kopf, positionen=seite.positionen,
+                                             k_live=seite.k, tab_live=seite.tabellen, einst_live=seite.einst)
+        except Exception as f:          # noqa: BLE001 – das Support-Paket entsteht auch ohne Probe
+            protokoll.warnung(f"Rechenprobe nicht möglich: {type(f).__name__}: {f}")
+            return None
+        finally:
+            QApplication.restoreOverrideCursor()
 
     def systempruefung_zeigen(self, zeilen=None):
         """Hilfe → Systemprüfung …: dieser Rechner gegen die Systemvoraussetzungen (systempruefung.py)."""
