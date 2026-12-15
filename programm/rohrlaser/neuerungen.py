@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.728", "<b>Rohrende an zwei Rohren</b> (Plan „Jede Rohrgeometrie“, G2): Sitzt ein Rohrende auf zwei runden "
+                "Gegenrohren zugleich (Y- oder K-Knoten, z. B. Eckknoten an zwei Gurten), erkennt der STEP-Import beide "
+                "Gegenrohre und meldet „Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP“. Schnittlänge und "
+                "Preis bleiben wie gemessen; das Teil kommt zum Prüfen ([[step]]).",
+                "Rohrende an zwei Rohren (Y-/K-Knoten) erkannt und gemeldet."],
     ["0.9.727", "<b>Aufgebohrte Rohrenden</b> (Plan „Jede Rohrgeometrie“, G2): Ist ein Rundrohr am Ende innen "
                 "aufgebohrt, erkennt der STEP-Import das Ende als geraden Schnitt statt „komplex“ und meldet „innen "
                 "aufgebohrt, die Bohrung wird nicht gelasert“. Schnittlänge und Preis bleiben gleich "

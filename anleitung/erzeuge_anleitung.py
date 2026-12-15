@@ -4935,6 +4935,10 @@ def kapitel_step(i):
             "der Achse, höchstens doppelt so tief wie ihr Durchmesser), gilt das Ende trotzdem als gerader Schnitt. "
             "Der Bericht nennt „Ende A: innen aufgebohrt, die Bohrung wird nicht gelasert“; das Aufbohren selbst "
             "bitte als Zusatzarbeit prüfen. Schnittlänge und Rohrlänge bleiben wie gemessen.",
+            "<b>Ende an zwei Rohren</b> (seit 0.9.728): Sitzt ein Rohrende zugleich auf zwei runden Gegenrohren (Y- "
+            "oder K-Knoten), nennt der Bericht „Ende B: Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP“ "
+            "mit beiden Durchmessern. Geschnitten wird genau die Kontur aus der STEP; das Teil steht auf "
+            "<i>prüfen</i>, weil der Rohr-Editor diesen Schnitt nicht als Sattel nachbauen kann.",
             "<b>Schräge Konturen</b> (seit 0.9.505): Steht die Schnittfläche einer Sonderkontur in der STEP schräg "
             "zur Wand (gemessen ab 0,5°, z. B. ein Fenster mit Schlitz, dessen Flanken 33° geneigt sind), misst der "
             "Import auch ihren Rand auf der Innenwand. Mit <i>3D-Schnittbearbeitung</i> zeigt der Editor die Kontur "
