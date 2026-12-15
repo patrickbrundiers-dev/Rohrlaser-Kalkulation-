@@ -145,6 +145,8 @@ paket = support.erstellen(db, ziel_ordner=tmp / "Support", protokoll_ordner=tmp 
                           angebot_id=aid, rechenprobe=probe)
 with zipfile.ZipFile(paket["pfad"]) as z:
     assert "rechenprobe.json" in z.namelist()
+    roh_angebot = z.read("angebot.json").decode("utf-8")     # Codex-Befund: auch angebot.json ohne Kundenname
+    assert "Leistungstest M" not in roh_angebot and rechenprobe.KUNDE_ERSATZ in roh_angebot
 assert "Rechenprobe des Angebots" in support.text(paket)
 assert rechenprobe.laden(paket["pfad"])["nummer"] == kopf["nummer"]
 ok("Support-Paket enthält rechenprobe.json, laden() liest sie aus dem ZIP")

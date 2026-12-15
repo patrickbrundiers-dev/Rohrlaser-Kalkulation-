@@ -9,7 +9,7 @@ Daten/Support eine Datei „Support_JJJJ-MM-TT_HHMM.zip“ an mit:
 - verweise.json: Anzahl der Zeilen, deren Verweis auf Angebot/Position ins Leere zeigt (db_verweise, keine Inhalte),
 - einstellungen.json: die Einstellungen OHNE Passwörter, Bilder (Logo) und Kundendaten (es stehen keine Kunden,
   Angebote oder Preise darin),
-- optional (Haken, Vorgabe aus) das gerade offene Angebot als angebot.json (Kopf + Positionen, ohne 3D-Netze),
+- optional (Haken, Vorgabe aus) das gerade offene Angebot als angebot.json (Kopf ohne Kundenname + Positionen, ohne 3D-Netze),
 - pruefsammlung/: im STEP-Prüfdialog von Hand geänderte Arten (art_korrekturen: Kennwerte und Vorschaubild, keine
   STEP-Dateien und keine Datei-/Artikelnamen; Vorschlag N5).
 Ohne Qt, damit Tests es nutzen können."""
@@ -63,8 +63,10 @@ def system_text(zeilen):
 
 
 def angebot_daten(db, angebot_id):
-    """Kopf und Positionen des offenen Angebots (ohne Netze) für das Paket."""
-    kopf = dict(db.angebot(angebot_id) or {})
+    """Kopf und Positionen des offenen Angebots (ohne Netze) für das Paket, Kundenname und Ansprechpartner ersetzt
+    wie in der Rechenprobe (Codex-Befund #915: der Haken verspricht „ohne Kundenname“)."""
+    from .rechenprobe import kopf_ohne_kunde
+    kopf = kopf_ohne_kunde(db.angebot(angebot_id) or {})
     kopf.pop("ergebnis", None)
     return dict(kopf=kopf, positionen=[dict(p) for p in db.positionen(angebot_id, mit_alternativen=True)])
 
