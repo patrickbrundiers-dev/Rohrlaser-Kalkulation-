@@ -4187,6 +4187,9 @@ def nach_bezug_drehen(t):
     for zuege in (t.netz.get("l") or {}).values():
         for zug in zuege:
             drehen(zug)
+    for zuege in (t.netz.get("lg") or {}).values():     # genaue Anzeige-Linien (Geometrie-Katalog G1), 0,001 mm
+        for zug in zuege.values():
+            drehen(zug, 3, 3)
     for k in t.netz.get("ka") or ():        # Ebene „Alle Kanten“ (step_kantenkatalog)
         drehen(k.get("z") or [])
 
@@ -6840,6 +6843,29 @@ def kanten_katalog(t, kanten_info, faces, art, kennung, zmin, netz):
         t._kanten_detail = None
 
 
+# Geometrie-Katalog G1 (15.12.2026): genaue Konturlinien für die Anzeige in netz["lg"] = {Art: {"<Nr. in l[Art]>":
+# Linienzug}}, nur für Linienzüge, deren Netz-Stützpunkte mehr als step_kantenkatalog.LINIE_GENAU_MM neben der exakten
+# Kante liegen; Koordinaten auf 0,001 mm. netz["l"] (Schneidfolge, Abwicklung, DXF) bleibt unverändert.
+GENAUE_LINIEN = True
+
+
+def _genaue_linie(genau, art_, nr, c, us, zmin):
+    """Genauen Linienzug zu netz["l"][art_][nr] in genau eintragen, wenn der Netz-Linienzug zu grob ist. Ein Fehler hier
+    lässt die Anzeige bei der Netz-Linie (gemeldet über den Kantenkatalog), die Messung bleibt unberührt."""
+    import step_kantenkatalog
+    try:
+        gu, _, netz_max = step_kantenkatalog.genaue_parameter(c, us)
+    except Exception:  # noqa: BLE001 – Anzeige: dann die Netz-Linie (Kantenkatalog zeigt deren Abweichung)
+        return
+    if netz_max + 2 * step_kantenkatalog.RUNDUNG_NETZ <= step_kantenkatalog.LINIE_GENAU_MM:
+        return          # Netz-Linie samt zweimaliger Rundung auf 0,01 mm (Netz, nach_bezug_drehen) genau genug
+    zug = []
+    for u in gu:
+        q = c.Value(u)
+        zug += [round(q.X(), 3), round(q.Y(), 3), round(q.Z() - zmin, 3)]
+    genau.setdefault(art_, {})[str(nr)] = zug
+
+
 def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None, voll=False):
     """Dreiecksnetz des Teils (lokal, Rohrachse = Z, Z ab 0) mit der Art je Fläche und den Schnittkonturen auf der
     Außenhaut als Linienzüge. Koordinaten auf 0,01 mm gerundet. kennung(Kante) -> Nummer der Kontur in
@@ -6876,7 +6902,7 @@ def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None,
             a, b, c = tri.Triangle(j).Get()
             liste += [basis + a - 1, basis + c - 1, basis + b - 1] if umdrehen else \
                 [basis + a - 1, basis + b - 1, basis + c - 1]
-    linien, lk = {}, {}
+    linien, lk, genau = {}, {}, {}
     for art_, kanten in konturen:
         for e in kanten:
             if kennung is not None:     # Kontur je Linienzug (STEP-Viewer): Nummer in konturen_liste oder -1
@@ -6888,7 +6914,11 @@ def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None,
                 q = c.Value(u)
                 zug += [round(q.X(), 2), round(q.Y(), 2), round(q.Z() - zmin, 2)]
             linien.setdefault(art_, []).append(zug)
+            if GENAUE_LINIEN:
+                _genaue_linie(genau, art_, len(linien[art_]) - 1, c, us, zmin)
     out = dict(p=punkte, t=dreiecke, l=linien, tf=zu_flaeche, fk=katalog)
+    if genau:
+        out["lg"] = genau
     if kennung is not None:
         out["lk"] = lk
     if nur_linien:

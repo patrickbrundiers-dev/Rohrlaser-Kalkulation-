@@ -6538,7 +6538,12 @@ def kapitel_step(i):
             "gleichmäßig reduziert und die erreichte Abweichung gemessen. Der Datensatz zeigt dann "
             "<i>Darstellung: höchstens x mm neben der exakten Kurve</i>; ist sie gröber als die Vorgabe, steht die "
             "Kante unter <i>Kanten mit Warnung</i>. Linien sind Darstellung, Maße und Schneidfolge kommen aus der "
-            "exakten Kurve.",
+            "exakten Kurve. Ab 0.9.727 liegt auch jede <b>Konturlinie</b> im 3D höchstens 0,02 mm neben der "
+            "STEP-Kante (vorher bei großen Teilen und langen Ellipsen bis 0,16 mm): wo die Rechenpunkte des Netzes "
+            "dafür zu grob sind, zeichnet die Ansicht eine feinere Linie mit zusätzlichen Punkten. Der Datensatz "
+            "zeigt <i>3D-Linie zur Kurve</i> für die gezeichnete Linie und, wenn sie abweicht, <i>Netz-Linie zur "
+            "Kurve</i> für die unveränderten Rechenpunkte. Messwerte, Schneidfolge, Abwicklung und Preise bleiben "
+            "gleich.",
             "<b>Abwicklung unter dem 3D</b> (Einzelteil): der Mantel aufgerollt, Ende A links, Umfang senkrecht, "
             "jede Kontur in derselben Farbe wie im 3D. Ein Klick auf eine Linie wählt die Kontur in der Liste und "
             "im 3D; eine Kontur, die in der Liste oder im 3D gewählt ist, wird in der Abwicklung dick gezeichnet. "
@@ -8505,7 +8510,7 @@ def kapitel_optimieren(i):
             "<b>Maße am Modell</b>: Die gewählte Kontur zeigt ihre Lage ab Ende A, bis Ende B und den Abstand zur "
             "nächsten Kontur auf derselben Fläche. <b>Doppelklick</b> auf ein Maß öffnet ein Feld an dieser Stelle; "
             "Rechnungen wie <i>L/2</i> gehen, Enter übernimmt.",
-            "<b>Griffe für Maße und Drehung</b> (seit 0.9.727, im 3D-Modell und im Fenster <b>Abwicklung</b> "
+            "<b>Griffe für Maße und Drehung</b> (seit 0.9.728, im 3D-Modell und im Fenster <b>Abwicklung</b> "
             "gleich): Die gewählte Kontur hat kleine Quadrate an ihrem Rand, je Maß eines (Bohrung, Senkung, "
             "Flowdrill Ø; Langloch Länge und Breite; Rechteck Breite, Höhe und Eckradius an der Ecke; Schlitz und "
             "Ausklinkung Breite bzw. Radius). Ziehen ändert das Maß, es springt auf 0,5 mm (Alt = frei) und bleibt "
@@ -8514,9 +8519,9 @@ def kapitel_optimieren(i):
             "Musters stellt den Abstand. Während des Ziehens steht der Wert am Mauszeiger; der Zug ist ein Schritt "
             "für Rückgängig. <b>Doppelklick</b> auf einen Griff öffnet ein Feld an dieser Stelle (Rechnungen wie "
             "<i>50/2</i> gehen). Gravur, Polygon und Sonderkontur haben keine Maß-Griffe (dafür <i>Eckpunkte "
-            "bearbeiten …</i>). Seit 0.9.727 liegt eine gedrehte Kontur (z. B. Rechteck mit Drehung, Polygon) "
+            "bearbeiten …</i>). Seit 0.9.728 liegt eine gedrehte Kontur (z. B. Rechteck mit Drehung, Polygon) "
             "auch in der Abwicklung und im ausgeschnittenen Loch genau wie im 3D und in der STEP-Datei; bis "
-            "0.9.726 stand sie dort gespiegelt.",
+            "0.9.727 stand sie dort gespiegelt.",
             "<b>Schnittebenen</b>: An Ende A (orange) und B (lila) steht die Schnittfläche halb durchsichtig, aber "
             "nur bei geradem Ende und Gehrung; ein Sonderanschnitt (komplexes Ende aus der STEP, Ausklinkung, "
             "Gegenrohr) zeigt keine Schnittebene (seit 0.9.351). Der "
