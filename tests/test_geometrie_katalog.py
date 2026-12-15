@@ -116,6 +116,15 @@ def _():
     # Prüfteil ohne Messung: nicht gemessen, unerwartet
     r = gk.bewerten(e, {}, g)
     assert r["status"] == "nicht gemessen" and gk.unerwartet(e, r), r
+    # nicht lesbares Prüfteil: auch bei erwarteter Lücke unerwartet (Codex #914); absichtlich defekte Prüfdatei nicht
+    kaputt = {"fehler": "ValueError: STEP-Datei nicht lesbar", "teile": []}
+    r = gk.bewerten(el, {"a": kaputt}, g)
+    assert r["status"] == "nicht gemessen" and gk.unerwartet(el, r), r
+    ea = {"id": "X4", "plan_status": gk.TEIL, "pruefteile": ["*"]}
+    r = gk.bewerten(ea, {"a": _teil(), "step_import/I06_leer": kaputt}, g)
+    assert r["status"] != "nicht gemessen", r
+    r = gk.bewerten(ea, {"a": _teil(), "b": kaputt}, g)
+    assert r["status"] == "nicht gemessen" and gk.unerwartet(ea, r), r
 
 
 @fall("Messung: Katalogteile mit richtigem Ergebnis treffen den unabhängigen Sollwert")

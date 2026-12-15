@@ -36,6 +36,7 @@ KATALOG = TESTS / "daten" / "geometrie_katalog.json"
 
 OK, TEIL, LUECKE, GRENZE = "erkannt und dargestellt", "teilweise", "Lücke", "Grenze, wird gemeldet"
 ENDEN = ("Ende A", "Ende B")
+ABSICHTLICH_DEFEKT = {"step_import/I05_defekt", "step_import/I06_leer"}     # Prüfdateien für die Fehlermeldung
 
 
 def laden(pfad=KATALOG):
@@ -169,6 +170,13 @@ def bewerten(eintrag, messungen, grenzen):
     if fehlt:
         r["status"] = "nicht gemessen"
         r["beobachtet"] = "fehlt: " + ", ".join(fehlt)
+        return r
+    # ein Prüfteil, das sich nicht lesen ließ, ist nie „erwartet“, auch nicht bei einer Lücke (Codex #914); nur die
+    # absichtlich defekten Prüfdateien (ABSICHTLICH_DEFEKT, über „*“ dabei) sind ausgenommen
+    kaputt = [n for n in namen if messungen[n].get("fehler") and n not in ABSICHTLICH_DEFEKT]
+    if kaputt:
+        r["status"] = "nicht gemessen"
+        r["beobachtet"] = "nicht lesbar: " + "; ".join(f"{n} ({messungen[n]['fehler']})" for n in kaputt)
         return r
     alle_teile = {n: _rohrteile(messungen[n]) for n in namen}
     regel = eintrag.get("treffer")
