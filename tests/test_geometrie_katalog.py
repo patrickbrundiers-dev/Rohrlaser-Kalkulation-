@@ -1,0 +1,144 @@
+"""Geometrie-Katalog (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“, Patrick 15.12.2026, Paket G0).
+
+Prüft:
+- Katalogdatei tests/daten/geometrie_katalog.json: 53 Einträge mit eindeutiger Nummer, gültigem Status und
+  Erwartung; jedes Prüfteil und jeder externe Test/jedes Werkzeug existiert; alles außer Lücken hat Prüfteil oder Test.
+- Prüfteile tests/step_katalog: genau die Teile aus tests/erzeuge_katalog_teile.py.
+- Bewertung (werkzeuge/geometrie_katalog.py) an festen Messauszügen: Treffer, Sollwert der Schnittlänge, Status.
+- Messung der Katalogteile mit richtigem Ergebnis gegen den unabhängig gerechneten Sollwert: Ende an zwei Rohren
+  (137,90 mm), Flachoval-Sattel (162,93 mm), Ausschnitt über die Ecke (94,85 mm), aufgebohrte Enden (78,54 mm).
+  Die bekannten Lücken (eingezogen, abgeflacht, Schweißfase, Sicke) prüft der Test bewusst nicht fest: sie sollen
+  sich mit den Paketen G4/G5 ändern; ihren Stand zeigt der Bericht docs/system-audit/GEOMETRIE_KATALOG_1512.md.
+
+Aufruf: python tests/test_geometrie_katalog.py
+"""
+import re
+import sys
+from pathlib import Path
+
+HIER = Path(__file__).parent
+WURZEL = HIER.parent
+sys.path.insert(0, str(WURZEL / "werkzeuge"))
+sys.path.insert(0, str(HIER))
+import geometrie_katalog as gk  # noqa: E402
+
+fehler = 0
+
+
+def fall(name):
+    def deko(fn):
+        global fehler
+        try:
+            fn()
+            print(f"OK     {name}")
+        except AssertionError as e:
+            fehler += 1
+            print(f"FEHLER {name}: {e}")
+        return fn
+    return deko
+
+
+K = gk.laden()
+
+
+@fall("Katalog: 53 Einträge, Nummern eindeutig, Status und Erwartung gültig")
+def _():
+    e = K["eintraege"]
+    assert len(e) == 53, len(e)
+    ids = [x["id"] for x in e]
+    assert len(set(ids)) == len(ids), "doppelte Nummer"
+    for x in e:
+        assert x["plan_status"] in K["status"], x
+        assert x.get("erwartet", "erkannt") in ("erkannt", "meldung", "luecke"), x
+        if x.get("erwartet", "erkannt") != "luecke":   # eine Lücke darf noch ohne Prüfteil sein (braucht echte STEP)
+            assert x.get("pruefteile") or x.get("extern"), f"{x['id']}: weder Prüfteil noch externer Nachweis"
+
+
+@fall("Katalog: jedes Prüfteil und jeder externe Nachweis existiert")
+def _():
+    for x in K["eintraege"]:
+        for p in x.get("pruefteile") or ():
+            if p != "*":
+                assert (HIER / f"{p}.step").is_file(), f"{x['id']}: {p}.step fehlt"
+        for pfad in re.findall(r"(?:tests|werkzeuge)/[\w./]+\.py", x.get("extern", "")):
+            assert (WURZEL / pfad).is_file(), f"{x['id']}: {pfad} fehlt"
+
+
+@fall("Katalogteile: Ordner = Erzeuger")
+def _():
+    text = (HIER / "erzeuge_katalog_teile.py").read_text(encoding="utf-8")
+    namen = set(re.findall(r'out\["(GK\d\d_[^"]+)"\]', text))
+    dateien = {p.stem for p in (HIER / "step_katalog").glob("*.step")}
+    assert namen == dateien, (sorted(namen ^ dateien))
+    benutzt = {p.split("/")[1] for x in K["eintraege"] for p in x.get("pruefteile") or () if p.startswith("step_katalog/")}
+    assert benutzt == dateien, sorted(benutzt ^ dateien)
+
+
+def _teil(**kw):
+    t = {"profil": "Rundrohr", "typ": "Profil", "hinweise": [], "bilanz": {"ok": True, "laenge_kanten": 100.0,
+         "laenge_konturen": 100.0}, "kk": {"schnitt_ohne_kontur": 0, "max_abw_linie_mm": 0.01},
+         "konturen": [{"art": "Ende A", "form": "gerade", "schnittlaenge": 133.2},
+                      {"art": "Ende B", "form": "komplex", "schnittlaenge": 137.9}]}
+    t.update(kw)
+    return {"teile": [t]}
+
+
+@fall("Bewertung: Treffer, Sollwert und Status")
+def _():
+    g = K["grenzen"]
+    e = {"id": "X1", "plan_status": gk.OK, "pruefteile": ["a"], "treffer": {"profil": ["Rundrohr"]}}
+    r = gk.bewerten(e, {"a": _teil()}, g)
+    assert (r["E"], r["L"], r["status"]) == ("ok", "ok", gk.OK), r
+    r = gk.bewerten(e, {"a": _teil(profil="Quadratrohr")}, g)
+    assert r["E"] == "nein" and r["status"] == gk.LUECKE and gk.unerwartet(e, r), r
+    e2 = dict(e, soll_schnitt={"ende": "Ende B", "laenge": 137.90})
+    assert gk.bewerten(e2, {"a": _teil()}, g)["S"].startswith("ok"), "Soll 137,90 getroffen"
+    e3 = dict(e, soll_schnitt={"ende": "Ende B", "laenge": 94.25})
+    r = gk.bewerten(e3, {"a": _teil()}, g)
+    assert r["S"].startswith("nein") and r["status"] == gk.TEIL, r
+    # Linie im 3D über 0,02 mm: eigene Spalte (Paket G1), Status bleibt
+    r = gk.bewerten(e, {"a": _teil(kk={"schnitt_ohne_kontur": 0, "max_abw_linie_mm": 0.08})}, g)
+    assert r["D3"].startswith("nur Bild") and r["status"] == gk.OK, r
+    # erwartete Meldung (Grenze) und erwartete Lücke
+    em = {"id": "X2", "plan_status": gk.GRENZE, "erwartet": "meldung", "pruefteile": ["a"],
+          "treffer": {"hinweis": "netzbegrenzt"}}
+    r = gk.bewerten(em, {"a": _teil(hinweise=["Maße netzbegrenzt: …"])}, g)
+    assert r["status"] == gk.GRENZE and not gk.unerwartet(em, r), r
+    el = {"id": "X3", "plan_status": gk.LUECKE, "erwartet": "luecke", "pruefteile": ["a"],
+          "treffer": {"hinweis": "eingezogen"}}
+    r = gk.bewerten(el, {"a": _teil()}, g)
+    assert r["status"] == gk.LUECKE and not gk.unerwartet(el, r), r
+    # Ende am Gegenrohr, Kontur, Merkmal
+    assert gk.treffer({"konturen": [{"art": "Ende B", "gegenrohr": True}]}, {"ende_gegenrohr": True})
+    assert not gk.treffer({"konturen": [{"art": "Bohrung", "gegenrohr": True}]}, {"ende_gegenrohr": True})
+    assert gk.treffer({"konturen": [{"art": "Senkung"}]}, {"kontur": ["Senkung", "Fließloch"]})
+    assert not gk.treffer({"biegerohr": False}, {"attr": "biegerohr"})
+    # Prüfteil ohne Messung: nicht gemessen, unerwartet
+    r = gk.bewerten(e, {}, g)
+    assert r["status"] == "nicht gemessen" and gk.unerwartet(e, r), r
+    # nicht lesbares Prüfteil: auch bei erwarteter Lücke unerwartet (Codex #914); absichtlich defekte Prüfdatei nicht
+    kaputt = {"fehler": "ValueError: STEP-Datei nicht lesbar", "teile": []}
+    r = gk.bewerten(el, {"a": kaputt}, g)
+    assert r["status"] == "nicht gemessen" and gk.unerwartet(el, r), r
+    ea = {"id": "X4", "plan_status": gk.TEIL, "pruefteile": ["*"]}
+    r = gk.bewerten(ea, {"a": _teil(), "step_import/I06_leer": kaputt}, g)
+    assert r["status"] != "nicht gemessen", r
+    r = gk.bewerten(ea, {"a": _teil(), "b": kaputt}, g)
+    assert r["status"] == "nicht gemessen" and gk.unerwartet(ea, r), r
+
+
+@fall("Messung: Katalogteile mit richtigem Ergebnis treffen den unabhängigen Sollwert")
+def _():
+    ids = {"B07", "B08", "B09", "C08"}
+    eintraege = [x for x in K["eintraege"] if x["id"] in ids]
+    namen = sorted({p for x in eintraege for p in x["pruefteile"]})
+    messungen = gk.messen(namen, prozesse=1)
+    for x in eintraege:
+        r = gk.bewerten(x, messungen, K["grenzen"])
+        assert r["S"].startswith("ok"), f"{x['id']}: {r['S']}"
+        assert r["L"] == "ok", f"{x['id']}: Schnittkanten-Bilanz {r['L']}"
+
+
+if __name__ == "__main__":
+    print(f"\n{fehler} Fehler" if fehler else "\nAlle Prüfungen bestanden")
+    sys.exit(1 if fehler else 0)
