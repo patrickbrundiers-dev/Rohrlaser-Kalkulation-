@@ -137,8 +137,9 @@ try:
     v.langsam.append((0, 1.5, "SELECT langsam"))
     text = datenspeicher.status(db)
     for teil in ("Verbindung: verbunden", "PostgreSQL ", "Verbindungen", "wartende Sperren", "SELECT langsam",
-                 "Letzte Sicherung:", "PostgreSQL-Abbild"):
+                 "Letzte Sicherung:", "Datendatei"):
         assert teil in text, (teil, text)
+    assert "PostgreSQL-Abbild" not in text, "seit 0.9.723 nur ein Format (Patrick 15.12.2026)"
     ok("Statusanzeige: Verbindung, Version, Größe, Verbindungen, Sperren, langsame Abfragen, letzte Sicherung")
     db.schliessen()
 

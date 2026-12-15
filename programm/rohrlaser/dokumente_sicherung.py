@@ -25,7 +25,8 @@ ORDNER = "Dokumente"
 AKTUELL, ALT = "aktuell", "alt"
 ANFRAGEN = "Anfragen"           # Spiegel der Anfrage-Akten (Mails, Dokumente, Verlauf), Anfragen zusammenführen
 LISTE = ".dokumente.json"
-ALT_TAGE = 60                   # ältere Stände so lange aufheben
+ALT_TAGE = 60                   # Stände gelöschter Dateien so lange aufheben (dann die einzige Kopie)
+ERSETZT_TAGE = 30               # Patrick 15.12.2026: ersetzte Stände (Original noch in der Ablage) nach 30 Tagen weg
 VOR_WIEDERHERSTELLUNG = "_vor_Wiederherstellung"
 ZEIT_TOLERANZ_NS = 2_000_000_000     # Netzlaufwerke und FAT speichern Zeiten auf 2 s genau
 _AUSLASSEN = (".tmp", ".part", ".lock", ".neu")
@@ -134,7 +135,7 @@ def spiegeln(ablage, sicherungsordner, liste_fuer=None, heute=None, ordner=ORDNE
         ziel = listenpfad(liste_fuer)
         ziel.write_text(json.dumps(dict(ablage=str(anzeige), erstellt=datetime.datetime.now().isoformat(
             timespec="seconds"), dateien=jetzt), ensure_ascii=False), encoding="utf-8")
-    aufraeumen(sicherungsordner, heute, ordner)
+    aufraeumen(sicherungsordner, heute, ordner, ablage=ablage)
     return z
 
 
@@ -143,19 +144,49 @@ def listenpfad(sicherung):
     return p.with_name(p.stem + LISTE)
 
 
-def aufraeumen(sicherungsordner, heute=None, ordner=ORDNER):
-    """Ältere Stände nach ALT_TAGE Tagen löschen."""
+def aufraeumen(sicherungsordner, heute=None, ordner=ORDNER, ablage=None):
+    """Ältere Stände aufräumen. Nach ERSETZT_TAGE Tagen fällt ein alter Stand weg, wenn die Datei in der Ablage
+    (ablage) noch da ist (er ist dann nur ein ersetzter Zwischenstand, Patrick 15.12.2026: „Nur Kopien und
+    Zwischenstände“); ein Stand einer gelöschten Datei ist deren letzte Kopie und bleibt ALT_TAGE Tage.
+    Ergebnis: Anzahl entfernter Dateien bzw. Tagesordner."""
     heute = heute or datetime.date.today()
     alt = lang(Path(sicherungsordner) / ordner / ALT)
     if not alt.is_dir():
-        return
+        return 0
+    n = 0
     for o in alt.iterdir():
         try:
             tag = datetime.date.fromisoformat(o.name)
         except ValueError:
             continue
-        if (heute - tag).days > ALT_TAGE:
+        tage = (heute - tag).days
+        if tage > ALT_TAGE:
             shutil.rmtree(o, ignore_errors=True)
+            n += 1
+        elif tage > ERSETZT_TAGE and ablage is not None and Path(ablage).is_dir():
+            n += _ersetzte_weg(o, Path(ablage))
+    return n
+
+
+def _ersetzte_weg(tag_ordner, ablage):
+    """Alte Stände im Tagesordner entfernen, deren Datei in der Ablage noch existiert; leere Ordner danach weg."""
+    n = 0
+    for p in sorted(Path(tag_ordner).rglob("*"), key=lambda p: -len(p.parts)):
+        try:
+            if p.is_file():
+                if (ablage / p.relative_to(tag_ordner)).is_file():
+                    p.unlink()
+                    n += 1
+            elif p.is_dir() and not any(p.iterdir()):
+                p.rmdir()
+        except OSError:
+            continue
+    try:
+        if not any(Path(tag_ordner).iterdir()):
+            Path(tag_ordner).rmdir()
+    except OSError:
+        pass
+    return n
 
 
 def liste(sicherung):

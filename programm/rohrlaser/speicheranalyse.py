@@ -377,9 +377,12 @@ def durchlaufen(wurzeln, ausgabe):
                         stapel.append(pfad)
                     elif e.is_file(follow_symlinks=False):
                         st = e.stat(follow_symlinks=False)
+                        if not st.st_ino and st.st_size >= DUP_MIN:     # Windows: Kennung nur über os.stat
+                            st = os.stat(lang(pfad), follow_symlinks=False)
                         rel = os.path.relpath(pfad, basis).replace(os.sep, "/")
                         dateien.append(dict(art=art, wurzel=basis, rel=rel, pfad=pfad, groesse=st.st_size,
-                                            mtime=st.st_mtime))
+                                            mtime=st.st_mtime, verweise=st.st_nlink,
+                                            kennung=(st.st_dev, st.st_ino) if st.st_ino else None))
                 except OSError as ex:
                     fehler.append(f"{pfad}: {ex}")
     return dateien, fehler
@@ -621,6 +624,16 @@ def auswerten(args):
                 continue
 
     dateien, fehler = durchlaufen(wurzeln, args.ausgabe)
+    # feste Verweise (doppelte_dateien, 15.12.2026): eine Datei mit mehreren Namen belegt den Platz nur einmal
+    verweise, gesehen = 0, set()
+    for d in dateien:
+        k = d.get("kennung") if d.get("verweise", 1) > 1 else None
+        if k is None:
+            continue
+        if k in gesehen:
+            d["groesse_name"], d["groesse"] = d["groesse"], 0
+            verweise += 1
+        gesehen.add(k)
     for d in dateien:
         d["bereich"], d["rolle"] = einordnen(d["art"], d["rel"].split("/"))
         d["endung"] = os.path.splitext(d["rel"])[1].lower() or "(ohne)"
@@ -637,7 +650,7 @@ def auswerten(args):
 
     erg = dict(format=FORMAT, erstellt=datetime.datetime.now().isoformat(timespec="seconds"), anonym=args.anonym,
                wurzeln=[dict(art=a, pfad=p) for a, p in wurzeln], notizen=notizen, gesamt=gesamt,
-               dateien_anzahl=len(dateien), einstellungen=einst)
+               dateien_anzahl=len(dateien), einstellungen=einst, verweise=verweise)
     erg["bereiche"] = summe(lambda d: d["bereich"])
     erg["rollen"] = summe(lambda d: d["rolle"])
     erg["je_wurzel"] = summe(lambda d: d["art"])

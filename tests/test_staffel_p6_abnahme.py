@@ -22,7 +22,7 @@ sys.path.insert(0, str(HIER))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import beispiel_angebot  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
-from rohrlaser import db_verbindung, lernen, pg_abbild, rechnen  # noqa: E402
+from rohrlaser import lernen, rechnen  # noqa: E402
 from rohrlaser import staffel_einzelangebot as se  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
@@ -59,11 +59,7 @@ db.staffel_neu(aid, dict(schluessel="10", menge=150, stufe_id=s2))
 e1 = se.erstellen(db, aid, s1, *basis(aid))
 bezug_vorher = db.angebot(e1)["staffel_bezug"]
 sicherung = db.sicherung(dokumente=None)
-if not db_verbindung.ist_sqlite(db.con):
-    quelle = pg_abbild.pfad(sicherung)
-    assert quelle.is_file(), quelle
-else:
-    quelle = sicherung
+quelle = sicherung                  # ein Format (0.9.723): die geprüfte Kopie, auch für PostgreSQL
 db.angebot_loeschen(e1, trotz_schutz=True)
 assert se.aktuelles(db, aid, s1) is None
 db.wiederherstellen(quelle)

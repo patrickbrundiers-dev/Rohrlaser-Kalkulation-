@@ -572,6 +572,10 @@ pf, fehler = db.sicherungen(zusatz="beenden")
 pf2, _ = db.sicherungen(zusatz="beenden")
 assert fehler is None and pf == pf2 and len(list(pf[0].parent.glob("*_beenden.db"))) == 1
 db.einstellung_setzen("sicherung_ordner2", str(tmp / "e" / "USB"))
+pf, fehler = db.sicherungen()          # gleiche Platte: kein zweiter Stand (Patrick 15.12.2026)
+assert fehler is None and len(pf) == 1 and not (tmp / "e" / "USB").exists(), pf
+import rohrlaser.datenbank as _dbmod  # noqa: E402
+_dbmod.gleiches_laufwerk = lambda a, b: False      # so tun, als läge der zweite Ordner auf einer USB-Platte
 pf, fehler = db.sicherungen()
 assert fehler is None and len(pf) == 2 and pf[1].parent == tmp / "e" / "USB" and pf[1].stat().st_size > 0
 (tmp / "e" / "datei").write_text("x")

@@ -1,8 +1,11 @@
 """Sicherung mit PostgreSQL-Abbild und Angebotsdokumenten (Datenbank-Auftrag 19.11.2026, Schritt 4).
 
 Prüft:
-- jede Sicherung bekommt neben der SQLite-Datei ein geprüftes PostgreSQL-Abbild (.pgdump) mit allen Tabellen;
-- aus dem Abbild lässt sich wiederherstellen (gleiche Daten, alter Stand vorher gesichert); ein beschädigtes Abbild
+- jede Sicherung hat nur EIN Format (Patrick 15.12.2026, ab 0.9.723): die geprüfte SQLite-Kopie, kein zusätzliches
+  PostgreSQL-Abbild; Abbilder älterer Versionen neben einer geprüften Kopie fallen beim Aufräumen weg, ein Abbild
+  ohne Kopie bleibt;
+- aus einem Abbild (pg_abbild.erstellen, z. B. von älteren Versionen oder vor einem Server-Update) lässt sich
+  weiterhin wiederherstellen (gleiche Daten, alter Stand vorher gesichert); ein beschädigtes Abbild
   wird abgewiesen, ohne etwas zu ändern;
 - Angebotsdokumente: Spiegel der Ablage (nur Änderungen), ältere Stände bei Änderung/Löschung, Liste je Sicherung;
   zurückholen legt fehlende zurück, ersetzt abweichende (vorher beiseitegelegt), lässt neuere Dateien in Ruhe;
@@ -65,17 +68,14 @@ db.dokumente_ablage = lambda: ablage
 
 s1 = db.sicherung()
 info1 = __import__("json").loads(s1.with_suffix(".json").read_text(encoding="utf-8"))
-abbild1 = pg_abbild.pfad(s1)
-assert abbild1.is_file() and info1.get("pg_abbild") == abbild1.name, info1
-enthalten = pg_abbild.tabellen_mit_daten(abbild1)
-assert {"angebote", "positionen", "kunden", "einstellungen"} <= enthalten, enthalten
+assert not pg_abbild.pfad(s1).exists() and "pg_abbild" not in info1, info1
 assert "Angebotsdokumente gesichert: 2 Dateien (2 neu" in info1.get("dokumente", ""), info1
 liste1 = dokumente_sicherung.liste(s1)
 assert set(liste1["dateien"]) == {"2026-00001 Abbild GmbH/2026-00001 Angebot.pdf",
                                    "2026-00001 Abbild GmbH/STEP/teil.stp"}, "Sperrdateien bleiben draußen"
 spiegel = s1.parent / dokumente_sicherung.ORDNER / dokumente_sicherung.AKTUELL
 assert (spiegel / "2026-00001 Abbild GmbH" / "2026-00001 Angebot.pdf").read_bytes() == b"%PDF Stand 1"
-ok("Sicherung: SQLite-Datei + geprüftes PostgreSQL-Abbild (alle Tabellen) + Spiegel der Angebotsdokumente mit Liste")
+ok("Sicherung: nur die geprüfte SQLite-Datei (kein zweites Format) + Spiegel der Angebotsdokumente mit Liste")
 
 # ------------------------------------------------------------------ Änderungen an den Dokumenten
 time.sleep(0.05)
@@ -111,12 +111,16 @@ ok("Dokumente zurückholen: fehlende zurück, abweichende ersetzt (vorher beisei
    "nichts zu tun")
 
 # ------------------------------------------------------------------ Wiederherstellen aus dem Abbild
+(tmp / "Abbild").mkdir()
+abbild1 = pg_abbild.erstellen(db.con, tmp / "Abbild" / "stand1.db")       # Stand wie Sicherung 1
+enthalten = pg_abbild.tabellen_mit_daten(abbild1)
+assert {"angebote", "positionen", "kunden", "einstellungen"} <= enthalten, enthalten
 db.angebot_aendern(aid, "kunde", "Später GmbH")
 db.position_neu(aid, dict(stueck=99))
 info, vorher = db.wiederherstellen(abbild1)
 assert db.angebot(aid)["kunde"] == "Abbild GmbH"
 assert [p["stueck"] for p in db.positionen(aid)] == [7]
-assert vorher.is_file() and pg_abbild.pfad(vorher).is_file(), "alter Stand vorher gesichert, auch als Abbild"
+assert vorher.is_file() and not pg_abbild.pfad(vorher).exists(), "alter Stand vorher gesichert, ein Format"
 kaputt = tmp / "kaputt.pgdump"
 kaputt.write_bytes(abbild1.read_bytes()[:200])
 try:
@@ -140,14 +144,30 @@ from rohrlaser.datenbank import SicherungLauf  # noqa: E402
 ordner_h = tmp / "Hintergrund"
 lauf = SicherungLauf(db, ordner_h, db.dokumente_fuer_sicherung())
 assert lauf.warten(120) and lauf.fehler is None, lauf.fehler
-assert lauf.info.get("pg_abbild") and "Angebotsdokumente gesichert" in lauf.info.get("dokumente", ""), lauf.info
-assert pg_abbild.pfad(lauf.pfad).is_file() and dokumente_sicherung.listenpfad(lauf.pfad).is_file()
+assert not lauf.info.get("pg_abbild") and "Angebotsdokumente gesichert" in lauf.info.get("dokumente", ""), lauf.info
+assert not pg_abbild.pfad(lauf.pfad).exists() and dokumente_sicherung.listenpfad(lauf.pfad).is_file()
 ordner_r = tmp / "Aufraeumen"
 for _ in range(3):
     db.sicherung(ordner_r, behalten=1)
-assert len(list(ordner_r.glob("*.db"))) == 1 and len(list(ordner_r.glob("*.pgdump"))) == 1
+assert len(list(ordner_r.glob("*.db"))) == 1 and len(list(ordner_r.glob("*.pgdump"))) == 0
 assert len(list(ordner_r.glob("*.dokumente.json"))) == 1
-ok("Einstellung „nein“ ohne Dokumente; Sicherung im Hintergrund mit Abbild und Dokumenten; Aufräumen löscht mit")
+ok("Einstellung „nein“ ohne Dokumente; Sicherung im Hintergrund nur mit Kopie und Dokumenten; Aufräumen löscht mit")
+
+# ------------------------------------------------------------------ doppelte Abbilder älterer Versionen
+ordner_d = tmp / "Doppelt"
+geprueft = db.sicherung(ordner_d, zusatz="vor_Test")
+doppelt = geprueft.with_suffix(".pgdump")
+doppelt.write_bytes(abbild1.read_bytes())                   # wie von 0.9.722 und älter: Kopie + Abbild
+allein = ordner_d / "rohrlaser_2026-01-01_120000_vor_alt.pgdump"
+allein.write_bytes(abbild1.read_bytes())                    # Abbild ohne Kopie: einzige Sicherung dieses Stands
+ohne_json = ordner_d / "rohrlaser_2026-01-02_120000_vor_halb.db"
+ohne_json.write_bytes(b"halb")                              # Kopie ohne Beschreibung (nicht geprüft)
+ohne_json.with_suffix(".pgdump").write_bytes(abbild1.read_bytes())
+db.sicherung(ordner_d)
+assert geprueft.is_file() and not doppelt.exists(), "Abbild neben geprüfter Kopie entfernt"
+assert allein.is_file(), "Abbild ohne Kopie bleibt"
+assert ohne_json.with_suffix(".pgdump").is_file(), "Abbild neben ungeprüfter Kopie bleibt"
+ok("Aufräumen: Abbild neben geprüfter Kopie weg; Abbild ohne Kopie oder neben ungeprüfter Kopie bleibt")
 
 # ------------------------------------------------------------------ Dialog
 from PySide6.QtWidgets import QApplication  # noqa: E402
@@ -158,8 +178,8 @@ app = QApplication.instance() or QApplication([])
 zeilen = sicherung_dialog.sicherungen_lesen([s1.parent])
 z1 = next(z for z in zeilen if z["pfad"] == s1)
 z4 = next(z for z in zeilen if z["pfad"] == s4)
-assert z1["abbild"] and z1["dokumente"] and z4["abbild"] and not z4["dokumente"]
-ok("Wiederherstellen-Dialog kennt Abbild und Dokumente je Sicherung")
+assert not z1["abbild"] and z1["dokumente"] and not z4["abbild"] and not z4["dokumente"]
+ok("Wiederherstellen-Dialog kennt Dokumente je Sicherung (kein Abbild mehr)")
 db.schliessen()
 
 # ------------------------------------------------------------------ lange Pfade (Supportpaket 23.11.2026)
@@ -172,4 +192,4 @@ with mock.patch.object(dokumente_sicherung.os, "name", "nt"), mock.patch.object(
     assert str(dokumente_sicherung.lang("\\\\server\\frei\\x")) == "\\\\?\\UNC\\server\\frei\\x"
     assert str(dokumente_sicherung.lang("\\\\?\\C:\\x")) == "\\\\?\\C:\\x"
 ok("Lange Pfade: Spiegel der Ablage unter Windows mit \\\\?\\ (Mail-Namen über 260 Zeichen)")
-print("OK: Sicherung mit PostgreSQL-Abbild und Angebotsdokumenten")
+print("OK: Sicherung in einem Format mit Angebotsdokumenten")

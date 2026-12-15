@@ -50,6 +50,7 @@ TESTS = [
     ("test_step_rahmengestell.py", QT),
     ("test_speicheranalyse.py", {}),
     ("test_speicher_fenster.py", QT),
+    ("test_aufbewahrung.py", {}),
     ("test_step_ergebnis.py", QT),
     ("test_3d_step.py", QT),
     ("test_step_viewer.py", QT),

@@ -9,7 +9,8 @@ S3 Hinweis, wenn der zweite Sicherungsordner auf demselben Laufwerk liegt, keine
 S4 pg_server.log über 10 MB wird beim Start zu pg_server.alt.log, kleinere bleiben;
 S5 Rechenmerker-Datei wird nach dem Entfernen veralteter Einträge kleiner (VACUUM), gültige Einträge bleiben;
    scheitert das Verkleinern, steht es im Protokoll;
-S6 geänderte Ordner verwerfen eine alte Messung.
+S6 geänderte Ordner verwerfen eine alte Messung;
+S7 doppelte Dateien: Vorschau, dann Verweise aufs Original; Sicherungen nie.
 Aufruf: python tests/test_speicher_fenster.py
 """
 import hashlib
@@ -127,6 +128,52 @@ w.aktualisieren()                                   # Orte geändert: alte Messu
 assert w.erg is None and w.bereiche.rowCount() == 0 and not w.knoepfe["Bericht speichern …"].isEnabled()
 assert w.bericht_speichern(tmp / "Berichte2") is None and "neu messen" in w.meldung.text()
 ok("S6 geänderte Ordner verwerfen die alte Messung (kein Bericht mit alten Zahlen)")
+
+# ---------------------------------------------------------------- S7 doppelte Dateien zusammenlegen (15.12.2026)
+from rohrlaser import doppelte_dateien as dd  # noqa: E402
+
+orig = ablage / "2026-00001 Kunde Geheim" / "STEP" / "teil.stp"
+kopie = ablage / "2026-00001 Kunde Geheim" / "Anfrage" / "teil.stp"
+spiegel = daten / "Sicherung" / "Dokumente" / "aktuell" / "teil.stp"
+datei(spiegel, STEP)                                        # Sicherung: bleibt immer eigene Datei
+ZEIT = 1_765_000_000
+for x in (orig, kopie, spiegel):
+    os.utime(x, (ZEIT, ZEIT))
+andere_zeit = ablage / "2026-00002 Kunde B" / "Anfrage" / "teil.stp"
+datei(andere_zeit, STEP)                                    # gleicher Inhalt, andere Zeit: bleibt eigene Datei
+os.utime(andere_zeit, (ZEIT + 3600, ZEIT + 3600))
+w.orte = sf.orte(f)
+vorher = bestand(tmp)
+w.doppelte(warten=True)                                     # Vorschau
+assert bestand(tmp) == vorher, "Vorschau ändert nichts"
+assert w.plan and w.plan["dateien"] == 1 and w.plan["frei"] == len(STEP), w.plan
+assert w.knoepfe[sf.DOPPELT].text().startswith("Jetzt zusammenlegen (1 Dateien")
+w.doppelte(warten=True)                                     # ausführen
+assert w.plan is None and w.knoepfe[sf.DOPPELT].text() == sf.DOPPELT and "1 doppelte Dateien" in w.meldung.text()
+assert orig.read_bytes() == kopie.read_bytes() == STEP and os.path.samefile(orig, kopie)
+assert not os.path.samefile(orig, spiegel), "Sicherung bleibt eigene Datei"
+assert not os.path.samefile(orig, andere_zeit) and andere_zeit.stat().st_mtime == ZEIT + 3600, "Zeit bleibt"
+assert bestand(tmp) == vorher, "kein Inhalt verändert"
+w.messen(warten=True)
+alle = [p for r in (daten, ablage) for p in r.rglob("*") if p.is_file()]
+assert w.erg["gesamt"] == sum(p.stat().st_size for p in alle) - len(STEP), (w.erg["gesamt"], w.orte)
+assert w.erg["verweise"] == 1
+w.doppelte(warten=True)
+assert w.plan is None and "Keine doppelten" in w.meldung.text()
+geaendert = ablage / "2026-00002 Kunde B" / "a.bin"
+datei(geaendert, STEP)
+datei(ablage / "2026-00002 Kunde B" / "b.bin", STEP)
+for x in (geaendert, ablage / "2026-00002 Kunde B" / "b.bin"):
+    os.utime(x, (ZEIT, ZEIT))
+plan = dd.planen([ablage])
+datei(ablage / "2026-00002 Kunde B" / "b.bin", STEP[:-1] + b"x")      # zwischen Vorschau und Ausführen geändert
+e = dd.zusammenlegen(plan)
+assert e["ersetzt"] == 1 and len(e["fehler"]) == 1 and os.path.samefile(geaendert, orig)
+assert (ablage / "2026-00002 Kunde B" / "b.bin").read_bytes()[-1:] == b"x", "geänderte Datei bleibt, wie sie ist"
+ziel = tmp / "neu.stp"
+assert dd.verknuepfen_oder_kopieren(orig, ziel) == "verweis" and os.path.samefile(orig, ziel)
+ok("S7 doppelte Dateien: Vorschau ändert nichts, danach ein Verweis aufs Original (Inhalt gleich, Platz einmal "
+   "gezählt), Sicherung nie verknüpft, zwischendurch geänderte Datei bleibt; neue Kopie als Verweis")
 w.close()
 
 # ---------------------------------------------------------------- S4 pg_server.log
