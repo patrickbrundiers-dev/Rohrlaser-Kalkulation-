@@ -3251,6 +3251,8 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
                     t.senkungen[(dm, aussen)] = t.senkungen.get((dm, aussen), 0) + 1
                     d.update(senk_durchmesser=aussen, schnittlaenge=round(schnitt, 2), huellmass=dm,
                              hinweis="Laser schneidet die Bohrung, Senkung ist Nacharbeit")
+                    if kegel_durch_wand([faces.FindKey(f) for f in m["faces"]]):
+                        d.update(schweissfase=True, hinweis=SCHWEISSFASE_HINWEIS)
                 else:
                     t.fliessloecher[dm] = t.fliessloecher.get(dm, 0) + 1
                     d.update(kragen_durchmesser=aussen, schnittlaenge=0.0,
@@ -3986,7 +3988,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             return None, None
         return round(math.degrees(math.atan2(z, n)), 2) + 0.0, round(math.degrees(math.atan2(q, n)), 2) + 0.0
 
-    def bohrung_sonder(ba, kanten):
+    def bohrung_sonder(ba, kanten, flaechen=()):
         """Senkung: der Laser schneidet die Bohrung (π × Ø), Senken ist Nacharbeit; Fließloch: der Laser schneidet
         nichts (Loch formt das Fließbohrwerkzeug), im Programm wählbar als kleines Loch oder Gravur."""
         art_, dm, aussen = ba
@@ -4012,6 +4014,8 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             t.senkungen[(dm, aussen)] = t.senkungen.get((dm, aussen), 0) + 1
             d.update(senk_durchmesser=aussen, schnittlaenge=round(schnitt, 2), huellmass=dm,
                      hinweis="Laser schneidet die Bohrung, Senkung ist Nacharbeit")
+            if kegel_durch_wand(flaechen):
+                d.update(schweissfase=True, hinweis=SCHWEISSFASE_HINWEIS)
         else:
             t.fliessloecher[dm] = t.fliessloecher.get(dm, 0) + 1
             d.update(kragen_durchmesser=aussen, schnittlaenge=0.0,
@@ -4080,7 +4084,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         else:
             ba = bohrung_art([faces.FindKey(f) for f in m["faces"]], kanten)
             if ba:
-                bohrung_sonder(ba, kanten)
+                bohrung_sonder(ba, kanten, [faces.FindKey(f) for f in m["faces"]])
                 continue
             t.innen += laenge
             t.innen_konturen += n
@@ -4346,6 +4350,22 @@ def gewinde_aus_nenn(nenn, kern=None, tol=0.3):
         if abs(nenn - m) <= tol and (kern is None or d1 - 0.4 <= kern <= m - 0.3):
             return f"M{m}"
     return None
+
+
+SCHWEISSFASE_HINWEIS = ("Kegel durch die ganze Wand (Schweißfase): Laser schneidet die Bohrung innen, die Fase ist "
+                        "Nacharbeit")
+
+
+def kegel_durch_wand(flaechen):
+    """True, wenn eine Senkung durch die ganze Wand geht: nur Kegel, kein Bohrungszylinder (Schweißfase an einer
+    Innenkontur, Geometrie-Katalog C11). Geschnitten wird wie bei jeder Senkung der Ø an der Innenseite (Patrick
+    28.10.2026); das Merkmal wird nur benannt."""
+    kegel = False
+    for f in flaechen:
+        if _zylinder(f) is not None:
+            return False
+        kegel = kegel or BRepAdaptor_Surface(TopoDS.Face(f)).GetType() == GeomAbs_Cone
+    return kegel
 
 
 def bohrung_art(flaechen, aussenkanten, rohr=True):
