@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.722", "<b>Neu: Speicher und Sicherungen auf einen Blick</b> (Datenhaltung, Phase C): Im Hauptadmin-Menü zeigt "
+                "<i>Speicher und Sicherungen …</i>, wo der Platz belegt ist – je Bereich (Datenbank, Sicherungen, "
+                "Spiegel, Ablage, Anfrage-Akten, Cache, Protokolle), je Angebot und je Sicherung, dazu mehrfach "
+                "gespeicherte Dateien. Das Fenster ist nur lesend und löscht nichts; <i>Bericht speichern …</i> legt "
+                "den Bericht (auf Wunsch anonym) in einen Ordner. Hinweise erscheinen, wenn der zweite "
+                "Sicherungsordner auf demselben Laufwerk liegt oder die Platte fast voll ist. Das Server-Protokoll "
+                "<i>pg_server.log</i> wächst nicht mehr ohne Grenze (beim Start ab 10 MB eine neue Datei), und der "
+                "Angebots-Cache wird nach dem Aufräumen wirklich kleiner. Angebote, Sicherungen und Berechnungen "
+                "bleiben unverändert ([[datensicherung]])",
+     "Speicherübersicht im Hauptadmin, Server-Protokoll begrenzt, Cache schrumpft nach dem Aufräumen"],
     ["0.9.721", "<b>Langes Rohr mit aufgebohrten Enden bleibt Rohr</b> (Supportpaket 14.12.): ein langes Rundrohr, "
                 "dessen Bohrung durchgeht und das nur an den Enden kurz innen aufgebohrt ist (z. B. Ø25 × 4, 1790 mm, "
                 "Enden innen Ø18,63 × 25,4 mm), wurde als Drehteil „2 Innendurchmesser“ erkannt und musste von Hand "

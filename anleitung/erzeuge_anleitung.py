@@ -894,7 +894,8 @@ def kapitel_start(i):
             "Support); <i>Aufräumen</i>; <i>Mit Kollegen abgleichen</i>.",
             "<b>Aufräumen</b> läuft auch bei jedem Start im Hintergrund: weg kommen nur Dateien gelöschter Angebote, "
             "Einträge alter Programmversionen, seit 180 Tagen unbenutzte Angebote und über 1 GB die am längsten "
-            "unbenutzten.",
+            "unbenutzten. Seit 0.9.722 wird eine Datei nach dem Entfernen alter Einträge auch verkleinert (vorher "
+            "blieb sie gleich groß).",
             "Die Rechenzähler ([[diagnose]]) zeigen die Treffer je Bereich unter <i>Angebots-Cache</i>.")
     i.abschnitt("Referenzangebote: Prüfrechnung nach einem Update", marke="referenzangebote")
     i.text("Bis zu fünf typische, bestätigte Angebote lassen sich als <b>Referenz</b> festhalten: im Angebot "
@@ -18388,6 +18389,19 @@ def kapitel_pflege(i):
            "je Programmlauf als Meldung (vorher alle 30 Sekunden ein unerwarteter Fehler im Protokoll). Abhilfe: "
            "Platz schaffen, weniger Sicherungen behalten oder den zweiten Sicherungsordner auf ein anderes Laufwerk "
            "legen – ein zweiter Ordner auf demselben Laufwerk verdoppelt nur den belegten Platz.",
+           "<b>Speicher und Sicherungen …</b> (seit 0.9.722, Hauptadmin-Menü): zeigt nach <i>Messen</i>, wo der "
+           "Platz auf diesem Arbeitsplatz belegt ist – je Bereich (Datenbank, Sicherungen, Dokumentenspiegel, "
+           "Angebotsablage, Anfrage-Akten, Angebots-Cache, Protokolle, Update-Reste), je Angebot (Größe, PDFs, "
+           "PDF-Versionen, STEPs, Mails, Kopien in Spiegel und Sicherungen) und je Sicherung (Kopie und Abbild, "
+           "Version, Schema), dazu die Orte mit freiem Platz und wie viel mehrfach gespeichert ist. Oben stehen "
+           "Hinweise, z. B. wenn der zweite Sicherungsordner auf demselben Laufwerk liegt oder das Datenlaufwerk fast "
+           "voll ist. Das Fenster ist <b>nur lesend</b>: es löscht, verschiebt und ändert nichts. Die Messung läuft im "
+           "Hintergrund (bei vielen Angeboten einige Minuten). <i>Bericht speichern …</i> legt einen Ordner mit "
+           "<i>bericht.md</i>, <i>ergebnis.json</i> und <i>dateien.csv</i> an; mit dem Haken <i>Bericht anonym "
+           "(ohne Kunden-, Datei- und Ordnernamen)</i> stehen darin keine Namen, z. B. für den Support.",
+           "<b>Server-Protokoll</b> (seit 0.9.722): Die Datei <i>pg_server.log</i> im Datenordner wird beim Start der "
+           "Datenbank auf 10 MB begrenzt; ist sie größer, wird sie zu <i>pg_server.alt.log</i> (eine ältere wird "
+           "dabei ersetzt).",
            "<b>Zweiter Sicherungsordner</b> (Einstellungen, Gruppe Ablage): z. B. ein Netzlaufwerk, OneDrive oder ein "
            "USB-Stick. Beim Beenden, mit <i>Datensicherung erstellen</i> und vor Updates geht dann zusätzlich eine "
            "Kopie dorthin. Ist der Ordner nicht erreichbar, meldet das Programm das beim Beenden und fragt, ob "

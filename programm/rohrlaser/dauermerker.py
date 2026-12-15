@@ -685,6 +685,24 @@ def exportieren(ziel, angebot="alle"):
     return ziel
 
 
+def schrumpfen(con):
+    """Datei nach dem Löschen wirklich verkleinern (Datenhaltung M8, 14.12.2026): DELETE gibt den Platz nur innerhalb
+    der Datei frei; VACUUM schreibt sie kompakt neu, der WAL-Checkpoint kürzt die -wal-Datei. Nur ein Zwischenspeicher:
+    scheitert es (Datei gerade benutzt, Platte voll), bleibt sie, wie sie ist."""
+    from . import protokoll
+    try:
+        con.execute("VACUUM")
+        besetzt = con.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+    except sqlite3.Error as e:
+        protokoll.warnung(f"Rechenmerker: Datei nach dem Aufräumen nicht verkleinert ({e})")
+        return False
+    if besetzt and besetzt[0]:          # (busy, log, checkpointed): ein Leser hält die -wal-Datei noch fest
+        protokoll.warnung("Rechenmerker: -wal-Datei nach dem Aufräumen nicht gekürzt (gerade in Benutzung), "
+                          "beim nächsten Aufräumen wieder")
+        return False
+    return True
+
+
 def aufraeumen(angebote=None, jetzt=None):
     """Nur nachweislich nicht mehr Benötigtes weg: Einträge anderer Programmversionen, Dateien zu Angeboten, die es
     nicht mehr gibt (angebote = Menge der vorhandenen IDs; None = nicht prüfen), seit UNBENUTZT_TAGE unbenutzte
@@ -706,7 +724,10 @@ def aufraeumen(angebote=None, jetzt=None):
                 con = d.oeffnen() if d is not None else None
                 try:
                     if con is not None:
-                        weg["eintraege"] += con.execute("DELETE FROM merker WHERE version<>?", (VERSION,)).rowcount
+                        n = con.execute("DELETE FROM merker WHERE version<>?", (VERSION,)).rowcount
+                        weg["eintraege"] += n
+                        if n > 0:
+                            schrumpfen(con)
                 except sqlite3.Error:
                     _datei_fehler(e["pfad"], "Aufräumen gescheitert")
     rest = sorted((e for e in liste if not e.get("weg") and _aus_pfad(e["pfad"]) is not None),

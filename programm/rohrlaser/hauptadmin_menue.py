@@ -40,6 +40,7 @@ def einrichten(f):
                        ("Systemprüfung …", lambda: f.systempruefung_zeigen()),
                        ("Diagnose: Rechenzähler …", lambda: diagnose_fenster(f)),
                        ("Angebots-Cache …", lambda: cache_fenster(f)),
+                       ("Speicher und Sicherungen …", lambda: speicher_fenster(f)),
                        ("Support-Paket erstellen …", lambda: f.support_paket()),
                        (None, None),
                        ("Abmelden und beenden", lambda: abmelden(f))):
@@ -150,6 +151,11 @@ def diagnose_fenster(f, zeigen=True):
     if zeigen:                      # nur ein Fenster; erneutes Öffnen holt es nach vorn (27.11.2026)
         return fenster_wache.einmal(f, "_diagnose_fenster", lambda: DiagnoseFenster(f))
     return fenster_wache.ersetzen(f, "_diagnose_fenster", DiagnoseFenster(f))
+
+
+def speicher_fenster(f, zeigen=True):
+    from . import speicher_fenster as sf
+    return sf.speicher_fenster(f, zeigen)
 
 
 def cache_fenster(f, zeigen=True):

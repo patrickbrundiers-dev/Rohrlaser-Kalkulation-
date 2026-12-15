@@ -38,6 +38,21 @@ EINZELRECHTE = ('GRANT SET ON PARAMETER session_replication_role TO "{neu}"',)
 HBA_MARKE = "# Rohrlaser: Zugang erneuern"
 ANLEGEN_OFFEN = ".anlegen_offen"     # im Datenordner, bis Programmkonto und Datenbank nach initdb angelegt sind
 PROTOKOLL = dict(log_connections="on", log_disconnections="on", log_line_prefix="'%m [%p] %u@%d %a %h '")
+LOG_MAX = 10 * 1024 * 1024          # pg_server.log größer: beim nächsten Start zu pg_server.alt.log (M5, 14.12.2026)
+
+
+def log_begrenzen(log, grenze=LOG_MAX):
+    """Server-Protokoll vor dem Start begrenzen (Datenhaltung M5, 14.12.2026): pg_server.log wuchs ohne Grenze, weil
+    pg_ctl -l nur anhängt. Ist es größer als grenze, wird es zu pg_server.alt.log (eine vorige Datei wird dabei
+    ersetzt) und der Server beginnt eine neue Datei. Nur bei gestopptem Server (dann ist die Datei frei). Ergebnis:
+    True, wenn umbenannt wurde. Ein Fehler (Datei gesperrt) lässt alles, wie es ist."""
+    try:
+        if log.stat().st_size <= grenze:
+            return False
+        os.replace(log, log.with_name(log.stem + ".alt" + log.suffix))
+        return True
+    except OSError:
+        return False
 
 
 class PgFehlt(RuntimeError):
@@ -338,6 +353,7 @@ class LokalerServer:
 
     def _starten(self, warten_s):
         log = self.daten / "pg_server.log"
+        log_begrenzen(log)
         r = self._start_versuch(warten_s, log)
         if r != 0:
             # Windows-Update-Sicherheit 26.11.2026: nach Stromausfall/erzwungenem Neustart bleibt oft eine leere oder

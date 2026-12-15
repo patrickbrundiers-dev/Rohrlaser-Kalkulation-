@@ -113,6 +113,7 @@
   "Klasse:BohrbildSammelDialog": {"paket": "P8", "stand": "offen"},
   "Klasse:BuendelDialog": {"paket": "P6", "stand": "offen"},
   "Klasse:CacheFenster": {"paket": "P8", "stand": "geprüft"},
+  "Klasse:SpeicherFenster": {"paket": "P8", "stand": "geprüft"},
   "Klasse:CheckDialog": {"paket": "P4", "stand": "geprüft"},
   "Klasse:CsvImportDialog": {"paket": "P6", "stand": "offen"},
   "Klasse:DateienDialog": {"paket": "P5", "stand": "geprüft"},
