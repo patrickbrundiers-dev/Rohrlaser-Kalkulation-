@@ -614,6 +614,8 @@ class Modell:
 
     def __init__(self, netz, geprueft=False):
         """geprueft: das Netz kam schon durch netz_pruefen (Ansicht3D.setzen) – nicht ein zweites Mal prüfen (A2)."""
+        if isinstance(netz, dict):
+            netz = genaue_linien(netz)    # G1: auch Vorschaubild und Vorher-Modell zeigen die genaue Linie (Codex-Befund)
         if geprueft:
             self.pruef_meldung = ""
         else:

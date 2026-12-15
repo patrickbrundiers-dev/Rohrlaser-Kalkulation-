@@ -141,6 +141,23 @@ def _():
     alt = dict(d)
     alt.pop("abw_linie_genau")                      # ältere Messung: Netz-Linie ist die angezeigte
     assert any("3D-Linie" in w for w in sv.kante_warnungen(alt))
+    # Unterteilung an der Punkt-/Tiefengrenze: genaue Linie über 0,02 mm wird gemeldet (Codex-Befund)
+    assert any("3D-Linie" in w for w in sv.kante_warnungen(dict(d, abw_linie_genau=0.03)))
+    alt["abw_linie"] = 0.03                         # ältere Messung: Grenze der Netz-Linie (0,05 mm) wie bisher
+    assert not any("3D-Linie" in w for w in sv.kante_warnungen(alt))
+
+
+@fall("Modell (Vorschaubild, Vorher-Modell) zeigt die genaue Linie (Codex-Befund)")
+def _():
+    from rohrlaser import ansicht3d as a3
+    grob = [0.0, 0.0, 0.0, 10.0, 0.0, 0.0]
+    genau = [0.0, 0.0, 0.0, 5.0, 0.1, 0.0, 10.0, 0.0, 0.0]
+    netz = {"p": [0.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 5.0, 0.0], "t": {"Mantel": [0, 1, 2]},
+            "l": {"Bohrung": [grob]}, "lg": {"Bohrung": {"0": genau}}}
+    m_genau = a3.Modell(netz)
+    m_grob = a3.Modell({k: v for k, v in netz.items() if k != "lg"})
+    assert len(m_genau.linien) == len(m_grob.linien) + 1, (len(m_genau.linien), len(m_grob.linien))
+    assert "lg" in netz and netz["l"]["Bohrung"][0] == grob     # Eingabe bleibt unverändert
 
 
 if __name__ == "__main__":
