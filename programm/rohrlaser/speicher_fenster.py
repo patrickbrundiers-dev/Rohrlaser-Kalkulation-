@@ -17,7 +17,7 @@ import threading
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QFileDialog, QLabel, QPushButton, QTableWidget,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QFileDialog, QHeaderView, QLabel, QPushButton, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout)
 
 from . import bausteine, hintergrund
@@ -85,7 +85,9 @@ def _tabelle(spalten):
     t = QTableWidget(0, len(spalten))
     t.setHorizontalHeaderLabels(spalten)
     t.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-    return bausteine.moderne_tabelle(t)
+    bausteine.moderne_tabelle(t)
+    t.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)   # Köpfe immer ganz lesbar
+    return t
 
 
 def _fuellen(tabelle, zeilen):
@@ -93,7 +95,6 @@ def _fuellen(tabelle, zeilen):
     for i, werte in enumerate(zeilen):
         for j, w in enumerate(werte):
             tabelle.setItem(i, j, QTableWidgetItem(str(w)))
-    tabelle.resizeColumnsToContents()
 
 
 class SpeicherFenster(QDialog):
