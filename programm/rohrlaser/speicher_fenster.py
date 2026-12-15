@@ -110,9 +110,11 @@ class SpeicherFenster(QDialog):
         self.faden = None
         self._ergebnis = None
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel("Wo der Platz auf diesem Arbeitsplatz belegt ist: Datenbank, Sicherungen, Spiegel, "
-                             "Angebotsablage, Anfrage-Akten, Zwischenspeicher und Protokolle. Messen ändert nichts; "
-                             "nur das Zusammenlegen doppelter Dateien ändert etwas, nach Vorschau und Bestätigung."))
+        kopf = QLabel("Wo der Platz auf diesem Arbeitsplatz belegt ist: Datenbank, Sicherungen, Spiegel, "
+                      "Angebotsablage, Anfrage-Akten, Zwischenspeicher und Protokolle. Messen ändert nichts; "
+                      "nur das Zusammenlegen doppelter Dateien ändert etwas, nach Vorschau und Bestätigung.")
+        kopf.setWordWrap(True)
+        lay.addWidget(kopf)
         self.leiste = bausteine.kennzahlleiste([("gesamt", "Belegt", "–"), ("frei", "Frei (Datenlaufwerk)", "–"),
                                                 ("angebote", "Angebote", "–"), ("mittel", "Je Angebot (Mittel)", "–"),
                                                 ("doppelt", "Mehrfach gespeichert", "–"),
