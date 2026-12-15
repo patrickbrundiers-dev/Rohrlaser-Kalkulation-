@@ -134,6 +134,19 @@ def _():
     assert r["status"] == "nicht gemessen" and gk.unerwartet(ea, r), r
 
 
+@fall("Editor-Spalte (G1b): Gegenprobe des Programms je Eintrag, ohne Wert „–“")
+def _():
+    import geometrie_katalog_editor as gke
+    assert gke.bewerten([]) == {"Ed": "–"}
+    assert gke.bewerten([{"ed": None}, {"ed": 0.03}]) == {"Ed": "ok (0.03 mm)"}
+    assert gke.bewerten([{"ed": 0.03}, {"ed": 3.0}])["Ed"].startswith("nein 3.00")
+    k = {"grenzen": gk.laden()["grenzen"], "eintraege": [{"id": "X9", "gruppe": "Test", "name": "Test", "plan_status": gk.OK,
+                                                 "pruefteile": ["a"]}]}
+    r = gk.auswerten(k, {"a": _teil()}, {"a": [{"ed": 0.05}]})[0]
+    assert r["Ed"] == "ok (0.05 mm)", r
+    assert "| Ed |" in gk.markdown(dict(k, stand="x", status=[gk.OK]), [dict(r, status=gk.OK)], {"a": {}}, 1.0)
+
+
 @fall("Messung: Katalogteile mit richtigem Ergebnis treffen den unabhängigen Sollwert")
 def _():
     ids = {"B07", "B08", "B09", "C08"}

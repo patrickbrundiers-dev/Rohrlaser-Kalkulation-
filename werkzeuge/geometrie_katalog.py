@@ -12,9 +12,10 @@ und bewertet je Eintrag:
   und Kantenkatalog). Offene Profile haben keine Bilanz („–“).
 - S Schnittlänge: gegen den unabhängig gerechneten Sollwert des Katalogs (Formel oder Integral, Grenze 0,05 mm bzw.
   0,1 %); ohne Sollwert: Länge der Schnittkanten = Länge der Konturen (Bilanz).
-- 3D: größte Abweichung der angezeigten Konturlinie von der exakten Kante (Kantenkatalog); bis 0,02 mm „ok“, bis
-  0,12 mm „nur Bild“ (Schnittlänge rechnet mit der exakten Kurve). Ziel von Paket G1, zählt nicht in den Status.
-- 2D und X (Abwicklung zurückgewickelt, Export gegen Mutter-STEP) kommen mit Paket G1 dazu.
+- 3D: größte Abweichung der angezeigten Konturlinie von der exakten Kante (Kantenkatalog, seit G1 die genaue
+  Anzeige-Linie); bis 0,02 mm „ok“, bis 0,12 mm „nur Bild“. Zählt nur beim Darstellungseintrag (pruefe_3d).
+- Ed (mit --editor, Paket G1b): Gegenprobe des Programms Editor gegen STEP (geometrie_katalog_editor).
+- 2D (Abwicklung gegen die STEP im 2D-Schnitt) und X (Export gegen Mutter-STEP) folgen als eigene Pakete.
 
 Es wird nichts am Programm geändert und kein Wert gespeichert. Kein zweites Erkennungssystem: es wird nur gelesen,
 was die Messung liefert.
@@ -228,6 +229,8 @@ def _status(eintrag, r):
         if r["E"] == "ok" and gut(r["L"]) and gut(r["S"]):
             return TEIL                       # Lücke inzwischen erkannt; Darstellung/Editor noch offen
         return LUECKE
+    if eintrag.get("pruefe_ed") and str(r.get("Ed", "")).startswith("nein"):
+        return TEIL                           # Darstellungseintrag G04: hier zählt die Editor-Gegenprobe (G1b)
     if eintrag.get("pruefe_3d") and not gut(r["D3"]):
         return TEIL                           # Darstellungseintrag (G02): hier zählt die 3D-Linie (seit G1)
     if r["E"] == "ok" and gut(r["L"]) and gut(r["S"]):
@@ -246,9 +249,21 @@ def unerwartet(eintrag, r):
     return eintrag["plan_status"] == OK and r["status"] != OK
 
 
-def auswerten(katalog, messungen):
+def auswerten(katalog, messungen, editor=None):
+    """Bewertung aller Einträge; editor ({Prüfteil: Ergebnisse}, geometrie_katalog_editor.pruefen) ergänzt die Spalte
+    Ed (Rohr-Editor 3D gegen STEP, Gegenprobe des Programms)."""
     g = katalog["grenzen"]
-    return [bewerten(e, messungen, g) for e in katalog["eintraege"]]
+    out = [bewerten(e, messungen, g) for e in katalog["eintraege"]]
+    if editor is not None:
+        import geometrie_katalog_editor as gke
+        for e, r in zip(katalog["eintraege"], out):
+            namen = e.get("pruefteile") or []
+            if namen == ["*"]:
+                namen = sorted(editor)
+            r.update(gke.bewerten([t for n in namen for t in editor.get(n) or ()]))
+            if e.get("pruefe_ed") and namen and r.get("status") != "nicht gemessen":
+                r["status"] = _status(e, r)       # Status neu, weil Ed erst jetzt bekannt ist
+    return out
 
 
 def _md_zelle(x):
@@ -258,23 +273,30 @@ def _md_zelle(x):
 def markdown(katalog, ergebnisse, messungen, dauer):
     ein = {e["id"]: e for e in katalog["eintraege"]}
     zahl = {s: sum(1 for r in ergebnisse if r["status"] == s) for s in katalog["status"]}
-    z = ["# Geometrie-Katalog: gemessener Stand (Paket G0)", "",
+    z = ["# Geometrie-Katalog: gemessener Stand", "",
          f"Stand {katalog['stand']}, {len(messungen)} Prüf-STEPs gemessen in {dauer:.0f} s, "
          f"{len(ergebnisse)} Geometriearten. Erzeugt mit `python werkzeuge/geometrie_katalog.py --bericht …`.", "",
          "Gemessen: " + ", ".join(f"{v} {k}" for k, v in zahl.items()) + ". Spalten: E Erkennung, L Lage/Abdeckung "
          "der Schnittkanten, S Schnittlänge, 3D angezeigte Konturlinie gegen exakte Kante (Ziel 0,02 mm, seit G1 die "
          "genaue Anzeige-Linie, zählt nicht in den Status).", ""]
     gruppe = None
+    mit_ed = any("Ed" in r for r in ergebnisse)
+    if mit_ed:
+        z += ["Ed: Gegenprobe des Programms beim Übernehmen, Linien des Rohr-Editors (3D) gegen die STEP in beide "
+              "Richtungen (step_gegenprobe, ok bis 0,1 mm, höchstens 3 mm gesucht; Paket G1b, zählt nicht in den "
+              "Status).", ""]
     for r in ergebnisse:
         e = ein[r["id"]]
         if e["gruppe"] != gruppe:
             gruppe = e["gruppe"]
-            z += ["", f"## {gruppe}", "", "| Nr. | Geometrie | Plan | gemessen | E | L | S | 3D | Beobachtet / Notiz |",
-                  "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+            kopf = ["Nr.", "Geometrie", "Plan", "gemessen", "E", "L", "S", "3D"] + (["Ed"] if mit_ed else []) \
+                + ["Beobachtet / Notiz"]
+            z += ["", f"## {gruppe}", "", "| " + " | ".join(kopf) + " |", "|" + " --- |" * len(kopf)]
         d3 = r["D3"] + (f" ({r['D3_ueber']} von {r['D3_von']} über 0,02)" if "D3_ueber" in r else "")
         notiz = r["beobachtet"] + (f" – {e['notiz']}" if e.get("notiz") else "")
-        z.append("| " + " | ".join(_md_zelle(x) for x in (r["id"], e["name"], e["plan_status"], r["status"], r["E"],
-                                                              r["L"], r["S"], d3, notiz)) + " |")
+        werte = [r["id"], e["name"], e["plan_status"], r["status"], r["E"], r["L"], r["S"], d3] + \
+            ([r.get("Ed", "–")] if mit_ed else []) + [notiz]
+        z.append("| " + " | ".join(_md_zelle(x) for x in werte) + " |")
     return "\n".join(z) + "\n"
 
 
@@ -284,6 +306,8 @@ def main(argv=None):
     ap.add_argument("--json", help="Ergebnisse als JSON schreiben")
     ap.add_argument("--prozesse", type=int, default=4)
     ap.add_argument("--nur", help="nur diese Einträge, z. B. A01,B07")
+    ap.add_argument("--editor", action="store_true",
+                    help="zusätzlich Rohr-Editor (3D) gegen die STEP (braucht werkzeuge/mit_pg.py)")
     a = ap.parse_args(argv)
     katalog = laden()
     if a.nur:
@@ -291,13 +315,18 @@ def main(argv=None):
         katalog["eintraege"] = [e for e in katalog["eintraege"] if e["id"] in ids]
     t0 = time.time()
     messungen = messen(dateien(katalog), a.prozesse)
-    ergebnisse = auswerten(katalog, messungen)
+    editor = None
+    if a.editor:
+        import geometrie_katalog_editor as gke
+        editor = gke.pruefen([n for n in dateien(katalog) if not (messungen.get(n) or {}).get("fehler")])
+    ergebnisse = auswerten(katalog, messungen, editor)
     dauer = time.time() - t0
     text = markdown(katalog, ergebnisse, messungen, dauer)
     if a.bericht:
         Path(a.bericht).write_text(text, encoding="utf-8")
     if a.json:
-        Path(a.json).write_text(json.dumps({"ergebnisse": ergebnisse, "messungen": messungen}, ensure_ascii=False,
+        Path(a.json).write_text(json.dumps({"ergebnisse": ergebnisse, "messungen": messungen, "editor": editor},
+                                           ensure_ascii=False,
                                            indent=1, default=str), encoding="utf-8")
     if not a.bericht:
         print(text)
