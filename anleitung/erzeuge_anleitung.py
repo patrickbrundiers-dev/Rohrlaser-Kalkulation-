@@ -18401,7 +18401,7 @@ def kapitel_pflege(i):
            "(ohne Kunden-, Datei- und Ordnernamen)</i> stehen darin keine Namen, z. B. für den Support.",
            "<b>Doppelte Dateien zusammenlegen …</b> (seit 0.9.723, im Fenster <i>Speicher und Sicherungen …</i>): "
            "Liegt dieselbe Kundendatei (z. B. eine STEP aus der Anfrage-Mail und im Angebotsordner) mehrfach auf "
-           "derselben Platte, sucht der erste Klick im Hintergrund alle inhaltsgleichen Dateien in Ablage und "
+           "derselben Platte, sucht der erste Klick im Hintergrund alle inhaltsgleichen Dateien mit gleicher Änderungszeit in Ablage und "
            "Anfrage-Akten und zeigt, wie viele es sind und wie viel Platz frei würde; dabei ändert sich nichts. Der "
            "Knopf heißt dann <i>Jetzt zusammenlegen</i> mit Anzahl und Größe. Erst dieser zweite Klick legt jede Kopie "
            "als Verweis auf die älteste Datei (das Original) ab: Name und Ort bleiben, die Datei öffnet sich wie "

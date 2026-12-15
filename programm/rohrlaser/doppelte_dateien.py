@@ -66,7 +66,10 @@ def dateien(wurzeln, min_groesse=MIN_GROESSE):
 
 
 def planen(wurzeln, min_groesse=MIN_GROESSE):
-    """Gruppen inhaltsgleicher Dateien je Laufwerk, die noch nicht dieselbe Datei sind. Ergebnis:
+    """Gruppen inhaltsgleicher Dateien je Laufwerk mit gleicher Änderungszeit (Sekunde), die noch nicht dieselbe
+    Datei sind. Nur gleiche Zeit: ein Verweis teilt die Zeit mit dem Original, sonst würde z. B. eine Anfrage, deren
+    Zeit aus den Dateien kommt, älter erscheinen (Codex-Review #913); Kopien des Programms (copy2) behalten die Zeit
+    ohnehin. Ergebnis:
     dict(gruppen=[[Pfad, …]], frei=Bytes, dateien=Anzahl ersetzbarer Doppelungen, fehler=[…])."""
     je = collections.defaultdict(list)
     for p, st in dateien(wurzeln, min_groesse):
@@ -78,7 +81,7 @@ def planen(wurzeln, min_groesse=MIN_GROESSE):
         nach_inhalt = collections.defaultdict(list)
         for p, st in liste:
             try:
-                nach_inhalt[_sha(p)].append((p, st))
+                nach_inhalt[(_sha(p), int(st.st_mtime))].append((p, st))     # nur gleiche Änderungszeit
             except OSError as e:
                 fehler.append(f"{p}: {e}")
         for gleich in nach_inhalt.values():
@@ -127,7 +130,7 @@ def zusammenlegen(plan):
                 st = os.stat(p)
                 if _kennung(st) and _kennung(st) == _kennung(st0):
                     continue                # schon dieselbe Datei
-                if st.st_size != st0.st_size or _sha(p) != soll:
+                if st.st_size != st0.st_size or int(st.st_mtime) != int(st0.st_mtime) or _sha(p) != soll:
                     erg["fehler"].append(f"{p}: inzwischen geändert, bleibt")
                     continue
                 if not original.is_file() or _sha(original) != soll:

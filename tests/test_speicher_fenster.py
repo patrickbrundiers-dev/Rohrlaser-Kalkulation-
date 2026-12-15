@@ -136,6 +136,12 @@ orig = ablage / "2026-00001 Kunde Geheim" / "STEP" / "teil.stp"
 kopie = ablage / "2026-00001 Kunde Geheim" / "Anfrage" / "teil.stp"
 spiegel = daten / "Sicherung" / "Dokumente" / "aktuell" / "teil.stp"
 datei(spiegel, STEP)                                        # Sicherung: bleibt immer eigene Datei
+ZEIT = 1_765_000_000
+for x in (orig, kopie, spiegel):
+    os.utime(x, (ZEIT, ZEIT))
+andere_zeit = ablage / "2026-00002 Kunde B" / "Anfrage" / "teil.stp"
+datei(andere_zeit, STEP)                                    # gleicher Inhalt, andere Zeit: bleibt eigene Datei
+os.utime(andere_zeit, (ZEIT + 3600, ZEIT + 3600))
 w.orte = sf.orte(f)
 vorher = bestand(tmp)
 w.doppelte(warten=True)                                     # Vorschau
@@ -146,6 +152,7 @@ w.doppelte(warten=True)                                     # ausführen
 assert w.plan is None and w.knoepfe[sf.DOPPELT].text() == sf.DOPPELT and "1 doppelte Dateien" in w.meldung.text()
 assert orig.read_bytes() == kopie.read_bytes() == STEP and os.path.samefile(orig, kopie)
 assert not os.path.samefile(orig, spiegel), "Sicherung bleibt eigene Datei"
+assert not os.path.samefile(orig, andere_zeit) and andere_zeit.stat().st_mtime == ZEIT + 3600, "Zeit bleibt"
 assert bestand(tmp) == vorher, "kein Inhalt verändert"
 w.messen(warten=True)
 alle = [p for r in (daten, ablage) for p in r.rglob("*") if p.is_file()]
@@ -156,6 +163,8 @@ assert w.plan is None and "Keine doppelten" in w.meldung.text()
 geaendert = ablage / "2026-00002 Kunde B" / "a.bin"
 datei(geaendert, STEP)
 datei(ablage / "2026-00002 Kunde B" / "b.bin", STEP)
+for x in (geaendert, ablage / "2026-00002 Kunde B" / "b.bin"):
+    os.utime(x, (ZEIT, ZEIT))
 plan = dd.planen([ablage])
 datei(ablage / "2026-00002 Kunde B" / "b.bin", STEP[:-1] + b"x")      # zwischen Vorschau und Ausführen geändert
 e = dd.zusammenlegen(plan)
