@@ -7108,6 +7108,12 @@ def kapitel_optimieren(i):
             "(kürzester Leerweg).",
             "Die Vorschau gibt es am Modell aus den Eingaben; mit eingeschaltetem STEP-Modell (Rohr) sagt die "
             "Zeile unten, dass sie dort fehlt.",
+            "<b>Schneidfolge in der Abwicklung</b> (Rohr, seit 0.9.726): Im Fenster <b>Abwicklung</b> schaltet das "
+            "Häkchen <b>Schneidfolge</b> dieselbe Vorschau ein (der Knopf im Menüband schaltet mit). Nummern, "
+            "Einstich, Mikrostege, Abfallschnitte und Leerweg stehen auf der aufgerollten Außenhaut; jede Kontur "
+            "leuchtet genau dort, wo die Abwicklung sie zeichnet. Ein Leerweg über die Naht der Abwicklung geht "
+            "oben hinaus und unten wieder hinein (kürzerer Weg um das Rohr). Mit ◀ und ▶ im Fenster geht es Schritt "
+            "für Schritt, im 3D gleichzeitig. Die Abwicklung als DXF oder PDF bleibt ohne Schneidfolge.",
             "<b>Kürzeste Leerwege</b> (seit 0.9.358): Die Konturen zwischen Anfangs- und Endschnitt (bzw. vor der "
             "Außenkontur) folgen so, dass Kopf und Drehachse möglichst wenig leer fahren, z. B. erst alle Löcher oben, "
             "dann alle unten statt bei jedem Loch umzudrehen. Mit eingetragener Dynamik der Maschine rechnet die "
