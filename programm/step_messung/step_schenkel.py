@@ -238,3 +238,5 @@ def _netz_umrechnen(netz, von, nach):
         netz["p"] = neu(netz["p"])
     for art, zuege in (netz.get("l") or {}).items():
         netz["l"][art] = [neu(z) for z in zuege]
+    for art, zuege in (netz.get("lg") or {}).items():       # genaue Anzeige-Linien (Geometrie-Katalog G1)
+        netz["lg"][art] = {nr: neu(z) for nr, z in zuege.items()}
