@@ -31,6 +31,12 @@ NEUERUNGEN = [
                 "Angebots-Cache wird nach dem Aufräumen wirklich kleiner. Angebote, Sicherungen und Berechnungen "
                 "bleiben unverändert ([[datensicherung]])",
      "Speicherübersicht im Hauptadmin, Server-Protokoll begrenzt, Cache schrumpft nach dem Aufräumen"],
+    ["0.9.721", "<b>Langes Rohr mit aufgebohrten Enden bleibt Rohr</b> (Supportpaket 14.12.): ein langes Rundrohr, "
+                "dessen Bohrung durchgeht und das nur an den Enden kurz innen aufgebohrt ist (z. B. Ø25 × 4, 1790 mm, "
+                "Enden innen Ø18,63 × 25,4 mm), wurde als Drehteil „2 Innendurchmesser“ erkannt und musste von Hand "
+                "auf Rundrohr gestellt werden. Es wird jetzt gleich als Rundrohr gemessen; die Aufbohrung bitte als "
+                "Zusatzarbeit erfassen. Kurze Rohre und Rohre mit Absatz in der Mitte bleiben Drehteile",
+     "Langes Rohr mit innen aufgebohrten Enden wird Rundrohr statt Drehteil"],
     ["0.9.720", "<b>Oberfläche geprüft: passt auf kleine Bildschirme, gibt Speicher frei</b> (UI-Funktionsprüfung): "
                 "Produktion, Aufträge, Zukaufartikel, Material und die Stammdaten-Tabellen passen jetzt auch bei 1024 "
                 "Pixel Breite; Knopfzeilen brechen in eine zweite Zeile um, statt rechts abgeschnitten zu werden. Der "

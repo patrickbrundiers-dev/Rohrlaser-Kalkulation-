@@ -5442,7 +5442,9 @@ def kapitel_step(i):
             "Rohr Ø60,3 × 8,8 war <i>Drehteil, Sackbohrung</i>). Eine Bohrung, die im CAD aus mehreren Flächen "
             "besteht, zählt am dünnwandigen Rohr als Ganzes: reichen ihre Flächen zusammen über die Länge, ist sie "
             "durchgehend (seit 0.9.604: Rundrohr Ø101,6 × 2,11 mit Sattelschnitt war <i>Drehteil, Sackbohrung, "
-            "Querbohrung</i>).",
+            "Querbohrung</i>). Ein langes Rohr (über 10 × Ø), dessen Bohrung durchgeht und das nur an den Enden kurz "
+            "innen aufgebohrt ist (je höchstens 2 × Ø), bleibt Rohr; die Aufbohrung als Zusatzarbeit erfassen (seit "
+            "0.9.721: Rundrohr Ø25 × 4, 1790 mm mit Enden innen Ø18,63 war <i>Drehteil, 2 Innendurchmesser</i>).",
             "<b>Modelliertes Gewinde</b> (seit 0.9.271): Gewindestangen, Schrauben und Gewindegänge, deren Flanken im "
             "CAD als echte Wendel gezeichnet sind, erkennt der Import vorab und misst sie gleich als Drehteil mit "
             "Merkmal <i>Außen- bzw. Innengewinde Ø… modelliert</i> (Ø = Gewinde-Nenndurchmesser; ist nur der "

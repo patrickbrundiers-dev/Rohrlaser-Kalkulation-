@@ -89,6 +89,14 @@ TEILE = {     # Name: (Form, erwartete Art)
     # in zwei Teilflächen (35 + 365 mm): war Drehteil „Sackbohrung, Querbohrung“
     "N06_RR101_Sattelschnitt": (ohne(zyl(50.8, 400), zyl(48.69, 35), zyl(48.69, 365, 35),
                                      zyl(397.89, 400, 416.0, -346.9, -200, (0, 1, 0))), "Rundrohr"),
+    # Supportpaket 14.12.2026: Rundrohr Ø25 × 4, lang, Enden innen kurz aufgebohrt (Ø18,63 × 25,4), Querbohrungen:
+    # war Drehteil „2 Innendurchmesser (Innenabsatz)“, Patrick wählte Rundrohr. Kurz oder in der Mitte aufgebohrt
+    # bleibt es Drehteil.
+    "N07_RR25_Enden_aufgebohrt": (ohne(zyl(12.5, 600), zyl(8.5, 600), zyl(9.315, 25.4), zyl(9.315, 25.4, 574.6),
+                                       zyl(4, 30, 200, 0, -15, (0, 1, 0))), "Rundrohr"),
+    "D08_RR25_kurz_aufgebohrt": (ohne(zyl(12.5, 200), zyl(8.5, 200), zyl(9.315, 25.4), zyl(9.315, 25.4, 174.6)),
+                                 "Drehteil"),
+    "D09_RR25_Mitte_aufgebohrt": (ohne(zyl(12.5, 600), zyl(8.5, 600), zyl(9.315, 25.4, 287.3)), "Drehteil"),
 }
 TMP = Path(tempfile.mkdtemp())
 _fd, _alt = sys.stdout.fileno(), os.dup(sys.stdout.fileno())     # Meldungen des STEP-Schreibers unterdrücken
