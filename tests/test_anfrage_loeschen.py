@@ -175,3 +175,5 @@ assert seite.wiederherstellen().status == ak.NEU and seite.ordner == ak.NEU
 assert seite.zaehler[ak.GELOESCHT].text().endswith("0")
 ok("Seite: Zusammenführen und Löschen legen die Originale weg, Ordner „Gelöscht“, Wiederherstellen")
 print("Alle Tests bestanden.")
+from testende import beenden  # noqa: E402
+beenden()                       # Qt-Abbau beim Beenden stürzt im Container sonst manchmal ab (Segfault nach „Alle Tests bestanden“)
