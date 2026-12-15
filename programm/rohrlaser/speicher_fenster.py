@@ -99,7 +99,6 @@ def _fuellen(tabelle, zeilen):
 class SpeicherFenster(QDialog):
     def __init__(self, f=None):
         super().__init__(f)
-        self.setProperty("dialog_rahmen", True)       # freigegebener Dialog-Rahmen (Variante B, 28.11.2026)
         self.f = f
         self.setWindowTitle("Speicher und Sicherungen")
         self.resize(1100, 700)
