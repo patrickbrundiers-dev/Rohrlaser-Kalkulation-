@@ -397,8 +397,10 @@ class Skizze(QWidget):
         return None
 
     # ------------------------------------------------------------------ P1 Griffe für Maße und Drehung
-    def _griff_ort(self, a, d, g, wert=None):
-        """Bildpunkt eines Griffs der Kontur d (erste der Zeile) in der Abwicklung und Mitte der Kontur."""
+    def _griff_ort(self, a, d, g, wert=None, sichtbar=False):
+        """Bildpunkt eines Griffs der Kontur d (erste der Zeile) in der Abwicklung und Mitte der Kontur.
+        sichtbar=True: liegt der Griff über die Naht hinaus (außerhalb 0 … Umfang), beide Punkte um den Umfang auf
+        die sichtbare Seite schieben, wie die Kontur dort gezeichnet wird."""
         e = d["eingabe"]
         qs = self.qs
         s0 = sk.s_lage(qs, e)
@@ -407,7 +409,11 @@ class Skizze(QWidget):
         k = 1.0 if g.get("laengs") else self._faktor_aussen(e)
         dx, dq = g["punkt"]
         # quer der Kontur (dq) läuft in der Abwicklung mit s (skizze.s_lage, abwicklung.kontur_s)
-        return self._bild(a, d["x"] + dx, s0 + dq * k), self._bild(a, d["x"], s0), k
+        s = s0 + dq * k
+        if sichtbar and qs.umfang and not 0.0 <= s <= qs.umfang:
+            versatz = qs.umfang if s < 0.0 else -qs.umfang
+            s, s0 = s + versatz, s0 + versatz
+        return self._bild(a, d["x"] + dx, s), self._bild(a, d["x"], s0), k
 
     def _griffe_zeichnen(self, g, a):
         """P1: Griffe der gewählten Kontur (griff_kern): Quadrat je Maß, Kreis für die Drehung, Raute für die Teilung;
@@ -425,7 +431,7 @@ class Skizze(QWidget):
             return
         g.save()
         for gr in liste:
-            p, m, k = self._griff_ort(a, d, gr)
+            p, m, k = self._griff_ort(a, d, gr, sichtbar=True)
             self._griffe.append((p, gr, d, m, k))
             if gr["feld"] == "drehung":
                 g.setPen(QPen(FARBE_WAHL, 1.0, Qt.DashLine))

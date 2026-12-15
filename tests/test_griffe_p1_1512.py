@@ -205,7 +205,20 @@ QTest.keyClick(feld, Qt.Key_Return)
 warten()
 assert d.eingaben()["konturen"][1]["h"] == 25, d.eingaben()["konturen"][1]
 assert d.eingaben()["konturen"][1]["drehung"] == 30
+# Kontur über der Naht der Abwicklung (Mitte bei s = 0): jeder Griff liegt im sichtbaren Streifen 0 … Umfang
+f0 = b.qs.flaechen[0]
+d._verschoben(1, dict(seite=f0.name, q=-f0.breite / 2 + 2, drehung=210))
+warten()
+assert d.eingaben()["konturen"][1].get("seite", f0.name) == f0.name, d.eingaben()["konturen"][1]
+b.markieren(1)
+b.grab()
+av = b._ansichten()[0]
+oben, unten = sorted((b._bild(av, 300, 0.0).y(), b._bild(av, 300, b.qs.umfang).y()))
+assert len(b._griffe) >= 4
+for x in b._griffe:
+    assert oben - 0.5 <= x[0].y() <= unten + 0.5, (x[1]["feld"], x[0], oben, unten)
 ok("E1 Abwicklung: Griff Ø ziehen (ein Schritt, Rückgängig), Drehgriff 90°, Doppelklick mit Rechnung")
+ok("E1b Kontur über der Naht: alle Griffe im sichtbaren Streifen der Abwicklung")
 
 # ------------------------------------------------------------------ E2 3D
 a = d.ansicht3d.ansicht
