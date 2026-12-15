@@ -10,7 +10,7 @@ freigeben“). G0 misst nur, es ändert keinen Rechenweg und keinen Preis.
 - Erkennung, Lage und Schnittlänge (E/L/S): 28 belegt, 12 teilweise, 7 Lücken, 6 bewusste Grenzen mit Meldung.
 - Konturlinie im 3D: 129 von 246 gemessenen Rohren lagen mehr als 0,02 mm neben der exakten Kante, höchstens
   0,161 mm (R11, QR 100). Das ist nur das Bild; Schnittlänge und Messung rechnen mit der exakten Kurve.
-  **G1 (0.9.724):** die Anzeige zeichnet eine genaue Linie (`netz["lg"]`), jetzt 0 von 246 über 0,02 mm (höchstens
+  **G1 (0.9.727):** die Anzeige zeichnet eine genaue Linie (`netz["lg"]`), jetzt 0 von 246 über 0,02 mm (höchstens
   0,0199 mm); alle Messwerte, `netz["l"]` (Schneidfolge, Abwicklung), Konturen und Bilanzen über 201 Prüf-STEPs
   bitgleich, Laufzeit +1,5 % (im Rauschen).
 - Wo es einen unabhängigen Sollwert gibt (Integral der Schnittkurve, Formel), trifft die Messung ihn auf 0,00 mm:

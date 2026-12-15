@@ -10853,15 +10853,18 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         dlg.setAutoClose(False)
         dlg.setAutoReset(False)
         start = time.monotonic()
-        while t.is_alive():
-            t.join(0.03)
-            if dlg.wasCanceled() and not abbrechen.is_set():
-                abbrechen.set()
-                dlg.setLabelText("Wird abgebrochen … (nach der laufenden Abmessung)")
-            elif not abbrechen.is_set():
-                dlg.setValue(int(1000 * stand["schritt"] / stand["schritte"]))
-                dlg.setLabelText(f"{stand['text']}\n{teile} Teile · {time.monotonic() - start:.0f} s")
-            QApplication.processEvents(QEventLoop.AllEvents, 30)
+        # Zeitwächter (P0 15.12.2026): steht dieser Abschnitt in einem langen Eintrag, hing die Oberfläche trotz
+        # Hintergrund-Faden (die Schritte der Rechnung stehen in „Messung Hintergrund Optimieren“)
+        with tempo.abschnitt("Optimieren: auf Hintergrund warten"):
+            while t.is_alive():
+                t.join(0.03)
+                if dlg.wasCanceled() and not abbrechen.is_set():
+                    abbrechen.set()
+                    dlg.setLabelText("Wird abgebrochen … (nach der laufenden Abmessung)")
+                elif not abbrechen.is_set():
+                    dlg.setValue(int(1000 * stand["schritt"] / stand["schritte"]))
+                    dlg.setLabelText(f"{stand['text']}\n{teile} Teile · {time.monotonic() - start:.0f} s")
+                QApplication.processEvents(QEventLoop.AllEvents, 30)
         dlg.close()
         if "fehler" in ende:
             raise ende["fehler"]

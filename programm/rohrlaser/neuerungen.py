@@ -21,13 +21,34 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.724", "<b>Konturlinien im 3D genau wie die STEP</b> (Geometrie-Katalog, Paket G1): Jede Konturlinie im 3D "
+    ["0.9.727", "<b>Konturlinien im 3D genau wie die STEP</b> (Geometrie-Katalog, Paket G1): Jede Konturlinie im 3D "
                 "liegt jetzt höchstens 0,02 mm neben der Kante der STEP-Datei. Vorher wurde sie aus den Rechenpunkten "
                 "des Netzes gezeichnet und lag bei großen Teilen und langen Ellipsen bis 0,16 mm daneben (129 von 247 "
                 "Prüfteilen über 0,02 mm). Wo die Rechenpunkte zu grob sind, zeichnet die Ansicht eine feinere Linie; "
                 "der Kantendatensatz zeigt beide Abweichungen. Messwerte, Schneidfolge, Abwicklung und Preise bleiben "
                 "unverändert (alle Prüf-STEPs gleich) ([[step_viewer]])",
      "Konturlinien im 3D höchstens 0,02 mm neben der STEP-Kante"],
+    ["0.9.726", "<b>Schneidfolge in der Abwicklung</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Im "
+                "Fenster Abwicklung zeigt das Häkchen <b>Schneidfolge</b> dieselben Schritte wie die Schneidvorschau "
+                "im 3D, mit Nummer, Einstich, Mikrostegen, Abfallschnitten und Leerweg; ◀ ▶ gehen Schritt für "
+                "Schritt in 2D und 3D gleichzeitig. Nur Anzeige, Reihenfolge und Zeiten unverändert "
+                "([[schneidvorschau]]).",
+                "Schneidfolge auch in der Abwicklung"],
+    ["0.9.725", "<b>Abwicklung wie die STEP</b> (Prüfung 2D-Schnittweg, Patrick 15.12.2026): Skizze und Abwicklung "
+                "nutzen den gemessenen Eckradius der STEP wie das 3D (vorher Normradius: Enden bis 6 % und Konturen "
+                "bis 3 mm am Umfang daneben). Kastenrohr mit Radius unter der Wanddicke: Konturen auf der ebenen Wand "
+                "in 2D und 3D nicht mehr zu breit gezeichnet. Offene Profile (U, L, T, I) mit schräger oder gestufter "
+                "Endkontur: der Schneidweg zählt die Strecke am freien Schenkelrand nicht mehr mit (bis 15 mm je "
+                "Ende weniger). Ausklinkung mit zu kleinem Gegenrohr wird wie gerechnet gerade gezeichnet "
+                "([[abwicklung_exakt]]).",
+                "Abwicklung wie die STEP (Eckradius), offene Profile mit Endkontur genauer"],
+    ["0.9.724", "<b>Langsame Stellen genauer messen</b> (Performance-Plan, Paket 0): Der Zeitwächter schreibt jetzt "
+                "auch Rechnungen im Hintergrund mit ihren Schritten ins tempo.log (Optimieren großer Angebote je "
+                "Profil, Staffelpreise) und zerlegt den Programmstart in Schritte ([[zeitwaechter]]). Das "
+                "Support-Paket legt beim Haken <i>Offenes Angebot beilegen</i> eine <b>Rechenprobe</b> bei: das "
+                "Angebot mit den nötigen Stammdaten, Kundenname ersetzt, damit sich langsame Angebote beim Entwickler "
+                "genau nachrechnen lassen ([[support_paket]]). Rechenergebnisse unverändert.",
+                "Zeitwächter misst Hintergrund und Programmstart, Rechenprobe im Support-Paket"],
     ["0.9.723", "<b>Weniger Speicher, keine doppelten Sicherungen</b> (Datenhaltung, Phase B, Vorgabe Patrick): Eine "
                 "Sicherung besteht nur noch aus der geprüften Datendatei (<i>.db</i>); das zusätzliche "
                 "PostgreSQL-Abbild <i>.pgdump</i> entfällt, alte Abbilder neben einer geprüften Datendatei entfernt "
