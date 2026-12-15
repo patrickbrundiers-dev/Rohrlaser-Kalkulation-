@@ -32,6 +32,10 @@ FARBE_BIEGUNG = stil.farbe_fest("#7F6000")      # Biegezone (Biegerohr)
 FARBE_PRUEFEN = stil.farbe_fest("#F2C200")      # P3.1: unsicheres Merkmal (gelb wie im 3D)
 FARBE_ORIGINAL = stil.farbe_fest("#7A7A7A")     # P6.3: Konturen wie importiert (gestrichelt)
 FARBE_HOVER = stil.farbe_fest("#0070C0")        # P5.2: Kontur unter der Maus (hier oder im 3D), blau wie im 3D
+# P4 Schneidfolge in der Abwicklung: dieselben Farben wie die Schneidvorschau im 3D (ansicht3d.FOLGE_*)
+FOLGE_AKTUELL, FOLGE_FERTIG, FOLGE_OFFEN = (stil.farbe_fest(f) for f in ("#E07000", "#9AA3AD", "#2F6FB0"))
+FOLGE_START, FOLGE_LEER, FOLGE_HUB = (stil.farbe_fest(f) for f in ("#00A040", "#5A6470", "#8E44AD"))
+FOLGE_STEG, FOLGE_ZERTEILT = stil.farbe_fest("#F2C200"), stil.farbe_fest("#C0392B")
 NUR_MARKE = GRAVUREN + (sw.FLOWDRILL,)           # in der Abwicklung nicht ausgeschnitten (nur Laser-Marke)
 
 
@@ -54,6 +58,7 @@ class Skizze(QWidget):
         self.original = None        # P6.3: Eingaben wie importiert (STEP/DXF), in der Abwicklung gestrichelt darüber
         self.hover = None           # P5.2: Zeile, die hervorgehoben ist (Maus hier oder über derselben Kontur im 3D)
         self.naht = None            # Winkel der Schweißnaht (Bezug Breitseite oben) oder None
+        self.folge, self.folge_akt = [], None   # P4: Schneidfolge in der Abwicklung (abwicklung.folge_2d), Schritt
         self.druck = False          # True: ohne Bedienhinweise und Markierung (Zeichnung als PDF)
         self.treffer = []           # [(QPolygonF Bildschirm, Lage-dict, Ansicht)] der letzten Zeichnung
         self._ziehen = None         # dict beim Ziehen einer Kontur bzw. des Bildes
@@ -167,6 +172,8 @@ class Skizze(QWidget):
                 self._original_zeichnen(g, a)
             if a[0] == "abw" and self.pruefen and not self.druck:
                 self._pruefen_zeichnen(g, a)
+            if a[0] == "abw" and self.folge and not self.druck:
+                self._folge_zeichnen(g, a)
             g.setPen(FARBE_MASS)
             g.drawText(QRectF(4, a[2] - 2, LINKS - 10, 18), Qt.AlignLeft, a[1])
         self._bemassung(g, ansichten, lagen)
@@ -387,6 +394,118 @@ class Skizze(QWidget):
             if linie is not None and abs(linie[0].x() - pos.x()) <= 4 and linie[0].y() <= pos.y() <= linie[1].y():
                 return m
         return None
+
+    def folge_setzen(self, schritte=None, aktuell=None):
+        """P4: Schneidfolge in der Abwicklung zeigen (schritte = abwicklung.folge_2d, aktuell = Index des Schritts,
+        None = alle mit Nummern); ohne Argumente aus. Nur Anzeige."""
+        schritte = list(schritte or ())
+        if schritte != self.folge or aktuell != self.folge_akt:
+            self.folge, self.folge_akt = schritte, aktuell
+            self.update()
+
+    def _folge_kontur(self, x, lagen):
+        """Rand der Kontur eines Schritts genau wie in der Abwicklung gezeichnet ([(x, s)] oder None): die Lage mit
+        derselben Zeile, deren Mitte der Mitte des Schritts am nächsten liegt (Anzahl > 1: jede Kontur einzeln)."""
+        mid = x["mid"]
+        if x["trenn"] or not mid.startswith("kontur:") or x["mitte"] is None:
+            return None
+        try:
+            zeile = int(mid.split(":")[1])
+        except ValueError:
+            return None
+        u, beste = self.qs.umfang or 1.0, None
+        for d in lagen:
+            if d["zeile"] != zeile:
+                continue
+            try:
+                xs = self._abw_kontur(d)
+            except (ValueError, TypeError, ZeroDivisionError, KeyError):
+                continue
+            if len(xs) < 2:
+                continue
+            mx, ms = sum(p[0] for p in xs) / len(xs), sum(p[1] for p in xs) / len(xs)
+            ds = abs(ms - x["mitte"][1])
+            ds = min(ds, abs(u - ds)) if not sk._offen(self.qs) else ds
+            ab_ = math.hypot(mx - x["mitte"][0], ds)
+            if beste is None or ab_ < beste[0]:
+                beste = (ab_, xs)
+        return beste[1] if beste else None
+
+    def _folge_zeichnen(self, g, a):
+        """P4: Schneidfolge über der Abwicklung wie im 3D: geschnittene Schritte grau, der aktuelle dick orange, die
+        übrigen blau; Einstich grüner Punkt, Anfahrweg, Mikrostege gelb, Abfallschnitte rot gestrichelt, Leerweg
+        gestrichelt (violett, wenn der Kopf hebt), Nummer im Kreis. Konturen und Enden genau wie gezeichnet."""
+        qs, akt, lagen = self.qs, self.folge_akt, self.lagen()
+        e_a, e_b = self.eingaben.get("a") or {}, self.eingaben.get("b") or {}
+        enden = {"ende:a": [[(d, s) for s, d in sk.ende_abwicklung(qs, e_a)]],
+                 "ende:b": [[(self.L - d, s) for s, d in sk.ende_abwicklung(qs, e_b)]]}
+        oben_, unten_ = self._bild(a, 0, 0), self._bild(a, self.L, qs.umfang)
+        g.save()
+        g.setClipRect(QRectF(0, oben_.y() - 1, self.width(), unten_.y() - oben_.y() + 2))
+        g.setBrush(Qt.NoBrush)
+        for i, x in enumerate(self.folge):
+            if akt is None:
+                f, w = FOLGE_OFFEN, 2.5
+            elif i < akt:
+                f, w = FOLGE_FERTIG, 2.5
+            elif i == akt:
+                f, w = FOLGE_AKTUELL, 4.5
+            else:
+                f, w = FOLGE_OFFEN, 1.5
+            g.setPen(QPen(f, w, Qt.SolidLine, Qt.RoundCap))
+            rand = None if x["trenn"] else enden.get(x["mid"]) or None
+            xs = self._folge_kontur(x, lagen)
+            if xs:
+                for k_ in ((-1, 0, 1) if not sk._offen(qs) else (0,)):
+                    g.drawPolygon(QPolygonF([self._bild(a, x_, s_ + k_ * qs.umfang) for x_, s_ in xs]))
+            else:
+                for z in rand or x["zuege"]:
+                    g.drawPolyline(QPolygonF([self._bild(a, x_, s_) for x_, s_ in z]))
+        bis = len(self.folge) if akt is None else akt + 1
+        for v, n in zip(self.folge[:bis], self.folge[1:bis]):    # Leerweg von Einstich zu Einstich
+            hub = n.get("hub") in ("sprung", "drehen")
+            g.setPen(QPen(FOLGE_HUB if hub else FOLGE_LEER, 2.0 if hub else 1.3, Qt.DashLine))
+            for z in abw.leerweg_2d(qs, v["start"], n["start"]):
+                g.drawLine(self._bild(a, *z[0]), self._bild(a, *z[1]))
+        fm = g.fontMetrics()
+        for i, x in enumerate(self.folge):
+            if akt is not None and i > akt:
+                continue
+            for st in x["stege"]:           # Steg: gelber Balken, Raute in der Mitte (sichtbar, auch wenn schmal)
+                q = [self._bild(a, x_, s_) for x_, s_ in st]
+                g.setPen(QPen(FOLGE_STEG, 6.0, Qt.SolidLine, Qt.FlatCap))
+                g.drawPolyline(QPolygonF(q))
+                m = q[len(q) // 2]
+                g.setPen(QPen(stil.farbe_fest("#5A4A00"), 1.0))
+                g.setBrush(QBrush(FOLGE_STEG))
+                g.drawPolygon(QPolygonF([QPointF(m.x(), m.y() - 5), QPointF(m.x() + 5, m.y()),
+                                         QPointF(m.x(), m.y() + 5), QPointF(m.x() - 5, m.y())]))
+                g.setBrush(Qt.NoBrush)
+            for z in x["schnitte"] if not x["trenn"] else ():
+                g.setPen(QPen(FOLGE_ZERTEILT, 2.5, Qt.DashLine))
+                g.drawPolyline(QPolygonF([self._bild(a, x_, s_) for x_, s_ in z]))
+            if x["start"] is None:
+                continue
+            s0 = self._bild(a, *x["start"])
+            if x["anfahrt"]:
+                pa = self._bild(a, *x["anfahrt"][0])
+                g.setPen(QPen(FOLGE_START, 2.0))
+                g.setBrush(Qt.NoBrush)
+                g.drawLine(pa, s0)
+                g.drawEllipse(pa, 3.5, 3.5)
+            g.setPen(QPen(stil.farbe_fest("#FFFFFF"), 1.5))
+            g.setBrush(QBrush(FOLGE_ZERTEILT if x["trenn"] else FOLGE_START))
+            g.drawEllipse(s0, 4.5, 4.5)
+            if akt is None or i == akt or len(self.folge) <= 30:
+                t = str(x["nr"])
+                r = max(8.0, fm.horizontalAdvance(t) / 2 + 4)
+                m = QPointF(s0.x() + 8 + r, s0.y() - 8 - r)
+                g.setPen(QPen(FOLGE_AKTUELL if i == akt else FOLGE_OFFEN, 1.2))
+                g.setBrush(QBrush(stil.farbe_fest("#FFFFFF")))
+                g.drawEllipse(m, r, r)
+                g.drawText(QRectF(m.x() - r, m.y() - r, 2 * r, 2 * r), Qt.AlignCenter, t)
+            g.setBrush(Qt.NoBrush)
+        g.restore()
 
     def _original_zeichnen(self, g, a):
         """P6.3 Original gegen bearbeitet: Konturen wie importiert gestrichelt grau über der Abwicklung."""

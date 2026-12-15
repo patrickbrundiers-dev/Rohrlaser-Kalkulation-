@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.726", "<b>Schneidfolge in der Abwicklung</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Im "
+                "Fenster Abwicklung zeigt das Häkchen <b>Schneidfolge</b> dieselben Schritte wie die Schneidvorschau "
+                "im 3D, mit Nummer, Einstich, Mikrostegen, Abfallschnitten und Leerweg; ◀ ▶ gehen Schritt für "
+                "Schritt in 2D und 3D gleichzeitig. Nur Anzeige, Reihenfolge und Zeiten unverändert "
+                "([[schneidvorschau]]).",
+                "Schneidfolge auch in der Abwicklung"],
     ["0.9.724", "<b>Abwicklung wie die STEP</b> (Prüfung 2D-Schnittweg, Patrick 15.12.2026): Skizze und Abwicklung "
                 "nutzen den gemessenen Eckradius der STEP wie das 3D (vorher Normradius: Enden bis 6 % und Konturen "
                 "bis 3 mm am Umfang daneben). Kastenrohr mit Radius unter der Wanddicke: Konturen auf der ebenen Wand "

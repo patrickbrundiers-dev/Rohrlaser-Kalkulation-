@@ -405,3 +405,72 @@ def unsichere(qs, analyse, L=None):
         out.append(dict(x=float(x), s=s, text=f"{text} · {ba.stufe_wort(konf)} (bitte prüfen)", konfidenz=konf,
                         hinweis=m.get("hinweis") or ""))
     return out
+
+
+def punkt_2d(qs, p):
+    """Punkt (x, y, z) des 3D-Netzes (rohr3d._xyz: (−u, v, x)) -> (x längs, s scharfkantig am Umfang). Der Punkt
+    geht auf die nächste Fläche des Außenumrisses (skizze.uv_zu_s); Linien über der Wand (rohr3d.ABSTAND) liegen
+    damit genau auf der Abwicklung."""
+    return (float(p[2]), sk.uv_zu_s(qs, -float(p[0]), float(p[1])))
+
+
+def zug_2d(qs, pk):
+    """Linienzug des 3D-Netzes in der Abwicklung: [[(x, s)], …]; geschlossene Querschnitte werden an der Naht der
+    Abwicklung (s = 0 = Umfang) geteilt, damit kein Strich quer über den Streifen läuft."""
+    pts = [punkt_2d(qs, p) for p in pk or ()]
+    if len(pts) < 2:
+        return [pts] if pts else []
+    if sk._offen(qs) or not qs.umfang:
+        return [pts]
+    halb = qs.umfang / 2
+    out, zug = [], [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        if abs(b[1] - a[1]) > halb:     # über die Naht: bis zum Rand, auf der anderen Seite weiter
+            u = qs.umfang
+            b_ = b[1] + u if b[1] < a[1] else b[1] - u
+            f = ((u if b_ > a[1] else 0.0) - a[1]) / (b_ - a[1]) if abs(b_ - a[1]) > 1e-12 else 0.0
+            xm = a[0] + f * (b[0] - a[0])
+            zug.append((xm, u if b_ > a[1] else 0.0))
+            out.append(zug)
+            zug = [(xm, 0.0 if b_ > a[1] else u), b]
+        else:
+            zug.append(b)
+    out.append(zug)
+    return [z for z in out if len(z) >= 2]
+
+
+def folge_2d(qs, schritte):
+    """P4 (Plan „Jede Kontur bearbeitbar“, 15.12.2026): Schneidfolge der 3D-Vorschau (schneidfolge.schritte mit dem
+    Netz aus den Eingaben) in der Abwicklung. Nur Anzeige, keine zweite Rechnung: Reihenfolge, Einstich, Anfahrweg,
+    Mikrostege, Abfallschnitte und Leerweg kommen unverändert aus schneidfolge; hier werden nur die Punkte auf die
+    Abwicklung gelegt (punkt_2d). Je Schritt dict(nr, mid, text, trenn, gravur, zuege [[(x, s)]], start (x, s),
+    anfahrt [(x, s), (x, s)] oder None, stege [[(x, s)]], schnitte [[(x, s)]], hub, mitte (x, s))."""
+    out = []
+    for x in schritte or ():
+        zuege = [z for pk in x.get("punkte") or () for z in zug_2d(qs, pk)]
+        pts = [p for z in zuege for p in z]
+        mitte = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)) if pts else None
+        out.append(dict(
+            nr=x.get("nr"), mid=x.get("mid") or "", text=x.get("text") or "", trenn=bool(x.get("trenn")),
+            gravur=bool(x.get("gravur")), zuege=zuege, mitte=mitte,
+            start=punkt_2d(qs, x["start"]) if x.get("start") is not None else None,
+            anfahrt=[punkt_2d(qs, p) for p in x["anfahrt"]] if x.get("anfahrt") else None,
+            stege=[z for st in x.get("stege") or () for z in zug_2d(qs, st)],
+            schnitte=[z for st in x.get("schnitte") or () for z in zug_2d(qs, st)],
+            hub=x.get("hub")))
+    return out
+
+
+def leerweg_2d(qs, a, b):
+    """Leerweg zwischen zwei Einstichen (x, s) in der Abwicklung: [[(x, s)], …] auf dem kürzeren Weg um das Rohr
+    (geschlossener Querschnitt über die Naht geteilt), offenes Profil gerade."""
+    if a is None or b is None:
+        return []
+    if sk._offen(qs) or not qs.umfang or abs(b[1] - a[1]) <= qs.umfang / 2:
+        return [[a, b]]
+    u = qs.umfang
+    b_ = b[1] + u if b[1] < a[1] else b[1] - u
+    rand = u if b_ > a[1] else 0.0
+    f = (rand - a[1]) / (b_ - a[1])
+    xm = a[0] + f * (b[0] - a[0])
+    return [[a, (xm, rand)], [(xm, u - rand), b]]
