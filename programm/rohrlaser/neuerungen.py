@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.725", "<b>Abwicklung wie die STEP</b> (Prüfung 2D-Schnittweg, Patrick 15.12.2026): Skizze und Abwicklung "
+                "nutzen den gemessenen Eckradius der STEP wie das 3D (vorher Normradius: Enden bis 6 % und Konturen "
+                "bis 3 mm am Umfang daneben). Kastenrohr mit Radius unter der Wanddicke: Konturen auf der ebenen Wand "
+                "in 2D und 3D nicht mehr zu breit gezeichnet. Offene Profile (U, L, T, I) mit schräger oder gestufter "
+                "Endkontur: der Schneidweg zählt die Strecke am freien Schenkelrand nicht mehr mit (bis 15 mm je "
+                "Ende weniger). Ausklinkung mit zu kleinem Gegenrohr wird wie gerechnet gerade gezeichnet "
+                "([[abwicklung_exakt]]).",
+                "Abwicklung wie die STEP (Eckradius), offene Profile mit Endkontur genauer"],
     ["0.9.724", "<b>Langsame Stellen genauer messen</b> (Performance-Plan, Paket 0): Der Zeitwächter schreibt jetzt "
                 "auch Rechnungen im Hintergrund mit ihren Schritten ins tempo.log (Optimieren großer Angebote je "
                 "Profil, Staffelpreise) und zerlegt den Programmstart in Schritte ([[zeitwaechter]]). Das "
