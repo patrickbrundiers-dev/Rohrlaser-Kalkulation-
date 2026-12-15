@@ -803,7 +803,7 @@
    "id": "G02",
    "gruppe": "Darstellung",
    "name": "Konturlinien im 3D",
-   "plan_status": "teilweise",
+   "plan_status": "erkannt und dargestellt",
    "erwartet": "erkannt",
    "pruefteile": [
     "*"
@@ -813,7 +813,8 @@
      "Profil"
     ]
    },
-   "notiz": "Grenze 0,02 mm",
+   "pruefe_3d": true,
+   "notiz": "Grenze 0,02 mm; seit G1 genaue Anzeige-Linie (netz lg), alle Prüfteile darunter",
    "paket": "G1"
   },
   {

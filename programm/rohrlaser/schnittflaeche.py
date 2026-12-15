@@ -131,23 +131,37 @@ def _umrechnen(t, von, nach):
     return nach[k] + f * (nach[k + 1] - nach[k])
 
 
-def innen_massgebend(q, cum, cum_i, tm=None):
+def _umrechnen_eben(t, von, nach):
+    """Wie _umrechnen, aber für Ringe aus lauter ebenen Wänden (Kastenrohr mit Innenradius 0): gleicher Abstand zur
+    Mitte der Wand statt gleicher Anteil. Ein Strahl senkrecht zur ebenen Wand ändert den Abstand nicht; der Anteil
+    streckte die Kontur außen um (B − 2r)/(B − 2·Wand) (Prüfung 2D-Schnittweg 15.12.2026, Befund B2). Stücke der
+    Länge 0 (Ecken ohne Innenradius) zählen zur Wand davor."""
+    k = max(0, min(len(von) - 2, bisect.bisect_right(von, t) - 1))
+    while k > 0 and von[k + 1] - von[k] < 1e-9:
+        k -= 1
+    return (nach[k] + nach[k + 1]) / 2 + t - (von[k] + von[k + 1]) / 2
+
+
+def innen_massgebend(q, cum, cum_i, tm=None, eben=False):
     """Lochrand q [(t, x)] mit t = Konturmitte tm + gezeichneter Abstand am Umfang so umrechnen, dass die Kontur auf
     der Innenwand (Stücke cum_i, gleiche Teilung wie der Außenumriss cum) diese Abstände zur Mitte hat. Die Mitte
     bleibt (Vorgabe: Mitte von q); auf ebenen Wänden ändert sich nichts, auf Bogen und Rundrohr wird die Kontur außen
-    breiter. Ergebnis: Bogenlänge t auf dem Außenumriss, gilt für außen und innen (gleicher Anteil je Stück)."""
+    breiter. Ergebnis: Bogenlänge t auf dem Außenumriss, gilt für außen und innen (gleicher Anteil je Stück).
+    eben=True (Kastenrohr ohne Innenradius, Außenradius ≤ Wand): auf jeder Wand gleicher Abstand zur Wandmitte
+    (_umrechnen_eben), da sind innen und außen verschieden lang."""
     if not q or len(cum) != len(cum_i) or cum[-1] <= 0 or cum_i[-1] <= 0:
         return q
+    um = _umrechnen_eben if eben else _umrechnen
     T, Ti = cum[-1], cum_i[-1]
     if tm is None:
         tm = (min(p[0] for p in q) + max(p[0] for p in q)) / 2
     basis = T * math.floor(tm / T)
-    ti_m = _umrechnen(tm - basis, cum, cum_i)
+    ti_m = um(tm - basis, cum, cum_i)
     out = []
     for t, x in q:
         ti = ti_m + (t - tm)
         k = math.floor(ti / Ti)
-        out.append((_umrechnen(ti - k * Ti, cum_i, cum) + k * T + basis, x))
+        out.append((um(ti - k * Ti, cum_i, cum) + k * T + basis, x))
     return out
 
 

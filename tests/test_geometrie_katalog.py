@@ -99,6 +99,13 @@ def _():
     # Linie im 3D über 0,02 mm: eigene Spalte (Paket G1), Status bleibt
     r = gk.bewerten(e, {"a": _teil(kk={"schnitt_ohne_kontur": 0, "max_abw_linie_mm": 0.08})}, g)
     assert r["D3"].startswith("nur Bild") and r["status"] == gk.OK, r
+    # Darstellungseintrag (G02, pruefe_3d): dort zählt die angezeigte Linie, genaue Linie (G1) vor Netz-Linie
+    e3d = dict(e, pruefe_3d=True)
+    r = gk.bewerten(e3d, {"a": _teil(kk={"schnitt_ohne_kontur": 0, "max_abw_linie_mm": 0.08})}, g)
+    assert r["status"] == gk.TEIL and gk.unerwartet(e3d, r), r
+    r = gk.bewerten(e3d, {"a": _teil(kk={"schnitt_ohne_kontur": 0, "max_abw_linie_mm": 0.08,
+                                         "max_abw_linie_genau_mm": 0.019})}, g)
+    assert r["D3"] == "ok" and r["status"] == gk.OK, r
     # erwartete Meldung (Grenze) und erwartete Lücke
     em = {"id": "X2", "plan_status": gk.GRENZE, "erwartet": "meldung", "pruefteile": ["a"],
           "treffer": {"hinweis": "netzbegrenzt"}}
