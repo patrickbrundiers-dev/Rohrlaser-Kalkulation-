@@ -4420,6 +4420,7 @@ class Datenbank:
                 fehler = fehler or f"Gemeinsamer Ordner nicht erreichbar ({gemeinsam}): {e}"
         return pfade, fehler
 
+    @liest
     def andere_platte(self, ordner):
         """True, wenn `ordner` auf einem anderen Laufwerk liegt als die Datendatei. Nur dann wird dorthin eine
         weitere Sicherung geschrieben: eine zweite Kopie auf derselben Platte schützt weder vor einer vollen noch vor
