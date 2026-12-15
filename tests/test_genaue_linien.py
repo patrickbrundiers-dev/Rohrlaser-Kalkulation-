@@ -90,8 +90,18 @@ def _():
             assert math.dist(zug[:3], alt[:3]) <= 0.01 and math.dist(zug[-3:], alt[-3:]) <= 0.01, (art, nr)
     q = t.qualitaet["kantenkatalog"]
     assert q["max_abw_linie_genau_mm"] <= kk.LINIE_GENAU_MM, q["max_abw_linie_genau_mm"]
+    # step_messen dreht das Netz auf die 0°-Richtung (nach_bezug_drehen): 'lg' muss mitgedreht werden (Befund
+    # G1b 15.12.2026: sonst lagen die genauen Linien bei Rundrohren und gedrehten Kastenrohren daneben)
+    assert abs(t.bezug or 0.0) > 1.0, "Prüfteil ohne Drehung: Fall nicht abgedeckt"
+    g.nach_bezug_drehen(t)
+    for art, zuege in t.netz["lg"].items():
+        for nr, zug in zuege.items():
+            alt = t.netz["l"][art][int(nr)]
+            assert math.dist(zug[:3], alt[:3]) <= 0.02 and math.dist(zug[-3:], alt[-3:]) <= 0.02, \
+                ("nach Drehung", art, nr, zug[:3], alt[:3])
     assert q["max_abw_linie_mm"] > kk.LINIE_GENAU_MM, "Prüfteil zeigt den Fall nicht mehr"
     # ohne genaue Linien (Schalter) ist das Netz bis auf 'lg' dasselbe
+    netz_gedreht = t.netz
     alt_schalter = g.GENAUE_LINIEN
     try:
         g.GENAUE_LINIEN = False
@@ -100,7 +110,8 @@ def _():
     finally:
         g.GENAUE_LINIEN = alt_schalter
     assert "lg" not in t2.netz
-    assert {k: v for k, v in t.netz.items() if k != "lg"} == t2.netz, "Netz außer 'lg' verändert"
+    g.nach_bezug_drehen(t2)
+    assert {k: v for k, v in netz_gedreht.items() if k != "lg"} == t2.netz, "Netz außer 'lg' verändert"
 
 
 @fall("netz_daten.genaue_linien: ersetzt Linienzüge, kaputte Einträge bleiben grob, 'lg' fällt weg")

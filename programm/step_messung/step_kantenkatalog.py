@@ -89,9 +89,10 @@ MAX_PUNKTE_ANZEIGE = 400    # Linienzug je Kante in der Ebene „Alle Kanten“:
 MAX_PUNKTE_HART = 2000      # C-2026-002 Paket 4 (F4): darüber gleichmäßig reduziert, erreichte Abweichung gemessen
 RUNDUNG_NETZ = 0.005 * math.sqrt(3)     # Koordinaten auf 0,01 mm: höchstens 0,0087 mm
 # Genaue Konturlinie für die Anzeige (Geometrie-Katalog G1, 15.12.2026): höchstens 0,02 mm neben der exakten Kante,
-# Koordinaten auf 0,001 mm; je Kante höchstens MAX_PUNKTE_GENAU Punkte, je Abschnitt höchstens GENAU_TIEFE Halbierungen
+# Koordinaten auf 0,001 mm; je Kante höchstens MAX_PUNKTE_GENAU Punkte, je Abschnitt höchstens GENAU_TIEFE Halbierungen.
+# Rundung zweimal: beim Netz und noch einmal, wenn step_messen das Netz auf die 0°-Richtung dreht (nach_bezug_drehen)
 LINIE_GENAU_MM = 0.02
-RUNDUNG_GENAU = 0.0005 * math.sqrt(3)
+RUNDUNG_GENAU = 2 * 0.0005 * math.sqrt(3)
 MAX_PUNKTE_GENAU = 4000
 GENAU_TIEFE = 20
 
@@ -473,8 +474,10 @@ def _kante(nr, e, fi, faces, art, kennung, abw, pruefung, detail, winkel, zmin):
         c_l, us = linien_parameter(e, abw)
         _, genau, netz_max = genaue_parameter(c_l, us)
         d["abw_linie"] = round(netz_max + RUNDUNG_NETZ, 4)
-        # angezeigt wird die Netz-Linie, solange sie genau genug ist (step_geometrie._genaue_linie), sonst die genaue
-        d["abw_linie_genau"] = d["abw_linie"] if d["abw_linie"] <= LINIE_GENAU_MM else round(genau, 4)
+        # angezeigt wird die Netz-Linie, solange sie samt zweiter Rundung (step_messen dreht das Netz auf die
+        # 0°-Richtung) genau genug ist (step_geometrie._genaue_linie), sonst die genaue
+        netz_zweimal = netz_max + 2 * RUNDUNG_NETZ
+        d["abw_linie_genau"] = round(netz_zweimal, 4) if netz_zweimal <= LINIE_GENAU_MM else round(genau, 4)
     if detail and not entartet:
         d["z"] = anzeige_linie(e, abw, winkel, zmin, d)     # über MAX_PUNKTE_ANZEIGE: abw_anzeige usw. an d
     return d

@@ -4187,6 +4187,9 @@ def nach_bezug_drehen(t):
     for zuege in (t.netz.get("l") or {}).values():
         for zug in zuege:
             drehen(zug)
+    for zuege in (t.netz.get("lg") or {}).values():     # genaue Anzeige-Linien (Geometrie-Katalog G1), 0,001 mm
+        for zug in zuege.values():
+            drehen(zug, 3, 3)
     for k in t.netz.get("ka") or ():        # Ebene „Alle Kanten“ (step_kantenkatalog)
         drehen(k.get("z") or [])
 
@@ -6854,8 +6857,8 @@ def _genaue_linie(genau, art_, nr, c, us, zmin):
         gu, _, netz_max = step_kantenkatalog.genaue_parameter(c, us)
     except Exception:  # noqa: BLE001 – Anzeige: dann die Netz-Linie (Kantenkatalog zeigt deren Abweichung)
         return
-    if netz_max + step_kantenkatalog.RUNDUNG_NETZ <= step_kantenkatalog.LINIE_GENAU_MM:
-        return          # Netz-Linie samt Rundung auf 0,01 mm genau genug
+    if netz_max + 2 * step_kantenkatalog.RUNDUNG_NETZ <= step_kantenkatalog.LINIE_GENAU_MM:
+        return          # Netz-Linie samt zweimaliger Rundung auf 0,01 mm (Netz, nach_bezug_drehen) genau genug
     zug = []
     for u in gu:
         q = c.Value(u)
