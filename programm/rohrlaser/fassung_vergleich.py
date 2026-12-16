@@ -118,7 +118,7 @@ def html(v, nur_aenderungen=False):
     """Tabelle für das Fenster."""
     from html import escape
     from .stammdaten import zahl_als_text as zahl
-    farbe = {"neu": design.GRUEN, "entfällt": design.ROT, "geändert": design.GELB_TEXT, "gleich": "#5B6573"}
+    farbe = {"neu": design.GRUEN, "entfällt": design.ROT, "geändert": design.GELB_TEXT, "gleich": design.TEXT_GRAU}
     reihen = ""
     for z in v["zeilen"]:
         if nur_aenderungen and z["art"] == "gleich":

@@ -27,6 +27,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QProcess, QTimer, Signal
 from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout)
 
+from . import stil
 from . import vorschau_netz
 
 EINSTELLUNG = "step_3d_vorschau"
@@ -186,7 +187,7 @@ class ImportFenster(QDialog):
         self._start = time.monotonic()
         lay = QVBoxLayout(self)
         self.zustand = QLabel(PRUEFEN)
-        self.zustand.setStyleSheet("font-weight: bold;")
+        stil.textrolle(self.zustand, fett=True)
         lay.addWidget(self.zustand)
         self.text = QLabel(text)
         self.text.setWordWrap(True)

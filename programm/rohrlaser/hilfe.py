@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QWidget
 HILFE_EINSTELLUNG = "ansicht_hilfe"
 OFFEN_EINSTELLUNG = "ansicht_hilfe_offen"     # {Schlüssel: True} der aufgeklappten Hinweise
 HILFE_ARTEN = ("aufklappbar", "nur Tooltip")
+from . import design
 from . import stil  # noqa: E402
 from .stil import TEXT_GRAU as GRAU  # noqa: E402
 
@@ -144,7 +145,7 @@ class Hinweis(QWidget):
         self.knopf = QToolButton()
         self.knopf.setAutoRaise(True)
         self.knopf.setCursor(Qt.PointingHandCursor)
-        self.knopf.setStyleSheet("QToolButton { color: #1F4E78; border: none; padding: 0 2px; }")
+        self.knopf.setStyleSheet(f"QToolButton {{ color: {design.AKZENT}; border: none; padding: 0 2px; }}")
         self.knopf.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.knopf.setIconSize(QSize(SYMBOL_GROESSE, SYMBOL_GROESSE))
         self.knopf.clicked.connect(self._geklickt)
