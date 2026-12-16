@@ -13,12 +13,13 @@ Widersprüche der Reihenfolge mit Grund.
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QDialog, QDialogButtonBox, QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QProgressDialog, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import bg_prozess, hilfe
 from .stammdaten import zahl_als_text
 from .stil import GELB_FLAECHE, GRUEN_FLAECHE
+from . import bausteine
 
 SPALTEN = ("Variante", "Enthält", "Preis je BG", "Gesamt", "zu A", "Eigene Fertigung", "Fremdleistung",
            "Einmal je BG", "Status", "Hinweis")
@@ -233,8 +234,8 @@ class VariantenEditor:
         """Preis je Baugruppe bei 1–100 Stück je Variante (Mengenläufe). Ergebnis: {Variante: {Menge: Preis}}."""
         positionen, bi, kopf, einst, _ = self._var_daten()
         if kopf is None or self.k is None:
-            QMessageBox.information(self, "Mengen", "Mengenpreise gibt es nur, wenn der Editor aus einem Angebot "
-                                                     "geöffnet ist.")
+            bausteine.einblenden(self, "Mengenpreise gibt es nur, wenn der Editor aus einem Angebot "
+                                 "geöffnet ist.")
             return {}
         if self._var_erg is None:
             self.varianten_rechnen()

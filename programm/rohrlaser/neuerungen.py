@@ -21,31 +21,47 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.745", "<b>STEP-Prüfdialog: ein Knopf Übernehmen und Zusammenfassung</b> (STEP-Import-Dialog "
+    ["0.9.747", "<b>STEP-Prüfdialog: ein Knopf Übernehmen und Zusammenfassung</b> (STEP-Import-Dialog "
                 "modernisieren, Paket S6): Unten links steht, was übernommen wird (z. B. „8 von 11 Teilen werden "
                 "übernommen · 2 Sätze“). Statt drei Übernehmen-Knöpfen gibt es einen Knopf „Übernehmen“ mit Pfeil ▾ "
                 "für „Übernehmen und Angebot (PDF)“ (weiter Strg+Eingabe) und „Übernehmen und fertigstellen“. "
                 "Werte und Preise wie bisher.",
                 "STEP-Prüfdialog: Übernehmen ▾ und Zusammenfassung im Fuß"],
-    ["0.9.744", "<b>STEP-Prüfdialog: Werte setzen als Auswahlleiste</b> (STEP-Import-Dialog modernisieren, Paket "
+    ["0.9.746", "<b>STEP-Prüfdialog: Werte setzen als Auswahlleiste</b> (STEP-Import-Dialog modernisieren, Paket "
                 "S5): Die vier Auswahlfelder und „Für markierte“/„Für alle“ stehen nicht mehr ständig unter der Liste. "
                 "Sobald zwei oder mehr Teile markiert sind, erscheint dort „2 Teile ausgewählt“ mit Werkstoff, "
                 "Stückzahl, Zusatzarbeit, Art und Profil; ohne Markierung holt der Knopf „Werte setzen …“ die Leiste "
                 "(z. B. für „Für alle“). Die Liste hat dadurch eine Zeile mehr Platz. Werte und Preise wie bisher.",
                 "STEP-Prüfdialog: Werte setzen erscheint bei Mehrfachauswahl"],
-    ["0.9.743", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
+    ["0.9.745", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
                 "modernisieren, Paket S2): Über der Liste stehen jetzt Chips mit Zahl – Alle, Zu prüfen, Nicht "
                 "übernehmbar, Sicher –, ein Klick zeigt nur diese Teile (ersetzt den Haken „Nur zu prüfende“ unten). "
                 "„Nächstes prüfen“ und „Passt“ stehen gleich daneben. Die einzelnen Hinweiszeilen (Knickrahmen möglich, "
                 "Aufteilen, Profil fehlt, langsame Teile, doppelte Artikelnummern) sind in einem Band „Offene Punkte“ "
                 "zusammengefasst ([[erkennung_ampel]]). Erkennung, Positionen und Preise sind unverändert.",
                 "STEP-Prüfdialog: Statuschips mit Filter und Band „Offene Punkte“"],
-    ["0.9.742", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
+    ["0.9.744", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
                 "Die Regeln des Prüfdialogs (Satz oder Einzelteile, Anzahl je Satz, Unterbaugruppe, Satz am Dateinamen, "
                 "was beim Übernehmen in die Positionen geschrieben wird) stehen jetzt in einem eigenen Programmteil "
                 "ohne Fenster und sind dadurch einzeln geprüft. Das Fenster sieht aus und arbeitet wie vorher; "
                 "Erkennung, Positionen und Preise sind bitgleich. Vorbereitung für den neuen Prüfdialog.",
                 "STEP-Prüfdialog: Regeln vom Fenster getrennt (sonst unverändert)"],
+    ["0.9.743", "<b>Ruhigere Meldungen, klare Rückfragen</b> (UI 3.0, Paket U3): alle rund 200 Meldungsfenster laufen "
+                "über drei gemeinsame Bausteine. Kurze Hinweise (z. B. „Keine Teile mit 3D-Modell“, „STL gespeichert“) "
+                "erscheinen nur noch als Einblendung. Warnungen und Fehler bleiben als Fenster stehen, ihr Text lässt "
+                "sich markieren und kopieren, und sie stehen danach unter <i>Meldungen</i> in der Statusleiste. 58 "
+                "Rückfragen nennen die Aktion auf dem Knopf (<i>Löschen</i> / <i>Behalten</i>, <i>Übernehmen</i> / "
+                "<i>Abbrechen</i>) statt Ja/Nein; bei Löschen, Entfernen, Verwerfen und Zurücksetzen ist <i>Behalten</i> "
+                "vorgewählt. Eine gelöschte Anfrage lässt sich direkt mit <b>Rückgängig</b> in der Einblendung "
+                "zurückholen. Berechnungen sind unverändert.",
+                "Ruhigere Meldungen, Rückfragen mit klaren Knöpfen, Anfrage löschen rückgängig"],
+    ["0.9.742", "<b>Griffe für alle Konturarten</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S1): auch "
+                "Lochfeld (Ø, Teilung quer, Anzahl der Reihen), Senkung (Senk-Ø D), Ausschnitt mit Tiefe (Maße, "
+                "Tiefe im 3D senkrecht in die Wand), Durchbruch (Gegenrohr-Ø, Tiefe längs, Winkel), V-Ausschnitt "
+                "(Knickwinkel, Freistich) und Text-Gravur (Schrifthöhe) haben jetzt Griffe in der Abwicklung und im "
+                "3D, Senkung und Text-Gravur auch im Blech-Editor; ein Zug ist ein Schritt für Rückgängig "
+                "([[editor_griffe]]).",
+                "Griffe auch für Lochfeld, Senkung, Ausschnitt, Durchbruch, V-Ausschnitt, Text-Gravur"],
     ["0.9.741", "<b>Einheitliche Farben, besser lesbar im Dunkelmodus</b> (UI 3.0, Paket U1): rund 400 einzeln "
                 "festgelegte Farben in Hinweisen, Tabellen und Fenstern nutzen jetzt die gemeinsamen Farben des "
                 "Programms (Rot für Fehler, Gelb für Warnungen, Grau für Nebentext, Blau für Akzente). Fast gleiche "

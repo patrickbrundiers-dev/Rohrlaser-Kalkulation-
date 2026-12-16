@@ -18,7 +18,6 @@ from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 import beispiel_angebot  # noqa: E402
 import db_roh  # noqa: E402
-from rohrlaser import angebot_fenster  # noqa: E402
 from rohrlaser.datenbank import Datenbank, Loeschschutz  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
 from rohrlaser.stammdaten import EINSTELLUNG, LOESCHSCHUTZ_AUS, LOESCHSCHUTZ_HAND, LOESCHSCHUTZ_JEDES  # noqa: E402
@@ -32,18 +31,19 @@ fragen, hinweise = [], []
 antwort = {"ja": True}
 
 
-class Kasten(QMessageBox):
-    @staticmethod
-    def question(_eltern, titel, text, *_):
-        fragen.append(text)
-        return QMessageBox.Yes if antwort["ja"] else QMessageBox.No
-
-    @staticmethod
-    def information(_eltern, titel, text, *_):
-        hinweise.append(text)
+def _frage(_eltern, titel, text, *_):
+    fragen.append(text)
+    return QMessageBox.Yes if antwort["ja"] else QMessageBox.No
 
 
-angebot_fenster.QMessageBox = Kasten
+def _hinweis(_eltern, titel, text, *_):
+    hinweise.append(text)
+
+
+# Seit UI 3.0 U3 laufen die Meldungen über bausteine.entscheiden/mitteilen; die rufen einen als Funktion ersetzten
+# QMessageBox.question/information auf (bausteine._ersetzt), daher hier an der Klasse statt am Modul ersetzen.
+QMessageBox.question = _frage
+QMessageBox.information = _hinweis
 
 app = QApplication.instance() or QApplication([])
 tmp = Path(tempfile.mkdtemp())

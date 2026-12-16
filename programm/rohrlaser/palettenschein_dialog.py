@@ -6,7 +6,7 @@ import datetime
 
 from PySide6.QtCore import QDate, Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDateEdit, QDialog, QDialogButtonBox, QFormLayout,
-                               QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+                               QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QPlainTextEdit, QPushButton, QRadioButton, QScrollArea, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -15,6 +15,7 @@ from . import ausgabe, einblendung, feiertage, paletten, palettenschein, pdf
 from .klartext import fehler_text
 from .stammdaten import zahl_als_text
 from .eingabe import RechenSpinGanz
+from . import bausteine
 
 HINWEIS_TEXT = {"leer": "", "normal": "passt in normaler Schrift", "klein": "wird etwas kleiner gedruckt",
                 "sehr klein": "wird deutlich kleiner gedruckt", "zu lang": "zu lang – das Ende wird abgeschnitten"}
@@ -61,15 +62,15 @@ def scheine_drucken(fenster, angebot_ids, pfad=None, nur=None, kunde=False):
                                            f"{datetime.datetime.now():%Y-%m-%d %H%M}.pdf")
         except OSError as e:
             if not fenster.stumm:
-                QMessageBox.warning(fenster, "Palettenschein", f"Der Ordner lässt sich nicht anlegen:\n{fehler_text(e)}")
+                bausteine.warnen(fenster, "Palettenschein", f"Der Ordner lässt sich nicht anlegen:\n{fehler_text(e)}")
             return None
     try:
         pdf.palettenschein_pdf(pfad, alle, einst, titel=None if len(angebot_ids) == 1 else "Sammeldruck",
                                kunde=kunde)
     except PermissionError:
         if not fenster.stumm:
-            QMessageBox.warning(fenster, "Palettenschein", f"Die Datei konnte nicht gespeichert werden:\n{pfad}\n\n"
-                                "Ist sie noch in einem anderen Programm geöffnet?")
+            bausteine.warnen(fenster, "Palettenschein", f"Die Datei konnte nicht gespeichert werden:\n{pfad}\n\n"
+                             "Ist sie noch in einem anderen Programm geöffnet?")
         return None
     fenster.meldung(f"{'Palettenschein für den Kunden' if kunde else 'Palettenbegleitschein'} gespeichert: {pfad}")
     fenster.datei_oeffnen(pfad)
