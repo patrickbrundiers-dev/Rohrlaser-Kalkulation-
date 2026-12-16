@@ -10,7 +10,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
                                QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
-                               QMessageBox,
+                               
                                QPushButton, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QToolButton,
                                QVBoxLayout, QWidget)
 
@@ -24,6 +24,7 @@ from .teile_editor import EditorRahmen
 from .stammdaten import zahl_als_text, zahl_aus_text
 from .schneidfolge import FELDER as SCHNEID_FELDER
 from .eingabe import RechenSpin, RechenSpinGanz
+from . import bausteine
 
 FARBE_BLECH, FARBE_LINIE, FARBE_KONTUR, FARBE_BIEGUNG = design.AKZENT_FLAECHE, design.AKZENT, design.ROT, design.GRUEN
 FARBE_MARKIERT = "#2E75B6"      # gewähltes Merkmal (Teile-Editor), wie in der 3D-Ansicht
@@ -1407,7 +1408,7 @@ class BlechDialog(QDialog):
         d = DxfImportDialog(self, self.db, pfad, vorgabe=dict(werkstoff=self.werkstoff.currentText(),
                                                               dicke=self.dicke.value()), mehrere=False)
         if d.fehler:
-            QMessageBox.warning(self, "DXF importieren", d.fehler)
+            bausteine.warnen(self, "DXF importieren", d.fehler)
             return False
         if (dialog(d) if dialog else d.exec()) != QDialog.Accepted or not d.ergebnisse():
             return False
@@ -1448,7 +1449,7 @@ class BlechDialog(QDialog):
         try:
             dxf.speichern(pfad, elem, dxf.layer_namen(self.db.einstellung("blech_dxf_layer")))
         except OSError as x:
-            QMessageBox.warning(self, "DXF speichern", f"Datei nicht gespeichert: {x}")
+            bausteine.warnen(self, "DXF speichern", f"Datei nicht gespeichert: {x}")
             return None
         if hinweise and not getattr(self, "stumm", False):
             einblendung.melden(self, "Gespeichert. Bitte prüfen:\n– " + "\n– ".join(hinweise))

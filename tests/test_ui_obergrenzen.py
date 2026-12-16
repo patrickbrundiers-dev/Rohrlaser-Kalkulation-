@@ -3,7 +3,8 @@
 Gezählt in programm/rohrlaser/*.py (ohne die zentralen Designquellen design.py und stil.py):
   FARBEN       feste Farbwerte #RRGGBB/#RGB im Quelltext (3D-Körper und PDF dürfen eigene Farben haben, zählen mit)
   STYLESHEETS  Aufrufe setStyleSheet( außerhalb der Designquellen
-  MELDUNGEN    QMessageBox.information/warning/question/critical (Ziel P8: eine zentrale Meldungsfunktion)
+  MELDUNGEN    QMessageBox.information/warning/question/critical direkt (seit U3: bausteine.einblenden/mitteilen/
+               warnen/entscheiden benutzen)
 Dazu Untergrenzen (UI 3.0, Paket U0, 16.12.2026: dürfen nur steigen), gezählt als Dateien außerhalb von bausteine.py:
   SEITENKOPF   Dateien, die bausteine.seitenkopf( benutzen (Ziel: alle Hauptseiten)
   DETAILPANEL  Dateien, die DetailPanel( oder ListeMitDetail( benutzen (Ziel: alle Vorgangslisten)
@@ -16,7 +17,7 @@ import re
 from pathlib import Path
 
 P = Path(__file__).resolve().parent.parent / "programm" / "rohrlaser"
-GRENZE = {"FARBEN": 703, "STYLESHEETS": 195, "MELDUNGEN": 228}
+GRENZE = {"FARBEN": 703, "STYLESHEETS": 195, "MELDUNGEN": 24}
 MINDESTENS = {"SEITENKOPF": 4, "DETAILPANEL": 1}
 ZENTRAL = {"design.py", "stil.py"}
 

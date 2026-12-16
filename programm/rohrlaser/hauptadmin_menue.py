@@ -11,12 +11,13 @@ from pathlib import Path
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QFontDatabase
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QLabel, QMessageBox, QPlainTextEdit,
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QLabel, QPlainTextEdit,
                                QPushButton, QVBoxLayout)
 
 from . import einstellungen_sicherung as ES
 from . import hauptadmin as H
 from .klartext import fehler_text
+from . import bausteine
 
 
 def einrichten(f):
@@ -77,7 +78,7 @@ def anwenden(f, z):
 def _ja(f, titel, text):
     if f.stumm:
         return True
-    return QMessageBox.question(f, titel, text, QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
+    return bausteine.entscheiden(f, titel, text, ja="Ja", nein="Nein", standard_nein=True)
 
 
 def passwort_aendern(f):

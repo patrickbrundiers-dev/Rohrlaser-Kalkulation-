@@ -10,6 +10,7 @@ Ohne gewählte Fläche gilt die Markierung für das ganze Teil (Menge automatisc
 Zusatzarbeit per Rechtsklick (zusatz_3d.py) erst mit OK in die Position geschrieben. Fehlt die Zusatzarbeit in den
 Stammdaten (eigene gelöscht), gibt es nur einen Hinweis. Ohne Qt (außer dem Hinweis in markieren)."""
 from . import zusatz_3d
+from . import bausteine
 
 SICHT, ABKLEBEN, SCHWEISS = "Sichtfläche", "Abkleben", "Schweißfläche"
 MARKEN = (SICHT, ABKLEBEN, SCHWEISS)
@@ -61,6 +62,5 @@ def markieren(ziel, aufruf, parent=None):
     """Menüaktion: aufruf() ausführen (flaeche_markieren / flaeche_teil); fehlt die Zusatzarbeit, den Hinweis zeigen."""
     e = aufruf()
     if e is None and getattr(ziel, "flaeche_hinweis", None):
-        from PySide6.QtWidgets import QMessageBox
-        QMessageBox.information(parent, "Fläche markieren", ziel.flaeche_hinweis)
+        bausteine.mitteilen(parent, "Fläche markieren", ziel.flaeche_hinweis)
     return e

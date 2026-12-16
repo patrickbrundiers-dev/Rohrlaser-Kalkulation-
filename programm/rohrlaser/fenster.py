@@ -41,6 +41,7 @@ from .stil import AKZENT, STIL  # noqa: F401 – Stilwerte zentral in stil.py
 from .stammdaten import TABELLEN, EINSTELLUNG, EINSTELLUNGEN, Feld, Kontext, pruefen, wert_aus_text, wert_als_text, werkstoff_info, zahl_als_text
 from .eingabe import RechenSpin, RechenSpinGanz, Schalter, Segment, segment_passt
 from .erp import t as erp_t
+from . import bausteine
 
 ANLEITUNG = "Bedienungsanleitung.pdf"
 ANLEITUNG_KOPIE = "Anleitung"     # Unterordner im Datenordner (anleitung_kopie)
@@ -1437,7 +1438,7 @@ class LogoEingabe(QWidget):
         try:
             self._setzen(logo_aus_datei(pfad))
         except ValueError as fehler:
-            QMessageBox.warning(self, "Firmenlogo", str(fehler))
+            bausteine.warnen(self, "Firmenlogo", str(fehler))
 
     def _setzen(self, daten):
         self.anzeigen(daten)
@@ -1808,10 +1809,11 @@ class EinstellungenSeite(QScrollArea):
         if not namen:
             self.meldung("Alle Werte dieser Seite stehen schon auf dem Standard.")
             return []
-        if frage and QMessageBox.question(
+        if frage and not bausteine.entscheiden(
                 self, "Seite auf Standard", f"{len(namen)} Wert(e) dieser Seite auf den Standard zurücksetzen?\n\n"
                 + "\n".join(f"• {EINSTELLUNG[n].titel}" for n in namen[:12]) + ("\n…" if len(namen) > 12 else "")
-                + "\n\nVorher wird eine Datensicherung angelegt.") != QMessageBox.Yes:
+                + "\n\nVorher wird eine Datensicherung angelegt.",
+                ja="Zurücksetzen", nein="Behalten", gefaehrlich=True):
             return []
         geaendert, _ = einstellungen_extras.zuruecksetzen(self.db, namen, self.gesperrte)
         self.neu_laden()
@@ -1865,8 +1867,8 @@ class EinstellungenSeite(QScrollArea):
                 text += f"\n\n{len(v['gesperrt'])} gesperrte Einstellung(en) bleiben unverändert."
             if v["befunde"]:
                 text += "\n\nPrüfung danach:\n" + "\n".join(f"• {t}" for _, t, _ in v["befunde"][:6])
-            if QMessageBox.question(self, "Einstellungen importieren", text + "\n\nÜbernehmen? (vorher wird eine "
-                                    "Datensicherung angelegt)") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Einstellungen importieren", text + "\n\nÜbernehmen? (vorher wird eine "
+                                         "Datensicherung angelegt)", ja="Importieren", nein="Abbrechen"):
                 return None
         erg = einstellungen_extras.importieren(self.db, quelle, gesperrt)
         haupt = self.window()
@@ -3835,9 +3837,9 @@ class Hauptfenster(QMainWindow):
             protokoll.warnung(f"Tägliche Sicherung fehlgeschlagen: {lauf.fehler}")
             self.meldung(f"Die tägliche Sicherung ist fehlgeschlagen: {lauf.fehler}", fehler=True)
             if not self.stumm:              # Schritt 4: Benachrichtigung, nicht nur in der Statuszeile
-                QMessageBox.warning(self, "Datensicherung", "Die tägliche Sicherung ist fehlgeschlagen:\n\n"
-                                    f"{fehler_text(lauf.fehler)}\n\nBitte über Daten und Sicherung → Sicherung erstellen erneut "
-                                    "versuchen; hilft das nicht, das Supportpaket schicken.")
+                bausteine.warnen(self, "Datensicherung", "Die tägliche Sicherung ist fehlgeschlagen:\n\n"
+                                 f"{fehler_text(lauf.fehler)}\n\nBitte über Daten und Sicherung → Sicherung erstellen erneut "
+                                 "versuchen; hilft das nicht, das Supportpaket schicken.")
         elif (lauf.info or {}).get("pg_abbild_fehler") or (lauf.info or {}).get("dokumente_fehler"):
             i = lauf.info
             teile = ([f"PostgreSQL-Abbild fehlt ({i['pg_abbild_fehler']})"] if i.get("pg_abbild_fehler") else []) + \
@@ -4449,11 +4451,11 @@ class Hauptfenster(QMainWindow):
             e = support.erstellen(self.db, lizenz_text=lt, angebot_id=offen if mit_angebot else None,
                                   mit_step=bool(mit_step), rechenprobe=probe)
         except OSError as f:
-            QMessageBox.warning(self, "Support-Paket", f"Das Support-Paket ließ sich nicht schreiben: {f}")
+            bausteine.warnen(self, "Support-Paket", f"Das Support-Paket ließ sich nicht schreiben: {f}")
             return None
         if oeffnen:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(e["pfad"]).parent)))
-            QMessageBox.information(self, "Support-Paket", support.text(e))
+            bausteine.mitteilen(self, "Support-Paket", support.text(e))
         return e
 
     def _rechenprobe(self, seite):
@@ -4837,8 +4839,8 @@ class Hauptfenster(QMainWindow):
             self.lesemodus_anwenden()
             self._lesemodus_aktiv = True
         elif getattr(self, "_lesemodus_aktiv", False) and not self.stumm:     # neue Lizenz geladen
-            QMessageBox.information(self, "Lizenz", "Ändern ist wieder möglich. Bitte das Programm einmal neu starten, "
-                                                    "damit alle Knöpfe wieder frei sind.")
+            bausteine.mitteilen(self, "Lizenz", "Ändern ist wieder möglich. Bitte das Programm einmal neu starten, "
+                                "damit alle Knöpfe wieder frei sind.")
 
     def lesemodus_anwenden(self, seite=None):
         """Im Lesemodus: ändernde Menüpunkte und Knöpfe aus (ansehen, exportieren, sichern geht weiter)."""
@@ -5477,8 +5479,8 @@ class Hauptfenster(QMainWindow):
                 pfad = anleitung_kopie(pfad, self.db.pfad.parent / ANLEITUNG_KOPIE)
                 self.datei_oeffnen(pfad)
                 return pfad
-        QMessageBox.warning(self, Path(datei).stem, f"{datei} wurde nicht gefunden.\n\n"
-                            f"Sie gehört in den Programmordner:\n{self.programmordner}")
+        bausteine.warnen(self, Path(datei).stem, f"{datei} wurde nicht gefunden.\n\n"
+                         f"Sie gehört in den Programmordner:\n{self.programmordner}")
         return None
 
     def sicherung_erstellen(self):
@@ -5486,7 +5488,7 @@ class Hauptfenster(QMainWindow):
         if fehler:
             self.meldung(fehler, fehler=True)
             if not self.stumm:
-                QMessageBox.warning(self, "Datensicherung", f"Sicherung erstellt: {pfade[0]}\n\n{fehler_text(fehler)}")
+                bausteine.warnen(self, "Datensicherung", f"Sicherung erstellt: {pfade[0]}\n\n{fehler_text(fehler)}")
         else:
             self.meldung("Sicherung erstellt: " + " und ".join(str(p) for p in pfade))
         return pfade
@@ -6046,7 +6048,7 @@ class Hauptfenster(QMainWindow):
                 server_dialog.ablage_einstellen(self)
             elif verbinden is not None and m.clickedButton() is verbinden:
                 if not self.ist_hauptadmin_oder_frei():
-                    QMessageBox.information(self, "Mit dem Server verbinden", GESCHUETZT_VERBINDEN)
+                    bausteine.mitteilen(self, "Mit dem Server verbinden", GESCHUETZT_VERBINDEN)
                     return text
                 server_dialog.verbinden(self, self.db.pfad)
             elif zurueck is not None and m.clickedButton() is zurueck:
@@ -6085,15 +6087,15 @@ class Hauptfenster(QMainWindow):
         except (OSError, RuntimeError) as e:
             self.meldung(f"Export nicht gelungen: {fehler_text(e)}", fehler=True)
             if not self.stumm:
-                QMessageBox.warning(self, "Daten exportieren", f"Der Export ist nicht gelungen:\n\n{fehler_text(e)}")
+                bausteine.warnen(self, "Daten exportieren", f"Der Export ist nicht gelungen:\n\n{fehler_text(e)}")
             return None
         self.meldung(f"Daten exportiert: {ziel} ({info['anzahl'].get('angebote', 0)} Angebote)")
         if not self.stumm:
-            QMessageBox.information(self, "Daten exportieren",
-                                    f"Alle Daten stehen in\n{ziel}\n\n{info['anzahl'].get('angebote', 0)} Angebote, "
-                                    f"{info['anzahl'].get('positionen', 0)} Positionen. Mit „Daten importieren …“ "
-                                    "lassen sie sich in der portablen oder installierten Version oder auf einem "
-                                    "anderen Rechner einlesen.")
+            bausteine.mitteilen(self, "Daten exportieren",
+                                f"Alle Daten stehen in\n{ziel}\n\n{info['anzahl'].get('angebote', 0)} Angebote, "
+                                f"{info['anzahl'].get('positionen', 0)} Positionen. Mit „Daten importieren …“ "
+                                "lassen sie sich in der portablen oder installierten Version oder auf einem "
+                                "anderen Rechner einlesen.")
         return info
 
     def daten_importieren(self):
@@ -6118,10 +6120,10 @@ class Hauptfenster(QMainWindow):
                 i = None
             inhalt = (f"\n\nInhalt: {i['anzahl'].get('angebote', 0)} Angebote, letzte Änderung "
                       f"{i.get('letzte_aenderung') or '–'}." if i else "")
-            if QMessageBox.question(
+            if not bausteine.entscheiden(
                     self, "Daten ersetzen", f"Alle Daten (Stammdaten, Einstellungen, Angebote) durch\n{quelle}\n"
                     f"ersetzen?{inhalt}\n\nDer jetzige Stand wird vorher gesichert (Sicherung …_{zusatz}) und lässt "
-                    "sich damit zurückholen.", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
+                    "sich damit zurückholen.", ja="Ersetzen", nein="Behalten", gefaehrlich=True):
                 return None
         for aid in list(self.offen):
             self.angebot_schliessen(aid)
@@ -6130,7 +6132,7 @@ class Hauptfenster(QMainWindow):
         except (OSError, RuntimeError) as e:
             self.meldung(f"Nicht ersetzt: {fehler_text(e)}", fehler=True)
             if not self.stumm:
-                QMessageBox.warning(self, "Daten ersetzen", f"Die Daten wurden nicht ersetzt:\n\n{fehler_text(e)}")
+                bausteine.warnen(self, "Daten ersetzen", f"Die Daten wurden nicht ersetzt:\n\n{fehler_text(e)}")
             return None
         self.alles_neu_laden()
         doku = ""
@@ -6142,9 +6144,9 @@ class Hauptfenster(QMainWindow):
                 doku = f" Angebotsdokumente nicht zurückgeholt: {fehler_text(e)}"
         self.meldung(f"Daten ersetzt aus {Path(quelle).name}; der vorige Stand liegt in {vorher.name}.{doku}")
         if not self.stumm:
-            QMessageBox.information(self, "Daten ersetzt", f"Die Daten stammen jetzt aus\n{quelle}\n\n"
-                                    f"Der vorige Stand ist gesichert:\n{vorher}" + (f"\n\n{doku.strip()}" if doku
-                                                                                     else ""))
+            bausteine.mitteilen(self, "Daten ersetzt", f"Die Daten stammen jetzt aus\n{quelle}\n\n"
+                                f"Der vorige Stand ist gesichert:\n{vorher}" + (f"\n\n{doku.strip()}" if doku
+                                                                                 else ""))
         return info
 
     def datenordner_oeffnen(self):
@@ -6195,7 +6197,7 @@ class Hauptfenster(QMainWindow):
         try:
             self.datei_oeffnen(self.ablage())
         except OSError as e:
-            QMessageBox.warning(self, "Ablage", f"Der Ablageordner lässt sich nicht öffnen:\n{fehler_text(e)}")
+            bausteine.warnen(self, "Ablage", f"Der Ablageordner lässt sich nicht öffnen:\n{fehler_text(e)}")
 
     def angebot_ordner(self, kopf):
         """Ordner des Angebots in der Ablage ('2026-00042 Kunde', Fassungen 'Fassung 2' darin), wird angelegt.
@@ -6245,7 +6247,7 @@ class Hauptfenster(QMainWindow):
         try:
             ordner = self.angebot_ordner(kopf)
         except OSError as e:
-            QMessageBox.warning(self, "Ablage", f"Der Ordner des Angebots lässt sich nicht anlegen:\n{fehler_text(e)}")
+            bausteine.warnen(self, "Ablage", f"Der Ordner des Angebots lässt sich nicht anlegen:\n{fehler_text(e)}")
             return None
         self.datei_oeffnen(ordner)
         return ordner

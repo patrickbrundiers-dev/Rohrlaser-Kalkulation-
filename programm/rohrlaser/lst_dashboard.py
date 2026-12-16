@@ -19,7 +19,7 @@ import threading
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QFont, QFontMetrics
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog,
-                               QLabel, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
+                               QLabel, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
 
 from . import VERSION, stil
@@ -32,6 +32,7 @@ from . import produktion_lst as pl
 from . import produktion_zeitmodell as zm
 from .kacheln import KachelZeile
 from .stil import GELB_FLAECHE, ROT_FLAECHE, TEXT_GRAU
+from . import bausteine
 
 KACHELN = (
     ("dateien", "LST-Dateien", "Gelesene LST-Dateien (jede Datei einmal, auch umbenannt)"),
@@ -266,8 +267,7 @@ class LernsystemDialog(QDialog):
         return w
 
     def _frage(self, titel, text):
-        return QMessageBox.question(self, titel, text, QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == \
-            QMessageBox.Yes
+        return bausteine.entscheiden(self, titel, text, ja="Ja", nein="Nein", standard_nein=True)
 
     def _text_eingeben(self, titel, text, vorgabe=""):
         if self.eingabe is not None:

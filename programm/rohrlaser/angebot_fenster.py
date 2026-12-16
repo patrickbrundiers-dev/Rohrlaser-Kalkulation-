@@ -68,6 +68,7 @@ from .unterzeilen import Unterzeilen, UnterzeilenDelegat, UnterzeilenMixin
 from .verlauf import Verlauf
 from .stammdaten import ZEITRAUM, ZEITRAUM_ALLE, wert_aus_text, wert_als_text, zahl_als_text, zahl_aus_text
 from .erp import t as erp_t
+from . import bausteine
 
 FEIN = 0.05          # Zeitwächter: Abschnitte im Angebot schon ab 50 ms ins Protokoll (Performance-Update 10.11.2026)
 
@@ -1006,8 +1007,8 @@ class AngeboteSeite(QWidget):
                 if self.f.stumm or zweite_stufe is False:
                     self.f.meldung(se.zweite_stufe_frage(a, andere).replace("Wirklich", "Nicht beauftragt:"), fehler=True)
                     return False
-                if QMessageBox.question(self, "Weitere Staffel beauftragen", se.zweite_stufe_frage(a, andere),
-                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                if not bausteine.entscheiden(self, "Weitere Staffel beauftragen", se.zweite_stufe_frage(a, andere),
+                                             ja="Beauftragen", nein="Abbrechen", standard_nein=True):
                     return False
         if v == "Beauftragt" and auftrag is None and not self.f.stumm and not self.db.nur_lesen:
             from . import auftrag as auftrag_fenster, auftrag_start
@@ -1236,11 +1237,12 @@ class AngeboteSeite(QWidget):
                 if nummer is not None or self.f.stumm:
                     self.f.meldung(fehler, fehler=True)
                     return None
-                QMessageBox.warning(self, erp_t("PPEASE-Nummer"), fehler)
+                bausteine.warnen(self, erp_t("PPEASE-Nummer"), fehler)
                 text = None
                 continue
-            if hinweis and nummer is None and not self.f.stumm and QMessageBox.question(
-                    self, erp_t("PPEASE-Nummer"), hinweis + "\n\nTrotzdem speichern?") != QMessageBox.Yes:
+            if hinweis and nummer is None and not self.f.stumm and not bausteine.entscheiden(
+                    self, erp_t("PPEASE-Nummer"), hinweis + "\n\nTrotzdem speichern?",
+                    ja="Speichern", nein="Abbrechen"):
                 text = None
                 continue
             break
@@ -1419,14 +1421,14 @@ class AngeboteSeite(QWidget):
         grund = self.db.loeschschutz(i)         # Löschschutz (Patrick 28.10.2026): einmal optimiert = bleibt
         admin = bool(getattr(self.f, "bereich", None) and self.f.bereich.admin)
         if grund and not admin:
-            QMessageBox.information(self, "Angebot löschen", grund)
+            bausteine.mitteilen(self, "Angebot löschen", grund)
             self.f.meldung(f"Angebot {a['nummer']} ist gegen Löschen geschützt.", fehler=True)
             return
         frage = f"Angebot {a['nummer']} mit allen Positionen löschen?\n\nDie tägliche Datensicherung enthält es weiterhin."
         if grund:
             frage = (f"{grund}\n\nMit Admin-Rechten trotzdem löschen?\n\nDie tägliche Datensicherung enthält es "
                      "weiterhin.")
-        if QMessageBox.question(self, "Angebot löschen", frage) == QMessageBox.Yes:
+        if bausteine.entscheiden(self, "Angebot löschen", frage, ja="Löschen", nein="Behalten", gefaehrlich=True):
             self.f.angebot_schliessen(i)
             self.db.angebot_loeschen(i, trotz_schutz=bool(grund))
             self.neu_laden()
@@ -3709,7 +3711,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if self.f.stumm:
                 self.f.meldung(text, fehler=True)
             else:
-                QMessageBox.warning(self, wofuer, text)
+                bausteine.warnen(self, wofuer, text)
             return False
         self.neu_laden()
         self.f.angebote.neu_laden()
@@ -4548,7 +4550,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if zu_lang:                     # Nesting-Test 29.11.2026: 12000 mm bei T03 (max. 6500) ohne Warnung
             self.f.meldung(meldung + " " + zu_lang, fehler=True)
             if not self.f.stumm and QApplication.platformName() != "offscreen":
-                QMessageBox.warning(self, fd.titel, zu_lang)
+                bausteine.warnen(self, fd.titel, zu_lang)
             return
         self.f.meldung(meldung)
 
@@ -5083,10 +5085,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return
         # Kundenbindung (25.11.2026): ein beauftragtes Angebot (Auftrag) wechselt den Kunden nie versehentlich
         if (self.kopf.get("vorgang") == "Beauftragt" or self.kopf.get("auftragsnr")) and self.kopf.get("kundennr"):
-            if not self.f.stumm and QMessageBox.question(
+            if not self.f.stumm and not bausteine.entscheiden(
                     self, "Kunde im Auftrag ändern", f"Angebot {self.kopf.get('nummer') or ''} ist beauftragt "
-                    f"(Kunde {self.kopf.get('kundennr')}). Kunden wirklich auf {kundennr or 'ohne Kunde'} ändern?") \
-                    != QMessageBox.Yes:
+                    f"(Kunde {self.kopf.get('kundennr')}). Kunden wirklich auf {kundennr or 'ohne Kunde'} ändern?",
+                    ja="Ändern", nein="Abbrechen"):
                 self.f.meldung("Beauftragtes Angebot: Kunde nicht geändert.")
                 self.neu_laden()
                 return
@@ -5131,8 +5133,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             kundennr = d.kundennr
         k = kunden_daten.kunde(self.db, kundennr) or {}
         if k.get("status") == kunden_daten.GESPERRT and not self.f.stumm:
-            if QMessageBox.question(self, "Kunde gesperrt", f"{kundennr} {k.get('name') or ''} ist gesperrt. Trotzdem "
-                                                            "übernehmen?") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Kunde gesperrt", f"{kundennr} {k.get('name') or ''} ist gesperrt. Trotzdem "
+                                         "übernehmen?", ja="Übernehmen", nein="Abbrechen"):
                 return None
         self.kunde_waehlen(kundennr)
         return kundennr
@@ -10730,11 +10732,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             set(satz_menge.satz_positionen(self.positionen, n)) <= set(zeilen) for n in saetze
             if len(satz_menge.satz_positionen(self.positionen, n)) > 1)
         if positionsmenue.loeschen_fragen(len(zeilen), ganze) and not self.f.stumm:
-            if QMessageBox.question(self, "Positionen löschen",
-                                    f"{len(zeilen)} Position(en) löschen?" + ("\n\nDarunter eine ganze Baugruppe bzw. "
-                                                                         "ein ganzer Satz." if ganze else "")
-                                    + "\n\nDanach lässt sich das Löschen mit „Rückgängig“ (Strg+Z) zurücknehmen.",
-                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Positionen löschen",
+                                         f"{len(zeilen)} Position(en) löschen?" + ("\n\nDarunter eine ganze Baugruppe bzw. "
+                                                                              "ein ganzer Satz." if ganze else "")
+                                         + "\n\nDanach lässt sich das Löschen mit „Rückgängig“ (Strg+Z) zurücknehmen.",
+                                         ja="Löschen", nein="Behalten", gefaehrlich=True):
                 return
         self.db.positionen_loeschen([self.positionen[r]["id"] for r in zeilen])
         self.neu_laden()
@@ -10885,14 +10887,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if automatisch:
                 self.f.meldung(f"Automatisch optimieren nicht möglich: {fehler_text(e)}", fehler=True)
             else:
-                QMessageBox.warning(self, "Optimieren", str(e))
+                bausteine.warnen(self, "Optimieren", str(e))
             return False
         except AssertionError as e:   # Kontrolle der Optimierung angeschlagen: nie ein falsches Ergebnis speichern
             QApplication.restoreOverrideCursor()
             if automatisch:
                 self.f.meldung(f"Automatisch optimieren: Kontrolle hat angeschlagen ({fehler_text(e)}), bitte F9.", fehler=True)
             else:
-                QMessageBox.critical(self, "Optimieren", f"Die Kontrolle der Optimierung hat angeschlagen: {fehler_text(e)}")
+                bausteine.warnen(self, "Optimieren", f"Die Kontrolle der Optimierung hat angeschlagen: {fehler_text(e)}", fehler=True)
             return False
         QApplication.restoreOverrideCursor()
         if erg["neue_profile"]:
@@ -11712,8 +11714,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         from . import nachmessung
         befehl = step.messprogramm(self.f.programmordner)
         if befehl is None:
-            QMessageBox.warning(self, "STEP-Import", "STEP-Import.exe wurde nicht gefunden.\n\nDer Ordner 'STEP-Import' "
-                                f"muss im Programmordner liegen:\n{self.f.programmordner}")
+            bausteine.warnen(self, "STEP-Import", "STEP-Import.exe wurde nicht gefunden.\n\nDer Ordner 'STEP-Import' "
+                             f"muss im Programmordner liegen:\n{self.f.programmordner}")
             return None
         if not dateien:
             # Start im Standardordner (Einstellungen), sonst im zuletzt benutzten STEP-Ordner
@@ -11731,7 +11733,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if self.f.stumm:
                 self.f.meldung("STEP-Import: " + text.replace("\n", "; "), fehler=True)
             else:
-                QMessageBox.warning(self, "STEP-Import", "Keine messbare CAD-Datei:\n\n" + text)
+                bausteine.warnen(self, "STEP-Import", "Keine messbare CAD-Datei:\n\n" + text)
             return None
         dateien = [str(d) for d in vorbereitung.dateien]
         if modus is None:
@@ -11767,7 +11769,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                                                        ruhe_s=nach.get("ruhe_s"))
                 ausgabe, ergebnis = Path(str(ausgabe) + ".zwischen"), Path(str(ergebnis) + ".zwischen")
             if not ausgabe.exists():
-                QMessageBox.warning(self, "STEP-Import", "Die Messung hat keine Messwerte geschrieben.")
+                bausteine.warnen(self, "STEP-Import", "Die Messung hat keine Messwerte geschrieben.")
                 return None
             with tempo.abschnitt("STEP: Messwerte einlesen"):
                 messwerte = step.struktur_anhaengen(step.lade_netze(step.lies_messwerte(ausgabe), netze), ergebnis)
@@ -12733,13 +12735,13 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             protokoll.warnung(text)
             self.messung_zeitlimit = text
             if not self.f.stumm and QApplication.platformName() != "offscreen":
-                QMessageBox.warning(self, "STEP-Messung", text)
+                bausteine.warnen(self, "STEP-Messung", text)
             return self._teilergebnis(ausgabe_datei, anzahl)
         if abgebrochen:
             return self._teilergebnis(ausgabe_datei, anzahl)
         if proz.exitStatus() != QProcess.NormalExit or proz.exitCode() not in (0, 1):
             fehler = bytes(proz.readAllStandardError()).decode("utf-8", "replace")[-800:]
-            QMessageBox.warning(self, "STEP-Import", f"Die Messung ist fehlgeschlagen (Rückgabewert {proz.exitCode()})."
-                                + (f"\n\n{fehler}" if fehler else ""))
+            bausteine.warnen(self, "STEP-Import", f"Die Messung ist fehlgeschlagen (Rückgabewert {proz.exitCode()})."
+                             + (f"\n\n{fehler}" if fehler else ""))
             return False
         return True

@@ -31,6 +31,7 @@ from pathlib import Path
 
 from . import NAME, VERSION
 from .klartext import fehler_text
+from . import bausteine
 
 
 NACH_UPDATE_WARTEN_S = 30      # so lange wartet der Neustart nach dem Update auf die Datensperre der alten Version
@@ -371,12 +372,12 @@ def erster_start(orte_, frueher=None):
                     pass        # Ordner nur lesbar: kopieren geht trotzdem
             i = datei_uebernehmen(vorschlag["datei"], orte_.datei)
             teile = orte.beiwerk_uebernehmen(vorschlag, orte_)
-            QMessageBox.information(None, NAME, f"Daten übernommen: {i['anzahl'].get('angebote', 0)} Angebote aus "
-                                    f"{vorschlag['daten']}" + (f", dazu {', '.join(teile)}" if teile else "") + ".")
+            bausteine.mitteilen(None, NAME, f"Daten übernommen: {i['anzahl'].get('angebote', 0)} Angebote aus "
+                                f"{vorschlag['daten']}" + (f", dazu {', '.join(teile)}" if teile else "") + ".")
             return True
         except OSError as e:
-            QMessageBox.warning(None, NAME, f"Die Daten lassen sich nicht übernehmen:\n\n{fehler_text(e)}\n\n"
-                                            "Bitte die Datei von Hand wählen.")
+            bausteine.warnen(None, NAME, f"Die Daten lassen sich nicht übernehmen:\n\n{fehler_text(e)}\n\n"
+                             "Bitte die Datei von Hand wählen.")
             uebernehmen = m.clickedButton()
     while m.clickedButton() is uebernehmen:
         datei, _ = QFileDialog.getOpenFileName(None, "Daten übernehmen", str(vorschlag["daten"] if vorschlag
@@ -386,11 +387,11 @@ def erster_start(orte_, frueher=None):
             return True
         try:
             i = datei_uebernehmen(datei, orte_.datei)
-            QMessageBox.information(None, NAME, f"Daten übernommen: {i['anzahl'].get('angebote', 0)} Angebote "
-                                                f"aus {datei}.")
+            bausteine.mitteilen(None, NAME, f"Daten übernommen: {i['anzahl'].get('angebote', 0)} Angebote "
+                                f"aus {datei}.")
             return True
         except OSError as e:
-            QMessageBox.warning(None, NAME, f"Die Daten lassen sich nicht übernehmen:\n\n{fehler_text(e)}")
+            bausteine.warnen(None, NAME, f"Die Daten lassen sich nicht übernehmen:\n\n{fehler_text(e)}")
     return True
 
 
@@ -453,7 +454,8 @@ def oeffnen_fehlgeschlagen(orte_, fehler):
         datei_uebernehmen(datei, orte_.datei)
         return True
     except OSError as e:
-        QMessageBox.critical(None, NAME, f"Die Sicherung lässt sich nicht wiederherstellen:\n\n{fehler_text(e)}")
+        bausteine.warnen(None, NAME, f"Die Sicherung lässt sich nicht wiederherstellen:\n\n{fehler_text(e)}",
+                         fehler=True)
         return False
 
 
@@ -539,7 +541,7 @@ def main(argv=None):
 
     tempo.start_marke("Qt starten")
     from PySide6.QtCore import QLocale, QStandardPaths
-    from PySide6.QtWidgets import QApplication, QMessageBox
+    from PySide6.QtWidgets import QApplication
     QLocale.setDefault(QLocale(QLocale.German, QLocale.Germany))   # Komma als Dezimalzeichen
     app = QApplication(sys.argv[:1])
     from . import tempo
@@ -577,11 +579,12 @@ def main(argv=None):
     try:
         sperre = sperre_holen(orte, o.daten, warten_s=NACH_UPDATE_WARTEN_S if a.nach_update else 0)
     except orte.Gesperrt as e:
-        QMessageBox.warning(None, NAME, f"{fehler_text(e)}\n\nBitte dort zuerst beenden. Zwei Programme dürfen nicht "
-                                        "gleichzeitig mit derselben Datendatei arbeiten.")
+        bausteine.warnen(None, NAME, f"{fehler_text(e)}\n\nBitte dort zuerst beenden. Zwei Programme dürfen nicht "
+                         "gleichzeitig mit derselben Datendatei arbeiten.")
         return 1
     except OSError as e:
-        QMessageBox.critical(None, NAME, f"Im Datenordner {o.daten} darf das Programm nicht schreiben:\n\n{fehler_text(e)}")
+        bausteine.warnen(None, NAME, f"Im Datenordner {o.daten} darf das Programm nicht schreiben:\n\n{fehler_text(e)}",
+                         fehler=True)
         return 1
     from . import laufwaechter, sitzungsende
     unterbrochen = laufwaechter.beginnen(o.daten)      # letzter Lauf unerwartet beendet (Windows-Neustart, Absturz)?
@@ -629,7 +632,7 @@ def main(argv=None):
             except Exception as e:
                 if notbetrieb_anmeldung is not None:    # Notbetrieb ließ sich nicht öffnen: zurück zur Anmeldung
                     protokoll.info(f"Notbetrieb nicht möglich: {e}")
-                    QMessageBox.warning(None, NAME, f"Der Notbetrieb ist nicht möglich:\n\n{fehler_text(e)}")
+                    bausteine.warnen(None, NAME, f"Der Notbetrieb ist nicht möglich:\n\n{fehler_text(e)}")
                     notbetrieb_anmeldung = None
                     server_betrieb.abmelden()
                     continue
@@ -644,7 +647,7 @@ def main(argv=None):
                         try:
                             notbetrieb_anmeldung = server_dialog.notbetrieb_anmelden(o.datei.parent, *k_pw)
                         except notbetrieb.NotbetriebFehler as f:
-                            QMessageBox.warning(None, NAME, fehler_text(f))
+                            bausteine.warnen(None, NAME, fehler_text(f))
                     elif wahl != "nochmal":
                         return 1
                     continue
@@ -653,7 +656,7 @@ def main(argv=None):
         if db.server is not None:
             protokoll.info(db.server.text())
             if db.server.meldung:       # nur lesen (andere Programmversion, Leserecht) oder gerade umgestellt
-                QMessageBox.information(None, NAME, db.server.meldung)
+                bausteine.mitteilen(None, NAME, db.server.meldung)
         tempo.start_marke("Stil und Lizenz")
         from . import stil
         stil.anwenden(app, db.einstellung("ansicht_thema"), db.einstellung("ansicht_schrift"),
