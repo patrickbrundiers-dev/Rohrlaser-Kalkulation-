@@ -14,7 +14,7 @@ from pathlib import Path
 from PySide6.QtCore import QDate, Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
-    QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton,
+    QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton,
     QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
     QTextBrowser, QVBoxLayout, QWidget)
 
@@ -28,6 +28,7 @@ from .fracht_daten import (DIENSTLEISTER, DIESELPREISE, DIESELSTAFFEL, LAENDER, 
                            plz_csv_lesen, preise_csv, preise_csv_lesen)
 from .stammdaten import zahl_als_text, zahl_aus_text
 from .eingabe import RechenSpin, RechenSpinGanz
+from . import bausteine
 
 SCHMAL = 1100          # darunter steht das Ergebnis unter der Eingabe
 FARBE = {"ok": design.GRUEN, "warnung": design.GELB_TEXT, "fehler": design.ROT, "auswahl": design.GELB_TEXT}
@@ -718,8 +719,9 @@ class RechnerSeite(QWidget):
             self.packplan_setzen(dlg.plan)
 
     def packplan_verwerfen(self):
-        if self.packplan is not None and QMessageBox.question(
-                self, "Packplan", "Packplan von Hand verwerfen und wieder automatisch packen?") == QMessageBox.Yes:
+        if self.packplan is not None and bausteine.entscheiden(
+                self, "Packplan", "Packplan von Hand verwerfen und wieder automatisch packen?",
+                ja="Neu packen", nein="Behalten", gefaehrlich=True):
             self.packplan_setzen(None)
 
     def sendung(self):
@@ -1298,8 +1300,8 @@ class ZonenSeite(QWidget):
                    "diese Preise gelten dann nicht mehr.\n\n" if fremd else "")
                 + "Angebote mit gespeicherter Frachtberechnung behalten ihre Tarifkopie. Vorher wird eine "
                 "Datensicherung angelegt (zurückholen mit „Sicherung wiederherstellen …“ auf der Startseite).\n\nWirklich zurücksetzen?")
-        if not self.f.stumm and QMessageBox.question(self, "Frachtzonen auf Standard zurücksetzen", text,
-                                                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        if not self.f.stumm and not bausteine.entscheiden(self, "Frachtzonen auf Standard zurücksetzen", text,
+                                                          ja="Zurücksetzen", nein="Behalten", gefaehrlich=True):
             return None
         try:
             weg, neu, pfad = self.db.fracht_zonen_zuruecksetzen(plz)
@@ -1341,8 +1343,8 @@ class ZonenSeite(QWidget):
         text = f"{neu} PLZ-Zuordnungen neu, {ersetzt} ersetzt" + (f", {len(fehler)} Zeilen mit Fehler" if fehler else "")
         self.f.meldung(text, fehler=bool(fehler))
         if fehler and not self.f.stumm:
-            QMessageBox.warning(self, "CSV importieren", text + ":\n\n" + "\n".join(fehler[:30])
-                                + ("\n…" if len(fehler) > 30 else ""))
+            bausteine.warnen(self, "CSV importieren", text + ":\n\n" + "\n".join(fehler[:30])
+                             + ("\n…" if len(fehler) > 30 else ""))
         return neu, ersetzt, fehler
 
 
@@ -1471,7 +1473,7 @@ class TarifSeite(QWidget):
         text = f"{neu} Preiszeilen übernommen ({weg} ersetzt)" + (f", {len(fehler)} Zeilen mit Fehler" if fehler else "")
         self.f.meldung(text, fehler=bool(fehler))
         if fehler and not self.f.stumm:
-            QMessageBox.warning(self, "Preise aus CSV", text + ":\n\n" + "\n".join(fehler[:30]))
+            bausteine.warnen(self, "Preise aus CSV", text + ":\n\n" + "\n".join(fehler[:30]))
         return weg, neu, fehler
 
     def neue_version(self, ab=None):

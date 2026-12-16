@@ -947,17 +947,66 @@ def einblenden(w, text, stufe="ok", aktion=None, bericht=None):
     return True
 
 
+def _ersetzt(name):
+    """True, wenn QMessageBox.<name> durch eine Python-Funktion ersetzt ist (Tests, Selbsttest „nicht fragen“):
+    dann rufen die Meldungsbausteine genau diese Funktion, damit bestehende Stellvertreter weiter greifen."""
+    import types
+    from PySide6.QtWidgets import QMessageBox
+    return isinstance(getattr(QMessageBox, name), types.FunctionType)
+
+
+def _verlauf_merken(w, text, fehler):
+    """Meldung zusätzlich im Meldungsverlauf des Hauptfensters merken (Statusleiste „Meldungen“)."""
+    from .einblendung import Verlauf
+    p = w.window() if isinstance(w, QWidget) else None
+    # nur der Meldungsverlauf (einblendung.Verlauf); ein Angebot hat unter .verlauf seinen Rückgängig-Verlauf
+    while p is not None and not isinstance(getattr(p, "verlauf", None), Verlauf):
+        p = p.parentWidget()
+    if p is not None:
+        p.verlauf.merken(str(text), fehler)
+
+
+def _meldungsfenster(art, eltern, titel, text):
+    from PySide6.QtWidgets import QMessageBox
+    name = {QMessageBox.Information: "information", QMessageBox.Warning: "warning",
+            QMessageBox.Critical: "critical"}[art]
+    _verlauf_merken(eltern, text, art != QMessageBox.Information)
+    if _ersetzt(name):
+        return getattr(QMessageBox, name)(eltern, titel, text)
+    box = QMessageBox(art, titel, str(text), QMessageBox.Ok, eltern)
+    box.setTextInteractionFlags(Qt.TextSelectableByMouse)   # Text markieren und kopieren (Support)
+    return box.exec()
+
+
+def mitteilen(eltern, titel, text):
+    """Hinweis, der gelesen werden muss (lange Erklärung, Neustart nötig, Ergebnisbericht): Meldungsfenster mit OK,
+    Text markierbar, zusätzlich im Meldungsverlauf. Kurze Erfolgs- und Infomeldungen gehören in einblenden()."""
+    from PySide6.QtWidgets import QMessageBox
+    return _meldungsfenster(QMessageBox.Information, eltern, titel, text)
+
+
+def warnen(eltern, titel, text, fehler=False):
+    """Warnung oder Fehler, die bis zur Bestätigung sichtbar bleiben (Entscheidung E3): Meldungsfenster mit OK,
+    Text markierbar (Fehlertext kopieren), zusätzlich im Meldungsverlauf. fehler=True = schwerer Fehler (rot)."""
+    from PySide6.QtWidgets import QMessageBox
+    return _meldungsfenster(QMessageBox.Critical if fehler else QMessageBox.Warning, eltern, titel, text)
+
+
 def entscheiden(eltern, titel, text, ja="OK", nein="Abbrechen", gefaehrlich=False, standard_nein=None):
     """Rückfrage mit klaren Verben statt Ja/Nein, z. B. entscheiden(self, "Position löschen?", "…", ja="Löschen",
     nein="Behalten", gefaehrlich=True). Bei gefährlichen Schritten ist „nein“ vorgewählt (Enter löscht nichts).
     Ergebnis: True = ja-Knopf gewählt."""
     from PySide6.QtWidgets import QMessageBox
+    vor_nein = gefaehrlich if standard_nein is None else standard_nein
+    if _ersetzt("question"):
+        return QMessageBox.question(eltern, titel, text, QMessageBox.Yes | QMessageBox.No,
+                                    QMessageBox.No if vor_nein else QMessageBox.Yes) == QMessageBox.Yes
     box = QMessageBox(QMessageBox.Warning if gefaehrlich else QMessageBox.Question, titel, text, parent=eltern)
     k_ja = box.addButton(ja, QMessageBox.AcceptRole)
     k_nein = box.addButton(nein, QMessageBox.RejectRole)
     if gefaehrlich:
         k_ja.setObjectName("gefaehrlich")
-    box.setDefaultButton(k_nein if (gefaehrlich if standard_nein is None else standard_nein) else k_ja)
+    box.setDefaultButton(k_nein if vor_nein else k_ja)
     box.setEscapeButton(k_nein)
     box.exec()
     return box.clickedButton() is k_ja

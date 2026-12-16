@@ -19,6 +19,7 @@ from . import design
 from . import packplan, stil
 from .packplan import PlanFehler
 from .stammdaten import zahl_als_text
+from . import bausteine
 
 ROT, GELB, GRUEN = design.ROT, design.ORANGE, design.GRUEN
 ZIEL_NEU, ZIEL_OFFEN = "__neu__", "__offen__"
@@ -537,9 +538,8 @@ class PackplanDialog(QDialog):
         """Automatischen Vorschlag holen – nur nach Rückfrage (die Änderungen von Hand gehen verloren, Rückgängig
         bleibt möglich)."""
         if self.plan.get("status") != packplan.VORSCHLAG and not ohne_frage and not self.stumm:
-            if QMessageBox.question(self, "Vorschlag neu", "Den Packplan durch einen neuen automatischen Vorschlag "
-                                    "ersetzen? Die Änderungen von Hand gehen verloren (Rückgängig bleibt möglich).") \
-                    != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Vorschlag neu", "Den Packplan durch einen neuen automatischen Vorschlag "
+                                         "ersetzen? Die Änderungen von Hand gehen verloren (Rückgängig bleibt möglich).", ja="Ersetzen", nein="Behalten", gefaehrlich=True):
                 return False
         from . import paletten
         pos, werte = self.ware
@@ -562,9 +562,9 @@ class PackplanDialog(QDialog):
             self.meldung("Packplan ungültig: " + "; ".join(self.erg["fehler"][:3]), fehler=True)
             return
         if self.erg and self.erg["offen"] and not self.stumm:
-            if QMessageBox.question(self, "Packplan", f"{sum(self.erg['offen'].values())} Stück sind noch keinem "
-                                    "Packstück zugeordnet. Die Fracht rechnet dann weiter automatisch, bis alles "
-                                    "zugeordnet ist. Trotzdem übernehmen?") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Packplan", f"{sum(self.erg['offen'].values())} Stück sind noch keinem "
+                                         "Packstück zugeordnet. Die Fracht rechnet dann weiter automatisch, bis alles "
+                                         "zugeordnet ist. Trotzdem übernehmen?", ja="Übernehmen", nein="Abbrechen"):
                 return
         self.accept()
 
