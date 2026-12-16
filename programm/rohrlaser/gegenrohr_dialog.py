@@ -84,6 +84,7 @@ class GegenrohrDialog(QDialog):
         self.form2 = QFormLayout()
         self.d2 = _spin(1, 5000, sw._z(z.get("d")) or self.d.value(), "mm", "Ø bzw. Breite des zweiten Gegenrohrs")
         self.t2 = _spin(0, 5000, sw._z(z.get("t")), "mm", "Tiefe, wenn das zweite Gegenrohr rechteckig ist (0 = rund)")
+        self.r2 = _spin(0, 500, sw._z(z.get("r")), "mm", "Eckradius außen, wenn das zweite Gegenrohr rechteckig ist")
         self.winkel2 = _spin(-80, 80, sw._z(z.get("winkel")), "°", "Abweichung seiner Achse von rechtwinklig")
         self.versatz2 = _spin(-2500, 2500, sw._z(z.get("versatz")), "mm", "Achse quer zur Rohrachse verschoben")
         self.abstand2 = _spin(-2500, 2500, sw._z(z.get("abstand")), "mm",
@@ -95,7 +96,8 @@ class GegenrohrDialog(QDialog):
         for k, text in LAGE_TEXT.items():
             self.lage2.addItem(text, k)
         self.lage2.setCurrentIndex(max(0, self.lage2.findData(z.get("lage") or dd.SENKRECHT)))
-        for titel_, f in (("Ø bzw. Breite quer", self.d2), ("Tiefe (0 = rund)", self.t2), ("Winkel", self.winkel2),
+        for titel_, f in (("Ø bzw. Breite quer", self.d2), ("Tiefe (0 = rund)", self.t2), ("Eckradius", self.r2),
+                          ("Winkel", self.winkel2),
                           ("Versatz", self.versatz2), ("Abstand längs", self.abstand2),
                           ("Lage der Achse", self.lage2), ("Drehung um die Rohrachse", self.drehung2)):
             self.form2.addRow(titel_, f)
@@ -115,7 +117,7 @@ class GegenrohrDialog(QDialog):
         self.ok = knoepfe.button(QDialogButtonBox.Ok)
         for f in (self.d, self.t, self.r, self.winkel, self.versatz, self.drehung, self.spalt):
             f.valueChanged.connect(self._rechnen)
-        for f in (self.d2, self.t2, self.winkel2, self.versatz2, self.abstand2, self.drehung2):
+        for f in (self.d2, self.t2, self.r2, self.winkel2, self.versatz2, self.abstand2, self.drehung2):
             f.valueChanged.connect(self._rechnen)
         self.lage2.currentIndexChanged.connect(self._rechnen)
         self.mit_zweitem.toggled.connect(self._rechnen)
@@ -141,7 +143,8 @@ class GegenrohrDialog(QDialog):
             g["kontakt"] = dd.KONTAKT_INNEN
         if self.mit_zweitem.isChecked():
             z = dict(d=round(self.d2.value(), 3), lage=self.lage2.currentData())
-            for k, v in (("t", self.t2.value()), ("winkel", self.winkel2.value()), ("versatz", self.versatz2.value()),
+            for k, v in (("t", self.t2.value()), ("r", self.r2.value() if self.t2.value() else 0),
+                         ("winkel", self.winkel2.value()), ("versatz", self.versatz2.value()),
                          ("abstand", self.abstand2.value()), ("drehung", self.drehung2.value() if self.qs.r else 0)):
                 if v:
                     z[k] = round(v, 3)
@@ -152,6 +155,7 @@ class GegenrohrDialog(QDialog):
         eckig = self.form.currentText() == ECKIG
         self.t.setEnabled(eckig)
         self.r.setEnabled(eckig)
+        self.r2.setEnabled(self.t2.value() > 0)
         for i in range(self.form2.rowCount()):
             for rolle in (QFormLayout.LabelRole, QFormLayout.FieldRole):
                 it = self.form2.itemAt(i, rolle)

@@ -93,6 +93,13 @@ w = dlg.wert()
 assert w["zweites"]["d"] == 60.3 and w["zweites"]["lage"] == dd.SENKRECHT, w
 assert "137,9" in dlg.ergebnis.text(), dlg.ergebnis.text()
 assert " und Ø 60,3" in sw.gegen_text(w), sw.gegen_text(w)
+assert not dlg.r2.isEnabled() and "r" not in w["zweites"]
+dlg.t2.setValue(40.0)              # rechteckiges zweites Gegenrohr mit Eckradius (Codex-Befund PR 948)
+assert dlg.r2.isEnabled()
+dlg.r2.setValue(4.0)
+w = dlg.wert()
+assert w["zweites"]["t"] == 40.0 and w["zweites"]["r"] == 4.0, w
+assert dd.querschnitt_gegen(dd.zweites(w), False).r == 4.0
 dlg.close()
 ok("K4 Dialog: Häkchen zweites Gegenrohr, Schnittlänge 137,9 mm sofort, Text nennt beide")
 
