@@ -1317,7 +1317,30 @@ def kalkulation_der_stufe(positionen, kz, summen, einst):
                 kompakt=[_knapp(z) for z in kompakt_zeilen(positionen, mit)],
                 kosten=[[t, round(w, 6) if isinstance(w, float) else w, fett]
                         for t, w, fett in rechnen.kostenarten(summen, einst)],
-                zeiten=[_knapp(z, leer=True) for z in summen.get("zeiten") or ()], teile=summen.get("teile"))
+                zeiten=[_knapp(z, leer=True) for z in summen.get("zeiten") or ()], teile=summen.get("teile"),
+                **({"zusatz": z} if (z := zusatz_aufstellung(mit)) else {}))
+
+
+def zusatz_aufstellung(kz):
+    """Zusatzarbeiten einer Stufe je Name (Plan Zusatzarbeiten je Staffel, Paket C): [[Name, Menge gesamt, Einheit,
+    Preis je Einheit (bei verschiedenen Preisen None), Quelle, € gesamt inkl. Fixanteil/Rüsten/Mindestbetrag]]; leer
+    ohne Zusatzarbeiten. € gesamt = Kosten der Zusatzarbeit (bei Preis = Verkauf der Verkaufspreis)."""
+    out = {}
+    for z in kz or ():
+        if z is None:
+            continue
+        c = _zahl(z.get("stueck"))
+        for e in z.get("zusatzarbeiten") or ():
+            q = e.get("quelle_preis") or (f"Regel {e['regel']}" if e.get("regel") else
+                                          "Preisstaffel der Stammdaten" if e.get("staffel") else "")
+            a = out.setdefault(e["name"], [e["name"], 0.0, e.get("einheit") or "", e.get("preis"), q, 0.0])
+            a[1] += _zahl(e.get("menge")) * c
+            a[5] += _zahl(e.get("teil")) * c
+            if a[3] is not None and not _gleich(a[3], e.get("preis")):
+                a[3] = None
+            if q and q not in a[4].split(" / "):
+                a[4] = " / ".join(x for x in (a[4], q) if x)
+    return [[n, round(m, 6), ei, p, q, round(g, 6)] for n, m, ei, p, q, g in out.values()]
 
 
 def kalkulation_der_zeile(zeilen, z):
