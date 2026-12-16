@@ -88,7 +88,9 @@ _BEGRIFFE = (
     (SCHEIBE, r"(?:unterleg|beileg|karosserie|feder|spann|zahn|f(?:ä|ae)cher|sicherungs|keil|pass|u-|u)?scheiben?|"
               r"federring\w*|tellerfeder\w*|(?:flat\s?|plain\s?|spring\s?|lock\s?)?washers?"),
     (GEWINDE, r"gewindestangen?|gewindebolzen|gewindestifte?|stehbolzen|threaded\s?rods?|studs?|set\s?screws?|"
-              r"grub\s?screws?"),
+              r"grub\s?screws?|"
+              # Algorithmus 3.0 (16.12.2026): spanisch/französisch/italienisch, z. B. „Esparrago1“ in 0003-400-001
+              r"esp(?:a|á)rragos?\d*|varillas?\s?roscadas?|tiges?\s?filet(?:é|e)es?|barras?\s?filettat[ae]"),
     (SCHRAUBE, r"\w*schrauben?|(?:hex\s?|cap\s?|socket\s?|machine\s?)?screws?|bolts?"),
     (STIFT, r"(?:zylinder|pass|kegel|kerb|spann|scher)?stifte?|spannh(?:ü|ue)lsen?|splinte?|dowels?|dowel\s?pins?|"
             r"(?:spring\s?|roll\s?|cotter\s?|split\s?|taper\s?)?pins?|zawleczk\w*"),

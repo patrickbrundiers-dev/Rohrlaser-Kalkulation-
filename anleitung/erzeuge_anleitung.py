@@ -5947,6 +5947,16 @@ def kapitel_step(i):
             "werden weiter voll gemessen. Von diesen Teilen gibt es nur Art, Hüllmaße, Volumen und die 3D-Ansicht. "
             "In einer Förderband-Baugruppe mit 870 Körpern sank die Messzeit dadurch von 23 auf 15 Minuten "
             "(261 Körper nicht mehr gemessen).",
+            "<b>Gewindestangen ohne Heilung (ab 0.9.741):</b> Heißt ein Bauteil laut Name Gewindestange "
+            "(<i>Gewindestange</i>, <i>threaded rod</i>, spanisch <i>Esparrago</i>, <i>varilla roscada</i>, französisch "
+            "<i>tige filetée</i>, DIN 975/976) und ist sein Gewinde als Freiformfläche mit vielen tausend Stützpunkten "
+            "gezeichnet, liest der STEP-Import diesen Körper nicht mehr Fläche für Fläche, sondern setzt einen glatten "
+            "Zylinder in Originallage ein: Gewinde-Außendurchmesser, Länge vom ersten bis zum letzten Eckpunkt. Das "
+            "Gewinde zu reparieren (heilen) kostete bisher fast die ganze Lesezeit: eine Förderband-Baugruppe mit "
+            "870 Körpern und zwei solchen Stangen las in 630 statt jetzt 22 Sekunden. Die Stange steht als sicheres "
+            "Zukaufteil <i>Gewindestange</i> in der Liste, Grund <i>Gewindestange laut Bauteilname, Gewinde nicht "
+            "gelesen: als Zylinder Ø24,0 × 174,6 mm übernommen</i>; im 3D ist sie glatt. Alle anderen Körper der "
+            "Datei bleiben genau wie vorher, ebenso Stangen ohne gezeichnetes Gewinde und Dateien in Zoll.",
             "<b>Formprüfung vor dem Überspringen (seit 0.9.646):</b> Bei Schrauben, Stiften, Nieten, Scheiben, Lagern, "
             "Gewindestangen und Gewindeeinsätzen muss der Körper auch rund sein (Normteil, Dreh- oder Rundteil). "
             "Eine Platte, die im CAD <i>DIN 933 M8x20</i> heißt, ist keine Schraube: sie wird voll gemessen, der "
