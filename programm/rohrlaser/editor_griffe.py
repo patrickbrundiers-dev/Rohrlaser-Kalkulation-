@@ -23,7 +23,7 @@ from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QFont, QPen, QP
 from PySide6.QtWidgets import QMenu
 
 from . import design
-from . import durchdringung as dd, rechnen, schneidweg as sw, skizze as sk, stil
+from . import durchdringung as dd, griff_kern as gk, rechnen, schneidweg as sw, skizze as sk, stil
 from .ansicht3d import DARSTELLUNGEN
 from .rechenfeld import RechenFeld
 
@@ -247,6 +247,12 @@ def _pfeil(p, a, b, farbe, breite=2.4):
     p.setBrush(Qt.NoBrush)
 
 
+def _naeher_mitte(pos, griff, mitte):
+    """Mauszeiger liegt näher an der Mitte der Kontur als am Griff (Bildpunkte)."""
+    return (math.hypot(pos.x() - mitte.x(), pos.y() - mitte.y())
+            < math.hypot(pos.x() - griff.x(), pos.y() - griff.y()))
+
+
 def _abstand_strecke(pos, a, b):
     dx, dy = b.x() - a.x(), b.y() - a.y()
     lg = dx * dx + dy * dy
@@ -412,10 +418,56 @@ class Werkzeug:
             _pfeil(p, qa, qb, stil.farbe(QUER))
             self._griffe.append(dict(art="quer", a=qa, b=qb, richtung=(qb - qa) / (2 * lg), zeile=r))
         self._griffe.append(dict(art="laengs", a=la, b=lb, richtung=(lb - la) / (2 * lg), zeile=r))
-        p.setPen(QPen(QColor("#FFFFFF"), 1.5))     # fest: weißer Rand um den farbigen Griff
+        p.setPen(QPen(QColor(Qt.white), 1.5))     # fest: weißer Rand um den farbigen Griff
         p.setBrush(QBrush(stil.farbe(LAENGS)))
         p.drawEllipse(pm, 4.5, 4.5)
         p.setBrush(Qt.NoBrush)
+        self._mass_griffe_zeichnen(p, bild, d0, r, pm)
+
+    def _ort_3d(self, d0, dx, dq, ab=0.4):
+        """Punkt (x, u, v) der Kontur d0 in Kontur-Koordinaten (dx längs, dq am Umfang um die Mitte, wie die
+        Abwicklung), ab über der Oberfläche."""
+        qs = self.d.qs
+        s = sk.s_lage(qs, d0["eingabe"], dq) % qs.umfang       # quer der Kontur läuft mit s (skizze.platzieren)
+        (u, v), n = qs.s_zu_uv(s)
+        return d0["x"] + dx, u + n[0] * ab, v + n[1] * ab
+
+    def _mass_griffe_zeichnen(self, p, bild, d0, r, pm):
+        """P1 (Plan „Jede Kontur bearbeitbar“): dieselben Griffe wie in der Abwicklung (griff_kern): Quadrat je Maß,
+        Kreis für die Drehung, Raute für die Teilung. Sie stehen vorn in der Trefferliste (klein, auf der Kontur)."""
+        try:
+            liste = gk.griffe(d0["eingabe"])
+        except (ValueError, TypeError, ZeroDivisionError):
+            return
+        vorne = []
+        ex = self._punkt(bild, *self._ort_3d(d0, 1.0, 0.0)) - pm       # Bildvektoren je mm längs und quer
+        eq = self._punkt(bild, *self._ort_3d(d0, 0.0, 1.0)) - pm
+        for gr in liste:
+            q = self._punkt(bild, *self._ort_3d(d0, *gr["punkt"]))
+            if gr["richtung"] is not None:
+                ux, uq = gr["richtung"]
+                q1 = self._punkt(bild, *self._ort_3d(d0, gr["punkt"][0] + ux, gr["punkt"][1] + uq))
+                richtung = q1 - q
+            else:
+                richtung = QPointF(0, 0)
+            p.setPen(QPen(QColor(Qt.white), 1.5))
+            if gr["feld"] == "drehung":
+                p.setPen(QPen(stil.farbe(EBENE), 1.0, Qt.DashLine))
+                p.drawLine(pm, q)
+                p.setPen(QPen(QColor(Qt.white), 1.5))
+                p.setBrush(QBrush(stil.farbe(EBENE)))
+                p.drawEllipse(q, 5.5, 5.5)
+            elif gr["feld"] == "abstand":
+                p.setBrush(QBrush(stil.farbe(LAENGS)))
+                p.drawPolygon(QPolygonF([QPointF(q.x(), q.y() - 6), QPointF(q.x() + 6, q.y()),
+                                         QPointF(q.x(), q.y() + 6), QPointF(q.x() - 6, q.y())]))
+            else:
+                p.setBrush(QBrush(stil.farbe(EBENE)))
+                p.drawRect(QRectF(q.x() - 4.5, q.y() - 4.5, 9, 9))
+            p.setBrush(Qt.NoBrush)
+            vorne.append(dict(art="mass", griff=gr, a=q, b=q, punkt=q, richtung=richtung, zeile=r, mitte=pm,
+                              ex=ex, eq=eq))
+        self._griffe[:0] = vorne
 
     def _masse_zeichnen(self, p, bild, d0, xuv, n, s, L):
         """Maße längs: ab Ende A, bis Ende B, zur nächsten Kontur auf derselben Seite (je Doppelklick änderbar)."""
@@ -470,6 +522,8 @@ class Werkzeug:
                 if math.hypot(pos.x() - g["punkt"].x(), pos.y() - g["punkt"].y()) <= g["rad"] + 3:
                     return g
             elif _abstand_strecke(pos, g["a"], g["b"]) <= FANG_PX:
+                if g["art"] == "mass" and _naeher_mitte(pos, g["punkt"], g["mitte"]):
+                    continue            # kleine Kontur: an der Mitte gilt der Pfeil (Verschieben), nicht das Maß
                 return g
         return None
 
@@ -518,7 +572,15 @@ class Werkzeug:
         mm = self._mm(z, pos)
         L = self.laenge()
         d = self.d
-        if z["art"] == "laengs":
+        if z["art"] == "mass":         # P1: Maß, Drehung bzw. Teilung der Kontur (griff_kern)
+            gr = z["griff"]
+            if gr["feld"] == "drehung":
+                wert = gk.drehung_neu(z["lage"]["eingabe"], self._lokal(z, pos), an)
+            else:
+                wert = gk.wert_neu(gr, mm, an)
+            neu = gk.aenderung(gr, wert)
+            self.live = gk.text(gr, wert)
+        elif z["art"] == "laengs":
             x = fangen(z["x0"] + mm, self.raster, (L / 2,), an)
             neu = x_neu(z["kontur"], z["lage"], x, L)
             self.live = f"ab Ende A {rechnen.zahl(neu['x'], 1)} mm · bis Ende B {rechnen.zahl(L - neu['x'], 1)} mm"
@@ -547,6 +609,16 @@ class Werkzeug:
             self._anwenden(z, neu)
         self.a.update()
 
+    @staticmethod
+    def _lokal(z, pos):
+        """Mausposition in Kontur-Koordinaten (dx, dq) über die Bildvektoren je mm längs und quer."""
+        ex, eq, m = z["ex"], z["eq"], z["mitte"]
+        det = ex.x() * eq.y() - ex.y() * eq.x()
+        if abs(det) < 1e-9:
+            return (1.0, 0.0)
+        px, py = pos.x() - m.x(), pos.y() - m.y()
+        return ((px * eq.y() - py * eq.x()) / det, (ex.x() * py - ex.y() * px) / det)
+
     def _anwenden(self, z, neu):
         d = self.d
         if z["art"] == "ende":
@@ -571,12 +643,40 @@ class Werkzeug:
         """Doppelklick auf ein Maß: Eingabefeld an der Stelle (Enter übernimmt, Esc bricht ab)."""
         if not self.aktiv():
             return False
+        g = self.treffer(pos)
+        if g is not None and g["art"] == "mass":        # P1: Maß des Griffs als Zahl eingeben
+            self.griff_bearbeiten(g)
+            return True
         feld = next((m for m in self._mass_felder if m["rect"].adjusted(-3, -3, 3, 3).contains(pos)), None)
         r = self.zeile()
         if feld is None or r is None:
             return False
         self.mass_bearbeiten(feld, r)
         return True
+
+    def griff_bearbeiten(self, g):
+        """Doppelklick auf einen Griff (P1): Eingabefeld am Griff; Enter übernimmt (ein Rückgängig-Schritt)."""
+        gr = g["griff"]
+        f = RechenFeld(gr["wert"], dict(L=self.laenge()), einheit="°" if gr["feld"] == "drehung" else "mm",
+                       parent=self.a)
+        f.setFixedWidth(90)
+        f.move(int(g["punkt"].x() + 8), int(g["punkt"].y() - 10))
+        f.selectAll()
+        f.show()
+        f.setFocus()
+        self._feld = f
+
+        def fertig(wert):
+            if wert is not None:
+                w = float(wert) % 360.0 if gr["feld"] == "drehung" else max(float(wert), gr.get("lo") or 0.0)
+                if gr["feld"] != "drehung" and gr.get("hi") is not None:
+                    w = min(w, gr["hi"])
+                self.d._verschoben(g["zeile"], gk.aenderung(gr, round(w, 3)))
+                self.r.waehlen(f"kontur:{g['zeile']}")
+            f.deleteLater()
+            self._feld = None
+        f.wert_geaendert.connect(fertig)
+        return f
 
     def mass_bearbeiten(self, feld, r):
         L = self.laenge()
