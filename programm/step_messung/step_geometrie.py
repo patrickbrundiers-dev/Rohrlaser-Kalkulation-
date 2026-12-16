@@ -1674,6 +1674,22 @@ def _wandstaerke(aussen, innen, s_aussen, s_innen, z0):
     return min(werte) if werte else 0.0
 
 
+def _wand_gerade_seiten(t, form, rp):
+    """Rechteck- und Quadratrohr mit innen enger gerundeten Ecken als außen (Supportpaket 16.12.2026, RE 150x100x8 mit
+    Außenradius 20 und Innenradius 8 wurde als RE 150x100x6,3 gemessen): Der kleinste Abstand Außen–Innenkontur liegt
+    dann in der Ecke (Radien nicht gleichmittig) und ist kleiner als die Wand. Sind alle Messstellen auf den geraden
+    Seiten (mindestens 4) untereinander gleich, ist das die Wandstärke; der Eckabstand steht als Hinweis dabei.
+    Widersprechen sich die Seiten (z. B. Wand 2 und 3), bleibt es beim kleinsten Abstand und „unsicher“."""
+    if form != "Rechteck" or rp:
+        return
+    seiten = sorted(m[3] for m in t.wand_messungen)
+    if len(seiten) < 4 or seiten[-1] - seiten[0] > TOL_WAND_GLEICH or t.wandstaerke >= seiten[0] - TOL_WAND_GLEICH:
+        return
+    ecke, t.wandstaerke = t.wandstaerke, seiten[len(seiten) // 2]
+    t.hinweise.append(f"Ecken innen enger gerundet als außen: in den Ecken nur {_mm(ecke)} mm, Wand an den geraden "
+                      f"Seiten {_mm(t.wandstaerke)} mm (gilt als Wandstärke)")
+
+
 def _lage(solid, start=None):
     """Lokales Rohrkoordinatensystem: Z = Rohrachse, Ursprung auf der Schwerlinie des Regelquerschnitts,
     X = Richtung der längeren Seite des kleinsten umschreibenden Rechtecks (Breite), Y = Höhe.
@@ -3748,6 +3764,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
     # Wandstärke an mehreren Stellen (je Querschnittslage mehrere Messstellen) und Gegenprobe
     for z, wsz in passend:
         t.wand_messungen += _wand_messungen(wsz, form == "Kreis", z - zmin)
+    _wand_gerade_seiten(t, form, rp)
     werte = [m[3] for m in t.wand_messungen] + [t.wandstaerke]
     if rp:      # RP-Profil: am Anschlag liegt das Blech doppelt (2 × Wand), das ist keine ungleiche Wand
         werte = [w for w in werte if abs(w - 2 * t.wandstaerke) > TOL_WAND_GLEICH] or [t.wandstaerke]

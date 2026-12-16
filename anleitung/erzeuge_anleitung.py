@@ -18606,7 +18606,11 @@ def kapitel_step_messung(i):
             "Querschnitt auf jeder geraden Seite bei 25, 50 und 75 % (in den Rundungen nicht), beim Rundrohr an 8 "
             "Stellen rundum. Weichen die Werte um mehr als 0,05 mm voneinander ab (ungleiche Wände, außermittiges "
             "Innenrohr), kommt der Hinweis <i>Wandstärke nicht einheitlich: … bis … mm</i>. Dann bitte das Profil "
-            "prüfen.",
+            "prüfen. Ausnahme Rechteck- und Quadratrohr mit innen enger gerundeten Ecken als außen (z. B. "
+            "Außenradius 20, Innenradius 8): Dort ist der Abstand nur in den Ecken kleiner. Stimmen alle "
+            "Messstellen auf den geraden Seiten überein, gilt dieser Wert als Wandstärke, und der Hinweis <i>Ecken "
+            "innen enger gerundet als außen: in den Ecken nur … mm, Wand an den geraden Seiten … mm</i> nennt beide "
+            "(vorher wurde z. B. RE 150x100x8 als RE 150x100x6,3 gemessen).",
             "Neben den Außenmaßen misst die Messung auch die <b>Innenmaße</b> (Innen-Ø bzw. innere Breite und Höhe).",
             "Erkannt werden <b>Rundrohr, Quadratrohr und Rechteckrohr</b>, dazu <b>U-, C- und L-Profile</b> sowie "
             "<b>Flach-, Vierkant- und Rundstahl</b>, auch gedreht und mit Walz- oder Biegeradien. U-, C-, L-Profile "
