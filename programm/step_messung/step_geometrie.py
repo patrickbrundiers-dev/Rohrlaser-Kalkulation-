@@ -72,6 +72,8 @@ KERNLOCH = [("M3", 2.5), ("M4", 3.3), ("M5", 4.2), ("M6", 5.0), ("M8", 6.8), ("M
 TOL_WAND = 0.05     # mm, Abstand eines Punkts zur Profilkontur
 TOL_PARALLEL = 1e-3
 SCHRAEG_3D = 0.5     # Grad: ab dieser Neigung gegen die Wandnormale bekommt eine Bohrung neigung_l/neigung_q (3D)
+BOHRUNG_UMFANG_MAX = 1.6   # Rand einer „Bohrung“ höchstens 1,6 · π · Ø / cos(Neigung), sonst Sonderkontur (Katalog G4)
+BOHRUNG_SCHRAEG_MAX = 80.0  # Grad: liegt die Zylinderachse fast in der Wandebene, ist es keine Bohrung (G4)
 
 
 @dataclass
@@ -3266,6 +3268,10 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
             quer = max(mx.X() - mn.X(), mx.Y() - mn.Y())
             d = dict(durchgehend=True, z=round((gz0 + gz1) / 2 - zmin, 2), winkel=None, u=None, seite=None,
                      schnittlaenge=round(schnitt, 2), querlage=quer_lage(bb))
+            if rund and schnitt > BOHRUNG_UMFANG_MAX * math.pi * rund[1]:
+                d["hinweis"] = (f"Zylinderfläche Ø{rund[1]:g}, Schnitt {schnitt:.1f} mm statt π·Ø: keine Bohrung, "
+                                f"Kontur wie in der STEP").replace(".", ",")
+                rund = None             # Zylinderwand, aber kein Loch (G4, RP04): Ausschnitt mit Umriss
             if rund:
                 bohrungen[rund[1]] = bohrungen.get(rund[1], 0) + 1
                 d.update(art="Bohrung", durchmesser=rund[1], huellmass=rund[1])
@@ -4108,7 +4114,14 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
                     schnitt = neu_
                 t.innen_liste.append((groesse, schnitt))
                 d.update(durchgehend=True, schnittlaenge=round(schnitt, 2), huellmass=round(groesse, 2))
-                if len(d.get("waende") or ()) > 1 or form[0] == "Ausschnitt" and not rund:
+                # Zylinderwand, aber kein Loch (G4, RP04): Achse fast in der Wandebene oder Rand viel länger als der
+                # (schräg geschnittene) Kreis
+                kein_kreis = bool(rund) and (sr >= BOHRUNG_SCHRAEG_MAX or schnitt > BOHRUNG_UMFANG_MAX * math.pi
+                                             * rund[1] / math.cos(math.radians(sr)))
+                if kein_kreis:
+                    d["hinweis"] = (f"Zylinderfläche Ø{rund[1]:g}, Schnitt {schnitt:.1f} mm statt π·Ø: "
+                                    f"keine Bohrung, Kontur wie in der STEP").replace(".", ",")
+                if len(d.get("waende") or ()) > 1 or form[0] == "Ausschnitt" and not rund or kein_kreis:
                     # über mehrere Wände oder keine Grundform (Patrick 23.10.2026): Sonderkontur mit Umriss
                     d.update(art="Sonderkontur", laenge=round(form[1], 2), breite=round(form[2], 2))
                 elif rund:

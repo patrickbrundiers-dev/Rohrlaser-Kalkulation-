@@ -153,6 +153,16 @@ def _():
             assert abs((min(zw) + max(zw)) / 2 - soll) < 0.1, (name, soll, min(zw), max(zw))
 
 
+@fall("G4: Zylinderfläche in der Wandebene ist keine Bohrung (RP04), echte Bohrungen bleiben Bohrung")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step_rp" / "RP04_0106-35_2xD8_L700.step"))
+    innen = [k for k in t.konturen_liste if k["art"] not in ("Ende A", "Ende B")]
+    assert [k["art"] for k in innen] == ["Sonderkontur", "Sonderkontur"], innen
+    assert all("keine Bohrung" in k["hinweis"] and abs(k["schnittlaenge"] - 87.91) < 0.01 for k in innen), innen
+    t, = sg.analysiere_datei(str(HIER / "step" / "T02_RR42-4x2_L860_Bohrung.step"))
+    assert any(k["art"] == "Bohrung" for k in t.konturen_liste), t.konturen_liste
+
+
 if __name__ == "__main__":
     print(f"\n{fehler} Fehler" if fehler else "\nAlle Prüfungen bestanden")
     sys.exit(1 if fehler else 0)
