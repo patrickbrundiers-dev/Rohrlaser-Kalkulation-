@@ -38,6 +38,12 @@ assert not sch and abs(lg - soll) / soll < 0.001, (lg, soll)
 r = dd.ende_gegen(qs, G)
 R = 88.9 / 2
 assert abs(r["tiefe"] - (R - math.sqrt(R * R - 30 ** 2))) < 0.01, r["tiefe"]
+# Skizze/Abwicklung legt die Punkte auf den Halbkreis wie ende_gegen (Codex-Befund PR 950: vorher 169,21 mm)
+from rohrlaser import abwicklung as ab  # noqa: E402
+m_ = ab.Mantel(qs)
+pk = [(m_.t(s), d) for s, d in sk.ende_abwicklung(qs, dict(gegen=G), 720)]
+lg2d = sum(math.dist(a, b) for a, b in zip(pk, pk[1:]))
+assert abs(lg2d - r["laenge"]) / r["laenge"] < 0.0005, (lg2d, r["laenge"])
 ok(f"K1 GK06: Flachoval an Ø88,9 {lg:.2f} mm (Soll {soll}), Tiefe {r['tiefe']:.2f} mm wie analytisch")
 
 # ------------------------------------------------------------------ K2

@@ -350,6 +350,10 @@ def schnitt_x(qs, e, u, v, aussen=False):
     if g and (qs.r or e.get("gegen")):      # Gegenrohr (auch die alte Ausklinkung auf Rundrohr)
         if not e.get("gegen") and qs.r and _z(e.get("sattel")) < 2 * qs.r - 1e-9:
             return 0.0      # wie die Rechnung (schneidweg.ende): Gegenrohr kleiner als das Rohr = gerade (Befund B6)
+        if qs.form == ovalprofile.FLACHOVAL:
+            # Flachoval (Stufe 2 S2/B08): Punkt der Skizze auf den Halbkreis legen, wie ende_gegen rechnet; an der
+            # scharfen Ecke lag die Kante bis 3,5 mm daneben (Codex-Befund PR 950)
+            u, v, _ = rund_ort(qs, u, v)
         try:
             return dd.schnitt_x(qs, g, u, v)
         except (ValueError, ZeroDivisionError):
