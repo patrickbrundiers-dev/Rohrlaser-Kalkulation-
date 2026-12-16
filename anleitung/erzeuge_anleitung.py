@@ -4954,7 +4954,7 @@ def kapitel_step(i):
             "oder K-Knoten), nennt der Bericht „Ende B: Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP“ "
             "mit beiden Durchmessern. Geschnitten wird genau die Kontur aus der STEP; das Teil steht auf "
             "<i>prüfen</i>, weil der Rohr-Editor diesen Schnitt nicht als Sattel nachbauen kann.",
-            "<b>Rundrohr mit Sicke</b> (seit 0.9.730): Hat ein Rundrohr einen umlaufenden Wulst oder Einzug (Sicke) "
+            "<b>Rundrohr mit Sicke</b> (seit 0.9.732): Hat ein Rundrohr einen umlaufenden Wulst oder Einzug (Sicke) "
             "mit gleicher Wandstärke, bleibt es ein Rohr (früher Drehteil): Länge, Enden und Konturen misst der "
             "Import am Rohr ohne Sicke, die 3D-Ansicht zeigt die Sicke wie in der STEP. Der Bericht nennt „Sicke "
             "(Wulst 2 mm, 10 mm breit) bei z = 150 mm: nicht gelasert, Umformen als Zusatzarbeit prüfen“; die "
