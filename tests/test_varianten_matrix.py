@@ -1,0 +1,91 @@
+"""Varianten-Matrix Editor-3D (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“, Phase 3, Paket J1).
+
+Prüft mit werkzeuge/varianten_matrix.py einen festen Auszug der Matrix (jeder 4. Wandfall, alle Enden und offenen
+Profile): Netz dicht, Lochwand gerade, Lochwand-Fläche, Lage, Schnittlänge, Flächenbilanz, Stirnfläche bei
+Gehrung in 3D. Die ganze Matrix (über 1.100 Fälle) läuft mit dem Werkzeug vor jedem Sammel-Update.
+
+Außerdem: die Regeln selbst schlagen an (schräge Lochwand, verschobenes Loch, offenes Netz), damit ein grüner Lauf
+nicht von einer stummen Prüfung kommt.
+
+Aufruf: python tests/test_varianten_matrix.py
+"""
+import sys
+import time
+from pathlib import Path
+
+HIER = Path(__file__).parent
+sys.path.insert(0, str(HIER.parent / "werkzeuge"))
+import varianten_matrix as vm  # noqa: E402
+
+fehler = 0
+# bekannte Lücke: offene Profile zeigen eine Kontur nur als Linie (eigener Fix-PR)
+BEKANNT = {"U 60x30x4 Bohrung": "O1", "L 40x40x4 Bohrung": "O1"}
+
+
+def pruefe(bed, text):
+    global fehler
+    if not bed:
+        fehler += 1
+        print("FEHLER:", text)
+
+
+t0 = time.time()
+alle = vm.faelle()
+pruefe(len(alle) > 1000, f"Matrix hat nur {len(alle)} Fälle")
+wand = [f for f in alle if f["gruppe"] in ("kasten", "rund")]
+auszug = wand[::4] + [f for f in alle if f["gruppe"] in ("ende", "offen")]
+radien = {f["profil"].get("r_aussen") for f in auszug if f["gruppe"] == "kasten" and f["name"] == "QR 40x2"}
+pruefe(radien == {0.0, 1.0, 2.0, 4.0, 6.0}, f"Eckradien im Auszug: {sorted(radien)}")
+for e in vm.lauf(auszug):
+    regeln = {b.split(" ")[0] for b in e["befunde"]}
+    erwartet = {BEKANNT[e["id"]]} if e["id"] in BEKANNT else set()
+    pruefe(regeln == erwartet, f"{e['id']}: {'; '.join(e['befunde']) or 'kein Befund'}"
+                               f"{' (erwartet ' + ', '.join(erwartet) + ')' if erwartet else ''}")
+print(f"{len(auszug)} Fälle in {time.time() - t0:.1f} s")
+
+# Die Regeln schlagen an: Netz eines Falls nachträglich verfälscht
+fall = next(f for f in alle if f["id"] == "QR 40x2 r0 Bohrung oben q12.5")
+roh = vm._netz(fall["profil"], [fall["eingabe"]])
+echt = vm._netz
+
+
+def verfaelscht(aendern):
+    n = vm.rohr3d._kopie(roh)
+    aendern(n)
+    vm._netz = lambda *a, **k: n
+    try:
+        return {b.split(" ")[0] for b in vm.pruefen(fall)["befunde"]}
+    finally:
+        vm._netz = echt
+
+
+def innen_schieben(n):
+    """Lochrand innen 0,8 mm quer verschieben (wie die schräge Bohrung am Alurohr)."""
+    p = n["p"]
+    for i in range(0, len(p), 3):
+        if abs(p[i + 1] - 18.0) < 1e-6 and 110 < p[i + 2] < 130 and abs(p[i] + 12.5) < 6:
+            p[i] += 0.8
+
+
+def loch_schieben(n):
+    p = n["p"]
+    for i in range(0, len(p), 3):
+        if 110 < p[i + 2] < 130 and abs(p[i] + 12.5) < 6 and p[i + 1] > 17:
+            p[i + 2] += 0.5
+
+
+def dreieck_weg(n):
+    n["t"]["A"] = n["t"]["A"][3:]
+
+
+pruefe(not vm.pruefen(fall)["befunde"], f"Ausgangsfall hat Befunde: {vm.pruefen(fall)['befunde']}")
+pruefe("I2" in verfaelscht(innen_schieben), "schräge Lochwand nicht erkannt")
+pruefe("I4" in verfaelscht(loch_schieben), "verschobenes Loch nicht erkannt")
+pruefe("I1" in verfaelscht(dreieck_weg), "offenes Netz nicht erkannt")
+
+# Bericht
+text = vm.bericht([dict(id="x", befunde=["I2 Lochwand schräg"]), dict(id="y", befunde=[])], 1.0)
+pruefe("2 Fälle" in text and "| I2 | 1 | x |" in text, "Bericht unvollständig")
+
+print("OK" if not fehler else f"{fehler} Fehler")
+sys.exit(1 if fehler else 0)
