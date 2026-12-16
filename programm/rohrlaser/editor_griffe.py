@@ -95,14 +95,7 @@ def quer_neu(qs, e, delta, raster, an=True):
     return dict(seite=None if seite == erste else seite, q=q or None)
 
 
-def x_neu(e, lage, x, L):
-    """Neue Lage der ersten Kontur einer Zeile; eine gleichmäßig verteilte Reihe wird zum Muster mit gleichem Abstand
-    (wie beim Ziehen in der Skizze)."""
-    n = int(sw._z(e.get("anzahl")) or 1)
-    x = round(max(0.0, min(L, x)), 3)
-    if e.get("x") is not None or n == 1 or sw._z(e.get("abstand")):
-        return dict(x=x)
-    return dict(x=x, abstand=round(L / (n + 1), 1))
+x_neu = gk.x_neu                    # Lage der ersten Kontur einer Zeile (ohne Qt in griff_kern)
 
 
 def gespiegelt(e, lagen_zeile, L):
@@ -696,11 +689,11 @@ class Werkzeug:
         self.a.update()
 
     def _ursprung_zeile(self, r, e):
-        """Konturzeile r wie importiert (gleiche Art wie e) oder None."""
+        """Konturzeile r wie importiert (passt als Vergleich zu e, punkt_kern.ursprung_passt) oder None."""
         f = getattr(self.r, "ursprung_import", None)
         u = f() if f is not None else None
         ko = (u or {}).get("konturen") or []
-        return ko[r] if 0 <= r < len(ko) and ko[r].get("art") == e.get("art") else None
+        return ko[r] if 0 <= r < len(ko) and pkern.ursprung_passt(e, ko[r]) else None
 
     def ecke_loeschen(self, g):
         """P2: Eckpunkt des Griffs g löschen (Menü im 3D). -> Fehlertext oder ""."""

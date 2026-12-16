@@ -147,3 +147,13 @@ def vorschau(e, g, wert):
         else:
             neu[k_] = v
     return neu
+
+
+def x_neu(e, lage, x, L):
+    """Neue Lage der ersten Kontur einer Zeile; eine gleichmäßig verteilte Reihe wird zum Muster mit gleichem Abstand
+    (wie beim Ziehen in der Skizze)."""
+    n = int(_z(e.get("anzahl")) or 1)
+    x = round(max(0.0, min(L, x)), 3)
+    if e.get("x") is not None or n == 1 or _z(e.get("abstand")):
+        return dict(x=x)
+    return dict(x=x, abstand=round(L / (n + 1), 1))
