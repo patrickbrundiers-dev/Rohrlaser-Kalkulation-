@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.738", "<b>Griffe für alle Konturarten</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S1): auch "
+                "Lochfeld (Ø, Teilung quer, Anzahl der Reihen), Senkung (Senk-Ø D), Ausschnitt mit Tiefe (Maße, "
+                "Tiefe im 3D senkrecht in die Wand), Durchbruch (Gegenrohr-Ø, Tiefe längs, Winkel), V-Ausschnitt "
+                "(Knickwinkel, Freistich) und Text-Gravur (Schrifthöhe) haben jetzt Griffe in der Abwicklung und im "
+                "3D, Senkung und Text-Gravur auch im Blech-Editor; ein Zug ist ein Schritt für Rückgängig "
+                "([[editor_griffe]]).",
+                "Griffe auch für Lochfeld, Senkung, Ausschnitt, Durchbruch, V-Ausschnitt, Text-Gravur"],
     ["0.9.737", "<b>Griffe im Blech-Editor</b> (Plan „Jede Kontur bearbeitbar“, P5): die gewählte Innenkontur hat "
                 "in der Abwicklung und am gefalteten Blech im 3D dieselben Griffe wie am Rohr (Maße, Drehung, "
                 "Eckpunkte eines Polygons ziehen, einfügen und löschen; ein Zug ist ein Schritt für Rückgängig). "

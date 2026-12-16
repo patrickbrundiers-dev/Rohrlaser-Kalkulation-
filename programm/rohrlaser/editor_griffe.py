@@ -498,6 +498,10 @@ class Werkzeug:
                 ux, uq = gr["richtung"]
                 q1 = self._punkt(bild, *self._ort_3d(d0, gr["punkt"][0] + ux, gr["punkt"][1] + uq))
                 richtung = q1 - q
+                if gr.get("normal"):    # S1: Tiefe zieht senkrecht in die Wand (1 mm nach innen = 1 mm tiefer)
+                    qn = self._punkt(bild, *self._ort_3d(d0, *gr["punkt"], ab=0.4 - 1.0)) - q
+                    if math.hypot(qn.x(), qn.y()) > 0.3 * math.hypot(richtung.x(), richtung.y()):
+                        richtung = qn
             else:
                 richtung = QPointF(0, 0)
             p.setPen(QPen(QColor(Qt.white), 1.5))
