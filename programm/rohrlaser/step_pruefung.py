@@ -26,6 +26,11 @@ ROH = ("profilform", "abm_a", "abm_b", "wandstaerke", "flaeche", "laenge", "schn
        "pruefstatus", "profil_id_vorschlag", "hinweise", "huelle")
 
 
+
+def _vieleck(m):
+    from .vieleckprofile import aus_messung
+    return aus_messung(m)
+
 def _sicherheit(m):
     out = {}
     for teil in (m.get("sicherheit") or "").split(";"):
@@ -94,6 +99,9 @@ def merkmale(m, gewinde_vorschlag=None):
     a, b = _z(m, "abm_a"), _z(m, "abm_b")
     if a <= 0:
         neu("Querschnitt", "", NICHT, "Abmessung fehlt")
+    elif form == "Vieleckrohr" and _vieleck(m):    # Q2: Seitenzahl und Schlüsselweite statt Hüllrechteck
+        sw, n = _vieleck(m)
+        neu("Querschnitt", f"{n}-kant, Schlüsselweite {sw:g} mm (Hülle {a:g} × {b:g} mm)", _status(si.get("profil")))
     else:
         neu("Querschnitt", f"{a:g} × {b:g} mm" if b else f"{a:g} mm", _status(si.get("profil")),
             "" if si.get("profil") == "sicher" else "Abmessung aus unsicherer Profilerkennung")

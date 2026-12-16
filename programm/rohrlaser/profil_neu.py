@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout
                                QVBoxLayout)
 
 from . import normprofile
+from . import vieleckprofile
 from .stammdaten import MIT_B, PROFILFORMEN, TRAEGER, flaeche_berechnet, huellkreis, zahl_als_text
 from .eingabe import RechenSpin
 
@@ -32,6 +33,8 @@ def profil_id(form, a, b=None, wand=None):
         norm = normprofile.name_aus_massen(form, a, b, wand)
         if norm:
             return norm
+    if form == vieleckprofile.FORM:      # 'PG6 40x2' (Q2): Seitenzahl in B
+        return vieleckprofile.profil_id(a, b, wand) if vieleckprofile.gueltig(a, b) else ""
     k = KUERZEL.get(form, "P")
     if form == "Rundrohr":
         return f"{k} {_mm(a)}x{_mm(wand or 0)}"
@@ -61,6 +64,8 @@ def vorschlag(text):
         return None
     from .optimierung import profil_aus_name
     n = profil_aus_name(t)
+    if n is not None and n["form"] == vieleckprofile.FORM:   # 'PG6 40x2'
+        return dict(n, profil_id=vieleckprofile.profil_id(n["a"], n["b"], n["wand"]))
     if n is not None and n["form"] in TRAEGER + ("U-Profil",) and n.get("flaeche_manuell"):    # IPE 200, UPN 100
         if normprofile.daten(t) is not None:                  # 'UNP 100', 'U 100' -> 'UPN 100' wie die Normtabelle
             return dict(n, profil_id=normprofile.normname(t))
@@ -219,7 +224,8 @@ class ProfilNeuDialog(QDialog):
                  "Rechteckrohr": ("Breite (A)", "Höhe (B)", "Wandstärke"),
                  "Flachstahl": ("Breite", None, "Dicke"), "Flachoval": ("Breite (A)", "Höhe (B)", "Wandstärke"),
                  "Halbflachoval": ("Breite (A)", "Höhe (B)", "Wandstärke"),
-                 "Elliptisch": ("Breite (A)", "Höhe (B)", "Wandstärke")}.get(form)
+                 "Elliptisch": ("Breite (A)", "Höhe (B)", "Wandstärke"),
+                 vieleckprofile.FORM: ("Schlüsselweite (A)", "Seitenzahl (B)", "Wandstärke")}.get(form)
         if texte is None:
             texte = ("Höhe (A)", "Flanschbreite (B)", "Stegdicke") if form in TRAEGER else \
                 ("Abmessung A", "Abmessung B", "Wandstärke")
@@ -240,6 +246,10 @@ class ProfilNeuDialog(QDialog):
             return f"Profil {w['profil_id']} gibt es schon – oben auswählen."
         if w["form"] in MIT_B and not w["b"]:
             return "Abmessung B eingeben."
+        if w["form"] == vieleckprofile.FORM and not vieleckprofile.seitenzahl(w["b"]):
+            return "Seitenzahl (B) ganzzahlig 3 bis 12 eingeben."
+        if w["form"] == vieleckprofile.FORM and 2 * w["wand"] >= w["a"]:
+            return "Wandstärke zu groß für die Schlüsselweite."
         if w["form"] in ("Rundrohr", "Quadratrohr", "Rechteckrohr") and 2 * w["wand"] >= min(w["a"], w["b"] or w["a"]):
             return "Wandstärke zu groß für die Abmessung."
         if not w.get("flaeche_manuell") and not flaeche_berechnet(w):

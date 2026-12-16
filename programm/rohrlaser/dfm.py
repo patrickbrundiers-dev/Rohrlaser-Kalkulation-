@@ -755,7 +755,7 @@ def _spannbereich(p, maschine, r):
     return (Befund(SPANNBEREICH, r[SPANNBEREICH][1], grund + ": das Teil darf nicht ans Stangenende"),)
 
 
-NAHT_NICHT_SUCHBAR = ("Halbflachoval", "RP-Profil", "Sonderprofil")
+NAHT_NICHT_SUCHBAR = ("Halbflachoval", "RP-Profil", "Sonderprofil", "Vieleckrohr")
 
 
 def _naht_suche(p, profil, r):
