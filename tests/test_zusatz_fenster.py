@@ -108,4 +108,80 @@ fenster_ok(entgraten_weg)
 namen = [e["name"] for e in rechnen.zusatz_liste(s.positionen[r])]
 assert namen == ["Senken"], namen
 ok("Z0 B3: im Fenster entfernte Zusatzarbeit fällt weg, inzwischen bestätigte bleibt")
+
+# ------------------------------------------------------------------ Z1 eine Zählung, Senkung oder Einnietmuttern
+from rohrlaser import arbeitsgaenge as ag, bedienmodus as bm, einfach_seite, zusatz_offen  # noqa: E402
+
+NIET = "Einnietmuttern setzen"
+m8 = dict(art="Bohrung", d=6.8, anzahl=4, gewinde="M8", status="offen")
+
+
+def vorbereiten():
+    for x in pos[:4]:
+        db.position_aendern(x["id"], "bohrbild", None)
+        db.position_aendern(x["id"], "zusatz", None)
+        db.position_aendern(x["id"], "arbeitsgaenge", None)
+        db.position_aendern(x["id"], "gewinde", None)
+        db.position_aendern(x["id"], "bezeichnung", "Riegel")
+    db.position_aendern(pos[0]["id"], "bezeichnung", "Riegel tZn")                  # 1 Vorschlag Feuerverzinken
+    for x in pos[2:4]:                                                              # Senkung + Gewinde aus STEP
+        db.position_aendern(x["id"], "bohrbild", bb.schreiben([dict(m8), dict(sk)]))
+    s.neu_laden()
+    return [next(i for i, q in enumerate(s.positionen) if q["id"] == x["id"]) for x in pos[2:4]]
+
+
+def zeile(x):
+    return next(i for i, q in enumerate(s.positionen) if q["id"] == x["id"])
+
+
+rr = vorbereiten()
+paare = s.offen_paare()
+assert sorted(paare) == sorted(rr) and all(v[0] == NIET for v in paare.values()), paare
+roh = sum(len(v) for v in s.pos_modell.vorschlaege) + sum(len(ix) for ix in s.bohr_vorschlaege().values())
+assert s.offen_anzahl() == roh - 2 == 5, (s.offen_anzahl(), roh)   # Verzinken + 2×(Gewinde, Senkung/Niet)
+assert s.vorschlag_knopf.text() == "5 Vorschläge", s.vorschlag_knopf.text()
+assert NIET not in s.vorschlaege_je_name(), s.vorschlaege_je_name()
+texte = [e[0] for e in s.vorschlag_menue_aktionen() if e]
+assert any(t.startswith("    ⇄ stattdessen " + NIET) for t in texte), texte
+einfach_seite.umschalten(fenster, bm.EINFACH)
+fenster.einfach.seite_setzen(s, bm.MATERIAL)
+fenster.einfach.aktualisieren()
+k = fenster.einfach.vorschlag_knopf if hasattr(fenster.einfach, "vorschlag_knopf") else None
+k = k or next(w for w in fenster.einfach.findChildren(type(s.vorschlag_knopf))
+              if w.text().startswith("Vorgeschlagene Arbeiten"))
+assert k.text() == "Vorgeschlagene Arbeiten übernehmen (5)", k.text()
+einfach_seite.umschalten(fenster, bm.EXPERTE)
+ok("Z1 eine Zählung: gelber Knopf und einfacher Modus 5 (Senkung und Einnietmuttern derselben Position einmal)")
+
+# stattdessen Einnietmuttern: Vorschlag übernommen, Senkung abgelehnt, kein Senken
+assert s.niet_statt_senkung([rr[0]]) == 1
+q = s._position_frisch(pos[2]["id"])
+namen = [e["name"] for e in rechnen.zusatz_liste(q)]
+assert NIET in namen and "Senken" not in namen, namen
+assert [z["status"] for z in bb.lesen(q["bohrbild"]) if z["art"] == "Senkung"] == [bb.ABGELEHNT]
+# Senkung bestätigen (✓ für alle): Senken, Einnietmuttern abgelehnt, nicht beides
+g = next(g for g in s.bohr_vorschlaege() if g[0] == zusatz_offen.SENKUNG)
+assert s.bohr_alle(g, True) == 1
+q = s._position_frisch(pos[3]["id"])
+namen = [e["name"] for e in rechnen.zusatz_liste(q)]
+assert "Senken" in namen and NIET not in namen and NIET in ag.lesen(q)["abgelehnt"], (namen, q.get("arbeitsgaenge"))
+assert not s.offen_paare()
+ok("Z1 Senkung oder Einnietmuttern: „stattdessen“ rechnet nur Einnietmuttern, „bestätigen“ nur Senken")
+
+# Alle Vorschläge übernehmen: nie beides
+vorbereiten()
+s.alle_vorschlaege(True)
+for x in pos[2:4]:
+    namen = [e["name"] for e in rechnen.zusatz_liste(s._position_frisch(x["id"]))]
+    assert "Senken" in namen and NIET not in namen, namen
+assert "Feuerverzinken" in [e["name"] for e in rechnen.zusatz_liste(s._position_frisch(pos[0]["id"]))]
+# ✓ an der Unterzeile der Senkung: ebenso
+vorbereiten()
+r = zeile(pos[2])
+a = next(a for a in (getattr(z, "aktion", None) for z in s.unter_texte[r]) if a and a["art"] == "bohr"
+         and a["gruppe"] == zusatz_offen.SENKUNG)
+assert s.unter_knopf(r, a, True)
+namen = [e["name"] for e in rechnen.zusatz_liste(s._position_frisch(pos[2]["id"]))]
+assert "Senken" in namen and NIET not in namen and zeile(pos[2]) not in s.offen_paare(), namen
+ok("Z1 „Alle übernehmen“ und ✓ an der Senkung: Senken ohne zusätzliche Einnietmuttern")
 print("OK: Zusatzarbeiten-Fenster")

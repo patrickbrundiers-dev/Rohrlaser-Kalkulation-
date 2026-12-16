@@ -3278,7 +3278,11 @@ def kapitel_angebot(i):
             "Teile und Pos.-Nummern, z. B. „Feuerverzinken · 3 Teile“, darunter <b>✓ für alle übernehmen</b> und "
             "<b>✗ für alle ablehnen</b>: so gilt die Entscheidung für alle Teile des Angebots auf einmal. Darunter "
             "<i>Alle Vorschläge übernehmen</i>, <i>Einzeln prüfen …</i> und <i>Alle Vorschläge ablehnen</i>. "
-            "Rechtsklick auf markierte Positionen bietet dasselbe für diese Positionen.",
+            "Rechtsklick auf markierte Positionen bietet dasselbe für diese Positionen. Hat ein Teil eine offene "
+            "Senkung aus STEP und deshalb auch den Vorschlag <i>Einnietmuttern setzen</i>, ist das eine Entscheidung: "
+            "<b>✓ bestätigen</b> rechnet Senken, <b>⇄ stattdessen Einnietmuttern setzen</b> rechnet nur die "
+            "Einnietmuttern (die Senkung wird nur gelasert), <b>✗</b> lehnt ab; beides zugleich wird nicht mehr "
+            "gerechnet. Die Zahl auf dem Knopf zählt so jede Entscheidung einmal, gleich wie im einfachen Modus.",
             "In der Zelle <i>Gewinde · Zusatzarbeiten</i> einer Position mit Vorschlag stehen rechts <b>✓</b> "
             "(übernehmen) und <b>✗</b> (ablehnen) für die Vorschläge dieser Position. Links daneben steht, was "
             "vorgeschlagen ist (z. B. <i>＋ Feuerverzinken ?</i>); die Spalte wird dafür breit genug eingepasst, "
@@ -19904,8 +19908,9 @@ def kapitel_einfacher_modus(i):
             "Schritt 2: <i>Importieren …</i>, <i>Aus Bibliothek …</i>, <i>Im Editor prüfen …</i> und <i>Bauteil "
             "entfernen</i> (wie im Pro-Modus mit <i>Rückgängig</i> in der Einblendung).",
             "Schritt 3: <i>Materialpreise und Lieferlängen …</i> öffnet das Materialfenster des Pro-Modus; "
-            "<i>Zusatzarbeiten hinzufügen …</i>, <i>Vorgeschlagene Arbeiten übernehmen</i> (übernimmt die erkannten "
-            "Arbeitsschritte wie Gewinde oder Senkungen; daneben steht, was vorgeschlagen ist, z. B. "
+            "<i>Zusatzarbeiten hinzufügen …</i>, <i>Vorgeschlagene Arbeiten übernehmen</i> (übernimmt alle erkannten "
+            "Arbeitsschritte wie im Pro-Modus, auch Gewinde und Senkungen aus STEP, mit derselben Zahl wie der gelbe "
+            "Knopf; daneben steht, was vorgeschlagen ist, z. B. "
             "<i>Vorschläge: Feuerverzinken (2 Teile)</i>), <i>Neu berechnen</i> und <i>Fracht berechnen …</i>.",
             "Schritt 4: <i>Marge übernehmen</i>, <i>Zielmarge …</i> und <i>Mindestmarge …</i>.",
             "Schritt 5: <i>Angebot erstellen (PDF)</i>, <i>Vorschau aktualisieren</i>, <i>PDF öffnen</i>, <i>Per "

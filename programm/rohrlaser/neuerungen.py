@@ -25,8 +25,12 @@ NEUERUNGEN = [
                 "Vorschläge zusammenführen“, Z0): wer im offenen Fenster Zusatzarbeiten <i>Bohrungen prüfen …</i> "
                 "öffnete und dort z. B. eine Senkung bestätigte, verlor beim OK des Zusatz-Fensters die eben "
                 "gespeicherte Zusatzarbeit Senken (bzw. Flowdrill, Bohren, den neuen Gewinde-Text) wieder. Jetzt "
-                "zählt beim OK nur, was im Fenster selbst geändert wurde ([[zusatzarbeiten_angebot]]).",
-                "Zusatzarbeiten: Bestätigtes aus „Bohrungen prüfen“ bleibt beim OK erhalten"],
+                "zählt beim OK nur, was im Fenster selbst geändert wurde ([[zusatzarbeiten_angebot]]). "
+                "<b>Eine Zählung</b> (Z1): gelber Knopf und einfacher Modus zählen offene Vorschläge und Bohrungen aus "
+                "STEP gleich; „Vorgeschlagene Arbeiten übernehmen“ im einfachen Modus übernimmt wie im Pro-Modus alles. "
+                "Senkung aus STEP und der daraus erkannte Vorschlag Einnietmuttern sind eine Entscheidung (bestätigen = "
+                "Senken, „⇄ stattdessen Einnietmuttern“, ablehnen); beides zugleich wird nicht mehr gerechnet.",
+                "Zusatzarbeiten: nichts geht beim OK verloren, eine Zählung, Senkung oder Einnietmutter"],
     ["0.9.737", "<b>Griffe im Blech-Editor</b> (Plan „Jede Kontur bearbeitbar“, P5): die gewählte Innenkontur hat "
                 "in der Abwicklung und am gefalteten Blech im 3D dieselben Griffe wie am Rohr (Maße, Drehung, "
                 "Eckpunkte eines Polygons ziehen, einfügen und löschen; ein Zug ist ein Schritt für Rückgängig). "
