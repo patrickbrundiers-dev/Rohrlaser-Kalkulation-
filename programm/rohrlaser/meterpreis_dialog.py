@@ -73,7 +73,7 @@ def querschnitt_pixmap(profil, groesse=BILD, farbe=design.AKZENT):
                 pfad.lineTo(punkt(*x))
             pfad.closeSubpath()
         p.setPen(QPen(stil.farbe(farbe), 1))
-        p.setBrush(stil.farbe("#BDD7EE"))
+        p.setBrush(stil.farbe(design.EINGABE_RAHMEN))
         p.drawPath(pfad)
     if q["linien"]:
         pfad = QPainterPath()
@@ -176,7 +176,7 @@ class MeterpreisDialog(QDialog):
             ("ohne_preis", "Ohne Preis", str(ohne_preis) if ohne_preis else "–")), rechts=(self.preis_chip,))
         self.kacheln = leiste.werte
         if ohne_preis:
-            self.kacheln["ohne_preis"].setStyleSheet(f"color: {stil.umsetzen(stil.ROT)};")
+            stil.textrolle(self.kacheln["ohne_preis"], "fehler")
         lay.addWidget(leiste)
         lay.addWidget(hilfe.Hinweis(
             "Alles zum Material dieses Angebots je Abmessung: Werkstoff, Oberfläche, Lieferlänge, Eigen- oder Kundenmaterial und "

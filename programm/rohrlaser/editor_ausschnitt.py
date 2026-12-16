@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel,
                                QVBoxLayout, QWidget)
 
+from . import design
 from . import ausschnitt, auswahl3d, blech, blech3d, einblendung, schneidweg as sw, stil
 
 TITEL = "Ausschnitt mit Tiefe"
@@ -130,7 +131,7 @@ class KonturVorschau(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
+        p.fillRect(self.rect(), stil.farbe(design.WEISS))
         if not self.alt:
             return
         xs, ys = [x for x, _ in self.alt], [y for _, y in self.alt]
@@ -144,11 +145,11 @@ class KonturVorschau(QWidget):
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(220, 60, 50, 110))
             p.drawPolygon(poly(self.alt))
-            p.setBrush(stil.farbe("#EEF1F5"))
+            p.setBrush(stil.farbe(design.NEUTRAL_FLAECHE))
             p.setPen(QPen(stil.farbe("#1F5FBF"), 2))
             p.drawPolygon(poly(self.neu))
         else:
-            p.setBrush(stil.farbe("#EEF1F5"))
+            p.setBrush(stil.farbe(design.NEUTRAL_FLAECHE))
             p.setPen(QPen(stil.farbe("#808080"), 1.5))
             p.drawPolygon(poly(self.alt))
 
@@ -223,10 +224,10 @@ class BlechAusklinkungDialog(QDialog):
             zs = blech.zuschnitt(self.ergebnis)
             text = (f"Ausklinkung {self.breite.value():g} × {self.tiefe.value():g} mm, Schnittlänge außen jetzt "
                     f"{zs['aussen']:.1f} mm.".replace(".", ",", 1) + " " + " ".join(self.hinweise)).strip()
-            self.meldung.setStyleSheet("color: #7A5A00;" if self.hinweise else "color: #1E6B34;")
+            self.meldung.setStyleSheet(f"color: {design.GELB_TEXT};" if self.hinweise else f"color: {design.GRUEN};")
         except ValueError as f:
             self.ergebnis, neu, text = None, None, str(f).replace("Ausklinkung mit Tiefe: ", "")
-            self.meldung.setStyleSheet("color: #B42318;")
+            self.meldung.setStyleSheet(f"color: {design.ROT};")
         self.meldung.setText(text)
         self.bild.setzen(self.alt, neu)
         self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(self.ergebnis is not None)

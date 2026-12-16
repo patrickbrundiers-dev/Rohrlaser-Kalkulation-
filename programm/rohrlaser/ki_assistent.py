@@ -18,8 +18,8 @@ from . import design
 from .stammdaten import zahl_als_text
 from . import ki_agenten, ki_auslesen, ki_bericht, ki_orchestrator, ki_protokoll
 
-FARBE = {ki_agenten.FEHLER: "#B91C1C", ki_agenten.WARNUNG: "#B45309", ki_agenten.VORSCHLAG: design.AKZENT,
-         ki_agenten.HINWEIS: "#4B5563", ki_agenten.INFO: "#4B5563"}
+FARBE = {ki_agenten.FEHLER: design.ROT, ki_agenten.WARNUNG: design.ORANGE, ki_agenten.VORSCHLAG: design.AKZENT,
+         ki_agenten.HINWEIS: design.TEXT_GRAU, ki_agenten.INFO: design.TEXT_GRAU}
 
 
 class KiAssistent(QDialog):

@@ -8,6 +8,7 @@ am Datenort, Bildschirm) und bewertet je Bereich: OK (Empfehlung erfüllt), GENU
 Update warnt das Programm einmal, wenn etwas unter dem Minimum liegt (7a), danach nur noch in der Systemprüfung.
 text() ist derselbe Text für Anleitung, Release- und Download-Text.
 """
+from . import design
 import os
 import platform
 import shutil
@@ -195,7 +196,7 @@ def start_gepruft(db, version):
 
 def html(zeilen):
     """Tabelle für den Dialog Systemprüfung."""
-    farbe = {OK: "#1E6B34", GENUG: "#1E6B34", ZU_WENIG: "#B42318", UNBEKANNT: "#7A5A00"}
+    farbe = {OK: design.GRUEN, GENUG: design.GRUEN, ZU_WENIG: design.ROT, UNBEKANNT: design.GELB_TEXT}
     kopf = "".join(f"<th align='left'>{t}</th>" for t in ("Bereich", "Dieser Rechner", "Mindestens", "Empfohlen", ""))
     reihen = "".join(
         f"<tr><td><b>{b}</b></td><td>{g}</td><td>{m}</td><td>{e}</td>"

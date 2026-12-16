@@ -176,7 +176,7 @@ class SchneidwegDialog(QDialog):
         self._info_zeigen()
         self.step_info = QLabel()
         self.step_info.setWordWrap(True)
-        self.step_info.setStyleSheet("color: #1E6B35;")
+        stil.textrolle(self.step_info, "ok")
         lay.addWidget(self.step_info)
         # 3D-Schnittbearbeitung (dreid): Häkchen am Bauteil, dann je Gehrung und Bohrung „3D“
         self.maschine = m
@@ -820,9 +820,9 @@ class SchneidwegDialog(QDialog):
                 self._ende_step[s] = (self._ende_werte(s), {k_: v for k_, v in x.items() if v is not None
                                                             and k_ not in ENDE_FELDER
                                                             and not (eben_3d and k_ == "aussen_mass")})
-                self.winkel[s].setStyleSheet("background: #E8F5E9;")
+                self.winkel[s].setStyleSheet(f"background: {design.GRUEN_FLAECHE};")
                 er = self._erkannt(s)
-                gm.setText(f"<span style='color:#1E6B35'>gemessen {rechnen.zahl(x['gemessen'], 1)} mm"
+                gm.setText(f"<span style='color:{design.GRUEN}'>gemessen {rechnen.zahl(x['gemessen'], 1)} mm"
                            + (f", {x['form']}" if x.get("form") else "")
                            + (f", erkannt: {er[0]} (± {rechnen.zahl(er[1], 2)} mm)" if er else "")
                            + (" (3D-Ende, für andere Profile gerechnet)" if x.get("flaechen") else "") + "</span>")
@@ -833,7 +833,7 @@ class SchneidwegDialog(QDialog):
                 self._kontur_text(s)            # Hinweis „aus der STEP erkannt“ am Knopf Endkontur
             if s in self._nasen:
                 n = self._nasen[s]
-                gm.setText(gm.text() + f" <span style='color:#1F4E79'>· Steckverbindung {n.get('id', '')}: "
+                gm.setText(gm.text() + f" <span style='color:{design.AKZENT}'>· Steckverbindung {n.get('id', '')}: "
                            f"{n.get('anzahl', '')} Nasen (in der Schweißbaugruppe ändern)</span>")
 
     def _step_hinweis(self):
@@ -851,9 +851,9 @@ class SchneidwegDialog(QDialog):
         text = ("Werte aus dem <b>STEP-Import</b> (grün): Es gelten die gemessenen Schnittlängen, solange Art und Maße "
                 "einer Zeile bzw. eines Endes unverändert bleiben.")
         if getattr(self, "_umstell_hinweise", None):
-            text += " <span style='color:#7A5A00'>Profil geändert: " + "; ".join(self._umstell_hinweise) + ".</span>"
+            text += f" <span style='color:{design.GELB_TEXT}'>Profil geändert: " + "; ".join(self._umstell_hinweise) + ".</span>"
         if self.aus_position:
-            text += (" <span style='color:#7A5A00'>Diese Position wurde ohne Konturliste importiert (vor Version "
+            text += (f" <span style='color:{design.GELB_TEXT}'>Diese Position wurde ohne Konturliste importiert (vor Version "
                      "0.6.29): Bohrungen und Konturen stehen mit Größe und Länge da, ihre Lage ist unbekannt (in der "
                      "Skizze verteilt). <b>STEP neu einlesen …</b> holt Lage, Seite und Maße aus der Datei.</span>")
         self.step_info.setText(text)
@@ -897,7 +897,7 @@ class SchneidwegDialog(QDialog):
         w = self.naht_werte()
         if fest:
             s = naht.seite(self.profil, w["naht_winkel"])
-            self.naht_info.setText(f"<span style='color:#C0392B'>SN: {s['text']}</span> – Drehen gesperrt")
+            self.naht_info.setText(f"<span style='color:{design.ROT}'>SN: {s['text']}</span> – Drehen gesperrt")
             return w["naht_winkel"]
         self.naht_info.setText("<span style='color:#595959'>" + (
             "unbekannt: wird nicht gedreht" if self.naht_vorgabe.currentText() == naht.UNBEKANNT else
@@ -1283,11 +1283,11 @@ class SchneidwegDialog(QDialog):
                 art.setToolTip(f"gemessen an einem anderen Querschnitt ({str(z['messprofil']).split('|')[0]}), nicht "
                                f"umrechenbar: gemessene Schnittlänge {rechnen.zahl(z['gemessen'], 1)} mm gilt, bitte "
                                "prüfen")
-                self.tabelle.item(r, 1).setBackground(stil.farbe("#FFF4CC"))
+                self.tabelle.item(r, 1).setBackground(stil.farbe(design.GELB_FLAECHE))
             else:
                 art.setToolTip(f"aus dem STEP-Import: gemessene Schnittlänge {rechnen.zahl(z['gemessen'], 1)} mm "
                                "(gilt, solange Art und Maße unverändert bleiben)")
-                self.tabelle.item(r, 1).setBackground(stil.farbe("#E8F5E9"))
+                self.tabelle.item(r, 1).setBackground(stil.farbe(design.GRUEN_FLAECHE))
         self.tabelle.blockSignals(False)
         if rechnen_:
             self.rechnen()
@@ -1463,7 +1463,7 @@ class SchneidwegDialog(QDialog):
         return dfm.rohr(p, self.profil, self.maschine, (self.tabellen or {}).get("pruefregeln"))
 
     def _pruefung_zeigen(self, eingaben):
-        farbe = {dfm.FEHLER: design.ROT, dfm.WARNUNG: "#B26A00", dfm.HINWEIS: design.GELB_TEXT}
+        farbe = {dfm.FEHLER: design.ROT, dfm.WARNUNG: design.ORANGE, dfm.HINWEIS: design.GELB_TEXT}
         return [f"<span style='color:{farbe[b.stufe]}'>Prüfung {b.stufe}: {b.zeile()}</span>"
                 for b in self.pruefung(eingaben)]
 
@@ -1630,26 +1630,26 @@ class SchneidwegDialog(QDialog):
                  f"{rechnen.zahl(f['innen'], 1)} mm; Klassen mit Enden: klein {f['klein_n']}, mittel {f['mittel_n']}, "
                  f"groß {f['gross_n']})",
                  f"Schneidzeit je Teil {rechnen.zahl(zeit, 1)} s (Schneiddaten der Maschine)" if zeit is not None
-                 else "<span style='color:#7A5A00'>Keine Schneiddaten für Maschine, Werkstoff und Wandstärke: "
+                 else f"<span style='color:{design.GELB_TEXT}'>Keine Schneiddaten für Maschine, Werkstoff und Wandstärke: "
                       "Schneidzeit von Hand eintragen.</span>"]
         if f.get("gewinde_vorschlag"):
-            teile.append(f"<span style='color:#7A5A00'>Vorschlag: Bohrungen {f['bohrungen']} passen zu Kernlöchern "
+            teile.append(f"<span style='color:{design.GELB_TEXT}'>Vorschlag: Bohrungen {f['bohrungen']} passen zu Kernlöchern "
                          f"für <b>{f['gewinde_vorschlag']}</b>. Mit OK kommt das Gewinde bestätigt in die Position "
                          "(Spalte Gewinde: anderes oder kein Gewinde wählen; später änderbar in <i>Bohrungen "
                          "prüfen</i>).</span>")
         for h in erg.get("hinweise") or ():
-            teile.append(f"<span style='color:#7A5A00'>{h}</span>")
+            teile.append(f"<span style='color:{design.GELB_TEXT}'>{h}</span>")
         if erg["schaetzung"]:
-            teile.append("<span style='color:#7A5A00'>Gehrung an diesem Profil: Schnittlänge geschätzt (gerade "
+            teile.append(f"<span style='color:{design.GELB_TEXT}'>Gehrung an diesem Profil: Schnittlänge geschätzt (gerade "
                          "Schnittlänge / cos Winkel).</span>")
         if not sw._z(self.p.get("zeit_manuell")) == 0:
-            teile.append("<span style='color:#7A5A00'>Die Position hat eine Schneidzeit von Hand; sie gilt weiter, "
+            teile.append(f"<span style='color:{design.GELB_TEXT}'>Die Position hat eine Schneidzeit von Hand; sie gilt weiter, "
                          "bis sie in der Positionsliste gelöscht wird.</span>")
         teile += self._d3_zeigen(eingaben)
         teile += self._pruefung_zeigen(eingaben)
         fehler = erg["fehler"] + self.kopf_fehler()
         if fehler:
-            teile.append("<span style='color:#B42318'>" + "<br>".join(fehler) + "</span>")
+            teile.append(f"<span style='color:{design.ROT}'>" + "<br>".join(fehler) + "</span>")
         self.summe.setText("<br>".join(teile))
         if hasattr(self, "skizze"):
             self.skizze.naht = self._naht_anzeigen()
@@ -2094,7 +2094,7 @@ class TeilWahlDialog(QDialog):
 class NeuEinlesenVorschau(QDialog):
     """Vorschau „STEP neu einlesen“ (Plan Teil C): was sich gegenüber dem Stand im Editor ändert, vor dem
     Überschreiben. antwort(): None = abbrechen, True = übernehmen und Handwerte behalten, False = ohne Handwerte."""
-    FARBE = {"neu": "#067647", "weg": design.ROT, "geaendert": "#B54708", "hinweis": "#B54708", "gleich": "#475467"}
+    FARBE = {"neu": design.GRUEN, "weg": design.ROT, "geaendert": design.ORANGE, "hinweis": design.ORANGE, "gleich": design.TEXT_GRAU}
     ZEICHEN = {"neu": "＋", "weg": "－", "geaendert": "≠", "hinweis": "⚠", "gleich": "＝"}
 
     def __init__(self, parent, zeilen, behalten, m=None, profil_datei=None):
@@ -2106,7 +2106,7 @@ class NeuEinlesenVorschau(QDialog):
         name = (m or {}).get("datei") or ""
         kopf = QLabel(f"<b>Das ändert sich im Editor</b>{' (' + escape(str(name)) + ')' if name else ''}:")
         lay.addWidget(kopf)
-        text = "<br>".join(f"<span style='color:{self.FARBE.get(a, '#475467')}'>{self.ZEICHEN.get(a, '')} "
+        text = "<br>".join(f"<span style='color:{self.FARBE.get(a, design.TEXT_GRAU)}'>{self.ZEICHEN.get(a, '')} "
                            f"{escape(t)}</span>" for a, t in zeilen) or "Keine Änderung gegenüber dem Stand im Editor."
         self.liste = QLabel(text)
         self.liste.setWordWrap(True)
@@ -2135,7 +2135,7 @@ class NeuEinlesenVorschau(QDialog):
         hinweis = QLabel("Naht, Zusatzarbeiten, Stückzahl und Preise der Position bleiben unverändert. "
                          "Gespeichert wird erst mit „In Position übernehmen“.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+        stil.textrolle(hinweis, "neben")
         lay.addWidget(hinweis)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.button(QDialogButtonBox.Ok).setText("Übernehmen")

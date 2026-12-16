@@ -41,7 +41,7 @@ FEHLER_FARBE = design.ROT
 GRAU = design.TEXT_GRAU
 WARNUNG = "warnung"         # Anzeige (Text, WARNUNG): Zeile gelb hinterlegt (D4)
 VORLAGEN = "baugruppen_vorlagen"
-RICHTWERT = (f"<span style='background: {BLAU_FLAECHE}; color: #1F4E78; border-radius: 3px;'>&nbsp;Richtwert&nbsp;"
+RICHTWERT = (f"<span style='background: {BLAU_FLAECHE}; color: {design.AKZENT}; border-radius: 3px;'>&nbsp;Richtwert&nbsp;"
              "</span>")
 DIREKT = "(Baugruppe selbst)"
 NAHT_SCHLUESSEL = vorkalk.NAHT_SCHLUESSEL       # neuer Stand, wenn geändert
@@ -1519,7 +1519,7 @@ class VorschlaegeDialog(QDialog):
                 it = QTableWidgetItem(text)
                 it.setToolTip(rechnung)
                 if c == 3 and v["saldo"] is not None:
-                    it.setForeground(QBrush(stil.farbe_fest("#1E7B34" if v["saldo"] >= 0 else FEHLER_FARBE)))
+                    it.setForeground(QBrush(stil.farbe_fest(design.GRUEN if v["saldo"] >= 0 else FEHLER_FARBE)))
                     it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.tab.setItem(r, c, it)
         self.tab.itemChanged.connect(self._haken)
@@ -2536,7 +2536,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         self.naht_weg = QLabel()
         self.naht_weg.setWordWrap(True)
         self.naht_weg.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.naht_weg.setStyleSheet("color: #3A4656;")
+        self.naht_weg.setStyleSheet(f"color: {design.AKZENT_DUNKEL};")
         lay.addWidget(self.naht_weg)
         leiste = FlussLayout()
         neu = QPushButton("Nahtgruppe hinzufügen")

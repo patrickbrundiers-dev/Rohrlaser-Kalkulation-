@@ -12,7 +12,7 @@ Schleife. Bereiche anderer Aufträge (Staffeln 2.0, Nachkalkulation 2.0, Rahmeng
 
 Aufruf (nicht als root, braucht PostgreSQL):
   python werkzeuge/mit_pg.py -- python werkzeuge/dialog_direkt.py AUSGABE.json [--thema Hell] [--groesse 1366x728]
-      [--register]
+      [--register] [--fotos ORDNER]
 """
 import argparse
 import importlib
@@ -130,6 +130,7 @@ def main():
     ap.add_argument("--thema", default="Hell")
     ap.add_argument("--groesse", default="1366x728")
     ap.add_argument("--register", action="store_true")
+    ap.add_argument("--fotos", default="", help="Ordner: je gebautem Fenster ein Bild dialog_Modul.Klasse.png (UI 3.0 U0)")
     arg = ap.parse_args()
     from abnahme_angebote import ANGEBOTE
     from rohrlaser import angebot_fenster, stil
@@ -178,6 +179,9 @@ def main():
             try:
                 d.show()
                 QApplication.processEvents()
+                if arg.fotos:
+                    Path(arg.fotos).mkdir(parents=True, exist_ok=True)
+                    d.grab().save(str(Path(arg.fotos) / f"dialog_{modul}.{name}.png"))
                 e["funde"] = dr.fenster_pruefen(d)
                 e["lebenszyklus"] = dr.lebenszyklus(d, f)
             except Exception:  # noqa: BLE001 – Absturz beim Prüfen ist selbst ein Befund

@@ -22,7 +22,7 @@ from . import stil
 from . import rahmenauftrag as ra
 from .auftraege_seite import _datum, _eur, _zeit
 
-AMPEL = {rk.GRUEN: design.GRUEN, rk.GELB: "#B86E00", rk.ROT: design.ROT}
+AMPEL = {rk.GRUEN: design.GRUEN, rk.GELB: design.ORANGE, rk.ROT: design.ROT}
 AMPEL_FL = {rk.GRUEN: design.GRUEN_FLAECHE, rk.GELB: design.GELB_FLAECHE, rk.ROT: design.ROT_FLAECHE}
 SPALTEN = ("", "Rahmen", "Kunde", "Projekt", "Status", "Ende", "Menge", "Abgerufen", "Geliefert", "Offen",
            "Restwert €", "Abrufe offen", "Überfällig", "Marge", "Hinweis")
@@ -242,9 +242,9 @@ class AbrufGrafik(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         w, h = self.width(), self.height()
         unten, oben, links = h - 24, 14, 8
-        p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
+        p.fillRect(self.rect(), stil.farbe(design.WEISS))
         if not self.abrufe:
-            p.setPen(stil.farbe("#5B6773"))
+            p.setPen(stil.farbe(design.TEXT_GRAU))
             p.drawText(self.rect(), Qt.AlignCenter, "Noch keine Abrufe")
             return
         top = max(max(a["menge"] for a in self.abrufe), 1)
@@ -258,7 +258,7 @@ class AbrufGrafik(QWidget):
             hh = (unten - oben) * a["menge"] / top
             st = a.get("status") == ra.STORNIERT
             p.setPen(QPen(stil.farbe("#9AA4AE" if st else "#0F6359"), 1))
-            p.setBrush(stil.farbe("#ECEEF1" if st else "#EAF1F8"))
+            p.setBrush(stil.farbe(design.NEUTRAL_FLAECHE if st else design.AKZENT_FLAECHE))
             p.drawRect(int(x), int(unten - hh), int(b), int(hh))
             if a.get("geliefert_menge") and not st:
                 gh = (unten - oben) * a["geliefert_menge"] / top
@@ -270,7 +270,7 @@ class AbrufGrafik(QWidget):
                 p.setBrush(stil.farbe(design.ROT))
                 p.setPen(Qt.NoPen)
                 p.drawEllipse(int(x + b / 2 - 4), int(unten - hh - 11), 8, 8)
-            p.setPen(stil.farbe("#5B6773"))
+            p.setPen(stil.farbe(design.TEXT_GRAU))
             p.drawText(int(x - 6), unten + 4, int(b + 12), 16, Qt.AlignHCenter, _datum(a.get("datum"))[:6])
         p.end()
 
@@ -484,7 +484,7 @@ class RahmenFenster(QDialog):
                            a.get("auftragsnr") or "", ", ".join(f"{p}: {_z(q)}" for p, q in (a.get("mengen") or {}).items()),
                            a.get("storno_grund") or a.get("bemerkung") or ""])
             if a.get("status") == ra.STORNIERT:
-                farben[r] = "#ECEEF1"
+                farben[r] = design.NEUTRAL_FLAECHE
             elif a.get("status") in ra.OFFEN_A and (a.get("datum") or "9") < heute:
                 farben[r] = AMPEL_FL[rk.ROT]
             elif a.get("status") in (ra.GELIEFERT, ra.ABGESCHLOSSEN_A):

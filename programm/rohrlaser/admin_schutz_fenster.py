@@ -95,7 +95,7 @@ class AdminSchutzSeite(QScrollArea):
                       "Admin-Vorgaben über den gemeinsamen Ordner an alle Plätze, abweichende Werte werden dort "
                       "wiederhergestellt. Ohne Admin-Passwort (Seite Firma) ist nichts gesperrt.")
         text.setWordWrap(True)
-        text.setStyleSheet("color: #5F6B7A;")
+        text.setStyleSheet(f"color: {design.TEXT_GRAU};")
         lay.addWidget(text)
         self.stand = QLabel()
         self.stand.setWordWrap(True)
@@ -165,7 +165,7 @@ class AdminSchutzSeite(QScrollArea):
         self.vorschlag.setEnabled(not gesperrt)
 
 
-AMPEL = {"gruen": "#2E7D32", "gelb": "#7A5B00", "rot": design.ROT}
+AMPEL = {"gruen": design.GRUEN, "gelb": design.GELB_TEXT, "rot": design.ROT}
 
 
 def zeit_text(iso):
@@ -212,7 +212,7 @@ class PlaetzeSeite(QScrollArea):
                       "Schutz und Rechte ändert nur der Hauptadmin (Passwort der Admin-Lizenz). <b>Admin gesperrt</b>: "
                       "kann sich nicht mehr freischalten. Lizenzen selbst sperrt weiter das Lizenz-Werkzeug.")
         text.setWordWrap(True)
-        text.setStyleSheet("color: #5F6B7A;")
+        text.setStyleSheet(f"color: {design.TEXT_GRAU};")
         lay.addWidget(text)
         inst = QHBoxLayout()                # Paket E: Installation mit Kennzeichen Produktiv/Test
         inst.addWidget(QLabel("<b>Diese Installation</b>:"))
@@ -476,18 +476,18 @@ class SchlossLeiste(QWidget):
             self.fehler.clear()
             self.text.setText(f"Als Admin {wer} freigeschaltet. {SCHLOSS} <b>Nur Hauptadmin</b>: Admin-Schutz und "
                               "Rechte ändert nur der Hauptadmin.")
-            self.setStyleSheet("#schlossleiste { background: #FFF4D6; } #schlossleiste QLabel { color: #7A5B00; }")
+            self.setStyleSheet(f"#schlossleiste {{ background: {design.GELB_FLAECHE}; }} #schlossleiste QLabel {{ color: {design.GELB_TEXT}; }}")
         elif admin:
             self.fehler.clear()
             als = "Als Hauptadmin" if wer == admin_schutz.HAUPTADMIN else f"Als Admin {wer}" if wer else "Als Admin"
             self.text.setText(f"{als} freigeschaltet: auch die Seiten mit {SCHLOSS} sind änderbar. Sperrt nach "
                               f"{admin_schutz.MINUTEN} Minuten ohne Eingabe.")
-            self.setStyleSheet("#schlossleiste { background: #E8F5E9; } #schlossleiste QLabel { color: #2E7D32; }")
+            self.setStyleSheet(f"#schlossleiste {{ background: {design.GRUEN_FLAECHE}; }} #schlossleiste QLabel {{ color: {design.GRUEN}; }}")
         elif seite_gesperrt:
             self.text.setText(f"{SCHLOSS} <b>Nur Admin</b>: diese Seite ändert nur der Admin. Ansehen geht. Admins "
                               "schalten sich mit ihrem eigenen Passwort frei.")
-            self.setStyleSheet("#schlossleiste { background: #FFF4D6; } #schlossleiste QLabel { color: #7A5B00; } "
-                               "#schlossleiste #fehler { color: #B42318; }")
+            self.setStyleSheet(f"#schlossleiste {{ background: {design.GELB_FLAECHE}; }} #schlossleiste QLabel {{ color: {design.GELB_TEXT}; }} "
+                               f"#schlossleiste #fehler {{ color: {design.ROT}; }}")
         else:
             self.text.setText(f"Seiten mit {SCHLOSS} ändert nur der Admin.")
-            self.setStyleSheet("#schlossleiste #fehler { color: #B42318; }")
+            self.setStyleSheet(f"#schlossleiste #fehler {{ color: {design.ROT}; }}")
