@@ -297,7 +297,7 @@ class SchneidwegDialog(QDialog):
             enden.addWidget(d3, r, 7)
             self.gegen[seite] = e[seite].get("gegen") if isinstance(e[seite].get("gegen"), dict) else None
             gk = QPushButton()
-            gk.setEnabled(form in dd.GESCHLOSSEN)
+            gk.setEnabled(form in dd.ENDE_FORMEN)
             gk.clicked.connect(lambda _=False, s_=seite: self.gegenrohr(s_))
             for f_ in (w, sa):          # Gehrung bzw. Ausklinkung von Hand: Gegenrohr dieses Endes fällt weg
                 f_.valueChanged.connect(lambda v, s_=seite: v and self.gegen.get(s_) and self.gegenrohr(s_, None))
@@ -745,8 +745,8 @@ class SchneidwegDialog(QDialog):
             if form != "Rundrohr":
                 self.sattel[s_].setValue(0)
             self.richtung[s_].setEnabled(form in sw.MIT_RICHTUNG)
-            self.gegen_knopf[s_].setEnabled(form in dd.GESCHLOSSEN)
-            if form not in dd.GESCHLOSSEN and self.gegen.get(s_):
+            self.gegen_knopf[s_].setEnabled(form in dd.ENDE_FORMEN)
+            if form not in dd.ENDE_FORMEN and self.gegen.get(s_):
                 self.gegen[s_] = None
                 self._gegen_text(s_)
             self.kontur_knopf[s_].setEnabled(not sk._offen(self.qs))

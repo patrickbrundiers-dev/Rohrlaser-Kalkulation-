@@ -319,7 +319,7 @@ def _ebene_griffe(qs, e):
 def _gegen_griffe(qs, e):
     """Gegenrohr bzw. Ausklinkung: Winkel, Gegenrohr-Ø (rund), Versatz, Drehung (nur Rundrohr) – siehe Kopf."""
     g = _gegen(e)
-    if not (qs.r or e.get("gegen")) or qs.form not in dd.GESCHLOSSEN:
+    if not (qs.r or e.get("gegen")) or qs.form not in dd.ENDE_FORMEN:
         return []
     if not e.get("gegen") and sw._z(e.get("sattel")) < 2 * qs.r - 1e-9:
         return []                       # Ausklinkung kleiner als das Rohr = gerade (wie die Rechnung, Befund B6)

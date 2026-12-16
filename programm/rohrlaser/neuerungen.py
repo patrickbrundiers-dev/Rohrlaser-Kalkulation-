@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.744", "<b>Gegenrohr am Flachoval</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): ein Flachoval-Ende "
+                "lässt sich auf ein Gegenrohr setzen, mit echter Schnittkurve und Länge (Prüfteil 162,93 mm wie die "
+                "STEP), Griffe im Bild ([[editor_griffe]]).",
+                "Gegenrohr auch am Flachoval"],
     ["0.9.743", "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): im Dialog "
                 "Gegenrohr lässt sich ein zweites Gegenrohr eintragen; das Ende wird an der inneren Hülle beider "
                 "Rohre geschnitten und mit der echten Länge dieser Kante gerechnet (Prüfteil Eckknoten 137,9 mm wie "
