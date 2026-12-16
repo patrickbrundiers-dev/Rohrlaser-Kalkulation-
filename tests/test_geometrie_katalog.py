@@ -6,7 +6,8 @@ Prüft:
 - Prüfteile tests/step_katalog: genau die Teile aus tests/erzeuge_katalog_teile.py.
 - Bewertung (werkzeuge/geometrie_katalog.py) an festen Messauszügen: Treffer, Sollwert der Schnittlänge, Status.
 - Messung der Katalogteile mit richtigem Ergebnis gegen den unabhängig gerechneten Sollwert: Ende an zwei Rohren
-  (137,90 mm), Flachoval-Sattel (162,93 mm), Ausschnitt über die Ecke (94,85 mm), aufgebohrte Enden (78,54 mm).
+  (137,90 mm), Flachoval-Sattel (162,93 mm), Ausschnitt über die Ecke (94,85 mm), aufgebohrte Enden (78,54 mm),
+  U-Profil als Sattel an Rundrohr (121,86 mm).
   Die bekannten Lücken (eingezogen, abgeflacht, Schweißfase, Sicke) prüft der Test bewusst nicht fest: sie sollen
   sich mit den Paketen G4/G5 ändern; ihren Stand zeigt der Bericht docs/system-audit/GEOMETRIE_KATALOG_1512.md.
 
@@ -184,14 +185,16 @@ def _():
 
 @fall("Messung: Katalogteile mit richtigem Ergebnis treffen den unabhängigen Sollwert")
 def _():
-    ids = {"B07", "B08", "B09", "C08"}
+    ids = {"B07", "B08", "B09", "B12", "C08"}
     eintraege = [x for x in K["eintraege"] if x["id"] in ids]
     namen = sorted({p for x in eintraege for p in x["pruefteile"]})
     messungen = gk.messen(namen, prozesse=1)
     for x in eintraege:
         r = gk.bewerten(x, messungen, K["grenzen"])
         assert r["S"].startswith("ok"), f"{x['id']}: {r['S']}"
-        assert r["L"] == "ok", f"{x['id']}: Schnittkanten-Bilanz {r['L']}"
+        assert r["E"] == "ok", f"{x['id']}: Erkennung {r['E']}"
+        # B12 offenes Profil: keine Schnittkanten-Bilanz geschlossener Profile („–“), Länge prüft der Sollwert
+        assert r["L"] == "ok" or x["id"] == "B12" and r["L"] == "–", f"{x['id']}: Schnittkanten-Bilanz {r['L']}"
 
 
 if __name__ == "__main__":
