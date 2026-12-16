@@ -35,6 +35,7 @@ liegt (Teilelänge = Gesamtlänge über alles).
 Ohne Qt, ohne Datenbank.
 """
 import hashlib
+from array import array
 import json
 import math
 
@@ -493,6 +494,8 @@ def _kreuz(pk, i, j, h, U):
 # eines Endes wird je Zelle sicher (kleinstes d in der Zelle) gespeichert. Alles in Registern mit kurzen Schlüsseln
 # (die Packverfahren prüfen dieselben Paare sehr oft; Tupel mit Hunderten Zahlen wären als Schlüssel zu langsam).
 _GEO = {}
+_QUER_SORTIERT = {}         # id(Geo) -> (Geo, Zeilen), zuletzt benutzte zuletzt (Performance-Plan P1, 16.12.2026)
+QUER_SORTIERT_MAX = 4
 _PROFIL = {}
 _TRENN = {}
 TEIL_SCHRITTE = 4           # Stützstellen je Zelle für das sichere kleinste d
@@ -534,6 +537,24 @@ class Geo:
         da = math.hypot(pa[0] - pb[0], pa[1] - pb[1]) - self.ds
         di = math.hypot(qa[0] - qb[0], qa[1] - qb[1]) - (self.ds_innen[i] + self.ds_innen[j]) / 2 - 1e-9
         return max(0.0, min(da, di) if self.wand > 0 else da)
+
+    def quer_sortiert(self):
+        """Je Zelle i: (Querabstände, Zellen j) aller Zellen, aufsteigend nach lateral(i, j) (Performance-Plan P1,
+        16.12.2026). Dieselben Werte wie lateral, nur sortiert, einmal je Geometrie: die Gegenprobe
+        kleinster_abstand bricht eine Zeile ab, sobald der Querabstand allein den bisher kleinsten Abstand nicht mehr
+        unterbieten kann. Speicher: n² Einträge (640 Zellen etwa 4 MB, 1440 Zellen etwa 24 MB), deshalb nur für die
+        zuletzt geprüften QUER_SORTIERT_MAX Geometrien gemerkt (Codex-Befund zu PR 934)."""
+        zeilen = _QUER_SORTIERT.pop(id(self), None)
+        if zeilen is None or zeilen[0] is not self:
+            n, liste = self.n, []
+            for i in range(n):
+                paare = sorted((self.lateral(i, j), j) for j in range(n))
+                liste.append((array("d", [q for q, _ in paare]), array("l", [j for _, j in paare])))
+            zeilen = (self, liste)
+        _QUER_SORTIERT[id(self)] = zeilen           # zuletzt benutzt ans Ende
+        while len(_QUER_SORTIERT) > QUER_SORTIERT_MAX:
+            _QUER_SORTIERT.pop(next(iter(_QUER_SORTIERT)))
+        return zeilen[1]
 
     def nachbarn(self, abstand):
         """Je Zelle i: [(j, nötiger Längsabstand sqrt(abstand² − quer²))] für alle j mit quer < abstand."""
@@ -746,6 +767,33 @@ def kleinster_abstand(gk, k_b, r1, k_a, r2, x):
     s1, s2 = g.verschiebung[r1 % 360], g.verschiebung[r2 % 360]
     n = g.n
     best = math.inf
+    # Performance-Plan P1 (16.12.2026, Rechenprobe 2026-00241: 26 s von 49 s Optimieren): je Zelle i die Zellen j
+    # nach Querabstand q aufsteigend; ein Paar ergibt nie weniger als q (hypot(dz, q) >= q), also endet die Zeile,
+    # sobald q den bisher kleinsten Wert erreicht (bei best <= 0: sobald q > 0, nur q = 0 kann dz <= 0 liefern).
+    # Gleiche Paare, gleiche Rechnung, gleiches Minimum (bitgleich zur vollen Schleife über alle Zellpaare).
+    for i, (quer, zellen) in enumerate(g.quer_sortiert()):
+        a = pa[(i - s2) % n]
+        for k, q in enumerate(quer):
+            if (q >= best) if best > 0 else (q > 0):
+                break
+            dz = x + a + pb[(zellen[k] - s1) % n]
+            if dz <= 0 and q <= 0:
+                best = min(best, dz)
+                continue
+            d = math.hypot(max(dz, 0.0), q)
+            if d < best:
+                best = d
+    _TRENN[key] = best
+    return best
+
+
+def kleinster_abstand_voll(gk, k_b, r1, k_a, r2, x):
+    """kleinster_abstand ohne Abbruch über alle Zellpaare (Vergleich in Tests, Stand bis 0.9.737)."""
+    g = _GEO.get(gk)
+    pb, pa = _PROFIL.get(k_b), _PROFIL.get(k_a)
+    s1, s2 = g.verschiebung[r1 % 360], g.verschiebung[r2 % 360]
+    n = g.n
+    best = math.inf
     for i in range(n):
         a = pa[(i - s2) % n]
         for j in range(n):
@@ -757,13 +805,13 @@ def kleinster_abstand(gk, k_b, r1, k_a, r2, x):
             d = math.hypot(max(dz, 0.0), q)
             if d < best:
                 best = d
-    _TRENN[key] = best
     return best
 
 
 def merker_leeren():
     _TRENN.clear()
     _UMRISS.clear()
+    _QUER_SORTIERT.clear()
 
 
 # ------------------------------------------------------------------ Kollisionsprüfung an der echten Geometrie
