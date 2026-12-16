@@ -87,7 +87,7 @@ def zusammenfuehren(p, vorher, ergebnis):
     neu_namen = {e["name"] for e in neu if _gleich(e) not in unveraendert}
     liste = [e for e in rechnen.zusatz_liste(p) if _gleich(e) not in weg and e["name"] not in neu_namen]
     vorhanden = {_gleich(e) for e in liste}
-    liste += [e for e in neu if _gleich(e) not in vorhanden]
+    liste += [e for e in neu if _gleich(e) not in vorhanden and _gleich(e) not in unveraendert]
     return gewinde, (json.dumps(liste, ensure_ascii=False) if liste else None)
 
 

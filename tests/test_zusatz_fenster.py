@@ -47,6 +47,15 @@ assert g == "2xM8; 4xM6", g                    # Gewinde im Fenster nicht geänd
 g, z = zd.nachgezogen(p2, auf, ("2xM10", json.dumps([])))
 assert g == "2xM10" and [e["name"] for e in rechnen.zusatz_liste(dict(zusatz=z))] == ["Senken"], (g, z)
 ok("Z0 nachgezogen: unverändert = Ergebnis des Fensters; sonst nur die Änderungen des Fensters, Senken bleibt")
+# Codex-Befund #940: Senken stand schon beim Öffnen (Menge 2), „Bohrungen prüfen“ ändert sie auf 4, die Zeile im
+# Fenster bleibt unberührt -> genau ein Senken mit der neuen Menge (nicht zusätzlich die alte Zeile, sonst doppelt)
+p3 = dict(gewinde=None, zusatz=json.dumps([ENT, SENK]))
+auf3 = zd.stand_merken(p3)
+p3["zusatz"] = json.dumps([ENT, dict(SENK, menge=4)])
+g, z = zd.nachgezogen(p3, auf3, (None, json.dumps([ENT, SENK])))
+senken = [e for e in rechnen.zusatz_liste(dict(zusatz=z)) if e["name"] == "Senken"]
+assert len(senken) == 1 and senken[0]["menge"] == 4, z
+ok("Z0 nachgezogen: inzwischen geänderte Menge bleibt, unberührte alte Zeile kommt nicht doppelt dazu")
 
 # ------------------------------------------------------------------ Z0 im Programm (Weg wie Bediener)
 app = QApplication.instance() or QApplication([])
