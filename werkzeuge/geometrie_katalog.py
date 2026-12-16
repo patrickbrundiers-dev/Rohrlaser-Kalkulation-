@@ -1,7 +1,7 @@
 """Geometrie-Katalog: gemessener Stand je Geometrieart im Rohr (Plan „Jede Rohrgeometrie korrekt erkennen und
 darstellen“, Patrick 15.12.2026, Paket G0; Plan https://claude.ai/artifact/J6Y6GE2a4XjN8qaWnYjv94).
 
-Der Katalog (tests/daten/geometrie_katalog.json) nennt 53 Geometriearten mit ihren Prüfteilen und dem, was das
+Der Katalog (tests/daten/geometrie_katalog.json) nennt 54 Geometriearten mit ihren Prüfteilen und dem, was das
 Programm daraus machen soll. Dieses Werkzeug misst die Prüfteile wie das Programm (step_geometrie.analysiere_datei)
 und bewertet je Eintrag:
 
