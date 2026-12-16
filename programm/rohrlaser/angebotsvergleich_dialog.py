@@ -11,11 +11,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QFont
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
                                QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
-                               QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
+                               QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import design
 from . import angebotsvergleich as av
 from . import stil
+from . import bausteine
 
 SPALTEN = ("Pos. A", "Pos. B", "Artikel / Bezeichnung", "Zuordnung", "Menge A", "Menge B", "Stückpreis\nA [€]",
            "Stückpreis\nB [€]", "Differenz\nStück [€]", "Differenz\n[%]", "Gesamt A\n[€]", "Gesamt B auf\nMenge A [€]",
@@ -84,7 +85,7 @@ class SpaltenDialog(QDialog):
     def _ok(self):
         fehler = av.zuordnung_pruefen(self.zuordnung())
         if fehler:
-            QMessageBox.warning(self, "Spalten zuordnen", fehler)
+            bausteine.warnen(self, "Spalten zuordnen", fehler)
             return
         self.accept()
 
@@ -180,7 +181,7 @@ class AngebotsvergleichDialog(QDialog):
         if self.f.stumm:
             self.f.meldung("Angebotsvergleich: " + text.replace("\n", " "), fehler=True)
         else:
-            QMessageBox.warning(self, "Angebote vergleichen", text)
+            bausteine.warnen(self, "Angebote vergleichen", text)
 
     def datei_waehlen(self, seite, pfad=None, zuordnung=None):
         """CSV/ZIP für Seite A oder B lesen; fremde CSV: Spaltenzuordnung (zuordnung: ohne Dialog). Ergebnis: True

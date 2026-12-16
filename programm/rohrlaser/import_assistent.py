@@ -11,11 +11,12 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDialog, QFileDialog, QHBoxLayout,
-                               QHeaderView, QInputDialog, QLabel, QMessageBox, QProgressBar, QPushButton,
+                               QHeaderView, QInputDialog, QLabel, QProgressBar, QPushButton,
                                QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
 from . import csv_import, stil
+from . import bausteine
 
 KEINE = "– keine –"
 GRUEN, GELB, ROT, GRAU, BLAU = "#E2F0D9", design.GELB_FLAECHE, "#F8D7DA", design.NEUTRAL_FLAECHE, design.BLAU_FLAECHE
@@ -260,8 +261,9 @@ class LaeufeDialog(QDialog):
         if "rückgängig" in str(z.get("status") or "") or "zurückgenommen" in str(z.get("status") or ""):
             self.info.setText("Dieser Import ist schon zurückgenommen.")
             return None
-        if frage and QMessageBox.question(self, "Rückgängig", f"Import Nr. {z['id']} ({Path(z.get('datei') or '').name}"
-                                          ") vollständig zurücknehmen?") != QMessageBox.Yes:
+        if frage and not bausteine.entscheiden(self, "Rückgängig", f"Import Nr. {z['id']} ({Path(z.get('datei') or '').name}"
+                                               ") vollständig zurücknehmen?",
+                                               ja="Zurücknehmen", nein="Behalten", gefaehrlich=True):
             return None
         n, meldungen = self.rueckgaengig_fn(z["id"])
         self.info.setText(f"{n} Änderungen zurückgenommen." + (" " + "; ".join(meldungen[:5]) if meldungen else ""))
@@ -451,8 +453,8 @@ class SpaltenSchritt(QWidget):
         name = self._name()
         if not name:
             return False
-        if frage and QMessageBox.question(self, "Importprofil löschen", f"Profil „{name}“ löschen?") != \
-                QMessageBox.Yes:
+        if frage and not bausteine.entscheiden(self, "Importprofil löschen", f"Profil „{name}“ löschen?",
+                                               ja="Löschen", nein="Behalten", gefaehrlich=True):
             return False
         csv_import.profil_loeschen(self.db, self.einstellung, name)
         if self.profilname == name:

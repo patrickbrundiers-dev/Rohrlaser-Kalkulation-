@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QGridLay
 
 from . import design
 from . import admin_schutz
+from . import bausteine
 
 SCHLOSS = "🔒"
 NUR_ADMIN = "Nur Admin: diese Seite ändert nur der Admin (Hilfe → Lizenz bzw. „Als Admin freischalten …“)."
@@ -184,8 +185,7 @@ def passwort_fragen(eltern, titel, text):
     if not ok:
         return None
     if a != b:
-        from PySide6.QtWidgets import QMessageBox
-        QMessageBox.warning(eltern, titel, "Die beiden Eingaben sind nicht gleich.")
+        bausteine.warnen(eltern, titel, "Die beiden Eingaben sind nicht gleich.")
         return None
     return a
 
