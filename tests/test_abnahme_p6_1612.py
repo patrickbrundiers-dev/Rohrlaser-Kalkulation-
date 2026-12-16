@@ -6,7 +6,8 @@
 - A2 Biegerohr: Griffe in der Abwicklung, im 3D keine (der 3D zeigt den STEP-Körper).
 - A3 Blech-Editor, Zuschnitt und Kantteil × Konturart (Bohrung, Rechteck, Langloch, Polygon): Griffe in der
   Abwicklung und am gefalteten Blech.
-- A4 Baugruppe und Satz in 3D öffnen den Teile-Editor der Position (Rohr bzw. Blech) und damit dieselben Griffe.
+- A4 Satz in 3D (Positionen3DDialog wie im Angebot): Knopf „Im Editor öffnen“, Doppelklick aufs Teil und auf die
+  Zeile öffnen den Teile-Editor der gewählten Position (Rohr bzw. Blech) und damit dieselben Griffe.
 
 Aufruf: python tests/test_abnahme_p6_1612.py
 """
@@ -192,8 +193,30 @@ f = SimpleNamespace(positionen=[dict(art="Rohr", profil_id="QR 40x40x3", technik
                     drehfraes_bearbeiten=lambda r: aufrufe.append(("dreh", r)),
                     schneidweg_berechnen=lambda r: aufrufe.append(("rohr", r)),
                     f=SimpleNamespace(meldung=lambda *a, **k: aufrufe.append(("meldung",))))
-assert AngebotSeite.editor_oeffnen(f, 0) and AngebotSeite.editor_oeffnen(f, 1)
-assert aufrufe[:2] == [("rohr", 0), ("blech", 1)], aufrufe
+from PySide6.QtWidgets import QDialogButtonBox  # noqa: E402
+from rohrlaser.step_dialog import Positionen3DDialog  # noqa: E402
+
 quelle = (HIER.parent / "programm" / "rohrlaser" / "angebot_fenster.py").read_text(encoding="utf-8")
 assert "Positionen3DDialog(self, self.positionen, netze, zeile, bearbeiten=self.editor_oeffnen" in quelle
+
+
+def satz_3d(zeile):
+    """Satz in 3D wie im Angebot (bearbeiten = editor_oeffnen der Seite), Zeile gewählt."""
+    p3 = Positionen3DDialog(None, f.positionen, {}, zeile, bearbeiten=lambda r: AngebotSeite.editor_oeffnen(f, r))
+    p3.show()
+    app.processEvents()
+    return p3
+
+
+p3 = satz_3d(1)                                           # Knopf „Im Editor öffnen“ auf der Blech-Zeile
+knopf = next(b for b in p3.findChildren(QDialogButtonBox)[0].buttons() if b.text() == "Im Editor öffnen")
+knopf.click()
+app.processEvents()
+p3 = satz_3d(0)                                           # Doppelklick auf das Teil im 3D (Rohr-Zeile)
+p3.ansicht.ansicht.doppelklick_ziel()
+app.processEvents()
+p3 = satz_3d(1)                                           # Doppelklick auf die Zeile
+p3.liste.cellDoubleClicked.emit(1, 0)
+app.processEvents()
+assert aufrufe == [("blech", 1), ("rohr", 0), ("blech", 1)], aufrufe
 ok("A4 Satz/Baugruppe in 3D: Bearbeiten öffnet Rohr- bzw. Blech-Editor der Position (dieselben Griffe)")
