@@ -22,6 +22,7 @@ from .angebot import POSITIONEN
 from .stammdaten import ZUSATZ_EINHEIT, wert_aus_text, zahl_als_text, zahl_aus_text
 from .eingabe import RechenSpinGanz
 from .stil import GELB_FLAECHE, GELB_TEXT
+from .zahlen import float_oder_0 as _n
 
 SPALTEN = ("Zusatzarbeit", "Abrechnung", "Menge je Teil", "Preis je Einheit", "€ je Teil", "Text (z. B. RAL-Farbe)",
            "Preis = Verkauf", "Preis nach Menge", "Fix je Auftrag")
@@ -694,6 +695,9 @@ class ZusatzDialog(QDialog):
         try:
             liste = rechnen.zusatz_werte(probe, self.k, self.tabellen, self.kopf)
             zusatz_mehr.eintrag_staffeln_anwenden([liste], [self.p], [0])   # Preis nach Menge: nur diese Position
+            zusatz_mehr.fix_umlegen([liste], [self.p], [0])                 # Fix je Auftrag: auf diese Position
+            for z in liste:
+                z["betrag"] = _n(z.get("betrag")) + _n(z.get("fix_teil"))
             werte = {z["name"]: z for z in liste}
         except (TypeError, ValueError, KeyError, ZeroDivisionError):
             werte = {}

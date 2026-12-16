@@ -65,7 +65,8 @@ dlg.tabelle.cellWidget(r, STAFFEL).setText("ab 1 = 0,9; ab 2 = 0,5")
 dlg.tabelle.cellWidget(r, FIX).setText("40")
 e = json.loads(dlg.werte()[1])[0]
 assert e["preis_staffel"] == "ab 1 = 0,9; ab 2 = 0,5" and e["fix"] == 40.0, e
-assert dlg.tabelle.cellWidget(r, 4).text() == "0,50 €", dlg.tabelle.cellWidget(r, 4).text()  # Staffelpreis wirkt
+erwartet = f"{0.5 + 40 / p0['stueck']:.2f}".replace(".", ",") + " €"      # Staffelpreis + Fix je Stück
+assert dlg.tabelle.cellWidget(r, 4).text() == erwartet, dlg.tabelle.cellWidget(r, 4).text()
 assert "0,5 € je Einheit" in dlg.tabelle.cellWidget(r, STAFFEL).toolTip()
 dlg.tabelle.cellWidget(r, FIX).setText("-1")
 try:
@@ -96,6 +97,18 @@ vor = gemeinsam([pa, dict(pa)])
 assert json.loads(zusammenfuehren(pa, vor, (None, json.dumps([ea])))[1]) == [ea]
 assert json.loads(zusammenfuehren(pa, vor, (None, json.dumps([dict(ea, fix=50.0)])))[1])[0]["fix"] == 50.0
 assert json.loads(zusammenfuehren(pb, gemeinsam([pa, pb]), (None, None))[1]) == [dict(ea, fix=None)]
+# Codex-Review #945: Fix je Auftrag in € je Teil der Vorschau; Unterzeile nennt Fix nicht „Mindestbetrag“
+dlg3 = ZusatzDialog(s, dict(p0, zusatz=json.dumps([dict(name="Entgraten", menge=None, preis=0.8, text=None,
+                                                         fix=float(p0["stueck"]))])), 1, s.k, s.tabellen)
+assert dlg3.tabelle.cellWidget(0, 4).text() == "1,80 €", dlg3.tabelle.cellWidget(0, 4).text()   # 0,80 + Fix/Stück
+from rohrlaser.unterzeilen import _zusatz_zeile  # noqa: E402
+uz = _zusatz_zeile(dict(name="Entgraten", art="€/Stück", menge=1, preis=0.8, betrag=0.8, teil=1.8, fix_teil=1.0), 2)
+assert "Mindestbetrag" not in uz and "Fix je Auftrag" in uz, uz
+from rohrlaser.staffel_zusatz import arbeiten  # noqa: E402
+pst = [dict(p, zusatz=json.dumps([dict(name="Entgraten", menge=None, preis=None, text=None,
+                                       preis_staffel="ab 1 = 0,9; ab 2 = 0,5")])) for p in s.positionen]
+a0 = arbeiten(s.kopf, pst, s.k, s.tabellen)[0]
+assert a0["preis"] == 0.5 and all(x["preis"] == 0.5 for x in a0["pos"]) and a0["quelle"].startswith("Preisstaffel"), a0
 ok("Zusatz-Dialog: Preis nach Menge und Fix je Auftrag speichern/laden, Fehler gemeldet, Staffelpreis in € je Teil")
 
 # ------------------------------------------------------------------ 2 Fenster der Stufe

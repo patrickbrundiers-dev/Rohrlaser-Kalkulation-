@@ -69,20 +69,28 @@ def arbeiten(kopf, positionen, k, tabellen):
     z = kopf.get("zusatz")
     if zusatz_mehr.preise_im_kopf(kopf) and isinstance(z, dict):
         kopf["zusatz"] = {n: w for n, w in z.items() if n != ZP}
-    out = {}
-    for p in positionen or ():
-        if not position_aktiv(p) or ist_alternative(p):
-            continue
+    pos_liste = [p for p in positionen or () if position_aktiv(p) and not ist_alternative(p)]
+    zus, eintr = {}, {}
+    for i, p in enumerate(pos_liste):
         eintraege = {e["name"]: e for e in rechnen.zusatz_liste(p)}
         if not eintraege and not (tabellen or {}).get("arbeitsgang_regeln"):
             continue
         try:
-            gerechnet = rechnen.zusatz_werte(p, k, tabellen, kopf)
+            zus[i] = rechnen.zusatz_werte(p, k, tabellen, kopf)
         except Exception as fehler:      # noqa: BLE001 – eine Position mit Fehler soll die Liste nicht verhindern
             protokoll.warnung(f"Zusatzarbeiten je Staffel: Pos. {p.get('pos')} nicht gelesen: {fehler}")
             continue
-        for e in gerechnet:
-            q = quelle(e, eintraege.get(e["name"]))
+        eintr[i] = eintraege
+    aktiv = sorted(zus)
+    # Preisstaffeln (Stammdaten CALC-008 und Preis nach Menge) wie in der Kalkulation des Angebots: angezeigt wird der
+    # Preis, mit dem das Angebot wirklich rechnet (Menge über alle Positionen)
+    zusatz_mehr.staffeln_anwenden(zus, pos_liste, aktiv)
+    zusatz_mehr.eintrag_staffeln_anwenden(zus, pos_liste, aktiv)
+    out = {}
+    for i in aktiv:
+        p = pos_liste[i]
+        for e in zus[i]:
+            q = quelle(e, eintr[i].get(e["name"]))
             a = out.setdefault(e["name"], dict(name=e["name"], art=e.get("art"), einheit=e.get("einheit"),
                                                nur_stueck=nur_stueck(e["name"]), vk=bool(e.get("vk")),
                                                fremd=bool(e.get("fremd")), preis=e.get("preis"), quelle=q, pos=[]))
