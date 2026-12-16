@@ -103,9 +103,13 @@ def auswerten(katalog, messungen, editor=None, ed_grenze=0.1):
         if m.get("fehler"):
             unlesbar.append((datei, m["fehler"]))
             continue
-        eds = [z.get("ed") for z in (editor or {}).get(datei) or ()]
-        ed = max((x for x in eds if isinstance(x, (int, float))), default=None)
+        ed_z = [z for z in (editor or {}).get(datei) or () if isinstance(z.get("ed"), (int, float))]
+        n_profile = sum(1 for t in m.get("teile") or () if t.get("typ") == "Profil")
         for t in m.get("teile") or ():
+            # Ed je Teil (Codex-Befund): über die Körpernummer; nur bei einem einzigen Profil in der Datei das Maximum
+            eigen = [z["ed"] for z in ed_z if z.get("koerper") not in (None, "") and t.get("koerper") is not None
+                     and str(z["koerper"]) == str(t["koerper"])]
+            ed = max(eigen) if eigen else (max((z["ed"] for z in ed_z), default=None) if n_profile == 1 else None)
             if t.get("typ") != "Profil":
                 kein_rohr[t.get("typ") or "?"] += 1
                 kein_rohr_dateien[t.get("typ") or "?"].append(datei)

@@ -65,7 +65,7 @@ def teil_auszug(t):
     q = getattr(t, "qualitaet", None) or {}
     kk = q.get("kantenkatalog") or {}
     return {
-        "profil": t.profilform or "", "typ": t.bauteiltyp or "", "hinweise": list(t.hinweise or ()),
+        "profil": t.profilform or "", "typ": t.bauteiltyp or "", "koerper": t.koerper, "hinweise": list(t.hinweise or ()),
         "bilanz": dict(t.bilanz) if t.bilanz else None, "gravur": bool(t.gravur), "biegerohr": bool(t.biegerohr),
         "sicherheit": dict(t.sicherheit or {}),
         "kk": {k: kk.get(k) for k in ("abdeckung", "schnitt_ohne_kontur", "max_abw_linie_mm",

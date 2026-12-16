@@ -155,12 +155,14 @@ def _():
     assert not gs.zaehlbar({"gruppe": "Enden", "treffer": {"profil": ["Rundrohr"]}})     # B09: nur über das Prüfteil
     assert not gs.zaehlbar({"gruppe": "Darstellung", "treffer": {"typ": ["Profil"]}})
     gerade = {"art": "Ende A", "form": "gerade"}, {"art": "Ende B", "form": "gerade"}
-    rr = {"typ": "Profil", "profil": "Rundrohr", "konturen": list(gerade), "kk": {"max_abw_linie_genau_mm": 0.01}}
-    loch = dict(rr, konturen=list(gerade) + [{"art": "Bohrung"}])
+    rr = {"typ": "Profil", "profil": "Rundrohr", "koerper": 1, "konturen": list(gerade),
+          "kk": {"max_abw_linie_genau_mm": 0.01}}
+    loch = dict(rr, koerper=2, konturen=list(gerade) + [{"art": "Bohrung"}])
     stern = dict(rr, konturen=list(gerade) + [{"art": "Stern"}], kk={"max_abw_linie_genau_mm": 0.05})
     m = {"/x/a.step": {"teile": [rr, loch]}, "/x/b.step": {"teile": [stern, {"typ": "Drehteil"}]},
          "/x/c.step": {"fehler": "kaputt", "teile": []}}
-    erg = gs.auswerten(K, m, {"/x/a.step": [{"ed": 0.5}]})
+    # Ed je Körper (Codex-Befund): nur das Teil mit Bohrung (Körper 2) liegt über der Grenze
+    erg = gs.auswerten(K, m, {"/x/a.step": [{"ed": 0.01, "koerper": "1"}, {"ed": 0.5, "koerper": "2"}]})
     z = {"/".join(r["ids"]): r for r in erg["zeilen"]}
     assert z["A01"]["teile"] == 3 and z["A01"]["dateien"] == 2, z["A01"]
     c01 = next(r for k, r in z.items() if k.startswith("C01"))
@@ -171,7 +173,7 @@ def _():
     assert any("3D-Linie 0.050" in a for _, _, a in erg["auffaellig"]), erg["auffaellig"]
     text = gs.markdown("x", erg, True)
     assert "| A01 | Rundrohr | 3 | 2 |" in text and "Drehteil: 1" in text and "c.step: kaputt" in text, text
-    assert len(erg["auffaellig"]) == 3, erg["auffaellig"]     # a.step beide Rohre (Ed), b.step Stern (3D-Linie)
+    assert len(erg["auffaellig"]) == 2, erg["auffaellig"]     # a.step nur das Rohr mit Ed 0,5, b.step Stern (3D)
     try:
         pruefsammlung.ordner_pruefen(str(Path(gk.WURZEL) / "tests"))
     except SystemExit as ex:
