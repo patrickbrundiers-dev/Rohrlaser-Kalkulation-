@@ -6426,6 +6426,10 @@ def _umgeformte_enden(t, tr, datei, koerper, netz):
     if t2.profilform != t.profilform or getattr(t2, "_rahmen", None) is None or abs(t2.laenge - soll) > 0.5:
         return t
     tr["anbau"] = [a for a in tr["anbau"] if not any(a is m[3] for m in meld)]
+    if t2.netz and not t2.netz.get("nur_linien") and t.netz and not t.netz.get("nur_linien"):
+        # 3D-Flächen: das gerade Rohr wie in der Datei (erste Messung), nicht die gerade Verlängerung der Messform,
+        # die sonst die echte Umformung verdeckt (Codex-Befund); Linien (Schneidweg) bleiben die der Neumessung
+        _netz_flaechen_ersetzen(t2, t)
     for ende, art_, h, teil in meld:
         # Ende A der Neumessung kann am anderen Ende liegen: Seite über die Lage im neuen System bestimmen
         za_neu = _z_bereich(_transformiere(teil, _rohr_ax3(t2)))[0]
@@ -6445,6 +6449,28 @@ def _umgeformte_enden(t, tr, datei, koerper, netz):
                 t2.hinweise.append(f"Umformung in 3D nicht dargestellt ({type(e_).__name__})")
     t2.umformungen = [dict(art=a, laenge=round(h, 1)) for _, a, h, _ in meld]
     return t2
+
+
+def _netz_flaechen_ersetzen(t_neu, t_alt):
+    """Dreiecke (mit Flächenkatalog) von t_neu.netz durch die von t_alt.netz ersetzen, umgerechnet vom Rohrsystem
+    t_alt in das von t_neu (beide Netze: Ursprung Ende A, siehe _rohr_ax3). Linien und alle anderen Einträge bleiben."""
+    a, b = gp_Trsf(), gp_Trsf()
+    a.SetTransformation(_rohr_ax3(t_alt))
+    b.SetTransformation(_rohr_ax3(t_neu))
+    m = b.Multiplied(a.Inverted())
+    alt, neu = t_alt.netz, t_neu.netz
+    pa = alt["p"]
+    p = []
+    for i in range(0, len(pa), 3):
+        q = gp_Pnt(pa[i], pa[i + 1], pa[i + 2]).Transformed(m)
+        p += [round(q.X(), 2), round(q.Y(), 2), round(q.Z(), 2)]
+    neu["p"], neu["t"] = [], {}
+    if "fk" in neu:
+        neu["fk"], neu["tf"] = [], {}
+    dazu = dict(p=p, t=alt["t"], l={})
+    if "fk" in alt:
+        dazu.update(fk=alt["fk"], tf=alt.get("tf") or {})
+    _netz_anhaengen(neu, dazu)
 
 
 def _ist_rohr(t):

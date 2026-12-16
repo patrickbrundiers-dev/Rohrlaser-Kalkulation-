@@ -166,7 +166,7 @@ def _():
 
 @fall("G5: eingezogenes und abgeflachtes Ende: Rohr volle Länge, Hinweis, keine Kopfplatte, Umformung in 3D")
 def _():
-    for name, art_, pruefe in (("GK02_RR42-4x2_Ende_eingezogen", "eingezogen", lambda r: min(r) < 15.1),
+    for name, art_, pruefe in (("GK02_RR42-4x2_Ende_eingezogen", "eingezogen", lambda r: max(r) < 15.1),
                                ("GK03_RR42-4x2_Ende_abgeflacht", "abgeflacht", lambda r: max(r) > 31.9)):
         t, = sg.analysiere_datei(str(HIER / "step_katalog" / f"{name}.step"), netz=True)
         assert t.profilform == "Rundrohr" and abs(t.laenge - 300) < 0.01, (name, t.profilform, t.laenge)
@@ -176,6 +176,10 @@ def _():
         p = t.netz["p"]
         r = [(p[i] ** 2 + p[i + 1] ** 2) ** 0.5 for i in range(0, len(p), 3) if p[i + 2] > 299.9]
         assert pruefe(r), (name, min(r), max(r))      # Ende Ø30 bzw. 64 breit wie in der STEP
+        # keine gerade Verlängerung der Messform im Netz, die die Umformung verdeckt (Codex-Befund)
+        # (eingezogen: max(r) < 15,1 oben; abgeflacht: kein Punkt des runden Querschnitts unter 45°)
+        assert art_ != "abgeflacht" or all(min(abs(p[i]), abs(p[i + 1])) < 10 for i in range(0, len(p), 3)
+                                           if p[i + 2] > 299.9), name
     t, = sg.analysiere_datei(str(HIER / "step_anbau" / "A11_RE60x40x3_Kopfplatte_Mutter_Ecke.step"))
     assert not any(sg.UMFORM_HINWEIS in h for h in t.hinweise), "Kopfplatte ist keine Umformung"
 
