@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import lager, leerhinweis, rechnen
 from .stammdaten import zahl_als_text, zahl_aus_text
 
@@ -341,7 +342,7 @@ class LagerplanDialog(QDialog):
         st = a["status"] if a else "nicht geplant"
         veraltet = lager.veraltet(self.db, self.s.id, self.s.ergebnis)
         self.status.setText(f"<b>Lagerauftrag: {st}</b>"
-                            + (" – <b style='color:#B42318'>das Angebot ist seit der Reservierung anders optimiert: "
+                            + (f" – <b style='color:{design.ROT}'>das Angebot ist seit der Reservierung anders optimiert: "
                                "bitte neu planen und reservieren.</b>" if veraltet else "")
                             + "<br>Die Teile liegen genau wie im Schnittplan; ein Posten wird nur genommen, wenn er "
                             "mindestens so lang ist wie der Bedarf der Stange (Endbeschnitt + Teile + Schnitte + "

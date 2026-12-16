@@ -11,6 +11,7 @@ Alle Teile mit OpenCascade erzeugt (keine Kundendaten), Rohrachse Z ab z = 0:
 - GK06 Flachoval 60×30×2, Ende B als Sattel an Rundrohr Ø88,9
 - GK07 Rundrohr 42,4×2 mit umlaufender Sicke (Wulst nach außen 2 mm, 10 mm breit)
 - GK08 Rundrohr 25×4 L 300, beide Enden innen auf Ø18,63 aufgebohrt, 25,4 mm tief (wie Supportpaket 14.12.)
+- GK09 U-Profil 60×30×4 (scharfkantig, offen nach +y), Ende B als Sattel an Rundrohr Ø88,9 (Phase 2, für den Editor)
 
 Aufruf: python tests/erzeuge_katalog_teile.py [ZIEL]   (Vorgabe tests/step_katalog)
 """
@@ -109,6 +110,9 @@ def teile():
     rr = et.rundrohr(25.0, 4.0, L)
     rr = et.cut(rr, et.zylinder((0, 0, -1), (0, 0, 1), 18.63, 26.4))
     out["GK08_RR25x4_Enden_aufgebohrt"] = et.cut(rr, et.zylinder((0, 0, L - 25.4), (0, 0, 1), 18.63, 26.4))
+    # GK09: U 60×30×4 offen nach +y, Ende B als Sattel an Rundrohr Ø88,9 (Achse Y, Mitte z = L + 44,45 wie GK06)
+    u = et.profil([(-30, -15), (30, -15), (30, 15), (26, 15), (26, -11), (-26, -11), (-26, 15), (-30, 15)], L + 40)
+    out["GK09_U60x30x4_Sattel_an_RR88-9"] = et.cut(u, _zyl((0, 0, L + 44.45), (0, 1, 0), 88.9, 400))
     return out
 
 

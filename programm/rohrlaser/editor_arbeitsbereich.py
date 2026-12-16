@@ -17,6 +17,7 @@ from PySide6.QtGui import QAction, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QTabWidget, QToolBar,
                                QToolButton, QUndoView, QVBoxLayout, QWidget)
 
+from . import design
 from . import stil, symbole
 
 # Ebenen: (Name, Arten im Netz, Tooltip). Schnittkörper schalten über die Ansicht (koerper_setzen)
@@ -109,10 +110,10 @@ class Werkzeugleiste(QToolBar):
         self.setIconSize(QSize(16, 16))
         self.setMovable(False)
         self.setObjectName("werkzeugleiste3d")
-        self.setStyleSheet(stil.umsetzen("QToolBar#werkzeugleiste3d { background: #F3F6FA; border-bottom: 1px solid "
-                                         "#D5DBE3; spacing: 2px; padding: 1px 4px; } QToolBar#werkzeugleiste3d "
+        self.setStyleSheet(stil.umsetzen(f"QToolBar#werkzeugleiste3d {{ background: {design.FLAECHE}; border-bottom: 1px solid "
+                                         f"{design.RAHMEN}; spacing: 2px; padding: 1px 4px; }} QToolBar#werkzeugleiste3d "
                                          "QToolButton { padding: 2px 5px; } QToolBar#werkzeugleiste3d "
-                                         "QToolButton:checked { background: #DCE9F8; border: 1px solid #8FA6C1; "
+                                         f"QToolButton:checked {{ background: {design.AUSWAHL}; border: 1px solid #8FA6C1; "
                                          "border-radius: 3px; }"))
         self.aktionen = {}
 
@@ -137,7 +138,7 @@ class Ebenenliste(QWidget):
         lay.setContentsMargins(4, 4, 4, 4)
         hinweis = QLabel("Haken weg blendet die Ebene im 3D aus. Nur die Anzeige ändert sich, nicht das Teil.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet(f"color: {stil.umsetzen(stil.TEXT_GRAU)};")
+        stil.textrolle(hinweis, "neben")
         lay.addWidget(hinweis)
         self.liste = QListWidget()
         self.liste.setToolTip("Ebenen des 3D-Modells ein- und ausblenden")

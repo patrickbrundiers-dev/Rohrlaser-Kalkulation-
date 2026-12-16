@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDateEdit, QDialog,
                                QPlainTextEdit, QPushButton, QRadioButton, QScrollArea, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import ausgabe, einblendung, feiertage, paletten, palettenschein, pdf
 from .klartext import fehler_text
 from .stammdaten import zahl_als_text
@@ -290,12 +291,12 @@ class PalettenscheinDialog(QDialog):
         text = f"<b>{paletten.kurz(e)}</b> · {zahl_als_text(e['gesamt_stueck'], 0)} Stück"
         if e.get("netto"):
             text += f", {zahl_als_text(e['netto'], 0)} kg netto"
-        text += (f"<br><span style='color:#68727E'>Grundlage: max. {zahl_als_text(v['hoehe_gesamt'], 0)} mm hoch inkl. "
+        text += (f"<br><span style='color:{design.TEXT_GRAU}'>Grundlage: max. {zahl_als_text(v['hoehe_gesamt'], 0)} mm hoch inkl. "
                  f"Palette, max. {zahl_als_text(v['max_brutto'], 0) + ' kg brutto' if v['max_brutto'] else 'Nutzlast'}"
                  f", Lagenausnutzung {zahl_als_text(v['fuellgrad'] * 100, 0)} %, Positionen mischen: "
                  f"{v['mischen']} (Einstellungen › Versand)</span>")
         if e["hinweise"]:
-            text += "<br><span style='color:#B54708'>" + "<br>".join(e["hinweise"]) + "</span>"
+            text += f"<br><span style='color:{design.ORANGE}'>" + "<br>".join(e["hinweise"]) + "</span>"
         self.ergebnis.setText(text)
         self.packliste.setRowCount(len(e["paletten"]))
         for r, p in enumerate(e["paletten"]):

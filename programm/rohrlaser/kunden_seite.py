@@ -30,7 +30,7 @@ from . import kunden_daten as kd
 from . import stil
 from .kacheln import KachelZeile
 
-STATUS_FARBE = {kd.AKTIV: (design.GRUEN, design.GRUEN_FLAECHE), kd.INAKTIV: (design.TEXT_GRAU, "#ECEEF1"),
+STATUS_FARBE = {kd.AKTIV: (design.GRUEN, design.GRUEN_FLAECHE), kd.INAKTIV: (design.TEXT_GRAU, design.NEUTRAL_FLAECHE),
                 kd.GESPERRT: (design.ROT, design.ROT_FLAECHE)}
 SPALTEN = (("kundennr", "Kundennummer"), ("name", "Firmenname"), ("kontakt", "Ansprechpartner"),
            ("ort_anzeige", "Ort"), ("telefon_anzeige", "Telefon"), ("email_anzeige", "E-Mail"),
@@ -177,7 +177,7 @@ class KarteDelegate(QStyledItemDelegate):
         p.save()
         gewaehlt = bool(option.state & QStyle.State_Selected)
         p.setPen(stil.farbe(stil.AKZENT if gewaehlt else stil.RAHMEN))
-        p.setBrush(stil.farbe(stil.BLAU_FLAECHE if gewaehlt else "#FFFFFF"))
+        p.setBrush(stil.farbe(stil.BLAU_FLAECHE if gewaehlt else design.WEISS))
         p.drawRoundedRect(r, 6, 6)
         v, h = STATUS_FARBE.get(z.get("status") or kd.AKTIV, STATUS_FARBE[kd.AKTIV])
         p.fillRect(QRect(r.left() + 1, r.top() + 6, 4, r.height() - 12), stil.farbe(v))
@@ -1140,7 +1140,7 @@ class KundenFormular(QDialog):
             f4.addRow(t + ":", self._feld(n, w.get(n), lang=n in ("notizen", "preisvereinbarung")))
         self.schritte.addTab(s4, "Notizen und Hinweise")
         self.fehler = QLabel()
-        self.fehler.setStyleSheet(f"color: {stil.ROT};")
+        stil.textrolle(self.fehler, "fehler")
         self.fehler.setWordWrap(True)
         lay.addWidget(self.fehler)
         unten = QHBoxLayout()

@@ -15,6 +15,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import (QAbstractButton, QCheckBox, QComboBox, QLabel, QListWidget, QListWidgetItem,
                                QPushButton, QScrollArea, QSplitter, QToolButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import dfm, stil
 from .editor_ergebnis import Ergebnisleiste
 from .menueband import Menueband
@@ -27,14 +28,14 @@ ANSICHT_GRUPPEN = (
     ("Montage", ("Montage",)),
 )
 WERKZEUG_GRUPPE = "Auswahl im 3D"        # übrige Knöpfe der 3D-Leiste (Längsnaht wählen …): Reiter Konstruktion
-BAND_STIL = """
-QFrame#bandgruppe QPushButton, QFrame#bandgruppe QToolButton#altknopf { border: none; padding: 2px 6px;
-    text-align: left; background: transparent; }
-QFrame#bandgruppe QPushButton:hover, QFrame#bandgruppe QToolButton#altknopf:hover { background: #EEF4FB;
-    border-radius: 4px; }
-QFrame#bandgruppe QPushButton:checked, QFrame#bandgruppe QToolButton#altknopf:checked { background: #DDEBF7;
-    border-radius: 4px; }
-QFrame#bandgruppe QPushButton:disabled { color: #9AA3AE; }
+BAND_STIL = f"""
+QFrame#bandgruppe QPushButton, QFrame#bandgruppe QToolButton#altknopf {{ border: none; padding: 2px 6px;
+    text-align: left; background: transparent; }}
+QFrame#bandgruppe QPushButton:hover, QFrame#bandgruppe QToolButton#altknopf:hover {{ background: {design.ARBEITSFLAECHE};
+    border-radius: 4px; }}
+QFrame#bandgruppe QPushButton:checked, QFrame#bandgruppe QToolButton#altknopf:checked {{ background: {design.BLAU_FLAECHE};
+    border-radius: 4px; }}
+QFrame#bandgruppe QPushButton:disabled {{ color: #9AA3AE; }}
 """
 
 
@@ -78,7 +79,7 @@ class GruppenRahmen(QObject):
         self._mitte_lay.setContentsMargins(0, 0, 0, 0)
         self.platzhalter = QLabel("Keine 3D-Daten: die Teile kommen nicht aus einem STEP-Import.")
         self.platzhalter.setAlignment(Qt.AlignCenter)
-        self.platzhalter.setStyleSheet(f"color: {stil.umsetzen(stil.TEXT_GRAU)};")
+        stil.textrolle(self.platzhalter, "neben")
         self._mitte_lay.addWidget(self.platzhalter, 1)
         self.mitte = QSplitter(Qt.Vertical)
         self.mitte.setChildrenCollapsible(True)

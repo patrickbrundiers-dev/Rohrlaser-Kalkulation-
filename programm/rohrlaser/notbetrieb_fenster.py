@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
 from . import design
 from . import NAME, notbetrieb
 
-GRUEN, GELB, ORANGE, ROT = "#067647", "#B54708", "#C4320A", design.ROT
+GRUEN, GELB, ORANGE, ROT = design.GRUEN, design.ORANGE, design.ROT, design.ROT
 STATUS_MS = 30_000
 ERSTER_SPIEGEL_MS = 60_000
 

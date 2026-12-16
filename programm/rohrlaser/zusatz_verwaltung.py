@@ -20,7 +20,7 @@ from .stammdaten import (REGEL_MENGEN, TABELLE, ZEITEINHEITEN, ZUSATZ_EINHEIT, Z
 TITEL = "Zusatzarbeiten"
 BREIT = 1060        # ab dieser Breite (der Seite, ohne Navigation links) steht das Formular neben der Tabelle, darunter in einem eigenen Fenster
 EIGENER_SATZ = "eigener Stundensatz"
-from .stil import ROT, ROTER_RAHMEN, TEXT_GRAU as GRAU  # noqa: E402
+from .stil import ROTER_RAHMEN, TEXT_GRAU as GRAU  # noqa: E402
 FELD = {f.name: f for f in TABELLE["zusatzarbeiten"].felder}
 # Reihenfolge der Abrechnung in der Auswahl (häufigste zuerst)
 ARTEN = ("€/Stück", "€/Angebot", "€/h", "€/kg", "€/m²", "€/m", "s/Stück")
@@ -303,7 +303,7 @@ class ZusatzFormular(QWidget):
         self.grundlage.setObjectName("nebentext")
         self.fehler = QLabel()
         self.fehler.setWordWrap(True)
-        self.fehler.setStyleSheet(f"color: {ROT}; font-weight: bold;")
+        stil.textrolle(self.fehler, "fehler", fett=True)
         self.speichern_knopf = QPushButton("Speichern")
         self.speichern_knopf.setObjectName("primaer")
         self.speichern_knopf.clicked.connect(self.speichern)
@@ -589,7 +589,7 @@ class ZusatzFormular(QWidget):
             for c, text in enumerate((t, b)):
                 lab = QLabel(text)
                 if fett:
-                    lab.setStyleSheet("font-weight: bold;")
+                    stil.textrolle(lab, fett=True)
                 if c:
                     lab.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.ergebnis_gitter.addWidget(lab, r, c)
