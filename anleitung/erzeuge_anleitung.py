@@ -638,7 +638,7 @@ def kapitel_ueberblick(i):
            "Was gespeichert oder gerechnet wurde, meldet eine "
            "Einblendung unten (Fehler in Rot); alle Meldungen stehen unter <i>Meldungen (n)</i> rechts in der "
            "Statusleiste. Wo die Anleitung „die Statuszeile meldet“ schreibt, ist diese Einblendung gemeint. "
-           "<b>Meldungen und Rückfragen</b> (seit 0.9.741): Kurze Hinweise erscheinen nur als Einblendung. Warnungen "
+           "<b>Meldungen und Rückfragen</b> (seit 0.9.742): Kurze Hinweise erscheinen nur als Einblendung. Warnungen "
            "und Fehler bleiben als Fenster stehen, bis sie mit OK bestätigt sind; ihr Text lässt sich markieren und "
            "kopieren (z. B. für den Support), und sie stehen danach ebenfalls unter <i>Meldungen</i>. Rückfragen "
            "nennen die Aktion auf dem Knopf (<i>Löschen</i> / <i>Behalten</i>, <i>Übernehmen</i> / <i>Abbrechen</i>) "
@@ -720,7 +720,7 @@ def kapitel_ueberblick(i):
            "Teil</b> offen gelegt: Schneiden (groß, mittel, klein, Gravur …), Einstechen (Einstiche × Einstechzeit), "
            "Ecken und Radien, Verfahren/Drehen/Kopfweg, Nebenzeit, gemeinsame Schnitte, Faktor Laserzeit, die "
            "Laserzeit je Teil und die umgelegten Anteile Stangenwechsel und Rüsten bis zur Maschinenzeit je Teil; "
-           "der Tooltip nennt die Rechenwege. Unter dem Preis je Teil klappt <b>▸ Rechenweg</b> (seit 0.9.744) auf, wie "
+           "der Tooltip nennt die Rechenwege. Unter dem Preis je Teil klappt <b>▸ Rechenweg</b> (seit 0.9.743) auf, wie "
            "sich der Preis zusammensetzt: die Kosten je Baustein (Material, Laser, Rüsten, Zusatzarbeiten, Übriges …), "
            "ihre Summe, der Faktor für Zuschläge und Gewinn und der Verkauf je Teil, genau wie in der Kalkulation; "
            "aufgeklappt bleibt er beim Wechsel der Position offen. Fest unter der Positionsliste steht die "
@@ -2083,7 +2083,7 @@ def kapitel_angebote(i):
             "nach Erledigt. Ein Grund ist freiwillig. Eine neue Anfrage darf jeder löschen, eine übernommene nur der "
             "Bearbeiter oder der Admin. Verknüpfte Angebote bleiben erhalten. <i>Wiederherstellen</i> holt die Anfrage "
             "in ihren alten Ordner zurück; gleich nach dem Löschen geht das auch mit <b>Rückgängig</b> in der "
-            "Einblendung (seit 0.9.741). Die Dateien bleiben in der Akte, damit dieselbe Mail nicht als neue "
+            "Einblendung (seit 0.9.742). Die Dateien bleiben in der Akte, damit dieselbe Mail nicht als neue "
             "Anfrage wiederkommt.",
             "<b>Sicherheit</b>: Zusammenführen dürfen der Bearbeiter und der Admin, eine neue Anfrage darf jeder "
             "zusammenführen. Eine Sperre verhindert, dass zwei Plätze gleichzeitig dieselben Anfragen zusammenführen. "
@@ -2507,7 +2507,7 @@ def kapitel_angebot(i):
     i.text("<b>Kopfband</b> (neues Designsystem, Schritt 3): Ganz oben im Angebot steht eine Zeile mit allem, was man "
            "beim Bearbeiten sehen will. Links die Angebotsnummer, der Vorgang (Entwurf, Verschickt, Beauftragt …) und "
            "der Stand der Optimierung als farbiges Kennzeichen (grün <i>Optimiert</i>, gelb <i>Nicht optimiert</i>, rot "
-           "<i>Veraltet</i>), darunter Kunde, Kundennummer und Maschine. In der Mitte (seit 0.9.744) die Termine: "
+           "<i>Veraltet</i>), darunter Kunde, Kundennummer und Maschine. In der Mitte (seit 0.9.743) die Termine: "
            "Angebotsdatum und <i>gültig bis</i> (bei einem verschickten Angebot gelb, wenn es in höchstens 7 Tagen "
            "abläuft, rot mit <i>(abgelaufen)</i> danach), darunter Lieferzeit, Bearbeiter und <i>Ihre Anfrage</i> "
            "bzw. das Projekt; ist zu wenig Platz, enden die Zeilen mit „…“ und der Tooltip zeigt alles. Rechts der "
@@ -6220,6 +6220,15 @@ def kapitel_step(i):
            "die gelesenen Kanten; weicht sie ab, hat die Heilung beim Einlesen Kanten geteilt oder zusammengelegt. "
            "Nahtkanten geschlossener Flächen werden nie als Schnitt gezählt. Der Katalog ändert keinen Messwert und "
            "keinen Preis.")
+    i.text("<b>Genauigkeitsklassen</b> (ab 0.9.740): Der Prüfdialog des STEP-Imports und das Prüfprotokoll zeigen je "
+           "Teil eine Zeile <i>Genauigkeit</i>. Jede Rechengröße (Profil, Wandstärke, Länge, Schneidweg, Enden) hat "
+           "eine Klasse: <b>A</b> analytisch exakt (Ebenen, Zylinder, Geraden, Kreise), <b>B</b> numerisch mit "
+           "Toleranz (Ellipse, B-Spline, Ovalrohr, Biegung; der Grund steht in Klammern), <b>C</b> aus den STEP-Kanten "
+           "übernommen (Lage der Enden), <b>D</b> nur für die Anzeige genähert (3D-Netz, Skizze, DXF-Vorschau, nie "
+           "Grundlage einer Rechnung) und <b>E</b> unsicher (nicht vollständig prüfbar, z. B. Sonderprofil, nur "
+           "Facetten, Konturen nicht ausgewertet). Die Klasse des Teils ist die schlechteste seiner Rechengrößen; "
+           "bei E ist die Zeile gelb. Die Klassen werden mit der Position gespeichert. Sie ändern keinen Messwert "
+           "und keinen Preis.")
     i.text("<b>Geometrieart der Datei</b> (ab 0.9.594): Oben je Datei steht, was in der STEP steckt: <i>B-Rep</i> "
            "(exakte Flächen und Kurven, der Normalfall), <i>Flächenmodell</i>, <i>facettiert</i> (nur ebene "
            "Facetten), <i>Netz</i> (nur Dreiecke, AP242) oder <i>gemischt</i>, dazu externe Verweise. Facettierte "
@@ -11850,7 +11859,7 @@ def kapitel_ausgabe(i, seiten, ablage):
         (2, "Menü <b>Ausgaben</b>, nach Aufgaben in fünf Gruppen: <b>Versenden und Abschluss</b>, <b>Dokumente und "
             "Export</b>, <b>Material und Einkauf</b>, <b>Prüfen und Vergleichen</b>, <b>Positionen und Fertigung</b> "
             "(oben bleibt <i>Angebots-Check …</i>, unten <i>Ordner öffnen</i>; die Befehlssuche Strg+K findet jeden "
-            "Eintrag direkt). Ganz oben öffnet <b>Alle Ausgaben im Überblick …</b> (seit 0.9.744) ein Fenster mit "
+            "Eintrag direkt). Ganz oben öffnet <b>Alle Ausgaben im Überblick …</b> (seit 0.9.743) ein Fenster mit "
             "denselben Gruppen links und rechts der Vorschau, was der gewählte Eintrag erzeugt (Dokument, Mail oder "
             "Fenster) und was zu beachten ist; <b>Ausführen</b>, Doppelklick oder die Eingabetaste starten ihn wie im "
             "Menü, gerade nicht mögliche Einträge sind grau. Darin u. a.: <b>Werkstattpapiere (PDF)</b> (Materialliste und Schnittpläne zum Abhaken, "
@@ -13534,7 +13543,7 @@ def kapitel_auftraege(i):
             "<i>In Produktion</i>, alle Arbeitsgänge der Werkstatt fertig → <i>Qualitätskontrolle</i>, einzelne "
             "Positionen geprüft → <i>Teilweise fertiggestellt</i>, alle → <i>Fertiggestellt</i>, alles geliefert → "
             "<i>Ausgeliefert</i>.",
-            "<b>Position ergänzen …</b> (seit 0.9.745 unter <i>Weitere Aktionen</i>, Fenster <i>Position im Auftrag "
+            "<b>Position ergänzen …</b> (seit 0.9.744 unter <i>Weitere Aktionen</i>, Fenster <i>Position im Auftrag "
             "ergänzen</i>) legt eine Position nur im "
             "Auftrag an (Artikel, Bezeichnung, Menge, Preis je "
             "Stück, Bemerkung), z. B. für ein Zukaufteil oder Muster; die Kalkulation des Angebots bleibt. <b>Angebot "
@@ -13836,7 +13845,7 @@ def kapitel_versand(i):
             "(Übersicht für die Verladung), <b>✓ Verladebereit</b>, <b>✓ Versendet</b>, <b>Lieferdatum …</b> und "
             "<b>Archivieren</b> (im Filter <i>Archiviert</i> holt derselbe Knopf sie zurück). Ab zwei markierten "
             "Aufträgen steht unter der Liste eine Leiste „3 Aufträge ausgewählt“ mit <b>Verladebereit</b>, "
-            "<b>Versendet</b> und <b>Palettenscheine drucken</b> sowie <i>Auswahl aufheben</i> (seit 0.9.745).",
+            "<b>Versendet</b> und <b>Palettenscheine drucken</b> sowie <i>Auswahl aufheben</i> (seit 0.9.744).",
             "Aufträge, deren Lieferdatum (ohne Lieferdatum: Angebotsdatum) mehr als <b>90 Tage</b> zurückliegt und für "
             "die nie ein Palettenschein bearbeitet oder gedruckt wurde, stehen automatisch unter <i>Archiviert</i>. "
             "Zurückholen geht wie oben; ein zurückgeholter Auftrag bleibt dann in der Liste. Der Reiter rechnet die "
@@ -17467,7 +17476,7 @@ def kapitel_zukauf(i):
         (4, "Filter Kategorie, Lieferant und Status (aktive, <i>EK fehlt</i>, archivierte, alle), Sortieren nach Kategorie, "
             "Lieferant, Artikelnummer, Bezeichnung oder EK je Einheit"),
         (5, "<b>Bearbeiten</b> (auch Doppelklick), <b>EK eintragen …</b> ([[blechartikel]]) und <b>In Angebot "
-            "übernehmen …</b> ([[zukauf_angebot]]); seit 0.9.745 unter <b>Weitere Aktionen</b>: <b>Duplizieren</b>, "
+            "übernehmen …</b> ([[zukauf_angebot]]); seit 0.9.744 unter <b>Weitere Aktionen</b>: <b>Duplizieren</b>, "
             "<b>Archivieren</b> bzw. <b>Wieder aktivieren</b>, <b>CSV exportieren</b>, <b>CSV importieren …</b> "
             "([[zukauf_csv]]) und <b>Normteilkatalog …</b>; dieselben Befehle mit der rechten Maustaste"),
         (6, "Details des markierten Artikels: alle Lieferanten mit Staffelpreisen und die Rechnung je Einheit")])

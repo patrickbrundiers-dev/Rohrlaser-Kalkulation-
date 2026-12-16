@@ -72,4 +72,24 @@ for i in (1, 2):
 assert laeufe[0] == laeufe[1], laeufe
 assert all(k.startswith(("haupt_", "sub_")) for k in laeufe[0]), laeufe[0]
 print(f"OK     M2 Seitenfotos: 6 Fotos mit stabilen Namen in zwei Läufen gleich ({', '.join(sorted(laeufe[0])[:3])} …)")
+# M3 Regression (Codex-Befund #936): eine Einstellungsseite, die nicht gezeigt werden kann, wird gemeldet
+import ui_fotos  # noqa: E402
+
+
+class _Bereich:
+    def zeigen(self, s):
+        if s.schluessel == "kaputt":
+            raise RuntimeError("Testfehler")
+
+
+class _Seite:
+    def __init__(self, schluessel):
+        self.schluessel = schluessel
+
+
+gemeldet = []
+assert ui_fotos.seite_zeigen(_Bereich(), _Seite("gut"), gemeldet) and not gemeldet
+assert not ui_fotos.seite_zeigen(_Bereich(), _Seite("kaputt"), gemeldet)
+assert gemeldet == ["Einstellungen kaputt: RuntimeError: Testfehler"], gemeldet
+print("OK     M3 nicht zeigbare Einstellungsseite wird gemeldet (fotos.json „fehler“), nicht still übersprungen")
 print("Alle Messbasis-Prüfungen bestanden.")
