@@ -6,12 +6,11 @@ das Programm nicht: es gibt nur „Anmelden“ und „Beenden“. Nach mehreren 
 (Passwörter werden bis dahin abgelehnt, ein Notfallcode geht sofort).
 """
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
+from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                                QToolButton, QVBoxLayout)
 
 from . import NAME, stil
 from . import hauptadmin as H
-from . import bausteine
 
 STIL = f"""
 QFrame#anmeldeKopf {{ background: {stil.AKZENT}; border: none; }}
@@ -185,8 +184,8 @@ def hauptadmin_beim_start(stelle, ausfuehren=None, protokoll=None, name=NAME):
         if protokoll:
             protokoll("Hauptadmin-Anmeldung fehlgeschlagen:\n" + traceback.format_exc())
         if ausfuehren is None:
-            bausteine.warnen(None, name, "Die Hauptadmin-Anmeldung ist fehlgeschlagen (Protokoll). Das Programm "
-                             "wird beendet.", fehler=True)
+            QMessageBox.critical(None, name, "Die Hauptadmin-Anmeldung ist fehlgeschlagen (Protokoll). Das Programm "
+                                             "wird beendet.")
         return False
 
 

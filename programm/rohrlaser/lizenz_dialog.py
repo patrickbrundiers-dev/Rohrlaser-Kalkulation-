@@ -10,14 +10,13 @@ from urllib.parse import quote
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
-                               QHBoxLayout, QInputDialog, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+                               QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                                QVBoxLayout)
 
 from . import design
 from . import NAME, lizenz
 from .module import text as modul_text
 from .klartext import fehler_text
-from . import bausteine
 
 STUFEN = dict(admin="Admin-Lizenz – voller Zugriff", gueltig="Lizenz gültig", bald="Lizenz läuft bald ab",
               kulanz="Lizenz abgelaufen – Kulanzzeit", lesemodus="Keine gültige Lizenz")
@@ -237,14 +236,14 @@ class LizenzDialog(QDialog):
             z = self.stelle.laden(Path(pfad))
         except lizenz.LizenzFehler as e:
             if not self.stumm:
-                bausteine.warnen(self, "Lizenz", f"Diese Lizenzdatei wurde nicht übernommen:\n\n{fehler_text(e)}\n\n"
-                                 "Die bisherige Lizenz bleibt unverändert.")
+                QMessageBox.warning(self, "Lizenz", f"Diese Lizenzdatei wurde nicht übernommen:\n\n{fehler_text(e)}\n\n"
+                                                    "Die bisherige Lizenz bleibt unverändert.")
             return False
         self.anzeigen()
         if hasattr(self.f, "lizenz_anwenden"):
             self.f.lizenz_anwenden()
         if not self.stumm:
-            bausteine.mitteilen(self, "Lizenz", f"Lizenz übernommen: {stufe_text(z)}.\n\n{self.stelle.text()}")
+            QMessageBox.information(self, "Lizenz", f"Lizenz übernommen: {stufe_text(z)}.\n\n{self.stelle.text()}")
         return True
 
     # -------------------------------------------------------------- Lizenz 2.0
@@ -261,7 +260,7 @@ class LizenzDialog(QDialog):
             anfrage = self.stelle.aktivierung_anfragen(schluessel)
         except (lizenz.LizenzFehler, OSError) as e:
             if not self.stumm:
-                bausteine.warnen(self, "Aktivierung", f"Keine Anfrage erstellt:\n\n{fehler_text(e)}")
+                QMessageBox.warning(self, "Aktivierung", f"Keine Anfrage erstellt:\n\n{fehler_text(e)}")
             return None
         code = aktivierung.als_code(anfrage)
         if ziel is None and not self.stumm:
@@ -273,7 +272,7 @@ class LizenzDialog(QDialog):
             Path(ziel).write_text(json.dumps(anfrage, indent=1, ensure_ascii=False), encoding="utf-8")
         QGuiApplication.clipboard().setText(code)
         if not self.stumm:
-            bausteine.mitteilen(
+            QMessageBox.information(
                 self, "Aktivierung",
                 "Die Aktivierungsanfrage ist fertig" + (f" und gespeichert:\n{ziel}" if ziel else ".") +
                 "\n\nDer Code ist in der Zwischenablage. Bitte Datei oder Code an Patrick senden "
@@ -295,32 +294,31 @@ class LizenzDialog(QDialog):
             z = self.stelle.aktivierung_laden(quelle)
         except (lizenz.LizenzFehler, OSError) as e:
             if not self.stumm:
-                bausteine.warnen(self, "Aktivierung", f"Die Aktivierung wurde nicht übernommen:\n\n{fehler_text(e)}"
-                                 "\n\nDie bisherige Lizenz bleibt unverändert.")
+                QMessageBox.warning(self, "Aktivierung", f"Die Aktivierung wurde nicht übernommen:\n\n{fehler_text(e)}"
+                                    "\n\nDie bisherige Lizenz bleibt unverändert.")
             return False
         self.anzeigen()
         if hasattr(self.f, "lizenz_anwenden"):
             self.f.lizenz_anwenden()
         if not self.stumm:
-            bausteine.mitteilen(self, "Aktivierung", f"Aktiviert: {stufe_text(z)}.\n\n{self.stelle.text()}")
+            QMessageBox.information(self, "Aktivierung", f"Aktiviert: {stufe_text(z)}.\n\n{self.stelle.text()}")
         return True
 
     def platz_freigeben(self, ziel=None, bestaetigt=None):
         """Diesen Platz freigeben: Freigabebeleg speichern (für Patrick), Aktivierung entfernen. Ergebnis: Beleg."""
         from . import aktivierung
         if bestaetigt is None:
-            bestaetigt = bausteine.entscheiden(
+            bestaetigt = QMessageBox.question(
                 self, "Platz freigeben", "Diesen Rechner von der Lizenz abmelden?\n\nDanach ist hier nur noch "
                 "Ansehen möglich (oder die bisherige Lizenzdatei gilt), und der Platz wird für einen anderen Rechner "
-                "frei, sobald Patrick den Freigabebeleg erhalten hat.",
-                ja="Abmelden", nein="Behalten", gefaehrlich=True)
+                "frei, sobald Patrick den Freigabebeleg erhalten hat.") == QMessageBox.Yes
         if not bestaetigt:
             return None
         try:
             beleg = self.stelle.platz_freigeben()
         except (lizenz.LizenzFehler, OSError) as e:
             if not self.stumm:
-                bausteine.warnen(self, "Platz freigeben", f"Nicht freigegeben:\n\n{fehler_text(e)}")
+                QMessageBox.warning(self, "Platz freigeben", f"Nicht freigegeben:\n\n{fehler_text(e)}")
             return None
         code = aktivierung.als_code(beleg)
         if ziel is None and not self.stumm:
@@ -335,8 +333,8 @@ class LizenzDialog(QDialog):
         if hasattr(self.f, "lizenz_anwenden"):
             self.f.lizenz_anwenden()
         if not self.stumm:
-            bausteine.mitteilen(self, "Platz freigeben", "Platz freigegeben. Bitte den Freigabebeleg (Datei oder "
-                                "Code in der Zwischenablage) an Patrick senden.")
+            QMessageBox.information(self, "Platz freigeben", "Platz freigegeben. Bitte den Freigabebeleg (Datei oder "
+                                    "Code in der Zwischenablage) an Patrick senden.")
         return beleg
 
     def hauptadmin_laden(self, pfad, passwort=None):
@@ -350,18 +348,18 @@ class LizenzDialog(QDialog):
             e = self.stelle.hauptadmin_laden(Path(pfad), passwort)
         except (lizenz.LizenzFehler, OSError) as f:
             if not self.stumm:
-                bausteine.warnen(self, "Lizenz", f"Die Hauptadmin-Lizenz wurde nicht übernommen:\n\n{fehler_text(f)}")
+                QMessageBox.warning(self, "Lizenz", f"Die Hauptadmin-Lizenz wurde nicht übernommen:\n\n{fehler_text(f)}")
             return False
         if not e.ok:
             if not self.stumm:
-                bausteine.warnen(self, "Lizenz", f"Die Hauptadmin-Lizenz wurde nicht übernommen:\n\n{e.text}")
+                QMessageBox.warning(self, "Lizenz", f"Die Hauptadmin-Lizenz wurde nicht übernommen:\n\n{e.text}")
             return False
         self.anzeigen()
         if hasattr(self.f, "lizenz_anwenden"):
             self.f.lizenz_anwenden()
         if not self.stumm:
-            bausteine.mitteilen(self, "Lizenz", "Hauptadmin-Lizenz übernommen. Ab jetzt fragt das Programm auf "
-                                f"diesem Rechner beim Start nach dem Passwort.\n\n{self.stelle.text()}")
+            QMessageBox.information(self, "Lizenz", "Hauptadmin-Lizenz übernommen. Ab jetzt fragt das Programm auf "
+                                    f"diesem Rechner beim Start nach dem Passwort.\n\n{self.stelle.text()}")
         return True
 
     def hauptadmin_passwort(self):
@@ -371,8 +369,8 @@ class LizenzDialog(QDialog):
             return d
         if d.exec():
             self.anzeigen()
-            bausteine.mitteilen(self, "Lizenz", "Passwort geändert. Für deine anderen Rechner bitte die Datei "
-                                "über „Für weitere Rechner speichern …“ mitnehmen und dort laden.")
+            QMessageBox.information(self, "Lizenz", "Passwort geändert. Für deine anderen Rechner bitte die Datei "
+                                    "über „Für weitere Rechner speichern …“ mitnehmen und dort laden.")
         return d
 
     def hauptadmin_exportieren(self, ziel=None):
@@ -386,7 +384,7 @@ class LizenzDialog(QDialog):
             return self.stelle.hauptadmin_exportieren(ziel)
         except (lizenz.LizenzFehler, OSError) as f:
             if not self.stumm:
-                bausteine.warnen(self, "Lizenz", f"Nicht gespeichert: {fehler_text(f)}")
+                QMessageBox.warning(self, "Lizenz", f"Nicht gespeichert: {fehler_text(f)}")
             return None
 
     def admin_freischalten(self, passwort=None):
@@ -397,11 +395,11 @@ class LizenzDialog(QDialog):
                 return False
         if not self.stelle.admin_freigeben(passwort):
             if not self.stumm:
-                bausteine.warnen(self, "Lizenz", "Das Admin-Passwort ist falsch.")
+                QMessageBox.warning(self, "Lizenz", "Das Admin-Passwort ist falsch.")
             return False
         if self.stelle.notfall and not self.stumm:
-            bausteine.mitteilen(self, "Lizenz", "Mit Notfallcode freigeschaltet (nur für diese Sitzung). Bitte "
-                                "eine neue Admin-Lizenz mit neuem Admin-Passwort ausstellen und hier laden.")
+            QMessageBox.information(self, "Lizenz", "Mit Notfallcode freigeschaltet (nur für diese Sitzung). Bitte "
+                                    "eine neue Admin-Lizenz mit neuem Admin-Passwort ausstellen und hier laden.")
         self.anzeigen()
         if hasattr(self.f, "lizenz_anwenden"):
             self.f.lizenz_anwenden()
