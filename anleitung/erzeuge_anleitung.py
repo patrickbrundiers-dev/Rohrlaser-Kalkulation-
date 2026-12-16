@@ -637,7 +637,13 @@ def kapitel_ueberblick(i):
            "<i>Angebote</i> gewählt ist; ein Klick auf <i>Angebote</i> führt zum zuletzt gezeigten Angebot zurück. "
            "Was gespeichert oder gerechnet wurde, meldet eine "
            "Einblendung unten (Fehler in Rot); alle Meldungen stehen unter <i>Meldungen (n)</i> rechts in der "
-           "Statusleiste. Wo die Anleitung „die Statuszeile meldet“ schreibt, ist diese Einblendung gemeint.", kurz=True)
+           "Statusleiste. Wo die Anleitung „die Statuszeile meldet“ schreibt, ist diese Einblendung gemeint. "
+           "<b>Meldungen und Rückfragen</b> (seit 0.9.743): Kurze Hinweise erscheinen nur als Einblendung. Warnungen "
+           "und Fehler bleiben als Fenster stehen, bis sie mit OK bestätigt sind; ihr Text lässt sich markieren und "
+           "kopieren (z. B. für den Support), und sie stehen danach ebenfalls unter <i>Meldungen</i>. Rückfragen "
+           "nennen die Aktion auf dem Knopf (<i>Löschen</i> / <i>Behalten</i>, <i>Übernehmen</i> / <i>Abbrechen</i>) "
+           "statt Ja/Nein; bei Löschen, Entfernen, Verwerfen und Zurücksetzen ist <i>Behalten</i> vorgewählt, Enter "
+           "löscht also nichts.", kurz=True)
     i.text("<b>Knopf ☰ Menü</b> (seit 0.9.536): Oben links steht statt fünf Menüs nebeneinander ein Knopf <i>Menü</i>. "
            "Darin stehen alle Menüs; das lange Menü Datei ist seit 0.9.697 nach Aufgaben geteilt: <i>Datei</i> (neues "
            "Angebot aus STEP, STEP-Viewer, neue Fassung, Export und Import, Ordner öffnen, Ablage, Beenden), "
@@ -2071,7 +2077,8 @@ def kapitel_angebote(i):
             "ist sie für alle Kollegen aus den Listen, Zählern und der Auswertung heraus, und in Outlook kommt die Mail "
             "nach Erledigt. Ein Grund ist freiwillig. Eine neue Anfrage darf jeder löschen, eine übernommene nur der "
             "Bearbeiter oder der Admin. Verknüpfte Angebote bleiben erhalten. <i>Wiederherstellen</i> holt die Anfrage "
-            "in ihren alten Ordner zurück. Die Dateien bleiben in der Akte, damit dieselbe Mail nicht als neue "
+            "in ihren alten Ordner zurück; gleich nach dem Löschen geht das auch mit <b>Rückgängig</b> in der "
+            "Einblendung (seit 0.9.743). Die Dateien bleiben in der Akte, damit dieselbe Mail nicht als neue "
             "Anfrage wiederkommt.",
             "<b>Sicherheit</b>: Zusammenführen dürfen der Bearbeiter und der Admin, eine neue Anfrage darf jeder "
             "zusammenführen. Eine Sperre verhindert, dass zwei Plätze gleichzeitig dieselben Anfragen zusammenführen. "
@@ -8617,6 +8624,18 @@ def kapitel_optimieren(i):
             "Griffe auch auf gekanteten Schenkeln an der richtigen Stelle; Doppelklick auf ein Maß öffnet ein "
             "Eingabefeld. Die STEP-Ansicht (nur Anzeige) und ein gebogenes Rohr im 3D (zeigt den STEP-Körper) haben "
             "keine Griffe; das gebogene Rohr bearbeitet man in der Abwicklung.",
+            "<b>Griffe für die übrigen Konturarten</b> (seit 0.9.742, Abwicklung und 3D, Blech wo es die Art gibt): "
+            "<b>Lochfeld</b>: Quadrat neben dem ersten Loch für den Ø, außen an der einen Randreihe für die "
+            "Teilung quer, außen an der anderen für die Anzahl der Reihen (eine halbe Teilung ziehen = eine Reihe "
+            "mehr; bei nur einer Reihe setzt der erste Zug die Teilung quer mit, gleich der Teilung längs). "
+            "<b>Senkung</b>: zweiter Griff schräg oben rechts für den Senk-Ø D (immer größer als die Bohrung). "
+            "<b>Ausschnitt mit Tiefe</b>: Länge und Breite wie beim Rechteck (rund: Ø), darunter die Tiefe; im 3D "
+            "zieht man die Tiefe senkrecht in die Wand. <b>Durchbruch</b>: Gegenrohr-Ø bzw. Breite quer, Tiefe "
+            "längs und rechts daneben der Winkel zur Wand (1° je mm, Fangen auf 1°). <b>V-Ausschnitt</b>: "
+            "Knickwinkel β (1° je mm) und, wenn gesetzt, der Freistich-Ø. <b>Text-Gravur</b>: Schrifthöhe am oberen "
+            "Rand. Der Umriss aus dem Profil (Ausschnitt, Durchbruch, V-Ausschnitt) wird nach dem Loslassen neu "
+            "berechnet; während des Ziehens steht der neue Wert am Mauszeiger. Doppelklick auf einen Griff öffnet "
+            "wie immer ein Eingabefeld.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "

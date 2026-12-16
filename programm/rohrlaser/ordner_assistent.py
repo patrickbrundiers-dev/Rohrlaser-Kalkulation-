@@ -16,6 +16,7 @@ from . import design
 from . import admin_schutz, austausch, teilen
 from .klartext import fehler_text
 from .angebot import kuerzel_sauber
+from . import bausteine
 
 ROT_HG, ROT_TEXT = design.ROT_FLAECHE, design.ROT
 UMSTELLEN_ANTWORT = None        # Tests: True (umstellen) / False (später) statt der Rückfrage
@@ -142,7 +143,7 @@ def umstellen_fragen(fenster, u, gefragt=False):
         if fenster.stumm:
             fenster.meldung(str(e), fehler=True)
         else:
-            QMessageBox.warning(fenster, "Umstellen", str(e))
+            bausteine.warnen(fenster, "Umstellen", str(e))
         return False
     fenster.__dict__.get("_ordner_zustand", {}).pop("seit", None)
     _verstecken(fenster)
@@ -168,11 +169,11 @@ def umziehen(fenster, ziel=None):
         ziel = QFileDialog.getExistingDirectory(fenster, "Neuer gemeinsamer Ordner (leer)", str(alt.parent))
         if not ziel:
             return None
-        if QMessageBox.question(
+        if not bausteine.entscheiden(
                 fenster, "Gemeinsamen Ordner umziehen",
                 f"Alles aus\n{alt}\nnach\n{ziel}\nkopieren und diesen Arbeitsplatz umstellen?\n\nAb dem Start schreibt "
                 "niemand mehr in den alten Ordner; die Kollegen bekommen das Umstellen angeboten. Der alte Ordner "
-                "bleibt zur Sicherheit liegen (später von Hand löschen).") != QMessageBox.Yes:
+                "bleibt zur Sicherheit liegen (später von Hand löschen).", ja="Umstellen", nein="Abbrechen"):
             return None
     fortschritt = None
     dlg = None
@@ -384,7 +385,7 @@ class ArbeitsplatzAssistent(QWizard):
             if self.f.stumm:
                 self.f.meldung(str(e), fehler=True)
             else:
-                QMessageBox.warning(self, "Arbeitsplatz einrichten", f"Abgleich nicht möglich:\n\n{fehler_text(e)}")
+                bausteine.warnen(self, "Arbeitsplatz einrichten", f"Abgleich nicht möglich:\n\n{fehler_text(e)}")
             return None
         finally:
             if QApplication.overrideCursor() is not None:

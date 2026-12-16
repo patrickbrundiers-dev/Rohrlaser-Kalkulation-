@@ -23,6 +23,7 @@ from . import onlinepreise_adapter as ad
 from . import spaltenbreite, stil, zugang
 from .bausteine import FlussLayout
 from .stammdaten import zahl_als_text
+from . import bausteine
 
 GRUEN, ORANGE, GRAU = stil.farbe_fest(stil.GRUEN_FLAECHE), stil.farbe_fest(design.ORANGE), stil.farbe_fest("#7A8594")
 FORMEN = ("", "Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachstahl", "L-Profil", "U-Profil")
@@ -337,11 +338,12 @@ class OnlinePreiseDialog(QDialog):
                                  + (x["zeile"].get("zuordnung_grund") or "Zuordnung nicht sicher")
                                  + ".\nBitte zuerst „Zuordnung bestätigen …“.")
         z = x["zeile"]
-        if frage and QMessageBox.question(
+        if frage and not bausteine.entscheiden(
                 self, "Preis übernehmen",
                 f"{z['lieferant']}: {_z(x['norm']['je_m'], 3)} €/m für {z['profil_id']} · {z['werkstoff_id']} in die "
                 "Stammdaten Preise übernehmen?\n\nVorher wird eine Datensicherung erstellt. Bestehende Angebote und "
-                "Aufträge ändern sich nicht; offene Angebote meldet der Preiswächter.") != QMessageBox.Yes:
+                "Aufträge ändern sich nicht; offene Angebote meldet der Preiswächter.",
+                ja="Übernehmen", nein="Abbrechen"):
             return None
         try:
             i = op.uebernehmen(self.db, self.k, z["id"], self.menge(), self.einstand.isChecked(),
@@ -381,7 +383,7 @@ class OnlinePreiseDialog(QDialog):
         z = x["zeile"]
         zeilen = [f"{f.titel}: {z.get(f.name)}" for f in op.PREISE.felder if z.get(f.name) not in (None, "")]
         zeilen.append("Umrechnung: " + ("; ".join(x["norm"]["hinweise"]) or "direkt"))
-        QMessageBox.information(self, "Preisdetails", "\n".join(zeilen))
+        bausteine.mitteilen(self, "Preisdetails", "\n".join(zeilen))
 
     def suchtext(self):
         s = self.suche()
@@ -697,8 +699,9 @@ class OnlinePreiseDialog(QDialog):
         n = self._lief_name()
         if not n:
             return
-        if frage and QMessageBox.question(self, "Lieferant entfernen", f"{n} aus dem Online-Preisabruf entfernen? "
-                                          "Abgerufene Preise bleiben in der Historie.") != QMessageBox.Yes:
+        if frage and not bausteine.entscheiden(self, "Lieferant entfernen", f"{n} aus dem Online-Preisabruf entfernen? "
+                                               "Abgerufene Preise bleiben in der Historie.",
+                                               ja="Entfernen", nein="Behalten", gefaehrlich=True):
             return
         z = op.lieferant(self.db, n)
         self.db.loeschen(op.LIEFERANTEN.name, [z["id"]])
