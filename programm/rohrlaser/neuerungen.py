@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.744", "<b>STEP-Prüfdialog: Werte setzen als Auswahlleiste</b> (STEP-Import-Dialog modernisieren, Paket "
+                "S5): Die vier Auswahlfelder und „Für markierte“/„Für alle“ stehen nicht mehr ständig unter der Liste. "
+                "Sobald zwei oder mehr Teile markiert sind, erscheint dort „2 Teile ausgewählt“ mit Werkstoff, "
+                "Stückzahl, Zusatzarbeit, Art und Profil; ohne Markierung holt der Knopf „Werte setzen …“ die Leiste "
+                "(z. B. für „Für alle“). Die Liste hat dadurch eine Zeile mehr Platz. Werte und Preise wie bisher.",
+                "STEP-Prüfdialog: Werte setzen erscheint bei Mehrfachauswahl"],
     ["0.9.743", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
                 "modernisieren, Paket S2): Über der Liste stehen jetzt Chips mit Zahl – Alle, Zu prüfen, Nicht "
                 "übernehmbar, Sicher –, ein Klick zeigt nur diese Teile (ersetzt den Haken „Nur zu prüfende“ unten). "
