@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter, QTableWidget, QTableWidgetItem,
                                QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
+from . import design
 from .bausteine import FlussLayout
 from . import funktionen, hilfe, stil, tastatur, vollmaterial, zukauf
 from .stammdaten import ZUKAUF_TYPEN
@@ -819,7 +820,7 @@ class ZukaufFormular(QWidget):
             for c, text in enumerate(z[:3]):
                 lab = QLabel(text)
                 if z[3]:
-                    lab.setStyleSheet("font-weight: bold;")
+                    stil.textrolle(lab, fett=True)
                 if c:
                     lab.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 else:
@@ -1210,7 +1211,7 @@ class ArtikelSeite(QWidget):
             pe = b.get("preiseinheit") or 1
             st = zukauf.staffel_text(b.get("preise"))
             z.append(f"Preise je {zahl_als_text(pe, None)} {zukauf.EINHEIT_KURZ.get(a.get('einheit'), '')}: "
-                     + (st.replace(' | ', ', ') + " €" if st else "<span style='color:#B42318'>kein Preis</span>"))
+                     + (st.replace(' | ', ', ') + " €" if st else f"<span style='color:{design.ROT}'>kein Preis</span>"))
             for n, t in (("mindestmenge", "Mindestmenge"), ("vpe", "VPE"), ("lieferzeit", "Lieferzeit")):
                 if b.get(n):
                     z.append(f"{t} {zahl_als_text(b[n], None)}" + (" Tage" if n == "lieferzeit" else ""))

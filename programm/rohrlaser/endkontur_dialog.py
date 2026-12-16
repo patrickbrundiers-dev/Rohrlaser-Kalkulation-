@@ -14,12 +14,13 @@ from PySide6.QtGui import QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
                                QLineEdit, QPushButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import endkontur as ek, rechnen, skizze as sk, stil
 from .eingabe import RechenSpin
 
 NEU = stil.farbe_fest("#1F6FB2")
 ALT = stil.farbe_fest("#8A94A0")
-ROT = stil.farbe_fest("#C62828")
+ROT = stil.farbe_fest(design.ROT)
 RICHTUNGEN = {"oben (0°)": 0.0, "rechts/vorne (90°)": 90.0, "unten (180°)": 180.0, "links/hinten (270°)": 270.0}
 VORLAGEN = (("V-Spitze 45°", dict(typ=ek.V_SPITZE)), ("V-Kerbe", dict(typ=ek.V_KERBE)),
             ("U-Kerbe", dict(typ=ek.U_KERBE)), ("Fischmaul (Bogen konkav)", dict(typ=ek.BOGEN_KAV)),
@@ -52,7 +53,7 @@ class Vorschau(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), stil.farbe_fest("#FFFFFF"))
+        p.fillRect(self.rect(), stil.farbe_fest(design.WEISS))
         U = self.qs.umfang or 1.0
         linien = [x for x in (self.alt, self.neu) if x]
         tmax = max([d for li in linien for _, d in li] + [10.0])
@@ -72,7 +73,7 @@ class Vorschau(QWidget):
                 continue
             a, b = (s0, s1) if s1 >= s0 else (s0, U)
             p.fillRect(QRectF(pt(a, 0).x() - 2, r.top(), max(pt(b, 0).x() - pt(a, 0).x() + 4, 4), r.height()),
-                       stil.farbe_fest("#F8D7DA") if art == ek.FEHLER else stil.farbe_fest("#FFF2CC"))
+                       stil.farbe_fest("#F8D7DA") if art == ek.FEHLER else stil.farbe_fest(design.GELB_FLAECHE))
         for li, farbe, strich in ((self.alt, ALT, Qt.DashLine), (self.neu, NEU, Qt.SolidLine)):
             if not li:
                 continue
@@ -265,7 +266,7 @@ class EndkonturDialog(QDialog):
         teile = [f"Schnittlänge {rechnen.zahl(ek.schnittlaenge(self.qs, k), 1)} mm (Außenmantel)",
                  f"Tiefe {rechnen.zahl(ek.tiefe(self.qs, k), 1)} mm"]
         for art, t, _s0, _s1 in befunde:
-            farbe = ROT.name() if art == ek.FEHLER else "#8A6D00"
+            farbe = ROT.name() if art == ek.FEHLER else design.GELB_TEXT
             teile.append(f"<span style='color:{farbe}'>{art}: {t}</span>")
         self.ergebnis.setText("<br>".join(teile))
         self.ok.setEnabled(not any(a == ek.FEHLER for a, *_ in befunde))

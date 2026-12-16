@@ -309,7 +309,7 @@ class Eigenschaften(QWidget):
         if stern:
             hinweis = QLabel(f"★ {bohrbild.KURZ[stern['aus']]}: {stern['grund']}")
             hinweis.setWordWrap(True)
-            hinweis.setStyleSheet("color: #1B6E2E")
+            stil.textrolle(hinweis, "ok")
             hinweis.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)     # umbrechen statt verbreitern
             hinweis.setMinimumHeight(hinweis.fontMetrics().lineSpacing() * 3)
             self._form.addRow("", hinweis)

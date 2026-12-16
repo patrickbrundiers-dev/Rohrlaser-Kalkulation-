@@ -7,6 +7,7 @@ Vorgaben blendet es zusätzlich die nicht passenden Einstellungen aus.
 Nach außen verhält sich die Navigation wie ein QTabWidget (count, tabText, widget, indexOf, currentWidget,
 setCurrentWidget, setCurrentIndex, currentChanged), damit Aufrufer und Tests unverändert bleiben.
 """
+from . import design
 from PySide6.QtCore import QEvent, QObject, QRect, Qt, Signal
 from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
@@ -183,7 +184,7 @@ class NavigationsReiter(QWidget):
         self.ebene_wahl.setVisible(False)
         self.ebene_info = QLabel()
         self.ebene_info.setWordWrap(True)
-        self.ebene_info.setStyleSheet("color: #5F6B7A; font-size: 11px;")
+        self.ebene_info.setStyleSheet(f"color: {design.TEXT_GRAU}; font-size: 11px;")
         self.suche = QLineEdit()
         self.suche.setPlaceholderText("Einstellung suchen …")
         self.suche.setToolTip("Seiten und Felder der Einstellungen durchsuchen, z. B. Gewinn, Schneiddaten, Firmenlogo")

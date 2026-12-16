@@ -22,14 +22,15 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QSplitter, QStackedWidget, QTableView, QTextBrowser, QToolButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import austausch_dateien as ad
 from .klartext import fehler_text
 
 MIME = "application/x-rohrlaser-austausch"
 SPALTEN = (("name", "Name"), ("art", "Typ"), ("groesse", "Größe"), ("zeit", "Geändert"), ("kundennr", "Kunde"),
            ("angebot", "Angebot"), ("bearbeiter", "Verantwortlich"), ("status", "Status"), ("ort", "Ort"))
-STATUS_FARBE = {ad.NEU: "#2F6FB3", ad.UNGESEHEN: "#2F6FB3", ad.BEARBEITUNG: "#A66A00",
-                ad.RUECKFRAGE: "#C0392B", ad.FERTIG: "#2F7D4F", ad.ARCHIVIERT: "#8A94A6"}
+STATUS_FARBE = {ad.NEU: "#2F6FB3", ad.UNGESEHEN: "#2F6FB3", ad.BEARBEITUNG: design.ORANGE,
+                ad.RUECKFRAGE: design.ROT, ad.FERTIG: design.GRUEN, ad.ARCHIVIERT: "#8A94A6"}
 ZEITRAUM = (("", "Jederzeit"), (1, "Heute"), (7, "Letzte 7 Tage"), (30, "Letzte 30 Tage"), (365, "Letztes Jahr"))
 UEBERSICHT, NEU_FUER_MICH, MEINE, FAVORITEN, ZULETZT, WER, ARCHIV, PAPIERKORB, SUCHE, ZUGEORDNET = (
     "uebersicht", "neu", "meine", "favoriten", "zuletzt", "wer", "archiv", "papierkorb", "suche", "zugeordnet")
@@ -99,7 +100,7 @@ class DateiModell(QAbstractTableModel):
                 icon = self._anbieter.icon(QFileInfo(f"x{e.endung}"))
             if icon.isNull() or not icon.availableSizes():      # ohne Systemsymbol: eigenes Symbol je Art
                 from . import symbole
-                icon = symbole.symbol(SYMBOL_ART.get("ordner" if e.ordner else e.art, "ausgaben"), "#4A5B70")
+                icon = symbole.symbol(SYMBOL_ART.get("ordner" if e.ordner else e.art, "ausgaben"), design.TEXT_GRAU)
             self._symbole[k] = icon
         return self._symbole[k]
 
@@ -371,7 +372,7 @@ class Info(QScrollArea):
         lay.addWidget(self.titel)
         self.sperre = QLabel("")
         self.sperre.setWordWrap(True)
-        self.sperre.setStyleSheet("color: #A66A00; font-weight: 600;")
+        self.sperre.setStyleSheet(f"color: {design.ORANGE}; font-weight: 600;")
         lay.addWidget(self.sperre)
         self.bild = QLabel()
         self.bild.setAlignment(Qt.AlignCenter)
@@ -412,7 +413,7 @@ class Info(QScrollArea):
         lay.addWidget(QLabel("<b>Zuordnung</b>"))
         self.vorschlag = QLabel()
         self.vorschlag.setWordWrap(True)
-        self.vorschlag.setStyleSheet("background: #FFF4D6; padding: 4px; border-radius: 3px;")
+        self.vorschlag.setStyleSheet(f"background: {design.GELB_FLAECHE}; padding: 4px; border-radius: 3px;")
         lay.addWidget(self.vorschlag)
         vk = QHBoxLayout()
         self.k_bestaetigen = QPushButton("Vorschlag bestätigen")

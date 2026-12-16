@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QLabel,
                                QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
+from . import design
 from . import bauteil_generator as bg
 from .eingabe import RechenSpinGanz
 
@@ -18,7 +19,7 @@ VORLAGEN = (("Vorlage wählen …", ""),
             ("Lasche mit Bohrungen", "Lasche 80 x 40 x 5 mit 2 Bohrungen Ø 9"),
             ("L-Winkel", "L-Winkel 60 x 40 x 5, Länge 100 mit 2 Bohrungen Ø 9"),
             ("Flanschring", "Flanschring Ø 200 x Ø 100 x 8 mit 6 Bohrungen Ø 11 auf Lochkreis 160"))
-ROT, ORANGE, GRAU = "#C62828", "#B26A00", "#555"
+ROT, ORANGE, GRAU = design.ROT, design.ORANGE, "#555"
 
 
 def _liste(titel, zeilen, farbe=None):
