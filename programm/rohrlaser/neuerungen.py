@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.729", "<b>Aufgebohrte Rohrenden</b> (Plan „Jede Rohrgeometrie“, G2): Ist ein Rundrohr am Ende innen "
+                "aufgebohrt, erkennt der STEP-Import das Ende als geraden Schnitt statt „komplex“ und meldet „innen "
+                "aufgebohrt, die Bohrung wird nicht gelasert“. Schnittlänge und Preis bleiben gleich "
+                "([[step]]).",
+                "Aufgebohrte Rohrenden: gerader Schnitt mit Hinweis statt „komplex“."],
     ["0.9.728", "<b>Griffe für Maße und Drehung</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Die "
                 "gewählte Kontur hat im 3D-Modell und im Fenster Abwicklung dieselben Griffe: Quadrate je Maß "
                 "(Ø, Länge, Breite, Höhe, Eckradius), ein Kreis zum Drehen und eine Raute für den Abstand im "

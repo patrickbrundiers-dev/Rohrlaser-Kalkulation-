@@ -1,0 +1,86 @@
+"""Aufgebohrte Rohrenden (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“, Paket G2, Katalog B09).
+
+Ein Rundrohr, das an den Enden innen aufgebohrt ist (Supportpaket 14.12.2026: Ø25 × 4, Enden innen Ø18,63 × 25,4 mm),
+hat einen geraden Endschnitt: die Bohrungswand läuft längs der Achse und wird nicht gelasert. Vorher hieß die
+Endform „komplex“. Kurze Radiusstücke am Ende eines U-Profils sind keine Aufbohrung (Gegenprobe).
+"""
+import sys
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+WURZEL = HIER.parent
+sys.path[:0] = [str(WURZEL / "programm"), str(WURZEL / "programm" / "step_messung")]
+
+import step_geometrie as sg  # noqa: E402
+
+fehler = 0
+
+
+def fall(name):
+    def deko(f):
+        global fehler
+        try:
+            f()
+            print(f"OK     {name}")
+        except Exception as ex:   # noqa: BLE001 – Testlauf: Fehler zählen und weiter
+            fehler += 1
+            print(f"FEHLER {name}: {type(ex).__name__}: {ex}")
+        return f
+    return deko
+
+
+def _enden(t):
+    return [k for k in t.konturen_liste if k["art"] in ("Ende A", "Ende B")]
+
+
+@fall("Rundrohr mit aufgebohrten Enden: gerade, Hinweis, Schnittlänge π·25")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step_katalog" / "GK08_RR25x4_Enden_aufgebohrt.step"))
+    assert t.profilform == "Rundrohr" and t.bauteiltyp == "Profil", (t.profilform, t.bauteiltyp)
+    for e in _enden(t):
+        assert e["form"] == "gerade" and e.get("aufgebohrt"), e
+        assert abs(e["schnittlaenge"] - 78.54) < 0.01, e["schnittlaenge"]
+        assert e["pruefung"]["vertrauen"] == "sicher", e["pruefung"]
+    assert sum(sg.AUFGEBOHRT_HINWEIS in h for h in t.hinweise) == 2, t.hinweise
+
+
+@fall("U-Profil: kurze Radiusstücke am Ende sind keine Aufbohrung")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step_profile" / "P01_U50x30x3_L800.step"))
+    assert not any(e.get("aufgebohrt") for e in _enden(t)), _enden(t)
+    assert not any(sg.AUFGEBOHRT_HINWEIS in h for h in t.hinweise), t.hinweise
+
+
+@fall("Rundrohr ohne Aufbohrung bleibt unverändert gerade")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step" / "T01_RR42-4x2_L1250.step"))
+    assert all(e["form"] == "gerade" and not e.get("aufgebohrt") for e in _enden(t)), _enden(t)
+
+
+@fall("Absatz außen (abgedrehtes Ende) ist keine Aufbohrung, die Bohrung innen schon (Codex-Befund)")
+def _():
+    sys.path.insert(0, str(HIER))
+    import erzeuge_testteile as et
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+
+    def zylinder_mit_radius(form, r):
+        ex = TopExp_Explorer(form, TopAbs_FACE)
+        while ex.More():
+            z = sg._zylinder(ex.Current())
+            if z is not None and abs(z.Radius() - r) < 1e-6:
+                return ex.Current()
+            ex.Next()
+        raise AssertionError(f"kein Zylinder r={r}")
+    rr = et.rundrohr(25.0, 4.0, 300.0)
+    ring = et.cut(et.zylinder((0, 0, -1), (0, 0, 1), 30.0, 11.0), et.zylinder((0, 0, -2), (0, 0, 1), 22.0, 13.0))
+    abgedreht = et.cut(rr, ring)
+    assert not sg._laengs_zylinder(zylinder_mit_radius(abgedreht, 11.0), 12.5)
+    gebohrt = et.cut(rr, et.zylinder((0, 0, -1), (0, 0, 1), 18.63, 26.4))
+    assert sg._laengs_zylinder(zylinder_mit_radius(gebohrt, 9.315), 12.5)
+    assert not sg._laengs_zylinder(zylinder_mit_radius(gebohrt, 9.315), None)     # ohne Außenradius nie
+
+
+if __name__ == "__main__":
+    print(f"\n{fehler} Fehler" if fehler else "\nAlle Prüfungen bestanden")
+    sys.exit(1 if fehler else 0)

@@ -4946,6 +4946,10 @@ def kapitel_step(i):
             "Länge = längste Länge des Teils, Endschnitt = gerader Schnitt an der Außenkontur, Text „Fase nicht "
             "gelasert“; eine Fase durch die ganze Wand ohne 3D bekommt dazu einen Hinweis. Das Teil bleibt "
             "<i>plausibel</i> und wird ohne Häkchen-Prüfung übernommen.",
+            "<b>Aufgebohrte Enden</b> (seit 0.9.729): Ist ein Rundrohr an einem Ende innen aufgebohrt (Bohrung längs "
+            "der Achse, höchstens doppelt so tief wie ihr Durchmesser), gilt das Ende trotzdem als gerader Schnitt. "
+            "Der Bericht nennt „Ende A: innen aufgebohrt, die Bohrung wird nicht gelasert“; das Aufbohren selbst "
+            "bitte als Zusatzarbeit prüfen. Schnittlänge und Rohrlänge bleiben wie gemessen.",
             "<b>Schräge Konturen</b> (seit 0.9.505): Steht die Schnittfläche einer Sonderkontur in der STEP schräg "
             "zur Wand (gemessen ab 0,5°, z. B. ein Fenster mit Schlitz, dessen Flanken 33° geneigt sind), misst der "
             "Import auch ihren Rand auf der Innenwand. Mit <i>3D-Schnittbearbeitung</i> zeigt der Editor die Kontur "
