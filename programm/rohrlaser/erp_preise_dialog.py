@@ -17,7 +17,7 @@ from .kunden_csv_dialog import dateifehler
 from .stammdaten import ROH
 from .zukauf_preise import _fuellen, _tabelle
 
-AMPEL = {E.GRUEN: "#E2F0D9", E.GELB: "#FFF2CC", E.ROT: "#F8D7DA"}
+AMPEL = {E.GRUEN: "#E2F0D9", E.GELB: design.GELB_FLAECHE, E.ROT: "#F8D7DA"}
 KEINE = "(keine)"
 WEG = "– überspringen –"
 
@@ -456,7 +456,7 @@ def importieren(seite, db, pfad=None, zuordnung=None, zeigen=True, heute=None):
             f"{f' ({len(liste) - neu} schon vorhanden)' if neu < len(liste) else ''}; Zeitraum "
             f"{_d(min(k['datum'] for k in liste))} – {_d(max(k['datum'] for k in liste))}.")
     if meldungen:
-        text += f" <span style='color:#B42318'>{len(meldungen)} Zeile(n) übersprungen: " + \
+        text += f" <span style='color:{design.ROT}'>{len(meldungen)} Zeile(n) übersprungen: " + \
             "; ".join(meldungen[:3]) + (" …" if len(meldungen) > 3 else "") + "</span>"
     d = ErpPreiseDialog(seite, db, text, heute=heute or datetime.date.today())
     d.meldungen = meldungen

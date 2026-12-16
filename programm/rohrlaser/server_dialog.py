@@ -6,11 +6,12 @@ from pathlib import Path
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                                QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout)
 
+from . import design
 from . import NAME, datenspeicher, db_verbindung
 from . import server_betrieb as sb
 
-ROT = "color: #B42318;"
-GRUEN = "color: #067647;"
+ROT = f"color: {design.ROT};"
+GRUEN = f"color: {design.GRUEN};"
 
 
 def fehler_text(e):

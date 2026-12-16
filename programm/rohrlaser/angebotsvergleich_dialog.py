@@ -21,8 +21,8 @@ SPALTEN = ("Pos. A", "Pos. B", "Artikel / Bezeichnung", "Zuordnung", "Menge A", 
            "Stückpreis\nB [€]", "Differenz\nStück [€]", "Differenz\n[%]", "Gesamt A\n[€]", "Gesamt B auf\nMenge A [€]",
            "Differenz\nGesamt [€]", "Hinweise")
 RECHTS = range(4, 13)
-MARKIERT, NUR_EINE = "#FFF2CC", "#EDEDED"
-TEURER, GUENSTIGER = design.ROT, "#1E7B34"
+MARKIERT, NUR_EINE = design.GELB_FLAECHE, design.NEUTRAL_FLAECHE
+TEURER, GUENSTIGER = design.ROT, design.GRUEN
 DATEIFILTER = "Angebote (*.csv *.zip *.txt);;Alle Dateien (*)"
 
 
@@ -271,7 +271,7 @@ class AngebotsvergleichDialog(QDialog):
                 "aus der Angebotsliste" if q["eigen"] else "fremde CSV")
             text = f"<b>{q['titel']}</b> ({art}, {len(self.pos[seite])} Positionen)"
             if self.hinweise[seite]:
-                text += "<br><span style='color:#8a6d00'>" + "<br>".join(self.hinweise[seite][:4]) + (
+                text += f"<br><span style='color:{design.GELB_TEXT}'>" + "<br>".join(self.hinweise[seite][:4]) + (
                     f"<br>… und {len(self.hinweise[seite]) - 4} weitere" if len(self.hinweise[seite]) > 4 else "") \
                     + "</span>"
             self.titel[seite].setText(text)

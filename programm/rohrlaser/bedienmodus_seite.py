@@ -4,6 +4,7 @@ für die Kollegen; die Seite ist nie durch den Admin-Schutz gesperrt (admin_schu
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QRadioButton, QVBoxLayout, QWidget
 
+from . import design
 from . import bedienmodus as bm
 
 
@@ -32,7 +33,7 @@ class BedienmodusSeite(QWidget):
         for modus, titel, text in bm.MODI:
             karte = QFrame()
             karte.setObjectName("e_modus_karte")
-            karte.setStyleSheet("QFrame#e_modus_karte { background: #FFFFFF; border: 1px solid #D5DBE3; "
+            karte.setStyleSheet(f"QFrame#e_modus_karte {{ background: {design.WEISS}; border: 1px solid {design.RAHMEN}; "
                                 "border-radius: 10px; }")
             v = QVBoxLayout(karte)
             v.setContentsMargins(14, 12, 14, 12)

@@ -160,10 +160,10 @@ class ScanDialog(QDialog):
             r = etiketten.rueckmelden(self.db, text, self.schritt.currentText(), self.menge.value() or None)
         except (etiketten.ScanFehler, FertigungFehler, Lesemodus) as e:
             QApplication.beep()
-            self.meldung.setText(f"<span style='color:#B42318'><b>Nicht übernommen:</b> {fehler_text(e)}</span>")
+            self.meldung.setText(f"<span style='color:{design.ROT}'><b>Nicht übernommen:</b> {fehler_text(e)}</span>")
             self._zeile(zeit, str(e), text, fehler=True)
             return None
-        self.meldung.setText(f"<span style='color:#1D7A46'><b>OK</b></span> {r['text']}")
+        self.meldung.setText(f"<span style='color:{design.GRUEN}'><b>OK</b></span> {r['text']}")
         self._zeile(zeit, r["text"], text)
         self.menge.setValue(0)          # Teilmenge gilt nur für einen Scan
         self.ergebnisse.append(r)

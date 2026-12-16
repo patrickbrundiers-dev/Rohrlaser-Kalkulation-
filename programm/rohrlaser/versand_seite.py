@@ -16,7 +16,7 @@ from .klartext import fehler_text
 
 SPALTEN = ("Angebot", "Kunde", "Bestellnummer", "Lieferdatum ab Werk", "Paletten", "Stück", "Stand", "Gedruckt",
            "Versendet am")
-FARBE = {"Überfällig": design.ROT_FLAECHE, "Heute": "#FFF6DB", "Verladebereit": design.GRUEN_FLAECHE, "Versendet": "#ECEEF1"}
+FARBE = {"Überfällig": design.ROT_FLAECHE, "Heute": design.GELB_FLAECHE, "Verladebereit": design.GRUEN_FLAECHE, "Versendet": design.NEUTRAL_FLAECHE}
 
 
 def _datum(iso):

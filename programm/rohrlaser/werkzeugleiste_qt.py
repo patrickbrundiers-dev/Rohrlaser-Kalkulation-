@@ -155,7 +155,7 @@ class MeineLeiste(QToolBar):
         if not aktionen.sichtbar(a):
             return None
         px = self.iconSize().width()
-        farbe = "#FFFFFF" if e.get("farbe") == "akzent" else None
+        farbe = design.WEISS if e.get("farbe") == "akzent" else None
         act = QAction(icon(e.get("symbol") or a.symbol, px, farbe), e.get("text") or a.titel, self)
         act.setData(a.id)
         if a.menue is not None:
