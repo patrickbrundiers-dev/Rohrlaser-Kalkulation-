@@ -292,6 +292,9 @@ def traeger_waehlen(masse, std, lg):
         return lg, None
     if lg:
         return lg, "länger als der Langgut-Ladungsträger: Sonderladung prüfen"
+    if std.get("art") in INNEN + (RAHMEN,):   # C-2026-012 F1: deutlich sagen, dass es nicht hineinpasst
+        return std, (f"länger als der Ladungsträger erlaubt: passt nicht in {std.get('bezeichnung') or std['lht_id']} "
+                     "(kein Langgut eingestellt), Sonderladung prüfen")
     return std, "länger als der Ladungsträger erlaubt (kein Langgut eingestellt): Sonderladung prüfen"
 
 
@@ -813,14 +816,50 @@ def kartons(lht_zeilen):
             and z.get("art") == KARTON and _n(z.get("laenge")) and _n(z.get("breite"))]
 
 
+GESCHLOSSEN = INNEN + (RAHMEN,)   # Ladung steht im Ladungsträger: kein Überstand möglich
+
+
+def passt_nicht(stuecke, z, v=None):
+    """Packstücke, die nicht in den geschlossenen Ladungsträger z passen (C-2026-012 F1, Patrick 16.12.2026, E4:
+    eine Gitterbox, ein Karton oder ein Aufsetzrahmen wird nie mit Teilen angeboten, die nicht hineinpassen):
+    Länge über der max. Länge, Querschnitt größer als Breite bzw. nutzbare Höhe, oder schwerer als die Zuladung.
+    Offene Paletten: [] (Überstand an der langen Seite regelt der Packkern). Ergebnis: [Packstück-dict]."""
+    if (z or {}).get("art") not in GESCHLOSSEN:
+        return []
+    v = v or vorgaben({})
+    lmax = _max_laenge(z)
+    innen = sorted((x for x in (_n(z.get("laenge")), _n(z.get("breite"))) if x), reverse=True)
+    hoehe = stapelhoehe(z, v)
+    last = nutzlast(z, v)
+    out = []
+    for s in stuecke:
+        m = s.get("masse")
+        laenge = m[0] if m else s.get("laenge_min")
+        zu_lang = bool(laenge and lmax and laenge > lmax + EPS)
+        zu_gross = False
+        if m and len(innen) == 2:
+            b, h = sorted(m[1:], reverse=True)
+            zu_gross = not ((b <= innen[1] + EPS and h <= hoehe + EPS) or (h <= innen[1] + EPS and b <= hoehe + EPS))
+        zu_schwer = bool(last is not None and s.get("gewicht") and s["gewicht"] > last + 1e-6)
+        if zu_lang or zu_gross or zu_schwer:
+            out.append(s)
+    return out
+
+
 def guenstigste(positionen, werte, lht_zeilen, std_id, lg_id, einst, preis, paket=None):
     """Jeden möglichen Standard-Ladungsträger durchrechnen (lange Teile weiter auf Langgut lg_id) und nach Fracht
     sortieren. preis([{lht_id, anzahl}]) -> € oder None (kein Tarif, Fehler). Mit paket (wie preis, für den
     Paketversand) zusätzlich jede Kartongröße allein (Patrick 29.10.2026): nur wenn alle Teile mit Maßen und Gewicht
     hineinpassen, ohne Langgut. Ergebnis: Liste dict(std_id, bezeichnung, lht, packliste, gesamt, hinweise, paket),
-    günstigste zuerst; ohne Preis am Ende; bei gleichem Preis der eingestellte Standard, dann weniger Ladungsträger."""
+    günstigste zuerst; ohne Preis am Ende; bei gleichem Preis der eingestellte Standard, dann weniger Ladungsträger.
+    Geschlossene Ladungsträger (Gitterbox, Karton, Aufsetzrahmen) nur, wenn alle Teile hineinpassen (passt_nicht)."""
     out = []
+    stuecke, v = None, vorgaben(einst)
     for z in kandidaten(lht_zeilen, lg_id):
+        if z.get("art") in GESCHLOSSEN:       # C-2026-012 F1: nur, wenn jedes Teil hineinpasst (auch nicht mit Langgut)
+            stuecke = stuecke if stuecke is not None else packstuecke(positionen, werte)
+            if passt_nicht(stuecke, z, v):
+                continue
         e = packen(positionen, werte, lht_zeilen, z["lht_id"], lg_id, einst)
         lht = lht_liste(e)
         out.append(dict(std_id=z["lht_id"], bezeichnung=z.get("bezeichnung") or z["lht_id"], lht=lht, packliste=e,

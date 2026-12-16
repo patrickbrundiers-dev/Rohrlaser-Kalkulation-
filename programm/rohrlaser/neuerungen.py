@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.738", "<b>Keine Gitterbox mehr für zu lange Teile</b> (Frachtkosten-Optimierung, Paket F1): Der Vergleich "
+                "der Ladungsträger im Frachtrechner bietet Gitterbox, Karton und Palette mit Aufsetzrahmen nur noch "
+                "an, wenn jedes Teil hineinpasst (Länge, Querschnitt, Gewicht). Bisher stand dort z. B. eine "
+                "Gitterbox bis 1.200 mm für Teile mit 4.000 mm. Ist der eingestellte Standard zu klein, nennt der "
+                "Hinweis „passt nicht in …, Sonderladung prüfen“ ([[fracht_rechner]]).",
+                "Fracht: Gitterbox/Karton nur, wenn alle Teile hineinpassen"],
     ["0.9.737", "<b>Griffe im Blech-Editor</b> (Plan „Jede Kontur bearbeitbar“, P5): die gewählte Innenkontur hat "
                 "in der Abwicklung und am gefalteten Blech im 3D dieselben Griffe wie am Rohr (Maße, Drehung, "
                 "Eckpunkte eines Polygons ziehen, einfügen und löschen; ein Zug ist ein Schritt für Rückgängig). "

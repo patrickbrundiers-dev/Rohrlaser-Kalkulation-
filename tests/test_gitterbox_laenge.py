@@ -73,10 +73,12 @@ for x in v:
         if p["lht_id"] == "GB":
             langs = [x["packliste"]["stuecke"][k]["laenge_min"] for k, _ in p["inhalt"]]
             assert all(lm <= 1240 for lm in langs), (x["std_id"], langs)
-gb = next(x for x in v if x["std_id"] == "GB")
-assert [t["lht_id"] for t in gb["lht"]] == ["LG"], gb["lht"]
-ok("Vergleich der Ladungsträger: in keiner Variante liegt ein zu langes Teil in der Gitterbox (auch wenn sie am "
-   "billigsten wäre)")
+# C-2026-012 F1 (Patrick 16.12.2026, E4 A): passt ein Teil nicht in die Gitterbox, wird sie gar nicht angeboten
+# (bisher: Gitterbox-Variante mit allen Teilen auf Langgut)
+assert all(x["std_id"] != "GB" for x in v), [x["std_id"] for x in v]
+assert [x["std_id"] for x in v][0] == "EUR", [x["std_id"] for x in v]
+ok("Vergleich der Ladungsträger: in keiner Variante liegt ein zu langes Teil in der Gitterbox, und die Gitterbox wird "
+   "nicht angeboten, wenn ein Teil nicht hineinpasst (auch wenn sie am billigsten wäre)")
 
 # Schweißbaugruppe ohne Abmessungen: längstes Einzelteil zählt
 g = baugruppe.leer()
