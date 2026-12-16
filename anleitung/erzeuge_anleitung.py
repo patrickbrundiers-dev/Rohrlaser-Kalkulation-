@@ -3300,7 +3300,13 @@ def kapitel_angebot(i):
             "<b>Nach dem Schweißen</b>: Gewinde mit diesem Haken zählen nicht am Einzelteil. Die Vorkalkulation der "
             "Schweißbaugruppe schlägt dafür den Arbeitsgang <b>Gewindeschneiden</b> vor (gelb, Zeit × Stück je "
             "Baugruppe, Stundensatz 0 €/h, weil der Preis je Gewinde schon am Einzelteil steht).",
-            "Das <b>Positions-Detail</b> unter der Liste zeigt die Gewindezeit je Teil als eigene Zeile.")
+            "Das <b>Positions-Detail</b> unter der Liste zeigt die Gewindezeit je Teil als eigene Zeile.",
+            "<b>Auslastung und Aufträge</b>: die Gewindezeit geht in die Auslastungsdatei (je Gewindegröße nach der "
+            "berechneten Zeit) und in die Arbeitsvorbereitung (Schritt Bohren/Gewinde, Soll-Zeit für die "
+            "Rückmeldung).",
+            "<b>Kennwerte → Zeit je Arbeitsgang</b>: aus den Rückmeldungen Bohren/Gewinde entsteht ein Vorschlag. Erst "
+            "nach Freigabe mit Begründung ändert er die Grundzeiten Gewinde schneiden und formen (zurücknehmbar). "
+            "Der Preis je Gewinde ändert sich dadurch nie.")
     i.abschnitt("Zusatzarbeiten erkennen (gelbe Vorschläge)", marke="zusatz_erkennen")
     i.text("Jede Zusatzarbeit hat <b>Erkennungswörter</b> (Einstellungen → Zusatzarbeiten, z. B. Feuerverzinken: "
            "„verzinkt; fvz; tZn“). Steht eines davon in der <i>Bezeichnung</i>, der <i>Artikelnummer</i>, dem "

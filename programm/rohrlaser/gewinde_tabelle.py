@@ -82,7 +82,7 @@ class GewindeTabelle(QWidget):
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tabelle.verticalHeader().setDefaultSectionSize(26)
         self.tabelle.verticalHeader().hide()
-        for i, b in enumerate((80, 100, 100, 80, 115, 85, 95, 125)):
+        for i, b in enumerate((80, 105, 100, 85, 130, 85, 100, 160)):
             self.tabelle.setColumnWidth(i, b)
         self.tabelle.horizontalHeader().setSectionResizeMode(QUELLE, QHeaderView.Stretch)
         self.tabelle.setColumnHidden(SCHWEISSEN, not schweissen)

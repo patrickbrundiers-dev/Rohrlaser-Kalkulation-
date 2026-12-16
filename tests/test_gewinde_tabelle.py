@@ -204,6 +204,22 @@ f.setCurrentIndex(f.findData(bb.GEWINDE_SCHNEIDEN))
 f.activated.emit(f.currentIndex())
 assert "s je Gewinde (M8 geschnitten" in be.eigenschaften.felder["Gewindezeit"].text()
 ok("Rohr- und Blech-Editor: Gewindezeit je Gewinde in den Eigenschaften (schneiden/formen), nur lasern ohne")
+
+# --- Auslastung (P5): Gewindezeit je Größe nach der echten Zeit, nicht nach der Anzahl ---------------------------
+from rohrlaser import auslastung_austausch as aa  # noqa: E402
+seite.neu_laden()
+seite.optimieren()
+p0 = seite.positionen[0]
+gesamt = gw.zeit_teil(p0, seite.k, seite.tabellen) * p0["stueck"] / 60
+zeilen_a = {z["Arbeit"]: z for z in aa.inhalt(db, db.angebot(a)) if z.get("Art") == aa.ZUSATZ and z.get("Pos") == "10"}
+je = {}
+for zl in gw.zeilen_mit_zeit(p0, seite.k, seite.tabellen):
+    if not zl["nach_schweissen"]:
+        je[zl["groesse"]] = je.get(zl["groesse"], 0) + zl["teil_s"]
+m8 = float(zeilen_a["Gewinde M8"]["Zeit [min]"].replace(",", "."))
+m6 = float(zeilen_a["Gewinde M6"]["Zeit [min]"].replace(",", "."))
+assert abs(m8 + m6 - gesamt) < 0.15 and abs(m8 / (m8 + m6) - je["M8"] / sum(je.values())) < 0.02, (m8, m6, je)
+ok("Auslastung: Gewindezeit je Größe nach der berechneten Zeit verteilt")
 fenster.close()
 db.schliessen()
 print("Alle Tests bestanden.")

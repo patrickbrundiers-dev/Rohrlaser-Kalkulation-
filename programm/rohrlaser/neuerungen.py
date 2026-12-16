@@ -27,7 +27,9 @@ NEUERUNGEN = [
                 "Werkstofffaktor. Sie zählt für Zeiten, Auslastung und Arbeitsvorbereitung; der Preis bleibt € je "
                 "Gewinde. Im Fenster Zusatzarbeiten steht eine Gewinde-Tabelle (Verfahren, Zeit, Preis je Gewinde, "
                 "nach dem Schweißen); die Editoren zeigen die Gewindezeit, der Rechtsklick im 3D legt Gewinde an, die "
-                "Schweißbaugruppe schlägt den Arbeitsgang Gewindeschneiden vor. Neu: Einstellungen → Gewinde "
+                "Schweißbaugruppe schlägt den Arbeitsgang Gewindeschneiden vor. Auslastung und Arbeitsvorbereitung "
+                "nutzen die Zeit; die Kennwerte können die Grundzeiten aus Rückmeldungen nach Freigabe anpassen. "
+                "Neu: Einstellungen → Gewinde "
                 "(Zeiten), Drehzahlen in den Stammdaten Gewinde. Ältere festgeschriebene Angebote rechnen "
                 "unverändert ([[gewinde_zeit]]).",
                 "Gewindezeit je Gewinde berechnet (Preis bleibt € je Stück)"],
