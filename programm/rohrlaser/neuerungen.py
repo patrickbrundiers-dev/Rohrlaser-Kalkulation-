@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.744", "<b>Spitze einer Kerbe am Rohrende wie in der STEP</b> (Konturen-Matrix): Der Grund einer V-Kerbe oder "
+                "Zahnlücke am Ende lag im Editor und im 3D bis 0,1 mm zu kurz, weil das Programm den Umriss des Endes "
+                "in einem Raster von 0,05 mm abtastet. Jetzt gilt dort die Ecke aus der STEP. Schnittlänge und Preise "
+                "bleiben gleich. Die Konturen-Matrix prüft zusätzlich Quadratrohr scharfkantig, mit kleinem und mit "
+                "großem Eckradius und Rechteckrohr mit dünner Wand ([[geometriepruefung]]).",
+                "Spitze einer Kerbe am Ende wie in der STEP"],
     ["0.9.743", "<b>Bohrung und Langloch aus der STEP sicherer erkannt</b> (Rundreise Editor → STEP → Import): Auf "
                 "der ebenen Wand eines Quadrat- oder Rechteckrohrs wurde eine exakte Bohrung oder ein exaktes Langloch "
                 "manchmal zur Sonderkontur (z. B. Kernlöcher Ø 5 mitten auf der Wand mit dem Text „auf der Rundung“), "

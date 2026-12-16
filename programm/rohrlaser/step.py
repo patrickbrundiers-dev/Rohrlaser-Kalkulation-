@@ -494,7 +494,7 @@ def _ende_umriss(d, ende_b, laenge, s_von, umfang, schritt=0.05, ausflug=None, u
     if not um or len(um) < 3 or umfang <= 0:
         return None
     n = max(1, int(round(umfang / schritt)))
-    feld, hoch, zug, laeufe = {}, {}, [], []
+    feld, hoch, zug, laeufe, ecken = {}, {}, [], [], []
 
     def stelle(u):
         j = int(round(s_von(u) / umfang * n))
@@ -520,6 +520,7 @@ def _ende_umriss(d, ende_b, laenge, s_von, umfang, schritt=0.05, ausflug=None, u
                 continue
             u1 += round((u0 - u1) / u_umfang) * u_umfang
         k_n = max(1, min(40000, int(max(abs(u1 - u0), abs(z1 - z0)) / schritt * 2) + 1))
+        ecken.append((i, u0, max((laenge - z0) if ende_b else z0, 0.0)))
         for k in range(k_n + (i == len(pts) - 1)):
             u, z = u0 + (u1 - u0) * k / k_n, z0 + (z1 - z0) * k / k_n
             abst = max((laenge - z) if ende_b else z, 0.0)
@@ -530,6 +531,16 @@ def _ende_umriss(d, ende_b, laenge, s_von, umfang, schritt=0.05, ausflug=None, u
     js = sorted(feld)
     if len(js) < 3:
         return None
+    # Spitze ins Teil hinein (z. B. Grund einer V-Kerbe): der kleinste Abstand der Rasterstelle lag bis Flanke ×
+    # schritt / 2 davor (Zahnende QR 40x2: 9,93 statt 10, Konturen-Matrix J3, 16.12.2026) – die Ecke der Messung gilt
+    spitze = {}
+    for m_, (i, u, a) in enumerate(ecken):
+        vor, nach = ecken[m_ - 1], ecken[(m_ + 1) % len(ecken)]
+        if vor[0] != (i - 1) % len(pts) or nach[0] != (i + 1) % len(pts) or not (a > vor[2] and a > nach[2]):
+            continue
+        j, rest = stelle(u), s_von(u) / umfang * n
+        if j in feld and hoch[j] - feld[j] < 0.2 and a <= hoch[j] + 1e-9:
+            spitze[j] = ((rest - round(rest)) * umfang / n, a)
     pk = []
     for i, j in enumerate(js):              # senkrechte Kante in der Rasterstelle: Stufe genau bei s, nicht schräg
         s_ = j * umfang / n
@@ -540,6 +551,8 @@ def _ende_umriss(d, ende_b, laenge, s_von, umfang, schritt=0.05, ausflug=None, u
         if spanne > 0.2 and abs(v0 - v1) > 0.2 and abs(v0 - links) < spanne / 4 and abs(v1 - rechts) < spanne / 4 \
                 and 0 < i < len(js) - 1:
             pk += [(s_ - 1e-3, v0), (s_ + 1e-3, v1)]
+        elif j in spitze:
+            pk.append((s_ + spitze[j][0], spitze[j][1]))
         else:
             pk.append((s_, feld[j]))
     if ausflug is not None:
