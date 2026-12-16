@@ -186,8 +186,8 @@ class ZusatzPreiseSeite(QWidget):
             self.baum.setColumnWidth(c, 150 if c == QUELLE else 105)
         lay.addWidget(self.baum, 1)
         self.leer = QLabel("Das Angebot hat keine Zusatzarbeiten an den Positionen.")
-        self.leer.setVisible(not self.arbeiten)
         lay.addWidget(self.leer)
+        self.leer.setVisible(not self.arbeiten)      # erst nach dem Einsetzen (sonst kurz ein eigenes Fenster)
         self.zeilen = {}            # (Name, Pos. oder None) -> Item
         for a in self.arbeiten:
             top = QTreeWidgetItem([a["name"], a.get("art") or "", _z(a.get("preis")), a.get("quelle") or ""]
