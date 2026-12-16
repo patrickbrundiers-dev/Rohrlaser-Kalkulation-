@@ -2390,6 +2390,32 @@ def _aussen_xy(abw, u):
     return x0 + f * (x1 - x0), y0 + f * (y1 - y0)
 
 
+def _konvex(xy, tol=1e-4):
+    """Ist der geschlossene Polygonzug [(x, y)] konvex? Fläche gegen die Fläche der konvexen Hülle (höchstens tol
+    relativ kleiner): robust gegen doppelte Punkte und winzige Rücksprünge am Übergang Gerade/Bogen."""
+    if len(xy) < 3:
+        return False
+
+    def flaeche(p):
+        return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]))) / 2
+
+    pts = sorted(set(xy))
+
+    def kreuz(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    unten, oben = [], []
+    for q in pts:
+        while len(unten) >= 2 and kreuz(unten[-2], unten[-1], q) <= 0:
+            unten.pop()
+        unten.append(q)
+    for q in reversed(pts):
+        while len(oben) >= 2 and kreuz(oben[-2], oben[-1], q) <= 0:
+            oben.pop()
+        oben.append(q)
+    huelle = flaeche(unten[:-1] + oben[:-1])
+    return huelle > 0 and flaeche(list(xy)) >= (1 - tol) * huelle
+
+
 def ende_schnittflaeche(koerper, kanten, abw, zmin, zmax, ende, schnitt=None):
     """Unabhängige Prüfung eines komplexen Endes gegen die echte Schnittfläche der STEP (AA-11, Phase 2 H3): längs
     der Außenkontur alle ENDE_STRAHL_SCHRITT mm ein Strahl parallel zur Rohrachse knapp unter der Außenhaut, von
@@ -2400,6 +2426,10 @@ def ende_schnittflaeche(koerper, kanten, abw, zmin, zmax, ende, schnitt=None):
     schnitt: schon geladener IntCurvesFace_ShapeIntersector des Körpers (für beide Enden einmal laden)."""
     from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
     from OCP.gp import gp_Lin
+    if not _konvex(abw.xy):
+        # Sonderprofil mit einspringenden Stellen: die Außenkontur der Abwicklung ist nach dem Winkel um die Mitte
+        # geordnet und dort kein Umlauf der Wand; ohne gültige Strahllage keine Bestätigung (bleibt wahrscheinlich)
+        return dict(strahlen=0, treffer=0, streifend=0, max_abw=None, ok=False, grund="Profil nicht konvex")
     if schnitt is None:
         schnitt = IntCurvesFace_ShapeIntersector()
         schnitt.Load(koerper, 1e-4)
@@ -2408,9 +2438,15 @@ def ende_schnittflaeche(koerper, kanten, abw, zmin, zmax, ende, schnitt=None):
     start, richtung = (zmin - 1.0, 1.0) if ende == "A" else (zmax + 1.0, -1.0)
     weg = zmax - zmin + 2.0
     treffer, max_abw = 0, 0.0
+    xy = abw.xy
+    links = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1])) > 0    # Umlauf gegen Uhrzeiger
+
     def strahl(u, tiefe=ENDE_STRAHL_INNEN):
+        # nach innen = senkrecht zur Außenkontur (nicht zur Mitte: bei Sonderprofilen mit einspringenden Stellen
+        # läge der Strahl sonst außerhalb der Wand)
         x, y = _aussen_xy(abw, u)
-        dx, dy = abw.cx - x, abw.cy - y
+        (xa, ya), (xb, yb) = _aussen_xy(abw, u - 0.05), _aussen_xy(abw, u + 0.05)
+        dx, dy = (-(yb - ya), xb - xa) if links else (yb - ya, -(xb - xa))
         dl = math.hypot(dx, dy) or 1.0
         px, py = x + dx / dl * tiefe, y + dy / dl * tiefe
         schnitt.PerformNearest(gp_Lin(gp_Pnt(px, py, start), gp_Dir(0, 0, richtung)), 0.0, weg)

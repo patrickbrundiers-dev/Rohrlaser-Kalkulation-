@@ -70,6 +70,14 @@ def _():
     assert not any("unsicher" in h for h in t.hinweise), t.hinweise   # keine neue Warnung, nur nicht bestätigt
 
 
+@fall("Sonderprofil mit einspringenden Stellen: keine Strahlprüfung, Ende bleibt wahrscheinlich")
+def _():
+    t, e = _ende_b("step_rp/RP03_0142-34_Gehrung45_L600.step")
+    f = e["pruefung"].get("schnittflaeche") or {}
+    assert e["form"] == "komplex" and f.get("grund") == "Profil nicht konvex" and not f.get("ok"), (e["form"], f)
+    assert e["pruefung"]["vertrauen"] == "wahrscheinlich", e["pruefung"]
+
+
 @fall("Y-/K-Knoten: Endart „Knoten“, Schnittlänge wie vorher (Preis unverändert)")
 def _():
     t, e = _ende_b("step_katalog/GK01_RR42-4x2_Ende_an_zwei_Rohren.step")
