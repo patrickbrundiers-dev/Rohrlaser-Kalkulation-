@@ -108,6 +108,7 @@ TESTS = [
     ("test_paket7.py", {}),
     ("test_pruefdialog_m1_m3.py", {}),
     ("test_step_pruef_modell.py", {}),
+    ("test_step_pruef_kopf.py", {}),
     ("test_step_import_fingerabdruck.py", {}),
     ("test_paket9.py", {}),
     ("test_paket10.py", {}),
