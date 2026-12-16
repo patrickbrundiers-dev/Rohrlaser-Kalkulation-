@@ -8595,6 +8595,16 @@ def kapitel_optimieren(i):
             "Verlauf; danach lässt sich jeder Punkt im Bild ziehen. Die Schnittlänge rechnet dann aus den Punkten wie "
             "bei jeder Endkontur. Ein Verlauf, der nicht am Teilende beginnt, wird nicht umgewandelt. Gehrung, "
             "Gegenrohr und Ausklinkung behalten ihre eigenen Griffe bzw. Fenster.",
+            "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (seit 0.9.742, im 3D-Modell und "
+            "im Fenster <b>Abwicklung</b>): Ein Ende auf einem Gegenrohr (auch die Ausklinkung auf ein Rundrohr) hat "
+            "Quadrate für den <i>Winkel zum Gegenrohr</i>, den <i>Gegenrohr-Ø</i> (nur rundes Gegenrohr), den "
+            "<i>Versatz</i> und beim Rundrohr die <i>Drehung</i> um die Rohrachse; der zweiachsige Schrägschnitt hat "
+            "je ein Quadrat für den Winkel über Höhe und über Breite. Jeder Griff sitzt dort auf der Schnittlinie, wo "
+            "sein Wert die Kante am stärksten verschiebt; beim Ziehen wird der Wert so gesucht, dass die Kante unter "
+            "dem Mauszeiger liegt (Winkel ganze Grad, fängt 15°, Maße 0,5 mm, Alt = frei). Versatz und Drehung "
+            "zieht man am Umfang entlang. Eine Ausklinkung bleibt beim Ziehen des Ø eine Ausklinkung; Winkel, "
+            "Versatz oder Drehung machen daraus ein Gegenrohr mit demselben Ø. Ein Zug ist ein Schritt für "
+            "Rückgängig; nicht gezogene Enden rechnen unverändert.",
             "<b>Griffe im Blech-Editor</b> (seit 0.9.737, in der Abwicklung und am gefalteten Blech im 3D): die "
             "gewählte Innenkontur hat dieselben Griffe wie am Rohr: Quadrate für Länge, Breite, Durchmesser und "
             "Radius, ein Kreis für die Drehung (Rechteck, Langloch, Polygon …), beim Polygon ein weißer Kreis je "
