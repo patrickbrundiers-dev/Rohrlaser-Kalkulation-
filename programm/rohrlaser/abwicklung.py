@@ -425,7 +425,9 @@ def zug_2d(qs, pk):
     pts = [punkt_2d(qs, p) for p in pk or ()]
     if len(pts) < 2:
         return [pts] if pts else []
-    if sk._offen(qs) or not qs.umfang:
+    # Flachstahl ist in skizze "offen" (ein Umriss), seine Abwicklung läuft aber ganz herum (s = 0 = Umfang an der
+    # Ecke): die Kante der Schmalseite sprang sonst von s = 85 auf 0 und zählte als Strich quer über den Streifen
+    if (sk._offen(qs) and qs.form != "Flachstahl") or not qs.umfang:
         return [pts]
     halb = qs.umfang / 2
     out, zug = [], [pts[0]]

@@ -4710,6 +4710,13 @@ def abschnitte_profirst_angebot(i):
             "bis 0,2 mm zu breit). Die Skizze und alle Rechnungen bleiben unverändert. Das Prüfwerkzeug "
             "<b>werkzeuge/schnittweg_2d_step.py</b> vergleicht jede STEP-Kante mit der 2D-Linie (Grenze 0,02 mm "
             "Lage, 0,1 % Länge) und nennt jede Abweichung.",
+            "<b>Offene Profile und Flachstahl im 2D-Abgleich</b> (seit 0.9.749): Das Prüfwerkzeug vergleicht auch "
+            "L-, U-, C-Profile und Flachstahl. Es legt die STEP dafür in die Lage der Skizze und zählt nur die "
+            "Außenfläche, die die Abwicklung zeigt; beim Flachstahl zählt der Rand einer Bohrung nur einmal, obwohl "
+            "die STEP ihn oben und unten hat. U-, L-Profile und Flachstahl liegen bis 0,05 mm an der STEP. Bei "
+            "Kantprofilen C fehlen in der Abwicklung die Lippen und Biegeradien; das Werkzeug meldet das. Die "
+            "Schneidfolge in 2D zeichnet am Flachstahl den Schnitt über die Schmalseite jetzt bis zur Ecke, statt "
+            "zurück an den Anfang des Streifens zu springen. Rechnung und Preis bleiben unverändert.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",

@@ -14,6 +14,12 @@ Prüft:
   ausgelassen), schräges Langloch (2D an der Innenkante, ausgelassen), Rundrohr-Bohrungen (Regel innen maßhaltig).
   Grenze 0,02 mm / 0,1 %; Rundrohr-Bohrungen mit gemessenem Umriss 0,06 mm (Auflösung des Umrisses aus der Messung,
   Stufe 2 Paket S7).
+- K5 offene Profile (S5 Teil 2): die STEP misst sie in eigener Lage, das Werkzeug richtet das Modell wie die
+  Gegenprobe aus und zieht nach; gezählt wird nur die Außenfläche (nicht Innenseite und Stirn der Schenkel),
+  Flachstahl mit Bohrung nur eine Seite (die Gegenseite deckt sich). U/L/Flachstahl höchstens 0,05 mm (Lage und
+  Winkel der Konturen aus dem Import gerundet), Länge 0,1 %. Kantprofil C: Lippen und Biegeradien zeichnet die
+  Skizze nicht (Befund bleibt, Paket S7). Flachstahl: Kante der Schmalseite in der Abwicklung nicht quer über den
+  Streifen (abwicklung.zug_2d, vorher Schneidfolge in 2D mit Strich von s = 85 auf 0).
 
 Aufruf: python werkzeuge/mit_pg.py -- python tests/test_schnittweg_2d_step.py
 """
@@ -120,6 +126,33 @@ for name, g_lage, g_lg, aus in FAELLE:
     assert abs(erg["laenge_abw_proz"]) <= g_lg, (name, erg["laenge_abw_proz"], erg["befunde"])
     assert t["ausgelassen"] == aus, (name, t["ausgelassen"])
     ok(f"K4 {name.split('/')[1]}: Lage {erg['lage_max']:.3f} mm, Länge {erg['laenge_abw_proz']:+.3f} %")
+
+# ------------------------------------------------------------------ K5
+qs = sk.Querschnitt({"form": "Flachstahl", "a": 40, "wand": 5})
+zuege = ab.zug_2d(qs, [(20.0, -2.5 + i * 1.25, 0.0) for i in range(5)])
+assert abs(sum(math.dist(a, b) for z in zuege for a, b in zip(z, z[1:])) - 5.0) < 1e-6, zuege
+qs = sk.Querschnitt({"form": "U-Profil", "a": 50, "b": 30, "wand": 3})
+assert ab.zug_2d(qs, [(-15.0, 25.0, 0.0), (15.0, 25.0, 0.0)]) and len(ab.zug_2d(qs, [(-15.0, 25.0, 0.0), (15.0, 25.0, 0.0), (15.0, -25.0, 0.0)])) == 1
+OFFENE = [   # Prüfteil, Grenze Lage [mm], Gegenseite (Flachstahl)
+    ("step_konturen/K07_U80x40x4_Lage", 0.05, 0),
+    ("step_konturen/K08_U80x40x4_Lage_gedreht", 0.05, 0),
+    ("step_konturen/K09_L60x40x5_Lage", 0.05, 0),
+    ("step_referenz/REF15_U50x30x3_Konturen", 0.05, 0),
+    ("step_referenz/REF17_FL40x5_Bohrungen", 0.05, 2),
+    ("step_enden_grenzfaelle/E11_L50x50x5_Gehrung45", 0.02, 0),
+    ("step_profile/P06_L50x50x5_Radien_L600", 0.02, 0),
+]
+for name, g_lage, gegen in OFFENE:
+    erg = sw2d.abgleich(HIER / f"{name}.step")
+    assert erg["teile"], (name, erg["nicht_vergleichbar"])
+    t = erg["teile"][0]
+    assert erg["lage_max"] <= g_lage and erg["zusatz_max"] <= g_lage, (name, erg["lage_max"], erg["befunde"])
+    assert abs(erg["laenge_abw_proz"]) <= 0.1, (name, erg["laenge_abw_proz"], erg["befunde"])
+    assert t["gegenseite"] == gegen, (name, t["gegenseite"])
+    ok(f"K5 {name.split('/')[1]}: Lage {erg['lage_max']:.3f} mm, Länge {erg['laenge_abw_proz']:+.3f} %")
+erg = sw2d.abgleich(HIER / "step_profile/P07_C100x50x20x3_L700.step")
+assert erg["lage_max"] <= 0.02 and erg["zusatz_max"] > 1 and erg["befunde"], erg      # Lippen fehlen in 2D (S7)
+ok("K5 Kantprofil C: Lippen/Biegeradien nicht in 2D als Befund gemeldet")
 
 from testende import beenden  # noqa: E402
 print("Alle Prüfungen bestanden.")
