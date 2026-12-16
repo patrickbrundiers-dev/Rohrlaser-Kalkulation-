@@ -8382,6 +8382,16 @@ def kapitel_optimieren(i):
            "Struktur bzw. Merkmale, in der Mitte die Ansicht mit den Eingaben darunter, rechts das Ergebnis und unten "
            "die Kennzahlen mit den Prüfmeldungen; übernommen wird unten rechts. Alle öffnen maximiert "
            "([[schweissbaugruppe]], [[satz_3d]]).", kurz=True)
+    i.text("<b>Gleiche Tasten in allen Editoren</b> (seit 0.9.748): <b>Strg+Z</b> / <b>Strg+Y</b> Rückgängig und "
+           "Wiederholen, <b>Strg+1</b> blendet die linke Seite (Merkmale bzw. Struktur) aus und ein, <b>Strg+2</b> die "
+           "rechte (Eigenschaften bzw. Ergebnis), <b>F</b> passt im 3D das ganze Modell ein, <b>1–6</b> und <b>0</b> "
+           "wählen die Ansicht. Im Rohr- und Blech-Editor kommen <b>Entf</b> (Kontur löschen), <b>Strg+D</b> "
+           "(duplizieren) und die Werkzeugtasten dazu. Alle stehen auch unter <i>Hilfe → Tastenkürzel …</i> "
+           "(Strg+F1). In Schweißbaugruppe und Satz in 3D gibt es Wiederholen, sobald 3D-Daten da sind.", kurz=True)
+    i.text("<b>Menüband passt sich der Breite an</b> (seit 0.9.748): Ist das Fenster für alle Knöpfe mit Text zu "
+           "schmal, zeigen zuerst Rückgängig und Wiederholen, dann die Knöpfe mit dem längsten Text nur ihr Symbol; "
+           "der Name steht im Tooltip. Gekürzte Texte wie „Rüc…gig“ gibt es nicht mehr. Reicht auch das nicht, lässt "
+           "sich das Band waagerecht rollen.", kurz=True)
     i.text("Schneidweg-Rechner und Blech-Editor haben denselben Rahmen: oben das <b>Menüband</b>, links die "
            "<b>Merkmale</b> des Teils mit ihrer Herkunft, in der Mitte <b>3D-Modell</b> und <b>Skizze</b>, rechts die "
            "<b>Eigenschaften</b> des gewählten Merkmals, unten Kennzahlen und <b>Prüfmeldungen</b>. Das Fenster öffnet "

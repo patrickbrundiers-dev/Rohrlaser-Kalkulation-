@@ -9,11 +9,12 @@ from PySide6.QtCore import QEvent, QObject, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import QAbstractItemView
 
+from . import editor_kuerzel
+
 # (Taste, Wirkung, wo) – Reihenfolge wie im Menü; Hilfe → Tastenkürzel und der Anhang der Anleitung zeigen sie
 UEBERSICHT = [
     ("Strg+Z", "Rückgängig: letzte Änderung am Angebot zurücknehmen (bis zu 100 Schritte)", "geöffnetes Angebot"),
     ("Strg+Y", "Wiederholen: zurückgenommene Änderung wiederherstellen (auch Strg+Umschalt+Z)", "geöffnetes Angebot"),
-    ("Strg+Z / Strg+Y", "Rückgängig / Wiederholen der Eingaben im Teile-Editor", "Schneidweg-Rechner, Blech-Editor"),
     ("Strg+X", "Ausschneiden: markierte Zellen kopieren und leeren", "Tabellen"),
     ("Strg+C", "Kopieren: markierte Zellen (auch mehrere) für Excel oder eine andere Tabelle", "alle Tabellen"),
     ("Strg+V", "Einfügen ab der aktuellen Zelle, auch Blöcke aus Excel", "Tabellen"),
@@ -70,6 +71,7 @@ UEBERSICHT = [
     ("Strg+F1", "Tastenkürzel: diese Übersicht, mit Suche", "überall"),
     ("Alt+F4", "Programm beenden", "überall"),
 ]
+UEBERSICHT += editor_kuerzel.uebersicht()      # UI 3.0 U6: gleiche Kürzel in allen Editoren
 
 
 def _quelle(ansicht, index):

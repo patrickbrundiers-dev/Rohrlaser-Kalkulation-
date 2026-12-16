@@ -119,8 +119,6 @@ QLabel#auswahltext { font-weight: bold; color: #1F2937; }
 QLabel#feldtitel { color: #5F6B7A; }
 *[ungueltig="true"] { border: 1px solid #B42318; }
 QPushButton#gefaehrlich { color: #B42318; }
-QFrame#editor_werkzeugleiste { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
-QLabel#editor_status { color: #5F6B7A; padding: 2px 4px; }
 QMessageBox QLabel#qt_msgbox_label { min-width: 340px; }
 QMessageBox QPushButton { min-width: 88px; }
 QFrame#dialogkopf { background: #FFFFFF; border: none; border-bottom: 1px solid #E3E7EC; }
