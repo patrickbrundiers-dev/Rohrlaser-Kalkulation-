@@ -2381,6 +2381,7 @@ def _ebene(face, tol=1e-4):
 
 FASE_HINWEIS = "Fase erkannt"
 AUFGEBOHRT_HINWEIS = "innen aufgebohrt, die Bohrung wird nicht gelasert"
+ZWEI_ROHRE_HINWEIS = "Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP"
 AUFBOHRUNG_TIEFE = 2.0      # Aufbohrung am Ende höchstens 2 × Bohrungs-Ø tief (vgl. step_drehfraes, Supportpaket 14.12.2026)
 LESER_HINWEIS = "STEP-Leser meldet"
 # Meldungen des STEP-Lesers ohne Folgen für die Form: Creo schreibt die Winkeleinheit DEGREE mit NAMED_UNIT(*) ohne
@@ -2742,13 +2743,45 @@ def _ende_flaechen(flaechen, kanten, cx, cy, ref, z_ref, tol=0.1):
     return dict(flaechen=out, huelle=beste[1]) if beste else None
 
 
-def _gegenrohr(flaechen, cx, cy, ref, ende, r_rohr, tol=0.05):
+def _gegenrohre(flaechen, cx, cy, ref, ende, r_rohr, tol=0.05):
+    """Ende an zwei runden Gegenrohren (Y- oder K-Knoten, Geometrie-Katalog B07): alle Schnittflächen liegen auf
+    genau zwei Zylindern, deren Achsen das Rohr kreuzen. Ergebnis [dict wie _gegenrohr, je Gegenrohr] (größerer
+    Durchmesser zuerst) oder None. Jedes Gegenrohr trägt nur einen Teil des Umfangs, daher ohne die Prüfung, dass es
+    das Rohr ganz umfasst."""
+    gruppen = []
+    for f in flaechen:
+        sf = BRepAdaptor_Surface(TopoDS.Face(f))
+        if sf.GetType() != GeomAbs_Cylinder:
+            return None
+        z = sf.Cylinder()
+        d, p = z.Axis().Direction(), z.Axis().Location()
+        dv = gp_Vec(d.X(), d.Y(), d.Z())
+        for g in gruppen:
+            r0, d0, p0, fl = g
+            if abs(z.Radius() - r0) <= tol and abs(abs(d0.Dot(dv)) - 1) <= 1e-6 and \
+                    gp_Vec(p0, p).Crossed(d0).Magnitude() <= tol:
+                fl.append(f)
+                break
+        else:
+            gruppen.append((z.Radius(), dv, p, [f]))
+    if len(gruppen) != 2:
+        return None
+    erg = [_gegenrohr(g[3], cx, cy, ref, ende, r_rohr, tol, voll=False) for g in gruppen]
+    if any(e is None for e in erg):
+        return None
+    for e in erg:
+        e["winkel"] += 0.0                      # −0,0 → 0,0
+    return sorted(erg, key=lambda e: -e["d"])
+
+
+def _gegenrohr(flaechen, cx, cy, ref, ende, r_rohr, tol=0.05, voll=True):
     """Rohranschluss (Sattel-/Fischmaulschnitt, Patrick 30.10.2026, STEP-JSON 1.24): alle Schnittflächen des Endes
     liegen auf einem Zylinder, dessen Achse das Rohr kreuzt (rechtwinklig oder schräg, auch mit Versatz) und der das
     Rohr quer ganz umfasst = das Ende sitzt auf einem runden Gegenrohr. Ergebnis dict(d = Ø des Gegenrohrs,
     richtung = Umfangswinkel (Zählung wie _Abwicklung.theta) der Gegenrohrachse quer gesehen, zu dem hin das Teil
     länger ist, winkel = Neigung der Achsen gegen rechtwinklig [≥ 0°], versatz = Abstand der Gegenrohrachse von der
-    Rohrachse in Richtung richtung + 90°) oder None (andere Flächen, mehrere Zylinder, Achse längs, zu klein)."""
+    Rohrachse in Richtung richtung + 90°) oder None (andere Flächen, mehrere Zylinder, Achse längs, zu klein).
+    voll=False (Teil eines Knotens, _gegenrohre): ohne Prüfung, dass das Gegenrohr das Rohr quer ganz umfasst."""
     zyl = None
     for f in flaechen:
         sf = BRepAdaptor_Surface(TopoDS.Face(f))
@@ -2779,7 +2812,7 @@ def _gegenrohr(flaechen, cx, cy, ref, ende, r_rohr, tol=0.05):
     versatz = (p.X() - cx) * nx + (p.Y() - cy) * ny
     if abs((th_n - richtung) % 360 - 90) > 1:   # nx, ny zeigt auf richtung − 90°: umdrehen
         versatz = -versatz
-    if abs(versatz) + r_rohr > r + tol:         # Rohr ragt seitlich über das Gegenrohr: kein voller Anschluss
+    if voll and abs(versatz) + r_rohr > r + tol:   # Rohr ragt seitlich über das Gegenrohr: kein voller Anschluss
         return None
     return dict(d=round(2 * r, 3), richtung=round(richtung, 3) % 360,
                 winkel=round(math.degrees(math.atan2(az, h)), 3), versatz=round(versatz, 3))
@@ -4148,6 +4181,12 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             gg = _gegenrohr(fl, abw.cx, abw.cy, ref, art_[1], t.abm_a / 2 if t.profilform == "Rundrohr" else 0.0)
             if gg:
                 e["gegenrohr"] = gg
+            else:
+                zwei = _gegenrohre(fl, abw.cx, abw.cy, ref, art_[1], t.abm_a / 2 if t.profilform == "Rundrohr" else 0.0)
+                if zwei:
+                    e["gegenrohre"] = zwei
+                    t.hinweise.append(f"{name}: {ZWEI_ROHRE_HINWEIS} (Ø " + " und Ø ".join(
+                        f"{g['d']:g}".replace(".", ",") for g in zwei) + ")")
             um = _umriss_uv(kt, abw, zmin)      # z. B. Ausklinkung am Ende: echter Umriss für die Darstellung
             if um:
                 e["umriss"] = um

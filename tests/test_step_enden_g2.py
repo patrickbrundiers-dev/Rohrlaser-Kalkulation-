@@ -1,4 +1,5 @@
-"""Aufgebohrte Rohrenden (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“, Paket G2, Katalog B09).
+"""Rohrenden aus Paket G2 (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“): aufgebohrte Enden (Katalog
+B09) und Enden an zwei Rohren (Y-/K-Knoten, Katalog B07).
 
 Ein Rundrohr, das an den Enden innen aufgebohrt ist (Supportpaket 14.12.2026: Ø25 × 4, Enden innen Ø18,63 × 25,4 mm),
 hat einen geraden Endschnitt: die Bohrungswand läuft längs der Achse und wird nicht gelasert. Vorher hieß die
@@ -79,6 +80,26 @@ def _():
     gebohrt = et.cut(rr, et.zylinder((0, 0, -1), (0, 0, 1), 18.63, 26.4))
     assert sg._laengs_zylinder(zylinder_mit_radius(gebohrt, 9.315), 12.5)
     assert not sg._laengs_zylinder(zylinder_mit_radius(gebohrt, 9.315), None)     # ohne Außenradius nie
+
+
+@fall("Ende an zwei Rohren (Y-/K-Knoten): beide Gegenrohre, Hinweis, Schnittlänge unverändert")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step_katalog" / "GK01_RR42-4x2_Ende_an_zwei_Rohren.step"))
+    a, b = _enden(t)
+    assert not a.get("gegenrohre") and a["form"] == "gerade", a
+    assert b["form"] == "komplex" and not b.get("gegenrohr"), b
+    g = b.get("gegenrohre") or []
+    assert len(g) == 2 and all(x["d"] == 60.3 and x["winkel"] == 0.0 for x in g), g
+    assert sorted(round(x["richtung"]) for x in g) == [0, 90], g      # Gurte quer und längs
+    assert abs(b["schnittlaenge"] - 137.9) < 0.05, b["schnittlaenge"]  # Integral, Katalog B07
+    assert any(sg.ZWEI_ROHRE_HINWEIS in h for h in t.hinweise), t.hinweise
+
+
+@fall("Sattel an einem Rohr bleibt ein Gegenrohr (kein Knoten)")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step_referenz_konturen" / "R07_RR42-4x2_Sattel60-3.step"))
+    assert any(e.get("gegenrohr") for e in _enden(t)) and not any(e.get("gegenrohre") for e in _enden(t))
+    assert not any(sg.ZWEI_ROHRE_HINWEIS in h for h in t.hinweise), t.hinweise
 
 
 if __name__ == "__main__":
