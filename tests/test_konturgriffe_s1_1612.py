@@ -62,10 +62,13 @@ assert felder(dict(au, kontur_form="Rund")) >= {"b", "tiefe"} and "h" not in fel
 db_ = dict(art=sw.DURCHBRUCH, anzahl=1, d=30, winkel=0, umriss=[[-15, -15], [15, -15], [15, 15], [-15, 15]])
 g = {x["feld"]: x for x in gk.griffe(db_)}
 assert set(g) == {"d", "winkel"} and g["winkel"]["einheit"] == "°" and gk.text(g["winkel"], 30) == "Winkel zur Wand 30°"
-assert gk.wert_neu(g["winkel"], 100) == 75.0
+assert gk.wert_neu(g["winkel"], 100) == 80.0 and gk.wert_neu(dict(g["winkel"], wert=-20), 5) == -15.0   # Codex #941
+assert gk.wert_neu(dict(g["winkel"], wert=-20), -100) == -80.0
 assert felder(dict(db_, t=20)) == {"d", "t", "winkel"}
 assert felder(dict(art=sw.V_AUSSCHNITT, anzahl=1, beta=90, umriss=[[-20, 0], [20, 0], [0, 30]])) == {"beta"}
 assert felder(dict(art=sw.TEXT_GRAVUR, anzahl=1, text="AB12", hoehe=5)) == {"hoehe"}
+gh = gk.griffe(dict(art=sw.TEXT_GRAVUR, anzahl=1, text="AB12", hoehe=5, winkel=90))[0]    # dreht mit (Codex #941)
+assert abs(gh["richtung"][0] - 1) < 1e-9 and abs(gh["richtung"][1]) < 1e-9 and gh["punkt"][0] > 0, gh
 assert felder(dict(art=sw.GRAVUR, anzahl=1, laenge=30)) == set()
 assert felder(dict(art=sw.SONDERKONTUR, anzahl=1, umriss=[[0, 0], [5, 0], [5, 5]])) == set()
 assert felder(dict(art=sw.RECHTECK, anzahl=1, b=20, h=10, r=2)) == {"b", "h", "r", "drehung"}
