@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.737", "<b>Griffe im Blech-Editor</b> (Plan „Jede Kontur bearbeitbar“, P5): die gewählte Innenkontur hat "
+                "in der Abwicklung und am gefalteten Blech im 3D dieselben Griffe wie am Rohr (Maße, Drehung, "
+                "Eckpunkte eines Polygons ziehen, einfügen und löschen; ein Zug ist ein Schritt für Rückgängig). "
+                "Behoben: bei einem Polygon-Zuschnitt, der nicht bei 0/0 beginnt, lagen die Innenkonturen im 3D und "
+                "im STEP-Export um diese Ecke versetzt (oder fehlten); die Rechnung war nicht betroffen "
+                "([[editor_griffe]]).",
+                "Blech: Konturen direkt im Bild bearbeiten, Lage im 3D/STEP korrigiert"],
     ["0.9.736", "<b>Enden im Bild bearbeiten</b> (Plan „Jede Kontur bearbeitbar“, P3): Gehrung und jede Endkontur "
                 "(V, U, S, Bogen, Schräg, Stufen, Freiform) haben Griffe auf der Schnittlinie, in der Abwicklung und "
                 "im 3D: Tiefe, Breite, Versatz, Radius, Stufen und Punkte direkt ziehen, Punkte einfügen und löschen. "

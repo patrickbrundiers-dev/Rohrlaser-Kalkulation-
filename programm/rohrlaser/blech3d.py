@@ -564,13 +564,17 @@ def kontur_mitten(e, zs):
     lg, br = zs["laenge"], zs["breite"]
     konturen = [z for z in e.get("konturen") or [] if z.get("art")]
     frei = [z for z in konturen if z.get("x") is None or z.get("y") is None]
+    # Lage x/y im System der Eingaben (Polygon: wie die Eckpunkte); die Abwicklung hier beginnt bei (0, 0) wie
+    # aussenkontur (P5 16.12.2026: Polygon nicht ab 0 -> Konturen lagen im 3D und im STEP-Export versetzt)
+    minx = min((float(x) for x, _ in zs.get("punkte") or ()), default=0.0)
+    miny = min((float(y) for _, y in zs.get("punkte") or ()), default=0.0)
     out = []
     for z in konturen:
-        if z in frei:
-            i = frei.index(z)
+        i = next((k for k, f in enumerate(frei) if f is z), None)
+        if i is not None:
             out.append((z, lg * (i + 1) / (len(frei) + 1), br / 2))
         else:
-            out.append((z, _z(z["x"]), _z(z["y"])))
+            out.append((z, _z(z["x"]) - minx, _z(z["y"]) - miny))
     return out
 
 
