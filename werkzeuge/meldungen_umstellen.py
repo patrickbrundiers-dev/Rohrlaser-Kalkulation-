@@ -22,8 +22,13 @@ WURZEL = Path(__file__).resolve().parent.parent
 P = WURZEL / "programm" / "rohrlaser"
 AUSLASSEN = re.compile(
     r"^(bausteine|einblendung|zusatz_dialog|zusatz_wahl|zusatz_3d|bohrbild_dialog|arbeitsgaenge_dialog|step_dialog"
-    r"|importanalyse_dialog|klassifizierung_dialog|schnellimport_dialog|vorschlaege_mixin|angebot_oben)\.py$"
+    r"|importanalyse_dialog|klassifizierung_dialog|schnellimport_dialog|vorschlaege_mixin|angebot_oben"
+    r"|anmelde_fenster|lizenz_dialog|__main__|baugruppe_step|flaechen_markieren|protokoll)\.py$"
     r"|^staffel|^nachkalk|^rahmengenerator|pdf")
+# Qt-freie Module (auch Auslastung/Hauptadmin laden sie) dürfen bausteine nicht importieren, auch nicht verzögert:
+# anmelde_fenster, lizenz_dialog, __main__, baugruppe_step, flaechen_markieren, protokoll
+# (test_architektur_2611, test_hauptadmin, test_auslastung_kern). Sie behalten QMessageBox.
+QT_FREI = ("anmelde_fenster", "lizenz_dialog", "__main__", "baugruppe_step", "flaechen_markieren", "protokoll")
 GEFAEHRLICH = {"Löschen", "Entfernen", "Verwerfen", "Zurücknehmen", "Austragen", "Ersetzen", "Zurücksetzen",
                "Abmelden", "Überschreiben"}
 VERBEN_GROSS = {"Löschen", "Entfernen", "Verwerfen", "Übernehmen", "Speichern", "Öffnen", "Ersetzen", "Zurücksetzen",
