@@ -218,6 +218,9 @@ Versionen von SCHEMA_VERSION:
   Frästeil", "Normteil"), grund, kandidaten [{klasse, gemessen true/false, grund (warum nicht gemessen)}]} – Kandidaten
   aus dem Pool der Arten. Neue Regel „Vierkant mit Bohrung → Frästeil“ (innen rund statt Rohrinnenkontur, B12).
   Felder aus 1.31 unverändert.
+  Ergänzung 16.12.2026 (zusätzliche Felder, Version bleibt; Plan „Jede Rohrgeometrie“ G2b): ein komplexes Ende, das
+  auf zwei runden Gegenrohren zugleich sitzt (Y-/K-Knoten), trägt statt "gegenrohr" die Liste "gegenrohre"
+  [{d, richtung, winkel, versatz} wie "gegenrohr"], nach d sortiert; ohne zwei Gegenrohre fehlt das Feld.
 """
 from datetime import datetime
 
