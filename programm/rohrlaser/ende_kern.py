@@ -383,7 +383,7 @@ def _zug_s2(qs, e, g, s_neu, d_neu, an):
     U = qs.umfang
     ds = (s_neu - g["s"] + U / 2) % U - U / 2
     if feld == "gegen_drehung":
-        # s läuft im Abwicklungssinn (u = r·sin φ, v = r·cos φ), die Drehung von u zu v: gegenläufig (Codex #946)
+        # s läuft im Abwicklungssinn (u = r·sin φ, v = r·cos φ), die Drehung von u zu v: gegenläufig (Codex-Befund PR 946)
         phi = -math.degrees(ds / qs.r) if qs.r else 0.0
         wert = _drehung_fangen(g["wert"] + phi, an)
     elif feld == "gegen_versatz":
