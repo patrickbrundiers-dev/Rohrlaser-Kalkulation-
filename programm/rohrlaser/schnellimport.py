@@ -119,7 +119,7 @@ def merkmale(m):
     for d in liste:
         art = d.get("art") or ""
         if art in ("Ende A", "Ende B"):
-            enden[art] = ENDE_FORMEN.get(d.get("form"), d.get("form") or "")
+            enden[art] = d.get("endart") or ENDE_FORMEN.get(d.get("form"), d.get("form") or "")
             continue
         if art in NICHT_GELASERT or d.get("durchgehend") is False:
             name = NICHT_GELASERT.get(art, art)

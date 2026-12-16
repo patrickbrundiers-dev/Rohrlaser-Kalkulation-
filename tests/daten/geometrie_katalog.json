@@ -293,7 +293,7 @@
    "id": "B06",
    "gruppe": "Enden",
    "name": "Mehrflächen- oder Freiform-Ende",
-   "plan_status": "teilweise",
+   "plan_status": "erkannt und dargestellt",
    "erwartet": "erkannt",
    "pruefteile": [
     "step_referenz_konturen/R09_RE60x40x3_Ende_mehrfach",
@@ -302,29 +302,34 @@
    "treffer": {
     "ende_form": [
      "komplex"
-    ]
+    ],
+    "ende_sicher": true
    },
-   "notiz": "Umriss wie STEP, Enden nur „wahrscheinlich“ (AA-11)",
-   "paket": "G2"
+   "notiz": "seit H3 gegen die echte Schnittfläche geprüft (Strahlen längs der Außenkontur), Ende „sicher“",
+   "paket": "H3"
   },
   {
    "id": "B07",
    "gruppe": "Enden",
    "name": "Ende an zwei Rohren (Y- oder K-Knoten)",
-   "plan_status": "teilweise",
+   "plan_status": "erkannt und dargestellt",
    "erwartet": "erkannt",
    "pruefteile": [
     "step_katalog/GK01_RR42-4x2_Ende_an_zwei_Rohren"
    ],
    "treffer": {
-    "hinweis": "zwei Rohren"
+    "hinweis": "zwei Rohren",
+    "ende_art": [
+     "Knoten"
+    ],
+    "ende_sicher": true
    },
    "soll_schnitt": {
     "ende": "Ende B",
     "laenge": 137.9,
     "quelle": "Integral Schnittkurve Zylinder ∩ zwei Gurte"
    },
-   "notiz": "G2b (0.9.730): erkannt, Schnitt wie STEP, Hinweis „Ende an zwei Rohren“; offen: eigene Endart „Knoten“ (H3), Editor-Nachbau",
+   "notiz": "seit H3 eigene Endart „Knoten“ (nur Anzeige, Preis unverändert), Schnitt wie STEP",
    "paket": "H3"
   },
   {

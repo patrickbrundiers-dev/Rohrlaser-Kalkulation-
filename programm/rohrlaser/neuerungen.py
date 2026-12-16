@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.739", "<b>Komplexe Rohrenden sicher eingeordnet</b> (Plan „Jede Rohrgeometrie“ Phase 2, H3): Ein Ende aus "
+                "mehreren Flächen, ein Sattel oder ein Freiform-Ende wird jetzt gegen die echte Schnittfläche der STEP "
+                "geprüft (Prüfstrahlen alle 0,5 mm längs der Außenkontur). Stimmt die Endkontur überall auf 0,02 mm, "
+                "heißt das Ende <i>sicher</i> statt <i>wahrscheinlich</i>. Ein Ende an zwei Rohren (Y- oder K-Knoten) "
+                "heißt jetzt <i>Knoten</i>. Maße, Schneidweg und Preise bleiben gleich ([[step_enden_pruefung]]).",
+                "Komplexe Rohrenden gegen die Schnittfläche geprüft, Endart Knoten."],
     ["0.9.738", "<b>Wandstärke an Rechteck- und Quadratrohren</b> (Supportpaket 16.12.2026): Sind die Ecken innen "
                 "enger gerundet als außen (z. B. Außenradius 20, Innenradius 8), lag der kleinste Abstand Außen–Innen "
                 "in der Ecke; ein RE 150x100x8 wurde so als RE 150x100x6,3 gemessen und bekam ein neues Profil mit "
