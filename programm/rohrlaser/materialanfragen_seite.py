@@ -14,11 +14,12 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QHBox
                                QLineEdit, QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QTextBrowser, QVBoxLayout, QWidget)
 
+from . import design
 from . import materialanfragen as mv
 from .klartext import fehler_text
 
 SPALTEN = ("Kennung", "Erstellt", "Angebot", "Kunde", "Lieferant", "Material", "Status", "Versendet", "Wer")
-FARBE = {mv.ENTWURF: "#8A94A6", mv.VERSENDET: "#2F6FB3", mv.ERHALTEN: "#A66A00", mv.ABGESCHLOSSEN: "#2F7D4F"}
+FARBE = {mv.ENTWURF: "#8A94A6", mv.VERSENDET: "#2F6FB3", mv.ERHALTEN: design.ORANGE, mv.ABGESCHLOSSEN: design.GRUEN}
 ALLE = "Alle"
 
 
@@ -207,7 +208,7 @@ class MaterialanfragenSeite(QWidget):
             teile.append(f"<p><b>Liefertermin:</b> {h(e.get('liefertermin') or '–')} · <b>Gültig bis:</b> "
                          f"{h(e.get('gueltig') or '–')}</p>")
         if e.get("intern"):
-            teile.append(f"<p style='color:#7A5A00'><b>Interne Bemerkung:</b> {h(e['intern'])}</p>")
+            teile.append(f"<p style='color:{design.GELB_TEXT}'><b>Interne Bemerkung:</b> {h(e['intern'])}</p>")
         teile.append("<p><b>Material:</b><br>" + "<br>".join(h(z) for z in e.get("zeilen") or ()) + "</p>")
         if e.get("anhaenge"):
             teile.append("<p><b>Anhänge:</b> " + ", ".join(h(a) for a in e["anhaenge"]) + "</p>")

@@ -20,7 +20,7 @@ from .klartext import fehler_text
 
 STUFEN = dict(admin="Admin-Lizenz – voller Zugriff", gueltig="Lizenz gültig", bald="Lizenz läuft bald ab",
               kulanz="Lizenz abgelaufen – Kulanzzeit", lesemodus="Keine gültige Lizenz")
-FARBEN = {"": ("#E8F5E9", "#2E7D32"), "gelb": ("#FFF4D6", "#E8C66B"), "rot": (design.ROT_FLAECHE, design.ROT)}
+FARBEN = {"": (design.GRUEN_FLAECHE, design.GRUEN), "gelb": (design.GELB_FLAECHE, "#E8C66B"), "rot": (design.ROT_FLAECHE, design.ROT)}
 LESEMODUS_TIPP = "Lesemodus: Ändern ist erst mit gültiger Lizenz möglich (Hilfe → Lizenz …)."
 # Knöpfe, die auch im Lesemodus gehen: ansehen, blättern, Daten exportieren
 FREI = {"Öffnen", "Angebot öffnen", "Ablage öffnen", "Ordner öffnen", "3D-Ansicht …", "Kalkulation anzeigen", "Alle aufklappen",

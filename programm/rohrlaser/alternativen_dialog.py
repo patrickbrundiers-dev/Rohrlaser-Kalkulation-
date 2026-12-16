@@ -16,8 +16,8 @@ from . import ausgabe, funktionen, stil
 OHNE = "(ohne Oberfläche)"
 # Farbe des Technik-Zustands (P7): grün = gerechnet, gelb = prüfen, rot = nicht berechenbar
 # (themeabhängig über stil.farbe_fest: im Dunkelmodus hell genug, Copilot-Befund #856)
-TECHNIK_FARBE = {"neu_aufgebaut": stil.farbe_fest("#2E7D32"), "unveraendert": stil.farbe_fest(design.ORANGE),
-                 "nicht_berechenbar": stil.farbe_fest("#C62828"), "neu_noetig": stil.farbe_fest(design.ORANGE)}
+TECHNIK_FARBE = {"neu_aufgebaut": stil.farbe_fest(design.GRUEN), "unveraendert": stil.farbe_fest(design.ORANGE),
+                 "nicht_berechenbar": stil.farbe_fest(design.ROT), "neu_noetig": stil.farbe_fest(design.ORANGE)}
 GLEICH = "(wie Hauptposition)"
 
 

@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.741", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
+    ["0.9.742", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
                 "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
                 "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "
                 "Fenster Zusatzarbeiten der Position neu: <b>Preis nach Menge</b> (Preisstaffel über alle Positionen, "
@@ -29,6 +29,13 @@ NEUERUNGEN = [
                 "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
                 "([[zusatz_staffel]]).",
                 "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
+    ["0.9.741", "<b>Einheitliche Farben, besser lesbar im Dunkelmodus</b> (UI 3.0, Paket U1): rund 400 einzeln "
+                "festgelegte Farben in Hinweisen, Tabellen und Fenstern nutzen jetzt die gemeinsamen Farben des "
+                "Programms (Rot für Fehler, Gelb für Warnungen, Grau für Nebentext, Blau für Akzente). Fast gleiche "
+                "Farbtöne sind zusammengelegt; im Dunkelmodus erscheinen dadurch viele Hinweistexte, die bisher zu "
+                "dunkel oder zu hell standen, in der passenden Dunkelfarbe. Im hellen Modus sieht alles aus wie "
+                "vorher. Berechnungen sind unverändert.",
+                "Einheitliche Farben, besser lesbar im Dunkelmodus"],
     ["0.9.740", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
                 "zeigen je Teil, wie genau Profil, Wandstärke, Länge, Schneidweg und Enden gerechnet sind: A analytisch "
                 "exakt, B numerisch mit Toleranz (mit Grund, z. B. Ellipse an einer steilen Gehrung), C aus den "

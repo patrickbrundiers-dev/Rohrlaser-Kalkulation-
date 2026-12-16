@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSplitter,
                                QTableWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import hilfe, rechnen, stil, tempo, zusatz_erkennung, zusatz_mehr
 from .angebot import POSITIONEN
 from .stammdaten import ZUSATZ_EINHEIT, wert_aus_text, zahl_als_text, zahl_aus_text
@@ -259,7 +260,7 @@ class ZusatzDialog(QDialog):
         rl.setContentsMargins(0, 0, 0, 0)
         self.satz_info = QLabel()
         self.satz_info.setWordWrap(True)
-        self.satz_info.setStyleSheet(stil.umsetzen("background: #E4EEFA; color: #285F9E; padding: 4px 8px; "
+        self.satz_info.setStyleSheet(stil.umsetzen(f"background: {design.AKZENT_FLAECHE}; color: #285F9E; padding: 4px 8px; "
                                                    "border-radius: 3px;"))
         if not satz:  # nur ausblenden (geister.py)
             self.satz_info.hide()
@@ -792,7 +793,7 @@ class ZusatzDialog(QDialog):
         if hasattr(self, "summe"):
             self._betraege()
         if fehlt:
-            self.gewinde_info.setText(f"<span style='color:#B42318'>Nicht erkannt: {fehlt} – rechnet mit 0 €. "
+            self.gewinde_info.setText(f"<span style='color:{design.ROT}'>Nicht erkannt: {fehlt} – rechnet mit 0 €. "
                                       "Format Anzahl x Gewinde, z. B. 4xM6; 2xM8</span>")
             return
         if not anz:

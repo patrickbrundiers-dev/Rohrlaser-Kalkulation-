@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDateEdit, QDoubleSpinBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
     QScrollArea, QSizePolicy, QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import abruf, fracht_angebot, funktionen, hilfe, rechnen, teilen, zukauf
 from .ausgabe import datum_text
 from .fracht_angebot import MODI, UMLAGEN
@@ -1454,7 +1455,7 @@ class KopfBereich(QWidget):
             b, info, fehler = fracht_angebot.betrag_angebot(s.kopf, s.positionen, werte)
             betrag = b or 0
             if fehler:
-                text = f"<span style='color:#B42318'><b>{fehler}.</b> Die Kalkulation rechnet bis dahin ohne Fracht.</span>"
+                text = f"<span style='color:{design.ROT}'><b>{fehler}.</b> Die Kalkulation rechnet bis dahin ohne Fracht.</span>"
             else:
                 text = f"Automatisch: {info or _z(betrag) + ' €'}"
                 if d.get("zone"):
@@ -1464,7 +1465,7 @@ class KopfBereich(QWidget):
                 text += ". In den Staffelpreisen rechnet jede Menge ihre eigene Fracht."
             for h in d.get("hinweise") or ():
                 if any(t in h for t in ("teurere", "Beispieltarif", "Richtwert", "Packplan", "Betriebsstandard")):
-                    text += f"<br><span style='color:#7A5A00'>{h}</span>"
+                    text += f"<br><span style='color:{design.GELB_TEXT}'>{h}</span>"
         elif m == fracht_angebot.BERECHNET:
             text = f"Berechnet: {d.get('text') or _z(betrag) + ' €'}"
             sd = d.get("sendung") or {}
@@ -1482,7 +1483,7 @@ class KopfBereich(QWidget):
             text += f"<br>{status}"
         hinweis = fracht_angebot.anteile(s.positionen, werte, betrag, u)[1] if werte is not None and betrag else ""
         if hinweis:
-            text += f"<br><span style='color:#7A5A00'>{hinweis}.</span>"
+            text += f"<br><span style='color:{design.GELB_TEXT}'>{hinweis}.</span>"
         self.fracht_text.setText(text)
         kurz = text.split("<br>")[0]
         self.fracht_kurz.setText("   " + kurz + (" ⚠" if hinweis else ""))
@@ -1524,7 +1525,7 @@ class KopfBereich(QWidget):
     def _maschine_anzeigen(self):
         m = rechnen.maschine(self.s.kopf, self.s.k)
         if not m:
-            self.maschinenwerte.setText("<span style='color:#B42318'>Maschine fehlt oder ist unbekannt.</span>")
+            self.maschinenwerte.setText(f"<span style='color:{design.ROT}'>Maschine fehlt oder ist unbekannt.</span>")
             self._maschinen_titel = ("Maschinenparameter: Maschine fehlt oder ist unbekannt", "")
             self._maschinen_titel_setzen()
             for name, (b, w, _) in self.maschine_kalk.items():
@@ -1955,18 +1956,18 @@ class UebersichtBereich(QWidget):
     def preisstand_setzen(self, preisbasis, abweichungen, verschickt=None, versand=None):
         """Hinweis, ob die Preisgrundlagen festgeschrieben sind und ob die Stammdaten seitdem abweichen; der Knopf
         erscheint nur bei Abweichungen. verschickt = Text, wenn der Preis vom verschickten Angebots-PDF abweicht."""
-        zusatz = f"<br><span style='color:#B35C00'><b>{verschickt}</b></span>" if verschickt else ""
+        zusatz = f"<br><span style='color:{design.ORANGE}'><b>{verschickt}</b></span>" if verschickt else ""
         if not isinstance(preisbasis, dict):
-            self.preisstand.setText("<span style='color:#5F6B7A'>Preise: aktuelle Stammdaten (werden beim "
+            self.preisstand.setText(f"<span style='color:{design.TEXT_GRAU}'>Preise: aktuelle Stammdaten (werden beim "
                                     "Angebots-PDF festgeschrieben)</span>")
             self.preisstand.setToolTip("")
         elif abweichungen:
-            self.preisstand.setText(f"<span style='color:#7A5A00'><b>Preise festgeschrieben am "
+            self.preisstand.setText(f"<span style='color:{design.GELB_TEXT}'><b>Preise festgeschrieben am "
                                     f"{datum_text(preisbasis.get('datum'))}</b>, Stammdaten seitdem geändert "
                                     f"({len(abweichungen)})</span>" + zusatz)
             self.preisstand.setToolTip("\n".join(abweichungen))
         else:
-            self.preisstand.setText(f"<span style='color:#5F6B7A'>Preise festgeschrieben am "
+            self.preisstand.setText(f"<span style='color:{design.TEXT_GRAU}'>Preise festgeschrieben am "
                                     f"{datum_text(preisbasis.get('datum'))}</span>" + zusatz)
             self.preisstand.setToolTip("Materialpreise, Schneiddaten, Gewinde, Einstellungen, Profile und Maschine "
                                        "stimmen mit den Stammdaten überein.")
@@ -1999,9 +2000,9 @@ class UebersichtBereich(QWidget):
         else:
             self.meldungen_bereich.setze_titel("Meldungen: " + " · ".join(t for t, a in zip(teile, n.values()) if a))
             self.meldungen_bereich.knopf.setObjectName("meldung_fehler" if n["FEHLER"] else "meldung_warnung")
-            farbe = {"FEHLER": "#B42318", "WARNUNG": "#7A5A00", "HINWEIS": "#5F6B7A"}
+            farbe = {"FEHLER": design.ROT, "WARNUNG": design.GELB_TEXT, "HINWEIS": design.TEXT_GRAU}
             self.meldungen.setText("<br>".join(
-                f"<span style='color:{farbe.get(t.split(':')[0], '#1F2937')}'>Pos. {_z(pos, 0) or '?'}: {t}</span>"
+                f"<span style='color:{farbe.get(t.split(':')[0], design.TEXT)}'>Pos. {_z(pos, 0) or '?'}: {t}</span>"
                 for pos, t in meldungen))
         k = self.meldungen_bereich.knopf
         k.style().unpolish(k)
@@ -2068,7 +2069,7 @@ class UebersichtBereich(QWidget):
             f"Wiederholteile: {n} Position{'en' if n > 1 else ''} schon angeboten"
             + (f" ({sicher} sicher)" if sicher and sicher < n else "")
             + (f", {geaendert} geändert" if geaendert else ""))
-        link = "color:#1F4E78"
+        link = f"color:{design.AKZENT}"
         zeilen = []
         for zeile, titel, treffer in eintraege:
             t = treffer[0]
@@ -2122,7 +2123,7 @@ class UebersichtBereich(QWidget):
                 w.setStyleSheet("")
         self._streifen_neu()
         self._kosten, self._co2 = kosten, co2
-        linie = "border-top:1px solid #C9D0D8"
+        linie = f"border-top:1px solid {design.EINGABE_RAHMEN}"
         html = (f"<table width='100%' cellpadding='1' cellspacing='0'><tr><td colspan='2' style='{linie}'>"
                 f"<b>Preisaufbau</b></td></tr>")
         def _fest(t):       # Zahl und Einheit nicht trennen („360,25 €“ bricht nicht als „€)“ allein um, L2 11.11.2026)
@@ -2141,9 +2142,9 @@ class UebersichtBereich(QWidget):
                     # 0 sind, ohne Aufklappen
                     text = betrag[namen[0]][0]
                 elif titel in self.offene_gruppen:
-                    text = f"<a href='{titel}' style='color:#1F2937;text-decoration:none'>▾ {titel}</a>"
+                    text = f"<a href='{titel}' style='color:{design.TEXT};text-decoration:none'>▾ {titel}</a>"
                 else:
-                    text = f"<a href='{titel}' style='color:#1F2937;text-decoration:none'>▸ {titel}</a>"
+                    text = f"<a href='{titel}' style='color:{design.TEXT};text-decoration:none'>▸ {titel}</a>"
                 html += f"<tr><td>{zeichen}{text}</td><td align='right'>{_z(gesamt)} €</td></tr>"
                 if len(namen) > 1 and einzeln != [namen[0]] and titel in self.offene_gruppen:
                     for n in einzeln:
@@ -2176,7 +2177,7 @@ class UebersichtBereich(QWidget):
         Arbeitsschritt (Zeit, Kosten), Rüstzeit als Teil der Maschinen- bzw. Personalzeit, Arbeitszeit gesamt,
         Durchlaufzeit und Zeit je Teil; Zeilen mit 0 ausgeblendet."""
         self._zeit_summen = k
-        linie = "border-top:1px solid #C9D0D8"
+        linie = f"border-top:1px solid {design.EINGABE_RAHMEN}"
         grau = f"color:{GRAU}"
         ABSTAND = "&nbsp;&nbsp;&nbsp;"      # Zeit und Betrag nie ohne Abstand („9 h 20 min1.024,94 €“, Prüfung 29.10.)
         html = (f"<table width='100%' cellpadding='1' cellspacing='0'><tr><td colspan='3' style='{linie}'>"
@@ -2190,7 +2191,7 @@ class UebersichtBereich(QWidget):
                 continue
             n += 1
             offen = art in self.offene_zeiten
-            text = f"<a href='{art}' style='color:#1F2937;text-decoration:none'>{'▾' if offen else '▸'} {name}</a>"
+            text = f"<a href='{art}' style='color:{design.TEXT};text-decoration:none'>{'▾' if offen else '▸'} {name}</a>"
             html += (f"<tr><td>{text}</td><td align='right'>{rechnen.zeit_text(minuten)}</td>"
                      f"<td align='right'>{ABSTAND}{_z(kosten)} €</td></tr>")
             if offen:
@@ -2226,7 +2227,7 @@ class UebersichtBereich(QWidget):
         if not zb.get(zeitbild.BELEGUNG):
             self.zeitbild_bereich.setVisible(False)
             return
-        linie = "border-top:1px solid #C9D0D8"
+        linie = f"border-top:1px solid {design.EINGABE_RAHMEN}"
         html = "<table width='100%' cellpadding='1' cellspacing='0'>"
         for i, (art, name) in enumerate(zeitbild.ARTEN):
             sek = zb.get(art, 0.0)

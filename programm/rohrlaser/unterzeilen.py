@@ -434,14 +434,14 @@ class Unterzeilen(QObject):
 
     def _knopf_zeichnen(self, p, ja, nein, aktion):
         """✓ grün (bestätigt: gefüllt) und ✗ rot."""
-        gruen, rot = farbe("#1E7B34"), farbe(design.ROT)
+        gruen, rot = farbe(design.GRUEN), farbe(design.ROT)
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
         if aktion.get("ok"):
             p.setBrush(gruen)
             p.setPen(gruen)
             p.drawRoundedRect(ja.adjusted(0, 0, -1, -1), 3, 3)
-            p.setPen(farbe("#FFFFFF"))
+            p.setPen(farbe(design.WEISS))
         else:
             p.setBrush(Qt.NoBrush)
             p.setPen(gruen)

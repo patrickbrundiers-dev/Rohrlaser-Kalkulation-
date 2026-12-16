@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDial
                                QTableView, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import material_ki, materialplattform as mp, stil
 from .stammdaten import zahl_als_text
 
@@ -610,7 +611,7 @@ class MaterialBereich(QWidget):
             zeilen.append(("Archiviert", "ja: nicht in neuen Auswahllisten"))
         grau = stil.umsetzen(stil.TEXT_GRAU)
         html = (f"<b style='font-size:14px'>{z['profil_id']} · {z['werkstoff_id']}</b>"
-                + ("  <span style='color:#B35C00'>★</span>" if z["favorit"] else "")
+                + (f"  <span style='color:{design.ORANGE}'>★</span>" if z["favorit"] else "")
                 + "<table cellspacing='0' cellpadding='2'>"
                 + "".join(f"<tr><td style='color:{grau}; padding-right:10px'>{a}</td><td>{b}</td></tr>"
                           for a, b in zeilen) + "</table>")

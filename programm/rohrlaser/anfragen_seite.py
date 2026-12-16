@@ -62,15 +62,15 @@ SPALTEN = ("Nr.", "Kunde / Absender", "Betreff", "Eingang", "Anhänge", "Priorit
 STAND_TEILE = ("<p><b>Phase:", "<p><b>Mail-Art:", "<p><b>Vorschlag Bearbeiter:")
 TECHNIK_TEILE = ("<p><b>Lokale KI", "<p><b>Technische Angaben", "<p><b>Erkannt", "<p><b>Wiederholteile")
 FELDER = ("nr", "kunde", "betreff", "eingang", "anhaenge", "prioritaet", "bearbeiter", "status")
-FARBE = {ak.NEU: "#8A94A6", ak.BEARBEITUNG: "#2F6FB3", ak.ERLEDIGT: "#2F7D4F"}     # dezent: Rand/Schrift
-PRIO_FARBE = {"eilt": design.ROT, "hoch": "#A66A00"}
+FARBE = {ak.NEU: "#8A94A6", ak.BEARBEITUNG: "#2F6FB3", ak.ERLEDIGT: design.GRUEN}     # dezent: Rand/Schrift
+PRIO_FARBE = {"eilt": design.ROT, "hoch": design.ORANGE}
 ERINNERN_AB = 7             # Erinnerung an wartende Anfragen: einmal am Tag ab 7 Uhr
 ERINNERT = "anfragen_erinnert"      # Einstellung je Arbeitsplatz: Tag der letzten Erinnerung
 GEMELDET = "anfragen_windows_gemeldet"  # Einstellung je Arbeitsplatz: {Schlüssel: Tag} schon gezeigter Windows-Meldungen
 GEMELDET_TAGE = 30                  # so lange bleibt ein Schlüssel gemerkt
 ORDNER = (("neu", "Neu"), ("in_bearbeitung", "In Bearbeitung"), ("erledigt", "Erledigt"), ("meine", "Meine"),
           (ak.AUSSORTIERT, "Keine Anfrage"), (ak.GELOESCHT, "Gelöscht"))
-AMPEL_FARBE = {"grün": "#2F7D4F", "gelb": "#A66A00", "rot": design.ROT}
+AMPEL_FARBE = {"grün": design.GRUEN, "gelb": design.ORANGE, "rot": design.ROT}
 ERLEDIGT_TAGE = 90          # Erledigt zeigt standardmäßig die letzten 90 Tage
 
 
@@ -1325,7 +1325,7 @@ class AnfragenSeite(QWidget):
             band_stufe = ("fehler" if auf["stufe"] >= 2 else "warnung" if auf["stufe"] == 1
                           else "neutral" if auf["art"] == aufg.WARTEN else "info")
         if a.geloescht:
-            zeilen.append(f"<b style='color:#B42318'>Gelöscht</b> {ak._zeit_text(s['geloescht'])} von "
+            zeilen.append(f"<b style='color:{design.ROT}'>Gelöscht</b> {ak._zeit_text(s['geloescht'])} von "
                           f"{e(s.get('geloescht_von') or '?')}" + (f": {e(s['geloescht_grund'])}"
                                                                    if s.get("geloescht_grund") else "")
                           + " · „Wiederherstellen“ holt sie zurück")
@@ -1368,7 +1368,7 @@ class AnfragenSeite(QWidget):
         stand_k, hinweise, technik = [], [], []          # Paket 5: Karten der Übersicht wie im Designkonzept
         n, grund = ak.aussortier_vorschlag(self.akten, a)
         if n:
-            hinweise.append(f"<p style='color:#A66A00'>Vom selben Absender wurden schon {n} Mails als „Keine Anfrage“ "
+            hinweise.append(f"<p style='color:{design.ORANGE}'>Vom selben Absender wurden schon {n} Mails als „Keine Anfrage“ "
                             f"aussortiert ({e(grund)}). <a href='aussortieren:{e(grund)}'>Auch diese aussortieren</a>"
                             "</p>")
         if a.stand.get("zusammengefuehrt_in"):
@@ -1382,7 +1382,7 @@ class AnfragenSeite(QWidget):
         except Exception:               # noqa: BLE001 – Anzeige, nie ein Fehler
             vs = []
         if vs:
-            hinweise.append("<p style='color:#A66A00'><b>Gehört vielleicht zu:</b> " + "; ".join(
+            hinweise.append(f"<p style='color:{design.ORANGE}'><b>Gehört vielleicht zu:</b> " + "; ".join(
                 f"<a href='anfrage:{e(b.nr)}'>{e(b.nr)}</a> {e(b.betreff)} ({e(g)}) · "
                 f"<a href='zusammen:{e(b.nr)}'>Zusammenführen …</a>" for b, g in vs) + "</p>")
         if not herkunft:                # ohne Zuordnung (ältere Akten): wenigstens Kunde und Absender
@@ -1400,7 +1400,7 @@ class AnfragenSeite(QWidget):
                 hinweise.append(t)
         if s.get("vormessung"):
             technik.append(f"<p><b>Vormessung:</b> {e(s['vormessung'])}</p>")
-        self.technik.setHtml("".join(technik) or "<p style='color:#5F6B7A'>Keine technischen Angaben erkannt.</p>")
+        self.technik.setHtml("".join(technik) or f"<p style='color:{design.TEXT_GRAU}'>Keine technischen Angaben erkannt.</p>")
         if s["stand"]:
             stand_k.append(f"<p><b>Bearbeitungsstand:</b> {e(s['stand'])}</p>")
         if s["angebote"]:
@@ -1414,12 +1414,12 @@ class AnfragenSeite(QWidget):
                            + "</p>")
         for v in s.get("mail_offen") or ():      # Versandstatus 02.12.2026: vorbereitet, noch nicht bestätigt
             wie = "als E-Mail-Datei gespeichert" if v.get("status") == "entwurf" else "an Outlook übergeben"
-            hinweise.append(f"<p style='color:#7A5A00'><b>Angebots-Mail {e(v['angebot'])}:</b> {wie} am "
+            hinweise.append(f"<p style='color:{design.GELB_TEXT}'><b>Angebots-Mail {e(v['angebot'])}:</b> {wie} am "
                             f"{ak._zeit_text(v['zeit'])}" + (f" an {e(v['an'])}" if v.get("an") else "")
                             + f", Versand nicht bestätigt · <a href='versand:{e(v['angebot'])}'>Versand bestätigen …"
                             "</a></p>")
         for v in s.get("nicht_gesendet") or ():    # C-2026-003 F-2: sichtbar, nie stillschweigend „versendet“
-            hinweise.append(f"<p style='color:#B3261E'><b>Angebots-Mail {e(v['angebot'])}:</b> als nicht gesendet "
+            hinweise.append(f"<p style='color:{design.ROT}'><b>Angebots-Mail {e(v['angebot'])}:</b> als nicht gesendet "
                             f"markiert am {ak._zeit_text(v.get('zeit_nicht') or v['zeit'])}"
                             + (f" ({e(v['kuerzel_nicht'])})" if v.get("kuerzel_nicht") else "")
                             + " · Angebot noch nicht beim Kunden</p>")
@@ -1431,11 +1431,11 @@ class AnfragenSeite(QWidget):
             for d in dateien:
                 gr = f"{(d.get('groesse') or 0) / 1024:.0f} KB"
                 x = rollen.get(d.get("datei", d["name"]))
-                w = f" <span style='color:#B42318'>{e(d['warnung'])}</span>" if d["warnung"] else ""
+                w = f" <span style='color:{design.ROT}'>{e(d['warnung'])}</span>" if d["warnung"] else ""
                 if d.get("aus_mail"):
                     w += " <span style='color:#666'>(Anhang der Mail)</span>"
                 if d["viren"] == vp.SAUBER:
-                    w += " <span style='color:#2F7D4F'>✓ geprüft</span>"
+                    w += f" <span style='color:{design.GRUEN}'>✓ geprüft</span>"
                 elif d["viren"] == vp.FREIGEGEBEN:
                     w += " <span style='color:#666'>(Sperre aufgehoben)</span>"
                 elif d["viren"] is None and not d.get("gesperrt") and self._viren_exe():
@@ -1449,11 +1449,11 @@ class AnfragenSeite(QWidget):
                 if x is not None:       # 20.11.2026 (anhang_analyse): Rolle, Revision, neuer Stand, Hinweise
                     rolle = f"{x['rolle']}" + (f", Rev. {x['revision']}" if x["revision"] else "")
                     if x["neuer_stand_von"]:
-                        w += f" <span style='color:#A66A00'>neuer Stand von {e(x['neuer_stand_von'])}</span>"
+                        w += f" <span style='color:{design.ORANGE}'>neuer Stand von {e(x['neuer_stand_von'])}</span>"
                     if x["gruppe"]:
                         w += " <span style='color:#666'>(STEP und Zeichnung zum selben Teil)</span>"
                     for h in x["hinweise"]:
-                        w += f" <span style='color:#B42318'>{e(h)}</span>"
+                        w += f" <span style='color:{design.ROT}'>{e(h)}</span>"
                 li.append(f"<li><a href='datei:{e(d.get('datei', d['name']))}'>{e(d['name'])}</a> "
                           f"<span style='color:#666'>{e(rolle) + ', ' if rolle else ''}{ak.ART_TEXT[d['art']]}, "
                           f"{gr}</span>{w}</li>")
@@ -1809,7 +1809,7 @@ class AnfragenSeite(QWidget):
         if s.get("wartet") or s.get("rest") or not s.get("outlook_erreicht", True):
             t += " · <a href='erneut:'>Erneut verarbeiten</a>"
         farbe = design.ROT if not s.get("outlook_erreicht", True) else (
-            "#A66A00" if s.get("fehler") or s.get("wartet") or s.get("rest") else "#666")
+            design.ORANGE if s.get("fehler") or s.get("wartet") or s.get("rest") else "#666")
         self.ol_status.setText(f"<span style='color:{stil.farbe(farbe).name()}'>{t}</span>")
         self.ol_status.setVisible(True)
         return t
@@ -2100,7 +2100,7 @@ class AnfragenSeite(QWidget):
                 f"<tr><td><b>{e(x['titel'])}</b>&nbsp;</td><td>{e(str(x['alt']) or '–')} → <b>{e(str(x['neu']))}</b>"
                 f"&nbsp;</td><td style='color:#666'>{e(x['mail'])} {e(x['datum'])}: „{e(x['fundstelle'])}“</td></tr>"
                 for x in nach)
-            farbe_n = stil.farbe("#A66A00" if neu else "#666").name()
+            farbe_n = stil.farbe(design.ORANGE if neu else "#666").name()
             teile.append(f"<p style='color:{farbe_n}'><b>Geänderte Angaben aus Nachträgen</b> (nichts wurde "
                          "automatisch übernommen" + ("; Angebot bitte prüfen" if a.stand.get("angebote") else "")
                          + ")" + (" · <a href='nachtrag-gesehen:'>Gesehen</a>" if neu else " · gesehen")
@@ -2118,12 +2118,12 @@ class AnfragenSeite(QWidget):
                 + " · <a href='art:'>ändern …</a>"
                 + (f"<br><span style='color:#666'>{e(gruende)}</span>" if gruende else "") + "</p>")
             if ein.get("art") == aa.WERBUNG and not a.aussortiert and a.status != ak.ERLEDIGT:
-                teile.append("<p style='color:#A66A00'>Sieht nach Werbung aus. "
+                teile.append(f"<p style='color:{design.ORANGE}'>Sieht nach Werbung aus. "
                              "<a href='aussortieren:Werbung'>Als „Keine Anfrage“ aussortieren</a></p>")
         if ki.an(self.db) or erk.get("ki"):     # 20.11.2026 (Plan K10): lokale KI, Vorgabe aus
             zeilen = "".join(
                 f"<tr><td><b>{e(w['titel'])}</b>&nbsp;</td><td>{e(str(w['wert']))}&nbsp;</td>"
-                f"<td style='color:{stil.farbe('#A66A00').name()}'>KI lokal · prüfen&nbsp;</td>"
+                f"<td style='color:{stil.farbe(design.ORANGE).name()}'>KI lokal · prüfen&nbsp;</td>"
                 f"<td style='color:#666'>„{e(w['fundstelle'])}“</td></tr>" for w in erk.get("ki") or ())
             teile.append("<p><b>Lokale KI</b> <span style='color:#666'>(eigener Rechner, nur Werte aus dem Text)</span>"
                          + (" · <a href='ki:'>fragen …</a>" if ki.an(self.db) else "") + "</p>"
