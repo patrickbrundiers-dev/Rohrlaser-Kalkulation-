@@ -9,7 +9,7 @@ Plan Phase 2: https://claude.ai/artifact/LZnyL7Kic5iPPDoScJ8pVZ, freigegeben von
 Empfehlungen“). H0 zieht den Katalog auf den Stand nach G2–G5 (bis 0.9.737) nach; kein Rechenweg und kein Preis ändert sich.
 
 - Gemessen mit `--editor`: 33 erkannt und dargestellt, 12 teilweise, 3 Lücken (D04 Prägung, E03/E04 brauchen
-  echte STEPs), 6 Grenzen mit Meldung (54 Einträge).
+  echte STEPs), 6 Grenzen mit Meldung (54 Einträge; seit 16.12. 55 mit B12 offenes Profil als Sattel, GK09).
 - Neu erkannt mit unabhängigem Sollwert, jeweils 0,00 mm daneben: B10 abgeflachtes und B11 eingezogenes Ende
   (gerades Rohr vor dem Umformen, π · 42,4 = 133,20 mm, Umformung als Zusatzarbeit gemeldet), C11 Schweißfase
   (Laser schneidet Ø 18 innen, 56,55 mm), neuer Eintrag C12 Zylinderfläche ohne Loch (RP04, Sonderkontur 87,91 mm
