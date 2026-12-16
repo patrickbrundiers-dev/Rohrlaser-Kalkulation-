@@ -720,7 +720,7 @@ def kapitel_ueberblick(i):
            "Teil</b> offen gelegt: Schneiden (groß, mittel, klein, Gravur …), Einstechen (Einstiche × Einstechzeit), "
            "Ecken und Radien, Verfahren/Drehen/Kopfweg, Nebenzeit, gemeinsame Schnitte, Faktor Laserzeit, die "
            "Laserzeit je Teil und die umgelegten Anteile Stangenwechsel und Rüsten bis zur Maschinenzeit je Teil; "
-           "der Tooltip nennt die Rechenwege. Unter dem Preis je Teil klappt <b>▸ Rechenweg</b> (seit 0.9.744) auf, wie "
+           "der Tooltip nennt die Rechenwege. Unter dem Preis je Teil klappt <b>▸ Rechenweg</b> (seit 0.9.745) auf, wie "
            "sich der Preis zusammensetzt: die Kosten je Baustein (Material, Laser, Rüsten, Zusatzarbeiten, Übriges …), "
            "ihre Summe, der Faktor für Zuschläge und Gewinn und der Verkauf je Teil, genau wie in der Kalkulation; "
            "aufgeklappt bleibt er beim Wechsel der Position offen. Fest unter der Positionsliste steht die "
@@ -2507,7 +2507,7 @@ def kapitel_angebot(i):
     i.text("<b>Kopfband</b> (neues Designsystem, Schritt 3): Ganz oben im Angebot steht eine Zeile mit allem, was man "
            "beim Bearbeiten sehen will. Links die Angebotsnummer, der Vorgang (Entwurf, Verschickt, Beauftragt …) und "
            "der Stand der Optimierung als farbiges Kennzeichen (grün <i>Optimiert</i>, gelb <i>Nicht optimiert</i>, rot "
-           "<i>Veraltet</i>), darunter Kunde, Kundennummer und Maschine. In der Mitte (seit 0.9.744) die Termine: "
+           "<i>Veraltet</i>), darunter Kunde, Kundennummer und Maschine. In der Mitte (seit 0.9.745) die Termine: "
            "Angebotsdatum und <i>gültig bis</i> (bei einem verschickten Angebot gelb, wenn es in höchstens 7 Tagen "
            "abläuft, rot mit <i>(abgelaufen)</i> danach), darunter Lieferzeit, Bearbeiter und <i>Ihre Anfrage</i> "
            "bzw. das Projekt; ist zu wenig Platz, enden die Zeilen mit „…“ und der Tooltip zeigt alles. Rechts der "
@@ -4719,6 +4719,11 @@ def abschnitte_profirst_angebot(i):
             "der STEP gemessenen (bzw. den Radius je Teil), nicht den Normradius. Umfang, Enden und die Lage der "
             "Konturen am Umfang stimmen damit mit der STEP überein. Bei kleinem Radius (unter der Wanddicke, auch "
             "scharfkantig) bleiben Konturen auf der ebenen Wand so breit wie gezeichnet.",
+            "<b>Bohrungen am Rohr ohne Radius</b> (seit 0.9.744): Beim Quadrat- und Rechteckrohr ohne Außenradius "
+            "(z. B. Aluminium scharfkantig) oder mit Radius bis zur Wanddicke geht jede Kontur im 3D gerade, senkrecht "
+            "zur Wand, durch die Wand: innen liegt sie genauso weit neben der Wandmitte wie außen (Bohrung 8 mm neben "
+            "der Mitte im 40 × 2: innen und außen 8 mm). Vorher lag der Rand innen zur Mitte hin versetzt und die "
+            "Bohrung sah schräg aus; Rechnung und Schnittlänge waren davon nicht betroffen.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",
@@ -11871,7 +11876,7 @@ def kapitel_ausgabe(i, seiten, ablage):
         (2, "Menü <b>Ausgaben</b>, nach Aufgaben in fünf Gruppen: <b>Versenden und Abschluss</b>, <b>Dokumente und "
             "Export</b>, <b>Material und Einkauf</b>, <b>Prüfen und Vergleichen</b>, <b>Positionen und Fertigung</b> "
             "(oben bleibt <i>Angebots-Check …</i>, unten <i>Ordner öffnen</i>; die Befehlssuche Strg+K findet jeden "
-            "Eintrag direkt). Ganz oben öffnet <b>Alle Ausgaben im Überblick …</b> (seit 0.9.744) ein Fenster mit "
+            "Eintrag direkt). Ganz oben öffnet <b>Alle Ausgaben im Überblick …</b> (seit 0.9.745) ein Fenster mit "
             "denselben Gruppen links und rechts der Vorschau, was der gewählte Eintrag erzeugt (Dokument, Mail oder "
             "Fenster) und was zu beachten ist; <b>Ausführen</b>, Doppelklick oder die Eingabetaste starten ihn wie im "
             "Menü, gerade nicht mögliche Einträge sind grau. Darin u. a.: <b>Werkstattpapiere (PDF)</b> (Materialliste und Schnittpläne zum Abhaken, "
