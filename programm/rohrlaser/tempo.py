@@ -505,7 +505,7 @@ class Warten:
 
 start_warten = None     # Warten seit dem Start (__main__), Hauptfenster._start_messen zieht es ab
 
-_start_marken = []      # (Name, perf_counter) – Beginn je Startschritt (Performance-Plan 15.12.2026, P0)
+_start_marken = []      # (Name, perf_counter, Warten bis dahin) – Beginn je Startschritt (Performance-Plan P0)
 
 
 def start_marke(name, neu=False):
@@ -513,15 +513,20 @@ def start_marke(name, neu=False):
     vorige Marken verwerfen (Anfang von __main__.main). Nur Zeitmessung."""
     if neu:
         _start_marken.clear()
-    _start_marken.append((name, time.perf_counter()))
+    w = start_warten.sekunden if start_warten is not None else 0.0
+    _start_marken.append((name, time.perf_counter(), w))
     del _start_marken[:-100]
 
 
-def start_schritte(ende=None, min_s=0.1):
+def start_schritte(ende=None, min_s=0.1, warten_ende=None):
     """Dauer der Startschritte bis ende (Vorgabe jetzt): Liste (Name, Sekunden) in Startreihenfolge, gleiche Namen
     zusammengezählt, kürzere als min_s weggelassen; leert die Marken. Dazu „vor Python“: Zeit vom Prozessstart bis zur
-    ersten Marke (Entpacken/Laden der .exe, Virenscanner), wenn das Prozessalter lesbar ist."""
+    ersten Marke (Entpacken/Laden der .exe, Virenscanner), wenn das Prozessalter lesbar ist. Ohne die Wartezeit auf
+    Eingaben (start_warten, z. B. Anmeldung: Messung 16.12.2026 zeigte sonst 22,6 s „Anmeldung“); warten_ende = Warten
+    bis ende (Vorgabe: Stand von start_warten)."""
     ende = time.perf_counter() if ende is None else ende
+    if warten_ende is None:
+        warten_ende = start_warten.sekunden if start_warten is not None else 0.0
     marken, _start_marken[:] = list(_start_marken), []
     if not marken:
         return []
@@ -531,8 +536,8 @@ def start_schritte(ende=None, min_s=0.1):
         vorher = alter - (time.perf_counter() - marken[0][1])
         if vorher >= min_s:
             summe["Programm laden (vor Python)"] = vorher
-    for (name, t), (_, t2) in zip(marken, marken[1:] + [(None, ende)]):
-        summe[name] = summe.get(name, 0.0) + max(t2 - t, 0.0)
+    for (name, t, w), (_, t2, w2) in zip(marken, marken[1:] + [(None, ende, warten_ende)]):
+        summe[name] = summe.get(name, 0.0) + max(t2 - t - max(w2 - w, 0.0), 0.0)
     return [(n, d) for n, d in summe.items() if d >= min_s]
 
 

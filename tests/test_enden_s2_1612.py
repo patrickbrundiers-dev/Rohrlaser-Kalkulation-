@@ -86,6 +86,14 @@ for prof in PROFILE:
         ec.griffe(qs_von(prof), e)
         nachher = sw.ende(prof, e.get("winkel"), e.get("achse") or sw.ACHSEN[0], None, kipp, e.get("gegen"))
         assert vorher == nachher, (prof, e)
+# Drehung folgt der Maus: tiefste Stelle wandert mit dem Zug am Umfang (Codex #946)
+qs = qs_von(PROFILE[0])
+e = dict(gegen=dict(d=100))
+g = next(x for x in ec.griffe(qs, e) if x["feld"] == "gegen_drehung")
+neu, _ = ec.zug(qs, e, g, g["s"] + 4.0, 0.0, an=False)
+e2 = dict(e, **neu)
+s_tief = max((ec._d_an(qs, e2, g["s"] + i * 0.05), g["s"] + i * 0.05) for i in range(-200, 201))[1]
+assert abs(s_tief - (g["s"] + 4.0)) < 0.3, (s_tief, g["s"], neu)
 ok("K2 Rechnung: Enden ohne Zug bitgleich, Ausklinkung kleiner als das Rohr ohne Griff (B6)")
 
 # ------------------------------------------------------------------ Oberfläche
