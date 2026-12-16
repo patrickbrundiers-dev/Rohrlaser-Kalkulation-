@@ -3264,6 +3264,28 @@ def kapitel_angebot(i):
             "aktuellen Werte für alle Zeilen (gilt nach OK).",
             "Steht in einer älteren Position (ohne Preisstand) eine Zusatzarbeit, die es in den Stammdaten nicht mehr "
             "gibt, zeigt der Status <b>WARNUNG: Zusatzarbeit … unbekannt</b> und sie wird nicht gerechnet.")
+    i.abschnitt("Gewindezeit", marke="gewinde_zeit")
+    i.text("Jedes Gewinde hat eine eigene Zeile mit Größe, Anzahl je Teil und Verfahren (<b>schneiden</b> oder nach "
+           "Flowdrill <b>formen</b>). Daraus rechnet das Programm die <b>Gewindezeit</b>. Sie zählt für die Zeiten "
+           "der Kalkulation, die Auslastung und die Arbeitsvorbereitung. Im Preis bleibt der Preis je Gewinde "
+           "(€ je Stück) aus den Stammdaten Gewinde bzw. <i>Bohrungen prüfen</i>.", kurz=True)
+    i.genauer()
+    i.text("Zeit je Gewinde = (Grundzeit + Gewindelänge × 2 × 60 ÷ (Steigung × Drehzahl)) × Werkstofffaktor. "
+           "Beispiel M8 in QR 40x40x3, Stahl: (8 s + 3 mm × 120 ÷ (1,25 mm × 300 1/min)) × 1,0 = 9,0 s.")
+    i.liste("<b>Gewindelänge</b>: die Wand an der Bohrung (Rohr: Wandstärke des Profils, Blech: Dicke); beim "
+            "Formen nach Flowdrill Wand × Kragenfaktor (Vorgabe 2,0).",
+            "<b>Steigung</b> nach ISO 261, <b>Drehzahl</b> je Größe und Verfahren in den Stammdaten Gewinde "
+            "(Spalten Drehzahl schneiden/formen; leer = Richtwert). Faktor 2 = hinein und zurück.",
+            "<b>Einstellungen → Gewinde (Zeiten)</b>: Grundzeit schneiden (8 s) und formen (6 s), Kragenfaktor, "
+            "Werkstofffaktor Edelstahl (1,6) und Aluminium (0,7), Rüstzeit je Position (0 = aus), Verfahren für "
+            "Gewinde ohne Bohrbild (von Hand, Zeichnung) und der Schalter <i>Gewindezeiten berechnen</i>. Die "
+            "Vorgaben sind Richtwerte: am besten an zwei oder drei typischen Teilen mit der Stoppuhr prüfen.",
+            "Gewinde aus <i>Bohrungen prüfen</i> mit Ausführung <i>Flowdrill + Gewinde formen</i> rechnen als formen, "
+            "die übrigen als schneiden.",
+            "Die Kalkulation zeigt die Zeit im Arbeitsschritt <b>Gewinde</b> (Personal, parallel zur Maschine; "
+            "änderbar unter Stammdaten → Arbeitsschritte). Die Kosten stehen weiter in <i>Gewinde Festpreis</i>.",
+            "Angebote, die vor dieser Version festgeschrieben wurden, rechnen weiter ohne Gewindezeit, damit ihre "
+            "Zeiten gleich bleiben. Ihre Preise ändern sich in keinem Fall.")
     i.abschnitt("Zusatzarbeiten erkennen (gelbe Vorschläge)", marke="zusatz_erkennen")
     i.text("Jede Zusatzarbeit hat <b>Erkennungswörter</b> (Einstellungen → Zusatzarbeiten, z. B. Feuerverzinken: "
            "„verzinkt; fvz; tZn“). Steht eines davon in der <i>Bezeichnung</i>, der <i>Artikelnummer</i>, dem "
