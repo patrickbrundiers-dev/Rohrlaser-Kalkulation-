@@ -222,6 +222,67 @@ def anwenden(d):
     return True
 
 
+# ---------------------------------------------------------------- UI 3.0, Paket U8 (Freigabe Patrick 16.12.2026)
+# Drei Größenklassen für Dialoge mit Rahmen und eine Höhe, die umbrochene Texte ganz zeigt.
+GROESSEN = {"klein": (440, 0), "mittel": (720, 480), "gross": (1000, 640)}
+BILDSCHIRM_ANTEIL = 0.92        # nie größer als dieser Anteil des freien Bildschirms (1366 × 768 bleibt bedienbar)
+
+
+def groessenklasse(d):
+    """klein (Formular, Rückfrage mit Feldern), mittel (Tabelle, Liste oder Text) oder gross (Reiter, Teiler oder
+    Tabelle mit mehr als 6 Spalten). Eigenschaft groesse = "klein"/"mittel"/"gross" legt sie fest."""
+    from PySide6.QtWidgets import QSplitter, QTabWidget, QTableView, QTableWidget
+    wahl = d.property("groesse")
+    if wahl in GROESSEN:
+        return wahl
+    eigene = [w for w in d.findChildren(QWidget) if w.window() is d]
+    if any(isinstance(w, (QTabWidget, QSplitter)) for w in eigene):
+        return "gross"
+    tabellen = [w for w in eigene if isinstance(w, (QTableView, QTableWidget))]
+    if any(t.model() is not None and t.model().columnCount() > 6 for t in tabellen):
+        return "gross"
+    if tabellen or any(isinstance(w, QAbstractItemView) for w in eigene) or \
+            any(type(w).__name__ in ("QPlainTextEdit", "QTextEdit", "QTextBrowser") for w in eigene):
+        return "mittel"
+    return "klein"
+
+
+def _frei(d):
+    scr = d.screen() if hasattr(d, "screen") else None
+    g = scr.availableGeometry() if scr is not None else None
+    return (g.width(), g.height()) if g is not None else (10 ** 5, 10 ** 5)
+
+
+def groesse_anwenden(d):
+    """Dialog mindestens auf seine Größenklasse bringen (nie verkleinern, höchstens BILDSCHIRM_ANTEIL des freien
+    Bildschirms). Ergebnis: Klasse."""
+    k = groessenklasse(d)
+    w, h = GROESSEN[k]
+    fb, fh = _frei(d)
+    w, h = min(w, int(fb * BILDSCHIRM_ANTEIL)), min(h, int(fh * BILDSCHIRM_ANTEIL))
+    if d.width() < w or d.height() < h:
+        d.resize(max(d.width(), w, d.minimumWidth()), max(d.height(), h, d.minimumHeight()))
+    d.setProperty("groesse_klasse", k)
+    return k
+
+
+def hoehe_passend(d):
+    """Umbrochene Texte (QLabel mit Zeilenumbruch) brauchen bei der gegebenen Breite mehr Höhe, als Qt einem Fenster
+    von sich aus gibt; dann überlappten sie das Bild darüber (Naht 9 px, Preisverlauf 8 px, Funktionsprüfung 13.12.).
+    Höhe auf das Nötige erhöhen, höchstens BILDSCHIRM_ANTEIL des freien Bildschirms. Ergebnis: True, wenn erhöht."""
+    lay = d.layout()
+    if lay is None or not lay.hasHeightForWidth():
+        return False
+    noetig = lay.totalHeightForWidth(d.width())
+    if noetig <= d.height():
+        return False
+    neu = min(noetig, int(_frei(d)[1] * BILDSCHIRM_ANTEIL))
+    if neu <= d.height():
+        return False
+    d.resize(d.width(), neu)
+    return True
+
+
 def meldung_einrichten(m):
     """Meldungen einheitlich: Text mit der Maus markierbar (zum Kopieren in Mails/Tickets), Links bleiben klickbar."""
     for name in ("qt_msgbox_label", "qt_msgbox_informativelabel"):
@@ -242,6 +303,11 @@ class _Waechter(QObject):
                     meldung_einrichten(w)
                 elif passt(w):
                     anwenden(w)
+                    groesse_anwenden(w)
+                if not isinstance(w, NIE):
+                    # erst nach dem Zeigen: dann hat das Fenster seine endgültige Breite (Show kommt vorher)
+                    from PySide6.QtCore import QTimer
+                    QTimer.singleShot(0, w, lambda w=w: hoehe_passend(w))
             except Exception as ex:   # noqa: BLE001 – der Rahmen darf keinen Dialog verhindern
                 from . import protokoll
                 protokoll.warnung(f"Dialog-Rahmen für {type(w).__name__} nicht gesetzt: {ex}")
