@@ -313,6 +313,17 @@ def _gegen_griffe(qs, e):
         _num_griff(qs, e, "gegen_d", frei, out)
     ds = [(_d_an(qs, e, s), s) for s in _proben(qs)]
     d_max, s_max = max(ds)
+    h = qs.umfang / PROBEN                      # tiefste Stelle zwischen den Nachbarn genau suchen
+    a_, b_ = s_max - h, s_max + h
+    for _ in range(40):
+        m1, m2 = a_ + (b_ - a_) / 3, b_ - (b_ - a_) / 3
+        if _d_an(qs, e, m1) < _d_an(qs, e, m2):
+            a_ = m1
+        else:
+            b_ = m2
+    if _d_an(qs, e, (a_ + b_) / 2) > d_max:
+        s_max = ((a_ + b_) / 2) % qs.umfang
+        d_max = _d_an(qs, e, s_max)
     if d_max < 1e-6:
         return out
     if qs.r:
@@ -372,7 +383,8 @@ def _zug_s2(qs, e, g, s_neu, d_neu, an):
     U = qs.umfang
     ds = (s_neu - g["s"] + U / 2) % U - U / 2
     if feld == "gegen_drehung":
-        phi = math.degrees(ds / qs.r) if qs.r else 0.0
+        # s läuft im Abwicklungssinn (u = r·sin φ, v = r·cos φ), die Drehung von u zu v: gegenläufig (Codex #946)
+        phi = -math.degrees(ds / qs.r) if qs.r else 0.0
         wert = _drehung_fangen(g["wert"] + phi, an)
     elif feld == "gegen_versatz":
         wert = fangen(g["wert"] + ds * (g.get("dyds") or 1.0), an)
