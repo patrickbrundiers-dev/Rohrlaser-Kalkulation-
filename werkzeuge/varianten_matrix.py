@@ -15,7 +15,9 @@ Viewer und STEP-Export) gegen Regeln, die ohne zweites Rechenmodell gelten:
   (Vieleck der Anzeige); am Rundrohr ist der Rand außen absichtlich breiter (Innenkante maßhaltig): dort innen.
 - I6 Flächenbilanz: die Außenhaut verliert die Fläche des Lochs (Grenze 0,5 %), auf ebener Wand die Innenhaut gleich.
 - I7 Ende in 3D (Gehrung mit 3D-Schnitt): die Stirnfläche ist der Querschnitt / cos(Winkel) (Grenze 0,2 %).
-- O1 offene Profile (U, Winkel): das Loch ist in der Fläche ausgeschnitten (sonst nur als Linie gezeichnet).
+- O1 offene Profile (U, C, L, T, I/H): liegt unter dem Loch genau eine Wand, ist es auf beiden Seiten der Wand
+  ausgeschnitten (Fläche 1 %), mit Lochwand und dichtem Netz; liegt es über einer anderen Wand (Flansch über dem
+  Steg), bleibt es wie bisher eine Linie (O2 meldet, wenn doch geschnitten wird).
 
 Es wird nichts am Programm geändert. Aufruf:
   python werkzeuge/varianten_matrix.py [--bericht DATEI.md] [--json DATEI] [--nur QR,RR] [--prozesse 4]
@@ -51,7 +53,10 @@ RUND = (("RR 42,4x2", dict(form="Rundrohr", a=42.4, wand=2)),
         ("RR 88,9x3", dict(form="Rundrohr", a=88.9, wand=3)),
         ("RR 21,3x2", dict(form="Rundrohr", a=21.3, wand=2)))
 OFFEN = (("U 60x30x4", dict(form="U-Profil", a=60, b=30, wand=4)),
-         ("L 40x40x4", dict(form="Winkel", a=40, b=40, wand=4)))
+         ("C 60x30x3", dict(form="C-Profil", a=60, b=30, wand=3)),
+         ("L 40x40x4", dict(form="L-Profil", a=40, b=40, wand=4)),
+         ("T 50x50x5", dict(form="T-Profil", a=50, b=50, wand=5)),
+         ("I 100x50x5", dict(form="I-/H-Träger", a=100, b=50, wand=5)))
 SEITEN = {"oben": (0.0, 1.0), "vorne": (-1.0, 0.0), "unten": (0.0, -1.0), "hinten": (1.0, 0.0)}     # Normale (X, Y)
 RUND_WINKEL = (0.0, 90.0, 225.0)
 
@@ -201,9 +206,12 @@ def faelle(nur=None):
                                         kontur="Gehrung", ende=dict(winkel=w, achse=achse, **({"d3": True} if d3 else {})),
                                         d3=d3, winkel=w, seite=None, q=0.0))
     for name, p in OFFEN:
-        kname, k, _ = konturen(min(p["a"], p["b"]) - p["wand"])[0]
-        out.append(dict(id=f"{name} {kname}", gruppe="offen", name=name, profil=dict(p), kontur=kname,
-                        eingabe=dict(k, anzahl=1, x=120.0, q=0.0), seite=None, q=0.0))
+        for fl in sk.Querschnitt(rohr3d.mit_radius(p, {})).flaechen:
+            for kname, k, halb in konturen(fl.breite / 2):
+                for q in (0.0, round(fl.breite / 4, 2)):
+                    out.append(dict(id=f"{name} {kname} {fl.name} q{q:g}", gruppe="offen", name=name, profil=dict(p),
+                                    kontur=kname, eingabe=dict(k, anzahl=1, x=120.0, q=q, seite=fl.name),
+                                    seite=fl.name, q=q, halb=halb))
     if nur:
         out = [f for f in out if any(f["id"].startswith(s) for s in nur)]
     return out
@@ -245,10 +253,7 @@ def pruefen(fall):
     lg = sw.kontur(ein)[0]
     werte["schnitt"] = round(lg, 3)
     if fall["gruppe"] == "offen":
-        werte["A_weg"] = round(a0 - flaeche(n, "A"), 2)
-        if werte["A_weg"] < 1.0:
-            befunde.append(f"O1 Loch nicht in der Fläche ausgeschnitten (Außenhaut {werte['A_weg']:g} mm² kleiner)")
-        return dict(id=fall["id"], befunde=befunde, werte=werte)
+        return _offen(fall, n, a0, lg, befunde, werte)
 
     # I1 dicht
     lk = luecke(n)
@@ -315,6 +320,46 @@ def pruefen(fall):
             befunde.append(f"I6 Loch innen {i_weg:.2f} mm² statt außen {a_weg:.2f} mm²")
     elif a_weg < i_weg - GRENZE_BILANZ * a_weg:
         befunde.append(f"I6 Rundrohr: Loch außen {a_weg:.2f} kleiner als innen {i_weg:.2f} mm²")
+    return dict(id=fall["id"], befunde=befunde, werte=werte)
+
+
+def _offen(fall, n, a0, lg, befunde, werte):
+    """Offenes Profil: Erwartung aus dem Querschnitt (unter dem Loch liegt genau eine Wand, dahinter Luft), dann
+    entweder sauber ausgeschnitten (O1) oder, wenn das Loch über einer anderen Wand liegt, wie bisher nur Linie."""
+    prof, ein = fall["profil"], fall["eingabe"]
+    qs = sk.Querschnitt(rohr3d.mit_radius(prof, {}))
+    fl = qs.flaeche(fall["seite"])
+    um = list(qs.umriss_rund(12)[0])
+    z = (n["l"].get("K") or [[]])[0]
+    pk = [(-z[j], z[j + 1]) for j in range(0, len(z) - 2, 3)]       # Netz X = −u
+    if not pk:
+        befunde.append("O1 Kontur fehlt")
+        return dict(id=fall["id"], befunde=befunde, werte=werte)
+    sm = sum((u - fl.mitte[0]) * fl.dir[0] + (v - fl.mitte[1]) * fl.dir[1] for u, v in pk) / len(pk)
+    w, (nu, nv), (du, dv) = prof["wand"], fl.n, fl.dir
+    durch = True
+    for i in range(11):
+        s = sm - fall["halb"] + 2 * fall["halb"] * i / 10
+        u, v = fl.mitte[0] + s * du, fl.mitte[1] + s * dv
+        if not rohr3d._innen((u - 0.5 * w * nu, v - 0.5 * w * nv), um) or \
+                rohr3d._innen((u - (w + 0.05) * nu, v - (w + 0.05) * nv), um):
+            durch = False
+    a_weg = a0 - flaeche(n, "A")
+    werte.update(durch=durch, A_weg=round(a_weg, 3), K=round(flaeche(n, "K"), 3))
+    if not durch:
+        if a_weg > 1.0:
+            befunde.append(f"O2 Loch über einer anderen Wand ausgeschnitten ({a_weg:.1f} mm²)")
+        return dict(id=fall["id"], befunde=befunde, werte=werte)
+    lk = luecke(n)
+    werte["luecke"] = round(lk, 5)
+    if lk > GRENZE_DICHT:
+        befunde.append(f"I1 Netz nicht geschlossen (Lücke ≈ {lk:.3f} mm²)")
+    pts = sk.umriss_kontur(ein)
+    soll = 2 * abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))) / 2
+    if abs(a_weg - soll) > 0.01 * soll:
+        befunde.append(f"O1 Loch nicht ausgeschnitten (Fläche {a_weg:.1f} statt {soll:.1f} mm² auf beiden Seiten)")
+    if abs(werte["K"] - lg * w) > 0.015 * lg * w:
+        befunde.append(f"I3 Lochwand {werte['K']:.1f} mm² statt {lg * w:.1f} (Schnittlänge × Wand)")
     return dict(id=fall["id"], befunde=befunde, werte=werte)
 
 

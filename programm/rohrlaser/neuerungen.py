@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.742", "<b>Konturen an offenen Profilen im 3D ausgeschnitten</b>: An U-, C-, L-, T-Profil und I-/H-Träger "
+                "war eine Bohrung oder Kontur im 3D (Editor, Viewer) nur als Linie auf der Fläche gezeichnet, die "
+                "Wand blieb zu. Jetzt ist das Loch durch die Wand ausgeschnitten, mit Lochwand, wie beim Rohr. Liegt "
+                "eine Kontur über einer anderen Wand (Flansch genau über dem Steg), bleibt sie wie bisher eine Linie. "
+                "Rechnung, Schnittlänge, Preise und STEP-Export bleiben gleich ([[profile]]).",
+                "Konturen an offenen Profilen im 3D ausgeschnitten"],
     ["0.9.741", "<b>Bohrungen am Rohr ohne Radius gerade</b>: Am Quadrat- und Rechteckrohr ohne Außenradius (z. B. "
                 "Aluminium scharfkantig) liefen Bohrungen und Konturen neben der Wandmitte im 3D schräg durch die "
                 "Wand, weil der Rand innen zur Mitte hin versetzt war (40 × 2, Bohrung 8 mm neben der Mitte: innen "

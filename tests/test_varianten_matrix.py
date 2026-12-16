@@ -1,7 +1,7 @@
 """Varianten-Matrix Editor-3D (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“, Phase 3, Paket J1).
 
 Prüft mit werkzeuge/varianten_matrix.py einen festen Auszug der Matrix (jeder 4. Wandfall, alle Enden und offenen
-Profile): Netz dicht, Lochwand gerade, Lochwand-Fläche, Lage, Schnittlänge, Flächenbilanz, Stirnfläche bei
+Profile U, C, L, T, I/H): Netz dicht, Lochwand gerade, Lochwand-Fläche, Lage, Schnittlänge, Flächenbilanz, Stirnfläche bei
 Gehrung in 3D. Die ganze Matrix (über 1.100 Fälle) läuft mit dem Werkzeug vor jedem Sammel-Update.
 
 Außerdem: die Regeln selbst schlagen an (schräge Lochwand, verschobenes Loch, offenes Netz), damit ein grüner Lauf
@@ -18,8 +18,7 @@ sys.path.insert(0, str(HIER.parent / "werkzeuge"))
 import varianten_matrix as vm  # noqa: E402
 
 fehler = 0
-# bekannte Lücke: offene Profile zeigen eine Kontur nur als Linie (eigener Fix-PR)
-BEKANNT = {"U 60x30x4 Bohrung": "O1", "L 40x40x4 Bohrung": "O1"}
+BEKANNT = {}      # Fall -> erwartete Regel (bekannte Lücke); seit 0.9.742 keine (offene Profile ausgeschnitten)
 
 
 def pruefe(bed, text):
@@ -36,6 +35,9 @@ wand = [f for f in alle if f["gruppe"] in ("kasten", "rund")]
 auszug = wand[::4] + [f for f in alle if f["gruppe"] in ("ende", "offen")]
 radien = {f["profil"].get("r_aussen") for f in auszug if f["gruppe"] == "kasten" and f["name"] == "QR 40x2"}
 pruefe(radien == {0.0, 1.0, 2.0, 4.0, 6.0}, f"Eckradien im Auszug: {sorted(radien)}")
+offen = [f for f in auszug if f["gruppe"] == "offen"]
+pruefe(len(offen) >= 150 and {f["profil"]["form"] for f in offen} >= {"U-Profil", "L-Profil", "T-Profil"},
+       f"offene Profile im Auszug: {len(offen)}")
 for e in vm.lauf(auszug):
     regeln = {b.split(" ")[0] for b in e["befunde"]}
     erwartet = {BEKANNT[e["id"]]} if e["id"] in BEKANNT else set()
