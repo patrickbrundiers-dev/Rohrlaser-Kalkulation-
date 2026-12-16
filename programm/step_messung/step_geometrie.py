@@ -57,7 +57,7 @@ except ImportError:  # ältere OCP-Versionen
     from OCP.TopTools import (TopTools_IndexedMapOfShape, TopTools_IndexedDataMapOfShapeListOfShape,
                               TopTools_HSequenceOfShape)
 from OCP.BRep import BRep_Tool
-from OCP.gp import gp_Pln, gp_Pnt, gp_Dir, gp_Vec, gp_Ax3, gp_Trsf
+from OCP.gp import gp_Pln, gp_Pnt, gp_Dir, gp_Vec, gp_Ax2, gp_Ax3, gp_Trsf
 from OCP.TopLoc import TopLoc_Location
 
 import sys as _sys
@@ -5475,7 +5475,137 @@ def _drehfraes(solid, t, datei, koerper):
         n = pruefen(solid, t, datei, koerper)
     except Exception:  # Dreh-/Fräs-Erkennung darf die Messung nie verhindern
         return t
-    return n if n is not None and (t is not None or n.drehfraes) else t
+    n = n if n is not None and (t is not None or n.drehfraes) else t
+    if n is not None and n is t and getattr(t, "sicken", None):
+        try:
+            _sicken_umrechnen(t)
+            _sicken_melden(t)
+        except Exception as e_:  # noqa: BLE001 – Meldung der Sicke darf die Messung nie stören: Grund als Hinweis
+            t.hinweise.append(f"Sicke erkannt, Meldung nicht möglich ({type(e_).__name__}): Umformen prüfen")
+    return n
+
+
+SICKE_HINWEIS = "nicht gelasert, Umformen als Zusatzarbeit prüfen"
+
+
+class _SickenMerker:
+    sicken = None
+    _sicke_achse = None
+
+
+def _sicke_glaetten(solid, sicken, achse):
+    """Kopie des Rohrs, in der jede Sicke auf den Rohrquerschnitt zurückgesetzt ist (Wulst außen weg, innen Wand
+    gefüllt bzw. umgekehrt beim Einzug): nur für die Profilmessung, damit Länge, Enden und Konturen wie am geraden Rohr
+    gemessen werden. Das Original bleibt unverändert."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+    o, d = achse
+    rd = gp_Dir(*d)
+    od = o[0] * d[0] + o[1] * d[1] + o[2] * d[2]
+    form = solid
+    for s_ in sicken:
+        (a, b), (ra, ri) = s_["_band"], s_["_r"]
+        h = abs(s_["hoehe"])
+        p = gp_Pnt(*(o[k] + d[k] * (a - od) for k in range(3)))
+        ax = gp_Ax2(p, rd)
+
+        def ring(r_aus, r_in):
+            voll = BRepPrimAPI_MakeCylinder(ax, r_aus, b - a).Shape()
+            return BRepAlgoAPI_Cut(voll, BRepPrimAPI_MakeCylinder(ax, r_in, b - a).Shape()).Shape()
+        form = BRepAlgoAPI_Cut(form, ring(ra + h + 1.0, ra)).Shape()                 # Wulst außen
+        form = BRepAlgoAPI_Cut(form, ring(ri, max(ri - h - 1.0, 0.01))).Shape()       # Einzug innen
+        form = BRepAlgoAPI_Fuse(form, ring(ra, ri)).Shape()                          # Wand wie im Rohr
+    from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+    u = ShapeUpgrade_UnifySameDomain(form, True, True, True)
+    u.Build()
+    sol = _liste(u.Shape(), TopAbs_SOLID)
+    return sol[0] if len(sol) == 1 else None
+
+
+def _sicke_messen(solid, datei, koerper, netz):
+    """Rundrohr mit Sicke (step_drehfraes.rohr_mit_sicke): Messung am geglätteten Rohr (_sicke_glaetten) mit Hinweis
+    je Sicke, oder None (keine Sicke, Messung kein Rundrohr). Ohne diesen Weg trennt die Anbau-Suche den Wulst ab und
+    zerteilt dabei das Rohr (Länge nur bis zur Sicke)."""
+    try:
+        import step_drehfraes as df
+        m = _SickenMerker()
+        df.drehteil(df.flaechen(solid), m)
+        if not m.sicken:
+            return None
+        glatt = _sicke_glaetten(solid, m.sicken, m._sicke_achse)
+        if glatt is None:
+            return None
+        t = _profil_messen(glatt, datei, koerper, netz)
+    except Exception:  # noqa: BLE001 – dann wie bisher (Trennung)
+        return None
+    if t is None or t.profilform != "Rundrohr":
+        return None
+    t.sicken, t._sicke_achse = m.sicken, m._sicke_achse
+    _sicken_umrechnen(t)
+    _sicken_melden(t)
+    if t.netz and not t.netz.get("nur_linien"):
+        try:
+            _sicke_ins_netz(t, solid)
+        except Exception as e_:  # noqa: BLE001 – 3D dann ohne Wulst, Messung bleibt: Grund als Hinweis
+            t.hinweise.append(f"Sicke in 3D nicht dargestellt ({type(e_).__name__})")
+    return t
+
+
+def _sicken_umrechnen(t):
+    """z der Sicken (step_drehfraes.rohr_mit_sicke zählt längs seiner eigenen Zylinderachse) ins System des Teils:
+    z ab Ende A längs t.achse_global. Ohne das läge eine außermittige Sicke gespiegelt, wenn die Achsen entgegengesetzt
+    zeigen. Braucht _band (Lage längs der Zylinderachse) und t._sicke_achse."""
+    achse = getattr(t, "_sicke_achse", None)
+    if not achse or not t.ende_a_global or not t.achse_global:
+        return
+    o, d = achse
+    od = sum(o[k] * d[k] for k in range(3))
+    for s_ in t.sicken:
+        if "_band" not in s_:
+            continue
+        mitte = (s_["_band"][0] + s_["_band"][1]) / 2
+        p = [o[k] + d[k] * (mitte - od) - t.ende_a_global[k] for k in range(3)]
+        s_["z"] = round(sum(p[k] * t.achse_global[k] for k in range(3)), 1)
+
+
+def _sicke_ins_netz(t, solid):
+    """3D-Ansicht: die Flächen der Sicke aus der Datei (nicht aus der geglätteten Messform) ins Netz hängen."""
+    lok = _transformiere(solid, _rohr_ax3(t))
+    zmin = _z_bereich(lok)[0]
+    faces = TopTools_IndexedMapOfShape()
+    for f in _liste(lok, TopAbs_FACE):
+        z0, z1 = _z_bereich(f)
+        if any(s_["z"] - s_["breite"] / 2 - 0.5 <= z0 - zmin and z1 - zmin <= s_["z"] + s_["breite"] / 2 + 0.5
+               for s_ in t.sicken):
+            faces.Add(f)
+    if faces.Extent():
+        _netz_anhaengen(t.netz, dreiecksnetz(lok, faces, {i: "A" for i in range(1, faces.Extent() + 1)}, [], zmin,
+                                             max(t.abm_a, t.abm_b), voll=True))
+
+
+def _sicken_melden(t):
+    """Rohr mit Sicke (step_drehfraes.rohr_mit_sicke, Geometrie-Katalog D04, Plan G4/E2): der Wulst ist umgeformte
+    Rohrwand, kein Anbauteil. Die Trennung hat ihn als Anbauteil (Sonstiges) bzw. Restkörper abgelegt: diese Einträge
+    fallen weg, auch ihre Positionsmarken-Gravur; dafür je Sicke ein deutlicher Hinweis. Schnitt und Länge bleiben."""
+    zonen = [(s_["z"] - s_["breite"] / 2 - 1.0, s_["z"] + s_["breite"] / 2 + 1.0) for s_ in t.sicken]
+    weg = [d for d in t.anbauteile if d.get("z") is not None and any(a <= d["z"] <= b for a, b in zonen)]
+    for d in weg:
+        t.anbauteile.remove(d)
+        t.gravur -= d.get("gravur_laenge") or 0.0
+        t.gravur_anbau -= d.get("gravur_laenge") or 0.0
+        t.gravur_konturen -= 1 if (d.get("gravur_laenge") or 0) > 0 else 0
+        t.hinweise = [h for h in t.hinweise if not h.startswith(f"Anbauteil {d['nr']} (")]
+    if weg and not t.anbauteile:
+        t.sicherheit.pop("anbauteile", None)
+        if t.netz:
+            (t.netz.get("l") or {}).pop("GA", None)
+        t.hinweise = [h for h in t.hinweise if "weitere Restkörper in der Rohrhülle" not in h]
+    for s_ in t.sicken:
+        art_ = "Wulst" if s_["hoehe"] > 0 else "Einzug"
+        if any(h.startswith("Sicke (") and f"z = {s_['z']:g} mm".replace(".", ",") in h for h in t.hinweise):
+            continue
+        t.hinweise.append(f"Sicke ({art_} {abs(s_['hoehe']):g} mm, {s_['breite']:g} mm breit) bei z = {s_['z']:g} mm: "
+                          f"{SICKE_HINWEIS}".replace(".", ","))
 
 
 def _analysiere(solid, datei="", koerper=1, netz=False, flach_bis=FLACHSTAHL_BIS):
@@ -5538,8 +5668,13 @@ def _analysiere(solid, datei="", koerper=1, netz=False, flach_bis=FLACHSTAHL_BIS
     # aufgesetzte Teile (Bolzen, Laschen, Kopfplatten …): nur bei Verdacht trennen und neu messen (sonst bleibt alles
     # wie bisher); Rohrlaser-Geometrie ohne Anbauteile, die Messung ohne Trennung steht kurz in t.trennung und ganz
     # in t.alternative
-    if t is None or not t.profilform or getattr(t, "_anbau_verdacht", False) or t.profilform == "Sonderprofil" or \
-            t.sicherheit.get("wandstaerke") == "unsicher":
+    verdacht = t is None or not t.profilform or getattr(t, "_anbau_verdacht", False) or \
+        t.profilform == "Sonderprofil" or t.sicherheit.get("wandstaerke") == "unsicher"
+    if verdacht:
+        s_t = _sicke_messen(solid, datei, koerper, netz)
+        if s_t is not None:     # Rundrohr mit Sicke (G4): nichts abzutrennen, gemessen ohne den Wulst
+            t, fehler, verdacht = s_t, None, False
+    if verdacht:
         try:
             g = _getrennt_messen(solid, datei, koerper, netz, t)
         except Exception:  # Trennung gescheitert: Messung ohne Trennung gilt

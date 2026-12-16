@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.732", "<b>Rundrohr mit Sicke bleibt Rohr</b> (Plan „Jede Rohrgeometrie“, G4): Ein Rundrohr mit "
+                "umlaufendem Wulst oder Einzug (Sicke) war bisher ein Drehteil. Jetzt misst der STEP-Import es als "
+                "Rundrohr in voller Länge mit geraden Enden, zeigt die Sicke in 3D und meldet „Sicke … nicht gelasert, "
+                "Umformen als Zusatzarbeit prüfen“. Die Sicke wird nie als Anbauteil mit Gravur abgetrennt ([[step]]).",
+                "Rundrohr mit Sicke wird als Rohr erkannt, Sicke als Zusatzarbeit gemeldet."],
     ["0.9.731", "<b>Schweißfase an Bohrungen benannt</b> (Plan „Jede Rohrgeometrie“, G4): Geht eine Senkung als Kegel "
                 "durch die ganze Wand (Schweißfase an einer Innenkontur), nennt der STEP-Import sie so: „Kegel durch "
                 "die ganze Wand (Schweißfase): Laser schneidet die Bohrung innen, die Fase ist Nacharbeit“. "

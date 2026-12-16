@@ -1,5 +1,6 @@
 """Rohrenden aus Paket G2 (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“): aufgebohrte Enden (Katalog
-B09) und Enden an zwei Rohren (Y-/K-Knoten, Katalog B07); dazu aus Paket G4 die Schweißfase an einer Bohrung (C11).
+B09) und Enden an zwei Rohren (Y-/K-Knoten, Katalog B07); dazu aus Paket G4 die Schweißfase an einer Bohrung (C11)
+und das Rundrohr mit Sicke (D02).
 
 Ein Rundrohr, das an den Enden innen aufgebohrt ist (Supportpaket 14.12.2026: Ø25 × 4, Enden innen Ø18,63 × 25,4 mm),
 hat einen geraden Endschnitt: die Bohrungswand läuft längs der Achse und wird nicht gelasert. Vorher hieß die
@@ -110,6 +111,46 @@ def _():
     assert k["durchmesser"] == 18.0 and abs(k["schnittlaenge"] - 56.55) < 0.01, k
     t, = sg.analysiere_datei(str(HIER / "step_konturen" / "K04_RE60x40x3_Senkung_Flowdrill.step"))
     assert not any(k.get("schweissfase") for k in t.konturen_liste), "Senkung mit Bohrung ist keine Schweißfase"
+
+
+@fall("G4: Rundrohr mit Sicke bleibt Rohr in voller Länge, Sicke gemeldet und in 3D, kein Anbauteil")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step_katalog" / "GK07_RR42-4x2_Sicke.step"), netz=True)
+    assert t.bauteiltyp == "Profil" and t.profilform == "Rundrohr", (t.bauteiltyp, t.profilform)
+    assert abs(t.laenge - 300) < 0.01 and abs(t.abm_a - 42.4) < 0.01 and abs(t.wandstaerke - 2) < 0.01, t.laenge
+    assert [k.get("form") for k in _enden(t)] == ["gerade", "gerade"], _enden(t)
+    assert not t.anbauteile and not t.gravur, (t.anbauteile, t.gravur)
+    h, = [h for h in t.hinweise if sg.SICKE_HINWEIS in h]
+    assert "Wulst 2 mm, 10 mm breit" in h and "z = 150 mm" in h, h
+    p = t.netz["p"]
+    r = max((p[i] ** 2 + p[i + 1] ** 2) ** 0.5 for i in range(0, len(p), 3))
+    assert abs(r - 23.2) < 0.05, f"3D ohne Wulst: r max {r}"
+    t, = sg.analysiere_datei(str(HIER / "step_katalog" / "GK08_RR25x4_Enden_aufgebohrt.step"))
+    assert not getattr(t, "sicken", None), "aufgebohrte Enden sind keine Sicke"
+
+
+@fall("G4: außermittige Sicke, Rohr in der Datei umgedreht: z ab Ende A wie in der STEP (Codex-Befund)")
+def _():
+    import tempfile
+    sys.path.insert(0, str(HIER))
+    import erzeuge_katalog_teile as ek
+    import erzeuge_testteile as et
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf
+    form = ek._drehkoerper([(19.2, 0), (21.2, 0), (21.2, 75), (23.2, 78), (23.2, 82), (21.2, 85), (21.2, 300),
+                            (19.2, 300), (19.2, 85), (21.2, 82), (21.2, 78), (19.2, 75)])
+    tr = gp_Trsf()
+    tr.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(1, 0, 0)), 3.141592653589793)
+    with tempfile.TemporaryDirectory() as ordner:
+        for name, f in (("auf", form), ("ab", BRepBuilderAPI_Transform(form, tr, True).Shape())):
+            et.schreibe(f, "SK_" + name, Path(ordner))
+            t, = sg.analysiere_datei(str(Path(ordner) / f"SK_{name}.step"), netz=True)
+            soll = abs(t.ende_a_global[2] - (80 if name == "auf" else -80))
+            h, = [h for h in t.hinweise if sg.SICKE_HINWEIS in h]
+            assert f"z = {soll:g} mm" in h, (name, soll, h)
+            p = t.netz["p"]
+            zw = [p[i + 2] for i in range(0, len(p), 3) if (p[i] ** 2 + p[i + 1] ** 2) ** 0.5 > 22.5]
+            assert abs((min(zw) + max(zw)) / 2 - soll) < 0.1, (name, soll, min(zw), max(zw))
 
 
 if __name__ == "__main__":
