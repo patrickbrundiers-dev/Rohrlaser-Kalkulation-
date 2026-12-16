@@ -833,7 +833,7 @@ class RichtwerteTabelle(QTableWidget):
     def _faerben(self):
         for r in range(self.rowCount()):
             eigen = bool(self.item(r, 2).text().strip())
-            self.item(r, 2).setBackground(stil.farbe(design.GELB_FLAECHE) if eigen else stil.farbe(design.WEISS))
+            self.item(r, 2).setBackground(stil.farbe("#FFF2CC") if eigen else stil.farbe(design.WEISS))  # farbe fest
             self.cellWidget(r, 3).setEnabled(eigen)
 
     def zuruecksetzen(self, r):

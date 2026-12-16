@@ -9,14 +9,13 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                                QToolButton, QVBoxLayout)
 
-from . import design
 from . import NAME, stil
 from . import hauptadmin as H
 
 STIL = f"""
 QFrame#anmeldeKopf {{ background: {stil.AKZENT}; border: none; }}
-QLabel#anmeldeName {{ color: {design.WEISS}; font-size: 15pt; font-weight: bold; }}
-QLabel#anmeldeUnter {{ color: {design.BLAU_FLAECHE}; }}
+QLabel#anmeldeName {{ color: #FFFFFF; font-size: 15pt; font-weight: bold; }}
+QLabel#anmeldeUnter {{ color: #DDEBF7; }}
 QLabel#anmeldeInfo {{ color: {stil.TEXT_GRAU}; }}
 QLabel#anmeldeFehler {{ color: {stil.ROT}; background: {stil.ROT_FLAECHE}; border: 1px solid {stil.ROT};
                         border-radius: 4px; }}
