@@ -53,10 +53,13 @@ ok("S1 RP-Profile per Fingerabdruck erkannt (auch schräg im Raum), Doppellage k
 t = teile["RP01_0106-35_L1000"][0]
 assert any("gleicher Querschnitt: RP 0143-20" in x for x in t.hinweise), t.hinweise
 t = teile["RP04_0106-35_2xD8_L700"][0]
-assert t.bohrungen == {8.0: 2} or sum(t.bohrungen.values()) == 2, t.bohrungen
+# Prüfteil schief: die Ø8-Zylinder liegen in der Seitenwand-Ebene (Rand 87,9 statt π·8) -> Sonderkontur, keine
+# Bohrung (G4c, 16.12.2026), daher auch nicht in der Bohrungssumme
+assert not t.bohrungen and [k["art"] for k in t.konturen_liste if k["art"] not in ("Ende A", "Ende B")] == \
+    ["Sonderkontur", "Sonderkontur"], t.bohrungen
 t = teile["RP03_0142-34_Gehrung45_L600"][0]
 assert t.ende_a_gerade and not t.ende_b_gerade and t.ende_b > t.ende_a * 1.05, (t.ende_a, t.ende_b)
-ok("S2 gleiche Querschnitte im Hinweis, Bohrungen gezählt, Gehrung erkannt")
+ok("S2 gleiche Querschnitte im Hinweis, Zylinderwand ohne Loch keine Bohrung, Gehrung erkannt")
 
 (t,) = teile["RP05_0106-35_Zwischensteg_L500"]
 assert t.profilform == "Sonderprofil" and t.kammern == 2, (t.profilform, t.kammern)
