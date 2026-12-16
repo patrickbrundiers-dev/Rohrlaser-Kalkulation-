@@ -81,7 +81,7 @@ def griffe(e):
     elif art == TEXT_GRAVUR:            # S1: Schrifthöhe am oberen Rand des Hüllrechtecks
         from . import gravur_text
         _, h_ = gravur_text.masse(e.get("text"), _z(e.get("hoehe")))
-        w = math.radians(_z(e.get("winkel")))      # mit der Schrift gedreht (wie _text_zeichnen, Codex #941)
+        w = math.radians(_z(e.get("winkel")))      # mit der Schrift gedreht (wie _text_zeichnen, Codex-Befund PR 941)
         sw_, cw_ = math.sin(w), math.cos(w)
         out = [_griff(e, "hoehe", (h_ / 2 * sw_, h_ / 2 * cw_), (sw_, cw_), 2.0)] if h_ else []
     elif art in (BOHRUNG, SENKUNG, FLOWDRILL):
@@ -192,7 +192,7 @@ def _durchbruch(e):
     if t_ and x1 > x0:
         out.append(_griff(e, "t", (x1, qm), (1.0, 0.0), 2 * t_ / (x1 - x0)))
     if d_:
-        # Winkel mit Vorzeichen wie Dialog Gegenrohr und durchdringung._alpha (−80 … 80°, Codex #941)
+        # Winkel mit Vorzeichen wie Dialog Gegenrohr und durchdringung._alpha (−80 … 80°, Codex-Befund PR 941)
         out.append(_griff(e, "winkel", (x1 + 6.0, q0), (1.0, 0.0), 1.0, lo=-80.0, hi=80.0, einheit="°",
                           raster=1.0))
     return out
