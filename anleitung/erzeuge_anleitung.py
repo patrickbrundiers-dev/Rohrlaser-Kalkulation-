@@ -8556,7 +8556,7 @@ def kapitel_optimieren(i):
             "Gehrung in jede Richtung und um beide Achsen setzen; <i>gekippt über</i> (Höhe/Breite) stellt sich "
             "dabei passend ein. Bei offenen Profilen und Flachstahl wählt das Menü <i>Gekippt über</i> Höhe oder "
             "Breite.",
-            "<b>Punkte im Bild</b> (seit 0.9.733, im 3D-Modell und im Fenster <b>Abwicklung</b>): Bei einem "
+            "<b>Punkte im Bild</b> (seit 0.9.734, im 3D-Modell und im Fenster <b>Abwicklung</b>): Bei einem "
             "gewählten Polygon und einer Sonderkontur aus dem STEP ist jeder Eckpunkt ein kleiner Kreis. Ziehen "
             "verschiebt den Punkt (fängt auf 0,5 mm, Alt = frei), die übrigen Punkte bleiben am Rohr stehen. "
             "<b>Doppelklick auf eine Kante</b> setzt einen Punkt in ihre Mitte, auf einem Bogen genau in die Mitte "
@@ -8566,13 +8566,13 @@ def kapitel_optimieren(i):
             "steht beim Ziehen die Kontur wie importiert grau gestrichelt darunter und am Mauszeiger die größte "
             "Abweichung zur STEP in mm. Eine Sonderkontur gilt danach als von Hand geändert (Schnittlänge = Umfang "
             "der Punkte); eine nicht bearbeitete Kontur behält ihre Messung.",
-            "<b>In freie Kontur umwandeln</b> (seit 0.9.733, Rechtsklick auf Bohrung, Langloch oder Rechteck, auch "
+            "<b>In freie Kontur umwandeln</b> (seit 0.9.734, Rechtsklick auf Bohrung, Langloch oder Rechteck, auch "
             "mit Eckradius oder Fase): die Kontur wird ein Polygon mit denselben Ecken und echten Bögen, ohne "
             "Formänderung; Lage, Seite, quer, Drehung, Anzahl und Abstand bleiben. Danach lassen sich ihre Punkte "
             "frei ziehen. Die Schnittlänge rechnet dann aus den Punkten (Bögen als Sehnen mit höchstens 0,02 mm "
             "Abstand, also höchstens einige Hundertstel Millimeter kürzer). Nicht für Schlitze (zum Ende offen), "
             "Bohrungen am Rundrohr (dort gilt für Bohrungen der Bogen innen), schräge und gemessene Konturen.",
-            "<b>Enden im Bild</b> (seit 0.9.734, im 3D-Modell und im Fenster <b>Abwicklung</b>): Auch die Enden "
+            "<b>Enden im Bild</b> (seit 0.9.736, im 3D-Modell und im Fenster <b>Abwicklung</b>): Auch die Enden "
             "haben Griffe auf ihrer Schnittlinie. In der Abwicklung stellt ein Kreis gegenüber der längsten Seite "
             "die Gehrung (wie der Griff an der Schnittebene im 3D: ganze Grad, fängt 15°, 30°, 45° …, über die "
             "Spitze hinaus andersherum). Bei einer <i>Endkontur</i> (V, U, S, Bogen, Schräg, Stufen, Freiform) "
@@ -8584,13 +8584,13 @@ def kapitel_optimieren(i):
             "an ist. Punkte einer Freiform: Doppelklick zwischen zwei Punkten setzt einen ein (die Form bleibt), "
             "Rechtsklick löscht einen (in der Abwicklung sofort, im 3D über <i>Punkt … löschen</i>), mindestens 2 "
             "bleiben.",
-            "<b>In Freiform-Ende umwandeln</b> (seit 0.9.734, Rechtsklick auf die Schnittlinie eines Endes in der "
+            "<b>In Freiform-Ende umwandeln</b> (seit 0.9.736, Rechtsklick auf die Schnittlinie eines Endes in der "
             "Abwicklung oder auf das Ende im 3D): ein komplexes Ende aus der STEP (gemessener Verlauf) oder eine "
             "Endkontur wird eine <i>Freiform Abwicklung</i> mit denselben Punkten, höchstens 0,01 mm vom bisherigen "
             "Verlauf; danach lässt sich jeder Punkt im Bild ziehen. Die Schnittlänge rechnet dann aus den Punkten wie "
             "bei jeder Endkontur. Ein Verlauf, der nicht am Teilende beginnt, wird nicht umgewandelt. Gehrung, "
             "Gegenrohr und Ausklinkung behalten ihre eigenen Griffe bzw. Fenster.",
-            "<b>Griffe im Blech-Editor</b> (seit 0.9.735, in der Abwicklung und am gefalteten Blech im 3D): die "
+            "<b>Griffe im Blech-Editor</b> (seit 0.9.737, in der Abwicklung und am gefalteten Blech im 3D): die "
             "gewählte Innenkontur hat dieselben Griffe wie am Rohr: Quadrate für Länge, Breite, Durchmesser und "
             "Radius, ein Kreis für die Drehung (Rechteck, Langloch, Polygon …), beim Polygon ein weißer Kreis je "
             "Eckpunkt. Ziehen fängt auf 0,5 mm bzw. 1° (Alt = frei), das Maß steht am Mauszeiger, ein Zug ist ein "
@@ -18658,7 +18658,10 @@ def kapitel_step_messung(i):
             "zur Wand abweicht (schräge Durchdringung). <i>gegenüber</i> kennzeichnet zwei Bohrungen auf einer Achse "
             "(eine Bohrung durch beide Wände, zwei Konturen). Im Rundrohr ist die Schnittlänge einer Bohrung "
             "senkrecht zur Oberfläche die Kontur beim 2D-Schnitt: Innenkante radial auf die Außenhaut geschoben "
-            "(außen breiter als die Konstruktion, STEP-JSON 1.11).",
+            "(außen breiter als die Konstruktion, STEP-JSON 1.11). Seit 0.9.733 heißt eine Zylinderfläche nur "
+            "dann Bohrung, wenn sie wirklich ein Loch ist: liegt ihre Achse fast in der Wandebene (ab 80°) oder ist "
+            "ihr Rand viel länger als der Kreis, wird sie <b>Sonderkontur</b> mit Hinweis „keine Bohrung, Kontur "
+            "wie in der STEP“; Schnittlänge wie gemessen.",
             "<b>Langloch</b> und <b>Rechteckausschnitt</b> mit Länge, Breite und Richtung (90° = längs zur "
             "Rohrachse).",
             "<b>Sonderkontur</b>: jede andere Kontur und jede Kontur über mehrere Wände (z. B. ein Ausschnitt über "
