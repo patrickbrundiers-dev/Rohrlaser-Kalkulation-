@@ -56,7 +56,7 @@ Supportpaket 16.12. 08:44 mit Rechenprobe 2026-00241 (78 Pos., 2860 Teile). temp
 nachstellbar, deshalb ab 0.9.738 Teilschritte im tempo.log.
 
 Rechenprobe nachgerechnet (Container, kalt): Optimieren 49,4 s, davon Kontrolle (endkontur.kleinster_abstand, n² je
-Nachbarpaar) 26,5 s. **P1a (0.9.738):** Zellen je Geometrie nach Querabstand sortiert, Zeile endet, sobald der
+Nachbarpaar) 26,5 s. **P1a (0.9.739):** Zellen je Geometrie nach Querabstand sortiert, Zeile endet, sobald der
 Querabstand das bisherige Minimum nicht unterbieten kann. 342/342 Prüfungen der Probe bitgleich, Test 924 Fälle
 bitgleich. Optimieren 49,4 s -> 24,2 s, Maschinenvergleich 34,0 s -> 26,9 s; Fingerabdrücke Optimieren
 84e6ff773f85d07c, Kalkulation 51253ce771d532d3, Maschinenvergleich 4b9ea7c79322623b unverändert.
