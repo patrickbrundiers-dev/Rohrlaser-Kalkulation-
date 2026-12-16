@@ -71,6 +71,14 @@ for profil, a, b in ((QR60, V_K, V_S), (QR60, U_K, U_Z), (RE80, V_K, V_S), (RR60
 ok(f"kleinster_abstand bitgleich zur vollen Schleife: {paare} Fälle (Durchdringung bis weit auseinander, alle "
    "Drehungen)")
 
+# Speicher: sortierte Tabellen nur für die letzten QUER_SORTIERT_MAX Geometrien (Codex-Befund zu PR 934)
+for a_ in (40, 50, 70, 90, 100, 110):
+    g_ = ek.geo(ek.geo_schluessel(sk.Querschnitt(sw.mit_radius(dict(form="Quadratrohr", a=a_, b=a_, wand=3), {}))))
+    g_.quer_sortiert()
+assert len(ek._QUER_SORTIERT) <= ek.QUER_SORTIERT_MAX, len(ek._QUER_SORTIERT)
+assert ek._QUER_SORTIERT[id(g_)][0] is g_
+ok(f"sortierte Querabstände nur für die letzten {ek.QUER_SORTIERT_MAX} Geometrien gemerkt")
+
 # Tempo: dieselbe Prüfung, volle Schleife gegen sortiert mit Abbruch (nur Hinweis, keine Zeitgrenze)
 qs = sk.Querschnitt(sw.mit_radius(QR60, {}))
 gk = ek.geo_schluessel(qs)
@@ -80,6 +88,7 @@ t = time.perf_counter()
 ek.kleinster_abstand_voll(gk, kb, 0, ka, 0, x)
 t_alt = time.perf_counter() - t
 ek._TRENN.clear()
+ek.geo(gk).quer_sortiert()                  # Tabelle steht (einmal je Geometrie), gemessen wird die Prüfung
 t = time.perf_counter()
 ek.kleinster_abstand(gk, kb, 0, ka, 0, x)
 t_neu = time.perf_counter() - t

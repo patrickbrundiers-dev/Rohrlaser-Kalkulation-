@@ -494,6 +494,8 @@ def _kreuz(pk, i, j, h, U):
 # eines Endes wird je Zelle sicher (kleinstes d in der Zelle) gespeichert. Alles in Registern mit kurzen Schlüsseln
 # (die Packverfahren prüfen dieselben Paare sehr oft; Tupel mit Hunderten Zahlen wären als Schlüssel zu langsam).
 _GEO = {}
+_QUER_SORTIERT = {}         # id(Geo) -> (Geo, Zeilen), zuletzt benutzte zuletzt (Performance-Plan P1, 16.12.2026)
+QUER_SORTIERT_MAX = 4
 _PROFIL = {}
 _TRENN = {}
 TEIL_SCHRITTE = 4           # Stützstellen je Zelle für das sichere kleinste d
@@ -501,8 +503,7 @@ ZELLE = 0.5                 # Zellbreite am Umfang [mm] (höchstens 1.440 Zellen
 
 
 class Geo:
-    __slots__ = ("n", "ds", "aussen", "innen", "ds_innen", "verschiebung", "umfang", "wand", "_nachbarn",
-                 "_quer_sortiert")
+    __slots__ = ("n", "ds", "aussen", "innen", "ds_innen", "verschiebung", "umfang", "wand", "_nachbarn")
 
     def __init__(self, qs, n=None):
         self.umfang = qs.umfang
@@ -525,7 +526,6 @@ class Geo:
             if k is not None:
                 self.verschiebung[r] = k
         self._nachbarn = {}
-        self._quer_sortiert = None
 
     def lateral(self, i, j):
         """Kleinster Abstand quer (in der Querschnittsebene) zwischen Material der Zellen i und j (sicher: Zellbreite
@@ -542,14 +542,19 @@ class Geo:
         """Je Zelle i: (Querabstände, Zellen j) aller Zellen, aufsteigend nach lateral(i, j) (Performance-Plan P1,
         16.12.2026). Dieselben Werte wie lateral, nur sortiert, einmal je Geometrie: die Gegenprobe
         kleinster_abstand bricht eine Zeile ab, sobald der Querabstand allein den bisher kleinsten Abstand nicht mehr
-        unterbieten kann. Speicher: n² Einträge (640 Zellen etwa 4 MB)."""
-        if self._quer_sortiert is None:
-            n, zeilen = self.n, []
+        unterbieten kann. Speicher: n² Einträge (640 Zellen etwa 4 MB, 1440 Zellen etwa 24 MB), deshalb nur für die
+        zuletzt geprüften QUER_SORTIERT_MAX Geometrien gemerkt (Codex-Befund zu PR 934)."""
+        zeilen = _QUER_SORTIERT.pop(id(self), None)
+        if zeilen is None or zeilen[0] is not self:
+            n, liste = self.n, []
             for i in range(n):
                 paare = sorted((self.lateral(i, j), j) for j in range(n))
-                zeilen.append((array("d", [q for q, _ in paare]), array("l", [j for _, j in paare])))
-            self._quer_sortiert = zeilen
-        return self._quer_sortiert
+                liste.append((array("d", [q for q, _ in paare]), array("l", [j for _, j in paare])))
+            zeilen = (self, liste)
+        _QUER_SORTIERT[id(self)] = zeilen           # zuletzt benutzt ans Ende
+        while len(_QUER_SORTIERT) > QUER_SORTIERT_MAX:
+            _QUER_SORTIERT.pop(next(iter(_QUER_SORTIERT)))
+        return zeilen[1]
 
     def nachbarn(self, abstand):
         """Je Zelle i: [(j, nötiger Längsabstand sqrt(abstand² − quer²))] für alle j mit quer < abstand."""
@@ -806,6 +811,7 @@ def kleinster_abstand_voll(gk, k_b, r1, k_a, r2, x):
 def merker_leeren():
     _TRENN.clear()
     _UMRISS.clear()
+    _QUER_SORTIERT.clear()
 
 
 # ------------------------------------------------------------------ Kollisionsprüfung an der echten Geometrie
