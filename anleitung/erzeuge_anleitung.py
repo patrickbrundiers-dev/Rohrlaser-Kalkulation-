@@ -3286,6 +3286,18 @@ def kapitel_angebot(i):
             "änderbar unter Stammdaten → Arbeitsschritte). Die Kosten stehen weiter in <i>Gewinde Festpreis</i>.",
             "Angebote, die vor dieser Version festgeschrieben wurden, rechnen weiter ohne Gewindezeit, damit ihre "
             "Zeiten gleich bleiben. Ihre Preise ändern sich in keinem Fall.")
+    i.text("Die Einstellungen im Einzelnen (Einstellungen → Gewinde (Zeiten)):")
+    i.liste("<b>Gewindezeiten berechnen</b>: ja = Zeiten wie oben; nein = keine Gewinde- und Bohrzeiten.",
+            "<b>Gewinde ohne Bohrbild: Verfahren</b>: schneiden oder formen für Gewinde von Hand oder aus der "
+            "Zeichnung.",
+            "<b>Grundzeit je Gewinde schneiden</b> (Ansetzen, Ausrichten) und <b>Grundzeit je Gewinde formen</b>.",
+            "<b>Gewindelänge formen = Wand × Kragenfaktor</b>: der Kragen nach Flowdrill ist länger als die Wand.",
+            "<b>Werkstofffaktor Edelstahl</b> und <b>Werkstofffaktor Aluminium</b>: Zeit × Faktor.",
+            "<b>Rüstzeit Gewinde je Position</b>: einmal je Position, auf die Stückzahl umgelegt (0 = aus).",
+            "<b>Bohren: Grundzeit je Stück</b>, <b>Bohren: Vorschub</b>, <b>Senken: Zeit je Stück</b>, "
+            "<b>Flowdrill: Grundzeit je Stück</b>, <b>Flowdrill: Vorschub</b>, <b>Einnietmuttern: Zeit je Stück</b>, "
+            "<b>Reiben: Grundzeit je Stück</b>, <b>Reiben: Vorschub</b>: Zeit je Stück der übrigen Bohrarbeiten.",
+            "Stammdaten Gewinde: <b>Drehzahl schneiden</b> und <b>Drehzahl formen</b> je Größe.")
     i.text("<b>Gewinde-Tabelle</b> im Fenster <i>Zusatzarbeiten …</i> (eine Position): je Zeile Gewinde, Anzahl je "
            "Teil, Verfahren, Länge, Zeit je Gewinde, Zeit je Teil, € je Gewinde, Haken <i>nach dem Schweißen</i> und "
            "Herkunft. Leere Felder rechnen automatisch; der graue Wert im Feld zeigt, womit gerechnet wird. Ein "

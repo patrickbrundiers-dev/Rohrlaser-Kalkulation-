@@ -30,6 +30,7 @@ Festgeschriebene Angebote ohne den Merker 'gewinde_zeiten' (vor dieser Version) 
 import json
 
 from . import bohrbild
+from .zahlen import float_oder_0, ist_zahl
 
 SCHNEIDEN, FORMEN = "schneiden", "formen"
 VERFAHREN = (SCHNEIDEN, FORMEN)
@@ -53,12 +54,7 @@ VORGABEN = dict(gewinde_grund_schneiden=8.0, gewinde_grund_formen=6.0, gewinde_f
                 zeit_reiben_vorschub=150.0)
 
 
-def _n(v):
-    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
-
-
-def _zahl(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+_n, _zahl = float_oder_0, ist_zahl
 
 
 def einstellung(einst, name):
