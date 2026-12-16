@@ -1819,10 +1819,23 @@ class SchneidwegDialog(QDialog):
             self.tabelle.selectRow(zeile)
 
     def _verschoben(self, zeile, neu):
-        """Kontur in der Skizze gezogen: Lage, Abstand, Seite und Versatz in die Tabelle schreiben."""
+        """Kontur in der Skizze gezogen: Lage, Abstand, Seite und Versatz in die Tabelle schreiben. Seit P1 (Plan
+        „Jede Kontur bearbeitbar“, 15.12.2026) auch Maße (Felder aus schneidweg.MASSE der Art, Spalten Maß 1–3) und
+        der Drehwinkel (Eigenschaft der Zeile) aus den Griffen in Abwicklung und 3D (griff_kern)."""
         if not 0 <= zeile < self.tabelle.rowCount():
             return
         self.tabelle.blockSignals(True)
+        combo = self.tabelle.cellWidget(zeile, 0)
+        for i, (k_, _) in enumerate(sw.MASSE.get(combo.currentText(), ())):
+            if k_ in neu and k_ != "punkte" and neu[k_] is not None:
+                self.tabelle.item(zeile, 2 + i).setText(rechnen.zahl(neu[k_], 3))
+        if "drehung" in neu:
+            eig = dict(getattr(combo, "eig", None) or {})
+            if neu["drehung"]:
+                eig["drehung"] = neu["drehung"]
+            else:
+                eig.pop("drehung", None)
+            combo.eig = eig
         for name, spalte in (("x", LAGE_SPALTE), ("abstand", ABSTAND_SPALTE), ("q", QUER_SPALTE)):
             if name in neu and not (name == "q" and self.qs.r):
                 v = neu[name]

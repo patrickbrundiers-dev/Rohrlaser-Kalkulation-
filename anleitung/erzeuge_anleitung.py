@@ -4946,6 +4946,19 @@ def kapitel_step(i):
             "Länge = längste Länge des Teils, Endschnitt = gerader Schnitt an der Außenkontur, Text „Fase nicht "
             "gelasert“; eine Fase durch die ganze Wand ohne 3D bekommt dazu einen Hinweis. Das Teil bleibt "
             "<i>plausibel</i> und wird ohne Häkchen-Prüfung übernommen.",
+            "<b>Aufgebohrte Enden</b> (seit 0.9.729): Ist ein Rundrohr an einem Ende innen aufgebohrt (Bohrung längs "
+            "der Achse, höchstens doppelt so tief wie ihr Durchmesser), gilt das Ende trotzdem als gerader Schnitt. "
+            "Der Bericht nennt „Ende A: innen aufgebohrt, die Bohrung wird nicht gelasert“; das Aufbohren selbst "
+            "bitte als Zusatzarbeit prüfen. Schnittlänge und Rohrlänge bleiben wie gemessen.",
+            "<b>Ende an zwei Rohren</b> (seit 0.9.730): Sitzt ein Rohrende zugleich auf zwei runden Gegenrohren (Y- "
+            "oder K-Knoten), nennt der Bericht „Ende B: Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP“ "
+            "mit beiden Durchmessern. Geschnitten wird genau die Kontur aus der STEP; das Teil steht auf "
+            "<i>prüfen</i>, weil der Rohr-Editor diesen Schnitt nicht als Sattel nachbauen kann.",
+            "<b>Rundrohr mit Sicke</b> (seit 0.9.732): Hat ein Rundrohr einen umlaufenden Wulst oder Einzug (Sicke) "
+            "mit gleicher Wandstärke, bleibt es ein Rohr (früher Drehteil): Länge, Enden und Konturen misst der "
+            "Import am Rohr ohne Sicke, die 3D-Ansicht zeigt die Sicke wie in der STEP. Der Bericht nennt „Sicke "
+            "(Wulst 2 mm, 10 mm breit) bei z = 150 mm: nicht gelasert, Umformen als Zusatzarbeit prüfen“; die "
+            "Sicke wird nie als Anbauteil abgetrennt. Das Teil steht auf <i>prüfen</i>.",
             "<b>Schräge Konturen</b> (seit 0.9.505): Steht die Schnittfläche einer Sonderkontur in der STEP schräg "
             "zur Wand (gemessen ab 0,5°, z. B. ein Fenster mit Schlitz, dessen Flanken 33° geneigt sind), misst der "
             "Import auch ihren Rand auf der Innenwand. Mit <i>3D-Schnittbearbeitung</i> zeigt der Editor die Kontur "
@@ -5001,7 +5014,8 @@ def kapitel_step(i):
             "<b>Senkung</b>: Bohrung mit Kegel (z. B. Ø 6,6 / 12,4) oder Zylindersenkung (Bohrung mit Absatz). Der "
             "Laser schneidet nur die Bohrung Ø 6,6, die Senkung selbst ist Nacharbeit. Geht der Kegel durch die "
             "ganze Wand (dünne Wand, keine Bohrung mehr übrig), schneidet der Laser den kleinsten Ø an der "
-            "Innenseite, nie den Senk-Ø. Gilt für Rohre, offene Profile und Bleche. Auf Wunsch wird der Senk-Ø als "
+            "Innenseite, nie den Senk-Ø; an Rohren und offenen Profilen nennt die Zeile das seit 0.9.731 „Kegel durch "
+            "die ganze Wand (Schweißfase)“. Gilt für Rohre, offene Profile und Bleche. Auf Wunsch wird der Senk-Ø als "
             "Gravur eingerechnet (Häkchen <i>Senk-Ø gravieren</i>, je Senkung π × Senk-Ø).",
             "<b>Flowdrill (Fließlochbohrung)</b>: Bohrung mit Kragen. Der Laser macht nur eine Markierung, je nach "
             "Auswahl eine <i>Gravur Ø0,5</i> oder ein <i>Loch Ø0,5</i> (Schneidweg und Einstich). Die Vorgabe steht in "
@@ -8510,6 +8524,18 @@ def kapitel_optimieren(i):
             "<b>Maße am Modell</b>: Die gewählte Kontur zeigt ihre Lage ab Ende A, bis Ende B und den Abstand zur "
             "nächsten Kontur auf derselben Fläche. <b>Doppelklick</b> auf ein Maß öffnet ein Feld an dieser Stelle; "
             "Rechnungen wie <i>L/2</i> gehen, Enter übernimmt.",
+            "<b>Griffe für Maße und Drehung</b> (seit 0.9.728, im 3D-Modell und im Fenster <b>Abwicklung</b> "
+            "gleich): Die gewählte Kontur hat kleine Quadrate an ihrem Rand, je Maß eines (Bohrung, Senkung, "
+            "Flowdrill Ø; Langloch Länge und Breite; Rechteck Breite, Höhe und Eckradius an der Ecke; Schlitz und "
+            "Ausklinkung Breite bzw. Radius). Ziehen ändert das Maß, es springt auf 0,5 mm (Alt = frei) und bleibt "
+            "in sinnvollen Grenzen (Langloch-Breite höchstens die Länge, Radius höchstens die halbe Seite). Der Kreis "
+            "über der Kontur dreht sie (ganze Grad, fängt 0°, 15°, 30° …), die Raute zwischen zwei Konturen eines "
+            "Musters stellt den Abstand. Während des Ziehens steht der Wert am Mauszeiger; der Zug ist ein Schritt "
+            "für Rückgängig. <b>Doppelklick</b> auf einen Griff öffnet ein Feld an dieser Stelle (Rechnungen wie "
+            "<i>50/2</i> gehen). Gravur, Polygon und Sonderkontur haben keine Maß-Griffe (dafür <i>Eckpunkte "
+            "bearbeiten …</i>). Seit 0.9.728 liegt eine gedrehte Kontur (z. B. Rechteck mit Drehung, Polygon) "
+            "auch in der Abwicklung und im ausgeschnittenen Loch genau wie im 3D und in der STEP-Datei; bis "
+            "0.9.727 stand sie dort gespiegelt.",
             "<b>Schnittebenen</b>: An Ende A (orange) und B (lila) steht die Schnittfläche halb durchsichtig, aber "
             "nur bei geradem Ende und Gehrung; ein Sonderanschnitt (komplexes Ende aus der STEP, Ausklinkung, "
             "Gegenrohr) zeigt keine Schnittebene (seit 0.9.351). Der "

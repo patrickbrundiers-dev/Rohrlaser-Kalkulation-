@@ -57,7 +57,7 @@ except ImportError:  # ältere OCP-Versionen
     from OCP.TopTools import (TopTools_IndexedMapOfShape, TopTools_IndexedDataMapOfShapeListOfShape,
                               TopTools_HSequenceOfShape)
 from OCP.BRep import BRep_Tool
-from OCP.gp import gp_Pln, gp_Pnt, gp_Dir, gp_Vec, gp_Ax3, gp_Trsf
+from OCP.gp import gp_Pln, gp_Pnt, gp_Dir, gp_Vec, gp_Ax2, gp_Ax3, gp_Trsf
 from OCP.TopLoc import TopLoc_Location
 
 import sys as _sys
@@ -2320,7 +2320,7 @@ def ende_pruefen(e, kanten, klasse_topologie):
         gruende.append(f"Endkontur offen ({offen} offene Punkte)")
     if doppelt:
         gruende.append(f"{doppelt} doppelte Schnittsegmente")
-    if not e.get("fase") and klasse is not None:
+    if not e.get("fase") and not e.get("aufgebohrt") and klasse is not None:
         # nur die gefährliche Richtung: Flächen am Ende aufwändiger als die Messung (Kontur könnte fehlen). Misst die
         # Messung mehr (z. B. Anbauteil, Stufe am Ende), schneidet sie trotzdem genau nach der STEP (29.11.2026).
         if klasse_topologie is not None and klasse_topologie > klasse:
@@ -2380,6 +2380,9 @@ def _ebene(face, tol=1e-4):
 
 
 FASE_HINWEIS = "Fase erkannt"
+AUFGEBOHRT_HINWEIS = "innen aufgebohrt, die Bohrung wird nicht gelasert"
+ZWEI_ROHRE_HINWEIS = "Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP"
+AUFBOHRUNG_TIEFE = 2.0      # Aufbohrung am Ende höchstens 2 × Bohrungs-Ø tief (vgl. step_drehfraes, Supportpaket 14.12.2026)
 LESER_HINWEIS = "STEP-Leser meldet"
 # Meldungen des STEP-Lesers ohne Folgen für die Form: Creo schreibt die Winkeleinheit DEGREE mit NAMED_UNIT(*) ohne
 # Dimensionsangabe; OpenCascade meldet das als Fehler, liest Einheiten und Körper aber richtig (Supportpaket
@@ -2740,13 +2743,45 @@ def _ende_flaechen(flaechen, kanten, cx, cy, ref, z_ref, tol=0.1):
     return dict(flaechen=out, huelle=beste[1]) if beste else None
 
 
-def _gegenrohr(flaechen, cx, cy, ref, ende, r_rohr, tol=0.05):
+def _gegenrohre(flaechen, cx, cy, ref, ende, r_rohr, tol=0.05):
+    """Ende an zwei runden Gegenrohren (Y- oder K-Knoten, Geometrie-Katalog B07): alle Schnittflächen liegen auf
+    genau zwei Zylindern, deren Achsen das Rohr kreuzen. Ergebnis [dict wie _gegenrohr, je Gegenrohr] (größerer
+    Durchmesser zuerst) oder None. Jedes Gegenrohr trägt nur einen Teil des Umfangs, daher ohne die Prüfung, dass es
+    das Rohr ganz umfasst."""
+    gruppen = []
+    for f in flaechen:
+        sf = BRepAdaptor_Surface(TopoDS.Face(f))
+        if sf.GetType() != GeomAbs_Cylinder:
+            return None
+        z = sf.Cylinder()
+        d, p = z.Axis().Direction(), z.Axis().Location()
+        dv = gp_Vec(d.X(), d.Y(), d.Z())
+        for g in gruppen:
+            r0, d0, p0, fl = g
+            if abs(z.Radius() - r0) <= tol and abs(abs(d0.Dot(dv)) - 1) <= 1e-6 and \
+                    gp_Vec(p0, p).Crossed(d0).Magnitude() <= tol:
+                fl.append(f)
+                break
+        else:
+            gruppen.append((z.Radius(), dv, p, [f]))
+    if len(gruppen) != 2:
+        return None
+    erg = [_gegenrohr(g[3], cx, cy, ref, ende, r_rohr, tol, voll=False) for g in gruppen]
+    if any(e is None for e in erg):
+        return None
+    for e in erg:
+        e["winkel"] += 0.0                      # −0,0 → 0,0
+    return sorted(erg, key=lambda e: -e["d"])
+
+
+def _gegenrohr(flaechen, cx, cy, ref, ende, r_rohr, tol=0.05, voll=True):
     """Rohranschluss (Sattel-/Fischmaulschnitt, Patrick 30.10.2026, STEP-JSON 1.24): alle Schnittflächen des Endes
     liegen auf einem Zylinder, dessen Achse das Rohr kreuzt (rechtwinklig oder schräg, auch mit Versatz) und der das
     Rohr quer ganz umfasst = das Ende sitzt auf einem runden Gegenrohr. Ergebnis dict(d = Ø des Gegenrohrs,
     richtung = Umfangswinkel (Zählung wie _Abwicklung.theta) der Gegenrohrachse quer gesehen, zu dem hin das Teil
     länger ist, winkel = Neigung der Achsen gegen rechtwinklig [≥ 0°], versatz = Abstand der Gegenrohrachse von der
-    Rohrachse in Richtung richtung + 90°) oder None (andere Flächen, mehrere Zylinder, Achse längs, zu klein)."""
+    Rohrachse in Richtung richtung + 90°) oder None (andere Flächen, mehrere Zylinder, Achse längs, zu klein).
+    voll=False (Teil eines Knotens, _gegenrohre): ohne Prüfung, dass das Gegenrohr das Rohr quer ganz umfasst."""
     zyl = None
     for f in flaechen:
         sf = BRepAdaptor_Surface(TopoDS.Face(f))
@@ -2777,7 +2812,7 @@ def _gegenrohr(flaechen, cx, cy, ref, ende, r_rohr, tol=0.05):
     versatz = (p.X() - cx) * nx + (p.Y() - cy) * ny
     if abs((th_n - richtung) % 360 - 90) > 1:   # nx, ny zeigt auf richtung − 90°: umdrehen
         versatz = -versatz
-    if abs(versatz) + r_rohr > r + tol:         # Rohr ragt seitlich über das Gegenrohr: kein voller Anschluss
+    if voll and abs(versatz) + r_rohr > r + tol:   # Rohr ragt seitlich über das Gegenrohr: kein voller Anschluss
         return None
     return dict(d=round(2 * r, 3), richtung=round(richtung, 3) % 360,
                 winkel=round(math.degrees(math.atan2(az, h)), 3), versatz=round(versatz, 3))
@@ -2810,14 +2845,53 @@ def _stutzen(ax, d, abw, ref, zmin):
                 versatz=round(versatz, 3) + 0.0, x=round(x, 3))
 
 
-def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False):
+def _zylinder_innen(f, z):
+    """True, wenn die Zylinderfläche eine Bohrungswand ist: ihre Normale (aus dem Material heraus, Orientierung der
+    Fläche beachtet) zeigt zur Zylinderachse hin. Ein abgedrehter Absatz außen zeigt von der Achse weg."""
+    from OCP.BRepGProp import BRepGProp_Face
+    sf = BRepAdaptor_Surface(TopoDS.Face(f))
+    u = (sf.FirstUParameter() + sf.LastUParameter()) / 2
+    v = (sf.FirstVParameter() + sf.LastVParameter()) / 2
+    p, n = gp_Pnt(), gp_Vec()
+    BRepGProp_Face(TopoDS.Face(f)).Normal(u, v, p, n)
+    a, q = z.Axis().Direction(), z.Axis().Location()
+    w = gp_Vec(q, p)
+    radial = w - gp_Vec(a) * w.Dot(gp_Vec(a))      # vom Achspunkt zur Fläche, quer zur Achse
+    return radial.Magnitude() > 1e-9 and n.Dot(radial) < 0
+
+
+def _laengs_zylinder(f, r_aussen):
+    """Kurze Zylinderfläche INNEN mit Achse längs der Rohrachse (z im lokalen System): eine Aufbohrung am Ende,
+    höchstens AUFBOHRUNG_TIEFE × Ø tief (wie step_drehfraes._rohr_enden_aufgebohrt). Radien, die längs durchlaufen
+    (z. B. innen im U-Profil), zählen nicht; ein Absatz außen (abgedrehtes Ende, Normale von der Achse weg) auch nicht,
+    den kann der Laser nicht machen (Codex-Befund)."""
+    z = _zylinder(f)
+    if z is None or abs(z.Axis().Direction().Z()) <= 1 - 1e-6:
+        return False
+    if not r_aussen or z.Radius() >= r_aussen - 0.01 or not _zylinder_innen(f, z):
+        return False
+    b = Bnd_Box()
+    BRepBndLib.Add_s(f, b, False)
+    return not b.IsVoid() and b.CornerMax().Z() - b.CornerMin().Z() <= AUFBOHRUNG_TIEFE * 2 * z.Radius()
+
+
+def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False, r_aussen=None):
     """Form eines Endes aus seinen Schnittflächen: gerade, Gehrung (Neigung um eine Querachse), Schrägschnitt zwei-
     achsig oder komplex (mehrere Ebenen, gekrümmt: Ausklinkung, Sattel …). Winkel in Grad gegen den geraden Schnitt:
     gehrung = Gesamtneigung, um_x = Neigung zur 0°-Richtung hin (Drehung um die Querachse 270°–90°), um_y = Neigung
     zur 270°-Richtung hin (Drehung um die Querachse 0°–180°). ref: Bezugsrichtung 0° (siehe _bezug).
     richtung (nur ebene schräge Enden): Umfangswinkel (Zählung wie _Abwicklung.theta: von Ende A gesehen 0° oben,
-    90° rechts), in dem das Teil an diesem Ende am längsten ist; ende = 'A' oder 'B'."""
+    90° rechts), in dem das Teil an diesem Ende am längsten ist; ende = 'A' oder 'B'. r_aussen: Außenradius des
+    Rundrohrs (Aufbohrung innen erkennen)."""
     normalen = []
+    if rund and any(_ebene(f) is not None for f in flaechen):
+        # aufgebohrtes Rundrohr-Ende (G2, Katalog B09): die Bohrungswand innen läuft längs der Rohrachse und wird
+        # nicht gelasert; sie bestimmt die Form des Schnitts nicht (vorher „komplex“ statt gerade). Nur Rundrohr:
+        # bei Profilen mit Eckradien liegen kurze Radiusstücke am Ende, die keine Bohrung sind (U-Profil P01).
+        ohne = [f for f in flaechen if not _laengs_zylinder(f, r_aussen)]
+        aufgebohrt, flaechen = len(ohne) < len(flaechen), ohne
+    else:
+        aufgebohrt = False
     for f in flaechen:
         pl = _ebene(f)
         if pl is None:
@@ -2844,8 +2918,11 @@ def _endform(flaechen, laenge, ref=0.0, ende="B", rund=False):
     if form != "gerade":
         dx, dy = (-nx0, -ny0) if ende == "B" else (nx0, ny0)
         richtung = round((math.degrees(math.atan2(-dx, dy)) - ref) % 360, 1) % 360
-    return dict(form=form, gehrung=round(ges, 2), um_x=round(um_x, 2), um_y=round(um_y, 2), richtung=richtung,
-                schnittlaenge=round(laenge, 2))
+    e = dict(form=form, gehrung=round(ges, 2), um_x=round(um_x, 2), um_y=round(um_y, 2), richtung=richtung,
+             schnittlaenge=round(laenge, 2))
+    if aufgebohrt:
+        e["aufgebohrt"] = True
+    return e
 
 
 def _offen_auswerten(t, lok, aussen, passend, x0, y0, x1, y1, zmin, netz):
@@ -3174,6 +3251,8 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
                     t.senkungen[(dm, aussen)] = t.senkungen.get((dm, aussen), 0) + 1
                     d.update(senk_durchmesser=aussen, schnittlaenge=round(schnitt, 2), huellmass=dm,
                              hinweis="Laser schneidet die Bohrung, Senkung ist Nacharbeit")
+                    if kegel_durch_wand([faces.FindKey(f) for f in m["faces"]]):
+                        d.update(schweissfase=True, hinweis=SCHWEISSFASE_HINWEIS)
                 else:
                     t.fliessloecher[dm] = t.fliessloecher.get(dm, 0) + 1
                     d.update(kragen_durchmesser=aussen, schnittlaenge=0.0,
@@ -3909,7 +3988,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             return None, None
         return round(math.degrees(math.atan2(z, n)), 2) + 0.0, round(math.degrees(math.atan2(q, n)), 2) + 0.0
 
-    def bohrung_sonder(ba, kanten):
+    def bohrung_sonder(ba, kanten, flaechen=()):
         """Senkung: der Laser schneidet die Bohrung (π × Ø), Senken ist Nacharbeit; Fließloch: der Laser schneidet
         nichts (Loch formt das Fließbohrwerkzeug), im Programm wählbar als kleines Loch oder Gravur."""
         art_, dm, aussen = ba
@@ -3935,6 +4014,8 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             t.senkungen[(dm, aussen)] = t.senkungen.get((dm, aussen), 0) + 1
             d.update(senk_durchmesser=aussen, schnittlaenge=round(schnitt, 2), huellmass=dm,
                      hinweis="Laser schneidet die Bohrung, Senkung ist Nacharbeit")
+            if kegel_durch_wand(flaechen):
+                d.update(schweissfase=True, hinweis=SCHWEISSFASE_HINWEIS)
         else:
             t.fliessloecher[dm] = t.fliessloecher.get(dm, 0) + 1
             d.update(kragen_durchmesser=aussen, schnittlaenge=0.0,
@@ -4003,7 +4084,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         else:
             ba = bohrung_art([faces.FindKey(f) for f in m["faces"]], kanten)
             if ba:
-                bohrung_sonder(ba, kanten)
+                bohrung_sonder(ba, kanten, [faces.FindKey(f) for f in m["faces"]])
                 continue
             t.innen += laenge
             t.innen_konturen += n
@@ -4084,7 +4165,8 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         topologie = None
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
-        e = _endform(fl, lg, ref, art_[1], t.profilform == "Rundrohr") if fl else dict(form="nicht erkannt", gehrung=None, um_x=None,
+        rund = t.profilform == "Rundrohr"
+        e = _endform(fl, lg, ref, art_[1], rund, (t.abm_a or 0) / 2 if rund else None) if fl else dict(form="nicht erkannt", gehrung=None, um_x=None,
                                                           um_y=None, richtung=None, schnittlaenge=0.0)
         if art_[1] in fasen:
             gerade = fasen[art_[1]] and abs(lg - enden[art_][1]) < 1e-9
@@ -4096,11 +4178,19 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             e.update(_fase_mass(fasen_lage.get(art_[1]) or (), art_[1], zmin, zmax, t.wandstaerke, s_aussen))
 
 
+        if e.get("aufgebohrt"):
+            t.hinweise.append(f"{name}: {AUFGEBOHRT_HINWEIS}")
         if e["form"] == "komplex" and kt:
             e.update(_ende_flaechen(fl, kt, abw.cx, abw.cy, ref, zmin + z) or {})
             gg = _gegenrohr(fl, abw.cx, abw.cy, ref, art_[1], t.abm_a / 2 if t.profilform == "Rundrohr" else 0.0)
             if gg:
                 e["gegenrohr"] = gg
+            else:
+                zwei = _gegenrohre(fl, abw.cx, abw.cy, ref, art_[1], t.abm_a / 2 if t.profilform == "Rundrohr" else 0.0)
+                if zwei:
+                    e["gegenrohre"] = zwei
+                    t.hinweise.append(f"{name}: {ZWEI_ROHRE_HINWEIS} (Ø " + " und Ø ".join(
+                        f"{g['d']:g}".replace(".", ",") for g in zwei) + ")")
             um = _umriss_uv(kt, abw, zmin)      # z. B. Ausklinkung am Ende: echter Umriss für die Darstellung
             if um:
                 e["umriss"] = um
@@ -4263,6 +4353,22 @@ def gewinde_aus_nenn(nenn, kern=None, tol=0.3):
         if abs(nenn - m) <= tol and (kern is None or d1 - 0.4 <= kern <= m - 0.3):
             return f"M{m}"
     return None
+
+
+SCHWEISSFASE_HINWEIS = ("Kegel durch die ganze Wand (Schweißfase): Laser schneidet die Bohrung innen, die Fase ist "
+                        "Nacharbeit")
+
+
+def kegel_durch_wand(flaechen):
+    """True, wenn eine Senkung durch die ganze Wand geht: nur Kegel, kein Bohrungszylinder (Schweißfase an einer
+    Innenkontur, Geometrie-Katalog C11). Geschnitten wird wie bei jeder Senkung der Ø an der Innenseite (Patrick
+    28.10.2026); das Merkmal wird nur benannt."""
+    kegel = False
+    for f in flaechen:
+        if _zylinder(f) is not None:
+            return False
+        kegel = kegel or BRepAdaptor_Surface(TopoDS.Face(f)).GetType() == GeomAbs_Cone
+    return kegel
 
 
 def bohrung_art(flaechen, aussenkanten, rohr=True):
@@ -5369,7 +5475,137 @@ def _drehfraes(solid, t, datei, koerper):
         n = pruefen(solid, t, datei, koerper)
     except Exception:  # Dreh-/Fräs-Erkennung darf die Messung nie verhindern
         return t
-    return n if n is not None and (t is not None or n.drehfraes) else t
+    n = n if n is not None and (t is not None or n.drehfraes) else t
+    if n is not None and n is t and getattr(t, "sicken", None):
+        try:
+            _sicken_umrechnen(t)
+            _sicken_melden(t)
+        except Exception as e_:  # noqa: BLE001 – Meldung der Sicke darf die Messung nie stören: Grund als Hinweis
+            t.hinweise.append(f"Sicke erkannt, Meldung nicht möglich ({type(e_).__name__}): Umformen prüfen")
+    return n
+
+
+SICKE_HINWEIS = "nicht gelasert, Umformen als Zusatzarbeit prüfen"
+
+
+class _SickenMerker:
+    sicken = None
+    _sicke_achse = None
+
+
+def _sicke_glaetten(solid, sicken, achse):
+    """Kopie des Rohrs, in der jede Sicke auf den Rohrquerschnitt zurückgesetzt ist (Wulst außen weg, innen Wand
+    gefüllt bzw. umgekehrt beim Einzug): nur für die Profilmessung, damit Länge, Enden und Konturen wie am geraden Rohr
+    gemessen werden. Das Original bleibt unverändert."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
+    o, d = achse
+    rd = gp_Dir(*d)
+    od = o[0] * d[0] + o[1] * d[1] + o[2] * d[2]
+    form = solid
+    for s_ in sicken:
+        (a, b), (ra, ri) = s_["_band"], s_["_r"]
+        h = abs(s_["hoehe"])
+        p = gp_Pnt(*(o[k] + d[k] * (a - od) for k in range(3)))
+        ax = gp_Ax2(p, rd)
+
+        def ring(r_aus, r_in):
+            voll = BRepPrimAPI_MakeCylinder(ax, r_aus, b - a).Shape()
+            return BRepAlgoAPI_Cut(voll, BRepPrimAPI_MakeCylinder(ax, r_in, b - a).Shape()).Shape()
+        form = BRepAlgoAPI_Cut(form, ring(ra + h + 1.0, ra)).Shape()                 # Wulst außen
+        form = BRepAlgoAPI_Cut(form, ring(ri, max(ri - h - 1.0, 0.01))).Shape()       # Einzug innen
+        form = BRepAlgoAPI_Fuse(form, ring(ra, ri)).Shape()                          # Wand wie im Rohr
+    from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+    u = ShapeUpgrade_UnifySameDomain(form, True, True, True)
+    u.Build()
+    sol = _liste(u.Shape(), TopAbs_SOLID)
+    return sol[0] if len(sol) == 1 else None
+
+
+def _sicke_messen(solid, datei, koerper, netz):
+    """Rundrohr mit Sicke (step_drehfraes.rohr_mit_sicke): Messung am geglätteten Rohr (_sicke_glaetten) mit Hinweis
+    je Sicke, oder None (keine Sicke, Messung kein Rundrohr). Ohne diesen Weg trennt die Anbau-Suche den Wulst ab und
+    zerteilt dabei das Rohr (Länge nur bis zur Sicke)."""
+    try:
+        import step_drehfraes as df
+        m = _SickenMerker()
+        df.drehteil(df.flaechen(solid), m)
+        if not m.sicken:
+            return None
+        glatt = _sicke_glaetten(solid, m.sicken, m._sicke_achse)
+        if glatt is None:
+            return None
+        t = _profil_messen(glatt, datei, koerper, netz)
+    except Exception:  # noqa: BLE001 – dann wie bisher (Trennung)
+        return None
+    if t is None or t.profilform != "Rundrohr":
+        return None
+    t.sicken, t._sicke_achse = m.sicken, m._sicke_achse
+    _sicken_umrechnen(t)
+    _sicken_melden(t)
+    if t.netz and not t.netz.get("nur_linien"):
+        try:
+            _sicke_ins_netz(t, solid)
+        except Exception as e_:  # noqa: BLE001 – 3D dann ohne Wulst, Messung bleibt: Grund als Hinweis
+            t.hinweise.append(f"Sicke in 3D nicht dargestellt ({type(e_).__name__})")
+    return t
+
+
+def _sicken_umrechnen(t):
+    """z der Sicken (step_drehfraes.rohr_mit_sicke zählt längs seiner eigenen Zylinderachse) ins System des Teils:
+    z ab Ende A längs t.achse_global. Ohne das läge eine außermittige Sicke gespiegelt, wenn die Achsen entgegengesetzt
+    zeigen. Braucht _band (Lage längs der Zylinderachse) und t._sicke_achse."""
+    achse = getattr(t, "_sicke_achse", None)
+    if not achse or not t.ende_a_global or not t.achse_global:
+        return
+    o, d = achse
+    od = sum(o[k] * d[k] for k in range(3))
+    for s_ in t.sicken:
+        if "_band" not in s_:
+            continue
+        mitte = (s_["_band"][0] + s_["_band"][1]) / 2
+        p = [o[k] + d[k] * (mitte - od) - t.ende_a_global[k] for k in range(3)]
+        s_["z"] = round(sum(p[k] * t.achse_global[k] for k in range(3)), 1)
+
+
+def _sicke_ins_netz(t, solid):
+    """3D-Ansicht: die Flächen der Sicke aus der Datei (nicht aus der geglätteten Messform) ins Netz hängen."""
+    lok = _transformiere(solid, _rohr_ax3(t))
+    zmin = _z_bereich(lok)[0]
+    faces = TopTools_IndexedMapOfShape()
+    for f in _liste(lok, TopAbs_FACE):
+        z0, z1 = _z_bereich(f)
+        if any(s_["z"] - s_["breite"] / 2 - 0.5 <= z0 - zmin and z1 - zmin <= s_["z"] + s_["breite"] / 2 + 0.5
+               for s_ in t.sicken):
+            faces.Add(f)
+    if faces.Extent():
+        _netz_anhaengen(t.netz, dreiecksnetz(lok, faces, {i: "A" for i in range(1, faces.Extent() + 1)}, [], zmin,
+                                             max(t.abm_a, t.abm_b), voll=True))
+
+
+def _sicken_melden(t):
+    """Rohr mit Sicke (step_drehfraes.rohr_mit_sicke, Geometrie-Katalog D04, Plan G4/E2): der Wulst ist umgeformte
+    Rohrwand, kein Anbauteil. Die Trennung hat ihn als Anbauteil (Sonstiges) bzw. Restkörper abgelegt: diese Einträge
+    fallen weg, auch ihre Positionsmarken-Gravur; dafür je Sicke ein deutlicher Hinweis. Schnitt und Länge bleiben."""
+    zonen = [(s_["z"] - s_["breite"] / 2 - 1.0, s_["z"] + s_["breite"] / 2 + 1.0) for s_ in t.sicken]
+    weg = [d for d in t.anbauteile if d.get("z") is not None and any(a <= d["z"] <= b for a, b in zonen)]
+    for d in weg:
+        t.anbauteile.remove(d)
+        t.gravur -= d.get("gravur_laenge") or 0.0
+        t.gravur_anbau -= d.get("gravur_laenge") or 0.0
+        t.gravur_konturen -= 1 if (d.get("gravur_laenge") or 0) > 0 else 0
+        t.hinweise = [h for h in t.hinweise if not h.startswith(f"Anbauteil {d['nr']} (")]
+    if weg and not t.anbauteile:
+        t.sicherheit.pop("anbauteile", None)
+        if t.netz:
+            (t.netz.get("l") or {}).pop("GA", None)
+        t.hinweise = [h for h in t.hinweise if "weitere Restkörper in der Rohrhülle" not in h]
+    for s_ in t.sicken:
+        art_ = "Wulst" if s_["hoehe"] > 0 else "Einzug"
+        if any(h.startswith("Sicke (") and f"z = {s_['z']:g} mm".replace(".", ",") in h for h in t.hinweise):
+            continue
+        t.hinweise.append(f"Sicke ({art_} {abs(s_['hoehe']):g} mm, {s_['breite']:g} mm breit) bei z = {s_['z']:g} mm: "
+                          f"{SICKE_HINWEIS}".replace(".", ","))
 
 
 def _analysiere(solid, datei="", koerper=1, netz=False, flach_bis=FLACHSTAHL_BIS):
@@ -5432,8 +5668,13 @@ def _analysiere(solid, datei="", koerper=1, netz=False, flach_bis=FLACHSTAHL_BIS
     # aufgesetzte Teile (Bolzen, Laschen, Kopfplatten …): nur bei Verdacht trennen und neu messen (sonst bleibt alles
     # wie bisher); Rohrlaser-Geometrie ohne Anbauteile, die Messung ohne Trennung steht kurz in t.trennung und ganz
     # in t.alternative
-    if t is None or not t.profilform or getattr(t, "_anbau_verdacht", False) or t.profilform == "Sonderprofil" or \
-            t.sicherheit.get("wandstaerke") == "unsicher":
+    verdacht = t is None or not t.profilform or getattr(t, "_anbau_verdacht", False) or \
+        t.profilform == "Sonderprofil" or t.sicherheit.get("wandstaerke") == "unsicher"
+    if verdacht:
+        s_t = _sicke_messen(solid, datei, koerper, netz)
+        if s_t is not None:     # Rundrohr mit Sicke (G4): nichts abzutrennen, gemessen ohne den Wulst
+            t, fehler, verdacht = s_t, None, False
+    if verdacht:
         try:
             g = _getrennt_messen(solid, datei, koerper, netz, t)
         except Exception:  # Trennung gescheitert: Messung ohne Trennung gilt

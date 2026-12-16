@@ -334,6 +334,47 @@ def _rohr_enden_aufgebohrt(dreh, aussen, innen, d, z0, z1):
     return True
 
 
+SICKE_WAND_TOL = 0.15   # mm: Wand im Wulst wie im Rohr (umgeformt, nicht gedreht)
+SICKE_BREITE = 2.0      # so breit (× Ø) darf eine Sicke höchstens sein
+
+
+def rohr_mit_sicke(dreh, aussen, innen, d, z0, z1):
+    """Sicken (umlaufende Wülste bzw. Einzüge) an einem dünnwandigen Rohr, Geometrie-Katalog D04, Plan G4/E2: zu
+    jedem weiteren Außen-Ø gehört ein Innen-Ø mit derselben Wand (umgeformt, nicht gedreht), das Band ist kurz
+    (höchstens SICKE_BREITE × Ø) und liegt nicht am Ende, die Wand ist dünn (unter BUCHSE_WAND × Ø). Ergebnis
+    [dict(z, breite, hoehe, _band, _r)] (z = Mitte ab z0, hoehe = Wulst außen + / Einzug −; _band = z von/bis längs
+    der Achse, _r = Außen-/Innenradius des Rohrs, für step_geometrie._sicke_glaetten) oder None. Der Laser formt nicht:
+    das Rohr bleibt Rohr, die Sicke wird gemeldet (Zusatzarbeit)."""
+    if len(aussen) != 2 or len(innen) != 2:
+        return None
+    wand = [a - i for a, i in zip(aussen, innen)]
+    if abs(wand[0] - wand[1]) > SICKE_WAND_TOL or wand[0] >= BUCHSE_WAND * 2 * max(aussen):
+        return None
+    laenge, da = z1 - z0, 2 * max(aussen)
+
+    def band(r, konvex):
+        zs = [sorted(z if _dot(e["achse"][1], d) > 0 else -z for z in e["z"])
+              for e in dreh if e["typ"] == "zylinder" and e["konvex"] == konvex and abs(e["radius"] - r) < 0.01]
+        return zs
+    haupt = max(aussen, key=lambda r: sum(b - a for a, b in band(r, True)))
+    neben = [r for r in aussen if r != haupt][0]
+    stuecke = band(neben, True)
+    if sum(b - a for a, b in band(haupt, True)) < 0.5 * laenge or not stuecke:
+        return None
+    luecken = []                    # Lücken zwischen den Stücken des Haupt-Ø: dort sitzt die Sicke mit Übergängen
+    hb = sorted(band(haupt, True))
+    for (_, b0), (a1, _) in zip(hb, hb[1:]):
+        luecken.append((b0, a1))
+    out = []
+    for a, b in stuecke:
+        a, b = next(((la, lb) for la, lb in luecken if la - 0.01 <= a and b <= lb + 0.01), (a, b))
+        if b - a > SICKE_BREITE * da or a - z0 <= 0.01 * laenge or z1 - b <= 0.01 * laenge:
+            return None
+        out.append(dict(z=round((a + b) / 2 - z0, 1), breite=round(b - a, 1), hoehe=round(neben - haupt, 2),
+                        _band=(a, b), _r=(haupt, haupt - wand[0])))
+    return out
+
+
 def drehteil(fl, t=None, streng=False):
     """Merkmale eines Drehteils (dict) oder None. fl = flaechen(solid), t = bisherige Messung (für das Glatt-Rohr).
     streng: gemessen als Blech, Flachstahl oder Profil (Drehteil nur mit Absatz oder Radius)."""
@@ -402,6 +443,13 @@ def drehteil(fl, t=None, streng=False):
         anbau = False
     if not anbau and gew is None and _rohr_enden_aufgebohrt(dreh, aussen, innen, d, z0, z1):
         return None
+    if not anbau and gew is None:
+        sicken = rohr_mit_sicke(dreh, aussen, innen, d, z0, z1)
+        if sicken:
+            if t is not None:
+                t.sicken = sicken       # Rohr mit Sicke (G4): Rohr bleibt Rohr, step_geometrie meldet die Sicke
+                t._sicke_achse = (o, d)
+            return None
     if anbau:
         merkmale.append("Lasche/Anbau außerhalb Ø (gefräst)")
     if len(aussen) >= 2:
