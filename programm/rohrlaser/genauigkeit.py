@@ -94,9 +94,10 @@ def klassen(m):
         elif w == "unsicher":
             out.append(_g("wand", E, "Wandstärke nicht einheitlich gemessen"))
         elif w == "sicher":
-            out.append(_g("wand", A, "an mindestens 4 Stellen gleich gemessen"))
+            out.append(_g("wand", A, "aus Innen- und Außenradius der Biegung" if m.get("biegerohr")
+                          else "Wandstärke sicher bestimmt"))
         else:
-            out.append(_g("wand", B, "an weniger als 4 Stellen gemessen"))
+            out.append(_g("wand", B, f"Wandstärke {w}: nicht überall eindeutig bestimmt"))
 
     # Länge
     if netz:

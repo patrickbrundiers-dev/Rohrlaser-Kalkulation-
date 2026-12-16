@@ -1,7 +1,7 @@
 """Genauigkeitsklassen je Rechengröße (Algorithmus 3.0, Paket Q0, genauigkeit.py).
 
 - G1 echte Prüf-STEPs: gerades Rundrohr Schneidweg A, steile Gehrung (Ellipse) B, Vieleckrohr Profil E, Kegelrohr E.
-- G2 Regeln an Hand-Zeilen: netzbegrenzt, Konturen nicht ausgewertet, Biegerohr, Wand an wenigen Stellen.
+- G2 Regeln an Hand-Zeilen: netzbegrenzt, Konturen nicht ausgewertet, Biegerohr, Wand wahrscheinlich.
 - G3 positionen.step_merkmale trägt die Klassen (step_pruefung.speicherwert), aus_position liest sie.
 - G4 Darstellung ist immer D und zählt nie zur Gesamtklasse; eine E-Größe macht das Teil E.
 - G5 nur Information: klassen() ändert die Messzeile nicht, Text nennt den Grund bei B und E.
@@ -61,7 +61,7 @@ pruefe(klasse(g.klassen(ohne), "schneidweg") == g.E, "G2 Konturen nicht ausgewer
 bieg = dict(basis, profilform="Rundrohr", biegerohr='{"mittellinie": 1}')
 pruefe(klasse(g.klassen(bieg), "laenge") == g.B, "G2 Biegerohr: Länge B (Mittellinie und Faktor)")
 wenig = dict(basis, sicherheit="profil=sicher;wandstaerke=wahrscheinlich;laenge=sicher;konturen=sicher")
-pruefe(klasse(g.klassen(wenig), "wand") == g.B, "G2 Wand an weniger als 4 Stellen: B")
+pruefe(klasse(g.klassen(wenig), "wand") == g.B, "G2 Wand wahrscheinlich: B")
 oval = dict(basis, profilform="Flachoval")
 pruefe(klasse(g.klassen(oval), "profil") == g.B, "G2 Ovalrohr: Profil B")
 eing = dict(basis, pruefung=json.dumps(dict(kantenkatalog=dict(kurven={"Gerade": 4}), pruefumfang="eingeschränkt",
