@@ -14,7 +14,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QAbstractItemView, QApplication, QHBoxLayout, QInputDialog, QLabel, QListWidget, \
-    QListWidgetItem, QMessageBox, QPushButton
+    QListWidgetItem, QPushButton
 
 from . import anfrage_ohne_step as aos
 from . import anfrage_vorab, anfragen, angebotsordner
@@ -22,6 +22,7 @@ from . import anfragen_akten as akte_text
 from . import stil
 from .klartext import fehler_text
 from . import geister  # noqa: E402
+from . import bausteine
 
 ANFRAGEN_S = 30             # Sekunden zwischen zwei Blicken in den Ordner
 
@@ -635,14 +636,14 @@ class AnfragenKarte:
             auswahl = auswahl[:1]
         kuerzel = self.f.db.einstellung("benutzer_kuerzel") or ""
         fremd = [a for a in auswahl if a.gesperrt and a.gesperrt != kuerzel]
-        if fremd and not self.f.stumm and QMessageBox.question(
+        if fremd and not self.f.stumm and not bausteine.entscheiden(
                 self.f, "Anfrage öffnen", f"„{fremd[0].name}“ ist in Bearbeitung von {fremd[0].gesperrt}. "
-                "Trotzdem öffnen?") != QMessageBox.Yes:
+                "Trotzdem öffnen?", ja="Öffnen", nein="Abbrechen"):
             return None
         andere = [a for a in auswahl if a.zugewiesen.get("an") not in (None, "", kuerzel)]
-        if andere and not fremd and not self.f.stumm and QMessageBox.question(
+        if andere and not fremd and not self.f.stumm and not bausteine.entscheiden(
                 self.f, "Anfrage öffnen", f"„{andere[0].name}“ ist {andere[0].zugewiesen['an']} zugewiesen. "
-                "Trotzdem öffnen?") != QMessageBox.Yes:
+                "Trotzdem öffnen?", ja="Öffnen", nein="Abbrechen"):
             return None
         gesperrt = []
         try:

@@ -7,6 +7,11 @@ Aus den Werten, die der Dialog in die Messwerte schreibt (_uebernehmen, _profil,
 und aus allen Feldern der neuen Positionen entsteht je Fall eine Prüfsumme. Sie steht in
 tests/daten/step_import_fingerabdruck.json.
 
+Plan 4.0 R7 (16.12.2026): Die Positions-Prüfsumme deckt nur Rechenwerte. Reine Informationsblöcke in
+step_merkmale (INFO_BLOECKE, z. B. die Genauigkeitsklassen) stehen in einer eigenen Prüfsumme „info“: weicht nur sie
+ab, meldet der Test einen HINWEIS statt eines Fehlers. So bricht ein neuer Hinweisblock den Schutz nicht mehr, eine
+Änderung an Maßen, Längen, Konturen, Profil, Werkstoff, Stückzahlen oder Sätzen aber weiterhin.
+
 Fälle: A = Vorgaben unverändert (Mehrteiler bleiben Einzelpositionen, Satz nur bei „Satz“/„schweiß…“ im Namen);
 B = Bedienung wie ein Mensch: Werkstoff und Stückzahl für alle, Datei mit mehreren Teilen als Satz mit 2 Sätzen
 und als Schweißbaugruppe, ein Teil abgewählt.
@@ -45,6 +50,9 @@ DATEIEN = ("step_rp/RP03_0142-34_Gehrung45_L600.step", "step_rp/RP04_0106-35_2xD
 # Werte, die der Prüfdialog in die Messwerte schreibt (step.uebernehmen liest sie)
 DIALOG_SCHLUESSEL = ("_uebernehmen", "_profil", "_werkstoff", "_stueck", "_saetze", "_je_satz", "_baugruppe",
                      "_blech_artikel", "_art", "_d3", "_anbau_weglassen", "_zusatz", "_artikel", "_bg_ziel")
+# Nur Information, fließt in keinen Preis (Plan 4.0 R7): Genauigkeitsklassen (genauigkeit.py, Algorithmus 3.0 Q0),
+# Plausibilitätshinweise (step_plausibel), Ampel-Begründungstexte, Anfrage-Funde (anfrage_befund)
+INFO_BLOECKE = ("genauigkeit", "plausibel", "ampel_gruende", "anfrage_befund")
 JETZT = "2026-12-16 12:00"      # feste Zeit für die Positionen (Protokoll)
 TMP = Path(tempfile.mkdtemp())
 
@@ -78,6 +86,22 @@ def summe(daten):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
+def trennen(positionen):
+    """Positionen in Rechenwerte und Informationsblöcke aus step_merkmale (INFO_BLOECKE) aufteilen."""
+    rechnen, info = [], []
+    for p in positionen:
+        p = dict(p)
+        sm = p.get("step_merkmale")
+        d = json.loads(sm) if isinstance(sm, str) and sm.startswith("{") else None
+        if isinstance(d, dict):
+            info.append({b: d.pop(b) for b in INFO_BLOECKE if b in d})
+            p["step_merkmale"] = d
+        else:
+            info.append({})
+        rechnen.append(p)
+    return rechnen, info
+
+
 def messen():
     mw = []
     for f in DATEIEN:
@@ -99,7 +123,8 @@ def fall(db, k, roh, bedienen):
     erg = step.uebernehmen(mw, [], k, db.zeilen("gewinde"), None, werkstoff, None, neue_profile=True, jetzt=JETZT,
                            zukauf_liste=db.zukauf_artikel_liste())
     positionen = [{n: v for n, v in p.items() if not n.startswith("_netz")} for p in erg["positionen"]]
-    return dict(dialog=summe(dialog), positionen=summe(positionen), profile=summe(erg["profile"]),
+    rechnen, info = trennen(positionen)
+    return dict(dialog=summe(dialog), positionen=summe(rechnen), info=summe(info), profile=summe(erg["profile"]),
                 bericht=summe(erg["bericht"]), anzahl=len(positionen),
                 saetze=sorted({str(p.get("satz")) for p in erg["positionen"] if p.get("satz")}))
 
@@ -141,8 +166,14 @@ def main():
         return
     soll = json.loads(SOLL.read_text(encoding="utf-8"))
     for name in ist:
-        assert ist[name] == soll[name], f"Fall {name} nicht bitgleich:\n ist  {ist[name]}\n soll {soll[name]}"
-        print(f"OK     Fall {name}: {ist[name]['anzahl']} Positionen, Prüfsummen gleich")
+        rechen_ist = {k: v for k, v in ist[name].items() if k != "info"}
+        rechen_soll = {k: v for k, v in soll[name].items() if k != "info"}
+        assert rechen_ist == rechen_soll, f"Fall {name} nicht bitgleich:\n ist  {rechen_ist}\n soll {rechen_soll}"
+        print(f"OK     Fall {name}: {ist[name]['anzahl']} Positionen, Prüfsummen der Rechenwerte gleich")
+        if ist[name]["info"] != soll[name].get("info"):
+            print(f"HINWEIS Fall {name}: nur Informationsblöcke ({', '.join(INFO_BLOECKE)}) geändert "
+                  f"(info {soll[name].get('info')} -> {ist[name]['info']}); Rechenwerte gleich. "
+                  "Bei gewollter Änderung mit --neu nachziehen.")
 
 
 if __name__ == "__main__":

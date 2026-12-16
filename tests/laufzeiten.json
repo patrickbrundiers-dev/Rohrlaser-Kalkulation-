@@ -314,6 +314,10 @@
 "test_zusatzarbeiten.py": 4,
 "test_zwischenspeicher.py": 3,
 "test_ui_funktionspruefung.py": 74,
+"test_ui_messbasis.py": 27,
+"test_ui_designsystem.py": 6,
+"test_bausteine_u2.py": 3,
+"test_meldungen_u3.py": 4,
 "test_dialog_direkt.py": 23,
 "test_editoren_wiederholung.py": 88
 }

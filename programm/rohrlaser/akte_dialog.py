@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBo
 from . import design
 from . import angebotsakte as akte_
 
-FARBEN = {akte_.OK: design.GRUEN, akte_.HINWEIS: "#5B6773", akte_.WARNUNG: "#B86E00", akte_.FEHLER: design.ROT}
+FARBEN = {akte_.OK: design.GRUEN, akte_.HINWEIS: design.TEXT_GRAU, akte_.WARNUNG: design.ORANGE, akte_.FEHLER: design.ROT}
 ZEICHEN = {akte_.OK: "✓", akte_.HINWEIS: "i", akte_.WARNUNG: "!", akte_.FEHLER: "✕"}
 
 
@@ -62,7 +62,7 @@ class AkteDialog(QDialog):
         self.liste.setMinimumHeight(140)
         for stufe, text in akte.get("pruefung") or ():
             e = QListWidgetItem(f"{ZEICHEN.get(stufe, 'i')}  {text}")
-            e.setForeground(QColor(FARBEN.get(stufe, "#5B6773")))
+            e.setForeground(QColor(FARBEN.get(stufe, design.TEXT_GRAU)))
             self.liste.addItem(e)
         lay.addWidget(self.liste, 1)
         self.vorschau = QCheckBox("Vorschau vor dem Speichern zeigen")

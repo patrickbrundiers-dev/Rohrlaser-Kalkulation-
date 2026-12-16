@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QSplitter,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import blech, dxf, dxf_import as di, schneidweg as sw, vorschau
 from .blech_dialog import BlechSkizze
 from .eingabe import RechenSpin, RechenSpinGanz
@@ -181,7 +182,7 @@ class DxfImportDialog(QDialog):
         rohr = bool(self.erg.get("rohr"))
         self.info.setText(f"<b>{teile} Teil{'e' if teile != 1 else ''}</b> in {self.dateiname}"
                           + (f" · Maßstab aus {quelle}" if quelle else "")
-                          + "".join(f"<br><b style='color:#B26A00'>{w}</b>" if rohr and i == 0 else
+                          + "".join(f"<br><b style='color:{design.ORANGE}'>{w}</b>" if rohr and i == 0 else
                                     f"<br><span style='color:#595959'>{w}</span>"
                                     for i, w in enumerate(self.erg["warnungen"])))
         self._aktuell = None

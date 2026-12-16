@@ -11,14 +11,15 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDialog, QFileDialog, QHBoxLayout,
-                               QHeaderView, QInputDialog, QLabel, QMessageBox, QProgressBar, QPushButton,
+                               QHeaderView, QInputDialog, QLabel, QProgressBar, QPushButton,
                                QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
 from . import csv_import, stil
+from . import bausteine
 
 KEINE = "– keine –"
-GRUEN, GELB, ROT, GRAU, BLAU = "#E2F0D9", "#FFF2CC", "#F8D7DA", "#EDEDED", design.BLAU_FLAECHE
+GRUEN, GELB, ROT, GRAU, BLAU = "#E2F0D9", design.GELB_FLAECHE, "#F8D7DA", design.NEUTRAL_FLAECHE, design.BLAU_FLAECHE
 FARBE_SICHERHEIT = {csv_import.SICHER: GRUEN, csv_import.VORSCHLAG: GELB}
 
 
@@ -125,8 +126,8 @@ class Assistent(QDialog):
         teile = []
         for i, s in enumerate(self.schritte):
             t = f"{i + 1}. {s.titel}"
-            teile.append(f"<b style='color:#1F4E79'>{t}</b>" if i == nr else
-                         (f"<span style='color:#2E7D32'>✓ {t}</span>" if i < nr else f"<span style='color:#888'>{t}"
+            teile.append(f"<b style='color:{design.AKZENT}'>{t}</b>" if i == nr else
+                         (f"<span style='color:{design.GRUEN}'>✓ {t}</span>" if i < nr else f"<span style='color:#888'>{t}"
                                                                                      "</span>"))
         self.leiste.setText(f"<span style='font-size:13px'>{' &nbsp;›&nbsp; '.join(teile)}</span>")
         self.seiten.setCurrentIndex(nr)
@@ -197,7 +198,7 @@ class DateiSchritt(QWidget):
                            + (f"<br><b>Importprofil:</b> {profilname} (Spalten aus dem Profil)" if profilname else
                               "<br><b>Importprofil:</b> keines passend – Spalten werden erkannt")))
         for m in daten.get("meldungen") or ():
-            lay.addWidget(text(f"<span style='color:#9A6700'>Hinweis: {m}</span>"))
+            lay.addWidget(text(f"<span style='color:{design.ORANGE}'>Hinweis: {m}</span>"))
         for titel, w in zusatz:
             z = QHBoxLayout()
             lab = QLabel(titel)
@@ -260,8 +261,9 @@ class LaeufeDialog(QDialog):
         if "rückgängig" in str(z.get("status") or "") or "zurückgenommen" in str(z.get("status") or ""):
             self.info.setText("Dieser Import ist schon zurückgenommen.")
             return None
-        if frage and QMessageBox.question(self, "Rückgängig", f"Import Nr. {z['id']} ({Path(z.get('datei') or '').name}"
-                                          ") vollständig zurücknehmen?") != QMessageBox.Yes:
+        if frage and not bausteine.entscheiden(self, "Rückgängig", f"Import Nr. {z['id']} ({Path(z.get('datei') or '').name}"
+                                               ") vollständig zurücknehmen?",
+                                               ja="Zurücknehmen", nein="Behalten", gefaehrlich=True):
             return None
         n, meldungen = self.rueckgaengig_fn(z["id"])
         self.info.setText(f"{n} Änderungen zurückgenommen." + (" " + "; ".join(meldungen[:5]) if meldungen else ""))
@@ -451,8 +453,8 @@ class SpaltenSchritt(QWidget):
         name = self._name()
         if not name:
             return False
-        if frage and QMessageBox.question(self, "Importprofil löschen", f"Profil „{name}“ löschen?") != \
-                QMessageBox.Yes:
+        if frage and not bausteine.entscheiden(self, "Importprofil löschen", f"Profil „{name}“ löschen?",
+                                               ja="Löschen", nein="Behalten", gefaehrlich=True):
             return False
         csv_import.profil_loeschen(self.db, self.einstellung, name)
         if self.profilname == name:

@@ -116,7 +116,7 @@ class AbmessungFenster(QDialog):
         oben.addLayout(spalte, 1)
         lay.addLayout(oben)
         self.warnung = QLabel()
-        self.warnung.setStyleSheet(f"color: {stil.ROT};")
+        stil.textrolle(self.warnung, "fehler")
         if material.ohne_plan:
             self.warnung.setText("Noch nicht optimiert: Stangenbild, Schnittmuster und Bilanz folgen nach dem Optimieren.")
         elif material.veraltet:
@@ -177,7 +177,7 @@ class AbmessungFenster(QDialog):
         if b["gemeinsam"]:
             extra.append(f"{b['gemeinsam']} gemeinsame Schnitte")
         hinweis = QLabel(" · ".join(extra) or "Rest = Verschnitt (keine Reststücke, wird nicht gelagert).")
-        hinweis.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+        stil.textrolle(hinweis, "neben")
         hinweis.setWordWrap(True)
         bl.addWidget(hinweis)
         self.einkauf = QLabel(self.einkauf_text(sw, kgm))
@@ -202,7 +202,7 @@ class AbmessungFenster(QDialog):
         kz.customContextMenuRequested.connect(self._spalten_menue)
         tl.addWidget(self.teile_tab)
         self.summe = QLabel(self.summen_text())
-        self.summe.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+        stil.textrolle(self.summe, "neben")
         tl.addWidget(self.summe)
         teiler.addWidget(gt)
         teiler.setSizes([330, 210, 280])
