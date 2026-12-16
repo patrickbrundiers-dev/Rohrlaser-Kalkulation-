@@ -325,11 +325,13 @@ class BlechSkizze(QWidget):
             self._melden(dict(self.eingaben, form=blech.POLYGON,
                               punkte=bz.text(bz.polygon_aus(self.eingaben, self.zuschnitt))))
 
-    def _kontur_aendern(self, r, neu):
-        """P5: Änderung neu ({punkte, x, y}) an der Innenkontur r übernehmen (ein Schritt für Rückgängig)."""
+    def _kontur_aendern(self, r, aenderung):
+        """P5: Eckpunkte der Innenkontur r ändern: aenderung(z) -> {punkte, x, y} oder None, an der Kontur mit
+        festgehaltener Lage (bz.festgehalten); ein Schritt für Rückgängig."""
+        e = bz.festgehalten(self.eingaben, self.zuschnitt)
+        neu = aenderung(e["konturen"][r])
         if not neu:
             return
-        e = json.loads(json.dumps(self.eingaben))
         e["konturen"][r].update(neu)
         self._melden(e)
 
@@ -482,8 +484,8 @@ class BlechSkizze(QWidget):
     def griff_gezogen(self, e, t, dx, dy, an=True):
         """P5: Eingaben e, nachdem der Griff t ('griff', (Zeile, Griff)) bzw. Eckpunkt ('pecke', (Zeile, i)) um
         (dx, dy) mm gezogen wurde, oder None (ungültig, z. B. zwei Punkte aufeinander)."""
-        e = json.loads(json.dumps(e))
         art, (r, x) = t
+        e = bz.festgehalten(e, blech.zuschnitt(e)) if art == "pecke" else json.loads(json.dumps(e))
         z = e["konturen"][r]
         if art == "griff":
             neu, self.live = bz.griff_gezogen(z, x, dx, dy, an)
@@ -542,7 +544,8 @@ class BlechSkizze(QWidget):
         if t and t[0] == "pecke":       # P5: Eckpunkt eines Polygons (Innenkontur) löschen
             r, i = t[1]
             z = self.eingaben["konturen"][r]
-            a = m.addAction(f"Punkt {i + 1} löschen", lambda: self._kontur_aendern(r, bz.polygon_ecke_weg(z, i)))
+            a = m.addAction(f"Punkt {i + 1} löschen",
+                            lambda: self._kontur_aendern(r, lambda z_: bz.polygon_ecke_weg(z_, i)))
             a.setEnabled(bz.polygon_ecke_weg(z, i) is not None)
             return m
         art, _, nr = (self.markiert or "").partition(":")
@@ -553,7 +556,8 @@ class BlechSkizze(QWidget):
             for i in range(len(ecken)):
                 a_, b_ = ecken[i], ecken[(i + 1) % len(ecken)]
                 if _abstand_strecke(QPointF(pos), a_, b_) <= bz.FANG_PX:
-                    m.addAction("Punkt einfügen", lambda i=i: self._kontur_aendern(r, bz.polygon_ecke_dazu(z, i)))
+                    m.addAction("Punkt einfügen",
+                                lambda i=i: self._kontur_aendern(r, lambda z_: bz.polygon_ecke_dazu(z_, i)))
                     return m
         pk = list(zs.get("punkte") or ()) if not self.boegen() else []
         if self.boegen():

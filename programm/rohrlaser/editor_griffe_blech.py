@@ -167,10 +167,12 @@ class BlechWerkzeug(Werkzeug):
             self.r.aktualisieren()      # ein Rückgängig-Schritt für den ganzen Zug
             self.r.waehlen(f"kontur:{z['zeile']}")
 
-    def _aendern(self, r, neu):
+    def _aendern(self, r, aenderung):
+        """aenderung(z) -> Änderung der Zeile r oder None; an der Kontur mit festgehaltener Lage (bz.festgehalten)."""
+        e = bz.festgehalten(self.d.eingaben(), (self.d.ergebnis or {}).get("zuschnitt") or {})
+        neu = aenderung(e["konturen"][r])
         if not neu:
             return False
-        e = self.d.eingaben()
         e["konturen"][r].update(neu)
         self.d.skizze_geaendert(e)
         self.r.waehlen(f"kontur:{r}")
@@ -178,10 +180,8 @@ class BlechWerkzeug(Werkzeug):
 
     def ecke_loeschen(self, g):
         r, i = g["zeile"], g["griff"]["i"]
-        neu = bz.polygon_ecke_weg(self.d.eingaben()["konturen"][r], i)
-        if neu is None:
+        if not self._aendern(r, lambda z: bz.polygon_ecke_weg(z, i)):
             return "Mindestens 3 Eckpunkte bleiben."
-        self._aendern(r, neu)
         return ""
 
     def ecke_einfuegen(self, pos):
@@ -194,7 +194,7 @@ class BlechWerkzeug(Werkzeug):
         d_, i = min(ab)
         if d_ > FANG_PX:
             return False
-        return self._aendern(r, bz.polygon_ecke_dazu(self.d.eingaben()["konturen"][r], i))
+        return self._aendern(r, lambda z: bz.polygon_ecke_dazu(z, i))
 
     def doppelklick(self, pos):
         if not self.aktiv():
@@ -223,7 +223,7 @@ class BlechWerkzeug(Werkzeug):
                 w = max(float(wert), gr.get("lo") or 0.0)
                 if gr.get("hi") is not None:
                     w = min(w, gr["hi"])
-                self._aendern(g["zeile"], gk.aenderung(gr, round(w, 3)))
+                self._aendern(g["zeile"], lambda z: gk.aenderung(gr, round(w, 3)))
             f.deleteLater()
             self._feld = None
         f.wert_geaendert.connect(fertig)
