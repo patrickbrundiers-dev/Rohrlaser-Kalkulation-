@@ -3897,6 +3897,11 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
     bohrungen = {}
     ref = _bezug(ax3, t.profilform)
     abw = _Abwicklung(s_aussen, ref)
+    if t.profilform in ("Quadratrohr", "Rechteckrohr"):
+        try:
+            _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw)
+        except Exception as e_:  # noqa: BLE001 – Meldung darf die Messung nie stören: Grund als Hinweis
+            t.hinweise.append(f"Längssicke nicht prüfbar ({type(e_).__name__}): Querschnitt prüfen")
     kasten = t.profilform in ("Quadratrohr", "Rechteckrohr")
     hx, hy = bx / 2, by / 2
     enden = {"EA": [[], 0.0, []], "EB": [[], 0.0, []]}     # Flächen, Schnittlänge und Kanten je Ende
@@ -5538,6 +5543,79 @@ def _drehfraes(solid, t, datei, koerper):
 
 
 SICKE_HINWEIS = "nicht gelasert, Umformen als Zusatzarbeit prüfen"
+LAENGSSICKE_TIEFE_MIN = 0.2      # mm: flachere Abweichungen der Außenkontur von der Seite sind keine Sicke
+LAENGSSICKE_TIEFE_MAX = 0.25    # × kleinere Seite: tiefer ist es kein geprägtes Rohr mehr (z. B. T aus Rohr+Blech)
+LAENGSSICKE_ECKE = 3.5           # × Wand: so weit von der Ecke beginnt der gerade Teil einer Seite (Eckradius)
+LAENGSSICKE_WAND = 0.15          # × Wand: Wand an der Sicke höchstens so viel dicker (schräge Flanken) als die Seite
+
+
+def _laengssicken(s_aussen, x0, y0, x1, y1, wand, s_innen=None):
+    """Längssicken (Prägung über die ganze Länge, Geometrie-Katalog D04, Phase 2 H4) eines Quadrat-/Rechteckrohrs:
+    Stellen, an denen die Außenkontur im geraden Teil einer Seite mehr als LAENGSSICKE_TIEFE_MIN nach innen springt.
+    [dict(seite (0..3: unten, rechts, oben, links im Messsystem), von, bis (Lage längs der Seite [mm], an der
+    Oberfläche), breite, tiefe [mm], mitte (x, y) = tiefste Stelle)]."""
+    seiten = (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0)))
+    ecke = LAENGSSICKE_ECKE * wand
+    tief, flach = {i: [] for i in range(4)}, {i: [] for i in range(4)}
+    for x, y in {(s_[0], s_[1]) for s_ in s_aussen}:
+        ab = (y - y0, x1 - x, y1 - y, x - x0)       # Abstand von jeder Seite nach innen
+        i = min(range(4), key=lambda k: ab[k])
+        (ax, ay), (bx, by) = seiten[i]
+        lg = math.hypot(bx - ax, by - ay)
+        lage = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / lg
+        if ab[i] > LAENGSSICKE_TIEFE_MIN:
+            if ecke < lage < lg - ecke:
+                tief[i].append((lage, ab[i], x, y))
+        elif ab[i] <= 0.01:
+            flach[i].append(lage)
+    out = []
+    for i, liste in tief.items():
+        liste.sort()
+        gruppen = []
+        for q in liste:
+            if gruppen and q[0] - gruppen[-1][-1][0] <= 2.0:
+                gruppen[-1].append(q)
+            else:
+                gruppen.append([q])
+        lg = math.hypot(seiten[i][1][0] - seiten[i][0][0], seiten[i][1][1] - seiten[i][0][1])
+        for g in gruppen:
+            links = [r for r in flach[i] if r < g[0][0]]
+            rechts = [r for r in flach[i] if r > g[-1][0]]
+            if not links or not rechts or max(rechts) - min(links) < 0.6 * lg:
+                continue        # Seite nicht beiderseits eben (z. B. Anbaublech bestimmt die Hülle): keine Sicke
+            von, bis = max(links), min(rechts)
+            m = max(g, key=lambda q_: q_[1])
+            if bis - von > 0.5 * lg or m[1] > LAENGSSICKE_TIEFE_MAX * min(x1 - x0, y1 - y0):
+                continue        # mehr als die halbe Seite oder tiefer als ein Viertel des Rohrs: anderer Querschnitt
+            if s_innen and abs(min(_abst_strecke(m[2], m[3], s_) for s_ in s_innen) - wand) > \
+                    LAENGSSICKE_WAND * wand + TOL_WAND_GLEICH:
+                continue        # Innenwand folgt nicht mit Wandabstand: keine umgeformte Wand (z. B. Anbaublech)
+            out.append(dict(seite=i, von=round(von, 2), bis=round(bis, 2), breite=round(bis - von, 2),
+                            tiefe=round(m[1], 2), mitte=(m[2], m[3])))
+    return out
+
+
+def _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw):
+    """Quadrat-/Rechteckrohr mit Längssicke (Prägung über die ganze Länge, REF12): das Rohr bleibt Rohr, Schnitt und
+    Schneidweg wie in der STEP; je Sicke ein Hinweis (Umformen als Zusatzarbeit, kein Preis, Patrick 16.12.2026 F2).
+    Ist die Wand nur an den schrägen Flanken der Sicke etwas dicker (bis LAENGSSICKE_WAND × Wand), ist das kein
+    Widerspruch der Wandstärke: der Hinweis „Wandstärke nicht einheitlich“ wird zur Sicken-Angabe, die Sicherheit
+    „wahrscheinlich“ statt „unsicher“. t.laengssicken = Liste wie _laengssicken plus winkel."""
+    sicken = _laengssicken(s_aussen, x0, y0, x1, y1, t.wandstaerke, s_innen)
+    if not sicken:
+        return
+    for s_ in sicken:
+        s_["winkel"] = round(abw.theta(*s_.pop("mitte")) / 90) % 4 * 90
+        t.hinweise.append(f"Längssicke (Prägung) an der Seite {s_['winkel']}°: {_mm(s_['breite'])} mm breit, "
+                          f"{_mm(s_['tiefe'])} mm tief, über die ganze Länge: {SICKE_HINWEIS}")
+    t.laengssicken = sicken
+    werte = [m[3] for m in t.wand_messungen] + [t.wandstaerke]
+    if t.sicherheit.get("wandstaerke") == "unsicher" and min(werte) >= t.wandstaerke - TOL_WAND_GLEICH and \
+            max(werte) <= t.wandstaerke * (1 + LAENGSSICKE_WAND):
+        t.sicherheit["wandstaerke"] = "wahrscheinlich"
+        t.hinweise = [h if not h.startswith("Wandstärke nicht einheitlich") else
+                      f"Wandstärke {_mm(t.wandstaerke)} mm, an den Flanken der Längssicke bis {_mm(max(werte))} mm"
+                      for h in t.hinweise]
 
 
 class _SickenMerker:
