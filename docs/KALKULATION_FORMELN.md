@@ -124,16 +124,24 @@ Art „anteil“ wird in % eingegeben. Leer = siehe Vorgabe bzw. der Hinweis im 
 | `ruesten_abmessung_eur` | Rüsten je Abmessung als Betrag [€] (leer = Minuten) | zahl_leer | leer | 0 … 100000 |
 | `ruesten_angebot_eur` | Rüsten je Angebot als Betrag [€] (leer = Minuten der Maschine) | zahl_leer | leer | 0 … 100000 |
 | `pauschale_abmessung` | Pauschale je Abmessung [€] | zahl | 0.0 | 0 … 100000 |
+| `zeugnis_preis` | Werkszeugnis 3.1 je Abmessung [€] (nur wenn verlangt) | zahl | 0.0 | 0 … 10000 |
 | `programmierung_zeit` | Programmierzeit je Position [min] | zahl | 5.0 | 0 … 1440 |
 | `programmierung_kontur` | Programmierzeit je Innenkontur [min] | zahl | 0.5 | 0 … 1440 |
+| `programmierung_ende` | Programmierzeit je schrägem Ende (Gehrung) [min] | zahl | 0.0 | 0 … 1440 |
 | `angebotsaufschlag` | Angebotsaufschlag je Angebot [€] | zahl | 50.0 | 0 … 100000 |
 | `gewinn_material` | Gewinn auf Material [%] (leer = wie Gewinn) | zahl_leer | leer | 0 … 500 |
 | `ruesten_abmessung_wand` | Rüstzeit je Abmessung, nur Wand anders [min] (leer = volle Rüstzeit) | zahl_leer | leer | 0 … 1440 |
 | `programmierung_wiederholteil` | Programmierzeit Wiederholteil mit Programm [min] (leer = volle Zeit) | zahl_leer | 1.0 | 0 … 1440 |
 | `programmierung_gleich` | Gleiches Teil in mehreren Positionen nur einmal programmieren | auswahl | ja |  |
+| `endkappen_hinweis` | Angebots-Check: Hinweis auf offene Rohrenden ohne Endkappe | auswahl | ja |  |
 | `pruefzeit_anbau` | Prüfzeit je Teil mit unsicher erkannten Anbauteilen [min] | zahl | 0.0 | 0 … 1000 |
+| `faktor_laserzeit` | Faktor Laserzeit (Hochrechnung der berechneten Laserzeit) | zahl | 1.0 | 0.1 … 5 |
 | `ausschuss` | Ausschuss Rohrlaserteile [%] | anteil | 0 % | 0 … 0.5 |
 | `schrott_anteil` | Schrotterlös Verschnitt [%] | anteil | 0 % | 0 … 1 |
+| `ausschuss_regeln` | Ausschuss mehr nach Regel (z. B. Edelstahl bis 1,5 = 2; Aluminium = 1) | text | leer |  |
+| `saege_satz` | Säge: Stundensatz [€/h] (leer = kein Vergleich) | zahl | 0.0 | 0 … 1000 |
+| `saege_s_schnitt` | Säge: Zeit je Schnitt inkl. Vorschub [s] | zahl | 0.0 | 0 … 3600 |
+| `saege_ruesten_min` | Säge: Rüsten je Position [min] | zahl | 0.0 | 0 … 1440 |
 | `preiseinheit_ab` | Preis je 100 Stück unter [€] | zahl | 0.0 | 0 … 100 |
 | `gewinn_bis_1` | Gewinn gestaffelt: Grenze 1 bis Auftragswert [€] | zahl | 0.0 | 0 … 1e+07 |
 | `gewinn_satz_1` | Gewinn gestaffelt: Satz 1 bis Grenze 1 | anteil | 0 % | 0 … 5 |
@@ -145,6 +153,16 @@ Art „anteil“ wird in % eingegeben. Leer = siehe Vorgabe bzw. der Hinweis im 
 | `gewinn_satz_4` | Gewinn gestaffelt: Satz 4 bis Grenze 4 | anteil | 0 % | 0 … 5 |
 | `gewinn_satz_5` | Gewinn gestaffelt: Satz über der letzten Grenze | anteil | 0 % | 0 … 5 |
 | `gas_rechnen` | Schneidgas rechnen (nein = für alle Maschinen aus) | auswahl | ja |  |
+| `entnahme_max` | Entladen je Teil höchstens [s] (automatisch und von Hand, 0 = ohne Grenze) | zahl | 5.0 | 0 … 3600 |
+| `entnahme_hand` | Teile über der Entladegrenze von Hand entnehmen (Zeit „Entnahme von Hand“) | auswahl | nein |  |
+| `abfall_art` | Abfall großer Ausschnitte | auswahl | Mikrostege |  |
+| `abfall_ab` | Abfall sichern ab Länge [mm] (Maschinenfeld geht vor) | zahl | 80.0 | 1 … 5000 |
+| `steg_staffel` | Breite je Mikrosteg nach Wand-/Blechdicke (ab Dicke mm: Breite mm; …) | text | 0: 0,3; 2: 0,5; 4: 0,7; 6: 0,8; 10: 1,2 |  |
+| `steg_abstand` | Mikrostege: größter Abstand am Umfang [mm] (0 = 2 × Abfall-Länge) | zahl | 0.0 | 0 … 5000 |
+| `ende_abfall_ab` | Abfallschnitte am Rohrende ab Tiefe des Endes [mm] (0 = nie) | zahl | 20.0 | 0 … 1000 |
+| `ende_sichern` | Abfall am Rohrende mit Mikrostegen sichern (gegen Kollision) | auswahl | nein |  |
+| `ueberfahren_max` | Schneidfolge: hinter dem Kopf höchstens so weit unbearbeitete Konturen [mm] (0 = ohne Grenze) | zahl | 100.0 | 0 … 10000 |
+| `mikrosteg_einstich` | Mikrosteg: Anteil Einstichzeit [%] (neuer Einstich je Steg) | zahl | 100.0 | 0 … 200 |
 | `gaspreis_n2` | Gaspreis N₂ [€/m³] | zahl | 0.0 | 0 … 100 |
 | `gaspreis_o2` | Gaspreis O₂ [€/m³] | zahl | 0.0 | 0 … 100 |
 | `druckluft` | Schneiden mit Druckluft (Schneiddaten mit Gas Druckluft vor N₂) | auswahl | nein |  |
@@ -156,6 +174,7 @@ Art „anteil“ wird in % eingegeben. Leer = siehe Vorgabe bzw. der Hinweis im 
 | `raumkosten` | Stundensatz-Ermittlung: Raumkosten [€/m² im Monat] | zahl | 8.0 | 0 … 1000 |
 | `zinssatz` | Stundensatz-Ermittlung: Zinssatz [%] | anteil | 6 % | 0 … 0.5 |
 | `bediener_satz` | Stundensatz-Ermittlung: Bedienerlohn [€/h] | zahl | 38.0 | 0 … 1000 |
+| `helfer_satz` | Stundensatz-Ermittlung: Helferlohn [€/h] | zahl | 32.0 | 0 … 1000 |
 | `gemeinkosten` | Stundensatz-Ermittlung: Gemeinkosten [%] | anteil | 25 % | 0 … 5 |
 | `arbeitstage` | Stundensatz-Ermittlung: Arbeitstage je Jahr | zahl | 220.0 | 0 … 366 |
 | `auslastung_jahr` | Stundensatz-Ermittlung: Auslastung [%] | anteil | 75 % | 0 … 1 |
@@ -163,6 +182,7 @@ Art „anteil“ wird in % eingegeben. Leer = siehe Vorgabe bzw. der Hinweis im 
 | `abruf_lagerzins` | Abruf-Angebot: Lagerzins bei bevorratetem Material [% p. a.] | zahl | 8.0 | 0 … 100 |
 | `abruf_laufzeit` | Abruf-Angebot: Laufzeit und Preisbindung [Monate] | ganz | 12 | 1 … 120 |
 | `mindestpreis` | Mindestpreis je Angebot netto, Ware ohne Fracht nach Skonto [€] (0 = keiner) | zahl | 200.0 | 0 … 1e+06 |
+| `termin_staffel` | Termin-Staffel: Preis je Liefertermin (Termin: Zu-/Abschlag %; …, leer = aus) | text | leer |  |
 | `eil_tage` | Eilzuschlag: Stufe 1 bis so viele Arbeitstage zu früh | ganz | 2 | 1 … 60 |
 | `eil_zuschlag_1` | Eilzuschlag Stufe 1 (auf die Fertigung) | anteil | 15 % | 0 … 5 |
 | `eil_zuschlag_2` | Eilzuschlag Stufe 2 (mehr Arbeitstage zu früh) | anteil | 30 % | 0 … 5 |
@@ -182,9 +202,25 @@ Art „anteil“ wird in % eingegeben. Leer = siehe Vorgabe bzw. der Hinweis im 
 | Name | Titel | Art | Vorgabe | Bereich |
 |---|---|---|---|---|
 | `laenge_vergleich` | Lieferlängen: beim Optimieren andere Lieferlängen vergleichen (z. B. 12 m) | auswahl | nein |  |
+| `laenge_automatisch` | Lieferlängen: empfohlene Lieferlänge automatisch wählen (nur bei Kostenvorteil) | auswahl | ja |  |
+| `laenge_handling_eur` | Lieferlängen: Handhabung/Transport je langer Lieferstange [€] | zahl | 0.0 | 0 … 10000 |
+| `laenge_handling_ab` | Lieferlängen: als lang gilt eine Lieferstange über [mm] | ganz | 6500 | 0 … 30000 |
 | `laenge_mindest_eur` | Lieferlängen: Mindestersparnis je Gruppe in € | zahl | 20.0 | 0 … 100000 |
 | `laenge_mindest_anteil` | Lieferlängen: Mindestersparnis je Gruppe in % | anteil | 3 % | 0 … 1 |
 | `muster_mehrverschnitt` | Schnittplan: weniger verschiedene Belegungen bis Mehrverschnitt [%] (0 = aus) | anteil | 0 % | 0 … 0.2 |
+| `stangenplan_stabil` | Schnittplan: bei kleiner Mengenänderung möglichst gleich lassen | auswahl | ja |  |
+| `nesting_strategie` | Verschachtelung: Strategie für alle Abmessungen (bisher = wie bisher) | auswahl | bisher |  |
+| `kontur_verschachtelung` | Verschachtelung: beliebige Endkonturen ineinanderlegen (nicht nur Gehrungen) | auswahl | ja |  |
+| `kontur_sicherheit` | Verschachtelung Endkonturen: Sicherheitsabstand zusätzlich zu 2 × Schnittverlust + Abstand (Toleranzen) [mm] | zahl | 0.5 | 0 … 20 |
+| `nesting_wenden` | Verschachtelung: Teile selbst wenden (Ende B vorn), wo es besser ist | auswahl | ja |  |
+| `nesting_wenden_strafe` | Wenden im Nesting: Mindestersparnis je gewendetes Teil [mm] | zahl | 1.0 | 0 … 10000 |
+| `nesting_wenden_komplex` | Wenden im Nesting: Gewicht komplexer Abschnittsschnitt (Sattel, 3D, Ausklinkung als Ende B) [mm] | zahl | 500.0 | 0 … 100000 |
+| `nesting_eur_belegung` | Verschachtelung ausgewogen: € je verschiedene Stangenbelegung (Programm) | zahl | 5.0 | 0 … 10000 |
+| `nesting_eur_artikelwechsel` | Verschachtelung automatisch: € je Artikelwechsel in der Schnittfolge (Umstellen, Sortieren bei der Entnahme) | zahl | 0.5 | 0 … 1000 |
+| `nesting_eur_zwischenlager` | Verschachtelung automatisch: € je Teil, das auf einen fertigen Satz wartet (Zwischenlager, höchster Stand) | zahl | 0.2 | 0 … 1000 |
+| `nesting_zeit_bewerten` | Verschachtelung automatisch: Schneidzeit der Trennschnitte mit dem Stundensatz der Maschine bewerten | auswahl | ja |  |
+| `nesting_saetze` | Verschachtelung satzweise: Zahl der Sätze (0 = aus den Mengen erkennen) | ganz | 0 | 0 … 100000 |
+| `nesting_varianten_max` | Nesting-Arbeitsplatz: höchstens so viele verschiedene Strategien zeigen (0 = alle; gleiche Pläne stehen immer in einer Zeile) | ganz | 0 | 0 … 20 |
 | `laenge_auto_huellkreis` | Lieferlängen: ohne Eintrag lieferbar ab Hüllkreis-Ø [mm] (0 = aus) | zahl | 70.0 | 0 … 2000 |
 | `laenge_auto` | Lieferlängen: Länge für Profile ab diesem Hüllkreis-Ø [mm] | ganz | 12000 | 500 … 30000 |
 | `zuschnitt_verlust` | Lieferlängen: Schnittverlust je Zuschnitt beim Lieferanten [mm] | zahl | 3.0 | 0 … 50 |
@@ -198,11 +234,24 @@ Art „anteil“ wird in % eingegeben. Leer = siehe Vorgabe bzw. der Hinweis im 
 
 | Name | Titel | Art | Vorgabe | Bereich |
 |---|---|---|---|---|
+| `rest_min_nutz` | Reststücke: verwertbar erst, wenn nach Endbeschnitt und Greiferrest so viel bleibt [mm] | zahl | 100.0 | 0 … 20000 |
 | `lager_aktiv` | Materialbestand verwenden (Reiter Lager) | auswahl | nein |  |
 | `fuellteile` | Füllteile auf Lager (je Zeile Artikel; Profil-ID; Werkstoff-ID; Länge; höchstens Stück) | mehrzeilig | leer |  |
 | `reste_aktiv` | Reststücke verwalten (lagern und wieder einplanen) | auswahl | nein |  |
 | `rest_min_laenge` | Reststücke: kürzester Rest, der ins Lager kommt [mm] | zahl | 500.0 | 0 … 20000 |
 | `restwert_anteil` | Reststücke und Lagerstangen: Wert in Prozent des Materialpreises | anteil | 100 % | 0 … 1 |
+| `auftraege_aktiv` | Seite Aufträge verwenden (Angebot in Auftrag übernehmen, Auftragsverwaltung) | auswahl | ja |  |
+| `auftrag_nach_beauftragt` | Nach „Beauftragt“ gleich in Auftrag übernehmen (Zusammenfassung zeigen) | auswahl | ja |  |
+| `rahmen_aktiv` | Seite Rahmenaufträge verwenden (Rahmenaufträge und Abrufe) | auswahl | ja |  |
+| `produktionsschritte` | Produktionsschritte (Vorlage der Arbeitsgänge, ein Schritt je Zeile) | mehrzeilig | Materialbereitstellung
+Rohrlaser
+Entgraten
+Bohren / Nachbearbeitung
+Schweißbaugruppe
+Montage
+Qualitätskontrolle
+Verpackung |  |
+| `liegezeit_tage` | Arbeitsplan: Liege- und Transportzeit zwischen zwei Arbeitsgängen [Arbeitstage] (0 = aus) | zahl | 0.0 | 0 … 30 |
 | `fertigung_aktiv` | Reiter Fertigung verwenden (Status beauftragter Angebote) | auswahl | ja |  |
 | `fertigung_status` | Fertigungsstatus (je Zeile ein Status, in dieser Reihenfolge) | mehrzeilig | Freigegeben
 Arbeitsvorbereitung
@@ -247,6 +296,7 @@ Sonstiges |  |
 | `schweiss_vk_step` | Schweißbaugruppen: Vorkalkulation automatisch (Vorgabe je Baugruppe, auch beim STEP-Import: Nahtvorschläge, a-Maß nach Regel, Schweißen, Heften, Positionieren, Wenden, Verputzen, Rüsten) | auswahl | ja |  |
 | `gravur_artikel` | Gravur: Artikelnummer auf Bleche und Rohre einer Schweißbaugruppe gravieren (Vorgabe des Häkchens im Baugruppen-Editor) | auswahl | nein |  |
 | `gravur_schrifthoehe` | Gravur: Schrifthöhe der Artikelnummer [mm] | zahl | 10.0 | 1 … 200 |
+| `gravur_abstand` | Gravur: Sicherheitsabstand der automatisch platzierten Artikelnummer zu Konturen, Enden und Rand [mm] | zahl | 3.0 | 0 … 50 |
 
 ### Frachtkosten
 
@@ -260,6 +310,8 @@ Sonstiges |  |
 | `frachtzeit_ausland` | Frachtlaufzeit Ausland bis frei Haus [Arbeitstage] | ganz | 3 | 0 … 60 |
 | `fracht_lht_standard` | Ladungsträger im Packvorschlag | auswahl | EUR |  |
 | `fracht_lht_langgut` | Ladungsträger für lange Teile (Langgut) | auswahl | LG |  |
+| `fracht_packmittel_kosten` | Verpackungskosten aus den Packmitteln der Packliste rechnen | auswahl | ja |  |
+| `fracht_api_aktiv` | Live-Frachtpreise über Schnittstellen (abgeschaltet: keine Verbindung ins Internet) | auswahl | nein |  |
 
 ### Blech-Richtpreis
 
@@ -287,6 +339,9 @@ Sonstiges |  |
 | `blech_dxf_biegelinien` | DXF: Biegelinien ausgeben | auswahl | ja |  |
 | `dxf_weg_layer` | DXF-Import: weitere Layer ohne Schnitt (Namen oder Wortteile, mit ; getrennt) | text | leer |  |
 | `dxf_splitter` | DXF-Import: Teile kleiner als [mm] nicht anhaken (Maßpfeile, Splitter) | zahl | 5.0 | 0 … 100 |
+| `dxf_farbe_gewinde` | DXF-Import: Farbe für Gewinde schneiden (AutoCAD-Nummer, 0 = aus) | zahl | 0 | 0 … 255 |
+| `dxf_farbe_senkung` | DXF-Import: Farbe für Senkung (AutoCAD-Nummer, 0 = aus) | zahl | 0 | 0 … 255 |
+| `dxf_farbe_bohren` | DXF-Import: Farbe für Bohren (AutoCAD-Nummer, 0 = aus) | zahl | 0 | 0 … 255 |
 
 ### Dreh-/Frästeil-Richtpreis
 
@@ -344,7 +399,7 @@ Stahl; 7,85; 1,60; 220; 0,30; 2,5; 260; 0,12; 200; 0,09; 0,05; 90; A; 45; *
 
 ### Maschinen
 
-Endbeschnitt = Anschnitt am Stangenanfang, Greiferrest = nicht nutzbares Ende im Greifer, Schnittverlust = Materialverlust je Trennschnitt. Konturgrenzen: größtes Hüllmaß der Innenkontur. Kontur klein/mittel bis × Wand: zusätzlich nach Hüllmaß ÷ Wandstärke (Vorgabe 3 und 8), die strengere Klasse gilt. Max. Hüllkreis-Ø und max. Metergewicht: größere oder schwerere Profile bekommen im Angebot FEHLER und werden nicht eingeplant (leer = keine Grenze). Min. Stangenlänge Zuschnitt: kürzeste Stange, die die automatische Stangenladung nimmt; keine aus einer Lieferstange (z. B. 12 m) zugeschnittene Stange wird kürzer (leer oder 0 = keine Grenze). Stangenwechsel SN: Zeit je Stange, auf der ein Teil eine feste Schweißnaht-Lage hat (Naht ausrichten), alle anderen Stangen mit 'Stangenwechsel' (leer = wie Stangenwechsel). 3D (geschwenkter Laserkopf für Gehrungen in 3D und schräge Bohrungen): nur mit 'ja' kalkuliert; Winkel außerhalb min./max. werden auf die Grenze begrenzt. Greifmaß: Abstand, den eine 3D-Bearbeitung am letzten Teil einer Stange vom Stangenende braucht (zählt statt des Greiferrests, wenn größer, nie zusätzlich). Schneidzeit 3D = Schneiddaten bei Wand ÷ cos(Winkel) × Faktor + Zusatzzeit je Bearbeitung. RP-/Sonderprofile spannbar: 'nein' = Positionen mit RP-Profil oder Sonderprofil bekommen WARNUNG (Maschine prüfen), leer = ja. Rüstzuschlag Sonderprofil: zusätzliche Rüstzeit je RP-/Sonderprofil-Abmessung (wie Rüsten je Abmessung). Mindestabstand Düse: tiefer als dieses Maß steht der Anschlag eines RP-Profils über; Innenkonturen können darunter liegen und bekommen WARNUNG (prüfen), leer = keine Prüfung. Kürzestes Teil: kürzere Teile kann die Maschine nicht fertigen; sie bekommen die Stufe der Prüfregel 'Teil zu kurz für die Maschine' (leer = keine Grenze). Zeit je Kontur (Anfahren/Drehen): Zuschlag je Einstich für das Anfahren der Kontur und das Drehen des Rohrs dazwischen (jede Innenkontur und jedes Ende), leer = 0; mit echten Schnittzeiten abgleichen. Nebenzeit je Teil: Ausschieben, Abtrennen und Entnehmen jedes Teils, leer = 0. Schneidgas N₂/O₂: Gaskosten je Stunde Laserzeit zusätzlich zum Stundensatz, je nach Gas der Schneiddaten (Stickstoff für Edelstahl und Alu ist teurer), leer = 0; nur bei Stundensatz 'ermittelt' oder 'Gas zusätzlich zum Stundensatz' = ja. Rüstzuschlag je weiterer Profilform: Spannbacken bzw. Spannmittel tauschen, wenn ein Angebot mehrere Profilformen hat (z. B. Rundrohr und Rechteckrohr), je Form ab der zweiten, leer = 0. Schicht: Stunden je Arbeitstag für die Wochenauslastung (Datei → Maschinenauslastung …; leer = Einstellung). Stundensatz von Hand/ermittelt: leer bzw. 'von Hand' = der eingetragene Stundensatz gilt und enthält Gas und Strom (Schneidgas nur mit 'Gas zusätzlich zum Stundensatz' = ja); 'ermittelt' = der Satz aus den Feldern 'Ermittlung: …' und den Einstellungen (Knopf 'Stundensatz ermitteln …'), Schneidgas kommt je Teil dazu.
+Endbeschnitt = Anschnitt am Stangenanfang, Greiferrest = nicht nutzbares Ende im Greifer, Schnittverlust = Materialverlust je Trennschnitt. Konturgrenzen: größtes Hüllmaß der Innenkontur. Kontur klein/mittel bis × Wand: zusätzlich nach Hüllmaß ÷ Wandstärke (Vorgabe 3 und 8), die strengere Klasse gilt. Max. Hüllkreis-Ø und max. Metergewicht: größere oder schwerere Profile bekommen im Angebot FEHLER und werden nicht eingeplant (leer = keine Grenze). Min. Stangenlänge Zuschnitt: kürzeste Stange, die die automatische Stangenladung nimmt; keine aus einer Lieferstange (z. B. 12 m) zugeschnittene Stange wird kürzer (leer oder 0 = keine Grenze). Stangenwechsel SN: Zeit je Stange, auf der ein Teil eine feste Schweißnaht-Lage hat (Naht ausrichten), alle anderen Stangen mit 'Stangenwechsel' (leer = wie Stangenwechsel). 3D (geschwenkter Laserkopf für Gehrungen in 3D und schräge Bohrungen): nur mit 'ja' kalkuliert; Winkel außerhalb min./max. werden auf die Grenze begrenzt. Greifmaß: Abstand, den eine 3D-Bearbeitung am letzten Teil einer Stange vom Stangenende braucht (zählt statt des Greiferrests, wenn größer, nie zusätzlich). Schneidzeit 3D = Schneiddaten bei Wand ÷ cos(Winkel) × Faktor + Zusatzzeit je Bearbeitung. RP-/Sonderprofile spannbar: 'nein' = Positionen mit RP-Profil oder Sonderprofil bekommen WARNUNG (Maschine prüfen), leer = ja. Rüstzuschlag Sonderprofil: zusätzliche Rüstzeit je RP-/Sonderprofil-Abmessung (wie Rüsten je Abmessung). Mindestabstand Düse: tiefer als dieses Maß steht der Anschlag eines RP-Profils über; Innenkonturen können darunter liegen und bekommen WARNUNG (prüfen), leer = keine Prüfung. Kürzestes Teil: kürzere Teile kann die Maschine nicht fertigen; sie bekommen die Stufe der Prüfregel 'Teil zu kurz für die Maschine' (leer = keine Grenze). Zeit je Kontur (Anfahren/Drehen): Zuschlag je Einstich für das Anfahren der Kontur und das Drehen des Rohrs dazwischen (jede Innenkontur und jedes Ende), leer = 0; mit echten Schnittzeiten abgleichen. Nebenzeit je Teil: Ausschieben, Abtrennen und Entnehmen jedes Teils, leer = 0. Schneidgas N₂/O₂: Gaskosten je Stunde Laserzeit zusätzlich zum Stundensatz, je nach Gas der Schneiddaten (Stickstoff für Edelstahl und Alu ist teurer), leer = 0; nur bei Stundensatz 'ermittelt' oder 'Gas zusätzlich zum Stundensatz' = ja. Rüstzuschlag je weiterer Profilform: Spannbacken bzw. Spannmittel tauschen, wenn ein Angebot mehrere Profilformen hat (z. B. Rundrohr und Rechteckrohr), je Form ab der zweiten, leer = 0. Schicht: Stunden je Arbeitstag für die Wochenauslastung (Analyse → Maschinenauslastung …; leer = Einstellung). Stundensatz von Hand/ermittelt: leer bzw. 'von Hand' = der eingetragene Stundensatz gilt und enthält Gas und Strom (Schneidgas nur mit 'Gas zusätzlich zum Stundensatz' = ja); 'ermittelt' = der Satz aus den Feldern 'Ermittlung: …' und den Einstellungen (Knopf 'Stundensatz ermitteln …'), Schneidgas kommt je Teil dazu.
 
 | Feld | Titel | Art | Bereich |
 |---|---|---|---|
@@ -386,6 +441,12 @@ Endbeschnitt = Anschnitt am Stangenanfang, Greiferrest = nicht nutzbares Ende im
 | `sperrtage` | Schicht: Sperrtage (Wartung, Stillstand; z. B. 10.11.2026; 01.12.2026-03.12.2026) | text |  |
 | `mannlos_ab` | Mannlos: ab Laufzeit je Los [h] (leer = aus) | zahl | 0 … 1000 |
 | `mannlos_satz` | Mannlos: Stundensatz [€/h] | zahl | 0 … 10000 |
+| `betriebsart` | Mannlos: Betriebsart (leer = wie bisher) | auswahl |  |
+| `mannlos_max_h` | Mannlos: höchstens unbeaufsichtigt je Lauf [h] (leer = ohne Grenze) | zahl | 0 … 1000 |
+| `mannlos_freigabe` | Mannlos: Freigabe (wer, Datum, Bedingungen) | text |  |
+| `bediener` | Besetzung: Bediener [Personen] (leer = 1) | ganz | 0 … 10 |
+| `helfer` | Besetzung: Helfer [Personen] (leer = 0) | ganz | 0 … 10 |
+| `satz_bediener` | Stundensatz von Hand: davon Bediener und Helfer [€/h] | zahl | 0 … 10000 |
 | `satz_art` | Stundensatz von Hand/ermittelt | auswahl |  |
 | `gas_zusatz` | Gas zusätzlich zum Stundensatz | auswahl |  |
 | `anschaffung` | Ermittlung: Anschaffung [€] | zahl | 0 … 1e+08 |
@@ -402,6 +463,8 @@ Endbeschnitt = Anschnitt am Stangenanfang, Greiferrest = nicht nutzbares Ende im
 | `stangenende_max` | Stangenende: höchster Abfall [mm] (leer = 300) | zahl | 0 … 5000 |
 | `min_huellkreis` | Min. Hüllkreis-Ø [mm] (kleinstes spannbares Profil) | zahl | 0 … 2000 |
 | `max_stange_kg` | Max. Stangengewicht Lader [kg] | zahl | 0 … 10000 |
+| `schwer_ab_kg` | Schwere Stange ab [kg] (Stangenwechsel länger) | zahl | 0 … 10000 |
+| `zeit_schwer` | Mehrzeit je schwerer Stange [s] | zahl | 0 … 3600 |
 | `zeit_drehen` | Drehzeit je Seitenwechsel [s] | zahl | 0 … 600 |
 | `zeit_messen_schnell` | Messzyklus schnell [s] (leer = 4) | zahl | 0 … 600 |
 | `zeit_messen_sorgfaeltig` | Messzyklus sorgfältig [s] (leer = 8) | zahl | 0 … 600 |
@@ -409,13 +472,16 @@ Endbeschnitt = Anschnitt am Stangenanfang, Greiferrest = nicht nutzbares Ende im
 | `lademinimum` | Lademinimum [mm] (kürzer = von Hand laden) | zahl | 0 … 20000 |
 | `zeit_hand_laden` | Laden von Hand je Stange [s] (leer = 60) | zahl | 0 … 3600 |
 | `active_tilt` | Active Tilt (Lochfelder bis 3 mm Wand) | auswahl |  |
-| `abfall_max` | Größter Abfall ohne Zerteilen [mm] | zahl | 0 … 2000 |
+| `abfall_max` | Größter Abfall ohne Sichern [mm] (leer = Einstellung) | zahl | 0 … 2000 |
 | `anfahrweg` | Anfahrweg je Innenkontur [mm] | zahl | 0 … 100 |
 | `beschleunigung_dick` | Langsamer ab 6 mm Wand mit N₂ | auswahl |  |
 | `kleines_rohr_bis` | Kleines Rohr bis Hüllkreis-Ø [mm] | zahl | 0 … 500 |
 | `entlade_laenge` | Entladegrenze Länge [mm] | zahl | 0 … 20000 |
 | `entlade_kg` | Entladegrenze Gewicht [kg] | zahl | 0 … 5000 |
 | `zeit_entnahme` | Entnahme von Hand je Teil [s] (leer = 30) | zahl | 0 … 3600 |
+| `handling_laenge` | Handling-Zuschlag ab Teillänge [mm] | zahl | 0 … 20000 |
+| `handling_kg` | Handling-Zuschlag ab Teilgewicht [kg] | zahl | 0 … 5000 |
+| `zeit_handling` | Handling-Zuschlag je Teil [s] | zahl | 0 … 3600 |
 | `ganze_stange` | Ganze Stange ohne Trennschnitt | auswahl |  |
 | `param_3d` | 3D: Schnittparameter | auswahl |  |
 | `kanten_innen` | Eckzeit für Innenkonturen über die Kante | auswahl |  |
@@ -427,6 +493,65 @@ Endbeschnitt = Anschnitt am Stangenanfang, Greiferrest = nicht nutzbares Ende im
 | `beschl_dreh` | Dynamik: Drehbeschleunigung [°/s²] | zahl | 0 … 100000 |
 | `beschl_schnitt` | Dynamik: Schneidbeschleunigung [m/s²] | zahl | 0 … 100 |
 | `gas_luft` | Schneidgas Druckluft [€/h] | zahl | 0 … 1000 |
+| `laser_kw` | Laserleistung [kW] | zahl | 0 … 100 |
+| `einstich_grund` | Einstechen berechnen: Grundzeit Gas/Höhe [s] (leer = Schneiddaten) | zahl | 0 … 10 |
+| `einstich_ueberwachung` | Einstichüberwachung (z. B. PierceLine) | auswahl |  |
+| `hub_z` | Kopfhub Z je Kontur [mm] | zahl | 0 … 200 |
+| `eilgang_z` | Dynamik: Eilgang Z [m/min] | zahl | 0 … 500 |
+| `beschl_z` | Dynamik: Beschleunigung Z [m/s²] | zahl | 0 … 100 |
+| `zeit_regelung` | Einschwingen Abstandsregelung [s] | zahl | 0 … 10 |
+| `zeit_laden` | Stangenwechsel berechnen: Laden [s] (leer = fester Stangenwechsel) | zahl | 0 … 600 |
+| `laden_parallel` | Laden parallel zum letzten Teil | auswahl |  |
+| `zeit_spannen` | Spannen [s] | zahl | 0 … 600 |
+| `zeit_vermessen` | Vermessen der Stange [s] | zahl | 0 … 600 |
+| `zeit_naht` | Schweißnaht suchen je Stange [s] | zahl | 0 … 600 |
+| `zeit_entladen` | Nebenzeit berechnen: Entladen je Teil [s] (leer = Nebenzeit je Teil) | zahl | 0 … 600 |
+| `entladen_grund` | Entladen berechnen: Grundzeit Klappe/Auflage [s] (leer = Entladen je Teil) | zahl | 0 … 600 |
+| `entladen_je_m` | Entladen: Zeit je m Teillänge [s] | zahl | 0 … 600 |
+| `entladen_je_kg` | Entladen: Zeit je kg Teilgewicht [s] | zahl | 0 … 600 |
+| `anfahrweg_zugabe` | Anfahrweg berechnen: Materialstärke + Zugabe [mm] (leer = fester Anfahrweg) | zahl | 0 … 50 |
+| `antast_weg` | Messen: Antastweg [mm] | zahl | 0 … 500 |
+| `antast_v` | Messen: Antastgeschwindigkeit [mm/min] | zahl | 0 … 100000 |
+| `hand_grund` | Von Hand: Grundzeit [s] (leer = feste Zeiten) | zahl | 0 … 600 |
+| `hand_je_kg` | Von Hand: Zeit je kg [s] | zahl | 0 … 600 |
+| `hand_je_m` | Von Hand: Zeit je m [s] | zahl | 0 … 600 |
+| `hub_ab_weg` | Kopfweg: Kopf heben ab Weg [mm] (leer = Kopfhub je Kontur) | zahl | 0 … 5000 |
+| `hub_sicherheit` | Kopfweg: Sicherheitsabstand über der Ecke beim Drehen [mm] | zahl | 0 … 100 |
+| `froschsprung` | Kopfweg: Froschsprung (Heben während der Fahrt) | auswahl |  |
+| `vorschub_ausnutzung` | Vorschub-Ausnutzung [%] (Puffer, leer = 100) | zahl | 10 … 100 |
+| `vorschub_rest` | Vorschub-Restpuffer mit Bahnrechnung [%] (Konturen mit Lage, leer = 100) | zahl | 10 … 100 |
+| `dyn_voll_kg` | Dynamik: volle Beschleunigung bis Stangengewicht [kg] (leer = immer voll) | zahl | 0 … 10000 |
+| `dyn_min` | Dynamik: Mindestanteil bei schweren Stangen [%] | zahl | 1 … 100 |
+| `faktor_schneiden` | Kalibrierung: Faktor Schneiden (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_einstechen` | Kalibrierung: Faktor Einstechen (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_ecken` | Kalibrierung: Faktor Ecken und Radien (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_bewegen` | Kalibrierung: Faktor Verfahren, Drehen, Kopfhub (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_neben` | Kalibrierung: Faktor Nebenzeit, Messen, Entnahme (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_schneiden_es` | Kalibrierung Edelstahl: Faktor Schneiden (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_einstechen_es` | Kalibrierung Edelstahl: Faktor Einstechen (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_ecken_es` | Kalibrierung Edelstahl: Faktor Ecken und Radien (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_bewegen_es` | Kalibrierung Edelstahl: Faktor Verfahren, Drehen, Kopfhub (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_neben_es` | Kalibrierung Edelstahl: Faktor Nebenzeit, Messen, Entnahme (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_schneiden_alu` | Kalibrierung Aluminium: Faktor Schneiden (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_einstechen_alu` | Kalibrierung Aluminium: Faktor Einstechen (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_ecken_alu` | Kalibrierung Aluminium: Faktor Ecken und Radien (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_bewegen_alu` | Kalibrierung Aluminium: Faktor Verfahren, Drehen, Kopfhub (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_neben_alu` | Kalibrierung Aluminium: Faktor Nebenzeit, Messen, Entnahme (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_schneiden_bunt` | Kalibrierung Buntmetall: Faktor Schneiden (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_einstechen_bunt` | Kalibrierung Buntmetall: Faktor Einstechen (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_ecken_bunt` | Kalibrierung Buntmetall: Faktor Ecken und Radien (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_bewegen_bunt` | Kalibrierung Buntmetall: Faktor Verfahren, Drehen, Kopfhub (leer = 1) | zahl | 0.2 … 5 |
+| `faktor_neben_bunt` | Kalibrierung Buntmetall: Faktor Nebenzeit, Messen, Entnahme (leer = 1) | zahl | 0.2 … 5 |
+| `fb_loch_faktor` | Fertigbarkeit: kleinstes Loch/Schlitz [× Wand] (leer = 0,7) | zahl | 0 … 10 |
+| `fb_steg_faktor` | Fertigbarkeit: schmalster Steg [× Wand] (leer = 0,7) | zahl | 0 … 10 |
+| `fb_eckradius` | Fertigbarkeit: kleinster Innen-Eckradius [mm] (leer = aus) | zahl | 0 … 50 |
+| `fb_gravur_tiefe` | Fertigbarkeit: tiefste Lasergravur [mm] (leer = 0,5) | zahl | 0 … 20 |
+| `fb_gravur_abstand` | Fertigbarkeit: Gravur Mindestabstand zur Schnittlinie [mm] (leer = 1,5) | zahl | 0 … 50 |
+| `fb_umfang_offen` | Fertigbarkeit: Umfang gilt als offen ab [% des Umfangs] (leer = 15) | zahl | 0 … 100 |
+| `fb_nm_profil` | Fertigbarkeit: Einnietmuttern bis Profilgröße [mm] (leer = 150) | zahl | 0 … 1000 |
+| `fb_nm_wand` | Fertigbarkeit: Einnietmuttern bis Wand [mm] (leer = 3) | zahl | 0 … 50 |
+| `schneidtechnik` | Schneidtechnik Standard (leer = 2,5D) | auswahl |  |
+| `fb_xy_faktor` | Fertigbarkeit: Loch im Rundrohr bei XY bis [× Rohr-Ø] (leer = 0,5) | zahl | 0 … 1 |
 
 ### Schneiddaten
 
@@ -464,7 +589,7 @@ Stundensätze für die Arbeitsschritte. Der Satz 'Maschine' steht nicht hier: er
 
 ### Arbeitsschritte
 
-Zeitvorgaben je Arbeitsschritt. Gesamtzeit = Rüstzeit × Anzahl (je Angebot einmal, je Abmessung je Profil-ID) + Zeit je Einheit × Menge (je Teil = Stückzahl, je Stange, je Position); Kosten = Gesamtzeit / 60 × Stundensatz, mit Zuschlag Fertigung in die Herstellkosten. Laser schneiden, Gewinde, Rüsten Maschine, Rüsten je Abmessung und Stangenwechsel rechnet das Programm selbst; bei ihnen zählen nur Stundensatz, Art und Parallel. Art Personal mit Parallel = ja läuft neben der Maschine und verlängert die Durchlaufzeit nicht.
+Zeitvorgaben je Arbeitsschritt. Gesamtzeit = Rüstzeit × Anzahl (je Angebot einmal, je Abmessung je Profil-ID) + Zeit je Einheit × Menge (je Teil = Stückzahl, je Stange, je Position); Kosten = Gesamtzeit / 60 × Stundensatz, mit Zuschlag Fertigung in die Herstellkosten. Laser schneiden, Gewinde, Rüsten Maschine, Rüsten je Abmessung und Stangenwechsel rechnet das Programm selbst; bei ihnen zählen nur Stundensatz, Art und Parallel. Art Personal mit Parallel = ja läuft neben der Maschine und verlängert die Durchlaufzeit nicht (die Kosten zählen trotzdem). Personen (leer = 1) und Helfer (leer = 0): Kosten = Gesamtzeit / 60 × (Personen × Stundensatz + Helfer × Stundensatz Helfer), die Zeit bleibt die verstrichene Zeit (Personenminuten = Zeit × Personen und Helfer). Stundensatz Helfer leer = Stundensatz des Schritts.
 
 | Feld | Titel | Art | Bereich |
 |---|---|---|---|
@@ -472,6 +597,9 @@ Zeitvorgaben je Arbeitsschritt. Gesamtzeit = Rüstzeit × Anzahl (je Angebot ein
 | `satz` | Stundensatz | auswahl |  |
 | `art` | Art | auswahl |  |
 | `parallel` | Parallel zur Maschine | auswahl |  |
+| `personen` | Personen | ganz | 1 … 20 |
+| `helfer` | Helfer [Personen] | ganz | 0 … 20 |
+| `satz_helfer` | Stundensatz Helfer | auswahl |  |
 | `ruestzeit` | Rüstzeit [min] | zahl | 0 … 100000 |
 | `ruest_bezug` | Rüstzeit je | auswahl |  |
 | `zeit` | Zeit je Einheit [s] | zahl | 0 … 100000 |
@@ -512,6 +640,16 @@ Auswahl für 'Zusatzarbeiten …' im Angebot. Abrechnung: €/kg (Teilegewicht),
 | `ruestzeit` | Rüstzeit je Los [min] | zahl | 0 … 10000 |
 | `ruest_bezug` | Rüstzeit je | auswahl |  |
 | `zeitart` | Zeitart | auswahl |  |
+| `werkzeug` | Werkzeugkosten je Einheit [€] | zahl | 0 … 100000 |
+| `lernkurve` | Lernkurve (ab Stück = Faktor; …) | text |  |
+| `staffel` | Preisstaffel (ab Menge im Angebot = Preis; …) | text |  |
+| `fracht_fremd` | Fracht hin und zurück je Angebot [€] | zahl | 0 … 100000 |
+| `tage_fremd` | Zusätzliche Lieferzeit [Arbeitstage] | ganz | 0 … 365 |
+| `sperr_ab_m` | Sperrgut ab Teillänge [m] | zahl | 0 … 100 |
+| `sperr_ab_kg` | Sperrgut ab Teilgewicht [kg] | zahl | 0 … 100000 |
+| `sperr_zuschlag` | Sperrgut-Zuschlag [%] | zahl | 0 … 1000 |
+| `folge` | Schlägt zusätzlich vor (; getrennt) | text |  |
+| `hinweis_mit` | Hinweis zusammen mit (Name = Text; …) | text |  |
 
 ### Qualitätsstufen
 

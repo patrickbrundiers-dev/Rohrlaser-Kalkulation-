@@ -60,7 +60,14 @@ Laserzeit netto  = max(0, brutto − Einsparung gemeinsamer Schnitte) + Zusatzze
 
 - Laser schneiden = Laserzeit netto / 3600 × Stundensatz Laser (Maschine bzw. Zeitbasis des Angebots).
 - Schneidgas = Gaszeit / 3600 × €/h bzw. m³/h × €/m³ (Gaszeit ohne Anfahren, Nebenzeit, Drehen, Messen, Entnahme).
-- Gewinde, Senken, Flowdrill, Bohren: nur € je Stück (Stammdaten Gewinde bzw. Zusatzarbeiten), keine Zeit.
+- Gewinde, Senken, Flowdrill, Bohren: im Preis nur € je Stück (Stammdaten Gewinde bzw. Zusatzarbeiten). Seit
+  0.9.741 haben sie eine Zeit, die nur für Zeiten, Auslastung, Arbeitsvorbereitung und Nachkalkulation zählt:
+  Gewinde je Zeile der Gewindeliste (Größe, Anzahl, Verfahren schneiden/formen)
+  t = (Grundzeit + Gewindelänge × 2 × 60 ÷ (Steigung × Drehzahl)) × Werkstofffaktor, Gewindelänge = Wand
+  (formen × Kragenfaktor), plus Rüstzeit je Position ÷ Stückzahl; Bohren/Flowdrill/Reiben
+  t = (Grundzeit + Wand × Wege × 60 ÷ Vorschub) × Werkstofffaktor, Senken/Einnietmuttern Grundzeit
+  (Einstellungen → Gewinde (Zeiten), Modul gewinde.py). Festgeschriebene Angebote ohne Merker gewinde_zeiten
+  rechnen ohne diese Zeiten.
 
 ## 4 Rüsten
 
