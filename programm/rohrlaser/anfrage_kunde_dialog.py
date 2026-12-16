@@ -5,13 +5,14 @@ dann „Zuordnen und übernehmen“ oder „Nur zuordnen“. Gespeichert wird nu
 """
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QHBoxLayout, QHeaderView, QLabel,
-                               QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSplitter,
+                               QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSplitter,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
 from . import anfrage_kunde as ak
 from . import kunden_daten as kd
 from . import stil
+from . import bausteine
 
 FARBE = {ak.GLEICH: (stil.GRUEN_FLAECHE, "gleich"), ak.NEU: (stil.BLAU_FLAECHE, "neu"),
          ak.ANDERS: (stil.GELB_FLAECHE, "abweichend"), ak.NUR_DB: (design.WEISS, "nur in der Datenbank")}
@@ -250,7 +251,7 @@ class KundeAusMailDialog(QDialog):
                                     kundennr=(werte or {}).get("kundennr"))
             except kd.KundenFehler as e:
                 if not self.stumm:
-                    QMessageBox.warning(self, "Neuer Kunde", str(e))
+                    bausteine.warnen(self, "Neuer Kunde", str(e))
                 return None
         if not nr:
             return None
@@ -265,8 +266,8 @@ class KundeAusMailDialog(QDialog):
             return None
         k = kd.kunde(self.db, self.kundennr) or {}
         if k.get("status") == kd.GESPERRT and not self.stumm:
-            if QMessageBox.question(self, "Kunde gesperrt", f"{self.kundennr} ist gesperrt. Trotzdem zuordnen?") \
-                    != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Kunde gesperrt", f"{self.kundennr} ist gesperrt. Trotzdem zuordnen?",
+                                         ja="Zuordnen", nein="Abbrechen"):
                 return None
         erg = dict(kundennr=self.kundennr, kunde=[], person=None, neu_person=False, angelegt=False)
         wahl = self.person.currentData()

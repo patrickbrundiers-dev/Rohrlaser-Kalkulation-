@@ -13,7 +13,7 @@ from PySide6.QtCore import QDate, Qt
 from PySide6.QtGui import QPainter, QPen
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFileDialog, QFormLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
-                               QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QTableWidget,
+                               QMenu, QPlainTextEdit, QPushButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import design
@@ -21,6 +21,7 @@ from . import rahmen_kalk as rk
 from . import stil
 from . import rahmenauftrag as ra
 from .auftraege_seite import _datum, _eur, _zeit
+from . import bausteine
 
 AMPEL = {rk.GRUEN: design.GRUEN, rk.GELB: design.ORANGE, rk.ROT: design.ROT}
 AMPEL_FL = {rk.GRUEN: design.GRUEN_FLAECHE, rk.GELB: design.GELB_FLAECHE, rk.ROT: design.ROT_FLAECHE}
@@ -85,7 +86,7 @@ def _fuellen(t, zeilen, rechts=(), farben=None):
 def _meldung(parent, text, titel="Rahmenauftrag"):
     if getattr(getattr(parent, "f", None), "stumm", False) or getattr(parent, "stumm", False):
         return
-    QMessageBox.information(parent, titel, text)
+    bausteine.mitteilen(parent, titel, text)
 
 
 # ------------------------------------------------------------------ Seite

@@ -4,9 +4,10 @@ Archivieren: Anzahl je Jahr zeigen, nach Rückfrage erst eine geschützte Sicher
 Archiv durchsuchen: Suche über alle Archivdateien, gewähltes Angebot zurückholen (es öffnet sich danach)."""
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHeaderView, QLabel, QLineEdit,
-                               QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
+                               QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import archiv
+from . import bausteine
 
 SPALTEN = ("Jahr", "Nummer", "Datum", "Kunde", "Vorgang", "Positionen", "Netto €")
 
@@ -20,17 +21,17 @@ def archivieren(fenster, heute=None, rueckfrage=True):
                 "Geöffnete Angebote, Lageraufträge, Reservierungen und Angebote der Kollegen bleiben immer.")
         fenster.meldung("Nichts zu archivieren.")
         if rueckfrage and not fenster.stumm:
-            QMessageBox.information(fenster, "Alte Angebote archivieren", text)
+            bausteine.mitteilen(fenster, "Alte Angebote archivieren", text)
         return None
     n = sum(len(v) for v in kandidaten.values())
     if rueckfrage and not fenster.stumm:
         liste = "\n".join(f"   {j}: {len(v)} Angebote" for j, v in kandidaten.items())
-        if QMessageBox.question(
+        if not bausteine.entscheiden(
                 fenster, "Alte Angebote archivieren",
                 f"{n} Angebote bis einschließlich {archiv.bis_jahr(db, heute)} ins Archiv verschieben?\n\n{liste}\n\n"
                 "Vorher wird eine Sicherung erstellt. Archivierte Angebote stehen nicht mehr in der Angebotsliste, "
                 "in den Wiederholteilen und in der Nachkalkulation; Daten und Sicherung → Archiv durchsuchen findet sie und holt "
-                "sie bei Bedarf zurück.") != QMessageBox.Yes:
+                "sie bei Bedarf zurück.", ja="Archivieren", nein="Abbrechen"):
             return None
     _, fehler = db.sicherungen(zusatz="vor_Archiv")
     if fehler:
@@ -109,7 +110,7 @@ class ArchivDialog(QDialog):
             neu = archiv.zurueckholen(self.f.db, z["jahr"], z["id"])
         except ValueError as e:
             if not self.f.stumm:
-                QMessageBox.warning(self, "Archiv", str(e))
+                bausteine.warnen(self, "Archiv", str(e))
             self.f.meldung(str(e), fehler=True)
             return None
         self.zurueckgeholt = neu
