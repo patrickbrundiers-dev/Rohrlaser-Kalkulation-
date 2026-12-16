@@ -18614,7 +18614,10 @@ def kapitel_step_messung(i):
             "zur Wand abweicht (schräge Durchdringung). <i>gegenüber</i> kennzeichnet zwei Bohrungen auf einer Achse "
             "(eine Bohrung durch beide Wände, zwei Konturen). Im Rundrohr ist die Schnittlänge einer Bohrung "
             "senkrecht zur Oberfläche die Kontur beim 2D-Schnitt: Innenkante radial auf die Außenhaut geschoben "
-            "(außen breiter als die Konstruktion, STEP-JSON 1.11).",
+            "(außen breiter als die Konstruktion, STEP-JSON 1.11). Seit 0.9.733 heißt eine Zylinderfläche nur "
+            "dann Bohrung, wenn sie wirklich ein Loch ist: liegt ihre Achse fast in der Wandebene (ab 80°) oder ist "
+            "ihr Rand viel länger als der Kreis, wird sie <b>Sonderkontur</b> mit Hinweis „keine Bohrung, Kontur "
+            "wie in der STEP“; Schnittlänge wie gemessen.",
             "<b>Langloch</b> und <b>Rechteckausschnitt</b> mit Länge, Breite und Richtung (90° = längs zur "
             "Rohrachse).",
             "<b>Sonderkontur</b>: jede andere Kontur und jede Kontur über mehrere Wände (z. B. ein Ausschnitt über "

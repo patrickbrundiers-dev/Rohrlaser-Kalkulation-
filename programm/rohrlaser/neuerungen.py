@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.733", "<b>„Bohrung“ nur für echte Löcher</b> (Plan „Jede Rohrgeometrie“, G4): Eine Zylinderfläche, deren "
+                "Achse fast in der Wand liegt oder deren Rand viel länger ist als der Kreis (z. B. eine Bohrung genau "
+                "in der Seitenwand eines Profils), hieß bisher Bohrung Ø8 mit 88 mm Schnitt. Jetzt ist sie eine "
+                "Sonderkontur mit Hinweis „keine Bohrung, Kontur wie in der STEP“. Schnittlänge unverändert ([[step]]).",
+                "Zylinderflächen ohne Loch heißen Sonderkontur statt Bohrung."],
     ["0.9.732", "<b>Rundrohr mit Sicke bleibt Rohr</b> (Plan „Jede Rohrgeometrie“, G4): Ein Rundrohr mit "
                 "umlaufendem Wulst oder Einzug (Sicke) war bisher ein Drehteil. Jetzt misst der STEP-Import es als "
                 "Rundrohr in voller Länge mit geraden Enden, zeigt die Sicke in 3D und meldet „Sicke … nicht gelasert, "
