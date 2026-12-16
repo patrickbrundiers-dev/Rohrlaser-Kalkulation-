@@ -1,7 +1,7 @@
 """Geometrie-Katalog (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“, Patrick 15.12.2026, Paket G0).
 
 Prüft:
-- Katalogdatei tests/daten/geometrie_katalog.json: 54 Einträge mit eindeutiger Nummer, gültigem Status und
+- Katalogdatei tests/daten/geometrie_katalog.json: 55 Einträge mit eindeutiger Nummer, gültigem Status und
   Erwartung; jedes Prüfteil und jeder externe Test/jedes Werkzeug existiert; alles außer Lücken hat Prüfteil oder Test.
 - Prüfteile tests/step_katalog: genau die Teile aus tests/erzeuge_katalog_teile.py.
 - Bewertung (werkzeuge/geometrie_katalog.py) an festen Messauszügen: Treffer, Sollwert der Schnittlänge, Status.
@@ -41,10 +41,10 @@ def fall(name):
 K = gk.laden()
 
 
-@fall("Katalog: 54 Einträge, Nummern eindeutig, Status und Erwartung gültig")
+@fall("Katalog: 55 Einträge, Nummern eindeutig, Status und Erwartung gültig")
 def _():
     e = K["eintraege"]
-    assert len(e) == 54, len(e)
+    assert len(e) == 55, len(e)
     ids = [x["id"] for x in e]
     assert len(set(ids)) == len(ids), "doppelte Nummer"
     for x in e:
