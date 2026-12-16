@@ -417,10 +417,14 @@ class Werkzeug:
         for seite in ("a", "b"):
             pk = sorted((g for g in self._griffe if g["art"] == "ende_k" and g["seite"] == seite
                          and g["griff"]["feld"] == "punkt"), key=lambda g: g["griff"]["s"])
-            for g0, g1 in zip(pk, pk[1:]):
+            e_s = self.d.eingaben().get(seite) or {}
+            paare = [(g0, g1, (g0["griff"]["s"] + g1["griff"]["s"]) / 2) for g0, g1 in zip(pk, pk[1:])]
+            naht = ec.naht_paar(self.d.qs, e_s, [(g["griff"]["s"], g) for g in pk])
+            if naht:                    # im 3D liegen letzter und erster Punkt über die Naht nebeneinander
+                paare.append((naht[0][1], naht[1][1], naht[2]))
+            for g0, g1, s_mitte in paare:
                 if _abstand_strecke(pos, g0["punkt"], g1["punkt"]) <= FANG_PX:
-                    k = ec.punkt_eingefuegt(self.d.qs, self.d.eingaben().get(seite) or {},
-                                            (g0["griff"]["s"] + g1["griff"]["s"]) / 2)
+                    k = ec.punkt_eingefuegt(self.d.qs, e_s, s_mitte)
                     if k:
                         self.d._ende_geaendert(seite, dict(kontur=k))
                         self.r.waehlen(f"ende:{seite}")

@@ -505,9 +505,19 @@ class Skizze(QWidget):
         for seite in ("a", "b"):
             pk = [(p, gr) for p, s_, gr in self._end_griffe if s_ == seite and gr["feld"] == "punkt"]
             pk.sort(key=lambda x: x[1]["s"])
-            for (p0, g0), (p1, g1) in zip(pk, pk[1:]):
+            e_s = self.eingaben.get(seite) or {}
+            strecken = [((p0, p1), (g0["s"] + g1["s"]) / 2) for (p0, g0), (p1, g1) in zip(pk, pk[1:])]
+            naht = ec.naht_paar(self.qs, e_s, [(gr["s"], gr) for _, gr in pk]) if pk else None
+            if naht:                    # über die Naht: letzter Punkt bis zum Rand s = Umfang, Rand s = 0 bis erster
+                (_, gl), (_, gf), s_mitte = naht
+                d_rand = gl["d"] + (gf["d"] - gl["d"]) * ((self.qs.umfang - gl["s"])
+                                                         / max(gf["s"] + self.qs.umfang - gl["s"], 1e-9))
+                a = self._ansichten()[0]
+                strecken.append(((pk[-1][0], self._ende_ort(a, seite, self.qs.umfang, d_rand)), s_mitte))
+                strecken.append(((self._ende_ort(a, seite, 0.0, d_rand), pk[0][0]), s_mitte))
+            for (p0, p1), s_mitte in strecken:
                 if _abstand_strecke(pos, p0, p1) <= 6:
-                    k = ec.punkt_eingefuegt(self.qs, self.eingaben.get(seite) or {}, (g0["s"] + g1["s"]) / 2)
+                    k = ec.punkt_eingefuegt(self.qs, e_s, s_mitte)
                     if k:
                         self.ende_geaendert.emit(seite, dict(kontur=k))
                         return True
