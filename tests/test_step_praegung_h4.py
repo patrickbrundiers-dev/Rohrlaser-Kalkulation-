@@ -40,6 +40,7 @@ def _():
     assert t.profilform == "Quadratrohr" and t.abm_a == 40 and t.wandstaerke == 2.0, (t.profilform, t.abm_a)
     h, = _sicken(t)
     assert "10,0 mm breit, 5,0 mm tief" in h and sg.SICKE_HINWEIS in h, h
+    assert "über die ganze Länge" in h and t.laengssicken[0]["ganze_laenge"], h      # in allen Querschnitten
     assert t.laengssicken[0]["breite"] == 10.0 and t.laengssicken[0]["tiefe"] == 5.0, t.laengssicken
     assert t.sicherheit["wandstaerke"] == "wahrscheinlich", t.sicherheit
     assert not any(x.startswith("Wandstärke nicht einheitlich") for x in t.hinweise), t.hinweise
@@ -47,6 +48,44 @@ def _():
     # Endschnitt um die Sicke herum wie in der STEP: 4 × 40 − 10 + 2 × √50
     for e in t.konturen_liste[:2]:
         assert abs(e["schnittlaenge"] - (150 + 2 * 50 ** 0.5)) < 0.01, e
+
+
+@fall("Codex 951: ganze Länge nur, wenn in allen Querschnitten; Wand nur umdeuten, wenn sonst gleich")
+def _():
+    from types import SimpleNamespace as NS
+
+    class Abw:
+        def theta(self, x, y):
+            return 0.0
+    rinne = dict(seite=2, von=15.0, bis=25.0, breite=10.0, tiefe=5.0, mitte=(20.0, 35.0))
+    alt_l, alt_s = sg._laengssicken, sg._strecken
+    folge = []
+    sg._laengssicken = lambda *a, **k: [dict(rinne)] if folge.pop(0) else []
+    sg._strecken = lambda w: []
+    try:
+        def teil(werte):
+            return NS(wandstaerke=2.0, laenge=1000.0, hinweise=["Wandstärke nicht einheitlich 2,00-2,30 mm"],
+                      sicherheit={"wandstaerke": "unsicher"}, wand_messungen=werte)
+        ws = [(0, None), (0, None)]
+        # Sicke nur im ersten von zwei weiteren Querschnitten: nicht „über die ganze Länge“
+        folge[:] = [True, True, False]
+        t = teil([(0, 20.0, 38.5, 2.3, "y+"), (0, 0.0, 20.0, 2.0, "x-")])
+        sg._laengssicken_melden(t, [], [], 0, 0, 40, 40, Abw(), [(100.0, ws), (900.0, ws)])
+        h, = _sicken(t)
+        assert "in 1 von 2 Querschnitten" in h and not t.laengssicken[0]["ganze_laenge"], h
+        # in allen und über 800 mm: ganze Länge; Flanke 2,3, sonst gleich -> wahrscheinlich
+        folge[:] = [True, True, True]
+        t = teil([(0, 20.0, 38.5, 2.3, "y+"), (0, 0.0, 20.0, 2.0, "x-")])
+        sg._laengssicken_melden(t, [], [], 0, 0, 40, 40, Abw(), [(100.0, ws), (900.0, ws)])
+        assert "über die ganze Länge" in _sicken(t)[0] and t.sicherheit["wandstaerke"] == "wahrscheinlich", t.hinweise
+        # Wand schwankt auch weit weg von der Sicke (Seite unten 2,25): bleibt unsicher, Hinweis bleibt
+        folge[:] = [True, True, True]
+        t = teil([(0, 20.0, 38.5, 2.3, "y+"), (0, 20.0, 0.0, 2.25, "y-")])
+        sg._laengssicken_melden(t, [], [], 0, 0, 40, 40, Abw(), [(100.0, ws), (900.0, ws)])
+        assert t.sicherheit["wandstaerke"] == "unsicher", t.sicherheit
+        assert any(x.startswith("Wandstärke nicht einheitlich") for x in t.hinweise), t.hinweise
+    finally:
+        sg._laengssicken, sg._strecken = alt_l, alt_s
 
 
 @fall("keine Sicke: glattes Quadratrohr, Laschen und Längsblech (auch in der Messung ohne Trennung)")

@@ -3899,7 +3899,8 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
     abw = _Abwicklung(s_aussen, ref)
     if t.profilform in ("Quadratrohr", "Rechteckrohr"):
         try:
-            _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw)
+            _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw, passend,
+                                lambda a_: (zmin + a_ * t.laenge, _schnitt(lok_q, zmin + a_ * t.laenge)))
         except Exception as e_:  # noqa: BLE001 – Meldung darf die Messung nie stören: Grund als Hinweis
             t.hinweise.append(f"Längssicke nicht prüfbar ({type(e_).__name__}): Querschnitt prüfen")
     kasten = t.profilform in ("Quadratrohr", "Rechteckrohr")
@@ -5546,6 +5547,7 @@ SICKE_HINWEIS = "nicht gelasert, Umformen als Zusatzarbeit prüfen"
 LAENGSSICKE_TIEFE_MIN = 0.2      # mm: flachere Abweichungen der Außenkontur von der Seite sind keine Sicke
 LAENGSSICKE_TIEFE_MAX = 0.25    # × kleinere Seite: tiefer ist es kein geprägtes Rohr mehr (z. B. T aus Rohr+Blech)
 LAENGSSICKE_ECKE = 3.5           # × Wand: so weit von der Ecke beginnt der gerade Teil einer Seite (Eckradius)
+LAENGSSICKE_PROBEN = (0.1, 0.9)  # Anteil der Länge: weitere Querschnitte für „über die ganze Länge“
 LAENGSSICKE_WAND = 0.15          # × Wand: Wand an der Sicke höchstens so viel dicker (schräge Flanken) als die Seite
 
 
@@ -5595,26 +5597,57 @@ def _laengssicken(s_aussen, x0, y0, x1, y1, wand, s_innen=None):
     return out
 
 
-def _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw):
-    """Quadrat-/Rechteckrohr mit Längssicke (Prägung über die ganze Länge, REF12): das Rohr bleibt Rohr, Schnitt und
-    Schneidweg wie in der STEP; je Sicke ein Hinweis (Umformen als Zusatzarbeit, kein Preis, Patrick 16.12.2026 F2).
-    Ist die Wand nur an den schrägen Flanken der Sicke etwas dicker (bis LAENGSSICKE_WAND × Wand), ist das kein
-    Widerspruch der Wandstärke: der Hinweis „Wandstärke nicht einheitlich“ wird zur Sicken-Angabe, die Sicherheit
-    „wahrscheinlich“ statt „unsicher“. t.laengssicken = Liste wie _laengssicken plus winkel."""
+def _seite_lage(x, y, x0, y0, x1, y1):
+    """Nächste Seite (0..3 wie _laengssicken) und Lage längs dieser Seite [mm] eines Punkts im Querschnitt."""
+    ab = (y - y0, x1 - x, y1 - y, x - x0)
+    i = min(range(4), key=lambda k: ab[k])
+    return i, (x - x0, y - y0, x1 - x, y1 - y)[i]
+
+
+def _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw, passend=None, schnitt=None):
+    """Quadrat-/Rechteckrohr mit Längssicke (Prägung, REF12): das Rohr bleibt Rohr, Schnitt und Schneidweg wie in der
+    STEP; je Sicke ein Hinweis (Umformen als Zusatzarbeit, kein Preis, Patrick 16.12.2026 F2). „Über die ganze
+    Länge“ nur, wenn die Sicke in jedem Querschnitt aus passend [(z, Schnitt)] an derselben Stelle liegt und diese
+    Querschnitte (dazu schnitt(Anteil der Länge) -> (z, Schnitt) bei LAENGSSICKE_PROBEN, nur wenn eine Sicke da ist) mindestens die
+    halbe Länge überspannen; sonst nennt der Hinweis, in wie vielen sie gefunden wurde.
+    Ist die Wand nur an den schrägen Flanken der Sicke etwas dicker (bis LAENGSSICKE_WAND × Wand) und überall sonst
+    gleich, ist das kein Widerspruch der Wandstärke: der Hinweis „Wandstärke nicht einheitlich“ wird zur
+    Sicken-Angabe, die Sicherheit „wahrscheinlich“ statt „unsicher“. t.laengssicken = Liste wie _laengssicken plus
+    winkel und ganze_laenge."""
     sicken = _laengssicken(s_aussen, x0, y0, x1, y1, t.wandstaerke, s_innen)
     if not sicken:
         return
+    weitere = []        # (z, Sicken) je weiterem Querschnitt
+    proben = [schnitt(a_) for a_ in LAENGSSICKE_PROBEN] if schnitt else []
+    for z, ws in list(passend or ()) + [(z_, ws_) for z_, ws_ in proben if ws_]:
+        s_a = _strecken(ws[0][1])
+        s_i = [s_ for w in ws[1:] for s_ in _strecken(w[1])]
+        weitere.append((z, _laengssicken(s_a, x0, y0, x1, y1, t.wandstaerke, s_i)))
+    zs = [z for z, _ in weitere]
+    spanne = (max(zs) - min(zs)) if zs else 0.0
     for s_ in sicken:
         s_["winkel"] = round(abw.theta(*s_.pop("mitte")) / 90) % 4 * 90
+        treffer = sum(1 for _, liste in weitere if any(
+            w["seite"] == s_["seite"] and abs(w["von"] - s_["von"]) <= 0.5 and abs(w["bis"] - s_["bis"]) <= 0.5
+            for w in liste))
+        s_["ganze_laenge"] = bool(weitere) and treffer == len(weitere) and spanne >= 0.5 * (t.laenge or 0)
+        wo = "über die ganze Länge" if s_["ganze_laenge"] else \
+            f"in {treffer} von {len(weitere)} Querschnitten (Länge prüfen)" if weitere else "Länge nicht geprüft"
         t.hinweise.append(f"Längssicke (Prägung) an der Seite {s_['winkel']}°: {_mm(s_['breite'])} mm breit, "
-                          f"{_mm(s_['tiefe'])} mm tief, über die ganze Länge: {SICKE_HINWEIS}")
+                          f"{_mm(s_['tiefe'])} mm tief, {wo}: {SICKE_HINWEIS}")
     t.laengssicken = sicken
-    werte = [m[3] for m in t.wand_messungen] + [t.wandstaerke]
-    if t.sicherheit.get("wandstaerke") == "unsicher" and min(werte) >= t.wandstaerke - TOL_WAND_GLEICH and \
-            max(werte) <= t.wandstaerke * (1 + LAENGSSICKE_WAND):
+    if t.sicherheit.get("wandstaerke") != "unsicher":
+        return
+    flanke, sonst = [], [t.wandstaerke]
+    for m in t.wand_messungen:
+        i, lage = _seite_lage(m[1], m[2], x0, y0, x1, y1)
+        an_sicke = any(s_["seite"] == i and s_["von"] - 0.5 <= lage <= s_["bis"] + 0.5 for s_ in sicken)
+        (flanke if an_sicke else sonst).append(m[3])
+    if flanke and max(sonst) - min(sonst) <= TOL_WAND_GLEICH and \
+            min(flanke) >= t.wandstaerke - TOL_WAND_GLEICH and max(flanke) <= t.wandstaerke * (1 + LAENGSSICKE_WAND):
         t.sicherheit["wandstaerke"] = "wahrscheinlich"
         t.hinweise = [h if not h.startswith("Wandstärke nicht einheitlich") else
-                      f"Wandstärke {_mm(t.wandstaerke)} mm, an den Flanken der Längssicke bis {_mm(max(werte))} mm"
+                      f"Wandstärke {_mm(t.wandstaerke)} mm, an den Flanken der Längssicke bis {_mm(max(flanke))} mm"
                       for h in t.hinweise]
 
 
