@@ -638,7 +638,7 @@ def kapitel_ueberblick(i):
            "Was gespeichert oder gerechnet wurde, meldet eine "
            "Einblendung unten (Fehler in Rot); alle Meldungen stehen unter <i>Meldungen (n)</i> rechts in der "
            "Statusleiste. Wo die Anleitung „die Statuszeile meldet“ schreibt, ist diese Einblendung gemeint. "
-           "<b>Meldungen und Rückfragen</b> (seit 0.9.741): Kurze Hinweise erscheinen nur als Einblendung. Warnungen "
+           "<b>Meldungen und Rückfragen</b> (seit 0.9.742): Kurze Hinweise erscheinen nur als Einblendung. Warnungen "
            "und Fehler bleiben als Fenster stehen, bis sie mit OK bestätigt sind; ihr Text lässt sich markieren und "
            "kopieren (z. B. für den Support), und sie stehen danach ebenfalls unter <i>Meldungen</i>. Rückfragen "
            "nennen die Aktion auf dem Knopf (<i>Löschen</i> / <i>Behalten</i>, <i>Übernehmen</i> / <i>Abbrechen</i>) "
@@ -2078,7 +2078,7 @@ def kapitel_angebote(i):
             "nach Erledigt. Ein Grund ist freiwillig. Eine neue Anfrage darf jeder löschen, eine übernommene nur der "
             "Bearbeiter oder der Admin. Verknüpfte Angebote bleiben erhalten. <i>Wiederherstellen</i> holt die Anfrage "
             "in ihren alten Ordner zurück; gleich nach dem Löschen geht das auch mit <b>Rückgängig</b> in der "
-            "Einblendung (seit 0.9.741). Die Dateien bleiben in der Akte, damit dieselbe Mail nicht als neue "
+            "Einblendung (seit 0.9.742). Die Dateien bleiben in der Akte, damit dieselbe Mail nicht als neue "
             "Anfrage wiederkommt.",
             "<b>Sicherheit</b>: Zusammenführen dürfen der Bearbeiter und der Admin, eine neue Anfrage darf jeder "
             "zusammenführen. Eine Sperre verhindert, dass zwei Plätze gleichzeitig dieselben Anfragen zusammenführen. "
@@ -6211,6 +6211,15 @@ def kapitel_step(i):
            "die gelesenen Kanten; weicht sie ab, hat die Heilung beim Einlesen Kanten geteilt oder zusammengelegt. "
            "Nahtkanten geschlossener Flächen werden nie als Schnitt gezählt. Der Katalog ändert keinen Messwert und "
            "keinen Preis.")
+    i.text("<b>Genauigkeitsklassen</b> (ab 0.9.740): Der Prüfdialog des STEP-Imports und das Prüfprotokoll zeigen je "
+           "Teil eine Zeile <i>Genauigkeit</i>. Jede Rechengröße (Profil, Wandstärke, Länge, Schneidweg, Enden) hat "
+           "eine Klasse: <b>A</b> analytisch exakt (Ebenen, Zylinder, Geraden, Kreise), <b>B</b> numerisch mit "
+           "Toleranz (Ellipse, B-Spline, Ovalrohr, Biegung; der Grund steht in Klammern), <b>C</b> aus den STEP-Kanten "
+           "übernommen (Lage der Enden), <b>D</b> nur für die Anzeige genähert (3D-Netz, Skizze, DXF-Vorschau, nie "
+           "Grundlage einer Rechnung) und <b>E</b> unsicher (nicht vollständig prüfbar, z. B. Sonderprofil, nur "
+           "Facetten, Konturen nicht ausgewertet). Die Klasse des Teils ist die schlechteste seiner Rechengrößen; "
+           "bei E ist die Zeile gelb. Die Klassen werden mit der Position gespeichert. Sie ändern keinen Messwert "
+           "und keinen Preis.")
     i.text("<b>Geometrieart der Datei</b> (ab 0.9.594): Oben je Datei steht, was in der STEP steckt: <i>B-Rep</i> "
            "(exakte Flächen und Kurven, der Normalfall), <i>Flächenmodell</i>, <i>facettiert</i> (nur ebene "
            "Facetten), <i>Netz</i> (nur Dreiecke, AP242) oder <i>gemischt</i>, dazu externe Verweise. Facettierte "

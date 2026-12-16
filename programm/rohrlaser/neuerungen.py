@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.741", "<b>Ruhigere Meldungen, klare Rückfragen</b> (UI 3.0, Paket U3): alle rund 200 Meldungsfenster laufen "
+    ["0.9.742", "<b>Ruhigere Meldungen, klare Rückfragen</b> (UI 3.0, Paket U3): alle rund 200 Meldungsfenster laufen "
                 "über drei gemeinsame Bausteine. Kurze Hinweise (z. B. „Keine Teile mit 3D-Modell“, „STL gespeichert“) "
                 "erscheinen nur noch als Einblendung. Warnungen und Fehler bleiben als Fenster stehen, ihr Text lässt "
                 "sich markieren und kopieren, und sie stehen danach unter <i>Meldungen</i> in der Statusleiste. 58 "
@@ -30,13 +30,19 @@ NEUERUNGEN = [
                 "vorgewählt. Eine gelöschte Anfrage lässt sich direkt mit <b>Rückgängig</b> in der Einblendung "
                 "zurückholen. Berechnungen sind unverändert.",
                 "Ruhigere Meldungen, Rückfragen mit klaren Knöpfen, Anfrage löschen rückgängig"],
-    ["0.9.740", "<b>Einheitliche Farben, besser lesbar im Dunkelmodus</b> (UI 3.0, Paket U1): rund 400 einzeln "
+    ["0.9.741", "<b>Einheitliche Farben, besser lesbar im Dunkelmodus</b> (UI 3.0, Paket U1): rund 400 einzeln "
                 "festgelegte Farben in Hinweisen, Tabellen und Fenstern nutzen jetzt die gemeinsamen Farben des "
                 "Programms (Rot für Fehler, Gelb für Warnungen, Grau für Nebentext, Blau für Akzente). Fast gleiche "
                 "Farbtöne sind zusammengelegt; im Dunkelmodus erscheinen dadurch viele Hinweistexte, die bisher zu "
                 "dunkel oder zu hell standen, in der passenden Dunkelfarbe. Im hellen Modus sieht alles aus wie "
                 "vorher. Berechnungen sind unverändert.",
                 "Einheitliche Farben, besser lesbar im Dunkelmodus"],
+    ["0.9.740", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
+                "zeigen je Teil, wie genau Profil, Wandstärke, Länge, Schneidweg und Enden gerechnet sind: A analytisch "
+                "exakt, B numerisch mit Toleranz (mit Grund, z. B. Ellipse an einer steilen Gehrung), C aus den "
+                "STEP-Kanten, D nur Anzeige, E unsicher. Die Klasse wird mit der Position gespeichert; Messwerte und "
+                "Preise bleiben gleich ([[geometriepruefung]]).",
+                "Genauigkeit A–E je Teil im STEP-Prüfdialog"],
     ["0.9.739", "<b>Optimieren großer Angebote schneller</b> (Performance-Plan, Paket 1, gemessen mit der Rechenprobe "
                 "aus dem Support-Paket): Die Kontrolle der ineinandergelegten Endkonturen prüft jetzt nur noch die "
                 "Stellen, die überhaupt näher als der bisher kleinste Abstand liegen können. Das Ergebnis ist genau "

@@ -97,6 +97,17 @@ class Fotograf:
                 self.reiter_rekursiv(tw.widget(j), name, art)
 
 
+def seite_zeigen(bereich, seite, fehler):
+    """Einstellungsseite zeigen; scheitert das, steht sie in fehler (Liste) und das Foto fehlt sichtbar statt still
+    (Codex-Befund #936: sonst fehlte die Seite unbemerkt in der Basis bzw. erschiene im Vergleich als entfernt)."""
+    try:
+        bereich.zeigen(seite)
+        return True
+    except Exception as e:  # noqa: BLE001  ein Fehler darf den Rundgang nicht beenden, wird aber gemeldet
+        fehler.append(f"Einstellungen {getattr(seite, 'schluessel', '?')}: {type(e).__name__}: {e}")
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ziel")
@@ -105,6 +116,7 @@ def main():
     ap.add_argument("--nur", default=",".join(TEILE))
     ap.add_argument("--max", type=int, default=0, help="höchstens so viele Fotos (Schnelltest)")
     arg = ap.parse_args()
+    fehler = []
     nur = set(arg.nur.split(","))
     QLocale.setDefault(QLocale(QLocale.German, QLocale.Germany))
     app = QApplication(sys.argv[:1])
@@ -156,14 +168,14 @@ def main():
     if "einst" in nur and hasattr(f, "einstellungen") and hasattr(f, "bereich"):
         f.reiter.setCurrentWidget(f.bereich)
         for s in f.einstellungen.seiten:
-            try:
-                f.bereich.zeigen(s)
-            except Exception:  # noqa: BLE001
-                continue
-            fo.foto("einst", f"{getattr(s, 'schluessel', '?')} {getattr(s, 'titel', '')}")
-    (fo.ziel / "fotos.json").write_text(json.dumps(dict(thema=arg.thema, groesse=arg.groesse, fotos=fo.liste),
+            if seite_zeigen(f.bereich, s, fehler):
+                fo.foto("einst", f"{getattr(s, 'schluessel', '?')} {getattr(s, 'titel', '')}")
+    (fo.ziel / "fotos.json").write_text(json.dumps(dict(thema=arg.thema, groesse=arg.groesse, fotos=fo.liste,
+                                                        fehler=fehler),
                                                    ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(fo.liste)} Fotos in {fo.ziel}", flush=True)
+    for z in fehler:
+        print(f"FEHLER beim Fotografieren: {z}", flush=True)
     f.close()
     db.schliessen()
 
