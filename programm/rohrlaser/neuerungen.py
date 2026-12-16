@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.728", "<b>Griffe für Maße und Drehung</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Die "
+                "gewählte Kontur hat im 3D-Modell und im Fenster Abwicklung dieselben Griffe: Quadrate je Maß "
+                "(Ø, Länge, Breite, Höhe, Eckradius), ein Kreis zum Drehen und eine Raute für den Abstand im "
+                "Muster. Ziehen ändert das Maß live mit Fangen 0,5 mm, Doppelklick öffnet ein Eingabefeld. "
+                "Außerdem liegt eine gedrehte Kontur in Abwicklung und Loch nicht mehr gespiegelt, sondern genau "
+                "wie im 3D und in der STEP ([[editor_griffe]]).",
+                "Konturen an Griffen ändern und drehen"],
     ["0.9.727", "<b>Konturlinien im 3D genau wie die STEP</b> (Geometrie-Katalog, Paket G1): Jede Konturlinie im 3D "
                 "liegt jetzt höchstens 0,02 mm neben der Kante der STEP-Datei. Vorher wurde sie aus den Rechenpunkten "
                 "des Netzes gezeichnet und lag bei großen Teilen und langen Ellipsen bis 0,16 mm daneben (129 von 247 "
