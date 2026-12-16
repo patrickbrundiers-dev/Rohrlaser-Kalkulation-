@@ -2,8 +2,7 @@
 
 B1 aktionsleiste: Hauptknopf ist primaer, ohne weitere Einträge kein Menü, Text wird zum Knopf
 B2 auswahlleiste: unsichtbar bei 0/1, sichtbar ab 2, Text Einzahl/Mehrzahl, Sammelaktion ruft Funktion
-B3 Einblendung: erscheint im Fenster unten rechts, stapelt übereinander, Aktion ruft Rückruf und schließt,
-   schließt nach Ablauf von selbst, Stufe als Eigenschaft
+B3 einblenden: nutzt die vorhandene Einblendung (einblendung.melden), Aktion ruft Rückruf und schließt, Fehler rot
 B4 entscheiden: gefährlich -> Nein vorgewählt, Escape = Nein; sonst Ja vorgewählt; Rückgabe True nur für Ja
 B5 formularzeile: pruefen() zeigt Fehler und setzt ungueltig, gültige Eingabe räumt beides wieder ab
 B6 EditorRahmen: linke Seite klappt unter schmal_ab ein, von Hand gesetzt bleibt sie
@@ -24,7 +23,7 @@ from PySide6.QtGui import QStandardItem, QStandardItemModel  # noqa: E402
 from PySide6.QtWidgets import (QApplication, QLabel, QLineEdit, QMessageBox, QStyleOptionViewItem,  # noqa: E402
                                QVBoxLayout, QWidget)
 
-from rohrlaser import bausteine, stil  # noqa: E402
+from rohrlaser import bausteine, design, einblendung, stil  # noqa: E402
 
 app = QApplication.instance() or QApplication(sys.argv[:1])
 
@@ -67,26 +66,18 @@ stil.fenster_stil(haupt)
 inhalt = QLineEdit(haupt)
 haupt.show()
 rueck = []
-e1 = bausteine.einblenden(inhalt, "Angebot gespeichert", dauer_ms=0)
-e2 = bausteine.einblenden(inhalt, "Position gelöscht", aktion=("Rückgängig", lambda: rueck.append(1)), dauer_ms=0)
-assert e1.parentWidget() is haupt and e1.isVisible() and e2.isVisible()
-assert e1.property("stufe") == "ok"
-assert e1.geometry().right() <= haupt.width() and e1.geometry().bottom() <= haupt.height()
-assert e2.geometry().bottom() < e1.geometry().top(), (e1.geometry(), e2.geometry())
-assert e1.text.height() < 2.2 * e1.text.fontMetrics().height(), "kurzer Text bricht nicht um"
-e2.knopf.click()
-warten(50)
-assert rueck == [1] and e2 not in bausteine.Einblendung.LISTE
-e3 = bausteine.einblenden(inhalt, "Kurz", stufe="warnung", dauer_ms=100)
-assert e3.property("stufe") == "warnung", e3.property("stufe")
-warten(400)
-assert e3 not in bausteine.Einblendung.LISTE
-e1.close()
-warten(50)
-assert bausteine.Einblendung.LISTE == [], bausteine.Einblendung.LISTE
-assert bausteine.einblenden(None, "x") is None
+assert bausteine.einblenden(inhalt, "Position gelöscht", aktion=("Rückgängig", lambda: rueck.append(1))) is True
+karte = haupt._einblendung
+assert isinstance(karte, einblendung.Einblendung) and karte.isVisible(), "vorhandene Einblendung, kein zweiter Toast"
+assert haupt.letzte_meldung == "Position gelöscht" and haupt.letzte_aktion[0] == "Rückgängig"
+assert karte.geometry().right() <= haupt.width() and karte.geometry().bottom() <= haupt.height()
+karte.knopf.click()
+assert rueck == [1] and not karte.isVisible()
+bausteine.einblenden(inhalt, "Nicht gespeichert", stufe="fehler")
+assert design.ROT_FLAECHE in karte.styleSheet(), "Fehler rot"
+assert bausteine.einblenden(None, "x") is False
 haupt.close()
-print("OK     B3 Einblendung stapelt, Aktion, schließt von selbst")
+print("OK     B3 einblenden nutzt die vorhandene Einblendung mit Verlauf")
 
 # B4
 erlebt = []

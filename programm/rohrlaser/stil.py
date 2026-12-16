@@ -114,12 +114,6 @@ QLabel#nebentext { color: #5F6B7A; }
 *[textfett="true"] { font-weight: bold; }
 QFrame#auswahlleiste { background: #EAF1F8; border: 1px solid #C5CCD6; border-radius: 8px; }
 QLabel#auswahltext { font-weight: bold; color: #1F2937; }
-QFrame#einblendung { background: #1F2937; border-radius: 8px; }
-QFrame#einblendung QLabel#einblendungstext { color: #FFFFFF; }
-QFrame#einblendung[stufe="fehler"] { background: #B42318; }
-QFrame#einblendung[stufe="warnung"] { background: #7A5A00; }
-QFrame#einblendung QPushButton#verweisknopf { color: #9CC3EA; font-weight: bold; border: none; background: transparent; }
-QFrame#einblendung QPushButton#einblendung_zu { color: #C8D2DE; border: none; background: transparent; min-width: 18px; }
 QLabel#feldtitel { color: #5F6B7A; }
 *[ungueltig="true"] { border: 1px solid #B42318; }
 QPushButton#gefaehrlich { color: #B42318; }
@@ -296,7 +290,6 @@ UMSETZUNG = {
         "#FCE4D6": "#4A2B1E", "#E2EFDA": "#1E3320", "#FFEB9C": "#4D4016",
         "#BDD7EE": "#2D4A6B", "#B9D3EA": "#2D4A6B", "#EEF1F4": "#2A3038", "#FFF4CC": "#3D3418", "#E8EEF5": "#2A3240", "#ECEEF1": "#2A3038", "#6B7280": "#9AA3AF",
         "#E2F0D9": "#1E3320",
-        "#9CC3EA": "#1F4E78",   # Verweis auf der Einblendung (U2), Einblendung ist im Dunkelmodus hell
         # Dunkelmodus verbessert (24.10.2026): Eingabezellen blaugrau statt olivbraun, berechnete Zellen dunkler
         # (Unterschied bleibt sichtbar), dazu Flächen und Linien von Skizzen, 3D-Ansicht und STEP-Ablagefeld
         "#FFF9E0": "#243041", "#FFF9E5": "#243041", "#F2F2F2": "#1A1F27", "#F4F7FB": "#1F2732", "#DCE9F8": "#1F3550",
@@ -377,7 +370,6 @@ ZUSATZ = {      # nur in diesen Themes: deutlicher Tastaturfokus (B9)
                       "\nQPushButton { border: 1px solid #3A4656; }\n",
 }
 # UI 3.0 U2: die Einblendung ist im Dunkelmodus hell (umgekehrt wie im hellen Modus); Verweis und Schließen dunkel
-ZUSATZ["Dunkel"] += "QFrame#einblendung QPushButton#einblendung_zu { color: #4A5568; }\n"
 DICHTE_CSS = {
     "kompakt": "QPushButton { padding: 2px 8px; }\nQTabBar::tab { padding: 2px 8px; }\nQTreeView::item { min-height: 18px; }\n"
                "QHeaderView::section { padding: 1px; }\n",

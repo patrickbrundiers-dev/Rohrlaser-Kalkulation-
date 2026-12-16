@@ -58,7 +58,7 @@ def seite():
     unten.itemAt(1).widget().pruefen()
     lay.addWidget(bs.aktionsleiste("Speichern", [("export", "Exportieren …", None), ("loeschen", "Löschen …", None, True)],
                                    [bs.knopf("Neu"), bs.knopf("Kopieren")], QLineEdit()))
-    w.einblendung = lambda: bs.Einblendung(w, "Auftrag A-2026-118 gespeichert", "ok", ("Rückgängig", lambda: None), 0)
+    w.einblendung = lambda: bs.einblenden(w, "Auftrag A-2026-118 gespeichert", aktion=("Rückgängig", lambda: None))
     return w
 
 

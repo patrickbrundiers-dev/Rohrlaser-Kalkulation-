@@ -872,7 +872,8 @@ class ListeMitDetail(QWidget):
 
 
 # ---------------------------------------------------------------- UI 3.0, Paket U2 (Freigabe Patrick 16.12.2026)
-# Bausteine 2.0: Aktionsleiste, Auswahlleiste, Einblendung, Entscheidungsfrage, Formularzeile, Editorrahmen,
+# Bausteine 2.0: Aktionsleiste, Auswahlleiste, einblenden (über einblendung.py), Entscheidungsfrage, Formularzeile,
+# Editorrahmen,
 # Auswahl-Delegat. Wie oben: Aussehen nur über Objektnamen aus stil.py, Werte aus design.py.
 
 def aktionsleiste(haupt=None, weitere=(), links=(), mitte=None):
@@ -934,89 +935,16 @@ def auswahlleiste(aktionen=(), einzahl="Eintrag", mehrzahl="Einträge", aufheben
     return rahmen
 
 
-class Einblendung(QFrame):
-    """Kurze, nicht blockierende Meldung unten rechts im Fenster (Toast) für Erfolg und Info, z. B. „Angebot
-    gespeichert“ oder „Position gelöscht · Rückgängig“. Verschwindet nach dauer_ms von selbst; mit Maus darüber bleibt
-    sie stehen. Warnungen gehören ins Hinweisband, Entscheidungen in entscheiden()."""
-
-    LISTE = []          # sichtbare Einblendungen (Tests, Stapeln übereinander)
-
-    def __init__(self, fenster, text, stufe="ok", aktion=None, dauer_ms=4000):
-        from PySide6.QtCore import QTimer
-        super().__init__(fenster)
-        self.setObjectName("einblendung")
-        self.setProperty("stufe", _stufe(stufe))
-        self.setAttribute(Qt.WA_DeleteOnClose)
-        zeile = QHBoxLayout(self)
-        zeile.setContentsMargins(design.ABSTAND_GROSS, design.ABSTAND, design.ABSTAND, design.ABSTAND)
-        zeile.setSpacing(design.ABSTAND)
-        zeichen = design.CHIPS[_stufe(stufe)][2]
-        self.text = QLabel((zeichen + "  " if zeichen else "") + text)
-        self.text.setObjectName("einblendungstext")
-        self.text.setWordWrap(True)
-        self.text.setMaximumWidth(420)
-        self.text.setMinimumWidth(min(420, self.text.fontMetrics().horizontalAdvance(self.text.text()) + 4))
-        zeile.addWidget(self.text, 1)
-        self.knopf = None
-        if aktion is not None:
-            t, klick = aktion
-            self.knopf = QPushButton(t)
-            self.knopf.setObjectName("verweisknopf")
-            self.knopf.setFlat(True)
-            self.knopf.clicked.connect(lambda: (klick(), self.close()))
-            zeile.addWidget(self.knopf)
-        zu = QPushButton("✕")
-        zu.setObjectName("einblendung_zu")
-        zu.setFlat(True)
-        zu.setToolTip("Schließen")
-        zu.clicked.connect(self.close)
-        zeile.addWidget(zu)
-        self.uhr = QTimer(self)
-        self.uhr.setSingleShot(True)
-        self.uhr.timeout.connect(self.close)
-        self.dauer_ms = dauer_ms
-        Einblendung.LISTE.append(self)
-        self.adjustSize()
-        self._platzieren()
-        self.show()
-        self.raise_()
-        if dauer_ms:
-            self.uhr.start(dauer_ms)
-
-    def _platzieren(self):
-        f = self.parentWidget()
-        if f is None:
-            return
-        y = f.height() - design.ABSTAND_GROSS
-        for e in Einblendung.LISTE:
-            if e is self:
-                break
-            if e.parentWidget() is f and e.isVisible():
-                y -= e.height() + design.ABSTAND_KLEIN
-        self.move(max(0, f.width() - self.width() - design.ABSTAND_GROSS), max(0, y - self.height()))
-
-    def enterEvent(self, ev):
-        self.uhr.stop()
-        super().enterEvent(ev)
-
-    def leaveEvent(self, ev):
-        if self.dauer_ms:
-            self.uhr.start(max(1500, self.dauer_ms // 2))
-        super().leaveEvent(ev)
-
-    def closeEvent(self, ev):
-        if self in Einblendung.LISTE:
-            Einblendung.LISTE.remove(self)
-        super().closeEvent(ev)
-
-
-def einblenden(w, text, stufe="ok", aktion=None, dauer_ms=4000):
-    """Einblendung im Fenster von w zeigen (w = beliebiges Element des Fensters). aktion = (Text, klick), z. B.
-    ("Rückgängig", rueck). Ergebnis: Einblendung (oder None ohne Fenster)."""
-    fenster = w.window() if w is not None else None
-    if fenster is None:
-        return None
-    return Einblendung(fenster, text, stufe, aktion, dauer_ms)
+def einblenden(w, text, stufe="ok", aktion=None, bericht=None):
+    """Kurze, nicht blockierende Meldung (Erfolg, Info) über die vorhandene Einblendung mit Meldungsverlauf
+    (einblendung.melden): im Hauptfenster unten rechts, in Dialogen im Dialog. aktion = (Text, klick), z. B.
+    ("Rückgängig", rueck); stufe "fehler" färbt rot. Warnungen gehören ins Hinweisband, Entscheidungen in entscheiden().
+    Ergebnis: False ohne Fenster, sonst True."""
+    from . import einblendung
+    if w is None or w.window() is None:
+        return False
+    einblendung.melden(w, text, fehler=_stufe(stufe) == "fehler", aktion=aktion, bericht=bericht)
+    return True
 
 
 def entscheiden(eltern, titel, text, ja="OK", nein="Abbrechen", gefaehrlich=False, standard_nein=None):
