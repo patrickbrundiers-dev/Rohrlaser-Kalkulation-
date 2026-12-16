@@ -5014,7 +5014,7 @@ def kapitel_step(i):
             "<b>Senkung</b>: Bohrung mit Kegel (z. B. Ø 6,6 / 12,4) oder Zylindersenkung (Bohrung mit Absatz). Der "
             "Laser schneidet nur die Bohrung Ø 6,6, die Senkung selbst ist Nacharbeit. Geht der Kegel durch die "
             "ganze Wand (dünne Wand, keine Bohrung mehr übrig), schneidet der Laser den kleinsten Ø an der "
-            "Innenseite, nie den Senk-Ø; an Rohren und offenen Profilen nennt die Zeile das seit 0.9.729 „Kegel durch "
+            "Innenseite, nie den Senk-Ø; an Rohren und offenen Profilen nennt die Zeile das seit 0.9.731 „Kegel durch "
             "die ganze Wand (Schweißfase)“. Gilt für Rohre, offene Profile und Bleche. Auf Wunsch wird der Senk-Ø als "
             "Gravur eingerechnet (Häkchen <i>Senk-Ø gravieren</i>, je Senkung π × Senk-Ø).",
             "<b>Flowdrill (Fließlochbohrung)</b>: Bohrung mit Kragen. Der Laser macht nur eine Markierung, je nach "
