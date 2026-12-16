@@ -211,6 +211,10 @@ def zeit_zeilen(kalk):
     gesamt = netto + sum(w for _, w in umgelegt)
     if gesamt > netto + 0.05:
         out.append(("Maschinenzeit je Teil", _s(gesamt), True, ""))
+    if float(k.get("gewindezeit") or 0) > 0:      # Gewinde mit Zeiten (16.12.2026): Personal, parallel, ohne Preis
+        out.append(("Gewinde (Personal)", _s(float(k["gewindezeit"])), False,
+                    "Zeit der Gewinde je Teil aus der Gewindeliste; läuft parallel zur Maschine und ändert den Preis "
+                    "nicht (Preis je Gewinde)"))
     return out
 
 

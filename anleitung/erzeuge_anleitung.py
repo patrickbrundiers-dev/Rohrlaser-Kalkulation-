@@ -3286,6 +3286,21 @@ def kapitel_angebot(i):
             "änderbar unter Stammdaten → Arbeitsschritte). Die Kosten stehen weiter in <i>Gewinde Festpreis</i>.",
             "Angebote, die vor dieser Version festgeschrieben wurden, rechnen weiter ohne Gewindezeit, damit ihre "
             "Zeiten gleich bleiben. Ihre Preise ändern sich in keinem Fall.")
+    i.text("<b>Gewinde-Tabelle</b> im Fenster <i>Zusatzarbeiten …</i> (eine Position): je Zeile Gewinde, Anzahl je "
+           "Teil, Verfahren, Länge, Zeit je Gewinde, Zeit je Teil, € je Gewinde, Haken <i>nach dem Schweißen</i> und "
+           "Herkunft. Leere Felder rechnen automatisch; der graue Wert im Feld zeigt, womit gerechnet wird. Ein "
+           "Preis je Gewinde von Hand gilt nur für diese Position. Liegt der Preis je Gewinde unter Zeit × "
+           "Stundensatz Gewinde, steht darunter ein roter Hinweis (der Preis ändert sich dadurch nicht). Bei mehreren "
+           "markierten Positionen bleibt das Feld <i>Gewinde ergänzen</i> wie bisher.")
+    i.liste("<b>Rohr- und Blech-Editor</b>: wählt eine Bohrung die Ausführung <i>Gewinde schneiden</i> oder "
+            "<i>Flowdrill + Gewinde formen</i>, zeigen die Eigenschaften die <b>Gewindezeit</b> je Gewinde.",
+            "<b>Rechtsklick im 3D</b> (Rohr, Blech, Baugruppe, Satz in 3D) → <i>Zusatzarbeit hier anlegen …</i>: "
+            "oben stehen die Gewinde (z. B. <i>Gewinde M8 schneiden</i>, <i>Gewinde M8 formen</i>). Sie gehen mit OK in "
+            "die Gewinde der Position, nicht in die Zusatzarbeiten.",
+            "<b>Nach dem Schweißen</b>: Gewinde mit diesem Haken zählen nicht am Einzelteil. Die Vorkalkulation der "
+            "Schweißbaugruppe schlägt dafür den Arbeitsgang <b>Gewindeschneiden</b> vor (gelb, Zeit × Stück je "
+            "Baugruppe, Stundensatz 0 €/h, weil der Preis je Gewinde schon am Einzelteil steht).",
+            "Das <b>Positions-Detail</b> unter der Liste zeigt die Gewindezeit je Teil als eigene Zeile.")
     i.abschnitt("Zusatzarbeiten erkennen (gelbe Vorschläge)", marke="zusatz_erkennen")
     i.text("Jede Zusatzarbeit hat <b>Erkennungswörter</b> (Einstellungen → Zusatzarbeiten, z. B. Feuerverzinken: "
            "„verzinkt; fvz; tZn“). Steht eines davon in der <i>Bezeichnung</i>, der <i>Artikelnummer</i>, dem "

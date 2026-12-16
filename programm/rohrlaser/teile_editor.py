@@ -962,7 +962,8 @@ class EditorRahmen(QObject):
         from . import zusatz_3d
         merkmal = next((x for x in self.merkmale if x.id == mid), None)
         e = zusatz_3d.fragen(self.d, self._zusatz_katalog(), merkmal.text if merkmal else None,
-                             zusatz_3d.menge_vorgabe(mid, self.d.eingaben()), wahl)
+                             zusatz_3d.menge_vorgabe(mid, self.d.eingaben()), wahl,
+                             (getattr(self.d, "tabellen", None) or {}).get("gewinde") or ())
         if e is None:
             return None
         e["merkmal"] = mid

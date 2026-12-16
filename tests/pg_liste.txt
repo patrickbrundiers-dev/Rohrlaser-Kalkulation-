@@ -87,6 +87,7 @@ test_blech_zeichnen.py
 test_bohrbild.py
 test_bohrungsart.py
 test_gewinde_zeit.py
+test_gewinde_tabelle.py
 test_cockpit.py
 test_csv_export.py
 test_daten_finden.py

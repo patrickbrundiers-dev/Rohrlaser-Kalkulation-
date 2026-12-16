@@ -196,6 +196,23 @@ class ZusatzDialog(QDialog):
         form.addRow("Gewinde ergänzen" if gewinde_verschieden else "Gewinde (geprüft)", zeile)
         form.addRow("", self.gewinde_info)
         lay.addLayout(form)
+        # eine Position: Gewinde als eigene Zeilen mit Verfahren und Zeit (Plan Gewinde mit Zeiten 16.12.2026, P3);
+        # das Textfeld bleibt verborgen und folgt der Tabelle (werte() und Summe wie bisher)
+        self.gewinde_tabelle = None
+        if anzahl == 1 and not satz:
+            from .gewinde_tabelle import GewindeTabelle
+            form.setRowVisible(0, False)
+            form.setRowVisible(1, False)
+            self.gewinde_tabelle = GewindeTabelle(self)
+            with tempo.abschnitt("Zusatzarbeiten: Gewinde"):
+                self.gewinde_tabelle.setzen(p, k, tabellen, kopf)
+            self.gewinde_tabelle.setMaximumHeight(190)
+            self.gewinde_tabelle.geaendert.connect(
+                lambda: self.gewinde.setText(self.gewinde_tabelle.text() or ""))
+            box = QLabel("Gewinde")
+            box.setObjectName("abschnitt")
+            lay.addWidget(box)
+            lay.addWidget(self.gewinde_tabelle)
         # erkannte Zusatzarbeiten und Regel-Vorschläge (Plan 03.11.2026, 1a): gelb, erst nach Übernehmen gerechnet
         self.vorschlag_leiste = QWidget()
         vl = QHBoxLayout(self.vorschlag_leiste)
@@ -666,7 +683,11 @@ class ZusatzDialog(QDialog):
                 lab.setText(_euro(z["betrag"]))
                 summe += z["betrag"]
         try:
-            gew = rechnen.gewinde_preis(self.gewinde.text(), self.gewinde_tab, rechnen.gewinde_preise_position(self.p))
+            preise = rechnen.gewinde_preise_position(self.p)
+            if self.gewinde_tabelle is not None:     # Preis je Gewinde von Hand in der Tabelle geht vor
+                from . import gewinde as gw
+                preise = dict(preise, **gw.preise(self.gewinde_tabelle.liste()))
+            gew = rechnen.gewinde_preis(self.gewinde.text(), self.gewinde_tab, preise)
         except (TypeError, ValueError):
             gew = 0.0
         summe += gew or 0.0
@@ -773,7 +794,10 @@ class ZusatzDialog(QDialog):
 
     def _ok(self):
         try:
+            if self.gewinde_tabelle is not None and self.gewinde_tabelle.fehler():
+                raise ValueError(self.gewinde_tabelle.fehler())
             self.ergebnis = self.werte()
+            self.gewinde_liste = self.gewinde_tabelle.json() if self.gewinde_tabelle is not None else None
         except ValueError as e:
             self.fehler.setText(str(e))
             return

@@ -7805,6 +7805,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if d.exec() != QDialog.Accepted:
                 return False
             werte = d.ergebnis
+            if d.gewinde_tabelle is not None and len(zeilen) == 1:     # Gewindeliste mit Verfahren/Zeit (16.12.2026)
+                self.db.position_aendern(self.positionen[zeilen[0]]["id"], "gewinde_liste", d.gewinde_liste)
         for r in zeilen:
             p = self.positionen[r]
             gewinde, zusatz = werte if vorher is None else zusatz_dialog.zusammenfuehren(p, vorher, werte)
@@ -8229,8 +8231,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         js, fehlt = zusatz_3d.anwenden(q.get("zusatz"), eintraege, self.tabellen.get("zusatzarbeiten") or [],
                                        rechnen.stundensaetze(self.tabellen))
         self.db.position_aendern(pid, "zusatz", js)
-        n = len(eintraege) - len(fehlt)
+        gew = zusatz_3d.gewinde_anwenden(q, eintraege, self.tabellen.get("gewinde") or (),
+                                         self.tabellen.get("einstellungen"))
+        if gew is not None:         # Gewinde aus dem 3D: Gewinde geprüft + Gewindeliste (16.12.2026)
+            self.db.position_aendern(pid, "gewinde", gew[0])
+            self.db.position_aendern(pid, "gewinde_liste", gew[1])
+        n_gew = sum(1 for e in eintraege if e.get("gewinde"))
+        n = len(eintraege) - len(fehlt) - n_gew
         return ((f" {n} Zusatzarbeit{'en' if n != 1 else ''} aus dem 3D übernommen." if n else "") +
+                (f" {n_gew} Gewinde aus dem 3D übernommen." if n_gew else "") +
                 (f" Nicht in den Stammdaten: {', '.join(map(str, fehlt))}." if fehlt else ""))
 
     def _blaettern_einbauen(self, d, zeile, zustand=None):
