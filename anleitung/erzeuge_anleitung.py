@@ -6285,13 +6285,13 @@ def kapitel_step(i):
     i.text("Im Fenster STEP-Import prüfen steht in der Spalte <b>Hinweis</b> vor jedem Teil ein Farbpunkt: "
            "<b>grün</b> = Art, Profil und Konturen sicher erkannt, <b>gelb</b> = bitte prüfen, <b>rot</b> = nicht "
            "übernehmbar. Den Grund zeigt der Tooltip. Über der Liste stehen die <b>Statuschips</b> mit Zahl "
-           "(seit 0.9.743), z. B. <i>Alle 15 · ! Zu prüfen 3 · ✕ Nicht übernehmbar 1 · ✓ Sicher 12</i>: ein Klick "
+           "(seit 0.9.745), z. B. <i>Alle 15 · ! Zu prüfen 3 · ✕ Nicht übernehmbar 1 · ✓ Sicher 12</i>: ein Klick "
            "zeigt nur diese Teile, <b>Zu prüfen</b> (früher Haken <i>Nur zu prüfende</i>) blendet die grünen aus, so bleiben nur die gelben und roten zum "
            "Ansehen; <b>Alle</b> zeigt wieder alles. Chips ohne Teile sind ausgeblendet, sind alle Teile sicher erkannt, entfällt die Zeile. Ist nichts mehr zu prüfen, "
            "springt der Filter von selbst auf <i>Alle</i>. Daneben stehen der Filter der Anfragewerte, "
            "<b>Nächstes prüfen</b> und <b>Passt</b>; die Bereiche der Kalkulation und die Anfragewerte stehen "
            "darunter.", kurz=True)
-    i.text("<b>Offene Punkte</b> (seit 0.9.743): Hinweise zur gezeigten Datei stehen gesammelt in einem Band über "
+    i.text("<b>Offene Punkte</b> (seit 0.9.745): Hinweise zur gezeigten Datei stehen gesammelt in einem Band über "
            "der Liste, z. B. <i>Knickrahmen möglich</i>, <i>Aufteilen</i>, <i>Profil fehlt</i> (mit Knopf "
            "<i>Profil anlegen</i>), langsame Teile, die noch gemessen werden, und doppelte Artikelnummern. Die "
            "Überschrift zählt sie (<i>Offene Punkte (2)</i>); ohne offene Punkte ist das Band weg.", kurz=True)
