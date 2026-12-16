@@ -927,7 +927,10 @@ def kapitel_start(i):
            "mit den einzelnen Schritten (Gruppen, Schnittpläne je Profil, Lieferlängen, Kontrolle) im tempo.log. "
            "Wartet die Oberfläche auf den Hintergrund, steht das als Abschnitt <i>Optimieren: auf Hintergrund "
            "warten</i> da. Der <b>Programmstart</b> nennt seine Schritte (Programm laden, Datenbank öffnen, "
-           "Hauptfenster, zuletzt offene Angebote, Dienste, erste Anzeige) mit ihrer Dauer.")
+           "Hauptfenster, zuletzt offene Angebote, Dienste, erste Anzeige) mit ihrer Dauer, seit 0.9.739 ohne die Zeit, "
+           "in der ein Anmeldefenster auf Eingaben wartet. Ebenfalls seit 0.9.739 nennt das Gruppieren der Positionen "
+           "seine Teilschritte (<i>Gruppieren: Zeilen ordnen</i>, <i>… Tabelle neu zeichnen</i>, <i>… Spalten "
+           "zeigen</i> usw.).")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "
@@ -14916,7 +14919,8 @@ def kapitel_einstellungen(i):
          "sofort, nur an diesem Arbeitsplatz."],
         ["Ansicht", "Dichte (kompakt, normal, komfortabel)",
          "Zeilenhöhe der Tabellen und Abstand in Knöpfen und Feldern: <i>kompakt</i> zeigt mehr Zeilen, "
-         "<i>komfortabel</i> mehr Luft (Vorgabe normal). Gilt sofort, nur an diesem Arbeitsplatz."],
+         "<i>komfortabel</i> mehr Luft (Vorgabe normal). Gilt sofort, nur an diesem Arbeitsplatz. Mit großen "
+         "offenen Angeboten dauert das Umstellen einige Sekunden (Sanduhr)."],
         ["Lieferlängen", "Lieferlängen: beim Optimieren andere Lieferlängen vergleichen (z. B. 12 m)",
          "ja = beim Optimieren auch andere Lieferlängen planen und vergleichen ([[lieferlaengen]]); Vorgabe nein "
          "(schneller). Ist die Stangenlänge des Angebots nicht lieferbar, wird trotzdem mit einer lieferbaren Länge "
@@ -18616,7 +18620,11 @@ def kapitel_step_messung(i):
             "Querschnitt auf jeder geraden Seite bei 25, 50 und 75 % (in den Rundungen nicht), beim Rundrohr an 8 "
             "Stellen rundum. Weichen die Werte um mehr als 0,05 mm voneinander ab (ungleiche Wände, außermittiges "
             "Innenrohr), kommt der Hinweis <i>Wandstärke nicht einheitlich: … bis … mm</i>. Dann bitte das Profil "
-            "prüfen.",
+            "prüfen. Ausnahme Rechteck- und Quadratrohr mit innen enger gerundeten Ecken als außen (z. B. "
+            "Außenradius 20, Innenradius 8): Dort ist der Abstand nur in den Ecken kleiner. Stimmen alle "
+            "Messstellen auf den geraden Seiten überein und ist die Wand nur in den Ecken dünner, gilt der Seitenwert als Wandstärke; der Hinweis <i>Ecken "
+            "innen enger gerundet als außen: in den Ecken nur … mm, Wand an den geraden Seiten … mm</i> nennt beide "
+            "(vorher wurde z. B. RE 150x100x8 als RE 150x100x6,3 gemessen).",
             "Neben den Außenmaßen misst die Messung auch die <b>Innenmaße</b> (Innen-Ø bzw. innere Breite und Höhe).",
             "Erkannt werden <b>Rundrohr, Quadratrohr und Rechteckrohr</b>, dazu <b>U-, C- und L-Profile</b> sowie "
             "<b>Flach-, Vierkant- und Rundstahl</b>, auch gedreht und mit Walz- oder Biegeradien. U-, C-, L-Profile "

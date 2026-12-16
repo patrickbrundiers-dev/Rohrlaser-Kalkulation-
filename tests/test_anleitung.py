@@ -95,11 +95,16 @@ def kern(text):
     return re.sub(r"\s+", " ", t)
 
 
+_NORM = []      # normalisierte Quelle einmal statt je Text (Performance-Plan 16.12.2026: Test lief > 10 min)
+
+
 def kommt_vor(text):
-    norm = re.sub(r"</?[a-zA-Z][^<>\n]*>", "", QUELLE).replace("&nbsp;", " ").replace("&", " ")
-    norm = re.sub(r'"\s*\n\s*"', "", norm)          # im Quelltext umgebrochene Zeichenketten
-    norm = re.sub(r"\s+", " ", re.sub(r"\s*\[[^\[\]\n]{1,12}\]", "", norm))     # Einheiten [mm], [€] …
-    return kern(text).lower() in norm.lower()
+    if not _NORM:
+        norm = re.sub(r"</?[a-zA-Z][^<>\n]*>", "", QUELLE).replace("&nbsp;", " ").replace("&", " ")
+        norm = re.sub(r'"\s*\n\s*"', "", norm)          # im Quelltext umgebrochene Zeichenketten
+        norm = re.sub(r"\s+", " ", re.sub(r"\s*\[[^\[\]\n]{1,12}\]", "", norm))     # Einheiten [mm], [€] …
+        _NORM.append(norm.lower())
+    return kern(text).lower() in _NORM[0]
 
 
 pruefen = []
