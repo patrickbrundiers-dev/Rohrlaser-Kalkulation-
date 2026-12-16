@@ -1411,6 +1411,36 @@ class EditorRahmen(QObject):
             self.folge_takt.stop()
 
     def _folge_zeigen(self, neu=True):
+        """Schneidvorschau im 3D (_folge_zeigen_3d) und dieselben Schritte in der Abwicklung (P4, _folge_2d)."""
+        liste = self._folge_zeigen_3d(neu)
+        self._folge_2d()
+        return liste
+
+    def _folge_2d(self):
+        """P4 (15.12.2026): Schneidfolge auch in der Abwicklung (eigenes Fenster und Skizze im Modus Abwicklung),
+        aus denselben Schritten wie im 3D (abwicklung.folge_2d legt nur die Punkte auf die Abwicklung). Rohr."""
+        if self.art != "rohr":
+            return
+        # nur mit dem Modell aus den Eingaben: das STEP-Netz liegt nicht sicher im Bezug der Abwicklung
+        an = bool(getattr(self, "folge_an", False) and getattr(self, "folge_liste", None)) and \
+            self._modell_aus_eingaben()
+        f = getattr(self, "abwicklung_fenster", None)
+        for b in (getattr(self.d, "skizze", None), getattr(f, "bild", None)):
+            if b is None or not hasattr(b, "folge_setzen"):
+                continue
+            if not an:
+                b.folge_setzen()
+                continue
+            from . import abwicklung
+            try:
+                liste = abwicklung.folge_2d(b.qs, self.folge_liste)
+            except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError):
+                liste = []      # Querschnitt ohne Flächen o. ä.: in der Abwicklung keine Folge
+            b.folge_setzen(liste, self.folge_i)
+        if f is not None and hasattr(f, "folge_anzeigen"):
+            f.folge_anzeigen()
+
+    def _folge_zeigen_3d(self, neu=True):
         """Schneidvorschau (V1/V2) im 3D: Schritte aus schneidfolge.schritte mit dem Netz der Ansicht und den Zeiten
         der Bearbeitungsliste (_bearbeitungen). STEP-Netz des Rohrs ohne Merkmale: Hinweis, keine Schritte."""
         a = self.ansicht()
@@ -1606,6 +1636,7 @@ class EditorRahmen(QObject):
             f.show()
             f.raise_()
             f.activateWindow()
+            self._folge_2d()
         elif f is not None and f.isVisible():
             f.hide()
 
@@ -1613,6 +1644,7 @@ class EditorRahmen(QObject):
         f = getattr(self, "abwicklung_fenster", None)
         if f is not None and f.isVisible():
             f.auffrischen()
+            self._folge_2d()
 
     def _schnitt(self, an):
         """Querschnitt-Fenster (editor_schnitt) ein/aus; die Stelle markiert das 3D."""

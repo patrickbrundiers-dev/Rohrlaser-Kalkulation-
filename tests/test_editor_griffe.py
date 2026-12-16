@@ -80,7 +80,8 @@ ed.modus_setzen("3D")
 app.processEvents()
 ed.waehlen("kontur:1")
 a.grab()
-assert {g["art"] for g in w._griffe} == {"ende", "laengs", "quer"}, [g["art"] for g in w._griffe]
+assert {g["art"] for g in w._griffe} == {"ende", "laengs", "quer", "mass"}, [g["art"] for g in w._griffe]
+assert {g["griff"]["feld"] for g in w._griffe if g["art"] == "mass"} == {"l", "b", "drehung"}    # P1 Maß-Griffe
 assert "Pfeile ziehen" in w.hinweis()
 schritte = ed.verlauf.count()
 g = next(x for x in w._griffe if x["art"] == "laengs")

@@ -266,7 +266,10 @@ def loch_poly(d, e, qs, aussen, cum, cum_i=None, schritt=2.0):
                 # in der Draufsicht (ein Bolzen Ø d passt durch), also Abstand q quer -> Bogen ri · asin(q / ri)
                 ri = qs.r - qs.wand
                 dicht = [(dx, ri * math.asin(max(-1.0, min(1.0, dq / ri)))) for dx, dq in dicht]
-            return sf.innen_massgebend([(tm + dq, d["x"] + dx) for dx, dq in dicht], cum, cum_i, tm)
+            eben_wand = qs.form in sk.KASTEN_RUND and not qs.r and qs.radius <= qs.wand
+            # t des Außenumrisses läuft gegen s (skizze.s_lage, uv_zu_s): quer der Kontur daher -dq, sonst läge eine
+            # gedrehte oder unsymmetrische Kontur gespiegelt zu Skizze, 3D-Linie und STEP-Export (P1, 15.12.2026)
+            return sf.innen_massgebend([(tm - dq, d["x"] + dx) for dx, dq in dicht], cum, cum_i, tm, eben=eben_wand)
         # 3D eben am Eckradius: Kontur auf der Ebene der Wand, parallel zur Normalen auf die Rundung gelegt
         eben = cum_i is not None and not qs.r and qs.radius and sf.eben_3d(ein, e)
         n_m = qs.s_zu_uv(s0 % qs.umfang)[1] if eben else None
