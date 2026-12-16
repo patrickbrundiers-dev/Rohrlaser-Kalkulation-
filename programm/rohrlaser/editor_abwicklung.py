@@ -100,6 +100,7 @@ class AbwicklungFenster(QDialog):
             u = self.r.ursprung_import() if hasattr(self.r, "ursprung_import") else None
             self.original.setEnabled(u is not None)
             b.original = u if u is not None and self.original.isChecked() else None
+            b.ursprung = u
             b.zeigen(quelle.eingaben, quelle.ergebnis)
             if neu_profil:
                 b.einpassen()

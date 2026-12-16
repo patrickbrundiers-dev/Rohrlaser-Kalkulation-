@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.734", "<b>Punkte im Bild bearbeiten</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Eckpunkte "
+                "von Polygon und Sonderkontur lassen sich im 3D-Modell und in der Abwicklung direkt ziehen, per "
+                "Doppelklick auf eine Kante einfügen und per Rechtsklick löschen; beim Ziehen steht das STEP-Original "
+                "grau darunter und die Abweichung in mm am Mauszeiger. Neu im Rechtsklick-Menü: <b>In freie Kontur "
+                "umwandeln</b> macht aus Bohrung, Langloch oder Rechteck ein Polygon mit gleicher Form "
+                "([[editor_griffe]]).",
+                "Eckpunkte direkt im Bild, freie Kontur"],
     ["0.9.733", "<b>„Bohrung“ nur für echte Löcher</b> (Plan „Jede Rohrgeometrie“, G4): Eine Zylinderfläche, deren "
                 "Achse fast in der Wand liegt oder deren Rand viel länger ist als der Kreis (z. B. eine Bohrung genau "
                 "in der Seitenwand eines Profils), hieß bisher Bohrung Ø8 mit 88 mm Schnitt. Jetzt ist sie eine "
