@@ -828,7 +828,7 @@ def passt_nicht(stuecke, z, v=None):
         return []
     v = v or vorgaben({})
     innen = sorted((x for x in (_n(z.get("laenge")), _n(z.get("breite"))) if x), reverse=True)
-    # kein Überstand: höchstens die Innenlänge, auch wenn max. Länge größer eingetragen ist (Codex #939)
+    # kein Überstand: höchstens die Innenlänge, auch wenn max. Länge größer eingetragen ist (Codex-Befund PR 939)
     lmax = min((x for x in (_n(z.get("max_laenge")), innen[0] if innen else 0.0) if x), default=0.0)
     hoehe = stapelhoehe(z, v)
     last = nutzlast(z, v)
@@ -862,7 +862,7 @@ def guenstigste(positionen, werte, lht_zeilen, std_id, lg_id, einst, preis, pake
             stuecke = stuecke if stuecke is not None else packstuecke(positionen, werte)
             zu = passt_nicht(stuecke, z, v)
             if zu:
-                if z["lht_id"] == std_id:     # Betriebsstandard fällt weg: sagen, warum (Codex #939)
+                if z["lht_id"] == std_id:     # Betriebsstandard fällt weg: sagen, warum (Codex-Befund PR 939)
                     namen = ", ".join(f"Pos. {s['pos'] or '?'}" for s in zu[:3]) + (" …" if len(zu) > 3 else "")
                     std_weg = (f"Betriebsstandard {z.get('bezeichnung') or z['lht_id']}: {namen} passt nicht hinein "
                                "(Länge, Querschnitt oder Gewicht), andere Ladung gewählt")
