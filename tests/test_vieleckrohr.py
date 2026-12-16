@@ -152,6 +152,14 @@ zeilen, summen = rechnen.kalkulation(kopf, poss, erg_opt, k, tab, einst)
 pruef(len(zeilen) == 1, "V4 Kalkulation")
 print("OK     V4 Übernahme: Profil angelegt (A = SW, B = n), wiedergefunden, Schneidweg wie STEP, Kalkulation")
 
+# V5 DFM: B (Seitenzahl) ist kein Außenmaß – 4 mm Wand bei SW 40 ist plausibel (Codex-Befund #943)
+from rohrlaser import dfm  # noqa: E402
+r5 = {dfm.MASS_UNPLAUSIBEL: (0.5, "Warnung")}
+pg = dict(form="Vieleckrohr", a=40, b=6, wand=4, profil_id="PG6 40x4")
+pruef(not dfm._masse(dict(laenge=500), pg, 4, r5), f"V5 PG6 40x4 ohne Maßbefund: {dfm._masse(dict(laenge=500), pg, 4, r5)}")
+pruef(dfm._masse(dict(laenge=500), dict(pg, wand=20), 20, r5), "V5 PG6 40x20 (fast voll) bleibt Befund")
+print("OK     V5 DFM-Maßprüfung nutzt die Schlüsselweite, nicht die Seitenzahl")
+
 if fehler:
     print(f"{len(fehler)} Fehler")
     sys.exit(1)
