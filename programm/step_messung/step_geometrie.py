@@ -5478,9 +5478,10 @@ def _drehfraes(solid, t, datei, koerper):
     n = n if n is not None and (t is not None or n.drehfraes) else t
     if n is not None and n is t and getattr(t, "sicken", None):
         try:
+            _sicken_umrechnen(t)
             _sicken_melden(t)
-        except Exception:  # noqa: BLE001 – Meldung der Sicke darf die Messung nie stören
-            pass
+        except Exception as e_:  # noqa: BLE001 – Meldung der Sicke darf die Messung nie stören: Grund als Hinweis
+            t.hinweise.append(f"Sicke erkannt, Meldung nicht möglich ({type(e_).__name__}): Umformen prüfen")
     return n
 
 
@@ -5539,14 +5540,32 @@ def _sicke_messen(solid, datei, koerper, netz):
         return None
     if t is None or t.profilform != "Rundrohr":
         return None
-    t.sicken = m.sicken
+    t.sicken, t._sicke_achse = m.sicken, m._sicke_achse
+    _sicken_umrechnen(t)
     _sicken_melden(t)
     if t.netz and not t.netz.get("nur_linien"):
         try:
             _sicke_ins_netz(t, solid)
-        except Exception:  # noqa: BLE001 – 3D dann ohne Wulst, Messung bleibt
-            pass
+        except Exception as e_:  # noqa: BLE001 – 3D dann ohne Wulst, Messung bleibt: Grund als Hinweis
+            t.hinweise.append(f"Sicke in 3D nicht dargestellt ({type(e_).__name__})")
     return t
+
+
+def _sicken_umrechnen(t):
+    """z der Sicken (step_drehfraes.rohr_mit_sicke zählt längs seiner eigenen Zylinderachse) ins System des Teils:
+    z ab Ende A längs t.achse_global. Ohne das läge eine außermittige Sicke gespiegelt, wenn die Achsen entgegengesetzt
+    zeigen. Braucht _band (Lage längs der Zylinderachse) und t._sicke_achse."""
+    achse = getattr(t, "_sicke_achse", None)
+    if not achse or not t.ende_a_global or not t.achse_global:
+        return
+    o, d = achse
+    od = sum(o[k] * d[k] for k in range(3))
+    for s_ in t.sicken:
+        if "_band" not in s_:
+            continue
+        mitte = (s_["_band"][0] + s_["_band"][1]) / 2
+        p = [o[k] + d[k] * (mitte - od) - t.ende_a_global[k] for k in range(3)]
+        s_["z"] = round(sum(p[k] * t.achse_global[k] for k in range(3)), 1)
 
 
 def _sicke_ins_netz(t, solid):

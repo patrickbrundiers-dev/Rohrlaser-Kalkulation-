@@ -129,6 +129,30 @@ def _():
     assert not getattr(t, "sicken", None), "aufgebohrte Enden sind keine Sicke"
 
 
+@fall("G4: außermittige Sicke, Rohr in der Datei umgedreht: z ab Ende A wie in der STEP (Codex-Befund)")
+def _():
+    import tempfile
+    sys.path.insert(0, str(HIER))
+    import erzeuge_katalog_teile as ek
+    import erzeuge_testteile as et
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+    from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf
+    form = ek._drehkoerper([(19.2, 0), (21.2, 0), (21.2, 75), (23.2, 78), (23.2, 82), (21.2, 85), (21.2, 300),
+                            (19.2, 300), (19.2, 85), (21.2, 82), (21.2, 78), (19.2, 75)])
+    tr = gp_Trsf()
+    tr.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(1, 0, 0)), 3.141592653589793)
+    with tempfile.TemporaryDirectory() as ordner:
+        for name, f in (("auf", form), ("ab", BRepBuilderAPI_Transform(form, tr, True).Shape())):
+            et.schreibe(f, "SK_" + name, Path(ordner))
+            t, = sg.analysiere_datei(str(Path(ordner) / f"SK_{name}.step"), netz=True)
+            soll = abs(t.ende_a_global[2] - (80 if name == "auf" else -80))
+            h, = [h for h in t.hinweise if sg.SICKE_HINWEIS in h]
+            assert f"z = {soll:g} mm" in h, (name, soll, h)
+            p = t.netz["p"]
+            zw = [p[i + 2] for i in range(0, len(p), 3) if (p[i] ** 2 + p[i + 1] ** 2) ** 0.5 > 22.5]
+            assert abs((min(zw) + max(zw)) / 2 - soll) < 0.1, (name, soll, min(zw), max(zw))
+
+
 if __name__ == "__main__":
     print(f"\n{fehler} Fehler" if fehler else "\nAlle Prüfungen bestanden")
     sys.exit(1 if fehler else 0)
