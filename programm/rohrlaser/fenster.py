@@ -5443,15 +5443,24 @@ class Hauptfenster(QMainWindow):
             seite._ergebnisse_anzeigen()
 
     def ansicht_anwenden(self):
-        """Theme, Schriftgröße und Dichte aus den Einstellungen sofort übernehmen (ohne Neustart)."""
+        """Theme, Schriftgröße und Dichte aus den Einstellungen sofort übernehmen (ohne Neustart).
+        Qt muss dabei jedes offene Fenster neu gestalten; mit großen offenen Angeboten dauerte das 11 s ohne jedes
+        Zeichen (Supportpaket 16.12.2026, Dichte „komfortabel“): darum Sanduhr und ein benannter Abschnitt im
+        tempo.log."""
         from PySide6.QtWidgets import QApplication
-        stil.ansicht_wechseln(QApplication.instance(), self, self.db.einstellung("ansicht_thema"),
-                              self.db.einstellung("ansicht_schrift"), self.db.einstellung("ansicht_dichte"))
-        from . import symbole
-        symbole.versehen(self, nur_auffrischen=True)    # gesetzte Symbole in der neuen Theme-Farbe
-        if hasattr(self, "meine_leiste"):       # Symbole der eigenen Leiste und Schnellzugriffe in Theme-Farbe
-            from . import werkzeugleiste_qt
-            werkzeugleiste_qt.aendern(self)
+        from . import tempo
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            with tempo.abschnitt("Ansicht wechseln (alle offenen Fenster neu gestalten)"):
+                stil.ansicht_wechseln(QApplication.instance(), self, self.db.einstellung("ansicht_thema"),
+                                      self.db.einstellung("ansicht_schrift"), self.db.einstellung("ansicht_dichte"))
+                from . import symbole
+                symbole.versehen(self, nur_auffrischen=True)    # gesetzte Symbole in der neuen Theme-Farbe
+                if hasattr(self, "meine_leiste"):   # Symbole der eigenen Leiste und Schnellzugriffe in Theme-Farbe
+                    from . import werkzeugleiste_qt
+                    werkzeugleiste_qt.aendern(self)
+        finally:
+            QApplication.restoreOverrideCursor()
 
     def alles_neu_laden(self):
         self.start.neu_laden()
