@@ -4,8 +4,11 @@ ein Rohranschluss aus dem STEP-Import, Patrick 30.10.2026), mit Schweißspalt un
 und zeigt sie sofort; das Gegenrohr erscheint im 3D als pinker Hilfskörper.
 
 Ergebnis (Eingabe des Endes 'gegen'): dict(d, t, r, winkel, versatz, lage, drehung) bzw. None (kein Gegenrohr).
+Stufe 2 S2 (B07, 16.12.2026): Häkchen „Zweites Gegenrohr (Y-/K-Knoten)“ – das Ende liegt an zwei Rohren an, die
+Schnittkante ist die innere Hülle beider (durchdringung.zweites); Ergebnis dann mit 'zweites' = dict(d, t, winkel,
+versatz, lage, drehung, abstand).
 """
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                                QPushButton, QVBoxLayout)
 
 from . import durchdringung as dd, rechnen, schneidweg as sw, skizze as sk
@@ -72,6 +75,31 @@ class GegenrohrDialog(QDialog):
                           ("Schweißspalt", self.spalt), ("Kontakt", self.kontakt)):
             form.addRow(titel_, f)
         lay.addLayout(form)
+        z = dict(g.get("zweites") or {})
+        self.mit_zweitem = QCheckBox("Zweites Gegenrohr (Y-/K-Knoten)")
+        self.mit_zweitem.setToolTip("Das Ende liegt an zwei Rohren an (z. B. Gurt und Strebe); geschnitten wird an der "
+                                    "Fläche, die das Rohr zuerst trifft")
+        self.mit_zweitem.setChecked(bool(z))
+        lay.addWidget(self.mit_zweitem)
+        self.form2 = QFormLayout()
+        self.d2 = _spin(1, 5000, sw._z(z.get("d")) or self.d.value(), "mm", "Ø bzw. Breite des zweiten Gegenrohrs")
+        self.t2 = _spin(0, 5000, sw._z(z.get("t")), "mm", "Tiefe, wenn das zweite Gegenrohr rechteckig ist (0 = rund)")
+        self.winkel2 = _spin(-80, 80, sw._z(z.get("winkel")), "°", "Abweichung seiner Achse von rechtwinklig")
+        self.versatz2 = _spin(-2500, 2500, sw._z(z.get("versatz")), "mm", "Achse quer zur Rohrachse verschoben")
+        self.abstand2 = _spin(-2500, 2500, sw._z(z.get("abstand")), "mm",
+                              "Kreuzungspunkt seiner Achse auf der Rohrachse gegenüber dem ersten Gegenrohr "
+                              "(+ = zum Ende hin)")
+        self.drehung2 = _spin(-180, 180, sw._z(z.get("drehung")), "°", "Nur Rundrohr: um die Rohrachse gedreht")
+        self.drehung2.setEnabled(bool(self.qs.r))
+        self.lage2 = QComboBox()
+        for k, text in LAGE_TEXT.items():
+            self.lage2.addItem(text, k)
+        self.lage2.setCurrentIndex(max(0, self.lage2.findData(z.get("lage") or dd.SENKRECHT)))
+        for titel_, f in (("Ø bzw. Breite quer", self.d2), ("Tiefe (0 = rund)", self.t2), ("Winkel", self.winkel2),
+                          ("Versatz", self.versatz2), ("Abstand längs", self.abstand2),
+                          ("Lage der Achse", self.lage2), ("Drehung um die Rohrachse", self.drehung2)):
+            self.form2.addRow(titel_, f)
+        lay.addLayout(self.form2)
         self.ergebnis = QLabel()
         self.ergebnis.setWordWrap(True)
         lay.addWidget(self.ergebnis)
@@ -87,6 +115,10 @@ class GegenrohrDialog(QDialog):
         self.ok = knoepfe.button(QDialogButtonBox.Ok)
         for f in (self.d, self.t, self.r, self.winkel, self.versatz, self.drehung, self.spalt):
             f.valueChanged.connect(self._rechnen)
+        for f in (self.d2, self.t2, self.winkel2, self.versatz2, self.abstand2, self.drehung2):
+            f.valueChanged.connect(self._rechnen)
+        self.lage2.currentIndexChanged.connect(self._rechnen)
+        self.mit_zweitem.toggled.connect(self._rechnen)
         self.form.currentTextChanged.connect(self._rechnen)
         self.lage.currentIndexChanged.connect(self._rechnen)
         self.kontakt.currentIndexChanged.connect(self._rechnen)
@@ -107,12 +139,24 @@ class GegenrohrDialog(QDialog):
             g["spalt"] = round(self.spalt.value(), 3)
         if self.kontakt.currentData() == dd.KONTAKT_INNEN:
             g["kontakt"] = dd.KONTAKT_INNEN
+        if self.mit_zweitem.isChecked():
+            z = dict(d=round(self.d2.value(), 3), lage=self.lage2.currentData())
+            for k, v in (("t", self.t2.value()), ("winkel", self.winkel2.value()), ("versatz", self.versatz2.value()),
+                         ("abstand", self.abstand2.value()), ("drehung", self.drehung2.value() if self.qs.r else 0)):
+                if v:
+                    z[k] = round(v, 3)
+            g["zweites"] = z
         return g
 
     def _rechnen(self, *_):
         eckig = self.form.currentText() == ECKIG
         self.t.setEnabled(eckig)
         self.r.setEnabled(eckig)
+        for i in range(self.form2.rowCount()):
+            for rolle in (QFormLayout.LabelRole, QFormLayout.FieldRole):
+                it = self.form2.itemAt(i, rolle)
+                if it is not None and it.widget() is not None:
+                    it.widget().setVisible(self.mit_zweitem.isChecked())
         try:
             e = dd.ende_gegen(self.qs, self.wert())
             self.ergebnis.setText(f"Schnittlänge {rechnen.zahl(e['laenge'], 1)} mm, Ausschnitt "

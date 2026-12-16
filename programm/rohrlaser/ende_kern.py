@@ -28,10 +28,12 @@ EBENE_FORMEN = (None, "", "gerade", "Gehrung", "Schrägschnitt zweiachsig")
 NAMEN = dict(winkel="Gehrung", tiefe="Tiefe t", breite="Breite b", versatz="Versatz", radius="Radius R",
              stufe_b="Stufe {n}: Breite", stufe_t="Stufe {n}: Tiefe", punkt="Punkt {n}",
              gegen_d="Gegenrohr Ø", gegen_winkel="Winkel zum Gegenrohr", gegen_versatz="Versatz",
-             gegen_drehung="Drehung", winkel_h="Schräg über Höhe", winkel_b="Schräg über Breite")
-GEGEN_FELD = dict(gegen_d="d", gegen_winkel="winkel", gegen_versatz="versatz", gegen_drehung="drehung")
+             gegen_drehung="Drehung", winkel_h="Schräg über Höhe", winkel_b="Schräg über Breite",
+             gegen2_d="2. Gegenrohr Ø", gegen2_winkel="2. Gegenrohr Winkel", gegen2_abstand="2. Gegenrohr Abstand")
+GEGEN_FELD = dict(gegen_d="d", gegen_winkel="winkel", gegen_versatz="versatz", gegen_drehung="drehung",
+                  gegen2_d="d", gegen2_winkel="winkel", gegen2_abstand="abstand")
 ZWEI_FELDER = ("winkel_h", "winkel_b")
-GRAD_FELDER = ("gegen_winkel", "gegen_drehung") + ZWEI_FELDER
+GRAD_FELDER = ("gegen_winkel", "gegen_drehung", "gegen2_winkel") + ZWEI_FELDER
 PROBEN = 72             # Stellen am Umfang, an denen ein Griff sitzen kann
 _MIT_VERSATZ = (ek.V_SPITZE, ek.V_KERBE, ek.U_KERBE, ek.U_ZUNGE, ek.S_KURVE, ek.BOGEN_VEX, ek.BOGEN_KAV)
 _MIT_BREITE = (ek.V_KERBE, ek.U_KERBE, ek.U_ZUNGE)
@@ -232,12 +234,21 @@ def mit_wert(e, feld, wert):
     if feld == "gegen_d" and not e.get("gegen"):
         return dict(e, sattel=wert)                 # alte Ausklinkung bleibt Ausklinkung
     g = _gegen(e)
-    g[GEGEN_FELD[feld]] = wert
+    if feld.startswith("gegen2_"):              # Y-/K-Knoten: Wert des zweiten Gegenrohrs
+        z = dict(g.get("zweites") or {})
+        z[GEGEN_FELD[feld]] = wert
+        g["zweites"] = z
+    else:
+        g[GEGEN_FELD[feld]] = wert
     return dict(e, gegen=g, sattel=None)
 
 
 def _wert(e, feld):
-    return sw._z(e.get(feld)) if feld in ZWEI_FELDER else sw._z(_gegen(e).get(GEGEN_FELD[feld]))
+    if feld in ZWEI_FELDER:
+        return sw._z(e.get(feld))
+    g = _gegen(e)
+    return sw._z((g.get("zweites") or {}).get(GEGEN_FELD[feld]) if feld.startswith("gegen2_") else
+                 g.get(GEGEN_FELD[feld]))
 
 
 def _d_an(qs, e, s):
@@ -275,8 +286,13 @@ def _wirkt(qs, e, feld, lo, hi, frei):
 def _grenzen(qs, e, feld):
     if feld in ZWEI_FELDER:
         return 0.0, 79.9
-    if feld == "gegen_winkel":
+    if feld in ("gegen_winkel", "gegen2_winkel"):
         return -79.9, 79.9
+    if feld == "gegen2_d":
+        return 1.0, 2000.0
+    if feld == "gegen2_abstand":
+        m = 10 * max(qs.B or 0, qs.H or 0, 2 * (qs.r or 0), 10)
+        return -m, m
     lo = dd.querschnitt_rohr(qs, _gegen(e).get("lage")).quer + 0.01    # rundes Gegenrohr breiter als das Rohr
     return lo, max(20 * lo, 2000.0)
 
@@ -311,6 +327,10 @@ def _gegen_griffe(qs, e):
     _num_griff(qs, e, "gegen_winkel", frei, out)
     if not sw._z(g.get("t")):
         _num_griff(qs, e, "gegen_d", frei, out)
+    z = dd.zweites(g)
+    if z:                                       # Y-/K-Knoten: Winkel, Ø, Abstand des zweiten Gegenrohrs
+        for f in ("gegen2_winkel",) + (() if sw._z(z.get("t")) else ("gegen2_d",)) + ("gegen2_abstand",):
+            _num_griff(qs, e, f, frei, out)
     ds = [(_d_an(qs, e, s), s) for s in _proben(qs)]
     d_max, s_max = max(ds)
     if d_max < 1e-6:
