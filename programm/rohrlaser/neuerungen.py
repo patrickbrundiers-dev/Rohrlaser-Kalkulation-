@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.741", "<b>Bohrungen am Rohr ohne Radius gerade</b>: Am Quadrat- und Rechteckrohr ohne Außenradius (z. B. "
+                "Aluminium scharfkantig) liefen Bohrungen und Konturen neben der Wandmitte im 3D schräg durch die "
+                "Wand, weil der Rand innen zur Mitte hin versetzt war (40 × 2, Bohrung 8 mm neben der Mitte: innen "
+                "7,2 mm). Jetzt geht die Kontur senkrecht zur Wand hindurch; bei Radius bis zur Wanddicke ist die "
+                "Bohrung außen auch wieder genau so groß wie gezeichnet. Rechnung, Schnittlänge und Preise bleiben "
+                "gleich ([[profile]]).",
+                "Bohrungen am scharfkantigen Rohr gerade durch die Wand"],
     ["0.9.740", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
                 "zeigen je Teil, wie genau Profil, Wandstärke, Länge, Schneidweg und Enden gerechnet sind: A analytisch "
                 "exakt, B numerisch mit Toleranz (mit Grund, z. B. Ellipse an einer steilen Gehrung), C aus den "
