@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from . import design
 from . import abwicklung as abw, biegerohr, griff_kern as gk, rechnen, schnittflaeche as sf, skizze as sk, stil
-from . import punkt_kern as pkern
+from . import ende_kern as ec, punkt_kern as pkern
 from . import schneidweg as sw
 from .schneidweg import GRAVUREN, MASSE, POLYGON, _z
 
@@ -36,11 +36,20 @@ FARBE_HOVER = stil.farbe_fest("#0070C0")        # P5.2: Kontur unter der Maus (h
 NUR_MARKE = GRAVUREN + (sw.FLOWDRILL,)           # in der Abwicklung nicht ausgeschnitten (nur Laser-Marke)
 
 
+def _abstand_strecke(p, a, b):
+    """Abstand des Bildpunkts p zur Strecke a–b [Bildpunkte]."""
+    rx, ry = b.x() - a.x(), b.y() - a.y()
+    lg2 = rx * rx + ry * ry
+    t = 0.0 if lg2 < 1e-9 else max(0.0, min(1.0, ((p.x() - a.x()) * rx + (p.y() - a.y()) * ry) / lg2))
+    return math.hypot(p.x() - a.x() - t * rx, p.y() - a.y() - t * ry)
+
 class Skizze(QWidget):
     """Skizze eines Teils. zeigen(eingaben, ergebnis) zeichnet neu; Signale: gewaehlt(Zeile der Konturtabelle),
-    verschoben(Zeile, {x, abstand, seite, q}) nach dem Ziehen einer Kontur."""
+    verschoben(Zeile, {x, abstand, seite, q}) nach dem Ziehen einer Kontur, ende_geaendert(Seite "a"/"b",
+    {winkel, r_wert, r_start} bzw. {kontur}) nach dem Ziehen eines Endes (P3)."""
     gewaehlt = Signal(int)
     verschoben = Signal(int, dict)
+    ende_geaendert = Signal(str, dict)
     ueber = Signal(object)          # P5.2: Zeile der Kontur unter der Maus oder None (bei Wechsel)
 
     def __init__(self, profil, laenge):
@@ -61,6 +70,7 @@ class Skizze(QWidget):
         self.treffer = []           # [(QPolygonF Bildschirm, Lage-dict, Ansicht)] der letzten Zeichnung
         self._ziehen = None         # dict beim Ziehen einer Kontur bzw. des Bildes
         self._griffe = []           # P1: [(QPointF, Griff (griff_kern), Lage-dict, Mitte QPointF)] der Auswahl
+        self._end_griffe = []       # P3: [(QPointF, Seite, Griff (ende_kern))] der Enden
         self.live = ""              # P1: Maß beim Ziehen eines Griffs (am Mauszeiger, Tests)
         self._feld = None           # P1: Eingabefeld nach Doppelklick auf einen Griff
         self.setMinimumHeight(260)
@@ -176,6 +186,7 @@ class Skizze(QWidget):
             if a[0] == "abw" and self.folge and not self.druck:
                 self._folge_zeichnen(g, a)
             if a[0] == "abw" and not self.druck:
+                self._enden_griffe_zeichnen(g, a)
                 self._griffe_zeichnen(g, a)
             g.setPen(FARBE_MASS)
             g.drawText(QRectF(4, a[2] - 2, LINKS - 10, 18), Qt.AlignLeft, a[1])
@@ -416,6 +427,129 @@ class Skizze(QWidget):
             versatz = qs.umfang if s < 0.0 else -qs.umfang
             s, s0 = s + versatz, s0 + versatz
         return self._bild(a, d["x"] + dx, s), self._bild(a, d["x"], s0), k
+
+    # ------------------------------------------------------------------ P3: Enden im Bild
+    def _ende_ort(self, a, seite, s, d):
+        """Bildpunkt der Stelle (s, d) auf der Schnittlinie des Endes seite (d ab der Spitze ins Teil; mit Nasen einer
+        Steckverbindung liegt der Schnitt um ihre Länge weiter innen, wie skizze.ende_abwicklung)."""
+        nasen = sk._nasen_abwicklung(self.qs, self.eingaben.get(seite) or {})
+        d += nasen[0] if nasen else 0.0
+        return self._bild(a, d if seite == "a" else self.L - d, s)
+
+    def _enden_griffe_zeichnen(self, g, a):
+        """P3: Griffe der Enden (ende_kern): Kreis = Gehrung bzw. Punkt der Freiform, Quadrat = Maß der Endkontur."""
+        self._end_griffe = []
+        z = self._ziehen
+        if z and z.get("art") in ("kontur", "griff", "ecke"):
+            return
+        g.save()
+        for seite in ("a", "b"):
+            try:
+                liste = ec.griffe(self.qs, self.eingaben.get(seite) or {})
+            except (ValueError, TypeError, ZeroDivisionError, KeyError):
+                continue
+            for gr in liste:
+                p = self._ende_ort(a, seite, gr["s"], gr["d"])
+                self._end_griffe.append((p, seite, gr))
+                g.setPen(QPen(FARBE_TEIL, 1.5) if gr["feld"] == "punkt" else QPen(QColor(Qt.white), 1.5))
+                g.setBrush(QBrush(QColor(Qt.white) if gr["feld"] == "punkt" else FARBE_TEIL))
+                if gr["feld"] == "winkel":
+                    g.drawEllipse(p, 6.0, 6.0)
+                elif gr["feld"] == "punkt":
+                    g.drawEllipse(p, 4.0, 4.0)
+                else:
+                    g.drawRect(QRectF(p.x() - 4.5, p.y() - 4.5, 9, 9))
+        if z and z.get("art") == "ende" and self.live:
+            g.setPen(FARBE_MASS)
+            g.setBrush(QBrush(QColor(Qt.white)))
+            fm = g.fontMetrics()
+            r = QRectF(z["jetzt"].x() + 14, z["jetzt"].y() + 10, fm.horizontalAdvance(self.live) + 10, 18)
+            g.drawRect(r)
+            g.drawText(r, Qt.AlignCenter, self.live)
+        g.restore()
+
+    def ende_griff_bei(self, pos):
+        """Griff eines Endes unter dem Mauszeiger (P3) oder None: (Bildpunkt, Seite, Griff); der nächste."""
+        kand = [((pos.x() - p.x()) ** 2 + (pos.y() - p.y()) ** 2, i, (p, s_, gr))
+                for i, (p, s_, gr) in enumerate(self._end_griffe)
+                if abs(p.x() - pos.x()) <= 7 and abs(p.y() - pos.y()) <= 7]
+        return min(kand, key=lambda k_: (k_[0], k_[1]))[2] if kand else None
+
+    def _ende_ziehen(self, z, pos, an=True):
+        """Griff eines Endes gezogen: Mausweg in (s, d) umrechnen, das Ende sofort neu zeichnen."""
+        sc = self.massstab()
+        gr, seite, e0 = z["griff"], z["seite"], z["e0"]
+        dx = (pos.x() - z["start"].x()) / sc
+        d_neu = gr["d"] + (dx if seite == "a" else -dx)
+        m = self.mantel
+        s_neu = m.s(m.t(gr["s"]) + (pos.y() - z["start"].y()) / sc) % self.qs.umfang
+        neu, self.live = ec.zug(self.qs, e0, gr, s_neu, d_neu, an)
+        if "winkel" in neu:
+            self.eingaben[seite] = ec.gehrung_eingabe(self.qs, e0, neu["winkel"])
+            neu = dict(neu, r_wert=e0.get("richtung"), r_start=sk._richtung(self.qs, e0))
+        else:
+            self.eingaben[seite] = dict(e0, **neu)
+        z["neu"] = neu
+
+    def ende_punkt_loeschen(self, x):
+        """P3: Punkt der Freiform am Ende löschen (Rechtsklick). -> Fehlertext oder ""."""
+        _, seite, gr = x
+        k = ec.punkt_geloescht(self.eingaben.get(seite) or {}, gr["i"])
+        if k is None:
+            return "Mindestens 2 Punkte bleiben."
+        self.ende_geaendert.emit(seite, dict(kontur=k))
+        return ""
+
+    def ende_punkt_einfuegen(self, pos):
+        """P3: Doppelklick zwischen zwei Punkten einer Freiform am Ende: neuer Punkt in der Mitte (Form bleibt)."""
+        for seite in ("a", "b"):
+            pk = [(p, gr) for p, s_, gr in self._end_griffe if s_ == seite and gr["feld"] == "punkt"]
+            pk.sort(key=lambda x: x[1]["s"])
+            for (p0, g0), (p1, g1) in zip(pk, pk[1:]):
+                if _abstand_strecke(pos, p0, p1) <= 6:
+                    k = ec.punkt_eingefuegt(self.qs, self.eingaben.get(seite) or {}, (g0["s"] + g1["s"]) / 2)
+                    if k:
+                        self.ende_geaendert.emit(seite, dict(kontur=k))
+                        return True
+        return False
+
+    def ende_bei(self, pos):
+        """Ende, dessen Schnittlinie unter dem Mauszeiger liegt ("a"/"b") oder None (Abwicklung)."""
+        if self.modus != ABWICKLUNG:
+            return None
+        a = self._ansichten()[0]
+        m, sc = self.mantel, self.massstab()
+        t = (pos.y() - a[2]) / sc + m.t(a[3])
+        if not 0 <= t <= m.umfang:
+            return None
+        s = m.s(t)
+        for seite in ("a", "b"):
+            linie = sk.ende_abwicklung(self.qs, self.eingaben.get(seite) or {})
+            p = self._bild(a, self._d_bei(linie, s) if seite == "a" else self.L - self._d_bei(linie, s), s)
+            if abs(p.x() - pos.x()) <= 8:
+                return seite
+        return None
+
+    def ende_menue(self, seite, pos_global):
+        """Rechtsklick auf die Schnittlinie eines Endes: „In Freiform-Ende umwandeln“ (P3)."""
+        from PySide6.QtWidgets import QMenu
+        e = self.eingaben.get(seite) or {}
+        if not ec.frei_moeglich(self.qs, e):
+            return False
+        m = QMenu(self)
+        a_ = m.addAction(f"Ende {seite.upper()} in Freiform-Ende umwandeln")
+        a_.setToolTip("Verlauf als Punkte (Freiform Abwicklung), danach jeden Punkt im Bild ziehen")
+        if m.exec(pos_global) is a_:
+            self.frei_umwandeln(seite)
+        return True
+
+    def frei_umwandeln(self, seite):
+        """Ende seite als Freiform Abwicklung übernehmen. -> (Abweichung, "") bzw. (None, Fehlertext)."""
+        neu, ab = ec.frei_aus(self.qs, self.eingaben.get(seite) or {})
+        if neu is None:
+            return None, ab
+        self.ende_geaendert.emit(seite, neu)
+        return ab, ""
 
     def _griffe_zeichnen(self, g, a):
         """P1: Griffe der gewählten Kontur (griff_kern): Quadrat je Maß, Kreis für die Drehung, Raute für die Teilung;
@@ -1009,6 +1143,15 @@ class Skizze(QWidget):
                 if f:
                     QToolTip.showText(ereignis.globalPosition().toPoint(), f, self)
                 return
+            eg = None if gr else self.ende_griff_bei(pos)
+            if eg and eg[2]["feld"] == "punkt":     # P3: Rechtsklick auf einen Punkt der Freiform am Ende
+                f = self.ende_punkt_loeschen(eg)
+                if f:
+                    QToolTip.showText(ereignis.globalPosition().toPoint(), f, self)
+                return
+            seite = None if gr else self.ende_bei(pos)
+            if seite and self.ende_menue(seite, ereignis.globalPosition().toPoint()):
+                return
         gr = self.griff_bei(pos) if ereignis.button() == Qt.LeftButton and self.modus == ABWICKLUNG else None
         if gr and gr[1]["feld"] == "ecke":          # P2: Eckpunkt ziehen
             self._ziehen = dict(art="ecke", start=pos, jetzt=pos, griff=gr[1], lage=gr[2], mitte=gr[3], k=gr[4],
@@ -1016,6 +1159,11 @@ class Skizze(QWidget):
             return
         if gr:                          # P1: Griff einer Maßes bzw. der Drehung
             self._ziehen = dict(art="griff", start=pos, jetzt=pos, griff=gr[1], lage=gr[2], mitte=gr[3], k=gr[4])
+            return
+        eg = self.ende_griff_bei(pos) if ereignis.button() == Qt.LeftButton and self.modus == ABWICKLUNG else None
+        if eg:                          # P3: Griff eines Endes (Gehrung, Maß der Endkontur, Punkt der Freiform)
+            self._ziehen = dict(art="ende", start=pos, jetzt=pos, seite=eg[1], griff=eg[2],
+                                e0=dict(self.eingaben.get(eg[1]) or {}))
             return
         t = self.treffer_bei(pos) if ereignis.button() == Qt.LeftButton else None
         if t:
@@ -1036,6 +1184,18 @@ class Skizze(QWidget):
                      else "Doppelklick = Wert eingeben")
             QToolTip.showText(ereignis.globalPosition().toPoint(), f"{gr['name']} ziehen (Alt = ohne Fangen), "
                               + hilfe, self)
+            return
+        if z is None and self.modus == ABWICKLUNG and self.ende_griff_bei(pos):
+            gr = self.ende_griff_bei(pos)[2]
+            self.setCursor(Qt.SizeAllCursor)
+            hilfe = "Rechtsklick = löschen, Doppelklick zwischen zwei Punkten = einfügen" if gr["feld"] == "punkt" \
+                else "Alt = ohne Fangen"
+            QToolTip.showText(ereignis.globalPosition().toPoint(), f"{gr['name']} ziehen ({hilfe})", self)
+            return
+        if z is not None and z["art"] == "ende":
+            z["jetzt"] = pos
+            self._ende_ziehen(z, pos, not (ereignis.modifiers() & Qt.AltModifier))
+            self.update()
             return
         if z is not None and z["art"] == "ecke":
             z["jetzt"] = pos
@@ -1081,6 +1241,11 @@ class Skizze(QWidget):
         self.live = ""
         if z and z["art"] in ("kontur", "griff", "ecke") and z.get("neu"):
             self.verschoben.emit(z["lage"]["zeile"], z["neu"])     # ein Rückgängig-Schritt für den ganzen Zug
+        if z and z["art"] == "ende":
+            if z.get("neu"):
+                self.ende_geaendert.emit(z["seite"], z["neu"])     # P3: ein Schritt für den ganzen Zug
+            else:
+                self.eingaben[z["seite"]] = z["e0"]
         self.update()
 
     def hover_setzen(self, zeile):
@@ -1100,6 +1265,8 @@ class Skizze(QWidget):
         if gr:
             if gr[1]["feld"] != "ecke":
                 self.griff_bearbeiten(gr)
+            return
+        if self.modus == ABWICKLUNG and self.ende_punkt_einfuegen(ereignis.position()):    # P3: Punkt am Ende
             return
         if self.modus == ABWICKLUNG and self.markiert is not None:     # P2: Punkt auf einer Kante einfügen
             lg = [d for d in self.lagen() if d["zeile"] == self.markiert]

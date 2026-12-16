@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.734", "<b>Enden im Bild bearbeiten</b> (Plan „Jede Kontur bearbeitbar“, P3): Gehrung und jede Endkontur "
+                "(V, U, S, Bogen, Schräg, Stufen, Freiform) haben Griffe auf der Schnittlinie, in der Abwicklung und "
+                "im 3D: Tiefe, Breite, Versatz, Radius, Stufen und Punkte direkt ziehen, Punkte einfügen und löschen. "
+                "Neu im Rechtsklick-Menü eines Endes: <b>In Freiform-Ende umwandeln</b> macht ein komplexes STEP-Ende "
+                "Punkt für Punkt bearbeitbar (höchstens 0,01 mm Abweichung). In der Abwicklung von T-Profil und "
+                "I-Träger springt die Schnittlinie am Übergang Flansch – Steg jetzt als Stufe statt als schräge Linie "
+                "([[editor_griffe]]).",
+                "Enden direkt im Bild bearbeiten, komplexe Enden als Freiform"],
     ["0.9.733", "<b>Punkte im Bild bearbeiten</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Eckpunkte "
                 "von Polygon und Sonderkontur lassen sich im 3D-Modell und in der Abwicklung direkt ziehen, per "
                 "Doppelklick auf eine Kante einfügen und per Rechtsklick löschen; beim Ziehen steht das STEP-Original "

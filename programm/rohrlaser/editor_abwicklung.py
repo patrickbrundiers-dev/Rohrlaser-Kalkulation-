@@ -30,12 +30,15 @@ class AbwicklungFenster(QDialog):
             self.bild.modus = skizze_widget.ABWICKLUNG
             self.bild.gewaehlt.connect(d._auswahl_skizze)
             self.bild.verschoben.connect(d._verschoben)
+            if hasattr(d, "_ende_geaendert"):       # P3: Griffe an den Enden
+                self.bild.ende_geaendert.connect(d._ende_geaendert)
         else:
             from .blech_dialog import BlechSkizze
             self.bild = BlechSkizze()
             self.bild.gewaehlt.connect(rahmen.waehlen)
             self.bild.geaendert.connect(d.skizze_geaendert)
-        self.bild.setToolTip("Abwicklung des Teils: Klick wählt eine Kontur, Ziehen verschiebt sie; Mausrad zoomt, "
+        self.bild.setToolTip("Abwicklung des Teils: Klick wählt eine Kontur, Ziehen verschiebt sie; Griffe an den Enden "
+                             "ändern Gehrung und Endkontur; Mausrad zoomt, "
                              "Doppelklick passt ein. Esc schließt das Fenster, der Editor bleibt offen.")
         lay.addWidget(self.bild, 1)
         unten = QHBoxLayout()
