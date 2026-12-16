@@ -197,6 +197,10 @@ und sie hier eingetragen ist. Freigabeverfahren: [docs/entwicklung/PROZESSE/FREI
   ([Checkliste für Patrick](docs/entwicklung/PROZESSE/PRIVAT_STELLEN_CHECKLISTE.md)).
 - KI-Sitzungen starten kein Sammel-Release, keinen Veröffentlichen-Lauf und geben `produktiv` nie frei; das macht nur
   Patrick.
+- Ein Sammel-Update nur mit grünem Geometrie-Katalog (Patrick 16.12.2026, K4): `tests/test_katalog_wache.py` läuft in
+  `LANGSAM` (beim Sammel-Release) und hält das Release an, wenn der Katalog unerwartet abweicht, ein Eintrag schlechter
+  steht als `tests/daten/katalog_wache_basis.json` oder die Rundreise Editor → STEP → Messung einen Befund hat.
+  Verbesserungen erst nach Prüfung mit `python tests/test_katalog_wache.py --basis` in den festen Stand übernehmen.
 - Ein bereits vorhandener Tag `v0.9.x` bleibt unverändert (Warnung im Lauf): vor dem Release die Version hochzählen.
 - Veröffentlichte Tags und Dateien nie stillschweigend ersetzen.
 

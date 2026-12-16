@@ -1,0 +1,390 @@
+{
+ "eintraege": {
+  "A01": {
+   "E": "ok",
+   "Ed": "ok (0.03 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "A02": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "A03": {
+   "E": "ok",
+   "Ed": "ok (0.05 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "teilweise"
+  },
+  "A04": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "Grenze, wird gemeldet"
+  },
+  "A05": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "Grenze, wird gemeldet"
+  },
+  "A06": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "Grenze, wird gemeldet"
+  },
+  "A07": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "teilweise"
+  },
+  "A08": {
+   "E": "ok",
+   "Ed": "ok (0.00 mm)",
+   "L": "–",
+   "S": "–",
+   "status": "teilweise"
+  },
+  "A09": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "A10": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "A11": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "Grenze, wird gemeldet"
+  },
+  "B01": {
+   "E": "ok",
+   "Ed": "nein 3.00 mm",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "B02": {
+   "E": "ok",
+   "Ed": "ok (0.07 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "B03": {
+   "E": "ok",
+   "Ed": "ok (0.05 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "B04": {
+   "E": "ok",
+   "Ed": "nein 0.12 mm",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "B05": {
+   "E": "ok",
+   "Ed": "nein 2.00 mm",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "B06": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "teilweise"
+  },
+  "B07": {
+   "E": "ok",
+   "Ed": "ok (0.06 mm)",
+   "L": "ok",
+   "S": "ok 137.90 gegen Soll 137.90 mm (0.00)",
+   "status": "teilweise"
+  },
+  "B08": {
+   "E": "ok",
+   "Ed": "nein 0.11 mm",
+   "L": "ok",
+   "S": "ok 162.93 gegen Soll 162.93 mm (0.00)",
+   "status": "teilweise"
+  },
+  "B09": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok 78.54 gegen Soll 78.54 mm (0.00)",
+   "status": "erkannt und dargestellt"
+  },
+  "B10": {
+   "E": "ok",
+   "Ed": "ok (0.02 mm)",
+   "L": "ok",
+   "S": "ok 133.20 gegen Soll 133.20 mm (0.00)",
+   "status": "erkannt und dargestellt"
+  },
+  "B11": {
+   "E": "ok",
+   "Ed": "ok (0.02 mm)",
+   "L": "ok",
+   "S": "ok 133.20 gegen Soll 133.20 mm (0.00)",
+   "status": "erkannt und dargestellt"
+  },
+  "B12": {
+   "E": "ok",
+   "Ed": "ok (0.00 mm)",
+   "L": "–",
+   "S": "ok 121.86 gegen Soll 121.86 mm (0.00)",
+   "status": "erkannt und dargestellt"
+  },
+  "C01": {
+   "E": "ok",
+   "Ed": "ok (0.03 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "C02": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "C03": {
+   "E": "ok",
+   "Ed": "ok (0.00 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "C04": {
+   "E": "ok",
+   "Ed": "ok (0.04 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "C05": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "teilweise"
+  },
+  "C06": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "C07": {
+   "E": "ok",
+   "Ed": "ok (0.03 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "C08": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok 94.85 gegen Soll 94.85 mm (0.00)",
+   "status": "teilweise"
+  },
+  "C09": {
+   "E": "ok",
+   "Ed": "ok (0.00 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "C10": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "C11": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok 56.55 gegen Soll 56.55 mm (0.00)",
+   "status": "erkannt und dargestellt"
+  },
+  "C12": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "ok",
+   "S": "ok 87.91 gegen Soll 87.91 mm (0.00)",
+   "status": "erkannt und dargestellt"
+  },
+  "D01": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "teilweise"
+  },
+  "D02": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "D03": {
+   "E": "ok",
+   "Ed": "nein 0.19 mm",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "D04": {
+   "E": "nein",
+   "Ed": "ok (0.02 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "Lücke"
+  },
+  "E01": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "E02": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "E03": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "Lücke"
+  },
+  "E04": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "Lücke"
+  },
+  "E05": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "E06": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "F01": {
+   "E": "ok",
+   "Ed": "ok (0.00 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "F02": {
+   "E": "ok",
+   "Ed": "ok (0.10 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "Grenze, wird gemeldet"
+  },
+  "F03": {
+   "E": "ok",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "Grenze, wird gemeldet"
+  },
+  "F04": {
+   "E": "ok",
+   "Ed": "ok (0.05 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "F05": {
+   "E": "ok",
+   "Ed": "ok (0.01 mm)",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "teilweise"
+  },
+  "G01": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  },
+  "G02": {
+   "E": "ok",
+   "Ed": "nein 3.00 mm",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "erkannt und dargestellt"
+  },
+  "G03": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "teilweise"
+  },
+  "G04": {
+   "E": "nein",
+   "Ed": "nein 3.00 mm",
+   "L": "ok",
+   "S": "ok (Bilanz)",
+   "status": "teilweise"
+  },
+  "G05": {
+   "E": "–",
+   "Ed": "–",
+   "L": "–",
+   "S": "–",
+   "status": "erkannt und dargestellt"
+  }
+ },
+ "stand": "16.12.2026, main 0.9.741 + PR 966/968"
+}
