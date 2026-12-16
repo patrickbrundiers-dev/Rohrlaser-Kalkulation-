@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.744", "<b>Genauigkeit im Angebot</b> (Algorithmus 4.0, Paket R4): neue Spalte <i>Genauigkeit</i> in der "
+                "Positionsliste (Klasse A/B/C/E aus dem STEP-Import, E rot, ausblendbar), Hinweis im Angebots-Check, "
+                "wenn eine Position Klasse E hat, und eine Zeile im internen Technischen Kalkulationsblatt. Preise "
+                "unverändert.",
+     "Spalte Genauigkeit, Hinweis bei Klasse E, Zeile im Kalkulationsblatt"],
     ["0.9.743", "<b>Ruhigere Meldungen, klare Rückfragen</b> (UI 3.0, Paket U3): alle rund 200 Meldungsfenster laufen "
                 "über drei gemeinsame Bausteine. Kurze Hinweise (z. B. „Keine Teile mit 3D-Modell“, „STL gespeichert“) "
                 "erscheinen nur noch als Einblendung. Warnungen und Fehler bleiben als Fenster stehen, ihr Text lässt "
