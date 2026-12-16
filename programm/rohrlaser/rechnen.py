@@ -3497,6 +3497,12 @@ def zusatz_werte(p, k, tabellen, kopf=None):
         else:   # Stammdaten (auch für Preisstände ohne Zeitaufwand, die Zeit ändert den Preis nicht)
             kat = katalog.get(e["name"])
             arbeit_s = _n(zusatz_preis(kat, saetze)["zeit_s"]) * _n(menge) if kat else 0.0
+        if not arbeit_s and kz.get("fremd") != "ja" and art == "€/Stück":
+            # Bohren, Senken, Flowdrill, Einnietmuttern, Reiben ohne Zeitaufwand: Zeit je Stück aus Grundzeit und
+            # Wand (Plan Gewinde mit Zeiten 16.12.2026, P6); Preis bleibt € je Stück
+            t_st = _gewinde_modul().zusatz_zeit(e["name"], p, k, tabellen.get("einstellungen"))
+            if t_st is not None:
+                arbeit_s = t_st * _n(menge)
         if not arbeit_s and kz.get("fremd") != "ja" and art not in ("s/Stück", "€/Angebot", "€/h") and satz_zeit > 0:
             # Patrick 27.11.2026: eigene Zusatzarbeit ohne Zeitaufwand: Zeit = Preis ÷ Stundensatz (Einstellung
             # zusatz_stundensatz); ändert keinen Preis, nur Zeiten und Personalzeit

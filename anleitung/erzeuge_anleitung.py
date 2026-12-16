@@ -3306,7 +3306,11 @@ def kapitel_angebot(i):
             "Rückmeldung).",
             "<b>Kennwerte → Zeit je Arbeitsgang</b>: aus den Rückmeldungen Bohren/Gewinde entsteht ein Vorschlag. Erst "
             "nach Freigabe mit Begründung ändert er die Grundzeiten Gewinde schneiden und formen (zurücknehmbar). "
-            "Der Preis je Gewinde ändert sich dadurch nie.")
+            "Der Preis je Gewinde ändert sich dadurch nie.",
+            "<b>Bohren, Senken, Flowdrill, Einnietmuttern, Reiben</b> (Zusatzarbeiten € je Stück ohne Zeitaufwand): "
+            "Zeit je Stück = (Grundzeit + Wand ÷ Vorschub) × Werkstofffaktor, Reiben hinein und zurück; Senken und "
+            "Einnietmuttern nur Grundzeit. Werte unter Einstellungen → Gewinde (Zeiten). Auch hier nur Zeit, der "
+            "Preis bleibt € je Stück. Ein Zeitaufwand in den Stammdaten der Zusatzarbeit geht vor.")
     i.abschnitt("Zusatzarbeiten erkennen (gelbe Vorschläge)", marke="zusatz_erkennen")
     i.text("Jede Zusatzarbeit hat <b>Erkennungswörter</b> (Einstellungen → Zusatzarbeiten, z. B. Feuerverzinken: "
            "„verzinkt; fvz; tZn“). Steht eines davon in der <i>Bezeichnung</i>, der <i>Artikelnummer</i>, dem "

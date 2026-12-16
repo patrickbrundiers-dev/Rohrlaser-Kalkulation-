@@ -29,6 +29,7 @@ NEUERUNGEN = [
                 "nach dem Schweißen); die Editoren zeigen die Gewindezeit, der Rechtsklick im 3D legt Gewinde an, die "
                 "Schweißbaugruppe schlägt den Arbeitsgang Gewindeschneiden vor. Auslastung und Arbeitsvorbereitung "
                 "nutzen die Zeit; die Kennwerte können die Grundzeiten aus Rückmeldungen nach Freigabe anpassen. "
+                "Bohren, Senken, Flowdrill, Einnietmuttern und Reiben bekommen ebenso eine Zeit je Stück. "
                 "Neu: Einstellungen → Gewinde "
                 "(Zeiten), Drehzahlen in den Stammdaten Gewinde. Ältere festgeschriebene Angebote rechnen "
                 "unverändert ([[gewinde_zeit]]).",

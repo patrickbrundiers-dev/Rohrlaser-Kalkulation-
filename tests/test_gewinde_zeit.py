@@ -158,4 +158,21 @@ for z in neu["gewinde"]:
         z["drehzahl_schneiden"] = 250
 assert "Gewinde (Drehzahl für die Zeit) geändert" in rechnen.preisbasis_abweichung(dict(kopf, preisbasis=neu), k, tab)
 ok("Snapshot: alte ohne Gewindezeit und ohne Meldung, neue mit Merker; geänderte Drehzahl wird gemeldet")
+
+# --- P6: Bohren, Senken, Flowdrill, Einnietmuttern, Reiben: Zeit je Stück, Preis unverändert ---------------------
+pr = next(p for p in pos if p.get("profil_id") and k.profile.get(p["profil_id"], {}).get("wand"))
+wand = k.profile[pr["profil_id"]]["wand"]
+fak = gw.werkstofffaktor(k.werkstoffe.get(pr["werkstoff_id"], {}).get("kategorie"))
+assert nah(gw.zusatz_zeit("Bohren", pr, k, {}), (6 + wand * 60 / 150) * fak)
+assert nah(gw.zusatz_zeit("Reiben", pr, k, {}), (6 + wand * 2 * 60 / 150) * fak)
+assert nah(gw.zusatz_zeit("Senken", pr, k, dict(zeit_senken_grund=12)), 12 * fak)
+assert gw.zusatz_zeit("Entgraten", pr, k, {}) is None and gw.zusatz_zeit("Senken", pr, k, dict(gewinde_zeiten="nein")) is None
+mit = dict(pr, zusatz=json.dumps([dict(name="Senken", menge=4), dict(name="Flowdrill", menge=2)]))
+e_an = dict(tab, einstellungen=dict(db.einstellungen(), zusatz_stundensatz=0))
+w_an = {z["name"]: z for z in rechnen.zusatz_werte(mit, k, e_an)}
+w_aus = {z["name"]: z for z in rechnen.zusatz_werte(mit, k, dict(e_an, einstellungen=dict(
+    e_an["einstellungen"], gewinde_zeiten="nein")))}
+assert nah(w_an["Senken"]["arbeit_s"], 4 * 8 * fak) and nah(w_an["Flowdrill"]["arbeit_s"], 2 * (5 + wand * 60 / 200) * fak)
+assert w_aus["Senken"]["arbeit_s"] == 0 and all(w_an[n]["betrag"] == w_aus[n]["betrag"] for n in w_an)
+ok("P6: Zeit je Stück für Bohren/Senken/Flowdrill/Einniet/Reiben (Grundzeit + Wand ÷ Vorschub), Preis gleich")
 print("Alle Gewindezeit-Tests bestanden.")

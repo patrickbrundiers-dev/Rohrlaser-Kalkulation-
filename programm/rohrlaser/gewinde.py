@@ -46,7 +46,11 @@ DREHZAHL = {"M3": (600, 2000), "M4": (500, 1800), "M5": (450, 1600), "M6": (400,
             "M24": (100, 350)}
 # Vorgaben der Einstellungen (stammdaten.EINSTELLUNGEN, Gruppe Gewinde)
 VORGABEN = dict(gewinde_grund_schneiden=8.0, gewinde_grund_formen=6.0, gewinde_faktor_edelstahl=1.6,
-                gewinde_faktor_alu=0.7, gewinde_kragen=2.0, gewinde_ruest_min=0.0, gewinde_verfahren=SCHNEIDEN)
+                gewinde_faktor_alu=0.7, gewinde_kragen=2.0, gewinde_ruest_min=0.0, gewinde_verfahren=SCHNEIDEN,
+                # P6 (F6a): Zeit je Stück für Bohren, Senken, Flowdrill, Einnietmuttern, Reiben [s bzw. mm/min]
+                zeit_bohren_grund=6.0, zeit_bohren_vorschub=150.0, zeit_senken_grund=8.0, zeit_flowdrill_grund=5.0,
+                zeit_flowdrill_vorschub=200.0, zeit_einniet_grund=10.0, zeit_reiben_grund=6.0,
+                zeit_reiben_vorschub=150.0)
 
 
 def _n(v):
@@ -322,3 +326,28 @@ def zeilen_text(zeilen):
     """Kurztext der Zeilen: '4× M8 geschnitten, 2× M6 geformt'."""
     return ", ".join(f"{z['anzahl']}× {z['groesse']} {VERFAHREN_TEXT.get(z['verfahren'], z['verfahren'])}"
                      + (" (nach dem Schweißen)" if z.get("nach_schweissen") else "") for z in zeilen)
+
+
+# --- P6: Zeit je Stück der übrigen Bohrarbeiten (nur Zeit, Preis bleibt € je Stück) -------------------------------
+# Zusatzarbeit (Name) -> (Grundzeit, Vorschub oder None, Wege durch die Wand): t = (Grundzeit + Wand × Wege × 60 ÷
+# Vorschub) × Werkstofffaktor. Bohren/Flowdrill einmal hinein, Reiben hinein und zurück; Senken und Einnietmuttern
+# nur Grundzeit (Senktiefe bzw. Setzen hängen nicht von der Wand ab).
+BOHR_ZEITEN = {"Bohren": ("zeit_bohren_grund", "zeit_bohren_vorschub", 1),
+               "Senken": ("zeit_senken_grund", None, 0),
+               "Flowdrill": ("zeit_flowdrill_grund", "zeit_flowdrill_vorschub", 1),
+               "Einnietmuttern setzen": ("zeit_einniet_grund", None, 0),
+               "Reiben": ("zeit_reiben_grund", "zeit_reiben_vorschub", 2)}
+
+
+def zusatz_zeit(name, p, k, einst=None):
+    """Zeit je Stück [s] der Bohrarbeit name (BOHR_ZEITEN) oder None (andere Zusatzarbeit, Zeiten aus, alte
+    Snapshots ohne Merker). Nur für die Zeiten (rechnen.zusatz_werte arbeit_s), nie für den Preis."""
+    if name not in BOHR_ZEITEN or not zeiten_an(einst):
+        return None
+    grund, vorschub, wege = BOHR_ZEITEN[name]
+    wand, kat, wtext = _wand_werkstoff(p, k) if k is not None else (0.0, None, None)
+    t = einstellung(einst, grund)
+    v = einstellung(einst, vorschub) if vorschub else 0.0
+    if v > 0 and wand > 0:
+        t += wand * wege * 60 / v
+    return t * werkstofffaktor(kat, wtext, einst)
