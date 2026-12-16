@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.731", "<b>Schweißfase an Bohrungen benannt</b> (Plan „Jede Rohrgeometrie“, G4): Geht eine Senkung als Kegel "
+                "durch die ganze Wand (Schweißfase an einer Innenkontur), nennt der STEP-Import sie so: „Kegel durch "
+                "die ganze Wand (Schweißfase): Laser schneidet die Bohrung innen, die Fase ist Nacharbeit“. "
+                "Geschnitten und gerechnet wird wie bisher ([[step]]).",
+                "Schweißfase an Bohrungen im Import benannt, Rechnung unverändert."],
     ["0.9.730", "<b>Rohrende an zwei Rohren</b> (Plan „Jede Rohrgeometrie“, G2): Sitzt ein Rohrende auf zwei runden "
                 "Gegenrohren zugleich (Y- oder K-Knoten, z. B. Eckknoten an zwei Gurten), erkennt der STEP-Import beide "
                 "Gegenrohre und meldet „Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP“. Schnittlänge und "

@@ -1,5 +1,5 @@
 """Rohrenden aus Paket G2 (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“): aufgebohrte Enden (Katalog
-B09) und Enden an zwei Rohren (Y-/K-Knoten, Katalog B07).
+B09) und Enden an zwei Rohren (Y-/K-Knoten, Katalog B07); dazu aus Paket G4 die Schweißfase an einer Bohrung (C11).
 
 Ein Rundrohr, das an den Enden innen aufgebohrt ist (Supportpaket 14.12.2026: Ø25 × 4, Enden innen Ø18,63 × 25,4 mm),
 hat einen geraden Endschnitt: die Bohrungswand läuft längs der Achse und wird nicht gelasert. Vorher hieß die
@@ -100,6 +100,16 @@ def _():
     t, = sg.analysiere_datei(str(HIER / "step_referenz_konturen" / "R07_RR42-4x2_Sattel60-3.step"))
     assert any(e.get("gegenrohr") for e in _enden(t)) and not any(e.get("gegenrohre") for e in _enden(t))
     assert not any(sg.ZWEI_ROHRE_HINWEIS in h for h in t.hinweise), t.hinweise
+
+
+@fall("G4: Kegel durch die ganze Wand heißt Schweißfase, geschnitten wird Ø innen (wie jede Senkung)")
+def _():
+    t, = sg.analysiere_datei(str(HIER / "step_katalog" / "GK05_RE60x40x3_Bohrung_Schweissfase.step"))
+    k, = [k for k in t.konturen_liste if k["art"] not in ("Ende A", "Ende B")]
+    assert k["art"] == "Senkung" and k.get("schweissfase") and k["hinweis"] == sg.SCHWEISSFASE_HINWEIS, k
+    assert k["durchmesser"] == 18.0 and abs(k["schnittlaenge"] - 56.55) < 0.01, k
+    t, = sg.analysiere_datei(str(HIER / "step_konturen" / "K04_RE60x40x3_Senkung_Flowdrill.step"))
+    assert not any(k.get("schweissfase") for k in t.konturen_liste), "Senkung mit Bohrung ist keine Schweißfase"
 
 
 if __name__ == "__main__":

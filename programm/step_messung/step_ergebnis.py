@@ -221,6 +221,8 @@ Versionen von SCHEMA_VERSION:
   Ergänzung 16.12.2026 (zusätzliche Felder, Version bleibt; Plan „Jede Rohrgeometrie“ G2b): ein komplexes Ende, das
   auf zwei runden Gegenrohren zugleich sitzt (Y-/K-Knoten), trägt statt "gegenrohr" die Liste "gegenrohre"
   [{d, richtung, winkel, versatz} wie "gegenrohr"], nach d sortiert; ohne zwei Gegenrohre fehlt das Feld.
+  Ergänzung 16.12.2026 (zusätzliche Felder, Version bleibt; G4a): eine "Senkung" als Kegel durch die ganze Wand
+  ohne Bohrung trägt "schweissfase": true und "hinweis" (Schweißfase: Laser schneidet Ø innen, Fase ist Nacharbeit).
 """
 from datetime import datetime
 
