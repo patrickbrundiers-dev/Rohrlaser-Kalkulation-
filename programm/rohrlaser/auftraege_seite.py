@@ -299,6 +299,7 @@ class VergleichDialog(QDialog):
 # ------------------------------------------------------------------ Seite
 class AuftraegeSeite(QWidget):
     titel = "Aufträge"
+    SELTEN = ("position", "loesen")     # unter „Weitere Aktionen“ (UI 3.0, U5); „Änderung übernehmen“ nur bei Bedarf
 
     def __init__(self, fenster):
         super().__init__()
@@ -355,7 +356,14 @@ class AuftraegeSeite(QWidget):
             if name == "uebernehmen":
                 b.setObjectName("primaer")
             self.knopf[name] = b
-            knoepfe.addWidget(b)
+            if name not in self.SELTEN:
+                knoepfe.addWidget(b)
+            else:
+                b.setParent(self)
+        # UI 3.0, U5: eine Hauptaktion, wenige sichtbare Knöpfe; seltene Schritte unter „Weitere Aktionen“
+        # (dieselben Knopf-Objekte, Aktivierung und Rechte gelten weiter, dialog_rahmen.weitere_knopf)
+        from . import dialog_rahmen
+        knoepfe.addWidget(dialog_rahmen.weitere_knopf([self.knopf[n] for n in self.SELTEN], self))
         self.tabelle = _tabelle(SPALTEN, 1)
         from . import bausteine
         bausteine.moderne_tabelle(self.tabelle)             # ruhige Liste ohne Gitter (UI-Masterplan P5)
