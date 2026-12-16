@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.738", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
+                "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
+                "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "
+                "Fenster Zusatzarbeiten der Position neu: <b>Preis nach Menge</b> (Preisstaffel über alle Positionen, "
+                "wirkt in jeder Stufe) und <b>Fix je Auftrag</b>. Allgemeine Zusatzarbeiten mit Menge und Preis je "
+                "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
+                "([[zusatz_staffel]]).",
+                "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
     ["0.9.737", "<b>Griffe im Blech-Editor</b> (Plan „Jede Kontur bearbeitbar“, P5): die gewählte Innenkontur hat "
                 "in der Abwicklung und am gefalteten Blech im 3D dieselben Griffe wie am Rohr (Maße, Drehung, "
                 "Eckpunkte eines Polygons ziehen, einfügen und löschen; ein Zug ist ein Schritt für Rückgängig). "

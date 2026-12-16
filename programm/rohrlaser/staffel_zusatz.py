@@ -77,7 +77,7 @@ def arbeiten(kopf, positionen, k, tabellen):
         if not eintraege and not (tabellen or {}).get("arbeitsgang_regeln"):
             continue
         try:
-            gerechnet = rechnen.zusatz_werte(p, rechnen.position_werte(p, kopf, k, tabellen), tabellen, kopf)
+            gerechnet = rechnen.zusatz_werte(p, k, tabellen, kopf)
         except Exception as fehler:      # noqa: BLE001 – eine Position mit Fehler soll die Liste nicht verhindern
             protokoll.warnung(f"Zusatzarbeiten je Staffel: Pos. {p.get('pos')} nicht gelesen: {fehler}")
             continue
@@ -228,7 +228,10 @@ class ZusatzPreiseSeite(QWidget):
             for feld, c in FELD_SPALTE.items():
                 if not self._gesperrt(it, feld):
                     it.setText(c, _e(w.get(feld)))
-        self.baum.expandAll()
+        for i in range(self.baum.topLevelItemCount()):     # Positionen nur aufgeklappt, wenn sie abweichen
+            top = self.baum.topLevelItem(i)
+            top.setExpanded(len({x["preis"] for x in top._a.get("pos") or ()}) > 1 or any(
+                top.child(j).text(c) not in ("", "–") for j in range(top.childCount()) for c in FELD_SPALTE.values()))
 
     def leeren(self):
         for it in self.zeilen.values():

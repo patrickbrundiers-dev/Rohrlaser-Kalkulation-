@@ -42,7 +42,8 @@ db = Datenbank(tmp / "rohrlaser.db")
 fenster = Hauptfenster(db, tmp, stumm=True)
 aid = beispiel_angebot.anlegen(db)
 for p in db.positionen(aid):
-    db.position_felder(p["id"], {"zusatz": json.dumps([dict(name="Entgraten", menge=None, preis=0.8, text=None)])})
+    db.position_felder(p["id"], {"zusatz": json.dumps([dict(name="Entgraten", menge=None, preis=0.8, text=None),
+                                                       dict(name="Feuerverzinken", menge=None, preis=None, text=None)])})
 s = fenster.angebot_oeffnen(aid)
 assert s.optimieren()
 
@@ -59,8 +60,7 @@ p0 = s.positionen[0]
 dlg = ZusatzDialog(s, p0, 1, s.k, s.tabellen)
 r = next(i for i in range(dlg.tabelle.rowCount()) if dlg.tabelle.cellWidget(i, 0).currentText() == "Entgraten")
 assert dlg.tabelle.cellWidget(r, STAFFEL).isEnabled() and dlg.tabelle.cellWidget(r, FIX).isEnabled()
-assert json.loads(dlg.werte()[1]) == [dict(name="Entgraten", menge=None, preis=0.8, text=None,
-                                           stand=json.loads(dlg.werte()[1])[0]["stand"])]   # ohne Felder: wie bisher
+assert [set(x) for x in json.loads(dlg.werte()[1])] == [{"name", "menge", "preis", "text", "stand"}] * 2  # wie bisher
 dlg.tabelle.cellWidget(r, STAFFEL).setText("ab 1 = 0,9; ab 2 = 0,5")
 dlg.tabelle.cellWidget(r, FIX).setText("40")
 e = json.loads(dlg.werte()[1])[0]
@@ -118,9 +118,10 @@ vorher = preise()
 d = StufeDialog(seite, stufe())
 zs = d.zusatz_seite
 top = zs.zeilen[("Entgraten", None)]
-assert top.text(ANGEBOT) == "0,80" and top.text(PREIS) == ""
+assert top.text(ANGEBOT) == "0,80" and top.text(PREIS) == "" and ("Feuerverzinken", None) in zs.zeilen
+assert not top.isExpanded()                       # alle Positionen gleich: zugeklappt
 top.setText(PREIS, "0,1234567")
-assert zs.werte() == {"Entgraten": {"preis": 0.1234567}}
+assert zs.werte() == {"Entgraten": {"preis": 0.1234567}}, zs.werte()
 assert d.speichern()
 assert staffeln.zusatz_preise(stufe())["Entgraten"]["preis"] == 0.1234567
 if seite.anzahl_veraltet():
@@ -172,4 +173,17 @@ assert staffeln.zusatz_global_stufe(stufe()) == {eg["id"]: {"menge": 2.0, "preis
 d = StufeDialog(seite, stufe())
 assert d.daten_seite.zusatz_werte[eg["id"]]["preis"].text() == "12,345"
 ok("Angebotsdaten der Stufe: Menge 2 und Preis 12,345 € der allgemeinen Zusatzarbeit gespeichert und geladen")
+
+# ------------------------------------------------------------------ 5 Einzelangebot der Stufe
+from rohrlaser import rechnen, staffel_einzelangebot  # noqa: E402
+if seite.anzahl_veraltet():
+    seite.rechnen(alle=False)
+haupt = db.angebot(aid)
+k_, tab_ = rechnen.preisbasis_anwenden(haupt, db.kontext(), db.tabellen())
+neu = staffel_einzelangebot.erstellen(db, aid, sid, k_, tab_, rechnen.einstellungen_fest(tab_, db.einstellungen()))
+ea = db.angebot(neu)
+assert ea["zusatz"][ZP] == {"Entgraten": {"preis": 0.1234567}}, ea["zusatz"]
+gl = {x["id"]: x for x in zusatz_global.liste(ea)}
+assert gl[eg["id"]]["menge"] == 2.0 and gl[eg["id"]]["preis"] == 12.345
+ok("Einzelangebot der Stufe: Preise der Stufe und allgemeine Zusatzarbeit (2 × 12,345 €) im neuen Angebot")
 print("Alle Prüfungen Oberfläche Zusatzarbeiten je Staffel bestanden.")

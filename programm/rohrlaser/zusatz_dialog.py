@@ -647,8 +647,16 @@ class ZusatzDialog(QDialog):
             self.tabelle.cellWidget(r, FIX).setEnabled(art not in ("s/Stück", "€/Angebot"))
         einheit_preis = {"s/Stück": "s", "€/h": "€/h"}.get(art, "€")
         quelle = "Preisstand " + ".".join(reversed((stand.get("datum") or "").split("-"))) if stand else "Stammdaten"
-        self.tabelle.cellWidget(r, PREIS).setPlaceholderText(
-            f"{quelle}: {rechnen.zahl((kz or {}).get('preis'))} {einheit_preis}" if kz else "")
+        stufe = zusatz_mehr.preis_fuer(zusatz_mehr.preise_im_kopf(self.kopf), cb.currentText(),
+                                       (self.p or {}).get("pos")).get("preis") if art != "s/Stück" else None
+        if stufe is not None:       # Einzelangebot einer Staffelstufe: der Preis der Stufe gilt vor allem anderen
+            self.tabelle.cellWidget(r, PREIS).setPlaceholderText(f"Preis der Stufe: {rechnen.zahl(stufe)} {einheit_preis}")
+            self.tabelle.cellWidget(r, PREIS).setToolTip(
+                "Dieses Angebot ist das Einzelangebot einer Staffelstufe: der Preis der Stufe gilt vor dem Preis von "
+                "Hand und den Stammdaten (ändern im Hauptangebot, Fenster der Stufe → Einstellungen → Zusatzarbeiten).")
+        else:
+            self.tabelle.cellWidget(r, PREIS).setPlaceholderText(
+                f"{quelle}: {rechnen.zahl((kz or {}).get('preis'))} {einheit_preis}" if kz else "")
 
     def _zeilen_werte(self):
         """[(Zeile, Eintrag)] mit gültigen Zahlen (für € je Teil; falsche Eingaben zählen leer)."""

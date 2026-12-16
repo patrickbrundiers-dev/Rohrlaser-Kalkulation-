@@ -9777,6 +9777,38 @@ def kapitel_staffeln(i):
            "Einzelangebot der Stufe als eigene Zeilen wie im Hauptangebot; ohne Häkchen fehlen sie dort. Die "
            "Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie. Die Summenzeile des Fensters nennt "
            "„Einzelangebot zzgl. … allgemeine Zusatzarbeiten“ mit der Summe.")
+    i.abschnitt("Zusatzarbeiten je Stufe", marke="zusatz_staffel")
+    i.text("Ändert sich der Preis einer Zusatzarbeit mit der Menge (z. B. Verzinken, Pulvern, Entgraten beim "
+           "Lieferanten), lässt er sich je Stufe anpassen. Ohne Eingabe rechnet jede Stufe wie bisher; alte Angebote "
+           "bleiben auf den Cent gleich.", kurz=True)
+    i.tabelle(["Wo", "Was"], [
+        ["Fenster der Stufe → Einstellungen → Zusatzarbeiten",
+         "Je Zusatzarbeit <b>Preis der Stufe</b>, <b>Kosten der Stufe</b> (bei Preis = Verkauf), <b>Fix je "
+         "Auftrag</b> und <b>Mindestbetrag</b>; bei mehreren Positionen eine Ausnahme je Position (nur Preis und "
+         "Kosten). Doppelklick in die Zelle; leer = wie Hauptangebot. Die Spalte <i>Quelle</i> nennt, woher der "
+         "Preis im Angebot kommt. <b>Alle wie Hauptangebot</b> leert alle Werte der Stufe."],
+        ["Reiter Staffeln → Zusatzarbeiten je Stufe …",
+         "Alle Stufen nebeneinander, eine Zeile je Zusatzarbeit. Zahlenreihen aus Excel mit <b>Strg+V</b> ab der "
+         "markierten Zelle einfügen. <b>Speichern und rechnen</b> rechnet nur die geänderten Stufen."],
+        ["Fenster Zusatzarbeiten der Position",
+         "<b>Preis nach Menge</b>: z. B. „ab 1 = 2,50; ab 100 = 1,80; ab 500 = 1,20“. Die Menge zählt über alle "
+         "Positionen mit dieser Zusatzarbeit in der Einheit der Abrechnung (Stück, kg, m²), in jeder Stufe mit "
+         "deren Menge. Unter der ersten Zeile gilt der Preis ohne Staffel. <b>Fix je Auftrag</b>: Betrag einmal je "
+         "Auftrag (z. B. Anfahrt Pulverei), auf die Teile umgelegt – je Stück sinkt er mit der Menge."],
+        ["Fenster der Stufe → Angebotsdaten",
+         "Allgemeine Zusatzarbeiten: <b>Menge</b> und <b>Preis</b> je Stufe für das Einzelangebot (leer = wie "
+         "Hauptangebot)."],
+    ], [60 * mm, 195 * mm])
+    i.liste("Reihenfolge: Preis der Stufe vor Preis nach Menge, vor Preis von Hand, Regel, Formel, Staffel der "
+            "Stammdaten und Stammdaten. Mit Preis der Stufe entfällt die Lernkurve; Sperrgut, Rüsten, Mindestbetrag "
+            "und Fracht bleiben.",
+            "Gewinde, Senken, Flowdrill und Bohren bleiben € je Stück: je Stufe nur ein anderer Preis, kein Fixanteil, "
+            "kein Mindestbetrag.",
+            "Ohne Gewinn auf Zukauf: Fremdleistungen bekommen wie im Angebot nur den Zuschlag Fremdleistung.",
+            "Eigene Zusatzarbeiten ohne Zeitaufwand: die Zeit folgt dem wirksamen Preis (Preis ÷ Stundensatz).",
+            "Das Einzelangebot einer Stufe übernimmt die Preise der Stufe; im Fenster Zusatzarbeiten steht dann grau "
+            "„Preis der Stufe“.",
+            "Ein Preis in einer Stufe macht nur diese Stufe veraltet.")
     i.abschnitt("Stufe als eigenes Angebot (…-S1, -S2)", marke="staffel_einzelangebot")
     i.text("Soll eine Stufe als <b>eigenes Angebot</b> an den Kunden gehen (eigenes PDF, eigene Mail, eigener Auftrag), "
            "die Stufe im Reiter Staffeln markieren und im Knopf <b>Einzelangebot ▾</b> den Eintrag <b>Als Einzelangebot erstellen</b> wählen (dort stehen auch Öffnen, Neue Fassung und die weiteren Schritte). Es entsteht ein "
