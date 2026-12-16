@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.747", "<b>Schneller finden</b> (UI 3.0, Paket U9): Die Suche oben rechts (Strg+K) findet jetzt auch "
+                "Aufträge nach Nummer, Kunde, Projekt und Status. <i>Hilfe → Tastenkürzel …</i> öffnet mit "
+                "<b>Strg+F1</b> eine Tabelle aller Kürzel mit Suchfeld. Ein Rechtsklick in Tabellen ohne eigenes Menü "
+                "bietet Kopieren und Alles markieren. Berechnungen sind unverändert.",
+                "Strg+K findet Aufträge, Kürzel mit Suche (Strg+F1)"],
     ["0.9.746", "<b>Dialoge in drei Größen, offene Funde behoben</b> (UI 3.0, Paket U8): Dialoge mit Tabelle, "
                 "Liste oder Text öffnen mindestens mittelgroß (etwa 720 × 480), mit Reitern oder breiten Tabellen groß "
                 "(etwa 1000 × 640), höchstens neun Zehntel des Bildschirms; selbst größer gezogene Fenster bleiben so. "
