@@ -40,6 +40,7 @@ MODI = (AUTOMATISCH, "A – " + VARIANTEN["A"], "B – " + VARIANTEN["B"], "C �
         "D – " + VARIANTEN["D"])
 SORTEN = ("stark", "normal", "aus")
 MAX_TEIL = 6500.0               # Vorgabe: lange Teile bis zur max. Teillänge der Maschine auf der Palette [mm]
+TRAGEND = 0.5                   # C-2026-012 F3: Reihe trägt längs ab dieser Teil der Palettenlänge
 UEBERSTAND = 50.0               # Vorgabe Überstand je Stirnseite der langen Seite [mm]
 
 
@@ -255,11 +256,12 @@ class Reihe:
 
 
 class Lage:
-    __slots__ = ("achse", "reihen", "h", "versetzt", "dz", "_b", "_v")
+    __slots__ = ("achse", "reihen", "h", "versetzt", "dz", "_b", "_v", "belegt")
 
     def __init__(self, achse):
         self.achse, self.reihen, self.h, self.versetzt, self.dz = achse, [], 0.0, False, None
         self._b = self._v = None
+        self.belegt = False         # C-2026-012 F4: Breite mit der vorhandenen Ware belegt (nichts passt mehr daneben)
 
     def breite(self, a):
         # Merker wie Reihe.laenge: reihen wird nur angehängt, Reihe.b nie geändert (bitgleich)
@@ -465,8 +467,11 @@ class Packer:
         # Reststück und freie Artikel werden nur kleiner, wer einmal herausfällt, kommt nicht wieder. Die Wahl hängt
         # nicht von der Reihenfolge ab (Schlüssel endet mit -i), Stück je Reihe hängt nur von Einheit und Achse ab.
         je = {}
+        # C-2026-012 F2 (Patrick 16.12.2026, E2 A): längs dürfen auch lange Teile (bis zur max. Teillänge, Überstand nur
+        # an der langen Seite) die Restbreite füllen; bisher bildete jedes lange Teil eine eigene, fast leere Lage
+        grenze_l = self.lmax if lg.achse == "l" else laenge
         for i, e in enumerate(self.E):
-            if i == primaer or rest[i] <= 0 or e["quer"] is None or i in self.allein or e["x"] > laenge + EPS:
+            if i == primaer or rest[i] <= 0 or e["quer"] is None or i in self.allein or e["x"] > grenze_l + EPS:
                 continue
             n = self.je_reihe(e, lg.achse, None)
             if n > 0:
@@ -510,10 +515,14 @@ class Packer:
             gewicht += k * e["g"]
 
     def voll(self, lg):
-        """Komplett volle Lage (Patrick 25.11.2026: nur darauf darf die nächste Lage): keine Reihe passt mehr
-        daneben und keine Reihe hat Platz für ein weiteres ihrer Teile."""
+        """Tragfähige Lage (Patrick 25.11.2026: nur darauf darf die nächste Lage; C-2026-012 F3, Patrick 16.12.2026,
+        E1 A: die Lage belegt die Breite, Lücken in der Länge sind erlaubt): keine Reihe passt mehr daneben; längs
+        trägt jede Reihe, die lang ist oder mindestens die halbe Palettenlänge belegt (sonst nur, wenn kein weiteres
+        ihrer Teile mehr hineinpasst); quer wie bisher: keine Reihe hat Platz für ein weiteres ihrer Teile."""
         if not lg.reihen:
             return False
+        if lg.belegt:
+            return True
         # Merker je Lage (Supportpaket 26.11.2026): gleich, solange Packer, Versatz und Reihen/Teile gleich sind
         schl = (id(self), lg.versetzt, tuple(len(r.teile) for r in lg.reihen))
         if lg._v is not None and lg._v[0] == schl:
@@ -527,9 +536,11 @@ class Packer:
         if platz - lg.breite(self.a) >= lg.b_min(self.a) + self.a - EPS:
             return False
         laenge = self.L if lg.achse == "l" else self.W
+        trag = TRAGEND * self.p["pl"] if lg.achse == "l" else math.inf
         for rh in lg.reihen:
             kuerzest, laengst = rh.xl_grenzen()
-            if laengst <= laenge + EPS and laenge - rh.laenge(self.a) >= kuerzest + self.a - EPS:
+            if (laengst <= laenge + EPS and rh.laenge(self.a) < trag - EPS
+                    and laenge - rh.laenge(self.a) >= kuerzest + self.a - EPS):
                 return False
         return True
 
@@ -753,6 +764,64 @@ def _in_paletten(pk, bloecke, art):
     return [p.lagen for p in pals]
 
 
+def _angefangene_zusammen(pk, pals):
+    """Angefangene oberste Lagen mehrerer Ladungsträger zusammenpacken (C-2026-012 F4, Patrick 16.12.2026): ihre
+    Teile werden zu neuen Lagen (mit Auffüllen) und auf Ladungsträger mit tragfähiger oberster Lage gelegt, wo Höhe,
+    Gewicht und Artikel es erlauben; sonst ein neuer Ladungsträger. Nur wenn es weniger Ladungsträger ergibt."""
+    for _ in range(3):
+        oben = [j for j, pal in enumerate(pals) if pal and not pk.voll(pal[-1])]
+        if len(oben) < 2:
+            return pals
+        reste = [0] * len(pk.E)
+        neu = [list(pal) for pal in pals]
+        for j in oben:
+            lg = neu[j].pop()
+            for rh in lg.reihen:
+                for e_i, n, _, _ in rh.teile:
+                    reste[e_i] += n
+        lagen, uebrig = [], dict(pk.uebrig)
+        for i in sorted(range(len(pk.E)), key=lambda i: (-pk.E[i]["x"], -(pk.E[i]["quer"] or (0, 0))[0], i)):
+            while reste[i] > 0:
+                vor = reste[i]
+                lg = pk.lage(i, reste, "alle")
+                if lg is None or reste[i] == vor and not lg.reihen:
+                    return pals                  # nicht neu packbar: wie bisher lassen
+                offen = [min(pk.E[j]["quer"]) for j in range(len(pk.E)) if reste[j] > 0 and pk.E[j]["quer"]]
+                if (offen and not lg.versetzt
+                        and pk.reihen_platz(lg.achse) - lg.breite(pk.a) < min(offen) + pk.a - EPS):
+                    lg.belegt = True             # E1 A: kein übriges Teil passt mehr daneben, die Lage trägt
+                lagen.append(lg)
+        lagen.sort(key=lambda lg: (not pk.voll(lg), -max(pk.E[t[0]]["x"] for r in lg.reihen for t in r.teile),
+                                   -pk.gewicht(lg)))
+        stapel = [_Stapel(pk, pal) for pal in neu]
+        zl, g_lg = pk.p["zl"], [pk.gewicht(lg) for lg in lagen]
+        h_min, g_min = min(lg.h for lg in lagen), min(g_lg)
+
+        def offen(st):                           # nimmt noch eine Lage auf (Tempo: viele volle Packstücke)
+            return (pk.voll(st.lagen[-1]) and st.h + zl + h_min <= pk.frei + EPS
+                    and (pk.last is None or st.g + g_min <= pk.last + 1e-6))
+
+        kand = [st for st in stapel if st.lagen and offen(st)]
+        for lg, g in zip(lagen, g_lg):
+            ziel = next((st for st in kand if (lg.versetzt or st.h + zl + lg.h <= pk.frei + EPS)
+                         and (pk.last is None or st.g + g <= pk.last + 1e-6) and _passt(pk, st, lg)), None)
+            if ziel is None:
+                ziel = _Stapel(pk)
+                stapel.append(ziel)
+                kand.append(ziel)
+            ziel.dazu(pk, lg)
+            if not offen(ziel):
+                kand.remove(ziel)
+        ergebnis = [st.lagen for st in stapel if st.lagen]
+        if len(ergebnis) >= len([pal for pal in pals if pal]):
+            pk.uebrig = uebrig
+            return pals
+        for pal in ergebnis:
+            _versetzt_pruefen(pal)
+        pals = ergebnis
+    return pals
+
+
 def variante(z, p, frei, last, ein, stuecke, code, versetzen=True):
     """Eine Variante packen: (Packer, [[Lage]] je Ladungsträger). Neue Lagen nur auf komplett volle Lagen: liegt
     nach dem Verteilen eine angefangene Lage unter einer anderen (z. B. versetzte Rundrohre ohne ihre Vorlage), wird
@@ -772,6 +841,7 @@ def variante(z, p, frei, last, ein, stuecke, code, versetzen=True):
         pal.sort(key=lambda lg: (not pk.voll(lg), -max(pk.E[t[0]]["x"] for r in lg.reihen for t in r.teile),
                                  -pk.gewicht(lg)))
         _versetzt_pruefen(pal)                  # Reihenfolge geändert: versetzt nur direkt über der Vorlage
+    pals = _angefangene_zusammen(pk, pals)
     if any(not pk.voll(lg) for pal in pals for lg in pal[:-1]):
         if versetzen:
             return variante(z, p, frei, last, ein, stuecke, code, versetzen=False)
