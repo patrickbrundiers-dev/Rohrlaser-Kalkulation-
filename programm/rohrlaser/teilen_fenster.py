@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QApplication, QSystemTrayIcon, QCheckBox, QComboB
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
                                QPushButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import nummern, stil, teilen, tempo
 from .klartext import fehler_text, platz_voll
 from .angebot import kuerzel_sauber
@@ -170,7 +171,7 @@ def status_setzen(fenster, text, tipp="", fehler=False):
         fenster.statusBar().addPermanentWidget(lab)
     lab.setText(text)
     lab.setToolTip(tipp)
-    lab.setStyleSheet("color: #B42318; padding: 0 6px;" if fehler else "padding: 0 6px;")
+    lab.setStyleSheet(f"color: {design.ROT}; padding: 0 6px;" if fehler else "padding: 0 6px;")
     lab.setVisible(bool(text))
 
 

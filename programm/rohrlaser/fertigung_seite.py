@@ -231,7 +231,7 @@ class FertigungSeite(QWidget):
         for r, z in enumerate(self.zeilen):
             if z["geaendert"]:
                 for c in range(len(SPALTEN)):
-                    self.liste.item(r, c).setBackground(QBrush(stil.farbe("#FFF6DB")))
+                    self.liste.item(r, c).setBackground(QBrush(stil.farbe(design.GELB_FLAECHE)))
         self._zeiten()
         self._chargen()
         self._auswahl()
@@ -305,7 +305,7 @@ class FertigungSeite(QWidget):
             fertigung.setzen(self.db, z["id"], status or self.status.currentText(),
                              self.bemerkung.text() if bemerkung is None else bemerkung)
         except fertigung.FertigungFehler as ex:
-            self.meldung.setText(f"<span style='color:#B42318'>{fehler_text(ex)}</span>")
+            self.meldung.setText(f"<span style='color:{design.ROT}'>{fehler_text(ex)}</span>")
             return False
         self.meldung.setText(f"{z['nummer']}: Status „{status or self.status.currentText()}“ gesetzt.")
         self.bemerkung.clear()

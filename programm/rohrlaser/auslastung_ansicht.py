@@ -20,7 +20,7 @@ from . import design
 from . import auslastung, einlastung, spaltenbreite, stil
 from .auslastung_grafik import BALKEN, RISIKO_TEXT, Plantafel, WochenBalken, _datum, _h, spalten_daten, stufe  # noqa: F401
 
-FARBEN = {"gruen": design.GRUEN_FLAECHE, "gelb": "#FFF2CC", "rot": "#F8D7DA", "grau": "#F2F2F2"}      # Zellen der Zahlentabelle
+FARBEN = {"gruen": design.GRUEN_FLAECHE, "gelb": design.GELB_FLAECHE, "rot": "#F8D7DA", "grau": design.NEUTRAL_FLAECHE}      # Zellen der Zahlentabelle
 SICHT_EIN, SICHT_TERMIN = "eingelastet (Überlast rutscht weiter)", "Terminwoche (Liefertermin minus Vorlauf)"
 IST_WOCHEN = 4
 MERKER = {}                    # Laserzeit je Angebot über mehrere Aufrufe (auslastung.berechnen, merker)

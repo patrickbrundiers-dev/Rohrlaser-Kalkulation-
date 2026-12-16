@@ -12,6 +12,7 @@ Preis je kg (leer = Tonnenpreis); die Position bekommt Werkstoff, Länge, Gewich
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QVBoxLayout)
 
+from . import design
 from . import vollmaterial, zukauf
 from .stammdaten import zahl_als_text, zahl_aus_text
 from . import geister  # noqa: E402
@@ -203,7 +204,7 @@ class SchnellDialog(QDialog):
         except ValueError:
             self.info.setText("")
             return
-        self.info.setStyleSheet("color: #5F6B7A;")
+        self.info.setStyleSheet(f"color: {design.TEXT_GRAU};")
         self.info.setText(f"{w['bezeichnung']}: {zahl_als_text(w['gewicht'], 3)} kg × "
                           f"{zahl_als_text(w['preis_kg'], 2)} €/kg = EK "
                           f"{zahl_als_text(vollmaterial.ek(w['gewicht'], w['preis_kg']), 2)} € je Stück; Sägen kommt "
@@ -286,7 +287,7 @@ class SchnellDialog(QDialog):
         """Speichern und Formular für den nächsten Artikel leeren (Kategorie, Lieferant, Aufschlag, je bleiben)."""
         if self.speichern() is None:
             return False
-        self.info.setStyleSheet("color: #2E6B30;")
+        self.info.setStyleSheet(f"color: {design.GRUEN};")
         self.info.setText(f"{self.bezeichnung.text().strip()} übernommen ({len(self.ergebnis)} Artikel).")
         for f in (self.bezeichnung, self.artikelnr, self.ek, self.v_abm, self.v_laenge):
             f.clear()

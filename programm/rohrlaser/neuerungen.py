@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.741", "<b>Zusatzarbeiten: nichts geht mehr verloren</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+    ["0.9.742", "<b>Zusatzarbeiten: nichts geht mehr verloren</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
                 "Vorschläge zusammenführen“, Z0): wer im offenen Fenster Zusatzarbeiten <i>Bohrungen prüfen …</i> "
                 "öffnete und dort z. B. eine Senkung bestätigte, verlor beim OK des Zusatz-Fensters die eben "
                 "gespeicherte Zusatzarbeit Senken (bzw. Flowdrill, Bohren, den neuen Gewinde-Text) wieder. Jetzt "
@@ -31,6 +31,13 @@ NEUERUNGEN = [
                 "Senkung aus STEP und der daraus erkannte Vorschlag Einnietmuttern sind eine Entscheidung (bestätigen = "
                 "Senken, „⇄ stattdessen Einnietmuttern“, ablehnen); beides zugleich wird nicht mehr gerechnet.",
                 "Zusatzarbeiten: nichts geht beim OK verloren, eine Zählung, Senkung oder Einnietmutter"],
+    ["0.9.741", "<b>Einheitliche Farben, besser lesbar im Dunkelmodus</b> (UI 3.0, Paket U1): rund 400 einzeln "
+                "festgelegte Farben in Hinweisen, Tabellen und Fenstern nutzen jetzt die gemeinsamen Farben des "
+                "Programms (Rot für Fehler, Gelb für Warnungen, Grau für Nebentext, Blau für Akzente). Fast gleiche "
+                "Farbtöne sind zusammengelegt; im Dunkelmodus erscheinen dadurch viele Hinweistexte, die bisher zu "
+                "dunkel oder zu hell standen, in der passenden Dunkelfarbe. Im hellen Modus sieht alles aus wie "
+                "vorher. Berechnungen sind unverändert.",
+                "Einheitliche Farben, besser lesbar im Dunkelmodus"],
     ["0.9.740", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
                 "zeigen je Teil, wie genau Profil, Wandstärke, Länge, Schneidweg und Enden gerechnet sind: A analytisch "
                 "exakt, B numerisch mit Toleranz (mit Grund, z. B. Ellipse an einer steilen Gehrung), C aus den "

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLineEdit, QPushButton
 
+from . import design
 from . import csv_import
 from . import import_assistent as IA
 from . import kunden_csv as K
@@ -66,8 +67,8 @@ class PruefSchritt(IA.TabellenSchritt):
         z = K.zaehlen_import(self.a.posten)
         self.kopf.setText(
             f"<b>{z[K.G_NEU]}</b> neu · <b>{z[K.G_AENDERN]}</b> zu aktualisieren · {z[K.G_GLEICH]} unverändert · "
-            f"<b style='color:#9A6700'>{z[K.G_DUBLETTE]} mögliche Dubletten</b> (bitte entscheiden) · "
-            f"<b style='color:#B42318'>{z[K.G_FEHLER]} fehlerhaft</b>. Ähnliche Namen gelten nie automatisch als "
+            f"<b style='color:{design.ORANGE}'>{z[K.G_DUBLETTE]} mögliche Dubletten</b> (bitte entscheiden) · "
+            f"<b style='color:{design.ROT}'>{z[K.G_FEHLER]} fehlerhaft</b>. Ähnliche Namen gelten nie automatisch als "
             "derselbe Kunde. Neue Kunden brauchen eine Kundennummer von Hand (wird nie automatisch vergeben). "
             "Nach Änderungen „Neu prüfen“.")
         self.anzeigen()
@@ -150,7 +151,7 @@ class VorschauSchritt(IA.TabellenSchritt):
     def betreten(self):
         z = K.zaehlen_import(self.a.posten)
         self.kopf.setText(
-            f"<b style='color:#2E7D32'>{z[K.G_NEU]} neue Kunden</b> · <b style='color:#1F4E79'>{z[K.G_AENDERN]} "
+            f"<b style='color:{design.GRUEN}'>{z[K.G_NEU]} neue Kunden</b> · <b style='color:{design.AKZENT}'>{z[K.G_AENDERN]} "
             f"werden aktualisiert</b> · {z[K.G_GLEICH]} unverändert · {z[K.G_DUBLETTE]} offene Dubletten und "
             f"{z[K.G_FEHLER]} fehlerhafte Zeilen werden nicht übernommen · {z[K.G_UEBERSPRUNGEN]} übersprungen. Modus: "
             f"<b>{self.a.modus.currentText()}</b>. Es wurde noch nichts gespeichert.")
@@ -204,7 +205,7 @@ class AbschlussSchritt(IA.QWidget):
         self.ergebnis = K.uebernehmen(self.a.db, self.a.posten, self.a.pfad, self.a.spalten.profilname,
                                       sichern=self.a.sichern, fortschritt=self.a.fortschritt)
         e = self.ergebnis
-        self.info.setText(f"<b style='color:#2E7D32'>Import Nr. {e['import_id']} abgeschlossen:</b> {e['neu']} Kunden "
+        self.info.setText(f"<b style='color:{design.GRUEN}'>Import Nr. {e['import_id']} abgeschlossen:</b> {e['neu']} Kunden "
                           f"neu, {e['geaendert']} aktualisiert, {e['personen']} Ansprechpartner, {e['adressen']} "
                           f"Adressen." + (f" Sicherung vorher: {e['sicherung']}" if e.get("sicherung") else ""))
         self.zurueck_k.setVisible(True)

@@ -28,8 +28,8 @@ POS_SPALTEN = ("Pos.", "Artikel", "Bezeichnung", "Werkstoff", "Abmessung", "Län
 FORT_SPALTEN = ("Pos.", "Artikel", "Arbeitsgang", "Status", "Fortschritt", "Gut / Soll", "Ausschuss", "Soll [min]",
                 "Ist [min]", "Begonnen", "Fertig")
 HIST_SPALTEN = ("Zeit", "Benutzer", "Ereignis", "Feld", "Vorher", "Neu", "Bemerkung")
-FARBE = {au.VERZOEGERT: design.ROT_FLAECHE, au.ABGESCHLOSSEN: "#ECEEF1", au.AUSGELIEFERT: "#ECEEF1",
-         au.MATERIAL_FEHLT: "#FFF6DB", au.FERTIG: design.GRUEN_FLAECHE}
+FARBE = {au.VERZOEGERT: design.ROT_FLAECHE, au.ABGESCHLOSSEN: design.NEUTRAL_FLAECHE, au.AUSGELIEFERT: design.NEUTRAL_FLAECHE,
+         au.MATERIAL_FEHLT: design.GELB_FLAECHE, au.FERTIG: design.GRUEN_FLAECHE}
 FILTER = au.FILTER
 
 
@@ -97,7 +97,7 @@ def positionen_fuellen(t, positionen):
                  len(p.get("zeichnungen") or ()) or "", _datum(p.get("liefertermin")), p.get("bemerkung") or ""]
         hand = p.get("_hand") or {}
         for c, w in enumerate(werte):
-            gelb = "#FFF6DB" if (c == 6 and hand.get("menge")) or (c == 14 and hand.get("liefertermin")) else None
+            gelb = design.GELB_FLAECHE if (c == 6 and hand.get("menge")) or (c == 14 and hand.get("liefertermin")) else None
             _zelle(t, r, c, w, rechts=c in (5, 6, 7, 8, 9, 10, 11, 12), farbe=gelb)
 
 

@@ -113,7 +113,7 @@ def balken_malen(p, r, s, farben, rest_ok=None):
         elif art == "rest":
             f = "#A5D6A7" if rest_ok else "#F0B4B4"
         else:
-            f = FARBE_ART.get(art, "#C5CCD6")
+            f = FARBE_ART.get(art, design.EINGABE_RAHMEN)
         a = r.left() + r.width() * von / L
         b = r.left() + r.width() * bis / L
         p.fillRect(QRectF(a, r.top(), max(b - a, 0.8), r.height()), stil.farbe(QColor(f).name()))
