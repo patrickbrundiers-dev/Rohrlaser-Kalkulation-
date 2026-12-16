@@ -1826,9 +1826,31 @@ class SchneidwegDialog(QDialog):
             return
         self.tabelle.blockSignals(True)
         combo = self.tabelle.cellWidget(zeile, 0)
+        if neu.get("art") and neu["art"] != combo.currentText():
+            # P2 „In freie Kontur umwandeln“: neue Art, Maße der neuen Art folgen (Maß 1 = Eckpunkte)
+            combo.blockSignals(True)
+            combo.setCurrentText(neu["art"])
+            combo.blockSignals(False)
+            for i in range(3):
+                self.tabelle.item(zeile, 2 + i).setText("")
+            self._kopf_hinweise(zeile)
+            gw = self.tabelle.cellWidget(zeile, GEWINDE_SPALTE)
+            if gw is not None and not gw.isEnabled():
+                gw.setCurrentText(GEWINDE_AUTO)
         for i, (k_, _) in enumerate(sw.MASSE.get(combo.currentText(), ())):
-            if k_ in neu and k_ != "punkte" and neu[k_] is not None:
+            if k_ == "punkte" and isinstance(neu.get(k_), str):        # P2: Eckpunkte im Bild gezogen
+                self.tabelle.item(zeile, 2 + i).setText(neu[k_])
+            elif k_ in neu and k_ != "punkte" and neu[k_] is not None:
                 self.tabelle.item(zeile, 2 + i).setText(rechnen.zahl(neu[k_], 3))
+        if "umriss" in neu:             # P2: Umriss einer Sonderkontur im Bild geändert (Ränder der Messung entfallen)
+            extra = dict((getattr(combo, "extra", None) or (None, {}))[1])
+            for k_ in ("umriss", "umriss_innen", "umriss_step", "gemessen_step"):
+                if k_ in neu:
+                    if neu[k_] is None:
+                        extra.pop(k_, None)
+                    else:
+                        extra[k_] = neu[k_]
+            combo.extra = (combo.currentText(), extra)
         if "drehung" in neu:
             eig = dict(getattr(combo, "eig", None) or {})
             if neu["drehung"]:
