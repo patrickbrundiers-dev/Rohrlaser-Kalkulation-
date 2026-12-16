@@ -5,6 +5,7 @@ Trefferquote der letzten 90 Tage, fällige Wiedervorlagen. Für alle Benutzer; M
 Kennzahlenzeile „nur Admin“. Ein Klick auf eine Kachel öffnet die passende Liste. Die Werte kommen aus cockpit.py
 (dieselben Summen wie Angebotsliste und Pipeline).
 """
+from . import design
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
@@ -117,7 +118,7 @@ def auftraege_setzen(zeile, d, euro_text):
     k["qs"].setzen(str(d["qs"]))
     k["lieferbar"].setzen(str(d["lieferbar"]))
     k["woche"].setzen(str(d["woche"]))
-    k["verzoegert"].wert.setStyleSheet("color: #B42318;" if d["verzoegert"] else "")
+    k["verzoegert"].wert.setStyleSheet(f"color: {design.ROT};" if d["verzoegert"] else "")
 
 
 def anfragen_setzen(zeile, z):
@@ -128,5 +129,5 @@ def anfragen_setzen(zeile, z):
                              "alle in der Frist")
     k["heute"].setzen(str(z.get("heute", 0)), "heute beantworten" if z.get("heute") else "")
     k["meine"].setzen(str(z.get("meine", 0)))
-    k["ueberfaellig"].wert.setStyleSheet(f"color: {farbe('#B42318').name()};" if z.get("ueberfaellig") else "")
-    k["heute"].wert.setStyleSheet(f"color: {farbe('#A66A00').name()};" if z.get("heute") else "")
+    k["ueberfaellig"].wert.setStyleSheet(f"color: {farbe(design.ROT).name()};" if z.get("ueberfaellig") else "")
+    k["heute"].wert.setStyleSheet(f"color: {farbe(design.ORANGE).name()};" if z.get("heute") else "")

@@ -20,7 +20,7 @@ from . import packplan, stil
 from .packplan import PlanFehler
 from .stammdaten import zahl_als_text
 
-ROT, GELB, GRUEN = design.ROT, "#B54708", design.GRUEN
+ROT, GELB, GRUEN = design.ROT, design.ORANGE, design.GRUEN
 ZIEL_NEU, ZIEL_OFFEN = "__neu__", "__offen__"
 
 

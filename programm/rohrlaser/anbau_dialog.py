@@ -4,6 +4,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget)
 
+from . import design
 from . import anbau
 from .stammdaten import zahl_als_text
 from .eingabe import RechenSpin
@@ -166,7 +167,7 @@ class AnbauDialog(QDialog):
                  f"(davon Anbauteile {zahl_als_text(g['gravur_anbau'], 1)} mm)"]
         offen = anbau.offen(neu)
         if offen:
-            teile.append(f"<span style='color:#7A5A00'>{offen} unsicher erkannte{'s' if offen == 1 else ''} "
+            teile.append(f"<span style='color:{design.GELB_TEXT}'>{offen} unsicher erkannte{'s' if offen == 1 else ''} "
                          f"Anbauteil{'e' if offen != 1 else ''} noch offen</span>")
         self.auswirkung.setText("Auswirkung je Teil: " + " · ".join(teile))
 

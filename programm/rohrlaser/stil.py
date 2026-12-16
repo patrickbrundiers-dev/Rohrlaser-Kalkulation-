@@ -106,6 +106,12 @@ QScrollBar::add-page, QScrollBar::sub-page { background: none; }
 QLabel#seitentitel { font-size: 15pt; font-weight: bold; color: #1F2937; }
 QLabel#abschnitt { font-weight: bold; color: #1F2937; }
 QLabel#nebentext { color: #5F6B7A; }
+*[textrolle="neben"] { color: #5F6B7A; }
+*[textrolle="fehler"] { color: #B42318; }
+*[textrolle="warn"] { color: #7A5A00; }
+*[textrolle="ok"] { color: #1E6B34; }
+*[textrolle="akzent"] { color: #1F4E78; }
+*[textfett="true"] { font-weight: bold; }
 QMessageBox QLabel#qt_msgbox_label { min-width: 340px; }
 QMessageBox QPushButton { min-width: 88px; }
 QFrame#dialogkopf { background: #FFFFFF; border: none; border-bottom: 1px solid #E3E7EC; }
@@ -436,6 +442,34 @@ def _weiss_anpassen(block, tabelle, hex_):
     if not neu:
         return hex_(block)
     return _WEISS.sub("color: " + schrift_auf(neu).name().upper(), hex_(block))
+
+
+TEXTROLLEN = ("neben", "fehler", "warn", "ok", "akzent")
+_ROLLE_FARBE = {"neben": "TEXT_GRAU", "fehler": "ROT", "warn": "GELB_TEXT", "ok": "GRUEN", "akzent": "AKZENT"}
+
+
+def textrolle(w, rolle=None, fett=None):
+    """Schriftfarbe/-stärke eines Elements über das gemeinsame Stylesheet statt eines eigenen setStyleSheet
+    (UI 3.0, Paket U1): rolle neben | fehler | warn | ok | akzent, None = Standard; fett True/False. Folgt dem Theme
+    (Hell/Dunkel) ohne eigene Umsetzung und lässt ein späteres setStyleSheet des Elements unberührt."""
+    if rolle is not None and rolle not in TEXTROLLEN:
+        raise ValueError(rolle)
+    w.setProperty("textrolle", rolle)
+    if rolle is not None:
+        # Rückfall für Fenster ohne das Programm-Stylesheet (ohne Elternfenster): dieselbe Farbe in der Palette
+        from PySide6.QtGui import QPalette
+        p = w.palette()
+        p.setColor(QPalette.WindowText, farbe(globals()[_ROLLE_FARBE[rolle]]))
+        w.setPalette(p)
+    if fett is not None:
+        w.setProperty("textfett", bool(fett))
+        f = w.font()
+        f.setBold(bool(fett))
+        w.setFont(f)
+    if w.isVisible():               # schon gezeichnet: neu polieren, damit die Regel greift
+        w.style().unpolish(w)
+        w.style().polish(w)
+    return w
 
 
 def farbe(hell, alpha=None):

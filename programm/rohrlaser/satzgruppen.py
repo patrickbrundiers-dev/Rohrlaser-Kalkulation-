@@ -2,14 +2,15 @@
 zusammen, haben je Satz eine eigene Tönung (reihum sechs Farben, 04.11.2026), am Zeilenkopf eine Klammer (▾ │ └) und
 lassen sich wie eine Schweißbaugruppe zuklappen. Schweißbaugruppen und ihre Teile haben ihre eigene Gruppierung
 (baugruppe.gruppen_reihenfolge) und bleiben hier außen vor. Nur die Anzeige; Rechnung und PDF bleiben unverändert."""
+from . import design
 
 # Farben im Theme „Hell“ (Dunkel über stil.UMSETZUNG): Fläche der Zeilen und Schrift des Satznamens je Tönung.
 # Tönung 0 … TOENE-1 = Sätze, reihum je Satz eine eigene Farbe (Patrick 04.11.2026: „Farben kommen bei mir nicht an,
 # alle gleiche Farbe“: vorher nur Blau/Violett im Wechsel und so blass, dass es fast weiß aussah);
 # BG = Schweißbaugruppen (Grün, Patrick 03.11.2026).
 # EINZEL = Einzelteile ohne Satz und Baugruppe (Grau, Patrick 04.11.2026 „Aufräumen auch für Einzelteile“).
-FLAECHEN = ("#C7DAF3", "#FAD9BD", "#DDCDF1", "#C6E8E2", "#F5CEDA", "#E2EAC0", "#CDE8CF", "#E1E5EA")
-TEXTE = ("#1F4E8C", "#8A4300", "#5B2E91", "#0F6359", "#8E2049", "#4F5E10", "#2E6B30", "#3B4652")
+FLAECHEN = (design.EINGABE_RAHMEN, "#FAD9BD", "#DDCDF1", "#C6E8E2", "#F5CEDA", "#E2EAC0", "#CDE8CF", design.LINIE)
+TEXTE = (design.AKZENT, design.GELB_TEXT, "#5B2E91", "#0F6359", "#8E2049", "#4F5E10", design.GRUEN, design.AKZENT_DUNKEL)
 NAMEN = ("Blau", "Orange", "Violett", "Türkis", "Rosa", "Oliv", "Grün", "Grau")
 TOENE = 6
 BG = 6

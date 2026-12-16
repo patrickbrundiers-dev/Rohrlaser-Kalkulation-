@@ -25,7 +25,7 @@ from .stammdaten import zahl_als_text, zahl_aus_text
 from .schneidfolge import FELDER as SCHNEID_FELDER
 from .eingabe import RechenSpin, RechenSpinGanz
 
-FARBE_BLECH, FARBE_LINIE, FARBE_KONTUR, FARBE_BIEGUNG = "#EAF1F8", design.AKZENT, design.ROT, "#2E7D32"
+FARBE_BLECH, FARBE_LINIE, FARBE_KONTUR, FARBE_BIEGUNG = design.AKZENT_FLAECHE, design.AKZENT, design.ROT, design.GRUEN
 FARBE_MARKIERT = "#2E75B6"      # gewähltes Merkmal (Teile-Editor), wie in der 3D-Ansicht
 KONTUR_SPALTEN = ("Art", "Anzahl", "Maß 1", "Maß 2", "Maß 3", "Mitte x [mm]", "Mitte y [mm]")
 SCHENKEL_SPALTEN = ("Schenkel außen [mm]", "Biegewinkel danach [°]", "Innenradius [mm]")
@@ -107,7 +107,7 @@ class BlechSkizze(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         if not self.mini:
-            p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
+            p.fillRect(self.rect(), stil.farbe(design.WEISS))
         zs = self.zuschnitt
         if not zs:
             p.setPen(stil.farbe(design.TEXT_GRAU))
@@ -190,7 +190,7 @@ class BlechSkizze(QWidget):
             p.setPen(QPen(stil.farbe(FARBE_MARKIERT), 3.0) if self.markiert == f"kontur:{zeile[id(z)]}" else
                      QPen(stil.farbe(FARBE_KONTUR), 1.2))
             # ausgeschnitten wie in der Abwicklung des Rohrs (Patrick 25.10.2026): Grund scheint durch, Gravur nicht
-            p.setBrush(Qt.NoBrush if z.get("art") in sw.GRAVUREN or z.get("linien") else stil.farbe("#FFFFFF"))
+            p.setBrush(Qt.NoBrush if z.get("art") in sw.GRAVUREN or z.get("linien") else stil.farbe(design.WEISS))
             self._kontur(p, z, pkt(cx, cy), m)
         if self.mini:
             return
@@ -245,7 +245,7 @@ class BlechSkizze(QWidget):
 
     def _griffe_zeichnen(self, p):
         zs = self.zuschnitt
-        p.setBrush(stil.farbe("#FFFFFF"))
+        p.setBrush(stil.farbe(design.WEISS))
         self._k_griffe = [] if self._neu is not None else self._kontur_griffe()
         for q, _, g in self._k_griffe:
             p.setPen(QPen(stil.farbe(design.KARTE), 1.5) if g["feld"] != "ecke"
@@ -704,7 +704,7 @@ class TafelBild(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
+        p.fillRect(self.rect(), stil.farbe(design.WEISS))
         p.setPen(stil.farbe(design.TEXT))
         p.drawText(QRectF(6, 2, self.width() - 12, 18), Qt.AlignLeft | Qt.AlignVCenter, self.text)
         t = self.belegung
@@ -719,7 +719,7 @@ class TafelBild(QWidget):
         for i, bild in enumerate(t["bilder"]):
             ox, oy = 6 + i * (feld_b + 10), 24
             p.setPen(QPen(stil.farbe(design.TEXT_GRAU), 1))
-            p.setBrush(stil.farbe("#EEF1F4"))
+            p.setBrush(stil.farbe(design.NEUTRAL_FLAECHE))
             p.drawRect(QRectF(ox, oy, l * m, b * m))
             for x, y, tl, tb, gedreht, *text in bild["teile"]:
                 self._teil(p, ox + x * m, oy + (b - y - tb) * m, tl * m, tb * m, text[0] if text else None)
@@ -744,7 +744,7 @@ class TafelBild(QWidget):
         Zelle anders liegt als der Zuschnitt."""
         f = (self.formen or {}).get(beschriftung) or (self.formen or {}).get(None)
         p.setPen(QPen(stil.farbe(FARBE_LINIE), 1))
-        p.setBrush(stil.farbe("#B9D3EA"))
+        p.setBrush(stil.farbe(design.EINGABE_RAHMEN))
         if not f:
             p.drawRect(QRectF(x, y, w, h))
             return
@@ -766,7 +766,7 @@ class TafelBild(QWidget):
             p.drawRect(QRectF(x, y, w, h))
         if f.get("innen") and min(w, h) >= 6:
             p.setPen(QPen(stil.farbe(FARBE_KONTUR), 0.8))
-            p.setBrush(stil.farbe("#FFFFFF"))
+            p.setBrush(stil.farbe(design.WEISS))
             for zug in f["innen"]:
                 pfad = QPainterPath()
                 for i, (a, c) in enumerate(zug):
@@ -833,7 +833,7 @@ class RichtwerteTabelle(QTableWidget):
     def _faerben(self):
         for r in range(self.rowCount()):
             eigen = bool(self.item(r, 2).text().strip())
-            self.item(r, 2).setBackground(stil.farbe("#FFF2CC") if eigen else stil.farbe("#FFFFFF"))
+            self.item(r, 2).setBackground(stil.farbe(design.GELB_FLAECHE) if eigen else stil.farbe(design.WEISS))
             self.cellWidget(r, 3).setEnabled(eigen)
 
     def zuruecksetzen(self, r):
@@ -1341,10 +1341,10 @@ class BlechDialog(QDialog):
         self.richtwerte.setzen(erg)
         self._tafel_zeigen(erg)
         if erg["fehler"]:
-            self.summe.setText("<span style='color:#B42318'>" + "<br>".join(erg["fehler"]) + "</span>")
+            self.summe.setText(f"<span style='color:{design.ROT}'>" + "<br>".join(erg["fehler"]) + "</span>")
             return erg
-        warn = "".join(f"<br><span style='color:#B26A00'>Hinweis: {h}</span>" for h in erg.get("hinweise") or ())
-        farbe = {dfm.FEHLER: design.ROT, dfm.WARNUNG: "#B26A00", dfm.HINWEIS: design.GELB_TEXT}
+        warn = "".join(f"<br><span style='color:{design.ORANGE}'>Hinweis: {h}</span>" for h in erg.get("hinweise") or ())
+        farbe = {dfm.FEHLER: design.ROT, dfm.WARNUNG: design.ORANGE, dfm.HINWEIS: design.GELB_TEXT}
         warn += "".join(f"<br><span style='color:{farbe[b.stufe]}'>Prüfung {b.stufe}: {b.zeile()}</span>"
                         for b in self.pruefung(e, erg["zuschnitt"]))
         zs, k = erg["zuschnitt"], erg["kosten"]
@@ -1363,9 +1363,9 @@ class BlechDialog(QDialog):
             + " · "
             + " · ".join(f"{n} {_euro(w)}" for n, w in k.items())
             + f" · Summe {_euro(erg['summe'])} + Aufschlag {zahl_als_text(erg['werte']['aufschlag'], 1)} %"
-            + (f"<br><span style='color:#1F4E78'>{len(erg['eigene'])} eigene(r) Wert(e) statt Richtwert (gelb)</span>"
+            + (f"<br><span style='color:{design.AKZENT}'>{len(erg['eigene'])} eigene(r) Wert(e) statt Richtwert (gelb)</span>"
                if erg.get("eigene") else "")
-            + ("<br><span style='color:#1F4E78'><b>Fett blau</b> = aus der STEP gemessen</span>"
+            + (f"<br><span style='color:{design.AKZENT}'><b>Fett blau</b> = aus der STEP gemessen</span>"
                if erg.get("aus_step") else "")
             + warn)
         return erg

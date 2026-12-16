@@ -8,12 +8,13 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSplitter,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import anfrage_kunde as ak
 from . import kunden_daten as kd
 from . import stil
 
 FARBE = {ak.GLEICH: (stil.GRUEN_FLAECHE, "gleich"), ak.NEU: (stil.BLAU_FLAECHE, "neu"),
-         ak.ANDERS: (stil.GELB_FLAECHE, "abweichend"), ak.NUR_DB: ("#FFFFFF", "nur in der Datenbank")}
+         ak.ANDERS: (stil.GELB_FLAECHE, "abweichend"), ak.NUR_DB: (design.WEISS, "nur in der Datenbank")}
 STUFE_TEXT = {ak.EINDEUTIG: "eindeutig", ak.WAHRSCHEINLICH: "wahrscheinlich – bitte prüfen",
               ak.UNSICHER: "unsicher – bitte prüfen"}
 NEUE_PERSON = "__neu__"
@@ -47,7 +48,7 @@ class KundeAusMailDialog(QDialog):
         ll.addWidget(self.liste, 1)
         self.grund = QLabel()
         self.grund.setWordWrap(True)
-        self.grund.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+        stil.textrolle(self.grund, "neben")
         ll.addWidget(self.grund)
         z = QHBoxLayout()
         self.suchen_knopf = QPushButton("Anderen Kunden suchen …")

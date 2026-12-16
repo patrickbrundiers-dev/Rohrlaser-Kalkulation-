@@ -224,7 +224,7 @@ class Liste(QAbstractTableModel):
         if ton is None:
             return None
         if rolle == Qt.ItemDataRole.BackgroundRole:
-            return QBrush(satzgruppen.mischen(stil.farbe("#FFFFFF"), stil.farbe(satzgruppen.FLAECHEN[ton])))
+            return QBrush(satzgruppen.mischen(stil.farbe(design.WEISS), stil.farbe(satzgruppen.FLAECHEN[ton])))
         if self.spalten[index.column()][1] == "satz":
             if rolle == Qt.ItemDataRole.ForegroundRole:
                 return QBrush(stil.farbe(satzgruppen.TEXTE[ton]))
@@ -274,9 +274,9 @@ def _breiten(ansicht, spalten):
 # ------------------------------------------------------------------ Übersicht der Angebote
 # Stand eines Angebots in der Liste: Text und Farbe (wie die Etiketten in der Übersicht des Angebots)
 STATUS_FARBE = {"Nachkalkuliert": design.BLAU_FLAECHE, "Optimiert": design.GRUEN_FLAECHE, "Veraltet": design.ROT_FLAECHE,
-                "Nicht optimiert": "#FFF6DB"}
-VORGANG_FARBE = {"Verschickt": design.BLAU_FLAECHE, "Beauftragt": design.GRUEN_FLAECHE, "Abgelehnt": "#ECEEF1", "Abgelaufen": design.ROT_FLAECHE,
-                 "Ersetzt": "#ECEEF1"}
+                "Nicht optimiert": design.GELB_FLAECHE}
+VORGANG_FARBE = {"Verschickt": design.BLAU_FLAECHE, "Beauftragt": design.GRUEN_FLAECHE, "Abgelehnt": design.NEUTRAL_FLAECHE, "Abgelaufen": design.ROT_FLAECHE,
+                 "Ersetzt": design.NEUTRAL_FLAECHE}
 # Filter der Angebotsliste: Titel -> Prüfung je Zeile (Vorgang, abgelaufen)
 # Filter der Angebotsliste: (Vorgang, abgelaufen, Zeile der Liste) -> zeigen
 VORGANG_FILTER = {"Alle Angebote": lambda v, ab, z: True,
@@ -379,7 +379,7 @@ def gewinn_liste(z):
 
 
 CHANCE_SPALTE = "Chance [%]"
-CHANCE_FARBE = {"grün": design.GRUEN_FLAECHE, "gelb": "#FFF6DB", "rot": design.ROT_FLAECHE}
+CHANCE_FARBE = {"grün": design.GRUEN_FLAECHE, "gelb": design.GELB_FLAECHE, "rot": design.ROT_FLAECHE}
 
 
 class AngeboteListe(Liste):
@@ -453,7 +453,7 @@ class AngeboteListe(Liste):
         return super().data(index, rolle)
 
 
-FREMD_FARBE = "#6B7280"
+FREMD_FARBE = design.TEXT_GRAU
 
 
 def _offen_text(z):
@@ -1379,7 +1379,7 @@ class AngeboteSeite(QWidget):
             form.addRow(fassung)
             fassung_text = QLabel(f"gleicher Kunde, aktuelle Preise; {a['nummer']} wird „ersetzt“")
             fassung_text.setWordWrap(True)
-            fassung_text.setStyleSheet("color: #5F6B7A; margin-left: 22px;")
+            fassung_text.setStyleSheet(f"color: {design.TEXT_GRAU}; margin-left: 22px;")
             fassung.toggled.connect(kunde.setDisabled)
             form.addRow(fassung_text)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -2094,14 +2094,14 @@ class PositionenModell(QAbstractTableModel):
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if rolle == Qt.ItemDataRole.BackgroundRole:
             if art == "status":
-                return QBrush(_farbe_status(w) or (stil.farbe("#FFF2CC") if str(w).startswith("HINWEIS") else FARBE_BERECHNET))
+                return QBrush(_farbe_status(w) or (stil.farbe(design.GELB_FLAECHE) if str(w).startswith("HINWEIS") else FARBE_BERECHNET))
             if art == "abweichung" and w is not None:
-                return QBrush(stil.farbe("#FFF2CC"))
+                return QBrush(stil.farbe(design.GELB_FLAECHE))
             if art == "zusatz" and index.row() < len(getattr(self, "vorschlaege", ())) and self.vorschlaege[index.row()]:
-                return QBrush(stil.farbe("#FFF2CC"))      # gelb: Vorschlag offen, wird noch nicht gerechnet
+                return QBrush(stil.farbe(design.GELB_FLAECHE))      # gelb: Vorschlag offen, wird noch nicht gerechnet
             return QBrush(FARBE_EINGABE if art in ("feld",) + EIGENE else FARBE_BERECHNET)
         if rolle == Qt.ItemDataRole.ForegroundRole and art == "status":
-            return QBrush(stil.farbe({"FEHLER": "#8C1D18", "WARNUNG": "#6B4A00"}.get(str(w).split(":")[0], design.TEXT)))
+            return QBrush(stil.farbe({"FEHLER": "#8C1D18", "WARNUNG": design.GELB_TEXT}.get(str(w).split(":")[0], design.TEXT)))
         return None
 
     def _data_ek_blech(self, r, rolle):
@@ -2227,7 +2227,7 @@ class Stangenbild(QWidget):
     rot schraffiert (rest_regel), Maßkette und Lineal unter jeder Stange; Strg + Mausrad zoomt."""
     ZEILE = 104
     LEGENDE = 20
-    GRUEN = "#1E7B34"
+    GRUEN = design.GRUEN
     doppelklick = Signal(str)       # Bezug (ref) des Teils unter der Maus
     klick = Signal(str)             # Bezug (ref) des angeklickten Teils (Abmessungs-Fenster: Zeile der Teileliste)
     nesting = Signal(int)           # Stangennummer: im Nesting-Arbeitsplatz öffnen (Rechtsklick, Nesting 2.0)
@@ -2445,8 +2445,8 @@ def laengen_html(erg, kopf, positionen, k, tabellen, einst, nur=None):
               ("Verschnitt [mm]", lambda v: _z(v["verschnitt_mm"], 0)),
               ("Verschnitt [%]", lambda v: _z(100 * v["verschnitt_anteil"], 1)),
               ("Angaben fehlen", lambda v: ", ".join(v["fehlt"]) or "–")]
-    farbe = {rechnen.LAENGE_ALTERNATIVE: "#1E7B34", rechnen.LAENGE_NUR_ALTERNATIVE: "#1E7B34",
-             rechnen.LAENGE_ANGABEN_FEHLEN: "#B45F06"}
+    farbe = {rechnen.LAENGE_ALTERNATIVE: design.GRUEN, rechnen.LAENGE_NUR_ALTERNATIVE: design.GRUEN,
+             rechnen.LAENGE_ANGABEN_FEHLEN: design.ORANGE}
     teile = []
     for i, vg in enumerate(erg["laengen"]):
         if nur is not None and i not in nur:
@@ -2550,7 +2550,7 @@ class WerteUebernehmenDialog(QDialog):
             lay.addWidget(c)
             self.haken[f] = c
         hinweis = QLabel("Der Preis wird nicht übernommen, er entsteht neu aus der Kalkulation.")
-        hinweis.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+        stil.textrolle(hinweis, "neben")
         lay.addWidget(hinweis)
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.button(QDialogButtonBox.Ok).setText("Übernehmen")
@@ -2733,8 +2733,8 @@ class _AuswahlUnter(UnterzeilenMixin, Auswahl):
         super().paint(painter, o, index)
         painter.save()
         painter.fillRect(QRect(o.rect.right() + 1, k[0].top() - 1, 2 * self.KNOPF, k[0].height() + 2),
-                         index.data(Qt.ItemDataRole.BackgroundRole) or stil.farbe("#FFF2CC"))
-        for r, zeichen, f in ((k[0], "✓", "#1E7B34"), (k[1], "✗", design.ROT)):
+                         index.data(Qt.ItemDataRole.BackgroundRole) or stil.farbe(design.GELB_FLAECHE))
+        for r, zeichen, f in ((k[0], "✓", design.GRUEN), (k[1], "✗", design.ROT)):
             painter.setPen(stil.farbe(f))
             painter.drawRoundedRect(r.adjusted(0, 0, -1, -1), 3, 3)
             schrift = QFont(option.font)
@@ -3588,7 +3588,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.kopfband.versand.clicked.connect(lambda: self.versand_bestaetigen())
         # Angebot eines Kollegen (teilen.py): Hinweis mit Kopieren, Eingaben gesperrt
         self.fremd_leiste = QFrame()
-        self.fremd_leiste.setStyleSheet("QFrame { background: #FFF4D6; border: 1px solid #E8C66B; border-radius: 4px; }"
+        self.fremd_leiste.setStyleSheet(f"QFrame {{ background: {design.GELB_FLAECHE}; border: 1px solid #E8C66B; border-radius: 4px; }}"
                                         "QLabel { border: none; }")
         fl = QHBoxLayout(self.fremd_leiste)
         fl.setContentsMargins(10, 6, 10, 6)
@@ -6005,8 +6005,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                                                           if gleich else "")
                                if self.stangen.zeilen else "Noch nicht optimiert.")
         self.fehler_titel.setText(
-            "" if not erg else "<span style='color:#1E6B34'><b>✓ Alle Teile eingeplant.</b></span>"
-            if not erg["fehler"] else f"<span style='color:#B42318'><b>Nicht eingeplante Teile "
+            "" if not erg else f"<span style='color:{design.GRUEN}'><b>✓ Alle Teile eingeplant.</b></span>"
+            if not erg["fehler"] else f"<span style='color:{design.ROT}'><b>Nicht eingeplante Teile "
                                       f"({len(erg['fehler'])})</b></span>")
         self.fehler_ansicht.setVisible(bool(erg and erg["fehler"]))
         self.teile.setzen([])

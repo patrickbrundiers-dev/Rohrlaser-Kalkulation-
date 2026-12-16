@@ -21,7 +21,7 @@ from . import anfrage_aufgabe as aufg
 from . import anfragen_akten as ak
 
 SICHER, PRUEFEN, UNSICHER = "sicher", "prüfen", "unsicher"
-FARBE = {SICHER: "#2F7D4F", PRUEFEN: "#A66A00", UNSICHER: design.ROT, "": "#666666"}
+FARBE = {SICHER: design.GRUEN, PRUEFEN: design.ORANGE, UNSICHER: design.ROT, "": "#666666"}
 ZEICHEN = {SICHER: "✓", PRUEFEN: "?", UNSICHER: "!", "": "·"}
 _STUFE = {"sicher": SICHER, "bestätigt": SICHER, "eindeutig": SICHER, "hand": SICHER, "von hand": SICHER,
           "wahrscheinlich": PRUEFEN, "prüfen": PRUEFEN, "pruefen": PRUEFEN, "vorschlag": PRUEFEN,
