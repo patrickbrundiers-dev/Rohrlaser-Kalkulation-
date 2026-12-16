@@ -163,3 +163,5 @@ seite.k_haupt.click()
 assert seite.akte(nr["rohr_d"]).status == ak.BEARBEITUNG and seite.akte(nr["rohr_d"]).bearbeiter == "PB"
 ok("Klicks über das Register: Priorität über das Untermenü, Hauptaktion übernimmt, gesperrt tut nichts")
 print("Alle Tests bestanden.")
+from testende import beenden  # noqa: E402
+beenden()                       # Qt-Abbau beim Beenden stürzt im Container sonst manchmal ab (Segfault nach „Alle Tests bestanden“)

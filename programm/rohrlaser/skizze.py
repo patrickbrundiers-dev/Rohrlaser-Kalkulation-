@@ -556,6 +556,9 @@ def ende_abwicklung(qs, e, n=120):
     stellen = [qs.umfang * i / n for i in range(n + 1)]
     if um:                              # Knicke des gemessenen Verlaufs genau treffen
         stellen = sorted(set(stellen + [x for x in um.stellen if 0 <= x <= qs.umfang]))
+    sprung = _streifen_spruenge(qs)
+    if sprung:                          # T-/I-Profil: Steg und Flansch hängen in der Abwicklung nicht zusammen (B4)
+        stellen = sorted(set(stellen + [x for s0 in sprung for x in (s0 - 1e-6, s0 + 1e-6)]))
     nasen = _nasen_abwicklung(qs, e)
     if not nasen:
         return [(s, basis(s)) for s in stellen]
@@ -568,6 +571,20 @@ def ende_abwicklung(qs, e, n=120):
             k %= qs.umfang
             stellen += [max(k - 1e-6, 0.0), min(k + 1e-6, qs.umfang)]
     return [(s, basis(s) + (0.0 if in_nase(s) else lg)) for s in sorted(set(stellen))]
+
+
+def _streifen_spruenge(qs):
+    """Stellen s, an denen zwei Streifen der Abwicklung aneinanderstoßen, deren Flächen im Querschnitt nicht
+    zusammenhängen (T-Profil, I-/H-Träger: Flansch – Steg). Dort springt die Schnittlinie eines Endes; sie wird
+    als Stufe gezeichnet statt als schräge Linie über den Rand (Prüfung 2D-Schnittweg 15.12.2026, Befund B4)."""
+    if qs.r or len(qs.flaechen) < 2:
+        return []
+    out, s0 = [], 0.0
+    for f, g in zip(qs.flaechen, qs.flaechen[1:]):
+        s0 += f.breite
+        if math.dist(f.p1, g.p0) > 1e-6:
+            out.append(s0)
+    return out
 
 
 def _nasen_abwicklung(qs, e):

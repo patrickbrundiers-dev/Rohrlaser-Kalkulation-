@@ -24,17 +24,18 @@ from PySide6.QtWidgets import QMenu
 
 from . import design
 from . import durchdringung as dd, griff_kern as gk, rechnen, schneidweg as sw, skizze as sk, stil
-from . import punkt_kern as pkern
+from . import ende_kern as ec, punkt_kern as pkern
 from .ansicht3d import DARSTELLUNGEN
 from .rechenfeld import RechenFeld
 
 RASTER, RASTER_WINKEL = 5.0, 15.0   # Vorgaben Fangen (Einstellungen editor_raster / editor_raster_winkel)
-WINKEL_FANG = 15.0                  # Schnittebene: Vielfache davon fangen auf ±2°
 GRIFF_PX, FANG_PX = 44, 9           # Pfeillänge und Fangabstand der Griffe [Bildpunkte]
 MASS_PX = 16                        # Maßlinie so weit über der Oberfläche [Bildpunkte]
 LAENGS, QUER, EBENE = "#1565C0", "#00838F", design.ORANGE
 EBENE_FARBE = {"a": QColor(242, 142, 43, 55), "b": QColor(176, 122, 161, 55)}     # wie Anfangs-/Endschnitt
 MASS = stil.farbe_fest(design.TEXT)
+# Gehrungswinkel beim Ziehen der Schnittebene: 1°-Schritte, Vielfache von 15° fangen auf ±2° (seit P3 in ende_kern)
+winkel_fangen = ec.winkel_fangen
 GEGENSEITE = {"oben": "unten", "unten": "oben", "vorne": "hinten", "hinten": "vorne"}
 
 
@@ -52,15 +53,6 @@ def fangen(wert, raster, marken=(), an=True):
         if abs(wert - m) <= raster / 2 and abs(wert - m) < abs(wert - beste):
             beste = m
     return round(beste, 3)
-
-
-def winkel_fangen(w, an=True):
-    """Gehrungswinkel beim Ziehen der Schnittebene: 1°-Schritte, Vielfache von 15° fangen auf ±2°; 0 … 79,9°."""
-    w = max(0.0, min(79.9, w))
-    if not an:
-        return round(w, 1)
-    f = round(w / WINKEL_FANG) * WINKEL_FANG
-    return float(min(79.9, f if abs(w - f) <= 2 else round(w)))
 
 
 def mitte_uv(qs, e):
@@ -319,7 +311,8 @@ class Werkzeug:
             return ("Pfeile ziehen verschiebt (Alt = ohne Fangen) · Pfeiltasten um den Rasterschritt (Umschalt ×10) · "
                     "Doppelklick aufs Maß ändert es · Rechtsklick Menü")
         if self.ende() is not None:
-            return "Griff an der Schnittebene stellt die Gehrung · Pfeiltaste hoch/runter ±1° · Rechtsklick Menü"
+            return ("Griff an der Schnittebene stellt die Gehrung, Griffe an der Endkontur ihre Maße · Pfeiltaste "
+                    "hoch/runter ±1° · Rechtsklick Menü")
         from . import ansicht3d, navigation3d        # Hinweis nach der Mausbelegung (Patrick 25.11.2026)
         return navigation3d.hinweis(navigation3d.werte_lesen(ansicht3d._speicher)) + " · Rechtsklick Menü"
 
@@ -330,6 +323,7 @@ class Werkzeug:
         p.setRenderHint(p.RenderHint.Antialiasing, True)
         if self.ebenen:
             self._ebenen_zeichnen(p, bild)
+            self._enden_kontur_zeichnen(p, bild)
         r = self.zeile()
         if r is not None:
             self._kontur_zeichnen(p, bild, r)
@@ -382,6 +376,68 @@ class Werkzeug:
             richtung = self._achsrichtung(bild, (z if s == "a" else L - z, u, v))
             self._griffe.append(dict(art="ende", seite=s, punkt=pg, richtung=richtung, w0=w, abstand=griff[1],
                                      rad=8.0))
+
+    def _enden_kontur_zeichnen(self, p, bild):
+        """P3: Griffe der Endkonturen (ende_kern) auf der Schnittkante, wie in der Abwicklung: Quadrat = Maß,
+        Kreis = Punkt der Freiform. Sie stehen vorn in der Trefferliste."""
+        e = self.d.eingaben()
+        qs, L = self.d.qs, self.laenge()
+        vorne = []
+        for seite in ("a", "b"):
+            ee = e.get(seite) or {}
+            if ec.art(ee) != "kontur":
+                continue
+            try:
+                liste = ec.griffe(qs, ee)
+            except (ValueError, TypeError, ZeroDivisionError, KeyError):
+                continue
+            nasen = sk._nasen_abwicklung(qs, ee)
+            plus = nasen[0] if nasen else 0.0
+
+            def ort(s_, d_, seite=seite, plus=plus):
+                (u, v), n = qs.s_zu_uv(s_ % qs.umfang)
+                x = d_ + plus
+                return self._punkt(bild, x if seite == "a" else L - x, u + n[0] * 0.4, v + n[1] * 0.4)
+            for gr in liste:
+                q = ort(gr["s"], gr["d"])
+                p.setPen(QPen(stil.farbe(EBENE), 1.5) if gr["feld"] == "punkt" else QPen(QColor(Qt.white), 1.5))
+                p.setBrush(QBrush(QColor(Qt.white) if gr["feld"] == "punkt" else stil.farbe(EBENE)))
+                if gr["feld"] == "punkt":
+                    p.drawEllipse(q, 4.0, 4.0)
+                else:
+                    p.drawRect(QRectF(q.x() - 4.5, q.y() - 4.5, 9, 9))
+                p.setBrush(Qt.NoBrush)
+                ed = ort(gr["s"], gr["d"] + 1.0) - q
+                vorne.append(dict(art="ende_k", seite=seite, griff=gr, punkt=q, a=q, b=q, mitte=QPointF(-1e9, -1e9),
+                                  es=ort(gr["s"] + 1.0, gr["d"]) - q, ed=ed, richtung=ed))
+        self._griffe[:0] = vorne
+
+    def ende_punkt_einfuegen(self, pos):
+        """P3: Doppelklick zwischen zwei Punkten einer Freiform am Ende: Punkt in der Mitte (Form bleibt). -> True."""
+        for seite in ("a", "b"):
+            pk = sorted((g for g in self._griffe if g["art"] == "ende_k" and g["seite"] == seite
+                         and g["griff"]["feld"] == "punkt"), key=lambda g: g["griff"]["s"])
+            e_s = self.d.eingaben().get(seite) or {}
+            paare = [(g0, g1, (g0["griff"]["s"] + g1["griff"]["s"]) / 2) for g0, g1 in zip(pk, pk[1:])]
+            naht = ec.naht_paar(self.d.qs, e_s, [(g["griff"]["s"], g) for g in pk])
+            if naht:                    # im 3D liegen letzter und erster Punkt über die Naht nebeneinander
+                paare.append((naht[0][1], naht[1][1], naht[2]))
+            for g0, g1, s_mitte in paare:
+                if _abstand_strecke(pos, g0["punkt"], g1["punkt"]) <= FANG_PX:
+                    k = ec.punkt_eingefuegt(self.d.qs, e_s, s_mitte)
+                    if k:
+                        self.d._ende_geaendert(seite, dict(kontur=k))
+                        self.r.waehlen(f"ende:{seite}")
+                        return True
+        return False
+
+    def ende_punkt_loeschen(self, g):
+        """P3: Punkt der Freiform am Ende löschen (Menü im 3D). -> Fehlertext oder ""."""
+        k = ec.punkt_geloescht(self.d.eingaben().get(g["seite"]) or {}, g["griff"]["i"])
+        if k is None:
+            return "Mindestens 2 Punkte bleiben."
+        self.d._ende_geaendert(g["seite"], dict(kontur=k))
+        return ""
 
     def _achsrichtung(self, bild, xuv):
         """Bildpunkte je mm entlang der Rohrachse an der Stelle (x, u, v)."""
@@ -522,12 +578,12 @@ class Werkzeug:
     def treffer(self, pos):
         """Griff unter dem Mauszeiger oder None. Maß- und Eckpunkt-Griffe (klein, dicht beieinander): der nächste."""
         nah = [(math.hypot(pos.x() - g["punkt"].x(), pos.y() - g["punkt"].y()), i, g)
-               for i, g in enumerate(self._griffe) if g["art"] in ("mass", "ecke")]
+               for i, g in enumerate(self._griffe) if g["art"] in ("mass", "ecke", "ende_k")]
         nah = [x for x in nah if x[0] <= FANG_PX and not _naeher_mitte(pos, x[2]["punkt"], x[2]["mitte"])]
         if nah:
             return min(nah, key=lambda x: (x[0], x[1]))[2]
         for g in self._griffe:
-            if g["art"] in ("mass", "ecke"):
+            if g["art"] in ("mass", "ecke", "ende_k"):
                 continue
             if g["art"] == "ende":
                 if math.hypot(pos.x() - g["punkt"].x(), pos.y() - g["punkt"].y()) <= g["rad"] + 3:
@@ -553,7 +609,9 @@ class Werkzeug:
             return False
         e = self.d.eingaben()
         zug = dict(g, start=pos, jetzt=pos, e=e, zuletzt=None)
-        if g["art"] != "ende":
+        if g["art"] == "ende_k":
+            zug["e0"] = dict(e.get(g["seite"]) or {})
+        elif g["art"] != "ende":
             zug["kontur"] = dict(e["konturen"][g["zeile"]])
             geo = self.kontur_geometrie(g["zeile"])
             zug["lage"], zug["x0"] = geo[0], geo[0]["x"]
@@ -601,6 +659,10 @@ class Werkzeug:
                 ab = pkern.abweichung_eingaben(d.qs, e_neu, alt)
                 if ab is not None:
                     self.live += f" · Abweichung zur STEP max {rechnen.zahl(ab, 2)} mm"
+        elif z["art"] == "ende_k":     # P3: Maß bzw. Punkt der Endkontur
+            ds, d_ = self._lokal(dict(ex=z["es"], eq=z["ed"], mitte=z["start"]), pos)
+            gr = z["griff"]
+            neu, self.live = ec.zug(d.qs, z["e0"], gr, gr["s"] + ds, gr["d"] + d_, an)
         elif z["art"] == "laengs":
             x = fangen(z["x0"] + mm, self.raster, (L / 2,), an)
             neu = x_neu(z["kontur"], z["lage"], x, L)
@@ -684,6 +746,8 @@ class Werkzeug:
         d = self.d
         if z["art"] == "ende":
             gehrung_setzen(d, z["seite"], neu["winkel"], z["r_wert"], z["r_start"])
+        elif z["art"] == "ende_k":
+            d._ende_geaendert(z["seite"], neu)
         else:
             d._verschoben(z["zeile"], neu)
         self.r._modell_zeigen(d.eingaben())
@@ -695,7 +759,7 @@ class Werkzeug:
         self.a.setCursor(Qt.ArrowCursor)
         if z is not None:
             self.r.aktualisieren()      # ein Rückgängig-Schritt für den ganzen Zug
-            if z["art"] == "ende":
+            if z["art"] in ("ende", "ende_k"):
                 self.r.waehlen(f"ende:{z['seite']}")
             else:
                 self.r.waehlen(f"kontur:{z['zeile']}")
@@ -709,6 +773,8 @@ class Werkzeug:
             self.griff_bearbeiten(g)
             return True
         if g is None and self.ecke_einfuegen(pos):      # P2: Punkt auf einer Kante einfügen
+            return True
+        if g is None and self.ende_punkt_einfuegen(pos):    # P3: Punkt einer Freiform am Ende
             return True
         feld = next((m for m in self._mass_felder if m["rect"].adjusted(-3, -3, 3, 3).contains(pos)), None)
         r = self.zeile()
@@ -851,6 +917,18 @@ def frei_umwandeln(rahmen, r):
     return True
 
 
+def ende_frei_umwandeln(rahmen, s):
+    """P3: Ende s (gemessenes komplexes Ende bzw. Endkontur) als Freiform Abwicklung übernehmen. -> Abweichung
+    [mm] oder None."""
+    d = rahmen.d
+    neu, ab = ec.frei_aus(d.qs, d.eingaben().get(s) or {})
+    if neu is None:
+        return None
+    d._ende_geaendert(s, neu)
+    rahmen.waehlen(f"ende:{s}")
+    return ab
+
+
 def menue_bauen(rahmen, mid, punkt=None, parent=None):
     """Kontextmenü zum Merkmal mid (C4); punkt = Bildpunkt des Rechtsklicks im 3D (für „Messen von hier“)."""
     m = QMenu(parent)
@@ -925,6 +1003,14 @@ def menue_bauen(rahmen, mid, punkt=None, parent=None):
             eintrag("Endkontur …", lambda: d.endkontur(nr), d.kontur_knopf[nr].isEnabled())
             if d.kontur.get(nr):
                 eintrag("Endkontur entfernen", lambda: d.endkontur(nr, None))
+            e_nr = d.eingaben().get(nr) or {}
+            if ec.frei_moeglich(d.qs, e_nr):     # P3: Verlauf als Punkte, danach im Bild ziehen
+                eintrag("In Freiform-Ende umwandeln", lambda: ende_frei_umwandeln(rahmen, nr))
+            bp = QPointF(*punkt) if isinstance(punkt, (tuple, list)) else punkt
+            g_ = w.treffer(bp) if w is not None and bp is not None and w.aktiv() else None
+            if g_ is not None and g_["art"] == "ende_k" and g_["griff"]["feld"] == "punkt" and g_["seite"] == nr:
+                eintrag(f"{g_['griff']['name']} löschen", lambda: w.ende_punkt_loeschen(g_),
+                        ec.punkte_anzahl(e_nr) > 2)
         eintrag("Auf STEP-Wert zurücksetzen", lambda: rahmen.zuruecksetzen(mid), zurueck)
     if hasattr(rahmen, "zusatz_anlegen"):     # CAD-009: Zusatzarbeit am Merkmal (Bohrung, Kontur, Ende, Teil)
         from .zusatz_3d import MENUE

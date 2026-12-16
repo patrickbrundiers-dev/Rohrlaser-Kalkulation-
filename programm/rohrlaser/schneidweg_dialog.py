@@ -468,6 +468,7 @@ class SchneidwegDialog(QDialog):
         self.skizze.grenze = self.schwenk_grenze()
         self.skizze.gewaehlt.connect(self._auswahl_skizze)
         self.skizze.verschoben.connect(self._verschoben)
+        self.skizze.ende_geaendert.connect(self._ende_geaendert)
         # Skizze und 3D-Ansicht des STEP-Imports (Teile-Editor: Auswahl und Messen) als Reiter
         self.bilder = QTabWidget()
         self.bilder.addTab(self.skizze, "Skizze")
@@ -1817,6 +1818,19 @@ class SchneidwegDialog(QDialog):
     def _auswahl_skizze(self, zeile):
         if 0 <= zeile < self.tabelle.rowCount():
             self.tabelle.selectRow(zeile)
+
+    def _ende_geaendert(self, s, neu):
+        """P3 (Plan „Jede Kontur bearbeitbar“): Ende s in Abwicklung bzw. 3D gezogen. {"winkel": w} stellt die Gehrung
+        (w < 0: auf die Gegenseite gekippt, wie die Schnittebene im 3D; r_wert/r_start = längste Seite beim Druck),
+        {"kontur": k} setzt die Endkontur (auch „In Freiform-Ende umwandeln“)."""
+        if s not in ("a", "b"):
+            return
+        if "kontur" in neu:
+            self.endkontur(s, neu["kontur"])
+        elif "winkel" in neu:
+            from .editor_griffe import gehrung_setzen, richtung_jetzt
+            gehrung_setzen(self, s, neu["winkel"], neu.get("r_wert", self._richtung_wert(s)),
+                           neu.get("r_start", richtung_jetzt(self, s)))
 
     def _verschoben(self, zeile, neu):
         """Kontur in der Skizze gezogen: Lage, Abstand, Seite und Versatz in die Tabelle schreiben. Seit P1 (Plan

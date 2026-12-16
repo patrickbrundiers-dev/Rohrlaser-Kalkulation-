@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.736", "<b>Enden im Bild bearbeiten</b> (Plan „Jede Kontur bearbeitbar“, P3): Gehrung und jede Endkontur "
+                "(V, U, S, Bogen, Schräg, Stufen, Freiform) haben Griffe auf der Schnittlinie, in der Abwicklung und "
+                "im 3D: Tiefe, Breite, Versatz, Radius, Stufen und Punkte direkt ziehen, Punkte einfügen und löschen. "
+                "Neu im Rechtsklick-Menü eines Endes: <b>In Freiform-Ende umwandeln</b> macht ein komplexes STEP-Ende "
+                "Punkt für Punkt bearbeitbar (höchstens 0,01 mm Abweichung). In der Abwicklung von T-Profil und "
+                "I-Träger springt die Schnittlinie am Übergang Flansch – Steg jetzt als Stufe statt als schräge Linie "
+                "([[editor_griffe]]).",
+                "Enden direkt im Bild bearbeiten, komplexe Enden als Freiform"],
     ["0.9.735", "<b>Eingezogene und abgeflachte Rohrenden</b> (Plan „Jede Rohrgeometrie“, G5): Ein umgeformtes Ende "
                 "galt bisher als Kopfplatte, das Rohr war um die Umformung zu kurz. Jetzt misst der STEP-Import das "
                 "Rohr in voller Länge (gerades Rohr vor dem Umformen), zeigt die Umformung in 3D und meldet „Ende B "
