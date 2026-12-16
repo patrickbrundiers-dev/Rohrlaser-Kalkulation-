@@ -13,7 +13,8 @@ Die Logik liegt in zugang_anmeldung.Anmeldung; hier nur Darstellung und Ablauf:
 from . import design
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit,
-                               QMessageBox, QPushButton)
+                               QPushButton)
+from . import bausteine
 
 
 FEHLER_FARBE = f"color: {design.ROT};"
@@ -231,9 +232,8 @@ def offene_fenster_schliessen(hauptfenster):
 
 def wechsel_fragen(eltern):
     """Rückfrage vor dem Benutzerwechsel."""
-    return QMessageBox.question(
+    return bausteine.entscheiden(
         eltern, "Benutzer wechseln",
         "Benutzer wechseln?\n\nAngebote sind gespeichert. Offene Fenster und Editoren werden geschlossen; "
-        "ungespeicherte Änderungen darin fragt jedes Fenster selbst ab.",
-        QMessageBox.Yes | QMessageBox.No) == QMessageBox.Yes
+        "ungespeicherte Änderungen darin fragt jedes Fenster selbst ab.", ja="Wechseln", nein="Abbrechen")
 

@@ -11,12 +11,13 @@ import html
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QHBoxLayout, QHeaderView, QLabel,
-                               QLineEdit, QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
+                               QLineEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QTextBrowser, QVBoxLayout, QWidget)
 
 from . import design
 from . import materialanfragen as mv
 from .klartext import fehler_text
+from . import bausteine
 
 SPALTEN = ("Kennung", "Erstellt", "Angebot", "Kunde", "Lieferant", "Material", "Status", "Versendet", "Wer")
 FARBE = {mv.ENTWURF: "#8A94A6", mv.VERSENDET: "#2F6FB3", mv.ERHALTEN: design.ORANGE, mv.ABGESCHLOSSEN: design.GRUEN}
@@ -249,7 +250,7 @@ class MaterialanfragenSeite(QWidget):
     def _frage(self, titel, text):
         if self.rueckfrage is not None:
             return bool(self.rueckfrage(titel, text))
-        return QMessageBox.question(self, titel, text) == QMessageBox.Yes
+        return bausteine.entscheiden(self, titel, text, ja="Ja", nein="Nein")
 
     def erneut_senden(self):
         """Erinnerung an den Lieferanten in Outlook öffnen (mit Bezug auf die erste Anfrage, gleiche Kennung)."""

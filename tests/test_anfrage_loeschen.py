@@ -173,7 +173,14 @@ assert "Gelöscht" in seite.detail_text(html=True) and seite.aktion("wiederherst
 assert not seite.aktion("loeschen").sichtbar and not seite.aktion("wieder").sichtbar
 assert seite.wiederherstellen().status == ak.NEU and seite.ordner == ak.NEU
 assert seite.zaehler[ak.GELOESCHT].text().endswith("0")
-ok("Seite: Zusammenführen und Löschen legen die Originale weg, Ordner „Gelöscht“, Wiederherstellen")
+# UI 3.0 U3: Löschen bietet „Rückgängig“ in der Meldung an; der Knopf holt die Anfrage zurück
+seite.waehlen(nr["rohr_c"])
+assert seite.loeschen("noch einmal") is not None and seite.zaehler[ak.GELOESCHT].text().endswith("1")
+assert fenster.letzte_aktion and fenster.letzte_aktion[0] == "Rückgängig", fenster.letzte_aktion
+zurueck = fenster.letzte_aktion[1]()
+assert zurueck is not None and zurueck.status == ak.NEU and seite.ordner == ak.NEU
+assert seite.zaehler[ak.GELOESCHT].text().endswith("0") and fenster.letzte_meldung.endswith("wiederhergestellt.")
+ok("Seite: Zusammenführen und Löschen legen die Originale weg, Ordner „Gelöscht“, Wiederherstellen, Rückgängig")
 print("Alle Tests bestanden.")
 from testende import beenden  # noqa: E402
 beenden()                       # Qt-Abbau beim Beenden stürzt im Container sonst manchmal ab (Segfault nach „Alle Tests bestanden“)
