@@ -3268,7 +3268,16 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
             quer = max(mx.X() - mn.X(), mx.Y() - mn.Y())
             d = dict(durchgehend=True, z=round((gz0 + gz1) / 2 - zmin, 2), winkel=None, u=None, seite=None,
                      schnittlaenge=round(schnitt, 2), querlage=quer_lage(bb))
-            if rund and schnitt > BOHRUNG_UMFANG_MAX * math.pi * rund[1]:
+            if rund and alle and nm:
+                # Schräglage der Zylinderachse gegen die Wandnormale wie bei geschlossenen Profilen: ein schräg
+                # gebohrtes Loch hat einen längeren (elliptischen) Rand
+                ad = alle[0].Axis().Direction()
+                c_ = max(abs(ad.X() * n_[0] + ad.Y() * n_[1] + ad.Z() * n_[2]) for n_ in nm)
+                sr_ = math.degrees(math.acos(min(1.0, c_)))
+            else:
+                sr_ = 0.0
+            if rund and (sr_ >= BOHRUNG_SCHRAEG_MAX or
+                         schnitt > BOHRUNG_UMFANG_MAX * math.pi * rund[1] / math.cos(math.radians(sr_))):
                 d["hinweis"] = (f"Zylinderfläche Ø{rund[1]:g}, Schnitt {schnitt:.1f} mm statt π·Ø: keine Bohrung, "
                                 f"Kontur wie in der STEP").replace(".", ",")
                 rund = None             # Zylinderwand, aber kein Loch (G4, RP04): Ausschnitt mit Umriss
@@ -4119,6 +4128,10 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
                 kein_kreis = bool(rund) and (sr >= BOHRUNG_SCHRAEG_MAX or schnitt > BOHRUNG_UMFANG_MAX * math.pi
                                              * rund[1] / math.cos(math.radians(sr)))
                 if kein_kreis:
+                    # nicht als Bohrung zählen (sonst Bohr-/Gewindevorschläge aus der Summe je Ø)
+                    bohrungen[rund[1]] -= 1
+                    if bohrungen[rund[1]] <= 0:
+                        del bohrungen[rund[1]]
                     d["hinweis"] = (f"Zylinderfläche Ø{rund[1]:g}, Schnitt {schnitt:.1f} mm statt π·Ø: "
                                     f"keine Bohrung, Kontur wie in der STEP").replace(".", ",")
                 if len(d.get("waende") or ()) > 1 or form[0] == "Ausschnitt" and not rund or kein_kreis:

@@ -159,6 +159,7 @@ def _():
     innen = [k for k in t.konturen_liste if k["art"] not in ("Ende A", "Ende B")]
     assert [k["art"] for k in innen] == ["Sonderkontur", "Sonderkontur"], innen
     assert all("keine Bohrung" in k["hinweis"] and abs(k["schnittlaenge"] - 87.91) < 0.01 for k in innen), innen
+    assert 8.0 not in t.bohrungen, t.bohrungen      # nicht in der Bohrungssumme (Bohr-/Gewindevorschläge)
     t, = sg.analysiere_datei(str(HIER / "step" / "T02_RR42-4x2_L860_Bohrung.step"))
     assert any(k["art"] == "Bohrung" for k in t.konturen_liste), t.konturen_liste
 
