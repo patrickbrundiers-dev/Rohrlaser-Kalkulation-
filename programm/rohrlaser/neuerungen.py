@@ -21,26 +21,33 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.731", "<b>Rundrohr mit Sicke bleibt Rohr</b> (Plan „Jede Rohrgeometrie“, G4): Ein Rundrohr mit "
+    ["0.9.732", "<b>Rundrohr mit Sicke bleibt Rohr</b> (Plan „Jede Rohrgeometrie“, G4): Ein Rundrohr mit "
                 "umlaufendem Wulst oder Einzug (Sicke) war bisher ein Drehteil. Jetzt misst der STEP-Import es als "
                 "Rundrohr in voller Länge mit geraden Enden, zeigt die Sicke in 3D und meldet „Sicke … nicht gelasert, "
                 "Umformen als Zusatzarbeit prüfen“. Die Sicke wird nie als Anbauteil mit Gravur abgetrennt ([[step]]).",
                 "Rundrohr mit Sicke wird als Rohr erkannt, Sicke als Zusatzarbeit gemeldet."],
-    ["0.9.730", "<b>Schweißfase an Bohrungen benannt</b> (Plan „Jede Rohrgeometrie“, G4): Geht eine Senkung als Kegel "
+    ["0.9.731", "<b>Schweißfase an Bohrungen benannt</b> (Plan „Jede Rohrgeometrie“, G4): Geht eine Senkung als Kegel "
                 "durch die ganze Wand (Schweißfase an einer Innenkontur), nennt der STEP-Import sie so: „Kegel durch "
                 "die ganze Wand (Schweißfase): Laser schneidet die Bohrung innen, die Fase ist Nacharbeit“. "
                 "Geschnitten und gerechnet wird wie bisher ([[step]]).",
                 "Schweißfase an Bohrungen im Import benannt, Rechnung unverändert."],
-    ["0.9.729", "<b>Rohrende an zwei Rohren</b> (Plan „Jede Rohrgeometrie“, G2): Sitzt ein Rohrende auf zwei runden "
+    ["0.9.730", "<b>Rohrende an zwei Rohren</b> (Plan „Jede Rohrgeometrie“, G2): Sitzt ein Rohrende auf zwei runden "
                 "Gegenrohren zugleich (Y- oder K-Knoten, z. B. Eckknoten an zwei Gurten), erkennt der STEP-Import beide "
                 "Gegenrohre und meldet „Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP“. Schnittlänge und "
                 "Preis bleiben wie gemessen; das Teil kommt zum Prüfen ([[step]]).",
                 "Rohrende an zwei Rohren (Y-/K-Knoten) erkannt und gemeldet."],
-    ["0.9.728", "<b>Aufgebohrte Rohrenden</b> (Plan „Jede Rohrgeometrie“, G2): Ist ein Rundrohr am Ende innen "
+    ["0.9.729", "<b>Aufgebohrte Rohrenden</b> (Plan „Jede Rohrgeometrie“, G2): Ist ein Rundrohr am Ende innen "
                 "aufgebohrt, erkennt der STEP-Import das Ende als geraden Schnitt statt „komplex“ und meldet „innen "
                 "aufgebohrt, die Bohrung wird nicht gelasert“. Schnittlänge und Preis bleiben gleich "
                 "([[step]]).",
                 "Aufgebohrte Rohrenden: gerader Schnitt mit Hinweis statt „komplex“."],
+    ["0.9.728", "<b>Griffe für Maße und Drehung</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Die "
+                "gewählte Kontur hat im 3D-Modell und im Fenster Abwicklung dieselben Griffe: Quadrate je Maß "
+                "(Ø, Länge, Breite, Höhe, Eckradius), ein Kreis zum Drehen und eine Raute für den Abstand im "
+                "Muster. Ziehen ändert das Maß live mit Fangen 0,5 mm, Doppelklick öffnet ein Eingabefeld. "
+                "Außerdem liegt eine gedrehte Kontur in Abwicklung und Loch nicht mehr gespiegelt, sondern genau "
+                "wie im 3D und in der STEP ([[editor_griffe]]).",
+                "Konturen an Griffen ändern und drehen"],
     ["0.9.727", "<b>Konturlinien im 3D genau wie die STEP</b> (Geometrie-Katalog, Paket G1): Jede Konturlinie im 3D "
                 "liegt jetzt höchstens 0,02 mm neben der Kante der STEP-Datei. Vorher wurde sie aus den Rechenpunkten "
                 "des Netzes gezeichnet und lag bei großen Teilen und langen Ellipsen bis 0,16 mm daneben (129 von 247 "

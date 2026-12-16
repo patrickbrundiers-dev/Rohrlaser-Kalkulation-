@@ -4946,7 +4946,7 @@ def kapitel_step(i):
             "Länge = längste Länge des Teils, Endschnitt = gerader Schnitt an der Außenkontur, Text „Fase nicht "
             "gelasert“; eine Fase durch die ganze Wand ohne 3D bekommt dazu einen Hinweis. Das Teil bleibt "
             "<i>plausibel</i> und wird ohne Häkchen-Prüfung übernommen.",
-            "<b>Aufgebohrte Enden</b> (seit 0.9.727): Ist ein Rundrohr an einem Ende innen aufgebohrt (Bohrung längs "
+            "<b>Aufgebohrte Enden</b> (seit 0.9.729): Ist ein Rundrohr an einem Ende innen aufgebohrt (Bohrung längs "
             "der Achse, höchstens doppelt so tief wie ihr Durchmesser), gilt das Ende trotzdem als gerader Schnitt. "
             "Der Bericht nennt „Ende A: innen aufgebohrt, die Bohrung wird nicht gelasert“; das Aufbohren selbst "
             "bitte als Zusatzarbeit prüfen. Schnittlänge und Rohrlänge bleiben wie gemessen.",
@@ -8524,6 +8524,18 @@ def kapitel_optimieren(i):
             "<b>Maße am Modell</b>: Die gewählte Kontur zeigt ihre Lage ab Ende A, bis Ende B und den Abstand zur "
             "nächsten Kontur auf derselben Fläche. <b>Doppelklick</b> auf ein Maß öffnet ein Feld an dieser Stelle; "
             "Rechnungen wie <i>L/2</i> gehen, Enter übernimmt.",
+            "<b>Griffe für Maße und Drehung</b> (seit 0.9.728, im 3D-Modell und im Fenster <b>Abwicklung</b> "
+            "gleich): Die gewählte Kontur hat kleine Quadrate an ihrem Rand, je Maß eines (Bohrung, Senkung, "
+            "Flowdrill Ø; Langloch Länge und Breite; Rechteck Breite, Höhe und Eckradius an der Ecke; Schlitz und "
+            "Ausklinkung Breite bzw. Radius). Ziehen ändert das Maß, es springt auf 0,5 mm (Alt = frei) und bleibt "
+            "in sinnvollen Grenzen (Langloch-Breite höchstens die Länge, Radius höchstens die halbe Seite). Der Kreis "
+            "über der Kontur dreht sie (ganze Grad, fängt 0°, 15°, 30° …), die Raute zwischen zwei Konturen eines "
+            "Musters stellt den Abstand. Während des Ziehens steht der Wert am Mauszeiger; der Zug ist ein Schritt "
+            "für Rückgängig. <b>Doppelklick</b> auf einen Griff öffnet ein Feld an dieser Stelle (Rechnungen wie "
+            "<i>50/2</i> gehen). Gravur, Polygon und Sonderkontur haben keine Maß-Griffe (dafür <i>Eckpunkte "
+            "bearbeiten …</i>). Seit 0.9.728 liegt eine gedrehte Kontur (z. B. Rechteck mit Drehung, Polygon) "
+            "auch in der Abwicklung und im ausgeschnittenen Loch genau wie im 3D und in der STEP-Datei; bis "
+            "0.9.727 stand sie dort gespiegelt.",
             "<b>Schnittebenen</b>: An Ende A (orange) und B (lila) steht die Schnittfläche halb durchsichtig, aber "
             "nur bei geradem Ende und Gehrung; ein Sonderanschnitt (komplexes Ende aus der STEP, Ausklinkung, "
             "Gegenrohr) zeigt keine Schnittebene (seit 0.9.351). Der "
