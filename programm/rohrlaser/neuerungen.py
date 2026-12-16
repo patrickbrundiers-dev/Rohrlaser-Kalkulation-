@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.739", "<b>Optimieren großer Angebote schneller</b> (Performance-Plan, Paket 1, gemessen mit der Rechenprobe "
+                "aus dem Support-Paket): Die Kontrolle der ineinandergelegten Endkonturen prüft jetzt nur noch die "
+                "Stellen, die überhaupt näher als der bisher kleinste Abstand liegen können. Das Ergebnis ist genau "
+                "dasselbe, das Optimieren eines Angebots mit 2860 Teilen braucht aber etwa die Hälfte der Zeit "
+                "(nachgerechnet 24 s statt 49 s). Der Zeitwächter nennt beim Gruppieren der Positionen die "
+                "Teilschritte, und die Schritte des Programmstarts zählen ohne die Wartezeit an der Anmeldung "
+                "([[zeitwaechter]]).",
+                "Optimieren großer Angebote etwa doppelt so schnell, Ergebnis gleich"],
     ["0.9.738", "<b>Wandstärke an Rechteck- und Quadratrohren</b> (Supportpaket 16.12.2026): Sind die Ecken innen "
                 "enger gerundet als außen (z. B. Außenradius 20, Innenradius 8), lag der kleinste Abstand Außen–Innen "
                 "in der Ecke; ein RE 150x100x8 wurde so als RE 150x100x6,3 gemessen und bekam ein neues Profil mit "
