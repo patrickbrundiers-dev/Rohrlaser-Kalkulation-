@@ -3791,7 +3791,7 @@ class Hauptfenster(QMainWindow):
             teile = [f"{n} Angebote"] if n is not None else []
             if warten >= 0.5:           # P-05 (29.11.2026): Wartezeit auf Anmeldung und Rückfragen nicht mitzählen
                 teile.append(f"ohne {warten:.0f} s Warten auf Eingaben (gesamt {alter:.0f} s)")
-            schritte = tempo.start_schritte()       # P0 15.12.2026: welcher Startschritt wie lange (mit Warten)
+            schritte = tempo.start_schritte(warten_ende=warten)     # P0: welcher Startschritt wie lange (ohne Warten)
             if schritte:
                 teile.append("Schritte: " + "; ".join(f"{name} {d:.1f} s" for name, d in schritte))
             return tempo.messung("Programmstart", max(alter - warten, 0.0), ", ".join(teile))
@@ -5445,15 +5445,24 @@ class Hauptfenster(QMainWindow):
             seite._ergebnisse_anzeigen()
 
     def ansicht_anwenden(self):
-        """Theme, Schriftgröße und Dichte aus den Einstellungen sofort übernehmen (ohne Neustart)."""
+        """Theme, Schriftgröße und Dichte aus den Einstellungen sofort übernehmen (ohne Neustart).
+        Qt muss dabei jedes offene Fenster neu gestalten; mit großen offenen Angeboten dauerte das 11 s ohne jedes
+        Zeichen (Supportpaket 16.12.2026, Dichte „komfortabel“): darum Sanduhr und ein benannter Abschnitt im
+        tempo.log."""
         from PySide6.QtWidgets import QApplication
-        stil.ansicht_wechseln(QApplication.instance(), self, self.db.einstellung("ansicht_thema"),
-                              self.db.einstellung("ansicht_schrift"), self.db.einstellung("ansicht_dichte"))
-        from . import symbole
-        symbole.versehen(self, nur_auffrischen=True)    # gesetzte Symbole in der neuen Theme-Farbe
-        if hasattr(self, "meine_leiste"):       # Symbole der eigenen Leiste und Schnellzugriffe in Theme-Farbe
-            from . import werkzeugleiste_qt
-            werkzeugleiste_qt.aendern(self)
+        from . import tempo
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            with tempo.abschnitt("Ansicht wechseln (alle offenen Fenster neu gestalten)"):
+                stil.ansicht_wechseln(QApplication.instance(), self, self.db.einstellung("ansicht_thema"),
+                                      self.db.einstellung("ansicht_schrift"), self.db.einstellung("ansicht_dichte"))
+                from . import symbole
+                symbole.versehen(self, nur_auffrischen=True)    # gesetzte Symbole in der neuen Theme-Farbe
+                if hasattr(self, "meine_leiste"):   # Symbole der eigenen Leiste und Schnellzugriffe in Theme-Farbe
+                    from . import werkzeugleiste_qt
+                    werkzeugleiste_qt.aendern(self)
+        finally:
+            QApplication.restoreOverrideCursor()
 
     def alles_neu_laden(self):
         self.start.neu_laden()
