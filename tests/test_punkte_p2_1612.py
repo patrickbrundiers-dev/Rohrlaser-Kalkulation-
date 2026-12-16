@@ -123,6 +123,15 @@ z = [tuple(p_) for p_ in neu["umriss"]]
 assert abs(neu["laenge"] - round(sum(math.dist(z[i], z[(i + 1) % 4]) for i in range(4)), 2)) < 1e-9
 assert dx == dq == 0.0
 assert pk.kante_bei(e, pk.ecken(e)[0], 0.5) in (0, 3)
+# Codex #927: Rundrohr über die Naht 0°/360° den kurzen Weg vergleichen; Polygon aus Umwandlung behält den Vergleich
+qn = sk.Querschnitt(dict(form="Rundrohr", a=60, wand=3))
+r1 = dict(art=sw.RECHTECK, anzahl=1, b=20, h=10, x=100, seite="359")
+r2 = dict(r1, seite="1")
+ab_naht = pk.abweichung_eingaben(qn, r2, r1)
+assert ab_naht is not None and ab_naht < 1.1, ab_naht          # 2° am Ø60 = 1,05 mm, nicht fast ein Umfang
+assert pk.ursprung_passt(dict(art=sw.POLYGON), dict(art=sw.RECHTECK))
+assert not pk.ursprung_passt(dict(art=sw.POLYGON), dict(art=sw.SCHLITZ))
+assert not pk.ursprung_passt(dict(art=sw.RECHTECK), dict(art=sw.LANGLOCH))
 ok("K3 Einfügen auf Bogen und Gerade ohne Formänderung, Löschen, Kreuzung abgelehnt; Sonderkontur neuer Umriss, "
    "Schnittlänge = Umfang, Ränder der Messung entfallen")
 

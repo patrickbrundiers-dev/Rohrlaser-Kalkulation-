@@ -531,10 +531,10 @@ class Skizze(QWidget):
         g.restore()
 
     def _ursprung_zeile(self, zeile):
-        """Konturzeile wie importiert, wenn sie dieselbe Art hat wie jetzt, sonst None."""
+        """Konturzeile wie importiert, wenn sie als Vergleich passt (punkt_kern.ursprung_passt), sonst None."""
         ko = (self.ursprung or {}).get("konturen") or []
         jetzt = (self.eingaben.get("konturen") or [])
-        if not 0 <= zeile < min(len(ko), len(jetzt)) or ko[zeile].get("art") != jetzt[zeile].get("art"):
+        if not 0 <= zeile < min(len(ko), len(jetzt)) or not pkern.ursprung_passt(jetzt[zeile], ko[zeile]):
             return None
         return ko[zeile]
 
