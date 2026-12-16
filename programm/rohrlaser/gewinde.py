@@ -204,7 +204,8 @@ def liste(p, gewinde_tab, einst=None):
 
 
 def preise(liste_):
-    """{Größe: € je Gewinde} der Zeilen mit Preis von Hand (gehen den Preisen aus Bohrungen prüfen vor)."""
+    """{Größe: € je Gewinde} der Zeilen mit Preis von Hand (gehen den Preisen aus Bohrungen prüfen vor). Der Preis
+    gilt je Größe: mehrere Zeilen einer Größe haben denselben Preis (GewindeTabelle.fehler weist verschiedene ab)."""
     return {z["groesse"]: z["preis"] for z in liste_ if _zahl(z.get("preis"))}
 
 
@@ -301,7 +302,13 @@ def nach_schweissen_s(p, k, tabellen):
     einst = (tabellen or {}).get("einstellungen") or {}
     if not zeiten_an(einst) or not str(p.get("gewinde") or "").strip():
         return 0.0
-    return sum(z["teil_s"] for z in zeilen_mit_zeit(p, k, tabellen) if z["nach_schweissen"])
+    alle = zeilen_mit_zeit(p, k, tabellen)
+    s = sum(z["teil_s"] for z in alle if z["nach_schweissen"])
+    c = _n(p.get("stueck"))
+    ruest = einstellung(einst, "gewinde_ruest_min") * 60
+    if s and ruest and c > 0 and all(z["nach_schweissen"] for z in alle):
+        s += ruest / c          # alle Gewinde erst an der Baugruppe: Rüstzeit dort (zeit_teil rechnet sie dann nicht)
+    return s
 
 
 def preis_unter_zeit(zeilen, preise_, satz):

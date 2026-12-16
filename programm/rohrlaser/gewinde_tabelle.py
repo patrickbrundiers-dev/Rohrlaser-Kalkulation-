@@ -202,6 +202,11 @@ class GewindeTabelle(QWidget):
                 t = w(r, spalte).text().strip()
                 if t and (_zahl(t) is None or _zahl(t) < 0):
                     return f"Gewinde Zeile {r + 1}: {name} „{t}“ ist keine Zahl ≥ 0."
+        preis = {}
+        for z in self.liste():       # Preis je Gewinde gilt je Größe (rechnen.gewinde_preis: Anzahl × Preis)
+            if z["preis"] is not None and preis.setdefault(z["groesse"], z["preis"]) != z["preis"]:
+                return (f"Gewinde {z['groesse']}: verschiedene Preise je Gewinde in mehreren Zeilen; der Preis gilt "
+                        "für alle Gewinde einer Größe.")
         return None
 
     # ------------------------------------------------------------------ Anzeige
@@ -221,6 +226,7 @@ class GewindeTabelle(QWidget):
         w = self.tabelle.cellWidget
         summe_eur = summe_s = schweissen_s = 0.0
         zeilen, preise_ = [], {}
+        hand = gewinde.preise(self.liste())
         for r in range(self.tabelle.rowCount()):
             z = self._zeile(r)
             if not z["groesse"]:
@@ -235,7 +241,7 @@ class GewindeTabelle(QWidget):
             w(r, PREIS).setPlaceholderText(rechnen.zahl(preis, 2) if isinstance(preis, (int, float)) else "–")
             t = z["zeit"] if z["zeit"] is not None else berechnet
             w(r, TEIL).setText(f"{rechnen.zahl(t * z['anzahl'], 1)} s" if t is not None else "")
-            p_eff = self._preis(z, preise_pos)
+            p_eff = self._preis(dict(z, preis=hand.get(z["groesse"])), preise_pos)
             summe_eur += z["anzahl"] * (p_eff or 0.0)
             if t is not None:
                 if z["nach_schweissen"]:

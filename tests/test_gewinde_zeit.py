@@ -137,7 +137,14 @@ ok(f"Kalkulation: Gewindezeit {soll:.1f} min (Personal, parallel), Preise bitgle
 zl_r, _ = kalk(gewinde_ruest_min=5.0)
 for z, z_ in zip(mit, [z for z in zl_r if z and z["pos"] in (30, 40)]):
     assert nah(z_["gewindezeit"], z["gewindezeit"] + 300 / z["stueck"]), (z_["gewindezeit"], z["gewindezeit"])
-ok("Rüstzeit Gewinde je Position auf die Stückzahl umgelegt")
+p30 = next(p for p in pos if p["pos"] == 30)
+alle_bg = dict(p30, gewinde_liste=json.dumps([dict(groesse="M8", anzahl=2, verfahren="schneiden",
+                                                    nach_schweissen=True)]))
+t_r = dict(tab, einstellungen=dict(db.einstellungen(), gewinde_ruest_min=5.0))
+t_0 = dict(tab, einstellungen=dict(db.einstellungen(), gewinde_ruest_min=0.0))
+assert gw.zeit_teil(alle_bg, k, t_r) == 0
+assert nah(gw.nach_schweissen_s(alle_bg, k, t_r), gw.nach_schweissen_s(alle_bg, k, t_0) + 300 / p30["stueck"])
+ok("Rüstzeit Gewinde je Position auf die Stückzahl umgelegt; alle Gewinde nach dem Schweißen: Rüstzeit an der BG")
 
 # --- Snapshots ---------------------------------------------------------------------------------------------------
 pb = rechnen.preisbasis_aus(kopf, pos, k, tab)

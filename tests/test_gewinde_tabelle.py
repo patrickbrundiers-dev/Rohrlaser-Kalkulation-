@@ -94,6 +94,11 @@ assert [(z["groesse"], z["verfahren"], z["preis"]) for z in dlg.gewinde_tabelle.
 dlg.gewinde_tabelle.tabelle.cellWidget(0, ZEIT).setText("abc")
 dlg._ok()
 assert not dlg.result() and "Zeit" in dlg.fehler.text(), dlg.fehler.text()
+dlg.gewinde_tabelle.tabelle.cellWidget(0, ZEIT).setText("")
+dlg.gewinde_tabelle.tabelle.cellWidget(1, PREIS).setText("0,50")
+dlg.gewinde_tabelle.tabelle.cellWidget(2, PREIS).setText("0,70")      # zwei M6-Zeilen, zwei Preise
+dlg._ok()
+assert not dlg.result() and "verschiedene Preise" in dlg.fehler.text(), dlg.fehler.text()
 ok("erneut öffnen zeigt die gespeicherten Zeilen; ungültige Zeit abgewiesen")
 
 # --- mehrere Positionen: Textfeld wie bisher ---------------------------------------------------------------------
