@@ -22,7 +22,6 @@ import threading
 import time
 import traceback
 from pathlib import Path
-from . import bausteine
 
 DATEI = "fehler.log"
 ABSTURZ = "absturz.log"
@@ -181,9 +180,9 @@ def _verbindung_melden(art, wert, tb):
         if VERBINDUNG is not None:
             VERBINDUNG(wert)
         elif _zeigen is meldung_dialog:
-            from PySide6.QtWidgets import QApplication
+            from PySide6.QtWidgets import QApplication, QMessageBox
             if QApplication.instance() is not None:
-                bausteine.warnen(None, "Verbindung zum Server unterbrochen", verbindung_text(wert))
+                QMessageBox.warning(None, "Verbindung zum Server unterbrochen", verbindung_text(wert))
     except Exception:                   # noqa: BLE001 – die Meldung selbst darf nie einen zweiten Fehler auslösen
         _log.warning("Meldung „Verbindung weg“ misslungen", exc_info=True)
     finally:
@@ -204,14 +203,14 @@ def _lesemodus_melden(wert):
     if _zeigen is None or _in_meldung or time.monotonic() - _lesemodus_zuletzt < 20:
         return
     _lesemodus_zuletzt = time.monotonic()
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QMessageBox
     if QApplication.instance() is None or _zeigen is not meldung_dialog:
         return
     _in_meldung = True
     try:
         text = str(wert) if type(wert).__name__ == "Lesemodus" else (
             "Lesemodus – Ändern ist erst mit gültiger Lizenz möglich (Hilfe → Lizenz …).")
-        bausteine.mitteilen(None, "Lesemodus", text + "\n\nAnsehen, Daten exportieren und Sicherungen gehen weiter.")
+        QMessageBox.information(None, "Lesemodus", text + "\n\nAnsehen, Daten exportieren und Sicherungen gehen weiter.")
     finally:
         _in_meldung = False
 

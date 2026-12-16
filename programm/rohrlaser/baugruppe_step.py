@@ -13,7 +13,6 @@ vorkommt, Unterbaugruppen wie im Strukturbaum, Namen = Artikelnummer bzw. Pos.
 - Teile ohne Lage (von Hand angelegt): neben die Baugruppe gelegt, mit Hinweis (F4 a). Schweißnähte nicht (F3 a).
 """
 from . import blech, schneidweg as sw, step_export, steckverbindung as stv, virtuell
-from . import bausteine
 
 
 def lage_matrix(lage, versatz_z=0.0):
@@ -192,12 +191,12 @@ class StepBaugruppe:
     def stl_speichern(self, pfad=None):
         """Netz der 3D-Ansicht (alle Teile in Einbaulage) als STL (stl_export, Plan Paket K5). Ergebnis: Pfad oder
         None; self.stl_dreiecke = Zahl der Dreiecke (für Tests)."""
-        from PySide6.QtWidgets import QFileDialog
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
         from . import stl_export
         a = getattr(getattr(self, "ansicht3d", None), "ansicht", None)
         netz = getattr(a, "netz", None)
         if not netz:
-            bausteine.einblenden(self, "Keine Teile mit 3D-Modell.")
+            QMessageBox.information(self, "STL speichern", "Keine Teile mit 3D-Modell.")
             return None
         name = self.step_name()
         if pfad is None:
@@ -209,13 +208,13 @@ class StepBaugruppe:
         try:
             self.stl_dreiecke = stl_export.speichern(pfad, netz, "datei", name)
         except OSError as x:
-            bausteine.warnen(self, "STL speichern", f"STL nicht gespeichert: {x}")
+            QMessageBox.warning(self, "STL speichern", f"STL nicht gespeichert: {x}")
             return None
         if not self.stl_dreiecke:
             return None
         if not getattr(self, "stumm", False):
-            bausteine.einblenden(self, f"Gespeichert: {pfad}\n{self.stl_dreiecke} Dreiecke, "
-                                 "Maße in mm, Einbaulage wie in der 3D-Ansicht.")
+            QMessageBox.information(self, "STL speichern", f"Gespeichert: {pfad}\n{self.stl_dreiecke} Dreiecke, "
+                                                           "Maße in mm, Einbaulage wie in der 3D-Ansicht.")
         return pfad
 
     def step_eintraege(self):
@@ -256,7 +255,7 @@ class StepBaugruppe:
         name = self.step_name()
         eintraege = self.step_eintraege()
         if not eintraege:
-            bausteine.einblenden(self, "Keine Teile mit 3D-Modell.")
+            QMessageBox.information(self, "STEP speichern", "Keine Teile mit 3D-Modell.")
             return None
         if pfad is None:
             pfad, _ = QFileDialog.getSaveFileName(self, "STEP speichern", step_export.vorschlag(self, name),
@@ -267,7 +266,7 @@ class StepBaugruppe:
             self._virtuell_erzeugen(eintraege, tmp)
             plan, hinweise = bauplan(name, eintraege, getattr(self, "bg", {}).get("knoten") or ())
             if not plan["teile"]:
-                bausteine.einblenden(self, "Keine Teile mit 3D-Modell.")
+                QMessageBox.information(self, "STEP speichern", "Keine Teile mit 3D-Modell.")
                 return None
             erg = step_export.mit_anzeige(self, plan, pfad, name=name,
                                           zeitlimit=step_export.zeitlimit_fuer(plan, step_export.ZEITLIMIT * 3))

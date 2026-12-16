@@ -130,4 +130,15 @@ assert "if not bausteine.entscheiden(self," in neu and 'ja="Löschen", nein="Beh
 assert 'bausteine.mitteilen(self, "Fertig", "Gelöscht.")' in neu, neu
 print("OK     M5 Umstellwerkzeug: Verben, Layout, Import")
 
+# M6 Fund 16.12. (Gesamtlauf): Qt-freie Module, die auch Auslastung/Hauptadmin laden, importierten nach der Umstellung
+# bausteine (auslastung.spec zog die Kalkulation mit, Hauptadmin-Anmeldung verbotener Import). Sie bleiben ausgelassen
+# und dürfen bausteine nicht importieren, auch nicht verzögert in einer Funktion.
+for name in meldungen_umstellen.QT_FREI:
+    assert meldungen_umstellen.AUSLASSEN.search(name + ".py"), name
+    baum = ast.parse((WURZEL / "programm" / "rohrlaser" / f"{name}.py").read_text(encoding="utf-8"))
+    importe = [a.name for k in ast.walk(baum) if isinstance(k, ast.ImportFrom) and k.module is None and k.level == 1
+               for a in k.names]
+    assert "bausteine" not in importe, f"{name}.py importiert bausteine"
+print("OK     M6 Qt-freie Module ohne bausteine (Auslastung, Hauptadmin, Kern)")
+
 print("Alle Meldungs-Prüfungen bestanden.")
