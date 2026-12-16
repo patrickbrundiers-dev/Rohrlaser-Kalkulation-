@@ -44,6 +44,7 @@ TESTS = [
     ("test_step_wie_modell.py", {}),
     ("test_step_einlesen.py", {}),
     ("test_step_profile.py", QT),
+    ("test_step_wand_ecken.py", {}),
     ("test_step_konturen.py", {}),
     ("test_step_anbau.py", {}),
     ("test_anbau_pruefen.py", {}),
