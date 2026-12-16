@@ -4895,7 +4895,7 @@ def kapitel_step(i):
             "Angebot, steht dort <b>… trotzdem noch einmal eintragen</b> (Vorgabe aus = überspringen). Nach dem "
             "Übernehmen fragt das Programm nichts mehr.",
             "Unten links steht, was übernommen wird, z. B. <i>8 von 11 Teilen werden übernommen · 2 Sätze, davon 1 "
-            "Schweißbaugruppe</i> (seit 0.9.745). <b>Übernehmen</b> (Eingabetaste) übernimmt; der Pfeil <b>▾</b> "
+            "Schweißbaugruppe</i> (seit 0.9.747). <b>Übernehmen</b> (Eingabetaste) übernimmt; der Pfeil <b>▾</b> "
             "daneben bietet <b>Übernehmen und Angebot (PDF)</b> (Strg+Eingabe: übernimmt, optimiert, prüft "
             "([[angebots_check]]) und schreibt gleich das Angebots-PDF) und <b>Übernehmen und fertigstellen</b>.",
             "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> zeigt den "
