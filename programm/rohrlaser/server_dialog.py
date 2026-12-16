@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog
 from . import design
 from . import NAME, datenspeicher, db_verbindung
 from . import server_betrieb as sb
+from . import bausteine
 
 ROT = f"color: {design.ROT};"
 GRUEN = f"color: {design.GRUEN};"
@@ -450,24 +451,24 @@ def verbinden(fenster, merk_pfad):
     d = VerbindenDialog(fenster, merk_pfad)
     if d.exec() != QDialog.Accepted:
         return False
-    QMessageBox.information(fenster, NAME, f"Dieser Arbeitsplatz ist jetzt mit „{d.zugang.get('name')}“ verbunden "
-                                           f"(Recht: {d.ergebnis['recht']}).\n\nBitte das Programm neu starten.\n\nDie lokalen "
-                                           "Daten dieses PCs bleiben unverändert. Als Verwalter bringt sie danach "
-                                           "Daten und Sicherung → Datenbank → „Lokale Daten auf den Server übertragen …“ in einem "
-                                           "Schritt auf den Server.")
+    bausteine.mitteilen(fenster, NAME, f"Dieser Arbeitsplatz ist jetzt mit „{d.zugang.get('name')}“ verbunden "
+                        f"(Recht: {d.ergebnis['recht']}).\n\nBitte das Programm neu starten.\n\nDie lokalen "
+                        "Daten dieses PCs bleiben unverändert. Als Verwalter bringt sie danach "
+                        "Daten und Sicherung → Datenbank → „Lokale Daten auf den Server übertragen …“ in einem "
+                        "Schritt auf den Server.")
     return True
 
 
 def zurueck(fenster, merk_pfad):
     """Daten und Sicherung → Datenbank → Zurück zur lokalen Datenbank. Ergebnis: True, wenn umgestellt (Neustart nötig)."""
-    if QMessageBox.question(fenster, NAME, "Wieder mit der lokalen Datenbank dieses PCs arbeiten? Die Daten am "
-                                           "Server bleiben unverändert, die lokalen Daten sind auf dem Stand vor dem "
-                                           "Umstellen.") != QMessageBox.Yes:
+    if not bausteine.entscheiden(fenster, NAME, "Wieder mit der lokalen Datenbank dieses PCs arbeiten? Die Daten am "
+                                 "Server bleiben unverändert, die lokalen Daten sind auf dem Stand vor dem "
+                                 "Umstellen.", ja="Umstellen", nein="Abbrechen"):
         return False
     if not sb.zurueck_lokal(merk_pfad):
-        QMessageBox.warning(fenster, NAME, "Auf diesem PC gibt es keine lokale Datenbank von vorher.")
+        bausteine.warnen(fenster, NAME, "Auf diesem PC gibt es keine lokale Datenbank von vorher.")
         return False
-    QMessageBox.information(fenster, NAME, "Umgestellt. Bitte das Programm neu starten.")
+    bausteine.mitteilen(fenster, NAME, "Umgestellt. Bitte das Programm neu starten.")
     return True
 
 
@@ -660,7 +661,7 @@ def abmeldung_pruefen(fenster, merk):
 
     def schliessen():
         fenster.close()
-        QMessageBox.information(None, f"{NAME} – abgemeldet", text)
+        bausteine.mitteilen(None, f"{NAME} – abgemeldet", text)
     QTimer.singleShot(0, schliessen)
     return True
 
@@ -748,7 +749,7 @@ def ablage_einstellen(fenster, pfad=None):
     except (sb.ServerFehler, db_verbindung.DbFehler) as e:
         fenster.meldung(str(e))
         if not fenster.stumm:
-            QMessageBox.warning(fenster, "Ablage am Server", fehler_text(e))
+            bausteine.warnen(fenster, "Ablage am Server", fehler_text(e))
         return None
     p, erreichbar = erg
     _, _, text = teilen.ablage_zustand(db)
@@ -807,11 +808,11 @@ def uebernehmen(fenster, angebot_id, fragen=True):
     belegt = fenster.__dict__.setdefault("_server_belegt", {})
     wer = belegt.get(angebot_id)
     nr = (fenster.db.angebot(angebot_id) or {}).get("nummer") or ""
-    if fragen and wer and not fenster.stumm and QMessageBox.question(
+    if fragen and wer and not fenster.stumm and not bausteine.entscheiden(
             fenster, "Angebot übernehmen",
             f"{wer['kuerzel']} bearbeitet Angebot {nr} gerade am Arbeitsplatz {wer['platz']}.\n\nJetzt hier "
             f"übernehmen? {wer['kuerzel']} sieht es danach nur noch an; was dort schon eingegeben ist, bleibt "
-            "gespeichert.") != QMessageBox.Yes:
+            "gespeichert.", ja="Übernehmen", nein="Abbrechen"):
         return False
     try:
         sm.uebernehmen(fenster.db, sm.objekt_angebot(angebot_id), nr, erwartet=wer)
@@ -911,7 +912,7 @@ def lokal_uebertragen(fenster):
         z = su.vorbereiten(fenster.db)
     except sb.ServerFehler as e:
         if not fenster.stumm:
-            QMessageBox.warning(fenster, titel, fehler_text(e))
+            bausteine.warnen(fenster, titel, fehler_text(e))
         fenster.meldung(f"Übertragen nicht möglich: {fehler_text(e)}")
         return None
     frage = ("Alle lokalen Daten dieses PCs (aus der Zeit vor dem Serverbetrieb) werden auf den Server übertragen.\n\n"
@@ -922,18 +923,18 @@ def lokal_uebertragen(fenster):
              "• Einstellungen dieses Arbeitsplatzes (Ordner, Ansicht …) bleiben die dieses Arbeitsplatzes.\n\n"
              "Der Server sichert vorher seinen Stand (Rückweg). Die lokalen Daten bleiben unverändert. Jetzt "
              "übertragen?")
-    if not fenster.stumm and QMessageBox.question(fenster, titel, frage) != QMessageBox.Yes:
+    if not fenster.stumm and not bausteine.entscheiden(fenster, titel, frage, ja="Übertragen", nein="Abbrechen"):
         return None
     bericht, fehler = im_hintergrund(fenster, titel, lambda m, f, a: su.uebertragen(z, m, f, a))
     if fehler:
         fenster.meldung(f"Übertragen: {fehler}")
         if not fenster.stumm:
-            QMessageBox.warning(fenster, titel, fehler)
+            bausteine.warnen(fenster, titel, fehler)
         return None
     text = su.bericht_text(bericht) + ordner_mitnehmen(fenster, bericht)
     fenster.meldung(f"{titel}: " + text.split("\n")[0])
     if not fenster.stumm:
-        QMessageBox.information(fenster, titel, text)
+        bausteine.mitteilen(fenster, titel, text)
     return bericht
 
 
@@ -978,7 +979,7 @@ def server_aktualisieren(fenster, datei=None, eltern=None):
         ziel = fu.datei_pruefen(datei)
     except sb.ServerFehler as e:
         if not fenster.stumm:
-            QMessageBox.warning(eltern, titel, fehler_text(e))
+            bausteine.warnen(eltern, titel, fehler_text(e))
         fenster.meldung(f"Server aktualisieren nicht möglich: {fehler_text(e)}")
         return None
     m = update.manifest_text(ziel)
@@ -990,18 +991,18 @@ def server_aktualisieren(fenster, datei=None, eltern=None):
              "vorher seine Daten (mit Rücksicherungsprobe), tauscht die Programmdateien und startet den Server-Dienst "
              "neu. Verbundene Arbeitsplätze verlieren dabei kurz die Verbindung. Die Datenbank hebt danach wie gewohnt "
              "ein Verwalter beim Start der neuen Version. Es wird keine Internetverbindung aufgebaut.")
-    if not fenster.stumm and QMessageBox.question(eltern, titel, frage) != QMessageBox.Yes:
+    if not fenster.stumm and not bausteine.entscheiden(eltern, titel, frage, ja="Update starten", nein="Abbrechen"):
         return None
     bericht, fehler = im_hintergrund(fenster, titel, lambda m_, f, a: fu.starten(z, datei, m_, f, a))
     if fehler:
         fenster.meldung(f"{titel}: {fehler}")
         if not fenster.stumm:
-            QMessageBox.warning(eltern, titel, fehler)
+            bausteine.warnen(eltern, titel, fehler)
         return None
     text = fu.bericht_text(bericht)
     fenster.meldung(f"{titel}: " + text.split("\n")[0])
     if not fenster.stumm:
-        QMessageBox.information(eltern, titel, text)
+        bausteine.mitteilen(eltern, titel, text)
     return bericht
 
 
