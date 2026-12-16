@@ -8590,6 +8590,16 @@ def kapitel_optimieren(i):
             "Verlauf; danach lässt sich jeder Punkt im Bild ziehen. Die Schnittlänge rechnet dann aus den Punkten wie "
             "bei jeder Endkontur. Ein Verlauf, der nicht am Teilende beginnt, wird nicht umgewandelt. Gehrung, "
             "Gegenrohr und Ausklinkung behalten ihre eigenen Griffe bzw. Fenster.",
+            "<b>Griffe im Blech-Editor</b> (seit 0.9.735, in der Abwicklung und am gefalteten Blech im 3D): die "
+            "gewählte Innenkontur hat dieselben Griffe wie am Rohr: Quadrate für Länge, Breite, Durchmesser und "
+            "Radius, ein Kreis für die Drehung (Rechteck, Langloch, Polygon …), beim Polygon ein weißer Kreis je "
+            "Eckpunkt. Ziehen fängt auf 0,5 mm bzw. 1° (Alt = frei), das Maß steht am Mauszeiger, ein Zug ist ein "
+            "Schritt für Rückgängig. Beim Ziehen eines Eckpunkts bleiben die übrigen Punkte an ihrer Stelle im Blech "
+            "(die Lage x/y wird nachgeführt). Rechtsklick auf einen Eckpunkt: <i>Punkt … löschen</i> (mindestens 3 "
+            "bleiben); auf einer Kante: <i>Punkt einfügen</i> (im 3D: Doppelklick auf die Kante). Im 3D sitzen die "
+            "Griffe auch auf gekanteten Schenkeln an der richtigen Stelle; Doppelklick auf ein Maß öffnet ein "
+            "Eingabefeld. Die STEP-Ansicht (nur Anzeige) und ein gebogenes Rohr im 3D (zeigt den STEP-Körper) haben "
+            "keine Griffe; das gebogene Rohr bearbeitet man in der Abwicklung.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "

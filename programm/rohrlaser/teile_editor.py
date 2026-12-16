@@ -470,7 +470,13 @@ class EditorRahmen(QObject):
         haupt.insertWidget(stelle, self.senkrecht, 1)
         haupt.insertWidget(stelle, self.band)
         a3 = self.ansicht()
-        self.werkzeug = editor_griffe.Werkzeug(self) if a3 is not None else None
+        if a3 is None:
+            self.werkzeug = None
+        elif self.art == "blech":               # P5: Griffe der Innenkonturen am gefalteten Blech
+            from .editor_griffe_blech import BlechWerkzeug
+            self.werkzeug = BlechWerkzeug(self)
+        else:
+            self.werkzeug = editor_griffe.Werkzeug(self)
         if a3 is not None:
             a3.vorher_auto = True               # V3: erster Stand = „vorher“ (Vorher-Nachher im Rechtsklick, Taste V)
             if a3.netz is not None and a3.vorher_netz is None:

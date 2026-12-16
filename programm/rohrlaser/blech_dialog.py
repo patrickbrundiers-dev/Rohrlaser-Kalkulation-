@@ -64,6 +64,14 @@ def _z_pos(alt, delta):
     return neu
 
 
+def _abstand_strecke(p, a, b):
+    """Abstand des Bildpunkts p zur Strecke a–b [Bildpunkte]."""
+    rx, ry = b.x() - a.x(), b.y() - a.y()
+    lg2 = rx * rx + ry * ry
+    t = 0.0 if lg2 < 1e-9 else max(0.0, min(1.0, ((p.x() - a.x()) * rx + (p.y() - a.y()) * ry) / lg2))
+    return math.hypot(p.x() - a.x() - t * rx, p.y() - a.y() - t * ry)
+
+
 class BlechSkizze(QWidget):
     """Abwicklung (Zuschnitt mit Biegelinien und Innenkonturen) und beim Kantteil die Seitenansicht. mini=True:
     nur der Zuschnitt ohne Beschriftung und Rand (Vorschaubild der Positionsliste, siehe vorschau.py)."""
@@ -80,6 +88,8 @@ class BlechSkizze(QWidget):
         self._ziehen = None
         self._neu = None                # beim Zeichnen der Außenkontur: Punkte [(x, y)]
         self._maus = None
+        self._k_griffe = []             # P5: [(QPointF, Zeile, Griff)] der gewählten Innenkontur
+        self.live = ""                  # P5: Maß am Mauszeiger beim Ziehen eines Griffs
         self.setMinimumHeight(0 if mini else 260)
         if not mini:
             self.setMouseTracking(True)
@@ -216,9 +226,42 @@ class BlechSkizze(QWidget):
     def _tol(self):
         return bz.FANG_PX / (self._rahmen[2] or 1)
 
+    def _kontur_griffe(self):
+        """P5 (Plan „Jede Kontur bearbeitbar“): Griffe der gewählten Innenkontur wie am Rohr: [(QPointF, Zeile,
+        Griff)]; Griff = griff_kern (Maß, Drehung) bzw. {feld: 'ecke', i, punkt} für Eckpunkte eines Polygons."""
+        art, _, nr = (self.markiert or "").partition(":")
+        konturen = self.eingaben.get("konturen") or []
+        if art != "kontur" or not nr.isdigit() or int(nr) >= len(konturen) or self._rahmen is None:
+            return []
+        r = int(nr)
+        z = konturen[r]
+        mitte = next(((x, y) for k, x, y in bz.kontur_mitten(self.eingaben, self.zuschnitt) if k == r), None)
+        if mitte is None:
+            return []
+        out = [(self.px(mitte[0] + g["punkt"][0], mitte[1] + g["punkt"][1]), r, g) for g in bz.kontur_griffe(z)]
+        out += [(self.px(mitte[0] + x, mitte[1] + y), r, dict(feld="ecke", i=i, punkt=(x, y), name=f"Punkt {i + 1}"))
+                for i, (x, y) in enumerate(bz.polygon_ecken(z))]
+        return out
+
     def _griffe_zeichnen(self, p):
         zs = self.zuschnitt
         p.setBrush(stil.farbe("#FFFFFF"))
+        self._k_griffe = [] if self._neu is not None else self._kontur_griffe()
+        for q, _, g in self._k_griffe:
+            p.setPen(QPen(stil.farbe(design.KARTE), 1.5) if g["feld"] != "ecke"
+                     else QPen(stil.farbe(FARBE_MARKIERT), 1.5))
+            p.setBrush(stil.farbe(FARBE_MARKIERT) if g["feld"] != "ecke" else stil.farbe(design.KARTE))
+            if g["feld"] in ("drehung", "ecke"):
+                p.drawEllipse(q, 5.0 if g["feld"] == "drehung" else 4.0, 5.0 if g["feld"] == "drehung" else 4.0)
+            else:
+                p.drawRect(QRectF(q.x() - 4.5, q.y() - 4.5, 9, 9))
+        p.setBrush(stil.farbe(design.KARTE))
+        if self.live and self._ziehen and self._ziehen.get("jetzt") is not None:
+            j = self._ziehen["jetzt"]
+            r_ = QRectF(j.x() + 14, j.y() + 10, p.fontMetrics().horizontalAdvance(self.live) + 10, 18)
+            p.setPen(stil.farbe(design.TEXT))
+            p.drawRect(r_)
+            p.drawText(r_, Qt.AlignCenter, self.live)
         if self._neu is None and zs.get("punkte") and self.markiert == "teil" and not self.boegen():
             p.setPen(QPen(stil.farbe(FARBE_MARKIERT), 1.4))
             for x, y in zs["punkte"]:
@@ -282,6 +325,14 @@ class BlechSkizze(QWidget):
             self._melden(dict(self.eingaben, form=blech.POLYGON,
                               punkte=bz.text(bz.polygon_aus(self.eingaben, self.zuschnitt))))
 
+    def _kontur_aendern(self, r, neu):
+        """P5: Änderung neu ({punkte, x, y}) an der Innenkontur r übernehmen (ein Schritt für Rückgängig)."""
+        if not neu:
+            return
+        e = json.loads(json.dumps(self.eingaben))
+        e["konturen"][r].update(neu)
+        self._melden(e)
+
     def _melden(self, e):
         self.eingaben = e
         try:
@@ -305,6 +356,11 @@ class BlechSkizze(QWidget):
             return None
         q, tol = self.mm(pos), self._tol()
         e = self.eingaben
+        nah = [(math.hypot(pos.x() - p_.x(), pos.y() - p_.y()), i, r, g) for i, (p_, r, g) in enumerate(self._k_griffe)]
+        nah = [x for x in nah if x[0] <= bz.FANG_PX]
+        if nah:                         # P5: Griff der gewählten Innenkontur (Maß, Drehung, Eckpunkt)
+            _, _, r, g = min(nah, key=lambda x: (x[0], x[1]))
+            return ("pecke", (r, g["i"])) if g["feld"] == "ecke" else ("griff", (r, g))
         if zs.get("punkte") and not self.boegen():
             i = bz.naechste_ecke(zs["punkte"], q, tol)
             if i is not None:
@@ -346,6 +402,10 @@ class BlechSkizze(QWidget):
             return
         t = self.treffer(pos)
         art = t[0] if t else None
+        if art in ("griff", "pecke"):   # P5: Griff ziehen, die Kontur bleibt gewählt
+            self._ziehen = dict(t=t, start=self.mm(pos), e=json.loads(json.dumps(self.eingaben)), neu=None, jetzt=pos)
+            self._fest = self._rahmen
+            return
         mid = {"kontur": f"kontur:{t[1]}" if t else None, "biegung": f"biegung:{t[1]}" if t else None}.get(art, "teil")
         self.markieren(mid)
         self.gewaehlt.emit(mid)
@@ -364,11 +424,25 @@ class BlechSkizze(QWidget):
         z = self._ziehen
         if z is None:
             t = self.treffer(pos)
-            self.setCursor(Qt.SizeAllCursor if t and t[0] in ("ecke", "kontur") else
+            self.setCursor(Qt.SizeAllCursor if t and t[0] in ("ecke", "kontur", "griff", "pecke") else
                            Qt.SizeVerCursor if t and (t[0] == "biegung" or t[1] in ("oben", "unten")) else
                            Qt.SizeHorCursor if t else Qt.ArrowCursor)
             return
         x, y = self.mm(pos)
+        z["jetzt"] = pos
+        if z["t"][0] in ("griff", "pecke"):     # P5: Maße fangen selbst (0,5 mm / 1°), Alt = frei
+            an = not (ereignis.modifiers() & Qt.AltModifier)
+            dx, dy = x - z["start"][0], y - z["start"][1]
+            try:
+                neu = self.griff_gezogen(z["e"], z["t"], dx, dy, an)
+                zs = blech.zuschnitt(neu) if neu else None
+            except (ValueError, TypeError, IndexError):
+                return
+            if neu and zs:
+                z["neu"] = neu
+                self.eingaben, self.zuschnitt = neu, zs
+            self.update()
+            return
         dx = bz.fangen(x - z["start"][0], self.raster)
         dy = bz.fangen(y - z["start"][1], self.raster)
         try:
@@ -405,8 +479,30 @@ class BlechSkizze(QWidget):
             e[schl] = round(_z_pos(e.get(schl), dx), 3)
         return e
 
+    def griff_gezogen(self, e, t, dx, dy, an=True):
+        """P5: Eingaben e, nachdem der Griff t ('griff', (Zeile, Griff)) bzw. Eckpunkt ('pecke', (Zeile, i)) um
+        (dx, dy) mm gezogen wurde, oder None (ungültig, z. B. zwei Punkte aufeinander)."""
+        e = json.loads(json.dumps(e))
+        art, (r, x) = t
+        z = e["konturen"][r]
+        if art == "griff":
+            neu, self.live = bz.griff_gezogen(z, x, dx, dy, an)
+        else:
+            px, py = bz.polygon_ecken(z)[x]
+            neu = bz.polygon_ecke_neu(z, x, (px + dx, py + dy), 0.5 if an else 0.0)
+            self.live = f"Punkt {x + 1}" if neu else "Punkte lägen aufeinander"
+            if neu is None:
+                return None
+        for k_, v in neu.items():
+            if v is None:
+                z.pop(k_, None)
+            else:
+                z[k_] = v
+        return e
+
     def mouseReleaseEvent(self, ereignis):
         z, self._ziehen = self._ziehen, None
+        self.live = ""
         self._fest = None
         if z and z.get("neu"):
             self._melden(z["neu"])
@@ -442,6 +538,23 @@ class BlechSkizze(QWidget):
             return None
         m = QMenu(self)
         q, tol = self.mm(QPointF(pos)), self._tol()
+        t = self.treffer(QPointF(pos))
+        if t and t[0] == "pecke":       # P5: Eckpunkt eines Polygons (Innenkontur) löschen
+            r, i = t[1]
+            z = self.eingaben["konturen"][r]
+            a = m.addAction(f"Punkt {i + 1} löschen", lambda: self._kontur_aendern(r, bz.polygon_ecke_weg(z, i)))
+            a.setEnabled(bz.polygon_ecke_weg(z, i) is not None)
+            return m
+        art, _, nr = (self.markiert or "").partition(":")
+        if art == "kontur" and nr.isdigit() and int(nr) < len(self.eingaben.get("konturen") or ()):
+            r = int(nr)                 # P5: Punkt auf einer Kante des gewählten Polygons einfügen
+            z = self.eingaben["konturen"][r]
+            ecken = [p_ for p_, rr, g in self._k_griffe if rr == r and g["feld"] == "ecke"]
+            for i in range(len(ecken)):
+                a_, b_ = ecken[i], ecken[(i + 1) % len(ecken)]
+                if _abstand_strecke(QPointF(pos), a_, b_) <= bz.FANG_PX:
+                    m.addAction("Punkt einfügen", lambda i=i: self._kontur_aendern(r, bz.polygon_ecke_dazu(z, i)))
+                    return m
         pk = list(zs.get("punkte") or ()) if not self.boegen() else []
         if self.boegen():
             m.addAction("Bögen in Eckpunkte umwandeln", self.boegen_aufloesen)

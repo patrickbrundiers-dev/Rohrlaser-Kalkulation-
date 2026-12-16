@@ -170,3 +170,98 @@ def kontur_radius(z):
         b, h = blech.gravur_masse(z)
         return max(b, h) / 2
     return 4.0
+
+
+# ---------------------------------------------------------------------- P5 (Plan „Jede Kontur bearbeitbar“)
+# Dieselben Griffe wie am Rohr (griff_kern, punkt_kern): Maße und Drehwinkel der gewählten Innenkontur, Eckpunkte
+# eines Polygons. Lage um die Mitte der Kontur in mm, y nach oben (wie blech.kontur_umriss).
+def kontur_griffe(z):
+    """Maß- und Drehgriffe einer Innenkontur (griff_kern.griffe ohne Teilung; Drehung nur für blech.DREH_ARTEN)."""
+    from . import griff_kern as gk
+    if z.get("linien"):
+        return []
+    try:
+        liste = gk.griffe(dict(z, anzahl=1))
+    except (ValueError, TypeError, ZeroDivisionError):
+        return []
+    return [g for g in liste if g["feld"] != "abstand"
+            and (g["feld"] != "drehung" or z.get("art") in blech.DREH_ARTEN)]
+
+
+def _mitte(pk):
+    return sum(x for x, _ in pk) / len(pk), sum(y for _, y in pk) / len(pk)
+
+
+def _polygon(z):
+    """Eckpunkte [(x, y)] eines Polygons ohne Bögen (wie eingegeben) oder []."""
+    if z.get("art") != sw.POLYGON or z.get("linien"):
+        return []
+    try:
+        roh = sw.punkte_roh(z.get("punkte"))
+    except ValueError:
+        return []
+    if len(roh) < 3 or any(b for *_, b in roh):
+        return []
+    return [(float(x), float(y)) for x, y, _ in roh]
+
+
+def polygon_ecken(z):
+    """Eckpunkte des Polygons um seine Mitte, gedreht wie gezeichnet (blech.kontur_umriss) oder []."""
+    pk = _polygon(z)
+    if not pk:
+        return []
+    mx, my = _mitte(pk)
+    return blech.gedreht([(x - mx, y - my) for x, y in pk], blech.drehung(z))
+
+
+def _mit_lage(z, pk_alt, pk_neu):
+    """Änderung {punkte, x, y}: wandert die Mitte, wird die Lage nachgeführt, die übrigen Punkte bleiben stehen."""
+    (ax, ay), (nx, ny) = _mitte(pk_alt), _mitte(pk_neu)
+    (dx, dy), = blech.gedreht([(nx - ax, ny - ay)], blech.drehung(z))
+    neu = dict(punkte=text(pk_neu))
+    if z.get("x") is not None and z.get("y") is not None:
+        neu.update(x=round(_z(z["x"]) + dx, 3), y=round(_z(z["y"]) + dy, 3))
+    return neu
+
+
+def polygon_ecke_neu(z, i, lokal, raster=1.0):
+    """Punkt i an die Stelle lokal (um die Mitte, gedreht wie gezeichnet) ziehen -> Änderung oder None."""
+    pk = _polygon(z)
+    if not 0 <= i < len(pk):
+        return None
+    mx, my = _mitte(pk)
+    (ux, uy), = blech.gedreht([lokal], -blech.drehung(z))
+    neu = list(pk)
+    neu[i] = (round(fangen(ux + mx, raster), 3), round(fangen(uy + my, raster), 3))
+    if any(math.dist(neu[i], q) < 0.01 for j, q in enumerate(neu) if j != i):
+        return None
+    return _mit_lage(z, pk, neu)
+
+
+def polygon_ecke_weg(z, i):
+    """Punkt i löschen (mindestens 3 bleiben) -> Änderung oder None."""
+    pk = _polygon(z)
+    if len(pk) <= 3 or not 0 <= i < len(pk):
+        return None
+    return _mit_lage(z, pk, pk[:i] + pk[i + 1:])
+
+
+def polygon_ecke_dazu(z, i):
+    """Punkt in der Mitte der Kante i → i+1 einfügen (Form bleibt) -> Änderung oder None."""
+    pk = _polygon(z)
+    if not 0 <= i < len(pk):
+        return None
+    a, b = pk[i], pk[(i + 1) % len(pk)]
+    neu = pk[:i + 1] + [(round((a[0] + b[0]) / 2, 3), round((a[1] + b[1]) / 2, 3))] + pk[i + 1:]
+    return _mit_lage(z, pk, neu)
+
+
+def griff_gezogen(z, g, dx, dy, an=True):
+    """Griff g (kontur_griffe) um (dx, dy) mm gezogen -> (Änderung der Zeile, Text am Mauszeiger)."""
+    from . import griff_kern as gk
+    if g["feld"] == "drehung":
+        wert = gk.drehung_neu(z, (g["punkt"][0] + dx, g["punkt"][1] + dy), an)
+    else:
+        ux, uy = g["richtung"]
+        wert = gk.wert_neu(g, dx * ux + dy * uy, an)
+    return gk.aenderung(g, wert), gk.text(g, wert)
