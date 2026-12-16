@@ -3415,7 +3415,10 @@ def zusatz_werte(p, k, tabellen, kopf=None):
     Arbeitsgang-Regeln (zusatz_regeln.py, Plan Abrechnungsregeln): automatische Zusatzarbeiten kommen dazu (auto =
     True); eine passende Regel mit Preis setzt Abrechnung, Preis, Menge aus, Faktor und Mindestbetrag je Teil, aber
     nur bei Preisständen ab 28.10.2026 (Merker 'regeln') und automatischen, damit alte Angebote gleich bleiben. Werte
-    von Hand in der Position (Menge, Preis) gehen vor. regel = Name der Regel, deren Preis gilt."""
+    von Hand in der Position (Menge, Preis) gehen vor. regel = Name der Regel, deren Preis gilt.
+    Zusatzarbeiten je Staffel (16.12.2026, zusatz_mehr): ein Preis je Stufe im Kopf (zusatz_mehr.ZUSATZ_PREISE) geht
+    allem vor, danach die Preisstaffel am Eintrag (preis_staffel, angewendet in _zusatz_umlegen); dazu Fixanteil je
+    Auftrag und Mindestbetrag der Stufe. Neue Felder im Ergebnis nur, wenn sie genutzt werden (sonst bitgleich)."""
     from . import zusatz_regeln as zr
     katalog = {z.get("name"): z for z in tabellen.get("zusatzarbeiten") or ()}
     saetze = stundensaetze(tabellen)
@@ -3425,6 +3428,7 @@ def zusatz_werte(p, k, tabellen, kopf=None):
     liste = zusatz_liste(p)
     if regeln and not ist_baugruppe(p):
         liste = liste + zr.automatische(p, kopf, k, tabellen, {e["name"] for e in liste})
+    stufen_preise = zusatz_mehr.preise_im_kopf(kopf)
     out = []
     for e in liste:
         stand = e.get("stand") if isinstance(e.get("stand"), dict) else None   # Preisstand beim Hinzufügen
@@ -3447,12 +3451,19 @@ def zusatz_werte(p, k, tabellen, kopf=None):
             menge = m * faktor if m is not None else None
         if art == "€/h" and menge is None:
             menge = zusatz_vorgabe_s(kz)
+        ueber = zusatz_mehr.preis_fuer(stufen_preise, e["name"], p.get("pos")) if stufen_preise else {}
+        nur_st = zr.nur_stueck(e["name"])
+        preis_stufe = ueber.get("preis") if art != "s/Stück" else None      # s/Stück: Laserzeit, kein Preis
+        staffel_eintrag = e.get("preis_staffel") if preis_stufe is None and art not in ("€/h", "s/Stück", "€/Angebot") \
+            and isinstance(e.get("preis_staffel"), str) and zusatz_mehr.ab_tabelle(e["preis_staffel"]) else None
         formel_preis = None
         if art == "€/Stück" and not zr.nur_stueck(e["name"]) and zusatz_formel.hat_formel(kz):
             # Plan PROfirst G3: Preis je Teil aus Formel/Wertetabelle (Stückzahl 1 je Teil)
             satz_h = kz.get("satz") if stand else zusatz_preis(kz, saetze)["satz"]
             formel_preis = zusatz_formel.preis(kz, p, k, tabellen, satz_h)
-        if isinstance(e.get("preis"), (int, float)):
+        if preis_stufe is not None:
+            preis = preis_stufe
+        elif isinstance(e.get("preis"), (int, float)):
             preis = e["preis"]
         elif r and not _leer(r.get("preis")):
             preis = _n(r["preis"])
@@ -3462,17 +3473,20 @@ def zusatz_werte(p, k, tabellen, kopf=None):
             preis = _n(kz.get("preis")) if stand else zusatz_preis(kz, saetze)["preis"]
         wert = _n(menge) * preis / (3600 if art == "€/h" else 1)
         # Paket 2c (zusatz_mehr.py): Lernkurve nach Stückzahl (CALC-007) und Sperrgut-Zuschlag (CALC-019)
-        faktor_mehr = 1.0
+        faktor_mehr = faktor_sperr = 1.0
         if art not in ("s/Stück", "€/Angebot") and not zr.nur_stueck(e["name"]):
-            faktor_mehr = zusatz_mehr.lernfaktor(kz, p.get("stueck")) * zusatz_mehr.sperr_faktor(
+            faktor_sperr = zusatz_mehr.sperr_faktor(
                 kz, p.get("laenge"), zusatz_menge_auto("€/kg", p, k) if _n(kz.get("sperr_ab_kg")) else None)
+            # Preis der Stufe gilt schon für die Menge: ohne Lernkurve (Plan Zusatzarbeiten je Staffel, Frage 4)
+            faktor_mehr = (1.0 if preis_stufe is not None else zusatz_mehr.lernfaktor(kz, p.get("stueck"))) * faktor_sperr
         wert *= faktor_mehr
         mindest_teil = _n(r.get("mindest_teil")) if r and not _leer(r.get("mindest_teil")) else _n(kz.get("mindest_teil"))
         if mindest_teil and art not in ("s/Stück", "€/Angebot"):
             wert = max(wert, mindest_teil)
         # CALC-008: Preisstaffel im Angebot, nur ohne Preis von Hand, Regel oder Formel (rechnen._zusatz_umlegen)
         staffel = kz.get("staffel") if art not in ("€/h", "s/Stück", "€/Angebot") and not isinstance(
-            e.get("preis"), (int, float)) and not (r and not _leer(r.get("preis"))) and formel_preis is None else None
+            e.get("preis"), (int, float)) and not (r and not _leer(r.get("preis"))) and formel_preis is None \
+            and preis_stufe is None and not staffel_eintrag else None
         if kz.get("fremd") == "ja" or art in ("s/Stück", "€/Angebot"):
             arbeit_s = 0.0
         elif art == "€/h":
@@ -3482,6 +3496,7 @@ def zusatz_werte(p, k, tabellen, kopf=None):
         else:   # Stammdaten (auch für Preisstände ohne Zeitaufwand, die Zeit ändert den Preis nicht)
             kat = katalog.get(e["name"])
             arbeit_s = _n(zusatz_preis(kat, saetze)["zeit_s"]) * _n(menge) if kat else 0.0
+        arbeit_satz = None
         if not arbeit_s and kz.get("fremd") != "ja" and art not in ("s/Stück", "€/Angebot", "€/h") and satz_zeit > 0:
             # Patrick 27.11.2026: eigene Zusatzarbeit ohne Zeitaufwand: Zeit = Preis ÷ Stundensatz (Einstellung
             # zusatz_stundensatz); ändert keinen Preis, nur Zeiten und Personalzeit
@@ -3489,8 +3504,11 @@ def zusatz_werte(p, k, tabellen, kopf=None):
             if vk_fest(e):      # Preis = Verkauf: Zeit aus den internen Kosten, nicht aus dem Verkaufspreis
                 ke = float(e["kosten"]) if isinstance(e.get("kosten"), (int, float)) else (
                     _n(kz.get("preis")) if stand else zusatz_preis(kz, saetze)["preis"])
+                if vk_fest(e) and ueber.get("kosten") is not None:
+                    ke = ueber["kosten"]
                 basis = _n(menge) * ke
             arbeit_s = basis / satz_zeit * 3600
+            arbeit_satz = satz_zeit
         out.append(dict(name=e["name"], art=art, einheit=ZUSATZ_EINHEIT.get(art, ""), menge=menge, preis=preis,
                         betrag=0.0 if art in ("s/Stück", "€/Angebot") else wert,
                         pauschal=wert if art == "€/Angebot" else 0.0, zeit=wert if art == "s/Stück" else 0.0,
@@ -3504,15 +3522,32 @@ def zusatz_werte(p, k, tabellen, kopf=None):
                         staffel=staffel or None, faktor_mehr=faktor_mehr,
                         mindest_teil=mindest_teil if art not in ("s/Stück", "€/Angebot") else 0.0,
                         fracht=_n(kz.get("fracht_fremd")) if kz.get("fremd") == "ja" else 0.0))
+        # Zusatzarbeiten je Staffel (16.12.2026): Felder nur, wenn genutzt (alte Angebote bleiben bitgleich)
+        if preis_stufe is not None:
+            out[-1]["quelle_preis"] = zusatz_mehr.QUELLE_STUFE
+        if staffel_eintrag:
+            out[-1].update(preis_staffel=staffel_eintrag, faktor_sperr=faktor_sperr)
+            if arbeit_satz:
+                out[-1]["arbeit_satz"] = arbeit_satz
+        if not nur_st and art != "s/Stück":
+            fix = ueber.get("fix") if ueber.get("fix") is not None else zusatz_mehr.zahl(e.get("fix"))
+            if fix:
+                out[-1]["fix"] = fix
+            if ueber.get("mindest") is not None:
+                out[-1]["mindest"] = ueber["mindest"]
         if vk_fest(e) and art not in ("s/Stück",):
             # Zusatzarbeiten flexibel (Patrick 23.11.2026): Preis je Einheit ist der Verkaufspreis (ohne Zuschlag und
             # Gewinn); interne Kosten je Teil = Menge × Preis des Preisstands bzw. der Stammdaten (Kostenpreis)
             kosten_einheit = _n(kz.get("preis")) if stand else zusatz_preis(kz, saetze)["preis"]
             if isinstance(e.get("kosten"), (int, float)):
                 kosten_einheit = float(e["kosten"])
+            if ueber.get("kosten") is not None:      # interne Kosten der Stufe (Preis = Verkauf)
+                kosten_einheit = ueber["kosten"]
             kosten = _n(menge) * kosten_einheit / (3600 if art == "€/h" else 1)
             out[-1].update(vk=True, kosten_teil=0.0 if art == "€/Angebot" else kosten,
                            kosten_pauschal=kosten if art == "€/Angebot" else 0.0)
+            if staffel_eintrag and arbeit_satz:
+                out[-1]["kosten_einheit"] = kosten_einheit
     return out
 
 
@@ -5077,6 +5112,7 @@ def _zusatz_umlegen(positionen, aktiv, laser, k, tabellen, kopf=None):
     mit 'teil']}."""
     zus = {i: zusatz_werte(positionen[i], k, tabellen, kopf) if i in laser else [] for i in aktiv}
     zusatz_mehr.staffeln_anwenden(zus, positionen, aktiv)        # CALC-008 Preisstaffel nach Menge im Angebot
+    zusatz_mehr.eintrag_staffeln_anwenden(zus, positionen, aktiv)  # Preisstaffel am Eintrag (16.12.2026)
     zus_summe, zus_teile, zus_pauschal, zus_mindest = {}, {}, {}, {}
     for i in aktiv:
         c = _n(positionen[i].get("stueck"))
@@ -5121,7 +5157,8 @@ def _zusatz_umlegen(positionen, aktiv, laser, k, tabellen, kopf=None):
                 e["teil"] += e["ruest_teil"]
                 if not e["fremd"]:
                     e["arbeit_s"] = _n(e.get("arbeit_s")) + e["ruest_s_teil"]
-    return zusatz_mehr.fracht_umlegen(zus, positionen, aktiv)    # CALC-016 Fracht der Fremdleistung
+    zusatz_mehr.fracht_umlegen(zus, positionen, aktiv)           # CALC-016 Fracht der Fremdleistung
+    return zusatz_mehr.fix_umlegen(zus, positionen, aktiv)       # Fixanteil je Auftrag (16.12.2026)
 
 
 def zusatz_aufteilung(zus):
