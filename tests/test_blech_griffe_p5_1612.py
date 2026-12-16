@@ -61,6 +61,25 @@ for dreh in (0, 30):
     assert gleich([absolut(dazu)[i] for i in (0, 2, 3, 4)], alt)
 assert bz.polygon_ecke_weg(dict(art=sw.POLYGON, punkte="0,0; 10,0; 0,10", x=0, y=0), 0) is None
 assert bz.polygon_ecke_neu(poly, 2, bz.polygon_ecken(poly)[1], raster=0) is None      # auf Punkt 2
+# Codex #930: Drehgriff am Polygon; Polygon ohne Lage: Eckpunkt bearbeiten lässt alles an seiner Stelle
+pd = [g for g in bz.kontur_griffe(dict(art=sw.POLYGON, anzahl=1, punkte="0,0; 20,0; 20,10; 0,10", x=0, y=0))
+      if g["feld"] == "drehung"]
+assert len(pd) == 1 and pd[0]["punkt"][0] > 11, pd
+aend, _ = bz.griff_gezogen(dict(art=sw.POLYGON, punkte="0,0; 20,0; 20,10; 0,10", x=0, y=0), pd[0],
+                           -pd[0]["punkt"][0], pd[0]["punkt"][0])        # Griff auf 90° ziehen
+assert aend == {"drehung": 90.0}, aend
+ef = dict(dicke=2, laenge=200, breite=100, konturen=[dict(art=sw.POLYGON, anzahl=1, punkte="0,0; 20,0; 20,10; 0,10"),
+                                                     dict(art=sw.BOHRUNG, anzahl=1, d=8)])
+zsf = blech.zuschnitt(ef)
+vorher = {r: (x, y) for r, x, y in bz.kontur_mitten(ef, zsf)}
+fest = bz.festgehalten(ef, zsf)
+assert all(fest["konturen"][r].get("x") is not None for r in vorher)
+assert {r: (x, y) for r, x, y in bz.kontur_mitten(fest, zsf)} == {r: (round(x, 3), round(y, 3)) for r, (x, y)
+                                                                    in vorher.items()}
+alt_f = absolut(fest["konturen"][0])
+p0 = dict(fest["konturen"][0], **bz.polygon_ecke_weg(fest["konturen"][0], 1))
+assert gleich(absolut(p0), [alt_f[i] for i in (0, 2, 3)])
+assert "x" not in ef["konturen"][0]                       # Original unverändert
 ok("B1 Kern: Maß-/Drehgriffe, Eckpunkt ziehen/löschen/einfügen, übrige Punkte bleiben (auch 30° gedreht)")
 
 # ------------------------------------------------------------------ B2 Lage im 3D

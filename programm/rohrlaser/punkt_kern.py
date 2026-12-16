@@ -266,7 +266,7 @@ def lage(qs, e, dx, dq, L):
     """Lage nach einer Verschiebung der Mitte um (dx längs, dq quer) [mm]: {x, seite, q} für _verschoben. Genau
     (q auf 0,001 mm, Winkel auf 0,001°), damit unveränderte Eckpunkte am Rohr stehen bleiben (das Verschieben am
     Pfeil rundet auf 0,1)."""
-    from .editor_griffe import x_neu
+    from .griff_kern import x_neu
     out = {}
     if abs(dx) > 1e-9 and e.get("x") is not None:
         out.update(x_neu(e, None, sw._z(e.get("x")) + dx, L))
@@ -306,16 +306,27 @@ def abweichung_eingaben(qs, e_neu, e_alt):
     """Größter Abstand [mm] einer bearbeiteten Kontur zu ihrem Original (STEP-Import), beide an ihrer Stelle in der
     Abwicklung (x längs, s am Umfang), oder None (ohne Lage oder Form)."""
     try:
-        out = []
+        out, mitten = [], []
         for e in (e_neu, e_alt):
             if e is None or e.get("x") is None:
                 return None
             um = sk.umriss_kontur(e) or []
             x0, s0 = sw._z(e.get("x")), sk.s_lage(qs, e)
+            if mitten and qs.umfang:        # über die Naht 0/Umfang den kurzen Weg vergleichen (Rundrohr)
+                s0 += round((mitten[0] - s0) / qs.umfang) * qs.umfang
+            mitten.append(s0)
             out.append([(x0 + dx, s0 + dq) for dx, dq in um])
     except (ValueError, TypeError, ZeroDivisionError, KeyError):
         return None
     return abweichung(*out)
+
+
+def ursprung_passt(jetzt, alt):
+    """Passt die importierte Zeile alt als Vergleich zur Zeile jetzt? Gleiche Art, oder jetzt ein Polygon aus
+    „In freie Kontur umwandeln“ einer Formkontur (der STEP-Vergleich bleibt nach der Umwandlung)."""
+    if not jetzt or not alt:
+        return False
+    return alt.get("art") == jetzt.get("art") or (jetzt.get("art") == sw.POLYGON and alt.get("art") in FREI_ARTEN)
 
 
 # ---------------------------------------------------------------------- In freie Kontur umwandeln (P2)

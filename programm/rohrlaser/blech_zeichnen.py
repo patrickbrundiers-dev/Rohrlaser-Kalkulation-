@@ -5,6 +5,7 @@ und Außenkanten in der Abwicklung ziehen.
 Hier nur die Rechnung ohne Oberfläche (Punkte in mm, y nach oben wie blech.zuschnitt); die Maus bedient
 blech_dialog.BlechSkizze.
 """
+import json
 import math
 
 from . import blech, schneidweg as sw
@@ -176,7 +177,8 @@ def kontur_radius(z):
 # Dieselben Griffe wie am Rohr (griff_kern, punkt_kern): Maße und Drehwinkel der gewählten Innenkontur, Eckpunkte
 # eines Polygons. Lage um die Mitte der Kontur in mm, y nach oben (wie blech.kontur_umriss).
 def kontur_griffe(z):
-    """Maß- und Drehgriffe einer Innenkontur (griff_kern.griffe ohne Teilung; Drehung nur für blech.DREH_ARTEN)."""
+    """Maß- und Drehgriffe einer Innenkontur (griff_kern.griffe ohne Teilung; Drehung nur für blech.DREH_ARTEN,
+    beim Polygon ein Drehgriff außerhalb der Eckpunkte, Codex #930)."""
     from . import griff_kern as gk
     if z.get("linien"):
         return []
@@ -184,8 +186,27 @@ def kontur_griffe(z):
         liste = gk.griffe(dict(z, anzahl=1))
     except (ValueError, TypeError, ZeroDivisionError):
         return []
-    return [g for g in liste if g["feld"] != "abstand"
-            and (g["feld"] != "drehung" or z.get("art") in blech.DREH_ARTEN)]
+    out = [g for g in liste if g["feld"] != "abstand"
+           and (g["feld"] != "drehung" or z.get("art") in blech.DREH_ARTEN)]
+    ecken = polygon_ecken(z)
+    if ecken and z.get("art") in blech.DREH_ARTEN and not any(g["feld"] == "drehung" for g in out):
+        aussen = max(math.hypot(x, y) for x, y in ecken) + 6.0
+        w = math.radians(_z(z.get("drehung")))
+        out.append(dict(feld="drehung", punkt=(aussen * math.cos(w), aussen * math.sin(w)), richtung=None,
+                        faktor=1.0, wert=_z(z.get("drehung")), lo=None, hi=None, name="Drehwinkel"))
+    return out
+
+
+def festgehalten(e, zs):
+    """Eingaben e (Kopie) mit Lage x/y an jeder Innenkontur ohne Lage, so wie sie jetzt gezeichnet ist: beim
+    Bearbeiten der Eckpunkte eines Polygons bleibt so alles an seiner Stelle (ohne Lage würde neu gemittelt bzw.
+    neu verteilt, Codex #930)."""
+    e = json.loads(json.dumps(e))
+    for r, x, y in kontur_mitten(e, zs):
+        z = e["konturen"][r]
+        if z.get("x") is None or z.get("y") is None:
+            z["x"], z["y"] = round(x, 3), round(y, 3)
+    return e
 
 
 def _mitte(pk):

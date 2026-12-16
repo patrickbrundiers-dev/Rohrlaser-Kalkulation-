@@ -95,14 +95,7 @@ def quer_neu(qs, e, delta, raster, an=True):
     return dict(seite=None if seite == erste else seite, q=q or None)
 
 
-def x_neu(e, lage, x, L):
-    """Neue Lage der ersten Kontur einer Zeile; eine gleichmäßig verteilte Reihe wird zum Muster mit gleichem Abstand
-    (wie beim Ziehen in der Skizze)."""
-    n = int(sw._z(e.get("anzahl")) or 1)
-    x = round(max(0.0, min(L, x)), 3)
-    if e.get("x") is not None or n == 1 or sw._z(e.get("abstand")):
-        return dict(x=x)
-    return dict(x=x, abstand=round(L / (n + 1), 1))
+x_neu = gk.x_neu                    # Lage der ersten Kontur einer Zeile (ohne Qt in griff_kern)
 
 
 def gespiegelt(e, lagen_zeile, L):
@@ -424,10 +417,14 @@ class Werkzeug:
         for seite in ("a", "b"):
             pk = sorted((g for g in self._griffe if g["art"] == "ende_k" and g["seite"] == seite
                          and g["griff"]["feld"] == "punkt"), key=lambda g: g["griff"]["s"])
-            for g0, g1 in zip(pk, pk[1:]):
+            e_s = self.d.eingaben().get(seite) or {}
+            paare = [(g0, g1, (g0["griff"]["s"] + g1["griff"]["s"]) / 2) for g0, g1 in zip(pk, pk[1:])]
+            naht = ec.naht_paar(self.d.qs, e_s, [(g["griff"]["s"], g) for g in pk])
+            if naht:                    # im 3D liegen letzter und erster Punkt über die Naht nebeneinander
+                paare.append((naht[0][1], naht[1][1], naht[2]))
+            for g0, g1, s_mitte in paare:
                 if _abstand_strecke(pos, g0["punkt"], g1["punkt"]) <= FANG_PX:
-                    k = ec.punkt_eingefuegt(self.d.qs, self.d.eingaben().get(seite) or {},
-                                            (g0["griff"]["s"] + g1["griff"]["s"]) / 2)
+                    k = ec.punkt_eingefuegt(self.d.qs, e_s, s_mitte)
                     if k:
                         self.d._ende_geaendert(seite, dict(kontur=k))
                         self.r.waehlen(f"ende:{seite}")
@@ -696,11 +693,11 @@ class Werkzeug:
         self.a.update()
 
     def _ursprung_zeile(self, r, e):
-        """Konturzeile r wie importiert (gleiche Art wie e) oder None."""
+        """Konturzeile r wie importiert (passt als Vergleich zu e, punkt_kern.ursprung_passt) oder None."""
         f = getattr(self.r, "ursprung_import", None)
         u = f() if f is not None else None
         ko = (u or {}).get("konturen") or []
-        return ko[r] if 0 <= r < len(ko) and ko[r].get("art") == e.get("art") else None
+        return ko[r] if 0 <= r < len(ko) and pkern.ursprung_passt(e, ko[r]) else None
 
     def ecke_loeschen(self, g):
         """P2: Eckpunkt des Griffs g löschen (Menü im 3D). -> Fehlertext oder ""."""
