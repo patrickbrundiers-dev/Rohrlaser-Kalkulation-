@@ -305,7 +305,7 @@ def punkt_geloescht(e, i):
 
 def naht_paar(qs, e, pk):
     """Freiform Abwicklung am geschlossenen Rohr: der Abschnitt vom letzten zum ersten Punkt über die Naht
-    0/Umfang zählt mit (Codex #929). pk: Punkte nach s sortiert; -> (letzter, erster, s der Mitte) oder None."""
+    0/Umfang zählt mit (Codex-Prüfung PR 929). pk: Punkte nach s sortiert; -> (letzter, erster, s der Mitte) oder None."""
     k = ek.lesen((e or {}).get("kontur"))
     if not k or k["typ"] != ek.FREI_S or len(pk) < 2 or sk._offen(qs):
         return None
@@ -384,7 +384,7 @@ def frei_aus(qs, e):
     if offen:
         # offenes Profil: s = 0 und s = Umfang sind die beiden Schenkelenden (skizze._ende_umriss verbindet sie
         # nicht); das Ende bei s = Umfang bleibt als eigener Punkt knapp davor, sonst liefe der letzte Abschnitt
-        # zum ersten Punkt zurück (Codex #929)
+        # zum ersten Punkt zurück (Codex-Prüfung PR 929)
         pts = sorted((min(max(s, 0.0), U - OFFEN_RAND), d) for s, d in roh)
         if pts and pts[0][0] > 0:
             pts.insert(0, (0.0, pts[0][1]))
