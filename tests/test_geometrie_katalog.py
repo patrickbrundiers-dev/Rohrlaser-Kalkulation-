@@ -134,6 +134,54 @@ def _():
     assert r["status"] == "nicht gemessen" and gk.unerwartet(ea, r), r
 
 
+@fall("Editor-Spalte (G1b): Gegenprobe des Programms je Eintrag, ohne Wert „–“")
+def _():
+    import geometrie_katalog_editor as gke
+    assert gke.bewerten([]) == {"Ed": "–"}
+    assert gke.bewerten([{"ed": None}, {"ed": 0.03}]) == {"Ed": "ok (0.03 mm)"}
+    assert gke.bewerten([{"ed": 0.03}, {"ed": 3.0}])["Ed"].startswith("nein 3.00")
+    k = {"grenzen": gk.laden()["grenzen"], "eintraege": [{"id": "X9", "gruppe": "Test", "name": "Test", "plan_status": gk.OK,
+                                                 "pruefteile": ["a"]}]}
+    r = gk.auswerten(k, {"a": _teil()}, {"a": [{"ed": 0.05}]})[0]
+    assert r["Ed"] == "ok (0.05 mm)", r
+    assert "| Ed |" in gk.markdown(dict(k, stand="x", status=[gk.OK]), [dict(r, status=gk.OK)], {"a": {}}, 1.0)
+
+
+@fall("Echte Dateien (G6): Zuordnung zu Katalogeinträgen, Kandidaten, andere Teile, Ordner im Repo abgelehnt")
+def _():
+    import geometrie_sammlung as gs
+    import pruefsammlung
+    assert gs.zaehlbar({"gruppe": "Profilarten", "treffer": {"profil": ["Rundrohr"]}})
+    assert not gs.zaehlbar({"gruppe": "Enden", "treffer": {"profil": ["Rundrohr"]}})     # B09: nur über das Prüfteil
+    assert not gs.zaehlbar({"gruppe": "Darstellung", "treffer": {"typ": ["Profil"]}})
+    gerade = {"art": "Ende A", "form": "gerade"}, {"art": "Ende B", "form": "gerade"}
+    rr = {"typ": "Profil", "profil": "Rundrohr", "koerper": 1, "konturen": list(gerade),
+          "kk": {"max_abw_linie_genau_mm": 0.01}}
+    loch = dict(rr, koerper=2, konturen=list(gerade) + [{"art": "Bohrung"}])
+    stern = dict(rr, konturen=list(gerade) + [{"art": "Stern"}], kk={"max_abw_linie_genau_mm": 0.05})
+    m = {"/x/a.step": {"teile": [rr, loch]}, "/x/b.step": {"teile": [stern, {"typ": "Drehteil"}]},
+         "/x/c.step": {"fehler": "kaputt", "teile": []}}
+    # Ed je Körper (Codex-Befund): nur das Teil mit Bohrung (Körper 2) liegt über der Grenze
+    erg = gs.auswerten(K, m, {"/x/a.step": [{"ed": 0.01, "koerper": "1"}, {"ed": 0.5, "koerper": "2"}]})
+    z = {"/".join(r["ids"]): r for r in erg["zeilen"]}
+    assert z["A01"]["teile"] == 3 and z["A01"]["dateien"] == 2, z["A01"]
+    c01 = next(r for k, r in z.items() if k.startswith("C01"))
+    assert c01["teile"] == 1 and c01["auffaellig"] == 1, c01           # Ed 0,5 mm über der Grenze
+    assert erg["anzahl"] == {"dateien": 3, "rohre": 3, "kein_rohr": 1, "unlesbar": 1, "gerade_ohne_kontur": 1}, erg
+    assert list(erg["ohne_eintrag"]) == ["Rundrohr · Enden gerade/gerade · Stern"], erg["ohne_eintrag"]
+    assert erg["kein_rohr"] == {"Drehteil": 1}
+    assert any("3D-Linie 0.050" in a for _, _, a in erg["auffaellig"]), erg["auffaellig"]
+    text = gs.markdown("x", erg, True)
+    assert "| A01 | Rundrohr | 3 | 2 |" in text and "Drehteil: 1" in text and "c.step: kaputt" in text, text
+    assert len(erg["auffaellig"]) == 2, erg["auffaellig"]     # a.step nur das Rohr mit Ed 0,5, b.step Stern (3D)
+    try:
+        pruefsammlung.ordner_pruefen(str(Path(gk.WURZEL) / "tests"))
+    except SystemExit as ex:
+        assert "Repository" in str(ex)
+    else:
+        raise AssertionError("Ordner im Repository muss abgelehnt werden")
+
+
 @fall("Messung: Katalogteile mit richtigem Ergebnis treffen den unabhängigen Sollwert")
 def _():
     ids = {"B07", "B08", "B09", "C08"}

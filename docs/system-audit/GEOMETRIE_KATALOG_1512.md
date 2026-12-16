@@ -136,3 +136,40 @@ Gemessen: 29 erkannt und dargestellt, 11 teilweise, 7 Lücke, 6 Grenze, wird gem
 | G03 | 2D-Abwicklung | teilweise | teilweise | – | – | – | – | extern: G1: Rückwickel-Prüfung |
 | G04 | Editor-3D gegen STEP | teilweise | teilweise | – | – | – | – | extern: G1: tests/test_step_editor_wie_step.py nur Einzelteile |
 | G05 | STEP-Export gegen Mutter-STEP | erkannt und dargestellt | erkannt und dargestellt | – | – | – | – | extern: tests/test_step_mutter.py |
+
+## G1b: Rohr-Editor gegen STEP (Spalte Ed)
+
+`python3 werkzeuge/geometrie_katalog.py --editor` übernimmt jedes lesbare Prüfteil wie der Import ins Programm
+(`step.uebernehmen`) und liest die Gegenprobe des Programms (`step_gegenprobe`, Grenze 0,1 mm) je Position.
+Stand 15.12.: 239 Positionen, 219 vergleichbar, davon 212 bis 0,1 mm. Darüber:
+
+| Prüfteil | Merkmal | Abweichung |
+|---|---|---|
+| E08 | Rundrohr 60,3, Gehrung 80° | ≥ 3,0 mm (Suchgrenze) |
+| K06 | U-Profil mit Senkung | 2,07 mm |
+| T09 | Fase am Ende | 2,0 mm |
+| P03 | U-Profil | 1,8 mm |
+| REF08 | Fasen | 0,43 mm |
+| K05 | Rundrohr mit Senkung | 0,19 mm |
+| S10 | Quadratrohr, Ausklinkung am Sattel | 0,12 mm |
+
+Eintrag G04 (Editor-3D gegen STEP) folgt jetzt dieser Spalte (`pruefe_ed`) und bleibt „teilweise“, bis diese
+Teile behoben sind (G2/G4). Die 2D-Abwicklung wird noch nicht gegen die STEP verglichen: sie zeigt absichtlich den
+radialen Schnitt (Bohrungen innen maßhaltig, ebene Gehrungen um Wand·tan kürzer); dafür braucht es eine eigene
+Bezugsabbildung (später G1c).
+
+## G6: echte Dateien
+
+`python werkzeuge/pruefsammlung.py katalog ORDNER [--editor]` misst eine lokale Sammlung echter STEP-Dateien
+(außerhalb des Repositorys, Kunden-STEPs nie einchecken) wie das Programm und ordnet jedes Rohr den Katalogeinträgen
+zu, deren Treffer es erfüllt (`werkzeuge/geometrie_sammlung.py`). Einträge, deren Treffer nur Profil oder Typ nennt
+(z. B. B09 aufgebohrte Enden, G02/G04), zählen außerhalb der Profilarten nicht, weil sie ein echtes Teil nicht
+kennzeichnen; Einträge mit gleichem Treffer stehen in einer Zeile. Der Bericht zeigt:
+
+- Vorkommen je Eintrag (Rohre, Dateien, davon auffällig: 3D-Linie über 0,02 mm, Bilanz, mit `--editor` Ed über 0,1 mm),
+- Rohre ohne eigenen Eintrag, gruppiert nach Profil, Enden und Konturen (Kandidaten für neue Einträge),
+- Teile, die nicht als Rohr erkannt wurden (z. B. Rohr als Drehteil), und nicht lesbare Dateien.
+
+Bericht und `ergebnis.json` bleiben in `ORDNER/_ergebnisse/<Zeit>_katalog/`. Damit entscheidet Plan E3
+(Vieleck, Konus, Mehrkammer nur bauen, wenn sie in echten Dateien vorkommen). Probe mit 42 Prüf-STEPs: 40 s mit
+Editor-Gegenprobe; Kegelrohr K1 und das Flächenmodell REF14 kommen als „?“, das Sicken-Rundrohr GK07 als Drehteil.
