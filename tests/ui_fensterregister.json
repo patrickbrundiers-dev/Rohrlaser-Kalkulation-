@@ -298,6 +298,7 @@
   "Menü:rohrlaser/blech_dialog.py:menue": {"paket": "P6", "stand": "offen"},
   "Menü:rohrlaser/dialog_rahmen.py:weitere_knopf": {"paket": "P8", "stand": "offen"},
   "Menü:rohrlaser/editor_griffe.py:menue_bauen": {"paket": "P6", "stand": "offen"},
+  "Menü:rohrlaser/editor_griffe_blech.py:kontext": {"paket": "P6", "stand": "offen"},
   "Menü:rohrlaser/editor_konturwerkzeuge.py:menue": {"paket": "P6", "stand": "offen"},
   "Menü:rohrlaser/editor_ursprung.py:ursprung_knopf": {"paket": "P6", "stand": "offen"},
   "Menü:rohrlaser/einblendung.py:__init__": {"paket": "P8", "stand": "offen"},
