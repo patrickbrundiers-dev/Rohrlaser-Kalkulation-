@@ -45,9 +45,20 @@ def seite():
     d.abschnitt(bs.zustand("fehler", "PDF konnte nicht erzeugt werden.", "Erneut versuchen", lambda: None))
     lm = bs.ListeMitDetail(t, d)
     lay.addWidget(lm, 1)
+    # UI 3.0 U2: Auswahlleiste, Aktionsleiste, Formularzeile
+    a = bs.auswahlleiste([("Termin setzen", lambda: None), ("Drucken", lambda: None)], "Auftrag", "Aufträge",
+                         aufheben=lambda: None)
+    a.setzen(3)
+    lay.addWidget(a)
     unten = QHBoxLayout()
     unten.addWidget(bs.zustand("laden", "Lade Auftragsdaten …"))
+    unten.addWidget(bs.formularzeile("Wandstärke", QLineEdit("0"), "mm", "zwischen 0,5 und 20 mm",
+                                     pruefen=lambda t: "" if t not in ("", "0") else "Bitte eine Wandstärke eingeben"), 1)
     lay.addLayout(unten)
+    unten.itemAt(1).widget().pruefen()
+    lay.addWidget(bs.aktionsleiste("Speichern", [("export", "Exportieren …", None), ("loeschen", "Löschen …", None, True)],
+                                   [bs.knopf("Neu"), bs.knopf("Kopieren")], QLineEdit()))
+    w.einblendung = lambda: bs.Einblendung(w, "Auftrag A-2026-118 gespeichert", "ok", ("Rückgängig", lambda: None), 0)
     return w
 
 
@@ -58,8 +69,9 @@ def main(ziel, themen):
     for thema in themen:
         stil.anwenden(app, thema)
         w = seite()
-        w.setStyleSheet(stil.stylesheet(thema))   # wie fenster_stil am Hauptfenster
+        stil.fenster_stil(w)                      # wie am Hauptfenster (ohne zweites Umsetzen)
         w.show()
+        w.einblendung()
         for _ in range(5):
             app.processEvents()
         bild = Path(ziel) / f"galerie_{thema.replace(' ', '_')}.png"
