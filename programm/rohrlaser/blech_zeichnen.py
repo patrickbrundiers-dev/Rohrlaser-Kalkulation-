@@ -178,7 +178,7 @@ def kontur_radius(z):
 # eines Polygons. Lage um die Mitte der Kontur in mm, y nach oben (wie blech.kontur_umriss).
 def kontur_griffe(z):
     """Maß- und Drehgriffe einer Innenkontur (griff_kern.griffe ohne Teilung; Drehung nur für blech.DREH_ARTEN,
-    beim Polygon ein Drehgriff außerhalb der Eckpunkte, Codex #930)."""
+    beim Polygon ein Drehgriff außerhalb der Eckpunkte, Codex-Prüfung PR 930)."""
     from . import griff_kern as gk
     if z.get("linien"):
         return []
@@ -200,7 +200,7 @@ def kontur_griffe(z):
 def festgehalten(e, zs):
     """Eingaben e (Kopie) mit Lage x/y an jeder Innenkontur ohne Lage, so wie sie jetzt gezeichnet ist: beim
     Bearbeiten der Eckpunkte eines Polygons bleibt so alles an seiner Stelle (ohne Lage würde neu gemittelt bzw.
-    neu verteilt, Codex #930)."""
+    neu verteilt, Codex-Prüfung PR 930)."""
     e = json.loads(json.dumps(e))
     for r, x, y in kontur_mitten(e, zs):
         z = e["konturen"][r]
