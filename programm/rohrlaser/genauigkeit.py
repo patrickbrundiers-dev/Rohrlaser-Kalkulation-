@@ -157,7 +157,7 @@ def speicherform(m):
 
 
 def aus_position(p):
-    """Gespeicherte Klassen einer Position ({'gesamt', 'groessen'}) oder None (von Hand angelegt, vor 0.9.738
+    """Gespeicherte Klassen einer Position ({'gesamt', 'groessen'}) oder None (von Hand angelegt, vor 0.9.740
     eingelesen)."""
     sm = _json((p or {}).get("step_merkmale"))
     g = sm.get("genauigkeit")

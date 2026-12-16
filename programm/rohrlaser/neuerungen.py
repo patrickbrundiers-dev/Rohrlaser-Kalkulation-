@@ -21,12 +21,28 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.738", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
+    ["0.9.740", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
                 "zeigen je Teil, wie genau Profil, Wandstärke, Länge, Schneidweg und Enden gerechnet sind: A analytisch "
                 "exakt, B numerisch mit Toleranz (mit Grund, z. B. Ellipse an einer steilen Gehrung), C aus den "
                 "STEP-Kanten, D nur Anzeige, E unsicher. Die Klasse wird mit der Position gespeichert; Messwerte und "
                 "Preise bleiben gleich ([[geometriepruefung]]).",
                 "Genauigkeit A–E je Teil im STEP-Prüfdialog"],
+    ["0.9.739", "<b>Optimieren großer Angebote schneller</b> (Performance-Plan, Paket 1, gemessen mit der Rechenprobe "
+                "aus dem Support-Paket): Die Kontrolle der ineinandergelegten Endkonturen prüft jetzt nur noch die "
+                "Stellen, die überhaupt näher als der bisher kleinste Abstand liegen können. Das Ergebnis ist genau "
+                "dasselbe, das Optimieren eines Angebots mit 2860 Teilen braucht aber etwa die Hälfte der Zeit "
+                "(nachgerechnet 24 s statt 49 s). Der Zeitwächter nennt beim Gruppieren der Positionen die "
+                "Teilschritte, und die Schritte des Programmstarts zählen ohne die Wartezeit an der Anmeldung "
+                "([[zeitwaechter]]).",
+                "Optimieren großer Angebote etwa doppelt so schnell, Ergebnis gleich"],
+    ["0.9.738", "<b>Wandstärke an Rechteck- und Quadratrohren</b> (Supportpaket 16.12.2026): Sind die Ecken innen "
+                "enger gerundet als außen (z. B. Außenradius 20, Innenradius 8), lag der kleinste Abstand Außen–Innen "
+                "in der Ecke; ein RE 150x100x8 wurde so als RE 150x100x6,3 gemessen und bekam ein neues Profil mit "
+                "ganzer Stange. Jetzt gilt die Wand an den geraden Seiten, wenn dort alle Messstellen übereinstimmen; "
+                "der Eckabstand steht als Hinweis dabei. Wirklich ungleiche Wände und dünne Stellen an einer Seite bleiben "
+                "„unsicher“ ([[step_messung]]). Beim Wechsel von Dichte, Schrift oder Farbschema zeigt das Programm "
+                "jetzt die Sanduhr, solange es die offenen Fenster neu gestaltet (mit großen Angeboten bis 11 s).",
+                "STEP: Wandstärke von Kastenrohren mit engen Innenecken richtig; Sanduhr beim Ansichtswechsel"],
     ["0.9.737", "<b>Griffe im Blech-Editor</b> (Plan „Jede Kontur bearbeitbar“, P5): die gewählte Innenkontur hat "
                 "in der Abwicklung und am gefalteten Blech im 3D dieselben Griffe wie am Rohr (Maße, Drehung, "
                 "Eckpunkte eines Polygons ziehen, einfügen und löschen; ein Zug ist ein Schritt für Rückgängig). "
