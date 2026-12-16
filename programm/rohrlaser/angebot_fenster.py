@@ -7783,6 +7783,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return False
         # Mehrere Positionen (Plan Angebotsablauf V0): nur das Gemeinsame zeigen und ändern, eigene Werte bleiben
         vorher = zusatz_dialog.gemeinsam([self.positionen[r] for r in zeilen]) if len(zeilen) > 1 else None
+        # Stand beim Öffnen je Position (Plan Zusatzarbeiten zusammenführen, Z0): ändert „Bohrungen prüfen …“ aus dem
+        # offenen Fenster die Position, darf das OK des Fensters das nicht mit seinem alten Stand überschreiben
+        beim_oeffnen = {self.positionen[r]["id"]: zusatz_dialog.stand_merken(self.positionen[r]) for r in zeilen}
         if werte is None:
             weitere = {}
             if len(zeilen) == 1 and not kein_laserteil(self.positionen[zeilen[0]]):
@@ -7805,9 +7808,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if d.exec() != QDialog.Accepted:
                 return False
             werte = d.ergebnis
-        for r in zeilen:
-            p = self.positionen[r]
-            gewinde, zusatz = werte if vorher is None else zusatz_dialog.zusammenfuehren(p, vorher, werte)
+        ids = list(beim_oeffnen)        # IDs in Reihenfolge der Zeilen beim Öffnen
+        for i, r in enumerate(zeilen):
+            p = next((x for x in self.positionen if x["id"] == ids[i]), None) if i < len(ids) else None
+            p = p or self.positionen[r]     # Liste kann inzwischen neu geladen sein: Position über die ID
+            if vorher is None:
+                gewinde, zusatz = zusatz_dialog.nachgezogen(p, beim_oeffnen.get(p["id"]), werte)
+            else:
+                gewinde, zusatz = zusatz_dialog.zusammenfuehren(p, vorher, werte)
             self.db.position_aendern(p["id"], "gewinde", gewinde)
             self.db.position_aendern(p["id"], "zusatz", zusatz)
         self.f.meldung(f"Zusatzarbeiten für {self._satz_info(satz, zeilen)['art']} {satz} ({len(zeilen)} Positionen) "
