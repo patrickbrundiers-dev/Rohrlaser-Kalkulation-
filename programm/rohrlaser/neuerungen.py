@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.743", "<b>Bohrung und Langloch aus der STEP sicherer erkannt</b> (Rundreise Editor → STEP → Import): Auf "
+                "der ebenen Wand eines Quadrat- oder Rechteckrohrs wurde eine exakte Bohrung oder ein exaktes Langloch "
+                "manchmal zur Sonderkontur (z. B. Kernlöcher Ø 5 mitten auf der Wand mit dem Text „auf der Rundung“), "
+                "weil die Messung den Umriss auf 0,05 mm ausdünnt und das genau an der Toleranz lag. Jetzt zählt dort "
+                "die Ausdünnung nicht mehr mit; echte Abweichungen bleiben Sonderkontur, am Rundrohr bleibt es streng. "
+                "Die <b>3D-Gegenprobe</b> vergleicht mit den genauen Linien der STEP und meldet an kleinen Eckradien "
+                "mit Gehrung keine Abweichung mehr, die es nicht gibt. Schnittlängen und Preise bleiben gleich "
+                "([[geometriepruefung]]).",
+                "Bohrung/Langloch aus STEP sicherer erkannt, Gegenprobe genauer"],
     ["0.9.740", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
                 "zeigen je Teil, wie genau Profil, Wandstärke, Länge, Schneidweg und Enden gerechnet sind: A analytisch "
                 "exakt, B numerisch mit Toleranz (mit Grund, z. B. Ellipse an einer steilen Gehrung), C aus den "
