@@ -8556,6 +8556,22 @@ def kapitel_optimieren(i):
             "Gehrung in jede Richtung und um beide Achsen setzen; <i>gekippt über</i> (Höhe/Breite) stellt sich "
             "dabei passend ein. Bei offenen Profilen und Flachstahl wählt das Menü <i>Gekippt über</i> Höhe oder "
             "Breite.",
+            "<b>Punkte im Bild</b> (seit 0.9.733, im 3D-Modell und im Fenster <b>Abwicklung</b>): Bei einem "
+            "gewählten Polygon und einer Sonderkontur aus dem STEP ist jeder Eckpunkt ein kleiner Kreis. Ziehen "
+            "verschiebt den Punkt (fängt auf 0,5 mm, Alt = frei), die übrigen Punkte bleiben am Rohr stehen. "
+            "<b>Doppelklick auf eine Kante</b> setzt einen Punkt in ihre Mitte, auf einem Bogen genau in die Mitte "
+            "des Bogens (die Form bleibt). <b>Rechtsklick</b> auf einen Punkt löscht ihn (in der Abwicklung sofort, "
+            "im 3D über den Menüpunkt <i>Punkt … löschen</i>), mindestens 3 bleiben. Eine Form, deren Kanten sich "
+            "kreuzen, wird nicht übernommen; die Zeile am Mauszeiger sagt warum. Hat das Teil einen Importstand, "
+            "steht beim Ziehen die Kontur wie importiert grau gestrichelt darunter und am Mauszeiger die größte "
+            "Abweichung zur STEP in mm. Eine Sonderkontur gilt danach als von Hand geändert (Schnittlänge = Umfang "
+            "der Punkte); eine nicht bearbeitete Kontur behält ihre Messung.",
+            "<b>In freie Kontur umwandeln</b> (seit 0.9.733, Rechtsklick auf Bohrung, Langloch oder Rechteck, auch "
+            "mit Eckradius oder Fase): die Kontur wird ein Polygon mit denselben Ecken und echten Bögen, ohne "
+            "Formänderung; Lage, Seite, quer, Drehung, Anzahl und Abstand bleiben. Danach lassen sich ihre Punkte "
+            "frei ziehen. Die Schnittlänge rechnet dann aus den Punkten (Bögen als Sehnen mit höchstens 0,02 mm "
+            "Abstand, also höchstens einige Hundertstel Millimeter kürzer). Nicht für Schlitze (zum Ende offen), "
+            "Bohrungen am Rundrohr (dort gilt für Bohrungen der Bogen innen), schräge und gemessene Konturen.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "

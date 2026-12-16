@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from . import design
 from . import abwicklung as abw, biegerohr, griff_kern as gk, rechnen, schnittflaeche as sf, skizze as sk, stil
+from . import punkt_kern as pkern
 from . import schneidweg as sw
 from .schneidweg import GRAVUREN, MASSE, POLYGON, _z
 
@@ -52,6 +53,7 @@ class Skizze(QWidget):
         self.markiert = None
         self.pruefen = []           # P3.1: unsichere Merkmale der Importanalyse (abwicklung.unsichere), gelb
         self.original = None        # P6.3: Eingaben wie importiert (STEP/DXF), in der Abwicklung gestrichelt darüber
+        self.ursprung = None        # P2: Eingaben wie importiert (für Original und Abweichung beim Punkte-Ziehen)
         self.hover = None           # P5.2: Zeile, die hervorgehoben ist (Maus hier oder über derselben Kontur im 3D)
         self.naht = None            # Winkel der Schweißnaht (Bezug Breitseite oben) oder None
         self.folge, self.folge_akt = [], None   # P4: Schneidfolge in der Abwicklung (abwicklung.folge_2d), Schritt
@@ -427,9 +429,15 @@ class Skizze(QWidget):
         d = min(lg, key=lambda x: x["nr"])
         try:
             liste = gk.griffe(d["eingabe"])
+            # P2: Eckpunkte von Polygon und Sonderkontur direkt im Bild
+            liste += [dict(feld="ecke", i=i, punkt=c, name=f"Punkt {i + 1}")
+                      for i, c in enumerate(pkern.ecken(d["eingabe"]))]
         except (ValueError, TypeError, ZeroDivisionError):
             return
         g.save()
+        z = self._ziehen
+        if z and z.get("art") == "ecke":
+            self._ursprung_zeichnen(g, a, d["zeile"])
         for gr in liste:
             p, m, k = self._griff_ort(a, d, gr, sichtbar=True)
             self._griffe.append((p, gr, d, m, k))
@@ -439,6 +447,10 @@ class Skizze(QWidget):
                 g.setPen(QPen(QColor(Qt.white), 1.5))
                 g.setBrush(QBrush(FARBE_WAHL))
                 g.drawEllipse(p, 5.5, 5.5)
+            elif gr["feld"] == "ecke":
+                g.setPen(QPen(FARBE_WAHL, 1.5))
+                g.setBrush(QBrush(QColor(Qt.white)))
+                g.drawEllipse(p, 4.0, 4.0)
             elif gr["feld"] == "abstand":
                 g.setPen(QPen(QColor(Qt.white), 1.5))
                 g.setBrush(QBrush(FARBE_HOVER))
@@ -448,8 +460,7 @@ class Skizze(QWidget):
                 g.setPen(QPen(QColor(Qt.white), 1.5))
                 g.setBrush(QBrush(FARBE_WAHL))
                 g.drawRect(QRectF(p.x() - 4.5, p.y() - 4.5, 9, 9))
-        z = self._ziehen
-        if z and z.get("art") == "griff" and self.live:
+        if z and z.get("art") in ("griff", "ecke") and self.live:
             g.setPen(FARBE_MASS)
             g.setBrush(QBrush(QColor(Qt.white)))
             fm = g.fontMetrics()
@@ -459,14 +470,17 @@ class Skizze(QWidget):
         g.restore()
 
     def griff_bei(self, pos):
-        """Griff unter dem Mauszeiger (P1) oder None: (Bildpunkt, Griff, Lage, Mitte, Faktor quer)."""
-        for x in self._griffe:
-            if abs(x[0].x() - pos.x()) <= 7 and abs(x[0].y() - pos.y()) <= 7:
-                p, m = x[0], x[3]
-                if (pos.x() - m.x()) ** 2 + (pos.y() - m.y()) ** 2 < (pos.x() - p.x()) ** 2 + (pos.y() - p.y()) ** 2:
+        """Griff unter dem Mauszeiger (P1) oder None: (Bildpunkt, Griff, Lage, Mitte, Faktor quer). Liegen mehrere
+        nah beieinander (kleine Kontur, Eckpunkte), der nächste; näher an der Konturmitte gilt Verschieben."""
+        kand = []
+        for i, x in enumerate(self._griffe):
+            p, m = x[0], x[3]
+            if abs(p.x() - pos.x()) <= 7 and abs(p.y() - pos.y()) <= 7:
+                ab = (pos.x() - p.x()) ** 2 + (pos.y() - p.y()) ** 2
+                if (pos.x() - m.x()) ** 2 + (pos.y() - m.y()) ** 2 < ab:
                     continue            # kleine Kontur: an der Mitte gilt Verschieben, nicht der Griff
-                return x
-        return None
+                kand.append((ab, i, x))
+        return min(kand, key=lambda k_: (k_[0], k_[1]))[2] if kand else None
 
     def _griff_wert(self, z, pos, an=True):
         """Neuer Wert des gezogenen Griffs aus der Mausposition."""
@@ -498,6 +512,101 @@ class Skizze(QWidget):
             else:
                 e[k_] = v
         self.live = gk.text(z["griff"], wert)
+
+    def _ursprung_zeichnen(self, g, a, zeile):
+        """P2: Kontur der Zeile wie importiert grau gestrichelt unter der bearbeiteten (beim Ziehen eines Punkts)."""
+        alt = self._ursprung_zeile(zeile)
+        if alt is None:
+            return
+        g.save()
+        g.setPen(QPen(FARBE_ORIGINAL, 1.1, Qt.DashLine))
+        g.setBrush(Qt.NoBrush)
+        for d in sk.lagen([alt], self.L, self.qs)[:1]:
+            try:
+                xs = self._abw_kontur(dict(d, zeile=zeile), dict(self.ursprung, konturen=[alt]))
+            except (ValueError, TypeError, ZeroDivisionError, KeyError):
+                continue
+            if len(xs) >= 2:
+                g.drawPolygon(QPolygonF([self._bild(a, x_, s_) for x_, s_ in xs]))
+        g.restore()
+
+    def _ursprung_zeile(self, zeile):
+        """Konturzeile wie importiert, wenn sie dieselbe Art hat wie jetzt, sonst None."""
+        ko = (self.ursprung or {}).get("konturen") or []
+        jetzt = (self.eingaben.get("konturen") or [])
+        if not 0 <= zeile < min(len(ko), len(jetzt)) or ko[zeile].get("art") != jetzt[zeile].get("art"):
+            return None
+        return ko[zeile]
+
+    def _lokal(self, d, pos):
+        """Bildpunkt pos -> Kontur-Koordinaten (dx längs, dq quer um die Mitte) der Kontur d in der Abwicklung."""
+        a = self._ansichten()[0]
+        m = self._griff_ort(a, d, dict(punkt=(0.0, 0.0)))[0]
+        ex = self._griff_ort(a, d, dict(punkt=(1.0, 0.0)))[0] - m
+        eq = self._griff_ort(a, d, dict(punkt=(0.0, 1.0)))[0] - m
+        det = ex.x() * eq.y() - ex.y() * eq.x()
+        if abs(det) < 1e-12:
+            return 0.0, 0.0
+        px, py = pos.x() - m.x(), pos.y() - m.y()
+        return (px * eq.y() - py * eq.x()) / det, (ex.x() * py - ex.y() * px) / det
+
+    def _ecke_setzen(self, zeile, e0, neu):
+        """Änderung neu (punkt_kern) auf die Konturzeile ausgehend vom Stand e0 legen (live, ohne Rechnung)."""
+        e = self.eingaben["konturen"][zeile]
+        e.clear()
+        e.update(e0)
+        for k_, v in neu.items():
+            if v is None:
+                e.pop(k_, None)
+            else:
+                e[k_] = v
+
+    def _ecke_ziehen(self, z, pos, an=True):
+        """P2: Eckpunkt gezogen -> Eckpunkte, Lage, Text (mit Abweichung zum Original)."""
+        gr, d = z["griff"], z["lage"]
+        s = self.massstab()
+        p0 = gr["punkt"]
+        p = (p0[0] + (pos.x() - z["start"].x()) / s, p0[1] + (pos.y() - z["start"].y()) / s / (z["k"] or 1.0))
+        neu, text_ = pkern.zug_neu(self.qs, z["e0"], gr["i"], p, self.L, an)
+        if neu is None:
+            self.live = text_
+            return
+        self._ecke_setzen(d["zeile"], z["e0"], neu)
+        z["neu"] = neu
+        alt = self._ursprung_zeile(d["zeile"])
+        ab = pkern.abweichung_eingaben(self.qs, self.eingaben["konturen"][d["zeile"]], alt) if alt else None
+        self.live = text_ + (f" · Abweichung zur STEP max {rechnen.zahl(ab, 2)} mm" if ab is not None else "")
+
+    def ecke_loeschen(self, x):
+        """P2: Eckpunkt (Griff x) löschen; mindestens 3 bleiben. -> Fehlertext oder ""."""
+        gr, d = x[1], x[2]
+        zeile = d["zeile"]
+        e0 = dict(self.eingaben["konturen"][zeile])
+        if len(pkern.punkte_von(e0)) <= 3:
+            return "Mindestens 3 Eckpunkte bleiben."
+        return self._ecke_uebernehmen(zeile, e0, pkern.geloescht(e0, gr["i"]))
+
+    def ecke_einfuegen(self, d, pos):
+        """P2: Doppelklick auf eine Kante der gewählten Kontur: Punkt in ihrer Mitte einfügen. -> True, wenn
+        eingefügt."""
+        e0 = dict(d["eingabe"])
+        s = self.massstab()
+        i = pkern.kante_bei(e0, self._lokal(d, pos), 6.0 / max(s, 1e-6))
+        if i is None:
+            return False
+        pk, _ = pkern.eingefuegt(e0, i)
+        return self._ecke_uebernehmen(d["zeile"], e0, pk) == ""
+
+    def _ecke_uebernehmen(self, zeile, e0, pk):
+        res, f = pkern.aenderung(e0, pk)
+        if res is None:
+            return f
+        neu, dx, dq = res
+        neu.update(pkern.lage(self.qs, e0, dx, dq, self.L))
+        self._ecke_setzen(zeile, e0, neu)
+        self.verschoben.emit(zeile, neu)
+        self.update()
+        return ""
 
     def griff_bearbeiten(self, x):
         """Doppelklick auf einen Griff: Eingabefeld an der Stelle (Enter übernimmt, Esc bricht ab, Rechnungen gehen)."""
@@ -893,7 +1002,18 @@ class Skizze(QWidget):
 
     def mousePressEvent(self, ereignis):
         pos = ereignis.position()
+        if ereignis.button() == Qt.RightButton and self.modus == ABWICKLUNG:
+            gr = self.griff_bei(pos)
+            if gr and gr[1]["feld"] == "ecke":      # P2: Rechtsklick auf einen Eckpunkt löscht ihn
+                f = self.ecke_loeschen(gr)
+                if f:
+                    QToolTip.showText(ereignis.globalPosition().toPoint(), f, self)
+                return
         gr = self.griff_bei(pos) if ereignis.button() == Qt.LeftButton and self.modus == ABWICKLUNG else None
+        if gr and gr[1]["feld"] == "ecke":          # P2: Eckpunkt ziehen
+            self._ziehen = dict(art="ecke", start=pos, jetzt=pos, griff=gr[1], lage=gr[2], mitte=gr[3], k=gr[4],
+                                e0=dict(self.eingaben["konturen"][gr[2]["zeile"]]))
+            return
         if gr:                          # P1: Griff einer Maßes bzw. der Drehung
             self._ziehen = dict(art="griff", start=pos, jetzt=pos, griff=gr[1], lage=gr[2], mitte=gr[3], k=gr[4])
             return
@@ -912,8 +1032,15 @@ class Skizze(QWidget):
         if z is None and self.griff_bei(pos):
             gr = self.griff_bei(pos)[1]
             self.setCursor(Qt.SizeAllCursor)
+            hilfe = ("Rechtsklick = löschen, Doppelklick auf eine Kante = Punkt einfügen" if gr["feld"] == "ecke"
+                     else "Doppelklick = Wert eingeben")
             QToolTip.showText(ereignis.globalPosition().toPoint(), f"{gr['name']} ziehen (Alt = ohne Fangen), "
-                              "Doppelklick = Wert eingeben", self)
+                              + hilfe, self)
+            return
+        if z is not None and z["art"] == "ecke":
+            z["jetzt"] = pos
+            self._ecke_ziehen(z, pos, not (ereignis.modifiers() & Qt.AltModifier))
+            self.update()
             return
         if z is not None and z["art"] == "griff":
             z["jetzt"] = pos
@@ -952,7 +1079,7 @@ class Skizze(QWidget):
     def mouseReleaseEvent(self, ereignis):
         z, self._ziehen = self._ziehen, None
         self.live = ""
-        if z and z["art"] in ("kontur", "griff") and z.get("neu"):
+        if z and z["art"] in ("kontur", "griff", "ecke") and z.get("neu"):
             self.verschoben.emit(z["lage"]["zeile"], z["neu"])     # ein Rückgängig-Schritt für den ganzen Zug
         self.update()
 
@@ -971,8 +1098,14 @@ class Skizze(QWidget):
     def mouseDoubleClickEvent(self, ereignis):
         gr = self.griff_bei(ereignis.position()) if self.modus == ABWICKLUNG else None
         if gr:
-            self.griff_bearbeiten(gr)
+            if gr[1]["feld"] != "ecke":
+                self.griff_bearbeiten(gr)
             return
+        if self.modus == ABWICKLUNG and self.markiert is not None:     # P2: Punkt auf einer Kante einfügen
+            lg = [d for d in self.lagen() if d["zeile"] == self.markiert]
+            if lg and pkern.im_bild(lg[0]["eingabe"]) and \
+                    self.ecke_einfuegen(min(lg, key=lambda x: x["nr"]), ereignis.position()):
+                return
         self.einpassen()
 
     def wheelEvent(self, ereignis):

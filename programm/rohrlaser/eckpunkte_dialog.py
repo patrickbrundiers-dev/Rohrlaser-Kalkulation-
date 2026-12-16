@@ -21,102 +21,12 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QHeaderVi
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
-from . import rechnen, schneidweg as sw, skizze as sk, stil
+from . import rechnen, schneidweg as sw, stil
 from .kanten_kontur import selbstschnitt
+# reine Rechnung seit P2 (Plan „Jede Kontur bearbeitbar“) in punkt_kern, hier weiter angeboten
+from .punkt_kern import _mitte, bearbeitbar, ergebnis, pruefen, punkte_von, text, wie_kontur, zug  # noqa: F401
 
 GRIFF_PX = 7
-
-
-def bearbeitbar(e):
-    """Hat die Kontur Eckpunkte, die man hier bearbeiten kann?"""
-    try:
-        return len(punkte_von(e)) >= 3
-    except ValueError:
-        return False
-
-
-def punkte_von(e):
-    """Eckpunkte [(x, y, bogen)] der Eingabe (Polygon: Maß 1; Sonderkontur: Umriss, ohne Bögen)."""
-    art = e.get("art")
-    if art == sw.POLYGON:
-        return list(sw.punkte_roh(e.get("punkte")))
-    if art == sw.SONDERKONTUR and len(e.get("umriss") or ()) >= 3:
-        return [(float(x), float(y), 0.0) for x, y in e["umriss"]]
-    return []
-
-
-def zug(pk):
-    """Linienzug mit Bögen als Punkte (wie schneidweg.punkte)."""
-    out = []
-    for i, (x, y, b) in enumerate(pk):
-        out.append((x, y))
-        if b:
-            q = pk[(i + 1) % len(pk)]
-            out += sw.bogen_punkte((x, y), (q[0], q[1]), b)[:-1]
-    return out
-
-
-def text(pk):
-    """Eckpunkte als Text für Maß 1: '0,0; 40,0; 40,20,0.4142'."""
-    def z(v):
-        return rechnen.zahl(round(v, 3), 3).replace(",", ".")
-    return "; ".join(f"{z(x)},{z(y)}" + (f",{round(b, 4)}" if b else "") for x, y, b in pk)
-
-
-def pruefen(pk):
-    """Fehlertext oder "" (gültig)."""
-    if len(pk) < 3:
-        return "Mindestens 3 Eckpunkte."
-    for i, (x, y, b) in enumerate(pk):
-        if not all(math.isfinite(v) for v in (x, y, b)):
-            return f"Punkt {i + 1}: keine gültige Zahl."
-    for i in range(len(pk)):
-        a, c = pk[i], pk[(i + 1) % len(pk)]
-        if math.dist(a[:2], c[:2]) < 0.01:
-            return f"Punkt {i + 1} und {(i + 1) % len(pk) + 1} liegen aufeinander."
-    z = zug(pk)
-    flaeche = abs(sum(z[i][0] * z[(i + 1) % len(z)][1] - z[(i + 1) % len(z)][0] * z[i][1]
-                      for i in range(len(z)))) / 2
-    if flaeche < 0.01:
-        return "Die Kontur hat keine Fläche (alle Punkte auf einer Linie)."
-    s = selbstschnitt(z)
-    if s is not None:
-        return f"Kanten schneiden sich bei x {rechnen.zahl(s[0], 2)}, y {rechnen.zahl(s[1], 2)} – so lässt sich " \
-               "die Kontur nicht schneiden."
-    return ""
-
-
-def _mitte(z):
-    return ((max(x for x, _ in z) + min(x for x, _ in z)) / 2, (max(y for _, y in z) + min(y for _, y in z)) / 2)
-
-
-def wie_kontur(e, v):
-    """Richtung v (dx, dy) im Eckpunkt-System so gedreht, wie skizze.umriss_kontur die Kontur aufs Rohr legt:
-    (längs, quer) [mm]."""
-    x, q = v
-    if e.get("quer"):
-        x, q = -q, x
-    w = sw._z(e.get("drehung"))
-    if w and e.get("art") not in sk.DREH_OHNE:
-        c, s_ = math.cos(math.radians(w)), math.sin(math.radians(w))
-        x, q = x * c - q * s_, x * s_ + q * c
-    if e.get("spiegeln"):
-        q = -q
-    return x, q
-
-
-def ergebnis(e, pk):
-    """(Änderung der Eingabe, Verschiebung längs, Verschiebung quer) [mm] für neue Eckpunkte pk."""
-    z = zug(pk)
-    if e.get("art") == sw.POLYGON:
-        alt = sw.punkte(e.get("punkte"))
-        m0, m1 = _mitte(alt), _mitte(z)
-        dx, dq = wie_kontur(e, (m1[0] - m0[0], m1[1] - m0[1]))
-        return dict(punkte=text(pk)), dx, dq
-    umfang = sum(math.dist(z[i], z[(i + 1) % len(z)]) for i in range(len(z)))
-    huelle = max(max(x for x, _ in z) - min(x for x, _ in z), max(y for _, y in z) - min(y for _, y in z))
-    return dict(umriss=[[round(x, 3), round(y, 3)] for x, y in z], laenge=round(umfang, 2),
-                huelle=round(huelle, 2)), 0.0, 0.0
 
 
 class Form(QWidget):

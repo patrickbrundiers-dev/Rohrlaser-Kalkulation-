@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.733", "<b>Punkte im Bild bearbeiten</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Eckpunkte "
+                "von Polygon und Sonderkontur lassen sich im 3D-Modell und in der Abwicklung direkt ziehen, per "
+                "Doppelklick auf eine Kante einfügen und per Rechtsklick löschen; beim Ziehen steht das STEP-Original "
+                "grau darunter und die Abweichung in mm am Mauszeiger. Neu im Rechtsklick-Menü: <b>In freie Kontur "
+                "umwandeln</b> macht aus Bohrung, Langloch oder Rechteck ein Polygon mit gleicher Form "
+                "([[editor_griffe]]).",
+                "Eckpunkte direkt im Bild, freie Kontur"],
     ["0.9.732", "<b>Rundrohr mit Sicke bleibt Rohr</b> (Plan „Jede Rohrgeometrie“, G4): Ein Rundrohr mit "
                 "umlaufendem Wulst oder Einzug (Sicke) war bisher ein Drehteil. Jetzt misst der STEP-Import es als "
                 "Rundrohr in voller Länge mit geraden Enden, zeigt die Sicke in 3D und meldet „Sicke … nicht gelasert, "

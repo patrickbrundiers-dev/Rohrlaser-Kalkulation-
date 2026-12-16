@@ -24,6 +24,7 @@ from PySide6.QtWidgets import QMenu
 
 from . import design
 from . import durchdringung as dd, griff_kern as gk, rechnen, schneidweg as sw, skizze as sk, stil
+from . import punkt_kern as pkern
 from .ansicht3d import DARSTELLUNGEN
 from .rechenfeld import RechenFeld
 
@@ -467,6 +468,16 @@ class Werkzeug:
             p.setBrush(Qt.NoBrush)
             vorne.append(dict(art="mass", griff=gr, a=q, b=q, punkt=q, richtung=richtung, zeile=r, mitte=pm,
                               ex=ex, eq=eq))
+        # P2: Eckpunkte von Polygon und Sonderkontur direkt im 3D ziehen (Kreise)
+        self._ecke_geo = (r, pm, ex, eq, d0)
+        for i, c in enumerate(pkern.ecken(d0["eingabe"])):
+            q = self._punkt(bild, *self._ort_3d(d0, *c))
+            p.setPen(QPen(stil.farbe(EBENE), 1.5))
+            p.setBrush(QBrush(QColor(Qt.white)))
+            p.drawEllipse(q, 4.0, 4.0)
+            p.setBrush(Qt.NoBrush)
+            vorne.append(dict(art="ecke", griff=dict(feld="ecke", i=i, punkt=c, name=f"Punkt {i + 1}"), a=q, b=q,
+                              punkt=q, richtung=QPointF(0, 0), zeile=r, mitte=pm, ex=ex, eq=eq))
         self._griffe[:0] = vorne
 
     def _masse_zeichnen(self, p, bild, d0, xuv, n, s, L):
@@ -516,14 +527,19 @@ class Werkzeug:
 
     # ------------------------------------------------------------------ Maus
     def treffer(self, pos):
-        """Griff unter dem Mauszeiger oder None."""
+        """Griff unter dem Mauszeiger oder None. Maß- und Eckpunkt-Griffe (klein, dicht beieinander): der nächste."""
+        nah = [(math.hypot(pos.x() - g["punkt"].x(), pos.y() - g["punkt"].y()), i, g)
+               for i, g in enumerate(self._griffe) if g["art"] in ("mass", "ecke")]
+        nah = [x for x in nah if x[0] <= FANG_PX and not _naeher_mitte(pos, x[2]["punkt"], x[2]["mitte"])]
+        if nah:
+            return min(nah, key=lambda x: (x[0], x[1]))[2]
         for g in self._griffe:
+            if g["art"] in ("mass", "ecke"):
+                continue
             if g["art"] == "ende":
                 if math.hypot(pos.x() - g["punkt"].x(), pos.y() - g["punkt"].y()) <= g["rad"] + 3:
                     return g
             elif _abstand_strecke(pos, g["a"], g["b"]) <= FANG_PX:
-                if g["art"] == "mass" and _naeher_mitte(pos, g["punkt"], g["mitte"]):
-                    continue            # kleine Kontur: an der Mitte gilt der Pfeil (Verschieben), nicht das Maß
                 return g
         return None
 
@@ -580,6 +596,18 @@ class Werkzeug:
                 wert = gk.wert_neu(gr, mm, an)
             neu = gk.aenderung(gr, wert)
             self.live = gk.text(gr, wert)
+        elif z["art"] == "ecke":       # P2: Eckpunkt von Polygon bzw. Sonderkontur
+            neu, self.live = pkern.zug_neu(d.qs, z["kontur"], z["griff"]["i"], self._lokal(z, pos), L, an)
+            if neu is None:
+                self.a.update()
+                return
+            alt = self._ursprung_zeile(z["zeile"], z["kontur"])
+            if alt is not None:
+                e_neu = dict(z["kontur"])
+                e_neu.update({k_: v for k_, v in neu.items() if v is not None})
+                ab = pkern.abweichung_eingaben(d.qs, e_neu, alt)
+                if ab is not None:
+                    self.live += f" · Abweichung zur STEP max {rechnen.zahl(ab, 2)} mm"
         elif z["art"] == "laengs":
             x = fangen(z["x0"] + mm, self.raster, (L / 2,), an)
             neu = x_neu(z["kontur"], z["lage"], x, L)
@@ -608,6 +636,46 @@ class Werkzeug:
             z["zuletzt"] = neu
             self._anwenden(z, neu)
         self.a.update()
+
+    def _ursprung_zeile(self, r, e):
+        """Konturzeile r wie importiert (gleiche Art wie e) oder None."""
+        f = getattr(self.r, "ursprung_import", None)
+        u = f() if f is not None else None
+        ko = (u or {}).get("konturen") or []
+        return ko[r] if 0 <= r < len(ko) and ko[r].get("art") == e.get("art") else None
+
+    def ecke_loeschen(self, g):
+        """P2: Eckpunkt des Griffs g löschen (Menü im 3D). -> Fehlertext oder ""."""
+        r = g["zeile"]
+        e0 = self.d.eingaben()["konturen"][r]
+        if len(pkern.punkte_von(e0)) <= 3:
+            return "Mindestens 3 Eckpunkte bleiben."
+        return self._ecke_uebernehmen(r, e0, pkern.geloescht(e0, g["griff"]["i"]))
+
+    def ecke_einfuegen(self, pos):
+        """P2: Doppelklick auf eine Kante der gewählten Polygon-/Sonderkontur: Punkt in ihrer Mitte. -> True."""
+        geo = getattr(self, "_ecke_geo", None)
+        if geo is None or geo[0] != self.zeile():
+            return False
+        r, pm, ex, eq, d0 = geo
+        e0 = self.d.eingaben()["konturen"][r]
+        if not pkern.im_bild(e0):
+            return False
+        mm_px = max(math.hypot(ex.x(), ex.y()), math.hypot(eq.x(), eq.y()), 1e-6)
+        i = pkern.kante_bei(e0, self._lokal(dict(ex=ex, eq=eq, mitte=pm), pos), FANG_PX / mm_px)
+        if i is None:
+            return False
+        return self._ecke_uebernehmen(r, e0, pkern.eingefuegt(e0, i)[0]) == ""
+
+    def _ecke_uebernehmen(self, r, e0, pk):
+        res, f = pkern.aenderung(e0, pk)
+        if res is None:
+            return f
+        neu, dx, dq = res
+        neu.update(pkern.lage(self.d.qs, e0, dx, dq, self.laenge()))
+        self.d._verschoben(r, neu)
+        self.r.waehlen(f"kontur:{r}")
+        return ""
 
     @staticmethod
     def _lokal(z, pos):
@@ -646,6 +714,8 @@ class Werkzeug:
         g = self.treffer(pos)
         if g is not None and g["art"] == "mass":        # P1: Maß des Griffs als Zahl eingeben
             self.griff_bearbeiten(g)
+            return True
+        if g is None and self.ecke_einfuegen(pos):      # P2: Punkt auf einer Kante einfügen
             return True
         feld = next((m for m in self._mass_felder if m["rect"].adjusted(-3, -3, 3, 3).contains(pos)), None)
         r = self.zeile()
@@ -773,6 +843,21 @@ class Werkzeug:
         return True
 
 
+def frei_umwandeln(rahmen, r):
+    """P2: Formkontur der Zeile r in ein Polygon mit derselben Form umwandeln (ein Schritt für Rückgängig)."""
+    d = rahmen.d
+    try:
+        e = d.eingaben()["konturen"][r]
+    except (IndexError, KeyError, ValueError):
+        return False
+    neu = pkern.frei(e, d.qs)
+    if not neu:
+        return False
+    d._verschoben(r, neu)
+    rahmen.waehlen(f"kontur:{r}")
+    return True
+
+
 def menue_bauen(rahmen, mid, punkt=None, parent=None):
     """Kontextmenü zum Merkmal mid (C4); punkt = Bildpunkt des Rechtsklicks im 3D (für „Messen von hier“)."""
     m = QMenu(parent)
@@ -804,6 +889,13 @@ def menue_bauen(rahmen, mid, punkt=None, parent=None):
                 e_r = {}
             if eckpunkte_dialog.bearbeitbar(e_r):
                 eintrag("Eckpunkte bearbeiten …", lambda: rahmen.eckpunkte(r))
+            bp = QPointF(*punkt) if isinstance(punkt, (tuple, list)) else punkt
+            g_ = w.treffer(bp) if w is not None and bp is not None and w.aktiv() else None
+            if g_ is not None and g_["art"] == "ecke" and g_["zeile"] == r:      # P2: Punkt im Bild löschen
+                eintrag(f"{g_['griff']['name']} löschen", lambda: w.ecke_loeschen(g_),
+                        len(pkern.punkte_von(e_r)) > 3)
+            if pkern.frei_moeglich(e_r, d.qs):     # P2: Formkontur als Polygon (gleiche Form, echte Bögen)
+                eintrag("In freie Kontur umwandeln", lambda: frei_umwandeln(rahmen, r))
         if rohr and d.tabelle.cellWidget(r, 0).currentText() in sw.MIT_FASE:      # G6: Ecken runden/fasen
             em = m.addMenu("Ecken")
             em.addAction("Runden …", lambda: rahmen.ecken_fragen(r, "runden"))
