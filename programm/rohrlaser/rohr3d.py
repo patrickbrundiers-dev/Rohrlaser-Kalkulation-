@@ -244,15 +244,16 @@ def loecher(e, qs, aussen, cum, L, cum_i=None):
     return out
 
 
-def loch_poly(d, e, qs, aussen, cum, cum_i=None, schritt=2.0):
+def loch_poly(d, e, qs, aussen, cum, cum_i=None, schritt=2.0, n=36):
     """Rand einer geschnittenen Kontur (Lage d aus skizze.lagen) als [(t, x)] in der Abwicklung des Außenumrisses
-    oder None (keine ausgeschnittene Kontur). t läuft über die Naht stetig weiter."""
+    oder None (keine ausgeschnittene Kontur). t läuft über die Naht stetig weiter. n: Punkte je Kreis
+    (skizze.umriss_kontur; feiner nur für die exakte Abwicklung)."""
     T = cum[-1]
     ein = d["eingabe"]
     art = ein.get("art")
     if art not in LOCH_ARTEN and not (art == SONDERKONTUR and ein.get("umriss")):
         return None
-    pts = sk.umriss_kontur(ein)
+    pts = sk.umriss_kontur(ein, n)
     if not pts or len(pts) < 3:
         return None
     try:
@@ -265,6 +266,11 @@ def loch_poly(d, e, qs, aussen, cum, cum_i=None, schritt=2.0):
                 # Rundrohr-Bohrung wie dreid.bohrung_2d_rundrohr (Patrick 23.10./20.11.2026): innen Ø der Konstruktion
                 # in der Draufsicht (ein Bolzen Ø d passt durch), also Abstand q quer -> Bogen ri · asin(q / ri)
                 ri = qs.r - qs.wand
+                if len(ein.get("umriss") or ()) >= 3:
+                    # Umriss wie STEP (große Bohrung, Patrick 16.11.2026) liegt als Bogen auf der Außenhaut vor:
+                    # erst in die Draufsicht (q = r · sin(Bogen / r)), sonst doppelt umgerechnet und in 2D bis 0,2 mm
+                    # zu breit (Prüfung 2D gegen STEP 16.12.2026, R04 Bohrung Ø20 in RR 60,3×3)
+                    dicht = [(dx, qs.r * math.sin(dq / qs.r)) for dx, dq in dicht]
                 dicht = [(dx, ri * math.asin(max(-1.0, min(1.0, dq / ri)))) for dx, dq in dicht]
             eben_wand = qs.form in sk.KASTEN_RUND and not qs.r and qs.radius <= qs.wand
             # t des Außenumrisses läuft gegen s (skizze.s_lage, uv_zu_s): quer der Kontur daher -dq, sonst läge eine

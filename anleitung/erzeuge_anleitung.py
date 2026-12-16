@@ -4703,6 +4703,13 @@ def abschnitte_profirst_angebot(i):
             "der STEP gemessenen (bzw. den Radius je Teil), nicht den Normradius. Umfang, Enden und die Lage der "
             "Konturen am Umfang stimmen damit mit der STEP überein. Bei kleinem Radius (unter der Wanddicke, auch "
             "scharfkantig) bleiben Konturen auf der ebenen Wand so breit wie gezeichnet.",
+            "<b>Abwicklung genau wie die STEP</b> (seit 0.9.748): Die Abwicklung, ihre DXF und die Stangenabwicklung "
+            "legen die Schnittlinie der Enden im Eckradius an den echten Ort auf der Außenhaut (Gehrung 30° am "
+            "QR 40 × 3: vorher bis 0,64 mm daneben, jetzt 0,01 mm) und zeichnen Kreise fein (Ø 20: 0,002 mm). Eine "
+            "große Bohrung im Rundrohr mit dem Umriss aus der STEP liegt nach der Regel innen maßhaltig richtig (vorher "
+            "bis 0,2 mm zu breit). Die Skizze und alle Rechnungen bleiben unverändert. Das Prüfwerkzeug "
+            "<b>werkzeuge/schnittweg_2d_step.py</b> vergleicht jede STEP-Kante mit der 2D-Linie (Grenze 0,02 mm "
+            "Lage, 0,1 % Länge) und nennt jede Abweichung.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",
