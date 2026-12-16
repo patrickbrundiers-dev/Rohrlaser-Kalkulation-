@@ -321,6 +321,7 @@
   "Menü:rohrlaser/profil_neu.py:anbieten": {"paket": "P8", "stand": "offen"},
   "Menü:rohrlaser/rahmen_seite.py:__init__": {"paket": "P7", "stand": "offen"},
   "Menü:rohrlaser/schneidweg_dialog.py:__init__": {"paket": "P6", "stand": "offen"},
+  "Menü:rohrlaser/skizze_widget.py:ende_menue": {"paket": "P8", "stand": "offen"},
   "Menü:rohrlaser/spaltenbreite.py:__init__": {"paket": "P8", "stand": "offen"},
   "Menü:rohrlaser/staffel_seite.py:__init__": {"paket": "Staffeln 2.0", "stand": "offen"},
   "Menü:rohrlaser/stangen_ui.py:menue": {"paket": "P8", "stand": "offen"},

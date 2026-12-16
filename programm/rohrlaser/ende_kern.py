@@ -303,6 +303,15 @@ def punkt_geloescht(e, i):
     return k
 
 
+def naht_paar(qs, e, pk):
+    """Freiform Abwicklung am geschlossenen Rohr: der Abschnitt vom letzten zum ersten Punkt über die Naht
+    0/Umfang zählt mit (Codex #929). pk: Punkte nach s sortiert; -> (letzter, erster, s der Mitte) oder None."""
+    k = ek.lesen((e or {}).get("kontur"))
+    if not k or k["typ"] != ek.FREI_S or len(pk) < 2 or sk._offen(qs):
+        return None
+    return pk[-1], pk[0], ((pk[-1][0] + pk[0][0] + qs.umfang) / 2) % qs.umfang
+
+
 def punkt_eingefuegt(qs, e, s):
     """Kontur mit neuem Punkt an der Stelle s auf dem jetzigen Verlauf (die Form bleibt) oder None."""
     k = dict(ek.lesen(e["kontur"]))
@@ -350,6 +359,9 @@ def _vereinfacht(pts, tol):
     return [p for p, k in zip(pts, behalten) if k]
 
 
+OFFEN_RAND = 1e-4                  # offenes Profil: Endpunkt bei s = Umfang so knapp davor [mm]
+
+
 def frei_moeglich(qs, e):
     """Lässt sich das Ende als „Freiform Abwicklung“ bearbeiten (gemessenes Ende, Endkontur außer Freiform
     Abwicklung)?"""
@@ -367,16 +379,31 @@ def frei_aus(qs, e):
         return None, "Dieses Ende hat keinen Verlauf zum Umwandeln."
     U = qs.umfang
     liste = sk.ende_umriss_von(qs, e) if art(e) == "kontur" else e.get("umriss")
-    pts = sorted((float(p[0]) % U, float(p[1])) for p in (liste or ()) if p is not None and float(p[0]) < U - 1e-9)
+    offen = sk._offen(qs)
+    roh = [(float(p[0]), float(p[1])) for p in (liste or ()) if p is not None]
+    if offen:
+        # offenes Profil: s = 0 und s = Umfang sind die beiden Schenkelenden (skizze._ende_umriss verbindet sie
+        # nicht); das Ende bei s = Umfang bleibt als eigener Punkt knapp davor, sonst liefe der letzte Abschnitt
+        # zum ersten Punkt zurück (Codex #929)
+        pts = sorted((min(max(s, 0.0), U - OFFEN_RAND), d) for s, d in roh)
+        if pts and pts[0][0] > 0:
+            pts.insert(0, (0.0, pts[0][1]))
+        if pts and pts[-1][0] < U - OFFEN_RAND:
+            pts.append((U - OFFEN_RAND, pts[-1][1]))
+    else:
+        pts = sorted((s % U, d) for s, d in roh if s < U - 1e-9)
     if len(pts) < 2:
         return None, "Dieses Ende hat keinen Verlauf zum Umwandeln."
     mn = min(d for _, d in pts)
     if mn > 0.01:                       # Freiform beginnt an der Spitze: das Ende läge sonst um mn verschoben
         return None, f"Der Verlauf beginnt {rechnen.zahl(mn, 2)} mm hinter dem Teilende."
     pts = [(s, d - mn) for s, d in pts]
-    # zu und durch die Naht: erster Punkt am Ende noch einmal, damit der letzte Abschnitt mit vereinfacht wird
-    zug_ = pts + [(pts[0][0] + U, pts[0][1])]
-    vk = _vereinfacht(zug_, FREI_TOL)[:-1]
+    if offen:                           # beide Schenkelenden bleiben Punkte
+        vk = _vereinfacht(pts, FREI_TOL)
+    else:
+        # zu und durch die Naht: erster Punkt am Ende noch einmal, damit der letzte Abschnitt mit vereinfacht wird
+        zug_ = pts + [(pts[0][0] + U, pts[0][1])]
+        vk = _vereinfacht(zug_, FREI_TOL)[:-1]
     k = dict(typ=ek.FREI_S, punkte=[[round(s, 6), round(d, 4)] for s, d in vk])      # steile Flanken: s genau
     neu = ek.umriss(qs, k) or []
     ab = max((abs(_d_bei(neu, s, U) - d) for s, d in pts), default=0.0)

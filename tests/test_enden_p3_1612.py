@@ -162,6 +162,24 @@ g = [x for x in ec.griffe(qs, e) if x["feld"] == "punkt"]
 k4 = ec.punkt_eingefuegt(qs, e, (g[0]["s"] + g[1]["s"]) / 2)
 assert len(k4["punkte"]) == 4
 assert gleich(e["kontur"], k4) < 1e-3
+# Codex #929: offenes Profil – beide Schenkelenden bleiben eigene Punkte (kein Rücklauf zum ersten Punkt)
+qu = qs_von(dict(form="U-Profil", a=60, b=30, wand=4))
+Uu = qu.umfang
+assert sk._offen(qu)
+schief = [[0, 0], [Uu / 2, 3], [Uu, 8]]                  # freie Schenkelenden mit verschiedener Tiefe
+neu, ab = ec.frei_aus(qu, dict(form="komplex", umriss=schief))
+assert neu and ab <= 0.01, (neu, ab)
+um_u = ek.umriss(qu, neu["kontur"])
+soll = 8 - 5 * 0.5 / (Uu / 2)                            # linear zwischen (U/2, 3) und (U, 8)
+assert abs(ec._d_bei(um_u, Uu - 0.5, Uu) - soll) < 0.02, (ec._d_bei(um_u, Uu - 0.5, Uu), soll)
+# Naht: am geschlossenen Rohr zählt der Abschnitt letzter -> erster Punkt, am offenen nicht
+qk = qs_von(PROFILE[0])
+ek_n = dict(kontur=dict(typ=ek.FREI_S, punkte=[[10, 0], [qk.umfang / 2, 6], [qk.umfang - 10, 0]]))
+pk_n = sorted((p[0], p) for p in ek_n["kontur"]["punkte"])
+assert abs(ec.naht_paar(qk, ek_n, pk_n)[2] - 0.0) < 1e-6
+assert ec.naht_paar(qu, ek_n, pk_n) is None
+k_n = ec.punkt_eingefuegt(qk, ek_n, ec.naht_paar(qk, ek_n, pk_n)[2])
+assert k_n and len(k_n["punkte"]) == 4 and k_n["punkte"][0][0] == 0.0, k_n
 ok("K3 In Freiform-Ende umwandeln (gemessen, offen mit Lücke, jede Endkontur) bis 0,01 mm, verschoben abgelehnt; "
    "Punkt einfügen ohne Formänderung, löschen (2 bleiben)")
 
