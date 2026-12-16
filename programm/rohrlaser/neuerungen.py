@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.738", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
+    ["0.9.739", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
                 "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
                 "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "
                 "Fenster Zusatzarbeiten der Position neu: <b>Preis nach Menge</b> (Preisstaffel über alle Positionen, "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
                 "([[zusatz_staffel]]).",
                 "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
+    ["0.9.738", "<b>Wandstärke an Rechteck- und Quadratrohren</b> (Supportpaket 16.12.2026): Sind die Ecken innen "
+                "enger gerundet als außen (z. B. Außenradius 20, Innenradius 8), lag der kleinste Abstand Außen–Innen "
+                "in der Ecke; ein RE 150x100x8 wurde so als RE 150x100x6,3 gemessen und bekam ein neues Profil mit "
+                "ganzer Stange. Jetzt gilt die Wand an den geraden Seiten, wenn dort alle Messstellen übereinstimmen; "
+                "der Eckabstand steht als Hinweis dabei. Wirklich ungleiche Wände und dünne Stellen an einer Seite bleiben "
+                "„unsicher“ ([[step_messung]]). Beim Wechsel von Dichte, Schrift oder Farbschema zeigt das Programm "
+                "jetzt die Sanduhr, solange es die offenen Fenster neu gestaltet (mit großen Angeboten bis 11 s).",
+                "STEP: Wandstärke von Kastenrohren mit engen Innenecken richtig; Sanduhr beim Ansichtswechsel"],
     ["0.9.737", "<b>Griffe im Blech-Editor</b> (Plan „Jede Kontur bearbeitbar“, P5): die gewählte Innenkontur hat "
                 "in der Abwicklung und am gefalteten Blech im 3D dieselben Griffe wie am Rohr (Maße, Drehung, "
                 "Eckpunkte eines Polygons ziehen, einfügen und löschen; ein Zug ist ein Schritt für Rückgängig). "
