@@ -182,3 +182,5 @@ assert len(db.satz_daten(kopie)[satz]["steckverbindungen"]) == 2
 ok("Wieder öffnen: Verbindungen über die Kennung gefunden, Entfernen nimmt Schlitze heraus, Kopie behält die Daten")
 db.schliessen()
 print("Satz in 3D: alle Tests bestanden.")
+from testende import beenden  # noqa: E402
+beenden()  # Qt-Abbau beim Speicheraufräumen stürzt sonst gelegentlich ab (-11), siehe #912

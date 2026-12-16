@@ -184,3 +184,5 @@ ok(f"Programmstart mit Schritten: {text[:200]} …")
 f.close()
 db.schliessen()
 print("Alle Prüfungen bestanden.")
+from testende import beenden  # noqa: E402
+beenden()  # Qt-Abbau beim Speicheraufräumen stürzt sonst gelegentlich ab (-11), siehe #912
