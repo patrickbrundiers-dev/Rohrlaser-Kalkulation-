@@ -6316,6 +6316,7 @@ def _getrennt_messen(solid, datei, koerper, netz, ohne=None):
     t = _profil_messen(tr["rohr"], datei, koerper, netz)
     if not t.profilform or getattr(t, "_rahmen", None) is None:
         return None
+    t = _umgeformte_enden(t, tr, datei, koerper, netz)
     o = ohne
     ohne = dict(profil_id=o.profil_id_vorschlag or o.profilform or None, laenge=round(o.laenge, 2),
                 schneidweg=round(o.schneidweg, 2), pruefstatus=o.pruefstatus) if o is not None else None
@@ -6334,6 +6335,142 @@ def _getrennt_messen(solid, datei, koerper, netz, ohne=None):
         t.hinweise.append(f"{tr['rest']} weitere Restkörper in der Rohrhülle nicht gemessen, prüfen")
     _anbau_beschreiben(t, tr["anbau"], "verschmolzen", netz)
     return t
+
+
+UMFORM_HINWEIS = "nicht gelasert, Umformen als Zusatzarbeit prüfen; Länge = gerades Rohr vor dem Umformen (Näherung)"
+UMFORM_FLAECHE_TOL = 0.25   # Querschnitt am Übergang: Wandfläche des Rohrs ± 25 %
+
+
+def _schnittflaeche(lok, z, dicke=0.2):
+    """Querschnittsfläche eines Körpers (Rohrsystem, Z = Achse) bei z: Volumen einer dünnen Scheibe / Dicke."""
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    xa, ya, _, xb, yb, _ = _hull_xy(lok)
+    scheibe = BRepPrimAPI_MakeBox(gp_Pnt(xa - 1, ya - 1, z - dicke / 2), xb - xa + 2, yb - ya + 2, dicke).Shape()
+    teil = _boolesch("common", lok, scheibe)
+    return (_volumen(teil) / dicke if teil is not None else 0.0), teil
+
+
+def _hull_xy(shape):
+    box = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape, box, False, False)
+    a, b = box.CornerMin(), box.CornerMax()
+    return a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z()
+
+
+def _umform_art(lok, z_ende, r_aussen):
+    """'eingezogen' (Ende enger), 'abgeflacht' (flach gedrückt) oder 'umgeformt' – aus dem Querschnitt am Ende."""
+    _, teil = _schnittflaeche(lok, z_ende)
+    if teil is None:
+        return "umgeformt"
+    xa, ya, _, xb, yb, _ = _hull_xy(teil)
+    w, h = xb - xa, yb - ya
+    if min(w, h) < 0.5 * max(w, h):
+        return "abgeflacht"
+    if max(w, h) < 2 * r_aussen - 0.5:
+        return "eingezogen"
+    return "umgeformt"
+
+
+def _umgeformte_enden(t, tr, datei, koerper, netz):
+    """Umgeformtes Rohrende (eingezogen, abgeflacht; Geometrie-Katalog E01/E02, Plan G5, Freigabe E2): die Trennung
+    hält den umgeformten Teil hinter dem Ende für eine Kopfplatte, das Rohr wird zu kurz gemessen. Erkennung: ein
+    Anbauteil ganz hinter einem Ende, das dort mit dem vollen Rohrquerschnitt (hohl, gleiche Wandfläche) anschließt.
+    Dann wird das Rohr mit gerader Verlängerung um die Länge der Umformung neu gemessen (Zuschnitt vor dem Umformen),
+    der umgeformte Teil erscheint in 3D wie in der STEP, ein Hinweis nennt die Zusatzarbeit. Sonst t unverändert."""
+    if not t.laenge or t._rahmen is None or not tr["anbau"]:
+        return t
+    ax3 = _rohr_ax3(t)
+    wand = _schnittflaeche(_transformiere(tr["rohr"], ax3), t.laenge / 2)[0]     # Wandfläche des Rohrs
+    if wand <= 0:
+        return t
+    lg, tol = t.laenge, 0.01
+    rohr, meld = tr["rohr"], []
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Fuse
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
+    for teil in tr["anbau"]:
+        lok = _transformiere(teil, ax3)
+        za, zb = _z_bereich(lok)
+        if not (zb <= tol or za >= lg - tol):
+            continue
+        ende = "A" if zb <= tol else "B"
+        z_an = -0.3 if ende == "A" else lg + 0.3
+        fl, _ = _schnittflaeche(lok, z_an)
+        if abs(fl - wand) > UMFORM_FLAECHE_TOL * wand:
+            continue
+        h = -za if ende == "A" else zb - lg
+        art_ = _umform_art(lok, za + 0.3 if ende == "A" else zb - 0.3, t.abm_a / 2)
+        # gerade Verlängerung: die Stirnflächen des Rohrs an diesem Ende um h längs der Achse herausziehen
+        d = gp_Vec(*t.achse_global) * (-h if ende == "A" else h)
+        stirn = [f for f in _liste(rohr, TopAbs_FACE)
+                 if all(abs(_z_bereich(_transformiere(f, ax3))[k] - (0.0 if ende == "A" else lg)) < tol
+                        for k in (0, 1))]
+        if not stirn:
+            return t
+        for f in stirn:
+            rohr = BRepAlgoAPI_Fuse(rohr, BRepPrimAPI_MakePrism(f, d).Shape()).Shape()
+        meld.append((ende, art_, h, teil))
+    if not meld:
+        return t
+    from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+    u = ShapeUpgrade_UnifySameDomain(rohr, True, True, True)
+    u.Build()
+    sol = _liste(u.Shape(), TopAbs_SOLID)
+    if len(sol) != 1:
+        return t
+    try:
+        t2 = _profil_messen(sol[0], datei, koerper, netz)
+    except Exception as e_:  # noqa: BLE001 – Neumessung darf die Messung nie stören: Grund als Hinweis
+        t.hinweise.append(f"Umgeformtes Ende vermutet, Neumessung nicht möglich ({type(e_).__name__})")
+        return t
+    soll = lg + sum(h for _, _, h, _ in meld)
+    if t2.profilform != t.profilform or getattr(t2, "_rahmen", None) is None or abs(t2.laenge - soll) > 0.5:
+        return t
+    tr["anbau"] = [a for a in tr["anbau"] if not any(a is m[3] for m in meld)]
+    if t2.netz and not t2.netz.get("nur_linien") and t.netz and not t.netz.get("nur_linien"):
+        # 3D-Flächen: das gerade Rohr wie in der Datei (erste Messung), nicht die gerade Verlängerung der Messform,
+        # die sonst die echte Umformung verdeckt (Codex-Befund); Linien (Schneidweg) bleiben die der Neumessung
+        _netz_flaechen_ersetzen(t2, t)
+    for ende, art_, h, teil in meld:
+        # Ende A der Neumessung kann am anderen Ende liegen: Seite über die Lage im neuen System bestimmen
+        za_neu = _z_bereich(_transformiere(teil, _rohr_ax3(t2)))[0]
+        seite = "A" if za_neu < t2.laenge / 2 else "B"
+        t2.hinweise.append(f"Ende {seite} {art_} (Umformung {h:.0f} mm lang): {UMFORM_HINWEIS}".replace(".", ","))
+        if t2.netz and not t2.netz.get("nur_linien"):
+            try:
+                lok = _transformiere(teil, _rohr_ax3(t2))
+                faces = TopTools_IndexedMapOfShape()
+                for f in _liste(lok, TopAbs_FACE):
+                    faces.Add(f)
+                # Netz: die gerade Verlängerung ist Messform; die echte Umformung aus der Datei darüber legen
+                _netz_anhaengen(t2.netz, dreiecksnetz(lok, faces, {i: "A" for i in range(1, faces.Extent() + 1)},
+                                                      [], _z_bereich(_transformiere(sol[0], _rohr_ax3(t2)))[0],
+                                                      max(t2.abm_a, t2.abm_b), voll=True))
+            except Exception as e_:  # noqa: BLE001 – 3D dann ohne Umformung, Messung bleibt: Grund als Hinweis
+                t2.hinweise.append(f"Umformung in 3D nicht dargestellt ({type(e_).__name__})")
+    t2.umformungen = [dict(art=a, laenge=round(h, 1)) for _, a, h, _ in meld]
+    return t2
+
+
+def _netz_flaechen_ersetzen(t_neu, t_alt):
+    """Dreiecke (mit Flächenkatalog) von t_neu.netz durch die von t_alt.netz ersetzen, umgerechnet vom Rohrsystem
+    t_alt in das von t_neu (beide Netze: Ursprung Ende A, siehe _rohr_ax3). Linien und alle anderen Einträge bleiben."""
+    a, b = gp_Trsf(), gp_Trsf()
+    a.SetTransformation(_rohr_ax3(t_alt))
+    b.SetTransformation(_rohr_ax3(t_neu))
+    m = b.Multiplied(a.Inverted())
+    alt, neu = t_alt.netz, t_neu.netz
+    pa = alt["p"]
+    p = []
+    for i in range(0, len(pa), 3):
+        q = gp_Pnt(pa[i], pa[i + 1], pa[i + 2]).Transformed(m)
+        p += [round(q.X(), 2), round(q.Y(), 2), round(q.Z(), 2)]
+    neu["p"], neu["t"] = [], {}
+    if "fk" in neu:
+        neu["fk"], neu["tf"] = [], {}
+    dazu = dict(p=p, t=alt["t"], l={})
+    if "fk" in alt:
+        dazu.update(fk=alt["fk"], tf=alt.get("tf") or {})
+    _netz_anhaengen(neu, dazu)
 
 
 def _ist_rohr(t):

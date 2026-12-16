@@ -29,6 +29,11 @@ NEUERUNGEN = [
                 "I-Träger springt die Schnittlinie am Übergang Flansch – Steg jetzt als Stufe statt als schräge Linie "
                 "([[editor_griffe]]).",
                 "Enden direkt im Bild bearbeiten, komplexe Enden als Freiform"],
+    ["0.9.735", "<b>Eingezogene und abgeflachte Rohrenden</b> (Plan „Jede Rohrgeometrie“, G5): Ein umgeformtes Ende "
+                "galt bisher als Kopfplatte, das Rohr war um die Umformung zu kurz. Jetzt misst der STEP-Import das "
+                "Rohr in voller Länge (gerades Rohr vor dem Umformen), zeigt die Umformung in 3D und meldet „Ende B "
+                "eingezogen …: Umformen als Zusatzarbeit prüfen“ ([[step]]).",
+                "Eingezogene/abgeflachte Enden: Rohr volle Länge, Umformung als Zusatzarbeit gemeldet."],
     ["0.9.734", "<b>Punkte im Bild bearbeiten</b> (Plan „Jede Kontur bearbeitbar“, Patrick 15.12.2026): Eckpunkte "
                 "von Polygon und Sonderkontur lassen sich im 3D-Modell und in der Abwicklung direkt ziehen, per "
                 "Doppelklick auf eine Kante einfügen und per Rechtsklick löschen; beim Ziehen steht das STEP-Original "

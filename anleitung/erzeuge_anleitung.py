@@ -4954,6 +4954,11 @@ def kapitel_step(i):
             "oder K-Knoten), nennt der Bericht „Ende B: Ende an zwei Rohren (Y-/K-Knoten), Schnitt wie in der STEP“ "
             "mit beiden Durchmessern. Geschnitten wird genau die Kontur aus der STEP; das Teil steht auf "
             "<i>prüfen</i>, weil der Rohr-Editor diesen Schnitt nicht als Sattel nachbauen kann.",
+            "<b>Umgeformte Enden</b> (seit 0.9.735): Ist ein Rohrende eingezogen oder abgeflacht, gilt es nicht mehr "
+            "als angeschweißte Kopfplatte. Das Rohr wird in voller Länge gemessen (gerades Rohr vor dem Umformen, "
+            "Näherung), beide Enden als gerader Schnitt; die 3D-Ansicht zeigt die Umformung wie in der STEP. Der "
+            "Bericht nennt „Ende B eingezogen (Umformung 40 mm lang): nicht gelasert, Umformen als Zusatzarbeit "
+            "prüfen“; das Teil steht auf <i>prüfen</i>.",
             "<b>Rundrohr mit Sicke</b> (seit 0.9.732): Hat ein Rundrohr einen umlaufenden Wulst oder Einzug (Sicke) "
             "mit gleicher Wandstärke, bleibt es ein Rohr (früher Drehteil): Länge, Enden und Konturen misst der "
             "Import am Rohr ohne Sicke, die 3D-Ansicht zeigt die Sicke wie in der STEP. Der Bericht nennt „Sicke "
