@@ -26,7 +26,7 @@ TESTS = WURZEL / "tests"
 
 
 def _pfade():
-    for p in (WURZEL / "programm", WURZEL / "programm" / "step_messung"):
+    for p in (HIER, WURZEL / "programm", WURZEL / "programm" / "step_messung"):
         if str(p) not in sys.path:
             sys.path.insert(0, str(p))
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -36,26 +36,49 @@ def pruefen(namen, melden=print):
     """{Prüfteil: [dict(artikel, profil, ed)]} für die Prüfteile namen (relativ zu tests/, ohne .step); ed in mm
     oder None (nicht vergleichbar, z. B. Biegerohr, Knickrahmen, Blech)."""
     _pfade()
+    import geometrie_katalog as gk
+    out = {n: [] for n in namen}
+    # Runden mit eindeutigen Dateinamen: Ergebnisse werden über Dateiname + Artikel zugeordnet (Codex-Befund: gleich
+    # benannte Dateien in Unterordnern)
+    runden = []
+    for n in namen:
+        r = next((r for r in runden if Path(str(gk.datei(n))).name not in r), None)
+        if r is None:
+            runden.append(r := {})
+        r[Path(str(gk.datei(n))).name] = n
+    for r in runden:
+        _runde(list(r.values()), out, gk, melden)
+    return out
+
+
+def _runde(namen, out, gk, melden):
     import step_messen
     from rohrlaser import step
     from rohrlaser.datenbank import Datenbank
-    out = {n: [] for n in namen}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         db = Datenbank(tmp / "rohrlaser.db")
-        dateien = [str(TESTS / f"{n}.step") for n in namen]
+        dateien = [str(gk.datei(n)) for n in namen]
         step_messen.main(["--ausgabe", str(tmp / "r.csv"), "--netze", str(tmp)] + dateien)
         ms = step.lade_netze(step.lies_messwerte(tmp / "r.csv"), tmp)
         datei_zu_name = {Path(d).name: n for d, n in zip(dateien, namen)}
-        nach_artikel = {m.get("artikel"): m for m in ms}
+        nach_artikel = {}
+        for m in ms:
+            nach_artikel.setdefault(m.get("artikel"), []).append(m)
         erg = step.uebernehmen(list(ms), [], db.kontext(), db.zeilen("gewinde"), None, "S235-10219", 1,
                                neue_profile=True)
         for p in erg["positionen"]:
-            m = nach_artikel.get(p.get("artikel"))
-            name = datei_zu_name.get(Path(str((m or {}).get("datei") or "")).name)
+            kand = nach_artikel.get(p.get("artikel")) or []
+            if len({str(m.get("datei")) for m in kand}) != 1:
+                if kand:    # gleicher Artikel in zwei Dateien: nicht sicher zuzuordnen, lieber kein Wert
+                    melden(f"  {p.get('artikel')}: in mehreren Dateien, Ed nicht zugeordnet")
+                continue
+            m = kand[0]
+            name = datei_zu_name.get(Path(str(m.get("datei") or "")).name)
             if name is None:
                 continue
-            z = dict(artikel=p.get("artikel"), profil=m.get("profilform"), ed=p.get("_step_abweichung"))
+            z = dict(artikel=p.get("artikel"), profil=m.get("profilform"), koerper=m.get("koerper"),
+                     ed=p.get("_step_abweichung"))
             out[name].append(z)
             melden(f"  {name} {z['artikel']}: Ed {z['ed']}")
     return out

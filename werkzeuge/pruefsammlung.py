@@ -12,6 +12,11 @@ Aufruf (auf dem PC mit den Dateien, aus dem Programmordner bzw. Repository):
     python werkzeuge/pruefsammlung.py heilung ORDNER [--mm 0.01]
         E-2: misst ORDNER einmal wie das Programm (Heilung bis 1 mm, Vorgabe OpenCascade) und einmal mit
         RL_HEILUNG_MAX_MM=--mm und listet, welche Messwerte sich ändern. Grundlage für Patricks Entscheidung.
+    python werkzeuge/pruefsammlung.py katalog ORDNER [--editor] [--prozesse 4]
+        Geometrie-Katalog mit echten Dateien (Paket G6): welche Geometriearten des Katalogs (tests/daten/
+        geometrie_katalog.json) kommen in ORDNER wie oft vor, welche Rohre fallen auf (3D-Linie, Bilanz, mit --editor
+        Rohr-Editor gegen STEP), welche Rohre hat der Katalog noch nicht. --editor braucht die Datenbank wie
+        werkzeuge/mit_pg.py. Bericht ORDNER/_ergebnisse/<Zeit>_katalog/bericht.md und ergebnis.json.
 """
 import argparse
 import os
@@ -97,6 +102,35 @@ def heilung(x):
     return 0
 
 
+def katalog(x):
+    import json
+
+    import geometrie_katalog as gk
+    import geometrie_sammlung as gs
+    ordner = ordner_pruefen(x.ordner)
+    ziel = ordner / ERGEBNISSE / (time.strftime("%Y-%m-%d_%H%M%S") + "_katalog")
+    ziel.mkdir(parents=True, exist_ok=True)
+    dateien = sorted(str(p) for p in ordner.rglob("*") if p.suffix.lower() in (".step", ".stp")
+                     and ERGEBNISSE not in p.parts)
+    t0 = time.time()
+    messungen = gk.messen(dateien, x.prozesse)
+    editor = None
+    if x.editor:
+        import geometrie_katalog_editor as gke
+        editor = gke.pruefen([d for d in dateien if not messungen[d].get("fehler")])
+    if str(BAUM / "programm") not in sys.path:
+        sys.path.insert(0, str(BAUM / "programm"))
+    from rohrlaser.step_gegenprobe import GRENZE
+    erg = gs.auswerten(gk.laden(), messungen, editor, GRENZE)
+    text = gs.markdown(ordner.name, erg, editor is not None, time.time() - t0)
+    (ziel / "bericht.md").write_text(text, encoding="utf-8")
+    (ziel / "ergebnis.json").write_text(json.dumps({"ergebnis": erg, "messungen": messungen, "editor": editor},
+                                                   ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    print(text)
+    print(f"Bericht: {ziel / 'bericht.md'}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="befehl", required=True)
@@ -108,8 +142,12 @@ def main():
     h.add_argument("ordner")
     h.add_argument("--mm", type=float, default=0.01)
     h.add_argument("--prozesse", type=int, default=0)
+    k = sub.add_parser("katalog")
+    k.add_argument("ordner")
+    k.add_argument("--editor", action="store_true")
+    k.add_argument("--prozesse", type=int, default=4)
     x = ap.parse_args()
-    return lauf(x) if x.befehl == "lauf" else heilung(x)
+    return {"lauf": lauf, "heilung": heilung, "katalog": katalog}[x.befehl](x)
 
 
 if __name__ == "__main__":
