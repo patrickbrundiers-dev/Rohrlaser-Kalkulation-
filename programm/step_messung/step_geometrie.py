@@ -1674,17 +1674,25 @@ def _wandstaerke(aussen, innen, s_aussen, s_innen, z0):
     return min(werte) if werte else 0.0
 
 
-def _wand_gerade_seiten(t, form, rp):
+def _wand_gerade_seiten(t, form, rp, s_aussen, s_innen, mx, my, ha, hb):
     """Rechteck- und Quadratrohr mit innen enger gerundeten Ecken als außen (Supportpaket 16.12.2026, RE 150x100x8 mit
     Außenradius 20 und Innenradius 8 wurde als RE 150x100x6,3 gemessen): Der kleinste Abstand Außen–Innenkontur liegt
     dann in der Ecke (Radien nicht gleichmittig) und ist kleiner als die Wand. Sind alle Messstellen auf den geraden
     Seiten (mindestens 4) untereinander gleich, ist das die Wandstärke; der Eckabstand steht als Hinweis dabei.
-    Widersprechen sich die Seiten (z. B. Wand 2 und 3), bleibt es beim kleinsten Abstand und „unsicher“."""
+    Widersprechen sich die Seiten (z. B. Wand 2 und 3), bleibt es beim kleinsten Abstand und „unsicher“. Ebenso,
+    wenn die Wand irgendwo außerhalb der Ecken dünner ist (dünne Stelle zwischen den Messstellen, Codex-Review #933):
+    jeder Konturpunkt beider Konturen, an dem die Wand dünner ist als an den Seiten, muss im Eckbereich liegen
+    (in x und y höchstens ECKE_WANDEN × Wand vom Rand der Hülle)."""
     if form != "Rechteck" or rp:
         return
     seiten = sorted(m[3] for m in t.wand_messungen)
     if len(seiten) < 4 or seiten[-1] - seiten[0] > TOL_WAND_GLEICH or t.wandstaerke >= seiten[0] - TOL_WAND_GLEICH:
         return
+    grenze, k = seiten[0] - TOL_WAND_GLEICH, ECKE_WANDEN * seiten[len(seiten) // 2]
+    for von, nach in ((s_aussen, s_innen), (s_innen, s_aussen)):
+        for x, y, _, _ in von:
+            if (abs(x - mx) <= ha - k or abs(y - my) <= hb - k) and _abstand_zug(x, y, nach) < grenze:
+                return      # dünne Stelle an einer geraden Seite: kein Eckeffekt, bleibt „unsicher“
     ecke, t.wandstaerke = t.wandstaerke, seiten[len(seiten) // 2]
     t.hinweise.append(f"Ecken innen enger gerundet als außen: in den Ecken nur {_mm(ecke)} mm, Wand an den geraden "
                       f"Seiten {_mm(t.wandstaerke)} mm (gilt als Wandstärke)")
@@ -1781,6 +1789,7 @@ def _ovalform(flaeche, umfang, a, b, ia, ib, tol=TOL_OVAL):
     return ""
 
 
+ECKE_WANDEN = 3.0       # Eckbereich der Wandprüfung bei Kastenrohren: so viele Wandstärken vom Rand der Hülle
 TOL_WAND_GLEICH = 0.05  # mm: Einzelmessungen der Wandstärke, die weiter auseinanderliegen, gelten als widersprüchlich
 QUER_GLEICH = 1e-5      # relativ: Querschnitte (Netto-Fläche) so genau gleich gelten als der Profilquerschnitt
 QUER_GRAVUR = 0.02      # relativ: so viel kleiner kann ein Querschnitt durch eine flache Gravur sein
@@ -3764,7 +3773,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
     # Wandstärke an mehreren Stellen (je Querschnittslage mehrere Messstellen) und Gegenprobe
     for z, wsz in passend:
         t.wand_messungen += _wand_messungen(wsz, form == "Kreis", z - zmin)
-    _wand_gerade_seiten(t, form, rp)
+    _wand_gerade_seiten(t, form, rp, s_aussen, s_innen, (x0 + x1) / 2, (y0 + y1) / 2, bx / 2, by / 2)
     werte = [m[3] for m in t.wand_messungen] + [t.wandstaerke]
     if rp:      # RP-Profil: am Anschlag liegt das Blech doppelt (2 × Wand), das ist keine ungleiche Wand
         werte = [w for w in werte if abs(w - 2 * t.wandstaerke) > TOL_WAND_GLEICH] or [t.wandstaerke]

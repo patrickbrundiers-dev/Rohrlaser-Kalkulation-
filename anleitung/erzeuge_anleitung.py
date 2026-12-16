@@ -14906,7 +14906,8 @@ def kapitel_einstellungen(i):
          "sofort, nur an diesem Arbeitsplatz."],
         ["Ansicht", "Dichte (kompakt, normal, komfortabel)",
          "Zeilenhöhe der Tabellen und Abstand in Knöpfen und Feldern: <i>kompakt</i> zeigt mehr Zeilen, "
-         "<i>komfortabel</i> mehr Luft (Vorgabe normal). Gilt sofort, nur an diesem Arbeitsplatz."],
+         "<i>komfortabel</i> mehr Luft (Vorgabe normal). Gilt sofort, nur an diesem Arbeitsplatz. Mit großen "
+         "offenen Angeboten dauert das Umstellen einige Sekunden (Sanduhr)."],
         ["Lieferlängen", "Lieferlängen: beim Optimieren andere Lieferlängen vergleichen (z. B. 12 m)",
          "ja = beim Optimieren auch andere Lieferlängen planen und vergleichen ([[lieferlaengen]]); Vorgabe nein "
          "(schneller). Ist die Stangenlänge des Angebots nicht lieferbar, wird trotzdem mit einer lieferbaren Länge "
@@ -18608,7 +18609,7 @@ def kapitel_step_messung(i):
             "Innenrohr), kommt der Hinweis <i>Wandstärke nicht einheitlich: … bis … mm</i>. Dann bitte das Profil "
             "prüfen. Ausnahme Rechteck- und Quadratrohr mit innen enger gerundeten Ecken als außen (z. B. "
             "Außenradius 20, Innenradius 8): Dort ist der Abstand nur in den Ecken kleiner. Stimmen alle "
-            "Messstellen auf den geraden Seiten überein, gilt dieser Wert als Wandstärke, und der Hinweis <i>Ecken "
+            "Messstellen auf den geraden Seiten überein und ist die Wand nur in den Ecken dünner, gilt der Seitenwert als Wandstärke; der Hinweis <i>Ecken "
             "innen enger gerundet als außen: in den Ecken nur … mm, Wand an den geraden Seiten … mm</i> nennt beide "
             "(vorher wurde z. B. RE 150x100x8 als RE 150x100x6,3 gemessen).",
             "Neben den Außenmaßen misst die Messung auch die <b>Innenmaße</b> (Innen-Ø bzw. innere Breite und Höhe).",

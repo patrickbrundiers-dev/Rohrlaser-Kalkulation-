@@ -2,8 +2,8 @@
 
 Angebot 2026-00247: RE 150x100x8 (Außenradius 20, Innenradius 8) wurde als RE 150x100x6,3 gemessen, weil der kleinste
 Abstand Außen–Innenkontur in der Ecke liegt (Radien nicht gleichmittig). Die Teile werden hier erzeugt (kein
-Kunden-STEP im Repository). Soll: Wand = gerade Seiten, „sicher“, Eckabstand als Hinweis; gleichmittige Radien und
-wirklich ungleiche Wände (P10, Wand 2 und 3) bleiben wie bisher.
+Kunden-STEP im Repository). Soll: Wand = gerade Seiten, „sicher“, Eckabstand als Hinweis; gleichmittige Radien,
+wirklich ungleiche Wände (P10, Wand 2 und 3) und eine dünne Stelle an einer geraden Seite bleiben wie bisher.
 Aufruf: python tests/test_step_wand_ecken.py
 """
 import sys
@@ -28,6 +28,9 @@ FAELLE = {  # Name: (Teil, Form, Wand, Sicherheit, Eckhinweis erwartet)
     "RE150x100x8_r20_r8": (lambda: kasten(150, 100, 8, 600, 20, 8), "Rechteckrohr", 8.0, "sicher", True),
     "QR80x80x5_r10_r3": (lambda: kasten(80, 80, 5, 500, 10, 3), "Quadratrohr", 5.0, "sicher", True),
     "RE150x100x8_r20_r12": (lambda: kasten(150, 100, 8, 600, 20, 12), "Rechteckrohr", 8.0, "sicher", False),
+    # dünne Stelle (Nut 0,5 mm) an einer geraden Seite zwischen den Messstellen: kein Eckeffekt (Codex-Review #933)
+    "RE150x100x8_r20_r8_Nut": (lambda: et.cut(kasten(150, 100, 8, 600, 20, 8), et.BRepPrimAPI_MakeBox(
+        et.gp_Pnt(-16, 41, -1), 3, 1.5, 602).Shape()), "Rechteckrohr", 6.34, "unsicher", False),
     "RE60x40_Wand2und3": (lambda: et.cut(et.profil([(-30, -20), (30, -20), (30, 20), (-30, 20)], 600),
                                          et.profil([(-28, -17), (28, -17), (28, 18), (-28, 18)], 600)),
                           "Rechteckrohr", 2.0, "unsicher", False),
