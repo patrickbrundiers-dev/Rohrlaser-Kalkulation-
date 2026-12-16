@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.742", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
+    ["0.9.743", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
                 "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
                 "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "
                 "Fenster Zusatzarbeiten der Position neu: <b>Preis nach Menge</b> (Preisstaffel über alle Positionen, "
@@ -29,6 +29,13 @@ NEUERUNGEN = [
                 "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
                 "([[zusatz_staffel]]).",
                 "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
+    ["0.9.742", "<b>Griffe für alle Konturarten</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S1): auch "
+                "Lochfeld (Ø, Teilung quer, Anzahl der Reihen), Senkung (Senk-Ø D), Ausschnitt mit Tiefe (Maße, "
+                "Tiefe im 3D senkrecht in die Wand), Durchbruch (Gegenrohr-Ø, Tiefe längs, Winkel), V-Ausschnitt "
+                "(Knickwinkel, Freistich) und Text-Gravur (Schrifthöhe) haben jetzt Griffe in der Abwicklung und im "
+                "3D, Senkung und Text-Gravur auch im Blech-Editor; ein Zug ist ein Schritt für Rückgängig "
+                "([[editor_griffe]]).",
+                "Griffe auch für Lochfeld, Senkung, Ausschnitt, Durchbruch, V-Ausschnitt, Text-Gravur"],
     ["0.9.741", "<b>Einheitliche Farben, besser lesbar im Dunkelmodus</b> (UI 3.0, Paket U1): rund 400 einzeln "
                 "festgelegte Farben in Hinweisen, Tabellen und Fenstern nutzen jetzt die gemeinsamen Farben des "
                 "Programms (Rot für Fehler, Gelb für Warnungen, Grau für Nebentext, Blau für Akzente). Fast gleiche "

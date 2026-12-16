@@ -8617,6 +8617,18 @@ def kapitel_optimieren(i):
             "Griffe auch auf gekanteten Schenkeln an der richtigen Stelle; Doppelklick auf ein Maß öffnet ein "
             "Eingabefeld. Die STEP-Ansicht (nur Anzeige) und ein gebogenes Rohr im 3D (zeigt den STEP-Körper) haben "
             "keine Griffe; das gebogene Rohr bearbeitet man in der Abwicklung.",
+            "<b>Griffe für die übrigen Konturarten</b> (seit 0.9.742, Abwicklung und 3D, Blech wo es die Art gibt): "
+            "<b>Lochfeld</b>: Quadrat neben dem ersten Loch für den Ø, außen an der einen Randreihe für die "
+            "Teilung quer, außen an der anderen für die Anzahl der Reihen (eine halbe Teilung ziehen = eine Reihe "
+            "mehr; bei nur einer Reihe setzt der erste Zug die Teilung quer mit, gleich der Teilung längs). "
+            "<b>Senkung</b>: zweiter Griff schräg oben rechts für den Senk-Ø D (immer größer als die Bohrung). "
+            "<b>Ausschnitt mit Tiefe</b>: Länge und Breite wie beim Rechteck (rund: Ø), darunter die Tiefe; im 3D "
+            "zieht man die Tiefe senkrecht in die Wand. <b>Durchbruch</b>: Gegenrohr-Ø bzw. Breite quer, Tiefe "
+            "längs und rechts daneben der Winkel zur Wand (1° je mm, Fangen auf 1°). <b>V-Ausschnitt</b>: "
+            "Knickwinkel β (1° je mm) und, wenn gesetzt, der Freistich-Ø. <b>Text-Gravur</b>: Schrifthöhe am oberen "
+            "Rand. Der Umriss aus dem Profil (Ausschnitt, Durchbruch, V-Ausschnitt) wird nach dem Loslassen neu "
+            "berechnet; während des Ziehens steht der neue Wert am Mauszeiger. Doppelklick auf einen Griff öffnet "
+            "wie immer ein Eingabefeld.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "
