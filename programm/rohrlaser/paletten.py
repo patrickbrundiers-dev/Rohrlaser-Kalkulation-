@@ -827,8 +827,9 @@ def passt_nicht(stuecke, z, v=None):
     if (z or {}).get("art") not in GESCHLOSSEN:
         return []
     v = v or vorgaben({})
-    lmax = _max_laenge(z)
     innen = sorted((x for x in (_n(z.get("laenge")), _n(z.get("breite"))) if x), reverse=True)
+    # kein Überstand: höchstens die Innenlänge, auch wenn max. Länge größer eingetragen ist (Codex #939)
+    lmax = min((x for x in (_n(z.get("max_laenge")), innen[0] if innen else 0.0) if x), default=0.0)
     hoehe = stapelhoehe(z, v)
     last = nutzlast(z, v)
     out = []
@@ -852,18 +853,27 @@ def guenstigste(positionen, werte, lht_zeilen, std_id, lg_id, einst, preis, pake
     Paketversand) zusätzlich jede Kartongröße allein (Patrick 29.10.2026): nur wenn alle Teile mit Maßen und Gewicht
     hineinpassen, ohne Langgut. Ergebnis: Liste dict(std_id, bezeichnung, lht, packliste, gesamt, hinweise, paket),
     günstigste zuerst; ohne Preis am Ende; bei gleichem Preis der eingestellte Standard, dann weniger Ladungsträger.
-    Geschlossene Ladungsträger (Gitterbox, Karton, Aufsetzrahmen) nur, wenn alle Teile hineinpassen (passt_nicht)."""
+    Geschlossene Ladungsträger (Gitterbox, Karton, Aufsetzrahmen) nur, wenn alle Teile hineinpassen (passt_nicht);
+    fällt dabei der Betriebsstandard weg, steht der Grund vorn in den Hinweisen jeder Variante."""
     out = []
-    stuecke, v = None, vorgaben(einst)
+    stuecke, v, std_weg = None, vorgaben(einst), None
     for z in kandidaten(lht_zeilen, lg_id):
         if z.get("art") in GESCHLOSSEN:       # C-2026-012 F1: nur, wenn jedes Teil hineinpasst (auch nicht mit Langgut)
             stuecke = stuecke if stuecke is not None else packstuecke(positionen, werte)
-            if passt_nicht(stuecke, z, v):
+            zu = passt_nicht(stuecke, z, v)
+            if zu:
+                if z["lht_id"] == std_id:     # Betriebsstandard fällt weg: sagen, warum (Codex #939)
+                    namen = ", ".join(f"Pos. {s['pos'] or '?'}" for s in zu[:3]) + (" …" if len(zu) > 3 else "")
+                    std_weg = (f"Betriebsstandard {z.get('bezeichnung') or z['lht_id']}: {namen} passt nicht hinein "
+                               "(Länge, Querschnitt oder Gewicht), andere Ladung gewählt")
                 continue
         e = packen(positionen, werte, lht_zeilen, z["lht_id"], lg_id, einst)
         lht = lht_liste(e)
         out.append(dict(std_id=z["lht_id"], bezeichnung=z.get("bezeichnung") or z["lht_id"], lht=lht, packliste=e,
                         gesamt=preis(lht) if lht else None, hinweise=e["hinweise"], paket=False))
+    if std_weg:
+        for x in out:
+            x["hinweise"] = [std_weg] + list(x["hinweise"])
     if paket:
         out += karton_varianten(positionen, werte, lht_zeilen, einst, paket)
     out.sort(key=lambda x: (x["gesamt"] is None, round(x["gesamt"] or 0, 2), x["std_id"] != std_id,
