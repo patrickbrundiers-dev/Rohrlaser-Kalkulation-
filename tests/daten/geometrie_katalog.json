@@ -833,8 +833,17 @@
    "name": "Editor-3D gegen STEP",
    "plan_status": "teilweise",
    "erwartet": "erkannt",
-   "pruefteile": [],
-   "extern": "G1: tests/test_step_editor_wie_step.py nur Einzelteile",
+   "pruefteile": [
+    "*"
+   ],
+   "treffer": {
+    "typ": [
+     "Profil"
+    ]
+   },
+   "pruefe_ed": true,
+   "extern": "Gegenprobe des Programms (step_gegenprobe), gemessen mit --editor (G1b)",
+   "notiz": "G1b 15.12.: 212 von 219 vergleichbaren Positionen bis 0,1 mm; darüber E08 Rundrohr-Gehrung 80° (3 mm), Fase am Ende (T09 2 mm, REF08 0,43), Senkung (K05 0,19, U-Profile K06/P03), Ausklinkung am Sattel S10 0,12",
    "paket": "G1"
   },
   {
