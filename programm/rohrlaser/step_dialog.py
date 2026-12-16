@@ -114,7 +114,20 @@ def _messinfo(m):
             + (f" · unsicher: {', '.join(unsicher)} (erst nach Anhaken übernommen)" if unsicher else "")
             + "<br>" + step_pruefung.html(step_pruefung.merkmale(m, step.gewinde_vorschlag(m.get("bohrungen"),
                                                                                            step.KERNLOCH)))
-            + _analyse_zeile(m))
+            + _genauigkeit_zeile(m) + _analyse_zeile(m))
+
+
+def _genauigkeit_zeile(m):
+    """Algorithmus 3.0 Q0: Genauigkeitsklasse je Rechengröße (A exakt … E unsicher) in einer Zeile."""
+    from . import genauigkeit
+    try:
+        liste = genauigkeit.klassen(m)
+    except Exception:       # noqa: BLE001 – Zusatzzeile
+        return ""
+    if not liste:
+        return ""
+    farbe = design.GELB_TEXT if genauigkeit.gesamt(liste) == genauigkeit.E else design.TEXT_GRAU
+    return f"<br><span style='color:{farbe}'>{genauigkeit.text(liste, html_=True)}</span>"
 
 
 def _analyse_zeile(m):

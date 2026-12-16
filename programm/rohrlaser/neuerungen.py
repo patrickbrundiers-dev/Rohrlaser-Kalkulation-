@@ -21,13 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.740", "<b>Griffe für alle Konturarten</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S1): auch "
+    ["0.9.741", "<b>Griffe für alle Konturarten</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S1): auch "
                 "Lochfeld (Ø, Teilung quer, Anzahl der Reihen), Senkung (Senk-Ø D), Ausschnitt mit Tiefe (Maße, "
                 "Tiefe im 3D senkrecht in die Wand), Durchbruch (Gegenrohr-Ø, Tiefe längs, Winkel), V-Ausschnitt "
                 "(Knickwinkel, Freistich) und Text-Gravur (Schrifthöhe) haben jetzt Griffe in der Abwicklung und im "
                 "3D, Senkung und Text-Gravur auch im Blech-Editor; ein Zug ist ein Schritt für Rückgängig "
                 "([[editor_griffe]]).",
                 "Griffe auch für Lochfeld, Senkung, Ausschnitt, Durchbruch, V-Ausschnitt, Text-Gravur"],
+    ["0.9.740", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
+                "zeigen je Teil, wie genau Profil, Wandstärke, Länge, Schneidweg und Enden gerechnet sind: A analytisch "
+                "exakt, B numerisch mit Toleranz (mit Grund, z. B. Ellipse an einer steilen Gehrung), C aus den "
+                "STEP-Kanten, D nur Anzeige, E unsicher. Die Klasse wird mit der Position gespeichert; Messwerte und "
+                "Preise bleiben gleich ([[geometriepruefung]]).",
+                "Genauigkeit A–E je Teil im STEP-Prüfdialog"],
     ["0.9.739", "<b>Optimieren großer Angebote schneller</b> (Performance-Plan, Paket 1, gemessen mit der Rechenprobe "
                 "aus dem Support-Paket): Die Kontrolle der ineinandergelegten Endkonturen prüft jetzt nur noch die "
                 "Stellen, die überhaupt näher als der bisher kleinste Abstand liegen können. Das Ergebnis ist genau "

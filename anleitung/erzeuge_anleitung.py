@@ -6204,6 +6204,15 @@ def kapitel_step(i):
            "die gelesenen Kanten; weicht sie ab, hat die Heilung beim Einlesen Kanten geteilt oder zusammengelegt. "
            "Nahtkanten geschlossener Flächen werden nie als Schnitt gezählt. Der Katalog ändert keinen Messwert und "
            "keinen Preis.")
+    i.text("<b>Genauigkeitsklassen</b> (ab 0.9.740): Der Prüfdialog des STEP-Imports und das Prüfprotokoll zeigen je "
+           "Teil eine Zeile <i>Genauigkeit</i>. Jede Rechengröße (Profil, Wandstärke, Länge, Schneidweg, Enden) hat "
+           "eine Klasse: <b>A</b> analytisch exakt (Ebenen, Zylinder, Geraden, Kreise), <b>B</b> numerisch mit "
+           "Toleranz (Ellipse, B-Spline, Ovalrohr, Biegung; der Grund steht in Klammern), <b>C</b> aus den STEP-Kanten "
+           "übernommen (Lage der Enden), <b>D</b> nur für die Anzeige genähert (3D-Netz, Skizze, DXF-Vorschau, nie "
+           "Grundlage einer Rechnung) und <b>E</b> unsicher (nicht vollständig prüfbar, z. B. Sonderprofil, nur "
+           "Facetten, Konturen nicht ausgewertet). Die Klasse des Teils ist die schlechteste seiner Rechengrößen; "
+           "bei E ist die Zeile gelb. Die Klassen werden mit der Position gespeichert. Sie ändern keinen Messwert "
+           "und keinen Preis.")
     i.text("<b>Geometrieart der Datei</b> (ab 0.9.594): Oben je Datei steht, was in der STEP steckt: <i>B-Rep</i> "
            "(exakte Flächen und Kurven, der Normalfall), <i>Flächenmodell</i>, <i>facettiert</i> (nur ebene "
            "Facetten), <i>Netz</i> (nur Dreiecke, AP242) oder <i>gemischt</i>, dazu externe Verweise. Facettierte "
@@ -8608,7 +8617,7 @@ def kapitel_optimieren(i):
             "Griffe auch auf gekanteten Schenkeln an der richtigen Stelle; Doppelklick auf ein Maß öffnet ein "
             "Eingabefeld. Die STEP-Ansicht (nur Anzeige) und ein gebogenes Rohr im 3D (zeigt den STEP-Körper) haben "
             "keine Griffe; das gebogene Rohr bearbeitet man in der Abwicklung.",
-            "<b>Griffe für die übrigen Konturarten</b> (seit 0.9.740, Abwicklung und 3D, Blech wo es die Art gibt): "
+            "<b>Griffe für die übrigen Konturarten</b> (seit 0.9.741, Abwicklung und 3D, Blech wo es die Art gibt): "
             "<b>Lochfeld</b>: Quadrat neben dem ersten Loch für den Ø, außen an der einen Randreihe für die "
             "Teilung quer, außen an der anderen für die Anzahl der Reihen (eine halbe Teilung ziehen = eine Reihe "
             "mehr; bei nur einer Reihe setzt der erste Zug die Teilung quer mit, gleich der Teilung längs). "
