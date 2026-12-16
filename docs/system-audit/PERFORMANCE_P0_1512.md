@@ -39,3 +39,28 @@ den echten Daten. Deshalb zuerst Messbarkeit.
 Patrick: nach dem Update langsames Angebot (z. B. 2026-00241) öffnen, Optimieren und OK wie gewohnt, dann
 Support-Paket mit Haken „Offenes Angebot beilegen“. Daraus P1 (Optimieren), P2 (OK/neu laden), P5 (Start) usw.,
 jeweils mit `werkzeuge/rechenprobe.py vergleich` bitgleich.
+
+## Messung 16.12.2026 (PC 0.9.728) und P1
+
+Supportpaket 16.12. 08:44 mit Rechenprobe 2026-00241 (78 Pos., 2860 Teile). tempo.log am PC:
+
+| Stelle | Dauer | Teilschritte |
+|---|---|---|
+| Übernehmen nach STEP (2860 Teile) | 39,6 s | neu laden 20,7 s (Positionen gruppieren 12,0 s), Teile übernehmen 17,0 s |
+| Automatik danach | 15,5 s | Optimieren: auf Hintergrund warten 12,1 s (Hintergrund: Hilfsprozesse 4,5, Lieferlängen 3,7, Kontrolle 3,7) |
+| Klick Optimieren | 8,3 s | Hintergrund 8,8 s, davon Kontrolle 7,4 s |
+| STEP-Prüfdialog 294 Teile | 29,7 s | aufbauen 25,9 s, Gegenprobe Rohr 9,0 s |
+| Programmstart | 28 s ohne Warten | Datenbank öffnen 10,1 s, Einstellungen/Menüs/Leisten 9,6 s, Programmteile laden 4,4 s, zuletzt offene Angebote 4,5 s |
+
+„Positionen gruppieren“ dauert am PC 3–12 s auch bei 1–7 Positionen, im Container 0,2 s (Testangebot M): nicht
+nachstellbar, deshalb ab 0.9.738 Teilschritte im tempo.log.
+
+Rechenprobe nachgerechnet (Container, kalt): Optimieren 49,4 s, davon Kontrolle (endkontur.kleinster_abstand, n² je
+Nachbarpaar) 26,5 s. **P1a (0.9.738):** Zellen je Geometrie nach Querabstand sortiert, Zeile endet, sobald der
+Querabstand das bisherige Minimum nicht unterbieten kann. 342/342 Prüfungen der Probe bitgleich, Test 924 Fälle
+bitgleich. Optimieren 49,4 s -> 24,2 s, Maschinenvergleich 34,0 s -> 26,9 s; Fingerabdrücke Optimieren
+84e6ff773f85d07c, Kalkulation 51253ce771d532d3, Maschinenvergleich 4b9ea7c79322623b unverändert.
+
+Offen: Lieferlängen und Auswertung (laengen_vergleich_gruppe/mischung_planen), Hilfsprozesse (größte Gruppe 2480
+Teile), doppeltes Optimieren beim Neuladen mit Staffeln (diagnose.txt 14:49: 3× Optimieren je neu laden auf
+2026-00248), Prüfdialog aufbauen, Programmstart.

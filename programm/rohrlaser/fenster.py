@@ -3789,7 +3789,7 @@ class Hauptfenster(QMainWindow):
             teile = [f"{n} Angebote"] if n is not None else []
             if warten >= 0.5:           # P-05 (29.11.2026): Wartezeit auf Anmeldung und Rückfragen nicht mitzählen
                 teile.append(f"ohne {warten:.0f} s Warten auf Eingaben (gesamt {alter:.0f} s)")
-            schritte = tempo.start_schritte()       # P0 15.12.2026: welcher Startschritt wie lange (mit Warten)
+            schritte = tempo.start_schritte(warten_ende=warten)     # P0: welcher Startschritt wie lange (ohne Warten)
             if schritte:
                 teile.append("Schritte: " + "; ".join(f"{name} {d:.1f} s" for name, d in schritte))
             return tempo.messung("Programmstart", max(alter - warten, 0.0), ", ".join(teile))

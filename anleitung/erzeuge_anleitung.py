@@ -927,7 +927,10 @@ def kapitel_start(i):
            "mit den einzelnen Schritten (Gruppen, Schnittpläne je Profil, Lieferlängen, Kontrolle) im tempo.log. "
            "Wartet die Oberfläche auf den Hintergrund, steht das als Abschnitt <i>Optimieren: auf Hintergrund "
            "warten</i> da. Der <b>Programmstart</b> nennt seine Schritte (Programm laden, Datenbank öffnen, "
-           "Hauptfenster, zuletzt offene Angebote, Dienste, erste Anzeige) mit ihrer Dauer.")
+           "Hauptfenster, zuletzt offene Angebote, Dienste, erste Anzeige) mit ihrer Dauer, seit 0.9.738 ohne die Zeit, "
+           "in der ein Anmeldefenster auf Eingaben wartet. Ebenfalls seit 0.9.738 nennt das Gruppieren der Positionen "
+           "seine Teilschritte (<i>Gruppieren: Zeilen ordnen</i>, <i>… Tabelle neu zeichnen</i>, <i>… Spalten "
+           "zeigen</i> usw.).")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "

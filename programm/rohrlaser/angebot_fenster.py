@@ -3888,7 +3888,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 leer = not self.positionen
                 self.ablage_gross.setVisible(leer)
                 self.pos_ansicht.setVisible(not leer)
-                self._spalten_zeigen()
+                with tempo.abschnitt("Gruppieren: Spalten zeigen", FEIN):
+                    self._spalten_zeigen()
             with tempo.abschnitt("Angebot: Ergebnisse anzeigen", FEIN):
                 self._ergebnisse_anzeigen()
         self.f.reiter_titel(self)
@@ -3966,17 +3967,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.satz_zeilen = {ix[0]: n for n, ix in saetze.items() if len(ix) > 1}
         self.satz_zu &= set(self.satz_zeilen.values())
         self.pos_modell.satz, self.pos_modell.satz_zu = satzgruppen.info(self.positionen, saetze), self.satz_zu
-        self.pos_modell.satz_flaeche = {n: satz_flaeche.mengen(self.positionen, n, self.k) for n in saetze}
-        for i, _ in baugruppe.baugruppen(self.positionen).values():      # Schweißbaugruppen: Fläche der Einzelteile
-            n = satz_menge.name(self.positionen[i])
-            if n and n not in self.pos_modell.satz_flaeche:
-                self.pos_modell.satz_flaeche[n] = satz_flaeche.mengen(self.positionen, n, self.k)
+        # Abschnitte (Performance-Plan 16.12.2026): Gruppieren dauerte am PC 3-12 s auch bei wenigen Positionen,
+        # im Container 0,2 s; die Teilschritte zeigen im tempo.log, wo die Zeit bleibt
+        with tempo.abschnitt("Gruppieren: Flächen der Sätze", FEIN):
+            self.pos_modell.satz_flaeche = {n: satz_flaeche.mengen(self.positionen, n, self.k) for n in saetze}
+            for i, _ in baugruppe.baugruppen(self.positionen).values():  # Schweißbaugruppen: Fläche der Einzelteile
+                n = satz_menge.name(self.positionen[i])
+                if n and n not in self.pos_modell.satz_flaeche:
+                    self.pos_modell.satz_flaeche[n] = satz_flaeche.mengen(self.positionen, n, self.k)
         kopf = self.pos_ansicht.verticalHeader()
         self._kopf_ordnet = True        # eigenes Umsortieren ist kein Drag & Drop (_kopf_gezogen)
         try:
-            for v, logisch in enumerate(folge):
-                if kopf.visualIndex(logisch) != v:
-                    kopf.moveSection(kopf.visualIndex(logisch), v)
+            with tempo.abschnitt("Gruppieren: Zeilen ordnen", FEIN):
+                for v, logisch in enumerate(folge):
+                    if kopf.visualIndex(logisch) != v:
+                        kopf.moveSection(kopf.visualIndex(logisch), v)
         finally:
             self._kopf_ordnet = False
         self.bg_zeilen = {i: bg_id for bg_id, (i, _) in baugruppe.baugruppen(self.positionen).items()} if zu else {}
@@ -3997,17 +4002,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                              if self.einzel_zeilen.get(ix[0]) in self.einzel_zu}))
         self.pos_modell.kopf_text = texte
         satz_zu = {i for n in self.satz_zu for i in saetze[n][1:]}
-        for r in range(len(self.positionen)):
-            self.pos_ansicht.setRowHidden(r, zu.get(r) in self.bg_zu or r in satz_zu or r in einzel_zu)
+        with tempo.abschnitt("Gruppieren: Zeilen ein-/ausblenden", FEIN):
+            for r in range(len(self.positionen)):
+                self.pos_ansicht.setRowHidden(r, zu.get(r) in self.bg_zu or r in satz_zu or r in einzel_zu)
         if self.positionen:
-            self.pos_modell.headerDataChanged.emit(Qt.Vertical, 0, len(self.positionen) - 1)
-            self.pos_modell.dataChanged.emit(self.pos_modell.index(0, 0),
-                                             self.pos_modell.index(len(self.positionen) - 1,
-                                                                   len(self.pos_modell.spalten) - 1))
-        self._kalk_gruppieren()
+            with tempo.abschnitt("Gruppieren: Tabelle neu zeichnen", FEIN):
+                self.pos_modell.headerDataChanged.emit(Qt.Vertical, 0, len(self.positionen) - 1)
+                self.pos_modell.dataChanged.emit(self.pos_modell.index(0, 0),
+                                                 self.pos_modell.index(len(self.positionen) - 1,
+                                                                       len(self.pos_modell.spalten) - 1))
+        with tempo.abschnitt("Gruppieren: Kalkulation", FEIN):
+            self._kalk_gruppieren()
         self._gruppen_knopf_setzen()
         if hasattr(self, "kopf_baender"):          # Bänder folgen der Gruppierung (Einzelteile-Abschnitte)
-            self._baender_setzen()
+            with tempo.abschnitt("Gruppieren: Kopfbänder", FEIN):
+                self._baender_setzen()
 
     def gruppen_alle(self, zu):
         """Alle Sätze und Schweißbaugruppen zu- bzw. aufklappen (Positionsliste und Kalkulation)."""
