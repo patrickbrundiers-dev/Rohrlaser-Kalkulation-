@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.734", "<b>Eingezogene und abgeflachte Rohrenden</b> (Plan „Jede Rohrgeometrie“, G5): Ein umgeformtes Ende "
+                "galt bisher als Kopfplatte, das Rohr war um die Umformung zu kurz. Jetzt misst der STEP-Import das "
+                "Rohr in voller Länge (gerades Rohr vor dem Umformen), zeigt die Umformung in 3D und meldet „Ende B "
+                "eingezogen …: Umformen als Zusatzarbeit prüfen“ ([[step]]).",
+                "Eingezogene/abgeflachte Enden: Rohr volle Länge, Umformung als Zusatzarbeit gemeldet."],
     ["0.9.733", "<b>„Bohrung“ nur für echte Löcher</b> (Plan „Jede Rohrgeometrie“, G4): Eine Zylinderfläche, deren "
                 "Achse fast in der Wand liegt oder deren Rand viel länger ist als der Kreis (z. B. eine Bohrung genau "
                 "in der Seitenwand eines Profils), hieß bisher Bohrung Ø8 mit 88 mm Schnitt. Jetzt ist sie eine "

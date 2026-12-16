@@ -1,6 +1,6 @@
 """Rohrenden aus Paket G2 (Plan „Jede Rohrgeometrie korrekt erkennen und darstellen“): aufgebohrte Enden (Katalog
 B09) und Enden an zwei Rohren (Y-/K-Knoten, Katalog B07); dazu aus Paket G4 die Schweißfase an einer Bohrung (C11)
-und das Rundrohr mit Sicke (D02).
+das Rundrohr mit Sicke (D02) und aus G5 eingezogene/abgeflachte Enden.
 
 Ein Rundrohr, das an den Enden innen aufgebohrt ist (Supportpaket 14.12.2026: Ø25 × 4, Enden innen Ø18,63 × 25,4 mm),
 hat einen geraden Endschnitt: die Bohrungswand läuft längs der Achse und wird nicht gelasert. Vorher hieß die
@@ -161,6 +161,22 @@ def _():
     assert all("keine Bohrung" in k["hinweis"] and abs(k["schnittlaenge"] - 87.91) < 0.01 for k in innen), innen
     t, = sg.analysiere_datei(str(HIER / "step" / "T02_RR42-4x2_L860_Bohrung.step"))
     assert any(k["art"] == "Bohrung" for k in t.konturen_liste), t.konturen_liste
+
+
+@fall("G5: eingezogenes und abgeflachtes Ende: Rohr volle Länge, Hinweis, keine Kopfplatte, Umformung in 3D")
+def _():
+    for name, art_, pruefe in (("GK02_RR42-4x2_Ende_eingezogen", "eingezogen", lambda r: min(r) < 15.1),
+                               ("GK03_RR42-4x2_Ende_abgeflacht", "abgeflacht", lambda r: max(r) > 31.9)):
+        t, = sg.analysiere_datei(str(HIER / "step_katalog" / f"{name}.step"), netz=True)
+        assert t.profilform == "Rundrohr" and abs(t.laenge - 300) < 0.01, (name, t.profilform, t.laenge)
+        assert not t.anbauteile and [k.get("form") for k in _enden(t)] == ["gerade", "gerade"], name
+        h, = [h for h in t.hinweise if sg.UMFORM_HINWEIS in h]
+        assert f"Ende B {art_} (Umformung 40 mm lang)" in h, h
+        p = t.netz["p"]
+        r = [(p[i] ** 2 + p[i + 1] ** 2) ** 0.5 for i in range(0, len(p), 3) if p[i + 2] > 299.9]
+        assert pruefe(r), (name, min(r), max(r))      # Ende Ø30 bzw. 64 breit wie in der STEP
+    t, = sg.analysiere_datei(str(HIER / "step_anbau" / "A11_RE60x40x3_Kopfplatte_Mutter_Ecke.step"))
+    assert not any(sg.UMFORM_HINWEIS in h for h in t.hinweise), "Kopfplatte ist keine Umformung"
 
 
 if __name__ == "__main__":
