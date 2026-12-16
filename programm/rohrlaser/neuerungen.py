@@ -26,7 +26,8 @@ NEUERUNGEN = [
                 "Programms (Rot für Fehler, Gelb für Warnungen, Grau für Nebentext, Blau für Akzente). Fast gleiche "
                 "Farbtöne sind zusammengelegt; im Dunkelmodus erscheinen dadurch viele Hinweistexte, die bisher zu "
                 "dunkel oder zu hell standen, in der passenden Dunkelfarbe. Im hellen Modus sieht alles aus wie "
-                "vorher. Berechnungen sind unverändert"],
+                "vorher. Berechnungen sind unverändert.",
+                "Einheitliche Farben, besser lesbar im Dunkelmodus"],
     ["0.9.737", "<b>Griffe im Blech-Editor</b> (Plan „Jede Kontur bearbeitbar“, P5): die gewählte Innenkontur hat "
                 "in der Abwicklung und am gefalteten Blech im 3D dieselben Griffe wie am Rohr (Maße, Drehung, "
                 "Eckpunkte eines Polygons ziehen, einfügen und löschen; ein Zug ist ein Schritt für Rückgängig). "
