@@ -27,7 +27,9 @@ from rohrlaser import design  # noqa: E402
 AUSLASSEN = re.compile(
     r"^(stil|design|pdf|akte_pdf|neuerungen|ansicht3d|visualisierung|step_viewer|skizze_widget|nesting_abwicklung_bild"
     r"|stangen_ansicht|netz_daten|auswahl3d|pack_ansicht|auslastung_grafik|rohr3d|schnittkoerper|staffel_seite"
-    r"|nachkalk_seite|nachkalkulation|explosion_zeichnung|palette_skizze|marke|symbol_katalog|symbole)\.py$"
+    r"|nachkalk_seite|nachkalkulation|explosion_zeichnung|palette_skizze|marke|symbol_katalog|symbole"
+    # U1-Nachtrag 16.12. (CI): Auslastung-Grenze (nur lizenz/stil importieren), Farben mit Vertrag in Tests
+    r"|anmelde_fenster|hauptadmin|kostenfarben|satzgruppen|anfrage_status)\.py$"
     r"|_pdf\.py$|^rahmengenerator|^staffel")
 HEX = re.compile(r"#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b")
 GRENZE = 40
@@ -92,6 +94,8 @@ def umstellen(src, grenze=GRENZE):
         return anf[p[0] - 1] + p[1]
 
     toks = list(tokenize.generate_tokens(io.StringIO(src).readline))
+    # Zeilen mit „# farbe fest“ bleiben (Farbe ist Teil eines Vertrags, z. B. in einem Test geprüft)
+    fest = {n + 1 for n, z in enumerate(zeilen) if "# farbe fest" in z}
     ersatz, getan = [], []          # (von, bis, neu)
     tiefe = 0                       # Klammertiefe in f-Strings: Text nur auf Ebene 0 umstellen
     for i, t in enumerate(toks):
@@ -101,6 +105,8 @@ def umstellen(src, grenze=GRENZE):
             tiefe += 1
         elif t.type == tokenize.OP and t.string == "}":
             tiefe = max(0, tiefe - 1)
+        if t.start[0] in fest:
+            continue
         if t.type == tokenize.FSTRING_MIDDLE and tiefe == 0:
             a, b = pos(t.start), pos(t.end)
             roh = src[a:b]

@@ -9,13 +9,12 @@ Angebotskalkulation); hier wird nichts geschätzt. Stufen nach dem Anteil an der
 - 10 bis 25 %   gelb
 - unter 10 %    grün
 """
-from . import design
 
 # (Art im 3D, Text der Legende, Farbe, untere Grenze Anteil)
-STUFEN = (("KO0", "Kosten ab 50 %", design.ROT, 0.50),
+STUFEN = (("KO0", "Kosten ab 50 %", "#C62828", 0.50),
           ("KO1", "Kosten 25 bis 50 %", "#EF6C00", 0.25),
           ("KO2", "Kosten 10 bis 25 %", "#F9A825", 0.10),
-          ("KO3", "Kosten unter 10 %", design.GRUEN, 0.0))
+          ("KO3", "Kosten unter 10 %", "#2E7D32", 0.0))
 ARTEN = tuple(s[0] for s in STUFEN)
 TIPP = ("Kostentreiber farbig: jedes Merkmal (bzw. Teil) nach seinem Anteil an den Kosten – rot ab 50 %, orange "
         "25–50 %, gelb 10–25 %, grün unter 10 %. Werte aus der Bearbeitungsliste bzw. der Angebotskalkulation.")
