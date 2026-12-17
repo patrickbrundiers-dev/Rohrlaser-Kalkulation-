@@ -323,6 +323,29 @@ def rahmen_anzahl(z, stapel):
     return int(min(n, _n(z.get("rahmen_max")) or n))
 
 
+def untergrenze(stuecke, z, v):
+    """Untergrenze der Ladungsträger z für die Packstücke (C-2026-012 F4, Patrick 16.12.2026): je Grundwerkstoff
+    (nie gemischt) das Größere aus Gewicht ÷ Zuladung und Volumen ÷ Laderaum (Grundfläche mit Überstand an der
+    langen Seite bzw. längstem Teil × nutzbare Höhe), mindestens 1. Weniger geht nie; None ohne Ladungsträger."""
+    if not z or not stuecke:
+        return None
+    last, hoehe = nutzlast(z, v), stapelhoehe(z, v)
+    laenge, breite = _n(z.get("laenge")), _n(z.get("breite"))
+    ueber = 0.0 if z.get("art") in INNEN else v.get("ueberstand", 0.0)
+    gruppen = {}
+    for s in stuecke:
+        g = gruppen.setdefault(s.get("werkstoff") or "", [0.0, 0.0, 0.0])
+        g[0] += (s["gewicht"] or 0.0) * s["stueck"]
+        if s["masse"]:
+            g[1] += s["masse"][0] * s["masse"][1] * s["masse"][2] * s["stueck"]
+            g[2] = max(g[2], s["masse"][0])
+    n = 0
+    for kg, vol, l_max in gruppen.values():
+        raum = breite * max(laenge + 2 * ueber, l_max) * hoehe
+        n += max(1, math.ceil(kg / last - 1e-9) if last else 1, math.ceil(vol / raum - 1e-9) if raum > EPS else 1)
+    return n
+
+
 def nutzlast(z, v):
     """Zuladung je Ladungsträger [kg] (None = ohne Grenze)."""
     werte = []
@@ -509,7 +532,8 @@ def _packen(positionen, werte, lht_zeilen, std_id, lg_id, einst=None, max_je=Non
     stuecke = packstuecke(positionen, werte)
     hinweise = []
     leer = dict(paletten=[], anzahl=0, je_lht={}, stuecke=stuecke, hinweise=hinweise, vorgaben=v,
-                gesamt_stueck=sum(s["stueck"] for s in stuecke), netto=None)
+                gesamt_stueck=sum(s["stueck"] for s in stuecke), netto=None,
+                untergrenze=untergrenze(stuecke, std, v))
     if not std and not lg:
         hinweise.append(f"Ladungsträger '{std_id or ''}' fehlt (Frachtkosten › Ladehilfsmittel bzw. Einstellungen): "
                         "Paletten bitte von Hand eintragen")
