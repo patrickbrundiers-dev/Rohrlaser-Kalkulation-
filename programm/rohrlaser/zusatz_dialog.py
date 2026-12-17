@@ -18,22 +18,45 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QTableWidget, QVBoxLayout, QWidget)
 
 from . import design
-from . import hilfe, rechnen, stil, tempo, zusatz_erkennung
+from . import hilfe, rechnen, stil, tempo, zusatz_erkennung, zusatz_mehr
 from .angebot import POSITIONEN
 from .stammdaten import ZUSATZ_EINHEIT, wert_aus_text, zahl_als_text, zahl_aus_text
 from .eingabe import RechenSpinGanz
 from .stil import GELB_FLAECHE, GELB_TEXT
+from .zahlen import float_oder_0 as _n
 
 SPALTEN = ("Zusatzarbeit", "Abrechnung", "Menge je Teil", "Preis je Einheit", "€ je Teil", "Text (z. B. RAL-Farbe)",
-           "Preis = Verkauf")
+           "Preis = Verkauf", "Preis nach Menge", "Fix je Auftrag")
 TIPPS = ("Zusatzarbeit aus den Stammdaten (oder nur in diesem Angebot angelegt)", "Abrechnung der Zusatzarbeit",
          "Menge je Teil: leer = automatisch (Gewicht, Außenfläche, Länge oder 1 Stück); bei €/h Sekunden je Teil",
          "Preis je Einheit: leer = Preisstand bzw. Stammdaten; bei s/Stück Zeit in s, bei €/h Stundensatz",
          "Betrag je Teil ohne Zuschläge und Gewinn (s/Stück: Zeit je Teil, kommt zur Laserzeit; €/Angebot: einmal)",
          "Text im Angebot, z. B. RAL 7016",
          "Haken: der Preis je Einheit ist der Verkaufspreis an den Kunden (ohne Zuschlag und Gewinn), z. B. Entgraten "
-         "2,50 € je Stück. Interne Kosten = Preis der Stammdaten. Ohne Haken wie bisher: Preis + Zuschlag + Gewinn.")
-MENGE, PREIS, BETRAG, TEXT, VK = 2, 3, 4, 5, 6
+         "2,50 € je Stück. Interne Kosten = Preis der Stammdaten. Ohne Haken wie bisher: Preis + Zuschlag + Gewinn.",
+         "Preisstaffel nach Menge, z. B. „ab 1 = 2,50; ab 100 = 1,80; ab 500 = 1,20“: die Menge zählt über alle "
+         "Positionen mit dieser Zusatzarbeit (in der Einheit der Abrechnung). Gilt in jeder Staffelstufe mit ihrer "
+         "Menge. Leer = fester Preis wie bisher. Nicht bei €/h, s/Stück und €/Angebot.",
+         "Fixbetrag je Auftrag (z. B. Anfahrt Pulverei 40 €), wird auf die Teile umgelegt; je Staffelstufe neu. "
+         "Bei mehreren Positionen mit derselben Zusatzarbeit zählt der höchste Betrag einmal.")
+MENGE, PREIS, BETRAG, TEXT, VK, STAFFEL, FIX = 2, 3, 4, 5, 6, 7, 8
+OHNE_STAFFEL = ("€/h", "s/Stück", "€/Angebot")
+
+
+def staffel_pruefen(text, was):
+    """Preisstaffel-Text normalisiert („ab 1 = 2,5; ab 100 = 1,8“) oder None; ValueError bei unlesbarem Teil."""
+    teile = [t for t in re.split(r"[;\n]+", str(text or "")) if t.strip()]
+    if not teile:
+        return None
+    for t in teile:
+        if re.match(r"\s*(?:ab\s*)?\d{1,3}\.\d{3}(?![\d,])", t, re.IGNORECASE):     # Menge „1.000“
+            raise ValueError(f"{was}: „{t.strip()}“ bitte ohne Tausenderpunkt (z. B. ab 1000 = 1,20).")
+        if not zusatz_mehr.ab_tabelle(t):
+            raise ValueError(f"{was}: „{t.strip()}“ nicht lesbar – Format „ab 100 = 1,80; ab 500 = 1,20“.")
+
+    def z(x):                   # ohne Tausenderpunkt und ohne Rundung (ab_tabelle liest „1.000“ als 1)
+        return f"{x:.15g}".replace(".", ",")
+    return "; ".join(f"ab {z(ab)} = {z(w)}" for ab, w in zusatz_mehr.ab_tabelle(text))
 
 
 def _euro(w):
@@ -53,8 +76,10 @@ def _zahl(text, titel):
 
 
 def _gleich(e):
-    """Vergleichswert einer Zusatzarbeit (Name, Menge, Preis, Text) für 'haben alle Positionen gemeinsam'."""
-    return e.get("name"), e.get("menge"), e.get("preis"), e.get("text") or None, rechnen.vk_fest(e)
+    """Vergleichswert einer Zusatzarbeit (Name, Menge, Preis, Text, Preis = Verkauf, Preis nach Menge, Fix je
+    Auftrag) für 'haben alle Positionen gemeinsam'."""
+    return (e.get("name"), e.get("menge"), e.get("preis"), e.get("text") or None, rechnen.vk_fest(e),
+            e.get("preis_staffel") or None, e.get("fix") or None)
 
 
 def gemeinsam(positionen):
@@ -279,6 +304,8 @@ class ZusatzDialog(QDialog):
         kopf_ = self.tabelle.horizontalHeader()
         for i, b in enumerate((170, 82, 120, 130, 75)):
             self.tabelle.setColumnWidth(i, b)
+        self.tabelle.setColumnWidth(STAFFEL, 170)
+        self.tabelle.setColumnWidth(FIX, 95)
         kopf_.setSectionResizeMode(TEXT, QHeaderView.Stretch)
         rl.addWidget(self.tabelle, 1)
         self.summe = QLabel()
@@ -527,11 +554,17 @@ class ZusatzDialog(QDialog):
         vk.setToolTip(TIPPS[VK])
         vk.toggled.connect(lambda _=None: self._betraege())
         self.tabelle.setCellWidget(r, VK, vk)
+        staffel = QLineEdit(e.get("preis_staffel") or "")
+        staffel.setPlaceholderText("ab 1 = …; ab 100 = …")
+        fix = QLineEdit(zahl_als_text(e.get("fix"), tausender=False) if isinstance(e.get("fix"), (int, float)) else "")
+        fix.setPlaceholderText("€ je Auftrag")
+        self.tabelle.setCellWidget(r, STAFFEL, staffel)
+        self.tabelle.setCellWidget(r, FIX, fix)
         self.kosten[cb] = e.get("kosten") if isinstance(e.get("kosten"), (int, float)) else None
         if e.get("quelle"):
             cb.setToolTip(f"Herkunft: {e['quelle']}")
         cb.currentTextChanged.connect(lambda _=None, cb=cb: self._gewechselt(cb))
-        for w in (menge, preis):
+        for w in (menge, preis, staffel, fix):
             w.textChanged.connect(lambda _=None: self._betraege())
         self._vorgaben(cb)
         if not self._sync:
@@ -627,10 +660,22 @@ class ZusatzDialog(QDialog):
         else:
             self.tabelle.cellWidget(r, MENGE).setPlaceholderText(
                 f"auto: {rechnen.zahl(auto, 3)} {einheit}" if auto is not None else f"{einheit} je Teil")
+        staffel = self.tabelle.cellWidget(r, STAFFEL)
+        if staffel is not None:
+            staffel.setEnabled(art not in OHNE_STAFFEL)
+            self.tabelle.cellWidget(r, FIX).setEnabled(art not in ("s/Stück", "€/Angebot"))
         einheit_preis = {"s/Stück": "s", "€/h": "€/h"}.get(art, "€")
         quelle = "Preisstand " + ".".join(reversed((stand.get("datum") or "").split("-"))) if stand else "Stammdaten"
-        self.tabelle.cellWidget(r, PREIS).setPlaceholderText(
-            f"{quelle}: {rechnen.zahl((kz or {}).get('preis'))} {einheit_preis}" if kz else "")
+        stufe = zusatz_mehr.preis_fuer(zusatz_mehr.preise_im_kopf(self.kopf), cb.currentText(),
+                                       (self.p or {}).get("pos")).get("preis") if art != "s/Stück" else None
+        if stufe is not None:       # Einzelangebot einer Staffelstufe: der Preis der Stufe gilt vor allem anderen
+            self.tabelle.cellWidget(r, PREIS).setPlaceholderText(f"Preis der Stufe: {rechnen.zahl(stufe)} {einheit_preis}")
+            self.tabelle.cellWidget(r, PREIS).setToolTip(
+                "Dieses Angebot ist das Einzelangebot einer Staffelstufe: der Preis der Stufe gilt vor dem Preis von "
+                "Hand und den Stammdaten (ändern im Hauptangebot, Fenster der Stufe → Einstellungen → Zusatzarbeiten).")
+        else:
+            self.tabelle.cellWidget(r, PREIS).setPlaceholderText(
+                f"{quelle}: {rechnen.zahl((kz or {}).get('preis'))} {einheit_preis}" if kz else "")
 
     def _zeilen_werte(self):
         """[(Zeile, Eintrag)] mit gültigen Zahlen (für € je Teil; falsche Eingaben zählen leer)."""
@@ -649,6 +694,10 @@ class ZusatzDialog(QDialog):
             if stand:
                 e["stand"] = stand
             self._vk_setzen(r, cb, e)
+            try:
+                self._mehr_setzen(r, e)
+            except ValueError:
+                pass                    # Anzeige: unlesbare Staffel bzw. Fix zählt leer, OK meldet den Fehler
             out.append((r, e))
         return out
 
@@ -662,9 +711,15 @@ class ZusatzDialog(QDialog):
             dict(abgelehnt=[r["zusatzarbeit"] for r in self.tabellen.get("arbeitsgang_regeln") or ()
                             if r.get("zusatzarbeit")])))
         try:
-            werte = {z["name"]: z for z in rechnen.zusatz_werte(probe, self.k, self.tabellen, self.kopf)}
+            liste = rechnen.zusatz_werte(probe, self.k, self.tabellen, self.kopf)
+            zusatz_mehr.eintrag_staffeln_anwenden([liste], [self.p], [0])   # Preis nach Menge: nur diese Position
+            zusatz_mehr.fix_umlegen([liste], [self.p], [0])                 # Fix je Auftrag: auf diese Position
+            for z in liste:
+                z["betrag"] = _n(z.get("betrag")) + _n(z.get("fix_teil"))
+            werte = {z["name"]: z for z in liste}
         except (TypeError, ValueError, KeyError, ZeroDivisionError):
             werte = {}
+        self._staffel_tipps(werte)
         if self.satz:
             return self._betraege_satz([e for _, e in zeilen], probe)
         summe = vk_summe = 0.0
@@ -697,6 +752,23 @@ class ZusatzDialog(QDialog):
             f" · Position ({stk:g} Stk) {_euro(summe * stk)}" if isinstance(stk, (int, float)) and stk
             else "") + " (ohne Zuschläge und Gewinn)"
             + (f" · Verkaufspreis fest {_euro(vk_summe)} je Teil" if vk_summe else ""))
+
+    def _staffel_tipps(self, werte):
+        """Feld „Preis nach Menge“: welche Zeile bei der Menge dieser Position greift (im Angebot zählen alle Positionen
+        mit der Zusatzarbeit zusammen, in Staffeln die Menge der Stufe)."""
+        for r in range(self.tabelle.rowCount()):
+            w = self.tabelle.cellWidget(r, STAFFEL)
+            if w is None:
+                continue
+            z = werte.get(self.tabelle.cellWidget(r, 0).currentText())
+            tipp = TIPPS[STAFFEL]
+            if z and z.get("preis_staffel"):
+                if z.get("staffel_menge") is not None:
+                    tipp = (f"Diese Position: {rechnen.zahl(z['staffel_menge'], 3)} {ZUSATZ_EINHEIT.get(z['art'], '')}"
+                            f" → {rechnen.zahl(z['preis'], 4)} € je Einheit.\n" + tipp)
+                else:
+                    tipp = "Diese Position liegt unter der ersten Zeile: es gilt der Preis ohne Staffel.\n" + tipp
+            w.setToolTip(tipp)
 
     def _betraege_satz(self, eintraege, probe):
         """Ganzer Satz: € je Satz je Zeile = Σ über die Positionen des Satzes (€ je Teil × Stück je Satz)."""
@@ -779,11 +851,28 @@ class ZusatzDialog(QDialog):
             if self.quelle.get(cb) and name == self.stand.get(cb, (None,))[0]:
                 e["quelle"] = self.quelle[cb]
             self._vk_setzen(r, cb, e)
+            self._mehr_setzen(r, e)
             for n in ("menge", "preis"):
                 if e[n] is not None and e[n] < 0:
                     raise ValueError(f"Zeile {r + 1}: negative Werte sind nicht zulässig.")
             liste.append(e)
         return gewinde, (json.dumps(liste, ensure_ascii=False) if liste else None)
+
+    def _mehr_setzen(self, r, e):
+        """Preisstaffel am Eintrag (preis_staffel) und Fix je Auftrag (fix) in den Eintrag; nur gesetzte Felder, damit
+        Einträge ohne sie unverändert bleiben. ValueError bei unlesbarer Eingabe."""
+        st, fx = self.tabelle.cellWidget(r, STAFFEL), self.tabelle.cellWidget(r, FIX)
+        if st is not None and st.isEnabled():
+            t = staffel_pruefen(st.text(), f"Zeile {r + 1}: Preis nach Menge")
+            if t:
+                e["preis_staffel"] = t
+        if fx is not None and fx.isEnabled():
+            f = _zahl(fx.text(), f"Zeile {r + 1}: Fix je Auftrag")
+            if f is not None:
+                if f < 0:
+                    raise ValueError(f"Zeile {r + 1}: negative Werte sind nicht zulässig.")
+                if f:
+                    e["fix"] = f
 
     def _vk_setzen(self, r, cb, e):
         """Haken „Preis = Verkauf“ und übertragene interne Kosten in den Eintrag."""

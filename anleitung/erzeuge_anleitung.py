@@ -6386,10 +6386,17 @@ def kapitel_step(i):
     i.abschnitt("Ampel: sicher oder unsicher erkannt", marke="erkennung_ampel")
     i.text("Im Fenster STEP-Import prüfen steht in der Spalte <b>Hinweis</b> vor jedem Teil ein Farbpunkt: "
            "<b>grün</b> = Art, Profil und Konturen sicher erkannt, <b>gelb</b> = bitte prüfen, <b>rot</b> = nicht "
-           "übernehmbar. Den Grund zeigt der Tooltip. Unter der Liste steht die Zusammenfassung, z. B. "
-           "<i>Erkennung: ● 12 sicher erkannt · ● 2 prüfen · ● 1 nicht übernehmbar</i>; der Haken <b>Nur zu "
-           "prüfende</b> blendet die grünen Teile aus, so bleiben nur die gelben und roten zum Ansehen. Ist nichts mehr "
-           "zu prüfen, geht der Haken von selbst aus und alle Teile stehen wieder in der Liste.", kurz=True)
+           "übernehmbar. Den Grund zeigt der Tooltip. Über der Liste stehen die <b>Statuschips</b> mit Zahl "
+           "(seit 0.9.758), z. B. <i>Alle 15 · ! Zu prüfen 3 · ✕ Nicht übernehmbar 1 · ✓ Sicher 12</i>: ein Klick "
+           "zeigt nur diese Teile, <b>Zu prüfen</b> (früher Haken <i>Nur zu prüfende</i>) blendet die grünen aus, so bleiben nur die gelben und roten zum "
+           "Ansehen; <b>Alle</b> zeigt wieder alles. Chips ohne Teile sind ausgeblendet, sind alle Teile sicher erkannt, entfällt die Zeile. Ist nichts mehr zu prüfen, "
+           "springt der Filter von selbst auf <i>Alle</i>. Daneben stehen der Filter der Anfragewerte, "
+           "<b>Nächstes prüfen</b> und <b>Passt</b>; die Bereiche der Kalkulation und die Anfragewerte stehen "
+           "darunter.", kurz=True)
+    i.text("<b>Offene Punkte</b> (seit 0.9.758): Hinweise zur gezeigten Datei stehen gesammelt in einem Band über "
+           "der Liste, z. B. <i>Knickrahmen möglich</i>, <i>Aufteilen</i>, <i>Profil fehlt</i> (mit Knopf "
+           "<i>Profil anlegen</i>), langsame Teile, die noch gemessen werden, und doppelte Artikelnummern. Die "
+           "Überschrift zählt sie (<i>Offene Punkte (2)</i>); ohne offene Punkte ist das Band weg.", kurz=True)
     i.tabelle(["Punkt", "Wann"], [
         ["grün", "Messung stimmig, Profil steht in den Stammdaten, nichts von Hand geändert"],
         ["gelb", "ein Merkmal unsicher (z. B. Wandstärke), Prüfstatus <i>prüfen</i> (nur nach den Maßen erkannt "
@@ -7549,6 +7556,9 @@ def kapitel_optimieren(i):
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
             "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.590 "
             "auch Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen Bohrungen und Langlöchern, Zahnende).",
+            "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.759): Verglichen wird mit den genauen Linien der STEP "
+            "(höchstens 0,02 mm neben der Kante) statt mit der gröberen 3D-Darstellung. An kleinen Eckradien mit "
+            "Gehrung stand vorher bis 0,12 mm Abweichung, obwohl das Teil genau wie die STEP war.",
             "<b>Gegenprobe schon vor dem Prüfdialog</b> (seit 0.9.294): Dieselbe Gegenprobe läuft jetzt, bevor das "
             "Fenster <i>STEP-Import prüfen</i> aufgeht. Liegt das Modell des Schneidweg-Rechners auf 0,1 mm wie die "
             "STEP, steht im Hinweis <i>3D-Gegenprobe: Editor liegt wie die STEP</i>. Ein Rohr, das nur gelb war, "
@@ -7629,6 +7639,12 @@ def kapitel_optimieren(i):
             "Bohrungen gleichen Ø (Doppelbohrung, lag als eine Bohrung bis 3 mm daneben), eine Bohrung auf der "
             "Rundung eines Quadrat-/Rechteckrohrs (Text <i>Bohrung Ø … auf der Rundung: Umriss wie STEP</i>) und "
             "bei Flachstahl und Winkeln z. B. ein Sechskant (wurde Langloch) genau wie gezeichnet in den Editor.",
+            "<b>Toleranz auf der ebenen Wand</b> (seit 0.9.759): Die Messung dünnt den Umriss auf 0,05 mm aus und "
+            "rundet auf 0,01 mm. Auf der ebenen Wand eines Quadrat- oder Rechteckrohrs zählt das beim Vergleich mit "
+            "Bohrung, Langloch und Rechteck nicht mehr als Abweichung; vorher wurde eine exakte Bohrung oder ein "
+            "exaktes Langloch dort manchmal zur Sonderkontur. Echte Abweichungen (Ellipse, verschobene Kante) bleiben "
+            "Sonderkontur; am Rundrohr bleibt die Prüfung streng. Geprüft wird das mit der <i>Rundreise</i>: Teile aus "
+            "dem Editor als STEP speichern, wieder einlesen und vergleichen (werkzeuge/rundreise.py).",
             "<b>Erkennung von Endkonturen und Sonderkonturen</b> (seit 0.9.492): Ein Ende, das weder gerade noch "
             "Gehrung noch Gegenrohr ist, wird mit seiner <i>Konturart</i> erkannt: V-Spitze, V-Kerbe, U-Kerbe, U-Zunge, "
             "Bogen konvex/konkav, S-Kurve, Schräg oder Stufen, mit Maßen (Tiefe, Breite, Radius, Versatz, Richtung). "
@@ -9933,6 +9949,38 @@ def kapitel_staffeln(i):
            "Einzelangebot der Stufe als eigene Zeilen wie im Hauptangebot; ohne Häkchen fehlen sie dort. Die "
            "Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie. Die Summenzeile des Fensters nennt "
            "„Einzelangebot zzgl. … allgemeine Zusatzarbeiten“ mit der Summe.")
+    i.abschnitt("Zusatzarbeiten je Stufe", marke="zusatz_staffel")
+    i.text("Ändert sich der Preis einer Zusatzarbeit mit der Menge (z. B. Verzinken, Pulvern, Entgraten beim "
+           "Lieferanten), lässt er sich je Stufe anpassen. Ohne Eingabe rechnet jede Stufe wie bisher; alte Angebote "
+           "bleiben auf den Cent gleich.", kurz=True)
+    i.tabelle(["Wo", "Was"], [
+        ["Fenster der Stufe → Einstellungen → Zusatzarbeiten",
+         "Je Zusatzarbeit <b>Preis der Stufe</b>, <b>Kosten der Stufe</b> (bei Preis = Verkauf), <b>Fix je "
+         "Auftrag</b> und <b>Mindestbetrag</b>; bei mehreren Positionen eine Ausnahme je Position (nur Preis und "
+         "Kosten). Doppelklick in die Zelle; leer = wie Hauptangebot. Die Spalte <i>Quelle</i> nennt, woher der "
+         "Preis im Angebot kommt. <b>Alle wie Hauptangebot</b> leert alle Werte der Stufe."],
+        ["Reiter Staffeln → Zusatzarbeiten je Stufe …",
+         "Alle Stufen nebeneinander, eine Zeile je Zusatzarbeit. Zahlenreihen aus Excel mit <b>Strg+V</b> ab der "
+         "markierten Zelle einfügen. <b>Speichern und rechnen</b> rechnet nur die geänderten Stufen."],
+        ["Fenster Zusatzarbeiten der Position",
+         "<b>Preis nach Menge</b>: z. B. „ab 1 = 2,50; ab 100 = 1,80; ab 500 = 1,20“. Die Menge zählt über alle "
+         "Positionen mit dieser Zusatzarbeit in der Einheit der Abrechnung (Stück, kg, m²), in jeder Stufe mit "
+         "deren Menge. Unter der ersten Zeile gilt der Preis ohne Staffel. <b>Fix je Auftrag</b>: Betrag einmal je "
+         "Auftrag (z. B. Anfahrt Pulverei), auf die Teile umgelegt – je Stück sinkt er mit der Menge."],
+        ["Fenster der Stufe → Angebotsdaten",
+         "Allgemeine Zusatzarbeiten: <b>Menge</b> und <b>Preis</b> je Stufe für das Einzelangebot (leer = wie "
+         "Hauptangebot)."],
+    ], [60 * mm, 195 * mm])
+    i.liste("Reihenfolge: Preis der Stufe vor Preis nach Menge, vor Preis von Hand, Regel, Formel, Staffel der "
+            "Stammdaten und Stammdaten. Mit Preis der Stufe entfällt die Lernkurve; Sperrgut, Rüsten, Mindestbetrag "
+            "und Fracht bleiben.",
+            "Gewinde, Senken, Flowdrill und Bohren bleiben € je Stück: je Stufe nur ein anderer Preis, kein Fixanteil, "
+            "kein Mindestbetrag.",
+            "Ohne Gewinn auf Zukauf: Fremdleistungen bekommen wie im Angebot nur den Zuschlag Fremdleistung.",
+            "Eigene Zusatzarbeiten ohne Zeitaufwand: die Zeit folgt dem wirksamen Preis (Preis ÷ Stundensatz).",
+            "Das Einzelangebot einer Stufe übernimmt die Preise der Stufe; im Fenster Zusatzarbeiten steht dann grau "
+            "„Preis der Stufe“.",
+            "Ein Preis in einer Stufe macht nur diese Stufe veraltet.")
     i.abschnitt("Stufe als eigenes Angebot (…-S1, -S2)", marke="staffel_einzelangebot")
     i.text("Soll eine Stufe als <b>eigenes Angebot</b> an den Kunden gehen (eigenes PDF, eigene Mail, eigener Auftrag), "
            "die Stufe im Reiter Staffeln markieren und im Knopf <b>Einzelangebot ▾</b> den Eintrag <b>Als Einzelangebot erstellen</b> wählen (dort stehen auch Öffnen, Neue Fassung und die weiteren Schritte). Es entsteht ein "
@@ -14867,7 +14915,9 @@ def kapitel_einstellungen(i):
     i.abschnitt("Favoriten, Standardwerte, Verlauf, Export und Profil", marke="einstellungen_verwalten")
     i.text("Neben jedem Wert stehen <b>☆</b> (Favorit) und, wenn der Wert vom Standard abweicht, <b>↺</b> (zurück "
            "auf den Standard). Favoriten stehen gesammelt auf der Seite <b>★ Favoriten</b> ganz oben unter Allgemein. "
-           "Der Tooltip über dem Titel nennt Standardwert und erlaubten Bereich.", kurz=True)
+           "Der Tooltip über dem Titel nennt Standardwert und erlaubten Bereich. Geänderte Werte stehen fett in "
+           "Blau, vom Admin vorgegebene grau mit dem Hinweis <i>Vom Admin vorgegeben</i> im Tooltip; "
+           "<b>Nur geänderte Werte</b> oben rechts zeigt nur, was vom Standard abweicht (seit 0.9.757).", kurz=True)
     i.genauer()
     i.liste("<b>↺ Seite auf Standard …</b> (oben auf jeder Seite) setzt alle Werte dieser Seite zurück, nach einer "
             "Rückfrage und mit einer Datensicherung vorher. Passwort, Nummern, Kürzel, Ordner und vom Admin gesperrte "
@@ -15940,6 +15990,11 @@ def kapitel_stammdaten(i):
             "die Angebote des Kunden; dort wird durch Tippen oder F2 geändert.",
             "<b>Nur Fehler und Warnungen</b> (rechts neben der Suche) zeigt nur die Zeilen, die geprüft werden "
             "müssen; rechts daneben steht, wie viele Zeilen FEHLER und WARNUNG haben.",
+            "<b>Formular rechts</b> (ab etwa 1400 Pixel Breite, seit 0.9.757): Die gewählte Zeile steht rechts als "
+            "Formular mit einer Zeile je Spalte, die Einheit (mm, €/kg …) rechts neben dem Feld. Schon beim Tippen "
+            "erscheint darunter rot, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt; "
+            "gespeichert wird beim Verlassen des Felds, genau wie in der Zelle. Bei Maschinen gibt es dafür den "
+            "Maschinen-Editor, bei Kunden die Kundenseite.",
             "Hilfetexte: unter <i>Mein Arbeitsplatz</i>, Abschnitt Ansicht, <i>Hilfetexte über Tabellen und Seiten</i> = "
             "<i>aufklappbar</i> (erster Satz und <b>mehr</b>) oder <i>nur Tooltip</i> (nur <b>Hilfe</b>, der Text "
             "erscheint beim Zeigen mit der Maus oder per Klick auf <b>Hilfe</b>) ([[vorgaben]]). Tooltips haben in "
