@@ -184,3 +184,24 @@ def text(liste, html_=False):
         kopf = f"<b>{h.escape(kopf)}</b>"
         return kopf + " – " + h.escape("; ".join(teile))
     return kopf + " – " + "; ".join(teile)
+
+
+def position_klasse(p):
+    """Gesamtklasse einer Position (A/B/C/E) oder '' ohne gespeicherte Klassen (Plan 4.0 R4, Positionsliste)."""
+    g = aus_position(p)
+    return (g.get("gesamt") or "") if g else ""
+
+
+def position_text(p):
+    """Zeile wie text() ohne das Wort „Genauigkeit“ für Tooltip und internes Kalkulationsblatt, '' ohne Klassen."""
+    g = aus_position(p)
+    if not g:
+        return ""
+    t = text(g.get("groessen") or [])
+    return t[len("Genauigkeit "):] if t.startswith("Genauigkeit ") else t
+
+
+def unsicher(p):
+    """True, wenn die Position insgesamt Klasse E hat (Angebots-Check: nur Hinweis, Plan 4.0 F-3)."""
+    return position_klasse(p) == E
+

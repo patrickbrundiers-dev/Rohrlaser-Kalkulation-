@@ -230,23 +230,25 @@ def _zuordnen(q, pi):
     return out
 
 
-def loecher(e, qs, aussen, cum, L, cum_i=None):
+def loecher(e, qs, aussen, cum, L, cum_i=None, innen_2d=True):
     """Geschnittene Konturen als [(Polygon [(t, x)], Zeile)] in der Abwicklung des Außenumrisses; über die Naht
     (t = 0) reichende zusätzlich um den Umfang verschoben. Mit cum_i (Innenumriss, gleiche Teilung; Rundrohr und
     Eckradius): 2D-Konturen innen mit den gezeichneten Abständen zur Mitte, außen breiter
-    (schnittflaeche.innen_massgebend, Patrick 26.10.2026)."""
+    (schnittflaeche.innen_massgebend, Patrick 26.10.2026). innen_2d=False: 2D-Konturen außen wie gezeichnet (Kastenrohr
+    ohne Innenradius im 3D, dort legt netz_rechnen den Rand innen senkrecht zur Wand)."""
     out = []
     for d in sk.lagen(e.get("konturen") or [], L, qs):
-        poly = loch_poly(d, e, qs, aussen, cum, cum_i)
+        poly = loch_poly(d, e, qs, aussen, cum, cum_i, innen_2d=innen_2d)
         if poly:
             out.append((poly, d["zeile"]))
             _naht_kopien(out, poly, d["zeile"], cum[-1])
     return out
 
 
-def loch_poly(d, e, qs, aussen, cum, cum_i=None, schritt=2.0):
+def loch_poly(d, e, qs, aussen, cum, cum_i=None, schritt=2.0, innen_2d=True):
     """Rand einer geschnittenen Kontur (Lage d aus skizze.lagen) als [(t, x)] in der Abwicklung des Außenumrisses
-    oder None (keine ausgeschnittene Kontur). t läuft über die Naht stetig weiter."""
+    oder None (keine ausgeschnittene Kontur). t läuft über die Naht stetig weiter. innen_2d=False: 2D-Konturen ohne
+    Umrechnung auf die Innenwand (siehe loecher)."""
     T = cum[-1]
     ein = d["eingabe"]
     art = ein.get("art")
@@ -257,7 +259,7 @@ def loch_poly(d, e, qs, aussen, cum, cum_i=None, schritt=2.0):
         return None
     try:
         s0 = sk.s_lage(qs, ein)
-        if cum_i is not None and sf.innen_2d(ein, e):
+        if cum_i is not None and innen_2d and sf.innen_2d(ein, e):
             (u, v), _ = qs.s_zu_uv(s0 % qs.umfang)
             tm = _t_von(aussen, cum, u, v)
             dicht = sk._dicht(pts, schritt)
@@ -630,7 +632,11 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
     rundung = bool(qs.r or qs.radius) and bool(innen) and T > 0
     parallel = {i for i, z in enumerate(zeilen) if sf.eben_3d(z, e)} if rundung else set()
     cum_i = _laengen(innen) if rundung else None
-    loch_zeile = loecher(e, qs, aussen, cum, L, cum_i) if innen and T > 0 else []
+    # Kastenrohr ohne Innenradius (Außenradius ≤ Wand): innen und außen sind die Wände verschieden lang. Die Wände
+    # sind hier in Stücke geteilt, die Umrechnung je Stück (schnittflaeche._umrechnen_eben) verschöbe und streckte
+    # die Kontur dann außen; auf der ebenen Wand ist sie außen wie innen wie gezeichnet, innen legt innen_eben sie.
+    eben_kasten = bool(innen) and T > 0 and not qs.r and qs.form in sk.KASTEN_RUND and qs.radius <= qs.wand
+    loch_zeile = loecher(e, qs, aussen, cum, L, cum_i, innen_2d=not eben_kasten) if innen and T > 0 else []
     loch = [q for q, _ in loch_zeile]
     loch_rahmen = [(min(p[0] for p in q), max(p[0] for p in q), min(p[1] for p in q), max(p[1] for p in q)) for q in loch]
 
@@ -709,12 +715,43 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
         return _zuordnen(q, [(t + sh, x) for t, x in pi])     # auch die Kopie über die Naht
 
     cum_i_alle = _laengen(innen) if innen else None
+    # Kastenrohr ohne Innenradius (Außenradius ≤ Wand): innen und außen sind die Wände verschieden lang, der gleiche
+    # Anteil je Stück legte den Lochrand innen zur Wandmitte hin (Bohrung 8 mm neben der Mitte bei 40x2: innen 7,2)
+    # und die Bohrung lief schräg durch die Wand (Patrick 16.12.2026, Alurohr ohne Radius). Ein Strahl senkrecht zur
+    # ebenen Wand ändert den Abstand zur Wandmitte nicht (wie schnittflaeche._umrechnen_eben).
+
+    def innen_eben(q):
+        """Lochrand auf der Innenwand eines Kastenrohrs ohne Innenradius: jeder Punkt des Rands außen senkrecht zu
+        seiner Wand nach innen; Ergebnis [(t, x)] wie q (t des Außenumrisses, innen gleicher Anteil je Stück).
+        Punkte, deren Strahl die Innenwand nicht trifft (in der Ecke), bleiben."""
+        out = []
+        for t, x in q:
+            k = max(0, min(len(aussen) - 1, bisect.bisect_right(cum, t % T) - 1))
+            (u0, v0), (u1, v1) = aussen[k], aussen[(k + 1) % len(aussen)]
+            lg = math.hypot(u1 - u0, v1 - v0)
+            if lg < 1e-9:
+                out.append((t, x))
+                continue
+            nu, nv = (v1 - v0) / lg, -(u1 - u0) / lg
+            _, u, v = ort(t, x, aussen)
+            sv = sf.strahl_bis(innen, (u, v), (-nu, -nv))
+            if sv is None or sv > 2 * qs.wand:
+                out.append((t, x))
+                continue
+            ti = _t_von(innen, cum_i_alle, u - sv * nu, v - sv * nv)
+            j = max(0, min(len(innen) - 1, bisect.bisect_right(cum_i_alle, ti) - 1))
+            f = 0.0 if cum_i_alle[j + 1] - cum_i_alle[j] < 1e-12 else \
+                (ti - cum_i_alle[j]) / (cum_i_alle[j + 1] - cum_i_alle[j])
+            ta = cum[j] + f * (cum[j + 1] - cum[j])
+            out.append((ta + T * round((t - ta) / T), x))     # über die Naht: neben dem Punkt außen bleiben
+        return out
+
     loch_innen = []
     for q, z in loch_zeile:
         zl = zeilen[z] if 0 <= z < len(zeilen) else {}
         qi = innen_gemessen(q, z) if zl.get("umriss_innen") and zl.get("d3") and e.get("d3") is True and innen \
             else None
-        loch_innen.append(qi or (innen_parallel(q) if z in parallel else q))
+        loch_innen.append(qi or (innen_parallel(q) if z in parallel else innen_eben(q) if eben_kasten else q))
 
     def mantel_loch(poly, art, nach_aussen, loch=loch):
         """Wand mit Löchern: jede Spalte in Trapeze ohne die Löcher. Die Kanten zwischen zwei Spalten bekommen die
