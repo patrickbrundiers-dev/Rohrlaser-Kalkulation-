@@ -143,7 +143,7 @@ assert len(kl["t"]["EB"]) < len(voll["t"]["EB"])
 gr = rohr3d.netz(dict(a={}, b={}, konturen=[dict(art=sw.GRAVUR, anzahl=1, laenge=20, x=100),
                                             dict(art=sw.FLOWDRILL, anzahl=1, d=7, x=200)]), QR, 300)
 assert "K" not in gr["t"]
-# Rundrohr: Bohrung über die Naht (t = 0) geschnitten; offenes Profil (U) seit 0.9.749 mit Ausschnitt und Lochwand
+# Rundrohr: Bohrung über die Naht (t = 0) geschnitten; offenes Profil (U) seit 0.9.750 mit Ausschnitt und Lochwand
 rl = rohr3d.netz(dict(a={}, b={}, konturen=[dict(art=sw.BOHRUNG, anzahl=1, d=12, x=150)]),
                  dict(form="Rundrohr", a=40, wand=2), 300)
 assert all(144 - 0.1 <= c[2] <= 156 + 0.1 for c in _mitten(rl, "K"))
