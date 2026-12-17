@@ -55,8 +55,8 @@ class Einblendung(QFrame):
         """aktion = (Knopftext, Funktion): Knopf in der Einblendung, ein Klick führt sie aus und schließt."""
         stufe = "FEHLER" if fehler else "OK"
         self.setStyleSheet(
-            f"QFrame#einblendung {{ background: {design.ROT_FLAECHE if fehler else '#FFFFFF'}; border: 1px solid "
-            f"{'#F3B8B2' if fehler else '#C5CCD6'}; border-radius: 6px; }} QLabel {{ color: "
+            f"QFrame#einblendung {{ background: {design.ROT_FLAECHE if fehler else design.WEISS}; border: 1px solid "
+            f"{'#F3B8B2' if fehler else design.EINGABE_RAHMEN}; border-radius: 6px; }} QLabel {{ color: "
             f"{'#8C1D18' if fehler else design.TEXT}; background: transparent; border: none; }}")
         self.symbol.setPixmap(stil.status_symbol(stufe, 16).pixmap(16, 16))
         self.text.setText(text)

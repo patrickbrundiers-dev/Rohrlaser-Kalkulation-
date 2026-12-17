@@ -50,7 +50,7 @@ class Ergebnisleiste(QWidget):
         self._kachel_lay.setSpacing(6)
         self._lay.addLayout(self._kachel_lay)
         self.mass = QLabel()
-        self.mass.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+        stil.textrolle(self.mass, "neben")
         self._lay.addWidget(self.mass, 1)
         self.zaehler = QToolButton()
         self.zaehler.setObjectName("aufklapper")

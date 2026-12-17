@@ -5,6 +5,7 @@ werkstoff_id, saetze, name) wie beim Rahmen-Assistent."""
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
                                QLabel, QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import rahmen, rohrzug
 from .eingabe import RechenSpinGanz
 
@@ -104,7 +105,7 @@ class RohrzugDialog(QDialog):
         erg, fehler = self.berechnen()
         self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(erg is not None)
         if fehler:
-            self.vorschau.setText(f"<span style='color:#C62828'>{fehler}</span>")
+            self.vorschau.setText(f"<span style='color:{design.ROT}'>{fehler}</span>")
             self.ansicht.setzen(None, "", "")
             return
         z = rohrzug.text(erg)

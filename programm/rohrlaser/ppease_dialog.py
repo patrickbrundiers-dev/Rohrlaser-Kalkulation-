@@ -10,7 +10,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QListWidget, QMessageBox, QProgressBar, QPushButton,
+                               QHeaderView, QLabel, QLineEdit, QListWidget, QProgressBar, QPushButton,
                                QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import ppease_ablage as pa
@@ -18,6 +18,7 @@ from . import protokoll, stil
 from .leiste import UmbruchLeiste
 from .klartext import fehler_text
 from .erp import t as erp_t
+from . import bausteine
 
 SP_DOK, SP_TYP, SP_GROESSE, SP_QUELLE, SP_ZIEL, SP_STATUS, SP_AKTION = range(7)
 VERSCHIEBEN = "leiste_ppease_verschieben"     # je Arbeitsplatz, nie abgeglichen (leiste_*); Vorgabe an
@@ -622,11 +623,11 @@ class PpeaseDialog(QDialog):
     def _fragen(self, titel, text):
         if self.stumm:
             return True
-        return QMessageBox.question(self, titel, text) == QMessageBox.Yes
+        return bausteine.entscheiden(self, titel, text, ja="Ja", nein="Nein")
 
     def _melden(self, titel, text):
         if not self.stumm:
-            QMessageBox.information(self, titel, text)
+            bausteine.mitteilen(self, titel, text)
 
 
 def meldung_text(b):
