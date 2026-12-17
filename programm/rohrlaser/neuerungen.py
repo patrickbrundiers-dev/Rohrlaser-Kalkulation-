@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.747", "<b>Angebot übersichtlicher</b> (UI 3.0, Paket U4): Das Kopfband oben hat jetzt drei Spalten: links "
+    ["0.9.748", "<b>Angebot übersichtlicher</b> (UI 3.0, Paket U4): Das Kopfband oben hat jetzt drei Spalten: links "
                 "Nummer, Vorgang und Kunde, in der Mitte die Termine (Angebotsdatum, gültig bis, Lieferzeit, "
                 "Bearbeiter, Ihre Anfrage; ein verschicktes Angebot wird gelb kurz vor und rot nach dem Ablauf), rechts "
                 "Verkaufspreis und Marge. Unter der Positionsliste steht fest eine Summenzeile (Positionen, Teile, "
@@ -32,6 +32,11 @@ NEUERUNGEN = [
                 "Qualität und Nachkalkulation schmaler beschriftet (ganzer Text im Tooltip). Berechnungen sind "
                 "unverändert.",
                 "Angebot: Termine im Kopf, Summenzeile, Rechenweg, Ausgaben im Überblick"],
+    ["0.9.747", "<b>Genauigkeit im Angebot</b> (Algorithmus 4.0, Paket R4): neue Spalte <i>Genauigkeit</i> in der "
+                "Positionsliste (Klasse A/B/C/E aus dem STEP-Import, E rot, ausblendbar), Hinweis im Angebots-Check, "
+                "wenn eine Position Klasse E hat, und eine Zeile im internen Technischen Kalkulationsblatt. Preise "
+                "unverändert.",
+     "Spalte Genauigkeit, Hinweis bei Klasse E, Zeile im Kalkulationsblatt"],
     ["0.9.746", "<b>Deutlich weniger Paletten</b> (Frachtkosten-Optimierung, Pakete F2–F4): Lange Teile füllen die "
                 "Breite neben kurzen auf (Überstand weiter nur an der 1.200er Seite), eine Lage trägt die nächste, "
                 "sobald sie die Breite belegt (Lücken in der Länge erlaubt), und angefangene oberste Lagen mehrerer "
