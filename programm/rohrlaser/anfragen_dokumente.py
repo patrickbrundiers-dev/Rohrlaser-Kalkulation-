@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
                                QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import anfragen_akten as ak
 from . import anfragen_sammeln as sa
 from . import mail_zuordnung as mz
@@ -45,7 +46,7 @@ class DokumentePanel(QWidget):
         self.ablage_hinweis.setWordWrap(True)
         self.ablage_hinweis.setMinimumHeight(38)
         self.ablage_hinweis.setStyleSheet("QLabel#ablageflaeche { border: 1px dashed #8A94A6; border-radius: 6px;"
-                                          " color: #667085; }")
+                                          f" color: {design.TEXT_GRAU}; }}")
         lay.addWidget(self.ablage_hinweis)
         self.baum = QTreeWidget()
         self.baum.setHeaderLabels(["Dokument", "Rolle", "Von / Herkunft", "Datum", "Größe"])
@@ -238,7 +239,7 @@ def herkunft_html(akte, kunden_namen=None, rahmen=True):
     if z.get("zustaendig"):
         zeilen.append(f"Zuständig: {e(z['zustaendig'])}")
     for h in z.get("hinweise") or []:
-        zeilen.append(f"<span style='color:#A66A00'>{e(h)}</span>")
+        zeilen.append(f"<span style='color:{design.ORANGE}'>{e(h)}</span>")
     if z.get("kriterien"):
         zeilen.append(f"<span style='color:#666'>Erkannt über: {e('; '.join(z['kriterien']))}</span>")
     zeilen.append("<a href='kunde-wahl:'>Kunde ändern …</a> · <a href='kunde-neu:'>Neuen Kunden anlegen …</a> · "
@@ -328,7 +329,7 @@ def vorschau_html(v):
             "(wird nicht doppelt gespeichert)"
             if v["doppelt"] else "") + "</p>"]
     for w in v["warnungen"]:
-        t.append(f"<p style='color:#B42318'>{e(w)}</p>")
+        t.append(f"<p style='color:{design.ROT}'>{e(w)}</p>")
     if v["mails"]:
         t.append("<p><b>Mails</b></p><ul>" + "".join(f"<li>{e(nr)}: {e(von)} {e(_datum(d))} – {e(b)}</li>"
                                                      for nr, von, d, b in v["mails"]) + "</ul>")

@@ -494,7 +494,7 @@ def _ende_umriss(d, ende_b, laenge, s_von, umfang, schritt=0.05, ausflug=None, u
     if not um or len(um) < 3 or umfang <= 0:
         return None
     n = max(1, int(round(umfang / schritt)))
-    feld, hoch, zug, laeufe = {}, {}, [], []
+    feld, hoch, zug, laeufe, ecken = {}, {}, [], [], []
 
     def stelle(u):
         j = int(round(s_von(u) / umfang * n))
@@ -520,6 +520,7 @@ def _ende_umriss(d, ende_b, laenge, s_von, umfang, schritt=0.05, ausflug=None, u
                 continue
             u1 += round((u0 - u1) / u_umfang) * u_umfang
         k_n = max(1, min(40000, int(max(abs(u1 - u0), abs(z1 - z0)) / schritt * 2) + 1))
+        ecken.append((i, u0, max((laenge - z0) if ende_b else z0, 0.0)))
         for k in range(k_n + (i == len(pts) - 1)):
             u, z = u0 + (u1 - u0) * k / k_n, z0 + (z1 - z0) * k / k_n
             abst = max((laenge - z) if ende_b else z, 0.0)
@@ -530,6 +531,16 @@ def _ende_umriss(d, ende_b, laenge, s_von, umfang, schritt=0.05, ausflug=None, u
     js = sorted(feld)
     if len(js) < 3:
         return None
+    # Spitze ins Teil hinein (z. B. Grund einer V-Kerbe): der kleinste Abstand der Rasterstelle lag bis Flanke ×
+    # schritt / 2 davor (Zahnende QR 40x2: 9,93 statt 10, Konturen-Matrix J3, 16.12.2026) – die Ecke der Messung gilt
+    spitze = {}
+    for m_, (i, u, a) in enumerate(ecken):
+        vor, nach = ecken[m_ - 1], ecken[(m_ + 1) % len(ecken)]
+        if vor[0] != (i - 1) % len(pts) or nach[0] != (i + 1) % len(pts) or not (a > vor[2] and a > nach[2]):
+            continue
+        j, rest = stelle(u), s_von(u) / umfang * n
+        if j in feld and hoch[j] - feld[j] < 0.2 and a <= hoch[j] + 1e-9:
+            spitze[j] = ((rest - round(rest)) * umfang / n, a)
     pk = []
     for i, j in enumerate(js):              # senkrechte Kante in der Rasterstelle: Stufe genau bei s, nicht schräg
         s_ = j * umfang / n
@@ -540,6 +551,8 @@ def _ende_umriss(d, ende_b, laenge, s_von, umfang, schritt=0.05, ausflug=None, u
         if spanne > 0.2 and abs(v0 - v1) > 0.2 and abs(v0 - links) < spanne / 4 and abs(v1 - rechts) < spanne / 4 \
                 and 0 < i < len(js) - 1:
             pk += [(s_ - 1e-3, v0), (s_ + 1e-3, v1)]
+        elif j in spitze:
+            pk.append((s_ + spitze[j][0], spitze[j][1]))
         else:
             pk.append((s_, feld[j]))
     if ausflug is not None:
@@ -1249,19 +1262,22 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                                  2 * (mbreit + mschmal) - (8 - 2 * math.pi) * (r_mess or 0)) \
             if mform == "Rundrohr" or mkasten else None
         eck_r = 0
+        aus_ = UMRISS_AUSDUENNUNG if mkasten else 0.0       # ebene Wand: Ausdünnung der Messung nicht als Abweichung
         if umriss and art in ("Langloch", "Rechteckausschnitt") and min(lage % 90, 90 - lage % 90) > SCHRAEG_LAGE:
             # schräg liegendes Langloch/Rechteck (z. B. 30° zur Achse, Patrick 28.10.2026): die Zeilen Langloch und
             # Rechteck kennen nur längs/quer – als Sonderkontur mit dem gemessenen Umriss, sonst bis 8 mm daneben
             art = "Sonderkontur"
         elif umriss and art == "Rechteckausschnitt" and d.get("laenge") and d.get("breite") and \
-                _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]), laengs) > GRUNDFORM_TOL \
+                _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]), laengs,
+                                      ausduennung=aus_) > GRUNDFORM_TOL \
                 and _eckradius(d) and _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]),
-                                                            laengs, r=_eckradius(d)) <= GRUNDFORM_TOL:
+                                                            laengs, r=_eckradius(d), ausduennung=aus_) <= GRUNDFORM_TOL:
             # Rechteck mit Eckradien (z. B. R3 gelasert/gefräst, Patrick 31.10.2026): Zeile Rechteck mit Radius statt
             # Sonderkontur, bleibt im Editor mit Maßen bearbeitbar
             eck_r = round(_eckradius(d), 1)
         elif umriss and art in ("Langloch", "Rechteckausschnitt") and d.get("laenge") and d.get("breite") and \
-                _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]), laengs) > GRUNDFORM_TOL:
+                _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]), laengs,
+                                      ausduennung=aus_) > GRUNDFORM_TOL:
             # Umriss ist kein echtes Langloch/Rechteck der Abwicklung (z. B. Langloch quer um ein Rundrohr: die
             # Enden sind abgewickelt keine Halbkreise, galt als Rechteck, 1,9 mm daneben; Rechteck mit Eckradien;
             # Patrick 31.10.2026): Sonderkontur mit dem gemessenen Umriss
@@ -1277,7 +1293,7 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                         "Umriss wie STEP"
         elif art == "Bohrung" and umriss and mkasten and d.get("durchmesser") and \
                 not (d3 and float(d.get("schraeg") or 0) >= SCHRAEG_3D) and \
-                _kreis_abweichung(umriss, float(d["durchmesser"])) > GRUNDFORM_TOL and \
+                _kreis_abweichung(umriss, float(d["durchmesser"]), UMRISS_AUSDUENNUNG) > GRUNDFORM_TOL and \
                 not _stutzen_zeile(d, m, mform, ma, mb, r_mess, s_von):
             # Bohrung ganz oder teilweise im Eckradius eines Quadrat-/Rechteckrohrs (Patrick 03.11.2026: „wirklich
             # jede Kontur“): abgewickelt kein Kreis – Sonderkontur mit dem Umriss der STEP, sonst bis 0,9 mm daneben
@@ -1425,6 +1441,16 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
 
 
 GRUNDFORM_TOL = 0.05     # mm: so weit darf der gemessene Umriss von Langloch/Rechteck/Bohrung abweichen
+# Die Messung dünnt den Umriss auf 0,05 mm aus und rundet auf 0,01 mm (step_geometrie._umriss_uv): die Punkte liegen
+# auf der Kante, die Sehnen dazwischen bis 0,05 mm innen; an Bögen, die die Messung als Sehnenzug abtastet (Kasten
+# mit Eckradius), liegen auch Punkte bis 0,05 + Rundung innen. Ein exaktes Langloch aus dem eigenen STEP-Export kam
+# so auf 0,049 bis 0,054 mm und wurde zufällig zur Sonderkontur (Rundreise J2, 16.12.2026). Darum zählt beim Abstand
+# der Sollform zum Umriss die Ausdünnung nicht mit und beim Abstand des Umrisses zur Sollform die Rundung
+# (UMRISS_RUNDUNG) nicht – nur auf der ebenen Wand eines Kastenprofils.
+# Am Rundrohr bleibt es streng: ein parallel geschnittenes Langloch ist dort abgewickelt kein Langloch und braucht als
+# Sonderkontur die Länge an der Innenkante (2D-Schnitt, Patrick 26.10.2026).
+UMRISS_AUSDUENNUNG = 0.055
+UMRISS_RUNDUNG = 0.01
 
 
 def _bohrung_ellipse(d, schraeg):
@@ -1434,10 +1460,11 @@ def _bohrung_ellipse(d, schraeg):
     return d / 2 * (1 / c - 1)
 
 
-def _grundform_abweichung(umriss, art, lg, br, laengs, schritt=0.5, r=0.0):
+def _grundform_abweichung(umriss, art, lg, br, laengs, schritt=0.5, r=0.0, ausduennung=0.0):
     """Größter Abstand zwischen dem gemessenen Umriss [[dx längs, ds am Umfang]] (um die Mitte) und dem Langloch bzw.
     Rechteck lg × br (Eckradius r) der Abwicklung, in beide Richtungen [mm]. laengs: Längsrichtung entlang der
-    Rohrachse."""
+    Rohrachse. ausduennung: so viel darf die Sollform vom ausgedünnten Umriss abliegen (UMRISS_AUSDUENNUNG, nur
+    ebene Wand); dann zählt auch die Rundung der Messpunkte (UMRISS_RUNDUNG) nicht mit."""
     a, b = (lg / 2, br / 2) if laengs else (br / 2, lg / 2)      # Halbmaße in dx, ds
     pts = [(float(x), float(y)) for x, y in umriss]
     if art == "Langloch" or r > 0:
@@ -1465,7 +1492,7 @@ def _grundform_abweichung(umriss, art, lg, br, laengs, schritt=0.5, r=0.0):
             x1, y1 = ecken[(i + 1) % 4]
             n = max(1, int(math.hypot(x1 - x0, y1 - y0) / schritt))
             soll += [(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n)]
-    hin = max(abst(x, y) for x, y in pts)
+    hin = max(abst(x, y) for x, y in pts) - (UMRISS_RUNDUNG if ausduennung > 0 else 0.0)
 
     # Strecken des Umrisses einmal vorbereiten und je Sollpunkt nur Abstandsquadrate vergleichen (Supportpaket
     # Patrick 18.11.2026: Übernehmen von 26 Rohren mit vielen Konturen verbrachte hier die meiste Zeit); gleicher
@@ -1492,7 +1519,7 @@ def _grundform_abweichung(umriss, art, lg, br, laengs, schritt=0.5, r=0.0):
             if q < best:
                 best = q
         return math.sqrt(best)
-    return max(hin, max(zum_zug(x, y) for x, y in soll))
+    return max(hin, max(zum_zug(x, y) for x, y in soll) - ausduennung)
 
 
 def _stutzen_bohrung(dbr, umriss, d, kasten):
@@ -1503,7 +1530,7 @@ def _stutzen_bohrung(dbr, umriss, d, kasten):
     if not umriss or abs(_f0(dbr.get("winkel"))) >= 0.5:
         return None
     if kasten:
-        return True if _kreis_abweichung(umriss, d) <= GRUNDFORM_TOL else None
+        return True if _kreis_abweichung(umriss, d, UMRISS_AUSDUENNUNG) <= GRUNDFORM_TOL else None
     return True if abs(_f0(dbr.get("versatz"))) < 0.1 else None
 
 
@@ -1514,17 +1541,18 @@ def _f0(v):
         return 0.0
 
 
-def _kreis_abweichung(umriss, d):
+def _kreis_abweichung(umriss, d, ausduennung=0.0):
     """Größter Abstand des gemessenen Umrisses [[dx, ds]] (um die Mitte) vom Kreis Ø d [mm], beide Richtungen
-    (Lücken zwischen den Umrisspunkten über den Kreis gezählt)."""
+    (Lücken zwischen den Umrisspunkten über den Kreis gezählt). ausduennung wie bei _grundform_abweichung (nur ebene
+    Wand eines Kastenprofils): Lücken bis zur Ausdünnung und die Rundung der Punkte zählen nicht."""
     pts = [(float(x), float(y)) for x, y in umriss]
     if len(pts) < 3:
         return 0.0
     r = d / 2
-    hin = max(abs(math.hypot(x, y) - r) for x, y in pts)
+    hin = max(abs(math.hypot(x, y) - r) for x, y in pts) - (UMRISS_RUNDUNG if ausduennung > 0 else 0.0)
     winkel = sorted(math.atan2(y, x) for x, y in pts)
     luecke = max([b - a for a, b in zip(winkel, winkel[1:])] + [winkel[0] + 2 * math.pi - winkel[-1]])
-    return max(hin, r * (1 - math.cos(min(luecke, math.pi) / 2)))
+    return max(hin, r * (1 - math.cos(min(luecke, math.pi) / 2)) - ausduennung)
 
 
 def _eckradius(d):

@@ -85,7 +85,7 @@ assert [kopf.logicalIndex(v) for v in range(5)] == [0, 2, 1, 3, 4]       # Satz 
 assert m.headerData(0, Qt.Vertical) == "▾" and m.headerData(2, Qt.Vertical) == "└"
 assert m.headerData(1, Qt.Vertical) == "" and m.headerData(3, Qt.Vertical) == "▾"
 c = next(c for c in range(m.columnCount()) if m.name(c) == "satz")
-assert c <= 3, c
+assert c <= 4, c        # vorn: Pos., Status, Sicherheit, Genauigkeit (Plan 4.0 R4), dann Satz
 # Name und Anzahl stehen im Kopfband (04.11.2026, F3a), die Spalte Satz zeigt nichts mehr doppelt
 assert m.data(m.index(0, c)) == "" and m.data(m.index(2, c)) == ""
 band = s.kopf_baender

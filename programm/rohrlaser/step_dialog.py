@@ -87,7 +87,7 @@ def _f(m, name):
 def _messinfo(m):
     from . import step
     if m.get("fehler"):
-        return f"<b style='color:#B42318'>FEHLER: {m['fehler']}</b>"
+        return f"<b style='color:{design.ROT}'>FEHLER: {m['fehler']}</b>"
     z = lambda name, st=1: zahl_als_text(_f(m, name), st)
     status = m.get("pruefstatus") or ""
     farbe = {"plausibel": design.GRUEN, "prüfen": design.GELB_TEXT, "nicht messbar": design.ROT}.get(status, "#000000")
@@ -114,7 +114,20 @@ def _messinfo(m):
             + (f" · unsicher: {', '.join(unsicher)} (erst nach Anhaken übernommen)" if unsicher else "")
             + "<br>" + step_pruefung.html(step_pruefung.merkmale(m, step.gewinde_vorschlag(m.get("bohrungen"),
                                                                                            step.KERNLOCH)))
-            + _analyse_zeile(m))
+            + _genauigkeit_zeile(m) + _analyse_zeile(m))
+
+
+def _genauigkeit_zeile(m):
+    """Algorithmus 3.0 Q0: Genauigkeitsklasse je Rechengröße (A exakt … E unsicher) in einer Zeile."""
+    from . import genauigkeit
+    try:
+        liste = genauigkeit.klassen(m)
+    except Exception:       # noqa: BLE001 – Zusatzzeile
+        return ""
+    if not liste:
+        return ""
+    farbe = design.GELB_TEXT if genauigkeit.gesamt(liste) == genauigkeit.E else design.TEXT_GRAU
+    return f"<br><span style='color:{farbe}'>{genauigkeit.text(liste, html_=True)}</span>"
 
 
 def _analyse_zeile(m):
@@ -128,11 +141,11 @@ def _analyse_zeile(m):
     zeile = f"<br><span style='color:{farbe}'>Erkennung: {html.escape(bauteil_analyse.kurztext(a))}</span>"
     fb = [x.get("text") for x in (m.get("_fertigbarkeit") or ()) if x.get("text")]
     if fb:      # Konstruktionsregeln der Maschine (fertigbarkeit.py): jeder Befund eine Zeile
-        zeile += "<br><span style='color:#7A5A00'><b>Fertigbarkeit prüfen:</b> " + \
+        zeile += f"<br><span style='color:{design.GELB_TEXT}'><b>Fertigbarkeit prüfen:</b> " + \
             "; ".join(html.escape(t) for t in fb[:8]) + (f" … ({len(fb)})" if len(fb) > 8 else "") + "</span>"
     pl = [x.get("text") for x in (m.get("_plausibel") or ()) if x.get("text")]
     if pl:      # Plausibilität der Messwerte (step_plausibel.py): Hinweise, die Messung bleibt gültig
-        zeile += "<br><span style='color:#7A5A00'><b>Plausibilität:</b> " + \
+        zeile += f"<br><span style='color:{design.GELB_TEXT}'><b>Plausibilität:</b> " + \
             "; ".join(html.escape(t) for t in pl[:6]) + (f" … ({len(pl)})" if len(pl) > 6 else "") + "</span>"
     return zeile
 
@@ -656,7 +669,7 @@ class StepPruefDialog(QDialog):
                               f"Enden, {bohr} schräge Bohrung{'en' if bohr != 1 else ''}" +
                               (f", {sonder} schräge Kontur{'en' if sonder != 1 else ''}" if sonder else "") +
                               (" – 3D prüfen" if bohr else ""))
-        self.d3_info.setStyleSheet("color: #7A5A00;" if bohr else "color: #595959;")
+        self.d3_info.setStyleSheet(f"color: {design.GELB_TEXT};" if bohr else "color: #595959;")
         zeile_3d.addWidget(self.d3)
         zeile_3d.addWidget(self.d3_info, 1)
         self.anbau_weg = QCheckBox("Anbauteile nicht ins Angebot übernehmen")
@@ -775,11 +788,11 @@ class StepPruefDialog(QDialog):
                                      "vorbelegen (Einstellungen → Importprofile). Abgewählte Teile kommen als "
                                      "Normteil-Begriffe dazu.")
         for w in (self.profile_haken, self.doppelt_haken, self.lernen_haken):
-            w.setStyleSheet("color: #7A5A00;")
+            stil.textrolle(w, "warn")
             vz.addWidget(w)
         ll.addWidget(self.vor_zeile)
         self.doppelt_info = QLabel()        # gleiche Artikelnummer an verschiedenen Teilen (artikel_pruefen)
-        self.doppelt_info.setStyleSheet(f"color: {stil.ROT};")
+        stil.textrolle(self.doppelt_info, "fehler")
         self.doppelt_info.setWordWrap(True)
         ll.addWidget(self.doppelt_info)
         self.artikel_pruefen()
@@ -894,7 +907,7 @@ class StepPruefDialog(QDialog):
                 f = b.font(0)
                 f.setBold(True)
                 b.setFont(0, f)
-                b.setBackground(0, QBrush(stil.farbe("#FFF2CC")))
+                b.setBackground(0, QBrush(stil.farbe(design.GELB_FLAECHE)))
                 b.setExpanded(True)
         teile = step.teile_gruppen(messwerte, mit_blechen)
         fehler = [i for i, m in enumerate(messwerte) if not any(i in l for l in teile.values())
@@ -1373,24 +1386,24 @@ class StepPruefDialog(QDialog):
         if not hasattr(self, "ampel_info"):
             return
         gruen, gelb, rot = self.ampel_zahlen()
-        teile = [f"<span style='color:#1E6B34'>● {gruen} sicher erkannt</span>"]
+        teile = [f"<span style='color:{design.GRUEN}'>● {gruen} sicher erkannt</span>"]
         if gelb:
-            teile.append(f"<b style='color:#7A5A00'>● {gelb} prüfen</b>")
+            teile.append(f"<b style='color:{design.GELB_TEXT}'>● {gelb} prüfen</b>")
         if rot:
-            teile.append(f"<b style='color:#B42318'>● {rot} nicht übernehmbar</b>")
+            teile.append(f"<b style='color:{design.ROT}'>● {rot} nicht übernehmbar</b>")
         text = "Erkennung: " + " · ".join(teile)
         from . import zukaufteile
         auf = zukaufteile.aufteilung(self.messwerte)    # N7: Bereiche der Kalkulation (Stück)
         if len(auf) > 1:
             text += "<br>Kalkulation: " + " · ".join(
-                (f"<span style='color:#7A5A00'>{n} {k}</span>" if k == zukaufteile.AUFTEILUNG[4] else f"{n} {k}")
+                (f"<span style='color:{design.GELB_TEXT}'>{n} {k}</span>" if k == zukaufteile.AUFTEILUNG[4] else f"{n} {k}")
                 for k, n in auf.items())
         from . import anfrage_befund        # A-2026-006 P5: Zusammenfassung der Anfragewerte
         zf = anfrage_befund.zusammenfassung_text(anfrage_befund.zusammenfassung(self.messwerte))
         if zf:
             text += "<br>" + zf
         if getattr(self, "_widerspruch_hinweis", ""):
-            text += f"<br><b style='color:#B42318'>{self._widerspruch_hinweis}</b>"
+            text += f"<br><b style='color:{design.ROT}'>{self._widerspruch_hinweis}</b>"
         self.ampel_info.setText(text)
         if hasattr(self, "befund_filter"):
             self.befund_filter.setVisible(bool(zf))
@@ -2499,7 +2512,7 @@ class StepPruefDialog(QDialog):
         elif it is not None and it.data(1, Qt.UserRole) is not None:   # nicht übernehmbar: Grund und wo es sitzt
             i = it.data(1, Qt.UserRole)
             m = self.messwerte[i]
-            vorn = f"<b style='color:#B42318'>Nicht übernehmbar: {grund(m)}</b>"
+            vorn = f"<b style='color:{design.ROT}'>Nicht übernehmbar: {grund(m)}</b>"
             if m.get("datei") in self.baugruppen and m.get("_netz"):
                 self.baugruppe_zeigen(m["datei"], [i], vorn)
             else:

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QHBoxLayout, QHeaderView, QLabel, QListWidget, QListWidgetItem, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import rechnen, stil, zusatz_global as zg
 from .stammdaten import zahl_als_text, zahl_aus_text
 from .stil import GELB_FLAECHE, GELB_TEXT
@@ -286,7 +287,7 @@ class ZusatzGlobalSeite(QWidget):
                  f"MwSt {_z(100 * mwst_satz, 0)} % {_z(netto * mwst_satz)} €",
                  f"brutto {_z(netto * (1 + mwst_satz))} €"]
         if glob:
-            teile.append(f"<span style='color:#5F6B7A'>intern: Kosten {_z(kosten)} €, Zeit "
+            teile.append(f"<span style='color:{design.TEXT_GRAU}'>intern: Kosten {_z(kosten)} €, Zeit "
                          f"{_z(summen.get('zusatz_global_zeit_min'), 0)} min, Deckungsbeitrag {_z(glob - kosten)} €</span>")
         self.summen.setText(" · ".join(teile))
         self.summen.setVisible(bool(glob))

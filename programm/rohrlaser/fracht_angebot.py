@@ -276,7 +276,7 @@ def traeger_der_fracht(d, lht_zeilen, lg_id=None):
 # Vertrauensstatus eines Frachtbetrags (C-2026-004 P2, Freigabe Patrick 05.12.2026): wie belastbar ist die Zahl?
 VERTRAGSPREIS, BERECHNET_STATUS, RICHTWERT_STATUS = "Vertragspreis", "Berechnet", "Richtwert"
 UNVOLLSTAENDIG, BESTAETIGT_STATUS = "Unvollständig", "Manuell bestätigt"
-STATUS_FARBE = {VERTRAGSPREIS: "#1A7F37", BERECHNET_STATUS: "#1F4E79", RICHTWERT_STATUS: design.GELB_TEXT,
+STATUS_FARBE = {VERTRAGSPREIS: design.GRUEN, BERECHNET_STATUS: design.AKZENT, RICHTWERT_STATUS: design.GELB_TEXT,
                 UNVOLLSTAENDIG: design.ROT, BESTAETIGT_STATUS: "#5B3E99"}
 
 

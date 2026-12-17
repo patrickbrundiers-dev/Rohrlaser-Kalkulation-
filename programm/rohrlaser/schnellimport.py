@@ -20,6 +20,7 @@ Konturen, Einstiche, Bearbeitungen) und der Kalkulationsstatus.
 import datetime
 import json
 
+from . import design
 from . import step
 
 MODUS_VOLL, MODUS_SCHNELL = "voll", "schnell"
@@ -37,7 +38,7 @@ NACHGELADEN = "voll (3D nachgeladen)"
 
 # Genauigkeitsanzeige (Abschnitt 7 des Auftrags), Reihenfolge = Stufe 0..3
 STUFEN = ("Sicher erkannt", "Wahrscheinlich erkannt", "Nicht eindeutig erkannt", "Manuelle Prüfung erforderlich")
-FARBEN = ("#2e7d32", "#558b2f", "#f9a825", "#c62828")
+FARBEN = (design.GRUEN, "#558b2f", "#f9a825", design.ROT)
 # Kalkulationsstatus (Abschnitt 9)
 VOLLSTAENDIG, TEILWEISE, ERGAENZEN = ("Daten vollständig", "Daten teilweise erkannt", "Manuelle Ergänzung erforderlich")
 
@@ -119,7 +120,7 @@ def merkmale(m):
     for d in liste:
         art = d.get("art") or ""
         if art in ("Ende A", "Ende B"):
-            enden[art] = ENDE_FORMEN.get(d.get("form"), d.get("form") or "")
+            enden[art] = d.get("endart") or ENDE_FORMEN.get(d.get("form"), d.get("form") or "")
             continue
         if art in NICHT_GELASERT or d.get("durchgehend") is False:
             name = NICHT_GELASERT.get(art, art)

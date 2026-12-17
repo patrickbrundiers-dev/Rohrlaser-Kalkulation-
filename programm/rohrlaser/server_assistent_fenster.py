@@ -10,13 +10,14 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
+                               QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton,
                                QRadioButton, QSizePolicy, QSpinBox, QTextBrowser,
                                QVBoxLayout, QWidget, QWizard, QWizardPage)
 
 from . import server_assistent as sa
 from . import server_sicherung as ss
 from . import stil
+from . import bausteine
 
 ZEICHEN = {"läuft": "◐", "gut": "✓", "Warnung": "!", "übersprungen": "–", "Fehler": "✗", "offen": "○", "erledigt": "✓"}
 # Seiten: 0 Willkommen, 1 Variante, 2 Server, 3 Administrator, 4 Netzwerk, 5 Sicherung/Konto, 6 Zusammenfassung, 7 Lauf
@@ -104,10 +105,10 @@ class KontoAbfrage(QDialog):
 
     def _ok(self):
         if not self.f_konto.text().strip():
-            QMessageBox.warning(self, "Bitte prüfen", "Dienstkonto fehlt.")
+            bausteine.warnen(self, "Bitte prüfen", "Dienstkonto fehlt.")
             return
         if os.name == "nt" and not self.f_nurang.isChecked() and not self.f_pw.text():
-            QMessageBox.warning(self, "Bitte prüfen", "Bitte das Windows-Passwort eingeben (nicht die PIN).")
+            bausteine.warnen(self, "Bitte prüfen", "Bitte das Windows-Passwort eingeben (nicht die PIN).")
             return
         self.accept()
 
@@ -314,7 +315,7 @@ class Assistent(QWizard):
                   5: ("Zweites Sicherungsziel", "Sicherungszeiten", "Windows-Passwort")}.get(idx, ())
         fehler += [f for f in alle if f.startswith(felder)] if felder else []
         if fehler:
-            QMessageBox.warning(self, "Bitte prüfen", "\n".join(fehler))
+            bausteine.warnen(self, "Bitte prüfen", "\n".join(fehler))
             return False
         return True
 

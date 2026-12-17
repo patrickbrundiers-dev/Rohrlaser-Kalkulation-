@@ -2332,10 +2332,156 @@ def _ende_kanten_offen(kanten):
     return sum(1 for g_ in grad.values() if g_ % 2), doppelt
 
 
-def ende_pruefen(e, kanten, klasse_topologie):
+ENDART_KNOTEN = "Knoten"      # Endart eines Endes an zwei Rohren (Y-/K-Knoten), nur Anzeige (Phase 2 H3, F5)
+ENDE_STRAHL_SCHRITT = 0.5     # mm: Abstand der Prüfstrahlen längs der Außenkontur (AA-11, Phase 2 H3)
+ENDE_STRAHLEN_MIN, ENDE_STRAHLEN_MAX = 360, 2000
+ENDE_STRAHL_TOL = 0.02        # mm: so nah muss jeder erste Treffer an der gemessenen Endkontur liegen
+ENDE_STRAHL_INNEN = 0.001     # mm: Strahl so weit unter der Außenhaut (auf ihr wäre der Schnitt mit der Wand entartet)
+ENDE_STREIFEND = 0.01         # mm: wandert der Treffer bei doppelter Strahltiefe weiter, streift die Fläche die Wand
+ENDE_STREIFEND_ANTEIL = 0.1   # höchstens so viele Strahlen dürfen streifend (nicht nachmessbar) sein
+
+
+def _kanten_strecken(kanten, pfeil=1e-4):
+    """Kanten als Strecken [(x0, y0, z0, x1, y1, z1)] je Kante (keine Strecke über zwei Kanten hinweg), Sehnenfehler
+    höchstens pfeil [mm]. Nach der Durchbiegung geteilt, nicht gleichmäßig im Parameter: an der Spitze eines Sattels
+    läuft der Parameter einer B-Spline-Kante oft schnell, gleiche Parameterschritte lagen dort bis 0,04 mm daneben."""
+    from OCP.GCPnts import GCPnts_QuasiUniformDeflection
+    out = []
+    for e in kanten:
+        c = BRepAdaptor_Curve(TopoDS.Edge(e))
+        d = GCPnts_QuasiUniformDeflection(c, pfeil)
+        if d.IsDone() and d.NbPoints() >= 2:
+            p = [d.Value(k) for k in range(1, d.NbPoints() + 1)]
+        else:
+            u0, u1 = c.FirstParameter(), c.LastParameter()
+            p = [c.Value(u0 + (u1 - u0) * k / 400) for k in range(401)]
+        out += [(a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z()) for a, b in zip(p, p[1:])]
+    return out
+
+
+def _abstand_strecken(q, strecken):
+    """Kleinster Abstand des Punkts q (x, y, z) von den Strecken [mm]."""
+    best = math.inf
+    qx, qy, qz = q
+    for x0, y0, z0, x1, y1, z1 in strecken:
+        dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+        ll = dx * dx + dy * dy + dz * dz
+        f = 0.0 if ll <= 0 else min(max(((qx - x0) * dx + (qy - y0) * dy + (qz - z0) * dz) / ll, 0.0), 1.0)
+        a = (x0 + f * dx - qx) ** 2 + (y0 + f * dy - qy) ** 2 + (z0 + f * dz - qz) ** 2
+        if a < best:
+            best = a
+    return math.sqrt(best)
+
+
+def _aussen_xy(abw, u):
+    """Punkt (x, y) der Außenkontur an der Umfangsposition u wie _Abwicklung.punkt, aber auch auf dem schließenden
+    Stück zwischen dem letzten und dem ersten Stützpunkt auf der Kontur (punkt verlängert dort das vorletzte Stück
+    über den letzten Stützpunkt hinaus; für die Strahlprüfung muss der Punkt auf der Wand liegen)."""
+    if abw.r:
+        return abw.punkt(u)[1:]
+    import bisect
+    u = (u + abw.versatz) % abw.umfang
+    if u >= abw.s[-1]:
+        (x0, y0), (x1, y1), s0, s1 = abw.xy[-1], abw.xy[0], abw.s[-1], abw.umfang
+    else:
+        i = min(max(bisect.bisect_right(abw.s, u), 1), len(abw.s) - 1)
+        (x0, y0), (x1, y1), s0, s1 = abw.xy[i - 1], abw.xy[i], abw.s[i - 1], abw.s[i]
+    f = (u - s0) / (s1 - s0) if s1 > s0 else 0.0
+    return x0 + f * (x1 - x0), y0 + f * (y1 - y0)
+
+
+def _konvex(xy, tol=1e-4):
+    """Ist der geschlossene Polygonzug [(x, y)] konvex? Fläche gegen die Fläche der konvexen Hülle (höchstens tol
+    relativ kleiner): robust gegen doppelte Punkte und winzige Rücksprünge am Übergang Gerade/Bogen."""
+    if len(xy) < 3:
+        return False
+
+    def flaeche(p):
+        return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]))) / 2
+
+    pts = sorted(set(xy))
+
+    def kreuz(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    unten, oben = [], []
+    for q in pts:
+        while len(unten) >= 2 and kreuz(unten[-2], unten[-1], q) <= 0:
+            unten.pop()
+        unten.append(q)
+    for q in reversed(pts):
+        while len(oben) >= 2 and kreuz(oben[-2], oben[-1], q) <= 0:
+            oben.pop()
+        oben.append(q)
+    huelle = flaeche(unten[:-1] + oben[:-1])
+    return huelle > 0 and flaeche(list(xy)) >= (1 - tol) * huelle
+
+
+def ende_schnittflaeche(koerper, kanten, abw, zmin, zmax, ende, schnitt=None):
+    """Unabhängige Prüfung eines komplexen Endes gegen die echte Schnittfläche der STEP (AA-11, Phase 2 H3): längs
+    der Außenkontur alle ENDE_STRAHL_SCHRITT mm ein Strahl parallel zur Rohrachse knapp unter der Außenhaut, von
+    außen auf das Ende zu. Der erste Treffer mit dem Körper ist die Schnittkante an dieser Stelle; sie muss auf der
+    gemessenen Endkontur (kanten) liegen. dict(strahlen, treffer, streifend, max_abw [mm], ok): ok = jeder Strahl
+    trifft, höchstens ENDE_STREIFEND_ANTEIL streifen die Schnittfläche (nicht nachmessbar) und jeder übrige Treffer
+    liegt höchstens ENDE_STRAHL_TOL neben der Endkontur. Ändert keine Maße, nur die Sicherheit.
+    schnitt: schon geladener IntCurvesFace_ShapeIntersector des Körpers (für beide Enden einmal laden)."""
+    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+    from OCP.gp import gp_Lin
+    if not _konvex(abw.xy):
+        # Sonderprofil mit einspringenden Stellen: die Außenkontur der Abwicklung ist nach dem Winkel um die Mitte
+        # geordnet und dort kein Umlauf der Wand; ohne gültige Strahllage keine Bestätigung (bleibt wahrscheinlich)
+        return dict(strahlen=0, treffer=0, streifend=0, max_abw=None, ok=False, grund="Profil nicht konvex")
+    if schnitt is None:
+        schnitt = IntCurvesFace_ShapeIntersector()
+        schnitt.Load(koerper, 1e-4)
+    strecken = _kanten_strecken(kanten)
+    n = int(min(max(abw.umfang / ENDE_STRAHL_SCHRITT, ENDE_STRAHLEN_MIN), ENDE_STRAHLEN_MAX))
+    start, richtung = (zmin - 1.0, 1.0) if ende == "A" else (zmax + 1.0, -1.0)
+    weg = zmax - zmin + 2.0
+    treffer, max_abw = 0, 0.0
+    xy = abw.xy
+    links = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1])) > 0    # Umlauf gegen Uhrzeiger
+
+    def strahl(u, tiefe=ENDE_STRAHL_INNEN):
+        # nach innen = senkrecht zur Außenkontur (nicht zur Mitte: bei Sonderprofilen mit einspringenden Stellen
+        # läge der Strahl sonst außerhalb der Wand)
+        x, y = _aussen_xy(abw, u)
+        (xa, ya), (xb, yb) = _aussen_xy(abw, u - 0.05), _aussen_xy(abw, u + 0.05)
+        dx, dy = (-(yb - ya), xb - xa) if links else (yb - ya, -(xb - xa))
+        dl = math.hypot(dx, dy) or 1.0
+        px, py = x + dx / dl * tiefe, y + dy / dl * tiefe
+        schnitt.PerformNearest(gp_Lin(gp_Pnt(px, py, start), gp_Dir(0, 0, richtung)), 0.0, weg)
+        return schnitt.Pnt(1) if schnitt.IsDone() and schnitt.NbPnt() > 0 else None
+
+    teilung = abw.umfang / n
+    streifend = 0
+    for i in range(n):
+        # halbe Teilung versetzt (nicht genau auf Ecken/Nähten); streift der Strahl eine Spitze der Schnittkante
+        # (z. B. wo sich die Sättel eines Y-Knotens treffen), ein Viertel daneben noch einmal
+        for f in (0.5, 0.25, 0.75):
+            q = strahl((i + f) * teilung)
+            if q is not None:
+                break
+        if q is None:
+            continue
+        treffer += 1
+        # Läuft die Schnittfläche hier fast tangential zur Wand (Fischmaul gleicher Durchmesser an der Spitze),
+        # hängt der Treffer an der Strahltiefe: ein zweiter Strahl doppelt so tief wandert dann mehr als
+        # ENDE_STREIFEND längs der Achse. Solche Stellen kann ein achsparalleler Strahl nicht nachmessen.
+        q2 = strahl((i + f) * teilung, 2 * ENDE_STRAHL_INNEN)
+        if q2 is not None and abs(q2.Z() - q.Z()) > ENDE_STREIFEND:
+            streifend += 1
+            continue
+        max_abw = max(max_abw, _abstand_strecken((q.X(), q.Y(), q.Z()), strecken))
+    return dict(strahlen=n, treffer=treffer, streifend=streifend, max_abw=round(max_abw, 4),
+                ok=treffer == n and streifend <= ENDE_STREIFEND_ANTEIL * n and max_abw <= ENDE_STRAHL_TOL)
+
+
+def ende_pruefen(e, kanten, klasse_topologie, flaeche=None):
     """Prüfwerte eines Endes (Auftrag STEP-Enden, PR B): dict(klasse, einfach, tiefe, abweichung_ebene, vertrauen,
     gruende). Unabhängige Kriterien: Form der Messung (Schnittflächen), Klasse aus der Topologie (ende_a_wertung),
-    Lage der Schnittkanten (Ausgleichsebene) und geschlossene Kontur ohne doppelte Segmente."""
+    Lage der Schnittkanten (Ausgleichsebene) und geschlossene Kontur ohne doppelte Segmente. flaeche: Ergebnis von
+    ende_schnittflaeche (komplexe Enden): bestätigt sie die Endkontur an jeder Stelle, ist ein komplexes Ende
+    „sicher“ statt „wahrscheinlich“ (AA-11, Phase 2 H3); sonst bleibt es „wahrscheinlich“ (keine neue Warnung)."""
     form = e.get("form")
     klasse = KLASSE_FORM.get(form)
     tiefe, abw = _ende_lage(_punkte_kanten(kanten)) if kanten else (None, None)
@@ -2354,9 +2500,13 @@ def ende_pruefen(e, kanten, klasse_topologie):
             gruende.append(f"Flächen am Ende: {KLASSE_TEXT[klasse_topologie]}, Messung: {KLASSE_TEXT[klasse]}")
         if klasse < 2 and abw is not None and abw > ENDE_EBEN_TOL:
             gruende.append(f"Schnittkante {abw:.2f} mm neben der Schnittebene")
-    vertrauen = "unsicher" if gruende else "wahrscheinlich" if klasse == 2 else "sicher"
-    return dict(klasse=KLASSE_TEXT[klasse] if klasse is not None else None, einfach=klasse is not None and klasse < 2,
-                tiefe=tiefe, abweichung_ebene=abw, vertrauen=vertrauen, gruende=gruende)
+    bestaetigt = klasse == 2 and bool((flaeche or {}).get("ok"))
+    vertrauen = "unsicher" if gruende else "wahrscheinlich" if klasse == 2 and not bestaetigt else "sicher"
+    out = dict(klasse=KLASSE_TEXT[klasse] if klasse is not None else None, einfach=klasse is not None and klasse < 2,
+               tiefe=tiefe, abweichung_ebene=abw, vertrauen=vertrauen, gruende=gruende)
+    if flaeche is not None:
+        out["schnittflaeche"] = flaeche
+    return out
 
 
 def _enden_sicherheit(t, kopf):
@@ -3322,6 +3472,12 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
             enden[m["art"]][1] += schnitt
             enden[m["art"]][2] += kanten
         t.konturen += einstiche
+    # Schneidweg-Bilanz wie bei geschlossenen Rohren (Plan Phase 2, H2): jede Schnittkante gehört zu genau einer Kontur
+    try:
+        t.bilanz = _schneidweg_bilanz(kanten_info, art, liste, enden)
+    except Exception as e_:     # noqa: BLE001 – Prüfung darf die Messung nie stören: Grund steht im Hinweis
+        t.bilanz = dict(ok=None, fehler=f"{type(e_).__name__}: {e_}")
+    _bilanz_melden(t)
     kopf = []
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
@@ -4221,6 +4377,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         topologie = ende_a_wertung(lok, zmin, zmax)
     except Exception:  # noqa: BLE001 – Prüfung darf die Messung nie stören
         topologie = None
+    schnitt_ende = [None]      # Strahlschnitt des Körpers für ende_schnittflaeche, für beide Enden einmal geladen
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
         rund = t.profilform == "Rundrohr"
@@ -4247,6 +4404,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
                 zwei = _gegenrohre(fl, abw.cx, abw.cy, ref, art_[1], t.abm_a / 2 if t.profilform == "Rundrohr" else 0.0)
                 if zwei:
                     e["gegenrohre"] = zwei
+                    e["endart"] = ENDART_KNOTEN       # nur Anzeige/Text (Patrick 16.12.2026, F5), Preis unverändert
                     t.hinweise.append(f"{name}: {ZWEI_ROHRE_HINWEIS} (Ø " + " und Ø ".join(
                         f"{g['d']:g}".replace(".", ",") for g in zwei) + ")")
             um = _umriss_uv(kt, abw, zmin)      # z. B. Ausklinkung am Ende: echter Umriss für die Darstellung
@@ -4256,8 +4414,19 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             e["schwenk"] = schwenk(fl, kt, abw)
         e["huellmass"] = _ende_huellmass(_punkte_kanten(kt)) if kt else None
         setattr(t, "ende_a_huelle" if art_ == "EA" else "ende_b_huelle", e["huellmass"] or 0.0)
+        flaeche = None
+        if e["form"] == "komplex" and kt and not e.get("fase") and not e.get("aufgebohrt"):
+            try:
+                if schnitt_ende[0] is None:
+                    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+                    schnitt_ende[0] = IntCurvesFace_ShapeIntersector()
+                    schnitt_ende[0].Load(lok, 1e-4)
+                flaeche = ende_schnittflaeche(lok, kt, abw, zmin, zmax, art_[1], schnitt_ende[0])
+            except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören: Grund steht im Ergebnis
+                flaeche = dict(ok=False, fehler=f"{type(fehler_).__name__}: {fehler_}")
         try:
-            e["pruefung"] = ende_pruefen(e, kt, topologie[0 if art_ == "EA" else 1][0] if topologie else None)
+            e["pruefung"] = ende_pruefen(e, kt, topologie[0 if art_ == "EA" else 1][0] if topologie else None,
+                                         flaeche)
         except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören
             e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))

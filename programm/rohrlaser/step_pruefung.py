@@ -13,6 +13,7 @@ Gespeichert je Position als JSON (positionen.step_merkmale): {merkmale, roh (Mes
 [{am, feld, alt, neu}], geprueft (am, wer)}. Ändert jemand nach dem Import ein gemessenes Feld der Position, hängt
 die Datenbank (position_aendern) eine Korrektur an; die Korrekturen bleiben mit der Position gespeichert.
 """
+from . import design
 import datetime
 import json
 
@@ -151,10 +152,10 @@ def kurztext(liste):
 
 def html(liste):
     """Zeile für den Prüfdialog: offene Merkmale farbig."""
-    farbe = {PRUEFEN: "#7A5A00", NICHT: "#B42318"}
+    farbe = {PRUEFEN: design.GELB_TEXT, NICHT: design.ROT}
     offen = [x for x in liste if x["status"] != SICHER]
     if not offen:
-        return "<span style='color:#1E6B34'>Merkmale: alle sicher erkannt</span>"
+        return f"<span style='color:{design.GRUEN}'>Merkmale: alle sicher erkannt</span>"
     return "Merkmale: " + "; ".join(f"<b style='color:{farbe[x['status']]}'>{x['merkmal']} {x['status']}</b>"
                                     + (f" ({x['grund']})" if x["grund"] else "") for x in offen)
 
@@ -227,6 +228,13 @@ def speicherwert(m, gewinde_vorschlag=None, jetzt=None):
     except Exception:       # noqa: BLE001 – Zusatz, darf das Übernehmen nie stören
         from . import protokoll
         protokoll.warnung("Programmdaten nicht gespeichert")
+    try:        # Algorithmus 3.0 Q0: Genauigkeitsklasse je Rechengröße (genauigkeit.py), nur Information
+        from . import genauigkeit
+        if (g := genauigkeit.speicherform(m)):
+            d["genauigkeit"] = g
+    except Exception:       # noqa: BLE001 – Zusatz, darf das Übernehmen nie stören
+        from . import protokoll
+        protokoll.warnung("Genauigkeitsklassen nicht gespeichert")
     if m.get("_plausibel"):     # Plausibilität der Messwerte (step_plausibel.py): für Import-KI und Angebots-Check
         d["plausibel"] = list(m["_plausibel"])[:12]
     if m.get("_geprueft"):      # „Passt“ im Prüfdialog (M3): gilt als geprüft, der Angebots-Check zählt es nicht mehr

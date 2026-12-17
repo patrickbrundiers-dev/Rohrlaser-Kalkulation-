@@ -37,7 +37,7 @@ def genaue_linien(netz):
     """Kopie des Netzes für die Anzeige, in der jeder Linienzug mit genauer Fassung (netz 'lg', Geometrie-Katalog G1:
     höchstens 0,02 mm neben der exakten STEP-Kante) durch diese ersetzt ist; 'lg' fällt dabei weg, damit spätere
     Filter (Konturen ausblenden, Ebenen) keine Nummern mehr zuordnen müssen. Ohne 'lg' kommt das Netz unverändert
-    zurück. Nur Anzeige: Gegenprobe, Schneidfolge und Abwicklung rechnen mit netz 'l'."""
+    zurück. Anzeige und Gegenprobe (seit 0.9.751); Schneidfolge und Abwicklung rechnen mit netz 'l'."""
     lg = (netz or {}).get("lg")
     if not isinstance(lg, dict) or not lg:
         return netz
