@@ -267,6 +267,11 @@ def eigene_werte(st):
     aus = staffeln.kopf_werte(st).get(staffeln.ZUSATZ_AUS)
     if aus:
         teile.append(f"ohne {len(aus)} allgemeine Zusatzarbeit{'en' if len(aus) > 1 else ''}")
+    zp = staffeln.zusatz_preise(st)
+    if zp:          # Zusatzarbeiten je Staffel (16.12.2026)
+        teile.append(f"Zusatzarbeiten: {', '.join(sorted(zp))}")
+    if staffeln.zusatz_global_stufe(st):
+        teile.append("allgemeine Zusatzarbeiten mit eigener Menge/Preis")
     return ", ".join(teile)
 
 
@@ -408,6 +413,10 @@ class StufeDialog(QDialog):
         pl = QVBoxLayout(preis_seite)
         pl.addWidget(QLabel("<b>Materialpreis je Abmessung</b> (leer = Preis des Angebots)"))
         pl.addWidget(self.preise, 1)
+        # Zusatzarbeiten je Staffel (Patrick 16.12.2026): Preis, Kosten, Fixanteil, Mindestbetrag in dieser Stufe
+        from .staffel_zusatz import ZusatzPreiseSeite, arbeiten
+        _k, _pos, _st, _kk, _tab, _e = seite._args()
+        self.zusatz_seite = ZusatzPreiseSeite(arbeiten(_k, _pos, _kk, _tab), self.stufe)
         # Mengen je Satz bzw. Position
         self.auswahl = staffeln.auswahl(a.positionen)
         da = {staffeln.txt(z.get("schluessel")): z for z in a.stufen if z.get("stufe_id") == stufe.get("id")}
@@ -494,6 +503,7 @@ class StufeDialog(QDialog):
         for titel, seiten in (("Kalkulation", ((e.kalk_seite, "Kalkulation"), (e.zeiten_seite, "Zeiten & Arbeitskosten"))),
                               ("Schnittplan", ((e.stangen, "Stangen"),)),
                               ("Einstellungen", ((einst_seite, "Einstellungen"), (preis_seite, "Materialpreise"),
+                                                 (self.zusatz_seite, "Zusatzarbeiten"),
                                                  (e.werte_seite, "Wirksame Werte")))):
             g = QTabWidget()
             g.setDocumentMode(True)
@@ -676,6 +686,7 @@ class StufeDialog(QDialog):
         if neu is not None:
             self.stufe = dict(neu)
         self.daten_seite.setzen(self.stufe)
+        self.zusatz_seite.setzen(self.stufe)
         self.version = self.s.s.db.version("staffel_stufen", self.stufe["id"])
         for name, w in self.felder.items():
             if isinstance(w, QComboBox):
@@ -728,6 +739,7 @@ class StufeDialog(QDialog):
             return True
         try:
             daten = self.daten_seite.werte()
+            daten[staffeln.ZUSATZ_PREISE] = self.zusatz_seite.werte() or None
             werte, preise, mengen = self.werte()
         except ValueError as e:
             QMessageBox.warning(self, self.windowTitle(), str(e))
@@ -1117,6 +1129,18 @@ class StufeErgebnis:
         self.preis.horizontalHeader().setStretchLastSection(True)
         self.preis.setEditTriggers(QAbstractItemView.NoEditTriggers)
         kl.addWidget(self.preis)
+        # Zusatzarbeiten je Staffel (16.12.2026): Aufstellung je Zusatzarbeit statt nur der Summe
+        self.zusatz_titel = QLabel("<b>Zusatzarbeiten der Stufe</b> je Arbeit: Menge aller Teile, Preis je Einheit "
+                                   "und woher er kommt, Betrag inkl. Fixanteil, Rüsten und Mindestbetrag")
+        self.zusatz = QTableWidget(0, 6)
+        self.zusatz.setHorizontalHeaderLabels(["Zusatzarbeit", "Menge", "Einheit", "Preis je\nEinheit [€]", "Quelle",
+                                               "Betrag in\nder Stufe [€]"])
+        StufeDialog._tabelle_einrichten(self.zusatz)
+        self.zusatz.horizontalHeader().setMinimumHeight(40)
+        self.zusatz.setColumnWidth(4, 180)
+        self.zusatz.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        kl.addWidget(self.zusatz_titel)
+        kl.addWidget(self.zusatz)
         zeile = QHBoxLayout()
         self.kalk_info = QLabel("<b>Kalkulation je Bauteil</b> wie im Reiter Kalkulation des Angebots, mit den "
                                 "Stückzahlen der Stufe")
@@ -1219,6 +1243,18 @@ class StufeErgebnis:
         self.summen.setText(" · ".join(f"<b>{t} {_z(w)} €</b>" if fett else f"{t} {_z(w)} €"
                                        for t, w, fett in k.get("kosten") or () if fett or not ohne_wert(w)))
         self.summen.setVisible(bool(k.get("kosten")))
+        zus = k.get("zusatz") or []
+        self.zusatz.setRowCount(len(zus))
+        for r, (name, menge, einheit, preis, quelle, betrag) in enumerate(zus):
+            for c, t in enumerate((name, _z(menge), einheit, _z(preis) if preis is not None else "verschieden",
+                                   quelle or "Angebot", _z(betrag))):
+                it = QTableWidgetItem(t)
+                if c in (1, 3, 5):
+                    it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                self.zusatz.setItem(r, c, it)
+        self.zusatz.setFixedHeight(min(44 + 22 * len(zus), 200))
+        self.zusatz.setVisible(bool(zus))
+        self.zusatz_titel.setVisible(bool(zus))
         self.preis.setRowCount(len(self.zeilen))
         for r, z in enumerate(self.zeilen):
             kv, sp, d, grund = kalk_vergleich(z, k, self.stufe)
@@ -2283,6 +2319,12 @@ class StaffelSeite(QWidget):
             "Rechnet das Angebot probeweise mit Menge × 2, 3, 5, 10, 20, 50 und zeigt, wo der Stückpreis spürbar "
             "sinkt, wo Rüsten und Programmierung unter 5 % fallen und wie viele Teile ohne weitere Stange passen. "
             "Angelegt werden nur die Zeilen, die du anhakst.")
+        # Zusatzarbeiten je Staffel (16.12.2026): Preise aller Stufen in einer Tabelle (eigene Zeile, Leiste ist voll)
+        self.knoepfe["Zusatzarbeiten je Stufe …"] = QPushButton("Zusatzarbeiten je Stufe …")
+        self.knoepfe["Zusatzarbeiten je Stufe …"].clicked.connect(lambda: self.zusatz_matrix())
+        self.knoepfe["Zusatzarbeiten je Stufe …"].setToolTip(
+            "Preise der Zusatzarbeiten (Verzinken, Pulvern, Entgraten …) in allen Stufen auf einen Blick: eintragen "
+            "oder ein Lieferantenangebot mit Strg+V einfügen; leer = wie Hauptangebot.")
         self.knoepfe["Abrufstufen anlegen"].setToolTip(
             "Abruf-/Rahmenangebot: je größerem Abruf (Mitte und größter Abruf) eine Stufe mit den Mengen des Angebots "
             "× Abrufmenge ÷ kleinster Abruf, ohne Musterteile. Programmierung und Muster bleiben auf die Jahresmenge "
@@ -2329,6 +2371,7 @@ class StaffelSeite(QWidget):
         zeile.addWidget(self.info, 1)
         zeile.addWidget(self.matrix_alle)
         zeile.addWidget(self.knoepfe["Sinnvolle Stufen …"])
+        zeile.addWidget(self.knoepfe["Zusatzarbeiten je Stufe …"])
         zeile.addWidget(aufklappen)
         ul.addLayout(zeile)
         quer = QSplitter(Qt.Horizontal)
@@ -2587,6 +2630,12 @@ class StaffelSeite(QWidget):
                          f"Stufe {r + 1} angelegt: bitte im Fenster der Stufe Mengen eintragen.")
         self.s.verlauf.merken()
         return sid
+
+    def zusatz_matrix(self):
+        """Fenster „Zusatzarbeiten je Stufe“ (Plan Zusatzarbeiten je Staffel, Paket D)."""
+        from .staffel_zusatz import ZusatzMatrixDialog
+        d = ZusatzMatrixDialog(self)
+        return d.exec() == QDialog.Accepted
 
     def bearbeiten(self, zeile=None, neu=False):
         """Fenster der Stufe (zeile = Zeile der Stufentabelle, sonst die markierte)."""
