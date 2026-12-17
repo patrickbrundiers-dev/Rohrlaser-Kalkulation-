@@ -19,6 +19,7 @@ from . import design
 from . import packplan, stil
 from .packplan import PlanFehler
 from .stammdaten import zahl_als_text
+from . import bausteine
 
 ROT, GELB, GRUEN = design.ROT, design.ORANGE, design.GRUEN
 ZIEL_NEU, ZIEL_OFFEN = "__neu__", "__offen__"
@@ -334,9 +335,24 @@ class PackplanDialog(QDialog):
         self._fracht_zeigen()
         self._wahl()
 
+    def _untergrenze(self):
+        """Mindestens nötige Ladungsträger (Betriebsstandard) für die Ware; gemerkt, die Ware ändert sich hier nie."""
+        if not hasattr(self, "_ug"):
+            pos, werte = self.ware
+            try:
+                self._ug = packplan.untergrenze(pos, werte, self.lht_zeilen, self.std_id, self.einst)
+            except Exception:           # noqa: BLE001 – nur Anzeige
+                self._ug = None
+        return self._ug
+
     def _fracht_zeigen(self):
         lht = packplan.lht_liste(self.plan, self.erg, self.lht_zeilen)
-        teile = [f"{len(self.plan['packstuecke'])} Packstücke", f"{zahl_als_text(self.erg['brutto'], 0)} kg brutto"]
+        n = len(self.plan["packstuecke"])
+        teile = [f"{n} Packstücke", f"{zahl_als_text(self.erg['brutto'], 0)} kg brutto"]
+        m = self._untergrenze()
+        if m:                   # C-2026-012 F4 (Patrick 16.12.2026): „4 Paletten, mindestens 1 nötig“
+            teile[0] = (f"{n} Packstücke, <span style='color:{GELB}'><b>mindestens {m} nötig</b></span>" if n > m
+                        else f"{n} Packstücke, mindestens {m} nötig")
         ldm = sum(x.get("ldm") or 0 for x in lht)
         if ldm:
             teile.append(f"{zahl_als_text(ldm, 2)} ldm")
@@ -537,9 +553,8 @@ class PackplanDialog(QDialog):
         """Automatischen Vorschlag holen – nur nach Rückfrage (die Änderungen von Hand gehen verloren, Rückgängig
         bleibt möglich)."""
         if self.plan.get("status") != packplan.VORSCHLAG and not ohne_frage and not self.stumm:
-            if QMessageBox.question(self, "Vorschlag neu", "Den Packplan durch einen neuen automatischen Vorschlag "
-                                    "ersetzen? Die Änderungen von Hand gehen verloren (Rückgängig bleibt möglich).") \
-                    != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Vorschlag neu", "Den Packplan durch einen neuen automatischen Vorschlag "
+                                         "ersetzen? Die Änderungen von Hand gehen verloren (Rückgängig bleibt möglich).", ja="Ersetzen", nein="Behalten", gefaehrlich=True):
                 return False
         from . import paletten
         pos, werte = self.ware
@@ -562,9 +577,9 @@ class PackplanDialog(QDialog):
             self.meldung("Packplan ungültig: " + "; ".join(self.erg["fehler"][:3]), fehler=True)
             return
         if self.erg and self.erg["offen"] and not self.stumm:
-            if QMessageBox.question(self, "Packplan", f"{sum(self.erg['offen'].values())} Stück sind noch keinem "
-                                    "Packstück zugeordnet. Die Fracht rechnet dann weiter automatisch, bis alles "
-                                    "zugeordnet ist. Trotzdem übernehmen?") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Packplan", f"{sum(self.erg['offen'].values())} Stück sind noch keinem "
+                                         "Packstück zugeordnet. Die Fracht rechnet dann weiter automatisch, bis alles "
+                                         "zugeordnet ist. Trotzdem übernehmen?", ja="Übernehmen", nein="Abbrechen"):
                 return
         self.accept()
 

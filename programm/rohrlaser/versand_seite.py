@@ -7,12 +7,13 @@ import datetime
 from PySide6.QtCore import QDate, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget,
+                               QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
 from . import feiertage, leerhinweis, palettenschein, palettenschein_dialog, pdf
 from .klartext import fehler_text
+from . import bausteine
 
 SPALTEN = ("Angebot", "Kunde", "Bestellnummer", "Lieferdatum ab Werk", "Paletten", "Stück", "Stand", "Gedruckt",
            "Versendet am")
@@ -96,6 +97,16 @@ class VersandSeite(QWidget):
         lay.addLayout(oben)
         lay.addLayout(knoepfe)
         lay.addWidget(self.tabelle, 1)
+        # UI 3.0, U5: Sammelaktionen ab zwei markierten Aufträgen (bausteine.auswahlleiste)
+        from . import bausteine
+        self.auswahl = bausteine.auswahlleiste(
+            (("Verladebereit", lambda: self.status_alle(palettenschein.VERLADEBEREIT)),
+             ("Versendet", lambda: self.status_alle(palettenschein.VERSENDET)),
+             ("Palettenscheine drucken", self.drucken)),
+            einzahl="Auftrag", mehrzahl="Aufträge", aufheben=self.tabelle.clearSelection)
+        self.tabelle.itemSelectionChanged.connect(
+            lambda: self.auswahl.setzen(len({ix.row() for ix in self.tabelle.selectedIndexes()})))
+        lay.addWidget(self.auswahl)
         lay.addWidget(self.info)
         self.neu_laden()
 
@@ -243,7 +254,7 @@ class VersandSeite(QWidget):
             pdf.verladeliste_pdf(pfad, zeilen, self.db.einstellungen())
         except (OSError, PermissionError) as e:
             if not self.f.stumm:
-                QMessageBox.warning(self, "Verladeliste", f"Die Datei konnte nicht gespeichert werden:\n{fehler_text(e)}")
+                bausteine.warnen(self, "Verladeliste", f"Die Datei konnte nicht gespeichert werden:\n{fehler_text(e)}")
             return None
         self.f.meldung(f"Verladeliste gespeichert: {pfad}")
         self.f.datei_oeffnen(pfad)

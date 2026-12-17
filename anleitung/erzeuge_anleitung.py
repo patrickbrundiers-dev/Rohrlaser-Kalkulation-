@@ -637,7 +637,13 @@ def kapitel_ueberblick(i):
            "<i>Angebote</i> gewählt ist; ein Klick auf <i>Angebote</i> führt zum zuletzt gezeigten Angebot zurück. "
            "Was gespeichert oder gerechnet wurde, meldet eine "
            "Einblendung unten (Fehler in Rot); alle Meldungen stehen unter <i>Meldungen (n)</i> rechts in der "
-           "Statusleiste. Wo die Anleitung „die Statuszeile meldet“ schreibt, ist diese Einblendung gemeint.", kurz=True)
+           "Statusleiste. Wo die Anleitung „die Statuszeile meldet“ schreibt, ist diese Einblendung gemeint. "
+           "<b>Meldungen und Rückfragen</b> (seit 0.9.743): Kurze Hinweise erscheinen nur als Einblendung. Warnungen "
+           "und Fehler bleiben als Fenster stehen, bis sie mit OK bestätigt sind; ihr Text lässt sich markieren und "
+           "kopieren (z. B. für den Support), und sie stehen danach ebenfalls unter <i>Meldungen</i>. Rückfragen "
+           "nennen die Aktion auf dem Knopf (<i>Löschen</i> / <i>Behalten</i>, <i>Übernehmen</i> / <i>Abbrechen</i>) "
+           "statt Ja/Nein; bei Löschen, Entfernen, Verwerfen und Zurücksetzen ist <i>Behalten</i> vorgewählt, Enter "
+           "löscht also nichts.", kurz=True)
     i.text("<b>Knopf ☰ Menü</b> (seit 0.9.536): Oben links steht statt fünf Menüs nebeneinander ein Knopf <i>Menü</i>. "
            "Darin stehen alle Menüs; das lange Menü Datei ist seit 0.9.697 nach Aufgaben geteilt: <i>Datei</i> (neues "
            "Angebot aus STEP, STEP-Viewer, neue Fassung, Export und Import, Ordner öffnen, Ablage, Beenden), "
@@ -714,7 +720,12 @@ def kapitel_ueberblick(i):
            "Teil</b> offen gelegt: Schneiden (groß, mittel, klein, Gravur …), Einstechen (Einstiche × Einstechzeit), "
            "Ecken und Radien, Verfahren/Drehen/Kopfweg, Nebenzeit, gemeinsame Schnitte, Faktor Laserzeit, die "
            "Laserzeit je Teil und die umgelegten Anteile Stangenwechsel und Rüsten bis zur Maschinenzeit je Teil; "
-           "der Tooltip nennt die Rechenwege. <i>Ansicht → Detailbereich "
+           "der Tooltip nennt die Rechenwege. Unter dem Preis je Teil klappt <b>▸ Rechenweg</b> (seit 0.9.748) auf, wie "
+           "sich der Preis zusammensetzt: die Kosten je Baustein (Material, Laser, Rüsten, Zusatzarbeiten, Übriges …), "
+           "ihre Summe, der Faktor für Zuschläge und Gewinn und der Verkauf je Teil, genau wie in der Kalkulation; "
+           "aufgeklappt bleibt er beim Wechsel der Position offen. Fest unter der Positionsliste steht die "
+           "<b>Summenzeile</b>: Zahl der Positionen, Teile, Gewicht (wenn alle Positionen eines haben) und der "
+           "Verkaufspreis wie im Kopfband. <i>Ansicht → Detailbereich "
            "unter den Positionen</i> blendet ihn aus (seit 0.9.312). Nach dem Öffnen eines Angebots zeigt er die erste "
            "Position, ohne sie zu markieren; auf niedrigen Bildschirmen (Laptop) erst, wenn eine Zeile gewählt ist "
            "(seit 0.9.320), rechts neben der Liste immer.", kurz=True)
@@ -2071,7 +2082,8 @@ def kapitel_angebote(i):
             "ist sie für alle Kollegen aus den Listen, Zählern und der Auswertung heraus, und in Outlook kommt die Mail "
             "nach Erledigt. Ein Grund ist freiwillig. Eine neue Anfrage darf jeder löschen, eine übernommene nur der "
             "Bearbeiter oder der Admin. Verknüpfte Angebote bleiben erhalten. <i>Wiederherstellen</i> holt die Anfrage "
-            "in ihren alten Ordner zurück. Die Dateien bleiben in der Akte, damit dieselbe Mail nicht als neue "
+            "in ihren alten Ordner zurück; gleich nach dem Löschen geht das auch mit <b>Rückgängig</b> in der "
+            "Einblendung (seit 0.9.743). Die Dateien bleiben in der Akte, damit dieselbe Mail nicht als neue "
             "Anfrage wiederkommt.",
             "<b>Sicherheit</b>: Zusammenführen dürfen der Bearbeiter und der Admin, eine neue Anfrage darf jeder "
             "zusammenführen. Eine Sperre verhindert, dass zwei Plätze gleichzeitig dieselben Anfragen zusammenführen. "
@@ -2495,7 +2507,11 @@ def kapitel_angebot(i):
     i.text("<b>Kopfband</b> (neues Designsystem, Schritt 3): Ganz oben im Angebot steht eine Zeile mit allem, was man "
            "beim Bearbeiten sehen will. Links die Angebotsnummer, der Vorgang (Entwurf, Verschickt, Beauftragt …) und "
            "der Stand der Optimierung als farbiges Kennzeichen (grün <i>Optimiert</i>, gelb <i>Nicht optimiert</i>, rot "
-           "<i>Veraltet</i>), darunter Kunde, Kundennummer, Maschine und Gültigkeit. Rechts der Verkaufspreis groß, die "
+           "<i>Veraltet</i>), darunter Kunde, Kundennummer und Maschine. In der Mitte (seit 0.9.748) die Termine: "
+           "Angebotsdatum und <i>gültig bis</i> (bei einem verschickten Angebot gelb, wenn es in höchstens 7 Tagen "
+           "abläuft, rot mit <i>(abgelaufen)</i> danach), darunter Lieferzeit, Bearbeiter und <i>Ihre Anfrage</i> "
+           "bzw. das Projekt; ist zu wenig Platz, enden die Zeilen mit „…“ und der Tooltip zeigt alles. Rechts der "
+           "Verkaufspreis groß, die "
            "Marge mit der Ampel der Preisleiter (grün gut, gelb knapp, rot kritisch, [[preisleiter]]) und der "
            "Deckungsbeitrag, daneben <b>Angebot (PDF)</b> und der Knopf <b>Übersicht</b>. Das Band rechnet nichts "
            "selbst: es zeigt dieselben Zahlen wie die Übersicht. Die rechte Übersicht ist ab Werk aus, damit die "
@@ -3269,6 +3285,65 @@ def kapitel_angebot(i):
             "aktuellen Werte für alle Zeilen (gilt nach OK).",
             "Steht in einer älteren Position (ohne Preisstand) eine Zusatzarbeit, die es in den Stammdaten nicht mehr "
             "gibt, zeigt der Status <b>WARNUNG: Zusatzarbeit … unbekannt</b> und sie wird nicht gerechnet.")
+    i.abschnitt("Gewindezeit", marke="gewinde_zeit")
+    i.text("Jedes Gewinde hat eine eigene Zeile mit Größe, Anzahl je Teil und Verfahren (<b>schneiden</b> oder nach "
+           "Flowdrill <b>formen</b>). Daraus rechnet das Programm die <b>Gewindezeit</b>. Sie zählt für die Zeiten "
+           "der Kalkulation, die Auslastung und die Arbeitsvorbereitung. Im Preis bleibt der Preis je Gewinde "
+           "(€ je Stück) aus den Stammdaten Gewinde bzw. <i>Bohrungen prüfen</i>.", kurz=True)
+    i.genauer()
+    i.text("Zeit je Gewinde = (Grundzeit + Gewindelänge × 2 × 60 ÷ (Steigung × Drehzahl)) × Werkstofffaktor. "
+           "Beispiel M8 in QR 40x40x3, Stahl: (8 s + 3 mm × 120 ÷ (1,25 mm × 300 1/min)) × 1,0 = 9,0 s.")
+    i.liste("<b>Gewindelänge</b>: die Wand an der Bohrung (Rohr: Wandstärke des Profils, Blech: Dicke); beim "
+            "Formen nach Flowdrill Wand × Kragenfaktor (Vorgabe 2,0).",
+            "<b>Steigung</b> nach ISO 261, <b>Drehzahl</b> je Größe und Verfahren in den Stammdaten Gewinde "
+            "(Spalten Drehzahl schneiden/formen; leer = Richtwert). Faktor 2 = hinein und zurück.",
+            "<b>Einstellungen → Gewinde (Zeiten)</b>: Grundzeit schneiden (8 s) und formen (6 s), Kragenfaktor, "
+            "Werkstofffaktor Edelstahl (1,6) und Aluminium (0,7), Rüstzeit je Position (0 = aus), Verfahren für "
+            "Gewinde ohne Bohrbild (von Hand, Zeichnung) und der Schalter <i>Gewindezeiten berechnen</i>. Die "
+            "Vorgaben sind Richtwerte: am besten an zwei oder drei typischen Teilen mit der Stoppuhr prüfen.",
+            "Gewinde aus <i>Bohrungen prüfen</i> mit Ausführung <i>Flowdrill + Gewinde formen</i> rechnen als formen, "
+            "die übrigen als schneiden.",
+            "Die Kalkulation zeigt die Zeit im Arbeitsschritt <b>Gewinde</b> (Personal, parallel zur Maschine; "
+            "änderbar unter Stammdaten → Arbeitsschritte). Die Kosten stehen weiter in <i>Gewinde Festpreis</i>.",
+            "Angebote, die vor dieser Version festgeschrieben wurden, rechnen weiter ohne Gewindezeit, damit ihre "
+            "Zeiten gleich bleiben. Ihre Preise ändern sich in keinem Fall.")
+    i.text("Die Einstellungen im Einzelnen (Einstellungen → Gewinde (Zeiten)):")
+    i.liste("<b>Gewindezeiten berechnen</b>: ja = Zeiten wie oben; nein = keine Gewinde- und Bohrzeiten.",
+            "<b>Gewinde ohne Bohrbild: Verfahren</b>: schneiden oder formen für Gewinde von Hand oder aus der "
+            "Zeichnung.",
+            "<b>Grundzeit je Gewinde schneiden</b> (Ansetzen, Ausrichten) und <b>Grundzeit je Gewinde formen</b>.",
+            "<b>Gewindelänge formen = Wand × Kragenfaktor</b>: der Kragen nach Flowdrill ist länger als die Wand.",
+            "<b>Werkstofffaktor Edelstahl</b> und <b>Werkstofffaktor Aluminium</b>: Zeit × Faktor.",
+            "<b>Rüstzeit Gewinde je Position</b>: einmal je Position, auf die Stückzahl umgelegt (0 = aus).",
+            "<b>Bohren: Grundzeit je Stück</b>, <b>Bohren: Vorschub</b>, <b>Senken: Zeit je Stück</b>, "
+            "<b>Flowdrill: Grundzeit je Stück</b>, <b>Flowdrill: Vorschub</b>, <b>Einnietmuttern: Zeit je Stück</b>, "
+            "<b>Reiben: Grundzeit je Stück</b>, <b>Reiben: Vorschub</b>: Zeit je Stück der übrigen Bohrarbeiten.",
+            "Stammdaten Gewinde: <b>Drehzahl schneiden</b> und <b>Drehzahl formen</b> je Größe.")
+    i.text("<b>Gewinde-Tabelle</b> im Fenster <i>Zusatzarbeiten …</i> (eine Position): je Zeile Gewinde, Anzahl je "
+           "Teil, Verfahren, Länge, Zeit je Gewinde, Zeit je Teil, € je Gewinde, Haken <i>nach dem Schweißen</i> und "
+           "Herkunft. Leere Felder rechnen automatisch; der graue Wert im Feld zeigt, womit gerechnet wird. Ein "
+           "Preis je Gewinde von Hand gilt nur für diese Position. Liegt der Preis je Gewinde unter Zeit × "
+           "Stundensatz Gewinde, steht darunter ein roter Hinweis (der Preis ändert sich dadurch nicht). Bei mehreren "
+           "markierten Positionen bleibt das Feld <i>Gewinde ergänzen</i> wie bisher.")
+    i.liste("<b>Rohr- und Blech-Editor</b>: wählt eine Bohrung die Ausführung <i>Gewinde schneiden</i> oder "
+            "<i>Flowdrill + Gewinde formen</i>, zeigen die Eigenschaften die <b>Gewindezeit</b> je Gewinde.",
+            "<b>Rechtsklick im 3D</b> (Rohr, Blech, Baugruppe, Satz in 3D) → <i>Zusatzarbeit hier anlegen …</i>: "
+            "oben stehen die Gewinde (z. B. <i>Gewinde M8 schneiden</i>, <i>Gewinde M8 formen</i>). Sie gehen mit OK in "
+            "die Gewinde der Position, nicht in die Zusatzarbeiten.",
+            "<b>Nach dem Schweißen</b>: Gewinde mit diesem Haken zählen nicht am Einzelteil. Die Vorkalkulation der "
+            "Schweißbaugruppe schlägt dafür den Arbeitsgang <b>Gewindeschneiden</b> vor (gelb, Zeit × Stück je "
+            "Baugruppe, Stundensatz 0 €/h, weil der Preis je Gewinde schon am Einzelteil steht).",
+            "Das <b>Positions-Detail</b> unter der Liste zeigt die Gewindezeit je Teil als eigene Zeile.",
+            "<b>Auslastung und Aufträge</b>: die Gewindezeit geht in die Auslastungsdatei (je Gewindegröße nach der "
+            "berechneten Zeit) und in die Arbeitsvorbereitung (Schritt Bohren/Gewinde, Soll-Zeit für die "
+            "Rückmeldung).",
+            "<b>Kennwerte → Zeit je Arbeitsgang</b>: aus den Rückmeldungen Bohren/Gewinde entsteht ein Vorschlag. Erst "
+            "nach Freigabe mit Begründung ändert er die Grundzeiten Gewinde schneiden und formen (zurücknehmbar). "
+            "Der Preis je Gewinde ändert sich dadurch nie.",
+            "<b>Bohren, Senken, Flowdrill, Einnietmuttern, Reiben</b> (Zusatzarbeiten € je Stück ohne Zeitaufwand): "
+            "Zeit je Stück = (Grundzeit + Wand ÷ Vorschub) × Werkstofffaktor, Reiben hinein und zurück; Senken und "
+            "Einnietmuttern nur Grundzeit. Werte unter Einstellungen → Gewinde (Zeiten). Auch hier nur Zeit, der "
+            "Preis bleibt € je Stück. Ein Zeitaufwand in den Stammdaten der Zusatzarbeit geht vor.")
     i.abschnitt("Zusatzarbeiten erkennen (gelbe Vorschläge)", marke="zusatz_erkennen")
     i.text("Jede Zusatzarbeit hat <b>Erkennungswörter</b> (Einstellungen → Zusatzarbeiten, z. B. Feuerverzinken: "
            "„verzinkt; fvz; tZn“). Steht eines davon in der <i>Bezeichnung</i>, der <i>Artikelnummer</i>, dem "
@@ -3813,6 +3888,22 @@ def kapitel_angebot(i):
            "Sonderkontur mit dem Umriss der STEP. <b>Halbflachoval</b> und <b>Elliptisch</b> kennt das Editor-Modell "
            "nur als Hüllrechteck: Schneidweg und Konturen gelten wie gemessen, die 3D-Ansicht im Editor zeigt den "
            "Körper der STEP mit allen Konturen (Hinweis im Importbericht).", kurz=True)
+    i.abschnitt("Vieleckrohr (Sechskant, Achtkant …)", marke="vieleckprofile")
+    i.text("Eigene Profilform in den Stammdaten Profile (ab 0.9.756): A = <b>Schlüsselweite</b> (Abstand zweier "
+           "gegenüberliegender Seiten), B = <b>Seitenzahl</b> (3 bis 12), Wandstärke. Profil-ID <i>PG6 40x2</i> = "
+           "Sechskant, Schlüsselweite 40, Wand 2. Das Programm rechnet exakt: Umfang und Trennschnitt n × SW × "
+           "tan(180°/n), Querschnitt (Gewicht) mit der Innenkontur um die Wand parallel, Hüllkreis = Eckmaß "
+           "SW ÷ cos(180°/n). Im Fenster <i>Profil neu</i> heißen die Felder Schlüsselweite (A) und Seitenzahl (B); "
+           "getippt wird <i>pg6 40x2</i> erkannt. Ältere Datendateien bekommen die Form beim ersten Start in die "
+           "Auswahl Profilformen.", kurz=True)
+    i.text("<b>Aus der STEP</b>: Ein Rohr mit regelmäßigem Vieleck außen wird Vieleckrohr, wenn die Wand sicher "
+           "gemessen ist und der gemessene Querschnitt auf 1 % zur Formel passt; sonst (z. B. runde Bohrung) bleibt "
+           "es Sonderprofil. Alle Messwerte, Konturen, Enden und der Schneidweg bleiben genau wie die STEP; neu sind "
+           "nur Profilform, Profil-ID und Status <i>sicher</i>. Der Import legt die Abmessung in den Stammdaten an, "
+           "wenn sie fehlt. Wie beim Halbflachoval kennt das Editor-Modell nur das Hüllrechteck (Eckmaß × "
+           "Schlüsselweite) mit dem echten Umriss im Bild: Konturen liegen in der Skizze auf der Seite, in deren "
+           "Richtung sie sitzen, die 3D-Ansicht im Editor zeigt den Körper der STEP. Die Maschine sucht an einem "
+           "Vieleckrohr keine Naht (Prüfung <i>Naht nicht suchbar</i>).", kurz=True)
     i.abschnitt("Schrift ausschneiden", marke="schrift_ausschneiden")
     i.text("Eine Text-Gravur im Rohr-Editor kann statt graviert auch durchgeschnitten werden: Häkchen "
            "<b>ausschneiden (Schablonenschrift mit Stegen)</b> in den Eigenschaften der Kontur. Jeder Strich wird "
@@ -4709,6 +4800,16 @@ def abschnitte_profirst_angebot(i):
             "der STEP gemessenen (bzw. den Radius je Teil), nicht den Normradius. Umfang, Enden und die Lage der "
             "Konturen am Umfang stimmen damit mit der STEP überein. Bei kleinem Radius (unter der Wanddicke, auch "
             "scharfkantig) bleiben Konturen auf der ebenen Wand so breit wie gezeichnet.",
+            "<b>Bohrungen am Rohr ohne Radius</b> (seit 0.9.744): Beim Quadrat- und Rechteckrohr ohne Außenradius "
+            "(z. B. Aluminium scharfkantig) oder mit Radius bis zur Wanddicke geht jede Kontur im 3D gerade, senkrecht "
+            "zur Wand, durch die Wand: innen liegt sie genauso weit neben der Wandmitte wie außen (Bohrung 8 mm neben "
+            "der Mitte im 40 × 2: innen und außen 8 mm). Vorher lag der Rand innen zur Mitte hin versetzt und die "
+            "Bohrung sah schräg aus; Rechnung und Schnittlänge waren davon nicht betroffen.",
+            "<b>Konturen an offenen Profilen</b> (seit 0.9.742): An U-, C-, L-, T-Profil und I-/H-Träger ist eine "
+            "Bohrung oder Kontur im 3D durch die Wand ausgeschnitten, mit Lochwand, senkrecht zur Wand. Liegt sie "
+            "über einer anderen Wand (z. B. Flansch des T-Profils genau über dem Steg), bleibt sie eine Linie auf "
+            "der Fläche. Im STEP-Export geht eine Bohrung im Flansch eines Trägers durch den ganzen Flansch, auch wenn "
+            "er dicker ist als der Steg. Rechnung und Schnittlänge hängen nicht davon ab.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",
@@ -6219,6 +6320,14 @@ def kapitel_step(i):
            "Facetten, Konturen nicht ausgewertet). Die Klasse des Teils ist die schlechteste seiner Rechengrößen; "
            "bei E ist die Zeile gelb. Die Klassen werden mit der Position gespeichert. Sie ändern keinen Messwert "
            "und keinen Preis.")
+    i.text("<b>Genauigkeit im Angebot</b> (ab 0.9.747): Die Positionsliste hat die Spalte <i>Genauigkeit</i> gleich "
+           "hinter <i>Sicherheit</i>. Sie zeigt die Klasse des Teils (A, B, C oder E, E rot) und erscheint, sobald eine "
+           "Position aus dem STEP-Import eine Klasse hat; der Tooltip nennt alle Rechengrößen mit Grund. Ausblenden "
+           "lässt sie sich wie jede optionale Spalte über <i>Weitere Spalten</i> oder Rechtsklick auf den Spaltenkopf "
+           "(gilt je Arbeitsplatz); in den Ansichten <i>Prüfen</i> und <i>Preis</i> ist sie dabei. Hat eine Position "
+           "Klasse E, nennt der Angebots-Check vor dem Angebots-PDF einen <i>Hinweis</i> mit den Positionen "
+           "(sperrt nichts, „Hinspringen“ wählt die erste). Das interne Technische Kalkulationsblatt zeigt je Position "
+           "die Zeile <i>Genauigkeit</i>. Preise ändern sich dadurch nicht.")
     i.text("<b>Geometrieart der Datei</b> (ab 0.9.594): Oben je Datei steht, was in der STEP steckt: <i>B-Rep</i> "
            "(exakte Flächen und Kurven, der Normalfall), <i>Flächenmodell</i>, <i>facettiert</i> (nur ebene "
            "Facetten), <i>Netz</i> (nur Dreiecke, AP242) oder <i>gemischt</i>, dazu externe Verweise. Facettierte "
@@ -6268,10 +6377,10 @@ def kapitel_step(i):
             "Gewinde-Vorschlag, Anbauteile und Hinweise der Messung, je mit Status <b>sicher</b> (grün), "
             "<b>prüfen</b> (gelb: wahrscheinlich oder unsicher erkannt, Annahme wie das Gewinde aus dem Kernloch) "
             "oder <b>nicht erkannt</b> (rot: fehlt, oder kein Standardprofil – ein Sonderprofil wird nie still als "
-            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs- oder Achtkant, "
-            "seit 0.9.696) bleibt Sonderprofil, der Hinweis nennt aber Seitenzahl, Schlüsselweite, Seitenlänge und "
-            "Wand (<i>Vieleckrohr erkannt: 6-kant, Schlüsselweite 40,0 mm …</i>); Schneidweg und Konturen kommen "
-            "genau aus der STEP, das Profil in den Stammdaten anlegen bzw. wählen.",
+            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs-, Achtkant …) ist "
+            "ab 0.9.756 eine eigene Profilform mit Profil-ID wie <i>PG6 40x2</i> (siehe "
+            "<i>Vieleckrohr</i>); passt die Innenkontur nicht (z. B. Sechskant mit runder Bohrung), bleibt es "
+            "Sonderprofil mit dem Hinweis <i>Vieleckrohr erkannt: 6-kant, Schlüsselweite …</i>.",
             "Reiter <b>Korrekturen</b>: jede Änderung eines gemessenen Felds nach dem Import (Profil, Länge, "
             "Schneidweg, Einstiche, Enden, Innenkonturen, Gravur, Bohrungen, Gewinde) mit Zeitpunkt, gemessenem und "
             "neuem Wert. Die Korrekturen bleiben mit der Position gespeichert.",
@@ -6283,10 +6392,17 @@ def kapitel_step(i):
     i.abschnitt("Ampel: sicher oder unsicher erkannt", marke="erkennung_ampel")
     i.text("Im Fenster STEP-Import prüfen steht in der Spalte <b>Hinweis</b> vor jedem Teil ein Farbpunkt: "
            "<b>grün</b> = Art, Profil und Konturen sicher erkannt, <b>gelb</b> = bitte prüfen, <b>rot</b> = nicht "
-           "übernehmbar. Den Grund zeigt der Tooltip. Unter der Liste steht die Zusammenfassung, z. B. "
-           "<i>Erkennung: ● 12 sicher erkannt · ● 2 prüfen · ● 1 nicht übernehmbar</i>; der Haken <b>Nur zu "
-           "prüfende</b> blendet die grünen Teile aus, so bleiben nur die gelben und roten zum Ansehen. Ist nichts mehr "
-           "zu prüfen, geht der Haken von selbst aus und alle Teile stehen wieder in der Liste.", kurz=True)
+           "übernehmbar. Den Grund zeigt der Tooltip. Über der Liste stehen die <b>Statuschips</b> mit Zahl "
+           "(seit 0.9.758), z. B. <i>Alle 15 · ! Zu prüfen 3 · ✕ Nicht übernehmbar 1 · ✓ Sicher 12</i>: ein Klick "
+           "zeigt nur diese Teile, <b>Zu prüfen</b> (früher Haken <i>Nur zu prüfende</i>) blendet die grünen aus, so bleiben nur die gelben und roten zum "
+           "Ansehen; <b>Alle</b> zeigt wieder alles. Chips ohne Teile sind ausgeblendet, sind alle Teile sicher erkannt, entfällt die Zeile. Ist nichts mehr zu prüfen, "
+           "springt der Filter von selbst auf <i>Alle</i>. Daneben stehen der Filter der Anfragewerte, "
+           "<b>Nächstes prüfen</b> und <b>Passt</b>; die Bereiche der Kalkulation und die Anfragewerte stehen "
+           "darunter.", kurz=True)
+    i.text("<b>Offene Punkte</b> (seit 0.9.758): Hinweise zur gezeigten Datei stehen gesammelt in einem Band über "
+           "der Liste, z. B. <i>Knickrahmen möglich</i>, <i>Aufteilen</i>, <i>Profil fehlt</i> (mit Knopf "
+           "<i>Profil anlegen</i>), langsame Teile, die noch gemessen werden, und doppelte Artikelnummern. Die "
+           "Überschrift zählt sie (<i>Offene Punkte (2)</i>); ohne offene Punkte ist das Band weg.", kurz=True)
     i.tabelle(["Punkt", "Wann"], [
         ["grün", "Messung stimmig, Profil steht in den Stammdaten, nichts von Hand geändert"],
         ["gelb", "ein Merkmal unsicher (z. B. Wandstärke), Prüfstatus <i>prüfen</i> (nur nach den Maßen erkannt "
@@ -7446,6 +7562,9 @@ def kapitel_optimieren(i):
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
             "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.590 "
             "auch Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen Bohrungen und Langlöchern, Zahnende).",
+            "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.759): Verglichen wird mit den genauen Linien der STEP "
+            "(höchstens 0,02 mm neben der Kante) statt mit der gröberen 3D-Darstellung. An kleinen Eckradien mit "
+            "Gehrung stand vorher bis 0,12 mm Abweichung, obwohl das Teil genau wie die STEP war.",
             "<b>Gegenprobe schon vor dem Prüfdialog</b> (seit 0.9.294): Dieselbe Gegenprobe läuft jetzt, bevor das "
             "Fenster <i>STEP-Import prüfen</i> aufgeht. Liegt das Modell des Schneidweg-Rechners auf 0,1 mm wie die "
             "STEP, steht im Hinweis <i>3D-Gegenprobe: Editor liegt wie die STEP</i>. Ein Rohr, das nur gelb war, "
@@ -7526,6 +7645,12 @@ def kapitel_optimieren(i):
             "Bohrungen gleichen Ø (Doppelbohrung, lag als eine Bohrung bis 3 mm daneben), eine Bohrung auf der "
             "Rundung eines Quadrat-/Rechteckrohrs (Text <i>Bohrung Ø … auf der Rundung: Umriss wie STEP</i>) und "
             "bei Flachstahl und Winkeln z. B. ein Sechskant (wurde Langloch) genau wie gezeichnet in den Editor.",
+            "<b>Toleranz auf der ebenen Wand</b> (seit 0.9.759): Die Messung dünnt den Umriss auf 0,05 mm aus und "
+            "rundet auf 0,01 mm. Auf der ebenen Wand eines Quadrat- oder Rechteckrohrs zählt das beim Vergleich mit "
+            "Bohrung, Langloch und Rechteck nicht mehr als Abweichung; vorher wurde eine exakte Bohrung oder ein "
+            "exaktes Langloch dort manchmal zur Sonderkontur. Echte Abweichungen (Ellipse, verschobene Kante) bleiben "
+            "Sonderkontur; am Rundrohr bleibt die Prüfung streng. Geprüft wird das mit der <i>Rundreise</i>: Teile aus "
+            "dem Editor als STEP speichern, wieder einlesen und vergleichen (werkzeuge/rundreise.py).",
             "<b>Erkennung von Endkonturen und Sonderkonturen</b> (seit 0.9.492): Ein Ende, das weder gerade noch "
             "Gehrung noch Gegenrohr ist, wird mit seiner <i>Konturart</i> erkannt: V-Spitze, V-Kerbe, U-Kerbe, U-Zunge, "
             "Bogen konvex/konkav, S-Kurve, Schräg oder Stufen, mit Maßen (Tiefe, Breite, Radius, Versatz, Richtung). "
@@ -7586,6 +7711,14 @@ def kapitel_optimieren(i):
             "Gegenrohr fällt weg; <i>Kein Gegenrohr</i> im Dialog entfernt es). Zu kleine Gegenrohre (Rohr ragt seitlich heraus) meldet der Dialog rot. Die alte "
             "Ausklinkung auf Rundrohr Ø rechnet genauso und ist seit 0.9.93 richtig herum gezeichnet (oben und unten "
             "am längsten).",
+            "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (seit 0.9.755): im Dialog <i>Gegenrohr …</i> das Häkchen "
+            "<i>Zweites Gegenrohr (Y-/K-Knoten)</i> setzen und Ø (bzw. Breite und Tiefe), Winkel, Versatz, Lage, "
+            "beim Rundrohr Drehung und den <i>Abstand längs</i> eintragen (Kreuzungspunkt seiner Achse auf der "
+            "Rohrachse gegenüber dem ersten Gegenrohr, + = zum Ende hin). Das Ende wird an der Fläche geschnitten, "
+            "die das Rohr zuerst trifft (innere Hülle beider Rohre); Schweißspalt und Kontakt gelten für beide. Die "
+            "Schnittlänge ist die echte Länge dieser Kante. Im 3D stehen beide Gegenrohre als Hilfskörper, die "
+            "Position nennt beide (<i>auf Ø 60,3 und Ø 60,3, senkrecht</i>). Im Bild gibt es zusätzlich Griffe für "
+            "Winkel, Ø und Abstand des zweiten Gegenrohrs.",
             "<b>Endkontur</b> (seit 0.9.488, Rund-, Quadrat- und Rechteckrohr; offene Profile nicht): Knopf "
             "<i>Endkontur …</i> neben dem Ende, im Menüband unter <i>Gegenrohr</i> (Endkontur an Ende A/B …), in den Eigenschaften des "
             "3D-Editors oder Rechtsklick auf das Ende – in allen Editoren gleich (Rohr, Baugruppe, Satz in 3D). Arten: "
@@ -8203,7 +8336,12 @@ def kapitel_optimieren(i):
             "Rechteckrohr, Rohre durchdringen sich, Kontur nicht schneidbar), Gelb = übernehmbar mit Hinweis (länger "
             "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
             "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
-            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen).",
+            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen). Ab "
+            "0.9.752 nennt es darunter je Knoten die Schweißnähte mit ihrer Länge (Außenkante des anliegenden Endes, "
+            "wie der Schneidweg-Rechner das Ende rechnet) und die Summe aller Nähte. Bleibt an der Außenkante ein "
+            "Spalt über 0,1 mm, steht er dabei, z. B. „Spalt an der Kante bis 2,5 mm“: bei gleich breiten "
+            "Kastenrohren liegt die gerade Stirn über dem Kantenradius des durchlaufenden Rohrs, die Naht muss das "
+            "füllen. Diese Zeilen sind nur Anzeige und sperren nichts.",
             "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge, Enden (gerade, Gehrung, Sattel, "
             "auf Rohr schräg) und Bohrungen, darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen "
             "(6000 mm, 3 mm Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position. "
@@ -8613,6 +8751,16 @@ def kapitel_optimieren(i):
             "Verlauf; danach lässt sich jeder Punkt im Bild ziehen. Die Schnittlänge rechnet dann aus den Punkten wie "
             "bei jeder Endkontur. Ein Verlauf, der nicht am Teilende beginnt, wird nicht umgewandelt. Gehrung, "
             "Gegenrohr und Ausklinkung behalten ihre eigenen Griffe bzw. Fenster.",
+            "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (seit 0.9.751, im 3D-Modell und "
+            "im Fenster <b>Abwicklung</b>): Ein Ende auf einem Gegenrohr (auch die Ausklinkung auf ein Rundrohr) hat "
+            "Quadrate für den <i>Winkel zum Gegenrohr</i>, den <i>Gegenrohr-Ø</i> (nur rundes Gegenrohr), den "
+            "<i>Versatz</i> und beim Rundrohr die <i>Drehung</i> um die Rohrachse; der zweiachsige Schrägschnitt hat "
+            "je ein Quadrat für den Winkel über Höhe und über Breite. Jeder Griff sitzt dort auf der Schnittlinie, wo "
+            "sein Wert die Kante am stärksten verschiebt; beim Ziehen wird der Wert so gesucht, dass die Kante unter "
+            "dem Mauszeiger liegt (Winkel ganze Grad, fängt 15°, Maße 0,5 mm, Alt = frei). Versatz und Drehung "
+            "zieht man am Umfang entlang. Eine Ausklinkung bleibt beim Ziehen des Ø eine Ausklinkung; Winkel, "
+            "Versatz oder Drehung machen daraus ein Gegenrohr mit demselben Ø. Ein Zug ist ein Schritt für "
+            "Rückgängig; nicht gezogene Enden rechnen unverändert.",
             "<b>Griffe im Blech-Editor</b> (seit 0.9.737, in der Abwicklung und am gefalteten Blech im 3D): die "
             "gewählte Innenkontur hat dieselben Griffe wie am Rohr: Quadrate für Länge, Breite, Durchmesser und "
             "Radius, ein Kreis für die Drehung (Rechteck, Langloch, Polygon …), beim Polygon ein weißer Kreis je "
@@ -8623,6 +8771,18 @@ def kapitel_optimieren(i):
             "Griffe auch auf gekanteten Schenkeln an der richtigen Stelle; Doppelklick auf ein Maß öffnet ein "
             "Eingabefeld. Die STEP-Ansicht (nur Anzeige) und ein gebogenes Rohr im 3D (zeigt den STEP-Körper) haben "
             "keine Griffe; das gebogene Rohr bearbeitet man in der Abwicklung.",
+            "<b>Griffe für die übrigen Konturarten</b> (seit 0.9.742, Abwicklung und 3D, Blech wo es die Art gibt): "
+            "<b>Lochfeld</b>: Quadrat neben dem ersten Loch für den Ø, außen an der einen Randreihe für die "
+            "Teilung quer, außen an der anderen für die Anzahl der Reihen (eine halbe Teilung ziehen = eine Reihe "
+            "mehr; bei nur einer Reihe setzt der erste Zug die Teilung quer mit, gleich der Teilung längs). "
+            "<b>Senkung</b>: zweiter Griff schräg oben rechts für den Senk-Ø D (immer größer als die Bohrung). "
+            "<b>Ausschnitt mit Tiefe</b>: Länge und Breite wie beim Rechteck (rund: Ø), darunter die Tiefe; im 3D "
+            "zieht man die Tiefe senkrecht in die Wand. <b>Durchbruch</b>: Gegenrohr-Ø bzw. Breite quer, Tiefe "
+            "längs und rechts daneben der Winkel zur Wand (1° je mm, Fangen auf 1°). <b>V-Ausschnitt</b>: "
+            "Knickwinkel β (1° je mm) und, wenn gesetzt, der Freistich-Ø. <b>Text-Gravur</b>: Schrifthöhe am oberen "
+            "Rand. Der Umriss aus dem Profil (Ausschnitt, Durchbruch, V-Ausschnitt) wird nach dem Loslassen neu "
+            "berechnet; während des Ziehens steht der neue Wert am Mauszeiger. Doppelklick auf einen Griff öffnet "
+            "wie immer ein Eingabefeld.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "
@@ -9795,6 +9955,38 @@ def kapitel_staffeln(i):
            "Einzelangebot der Stufe als eigene Zeilen wie im Hauptangebot; ohne Häkchen fehlen sie dort. Die "
            "Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie. Die Summenzeile des Fensters nennt "
            "„Einzelangebot zzgl. … allgemeine Zusatzarbeiten“ mit der Summe.")
+    i.abschnitt("Zusatzarbeiten je Stufe", marke="zusatz_staffel")
+    i.text("Ändert sich der Preis einer Zusatzarbeit mit der Menge (z. B. Verzinken, Pulvern, Entgraten beim "
+           "Lieferanten), lässt er sich je Stufe anpassen. Ohne Eingabe rechnet jede Stufe wie bisher; alte Angebote "
+           "bleiben auf den Cent gleich.", kurz=True)
+    i.tabelle(["Wo", "Was"], [
+        ["Fenster der Stufe → Einstellungen → Zusatzarbeiten",
+         "Je Zusatzarbeit <b>Preis der Stufe</b>, <b>Kosten der Stufe</b> (bei Preis = Verkauf), <b>Fix je "
+         "Auftrag</b> und <b>Mindestbetrag</b>; bei mehreren Positionen eine Ausnahme je Position (nur Preis und "
+         "Kosten). Doppelklick in die Zelle; leer = wie Hauptangebot. Die Spalte <i>Quelle</i> nennt, woher der "
+         "Preis im Angebot kommt. <b>Alle wie Hauptangebot</b> leert alle Werte der Stufe."],
+        ["Reiter Staffeln → Zusatzarbeiten je Stufe …",
+         "Alle Stufen nebeneinander, eine Zeile je Zusatzarbeit. Zahlenreihen aus Excel mit <b>Strg+V</b> ab der "
+         "markierten Zelle einfügen. <b>Speichern und rechnen</b> rechnet nur die geänderten Stufen."],
+        ["Fenster Zusatzarbeiten der Position",
+         "<b>Preis nach Menge</b>: z. B. „ab 1 = 2,50; ab 100 = 1,80; ab 500 = 1,20“. Die Menge zählt über alle "
+         "Positionen mit dieser Zusatzarbeit in der Einheit der Abrechnung (Stück, kg, m²), in jeder Stufe mit "
+         "deren Menge. Unter der ersten Zeile gilt der Preis ohne Staffel. <b>Fix je Auftrag</b>: Betrag einmal je "
+         "Auftrag (z. B. Anfahrt Pulverei), auf die Teile umgelegt – je Stück sinkt er mit der Menge."],
+        ["Fenster der Stufe → Angebotsdaten",
+         "Allgemeine Zusatzarbeiten: <b>Menge</b> und <b>Preis</b> je Stufe für das Einzelangebot (leer = wie "
+         "Hauptangebot)."],
+    ], [60 * mm, 195 * mm])
+    i.liste("Reihenfolge: Preis der Stufe vor Preis nach Menge, vor Preis von Hand, Regel, Formel, Staffel der "
+            "Stammdaten und Stammdaten. Mit Preis der Stufe entfällt die Lernkurve; Sperrgut, Rüsten, Mindestbetrag "
+            "und Fracht bleiben.",
+            "Gewinde, Senken, Flowdrill und Bohren bleiben € je Stück: je Stufe nur ein anderer Preis, kein Fixanteil, "
+            "kein Mindestbetrag.",
+            "Ohne Gewinn auf Zukauf: Fremdleistungen bekommen wie im Angebot nur den Zuschlag Fremdleistung.",
+            "Eigene Zusatzarbeiten ohne Zeitaufwand: die Zeit folgt dem wirksamen Preis (Preis ÷ Stundensatz).",
+            "Das Einzelangebot einer Stufe übernimmt die Preise der Stufe; im Fenster Zusatzarbeiten steht dann grau "
+            "„Preis der Stufe“.",
+            "Ein Preis in einer Stufe macht nur diese Stufe veraltet.")
     i.abschnitt("Stufe als eigenes Angebot (…-S1, -S2)", marke="staffel_einzelangebot")
     i.text("Soll eine Stufe als <b>eigenes Angebot</b> an den Kunden gehen (eigenes PDF, eigene Mail, eigener Auftrag), "
            "die Stufe im Reiter Staffeln markieren und im Knopf <b>Einzelangebot ▾</b> den Eintrag <b>Als Einzelangebot erstellen</b> wählen (dort stehen auch Öffnen, Neue Fassung und die weiteren Schritte). Es entsteht ein "
@@ -10253,7 +10445,10 @@ def kapitel_fracht(i):
             "Packvorschlag. Im Fenster <i>Fracht berechnen …</i> eines Angebots ist die Ware schon geladen.",
             "<b>Günstigste Kombination</b>: Jeder aktive Ladungsträger mit Maßen (Europalette, Einwegpalette, "
             "Industriepalette, Gitterbox, Sonderpalette …) wird als Standard durchgepackt, Teile länger als seine "
-            "max. Teillänge kommen wie bisher auf Langgut. Jede Variante wird mit dem Tarif der aktuellen Eingaben "
+            "max. Teillänge kommen wie bisher auf Langgut. <b>Gitterbox, Karton und Palette mit Aufsetzrahmen nur, "
+            "wenn jedes Teil hineinpasst</b> (Länge, Querschnitt, Gewicht); sonst fehlen sie im Vergleich, auch "
+            "wenn Langgut eingestellt ist. Ist der Standard selbst zu klein, sagt der Hinweis „passt nicht in …, "
+            "Sonderladung prüfen“. Jede Variante wird mit dem Tarif der aktuellen Eingaben "
             "gerechnet (PLZ, Versandart, Zuschläge). <b>Der Betriebsstandard geht vor</b> (Einstellung "
             "<i>Standard-Ladungsträger</i>): Kann er die Ware tragen (lange Teile auf Langgut), kommt seine Ladung "
             "in die Liste der Ladehilfsmittel, auch wenn ein anderer Ladungsträger billiger wäre. Der Vergleich "
@@ -11849,7 +12044,10 @@ def kapitel_ausgabe(i, seiten, ablage):
         (2, "Menü <b>Ausgaben</b>, nach Aufgaben in fünf Gruppen: <b>Versenden und Abschluss</b>, <b>Dokumente und "
             "Export</b>, <b>Material und Einkauf</b>, <b>Prüfen und Vergleichen</b>, <b>Positionen und Fertigung</b> "
             "(oben bleibt <i>Angebots-Check …</i>, unten <i>Ordner öffnen</i>; die Befehlssuche Strg+K findet jeden "
-            "Eintrag direkt). Darin u. a.: <b>Werkstattpapiere (PDF)</b> (Materialliste und Schnittpläne zum Abhaken, "
+            "Eintrag direkt). Ganz oben öffnet <b>Alle Ausgaben im Überblick …</b> (seit 0.9.748) ein Fenster mit "
+            "denselben Gruppen links und rechts der Vorschau, was der gewählte Eintrag erzeugt (Dokument, Mail oder "
+            "Fenster) und was zu beachten ist; <b>Ausführen</b>, Doppelklick oder die Eingabetaste starten ihn wie im "
+            "Menü, gerade nicht mögliche Einträge sind grau. Darin u. a.: <b>Werkstattpapiere (PDF)</b> (Materialliste und Schnittpläne zum Abhaken, "
             "Stangenbild), <b>Auftragsbestätigung (PDF)</b> ([[auftragsbestaetigung]]), <b>Kalkulation (PDF)</b> (alle Kosten und Zeiten für die interne Ablage), "
             "<b>Angebotsdokument erstellen …</b> (Kundenangebot, interne Kalkulation oder beides, [[angebotsakte]]), "
             "<b>Materialanfrage (E-Mail)</b> (Stangenbedarf beim Lieferanten anfragen, [[materialanfrage]]), "
@@ -13530,10 +13728,11 @@ def kapitel_auftraege(i):
             "<i>In Produktion</i>, alle Arbeitsgänge der Werkstatt fertig → <i>Qualitätskontrolle</i>, einzelne "
             "Positionen geprüft → <i>Teilweise fertiggestellt</i>, alle → <i>Fertiggestellt</i>, alles geliefert → "
             "<i>Ausgeliefert</i>.",
-            "<b>Position ergänzen …</b> (Fenster <i>Position im Auftrag ergänzen</i>) legt eine Position nur im "
+            "<b>Position ergänzen …</b> (seit 0.9.754 unter <i>Weitere Aktionen</i>, Fenster <i>Position im Auftrag "
+            "ergänzen</i>) legt eine Position nur im "
             "Auftrag an (Artikel, Bezeichnung, Menge, Preis je "
             "Stück, Bemerkung), z. B. für ein Zukaufteil oder Muster; die Kalkulation des Angebots bleibt. <b>Angebot "
-            "lösen …</b> nimmt ein irrtümlich zugeordnetes Angebot mit seinen Positionen wieder heraus, nur vor der "
+            "lösen …</b> (ebenfalls unter <i>Weitere Aktionen</i>) nimmt ein irrtümlich zugeordnetes Angebot mit seinen Positionen wieder heraus, nur vor der "
             "Produktion und nur mit Grund; danach lässt es sich in einen anderen Auftrag übernehmen. <i>Zuständig</i> "
             "im Fenster <i>Bearbeiten</i> bietet die Kollegen aus dem gemeinsamen Ordner zur Auswahl.",
             "<b>Arbeitsvorbereitung</b> (Reiter <i>Arbeitsvorbereitung</i>): oben die <b>Prüfliste mit Ampel</b>. "
@@ -13829,7 +14028,9 @@ def kapitel_versand(i):
             "auf ein Wochenende oder einen Feiertag, steht das dahinter.",
             "Mehrere Aufträge markieren: <b>Palettenscheine drucken</b> (ein PDF für alle), <b>Verladeliste</b> "
             "(Übersicht für die Verladung), <b>✓ Verladebereit</b>, <b>✓ Versendet</b>, <b>Lieferdatum …</b> und "
-            "<b>Archivieren</b> (im Filter <i>Archiviert</i> holt derselbe Knopf sie zurück).",
+            "<b>Archivieren</b> (im Filter <i>Archiviert</i> holt derselbe Knopf sie zurück). Ab zwei markierten "
+            "Aufträgen steht unter der Liste eine Leiste „3 Aufträge ausgewählt“ mit <b>Verladebereit</b>, "
+            "<b>Versendet</b> und <b>Palettenscheine drucken</b> sowie <i>Auswahl aufheben</i> (seit 0.9.754).",
             "Aufträge, deren Lieferdatum (ohne Lieferdatum: Angebotsdatum) mehr als <b>90 Tage</b> zurückliegt und für "
             "die nie ein Palettenschein bearbeitet oder gedruckt wurde, stehen automatisch unter <i>Archiviert</i>. "
             "Zurückholen geht wie oben; ein zurückgeholter Auftrag bleibt dann in der Liste. Der Reiter rechnet die "
@@ -14720,7 +14921,9 @@ def kapitel_einstellungen(i):
     i.abschnitt("Favoriten, Standardwerte, Verlauf, Export und Profil", marke="einstellungen_verwalten")
     i.text("Neben jedem Wert stehen <b>☆</b> (Favorit) und, wenn der Wert vom Standard abweicht, <b>↺</b> (zurück "
            "auf den Standard). Favoriten stehen gesammelt auf der Seite <b>★ Favoriten</b> ganz oben unter Allgemein. "
-           "Der Tooltip über dem Titel nennt Standardwert und erlaubten Bereich.", kurz=True)
+           "Der Tooltip über dem Titel nennt Standardwert und erlaubten Bereich. Geänderte Werte stehen fett in "
+           "Blau, vom Admin vorgegebene grau mit dem Hinweis <i>Vom Admin vorgegeben</i> im Tooltip; "
+           "<b>Nur geänderte Werte</b> oben rechts zeigt nur, was vom Standard abweicht (seit 0.9.757).", kurz=True)
     i.genauer()
     i.liste("<b>↺ Seite auf Standard …</b> (oben auf jeder Seite) setzt alle Werte dieser Seite zurück, nach einer "
             "Rückfrage und mit einer Datensicherung vorher. Passwort, Nummern, Kürzel, Ordner und vom Admin gesperrte "
@@ -15793,6 +15996,11 @@ def kapitel_stammdaten(i):
             "die Angebote des Kunden; dort wird durch Tippen oder F2 geändert.",
             "<b>Nur Fehler und Warnungen</b> (rechts neben der Suche) zeigt nur die Zeilen, die geprüft werden "
             "müssen; rechts daneben steht, wie viele Zeilen FEHLER und WARNUNG haben.",
+            "<b>Formular rechts</b> (ab etwa 1400 Pixel Breite, seit 0.9.757): Die gewählte Zeile steht rechts als "
+            "Formular mit einer Zeile je Spalte, die Einheit (mm, €/kg …) rechts neben dem Feld. Schon beim Tippen "
+            "erscheint darunter rot, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt; "
+            "gespeichert wird beim Verlassen des Felds, genau wie in der Zelle. Bei Maschinen gibt es dafür den "
+            "Maschinen-Editor, bei Kunden die Kundenseite.",
             "Hilfetexte: unter <i>Mein Arbeitsplatz</i>, Abschnitt Ansicht, <i>Hilfetexte über Tabellen und Seiten</i> = "
             "<i>aufklappbar</i> (erster Satz und <b>mehr</b>) oder <i>nur Tooltip</i> (nur <b>Hilfe</b>, der Text "
             "erscheint beim Zeigen mit der Maus oder per Klick auf <b>Hilfe</b>) ([[vorgaben]]). Tooltips haben in "
@@ -16828,7 +17036,12 @@ def kapitel_stammdaten(i):
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
             "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.709), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
-            "Schnitt.",
+            "Schnitt. Ab 0.9.752 (Restwand) gilt am Rohr dieselbe Maschinengrenze wie beim Steg: unter "
+            "<i>schmalster Steg</i> der Maschine (Vorgabe 0,7 × Wand) die Stufe der Regel, darüber bis 1,0 × Wand nur "
+            "ein Hinweis „knapp“. Neu geprüft wird auch der Abstand zur freien Längskante offener Profile: bei U-, C- "
+            "und L-Profilen die Schenkelspitzen, beim Flachstahl die Kanten der breiten Seiten. Die Ecke zwischen "
+            "Flansch und Steg zählt nicht (dafür gibt es die Regel zum Kantenradius); T-Profile und Träger werden "
+            "hier nicht geprüft.",
             "<b>Teil zu kurz für die Maschine</b>: kürzer als <i>Kürzestes Teil</i> der Maschine (Vorgabe FEHLER).",
             "<b>Bauteilprüfung</b> (seit 0.9.402, alle Vorgabe WARNUNG): <i>Doppelte Kontur</i> (zwei Konturen "
             "deckungsgleich, würde doppelt geschnitten), <i>Konturen überlappen</i> (zwei Schnittkonturen schneiden "
@@ -17459,9 +17672,10 @@ def kapitel_zukauf(i):
         (3, "Suche nach Artikelnummer, Bezeichnung, Lieferantenartikelnummer oder EAN"),
         (4, "Filter Kategorie, Lieferant und Status (aktive, <i>EK fehlt</i>, archivierte, alle), Sortieren nach Kategorie, "
             "Lieferant, Artikelnummer, Bezeichnung oder EK je Einheit"),
-        (5, "<b>Bearbeiten</b> (auch Doppelklick), <b>Duplizieren</b>, <b>Archivieren</b> bzw. <b>Wieder "
-            "aktivieren</b>, <b>EK eintragen …</b> ([[blechartikel]]) und <b>In Angebot übernehmen …</b> ([[zukauf_angebot]]); dieselben Befehle mit der rechten "
-            "Maustaste. Rechts <b>CSV exportieren</b> und <b>CSV importieren …</b> ([[zukauf_csv]])"),
+        (5, "<b>Bearbeiten</b> (auch Doppelklick), <b>EK eintragen …</b> ([[blechartikel]]) und <b>In Angebot "
+            "übernehmen …</b> ([[zukauf_angebot]]); seit 0.9.754 unter <b>Weitere Aktionen</b>: <b>Duplizieren</b>, "
+            "<b>Archivieren</b> bzw. <b>Wieder aktivieren</b>, <b>CSV exportieren</b>, <b>CSV importieren …</b> "
+            "([[zukauf_csv]]) und <b>Normteilkatalog …</b>; dieselben Befehle mit der rechten Maustaste"),
         (6, "Details des markierten Artikels: alle Lieferanten mit Staffelpreisen und die Rechnung je Einheit")])
     i.text("Rot = <b>kein Preis</b> oder <b>kein Aufschlag</b>, gelb = Preis abgelaufen. Doppelklick öffnet den "
            "Artikel.", kurz=True)
@@ -18046,8 +18260,16 @@ def kapitel_frachtkosten(i):
         ["Verschachteln", "gleich große U-Profile abwechselnd offen und umgedreht verzahnt (eine Reihe über die "
                           "Breite), gleiche Winkel ineinander gestapelt. Nie verschieden große U ineinander, "
                           "<b>nie Rohr in Rohr.</b>"],
-        ["Volle Lagen", "eine neue Lage kommt nur auf eine komplett volle Lage; eine angefangene Lage wird mit "
-                        "anderen Profilen aufgefüllt, sonst bleibt sie oben"],
+        ["Tragfähige Lagen", "eine neue Lage kommt nur auf eine tragfähige Lage: sie belegt die Breite (kein Teil "
+                             "passt mehr daneben), Lücken in der Länge sind erlaubt, kurze Reihen tragen ab der halben "
+                             "Palettenlänge. Eine angefangene Lage wird mit anderen Profilen aufgefüllt, auch mit "
+                             "langen Teilen (Überstand nur an der 1.200er Seite), sonst bleibt sie oben"],
+        ["Nachpacken", "bleiben auf mehreren Paletten angefangene oberste Lagen, packt ein zweiter Durchgang ihre "
+                       "Teile zusammen und legt sie auf andere Paletten, wo Höhe, Gewicht und Regeln es zulassen; "
+                       "nur wenn es weniger Paletten ergibt"],
+        ["Untergrenze", "je Grundwerkstoff das Größere aus Gewicht ÷ Zuladung und Volumen ÷ Laderaum; weniger "
+                        "Paletten gehen nie. Der Packeditor zeigt sie unter <i>Fracht live</i> als „N Packstücke, "
+                        "mindestens M nötig“ (hervorgehoben, wenn mehr Packstücke angelegt sind)"],
         ["Teile ohne Maße", "Profil ohne Querschnittsmaße oder Schweißbaugruppe ohne Abmessungen: gepackt nur nach "
                             "Gewicht (Hinweis), der Ladungsträger richtet sich aber nach der bekannten Länge (bei einer "
                             "Baugruppe das längste Einzelteil): zu lang für Gitterbox oder Palette -> Langgut"],
@@ -18093,7 +18315,7 @@ def kapitel_frachtkosten(i):
     i.text("Der Editor startet mit der angezeigten Packung. Links stehen die Packstücke mit ihrem Inhalt je "
            "Position (und unter <i>Offen</i> alle Teile, die noch keinem Packstück zugeordnet sind), in der Mitte die "
            "Ladung in 2D/3D, rechts das gewählte Packstück, unten die <b>Bilanz</b> je Position (bestellt, gepackt, "
-           "offen) und die Fracht live.")
+           "offen) und die Fracht live mit der Untergrenze („2 Packstücke, mindestens 1 nötig“, [[packkern]]).")
     i.tabelle(["Knopf", "Wirkung"], [
         ["<b>Verschieben …</b> (oder Position im Baum auf ein Packstück ziehen)", "Stückzahl einer Position auf ein "
          "anderes Packstück, ein neues Packstück oder zu den offenen Teilen"],

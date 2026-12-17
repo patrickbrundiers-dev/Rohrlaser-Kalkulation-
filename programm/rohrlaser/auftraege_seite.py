@@ -10,7 +10,7 @@ import datetime
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QHBoxLayout,
-                               QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
+                               QHeaderView, QInputDialog, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
                                QSplitter, QTabBar, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import design
@@ -19,6 +19,7 @@ from . import auftraege as au, auftrag_av as av, auftrag_produktion as pr, leerh
 from .auftrag_av_seite import AMPEL_FARBE, AvReiter
 from .auftrag_qs_seite import LieferReiter, QsReiter
 from .klartext import fehler_text
+from . import bausteine
 
 SPALTEN = ("Auftrag", "Status", "Fertig", "Kunde", "Liefertermin", "Auftragswert", "Projekt", "Pos.",
            "Auftragsdatum", "Zuständig", "Angebote")
@@ -201,7 +202,7 @@ class UebernahmeDialog(QDialog):
                 self.reject()
                 return None
             ok.setEnabled(True)
-            QMessageBox.warning(self, "Auftrag", fehler_text(e) if isinstance(e, OSError) else str(e))
+            bausteine.warnen(self, "Auftrag", fehler_text(e) if isinstance(e, OSError) else str(e))
             return None
         self.accept()
         return self.ergebnis
@@ -298,6 +299,7 @@ class VergleichDialog(QDialog):
 # ------------------------------------------------------------------ Seite
 class AuftraegeSeite(QWidget):
     titel = "Aufträge"
+    SELTEN = ("position", "loesen")     # unter „Weitere Aktionen“ (UI 3.0, U5); „Änderung übernehmen“ nur bei Bedarf
 
     def __init__(self, fenster):
         super().__init__()
@@ -354,7 +356,14 @@ class AuftraegeSeite(QWidget):
             if name == "uebernehmen":
                 b.setObjectName("primaer")
             self.knopf[name] = b
-            knoepfe.addWidget(b)
+            if name not in self.SELTEN:
+                knoepfe.addWidget(b)
+            else:
+                b.setParent(self)
+        # UI 3.0, U5: eine Hauptaktion, wenige sichtbare Knöpfe; seltene Schritte unter „Weitere Aktionen“
+        # (dieselben Knopf-Objekte, Aktivierung und Rechte gelten weiter, dialog_rahmen.weitere_knopf)
+        from . import dialog_rahmen
+        knoepfe.addWidget(dialog_rahmen.weitere_knopf([self.knopf[n] for n in self.SELTEN], self))
         self.tabelle = _tabelle(SPALTEN, 1)
         from . import bausteine
         bausteine.moderne_tabelle(self.tabelle)             # ruhige Liste ohne Gitter (UI-Masterplan P5)

@@ -8,7 +8,7 @@ import json
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
-                               QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
+                               QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QTabWidget, QVBoxLayout, QWidget)
 
 from . import design
@@ -24,6 +24,7 @@ from .teile_editor import EditorRahmen
 from .stammdaten import zahl_aus_text
 from .step import KERNLOCH
 from .eingabe import RechenSpin, RechenSpinGanz
+from . import bausteine
 
 KONTUR_SPALTEN = ("Art", "Anzahl", "Maß 1 [mm]", "Maß 2 [mm]", "Maß 3 [mm]", "Lage ab Ende A [mm]",
                   "Abstand Muster [mm]", "Seite", "Versatz quer [mm]", "3D", "Neigung längs [°]", "Neigung quer [°]",
@@ -1128,7 +1129,7 @@ class SchneidwegDialog(QDialog):
                                          step_export.teilname(self.p),
                                          grenze=self.schwenk_grenze(), artikel=g_text, gravur_h=g_h)
         except (ValueError, TypeError, ZeroDivisionError) as x:
-            QMessageBox.warning(self, "STEP speichern", f"Kein 3D-Modell aus den Eingaben: {x}")
+            bausteine.warnen(self, "STEP speichern", f"Kein 3D-Modell aus den Eingaben: {x}")
             return None
         if self.knick:
             plan["meldungen"].append("Knickrahmen: als gestrecktes Rohr mit V-Ausschnitten (vor dem Knicken)")
@@ -1169,7 +1170,7 @@ class SchneidwegDialog(QDialog):
         try:
             erg = dxf_rohr_dialog.rohr_erkennen(self, self.db, pfad, dialog=zuordnung, auch_fehler=True)
         except (OSError, ValueError) as x:
-            QMessageBox.warning(self, "DXF importieren", str(x))
+            bausteine.warnen(self, "DXF importieren", str(x))
             return False
         if erg.get("abgebrochen"):
             return False
@@ -1822,10 +1823,21 @@ class SchneidwegDialog(QDialog):
     def _ende_geaendert(self, s, neu):
         """P3 (Plan „Jede Kontur bearbeitbar“): Ende s in Abwicklung bzw. 3D gezogen. {"winkel": w} stellt die Gehrung
         (w < 0: auf die Gegenseite gekippt, wie die Schnittebene im 3D; r_wert/r_start = längste Seite beim Druck),
-        {"kontur": k} setzt die Endkontur (auch „In Freiform-Ende umwandeln“)."""
+        {"kontur": k} setzt die Endkontur (auch „In Freiform-Ende umwandeln“). Stufe 2 S2: {"winkel_h", "winkel_b"}
+        Schrägschnitt zweiachsig, {"gegen": g} Gegenrohr, {"sattel": Ø} Ausklinkung auf Rundrohr."""
         if s not in ("a", "b"):
             return
-        if "kontur" in neu:
+        if "winkel_h" in neu:
+            for f, w in ((self.winkel[s], neu["winkel_h"]), (self.winkel_b[s], neu["winkel_b"])):
+                f.blockSignals(True)
+                f.setValue(sw._z(w))
+                f.blockSignals(False)
+            self.rechnen()
+        elif neu.get("gegen"):
+            self.gegenrohr(s, neu["gegen"])
+        elif "sattel" in neu:
+            self.sattel[s].setValue(sw._z(neu["sattel"]))
+        elif "kontur" in neu:
             self.endkontur(s, neu["kontur"])
         elif "winkel" in neu:
             from .editor_griffe import gehrung_setzen, richtung_jetzt

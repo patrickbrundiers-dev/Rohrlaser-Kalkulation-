@@ -5,8 +5,10 @@ Die Befunde nennen die Lage am Teil (x ab Ende A und Seite bzw. x/y im Zuschnitt
 Regeln (Vorgaben sind Startwerte, bitte an die eigene Fertigung anpassen):
   Bohrung zu klein        Bohrung bzw. Senkung Ø kleiner als Faktor × Wandstärke bzw. Blechdicke (1,0, WARNUNG)
   Steg zu schmal          Abstand zwischen zwei Konturen kleiner als Faktor × Wand (1,5, WARNUNG)
-  Kontur zu nah am Rand   Kontur näher am Ende bzw. an der Blechkante als Faktor × Wand (1,0, WARNUNG); Schlitze
-                          und Ausklinkungen sind zum Ende offen und zählen nicht
+  Kontur zu nah am Rand   Kontur näher am Ende, an der freien Profilkante (U-, C-, L-Profil, Flachstahl) bzw. an
+                          der Blechkante als Faktor × Wand (1,0, WARNUNG); Schlitze und Ausklinkungen sind zum Ende
+                          offen und zählen nicht. Am Rohr wie Steg mit Maschinengrenze (Algorithmus 4.0 R5): unter
+                          fb_steg_faktor × Wand die Stufe der Regel, darüber bis zum Grenzwert nur HINWEIS
   Teil zu kurz            Teil kürzer als 'Kürzestes Teil' der Maschine (FEHLER, leer = keine Grenze)
   Gravur über Kante       Gravur über mehrere Flächen des Profils (WARNUNG)
   Kantbarkeit             Hinweise der Kantbarkeit (blech.kantbarkeit, Faktoren in den Einstellungen) (HINWEIS)
@@ -62,7 +64,8 @@ NACHARBEIT_AUSBRECHEN = "Vorschlag: Mikrostege setzen, Nacharbeit „Ausbrechen�
 REGELN = {
     BOHRUNG_KLEIN: (1.0, WARNUNG, "Bohrung bzw. Senkung Ø kleiner als Grenzwert × Wandstärke bzw. Blechdicke"),
     STEG: (1.5, WARNUNG, "Abstand zwischen zwei Konturen kleiner als Grenzwert × Wandstärke bzw. Blechdicke"),
-    RAND: (1.0, WARNUNG, "Kontur näher am Ende bzw. an der Blechkante als Grenzwert × Wandstärke bzw. Blechdicke"),
+    RAND: (1.0, WARNUNG, "Kontur näher am Ende, an der freien Profilkante bzw. an der Blechkante als Grenzwert × "
+                         "Wandstärke bzw. Blechdicke"),
     KURZ: (None, FEHLER, "Teil kürzer als 'Kürzestes Teil' der Maschine (Stammdaten Maschinen)"),
     GRAVUR_KANTE: (None, WARNUNG, "Gravur über mehrere Flächen des Profils"),
     KANTBARKEIT: (None, HINWEIS, "Kantteile: Hinweise der Kantbarkeit (Faktoren unter Einstellungen, "
@@ -343,6 +346,50 @@ def _rest_zum_ende(pts, laenge, qs, enden):
     return rest
 
 
+# Algorithmus 4.0 R5 (Restwand): freie Längskanten offener Profile in der Abwicklung. U-, C- und L-Profil: die
+# Schenkelspitzen bei s = 0 und s = Umfang (skizze: erste Fläche beginnt an der Spitze). Flachstahl: alle vier
+# Längskanten, geprüft nur auf den breiten Seiten (auf den schmalen läge jede Kontur an der Kante). T-Profil und
+# Träger nicht: die Abwicklung ist dort eine Kette ohne die zweite Flanschspitze, die Kanten wären nicht die echten.
+KANTE_SPITZEN = ("U-Profil", "C-Profil", "L-Profil")
+KANTE_ALLE = ("Flachstahl",)
+
+
+def _profilkanten(qs, form):
+    """[(s0, s1)] je Fläche, deren Ränder freie Kanten sind, mit den Rändern, die zählen (None = kein Rand); leer =
+    Form ohne Prüfung."""
+    if not qs.flaechen or form not in KANTE_SPITZEN + KANTE_ALLE:
+        return []
+    out, s0 = [], 0.0
+    letzte = len(qs.flaechen) - 1
+    for i, f in enumerate(qs.flaechen):
+        s1 = s0 + f.breite
+        if form in KANTE_ALLE:
+            if f.breite > 2 * (qs.wand or 0) + 1e-9:
+                out.append((s0, s1, s0, s1))
+        else:
+            out.append((s0, s1, s0 if i == 0 else None, s1 if i == letzte else None))
+        s0 = s1
+    return out
+
+
+def _rest_zur_kante(pts, kanten):
+    """Kleinster Abstand einer Kontur [(x, s)] zu einer freien Profilkante, oder None (Kontur auf keiner Fläche mit
+    freier Kante). Die Fläche ist die mit der Mitte der Kontur; Punkte über die Kante hinaus geben 0."""
+    if not kanten or not pts:
+        return None
+    s_mitte = (min(s for _, s in pts) + max(s for _, s in pts)) / 2
+    for a, b, ka, kb in kanten:
+        if a - 1e-9 <= s_mitte <= b + 1e-9:
+            rest = None
+            if ka is not None:
+                rest = min(s for _, s in pts) - ka
+            if kb is not None:
+                r = kb - max(s for _, s in pts)
+                rest = r if rest is None else min(rest, r)
+            return None if rest is None else max(rest, 0.0)
+    return None
+
+
 def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key, m_key=(fr.LOCH_MIN, fr.STEG_MIN)):
     """m_key = (Loch, Steg) Maschinengrenze × Wand (fertigungsregeln): darunter Regelstufe, darüber bis zum
     Grenzwert der Regel nur HINWEIS."""
@@ -410,19 +457,26 @@ def _rohr_rechnen(technik, laenge, profil, wand, min_teil, r_key, m_key=(fr.LOCH
         return tuple(out)
     if RAND in r:
         g, stufe = r[RAND]
-        nah = []
+        nah, kante_nah = [], []
         enden = _endlinien(qs, e)
+        kanten = _profilkanten(qs, dict(profil).get("form"))
         for pts, d in teile:
             if d["art"] in (sw.SCHLITZ, sw.AUSKLINKUNG):
                 continue
             rest = _rest_zum_ende(pts, laenge, qs, enden)
             if rest < g * wand - 1e-9:
                 nah.append((rest, d))
-        if nah:
-            rest, d = min(nah, key=lambda t: t[0])
-            out.append(Befund(RAND, stufe, f"{len(nah)} Kontur(en) näher als {_zahl(g)} × Wand ({_zahl(g * wand)} mm) "
-                                           f"am Ende, kleinster Abstand {_zahl(max(rest, 0))} mm"
-                                           + _lage_rohr(d["eingabe"], d["x"]), _zeilen(x[1] for x in nah)))
+            rk = _rest_zur_kante(pts, kanten)
+            if rk is not None and rk < g * wand - 1e-9:
+                kante_nah.append((rk, d))
+        # Restwand je Maschine wie der Steg (R5): unter fb_steg_faktor × Wand die Stufe der Regel, darüber HINWEIS
+        for wo, liste in (("am Ende", nah), ("an der freien Profilkante", kante_nah)):
+            for st, band_liste, band in _baender(liste, lambda t: max(t[0], 0.0), wand, m_steg, g, stufe):
+                rest, d = min(band_liste, key=lambda t: t[0])
+                out.append(Befund(RAND, st, f"{len(band_liste)} Kontur(en) näher als {_zahl(g)} × Wand "
+                                            f"({_zahl(g * wand)} mm) {wo}, kleinster Abstand {_zahl(max(rest, 0))} mm"
+                                            + band + _lage_rohr(d["eingabe"], d["x"]),
+                                  _zeilen(x[1] for x in band_liste)))
     if STEG in r:
         g, stufe = r[STEG]
         for st, paare, band in _baender(stege(teile, g * wand), lambda t: t[2], wand, m_steg, g, stufe):
@@ -488,7 +542,8 @@ def _masse(p, profil, w, r):
         out.append(Befund(WAND_FEHLT, r[WAND_FEHLT][1], f"Profil {pr.get('profil_id') or form or '?'} ohne Wandstärke"))
     if MASS_UNPLAUSIBEL in r:
         g, stufe = r[MASS_UNPLAUSIBEL]
-        masse = [m for m in (_z(pr.get("a")), _z(pr.get("b"))) if m > 0]
+        # Vieleckrohr: B ist die Seitenzahl, kein Maß in mm (Q2) -> nur die Schlüsselweite zählt
+        masse = [m for m in (_z(pr.get("a")), 0 if form == "Vieleckrohr" else _z(pr.get("b"))) if m > 0]
         if hohl and w and masse and g and w >= g * min(masse) - 1e-9:
             out.append(Befund(MASS_UNPLAUSIBEL, stufe, f"Wand {_zahl(w)} mm bei Außenmaß {_zahl(min(masse))} mm "
                                                        f"(ab {_zahl(g)} × Außenmaß ist das Rohr fast voll)"))
@@ -755,7 +810,7 @@ def _spannbereich(p, maschine, r):
     return (Befund(SPANNBEREICH, r[SPANNBEREICH][1], grund + ": das Teil darf nicht ans Stangenende"),)
 
 
-NAHT_NICHT_SUCHBAR = ("Halbflachoval", "RP-Profil", "Sonderprofil")
+NAHT_NICHT_SUCHBAR = ("Halbflachoval", "RP-Profil", "Sonderprofil", "Vieleckrohr")
 
 
 def _naht_suche(p, profil, r):

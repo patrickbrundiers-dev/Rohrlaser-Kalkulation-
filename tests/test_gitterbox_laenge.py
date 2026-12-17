@@ -73,10 +73,22 @@ for x in v:
         if p["lht_id"] == "GB":
             langs = [x["packliste"]["stuecke"][k]["laenge_min"] for k, _ in p["inhalt"]]
             assert all(lm <= 1240 for lm in langs), (x["std_id"], langs)
-gb = next(x for x in v if x["std_id"] == "GB")
-assert [t["lht_id"] for t in gb["lht"]] == ["LG"], gb["lht"]
-ok("Vergleich der Ladungsträger: in keiner Variante liegt ein zu langes Teil in der Gitterbox (auch wenn sie am "
-   "billigsten wäre)")
+# C-2026-012 F1 (Patrick 16.12.2026, E4 A): passt ein Teil nicht in die Gitterbox, wird sie gar nicht angeboten
+# (bisher: Gitterbox-Variante mit allen Teilen auf Langgut)
+assert all(x["std_id"] != "GB" for x in v), [x["std_id"] for x in v]
+assert [x["std_id"] for x in v][0] == "EUR", [x["std_id"] for x in v]
+ok("Vergleich der Ladungsträger: in keiner Variante liegt ein zu langes Teil in der Gitterbox, und die Gitterbox wird "
+   "nicht angeboten, wenn ein Teil nicht hineinpasst (auch wenn sie am billigsten wäre)")
+v_gb = paletten.guenstigste([t[0] for t in teile], [t[1] for t in teile], LHT, "GB", "LG", {},
+                            lambda lht: 10.0 * sum(t["anzahl"] for t in lht))
+assert v_gb and all("GB" != x["std_id"] for x in v_gb)
+assert all(x["hinweise"][0].startswith("Betriebsstandard ") and "passt nicht hinein" in x["hinweise"][0]
+           for x in v_gb), v_gb[0]["hinweise"][:2]
+gb_lang = dict(next(z for z in LHT if z["lht_id"] == "GB"), max_laenge=3000)
+st = paletten.packstuecke([t[0] for t in teile], [t[1] for t in teile])
+assert paletten.passt_nicht(st, gb_lang), "max. Länge über der Innenlänge darf nicht durchlassen"
+ok("Gitterbox als Betriebsstandard zu klein: jede Variante nennt den Grund; eine max. Länge über der Innenlänge "
+   "lässt zu lange Teile nicht durch (Codex #939)")
 
 # Schweißbaugruppe ohne Abmessungen: längstes Einzelteil zählt
 g = baugruppe.leer()

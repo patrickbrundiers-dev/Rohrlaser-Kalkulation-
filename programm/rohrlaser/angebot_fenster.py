@@ -69,6 +69,7 @@ from .unterzeilen import Unterzeilen, UnterzeilenDelegat, UnterzeilenMixin
 from .verlauf import Verlauf
 from .stammdaten import ZEITRAUM, ZEITRAUM_ALLE, wert_aus_text, wert_als_text, zahl_als_text, zahl_aus_text
 from .erp import t as erp_t
+from . import bausteine
 
 FEIN = 0.05          # Zeitwächter: Abschnitte im Angebot schon ab 50 ms ins Protokoll (Performance-Update 10.11.2026)
 
@@ -1007,8 +1008,8 @@ class AngeboteSeite(QWidget):
                 if self.f.stumm or zweite_stufe is False:
                     self.f.meldung(se.zweite_stufe_frage(a, andere).replace("Wirklich", "Nicht beauftragt:"), fehler=True)
                     return False
-                if QMessageBox.question(self, "Weitere Staffel beauftragen", se.zweite_stufe_frage(a, andere),
-                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                if not bausteine.entscheiden(self, "Weitere Staffel beauftragen", se.zweite_stufe_frage(a, andere),
+                                             ja="Beauftragen", nein="Abbrechen", standard_nein=True):
                     return False
         if v == "Beauftragt" and auftrag is None and not self.f.stumm and not self.db.nur_lesen:
             from . import auftrag as auftrag_fenster, auftrag_start
@@ -1237,11 +1238,12 @@ class AngeboteSeite(QWidget):
                 if nummer is not None or self.f.stumm:
                     self.f.meldung(fehler, fehler=True)
                     return None
-                QMessageBox.warning(self, erp_t("PPEASE-Nummer"), fehler)
+                bausteine.warnen(self, erp_t("PPEASE-Nummer"), fehler)
                 text = None
                 continue
-            if hinweis and nummer is None and not self.f.stumm and QMessageBox.question(
-                    self, erp_t("PPEASE-Nummer"), hinweis + "\n\nTrotzdem speichern?") != QMessageBox.Yes:
+            if hinweis and nummer is None and not self.f.stumm and not bausteine.entscheiden(
+                    self, erp_t("PPEASE-Nummer"), hinweis + "\n\nTrotzdem speichern?",
+                    ja="Speichern", nein="Abbrechen"):
                 text = None
                 continue
             break
@@ -1420,14 +1422,14 @@ class AngeboteSeite(QWidget):
         grund = self.db.loeschschutz(i)         # Löschschutz (Patrick 28.10.2026): einmal optimiert = bleibt
         admin = bool(getattr(self.f, "bereich", None) and self.f.bereich.admin)
         if grund and not admin:
-            QMessageBox.information(self, "Angebot löschen", grund)
+            bausteine.mitteilen(self, "Angebot löschen", grund)
             self.f.meldung(f"Angebot {a['nummer']} ist gegen Löschen geschützt.", fehler=True)
             return
         frage = f"Angebot {a['nummer']} mit allen Positionen löschen?\n\nDie tägliche Datensicherung enthält es weiterhin."
         if grund:
             frage = (f"{grund}\n\nMit Admin-Rechten trotzdem löschen?\n\nDie tägliche Datensicherung enthält es "
                      "weiterhin.")
-        if QMessageBox.question(self, "Angebot löschen", frage) == QMessageBox.Yes:
+        if bausteine.entscheiden(self, "Angebot löschen", frage, ja="Löschen", nein="Behalten", gefaehrlich=True):
             self.f.angebot_schliessen(i)
             self.db.angebot_loeschen(i, trotz_schutz=bool(grund))
             self.neu_laden()
@@ -1465,7 +1467,7 @@ SICHTBAR = ["pos", "satz", "je_satz", "art", "artikel", "zusatz", "bezeichnung",
 # Optionale Spalten: erscheinen, sobald eine Position einen Wert hat, oder über 'Weitere Spalten'
 OPTIONALE_SPALTEN = ("art", "oberflaeche", "stange", "maschine", "satz", "je_satz", "material_herkunft", "gewinde", "zusatz",
                      "zukauf", "ek_blech", "naht_vorgabe", "anbauteile", "gewicht_teil", "je_umfang", "muster",
-                     "geometrie", "wenden", "schneidtechnik", "qualitaet", "offene_frage", "sicherheit")
+                     "geometrie", "wenden", "schneidtechnik", "qualitaet", "offene_frage", "sicherheit", "genauigkeit")
 EIGENE = ("zusatz", "zukauf", "naht", "bohrbild", "anbau")        # Spalten mit eigenem Dialog (Doppelklick)
 # Profilwechsel einer STEP-Position in der Tabelle: diese Felder rechnet der Schneidweg-Rechner neu (profil_gewechselt)
 PROFILWECHSEL_FELDER = ("schneidweg", "einstiche", "a_schnitt", "b_schnitt", "a_gerade", "b_gerade", "innen",
@@ -1557,10 +1559,10 @@ SPALTEN_ANSICHTEN = {
     "Erfassen": _IMMER | {"profil_id", "werkstoff_id", "oberflaeche", "laenge", "stange", "maschine", "material_herkunft",
                           "muster",
                           "zusatz"},
-    "Prüfen": _IMMER | {"arbeitsgaenge", "sicherheit", "profil_id", "laenge", "zusatz", "schneidweg", "einstiche", "bohrungen", "gewinde",
+    "Prüfen": _IMMER | {"arbeitsgaenge", "sicherheit", "genauigkeit", "profil_id", "laenge", "zusatz", "schneidweg", "einstiche", "bohrungen", "gewinde",
                         "gewinde_vorschlag", "naht_vorgabe", "anbauteile", "a_gerade", "a_schnitt", "b_gerade",
                         "b_schnitt", "innen", "gravur", "abweichung", "geometrie", "wenden"},
-    "Preis": _IMMER | {"arbeitsgaenge", "sicherheit", "laenge", "zeit_manuell", "prog_zeit", "preis_m", "ek_blech", "zukauf", "gewicht_teil",
+    "Preis": _IMMER | {"arbeitsgaenge", "sicherheit", "genauigkeit", "laenge", "zeit_manuell", "prog_zeit", "preis_m", "ek_blech", "zukauf", "gewicht_teil",
                        "material_herkunft", "zusatz", "qualitaet"},
 }
 SPALTEN_ANSICHT_HILFE = {
@@ -1641,6 +1643,10 @@ class PositionenModell(QAbstractTableModel):
         # A3 (Plan Phase 3 und 4, CALC-028): Sicherheit je Position gleich hinter dem Status; leer = alles sicher
         st = next(i for i, (a, _) in enumerate(self.spalten) if a == "status")
         self.spalten.insert(st + 1, ("sicherheit", None))
+        # Plan 4.0 R4 (F-4): Genauigkeitsklasse aus dem STEP-Import gleich hinter der Sicherheit; optional (erscheint mit
+        # Werten), ausblendbar je Arbeitsplatz über Weitere Spalten / Rechtsklick auf den Kopf
+        self.spalten.insert(st + 2, ("genauigkeit", None))
+        self._genau = {}        # Zeile -> (step_merkmale-Objekt, Klasse): JSON nur einmal je Stand lesen (Malen)
         self.sicherheit = []
         self._ag = {}
         self.blech_ek = []
@@ -1740,6 +1746,8 @@ class PositionenModell(QAbstractTableModel):
             return "Arbeitsgänge"
         if art == "sicherheit":
             return "Sicherheit"
+        if art == "genauigkeit":
+            return "Genauigkeit"
         return x.titel if art in ("feld",) + EIGENE else {"status": "Status", "ek_blech": "EK Blech [€/St]",
                                                           "abweichung": "Abweichung Schneidweg zu STEP [mm]"}.get(art) or x[0]
 
@@ -1796,6 +1804,17 @@ class PositionenModell(QAbstractTableModel):
         art, x = self.spalten[c]
         return x.name if art in ("feld",) + EIGENE else ("berechnet:" + x[1] if art == "berechnet" else art)
 
+    def _genauigkeit(self, r):
+        """Genauigkeitsklasse der Zeile r (Plan 4.0 R4), gemerkt solange step_merkmale dasselbe Objekt ist."""
+        sm = self.daten[r].get("step_merkmale")
+        alt = self._genau.get(r)
+        if alt is not None and alt[0] is sm:
+            return alt[1]
+        from . import genauigkeit
+        k = genauigkeit.position_klasse(self.daten[r])
+        self._genau[r] = (sm, k)
+        return k
+
     def roh(self, r, c):
         art, x = self.spalten[c]
         if art in ("feld", "bohrbild"):
@@ -1813,6 +1832,8 @@ class PositionenModell(QAbstractTableModel):
             return " ".join(e["kuerzel"] for e in self.arbeitsgaenge(r))
         if art == "sicherheit":
             return (self.sicherheit[r]["text"] or None) if r < len(self.sicherheit) else None
+        if art == "genauigkeit":
+            return self._genauigkeit(r) or None
         if art == "naht":
             return naht.text(self.daten[r], self.k.profile.get(self.daten[r].get("profil_id")))
         if art == "anbau":
@@ -1922,6 +1943,22 @@ class PositionenModell(QAbstractTableModel):
                 from . import herkunft
                 return QBrush(stil.farbe(stil.ROT if x["stufe"] == herkunft.UNSICHER else "#B7791F"
                                          if x["stufe"] == herkunft.PRUEFEN else stil.GRUEN))
+            if rolle == Qt.ItemDataRole.BackgroundRole:
+                return QBrush(FARBE_BERECHNET)
+            return None
+        if art == "genauigkeit":
+            from . import genauigkeit
+            if rolle == Qt.ItemDataRole.DisplayRole:
+                return w or ""
+            if rolle == Qt.ItemDataRole.ToolTipRole:
+                t = genauigkeit.position_text(self.daten[index.row()])
+                return (f"Genauigkeit {t}\nA analytisch exakt · B numerisch mit Toleranz · C aus STEP-Kanten · "
+                        "E unsicher (Grund in Klammern). Nur Information, der Preis ändert sich nicht."
+                        if t else "Keine Genauigkeitsklasse (nicht aus dem STEP-Import oder vor 0.9.740 eingelesen).")
+            if rolle == Qt.ItemDataRole.ForegroundRole and w == genauigkeit.E:
+                return QBrush(stil.farbe(stil.ROT))
+            if rolle == Qt.ItemDataRole.TextAlignmentRole:
+                return int(Qt.AlignmentFlag.AlignCenter)
             if rolle == Qt.ItemDataRole.BackgroundRole:
                 return QBrush(FARBE_BERECHNET)
             return None
@@ -3024,6 +3061,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # nur bei eingeklappter Übersicht: sonst steht der Angebots-Check dort (Plan B4 04.11.2026)
         self.check_aktion = menue.addAction("Angebots-Check …", lambda: self.check_zeigen())
         menue.aboutToShow.connect(lambda: self.check_aktion.setVisible(not self.uebersicht_knopf.isChecked()))
+        # UI 3.0, U4: alle Ausgaben in einem Fenster mit Vorschau (angebot_ausgabebereich.py); Menü bleibt
+        self.ausgabe_bereich_aktion = menue.addAction("Alle Ausgaben im Überblick …", lambda: self.ausgabe_bereich())
         fa = self.funktion_aktionen = []          # (Aktion, Funktion): ausgeblendet, wenn die Funktion aus ist
         # Angebot per E-Mail (Vorschlag V1, 31.10.2026): PDF + Outlook, als Antwort auf die Anfrage-Mail
         fa.append((menue.addAction("Angebot per E-Mail …", lambda: self.angebot_mail()), "funktion_angebot_mail"))
@@ -3423,11 +3462,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Schnellzeile (Plan Bedienung B6): „QR 40x3 S235 1250 20“ + Eingabe legt die Position an
         self.schnell = SchnellFeld()
         # kurz genug auch für breitere Schriften (CI 07.11.2026: 50 px abgeschnitten); die Reihenfolge steht im Tooltip
-        self.schnell.setPlaceholderText("Schnellzeile: z. B. QR 40x3 S235 1250 20 – Eingabe legt die Position an")
+        self.schnell.setPlaceholderText("Schnellzeile: z. B. QR 40x3 S235 1250 20")    # Rest im Tooltip (1024 px)
         self.schnell.setToolTip("Profil, Werkstoff, Länge [mm] und Stückzahl in einer Zeile, z. B. QR 40x3 S235 1250 20 "
                                 "(Profil, Werkstoff, Länge, Stück). Eindeutig mit L=1250, "
                                 "1250mm, 20 Stk, x20; Artikelnummer mit #. Mehrere Zeilen (z. B. aus einer E-Mail "
-                                "oder Excel) mit Strg+V einfügen: je Zeile eine Position.")
+                                "oder Excel) mit Strg+V einfügen: je Zeile eine Position. Die Eingabetaste legt die "
+                                "Position an.")
         self.schnell_vorschau = QLabel()
         self.schnell_vorschau.setObjectName("nebentext")
         self.schnell.textChanged.connect(self._schnell_vorschau)
@@ -3442,6 +3482,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.pos_mitte.setSpacing(6)
         self.pos_mitte.addWidget(self.pos_ansicht, 1)
         pl.addLayout(self.pos_mitte, 1)
+        # Summenzeile fest unter der Liste (UI 3.0, U4): Positionen, Teile, Gewicht, Verkaufspreis wie im Kopfband
+        from .angebot_oben import KurzZeile
+        self.pos_summe = KurzZeile()
+        self.pos_summe.setObjectName("nebentext")      # schlicht und flach: die Liste behält ihre Zeilen (1366 × 728)
+        pl.addWidget(self.pos_summe)
         # Detailbereich der gewählten Position (U4): Arbeitsgänge, Material, Preis je Teil
         from .positions_detail import PositionsDetail
         self.pos_detail = PositionsDetail()
@@ -3710,7 +3755,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if self.f.stumm:
                 self.f.meldung(text, fehler=True)
             else:
-                QMessageBox.warning(self, wofuer, text)
+                bausteine.warnen(self, wofuer, text)
             return False
         self.neu_laden()
         self.f.angebote.neu_laden()
@@ -3849,7 +3894,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self._auto_timer.start(self.AUTO_PAUSE_MS)      # jede weitere Änderung schiebt den Lauf hinaus
             self.uebersicht_bereich.wird_berechnet()        # V7: kein vorläufiger Preis ohne Material
             if getattr(self, "kopfband", None) is not None:
-                self.kopfband.vk.setText("wird berechnet …")
+                self.kopfband.vk_setzen("wird berechnet …")
         else:
             self._auto_timer.stop()
 
@@ -4558,7 +4603,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if zu_lang:                     # Nesting-Test 29.11.2026: 12000 mm bei T03 (max. 6500) ohne Warnung
             self.f.meldung(meldung + " " + zu_lang, fehler=True)
             if not self.f.stumm and QApplication.platformName() != "offscreen":
-                QMessageBox.warning(self, fd.titel, zu_lang)
+                bausteine.warnen(self, fd.titel, zu_lang)
             return
         self.f.meldung(meldung)
 
@@ -4639,9 +4684,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if sub.actions():
                 self.ausgaben_gruppen[titel] = sub
                 gruppen.append(sub)
-        rest = [a for a in menue.actions() if a is not self.check_aktion and not a.isSeparator()]
+        oben = (self.check_aktion, getattr(self, "ausgabe_bereich_aktion", None))
+        rest = [a for a in menue.actions() if a not in oben and not a.isSeparator()]
         for a in menue.actions():
-            if a is not self.check_aktion:
+            if a not in oben:
                 menue.removeAction(a)
         for sub in gruppen:                 # Reihenfolge: Angebots-Check, Gruppen, Trennstrich, Ordner/Austausch
             menue.addMenu(sub)
@@ -4654,6 +4700,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             for sub in self.ausgaben_gruppen.values():
                 sub.menuAction().setVisible(any(a.isVisible() for a in sub.actions()))
         menue.aboutToShow.connect(leere_ausblenden)
+
+    def ausgabe_bereich(self, zeigen=True):
+        """Fenster „Ausgaben“ (UI 3.0, U4): Gruppen, Vorschau, Ausführen. zeigen=False: nur bauen (Tests)."""
+        from .angebot_ausgabebereich import AusgabeBereich
+        d = AusgabeBereich(self)
+        if zeigen:
+            d.exec()
+        return d
 
     def ausgaben_aktionen(self):
         """Alle Einträge unter „Ausgaben“, auch die in den Gruppen (für Befehlssuche und Tests)."""
@@ -5093,10 +5147,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return
         # Kundenbindung (25.11.2026): ein beauftragtes Angebot (Auftrag) wechselt den Kunden nie versehentlich
         if (self.kopf.get("vorgang") == "Beauftragt" or self.kopf.get("auftragsnr")) and self.kopf.get("kundennr"):
-            if not self.f.stumm and QMessageBox.question(
+            if not self.f.stumm and not bausteine.entscheiden(
                     self, "Kunde im Auftrag ändern", f"Angebot {self.kopf.get('nummer') or ''} ist beauftragt "
-                    f"(Kunde {self.kopf.get('kundennr')}). Kunden wirklich auf {kundennr or 'ohne Kunde'} ändern?") \
-                    != QMessageBox.Yes:
+                    f"(Kunde {self.kopf.get('kundennr')}). Kunden wirklich auf {kundennr or 'ohne Kunde'} ändern?",
+                    ja="Ändern", nein="Abbrechen"):
                 self.f.meldung("Beauftragtes Angebot: Kunde nicht geändert.")
                 self.neu_laden()
                 return
@@ -5141,8 +5195,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             kundennr = d.kundennr
         k = kunden_daten.kunde(self.db, kundennr) or {}
         if k.get("status") == kunden_daten.GESPERRT and not self.f.stumm:
-            if QMessageBox.question(self, "Kunde gesperrt", f"{kundennr} {k.get('name') or ''} ist gesperrt. Trotzdem "
-                                                            "übernehmen?") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Kunde gesperrt", f"{kundennr} {k.get('name') or ''} ist gesperrt. Trotzdem "
+                                         "übernehmen?", ja="Übernehmen", nein="Abbrechen"):
                 return None
         self.kunde_waehlen(kundennr)
         return kundennr
@@ -6236,8 +6290,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return
         p = m.daten[r]
         mp = m.meterpreise[r] if r < len(m.meterpreise) else None
-        d.setzen(p, m.arbeitsgaenge(r), m.werte[r] if r < len(m.werte) else None, self._kalk_zeile(p),
-                 mp[1] if isinstance(mp, (tuple, list)) and len(mp) > 1 else None)
+        z = self._kalk_zeile(p)
+        from . import herkunft
+        d.setzen(p, m.arbeitsgaenge(r), m.werte[r] if r < len(m.werte) else None, z,
+                 mp[1] if isinstance(mp, (tuple, list)) and len(mp) > 1 else None,
+                 rechenweg=lambda: herkunft.bausteine(z, p, self.kopf, self.k, self.tabellen))
         d.show()
 
     def _detail_zusatz(self):
@@ -7818,6 +7875,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if d.exec() != QDialog.Accepted:
                 return False
             werte = d.ergebnis
+            if d.gewinde_tabelle is not None and len(zeilen) == 1:     # Gewindeliste mit Verfahren/Zeit (16.12.2026)
+                pid = next(iter(beim_oeffnen), None) or self.positionen[zeilen[0]]["id"]
+                p0 = next((x for x in self.positionen if x["id"] == pid), self.positionen[zeilen[0]])
+                g_alt = (beim_oeffnen.get(pid) or (None, None))[0]
+                # Z0: hat „Bohrungen prüfen …“ das Gewinde inzwischen gespeichert und blieb es im Fenster unverändert,
+                # gilt der gespeicherte Stand (wie beim Gewinde-Text, zusatz_dialog.nachgezogen)
+                if zusatz_dialog.stand_merken(p0) == beim_oeffnen.get(pid) or (werte[0] or None) != (g_alt or None):
+                    self.db.position_aendern(pid, "gewinde_liste", d.gewinde_liste)
         ids = list(beim_oeffnen)        # IDs in Reihenfolge der Zeilen beim Öffnen
         for i, r in enumerate(zeilen):
             p = next((x for x in self.positionen if x["id"] == ids[i]), None) if i < len(ids) else None
@@ -8307,8 +8372,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         js, fehlt = zusatz_3d.anwenden(q.get("zusatz"), eintraege, self.tabellen.get("zusatzarbeiten") or [],
                                        rechnen.stundensaetze(self.tabellen))
         self.db.position_aendern(pid, "zusatz", js)
-        n = len(eintraege) - len(fehlt)
+        gew = zusatz_3d.gewinde_anwenden(q, eintraege, self.tabellen.get("gewinde") or (),
+                                         self.tabellen.get("einstellungen"))
+        if gew is not None:         # Gewinde aus dem 3D: Gewinde geprüft + Gewindeliste (16.12.2026)
+            self.db.position_aendern(pid, "gewinde", gew[0])
+            self.db.position_aendern(pid, "gewinde_liste", gew[1])
+        n_gew = sum(1 for e in eintraege if e.get("gewinde"))
+        n = len(eintraege) - len(fehlt) - n_gew
         return ((f" {n} Zusatzarbeit{'en' if n != 1 else ''} aus dem 3D übernommen." if n else "") +
+                (f" {n_gew} Gewinde aus dem 3D übernommen." if n_gew else "") +
                 (f" Nicht in den Stammdaten: {', '.join(map(str, fehlt))}." if fehlt else ""))
 
     def _blaettern_einbauen(self, d, zeile, zustand=None):
@@ -10808,11 +10880,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             set(satz_menge.satz_positionen(self.positionen, n)) <= set(zeilen) for n in saetze
             if len(satz_menge.satz_positionen(self.positionen, n)) > 1)
         if positionsmenue.loeschen_fragen(len(zeilen), ganze) and not self.f.stumm:
-            if QMessageBox.question(self, "Positionen löschen",
-                                    f"{len(zeilen)} Position(en) löschen?" + ("\n\nDarunter eine ganze Baugruppe bzw. "
-                                                                         "ein ganzer Satz." if ganze else "")
-                                    + "\n\nDanach lässt sich das Löschen mit „Rückgängig“ (Strg+Z) zurücknehmen.",
-                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Positionen löschen",
+                                         f"{len(zeilen)} Position(en) löschen?" + ("\n\nDarunter eine ganze Baugruppe bzw. "
+                                                                              "ein ganzer Satz." if ganze else "")
+                                         + "\n\nDanach lässt sich das Löschen mit „Rückgängig“ (Strg+Z) zurücknehmen.",
+                                         ja="Löschen", nein="Behalten", gefaehrlich=True):
                 return
         self.db.positionen_loeschen([self.positionen[r]["id"] for r in zeilen])
         self.neu_laden()
@@ -10963,14 +11035,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if automatisch:
                 self.f.meldung(f"Automatisch optimieren nicht möglich: {fehler_text(e)}", fehler=True)
             else:
-                QMessageBox.warning(self, "Optimieren", str(e))
+                bausteine.warnen(self, "Optimieren", str(e))
             return False
         except AssertionError as e:   # Kontrolle der Optimierung angeschlagen: nie ein falsches Ergebnis speichern
             QApplication.restoreOverrideCursor()
             if automatisch:
                 self.f.meldung(f"Automatisch optimieren: Kontrolle hat angeschlagen ({fehler_text(e)}), bitte F9.", fehler=True)
             else:
-                QMessageBox.critical(self, "Optimieren", f"Die Kontrolle der Optimierung hat angeschlagen: {fehler_text(e)}")
+                bausteine.warnen(self, "Optimieren", f"Die Kontrolle der Optimierung hat angeschlagen: {fehler_text(e)}", fehler=True)
             return False
         QApplication.restoreOverrideCursor()
         if erg["neue_profile"]:
@@ -11277,10 +11349,22 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if self.uebersicht_bereich.preis.get("verkauf") is not None and \
                 self.uebersicht_bereich.preis["verkauf"].text() == "wird berechnet …":
             vk = "wird berechnet …"
+        self._summenzeile_setzen(vk)
         return band.setzen(self.kopf, vk, stand or self.stand_optimierung(), getattr(self, "_wirtschaft", None),
                            deckung, gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(
                                dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")), self.positionen,
                                self.k)), vorgang(self.kopf), fehler=self.fehler_positionen())
+
+    def _summenzeile_setzen(self, vk=None):
+        """Summenzeile unter der Positionsliste (UI 3.0, U4); gleicher Verkaufspreis wie im Kopfband."""
+        zeile = getattr(self, "pos_summe", None)
+        if zeile is None:
+            return
+        from html import escape
+        from .angebot_kopfband import summenzeile
+        werte = getattr(getattr(self, "pos_modell", None), "werte", None) or ()
+        zeile.setText(escape(summenzeile(self.positionen, position_aktiv, werte, vk)))
+        zeile.setVisible(bool(self.positionen))
 
     def mit_cent_rundung(self, zeilen, summen):
         """Summen mit der Rundung der Angebotszeilen auf Cent (ausgabe.angebot rundung_cent): Verkaufspreis im Kopf,
@@ -11790,8 +11874,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         from . import nachmessung
         befehl = step.messprogramm(self.f.programmordner)
         if befehl is None:
-            QMessageBox.warning(self, "STEP-Import", "STEP-Import.exe wurde nicht gefunden.\n\nDer Ordner 'STEP-Import' "
-                                f"muss im Programmordner liegen:\n{self.f.programmordner}")
+            bausteine.warnen(self, "STEP-Import", "STEP-Import.exe wurde nicht gefunden.\n\nDer Ordner 'STEP-Import' "
+                             f"muss im Programmordner liegen:\n{self.f.programmordner}")
             return None
         if not dateien:
             # Start im Standardordner (Einstellungen), sonst im zuletzt benutzten STEP-Ordner
@@ -11809,7 +11893,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if self.f.stumm:
                 self.f.meldung("STEP-Import: " + text.replace("\n", "; "), fehler=True)
             else:
-                QMessageBox.warning(self, "STEP-Import", "Keine messbare CAD-Datei:\n\n" + text)
+                bausteine.warnen(self, "STEP-Import", "Keine messbare CAD-Datei:\n\n" + text)
             return None
         dateien = [str(d) for d in vorbereitung.dateien]
         if modus is None:
@@ -11845,7 +11929,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                                                        ruhe_s=nach.get("ruhe_s"))
                 ausgabe, ergebnis = Path(str(ausgabe) + ".zwischen"), Path(str(ergebnis) + ".zwischen")
             if not ausgabe.exists():
-                QMessageBox.warning(self, "STEP-Import", "Die Messung hat keine Messwerte geschrieben.")
+                bausteine.warnen(self, "STEP-Import", "Die Messung hat keine Messwerte geschrieben.")
                 return None
             with tempo.abschnitt("STEP: Messwerte einlesen"):
                 messwerte = step.struktur_anhaengen(step.lade_netze(step.lies_messwerte(ausgabe), netze), ergebnis)
@@ -12811,13 +12895,13 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             protokoll.warnung(text)
             self.messung_zeitlimit = text
             if not self.f.stumm and QApplication.platformName() != "offscreen":
-                QMessageBox.warning(self, "STEP-Messung", text)
+                bausteine.warnen(self, "STEP-Messung", text)
             return self._teilergebnis(ausgabe_datei, anzahl)
         if abgebrochen:
             return self._teilergebnis(ausgabe_datei, anzahl)
         if proz.exitStatus() != QProcess.NormalExit or proz.exitCode() not in (0, 1):
             fehler = bytes(proz.readAllStandardError()).decode("utf-8", "replace")[-800:]
-            QMessageBox.warning(self, "STEP-Import", f"Die Messung ist fehlgeschlagen (Rückgabewert {proz.exitCode()})."
-                                + (f"\n\n{fehler}" if fehler else ""))
+            bausteine.warnen(self, "STEP-Import", f"Die Messung ist fehlgeschlagen (Rückgabewert {proz.exitCode()})."
+                             + (f"\n\n{fehler}" if fehler else ""))
             return False
         return True

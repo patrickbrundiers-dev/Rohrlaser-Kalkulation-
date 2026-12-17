@@ -61,10 +61,11 @@ RUESTEN, POSITIONIEREN, WENDEN, VERPUTZEN = "ruesten", "positionieren", "wenden"
 BEIZEN, RICHTEN, PRUEFEN = "beizen", "richten", "pruefen"
 FASE = "fase"                                                   # Nahtvorbereitung (Plan 10.11.2026, G4)
 VORWAERMEN, ZFP = "vorwaermen", "zfp"                           # Plan Teil 2 (13.11.2026, G5, G6)
+GEWINDE = "gewinde"             # Gewinde der Einzelteile „nach dem Schweißen“ (Plan Gewinde mit Zeiten 16.12.2026, F7a)
 AG_NAMEN = {RUESTEN: "Rüsten Schweißplatz", POSITIONIEREN: "Teile positionieren", WENDEN: "Wenden / Umspannen",
             VERPUTZEN: "Verputzen", BEIZEN: "Beizen / Passivieren", RICHTEN: "Richten", PRUEFEN: "Sichtprüfung",
             FASE: "Nahtvorbereitung (Fase)", VORWAERMEN: "Vorwärmen",
-            ZFP: "Oberflächenrissprüfung (Farbeindringen)"}
+            ZFP: "Oberflächenrissprüfung (Farbeindringen)", GEWINDE: "Gewindeschneiden"}
 NAHT_FELDER = ("heftpunkte", "nacharbeit", "werkstoff", "zugang", "lage")
 EDELSTAHL = "Edelstahl"
 AG_FELDER = ("zeit_min", "ruest_min", "menge")
@@ -825,6 +826,28 @@ def _ag_setzen(bg, art, werte, text, satz_id, richtwert, out):
     out.append(f"{AG_NAMEN[art]}: {text}")
 
 
+def gewinde_nach_schweissen(bg, positionen, tabellen, k=None):
+    """(Minuten je Baugruppe, Begründung) der Gewinde, die erst an der Baugruppe geschnitten werden (Haken „nach dem
+    Schweißen“ in der Gewindeliste der Einzelteile, F7a), oder (None, ''). Zeit je Teil aus gewinde.nach_schweissen_s
+    × Stück je Baugruppe (wie bg_mengen.mengen)."""
+    if k is None:
+        return None, ""
+    from . import gewinde as gw
+    s, teile = 0.0, []
+    for i in baugruppe.teile(positionen, bg["id"]):
+        p = positionen[i]
+        t = gw.nach_schweissen_s(p, k, tabellen)
+        f = baugruppe.faktor(bg, baugruppe.zuordnung(p)[1])
+        if t <= 0 or not f:
+            continue
+        je = p.get("je_knoten") if _zahl(p.get("je_knoten")) and p["je_knoten"] >= 1 else 1
+        s += t * je * f
+        teile.append(f"Pos. {p.get('pos') or i + 1} {_text(round(t, 1))} s × {_text(je * f)}")
+    if s <= 0:
+        return None, ""
+    return s / 60, ("Gewinde nach dem Schweißen: " + ", ".join(teile) + f" = {_text(round(s, 1))} s je Baugruppe")
+
+
 def vorkalkulieren(p, positionen, tabellen, einstellungen=None, k=None):
     """Vorkalkulation der Baugruppen-Position p (Index in positionen egal, Einzelteile über bg_knoten): setzt in
     ihrer Baugruppe Heftpunkte und Nacharbeitsstufe der Nahtgruppen und die Arbeitsgänge Rüsten, Positionieren,
@@ -895,6 +918,14 @@ def vorkalkulieren(p, positionen, tabellen, einstellungen=None, k=None):
         if text and t is None:
             hinweise.append(text)
     _zfp_setzen(bg, pruefumfang(bg, regeln), satz, regeln.richtwert, out)
+    t, text = gewinde_nach_schweissen(bg, positionen, tabellen, k)
+    if t is not None:
+        text += " (nur Zeit: der Preis je Gewinde steht am Einzelteil, Stundensatz hier 0 €/h)"
+    _ag_setzen(bg, GEWINDE, None if t is None else dict(zeit_min=round(t, 4)), text, None, False, out)
+    ag = next((a for a in bg["arbeitsgaenge"] if (a.get("vk") or {}).get("art") == GEWINDE), None)
+    if ag is not None and ag_status(ag) == VORSCHLAG:       # Preis bleibt € je Gewinde (F3a): nicht doppelt
+        ag["satz"] = 0.0
+        ag.pop("satz_id", None)
     vv = vorrichtung_vergleich(bg, positionen, regeln, {i: h[0] for i, h in hilfen.items()}, p.get("stueck"), k)
     n = bg_mengen.anwenden(bg, positionen, k)        # Arbeitsgänge mit Bezug: Menge aus den Einzelteilen
     if n:

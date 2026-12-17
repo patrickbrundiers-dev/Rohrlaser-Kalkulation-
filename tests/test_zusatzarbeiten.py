@@ -113,14 +113,18 @@ db.position_aendern(p1, "zusatz", None)
 # 6) Gewinde nur mit Preis je Stück (Beispiel M6 0,90 €); ohne Preis 0 € und Warnung, Zeit zählt nicht
 db.position_aendern(p1, "gewinde", "4xM6; 2xM8")
 pos, (z, s) = rechnung()
-assert nah(z[0]["gewinde_preis"], 4 * 0.90 + 2 * 1.10) and z[0]["gewindezeit"] == 0
+# Gewindezeit (16.12.2026): berechnet aus der Gewindeliste, nur für die Zeiten (laser_teil/Preis unverändert)
+from rohrlaser import gewinde as gw  # noqa: E402
+gz = z[0]["gewindezeit"]
+assert nah(z[0]["gewinde_preis"], 4 * 0.90 + 2 * 1.10) and gz > 0 and nah(gz, gw.zeit_teil(pos[0], k, dict(
+    tab, einstellungen=einst)), 1e-9), gz
 assert nah(z[0]["laser_teil"] - basis[0]["laser_teil"], 5.8)
 g6 = next(g for g in db.zeilen("gewinde") if g["gewinde"] == "M6")
 db.aendern("gewinde", g6["id"], "preis", None)
 db.aendern("gewinde", g6["id"], "zeit", 12)
 tab = db.tabellen()
 pos, (z, s) = rechnung()
-assert nah(z[0]["gewinde_preis"], 2.2) and z[0]["gewindezeit"] == 0
+assert nah(z[0]["gewinde_preis"], 2.2) and nah(z[0]["gewindezeit"], gz)      # alte Spalte zeit zählt nicht
 assert rechnen.status(pos[0], rechnen.position_werte(pos[0], kopf, k, tab), kopf, k) == \
     "WARNUNG: Gewinde M6 ohne Preis je Stück (Einstellungen › Gewinde)"
 assert z[0]["hinweis"] == "Gewinde M6 ohne Preis", z[0]["hinweis"]

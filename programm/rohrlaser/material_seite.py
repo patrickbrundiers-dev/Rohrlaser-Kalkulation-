@@ -13,13 +13,14 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSize, Qt, QTimer, 
 from PySide6.QtGui import QBrush, QFont
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QDialogButtonBox,
                                QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
-                               QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QSplitter,
+                               QLineEdit, QListWidget, QListWidgetItem, QMenu, QPushButton, QSplitter,
                                QTableView, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
 from . import material_ki, materialplattform as mp, stil
 from .stammdaten import zahl_als_text
+from . import bausteine
 
 TITEL = "Material"
 BLOCK = 500
@@ -160,8 +161,9 @@ class MaterialBereich(QWidget):
         # ---- Kopfzeile
         self.suche = QLineEdit()
         # kurzer Platzhalter: bei 1024 px bleibt neben den Knöpfen nur Platz für den Anfang (UI-Funktionsprüfung B-02);
-        # alle Beispiele stehen im Tooltip
-        self.suche.setPlaceholderText("Suchen: 40x40x2, Edelstahl …")
+        # alle Beispiele stehen im Tooltip; noch kürzer, weil das Feld bei echten 1024 px (Fenster nicht mehr vom
+        # Angebotskopf verbreitert, UI 3.0 U4) mit breiterer Schrift nur ~180 px hat
+        self.suche.setPlaceholderText("Suchen: 40x40x2 …")
         self.suche.setClearButtonEnabled(True)
         self.suche.setToolTip("Live-Suche über Abmessung, Werkstoff, Werkstoff-Nr., Gleichnamen (V2A, AISI 304), "
                               "Materialgruppe und Lieferant, z. B. 40x40x2, Edelstahl, Rundrohr 42,4x2, 1.4301; „42x2“ findet auch "
@@ -868,9 +870,10 @@ class MaterialBereich(QWidget):
         if not self.darf(tabelle):
             return False
         if an and frage and not getattr(self.f, "stumm", False):
-            if QMessageBox.question(self, "Archivieren", f"„{wert}“ archivieren?\n\nEs erscheint nicht mehr in neuen "
-                                    "Auswahllisten. Bestehende Angebote rechnen unverändert weiter; nichts wird "
-                                    "gelöscht. Zurückholen geht über Mehr → Archivierte zeigen.") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Archivieren", f"„{wert}“ archivieren?\n\nEs erscheint nicht mehr in neuen "
+                                         "Auswahllisten. Bestehende Angebote rechnen unverändert weiter; nichts wird "
+                                         "gelöscht. Zurückholen geht über Mehr → Archivierte zeigen.",
+                                         ja="Archivieren", nein="Behalten"):
                 return False
         mp.archivieren(self.db, tabelle, wert, an)
         self.f.meldung(f"{wert} {'archiviert' if an else 'zurückgeholt'}.")
@@ -1136,11 +1139,11 @@ class MaterialBereich(QWidget):
         erg = mp.preisliste_lesen(text, lieferant or None, self.db.kontext())
         if frage and not getattr(self.f, "stumm", False):
             fehler = "\n".join(f"Zeile {n}: {g}" for n, g in erg["fehler"][:15])
-            if QMessageBox.question(self, "Preisliste importieren",
-                                    f"{len(erg['zeilen'])} Zeilen lesbar, {len(erg['fehler'])} mit Fehler."
-                                    + (f"\n\n{fehler}" if fehler else "")
-                                    + "\n\nImportieren? Vorher wird gesichert. Aktive Preise bleiben, übernehmen geht "
-                                    "danach je Material.") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Preisliste importieren",
+                                         f"{len(erg['zeilen'])} Zeilen lesbar, {len(erg['fehler'])} mit Fehler."
+                                         + (f"\n\n{fehler}" if fehler else "")
+                                         + "\n\nImportieren? Vorher wird gesichert. Aktive Preise bleiben, übernehmen geht "
+                                         "danach je Material.", ja="Importieren", nein="Abbrechen"):
                 return None
         for n in {z["lieferant"] for z in erg["zeilen"]} - set(self.db.kontext().zukauf_lieferanten):
             self.db.neu("zukauf_lieferanten", dict(name=n))
@@ -1202,7 +1205,7 @@ class MaterialBereich(QWidget):
                 + ("" if mit_w or not p["werkstoffe"] else
                    "\n\nWerkstoffe sind admin-geschützt: nur Profile werden angelegt."))
         if frage and not getattr(self.f, "stumm", False):
-            if QMessageBox.question(self, "Aus dem EK anlegen", text) != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Aus dem EK anlegen", text, ja="Anlegen", nein="Abbrechen"):
                 return None
         erg = erp_anlegen.ausfuehren(self.db, p, mit_werkstoffen=mit_w)
         f = self.window()
@@ -1218,9 +1221,9 @@ class MaterialBereich(QWidget):
         if not z or not v or not self.darf("preise"):
             return None
         if frage and not getattr(self.f, "stumm", False):
-            if QMessageBox.question(self, "Preisvorschlag", f"{z['profil_id']} · {z['werkstoff_id']}: "
-                                    f"{zahl_als_text(v['preis_m'], 2)} €/m als aktiven Preis übernehmen?\n\n"
-                                    f"{v['begruendung']}") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Preisvorschlag", f"{z['profil_id']} · {z['werkstoff_id']}: "
+                                         f"{zahl_als_text(v['preis_m'], 2)} €/m als aktiven Preis übernehmen?\n\n"
+                                         f"{v['begruendung']}", ja="Übernehmen", nein="Abbrechen"):
                 return None
         b = material_ki.befund(material_ki.VORSCHLAG, "historie", f"{z['profil_id']} · {z['werkstoff_id']}",
                                f"Preisvorschlag {zahl_als_text(v['preis_m'], 2)} €/m", v["begruendung"],

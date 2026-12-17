@@ -28,7 +28,7 @@ from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
                                QHBoxLayout,
-                               QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QSplitter,
+                               QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton, QSplitter,
                                QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout,
                                QWidget)
 
@@ -53,6 +53,7 @@ from . import outlook_anfragen as ol
 from . import stil
 from . import virenpruefung as vp
 from .klartext import fehler_text
+from . import bausteine
 
 AKTUALISIEREN_S = 30
 GESENDET_ABSTAND = 300      # Gesendete Elemente höchstens alle 5 Minuten lesen (nur bei offenen Angebots-Mails)
@@ -586,9 +587,9 @@ class AnfragenSeite(QWidget):
         if a is None or self.db.nur_lesen:
             return False
         if fragen and not self.f.stumm:
-            if QMessageBox.question(self, "Sperre aufheben", f"{name} wieder freigeben?\n\nNur wenn sicher ist, dass "
-                                    "die Datei harmlos ist (Fehlalarm). Der Windows-Virenschutz prüft sie beim "
-                                    "Öffnen trotzdem.") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Sperre aufheben", f"{name} wieder freigeben?\n\nNur wenn sicher ist, dass "
+                                         "die Datei harmlos ist (Fehlalarm). Der Windows-Virenschutz prüft sie beim "
+                                         "Öffnen trotzdem.", ja="Freigeben", nein="Abbrechen"):
                 return False
         ok = bool(self.ablage().sperre_aufheben(a, [name], grund=f"von {self.ich()} als Fehlalarm freigegeben"))
         self.neu_laden()
@@ -1672,9 +1673,9 @@ class AnfragenSeite(QWidget):
 
     def _extern(self, pfad):
         """Knopf „Extern öffnen“ in der Vorschau: mit dem Programm, das Windows dafür vorsieht."""
-        if not self.f.stumm and QMessageBox.question(
+        if not self.f.stumm and not bausteine.entscheiden(
                 self, "Extern öffnen", f"{ak.Path(pfad).name}\nmit dem zugehörigen Programm öffnen?\n\n"
-                "Makros in Office-Dateien können dort laufen.") != QMessageBox.Yes:
+                "Makros in Office-Dateien können dort laufen.", ja="Öffnen", nein="Abbrechen"):
             return
         self.f.datei_oeffnen(pfad)
 
@@ -1696,7 +1697,7 @@ class AnfragenSeite(QWidget):
         except ak.SchonUebernommen as e:
             self.f.meldung(str(e), fehler=True)
             if not self.f.stumm:
-                QMessageBox.information(self, "Anfrage übernehmen", str(e))
+                bausteine.mitteilen(self, "Anfrage übernehmen", str(e))
             self.neu_laden()
             return None
         except (ak.AblageFehler, OSError) as e:
@@ -1887,9 +1888,27 @@ class AnfragenSeite(QWidget):
                 "alle Kollegen), dort kann sie wiederhergestellt werden." + extra + "\n\nGrund (freiwillig):")
             if not gut:
                 return None
-        neu = self._ausfuehren(lambda abl, x: abl.loeschen(x, grund or ""), "Anfrage {nr} gelöscht (Ordner „Gelöscht“).")
+        neu = self._ausfuehren(lambda abl, x: abl.loeschen(x, grund or ""))
         if neu is not None:
+            # UI 3.0 U3: „Rückgängig“ direkt in der Meldung (holt die Anfrage aus „Gelöscht“ zurück wie
+            # „Wiederherstellen“), statt erst in den Ordner „Gelöscht“ wechseln zu müssen
+            self.f.meldung(f"Anfrage {a.nr} gelöscht (Ordner „Gelöscht“).",
+                           aktion=("Rückgängig", lambda: self._loeschen_zuruecknehmen(neu)))
             self._eingang_ablegen(neu)
+        return neu
+
+    def _loeschen_zuruecknehmen(self, akte):
+        """„Rückgängig“ nach dem Löschen: gelöschte Anfrage wiederherstellen und wieder auswählen."""
+        try:
+            neu = self.ablage().wiederherstellen(akte)
+        except (ak.AblageFehler, OSError) as e:
+            self.f.meldung(f"{akte.nr}: {fehler_text(e) if isinstance(e, OSError) else e}", fehler=True)
+            self.neu_laden()
+            return None
+        self.f.meldung(f"Anfrage {akte.nr} wiederhergestellt.")
+        self.neu_laden()
+        self.ordner_waehlen(neu.status)
+        self.waehlen(neu.nr)
         return neu
 
     def wiederherstellen(self):
@@ -2575,9 +2594,10 @@ class AnfragenSeite(QWidget):
         a = self.akte()
         if a is None:
             return None
-        if not self.f.stumm and QMessageBox.question(
+        if not self.f.stumm and not bausteine.entscheiden(
                 self, "Zusammenführung rückgängig", "Die zuletzt zusammengeführten Anfragen wieder trennen? Ihre Mails "
-                "und Dokumente werden hier ausgeblendet, die Anfragen sind wieder eigenständig.") != QMessageBox.Yes:
+                "und Dokumente werden hier ausgeblendet, die Anfragen sind wieder eigenständig.",
+                ja="Trennen", nein="Abbrechen"):
             return None
         try:
             wieder = sa.rueckgaengig(self.ablage(), a, jid, ich=self.ich(), admin=admin_schutz.ist_admin(self.db))

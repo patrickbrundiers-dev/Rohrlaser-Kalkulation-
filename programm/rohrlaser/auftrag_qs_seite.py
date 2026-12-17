@@ -50,6 +50,10 @@ def _tabelle(spalten, dehnen=1):
     kopf = t.horizontalHeader()
     kopf.setSectionResizeMode(QHeaderView.ResizeToContents)
     kopf.setSectionResizeMode(dehnen, QHeaderView.Stretch)
+    # die dehnbare Spalte schrumpft bei 1024 px sonst bis auf 8 px, ihr Kopf („Artikel“) wäre abgeschnitten
+    # (Layout-Rundgang, UI 3.0 U4); dann lieber waagrecht blättern
+    fm = kopf.fontMetrics()
+    kopf.setMinimumSectionSize(max(kopf.minimumSectionSize(), fm.horizontalAdvance(spalten[dehnen]) + 2 * fm.height()))
     return t
 
 
