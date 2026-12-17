@@ -1067,68 +1067,6 @@ def formularzeile(titel, feld, einheit="", hilfe="", pruefen=None):
     return w
 
 
-class EditorRahmen(QWidget):
-    """Gemeinsamer Rahmen der Editoren (Rohr, Blech, Baugruppe, Satz in 3D, Konstruktion, Schneidweg): Werkzeugleiste
-    oben, Ebenen/Schritte links, Ansicht in der Mitte, Eigenschaften rechts, Statuszeile unten. Die Seitenteile sind
-    über Teiler verschiebbar und ein-/ausklappbar; unter schmal_ab Pixeln Breite klappt die linke Seite ein.
-    - werkzeug (QHBoxLayout als FlussLayout-Zeile), links/rechts (QVBoxLayout), mitte_setzen(widget), status (QLabel)
-    - seite_zeigen("links"|"rechts", bool)"""
-
-    def __init__(self, schmal_ab=1200, parent=None):
-        from PySide6.QtWidgets import QSplitter
-        super().__init__(parent)
-        self.setObjectName("editorrahmen")
-        self.schmal_ab = schmal_ab
-        v = QVBoxLayout(self)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(design.ABSTAND_KLEIN)
-        self.werkzeugleiste = QFrame()
-        self.werkzeugleiste.setObjectName("editor_werkzeugleiste")
-        self.werkzeug = FlussLayout(self.werkzeugleiste)
-        v.addWidget(self.werkzeugleiste)
-        self.teiler = QSplitter(Qt.Horizontal)
-        self.teiler.setObjectName("editor_teiler")
-        self.links_rahmen, self.links = self._seite("editor_links")
-        self.mitte_rahmen = QWidget()
-        self.mitte_layout = QVBoxLayout(self.mitte_rahmen)
-        self.mitte_layout.setContentsMargins(0, 0, 0, 0)
-        self.rechts_rahmen, self.rechts = self._seite("editor_rechts")
-        for w in (self.links_rahmen, self.mitte_rahmen, self.rechts_rahmen):
-            self.teiler.addWidget(w)
-        self.teiler.setStretchFactor(0, 1)
-        self.teiler.setStretchFactor(1, 4)
-        self.teiler.setStretchFactor(2, 1)
-        self.teiler.setCollapsible(1, False)
-        v.addWidget(self.teiler, 1)
-        self.status = QLabel()
-        self.status.setObjectName("editor_status")
-        v.addWidget(self.status)
-        self._links_von_hand = None
-
-    def _seite(self, name):
-        rahmen = QFrame()
-        rahmen.setObjectName(name)
-        lay = QVBoxLayout(rahmen)
-        lay.setContentsMargins(design.ABSTAND_KLEIN, 0, design.ABSTAND_KLEIN, 0)
-        lay.setSpacing(design.ABSTAND_KLEIN)
-        return rahmen, lay
-
-    def mitte_setzen(self, w):
-        self.mitte_layout.addWidget(w)
-        return w
-
-    def seite_zeigen(self, seite, an):
-        r = self.links_rahmen if seite == "links" else self.rechts_rahmen
-        r.setVisible(bool(an))
-        if seite == "links":
-            self._links_von_hand = bool(an)
-
-    def resizeEvent(self, ev):
-        super().resizeEvent(ev)
-        if self._links_von_hand is None and self.links.count():
-            self.links_rahmen.setVisible(self.width() >= self.schmal_ab)
-
-
 class AuswahlDelegat:
     """Fabrik für einen Tabellen-Delegaten, der Text zeigt und erst beim Bearbeiten eine Auswahlliste öffnet (statt
     einer dauerhaft eingebetteten QComboBox je Zeile: schneller, ruhiger, gleich hoch wie die übrigen Zeilen).

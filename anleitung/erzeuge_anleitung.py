@@ -1181,6 +1181,8 @@ def kapitel_start(i):
            "<b>⌕ Befehl, Angebot oder Kunde suchen Strg+K</b>. Mit "
            "durchsucht werden auch die <b>Knöpfe der offenen Seite</b>, im Angebot z. B. <i>Optimieren</i>, "
            "<i>Zusatzarbeiten …</i>, <i>Material …</i> oder <i>Angebot (PDF)</i>.")
+    i.text("Seit 0.9.747 findet die Suche auch <b>Aufträge</b> (Auftragsnummer, Kunde, Projekt, Status); "
+           "<b>Enter</b> öffnet die Seite Aufträge mit dem gewählten Auftrag.")
     i.abschnitt("Kopf der Bereiche", marke="seitenkopf_bereiche")
     i.text("Jeder Bereich der Seitenleiste beginnt mit einer Kopfzeile: links der Name des Bereichs groß "
            "(z. B. <b>Angebote</b>, <b>Aufträge</b>, <b>Versand</b>), daneben in Grau ein Satz, wofür der Bereich da "
@@ -4118,7 +4120,11 @@ def kapitel_angebot(i):
             "erzeugt das Angebots-PDF.")
     i.text("In Textfeldern (Kopf, Suchfelder, eine Zelle in Bearbeitung) wirken Strg+Z, Strg+C, Strg+V und Entf wie "
            "gewohnt nur im Text. Alle Kürzel stehen im Anhang ([[tastenkuerzel]]) und im Programm unter "
-           "<i>Hilfe → Tastenkürzel …</i>.")
+           "<i>Hilfe → Tastenkürzel …</i> (<b>Strg+F1</b>): seit 0.9.770 als Tabelle mit Suchfeld, z. B. „Strg+D“, "
+           "„Position“ oder „3D“.")
+    i.text("Ein <b>Rechtsklick</b> in eine Tabelle ohne eigenes Menü zeigt seit 0.9.770 <i>Kopieren</i> (Strg+C) und "
+           "<i>Alles markieren</i> (Strg+A); Tabellen mit eigenem Menü (z. B. Positionen, Angebote) behalten ihr "
+           "Menü.")
     i.abschnitt("Meldungen ohne OK-Klick", marke="meldungen")
     i.text("Hinweise und Erfolge erscheinen als kleine <b>Einblendung</b> unten rechts und verschwinden von selbst; "
            "nichts muss mit OK bestätigt werden. Nach dem Löschen oder einer Sammeländerung steht in der Einblendung "
@@ -6318,6 +6324,9 @@ def kapitel_step(i):
             "<b>gelb – unsicher</b>: aus Flächen genäht, Toleranz gröber als 0,01 mm, die STEP-Datei selbst ist nur grob "
             "genau, der Körper liegt deckungsgleich auf einem anderen (doppelt im CAD, Anzahl prüfen) oder die "
             "Prüfwerte des CAD weichen leicht ab (0,1 bis 0,5 %).",
+            "<b>Zwei gleiche Rohre an derselben Stelle</b> (z. B. Variante links und rechts übereinander gezeichnet, "
+            "mit verschiedenen Bohrungen): seit 0.9.773 werden beide als Rohr gemessen, nicht mehr eines als "
+            "Verbundkern. Das zweite trägt den Hinweis „zwei Teile übereinander, Anzahl prüfen“ und steht auf prüfen.",
             "<b>blau – reparierbar</b>: der Körper hat Fehler (z. B. falsch orientierte Flächen, Selbstüberschneidung), "
             "eine Reparatur an einer Kopie war erfolgreich.",
             "<b>rot – fehlerhaft</b>: offen, nicht reparierbar oder Volumen/Oberfläche weichen um mehr als 0,5 % von den "
@@ -8543,6 +8552,16 @@ def kapitel_optimieren(i):
            "Struktur bzw. Merkmale, in der Mitte die Ansicht mit den Eingaben darunter, rechts das Ergebnis und unten "
            "die Kennzahlen mit den Prüfmeldungen; übernommen wird unten rechts. Alle öffnen maximiert "
            "([[schweissbaugruppe]], [[satz_3d]]).", kurz=True)
+    i.text("<b>Gleiche Tasten in allen Editoren</b> (seit 0.9.771): <b>Strg+Z</b> / <b>Strg+Y</b> Rückgängig und "
+           "Wiederholen, <b>Strg+1</b> blendet die linke Seite (Merkmale bzw. Struktur) aus und ein, <b>Strg+2</b> die "
+           "rechte (Eigenschaften bzw. Ergebnis), <b>F</b> passt im 3D das ganze Modell ein, <b>1–6</b> und <b>0</b> "
+           "wählen die Ansicht. Im Rohr- und Blech-Editor kommen <b>Entf</b> (Kontur löschen), <b>Strg+D</b> "
+           "(duplizieren) und die Werkzeugtasten dazu. Alle stehen auch unter <i>Hilfe → Tastenkürzel …</i> "
+           "(Strg+F1). In Schweißbaugruppe und Satz in 3D gibt es Wiederholen, sobald 3D-Daten da sind.", kurz=True)
+    i.text("<b>Menüband passt sich der Breite an</b> (seit 0.9.771): Ist das Fenster für alle Knöpfe mit Text zu "
+           "schmal, zeigen zuerst Rückgängig und Wiederholen, dann die Knöpfe mit dem längsten Text nur ihr Symbol; "
+           "der Name steht im Tooltip. Gekürzte Texte wie „Rüc…gig“ gibt es nicht mehr. Reicht auch das nicht, lässt "
+           "sich das Band waagerecht rollen.", kurz=True)
     i.text("Schneidweg-Rechner und Blech-Editor haben denselben Rahmen: oben das <b>Menüband</b>, links die "
            "<b>Merkmale</b> des Teils mit ihrer Herkunft, in der Mitte <b>3D-Modell</b> und <b>Skizze</b>, rechts die "
            "<b>Eigenschaften</b> des gewählten Merkmals, unten Kennzahlen und <b>Prüfmeldungen</b>. Das Fenster öffnet "
@@ -19608,7 +19627,7 @@ def kapitel_admin_datenbank(i):
             "<i>Sicherung\\Dokumente</i> gespiegelt, nur geänderte Dateien werden kopiert. Ältere Stände geänderter "
             "Dateien bleiben 30 Tage unter <i>Dokumente\\alt</i> (seit 0.9.723, nur solange die Datei in der Ablage "
             "noch da ist), Stände gelöschter Dateien 60 Tage. "
-            "Liegt der Spiegel auf derselben Platte wie die Ablage, ist jede Datei darin seit 0.9.770 ein Verweis auf die "
+            "Liegt der Spiegel auf derselben Platte wie die Ablage, ist jede Datei darin seit 0.9.774 ein Verweis auf die "
             "Datei der Ablage statt einer zweiten Kopie (Vorgabe Patrick: keine doppelten Datenspeicherungen): er belegt "
             "keinen Platz doppelt, eine versehentlich gelöschte oder durch eine neue Fassung ersetzte Datei bleibt aber "
             "rettbar. Vorhandene volle Kopien werden beim nächsten Sichern nach einem Inhaltsvergleich zu Verweisen, ältere "

@@ -307,7 +307,7 @@ def _widgets():
             grund = nicht_wirksam(f.name, m)
             teile = [t for t in (self.zusatz, f"Richtwert {rt}" if abw and rt else "", grund) if t]
             self.hinweis.setText(" · ".join(teile))
-            self.name.setStyleSheet(f"color: {design.TEXT_GRAU};" if grund else "")
+            stil.textrolle(self.name, "neben" if grund else None)
             self.eingabe.setEnabled(not self.editor.gesperrt())
 
         def speichern(self, text):
