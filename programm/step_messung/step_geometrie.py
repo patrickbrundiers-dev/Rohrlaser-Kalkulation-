@@ -7785,6 +7785,9 @@ def _zeitlimit_rohr(solid, datei, koerper, grund, fraes=None):
     return t
 
 
+LAGER_HUELLE = "Lager"      # Kategorie, die ohne runde Form nur per Hüllmaß übernommen wird (R2b)
+
+
 def normersatz_von(solid, liste, name):
     """Eintrag aus info["normersatz"] (step_normersatz), wenn solid der Ersatzzylinder dieses Bauteils ist: gleicher
     Bauteilname, drei Flächen, Hülle Durchmesser × Durchmesser × Länge. Sonst None."""
@@ -7845,7 +7848,13 @@ def normteil_laut_name(solid, datei, koerper, name, pfad="", ersatz=None):
             rund = df.rundteil(fl)
         except Exception:  # dann die Hüllmaße des Quaders
             rund = None
-        if rund is None and kat in zukaufteile.FORM_RUND:
+        if rund is None and kat == LAGER_HUELLE:
+            # Lager laut Name, aber nicht rund (Flanschgehäuse UCFL, Außenring mit Deckscheiben; Algorithmus 4.0 R2b,
+            # Patrick 17.12.2026 „Ja, nur bis 150 mm“): nur die Hüllmaße als Frästeil statt voller Profilmessung
+            # (bis zu 30 s je Kopie). Die Grenze KLEIN_BIS gilt oben schon; der Hinweis bleibt sichtbar (prüfen).
+            t.hinweise.append(f"{grund}, {kat} nicht rund: {zukaufteile.NUR_HUELLE} "
+                              f"(bis {zukaufteile.KLEIN_BIS:.0f} mm), prüfen")
+        elif rund is None and kat in zukaufteile.FORM_RUND:
             return f"{grund}, aber {zukaufteile.FORM_PASST_NICHT} ({kat}: kein runder Körper) – voll gemessen, prüfen"
         if rund is not None:
             rund["volumen"] = d.get("volumen")

@@ -3893,7 +3893,7 @@ def kapitel_angebot(i):
            "nur als Hüllrechteck: Schneidweg und Konturen gelten wie gemessen, die 3D-Ansicht im Editor zeigt den "
            "Körper der STEP mit allen Konturen (Hinweis im Importbericht).", kurz=True)
     i.abschnitt("Vieleckrohr (Sechskant, Achtkant …)", marke="vieleckprofile")
-    i.text("Eigene Profilform in den Stammdaten Profile (ab 0.9.756): A = <b>Schlüsselweite</b> (Abstand zweier "
+    i.text("Eigene Profilform in den Stammdaten Profile (ab 0.9.767): A = <b>Schlüsselweite</b> (Abstand zweier "
            "gegenüberliegender Seiten), B = <b>Seitenzahl</b> (3 bis 12), Wandstärke. Profil-ID <i>PG6 40x2</i> = "
            "Sechskant, Schlüsselweite 40, Wand 2. Das Programm rechnet exakt: Umfang und Trennschnitt n × SW × "
            "tan(180°/n), Querschnitt (Gewicht) mit der Innenkontur um die Wand parallel, Hüllkreis = Eckmaß "
@@ -6076,6 +6076,13 @@ def kapitel_step(i):
             "Hinweis sagt <i>Norm DIN 933 im Bauteilnamen, aber Form passt nicht (Schraube: kein runder Körper) – "
             "voll gemessen, prüfen</i>, und sie steht in der Zukaufteil-Liste nur als Vorschlag (bleibt "
             "Fertigungsteil, bis du sie annimmst).",
+            "<b>Lager ohne runde Form (ab 0.9.767):</b> Ein Lager mit sicherer Bezeichnung im Namen (<i>6204 ZZ</i>, "
+            "<i>UCFL204</i>), dessen Körper nicht rund ist (eckiges Flanschgehäuse, Außenring mit Deckscheiben), wird "
+            "bis 150 mm nicht mehr voll gemessen: es kommt mit seinen Hüllmaßen als Frästeil und steht als sicheres "
+            "Zukaufteil <i>Lager</i> in der Liste, Grund <i>Lagerbezeichnung UCFL204 im Bauteilnamen, nicht rund: nur "
+            "Hüllmaß übernommen</i>. Der Hinweis <i>… Lager nicht rund: nur Hüllmaß übernommen (bis 150 mm), "
+            "prüfen</i> bleibt am Teil sichtbar. Größere Teile und alle anderen Normteil-Arten (Schraube, Scheibe …) "
+            "werden wie oben voll gemessen.",
             "<b>Ketten, Schäkel, Zylinder und Normteil-Baugruppen (seit 0.9.671):</b> Kettenglieder, Ketten und Schäkel "
             "(<i>Kette</i>, <i>Kettenglied</i>, <i>Schäkel</i>, <i>chain</i>, <i>shackle</i>, polnisch <i>łańcuch</i>, "
             "<i>ogniwo</i>, <i>szekla</i>) sind die Kategorie <i>Kette/Schäkel</i> und werden wie Schrauben nicht "
