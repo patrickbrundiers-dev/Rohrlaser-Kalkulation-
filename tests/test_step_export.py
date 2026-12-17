@@ -250,4 +250,12 @@ for name in ("W_Winkel", "W_Z", "W_U_Ausklinkung", "W_Schale"):
         assert [round(abs(x["laenge"])) for x in a1["schenkel"]] == [round(abs(x["laenge"])) for x in a2["schenkel"]]
 ok("X5 Kantteile: U 40 × 60 außen, Volumen mit Bogenanteil, Loch und Gravur in der Biegung; Winkel, Z, U, Schale aus der "
    "STEP-Messung gleich groß und schwer, Messung erkennt die Schenkel wieder")
+# X6 Bohrung im Flansch eines Trägers (Flansch 5,2 dicker als Steg 3,8): Zylinder durch den ganzen Flansch wie die
+# Lochwand im 3D (Codex-Befund 16.12.2026: vorher Steg-Dicke, im STEP blieb 0,4 mm Flansch stehen)
+ipe = dict(form="I-/H-Träger", a=80, b=46, wand=3.8, profil_id="IPE 80")
+for seite, q, soll in (("Flansch oben", 8.0, 5.2), ("Steg", 10.0, 3.8)):
+    t = se.rohr_teil(dict(konturen=[dict(art=sw.BOHRUNG, anzahl=1, d=10, x=100, q=q, seite=seite)]), ipe, 300)
+    (z,) = [w for w in t["werkzeuge"] if w.get("art") == "zylinder"]
+    assert abs(z["h"] - (soll + 2 * se.UEBER)) < 1e-3, (seite, z["h"])
+ok("X6 Bohrung im Flansch eines Trägers geht durch den ganzen Flansch (5,2 mm), im Steg 3,8 mm")
 print("Alle Tests STEP-Export bestanden.")
