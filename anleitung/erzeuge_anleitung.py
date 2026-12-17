@@ -5000,7 +5000,8 @@ def kapitel_step(i):
             "gelasert, Umformen als Zusatzarbeit prüfen“; einen Preis setzt das Programm dafür nicht. Ist die Wand "
             "nur an den schrägen Flanken der Rinne etwas dicker, steht statt „Wandstärke nicht einheitlich“ die "
             "Wandstärke mit dem Wert an den Flanken. Anbaubleche gelten nie als Sicke. Das Teil steht auf "
-            "<i>prüfen</i>.",
+            "<i>prüfen</i>. Der Rohr-Editor zeigt die Rinne nicht; die Gegenprobe meldet deshalb an solchen Rohren "
+            "eine Abweichung über 3 mm, obwohl Schnitt und Konturen genau wie in der STEP sind.",
             "<b>Schräge Konturen</b> (seit 0.9.505): Steht die Schnittfläche einer Sonderkontur in der STEP schräg "
             "zur Wand (gemessen ab 0,5°, z. B. ein Fenster mit Schlitz, dessen Flanken 33° geneigt sind), misst der "
             "Import auch ihren Rand auf der Innenwand. Mit <i>3D-Schnittbearbeitung</i> zeigt der Editor die Kontur "

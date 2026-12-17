@@ -117,14 +117,14 @@
    "Ed": "ok (0.01 mm)",
    "L": "ok",
    "S": "ok (Bilanz)",
-   "status": "teilweise"
+   "status": "erkannt und dargestellt"
   },
   "B07": {
    "E": "ok",
    "Ed": "ok (0.06 mm)",
    "L": "ok",
    "S": "ok 137.90 gegen Soll 137.90 mm (0.00)",
-   "status": "teilweise"
+   "status": "erkannt und dargestellt"
   },
   "B08": {
    "E": "ok",
@@ -250,7 +250,7 @@
    "Ed": "ok (0.01 mm)",
    "L": "ok",
    "S": "ok (Bilanz)",
-   "status": "teilweise"
+   "status": "erkannt und dargestellt"
   },
   "D02": {
    "E": "–",
@@ -267,11 +267,11 @@
    "status": "erkannt und dargestellt"
   },
   "D04": {
-   "E": "nein",
-   "Ed": "ok (0.02 mm)",
+   "E": "ok",
+   "Ed": "nein 3.00 mm",
    "L": "ok",
    "S": "ok (Bilanz)",
-   "status": "Lücke"
+   "status": "erkannt und dargestellt"
   },
   "E01": {
    "E": "ok",
@@ -386,5 +386,5 @@
    "status": "erkannt und dargestellt"
   }
  },
- "stand": "16.12.2026, main 0.9.741 + PR 966/968"
+ "stand": "17.12.2026, main 0.9.750 + PR 966/968/944/949/951 (D04: REF12 wird mit H4 übernommen, Editor zeigt die Längssicke nicht -> Gegenprobe über 3 mm)"
 }
