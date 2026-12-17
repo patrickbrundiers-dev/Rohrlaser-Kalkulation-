@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.754", "<b>STEP-Prüfdialog öffnet schneller</b> (Performance-Plan, Paket 4): Die 3D-Gegenprobe vor dem "
+                "Prüfdialog sucht die nächste Kante der STEP nur noch dort, wo sie überhaupt näher liegen kann. Das "
+                "Ergebnis ist genau dasselbe, die Gegenprobe braucht aber etwa die Hälfte der Zeit; offene Profile "
+                "(L, U, C, Flachstahl) brauchen am längsten und werden schon ab drei Teilen auf mehrere Prozesse "
+                "verteilt.",
+                "STEP-Prüfdialog: 3D-Gegenprobe etwa doppelt so schnell, Ergebnis gleich"],
     ["0.9.753", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
                 "Die Regeln des Prüfdialogs (Satz oder Einzelteile, Anzahl je Satz, Unterbaugruppe, Satz am Dateinamen, "
                 "was beim Übernehmen in die Positionen geschrieben wird) stehen jetzt in einem eigenen Programmteil "
