@@ -7,8 +7,8 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from . import dfm, feiertage, funktionen, naht, navigation3d, normprofile, ovalprofile, rp_profile, visualisierung, \
-    zeit_zusatz
+from . import dfm, feiertage, funktionen, naht, navigation3d, normprofile, ovalprofile, rp_profile, vieleckprofile, \
+    visualisierung, zeit_zusatz
 from . import geometrie as _geometrie
 from . import packkern
 from .stil import DICHTEN, THEMES
@@ -18,7 +18,8 @@ EINGABE_RICHTUNGEN = ("nach unten", "nach rechts")      # Einstellung eingabe_ri
 
 PREISBASIS = ("€/kg", "€/Stange", "€/m")
 PROFILFORMEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", "Flachstahl",
-                "I-/H-Träger", "T-Profil", rp_profile.FORM, *ovalprofile.FORMEN, "Sonderprofil")
+                "I-/H-Träger", "T-Profil", rp_profile.FORM, *ovalprofile.FORMEN, vieleckprofile.FORM, "Sonderprofil")
+# Vieleckrohr (Algorithmus 3.0 Q2, E-4): A = Schlüsselweite, B = Seitenzahl (vieleckprofile.py)
 # Offene Profile: A = Höhe (U, C: Steg; L: längerer Schenkel; Flachstahl: Breite), B = Breite (U, C: Flansch; L:
 # kürzerer Schenkel; Flachstahl leer), Wandstärke = Blechdicke. C-Profil: Querschnitt über 'Fläche manuell'
 # (Abkantung nicht in den Maßen).
@@ -27,7 +28,7 @@ PROFILFORMEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "U-Profil", "C-Profil
 # sie ein), weil die Flanschdicke nicht in den Maßen steht.
 TRAEGER = ("I-/H-Träger", "T-Profil")
 OFFENE_PROFILE = ("U-Profil", "C-Profil", "L-Profil", "Flachstahl") + TRAEGER
-MIT_B = ("Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", rp_profile.FORM) + TRAEGER
+MIT_B = ("Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", rp_profile.FORM, vieleckprofile.FORM) + TRAEGER
 KATEGORIEN = ("Stahl", "Edelstahl", "Aluminium", "Buntmetall")
 # Lasereigenschaften je Werkstoff (Patrick 24.10.2026 „Werkstoffliste spezifischer auf Rohrlaser“, alle leer = wie
 # bisher): Schneidgas-Vorgabe, nur Faserlaser (reflektierende Werkstoffe), Rohrart (ohne Naht: keine Nahtvorgabe)
@@ -152,6 +153,8 @@ def flaeche_berechnet(p):
         return r["flaeche"] if r else None
     if form in ovalprofile.FORMEN:    # Flachoval, Halbflachoval, Elliptisch (Plan ArTube G1)
         return ovalprofile.flaeche(form, a, b, s)
+    if form == vieleckprofile.FORM:     # Schlüsselweite, Seitenzahl, Wand (Q2)
+        return vieleckprofile.flaeche(a, b, s)
     return None
 
 
@@ -189,6 +192,8 @@ def huellkreis(p):
         return max(a, b)
     if form == ovalprofile.HALBFLACHOVAL and b is not None:
         return math.hypot(a, b)                 # wie das Hüllrechteck (sichere Seite)
+    if form == vieleckprofile.FORM:
+        return vieleckprofile.huellkreis(a, b)  # Eckmaß
     return None
 
 

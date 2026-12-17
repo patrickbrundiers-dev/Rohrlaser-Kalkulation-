@@ -3882,6 +3882,22 @@ def kapitel_angebot(i):
            "Sonderkontur mit dem Umriss der STEP. <b>Halbflachoval</b> und <b>Elliptisch</b> kennt das Editor-Modell "
            "nur als Hüllrechteck: Schneidweg und Konturen gelten wie gemessen, die 3D-Ansicht im Editor zeigt den "
            "Körper der STEP mit allen Konturen (Hinweis im Importbericht).", kurz=True)
+    i.abschnitt("Vieleckrohr (Sechskant, Achtkant …)", marke="vieleckprofile")
+    i.text("Eigene Profilform in den Stammdaten Profile (ab 0.9.756): A = <b>Schlüsselweite</b> (Abstand zweier "
+           "gegenüberliegender Seiten), B = <b>Seitenzahl</b> (3 bis 12), Wandstärke. Profil-ID <i>PG6 40x2</i> = "
+           "Sechskant, Schlüsselweite 40, Wand 2. Das Programm rechnet exakt: Umfang und Trennschnitt n × SW × "
+           "tan(180°/n), Querschnitt (Gewicht) mit der Innenkontur um die Wand parallel, Hüllkreis = Eckmaß "
+           "SW ÷ cos(180°/n). Im Fenster <i>Profil neu</i> heißen die Felder Schlüsselweite (A) und Seitenzahl (B); "
+           "getippt wird <i>pg6 40x2</i> erkannt. Ältere Datendateien bekommen die Form beim ersten Start in die "
+           "Auswahl Profilformen.", kurz=True)
+    i.text("<b>Aus der STEP</b>: Ein Rohr mit regelmäßigem Vieleck außen wird Vieleckrohr, wenn die Wand sicher "
+           "gemessen ist und der gemessene Querschnitt auf 1 % zur Formel passt; sonst (z. B. runde Bohrung) bleibt "
+           "es Sonderprofil. Alle Messwerte, Konturen, Enden und der Schneidweg bleiben genau wie die STEP; neu sind "
+           "nur Profilform, Profil-ID und Status <i>sicher</i>. Der Import legt die Abmessung in den Stammdaten an, "
+           "wenn sie fehlt. Wie beim Halbflachoval kennt das Editor-Modell nur das Hüllrechteck (Eckmaß × "
+           "Schlüsselweite) mit dem echten Umriss im Bild: Konturen liegen in der Skizze auf der Seite, in deren "
+           "Richtung sie sitzen, die 3D-Ansicht im Editor zeigt den Körper der STEP. Die Maschine sucht an einem "
+           "Vieleckrohr keine Naht (Prüfung <i>Naht nicht suchbar</i>).", kurz=True)
     i.abschnitt("Schrift ausschneiden", marke="schrift_ausschneiden")
     i.text("Eine Text-Gravur im Rohr-Editor kann statt graviert auch durchgeschnitten werden: Häkchen "
            "<b>ausschneiden (Schablonenschrift mit Stegen)</b> in den Eigenschaften der Kontur. Jeder Strich wird "
@@ -6355,10 +6371,10 @@ def kapitel_step(i):
             "Gewinde-Vorschlag, Anbauteile und Hinweise der Messung, je mit Status <b>sicher</b> (grün), "
             "<b>prüfen</b> (gelb: wahrscheinlich oder unsicher erkannt, Annahme wie das Gewinde aus dem Kernloch) "
             "oder <b>nicht erkannt</b> (rot: fehlt, oder kein Standardprofil – ein Sonderprofil wird nie still als "
-            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs- oder Achtkant, "
-            "seit 0.9.696) bleibt Sonderprofil, der Hinweis nennt aber Seitenzahl, Schlüsselweite, Seitenlänge und "
-            "Wand (<i>Vieleckrohr erkannt: 6-kant, Schlüsselweite 40,0 mm …</i>); Schneidweg und Konturen kommen "
-            "genau aus der STEP, das Profil in den Stammdaten anlegen bzw. wählen.",
+            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs-, Achtkant …) ist "
+            "ab 0.9.756 eine eigene Profilform mit Profil-ID wie <i>PG6 40x2</i> (siehe "
+            "<i>Vieleckrohr</i>); passt die Innenkontur nicht (z. B. Sechskant mit runder Bohrung), bleibt es "
+            "Sonderprofil mit dem Hinweis <i>Vieleckrohr erkannt: 6-kant, Schlüsselweite …</i>.",
             "Reiter <b>Korrekturen</b>: jede Änderung eines gemessenen Felds nach dem Import (Profil, Länge, "
             "Schneidweg, Einstiche, Enden, Innenkonturen, Gravur, Bohrungen, Gewinde) mit Zeitpunkt, gemessenem und "
             "neuem Wert. Die Korrekturen bleiben mit der Position gespeichert.",

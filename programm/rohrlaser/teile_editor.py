@@ -41,10 +41,10 @@ from .teile_status import GEAENDERT, MANUELL, STEP, VORGABE  # noqa: E402,F401
 
 
 def modell_nur_step(d):
-    """Halbflachoval, Elliptisch (Supportpaket 30.11.2026): das Editor-Modell kennt nur das Hüllrechteck, die
+    """Halbflachoval, Elliptisch (Supportpaket 30.11.2026), Vieleckrohr (Q2): das Editor-Modell kennt nur das Hüllrechteck, die
     3D-Ansicht zeigt daher den Körper der STEP mit allen Konturen (wie beim Biegerohr)."""
-    from . import ovalprofile
-    return (getattr(d, "profil", None) or {}).get("form") in ovalprofile.NUR_STEP_MODELL
+    from . import ovalprofile, vieleckprofile
+    return (getattr(d, "profil", None) or {}).get("form") in ovalprofile.NUR_STEP_MODELL + (vieleckprofile.FORM,)
 
 
 OEFFNEN, IMPORT = "oeffnen", "import"       # Zurücksetzen auf den Ursprung (Patrick 03.11.2026)
