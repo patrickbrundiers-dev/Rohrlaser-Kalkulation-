@@ -184,6 +184,17 @@ def _():
     assert not any(sg.UMFORM_HINWEIS in h for h in t.hinweise), "Kopfplatte ist keine Umformung"
 
 
+@fall("H2: Schneidweg-Bilanz auch bei offenen Profilen (I, T, U, L, Flachstahl), jede Schnittkante in einer Kontur")
+def _():
+    for name in ("step_traeger/TR09_IPE200_Stegbohrungen_L1000", "step_traeger/TR06_T50_L600",
+                 "step_referenz/REF15_U50x30x3_Konturen", "step_referenz/REF16_L40x40x4_Bohrung",
+                 "step_referenz/REF17_FL40x5_Bohrungen"):
+        t, = [x for x in sg.analysiere_datei(str(HIER / f"{name}.step")) if x.laenge]
+        b = t.bilanz
+        assert b and b["ok"] and b["kanten"] > 0 and abs(b["laenge_kanten"] - b["laenge_konturen"]) <= 0.01, (name, b)
+        assert t.sicherheit.get("schneidweg") == "geprüft", (name, t.sicherheit)
+
+
 if __name__ == "__main__":
     print(f"\n{fehler} Fehler" if fehler else "\nAlle Prüfungen bestanden")
     sys.exit(1 if fehler else 0)

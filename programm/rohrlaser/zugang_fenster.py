@@ -10,12 +10,14 @@ Die Logik liegt in zugang_anmeldung.Anmeldung; hier nur Darstellung und Ablauf:
 - offene_fenster_schliessen: vor dem Wechsel alle anderen Fenster schließen; jedes fragt dabei selbst nach seinen
   ungespeicherten Änderungen. Bleibt eines offen (Abbrechen), wird nicht gewechselt.
 """
+from . import design
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit,
-                               QMessageBox, QPushButton)
+                               QPushButton)
+from . import bausteine
 
 
-FEHLER_FARBE = "color: #B42318;"
+FEHLER_FARBE = f"color: {design.ROT};"
 PRUEF_TAKT_MS = 30_000
 
 
@@ -39,7 +41,7 @@ class AnmeldeDialog(QDialog):
             self.setStyleSheet("QDialog#anmeldung_test { border: 4px solid #F79009; }")
         self.lizenz_hinweis = QLabel(lizenz_hinweis)
         self.lizenz_hinweis.setWordWrap(True)
-        self.lizenz_hinweis.setStyleSheet(FEHLER_FARBE if farbe == "rot" else "color: #B54708;")
+        self.lizenz_hinweis.setStyleSheet(FEHLER_FARBE if farbe == "rot" else f"color: {design.ORANGE};")
         form.addRow(self.lizenz_hinweis)
         self.lizenz_hinweis.setVisible(bool(lizenz_hinweis))     # erst einsetzen, dann zeigen (sonst eigenes Fenster)
         self.hinweis = QLabel("Benutzer wählen und Passwort oder PIN eingeben.")
@@ -230,9 +232,8 @@ def offene_fenster_schliessen(hauptfenster):
 
 def wechsel_fragen(eltern):
     """Rückfrage vor dem Benutzerwechsel."""
-    return QMessageBox.question(
+    return bausteine.entscheiden(
         eltern, "Benutzer wechseln",
         "Benutzer wechseln?\n\nAngebote sind gespeichert. Offene Fenster und Editoren werden geschlossen; "
-        "ungespeicherte Änderungen darin fragt jedes Fenster selbst ab.",
-        QMessageBox.Yes | QMessageBox.No) == QMessageBox.Yes
+        "ungespeicherte Änderungen darin fragt jedes Fenster selbst ab.", ja="Wechseln", nein="Abbrechen")
 

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDateEdit, QDialog,
                                QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton,
                                QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import reklamation as rk
 from . import stil
 from .angebot import aktiv as position_aktiv
@@ -215,7 +216,7 @@ class ReklamationenDialog(QDialog):
         self.zeilen = rk.liste(self.db, nur_offen=self.filter.currentIndex() == 0)
         t = self.tabelle
         t.setRowCount(len(self.zeilen))
-        offen = QBrush(stil.farbe("#FFF2CC"))
+        offen = QBrush(stil.farbe(design.GELB_FLAECHE))
         for r, z in enumerate(self.zeilen):
             werte = (_datum(z.get("datum")), z.get("nummer") or "", z.get("kunde") or "", z.get("pos") or "",
                      z.get("artikel") or "", _z(z.get("menge")), z.get("fehlerart") or "", z.get("ursache") or "",

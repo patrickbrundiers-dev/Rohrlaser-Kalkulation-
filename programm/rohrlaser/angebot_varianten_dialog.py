@@ -3,12 +3,13 @@ nebeneinander, Eingaben oben, Ergebnis darunter. Nichts ändert das Original; �
 Fassung mit den Kalkulationswerten der gewählten Variante an (angebot_varianten.py)."""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import angebot_varianten as av
 from . import spaltenbreite, stil
 from .stammdaten import zahl_als_text, zahl_aus_text
+from . import bausteine
 
 GRAU = stil.farbe_fest(stil.TEXT_GRAU)
 ROT = stil.farbe_fest(stil.ROT)
@@ -120,7 +121,7 @@ class VariantenDialog(QDialog):
         try:
             varianten = [v for v in self.werte() if v["name"] or v["werte"]]
         except ValueError as e:
-            QMessageBox.warning(self, "Varianten", str(e))
+            bausteine.warnen(self, "Varianten", str(e))
             return None
         s = self.s
         summen = s._rechnung()[1]
@@ -158,7 +159,7 @@ class VariantenDialog(QDialog):
         try:
             text = av.als_text(self.werte())
         except ValueError as e:
-            QMessageBox.warning(self, "Varianten", str(e))
+            bausteine.warnen(self, "Varianten", str(e))
             return False
         s = self.s
         s.db.angebot_aendern(s.id, "varianten", text)
@@ -173,17 +174,17 @@ class VariantenDialog(QDialog):
         try:
             liste = self.werte()
         except ValueError as e:
-            QMessageBox.warning(self, "Varianten", str(e))
+            bausteine.warnen(self, "Varianten", str(e))
             return None
         v = next(x for x in liste if x["buchstabe"] == self.wahl.currentText())
         if not v["werte"]:
-            QMessageBox.information(self, "Varianten", f"Variante {v['buchstabe']} hat keine Werte.")
+            bausteine.einblenden(self, f"Variante {v['buchstabe']} hat keine Werte.")
             return None
         s = self.s
-        if frage and QMessageBox.question(
+        if frage and not bausteine.entscheiden(
                 self, "Als Fassung übernehmen",
                 f"Neue Fassung von Angebot {s.kopf.get('nummer')} mit den Werten der Variante {v['buchstabe']} "
-                "anlegen? Das bisherige Angebot steht danach auf „Ersetzt“.") != QMessageBox.Yes:
+                "anlegen? Das bisherige Angebot steht danach auf „Ersetzt“.", ja="Anlegen", nein="Abbrechen"):
             return None
         s.db.angebot_aendern(s.id, "varianten", av.als_text(liste))
         neu, offen = av.uebernehmen(s.db, s.id, v)

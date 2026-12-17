@@ -62,7 +62,7 @@ class Form(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
+        p.fillRect(self.rect(), stil.farbe(design.WEISS))
         if len(self.pk) < 2:
             p.end()
             return
@@ -75,7 +75,7 @@ class Form(QWidget):
         for i, (x, y, _) in enumerate(self.pk):
             q = self.bild(x, y)
             p.setPen(QPen(stil.farbe(design.AKZENT), 1.5))
-            p.setBrush(stil.farbe("#E67E00") if i == self.wahl else stil.farbe("#FFFFFF"))
+            p.setBrush(stil.farbe("#E67E00") if i == self.wahl else stil.farbe(design.WEISS))
             p.drawRect(int(q.x()) - GRIFF_PX // 2, int(q.y()) - GRIFF_PX // 2, GRIFF_PX, GRIFF_PX)
             p.drawText(q + QPointF(6, -6), str(i + 1))
         if self.fehler_punkt is not None:
@@ -206,7 +206,7 @@ class EckpunkteDialog(QDialog):
         try:
             v = float(item.text().replace(",", ".")) if item.text().strip() else 0.0
         except ValueError:
-            self.info.setText(f"<span style='color:#B42318'>Punkt {r + 1}: „{item.text()}“ ist keine Zahl.</span>")
+            self.info.setText(f"<span style='color:{design.ROT}'>Punkt {r + 1}: „{item.text()}“ ist keine Zahl.</span>")
             self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(False)
             return
         x, y, b = self.pk[r]
@@ -233,7 +233,7 @@ class EckpunkteDialog(QDialog):
     def loeschen(self):
         r = self.tab.currentRow()
         if r < 0 or len(self.pk) <= 3:
-            self.info.setText("<span style='color:#B42318'>Mindestens 3 Eckpunkte bleiben.</span>"
+            self.info.setText(f"<span style='color:{design.ROT}'>Mindestens 3 Eckpunkte bleiben.</span>"
                               if len(self.pk) <= 3 else "Erst einen Punkt markieren.")
             return
         del self.pk[r]
@@ -256,7 +256,7 @@ class EckpunkteDialog(QDialog):
         self.form.update()
         self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(not f and self.pk != self.vorher)
         if f:
-            self.info.setText(f"<span style='color:#B42318'>{f}</span>")
+            self.info.setText(f"<span style='color:{design.ROT}'>{f}</span>")
             return False
         umfang = sum(math.dist(z[i], z[(i + 1) % len(z)]) for i in range(len(z)))
         zeile = f"{len(self.pk)} Eckpunkte, Umfang {rechnen.zahl(umfang, 2)} mm"

@@ -14,8 +14,8 @@ from . import stil
 from .fluss import FlussLayout
 from . import auftraege as au, auftrag_av as av
 
-AMPEL_FARBE = {av.GRUEN: "#1E8E3E", av.GELB: "#B7791F", av.ROT: design.ROT}
-AMPEL_GRUND = {av.GRUEN: design.GRUEN_FLAECHE, av.GELB: "#FFF6DB", av.ROT: design.ROT_FLAECHE}
+AMPEL_FARBE = {av.GRUEN: design.GRUEN, av.GELB: "#B7791F", av.ROT: design.ROT}
+AMPEL_GRUND = {av.GRUEN: design.GRUEN_FLAECHE, av.GELB: design.GELB_FLAECHE, av.ROT: design.ROT_FLAECHE}
 PRUEF_SPALTEN = ("Ampel", "Prüfpunkt", "Stand", "Bestätigt")
 AG_SPALTEN = ("Aktiv", "Arbeitsgang", "Maschine", "Mitarbeiter", "Sollzeit [min]", "Sollmenge", "Start geplant",
               "Ende geplant", "Bemerkung")
@@ -177,7 +177,7 @@ class AvReiter(QWidget):
                              "„Vorschläge übernehmen“ legt ihn fest." if self.vorschlag else
                              "Häkchen = Arbeitsgang wird gemacht. Doppelklick auf eine Zelle zum Ändern; "
                              "alles wird sofort gespeichert.")
-        self.hinweis.setStyleSheet("background:#FFF6DB; padding:4px; border-radius:4px;" if self.vorschlag else "")
+        self.hinweis.setStyleSheet(f"background:{design.GELB_FLAECHE}; padding:4px; border-radius:4px;" if self.vorschlag else "")
         self.ag.setRowCount(len(self.liste))
         for r, x in enumerate(self.liste):
             haken = QTableWidgetItem()

@@ -9,6 +9,7 @@ import math
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QFont, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
 
+from . import design
 from . import schneidweg as sw, stil
 
 BREITE, HOEHE = 180, 100
@@ -39,7 +40,7 @@ def _langloch(l_, b):
 
 def zeichnen(p, art, breite=BREITE, hoehe=HOEHE):
     """Maßbild der Konturart art in das Rechteck (0, 0, breite, hoehe) zeichnen."""
-    kontur, mass, flaeche = stil.farbe("#C00000"), stil.farbe(stil.TEXT), stil.farbe("#E9EEF4")
+    kontur, mass, flaeche = stil.farbe("#C00000"), stil.farbe(stil.TEXT), stil.farbe(design.AKZENT_FLAECHE)
     p.setRenderHint(QPainter.Antialiasing)
     schrift = QFont(p.font())
     schrift.setPointSizeF(8.5)
@@ -162,7 +163,7 @@ def zeichnen(p, art, breite=BREITE, hoehe=HOEHE):
         kontur_zeichnen(pfad)
         p.drawText(QRectF(-14, -8, 28, 16), Qt.AlignCenter, "β")
     elif art == sw.GRAVUR:
-        s = QPen(stil.farbe("#2E7D32"), 2)
+        s = QPen(stil.farbe(design.GRUEN), 2)
         p.setPen(s)
         p.setBrush(Qt.NoBrush)
         pfad = QPainterPath(QPointF(-50, 0))

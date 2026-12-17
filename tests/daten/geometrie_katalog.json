@@ -162,7 +162,7 @@
      "Flachstahl"
     ]
    },
-   "notiz": "keine Schnittlängen-Bilanz bei offenen Profilen",
+   "notiz": "Schneidweg-Bilanz seit H2 (0.9.753); offen: Editor-Gegenprobe für T und I/H (H6)",
    "paket": "G1"
   },
   {
@@ -430,6 +430,28 @@
    },
    "notiz": "G5 (0.9.735): Rohr volle Länge 300 mm, Ende B gerade, Hinweis „eingezogen … Umformen als Zusatzarbeit prüfen“, Umformung in 3D wie STEP",
    "paket": "G5"
+  },
+  {
+   "id": "B12",
+   "gruppe": "Enden",
+   "name": "Ende eines offenen Profils als Sattel an Rundrohr",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_katalog/GK09_U60x30x4_Sattel_an_RR88-9"
+   ],
+   "treffer": {
+    "ende_form": [
+     "komplex"
+    ]
+   },
+   "soll_schnitt": {
+    "ende": "Ende B",
+    "laenge": 121.86,
+    "quelle": "Integral U 60x30x4 ∩ Zylinder Ø88,9, halber Rand der Schnittfläche (Außen- und Innenkante, wie offene Profile die Endlänge zählen)"
+   },
+   "notiz": "Prüfteil für den Editor-Nachbau (H5/H6): STEP misst Ende B 121,86 wie das Integral; Ende A gerade 116,0",
+   "paket": "H5"
   },
   {
    "id": "C01",

@@ -16,6 +16,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
                                QHBoxLayout, QLabel, QLineEdit, QPushButton, QToolButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import rechnen
 from .stammdaten import (ZUSATZ_KATEGORIEN, ZUSATZ_VORLAGEN, ZUSATZARBEITEN, zahl_als_text, zahl_aus_text,
                          zusatz_vorlage)
@@ -123,7 +124,7 @@ class ZusatzNeuDialog(QDialog):
                                    "übernehmen“." if gesperrt else "Legt die Zusatzarbeit in den Stammdaten an")
         lay.addWidget(self.stammdaten)
         if gesperrt:
-            lay.addWidget(QLabel("<span style='color:#5F6B7A'>Gilt nur in diesem Angebot (Einstellungen ändert nur der "
+            lay.addWidget(QLabel(f"<span style='color:{design.TEXT_GRAU}'>Gilt nur in diesem Angebot (Einstellungen ändert nur der "
                                  "Admin).</span>"))
         self.fehler = QLabel()
         self.fehler.setObjectName("fehlertext")
