@@ -231,10 +231,69 @@ def _aus_gegen(u, v, d):
     return u * c - v * s, u * s + v * c
 
 
+def zweites(g):
+    """Zweites Gegenrohr eines Endes (Y-/K-Knoten, Stufe 2 S2/B07) als dict oder None. Es trägt Schweißspalt und
+    Kontakt des ersten; 'abstand' = Lage seines Kreuzungspunkts auf der Rohrachse gegenüber dem ersten [mm, + = zum
+    Ende hin]."""
+    z = (g or {}).get("zweites")
+    if not isinstance(z, dict) or _f(z.get("d")) <= 0:
+        return None
+    z = dict(z)
+    for k in ("spalt", "kontakt"):
+        if k in g:
+            z[k] = g[k]
+    return z
+
+
+def _z_fn(qs, g, begrenzt=True):
+    """z der Schnittkante am Punkt (u, v) des Außenumrisses für ein Gegenrohr g (wie schnitt_x/kurve, im System des
+    Rohrs: z = Abstand vom Kreuzungspunkt, + = zum Ende). begrenzt=False: Punkte quer außerhalb des Gegenrohrs
+    -> None (das Gegenrohr schneidet dort nicht)."""
+    lage = g.get("lage")
+    gq = querschnitt_gegen(g)
+    a = math.radians(_alpha(g))
+    sa, ca = math.sin(a), math.cos(a)
+    if sa < math.sin(math.radians(10)):
+        raise ValueError("Durchdringung: Winkel zwischen den Rohren mindestens 10°.")
+    e = _f(g.get("versatz"))
+    r = querschnitt_rohr(qs, lage)
+    w = wand_innen(qs, g)
+    dr = drehung(qs, g)
+    z0 = _f(g.get("abstand"))
+
+    def z(u, v):
+        xa, ya = _xy(*_ins_gegen(u, v, dr), lage)
+        x, y = nach_innen(r, xa, ya, w)
+        q = y - e
+        if not begrenzt and abs(q) > gq.quer / 2 + 1e-9:
+            return None
+        h = gq.halbe_tiefe(max(-gq.quer / 2, min(gq.quer / 2, q)))
+        return (x * ca - (h or 0.0)) / sa + z0
+    return z
+
+
+def _kante_zwei(qs, g, schritte=SCHRITTE):
+    """Y-/K-Knoten: Schnittkante [(u, v, z)] am Außenumriss, z = kleinstes z beider Gegenrohre (die innere Hülle ist
+    maßgebend: das Rohr endet an der ersten Fläche, die es trifft)."""
+    z1, z2 = _z_fn(qs, g, begrenzt=False), _z_fn(qs, zweites(g), begrenzt=False)
+    out = []
+    for u, v in querschnitt_rohr(qs).umriss(schritte):
+        zs = [z for z in (z1(u, v), z2(u, v)) if z is not None]
+        if not zs:
+            raise ValueError("Durchdringung: Rohr ragt seitlich über beide Gegenrohre hinaus.")
+        out.append((u, v, min(zs)))
+    return out
+
+
 def ende_gegen(qs, g):
-    """Ende auf dem Gegenrohr g: dict(laenge, tiefe, kurve) wie ende(); ValueError bei unmöglichen Maßen."""
+    """Ende auf dem Gegenrohr g: dict(laenge, tiefe, kurve) wie ende(); ValueError bei unmöglichen Maßen. Mit
+    zweitem Gegenrohr (Y-/K-Knoten): echte Länge der Schnittkante an der inneren Hülle beider Rohre (E7)."""
     if qs.form not in GESCHLOSSEN:
         raise ValueError("Gegenrohr nur bei Rund-, Quadrat- und Rechteckrohr.")
+    if zweites(g):
+        k = _kante_zwei(qs, g)
+        zs = [p[2] for p in k]
+        return dict(laenge=_laenge(k), tiefe=max(zs) - min(zs), kurve=k)
     return ende(querschnitt_rohr(qs, g.get("lage")), querschnitt_gegen(g), _alpha(g), _f(g.get("versatz")),
                 innen=wand_innen(qs, g))
 
@@ -246,6 +305,8 @@ def schnitt_x(qs, g, u, v):
     """Wie skizze.schnitt_x für ein Ende auf dem Gegenrohr g: Abstand der Schnittkante an (u, v) hinter der Spitze
     [mm, ≥ 0]. Die Spitze (längste Stelle) kommt aus dem Außenumriss; Punkte quer außerhalb des Gegenrohrs bekommen
     die Kante am Rand."""
+    if zweites(g):
+        return _schnitt_x_zwei(qs, g, u, v)
     lage = g.get("lage")
     gq = querschnitt_gegen(g)
     a = math.radians(_alpha(g))
@@ -270,6 +331,52 @@ def schnitt_x(qs, g, u, v):
     return max(0.0, spitze - z(*_xy(*_ins_gegen(u, v, drehung(qs, g)), lage)))
 
 
+def _spitze_zwei(qs, g):
+    schl = ("zwei", qs.form, qs.B, qs.H, qs.r, qs.radius, qs.wand, repr(sorted((k, str(v_)) for k, v_ in g.items())))
+    sp = _SPITZE.get(schl)
+    if sp is None:
+        sp = _SPITZE[schl] = _spitze_fein(qs, g)
+        if len(_SPITZE) > 200:
+            try:
+                _SPITZE.pop(next(iter(_SPITZE)), None)
+            except (StopIteration, RuntimeError):
+                pass
+    return sp
+
+
+def _spitze_fein(qs, g, n=720):
+    """Größtes z der gemeinsamen Schnittkante: grob über n Punkte, dann auf den Nachbarstrecken des besten Punkts
+    fein gesucht (die Spitze liegt oft im Knick zwischen beiden Gegenrohren)."""
+    z1, z2 = _z_fn(qs, g, begrenzt=False), _z_fn(qs, zweites(g), begrenzt=False)
+
+    def z(u, v):
+        zs = [x for x in (z1(u, v), z2(u, v)) if x is not None]
+        return min(zs) if zs else -math.inf
+    pts = querschnitt_rohr(qs).umriss(n)
+    i = max(range(n), key=lambda k: z(*pts[k]))
+    best = z(*pts[i])
+    for j in (i - 1, (i + 1) % n):
+        (ua, va), (ub, vb) = pts[i], pts[j]
+        lo, hi = 0.0, 1.0
+        for _ in range(60):
+            m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+            if z(ua + m1 * (ub - ua), va + m1 * (vb - va)) < z(ua + m2 * (ub - ua), va + m2 * (vb - va)):
+                lo = m1
+            else:
+                hi = m2
+        t = (lo + hi) / 2
+        best = max(best, z(ua + t * (ub - ua), va + t * (vb - va)))
+    return best
+
+
+def _schnitt_x_zwei(qs, g, u, v):
+    """schnitt_x für den Y-/K-Knoten: Abstand hinter der Spitze der gemeinsamen Schnittkante."""
+    zs = [z for z in (_z_fn(qs, g, False)(u, v), _z_fn(qs, zweites(g), False)(u, v)) if z is not None]
+    if not zs:
+        zs = [_z_fn(qs, g)(u, v)]
+    return max(0.0, _spitze_zwei(qs, g) - min(zs))
+
+
 def gegen_koerper(qs, g, L, seite, laenge=None, n=48):
     """Hilfskörper Gegenrohr für die 3D-Ansicht: Linienzüge [(x längs ab Ende A, u, v)] – zwei Umrissringe und
     Längslinien, Achse durch den Kreuzungspunkt an der Spitze des Endes."""
@@ -278,12 +385,18 @@ def gegen_koerper(qs, g, L, seite, laenge=None, n=48):
     a = math.radians(_alpha(g))
     e = _f(g.get("versatz"))
     r = querschnitt_rohr(qs, lage)
+    if zweites(g) and not g.get("_nr2"):
+        sp = _spitze_zwei(qs, g)
+        return (gegen_koerper(qs, dict(g, _spitze=sp, _nr2=True, zweites=None), L, seite, laenge, n) +
+                gegen_koerper(qs, dict(zweites(g), _spitze=sp, _nr2=True), L, seite, laenge, n))
     lg = laenge or max(3 * max(gq.quer, gq.tief), 2.5 * max(r.quer, r.tief))
     # Kreuzungspunkt der Achsen liegt im System des Rohrs bei z = 0, die Spitze des Endes bei z_max
     sa, ca = math.sin(a), math.cos(a)
     w = wand_innen(qs, g)
     z_max = max((x * ca - (gq.halbe_tiefe(max(-gq.quer / 2, min(gq.quer / 2, y - e))) or 0.0)) / sa
                 for x, y in (nach_innen(r, xa, ya, w) for xa, ya in r.umriss(120)))
+    if "_spitze" in g:                  # Y-/K-Knoten: gemeinsame Spitze, Kreuzungspunkt um 'abstand' verschoben
+        z_max = g["_spitze"] - _f(g.get("abstand"))
     gq = querschnitt_gegen(g, mit_spalt=False)  # gezeichnet wird das echte Gegenrohr (Spalt bleibt frei)
     achse = (sa, ca)                    # Richtung der Gegenrohrachse in (x, z)
     quer_n = (ca, -sa)                  # tief-Richtung des Gegenrohrs in (x, z)
