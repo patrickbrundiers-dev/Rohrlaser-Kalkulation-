@@ -696,6 +696,11 @@ def kapitel_ueberblick(i):
     i.text("Seit 0.9.562 gilt dasselbe in den Hauptbereichen <i>Versand</i> und <i>Fertigung</i> und in den "
            "Editoren (Rohr, Blech, Satz in 3D, Satz bearbeiten, Schweißbaugruppe): die Hauptaktion ist blau, "
            "seltene Aktionen wie Umwandeln, Auflösen, DXF oder Verladeliste stehen unter <b>Weitere Aktionen</b>.")
+    i.text("Seit 0.9.746 öffnen diese Dialoge in einer von drei Größen: <b>klein</b> für Formulare, <b>mittel</b> "
+           "(etwa 720 × 480) für Tabellen, Listen und Texte, <b>groß</b> (etwa 1000 × 640) für Reiter, geteilte "
+           "Ansichten und breite Tabellen. Größer als rund neun Zehntel des Bildschirms wird kein Dialog, und ein "
+           "Fenster, das Sie größer gezogen haben, bleibt so. Lange Hinweistexte unter einem Bild bekommen beim Öffnen "
+           "die Höhe, die sie brauchen, statt das Bild zu überdecken (z. B. Schweißnaht, Preisverlauf).")
     i.abschnitt("Farben in den Tabellen")
     i.tabelle(["Farbe", "Bedeutung"], [
         ["hellgelb", "<b>Eingabefeld</b>: lostippen, F2 oder Doppelklick ([[doppelklick]])."],
@@ -8254,6 +8259,9 @@ def kapitel_optimieren(i):
            "<b>Annahmen</b> (orange, z. B. Plattendicke 8 mm, wenn keine genannt ist), Hinweise und Fehler (rot). "
            "<b>Übernehmen</b> geht erst ohne Fehler. Das Programm liest den Text selbst, ohne Internet und ohne "
            "Cloud-Dienst.", kurz=True)
+    i.text("Seit 0.9.746 stehen <b>Übernehmen</b> und <b>Abbrechen</b> unten rechts unter beiden Spalten; auf einem "
+           "niedrigen Bildschirm rollt die linke Spalte, statt den Bericht abzuschneiden. Beispiele für Änderungen "
+           "zeigt der Tooltip des Änderungsfelds.")
     i.genauer()
     i.liste("<b>Was geht</b>: Rechteckrahmen und Gestelle (Quader, Breite × Tiefe × Höhe) aus Quadrat-, Rechteck- "
             "oder Rundrohr wie im Rahmen-Assistenten ([[rahmen_assistent]]), dazu <b>Querstreben</b> (senkrecht "
