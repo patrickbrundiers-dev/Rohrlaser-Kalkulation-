@@ -3060,6 +3060,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # nur bei eingeklappter Übersicht: sonst steht der Angebots-Check dort (Plan B4 04.11.2026)
         self.check_aktion = menue.addAction("Angebots-Check …", lambda: self.check_zeigen())
         menue.aboutToShow.connect(lambda: self.check_aktion.setVisible(not self.uebersicht_knopf.isChecked()))
+        # UI 3.0, U4: alle Ausgaben in einem Fenster mit Vorschau (angebot_ausgabebereich.py); Menü bleibt
+        self.ausgabe_bereich_aktion = menue.addAction("Alle Ausgaben im Überblick …", lambda: self.ausgabe_bereich())
         fa = self.funktion_aktionen = []          # (Aktion, Funktion): ausgeblendet, wenn die Funktion aus ist
         # Angebot per E-Mail (Vorschlag V1, 31.10.2026): PDF + Outlook, als Antwort auf die Anfrage-Mail
         fa.append((menue.addAction("Angebot per E-Mail …", lambda: self.angebot_mail()), "funktion_angebot_mail"))
@@ -3459,11 +3461,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Schnellzeile (Plan Bedienung B6): „QR 40x3 S235 1250 20“ + Eingabe legt die Position an
         self.schnell = SchnellFeld()
         # kurz genug auch für breitere Schriften (CI 07.11.2026: 50 px abgeschnitten); die Reihenfolge steht im Tooltip
-        self.schnell.setPlaceholderText("Schnellzeile: z. B. QR 40x3 S235 1250 20 – Eingabe legt die Position an")
+        self.schnell.setPlaceholderText("Schnellzeile: z. B. QR 40x3 S235 1250 20")    # Rest im Tooltip (1024 px)
         self.schnell.setToolTip("Profil, Werkstoff, Länge [mm] und Stückzahl in einer Zeile, z. B. QR 40x3 S235 1250 20 "
                                 "(Profil, Werkstoff, Länge, Stück). Eindeutig mit L=1250, "
                                 "1250mm, 20 Stk, x20; Artikelnummer mit #. Mehrere Zeilen (z. B. aus einer E-Mail "
-                                "oder Excel) mit Strg+V einfügen: je Zeile eine Position.")
+                                "oder Excel) mit Strg+V einfügen: je Zeile eine Position. Die Eingabetaste legt die "
+                                "Position an.")
         self.schnell_vorschau = QLabel()
         self.schnell_vorschau.setObjectName("nebentext")
         self.schnell.textChanged.connect(self._schnell_vorschau)
@@ -3478,6 +3481,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.pos_mitte.setSpacing(6)
         self.pos_mitte.addWidget(self.pos_ansicht, 1)
         pl.addLayout(self.pos_mitte, 1)
+        # Summenzeile fest unter der Liste (UI 3.0, U4): Positionen, Teile, Gewicht, Verkaufspreis wie im Kopfband
+        from .angebot_oben import KurzZeile
+        self.pos_summe = KurzZeile()
+        self.pos_summe.setObjectName("nebentext")      # schlicht und flach: die Liste behält ihre Zeilen (1366 × 728)
+        pl.addWidget(self.pos_summe)
         # Detailbereich der gewählten Position (U4): Arbeitsgänge, Material, Preis je Teil
         from .positions_detail import PositionsDetail
         self.pos_detail = PositionsDetail()
@@ -3885,7 +3893,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self._auto_timer.start(self.AUTO_PAUSE_MS)      # jede weitere Änderung schiebt den Lauf hinaus
             self.uebersicht_bereich.wird_berechnet()        # V7: kein vorläufiger Preis ohne Material
             if getattr(self, "kopfband", None) is not None:
-                self.kopfband.vk.setText("wird berechnet …")
+                self.kopfband.vk_setzen("wird berechnet …")
         else:
             self._auto_timer.stop()
 
@@ -4675,9 +4683,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if sub.actions():
                 self.ausgaben_gruppen[titel] = sub
                 gruppen.append(sub)
-        rest = [a for a in menue.actions() if a is not self.check_aktion and not a.isSeparator()]
+        oben = (self.check_aktion, getattr(self, "ausgabe_bereich_aktion", None))
+        rest = [a for a in menue.actions() if a not in oben and not a.isSeparator()]
         for a in menue.actions():
-            if a is not self.check_aktion:
+            if a not in oben:
                 menue.removeAction(a)
         for sub in gruppen:                 # Reihenfolge: Angebots-Check, Gruppen, Trennstrich, Ordner/Austausch
             menue.addMenu(sub)
@@ -4690,6 +4699,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             for sub in self.ausgaben_gruppen.values():
                 sub.menuAction().setVisible(any(a.isVisible() for a in sub.actions()))
         menue.aboutToShow.connect(leere_ausblenden)
+
+    def ausgabe_bereich(self, zeigen=True):
+        """Fenster „Ausgaben“ (UI 3.0, U4): Gruppen, Vorschau, Ausführen. zeigen=False: nur bauen (Tests)."""
+        from .angebot_ausgabebereich import AusgabeBereich
+        d = AusgabeBereich(self)
+        if zeigen:
+            d.exec()
+        return d
 
     def ausgaben_aktionen(self):
         """Alle Einträge unter „Ausgaben“, auch die in den Gruppen (für Befehlssuche und Tests)."""
@@ -6272,8 +6289,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return
         p = m.daten[r]
         mp = m.meterpreise[r] if r < len(m.meterpreise) else None
-        d.setzen(p, m.arbeitsgaenge(r), m.werte[r] if r < len(m.werte) else None, self._kalk_zeile(p),
-                 mp[1] if isinstance(mp, (tuple, list)) and len(mp) > 1 else None)
+        z = self._kalk_zeile(p)
+        from . import herkunft
+        d.setzen(p, m.arbeitsgaenge(r), m.werte[r] if r < len(m.werte) else None, z,
+                 mp[1] if isinstance(mp, (tuple, list)) and len(mp) > 1 else None,
+                 rechenweg=lambda: herkunft.bausteine(z, p, self.kopf, self.k, self.tabellen))
         d.show()
 
     def _detail_zusatz(self):
@@ -11254,10 +11274,22 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if self.uebersicht_bereich.preis.get("verkauf") is not None and \
                 self.uebersicht_bereich.preis["verkauf"].text() == "wird berechnet …":
             vk = "wird berechnet …"
+        self._summenzeile_setzen(vk)
         return band.setzen(self.kopf, vk, stand or self.stand_optimierung(), getattr(self, "_wirtschaft", None),
                            deckung, gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(
                                dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")), self.positionen,
                                self.k)), vorgang(self.kopf), fehler=self.fehler_positionen())
+
+    def _summenzeile_setzen(self, vk=None):
+        """Summenzeile unter der Positionsliste (UI 3.0, U4); gleicher Verkaufspreis wie im Kopfband."""
+        zeile = getattr(self, "pos_summe", None)
+        if zeile is None:
+            return
+        from html import escape
+        from .angebot_kopfband import summenzeile
+        werte = getattr(getattr(self, "pos_modell", None), "werte", None) or ()
+        zeile.setText(escape(summenzeile(self.positionen, position_aktiv, werte, vk)))
+        zeile.setVisible(bool(self.positionen))
 
     def mit_cent_rundung(self, zeilen, summen):
         """Summen mit der Rundung der Angebotszeilen auf Cent (ausgabe.angebot rundung_cent): Verkaufspreis im Kopf,

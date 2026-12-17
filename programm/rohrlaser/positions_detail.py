@@ -218,6 +218,23 @@ def zeit_zeilen(kalk):
     return out
 
 
+def rechenweg_zeilen(bausteine):
+    """Rechenweg des Preises je Teil aus herkunft.bausteine als Tabellenzeilen (Text, Wert, fett):
+    je Baustein die Kosten, dann „= Kosten“, „× Faktor“ (Zuschläge, Gewinn, Rundung: Preis ÷ Kosten) und
+    „= Verkauf je Teil“. Nur Anzeige der vorhandenen Zahlen; Verkauf = Summe der Bausteine (eur)."""
+    if not bausteine:
+        return [("Kein Rechenweg (Position ohne Kalkulation)", "", False)]
+    kosten = sum(b["kosten"] for b in bausteine)
+    preis = sum(b["eur"] for b in bausteine)
+    # Namen ohne Klammerzusatz (schmales Detailpanel rechts, 340 px); der Zusatz steht im Tooltip des Rechenwegs
+    zeilen = [(f"   {b['baustein'].split(' (')[0]}", f"{_z(b['kosten'])} €", False) for b in bausteine]
+    zeilen.append(("= Summe Kosten", f"{_z(kosten)} €", False))
+    if abs(kosten) > 1e-12 and abs(preis - kosten) > 0.005:
+        zeilen.append(("× Zuschläge und Gewinn", f"{_z(preis / kosten, 3)}", False))
+    zeilen.append(("= Verkauf je Teil", f"{_z(preis)} €", True))
+    return zeilen
+
+
 class PositionsDetail(QFrame):
     """Detailbereich unter der Positionsliste: Arbeitsgänge, Material und Preis je Teil der gewählten Position."""
 
@@ -252,6 +269,24 @@ class PositionsDetail(QFrame):
         spalte.addWidget(self.ag)
         spalte.addStretch(1)
         self.titel.setObjectName("kennzahltitel")
+        # Rechenweg aufklappbar (UI 3.0, Paket U4): Bausteine des Preises (herkunft.bausteine) als Formel
+        self.formel_link = QLabel()
+        self.formel_link.setObjectName("formel_link")
+        self.formel_link.linkActivated.connect(lambda _l: self.formel_umschalten())
+        self.formel = QLabel()
+        self.formel.setObjectName("formel")
+        self.formel.setTextFormat(Qt.RichText)
+        self.formel.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.formel.setVisible(False)
+        self._rechenweg = None
+        self.preis_box = QWidget()
+        ps = QVBoxLayout(self.preis_box)
+        ps.setContentsMargins(0, 0, 0, 0)
+        ps.setSpacing(2)
+        ps.addWidget(self.preis)
+        ps.addWidget(self.formel_link)
+        ps.addWidget(self.formel)
+        ps.addStretch(1)
         self.rechts = None
         self.lage_setzen(False)
 
@@ -262,12 +297,12 @@ class PositionsDetail(QFrame):
             return
         self.rechts = rechts
         lay = self.layout()
-        for w in (self.titel, self.ag_box, self.material, self.preis, self.zeit, *self.kopf.values()):
+        for w in (self.titel, self.ag_box, self.material, self.preis_box, self.zeit, *self.kopf.values()):
             lay.removeWidget(w)
         for c in range(4):
             lay.setColumnStretch(c, 0)
         if rechts:
-            folge = (self.titel, self.ag_box, self.kopf[0], self.material, self.kopf[1], self.preis, self.kopf[2],
+            folge = (self.titel, self.ag_box, self.kopf[0], self.material, self.kopf[1], self.preis_box, self.kopf[2],
                      self.zeit)
             for i, w in enumerate(folge):
                 lay.addWidget(w, i, 0)
@@ -282,7 +317,7 @@ class PositionsDetail(QFrame):
                 lay.addWidget(self.kopf[i], 0, i + 1)
             lay.addWidget(self.ag_box, 1, 0)
             lay.addWidget(self.material, 1, 1)
-            lay.addWidget(self.preis, 1, 2)
+            lay.addWidget(self.preis_box, 1, 2)
             lay.addWidget(self.zeit, 1, 3)
             for i in range(10):
                 lay.setRowStretch(i, 0)
@@ -305,8 +340,34 @@ class PositionsDetail(QFrame):
             html += f"<tr><td>{a}{escape(t)}{b}</td><td align='right'>&nbsp;&nbsp;{a}{escape(w)}{b}</td></tr>"
         return html + "</table>"
 
-    def setzen(self, p, liste, werte=None, kalk=None, meterpreis=None):
-        """p: Position; liste: eintraege(...); werte: rechnen.position_werte; kalk: Zeile der Kalkulation (je Teil)."""
+    formel_offen = False            # aufgeklappt bleibt aufgeklappt (für alle Positionen, bis zum Zuklappen)
+
+    def formel_umschalten(self, offen=None):
+        """Rechenweg auf- bzw. zuklappen; erst beim Aufklappen werden die Bausteine geholt."""
+        PositionsDetail.formel_offen = (not PositionsDetail.formel_offen) if offen is None else bool(offen)
+        self._formel_zeigen()
+
+    def _formel_zeigen(self):
+        offen = PositionsDetail.formel_offen and self._rechenweg is not None
+        self.formel_link.setVisible(self._rechenweg is not None)
+        akzent = stil.umsetzen(design.AKZENT)
+        self.formel_link.setText(f"<a href='formel' style='color:{akzent}'>{'▾' if offen else '▸'} Rechenweg</a>")
+        self.formel_link.setToolTip("Wie sich der Preis je Teil aus den Kosten zusammensetzt (nur Anzeige)")
+        self.formel.setVisible(offen)
+        self.formel.setToolTip("Herstellkosten plus Übriges (Programmierung, Pauschalen, Fracht), Zukauf und "
+                               "Zusatzarbeiten; der Faktor enthält Zuschläge, Gewinn und Rundung. Zusammen genau der "
+                               "Verkaufspreis je Teil der Kalkulation.")
+        if offen:
+            try:
+                zeilen = rechenweg_zeilen(self._rechenweg())
+            except Exception as fehler:     # noqa: BLE001  Anzeige darf das Angebot nie stören
+                zeilen = [(f"Rechenweg nicht verfügbar ({type(fehler).__name__})", "", False)]
+            self.formel.setText(self._tabelle(zeilen))
+
+    def setzen(self, p, liste, werte=None, kalk=None, meterpreis=None, rechenweg=None):
+        """p: Position; liste: eintraege(...); werte: rechnen.position_werte; kalk: Zeile der Kalkulation (je Teil);
+        rechenweg: Funktion ohne Argumente -> herkunft.bausteine der Position (für den aufklappbaren Rechenweg)."""
+        self._rechenweg = rechenweg if kalk else None
         werte, kalk = werte or {}, kalk or {}
         self.titel.setText(escape(f"Pos. {p.get('pos') or ''} · {p.get('artikel') or ''} "
                                   f"{p.get('bezeichnung') or ''}".strip().upper()) + " · ARBEITSGÄNGE")
@@ -339,3 +400,4 @@ class PositionsDetail(QFrame):
         self.zeit.setToolTip("<br>".join(f"<b>{escape(t.strip())}</b>: {escape(e)}" for t, _, _, e in zz if e))
         self.zeit.setVisible(bool(zz))
         self.zeit_titel.setVisible(bool(zz))
+        self._formel_zeigen()
