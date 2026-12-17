@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.755", "<b>Gewinde mit Zeit</b> (Plan „Gewinde als eigene Zusatzarbeit mit Zeiten“): jedes Gewinde "
+    ["0.9.756", "<b>Gewinde mit Zeit</b> (Plan „Gewinde als eigene Zusatzarbeit mit Zeiten“): jedes Gewinde "
                 "hat eine eigene Zeile mit Größe, Anzahl und Verfahren (schneiden oder nach Flowdrill formen). Daraus "
                 "rechnet das Programm die Gewindezeit: Grundzeit + Gewindelänge ÷ Steigung ÷ Drehzahl × "
                 "Werkstofffaktor. Sie zählt für Zeiten, Auslastung und Arbeitsvorbereitung; der Preis bleibt € je "
@@ -34,6 +34,11 @@ NEUERUNGEN = [
                 "(Zeiten), Drehzahlen in den Stammdaten Gewinde. Ältere festgeschriebene Angebote rechnen "
                 "unverändert ([[gewinde_zeit]]).",
                 "Gewindezeit je Gewinde berechnet (Preis bleibt € je Stück)"],
+    ["0.9.755", "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): im Dialog "
+                "Gegenrohr lässt sich ein zweites Gegenrohr eintragen; das Ende wird an der inneren Hülle beider "
+                "Rohre geschnitten und mit der echten Länge dieser Kante gerechnet (Prüfteil Eckknoten 137,9 mm wie "
+                "die STEP), beide Gegenrohre erscheinen im 3D, Griffe im Bild ([[editor_griffe]]).",
+                "Gegenrohr: Ende an zwei Rohren (Y-/K-Knoten)"],
     ["0.9.754", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
                 "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
                 "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
