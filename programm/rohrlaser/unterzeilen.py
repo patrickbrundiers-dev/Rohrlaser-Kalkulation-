@@ -61,8 +61,11 @@ def _zusatz_zeile(e, stueck):
                  f"{_eur(teil)}/Teil"]
         if e.get("arbeit_s"):
             teile.insert(2, f"{zahl_als_text(round(float(e['arbeit_s'])))} s/Teil")
-    if teil > float(e.get("betrag") or 0) + 0.005 and art != "€/Angebot":
+    fix_teil = float(e.get("fix_teil") or 0)       # Fix je Auftrag, umgelegt (Zusatzarbeiten je Staffel)
+    if teil - fix_teil > float(e.get("betrag") or 0) + 0.005 and art != "€/Angebot":
         teile.append("inkl. Mindestbetrag")
+    if fix_teil >= 0.005:
+        teile.append(f"inkl. Fix je Auftrag {_eur(fix_teil)}/Teil")
     teile += [f"{_eur(teil * stueck)} Pos.", "Fremdleistung" if e.get("fremd") else "eigen"]
     if e.get("vk"):            # Haken „Preis = Verkauf“ (23.11.2026): Betrag ist der Verkaufspreis
         teile.append("Verkaufspreis fest")

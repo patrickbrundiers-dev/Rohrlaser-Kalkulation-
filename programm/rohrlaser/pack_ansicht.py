@@ -368,11 +368,27 @@ class PackAnsicht(QWidget):
             b.setCheckable(True)
             self.ansicht.addButton(b, i)
         self.k2d.setChecked(True)
-        for w, t in ((QLabel("Variante"), None), (self.variante, 1), (QLabel("Packstück"), None), (self.packstueck, 0),
-                     (QLabel("Lage"), None), (self.lage, 0), (self.k2d, None), (self.k3d, None)):
-            if isinstance(w, QComboBox):
-                w.setMinimumWidth(90)
-            oben.addWidget(w, t or 0)
+        # UI 3.0 U8: Bezeichnung + Auswahl als Paar in einer umbrechenden Zeile, jede Auswahl so breit wie ihr Text
+        # (vorher 87 bzw. 164 px breit: „1: Europalette 1200 × 800, 165 kg“ und die Variante waren abgeschnitten)
+        from .fluss import FlussLayout
+        zeile = QWidget()
+        fluss = FlussLayout(zeile)
+        for titel, w in (("Variante", self.variante), ("Packstück", self.packstueck), ("Lage", self.lage)):
+            w.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+            w.setMinimumWidth(90)
+            paar = QWidget()
+            pl = QHBoxLayout(paar)
+            pl.setContentsMargins(0, 0, 0, 0)
+            pl.addWidget(QLabel(titel))
+            pl.addWidget(w)
+            fluss.addWidget(paar)
+        knoepfe_2d3d = QWidget()
+        kl = QHBoxLayout(knoepfe_2d3d)
+        kl.setContentsMargins(0, 0, 0, 0)
+        kl.addWidget(self.k2d)
+        kl.addWidget(self.k3d)
+        fluss.addWidget(knoepfe_2d3d)
+        oben.addWidget(zeile, 1)
         lay.addLayout(oben)
         self.kennzahlen = QTableWidget(0, 7)
         self.kennzahlen.setHorizontalHeaderLabels(["Variante", "Packstücke", "Fläche", "Volumen", "Artikel je Packstück",

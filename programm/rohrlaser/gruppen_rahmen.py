@@ -12,6 +12,7 @@ Die Fenster bauen ihre Widgets wie bisher; der Rahmen hängt sie nur um (Signale
 Knöpfe der alten Fußleiste und der 3D-Leiste ziehen ins Menüband.
 """
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractButton, QCheckBox, QComboBox, QLabel, QListWidget, QListWidgetItem,
                                QPushButton, QScrollArea, QSplitter, QToolButton, QVBoxLayout, QWidget)
 
@@ -152,6 +153,11 @@ class GruppenRahmen(QObject):
         self._uhr.setSingleShot(True)
         self._uhr.setInterval(150)
         self._uhr.timeout.connect(self.auffrischen)
+        # UI 3.0 U6: Seiten ein-/ausblenden mit denselben Kürzeln wie im Rohr-/Blech-Editor (editor_kuerzel)
+        self.links = links
+        for taste, seite in (("Ctrl+1", links), ("Ctrl+2", rollen)):
+            k = QShortcut(QKeySequence(taste), d, context=Qt.WindowShortcut)
+            k.activated.connect(lambda s=seite: s.setVisible(not s.isVisible()))
         d.rahmen = self
         if ansicht3d is not None:
             self.ansicht_einhaengen(ansicht3d)

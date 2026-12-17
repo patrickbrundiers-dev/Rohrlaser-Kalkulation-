@@ -1435,7 +1435,7 @@ class AuswahlEditor:
         q = t.get("_q") or {}
         titel = " ".join(str(x) for x in (f"Pos. {q.get('pos') or ''}", q.get("artikel") or q.get("bezeichnung") or "")
                          if x).strip()
-        e = zusatz_3d.fragen(self, tab.get("zusatzarbeiten") or [], titel, 1, wahl)
+        e = zusatz_3d.fragen(self, tab.get("zusatzarbeiten") or [], titel, 1, wahl, tab.get("gewinde") or ())
         if e is None:
             return None
         if getattr(self, "zusatz_neu", None) is None:

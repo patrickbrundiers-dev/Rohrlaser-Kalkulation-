@@ -297,7 +297,7 @@ def zweitkopie(datei, ziel2, ablage, behalten=BEHALTEN):
             raise SicherungFehler(f"Zweites Ziel: {q.name} kam nicht unverändert an (SHA-256).")
         os.replace(tmp, z)
         kopiert.append(z)
-    dok = ds.spiegeln(ablage, ziel2, liste_fuer=ziel2 / Path(datei).name, auslassen=_ablage_auslassen()) \
+    dok = ds.spiegeln(ablage, ziel2, liste_fuer=ziel2 / Path(datei).name, auslassen=_ablage_auslassen(), verweis=False) \
         if Path(ablage).is_dir() else None
     return dict(dateien=kopiert, ablage=dok, geloescht=aufraeumen_ordner(ziel2, behalten))
 
@@ -415,7 +415,8 @@ def sichern(server, anlass=TAEGLICH, behalten=BEHALTEN, melden=print):
     ablage = ablage_lokal(server, info)
     dok = None
     if gut:                                 # 4. Ablage mitsichern
-        dok = ds.spiegeln(ablage, ziel, liste_fuer=datei, auslassen=_ablage_auslassen()) if ablage.is_dir() \
+        dok = ds.spiegeln(ablage, ziel, liste_fuer=datei, auslassen=_ablage_auslassen(), verweis=False) \
+            if ablage.is_dir() \
             else dict(dateien=0, neu=0, geaendert=0, weg=0, bytes=0, fehler=[f"Ablage {ablage} nicht erreichbar"])
         for p_ in (neben(datei, ds.LISTE),):
             if p_.exists():
