@@ -14808,7 +14808,9 @@ def kapitel_einstellungen(i):
     i.abschnitt("Favoriten, Standardwerte, Verlauf, Export und Profil", marke="einstellungen_verwalten")
     i.text("Neben jedem Wert stehen <b>☆</b> (Favorit) und, wenn der Wert vom Standard abweicht, <b>↺</b> (zurück "
            "auf den Standard). Favoriten stehen gesammelt auf der Seite <b>★ Favoriten</b> ganz oben unter Allgemein. "
-           "Der Tooltip über dem Titel nennt Standardwert und erlaubten Bereich.", kurz=True)
+           "Der Tooltip über dem Titel nennt Standardwert und erlaubten Bereich. Geänderte Werte stehen fett in "
+           "Blau, vom Admin vorgegebene grau mit dem Hinweis <i>Vom Admin vorgegeben</i> im Tooltip; "
+           "<b>Nur geänderte Werte</b> oben rechts zeigt nur, was vom Standard abweicht (seit 0.9.757).", kurz=True)
     i.genauer()
     i.liste("<b>↺ Seite auf Standard …</b> (oben auf jeder Seite) setzt alle Werte dieser Seite zurück, nach einer "
             "Rückfrage und mit einer Datensicherung vorher. Passwort, Nummern, Kürzel, Ordner und vom Admin gesperrte "
@@ -15881,6 +15883,11 @@ def kapitel_stammdaten(i):
             "die Angebote des Kunden; dort wird durch Tippen oder F2 geändert.",
             "<b>Nur Fehler und Warnungen</b> (rechts neben der Suche) zeigt nur die Zeilen, die geprüft werden "
             "müssen; rechts daneben steht, wie viele Zeilen FEHLER und WARNUNG haben.",
+            "<b>Formular rechts</b> (ab etwa 1400 Pixel Breite, seit 0.9.757): Die gewählte Zeile steht rechts als "
+            "Formular mit einer Zeile je Spalte, die Einheit (mm, €/kg …) rechts neben dem Feld. Schon beim Tippen "
+            "erscheint darunter rot, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt; "
+            "gespeichert wird beim Verlassen des Felds, genau wie in der Zelle. Bei Maschinen gibt es dafür den "
+            "Maschinen-Editor, bei Kunden die Kundenseite.",
             "Hilfetexte: unter <i>Mein Arbeitsplatz</i>, Abschnitt Ansicht, <i>Hilfetexte über Tabellen und Seiten</i> = "
             "<i>aufklappbar</i> (erster Satz und <b>mehr</b>) oder <i>nur Tooltip</i> (nur <b>Hilfe</b>, der Text "
             "erscheint beim Zeigen mit der Maus oder per Klick auf <b>Hilfe</b>) ([[vorgaben]]). Tooltips haben in "
