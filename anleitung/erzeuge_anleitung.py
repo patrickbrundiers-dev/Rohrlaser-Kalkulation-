@@ -6225,7 +6225,7 @@ def kapitel_step(i):
            "Facetten, Konturen nicht ausgewertet). Die Klasse des Teils ist die schlechteste seiner Rechengrößen; "
            "bei E ist die Zeile gelb. Die Klassen werden mit der Position gespeichert. Sie ändern keinen Messwert "
            "und keinen Preis.")
-    i.text("<b>Genauigkeit im Angebot</b> (ab 0.9.746): Die Positionsliste hat die Spalte <i>Genauigkeit</i> gleich "
+    i.text("<b>Genauigkeit im Angebot</b> (ab 0.9.747): Die Positionsliste hat die Spalte <i>Genauigkeit</i> gleich "
            "hinter <i>Sicherheit</i>. Sie zeigt die Klasse des Teils (A, B, C oder E, E rot) und erscheint, sobald eine "
            "Position aus dem STEP-Import eine Klasse hat; der Tooltip nennt alle Rechengrößen mit Grund. Ausblenden "
            "lässt sie sich wie jede optionale Spalte über <i>Weitere Spalten</i> oder Rechtsklick auf den Spaltenkopf "
@@ -18075,8 +18075,16 @@ def kapitel_frachtkosten(i):
         ["Verschachteln", "gleich große U-Profile abwechselnd offen und umgedreht verzahnt (eine Reihe über die "
                           "Breite), gleiche Winkel ineinander gestapelt. Nie verschieden große U ineinander, "
                           "<b>nie Rohr in Rohr.</b>"],
-        ["Volle Lagen", "eine neue Lage kommt nur auf eine komplett volle Lage; eine angefangene Lage wird mit "
-                        "anderen Profilen aufgefüllt, sonst bleibt sie oben"],
+        ["Tragfähige Lagen", "eine neue Lage kommt nur auf eine tragfähige Lage: sie belegt die Breite (kein Teil "
+                             "passt mehr daneben), Lücken in der Länge sind erlaubt, kurze Reihen tragen ab der halben "
+                             "Palettenlänge. Eine angefangene Lage wird mit anderen Profilen aufgefüllt, auch mit "
+                             "langen Teilen (Überstand nur an der 1.200er Seite), sonst bleibt sie oben"],
+        ["Nachpacken", "bleiben auf mehreren Paletten angefangene oberste Lagen, packt ein zweiter Durchgang ihre "
+                       "Teile zusammen und legt sie auf andere Paletten, wo Höhe, Gewicht und Regeln es zulassen; "
+                       "nur wenn es weniger Paletten ergibt"],
+        ["Untergrenze", "je Grundwerkstoff das Größere aus Gewicht ÷ Zuladung und Volumen ÷ Laderaum; weniger "
+                        "Paletten gehen nie. Der Packeditor zeigt sie unter <i>Fracht live</i> als „N Packstücke, "
+                        "mindestens M nötig“ (hervorgehoben, wenn mehr Packstücke angelegt sind)"],
         ["Teile ohne Maße", "Profil ohne Querschnittsmaße oder Schweißbaugruppe ohne Abmessungen: gepackt nur nach "
                             "Gewicht (Hinweis), der Ladungsträger richtet sich aber nach der bekannten Länge (bei einer "
                             "Baugruppe das längste Einzelteil): zu lang für Gitterbox oder Palette -> Langgut"],
@@ -18122,7 +18130,7 @@ def kapitel_frachtkosten(i):
     i.text("Der Editor startet mit der angezeigten Packung. Links stehen die Packstücke mit ihrem Inhalt je "
            "Position (und unter <i>Offen</i> alle Teile, die noch keinem Packstück zugeordnet sind), in der Mitte die "
            "Ladung in 2D/3D, rechts das gewählte Packstück, unten die <b>Bilanz</b> je Position (bestellt, gepackt, "
-           "offen) und die Fracht live.")
+           "offen) und die Fracht live mit der Untergrenze („2 Packstücke, mindestens 1 nötig“, [[packkern]]).")
     i.tabelle(["Knopf", "Wirkung"], [
         ["<b>Verschieben …</b> (oder Position im Baum auf ein Packstück ziehen)", "Stückzahl einer Position auf ein "
          "anderes Packstück, ein neues Packstück oder zu den offenen Teilen"],
