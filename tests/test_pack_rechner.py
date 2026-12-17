@@ -62,7 +62,8 @@ ok(f"Aus Angebot geladen: {netto:.1f} kg, längstes Teil 2.150 mm, 152 Teile, Be
 # günstigste Kombination: alle Kandidaten gerechnet, sortiert, der erste übernommen
 v = r.vergleich_liste
 ids = {x["std_id"] for x in v}
-assert {"EUR", "EW", "IND", "GB", "SOND"} <= ids and "LG" not in ids and "SL" not in ids, ids
+assert {"EUR", "EW", "IND", "SOND"} <= ids and "LG" not in ids and "SL" not in ids, ids
+assert "GB" not in ids, "C-2026-012 E4 A: Gitterbox (bis 1.200 mm) nie mit Teilen bis 2.150 mm angeboten"
 preise = [x["gesamt"] for x in v if x["gesamt"] is not None]
 assert preise == sorted(preise) and v[0]["gesamt"] == min(preise), preise
 assert r.lht_eintraege()[0]["lht_id"] == v[0]["lht"][0]["lht_id"]
@@ -75,7 +76,8 @@ assert any(t["lht_id"] == "LG" for t in ind["lht"]) and ind["gesamt"] > eur["ges
 assert not any(x["paket"] for x in v), "Teile bis 2.150 mm passen in keinen Karton"
 assert "günstigste" in r.vergleich.text()
 ok(f"Günstigste Kombination: {v[0]['bezeichnung']} {fracht.euro(v[0]['gesamt'])} (Teile bis 2.150 mm mit Überstand "
-   f"längs) statt Industriepalette + Langgut {fracht.euro(ind['gesamt'])}; Vergleich aller {len(v)} Ladungsträger")
+   f"längs) statt Industriepalette + Langgut {fracht.euro(ind['gesamt'])}; Vergleich aller {len(v)} Ladungsträger, "
+   "keine Gitterbox (Teile zu lang)")
 ueber = [p for p in r.packliste["paletten"] for s in p["schichten"]
          if (r.packliste["stuecke"][s["k"]]["plan_geo"] or {}).get("ueber")]
 for p in ueber:
