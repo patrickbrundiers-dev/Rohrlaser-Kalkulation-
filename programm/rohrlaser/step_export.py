@@ -430,13 +430,36 @@ def bohrungen(bau, e):
     geo = rohr3d.geometrie(e, qs, L)
     tief = (qs.wand if bau["innen"] else qs.H if qs.form == "Flachstahl" else 2 * qs.r if qs.r else qs.wand or qs.H)
     out = []
+    offen = not bau["innen"] and qs.form != "Flachstahl" and not qs.r and bau.get("aussen")
     for k in geo["kreise"]:
         if geo["merkmale"].get(k["id"], {}).get("art") not in (BOHRUNG, SENKUNG):
             continue
         n = _norm(k["n"])
+        h = _wand_offen(bau["aussen"], k["m"], n, k["d"] / 2, qs.wand) if offen else tief
         out.append(dict(art="zylinder", p=_r(_add(k["m"], n, UEBER)), achse=_r([-c for c in n], 9),
-                        r=round(k["d"] / 2, 6), h=round(tief + 2 * UEBER, 6), name=f"Bohrung Ø {k['d']:g}"))
+                        r=round(k["d"] / 2, 6), h=round(h + 2 * UEBER, 6), name=f"Bohrung Ø {k['d']:g}"))
     return out
+
+
+def _wand_offen(aussen, m, n, r, wand):
+    """Dicke der Wand eines offenen Profils unter einer Bohrung (Mitte m, Normale n nach außen, Radius r): größter
+    Abstand bis zur Gegenseite an Mitte und Rand quer, wie rohr3d die Lochwand legt (Flansch eines Trägers dicker als
+    der Steg: sonst blieb im STEP ein Rest der Wand stehen, Codex-Befund 16.12.2026). Ohne Gegenseite bis 3 × Wand
+    (Flansch über dem Steg) die Wanddicke wie bisher."""
+    from . import schnittflaeche as sf
+    u, v = -m[0], m[1]                      # Netz X = −u, Y = v
+    nu, nv = -n[0], n[1]
+    lg = math.hypot(nu, nv)
+    if lg < 1e-9:
+        return wand
+    nu, nv = nu / lg, nv / lg
+    best = None
+    for f in (0.0, -r, r):
+        p = (u + f * nv - 1e-6 * nu, v - f * nu - 1e-6 * nv)
+        sv = sf.strahl_bis(aussen, p, (-nu, -nv))
+        if sv is not None and sv <= 3 * wand:
+            best = max(best or 0.0, sv)
+    return best if best else wand
 
 
 # ------------------------------------------------------------------ Gravur

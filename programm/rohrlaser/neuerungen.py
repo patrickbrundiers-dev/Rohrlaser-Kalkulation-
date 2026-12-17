@@ -21,19 +21,77 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.745", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
+    ["0.9.754", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
                 "modernisieren, Paket S2): Über der Liste stehen jetzt Chips mit Zahl – Alle, Zu prüfen, Nicht "
                 "übernehmbar, Sicher –, ein Klick zeigt nur diese Teile (ersetzt den Haken „Nur zu prüfende“ unten). "
                 "„Nächstes prüfen“ und „Passt“ stehen gleich daneben. Die einzelnen Hinweiszeilen (Knickrahmen möglich, "
                 "Aufteilen, Profil fehlt, langsame Teile, doppelte Artikelnummern) sind in einem Band „Offene Punkte“ "
                 "zusammengefasst ([[erkennung_ampel]]). Erkennung, Positionen und Preise sind unverändert.",
                 "STEP-Prüfdialog: Statuschips mit Filter und Band „Offene Punkte“"],
-    ["0.9.744", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
+    ["0.9.753", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
                 "Die Regeln des Prüfdialogs (Satz oder Einzelteile, Anzahl je Satz, Unterbaugruppe, Satz am Dateinamen, "
                 "was beim Übernehmen in die Positionen geschrieben wird) stehen jetzt in einem eigenen Programmteil "
                 "ohne Fenster und sind dadurch einzeln geprüft. Das Fenster sieht aus und arbeitet wie vorher; "
                 "Erkennung, Positionen und Preise sind bitgleich. Vorbereitung für den neuen Prüfdialog.",
                 "STEP-Prüfdialog: Regeln vom Fenster getrennt (sonst unverändert)"],
+    ["0.9.752", "<b>Schweißnähte je Knoten im Rahmengenerator</b> (Algorithmus 4.0, Paket R6): <i>Fugen prüfen</i> "
+                "nennt je Knoten die Nähte mit Länge der Außenkante und die Summe; ein Spalt an der Kante (z. B. "
+                "gleich breite Kastenrohre über dem Kantenradius) steht dabei. Nur Anzeige, gegen OpenCascade geprüft "
+                "(T-, X-, Y-Stoß, Sattel, Gehrung).",
+     "Fugen prüfen zeigt Nahtlänge und Spalt je Knoten"],
+    ["0.9.751", "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (Plan „Jede Kontur "
+                "bearbeitbar“, Stufe 2 S2): im 3D und in der Abwicklung lassen sich Winkel zum Gegenrohr, "
+                "Gegenrohr-Ø, Versatz und Drehung bzw. die Winkel über Höhe und Breite direkt an der Schnittlinie "
+                "ziehen; die Kante folgt dem Mauszeiger, ein Zug ist ein Schritt für Rückgängig ([[editor_griffe]]).",
+                "Enden: Gegenrohr und zweiachsiger Schrägschnitt im Bild bearbeiten"],
+    ["0.9.750", "<b>Konturen an offenen Profilen im 3D ausgeschnitten</b>: An U-, C-, L-, T-Profil und I-/H-Träger "
+                "war eine Bohrung oder Kontur im 3D (Editor, Viewer) nur als Linie auf der Fläche gezeichnet, die "
+                "Wand blieb zu. Jetzt ist das Loch durch die Wand ausgeschnitten, mit Lochwand, wie beim Rohr. Liegt "
+                "eine Kontur über einer anderen Wand (Flansch genau über dem Steg), bleibt sie wie bisher eine Linie. "
+                "Im STEP-Export geht eine Bohrung im Flansch eines Trägers jetzt durch den ganzen Flansch (vorher nur so tief "
+                "wie der Steg dick ist). Rechnung, Schnittlänge und Preise bleiben gleich ([[profile]]).",
+                "Konturen an offenen Profilen im 3D ausgeschnitten"],
+    ["0.9.749", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
+                "Rohr jetzt die Steg-Grenze der Maschine (unter 0,7 × Wand Warnung, bis 1,0 × Wand nur Hinweis) und "
+                "prüft zusätzlich den Abstand zur freien Kante offener Profile (Schenkelspitzen von U-, C- und "
+                "L-Profilen, Kanten des Flachstahls). Nur Hinweise, Preise unverändert.",
+     "Restwand zur Profilkante, Randabstand mit Maschinengrenze"],
+    ["0.9.748", "<b>Angebot übersichtlicher</b> (UI 3.0, Paket U4): Das Kopfband oben hat jetzt drei Spalten: links "
+                "Nummer, Vorgang und Kunde, in der Mitte die Termine (Angebotsdatum, gültig bis, Lieferzeit, "
+                "Bearbeiter, Ihre Anfrage; ein verschicktes Angebot wird gelb kurz vor und rot nach dem Ablauf), rechts "
+                "Verkaufspreis und Marge. Unter der Positionsliste steht fest eine Summenzeile (Positionen, Teile, "
+                "Gewicht, Verkaufspreis). Im Detailbereich klappt <i>Rechenweg</i> auf, wie sich der Preis je Teil aus "
+                "den Kosten, Zuschlägen und Gewinn zusammensetzt. <i>Ausgaben → Alle Ausgaben im Überblick …</i> zeigt "
+                "alle Ausgaben in einem Fenster mit Vorschau, was entsteht. Bei 1024 Pixel Breite zwingt das Angebot "
+                "das Fenster nicht mehr breiter als den Bildschirm; dafür sind einige Felder in Fertigung, Lager, "
+                "Qualität und Nachkalkulation schmaler beschriftet (ganzer Text im Tooltip). Berechnungen sind "
+                "unverändert.",
+                "Angebot: Termine im Kopf, Summenzeile, Rechenweg, Ausgaben im Überblick"],
+    ["0.9.747", "<b>Genauigkeit im Angebot</b> (Algorithmus 4.0, Paket R4): neue Spalte <i>Genauigkeit</i> in der "
+                "Positionsliste (Klasse A/B/C/E aus dem STEP-Import, E rot, ausblendbar), Hinweis im Angebots-Check, "
+                "wenn eine Position Klasse E hat, und eine Zeile im internen Technischen Kalkulationsblatt. Preise "
+                "unverändert.",
+     "Spalte Genauigkeit, Hinweis bei Klasse E, Zeile im Kalkulationsblatt"],
+    ["0.9.746", "<b>Deutlich weniger Paletten</b> (Frachtkosten-Optimierung, Pakete F2–F4): Lange Teile füllen die "
+                "Breite neben kurzen auf (Überstand weiter nur an der 1.200er Seite), eine Lage trägt die nächste, "
+                "sobald sie die Breite belegt (Lücken in der Länge erlaubt), und angefangene oberste Lagen mehrerer "
+                "Paletten werden zusammengepackt. Beispiele aus dem Betrieb: 4 statt 1 und 12 statt 2 Europaletten "
+                "werden jetzt 1 und 2. Der Packeditor zeigt die Untergrenze („2 Packstücke, mindestens 1 nötig“). "
+                "Gespeicherte Frachtberechnungen bleiben, bis die Fracht neu berechnet wird ([[packkern]]).",
+                "Fracht: deutlich weniger Paletten, Untergrenze im Packeditor"],
+    ["0.9.745", "<b>Keine Gitterbox mehr für zu lange Teile</b> (Frachtkosten-Optimierung, Paket F1): Der Vergleich "
+                "der Ladungsträger im Frachtrechner bietet Gitterbox, Karton und Palette mit Aufsetzrahmen nur noch "
+                "an, wenn jedes Teil hineinpasst (Länge, Querschnitt, Gewicht). Bisher stand dort z. B. eine "
+                "Gitterbox bis 1.200 mm für Teile mit 4.000 mm. Ist der eingestellte Standard zu klein, nennt der "
+                "Hinweis „passt nicht in …, Sonderladung prüfen“ ([[fracht_rechner]]).",
+                "Fracht: Gitterbox/Karton nur, wenn alle Teile hineinpassen"],
+    ["0.9.744", "<b>Bohrungen am Rohr ohne Radius gerade</b>: Am Quadrat- und Rechteckrohr ohne Außenradius (z. B. "
+                "Aluminium scharfkantig) liefen Bohrungen und Konturen neben der Wandmitte im 3D schräg durch die "
+                "Wand, weil der Rand innen zur Mitte hin versetzt war (40 × 2, Bohrung 8 mm neben der Mitte: innen "
+                "7,2 mm). Jetzt geht die Kontur senkrecht zur Wand hindurch; bei Radius bis zur Wanddicke ist die "
+                "Bohrung außen auch wieder genau so groß wie gezeichnet. Rechnung, Schnittlänge und Preise bleiben "
+                "gleich ([[profile]]).",
+                "Bohrungen am scharfkantigen Rohr gerade durch die Wand"],
     ["0.9.743", "<b>Ruhigere Meldungen, klare Rückfragen</b> (UI 3.0, Paket U3): alle rund 200 Meldungsfenster laufen "
                 "über drei gemeinsame Bausteine. Kurze Hinweise (z. B. „Keine Teile mit 3D-Modell“, „STL gespeichert“) "
                 "erscheinen nur noch als Einblendung. Warnungen und Fehler bleiben als Fenster stehen, ihr Text lässt "
