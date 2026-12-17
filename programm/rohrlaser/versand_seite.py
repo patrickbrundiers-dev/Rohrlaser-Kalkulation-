@@ -97,6 +97,16 @@ class VersandSeite(QWidget):
         lay.addLayout(oben)
         lay.addLayout(knoepfe)
         lay.addWidget(self.tabelle, 1)
+        # UI 3.0, U5: Sammelaktionen ab zwei markierten Aufträgen (bausteine.auswahlleiste)
+        from . import bausteine
+        self.auswahl = bausteine.auswahlleiste(
+            (("Verladebereit", lambda: self.status_alle(palettenschein.VERLADEBEREIT)),
+             ("Versendet", lambda: self.status_alle(palettenschein.VERSENDET)),
+             ("Palettenscheine drucken", self.drucken)),
+            einzahl="Auftrag", mehrzahl="Aufträge", aufheben=self.tabelle.clearSelection)
+        self.tabelle.itemSelectionChanged.connect(
+            lambda: self.auswahl.setzen(len({ix.row() for ix in self.tabelle.selectedIndexes()})))
+        lay.addWidget(self.auswahl)
         lay.addWidget(self.info)
         self.neu_laden()
 
