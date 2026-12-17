@@ -34,7 +34,7 @@ from rohrlaser import ansicht3d, netz_daten, rohr3d, step, step_gegenprobe  # no
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 TOL = 0.1           # mm: Netz gegen Netz (wie test_ovalrohr_editor, step_gegenprobe.GRENZE)
-# Seit 0.9.752 alle Teile auf TOL: Vergleich mit den genauen Linien der STEP (vorher Freistich R 0,5 bis 0,16 mm)
+# Seit 0.9.753 alle Teile auf TOL: Vergleich mit den genauen Linien der STEP (vorher Freistich R 0,5 bis 0,16 mm)
 # und Spitze der V-Kerbe am Ende wie gemessen (vorher bis 0,11 mm zu kurz); Konturen-Matrix J3, 16.12.2026
 TOL_FEIN = {}
 GESCHLOSSEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval")
