@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.752", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
+    ["0.9.753", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
                 "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
                 "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "
                 "Fenster Zusatzarbeiten der Position neu: <b>Preis nach Menge</b> (Preisstaffel über alle Positionen, "
@@ -29,6 +29,11 @@ NEUERUNGEN = [
                 "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
                 "([[zusatz_staffel]]).",
                 "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
+    ["0.9.752", "<b>Schweißnähte je Knoten im Rahmengenerator</b> (Algorithmus 4.0, Paket R6): <i>Fugen prüfen</i> "
+                "nennt je Knoten die Nähte mit Länge der Außenkante und die Summe; ein Spalt an der Kante (z. B. "
+                "gleich breite Kastenrohre über dem Kantenradius) steht dabei. Nur Anzeige, gegen OpenCascade geprüft "
+                "(T-, X-, Y-Stoß, Sattel, Gehrung).",
+     "Fugen prüfen zeigt Nahtlänge und Spalt je Knoten"],
     ["0.9.751", "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (Plan „Jede Kontur "
                 "bearbeitbar“, Stufe 2 S2): im 3D und in der Abwicklung lassen sich Winkel zum Gegenrohr, "
                 "Gegenrohr-Ø, Versatz und Drehung bzw. die Winkel über Höhe und Breite direkt an der Schnittlinie "

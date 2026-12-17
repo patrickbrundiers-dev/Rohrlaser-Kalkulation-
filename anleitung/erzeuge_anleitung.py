@@ -8231,7 +8231,12 @@ def kapitel_optimieren(i):
             "Rechteckrohr, Rohre durchdringen sich, Kontur nicht schneidbar), Gelb = übernehmbar mit Hinweis (länger "
             "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
             "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
-            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen).",
+            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen). Ab "
+            "0.9.752 nennt es darunter je Knoten die Schweißnähte mit ihrer Länge (Außenkante des anliegenden Endes, "
+            "wie der Schneidweg-Rechner das Ende rechnet) und die Summe aller Nähte. Bleibt an der Außenkante ein "
+            "Spalt über 0,1 mm, steht er dabei, z. B. „Spalt an der Kante bis 2,5 mm“: bei gleich breiten "
+            "Kastenrohren liegt die gerade Stirn über dem Kantenradius des durchlaufenden Rohrs, die Naht muss das "
+            "füllen. Diese Zeilen sind nur Anzeige und sperren nichts.",
             "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge, Enden (gerade, Gehrung, Sattel, "
             "auf Rohr schräg) und Bohrungen, darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen "
             "(6000 mm, 3 mm Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position. "
@@ -16916,7 +16921,7 @@ def kapitel_stammdaten(i):
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
             "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.709), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
-            "Schnitt. Ab 0.9.749 (Restwand) gilt am Rohr dieselbe Maschinengrenze wie beim Steg: unter "
+            "Schnitt. Ab 0.9.752 (Restwand) gilt am Rohr dieselbe Maschinengrenze wie beim Steg: unter "
             "<i>schmalster Steg</i> der Maschine (Vorgabe 0,7 × Wand) die Stufe der Regel, darüber bis 1,0 × Wand nur "
             "ein Hinweis „knapp“. Neu geprüft wird auch der Abstand zur freien Längskante offener Profile: bei U-, C- "
             "und L-Profilen die Schenkelspitzen, beim Flachstahl die Kanten der breiten Seiten. Die Ecke zwischen "
