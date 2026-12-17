@@ -484,7 +484,7 @@ class Skizze(QWidget):
         m = self.mantel
         s_neu = m.s(m.t(gr["s"]) + (pos.y() - z["start"].y()) / sc) % self.qs.umfang
         neu, self.live = ec.zug(self.qs, e0, gr, s_neu, d_neu, an)
-        if "winkel" in neu:
+        if "winkel" in neu and "winkel_h" not in neu:     # Gehrung (zweiachsig S2: Winkel über Höhe/Breite)
             self.eingaben[seite] = ec.gehrung_eingabe(self.qs, e0, neu["winkel"])
             neu = dict(neu, r_wert=e0.get("richtung"), r_start=sk._richtung(self.qs, e0))
         else:

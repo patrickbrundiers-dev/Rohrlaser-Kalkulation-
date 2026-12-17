@@ -5738,11 +5738,11 @@ class Hauptfenster(QMainWindow):
             d.exec()
         return d
 
-    def step_viewer(self, pfad=None):
+    def step_viewer(self, pfad=None, stelle="STEP-Viewer"):
         """Eigener STEP-Viewer (Master-Auftrag 24.11.2026): Datei ohne Angebot öffnen, messen, Konturen und Schneidweg
         prüfen, bei Bedarf ins Angebot übernehmen (step_viewer_fenster.py). Ergebnis: das Fenster."""
         from . import step_viewer_fenster
-        return step_viewer_fenster.oeffnen(self, pfad)
+        return step_viewer_fenster.oeffnen(self, pfad, stelle=stelle)
 
     def kostentreiber_zeigen(self, zeigen=True, zeitraum=None):
         """CALC-030: Kostentreiber über die beauftragten Angebote (kostentreiber.auswertung), je Bearbeitungsart und

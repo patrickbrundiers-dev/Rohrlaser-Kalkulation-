@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QGroupBox, QLa
 
 from . import fracht_angebot, hilfe, staffeln, zusatz_global
 from .angebot import KOPF
-from .stammdaten import wert_aus_text, zahl_als_text
+from .stammdaten import wert_aus_text, zahl_als_text, zahl_aus_text
 
 KOPF_FELD = {f.name: f for f in KOPF}
 
@@ -120,20 +120,35 @@ class AngebotsdatenSeite(QWidget):
             lay.addWidget(box)
         # C-2026-005 P4 (E6): allgemeine Zusatzarbeiten des Hauptangebots im Einzelangebot der Stufe an/abwählen
         box = QGroupBox("Allgemeine Zusatzarbeiten im Einzelangebot")
-        zl = QVBoxLayout(box)
-        self.zusatz = {}
+        zl = QGridLayout(box)
+        self.zusatz, self.zusatz_werte = {}, {}
         eintraege = zusatz_global.liste(kopf)
         if not eintraege:
-            zl.addWidget(QLabel("Das Hauptangebot hat keine allgemeinen Zusatzarbeiten."))
-        for e in eintraege:
+            zl.addWidget(QLabel("Das Hauptangebot hat keine allgemeinen Zusatzarbeiten."), 0, 0)
+        else:       # Zusatzarbeiten je Staffel (16.12.2026): Menge und Preis je Stufe, leer = wie Hauptangebot
+            for c, t in enumerate(("Leistung (Hauptangebot)", "Menge in der Stufe", "Preis je Einheit [€]")):
+                zl.addWidget(QLabel(f"<b>{t}</b>"), 0, c)
+        for r, e in enumerate(eintraege, 1):
             text = f"{e['name']} – {zahl_als_text(e.get('menge') or 0)} {e.get('einheit') or ''}"
             if e.get("einheit") != zusatz_global.PROZENT:
                 text += f" × {zahl_als_text(e.get('preis') or 0, 2)} €"
             cb = QCheckBox(text)
             cb.setToolTip("Angehakt: steht im Einzelangebot dieser Stufe als eigene Zeile (wie im Hauptangebot). "
                           "Die Staffelpreise je Stück enthalten allgemeine Zusatzarbeiten nie.")
-            zl.addWidget(cb)
+            zl.addWidget(cb, r, 0)
             self.zusatz[e.get("id")] = cb
+            felder = {}
+            for c, (n, stellen) in enumerate((("menge", None), ("preis", 2)), 1):
+                w = QLineEdit()
+                w.setAlignment(Qt.AlignRight)
+                w.setPlaceholderText(f"{zahl_als_text(e.get(n) or 0, stellen)} (Hauptangebot)")
+                w.setToolTip("Leer = wie Hauptangebot. Gilt nur im Einzelangebot dieser Stufe (eigene Zeile).")
+                if n == "preis" and e.get("einheit") == zusatz_global.PROZENT:
+                    w.setEnabled(False)
+                    w.setPlaceholderText("% (Menge)")
+                zl.addWidget(w, r, c)
+                felder[n] = w
+            self.zusatz_werte[e.get("id")] = felder
         lay.addWidget(box)
         lay.addStretch(1)
         rahmen = QScrollArea()
@@ -191,11 +206,15 @@ class AngebotsdatenSeite(QWidget):
                            f"\nHauptangebot: {self.haupt_text(name)}")
         self.fracht_info.setText(fracht_text(self.kopf, stufe))
         aus = set(eigen.get(staffeln.ZUSATZ_AUS) or [])
+        gw = staffeln.zusatz_global_stufe(stufe)
         for id_, cb in self.zusatz.items():
             cb.setChecked(id_ not in aus)
             fo = cb.font()
-            fo.setBold(id_ in aus)
+            fo.setBold(id_ in aus or id_ in gw)
             cb.setFont(fo)
+            for n, w in self.zusatz_werte.get(id_, {}).items():
+                v = (gw.get(id_) or {}).get(n)
+                w.setText(f"{v:.15g}".replace(".", ",") if v is not None else "")    # alle Stellen
 
     def werte(self):
         """{Feld: Wert} aller Felder des Reiters, None = wie Hauptangebot; ValueError mit Meldung bei ungültiger
@@ -205,6 +224,20 @@ class AngebotsdatenSeite(QWidget):
             f = KOPF_FELD[name]
             out[name] = w.currentData() if isinstance(w, QComboBox) else wert_aus_text(f, w.text())
         out[staffeln.ZUSATZ_AUS] = sorted(i for i, cb in self.zusatz.items() if not cb.isChecked()) or None
+        gw = {}
+        for id_, felder in self.zusatz_werte.items():
+            for n, w in felder.items():
+                t = w.text().strip()
+                if not t or not w.isEnabled():
+                    continue
+                try:
+                    v = zahl_aus_text(t)
+                except ValueError:
+                    raise ValueError(f"Allgemeine Zusatzarbeiten: „{t}“ ist keine Zahl.") from None
+                if v < 0:
+                    raise ValueError("Allgemeine Zusatzarbeiten: Menge und Preis dürfen nicht negativ sein.")
+                gw.setdefault(id_, {})[n] = v
+        out[staffeln.ZUSATZ_GLOBAL] = gw or None
         return out
 
     def eigene(self):

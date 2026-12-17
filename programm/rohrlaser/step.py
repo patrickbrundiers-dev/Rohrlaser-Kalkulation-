@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from . import anbau, biegerohr, bohrbild, endkontur, form_erkennung, naht, ovalprofile, rechnen, rp_profile, \
-    step_pruefung, virtuell
+    step_pruefung, vieleckprofile, virtuell
 
 # Dateien, die der STEP-Import liest: STEP und IGES (Patrick 05.11.2026 „Iges import einbauen“)
 # TUBX (TRUMPF TubeCAM, 20.11.2026) und BLM ArTube/BPF (24.11.2026) wie STEP
@@ -433,6 +433,19 @@ def _kasten_seite(s, breit, schmal):
             return seite, round(min(max(s - s0, 0.0), w) - w / 2, 2)
         s0 += w
     return "oben", 0.0
+
+
+def _huelle_seite(winkel, breit, schmal):
+    """Vieleckrohr (Q2): Richtung der Konturmitte (Winkel um die Achse, 0° oben, 90° vorne wie beim Rundrohr) auf
+    das Hüllrechteck der Skizze -> (Seite, Versatz quer ab Seitenmitte). Nur die Lage in Skizze/Abwicklung; Länge
+    und 3D bleiben wie die STEP."""
+    w = math.radians(float(winkel))
+    du, dv = math.sin(w), math.cos(w)
+    t = min(breit / 2 / abs(du) if abs(du) > 1e-12 else math.inf, schmal / 2 / abs(dv) if abs(dv) > 1e-12 else math.inf)
+    u, v = du * t, dv * t
+    if abs(abs(v) - schmal / 2) <= 1e-9:
+        return ("oben", round(u, 2)) if v > 0 else ("unten", round(-u, 2))
+    return ("vorne", round(-v, 2)) if u > 0 else ("hinten", round(v, 2))
 
 
 def _dicht_rund(um, rund):
@@ -1074,6 +1087,12 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
     if not isinstance(liste, list) or not liste:
         return None
     a_, b_ = float(a or 0), float(b or a or 0)
+    if form == vieleckprofile.FORM and vieleckprofile.gueltig(a_, b_):
+        # Vieleckrohr (Q2): Profil = Schlüsselweite/Seitenzahl, Lage der Konturen auf dem Hüllrechteck wie beim
+        # Sonderprofil; gleiches Profil wie gemessen: das gemessene Hüllrechteck (unverändert gegenüber vorher)
+        v = vieleckprofile.aus_messung(m)
+        gleich = v and abs(v[0] - a_) <= 0.01 and vieleckprofile.seitenzahl(v[1]) == vieleckprofile.seitenzahl(b_)
+        a_, b_ = (_z(m, "abm_a"), _z(m, "abm_b") or _z(m, "abm_a")) if gleich else vieleckprofile.huelle(a_, b_)
     breit, schmal = max(a_, b_), min(a_, b_)
     kasten = form in ("Quadratrohr", "Rechteckrohr")
     # echte Umrisse (Sonderkontur, Gravur, komplexe Enden) liegen auf dem gemessenen Querschnitt; bei anderem Profil
@@ -1094,7 +1113,7 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
             profil_id=m.get("normprofil") or m.get("profil_id_vorschlag")))
     eing = dict(quelle=QUELLE_STEP, a={}, b={}, konturen=[])
     gravur_zeilen = 0.0
-    mp = messprofil_text(m["profilform"], m.get("abm_a"), m.get("abm_b"), _wand(m)) \
+    mp = messprofil_text(m["profilform"], *profil_masse(m), _wand(m)) \
         if m.get("profilform") and _z(m, "abm_a") > 0 else None       # gemessener Querschnitt (Profilwechsel)
     if d3:
         eing["d3"] = True
@@ -1249,19 +1268,22 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                                  2 * (mbreit + mschmal) - (8 - 2 * math.pi) * (r_mess or 0)) \
             if mform == "Rundrohr" or mkasten else None
         eck_r = 0
+        aus_ = UMRISS_AUSDUENNUNG if mkasten else 0.0       # ebene Wand: Ausdünnung der Messung nicht als Abweichung
         if umriss and art in ("Langloch", "Rechteckausschnitt") and min(lage % 90, 90 - lage % 90) > SCHRAEG_LAGE:
             # schräg liegendes Langloch/Rechteck (z. B. 30° zur Achse, Patrick 28.10.2026): die Zeilen Langloch und
             # Rechteck kennen nur längs/quer – als Sonderkontur mit dem gemessenen Umriss, sonst bis 8 mm daneben
             art = "Sonderkontur"
         elif umriss and art == "Rechteckausschnitt" and d.get("laenge") and d.get("breite") and \
-                _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]), laengs) > GRUNDFORM_TOL \
+                _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]), laengs,
+                                      ausduennung=aus_) > GRUNDFORM_TOL \
                 and _eckradius(d) and _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]),
-                                                            laengs, r=_eckradius(d)) <= GRUNDFORM_TOL:
+                                                            laengs, r=_eckradius(d), ausduennung=aus_) <= GRUNDFORM_TOL:
             # Rechteck mit Eckradien (z. B. R3 gelasert/gefräst, Patrick 31.10.2026): Zeile Rechteck mit Radius statt
             # Sonderkontur, bleibt im Editor mit Maßen bearbeitbar
             eck_r = round(_eckradius(d), 1)
         elif umriss and art in ("Langloch", "Rechteckausschnitt") and d.get("laenge") and d.get("breite") and \
-                _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]), laengs) > GRUNDFORM_TOL:
+                _grundform_abweichung(umriss, art, float(d["laenge"]), float(d["breite"]), laengs,
+                                      ausduennung=aus_) > GRUNDFORM_TOL:
             # Umriss ist kein echtes Langloch/Rechteck der Abwicklung (z. B. Langloch quer um ein Rundrohr: die
             # Enden sind abgewickelt keine Halbkreise, galt als Rechteck, 1,9 mm daneben; Rechteck mit Eckradien;
             # Patrick 31.10.2026): Sonderkontur mit dem gemessenen Umriss
@@ -1277,7 +1299,7 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                         "Umriss wie STEP"
         elif art == "Bohrung" and umriss and mkasten and d.get("durchmesser") and \
                 not (d3 and float(d.get("schraeg") or 0) >= SCHRAEG_3D) and \
-                _kreis_abweichung(umriss, float(d["durchmesser"])) > GRUNDFORM_TOL and \
+                _kreis_abweichung(umriss, float(d["durchmesser"]), UMRISS_AUSDUENNUNG) > GRUNDFORM_TOL and \
                 not _stutzen_zeile(d, m, mform, ma, mb, r_mess, s_von):
             # Bohrung ganz oder teilweise im Eckradius eines Quadrat-/Rechteckrohrs (Patrick 03.11.2026: „wirklich
             # jede Kontur“): abgewickelt kein Kreis – Sonderkontur mit dem Umriss der STEP, sonst bis 0,9 mm daneben
@@ -1371,6 +1393,12 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                 k["seite"] = seite
         elif form == "Rundrohr" and d.get("winkel") is not None:
             k["seite"] = round(float(d["winkel"]) % 360, 1)
+        elif form == vieleckprofile.FORM and mform == vieleckprofile.FORM and d.get("winkel") is not None:
+            seite, q = _huelle_seite(d["winkel"], breit or mbreit, schmal or mschmal)     # Q2: Lage auf der Hülle
+            if abs(q) > 0.05:
+                k["q"] = q
+            if seite != "oben":
+                k["seite"] = seite
         elif kasten and d.get("seite") in SEITE_KASTEN:
             seite = SEITE_KASTEN[d["seite"]]
             breite_f = breit if seite in ("oben", "unten") else schmal
@@ -1425,6 +1453,16 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
 
 
 GRUNDFORM_TOL = 0.05     # mm: so weit darf der gemessene Umriss von Langloch/Rechteck/Bohrung abweichen
+# Die Messung dünnt den Umriss auf 0,05 mm aus und rundet auf 0,01 mm (step_geometrie._umriss_uv): die Punkte liegen
+# auf der Kante, die Sehnen dazwischen bis 0,05 mm innen; an Bögen, die die Messung als Sehnenzug abtastet (Kasten
+# mit Eckradius), liegen auch Punkte bis 0,05 + Rundung innen. Ein exaktes Langloch aus dem eigenen STEP-Export kam
+# so auf 0,049 bis 0,054 mm und wurde zufällig zur Sonderkontur (Rundreise J2, 16.12.2026). Darum zählt beim Abstand
+# der Sollform zum Umriss die Ausdünnung nicht mit und beim Abstand des Umrisses zur Sollform die Rundung
+# (UMRISS_RUNDUNG) nicht – nur auf der ebenen Wand eines Kastenprofils.
+# Am Rundrohr bleibt es streng: ein parallel geschnittenes Langloch ist dort abgewickelt kein Langloch und braucht als
+# Sonderkontur die Länge an der Innenkante (2D-Schnitt, Patrick 26.10.2026).
+UMRISS_AUSDUENNUNG = 0.055
+UMRISS_RUNDUNG = 0.01
 
 
 def _bohrung_ellipse(d, schraeg):
@@ -1434,10 +1472,11 @@ def _bohrung_ellipse(d, schraeg):
     return d / 2 * (1 / c - 1)
 
 
-def _grundform_abweichung(umriss, art, lg, br, laengs, schritt=0.5, r=0.0):
+def _grundform_abweichung(umriss, art, lg, br, laengs, schritt=0.5, r=0.0, ausduennung=0.0):
     """Größter Abstand zwischen dem gemessenen Umriss [[dx längs, ds am Umfang]] (um die Mitte) und dem Langloch bzw.
     Rechteck lg × br (Eckradius r) der Abwicklung, in beide Richtungen [mm]. laengs: Längsrichtung entlang der
-    Rohrachse."""
+    Rohrachse. ausduennung: so viel darf die Sollform vom ausgedünnten Umriss abliegen (UMRISS_AUSDUENNUNG, nur
+    ebene Wand); dann zählt auch die Rundung der Messpunkte (UMRISS_RUNDUNG) nicht mit."""
     a, b = (lg / 2, br / 2) if laengs else (br / 2, lg / 2)      # Halbmaße in dx, ds
     pts = [(float(x), float(y)) for x, y in umriss]
     if art == "Langloch" or r > 0:
@@ -1465,7 +1504,7 @@ def _grundform_abweichung(umriss, art, lg, br, laengs, schritt=0.5, r=0.0):
             x1, y1 = ecken[(i + 1) % 4]
             n = max(1, int(math.hypot(x1 - x0, y1 - y0) / schritt))
             soll += [(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n)]
-    hin = max(abst(x, y) for x, y in pts)
+    hin = max(abst(x, y) for x, y in pts) - (UMRISS_RUNDUNG if ausduennung > 0 else 0.0)
 
     # Strecken des Umrisses einmal vorbereiten und je Sollpunkt nur Abstandsquadrate vergleichen (Supportpaket
     # Patrick 18.11.2026: Übernehmen von 26 Rohren mit vielen Konturen verbrachte hier die meiste Zeit); gleicher
@@ -1492,7 +1531,7 @@ def _grundform_abweichung(umriss, art, lg, br, laengs, schritt=0.5, r=0.0):
             if q < best:
                 best = q
         return math.sqrt(best)
-    return max(hin, max(zum_zug(x, y) for x, y in soll))
+    return max(hin, max(zum_zug(x, y) for x, y in soll) - ausduennung)
 
 
 def _stutzen_bohrung(dbr, umriss, d, kasten):
@@ -1503,7 +1542,7 @@ def _stutzen_bohrung(dbr, umriss, d, kasten):
     if not umriss or abs(_f0(dbr.get("winkel"))) >= 0.5:
         return None
     if kasten:
-        return True if _kreis_abweichung(umriss, d) <= GRUNDFORM_TOL else None
+        return True if _kreis_abweichung(umriss, d, UMRISS_AUSDUENNUNG) <= GRUNDFORM_TOL else None
     return True if abs(_f0(dbr.get("versatz"))) < 0.1 else None
 
 
@@ -1514,17 +1553,18 @@ def _f0(v):
         return 0.0
 
 
-def _kreis_abweichung(umriss, d):
+def _kreis_abweichung(umriss, d, ausduennung=0.0):
     """Größter Abstand des gemessenen Umrisses [[dx, ds]] (um die Mitte) vom Kreis Ø d [mm], beide Richtungen
-    (Lücken zwischen den Umrisspunkten über den Kreis gezählt)."""
+    (Lücken zwischen den Umrisspunkten über den Kreis gezählt). ausduennung wie bei _grundform_abweichung (nur ebene
+    Wand eines Kastenprofils): Lücken bis zur Ausdünnung und die Rundung der Punkte zählen nicht."""
     pts = [(float(x), float(y)) for x, y in umriss]
     if len(pts) < 3:
         return 0.0
     r = d / 2
-    hin = max(abs(math.hypot(x, y) - r) for x, y in pts)
+    hin = max(abs(math.hypot(x, y) - r) for x, y in pts) - (UMRISS_RUNDUNG if ausduennung > 0 else 0.0)
     winkel = sorted(math.atan2(y, x) for x, y in pts)
     luecke = max([b - a for a, b in zip(winkel, winkel[1:])] + [winkel[0] + 2 * math.pi - winkel[-1]])
-    return max(hin, r * (1 - math.cos(min(luecke, math.pi) / 2)))
+    return max(hin, r * (1 - math.cos(min(luecke, math.pi) / 2)) - ausduennung)
 
 
 def _eckradius(d):
@@ -1598,7 +1638,7 @@ def profil_abweichung(m, pr):
     from .schneidweg import _masse
     from .stammdaten import flaeche_wirksam
     form = m.get("profilform")
-    ist, soll = _masse(form, _z(m, "abm_a"), _z(m, "abm_b")), _masse(form, pr.get("a"), pr.get("b"))
+    ist, soll = _masse(form, *profil_masse(m)), _masse(form, pr.get("a"), pr.get("b"))
     fl_ist, fl_soll = _z(m, "flaeche"), flaeche_wirksam(pr) or 0
     wand_ist, wand_soll = _wand(m), float(pr.get("wand") or 0)
     abweichend = any(abs(x - y) > TOL_MASS for x, y in zip(ist, soll)) or \
@@ -1845,8 +1885,16 @@ def wand_angenommen(m):
     return "vollkoerper=" in (m.get("sicherheit") or "")
 
 
+def profil_masse(m):
+    """(A, B) der Messung in der Bedeutung der Stammdaten: Vieleckrohr (Q2) Schlüsselweite und Seitenzahl aus dem
+    Profil-Vorschlag, sonst abm_a/abm_b (bei Vieleckrohr das Hüllrechteck, für die Lage der Konturen)."""
+    v = vieleckprofile.aus_messung(m)
+    return v if v else (_z(m, "abm_a"), _z(m, "abm_b"))
+
+
 def finde_profil(m, profile):
-    form, a, b, t = m.get("profilform"), _z(m, "abm_a"), _z(m, "abm_b"), _wand(m)
+    form, t = m.get("profilform"), _wand(m)
+    a, b = profil_masse(m)
     if form in (rp_profile.FORM, "Sonderprofil"):
         pid = finde_rp(m, profile)
         if pid or form == rp_profile.FORM:
@@ -1874,6 +1922,9 @@ def finde_profil(m, profile):
                 return pid
         elif form == "Flachstahl":
             if abs(pa - a) <= TOL_MASS:
+                return pid
+        elif form == vieleckprofile.FORM:   # Schlüsselweite und gleiche Seitenzahl
+            if abs(pa - a) <= TOL_MASS and vieleckprofile.seitenzahl(pb) == vieleckprofile.seitenzahl(b) > 0:
                 return pid
     return None
 
@@ -1916,7 +1967,8 @@ DREHFRAES = ("Drehteil", "Frästeil")     # Zukaufteile aus dem STEP (drehfraes.
 NICHT_KALKULIERT = ("Vierkantstahl", "Rundstahl", "offenes Sonderprofil", "Verbundkern", GRAVURKOERPER, NAHTKOERPER,
                     GEWINDEFLAECHE) + BLECHE + \
     DREHFRAES
-MIT_B = ("Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", "I-/H-Träger", "T-Profil", rp_profile.FORM) + \
+MIT_B = ("Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", "I-/H-Träger", "T-Profil", rp_profile.FORM,
+         vieleckprofile.FORM) + \
     ovalprofile.FORMEN      # Formen mit Abmessung B
 
 
@@ -2554,6 +2606,10 @@ def gleiches_profil(m, profil, tol=0.1):
     if profil.get("form") == "Flachstahl":      # Breite × Dicke (das Profil führt die Dicke als Wand)
         return abs(_z(m, "abm_a") - float(profil.get("a") or 0)) <= tol and \
             abs(_wand(m) - float(profil.get("wand") or 0)) <= tol
+    if profil.get("form") == vieleckprofile.FORM:     # Schlüsselweite und Seitenzahl (Q2)
+        v = vieleckprofile.aus_messung(m)
+        return bool(v) and abs(v[0] - float(profil.get("a") or 0)) <= tol and \
+            vieleckprofile.seitenzahl(profil.get("b")) == vieleckprofile.seitenzahl(v[1])
     a, b = _z(m, "abm_a"), _z(m, "abm_b") or _z(m, "abm_a")
     pa = float(profil.get("a") or 0)
     pb = float(profil.get("b") or 0) or pa
@@ -2703,7 +2759,7 @@ def offene_rohre_vorbelegen(messwerte, profile, maschine=None):
         pid = finde_profil(zu, profile) or zu.get("profil_id_vorschlag")
         if not pid:
             continue
-        pr = profile.get(pid) or dict(form=zu.get("profilform"), a=_z(zu, "abm_a"), b=_z(zu, "abm_b") or None)
+        pr = profile.get(pid) or dict(form=zu.get("profilform"), a=profil_masse(zu)[0], b=profil_masse(zu)[1] or None)
         kgm = _z(zu, "flaeche") * 7.85 / 1000 or None          # Stahl; die Grenze ist ein Richtwert
         grund = grenze_ueberschritten(maschine, pr, kgm) if maschine else None
         try:
@@ -3021,7 +3077,9 @@ def _gegenproben_verteilt(offen, profile, d3):
     sein Profil (bzw. keins, wenn es keins gibt), damit nicht die ganzen Stammdaten übertragen werden. Ergebnis:
     {id(m): Ergebnis}; was fehlt, rechnet rohre_gegenprobe selbst."""
     from . import parallel, step_gegenprobe
-    if len(offen) < parallel.GEGENPROBE_AB:
+    # offene Profile zählen mehr (Performance-Plan P4, Supportpaket 16.12.2026: 11 Teile 8,3 s ohne Verteilen)
+    if sum(parallel.OFFEN_GEWICHT if m.get("profilform") in step_gegenprobe.OFFEN else 1 for m in offen) \
+            < parallel.GEGENPROBE_AB:
         return {}
     teile, auftraege = [], []
     for m in offen:
@@ -3032,8 +3090,9 @@ def _gegenproben_verteilt(offen, profile, d3):
         eigen = {pid: profile[pid]} if pid and pid in profile else {}
         teile.append(m)
         auftraege.append((dict(m, _profil=pid) if pid and pid in profile else dict(m, _profil=None), eigen, d3))
+    gewicht = sum(parallel.OFFEN_GEWICHT if m.get("profilform") in step_gegenprobe.OFFEN else 1 for m in teile)
     try:
-        erg = parallel.gegenproben(auftraege)
+        erg = parallel.gegenproben(auftraege, gewicht)
     except Exception:       # noqa: BLE001 – Hilfsprozesse sind nur schneller: sonst wie bisher selbst rechnen
         return {}
     return {id(teile[i]): e for i, e in erg.items()}
@@ -3865,8 +3924,8 @@ def uebernehmen(messwerte, positionen, k, gewinde_zeilen, maschine, werkstoff=No
                     if abw:
                         hinweise.append(abw)
                 elif neue_profile and pid:
-                    p = dict(profil_id=pid, form=m["profilform"], a=round(_z(m, "abm_a"), 2),
-                             b=round(_z(m, "abm_b"), 2) if m["profilform"] in MIT_B else None,
+                    p = dict(profil_id=pid, form=m["profilform"], a=round(profil_masse(m)[0], 2),
+                             b=round(profil_masse(m)[1], 2) if m["profilform"] in MIT_B else None,
                              wand=round(_wand(m), 2), wand_max=wand_max(m), flaeche_manuell=round(_z(m, "flaeche"), 1),
                              bemerkung="aus STEP-Import angelegt, bitte prüfen")
                     neue_prof.append(p)
@@ -4408,7 +4467,8 @@ def fase_vorschlag(p, m, katalog):
         return p
     from . import optimierung
     try:
-        u = optimierung.umfang(m.get("profilform"), _z(m, "abm_a"), _z(m, "abm_b") or _z(m, "abm_a"), _wand(m))
+        a_, b_ = profil_masse(m)
+        u = optimierung.umfang(m.get("profilform"), a_, b_ or a_, _wand(m))
     except Exception:           # noqa: BLE001 – unbekannte Profilform: je Ende statt je m
         u = 0.0
     wo = " und ".join(f"Ende {e}" for e in enden)
